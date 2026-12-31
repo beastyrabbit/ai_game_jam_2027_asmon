@@ -1,0 +1,7 @@
+# BMad rendered skills and personal answers
+/_bmad/render/
+
+__pycache__/
+.DS_Store
+.env
+.env.*
