@@ -18,4 +18,4 @@ These documents paraphrase the jam website as of 2026-12-31. The live site preva
 
 ## BMad
 
-The [BMad Method](https://github.com/bmad-code-org/BMAD-METHOD) 7.3.0 skills ([MIT license](.agents/BMAD-METHOD-LICENSE)) live in `.agents/skills` and are linked into `.claude/skills`. Say `bmad setup` in your coding agent to configure them.
+The [BMad Method](https://github.com/bmad-code-org/BMAD-METHOD) 7.3.0 skills ([MIT license](.agents/BMAD-METHOD-LICENSE)) live in `.agents/skills` and are linked into `.claude/skills`. The shared configuration is in `_bmad/config.toml`, and planning output goes to `_bmad-output`. Say `bmad` in your coding agent for help.
