@@ -115,3 +115,7 @@ Codex hat mit Python und Blender 5.3.1 die acht modularen Kronenteile mit je zwe
 ### Korrekturen am Baumgarten
 
 Codex hat den Schirmbaum mit dem vorhandenen Sumpflandbild verglichen, die Honigfarbe angepasst, die Segelspitzen feiner unterteilt und die Sonnenkieme in Ocker und Bernstein eingefärbt. Blender und Python prüfen die Auflage des Bewuchses und mischen die Rindenrichtungen an den Übergängen. Keine neuen Fremddaten.
+
+### Stamm- und Wurzelbauteile
+
+Codex hat ungünstige Stammansätze untersucht, Holzformen und Wurzelverzweigungen mit Python und Blender 5.3.1 modelliert, die vier Stufen für jede Variante zusammengestellt und die FBX geprüft. Die Ansichten verwenden die bereits aufgeführten Texturen aus dem Baumgarten. Pillow kombiniert die beiden Kamerabilder. Keine neuen fremden Daten.

@@ -1,5 +1,9 @@
 # Pflanzen für Down Comes Heaven
 
+## Stämme und Wurzeln
+
+[Ansichten und Einbau](holz.md)
+
 ## Baumkronen
 
 [Zehn Familien](bilder/Baumkronen.webp) · [Blick von unten](bilder/Blattwerk.webp) · [Bauteile und Einbau](baumkronen.md)

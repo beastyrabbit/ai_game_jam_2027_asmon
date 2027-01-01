@@ -1,0 +1,35 @@
+{
+  "SM_Holz_Ast": {
+    "triangles": [
+      116,
+      44,
+      20,
+      8
+    ],
+    "bytes": 29932,
+    "collision": 0,
+    "height_cm": 102
+  },
+  "SM_Holz_Stelze": {
+    "triangles": [
+      1140,
+      248,
+      84,
+      14
+    ],
+    "bytes": 76412,
+    "collision": 3,
+    "height_cm": 31
+  },
+  "SM_Holz_Wulst": {
+    "triangles": [
+      2774,
+      592,
+      66,
+      20
+    ],
+    "bytes": 126764,
+    "collision": 1,
+    "height_cm": 102
+  }
+}

@@ -85,6 +85,8 @@ def check(path, expected):
             ("SM_Nah_Wurzel_", "SM_Nah_Baumpilz", "SM_Nah_Hohlstamm_", "SM_Nah_Ast")
         ):
             assert max(rgba[::4]) == min(rgba[::4]) == 0
+        elif name.startswith("SM_Holz_"):
+            assert len(lods) == 4 and max(rgba[::4]) == 0
         elif len(lods) == 4:
             assert (
                 min(rgba[::4]) == 0 and max(rgba[::4]) > 0.94 and max(rgba[1::4]) == 1
@@ -106,6 +108,12 @@ from mathutils import Vector, Euler
 from math import radians
 
 points = {}
+if "timber" in sys.argv:
+    folder = src.parent / "export/plants/timber"
+    for name, info in json.loads((folder / "Holz.json").read_text()).items():
+        check(folder / (name + ".fbx"), info)
+    print("Wood OK")
+    raise SystemExit(0)
 if "canopies" in sys.argv:
     data = json.loads((docs / "baumkronen.json").read_text())
     assert len(data) == 16

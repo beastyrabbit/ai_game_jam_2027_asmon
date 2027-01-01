@@ -1,0 +1,854 @@
+{
+  "family": 1,
+  "bytes": 695928,
+  "trees": {
+    "SM_Schirmbaum_1200": {
+      "meshes": [
+        "SM_Holz_Stelze",
+        "SM_Holz_Stelze",
+        "SM_Holz_Stelze",
+        "SM_Holz_Stelze",
+        "SM_Holz_Stelze",
+        "SM_Holz_Wulst",
+        "SM_Holz_Wulst",
+        "SM_Holz_Wulst",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz"
+      ],
+      "lod": {
+        "SM_Holz_Stelze": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "SM_Holz_Wulst": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "SM_Dach_Faecher_0": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "SM_P_Harz": [
+          0,
+          1,
+          2,
+          -1
+        ]
+      },
+      "triangles": [
+        44402,
+        10026,
+        3778,
+        670
+      ]
+    },
+    "SM_Schirmbaum_1800": {
+      "meshes": [
+        "SM_Holz_Stelze",
+        "SM_Holz_Stelze",
+        "SM_Holz_Stelze",
+        "SM_Holz_Stelze",
+        "SM_Holz_Stelze",
+        "SM_Holz_Wulst",
+        "SM_Holz_Wulst",
+        "SM_Holz_Wulst",
+        "SM_Dach_Faecher_1",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_1",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_1",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_1",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_1",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz"
+      ],
+      "lod": {
+        "SM_Holz_Stelze": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "SM_Holz_Wulst": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "SM_Dach_Faecher_1": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "SM_P_Harz": [
+          0,
+          1,
+          2,
+          -1
+        ]
+      },
+      "triangles": [
+        44402,
+        10026,
+        3778,
+        670
+      ]
+    },
+    "SM_Schirmbaum_2600": {
+      "meshes": [
+        "SM_Holz_Stelze",
+        "SM_Holz_Stelze",
+        "SM_Holz_Stelze",
+        "SM_Holz_Stelze",
+        "SM_Holz_Stelze",
+        "SM_Holz_Wulst",
+        "SM_Holz_Wulst",
+        "SM_Holz_Wulst",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz"
+      ],
+      "lod": {
+        "SM_Holz_Stelze": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "SM_Holz_Wulst": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "SM_Dach_Faecher_0": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "SM_P_Harz": [
+          0,
+          1,
+          2,
+          -1
+        ]
+      },
+      "triangles": [
+        44402,
+        10026,
+        3778,
+        670
+      ]
+    },
+    "SM_Schirmbaum_V01": {
+      "meshes": [
+        "SM_Holz_Stelze",
+        "SM_Holz_Stelze",
+        "SM_Holz_Stelze",
+        "SM_Holz_Stelze",
+        "SM_Holz_Stelze",
+        "SM_Holz_Wulst",
+        "SM_Holz_Wulst",
+        "SM_Holz_Wulst",
+        "SM_Dach_Faecher_1",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_1",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_1",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_1",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_1",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_1",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_1",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_1",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_1",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_1",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz"
+      ],
+      "lod": {
+        "SM_Holz_Stelze": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "SM_Holz_Wulst": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "SM_Dach_Faecher_1": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "SM_P_Harz": [
+          0,
+          1,
+          2,
+          -1
+        ]
+      },
+      "triangles": [
+        74782,
+        17036,
+        6938,
+        1210
+      ]
+    },
+    "SM_Schirmbaum_V02": {
+      "meshes": [
+        "SM_Holz_Stelze",
+        "SM_Holz_Stelze",
+        "SM_Holz_Stelze",
+        "SM_Holz_Stelze",
+        "SM_Holz_Stelze",
+        "SM_Holz_Wulst",
+        "SM_Holz_Wulst",
+        "SM_Holz_Wulst",
+        "SM_Holz_Ast",
+        "SM_Holz_Ast",
+        "SM_Holz_Ast",
+        "SM_Holz_Ast",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz"
+      ],
+      "lod": {
+        "SM_Holz_Stelze": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "SM_Holz_Wulst": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "SM_Holz_Ast": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "SM_Dach_Faecher_0": [
+          1,
+          1,
+          3,
+          3
+        ],
+        "SM_P_Harz": [
+          0,
+          1,
+          2,
+          -1
+        ]
+      },
+      "triangles": [
+        77446,
+        31232,
+        5018,
+        2322
+      ]
+    },
+    "SM_Schirmbaum_V03": {
+      "meshes": [
+        "SM_Holz_Stelze",
+        "SM_Holz_Stelze",
+        "SM_Holz_Stelze",
+        "SM_Holz_Stelze",
+        "SM_Holz_Stelze",
+        "SM_Holz_Wulst",
+        "SM_Holz_Wulst",
+        "SM_Holz_Wulst",
+        "SM_Dach_Faecher_1",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_1",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_1",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_1",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_1",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz"
+      ],
+      "lod": {
+        "SM_Holz_Stelze": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "SM_Holz_Wulst": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "SM_Dach_Faecher_1": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "SM_P_Harz": [
+          0,
+          1,
+          2,
+          -1
+        ]
+      },
+      "triangles": [
+        44402,
+        10026,
+        3778,
+        670
+      ]
+    },
+    "SM_Schirmbaum_V04": {
+      "meshes": [
+        "SM_Holz_Stelze",
+        "SM_Holz_Stelze",
+        "SM_Holz_Stelze",
+        "SM_Holz_Stelze",
+        "SM_Holz_Stelze",
+        "SM_Holz_Wulst",
+        "SM_Holz_Wulst",
+        "SM_Holz_Wulst",
+        "SM_Holz_Ast",
+        "SM_Holz_Ast",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz"
+      ],
+      "lod": {
+        "SM_Holz_Stelze": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "SM_Holz_Wulst": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "SM_Holz_Ast": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "SM_Dach_Faecher_0": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "SM_P_Harz": [
+          0,
+          1,
+          2,
+          -1
+        ]
+      },
+      "triangles": [
+        75014,
+        17124,
+        6978,
+        1226
+      ]
+    },
+    "SM_Schirmbaum_V05": {
+      "meshes": [
+        "SM_Holz_Stelze",
+        "SM_Holz_Stelze",
+        "SM_Holz_Stelze",
+        "SM_Holz_Stelze",
+        "SM_Holz_Stelze",
+        "SM_Holz_Wulst",
+        "SM_Holz_Wulst",
+        "SM_Holz_Wulst",
+        "SM_Dach_Faecher_1",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_1",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_1",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_1",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_1",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_1",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_1",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_1",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_1",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_1",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz"
+      ],
+      "lod": {
+        "SM_Holz_Stelze": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "SM_Holz_Wulst": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "SM_Dach_Faecher_1": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "SM_P_Harz": [
+          0,
+          1,
+          2,
+          -1
+        ]
+      },
+      "triangles": [
+        74782,
+        17036,
+        6938,
+        1210
+      ]
+    },
+    "SM_Schirmbaum_V06": {
+      "meshes": [
+        "SM_Holz_Stelze",
+        "SM_Holz_Stelze",
+        "SM_Holz_Stelze",
+        "SM_Holz_Stelze",
+        "SM_Holz_Stelze",
+        "SM_Holz_Wulst",
+        "SM_Holz_Wulst",
+        "SM_Holz_Wulst",
+        "SM_Holz_Ast",
+        "SM_Holz_Ast",
+        "SM_Holz_Ast",
+        "SM_Holz_Ast",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_0",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz"
+      ],
+      "lod": {
+        "SM_Holz_Stelze": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "SM_Holz_Wulst": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "SM_Holz_Ast": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "SM_Dach_Faecher_0": [
+          1,
+          1,
+          3,
+          3
+        ],
+        "SM_P_Harz": [
+          0,
+          1,
+          2,
+          -1
+        ]
+      },
+      "triangles": [
+        77446,
+        31232,
+        5018,
+        2322
+      ]
+    },
+    "SM_Schirmbaum_V07": {
+      "meshes": [
+        "SM_Holz_Stelze",
+        "SM_Holz_Stelze",
+        "SM_Holz_Stelze",
+        "SM_Holz_Stelze",
+        "SM_Holz_Stelze",
+        "SM_Holz_Wulst",
+        "SM_Holz_Wulst",
+        "SM_Holz_Wulst",
+        "SM_Dach_Faecher_1",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_1",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_1",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_1",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_Dach_Faecher_1",
+        "SM_P_Harz",
+        "SM_P_Harz",
+        "SM_P_Harz"
+      ],
+      "lod": {
+        "SM_Holz_Stelze": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "SM_Holz_Wulst": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "SM_Dach_Faecher_1": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "SM_P_Harz": [
+          0,
+          1,
+          2,
+          -1
+        ]
+      },
+      "triangles": [
+        44402,
+        10026,
+        3778,
+        670
+      ]
+    }
+  }
+}
