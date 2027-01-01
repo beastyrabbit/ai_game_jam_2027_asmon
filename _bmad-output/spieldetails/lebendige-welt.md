@@ -34,6 +34,20 @@ Ergänzt die acht [kleinen Ereignisse](../story/nebenquests.md), bei denen der S
 - Sie startet erst, wenn jemand in der Nähe ist. Wer weggeht, findet später das Ergebnis vor.
 - Man kann zusehen, aber nichts anklicken. Kein Auftrag, keine Markierung auf der Karte.
 
+## Straßen, Wege und Trucks
+
+Wunsch des Users vom 2. Januar 2027: "Wir brauchen auch wirklich große Straßen, mit Lampen und sowas, für den großen Eingangsweg", befestigt, "so wie das Militär neue Wege anlegt", vielleicht mit Fahrzeugen. Dazu kleine Schleichwege, "so alte Tierpfade, die die Menschen jetzt benutzen". Die kleinen Holzwege bleiben.
+
+| Art | Wo | Aussehen |
+| --- | --- | --- |
+| **Militärstraße** | Zufahrt zum Nordtor | Betonplatten, Markierungen, Masten mit echtem Licht [User] |
+| **Dschungelstraße** | Lehm und alte Steinplatten in den Wald | Spurrinnen, Pfützen, Bewuchs [User] |
+| **Holzweg** | über nassem Boden | einzelne Bohlen [User] |
+| **Tierpfad** | abseits, zwischen den Pflanzen | schmal, ausgetreten, niedriger Überhang, der Spieler passt überall durch [User] |
+
+- Am Anfang ist die Militärstraße verwittert: Laub, Ranken, dunkle Masten, ein Wrack. Nach der großen Welle ist sie geräumt, und die Lampen brennen. Erst dann fahren Trucks. [Main, aus der Story: vorher kommt kein Nachschub durch]
+- Die Trucks fahren eine feste Spur ab, ohne Physik. Sie halten für Spieler an und überfahren niemanden. [Main]
+
 ## Patrouillen
 
 - Sie erscheinen erst, wenn es genug Leute gibt: eine nach der großen Welle, zwei bis drei, sobald die Straße frei ist. Ihre Zahl wächst mit dem Outpost.
