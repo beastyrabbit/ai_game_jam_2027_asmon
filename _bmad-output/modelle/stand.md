@@ -2,6 +2,48 @@
 
 Stand 1. Januar 2027. Ob ein Modell gut aussieht, entscheidet der User. Für Spare sind der Grundkörper und drei vollständige Rüstungen und drei weitere Einzelteile zum Mischen bereit.
 
+## Marksman Prism 4× auf Linie · Einzelprobe
+
+[Nahaufnahme vorn](bilder/waffen-prism-front.webp) · [Okular](bilder/waffen-prism-back.webp) · [Auf dem Gewehr](bilder/waffen-prism-mounted.webp) · [Hof ohne Vergrößerung](bilder/waffen-prism-field.webp) · [Blick hindurch](bilder/waffen-prism-aim.webp)
+
+Eigener Entwurf für 01 Linie aus [arsenal.blend](../../art-source/weapons/arsenal.blend). Der helle Keramikmantel, das rote Band, der schräge Blendschutz und die Messingringe sind Gestaltungsvorschläge. Zwei Klemmen mit Schrauben, zwei geriffelte Stellräder und getrennte, gewölbte Gläser mit Beschichtung. Die abgeriebenen Kanten, Kratzer, Staub und Fingerspuren teilen sich eine Kachel. Keine Bauteile aus dem Interface übernommen. Die Freigabe für weitere Visiere steht aus.
+
+| Datei in [prism-study](../../art-source/export/prism-study/) | Dreiecke | Byte |
+| --- | ---: | ---: |
+| `SM_MarksmanPrism.fbx` für die Außenansicht | 20.532 | 504.988 |
+| `SM_MarksmanPrism_Aim.fbx` für die feste Zielkamera | 37.466 | 889.996 |
+| `T_Prism_Surface.png` mit 512 × 512 Pixeln für beide Modelle | — | 437.401 |
+| Beide Modelle und das Bild vor dem Packen | — | 1.832.385 |
+
+[Messwerte](../../art-source/export/prism-study/Prism.json) und [Blender-Quelle](../../art-source/weapons/prism/MarksmanPrism.blend). Die beiden Fassungen wechseln sich ab. Die Zielansicht hat einen feineren Augenring, zusätzliche innere Ringe, einen eigenen Träger für das vergrößerte Bild und das gezeichnete Zielzeichen als Geometrie. Hinter dem Okular verdeckte Bauteile sind dort teilweise entfernt. Zum Drehen und in der Außenansicht immer die vollständige Fassung benutzen. Beide Modelle sind für eine Serienproduktion noch vergleichsweise aufwendig.
+
+### Verbindung und Darstellung
+
+- Referenz für Platz und Zielbild ist der Stand `1fa7acd` unter `_bmad-output/interface/ansehen`. Der in der Galerie verschobene Punkt für das Visier wurde zurück in die lokalen Koordinaten des Entwurfs 01 gerechnet und an die Oberfläche gesetzt. Der Fuß sitzt bei (8,425 / 0 / 10,8) cm. Die Position gilt nur für Linie. Das ältere `SK_Rifle` ist ein anderes Gewehr mit festem Aufsatz.
+- UV0 `Surface` liest die gemeinsame Kachel ohne sRGB. Rot steuert Abrieb, Grün Staub und Fingerspuren, Blau Kratzer. UV1 `Response` speichert Metallanteil und Rauheit in Blender. In Unreal die V-Richtung prüfen. Die Punktfarbe `Alloy` enthält den Grundton und im Alpha die Reibstellen. Die Materialplätze für Gehäuse und Linse sind getrennt.
+- Die Zielkamera schaut entlang +X. `M_PrismField` zeigt den vierfach vergrößerten Ausschnitt. `Chevron` und `Etching` liefern die rote Spitze und die dunklen Striche. Die Vorschau rendert denselben Läufer aus identischer Position mit zwei Bildwinkeln. Der Hof ist die eigene projizierte Konzeptzeichnung. Die Vergrößerung entsteht durch die zweite Kamera. In der Zielansicht ist die Brechung am Glas dafür reduziert. Die Bilder sind Cycles-Proben. Kamerawechsel, Materialaufbau, Leistung und Größe im fertigen Spiel sind in Unreal 5.9 noch offen.
+- Beide FBX wurden zurückgelesen. Geprüft sind Dreiecke, Skalierung, Farb- und Bildkoordinaten, Materialplätze, Lage der Projektionsfläche und neun Kontaktpunkte auf dem Gewehr. Der Vergleich benutzt die eingelesenen FBX. Die übrigen Waffen und Rüstungen sind unverändert.
+
+### Für die weiteren Modelle vorgemerkt
+
+An jeder Waffe eigene Ansatzpunkte für Visier, Magazin, Anhänger und Siegel vorsehen. Visier und Magazin bleiben einzelne Teile. An jedem Rüstungsteil Platz und Ansatzpunkte für kleine Einbauten vorsehen. Die Messpunkte in `interface/ansehen/modelle/info.json` dienen als Orientierung. Die Erlaubnis zum Abnehmen im Spiel ist eine getrennte Entscheidung. Eigene Arme und Waffenansichten für die Ich-Perspektive sowie Bewegungen zum Hinlegen bleiben offen.
+
+### Erneut bauen
+
+Aus der Projektwurzel mit Blender 5.2.1 der Reihe nach ausführen. Die Vergleichsbilder benötigen außerdem die vorhandenen Quellen von Linie und Läufer sowie den Innenhof.
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 nice -n 15 blender -t 5 -b --factory-startup --python-exit-code 1 -P art-source/weapons/prism/build.py -- /tmp/dch-prism
+```
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 nice -n 15 blender -t 5 -b --factory-startup --python-exit-code 1 -P art-source/weapons/prism/range_scene.py -- /tmp/dch-prism/view full
+```
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 nice -n 15 blender -t 5 -b --factory-startup --python-exit-code 1 -P art-source/weapons/prism/show.py -- /tmp/dch-prism /tmp/dch-prism/view full
+```
+
 ## Helm 01 Mittel als Einzelprobe
 
 Die neue Fassung liegt [getrennt vom bisherigen Export](../../art-source/export/spare/helmet01-study/). Die 25 vorhandenen Teile und der gemeinsame Bildersatz bleiben unverändert. Die Freigabe der Optik steht aus. Erst danach folgen Härtetest und weitere Teile.

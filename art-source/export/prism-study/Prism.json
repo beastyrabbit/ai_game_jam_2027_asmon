@@ -1,0 +1,43 @@
+{
+  "weapon": "01 Linie",
+  "design": 1,
+  "socket_local_cm": [
+    8.425,
+    0,
+    10.8
+  ],
+  "view_axis_cm": [
+    0,
+    0,
+    4.52
+  ],
+  "zoom": 4,
+  "surface_bytes": 437401,
+  "variants": {
+    "SM_MarksmanPrism": {
+      "triangles": 20532,
+      "bytes": 504988,
+      "materials": [
+        "M_Prism",
+        "M_PrismLens"
+      ]
+    },
+    "SM_MarksmanPrism_Aim": {
+      "triangles": 37466,
+      "bytes": 889996,
+      "materials": [
+        "M_Prism",
+        "M_PrismLens",
+        "M_PrismField",
+        "Etching",
+        "Chevron"
+      ]
+    }
+  },
+  "aim_camera_cm": [
+    -19,
+    0,
+    4.52
+  ],
+  "total_bytes": 1832385
+}

@@ -103,3 +103,7 @@ OpenAI Codex (gpt-6.3-astra) für die Auswertung der 36 eigenen Vorderansichten,
 ## Einzelprobe Helm 01 Mittel · 1. Januar 2027
 
 OpenAI Codex (gpt-6.3-astra) für die neue Helmform, das feine Arbeitsmodell, die Übertragung von Normalen, Verschattung und Krümmung, die Materialschichten, die rote 01, Prüfungen und den Bildvergleich. Blender 5.2.1 mit Python und NumPy für Modellierung, Export, Rückimport und Cycles-Ansichten. cwebp für die Vergleichsbilder. Grundlage sind Spares eigene Vorlage und der bisherige Helm aus 01 Mittel. Die gemeinsamen Oberflächen verwenden weiterhin die drei oben genannten CC0-Fotos. Keine neuen fremden Assets oder Bildanfragen.
+
+## Marksman Prism 4× · 1. Januar 2027
+
+OpenAI Codex (gpt-6.3-astra) für die beiden Fassungen des Visiers, Klemmen, Stellräder, Glas, Oberflächen, die Umsetzung des Zielzeichens, Prüfung und Vergleich. Blender 5.2.1 mit Python und NumPy für Aufbau, FBX-Export und Rückimport sowie Cycles für die Ansichten. cwebp für die Bilder. Wiederverwendet sind die eigenen Modelle 01 Linie und Läufer A1, die [Zeichnung des Innenhofs](../concept-art-welt/03-innenhof.webp) für die Vorschau sowie die Idee für das Zielzeichen und der Messpunkt des Interface-Entwurfs aus `1fa7acd`. Keine neuen Bildanfragen, Markenvorlagen oder fremden Assets.
