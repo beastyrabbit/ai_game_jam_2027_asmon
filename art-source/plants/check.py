@@ -70,6 +70,8 @@ def check(path, expected):
             peak = (0.63, 0.63, 0.39, 0.34)[level]
             assert min(rgba[::4]) == 0 and abs(max(rgba[::4]) - peak) < 0.005
             assert max(rgba[1::4]) == 1
+        elif name.startswith(("SM_Nah_Wurzel_", "SM_Nah_Baumpilz")):
+            assert max(rgba[::4]) == min(rgba[::4]) == 0
         elif len(lods) == 4:
             assert (
                 min(rgba[::4]) == 0 and max(rgba[::4]) > 0.94 and max(rgba[1::4]) == 1
@@ -91,6 +93,46 @@ points = {}
 if "detail" in sys.argv:
     for name, info in json.loads((docs / "nahmodelle.json").read_text()).items():
         check(src.parent / "export/plants/detail" / (name + ".fbx"), info)
+    # Every main root reaches the trunk, even when either mesh is simplified.
+    from mathutils.bvhtree import BVHTree
+
+    bpy.ops.wm.open_mainfile(filepath=str(src / "Nahmodelle.blend"), load_ui=False)
+
+    def surface(mesh):
+        return BVHTree.FromPolygons(
+            [v.co for v in mesh.vertices], [p.vertices[:] for p in mesh.polygons]
+        )
+
+    for level in range(4):
+
+        def part(name):
+            return bpy.data.objects[f"SM_Nah_{name}_LOD{level}"].data
+
+        trunk = surface(part("Hohlstamm_1600"))
+        for key, count in (("Bogen", 7), ("Flut", 7), ("Geflecht", 9)):
+            roots = part("Wurzel_" + key)
+            hits = {j for _, j in trunk.overlap(surface(roots))}
+            contact = {v for j in hits for v in roots.polygons[j].vertices}
+            links = [set() for _ in roots.vertices]
+            for e in roots.edges:
+                a, b = e.vertices
+                links[a].add(b)
+                links[b].add(a)
+            visited = set()
+            attached = 0
+            for v in roots.vertices:
+                if v.index in visited:
+                    continue
+                group = [v.index]
+                visited.add(v.index)
+                for i in group:
+                    for j in links[i] - visited:
+                        visited.add(j)
+                        group.append(j)
+                if len(group) == (26 * 15, 16 * 9, 6 * 6, 4 * 4)[level]:
+                    assert contact.intersection(group), (key, level)
+                    attached += 1
+            assert attached == count, (key, level, attached)
     print("Detail OK")
     raise SystemExit(0)
 blend = src / "Pflanzen.blend"

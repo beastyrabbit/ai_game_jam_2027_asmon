@@ -103,6 +103,12 @@ for tree in [o for o in sc.objects if o.data in (gold, hollow)]:
             continue
         if n.dot(d) < 0:
             n = -n
+        if tree.data == hollow:
+            if n.z > -0.12 and j % 2:
+                plant = place(rng.choice(fern), p - n * 2, a, R(0.32, 0.83))
+                plant.parent = tree
+                plant.matrix_parent_inverse = tree.matrix_world.inverted()
+            continue
         part = rng.choice(debris)
         k = R(0.42, 1.22)
         o = place(part, p - n * 1.1, 0, (k, k * 1.48, k))
@@ -167,3 +173,20 @@ for i in range(95):
     z = ground(x, y)
     if z > 5:
         place(rush, (x, y, z - 1.6), R(0, tau), R(0.26, 0.65))
+
+# Small rosettes settle on upward-facing shoulders, leaving the gaps open.
+garden = random.Random(681)
+sc.view_layers[0].update()
+for i in range(65):
+    f = garden.choice(stilt.polygons)
+    p = root_object.matrix_world @ f.center
+    if f.normal.z > 0.23 and 46 < p.z < 294:
+        for j in range(2):
+            sprout = place(
+                garden.choice(fern),
+                p - V((0, 0, 1.35)),
+                garden.uniform(0, tau),
+                garden.uniform(0.22, 0.62),
+            )
+            sprout.parent = root_object
+            sprout.matrix_parent_inverse = root_object.matrix_world.inverted()

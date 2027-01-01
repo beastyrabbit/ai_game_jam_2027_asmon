@@ -83,3 +83,7 @@ Die Dateien von [Poly Haven](https://polyhaven.com/license) stehen unter [CC0 1.
 ### Korrektur des Hohlstamms
 
 Codex hat den Bildausschnitt des Nutzers mit der Uferprobe verglichen und mit Python in Blender 5.3.1 Stammgabel, Wurzeln, Fernkrone und Kollisionsformen neu aufgebaut. Der Vergleich zeigt zwei eigene Blender-Aufnahmen. Die Uferprobe nutzt die oben dokumentierten Oberflächen und Pflanzen weiter. Es kamen keine fremden Daten hinzu.
+
+### Wechselbare Wurzeln und Pilze
+
+Codex hat mit Python und Blender 5.3.1 drei eigene Wurzelformen für denselben Hohlstamm gebaut, die selbst erstellte Pilzkappe aus pond.py als Einzelteil angepasst und ihre Verteilung auf der Rinde programmiert. Die kleinen Farne und die Oberflächen stammen aus den oben aufgeführten Quellen. Keine zusätzlichen Fremddaten. Die Vergleichsbilder sind eigene Blender-Aufnahmen.

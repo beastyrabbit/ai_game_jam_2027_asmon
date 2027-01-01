@@ -20,11 +20,18 @@ for i in [-1, 1]:
 for i in range(65):
     a, b = R(-2400, 2400), R(670, 3750)
     place(gold if i % 3 == 0 else hollow, (a, b, 0), R(0, tau), R(0.11, 0.29))
+for ob in list(sc.objects):
+    if ob.data == hollow and ob != trunk:
+        place(stilt, ob.location, ob.rotation_euler.z, ob.scale)
 if "before" in sys.argv or "clay" in sys.argv:
     sc.render.resolution_x, sc.render.resolution_y = (800, 640)
     sc.cycles.samples = 10
 if "clay" in sys.argv:
     exec((base / "clay.py").read_text())
+if "crop" in sys.argv:
+    sc.render.use_border = sc.render.use_crop_to_border = True
+    sc.render.border_min_x, sc.render.border_max_x = 0.45, 0.90
+    sc.render.border_min_y, sc.render.border_max_y = 0.11, 0.68
 for view in ("Ufer", "Wurzel"):
     if "only" in sys.argv and view not in sys.argv:
         continue

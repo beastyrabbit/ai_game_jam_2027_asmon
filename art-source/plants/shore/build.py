@@ -188,14 +188,22 @@ water = mesh(
     surface_water,
 )
 place(water, (0, 0, 0))
+root_kind = next(
+    (k for k in ("Bogen", "Flut", "Geflecht") if k in sys.argv), "Geflecht"
+)
 with bpy.data.libraries.load(str(src / "Nahmodelle.blend"), link=False) as (a, b):
-    b.meshes = ["SM_Nah_Schirmbaum_1200_LOD0", "SM_Nah_Hohlstamm_1600_LOD0"]
-gold, hollow = [m.copy() for m in b.meshes]
+    b.meshes = [
+        "SM_Nah_Schirmbaum_1200_LOD0",
+        "SM_Nah_Hohlstamm_1600_LOD0",
+        "SM_Nah_Wurzel_" + root_kind + "_LOD0",
+        "SM_Nah_Baumpilz_LOD0",
+    ]
+gold, hollow, stilt, cap = [m.copy() for m in b.meshes]
 if "before" not in sys.argv:
     temp = place(hollow, (0, 0, 0))
     bpy.context.view_layer.objects.active = temp
     reduce = temp.modifiers.new("Branch detail", "DECIMATE")
-    reduce.ratio = 0.49
+    reduce.ratio = 0.4
     bpy.ops.object.modifier_apply(modifier=reduce.name)
     hollow = temp.data
     bpy.data.objects.remove(temp, do_unlink=True)
@@ -203,7 +211,11 @@ for tree, pos, angle, k in [
     (gold, (-245, 153), 2.3, 0.73),
     (hollow, (240, 334), -0.42, 0.62),
 ]:
-    place(tree, (*pos, ground(*pos) - (32 if tree == hollow else 4)), angle, k)
+    ob = place(tree, (*pos, ground(*pos) - (26 if tree == hollow else 4)), angle, k)
+    if tree == hollow:
+        trunk = ob
+        root_object = place(stilt, (0, 0, 0))
+        root_object.parent = trunk
 if "before" not in sys.argv:
     pod = shader("Amber", (0.51, 0.216, 0.038), 0.24)
     setin(bs, "Transmission Weight", 0.47)
@@ -213,6 +225,11 @@ if "before" not in sys.argv:
     surfaces = [organic("bark_willow"), organic("fan"), pod, organic("pad")]
     for tree in (gold, hollow):
         crown(tree)
+    wood = organic("bark_willow", sparse=True)
+    hollow.materials[0] = wood
+    stilt.materials.clear()
+    stilt.materials.append(wood)
+    exec((base / "fungi.py").read_text())
     exec((base / "bank.py").read_text())
 else:
     plain = shader("Old earth", (0.08, 0.053, 0.035))

@@ -310,6 +310,14 @@ for idx, spec in enumerate(
                 )
     group, lods = export("SM_Nah_" + spec["id"], shapes, dest)
     group.location.x = (idx - 1) * 2500 if idx < 3 else 5200
+exec((src / "attachments.py").read_text())
+for kind, key in enumerate(ROOTS):
+    group, _ = export(
+        "SM_Nah_Wurzel_" + key, [root_fan(kind, l) for l in range(4)], dest
+    )
+    group.location = (5200, 0 if not kind else kind * 1450, 0)
+group, _ = export("SM_Nah_Baumpilz", [bracket(l) for l in range(4)], dest)
+group.location = (5200, -800, 0)
 print(report, flush=True)
 (docs / "nahmodelle.json").write_text(json.dumps(report, indent=2) + "\n")
 save_scene("Nahmodelle.blend", (0, 0, 1100), 5600)

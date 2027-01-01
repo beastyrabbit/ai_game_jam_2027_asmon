@@ -99,7 +99,7 @@ def relief(h, dist, normal=None):
     return n.outputs[0]
 
 
-def organic(key):
+def organic(key, sparse=False):
     m = shader(key)
     leaf = key in ("fan", "fern_02", "moss_01", "pad")
     bark = key == "bark_willow"
@@ -164,6 +164,8 @@ def organic(key):
                 remap(plus(spots, mul(turbulence(12), 0.23)), 0.54, 0.72),
             )
             green = mul(green, remap(z, 3, 14))
+            if sparse:
+                green = mul(green, mul(0.55, remap(z, 340, 65)))
             moss = tile(73)
             col = mix(
                 green, col, tint(tex("moss", "diff", moss, True), (0.48, 0.62, 0.48))

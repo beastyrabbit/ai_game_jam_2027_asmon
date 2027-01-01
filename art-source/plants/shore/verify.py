@@ -27,3 +27,19 @@ for m in bpy.data.meshes:
     print(m.name, len(m.loop_triangles), m.users)
     assert not m.validate(), m.name
 print("OK", src.stat().st_size)
+from mathutils.bvhtree import BVHTree
+
+
+def geometry(ob):
+    return BVHTree.FromPolygons(
+        [ob.matrix_world @ v.co for v in ob.data.vertices],
+        [p.vertices[:] for p in ob.data.polygons],
+    )
+
+
+tree = next(o for o in objects if o.name.startswith("SM_Nah_Hohlstamm"))
+wood = geometry(tree)
+for ob in objects:
+    if ob.name.startswith(("SM_Nah_Baumpilz", "SM_Nah_Wurzel")):
+        print(ob.name, len(wood.overlap(geometry(ob))))
+        assert ob.parent == tree and wood.overlap(geometry(ob))

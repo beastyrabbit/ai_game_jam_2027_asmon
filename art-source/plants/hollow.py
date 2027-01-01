@@ -56,25 +56,17 @@ def hollow_tree(items):
             rings.append(row)
         faces.extend((tuple(reversed(rings[0])), tuple(rings[-1])))
         if collision:
-            if controls[-1].z < 0:
-                # Two tapered segments follow each low buttress.
-                hulls.extend(
-                    (controls[a].xyz, controls[b].xyz, controls[r].w * 0.84)
-                    for a, b, r in [(1, 3, 1), (3, 4, 3)]
-                )
-            else:
-                for i in range(0, len(controls) - 2, 2):
-                    a, b = controls[i], controls[i + 2]
-                    hulls.append((a.xyz, b.xyz, min(a.w, controls[i + 1].w) * 0.88))
+            for i in range(0, len(controls) - 2, 2):
+                a, b = controls[i], controls[i + 2]
+                hulls.append((a.xyz, b.xyz, min(a.w, controls[i + 1].w) * 0.88))
 
-    # Heartwood rises from one foot and divides above the soil.
+    # A shared saddle, above the landing points of all three root fans.
     grow(
         [
-            (0, 0, -0.55, 2.14),
-            (-0.07, 0, 0.62, 1.94),
-            (-0.15, 0.12, 1.98, 1.55),
-            (0.08, 0.14, 3.04, 1.43),
-            (-0.15, 0.19, 3.84, 1.13),
+            (0, 0, 2.38, 0.16),
+            (-0.07, 0, 2.95, 0.87),
+            (0.08, 0.14, 3.54, 1.04),
+            (-0.15, 0.19, 4.04, 0.91),
             (-0.57, 0.22, 4.78, 0.24),
         ],
         0.8,
@@ -82,7 +74,7 @@ def hollow_tree(items):
     )
     grow(
         [
-            (-0.32, 0.1, 1.55, 1.25),
+            (-0.85, 0.1, 2.64, 0.37),
             (-0.78, 0.07, 3.43, 1.07),
             (-1.62, 0.18, 4.77, 1.15),
             (-2.12, 0.36, 6.34, 1.09),
@@ -98,7 +90,7 @@ def hollow_tree(items):
     )
     grow(
         [
-            (0.36, 0.1, 1.38, 1.23),
+            (0.97, 0.1, 2.51, 0.32),
             (0.86, 0.06, 3.16, 1.14),
             (1.72, -0.16, 4.45, 1.04),
             (2.64, -0.42, 5.75, 0.91),
@@ -121,60 +113,6 @@ def hollow_tree(items):
             ],
             sign,
         )
-    for j, (a, length, high, rad) in enumerate(
-        [
-            (-1.75, 3.65, 3.51, 0.59),
-            (-0.89, 4.55, 4.07, 0.75),
-            (-0.19, 3.97, 3.2, 0.69),
-            (0.78, 4.26, 3.75, 0.66),
-            (1.56, 3.58, 2.93, 0.64),
-            (2.34, 4.31, 3.93, 0.64),
-            (3.23, 4.88, 4.03, 0.86),
-            (3.96, 3.21, 2.9, 0.55),
-        ]
-    ):
-
-        def point(d, z, k, bend):
-            x, y, _ = ray(a + bend) * d
-            return (x, y, z, rad * k)
-
-        bias = 0.18 * sin(j * 4)
-        grow(
-            [
-                point(0.91, high, 0.44, 0),
-                point(1.37, high * 0.67, 0.83, bias * 0.4),
-                point(1.96, high * 0.33, 1, bias),
-                point(length * 0.76, 0.49, 0.79, bias * 0.8),
-                point(length, -0.19, 0.47, 0),
-                point(length + 0.32, -1.06, 0.16, -0.08),
-            ],
-            a,
-            True,
-        )
-
-    # Asymmetric ridges run from the root fans up into the fork.
-    for j in range(15):
-        a = j * 2.399
-        d = ray(a)
-        side = Z.cross(d)
-        sign = 1 if d.x > 0 else -1
-        profile = []
-        for z, r, w in [
-            (0.06, 2.44, 0.13),
-            (0.74, 1.97, 0.26),
-            (1.64, 1.71, 0.21),
-            (2.62, 1.55, 0.18),
-            (3.75, 1.35, 0.19),
-            (4.76, 1.14, 0.12),
-            (5.85, 0.67, 0.075),
-        ]:
-            p = (
-                d * r
-                + side * 0.12 * sin(j + z * 1.35)
-                + V((sign * max(0, z - 2.6) * 0.57, 0.07, z))
-            )
-            profile.append((*p, w * (1 + 0.29 * sin(j))))
-        grow(profile, a)
     m = bpy.data.meshes.new("Heartwood")
     m.from_pydata(verts, [], faces)
     ob = link("Heartwood", m)
@@ -188,12 +126,7 @@ def hollow_tree(items):
     smooth.iterations = 9
     bpy.ops.object.modifier_apply(modifier=smooth.name)
     # Only the main limbs reach the shoulder. Keep the existing crown forks.
-    canopy = [it for it in items if it[1].z > 12]
-    for key, p, rot, sc in items:
-        if key == "Pilz":
-            p = p.copy()
-            p.x *= 0.91 if p.z < 9 else (0.84 if p.x > 0 else 0.78)
-            canopy.append((key, p, rot, sc))
+    canopy = [it for it in items if it[1].z > 12 and it[0] != "Pilz"]
     result = []
     for level, target in enumerate((42800, 9900, 2350, 670)):
         copy = ob

@@ -1,10 +1,22 @@
 # Uferprobe auf 10 × 10 Metern
 
-[Hohlstamm vorher und nachher](bilder/Hohlstamm-Vergleich.webp) · [Aktuelles Ufer](bilder/Hohlstamm-Ufer.webp)
+[Drei Wurzelformen](bilder/Wurzelformen.webp) · [Aktuelles Ufer](bilder/Ufer-Geflecht.webp) · [Blender-Szene](../../art-source/plants/shore/Ufer.blend)
 
-Der rechte Baum hat jetzt einen durchgehenden Fuß. Acht breite Wurzeln laufen in den Boden. Erst darüber teilt sich der Stamm und wächst unter der Krone wieder zusammen. Die waagerechten Vorsprünge sind Baumpilze. Der Baum sitzt 28 cm tiefer im Ufer. Einzelne Farne, Moospolster und Gräser stehen durch die neue Verteilung etwas anders. Die Kamera und das Licht sind gleich geblieben.
+## Austauschbare Teile
 
-Die beiden älteren Tafeln zeigen den Stand ff36fed vor dieser Korrektur.
+Der Hohlstamm steht auf einem von drei Wurzelstöcken. Bogen lässt viel Platz zwischen den Wurzeln, Flut wächst flach am Ufer entlang und Geflecht teilt sich in viele dünne Ausläufer. Die Bilder zeigen denselben Stamm und dieselbe Kamera. Die Farbe der feuchten Rinde ändert sich mit der Höhe über dem Wasser. Das grüne Moos auf der Rinde ist schwächer. Die abstehenden hellbraunen Rindensplitter entfallen am Hohlstamm. Die kleinen Farne sind einzeln beweglich und folgen ihrem Stamm oder Wurzelstock.
+
+Für das 16-m-Nahmodell aus dem [Exportordner](../../art-source/export/plants/detail/) immer SM_Nah_Hohlstamm_1600 und genau eine SM_Nah_Wurzel am selben Ursprung mit gleicher Drehung und Größe platzieren. Die drei Wurzelstöcke sind jeweils ein eigenes Modell mit Kollision an den dicken Wurzeln. Der Stamm allein endet oberhalb des Bodens. Der Windwert Rot bleibt an Wurzeln und Pilzen null. Der Pflanzenbestand der Spielkarte bleibt unverändert.
+
+SM_Nah_Baumpilz hat seinen Ursprung am Ansatz und wächst in Blender entlang der lokalen X-Achse nach außen. Der Pilz hat keine Kollision. [fungi.py](../../art-source/plants/shore/fungi.py) sucht für jede Kappe einen Punkt auf dem Holz und setzt sie fünf Zentimeter in die Oberfläche. Die Kappen sind einzeln beweglich und folgen dem Stamm. Das Streifenmuster und die hellen Ränder in der Uferprobe entstehen in Blender. Die FBX-Datei nutzt die gemeinsame Farbkarte. Die automatische Platzierung läuft bisher nur in Blender.
+
+Beim [Neuaufbau](../../art-source/plants/shore/build.py) sind die Argumente für Wurzeln und Pilze unabhängig. Die gespeicherte Probe verwendet `Geflecht spores=27`. Die beiden anderen Bilder verwenden `Bogen spores=0` und `Flut spores=91`. Null lässt alle Pilze weg. Andere ganze Zahlen bestimmen die Verteilung. Mit `test only Ufer crop` entsteht der Bildausschnitt. Die entfernten Bäume sind eine Kulisse mit derselben Wurzelform und ohne Pilze.
+
+## Ältere Vergleiche
+
+[Stand bb7f09b mit breitem Fuß](bilder/Hohlstamm-Ufer.webp) · [Erste Korrektur](bilder/Hohlstamm-Vergleich.webp)
+
+Die beiden älteren Tafeln zeigen den Stand ff36fed.
 
 [Augenhöhe](bilder/Ufer-Studie.webp) · [Nahaufnahme](bilder/Wurzel-Studie.webp) · [Blender-Szene](../../art-source/plants/shore/Ufer.blend) · [Quellen und Rechte](ki-und-assets.md)
 
@@ -22,24 +34,25 @@ Die Rinde verwendet Farbe und Normalen mit 2048 × 2048 Pixeln. Höhen und Rauhe
 
 | Messung in der gespeicherten Szene | Wert |
 |---|---:|
-| Unkomprimierte Blender-Datei mit eingebetteten Bildern | 37.837.677 Byte |
+| Unkomprimierte Blender-Datei mit eingebetteten Bildern | 38.129.871 Byte |
 | Davon 39 eingebettete Bilder | 13.548.791 Byte |
-| Einmal gespeicherte Formen ohne Dunstvolumen | 22 |
-| Dreiecke dieser Formen | 266.578 |
-| Platzierungen einschließlich Gelände und Wasser | 3.109 |
-| Dreiecke aller Platzierungen vor Sichtprüfung | 1.700.160 |
-| Schirmbaum und Hohlstamm ohne aufgesetzten Bewuchs | 99.350 und 84.524 |
+| Einmal gespeicherte Formen ohne Dunstvolumen | 24 |
+| Dreiecke dieser Formen | 271.991 |
+| Platzierungen einschließlich Gelände und Wasser | 3.041 |
+| Dreiecke aller Platzierungen vor Sichtprüfung | 1.685.595 |
+| Schirmbaum und Hohlstamm ohne aufgesetzten Bewuchs | 99.350 und 62.369 |
+| Geflecht und sechs Baumpilze | 25.200 und 14.208 |
 
 Die 40-MB-Grenze bezieht sich auf die gespeicherte Szene einschließlich aller benötigten Bilddaten. Die Rohscans für den Neuaufbau und die Vergleichsbilder gehören nicht zu den Spieldaten. Die Szene ist ein separater Versuch. Die bisherige Platzierungsdatei lädt ihn nicht.
 
-Ein Hektar mit derselben Dichte entspräche 100 solcher Flächen, also 310.900 Platzierungen und 170.016.000 Dreiecken vor der Sichtprüfung. Die 22 Formen und ihre Bilder ließen sich gemeinsam nutzen. Allein für 100 Kopien der Platzierungsliste mit je zwölf 32-Bit-Zahlen pro Objekt wären rechnerisch rund 14,9 MB nötig. Die Rechnung enthält weder Verwaltungsdaten noch Kollisionen. Eine wiederverwendete Gesamtgruppe bräuchte weniger Platz für Positionen, würde aber die Wiederholung im Wald sichtbar machen.
+Ein Hektar mit derselben Dichte entspräche 100 solcher Flächen, also 304.100 Platzierungen und 168.559.500 Dreiecken vor der Sichtprüfung. Die 24 Formen und ihre Bilder ließen sich gemeinsam nutzen. Allein für 100 Kopien der Platzierungsliste mit je zwölf 32-Bit-Zahlen pro Objekt wären rechnerisch rund 14,6 MB nötig. Die Rechnung enthält weder Verwaltungsdaten noch Kollisionen. Eine wiederverwendete Gesamtgruppe bräuchte weniger Platz für Positionen, würde aber die Wiederholung im Wald sichtbar machen.
 
-Für die Übertragung zuerst die Sichtweite der kleinen Pflanzen begrenzen. Allein die 408 Farne ergeben 731.944 Dreiecke auf der Probefläche. Rindenstücke, Farne und Moos außerhalb der direkten Umgebung des Spielers vereinfachen oder ausblenden. Die Darstellung in Unreal, das Umschalten zwischen den Stufen, die Größe im Spiel und die Bildrate wurden nicht gemessen.
+Für die Übertragung zuerst die Sichtweite der kleinen Pflanzen begrenzen. Allein die 425 Farne ergeben 767.640 Dreiecke auf der Probefläche. Rindenstücke, Farne und Moos außerhalb der direkten Umgebung des Spielers vereinfachen oder ausblenden. Die Darstellung in Unreal, das Umschalten zwischen den Stufen, die Größe im Spiel und die Bildrate wurden nicht gemessen.
 
 ## Wiederholung
 
 Die fertige Blender-Datei kann ohne Downloads geöffnet werden. Für den Neuaufbau liegen die Python-Dateien im [Quellordner](../../art-source/plants/shore/).
 
 1. [prepare.py](../../art-source/plants/shore/prepare.py) in einem leeren Arbeitsordner mit Python, NumPy, Pillow und curl ausführen. Die Datei lädt die dokumentierten freien Quellen, prüft die Originale und erzeugt die Oberflächen.
-2. In Blender 5.3.1 [build.py](../../art-source/plants/shore/build.py) mit dem Arbeitsordner als erstem Argument nach dem doppelten Bindestrich starten. Die Option `write` speichert Shore.blend im Arbeitsordner. Die veröffentlichte Kopie heißt Ufer.blend. Die Option `test` rendert beide Ansichten. Für die Vergleichsbilder zwei weitere Durchläufe mit `test before` und `test clay` starten. Diese Durchläufe ohne `write` ausführen.
+2. In Blender 5.3.1 [build.py](../../art-source/plants/shore/build.py) mit dem Arbeitsordner als erstem Argument nach dem doppelten Bindestrich starten. Die Option `write` speichert Shore.blend im Arbeitsordner. Die veröffentlichte Kopie heißt Ufer.blend. Die Option `test` rendert beide Ansichten. Für die historischen Vergleichsbilder den jeweiligen alten Stand verwenden. Für neue Vergleichsbilder zwei weitere Durchläufe mit `test before` und `test clay` starten. Diese Durchläufe ohne `write` ausführen.
 3. [verify.py](../../art-source/plants/shore/verify.py) in der neu geöffneten Datei prüft die eingebetteten Bilder, Geometrie und Größe. [panels.py](../../art-source/plants/shore/panels.py) erhält den Arbeitsordner als Argument und setzt die beiden Tafeln zusammen.
