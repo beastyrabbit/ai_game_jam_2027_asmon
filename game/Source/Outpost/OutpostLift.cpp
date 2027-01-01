@@ -590,21 +590,22 @@ void AOutpostLift::CarryUnbasedCabinPawns(const FVector& OldCabinPos, const FVec
 		}
 
 		// Controlled character jumping inside the moving cabin (MOVE_Falling):
-		// UE's GetImpartedMovementBaseVelocity already imparts base velocity on jump when available;
-		// NEVER add Delta.Z on top of a live jump trajectory (prevents double vertical boost).
-		// Only keep horizontal cabin tracking and prevent the fast-rising floor (+414 cm/s Z) from encroaching past feet.
+		// UE 5.9 UCharacterMovementComponent sets bImpartBaseVelocityX/Y/Z = true by default
+		// (CharacterMovementComponent.cpp:799-801, 1219-1230), so DoJump already imparts ALL THREE
+		// cabin velocity axes (vertical AND horizontal traverse). Never add Delta.X, Delta.Y, or Delta.Z
+		// on top of a live jump trajectory; only prevent fast upward floor motion from encroaching past feet.
 		const bool bControlledAirborne = CMC != nullptr
 			&& CMC->IsFalling()
 			&& (Char->GetController() != nullptr || CMC->bRunPhysicsWithNoController);
 		if (bControlledAirborne)
 		{
-			FVector GuardedLoc = PawnLoc + FVector(Delta.X, Delta.Y, 0.f);
 			const float MinFloorZ = NewCabinPos.Z + HalfHeight + 2.f;
-			if (GuardedLoc.Z < MinFloorZ)
+			if (PawnLoc.Z < MinFloorZ)
 			{
+				FVector GuardedLoc = PawnLoc;
 				GuardedLoc.Z = MinFloorZ;
+				Pawn->SetActorLocation(GuardedLoc, false, nullptr, ETeleportType::None);
 			}
-			Pawn->SetActorLocation(GuardedLoc, false, nullptr, ETeleportType::None);
 			continue;
 		}
 

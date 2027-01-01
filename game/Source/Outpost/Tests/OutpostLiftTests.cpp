@@ -491,6 +491,43 @@ bool FOutpostLiftRealWorldRideShaftRecoveryEvictAndPerPlayerTest::RunTest(const 
 				MidCompZ >= MidCabinZ - 40.f);
 		}
 
+		// Advance into the horizontal traverse segment (Path[1] -> Path[2], X moving west from +800 to -4600)
+		// and jump mid-traverse: UE's bImpartBaseVelocityX/Y/Z imparts horizontal cabin speed, so
+		// CarryUnbasedCabinPawns must NOT double-apply Delta.X/Y/Z and throw the rider into the front wall!
+		bool bReachedHorizontalSegment = false;
+		for (int32 i = 0; i < 120 && Lift->GetPhase() == EOutpostLiftPhase::MovingUp; ++i)
+		{
+			WorldWrapper.TickTestWorld(0.05f);
+			if (Path.Num() >= 3
+				&& Lift->GetActorLocation().X < Path[1].X - 150.f
+				&& Lift->GetActorLocation().X > Path[2].X + 1200.f)
+			{
+				bReachedHorizontalSegment = true;
+				break;
+			}
+		}
+		if (TestTrue(TEXT("Lift reached horizontal traverse segment (Path[1]->Path[2])"), bReachedHorizontalSegment))
+		{
+			const float PreJumpOffsetX = static_cast<float>(Rider->GetActorLocation().X - Lift->GetActorLocation().X);
+			Rider->Jump();
+			bool bObservedFalling = false;
+			for (int32 i = 0; i < 18; ++i) // 0.9 s full jump arc during horizontal traverse
+			{
+				WorldWrapper.TickTestWorld(0.05f);
+				if (Rider->GetCharacterMovement()->IsFalling())
+				{
+					bObservedFalling = true;
+				}
+			}
+			const float PostJumpOffsetX = static_cast<float>(Rider->GetActorLocation().X - Lift->GetActorLocation().X);
+			TestTrue(TEXT("Rider jumped during horizontal cabin traverse"), bObservedFalling);
+			TestTrue(
+				FString::Printf(TEXT("No double horizontal traverse velocity on jump (PreOffsetX=%.1f PostOffsetX=%.1f)"), PreJumpOffsetX, PostJumpOffsetX),
+				FMath::Abs(PostJumpOffsetX - PreJumpOffsetX) < 160.f);
+			TestTrue(TEXT("Rider stayed cleanly inside cabin after horizontal-traverse jump"),
+				OutpostLiftRules::IsPointInsideCabin(Lift->GetActorLocation(), Rider->GetActorLocation()));
+		}
+
 		// Finish trip to top and verify 8-second AFK idle eviction + automatic return down!
 		for (int32 i = 0; i < 260 && Lift->GetPhase() == EOutpostLiftPhase::MovingUp; ++i)
 		{
