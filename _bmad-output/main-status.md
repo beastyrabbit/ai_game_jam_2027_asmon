@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 18:22 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 18:32 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -52,7 +52,7 @@ Stand 2027-01-01 18:22 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Karte | `karte/clemency.md`, `karte/ebenen.json` | **Vom User für den ersten Einbau freigegeben.** Echte Draufsichten der gebauten Welt statt gemaltem Atlas, Mausrad vom Planeten bis zur Minimap, automatischer Wechsel nach Raum und Stockwerk. Spielwelt 12 x 10 km inklusive Meer, Demo 1,5 x 1,5 km |
 | Interface-Design | `interface/` | Kampfbildschirm und Menüs bestätigt. Figur und Tasche gefallen dem User zum Großteil: Tasche als Raster wie in Tarkov mit Boxen zum Sortieren. Jetzt Waffen aufwerten, jedes Teil groß in 3D ansehen, fest eingebaute Extras in der Rüstung |
 | Story und Quests | `story/` | **Fertig**, vom User freigegeben: neun Hauptquests, neuer Pflichtteil H2b, 50 Nebenquests, 6 wiederholbare Aufträge, 8 Ereignisse. Gebaut werden zuerst nur die Hauptquests des Kerns und H2b |
-| Concept Art: Figuren und Gegner | `concept-art-figuren/` | Rüstungssets 1 bis 10 gefallen dem User. An 11 und 12 wird mit ihm gearbeitet: Schultern auf die Hälfte, übrige Rüstung auffälliger. Wiederbelebungsstab für den Hirten noch offen. Danach Brutmutter und Tender Ovid |
+| Concept Art: Figuren und Gegner | `concept-art-figuren/` | 36 Rüstungen vorläufig bestätigt, `varianten/vergleich-v2-1.webp` und `-2.webp`. 05 Schwer bekommt Stiefel statt Ketten. Wiederbelebungsstab für den Hirten noch offen. Danach Brutmutter und Tender Ovid |
 | Concept Art: Titel und Logo | `concept-art-titel/` | **Vorläufig fertig**, vom User bestätigt. Titelbild `relikt-dch.webp`, Schriftzug `titel-marken.png`, Spielsymbol `zeichen-11.png`, Abzeichen `clemency-4.webp`. Reinzeichnung nach den 3D-Modellen |
 | Wissen zu Bild- und Videogeneratoren | nur lokal | **Fertig**, Leitfaden an Concept Art gegeben |
 | 3D-Pflanzen | `pflanzen/` auf Branch `jam/pflanzen` | **80 Baumformen und 60 kleinere fertig**, dazu Schwebewesen, toter Baum, Baumsturz und 572 Platzierungen für den Kern, Commit 3cf786c. Aussehen liegt beim User. Pause bis zum Importtest in Unreal |
@@ -69,7 +69,7 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | Schritt | Voraussetzung | Stand |
 | --- | --- | --- |
 | 3D: Grundkörper und Spares Startrüstung in fünf Teilen | zweite Fassung von Spare fertig | **läuft**. Gemeinsame Oberflächen für alle Sets, sonst reicht der Platz nicht |
-| 3D: zweites Rüstungsset als Beweis für den Wechsel, danach zehn weitere | Grundkörper, Entwürfe in `concept-art-figuren/sets-01.webp` und `sets-11-12.webp` | Set 03 als Beweis, danach die übrigen |
+| 3D: Härtetest für den Wechsel mit Teilen aus 03, 07 und 11, danach alle 36 Rüstungen | Grundkörper und 01 Mittel | danach |
 | U1 bis U3: Waffengriff, Oberflächen, Rüstungswechsel | Importtest 6a, Spare mit Grundkörper und zwei Sets | Für U1 liegen die Griffpunkte bereit: `Spare.json` und `Rifle.json` auf `jam/modelle`, Commit ff57276, Anleitung in `modelle/stand.md`. Wartet auf Bau-PC, danach Neon |
 | U4: MetaHuman-Kopf testen, zuerst Garrity | U3. Rohdaten der Köpfe nie ins öffentliche Repo und nie an Bildmodelle | wartet |
 | Bewegungen für Spare und NPCs | Generator in Unreal 5.9 (NVIDIA Kimodo, experimentell). Zugang bei Hugging Face zu Meta-Llama-3-8B-Instruct, Bau-PC frei | Lizenz laut Recherche in Ordnung, 12 GB Grafikspeicher reichen voraussichtlich. Wartet auf den Zugang durch den User und auf den Bau-PC. Waffengriff, Nachladen, Treffer und Sterben entstehen in Control Rig |
@@ -114,7 +114,7 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 - Spielzeit: Der Kern muss früh gemessen werden, auch mit jemandem, der ihn nicht kennt. Mitglieder des Jam-Discords dürfen dafür nicht gefragt werden.
 - Hosting: Ein Mietserver für etwa 30 Euro im Monat ist vom User für ein bis zwei Monate genehmigt. Bestellt wird erst, wenn er gebraucht wird. Standort und Laufzeit nach dem Jam sind offen.
 - Abstand zu Warhammer: Die großen Schulterplatten, der hohe Kragen und der Held ohne Helm auf dem Titelbild erinnern an Space Marines. Beim Abgleich mit den 3D-Modellen Umriss und Schultern deutlicher eigenständig machen.
-- Rüstungen: Grundkörper mit einzeln wechselbaren Teilen, zwölf eigenständige Sets **schon in der Demo**, zwei davon extrem extravagant wie in Classic WoW, nicht alle in Weiß und Rot. Aufbau in `spieldetails/ruestungen.md`. Ideen in `trupp-04.png`. Die geplanten 35 MB für Spieler, Waffen und Begleiter reichen dafür voraussichtlich nicht, gemessen wird am ersten Set.
+- Rüstungen: Grundkörper mit einzeln wechselbaren Teilen. **Zwölf Designs, jedes in Leicht, Mittel und Schwer, zusammen 180 Teile, alle frei mischbar und schon in der Demo.** Aufbau, Prüfung und Platz in `spieldetails/ruestungen.md`. [User, 2027-01-01]
 - Repo: GitHub gibt 10 GiB LFS-Speicher und 10 GiB Datenverkehr im Monat kostenlos. Nur geprüfte Fassungen einchecken. Kein GitHub-Runner auf privaten Rechnern.
 - Animationen: Eine gute Quelle für Gewehr-Animationen fehlt noch. Das Game Animation Sample von Epic trägt den Hinweis "Allows usage with AI: No" und wird ohne Klärung nicht benutzt.
 - Was passiert, wenn der Spielserver ausfällt? Das Spiel muss allein spielbar und für die Organisatoren prüfbar bleiben.

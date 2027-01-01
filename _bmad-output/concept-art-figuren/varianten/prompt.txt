@@ -1,0 +1,22 @@
+A strict SIX columns by SIX rows character costume matrix, 36 full-length human soldiers. Portrait canvas. The reference shows 12 designs in two rows of six. Expand EACH reference row into THREE rows of the SAME six designs in light, medium and heavy armor. Strict alignment, like a sprite atlas. Keep the 6 columns in exact order. Equal cell heights and widths. Identical standing front neutral stance, arms slightly out, helmets on, visible boots, no weapons, no text, no lines, solid pale grey backdrop. Clean detailed painted realistic metal. No shadows. No empty cells. Six figures in EVERY row, generous separation. All are the same adult height. Vary armor thickness, NOT the body.
+ROW 1: LIGHT versions of reference top six, small shoulder pads, slim vests, exposed dark fabric thighs and narrow boots.
+ROW 2: MEDIUM versions of same top six, overlapping chest armor, partial thigh and shin guards.
+ROW 3: HEAVY versions of same top six, broad imposing layered shoulders, thick full plate thighs, huge reinforced boots.
+In ALL FIRST THREE ROWS same exact order:
+1 ivory red stripe drop soldier black visor
+2 moss green scout with distinct green leaf shoulders, leaf helmet and gold trim
+3 salvaged rust orange white diagonal road hazard stripes
+4 dark iridescent blue beetle shell and ivory chitin, antenna ridges
+5 yellow ochre mining armor black square diving visor
+6 deep teal swamp diver with copper round glass bubble helmet.
+ROW 4: LIGHT versions of reference BOTTOM six, small shoulder pads, dark flexible trousers, lean silhouettes.
+ROW 5: MEDIUM versions of same bottom six, overlapping chest, partial thigh and shin plates.
+ROW 6: HEAVY versions of same bottom six, massive broad layered shoulders, complete armored thighs and bulky heavy boots.
+In ALL LAST THREE ROWS same exact order:
+1 geometric lapis blue and gold ancient diamond helmet
+2 burgundy gold cathedral knight with one fluted shoulder fan
+3 ash grey medic with tangerine orange gloves and respirator
+4 violet titanium angular lightning fins and diagonal chest
+5 dark red copper furnace armor with orange glowing shoulder vents and circular boiler chest
+6 jade turquoise pearl gold armor with elegant fan-shaped turquoise crown.
+Keep the signature materials and helmet family in ALL weights. Six rows, no other figures, no titles, no numbers. No skulls, hoods, flags, logos, single-eye optics or franchise characters.

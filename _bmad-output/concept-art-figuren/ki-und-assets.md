@@ -78,3 +78,19 @@ OpenAI Codex (gpt-6.3-astra) für die neun weiteren Ausrüstungen, Namen, [Bilda
 ## Rüstungssets 11 und 12
 
 OpenAI Codex (gpt-6.3-astra) für Entwürfe, [Bildanweisung](sets-11-12.txt) und Sichtprüfung. Eine Anfrage über CLIProxyAPI mit gpt-image-2.6-sunburst, high. Ein [Rohbogen](sets-11-12-roh.webp), 1536 × 1024, eigene Vorlage sets-01-roh.webp. Pillow für WebP, Rand und [Beschriftung](sets-11-12.webp). GNU FreeSans Bold, GPL mit Schriftausnahme, keine Schriftdatei eingebunden.
+
+## Rüstungssets 11 und 12 · zweite Fassung
+
+OpenAI Codex (gpt-6.3-astra) für die Überarbeitung, [Bildanweisung](sets-11-12-v2.txt) und Sichtprüfung. Eine Anfrage über CLIProxyAPI mit gpt-image-2.6-sunburst, high. Ein [Rohbogen](sets-11-12-v2-roh.webp), 1536 × 1024. Eigene Vorlagen sets-11-12-roh.webp und sets-01-roh.webp. Pillow für WebP und [Beschriftung](sets-11-12-v2.webp), GNU FreeSans Bold, GPL mit Schriftausnahme.
+
+## Rüstungssets 11 und 12 · dritte Fassung
+
+OpenAI Codex (gpt-6.3-astra) für [Bildanweisung](sets-11-12-v3.txt) und Sichtprüfung. Eine Anfrage über CLIProxyAPI mit gpt-image-2.6-sunburst, high. Ein [Rohbogen](sets-11-12-v3-roh.webp), 1536 × 1024. Eigene Vorlagen sets-11-12-roh.webp und sets-11-12-v2-roh.webp. Pillow für WebP und [Beschriftung](sets-11-12-v3.webp), GNU FreeSans Bold, GPL mit Schriftausnahme.
+
+## Zwölf Rüstungsdesigns in je drei Gewichtsklassen
+
+Codex (gpt-6.3-astra) für [Bildanweisung](varianten/prompt.txt), Zusammenstellung und Sichtprüfung. Eine Anfrage über CLIProxyAPI mit gpt-image-2.6-sunburst, high, ein [Bogen](varianten/roh.webp) mit 36 Varianten, 1024 × 1536. Pillow für die [eigene Vorlage](varianten/vorlagen.webp) aus sets-01-roh.webp und sets-11-12-v3-roh.webp, WebP und Vergleichsbögen. 01 Mittel aus dem ursprünglichen Bogen eingesetzt. FreeSans Bold, GPL mit Schriftausnahme, keine Schriftdatei eingebunden.
+
+## Eigenständige leichte und schwere Rüstungen
+
+Codex (gpt-6.3-astra) für die 24 Varianten, [Bildanweisung](varianten/prompt-v2.txt) und Sichtprüfung. Eine Anfrage über CLIProxyAPI mit gpt-image-2.6-sunburst, high, ein [Rohbogen](varianten/roh-v2.webp), 1536 × 1024. Eigene Referenz varianten/vorlagen.webp. Pillow für WebP, Montage mit der bisherigen mittleren Reihe und Beschriftung mit FreeSans Bold, GPL mit Schriftausnahme.

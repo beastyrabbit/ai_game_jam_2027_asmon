@@ -1,0 +1,12 @@
+from PIL import Image,ImageDraw
+a=Image.open('roh-v2.webp').convert('RGB')
+b=Image.open('roh.webp').convert('RGB')
+p=a.crop((1003,255,1255,510))
+d=ImageDraw.Draw(p)
+d.polygon([(47,190),(65,180),(194,180),(213,198),(213,254),(46,254)],fill=p.getpixel((35,219)))
+boots=b.crop((706,683,826,765)).resize((139,75),Image.Resampling.LANCZOS)
+mask=boots.convert('L').point(lambda v:min(255,max(0,(225-v)*6)))
+p.paste(boots,(59,176),mask)
+a.paste(p,(1003,255))
+a.save('roh-v3.webp',quality=98)
+p.resize((504,510),Image.Resampling.LANCZOS).save('05-schwer.webp',quality=96)

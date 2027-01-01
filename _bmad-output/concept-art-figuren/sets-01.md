@@ -1,10 +1,10 @@
-# Zehn Rüstungen für die Demo
+# Zwölf Rüstungsdesigns in je drei Gewichtsklassen
 
 [Vergleich](sets-01.webp) · [Regeln für den Wechsel](../spieldetails/ruestungen.md)
 
-Die Nummern gelten für dieses Blatt. Namen, Gewicht und Herkunft sind Vorschläge. Set 1 übernimmt Spares bestätigte Startausrüstung.
+Jedes der zwölf Designs gibt es in Leicht, Mittel und Schwer. Die Gewichtsspalte nennt nur die ursprüngliche Vorlage. Die mittlere Ausführung von 01 ist Spares Startausrüstung. Bei 02 bleiben die grünen Blattplatten in jeder Gewichtsklasse erhalten. Namen und Herkunft sind Vorschläge.
 
-| Nr. | Arbeitsname | Gewicht | Herkunft | Farben |
+| Nr. | Arbeitsname | Ausgangsentwurf | Herkunft | Farben |
 |---|---|---|---|---|
 | 1 | Landungstrupp | Mittel | Spares reguläre Ausrüstung | Cremeweiß und Oxidrot |
 | 2 | Pfadfinder | Leicht | Späher der Urwaldstraße | Moosgrün und Senfgelb |
@@ -23,11 +23,17 @@ Jedes Set liefert Helm, Brust mit Schultern und Oberarmen, Handschuhe mit Untera
 
 ## Zwei zusätzliche Entwürfe
 
-[Vergleich 11 und 12](sets-11-12.webp). Die ersten zehn bleiben erhalten.
+[Vergleich 11 und 12](sets-11-12-v3.webp). Die ersten zehn bleiben erhalten.
 
-| Nr. | Arbeitsname | Gewicht | Herkunft | Farben |
+| Nr. | Arbeitsname | Ausgangsentwurf | Herkunft | Farben |
 |---|---|---|---|---|
 | 11 | Glutwerk | Schwer | Ausgemusterte Schmelzöfen der Gießerei | Eisen, Kupfer, Dunkelrot und Glutorange |
 | 12 | Gezeitenkrone | Mittel | Zeremonielle Rüstung einer versunkenen Küstenstadt | Türkis, Perlmutt und Gold |
 
 Beim Glutwerk gehören die Ofenaufsätze zur Brust, bei der Gezeitenkrone alle fünf Fächer zum Helm. Für die Kombination beider Teile die Ofenaufsätze hinter den Fächer versetzen. Sicht beim Zielen, Kopfdrehung und freie Waffenführung am Modell testen.
+
+## Alle 36 Varianten
+
+[01 bis 06](varianten/vergleich-v2-1.webp) · [07 bis 12](varianten/vergleich-v2-2.webp)
+
+Von oben nach unten stehen die leichten, mittleren und schweren Ausführungen. Der Vergleich zeigt Entwürfe. Die mittleren Entwürfe bleiben bestehen. Leicht und Schwer erhalten jeweils eigene Bauformen. Für bewegliche Modelle besonders die Flügel von 04, die Sohlen von 05 und die Flossen von 06 prüfen.

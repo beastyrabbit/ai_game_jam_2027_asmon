@@ -172,3 +172,19 @@ Die neue Vorgabe ersetzt die frühere Planung für später. Spares Startausrüst
 ## Zusätzliche Rüstungen 11 und 12
 
 Der Nutzer wünscht zwei weitere, deutlich extravagantere Sets mit besonders großen Schulterstücken oder Helmen. [Glutwerk und Gezeitenkrone](sets-11-12.webp) sind Vorschläge. Der erste Bogen bleibt unverändert. [Herkunft und Hinweise zum Mischen](sets-01.md#zwei-zusätzliche-entwürfe).
+
+## Sets 11 und 12 · zweite Fassung
+
+Der Nutzer möchte die Wirkung der übergroßen Schultern etwa halbieren und die übrigen Teile etwas auffälliger machen. [Überarbeitung](sets-11-12-v2.webp). Die Prozentangaben dienen als gestalterische Orientierung. Auch die Krone wurde verkleinert. Die Ofenaufsätze sind jetzt in die Schulterplatten eingelassen. Auswahl offen.
+
+## Sets 11 und 12 · dritte Fassung
+
+Die zweite Fassung nahm zu viel von den Schultern weg. Ziel ist die Mitte zwischen den bisherigen Fassungen und etwa ein Viertel mehr Extravaganz über die gesamte Rüstung inklusive Helm. Im [dritten Entwurf](sets-11-12-v3.webp) reichen die drei Ofenlamellen pro Schulter bis auf Visierhöhe. Bei der Gezeitenkrone wiederholen die Schulter- und Armschalen den Schwung des Helms. Auswahl offen.
+
+## Korrektur des Nutzers · zwölf Designs in je drei Gewichtsklassen
+
+Die Nummer bezeichnet die Gestaltung, unabhängig vom Gewicht. Alle zwölf Designs erhalten Leicht, Mittel und Schwer, insgesamt 36 Kombinationen aus Design und Gewicht. 01 Mittel bleibt Spares Startausrüstung, 02 Leicht ist das ursprüngliche Pfadfinder-Set. Farben und prägende Formen wie die grünen Blätter von 02 bleiben innerhalb der drei Varianten erhalten. Schutzfläche und Aufbau der Platten ändern sich. Für 11 und 12 gilt die dritte Fassung als Vorlage.
+
+## Eigenständige Gewichtsklassen
+
+Dem Nutzer waren die ersten Varianten zu ähnlich. Die mittlere Reihe bleibt als Bezug erhalten. Für jede Familie wurden Leicht und Schwer neu gestaltet. [01 bis 06](varianten/vergleich-v2-1.webp) und [07 bis 12](varianten/vergleich-v2-2.webp). Auswahl offen. Die Ketten von 05 Schwer sind als Profil für bewegliche Stiefel gedacht. Flügel, Flossen und Krallen sind zunächst reine Formideen ohne zusätzliche Fähigkeiten.

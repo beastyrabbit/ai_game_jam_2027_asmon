@@ -60,7 +60,7 @@ Stand 2027-01-01. Was das Design von der Technik braucht. Engine, Mehrspieler un
 - Controller mit frei belegbaren Tasten, automatische Umschaltung der Anzeigen. Keine Pause. Interface nach `_bmad-output/interface/entscheidungen.md`.
 - Text in 17 Sprachen: alle Texte getrennt vom Code, nur benutzte Zeichen der asiatischen Schriften einbetten, Ersatzschrift für Namen und Chat.
 - Leuchtende Flächen an Rückenplatte und Waffen, deren Füllung Leben und Munition zeigt.
-- Figur aus Grundkörper und einzeln wechselbaren Rüstungsteilen, zehn Sets, frei mischbar, für alle Mitspieler sichtbar. Siehe ruestungen.md.
+- Figur aus Grundkörper und einzeln wechselbaren Rüstungsteilen, 36 Rüstungen mit 180 Teilen, frei mischbar, für alle Mitspieler sichtbar. Siehe ruestungen.md.
 - NPC-Soldaten auf Patrouille mit echtem Kampf und Tod, höchstens 15 je Kartenkopie, auf Grundlage der KI-Begleiter. Dazu feste Arbeitsszenen mit bleibendem Ergebnis. Siehe lebendige-welt.md.
 - Das Nest läuft für jede Gruppe getrennt, der Übergang soll nahtlos wirken.
 - Das Spiel muss ohne andere Spieler funktionieren, auch bei der Prüfung durch die Organisatoren.
