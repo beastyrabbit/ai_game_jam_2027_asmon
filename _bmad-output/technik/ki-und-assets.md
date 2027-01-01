@@ -14,5 +14,7 @@ Vorgemerkt, falls der User zustimmt:
 
 | Name | Quelle | Lizenz | Wofür |
 | --- | --- | --- | --- |
-| Godot 4.8 | godotengine.org | MIT | Engine |
-| EOSG 3.1.0 | github.com/3ddelano/epic-online-services-godot | MIT, enthält das Epic-SDK mit eigenen Bedingungen | Mehrspieler |
+| Godot 4.8 (.NET-Version) | godotengine.org | MIT | Engine |
+| LiteNetLib | github.com/RevenantX/LiteNetLib | MIT | Verbindung zwischen Client und Server |
+| BepuPhysics 2 | github.com/bepu/bepuphysics2 | Apache-2.0 | Kollision und Treffer auf dem Server |
+| DotRecast | github.com/ikpil/DotRecast | Zlib | Wegfindung der Gegner auf dem Server |
