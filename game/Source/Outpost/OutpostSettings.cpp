@@ -283,6 +283,8 @@ namespace OutpostSettingsRules
 			Make(TEXT("SwapWeapons"), TEXT("ActSwapWeapons"), TEXT("Q")),
 			Make(TEXT("Pistol"), TEXT("ActPistol"), TEXT("X")),
 			Make(TEXT("Map"), TEXT("ActMap"), TEXT("M")),
+			Make(TEXT("TogglePerspective"), TEXT("ActPerspective"), TEXT("V")),
+			Make(TEXT("ToggleCameraShake"), TEXT("ActToggleCameraShake"), TEXT("F4")),
 			Make(TEXT("Ability1"), TEXT("ActAbility1"), TEXT("One")),
 			Make(TEXT("Ability2"), TEXT("ActAbility2"), TEXT("Two")),
 			Make(TEXT("Ability3"), TEXT("ActAbility3"), TEXT("Three")),
@@ -489,6 +491,11 @@ namespace OutpostSettingsRules
 		Data.InterfaceSizePercent = FMath::Clamp(Data.InterfaceSizePercent, 75, 150);
 
 		Data.CameraShake = FMath::Clamp(Data.CameraShake, 0, 100);
+		Data.LastNonZeroCameraShake = FMath::Clamp(Data.LastNonZeroCameraShake, 5, 100);
+		if (Data.CameraShake > 0)
+		{
+			Data.LastNonZeroCameraShake = Data.CameraShake;
+		}
 	}
 
 	void EnsureRequiredBindings(TArray<FOutpostActionBinding>& Bindings, const TArray<FOutpostActionBinding>& Defaults)
@@ -567,6 +574,7 @@ namespace OutpostSettingsRules
 			break;
 		case EOutpostSettingsTab::Comfort:
 			Data.CameraShake = Defaults.CameraShake;
+			Data.LastNonZeroCameraShake = Defaults.LastNonZeroCameraShake;
 			Data.bFewerFlashes = Defaults.bFewerFlashes;
 			Data.bReducedHitEffects = Defaults.bReducedHitEffects;
 			Data.ColorBlindMode = Defaults.ColorBlindMode;
@@ -951,4 +959,31 @@ bool UOutpostSettings::FindBinding(EOutpostInputDevice Device, const FString& Ac
 		}
 	}
 	return false;
+}
+
+void UOutpostSettings::ToggleCameraShakeEnabled()
+{
+	if (Data.CameraShake > 0)
+	{
+		Data.LastNonZeroCameraShake = Data.CameraShake;
+		Data.CameraShake = 0;
+	}
+	else
+	{
+		Data.CameraShake = FMath::Clamp(Data.LastNonZeroCameraShake, 5, 100);
+	}
+	ApplyAndSave(false);
+}
+
+void UOutpostSettings::SyncCameraShakeFromCVar()
+{
+	const int32 CVarPct = FMath::Clamp(FMath::RoundToInt(CVarOutpostCameraShake.GetValueOnGameThread() * 100.f), 0, 100);
+	if (CVarPct != Data.CameraShake)
+	{
+		if (CVarPct > 0)
+		{
+			Data.LastNonZeroCameraShake = CVarPct;
+		}
+		Data.CameraShake = CVarPct;
+	}
 }

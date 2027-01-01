@@ -275,6 +275,65 @@ void FOutpostDogTagPendulum::NudgeByPointerDeltaX(float DeltaLocalX, bool bReduc
 
 namespace OutpostMenuRules
 {
+	FOutpostSessionOverlayModel BuildSessionOverlayModel(
+		EOutpostSessionState SessionState,
+		float ReconnectSecondsRemaining,
+		const FText& StatusNotice)
+	{
+		FOutpostSessionOverlayModel Model;
+		Model.ReconnectSecondsRemaining = FMath::Max(0, FMath::CeilToInt(ReconnectSecondsRemaining));
+		const float Window = FMath::Max(1.f, UOutpostSessionSubsystem::DefaultReconnectWindowSeconds);
+		Model.ReconnectProgress = FMath::Clamp(1.f - (FMath::Max(0.f, ReconnectSecondsRemaining) / Window), 0.f, 1.f);
+
+		switch (SessionState)
+		{
+		case EOutpostSessionState::SearchingServer:
+			Model.bShowSearchingInline = true;
+			Model.bShowCancelButton = true;
+			Model.HeadlineText = StatusNotice.IsEmpty()
+				? GetLocalizedText(TEXT("SessionSearchingFallback"), TEXT("Checking server...")).ToString()
+				: StatusNotice.ToString();
+			Model.DetailText = GetLocalizedText(TEXT("SessionSearchingHint"), TEXT("Starts solo offline if no server responds.")).ToString();
+			break;
+
+		case EOutpostSessionState::Reconnecting:
+			Model.bShowConnectionOverlay = true;
+			Model.bShowCancelButton = true;
+			Model.HeadlineText = StatusNotice.IsEmpty()
+				? GetLocalizedText(TEXT("SessionReconnectFallback"), TEXT("Connection lost. Reconnecting...")).ToString()
+				: StatusNotice.ToString();
+			Model.DetailText = FText::Format(
+				GetLocalizedText(TEXT("SessionReconnectCountdown"), TEXT("Offline play offered in {0} s.")),
+				FText::AsNumber(FMath::Max(1, Model.ReconnectSecondsRemaining))).ToString();
+			break;
+
+		case EOutpostSessionState::ReconnectTimedOut:
+			Model.bShowConnectionOverlay = true;
+			Model.bShowPlayOfflineButton = true;
+			Model.bShowMainMenuButton = true;
+			Model.ReconnectSecondsRemaining = 0;
+			Model.ReconnectProgress = 1.f;
+			Model.HeadlineText = StatusNotice.IsEmpty()
+				? GetLocalizedText(TEXT("SessionReconnectTimedOutFallback"), TEXT("Server unreachable. Continue offline?")).ToString()
+				: StatusNotice.ToString();
+			break;
+
+		case EOutpostSessionState::PlayingOnline:
+		case EOutpostSessionState::PlayingOffline:
+			Model.bShouldCloseMenu = true;
+			break;
+
+		case EOutpostSessionState::Idle:
+		default:
+			if (!StatusNotice.IsEmpty())
+			{
+				Model.DetailText = StatusNotice.ToString();
+			}
+			break;
+		}
+		return Model;
+	}
+
 	bool LoadConfigFromFile(const FString& FilePath, FOutpostMenuConfig& OutConfig, FString* OutError)
 	{
 		FString JsonText;
@@ -736,6 +795,7 @@ public:
 		SelectedListIndex = 0;
 		ConfirmKind = EMenuConfirmKind::None;
 		ConfirmChoice = 0;
+		OverlayButtonChoice = 0;
 		FocusedPanelItem = 0;
 		PanelScrollOffset = 0.f;
 		WaitingBindIndex = INDEX_NONE;
@@ -798,10 +858,10 @@ public:
 		}
 		bWasReducedMotion = false;
 
+		const float Dt = FMath::Clamp(DeltaTime, 0.f, 0.06f);
+		AnimTime += Dt;
 		if (Sub->GetScreen() == EOutpostMenuScreen::MainMenu)
 		{
-			const float Dt = FMath::Clamp(DeltaTime, 0.f, 0.06f);
-			AnimTime += Dt;
 			Pendulum.Step(Dt, false);
 			for (FMenuSpark& S : Sparks)
 			{
@@ -890,6 +950,57 @@ public:
 				}
 				return true;
 			}
+		}
+
+		// Connection overlay or active server search intercepts input cleanly.
+		const FOutpostSessionOverlayModel SessionModel = Sub->GetSessionOverlayModel();
+		if (Sub->GetScreen() == EOutpostMenuScreen::ConnectionOverlay || SessionModel.bShowConnectionOverlay)
+		{
+			if (SessionModel.bShowPlayOfflineButton && SessionModel.bShowMainMenuButton)
+			{
+				if (Key == EKeys::Left || Key == EKeys::Right || Key == EKeys::Gamepad_DPad_Left || Key == EKeys::Gamepad_DPad_Right || Key == EKeys::Tab)
+				{
+					OverlayButtonChoice = 1 - OverlayButtonChoice;
+					return true;
+				}
+				if (Key == EKeys::Enter || Key == EKeys::SpaceBar || Key == EKeys::Virtual_Accept || Key == EKeys::Gamepad_FaceButton_Bottom)
+				{
+					if (OverlayButtonChoice == 0)
+					{
+						Sub->PlayOfflineRequested();
+					}
+					else
+					{
+						Sub->ReturnToMainMenuRequested();
+					}
+					return true;
+				}
+				if (Key == EKeys::Escape || Key == EKeys::Gamepad_FaceButton_Right)
+				{
+					Sub->ReturnToMainMenuRequested();
+					return true;
+				}
+			}
+			else if (SessionModel.bShowCancelButton)
+			{
+				if (Key == EKeys::Escape || Key == EKeys::Enter || Key == EKeys::SpaceBar || Key == EKeys::Virtual_Accept
+					|| Key == EKeys::Gamepad_FaceButton_Bottom || Key == EKeys::Gamepad_FaceButton_Right)
+				{
+					Sub->CancelSessionRequested();
+					return true;
+				}
+			}
+			return true;
+		}
+		if (SessionModel.bShowSearchingInline && Sub->GetScreen() == EOutpostMenuScreen::MainMenu)
+		{
+			if (Key == EKeys::Escape || Key == EKeys::Enter || Key == EKeys::SpaceBar || Key == EKeys::Virtual_Accept
+				|| Key == EKeys::Gamepad_FaceButton_Bottom || Key == EKeys::Gamepad_FaceButton_Right)
+			{
+				Sub->CancelSessionRequested();
+				return true;
+			}
+			return true;
 		}
 
 		// Standard menu navigation (keyboard + controller)
@@ -1181,6 +1292,33 @@ public:
 		Sub->SetLastInputWasGamepad(false);
 		const FVector2f LocalPos(MyGeometry.AbsoluteToLocal(MouseEvent.GetScreenSpacePosition()));
 
+		// Session search cancel & connection overlay buttons
+		const FOutpostSessionOverlayModel SessionModel = Sub->GetSessionOverlayModel();
+		if (Sub->GetScreen() == EOutpostMenuScreen::ConnectionOverlay || SessionModel.bShowConnectionOverlay)
+		{
+			if (SessionModel.bShowCancelButton && CachedSessionPrimaryBtnRect.Contains(LocalPos))
+			{
+				Sub->CancelSessionRequested();
+				return FReply::Handled();
+			}
+			if (SessionModel.bShowPlayOfflineButton && CachedSessionPrimaryBtnRect.Contains(LocalPos))
+			{
+				Sub->PlayOfflineRequested();
+				return FReply::Handled();
+			}
+			if (SessionModel.bShowMainMenuButton && CachedSessionSecondaryBtnRect.Contains(LocalPos))
+			{
+				Sub->ReturnToMainMenuRequested();
+				return FReply::Handled();
+			}
+			return FReply::Handled();
+		}
+		if (SessionModel.bShowSearchingInline && CachedSessionPrimaryBtnRect.Contains(LocalPos))
+		{
+			Sub->CancelSessionRequested();
+			return FReply::Handled();
+		}
+
 		// Inline confirm buttons
 		if (ConfirmKind != EMenuConfirmKind::None)
 		{
@@ -1319,7 +1457,13 @@ public:
 		const FSlateResourceHandle WhiteHandle = Renderer->GetResourceHandle(WhiteBrush);
 
 		const bool bIsMain = (Sub->GetScreen() == EOutpostMenuScreen::MainMenu);
+		const bool bIsConnectionOverlay = (Sub->GetScreen() == EOutpostMenuScreen::ConnectionOverlay);
 		const bool bHasSubPage = (SubPage != EOutpostMenuSubPage::None);
+
+		if (bIsConnectionOverlay)
+		{
+			return PaintConnectionOverlay(AllottedGeometry, Transform, OutDrawElements, LayerId, M, Cfg, Sub, Ink, InkBright, Gold, Dim, PanelBg, Border, Shadow, WhiteHandle);
+		}
 
 		// 1. Background image (Main Menu: full-bleed cover painted background; Escape Menu: live 3D game visible behind)
 		if (bIsMain)
@@ -1628,7 +1772,8 @@ private:
 		}
 		case EOutpostSettingsTab::Comfort:
 		{
-			AddSlider(TEXT("CameraShake"), Loc(TEXT("SetCameraShake"), TEXT("Camera shake")), D.CameraShake, 0, 100, 5);
+			AddSlider(TEXT("CameraShake"), Loc(TEXT("SetCameraShake"), TEXT("Camera shake")), D.CameraShake, 0, 100, 5, FString(),
+				Loc(TEXT("HintCameraShakeF4"), TEXT("Quick toggle in-game with F4")));
 			AddToggle(TEXT("FewerFlashes"), Loc(TEXT("SetFewerFlashes"), TEXT("Fewer flashes")), D.bFewerFlashes,
 				Loc(TEXT("HintFewerFlashes"), TEXT("Also stops menu animations and floating sparks")));
 			AddChoice(TEXT("HitEffects"), Loc(TEXT("SetHitEffects"), TEXT("Hit effects")),
@@ -1638,6 +1783,7 @@ private:
 			AddChoice(TEXT("Colours"), Loc(TEXT("SetColours"), TEXT("Colours")), ColText);
 			AddToggle(TEXT("StrongOutlines"), Loc(TEXT("SetStrongOutlines"), TEXT("Strong text outlines")), D.bStrongTextOutlines);
 			AddToggle(TEXT("HoldSprint"), Loc(TEXT("SetHoldSprint"), TEXT("Hold to sprint")), D.bHoldToSprint);
+			// Reserved slot for camera perspective setting once decided (intentionally hidden until finalized).
 			break;
 		}
 		default:
@@ -1930,7 +2076,11 @@ private:
 		}
 
 		ConfirmKind = EMenuConfirmKind::None;
-		if (Act == TEXT("Play") || Act == TEXT("Resume"))
+		if (Act == TEXT("Play"))
+		{
+			Sub->PlayRequested();
+		}
+		else if (Act == TEXT("Resume"))
 		{
 			Sub->CloseMenu();
 		}
@@ -1989,7 +2139,7 @@ private:
 			Sub->RequestUnstuck();
 			break;
 		case EMenuConfirmKind::MainMenu:
-			Sub->OpenMainMenu();
+			Sub->ReturnToMainMenuRequested();
 			break;
 		case EMenuConfirmKind::QuitGame:
 		case EMenuConfirmKind::QuitMain:
@@ -2774,11 +2924,179 @@ private:
 			}
 		}
 
-		// Show feedback banner under Escape list (e.g. Unstuck cooldown or success)
+		// Inline server search panel when Play() is checking for an external server (no address or key ever shown)
+		const FOutpostSessionOverlayModel SessionModel = Sub->GetSessionOverlayModel();
+		if (SubPage == EOutpostMenuSubPage::None && bIsMain && SessionModel.bShowSearchingInline)
+		{
+			const float BoxY = CursorY + 18.f * S;
+			const float BoxW = ListBox.Width;
+			const float BoxH = 148.f * S;
+			const float BtnW = 196.f * S;
+			const float BtnH = 48.f * S;
+			CachedSessionPrimaryBtnRect = { ListBox.Left + 24.f * S, BoxY + BoxH - BtnH - 16.f * S, BtnW, BtnH };
+			CachedSessionSecondaryBtnRect = {};
+
+			ScratchVerts.Reset();
+			ScratchIndices.Reset();
+			AppendChamferedPlate(Transform, ListBox.Left + 2.f * S, BoxY, BoxW - 4.f * S, BoxH, 10.f * S,
+				FLinearColor(0.075f, 0.070f, 0.065f, 0.96f), Gold, 2.f * S);
+
+			// Animated gold search bar (static when Reduced Motion is active)
+			const float BarX = ListBox.Left + 24.f * S;
+			const float BarY = BoxY + 62.f * S;
+			const float BarW = BoxW - 48.f * S;
+			const float BarH = 8.f * S;
+			AppendRectVerts(Transform, BarX, BarY, BarW, BarH, FLinearColor(0.16f, 0.145f, 0.125f, 1.f));
+			const UOutpostSettings* Settings = Sub->GetSettings();
+			const bool bStill = Settings && Settings->IsReducedMotionEnabled();
+			const float PulsePos = bStill ? 0.25f : (0.5f + 0.5f * FMath::Sin(AnimTime * 3.2f));
+			const float SegW = BarW * 0.34f;
+			const float SegX = BarX + (BarW - SegW) * PulsePos;
+			AppendHorizontalGradientRect(Transform, SegX, BarY, SegW, BarH, FLinearColor(0.788f, 0.314f, 0.102f, 1.f), Gold);
+
+			AppendChamferedPlate(Transform, CachedSessionPrimaryBtnRect.Left, CachedSessionPrimaryBtnRect.Top,
+				CachedSessionPrimaryBtnRect.Width, CachedSessionPrimaryBtnRect.Height, 9.f * S,
+				FLinearColor(0.20f, 0.173f, 0.133f, 1.f), Gold, 2.5f * S);
+			FlushCustomVerts(OutDrawElements, LayerId++, WhiteHandle);
+
+			DrawTextAligned(Geom, OutDrawElements, LayerId, SessionModel.HeadlineText, FontBody,
+				FVector2f(BarX, BoxY + 14.f * S), 0.f, 0.f, InkBright);
+			if (!SessionModel.DetailText.IsEmpty())
+			{
+				DrawTextAligned(Geom, OutDrawElements, LayerId, SessionModel.DetailText, FontSmall,
+					FVector2f(BarX, BoxY + 38.f * S), 0.f, 0.f, Dim);
+			}
+			DrawTextAligned(Geom, OutDrawElements, LayerId,
+				OutpostMenuRules::GetLocalizedText(TEXT("SessionCancel"), TEXT("Cancel")).ToString(),
+				FontBody,
+				FVector2f(CachedSessionPrimaryBtnRect.Left + CachedSessionPrimaryBtnRect.Width * 0.5f,
+					CachedSessionPrimaryBtnRect.Top + CachedSessionPrimaryBtnRect.Height * 0.5f),
+				0.5f, 0.5f, InkBright);
+			return LayerId + 1;
+		}
+		else if (!SessionModel.bShowConnectionOverlay)
+		{
+			CachedSessionPrimaryBtnRect = {};
+			CachedSessionSecondaryBtnRect = {};
+		}
+
+		// Show feedback banner under list (e.g. Unstuck cooldown or connection cancelled)
 		if (SubPage == EOutpostMenuSubPage::None && !StatusMessage.IsEmpty())
 		{
 			DrawTextAligned(Geom, OutDrawElements, LayerId, StatusMessage, FontSmall,
 				FVector2f(ListBox.Left + 32.f * S, CursorY + 14.f * S), 0.f, 0.f, Gold);
+		}
+		return LayerId + 1;
+	}
+
+	int32 PaintConnectionOverlay(
+		const FGeometry& Geom,
+		const FSlateRenderTransform& Transform,
+		FSlateWindowElementList& OutDrawElements,
+		int32 LayerId,
+		const FOutpostMenuLayoutMetrics& M,
+		const FOutpostMenuConfig& Cfg,
+		const UOutpostMenuSubsystem* Sub,
+		const FLinearColor& Ink,
+		const FLinearColor& InkBright,
+		const FLinearColor& Gold,
+		const FLinearColor& Dim,
+		const FLinearColor& PanelBg,
+		const FLinearColor& Border,
+		const FLinearColor& Shadow,
+		const FSlateResourceHandle& WhiteHandle) const
+	{
+		const float S = M.Scale;
+		const FOutpostSessionOverlayModel Model = Sub->GetSessionOverlayModel();
+		const float CardW = FMath::Min(760.f * S, M.Viewport.X - 64.f * S);
+		const float CardH = 310.f * S;
+		const FOutpostMenuRect Card{ (M.Viewport.X - CardW) * 0.5f, (M.Viewport.Y - CardH) * 0.5f, CardW, CardH };
+		const float PadX = 48.f * S;
+		const float InnerLeft = Card.Left + PadX;
+		const float InnerW = Card.Width - 2.f * PadX;
+
+		CachedSessionPrimaryBtnRect = {};
+		CachedSessionSecondaryBtnRect = {};
+
+		ScratchVerts.Reset();
+		ScratchIndices.Reset();
+		// Soft dim over live gameplay so player stays aware of the world
+		AppendRectVerts(Transform, 0.f, 0.f, M.Viewport.X, M.Viewport.Y, FLinearColor(0.024f, 0.020f, 0.020f, 0.62f));
+		AppendPanelFrame(Transform, Card, S, PanelBg, Border, Gold, Shadow);
+
+		// Reconnect countdown bar (30 s window)
+		if (Model.bShowCancelButton)
+		{
+			const float BarY = Card.Top + 156.f * S;
+			const float BarH = 14.f * S;
+			AppendRectVerts(Transform, InnerLeft, BarY, InnerW, BarH, FLinearColor(0.047f, 0.043f, 0.039f, 1.f));
+			AppendHorizontalGradientRect(Transform, InnerLeft + 2.f * S, BarY + 2.f * S,
+				FMath::Max(0.f, (InnerW - 4.f * S) * Model.ReconnectProgress), BarH - 4.f * S,
+				FLinearColor(0.788f, 0.314f, 0.102f, 1.f), Gold);
+			AppendRectOutline(Transform, InnerLeft, BarY, InnerW, BarH, 2.f * S, Border);
+
+			const float BtnW = 220.f * S;
+			const float BtnH = 54.f * S;
+			CachedSessionPrimaryBtnRect = { InnerLeft, Card.Bottom() - 40.f * S - BtnH, BtnW, BtnH };
+			AppendChamferedPlate(Transform, CachedSessionPrimaryBtnRect.Left, CachedSessionPrimaryBtnRect.Top,
+				CachedSessionPrimaryBtnRect.Width, CachedSessionPrimaryBtnRect.Height, 9.f * S,
+				FLinearColor(0.20f, 0.173f, 0.133f, 1.f), Gold, 3.f * S);
+		}
+		else if (Model.bShowPlayOfflineButton)
+		{
+			const float BtnH = 56.f * S;
+			const float BtnY = Card.Bottom() - 42.f * S - BtnH;
+			const float PrimaryW = 300.f * S;
+			const float SecondaryW = 220.f * S;
+			const float Gap = 18.f * S;
+			CachedSessionPrimaryBtnRect = { InnerLeft, BtnY, PrimaryW, BtnH };
+			CachedSessionSecondaryBtnRect = { CachedSessionPrimaryBtnRect.Right() + Gap, BtnY, SecondaryW, BtnH };
+
+			const bool bPrimaryFocused = (OverlayButtonChoice == 0);
+			const bool bSecondaryFocused = (OverlayButtonChoice == 1);
+			AppendChamferedPlate(Transform, CachedSessionPrimaryBtnRect.Left, CachedSessionPrimaryBtnRect.Top,
+				CachedSessionPrimaryBtnRect.Width, CachedSessionPrimaryBtnRect.Height, 9.f * S,
+				bPrimaryFocused ? FLinearColor(0.26f, 0.21f, 0.13f, 1.f) : FLinearColor(0.14f, 0.12f, 0.10f, 1.f),
+				bPrimaryFocused ? Gold : Border, bPrimaryFocused ? 3.f * S : 2.f * S);
+			AppendChamferedPlate(Transform, CachedSessionSecondaryBtnRect.Left, CachedSessionSecondaryBtnRect.Top,
+				CachedSessionSecondaryBtnRect.Width, CachedSessionSecondaryBtnRect.Height, 9.f * S,
+				bSecondaryFocused ? FLinearColor(0.20f, 0.173f, 0.133f, 1.f) : FLinearColor(0.106f, 0.098f, 0.090f, 1.f),
+				bSecondaryFocused ? Gold : Border, bSecondaryFocused ? 3.f * S : 2.f * S);
+		}
+		FlushCustomVerts(OutDrawElements, LayerId++, WhiteHandle);
+
+		// Headline & countdown text (never displays server address or client key)
+		DrawTextAligned(Geom, OutDrawElements, LayerId, Model.HeadlineText, FontSubHeading,
+			FVector2f(InnerLeft, Card.Top + 44.f * S), 0.f, 0.f, InkBright);
+		if (!Model.DetailText.IsEmpty())
+		{
+			DrawTextAligned(Geom, OutDrawElements, LayerId, Model.DetailText, FontBody,
+				FVector2f(InnerLeft, Card.Top + 104.f * S), 0.f, 0.f, Gold);
+		}
+
+		if (Model.bShowCancelButton)
+		{
+			DrawTextAligned(Geom, OutDrawElements, LayerId,
+				OutpostMenuRules::GetLocalizedText(TEXT("SessionCancel"), TEXT("Cancel")).ToString(),
+				FontBody,
+				FVector2f(CachedSessionPrimaryBtnRect.Left + CachedSessionPrimaryBtnRect.Width * 0.5f,
+					CachedSessionPrimaryBtnRect.Top + CachedSessionPrimaryBtnRect.Height * 0.5f),
+				0.5f, 0.5f, InkBright);
+		}
+		else if (Model.bShowPlayOfflineButton)
+		{
+			DrawTextAligned(Geom, OutDrawElements, LayerId,
+				OutpostMenuRules::GetLocalizedText(TEXT("SessionPlayOffline"), TEXT("Continue offline")).ToString(),
+				FontBody,
+				FVector2f(CachedSessionPrimaryBtnRect.Left + CachedSessionPrimaryBtnRect.Width * 0.5f,
+					CachedSessionPrimaryBtnRect.Top + CachedSessionPrimaryBtnRect.Height * 0.5f),
+				0.5f, 0.5f, InkBright);
+			DrawTextAligned(Geom, OutDrawElements, LayerId,
+				OutpostMenuRules::GetLocalizedText(TEXT("MainMenu"), TEXT("Main menu")).ToString(),
+				FontBody,
+				FVector2f(CachedSessionSecondaryBtnRect.Left + CachedSessionSecondaryBtnRect.Width * 0.5f,
+					CachedSessionSecondaryBtnRect.Top + CachedSessionSecondaryBtnRect.Height * 0.5f),
+				0.5f, 0.5f, Ink);
 		}
 		return LayerId + 1;
 	}
@@ -3429,6 +3747,7 @@ private:
 	EMenuFocusZone FocusZone = EMenuFocusZone::LeftList;
 	EMenuConfirmKind ConfirmKind = EMenuConfirmKind::None;
 	int32 ConfirmChoice = 0;
+	int32 OverlayButtonChoice = 0;
 	int32 SelectedListIndex = 0;
 	int32 FocusedPanelItem = 0;
 	int32 WaitingBindIndex = INDEX_NONE;
@@ -3456,6 +3775,8 @@ private:
 	mutable FOutpostMenuRect CachedResetButtonRect;
 	mutable FOutpostMenuRect CachedConfirmYesRect;
 	mutable FOutpostMenuRect CachedConfirmStayRect;
+	mutable FOutpostMenuRect CachedSessionPrimaryBtnRect;
+	mutable FOutpostMenuRect CachedSessionSecondaryBtnRect;
 
 	mutable float CachedFontScale = -1.f;
 	mutable bool bCachedStrongOutlines = false;
@@ -3492,8 +3813,9 @@ void UOutpostMenuSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
 
-	// Ensure UOutpostSettings initializes first so saved preferences are loaded before menus display.
+	// Ensure UOutpostSettings and UOutpostSessionSubsystem initialize first.
 	Collection.InitializeDependency<UOutpostSettings>();
+	Collection.InitializeDependency<UOutpostSessionSubsystem>();
 
 	const FString MenuJsonPath = FPaths::ProjectContentDir() / TEXT("Data/menu.json");
 	FString LoadErr;
@@ -3533,10 +3855,22 @@ void UOutpostMenuSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 
 	PostWorldInitHandle = FWorldDelegates::OnPostWorldInitialization.AddUObject(this, &UOutpostMenuSubsystem::OnPostWorldInitialization);
 	WorldTearDownHandle = FWorldDelegates::OnWorldBeginTearDown.AddUObject(this, &UOutpostMenuSubsystem::OnWorldBeginTearDown);
+	if (UOutpostSessionSubsystem* Session = GetSession())
+	{
+		SessionStateHandle = Session->OnStateChanged().AddUObject(this, &UOutpostMenuSubsystem::HandleSessionStateChanged);
+	}
 }
 
 void UOutpostMenuSubsystem::Deinitialize()
 {
+	if (SessionStateHandle.IsValid())
+	{
+		if (UOutpostSessionSubsystem* Session = GetSession())
+		{
+			Session->OnStateChanged().Remove(SessionStateHandle);
+		}
+		SessionStateHandle.Reset();
+	}
 	if (PostWorldInitHandle.IsValid())
 	{
 		FWorldDelegates::OnPostWorldInitialization.Remove(PostWorldInitHandle);
@@ -3730,6 +4064,10 @@ void UOutpostMenuSubsystem::ApplyInputModeForScreen()
 void UOutpostMenuSubsystem::OpenMainMenu()
 {
 	EnsureWidgetAttached();
+	if (UOutpostSettings* Settings = GetSettings())
+	{
+		Settings->SyncCameraShakeFromCVar();
+	}
 	CurrentScreen = EOutpostMenuScreen::MainMenu;
 	CurrentSubPage = EOutpostMenuSubPage::None;
 	if (MenuWidget.IsValid())
@@ -3743,6 +4081,10 @@ void UOutpostMenuSubsystem::OpenMainMenu()
 void UOutpostMenuSubsystem::OpenEscapeMenu()
 {
 	EnsureWidgetAttached();
+	if (UOutpostSettings* Settings = GetSettings())
+	{
+		Settings->SyncCameraShakeFromCVar();
+	}
 	CurrentScreen = EOutpostMenuScreen::EscapeMenu;
 	CurrentSubPage = EOutpostMenuSubPage::None;
 	if (MenuWidget.IsValid())
@@ -3751,6 +4093,62 @@ void UOutpostMenuSubsystem::OpenEscapeMenu()
 		MenuWidget->SetVisibility(EVisibility::Visible);
 	}
 	ApplyInputModeForScreen();
+}
+
+void UOutpostMenuSubsystem::OpenConnectionOverlay()
+{
+	EnsureWidgetAttached();
+	CurrentScreen = EOutpostMenuScreen::ConnectionOverlay;
+	CurrentSubPage = EOutpostMenuSubPage::None;
+	if (MenuWidget.IsValid())
+	{
+		MenuWidget->ResetNavigationForScreen(CurrentScreen);
+		MenuWidget->SetVisibility(EVisibility::Visible);
+	}
+	ApplyInputModeForScreen();
+}
+
+void UOutpostMenuSubsystem::PlayRequested()
+{
+	if (UOutpostSessionSubsystem* Session = GetSession())
+	{
+		Session->Play();
+		const EOutpostSessionState S = Session->GetState();
+		if (S == EOutpostSessionState::PlayingOnline || S == EOutpostSessionState::PlayingOffline)
+		{
+			CloseMenu();
+		}
+		return;
+	}
+	CloseMenu();
+}
+
+void UOutpostMenuSubsystem::PlayOfflineRequested()
+{
+	if (UOutpostSessionSubsystem* Session = GetSession())
+	{
+		Session->PlayOffline();
+		return;
+	}
+	CloseMenu();
+}
+
+void UOutpostMenuSubsystem::CancelSessionRequested()
+{
+	if (UOutpostSessionSubsystem* Session = GetSession())
+	{
+		Session->Cancel();
+	}
+	OpenMainMenu();
+}
+
+void UOutpostMenuSubsystem::ReturnToMainMenuRequested()
+{
+	if (UOutpostSessionSubsystem* Session = GetSession())
+	{
+		Session->QuitToMenu();
+	}
+	OpenMainMenu();
 }
 
 void UOutpostMenuSubsystem::CloseMenu()
@@ -3865,6 +4263,11 @@ void UOutpostMenuSubsystem::NotifyUnstuckFeedback(bool bSuccess, const FString& 
 
 void UOutpostMenuSubsystem::QuitGameRequested()
 {
+	if (UOutpostSessionSubsystem* Session = GetSession())
+	{
+		Session->QuitGame();
+		return;
+	}
 	UGameInstance* GI = GetGameInstance();
 	UWorld* World = GI ? GI->GetWorld() : nullptr;
 	APlayerController* PC = GI ? GI->GetFirstLocalPlayerController(World) : nullptr;
@@ -3878,6 +4281,65 @@ UOutpostSettings* UOutpostMenuSubsystem::GetSettings() const
 {
 	UGameInstance* GI = GetGameInstance();
 	return GI ? GI->GetSubsystem<UOutpostSettings>() : nullptr;
+}
+
+UOutpostSessionSubsystem* UOutpostMenuSubsystem::GetSession() const
+{
+	if (UGameInstance* GI = GetGameInstance())
+	{
+		if (UWorld* World = GI->GetWorld())
+		{
+			return UOutpostSessionSubsystem::Find(World);
+		}
+		return GI->GetSubsystem<UOutpostSessionSubsystem>();
+	}
+	return nullptr;
+}
+
+FOutpostSessionOverlayModel UOutpostMenuSubsystem::GetSessionOverlayModel() const
+{
+	if (const UOutpostSessionSubsystem* Session = GetSession())
+	{
+		return OutpostMenuRules::BuildSessionOverlayModel(
+			Session->GetState(),
+			Session->GetReconnectSecondsRemaining(),
+			Session->GetStatusNotice());
+	}
+	return FOutpostSessionOverlayModel();
+}
+
+void UOutpostMenuSubsystem::HandleSessionStateChanged(EOutpostSessionState NewState, const FText& StatusNotice)
+{
+	switch (NewState)
+	{
+	case EOutpostSessionState::PlayingOnline:
+	case EOutpostSessionState::PlayingOffline:
+		CloseMenu();
+		break;
+
+	case EOutpostSessionState::SearchingServer:
+		if (CurrentScreen != EOutpostMenuScreen::MainMenu)
+		{
+			OpenMainMenu();
+		}
+		break;
+
+	case EOutpostSessionState::Reconnecting:
+	case EOutpostSessionState::ReconnectTimedOut:
+		OpenConnectionOverlay();
+		break;
+
+	case EOutpostSessionState::Idle:
+		if (CurrentScreen == EOutpostMenuScreen::ConnectionOverlay)
+		{
+			OpenMainMenu();
+		}
+		if (MenuWidget.IsValid() && !StatusNotice.IsEmpty())
+		{
+			MenuWidget->SetStatus(StatusNotice.ToString(), 6.f);
+		}
+		break;
+	}
 }
 
 FText UOutpostMenuSubsystem::GetEscapeLocationTitle() const
@@ -3905,7 +4367,15 @@ FText UOutpostMenuSubsystem::GetEscapeLocationTitle() const
 
 FText UOutpostMenuSubsystem::GetEscapeRegionLine() const
 {
-	return OutpostMenuRules::GetLocalizedText(TEXT("LocRegion"), TEXT("The Lenience"));
+	const FString Region = OutpostMenuRules::GetLocalizedText(TEXT("LocRegion"), TEXT("The Lenience")).ToString();
+	if (const UOutpostSessionSubsystem* Session = GetSession())
+	{
+		const FString Mode = Session->IsOnline()
+			? OutpostMenuRules::GetLocalizedText(TEXT("SessionModeOnline"), TEXT("Online")).ToString()
+			: OutpostMenuRules::GetLocalizedText(TEXT("SessionModeOffline"), TEXT("Offline")).ToString();
+		return FText::FromString(FString::Printf(TEXT("%s \u00B7 %s"), *Region, *Mode));
+	}
+	return FText::FromString(Region);
 }
 
 FText UOutpostMenuSubsystem::GetEscapeQuestLine() const
@@ -3954,7 +4424,7 @@ bool UOutpostMenuSubsystem::HandlePreProcessKeyDown(const FKeyEvent& KeyEvent)
 			// Let an open World Map ("M") consume Escape first before opening the Escape Menu.
 			if (APlayerController* PC = GI->GetFirstLocalPlayerController(World))
 			{
-				if (const AOutpostHUD* Hud = Cast<AOutpostHUD>(PC->GetHUD()); Hud && Hud->IsWorldMapOpen())
+				if (const AOutpostHUD* Hud = Cast<AOutpostHUD>(PC->GetHUD()); Hud && Hud->IsWorldMapInputActive())
 				{
 					return false;
 				}

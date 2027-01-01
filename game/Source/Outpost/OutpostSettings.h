@@ -178,6 +178,8 @@ struct FOutpostSettingsData
 
 	// Comfort
 	UPROPERTY() int32 CameraShake = 60;
+	/** Remembers last non-zero shake so F4 quick-toggle can restore it. */
+	UPROPERTY() int32 LastNonZeroCameraShake = 60;
 	/** Also stops animated menu dog tags and floating sparks. */
 	UPROPERTY() bool bFewerFlashes = false;
 	/** Writes outpost.HitEffects (false -> 1 full, true -> 0 reduced). */
@@ -185,6 +187,8 @@ struct FOutpostSettingsData
 	UPROPERTY() EOutpostColorBlindMode ColorBlindMode = EOutpostColorBlindMode::Standard;
 	UPROPERTY() bool bStrongTextOutlines = false;
 	UPROPERTY() bool bHoldToSprint = true;
+	/** Reserved placeholder for camera perspective setting once the design decision is finalized (hidden in UI until decided). */
+	UPROPERTY() FString ReservedPerspective;
 };
 
 /** Pure, unit-testable settings helpers (conversion, persistence, conflict detection, language auto-detect). */
@@ -294,6 +298,12 @@ public:
 
 	/** True when either Fewer Flashes / Reduced Motion is enabled in Comfort settings. */
 	bool IsReducedMotionEnabled() const { return Data.bFewerFlashes; }
+
+	/** Quick-toggles camera shake (F4) between 0 and the previous non-zero value, applying and saving immediately. */
+	void ToggleCameraShakeEnabled();
+
+	/** Pulls outpost.CameraShake back into Data if F4 toggled it during gameplay. */
+	void SyncCameraShakeFromCVar();
 
 	FOnOutpostSettingsChanged OnSettingsChanged;
 

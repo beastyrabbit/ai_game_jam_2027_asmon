@@ -2,6 +2,7 @@
 
 #include "Components/ActorComponent.h"
 #include "CoreMinimal.h"
+#include "OutpostSession.h"
 #include "OutpostSettings.h"
 #include "Styling/SlateBrush.h"
 #include "Subsystems/GameInstanceSubsystem.h"
@@ -20,6 +21,7 @@ enum class EOutpostMenuScreen : uint8
 	Closed,
 	MainMenu,
 	EscapeMenu,
+	ConnectionOverlay,
 };
 
 UENUM()
@@ -289,9 +291,29 @@ struct FOutpostDogTagPendulum
 	void NudgeByPointerDeltaX(float DeltaLocalX, bool bReducedMotion);
 };
 
-/** Pure, unit-testable menu data, layout, localization and server-side Unstuck validation helpers. */
+/** Pure UI view-model derived from UOutpostSessionSubsystem state (never exposes server address or client key). */
+struct FOutpostSessionOverlayModel
+{
+	bool bShowSearchingInline = false;
+	bool bShowConnectionOverlay = false;
+	bool bShowCancelButton = false;
+	bool bShowPlayOfflineButton = false;
+	bool bShowMainMenuButton = false;
+	bool bShouldCloseMenu = false;
+	int32 ReconnectSecondsRemaining = 0;
+	float ReconnectProgress = 0.f;
+	FString HeadlineText;
+	FString DetailText;
+};
+
+/** Pure, unit-testable menu data, layout, localization, session overlay and server-side Unstuck validation helpers. */
 namespace OutpostMenuRules
 {
+	/** Translates UOutpostSessionSubsystem state into menu UI visibility & countdowns without exposing secrets. */
+	FOutpostSessionOverlayModel BuildSessionOverlayModel(
+		EOutpostSessionState SessionState,
+		float ReconnectSecondsRemaining,
+		const FText& StatusNotice);
 	bool LoadConfigFromFile(const FString& FilePath, FOutpostMenuConfig& OutConfig, FString* OutError = nullptr);
 	bool LoadCreditsFromFile(const FString& FilePath, TArray<FOutpostCreditsSection>& OutSections, FString* OutError = nullptr);
 	void ParseCreditsText(const FString& RawText, TArray<FOutpostCreditsSection>& OutSections);
@@ -363,9 +385,14 @@ public:
 
 	void OpenMainMenu();
 	void OpenEscapeMenu();
+	void OpenConnectionOverlay();
 	void CloseMenu();
 	void ToggleEscapeMenu();
 
+	void PlayRequested();
+	void PlayOfflineRequested();
+	void CancelSessionRequested();
+	void ReturnToMainMenuRequested();
 	void RequestUnstuck();
 	void NotifyUnstuckFeedback(bool bSuccess, const FString& MessageKey, int32 RemainingSeconds);
 	void QuitGameRequested();
@@ -373,6 +400,8 @@ public:
 	const FOutpostMenuConfig& GetConfig() const { return Config; }
 	const TArray<FOutpostCreditsSection>& GetCredits() const { return CreditsSections; }
 	UOutpostSettings* GetSettings() const;
+	UOutpostSessionSubsystem* GetSession() const;
+	FOutpostSessionOverlayModel GetSessionOverlayModel() const;
 
 	// Runtime context shown in Escape Menu header (read from AOutpostHUD snapshot)
 	FText GetEscapeLocationTitle() const;
@@ -396,6 +425,7 @@ private:
 	void ApplyInputModeForScreen();
 	void OnPostWorldInitialization(UWorld* World, const UWorld::InitializationValues IVS);
 	void OnWorldBeginTearDown(UWorld* World);
+	void HandleSessionStateChanged(EOutpostSessionState NewState, const FText& StatusNotice);
 	bool ShouldAutoOpenMainMenu(UWorld* World) const;
 
 	FOutpostMenuConfig Config;
@@ -412,6 +442,7 @@ private:
 
 	FDelegateHandle PostWorldInitHandle;
 	FDelegateHandle WorldTearDownHandle;
+	FDelegateHandle SessionStateHandle;
 
 	UPROPERTY()
 	TArray<TObjectPtr<UTexture2D>> LoadedTextures;

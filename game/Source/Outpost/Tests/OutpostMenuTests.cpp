@@ -344,4 +344,61 @@ bool FOutpostMenuUnstuckRulesTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostMenuSessionOverlayTest,
+	"Outpost.Menu.SessionOverlayAndNewControls",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostMenuSessionOverlayTest::RunTest(const FString&)
+{
+	FOutpostMenuConfig Config;
+	OutpostMenuRules::LoadConfigFromFile(FPaths::ProjectContentDir() / TEXT("Data/menu.json"), Config);
+	OutpostMenuRules::RegisterLocalization(Config);
+
+	// 1. SearchingServer shows inline search with Cancel button and never exposes server address/key.
+	const FOutpostSessionOverlayModel SearchModel = OutpostMenuRules::BuildSessionOverlayModel(
+		EOutpostSessionState::SearchingServer, 0.f, FText::FromString(TEXT("Checking server...")));
+	TestTrue(TEXT("searching shows inline block"), SearchModel.bShowSearchingInline);
+	TestTrue(TEXT("searching offers Cancel"), SearchModel.bShowCancelButton);
+	TestFalse(TEXT("searching does not open reconnect overlay"), SearchModel.bShowConnectionOverlay);
+	TestFalse(TEXT("searching does not close menu yet"), SearchModel.bShouldCloseMenu);
+
+	// 2. Reconnecting shows countdown in seconds and Cancel, without offering offline fallback prematurely.
+	const FOutpostSessionOverlayModel ReconnModel = OutpostMenuRules::BuildSessionOverlayModel(
+		EOutpostSessionState::Reconnecting, 18.2f, FText::FromString(TEXT("Connection lost. Reconnecting...")));
+	TestTrue(TEXT("reconnecting opens overlay"), ReconnModel.bShowConnectionOverlay);
+	TestTrue(TEXT("reconnecting offers Cancel"), ReconnModel.bShowCancelButton);
+	TestFalse(TEXT("reconnecting does not offer offline yet"), ReconnModel.bShowPlayOfflineButton);
+	TestEqual(TEXT("reconnect seconds rounded up"), ReconnModel.ReconnectSecondsRemaining, 19);
+	TestTrue(TEXT("reconnect detail includes countdown seconds"), ReconnModel.DetailText.Contains(TEXT("19")));
+
+	// 3. ReconnectTimedOut offers Continue offline and Main menu.
+	const FOutpostSessionOverlayModel TimedOutModel = OutpostMenuRules::BuildSessionOverlayModel(
+		EOutpostSessionState::ReconnectTimedOut, 0.f, FText::FromString(TEXT("Server unreachable. Continue offline?")));
+	TestTrue(TEXT("timed out keeps overlay open"), TimedOutModel.bShowConnectionOverlay);
+	TestTrue(TEXT("timed out offers PlayOffline"), TimedOutModel.bShowPlayOfflineButton);
+	TestTrue(TEXT("timed out offers Main menu"), TimedOutModel.bShowMainMenuButton);
+	TestFalse(TEXT("timed out hides Cancel"), TimedOutModel.bShowCancelButton);
+
+	// 4. PlayingOnline and PlayingOffline close the menu cleanly.
+	TestTrue(TEXT("PlayingOnline closes menu"),
+		OutpostMenuRules::BuildSessionOverlayModel(EOutpostSessionState::PlayingOnline, 0.f, FText::GetEmpty()).bShouldCloseMenu);
+	TestTrue(TEXT("PlayingOffline closes menu"),
+		OutpostMenuRules::BuildSessionOverlayModel(EOutpostSessionState::PlayingOffline, 0.f, FText::GetEmpty()).bShouldCloseMenu);
+
+	// 5. Updated controls: V (perspective test) and F4 (camera shake toggle) exist in menu.json defaults.
+	const bool bHasV = Config.DefaultKeyBindings.ContainsByPredicate([](const FOutpostActionBinding& B)
+	{
+		return B.ActionId == TEXT("TogglePerspective") && B.PrimaryKey == TEXT("V");
+	});
+	const bool bHasF4 = Config.DefaultKeyBindings.ContainsByPredicate([](const FOutpostActionBinding& B)
+	{
+		return B.ActionId == TEXT("ToggleCameraShake") && B.PrimaryKey == TEXT("F4");
+	});
+	TestTrue(TEXT("menu.json defines V for perspective test"), bHasV);
+	TestTrue(TEXT("menu.json defines F4 for camera shake toggle"), bHasF4);
+
+	return true;
+}
+
 #endif
