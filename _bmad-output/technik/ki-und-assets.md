@@ -16,7 +16,7 @@ Vorgemerkt, falls der User zustimmt:
 
 | Name | Quelle | Lizenz | Wofür |
 | --- | --- | --- | --- |
-| Unreal Engine 5.8 | unrealengine.com | Unreal Engine EULA | Engine |
+| Unreal Engine 5.9 | github.com/UnrealEngine/UnrealEngine | Unreal Engine EULA | Engine |
 | Lyra | Epic Games | Unreal Engine EULA, vor Nutzung prüfen | Shooter-Grundgerüst, muss als Wiederverwendung angegeben werden |
 | Open World Server | github.com/Dartanlla/OWS | MIT | Figuren speichern, Kartenkopien starten |
 | ActorPhasing | github.com/Paratus/ActorPhasing_UE5 | MIT | Phasen am Outpost und getrennte Gruppen im Nest |

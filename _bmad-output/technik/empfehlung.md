@@ -8,7 +8,7 @@ Kennzeichnung: "Belegt" steht in der verlinkten Quelle. "Einschätzung" ist unse
 
 | Frage | Vorschlag |
 | --- | --- |
-| Engine | Unreal Engine 5.8. Keine eigene Engine |
+| Engine | Unreal Engine 5.9, Gründe im [Projektaufbau](projektaufbau.md#version-der-engine). Keine eigene Engine |
 | Zielplattform | Windows-Programm als ZIP auf itch.io |
 | Mehrspieler | Offene Karte mit erstem Ziel 100 Spieler je Kopie, danach so viele wie messbar möglich. Bei mehr Andrang öffnen weitere Kopien. Dungeon für genau 6, allein mit fünf KI-Begleitern |
 | Server | Der mitgelieferte Server von Unreal. Teile, die im Test bremsen, ersetzen wir durch eigene |
@@ -63,7 +63,9 @@ Eine [Datenbank für Online-Spiele](https://www.mmochronicles.com/en/game-engine
 
 Spieler je Kartenkopie, beides nur aus Fan-Quellen: ArcheAge Chronicles [etwa 100](https://archeagechronicles-guide.wiki/channels-and-servers/), Aion 2 im großen Kampfgebiet [1.100 bis 1.500](https://aion2.wiki.fextralife.com/Abyss). Welchen Server Aion 2 benutzt, haben wir nicht herausgefunden.
 
-## Engine: Unreal 5.8
+## Engine: Unreal
+
+Verglichen wurde Version 5.8. Gebaut wird mit 5.9, weil deren Quellcode ohne Kontoverknüpfung öffentlich ist.
 
 | | Unreal 5.8 | Eigene Engine | Godot 4.8 |
 | --- | --- | --- | --- |
@@ -97,7 +99,7 @@ Nachteile von Unreal:
 - Karten und Modelle sind Binärdateien. Jede hat immer nur einen Bearbeiter. Logik kommt in C++ und Datendateien.
 - Windows-Versionen entstehen nur auf dem Windows-PC.
 - Ein leeres Spiel belegte in Version 5.3 [234 MB](https://collava.app/c/renews/unreal-engine/how-to-reduce-package-size-for-unreal-engine-game-builds) von 512 MiB. Für 5.8 messen wir sofort.
-- Für die Serverversion muss Unreal aus dem Quellcode gebaut werden. Das braucht ein mit Epic verknüpftes GitHub-Konto.
+- Für die Serverversion muss Unreal aus dem Quellcode gebaut werden. Das belegt mehrere hundert GB auf dem Bau-Rechner.
 - Die neue Netzwerktechnik von Unreal (Iris) stürzte bei einem Entwickler mit [128 Verbindungen](https://forums.unrealengine.com/t/unreal-engine-server-crash-at-128-players-how-to-raise-iris-connection-limit/2660162) ab. Für mehr als etwa 120 Spieler muss das geklärt sein.
 - Große Mengen animierter Gegner haben in 5.8 laut einem [Fehlerbericht](https://forums.unrealengine.com/t/mass-crowds-using-skinnedmeshinstance-leak-gpu-memory-every-wave-of-spawned-and-killed-entities-permanently-grows-the-animation-track-pool-5-8/2742508) ein Speicherleck, wenn Gegner sterben und neu erscheinen. Nahe Figuren laufen deshalb ohne diese Technik. Ob Wiederverwenden hilft, zeigt der Test.
 - Das [Game Animation Sample](https://www.fab.com/listings/880e319a-a59e-4ed2-b268-b32dac7fa016?lang=en) trägt den Hinweis "Allows usage with AI: No". Vor einer Nutzung muss das geklärt sein.
@@ -357,7 +359,7 @@ Das Ergebnis bestimmt, wie viele Spieler eine Kopie aufnimmt. Danach erhöhen wi
 
 Zwei Rechner reichen zum Start: der Windows-PC baut Spiel und Server, der Mac dient für Blender und die Arbeit an Karten. Ein Linux-Rechner mit Grafikkarte kommt dazu, wenn sich Bauten stauen oder die Bots eigene Leistung brauchen.
 
-Für den Server von Unreal fehlt noch der Zugang zum Quellcode. Dafür muss das GitHub-Konto mit Epic verknüpft sein.
+Ordner, Git LFS, automatischer Bau und Regeln für mehrere Agents stehen im [Projektaufbau](projektaufbau.md).
 
 ## Offen
 
