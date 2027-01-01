@@ -69,7 +69,7 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | Schritt | Voraussetzung | Stand |
 | --- | --- | --- |
 | 3D: Spare, zweite Fassung | erste Fassung | nach Spucker A4 |
-| Bewegungen für Spare | Generator in Unreal 5.9 geklärt | wird recherchiert |
+| Bewegungen für Spare und NPCs | Generator in Unreal 5.9 (GaiA mit NVIDIA Kimodo, experimentell): Lizenz und Hardware geklärt | wird geprüft. Taugt nur für Menschen, Waffengriff wird in Control Rig nachgearbeitet |
 | Läufer in Unreal importieren | Unreal ist gebaut, Hinweise in `modelle/stand.md` | wartet auf Unreal |
 | 3D: Spare und Trupp | Einzelansichten nach `trupp-06.png` | danach, Ansichten macht der 3D-Thread |
 | 3D: Spucker A4, The Porter aus A3 | Richtung gefällt dem User, Einzelansichten | danach, Ansichten macht der 3D-Thread |
