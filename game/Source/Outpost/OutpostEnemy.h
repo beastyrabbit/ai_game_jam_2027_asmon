@@ -146,6 +146,10 @@ public:
 	bool IsUsingRealModel() const { return bUsingRealModel; }
 	USkeletalMeshComponent* GetRealMesh() const { return RealMesh.Get(); }
 	UOutpostEnemyAnimInstance* GetEnemyAnimInstance() const;
+	/** C9: Resolves the data-driven attack clip (Spit whenever Model.AnimSpit is set, else AttackLunge). */
+	uint8 ResolveDataAttackActionClipRaw() const;
+	/** C9: Client/ListenServer notification invoked when an attack announcement arrives via OutpostAttackSubsystem. */
+	void NotifyClientDataAttackStarted();
 	UCapsuleComponent* GetBoneHitZone(int32 Part) const { return BoneHitZones.IsValidIndex(Part) ? BoneHitZones[Part].Get() : nullptr; }
 	bool IsRealPartBrokenOrHidden(int32 Part) const;
 	/** Test helper: enables bone hit-zone colliders without requiring imported .uasset files on disk. */

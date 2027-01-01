@@ -2050,39 +2050,6 @@ float AOutpostCharacter::TakeDamage(float DamageAmount, struct FDamageEvent cons
 	return Actual;
 }
 
-void AOutpostCharacter::ServerBitten_Implementation(AOutpostEnemy* Enemy)
-{
-	const double Now = GetWorld()->GetTimeSeconds();
-	// Only a bite that the server itself announced counts, once, from nearby, with clear line of sight.
-	if (!Enemy || !Enemy->IsAlive() || Enemy->IsInvulnerable() || !IsAlive()
-		|| FMath::Abs(Now - Enemy->LastBiteTime) > 0.6
-		|| FVector::Dist(Enemy->GetActorLocation(), GetActorLocation()) > Enemy->GetEffectiveAttackRange() + 350.f
-		|| !Enemy->HasAttackLineOfSight(this))
-	{
-		return;
-	}
-	Enemy->LastBiteTime = -100.0;
-	Health = FMath::Max(0.f, Health - Enemy->GetEffectiveAttackDamage());
-	HurtTime = Now;
-	if (IsClimbing())
-	{
-		Movement()->ForceDismountFromLadder(true);
-	}
-	if (AOutpostPlayerState* PS = AOutpostPlayerState::FromPawn(this))
-	{
-		PS->NotifyCombatActivity();
-	}
-	ClientHurt(Enemy->GetActorLocation());
-	if (!IsAlive())
-	{
-		bServerReloadPending = false;
-		ResetHeldInputs();
-		bProneWanted = false;
-		FTimerHandle Handle;
-		GetWorldTimerManager().SetTimer(Handle, this, &AOutpostCharacter::Respawn, RespawnSeconds, false);
-	}
-}
-
 void AOutpostCharacter::ClientHurt_Implementation(FVector_NetQuantize AttackerLocation)
 {
 	HurtTime = GetWorld()->GetTimeSeconds();

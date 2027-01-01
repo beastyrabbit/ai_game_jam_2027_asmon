@@ -143,6 +143,8 @@ struct FOutpostBossDef
 	UPROPERTY() float PlayerWallPinClearanceCm = 185.f;
 	UPROPERTY() float ScaleHpPerExtraPlayer = 0.25f;
 	UPROPERTY() int32 MaxScaledPlayers = 6;
+	/** C11: Expected authored hit zone count for this boss (e.g. 13 for Porter, 11 for Brood Mother). */
+	UPROPERTY() int32 ExpectedHitZoneCount = 11;
 	UPROPERTY() TArray<FOutpostBossHitZoneDef> HitZones;
 	UPROPERTY() TArray<FOutpostBossLandmarkDef> Pillars;
 	UPROPERTY() TArray<FOutpostBossLandmarkDef> CoverRocks;
@@ -1028,6 +1030,7 @@ public:
 	int32 GetEncounterResetCount() const { return EncounterResetCount; }
 	int32 GetTotalSpawnedAdds() const { return TotalSpawnedAdds; }
 	int32 GetActiveEggCount() const { return ActiveEggs.Num(); }
+	int32 GetLivingAddCount() const;
 	int32 GetHatchedEggCount() const { return HatchedEggCount; }
 	int32 GetDestroyedEggCount() const { return DestroyedEggCount; }
 	int32 GetScaledParticipantCount() const { return ScaledParticipantCount; }
@@ -1191,6 +1194,8 @@ private:
 	double NextBroodAttackTime = 0.0;
 	double NextBroodScreamTime = 0.0;
 	double NextBroodEggTime = 0.0;
+	double NextLegacyBroodlingScanTime = 0.0;
+	int32 CachedLegacyBroodlingCount = 0;
 	double ThroatWindowUntilTime = 0.0;
 	int32 BroodRotationStep = 0;
 	float CeilingFallSpeedCmS = 0.f;

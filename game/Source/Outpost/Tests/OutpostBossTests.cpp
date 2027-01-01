@@ -320,11 +320,13 @@ bool FOutpostBossDataJsonTest::RunTest(const FString& Parameters)
 			NormalRunReachCm >= InnerRoots->Radius + 120.f);
 	}
 
-	// Every hit zone has a named socket for future 3D model replacement, and every boss attack has >= 1.0 s warning.
+	// Every hit zone matches its model's authored ExpectedHitZoneCount (C11: Porter=13, BroodMother=11), has a named socket, and every boss attack has >= 1.0 s warning.
+	TestEqual(TEXT("Porter expects 13 hit zones matching real 6-legged model (C11)"), Porter->ExpectedHitZoneCount, 13);
+	TestEqual(TEXT("BroodMother expects 11 hit zones (C11)"), Brood->ExpectedHitZoneCount, 11);
 	for (const FOutpostBossDef& Boss : BossFile.Bosses)
 	{
 		TestTrue(FString::Printf(TEXT("%s enforces calibrated MinBossBaseHealth"), *Boss.Id), Boss.MinBossBaseHealth >= 3000.f);
-		TestTrue(FString::Printf(TEXT("%s has named hit zones"), *Boss.Id), Boss.HitZones.Num() >= 11);
+		TestEqual(FString::Printf(TEXT("%s hit zone count matches ExpectedHitZoneCount (C11)"), *Boss.Id), Boss.HitZones.Num(), Boss.ExpectedHitZoneCount);
 		for (const FOutpostBossHitZoneDef& Zone : Boss.HitZones)
 		{
 			TestFalse(FString::Printf(TEXT("%s part %d has BoneSocket"), *Boss.Id, Zone.PartIndex), Zone.BoneSocket.IsEmpty());
@@ -1041,6 +1043,15 @@ bool FOutpostBossBroodBreakablePartsAndEggsTest::RunTest(const FString& Paramete
 	Boss->TickBroodEggsAtTimeForTest(50.0);
 	Boss->TickBroodEggsAtTimeForTest(53.5);
 	TestFalse(TEXT("Dead hatchling actor was automatically destroyed after cleanup delay (Finding 4)"), Hatchling.IsValid());
+
+	// 3b. C7: Hard-enforce MaxActiveBroodHatchlings (<= 8) even under repeated 6-player egg hatching!
+	for (int32 Wave = 0; Wave < 4; ++Wave)
+	{
+		Boss->ForceSpawnBroodEggsForTest(6);
+		Boss->TickBroodEggsAtTimeForTest(80.0 + Wave * 20.0);
+	}
+	TestTrue(FString::Printf(TEXT("Living Brood Mother hatchlings NEVER exceed 8 (got %d) (C7)"), Boss->GetLivingAddCount()),
+		Boss->GetLivingAddCount() <= OutpostBossRules::MaxActiveBroodHatchlings && Boss->GetLivingAddCount() >= 6);
 
 	// 4. Finding 11: Unified burst-damage cap (Scream 48 + 5 simultaneous bites 5*12 = 108 -> capped strictly at 60 in 1.5 s!).
 	TArray<OutpostAttackRules::FRecentDamageEntry> CapHistory;

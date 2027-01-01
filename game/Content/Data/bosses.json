@@ -21,6 +21,7 @@
 			"playerWallPinClearanceCm": 185.0,
 			"scaleHpPerExtraPlayer": 0.35,
 			"maxScaledPlayers": 6,
+			"expectedHitZoneCount": 13,
 			"hitZones": [
 				{
 					"partIndex": 0,
@@ -142,6 +143,28 @@
 					"frontDamageMultiplier": 0.08,
 					"backDamageMultiplier": 0.20,
 					"stuckDamageMultiplier": 0.20
+				},
+				{
+					"partIndex": 11,
+					"zoneId": "leg_rl",
+					"boneSocket": "Socket_Porter_Leg_RL",
+					"weakspot": false,
+					"breakable": false,
+					"partHealth": 0.0,
+					"frontDamageMultiplier": 0.20,
+					"backDamageMultiplier": 0.85,
+					"stuckDamageMultiplier": 1.00
+				},
+				{
+					"partIndex": 12,
+					"zoneId": "leg_rr",
+					"boneSocket": "Socket_Porter_Leg_RR",
+					"weakspot": false,
+					"breakable": false,
+					"partHealth": 0.0,
+					"frontDamageMultiplier": 0.20,
+					"backDamageMultiplier": 0.85,
+					"stuckDamageMultiplier": 1.00
 				}
 			],
 			"pillars": [
@@ -215,6 +238,7 @@
 			"playerWallPinClearanceCm": 160.0,
 			"scaleHpPerExtraPlayer": 0.45,
 			"maxScaledPlayers": 6,
+			"expectedHitZoneCount": 11,
 			"hitZones": [
 				{
 					"partIndex": 0,

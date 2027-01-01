@@ -1,3 +1,31 @@
+# Gegenprüfung von `27d95ce` — A (Blocker), B (Kampfdauer), C (Verhalten)
+
+**Status:** **Geschrieben, nicht kompiliert** (kein Bau-PC in diesem Thread; Bau und Test laufen über den Thread „Bau und Test“).  
+**Branch:** `jam/gegner` — aufgebaut auf `origin/jam/spiel` (`42186bd`, inkl. Scharfschütze, Feuerrate und serverseitiger Trefferzonen-Prüfung).
+
+- **Vorweg (zurückgeholte Prüfungen):**
+  - Test ohne Säulen für The Porter wiederhergestellt (`Outpost.Boss.PorterAlwaysTerminatesAndAntiPin`).
+  - Eier-Vergleiche (Solo vs. 6 Spieler & intakter vs. gebrochener Hinterleib) wiederhergestellt (`Outpost.Boss.BroodMotherBreakablePartsAndEggs`).
+  - Echte Schuss-für-Schuss-Simulation mit `ServerShoot`-Schadensfunktion, Kadenz, Magazin, Nachladen & zeitweise offenen Fenstern (`Outpost.Boss.FightDurationBalance`).
+  - Teilezahl pro Modell explizit gepflegt (`expectedPartCount` in `enemies.json`, `expectedHitZoneCount` in `bosses.json`: Porter **13**, Brutmutter **11**).
+- **A (Blocker, eigener Commit `fc1417e`):**
+  1. `OutpostBossTests.cpp`: `Weapon.ShotInterval()` statt nicht vorhandenem `Weapon.FireRate`.
+  2. `OutpostEnemyAnimRules::HasValidBoneHitZones`: Gegner mit leeren `hitZones` (`shepherd`, `shooter`, `broodmother`) schalten niemals auf unverwundbares Echtmodell um.
+  3. `OutpostEnemy::SetQuestEnemyTag` & `OnRep_State`: `DefIndex`-Wechsel (`runner_old` -> `porter`/`broodmother`) baut Kapsel, Teile, Visuals und Knochenzonen auf Server und Client vollständig neu auf.
+  4. `OutpostQuest.cpp` & `OutpostQuestTests.cpp` (konfliktfrei zu `origin/jam/quests` `032a489`): `AOutpostEnemy::StepFallingBossIfNeeded(0.05f)` führt den Brutmutter-Sturz im automatischen Durchlauf und H8-Test bis zum Bodenaufprall aus.
+  5. `OutpostBoss.h`: `FMath::Max(1.f, ...)` -> `FMath::Max(0.25f, ...)`, sodass `0,85x` im nicht-feststeckenden Zustand exakt wirkt.
+  6. `OutpostBoss.cpp`: `NotifyAllPlayersDownedInBossArena` prüft eindeutige 3D-Arena-Zugehörigkeit (Z-Ebene `<= 950 cm` + Arena-Radius) und schließt `IsFallingToDeath()` (`CeilingFall`) in beiden Reset-Hooks aus.
+- **B (Kampfdauer, eigener Commit `c2c1ed8`):**
+  - Porter `7000 HP` (nur Karabiner; ~1:50 min gut / ~3:13 min schwach), Brutmutter `15500 HP` mit proportionalen Teilen (`1750 HP` Scheren, `2150 HP` Hinterleib; ~3:05 min Karabiner gut, ~2:32 min Patience gut, <= 4:30 min schwach).
+- **C (Verhalten, eigener Commit):**
+  7. Alle 3 `Enemy.Boss.Broodlings`-Spawns aus H8 in `quests.json` entfernt (konfliktfrei zu `032a489`); Obergrenze `MaxActiveBroodHatchlings = 8` in `OutpostBoss.cpp` hart durchgesetzt & getestet.
+  8. Altes `AOutpostCharacter::ServerBitten` (0 Aufrufer) aus `OutpostCharacter.h/.cpp` entfernt (abgestimmt mit Programmierung).
+  9. Spuckanimation über `UOutpostAttackSubsystem::ReceiveAttackAnnouncement` -> `AOutpostEnemy::NotifyClientDataAttackStarted()` an alle Clients & Listen-Server zugestellt (0 Extra-RPCs); datengetriebene Clip-Wahl (`!Model.AnimSpit.IsEmpty()`) trifft sowohl `spitter` als auch `spitter_caustic`.
+  10. Foot-IK-Bodenabfragen pro Käfer im Round-Robin (`<= 2` Beine/Tick) unter hartem Pro-Bild-Budget (`outpost.MaxFootIkTracesPerFrame = 24`, max. `1.440` statt `36.000` Traces/s); `IsAnyBroodScreamActiveNear` einmal je Bild gecacht; Legacy-Broodling-Scan auf `1,5 s` gedrosselt.
+  11. `expectedPartCount` / `expectedHitZoneCount` je Modell (Porter 13, Spucker/Ätzspucker 12, Läufer 11, Brutmutter 11) + echter `OUTPOST_WEAPON_TRACE`-Waffenstrahl je Trefferzone in `OutpostEnemyModelTests.cpp`.
+
+---
+
 # Übergabe Auftrag 6b (Teil Gegner) + U5: Echter Käfer statt Klötze
 
 **Status:** **Geschrieben, nicht kompiliert** (kein Bau-PC in diesem Thread; Bau und Test laufen über den Thread „Bau und Test“).  

@@ -46,9 +46,27 @@ enum class EOutpostEnemyActionClip : uint8
 namespace OutpostEnemyAnimRules
 {
 	inline constexpr int32 MaxFootIkLegs = 6;
+	inline constexpr int32 MaxFootIkTracesPerBeetlePerTick = 2;
+	inline constexpr int32 DefaultMaxFootIkTracesPerFrame = 24;
 	inline constexpr float FootIkMaxOffsetCm = 42.f;
 	inline constexpr float FootIkTraceUpCm = 55.f;
 	inline constexpr float FootIkTraceDownCm = 75.f;
+
+	/** C10: Per-frame global Foot-IK trace budget gate (caps 100 beetles from 36,000/s down to <= 1,440/s). */
+	inline bool TryConsumeFootIkTraceBudget(uint64 CurrentFrame, uint64& InOutFrame, int32& InOutUsed, int32 MaxBudget)
+	{
+		if (InOutFrame != CurrentFrame)
+		{
+			InOutFrame = CurrentFrame;
+			InOutUsed = 0;
+		}
+		if (MaxBudget <= 0 || InOutUsed >= MaxBudget)
+		{
+			return false;
+		}
+		InOutUsed++;
+		return true;
+	}
 
 	/** Safely loads an optional .uasset without throwing missing-asset errors when the file is not imported yet. */
 	template <typename TAsset>
@@ -523,6 +541,8 @@ private:
 	double NextBlinkTime = 0.0;
 	uint32 TriggerRngCounter = 0;
 	float SmoothedLegDeltaZ[OutpostEnemyAnimRules::MaxFootIkLegs] = {};
+	float CachedLegTargetDeltaZ[OutpostEnemyAnimRules::MaxFootIkLegs] = {};
+	int32 FootTraceCursor = 0;
 	float GaitCycleAccumulator = 0.f;
 	float LastFootIkWeight = 0.f;
 };

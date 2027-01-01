@@ -293,6 +293,27 @@ UOutpostEnemyAnimInstance* AOutpostEnemy::GetEnemyAnimInstance() const
 	return RealMesh ? Cast<UOutpostEnemyAnimInstance>(RealMesh->GetAnimInstance()) : nullptr;
 }
 
+uint8 AOutpostEnemy::ResolveDataAttackActionClipRaw() const
+{
+	// C9: Data-driven clip selection works for spitter, spitter_caustic (role="ranged") and any future spitter variant.
+	const EOutpostEnemyActionClip Clip = !Def().Model.AnimSpit.IsEmpty()
+		? EOutpostEnemyActionClip::Spit
+		: EOutpostEnemyActionClip::AttackLunge;
+	return static_cast<uint8>(Clip);
+}
+
+void AOutpostEnemy::NotifyClientDataAttackStarted()
+{
+	if (State.bDead || GetNetMode() == NM_DedicatedServer || !bUsingRealModel)
+	{
+		return;
+	}
+	if (UOutpostEnemyAnimInstance* AnimInst = GetEnemyAnimInstance())
+	{
+		AnimInst->TriggerActionClip(static_cast<EOutpostEnemyActionClip>(ResolveDataAttackActionClipRaw()), true);
+	}
+}
+
 bool AOutpostEnemy::IsLegPart(int32 Part) const
 {
 	return (Part >= FirstLeg && Part < AccessoryPart) || Part == RearLegLeftPart || Part == RearLegRightPart;
@@ -3114,16 +3135,8 @@ uint32 AOutpostEnemy::TriggerDataAttack(const FOutpostAttackDef& AttackDef, AOut
 		const float EffectiveWarning = OutpostAttackRules::ComputeEffectiveWarningSeconds(AttackDef);
 		WindupLength = Windup = EffectiveWarning;
 		NextAttack = Now + static_cast<double>(FMath::Max(AttackDef.CooldownSeconds, EffectiveWarning));
-		if (bUsingRealModel && GetNetMode() != NM_DedicatedServer)
-		{
-			if (UOutpostEnemyAnimInstance* AnimInst = GetEnemyAnimInstance())
-			{
-				const EOutpostEnemyActionClip Clip = Def().Role.Equals(TEXT("spitter"), ESearchCase::IgnoreCase)
-					? EOutpostEnemyActionClip::Spit
-					: EOutpostEnemyActionClip::AttackLunge;
-				AnimInst->TriggerActionClip(Clip, true);
-			}
-		}
+		// C9: Client & ListenServer spit/attack animations are triggered in UOutpostAttackSubsystem::ReceiveAttackAnnouncement
+		// when the batched attack announcement arrives (works across dedicated server + clients with zero extra RPCs).
 	}
 	return AttackId;
 }

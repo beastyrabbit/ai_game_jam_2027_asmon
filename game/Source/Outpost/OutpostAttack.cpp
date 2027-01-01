@@ -683,6 +683,12 @@ void UOutpostAttackSubsystem::ReceiveAttackAnnouncement(const FOutpostAttackAnno
 			? FName(TEXT("shooter_rifle_shot"))
 			: (Announcement.Shape == EOutpostAttackShape::Cone ? FName(TEXT("shepherd_staff_wave")) : FName(TEXT("spitter_acid_pool"))));
 	UOutpostAudio::PlayAttackTelegraph(GetWorld(), TelegraphHint, FVector(Announcement.Origin));
+	// C9: Trigger client/listen-server attack animation (e.g. Spit for spitter & spitter_caustic) on batch receipt.
+	if (GetWorld() && GetWorld()->GetNetMode() != NM_DedicatedServer
+		&& Announcement.SourceEnemy.IsValid() && Announcement.SourceEnemy->IsAlive() && Announcement.SourceEnemy->HasDataAttacks())
+	{
+		Announcement.SourceEnemy->NotifyClientDataAttackStarted();
+	}
 	ActiveAttacks.Add(MoveTemp(Entry));
 	TotalAnnouncedCount++;
 }

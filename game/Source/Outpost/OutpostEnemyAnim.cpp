@@ -17,6 +17,19 @@
 #include "OutpostBoss.h"
 #include "OutpostEnemy.h"
 #include "OutpostShapes.h"
+#include "HAL/IConsoleManager.h"
+
+namespace
+{
+	TAutoConsoleVariable<int32> CVarMaxFootIkTracesPerFrame(
+		TEXT("outpost.MaxFootIkTracesPerFrame"),
+		OutpostEnemyAnimRules::DefaultMaxFootIkTracesPerFrame,
+		TEXT("Maximum global Foot-IK ground line traces performed per rendered frame across all nearby enemies."),
+		ECVF_Default);
+
+	uint64 GFootIkBudgetFrame = MAX_uint64;
+	int32 GFootIkTracesUsedThisFrame = 0;
+}
 
 namespace OutpostEnemyAnimRules
 {
@@ -466,7 +479,9 @@ void UOutpostEnemyAnimInstance::ResetAnimationState()
 	for (int32 i = 0; i < OutpostEnemyAnimRules::MaxFootIkLegs; ++i)
 	{
 		SmoothedLegDeltaZ[i] = 0.f;
+		CachedLegTargetDeltaZ[i] = 0.f;
 	}
+	FootTraceCursor = static_cast<int32>(BeetleSeed % OutpostEnemyAnimRules::MaxFootIkLegs);
 }
 
 void UOutpostEnemyAnimInstance::TriggerActionClip(EOutpostEnemyActionClip Action, bool bForceRestart)
@@ -558,13 +573,19 @@ void UOutpostEnemyAnimInstance::UpdateNearbyFootIkTraces(
 	FCollisionQueryParams Query(SCENE_QUERY_STAT(OutpostEnemyFootIK), false, Enemy);
 
 	const int32 LegCount = FMath::Min(CachedModelDef.FootIkLegs.Num(), OutpostEnemyAnimRules::MaxFootIkLegs);
-	for (int32 i = 0; i < LegCount; ++i)
+	const int32 GlobalBudget = FMath::Max(0, CVarMaxFootIkTracesPerFrame.GetValueOnGameThread());
+	int32 TracesDoneThisBeetle = 0;
+
+	// C10: Distribute ground traces round-robin (at most 2 legs per beetle per tick) under a hard per-frame global cap.
+	for (int32 Step = 0; Step < LegCount; ++Step)
 	{
+		const int32 i = (FootTraceCursor + Step) % LegCount;
 		const FOutpostEnemyFootIkLegDef& Leg = CachedModelDef.FootIkLegs[i];
 		if (Leg.BreakablePart >= 0 && Leg.BreakablePart < 16 && (OutSnapshot.BrokenParts & (1u << Leg.BreakablePart)) != 0)
 		{
 			OutSnapshot.LegValid[i] = false;
 			SmoothedLegDeltaZ[i] = 0.f;
+			CachedLegTargetDeltaZ[i] = 0.f;
 			continue;
 		}
 		const FName FootName(*Leg.FootBone);
@@ -574,11 +595,16 @@ void UOutpostEnemyAnimInstance::UpdateNearbyFootIkTraces(
 			continue;
 		}
 
-		const FVector FootWorld = SkelComp->GetSocketTransform(FootName, RTS_World).GetLocation();
 		const float StanceWeight = OutpostEnemyAnimRules::ComputeFootStanceWeight(OutSnapshot.GaitCycle01, Leg.GaitPhaseOffset, SpeedAlpha);
-		float TargetDeltaZ = 0.f;
-		if (StanceWeight > 0.05f)
+		if (StanceWeight <= 0.05f)
 		{
+			CachedLegTargetDeltaZ[i] = 0.f;
+		}
+		else if (TracesDoneThisBeetle < OutpostEnemyAnimRules::MaxFootIkTracesPerBeetlePerTick
+			&& OutpostEnemyAnimRules::TryConsumeFootIkTraceBudget(GFrameCounter, GFootIkBudgetFrame, GFootIkTracesUsedThisFrame, GlobalBudget))
+		{
+			TracesDoneThisBeetle++;
+			const FVector FootWorld = SkelComp->GetSocketTransform(FootName, RTS_World).GetLocation();
 			FHitResult Hit;
 			const FVector Start = FootWorld + FVector(0.f, 0.f, OutpostEnemyAnimRules::FootIkTraceUpCm * MeshScale);
 			const FVector End = FootWorld - FVector(0.f, 0.f, OutpostEnemyAnimRules::FootIkTraceDownCm * MeshScale);
@@ -587,14 +613,22 @@ void UOutpostEnemyAnimInstance::UpdateNearbyFootIkTraces(
 				const float DesiredFootZ = Hit.ImpactPoint.Z + Leg.FootSoleHeightCm * MeshScale;
 				const float WorldDeltaZ = DesiredFootZ - FootWorld.Z;
 				// Convert to unscaled component space and clamp so steps/roots never hyperextend legs.
-				TargetDeltaZ = FMath::Clamp(WorldDeltaZ / MeshScale, -OutpostEnemyAnimRules::FootIkMaxOffsetCm, OutpostEnemyAnimRules::FootIkMaxOffsetCm);
+				CachedLegTargetDeltaZ[i] = FMath::Clamp(WorldDeltaZ / MeshScale, -OutpostEnemyAnimRules::FootIkMaxOffsetCm, OutpostEnemyAnimRules::FootIkMaxOffsetCm);
+			}
+			else
+			{
+				CachedLegTargetDeltaZ[i] = 0.f;
 			}
 		}
 
-		SmoothedLegDeltaZ[i] = FMath::FInterpTo(SmoothedLegDeltaZ[i], TargetDeltaZ, DeltaSeconds, 16.f);
+		SmoothedLegDeltaZ[i] = FMath::FInterpTo(SmoothedLegDeltaZ[i], CachedLegTargetDeltaZ[i], DeltaSeconds, 16.f);
 		OutSnapshot.LegDeltaZ[i] = SmoothedLegDeltaZ[i];
 		OutSnapshot.LegStanceWeight[i] = StanceWeight;
 		OutSnapshot.LegValid[i] = true;
+	}
+	if (LegCount > 0)
+	{
+		FootTraceCursor = (FootTraceCursor + FMath::Max(1, TracesDoneThisBeetle)) % LegCount;
 	}
 }
 
