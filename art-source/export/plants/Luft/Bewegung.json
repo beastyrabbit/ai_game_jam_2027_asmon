@@ -1,0 +1,109 @@
+{
+ "max_active_sources": 3,
+ "max_view_distance_cm": 2300,
+ "exclude": [
+  "enemy",
+  "objective",
+  "attack_warning"
+ ],
+ "meshes": {
+  "SM_Luft_Haut": {
+   "source": 1,
+   "pivot_cm": [
+    0,
+    0,
+    0
+   ],
+   "anchor": "Harz",
+   "release_interval_s": [
+    15,
+    43
+   ],
+   "lifetime_s": [
+    6,
+    11
+   ],
+   "fall_cm_s": [
+    26,
+    57
+   ],
+   "spin_deg_s": [
+    -85,
+    85
+   ],
+   "fold_deg": 27,
+   "fold_hz": 0.8,
+   "wind_fraction": 0.86,
+   "stop_on": [
+    "root",
+    "water"
+   ],
+   "rest_s": 2
+  },
+  "SM_Luft_Faden": {
+   "source": 5,
+   "pivot_cm": [
+    0,
+    0,
+    0
+   ],
+   "anchor": "Schleier",
+   "release_interval_s": [
+    9,
+    26
+   ],
+   "lifetime_s": [
+    4,
+    9
+   ],
+   "forward": "+X",
+   "fall_cm_s": [
+    3,
+    9
+   ],
+   "wind_fraction": 0.93,
+   "tail_lag_s": [
+    0.12,
+    0.28
+   ],
+   "shelter_pause_s": [
+    0.4,
+    1.3
+   ],
+   "player_radius_cm": 110,
+   "side_cm_s": 82,
+   "lift_cm_s": 56
+  },
+  "SM_Luft_Spore": {
+   "source": 23,
+   "pivot_cm": [
+    0,
+    0,
+    0
+   ],
+   "anchor": "Funkenmoos",
+   "trigger": "brush",
+   "burst": [
+    5,
+    11
+   ],
+   "burst_s": 0.16,
+   "cooldown_s": 6,
+   "lifetime_s": [
+    0.6,
+    1.45
+   ],
+   "horizontal_cm_s": [
+    45,
+    120
+   ],
+   "lift_cm_s": [
+    9,
+    33
+   ],
+   "gravity_cm_s2": 42,
+   "wind_fraction": 0.28,
+   "max_travel_cm": 210
+  }
+ }
+}

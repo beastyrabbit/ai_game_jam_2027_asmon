@@ -32,3 +32,7 @@ Codex entwickelte mit Python und Blender die Familien 08, 02 und 09 anhand des i
 ## Goldschirme und vier Artengruppen
 
 Codex überarbeitete mit Python und Blender 5.3.1 die Bepflanzung, die Windtreppe und die 15 übrigen Formen des internen Artenblatts. Die Vergleichsbilder zeigen links die vorherige dunkle Waldschicht aus dem eigenen Stand 5eee28e. Die neuen Formen verwenden die vorhandene Farbtafel mit denselben oben genannten Fotos. Keine zusätzlichen Fremdmodelle, Fotos oder Bildanfragen.
+
+## Luft
+
+Codex, Python und Blender 5.3.1 erstellten die drei Flugobjekte und das Standbild nach dem internen Bewegungsblatt. Die Werte für Niagara sind eigene Vorschläge. Nur die bestehende Farbtafel wird genutzt.

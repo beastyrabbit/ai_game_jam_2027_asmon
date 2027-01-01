@@ -60,6 +60,11 @@ def check(path, expected):
         if name.startswith("SM_A1_"):
             assert min(rgba[::4]) == 0
             assert max(rgba[::4]) <= (0.082 if "Krone" in name else 0)
+        elif name.startswith(("SM_Luft_", "SM_Totholz")):
+            assert max(rgba[2::4]) == 0
+            assert min(rgba[::4]) == 0
+            if name.startswith("SM_Luft_") and "Spore" not in name:
+                assert max(rgba[::4]) == 1
         elif len(lods) == 4:
             assert (
                 min(rgba[::4]) == 0 and max(rgba[::4]) > 0.94 and max(rgba[1::4]) == 1
@@ -86,6 +91,9 @@ assert tex.packed_file and tuple(tex.size) == (2048, 2048)
 out = src.parent / "export/plants"
 report = json.loads((docs / "models.json").read_text())
 report.update(json.loads((docs / "A1.json").read_text()))
+for extra in ("Luft", "Wahrzeichen"):
+    if (docs / (extra + ".json")).exists():
+        report.update(json.loads((docs / (extra + ".json")).read_text()))
 assert set(report) == {p.stem for p in out.rglob("*.fbx")}
 for path in out.rglob("*.fbx"):
     check(path, report[path.stem])

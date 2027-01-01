@@ -47,6 +47,8 @@ sizes = {
     k: sum(f.stat().st_size for f in out.glob(p))
     for k, p in [
         ("Teile", "parts/*.fbx"),
+        ("Luft", "Luft/*"),
+        ("Wahrzeichen", "Wahrzeichen/*"),
         ("Fernformen", "far/*.fbx"),
         ("Fertigmodelle", "*.fbx"),
         ("Baumsturz mit Platzierungen", "A1/*"),

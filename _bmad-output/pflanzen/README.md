@@ -28,7 +28,7 @@ Die drei Segel der Staude 11 wachsen steiler. Die Krümmung sitzt jetzt hauptsä
 
 ## Speicherbedarf
 
-Die 72 FBX, das gemeinsame Farbbild und die beiden Platzierungslisten belegen zusammen 19.566.994 Byte vor dem Import. Darin stecken 8.127.624 Byte für sechs Fertigmodelle, die auch als Bauanleitung vorliegen. Falls der Importtest die Teile bestätigt und der Platz knapp wird, diese sechs Vergleichsmodelle beim Packen auslassen. Dann bleiben 11.439.370 Byte Quelldaten. Erst die Messung im gepackten Spiel zeigt die tatsächliche Größe.
+Die 75 FBX, das gemeinsame Farbbild und die drei JSON-Dateien belegen zusammen 19.625.053 Byte vor dem Import. Darin stecken 8.127.624 Byte für sechs Fertigmodelle, die auch als Bauanleitung vorliegen. Falls der Importtest die Teile bestätigt und der Platz knapp wird, diese sechs Vergleichsmodelle beim Packen auslassen. Dann bleiben 11.497.429 Byte Quelldaten. Erst die Messung im gepackten Spiel zeigt die tatsächliche Größe.
 
 ## Test für die Technik
 
@@ -141,3 +141,19 @@ nice -n 15 flock /tmp/jam-blender-render.lock blender -b --factory-startup -t 5 
 ```
 
 Der Aufbau dient dem ersten Test der Bulldozer-Szene. Für die nächste Fassung sind ein flacher hochgekippter Wurzelteller am Stamm mit passender Erdgrube, längere helle Bruchfasern, eine größere Krone und ein runderer Stammknick vorgesehen.
+
+## Leben in der Luft
+
+[Standbild](bilder/Luft.webp) · [Bewegungswerte](../../art-source/export/plants/Luft/Bewegung.json) · [Messwerte](Luft.json)
+
+Von links nach rechts stehen die goldene Hülle von 01 (156 Dreiecke), der dunkle Kern mit zwei Bändern von 05 (58) und die matten Sporen von 23 (6 je Korn). Nur im Bild ist die Sporengruppe auf das 2,6-Fache vergrößert. Die drei Modelle verwenden M_Wetland ohne Leuchten und ohne eigene Kollisionskörper. Eine Stufe je Modell, nur bis 23 m Entfernung einsetzen.
+
+Die Drehpunkte liegen im Modellursprung. Bei 01 faltet sich die Hülle um die Mitte, bei 05 zeigt der Kern nach +X, bei 23 dreht sich das Korn um seine Mitte. Rot steuert die Faltung bzw. den Nachlauf bis zur Bandspitze. Grün lässt Licht durch. Das Material bleibt deckend. Die Werte für Sekunden, Zentimeter und Grad sind Startwerte für Niagara. Das System soll höchstens drei Quellen zugleich aktivieren und Gegner, Ziele sowie Angriffswarnungen freihalten. Bei Kontakt mit Wasser oder Wurzeln die Hülle kurz absetzen. Im Windschatten die Bänder verzögert auslaufen lassen, bei Berührung seitlich anheben. Moos nur kurz beim Streifen auslösen. Die Bewegung entsteht erst in Unreal.
+
+```sh
+nice -n 15 blender -b --factory-startup -t 5 --python-exit-code 1 -P art-source/plants/plants.py -- air
+```
+
+```sh
+nice -n 15 flock /tmp/jam-blender-render.lock blender -b --factory-startup -t 5 art-source/plants/Luft.blend --python-exit-code 1 -P art-source/plants/still.py -- air
+```

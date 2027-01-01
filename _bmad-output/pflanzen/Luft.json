@@ -1,0 +1,26 @@
+{
+ "SM_Luft_Haut": {
+  "triangles": [
+   156
+  ],
+  "bytes": 21884,
+  "collision": 0,
+  "height_cm": 8
+ },
+ "SM_Luft_Faden": {
+  "triangles": [
+   58
+  ],
+  "bytes": 18284,
+  "collision": 0,
+  "height_cm": 2
+ },
+ "SM_Luft_Spore": {
+  "triangles": [
+   6
+  ],
+  "bytes": 16508,
+  "collision": 0,
+  "height_cm": 0
+ }
+}
