@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 17:52 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 18:02 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -57,7 +57,7 @@ Stand 2027-01-01 17:52 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Wissen zu Bild- und Videogeneratoren | nur lokal | **Fertig**, Leitfaden an Concept Art gegeben |
 | 3D-Pflanzen | `pflanzen/` auf Branch `jam/pflanzen` | Alle 25 Arten, drei kleine Schwebewesen und erste Fassung des toten Baums (Spitze +96 m), Commit afb97e8. Jetzt großes Schwebewesen mit Video, toter Baum zweite Fassung, mehr Wuchsformen |
 | Technik und Engine | `technik/` auf Branch `jam/technik` | **Der Schießraum ist spielbar und liegt beim User**, Commit a66c8cd. Gemeinsame Reihenfolge aller Aufträge in `technik/auftraege.md`, Commit 1585faf. Vereinzelte Ruckler noch offen |
-| 3D-Modelle | `modelle/` auf Branch `jam/modelle` | Zehn Waffenentwürfe liegen beim User, Commit d1380c6, Galerie `modelle/waffen.html`. Neu dabei als Vorschlag: Polaritätsgewehr und Flammenwerfer. Drei bewegliche Käfer fertig. Jetzt Grundkörper mit wechselbarer Rüstung |
+| 3D-Modelle | `modelle/` auf Branch `jam/modelle` | Zweite, wuchtige Fassung von Spare, Commit 530fb8c, liegt beim User. Ebenso zehn Waffenentwürfe. Drei bewegliche Käfer fertig. Jetzt wird Spare in Grundkörper und fünf Rüstungsteile zerlegt |
 | 3D-Welt | `welt-modelle/` auf Branch `jam/welt` | Innenhof in drei Zuständen mit sieben Arbeitsplätzen für NPCs, Cult-Teile, Nest, Bulldozer, Commit f256c6f. Jetzt Soft Landing, danach Post Relief von außen und die Halle des Porters |
 | Unreal-Funktionen nutzen | `technik/unreal-funktionen.md`, `technik/unreal-anleitungen.md` | fertig: Entscheidung je Funktion, Lizenzen, elf Aufträge U1 bis U11, Anleitungen aus 37 Videos |
 | Programmierung | Branch `jam/spiel` | Aufträge 1, 2 und 3 kompilieren, Commit 4849881. Tests auf dem Bau-PC laufen. Danach 6a und 5 |
@@ -68,7 +68,7 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 
 | Schritt | Voraussetzung | Stand |
 | --- | --- | --- |
-| 3D: Grundkörper und Spares Startrüstung in fünf Teilen | erste Fassung von Spare | **läuft** |
+| 3D: Grundkörper und Spares Startrüstung in fünf Teilen | zweite Fassung von Spare fertig | **läuft**. Gemeinsame Oberflächen für alle Sets, sonst reicht der Platz nicht |
 | 3D: zweites Rüstungsset als Beweis für den Wechsel, danach acht weitere | Grundkörper, Entwürfe | danach |
 | U1 bis U3: Waffengriff, Oberflächen, Rüstungswechsel | Importtest 6a, Spare mit Grundkörper und zwei Sets | wartet auf Bau-PC und 3D-Modelle, danach Neon |
 | U4: MetaHuman-Kopf testen, zuerst Garrity | U3. Rohdaten der Köpfe nie ins öffentliche Repo und nie an Bildmodelle | wartet |
