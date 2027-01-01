@@ -281,9 +281,10 @@ bool FOutpostRescueUnreachableBodyAndAllyBossSaveTest::RunTest(const FString&)
 		TestTrue(TEXT("Player1 downed"), Player1->IsDowned());
 		for (int32 i = 0; i < 45 && Player1->IsDowned(); ++i)
 		{
-			RescueSub->ServerTickAllyRevive(Player2, TEXT("Teammate"), Player1, 0.05f);
+			WorldWrapper.TickTestWorld(0.05f);
+			RescueSub->ServerTickAllyRevive(Player2, TEXT("Teammate"), Player1);
 		}
-		TestFalse(TEXT("Teammate revived Player1 without serum"), Player1->IsDowned());
+		TestFalse(TEXT("Teammate revived Player1 without serum using server clock"), Player1->IsDowned());
 		TestTrue(TEXT("Player1 alive with half health"), Player1->IsAlive() && FMath::IsNearlyEqual(Player1->GetHealth(), 50.f, 0.5f));
 
 		// Companion NPC auto-revives a downed player without serum via ServerTickRescues!

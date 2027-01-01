@@ -578,6 +578,11 @@ void AOutpostCharacter::HandleCharacterDownedOnServer()
 	{
 		return;
 	}
+	// B5: Always dismount from a ladder before entering downed state so the body falls to solid ground.
+	if (IsClimbing())
+	{
+		Movement()->ForceDismountFromLadder(false);
+	}
 	bServerReloadPending = false;
 	ResetHeldInputs();
 	bProneWanted = false;
@@ -667,7 +672,7 @@ void AOutpostCharacter::ServerSetDroneSerumHold_Implementation(bool bHolding)
 	}
 }
 
-void AOutpostCharacter::ServerAllyReviveStep_Implementation(AOutpostCharacter* DownedTarget, float DeltaSeconds)
+void AOutpostCharacter::ServerAllyReviveStep_Implementation(AOutpostCharacter* DownedTarget, float /*ClientDeltaIgnored*/)
 {
 	if (!IsAlive() || !DownedTarget || !DownedTarget->IsDowned())
 	{
@@ -676,7 +681,8 @@ void AOutpostCharacter::ServerAllyReviveStep_Implementation(AOutpostCharacter* D
 	if (UOutpostRescueSubsystem* RescueSub = UOutpostRescueSubsystem::Find(this))
 	{
 		const FString HelperName = GetPlayerState() ? GetPlayerState()->GetPlayerName() : TEXT("Ally");
-		RescueSub->ServerTickAllyRevive(this, HelperName, DownedTarget, FMath::Clamp(DeltaSeconds, 0.f, 0.25f));
+		// B9: Revive duration is measured strictly by server clock inside ServerTickAllyRevive (never client delta).
+		RescueSub->ServerTickAllyRevive(this, HelperName, DownedTarget);
 	}
 }
 

@@ -140,6 +140,8 @@ public:
 	void SetServerAutopilot(bool bEnable);
 	void SetServerSerumHold(bool bHolding);
 	void SetWaitingAtBossEntrance(bool bWaiting, const FVector& InEntranceLocation);
+	/** Server (B5): tracks live downed body location (e.g. falling off ladder, moving lift, hatch, collapsing floor). */
+	void UpdateTargetBodyLocation(const FVector& NewBodyLocation);
 
 	bool IsAutopilotActive() const { return bAutopilotActive; }
 	bool IsHoldingSerum() const { return bHoldingSerum; }
@@ -195,6 +197,9 @@ private:
 	FVector ResolvedStandUpLocation = FVector::ZeroVector;
 	bool bHasResolvedStandUpLocation = false;
 	double NextStandUpCheckTime = 0.0;
+	// B8: autopilot progress watchdog so the drone can never get stuck on walls/ledges.
+	float AutopilotProgressAnchorDistCm = -1.f;
+	float AutopilotStuckSeconds = 0.f;
 };
 
 /**
@@ -225,8 +230,8 @@ public:
 	/** Server: ticks all active downed states, companion auto-revives and boss-wipe checks. */
 	void ServerTickRescues(float DeltaSeconds);
 
-	/** Server: teammate or companion holds interact to help a downed player up (without serum). */
-	bool ServerTickAllyRevive(AActor* HelperActor, const FString& HelperName, AOutpostCharacter* DownedTarget, float DeltaSeconds);
+	/** Server: teammate or companion holds interact to help a downed player up (without serum; duration uses server clock only). */
+	bool ServerTickAllyRevive(AActor* HelperActor, const FString& HelperName, AOutpostCharacter* DownedTarget);
 
 	/** Server: completes revive (either from serum or ally) -> half health, 3 s protection, removes drone. */
 	void CompleteReviveOnServer(AOutpostCharacter* Character, const FVector& StandUpLocation, bool bUsedSerum, const FString& RevivedByAllyName = FString());

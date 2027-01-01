@@ -503,14 +503,27 @@ bool UOutpostBossComponent::IsAnyBroodScreamActiveNear(const UWorld* World, cons
 	return false;
 }
 
+bool UOutpostBossComponent::IsPointInsideBossArena(const FOutpostBossDef& Def, const FVector& Point, float SearchRadiusCm)
+{
+	const FVector ArenaCenter = Def.GetArenaCenter();
+	const float ArenaLimit = FMath::Min(
+		FMath::Max(500.f, SearchRadiusCm),
+		Def.ArenaRadiusCm + OutpostBossRules::ArenaResetMarginCm);
+	const bool bVerticalMatch = FMath::Abs(Point.Z - Def.FloorZ) <= 950.f;
+	const bool bHorizontalMatch = FVector::DistSquared2D(ArenaCenter, Point) <= ArenaLimit * ArenaLimit;
+	return bVerticalMatch && bHorizontalMatch;
+}
+
 int32 UOutpostBossComponent::NotifyAllPlayersDownedInBossArena(UWorld* World, const FVector& ArenaHint, float SearchRadiusCm)
 {
 	if (!World)
 	{
 		return 0;
 	}
-	int32 ResetCount = 0;
-	const float MaxDistSq = FMath::Square(FMath::Max(500.f, SearchRadiusCm));
+	// Shared 3D arena ownership match (jam/gegner fc1417e): never cross-matches Porter (Z=0) vs BroodMother (Z=-2600),
+	// and NEVER resets a boss that is already falling to its death (CeilingFall).
+	UOutpostBossComponent* BestMatch = nullptr;
+	float BestDistSq3D = TNumericLimits<float>::Max();
 	for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
 	{
 		AOutpostEnemy* Enemy = *It;
@@ -519,20 +532,31 @@ int32 UOutpostBossComponent::NotifyAllPlayersDownedInBossArena(UWorld* World, co
 			continue;
 		}
 		UOutpostBossComponent* Boss = Enemy->GetBossComponent();
-		if (!Boss || !Boss->IsActiveBoss() || !Boss->IsEncounterEngaged())
+		if (!Boss || !Boss->IsActiveBoss() || !Boss->IsEncounterEngaged() || Boss->IsFallingToDeath())
 		{
 			continue;
 		}
 		const FOutpostBossDef* Def = Boss->GetBossDef();
-		const FVector CheckCenter = Def ? Def->GetArenaCenter() : Enemy->GetActorLocation();
-		if (FVector::DistSquared2D(CheckCenter, ArenaHint) <= MaxDistSq
-			|| FVector::DistSquared2D(Enemy->GetActorLocation(), ArenaHint) <= MaxDistSq)
+		if (!Def)
 		{
-			Boss->ResetBossEncounter();
-			ResetCount++;
+			continue;
+		}
+		if (IsPointInsideBossArena(*Def, ArenaHint, SearchRadiusCm))
+		{
+			const float DistSq3D = FVector::DistSquared(Def->GetArenaCenter(), ArenaHint);
+			if (DistSq3D < BestDistSq3D)
+			{
+				BestDistSq3D = DistSq3D;
+				BestMatch = Boss;
+			}
 		}
 	}
-	return ResetCount;
+	if (!BestMatch)
+	{
+		return 0;
+	}
+	BestMatch->ResetBossEncounter();
+	return 1;
 }
 
 int32 UOutpostBossComponent::ResetAllEngagedBosses(UWorld* World)

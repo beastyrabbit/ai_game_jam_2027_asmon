@@ -1059,6 +1059,13 @@ public:
 	static bool IsAnyBroodScreamActiveNear(const UWorld* World, const FVector& Location);
 
 	/**
+	 * Auftrag I6b (shared 3D boss arena ownership test aligned with jam/gegner fc1417e):
+	 * Checks vertical FloorZ band (+/- 950 cm) and horizontal arena radius (+ ArenaResetMarginCm, capped by SearchRadiusCm)
+	 * so Porter (Z=0) and Brood Mother (Z=-2600) never cross-match.
+	 */
+	static bool IsPointInsideBossArena(const FOutpostBossDef& Def, const FVector& Point, float SearchRadiusCm = 3500.f);
+
+	/**
 	 * Auftrag I6b (Programmierung death/drone hook): cleanly restarts any engaged boss near ArenaHint when
 	 * a solo player goes down or all group members in the boss arena are downed. Preserves all quest progress!
 	 */
