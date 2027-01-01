@@ -10,8 +10,8 @@ Kennzeichnung: "Belegt" steht in der verlinkten Quelle. "Einschätzung" ist unse
 | --- | --- |
 | Engine | Unreal Engine 5.8. Keine eigene Engine |
 | Zielplattform | Windows-Programm als ZIP auf itch.io |
-| Mehrspieler | Offene Karte mit Ziel 100 Spielern je Kopie, getestet bis 150. Bei mehr Andrang öffnen weitere Kopien. Dungeons für 3 und 6 |
-| Server | Der mitgelieferte Server von Unreal. Kein Eigenbau |
+| Mehrspieler | Offene Karte mit erstem Ziel 100 Spieler je Kopie, danach so viele wie messbar möglich. Bei mehr Andrang öffnen weitere Kopien. Dungeons für 3 und 6 |
+| Server | Der mitgelieferte Server von Unreal. Teile, die im Test bremsen, ersetzen wir durch eigene |
 | Hosting | Entwicklung zu Hause, zur Veröffentlichung ein Mietserver für etwa 24 bis 47 € im Monat |
 | Bauen | Spiel und Server auf dem Windows-PC |
 | Testen | Auf einem Windows-PC mit Nvidia-Karte |
@@ -46,6 +46,23 @@ Was wir daraus übernehmen: Karte in Felder teilen, nur Nahes schicken, Mobs ohn
 
 Bei WoW, Guild Wars, Final Fantasy XIV und PlanetSide 2 stützt sich die Angabe auf Wikis, Foren und Allgemeinwissen.
 
+### Was 2025 und 2026 erschienen ist
+
+| Spiel | Erschienen | Engine |
+| --- | --- | --- |
+| [Aion 2](https://en.wikipedia.org/wiki/Aion_2_(video_game)) | November 2025 in Korea, Oktober 2026 weltweit | Unreal 5 |
+| [Dune: Awakening](https://en.wikipedia.org/wiki/Dune:_Awakening) | Juni 2025 | Unreal 5 |
+| [ArcheAge Chronicles](https://wccftech.com/ue5-action-mmorpgs-archeage-chronicles-and-chrono-odyssey-dated-for-q4-2025-and-fy-2026-respectively/) | November 2026, früher Zugang | Unreal 5 |
+| [Ashes of Creation](https://en.wikipedia.org/wiki/Ashes_of_Creation) | Dezember 2025, früher Zugang, inzwischen eingestellt | Unreal 5 |
+| [Pax Dei](https://playpaxdei.com/en-us/faq/tech) | 2025 | Unreal |
+| [Where Winds Meet](https://en.wikipedia.org/wiki/Where_Winds_Meet) | November 2025 | Messiah, eigene Engine von NetEase |
+| [Destiny: Rising](https://en.wikipedia.org/wiki/Destiny:_Rising), Shooter fürs Handy | August 2025 | Messiah |
+| BitCraft Online | Juni 2025, früher Zugang | Unity |
+
+Eine [Datenbank für Online-Spiele](https://www.mmochronicles.com/en/game-engines) zählt für 2025 bis 2027 42 Titel mit bekannter Engine: 20 mit Unreal, 11 mit Unity, 8 mit eigener Engine, 3 mit anderen. Godot taucht dort nicht auf. Die Liste enthält auch Online-Shooter und noch nicht erschienene Spiele.
+
+Spieler je Kartenkopie, beides nur aus Fan-Quellen: ArcheAge Chronicles [etwa 100](https://archeagechronicles-guide.wiki/channels-and-servers/), Aion 2 im großen Kampfgebiet [1.100 bis 1.500](https://aion2.wiki.fextralife.com/Abyss). Welchen Server Aion 2 benutzt, haben wir nicht herausgefunden.
+
 ## Engine: Unreal 5.8
 
 | | Unreal 5.8 | Eigene Engine | Godot 4.8 |
@@ -58,7 +75,9 @@ Bei WoW, Guild Wars, Final Fantasy XIV und PlanetSide 2 stützt sich die Angabe 
 
 **Was bei Unreal kostenlos ist:** Die Engine kostet nichts, erst ab [einer Million US-Dollar Umsatz](https://www.unrealengine.com/uses/games) werden 5 % auf den Teil darüber fällig. Die Serversoftware ist ebenfalls dabei. Auch Epics Online-Dienste für Anmeldung, Freunde und Gruppen kosten nichts. Den Rechner, auf dem der Server läuft, stellt Epic aber nicht. Nur für Spiele innerhalb von Fortnite betreibt Epic die Server, und die lassen sich nicht als eigenes ZIP abgeben.
 
-**Warum der Server von Unreal:** Spiel und Server entstehen aus demselben Projekt. Sie kennen dieselben Wände, Laufwege, Waffen und Mobs. Ein eigener Server müsste das alles nachbauen und ständig abgleichen.
+**Warum der Server von Unreal:** Spiel und Server entstehen aus demselben Projekt. Sie kennen dieselben Wände, Laufwege, Waffen und Mobs. Damit haben wir früh etwas Spielbares und können messen. Der Aufwand eines eigenen Servers ist kein Gegenargument mehr, denn den übernehmen KI-Agents.
+
+**Wenn 100 zu wenig sind:** Der Test zeigt, was zuerst bremst. Genau diesen Teil ersetzen wir dann durch eigene Technik, zum Beispiel die Mobs oder das Verteilen der Daten. Das Spiel bleibt dabei in Unreal. So nähern wir uns den großen Zahlen schrittweise.
 
 Was andere damit erreichen:
 
@@ -69,7 +88,7 @@ Was andere damit erreichen:
 | [Fortnite](https://dev.epicgames.com/documentation/en-us/unreal-engine/introduction-to-iris-in-unreal-engine) | 100 |
 | [Lasttest eines Entwicklers](https://bormor.dev/posts/iris-one-hundred-players/) mit 100 Spielern ohne Mobs und Kampf | rund 65 Schritte pro Sekunde auf 2 Kernen, von uns aus den veröffentlichten Daten nachgerechnet |
 
-Meinungen aus den Communitys: In den Unreal-Foren rät ein Entwickler ausdrücklich zu [Unreals Server, weil ein Eigenbau zu viel Zeit kostet](https://forums.unrealengine.com/t/is-it-the-best-way-to-create-mmorpg-game-using-an-unreal-engine-with-a-custom-server-in-c/577588). Ältere Beiträge rechnen meist mit [64 bis 128 Spielern je Karte](https://forums.unrealengine.com/t/rpg-mmo-server-system-for-ue4/80197). Reddit und die YouTube-Videos selbst konnten wir nicht öffnen, nur Suchauszüge und Begleittexte.
+Meinungen aus den Communitys: In den Unreal-Foren rät ein Entwickler ausdrücklich zu [Unreals Server](https://forums.unrealengine.com/t/is-it-the-best-way-to-create-mmorpg-game-using-an-unreal-engine-with-a-custom-server-in-c/577588). Ältere Beiträge rechnen meist mit [64 bis 128 Spielern je Karte](https://forums.unrealengine.com/t/rpg-mmo-server-system-for-ue4/80197). Reddit und die YouTube-Videos selbst konnten wir nicht öffnen, nur Suchauszüge und Begleittexte.
 
 Mehr als etwa 150 auf einer Karte schaffen Studios mit eigener Technik, zum Beispiel [Mortal Online 2](https://starvault.se/technology/) nach eigenen Angaben rund 500 in einer Schlacht. Unreal 5.9 kann mehrere Server zu einer Welt verbinden. Das ist experimentell, und ein [Versuch](https://forums.unrealengine.com/t/one-seamless-world-on-4-servers-with-moving-borders-ue-5-9-multiserver-replication-iris-what-worked-and-what-we-ran-into/2887761) kam damit nur auf etwa 112 Spieler.
 
@@ -243,7 +262,7 @@ Zu beachten:
 - Aussehen und Schussgefühl überzeugen den User, auch mit 100 ms Verzögerung.
 - Ohne Server und ohne Internet läuft alles allein weiter.
 
-Das Ergebnis bestimmt, wie viele Spieler eine Kopie aufnimmt. Schafft der Server weniger als 60, entscheiden wir neu. **Stichtag ist der 7. Januar.**
+Das Ergebnis bestimmt, wie viele Spieler eine Kopie aufnimmt. Danach erhöhen wir die Zahl, bis es nicht mehr geht, und ersetzen die Teile, die bremsen. **Stichtag ist der 7. Januar.**
 
 Dafür nötig: Freigabe für Unreal 5.8 samt Quellcode und Visual Studio auf dem Windows-PC, dazu ein mit Epic verknüpftes GitHub-Konto.
 
