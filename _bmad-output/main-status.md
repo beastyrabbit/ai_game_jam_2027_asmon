@@ -68,7 +68,8 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 
 | Schritt | Voraussetzung | Stand |
 | --- | --- | --- |
-| 3D: Spare, zweite Fassung | erste Fassung | nach Spucker A4 |
+| 3D: Grundkörper und Spares Startrüstung in fünf Teilen | erste Fassung von Spare | nach Spucker A4 |
+| 3D: zweites Rüstungsset als Beweis für den Wechsel, danach acht weitere | Grundkörper, Entwürfe | danach |
 | Bewegungen für Spare und NPCs | Generator in Unreal 5.9 (GaiA mit NVIDIA Kimodo, experimentell): Lizenz und Hardware geklärt | wird geprüft. Taugt nur für Menschen, Waffengriff wird in Control Rig nachgearbeitet |
 | Läufer in Unreal importieren | Unreal ist gebaut, Hinweise in `modelle/stand.md` | wartet auf Unreal |
 | 3D: Spare und Trupp | Einzelansichten nach `trupp-06.png` | danach, Ansichten macht der 3D-Thread |
@@ -100,7 +101,7 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 - Spielzeit: Der Kern muss früh gemessen werden, auch mit jemandem, der ihn nicht kennt. Mitglieder des Jam-Discords dürfen dafür nicht gefragt werden.
 - Hosting: Ein Mietserver für etwa 30 Euro im Monat ist vom User für ein bis zwei Monate genehmigt. Bestellt wird erst, wenn er gebraucht wird. Standort und Laufzeit nach dem Jam sind offen.
 - Abstand zu Warhammer: Die großen Schulterplatten, der hohe Kragen und der Held ohne Helm auf dem Titelbild erinnern an Space Marines. Beim Abgleich mit den 3D-Modellen Umriss und Schultern deutlicher eigenständig machen.
-- Rüstungen: Der User wünscht zehn eigenständige Ausrüstungssets mit eigenen Formen und 3D-Modellen, nicht alle in Weiß und Rot. Weiß-Rot bleibt die Startausrüstung. Die extravaganten Entwürfe aus `trupp-04.png` bleiben als Ideen für Sets, die als Beute fallen. Im Kern gibt es nur die Startausrüstung. Für Spieler, Waffen und Begleiter sind bisher nur etwa 35 MB geplant, das muss die Technik prüfen.
+- Rüstungen: Grundkörper mit einzeln wechselbaren Teilen, zehn eigenständige Sets **schon in der Demo**, nicht alle in Weiß und Rot. Aufbau in `spieldetails/ruestungen.md`. Ideen in `trupp-04.png`. Die geplanten 35 MB für Spieler, Waffen und Begleiter reichen dafür voraussichtlich nicht, gemessen wird am ersten Set.
 - Repo: GitHub gibt 10 GiB LFS-Speicher und 10 GiB Datenverkehr im Monat kostenlos. Nur geprüfte Fassungen einchecken. Kein GitHub-Runner auf privaten Rechnern.
 - Animationen: Eine gute Quelle für Gewehr-Animationen fehlt noch. Das Game Animation Sample von Epic trägt den Hinweis "Allows usage with AI: No" und wird ohne Klärung nicht benutzt.
 - Was passiert, wenn der Spielserver ausfällt? Das Spiel muss allein spielbar und für die Organisatoren prüfbar bleiben.

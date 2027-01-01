@@ -1,0 +1,43 @@
+# Rüstungen zum Wechseln
+
+Stand 2027-01-01. Kennzeichnung wie im [Game-Design](game-design.md). Ausarbeitung: [Main], vom User änderbar.
+
+## Vorgaben des Users
+
+- Es gibt einen grundlegenden Körper. Rüstungsteile werden einzeln darübergezogen und lassen sich austauschen, zum Beispiel nur die Schuhe.
+- Zehn Rüstungssets schon in der Demo, jedes mit eigenen Formen und eigenem 3D-Modell, nicht alle weiß und rot. Auch extravagante Formen sind erwünscht.
+- Neben den Rüstungsteilen gibt es Plätze für Abzeichen, Erkennungsmarken und Geräte wie ein Nachtsichtgerät. Die genaue Zahl klärt der Thread Interface-Design.
+
+## Aufbau der Figur
+
+| Schicht | Was | Hinweis |
+| --- | --- | --- |
+| Grundkörper | Körper im dunklen Unteranzug, Kopf mit Gesicht, Hände | Ein Skelett für alle. Zu sehen, wo keine Rüstung sitzt |
+| Helm | Kopf und Visier | Abnehmbar, darunter ein richtiges Gesicht |
+| Brust | Oberkörper, Schultern, Oberarme | Trägt den Rücken mit der Lebensanzeige |
+| Handschuhe | Unterarme und Hände | Finger müssen jede Waffe greifen können |
+| Beine | Hüfte, Oberschenkel, Knie | |
+| Stiefel | Unterschenkel und Füße | |
+| Anbauteile | Erkennungsmarken, Abzeichen, Nachtsichtgerät, Taschen, Holster | An festen Ansatzpunkten, unabhängig vom Set |
+
+## Regeln, damit alles zusammenpasst
+
+- **Jedes Teil passt zu jedem anderen Set.** Feste Übergänge an Hals, Handgelenk, Taille und unter dem Knie: gleiche Lage, gleicher Umfang, der Unteranzug reicht darunter weiter.
+- Alle Teile nutzen dasselbe Skelett und dieselben Bewegungen.
+- Jedes Teil nennt, welche Bereiche des Grundkörpers es verdeckt. Diese werden ausgeblendet, damit nichts durchschaut.
+- Große Schultern, Kragen und Platten dürfen beim Zielen, Ausweichen und Hocken nicht durch Kopf, Arme oder Waffe gehen.
+- Die Lebensanzeige auf dem Rücken sitzt bei jedem Set an derselben Stelle.
+- Leicht, mittel und schwer müssen am Umriss erkennbar sein, weil die Rüstung die Unterklasse bestimmt.
+- Der Trupp wird aus denselben Teilen gebaut. Seine Startrüstungen können damit später auch Spieler tragen.
+
+## Prüfung
+
+Alle Teile werden automatisch in gemischten Kombinationen getestet: stehen, rennen, ausweichen, zielen, hocken. Gesucht werden Lücken an den Übergängen und Teile, die sich durchdringen.
+
+## Reihenfolge
+
+1. Grundkörper und Startrüstung von Spare in fünf Teilen. Das ist die Vorlage für alle weiteren.
+2. Ein zweites, ganz anderes Set. Es beweist, dass der Wechsel funktioniert.
+3. Die übrigen Sets, sobald beide in Unreal gemischt getragen wurden. Ideen: [trupp-04.png](../concept-art-figuren/trupp-04.png) und neue Entwürfe.
+
+**Offen:** Platz. Bisher sind für Spieler, Waffen und Begleiter 35 MB geplant. Zehn Sets mit 50 Teilen brauchen mehr oder müssen sich Oberflächen teilen. Die Größe wird am ersten Set gemessen.

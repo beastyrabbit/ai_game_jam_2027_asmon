@@ -10,9 +10,15 @@ Stand 2027-01-01. Der User hat Orte, Namen und Karte ausdrücklich an diesen Thr
 
 Namen sind englisch. Kurze gemeinsame Websuche am 2027-01-01, keine vollständige Prüfung: kein Treffer zu Forbearance, Relief und Deep Kindness als Spielort. "Tithe Road" wurde verworfen, weil es bei Warhammer vorkommt. Die übrigen Namen sind nicht geprüft.
 
+## Karte für Spieler
+
+[Spielerkarte ausprobieren](../karte/spielerkarte.html) · [Maßstab und Lage aller sechs Regionen](../karte/clemency.md)
+
+Der User möchte den ganzen Planeten samt Minimap gestalten. Der Entwurf zeigt die Oberfläche von Clemency und darauf die Insel mit allen sechs Regionen. Ihr Kartenrahmen misst vorläufig 12 × 10 km einschließlich Meer. Das goldene Quadrat in der Vorschau zeigt die Demo im Norden. Spieler sehen vom eigenen Standort aus immer nur das aktuelle Gebiet und können zur ganzen Insel herauszoomen. Die Minimap folgt ihnen vor Ort. Zeiten, Bauhinweise und Sichtlinien bleiben intern.
+
 ## Die Demo-Region: The Lenience
 
-Die [Regionskarte](../karte/the-lenience.svg) umfasst 1,5 × 1,5 km. Die [Kernkarte](../karte/kern.svg) legt die Räume und Zugänge fest. Alle Orte liegen in derselben Welt. Ein Kilometer dauert bei 5,2 m/s gut drei Minuten ohne Kampf. Wege, Höhen und Sicht folgen dem [Bauplan](../karte/karte.md).
+Der interne [Regionsplan](../karte/the-lenience.svg) umfasst 1,5 × 1,5 km. Der [Kernplan](../karte/kern.svg) legt die Räume und Zugänge fest. Alle Orte liegen in derselben Welt. Ein Kilometer dauert bei 5,2 m/s gut drei Minuten ohne Kampf. Wege, Höhen und Sicht folgen dem [Bauplan](../karte/karte.md).
 
 Vom Nordtor geht es zurück zum Deck und über die Straße nach Nordwesten. Im Osten steigt der Boden zum Lager an. Südlich der Ruine zieht sich der Sumpfwald bis zum Fluss und in beide Flanken. Vom Südrand des Dachs sieht man links die zwei Sonnen, dann den toten Baum hinter dem kleinen See und rechts dahinter Forbearance. Maßgeblich ist [Bild 17](../concept-art-welt/17-sumpfland.webp). Die Stadt liegt jetzt südsüdwestlich. Die Straße jenseits der kaputten Nordbrücke führt um die Steilwand herum.
 
@@ -43,7 +49,7 @@ Vom Nordtor geht es zurück zum Deck und über die Straße nach Nordwesten. Im O
 
 ## Der ganze Planet
 
-Plan für später. In der Demo sieht man ihn beim Anflug, am Horizont und als Umriss auf der Karte. Die Landschaft ist Urwald, Amazonas und Sumpf, in der Mitte die Stadt, ringsum Outposts. [User]
+Die Planetenansicht gibt die Küsten für den Anflug und das Wandbild im Nest vor. In der Demo sind die anderen Regionen nur als Ausblick geplant. Die Landschaft ist Urwald, Amazonas und Sumpf, in der Mitte die Stadt, ringsum Outposts. [User]
 
 | Region | Was es ist | Reparieren bringt | Stufe |
 | --- | --- | --- | --- |

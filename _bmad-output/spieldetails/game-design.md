@@ -530,6 +530,8 @@ Zuordnung: [Vorschlag]. Namen außer Light und Heavy Assault sind Arbeitsnamen.
 | Mittel | Ausgewogen |
 | Schwer | Langsamer, hält viel aus |
 
+Rüstungsteile lassen sich einzeln wechseln. [User] Aufbau und Regeln: [Rüstungen](ruestungen.md).
+
 Sechs Klassen mal drei Rüstungen ergeben 18 Unterklassen, ohne dass jede einzeln gebaut werden muss.
 
 ### Fähigkeiten
