@@ -33,3 +33,5 @@
 Für 01 und 11 gelten die Einzelvorlagen zu [Schirmbaum](../schirmbaum/README.md) und [Segelstaude](../segelstaude/README.md). 10 wächst einzeln mit hohem Stamm, 11 in niedrigen Gruppen. Die Löcher von 09 als wenige große Bögen bauen. Bei 12 genügen gekreuzte Schleifen um einen dunklen Kern. Das Blatt zeigt eine Auswahl für die angestrebte Vielfalt von rund 80 Bäumen und 40 bis 160 weiteren Formen. Die Anzahl eigener Modelle ist noch offen.
 
 KI und Assets für die Jam-Angabe, 01.01.2027. OpenAI Codex (GPT-6.3-Astra) für Auswahl, [Prompt](arten.txt), Nummerierung, Prüfung und Liste. GPT Image über CLIProxyAPI, gpt-image-2.6-sunburst, eine Anfrage für einen Bogen mit [eigener Referenz](../../17-sumpfland.webp). Nummern und Größen nachträglich mit Pillow und GNU FreeSans Bold gesetzt. Schrift nicht mitgeliefert. Keine fremden Modelle oder Texturen.
+
+[Bewegung, Varianten und Detailprüfung](bewegung.md) ergänzen die 25 Formen um Wind, Berührung und schwebende Lebensformen.
