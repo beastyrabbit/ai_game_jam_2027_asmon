@@ -3,11 +3,13 @@
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
 #include "HAL/FileManager.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Guid.h"
 #include "Misc/Paths.h"
+#include "OutpostGameMode.h"
 #include "OutpostSave.h"
 #include "OutpostSession.h"
 
@@ -126,19 +128,44 @@ bool FOutpostSaveProfilesBackupAndRedactionTest::RunTest(const FString&)
 		TestTrue(TEXT("Second recovery flag reported"), Save->WasLastLoadRecoveredFromBackup());
 		TestEqual(TEXT("Recovered quest still intact after 2nd failure"), Save->GetQuestProgress().ActiveQuestId, FName(TEXT("H2_Courtyard")));
 
-		// Exclusive per-profile lock: a second instance opening the same Offline profile detects the lock.
+		// Valid SHA-1 envelope wrapping UNDESERIALIZABLE payload -> MUST STILL recover from .bak instead of starting fresh!
+		TArray<uint8> BadSaveBytes = { 'N', 'O', 'T', '_', 'A', '_', 'U', 'S', 'A', 'V', 'E', 'G', 'A', 'M', 'E' };
+		TArray<uint8> ValidEnvelopeBadBody;
+		OutpostSaveStorage::WrapPayload(UOutpostSaveGame::CurrentSchemaVersion, BadSaveBytes, ValidEnvelopeBadBody);
+		TestTrue(TEXT("Write valid envelope with corrupt USaveGame payload"), FFileHelper::SaveArrayToFile(ValidEnvelopeBadBody, *OfflineFile));
+		TestTrue(TEXT("Valid envelope + unreadable payload recovers cleanly from .bak"), Save->LoadProfile(EOutpostProfileMode::Offline));
+		TestTrue(TEXT("Recovery flag set for unreadable payload"), Save->WasLastLoadRecoveredFromBackup());
+		TestEqual(TEXT("Recovered quest intact after unreadable payload"), Save->GetQuestProgress().ActiveQuestId, FName(TEXT("H2_Courtyard")));
+
+		// Exclusive per-profile lock: a second instance opening the same Offline profile detects the lock,
+		// cannot overwrite OR delete it, and stays read-only EVEN AFTER the first instance releases the lock until reloaded!
 		UGameInstance* SecondGI = NewObject<UGameInstance>(GEngine);
 		SecondGI->AddToRoot();
 		SecondGI->Init();
-		if (UOutpostSaveSubsystem* SecondSave = SecondGI->GetSubsystem<UOutpostSaveSubsystem>())
+		UOutpostSaveSubsystem* SecondSave = SecondGI->GetSubsystem<UOutpostSaveSubsystem>();
+		if (TestNotNull(TEXT("Second Save subsystem exists"), SecondSave))
 		{
 			SecondSave->SetStorageDirectoryOverrideForTests(TempDir);
 			SecondSave->SetActiveProfile(EOutpostProfileMode::Offline);
 			TestTrue(TEXT("Second instance detects exclusive lock on active Offline profile"), SecondSave->IsProfileLockedByOtherInstance());
+			TestTrue(TEXT("Second instance marks profile write-blocked while loaded under lock"), SecondSave->IsActiveProfileWriteBlockedByLock());
 			TestFalse(TEXT("Second instance refuses to overwrite locked profile"), SecondSave->SaveActiveProfile(false));
+			TestFalse(TEXT("Second instance refuses to delete locked profile"), SecondSave->DeleteProfile(EOutpostProfileMode::Offline));
+
+			// Release first instance's lock by switching Save away -> SecondSave MUST STILL refuse to overwrite newer disk state until reloaded!
+			Save->SetActiveProfile(EOutpostProfileMode::Online);
+			TestFalse(TEXT("Second instance STILL refuses to overwrite stale locked-load profile after first releases lock"),
+				SecondSave->SaveActiveProfile(false));
+			TestFalse(TEXT("Second instance STILL refuses to delete stale locked-load profile until reloaded"),
+				SecondSave->DeleteProfile(EOutpostProfileMode::Offline));
+
+			// Once SecondSave explicitly reloads now that lock is free, writing becomes allowed again.
+			TestTrue(TEXT("Second instance reloads profile cleanly once lock is free"), SecondSave->LoadProfile(EOutpostProfileMode::Offline));
+			TestFalse(TEXT("Write block cleared after clean reload with lock"), SecondSave->IsActiveProfileWriteBlockedByLock());
 		}
 		SecondGI->Shutdown();
 		SecondGI->RemoveFromRoot();
+		Save->LoadProfile(EOutpostProfileMode::Offline);
 
 		// Accountless per-install key: created once, persisted across reload, never logged on comparison failure.
 		const FString Key1 = Save->GetOrCreateClientKey();
@@ -153,17 +180,23 @@ bool FOutpostSaveProfilesBackupAndRedactionTest::RunTest(const FString&)
 		TestFalse(TEXT("Redacted message never contains client key"), Redacted.Contains(Key1));
 		TestFalse(TEXT("Redacted message never contains server host"), Redacted.Contains(TEXT("198.51.100.42")));
 
-		// Server-side auth validation: stores only SHA-1 hash, rejects malformed keys.
+		// Server-side auth validation: stores only SHA-1 hash, rejects malformed keys, AND allows ONLY ONE attempt per connection!
 		const FString ExpectedHash = OutpostSaveStorage::ComputePublicIdentityHash(Key1);
 		TestEqual(TEXT("Public identity hash is 40 hex chars (SHA-1)"), ExpectedHash.Len(), 40);
 		TestFalse(TEXT("Public identity hash differs from secret key"), ExpectedHash.Equals(Key1, ESearchCase::IgnoreCase));
 
+		AOutpostSessionAuthProxy* BadAuthProxy = NewObject<AOutpostSessionAuthProxy>(GI);
+		TestFalse(TEXT("AuthProxy rejects malformed client key"), BadAuthProxy->ValidateAndAcceptKeyOnServer(TEXT("too-short-key")));
+		TestFalse(TEXT("AuthProxy stays unauthenticated after bad key"), BadAuthProxy->IsAuthenticated());
+		TestFalse(TEXT("AuthProxy rejects second attempt after failed first attempt on same connection"), BadAuthProxy->ValidateAndAcceptKeyOnServer(Key1));
+
 		AOutpostSessionAuthProxy* AuthProxy = NewObject<AOutpostSessionAuthProxy>(GI);
-		TestFalse(TEXT("AuthProxy rejects malformed client key"), AuthProxy->ValidateAndAcceptKeyOnServer(TEXT("too-short-key")));
-		TestFalse(TEXT("AuthProxy stays unauthenticated after bad key"), AuthProxy->IsAuthenticated());
-		TestTrue(TEXT("AuthProxy accepts valid 64-hex client key"), AuthProxy->ValidateAndAcceptKeyOnServer(Key1));
+		TestTrue(TEXT("AuthProxy accepts valid 64-hex client key on first attempt"), AuthProxy->ValidateAndAcceptKeyOnServer(Key1));
 		TestTrue(TEXT("AuthProxy marks client authenticated"), AuthProxy->IsAuthenticated());
 		TestEqual(TEXT("AuthProxy stores only SHA-1 identity hash"), AuthProxy->GetAuthenticatedIdentityHash(), ExpectedHash);
+		const FString OtherKey = OutpostSaveStorage::GenerateRandomIdentityKey();
+		TestFalse(TEXT("AuthProxy rejects identity swap with a second key on the same connection"), AuthProxy->ValidateAndAcceptKeyOnServer(OtherKey));
+		TestEqual(TEXT("Identity hash remains unchanged after rejected swap"), AuthProxy->GetAuthenticatedIdentityHash(), ExpectedHash);
 
 		// Read-only storage: key generation still succeeds in memory and warning is set so solo play continues.
 		Save->SetStorageDirectoryOverrideForTests(TempDir / TEXT("ReadOnlySubdir"));
@@ -191,13 +224,26 @@ bool FOutpostSessionOfflineFallbackAndReconnectTest::RunTest(const FString&)
 	const FString TempDir = MakeTempSaveTestDir();
 	IFileManager::Get().MakeDirectory(*TempDir, true);
 
-	// External server.json parser test (file stays outside repo, injected only at packaging time).
+	// External server.json parser test: strict validation of JSON type, host and port (invalid files fail silently -> solo offline).
 	const FString ServerJsonPath = TempDir / TEXT("server.json");
-	TestTrue(TEXT("Write temporary external server.json"),
-		FFileHelper::SaveStringToFile(TEXT("{\"address\":\"198.51.100.10:7777\"}"), *ServerJsonPath));
 	FString ParsedAddress;
-	TestTrue(TEXT("Parse external server.json"), UOutpostSessionSubsystem::LoadExternalServerAddress(ServerJsonPath, ParsedAddress));
+	TestTrue(TEXT("Write valid external server.json"),
+		FFileHelper::SaveStringToFile(TEXT("{\"address\":\"198.51.100.10:7777\"}"), *ServerJsonPath));
+	TestTrue(TEXT("Parse valid external server.json"), UOutpostSessionSubsystem::LoadExternalServerAddress(ServerJsonPath, ParsedAddress));
 	TestEqual(TEXT("Parsed external address matches"), ParsedAddress, FString(TEXT("198.51.100.10:7777")));
+
+	TestTrue(TEXT("IPv6 bracketed address accepted"), UOutpostSessionSubsystem::IsValidServerAddressFormat(TEXT("[::1]:7777")));
+	TestFalse(TEXT("Missing port rejected"), UOutpostSessionSubsystem::IsValidServerAddressFormat(TEXT("198.51.100.10")));
+	TestFalse(TEXT("Port 0 rejected"), UOutpostSessionSubsystem::IsValidServerAddressFormat(TEXT("198.51.100.10:0")));
+	TestFalse(TEXT("Port > 65535 rejected"), UOutpostSessionSubsystem::IsValidServerAddressFormat(TEXT("198.51.100.10:70000")));
+	TestFalse(TEXT("Query string / path injection rejected"), UOutpostSessionSubsystem::IsValidServerAddressFormat(TEXT("198.51.100.10:7777?room=test")));
+	TestFalse(TEXT("Whitespace in address rejected"), UOutpostSessionSubsystem::IsValidServerAddressFormat(TEXT("198.51.100.10:7777 extra")));
+
+	const FString BadTypeJsonPath = TempDir / TEXT("server_bad_type.json");
+	FFileHelper::SaveStringToFile(TEXT("{\"address\":12345}"), *BadTypeJsonPath);
+	TestFalse(TEXT("Non-string address field in server.json rejected cleanly"),
+		UOutpostSessionSubsystem::LoadExternalServerAddress(BadTypeJsonPath, ParsedAddress));
+	ParsedAddress = TEXT("198.51.100.10:7777");
 
 	UGameInstance* GI = NewObject<UGameInstance>(GEngine);
 	GI->AddToRoot();
@@ -248,9 +294,12 @@ bool FOutpostSessionOfflineFallbackAndReconnectTest::RunTest(const FString&)
 		}
 		TestEqual(TEXT("Still SearchingServer at 3.9s wall time"),
 			static_cast<uint8>(Session->GetState()), static_cast<uint8>(EOutpostSessionState::SearchingServer));
+		const int32 ReloadsBeforeTimeout = Session->GetLocalWorldReloadCountForTests();
 		Session->SimulateCoreTickForTests(0.016f, 0.150);
 		TestEqual(TEXT("Unreachable server falls back to PlayingOffline at ~4.05s wall time (independent of 16ms frame delta)"),
 			static_cast<uint8>(Session->GetState()), static_cast<uint8>(EOutpostSessionState::PlayingOffline));
+		TestEqual(TEXT("Falling back from SearchingServer ALWAYS triggers clean local world reload"),
+			Session->GetLocalWorldReloadCountForTests(), ReloadsBeforeTimeout + 1);
 
 		// Late server connection after fallback to PlayingOffline MUST be rejected!
 		TestFalse(TEXT("Late NotifyOnlineConnected rejected after offline fallback"), Session->NotifyOnlineConnected());
@@ -284,30 +333,29 @@ bool FOutpostSessionOfflineFallbackAndReconnectTest::RunTest(const FString&)
 		Save->SaveQuestProgress(OnlineOnlyQuest);
 
 		const int32 AttemptsBeforeDrop = Session->GetConnectAttemptCountForTests();
+		Session->SetSimulateDisconnectPendingForTests(true);
 		Session->HandleConnectionFailure(ENetworkFailure::ConnectionLost, TEXT("Socket closed on 198.51.100.10:7777"));
 		TestTrue(TEXT("Connection drop enters Reconnecting"), Session->IsReconnecting());
 		TestEqual(TEXT("First reconnect attempt is deferred (no immediate disconnect collision)"),
 			Session->GetConnectAttemptCountForTests(), AttemptsBeforeDrop);
 		TestEqual(TEXT("Reconnect countdown starts at 30s"), Session->GetReconnectSecondsRemaining(), 30.f, 0.2f);
 
-		// Advance 1.0s wall time (10 x 0.1s with 16ms frame delta): still before first reconnect delay (1.5s).
-		for (int32 Step = 0; Step < 10; ++Step)
+		// Advance 2.0s wall time while disconnect teardown is still pending -> MUST wait for IsDisconnectCompleted()!
+		for (int32 Step = 0; Step < 20; ++Step)
 		{
 			Session->SimulateCoreTickForTests(0.016f, 0.100);
 		}
-		TestEqual(TEXT("Still waiting before 1.5s disconnect-settle delay"),
+		TestEqual(TEXT("Reconnect waits while disconnect teardown is still in progress"),
 			Session->GetConnectAttemptCountForTests(), AttemptsBeforeDrop);
 
-		// Advance another 0.6s wall time (total 1.6s): first reconnect attempt fires now.
-		for (int32 Step = 0; Step < 6; ++Step)
-		{
-			Session->SimulateCoreTickForTests(0.016f, 0.100);
-		}
-		TestEqual(TEXT("First reconnect attempt triggered after disconnect delay"),
+		// Once disconnect teardown completes, the reconnect attempt fires cleanly.
+		Session->SetSimulateDisconnectPendingForTests(false);
+		Session->SimulateCoreTickForTests(0.016f, 0.100);
+		TestEqual(TEXT("First reconnect attempt triggered after disconnect completes"),
 			Session->GetConnectAttemptCountForTests(), AttemptsBeforeDrop + 1);
 
-		// Advance remaining 28.5s in 0.1s wall steps with 16ms frame delta -> MUST hit ReconnectTimedOut at 30s wall time (not 180s!).
-		for (int32 Step = 0; Step < 285; ++Step)
+		// Advance remaining 28.0s in 0.1s wall steps with 16ms frame delta -> MUST hit ReconnectTimedOut at 30s wall time (not 180s!).
+		for (int32 Step = 0; Step < 280; ++Step)
 		{
 			Session->SimulateCoreTickForTests(0.016f, 0.100);
 		}
@@ -315,9 +363,12 @@ bool FOutpostSessionOfflineFallbackAndReconnectTest::RunTest(const FString&)
 			static_cast<uint8>(Session->GetState()), static_cast<uint8>(EOutpostSessionState::ReconnectTimedOut));
 		TestTrue(TEXT("CanOfferOfflineFallback is true"), Session->CanOfferOfflineFallback());
 
-		// Player accepts offline continuation -> profile MUST switch to Offline before local world starts (no Online leak!).
+		// Player accepts offline continuation -> profile MUST switch to Offline AND local world reloads unconditionally!
+		const int32 ReloadsBeforeOfflineContinue = Session->GetLocalWorldReloadCountForTests();
 		Session->PlayOffline();
 		TestTrue(TEXT("PlayOffline switches to PlayingOffline"), Session->IsOffline());
+		TestEqual(TEXT("Returning to Offline from ReconnectTimedOut triggers local world reload"),
+			Session->GetLocalWorldReloadCountForTests(), ReloadsBeforeOfflineContinue + 1);
 		TestEqual(TEXT("Active save profile switched strictly to Offline"),
 			static_cast<uint8>(Save->GetActiveProfile()), static_cast<uint8>(EOutpostProfileMode::Offline));
 		TestNotEqual(TEXT("Online-only quest did NOT leak into Offline profile"),
@@ -371,6 +422,73 @@ bool FOutpostSessionOfflineFallbackAndReconnectTest::RunTest(const FString&)
 	ReloadGI->RemoveFromRoot();
 
 	IFileManager::Get().DeleteDirectory(*TempDir, false, true);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostSessionServerAuthGateAndDuplicateRejectTest,
+	"Outpost.Session.ServerAuthGateAndDuplicateReject",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostSessionServerAuthGateAndDuplicateRejectTest::RunTest(const FString&)
+{
+	UGameInstance* GI = NewObject<UGameInstance>(GEngine);
+	GI->AddToRoot();
+	GI->Init();
+
+	UWorld* TestWorld = UWorld::CreateWorld(EWorldType::Game, false, TEXT("OutpostAuthGateWorld"));
+	if (!TestWorld)
+	{
+		GI->Shutdown();
+		GI->RemoveFromRoot();
+		AddError(TEXT("Failed to create auth gate test world"));
+		return false;
+	}
+	TestWorld->SetGameInstance(GI);
+	FWorldContext& WorldContext = GEngine->CreateNewWorldContext(EWorldType::Game);
+	WorldContext.SetCurrentWorld(TestWorld);
+	TestWorld->InitializeActorsForPlay(FURL());
+
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AOutpostGameMode* GM = TestWorld->SpawnActor<AOutpostGameMode>(FVector::ZeroVector, FRotator::ZeroRotator, Params);
+	APlayerController* PC1 = TestWorld->SpawnActor<APlayerController>(FVector::ZeroVector, FRotator::ZeroRotator, Params);
+	APlayerController* PC2 = TestWorld->SpawnActor<APlayerController>(FVector::ZeroVector, FRotator::ZeroRotator, Params);
+
+	if (TestNotNull(TEXT("GameMode spawned"), GM) && TestNotNull(TEXT("PC1 spawned"), PC1) && TestNotNull(TEXT("PC2 spawned"), PC2))
+	{
+		// Enable multiplayer auth gating in this test world.
+		GM->SetRequireAuthForTests(true);
+
+		// Before authentication: player CANNOT start/restart.
+		TestFalse(TEXT("Unauthenticated PC1 is not authenticated"), GM->IsPlayerAuthenticated(PC1));
+		TestFalse(TEXT("Unauthenticated PC1 cannot restart/spawn"), GM->PlayerCanRestart(PC1));
+
+		const FString HashA = OutpostSaveStorage::ComputePublicIdentityHash(OutpostSaveStorage::GenerateRandomIdentityKey());
+		const FString HashB = OutpostSaveStorage::ComputePublicIdentityHash(OutpostSaveStorage::GenerateRandomIdentityKey());
+		FString RejectReason;
+
+		// First authentication succeeds.
+		TestTrue(TEXT("PC1 authenticates cleanly with HashA"), GM->RegisterAuthenticatedPlayer(PC1, HashA, RejectReason));
+		TestTrue(TEXT("PC1 is now authenticated"), GM->IsPlayerAuthenticated(PC1));
+
+		// Swapping identity on the same connection is rejected.
+		TestFalse(TEXT("PC1 cannot swap identity to HashB on same connection"), GM->RegisterAuthenticatedPlayer(PC1, HashB, RejectReason));
+
+		// Second concurrent connection with the SAME identity hash is rejected!
+		TestFalse(TEXT("Duplicate active session for HashA on PC2 rejected"), GM->RegisterAuthenticatedPlayer(PC2, HashA, RejectReason));
+		TestFalse(TEXT("Rejected PC2 stays unauthenticated"), GM->IsPlayerAuthenticated(PC2));
+
+		// After PC1 logs out, HashA is released and PC2 can cleanly authenticate with HashA.
+		GM->Logout(PC1);
+		TestTrue(TEXT("After PC1 logout, PC2 can authenticate with HashA"), GM->RegisterAuthenticatedPlayer(PC2, HashA, RejectReason));
+		TestTrue(TEXT("PC2 is now authenticated"), GM->IsPlayerAuthenticated(PC2));
+	}
+
+	GEngine->DestroyWorldContext(TestWorld);
+	TestWorld->DestroyWorld(false);
+	GI->Shutdown();
+	GI->RemoveFromRoot();
 	return true;
 }
 

@@ -13,9 +13,9 @@ UOutpostQuestControllerComponent::UOutpostQuestControllerComponent()
 	PrimaryComponentTick.bCanEverTick = false;
 }
 
-void UOutpostQuestControllerComponent::BindInput(UInputComponent* InputComponent)
+void UOutpostQuestControllerComponent::BindDirectInputFallback(UInputComponent* InputComponent)
 {
-	if (!InputComponent)
+	if (!InputComponent || !bDirectInputBindingEnabled)
 	{
 		return;
 	}
@@ -29,9 +29,9 @@ void UOutpostQuestControllerComponent::BindInput(UInputComponent* InputComponent
 	};
 
 	TWeakObjectPtr<UOutpostQuestControllerComponent> WeakSelf(this);
-	BindKey(EKeys::E, [WeakSelf]() { if (auto* Self = WeakSelf.Get()) Self->RequestInteract(); });
-	BindKey(EKeys::Gamepad_FaceButton_Bottom, [WeakSelf]() { if (auto* Self = WeakSelf.Get()) Self->RequestInteract(); });
-	BindKey(EKeys::BackSpace, [WeakSelf]() { if (auto* Self = WeakSelf.Get()) Self->RequestSkipDialog(); });
+	BindKey(EKeys::E, [WeakSelf]() { if (auto* Self = WeakSelf.Get()) Self->TriggerInteractAction(); });
+	BindKey(EKeys::Gamepad_FaceButton_Bottom, [WeakSelf]() { if (auto* Self = WeakSelf.Get()) Self->TriggerInteractAction(); });
+	BindKey(EKeys::BackSpace, [WeakSelf]() { if (auto* Self = WeakSelf.Get()) Self->TriggerSkipDialogAction(); });
 }
 
 void UOutpostQuestControllerComponent::RequestInteract()
@@ -130,6 +130,7 @@ void AOutpostPlayerController::SetupInputComponent()
 	Super::SetupInputComponent();
 	if (QuestControllerComponent)
 	{
-		QuestControllerComponent->BindInput(InputComponent);
+		// One-line handoff point for OutpostInputRouter (jam/menue): replace this line with router binding to TriggerInteractAction/TriggerSkipDialogAction.
+		QuestControllerComponent->BindDirectInputFallback(InputComponent);
 	}
 }

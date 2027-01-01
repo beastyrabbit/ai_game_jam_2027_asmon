@@ -19,8 +19,12 @@
 #include "OutpostShapes.h"
 #include "TimerManager.h"
 
-static TAutoConsoleVariable<int32> CVarAutopilot(TEXT("outpost.Autopilot"), 0, TEXT("1: the local player aims and shoots on its own, for tests and load bots"));
+static TAutoConsoleVariable<int32> CVarAutopilot(TEXT("outpost.Autopilot"), 0, TEXT("1: the local player aims and shoots on its own, for tests and load bots. 2: stands still and holds fire"));
 
+static TAutoConsoleVariable<float> CVarCameraShake(TEXT("outpost.CameraShake"), 1.f, TEXT("Strength of view movement after landings and shots. 0 turns it off"));
+static TAutoConsoleVariable<int32> CVarView(TEXT("outpost.View"), 0, TEXT("0: over the shoulder, 1: over the shoulder and through the sight when aiming, 2: first person"));
+static TAutoConsoleVariable<int32> CVarSight(TEXT("outpost.Sight"), 1, TEXT("Number of the sight in weapons.json"));
+static TAutoConsoleVariable<int32> CVarAutopilotAim(TEXT("outpost.AutopilotAim"), 0, TEXT("With the autopilot: 1 keeps aiming"));
 static TAutoConsoleVariable<int32> CVarAutopilotStance(TEXT("outpost.AutopilotStance"), 0, TEXT("With the autopilot: 0 standing, 1 crouched, 2 prone"));
 
 namespace
@@ -29,6 +33,9 @@ namespace
 	constexpr float AimFov = 62.f;
 	constexpr float HipArm = 310.f;
 	constexpr float AimArm = 165.f;
+	constexpr float FirstPersonFov = 100.f;
+	constexpr float RollSeconds = 0.42f;
+	const FVector ShoulderOffset(0, 88, 14);
 	constexpr float MaxHealth = 100.f;
 	constexpr float RespawnSeconds = 2.5f;
 }
@@ -49,7 +56,7 @@ AOutpostCharacter::AOutpostCharacter(const FObjectInitializer& Initializer)
 	Arm->SetupAttachment(GetCapsuleComponent());
 	Arm->SetRelativeLocation(FVector(0, 0, 62));
 	Arm->TargetArmLength = HipArm;
-	Arm->SocketOffset = FVector(0, 88, 14);
+	Arm->SocketOffset = ShoulderOffset;
 	Arm->bUsePawnControlRotation = true;
 	// No camera lag on purpose: the view follows the mouse in the same frame.
 	Arm->bEnableCameraLag = false;
@@ -80,6 +87,7 @@ void AOutpostCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
 	DOREPLIFETIME(AOutpostCharacter, Kills);
 	DOREPLIFETIME_CONDITION(AOutpostCharacter, WeaponIndex, COND_SkipOwner);
 	DOREPLIFETIME_CONDITION(AOutpostCharacter, bProneShown, COND_SkipOwner);
+	DOREPLIFETIME_CONDITION(AOutpostCharacter, ActionShown, COND_SkipOwner);
 }
 
 int32 AOutpostCharacter::ResolveWeaponReserve(const FOutpostWeaponDef& Def) const
@@ -139,6 +147,14 @@ void AOutpostCharacter::BuildBody()
 			Add(this, Model, EShape::Cube, FVector(24, 0, 6), FVector(30, 5, 8), Steel);
 			Add(this, Model, EShape::Cube, FVector(14, 0, -6), FVector(8, 5, 18), Brass, FRotator(12, 0, 0));
 		}
+		// Open window of a dot sight. Stand-in only, the dot itself is drawn on the screen.
+		const float Top = i == 0 ? 19.f : 16.f;
+		for (int32 Side = -1; Side <= 1; Side += 2)
+		{
+			Add(this, Model, EShape::Cube, FVector(12, Side * 3.2f, Top), FVector(3, 0.6f, 6), Steel);
+		}
+		Add(this, Model, EShape::Cube, FVector(12, 0, Top + 3.2f), FVector(3, 7, 0.6f), Steel);
+		Add(this, Model, EShape::Cube, FVector(12, 0, Top - 3.2f), FVector(5, 7, 0.8f), Steel);
 		WeaponModels.Add(Model);
 	}
 }
@@ -156,6 +172,40 @@ bool AOutpostCharacter::IsDodging() const
 bool AOutpostCharacter::IsProne() const
 {
 	return GetLocalRole() == ROLE_SimulatedProxy ? bProneShown && IsCrouched() : Movement()->IsProne();
+}
+
+EOutpostAction AOutpostCharacter::CurrentAction() const
+{
+	if (GetLocalRole() == ROLE_SimulatedProxy)
+	{
+		return ActionShown;
+	}
+	return Movement()->IsDodging() ? EOutpostAction::Roll : Movement()->IsSliding() ? EOutpostAction::Slide : EOutpostAction::None;
+}
+
+void AOutpostCharacter::Notify(const FString& Text)
+{
+	Notice = Text;
+	NoticeTime = GetWorld()->GetTimeSeconds();
+}
+
+FString AOutpostCharacter::GetNotice() const
+{
+	return GetWorld()->GetTimeSeconds() - NoticeTime < 2.0 ? Notice : FString();
+}
+
+void AOutpostCharacter::Landed(const FHitResult& Hit)
+{
+	// Small steps down stay calm, a full jump or more is felt.
+	const float Impact = FMath::GetMappedRangeValueClamped(FVector2D(250.f, 1100.f), FVector2D(0.f, 1.f), -GetVelocity().Z);
+	Super::Landed(Hit);
+	if (Impact > 0.f && GetNetMode() != NM_DedicatedServer)
+	{
+		const FVector Feet = GetActorLocation() - FVector(0, 0, GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+		LandDip = FMath::Max(LandDip, Impact);
+		UOutpostAudio::Play(this, TEXT("land"), IsLocallyControlled() ? nullptr : &Feet, 0.35f + 0.5f * Impact, 0.08f);
+		OutpostShapes::Splash(GetWorld(), Feet + FVector(0, 0, 6), FVector::UpVector, FLinearColor(0.30f, 0.28f, 0.22f), 3 + FMath::RoundToInt(5 * Impact), 5.f);
+	}
 }
 
 float AOutpostCharacter::StanceSteadiness() const
@@ -217,14 +267,29 @@ void AOutpostCharacter::SetupPlayerInputComponent(UInputComponent* Input)
 	Key(EKeys::PageUp, IE_Pressed, [this] { Sensitivity = FMath::Min(4.f, Sensitivity * 1.1f); });
 	Key(EKeys::PageDown, IE_Pressed, [this] { Sensitivity = FMath::Max(0.1f, Sensitivity / 1.1f); });
 
-	auto Toggle = [this](const TCHAR* Name, int32 On)
+	auto Toggle = [this](const TCHAR* Name, int32 On, const TCHAR* OnText, const TCHAR* OffText)
 	{
 		IConsoleVariable* Var = IConsoleManager::Get().FindConsoleVariable(Name);
-		Var->Set(Var->GetInt() ? 0 : On, ECVF_SetByConsole);
+		const bool bTurnOn = Var->GetInt() == 0;
+		Var->Set(bTurnOn ? On : 0, ECVF_SetByConsole);
+		Notify(bTurnOn ? OnText : OffText);
 	};
-	Key(EKeys::F1, IE_Pressed, [Toggle] { Toggle(TEXT("r.VSync"), 1); });
-	Key(EKeys::F2, IE_Pressed, [Toggle] { Toggle(TEXT("r.MotionBlurQuality"), 4); });
-	Key(EKeys::F3, IE_Pressed, [Toggle] { Toggle(TEXT("outpost.HitEffects"), 1); });
+	Key(EKeys::F1, IE_Pressed, [Toggle] { Toggle(TEXT("r.VSync"), 1, TEXT("V-Sync: an"), TEXT("V-Sync: aus")); });
+	Key(EKeys::F2, IE_Pressed, [Toggle] { Toggle(TEXT("r.MotionBlurQuality"), 4, TEXT("Bewegungsunschärfe: an"), TEXT("Bewegungsunschärfe: aus")); });
+	Key(EKeys::F3, IE_Pressed, [Toggle] { Toggle(TEXT("outpost.HitEffects"), 1, TEXT("Treffereffekte: voll"), TEXT("Treffereffekte: reduziert")); });
+	Key(EKeys::F4, IE_Pressed, [Toggle] { Toggle(TEXT("outpost.CameraShake"), 1, TEXT("Kamerawackeln: an"), TEXT("Kamerawackeln: aus")); });
+	Key(EKeys::V, IE_Pressed, [this]
+	{
+		const TCHAR* Names[] = {TEXT("Ansicht 1: nur Schulterblick"), TEXT("Ansicht 2: Schulterblick, zielen durchs Visier"), TEXT("Ansicht 3: Ich-Perspektive")};
+		const int32 Next = (FMath::Clamp(CVarView.GetValueOnGameThread(), 0, 2) + 1) % 3;
+		CVarView->Set(Next, ECVF_SetByConsole);
+		Notify(Names[Next]);
+	});
+	Key(EKeys::T, IE_Pressed, [this]
+	{
+		CVarSight->Set((CVarSight.GetValueOnGameThread() + 1) % UOutpostData::Get(this).Sights().Num(), ECVF_SetByConsole);
+		Notify(CVarView.GetValueOnGameThread() == 0 ? FString(TEXT("Visiere gibt es in Ansicht 2 und 3, Taste V")) : Sight().Name);
+	});
 	Key(EKeys::F10, IE_Pressed, [this] { UKismetSystemLibrary::QuitGame(this, GetController<APlayerController>(), EQuitPreference::Quit, false); });
 }
 
@@ -259,6 +324,7 @@ void AOutpostCharacter::Tick(float DeltaSeconds)
 			Movement()->SetAiming(bAim && !IsReloading());
 			Movement()->SetSprinting(bSprint && MoveInput.X > 0 && !bTrigger && !bCrouchHeld);
 			Movement()->SetStance(bCrouchHeld, bProneWanted);
+			UpdateSight(DeltaSeconds);
 			UpdateWeapon(DeltaSeconds);
 			UpdateRecoil(DeltaSeconds);
 		}
@@ -274,6 +340,7 @@ void AOutpostCharacter::Tick(float DeltaSeconds)
 	if (HasAuthority())
 	{
 		bProneShown = Movement()->IsProne();
+		ActionShown = Movement()->IsDodging() ? EOutpostAction::Roll : Movement()->IsSliding() ? EOutpostAction::Slide : EOutpostAction::None;
 	}
 	if (GetNetMode() != NM_DedicatedServer)
 	{
@@ -294,10 +361,12 @@ void AOutpostCharacter::Autopilot(float DeltaSeconds)
 			Target = *It;
 		}
 	}
-	bTrigger = Target != nullptr;
+	const bool bHoldFire = CVarAutopilot.GetValueOnGameThread() == 2;
+	bTrigger = Target != nullptr && !bHoldFire;
+	bAim = CVarAutopilotAim.GetValueOnGameThread() == 1;
 	bCrouchHeld = CVarAutopilotStance.GetValueOnGameThread() == 1;
 	bProneWanted = CVarAutopilotStance.GetValueOnGameThread() == 2;
-	if (Target && Controller)
+	if (Target && Controller && !bHoldFire)
 	{
 		Controller->SetControlRotation((Target->GetActorLocation() - Camera->GetComponentLocation()).Rotation());
 		AddMovementInput(GetActorRightVector(), FMath::Sin(GetWorld()->GetTimeSeconds() * 0.7f));
@@ -370,9 +439,9 @@ void AOutpostCharacter::UpdateWeapon(float DeltaSeconds)
 float AOutpostCharacter::CurrentSpread() const
 {
 	const FOutpostWeaponDef& Def = Weapon();
-	const float Aimed = FMath::GetRangePct(HipFov, AimFov, Camera->FieldOfView);
-	const float Moving = 1.f + 0.5f * FMath::Min(1.f, GetVelocity().Size2D() / 520.f) * (1.f - Aimed);
-	return FMath::Lerp(Def.SpreadHipDegrees, Def.SpreadAimDegrees, FMath::Clamp(Aimed, 0.f, 1.f)) * Moving * StanceSteadiness();
+	const float Aimed = AimBlend;
+	const float Moving = 1.f + 0.5f * FMath::Min(1.f, GetVelocity().Size2D() / 572.f) * (1.f - Aimed);
+	return FMath::Lerp(Def.SpreadHipDegrees, Def.SpreadAimDegrees, Aimed) * Moving * StanceSteadiness();
 }
 
 FVector AOutpostCharacter::Muzzle() const
@@ -436,6 +505,8 @@ void AOutpostCharacter::ShowShot(const FVector& End)
 {
 	const FVector From = Muzzle();
 	Kick = 1.f;
+	Jolt = 1.f;
+	JoltSide = -JoltSide;
 	Flash->SetIntensity(9000.f);
 	OutpostShapes::Tracer(GetWorld(), From, End);
 	UOutpostAudio::Play(this, Weapon().Sound, IsLocallyControlled() ? nullptr : &From, 0.85f, 0.03f);
@@ -591,7 +662,6 @@ void AOutpostCharacter::Dodge()
 		CancelReload();
 		StandUp();
 		Movement()->RequestDodge();
-		UOutpostAudio::Play(this, TEXT("dodge"), nullptr, 0.5f);
 	}
 }
 
@@ -617,29 +687,194 @@ void AOutpostCharacter::UpdateVisuals(float DeltaSeconds)
 	Kick = FMath::FInterpTo(Kick, 0.f, DeltaSeconds, 16.f);
 	Flash->SetIntensity(Flash->Intensity > 50.f ? Flash->Intensity * FMath::Exp(-DeltaSeconds * 45.f) : 0.f);
 
-	const float Pitch = FRotator::NormalizeAxis(IsLocallyControlled() ? GetControlRotation().Pitch : GetBaseAimRotation().Pitch);
-	const float Reload = IsReloading() ? FMath::Sin(ReloadShare() * PI) : 0.f;
+	if (!IsAlive())
+	{
+		EyeBlend = 0.f;
+		bSightUp = false;
+	}
+	const double Now = GetWorld()->GetTimeSeconds();
+	const EOutpostAction Action = IsAlive() ? CurrentAction() : EOutpostAction::None;
+	const float Half = GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+	if (Action != LastAction)
+	{
+		LastAction = Action;
+		ActionStart = Now;
+		const FVector Place = GetActorLocation();
+		if (Action != EOutpostAction::None)
+		{
+			UOutpostAudio::Play(this, Action == EOutpostAction::Roll ? TEXT("dodge") : TEXT("slide"), IsLocallyControlled() ? nullptr : &Place, 0.55f);
+		}
+	}
+	const bool bRoll = Action == EOutpostAction::Roll, bSlide = Action == EOutpostAction::Slide;
+	if (bSlide && FMath::FRand() < DeltaSeconds * 30.f)
+	{
+		OutpostShapes::Splash(GetWorld(), GetActorLocation() - FVector(0, 0, Half - 6.f), FVector::UpVector, FLinearColor(0.30f, 0.28f, 0.22f), 1, 5.f);
+	}
+
+	const bool bOwnEyes = EyeBlend > 0.6f && IsLocallyControlled();
+	Body->SetVisibility(!bOwnEyes, true);
+
 	// Heights above the ground, so the view glides although the capsule shrinks at once.
 	const bool bLow = IsCrouched(), bFlat = IsProne();
-	const float Half = GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
-	EyeHeight = FMath::FInterpTo(EyeHeight, bFlat ? 62.f : bLow ? 108.f : 154.f, DeltaSeconds, 14.f);
-	HandHeight = FMath::FInterpTo(HandHeight, bFlat ? 30.f : bLow ? 88.f : 128.f, DeltaSeconds, 14.f);
-	BodyScale = FMath::FInterpTo(BodyScale, bLow && !bFlat ? 0.68f : 1.f, DeltaSeconds, 14.f);
-	Arm->SetRelativeLocation(FVector(0, 0, EyeHeight - Half));
+	EyeHeight = FMath::FInterpTo(EyeHeight, bFlat ? 62.f : bSlide ? 86.f : bLow ? 108.f : bRoll && bOwnEyes ? 105.f : 154.f, DeltaSeconds, 14.f);
+	HandHeight = FMath::FInterpTo(HandHeight, bFlat ? 30.f : bSlide ? 62.f : bLow ? 88.f : 128.f, DeltaSeconds, 14.f);
+	BodyScale = FMath::FInterpTo(BodyScale, bRoll ? 0.55f : bLow && !bFlat && !bSlide ? 0.68f : 1.f, DeltaSeconds, bRoll ? 30.f : 14.f);
+
+	FRotator Pose = FRotator::ZeroRotator;
+	FVector Place(0, 0, 90.f * BodyScale + 2.f - Half);
+	if (!IsAlive())
+	{
+		Pose.Pitch = 85.f;
+	}
+	else if (bFlat)
+	{
+		Pose.Pitch = -86.f;
+		Place = FVector(-60.f, 0, 24.f - Half);
+	}
+	else if (bSlide)
+	{
+		// Leaning back, feet first.
+		Pose.Pitch = 58.f;
+		Place = FVector(-20.f, 0, 52.f - Half);
+	}
 	Body->SetRelativeScale3D(FVector(1, 1, BodyScale));
-	Body->SetRelativeLocation(FMath::VInterpTo(Body->GetRelativeLocation(), FVector(bFlat ? -60.f : 0.f, 0, (bFlat ? 24.f : 90.f * BodyScale + 2.f) - Half), DeltaSeconds, 18.f));
-	Hand->SetRelativeLocation(FVector((bFlat ? 62.f : 30.f) - Kick * 9.f, bFlat ? 26.f : 42.f, HandHeight - Half - Reload * 10.f));
-	Hand->SetRelativeRotation(FRotator(Pitch + Kick * 3.5f - Reload * 34.f, 0, Reload * 28.f));
-	Body->SetRelativeRotation(FMath::RInterpTo(Body->GetRelativeRotation(), IsAlive() ? FRotator(bFlat ? -86.f : IsDodging() ? -22.f : 0.f, 0, 0) : FRotator(85.f, 0, 0), DeltaSeconds, 14.f));
+	if (bRoll)
+	{
+		// One full turn in the direction of travel.
+		const FVector Direction = GetActorRotation().UnrotateVector(GetVelocity().GetSafeNormal2D());
+		const FVector Axis = FVector::CrossProduct(FVector::UpVector, Direction).GetSafeNormal();
+		const float Share = FMath::Clamp(static_cast<float>(Now - ActionStart) / RollSeconds, 0.f, 1.f);
+		Body->SetRelativeLocation(FVector(0, 0, 54.f - Half));
+		Body->SetRelativeRotation(FQuat(Axis.IsNearlyZero() ? FVector::RightVector : Axis, Share * UE_TWO_PI));
+	}
+	else
+	{
+		Body->SetRelativeLocation(FMath::VInterpTo(Body->GetRelativeLocation(), Place, DeltaSeconds, 18.f));
+		Body->SetRelativeRotation(FMath::RInterpTo(Body->GetRelativeRotation(), Pose, DeltaSeconds, 16.f));
+	}
+
+	// In first person the weapon hangs on the camera, otherwise it would lag one frame behind the view and tremble.
+	USceneComponent* Holder = bOwnEyes ? static_cast<USceneComponent*>(Camera) : GetCapsuleComponent();
+	if (Hand->GetAttachParent() != Holder)
+	{
+		Hand->AttachToComponent(Holder, FAttachmentTransformRules::KeepRelativeTransform);
+	}
+	const float Pitch = FRotator::NormalizeAxis(IsLocallyControlled() ? GetControlRotation().Pitch : GetBaseAimRotation().Pitch);
+	const float Reload = IsReloading() ? FMath::Sin(ReloadShare() * PI) : 0.f;
+	if (bOwnEyes)
+	{
+		const FVector Hold = FMath::Lerp(FVector(42, 20, -20), FVector(40, 0, WeaponIndex == 0 ? -19.f : -16.f), AimBlend) + FVector(-Kick * 7.f, 0, -Reload * 14.f - LandDip * 5.f);
+		Hand->SetRelativeLocationAndRotation(Hold, FRotator(Kick * 2.5f - Reload * 30.f, 0, Reload * 28.f));
+	}
+	else
+	{
+		Hand->SetRelativeLocation(FVector((bFlat ? 62.f : 30.f) - Kick * 9.f, bFlat ? 26.f : 42.f, HandHeight - Half - Reload * 10.f));
+		Hand->SetRelativeRotation(FRotator(Pitch + Kick * 3.5f - Reload * 34.f, 0, Reload * 28.f));
+	}
 	for (int32 i = 0; i < WeaponModels.Num(); ++i)
 	{
-		WeaponModels[i]->SetVisibility(i == WeaponIndex, true);
+		// A scope fills the view, the weapon would only cover it.
+		WeaponModels[i]->SetVisibility(i == WeaponIndex && !bRoll && !(IsLookingThroughSight() && Sight().Magnification > 1.5f), true);
 	}
 	if (IsLocallyControlled())
 	{
-		const bool bZoom = bAim && !IsReloading() && IsAlive();
-		Camera->SetFieldOfView(FMath::FInterpTo(Camera->FieldOfView, bZoom ? AimFov : HipFov, DeltaSeconds, 20.f));
-		Arm->TargetArmLength = FMath::FInterpTo(Arm->TargetArmLength, bZoom ? AimArm : HipArm, DeltaSeconds, 18.f);
+		UpdateCamera(DeltaSeconds);
+	}
+	UpdateSteps();
+}
+
+void AOutpostCharacter::UpdateCamera(float DeltaSeconds)
+{
+	const bool bZoom = bAim && !IsReloading() && IsAlive();
+	AimBlend = FMath::FInterpConstantTo(AimBlend, bZoom ? 1.f : 0.f, DeltaSeconds, 7.f);
+	float AimedFov = AimFov;
+	if (bSightUp && Sight().Magnification > 1.f)
+	{
+		AimedFov = FMath::RadiansToDegrees(2.f * FMath::Atan(FMath::Tan(FMath::DegreesToRadians(HipFov * 0.5f)) / Sight().Magnification));
+	}
+	const float Wide = CVarView.GetValueOnGameThread() == 2 ? FirstPersonFov : HipFov;
+	Camera->SetFieldOfView(FMath::FInterpTo(Camera->FieldOfView, bZoom ? AimedFov : Wide, DeltaSeconds, 20.f));
+	const bool bShoulderAim = bZoom && !bSightUp;
+	ShoulderArm = FMath::FInterpTo(ShoulderArm, bShoulderAim ? AimArm : HipArm, DeltaSeconds, 18.f);
+	const float Smooth = FMath::SmoothStep(0.f, 1.f, EyeBlend);
+	Arm->TargetArmLength = ShoulderArm * (1.f - Smooth);
+	Arm->SocketOffset = ShoulderOffset * (1.f - Smooth);
+	Arm->SetRelativeLocation(FVector(0, 0, EyeHeight - GetCapsuleComponent()->GetScaledCapsuleHalfHeight()));
+
+	// Moves only the picture, never the aim: shots follow the control rotation.
+	LandDip = FMath::FInterpTo(LandDip, 0.f, DeltaSeconds, 9.f);
+	Jolt = FMath::FInterpTo(Jolt, 0.f, DeltaSeconds, 22.f);
+	const float Shake = CVarCameraShake.GetValueOnGameThread();
+	Camera->SetRelativeLocation(FVector(-Jolt * 1.5f, 0, -LandDip * 16.f) * Shake);
+	Camera->SetRelativeRotation(FRotator(0, 0, (Jolt * 0.35f * JoltSide + LandDip * 1.2f) * Shake));
+}
+
+const FOutpostSightDef& AOutpostCharacter::Sight() const
+{
+	const TArray<FOutpostSightDef>& All = UOutpostData::Get(this).Sights();
+	return All[FMath::Clamp(CVarSight.GetValueOnGameThread(), 0, All.Num() - 1)];
+}
+
+FVector AOutpostCharacter::EyePlace() const
+{
+	return GetActorLocation() + FVector(0, 0, EyeHeight - GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+}
+
+void AOutpostCharacter::KeepTarget(const FVector& OldEye, const FVector& NewEye)
+{
+	const FVector Direction = Controller->GetControlRotation().Vector();
+	// From the player onwards, so a wall behind the back does not count.
+	const FVector Start = OldEye + Direction * FMath::Max(0.f, FVector::DotProduct(GetActorLocation() - OldEye, Direction));
+	FVector Target = Start + Direction * 6000.f;
+	FHitResult Hit;
+	FCollisionQueryParams Query(SCENE_QUERY_STAT(OutpostKeepTarget), false, this);
+	if (GetWorld()->LineTraceSingleByChannel(Hit, Start, Target, OUTPOST_WEAPON_TRACE, Query))
+	{
+		Target = Hit.ImpactPoint;
+	}
+	if (FVector::DistSquared(Target, NewEye) > FMath::Square(150.f))
+	{
+		Controller->SetControlRotation((Target - NewEye).Rotation());
+	}
+}
+
+void AOutpostCharacter::UpdateSight(float DeltaSeconds)
+{
+	const int32 View = CVarView.GetValueOnGameThread();
+	const bool bWasUp = bSightUp;
+	bSightUp = View > 0 && bAim && !IsReloading() && !IsDodging();
+	if (View == 1 && bSightUp && !bWasUp)
+	{
+		KeepTarget(Camera->GetComponentLocation(), EyePlace());
+	}
+	EyeBlend = FMath::FInterpConstantTo(EyeBlend, View == 2 || (View == 1 && bSightUp) ? 1.f : 0.f, DeltaSeconds, 8.f);
+
+	// The sway moves the real aim, so what you see is where the shot goes.
+	const float Time = GetWorld()->GetTimeSeconds();
+	const float Size = bSightUp ? Sight().SwayDegrees * StanceSteadiness() * (1.f + GetVelocity().Size2D() / 400.f) : 0.f;
+	const FVector2D Wanted = FVector2D(FMath::Sin(Time * 1.9f), FMath::Sin(Time * 1.1f + 0.7f)) * Size;
+	const FVector2D Next = FMath::Vector2DInterpTo(Sway, Wanted, DeltaSeconds, 6.f);
+	FRotator Aim = Controller->GetControlRotation();
+	Aim.Pitch = FMath::ClampAngle(Aim.Pitch + Next.X - Sway.X, -80.f, 80.f);
+	Aim.Yaw += Next.Y - Sway.Y;
+	Sway = Next;
+	Controller->SetControlRotation(Aim);
+}
+
+void AOutpostCharacter::UpdateSteps()
+{
+	const FVector Here = GetActorLocation();
+	if (!GetCharacterMovement()->IsMovingOnGround() || CurrentAction() != EOutpostAction::None || IsCrouched())
+	{
+		LastStepPlace = Here;
+		return;
+	}
+	StepDistance += FVector::Dist2D(Here, LastStepPlace);
+	LastStepPlace = Here;
+	if (StepDistance > 185.f)
+	{
+		StepDistance = 0.f;
+		UOutpostAudio::Play(this, TEXT("step"), IsLocallyControlled() ? nullptr : &Here, GetVelocity().Size2D() > 650.f ? 0.34f : 0.22f, 0.12f);
 	}
 }
 

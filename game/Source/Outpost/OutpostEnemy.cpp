@@ -15,6 +15,7 @@
 #include "OutpostAudio.h"
 #include "OutpostCharacter.h"
 #include "OutpostGraybox.h"
+#include "OutpostInventory.h"
 #include "OutpostQuest.h"
 #include "OutpostShapes.h"
 #include "TimerManager.h"
@@ -247,6 +248,7 @@ bool AOutpostEnemy::HasAttackLineOfSight(const AOutpostCharacter* Target) const
 void AOutpostEnemy::Activate(int32 DefIndex, const FVector& Location)
 {
 	SetClaimedTarget(nullptr);
+	DamageContributors.Reset();
 	LastBiteTime = -100.0;
 	const FOutpostEnemyState Old = State;
 	State.Generation++;
@@ -260,7 +262,7 @@ void AOutpostEnemy::Activate(int32 DefIndex, const FVector& Location)
 	State.ScaleOverride = 0.f;
 	State.Health = UOutpostData::Get(this).Enemies()[DefIndex].Health;
 	QuestEnemyTag = NAME_None;
-	SoulValue = 1;
+	SoulValue = 0;
 	bLastHitByNpc = false;
 	bHasWaveGoal = false;
 	WaveGoal = FVector::ZeroVector;
@@ -268,7 +270,7 @@ void AOutpostEnemy::Activate(int32 DefIndex, const FVector& Location)
 	OverrideSpeed = 0.f;
 	OverrideAttackDamage = 0.f;
 	OverrideAttackRange = 0.f;
-	DamageContributors.Reset();
+	QuestDamageContributors.Reset();
 	for (int32 i = 0; i < PartCount; ++i)
 	{
 		PartHealth[i] = i >= FirstLeg ? 45.f : 20.f;
@@ -343,14 +345,12 @@ void AOutpostEnemy::RecordDamageContributor(AOutpostCharacter* Contributor)
 		return;
 	}
 	bLastHitByNpc = false;
-	for (const TWeakObjectPtr<AOutpostCharacter>& Existing : DamageContributors)
+	QuestDamageContributors.AddUnique(Contributor);
+	if (AOutpostPlayerState* PS = AOutpostPlayerState::FromPawn(Contributor))
 	{
-		if (Existing.Get() == Contributor)
-		{
-			return;
-		}
+		DamageContributors.AddUnique(PS);
+		PS->NotifyCombatActivity();
 	}
-	DamageContributors.Add(Contributor);
 }
 
 bool AOutpostEnemy::ApplyNpcHit(float Damage, const FVector& Direction, float Knockback)
@@ -359,7 +359,7 @@ bool AOutpostEnemy::ApplyNpcHit(float Damage, const FVector& Direction, float Kn
 	{
 		return false;
 	}
-	if (DamageContributors.IsEmpty())
+	if (QuestDamageContributors.IsEmpty() && DamageContributors.IsEmpty())
 	{
 		bLastHitByNpc = true;
 	}
@@ -411,6 +411,7 @@ bool AOutpostEnemy::ApplyHit(int32 Part, float Damage, const FVector& Direction,
 	StaggeredUntil = Now + (IsWeakspot(Part) ? 0.25 : 0.08);
 	if (State.Health <= 0.f)
 	{
+		AOutpostCharacter* PreviousTarget = ClaimedTarget.Get();
 		State.bDead = true;
 		State.bInvulnerable = false;
 		DeadSince = Now;
@@ -421,8 +422,33 @@ bool AOutpostEnemy::ApplyHit(int32 Part, float Damage, const FVector& Direction,
 		{
 			if (UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this))
 			{
-				QuestSys->NotifyEnemyKilled(this, DamageContributors);
+				QuestSys->NotifyEnemyKilled(this, QuestDamageContributors);
 			}
+
+			// Grant kill soul (single source of truth via inventory, using quests.json soulValue when set) and personal loot.
+			if (!WasKilledByNpcOnly())
+			{
+				if (DamageContributors.IsEmpty() && PreviousTarget)
+				{
+					if (AOutpostPlayerState* TargetPS = AOutpostPlayerState::FromPawn(PreviousTarget))
+					{
+						DamageContributors.AddUnique(TargetPS);
+					}
+				}
+				const int32 EnemyLevel = 1 + static_cast<int32>(State.DefIndex) * 2;
+				const float RarityBonus = State.DefIndex > 0 ? 1.0f : 0.f;
+				const int32 SoulGrant = GetSoulValue();
+				const FVector DropPos = GetActorLocation();
+				for (const TWeakObjectPtr<AOutpostPlayerState>& WeakPS : DamageContributors)
+				{
+					if (AOutpostPlayerState* PS = WeakPS.Get())
+					{
+						PS->NotifyEnemyKilled(EnemyLevel, RarityBonus, DropPos, SoulGrant);
+					}
+				}
+			}
+			DamageContributors.Reset();
+			QuestDamageContributors.Reset();
 		}
 	}
 	OnRep_State(Old);
@@ -517,6 +543,20 @@ void AOutpostEnemy::ThrowPart(int32 Part, const FVector& Direction, float Speed)
 	{
 		return;
 	}
+	if (OutpostShapes::ReducedEffects() && Part != BodyPart)
+	{
+		if (State.bDead)
+		{
+			// The body falls in one piece.
+			PartMesh->AttachToComponent(Parts[BodyPart].Mesh, FAttachmentTransformRules::KeepWorldTransform);
+		}
+		else
+		{
+			PartMesh->SetVisibility(false);
+			PartMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		}
+		return;
+	}
 	PartMesh->DetachFromComponent(FDetachmentTransformRules::KeepWorldTransform);
 	PartMesh->SetCollisionObjectType(ECC_PhysicsBody);
 	PartMesh->SetCollisionResponseToChannel(ECC_WorldStatic, ECR_Block);
@@ -548,11 +588,17 @@ bool AOutpostEnemy::ShowHit(int32 Part, const FVector& Point, const FVector& Dir
 
 void AOutpostEnemy::MulticastHit_Implementation(uint8 Part, FVector_NetQuantize Point, FVector_NetQuantizeNormal Direction, APawn* Shooter)
 {
-	if (HasAuthority())
+	if (HasAuthority() && Shooter)
 	{
 		if (AOutpostCharacter* ShooterChar = Cast<AOutpostCharacter>(Shooter))
 		{
 			RecordDamageContributor(ShooterChar);
+		}
+		else if (AOutpostPlayerState* PS = AOutpostPlayerState::FromPawn(Shooter))
+		{
+			bLastHitByNpc = false;
+			DamageContributors.AddUnique(PS);
+			PS->NotifyCombatActivity();
 		}
 	}
 	// The shooter has already seen this hit.
@@ -1133,6 +1179,10 @@ void AOutpostEnemy::Think(float DeltaSeconds)
 		{
 			NextAttack = Now + Def().AttackInterval;
 			LastBiteTime = Now + Def().AttackWindup;
+			if (AOutpostPlayerState* TargetPS = AOutpostPlayerState::FromPawn(Target))
+			{
+				TargetPS->NotifyCombatActivity();
+			}
 			MulticastAttack(Target);
 		}
 		return;

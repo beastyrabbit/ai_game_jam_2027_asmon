@@ -7,6 +7,7 @@
 #include "OutpostEnemy.generated.h"
 
 class AOutpostCharacter;
+class AOutpostPlayerState;
 
 USTRUCT()
 struct FOutpostEnemyState
@@ -45,7 +46,7 @@ public:
 	void Activate(int32 DefIndex, const FVector& Location);
 	void SetHomeLocation(const FVector& InHomeLocation);
 	void SetQuestEnemyTag(FName InTag) { QuestEnemyTag = InTag; }
-	void SetSoulValue(int32 InSoulValue) { SoulValue = FMath::Max(1, InSoulValue); }
+	void SetSoulValue(int32 InSoulValue) { SoulValue = FMath::Max(0, InSoulValue); }
 	void SetWaveGoal(const FVector& InWaveGoal) { WaveGoal = InWaveGoal; bHasWaveGoal = true; }
 	void ApplyStatOverrides(float InHealth, float InScale, float InSpeed, float InAttackDamage, float InAttackRange);
 	void RecordDamageContributor(AOutpostCharacter* Contributor);
@@ -59,10 +60,10 @@ public:
 	bool IsAlive() const { return !State.bDead; }
 	bool IsAwake() const { return !State.bDead && State.bAwake; }
 	bool IsInvulnerable() const { return State.bInvulnerable; }
-	bool WasKilledByNpcOnly() const { return bLastHitByNpc && DamageContributors.IsEmpty(); }
+	bool WasKilledByNpcOnly() const { return bLastHitByNpc && QuestDamageContributors.IsEmpty() && DamageContributors.IsEmpty(); }
 	bool IsProtectedQuestEnemy() const;
 	FName GetQuestEnemyTag() const { return QuestEnemyTag; }
-	int32 GetSoulValue() const { return SoulValue; }
+	int32 GetSoulValue() const { return SoulValue > 0 ? SoulValue : (25 + static_cast<int32>(State.DefIndex) * 15); }
 	float GetHealth() const { return State.Health; }
 	float GetMaxHealth() const { return OverrideMaxHealth > 0.f ? OverrideMaxHealth : Def().Health; }
 	float GetHealthFraction() const { return GetMaxHealth() > 0.f ? FMath::Clamp(State.Health / GetMaxHealth(), 0.f, 1.f) : 0.f; }
@@ -138,6 +139,7 @@ private:
 
 	TArray<FPart> Parts;
 	float PartHealth[PartCount] = {};
+	TArray<TWeakObjectPtr<AOutpostPlayerState>> DamageContributors;
 	float PredictedHealth = 0.f;
 	FVector Flinch = FVector::ZeroVector;
 	float Windup = 0.f;
@@ -170,7 +172,7 @@ private:
 
 	// Quest & wave hooks (server-authoritative)
 	FName QuestEnemyTag = NAME_None;
-	int32 SoulValue = 1;
+	int32 SoulValue = 0;
 	bool bLastHitByNpc = false;
 	bool bHasWaveGoal = false;
 	FVector WaveGoal = FVector::ZeroVector;
@@ -178,5 +180,5 @@ private:
 	float OverrideSpeed = 0.f;
 	float OverrideAttackDamage = 0.f;
 	float OverrideAttackRange = 0.f;
-	TArray<TWeakObjectPtr<AOutpostCharacter>> DamageContributors;
+	TArray<TWeakObjectPtr<AOutpostCharacter>> QuestDamageContributors;
 };

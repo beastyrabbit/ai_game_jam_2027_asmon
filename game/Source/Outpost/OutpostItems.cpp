@@ -77,17 +77,23 @@ namespace OutpostGridRules
 	{
 		OutBoxInstanceId = 0;
 		const FString Str = ContainerId.ToString();
-		if (!Str.StartsWith(TEXT("box_"), ESearchCase::IgnoreCase))
+		if (!Str.StartsWith(TEXT("box_"), ESearchCase::CaseSensitive))
 		{
 			return false;
 		}
 		const FString NumPart = Str.RightChop(4);
-		if (!NumPart.IsNumeric())
+		if (NumPart.IsEmpty() || !NumPart.IsNumeric())
 		{
 			return false;
 		}
-		OutBoxInstanceId = FCString::Atoi64(*NumPart);
-		return OutBoxInstanceId > 0;
+		const int64 Parsed = FCString::Atoi64(*NumPart);
+		// Enforce canonical decimal form so aliases like "box_010" or "box_+10" never create a ghost grid.
+		if (Parsed <= 0 || Str != FString::Printf(TEXT("box_%lld"), Parsed))
+		{
+			return false;
+		}
+		OutBoxInstanceId = Parsed;
+		return true;
 	}
 
 	bool CanPlaceInContainer(
@@ -102,7 +108,13 @@ namespace OutpostGridRules
 		int32 W,
 		int32 H)
 	{
-		if (X < 0 || Y < 0 || W <= 0 || H <= 0 || X + W > Columns || Y + H > MaxRows)
+		const int64 X64 = static_cast<int64>(X);
+		const int64 Y64 = static_cast<int64>(Y);
+		const int64 W64 = static_cast<int64>(W);
+		const int64 H64 = static_cast<int64>(H);
+		if (X64 < 0 || Y64 < 0 || W64 <= 0 || H64 <= 0
+			|| (X64 + W64) > static_cast<int64>(Columns)
+			|| (Y64 + H64) > static_cast<int64>(MaxRows))
 		{
 			return false;
 		}
@@ -114,8 +126,10 @@ namespace OutpostGridRules
 			}
 			const FIntPoint Base = GetBaseSize(Existing.DefId);
 			const FIntPoint Foot = GetFootprint(Base.X, Base.Y, Existing.bRotated);
-			const bool bOverlapX = X < (Existing.GridX + Foot.X) && (X + W) > Existing.GridX;
-			const bool bOverlapY = Y < (Existing.GridY + Foot.Y) && (Y + H) > Existing.GridY;
+			const int64 ExX = static_cast<int64>(Existing.GridX);
+			const int64 ExY = static_cast<int64>(Existing.GridY);
+			const bool bOverlapX = X64 < (ExX + Foot.X) && (X64 + W64) > ExX;
+			const bool bOverlapY = Y64 < (ExY + Foot.Y) && (Y64 + H64) > ExY;
 			if (bOverlapX && bOverlapY)
 			{
 				return false;
@@ -160,7 +174,13 @@ namespace OutpostGridRules
 
 		auto IsFree = [&Occupied, Columns, MaxRows](int32 X, int32 Y, int32 W, int32 H) -> bool
 		{
-			if (X < 0 || Y < 0 || X + W > Columns || Y + H > MaxRows)
+			const int64 X64 = static_cast<int64>(X);
+			const int64 Y64 = static_cast<int64>(Y);
+			const int64 W64 = static_cast<int64>(W);
+			const int64 H64 = static_cast<int64>(H);
+			if (X64 < 0 || Y64 < 0 || W64 <= 0 || H64 <= 0
+				|| (X64 + W64) > static_cast<int64>(Columns)
+				|| (Y64 + H64) > static_cast<int64>(MaxRows))
 			{
 				return false;
 			}
@@ -238,7 +258,8 @@ namespace OutpostGridRules
 				&& ItemDef.Category != EOutpostItemCategory::ArmorMod
 				&& ItemInst.Soul <= 0
 				&& ItemInst.AppliedSoulTier == 0
-				&& ItemInst.InstalledArmorMods.IsEmpty();
+				&& ItemInst.InstalledArmorMods.IsEmpty()
+				&& ItemInst.FindAttachment(EOutpostWeaponAttachSlot::Seal) == nullptr;
 		}
 		return false;
 	}
@@ -788,6 +809,11 @@ bool UOutpostItemDatabase::CanShredItem(const FOutpostItemInstance& Item) const
 		return false;
 	}
 	if (Def->Category == EOutpostItemCategory::Box || Def->Category == EOutpostItemCategory::Supply)
+	{
+		return false;
+	}
+	// Permanent armor modifications and weapon seals protect items from accidental shredding.
+	if (!Item.InstalledArmorMods.IsEmpty() || Item.FindAttachment(EOutpostWeaponAttachSlot::Seal) != nullptr)
 	{
 		return false;
 	}

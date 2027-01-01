@@ -54,6 +54,9 @@ SOUNDS = {
     "crack": (0.20, lambda t, n, l: n * env(t, 0.014) + 0.8 * n * env(t, 0.01, 0.035) + 1.2 * l * env(t, 0.05), 1.8),
     "bite": (0.25, lambda t, n, l: 2.2 * l * env(t, 0.06) + 0.6 * math.sin(2 * math.pi * 110 * t) * env(t, 0.07), 1.8),
     "hurt": (0.22, lambda t, n, l: math.sin(2 * math.pi * 75 * t) * env(t, 0.08) + l * env(t, 0.05), 1.6),
+    "land": (0.24, lambda t, n, l: math.sin(2 * math.pi * 58 * t) * env(t, 0.05) + 1.8 * l * env(t, 0.045) + 0.2 * n * env(t, 0.01), 1.8),
+    "step": (0.10, lambda t, n, l: 1.6 * l * env(t, 0.02) + 0.5 * math.sin(2 * math.pi * 90 * t) * env(t, 0.018), 1.4),
+    "slide": (0.75, lambda t, n, l: (1.3 * l + 0.25 * n) * math.sin(math.pi * min(1, t / 0.75)) ** 0.6 * (1 - 0.5 * t), 1.2),
     "dodge": (0.22, lambda t, n, l: 1.5 * l * math.sin(math.pi * min(1, t / 0.22)), 1.0),
 }
 

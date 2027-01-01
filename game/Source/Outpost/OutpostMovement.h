@@ -20,6 +20,7 @@ public:
 	void SetStance(bool bCrouch, bool bProne) { bWantsToCrouch = bCrouch || bProne; bWantsProne = bProne; }
 	bool IsProne() const { return bWantsProne && IsCrouching(); }
 	bool IsDodging() const { return DodgeLeft > 0.f; }
+	bool IsSliding() const { return SlideLeft > 0.f; }
 	bool CanDodge() const { return DodgeCooldown <= 0.f && IsMovingOnGround(); }
 	bool IsSprinting() const { return bWantsSprint && !bWantsAim && Velocity.SizeSquared2D() > FMath::Square(300.f); }
 
@@ -39,4 +40,8 @@ private:
 	float DodgeLeft = 0.f;
 	float DodgeCooldown = 0.f;
 	FVector DodgeDirection = FVector::ForwardVector;
+	/** Crouching out of a sprint turns into a slide. */
+	bool bSprintedLastMove = false;
+	float SlideLeft = 0.f;
+	FVector SlideDirection = FVector::ForwardVector;
 };

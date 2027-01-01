@@ -70,6 +70,11 @@ namespace
 	}
 }
 
+bool OutpostShapes::ReducedEffects()
+{
+	return CVarHitEffects.GetValueOnGameThread() == 0;
+}
+
 void OutpostShapes::RequireAssets()
 {
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(ShapePaths[0]);
@@ -107,7 +112,7 @@ void OutpostShapes::SetColor(UPrimitiveComponent* Component, const FLinearColor&
 
 void OutpostShapes::Splash(UWorld* World, const FVector& Location, const FVector& Direction, const FLinearColor& Color, int32 Count, float SizeCm)
 {
-	if (World->GetNetMode() == NM_DedicatedServer || CVarHitEffects.GetValueOnGameThread() == 0)
+	if (World->GetNetMode() == NM_DedicatedServer || ReducedEffects())
 	{
 		return;
 	}

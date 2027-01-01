@@ -90,7 +90,8 @@ struct FOutpostQuestEffectDef
 	float OverrideSpeed = 0.f;
 	float OverrideAttackDamage = 0.f;
 	float OverrideAttackRange = 0.f;
-	int32 SoulValue = 1;
+	/** Optional explicit kill-soul override from quests.json (0 = use enemy default formula; > 0 forwarded to inventory). */
+	int32 SoulValue = 0;
 	FVector GoalLocation = FVector::ZeroVector;
 	bool bHasGoalLocation = false;
 };

@@ -62,6 +62,37 @@ Grundlage: `_bmad-output/interface/questbuch/vorschau.html`, `interface/entschei
   - Client & Server (replikationsgesteuert): `AOutpostQuestState::OnQuestStateChanged()` (feuert auf `SetPlayerSummaries` und `OnRep_PlayerSummaries`).
 - **Neuer Test:** `Outpost.Quest.QuestbookAndTracking` in `OutpostQuestTests.cpp` prüft Max-3-Regel, Tausch der untersten Nebenquest (nie Hauptquest), H2b-Gruppe als 1 Eintrag/1 Platz, gültige `ebenen.json`-Ebenen/Suchkreise, Replikation, Delegate und Save/Load-Persistenz.
 
+## 8. Zusammenführung mit `origin/jam/spiel` (`dae7ff9`) & Übergabe Patience / Nachladebonus
+
+`origin/jam/spiel` (`dae7ff9`: Schießraum mit 3 Ansichten, Speichern/Anmeldung, Inventar am `AOutpostPlayerState`) wurde vollständig in `jam/quests` zusammengeführt.
+
+### 8.1 Konfliktauflösung & geprüfte Punkte
+- **`OutpostEnemy.h/.cpp`:** Alle effektiven Werte (`GetEffectiveScale()`, `GetMaxHealth()`, `GetEffectiveAttackDamage()`, `GetEffectiveAttackRange()`), die Hängererkennung bei `bHasWaveGoal` und `ApplyNpcHit`/`WasKilledByNpcOnly` blieben vollständig erhalten, zusammen mit Kampfsperre (`NotifyCombatActivity`), Abschussseele, persönlicher Beute (`AOutpostPlayerState::NotifyEnemyKilled`) und Angreiferzählung aus `jam/spiel`. Doppeltes Feld `DamageContributors` sauber getrennt in `DamageContributors` (`AOutpostPlayerState` für Inventar/Beute/Seele) und `QuestDamageContributors` (`AOutpostCharacter` für Quest-Fortschritt).
+- **`OutpostGameMode.cpp`:** `PlayerControllerClass = AOutpostPlayerController::StaticClass()` und `PlayerStateClass = AOutpostPlayerState::StaticClass()` sowie die Spielstart-Sperre bis zur bestätigten Anmeldung (`RegisterAuthenticatedPlayer`) bleiben gemeinsam aktiv.
+- **Punkt 1 — Keine doppelte Abschussseele:** Der frühere direkte Aufruf `Save->AddWeaponSoul(...)` in `OutpostQuest.cpp::NotifyEnemyKilled` wurde entfernt. Abschussseele läuft jetzt **ausschließlich** über `AOutpostEnemy::ApplyHit` -> `AOutpostPlayerState::NotifyEnemyKilled` -> `UOutpostInventoryComponent::AddSoul`. `AOutpostEnemy::GetSoulValue()` liefert dabei den Wert aus `quests.json` (`25` für The Porter, `100` für die Brutmutter) und fällt für normale Gegner ohne `soulValue` auf die Standardformel (`25 + DefIndex * 15`) zurück. Reine Patrouillen-NPC-Kills (`WasKilledByNpcOnly()`) vergeben weder Questfortschritt noch Seele oder Beute.
+- **Punkt 2 — Einheitliche Spieler-Identität (`PlayerKey`):** `UOutpostQuestSubsystem::ResolvePlayerKey` und `ResolvePlayerKeyForCharacter` lesen zuerst `AOutpostPlayerState::GetInventory()->GetOwnerPlayerId()` (im Online-Spiel der bestätigte 40-stellige SHA-1-`IdentityHash` aus `RegisterAuthenticatedPlayer`, im Alleinspiel `"local"` zum Offline-Profil). Auf Mehrspieler-Servern wartet `HandlePostLogin`, bis `AOutpostGameMode::IsPlayerAuthenticated()` gilt; `RegisterAuthenticatedPlayer` meldet den Spieler direkt mit `IdentityHash` am `UOutpostQuestSubsystem` an und `Logout` ab.
+- **Punkt 3 — Taste `E` vorbereitet für `OutpostInputRouter`:** In `OutpostQuestController.h/.cpp` ist die direkte Tastenbindung (`E`, `Gamepad_FaceButton_Bottom`, `BackSpace`) in `BindDirectInputFallback(UInputComponent*)` isoliert (aufgerufen an einer einzigen Zeile in `AOutpostPlayerController::SetupInputComponent()`), mit `SetDirectInputBindingEnabled(bool)` und sauberen Router-Zielen `TriggerInteractAction()` / `TriggerSkipDialogAction()`. Menüs können später in einer Zeile auf `OutpostInputRouter` umhängen.
+
+### 8.2 Exakte Vorgabe für `OutpostCharacter.*` (umzusetzen durch die Programmierung)
+
+`OutpostCharacter.*` bleibt auf `jam/quests` unberührt. Die Programmierung liest dort künftig:
+
+1. **`Player.Weapon.Patience` (Waffen-Freischaltung & Werte):**
+   - **Abfrage:** `UOutpostQuestSubsystem::FindPlayerTags(PlayerKey)` -> `HasTag(FGameplayTag::RequestGameplayTag(TEXT("Player.Weapon.Patience"), false))` (Server; auf Clients zusätzlich über `AOutpostPlayerState::GetActiveWeaponDefId()` == `"patience"`, da `"patience"` bereits in `game/Content/Data/items.json:43` mit `dmg=34`, `rpm=520`, `mag=75`, `defaultLevel=7`, `defaultSoul=100`, `weaponFamily="patience"` definiert ist).
+   - **Empfohlene Kopplung in `OutpostCharacter`:**
+     - Beim erstmaligen Erhalt von `Player.Weapon.Patience` (Übergabe in `h7_take_patience`) oder direkt beim Anbinden von `OutpostCharacter` an `AOutpostPlayerState::GetInventory()`: dem Spieler das Item `FName("patience")` gewähren (`Inventory->ServerGrantItem(TEXT("patience"), 7, 100, 1, true)`) und in den aktiven Hauptwaffen-Slot legen, bzw. in `OutpostCharacter` die Waffenwerte (`Damage`, `Rpm`, `Magazine`, `ReloadSpeedPct`) aus `AOutpostPlayerState::GetActiveWeaponStats()` und `GetActiveMagazineCapacity()` statt fest aus `weapons.json` (`OutpostCharacter.cpp:227–230`, `526–576`, `582–620`) beziehen.
+     - Solange `OutpostCharacter` noch direkt `weapons.json` nutzt, genügt ein dritter Eintrag `"patience"` in `weapons.json` (`damage: 34, roundsPerMinute: 520, magazine: 75, automatic: true, reloadSeconds: 2.8`), der über `Player.Weapon.Patience` in `SelectWeapon(...)` freigegeben wird.
+2. **Nachladebonus `Outpost.Buff.SpeakersMusic` (Lautsprecher aus H2b während der Großen Welle):**
+   - **Abfrage (Server & Client über replizierten `AOutpostQuestState`):**
+     - `const AOutpostQuestState* QS = AOutpostQuestState::Find(GetWorld());`
+     - `const bool bSpeakersBuff = QS && QS->GetWaveState().bActive && QS->GetWorldTags().HasTag(FGameplayTag::RequestGameplayTag(TEXT("Outpost.Buff.SpeakersMusic"), false));`
+   - **Berechnung & Einsatzort:**
+     - Effektive Nachladezeit: `EffectiveReloadSeconds = BaseReloadSeconds / (1.0f + InventoryReloadSpeedPct / 100.f + (bSpeakersBuff ? 0.25f : 0.0f))` (+25 % Nachladegeschwindigkeit bzw. `0,8x` Dauer während der Großen Welle, additiv zu `reload`-Boni aus `AOutpostPlayerState::GetActiveWeaponStats()`).
+     - Anwenden in `AOutpostCharacter::UpdateWeapon()` (Fortschritt von `ReloadTime` gegen `EffectiveReloadSeconds` und Magazin-Einsatz bei `EffectiveReloadSeconds * Weapon().ReloadInsertAt`) sowie in `AOutpostCharacter::ReloadShare()` (`OutpostCharacter.h:45`: `ReloadTime / EffectiveReloadSeconds`).
+3. **Skalierte Bosse & Boss-Schaden in `OutpostCharacter.cpp`:**
+   - `OutpostCharacter.cpp:557` (`ServerShoot_Implementation`): `const float Slack = 250.f * Enemy->GetEffectiveScale();` statt `Enemy->Def().Scale` (sonst lehnt der Server gültige Treffer auf Porter 1,9x / Brutmutter 2,6x ab).
+   - `OutpostCharacter.cpp:663–669` (`ServerBitten_Implementation`): `Enemy->GetEffectiveAttackDamage()` und `Enemy->GetEffectiveAttackRange()` statt `Enemy->Def().AttackDamage` / `Def().AttackRange`.
+
 ## 5. Anbindung an `OutpostSave.*` (Commit `7ca93e4`) & Waffenseele
 
 - **Vollständig angeschlossen über `UOutpostSaveSubsystem::Find(WorldContext)`:**

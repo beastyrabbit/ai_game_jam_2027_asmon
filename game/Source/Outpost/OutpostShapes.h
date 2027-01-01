@@ -22,6 +22,9 @@ namespace OutpostShapes
 
 	void SetColor(UPrimitiveComponent* Component, const FLinearColor& Color);
 
+	/** True when the player has switched to calmer hit effects: no fluid, no torn off parts. */
+	bool ReducedEffects();
+
 	/** Throws short-lived pieces. Does nothing when hit effects are reduced. */
 	void Splash(UWorld* World, const FVector& Location, const FVector& Direction, const FLinearColor& Color, int32 Count, float SizeCm);
 

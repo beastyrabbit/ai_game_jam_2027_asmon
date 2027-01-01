@@ -20,8 +20,25 @@ class UOutpostQuestControllerComponent : public UActorComponent
 public:
 	UOutpostQuestControllerComponent();
 
-	/** Binds E and Gamepad_FaceButton_Bottom to quest interaction and Backspace/Gamepad_FaceButton_Right to dialog skip. */
-	void BindInput(UInputComponent* InputComponent);
+	/**
+	 * Direct key fallback until OutpostInputRouter (jam/menue) takes over input routing.
+	 * Switch to OutpostInputRouter in one line: disable this call (or call SetDirectInputBindingEnabled(false))
+	 * and route Interact/SkipDialog to TriggerInteractAction() / TriggerSkipDialogAction().
+	 */
+	void BindDirectInputFallback(UInputComponent* InputComponent);
+
+	/** Alias kept for compatibility; delegates to BindDirectInputFallback. */
+	void BindInput(UInputComponent* InputComponent) { BindDirectInputFallback(InputComponent); }
+
+	/** Allows OutpostInputRouter to disable the direct E / Gamepad / BackSpace fallback in one call. */
+	void SetDirectInputBindingEnabled(bool bInEnabled) { bDirectInputBindingEnabled = bInEnabled; }
+	bool IsDirectInputBindingEnabled() const { return bDirectInputBindingEnabled; }
+
+	/** Clean router target for the Interact action (E / controller action button). */
+	void TriggerInteractAction() { RequestInteract(); }
+
+	/** Clean router target for skipping the active dialog subtitle line. */
+	void TriggerSkipDialogAction() { RequestSkipDialog(); }
 
 	/** Local/Client entry point triggered by player input (E / controller action button). */
 	void RequestInteract();
@@ -46,6 +63,9 @@ public:
 
 	/** Direct server-side helper callable by tests without needing a live net connection. */
 	bool ExecuteInteractOnServer();
+
+private:
+	bool bDirectInputBindingEnabled = true;
 };
 
 /**

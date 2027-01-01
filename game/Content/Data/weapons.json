@@ -17,5 +17,10 @@
 			"recoilPitch": [0.75], "recoilYaw": [0.08, -0.08],
 			"recoilRecovery": 0.85, "sound": "pistol"
 		}
+	],
+	"sights": [
+		{ "id": "none", "name": "Ohne Visier", "picture": "none", "magnification": 1.0, "swayDegrees": 0.45 },
+		{ "id": "dot", "name": "Rotpunkt", "picture": "dot", "magnification": 1.0, "swayDegrees": 0.12 },
+		{ "id": "scope4", "name": "Fernrohr 4-fach", "picture": "scope", "magnification": 4.0, "swayDegrees": 0.08 }
 	]
 }

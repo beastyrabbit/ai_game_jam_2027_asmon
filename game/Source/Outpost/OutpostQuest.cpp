@@ -25,8 +25,10 @@
 #include "OutpostData.h"
 #include "OutpostEnemy.h"
 #include "OutpostEvents.h"
+#include "OutpostGameMode.h"
 #include "OutpostGate.h"
 #include "OutpostGraybox.h"
+#include "OutpostInventory.h"
 #include "OutpostSave.h"
 #include "OutpostScene.h"
 #include "Serialization/JsonReader.h"
@@ -185,7 +187,7 @@ namespace
 	{
 		if (!World)
 		{
-			return TEXT("LocalPlayer");
+			return TEXT("local");
 		}
 		for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
 		{
@@ -194,7 +196,7 @@ namespace
 				return UOutpostQuestSubsystem::ResolvePlayerKey(PC);
 			}
 		}
-		return TEXT("LocalPlayer");
+		return TEXT("local");
 	}
 
 	AOutpostCharacter* FindCharacterForPlayerKey(const UWorld* World, const FString& PlayerKey)
@@ -1705,11 +1707,16 @@ void UOutpostQuestSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 				BeforeSaveHandle = Save->OnBeforeSave().AddUObject(this, &UOutpostQuestSubsystem::HandleBeforeSave);
 			}
 		}
-		// Register any already-connected local or server player controllers.
+		// Register any already-connected & authenticated local or server player controllers.
+		const AOutpostGameMode* OutpostGM = InWorld.GetAuthGameMode<AOutpostGameMode>();
 		for (FConstPlayerControllerIterator It = InWorld.GetPlayerControllerIterator(); It; ++It)
 		{
 			if (const APlayerController* PC = It->Get())
 			{
+				if (OutpostGM && !OutpostGM->IsPlayerAuthenticated(PC))
+				{
+					continue;
+				}
 				RegisterOrRestorePlayer(ResolvePlayerKey(PC));
 			}
 		}
@@ -1777,7 +1784,23 @@ FString UOutpostQuestSubsystem::ResolvePlayerKey(const AController* Controller)
 {
 	if (!Controller)
 	{
-		return TEXT("LocalPlayer");
+		return TEXT("local");
+	}
+	// Primary source of truth: authenticated session identity (SHA-1 hash online, "local" in solo offline) from PlayerState inventory.
+	if (const AOutpostPlayerState* OutpostPS = AOutpostPlayerState::FromController(Controller))
+	{
+		if (const UOutpostInventoryComponent* Inv = OutpostPS->GetInventory(); Inv && !Inv->GetOwnerPlayerId().IsEmpty())
+		{
+			return Inv->GetOwnerPlayerId();
+		}
+	}
+	if (const UWorld* World = Controller->GetWorld(); World && World->GetNetMode() == NM_Standalone)
+	{
+		const AOutpostGameMode* OutpostGM = World->GetAuthGameMode<AOutpostGameMode>();
+		if (!OutpostGM || OutpostGM->IsPlayerAuthenticated(Controller))
+		{
+			return TEXT("local");
+		}
 	}
 	if (const APlayerState* PS = Controller->PlayerState)
 	{
@@ -1804,7 +1827,14 @@ FString UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(const AOutpostChara
 {
 	if (!Character)
 	{
-		return TEXT("LocalPlayer");
+		return TEXT("local");
+	}
+	if (const AOutpostPlayerState* OutpostPS = AOutpostPlayerState::FromPawn(Character))
+	{
+		if (const UOutpostInventoryComponent* Inv = OutpostPS->GetInventory(); Inv && !Inv->GetOwnerPlayerId().IsEmpty())
+		{
+			return Inv->GetOwnerPlayerId();
+		}
 	}
 	if (const AController* Ctrl = Character->GetController())
 	{
@@ -1829,6 +1859,11 @@ FString UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(const AOutpostChara
 void UOutpostQuestSubsystem::HandlePostLogin(AGameModeBase* GameMode, APlayerController* NewPlayer)
 {
 	if (!GameMode || GameMode->GetWorld() != GetWorld() || !NewPlayer)
+	{
+		return;
+	}
+	// On authenticated multiplayer servers, wait until AOutpostGameMode::RegisterAuthenticatedPlayer establishes the verified IdentityHash.
+	if (const AOutpostGameMode* OutpostGM = Cast<AOutpostGameMode>(GameMode); OutpostGM && !OutpostGM->IsPlayerAuthenticated(NewPlayer))
 	{
 		return;
 	}
@@ -3134,7 +3169,10 @@ AOutpostEnemy* UOutpostQuestSubsystem::SpawnQuestEnemy(const FOutpostQuestEffect
 	{
 		Enemy->SetQuestEnemyTag(FName(*Effect.EnemyId));
 	}
-	Enemy->SetSoulValue(Effect.SoulValue);
+	if (Effect.SoulValue > 0)
+	{
+		Enemy->SetSoulValue(Effect.SoulValue);
+	}
 	if (Effect.bHasGoalLocation)
 	{
 		Enemy->SetWaveGoal(Effect.GoalLocation);
@@ -3188,28 +3226,9 @@ void UOutpostQuestSubsystem::NotifyEnemyKilled(AOutpostEnemy* Enemy, const TArra
 		&& KilledTag.ToString().Contains(TEXT("."));
 	QuietMomentSeconds = 0.f;
 
-	// Count weapon soul for contributing players without saving on each kill and without triggering automatic soul level-up.
-	if (UOutpostSaveSubsystem* Save = (GetWorld() && GetWorld()->GetNetMode() != NM_DedicatedServer) ? UOutpostSaveSubsystem::Find(this) : nullptr)
-	{
-		const int32 SoulDelta = Enemy->GetSoulValue();
-		TSet<FName> CreditedWeapons;
-		for (const TWeakObjectPtr<AOutpostCharacter>& WeakChar : Contributors)
-		{
-			if (const AOutpostCharacter* Char = WeakChar.Get())
-			{
-				const FString Key = ResolvePlayerKeyForCharacter(Char);
-				if (PrimarySavedPlayerKey.IsEmpty() || PrimarySavedPlayerKey.Equals(Key, ESearchCase::IgnoreCase))
-				{
-					const FName WeaponId(*Char->Weapon().Id);
-					if (!WeaponId.IsNone() && !CreditedWeapons.Contains(WeaponId))
-					{
-						CreditedWeapons.Add(WeaponId);
-						Save->AddWeaponSoul(WeaponId, SoulDelta, false);
-					}
-				}
-			}
-		}
-	}
+	// Note: Kill weapon soul is granted strictly once through AOutpostEnemy::ApplyHit -> AOutpostPlayerState::NotifyEnemyKilled
+	// -> UOutpostInventoryComponent::AddSoul (using Enemy->GetSoulValue() from quests.json for The Porter / Brood Mother).
+	// Do NOT call UOutpostSaveSubsystem::AddWeaponSoul here to avoid double-counting.
 
 	// Collect unique recipient players:
 	// 1. Every contributor + connected members of their party (PartyId > 0).

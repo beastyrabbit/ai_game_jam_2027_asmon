@@ -6,6 +6,7 @@
 #include "Engine/NetDriver.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "GameFramework/GameSession.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerState.h"
 #include "HAL/IConsoleManager.h"
@@ -20,6 +21,8 @@
 #include "OutpostGate.h"
 #include "OutpostGraybox.h"
 #include "OutpostHud.h"
+#include "OutpostInventory.h"
+#include "OutpostQuest.h"
 #include "OutpostQuestController.h"
 #include "OutpostSave.h"
 #include "OutpostScene.h"
@@ -384,14 +387,8 @@ void AOutpostGameState::OnRep_RoomMode()
 void AOutpostGameState::BeginPlay()
 {
 	Super::BeginPlay();
-	if (GetNetMode() == NM_Client)
-	{
-		if (UOutpostSessionSubsystem* Session = UOutpostSessionSubsystem::Find(this))
-		{
-			Session->NotifyOnlineConnected();
-		}
-	}
-	else if (GetNetMode() == NM_Standalone)
+	// Online connection is confirmed ONLY after AOutpostSessionAuthProxy::ClientAuthResult(true), never early in BeginPlay.
+	if (GetNetMode() == NM_Standalone)
 	{
 		if (UOutpostSaveSubsystem* Save = UOutpostSaveSubsystem::Find(this))
 		{
@@ -470,6 +467,7 @@ AOutpostGameMode::AOutpostGameMode()
 	DefaultPawnClass = AOutpostCharacter::StaticClass();
 	PlayerControllerClass = AOutpostPlayerController::StaticClass();
 	GameStateClass = AOutpostGameState::StaticClass();
+	PlayerStateClass = AOutpostPlayerState::StaticClass();
 	HUDClass = AOutpostHUD::StaticClass();
 }
 
@@ -499,11 +497,137 @@ void AOutpostGameMode::InitGameState()
 	}
 }
 
+bool AOutpostGameMode::IsPlayerAuthenticated(const AController* Controller) const
+{
+	if (!bForceRequireAuthForTests && GetNetMode() == NM_Standalone)
+	{
+		return true;
+	}
+	const APlayerController* PC = Cast<APlayerController>(Controller);
+	if (!PC)
+	{
+		return false;
+	}
+	const FString* Hash = AuthenticatedPlayersByController.Find(PC);
+	return Hash != nullptr && !Hash->IsEmpty();
+}
+
+bool AOutpostGameMode::RegisterAuthenticatedPlayer(APlayerController* PC, const FString& IdentityHash, FString& OutRejectReason)
+{
+	OutRejectReason.Reset();
+	if (!PC || IdentityHash.Len() != 40)
+	{
+		OutRejectReason = TEXT("Invalid player controller or identity hash");
+		return false;
+	}
+	// Identity may only be established ONCE per connection (cannot swap keys mid-session).
+	if (AuthenticatedPlayersByController.Contains(PC))
+	{
+		OutRejectReason = TEXT("Connection already authenticated");
+		return false;
+	}
+
+	// Prune stale controller pointers before duplicate-session check.
+	for (auto It = ActiveControllerByIdentityHash.CreateIterator(); It; ++It)
+	{
+		if (!It.Value().IsValid())
+		{
+			It.RemoveCurrent();
+		}
+	}
+	// Reject duplicate concurrent sessions for the same identity hash!
+	if (const TWeakObjectPtr<APlayerController>* Existing = ActiveControllerByIdentityHash.Find(IdentityHash))
+	{
+		if (Existing->IsValid() && Existing->Get() != PC)
+		{
+			OutRejectReason = TEXT("Identity already connected in another active session");
+			return false;
+		}
+	}
+
+	AuthenticatedPlayersByController.Add(PC, IdentityHash);
+	ActiveControllerByIdentityHash.Add(IdentityHash, PC);
+
+	// Load this player's isolated server profile keyed strictly by their SHA-1 identity hash.
+	if (AOutpostPlayerState* PS = AOutpostPlayerState::FromController(PC))
+	{
+		if (UOutpostInventoryComponent* Inv = PS->GetInventory())
+		{
+			Inv->InitializeLoadout(IdentityHash, true);
+		}
+	}
+	if (UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this))
+	{
+		QuestSys->RegisterOrRestorePlayer(IdentityHash);
+	}
+
+	// Now that authentication succeeded, allow the player to enter the world and spawn their pawn.
+	if (!PC->GetPawn())
+	{
+		Super::HandleStartingNewPlayer_Implementation(PC);
+	}
+	return true;
+}
+
+void AOutpostGameMode::RejectUnauthenticatedPlayer(APlayerController* PC, const FText& Reason)
+{
+	if (!PC)
+	{
+		return;
+	}
+	if (GameSession)
+	{
+		GameSession->KickPlayer(PC, Reason);
+	}
+}
+
+void AOutpostGameMode::HandleStartingNewPlayer_Implementation(APlayerController* NewPlayer)
+{
+	// In solo offline play there is no authentication gate; start immediately without delay.
+	if (!bForceRequireAuthForTests && GetNetMode() == NM_Standalone)
+	{
+		Super::HandleStartingNewPlayer_Implementation(NewPlayer);
+		return;
+	}
+	// On multiplayer servers, hold spawning until AOutpostSessionAuthProxy confirms a unique valid identity.
+	if (!IsPlayerAuthenticated(NewPlayer))
+	{
+		return;
+	}
+	Super::HandleStartingNewPlayer_Implementation(NewPlayer);
+}
+
+bool AOutpostGameMode::PlayerCanRestart_Implementation(APlayerController* Player)
+{
+	if ((bForceRequireAuthForTests || GetNetMode() != NM_Standalone) && !IsPlayerAuthenticated(Player))
+	{
+		return false;
+	}
+	return Super::PlayerCanRestart_Implementation(Player);
+}
+
 void AOutpostGameMode::PostLogin(APlayerController* NewPlayer)
 {
 	Super::PostLogin(NewPlayer);
+	if (!NewPlayer)
+	{
+		return;
+	}
+	if (!bForceRequireAuthForTests && GetNetMode() == NM_Standalone)
+	{
+		// Solo offline play initializes the PlayerState inventory directly from the Offline save profile.
+		if (AOutpostPlayerState* PS = AOutpostPlayerState::FromController(NewPlayer))
+		{
+			if (UOutpostInventoryComponent* Inv = PS->GetInventory())
+			{
+				Inv->InitializeLoadout(TEXT("local"), true);
+			}
+		}
+		return;
+	}
 	// Spawn an owner-only auth proxy on multiplayer servers so clients authenticate via accountless key RPC (never URL/log).
-	if (NewPlayer && GetNetMode() != NM_Standalone && GetWorld())
+	// Player pawn spawning stays gated until RegisterAuthenticatedPlayer succeeds.
+	if (GetWorld())
 	{
 		FActorSpawnParameters Params;
 		Params.Owner = NewPlayer;
@@ -514,6 +638,31 @@ void AOutpostGameMode::PostLogin(APlayerController* NewPlayer)
 
 void AOutpostGameMode::Logout(AController* Exiting)
 {
+	if (APlayerController* PC = Cast<APlayerController>(Exiting))
+	{
+		FString ExitingHash;
+		if (AuthenticatedPlayersByController.RemoveAndCopyValue(PC, ExitingHash))
+		{
+			if (const TWeakObjectPtr<APlayerController>* Mapped = ActiveControllerByIdentityHash.Find(ExitingHash))
+			{
+				if (!Mapped->IsValid() || Mapped->Get() == PC)
+				{
+					ActiveControllerByIdentityHash.Remove(ExitingHash);
+				}
+			}
+			if (UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this))
+			{
+				QuestSys->NotifyPlayerDisconnected(ExitingHash);
+			}
+		}
+	}
+	if (AOutpostPlayerState* PS = AOutpostPlayerState::FromController(Exiting))
+	{
+		if (UOutpostInventoryComponent* Inv = PS->GetInventory())
+		{
+			Inv->FlushPendingSave();
+		}
+	}
 	DisconnectCount++;
 	Super::Logout(Exiting);
 }
@@ -715,6 +864,10 @@ bool AOutpostGameMode::TeleportPlayerToSafeSpawn(APlayerController* PC, int32 Sl
 void AOutpostGameMode::RestartPlayer(AController* Player)
 {
 	if (!Player)
+	{
+		return;
+	}
+	if ((bForceRequireAuthForTests || GetNetMode() != NM_Standalone) && !IsPlayerAuthenticated(Player))
 	{
 		return;
 	}
