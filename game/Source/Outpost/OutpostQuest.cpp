@@ -2168,7 +2168,7 @@ bool UOutpostQuestSubsystem::IsSoloMainMenuActive() const
 	}
 	if (const UOutpostMenuSubsystem* Menu = UOutpostMenuSubsystem::Get(World))
 	{
-		return Menu->GetScreen() == EOutpostMenuScreen::MainMenu;
+		return Menu->IsSoloMainMenuSimulationHeld(World);
 	}
 	return false;
 }
