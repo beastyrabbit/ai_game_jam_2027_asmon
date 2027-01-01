@@ -2,6 +2,8 @@
 
 Entwurf vom 1. Januar 2027 für Down Comes Heaven. Die Nummern D01–D30 bezeichnen Baupläne. Nur D12 und D14 haben schon Rezeptnummern. Alle neuen Namen, Werte, Wirkungen und Questzuordnungen sind Vorschläge.
 
+[Zehn 3D-Entwürfe mit Spare](../drohnen/auswahl.webp) · [Maße und Zuordnung der Tafelnummern](../drohnen/auswahl.md)
+
 **Am Tor von Post Relief** dreht eine Wache ihre Runde. Am Kran wartet ein Schlepper, bis seine Kiste festgezurrt ist. Auf dem Rückweg baumelt nur noch das leere Geschirr. Am nächsten Tag übernimmt ein langer Zwölfrotor die Strecke. Dieselbe Maschine erkennt man später an der Werkbank wieder.
 
 - **Früh möglich** ist ein einzelner Kulissenflug, sobald Schießen und Räume stimmen. Patrouillen folgen der Freigabe der Straße. [Lebendige Welt](lebendige-welt.md) bestimmt die Sichtgrenzen.
@@ -19,7 +21,7 @@ Die Werkstufe ist der Engineering-Wert von 1 bis 100. Maß in cm ist die geplant
 |---|---|---:|---|---|---|
 | D01 | Mote | 10 | 4R · 24 · Knopf mit vier Ohren | Spule, Federn, Leuchtpilz | Leuchtet beim Durchsuchen in dunkle Ecken. |
 | D02 | Telltale | 15 | 3R · 76 · Y mit langer Fühlernase | Gehäuse, Spule, Eisen | Klopft an Erzadern und zeigt die nächste erreichbare Ader an. |
-| D03 | Wick | 15 | 3R · 56 · hängende Glocke | Laterne, Spule, Harz | Bleibt als Weglicht an einem gesetzten Rückkehrpunkt. |
+| D03 | Lamplighter | 15 | 3R · 56 · hängende Glocke | Laterne, Spule, Harz | Bleibt als Weglicht an einem gesetzten Rückkehrpunkt. |
 | D04 | Penny Post | 20 | 4R · 70 · einseitige Briefklappe am Hochkantkasten | Gehäuse, Satz, Stoff | Bringt einem Gruppenmitglied ein eigenes Munitionspaket. |
 | D05 | Seamstress | 20 | 4R · 82 · Spindel zwischen zwei Bügeln | Verband, Spule, Satz | Legt einem stehenden Verbündeten einen Verband an. |
 | D06 | Rattle | 25 | 3R · 84 · offener Trichter | Rekrutenpuppe, Federn, Spule | Lenkt kleine Gegner einmal mit einem Ruf zur gesetzten Puppe. |
@@ -29,7 +31,7 @@ Die Werkstufe ist der Engineering-Wert von 1 bis 100. Maß in cm ist die geplant
 | D10 | Skim | 40 | F · 320 · Pfeilflügel mit Doppelleitwerk | 2 Gehäuse, Zieloptik, Satz | Meldet bei einem Vorbeiflug die Bewegungsrichtung einer sichtbaren Gegnergruppe. |
 | D11 | Drizzle | 45 | 6R · 142 · flacher Fächer mit Sprühleiste | Ölkanister, Spule, Satz | Ölt eine kurze Spur für die nächste Brandgranate. |
 | D12 | Watchbill | 50 | 8R · 176 · gepanzerter Keil mit Bauch-MG | Spule, Zahnradsatz, altes Glas | **Rezept 23, Kampfdrohne.** Fliegt mit und schießt auf das bereits bekämpfte Ziel. |
-| D13 | Clapper | 50 | 3R · 98 · zwei hängende Backen | Betäubungsladung, Spule, Eisen | Unterbricht einen nahen angreifenden Kleingegner. |
+| D13 | Clapper | 50 | 3R · 98 · zwei hängende Backen | Betäubungsladung, Spule, Eisen | Unterbricht mit einem kurzen Betäubungsblitz zwischen den Backen einen nahen Angreifer. |
 | D14 | Gleaner | 55 | 4R · 108 · breiter Korb mit Greifzange | Spule, Zahnradsatz, Harz | **Rezept 24, Erntedrohne.** Sammelt eigene Beute in der Nähe ein. |
 | D15 | Towline | 55 | 6R · 360 · hoher Portalrahmen mit Hängelast | 2 Sätze, 2 Gehäuse, Kupfer | Trägt einen eigenen Erzstapel zum Ofen am freigeschalteten Posten. |
 | D16 | Thimble | 60 | 4R · 92 · gewölbte Schale über Werkzeugfingern | Feldwerkbank, Spule, Fett | Zerlegt ausgewählte eigene graue Ausrüstung unterwegs. |
@@ -38,17 +40,17 @@ Die Werkstufe ist der Engineering-Wert von 1 bis 100. Maß in cm ist die geplant
 | D19 | Saltbox | 65 | 6R · 160 · zwei tiefe Seitentanks | 2 Gehäuse, Harz, Heilmoos | Entfernt einen Säurebelag vom Boden am gewählten Standplatz. |
 | D20 | Shuttle | 70 | F · 410 · breiter Flügel mit offenem Heckschacht | 2 Munitionspakete, Satz, Klarstahl | Wirft die beiden Pakete nacheinander entlang einer freien Bahn ab. |
 | D21 | Bellows | 70 | 8R · 228 · kurzer Trichter zwischen zwei Bögen | 2 Kühlmäntel, Spule, Klarstahl | Bläst eine Schneise durch eine Sporenwolke. |
-| D22 | Bobbin | 75 | 6R · 185 · hohe Doppeltrommel | 2 Sätze, Federn, Klarstahl | Holt eine eigene noch nicht ausgelöste Mine zurück. |
+| D22 | Crossfeed | 75 | 12R · 290 · drei kurze Querträger um eine Doppeltrommel | Kleines Geschütz, Großes Magazin, 2 Sätze, Klarstahl | Deckt beim Rückzug kurz mit zwei abwechselnd feuernden leichten MG die Flanke. |
 | D23 | Loom | 75 | 12R · 308 · zwei Reihen kleiner Ringe mit offener Mitte | 3 Spulen, 2 Sätze, Stoff, Klarstahl | Spannt kurz ein Fangnetz gegen kleine springende Gegner. |
 | D24 | Warden | 80 | 8R · 254 · hohe Stirnplatte mit schmalem Sehschlitz | Plattenweste, Schildgenerator, Satz | Schirmt einen Verbündeten beim Aufhelfen von vorn ab. |
-| D25 | Anvil | 80 | 8R · 430 · massiger Lastblock mit vier Eckfüßen | Schweres Geschütz, 2 Sätze, Klarstahl | Setzt das Geschütz auf einer vorher geprüften freien Fläche ab. |
+| D25 | Broadside | 80 | 8R · 430 · massiger Panzerblock mit tiefem Doppellauf | Schweres Geschütz, Kühlmantel, 2 Sätze, Klarstahl | Feuert im Vorbeiflug eine langsame Doppelsalve auf einen markierten gepanzerten Gegner. |
 | D26 | Furrow | 85 | F · 480 · schmaler Flügel mit tiefem Doppelkiel | 2 Säureminen, 2 Sätze, Klarstahl | Legt die beiden Minen beim Überflug auf der gewählten Linie aus. |
 | D27 | Latch | 85 | 12R · 330 · U mit offenen Lastgabeln | Feldwerkbank, 2 Spulen, Klarstahl | Versetzt die eigene unbenutzte Feldwerkbank zu einem freien Platz. |
 | D28 | Witness | 90 | 6R · 198 · aufragender Linsenstapel | Orisune-Linse, Satz, alte Spule | Macht eine bereits analysierte Schwachstelle kurz für die Gruppe sichtbar. |
 | D29 | Breakwater | 95 | 12R · 370 · drei gestaffelte Querjoche | Schildgenerator, 2 alte Spulen, Panzerplatten | Schützt den Rückzug mit einem langsam nachrückenden Querschild. |
 | D30 | Night Ferry | 100 | F · 540 · Sichel mit drei Bauchschächten | 3 Laternen, Orisune-Linse, 2 Sätze | Setzt drei Lichtmarken auf dem bekannten Rückweg zum Posten. |
 
-Für D12 und D14 gilt der bestehende Eintrag einschließlich Stufe und Zutaten. Die beiden Pläne werden jeweils einmal geführt. Bei Verbrauchsgeräten wie D20 zählt die angegebene Nutzlast für den ersten Einsatz. Erneutes Beladen kostet dieselbe Nutzlast. Geschütz, Werkbank und zurückgeholte Mine existieren jeweils nur einmal. Keine Drohne überspringt eine Quest, scannt automatisch oder greift auf Beute anderer zu.
+Für D12 und D14 gilt der bestehende Eintrag einschließlich Stufe und Zutaten. Die beiden Pläne werden jeweils einmal geführt. Bei Verbrauchsgeräten wie D20 zählt die angegebene Nutzlast für den ersten Einsatz. Erneutes Beladen kostet dieselbe Nutzlast. Eine versetzte Werkbank existiert immer nur einmal. Bewaffnete Begleiter feuern nur auf bereits aktive Gegner bei freier Sicht. Im Verkehr bleiben die Waffen verriegelt. Keine Drohne überspringt eine Quest, scannt automatisch oder greift auf Beute anderer zu.
 
 ## Fünf besondere Belohnungen
 
@@ -68,14 +70,14 @@ Der Bauplan speichert Teile-IDs, Anschlüsse und Materialwerte. Formen kommen au
 
 | Anschluss am Körper | Auswahl | Regel |
 |---|---|---|
-| drive | Y3, X4, Kranz6, Portal6, Rahmen8, Doppelleiste12, Flügel | Nur freigegebene Lochbilder je Form und Größe. Kapsel Y3/X4, Keil Y3/X4/Rahmen8, Schiene X4/Doppelleiste12, Kranz Kranz6/Rahmen8, Lastportal Portal6/Rahmen8/Doppelleiste12, Flügelrumpf nur Flügel. |
+| drive | Y3, X4, Kranz6, Portal6, Rahmen8, Doppelleiste12, Dreifachjoch12, Flügel | Nur freigegebene Lochbilder je Form und Größe. Kapsel Y3/X4, Keil Y3/X4/Rahmen8, Schiene X4/Doppelleiste12, Kranz Kranz6/Rahmen8, Lastportal Portal6/Rahmen8/Doppelleiste12/Dreifachjoch12, Flügelrumpf nur Flügel. |
 | foot links und rechts | Kufen, feste Füße, hohe Bögen, Einziehfahrwerk | Boden liegt bei Z = 0. Unter Last bleiben Greifer und Lauf über dem Boden. Für Hängelast eigener Absetzplatz. |
-| belly | Winde, Korb, Sonde, Schild, Netz, MG-Lafette, Frachtrahmen | Ein Hauptgerät. Winde, Waffe und Kiste belegen denselben Raum. Eine Last hängt nur am zugelassenen Lastgerät. |
+| belly | Winde, Korb, Sonde, Schild, Netz, Waffenlafette, Frachtrahmen | Ein Hauptgerät. Winde, Waffe und Kiste belegen denselben Raum. Eine Last hängt nur am zugelassenen Lastgerät. |
 | nose und back | Bernsteinpaar, Linse, Fühler, Schüssel, Kühlrippen, Tank | Sensor vorn, Ausgleich hinten. Hohe Aufbauten nur in freier Mittelzone. |
 | side L/R | Platten, Behälter, Gabeln, Schienen | Paarweise oder mit bestandenem Schwerpunkttest. Flügel brauchen freie Klappen und Leitwerke. |
 | Oberfläche | Sandbeige, dunkler Stahl, Messing, Rostrot als Lack, Bernstein als Licht | Kantenabrieb an Griffen und Ringfronten, Staub unten, Reparaturplatten und wechselnde kurze Streifen. Kein weißer Hauptlack, kein rotes Licht oder rote Flüssigkeit. |
 
-1. Klasse nach größtem Maß wählen. S bis 100 cm, M bis 220, L bis 550, XL nur Verkehr. Pro Anschluss sind Klasse, Bauform und zulässige Last hinterlegt. Kein automatisches Strecken von Anbauteilen. Ein leerer oder unbekannter Anschluss sperrt die Kombination, falls er erforderlich ist.
+1. Klasse nach größtem Maß wählen. S bis 100 cm, M bis 220, L bis 550, XL nur Verkehr. Pro Anschluss sind Klasse, Bauform und zulässige Last hinterlegt. Kein automatisches Strecken von Anbauteilen. Ein leerer oder unbekannter Pflichtanschluss sperrt die Kombination.
 2. Jedes Teil hat Spielmasse und Schwerpunkt im lokalen System. Summe mit voller Last höchstens 80 % des Hubwerts der Antriebsgruppe. Für Flügel gilt die zugelassene Startmasse. Verbleibende Reserve ist ein Spielwert. Für beide Zustände, voll und leer, muss der gewichtete Schwerpunkt innerhalb der mittleren Hälfte des Polygons aus den Rotornaben liegen. Bei Flügeln gilt der im Rumpf markierte Schwerpunktbereich. Auch einzelne Abwürfe und ausgeschwenkte Geräte prüfen.
 3. Je Rotor die ganze überstrichene Scheibe samt Spiel für Bewegung freihalten. In einer Ebene muss der Nabenabstand mindestens beide Blattradien plus zweimal Sicherheitsabstand betragen. Abstand je Seite mindestens 0,5 cm oder 3 % des größeren Radius, der größere Wert gilt. Eigene Nabe und Lager sind definierte Kontakte. Ringinnenwand, Nachbarring, Antennen, Kufen, Lastpendel und Schwenkraum des MG getrennt prüfen. Kein Durchdringen beim Landen, Drehen oder Ausklappen.
 4. Eine geprüfte Kombination kommt in die Auswahlliste. Fehlt eine passende, bleibt der Flugplatz leer. Beispiel für eine Wachroute mit passender Freigabe sind Watchbill mit acht großen Ringen oder eine unbewaffnete Loom mit zwölf kleinen. Keine zufällige Montage während des Flugs.
@@ -92,9 +94,9 @@ Der Bauplan speichert Teile-IDs, Anschlüsse und Materialwerte. Formen kommen au
 
 **Gemeinsamer Flugplan.** Der Server setzt Kartenschlüssel, fortlaufende Spieltagsnummer, Routen-ID und Flugfenster zu einer festen Zeichenfolge zusammen (UTF-8, Felder durch „/“ getrennt, ganze Zahlen dezimal). Dazu pro Auswahl ein fester Zusatz wie „rumpf“, „last“ oder „lack“. CRC32 der Zeichenfolge modulo Anzahl wählt aus der nach ID sortierten, gültigen Liste. Für den Riesen einmal je Karte und Tag die feste Route „horizont“ mit Fenster 0 auswerten, Rest 0 bei Division durch 10 erlaubt ihn. Kein lokales Datum und keine Reihenfolge aus einer unsortierten Liste.
 
-Pro Route ein Zeitfenster alle vier Spielminuten, Startversatz und Fracht sitzen im selben Plan. Server schickt Planversion, IDs, Startzeit, Dauer und Zustand der Last. Die Phase des Gruppenleiters gilt. Später Beitritt springt an dieselbe Stelle der Flugkurve. Tageswechsel lässt laufende Flüge enden. Bei Phasenwechsel alte Route hinter Deckung auslaufen lassen und gemeinsam auf den neuen Plan wechseln. Keine individuelle Würfelprobe beim Betreten.
+Pro Route ein Zeitfenster alle vier Spielminuten. Mehrere versetzte Routen tragen gleichzeitig Verkehr. Jedes Gruppenmitglied eines Flugs bekommt einen festen Platz mit Seiten- und Zeitversatz, die Last und der Versatz stehen im Plan. Server schickt Planversion, IDs, Startzeit, Dauer und Zustand der Last. Die Phase des Gruppenleiters gilt. Später Beitritt springt an dieselbe Stelle der Flugkurve. Tageswechsel lässt laufende Flüge enden. Bei Phasenwechsel alte Route hinter Deckung auslaufen lassen und gemeinsam auf den neuen Plan wechseln. Keine individuelle Würfelprobe beim Betreten.
 
-**Freie Sicht.** Höchstens ein naher Kulissenflug und ein entfernter Durchflug pro Sichtbereich. Die Wachrunde teilt sich den Patrouillenplatz mit den Soldaten. Keine Flüge im Nest, vor wichtigen Kämpfen, während der großen Welle oder im Dachfinale. Keine Kollision, Zielhilfe, Trefferpunkte, Beute, Kampfgeräusche oder Questmarken im Verkehr. Keine Sturzflüge auf Spieler. Horizontale, gleichmäßige Bahnen abseits der Anflugwege von Gegnern. Zwei ruhige Bernsteinlichter, geschlossene Ringformen und sichtbare Ladung bleiben aus der Entfernung lesbar. In Gegenlicht und nachts zusammen mit fliegenden Gegnern prüfen.
+**Freie Sicht.** In ruhigen, erschlossenen Gebieten als Testwert drei nahe und sechs bis zehn ferne Maschinen pro Sichtbereich, etwa ein Zweiergespann am Kran, eine Wache und zwei versetzte Dreiergruppen über dem Grat. Jede Maschine einer Gruppe zählt einzeln. Die ersten Flüge nach der Befreiung bleiben einzeln. Im normalen Kampf höchstens ein naher und ein ferner Flug. Sicht und gemessene Bildrate bestimmen die endgültige Grenze. Die Wachrunde teilt sich den Patrouillenplatz mit den Soldaten. Keine Flüge im Nest, vor wichtigen Kämpfen, während der großen Welle oder im Dachfinale. Keine Kollision, Zielhilfe, Trefferpunkte, Beute, Kampfgeräusche oder Questmarken im Verkehr. Keine Sturzflüge auf Spieler. Horizontale, gleichmäßige Bahnen abseits der Anflugwege von Gegnern. Zwei ruhige Bernsteinlichter, geschlossene Ringformen und sichtbare Ladung bleiben aus der Entfernung lesbar. In Gegenlicht und nachts zusammen mit fliegenden Gegnern prüfen.
 
 ## Budget und Abnahme
 
