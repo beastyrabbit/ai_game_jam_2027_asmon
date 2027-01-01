@@ -1,0 +1,329 @@
+{
+  "version": 1,
+  "workplacesSource": "World/zustaende/fertig.json",
+  "limits": {
+    "maxCombatNpcs": 15,
+    "maxTotalNpcs": 32,
+    "maxVisiblePatrols": 1,
+    "maxVisibleWorkScenes": 1,
+    "visibilityRadiusCm": 6500.0,
+    "fullSimRadiusCm": 4500.0,
+    "sleepRadiusCm": 11000.0,
+    "minDialogIntervalSeconds": 120.0,
+    "nestForbiddenBelowZCm": -150.0,
+    "patrolRespawnSeconds": 45.0,
+    "patrolEngageRadiusCm": 1400.0,
+    "patrolLeashRadiusCm": 1800.0,
+    "playerYieldRadiusCm": 180.0
+  },
+  "extraWorkplaces": [
+    { "name": "Nordtor_Wache", "standCm": [-4300.0, -8200.0, 0.0], "yaw": -90.0 },
+    { "name": "A2_Schweisser_1", "standCm": [6000.0, -4550.0, 0.0], "yaw": 0.0 },
+    { "name": "A2_Schweisser_2", "standCm": [6000.0, -4750.0, 0.0], "yaw": 15.0 },
+    { "name": "Hof_Rast", "standCm": [-450.0, -650.0, 0.0], "yaw": 45.0 },
+    { "name": "Lager_Ost", "standCm": [2800.0, 0.0, 0.0], "yaw": 180.0 },
+    { "name": "Osttor_Depot", "standCm": [5600.0, 0.0, 0.0], "yaw": -90.0 }
+  ],
+  "patrolRoutes": [
+    {
+      "id": "north_route",
+      "nameEn": "North Approach Patrol",
+      "nameDe": "Patrouille Nordzufahrt",
+      "minCourtyardState": "fertig",
+      "initialDelaySeconds": 0.0,
+      "spawnPoint": [-3800.0, -7500.0, 0.0],
+      "waypoints": [
+        { "pos": [-3800.0, -7500.0, 0.0], "restSeconds": 8.0 },
+        { "pos": [-3800.0, -9200.0, 24.0], "restSeconds": 4.0 },
+        { "pos": [-3800.0, -13500.0, 369.0], "restSeconds": 10.0 },
+        { "pos": [-3800.0, -18000.0, 729.0], "restSeconds": 12.0 },
+        { "pos": [-3800.0, -13500.0, 369.0], "restSeconds": 6.0 },
+        { "pos": [-3800.0, -9200.0, 24.0], "restSeconds": 4.0 }
+      ]
+    },
+    {
+      "id": "east_route",
+      "nameEn": "East Yard Patrol",
+      "nameDe": "Patrouille Osthof",
+      "minCourtyardState": "fertig",
+      "initialDelaySeconds": 35.0,
+      "spawnPoint": [2800.0, 0.0, 0.0],
+      "waypoints": [
+        { "pos": [2800.0, 0.0, 0.0], "restSeconds": 8.0 },
+        { "pos": [5600.0, 0.0, 0.0], "restSeconds": 10.0 },
+        { "pos": [5800.0, -3400.0, 0.0], "restSeconds": 12.0 },
+        { "pos": [5600.0, 0.0, 0.0], "restSeconds": 6.0 },
+        { "pos": [4500.0, 3200.0, 0.0], "restSeconds": 10.0 }
+      ]
+    },
+    {
+      "id": "south_route",
+      "nameEn": "South Wall Patrol",
+      "nameDe": "Patrouille Südmauer",
+      "minCourtyardState": "fertig",
+      "initialDelaySeconds": 70.0,
+      "spawnPoint": [0.0, 3000.0, 0.0],
+      "waypoints": [
+        { "pos": [0.0, 3000.0, 0.0], "restSeconds": 8.0 },
+        { "pos": [0.0, 5400.0, 0.0], "restSeconds": 10.0 },
+        { "pos": [-2400.0, 4600.0, 0.0], "restSeconds": 10.0 },
+        { "pos": [0.0, 4600.0, 0.0], "restSeconds": 6.0 },
+        { "pos": [2600.0, 4600.0, 0.0], "restSeconds": 10.0 }
+      ]
+    }
+  ],
+  "npcs": [
+    {
+      "id": "garrity",
+      "displayName": "Foreman Garrity",
+      "role": "worker",
+      "minCourtyardState": "vorposten",
+      "weaponId": "assault_rifle",
+      "armorColor": [0.22, 0.23, 0.20],
+      "accentColor": [0.68, 0.44, 0.12],
+      "dialogLineIds": ["R-03"],
+      "schedule": [
+        { "workplace": "Karte", "activity": "karte_pruefen", "durationSeconds": 45.0 },
+        { "workplace": "Hof_Rast", "activity": "rasten", "durationSeconds": 20.0 }
+      ]
+    },
+    {
+      "id": "ovid",
+      "displayName": "Tender Ovid",
+      "role": "worker",
+      "minCourtyardState": "vorposten",
+      "weaponId": "",
+      "armorColor": [0.16, 0.15, 0.14],
+      "accentColor": [0.76, 0.56, 0.16],
+      "dialogLineIds": ["H9-01"],
+      "schedule": [
+        { "workplace": "Schrein", "activity": "am_schrein", "durationSeconds": 55.0 },
+        { "workplace": "Mott", "activity": "schweissen", "durationSeconds": 25.0 }
+      ]
+    },
+    {
+      "id": "tully",
+      "displayName": "Tully",
+      "role": "worker",
+      "minCourtyardState": "vorposten",
+      "weaponId": "assault_rifle",
+      "armorColor": [0.19, 0.22, 0.20],
+      "accentColor": [0.55, 0.40, 0.14],
+      "dialogLineIds": ["R-06"],
+      "schedule": [
+        { "workplace": "Funk", "activity": "funken", "durationSeconds": 60.0 },
+        { "workplace": "Funk", "activity": "rasten", "durationSeconds": 15.0 }
+      ]
+    },
+    {
+      "id": "bodkin",
+      "displayName": "Bodkin",
+      "role": "worker",
+      "minCourtyardState": "vorposten",
+      "weaponId": "",
+      "armorColor": [0.18, 0.17, 0.16],
+      "accentColor": [0.58, 0.34, 0.12],
+      "dialogLineIds": [],
+      "schedule": [
+        { "workplace": "Werkstatt", "activity": "schweissen", "durationSeconds": 50.0 },
+        { "workplace": "Hof_Rast", "activity": "rasten", "durationSeconds": 18.0 }
+      ]
+    },
+    {
+      "id": "lowe",
+      "displayName": "Lowe",
+      "role": "guard",
+      "minCourtyardState": "vorposten",
+      "weaponId": "assault_rifle",
+      "armorColor": [0.21, 0.21, 0.18],
+      "accentColor": [0.52, 0.38, 0.12],
+      "dialogLineIds": ["H2-14"],
+      "schedule": [
+        { "workplace": "Nordtor_Wache", "activity": "wache", "durationSeconds": 70.0 },
+        { "workplace": "Nordtor_Wache", "activity": "rasten", "durationSeconds": 15.0 }
+      ]
+    },
+    {
+      "id": "a2_welder_1",
+      "displayName": "Welder (A2)",
+      "role": "work_scene",
+      "minCourtyardState": "vorposten",
+      "weaponId": "",
+      "armorColor": [0.20, 0.18, 0.16],
+      "accentColor": [0.75, 0.45, 0.10],
+      "dialogLineIds": [],
+      "schedule": [
+        { "workplace": "A2_Schweisser_1", "activity": "schweissen", "durationSeconds": 60.0 },
+        { "workplace": "A2_Schweisser_1", "activity": "rasten", "durationSeconds": 12.0 }
+      ]
+    },
+    {
+      "id": "a2_welder_2",
+      "displayName": "Welder Assistant (A2)",
+      "role": "work_scene",
+      "minCourtyardState": "vorposten",
+      "weaponId": "",
+      "armorColor": [0.20, 0.18, 0.16],
+      "accentColor": [0.70, 0.42, 0.10],
+      "dialogLineIds": [],
+      "schedule": [
+        { "workplace": "A2_Schweisser_2", "activity": "schweissen", "durationSeconds": 55.0 },
+        { "workplace": "A2_Schweisser_2", "activity": "rasten", "durationSeconds": 14.0 }
+      ]
+    },
+    {
+      "id": "finch",
+      "displayName": "Finch",
+      "role": "worker",
+      "minCourtyardState": "fertig",
+      "weaponId": "",
+      "armorColor": [0.26, 0.24, 0.22],
+      "accentColor": [0.64, 0.36, 0.18],
+      "dialogLineIds": [],
+      "schedule": [
+        { "workplace": "Kueche", "activity": "kochen", "durationSeconds": 55.0 },
+        { "workplace": "Hof_Rast", "activity": "rasten", "durationSeconds": 15.0 }
+      ]
+    },
+    {
+      "id": "wick",
+      "displayName": "Wick",
+      "role": "worker",
+      "minCourtyardState": "fertig",
+      "weaponId": "service_pistol",
+      "armorColor": [0.22, 0.23, 0.22],
+      "accentColor": [0.70, 0.26, 0.22],
+      "dialogLineIds": ["H9-02"],
+      "schedule": [
+        { "workplace": "Lazarett", "activity": "versorgen", "durationSeconds": 50.0 },
+        { "workplace": "Hof_Rast", "activity": "rasten", "durationSeconds": 18.0 }
+      ]
+    },
+    {
+      "id": "mott",
+      "displayName": "Mott",
+      "role": "worker",
+      "minCourtyardState": "fertig",
+      "weaponId": "",
+      "armorColor": [0.17, 0.16, 0.15],
+      "accentColor": [0.65, 0.45, 0.14],
+      "dialogLineIds": [],
+      "schedule": [
+        { "workplace": "Mott", "activity": "schweissen", "durationSeconds": 45.0 },
+        { "workplace": "Werkstatt", "activity": "schweissen", "durationSeconds": 30.0 }
+      ]
+    },
+    {
+      "id": "hobday",
+      "displayName": "Keeper Hobday",
+      "role": "worker",
+      "minCourtyardState": "fertig",
+      "weaponId": "service_pistol",
+      "armorColor": [0.24, 0.22, 0.19],
+      "accentColor": [0.60, 0.46, 0.16],
+      "dialogLineIds": ["H2b-03"],
+      "schedule": [
+        { "workplace": "Karte", "activity": "karte_pruefen", "durationSeconds": 40.0 },
+        { "workplace": "Schrein", "activity": "am_schrein", "durationSeconds": 25.0 }
+      ]
+    },
+    {
+      "id": "crate_carrier_1",
+      "displayName": "Supply Carrier",
+      "role": "worker",
+      "minCourtyardState": "fertig",
+      "weaponId": "",
+      "armorColor": [0.20, 0.20, 0.18],
+      "accentColor": [0.55, 0.42, 0.18],
+      "dialogLineIds": [],
+      "schedule": [
+        {
+          "workplace": "Lager_Ost",
+          "activity": "kisten_tragen",
+          "durationSeconds": 20.0,
+          "waypoints": [
+            [2800.0, 0.0, 0.0],
+            [2900.0, -3800.0, 0.0],
+            [5600.0, -4200.0, 0.0],
+            [5600.0, 0.0, 0.0]
+          ]
+        },
+        { "workplace": "Osttor_Depot", "activity": "rasten", "durationSeconds": 10.0 }
+      ]
+    },
+    {
+      "id": "crate_carrier_2",
+      "displayName": "Supply Carrier",
+      "role": "worker",
+      "minCourtyardState": "fertig",
+      "weaponId": "",
+      "armorColor": [0.20, 0.20, 0.18],
+      "accentColor": [0.55, 0.42, 0.18],
+      "dialogLineIds": [],
+      "schedule": [
+        {
+          "workplace": "Osttor_Depot",
+          "activity": "kisten_tragen",
+          "durationSeconds": 20.0,
+          "waypoints": [
+            [5600.0, 0.0, 0.0],
+            [2800.0, 0.0, 0.0],
+            [2900.0, -3800.0, 0.0],
+            [5600.0, -4200.0, 0.0]
+          ]
+        },
+        { "workplace": "Lager_Ost", "activity": "rasten", "durationSeconds": 10.0 }
+      ]
+    }
+  ],
+  "patrolSquads": [
+    {
+      "id": "patrol_north",
+      "routeId": "north_route",
+      "weaponId": "assault_rifle",
+      "health": 120.0,
+      "attackDamage": 14.0,
+      "fireIntervalSeconds": 0.45,
+      "walkSpeedCmPerSec": 360.0,
+      "dialogLineIds": ["R-06", "H2-14"],
+      "members": [
+        { "id": "pn_1", "callsign": "Calder" },
+        { "id": "pn_2", "callsign": "Vane" },
+        { "id": "pn_3", "callsign": "Bram" },
+        { "id": "pn_4", "callsign": "Tagg" }
+      ]
+    },
+    {
+      "id": "patrol_east",
+      "routeId": "east_route",
+      "weaponId": "assault_rifle",
+      "health": 120.0,
+      "attackDamage": 14.0,
+      "fireIntervalSeconds": 0.45,
+      "walkSpeedCmPerSec": 360.0,
+      "dialogLineIds": ["R-06"],
+      "members": [
+        { "id": "pe_1", "callsign": "Renn" },
+        { "id": "pe_2", "callsign": "Kest" },
+        { "id": "pe_3", "callsign": "Dorn" },
+        { "id": "pe_4", "callsign": "Sable" }
+      ]
+    },
+    {
+      "id": "patrol_south",
+      "routeId": "south_route",
+      "weaponId": "assault_rifle",
+      "health": 120.0,
+      "attackDamage": 14.0,
+      "fireIntervalSeconds": 0.45,
+      "walkSpeedCmPerSec": 360.0,
+      "dialogLineIds": ["R-03"],
+      "members": [
+        { "id": "ps_1", "callsign": "Hale" },
+        { "id": "ps_2", "callsign": "Rook" },
+        { "id": "ps_3", "callsign": "Voss" },
+        { "id": "ps_4", "callsign": "Mire" }
+      ]
+    }
+  ]
+}

@@ -51,12 +51,16 @@ public:
 	void RecordDamageContributor(AOutpostCharacter* Contributor);
 	/** Returns true when this hit killed it. */
 	bool ApplyHit(int32 Part, float Damage, const FVector& Direction, float Knockback);
+	/** Server: hit dealt by a friendly patrol NPC (never steals quest/soul credit if no player contributed). */
+	bool ApplyNpcHit(float Damage, const FVector& Direction, float Knockback);
 	bool IsReusable() const;
 
 	// Everywhere
 	bool IsAlive() const { return !State.bDead; }
 	bool IsAwake() const { return !State.bDead && State.bAwake; }
 	bool IsInvulnerable() const { return State.bInvulnerable; }
+	bool WasKilledByNpcOnly() const { return bLastHitByNpc && DamageContributors.IsEmpty(); }
+	bool IsProtectedQuestEnemy() const;
 	FName GetQuestEnemyTag() const { return QuestEnemyTag; }
 	int32 GetSoulValue() const { return SoulValue; }
 	float GetHealth() const { return State.Health; }
@@ -166,6 +170,7 @@ private:
 	// Quest & wave hooks (server-authoritative)
 	FName QuestEnemyTag = NAME_None;
 	int32 SoulValue = 1;
+	bool bLastHitByNpc = false;
 	bool bHasWaveGoal = false;
 	FVector WaveGoal = FVector::ZeroVector;
 	float OverrideMaxHealth = 0.f;

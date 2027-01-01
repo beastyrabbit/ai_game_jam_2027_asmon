@@ -261,6 +261,7 @@ void AOutpostEnemy::Activate(int32 DefIndex, const FVector& Location)
 	State.Health = UOutpostData::Get(this).Enemies()[DefIndex].Health;
 	QuestEnemyTag = NAME_None;
 	SoulValue = 1;
+	bLastHitByNpc = false;
 	bHasWaveGoal = false;
 	WaveGoal = FVector::ZeroVector;
 	OverrideMaxHealth = 0.f;
@@ -341,6 +342,7 @@ void AOutpostEnemy::RecordDamageContributor(AOutpostCharacter* Contributor)
 	{
 		return;
 	}
+	bLastHitByNpc = false;
 	for (const TWeakObjectPtr<AOutpostCharacter>& Existing : DamageContributors)
 	{
 		if (Existing.Get() == Contributor)
@@ -349,6 +351,32 @@ void AOutpostEnemy::RecordDamageContributor(AOutpostCharacter* Contributor)
 		}
 	}
 	DamageContributors.Add(Contributor);
+}
+
+bool AOutpostEnemy::ApplyNpcHit(float Damage, const FVector& Direction, float Knockback)
+{
+	if (!HasAuthority() || State.bDead || State.bInvulnerable)
+	{
+		return false;
+	}
+	if (DamageContributors.IsEmpty())
+	{
+		bLastHitByNpc = true;
+	}
+	return ApplyHit(BodyPart, Damage, Direction, Knockback);
+}
+
+bool AOutpostEnemy::IsProtectedQuestEnemy() const
+{
+	if (QuestEnemyTag.IsNone())
+	{
+		return false;
+	}
+	const FString TagStr = QuestEnemyTag.ToString();
+	return !TagStr.Equals(TEXT("runner"), ESearchCase::IgnoreCase)
+		&& !TagStr.Equals(TEXT("runner_old"), ESearchCase::IgnoreCase)
+		&& !TagStr.Equals(TEXT("spitter"), ESearchCase::IgnoreCase)
+		&& !TagStr.Equals(TEXT("shepherd"), ESearchCase::IgnoreCase);
 }
 
 bool AOutpostEnemy::IsReusable() const

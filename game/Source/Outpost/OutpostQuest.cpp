@@ -2706,6 +2706,11 @@ void UOutpostQuestSubsystem::NotifyEnemyKilled(AOutpostEnemy* Enemy, const TArra
 	{
 		return;
 	}
+	// Patrol NPC kills without player participation never steal quest progress or weapon soul.
+	if (Contributors.IsEmpty() && Enemy->WasKilledByNpcOnly())
+	{
+		return;
+	}
 	const UOutpostQuestData* Data = UOutpostQuestData::Find(this);
 	if (!Data || !Data->IsLoaded())
 	{
