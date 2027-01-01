@@ -4,7 +4,6 @@
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
-#include "EngineLogs.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/Pawn.h"
@@ -14,8 +13,10 @@
 #include "Kismet/GameplayStatics.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "OutpostGameMode.h"
 #include "OutpostGraybox.h"
 #include "OutpostHud.h"
+#include "OutpostInventory.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 
@@ -25,27 +26,6 @@ namespace
 	{
 		return OutpostHudLayout::GetLocalizedText(Key, Fallback);
 	}
-
-	/** Temporarily restricts LogNet/LogNetLifecycle verbosity while initiating ClientTravel so server addresses do not leak into logs. */
-	struct FScopedSuppressNetTravelLogs
-	{
-		ELogVerbosity::Type PrevNet = ELogVerbosity::Log;
-		ELogVerbosity::Type PrevLifecycle = ELogVerbosity::Warning;
-
-		FScopedSuppressNetTravelLogs()
-		{
-			PrevNet = LogNet.GetVerbosity();
-			PrevLifecycle = LogNetLifecycle.GetVerbosity();
-			LogNet.SetVerbosity(ELogVerbosity::Error);
-			LogNetLifecycle.SetVerbosity(ELogVerbosity::Error);
-		}
-
-		~FScopedSuppressNetTravelLogs()
-		{
-			LogNet.SetVerbosity(PrevNet);
-			LogNetLifecycle.SetVerbosity(PrevLifecycle);
-		}
-	};
 }
 
 AOutpostSessionAuthProxy::AOutpostSessionAuthProxy()
@@ -80,6 +60,13 @@ bool AOutpostSessionAuthProxy::ValidateAndAcceptKeyOnServer(const FString& Candi
 	{
 		return false;
 	}
+	// Identity may only be submitted ONCE per connection (cannot retry or swap identity mid-session).
+	if (bAuthAttempted)
+	{
+		return false;
+	}
+	bAuthAttempted = true;
+
 	if (!OutpostSaveStorage::IsValidIdentityKeyFormat(CandidateKey))
 	{
 		bAuthenticated = false;
@@ -95,8 +82,38 @@ bool AOutpostSessionAuthProxy::ValidateAndAcceptKeyOnServer(const FString& Candi
 
 void AOutpostSessionAuthProxy::ServerAuthenticateKey_Implementation(const FString& ClientKey)
 {
-	const bool bOk = ValidateAndAcceptKeyOnServer(ClientKey);
-	ClientAuthResult(bOk);
+	const bool bValidKey = ValidateAndAcceptKeyOnServer(ClientKey);
+	bool bRegistered = bValidKey;
+	FString RejectReason;
+
+	APlayerController* PC = Cast<APlayerController>(GetOwner());
+	AOutpostGameMode* GM = GetWorld() ? GetWorld()->GetAuthGameMode<AOutpostGameMode>() : nullptr;
+	if (bValidKey && GM && PC)
+	{
+		bRegistered = GM->RegisterAuthenticatedPlayer(PC, AuthenticatedIdentityHash, RejectReason);
+		if (!bRegistered)
+		{
+			bAuthenticated = false;
+			AuthenticatedIdentityHash.Reset();
+			UE_LOG(LogTemp, Warning, TEXT("outpost auth: rejected connection (%s)"), *RejectReason);
+		}
+	}
+	else if (bValidKey && PC)
+	{
+		if (AOutpostPlayerState* PS = AOutpostPlayerState::FromController(PC))
+		{
+			if (UOutpostInventoryComponent* Inv = PS->GetInventory())
+			{
+				Inv->InitializeLoadout(AuthenticatedIdentityHash, true);
+			}
+		}
+	}
+
+	ClientAuthResult(bRegistered);
+	if (!bRegistered && GM && PC)
+	{
+		GM->RejectUnauthenticatedPlayer(PC, SessionText(TEXT("SessionOfflineNotice"), TEXT("Authentication failed.")));
+	}
 }
 
 void AOutpostSessionAuthProxy::ClientAuthResult_Implementation(bool bAccepted)
@@ -111,6 +128,10 @@ void AOutpostSessionAuthProxy::ClientAuthResult_Implementation(bool bAccepted)
 	else
 	{
 		UE_LOG(LogTemp, Warning, TEXT("outpost auth: server rejected client identity"));
+		if (UOutpostSessionSubsystem* Session = UOutpostSessionSubsystem::Find(this))
+		{
+			Session->HandleConnectionFailure(ENetworkFailure::ConnectionLost, TEXT("Authentication rejected"));
+		}
 	}
 }
 
@@ -182,6 +203,81 @@ double UOutpostSessionSubsystem::GetCurrentWallSeconds() const
 	return FPlatformTime::Seconds() + TestClockOffsetSeconds;
 }
 
+bool UOutpostSessionSubsystem::IsValidServerAddressFormat(const FString& Candidate)
+{
+	if (Candidate.IsEmpty() || Candidate.Len() > 260)
+	{
+		return false;
+	}
+	// Reject any whitespace, control chars or URL/query characters.
+	for (TCHAR Ch : Candidate)
+	{
+		if (Ch <= 0x20 || Ch == TEXT('/') || Ch == TEXT('\\') || Ch == TEXT('?') || Ch == TEXT('#') || Ch == TEXT('@'))
+		{
+			return false;
+		}
+	}
+
+	FString HostPart;
+	FString PortPart;
+	if (Candidate.StartsWith(TEXT("[")))
+	{
+		int32 CloseBracket = INDEX_NONE;
+		if (!Candidate.FindChar(TEXT(']'), CloseBracket) || CloseBracket <= 1)
+		{
+			return false;
+		}
+		HostPart = Candidate.Mid(1, CloseBracket - 1);
+		if (CloseBracket + 2 >= Candidate.Len() || Candidate[CloseBracket + 1] != TEXT(':'))
+		{
+			return false;
+		}
+		PortPart = Candidate.Mid(CloseBracket + 2);
+		for (TCHAR Ch : HostPart)
+		{
+			const bool bOk = (Ch >= TEXT('0') && Ch <= TEXT('9'))
+				|| (Ch >= TEXT('a') && Ch <= TEXT('f'))
+				|| (Ch >= TEXT('A') && Ch <= TEXT('F'))
+				|| Ch == TEXT(':') || Ch == TEXT('.');
+			if (!bOk) { return false; }
+		}
+	}
+	else
+	{
+		int32 ColonIdx = INDEX_NONE;
+		if (!Candidate.FindLastChar(TEXT(':'), ColonIdx) || ColonIdx <= 0 || ColonIdx + 1 >= Candidate.Len())
+		{
+			return false;
+		}
+		HostPart = Candidate.Left(ColonIdx);
+		PortPart = Candidate.Mid(ColonIdx + 1);
+		// Reject extra colons outside bracketed IPv6, and validate DNS/IPv4 host characters.
+		bool bHasAlphaNum = false;
+		for (TCHAR Ch : HostPart)
+		{
+			const bool bAlphaNum = (Ch >= TEXT('0') && Ch <= TEXT('9'))
+				|| (Ch >= TEXT('a') && Ch <= TEXT('z'))
+				|| (Ch >= TEXT('A') && Ch <= TEXT('Z'));
+			if (bAlphaNum) { bHasAlphaNum = true; continue; }
+			if (Ch != TEXT('.') && Ch != TEXT('-'))
+			{
+				return false;
+			}
+		}
+		if (!bHasAlphaNum || HostPart.StartsWith(TEXT(".")) || HostPart.EndsWith(TEXT(".")) || HostPart.Contains(TEXT("..")))
+		{
+			return false;
+		}
+	}
+
+	if (PortPart.IsEmpty() || PortPart.Len() > 5 || !PortPart.IsNumeric())
+	{
+		return false;
+	}
+	const int32 PortNum = FCString::Atoi(*PortPart);
+	return PortNum >= 1 && PortNum <= 65535;
+}
+
 bool UOutpostSessionSubsystem::LoadExternalServerAddress(const FString& ServerJsonPath, FString& OutAddress)
 {
 	OutAddress.Reset();
@@ -196,13 +292,15 @@ bool UOutpostSessionSubsystem::LoadExternalServerAddress(const FString& ServerJs
 	{
 		return false;
 	}
-	FString Addr;
-	if (!Root->TryGetStringField(TEXT("address"), Addr))
+	// Strictly require "address" to be a JSON string (never number/bool/object/array) matching host:port!
+	const TSharedPtr<FJsonValue> AddrVal = Root->TryGetField(TEXT("address"));
+	if (!AddrVal.IsValid() || AddrVal->Type != EJson::String)
 	{
 		return false;
 	}
+	FString Addr = AddrVal->AsString();
 	Addr.TrimStartAndEndInline();
-	if (Addr.IsEmpty())
+	if (!IsValidServerAddressFormat(Addr))
 	{
 		return false;
 	}
@@ -213,18 +311,21 @@ bool UOutpostSessionSubsystem::LoadExternalServerAddress(const FString& ServerJs
 void UOutpostSessionSubsystem::LoadServerConfiguration()
 {
 	ConfiguredServerAddress.Reset();
-	// Server address is loaded strictly from external Content/Data/server.json (gitignored, injected only during packaging)
-	// and NEVER from the command line so UE never prints it in startup command-line logs or crash reports.
+	// Server address is loaded strictly from external Content/Data/server.json (gitignored, injected only during packaging).
+	// Any missing or invalid file silently leaves ConfiguredServerAddress empty so the game falls back cleanly to solo play.
 	const FString ExternalConfigPath = FPaths::ProjectContentDir() / TEXT("Data/server.json");
 	LoadExternalServerAddress(ExternalConfigPath, ConfiguredServerAddress);
 }
 
 void UOutpostSessionSubsystem::ConfigureForTests(const FString& InServerAddress, bool bInSuppressActualTravelAndExit)
 {
-	ConfiguredServerAddress = InServerAddress.TrimStartAndEnd();
+	const FString Trimmed = InServerAddress.TrimStartAndEnd();
+	ConfiguredServerAddress = IsValidServerAddressFormat(Trimmed) ? Trimmed : FString();
 	bSuppressTravelAndExitForTests = bInSuppressActualTravelAndExit;
 	ConnectAttemptCount = 0;
+	LocalWorldReloadCountForTests = 0;
 	TestClockOffsetSeconds = 0.0;
+	bDisconnectPendingForTests = false;
 }
 
 void UOutpostSessionSubsystem::CancelPendingNetworkTravel()
@@ -236,10 +337,56 @@ void UOutpostSessionSubsystem::CancelPendingNetworkTravel()
 	if (UWorld* World = GetWorld())
 	{
 		GEngine->CancelPending(World);
+		// Also clear any queued TravelURL on the WorldContext so UE cannot travel on the next tick!
+		if (FWorldContext* Ctx = GEngine->GetWorldContextFromWorld(World))
+		{
+			Ctx->TravelURL.Empty();
+		}
 		if (World->GetNetMode() == NM_Client)
 		{
 			GEngine->ShutdownWorldNetDriver(World);
 		}
+	}
+}
+
+bool UOutpostSessionSubsystem::IsDisconnectCompleted() const
+{
+	if (bSuppressTravelAndExitForTests)
+	{
+		return !bDisconnectPendingForTests;
+	}
+	const UWorld* World = GetWorld();
+	if (!World)
+	{
+		return true;
+	}
+	if (World->GetNetDriver() != nullptr)
+	{
+		return false;
+	}
+	if (GEngine)
+	{
+		if (const FWorldContext* Ctx = GEngine->GetWorldContextFromWorld(World))
+		{
+			if (Ctx->PendingNetGame != nullptr || !Ctx->TravelURL.IsEmpty())
+			{
+				return false;
+			}
+		}
+	}
+	return true;
+}
+
+void UOutpostSessionSubsystem::RequestLocalWorldReload(const TCHAR* Options)
+{
+	LocalWorldReloadCountForTests++;
+	if (bSuppressTravelAndExitForTests)
+	{
+		return;
+	}
+	if (UWorld* World = GetWorld())
+	{
+		UGameplayStatics::OpenLevel(World, TEXT("/Engine/Maps/Entry"), true, Options ? Options : TEXT(""));
 	}
 }
 
@@ -312,6 +459,14 @@ void UOutpostSessionSubsystem::Cancel()
 
 void UOutpostSessionSubsystem::QuitToMenu()
 {
+	const UWorld* World = GetWorld();
+	// Remember prior network involvement BEFORE CancelPendingNetworkTravel shuts down the NetDriver!
+	const bool bWasNetworkActive = (State == EOutpostSessionState::SearchingServer
+		|| State == EOutpostSessionState::PlayingOnline
+		|| State == EOutpostSessionState::Reconnecting
+		|| State == EOutpostSessionState::ReconnectTimedOut
+		|| (World && World->GetNetMode() == NM_Client));
+
 	if (UOutpostSaveSubsystem* Save = GetGameInstance() ? GetGameInstance()->GetSubsystem<UOutpostSaveSubsystem>() : nullptr)
 	{
 		Save->SaveActiveProfile(true);
@@ -325,12 +480,9 @@ void UOutpostSessionSubsystem::QuitToMenu()
 	ReconnectSecondsRemaining = 0.f;
 	TransitionState(EOutpostSessionState::Idle, FText::GetEmpty());
 
-	if (!bSuppressTravelAndExitForTests)
+	if (bWasNetworkActive)
 	{
-		if (UWorld* World = GetWorld(); World && World->GetNetMode() == NM_Client)
-		{
-			UGameplayStatics::OpenLevel(World, TEXT("/Engine/Maps/Entry"), true);
-		}
+		RequestLocalWorldReload(TEXT(""));
 	}
 }
 
@@ -349,7 +501,15 @@ void UOutpostSessionSubsystem::QuitGame()
 
 void UOutpostSessionSubsystem::StartLocalOfflineSession(const FText& Notice)
 {
-	// Stop any in-flight pending server travel so a slow server can never hijack the player later.
+	const UWorld* World = GetWorld();
+	// Remember prior network involvement BEFORE CancelPendingNetworkTravel shuts down the NetDriver!
+	// Decision: anyone who was online or attempting to connect ALWAYS reloads a clean local world.
+	const bool bWasNetworkActive = (State == EOutpostSessionState::SearchingServer
+		|| State == EOutpostSessionState::PlayingOnline
+		|| State == EOutpostSessionState::Reconnecting
+		|| State == EOutpostSessionState::ReconnectTimedOut
+		|| (World && World->GetNetMode() == NM_Client));
+
 	CancelPendingNetworkTravel();
 
 	SearchDeadlineSeconds = 0.0;
@@ -374,12 +534,9 @@ void UOutpostSessionSubsystem::StartLocalOfflineSession(const FText& Notice)
 
 	TransitionState(EOutpostSessionState::PlayingOffline, EffectiveNotice);
 
-	if (!bSuppressTravelAndExitForTests)
+	if (bWasNetworkActive)
 	{
-		if (UWorld* World = GetWorld(); World && World->GetNetMode() == NM_Client)
-		{
-			UGameplayStatics::OpenLevel(World, TEXT("/Engine/Maps/Entry"), true, TEXT("room=graybox"));
-		}
+		RequestLocalWorldReload(TEXT("room=graybox"));
 	}
 }
 
@@ -403,8 +560,7 @@ void UOutpostSessionSubsystem::BeginConnectAttempt()
 	{
 		if (APlayerController* PC = World->GetFirstPlayerController())
 		{
-			// Restrict LogNet while initiating travel so the external server address is not printed to client logs.
-			FScopedSuppressNetTravelLogs LogGuard;
+			// Shipping builds compile with NO_LOGGING=1; only the player key is secret (never placed in URLs).
 			PC->ClientTravel(ConfiguredServerAddress, TRAVEL_Absolute);
 		}
 	}
@@ -419,13 +575,7 @@ bool UOutpostSessionSubsystem::NotifyOnlineConnected()
 	{
 		UE_LOG(LogTemp, Warning, TEXT("outpost session: rejecting late online connection while in state %d"), static_cast<int32>(State));
 		CancelPendingNetworkTravel();
-		if (!bSuppressTravelAndExitForTests)
-		{
-			if (UWorld* World = GetWorld(); World && World->GetNetMode() == NM_Client)
-			{
-				UGameplayStatics::OpenLevel(World, TEXT("/Engine/Maps/Entry"), true, TEXT("room=graybox"));
-			}
-		}
+		RequestLocalWorldReload(TEXT("room=graybox"));
 		return false;
 	}
 
@@ -463,9 +613,10 @@ void UOutpostSessionSubsystem::HandleConnectionFailure(ENetworkFailure::Type Fai
 		{
 			Save->SaveActiveProfile(true);
 		}
+		// Actively tear down the broken NetDriver/pending travel, then wait until IsDisconnectCompleted() is true before reconnecting.
+		CancelPendingNetworkTravel();
 		const double Now = GetCurrentWallSeconds();
 		ReconnectDeadlineSeconds = Now + static_cast<double>(DefaultReconnectWindowSeconds);
-		// Defer the first reconnect attempt until UE finishes tearing down the broken NetDriver (avoids disconnect collision).
 		NextReconnectAttemptSeconds = Now + static_cast<double>(DefaultFirstReconnectDelaySeconds);
 		ReconnectSecondsRemaining = DefaultReconnectWindowSeconds;
 		TransitionState(
@@ -545,6 +696,12 @@ void UOutpostSessionSubsystem::TickSession(float DeltaSeconds)
 		}
 		if (NextReconnectAttemptSeconds > 0.0 && Now >= NextReconnectAttemptSeconds)
 		{
+			// Only start the next reconnect attempt once UE has actually finished tearing down the previous NetDriver/PendingNetGame!
+			if (!IsDisconnectCompleted())
+			{
+				CancelPendingNetworkTravel();
+				return;
+			}
 			NextReconnectAttemptSeconds = Now + static_cast<double>(DefaultReconnectAttemptIntervalSeconds);
 			BeginConnectAttempt();
 		}

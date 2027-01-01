@@ -313,7 +313,7 @@ void UOutpostSaveSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 
 void UOutpostSaveSubsystem::Deinitialize()
 {
-	if (bHasLoadedAnyProfile && !bProfileLockedByOtherInstance && !bStorageReadOnly)
+	if (bHasLoadedAnyProfile && !bLoadedWhileLocked && !bProfileLockedByOtherInstance && !bStorageReadOnly)
 	{
 		SaveActiveProfile(true);
 	}
@@ -369,6 +369,7 @@ void UOutpostSaveSubsystem::SetStorageDirectoryOverrideForTests(const FString& I
 	CachedClientKey.Reset();
 	bStorageReadOnly = false;
 	bProfileLockedByOtherInstance = false;
+	bLoadedWhileLocked = false;
 	bHasLoadedAnyProfile = false;
 	StorageWarning = FText::GetEmpty();
 }
@@ -376,7 +377,15 @@ void UOutpostSaveSubsystem::SetStorageDirectoryOverrideForTests(const FString& I
 void UOutpostSaveSubsystem::SetSimulateReadOnlyForTests(bool bInReadOnly)
 {
 	bSimulateReadOnlyForTests = bInReadOnly;
-	if (!bInReadOnly)
+	if (bInReadOnly)
+	{
+		ReleaseProfileLock();
+		bStorageReadOnly = true;
+		StorageWarning = OutpostHudLayout::GetLocalizedText(
+			TEXT("SaveReadOnlyNotice"),
+			TEXT("Save folder is read-only; playing offline without saving."));
+	}
+	else
 	{
 		bStorageReadOnly = false;
 		StorageWarning = FText::GetEmpty();
@@ -412,6 +421,17 @@ void UOutpostSaveSubsystem::ReleaseProfileLock()
 
 bool UOutpostSaveSubsystem::AcquireProfileLock(EOutpostProfileMode Mode)
 {
+	// Check read-only simulation FIRST before short-circuiting on any previously held lock handle!
+	if (bSimulateReadOnlyForTests)
+	{
+		ReleaseProfileLock();
+		bStorageReadOnly = true;
+		StorageWarning = OutpostHudLayout::GetLocalizedText(
+			TEXT("SaveReadOnlyNotice"),
+			TEXT("Save folder is read-only; playing offline without saving."));
+		return false;
+	}
+
 	const FString TargetLock = FPaths::ConvertRelativePathToFull(GetProfileLockFilePath(Mode));
 	if (ActiveProfileLockHandle.IsValid() && ActiveProfileLockPath == TargetLock)
 	{
@@ -419,15 +439,6 @@ bool UOutpostSaveSubsystem::AcquireProfileLock(EOutpostProfileMode Mode)
 		return true;
 	}
 	ReleaseProfileLock();
-
-	if (bSimulateReadOnlyForTests)
-	{
-		bStorageReadOnly = true;
-		StorageWarning = OutpostHudLayout::GetLocalizedText(
-			TEXT("SaveReadOnlyNotice"),
-			TEXT("Save folder is read-only; playing offline without saving."));
-		return false;
-	}
 
 	{
 		FScopeLock Lock(&GActiveLockRegistryMutex);
@@ -496,42 +507,88 @@ void UOutpostSaveSubsystem::SetActiveProfile(EOutpostProfileMode Mode)
 	LoadProfile(Mode);
 }
 
+bool UOutpostSaveSubsystem::TryLoadAndDeserializeSaveFile(
+	const FString& FilePath,
+	UOutpostSaveGame*& OutSave,
+	uint32& OutSchemaVersion,
+	FString& OutError)
+{
+	OutSave = nullptr;
+	OutSchemaVersion = 0;
+	OutError.Reset();
+
+	if (!IFileManager::Get().FileExists(*FilePath))
+	{
+		OutError = TEXT("File does not exist");
+		return false;
+	}
+	TArray<uint8> Bytes;
+	if (!FFileHelper::LoadFileToArray(Bytes, *FilePath))
+	{
+		OutError = TEXT("Failed to read file");
+		return false;
+	}
+	TArray<uint8> RawPayload;
+	if (!OutpostSaveStorage::UnwrapAndVerifyPayload(Bytes, OutSchemaVersion, RawPayload, &OutError))
+	{
+		return false;
+	}
+	USaveGame* LoadedBase = UGameplayStatics::LoadGameFromMemory(RawPayload);
+	OutSave = Cast<UOutpostSaveGame>(LoadedBase);
+	if (!OutSave)
+	{
+		OutError = TEXT("Envelope valid but USaveGame payload failed to deserialize");
+		return false;
+	}
+	return true;
+}
+
 bool UOutpostSaveSubsystem::LoadProfile(EOutpostProfileMode Mode)
 {
 	ActiveProfileMode = Mode;
 	bLastLoadRecoveredFromBackup = false;
 	bHasLoadedAnyProfile = true;
 
-	AcquireProfileLock(Mode);
+	const bool bGotLock = AcquireProfileLock(Mode);
+	// Profiles loaded while locked by another instance stay strictly read-only until explicitly reloaded with a lock!
+	bLoadedWhileLocked = !bGotLock && bProfileLockedByOtherInstance;
 
 	const FString FilePath = GetProfileFilePath(Mode);
+	const FString BakPath = FilePath + TEXT(".bak");
+	UOutpostSaveGame* Loaded = nullptr;
 	uint32 SchemaVersion = 0;
-	TArray<uint8> RawPayload;
-	FString Error;
-	if (OutpostSaveStorage::ReadVerifiedFileWithBackup(FilePath, SchemaVersion, RawPayload, bLastLoadRecoveredFromBackup, &Error))
+	FString PrimaryErr;
+
+	if (TryLoadAndDeserializeSaveFile(FilePath, Loaded, SchemaVersion, PrimaryErr))
 	{
-		USaveGame* LoadedBase = UGameplayStatics::LoadGameFromMemory(RawPayload);
-		if (UOutpostSaveGame* Loaded = Cast<UOutpostSaveGame>(LoadedBase))
-		{
-			Loaded->ProfileMode = Mode;
-			Loaded->SchemaVersion = SchemaVersion;
-			ActiveSave = Loaded;
-			if (bLastLoadRecoveredFromBackup)
-			{
-				UE_LOG(LogTemp, Warning, TEXT("outpost save: recovered %s profile from backup after primary file corruption"),
-					Mode == EOutpostProfileMode::Online ? TEXT("online") : TEXT("offline"));
-				// Repair corrupted primary file WITHOUT rotating it over the valid .bak!
-				WriteActiveProfileBytes(/*bRotateBackup=*/false);
-			}
-			return true;
-		}
-		UE_LOG(LogTemp, Warning, TEXT("outpost save: failed to deserialize %s profile, starting fresh"),
-			Mode == EOutpostProfileMode::Online ? TEXT("online") : TEXT("offline"));
+		Loaded->ProfileMode = Mode;
+		Loaded->SchemaVersion = SchemaVersion;
+		ActiveSave = Loaded;
+		return true;
 	}
-	else if (IFileManager::Get().FileExists(*FilePath) || IFileManager::Get().FileExists(*(FilePath + TEXT(".bak"))))
+
+	// Fall back to .bak BOTH when primary envelope is damaged AND when primary envelope is valid but payload cannot deserialize!
+	FString BakErr;
+	if (TryLoadAndDeserializeSaveFile(BakPath, Loaded, SchemaVersion, BakErr))
 	{
-		UE_LOG(LogTemp, Warning, TEXT("outpost save: could not verify %s profile (%s), starting fresh"),
-			Mode == EOutpostProfileMode::Online ? TEXT("online") : TEXT("offline"), *Error);
+		bLastLoadRecoveredFromBackup = true;
+		Loaded->ProfileMode = Mode;
+		Loaded->SchemaVersion = SchemaVersion;
+		ActiveSave = Loaded;
+		UE_LOG(LogTemp, Warning, TEXT("outpost save: recovered %s profile from backup (%s)"),
+			Mode == EOutpostProfileMode::Online ? TEXT("online") : TEXT("offline"), *PrimaryErr);
+		// Repair corrupted primary file WITHOUT rotating it over the valid .bak (and only if we own the lock).
+		if (!bLoadedWhileLocked)
+		{
+			WriteActiveProfileBytes(/*bRotateBackup=*/false);
+		}
+		return true;
+	}
+
+	if (IFileManager::Get().FileExists(*FilePath) || IFileManager::Get().FileExists(*BakPath))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("outpost save: could not verify/deserialize %s profile (%s; backup: %s), starting fresh"),
+			Mode == EOutpostProfileMode::Online ? TEXT("online") : TEXT("offline"), *PrimaryErr, *BakErr);
 	}
 
 	ActiveSave = NewObject<UOutpostSaveGame>(this);
@@ -549,6 +606,14 @@ bool UOutpostSaveSubsystem::WriteActiveProfileBytes(bool bRotateBackup)
 		StorageWarning = OutpostHudLayout::GetLocalizedText(
 			TEXT("SaveReadOnlyNotice"),
 			TEXT("Save folder is read-only; playing offline without saving."));
+		return false;
+	}
+	// Never overwrite a profile that was loaded while locked by another instance, even if the first instance exits later!
+	if (bLoadedWhileLocked)
+	{
+		StorageWarning = OutpostHudLayout::GetLocalizedText(
+			TEXT("SaveProfileLockedNotice"),
+			TEXT("Save profile is in use by another instance."));
 		return false;
 	}
 	if (!AcquireProfileLock(ActiveProfileMode))
@@ -609,10 +674,47 @@ bool UOutpostSaveSubsystem::HasSavedProfile(EOutpostProfileMode Mode) const
 
 bool UOutpostSaveSubsystem::DeleteProfile(EOutpostProfileMode Mode)
 {
+	if (bSimulateReadOnlyForTests)
+	{
+		return false;
+	}
+	if (Mode == ActiveProfileMode && bLoadedWhileLocked)
+	{
+		return false;
+	}
+	// Honor exclusive lock before deleting another instance's profile.
+	const FString TargetLock = FPaths::ConvertRelativePathToFull(GetProfileLockFilePath(Mode));
+	const bool bAlreadyOwnLock = ActiveProfileLockHandle.IsValid() && ActiveProfileLockPath == TargetLock;
+	TUniquePtr<IFileHandle> TempDeleteLock;
+	if (!bAlreadyOwnLock)
+	{
+		{
+			FScopeLock Lock(&GActiveLockRegistryMutex);
+			if (GActiveLockPaths.Contains(TargetLock))
+			{
+				return false;
+			}
+		}
+		IPlatformFile& PF = FPlatformFileManager::Get().GetPlatformFile();
+		const FString Dir = ResolveSaveDirectory();
+		PF.CreateDirectoryTree(*Dir);
+		IFileHandle* Handle = PF.OpenWrite(*TargetLock, false, false);
+		if (!Handle)
+		{
+			return false;
+		}
+		TempDeleteLock.Reset(Handle);
+	}
+
 	const FString FilePath = GetProfileFilePath(Mode);
 	IFileManager& FM = IFileManager::Get();
 	FM.Delete(*FilePath, false, true, true);
 	FM.Delete(*(FilePath + TEXT(".bak")), false, true, true);
+	if (TempDeleteLock.IsValid())
+	{
+		TempDeleteLock.Reset();
+		FM.Delete(*TargetLock, false, true, true);
+	}
 
 	if (ActiveProfileMode == Mode)
 	{
@@ -762,11 +864,11 @@ FString UOutpostSaveSubsystem::GetOrCreateClientKey()
 		}
 	}
 
-	// First launch (or damaged key file): generate a fresh 256-bit key and persist atomically.
-	// SECURITY: Never log CachedClientKey anywhere. If the folder is read-only, keep key in RAM and show a notice.
-	CachedClientKey = OutpostSaveStorage::GenerateRandomIdentityKey();
+	// First launch (or damaged key file): acquire an exclusive lock around identity key creation so two instances never race.
+	// SECURITY: Never log CachedClientKey anywhere. If the folder is read-only or locked, keep key in RAM and show a notice.
 	if (bSimulateReadOnlyForTests)
 	{
+		CachedClientKey = OutpostSaveStorage::GenerateRandomIdentityKey();
 		bStorageReadOnly = true;
 		StorageWarning = OutpostHudLayout::GetLocalizedText(
 			TEXT("SaveReadOnlyNotice"),
@@ -774,6 +876,72 @@ FString UOutpostSaveSubsystem::GetOrCreateClientKey()
 		return CachedClientKey;
 	}
 
+	const FString KeyLockPath = FPaths::ConvertRelativePathToFull(KeyPath + TEXT(".lock"));
+	IPlatformFile& PF = FPlatformFileManager::Get().GetPlatformFile();
+	PF.CreateDirectoryTree(*ResolveSaveDirectory());
+
+	bool bKeyLockHeldInProcess = false;
+	{
+		FScopeLock Lock(&GActiveLockRegistryMutex);
+		bKeyLockHeldInProcess = GActiveLockPaths.Contains(KeyLockPath);
+		if (!bKeyLockHeldInProcess)
+		{
+			GActiveLockPaths.Add(KeyLockPath);
+		}
+	}
+	TUniquePtr<IFileHandle> KeyLockHandle;
+	if (!bKeyLockHeldInProcess)
+	{
+		KeyLockHandle.Reset(PF.OpenWrite(*KeyLockPath, false, false));
+	}
+
+	if (!KeyLockHandle.IsValid())
+	{
+		if (!bKeyLockHeldInProcess)
+		{
+			FScopeLock Lock(&GActiveLockRegistryMutex);
+			GActiveLockPaths.Remove(KeyLockPath);
+		}
+		// Another instance is initializing the key or folder is read-only: re-read once, otherwise use session-only key without clobbering.
+		if (OutpostSaveStorage::ReadVerifiedFileWithBackup(KeyPath, SchemaVersion, RawPayload, bRecovered))
+		{
+			const FUTF8ToTCHAR Conv(reinterpret_cast<const ANSICHAR*>(RawPayload.GetData()), RawPayload.Num());
+			FString LoadedKey(Conv.Length(), Conv.Get());
+			LoadedKey.TrimStartAndEndInline();
+			if (OutpostSaveStorage::IsValidIdentityKeyFormat(LoadedKey))
+			{
+				CachedClientKey = MoveTemp(LoadedKey);
+				return CachedClientKey;
+			}
+		}
+		CachedClientKey = OutpostSaveStorage::GenerateRandomIdentityKey();
+		bStorageReadOnly = true;
+		StorageWarning = OutpostHudLayout::GetLocalizedText(
+			TEXT("SaveReadOnlyNotice"),
+			TEXT("Save folder is read-only; playing offline without saving."));
+		return CachedClientKey;
+	}
+
+	// Re-check after acquiring the key lock in case a sibling instance just finished writing it.
+	if (OutpostSaveStorage::ReadVerifiedFileWithBackup(KeyPath, SchemaVersion, RawPayload, bRecovered))
+	{
+		const FUTF8ToTCHAR Conv(reinterpret_cast<const ANSICHAR*>(RawPayload.GetData()), RawPayload.Num());
+		FString LoadedKey(Conv.Length(), Conv.Get());
+		LoadedKey.TrimStartAndEndInline();
+		if (OutpostSaveStorage::IsValidIdentityKeyFormat(LoadedKey))
+		{
+			CachedClientKey = MoveTemp(LoadedKey);
+			KeyLockHandle.Reset();
+			{
+				FScopeLock Lock(&GActiveLockRegistryMutex);
+				GActiveLockPaths.Remove(KeyLockPath);
+			}
+			IFileManager::Get().Delete(*KeyLockPath, false, true, true);
+			return CachedClientKey;
+		}
+	}
+
+	CachedClientKey = OutpostSaveStorage::GenerateRandomIdentityKey();
 	const FTCHARToUTF8 Utf8(*CachedClientKey);
 	TArray<uint8> KeyBytes;
 	KeyBytes.Append(reinterpret_cast<const uint8*>(Utf8.Get()), Utf8.Length());
@@ -789,5 +957,152 @@ FString UOutpostSaveSubsystem::GetOrCreateClientKey()
 			TEXT("Save folder is read-only; playing offline without saving."));
 		UE_LOG(LogTemp, Warning, TEXT("outpost save: identity key could not be persisted (%s); using session-only key"), *KeyErr);
 	}
+	KeyLockHandle.Reset();
+	{
+		FScopeLock Lock(&GActiveLockRegistryMutex);
+		GActiveLockPaths.Remove(KeyLockPath);
+	}
+	IFileManager::Get().Delete(*KeyLockPath, false, true, true);
 	return CachedClientKey;
+}
+
+FString UOutpostSaveSubsystem::DeriveSafePlayerStorageId(const FString& RawPlayerIdentity)
+{
+	FString Trimmed = RawPlayerIdentity.TrimStartAndEnd();
+	if (Trimmed.IsEmpty())
+	{
+		return FString();
+	}
+	// If already a 40-char lowercase SHA-1 public identity hash (never a 64-char secret key!), keep it directly.
+	if (Trimmed.Len() == 40)
+	{
+		bool bAllHex = true;
+		for (TCHAR Ch : Trimmed)
+		{
+			const bool bHex = (Ch >= TEXT('0') && Ch <= TEXT('9'))
+				|| (Ch >= TEXT('a') && Ch <= TEXT('f'))
+				|| (Ch >= TEXT('A') && Ch <= TEXT('F'));
+			if (!bHex)
+			{
+				bAllHex = false;
+				break;
+			}
+		}
+		if (bAllHex)
+		{
+			return Trimmed.ToLower();
+		}
+	}
+	// Hash any other input (including accidental raw keys or arbitrary test IDs) so raw secrets never appear in file names or logs.
+	return OutpostSaveStorage::ComputePublicIdentityHash(Trimmed);
+}
+
+FString UOutpostSaveSubsystem::GetServerPlayerProfileFilePath(const FString& PlayerIdentity) const
+{
+	const FString SafeId = DeriveSafePlayerStorageId(PlayerIdentity);
+	if (SafeId.IsEmpty())
+	{
+		return FString();
+	}
+	return ResolveSaveDirectory() / TEXT("Players") / FString::Printf(TEXT("Outpost_Player_%s.sav"), *SafeId);
+}
+
+bool UOutpostSaveSubsystem::SaveServerPlayerInventorySnapshot(const FString& PlayerIdentity, const FString& SnapshotJson, FString* OutError)
+{
+	const FString FilePath = GetServerPlayerProfileFilePath(PlayerIdentity);
+	if (FilePath.IsEmpty() || SnapshotJson.IsEmpty())
+	{
+		if (OutError) { *OutError = TEXT("Invalid player identity or empty inventory snapshot"); }
+		return false;
+	}
+	if (bSimulateReadOnlyForTests)
+	{
+		bStorageReadOnly = true;
+		StorageWarning = OutpostHudLayout::GetLocalizedText(
+			TEXT("SaveReadOnlyNotice"),
+			TEXT("Save folder is read-only; playing offline without saving."));
+		if (OutError) { *OutError = TEXT("Storage is read-only"); }
+		return false;
+	}
+
+	const FTCHARToUTF8 Utf8(*SnapshotJson);
+	TArray<uint8> Payload;
+	Payload.Append(reinterpret_cast<const uint8*>(Utf8.Get()), Utf8.Length());
+	TArray<uint8> Envelope;
+	OutpostSaveStorage::WrapPayload(UOutpostSaveGame::CurrentSchemaVersion, Payload, Envelope);
+
+	FString WriteErr;
+	if (!OutpostSaveStorage::WriteFileAtomicWithBackup(FilePath, Envelope, &WriteErr, true))
+	{
+		bStorageReadOnly = true;
+		StorageWarning = OutpostHudLayout::GetLocalizedText(
+			TEXT("SaveReadOnlyNotice"),
+			TEXT("Save folder is read-only; playing offline without saving."));
+		if (OutError) { *OutError = WriteErr; }
+		return false;
+	}
+	return true;
+}
+
+bool UOutpostSaveSubsystem::LoadServerPlayerInventorySnapshot(
+	const FString& PlayerIdentity,
+	FString& OutSnapshotJson,
+	bool& bOutFileExistedButCorrupt,
+	FString* OutError)
+{
+	OutSnapshotJson.Reset();
+	bOutFileExistedButCorrupt = false;
+	const FString FilePath = GetServerPlayerProfileFilePath(PlayerIdentity);
+	if (FilePath.IsEmpty())
+	{
+		if (OutError) { *OutError = TEXT("Invalid player identity"); }
+		return false;
+	}
+
+	IFileManager& FM = IFileManager::Get();
+	const bool bAnyFileExists = FM.FileExists(*FilePath) || FM.FileExists(*(FilePath + TEXT(".bak")));
+	uint32 SchemaVersion = 0;
+	TArray<uint8> RawPayload;
+	bool bRecovered = false;
+	FString ReadErr;
+	if (!OutpostSaveStorage::ReadVerifiedFileWithBackup(FilePath, SchemaVersion, RawPayload, bRecovered, &ReadErr))
+	{
+		bOutFileExistedButCorrupt = bAnyFileExists;
+		if (OutError) { *OutError = ReadErr; }
+		return false;
+	}
+
+	const FUTF8ToTCHAR Conv(reinterpret_cast<const ANSICHAR*>(RawPayload.GetData()), RawPayload.Num());
+	OutSnapshotJson = FString(Conv.Length(), Conv.Get());
+	if (bRecovered)
+	{
+		TArray<uint8> RepairedEnvelope;
+		OutpostSaveStorage::WrapPayload(SchemaVersion, RawPayload, RepairedEnvelope);
+		OutpostSaveStorage::WriteFileAtomicWithBackup(FilePath, RepairedEnvelope, nullptr, /*bRotateBackup=*/false);
+	}
+	return !OutSnapshotJson.IsEmpty();
+}
+
+bool UOutpostSaveSubsystem::QuarantineCorruptFile(const FString& FilePath, FString* OutQuarantinePath) const
+{
+	if (FilePath.IsEmpty() || bSimulateReadOnlyForTests)
+	{
+		return false;
+	}
+	IFileManager& FM = IFileManager::Get();
+	if (!FM.FileExists(*FilePath))
+	{
+		return false;
+	}
+	const FString Stamp = FDateTime::UtcNow().ToString(TEXT("%Y%m%d_%H%M%S"));
+	const FString QuarantinePath = FString::Printf(TEXT("%s.corrupt.%s"), *FilePath, *Stamp);
+	if (!FM.Move(*QuarantinePath, *FilePath, true, true, false, false))
+	{
+		return false;
+	}
+	if (OutQuarantinePath)
+	{
+		*OutQuarantinePath = QuarantinePath;
+	}
+	return true;
 }

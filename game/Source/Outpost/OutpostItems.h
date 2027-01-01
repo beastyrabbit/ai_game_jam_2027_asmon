@@ -111,6 +111,11 @@ struct FOutpostAttachedPart
 	UPROPERTY() EOutpostWeaponAttachSlot Slot = EOutpostWeaponAttachSlot::None;
 	UPROPERTY() int64 PartInstanceId = 0;
 	UPROPERTY() FName PartDefId = NAME_None;
+
+	bool operator==(const FOutpostAttachedPart& Other) const
+	{
+		return Slot == Other.Slot && PartInstanceId == Other.PartInstanceId && PartDefId == Other.PartDefId;
+	}
 };
 
 /** Static item template parsed from Content/Data/items.json (never hardcoded in C++). */
@@ -261,6 +266,29 @@ struct FOutpostItemInstance
 		}
 		return nullptr;
 	}
+
+	bool operator==(const FOutpostItemInstance& Other) const
+	{
+		return InstanceId == Other.InstanceId
+			&& DefId == Other.DefId
+			&& CustomName == Other.CustomName
+			&& Level == Other.Level
+			&& Soul == Other.Soul
+			&& AppliedSoulTier == Other.AppliedSoulTier
+			&& BonusStats == Other.BonusStats
+			&& PendingSoulChoices == Other.PendingSoulChoices
+			&& Attachments == Other.Attachments
+			&& InstalledArmorMods == Other.InstalledArmorMods
+			&& StackCount == Other.StackCount
+			&& ContainerId == Other.ContainerId
+			&& GridX == Other.GridX
+			&& GridY == Other.GridY
+			&& bRotated == Other.bRotated
+			&& bAutoCollect == Other.bAutoCollect
+			&& bIsNewLoot == Other.bIsNewLoot;
+	}
+
+	bool operator!=(const FOutpostItemInstance& Other) const { return !(*this == Other); }
 };
 
 /** Compact network payload replicated to other players: numeric visual IDs only, never bag contents. */
