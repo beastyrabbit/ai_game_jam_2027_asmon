@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 17:22 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -15,22 +15,120 @@ Stand 2027-01-01, Start der spielbezogenen Arbeit: 06:00 UTC.
 - Kern der Kirche: Nichts wird mit einer Seele geboren, sie wird durch Dienst verdient. Verfall ist Sünde.
 - Beim ersten Erleben nur Hype, beim genauen Hinsehen "oh, uff". Brutalität bleibt implizit.
 - Allein komplett durchspielbar, trotzdem spürt man andere Spieler.
+- Mehrspieler: echtes MMO mit Server und Client wie bei World of Warcraft, möglichst viele Spieler auf einer Karte, mehr als 40. Dungeons haben eine feste Gruppengröße.
 - Die Welt groß denken, für den Jam mit der Befreiung des Gebäudes anfangen.
+- Name des Spiels, **vorläufig**: **Down Comes Heaven**. Im Jam-Portal damit noch nichts festlegen.
+- Name der Kirche: **Cult of the First Engine**. Gewänder, Symbole und Sprache klar von Warhammer absetzen.
+- Erster Planet: Der Kult nennt ihn **Clemency** (Gnade). Sein alter Name **Orisune** steht in den Ruinen der Hochkultur.
+- Slogan: **"Why wait for Heaven? Enlist today."** Die Kirche wirbt ernst gemeint wie auf einem Rekrutierungsplakat.
+- Bildsprache: Das Titelbild ist ein düsteres Ölgemälde mit Lichtstrahlen und Flotte. Der gezeichnete Propagandaplakat-Stil bleibt für Plakate und Propaganda in der Spielwelt. Die Vietnamkrieg-Stimmung gilt nur für die Demo auf dem Dschungelplaneten. Keine einäugigen, albern wirkenden Helme.
+- Kurzname **DCH**. Zeichen: zwei Erkennungsmarken, eine intakt, eine gebrochen und mit Gold geflickt. Die Goldnaht kann als Zeichen des Cult wiederkehren.
+- Abzeichen: gestickte Missionspatches als Erfolge nach größeren Abschnitten, für den Demo-Abschluss und später je Planet. Gesperrte zeigen, was noch kommt, und zählen nicht zum Fortschritt der Demo. Kommt nach dem Kern.
+- Schießen: in Bewegung trifft man gut, Zielen macht mehr Schaden. Zwei Waffensätze, die Pistole hat unendlich Munition, die schwere Waffe gehört einem dauerhaft.
+- Waffen im Jam: Sturmgewehr, Maschinenpistole, Scharfschützengewehr, Schrotflinte, schweres Maschinengewehr und mehrere Pistolen. Die Maschinenpistole gehört zu einer Schurkenklasse.
+- Treffer: wuchtig, Kreaturen platzen auf, Flüssigkeit nie rot, bei Menschen nie Verletzungen. Mehr Blut erst nach dem Jam.
+- Seele ist die Seltenheitsstufe einer Waffe. Abschüsse lassen sie aufsteigen.
+- Höhepunkt: große Welle, dann das Nest mit der Brutmutter. Allein mit fünf KI-Begleitern oder zu sechst.
+- Demo-Region **The Lenience**, etwa 1,5 mal 1,5 Kilometer: Soft Landing, Post Relief (Outpost), Gratitude Road, The Restful Mire, Mount Courtesy, Under Relief (Nest). In der Ferne die Stadt Forbearance. Der Cult gibt schlimmen Orten freundliche Namen, die Soldaten sagen nur road, swamp und hill.
+- Offene, zusammenhängende Welt. Am Outpost gibt es Phasen, in der Gruppe gilt die des Gruppenleiters.
+- Story: Der Trupp ist sechs Leute Verstärkung für einen ganzen Planeten. Der Spieler heißt Spare und spricht nicht. In der großen Welle fällt Calder, sein Gewehr und sein Name gehen an den Nächsten. Im Nest begleitet einen der eigene Trupp.
+- Erste Maschine: Es gibt sie, sie wird angebetet, seit Tausenden von Jahren hat sie niemand gesehen.
+- Engine: Unreal 5.9, erst drei Wochen alt. Der Mac braucht dieselbe Version, bevor er das Projekt öffnet. Ein einziges, eigenständiges ZIP, kein Nachladen.
+- Die Waffe bestimmt die Klasse. Fähigkeiten kommen aus Skillpunkten, Tasten 1 bis 9 frei belegbar, dazu Waffenfähigkeit und Kombos. Ein großer Skilltree für alle, von außen nach innen.
+- Interface: zwei schlichte Entwürfe "Linie" (Voreinstellung) und "Leiste", dazu gemalte Anzeigen zum Mischen. Ein Schuss ist da oder weg, nichts schrumpft. Menüs gemalt. Keine Pause. Controller werden unterstützt.
+- Sprachausgabe Deutsch und Englisch, Untertitel zusätzlich in etwa 17 Sprachen.
+- Berufe im Jam: Bergbau, Engineering, Analyse mit Ausgrabungen.
+- **Reihenfolge:** Fähigkeiten, Skilltree, Berufe und die übrigen Gegner kommen erst nach dem fertigen Kern.
+- Ziel rund 100 Gegner, gebaut in Stufen. Aussehen nah an der Wirkung von Helldivers, aber eigene Entwürfe.
 
 ## Threads
 
 | Thema | Ordner | Stand |
 | --- | --- | --- |
-| Slogan | `slogan/` | gestartet |
-| Namensfindung | `name/` | gestartet |
-| Spieldetails | `spieldetails/` | gestartet |
-| Concept Art: Titel und Logo | `concept-art-titel/` | gestartet |
-| Technik und Engine | `technik/` | gestartet |
-| 3D-Modelle | | wartet auf Engine und Concept Art |
-| Implementierung | | wartet auf Engine und Spieldetails |
+| Slogan | `slogan/` | **Fertig, vom User entschieden** |
+| Namensfindung | `name/` | **Fertig**, Kirche und Planet benannt. Der Spielname bleibt vorläufig |
+| Spieldetails | `spieldetails/` | **Fertig**, vom User freigegeben. Zuletzt dazu: Räume der unteren Ebene und des Nests, Karte und Ortsnamen. Werte, Zeiten und Maße müssen durch Probespielen bestätigt werden |
+| Concept Art: Welt | `concept-art-welt/` | Stimmung und Formen vom User bestätigt: `03-innenhof.webp`, `10-dichter-hof.webp`, `14-nest.webp`, `17-sumpfland.webp`. Richtung für den Vorposten: `07-zentrale-stellung.webp`. Prüft gerade freie Modelle. Einzelvorlagen folgen nach der Karte |
+| Karte | `karte/` | Kern, Region und Teileliste fertig. Größe und Aufteilung der Spielwelt gefallen dem User (Insel 12 x 10 km, Demo 1,5 x 1,5 km). Die Spielerkarte und Minimap waren ihm zu hässlich und werden gerade gemalt |
+| Interface-Design | `interface/` | Kampfbildschirm und Menüs bestätigt. Figur und Tasche als einzelne Fenster mit neun Plätzen plus Waffen liegen beim User |
+| Story und Quests | `story/` | **Fertig**, vom User freigegeben: neun Hauptquests, neuer Pflichtteil H2b, 50 Nebenquests, 6 wiederholbare Aufträge, 8 Ereignisse. Gebaut werden zuerst nur die Hauptquests des Kerns und H2b |
+| Concept Art: Figuren und Gegner | `concept-art-figuren/` | Trupp, Läufer und Waffen von sechs klugen Völkern vorläufig bestätigt. Beim User: Wiederbelebungsstab statt Seilwinde für den Hirten. Danach Brutmutter und Tender Ovid |
+| Concept Art: Titel und Logo | `concept-art-titel/` | **Vorläufig fertig**, vom User bestätigt. Titelbild `relikt-dch.webp`, Schriftzug `titel-marken.png`, Spielsymbol `zeichen-11.png`, Abzeichen `clemency-4.webp`. Reinzeichnung nach den 3D-Modellen |
+| Wissen zu Bild- und Videogeneratoren | nur lokal | **Fertig**, Leitfaden an Concept Art gegeben |
+| 3D-Pflanzen | `pflanzen/` auf Branch `jam/pflanzen` | Dichte Sumpflandschaft 40 x 40 m und umgestürzter Baum A1, Commit f949141. Jetzt dunkle Baumschicht (08, 02, 09) und weniger bunte Farben |
+| Technik und Engine | `technik/` auf Branch `jam/technik` | **Unreal 5.9 ist gebaut, der Schießraum läuft**, auch über einen Server mit drei Bots und 150 ms Verzögerung. Jetzt kleine Ruckler und Licht |
+| 3D-Modelle | `modelle/` auf Branch `jam/modelle` | Läufer, Spucker, The Porter, Sturmgewehr, Dienstpistole und erste Fassung von Spare gebaut, Commit 2cd013a. Alles noch ohne Test in Unreal. Jetzt Grundkörper mit wechselbarer Rüstung |
+| 3D-Welt | `welt-modelle/` auf Branch `jam/welt` | Rohbau des Kerns, Innenhof, Cult-Teile und erste Fassung des Nests, Commit 68ab6b8. Nest spielbar aufgebaut, sieht aber noch zu sauber aus. Jetzt zweite Fassung, danach drei Zustände des Hofs und der Bulldozer |
+| Unreal-Funktionen nutzen | `technik/unreal-funktionen.md`, `technik/unreal-anleitungen.md` | fertig: Entscheidung je Funktion, Lizenzen, elf Aufträge U1 bis U11, Anleitungen aus 37 Videos |
+| Programmierung | Branch `jam/spiel` | Aufträge 2, 1 und 3 geschrieben, Commit 707832b, **nicht kompiliert**. 3 wird gegengelesen. Jetzt 6a Importtest, danach 5 Lasttest |
+
+## Nächste Schritte
+
+Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
+
+| Schritt | Voraussetzung | Stand |
+| --- | --- | --- |
+| 3D: Grundkörper und Spares Startrüstung in fünf Teilen | erste Fassung von Spare | **läuft** |
+| 3D: zweites Rüstungsset als Beweis für den Wechsel, danach acht weitere | Grundkörper, Entwürfe | danach |
+| U1 bis U3: Waffengriff, Oberflächen, Rüstungswechsel | Importtest 6a, Spare mit Grundkörper und zwei Sets | wartet auf Bau-PC und 3D-Modelle, danach Neon |
+| U4: MetaHuman-Kopf testen, zuerst Garrity | U3. Rohdaten der Köpfe nie ins öffentliche Repo und nie an Bildmodelle | wartet |
+| Bewegungen für Spare und NPCs | Generator in Unreal 5.9 (NVIDIA Kimodo, experimentell). Zugang bei Hugging Face zu Meta-Llama-3-8B-Instruct, Bau-PC frei | Lizenz laut Recherche in Ordnung, 12 GB Grafikspeicher reichen voraussichtlich. Wartet auf den Zugang durch den User und auf den Bau-PC. Waffengriff, Nachladen, Treffer und Sterben entstehen in Control Rig |
+| Läufer in Unreal importieren | Unreal ist gebaut, Hinweise in `modelle/stand.md` | wartet auf Unreal |
+| 3D: Spare und Trupp | Einzelansichten nach `trupp-06.png` | danach, Ansichten macht der 3D-Thread |
+| 3D: The Porter und Spucker, zweite Fassung | erste Fassung gebaut | nach den Rüstungen. Porter braucht wuchtigere Beine, geschichtete Platten und ein richtiges Gesicht wie auf der Vorlage |
+| 3D: Hirte und Schütze | Entwurf des Hirten | Annahme von Main: Im Kern zuerst das Krötenvolk, der Schütze steht in `volk-waffen-01.webp`. Kommt nach The Porter |
+| 3D: Baukasten für Landedeck, Post Relief und Nest | Bilder bestätigt, Maße aus `raeume.md` | **läuft** |
+| U6 und U7: Wald mit PCG, Wind, Durchlaufen, Schwebewesen | graue Räume laufen, Pflanzen in Endqualität, Vorgaben in `concept-art-welt/3d/arten/bewegung.md` | wartet auf den Bau-PC |
+| U5, U8 bis U11: Käferfüße, Licht, Ton, Masse, Editorhilfe | siehe `technik/unreal-funktionen.md` | danach |
+| 3D: Bulldozer und Baumsturz | keine Bildvorlage nötig | Baumsturz gebaut, Bewegung in Unreal offen. Bulldozer bei 3D-Welt nach dem Nest |
+| 3D: Pflanzenbaukasten | Schirmbaum und Segelstaude gefallen dem User | **läuft**. Wie viele Arten in den Platz passen, wird gemessen |
+| Aufträge 1, 2, 3, 5, 6a: Packen, graue Räume, Laufwege, Lasttest, Importtest | Engine gebaut, Bau-PC frei | 1, 2 und 3 geschrieben, 6a in Arbeit. Kompilieren wartet auf den Bau-PC |
+| Pflanzen in Unreal vergleichen: fertiges Modell gegen Bausteinliste | Auftrag 6a, Testpaket auf `jam/pflanzen`, Commit aba64b1 | wartet auf den Bau-PC |
+| Schießraum spielen | Unreal ist gebaut | läuft, letzte Korrekturen. Technik meldet, wie der User ihn startet |
+| Gegnerverhalten und Waffen, Aufträge 4 und 6 | Schießraum gefällt dem User | wartet auf den Schießraum |
+| Lebendige Welt: Bulldozer, Arbeitsszenen, Patrouillen | Räume und Schießen stimmen, KI-Begleiter für Patrouillen | geplant in `spieldetails/lebendige-welt.md` |
+| Interface in Unreal: zuerst "Linie" und Hauptmenü | Entwurf bestätigt, Engine gebaut | wartet auf die Engine, danach Neon |
+| Texte auf Deutsch, danach weitere Sprachen | Texte des Kerns haben sich im Spiel bewährt | später. 17 Sprachen, Prüfung durch Menschen nötig |
+| Stimmen, Musik, Geräusche | Texte sind fertig. Musik und Stimmen brauchen ein bezahltes Werkzeug | später, Platzhalter reichen |
+| Trailer | spielbarer Kern | später |
 
 ## Offen
 
-- Engine, Mehrspieler und Hosting. Neu erlaubt ist auch ein auf Spawn gehostetes Spiel.
+- Spielerzahl je Kartenkopie: erstes Ziel 100, keine feste Grenze. Die Testszene misst es, Stichtag 2027-01-07. Scheitert sie, ist Godot der Rückweg.
+- Zielhilfe mit Controller: Main übernimmt den Vorschlag "leicht". Das Fadenkreuz wird über Gegnern nur langsamer, es zielt nie selbst. Abschaltbar.
+- Ton: Zwei Sprachfassungen und die Musik teilen sich geplante 40 MB. Nach bisheriger Schätzung braucht die Sprache doppelt rund 6 MB, das passt.
+- Landschaft: Sumpfwald mit wenig offenem Wasser, gelbe Schirmbäume, rote Segelblätter, türkise und violette Gewächse, zwei Sonnen in Gelb und Pink. Der Blick vom Dach geht nach Süden über den Sumpf zum toten Baum und zur Stadt Forbearance im Südsüdwesten. Kein Schiffswrack, Safe Arrival erkennt man an drei Anflugringen. Maßgeblich ist `karte/karte.md`.
+- Innenhof: Raum gefällt dem User. Licht soll klarer werden, die Ringe der Maschine sollen sich langsam drehen. Beides ist beauftragt.
+- Platz: Die Welt braucht nach Schätzung 40 bis 65 MB für Hof, Cult, Nest und Bulldozer, dazu bis zu 20 MB Pflanzen. Geplant sind 120 MB. Echte Werte kommen erst mit dem gepackten Spiel.
+- Große Welle: Übergabe von Patience startet mit der Ankunft am Schrein, das Signal für die Südmauer erst am inneren Südausgang. So kommt niemand zu spät. Annahme bis zum Spieltest.
+- Ankunft: Der User will keinen Krater, sondern einen Militärposten. Annahme von Main: ein altes, verlassenes Landedeck des Cult, auf dem die Kapsel hart aufschlägt. So bleibt die Story gültig.
+- Spielzeit: Der Kern muss früh gemessen werden, auch mit jemandem, der ihn nicht kennt. Mitglieder des Jam-Discords dürfen dafür nicht gefragt werden.
+- Hosting: Ein Mietserver für etwa 30 Euro im Monat ist vom User für ein bis zwei Monate genehmigt. Bestellt wird erst, wenn er gebraucht wird. Standort und Laufzeit nach dem Jam sind offen.
+- Abstand zu Warhammer: Die großen Schulterplatten, der hohe Kragen und der Held ohne Helm auf dem Titelbild erinnern an Space Marines. Beim Abgleich mit den 3D-Modellen Umriss und Schultern deutlicher eigenständig machen.
+- Rüstungen: Grundkörper mit einzeln wechselbaren Teilen, zehn eigenständige Sets **schon in der Demo**, nicht alle in Weiß und Rot. Aufbau in `spieldetails/ruestungen.md`. Ideen in `trupp-04.png`. Die geplanten 35 MB für Spieler, Waffen und Begleiter reichen dafür voraussichtlich nicht, gemessen wird am ersten Set.
+- Repo: GitHub gibt 10 GiB LFS-Speicher und 10 GiB Datenverkehr im Monat kostenlos. Nur geprüfte Fassungen einchecken. Kein GitHub-Runner auf privaten Rechnern.
+- Animationen: Eine gute Quelle für Gewehr-Animationen fehlt noch. Das Game Animation Sample von Epic trägt den Hinweis "Allows usage with AI: No" und wird ohne Klärung nicht benutzt.
+- Was passiert, wenn der Spielserver ausfällt? Das Spiel muss allein spielbar und für die Organisatoren prüfbar bleiben.
+- **Regeln am 2027-01-01 geändert**, siehe `docs/rule-changes-2027-01-01.md`: mindestens 15 Minuten Spielzeit, Trailer höchstens 60 Sekunden, spielbar ohne eigenes Konto und ohne Zusatzinstallation.
 - Endgültige Teilnahmebedingungen sind noch nicht veröffentlicht.
-- Wie offen Gewalt gezeigt werden darf, damit das Spiel streamtauglich bleibt.
+- Gewalt: Die Jam-Seite verbietet Blut nicht ausdrücklich, verlangt aber "suitable for livestreaming". Eine Altersgrenze auf YouTube würde dem Trailer schaden.
+- Schwere Waffe "Patience": Main übernimmt den Vorschlag, dass sie mit kleiner Seele startet und durch Abschüsse aufwacht. Der User kann das ändern.
+- Name: Der User hat am 2027-01-01 bei TMview nach "Down Comes Heaven" gesucht und nichts gefunden. Das ist keine Rechtsberatung. Vor der Anmeldung im Jam-Portal fehlt noch seine endgültige Bestätigung.
+- Slogan: keine Markenprüfung, nur kurze Websuche. "Why wait for Heaven" ist der Titel zweier Lieder.
+- Satz für die Spielbeschreibung: nur ein Entwurf, siehe `slogan/ergebnis.md`.
+- Technische Leitplanken, vorläufig bis zur Engine-Entscheidung, geplant und nicht gemessen: Gegner einer Familie teilen sich Bildersatz, Skelett und Animationen. Die Welt entsteht aus einem Baukasten. Vertonung und Musik zusammen höchstens 40 MB. Bodenangriffe warnen ab etwa einer Sekunde vorher. Der ganze Beitrag muss in 512 MiB passen.
+- Nicht benutzen, Lizenz schließt die EU aus: MiniMax H3 mit eigenen Modelldateien, Hunyuan3D 2.1.
+- Trailer: Propagandaspots zuerst aus eigenen Plakaten in bewegten Ebenen testen.
+- Bildmodell: GPT Image 2.6 Sunburst, fest eingestellt, damit der Stil gleich bleibt. Bis zu fünf Referenzbilder möglich. Ein Bild hat höchstens etwa 1,57 Millionen Pixel, für 4K muss vergrößert oder nachgezeichnet werden. 
+
+## Später: Werkzeuge mit Kosten
+
+Vorgabe des Users: erst mit einfachen Mitteln möglichst weit kommen. Main fragt erst, wenn es ohne eine Lizenz wirklich nicht weitergeht, dann mit Grund und Preis. Gekauft wird nur nach seiner Freigabe.
+
+| To-do | Auslöser | Bis dahin |
+| --- | --- | --- |
+| Suno, bezahlter Plan | Militärsong und weitere Songs werden gebaut. Der User rechnet fest damit | Eigene oder frei lizenzierte Platzhalter. Keine Gratis-Songs von Suno, die sind nur privat erlaubt |
+| Videomodell | Landung oder Marsch im Trailer gehen mit Plakaten und Spielaufnahmen nicht gut genug | Plakate in bewegten Ebenen, Aufnahmen aus dem Spiel |
+| 3D-Generator (Tripo oder Meshy) | Engine steht fest und einfache Wege reichen nicht | Blender mit Agent, einfache Modelle |
+| Stimmen | Texte der Hauptgeschichte sind fertig | Untertitel |
+| Direkter OpenAI-Zugang | Bilder sind auch nach dem Vergrößern zu klein | vorhandener Zugang |

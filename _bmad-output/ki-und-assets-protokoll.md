@@ -7,9 +7,43 @@ Grundlage für die öffentlichen Angaben im Beitrag. Die Fachthreads führen eig
 | Seit | Werkzeug und Modell | Wofür | Ergebnis im Spiel |
 | --- | --- | --- | --- |
 | 2026-12-31 | Claude Code (Claude Opus 5.6) | Moderation des breiten Brainstormings vor dem Start, Regelrecherche, Projektorganisation | nein |
+| 2027-01-01 | Claude Code (Claude Opus 5.6) | Fachthreads für Slogan, Name, Spieldetails und Technik, dazu Koordination | noch offen |
+| 2027-01-01 | Google Antigravity (Gemini Neon, Carbon, Helium, Hydrogen) | Slogan-Vorschläge. Der gewählte Slogan geht auf einen Vorschlag von Gemini Neon zurück | ja, Slogan |
+| 2027-01-01 | Claude Code (Claude Opus 5.6) | Ende des gewählten Slogans, Auswahl | ja, Slogan |
+| 2027-01-01 | OpenAI Codex (GPT 6.3 Astra), Claude Code (Claude Fable 5.2) | weitere Slogan-Vorschläge | nein |
+| 2027-01-01 | OpenAI Codex (gpt-6.3-astra) | Bildideen und Prüfung der Concept Art | noch offen |
+| 2027-01-01 | GPT Image 2 (gpt-image-2) | Vier Concept-Art-Entwürfe für das Titelbild | noch offen |
+| 2027-01-01 | OpenAI Codex (GPT 6.2 Sol) | Namensvorschläge. Der vorläufige Spielname stammt von hier | ja, Name (vorläufig) |
+| 2027-01-01 | OpenAI Codex (GPT 6.3 Astra), Google Antigravity (Gemini Neon, Hydrogen, Helium), Claude Code (Claude Opus 5.6) | weitere Namensvorschläge, Bewertung und Websuche | nein |
+| 2027-01-01 | Claude Code (Claude Opus 5.6) | Recherche zu Bild-, 3D-, Video- und Tonwerkzeugen | nein |
+| 2027-01-01 | Claude Code (Claude Opus 5.6) | Name der Kirche | ja, Name der Kirche |
+| 2027-01-01 | Claude Code (Claude Opus 5.6) | Namen des ersten Planeten | ja, Clemency und Orisune |
+| 2027-01-01 | GPT Image 2.6 Sunburst (gpt-image-2.6-sunburst) | Titelbild, Schriftzug, Erkennungsmarken, Spielsymbol und Abzeichen | ja, vorläufig |
+| 2027-01-01 | OpenAI Codex (gpt-6.3-astra) mit Pillow | Ideen, Bildanweisungen, Bearbeitung und Montage von Titelbild und Logo | ja, vorläufig |
+| 2027-01-01 | Claude Code (Claude Opus 5.6) mit Websuche | Game-Design, Gerüst für Story und Quests, Recherche zu Gegnern und Tabula Rasa | ja, Design und Texte |
+| 2027-01-01 | Claude Code (Claude Opus 5.6) mit Websuche | Story, Figuren, Namen, Quests und Dialoge | ja, Texte |
+| 2027-01-01 | Claude Code (Claude Opus 5.6), OpenAI Codex (GPT 6.3 Astra), Google Antigravity (Gemini Neon) | Recherche und Beratung zu Engine, Mehrspieler und Hosting | nein |
+| 2027-01-01 | OpenAI Codex (gpt-6.3-astra) mit Pillow, GPT Image 2.6 Sunburst (gpt-image-2.6-sunburst) | Entwürfe für den Trupp und die Startausrüstung | ja, als Vorlage |
+| 2027-01-01 | Claude Code (Claude Opus 5.6) | Programmcode für den ersten Schießraum in Unreal und ein Skript, das einfache Platzhaltergeräusche erzeugt | ja, vorläufig |
+| 2027-01-01 | OpenAI Codex (gpt-6.3-astra) mit Pillow, GPT Image 2.6 Sunburst (gpt-image-2.6-sunburst) | Entwürfe für Gegner, Outpost und Nest | ja, als Vorlage |
+| 2027-01-01 | Claude Code (Claude Opus 5.6) mit Blender 5.3.1 | Graue Räume für die Testszene, per Skript erzeugt | ja, als Grundlage |
+| 2027-01-01 | OpenAI Codex (gpt-6.3-astra) mit Blender 5.3.1 | Aufzug in den grauen Räumen, danach Baukasten der Welt | ja, als Grundlage |
+| 2027-01-01 | Claude Code (Claude Opus 5.6) mit Blender 5.2.1 | Läufer A1 mit Oberflächen und Bewegungen, erste Grundform der Waffen | ja, Läufer vorläufig |
+| 2027-01-01 | OpenAI Codex (gpt-6.3-astra), Claude Code (Claude Opus 5.6) nur zum Sichten | Karte des Kerns und Teileliste | ja, als Grundlage |
+| 2027-01-01 | Claude Code (Claude Opus 5.6, Claude Fable 5.2), GPT Image 2.6 Sunburst, Council mit GPT 6.3 Astra und Gemini 4 Neon | Entwurf von Kampfbildschirm und Menüs, gemalte Anzeigen und Rahmen, Übersetzung der Menüwörter | ja, als Vorlage |
+| 2027-01-01 | OpenAI Codex (gpt-6.3-astra) mit Blender | Sturmgewehr, Dienstpistole, Innenhof der Hochkultur, Pflanzen | ja, vorläufig |
+| 2027-01-01 | Google Antigravity (Gemini 4 Neon) | Programmcode: Laden der Räume, Sperren, Prüfskripte | ja, vorläufig |
+| 2027-01-01 | OpenAI Codex (gpt-6.3-astra) | Gegenprüfung des Programmcodes | nein, nur Prüfung |
+| 2027-01-01 | OpenAI Codex (gpt-6.3-astra), YouTube mit Gemini, Context7 | Recherche zu Unreal 5.9, Lizenzen und Videoanleitungen | nein, nur Recherche |
 
 ## Fremde Assets, Code und Werkzeuge
 
 | Seit | Name | Quelle | Lizenz | Wofür | Im Spiel enthalten |
 | --- | --- | --- | --- | --- | --- |
 | 2026-12-31 | BMad Method 7.3.0 | github.com/bmad-code-org/BMAD-METHOD | MIT | Arbeitsabläufe für Agents | nein |
+| 2027-01-01 | SmallFlame01, Unity Technologies | unity.com/blog/engine-platform/free-vfx-image-sequences-flipbooks | CC0 1.0 | Flamme in den gemalten Anzeigen | geplant |
+| 2027-01-01 | Rokkitt, Libre Franklin, Noto Sans samt Thai, SC, TC, JP, KR | github.com/google/fonts | SIL OFL 1.1, Lizenztext mitliefern | Schriften im Interface | geplant |
+| 2027-01-01 | Martian Mono, Marcellus, Alegreya Sans | github.com/google/fonts | SIL OFL 1.1 | nur verworfene Entwürfe | nein |
+| 2027-01-01 | Bark Willow (Dimitrios Savva, Dario Barresi), Forest Floor (eye-candy.xyz), Rock Face 03 (Dario Barresi, Rico Cilliers) | polyhaven.com | CC0 1.0 | Oberflächen für Rinde, Boden und Stein, bearbeitet | geplant |
+| 2027-01-01 | Metal 063 (Lennart Demes) | ambientcg.com | CC0 1.0 | Panzerstahl und abgeriebene Kanten, bearbeitet | geplant |
+| 2027-01-01 | Rust Coarse 01, Concrete Floor Worn 001 (Dimitrios Savva, Rico Cilliers), Denim Fabric 04 (colormass, Rico Cilliers), Dry Mud Field 001 (Rob Tuytel, Rico Cilliers) | polyhaven.com | CC0 1.0 | Rost, Stein, Stoff und Schmutz, bearbeitet | geplant |

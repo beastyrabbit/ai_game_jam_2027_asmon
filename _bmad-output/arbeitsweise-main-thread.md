@@ -1,13 +1,15 @@
 # Arbeitsweise: Main-Thread und Fachthreads
 
-Stand 2027-01-01. Interne Kennungen und Maschinendaten stehen nur lokal.
+Stand 2027-01-01, 16:50 Uhr. Interne Kennungen und Maschinendaten stehen nur lokal.
 
 ## Rollen
 
 - **Main** bleibt bis zum Ende des Jams offen. Main startet Threads, sammelt Ergebnisse, löst Widersprüche und hält den Stand in `main-status.md` fest.
 - **Fachthreads mit dem User** klären je ein Thema. Der User diskutiert dort direkt und entscheidet, wann es fertig ist.
 - **Arbeitsthreads ohne User** (vor allem Implementierung) steuert und schließt Main selbst.
-- **Subagents** arbeiten einem Thread zu, zum Beispiel mehrere Gemini-Modelle für unabhängige Vorschläge.
+- **Nur Main startet Threads.** Braucht ein Thema einen eigenen Thread, schickt der Fachthread Main einen fertigen Auftrag. Main startet ihn und legt ihn in die Projektgruppe, damit der User ihn in seiner Liste sieht. Das gilt auch, wenn der User im Fachthread nach einem eigenen Thread fragt. [Vorgabe des Users, 2027-01-01]
+- **Entwurf und Umsetzung macht der Fachthread selbst**, nicht über Helfer, die als eigene Threads erscheinen.
+- **Kurze Zuarbeit** bleibt erlaubt: unabhängige Vorschläge, Gegenprüfung, Council oder Recherche durch andere Modelle. Das Ergebnis steht immer im Fachthread, der User muss dafür nie woanders hinschauen.
 
 ## Übergabe
 
@@ -18,6 +20,46 @@ Stand 2027-01-01. Interne Kennungen und Maschinendaten stehen nur lokal.
 5. Main prüft die Dateien, trägt den Stand ein, committet und settelt den Thread.
 
 Ohne Freigabe des Users gilt ein Fachthread nicht als fertig.
+
+## Keine Zeit verlieren
+
+Vorgabe des Users vom 2027-01-01: Ist etwas fertig, beginnt der nächste Schritt sofort.
+
+- **Main startet Folgearbeit selbst**, sobald ihre Voraussetzungen erfüllt sind, und fragt dafür nicht nach. Gefragt wird nur bei Kosten, neuen Konten, Veröffentlichungen und echten Richtungsentscheidungen.
+- **Einzelne fertige Teile reichen.** Die Umsetzung wartet nicht auf das ganze Thema. Ein bestätigter Gegner geht sofort an die 3D-Modelle, auch wenn andere noch offen sind.
+- **Offene Fragen halten nur das auf, was von ihnen abhängt.** Alles andere läuft mit einer notierten Annahme weiter.
+- Nach jeder Übergabe und bei jeder Kontrolle geht Main die Tabelle "Nächste Schritte" in `main-status.md` durch, startet alles Freie und trägt den Grund ein, wenn etwas wartet.
+- **Gespräche haben Vorrang.** Spricht der User in einem Fachthread, bekommt dieser keine Umsetzungsarbeit dazwischen. Die geht in einen eigenen Arbeitsthread, und der Fachthread bleibt offen.
+
+## Qualität und Bordmittel
+
+Vorgaben des Users vom 2027-01-01:
+
+- **Qualität vor Menge bei 3D.** Die Modelle müssen den Detailgrad der gemalten Vorlagen erreichen. Jedes Modell wird in der Nahaufnahme neben der Vorlage geprüft, bevor das nächste beginnt.
+- **Die Welt bewegt sich.** Pflanzen, Stoffe, Kapseln und Schwebewesen leben auch ohne den Spieler und reagieren auf ihn.
+- **Zuerst Unreal, dann selbst bauen.** Gibt es ein passendes Werkzeug in Unreal und erlaubt die Lizenz es, wird es benutzt.
+
+## Wer macht was
+
+Vorgabe des Users vom 2027-01-01: Claude sparsam einsetzen und die Arbeit auf mehrere Modelle verteilen.
+
+| Arbeit | Modell | Stufe |
+| --- | --- | --- |
+| 3D-Modelle, Welt, Bäume, Gegner | GPT 6.3 Astra | High, für einfache Teile Medium |
+| Concept Art, Karte, Teilelisten | GPT 6.3 Astra | Medium bis High |
+| Programmieren nach klarem Auftrag | Gemini 4 Neon | High |
+| Gegenprüfung von Code | GPT 6.3 Astra | High |
+| Main, schwierige Technik, Gespräche zu Gestaltung und Story | Claude Opus | so wenig wie möglich |
+
+- Neue Threads starten nach dieser Tabelle. Claude ist nicht mehr die Voreinstellung.
+- Laufende Claude-Threads stellt Main an einem sauberen Haltepunkt um, der Thread selbst bleibt derselbe.
+- Main liest bei Kontrollen nur Threads, in denen sich etwas geändert hat, und nur die letzten Nachrichten.
+- Reicht ein Modell für eine Aufgabe nicht, wechselt Main es und notiert den Grund.
+
+## Nichts geht verloren
+
+- Jede Antwort an einen Thread schickt Main als eigene Nachricht, nicht nur als Text im Main-Thread.
+- Ein Ergebnis gilt erst, wenn es in einer Datei steht. Der Thread schreibt es auf, Main prüft das bei der nächsten Kontrolle.
 
 ## Dateien
 

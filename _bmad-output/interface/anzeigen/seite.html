@@ -1,0 +1,14 @@
+<div class="dch">
+  <form class="dch-wahl" id="w1">
+    <button type="button" id="feuer">Feuern, gedrückt halten</button><button type="button" id="treffer">Treffer einstecken</button>
+    <label class="dch-sel">Magazin<select name="mag"><option>5</option><option selected>30</option><option>120</option><option>300</option></select></label>
+    <label class="dch-check"><input type="checkbox" name="auto" checked>Von selbst abspielen</label>
+  </form>
+  <div class="vier"><figure><canvas data-k="zeichen" width="420" height="440"></canvas><figcaption>Leben: Zeichen</figcaption></figure><figure><canvas data-k="laterne" width="420" height="440"></canvas><figcaption>Leben: Laterne</figcaption></figure><figure><canvas data-k="kammer" width="420" height="440"></canvas><figcaption>Munition: Glutkammer</figcaption></figure><figure><canvas data-k="turbine" width="420" height="440"></canvas><figcaption>Munition: Turbine</figcaption></figure></div>
+  <div class="dch-wahl">
+    <label class="dch-sel">Leben im Spielbild<select form="w1" name="leben"><option value="zeichen">Zeichen</option><option value="laterne">Laterne</option></select></label>
+    <label class="dch-sel">Munition im Spielbild<select form="w1" name="muni"><option value="kammer">Glutkammer</option><option value="turbine">Turbine</option></select></label>
+    <label class="dch-sel">Platz<select form="w1" name="platz"><option value="figur">An der Figur</option><option value="schirm">Unten am Bildschirm</option></select></label>
+    <label class="dch-sel">Ort<select form="w1" name="ort"><option value="nest">Nest</option><option value="dschungel">Dschungel</option></select></label></div>
+  <canvas class="welt" width="1456" height="819" role="img" aria-label="Die gewählten Anzeigen im Spielbild"></canvas>
+</div>

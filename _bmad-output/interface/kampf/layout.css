@@ -1,0 +1,176 @@
+/* Gemeinsamer Aufbau: Ort und Größe jedes Blocks bei 1920 x 1080.
+   Keine Farben, keine Schrift, kein Material. Das steht in stil-a/b/c.css. */
+.stage{position:relative;width:1920px;height:1080px;overflow:hidden;background:#222 center/cover no-repeat;
+  font-size:18px;line-height:1.2;text-align:left;user-select:none;-webkit-user-select:none;cursor:default;
+  font-variant-numeric:lining-nums tabular-nums;-webkit-font-smoothing:antialiased;text-rendering:geometricPrecision}
+.stage *,.stage *::before,.stage *::after{box-sizing:border-box;margin:0;padding:0}
+.stage i,.stage em,.stage s,.stage b{font-style:normal;font-weight:inherit;text-decoration:none}
+.stage [data-el]{position:absolute}
+.stage .ic{display:block;width:100%;height:100%;fill:currentColor}
+.stage[data-scene="dschungel"]{background-image:var(--bg-dschungel)}
+.stage[data-scene="nest"]{background-image:var(--bg-nest)}
+.stage[data-later="off"] [data-phase="later"]{display:none}
+
+/* Ziffern: feste Breite je Ziffer */
+.z{white-space:nowrap}
+.z b{display:inline-block;width:var(--dw,.6em);text-align:center}
+.z s{display:inline-block}
+
+/* Balken: --v von 0 bis 1 */
+.bar{position:relative;display:block;height:8px}
+.bar .fill{position:absolute;left:0;top:0;bottom:0;width:calc(var(--v)*100%)}
+.bar .end{position:absolute;top:0;bottom:0;left:calc(var(--v)*100%)}
+
+/* ---- oben links: Zustände ---- */
+[data-el="status"]{left:32px;top:32px;display:flex;gap:10px}
+.fx{position:relative;width:60px}
+.fx .fxshape{width:60px;height:60px}
+.fx .fxglyph{position:absolute;left:15px;width:30px;height:30px}
+.fx[data-kind="good"] .fxglyph{top:21px}
+.fx[data-kind="bad"] .fxglyph{top:9px}
+.fx .fxt{display:block;text-align:center;margin-top:4px;font-size:18px}
+
+/* ---- links: Trupp ---- */
+[data-el="squad"]{left:32px;top:318px;width:212px;display:flex;flex-direction:column;gap:4px}
+.mate{position:relative;height:32px;display:flex;align-items:center;gap:10px;padding:0 10px}
+.mate .mname{flex:0 0 86px;font-size:18px;white-space:nowrap}
+.mate .bar{flex:1}
+.mate .mdown{flex:1;font-size:16px}
+
+/* ---- unten links: Chat ---- */
+[data-el="chat"]{left:32px;bottom:32px;width:fit-content;max-width:500px}
+[data-el="chat"] p{font-size:18px;line-height:26px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ---- unten Mitte ---- */
+[data-el="health"]{left:640px;top:866px;width:468px;height:48px;display:flex;align-items:center;gap:12px}
+[data-el="health"] .hp{font-size:40px;line-height:1;flex:0 0 auto}
+[data-el="health"] .bar{flex:1;height:16px}
+[data-el="health"] .hpmax{font-size:18px;flex:0 0 auto}
+[data-el="dodge"]{left:1120px;top:866px;width:160px;height:48px;display:flex;align-items:center;justify-content:flex-end;gap:8px}
+[data-el="dodge"] .dglyph{width:26px;height:26px;flex:0 0 26px}
+[data-el="dodge"] .pips{display:flex;gap:6px}
+[data-el="dodge"] .pip{position:relative;display:block;width:22px;height:22px}
+[data-el="dodge"] .pip i{position:absolute;inset:0}
+[data-el="dodge"] .key{font-size:16px}
+
+[data-el="abilities"]{left:640px;top:944px;width:640px;height:64px;display:flex;gap:8px}
+.combo{position:relative;display:flex;width:208px}
+.free{display:flex;gap:8px}
+.wability{position:relative;width:64px}
+.slot{position:relative;flex:0 0 64px;width:64px;height:64px}
+.slot .pl{position:absolute;inset:0}
+.slot .glyph{position:absolute;left:10px;top:10px;width:44px;height:44px}
+.slot .key{position:absolute;left:0;top:0;min-width:22px;height:22px;font-size:18px;line-height:22px;text-align:center;z-index:3}
+.slot .mark{position:absolute;right:3px;bottom:3px;width:18px;height:18px;z-index:3}
+.slot .cd{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:30px;z-index:2}
+.slot .cd.pct{font-size:22px}
+.slot .wipe{position:absolute;left:0;right:0;top:0;height:calc(var(--p)*100%);z-index:1}
+.slot .flag{position:absolute;left:50%;top:-22px;transform:translateX(-50%);font-size:16px;line-height:18px;white-space:nowrap;z-index:4}
+.slot .pulse{position:absolute;inset:-4px;pointer-events:none}
+.slot[data-state="next"]{transform:translateY(-8px)}
+.link{position:relative;flex:0 0 8px;width:8px;height:64px}
+.link i{position:absolute;left:-5px;right:-5px;top:26px;height:12px;z-index:2}
+.charges{position:absolute;left:0;right:0;top:-20px;height:16px;display:flex;flex-direction:row-reverse;justify-content:center;gap:5px}
+.charge{display:block;width:16px;height:16px}
+
+[data-el="xp"]{left:640px;top:1026px;width:640px;height:22px;display:flex;align-items:center;gap:12px}
+[data-el="xp"] .lvl{font-size:16px;white-space:nowrap}
+[data-el="xp"] .bar{flex:1;height:6px}
+
+/* ---- unten rechts ---- */
+[data-el="loot"]{right:32px;top:800px;font-size:18px;line-height:26px;white-space:nowrap}
+[data-el="ammo"]{right:32px;top:838px;width:330px;height:86px;display:flex;align-items:flex-end;justify-content:flex-end;gap:6px}
+[data-el="ammo"] .mag{font-size:84px;line-height:.86}
+[data-el="ammo"] .magmax{font-size:26px;line-height:1;padding-bottom:6px;white-space:nowrap}
+[data-el="ammo"] .reserve{display:flex;flex-direction:column;align-items:flex-end;gap:2px;margin-left:14px;padding-bottom:6px}
+[data-el="ammo"] .ricon{width:44px;height:26px}
+[data-el="ammo"] .rnum{font-size:26px;line-height:1}
+[data-el="weapon"]{right:32px;top:934px;width:330px;height:54px;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:2px}
+[data-el="weapon"] .wname{font-size:22px;line-height:1.1;white-space:nowrap}
+.soul{display:flex;align-items:center;gap:8px;width:100%;justify-content:flex-end}
+.soul .tier{width:20px;height:20px;flex:0 0 20px}
+.soul .tname{font-size:16px;white-space:nowrap}
+.soul .bar{flex:0 0 120px;height:14px}
+.soul .snum{font-size:16px;white-space:nowrap}
+[data-el="sets"]{right:240px;top:1014px;height:34px;display:flex;justify-content:flex-end;gap:6px}
+.set{display:flex;align-items:center;gap:6px;height:34px;padding:0 8px 0 0;white-space:nowrap}
+.set .key{min-width:26px;height:34px;line-height:34px;font-size:16px;text-align:center}
+.set .sicon{width:30px;height:18px;flex:0 0 30px}
+.set .sname{font-size:16px}
+.set:last-child .sname{display:none}
+.set .samm{font-size:16px}
+.set .inf{width:22px;height:16px}
+[data-el="menu"]{right:32px;top:1014px;height:34px;display:flex;gap:4px}
+.mi{display:block;width:34px;height:34px;padding:7px}
+
+/* ---- oben Mitte ---- */
+[data-el="target"]{left:740px;top:34px;width:440px}
+.thead{display:flex;align-items:center;gap:8px;height:34px}
+.thead .age{width:22px;height:22px;flex:0 0 22px}
+.thead .tn{font-size:24px;white-space:nowrap}
+.thead .rank{font-size:16px;white-space:nowrap}
+.thead .tpct{font-size:18px;margin-left:auto}
+[data-el="target"] .bar{height:12px;margin-top:4px}
+[data-el="boss"]{left:600px;top:30px;width:720px}
+.bhead{display:flex;align-items:baseline;justify-content:space-between;height:40px}
+.bhead .bn{font-size:32px;line-height:40px;white-space:nowrap}
+.bhead .phase{font-size:18px;white-space:nowrap}
+.phases{display:flex;gap:10px;margin-top:4px}
+.pseg{flex:1}
+.pseg .bar{height:14px}
+[data-el="cast"]{left:720px;top:108px;width:480px;height:44px;display:grid;grid-template-columns:34px auto 1fr;grid-template-rows:28px 10px;column-gap:10px;row-gap:4px;align-items:center}
+[data-el="cast"] .cshape{grid-row:1/3;width:34px;height:34px}
+[data-el="cast"] .cname{font-size:22px;white-space:nowrap}
+[data-el="cast"] .chint{font-size:18px;white-space:nowrap;text-align:right}
+[data-el="cast"] .bar{grid-column:2/4;height:8px}
+[data-el="cast"][data-hidden]{visibility:hidden}
+
+/* ---- oben rechts ---- */
+[data-el="minimap"]{right:32px;top:32px;width:208px;height:208px}
+.mframe,.mclip{position:absolute;inset:0}
+.mapsvg{display:block;width:100%;height:100%}
+.north{position:absolute;left:50%;top:-2px;transform:translateX(-50%);width:26px;height:24px;font-size:18px;line-height:24px;text-align:center}
+[data-el="region"]{right:32px;top:246px;width:208px;text-align:center;display:flex;flex-direction:column;gap:0}
+.area{font-size:20px;line-height:26px;white-space:nowrap}
+.reg{font-size:16px;line-height:20px;white-space:nowrap}
+[data-el="quests"]{right:32px;top:308px;width:330px;display:flex;flex-direction:column;gap:6px}
+.quest{position:relative;display:grid;grid-template-columns:26px 1fr auto;column-gap:8px;align-items:center;min-height:28px;padding:2px 8px}
+.quest .qt{font-size:18px;line-height:24px}
+.quest .qn{font-size:16px}
+.quest .qdot{justify-self:center;display:block;width:10px;height:10px}
+.quest.active{min-height:60px;grid-template-rows:auto auto;padding:6px 8px}
+.quest.active .qmark{grid-row:1/3;width:26px;height:34px}
+.quest.active .qt{grid-column:2/4;font-size:22px;line-height:26px}
+.quest.active .qd{grid-column:2/4;font-size:18px;display:flex;align-items:center;gap:6px}
+.qdir{width:16px;height:16px}
+.qmark{display:block}
+
+/* ---- Mitte ---- */
+[data-el="crosshair"]{left:960px;top:540px;width:0;height:0}
+[data-el="crosshair"] i{position:absolute}
+[data-el="hitmarker"]{left:960px;top:540px;width:0;height:0}
+[data-el="hitmarker"] i{position:absolute;left:-1.500px;top:-26px;width:3px;height:12px;transform-origin:1.500px 26px}
+[data-el="hitmarker"] i:nth-child(1){transform:rotate(45deg)}
+[data-el="hitmarker"] i:nth-child(2){transform:rotate(135deg)}
+[data-el="hitmarker"] i:nth-child(3){transform:rotate(225deg)}
+[data-el="hitmarker"] i:nth-child(4){transform:rotate(315deg)}
+[data-el="hitfrom"]{left:780px;top:360px;width:360px;height:360px;pointer-events:none}
+[data-el="hitfrom"] svg{display:block;width:100%;height:100%}
+
+/* ---- in der Welt ---- */
+[data-el="subtitle"]{left:960px;top:808px;transform:translateX(-50%);max-width:840px;white-space:nowrap;font-size:22px;line-height:30px;display:flex;align-items:center;gap:10px}
+[data-el="marker"]{width:0;height:0}
+[data-el="marker"] .qmark{position:absolute;left:-17px;top:-46px;width:34px;height:44px}
+[data-el="marker"] .md{position:absolute;left:0;top:4px;transform:translateX(-50%);font-size:18px;white-space:nowrap}
+[data-el="nametag"]{width:0;height:0}
+[data-el="nametag"] .nt{position:absolute;left:0;bottom:8px;transform:translateX(-50%);font-size:18px;line-height:22px;white-space:nowrap;display:flex;align-items:center;gap:5px}
+[data-el="nametag"] .age{width:16px;height:16px}
+[data-el="nametag"] .bar{position:absolute;left:-44px;top:-4px;width:88px;height:5px}
+[data-el="damage"]{font-size:22px;line-height:1;white-space:nowrap;transform:translate(-50%,-50%)}
+[data-el="damage"][data-crit]{font-size:32px}
+
+/* Bewegung nur, wo der Spieler handeln soll */
+@keyframes dch-pulse{0%,100%{opacity:.15}50%{opacity:1}}
+.slot .pulse{animation:dch-pulse 1.400s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.slot .pulse{animation:none;opacity:.7}}
+.stage[data-still] .slot .pulse{animation:none;opacity:.7}

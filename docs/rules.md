@@ -1,5 +1,7 @@
 # Asmongold's AI Game Jam 2027: rules reference
 
+> **Outdated in parts.** The site changed on 2027-01-01: at least 15 minutes of gameplay, a trailer of at most 60 seconds, Twitch optional, no separate login. Read [the rule changes](rule-changes-2027-01-01.md) first. They win over this page.
+
 > Snapshot of https://joinaigamejam.com/ taken on 2026-12-31. The live site prevails. This is a paraphrase, not the official text.
 > The site says its final entry terms and privacy notice are still pending, so rules can change. Recheck `#/rules`, `#/terms` and the jam Discord's `#announcements` before submitting.
 
