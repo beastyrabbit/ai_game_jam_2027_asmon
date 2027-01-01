@@ -57,3 +57,25 @@ Codex erstellte mit Blender, Python und NumPy die Wolken, die Verteilung des Dun
 ## Nahmodelle und Brüstung
 
 OpenAI Codex (GPT-6.3-Astra) entwickelte mit Python und Blender 5.3.1 die aufgeteilten Blattfächer, neue Verzweigungen und Hüllen, den zusätzlichen Bewuchs und den Vergleichsaufbau. Die Baumstudie übernimmt die eigenen Stämme, Wurzeln, die oben dokumentierte gemeinsame Oberflächenkarte und die beiden fernen Detailstufen. Für die Brüstung entstanden zwei Platten, eine Leuchte und die Metalloberflächen rein rechnerisch in Blender. Keine neuen fremden Modelle, Texturen oder Bildanfragen. Die Brüstung ist ein Entwurf für den Dachvergleich und gehört nicht zur exportierten Spielwelt.
+
+## Uferstudie vom 1. Januar 2027
+
+OpenAI Codex (GPT-6.3-Astra) entwickelte die Skripte und wählte die folgenden freien Quellen aus. Die Bearbeitung und die Vergleiche erfolgten lokal mit Blender 5.3.1, Cycles, Python, NumPy und Pillow. Kein externer Bildgenerator. Die beiden Bildtafeln verwenden GNU FreeSans Bold wie oben. Eigene Vorarbeiten sind die beiden Baumformen aus Nahmodelle.blend, die älteren Teile für das Vergleichsbild und der Entwurf des Sumpfes. Neu berechnet sind Blattadern, Struktur, Durchleuchtung, Fraßstellen, die Verteilung von Feuchtigkeit und Moos, der Uferverlauf, Binsen, Schwimmpflanzen und Beleuchtung.
+
+Alle nachstehenden Inhalte wurden am 01.01.2027 abgerufen. Ablage der bearbeiteten Daten in [Ufer.blend](../../art-source/plants/shore/Ufer.blend). Die Modellnamen und die Namen der eingebetteten Bilder beginnen mit der jeweiligen Quellenkennung. Die unbearbeiteten Archive und Vorschaubilder sind nicht Teil des Projekts. Für die spätere Nennung im Spiel und bei der Einreichung diese Liste übernehmen.
+
+Die Dateien von [Poly Haven](https://polyhaven.com/license) stehen unter [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Die glTF-Modelle mit 1K-Bildern und die Oberflächen stammen aus der offiziellen Datei-API. Vor der Bearbeitung wurden die Dateien gegen die angegebenen Prüfsummen geprüft. Verwendet wurden je nach Teil Farbe, Normalen, Rauheit, Höhe und Blattausschnitt. Die Oberflächen wurden neu gespeichert, teils verkleinert und im Material angepasst.
+
+| Quelle | Urheber laut Anbieter | Änderung und Einsatz |
+|---|---|---|
+| [tree_stump_01](https://polyhaven.com/a/tree_stump_01) | Rob Tuytel | Vereinfachter, gestreckter, schräg gewachsener Stumpf mit Moos am Wasserrand |
+| [root_cluster_01](https://polyhaven.com/a/root_cluster_01) | Jenelle van Heerden und Rico Cilliers | Vereinfachte, verformte Wurzelstöcke am Fuß beider Bäume |
+| [single_root](https://polyhaven.com/a/single_root) | Jenelle van Heerden | Gebogene Einzelwurzel für Ufer und hängende Ausläufer |
+| [bark_debris_01](https://polyhaven.com/a/bark_debris_01) | Greg Zaal und Jenelle van Heerden | Drei vereinfachte Rindenstücke für Boden und Stamm |
+| [rock_moss_set_01](https://polyhaven.com/a/rock_moss_set_01) | Kless Gyzen | Vier vereinfachte Steine mit wechselnder Neigung und Feuchte |
+| [moss_01](https://polyhaven.com/a/moss_01) | Rob Tuytel | Drei kleine Moosteile für Stumpf und Boden |
+| [fern_02](https://polyhaven.com/a/fern_02) | Rob Tuytel und Rico Cilliers | Drei gestreckte und gekrümmte Farne, kühlere Blattfarbe |
+| [bark_willow](https://polyhaven.com/a/bark_willow) | Dimitrios Savva und Dario Barresi | 2K-Rinde auf den Stämmen mit zweiter feiner Reliefgröße |
+| [forest_floor](https://polyhaven.com/a/forest_floor) | eye-candy.xyz | Gekachelter Waldboden in 1K, an der Wasserkante nasser und dunkler |
+
+[Ground037 von ambientCG](https://ambientcg.com/a/Ground037), Lennart Demes, [CC0 1.0 laut Anbieter](https://docs.ambientcg.com/license/). Aus dem 1K-JPG-Archiv wird die grüne Bodenschicht an nach oben gerichteten Stellen eingeblendet. Die neu gespeicherten Bilder tragen das Präfix moss_. Die Archivprüfsumme ist in [prepare.py](../../art-source/plants/shore/prepare.py) hinterlegt.

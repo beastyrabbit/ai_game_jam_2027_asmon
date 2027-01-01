@@ -1,0 +1,34 @@
+# Repeated copies behind the 10 m boundary are scenery for the two cameras only.
+rng = random.Random(243)
+R = rng.uniform
+for j in range(1, 5):
+    for i in range(-j - 1, j + 2):
+        place(floor, (1000 * i, 1000 * j, 0))
+        place(water, (1000 * i, 1000 * j, 0))
+        for t in range(3):
+            place(
+                gold if t % 3 != 0 else hollow,
+                (i * 1000 + R(-410, 410), 1000 * j + R(-380, 380), -22),
+                R(0, tau),
+                R(0.16, 0.42),
+            )
+for i in [-1, 1]:
+    place(floor, (i * 1000, 0, 0))
+    place(water, (i * 1000, 0, 0))
+    for j in range(2):
+        place(gold, (i * R(640, 1230), R(-235, 477), 0), R(0, tau), R(0.27, 0.56))
+for i in range(65):
+    a, b = R(-2400, 2400), R(670, 3750)
+    place(gold if i % 3 == 0 else hollow, (a, b, 0), R(0, tau), R(0.11, 0.29))
+if "before" in sys.argv or "clay" in sys.argv:
+    sc.render.resolution_x, sc.render.resolution_y = (800, 640)
+    sc.cycles.samples = 10
+if "clay" in sys.argv:
+    exec((base / "clay.py").read_text())
+for view in ("Ufer", "Wurzel"):
+    if "only" in sys.argv and view not in sys.argv:
+        continue
+    sc.camera = sc.objects[view]
+    label = "clay" if "clay" in sys.argv else "old" if "before" in sys.argv else "new"
+    sc.render.filepath = str(cache / (view + label + ".png"))
+    bpy.ops.render.render(write_still=True)

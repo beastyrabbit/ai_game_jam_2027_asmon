@@ -255,3 +255,7 @@ Die drei Schirmbäume haben aufgelöste Blattkanten, Ranken mit kleinen Blätter
 Das Bauskript [plants.py](../../art-source/plants/plants.py) mit dem Argument `detail` generiert die vier Alternativen und [Nahmodelle.blend](../../art-source/plants/Nahmodelle.blend). Mit `bank` erzeugt es die Brüstung. [check.py](../../art-source/plants/check.py) prüft mit `detail` die vier Exporte einzeln, ohne Argument zusätzlich den Gesamtkatalog.
 
 Für die Vergleichsbilder [preview.py](../../art-source/plants/preview.py) mit Pflanzen.blend und den Argumenten `land roof dusk close` verwenden. `canopy` zeigt die Krone, `wall` die Brüstung. Ohne diese beiden Zusätze erscheint der Südblick. `baseline` wählt die alten Modelle bei derselben Kamera und demselben Abendlicht. Nur die neue Brüstung bringt eine eigene Leuchte mit. Die Szene ist eine Blender-Studie, keine Aufnahme aus Unreal.
+
+## 10 × 10 Meter Ufer
+
+Die [Uferstudie mit zwei Vergleichen](ufer.md) zeigt gescannte Wurzeln, Borke, Farn, Moos und Ufersteine an den eigenen Baumformen. Die offene [Blender-Datei](../../art-source/plants/shore/Ufer.blend) enthält alle Bilddaten. Sie ist vom Spielpaket getrennt.
