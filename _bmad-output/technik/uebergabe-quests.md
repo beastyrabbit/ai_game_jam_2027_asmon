@@ -1,8 +1,79 @@
 # Übergabe Auftrag Q1: Quest- und Dialogsystem
 
 **Status:** Geschrieben, nicht kompiliert (kein Zugriff auf den Bau-PC).  
-**Branch:** `jam/quests` (enthält Stand von `origin/jam/spiel` bis Commit `a066f78`: `OutpostScene`, `OutpostGate`, `OutpostEvents`, `OutpostSave` inkl. `OnBeforeSave()`, `OutpostSession`, `OutpostInventory`, `OutpostLift`, Menüs, `OutpostInputRouter` und `OutpostCharacter`-Anschlüsse).  
+**Branch:** `jam/quests` (enthält den gemeinsamen Stand `origin/jam/spiel` bis Commit `8d7fb00` inkl. Gegner Auftrag 4, Menüs I5, `OutpostInputRouter`, `OutpostLift`, `OutpostSave`, `OutpostSession`, `OutpostInventory` und `OutpostCharacter`-Fix `ExtractMoveAxes`).  
 **Hinweis zu `t3_thread_send`:** Die Umgebung von Main war von hier aus nicht verlinkt, daher liegt der vollständige Bericht zusätzlich hier.
+
+## 11. Dritte Gegenprüfung (`8d7fb00`) — 4 Punkte vor Spiel-Bot-Abschluss
+
+**Status:** Geschrieben, nicht kompiliert (kein Zugriff auf den Bau-PC).
+
+| Nr. | Thema | Umsetzung |
+| --- | --- | --- |
+| **1** | **Geschichte läuft hinter dem Hauptmenü** | `UOutpostQuestSubsystem::IsSoloMainMenuActive()` und `UOutpostDialogSubsystem::Tick()` prüfen im Alleinspiel (`NM_Standalone`), ob `UOutpostMenuSubsystem::GetScreen() == EOutpostMenuScreen::MainMenu` gilt. Solange das Hauptmenü offen ist, werden `RegisterOrRestorePlayer` (H1-Start, geladene Welle, Startdialoge), Spielzeit, Wellen-Ticks und Dialog-Ticks angehalten sowie `bCampaignEnded` / `EndingState.bEnded` im replizierten Zustand unterdrückt. Sobald der Spieler auf „Spielen“ drückt, läuft alles an und ein erreichtes Ende erscheint erst im Spiel; bei Rückkehr ins Hauptmenü pausiert alles erneut. Auf Mehrspieler-Servern (`!= NM_Standalone`) läuft die Welt unverändert weiter. |
+| **2** | **Start nur mit Pistole, echte Übergabe & Anlegen (H1 Karabiner, H7 Patience) auch bei voller Tasche** | In `game/Content/Data/items.json` (`starterLoadout.equipped`) wurde `WeaponSet1Main` (`karabiner`) entfernt — Spare steigt jetzt nur mit `pistole` (`WeaponSet1Sidearm`) aus. Neue Server-Methode `UOutpostInventoryComponent::ServerGrantQuestItem(DefId, Level, Soul, bAutoEquip, OptionalSightDefId)` in `OutpostInventory.h/.cpp` ignoriert Kampfsperre und nutzt bei voller Tasche `ForcePlaceOverflowInBag` (überlappungsfreie Überlaufzeile), sodass weder Questwaffen noch verdrängte Hauptwaffen jemals verloren gehen. `CompleteObjective` in `OutpostQuest.cpp` führt `GrantItem` (`equip: true`) nun **vor** dem Abschluss von `h1_take_rifle` (Karabiner + `visier-eisen`) bzw. `h7_take_patience` (Patience vor `resume_wave`) aus und prüft Übergabe + Anlegen. Bestehende `OutpostInventoryTests.cpp` (2 Seelen-Test-Setups) angepasst. **Hinweis an Programmierung (`OutpostCharacter.*`):** Da `WeaponSet1Main` zu Spielbeginn leer ist, sollte `OutpostCharacter` bei leerem `ResolveMainWeaponForSet(...)` auf `WeaponIndex = 1` (Pistole) starten und beim Anlegen von Karabiner/Patience auf `WeaponIndex = 0` wechseln. |
+| **3** | **Gespeicherte Aufzug-Flags erhalten** | `UOutpostQuestSubsystem::BuildOutpostQuestProgressSave()` bewahrt jetzt **alle fremden Flags** (alles außer eigenen Präfixen `ObjDone:`, `Part:`, `Prox:`, `WorldTag:`, `PlayerTag:`, `Track:`, `EndingReached:`, `EndingPending:`) sowie alle fremden Zähler aus `UOutpostSaveSubsystem` auf — insbesondere `broodmother_dead`, `lift_arrived_top` und `Event:*`. |
+| **4** | **Welt zwischen den Zielen nach `raeume.md` bevölkern (ohne Blockade)** | `game/Content/Data/quests.json` ergänzt die fehlenden Raum- und Übergangsbegegnungen aus `_bmad-output/spieldetails/raeume.md` (mit `runner`, `spitter`, `shepherd`, `shooter` an den exakten `graybox.json`-Positionen): **H1 Zufahrt** (+8 nicht-blockierende Gegner: 6 Läufer, 1 Spucker, 1 Schütze -> gesamt 12 in H1), **H2 Untere Ebene** (Raum 1: 6 Läufer, Raum 2: 4 Läufer + 1 Spucker, Gang 2→3: 2 Läufer, Raum 3 Enger Gang: 8 Läufer, Gang 3→4: 2 Läufer, Raum 4 Innenhof/Galerie: 1 Hirte + 10 Läufer + 2 Schützen, Raum 5 Porter + 6 Läufer in zwei 3er-Schüben -> 42 normale Gegner + Porter; `h2_clear_rooms` bleibt bei `requiredCount: 12`, blockiert also nie), **H2b** (+6 optionale Umgebungsgegner bei Uhrfeder & Südlautsprecher), **H7 Welle** (`shooter` in Ansturm 1 & 3, 2. `shepherd` in Ansturm 2), **H8 Spirale/Wurzelschacht** (exakt **15** nicht-blockierende Gegner: 12 Läufer, 2 Spucker, 1 Hirte auf `h8_enter_nest.onComplete` + `h8_reach_cave.proximityTriggers`). |
+| **Test** | **Neuer Regressionstest** | `Outpost.Quest.ReviewRound3SoloMenuWeaponsFlagsAndSpawns` in `OutpostQuestTests.cpp` prüft alle 4 Punkte (Solo-Hauptmenü-Pause/Fortsetzen, Pistolen-Start + Karabiner/Patience-Übergabe & Anlegen bei 100 % voller Tasche inkl. Überlauf-Erhalt, Erhalt von `broodmother_dead`/`lift_arrived_top`/Fremd-Flags über `OnBeforeSave()`, sowie Gegnerzahlen H2 >= 40 und H8 Spirale == 15). |
+
+**Änderungen an bestehenden Dateien in diesem Commit:**
+- `game/Content/Data/items.json`: `WeaponSet1Main` (`karabiner`) aus `starterLoadout.equipped` entfernt (Pistolen-Start).
+- `game/Source/Outpost/OutpostInventory.h/.cpp`: `ServerGrantQuestItem` + `ForcePlaceOverflowInBag` ergänzt (keine bestehenden Methoden verändert).
+- `game/Source/Outpost/Tests/OutpostInventoryTests.cpp`: 2 Seelen-Test-Setups an Pistolen-Start angepasst + Prüfung auf leeres `WeaponSet1Main` bei frischem Start.
+- `game/Source/Outpost/OutpostQuest.h/.cpp`, `OutpostDialog.cpp`, `quests.json`, `Tests/OutpostQuestTests.cpp`: eigene Dateien.
+
+## 10. Auftrag Q2: Spiel-Bot mit echter Eingabe (`OutpostPlaytestBot.*`)
+
+**Status:** Geschrieben, nicht kompiliert (kein Zugriff auf den Bau-PC).  
+**Neue Dateien:**
+- `game/Source/Outpost/OutpostPlaytestBot.h`, `game/Source/Outpost/OutpostPlaytestBot.cpp`
+- `game/Source/Outpost/Tests/OutpostPlaytestBotTests.cpp`
+- **Bestehende Dateien geändert:** keine (nur `_bmad-output/technik/ki-und-assets.md` und diese Übergabe ergänzt; `OutpostCharacter.*`, `OutpostMovement.*`, `OutpostHud.*`, `OutpostGameMode.*`, `Outpost.Build.cs` unberührt).
+
+### 10.1 Echte Eingabe ohne Abkürzungen & Wiederverwendung aus dem Schießraum-Autopiloten
+- **100 % über `UOutpostInputRouter`:** `FOutpostBotInputDriver` löst die aktiven Tastenbelegungen aus `UOutpostSettings` auf und sendet ausschließlich echte Eingaben an `UOutpostInputRouter::GetCore()`:
+  - Gehen/Strafen über `Gamepad_LeftX/Y` (MoveStick mit Deadzone-Invertierung), Sprint über `"Sprint"`, Sprung über `"Jump"`.
+  - Drehen/Zielen über `Gamepad_RightX/Y` (LookStick mit Empfindlichkeits-, Zoom- und Y-Invertierungs-Abgleich aus `UOutpostSettings` — kein direktes `SetControlRotation`).
+  - Schießen (`"Fire"`, automatisch gehalten / halbautomatisch getaktet), Zielen (`"Aim"`), Nachladen (`"Reload"`), Waffenwechsel (`"SwapWeapons"`), Ausweichrolle (`"Dodge"`), Interagieren (`"Use"` = Taste `E`).
+  - **Kein Teleport, kein direkter Schaden, kein erzwungenes Ziel** — und keine einzige fest einprogrammierte Quest-Kennung (liest ausschließlich `AOutpostQuestState` / `UOutpostQuestData`).
+- **Aus `OutpostCharacter::Autopilot` übernommen/weiterentwickelt:** Zielsuche auf lebende, nicht unverwundbare `AOutpostEnemy` (erweitert um Sichtlinienprüfung, Quest-Tag, Wellen-Durchbruchsnähe und Priorität auf wiederbelebende Hirten), seitliches Kampfstrafen und reaktives Nahkampf-Ausweichen (jetzt ehrlich über `OutpostInputRouter::Dodge` + Reaktionszeit + Ausweichchance).
+- **NavMesh, Aufzug & Schlussdialog:** Wege über `UNavigationSystemV1::FindPathToLocationSynchronously` (auf reinen `NM_Client`-Instanzen mit lokalem Client-NavMesh-Aufbau über die Graybox, plus 3-Strahl-Hindernisausweichen). Erkennt im Nest nach dem Bosskampf den Aufzug (`AOutpostLift`), steigt ein, wartet die Fahrt ab und steigt oben aus. Wartet nach dem letzten H9-Ziel den Schlussdialog bis `bCampaignEnded == true` ab.
+- **Shipping-Ausschluss:** Kompletter Bot-Code, Konsolenbefehle, CVars, CLI-Auswertung und Berichtsschreiber liegen unter `#if !UE_BUILD_SHIPPING`; `UOutpostPlaytestBotSubsystem::ShouldCreateSubsystem` liefert in Shipping `false` (sauber für UHT in allen Konfigurationen).
+
+### 10.2 Start per Konsole & Befehlszeile (Editor & gepacktes Entwicklungsspiel, mit & ohne Bild)
+- **Konsolenbefehle:**
+  - `outpost.PlaytestBot [normal|poor|reload|coop75] [seed] [hitRate] [speedScale] [reportPath]`
+  - `outpost.PlaytestBotStop` (löst alle Eingaben, schreibt Bericht)
+  - `outpost.PlaytestBotStatus`
+  - **CVars:** `outpost.Bot.SpeedScale`, `outpost.Bot.HitRate`, `outpost.Bot.TurnSpeed`, `outpost.Bot.StuckSeconds` (Standard `20`), `outpost.Bot.LagMs`.
+- **Befehlszeile (Editor, gepacktes Development mit Bild oder `-nullrhi` ohne Bild):**
+  - `-PlaytestBot` (schließt das Hauptmenü automatisch und startet den Lauf)
+  - `-BotVariant=normal|poor|reload|coop75` (Aliase: `schlecht`, `speichern`, `zu_zweit`)
+  - `-BotSeed=20270101` (alle Zufallszahlen streng über `FRandomStream`, null `FMath::FRand()`)
+  - `-BotSpeed=0.92`, `-BotHitRate=0.48`, `-BotTurnSpeed=135`, `-BotLagMs=75`, `-BotReloadAfter=8`, `-BotSlot=0|1`, `-BotParty=1`, `-BotStuckSeconds=20`, `-BotAbortOnStuckSeconds=90`, `-BotMaxMinutes=45`, `-BotReport="<pfad.json>"`, `-BotQuitOnFinish`
+- **4 Varianten:**
+  1. `normal`: durchschnittlicher Mensch (Tempo `0.92`, Ziel-Trefferquote `48 %`, Drehtempo `135 deg/s`, Reaktion `0.24 s`, Ausweichchance `72 %`).
+  2. `poor` (`schlecht`): schwacher Spieler (Tempo `0.78`, Trefferquote `24 %`, Drehtempo `82 deg/s`, Reaktion `0.48 s`, Ausweichchance `30 %`, lädt erst bei leerem Magazin nach, kurze Zögerpausen).
+  3. `reload` (`speichern`): speichert in der Mitte (Standard nach 8 erledigten Zielen) real über `UOutpostSaveSubsystem::SaveActiveProfile(true)`, lädt die Welt per `UGameplayStatics::OpenLevel` neu, überlebt dank `UGameInstanceSubsystem`, prüft Fortschrittserhalt und spielt bis H9 weiter.
+  4. `coop75` (`zu_zweit`): aktiviert `75 ms` Latenz (`FPacketSimulationSettings::PktLag=75`, `PktLagVariance=8` unter `#if DO_ENABLE_NET_TEST` / `Net PktLag=75`), gemeinsame Gruppe `PartyId = 1`, getrennte deterministische Seeds (`Seed + Slot * 7919`) und versetzte Flankierwinkel je Slot `0`/`1`.
+
+### 10.3 Bericht als Datei (`.json` + `.md`)
+Standardpfad: `Saved/PlaytestReports/playtest_<variante>_p<slot>_seed<seed>_<zeitstempel>.json` (plus lesbare `.md` daneben):
+- Klare Bewertung: `"durchgespielt"` oder `"hängt bei <QuestId> / <ObjectiveId>"` (bzw. `"abgebrochen (...)"`), Gesamtzeit + explizite Jam-15-Minuten-Prüfung (`>= 900 s`).
+- Zeit je Questziel (`objectives[]`: Start, Ende, Dauer, Status, Tode/Schüsse/Nachladen/Hänger im Schritt).
+- Tode (`deaths[]`: Zeit, Koordinaten `(X,Y,Z)`, Quest/Ziel, Ursache aus `GetLastDamageOrigin` + nächstem Gegner).
+- Munition & Kampf (`ammo`: abgegebene Schüsse, Treffer/Schwachstellen/Abschüsse aus `GetHitMark`, gemessene Trefferquote, Nachladevorgänge, leere Magazine, Waffenwechsel, Ausweichrollen, E-Drücke, Endstand).
+- Hänger > 20 s (`stuckSpots[]`: Startzeit, Dauer, Spieler-Koordinaten, Ziel-Koordinaten, Quest/Ziel, Fortschritt, Diagnosegrund).
+- Reload-Protokoll (`reloads[]`: Zeitpunkt, Ort, Speichern/Neuladen/Fortschrittserhalt).
+
+### 10.4 Neue Tests & gelesene UE-5.9.0-Quelldateien
+- **Tests (`game/Source/Outpost/Tests/OutpostPlaytestBotTests.cpp`):** `Outpost.PlaytestBot.DeterministicConfigAndCliParsing`, `Outpost.PlaytestBot.InputRouterGenuineControls`, `Outpost.PlaytestBot.ReportSerializationAndFiles`, `Outpost.PlaytestBot.HeadlessWorldRealInputSmoke`, `Outpost.PlaytestBot.MidRunSaveReloadFlow`.
+- **Geprüfte UE-5.9.0-Quelldateien (`github.com/UnrealEngine/UnrealEngine`, Tag `5.9.0-release`):**
+  - `Engine/Source/Runtime/Core/Public/Misc/CommandLine.h`, `Misc/Parse.h`, `Math/RandomStream.h`
+  - `Engine/Source/Runtime/Engine/Classes/Engine/World.h` (`FWorldDelegates::OnWorldPreActorTick`, `OnPostWorldInitialization`, `OnWorldCleanup`)
+  - `Engine/Source/Runtime/Engine/Classes/Engine/NetDriver.h` (`FPacketSimulationSettings`, `SetPacketSimulationSettings`, `DO_ENABLE_NET_TEST`)
+  - `Engine/Source/Runtime/Engine/Public/Subsystems/Subsystem.h` (`USubsystem::ShouldCreateSubsystem`)
+  - `Engine/Source/Runtime/Engine/Classes/Camera/PlayerCameraManager.h`
 
 ## 6. Gegenprüfung Q1 (`gpt-6.3-astra`, Commit `95c9ccb`) — Status je Fund
 

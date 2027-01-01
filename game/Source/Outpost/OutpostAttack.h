@@ -106,6 +106,8 @@ namespace OutpostAttackRules
 
 	/** Minimum visible warning time on the client after packet receipt; late packets never deal unfair hits. */
 	inline constexpr double MinClientVisibleWarningSeconds = 0.60;
+	/** Minimum visible warning time for fast non-ground melee bites (e.g. 0.45 s runner windup with 150 ms lag). */
+	inline constexpr double MinMeleeVisibleWarningSeconds = 0.25;
 
 	/** Conservative outward margin added to visuals so the displayed hazard is always >= the real hit footprint. */
 	inline constexpr float VisualSafetyMarginCm = 6.f;
@@ -170,9 +172,10 @@ namespace OutpostAttackRules
 		return FMath::Max(Floor, Def.WarningSeconds);
 	}
 
-	inline bool HasSufficientVisibleWarning(double LocalReceiveServerTime, double ImpactServerTime)
+	inline bool HasSufficientVisibleWarning(double LocalReceiveServerTime, double ImpactServerTime, bool bGroundTelegraph = true)
 	{
-		return (ImpactServerTime - LocalReceiveServerTime) >= MinClientVisibleWarningSeconds;
+		const double MinVisible = bGroundTelegraph ? MinClientVisibleWarningSeconds : MinMeleeVisibleWarningSeconds;
+		return (ImpactServerTime - LocalReceiveServerTime) >= MinVisible;
 	}
 
 	inline float ComputeTelegraphProgress(double ServerNow, double StartServerTime, double ImpactServerTime)
@@ -320,7 +323,7 @@ namespace OutpostAttackRules
 		{
 			return false;
 		}
-		if (LocalReceiveServerTime >= 0.0 && !HasSufficientVisibleWarning(LocalReceiveServerTime, Attack.ImpactServerTime))
+		if (LocalReceiveServerTime >= 0.0 && !HasSufficientVisibleWarning(LocalReceiveServerTime, Attack.ImpactServerTime, Attack.bGroundTelegraph))
 		{
 			return false;
 		}

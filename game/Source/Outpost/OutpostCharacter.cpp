@@ -16,10 +16,12 @@
 #include "OutpostAudio.h"
 #include "OutpostEnemy.h"
 #include "OutpostGameMode.h"
+#include "OutpostGraybox.h"
 #include "OutpostInputRouter.h"
 #include "OutpostInventory.h"
 #include "OutpostLift.h"
 #include "OutpostMovement.h"
+#include "OutpostQuest.h"
 #include "OutpostSession.h"
 #include "OutpostSettings.h"
 #include "OutpostShapes.h"
@@ -114,17 +116,21 @@ int32 AOutpostCharacter::ResolveWeaponReserve(const FOutpostWeaponDef& Def) cons
 void AOutpostCharacter::BeginPlay()
 {
 	Super::BeginPlay();
-	const TArray<FOutpostWeaponDef>& Weapons = UOutpostData::Get(this).Weapons();
-	for (int32 i = 0; i < Weapons.Num(); ++i)
+	// Always keep two active slots: slot 0 = equipped main weapon from inventory, slot 1 = shared sidearm pistol.
+	Ammo.Reset();
+	for (int32 i = 0; i < 2; ++i)
 	{
-		const FOutpostWeaponDef& Def = Weapons[i];
+		const FOutpostWeaponDef& Def = WeaponForSlot(i);
 		const int32 MagCap = GetEffectiveMagazineCapacity(i);
 		Ammo.Add({MagCap, ResolveWeaponReserve(Def)});
 	}
+	CachedMainWeaponDefId = FName(*WeaponForSlot(0).Id);
 	if (GetNetMode() != NM_DedicatedServer)
 	{
 		BuildBody();
 	}
+	BindInventoryUpdates();
+	SyncAmmoWithInventory();
 	if (IsLocallyControlled())
 	{
 		BindInputRouter();
@@ -134,7 +140,181 @@ void AOutpostCharacter::BeginPlay()
 void AOutpostCharacter::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	UnbindInputRouter();
+	UnbindInventoryUpdates();
 	Super::EndPlay(EndPlayReason);
+}
+
+void AOutpostCharacter::PossessedBy(AController* NewController)
+{
+	Super::PossessedBy(NewController);
+	BindInventoryUpdates();
+	SyncAmmoWithInventory();
+	if (IsLocallyControlled())
+	{
+		BindInputRouter();
+	}
+	else
+	{
+		ResetHeldInputs();
+		bProneWanted = false;
+		UnbindInputRouter();
+	}
+}
+
+void AOutpostCharacter::UnPossessed()
+{
+	ResetHeldInputs();
+	bProneWanted = false;
+	UnbindInputRouter();
+	Super::UnPossessed();
+}
+
+void AOutpostCharacter::OnRep_Controller()
+{
+	Super::OnRep_Controller();
+	if (IsLocallyControlled())
+	{
+		BindInputRouter();
+	}
+	else
+	{
+		ResetHeldInputs();
+		bProneWanted = false;
+		UnbindInputRouter();
+	}
+}
+
+void AOutpostCharacter::OnRep_PlayerState()
+{
+	Super::OnRep_PlayerState();
+	BindInventoryUpdates();
+	SyncAmmoWithInventory();
+}
+
+void AOutpostCharacter::OnRep_Health()
+{
+	if (!IsAlive())
+	{
+		ResetHeldInputs();
+		bProneWanted = false;
+	}
+}
+
+void AOutpostCharacter::BindInventoryUpdates()
+{
+	UOutpostInventoryComponent* Inv = AOutpostPlayerState::FindInventory(this);
+	if (BoundInventory.Get() == Inv && InventoryChangedHandle.IsValid())
+	{
+		return;
+	}
+	UnbindInventoryUpdates();
+	if (Inv)
+	{
+		BoundInventory = Inv;
+		InventoryChangedHandle = Inv->OnInventoryChanged().AddWeakLambda(this, [this](int32)
+		{
+			SyncAmmoWithInventory();
+		});
+	}
+}
+
+void AOutpostCharacter::UnbindInventoryUpdates()
+{
+	if (UOutpostInventoryComponent* Inv = BoundInventory.Get(); Inv && InventoryChangedHandle.IsValid())
+	{
+		Inv->OnInventoryChanged().Remove(InventoryChangedHandle);
+	}
+	InventoryChangedHandle.Reset();
+	BoundInventory.Reset();
+}
+
+bool AOutpostCharacter::HasEquippedMainWeapon() const
+{
+	// Shooting range keeps both rifle and pistol immediately testable; in the real graybox game inventory is authoritative.
+	const AOutpostGameState* GS = GetWorld() ? GetWorld()->GetGameState<AOutpostGameState>() : nullptr;
+	if (!GS || !GS->IsUsingGraybox())
+	{
+		return true;
+	}
+	if (const UOutpostInventoryComponent* Inv = AOutpostPlayerState::FindInventory(this))
+	{
+		if (!Inv->GetEquippedItems().IsEmpty())
+		{
+			return Inv->ResolveMainWeaponForSet(Inv->GetActiveWeaponSet()) != nullptr;
+		}
+	}
+	return true;
+}
+
+void AOutpostCharacter::SyncAmmoWithInventory()
+{
+	if (Ammo.Num() < 2)
+	{
+		return;
+	}
+	const bool bHasMain = HasEquippedMainWeapon();
+	if (!bHasMain)
+	{
+		bHadEquippedMainWeapon = false;
+		CachedMainWeaponDefId = NAME_None;
+		if (WeaponIndex == 0)
+		{
+			CancelReload();
+			bServerReloadPending = false;
+			bTrigger = false;
+			BurstShots = 0;
+			WeaponIndex = 1;
+		}
+	}
+	else
+	{
+		// If the equipped main weapon in the inventory changed (or was just handed over in H1/H7),
+		// refresh slot 0 ammo, cancel any previous reload, and auto-select slot 0 on first grant.
+		const FOutpostWeaponDef& MainDef = WeaponForSlot(0);
+		const FName CurrentMainId(*MainDef.Id);
+		const bool bNewlyEquippedMain = !bHadEquippedMainWeapon;
+		bHadEquippedMainWeapon = true;
+		if (bNewlyEquippedMain || (!CachedMainWeaponDefId.IsNone() && CachedMainWeaponDefId != CurrentMainId))
+		{
+			CachedMainWeaponDefId = CurrentMainId;
+			CancelReload();
+			bServerReloadPending = false;
+			BurstShots = 0;
+			const int32 NewMagCap = GetEffectiveMagazineCapacity(0);
+			const int32 NewReserve = ResolveWeaponReserve(MainDef);
+			Ammo[0] = {NewMagCap, NewReserve};
+			if (HasAuthority())
+			{
+				ClientAmmo(0, Ammo[0].Magazine, Ammo[0].Reserve);
+			}
+			if (bNewlyEquippedMain && WeaponIndex == 1)
+			{
+				WeaponIndex = 0;
+			}
+		}
+		else if (CachedMainWeaponDefId.IsNone())
+		{
+			CachedMainWeaponDefId = CurrentMainId;
+		}
+	}
+
+	for (int32 i = 0; i < Ammo.Num(); ++i)
+	{
+		const int32 MaxMag = GetEffectiveMagazineCapacity(i);
+		if (Ammo[i].Magazine > MaxMag)
+		{
+			const int32 Overflow = Ammo[i].Magazine - MaxMag;
+			Ammo[i].Magazine = MaxMag;
+			if (Ammo[i].Reserve >= 0)
+			{
+				Ammo[i].Reserve += Overflow;
+			}
+			if (HasAuthority())
+			{
+				ClientAmmo(static_cast<uint8>(i), Ammo[i].Magazine, Ammo[i].Reserve);
+			}
+		}
+	}
 }
 
 void AOutpostCharacter::BindInputRouter()
@@ -155,7 +335,21 @@ void AOutpostCharacter::BindInputRouter()
 		};
 		Bind(TEXT("Fire"), [this](bool b) { b ? StartFire() : StopFire(); });
 		Bind(TEXT("Aim"), [this](bool b) { bAim = b; });
-		Bind(TEXT("Sprint"), [this](bool b) { bSprint = b; if (b) { StandUp(); } });
+		Bind(TEXT("Sprint"), [this](bool b)
+		{
+			const UOutpostSettings* Settings = UOutpostSettings::Get(this);
+			const bool bHoldToSprint = !Settings || Settings->GetData().bHoldToSprint;
+			if (bHoldToSprint)
+			{
+				bSprint = b;
+				if (b) { StandUp(); }
+			}
+			else if (b)
+			{
+				bSprint = !bSprint;
+				if (bSprint) { StandUp(); }
+			}
+		});
 		Bind(TEXT("Crouch"), [this](bool b) { bCrouchHeld = b; bProneWanted = false; });
 		BindPressed(TEXT("Jump"), [this]() { IsCrouched() ? StandUp() : Jump(); });
 		BindPressed(TEXT("Prone"), [this]() { bProneWanted = !bProneWanted; });
@@ -205,10 +399,34 @@ FVector AOutpostCharacter::ComputeWorldMoveDirection(const FVector2f& CombinedMo
 void AOutpostCharacter::ResetHeldInputs()
 {
 	StopFire();
+	CancelReload();
 	bAim = false;
 	bSprint = false;
 	bCrouchHeld = false;
 	MoveInput = FVector2D::ZeroVector;
+	if (UOutpostMovement* Move = Cast<UOutpostMovement>(GetCharacterMovement()))
+	{
+		Move->SetAiming(false);
+		Move->SetSprinting(false);
+		Move->SetStance(false, bProneWanted);
+	}
+}
+
+void AOutpostCharacter::AdjustSensitivityStep(int32 DeltaSlider)
+{
+	if (UOutpostSettings* Settings = UOutpostSettings::Get(this))
+	{
+		FOutpostSettingsData& Data = Settings->MutableData();
+		Data.MouseSensitivity = FMath::Clamp(Data.MouseSensitivity + DeltaSlider, 1, 100);
+		Data.MouseAimSensitivity = FMath::Clamp(Data.MouseAimSensitivity + DeltaSlider, 1, 100);
+		Settings->ApplyAndSave(false);
+		Notify(FString::Printf(TEXT("Empfindlichkeit: %d"), Data.MouseSensitivity));
+		return;
+	}
+	Sensitivity = DeltaSlider > 0
+		? FMath::Min(4.f, Sensitivity * 1.1f)
+		: FMath::Max(0.1f, Sensitivity / 1.1f);
+	Notify(FString::Printf(TEXT("Empfindlichkeit: %.2f"), Sensitivity));
 }
 
 void AOutpostCharacter::CyclePerspectiveView()
@@ -311,15 +529,14 @@ EOutpostWeightClass AOutpostCharacter::GetWeightClass() const
 
 int32 AOutpostCharacter::GetEffectiveMagazineCapacity(int32 Index) const
 {
-	const TArray<FOutpostWeaponDef>& Weapons = UOutpostData::Get(this).Weapons();
-	if (!Weapons.IsValidIndex(Index))
-	{
-		return 1;
-	}
-	const FOutpostWeaponDef& Def = Weapons[Index];
+	const FOutpostWeaponDef& Def = WeaponForSlot(Index);
 	if (const AOutpostPlayerState* PS = AOutpostPlayerState::FromPawn(this))
 	{
-		const bool bSidearm = Def.Id.Contains(TEXT("pistol"), ESearchCase::IgnoreCase);
+		const bool bSidearm = Index == 1 || Def.Id.Contains(TEXT("pistol"), ESearchCase::IgnoreCase);
+		if (!bSidearm && !bPatienceUnlocked && PS->GetActiveWeaponDefId(false) == FName(TEXT("patience")))
+		{
+			return FMath::Max(1, Def.Magazine);
+		}
 		return PS->GetActiveMagazineCapacity(Def.Magazine, bSidearm);
 	}
 	return FMath::Max(1, Def.Magazine);
@@ -343,6 +560,30 @@ void AOutpostCharacter::SetPatienceUnlocked(bool bUnlocked)
 	if (HasAuthority())
 	{
 		bPatienceUnlocked = bUnlocked;
+		if (bUnlocked)
+		{
+			if (UOutpostInventoryComponent* Inv = AOutpostPlayerState::FindInventory(this))
+			{
+				const FName PatienceDefId(TEXT("patience"));
+				bool bAlreadyOwned = false;
+				for (const FOutpostItemInstance& Item : Inv->GetBagItems())
+				{
+					if (Item.DefId == PatienceDefId) { bAlreadyOwned = true; break; }
+				}
+				if (!bAlreadyOwned)
+				{
+					for (const FOutpostEquippedSlotEntry& Eq : Inv->GetEquippedItems())
+					{
+						if (Eq.Item.DefId == PatienceDefId) { bAlreadyOwned = true; break; }
+					}
+				}
+				if (!bAlreadyOwned)
+				{
+					Inv->ServerGrantItem(PatienceDefId, 7, 100, 1, true);
+				}
+			}
+		}
+		SyncAmmoWithInventory();
 	}
 }
 
@@ -422,9 +663,55 @@ void AOutpostCharacter::StandUp()
 	bProneWanted = false;
 }
 
+FName AOutpostCharacter::ResolveWeaponDefIdForInventoryItem(FName InventoryDefId, bool bSidearm, bool bPatienceUnlocked)
+{
+	if (bSidearm)
+	{
+		return FName(TEXT("service_pistol"));
+	}
+	if (InventoryDefId.IsNone() || InventoryDefId == FName(TEXT("karabiner")))
+	{
+		// Karabiner keeps the exact accepted assault_rifle stats without any alteration.
+		return FName(TEXT("assault_rifle"));
+	}
+	if (InventoryDefId == FName(TEXT("patience")))
+	{
+		return bPatienceUnlocked ? FName(TEXT("patience")) : FName(TEXT("assault_rifle"));
+	}
+	return InventoryDefId;
+}
+
+const FOutpostWeaponDef& AOutpostCharacter::WeaponForSlot(int32 SlotIndex) const
+{
+	const TArray<FOutpostWeaponDef>& Weapons = UOutpostData::Get(this).Weapons();
+	const bool bSidearm = (SlotIndex == 1);
+	FName EquippedInvDef = NAME_None;
+	if (!bSidearm)
+	{
+		if (const AOutpostPlayerState* PS = AOutpostPlayerState::FromPawn(this))
+		{
+			EquippedInvDef = PS->GetActiveWeaponDefId(false);
+		}
+	}
+	const FName TargetWeaponId = ResolveWeaponDefIdForInventoryItem(EquippedInvDef, bSidearm, bPatienceUnlocked);
+	const FString TargetIdStr = TargetWeaponId.ToString();
+	for (const FOutpostWeaponDef& Candidate : Weapons)
+	{
+		if (Candidate.Id.Equals(TargetIdStr, ESearchCase::IgnoreCase))
+		{
+			return Candidate;
+		}
+	}
+	if (bSidearm)
+	{
+		return Weapons.IsValidIndex(1) ? Weapons[1] : Weapons[0];
+	}
+	return Weapons[0];
+}
+
 const FOutpostWeaponDef& AOutpostCharacter::Weapon() const
 {
-	return UOutpostData::Get(this).Weapons()[WeaponIndex];
+	return WeaponForSlot(WeaponIndex);
 }
 
 void AOutpostCharacter::SetupPlayerInputComponent(UInputComponent* Input)
@@ -444,15 +731,11 @@ void AOutpostCharacter::SetupPlayerInputComponent(UInputComponent* Input)
 		Input->KeyBindings.Add(MoveTemp(Binding));
 	};
 
-	// Direct weapon slot shortcuts & scroll wheel fallback + test/dev toggles.
-	Key(EKeys::One, IE_Pressed, [this] { SelectWeapon(0); });
-	Key(EKeys::Two, IE_Pressed, [this] { SelectWeapon(1); });
-	Key(EKeys::MouseScrollUp, IE_Pressed, [this] { SelectWeapon(1 - WeaponIndex); });
-	Key(EKeys::MouseScrollDown, IE_Pressed, [this] { SelectWeapon(1 - WeaponIndex); });
-	Key(EKeys::PageUp, IE_Pressed, [this] { Sensitivity = FMath::Min(4.f, Sensitivity * 1.1f); });
-	Key(EKeys::PageDown, IE_Pressed, [this] { Sensitivity = FMath::Max(0.1f, Sensitivity / 1.1f); });
+	// Direct test/dev shortcuts only; combat, abilities, weapon swap, and F4 camera shake route exclusively through UOutpostInputRouter.
+	Key(EKeys::PageUp, IE_Pressed, [this] { AdjustSensitivityStep(5); });
+	Key(EKeys::PageDown, IE_Pressed, [this] { AdjustSensitivityStep(-5); });
 
-	// Route F1/F2/F3/F4 through UOutpostSettings (never ECVF_SetByConsole) so settings menu stays in sync!
+	// Route F1/F2/F3 through UOutpostSettings (never ECVF_SetByConsole) so settings menu stays in sync!
 	Key(EKeys::F1, IE_Pressed, [this]
 	{
 		if (UOutpostSettings* Settings = UOutpostSettings::Get(this))
@@ -480,7 +763,6 @@ void AOutpostCharacter::SetupPlayerInputComponent(UInputComponent* Input)
 			Notify(Settings->GetData().bReducedHitEffects ? TEXT("Treffereffekte: reduziert") : TEXT("Treffereffekte: voll"));
 		}
 	});
-	Key(EKeys::F4, IE_Pressed, [this] { ToggleCameraShakeViaSettings(); });
 	Key(EKeys::T, IE_Pressed, [this]
 	{
 		const int32 SightCount = UOutpostData::Get(this).Sights().Num();
@@ -577,6 +859,10 @@ void AOutpostCharacter::Tick(float DeltaSeconds)
 			if (CVarAutopilot.GetValueOnGameThread())
 			{
 				Autopilot(DeltaSeconds);
+			}
+			if (Settings && !Settings->GetData().bHoldToSprint && bSprint && (ForwardInput <= 0.05f || bTrigger || bCrouchHeld))
+			{
+				bSprint = false;
 			}
 			Movement()->SetAiming(bAim && !IsReloading());
 			Movement()->SetSprinting(bSprint && ForwardInput > 0.f && !bTrigger && !bCrouchHeld);
@@ -684,6 +970,13 @@ void AOutpostCharacter::UpdateWeapon(float DeltaSeconds)
 	for (int32 i = 0; i < ShotsDue && CanShoot(); ++i)
 	{
 		Shoot();
+		// Heavy machine gun spin-up (Patience proposal): first three rounds ramp up cleanly to sustained fire.
+		if (Def.Id.Equals(TEXT("patience"), ESearchCase::IgnoreCase) && BurstShots <= 3)
+		{
+			const float SpinFactor = (BurstShots == 1) ? 0.55f : (BurstShots == 2) ? 0.30f : 0.12f;
+			NextShot += static_cast<double>(Def.ShotInterval() * SpinFactor);
+			break;
+		}
 	}
 	if (ShotsDue > 0 && !Def.Automatic)
 	{
@@ -784,12 +1077,11 @@ void AOutpostCharacter::MulticastShot_Implementation(FVector_NetQuantize End)
 
 void AOutpostCharacter::ServerShoot_Implementation(uint8 Index, FVector_NetQuantize End, AOutpostEnemy* Enemy, uint8 Part, uint8 EnemyGeneration)
 {
-	const TArray<FOutpostWeaponDef>& Weapons = UOutpostData::Get(this).Weapons();
-	if (!Weapons.IsValidIndex(Index) || !IsAlive())
+	if (!Ammo.IsValidIndex(Index) || !IsAlive() || (Index == 0 && !HasEquippedMainWeapon()))
 	{
 		return;
 	}
-	const FOutpostWeaponDef& Def = Weapons[Index];
+	const FOutpostWeaponDef& Def = WeaponForSlot(Index);
 
 	// Rate of fire with room for bundled packets: credit fills with time, each shot uses one interval.
 	const double Now = GetWorld()->GetTimeSeconds();
@@ -807,6 +1099,7 @@ void AOutpostCharacter::ServerShoot_Implementation(uint8 Index, FVector_NetQuant
 		return;
 	}
 	// Only accepted shots give the player's position away to sneaking detection.
+	bServerReloadPending = false;
 	ServerLastShot = Now;
 	ServerShotCredit -= Def.ShotInterval() * 0.9;
 	if (!bCounted)
@@ -868,8 +1161,29 @@ void AOutpostCharacter::ServerShoot_Implementation(uint8 Index, FVector_NetQuant
 	}
 }
 
+bool AOutpostCharacter::IsServerReloadInsertAllowed(
+	bool bAlive,
+	bool bReloadPending,
+	uint8 PendingIndex,
+	uint8 RequestedIndex,
+	uint8 ActiveWeaponIndex,
+	double ServerNow,
+	double ReloadStartTime,
+	float EffectiveReloadSeconds,
+	float ReloadInsertAtFraction)
+{
+	if (!bAlive || !bReloadPending || PendingIndex != RequestedIndex || RequestedIndex != ActiveWeaponIndex)
+	{
+		return false;
+	}
+	constexpr double LagGraceSeconds = 0.25;
+	const double MinElapsed = FMath::Max(0.0, static_cast<double>(EffectiveReloadSeconds * ReloadInsertAtFraction) - LagGraceSeconds);
+	return (ServerNow - ReloadStartTime) >= MinElapsed;
+}
+
 void AOutpostCharacter::StartReload()
 {
+	SyncAmmoWithInventory();
 	const FAmmo& Count = Ammo[WeaponIndex];
 	const int32 MaxMag = GetEffectiveMagazineCapacity(WeaponIndex);
 	if (IsReloading() || !IsAlive() || Count.Magazine >= MaxMag || Count.Reserve == 0)
@@ -879,6 +1193,26 @@ void AOutpostCharacter::StartReload()
 	ReloadTime = 0.f;
 	bMagazineIn = false;
 	UOutpostAudio::Play(this, TEXT("mag_out"), nullptr, 0.7f);
+	ServerStartReload(WeaponIndex);
+}
+
+void AOutpostCharacter::ServerStartReload_Implementation(uint8 Index)
+{
+	SyncAmmoWithInventory();
+	if (!IsAlive() || !Ammo.IsValidIndex(Index) || Index != WeaponIndex)
+	{
+		return;
+	}
+	const FAmmo& Count = Ammo[Index];
+	const int32 MaxMag = GetEffectiveMagazineCapacity(Index);
+	if (Count.Magazine >= MaxMag || Count.Reserve == 0)
+	{
+		ClientAmmo(Index, Count.Magazine, Count.Reserve);
+		return;
+	}
+	bServerReloadPending = true;
+	ServerReloadWeaponIndex = Index;
+	ServerReloadStartTime = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
 }
 
 void AOutpostCharacter::InsertMagazine()
@@ -903,7 +1237,19 @@ void AOutpostCharacter::ServerInsertMagazine_Implementation(uint8 Index)
 	{
 		return;
 	}
+	SyncAmmoWithInventory();
+	const FOutpostWeaponDef& Def = WeaponForSlot(Index);
+	const double Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
+	const float EffectiveReload = Def.ReloadSeconds / FMath::Clamp(ReloadSpeedMultiplier, 0.25f, 3.f);
+	const float InsertAt = Def.ReloadInsertAt;
+
 	FAmmo& Count = Ammo[Index];
+	if (!IsServerReloadInsertAllowed(IsAlive(), bServerReloadPending, ServerReloadWeaponIndex, Index, WeaponIndex, Now, ServerReloadStartTime, EffectiveReload, InsertAt))
+	{
+		ClientAmmo(Index, Count.Magazine, Count.Reserve);
+		return;
+	}
+	bServerReloadPending = false;
 	const int32 MaxMag = GetEffectiveMagazineCapacity(Index);
 	const int32 Missing = FMath::Max(0, MaxMag - Count.Magazine);
 	const int32 Taken = Count.Reserve < 0 ? Missing : FMath::Min(Missing, Count.Reserve);
@@ -926,6 +1272,10 @@ void AOutpostCharacter::CancelReload()
 
 void AOutpostCharacter::SelectWeapon(int32 Index)
 {
+	if (Index == 0 && !HasEquippedMainWeapon())
+	{
+		return;
+	}
 	if (Ammo.IsValidIndex(Index) && Index != WeaponIndex && IsAlive())
 	{
 		CancelReload();
@@ -941,8 +1291,13 @@ void AOutpostCharacter::SelectWeapon(int32 Index)
 
 void AOutpostCharacter::ServerSelectWeapon_Implementation(uint8 Index)
 {
+	if (Index == 0 && !HasEquippedMainWeapon())
+	{
+		return;
+	}
 	if (Ammo.IsValidIndex(Index))
 	{
+		bServerReloadPending = false;
 		WeaponIndex = Index;
 	}
 }
@@ -1235,6 +1590,9 @@ float AOutpostCharacter::TakeDamage(float DamageAmount, struct FDamageEvent cons
 	ClientHurt(Origin);
 	if (!IsAlive())
 	{
+		bServerReloadPending = false;
+		ResetHeldInputs();
+		bProneWanted = false;
 		FTimerHandle Handle;
 		GetWorldTimerManager().SetTimer(Handle, this, &AOutpostCharacter::Respawn, RespawnSeconds, false);
 	}
@@ -1262,6 +1620,9 @@ void AOutpostCharacter::ServerBitten_Implementation(AOutpostEnemy* Enemy)
 	ClientHurt(Enemy->GetActorLocation());
 	if (!IsAlive())
 	{
+		bServerReloadPending = false;
+		ResetHeldInputs();
+		bProneWanted = false;
 		FTimerHandle Handle;
 		GetWorldTimerManager().SetTimer(Handle, this, &AOutpostCharacter::Respawn, RespawnSeconds, false);
 	}
@@ -1279,13 +1640,27 @@ void AOutpostCharacter::ClientHurt_Implementation(FVector_NetQuantize AttackerLo
 void AOutpostCharacter::Respawn()
 {
 	Health = MaxHealth;
+	bServerReloadPending = false;
 	ServerLastShot = -100.0;
 	bHasLastDamageOrigin = false;
 	LastDamageOrigin = FVector::ZeroVector;
-	FTransform SafeLiftSpawn;
-	if (AOutpostLift::ResolvePostBossSafeSpawn(GetWorld(), SafeLiftSpawn))
+	FTransform SafeRespawn;
+	if (const UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this);
+		QuestSys && QuestSys->ResolveSafeRespawnTransformForCharacter(this, SafeRespawn))
 	{
-		TeleportTo(SafeLiftSpawn.GetLocation(), SafeLiftSpawn.Rotator(), false, true);
+		TeleportTo(SafeRespawn.GetLocation(), SafeRespawn.Rotator(), false, true);
+	}
+	else if (AOutpostLift::ResolvePostBossSafeSpawnForPlayer(GetWorld(), GetController(), this, SafeRespawn))
+	{
+		TeleportTo(SafeRespawn.GetLocation(), SafeRespawn.Rotator(), false, true);
+	}
+	else if (const UOutpostGrayboxData* Graybox = UOutpostGrayboxData::Find(this);
+		Graybox && Graybox->IsLoaded() && Graybox->FindDefaultPlayerSpawn())
+	{
+		const FOutpostGrayboxMarker* DefaultSpawn = Graybox->FindDefaultPlayerSpawn();
+		const FVector SpawnLoc = DefaultSpawn->Pos + FVector(0.f, 0.f, 95.f);
+		const FRotator SpawnRot(0.f, DefaultSpawn->bHasYaw ? DefaultSpawn->Yaw : 0.f, 0.f);
+		TeleportTo(SpawnLoc, SpawnRot, false, true);
 	}
 	else
 	{
@@ -1293,7 +1668,7 @@ void AOutpostCharacter::Respawn()
 	}
 	for (int32 i = 0; i < Ammo.Num(); ++i)
 	{
-		const FOutpostWeaponDef& Def = UOutpostData::Get(this).Weapons()[i];
+		const FOutpostWeaponDef& Def = WeaponForSlot(i);
 		const int32 MagCap = GetEffectiveMagazineCapacity(i);
 		const int32 Reserve = ResolveWeaponReserve(Def);
 		Ammo[i] = {MagCap, Reserve};

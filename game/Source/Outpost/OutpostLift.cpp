@@ -11,8 +11,10 @@
 #include "NavigationSystem.h"
 #include "Net/UnrealNetwork.h"
 #include "OutpostAudio.h"
+#include "OutpostCharacter.h"
 #include "OutpostGate.h"
 #include "OutpostGraybox.h"
+#include "OutpostQuest.h"
 #include "OutpostSave.h"
 
 namespace
@@ -155,6 +157,45 @@ namespace OutpostLiftRules
 	bool IsPointInLowerNest(const FVector& PointCm)
 	{
 		return PointCm.Z < -1200.f;
+	}
+
+	bool IsPointInLiftShaftOrNest(const TArray<FVector>& Path, const FVector& PointCm)
+	{
+		if (IsPointInLowerNest(PointCm))
+		{
+			return true;
+		}
+		if (Path.IsEmpty())
+		{
+			return false;
+		}
+		// Once clearly past porter_sperre into raum5_porter (north of Y = Top.Y - 340 at Porter floor height), the player has safely exited.
+		const FVector& TopOrigin = Path.Last();
+		if (PointCm.Z >= TopOrigin.Z - 120.f && PointCm.Y <= TopOrigin.Y - 340.f && FMath::Abs(PointCm.X - TopOrigin.X) < 1200.f)
+		{
+			return false;
+		}
+		// Inside the cabin at top or bottom station, or anywhere along the shaft segments (including mid-shaft at Z = -600!).
+		if (IsPointInsideCabin(Path[0], PointCm) || IsPointInsideCabin(TopOrigin, PointCm))
+		{
+			return true;
+		}
+		constexpr float ShaftHalfRadiusCm = 420.f;
+		const float ShaftRadiusSq = FMath::Square(ShaftHalfRadiusCm);
+		for (int32 i = 1; i < Path.Num(); ++i)
+		{
+			const FVector Closest = FMath::ClosestPointOnSegment(PointCm, Path[i - 1], Path[i]);
+			if (FVector::DistSquared(PointCm, Closest) <= ShaftRadiusSq)
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	bool IsPointNearBottomStation(const FVector& BottomCabinOriginCm, const FVector& PointCm)
+	{
+		return IsPointInLowerNest(PointCm) && FVector::DistSquared2D(BottomCabinOriginCm, PointCm) <= FMath::Square(3200.f);
 	}
 
 	bool ShouldCabinBlockGroup(int32 CabinGroupId, int32 PlayerGroupId)
@@ -566,6 +607,11 @@ bool AOutpostLift::StartTripUp(double ExplicitServerTime)
 	{
 		return false;
 	}
+	// Never close doors or depart while any character in the closing doorway cannot be cleared safely!
+	if (!PushActorsClearOfCabinDoors(/*bClosingBottomDoor=*/true))
+	{
+		return false;
+	}
 	const double Now = ExplicitServerTime >= 0.0 ? ExplicitServerTime : ResolveServerTime();
 	NetState.bBossDead = true;
 	BoardCompanionsIntoCabin();
@@ -577,6 +623,7 @@ bool AOutpostLift::StartTripUp(double ExplicitServerTime)
 	NetState.TripStartTime = Now;
 	BoardingWaitElapsed = 0.f;
 	AllBoardedElapsed = 0.f;
+	TopIdleEvictElapsed = 0.f;
 	ReturnGraceElapsed = 0.f;
 	ApplyStateAtTime(Now);
 	ForceNetUpdate();
@@ -593,9 +640,15 @@ bool AOutpostLift::StartReturnDown(double ExplicitServerTime)
 	{
 		return false;
 	}
+	// Never close top doors or depart downward while any character in the doorway cannot be cleared safely!
+	if (!PushActorsClearOfCabinDoors(/*bClosingBottomDoor=*/false))
+	{
+		return false;
+	}
 	const double Now = ExplicitServerTime >= 0.0 ? ExplicitServerTime : ResolveServerTime();
 	NetState.Phase = EOutpostLiftPhase::ReturningDown;
 	NetState.TripStartTime = Now;
+	TopIdleEvictElapsed = 0.f;
 	ReturnGraceElapsed = 0.f;
 	ApplyStateAtTime(Now);
 	ForceNetUpdate();
@@ -613,6 +666,7 @@ void AOutpostLift::ResetLift()
 	NetState.TripStartTime = -1.0;
 	BoardingWaitElapsed = 0.f;
 	AllBoardedElapsed = 0.f;
+	TopIdleEvictElapsed = 0.f;
 	ReturnGraceElapsed = 0.f;
 	bSavedTopArrival = false;
 	ApplyStateAtTime(ResolveServerTime());
@@ -671,28 +725,76 @@ void AOutpostLift::ApplyGroupCollisionFilter(AActor* TargetActor, int32 TargetGr
 	}
 }
 
+bool AOutpostLift::HasPlayerLiftAccess(const APawn* Pawn) const
+{
+	if (!Pawn)
+	{
+		return false;
+	}
+	const AOutpostCharacter* OutpostChar = Cast<AOutpostCharacter>(Pawn);
+	if (HasPlayerDefeatedBroodmother(GetWorld(), Pawn->GetController(), OutpostChar))
+	{
+		return true;
+	}
+	// If quest subsystem tracks this player and they have NOT defeated Brood Mother, strictly deny lift access.
+	if (const UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this))
+	{
+		const FString PlayerKey = OutpostChar
+			? UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(OutpostChar)
+			: UOutpostQuestSubsystem::ResolvePlayerKey(Pawn->GetController());
+		if (!PlayerKey.IsEmpty() && QuestSys->GetPlayerProgressForTests(PlayerKey) != nullptr)
+		{
+			return false;
+		}
+	}
+	return NetState.bBossDead;
+}
+
 void AOutpostLift::CollectGroupPlayers(TArray<APawn*>& OutLivingPlayers) const
 {
 	OutLivingPlayers.Reset();
+	auto IsLivingPawn = [](const APawn* P) -> bool
+	{
+		if (!P || P->IsActorBeingDestroyed())
+		{
+			return false;
+		}
+		if (const AOutpostCharacter* OC = Cast<AOutpostCharacter>(P))
+		{
+			return OC->IsAlive();
+		}
+		return true;
+	};
+
 	if (!ExplicitGroupMembers.IsEmpty())
 	{
 		for (const TWeakObjectPtr<APawn>& WeakPawn : ExplicitGroupMembers)
 		{
-			if (APawn* P = WeakPawn.Get(); P && !P->IsActorBeingDestroyed())
+			if (APawn* P = WeakPawn.Get(); IsLivingPawn(P))
 			{
 				OutLivingPlayers.Add(P);
 			}
 		}
 		return;
 	}
-	if (NetState.GroupId != 0 || !GetWorld())
+	if (!GetWorld())
 	{
 		return;
 	}
+	// Shared elevator for all living eligible players currently inside the cabin or near the lower station (until Order 7 group phasing).
+	const FVector CabinPos = GetActorLocation();
+	const FVector BottomPos = LiftPath.IsEmpty() ? CabinPos : LiftPath[0];
 	for (TActorIterator<ACharacter> It(GetWorld()); It; ++It)
 	{
 		ACharacter* Char = *It;
-		if (Char && Char->IsPlayerControlled() && !Char->IsActorBeingDestroyed())
+		if (!IsLivingPawn(Char) || !Char->IsPlayerControlled())
+		{
+			continue;
+		}
+		const FVector Loc = Char->GetActorLocation();
+		const bool bInside = OutpostLiftRules::IsPointInsideCabin(CabinPos, Loc);
+		const bool bNearBottom = OutpostLiftRules::IsPointNearBottomStation(BottomPos, Loc);
+		if (bInside || (bNearBottom && HasPlayerLiftAccess(Char)))
 		{
 			OutLivingPlayers.Add(Char);
 		}
@@ -767,19 +869,29 @@ void AOutpostLift::BoardCompanionsIntoCabin()
 		const float OffsetX = ((SlotIdx % 3) - 1) * 95.f;
 		const float OffsetY = ((SlotIdx / 3) - 1) * 95.f;
 		SlotIdx++;
-		FVector Target = CabinPos + FVector(OffsetX, OffsetY, 100.f);
-		World->FindTeleportSpot(Companion, Target, Companion->GetActorRotation());
-		Companion->TeleportTo(Target, Companion->GetActorRotation(), false, true);
+		const FVector Desired = CabinPos + FVector(OffsetX, OffsetY, 100.f);
+		FVector Candidate = Desired;
+		if (!World->FindTeleportSpot(Companion, Candidate, Companion->GetActorRotation())
+			|| !OutpostLiftRules::IsPointInsideCabin(CabinPos, Candidate))
+		{
+			// Never allow FindTeleportSpot to push a boarding companion back outside the cabin walls.
+			Candidate = Desired;
+		}
+		if (!Companion->TeleportTo(Candidate, Companion->GetActorRotation(), false, true))
+		{
+			Companion->SetActorLocation(Candidate, false, nullptr, ETeleportType::TeleportPhysics);
+		}
 	}
 }
 
-void AOutpostLift::PushActorsClearOfCabinDoors(bool bClosingBottomDoor)
+bool AOutpostLift::PushActorsClearOfCabinDoors(bool bClosingBottomDoor)
 {
 	UWorld* World = GetWorld();
 	if (!World)
 	{
-		return;
+		return true;
 	}
+	bool bAllCleared = true;
 	const FVector CabinPos = GetActorLocation();
 	for (TActorIterator<APawn> It(World); It; ++It)
 	{
@@ -789,14 +901,15 @@ void AOutpostLift::PushActorsClearOfCabinDoors(bool bClosingBottomDoor)
 			continue;
 		}
 		const FVector Rel = Pawn->GetActorLocation() - CabinPos;
+		FVector DesiredTarget = FVector::ZeroVector;
+		bool bInDoorway = false;
 		if (bClosingBottomDoor)
 		{
 			// Bottom door sits at local X = -275 cm (Y in [-250..+250]). Push doorway standers safely inside cabin (+X).
 			if (FMath::Abs(Rel.X - (-275.f)) < 85.f && FMath::Abs(Rel.Y) < 280.f && Rel.Z >= -40.f && Rel.Z <= 460.f)
 			{
-				FVector SafeIn = CabinPos + FVector(-120.f, FMath::Clamp(static_cast<float>(Rel.Y), -180.f, 180.f), 95.f);
-				World->FindTeleportSpot(Pawn, SafeIn, Pawn->GetActorRotation());
-				Pawn->TeleportTo(SafeIn, Pawn->GetActorRotation(), false, false);
+				bInDoorway = true;
+				DesiredTarget = CabinPos + FVector(-120.f, FMath::Clamp(static_cast<float>(Rel.Y), -180.f, 180.f), 95.f);
 			}
 		}
 		else
@@ -804,10 +917,56 @@ void AOutpostLift::PushActorsClearOfCabinDoors(bool bClosingBottomDoor)
 			// Top door sits at local Y = -275 cm (X in [-250..+250]). Push doorway standers safely out into Porter hall (-Y).
 			if (FMath::Abs(Rel.Y - (-275.f)) < 85.f && FMath::Abs(Rel.X) < 280.f && Rel.Z >= -40.f && Rel.Z <= 460.f)
 			{
-				FVector SafeOut = CabinPos + FVector(FMath::Clamp(static_cast<float>(Rel.X), -180.f, 180.f), -440.f, 95.f);
-				World->FindTeleportSpot(Pawn, SafeOut, Pawn->GetActorRotation());
-				Pawn->TeleportTo(SafeOut, Pawn->GetActorRotation(), false, false);
+				bInDoorway = true;
+				DesiredTarget = CabinPos + FVector(FMath::Clamp(static_cast<float>(Rel.X), -180.f, 180.f), -440.f, 95.f);
 			}
+		}
+		if (!bInDoorway)
+		{
+			continue;
+		}
+
+		FVector SafeSpot = DesiredTarget;
+		const FRotator Rot = Pawn->GetActorRotation();
+		const bool bFound = World->FindTeleportSpot(Pawn, SafeSpot, Rot)
+			&& FVector::DistSquared(SafeSpot, DesiredTarget) <= FMath::Square(260.f);
+		if (!bFound || !Pawn->TeleportTo(SafeSpot, Rot, false, false))
+		{
+			bAllCleared = false;
+		}
+	}
+	return bAllCleared;
+}
+
+void AOutpostLift::EvictIdleRidersIntoPorterHall(const TArray<APawn*>& Players)
+{
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return;
+	}
+	const FVector CabinPos = GetActorLocation();
+	const FTransform BaseExit = GetSafeTopExitTransform();
+	int32 Slot = 0;
+	for (APawn* Pawn : Players)
+	{
+		if (!Pawn || Pawn->IsActorBeingDestroyed() || !OutpostLiftRules::IsPointInsideCabin(CabinPos, Pawn->GetActorLocation()))
+		{
+			continue;
+		}
+		const int32 LateralStep = (Slot + 1) / 2;
+		const float LateralSign = (Slot % 2 == 1) ? 1.f : -1.f;
+		const FVector Desired = BaseExit.GetLocation() + FVector(Slot > 0 ? LateralSign * LateralStep * 85.f : 0.f, 0.f, 0.f);
+		Slot++;
+		FVector SafeSpot = Desired;
+		const FRotator Rot = Pawn->GetActorRotation();
+		if (World->FindTeleportSpot(Pawn, SafeSpot, Rot))
+		{
+			Pawn->TeleportTo(SafeSpot, Rot, false, false);
+		}
+		else
+		{
+			Pawn->TeleportTo(Desired, Rot, false, true);
 		}
 	}
 }
@@ -819,12 +978,14 @@ void AOutpostLift::PersistTopArrivalCheckpoint()
 		return;
 	}
 	bSavedTopArrival = true;
-	if (UOutpostSaveSubsystem* Save = UOutpostSaveSubsystem::Find(this))
+	// Position saving is handled in one central place (UOutpostSessionSubsystem::HandleBeforeSave);
+	// only mark top arrival flag in standalone offline play so broodmother_dead / quest flags are never clobbered here.
+	if (GetWorld() && GetWorld()->GetNetMode() == NM_Standalone)
 	{
-		const FTransform SafeExit = GetSafeTopExitTransform();
-		Save->SetFlag(LiftFlagBossDead, false);
-		Save->SetFlag(LiftFlagArrivedTop, false);
-		Save->SaveWorldPlace(SafeExit.GetLocation(), SafeExit.GetRotation().Rotator().Yaw, LiftZoneTopFloor);
+		if (UOutpostSaveSubsystem* Save = UOutpostSaveSubsystem::Find(this))
+		{
+			Save->SetFlag(LiftFlagArrivedTop, true);
+		}
 	}
 }
 
@@ -888,19 +1049,28 @@ void AOutpostLift::StepLift(double ServerTime, float DeltaSeconds)
 	{
 		TArray<APawn*> Players;
 		CollectGroupPlayers(Players);
-		const bool bCabinEmpty = !HasAnyRiderInsideCabin(Players);
-		if (bCabinEmpty && HasStragglersAtBottom(Players))
+		const bool bAnyInside = HasAnyRiderInsideCabin(Players);
+		if (bAnyInside)
 		{
+			ReturnGraceElapsed = 0.f;
+			TopIdleEvictElapsed += Dt;
+			if (TopIdleEvictElapsed >= DefaultTopIdleEvictSeconds)
+			{
+				// Gently move idle riders out into the Porter hall after 8 s so nobody can block the return trip.
+				EvictIdleRidersIntoPorterHall(Players);
+				TopIdleEvictElapsed = 0.f;
+			}
+		}
+		else
+		{
+			TopIdleEvictElapsed = 0.f;
+			// Shared elevator always returns to bottom once empty so latecomers/stragglers can ride up at any time.
 			ReturnGraceElapsed += Dt;
 			if (ReturnGraceElapsed >= DefaultReturnGraceSeconds)
 			{
 				StartReturnDown(ServerTime);
 				return;
 			}
-		}
-		else
-		{
-			ReturnGraceElapsed = 0.f;
 		}
 	}
 	else if (NetState.Phase == EOutpostLiftPhase::ReturningDown)
@@ -975,14 +1145,86 @@ bool AOutpostLift::TriggerBroodmotherDead(UWorld* World, int32 GroupId)
 	return true;
 }
 
+bool AOutpostLift::HasPlayerDefeatedBroodmotherByKey(const UWorld* World, const FString& PlayerKey)
+{
+	if (!World)
+	{
+		return false;
+	}
+	if (const UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World))
+	{
+		if (!PlayerKey.IsEmpty())
+		{
+			if (QuestSys->HasPlayerDefeatedBroodmother(PlayerKey))
+			{
+				return true;
+			}
+			// If this player is tracked in the quest subsystem and has NOT defeated Brood Mother, strictly deny!
+			if (QuestSys->GetPlayerProgressForTests(PlayerKey) != nullptr)
+			{
+				return false;
+			}
+		}
+	}
+	// Solo offline fallback when quest subsystem has no per-player record yet.
+	if (World->GetNetMode() == NM_Standalone)
+	{
+		if (const UOutpostSaveSubsystem* Save = UOutpostSaveSubsystem::Find(World); Save && Save->HasFlag(LiftFlagBossDead))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+bool AOutpostLift::HasPlayerDefeatedBroodmother(const UWorld* World, const AController* Controller, const AOutpostCharacter* Character)
+{
+	if (!World)
+	{
+		return false;
+	}
+	const FString PlayerKey = Character
+		? UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(Character)
+		: UOutpostQuestSubsystem::ResolvePlayerKey(Controller);
+	return HasPlayerDefeatedBroodmotherByKey(World, PlayerKey);
+}
+
+bool AOutpostLift::ResolvePostBossSafeSpawnForPlayerKey(UWorld* World, const FString& PlayerKey, FTransform& OutTransform, int32 GroupId)
+{
+	if (!World || !HasPlayerDefeatedBroodmotherByKey(World, PlayerKey))
+	{
+		return false;
+	}
+	if (const AOutpostLift* Lift = FindLift(World, GroupId))
+	{
+		OutTransform = Lift->GetSafeTopExitTransform();
+		return true;
+	}
+	OutTransform = FTransform(FRotator(0.f, -90.f, 0.f), OutpostLiftRules::ResolveSafeTopExitPosition(FVector(-4600.f, 2000.f, 0.f)));
+	return true;
+}
+
+bool AOutpostLift::ResolvePostBossSafeSpawnForPlayer(UWorld* World, const AController* Controller, const AOutpostCharacter* Character, FTransform& OutTransform, int32 GroupId)
+{
+	if (!World)
+	{
+		return false;
+	}
+	const FString PlayerKey = Character
+		? UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(Character)
+		: UOutpostQuestSubsystem::ResolvePlayerKey(Controller);
+	return ResolvePostBossSafeSpawnForPlayerKey(World, PlayerKey, OutTransform, GroupId);
+}
+
 bool AOutpostLift::ResolvePostBossSafeSpawn(UWorld* World, FTransform& OutTransform, int32 GroupId)
 {
 	const AOutpostLift* Lift = FindLift(World, GroupId);
 	const UOutpostSaveSubsystem* Save = UOutpostSaveSubsystem::Find(World);
 
-	const bool bSavedBossDead = Save && Save->HasFlag(LiftFlagBossDead);
-	const bool bSavedArrivedTop = Save && Save->HasFlag(LiftFlagArrivedTop);
-	const bool bLiftBossDead = Lift && Lift->IsBossDead();
+	const bool bIsStandalone = (World && World->GetNetMode() == NM_Standalone);
+	const bool bSavedBossDead = bIsStandalone && Save && Save->HasFlag(LiftFlagBossDead);
+	const bool bSavedArrivedTop = bIsStandalone && Save && Save->HasFlag(LiftFlagArrivedTop);
+	const bool bLiftBossDead = bIsStandalone && Lift && Lift->IsBossDead();
 
 	if (bSavedArrivedTop || (bLiftBossDead && Lift->GetPhase() != EOutpostLiftPhase::WaitingAtBottom))
 	{
@@ -993,7 +1235,6 @@ bool AOutpostLift::ResolvePostBossSafeSpawn(UWorld* World, FTransform& OutTransf
 	}
 	if (bSavedBossDead && Lift)
 	{
-		// Boss was beaten and saved while still below -> ensure the lift is open/reachable or drop player safely at top exit.
 		OutTransform = Lift->GetSafeTopExitTransform();
 		return true;
 	}

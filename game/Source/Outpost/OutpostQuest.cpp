@@ -31,6 +31,7 @@
 #include "OutpostGraybox.h"
 #include "OutpostInventory.h"
 #include "OutpostLift.h"
+#include "OutpostMenu.h"
 #include "OutpostSave.h"
 #include "OutpostScene.h"
 #include "Serialization/JsonReader.h"
@@ -156,6 +157,8 @@ namespace
 			(*Obj)->TryGetStringField(TEXT("target"), Eff.Target);
 			(*Obj)->TryGetBoolField(TEXT("boolValue"), Eff.bBoolValue);
 			(*Obj)->TryGetBoolField(TEXT("radio"), Eff.bRadioOverride);
+			(*Obj)->TryGetBoolField(TEXT("equip"), Eff.bAutoEquip);
+			(*Obj)->TryGetStringField(TEXT("sight"), Eff.SightDefId);
 			FString WaitLineStr;
 			if ((*Obj)->TryGetStringField(TEXT("waitForDialogLineId"), WaitLineStr) && !WaitLineStr.IsEmpty())
 			{
@@ -184,6 +187,26 @@ namespace
 			OutEffects.Add(MoveTemp(Eff));
 		}
 		return true;
+	}
+
+	bool IsQuestOwnedSaveFlag(FName Flag)
+	{
+		const FString S = Flag.ToString();
+		return S.StartsWith(TEXT("ObjDone:"), ESearchCase::IgnoreCase)
+			|| S.StartsWith(TEXT("Part:"), ESearchCase::IgnoreCase)
+			|| S.StartsWith(TEXT("Prox:"), ESearchCase::IgnoreCase)
+			|| S.StartsWith(TEXT("WorldTag:"), ESearchCase::IgnoreCase)
+			|| S.StartsWith(TEXT("PlayerTag:"), ESearchCase::IgnoreCase)
+			|| S.StartsWith(TEXT("Track:"), ESearchCase::IgnoreCase)
+			|| S.StartsWith(TEXT("EndingReached:"), ESearchCase::IgnoreCase)
+			|| S.StartsWith(TEXT("EndingPending:"), ESearchCase::IgnoreCase);
+	}
+
+	bool IsQuestOwnedSaveCounter(FName CounterKey)
+	{
+		const FString S = CounterKey.ToString();
+		return S.StartsWith(TEXT("ObjCount:"), ESearchCase::IgnoreCase)
+			|| S.Equals(TEXT("PlaytimeSec"), ESearchCase::IgnoreCase);
 	}
 
 	FString GetPrimaryPlayerKeyInWorld(const UWorld* World)
@@ -1903,10 +1926,36 @@ void UOutpostQuestSubsystem::HandleLogout(AGameModeBase* GameMode, AController* 
 	NotifyPlayerDisconnected(ResolvePlayerKey(Exiting));
 }
 
+bool UOutpostQuestSubsystem::IsSoloMainMenuActive() const
+{
+	const UWorld* World = GetWorld();
+	if (!World || World->GetNetMode() != NM_Standalone)
+	{
+		return false; // Multiplayer servers always keep running.
+	}
+	if (const UOutpostMenuSubsystem* Menu = UOutpostMenuSubsystem::Get(World))
+	{
+		return Menu->GetScreen() == EOutpostMenuScreen::MainMenu;
+	}
+	return false;
+}
+
 void UOutpostQuestSubsystem::RegisterOrRestorePlayer(const FString& PlayerKey, int32 DefaultPartyId)
 {
 	if (!IsServerWorld() || PlayerKey.IsEmpty())
 	{
+		return;
+	}
+	// Hold solo story/wave/dialog startup until the player actually leaves the Main Menu via "Spielen".
+	if (IsSoloMainMenuActive())
+	{
+		bPausedForSoloMainMenu = true;
+		const bool bAlreadyQueued = PendingMenuStartPlayers.ContainsByPredicate(
+			[&PlayerKey](const TPair<FString, int32>& P) { return P.Key.Equals(PlayerKey, ESearchCase::IgnoreCase); });
+		if (!bAlreadyQueued)
+		{
+			PendingMenuStartPlayers.Emplace(PlayerKey, DefaultPartyId);
+		}
 		return;
 	}
 	EnsureQuestStateActor();
@@ -2209,14 +2258,22 @@ void UOutpostQuestSubsystem::BuildOutpostQuestProgressSave(const FPlayerProgress
 {
 	OutSave = FOutpostQuestProgressSave();
 
-	// Preserve existing one-time Event:* flags already recorded in UOutpostSaveSubsystem.
+	// Preserve ALL foreign flags (e.g. broodmother_dead, lift_arrived_top, Event:*) and foreign counters already stored in UOutpostSaveSubsystem.
 	if (const UOutpostSaveSubsystem* Save = UOutpostSaveSubsystem::Find(this))
 	{
-		for (FName Flag : Save->GetQuestProgress().Flags)
+		const FOutpostQuestProgressSave& Existing = Save->GetQuestProgress();
+		for (FName Flag : Existing.Flags)
 		{
-			if (Flag.ToString().StartsWith(TEXT("Event:"), ESearchCase::IgnoreCase))
+			if (!IsQuestOwnedSaveFlag(Flag))
 			{
 				OutSave.Flags.AddUnique(Flag);
+			}
+		}
+		for (const TPair<FName, int32>& Counter : Existing.Counters)
+		{
+			if (!IsQuestOwnedSaveCounter(Counter.Key))
+			{
+				OutSave.Counters.Add(Counter.Key, Counter.Value);
 			}
 		}
 	}
@@ -3022,6 +3079,25 @@ void UOutpostQuestSubsystem::CompleteObjective(FPlayerProgress& Progress, FActiv
 		return;
 	}
 	const FOutpostQuestObjectiveDef& ObjDef = Def.Objectives[ObjIndex];
+
+	// Guarantee required quest weapons/items (e.g. H1 carbine, H7 Patience) are truly granted and equipped
+	// BEFORE the objective is marked complete or subsequent wave/event effects fire.
+	if (bExecuteEffects)
+	{
+		for (const FOutpostQuestEffectDef& E : ObjDef.OnComplete)
+		{
+			if (E.Type == EOutpostEffectType::GrantItem && !E.Target.IsEmpty())
+			{
+				if (!GrantQuestItemEffectForPlayer(Progress.PlayerKey, E))
+				{
+					UE_LOG(LogTemp, Warning, TEXT("outpost.Quest: [%s] deferred completion of '%s.%s' because GrantItem '%s' failed"),
+						*Progress.PlayerKey, *Def.Id.ToString(), *ObjDef.Id.ToString(), *E.Target);
+					return;
+				}
+			}
+		}
+	}
+
 	Instance.Objectives[ObjIndex].bCompleted = true;
 	bStateDirty = true;
 
@@ -3130,6 +3206,53 @@ void UOutpostQuestSubsystem::TryCompleteQuest(FPlayerProgress& Progress, int32 A
 	{
 		SavePlayerProgressToSaveSubsystem(Progress.PlayerKey);
 	}
+}
+
+bool UOutpostQuestSubsystem::GrantQuestItemEffectForPlayer(const FString& PlayerKey, const FOutpostQuestEffectDef& Effect)
+{
+	if (Effect.Target.IsEmpty())
+	{
+		return true;
+	}
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return true;
+	}
+	AOutpostCharacter* Char = FindCharacterForPlayerKey(World, PlayerKey);
+	if (!Char)
+	{
+		// Pure headless quest tests without a spawned character/inventory remain unblocked.
+		return true;
+	}
+	UOutpostInventoryComponent* Inv = AOutpostPlayerState::FindInventory(Char);
+	if (!Inv)
+	{
+		return true;
+	}
+	const FName ItemDefId(*Effect.Target);
+	const FName SightDefId = Effect.SightDefId.IsEmpty() ? NAME_None : FName(*Effect.SightDefId);
+	const int64 GrantedId = Inv->ServerGrantQuestItem(ItemDefId, Effect.IntValue, -1, Effect.bAutoEquip, SightDefId);
+	if (GrantedId <= 0)
+	{
+		return false;
+	}
+	if (Effect.bAutoEquip)
+	{
+		const FOutpostItemInstance* ActiveMain = Inv->ResolveMainWeaponForSet(Inv->GetActiveWeaponSet());
+		const FOutpostItemInstance* ActiveSide = Inv->ResolveSidearmForSet(Inv->GetActiveWeaponSet());
+		const bool bEquipped = (ActiveMain && ActiveMain->DefId == ItemDefId)
+			|| (ActiveSide && ActiveSide->DefId == ItemDefId);
+		if (!bEquipped)
+		{
+			return false;
+		}
+	}
+	if (ItemDefId == FName(TEXT("patience")))
+	{
+		Char->SetPatienceUnlocked(true);
+	}
+	return true;
 }
 
 void UOutpostQuestSubsystem::ExecuteEffects(const TArray<FOutpostQuestEffectDef>& Effects, const FString& ContextPlayerKey, FName ContextQuestId)
@@ -3297,18 +3420,11 @@ void UOutpostQuestSubsystem::ExecuteSingleEffect(const FOutpostQuestEffectDef& E
 	{
 		if (!Effect.Target.IsEmpty())
 		{
-			const FName ItemDefId(*Effect.Target);
 			TArray<FPlayerProgress*> Eligible;
 			CollectEligiblePartyMembers(ContextPlayerKey, ContextQuestId, true, Eligible);
 			for (FPlayerProgress* Member : Eligible)
 			{
-				if (AOutpostCharacter* Char = FindCharacterForPlayerKey(World, Member->PlayerKey))
-				{
-					if (UOutpostInventoryComponent* Inv = AOutpostPlayerState::FindInventory(Char))
-					{
-						Inv->ServerGrantItem(ItemDefId, Effect.IntValue, -1, 1, true);
-					}
-				}
+				GrantQuestItemEffectForPlayer(Member->PlayerKey, Effect);
 			}
 		}
 		break;
@@ -3970,11 +4086,16 @@ bool UOutpostQuestSubsystem::ResolveSafeRespawnTransform(const FString& PlayerKe
 		return false;
 	}
 
-	// If the player is underground after Brood Mother is already dead, honor AOutpostLift::ResolvePostBossSafeSpawn so nobody gets stuck below.
-	if (BaseLoc.Z < -100.f)
+	// If THIS player is underground or inside the elevator shaft after personally defeating Brood Mother,
+	// honor per-player post-boss recovery so nobody gets stuck below (and other players without boss kill are unaffected).
+	const AOutpostLift* Lift = AOutpostLift::FindLift(const_cast<UWorld*>(World), 0);
+	const bool bInNestOrShaft = Lift
+		? OutpostLiftRules::IsPointInLiftShaftOrNest(Lift->GetPath(), BaseLoc)
+		: OutpostLiftRules::IsPointInLowerNest(BaseLoc);
+	if (BaseLoc.Z < -100.f || bInNestOrShaft)
 	{
 		FTransform LiftTransform;
-		if (AOutpostLift::ResolvePostBossSafeSpawn(const_cast<UWorld*>(World), LiftTransform, 0))
+		if (AOutpostLift::ResolvePostBossSafeSpawnForPlayerKey(const_cast<UWorld*>(World), PlayerKey, LiftTransform, 0))
 		{
 			OutTransform = LiftTransform;
 			return true;
@@ -4022,6 +4143,24 @@ void UOutpostQuestSubsystem::SyncCharacterQuestBuffs()
 			Char->SetReloadSpeedMultiplier(ReloadMult);
 		}
 	}
+}
+
+bool UOutpostQuestSubsystem::HasPlayerDefeatedBroodmother(const FString& PlayerKey) const
+{
+	if (const FPlayerProgress* Found = PlayersByKey.Find(PlayerKey))
+	{
+		return Found->bCampaignEnded
+			|| Found->CompletedQuests.Contains(FName(TEXT("h8_down_into_nest")))
+			|| Found->CompletedQuests.Contains(FName(TEXT("h9_report")));
+	}
+	if (const AOutpostQuestState* State = AOutpostQuestState::Find(GetWorld()))
+	{
+		if (const FOutpostReplicatedQuestSummary* Rep = State->FindPlayerSummary(PlayerKey))
+		{
+			return Rep->bCampaignEnded || Rep->PrimaryQuestId == FName(TEXT("h9_report"));
+		}
+	}
+	return false;
 }
 
 bool UOutpostQuestSubsystem::HasPlayerReachedEnding(const FString& PlayerKey) const
@@ -4979,6 +5118,30 @@ void UOutpostQuestSubsystem::Tick(float DeltaTime)
 	}
 	const float Dt = FMath::Clamp(DeltaTime, 0.f, 0.25f);
 
+	// Pause solo progression, wave timers, playtime and ending presentation while in Main Menu (servers keep running).
+	if (IsSoloMainMenuActive())
+	{
+		if (!bPausedForSoloMainMenu)
+		{
+			bPausedForSoloMainMenu = true;
+			bStateDirty = true;
+			SyncReplicatedState();
+		}
+		return;
+	}
+	if (bPausedForSoloMainMenu || !PendingMenuStartPlayers.IsEmpty())
+	{
+		bPausedForSoloMainMenu = false;
+		const TArray<TPair<FString, int32>> Queued = MoveTemp(PendingMenuStartPlayers);
+		PendingMenuStartPlayers.Reset();
+		for (const TPair<FString, int32>& Entry : Queued)
+		{
+			RegisterOrRestorePlayer(Entry.Key, Entry.Value);
+		}
+		bStateDirty = true;
+		SyncReplicatedState();
+	}
+
 	// Finding 1 safety fallback: apply deferred world state as soon as arena gates exist.
 	if (bPendingWorldStateApply && AOutpostGate::FindGate(GetWorld(), TEXT("sperre_osttor")) != nullptr)
 	{
@@ -5504,7 +5667,7 @@ FOutpostReplicatedQuestSummary UOutpostQuestSubsystem::BuildPlayerSummary(const 
 	Out.CompletedQuestCount = Progress.CompletedQuests.Num();
 	Out.PlaytimeSeconds = Progress.PlaytimeSeconds;
 	Out.ActiveDialog = Progress.ActiveDialog;
-	Out.bCampaignEnded = Progress.bCampaignEnded;
+	Out.bCampaignEnded = IsSoloMainMenuActive() ? false : Progress.bCampaignEnded;
 	Out.EndingId = Progress.PendingEndingId;
 	Out.EndingTitleEn = Progress.EndingTitleEn;
 	Out.EndingTitleDe = Progress.EndingTitleDe;
@@ -5648,7 +5811,12 @@ void UOutpostQuestSubsystem::SyncReplicatedState()
 		State->SetWorldTags(WorldTags);
 		State->SetWaveState(ReplicatedWave);
 		State->SetLightState(ReplicatedLight);
-		State->SetEndingState(ReplicatedEnding);
+		FOutpostReplicatedEndingState EffectiveEnding = ReplicatedEnding;
+		if (IsSoloMainMenuActive())
+		{
+			EffectiveEnding.bEnded = false;
+		}
+		State->SetEndingState(EffectiveEnding);
 
 		TArray<FOutpostReplicatedQuestSummary> Summaries;
 		Summaries.Reserve(PlayersByKey.Num());

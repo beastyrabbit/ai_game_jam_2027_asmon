@@ -8,6 +8,7 @@
 
 class AOutpostCharacter;
 class AOutpostPlayerState;
+class UOutpostBossComponent;
 
 USTRUCT()
 struct FOutpostEnemyState
@@ -49,7 +50,7 @@ public:
 	// Server
 	void Activate(int32 DefIndex, const FVector& Location);
 	void SetHomeLocation(const FVector& InHomeLocation);
-	void SetQuestEnemyTag(FName InTag) { QuestEnemyTag = InTag; }
+	void SetQuestEnemyTag(FName InTag);
 	void SetSoulValue(int32 InSoulValue) { SoulValue = FMath::Max(0, InSoulValue); }
 	void SetWaveGoal(const FVector& InWaveGoal) { WaveGoal = InWaveGoal; bHasWaveGoal = true; }
 	void ApplyStatOverrides(float InHealth, float InScale, float InSpeed, float InAttackDamage, float InAttackRange);
@@ -110,6 +111,14 @@ public:
 	bool IsWeakspot(int32 Part) const;
 	bool IsAccessoryIntact() const;
 	bool HasDataAttacks() const;
+	UOutpostBossComponent* GetBossComponent() const { return Boss.Get(); }
+	bool IsBoss() const;
+	const TArray<TObjectPtr<UStaticMeshComponent>>& GetBossPartMeshes() const { return PartMeshes; }
+	USceneComponent* GetBossVisualRoot() const { return Visual.Get(); }
+	void SetBossPartHome(int32 PartIndex, const FTransform& Transform);
+	void BossFollowNavPathTo(const FVector& Goal, double Now);
+	void ApplyBossScaledMaxHealth(float NewMaxHealth, float NewCurrentHealth);
+	void ApplyBossEncounterReset(const FVector& ResetLocation);
 	static constexpr int32 NumParts() { return PartCount; }
 	static constexpr int32 GetAccessoryPartIndex() { return AccessoryPart; }
 	uint32 GetLastTriggeredAttackId() const { return LastTriggeredAttackId; }
@@ -124,6 +133,14 @@ public:
 	UFUNCTION(NetMulticast, Reliable)
 	void MulticastAttack(AOutpostCharacter* Target);
 
+	static constexpr int32 BodyPart = 0;
+	static constexpr int32 HeadPart = 1;
+	static constexpr int32 FirstPlate = 2;
+	static constexpr int32 FirstLeg = 5;
+	static constexpr int32 AccessoryPart = 9;
+	static constexpr int32 GearPart = 10;
+	static constexpr int32 PartCount = 11;
+
 	/** Server: when the last bite was due, to check what clients report. */
 	double LastBiteTime = -100.0;
 
@@ -132,13 +149,6 @@ protected:
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 private:
-	static constexpr int32 BodyPart = 0;
-	static constexpr int32 HeadPart = 1;
-	static constexpr int32 FirstPlate = 2;
-	static constexpr int32 FirstLeg = 5;
-	static constexpr int32 AccessoryPart = 9;
-	static constexpr int32 GearPart = 10;
-	static constexpr int32 PartCount = 11;
 
 	struct FPart
 	{
@@ -200,6 +210,9 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<UStaticMeshComponent> ReviveHoseMesh;
+
+	UPROPERTY()
+	TObjectPtr<UOutpostBossComponent> Boss;
 
 	TArray<FPart> Parts;
 	float PartHealth[PartCount] = {};

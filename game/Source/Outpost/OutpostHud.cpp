@@ -37,7 +37,6 @@
 #include "OutpostInventoryUi.h"
 #include "OutpostMenu.h"
 #include "OutpostMovement.h"
-#include "OutpostPlayerState.h"
 #include "OutpostQuest.h"
 #include "OutpostQuestUi.h"
 #include "OutpostSettings.h"

@@ -169,6 +169,48 @@ namespace OutpostSaveStorage
 		return true;
 	}
 
+	bool IsPlausibleUnrealSavePayload(const TArray<uint8>& RawPayload, FString* OutError)
+	{
+		// UE's UGameplayStatics::LoadGameFromMemory assumes FileTypeTag == 0x53415647 ("SAVG"); if missing,
+		// FSaveGameHeader::Read seeks to 0 and reads the first 4 bytes as an FString length, crashing on corrupt payloads.
+		constexpr uint32 UeSaveGameFileTypeTag = 0x53415647u; // "SAVG" (GameplayStatics.cpp:87)
+		if (RawPayload.Num() < 24)
+		{
+			if (OutError) { *OutError = TEXT("USaveGame payload too small"); }
+			return false;
+		}
+		const uint32 FileTypeTag = ReadUInt32LE(RawPayload.GetData());
+		if (FileTypeTag != UeSaveGameFileTypeTag)
+		{
+			if (OutError) { *OutError = TEXT("USaveGame payload missing SAVG header tag"); }
+			return false;
+		}
+		const uint32 FileVersion = ReadUInt32LE(RawPayload.GetData() + 4);
+		if (FileVersion < 1 || FileVersion > 16)
+		{
+			if (OutError) { *OutError = FString::Printf(TEXT("USaveGame payload has implausible file version %u"), FileVersion); }
+			return false;
+		}
+		static const ANSICHAR ExpectedClassNeedle[] = "OutpostSaveGame";
+		constexpr int32 NeedleLen = static_cast<int32>(sizeof(ExpectedClassNeedle) - 1);
+		bool bFoundClass = false;
+		const int32 MaxScan = FMath::Min(RawPayload.Num(), 4096);
+		for (int32 i = 8; i + NeedleLen <= MaxScan; ++i)
+		{
+			if (FMemory::Memcmp(RawPayload.GetData() + i, ExpectedClassNeedle, NeedleLen) == 0)
+			{
+				bFoundClass = true;
+				break;
+			}
+		}
+		if (!bFoundClass)
+		{
+			if (OutError) { *OutError = TEXT("USaveGame payload does not reference OutpostSaveGame class"); }
+			return false;
+		}
+		return true;
+	}
+
 	bool WriteFileAtomicWithBackup(
 		const FString& FilePath,
 		const TArray<uint8>& Bytes,
@@ -530,6 +572,10 @@ bool UOutpostSaveSubsystem::TryLoadAndDeserializeSaveFile(
 	}
 	TArray<uint8> RawPayload;
 	if (!OutpostSaveStorage::UnwrapAndVerifyPayload(Bytes, OutSchemaVersion, RawPayload, &OutError))
+	{
+		return false;
+	}
+	if (!OutpostSaveStorage::IsPlausibleUnrealSavePayload(RawPayload, &OutError))
 	{
 		return false;
 	}

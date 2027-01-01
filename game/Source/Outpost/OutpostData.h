@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "OutpostAttack.h"
+#include "OutpostBoss.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "OutpostData.generated.h"
 
@@ -174,10 +175,15 @@ public:
 	const FOutpostWaveDef& Wave() const { return EnemyFile.Wave; }
 	const TArray<FOutpostAttackDef>& Attacks() const { return AttackFile.Attacks; }
 	const FOutpostAttackDef* FindAttack(const FString& AttackId) const;
+	const TArray<FOutpostBossDef>& Bosses() const { return BossFile.Bosses; }
+	const FOutpostBossDef* FindBossById(const FString& BossId) const;
+	int32 FindBossIndexById(const FString& BossId) const;
+	int32 FindBossIndexByQuestTag(FName QuestTag) const;
 	int32 FindEnemyIndex(const FString& EnemyId) const;
 
 private:
 	UPROPERTY() FOutpostWeaponFile WeaponFile;
 	UPROPERTY() FOutpostEnemyFile EnemyFile;
 	UPROPERTY() FOutpostAttackFile AttackFile;
+	UPROPERTY() FOutpostBossFile BossFile;
 };

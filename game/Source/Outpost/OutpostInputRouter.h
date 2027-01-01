@@ -111,7 +111,8 @@ private:
 		const FKey& Key,
 		EOutpostInputDevice Device,
 		FName& OutActionId,
-		bool& OutMatchedChord) const;
+		bool& OutMatchedChord,
+		FKey& OutConsumedPrimaryKey) const;
 	const FOutpostTapHoldRule* FindTapHoldRule(FName TapActionId, EOutpostInputDevice Device) const;
 	bool IsKeyUsedAsChordModifier(const FKey& Key, EOutpostInputDevice Device) const;
 	void DispatchActionState(FName ActionId, bool bPressed);

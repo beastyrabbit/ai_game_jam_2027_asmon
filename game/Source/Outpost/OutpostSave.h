@@ -97,6 +97,12 @@ namespace OutpostSaveStorage
 	 * Writes bytes atomically via PID-scoped temp file + safe backup rotation.
 	 * Never rotates a corrupted main file over a valid .bak; pass bRotateBackup=false when repairing from backup.
 	 */
+	/**
+	 * Pre-validates raw USaveGame bytes before calling UGameplayStatics::LoadGameFromMemory so corrupt/non-SAVG
+	 * payloads cannot trigger an unbounded FString allocation crash inside FSaveGameHeader::Read (GameplayStatics.cpp:172-216).
+	 */
+	bool IsPlausibleUnrealSavePayload(const TArray<uint8>& RawPayload, FString* OutError = nullptr);
+
 	bool WriteFileAtomicWithBackup(
 		const FString& FilePath,
 		const TArray<uint8>& Bytes,

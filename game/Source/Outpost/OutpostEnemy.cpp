@@ -144,6 +144,8 @@ AOutpostEnemy::AOutpostEnemy()
 
 	Visual = CreateDefaultSubobject<USceneComponent>(TEXT("Visual"));
 	Visual->SetupAttachment(GetCapsuleComponent());
+
+	Boss = CreateDefaultSubobject<UOutpostBossComponent>(TEXT("Boss"));
 }
 
 void AOutpostEnemy::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -222,11 +224,103 @@ void AOutpostEnemy::BuildParts()
 
 bool AOutpostEnemy::IsWeakspot(int32 Part) const
 {
+	if (Boss && Boss->IsActiveBoss())
+	{
+		return Boss->IsHitZoneWeakspot(Part);
+	}
 	if (Part == HeadPart)
 	{
 		return true;
 	}
 	return Part == AccessoryPart && Def().HasWeakspotAccessory && IsAccessoryIntact();
+}
+
+bool AOutpostEnemy::IsBoss() const
+{
+	return Boss && Boss->IsActiveBoss();
+}
+
+void AOutpostEnemy::SetBossPartHome(int32 PartIndex, const FTransform& Transform)
+{
+	if (Parts.IsValidIndex(PartIndex))
+	{
+		Parts[PartIndex].CurrentHome = Transform;
+	}
+}
+
+void AOutpostEnemy::BossFollowNavPathTo(const FVector& Goal, double Now)
+{
+	BrainState = EOutpostEnemyBrainState::Chasing;
+	SetAwakeReplicated(true);
+	FollowNavPathTo(Goal, Now);
+}
+
+void AOutpostEnemy::ApplyBossScaledMaxHealth(float NewMaxHealth, float NewCurrentHealth)
+{
+	if (NewMaxHealth <= 0.f)
+	{
+		return;
+	}
+	const FOutpostEnemyState Old = State;
+	OverrideMaxHealth = NewMaxHealth;
+	State.Health = FMath::Clamp(NewCurrentHealth, 1.f, NewMaxHealth);
+	PredictedHealth = State.Health;
+	OnRep_State(Old);
+	ForceNetUpdate();
+}
+
+void AOutpostEnemy::ApplyBossEncounterReset(const FVector& ResetLocation)
+{
+	DamageByPlayerAndWeapon.Reset();
+	QuestDamageContributors.Reset();
+	LastKillingWeaponDefId = NAME_None;
+	SetClaimedTarget(nullptr);
+	const FOutpostEnemyState Old = State;
+	State.Health = GetMaxHealth();
+	State.bInvulnerable = false;
+	State.bAwake = false;
+	State.BrokenParts = 0;
+	State.HealRevision++;
+	bAlerted = false;
+	BrainState = EOutpostEnemyBrainState::Chasing;
+	PathPoints.Reset();
+	PathIndex = 0;
+	ResetProgressTracker();
+	GetCharacterMovement()->StopMovementImmediately();
+	GetCharacterMovement()->MaxWalkSpeed = GetEffectiveSpeed();
+	SetActorLocation(ResetLocation, false, nullptr, ETeleportType::TeleportPhysics);
+	OnRep_State(Old);
+	ForceNetUpdate();
+}
+
+void AOutpostEnemy::SetQuestEnemyTag(FName InTag)
+{
+	QuestEnemyTag = InTag;
+	if (!HasAuthority() || !Boss)
+	{
+		return;
+	}
+	const UOutpostData* Data = UOutpostData::Find(this);
+	if (!Data)
+	{
+		return;
+	}
+	const int32 BossIndex = Data->FindBossIndexByQuestTag(InTag);
+	if (BossIndex == INDEX_NONE)
+	{
+		return;
+	}
+	const FOutpostBossDef& BossDef = Data->Bosses()[BossIndex];
+	// Switch DefIndex to the dedicated boss enemy definition while preserving all quest ApplyStatOverrides values,
+	// so OutpostCharacter::ServerShoot uses the boss's proper Def().Scale slack radius.
+	const int32 BossEnemyDefIdx = Data->FindEnemyIndex(BossDef.EnemyDefId);
+	if (BossEnemyDefIdx != INDEX_NONE && BossEnemyDefIdx != static_cast<int32>(State.DefIndex))
+	{
+		const FOutpostEnemyState Old = State;
+		State.DefIndex = static_cast<uint8>(BossEnemyDefIdx);
+		OnRep_State(Old);
+	}
+	Boss->ConfigureForBoss(BossIndex);
 }
 
 bool AOutpostEnemy::IsAccessoryIntact() const
@@ -339,6 +433,11 @@ void AOutpostEnemy::ConfigureVisualSilhouette()
 		{
 			OutpostShapes::SetColor(Parts[Ov.Part].Mesh, Accent);
 		}
+	}
+
+	if (Boss && Boss->IsActiveBoss())
+	{
+		Boss->ConfigureBossVisuals();
 	}
 }
 
@@ -470,10 +569,65 @@ void AOutpostEnemy::Activate(int32 DefIndex, const FVector& Location)
 	PartHealth[GearPart] = 0.f;
 	LastTriggeredAttackId = 0;
 	const float Scale = Def().Scale;
-	GetCapsuleComponent()->SetCapsuleSize(48.f * Scale, 60.f * Scale);
+	const float CapsuleRadius = 48.f * Scale;
+	const float CapsuleHalfHeight = 60.f * Scale;
+	GetCapsuleComponent()->SetCapsuleSize(CapsuleRadius, CapsuleHalfHeight);
 	GetCharacterMovement()->UpdateNavAgent(*GetCapsuleComponent());
 	GetCharacterMovement()->MaxWalkSpeed = Def().Speed;
-	SetActorLocation(Location + FVector(0, 0, 60.f * Scale + 5.f), false, nullptr, ETeleportType::TeleportPhysics);
+
+	// Never spawn an enemy embedded inside blocking world debris (e.g. SM_Hoch_Bruch) or off the NavMesh:
+	// project to NavMesh and resolve an unobstructed capsule spot so both spawn and HomeLocation are guaranteed clear.
+	FVector SpawnLoc = Location + FVector(0.f, 0.f, CapsuleHalfHeight + 5.f);
+	if (UWorld* World = GetWorld())
+	{
+		const FCollisionShape CapsuleShape = FCollisionShape::MakeCapsule(CapsuleRadius, CapsuleHalfHeight);
+		FCollisionQueryParams OverlapParams(SCENE_QUERY_STAT(OutpostEnemySpawnCheck), false, this);
+		UNavigationSystemV1* NavSys = FNavigationSystem::GetCurrent<UNavigationSystemV1>(World);
+		const FNavAgentProperties& AgentProps = GetNavAgentPropertiesRef();
+		const FRotator SpawnRot = GetActorRotation();
+
+		auto IsSpotClear = [&](const FVector& Candidate) -> bool
+		{
+			return !World->OverlapBlockingTestByChannel(Candidate, FQuat::Identity, ECC_WorldStatic, CapsuleShape, OverlapParams);
+		};
+
+		FNavLocation Projected;
+		const bool bStartOnNav = !NavSys || NavSys->ProjectPointToNavigation(Location, Projected, FVector(40.f, 40.f, 160.f), &AgentProps);
+		if (!IsSpotClear(SpawnLoc) || !bStartOnNav)
+		{
+			bool bResolved = false;
+			if (NavSys && NavSys->ProjectPointToNavigation(Location, Projected, FVector(320.f, 320.f, 220.f), &AgentProps))
+			{
+				FVector Candidate = Projected.Location + FVector(0.f, 0.f, CapsuleHalfHeight + 5.f);
+				if (World->FindTeleportSpot(this, Candidate, SpawnRot) && IsSpotClear(Candidate))
+				{
+					SpawnLoc = Candidate;
+					bResolved = true;
+				}
+			}
+			for (int32 Ring = 1; Ring <= 4 && !bResolved; ++Ring)
+			{
+				const float RingDist = Ring * 120.f;
+				for (int32 DirIdx = 0; DirIdx < 8 && !bResolved; ++DirIdx)
+				{
+					const float AngleRad = FMath::DegreesToRadians(DirIdx * 45.f);
+					const FVector Probe = Location + FVector(FMath::Cos(AngleRad) * RingDist, FMath::Sin(AngleRad) * RingDist, 0.f);
+					if (NavSys && !NavSys->ProjectPointToNavigation(Probe, Projected, FVector(120.f, 120.f, 220.f), &AgentProps))
+					{
+						continue;
+					}
+					FVector Candidate = (NavSys ? Projected.Location : Probe) + FVector(0.f, 0.f, CapsuleHalfHeight + 5.f);
+					if (World->FindTeleportSpot(this, Candidate, SpawnRot) && IsSpotClear(Candidate))
+					{
+						SpawnLoc = Candidate;
+						bResolved = true;
+					}
+				}
+			}
+		}
+	}
+
+	SetActorLocation(SpawnLoc, false, nullptr, ETeleportType::TeleportPhysics);
 	BrainState = EOutpostEnemyBrainState::Chasing;
 	HomeLocation = GetActorLocation();
 	PathPoints.Reset();
@@ -486,6 +640,19 @@ void AOutpostEnemy::Activate(int32 DefIndex, const FVector& Location)
 	ReturnStartedTime = -1.0;
 	ResetProgressTracker();
 	ConsecutiveStuckResets = 0;
+	if (Boss)
+	{
+		const UOutpostData* Data = UOutpostData::Find(this);
+		const int32 BossIdx = Data ? Data->FindBossIndexById(Def().Id) : INDEX_NONE;
+		if (BossIdx != INDEX_NONE)
+		{
+			Boss->ConfigureForBoss(BossIdx);
+		}
+		else
+		{
+			Boss->ClearBossState();
+		}
+	}
 	OnRep_State(Old);
 	ForceNetUpdate();
 }
@@ -526,6 +693,10 @@ void AOutpostEnemy::ApplyStatOverrides(float InHealth, float InScale, float InSp
 	if (InAttackRange > 0.f)
 	{
 		OverrideAttackRange = InAttackRange;
+	}
+	if (Boss && Boss->IsActiveBoss())
+	{
+		Boss->SyncBaseMaxHealth(GetMaxHealth());
 	}
 	PredictedHealth = State.Health;
 	OnRep_State(Old);
@@ -636,6 +807,10 @@ bool AOutpostEnemy::CanReviveNow() const
 
 bool AOutpostEnemy::CanBeRevived() const
 {
+	if (IsBoss() || Def().Role.Equals(TEXT("boss_egg"), ESearchCase::IgnoreCase))
+	{
+		return false;
+	}
 	const double Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
 	const double CorpseAge = State.bDead ? FMath::Max(0.0, Now - DeadSince) : 0.0;
 	return OutpostEnemyRules::CanCorpseBeRevived(
@@ -765,17 +940,20 @@ bool AOutpostEnemy::ApplyHit(int32 Part, float Damage, const FVector& Direction,
 	{
 		return false;
 	}
+	const bool bActiveBoss = Boss && Boss->IsActiveBoss();
+	const float AdjustedDamage = bActiveBoss ? Boss->ModifyIncomingDamage(Part, Damage, Direction) : Damage;
 	const FOutpostEnemyState Old = State;
 	State.LastHitDirection = Direction;
 	bAlerted = true;
 	NextTargetScanTime = 0.0;
-	const float EffectiveDamage = FMath::Min(Damage, FMath::Max(0.f, State.Health));
-	State.Health -= Damage;
+	const float EffectiveDamage = FMath::Min(AdjustedDamage, FMath::Max(0.f, State.Health));
+	State.Health -= AdjustedDamage;
 	// Track ONLY accepted damage on vulnerable enemies, keyed per player and weapon instance ID.
 	if (HasAuthority() && Attacker && EffectiveDamage > 0.f)
 	{
 		bLastHitByNpc = false;
-		if (AOutpostCharacter* AttackerChar = Cast<AOutpostCharacter>(Attacker))
+		AOutpostCharacter* AttackerChar = Cast<AOutpostCharacter>(Attacker);
+		if (AttackerChar)
 		{
 			QuestDamageContributors.AddUnique(AttackerChar);
 		}
@@ -788,7 +966,7 @@ bool AOutpostEnemy::ApplyHit(int32 Part, float Damage, const FVector& Direction,
 			{
 				if (WeaponInstanceId > 0)
 				{
-					if (const FOutpostItemInstance* Inst = Inv->FindItem(WeaponInstanceId))
+					if (const FOutpostItemInstance* Inst = Inv->FindItemById(WeaponInstanceId))
 					{
 						LastKillingWeaponDefId = Inst->DefId;
 					}
@@ -812,9 +990,13 @@ bool AOutpostEnemy::ApplyHit(int32 Part, float Damage, const FVector& Direction,
 	}
 
 	bool bAccessoryJustBroke = false;
-	if (Part >= FirstPlate && Part < PartCount && PartHealth[Part] > 0.f)
+	if (bActiveBoss)
 	{
-		PartHealth[Part] -= Damage;
+		Boss->NotifyBossHit(Part, AdjustedDamage, Direction);
+	}
+	else if (Part >= FirstPlate && Part < PartCount && PartHealth[Part] > 0.f)
+	{
+		PartHealth[Part] -= AdjustedDamage;
 		if (PartHealth[Part] <= 0.f)
 		{
 			State.BrokenParts |= 1 << Part;
@@ -830,11 +1012,18 @@ bool AOutpostEnemy::ApplyHit(int32 Part, float Damage, const FVector& Direction,
 		}
 	}
 	const double Now = GetWorld()->GetTimeSeconds();
-	GetCharacterMovement()->AddImpulse(FVector(Direction.X, Direction.Y, 0) * Knockback / GetEffectiveScale(), true);
-	StaggeredUntil = Now + (bAccessoryJustBroke ? 0.45 : IsWeakspot(Part) ? 0.25 : 0.08);
+	if (!bActiveBoss)
+	{
+		GetCharacterMovement()->AddImpulse(FVector(Direction.X, Direction.Y, 0) * Knockback / GetEffectiveScale(), true);
+		StaggeredUntil = Now + (bAccessoryJustBroke ? 0.45 : IsWeakspot(Part) ? 0.25 : 0.08);
+	}
 	if (State.Health <= 0.f)
 	{
 		CancelReviveChannel();
+		if (bActiveBoss)
+		{
+			Boss->OnBossDeath();
+		}
 		State.bDead = true;
 		const int32 BrokenLimbs = OutpostEnemyRules::CountBrokenLimbs(State.BrokenParts, FirstPlate, AccessoryPart);
 		State.bDismembered = OutpostEnemyRules::ShouldDismemberOnDeath(-State.Health, BrokenLimbs, Def().DismemberDamage);
@@ -1037,7 +1226,10 @@ void AOutpostEnemy::ThrowPart(int32 Part, const FVector& Direction, float Speed)
 
 bool AOutpostEnemy::ShowHit(int32 Part, const FVector& Point, const FVector& Direction, float Damage)
 {
-	OutpostShapes::Splash(GetWorld(), Point, -Direction, Color(Def().FleshColor), IsWeakspot(Part) ? 6 : 3, IsWeakspot(Part) ? 9.f : 6.f);
+	const bool bActiveBoss = Boss && Boss->IsActiveBoss();
+	const bool bArmoredFront = bActiveBoss && Boss->IsFrontArmorHit(Part, Direction);
+	const FLinearColor SplashColor = bArmoredFront ? FLinearColor(0.75f, 0.78f, 0.84f) : Color(Def().FleshColor);
+	OutpostShapes::Splash(GetWorld(), Point, -Direction, SplashColor, IsWeakspot(Part) ? 6 : 3, IsWeakspot(Part) ? 9.f : 6.f);
 	UStaticMeshComponent* PartMesh = Parts[Part].Mesh;
 	if (PartMesh->IsSimulatingPhysics())
 	{
@@ -1049,9 +1241,10 @@ bool AOutpostEnemy::ShowHit(int32 Part, const FVector& Point, const FVector& Dir
 	{
 		return false;
 	}
-	Flinch = GetActorRotation().UnrotateVector(Direction) * (IsWeakspot(Part) ? 26.f : 15.f);
+	const float PredictedDamage = bActiveBoss ? Boss->ModifyIncomingDamage(Part, Damage, Direction) : Damage;
+	Flinch = GetActorRotation().UnrotateVector(Direction) * (bArmoredFront ? 4.f : IsWeakspot(Part) ? 26.f : 15.f);
 	const bool bWasAlive = PredictedHealth > 0.f;
-	PredictedHealth -= Damage;
+	PredictedHealth -= PredictedDamage;
 	return bWasAlive && PredictedHealth <= 0.f;
 }
 
@@ -1070,28 +1263,10 @@ void AOutpostEnemy::MulticastAttack_Implementation(AOutpostCharacter* Target)
 	{
 		return;
 	}
+	// Visual windup + telegraph audio; melee bite hit-resolution, client acknowledgement, and server silent-client fallback
+	// all run through UOutpostAttackSubsystem (single unified attack path, no duplicate ServerBitten path).
 	WindupLength = Windup = Def().AttackWindup;
 	UOutpostAudio::PlayEnemyTelegraph(this, FName(*Def().Id), GetActorLocation());
-	if (!Target || !Target->IsLocallyControlled())
-	{
-		return;
-	}
-	TWeakObjectPtr<AOutpostCharacter> WeakTarget = Target;
-	const uint8 Generation = State.Generation;
-	const uint8 HealRev = State.HealRevision;
-	GetWorldTimerManager().ClearTimer(PendingBiteTimer);
-	GetWorldTimerManager().SetTimer(PendingBiteTimer, FTimerDelegate::CreateWeakLambda(this, [this, WeakTarget, Generation, HealRev]
-	{
-		AOutpostCharacter* Player = WeakTarget.Get();
-		if (Player && IsAlive() && !IsInvulnerable()
-			&& State.Generation == Generation && State.HealRevision == HealRev
-			&& !Player->IsDodging()
-			&& FVector::Dist(Player->GetActorLocation(), GetActorLocation()) <= GetEffectiveAttackRange()
-			&& HasAttackLineOfSight(Player))
-		{
-			Player->ServerBitten(this);
-		}
-	}), WindupLength, false);
 }
 
 void AOutpostEnemy::SetAwakeReplicated(bool bNewAwake)
@@ -1185,6 +1360,19 @@ void AOutpostEnemy::FinishReturning()
 	ConsecutivePathFailures = 0;
 	ResetProgressTracker();
 	ConsecutiveStuckResets = 0;
+	if (Boss)
+	{
+		const UOutpostData* Data = UOutpostData::Find(this);
+		const int32 BossIdx = Data ? Data->FindBossIndexById(Def().Id) : INDEX_NONE;
+		if (BossIdx != INDEX_NONE)
+		{
+			Boss->ConfigureForBoss(BossIdx);
+		}
+		else
+		{
+			Boss->ClearBossState();
+		}
+	}
 	OnRep_State(Old);
 	ForceNetUpdate();
 }
@@ -1494,6 +1682,15 @@ void AOutpostEnemy::RecoverFromStuck(const FVector& Goal, double Now)
 
 void AOutpostEnemy::Think(float DeltaSeconds)
 {
+	if (Boss && Boss->IsActiveBoss())
+	{
+		Boss->ServerTickBoss(DeltaSeconds);
+		return;
+	}
+	if (Def().Role.Equals(TEXT("boss_egg"), ESearchCase::IgnoreCase))
+	{
+		return;
+	}
 	UWorld* World = GetWorld();
 	const double Now = World->GetTimeSeconds();
 	if (Now < StaggeredUntil)
@@ -1726,6 +1923,25 @@ void AOutpostEnemy::Think(float DeltaSeconds)
 			if (AOutpostPlayerState* TargetPS = AOutpostPlayerState::FromPawn(Target))
 			{
 				TargetPS->NotifyCombatActivity();
+			}
+			// Route melee bites through UOutpostAttackSubsystem so the hit PC decides & acknowledges,
+			// while a silent client falls back to the generous server check (no second bite-only path).
+			if (UOutpostAttackSubsystem* AttackSys = UOutpostAttackSubsystem::Find(this))
+			{
+				FOutpostAttackDef BiteDef;
+				BiteDef.Id = TEXT("melee_bite");
+				BiteDef.Name = Def().Name;
+				BiteDef.Shape = TEXT("cone");
+				BiteDef.GroundTelegraph = false;
+				BiteDef.WarningSeconds = Def().AttackWindup;
+				BiteDef.Radius = EffectiveAttackRange;
+				BiteDef.HalfAngleDegrees = 65.f;
+				BiteDef.VerticalHalfHeight = 160.f;
+				BiteDef.Damage = GetEffectiveAttackDamage();
+				BiteDef.RequireLineOfSight = true;
+				BiteDef.TargetAtPlayer = false;
+				BiteDef.Color = Def().FleshColor;
+				LastTriggeredAttackId = AttackSys->StartAttackFromDef(this, BiteDef, GetActorLocation(), Forward);
 			}
 			MulticastAttack(Target);
 		}
@@ -2350,6 +2566,10 @@ void AOutpostEnemy::Tick(float DeltaSeconds)
 		{
 			ReviveBeamMesh->SetVisibility(false);
 		}
+		if (GetNetMode() != NM_DedicatedServer && Boss && Boss->IsActiveBoss() && Boss->GetBossAction() == EOutpostBossAction::CeilingFall)
+		{
+			Boss->UpdateBossVisuals(DeltaSeconds);
+		}
 		return;
 	}
 	if (HasAuthority())
@@ -2358,6 +2578,11 @@ void AOutpostEnemy::Tick(float DeltaSeconds)
 	}
 	if (GetNetMode() == NM_DedicatedServer)
 	{
+		return;
+	}
+	if (Boss && Boss->IsActiveBoss())
+	{
+		Boss->UpdateBossVisuals(DeltaSeconds);
 		return;
 	}
 	UpdateShepherdBeamVisual(GetWorld()->GetTimeSeconds());

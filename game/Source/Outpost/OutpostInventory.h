@@ -318,6 +318,18 @@ public:
 	/** Server-only helper for tests and quests to directly grant a specific item into bag/auto-collecting box. */
 	int64 ServerGrantItem(FName DefId, int32 Level = 0, int32 Soul = -1, int32 StackCount = 1, bool bMarkNewLoot = true);
 
+	/**
+	 * Guaranteed quest-item handover on the server: never blocked by combat lock or full bag.
+	 * Optionally equips immediately into the active weapon set (moving any replaced weapon to bag/overflow),
+	 * and overflows past bag limits if needed so a quest item or displaced weapon is NEVER lost.
+	 */
+	int64 ServerGrantQuestItem(
+		FName DefId,
+		int32 Level = 0,
+		int32 Soul = -1,
+		bool bAutoEquip = true,
+		FName OptionalSightDefId = NAME_None);
+
 	// --- Replication inspection & test helpers ---
 	const FOutpostRepBagArray& GetReplicatedBagForTests() const { return ReplicatedBag; }
 	const FOutpostRepEquipArray& GetReplicatedEquipForTests() const { return ReplicatedEquip; }
@@ -415,6 +427,8 @@ private:
 		const UOutpostItemDatabase& Db,
 		FName PreferredContainer = NAME_None,
 		int64* OutPlacedOrMergedId = nullptr);
+	/** Places Item into BagContainerName at a non-overlapping overflow row when bag/boxes are completely full. */
+	void ForcePlaceOverflowInBag(FOutpostItemInstance& Item, const UOutpostItemDatabase& Db);
 	FOutpostItemInstance* FindItemMutable(int64 InstanceId, int32* OutBagIdx = nullptr, int32* OutEquipIdx = nullptr);
 	int32 GetContainerColumns(FName ContainerId, const UOutpostItemDatabase& Db) const;
 	bool ContainerAcceptsItem(FName ContainerId, const FOutpostItemDef& Def, const FOutpostItemInstance& Inst, const UOutpostItemDatabase& Db) const;

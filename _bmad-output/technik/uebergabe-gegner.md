@@ -1,3 +1,65 @@
+# Übergabe Auftrag 10: Die beiden Bosse (The Porter & Brutmutter)
+
+**Status (Teil 1 + Teil 2 vollständig):** **Geschrieben, nicht kompiliert** (kein Bau-PC in diesem Thread; Bau und Test laufen über den Thread „Bau und Test“).  
+**Branch:** `jam/gegner` — aufgebaut auf dem gemeinsamen Stand `origin/jam/spiel` (`8d7fb00`, inkl. Quests, Menüs, Inventar und `c60adfd`).  
+**Hinweis zum Merge von `8d7fb00`:** In `OutpostEnemy.cpp::ApplyHit` wurde ein Scope-Kompilierfehler aus dem Gesamtstand mitbehoben (`AttackerChar` war im `if`-Block deklariert, wurde danach aber für `LastKillingWeaponDefId` nochmals gelesen).
+
+---
+
+## Teil 2: Die Brutmutter, Phase 1 (und datengetriebene Phase 2/3-Vorbereitung)
+
+- **Umriss, Größe, Deckenposition & Kamera:**
+  - Hängt in `nest6_hoehle` (`[-2200, 1800, -2600]`) hoch über den Spielern (`FloorZ + 1150 cm`, mit 6 sichtbaren Seidenfäden über `AOutpostBossPropActor` bis zur Gewölbedecke `-600`).
+  - Seidenmantis-Platzhalterumriss aus `entscheidungen.md`: länglicher Thorax, abwärts gerichteter Fangschrecken-Kopf, **2 riesige gezackte Scheren** (`Part 2/3`, abtrennbar), **2 zarte Eierarme** (`Part 7/8`), **großer leuchtender Eier-Hinterleib** (`Part 4`, abtrennbare Schwachstelle), **leuchtend bernsteinfarbener Halskern** (`Part 9`, Hauptschwachstelle) und Rückenspinndrüse (`Part 10`), alle 11 Trefferzonen mit benannten Sockeln (`Socket_Brood_ThroatCore`, `Socket_Brood_Scythe_L/R`, `Socket_Brood_Abdomen`, `Socket_Brood_EggArm_L/R`, …).
+  - **Kamera steckt nie in ihr:** `ECC_Camera` steht auf `ECR_Ignore` an der Boss-Kapsel sowie an sämtlichen 11 Teil-Meshes; alle Bodenwarnungen werden direkt auf den Höhlenboden (`FloorZ = -2600`) unter ihr projiziert und sind auch direkt unter ihr sauber lesbar.
+- **Die 4 Phase-1-Angriffe, der Schrei & das Phase-1-Ende (alle über `OutpostAttack` + JSON, Warnzeit `>= 1,0 s`):**
+  1. **Klauenhieb (`brood_claw_swipe`, Linie, `1,35 s` Warnzeit):** Zerschießt man eine oder beide Scheren (`Part 2/3`), brechen sie sichtbar ab und der Klauenhieb wird schmaler (`-30 %` / `-48 %`), langsamer (`+0,25 s` / `+0,45 s` Warnzeit) und schwächer (`-12 %` / `-25 %` Schaden).
+  2. **Säurebogen (`brood_acid_arc`, 180°-Kegel, `1,45 s` Warnzeit):** Streicht über die halbe Höhle in Richtung Ziel.
+  3. **Eierhaufen (`brood_egg` in `enemies.json` an den 4 exakten Randpunkten aus `graybox.json`):** Mit allen Waffen über `ServerShoot` zerstörbar; schlüpfen bei Ablauf der Frist zu Läufern (gedeckelt auf max. 8 aktive Jungtiere). Zerschießt man den **Eier-Hinterleib (`Part 4`)**, platzt er sichtbar, die Eier-Abklingzeit steigt um `45 %`, die Schlupfzeit verlängert sich um `+4,5 s` und es erscheinen weniger Haufen.
+  4. **Wurzeln (`brood_roots_inner` Kreis & `brood_roots_outer` Ring, je `1,30 s` Warnzeit):** Wechseln sich in der Angriffsrotation fest ab (innen unter ihr -> außen am Rand).
+  5. **Der Schrei (`brood_scream`, `2,40 s` Warnzeit, `requireLineOfSight: true`):** Klauen fahren herab, der Halskern glüht stark auf (`2,25x`-Schwachstellenfenster), und hinter den **3 Felsen in `nest6_hoehle`** erscheinen grüne Deckungsmarker — wer hinter einem der 3 Felsen steht, wird durch die statische Sichtlinienprüfung geschützt (`IsPointBehindCoverRock`).
+  6. **Eigenes Phase-1-Ende (`finishByCeilingFall: true`):** Bei `0` Leben in Phase 1 reißen die Seidenfäden, sie stürzt von der Höhlendecke auf den Höhlenboden (`Action = CeilingFall`, Beute und Körper liegen erreichbar am Boden) und stirbt am Aufprall — `NotifyEnemyKilled` schließt Quest H8 ab und gibt den Aufzug frei.
+- **Phase 2 & 3 rein aus Daten vorbereitet:** `bosses.json` führt bereits die Phase-2- und Phase-3-Einträge (`active: false`); `OutpostBossRules::SelectActivePhase` wertet sie generisch ohne C++-Umbau aus.
+- **Solo (1 Spieler + Begleiter) bis 6 Spieler:** `ComputeScaledBossHealth` (`+45 %` je weiterem Spieler, `1,0x` solo) und `ComputeBroodEggSupply` (solo: 1 Eierhaufen mit 70 HP / 1 Jungtier; 6 Spieler: bis zu 4 Haufen / 125 HP / 2 Jungtiere) halten den Kampf allein fair und in voller Gruppe fordernd.
+- **Rücksetzen nach Spielertod / Neuladen:** `ResetBossEncounter()` räumt alle Eierhaufen und geschlüpften Läufer ab, stellt volle Leben, intakte Körperteile, Seidenfäden und Deckenanker sauber wieder her.
+- **Neue Tests in `OutpostBossTests.cpp` (insgesamt 9 Tests):**
+  - `Outpost.Boss.BroodMotherPhase1AttacksAndScreamCover`
+  - `Outpost.Boss.BroodMotherBreakablePartsAndEggs`
+  - `Outpost.Boss.BroodMotherScalingCeilingFallAndReset`
+
+---
+
+## Teil 1: `OutpostBoss.*`, `bosses.json` und The Porter
+
+- **Neue Dateien:**
+  - `game/Source/Outpost/OutpostBoss.h` / `OutpostBoss.cpp`: reine testbare Boss-Regeln (`OutpostBossRules`), replizierte Boss-Komponente `UOutpostBossComponent` (für normale Gegner komplett inaktiv ohne Tick-Kosten), nicht-replizierter Visual-Overlay-Actor `AOutpostBossPropActor` für Säulenschäden.
+  - `game/Content/Data/bosses.json`: strikt typisierte Bossdaten für `porter` (Halle `raum5_porter` mit den 4 exakten Säulen aus `graybox.json`) und `broodmother` (Höhle `nest6_hoehle` mit 3 Felsen, 4 Eierhaufen, Phase 1 aktiv sowie Phase 2 & 3 rein datengetrieben vorbereitet).
+  - `game/Source/Outpost/Tests/OutpostBossTests.cpp`: 6 automatisierte Tests (ohne unseren Code rot).
+- **Erweiterte Daten & minimale Anbindung:**
+  - `game/Content/Data/attacks.json`: neue Boss-Angriffe (`porter_charge_line` 1,25 s, `porter_slam_cone` 1,10 s sowie die Phase-1-Angriffe der Brutmutter, alle mit voller Bodenwarnzeit `>= 1,0 s`).
+  - `game/Content/Data/enemies.json`: neue Einträge `porter` (`scale: 1.9`) und `broodmother` (`scale: 3.0`); bestehende Gegner (`runner`, `runner_old`, `spitter`, `shepherd`, `shooter`, `spitter_caustic`) unverändert.
+  - `game/Source/Outpost/OutpostData.h` / `OutpostData.cpp`: lädt `bosses.json` und bietet `FindBossById` / `FindBossIndexByQuestTag`.
+  - `game/Source/Outpost/OutpostEnemy.h` / `OutpostEnemy.cpp`: bindet `UOutpostBossComponent` sauber über `SetQuestEnemyTag` (`Enemy.Miniboss.Porter` / `Enemy.Boss.BroodMother`) oder direktes `Activate` an; `OutpostQuest` ruft unverändert `ApplyStatOverrides` auf und wartet auf den Tod (`NotifyEnemyKilled`).
+- **The Porter — Verhalten & Lesbarkeit ohne Text:**
+  - **Umriss & Sockel:** Massiger dunkler Brecher mit großem rostigem, vorn eingewachsenem Eisentor (`GearPart = 10` + Seitenflügel `Part 2/3` + Querbalken `Part 4`) und leuchtend bernsteinfarbenem Rückenkern (`AccessoryPart = 9`, `IsWeakspot == true`). Alle 11 Trefferzonen haben benannte Sockel (`Socket_Porter_GateShield`, `Socket_Porter_BackCore`, `Socket_Porter_Torso`, …) für den späteren Modelltausch; `ECC_Camera` wird an Kapsel und allen Meshes ignoriert.
+  - **Frontpanzer vs. Rücken-Schwachstelle:** Treffer von vorn aufs Tor richten nur ~8 % Schaden an (metallische Funken); Treffer von hinten auf den Rückenkern verursachen `1,75x` und während des Feststeckens an einer Säule **`2,40x`** Schaden (leuchtend pulsierender Kern, nach vorn geneigte Haltung).
+  - **Angekündigter Ansturm & Säulen-Feststecken:** Kündigt den Ansturm `1,25 s` vorher über `OutpostAttack` (`porter_charge_line`) als gut lesbaren Bodenstreifen an und stürmt erst danach los. **Nur während eines aktiven Ansturms** (`Charging`) führt ein Treffer gegen eine der 4 Hallensäulen zum Feststecken (`StuckInPillar`, `4,8 s`). Normales Laufen oder Wandkontakt löst nie `StuckInPillar` aus.
+  - **Säulenschaden & Anti-Einklemmen:** Getroffene Säulen zeigen sichtbare Risse und Trümmer (`PillarDamageStages` 1..3), bleiben aber immer stehen. `ComputeAntiWallPinAdjustment` bremst den Porter vor einer Wand-/Säulenklemme ab und schiebt Spieler seitlich frei, sodass niemand eingeklemmt wird.
+  - **Selbstbefreiung & sicheres Kampfende:** Verkeilt sich der Porter (`SelfUnstickSeconds = 2,8 s`), löst er sich selbst auf einen freien Hallenpunkt (`FindClearUnstickSpot`). Selbst ohne Säulennutzung endet der Kampf durch durchgängigen Schaden sicher.
+  - **6 Läufer in 2 Schüben:** 3 Läufer ab 75 % Leben (oder 1. Säulen-Stun), 3 weitere ab 40 % Leben (oder 3. Säulen-Stun), bei Tod oder Rücksetzen sauber abgeräumt.
+  - **Rücksetzen nach Spielertod / Neuladen:** Stirbt der Spieler (oder leert sich die Halle nach einem Tod), setzt `ResetBossEncounter()` Leben, Phase, Säulenschäden, Läufer-Schübe und Startposition sauber zurück. Bei Laden mitten im Kampf startet `OutpostQuest` über `encounterSpawns` einen frischen Boss im Ausgangszustand.
+- **Automatisierte Tests (`OutpostBossTests.cpp`):**
+  - `Outpost.Boss.DataJsonStrict`
+  - `Outpost.Boss.PorterPillarStunOnlyOnCharge`
+  - `Outpost.Boss.PorterFrontVsRearDamage`
+  - `Outpost.Boss.AttacksFullWarningTime`
+  - `Outpost.Boss.PorterAlwaysTerminatesAndAntiPin`
+  - `Outpost.Boss.PorterResetOnPlayerDeath`
+- **Optionaler Wunsch an Technik (nicht blockierend):** In `OutpostCharacter.cpp:804` nutzt `ServerShoot` aktuell `250.f * Enemy->Def().Scale` statt `250.f * Enemy->GetEffectiveScale()`. Durch das automatische Umschalten auf den `porter`/`broodmother`-Eintrag in `enemies.json` funktioniert das Schießen bereits heute zuverlässig; eine Umstellung auf `GetEffectiveScale()` wäre langfristig dennoch sauberer.
+- **Geprüfte UE-5.9.0-API (`github.com/UnrealEngine/UnrealEngine`, Tag `5.9.0-release`):** `UActorComponent::SetIsReplicatedByDefault` (`ActorComponent.h:1475`), `UWorld::SweepSingleByObjectType` (`World.h:2300`).
+
+---
+
 # Übergabe Auftrag 4: Spucker, Hirte und Schütze
 
 **Status (Teil 1 + Teil 2 + Anschluss an `a066f78` vollständig):** **Geschrieben, nicht kompiliert** (kein Bau-PC in diesem Thread; Bau und Test laufen über den Thread „Bau und Test“).  

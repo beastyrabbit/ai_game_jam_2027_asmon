@@ -17,6 +17,7 @@
 #include "OutpostGameMode.h"
 #include "OutpostGate.h"
 #include "OutpostGraybox.h"
+#include "OutpostLift.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 
@@ -879,6 +880,10 @@ void AOutpostScene::InitializeScene(
 	RefreshVisualMode();
 	SyncAllGatesFromWorld();
 
+	// Register newly populated HISM/single world geometry into the NavOctree immediately so courtyard debris (e.g. SM_Hoch_Bruch)
+	// and cave meshes carve into the initial NavMesh right away rather than waiting for a later courtyard state switch.
+	UNavigationSystemV1::UpdateActorAndComponentsInNavOctree(*this);
+
 	UE_LOG(LogTemp, Display, TEXT("outpost scene: initialized (%s, loaded=%d unique meshes, missing=%d, HISM batches=%d, doors=%d, orbiting=%d, pitPieces=%d)"),
 		IsDedicatedServerMode() ? TEXT("dedicated-server collision-only") : TEXT("client/listen"),
 		LoadedMeshCount, MissingMeshNames.Num(), GetHismBatchCount(), DoorEntries.Num(), CourtyardRotatingParts.Num(), PitCutoutPieces.Num());
@@ -1376,6 +1381,10 @@ void AOutpostScene::FlushHismBatches(
 
 		Hism->RegisterComponent();
 		Hism->AddInstances(Transforms, false, true, Key.bBlockingCollision);
+		if (Key.bBlockingCollision)
+		{
+			UNavigationSystemV1::UpdateComponentInNavOctree(*Hism);
+		}
 		OutHisms.Add(Hism);
 
 		FHismComponentEntry Entry;
@@ -1659,12 +1668,46 @@ void AOutpostScene::ApplyGrayboxVisibilityAndCollision()
 	const bool bShowReal = !bDedicated && bRealVisualsActive;
 	const bool bUseRealCollision = bDedicated || bRealVisualsActive;
 
+	// Moving lift zones (nest_aufzug, nest_einstieg, nest_ausstieg) are exclusively owned by AOutpostLift once spawned;
+	// courtyard transitions (H2/H8) and visual mode refreshes must NEVER re-enable static clones in the lift shaft!
+	TSet<FName> LiftOwnedZones;
+	if (AOutpostLift::FindLift(GetWorld(), 0) != nullptr)
+	{
+		LiftOwnedZones.Add(TEXT("nest_aufzug"));
+		LiftOwnedZones.Add(TEXT("nest_einstieg"));
+		LiftOwnedZones.Add(TEXT("nest_ausstieg"));
+		if (const UOutpostGrayboxData* GrayboxData = UOutpostGrayboxData::Find(this))
+		{
+			for (const FName& MovingZone : GrayboxData->Lift().MovingZones)
+			{
+				if (!MovingZone.IsNone())
+				{
+					LiftOwnedZones.Add(MovingZone);
+				}
+			}
+		}
+	}
+
 	// 1. Update graybox zone visibility & collision (strictly one collision source per zone).
 	if (GrayboxZoneMeshesPtr)
 	{
 		for (const TPair<FName, TArray<TObjectPtr<UStaticMeshComponent>>>& Pair : *GrayboxZoneMeshesPtr)
 		{
 			const FName Zone = Pair.Key;
+			if (LiftOwnedZones.Contains(Zone))
+			{
+				for (UStaticMeshComponent* BoxComp : Pair.Value)
+				{
+					if (BoxComp)
+					{
+						BoxComp->SetVisibility(false);
+						BoxComp->SetHiddenInGame(true);
+						BoxComp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+						BoxComp->SetCanEverAffectNavigation(false);
+					}
+				}
+				continue;
+			}
 			const bool bHasMissing = ZonesWithMissingMeshes.Contains(Zone);
 			const bool bReplaced = ReplacedCollisionZones.Contains(Zone) && !bHasMissing && (LoadedMeshCount > 0);
 			const bool bCoveredVisual = CoveredKeepCollisionZones.Contains(Zone) && !bHasMissing && (LoadedMeshCount > 0);
@@ -1717,12 +1760,19 @@ void AOutpostScene::ApplyGrayboxVisibilityAndCollision()
 
 	// 3. Enforce single collision source on all imported HISM & single components:
 	//    disable imported collision in graybox comparison mode or in any zone with missing meshes.
-	auto SyncHismEntries = [this, bShowReal](const TArray<FHismComponentEntry>& Entries)
+	auto SyncHismEntries = [this, bShowReal, &LiftOwnedZones](const TArray<FHismComponentEntry>& Entries)
 	{
 		for (const FHismComponentEntry& Entry : Entries)
 		{
 			if (!Entry.Mesh)
 			{
+				continue;
+			}
+			if (LiftOwnedZones.Contains(Entry.Zone))
+			{
+				Entry.Mesh->SetVisibility(false);
+				Entry.Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+				Entry.Mesh->SetCanEverAffectNavigation(false);
 				continue;
 			}
 			const bool bZoneFallback = !Entry.Zone.IsNone() && ZonesWithMissingMeshes.Contains(Entry.Zone);
@@ -1734,12 +1784,19 @@ void AOutpostScene::ApplyGrayboxVisibilityAndCollision()
 	SyncHismEntries(BaseHismEntries);
 	SyncHismEntries(CourtyardHismEntries);
 
-	auto SyncSingleEntries = [this, bShowReal](const TArray<FSingleComponentEntry>& Entries)
+	auto SyncSingleEntries = [this, bShowReal, &LiftOwnedZones](const TArray<FSingleComponentEntry>& Entries)
 	{
 		for (const FSingleComponentEntry& Entry : Entries)
 		{
 			if (!Entry.Mesh)
 			{
+				continue;
+			}
+			if (LiftOwnedZones.Contains(Entry.Zone))
+			{
+				Entry.Mesh->SetVisibility(false);
+				Entry.Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+				Entry.Mesh->SetCanEverAffectNavigation(false);
 				continue;
 			}
 			const bool bZoneFallback = !Entry.Zone.IsNone() && ZonesWithMissingMeshes.Contains(Entry.Zone);
