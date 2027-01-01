@@ -42,7 +42,7 @@ def root_fan(kind, level):
     ]
 
     def limb(points, radii, order):
-        if order > (2, 1, 1, 0)[level]:
+        if order > (2, 1, 1, 1)[level]:
             return
         steps = (5, 3, 1, 1)[level]
         path = []
@@ -69,7 +69,7 @@ def root_fan(kind, level):
                 widths.append(radii[i] * (1 - t) + radii[i + 1] * t)
         path.append(points[-1])
         widths.append(radii[-1])
-        if level == 3:
+        if level == 3 and order:
             path = path[::2] + [path[-1]]
             widths = widths[::2] + [widths[-1]]
         start = len(s.points)
@@ -98,6 +98,8 @@ def root_fan(kind, level):
             t = row / (len(path) - 1)
             ids = []
             for col, seat in enumerate(rings[level][j]):
+                if level == 3 and row and col % 2:
+                    continue
                 a = tau * col / 20
                 radial = seat - path[0]
                 offset = (
@@ -110,8 +112,14 @@ def root_fan(kind, level):
                 idx = s.point(v, 0, col / 20, t)
                 s.grain[idx] = (col / 20 + 0.5, -dist / 2.3)
                 ids.append(idx)
-            if prev:
-                for i in range(20):
+            if len(prev) == 2 * len(ids):
+                # Bridge the unchanged 20-point seam to the far ring.
+                for i in range(len(ids)):
+                    a, b = ids[i - 1], ids[i]
+                    c, d, e = prev[2 * i], prev[2 * i - 1], prev[2 * i - 2]
+                    s.faces.extend([(a, b, d), (b, c, d), (a, d, e)])
+            elif prev:
+                for i in range(len(ids)):
                     s.faces.append((ids[i - 1], ids[i], prev[i], prev[i - 1]))
             prev = ids
         s.faces.append(tuple(reversed(prev)))

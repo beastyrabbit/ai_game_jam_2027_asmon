@@ -8,7 +8,7 @@ Der Stamm endet jetzt an den großen Astgabeln in 14,63 m Höhe. Für einen voll
 
 Jede Liste enthält 14 Äste mit je zehn Blattbüscheln. Auf einen Ast folgen jeweils seine zehn Büschel. **Alle Positionen gelten relativ zum Stamm**, auch die der Büschel. In Unreal die Position cm in Zentimetern, yaw in Grad um Z und scale gleichmäßig auf alle Achsen anwenden. Alle Teile gemeinsam mit dem Stamm drehen und skalieren. Für weitere Varianten erzeugt layout in [crown.py](../../art-source/plants/crown.py) mit einer anderen Startzahl neue Kombinationen. Wenn sich die Form eines Astes ändert, müssen seine zehn Ansatzpunkte mitwandern.
 
-Die drei Astformen und drei Büschel liegen einzeln als SM_Nah_Ast0 bis 2 und SM_Nah_Laub0 bis 2 vor. Die sechs FBX belegen zusammen 850.728 Byte. Dazu kommen 836.966 Byte für das Farbbild und 77.137 Byte für die drei Listen. Die Krone hat keine Kollision. [check.py](../../art-source/plants/check.py) prüft in allen vier Stufen den Kontakt jedes Astes mit dem Stamm und jedes Büschels mit seinem Ast.
+Die drei Astformen und drei Büschel liegen einzeln als SM_Nah_Ast0 bis 2 und SM_Nah_Laub0 bis 2 vor. Die sechs FBX belegen zusammen 850.728 Byte. Dazu kommen 790.989 Byte für das Farbbild und 77.137 Byte für die drei Listen. Die Krone hat keine Kollision. [check.py](../../art-source/plants/check.py) prüft in allen vier Stufen den Kontakt jedes Astes mit dem Stamm und jedes Büschels mit seinem Ast.
 
 | Detailstufe | Dreiecke je Ast | Je Büschel | Ganze Krone |
 |---|---:|---:|---:|
@@ -59,7 +59,7 @@ Für die geschlossene Gabel und die austauschbaren Wurzeln bleiben die geprüfte
 
 ## Oberflächen für den Import
 
-Im [Exportordner](../../art-source/export/plants/detail/) liegen sechs Bilder mit insgesamt 6.079.022 Byte. T_Pilz_Farbe und T_Rinde_Farbe als sRGB laden. Bei beiden Relief-Bildern sRGB ausschalten. Rot enthält Höhe, Grün Rauheit und Blau eine aus der Höhe abgeleitete Schattierung. T_Rinde_NormalDX als Normalenkarte verwenden. Grün ist bereits für DirectX umgekehrt. Der Metallanteil beträgt null.
+Im [Exportordner](../../art-source/export/plants/detail/) liegen sechs Bilder mit insgesamt 6.033.045 Byte. T_Pilz_Farbe und T_Rinde_Farbe als sRGB laden. Bei beiden Relief-Bildern sRGB ausschalten. Rot enthält Höhe, Grün Rauheit und Blau eine aus der Höhe abgeleitete Schattierung. T_Rinde_NormalDX als Normalenkarte verwenden. Grün ist bereits für DirectX umgekehrt. Der Metallanteil beträgt null.
 
 Die Rindenbilder mit 1024 × 1024 Pixeln verwenden den zweiten Satz Texturkoordinaten `Grain` (Unreal TexCoord 1). Die V-Richtung folgt Stamm und Wurzeln. Für das feine Relief beide Koordinaten mit fünf multiplizieren. Die ursprüngliche Farbkarte bleibt auf TexCoord 0. Den Holzbereich dort links oben in den Blender-Koordinaten auswählen. Bei den Wurzeln ist die gesamte Oberfläche Holz. Die Pilze verwenden ihr eigenes Bild auf TexCoord 0. Beim Import die zweite UV-Schicht erhalten und für automatisch erzeugte Lichtkarten ein anderes Ziel wählen. Normalen übernehmen. Die Feuchte, Flechten und Moosverteilung aus Blender müssen in Unreal separat eingerichtet werden.
 
@@ -90,8 +90,8 @@ Die Rinde des Schirmbaums verwendet Farbe und Normalen mit 2048 × 2048 Pixeln. 
 
 | Messung in der gespeicherten Szene | Wert |
 |---|---:|
-| Unkomprimierte Blender-Datei mit eingebetteten Bildern | 46.856.265 Byte |
-| Davon 44 eingebettete Bilder | 18.076.901 Byte |
+| Unkomprimierte Blender-Datei mit eingebetteten Bildern | 46.810.288 Byte |
+| Davon 44 eingebettete Bilder | 18.030.924 Byte |
 | Einmal gespeicherte Formen ohne Dunstvolumen | 30 |
 | Dreiecke dieser Formen | 286.521 |
 | Platzierungen einschließlich Gelände und Wasser | 3.202 |
@@ -110,6 +110,6 @@ Für die Übertragung zuerst die Sichtweite der kleinen Pflanzen begrenzen. Alle
 Die fertige Blender-Datei kann ohne Downloads geöffnet werden. Für den Neuaufbau liegen die Python-Dateien im [Quellordner](../../art-source/plants/shore/).
 
 1. [prepare.py](../../art-source/plants/shore/prepare.py) in einem leeren Arbeitsordner mit Python, NumPy, Pillow und curl ausführen. Die Datei lädt die dokumentierten freien Quellen, prüft die Originale und erzeugt die Oberflächen.
-2. [crown_map.py](../../art-source/plants/crown_map.py) mit Python starten. Dann [bark_maps.py](../../art-source/plants/shore/bark_maps.py) im selben Arbeitsordner und [bracket_maps.py](../../art-source/plants/bracket_maps.py) mit Python starten. Dann mit Blender 5.3.1 plants.py mit dem Argument `detail` und anschließend anchors.py starten.
+2. [bark_maps.py](../../art-source/plants/shore/bark_maps.py) im selben Arbeitsordner ausführen. Anschließend [crown_map.py](../../art-source/plants/crown_map.py) und [bracket_maps.py](../../art-source/plants/bracket_maps.py) mit Python starten. Dann mit Blender 5.3.1 plants.py mit dem Argument `detail` und anschließend anchors.py starten.
 3. In Blender 5.3.1 [build.py](../../art-source/plants/shore/build.py) mit dem Arbeitsordner als erstem Argument nach dem doppelten Bindestrich starten. Die Option `write` speichert Shore.blend im Arbeitsordner. Die veröffentlichte Kopie heißt Ufer.blend. Die Option `test` rendert beide Ansichten. Mit `test canopy` entstehen die drei Kronenbilder in 1400 × 1080 Pixeln. Mit `crown=1` oder `crown=2` die beiden anderen Kronen wählen. Mit `test distances` entstehen die drei Ansichten mit 1100 × 890 Pixeln. Mit `test macro` entstehen die beiden Nahaufnahmen für Geflecht und spores=27. Für die historischen Vergleichsbilder den jeweiligen alten Stand verwenden. Für neue Vergleichsbilder zwei weitere Durchläufe mit `test before` und `test clay` starten. Diese Durchläufe ohne `write` ausführen.
 4. [verify.py](../../art-source/plants/shore/verify.py) in der neu geöffneten Datei prüft die eingebetteten Bilder, Geometrie und Größe. [panels.py](../../art-source/plants/shore/panels.py) erhält den Arbeitsordner als Argument und setzt die beiden Tafeln zusammen.

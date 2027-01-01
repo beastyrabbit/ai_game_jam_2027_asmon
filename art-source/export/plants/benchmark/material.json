@@ -1,0 +1,35 @@
+{
+  "M_Krone": {
+    "base": "../detail/T_Krone.png",
+    "twoSided": true,
+    "roughness": 0.73,
+    "shading": "TwoSidedFoliage",
+    "wind": "R",
+    "subsurface": "G"
+  },
+  "M_Bueschel": {
+    "base": "T_Bueschel.png",
+    "mask": "A",
+    "clip": 0.5,
+    "twoSided": true,
+    "roughness": 0.73,
+    "shading": "TwoSidedFoliage",
+    "wind": "R",
+    "subsurface": "G"
+  },
+  "M_WaldBild": {
+    "base": "T_Wald.png",
+    "mask": "A",
+    "clip": 0.5,
+    "twoSided": true,
+    "roughness": 0.8,
+    "shading": "DefaultLit"
+  },
+  "woodOverride": {
+    "base": "../detail/T_Rinde_Farbe.png",
+    "normalDX": "../detail/T_Rinde_NormalDX.png",
+    "control": "../detail/T_Rinde_Relief.png",
+    "roughnessChannel": "G",
+    "uv": 1
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "SM_Wald_Krone0": {
+    "triangles": [
+      37876,
+      17836,
+      5172,
+      168
+    ],
+    "bytes": 2053868,
+    "collision": 0,
+    "height_cm": 1602
+  },
+  "SM_Wald_Krone1": {
+    "triangles": [
+      37876,
+      17836,
+      5172,
+      168
+    ],
+    "bytes": 2063084,
+    "collision": 0,
+    "height_cm": 1625
+  },
+  "SM_Wald_Krone2": {
+    "triangles": [
+      37876,
+      17836,
+      5172,
+      168
+    ],
+    "bytes": 2053932,
+    "collision": 0,
+    "height_cm": 1598
+  },
+  "SM_Wald_Bild": {
+    "triangles": [
+      2
+    ],
+    "bytes": 16220,
+    "collision": 0,
+    "height_cm": 1800
+  }
+}

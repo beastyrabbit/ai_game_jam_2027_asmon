@@ -22,7 +22,8 @@ def check(path, expected):
     root, version = parse_fbx.parse(str(path))
     assert abs(prop(child(root, b"GlobalSettings"), b"UnitScaleFactor") - 1) < 1e-6
     objects = child(root, b"Objects").elems
-    assert sum(o.id == b"Material" for o in objects) == 1
+    woods = path.stem.startswith("SM_Wald_Krone")
+    assert sum(o.id == b"Material" for o in objects) == (2 if woods else 1)
     group = next(o for o in objects if o.props[-1] == b"LodGroup")
     links = child(root, b"Connections").elems
     parent = {e.props[1]: e.props[2] for e in links if e.props[0] == b"OO"}
@@ -57,7 +58,12 @@ def check(path, expected):
             == 3 * expected["triangles"][level]
         )
         rgba = child(child(o, b"LayerElementColor"), b"Colors").props[0]
-        if name.startswith("SM_A1_"):
+        if woods:
+            slots = child(child(o, b"LayerElementMaterial"), b"Materials").props[0]
+            assert set(slots) == {0, 1} and len(slots) == expected["triangles"][level]
+            assert min(rgba[::4]) == 0 and 0.3 < max(rgba[::4]) < 0.65
+            assert min(rgba[1::4]) == 0 and max(rgba[1::4]) == 1
+        elif name.startswith("SM_A1_"):
             assert min(rgba[::4]) == 0
             assert max(rgba[::4]) <= (0.082 if "Krone" in name else 0)
         elif name.startswith(("SM_Luft_", "SM_Totholz")):
@@ -95,6 +101,9 @@ from mathutils import Vector, Euler
 from math import radians
 
 points = {}
+if "benchmark" in sys.argv:
+    exec((src / "benchmark/check.py").read_text())
+    raise SystemExit(0)
 if "detail" in sys.argv:
     for name, info in json.loads((docs / "nahmodelle.json").read_text()).items():
         check(src.parent / "export/plants/detail" / (name + ".fbx"), info)

@@ -99,3 +99,7 @@ Codex hat mit Python und Blender 5.3.1 die Wurzelansätze, Aststümpfe, Narbe un
 ### Krone des Hohlstamms
 
 Codex hat mit Python und Blender 5.3.1 drei Astgabeln, drei Blattbüschel mit jeweils drei Blattformen und drei Anordnungen gebaut. Das Farbbild für Zweige und Blätter entstand mit NumPy und Pillow aus eigenen Mustern. Die Ansichten stammen aus der beschriebenen Uferprobe. Keine weiteren fremden Bilder oder Modelle.
+
+### Hohlstamm im Waldtest
+
+Codex hat mit Python und Blender 5.3.1 die Wurzeln für große Entfernungen angepasst, die Waldkronen exportiert und die Sicht von unten verglichen. Ein eigener Rasterisierer in C mit NumPy und Pillow erzeugt die Blattgruppen, Rundumansichten und den Vergleich der Detailstufen aus den vorhandenen Modellen. Codex hat die Platzierung und das HLSL-Beispiel für die Bildwahl erstellt. glslangValidator prüfte das Beispiel außerhalb von Unreal. Das Farbbild der Äste verwendet die oben dokumentierte CC0-Weidenrinde von Poly Haven in verkleinerter Form. Keine neuen fremden Daten.

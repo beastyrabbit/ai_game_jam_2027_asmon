@@ -1,5 +1,11 @@
 # Pflanzen für Down Comes Heaven
 
+## Waldtest für Unreal
+
+[Einbau und Messwerte](einbau.md) · [Dichte und vereinfachte Krone von unten](bilder/Wald-Unten.webp) · [Vier Stufen und Fernbild](bilder/Wald-Stufen.webp)
+
+Der Hohlstamm steht als Vergleich für 200 Standorte bereit. Die dichteste Fassung behält alle einzelnen Blätter. Die vereinfachte Fassung bleibt mit der größten Wurzel bei 119.878 Dreiecken pro Baum. Die beiden Fassungen nutzen dieselbe Platzierungsliste.
+
 Blender 5.3.1 erzeugt die Modelle aus [Arten](../../art-source/plants/species.json). Alle Höhen gelten ab Boden. Die Füße greifen etwas in den Boden. Gemeinsamer Nullpunkt in der Mitte unter dem Stamm. Der [Messbericht](models.json) enthält Bytes je FBX und Dreiecke ohne Kollision. Bei Einzelteilen bezeichnet height_cm den höchsten Punkt relativ zum Ansatz. Die [Artenmessung](species.json) zählt Teile und Dreiecke nach Stufe.
 
 ## Detailprobe vom 1. Januar
@@ -244,7 +250,7 @@ Der frühere helle Streifen links verschwand, als nur die Glanzreflexion des sta
 
 ## Separate Nahmodelle für den Südblick
 
-Die [14 FBX-Dateien](../../art-source/export/plants/detail/) sind Alternativen für nahe Standorte. Die vorhandenen Platzierungslisten bleiben unverändert. Der Hohlstamm benötigt einen der drei Wurzelstöcke am gleichen Ursprung. Pilze sind optional. Die [Messungen](nahmodelle.json) enthalten die Dreiecke pro Stufe, Höhe, Dateigröße und Anzahl der Kollisionskörper. Alle 14 FBX zusammen belegen zusätzlich 18.716.760 Byte vor dem Import. Dazu kommen 6.079.022 Byte für sechs Bilder, 77.137 Byte für die Kronen und 12.319 Byte für die Pilzpositionen. [Materialien und Platzierung](ufer.md). Dieser Versuch gehört nicht zum Größenwert der Grundausstattung.
+Die [14 FBX-Dateien](../../art-source/export/plants/detail/) sind Alternativen für nahe Standorte. Die vorhandenen Platzierungslisten bleiben unverändert. Der Hohlstamm benötigt einen der drei Wurzelstöcke am gleichen Ursprung. Pilze sind optional. Die [Messungen](nahmodelle.json) enthalten die Dreiecke pro Stufe, Höhe, Dateigröße und Anzahl der Kollisionskörper. Alle 14 FBX zusammen belegen zusätzlich 18.731.048 Byte vor dem Import. Dazu kommen 6.033.045 Byte für sechs Bilder, 77.137 Byte für die Kronen und 12.319 Byte für die Pilzpositionen. [Materialien und Platzierung](ufer.md). Dieser Versuch gehört nicht zum Größenwert der Grundausstattung.
 
 Die drei Schirmbäume haben aufgelöste Blattkanten, Ranken mit kleinen Blättern, verwachsene Stammstellen und ungleich offene Hüllen an den Kapseln. Beim [16 m hohen Hohlstamm](ufer.md) lassen sich Wurzelstock, einzelne Pilze und Krone unabhängig wählen. Der Stamm enthält nur die tragenden Gabeln. Eine der drei Kronenlisten mit 14 Ästen und 140 Büscheln ergänzen. Das feinere Relief und die ungleichmäßige Färbung in Blender verwenden zusätzlich ein Rauschmuster in lokalen Koordinaten. Diese Materialknoten werden nicht über FBX übertragen.
 
