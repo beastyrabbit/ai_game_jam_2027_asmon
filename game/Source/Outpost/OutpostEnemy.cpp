@@ -254,6 +254,7 @@ void AOutpostEnemy::Activate(int32 DefIndex, const FVector& Location)
 	State.DefIndex = DefIndex;
 	State.bDead = false;
 	State.bInvulnerable = false;
+	State.bAwake = false;
 	State.BrokenParts = 0;
 	State.Health = UOutpostData::Get(this).Enemies()[DefIndex].Health;
 	for (int32 i = 0; i < PartCount; ++i)
@@ -475,10 +476,23 @@ void AOutpostEnemy::MulticastAttack_Implementation(AOutpostCharacter* Target)
 	}), WindupLength, false);
 }
 
+void AOutpostEnemy::SetAwakeReplicated(bool bNewAwake)
+{
+	const bool bTarget = !State.bDead && bNewAwake;
+	if (State.bAwake != bTarget)
+	{
+		const FOutpostEnemyState Old = State;
+		State.bAwake = bTarget;
+		OnRep_State(Old);
+		ForceNetUpdate();
+	}
+}
+
 void AOutpostEnemy::EnterSleeping(double Now)
 {
 	BrainState = EOutpostEnemyBrainState::Sleeping;
 	bAlerted = false;
+	SetAwakeReplicated(false);
 	SetClaimedTarget(nullptr);
 	LastBiteTime = -100.0;
 	PathPoints.Reset();
@@ -503,10 +517,11 @@ void AOutpostEnemy::EnterReturning(double Now)
 	ConsecutiveStuckResets = 0;
 	ReturnStartedTime = Now;
 	ResetProgressTracker();
-	if (!State.bInvulnerable)
+	if (!State.bInvulnerable || State.bAwake)
 	{
 		const FOutpostEnemyState Old = State;
 		State.bInvulnerable = true;
+		State.bAwake = false;
 		OnRep_State(Old);
 		ForceNetUpdate();
 	}
@@ -517,6 +532,7 @@ void AOutpostEnemy::FinishReturning()
 	const FOutpostEnemyState Old = State;
 	State.Health = Def().Health;
 	State.bInvulnerable = false;
+	State.bAwake = false;
 	State.BrokenParts = 0;
 	State.HealRevision++;
 	for (int32 i = 0; i < PartCount; ++i)
@@ -951,6 +967,7 @@ void AOutpostEnemy::Think(float DeltaSeconds)
 	if (bHasAttackSlot && bHasLos && Distance < Def().AttackRange * 0.85f)
 	{
 		BrainState = EOutpostEnemyBrainState::Attacking;
+		SetAwakeReplicated(true);
 		ResetProgressTracker();
 		ConsecutiveStuckResets = 0;
 		SetActorRotation(FMath::RInterpTo(GetActorRotation(), Forward.Rotation(), DeltaSeconds, 10.f));
@@ -979,6 +996,7 @@ void AOutpostEnemy::Think(float DeltaSeconds)
 	if (!bHasAttackSlot && bHasLos && Distance <= Def().AttackRange * 2.1f)
 	{
 		BrainState = EOutpostEnemyBrainState::Chasing;
+		SetAwakeReplicated(true);
 		ResetProgressTracker();
 		SetActorRotation(FMath::RInterpTo(GetActorRotation(), Forward.Rotation(), DeltaSeconds, 8.f));
 		if (Distance < Def().AttackRange * 1.4f)
@@ -994,6 +1012,7 @@ void AOutpostEnemy::Think(float DeltaSeconds)
 	}
 
 	BrainState = EOutpostEnemyBrainState::Chasing;
+	SetAwakeReplicated(true);
 	FollowNavPathTo(Target->GetActorLocation(), Now);
 	const float RemainingDist = OutpostEnemyRules::ComputeRemainingPathDistance(CurrentLocation, PathPoints, PathIndex, Target->GetActorLocation());
 	if (OutpostEnemyRules::UpdateProgressTracker(Target->GetActorLocation(), RemainingDist, Now, ProgressTrackedGoal, ProgressBestRemainingCm, LastProgressTime))

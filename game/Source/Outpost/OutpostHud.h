@@ -3,9 +3,12 @@
 #include "CoreMinimal.h"
 #include "GameFramework/HUD.h"
 #include "OutpostCharacter.h"
+#include "OutpostMap.h"
+#include "Styling/SlateBrush.h"
 #include "OutpostHud.generated.h"
 
 class SOutpostHudWidget;
+class UTexture2D;
 
 /** Combat HUD presentation style. Additional styles ("Bar", painted) bind to the same FOutpostHudSnapshot. */
 UENUM()
@@ -179,20 +182,13 @@ struct FOutpostHudStatusSnapshot
 	float RemainingSeconds = 0.f;
 };
 
-/** Relative 2D blip in player-facing minimap space (X right, Y forward, normalized -1..1). */
-struct FOutpostHudMinimapBlip
-{
-	FVector2f NormalizedOffset = FVector2f::ZeroVector;
-	bool bIsObjective = false;
-	bool bIsElite = false;
-};
-
-/** Complete, variant-independent per-frame HUD data snapshot. */
+/** Complete, variant-independent per-frame HUD and map data snapshot. */
 struct FOutpostHudSnapshot
 {
 	bool bValid = false;
 	bool bAlive = true;
 	bool bUsingGraybox = true;
+	bool bShowPlaceholders = false;
 
 	// Health & posture
 	float Health = 100.f;
@@ -221,16 +217,22 @@ struct FOutpostHudSnapshot
 	EOutpostHitMark HitMark = EOutpostHitMark::None;
 	float HitMarkAge = 100.f;
 	float HurtAge = 100.f;
-	float DamageAngleDegrees = 0.f; // 0 = up/front, clockwise in screen space
+	float DamageAngleDegrees = 0.f;
 	bool bHasDamageDirection = false;
 
-	// Skills 1..9 & statuses
+	// Skills 1..9 & statuses (empty in Shipping until gameplay systems bind real data)
 	TArray<FOutpostHudSkillSnapshot> Skills;
 	TArray<FOutpostHudStatusSnapshot> Statuses;
 
-	// Minimap & quest objective
+	// Shared Minimap & World Map state (same layer, coordinates and markers)
+	EOutpostMapLayer ActiveMapLayer = EOutpostMapLayer::Outside;
+	FVector2f PlayerWorldXYCm = FVector2f::ZeroVector;
 	float PlayerYawDegrees = 0.f;
-	TArray<FOutpostHudMinimapBlip> MinimapBlips;
+	float MinimapDiameterCm = 17600.f;
+	bool bWorldMapOpen = false;
+	TArray<FOutpostMapEntityMarker> MapMarkers;
+
+	// Quest readout (hidden in Shipping when no live quest exists)
 	FText QuestMain;
 	FText QuestSub;
 	float ObjectiveDistanceMeters = 0.f;
@@ -259,6 +261,11 @@ struct FOutpostHudRect
 
 	float Right() const { return Left + Width; }
 	float Bottom() const { return Top + Height; }
+
+	bool Contains(const FVector2f& Point) const
+	{
+		return Point.X >= Left && Point.X <= Right() && Point.Y >= Top && Point.Y <= Bottom();
+	}
 
 	bool Overlaps(const FOutpostHudRect& Other) const
 	{
@@ -298,7 +305,7 @@ namespace OutpostHudLayout
 	/** Advances the red ghost-health trail smoothly after damage and resets immediately on heal/respawn. */
 	inline float StepGhostHealth(float CurrentGhost, float CurrentHealth, float MaxHealth, float DeltaSeconds)
 	{
-		if (CurrentHealth >= CurrentGhost || CurrentHealth <= 0.f && CurrentGhost <= 0.f)
+		if (CurrentHealth >= CurrentGhost || (CurrentHealth <= 0.f && CurrentGhost <= 0.f))
 		{
 			return CurrentHealth;
 		}
@@ -320,7 +327,7 @@ namespace OutpostHudLayout
 }
 
 /**
- * Clean combat HUD ("Linie" default) implemented in pure Slate (no binary .uasset files).
+ * Clean combat HUD ("Linie" default) + shared Minimap and full World Map ("M") in pure Slate (no binary .uasset files).
  * Reads game state into FOutpostHudSnapshot so later styles ("Leiste", painted) share the same data.
  */
 UCLASS()
@@ -335,23 +342,37 @@ public:
 
 	const FOutpostHudSnapshot& GetSnapshot() const { return Snapshot; }
 	const FOutpostHudConfig& GetConfig() const { return Config; }
+	const FOutpostMapConfig& GetMapConfig() const { return MapConfig; }
+	bool IsWorldMapOpen() const { return bWorldMapOpen; }
+	void SetWorldMapOpen(bool bOpen);
 
 private:
+	void LoadMapResources();
 	void EnsureSlateHudAttached();
 	void RemoveSlateHud();
+	void PopulatePlaceholderSlots();
 	void UpdateSnapshot(float DeltaSeconds);
 	FName ResolveWeaponSilhouette(const FString& WeaponId) const;
-	float EstimateDamageAngleDegrees(const AOutpostCharacter* Player) const;
+	bool ResolveActorLayer(const AActor* Actor, EOutpostMapLayer& OutLayer) const;
 
 	FOutpostHudConfig Config;
+	FOutpostMapConfig MapConfig;
 	FOutpostHudSnapshot Snapshot;
+	FOutpostMapViewState WorldMapView;
 	TSharedPtr<SOutpostHudWidget> HudWidget;
+
+	UPROPERTY()
+	TArray<TObjectPtr<UTexture2D>> LoadedMapTextures;
+
+	FSlateBrush MapBrushes[static_cast<int32>(EOutpostMapLayer::Count)];
+
+	EOutpostMapLayer ActiveMapLayer = EOutpostMapLayer::Outside;
+	bool bHasInitialLayer = false;
+	bool bWorldMapOpen = false;
+	bool bPlaceholdersPopulated = false;
 
 	float SmoothedFps = 60.f;
 	float GhostHealth = 100.f;
-	float LastSeenHurtAge = 100.f;
-	float CachedDamageAngleDeg = 0.f;
-	bool bHasCachedDamageAngle = false;
 	bool bWasDodging = false;
 	float DodgeCooldownRemaining = 0.f;
 	double NextShotTime = 3.0;

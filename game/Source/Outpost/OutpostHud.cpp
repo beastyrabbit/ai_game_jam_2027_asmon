@@ -1,11 +1,10 @@
 #include "OutpostHud.h"
 
 #include "Brushes/SlateColorBrush.h"
-#include "Dom/JsonObject.h"
-#include "Dom/JsonValue.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/LocalPlayer.h"
+#include "Engine/Texture2D.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Fonts/CompositeFont.h"
@@ -16,11 +15,14 @@
 #include "GameFramework/PlayerState.h"
 #include "HAL/FileManager.h"
 #include "HAL/IConsoleManager.h"
+#include "ImageUtils.h"
+#include "InputCoreTypes.h"
 #include "Internationalization/Culture.h"
 #include "Internationalization/Internationalization.h"
 #include "Internationalization/PolyglotTextData.h"
 #include "Internationalization/TextLocalizationManager.h"
 #include "JsonObjectConverter.h"
+#include "Layout/Clipping.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "OutpostCharacter.h"
@@ -31,8 +33,6 @@
 #include "OutpostMovement.h"
 #include "Rendering/DrawElements.h"
 #include "Rendering/SlateRenderer.h"
-#include "Serialization/JsonReader.h"
-#include "Serialization/JsonSerializer.h"
 #include "Styling/CoreStyle.h"
 #include "UnrealClient.h"
 #include "Widgets/SLeafWidget.h"
@@ -67,11 +67,22 @@ static TAutoConsoleVariable<float> CVarHudTestDamage(
 	-1.f,
 	TEXT("If >= 0, forces the damage direction arc at the given clockwise angle in degrees for testing"));
 
+#if UE_BUILD_SHIPPING
+static TAutoConsoleVariable<int32> CVarHudPlaceholders(
+	TEXT("outpost.HudPlaceholders"),
+	0,
+	TEXT("1: shows placeholder skills, statuses and demo quest (disabled by default in Shipping builds)"));
+#else
+static TAutoConsoleVariable<int32> CVarHudPlaceholders(
+	TEXT("outpost.HudPlaceholders"),
+	1,
+	TEXT("1: shows placeholder skills, statuses and demo quest in development builds"));
+#endif
+
 namespace
 {
 	const FString HudLocalizationNamespace = TEXT("Outpost.Hud");
 
-	// Reference-resolution constants mirrored from the approved "Linie" design.
 	constexpr float RefHealthBaselineY = 1004.f;
 	constexpr float RefSkillsY = 972.f;
 	constexpr float RefQuestTopY = 262.f;
@@ -82,7 +93,6 @@ namespace
 
 	float ComputeSkillsTotalWidth(const FOutpostHudSizesConfig& Sizes)
 	{
-		// 9 slots with 3 group breaks (after slots 3, 5 and 8).
 		return 9.f * Sizes.SkillStep + 3.f * Sizes.SkillGroupGap;
 	}
 
@@ -133,13 +143,32 @@ namespace
 		return EOutpostHudSkillState::Ready;
 	}
 
-	/** Pre-triangulated 2D polygon mesh in normalized coordinates (either [0..1] or SVG viewbox space). */
+	FString FormatMapDistance(float Meters)
+	{
+		if (Meters >= 1000.f)
+		{
+			const float Km = Meters * 0.001f;
+			return Km >= 100.f
+				? FString::Printf(TEXT("%.0f km"), Km)
+				: FString::Printf(TEXT("%.1f km"), Km);
+		}
+		return FString::Printf(TEXT("%d m"), FMath::Max(1, FMath::RoundToInt(Meters)));
+	}
+
+	float ComputeMapFade(float SpanMeters, float A, float B)
+	{
+		if (SpanMeters <= 0.f || A <= 0.f || B <= 0.f || FMath::IsNearlyEqual(A, B))
+		{
+			return 0.f;
+		}
+		return FMath::Clamp(FMath::Loge(SpanMeters / A) / FMath::Loge(B / A), 0.f, 1.f);
+	}
+
 	struct FOutpostVectorMesh
 	{
 		FVector2f ViewSize = FVector2f(1.f, 1.f);
 		TArray<FVector2f> Vertices;
 		TArray<uint16> Indices;
-		// Cutout sub-polygons drawn in shadow tone to preserve even-odd holes cleanly.
 		TArray<FVector2f> CutoutVertices;
 		TArray<uint16> CutoutIndices;
 	};
@@ -164,20 +193,15 @@ namespace
 
 	bool PointInTriangle2D(const FVector2f& P, const FVector2f& A, const FVector2f& B, const FVector2f& C)
 	{
-		const float C1 = Cross2D(A, B, P);
-		const float C2 = Cross2D(B, C, P);
-		const float C3 = Cross2D(C, A, P);
-		return C1 >= -1e-4f && C2 >= -1e-4f && C3 >= -1e-4f;
+		return Cross2D(A, B, P) >= -1e-4f && Cross2D(B, C, P) >= -1e-4f && Cross2D(C, A, P) >= -1e-4f;
 	}
 
-	/** Ear-clipping triangulation for simple (possibly concave) 2D polygons. Runs once at widget init. */
 	void AppendPolygonTriangulated(TArray<FVector2f>& OutVerts, TArray<uint16>& OutIndices, TArray<FVector2f> Polygon)
 	{
 		if (Polygon.Num() < 3)
 		{
 			return;
 		}
-		// Enforce positive signed area (CCW in screen Y-down coordinates => Cross2D > 0 for convex ear).
 		if (SignedPolygonArea(Polygon) < 0.f)
 		{
 			Algo::Reverse(Polygon);
@@ -202,10 +226,7 @@ namespace
 				const int32 PrevIdx = Remaining[(i + Count - 1) % Count];
 				const int32 CurrIdx = Remaining[i];
 				const int32 NextIdx = Remaining[(i + 1) % Count];
-				const FVector2f& A = Polygon[PrevIdx];
-				const FVector2f& B = Polygon[CurrIdx];
-				const FVector2f& C = Polygon[NextIdx];
-				if (Cross2D(A, B, C) <= 1e-4f)
+				if (Cross2D(Polygon[PrevIdx], Polygon[CurrIdx], Polygon[NextIdx]) <= 1e-4f)
 				{
 					continue;
 				}
@@ -217,7 +238,7 @@ namespace
 					{
 						continue;
 					}
-					if (PointInTriangle2D(Polygon[TestIdx], A, B, C))
+					if (PointInTriangle2D(Polygon[TestIdx], Polygon[PrevIdx], Polygon[CurrIdx], Polygon[NextIdx]))
 					{
 						bContainsAny = true;
 						break;
@@ -294,10 +315,8 @@ namespace
 		OutIndices.Add(Base + 0); OutIndices.Add(Base + 2); OutIndices.Add(Base + 3);
 	}
 
-	/** Builds weapon silhouettes matching the exact polygons in the approved "Linie" reference. */
 	void BuildWeaponSilhouettes(TMap<FName, FOutpostVectorMesh>& OutMap)
 	{
-		// Carbine (240 x 72)
 		{
 			FOutpostVectorMesh Mesh;
 			Mesh.ViewSize = FVector2f(240.f, 72.f);
@@ -313,8 +332,6 @@ namespace
 			AppendPolygonTriangulated(Mesh.CutoutVertices, Mesh.CutoutIndices, { {9,30},{9,43},{27,43},{35,28} });
 			OutMap.Add(TEXT("carbine"), MoveTemp(Mesh));
 		}
-
-		// Heavy (240 x 84)
 		{
 			FOutpostVectorMesh Mesh;
 			Mesh.ViewSize = FVector2f(240.f, 84.f);
@@ -333,8 +350,6 @@ namespace
 			AppendRectMesh(Mesh.CutoutVertices, Mesh.CutoutIndices, 78.f, 58.f, 34.f, 4.f);
 			OutMap.Add(TEXT("heavy"), MoveTemp(Mesh));
 		}
-
-		// Pistol (96 x 60)
 		{
 			FOutpostVectorMesh Mesh;
 			Mesh.ViewSize = FVector2f(96.f, 60.f);
@@ -346,10 +361,8 @@ namespace
 		}
 	}
 
-	/** Builds crisp geometric vector icons in normalized [0..1] space for skills, statuses and postures. */
 	void BuildIcons(TMap<FName, FOutpostVectorMesh>& OutMap)
 	{
-		// blast: 8-point starburst
 		{
 			FOutpostVectorMesh M;
 			TArray<FVector2f> Pts;
@@ -362,8 +375,6 @@ namespace
 			AppendPolygonTriangulated(M.Vertices, M.Indices, Pts);
 			OutMap.Add(TEXT("blast"), MoveTemp(M));
 		}
-
-		// surge: lightning bolt
 		{
 			FOutpostVectorMesh M;
 			AppendPolygonTriangulated(M.Vertices, M.Indices, {
@@ -371,8 +382,6 @@ namespace
 			});
 			OutMap.Add(TEXT("surge"), MoveTemp(M));
 		}
-
-		// salvo: 3 staggered diagonal bolts
 		{
 			FOutpostVectorMesh M;
 			for (int32 i = 0; i < 3; ++i)
@@ -385,8 +394,6 @@ namespace
 			}
 			OutMap.Add(TEXT("salvo"), MoveTemp(M));
 		}
-
-		// spark: 4-point star
 		{
 			FOutpostVectorMesh M;
 			AppendPolygonTriangulated(M.Vertices, M.Indices, {
@@ -395,16 +402,12 @@ namespace
 			});
 			OutMap.Add(TEXT("spark"), MoveTemp(M));
 		}
-
-		// mend: bold cross
 		{
 			FOutpostVectorMesh M;
 			AppendRectMesh(M.Vertices, M.Indices, 0.37f, 0.10f, 0.26f, 0.80f);
 			AppendRectMesh(M.Vertices, M.Indices, 0.10f, 0.37f, 0.80f, 0.26f);
 			OutMap.Add(TEXT("mend"), MoveTemp(M));
 		}
-
-		// plate: heraldic shield
 		{
 			FOutpostVectorMesh M;
 			AppendPolygonTriangulated(M.Vertices, M.Indices, {
@@ -415,8 +418,6 @@ namespace
 			});
 			OutMap.Add(TEXT("plate"), MoveTemp(M));
 		}
-
-		// oil / drop: droplet
 		{
 			FOutpostVectorMesh M;
 			AppendPolygonTriangulated(M.Vertices, M.Indices, {
@@ -426,8 +427,6 @@ namespace
 			OutMap.Add(TEXT("oil"), M);
 			OutMap.Add(TEXT("drop"), MoveTemp(M));
 		}
-
-		// stomp: downward impact arrow + shock arc
 		{
 			FOutpostVectorMesh M;
 			AppendPolygonTriangulated(M.Vertices, M.Indices, {
@@ -436,8 +435,6 @@ namespace
 			AppendRectMesh(M.Vertices, M.Indices, 0.12f, 0.82f, 0.76f, 0.11f);
 			OutMap.Add(TEXT("stomp"), MoveTemp(M));
 		}
-
-		// sun: central disc + 8 rays
 		{
 			FOutpostVectorMesh M;
 			AppendCircleMesh(M.Vertices, M.Indices, FVector2f(0.5f, 0.5f), 0.22f, 14);
@@ -449,8 +446,6 @@ namespace
 			}
 			OutMap.Add(TEXT("sun"), MoveTemp(M));
 		}
-
-		// flame: stylized fire tongue
 		{
 			FOutpostVectorMesh M;
 			AppendPolygonTriangulated(M.Vertices, M.Indices, {
@@ -459,16 +454,12 @@ namespace
 			});
 			OutMap.Add(TEXT("flame"), MoveTemp(M));
 		}
-
-		// check: tick mark for completed combo step
 		{
 			FOutpostVectorMesh M;
 			AppendThickSegmentMesh(M.Vertices, M.Indices, FVector2f(0.14f, 0.56f), FVector2f(0.42f, 0.84f), 0.16f);
 			AppendThickSegmentMesh(M.Vertices, M.Indices, FVector2f(0.38f, 0.84f), FVector2f(0.88f, 0.20f), 0.16f);
 			OutMap.Add(TEXT("check"), MoveTemp(M));
 		}
-
-		// Stance: Standing
 		{
 			FOutpostVectorMesh M;
 			AppendCircleMesh(M.Vertices, M.Indices, FVector2f(0.50f, 0.16f), 0.11f, 10);
@@ -477,8 +468,6 @@ namespace
 			AppendRectMesh(M.Vertices, M.Indices, 0.52f, 0.64f, 0.10f, 0.32f);
 			OutMap.Add(TEXT("stance_stand"), MoveTemp(M));
 		}
-
-		// Stance: Crouching
 		{
 			FOutpostVectorMesh M;
 			AppendCircleMesh(M.Vertices, M.Indices, FVector2f(0.46f, 0.32f), 0.11f, 10);
@@ -489,8 +478,6 @@ namespace
 			AppendThickSegmentMesh(M.Vertices, M.Indices, FVector2f(0.42f, 0.68f), FVector2f(0.30f, 0.92f), 0.12f);
 			OutMap.Add(TEXT("stance_crouch"), MoveTemp(M));
 		}
-
-		// Stance: Prone
 		{
 			FOutpostVectorMesh M;
 			AppendCircleMesh(M.Vertices, M.Indices, FVector2f(0.84f, 0.66f), 0.11f, 10);
@@ -513,14 +500,12 @@ namespace OutpostHudLayout
 		const float ClampedPct = FMath::Clamp(RequestedPct, MinScalePercent, MaxScalePercent);
 		float Scale = (M.Viewport.Y / RefHeight) * (ClampedPct / 100.f);
 
-		// Keep ultrawide (21:9) comfortably inset from far screen edges while preserving safe margins on 16:9.
 		const float Aspect = M.Viewport.X / M.Viewport.Y;
 		const float Wide16x9Width = M.Viewport.Y * (16.f / 9.f);
 		const float UltrawideExtraMargin = Aspect > (16.f / 9.f + 0.05f)
 			? (M.Viewport.X - Wide16x9Width) * 0.22f
 			: 0.f;
 
-		// Ensure the three bottom blocks (health, skills, ammo) plus safe margins never overlap even at 150% HUD scale.
 		const float SkillsUnscaledW = ComputeSkillsTotalWidth(Config.Sizes);
 		const float MinBottomGapUnscaled = 28.f;
 		const float TotalBottomWithMargins =
@@ -530,7 +515,6 @@ namespace OutpostHudLayout
 		{
 			Scale = AvailableBottomW / FMath::Max(1.f, TotalBottomWithMargins);
 		}
-		// Keep top-right minimap + quest + bottom ammo well clear of the central combat sightline.
 		const float MaxHeightScale = (M.Viewport.Y * 0.24f) / FMath::Max(1.f, Config.Sizes.MinimapRadius * 2.f + 60.f);
 		Scale = FMath::Min(Scale, FMath::Max(0.25f, MaxHeightScale * 1.45f));
 
@@ -541,34 +525,28 @@ namespace OutpostHudLayout
 		M.SafeBottom = M.Viewport.Y - FMath::Max(16.f, 44.f * Scale);
 		M.BaseLineY = M.Viewport.Y - (RefHeight - RefHealthBaselineY) * Scale;
 
-		// Central free zone (at least middle 40% width x 50% height around reticle stays clear of HUD chrome).
 		const float ClearW = M.Viewport.X * 0.40f;
 		const float ClearH = M.Viewport.Y * 0.50f;
 		M.CenterClearZone = { (M.Viewport.X - ClearW) * 0.5f, (M.Viewport.Y - ClearH) * 0.5f, ClearW, ClearH };
 
-		// Bottom-left: status icons + health line + dodge bars + posture
 		const float HealthW = Config.Sizes.HealthWidth * Scale;
 		const float HealthTop = M.BaseLineY - 58.f * Scale;
 		const float HealthBottom = FMath::Min(M.SafeBottom, M.BaseLineY + 42.f * Scale);
 		M.HealthBlock = { M.SafeLeft, HealthTop, HealthW, FMath::Max(1.f, HealthBottom - HealthTop) };
 
-		// Bottom-center: skills 1..9
 		const float SkillsW = SkillsUnscaledW * Scale;
 		const float SkillsTop = M.BaseLineY - (RefHealthBaselineY - RefSkillsY + 18.f) * Scale;
 		const float SkillsBottom = FMath::Min(M.SafeBottom, M.BaseLineY + 34.f * Scale);
 		M.SkillsBlock = { (M.Viewport.X - SkillsW) * 0.5f, SkillsTop, SkillsW, FMath::Max(1.f, SkillsBottom - SkillsTop) };
 
-		// Bottom-right: weapon silhouette + ammo number/bars + weapon sets + spare magazines
 		const float AmmoW = Config.Sizes.AmmoWidth * Scale;
 		const float AmmoTop = M.BaseLineY - 96.f * Scale;
 		const float AmmoBottom = FMath::Min(M.SafeBottom, M.BaseLineY + 46.f * Scale);
 		M.AmmoBlock = { M.SafeRight - AmmoW, AmmoTop, AmmoW, FMath::Max(1.f, AmmoBottom - AmmoTop) };
 
-		// Top-right: circular minimap
 		const float MapDiameter = Config.Sizes.MinimapRadius * 2.f * Scale;
 		M.MinimapBlock = { M.SafeRight - MapDiameter, M.SafeTop, MapDiameter, MapDiameter };
 
-		// Right below minimap: quest objective
 		const float QuestTop = FMath::Max(M.MinimapBlock.Bottom() + 24.f * Scale, RefQuestTopY * Scale);
 		const float QuestW = FMath::Min(360.f * Scale, (M.SafeRight - M.CenterClearZone.Right()) - 12.f * Scale);
 		const float SafeQuestW = FMath::Max(120.f * Scale, QuestW);
@@ -641,35 +619,189 @@ namespace OutpostHudLayout
 }
 
 /**
- * Pure-Slate HUD renderer for the "Linie" combat interface.
- * Allocates fonts, brushes, vector silhouettes and scratch vertex buffers once, keeping OnPaint free of per-frame heap churn.
+ * Pure-Slate HUD and World Map renderer.
+ * Renders both the "Linie" combat HUD (with real orthographic minimap) and the interactive "M" full map overlay.
  */
 class SOutpostHudWidget : public SLeafWidget
 {
 public:
 	SLATE_BEGIN_ARGS(SOutpostHudWidget) {}
 		SLATE_ARGUMENT(const FOutpostHudConfig*, Config)
+		SLATE_ARGUMENT(const FOutpostMapConfig*, MapConfig)
 		SLATE_ARGUMENT(const FOutpostHudSnapshot*, Snapshot)
+		SLATE_ARGUMENT(const FSlateBrush*, MapBrushes)
+		SLATE_ARGUMENT(FOutpostMapViewState*, MapView)
+		SLATE_ARGUMENT(TWeakObjectPtr<AOutpostHUD>, OwnerHud)
 	SLATE_END_ARGS()
 
 	void Construct(const FArguments& InArgs)
 	{
 		ConfigPtr = InArgs._Config;
+		MapConfigPtr = InArgs._MapConfig;
 		SnapshotPtr = InArgs._Snapshot;
+		MapBrushesPtr = InArgs._MapBrushes;
+		MapViewPtr = InArgs._MapView;
+		OwnerHudPtr = InArgs._OwnerHud;
 		SetVisibility(EVisibility::HitTestInvisible);
 
 		BuildWeaponSilhouettes(WeaponMeshes);
 		BuildIcons(IconMeshes);
+		OutpostMap::BuildPlanetAndIslandContours(ContinentContours, IslandContour);
 		LoadFontAsset();
 
-		// Pre-allocate scratch buffers once to avoid per-frame allocations inside OnPaint.
-		ScratchVerts.Reserve(2048);
-		ScratchIndices.Reserve(4096);
+		ScratchVerts.Reserve(4096);
+		ScratchIndices.Reserve(8192);
+	}
+
+	virtual bool SupportsKeyboardFocus() const override
+	{
+		return SnapshotPtr && SnapshotPtr->bWorldMapOpen;
 	}
 
 	virtual FVector2D ComputeDesiredSize(float) const override
 	{
 		return FVector2D(1920.0, 1080.0);
+	}
+
+	virtual FReply OnMouseWheel(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override
+	{
+		if (!SnapshotPtr || !SnapshotPtr->bWorldMapOpen || !MapConfigPtr || !MapViewPtr)
+		{
+			return FReply::Unhandled();
+		}
+		const FVector2f LocalPos(MyGeometry.AbsoluteToLocal(MouseEvent.GetScreenSpacePosition()));
+		const FOutpostHudRect CanvasRect = ComputeWorldMapCanvasRect(FVector2f(MyGeometry.GetLocalSize()));
+		if (!CanvasRect.Contains(LocalPos))
+		{
+			return FReply::Handled();
+		}
+		const FVector2f RectCenter(CanvasRect.Left + CanvasRect.Width * 0.5f, CanvasRect.Top + CanvasRect.Height * 0.5f);
+		const FOutpostMapLayerDef& LayerDef = MapConfigPtr->GetLayer(SnapshotPtr->ActiveMapLayer);
+		MapViewPtr->ZoomAtCursor(MouseEvent.GetWheelDelta(), LocalPos - RectCenter, FVector2f(CanvasRect.Width, CanvasRect.Height), LayerDef);
+		return FReply::Handled();
+	}
+
+	virtual FReply OnMouseButtonDown(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override
+	{
+		if (!SnapshotPtr || !SnapshotPtr->bWorldMapOpen || !MapConfigPtr || !MapViewPtr)
+		{
+			return FReply::Unhandled();
+		}
+		if (MouseEvent.GetEffectingButton() != EKeys::LeftMouseButton)
+		{
+			return FReply::Handled();
+		}
+		const FVector2f ViewSize(MyGeometry.GetLocalSize());
+		const FVector2f LocalPos(MyGeometry.AbsoluteToLocal(MouseEvent.GetScreenSpacePosition()));
+		const FOutpostHudRect PanelRect = ComputeWorldMapPanelRect(ViewSize);
+		const FOutpostHudRect CanvasRect = ComputeWorldMapCanvasRect(ViewSize);
+		const FOutpostMapLayerDef& LayerDef = MapConfigPtr->GetLayer(SnapshotPtr->ActiveMapLayer);
+		const FVector2f CanvasSize(CanvasRect.Width, CanvasRect.Height);
+
+		// Preset shortcut buttons in the map footer (Planet, Island, Overview, To Player)
+		FOutpostHudRect ButtonRects[4];
+		ComputeWorldMapButtonRects(ViewSize, ButtonRects);
+		if (ButtonRects[0].Contains(LocalPos))
+		{
+			MapViewPtr->JumpToPlanet(CanvasSize, LayerDef);
+			return FReply::Handled();
+		}
+		if (ButtonRects[1].Contains(LocalPos))
+		{
+			MapViewPtr->JumpToIsland(CanvasSize, LayerDef);
+			return FReply::Handled();
+		}
+		if (ButtonRects[2].Contains(LocalPos))
+		{
+			MapViewPtr->JumpToOverview(CanvasSize, LayerDef);
+			return FReply::Handled();
+		}
+		if (ButtonRects[3].Contains(LocalPos))
+		{
+			MapViewPtr->JumpToPlayer(SnapshotPtr->PlayerWorldXYCm, CanvasSize, LayerDef);
+			return FReply::Handled();
+		}
+
+		// Click outside the map panel closes it
+		if (!PanelRect.Contains(LocalPos))
+		{
+			if (AOutpostHUD* Hud = OwnerHudPtr.Get())
+			{
+				Hud->SetWorldMapOpen(false);
+			}
+			return FReply::Handled();
+		}
+
+		if (CanvasRect.Contains(LocalPos))
+		{
+			bDraggingMap = true;
+			LastDragLocalPos = LocalPos;
+			return FReply::Handled().CaptureMouse(SharedThis(this));
+		}
+		return FReply::Handled();
+	}
+
+	virtual FReply OnMouseMove(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override
+	{
+		if (!bDraggingMap || !SnapshotPtr || !SnapshotPtr->bWorldMapOpen || !MapConfigPtr || !MapViewPtr)
+		{
+			return FReply::Unhandled();
+		}
+		const FVector2f LocalPos(MyGeometry.AbsoluteToLocal(MouseEvent.GetScreenSpacePosition()));
+		const FVector2f Delta = LocalPos - LastDragLocalPos;
+		LastDragLocalPos = LocalPos;
+
+		const FOutpostHudRect CanvasRect = ComputeWorldMapCanvasRect(FVector2f(MyGeometry.GetLocalSize()));
+		const FOutpostMapLayerDef& LayerDef = MapConfigPtr->GetLayer(SnapshotPtr->ActiveMapLayer);
+		MapViewPtr->PanByPixels(Delta, FVector2f(CanvasRect.Width, CanvasRect.Height), LayerDef);
+		return FReply::Handled();
+	}
+
+	virtual FReply OnMouseButtonUp(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override
+	{
+		if (bDraggingMap && MouseEvent.GetEffectingButton() == EKeys::LeftMouseButton)
+		{
+			bDraggingMap = false;
+			return FReply::Handled().ReleaseMouseCapture();
+		}
+		return FReply::Unhandled();
+	}
+
+	virtual FReply OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent) override
+	{
+		if (!SnapshotPtr || !SnapshotPtr->bWorldMapOpen || !MapConfigPtr || !MapViewPtr)
+		{
+			return FReply::Unhandled();
+		}
+		const FKey Key = InKeyEvent.GetKey();
+		if (Key == EKeys::M || Key == EKeys::Escape)
+		{
+			bDraggingMap = false;
+			if (AOutpostHUD* Hud = OwnerHudPtr.Get())
+			{
+				Hud->SetWorldMapOpen(false);
+			}
+			return FReply::Handled();
+		}
+		const FOutpostHudRect CanvasRect = ComputeWorldMapCanvasRect(FVector2f(MyGeometry.GetLocalSize()));
+		const FVector2f CanvasSize(CanvasRect.Width, CanvasRect.Height);
+		const FOutpostMapLayerDef& LayerDef = MapConfigPtr->GetLayer(SnapshotPtr->ActiveMapLayer);
+
+		if (Key == EKeys::Add || Key == EKeys::Equals)
+		{
+			MapViewPtr->ZoomAtCursor(1.f, FVector2f::ZeroVector, CanvasSize, LayerDef);
+			return FReply::Handled();
+		}
+		if (Key == EKeys::Subtract || Key == EKeys::Hyphen)
+		{
+			MapViewPtr->ZoomAtCursor(-1.f, FVector2f::ZeroVector, CanvasSize, LayerDef);
+			return FReply::Handled();
+		}
+		if (Key == EKeys::Left) { MapViewPtr->PanByPixels(FVector2f(48.f, 0.f), CanvasSize, LayerDef); return FReply::Handled(); }
+		if (Key == EKeys::Right) { MapViewPtr->PanByPixels(FVector2f(-48.f, 0.f), CanvasSize, LayerDef); return FReply::Handled(); }
+		if (Key == EKeys::Up) { MapViewPtr->PanByPixels(FVector2f(0.f, 48.f), CanvasSize, LayerDef); return FReply::Handled(); }
+		if (Key == EKeys::Down) { MapViewPtr->PanByPixels(FVector2f(0.f, -48.f), CanvasSize, LayerDef); return FReply::Handled(); }
+		return FReply::Unhandled();
 	}
 
 	virtual int32 OnPaint(
@@ -681,7 +813,7 @@ public:
 		const FWidgetStyle& InWidgetStyle,
 		bool bParentEnabled) const override
 	{
-		if (!ConfigPtr || !SnapshotPtr || !SnapshotPtr->bValid)
+		if (!ConfigPtr || !MapConfigPtr || !SnapshotPtr || !SnapshotPtr->bValid)
 		{
 			return LayerId;
 		}
@@ -692,7 +824,7 @@ public:
 
 		const FOutpostHudConfig& Cfg = *ConfigPtr;
 		const FOutpostHudSnapshot& Snap = *SnapshotPtr;
-		const FVector2f ViewSize = AllottedGeometry.GetLocalSize();
+		const FVector2f ViewSize(AllottedGeometry.GetLocalSize());
 		if (ViewSize.X < 64.f || ViewSize.Y < 64.f)
 		{
 			return LayerId;
@@ -709,7 +841,7 @@ public:
 		const FSlateRenderTransform& RenderTransform = AllottedGeometry.GetAccumulatedRenderTransform();
 		const FSlateResourceHandle WhiteHandle = FSlateApplication::Get().GetRenderer()->GetResourceHandle(WhiteBrush);
 
-		// Batch 1: Soft bottom legibility shade + damage vignette (custom verts, 0 allocations).
+		// Batch 1: Soft bottom shade + hit vignette + minimap dark disc background
 		ScratchVerts.Reset();
 		ScratchIndices.Reset();
 		AppendBottomShade(RenderTransform, ViewSize, Cfg.Sizes.BottomShadeHeight * M.Scale, Shadow);
@@ -718,38 +850,117 @@ public:
 			const float Alpha = 0.22f * (1.f - Snap.HurtAge / HurtVignetteDuration);
 			AppendRectVerts(RenderTransform, 0.f, 0.f, ViewSize.X, ViewSize.Y, FLinearColor(Danger.R, Danger.G, Danger.B, Alpha));
 		}
+		if (!Snap.bWorldMapOpen)
+		{
+			const float R = Cfg.Sizes.MinimapRadius * M.Scale;
+			const FVector2f MapCenter(M.MinimapBlock.Left + R, M.MinimapBlock.Top + R);
+			AppendDiscVerts(RenderTransform, MapCenter, R, 36, FLinearColor(0.063f, 0.118f, 0.137f, 0.92f), 1.f);
+		}
 		FlushCustomVerts(OutDrawElements, LayerId, WhiteHandle);
 		LayerId++;
 
-		// Batch 2: All clean flat vector shapes (bars, silhouettes, icons, minimap, reticle, damage arc).
+		// Batch 2: Real orthographic minimap texture slice (circular, UV-clipped to [0..1], no edge repeat)
+		if (!Snap.bWorldMapOpen && Snap.bUsingGraybox)
+		{
+			const int32 LayerIdx = static_cast<int32>(Snap.ActiveMapLayer);
+			if (MapBrushesPtr && LayerIdx >= 0 && LayerIdx < static_cast<int32>(EOutpostMapLayer::Count) && MapBrushesPtr[LayerIdx].GetResourceObject())
+			{
+				const FSlateResourceHandle MapHandle = FSlateApplication::Get().GetRenderer()->GetResourceHandle(MapBrushesPtr[LayerIdx]);
+				const float R = Cfg.Sizes.MinimapRadius * M.Scale;
+				const FVector2f MapCenter(M.MinimapBlock.Left + R, M.MinimapBlock.Top + R);
+				ScratchVerts.Reset();
+				ScratchIndices.Reset();
+				OutpostMap::AppendClippedTexturedDisc(
+					ScratchVerts,
+					ScratchIndices,
+					RenderTransform,
+					MapCenter,
+					R - 1.5f * M.Scale,
+					36,
+					Snap.PlayerWorldXYCm,
+					Snap.MinimapDiameterCm,
+					MapConfigPtr->GetLayer(Snap.ActiveMapLayer),
+					FColor::White);
+				FlushCustomVerts(OutDrawElements, LayerId, MapHandle);
+				LayerId++;
+			}
+		}
+
+		// Batch 3: All flat combat HUD vector shapes + minimap border/markers/player arrow
 		ScratchVerts.Reset();
 		ScratchIndices.Reset();
-
 		DrawHealthAndPostureGeometry(RenderTransform, M, Cfg, Snap, Ink, Accent, Danger, Shadow);
 		DrawSkillsGeometry(RenderTransform, M, Cfg, Snap, Ink, Accent, Danger, Shadow);
 		DrawAmmoAndWeaponGeometry(RenderTransform, M, Cfg, Snap, Ink, Accent, Danger, Shadow);
 		DrawReticleAndDamageArcGeometry(RenderTransform, ViewSize, M, Cfg, Snap, Ink, Accent, Danger, Shadow);
-		DrawMinimapAndQuestGeometry(RenderTransform, M, Cfg, Snap, Ink, Accent, Danger, Shadow);
-
+		if (!Snap.bWorldMapOpen)
+		{
+			DrawMinimapOverlayGeometry(RenderTransform, M, Cfg, Snap, Ink, Accent, Danger, Shadow);
+		}
+		if (Snap.bShowPlaceholders || Snap.bHasObjective)
+		{
+			DrawQuestDiamondGeometry(RenderTransform, M, Accent, Shadow);
+		}
 		FlushCustomVerts(OutDrawElements, LayerId, WhiteHandle);
 		LayerId++;
 
-		// Batch 3: All crisp outlined text labels (no text boxes, Libre Franklin + monospaced counters).
+		// Batch 4: Outlined combat HUD text
 		DrawHealthAndPostureText(AllottedGeometry, OutDrawElements, LayerId, M, Cfg, Snap, Ink, Accent, Danger);
 		DrawSkillsText(AllottedGeometry, OutDrawElements, LayerId, M, Cfg, Snap, Ink, Accent, Danger);
 		DrawAmmoAndWeaponText(AllottedGeometry, OutDrawElements, LayerId, M, Cfg, Snap, Ink, Danger);
 		DrawReticleWarningsText(AllottedGeometry, OutDrawElements, LayerId, ViewSize, M, Snap, Ink, Danger);
-		DrawQuestText(AllottedGeometry, OutDrawElements, LayerId, M, Snap, Ink);
-
+		if (!Snap.QuestMain.IsEmpty())
+		{
+			DrawQuestText(AllottedGeometry, OutDrawElements, LayerId, M, Snap, Ink);
+		}
 		if (Snap.bShowDebug)
 		{
 			DrawDebugOverlayText(AllottedGeometry, OutDrawElements, LayerId, M, Snap, Ink);
 		}
+		LayerId++;
 
-		return LayerId + 1;
+		// Batch 5+: Interactive full map overlay ("M") while game keeps running underneath
+		if (Snap.bWorldMapOpen && MapViewPtr)
+		{
+			LayerId = PaintWorldMapOverlay(AllottedGeometry, OutDrawElements, LayerId, ViewSize, M, Snap, Ink, Accent, Danger, Shadow, WhiteHandle);
+		}
+
+		return LayerId;
 	}
 
 private:
+	FOutpostHudRect ComputeWorldMapPanelRect(const FVector2f& ViewSize) const
+	{
+		const float W = FMath::Clamp(ViewSize.X * 0.84f, 480.f, ViewSize.X - 48.f);
+		const float H = FMath::Clamp(ViewSize.Y * 0.82f, 360.f, ViewSize.Y - 48.f);
+		return { (ViewSize.X - W) * 0.5f, (ViewSize.Y - H) * 0.5f, W, H };
+	}
+
+	FOutpostHudRect ComputeWorldMapCanvasRect(const FVector2f& ViewSize) const
+	{
+		const FOutpostHudRect Panel = ComputeWorldMapPanelRect(ViewSize);
+		const float HeaderH = 48.f * FMath::Clamp(ViewSize.Y / 1080.f, 0.7f, 1.8f);
+		const float FooterH = 52.f * FMath::Clamp(ViewSize.Y / 1080.f, 0.7f, 1.8f);
+		return { Panel.Left + 2.f, Panel.Top + HeaderH, FMath::Max(64.f, Panel.Width - 4.f), FMath::Max(64.f, Panel.Height - HeaderH - FooterH) };
+	}
+
+	void ComputeWorldMapButtonRects(const FVector2f& ViewSize, FOutpostHudRect OutRects[4]) const
+	{
+		const FOutpostHudRect Panel = ComputeWorldMapPanelRect(ViewSize);
+		const float S = FMath::Clamp(ViewSize.Y / 1080.f, 0.7f, 1.8f);
+		const float FooterH = 52.f * S;
+		const float BtnH = 32.f * S;
+		const float BtnW = 112.f * S;
+		const float Gap = 10.f * S;
+		const float Top = Panel.Bottom() - FooterH + (FooterH - BtnH) * 0.5f;
+		float X = Panel.Left + 16.f * S;
+		for (int32 i = 0; i < 4; ++i)
+		{
+			OutRects[i] = { X, Top, BtnW, BtnH };
+			X += BtnW + Gap;
+		}
+	}
+
 	void LoadFontAsset()
 	{
 		if (!ConfigPtr)
@@ -879,6 +1090,30 @@ private:
 		ScratchIndices.Add(Base + 0); ScratchIndices.Add(Base + 1); ScratchIndices.Add(Base + 2);
 	}
 
+	void AppendRotatedPlayerArrow(const FSlateRenderTransform& Transform, FVector2f Center, float YawDeg, float ArrowScale, const FLinearColor& Fill, const FLinearColor& Shadow) const
+	{
+		// In Unreal +X = East (screen right) and +Y = South (screen down), so YawRad maps directly to screen rotation.
+		const float Rad = FMath::DegreesToRadians(YawDeg);
+		const float C = FMath::Cos(Rad);
+		const float Sn = FMath::Sin(Rad);
+		auto Rot = [&](float Lx, float Ly) -> FVector2f
+		{
+			return Center + FVector2f(Lx * C - Ly * Sn, Lx * Sn + Ly * C) * ArrowScale;
+		};
+		// Arrow silhouette matching spielerkarte.html: tip (13, 0), wings (-9, +-8), notch (-5, 0)
+		const FVector2f Tip = Rot(11.f, 0.f);
+		const FVector2f LeftWing = Rot(-8.f, -6.5f);
+		const FVector2f Notch = Rot(-4.5f, 0.f);
+		const FVector2f RightWing = Rot(-8.f, 6.5f);
+
+		const FVector2f ShadowOff(1.5f, 1.5f);
+		AppendTriangleVerts(Transform, Tip + ShadowOff, LeftWing + ShadowOff, Notch + ShadowOff, Shadow, 0.65f);
+		AppendTriangleVerts(Transform, Tip + ShadowOff, Notch + ShadowOff, RightWing + ShadowOff, Shadow, 0.65f);
+
+		AppendTriangleVerts(Transform, Tip, LeftWing, Notch, Fill, 1.f);
+		AppendTriangleVerts(Transform, Tip, Notch, RightWing, Fill, 1.f);
+	}
+
 	void AppendQuadSegment(const FSlateRenderTransform& Transform, FVector2f A, FVector2f B, float Thickness, const FLinearColor& Color, float AlphaMult = 1.f) const
 	{
 		const FVector2f D = B - A;
@@ -944,7 +1179,6 @@ private:
 		for (int32 i = 0; i <= Segments; ++i)
 		{
 			const float T = static_cast<float>(i) / Segments;
-			// 0 deg = top (screen -Y), clockwise.
 			const float Rad = FMath::DegreesToRadians(FMath::Lerp(StartDeg, EndDeg, T) - 90.f);
 			const FVector2f Dir(FMath::Cos(Rad), FMath::Sin(Rad));
 			ScratchVerts.Add(FSlateVertex::Make<ESlateVertexRounding::Disabled>(Transform, Center + Dir * InnerR, FVector2f::ZeroVector, Col));
@@ -980,7 +1214,6 @@ private:
 		float Alpha,
 		const FLinearColor& Shadow) const
 	{
-		// Soft drop-outline via small offset dark silhouette behind the vector shape.
 		const FColor ShadowCol = ToVertColor(Shadow, 0.45f * Alpha);
 		const float OffsetPx = FMath::Clamp(FMath::Abs(ScaleY) * Mesh.ViewSize.Y * 0.03f, 1.f, 2.5f);
 		const FVector2f ClampedShadow(OffsetPx, OffsetPx);
@@ -989,10 +1222,7 @@ private:
 			for (const FVector2f& V : Mesh.Vertices)
 			{
 				ScratchVerts.Add(FSlateVertex::Make<ESlateVertexRounding::Disabled>(
-					Transform,
-					Origin + FVector2f(V.X * ScaleX, V.Y * ScaleY) + ClampedShadow,
-					FVector2f::ZeroVector,
-					ShadowCol));
+					Transform, Origin + FVector2f(V.X * ScaleX, V.Y * ScaleY) + ClampedShadow, FVector2f::ZeroVector, ShadowCol));
 			}
 			for (uint16 Idx : Mesh.Indices)
 			{
@@ -1000,17 +1230,13 @@ private:
 			}
 		}
 
-		// Main shape
 		const FColor FillCol = ToVertColor(Fill, Alpha);
 		{
 			const SlateIndex Base = static_cast<SlateIndex>(ScratchVerts.Num());
 			for (const FVector2f& V : Mesh.Vertices)
 			{
 				ScratchVerts.Add(FSlateVertex::Make<ESlateVertexRounding::Disabled>(
-					Transform,
-					Origin + FVector2f(V.X * ScaleX, V.Y * ScaleY),
-					FVector2f::ZeroVector,
-					FillCol));
+					Transform, Origin + FVector2f(V.X * ScaleX, V.Y * ScaleY), FVector2f::ZeroVector, FillCol));
 			}
 			for (uint16 Idx : Mesh.Indices)
 			{
@@ -1018,7 +1244,6 @@ private:
 			}
 		}
 
-		// Cutout details (carry handle opening, vents, shield inner cutout)
 		if (!Mesh.CutoutVertices.IsEmpty())
 		{
 			const FColor CutCol = ToVertColor(Shadow, 0.85f * Alpha);
@@ -1026,10 +1251,7 @@ private:
 			for (const FVector2f& V : Mesh.CutoutVertices)
 			{
 				ScratchVerts.Add(FSlateVertex::Make<ESlateVertexRounding::Disabled>(
-					Transform,
-					Origin + FVector2f(V.X * ScaleX, V.Y * ScaleY),
-					FVector2f::ZeroVector,
-					CutCol));
+					Transform, Origin + FVector2f(V.X * ScaleX, V.Y * ScaleY), FVector2f::ZeroVector, CutCol));
 			}
 			for (uint16 Idx : Mesh.CutoutIndices)
 			{
@@ -1087,7 +1309,6 @@ private:
 		const float HpFrac = FMath::Clamp(Snap.Health / FMath::Max(1.f, Snap.MaxHealth), 0.f, 1.f);
 		const float GhostFrac = FMath::Clamp(Snap.GhostHealth / FMath::Max(1.f, Snap.MaxHealth), 0.f, 1.f);
 
-		// Health line (no frame, only thin shadow backplate + faint track + ghost trail + live fill)
 		AppendRectVerts(Transform, X - 2.f * S, Y - 2.f * S, W + 4.f * S, H + 4.f * S, Shadow, 0.45f);
 		AppendRectVerts(Transform, X, Y, W, H, Ink, 0.22f);
 		if (GhostFrac > HpFrac)
@@ -1096,7 +1317,6 @@ private:
 		}
 		AppendRectVerts(Transform, X, Y, W * HpFrac, H, Snap.bLowHealth ? Danger : Ink, 1.f);
 
-		// Dodge bars beneath health
 		const float DodgeY = Y + 20.f * S;
 		const float DodgeW = Cfg.Sizes.DodgeWidth * S;
 		const float DodgeH = Cfg.Sizes.DodgeHeight * S;
@@ -1110,7 +1330,6 @@ private:
 			AppendRectVerts(Transform, Dx, DodgeY, DodgeW * Charge, DodgeH, Charge >= 0.999f ? Ink : Accent, 1.f);
 		}
 
-		// Posture icon (standing / crouching / prone) next to dodge bars
 		const FName StanceIcon = Snap.Stance == EOutpostHudStance::Prone
 			? TEXT("stance_prone")
 			: (Snap.Stance == EOutpostHudStance::Crouching ? TEXT("stance_crouch") : TEXT("stance_stand"));
@@ -1120,17 +1339,10 @@ private:
 			const float StanceSize = 22.f * S;
 			const bool bLowPosture = Snap.Stance != EOutpostHudStance::Standing;
 			AppendVectorMesh(
-				Transform,
-				*Mesh,
-				FVector2f(StanceX, DodgeY - 9.f * S),
-				StanceSize,
-				StanceSize,
-				bLowPosture ? Accent : Ink,
-				bLowPosture ? 0.95f : 0.65f,
-				Shadow);
+				Transform, *Mesh, FVector2f(StanceX, DodgeY - 9.f * S), StanceSize, StanceSize,
+				bLowPosture ? Accent : Ink, bLowPosture ? 0.95f : 0.65f, Shadow);
 		}
 
-		// Statuses above health line (symbol + up/down arrow)
 		const float StatusY = Y - 52.f * S;
 		const float StatusSize = Cfg.Sizes.StatusIconSize * S;
 		const float StatusStep = Cfg.Sizes.StatusStep * S;
@@ -1172,14 +1384,12 @@ private:
 		const float Y = M.BaseLineY;
 		const float W = Cfg.Sizes.HealthWidth * S;
 
-		// Only show numeric health in red when health is low (matches "Linie" template).
 		if (Snap.bLowHealth)
 		{
 			const FString HpStr = FString::FromInt(FMath::Max(0, FMath::RoundToInt(Snap.Health)));
 			DrawTextAligned(Geom, OutDrawElements, LayerId, HpStr, FontHealthLow, FVector2f(X + W, Y - 10.f * S), 1.f, 1.f, Danger, 1.f);
 		}
 
-		// Posture text next to stance icon
 		const float DodgeW = Cfg.Sizes.DodgeWidth * S;
 		const float DodgeGap = Cfg.Sizes.DodgeGap * S;
 		const float StanceTextX = X + 2.f * (DodgeW + DodgeGap) + 42.f * S;
@@ -1191,18 +1401,11 @@ private:
 			: (Snap.Stance == EOutpostHudStance::Crouching ? TEXT("Crouch") : TEXT("Stand"));
 		const bool bLowPosture = Snap.Stance != EOutpostHudStance::Standing;
 		DrawTextAligned(
-			Geom,
-			OutDrawElements,
-			LayerId,
+			Geom, OutDrawElements, LayerId,
 			OutpostHudLayout::GetLocalizedText(StanceKey, StanceFallback).ToString(),
-			FontSmall,
-			FVector2f(StanceTextX, Y + 22.f * S),
-			0.f,
-			0.5f,
-			bLowPosture ? Accent : Ink,
-			bLowPosture ? 0.95f : 0.65f);
+			FontSmall, FVector2f(StanceTextX, Y + 22.f * S), 0.f, 0.5f,
+			bLowPosture ? Accent : Ink, bLowPosture ? 0.95f : 0.65f);
 
-		// Status countdown when < 10 s
 		const float StatusY = Y - 52.f * S;
 		const float StatusSize = Cfg.Sizes.StatusIconSize * S;
 		const float StatusStep = Cfg.Sizes.StatusStep * S;
@@ -1213,16 +1416,9 @@ private:
 			{
 				const float Sx = X + i * StatusStep;
 				DrawTextAligned(
-					Geom,
-					OutDrawElements,
-					LayerId,
+					Geom, OutDrawElements, LayerId,
 					FString::FromInt(FMath::CeilToInt(St.RemainingSeconds)),
-					FontKey,
-					FVector2f(Sx + StatusSize + 9.f * S, StatusY + StatusSize),
-					0.5f,
-					1.f,
-					Ink,
-					1.f);
+					FontKey, FVector2f(Sx + StatusSize + 9.f * S, StatusY + StatusSize), 0.5f, 1.f, Ink, 1.f);
 			}
 		}
 	}
@@ -1237,6 +1433,10 @@ private:
 		const FLinearColor& Danger,
 		const FLinearColor& Shadow) const
 	{
+		if (Snap.Skills.IsEmpty())
+		{
+			return;
+		}
 		const float S = M.Scale;
 		const float Step = Cfg.Sizes.SkillStep * S;
 		const float IconSize = Cfg.Sizes.SkillIconSize * S;
@@ -1256,17 +1456,8 @@ private:
 
 			if (const FOutpostVectorMesh* Mesh = IconMeshes.Find(Sk.Icon))
 			{
-				AppendVectorMesh(
-					Transform,
-					*Mesh,
-					FVector2f(Cx - DrawSize * 0.5f, Y + (IconSize - DrawSize) * 0.5f),
-					DrawSize,
-					DrawSize,
-					Col,
-					Alpha,
-					Shadow);
+				AppendVectorMesh(Transform, *Mesh, FVector2f(Cx - DrawSize * 0.5f, Y + (IconSize - DrawSize) * 0.5f), DrawSize, DrawSize, Col, Alpha, Shadow);
 			}
-
 			if (Sk.State == EOutpostHudSkillState::Done)
 			{
 				if (const FOutpostVectorMesh* CheckMesh = IconMeshes.Find(TEXT("check")))
@@ -1274,21 +1465,17 @@ private:
 					AppendVectorMesh(Transform, *CheckMesh, FVector2f(Cx + IconSize * 0.16f, Y + IconSize * 0.5f), 17.f * S, 17.f * S, Accent, 1.f, Shadow);
 				}
 			}
-
 			if (bNext || bUrgentHeal)
 			{
 				AppendRectVerts(Transform, Cx - Step * 0.36f, Y - 13.f * S, Step * 0.72f, 4.f * S, Col, 1.f);
 			}
-
-			// Charge pips above skill slot (e.g. slot 4)
 			if (Sk.MaxCharges > 0)
 			{
 				for (int32 c = 0; c < Sk.MaxCharges; ++c)
 				{
 					const float Px = Cx + (c - (Sk.MaxCharges - 1) * 0.5f) * 12.f * S;
 					const float Py = Y - 9.f * S;
-					const bool bFilled = c < Sk.Charges;
-					if (bFilled)
+					if (c < Sk.Charges)
 					{
 						AppendDiscVerts(Transform, FVector2f(Px, Py), 4.5f * S, 10, Shadow, 0.55f);
 						AppendDiscVerts(Transform, FVector2f(Px, Py), 3.6f * S, 10, Accent, 1.f);
@@ -1299,7 +1486,6 @@ private:
 					}
 				}
 			}
-
 			X += Step + ((Sk.Slot == 3 || Sk.Slot == 5 || Sk.Slot == 8) ? GroupGap : 0.f);
 		}
 	}
@@ -1315,6 +1501,10 @@ private:
 		const FLinearColor& Accent,
 		const FLinearColor& Danger) const
 	{
+		if (Snap.Skills.IsEmpty())
+		{
+			return;
+		}
 		const float S = M.Scale;
 		const float Step = Cfg.Sizes.SkillStep * S;
 		const float IconSize = Cfg.Sizes.SkillIconSize * S;
@@ -1326,34 +1516,11 @@ private:
 		{
 			const bool bNext = Sk.State == EOutpostHudSkillState::Next;
 			const float Cx = X + Step * 0.5f;
-
 			if (Sk.State == EOutpostHudSkillState::Cooldown && Sk.CooldownSeconds > 0.f)
 			{
-				DrawTextAligned(
-					Geom,
-					OutDrawElements,
-					LayerId,
-					FString::FromInt(FMath::CeilToInt(Sk.CooldownSeconds)),
-					FontSkillCd,
-					FVector2f(Cx, Y + IconSize * 0.52f),
-					0.5f,
-					0.5f,
-					Ink,
-					1.f);
+				DrawTextAligned(Geom, OutDrawElements, LayerId, FString::FromInt(FMath::CeilToInt(Sk.CooldownSeconds)), FontSkillCd, FVector2f(Cx, Y + IconSize * 0.52f), 0.5f, 0.5f, Ink, 1.f);
 			}
-
-			DrawTextAligned(
-				Geom,
-				OutDrawElements,
-				LayerId,
-				Sk.KeyLabel,
-				FontKey,
-				FVector2f(Cx, Y + IconSize + 16.f * S),
-				0.5f,
-				0.5f,
-				bNext ? Accent : Ink,
-				bNext ? 1.f : 0.72f);
-
+			DrawTextAligned(Geom, OutDrawElements, LayerId, Sk.KeyLabel, FontKey, FVector2f(Cx, Y + IconSize + 16.f * S), 0.5f, 0.5f, bNext ? Accent : Ink, bNext ? 1.f : 0.72f);
 			X += Step + ((Sk.Slot == 3 || Sk.Slot == 5 || Sk.Slot == 8) ? GroupGap : 0.f);
 		}
 	}
@@ -1377,7 +1544,6 @@ private:
 		{
 			return;
 		}
-		// Mirrored horizontally around RightEdgeX so the weapon muzzle faces toward screen center (matches "Linie").
 		const float Scale = TargetWidth / FMath::Max(1.f, Mesh->ViewSize.X);
 		AppendVectorMesh(Transform, *Mesh, FVector2f(RightEdgeX, TopY), -Scale, Scale, Color, Alpha, Shadow);
 	}
@@ -1404,9 +1570,7 @@ private:
 		const float BarY = bShowIndividual ? (Y - 6.f * S) : Y;
 		const FLinearColor FillCol = Snap.bLowAmmo ? Danger : Ink;
 
-		// Backplate shadow
 		AppendRectVerts(Transform, X - 2.f * S, BarY - 2.f * S, W + 4.f * S, BarH + 4.f * S, Shadow, 0.45f);
-
 		if (bShowIndividual)
 		{
 			const int32 Cap = FMath::Max(1, Snap.MagazineCapacity);
@@ -1416,7 +1580,6 @@ private:
 			for (int32 i = 0; i < Cap; ++i)
 			{
 				const bool bOn = i < Snap.Magazine;
-				// Empties right-to-left (anchored at right edge, matching clean.js dir = -1).
 				const float Bx = X + W - (i + 1) * Step + Gap * 0.5f;
 				AppendRectVerts(Transform, Bx, BarY, BarW, BarH, bOn ? FillCol : Ink, bOn ? 1.f : 0.20f);
 			}
@@ -1426,7 +1589,6 @@ private:
 			const float Frac = FMath::Clamp(static_cast<float>(Snap.Magazine) / FMath::Max(1, Snap.MagazineCapacity), 0.f, 1.f);
 			AppendRectVerts(Transform, X, BarY, W, BarH, Ink, 0.22f);
 			AppendRectVerts(Transform, X + W * (1.f - Frac), BarY, W * Frac, BarH, FillCol, 1.f);
-			// Quarter ticks for >40-round magazines or continuous bar in number-only mode
 			if (Snap.AmmoMode != EOutpostHudAmmoMode::Number)
 			{
 				for (float Q : { 0.25f, 0.50f, 0.75f })
@@ -1436,15 +1598,11 @@ private:
 			}
 		}
 
-		// Active weapon silhouette (top right, facing center)
 		const bool bHeavy = Snap.ActiveSilhouette == TEXT("heavy");
 		DrawWeaponSilhouette(Transform, Snap.ActiveSilhouette, Xr, Y - (bHeavy ? 92.f : 84.f) * S, Cfg.Sizes.WeaponWidth * S, Ink, 1.f, Shadow);
-
-		// Weapon sets below ammo line: Q + secondary weapon, X + pistol
 		DrawWeaponSilhouette(Transform, Snap.SecondSilhouette, X + 98.f * S, Y + 22.f * S, Cfg.Sizes.SecondWeaponWidth * S, Ink, 0.75f, Shadow);
 		DrawWeaponSilhouette(Transform, Snap.PistolSilhouette, X + 184.f * S, Y + 23.f * S, Cfg.Sizes.PistolWidth * S, Ink, 0.75f, Shadow);
 
-		// Reserve magazine bars on bottom right (when reserve is finite)
 		if (Snap.Reserve >= 0)
 		{
 			const int32 ShownMags = FMath::Clamp(Snap.SpareMagazines, 0, 8);
@@ -1473,27 +1631,14 @@ private:
 		const float X = Xr - W;
 		const float Y = M.BaseLineY;
 
-		// Large monospaced ammo counter left of active weapon silhouette
 		if (Snap.AmmoMode != EOutpostHudAmmoMode::Bars)
 		{
 			DrawTextAligned(
-				Geom,
-				OutDrawElements,
-				LayerId,
-				FString::FromInt(FMath::Max(0, Snap.Magazine)),
-				FontAmmoBig,
-				FVector2f(Xr - 228.f * S, Y - 18.f * S),
-				1.f,
-				1.f,
-				Snap.bLowAmmo ? Danger : Ink,
-				1.f);
+				Geom, OutDrawElements, LayerId, FString::FromInt(FMath::Max(0, Snap.Magazine)),
+				FontAmmoBig, FVector2f(Xr - 228.f * S, Y - 18.f * S), 1.f, 1.f, Snap.bLowAmmo ? Danger : Ink, 1.f);
 		}
-
-		// Set key labels Q and X
 		DrawTextAligned(Geom, OutDrawElements, LayerId, TEXT("Q"), FontKey, FVector2f(X, Y + 34.f * S), 0.f, 0.5f, Ink, 0.80f);
 		DrawTextAligned(Geom, OutDrawElements, LayerId, TEXT("X"), FontKey, FVector2f(X + 128.f * S, Y + 34.f * S), 0.f, 0.5f, Ink, 0.80f);
-
-		// Reserve indicator when unlimited (shooting range)
 		if (Snap.Reserve < 0)
 		{
 			const FString InfText = OutpostHudLayout::GetLocalizedText(TEXT("Unlimited"), TEXT("INF")).ToString();
@@ -1512,28 +1657,27 @@ private:
 		const FLinearColor& Danger,
 		const FLinearColor& Shadow) const
 	{
+		if (Snap.bWorldMapOpen)
+		{
+			return;
+		}
 		const float S = M.Scale;
 		const FVector2f Center = ViewSize * 0.5f;
 
-		// Dynamic reticle spread ticks with thin dark outline
 		const float HalfFovRad = FMath::DegreesToRadians(FMath::Clamp(Snap.FovDegrees, 30.f, 140.f) * 0.5f);
 		const float SpreadGap = FMath::Max(
 			9.f * S,
 			(FMath::Tan(FMath::DegreesToRadians(FMath::Max(0.f, Snap.SpreadDegrees))) / FMath::Max(0.05f, FMath::Tan(HalfFovRad))) * Center.X);
 		const float TickLen = 10.f * S;
-		const float InnerT = 2.5f * S;
-		const float OuterT = 5.0f * S;
-
 		const FVector2f Dirs[4] = { {0.f, -1.f}, {1.f, 0.f}, {0.f, 1.f}, {-1.f, 0.f} };
 		for (const FVector2f& D : Dirs)
 		{
 			const FVector2f U = Center + D * SpreadGap;
 			const FVector2f V = Center + D * (SpreadGap + TickLen);
-			AppendQuadSegment(Transform, U - D * (1.f * S), V + D * (1.f * S), OuterT, Shadow, 0.60f);
-			AppendQuadSegment(Transform, U, V, InnerT, Ink, 1.f);
+			AppendQuadSegment(Transform, U - D * (1.f * S), V + D * (1.f * S), 5.f * S, Shadow, 0.60f);
+			AppendQuadSegment(Transform, U, V, 2.5f * S, Ink, 1.f);
 		}
 
-		// Hit / Weakspot / Kill diagonal X marker
 		const float HitLife = Snap.HitMark == EOutpostHitMark::Kill ? 0.32f : 0.16f;
 		if (Snap.HitMark != EOutpostHitMark::None && Snap.HitMarkAge < HitLife)
 		{
@@ -1554,7 +1698,6 @@ private:
 			}
 		}
 
-		// Reload progress bar under reticle
 		if (Snap.bReloading)
 		{
 			const float BarW = 140.f * S;
@@ -1566,7 +1709,6 @@ private:
 			AppendRectVerts(Transform, Bx, By, BarW * FMath::Clamp(Snap.ReloadShare, 0.f, 1.f), BarH, Accent, 1.f);
 		}
 
-		// Directional damage arc (red arc at radius 190, +/-11 deg)
 		if (Snap.bHasDamageDirection && Snap.HurtAge < HurtArcDuration)
 		{
 			const float Alpha = FMath::Clamp(1.f - Snap.HurtAge / HurtArcDuration, 0.f, 1.f);
@@ -1586,7 +1728,7 @@ private:
 		const FLinearColor& Ink,
 		const FLinearColor& Danger) const
 	{
-		if (!Snap.bLowAmmo || Snap.bReloading)
+		if (Snap.bWorldMapOpen || !Snap.bLowAmmo || Snap.bReloading)
 		{
 			return;
 		}
@@ -1599,7 +1741,7 @@ private:
 		DrawTextAligned(Geom, OutDrawElements, LayerId, TEXT("R"), FontKey, FVector2f(Center.X, Center.Y + 82.f * S), 0.5f, 0.5f, Ink, 0.95f);
 	}
 
-	void DrawMinimapAndQuestGeometry(
+	void DrawMinimapOverlayGeometry(
 		const FSlateRenderTransform& Transform,
 		const FOutpostHudLayoutMetrics& M,
 		const FOutpostHudConfig& Cfg,
@@ -1612,61 +1754,55 @@ private:
 		const float S = M.Scale;
 		const float R = Cfg.Sizes.MinimapRadius * S;
 		const FVector2f Center(M.MinimapBlock.Left + R, M.MinimapBlock.Top + R);
+		const float HalfWorldCm = FMath::Max(100.f, Snap.MinimapDiameterCm * 0.5f);
+		const float InnerR = R * 0.88f;
 
-		// Circular placeholder minimap disc + crisp white border + subtle range rings/crosshair
-		AppendDiscVerts(Transform, Center, R, 36, Shadow, 0.42f);
-		AppendArcVerts(Transform, Center, R * 0.55f, 1.f * S, 0.f, 360.f, 28, Ink, 0.14f);
-		AppendQuadSegment(Transform, Center + FVector2f(-R * 0.85f, 0.f), Center + FVector2f(R * 0.85f, 0.f), 1.f * S, Ink, 0.12f);
-		AppendQuadSegment(Transform, Center + FVector2f(0.f, -R * 0.85f), Center + FVector2f(0.f, R * 0.85f), 1.f * S, Ink, 0.12f);
-		AppendArcVerts(Transform, Center, R, 2.f * S, 0.f, 360.f, 36, Ink, 0.80f);
+		// Outer ring & fixed North tick at top (North stays up, player arrow rotates — matches clemency.md).
+		AppendArcVerts(Transform, Center, R + 1.f * S, 4.f * S, 0.f, 360.f, 36, Shadow, 0.65f);
+		AppendArcVerts(Transform, Center, R, 2.f * S, 0.f, 360.f, 36, Ink, 0.82f);
+		AppendRectVerts(Transform, Center.X - 1.5f * S, Center.Y - R - 8.f * S, 3.f * S, 16.f * S, Ink, 0.95f);
 
-		// North tick rotated by player yaw (in UE, +X is north/forward at Yaw 0 -> screen up is -Y).
-		const float NorthRad = FMath::DegreesToRadians(-Snap.PlayerYawDegrees - 90.f);
-		const FVector2f NorthDir(FMath::Cos(NorthRad), FMath::Sin(NorthRad));
-		AppendQuadSegment(Transform, Center + NorthDir * (R - 6.f * S), Center + NorthDir * (R + 8.f * S), 3.f * S, Ink, 0.95f);
-
-		// Live enemy blips & objective diamond inside circle
-		const float InnerRadius = R * 0.84f;
-		for (const FOutpostHudMinimapBlip& Blip : Snap.MinimapBlips)
+		// Entity markers in Unreal XY space (+X right, +Y down)
+		const FLinearColor TeammateCol(0.49f, 0.91f, 0.88f, 1.f);
+		for (const FOutpostMapEntityMarker& Marker : Snap.MapMarkers)
 		{
-			FVector2f Offset = Blip.NormalizedOffset;
-			const float LenSq = Offset.SizeSquared();
+			FVector2f Norm = (Marker.WorldXYCm - Snap.PlayerWorldXYCm) / HalfWorldCm;
+			const float LenSq = Norm.SizeSquared();
+			if (Marker.Kind != EOutpostMapMarkerKind::Objective && LenSq > 1.f)
+			{
+				continue;
+			}
 			if (LenSq > 1.f)
 			{
-				Offset /= FMath::Sqrt(LenSq);
+				Norm /= FMath::Sqrt(LenSq);
 			}
-			// Screen space: X right, Y up means -Y on screen.
-			const FVector2f Pos = Center + FVector2f(Offset.X * InnerRadius, -Offset.Y * InnerRadius);
-			if (Blip.bIsObjective)
+			const FVector2f Pos = Center + Norm * InnerR;
+			if (Marker.Kind == EOutpostMapMarkerKind::Objective)
 			{
-				AppendDiamondVerts(Transform, Pos, 7.5f * S, Shadow, 0.55f);
-				AppendDiamondVerts(Transform, Pos, 6.0f * S, Accent, 1.f);
+				const float Alpha = Marker.bSameLayer ? 1.f : 0.6f;
+				AppendDiamondVerts(Transform, Pos, 7.2f * S, Shadow, 0.55f * Alpha);
+				AppendDiamondVerts(Transform, Pos, 5.6f * S, Accent, Alpha);
+			}
+			else if (Marker.Kind == EOutpostMapMarkerKind::Teammate)
+			{
+				AppendDiscVerts(Transform, Pos, 5.2f * S, 10, Shadow, 0.60f);
+				AppendDiscVerts(Transform, Pos, 4.0f * S, 10, TeammateCol, 1.f);
 			}
 			else
 			{
-				const float DotR = (Blip.bIsElite ? 5.2f : 3.8f) * S;
+				const float DotR = (Marker.Kind == EOutpostMapMarkerKind::EliteAwakeEnemy ? 5.0f : 3.8f) * S;
 				AppendDiscVerts(Transform, Pos, DotR + 1.2f * S, 10, Shadow, 0.55f);
 				AppendDiscVerts(Transform, Pos, DotR, 10, Danger, 0.95f);
 			}
 		}
 
-		// Player arrow at minimap center (always points up)
-		AppendTriangleVerts(
-			Transform,
-			Center + FVector2f(0.f, -9.f * S),
-			Center + FVector2f(6.5f * S, 7.f * S),
-			Center + FVector2f(-6.5f * S, 7.f * S),
-			Shadow,
-			0.55f);
-		AppendTriangleVerts(
-			Transform,
-			Center + FVector2f(0.f, -7.5f * S),
-			Center + FVector2f(5.f * S, 5.5f * S),
-			Center + FVector2f(-5.f * S, 5.5f * S),
-			Ink,
-			1.f);
+		// Rotated player arrow at minimap center
+		AppendRotatedPlayerArrow(Transform, Center, Snap.PlayerYawDegrees, 0.95f * S, FLinearColor(1.f, 0.93f, 0.71f, 1.f), Shadow);
+	}
 
-		// Quest objective gold diamond on the right edge under minimap
+	void DrawQuestDiamondGeometry(const FSlateRenderTransform& Transform, const FOutpostHudLayoutMetrics& M, const FLinearColor& Accent, const FLinearColor& Shadow) const
+	{
+		const float S = M.Scale;
 		const FVector2f QuestDiamondCenter(M.SafeRight - 8.f * S, M.QuestBlock.Top + 10.f * S);
 		AppendDiamondVerts(Transform, QuestDiamondCenter, 9.5f * S, Shadow, 0.50f);
 		AppendDiamondVerts(Transform, QuestDiamondCenter, 7.5f * S, Accent, 1.f);
@@ -1716,7 +1852,7 @@ private:
 
 		const FString Ctrl1 = OutpostHudLayout::GetLocalizedText(
 			TEXT("DebugControls1"),
-			TEXT("WASD move  Shift sprint  Space jump  Ctrl crouch  Y/Z prone  Alt/Thumb dodge  LMB fire  RMB aim  R reload  Q/X weapon")).ToString();
+			TEXT("WASD move  Shift sprint  Space jump  Ctrl crouch  Y/Z prone  Alt/Thumb dodge  LMB fire  RMB aim  R reload  Q/X weapon  M map")).ToString();
 		const FString Ctrl2 = OutpostHudLayout::GetLocalizedText(
 			TEXT("DebugControls2"),
 			TEXT("PgUp/PgDn mouse speed  F1 V-Sync  F2 Blur  F3 Hit FX  F10 Quit")).ToString();
@@ -1726,13 +1862,327 @@ private:
 		DrawTextAligned(Geom, OutDrawElements, LayerId, Ctrl2, FontSmall, FVector2f(X, Y + 42.f * S), 0.f, 0.f, Ink, 0.80f);
 	}
 
+	void AppendContourMesh(
+		const FSlateRenderTransform& Transform,
+		const FOutpostMapContourMesh& Mesh,
+		const FVector2f& CanvasCenterPx,
+		const FVector2f& ViewCenterMeters,
+		float Ppm,
+		float UnitMeters,
+		const FVector2f& OriginMeters,
+		float Alpha) const
+	{
+		if (Alpha <= 0.01f)
+		{
+			return;
+		}
+		const FLinearColor LandFill(0.196f, 0.298f, 0.306f, 1.f);
+		const FLinearColor CoastStroke(0.455f, 0.588f, 0.565f, 1.f);
+		const FColor FillCol = ToVertColor(LandFill, Alpha);
+
+		const float Scale = Ppm * UnitMeters;
+		const FVector2f BasePx = CanvasCenterPx + (OriginMeters - ViewCenterMeters) * Ppm;
+
+		const SlateIndex Base = static_cast<SlateIndex>(ScratchVerts.Num());
+		for (const FVector2f& V : Mesh.Vertices)
+		{
+			ScratchVerts.Add(FSlateVertex::Make<ESlateVertexRounding::Disabled>(Transform, BasePx + V * Scale, FVector2f::ZeroVector, FillCol));
+		}
+		for (uint16 Idx : Mesh.Indices)
+		{
+			ScratchIndices.Add(Base + static_cast<SlateIndex>(Idx));
+		}
+
+		for (const TArray<FVector2f>& Ring : Mesh.Outlines)
+		{
+			const int32 N = Ring.Num();
+			for (int32 i = 0; i < N; ++i)
+			{
+				const FVector2f A = BasePx + Ring[i] * Scale;
+				const FVector2f B = BasePx + Ring[(i + 1) % N] * Scale;
+				AppendQuadSegment(Transform, A, B, 1.3f, CoastStroke, Alpha);
+			}
+		}
+	}
+
+	int32 PaintWorldMapOverlay(
+		const FGeometry& Geom,
+		FSlateWindowElementList& OutDrawElements,
+		int32 LayerId,
+		const FVector2f& ViewSize,
+		const FOutpostHudLayoutMetrics& M,
+		const FOutpostHudSnapshot& Snap,
+		const FLinearColor& Ink,
+		const FLinearColor& Accent,
+		const FLinearColor& Danger,
+		const FLinearColor& Shadow,
+		const FSlateResourceHandle& WhiteHandle) const
+	{
+		const FSlateRenderTransform& Transform = Geom.GetAccumulatedRenderTransform();
+		const FOutpostHudRect Panel = ComputeWorldMapPanelRect(ViewSize);
+		const FOutpostHudRect Canvas = ComputeWorldMapCanvasRect(ViewSize);
+		const FVector2f CanvasMin(Canvas.Left, Canvas.Top);
+		const FVector2f CanvasSize(Canvas.Width, Canvas.Height);
+		const FVector2f CanvasCenter(Canvas.Left + Canvas.Width * 0.5f, Canvas.Top + Canvas.Height * 0.5f);
+
+		const FOutpostMapLayerDef& LayerDef = MapConfigPtr->GetLayer(Snap.ActiveMapLayer);
+		if (!MapViewPtr->bInitialized)
+		{
+			MapViewPtr->JumpToPlayer(Snap.PlayerWorldXYCm, CanvasSize, LayerDef);
+		}
+		else
+		{
+			MapViewPtr->ClampToBounds(CanvasSize, LayerDef);
+		}
+
+		const float Ppm = MapViewPtr->PixelsPerMeter();
+		const float Ppc = MapViewPtr->PixelsPerCm();
+		const float SpanM = MapViewPtr->SpanMeters(CanvasSize);
+		const FVector2f ViewCenterM = MapViewPtr->CenterCm * 0.01f;
+		const float S = FMath::Clamp(ViewSize.Y / 1080.f, 0.7f, 1.8f);
+
+		auto WorldCmToCanvasPx = [&](const FVector2f& WorldXYCm) -> FVector2f
+		{
+			return CanvasCenter + (WorldXYCm - MapViewPtr->CenterCm) * Ppc;
+		};
+
+		// Panel backdrop, chrome & ocean canvas
+		ScratchVerts.Reset();
+		ScratchIndices.Reset();
+		AppendRectVerts(Transform, 0.f, 0.f, ViewSize.X, ViewSize.Y, FLinearColor(0.03f, 0.06f, 0.08f, 0.58f), 1.f);
+		AppendRectVerts(Transform, Panel.Left - 2.f, Panel.Top - 2.f, Panel.Width + 4.f, Panel.Height + 4.f, FLinearColor(0.21f, 0.27f, 0.29f, 0.95f), 1.f);
+		AppendRectVerts(Transform, Panel.Left, Panel.Top, Panel.Width, Panel.Height, FLinearColor(0.063f, 0.122f, 0.141f, 0.97f), 1.f);
+		AppendRectVerts(Transform, Canvas.Left, Canvas.Top, Canvas.Width, Canvas.Height, FLinearColor(0.055f, 0.118f, 0.145f, 1.f), 1.f);
+
+		// Footer buttons
+		FOutpostHudRect Buttons[4];
+		ComputeWorldMapButtonRects(ViewSize, Buttons);
+		for (int32 i = 0; i < 4; ++i)
+		{
+			AppendRectVerts(Transform, Buttons[i].Left - 1.f, Buttons[i].Top - 1.f, Buttons[i].Width + 2.f, Buttons[i].Height + 2.f, FLinearColor(0.26f, 0.34f, 0.35f, 1.f), 1.f);
+			AppendRectVerts(Transform, Buttons[i].Left, Buttons[i].Top, Buttons[i].Width, Buttons[i].Height, FLinearColor(0.125f, 0.196f, 0.212f, 1.f), 1.f);
+		}
+		FlushCustomVerts(OutDrawElements, LayerId, WhiteHandle);
+		LayerId++;
+
+		// Clipped map viewport
+		OutDrawElements.PushClip(FSlateClippingZone(Geom.ToPaintGeometry(CanvasSize, FSlateLayoutTransform(CanvasMin))));
+
+		// Planet continents + Island Clemency contours (fade by zoom span, matching spielerkarte.html)
+		const float ContinentAlpha = ComputeMapFade(SpanM, 1500000.f, 4500000.f);
+		const float IslandAlpha = ComputeMapFade(SpanM, 1900.f, 6500.f);
+		if (ContinentAlpha > 0.01f || IslandAlpha > 0.01f)
+		{
+			ScratchVerts.Reset();
+			ScratchIndices.Reset();
+			AppendContourMesh(Transform, ContinentContours, CanvasCenter, ViewCenterM, Ppm, 30000.f, FVector2f(-14400000.f, -8100000.f), ContinentAlpha);
+			AppendContourMesh(Transform, IslandContour, CanvasCenter, ViewCenterM, Ppm, 12.5f, FVector2f(-7000.f, -2000.f), IslandAlpha);
+			FlushCustomVerts(OutDrawElements, LayerId, WhiteHandle);
+			LayerId++;
+		}
+
+		// Real orthographic map texture (same image & coordinates as minimap, no edge pixel repeat)
+		const float DetailAlpha = 1.f - ComputeMapFade(SpanM, 2100.f, 4500.f);
+		const int32 LayerIdx = static_cast<int32>(Snap.ActiveMapLayer);
+		if (DetailAlpha > 0.01f && MapBrushesPtr && LayerIdx >= 0 && LayerIdx < static_cast<int32>(EOutpostMapLayer::Count) && MapBrushesPtr[LayerIdx].GetResourceObject())
+		{
+			const FSlateResourceHandle MapHandle = FSlateApplication::Get().GetRenderer()->GetResourceHandle(MapBrushesPtr[LayerIdx]);
+			ScratchVerts.Reset();
+			ScratchIndices.Reset();
+			OutpostMap::AppendClippedTexturedRect(
+				ScratchVerts,
+				ScratchIndices,
+				Transform,
+				CanvasMin,
+				CanvasSize,
+				MapViewPtr->CenterCm,
+				Ppc,
+				LayerDef,
+				ToVertColor(FLinearColor::White, DetailAlpha));
+			FlushCustomVerts(OutDrawElements, LayerId, MapHandle);
+			LayerId++;
+		}
+
+		// Live markers, player arrow, off-screen player indicator, north arrow & scale bar
+		ScratchVerts.Reset();
+		ScratchIndices.Reset();
+		const FLinearColor TeammateCol(0.49f, 0.91f, 0.88f, 1.f);
+		if (DetailAlpha > 0.01f)
+		{
+			for (const FOutpostMapEntityMarker& Marker : Snap.MapMarkers)
+			{
+				const FVector2f Pos = WorldCmToCanvasPx(Marker.WorldXYCm);
+				if (!Canvas.Contains(Pos))
+				{
+					continue;
+				}
+				if (Marker.Kind == EOutpostMapMarkerKind::Objective)
+				{
+					const float A = DetailAlpha * (Marker.bSameLayer ? 1.f : 0.6f);
+					AppendDiamondVerts(Transform, Pos, 9.f * S, Shadow, 0.6f * A);
+					AppendDiamondVerts(Transform, Pos, 7.f * S, Accent, A);
+				}
+				else if (Marker.Kind == EOutpostMapMarkerKind::Teammate)
+				{
+					AppendDiscVerts(Transform, Pos, 6.2f * S, 12, Shadow, 0.65f * DetailAlpha);
+					AppendDiscVerts(Transform, Pos, 4.8f * S, 12, TeammateCol, DetailAlpha);
+				}
+				else
+				{
+					const float R = (Marker.Kind == EOutpostMapMarkerKind::EliteAwakeEnemy ? 5.8f : 4.5f) * S;
+					AppendDiscVerts(Transform, Pos, R + 1.3f * S, 12, Shadow, 0.60f * DetailAlpha);
+					AppendDiscVerts(Transform, Pos, R, 12, Danger, DetailAlpha);
+				}
+			}
+
+			const FVector2f PlayerPx = WorldCmToCanvasPx(Snap.PlayerWorldXYCm);
+			if (Canvas.Contains(PlayerPx))
+			{
+				AppendRotatedPlayerArrow(Transform, PlayerPx, Snap.PlayerYawDegrees, 1.15f * S, FLinearColor(1.f, 0.93f, 0.71f, DetailAlpha), Shadow);
+			}
+			else
+			{
+				const FVector2f Delta = PlayerPx - CanvasCenter;
+				const float Tx = FMath::Abs(Delta.X) > 1e-3f ? (Canvas.Width * 0.5f - 22.f * S) / FMath::Abs(Delta.X) : 1e9f;
+				const float Ty = FMath::Abs(Delta.Y) > 1e-3f ? (Canvas.Height * 0.5f - 22.f * S) / FMath::Abs(Delta.Y) : 1e9f;
+				const FVector2f EdgePos = CanvasCenter + Delta * FMath::Min(Tx, Ty);
+				const float AngleDeg = FMath::RadiansToDegrees(FMath::Atan2(Delta.Y, Delta.X));
+				AppendRotatedPlayerArrow(Transform, EdgePos, AngleDeg, 0.85f * S, Accent, Shadow);
+			}
+		}
+
+		// North arrow top-right inside map canvas
+		const FVector2f NorthBase(Canvas.Right() - 28.f * S, Canvas.Top + 42.f * S);
+		AppendTriangleVerts(Transform, NorthBase + FVector2f(0.f, -14.f * S), NorthBase + FVector2f(-8.f * S, 10.f * S), NorthBase + FVector2f(0.f, 5.f * S), FLinearColor(0.918f, 0.843f, 0.678f, 1.f), 1.f);
+		AppendTriangleVerts(Transform, NorthBase + FVector2f(0.f, -14.f * S), NorthBase + FVector2f(0.f, 5.f * S), NorthBase + FVector2f(8.f * S, 10.f * S), FLinearColor(0.600f, 0.486f, 0.318f, 1.f), 1.f);
+
+		// Scale bar bottom-left inside map canvas (1-2-5 rounding matching spielerkarte.html)
+		const float MaxScaleMeters = (95.f * S) / FMath::Max(1e-7f, Ppm);
+		const float UnitM = FMath::Pow(10.f, FMath::FloorToFloat(FMath::LogX(10.f, FMath::Max(1e-3f, MaxScaleMeters))));
+		const float ScaleMeters = UnitM * (MaxScaleMeters / UnitM >= 5.f ? 5.f : (MaxScaleMeters / UnitM >= 2.f ? 2.f : 1.f));
+		const float ScaleBarPx = FMath::Clamp(ScaleMeters * Ppm, 24.f * S, 140.f * S);
+		const float RulerX = Canvas.Left + 18.f * S;
+		const float RulerY = Canvas.Bottom() - 22.f * S;
+		AppendRectVerts(Transform, RulerX - 8.f * S, RulerY - 26.f * S, ScaleBarPx + 16.f * S, 34.f * S, FLinearColor(0.035f, 0.086f, 0.102f, 0.78f), 1.f);
+		AppendRectVerts(Transform, RulerX, RulerY, ScaleBarPx, 2.f * S, Ink, 0.92f);
+		AppendRectVerts(Transform, RulerX, RulerY - 5.f * S, 1.5f * S, 7.f * S, Ink, 0.92f);
+		AppendRectVerts(Transform, RulerX + ScaleBarPx - 1.5f * S, RulerY - 5.f * S, 1.5f * S, 7.f * S, Ink, 0.92f);
+
+		FlushCustomVerts(OutDrawElements, LayerId, WhiteHandle);
+		LayerId++;
+
+		// Labels inside clipped map viewport (regions + local landmarks matching spielerkarte.html)
+		auto DrawPlaceLabel = [&](const FString& Name, const FVector2f& WorldXYCm, float Alpha, bool bMarked, float DirY)
+		{
+			if (Alpha <= 0.05f)
+			{
+				return;
+			}
+			const FVector2f Pos = WorldCmToCanvasPx(WorldXYCm);
+			if (!Canvas.Contains(Pos))
+			{
+				return;
+			}
+			DrawTextAligned(Geom, OutDrawElements, LayerId, Name, FontSmall, Pos + FVector2f(0.f, bMarked ? DirY * 18.f * S : 0.f), 0.5f, 0.5f, Ink, Alpha);
+		};
+
+		if (SpanM > 1400.f)
+		{
+			DrawPlaceLabel(TEXT("The Lenience"), FVector2f::ZeroVector, ComputeMapFade(SpanM, 1400.f, 3000.f), true, -1.f);
+		}
+		const float RegionAlpha = 1.f - ComputeMapFade(SpanM, 17000.f, 46000.f);
+		if (RegionAlpha > 0.05f && SpanM > 900.f)
+		{
+			DrawPlaceLabel(TEXT("Plenty"), FVector2f(-470000.f, 135000.f), RegionAlpha, true, 1.f);
+			DrawPlaceLabel(TEXT("Deep Kindness"), FVector2f(-465000.f, 545000.f), RegionAlpha, true, 1.f);
+			DrawPlaceLabel(TEXT("Safe Arrival"), FVector2f(265000.f, 390000.f), RegionAlpha, true, 1.f);
+			DrawPlaceLabel(TEXT("The Glass Wood"), FVector2f(70000.f, 650000.f), RegionAlpha, true, 1.f);
+			DrawPlaceLabel(TEXT("Forbearance"), FVector2f(-110000.f, 300000.f), RegionAlpha, true, 1.f);
+		}
+		if (Snap.ActiveMapLayer == EOutpostMapLayer::Outside)
+		{
+			const float A = 1.f - ComputeMapFade(SpanM, 550.f, 1550.f);
+			DrawPlaceLabel(TEXT("Soft Landing"), FVector2f(-3800.f, -21000.f), A, false, -1.f);
+			DrawPlaceLabel(TEXT("Nordtor"), FVector2f(-3800.f, -8800.f), A, false, 1.f);
+			DrawPlaceLabel(TEXT("Post Relief"), FVector2f::ZeroVector, 1.f - ComputeMapFade(SpanM, 700.f, 2000.f), true, -1.f);
+			DrawPlaceLabel(TEXT("Uhrturm"), FVector2f(4200.f, -1200.f), 1.f - ComputeMapFade(SpanM, 235.f, 315.f), true, -1.f);
+		}
+		else if (Snap.ActiveMapLayer == EOutpostMapLayer::Hall)
+		{
+			DrawPlaceLabel(TEXT("Eingang"), FVector2f(-3800.f, -6300.f), 1.f - ComputeMapFade(SpanM, 190.f, 420.f), true, -1.f);
+			DrawPlaceLabel(TEXT("Abstieg"), FVector2f(-4600.f, 0.f), 1.f - ComputeMapFade(SpanM, 130.f, 320.f), true, 1.f);
+			DrawPlaceLabel(TEXT("Halle"), FVector2f(0.f, -2300.f), 1.f - ComputeMapFade(SpanM, 175.f, 420.f), true, -1.f);
+		}
+		else
+		{
+			DrawPlaceLabel(TEXT("Under Relief"), FVector2f(-2200.f, 3900.f), 1.f - ComputeMapFade(SpanM, 140.f, 650.f), false, 1.f);
+			DrawPlaceLabel(TEXT("Aufzug"), FVector2f(800.f, 1800.f), 1.f - ComputeMapFade(SpanM, 130.f, 320.f), true, -1.f);
+		}
+
+		DrawTextAligned(Geom, OutDrawElements, LayerId, TEXT("N"), FontSmall, NorthBase + FVector2f(0.f, -24.f * S), 0.5f, 0.5f, FLinearColor(0.929f, 0.827f, 0.612f, 1.f), 1.f);
+		DrawTextAligned(Geom, OutDrawElements, LayerId, FormatMapDistance(ScaleMeters), FontSmall, FVector2f(RulerX + ScaleBarPx * 0.5f, RulerY - 14.f * S), 0.5f, 0.5f, Ink, 0.95f);
+
+		// Notice when panned away from mapped demo bounds
+		const FVector2f ImgMinPx = WorldCmToCanvasPx(LayerDef.OriginXYCm);
+		const FVector2f ImgMaxPx = WorldCmToCanvasPx(LayerDef.OriginXYCm + LayerDef.SizeXYCm);
+		const bool bAway = ImgMaxPx.X < Canvas.Left || ImgMinPx.X > Canvas.Right() || ImgMinPx.Y > Canvas.Bottom() || ImgMaxPx.Y < Canvas.Top;
+		if (bAway && SpanM < 3000.f)
+		{
+			const FString Msg = OutpostHudLayout::GetLocalizedText(TEXT("MapNotBuilt"), TEXT("Not yet mapped")).ToString();
+			DrawTextAligned(Geom, OutDrawElements, LayerId, Msg, FontSmall, CanvasCenter + FVector2f(0.f, 40.f * S), 0.5f, 0.5f, Ink, 0.8f);
+		}
+
+		OutDrawElements.PopClip();
+		LayerId++;
+
+		// Header & Footer text outside clip
+		FString AreaTitle;
+		if (SpanM > 150000.f) { AreaTitle = TEXT("Clemency"); }
+		else if (SpanM > 3200.f) { AreaTitle = OutpostHudLayout::GetLocalizedText(TEXT("MapIsland"), TEXT("Island")).ToString(); }
+		else if (bAway) { AreaTitle = OutpostHudLayout::GetLocalizedText(TEXT("MapNotBuilt"), TEXT("Not yet mapped")).ToString(); }
+		else if (SpanM > 950.f) { AreaTitle = TEXT("The Lenience"); }
+		else if (Snap.ActiveMapLayer == EOutpostMapLayer::Nest) { AreaTitle = OutpostHudLayout::GetLocalizedText(TEXT("MapLayerNest"), TEXT("Under Relief")).ToString(); }
+		else if (Snap.ActiveMapLayer == EOutpostMapLayer::Hall) { AreaTitle = OutpostHudLayout::GetLocalizedText(TEXT("MapLayerHall"), TEXT("Post Relief · Hall")).ToString(); }
+		else { AreaTitle = OutpostHudLayout::GetLocalizedText(TEXT("MapLayerOutside"), TEXT("Post Relief")).ToString(); }
+
+		DrawTextAligned(Geom, OutDrawElements, LayerId, AreaTitle, FontQuestMain, FVector2f(Panel.Left + 18.f * S, Panel.Top + 24.f * S), 0.f, 0.5f, FLinearColor(1.f, 0.92f, 0.75f, 1.f), 1.f);
+		DrawTextAligned(Geom, OutDrawElements, LayerId, FormatMapDistance(SpanM), FontKey, FVector2f(Panel.Right() - 18.f * S, Panel.Top + 24.f * S), 1.f, 0.5f, Ink, 0.88f);
+
+		const FString BtnLabels[4] = {
+			OutpostHudLayout::GetLocalizedText(TEXT("MapPlanet"), TEXT("Planet")).ToString(),
+			OutpostHudLayout::GetLocalizedText(TEXT("MapIsland"), TEXT("Island")).ToString(),
+			OutpostHudLayout::GetLocalizedText(TEXT("MapOverview"), TEXT("Overview")).ToString(),
+			OutpostHudLayout::GetLocalizedText(TEXT("MapToPlayer"), TEXT("To Player")).ToString()
+		};
+		for (int32 i = 0; i < 4; ++i)
+		{
+			DrawTextAligned(
+				Geom, OutDrawElements, LayerId, BtnLabels[i], FontSmall,
+				FVector2f(Buttons[i].Left + Buttons[i].Width * 0.5f, Buttons[i].Top + Buttons[i].Height * 0.5f),
+				0.5f, 0.5f, Ink, 0.95f);
+		}
+		const FString Hint = OutpostHudLayout::GetLocalizedText(TEXT("MapCloseHint"), TEXT("Wheel: Zoom   Drag: Pan   M / Esc: Close")).ToString();
+		DrawTextAligned(Geom, OutDrawElements, LayerId, Hint, FontSmall, FVector2f(Panel.Right() - 18.f * S, Panel.Bottom() - 26.f * S), 1.f, 0.5f, Ink, 0.78f);
+
+		return LayerId + 1;
+	}
+
 	const FOutpostHudConfig* ConfigPtr = nullptr;
+	const FOutpostMapConfig* MapConfigPtr = nullptr;
 	const FOutpostHudSnapshot* SnapshotPtr = nullptr;
+	const FSlateBrush* MapBrushesPtr = nullptr;
+	FOutpostMapViewState* MapViewPtr = nullptr;
+	TWeakObjectPtr<AOutpostHUD> OwnerHudPtr;
 
 	TSharedPtr<FStandaloneCompositeFont> CompositeFont;
 	FSlateColorBrush WhiteBrush = FSlateColorBrush(FLinearColor::White);
 	TMap<FName, FOutpostVectorMesh> WeaponMeshes;
 	TMap<FName, FOutpostVectorMesh> IconMeshes;
+	FOutpostMapContourMesh ContinentContours;
+	FOutpostMapContourMesh IslandContour;
+
+	bool bDraggingMap = false;
+	FVector2f LastDragLocalPos = FVector2f::ZeroVector;
 
 	mutable float CachedFontScale = -1.f;
 	mutable FSlateFontInfo FontAmmoBig;
@@ -1759,7 +2209,76 @@ void AOutpostHUD::BeginPlay()
 	}
 	OutpostHudLayout::RegisterLocalization(Config);
 
-	// Initialize static skill and status slots from config once (reused every frame).
+	const FString MapConfigPath = FPaths::ProjectContentDir() / TEXT("Data/Maps/ebenen.json");
+	FString MapErr;
+	if (!MapConfig.LoadFromFile(MapConfigPath, &MapErr))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("outpost map: %s (using built-in defaults)"), *MapErr);
+	}
+	LoadMapResources();
+	PopulatePlaceholderSlots();
+	EnsureSlateHudAttached();
+}
+
+void AOutpostHUD::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	SetWorldMapOpen(false);
+	RemoveSlateHud();
+	LoadedMapTextures.Reset();
+	Super::EndPlay(EndPlayReason);
+}
+
+void AOutpostHUD::LoadMapResources()
+{
+	LoadedMapTextures.Reset();
+	UWorld* World = GetWorld();
+	if (World && World->GetNetMode() == NM_DedicatedServer)
+	{
+		return;
+	}
+	const FString MapsDir = FPaths::ProjectContentDir() / TEXT("Data/Maps");
+	for (int32 i = 0; i < static_cast<int32>(EOutpostMapLayer::Count); ++i)
+	{
+		const EOutpostMapLayer Layer = static_cast<EOutpostMapLayer>(i);
+		const FOutpostMapLayerDef& Def = MapConfig.GetLayer(Layer);
+		const FString ImagePath = FOutpostMapConfig::ResolveImagePath(MapsDir, Def.ImageFile);
+		UTexture2D* Tex = FImageUtils::ImportFileAsTexture2D(ImagePath);
+		if (!Tex)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("outpost map: failed to load map texture '%s'"), *ImagePath);
+			continue;
+		}
+		Tex->AddressX = TA_Clamp;
+		Tex->AddressY = TA_Clamp;
+		Tex->SRGB = true;
+		Tex->UpdateResource();
+		LoadedMapTextures.Add(Tex);
+
+		FSlateBrush& Brush = MapBrushes[i];
+		Brush.DrawAs = ESlateBrushDrawType::Image;
+		Brush.Tiling = ESlateBrushTileType::NoTile;
+		Brush.SetResourceObject(Tex);
+		Brush.SetImageSize(FVector2f(static_cast<float>(Tex->GetSizeX()), static_cast<float>(Tex->GetSizeY())));
+	}
+}
+
+void AOutpostHUD::PopulatePlaceholderSlots()
+{
+	const bool bShowPlaceholders = CVarHudPlaceholders.GetValueOnGameThread() != 0;
+	Snapshot.bShowPlaceholders = bShowPlaceholders;
+	if (!bShowPlaceholders)
+	{
+		Snapshot.Skills.Reset();
+		Snapshot.Statuses.Reset();
+		bPlaceholdersPopulated = false;
+		return;
+	}
+	if (bPlaceholdersPopulated)
+	{
+		return;
+	}
+	bPlaceholdersPopulated = true;
+
 	Snapshot.Skills.Reset();
 	for (const FOutpostHudSkillConfig& Sk : Config.Skills)
 	{
@@ -1784,14 +2303,45 @@ void AOutpostHUD::BeginPlay()
 		Entry.RemainingSeconds = St.RemainingSeconds;
 		Snapshot.Statuses.Add(MoveTemp(Entry));
 	}
-
-	EnsureSlateHudAttached();
 }
 
-void AOutpostHUD::EndPlay(const EEndPlayReason::Type EndPlayReason)
+void AOutpostHUD::SetWorldMapOpen(bool bOpen)
 {
-	RemoveSlateHud();
-	Super::EndPlay(EndPlayReason);
+	if (bWorldMapOpen == bOpen)
+	{
+		return;
+	}
+	bWorldMapOpen = bOpen;
+	Snapshot.bWorldMapOpen = bOpen;
+
+	if (HudWidget.IsValid())
+	{
+		HudWidget->SetVisibility(bOpen ? EVisibility::Visible : EVisibility::HitTestInvisible);
+	}
+
+	if (PlayerOwner)
+	{
+		if (bOpen)
+		{
+			// Open map at player's current position while gameplay continues unpaused.
+			WorldMapView.bInitialized = false;
+			FInputModeGameAndUI Mode;
+			if (HudWidget.IsValid())
+			{
+				Mode.SetWidgetToFocus(HudWidget);
+			}
+			Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+			Mode.SetHideCursorDuringCapture(false);
+			PlayerOwner->SetInputMode(Mode);
+			PlayerOwner->SetShowMouseCursor(true);
+		}
+		else
+		{
+			FInputModeGameOnly Mode;
+			PlayerOwner->SetInputMode(Mode);
+			PlayerOwner->SetShowMouseCursor(false);
+		}
+	}
 }
 
 void AOutpostHUD::EnsureSlateHudAttached()
@@ -1813,7 +2363,11 @@ void AOutpostHUD::EnsureSlateHudAttached()
 	}
 	HudWidget = SNew(SOutpostHudWidget)
 		.Config(&Config)
-		.Snapshot(&Snapshot);
+		.MapConfig(&MapConfig)
+		.Snapshot(&Snapshot)
+		.MapBrushes(MapBrushes)
+		.MapView(&WorldMapView)
+		.OwnerHud(this);
 	ViewportClient->AddViewportWidgetForPlayer(LocalPlayer, HudWidget.ToSharedRef(), 10);
 }
 
@@ -1842,6 +2396,18 @@ void AOutpostHUD::DrawHUD()
 
 	EnsureSlateHudAttached();
 
+	if (PlayerOwner)
+	{
+		if (PlayerOwner->WasInputKeyJustPressed(EKeys::M))
+		{
+			SetWorldMapOpen(!bWorldMapOpen);
+		}
+		else if (bWorldMapOpen && PlayerOwner->WasInputKeyJustPressed(EKeys::Escape))
+		{
+			SetWorldMapOpen(false);
+		}
+	}
+
 	if (CVarShotEvery.GetValueOnGameThread() > 0.f && GetWorld() && GetWorld()->GetTimeSeconds() > NextShotTime)
 	{
 		NextShotTime = GetWorld()->GetTimeSeconds() + CVarShotEvery.GetValueOnGameThread();
@@ -1868,53 +2434,32 @@ FName AOutpostHUD::ResolveWeaponSilhouette(const FString& WeaponId) const
 	return TEXT("carbine");
 }
 
-float AOutpostHUD::EstimateDamageAngleDegrees(const AOutpostCharacter* Player) const
+bool AOutpostHUD::ResolveActorLayer(const AActor* Actor, EOutpostMapLayer& OutLayer) const
 {
-	if (!Player || !GetWorld())
+	if (!Actor)
 	{
-		return 0.f;
+		return false;
 	}
-	const FVector PlayerPos = Player->GetActorLocation();
-	float BestDistSq = TNumericLimits<float>::Max();
-	FVector BestEnemyPos = FVector::ZeroVector;
-	bool bFound = false;
-
-	for (TActorIterator<AOutpostEnemy> It(GetWorld()); It; ++It)
+	if (const ACharacter* Char = Cast<ACharacter>(Actor))
 	{
-		const AOutpostEnemy* Enemy = *It;
-		if (!Enemy || !Enemy->IsAlive())
+		if (OutpostMap::DetectCharacterLayer(Char, MapConfig, OutLayer))
 		{
-			continue;
-		}
-		const float DistSq = FVector::DistSquared(PlayerPos, Enemy->GetActorLocation());
-		if (DistSq < BestDistSq)
-		{
-			BestDistSq = DistSq;
-			BestEnemyPos = Enemy->GetActorLocation();
-			bFound = true;
+			return true;
 		}
 	}
-	if (!bFound)
-	{
-		return 0.f;
-	}
-
-	const FVector ToEnemy = (BestEnemyPos - PlayerPos).GetSafeNormal2D();
-	const float ViewYawDeg = PlayerOwner ? PlayerOwner->GetControlRotation().Yaw : Player->GetActorRotation().Yaw;
-	const float EnemyYawDeg = FMath::RadiansToDegrees(FMath::Atan2(ToEnemy.Y, ToEnemy.X));
-	// Relative angle clockwise from forward (0 = front, +90 = right, 180 = behind, -90 = left).
-	return FMath::UnwindDegrees(EnemyYawDeg - ViewYawDeg);
+	return OutpostMap::DetectSupportLayerAtLocation(GetWorld(), Actor->GetActorLocation(), MapConfig, OutLayer, Actor);
 }
 
 void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 {
-	// Optional runtime language switch via CVar (e.g. outpost.HudLang de / en).
 	const FString RequestedLang = CVarHudLang.GetValueOnGameThread();
 	if (!RequestedLang.IsEmpty() && !RequestedLang.Equals(LastAppliedCulture, ESearchCase::IgnoreCase))
 	{
 		FInternationalization::Get().SetCurrentCulture(RequestedLang);
 		LastAppliedCulture = RequestedLang;
 	}
+
+	PopulatePlaceholderSlots();
 
 	const AOutpostCharacter* Player = Cast<AOutpostCharacter>(GetOwningPawn());
 	if (!Player)
@@ -1925,19 +2470,20 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 
 	Snapshot.bValid = true;
 	Snapshot.bAlive = Player->IsAlive();
+	Snapshot.bWorldMapOpen = bWorldMapOpen;
 	Snapshot.Variant = ParseVariant(Config.Variant);
 	Snapshot.AmmoMode = ParseAmmoMode(CVarHudAmmoMode.GetValueOnGameThread(), ParseAmmoMode(Config.AmmoDisplay, EOutpostHudAmmoMode::Both));
 	const float ScaleOverride = CVarHudScale.GetValueOnGameThread();
 	Snapshot.ScalePercent = ScaleOverride > 0.f ? ScaleOverride : Config.ScalePercent;
 
-	// Health & red ghost-health trail (resets cleanly on heal/respawn).
+	// Health & red ghost-health trail
 	Snapshot.MaxHealth = 100.f;
 	Snapshot.Health = FMath::Clamp(Player->GetHealth(), 0.f, Snapshot.MaxHealth);
 	GhostHealth = OutpostHudLayout::StepGhostHealth(GhostHealth, Snapshot.Health, Snapshot.MaxHealth, DeltaSeconds);
 	Snapshot.GhostHealth = GhostHealth;
 	Snapshot.bLowHealth = Snapshot.Health <= Snapshot.MaxHealth * LowHealthFraction;
 
-	// Posture (standing / crouching / prone)
+	// Posture
 	if (Player->IsProne())
 	{
 		Snapshot.Stance = EOutpostHudStance::Prone;
@@ -1951,7 +2497,7 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 		Snapshot.Stance = EOutpostHudStance::Standing;
 	}
 
-	// Dodge bars (derived read-only from UOutpostMovement::IsDodging & CanDodge without modifying movement code).
+	// Dodge bars (read-only approximation until UOutpostMovement exposes GetDodgeCharge after build-PC handback)
 	const UOutpostMovement* MoveComp = Cast<UOutpostMovement>(Player->GetCharacterMovement());
 	const bool bDodgingNow = Player->IsDodging();
 	if (bWasDodging && !bDodgingNow)
@@ -1989,7 +2535,7 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 	Snapshot.ReloadShare = Player->ReloadShare();
 	Snapshot.WeaponName = FText::FromString(ActiveWeapon.Name);
 
-	// Reticle, hit marker & damage direction
+	// Reticle, hit marker & hurt flash (no guessed damage direction; server direction via ClientHurt comes next)
 	Snapshot.SpreadDegrees = Player->CurrentSpread();
 	Snapshot.FovDegrees = (PlayerOwner && PlayerOwner->PlayerCameraManager) ? PlayerOwner->PlayerCameraManager->GetFOVAngle() : 90.f;
 	float HitAge = 100.f;
@@ -2005,76 +2551,125 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 	}
 	else
 	{
-		const float HurtAge = Player->GetHurtAge();
-		if (HurtAge < LastSeenHurtAge && HurtAge < HurtArcDuration)
-		{
-			CachedDamageAngleDeg = EstimateDamageAngleDegrees(Player);
-			bHasCachedDamageAngle = true;
-		}
-		LastSeenHurtAge = HurtAge;
-		Snapshot.HurtAge = HurtAge;
-		Snapshot.DamageAngleDegrees = CachedDamageAngleDeg;
-		Snapshot.bHasDamageDirection = bHasCachedDamageAngle && HurtAge < HurtArcDuration;
+		Snapshot.HurtAge = Player->GetHurtAge();
+		Snapshot.DamageAngleDegrees = 0.f;
+		Snapshot.bHasDamageDirection = false;
 	}
 
-	// Quest objective & room context
+	// Automatic map layer detection from local floor support (hold previous layer if uncertain, e.g. jumping).
 	const AOutpostGameState* GameState = GetWorld() ? GetWorld()->GetGameState<AOutpostGameState>() : nullptr;
 	Snapshot.bUsingGraybox = !GameState || GameState->bUsingGraybox;
-	if (Snapshot.bUsingGraybox)
+
+	EOutpostMapLayer DetectedLayer = ActiveMapLayer;
+	if (OutpostMap::DetectCharacterLayer(Player, MapConfig, DetectedLayer))
 	{
-		Snapshot.QuestMain = OutpostHudLayout::GetLocalizedText(Config.Quest.MainKey, TEXT("Hold the courtyard"));
-		Snapshot.QuestSub = OutpostHudLayout::GetLocalizedText(Config.Quest.SubKey, TEXT("Clear the approaching swarm"));
+		ActiveMapLayer = DetectedLayer;
+		bHasInitialLayer = true;
+	}
+	else if (!bHasInitialLayer && OutpostMap::DetectSupportLayerAtLocation(GetWorld(), Player->GetActorLocation(), MapConfig, DetectedLayer, Player))
+	{
+		ActiveMapLayer = DetectedLayer;
+		bHasInitialLayer = true;
+	}
+
+	const FOutpostMapLayerDef& LayerDef = MapConfig.GetLayer(ActiveMapLayer);
+	const FVector PlayerPos = Player->GetActorLocation();
+	Snapshot.ActiveMapLayer = ActiveMapLayer;
+	Snapshot.PlayerWorldXYCm = FVector2f(static_cast<float>(PlayerPos.X), static_cast<float>(PlayerPos.Y));
+	Snapshot.PlayerYawDegrees = PlayerOwner ? PlayerOwner->GetControlRotation().Yaw : Player->GetActorRotation().Yaw;
+	Snapshot.MinimapDiameterCm = LayerDef.MinimapDiameterCm;
+
+	// Quest display (hidden in Shipping while only placeholder data exists)
+	if (Snapshot.bShowPlaceholders)
+	{
+		if (Snapshot.bUsingGraybox)
+		{
+			Snapshot.QuestMain = OutpostHudLayout::GetLocalizedText(Config.Quest.MainKey, TEXT("Hold the courtyard"));
+			Snapshot.QuestSub = OutpostHudLayout::GetLocalizedText(Config.Quest.SubKey, TEXT("Clear the approaching swarm"));
+		}
+		else
+		{
+			Snapshot.QuestMain = OutpostHudLayout::GetLocalizedText(TEXT("QuestRangeMain"), TEXT("Test weapons"));
+			Snapshot.QuestSub = OutpostHudLayout::GetLocalizedText(TEXT("QuestRangeSub"), TEXT("Shooting range active"));
+		}
 	}
 	else
 	{
-		Snapshot.QuestMain = OutpostHudLayout::GetLocalizedText(TEXT("QuestRangeMain"), TEXT("Test weapons"));
-		Snapshot.QuestSub = OutpostHudLayout::GetLocalizedText(TEXT("QuestRangeSub"), TEXT("Shooting range active"));
+		Snapshot.QuestMain = FText::GetEmpty();
+		Snapshot.QuestSub = FText::GetEmpty();
 	}
 
-	// Minimap blips (reuses array capacity, 0 allocations after warmup)
-	Snapshot.MinimapBlips.Reset();
-	const float ViewYawDeg = PlayerOwner ? PlayerOwner->GetControlRotation().Yaw : Player->GetActorRotation().Yaw;
-	Snapshot.PlayerYawDegrees = ViewYawDeg;
-	const float YawRad = FMath::DegreesToRadians(ViewYawDeg);
-	const FVector2f Forward2D(FMath::Cos(YawRad), FMath::Sin(YawRad));
-	const FVector2f Right2D(-Forward2D.Y, Forward2D.X);
-	const FVector PlayerPos = Player->GetActorLocation();
-	const float MapRangeCm = FMath::Max(500.f, Config.Sizes.MinimapRangeCm);
+	// Shared map & minimap markers (same layer only; enemies only when awake and near)
+	Snapshot.MapMarkers.Reset();
+	const float NearEnemyRangeCm = LayerDef.MinimapDiameterCm * 0.5f;
 
 	if (GetWorld())
 	{
+		// Teammates on the same layer
+		for (TActorIterator<AOutpostCharacter> It(GetWorld()); It; ++It)
+		{
+			const AOutpostCharacter* Other = *It;
+			if (!Other || Other == Player || !Other->IsAlive())
+			{
+				continue;
+			}
+			EOutpostMapLayer OtherLayer = ActiveMapLayer;
+			if (Snapshot.bUsingGraybox && ResolveActorLayer(Other, OtherLayer) && OtherLayer != ActiveMapLayer)
+			{
+				continue;
+			}
+			FOutpostMapEntityMarker M;
+			M.Kind = EOutpostMapMarkerKind::Teammate;
+			M.WorldXYCm = FVector2f(static_cast<float>(Other->GetActorLocation().X), static_cast<float>(Other->GetActorLocation().Y));
+			M.YawDegrees = Other->GetActorRotation().Yaw;
+			M.bSameLayer = true;
+			Snapshot.MapMarkers.Add(M);
+		}
+
+		// Awake and nearby enemies on the same layer (sleeping enemies stay hidden so sneaking works)
 		for (TActorIterator<AOutpostEnemy> It(GetWorld()); It; ++It)
 		{
 			const AOutpostEnemy* Enemy = *It;
-			if (!Enemy || !Enemy->IsAlive())
+			if (!Enemy || !Enemy->IsAlive() || !Enemy->IsAwake())
 			{
 				continue;
 			}
-			const FVector Delta = Enemy->GetActorLocation() - PlayerPos;
-			const FVector2f Delta2D(static_cast<float>(Delta.X), static_cast<float>(Delta.Y));
-			const float RelX = FVector2f::DotProduct(Delta2D, Right2D) / MapRangeCm;
-			const float RelY = FVector2f::DotProduct(Delta2D, Forward2D) / MapRangeCm;
-			if (RelX * RelX + RelY * RelY > 1.25f)
+			const FVector EnemyPos = Enemy->GetActorLocation();
+			const float Dist2D = static_cast<float>(FVector::Dist2D(PlayerPos, EnemyPos));
+			if (Dist2D > NearEnemyRangeCm)
 			{
 				continue;
 			}
-			FOutpostHudMinimapBlip Blip;
-			Blip.NormalizedOffset = FVector2f(RelX, RelY);
-			Blip.bIsObjective = false;
-			Blip.bIsElite = Enemy->Def().Scale > 1.15f;
-			Snapshot.MinimapBlips.Add(Blip);
+			EOutpostMapLayer EnemyLayer = ActiveMapLayer;
+			if (Snapshot.bUsingGraybox)
+			{
+				if (!ResolveActorLayer(Enemy, EnemyLayer))
+				{
+					continue;
+				}
+			}
+			if (!OutpostMap::ShouldShowEnemyOnMap(Enemy->IsAlive(), Enemy->IsAwake(), EnemyLayer, ActiveMapLayer, Dist2D, NearEnemyRangeCm))
+			{
+				continue;
+			}
+			FOutpostMapEntityMarker M;
+			M.Kind = Enemy->Def().Scale > 1.15f ? EOutpostMapMarkerKind::EliteAwakeEnemy : EOutpostMapMarkerKind::AwakeEnemy;
+			M.WorldXYCm = FVector2f(static_cast<float>(EnemyPos.X), static_cast<float>(EnemyPos.Y));
+			M.YawDegrees = Enemy->GetActorRotation().Yaw;
+			M.bSameLayer = true;
+			Snapshot.MapMarkers.Add(M);
 		}
 	}
 
-	// Objective blip (prefers graybox quest marker if loaded, otherwise hud.json targetWorldPos)
+	// Objective marker (shown when placeholders enabled or live graybox quest markers exist)
 	FVector ObjectivePos = FVector::ZeroVector;
 	bool bHaveObjective = false;
-	if (Snapshot.bUsingGraybox)
+	if (Snapshot.bUsingGraybox && Snapshot.bShowPlaceholders)
 	{
 		if (const UOutpostGrayboxData* Graybox = UOutpostGrayboxData::Find(this))
 		{
 			float BestDistSq = TNumericLimits<float>::Max();
-			for (const FOutpostGrayboxMarker& Marker : Graybox->Data().Markers)
+			for (const FOutpostGrayboxMarker& Marker : Graybox->Markers())
 			{
 				if (Marker.Kind.Equals(TEXT("quest"), ESearchCase::IgnoreCase))
 				{
@@ -2100,22 +2695,24 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 	Snapshot.bHasObjective = bHaveObjective;
 	if (bHaveObjective)
 	{
-		const FVector Delta = ObjectivePos - PlayerPos;
-		Snapshot.ObjectiveDistanceMeters = static_cast<float>(Delta.Size2D() / 100.0);
-		const FVector2f Delta2D(static_cast<float>(Delta.X), static_cast<float>(Delta.Y));
-		FOutpostHudMinimapBlip GoalBlip;
-		GoalBlip.NormalizedOffset = FVector2f(
-			FVector2f::DotProduct(Delta2D, Right2D) / MapRangeCm,
-			FVector2f::DotProduct(Delta2D, Forward2D) / MapRangeCm);
-		GoalBlip.bIsObjective = true;
-		Snapshot.MinimapBlips.Add(GoalBlip);
+		Snapshot.ObjectiveDistanceMeters = static_cast<float>(FVector::Dist2D(PlayerPos, ObjectivePos) / 100.0);
+		EOutpostMapLayer ObjLayer = ActiveMapLayer;
+		const bool bObjLayerKnown = OutpostMap::DetectSupportLayerAtLocation(GetWorld(), ObjectivePos, MapConfig, ObjLayer);
+		FOutpostMapEntityMarker Goal;
+		Goal.Kind = EOutpostMapMarkerKind::Objective;
+		Goal.WorldXYCm = FVector2f(static_cast<float>(ObjectivePos.X), static_cast<float>(ObjectivePos.Y));
+		Goal.bSameLayer = !bObjLayerKnown || ObjLayer == ActiveMapLayer;
+		if (Goal.bSameLayer)
+		{
+			Snapshot.MapMarkers.Add(Goal);
+		}
 	}
 	else
 	{
 		Snapshot.ObjectiveDistanceMeters = 0.f;
 	}
 
-	// Debug overlay (only shown when outpost.HudDebug 1)
+	// Debug readout (only shown when outpost.HudDebug 1)
 	Snapshot.bShowDebug = CVarHudDebug.GetValueOnGameThread() != 0;
 	SmoothedFps = FMath::Lerp(SmoothedFps, 1.f / DeltaSeconds, 0.05f);
 	Snapshot.SmoothedFps = SmoothedFps;

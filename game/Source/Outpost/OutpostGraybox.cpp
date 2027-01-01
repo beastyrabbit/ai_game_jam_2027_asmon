@@ -412,6 +412,33 @@ UMaterialInterface* OutpostGraybox::GetKindMaterial(AActor* Owner, const FString
 	return Dynamic;
 }
 
+FName OutpostGraybox::MakeZoneTag(FName Zone)
+{
+	if (Zone.IsNone())
+	{
+		return NAME_None;
+	}
+	return FName(*(FString(TEXT("OutpostZone:")) + Zone.ToString()));
+}
+
+FName OutpostGraybox::FindComponentZone(const UPrimitiveComponent* Component)
+{
+	if (!Component)
+	{
+		return NAME_None;
+	}
+	static const FString Prefix(TEXT("OutpostZone:"));
+	for (const FName Tag : Component->ComponentTags)
+	{
+		const FString TagStr = Tag.ToString();
+		if (TagStr.StartsWith(Prefix, ESearchCase::IgnoreCase))
+		{
+			return FName(*TagStr.RightChop(Prefix.Len()));
+		}
+	}
+	return NAME_None;
+}
+
 UStaticMeshComponent* OutpostGraybox::AddBoxComponent(AActor* Owner, USceneComponent* Parent, const FOutpostGrayboxBox& Box, UStaticMesh* CubeMesh, UMaterialInterface* Material)
 {
 	UStaticMeshComponent* Mesh = NewObject<UStaticMeshComponent>(Owner);
@@ -420,6 +447,11 @@ UStaticMeshComponent* OutpostGraybox::AddBoxComponent(AActor* Owner, USceneCompo
 	Mesh->SetupAttachment(Parent);
 	Mesh->SetRelativeTransform(FTransform(FRotator(Box.Pitch, Box.Yaw, 0.f), Box.Center, Box.Size / 100.f));
 	Mesh->SetCollisionProfileName(TEXT("BlockAll"));
+	const FName ZoneTag = MakeZoneTag(Box.Zone);
+	if (!ZoneTag.IsNone())
+	{
+		Mesh->ComponentTags.Add(ZoneTag);
+	}
 	if (Material)
 	{
 		Mesh->SetMaterial(0, Material);

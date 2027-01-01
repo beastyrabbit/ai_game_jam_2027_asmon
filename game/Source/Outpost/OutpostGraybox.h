@@ -104,8 +104,14 @@ namespace OutpostGraybox
 	/** Creates or reuses a per-kind dynamic material owned by Owner. Returns null on dedicated servers. */
 	UMaterialInterface* GetKindMaterial(AActor* Owner, const FString& Kind, TMap<FString, UMaterialInterface*>& Cache);
 
-	/** Adds one box mesh with BlockAll collision and the exact graybox transform. */
+	/** Adds one box mesh with BlockAll collision, exact graybox transform, and Box.Zone tagged on the component. */
 	UStaticMeshComponent* AddBoxComponent(AActor* Owner, USceneComponent* Parent, const FOutpostGrayboxBox& Box, UStaticMesh* CubeMesh, UMaterialInterface* Material);
+
+	/** Formats the component tag storing Box.Zone on graybox mesh components. */
+	FName MakeZoneTag(FName Zone);
+
+	/** Extracts Box.Zone from a graybox component's tags, or NAME_None if not tagged. */
+	FName FindComponentZone(const UPrimitiveComponent* Component);
 
 	/** Builds all non-gate boxes, outdoor atmosphere and room lights onto Owner/Root. Returns false if graybox data is unavailable. */
 	bool BuildStaticArena(AActor* Owner, USceneComponent* Root, int32& OutStaticBoxCount);

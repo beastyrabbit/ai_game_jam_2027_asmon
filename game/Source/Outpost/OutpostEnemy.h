@@ -20,6 +20,7 @@ struct FOutpostEnemyState
 	UPROPERTY() uint8 DefIndex = 0;
 	UPROPERTY() bool bDead = true;
 	UPROPERTY() bool bInvulnerable = false;
+	UPROPERTY() bool bAwake = false;
 	UPROPERTY() float Health = 0.f;
 	/** One bit per part that has been shot off. */
 	UPROPERTY() uint16 BrokenParts = 0;
@@ -47,6 +48,7 @@ public:
 
 	// Everywhere
 	bool IsAlive() const { return !State.bDead; }
+	bool IsAwake() const { return !State.bDead && State.bAwake; }
 	bool IsInvulnerable() const { return State.bInvulnerable; }
 	EOutpostEnemyBrainState GetBrainState() const { return BrainState; }
 	const AOutpostCharacter* GetClaimedTarget() const { return ClaimedTarget.Get(); }
@@ -96,6 +98,7 @@ private:
 	void EnterSleeping(double Now);
 	void EnterReturning(double Now);
 	void FinishReturning();
+	void SetAwakeReplicated(bool bNewAwake);
 	void TeleportToSafeHome();
 	void FollowNavPathTo(const FVector& Goal, double Now);
 	void RecoverFromStuck(const FVector& Goal, double Now);

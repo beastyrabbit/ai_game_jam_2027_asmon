@@ -69,7 +69,16 @@
 		{ "key": "Unlimited", "en": "INF", "de": "UNENDL." },
 		{ "key": "DebugKills", "en": "Kills: {0}", "de": "Abschüsse: {0}" },
 		{ "key": "DebugStats", "en": "{0} FPS   {1} ms   Mouse {2}", "de": "{0} Bilder/s   {1} ms   Maus {2}" },
-		{ "key": "DebugControls1", "en": "WASD move  Shift sprint  Space jump  Ctrl crouch  Y/Z prone  Alt/Thumb dodge  LMB fire  RMB aim  R reload  Q/X weapon", "de": "WASD laufen  Shift rennen  Leertaste springen  Strg hocken  Y hinlegen  Alt/Daumen ausweichen  Links schießen  Rechts zielen  R nachladen  Q/X Waffe" },
-		{ "key": "DebugControls2", "en": "PgUp/PgDn mouse speed  F1 V-Sync  F2 Blur  F3 Hit FX  F10 Quit", "de": "Bild auf/ab Maustempo  F1 V-Sync  F2 Unschärfe  F3 Treffereffekte  F10 Ende" }
+		{ "key": "DebugControls1", "en": "WASD move  Shift sprint  Space jump  Ctrl crouch  Y/Z prone  Alt/Thumb dodge  LMB fire  RMB aim  R reload  Q/X weapon  M map", "de": "WASD laufen  Shift rennen  Leertaste springen  Strg hocken  Y hinlegen  Alt/Daumen ausweichen  Links schießen  Rechts zielen  R nachladen  Q/X Waffe  M Karte" },
+		{ "key": "DebugControls2", "en": "PgUp/PgDn mouse speed  F1 V-Sync  F2 Blur  F3 Hit FX  F10 Quit", "de": "Bild auf/ab Maustempo  F1 V-Sync  F2 Unschärfe  F3 Treffereffekte  F10 Ende" },
+		{ "key": "MapPlanet", "en": "Planet", "de": "Planet" },
+		{ "key": "MapIsland", "en": "Island", "de": "Insel" },
+		{ "key": "MapOverview", "en": "Overview", "de": "Übersicht" },
+		{ "key": "MapToPlayer", "en": "To Player", "de": "Zum Pfeil" },
+		{ "key": "MapCloseHint", "en": "Wheel: Zoom   Drag: Pan   M / Esc: Close", "de": "Mausrad: Zoom   Ziehen: Verschieben   M / Esc: Schließen" },
+		{ "key": "MapLayerOutside", "en": "Post Relief", "de": "Post Relief" },
+		{ "key": "MapLayerHall", "en": "Post Relief · Hall", "de": "Post Relief · Halle" },
+		{ "key": "MapLayerNest", "en": "Under Relief", "de": "Under Relief" },
+		{ "key": "MapNotBuilt", "en": "Not yet mapped", "de": "Hier liegt noch keine Aufnahme vor." }
 	]
 }

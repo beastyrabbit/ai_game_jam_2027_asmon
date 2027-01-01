@@ -1,0 +1,64 @@
+{
+  "outside": {
+    "image": "post-relief.webp",
+    "originXYcm": [
+      -10000,
+      -24000
+    ],
+    "sizeXYcm": [
+      19000,
+      33000
+    ],
+    "minimapDiameterCm": 17600,
+    "zones": [
+      "aussen_dach",
+      "aussen_deck",
+      "aussen_hof",
+      "aussen_uhrturm",
+      "aussen_zufahrt",
+      "vorplatz"
+    ]
+  },
+  "hall": {
+    "image": "halle.webp",
+    "originXYcm": [
+      -10000,
+      -24000
+    ],
+    "sizeXYcm": [
+      19000,
+      33000
+    ],
+    "minimapDiameterCm": 8800,
+    "zones": [
+      "raum1_eingangshalle",
+      "raum2_licht",
+      "raum3_gang",
+      "raum4_innenhof",
+      "raum4a_aufgang",
+      "raum4b_durchgang",
+      "raum5_porter",
+      "raum6_quartier",
+      "rueckweg"
+    ]
+  },
+  "nest": {
+    "image": "under-relief.webp",
+    "originXYcm": [
+      -10000,
+      -2000
+    ],
+    "sizeXYcm": [
+      12000,
+      8000
+    ],
+    "minimapDiameterCm": 4400,
+    "zones": [
+      "nest1_schleuse",
+      "nest2_wurzelschacht",
+      "nest5_wandbild",
+      "nest6_hoehle",
+      "nest_aufzug"
+    ]
+  }
+}

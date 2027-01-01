@@ -12832,6 +12832,42 @@
    ]
   },
   {
+   "kind": "enemy",
+   "name": "runner",
+   "pos": [
+    -7578.51,
+    210.56,
+    -748.15
+   ]
+  },
+  {
+   "kind": "enemy",
+   "name": "spitter",
+   "pos": [
+    -6648.34,
+    1728.45,
+    -1351.85
+   ]
+  },
+  {
+   "kind": "enemy",
+   "name": "shepherd",
+   "pos": [
+    -7109.68,
+    6.71,
+    -1959.26
+   ]
+  },
+  {
+   "kind": "enemy",
+   "name": "spitter",
+   "pos": [
+    -7436.33,
+    1687.16,
+    -2492.59
+   ]
+  },
+  {
    "kind": "light",
    "name": "Nordtor",
    "pos": [
