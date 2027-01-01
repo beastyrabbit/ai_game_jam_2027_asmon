@@ -287,6 +287,12 @@ public:
 	/** Returns PlayerKey's active quest subtitle (or shared combat callout if no personal quest line is playing). */
 	bool GetCurrentSubtitleForPlayer(const FString& PlayerKey, FOutpostDialogActiveSubtitle& OutSubtitle) const;
 
+	/** Returns pending queued dialog lines for PlayerKey (used by I6a conversation UI to assemble multi-line safe-zone scenes). */
+	void GetPendingQueueForPlayer(const FString& PlayerKey, TArray<FOutpostDialogLineDef>& OutQueue) const;
+
+	/** Pauses/resumes automatic countdown on PlayerKey's personal dialog channel while I6a conversation UI drives pacing. */
+	void SetPlayerConversationPaused(const FString& PlayerKey, bool bPaused);
+
 	/** Fired when a line finishes naturally or is skipped on a specific player channel. */
 	FOnOutpostPlayerDialogLineFinished& OnPlayerLineFinished() { return PlayerLineFinishedEvent; }
 
@@ -373,6 +379,7 @@ private:
 		TArray<FOutpostDialogLogEntry> LogEntries;
 		FString LastSkipSummaryEn;
 		FString LastSkipSummaryDe;
+		bool bPausedByConversation = false;
 	};
 
 	void StartLine(const FOutpostDialogLineDef& Line, bool bRadioOverride, bool bBroadcastToQuestState);

@@ -9,6 +9,7 @@
 #include "Misc/AutomationTest.h"
 #include "Misc/Guid.h"
 #include "Misc/Paths.h"
+#include "OutpostBoss.h"
 #include "OutpostCharacter.h"
 #include "OutpostData.h"
 #include "OutpostDialog.h"
@@ -990,8 +991,11 @@ bool FOutpostQuestReviewRegressionsTest::RunTest(const FString& Parameters)
 		QuestSys->Tick(0.1f);
 		TestTrue(TEXT("Brood Mother still alive after 70% health trigger"), BroodMother->IsAlive());
 
-		// Kill Brood Mother and verify Finding 6: AOutpostLift::TriggerBroodmotherDead unlocked the lift!
+		// Kill Brood Mother and verify Finding 6: AOutpostLift::TriggerBroodmotherDead unlocked the lift on ceiling-fall impact!
 		BroodMother->ApplyHit(0, BroodMother->GetMaxHealth() + 100.f, FVector::ForwardVector, 10.f, Player);
+		for (int32 FallStep = 0; FallStep < 120 && BroodMother->IsAlive() && BroodMother->StepFallingBossIfNeeded(0.05f); ++FallStep)
+		{
+		}
 		QuestSys->Tick(0.1f);
 		if (const AOutpostLift* Lift = AOutpostLift::FindLift(World, 0))
 		{

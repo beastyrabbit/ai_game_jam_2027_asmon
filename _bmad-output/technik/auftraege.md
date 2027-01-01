@@ -120,6 +120,14 @@ Nach Auftrag 2. Kann warten, wenn der Kern sonst stockt.
 - **Ziel:** Läufer, Soldat und Sturmgewehr mit echten Modellen und Animationen.
 - **Dateien:** `game/tools/import*`, `game/Content/Enemies/`, `game/Content/Weapons/`, `OutpostEnemy.*`, `OutpostCharacter.*`
 - **Inhalt:** Griff und Bewegung gehören zu U1, Material zu U2, Füße und Bodenkontakt zu U5. Import wie in 6a. Schwachstellen und abtrennbare Teile über Namen im Modell. Die Klötze bleiben als Ersatz, wenn ein Modell fehlt.
+- **Bordmittel-Entscheidung Teil Gegner (geprüft an Unreal Engine `5.9.0-release`, `github.com/UnrealEngine/UnrealEngine`):**
+  - **Genutzt (alles im Kernmodul `Engine`, keine Zusatzpakete in `Outpost.uproject`, keine Blueprints):**
+    - `UAnimInstance` + `FAnimInstanceProxy` (`AnimInstance.h`, `AnimInstanceProxy.h`, `AnimationRuntime.h`, `AnimSequence.h`) für reine C++-Auswertung aller 13 importierten Clips (inkl. bodensynchronem Tempo, lokalen Additiven `Snap`/`Blink` via `AccumulateLocalSpaceAdditivePose` und unregelmäßiger individueller Nebenbewegung an `jaw`, `tusk_l/r`, `lid_l/r`, `fan_l/r`).
+    - Analytische 2-Knochen-Fuß-IK in Component Space über `FCSPose<FCompactPose>` (`BonePose.h`) + `ConvertComponentPosesToLocalPosesSafe`, entfernungsbegrenzt (`1200..1800 cm` weich ausgeblendet) und auf intakte Standbeine beschränkt (U5).
+    - `USkeletalMeshComponent::bEnableUpdateRateOptimizations` + `FAnimUpdateRateParameters` (`EngineTypes.h`, `LODToFrameSkipMap` `{0:0, 1:1, 2:2, 3:4}` mit Interpolation) + 4 importierte Detailstufen (26,4k → 11,0k → 4,5k → 1,36k Dreiecke) für 40 Läufer bei 60 FPS.
+    - `EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered` + `SetComponentTickEnabled(false)` auf `NM_DedicatedServer`: **0 Knochen- und Animationsberechnungen bei 300 Gegnern auf dem Server**; Client trifft knochengebundene Kapseln (`BoneHitZones`), Server prüft weiter über die identischen Part-Indizes (`OutpostCharacter::ServerShoot`).
+    - `USkinnedMeshComponent::HideBoneByName` / `UnHideBoneByName` + lokaler nicht-replizierter `AOutpostDetachedPartActor` für die 8 echten Bruchstücke (`SM_Beetle_Runner_*`, keine Physikdaten pro Bild über das Netz).
+  - **Verworfen:** `Locomotor` (`Engine/Plugins/Experimental/Animation/Locomotor/Locomotor.uplugin` — experimentelles Beta-Plugin, zieht `ControlRig` + RigVM + Binär-Assets nach sich und erzeugt prozedurale Gangarten statt unsere bodengeprüften FBX-Clips sauber abzuspielen); `AnimationBudgetAllocator` / `MassCharacters` (Zusatzpakete, für 40 Client-Läufer / 300 Server-Gegner mit URO + LODs + Server-Tick-Aus nicht nötig).
 - **Abnahme:** Treffer, abfallende Teile und Zucken wie bisher. 60 Bilder pro Sekunde in 1080p mit 40 Läufern. Größe im Budget.
 
 ## 7. Nest je Gruppe und Phasen

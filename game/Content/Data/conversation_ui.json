@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "referenceWidth": 1920,
+  "referenceHeight": 1080,
+  "displayFontFile": "Fonts/Rokkitt[wght].ttf",
+  "bodyFontFile": "Fonts/LibreFranklin[wght].ttf",
+  "autoPostLinePauseSeconds": 0.5,
+  "choiceRevealDelaySeconds": 0.35,
+  "skipSummaryDurationSeconds": 4.5,
+  "maxSpeakerDistanceCm": 750.0,
+  "colors": {
+    "bottomShade": [0.031, 0.027, 0.024, 0.84],
+    "panelBg": [0.059, 0.055, 0.049, 0.94],
+    "border": [0.435, 0.400, 0.345, 1.0],
+    "ink": [0.941, 0.902, 0.808, 1.0],
+    "inkBright": [1.0, 0.965, 0.863, 1.0],
+    "dim": [0.710, 0.667, 0.569, 1.0],
+    "gold": [1.0, 0.776, 0.361, 1.0]
+  },
+  "localization": [
+    { "key": "AutoOn", "en": "Auto: On", "de": "Auto: Ein" },
+    { "key": "AutoOff", "en": "Auto: Off", "de": "Auto: Aus" },
+    { "key": "Skip", "en": "Skip", "de": "Überspringen" },
+    { "key": "Log", "en": "Log", "de": "Verlauf" },
+    { "key": "CloseLog", "en": "Close log", "de": "Verlauf schließen" },
+    { "key": "LogTitle", "en": "Conversation log", "de": "Gesprächsverlauf" },
+    { "key": "YouSpeaker", "en": "You", "de": "Du" },
+    { "key": "GestureNod", "en": "Nod", "de": "Nicken" },
+    { "key": "GestureShake", "en": "Shake your head", "de": "Kopf schütteln" },
+    { "key": "ContinueHint", "en": "Continue", "de": "Weiter" },
+    { "key": "LeaveHint", "en": "Leave", "de": "Beenden" }
+  ]
+}

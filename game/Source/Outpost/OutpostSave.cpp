@@ -1,5 +1,7 @@
 #include "OutpostSave.h"
 
+#include "JsonObjectConverter.h"
+
 #include "CoreGlobals.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
@@ -1051,6 +1053,79 @@ FString UOutpostSaveSubsystem::GetServerPlayerProfileFilePath(const FString& Pla
 		return FString();
 	}
 	return ResolveSaveDirectory() / TEXT("Players") / FString::Printf(TEXT("Outpost_Player_%s.sav"), *SafeId);
+}
+
+FString UOutpostSaveSubsystem::GetServerPlayerWorldPlaceFilePath(const FString& PlayerIdentity) const
+{
+	const FString SafeId = DeriveSafePlayerStorageId(PlayerIdentity);
+	if (SafeId.IsEmpty())
+	{
+		return FString();
+	}
+	return ResolveSaveDirectory() / TEXT("Players") / FString::Printf(TEXT("Outpost_Place_%s.sav"), *SafeId);
+}
+
+bool UOutpostSaveSubsystem::SaveServerPlayerWorldPlace(
+	const FString& PlayerIdentity,
+	const FVector& PositionCm,
+	float YawDegrees,
+	FName Zone,
+	FString* OutError)
+{
+	const FString FilePath = GetServerPlayerWorldPlaceFilePath(PlayerIdentity);
+	if (FilePath.IsEmpty() || PositionCm.ContainsNaN())
+	{
+		if (OutError) { *OutError = TEXT("Invalid player identity or world place"); }
+		return false;
+	}
+	if (bSimulateReadOnlyForTests)
+	{
+		bStorageReadOnly = true;
+		if (OutError) { *OutError = TEXT("Storage is read-only"); }
+		return false;
+	}
+	FOutpostWorldPlaceSave Place;
+	Place.bHasSavedPosition = true;
+	Place.PositionCm = PositionCm;
+	Place.YawDegrees = YawDegrees;
+	Place.Zone = Zone;
+
+	FString JsonStr;
+	if (!FJsonObjectConverter::UStructToJsonObjectString(Place, JsonStr, 0, 0, 0, nullptr, false))
+	{
+		if (OutError) { *OutError = TEXT("Failed to serialize per-player world place"); }
+		return false;
+	}
+	const FTCHARToUTF8 Utf8(*JsonStr);
+	TArray<uint8> Payload;
+	Payload.Append(reinterpret_cast<const uint8*>(Utf8.Get()), Utf8.Length());
+	TArray<uint8> Envelope;
+	OutpostSaveStorage::WrapPayload(UOutpostSaveGame::CurrentSchemaVersion, Payload, Envelope);
+	return OutpostSaveStorage::WriteFileAtomicWithBackup(FilePath, Envelope, OutError, true);
+}
+
+bool UOutpostSaveSubsystem::LoadServerPlayerWorldPlace(
+	const FString& PlayerIdentity,
+	FOutpostWorldPlaceSave& OutWorldPlace,
+	FString* OutError)
+{
+	OutWorldPlace = FOutpostWorldPlaceSave();
+	const FString FilePath = GetServerPlayerWorldPlaceFilePath(PlayerIdentity);
+	if (FilePath.IsEmpty() || (!FPaths::FileExists(FilePath) && !FPaths::FileExists(FilePath + TEXT(".bak"))))
+	{
+		return false;
+	}
+	TArray<uint8> Payload;
+	bool bRecovered = false;
+	if (!OutpostSaveStorage::ReadFileWithBackup(FilePath, Payload, bRecovered, OutError))
+	{
+		return false;
+	}
+	FUTF8ToTCHAR Conv(reinterpret_cast<const ANSICHAR*>(Payload.GetData()), Payload.Num());
+	const FString JsonStr(Conv.Length(), Conv.Get());
+	return FJsonObjectConverter::JsonObjectStringToUStruct(JsonStr, &OutWorldPlace, 0, 0)
+		&& OutWorldPlace.bHasSavedPosition
+		&& !OutWorldPlace.PositionCm.ContainsNaN();
 }
 
 bool UOutpostSaveSubsystem::SaveServerPlayerInventorySnapshot(const FString& PlayerIdentity, const FString& SnapshotJson, FString* OutError)

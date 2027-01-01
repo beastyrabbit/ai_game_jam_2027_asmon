@@ -5,6 +5,7 @@
 #include "OutpostAudio.h"
 #include "OutpostCharacter.h"
 #include "OutpostMap.h"
+#include "OutpostQuality.h"
 #include "OutpostQuest.h"
 #include "OutpostQuestUi.h"
 #include "Styling/SlateBrush.h"
@@ -221,6 +222,7 @@ struct FOutpostHudSnapshot
 {
 	bool bValid = false;
 	bool bAlive = true;
+	bool bHideCombatHud = false;
 	bool bUsingGraybox = true;
 	bool bShowPlaceholders = false;
 
@@ -274,6 +276,10 @@ struct FOutpostHudSnapshot
 	bool bHasObjective = false;
 
 	// Active dialog subtitle (from UOutpostDialogSubsystem / AOutpostQuestState)
+	bool bShowSubtitles = true;
+	int32 SubtitleSizeMode = 1; // 0 = Small, 1 = Medium, 2 = Large
+	bool bStrongTextOutlines = false;
+	int32 ColorBlindMode = 0;   // 0 = Standard, 1 = RedGreen, 2 = BlueYellow
 	bool bHasSubtitle = false;
 	FString SubtitleSpeaker;
 	FString SubtitleText;
@@ -311,6 +317,12 @@ struct FOutpostHudSnapshot
 	float PingMs = 0.f;
 	float MouseSensitivity = 1.f;
 	int32 Kills = 0;
+
+#if !UE_BUILD_SHIPPING
+	// Performance telemetry overlay (outpost.PerfOverlay / -OutpostPerfOverlay; stripped in Shipping)
+	bool bShowPerfOverlay = false;
+	FOutpostPerfSummary PerfSummary;
+#endif
 };
 
 /** Pure, unit-testable layout metrics computed for any resolution (16:9, 4K, 21:9) and HUD scale %. */

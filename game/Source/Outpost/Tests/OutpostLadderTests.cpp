@@ -4,12 +4,16 @@
 #include "Engine/DamageEvents.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
+#include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
 #include "Misc/AutomationTest.h"
 #include "OutpostCharacter.h"
 #include "OutpostGraybox.h"
+#include "OutpostInputRouter.h"
 #include "OutpostLadder.h"
 #include "OutpostMovement.h"
+#include "Tests/AutomationCommon.h"
 
 namespace OutpostLadderTestHelpers
 {
@@ -286,6 +290,142 @@ bool FOutpostLadderJumpOffCombatAndKnockOffTest::RunTest(const FString&)
 
 	Rig.Teardown();
 	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostLadderRealWorldTicksClimbUpAndDownViaInputTest,
+	"Outpost.Ladder.RealWorldTicksClimbUpAndDownViaInput",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostLadderRealWorldTicksClimbUpAndDownViaInputTest::RunTest(const FString&)
+{
+	FTestConsoleVariable RoomCVar(TEXT("outpost.Room"));
+	RoomCVar.Set(TEXT("graybox"));
+	FTestConsoleVariable EnemiesCVar(TEXT("outpost.Enemies"));
+	EnemiesCVar.Set(TEXT("-1"));
+
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create real game world for ladder input test"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		WorldWrapper.ForwardErrorMessages(this);
+		return false;
+	}
+	if (!TestTrue(TEXT("BeginPlay in ladder input test world"), WorldWrapper.BeginPlayInTestWorld()))
+	{
+		WorldWrapper.ForwardErrorMessages(this);
+		return false;
+	}
+	WorldWrapper.TickTestWorld(0.05f);
+
+	UWorld* World = WorldWrapper.GetTestWorld();
+	UOutpostLadderSubsystem* LadderSub = UOutpostLadderSubsystem::Find(World);
+	if (!TestNotNull(TEXT("Ladder subsystem active"), LadderSub))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	const FOutpostLadderDef* Def = LadderSub->FindLadderById(0);
+	if (!TestNotNull(TEXT("Clock-tower ladder loaded in real game world"), Def))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+
+	// Verify B5 side-by-side spacing rule (>= 72 cm capsule diameter + reserve) at bottom and top exits.
+	TArray<FVector> BottomCandidates;
+	OutpostLadderRules::BuildBottomExitCandidates(*Def, 92.f, BottomCandidates);
+	TestTrue(TEXT("Bottom exit candidates leave >= 72 cm side-by-side clearance"),
+		BottomCandidates.Num() >= 2 && FVector::Dist2D(BottomCandidates[0], BottomCandidates[1]) >= 72.f);
+
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	APlayerController* PC = World->SpawnActor<APlayerController>(Def->BottomPoint, FRotator::ZeroRotator, Params);
+	AOutpostCharacter* Player = World->SpawnActor<AOutpostCharacter>(Def->BottomPoint + FVector(0.f, 0.f, 94.f), FRotator::ZeroRotator, Params);
+	UOutpostInputRouter* Router = UOutpostInputRouter::Get(World);
+	if (!TestNotNull(TEXT("PC spawned"), PC)
+		|| !TestNotNull(TEXT("Player spawned"), Player)
+		|| !TestNotNull(TEXT("InputRouter available"), Router))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+
+	ULocalPlayer* LocalPlayer = NewObject<ULocalPlayer>(World->GetGameInstance());
+	PC->SetPlayer(LocalPlayer);
+	PC->SetControlRotation(FRotator::ZeroRotator);
+	PC->ResetIgnoreInputFlags();
+	PC->Possess(Player);
+	TestTrue(TEXT("Possessed player is locally controlled"), Player->IsLocallyControlled());
+
+	Router->ResetAllGameplayInputs();
+	FOutpostInputRouterCore& InputCore = Router->GetCore();
+
+	// 1. Mount from bottom via real E key press and climb full 56 m via real W key + world ticks.
+	InputCore.HandleKeyDown(EKeys::E);
+	InputCore.HandleKeyUp(EKeys::E);
+	WorldWrapper.TickTestWorld(0.05f);
+	TestTrue(TEXT("Real E press mounted clock-tower ladder"), Player->IsClimbing());
+
+	InputCore.HandleKeyDown(EKeys::W);
+	for (int32 Tick = 0; Tick < 420 && Player->IsClimbing(); ++Tick)
+	{
+		WorldWrapper.TickTestWorld(0.05f);
+	}
+	InputCore.HandleKeyUp(EKeys::W);
+	TestFalse(TEXT("Real W + world ticks exited cleanly at top of 56 m ladder"), Player->IsClimbing());
+	TestEqual(TEXT("Mode returned to MOVE_Walking at top"),
+		static_cast<uint8>(Player->GetCharacterMovement()->MovementMode),
+		static_cast<uint8>(MOVE_Walking));
+	TestTrue(TEXT("Player reached 56 m walkway"), Player->GetActorLocation().Z - 92.f >= 5590.f);
+
+	// 2. B4 check: Wait for remount cooldown while standing at top, then hold W and press E to mount from top ->
+	//    must stay on ladder until W is released (not immediately exit back onto the walkway)!
+	for (int32 Tick = 0; Tick < 16; ++Tick)
+	{
+		WorldWrapper.TickTestWorld(0.05f);
+	}
+	InputCore.HandleKeyDown(EKeys::W);
+	InputCore.HandleKeyDown(EKeys::E);
+	InputCore.HandleKeyUp(EKeys::E);
+	for (int32 Tick = 0; Tick < 8; ++Tick)
+	{
+		WorldWrapper.TickTestWorld(0.05f);
+	}
+	TestTrue(TEXT("Mounting from top while holding W does NOT immediately exit back out"), Player->IsClimbing());
+
+	// 3. Release W, hold S, and climb all 56 m back down via real world ticks!
+	InputCore.HandleKeyUp(EKeys::W);
+	WorldWrapper.TickTestWorld(0.05f);
+	InputCore.HandleKeyDown(EKeys::S);
+	for (int32 Tick = 0; Tick < 400 && Player->IsClimbing(); ++Tick)
+	{
+		WorldWrapper.TickTestWorld(0.05f);
+	}
+	InputCore.HandleKeyUp(EKeys::S);
+	TestFalse(TEXT("Real S + world ticks exited cleanly at bottom of ladder"), Player->IsClimbing());
+	TestEqual(TEXT("Mode returned to MOVE_Walking at bottom"),
+		static_cast<uint8>(Player->GetCharacterMovement()->MovementMode),
+		static_cast<uint8>(MOVE_Walking));
+	TestTrue(TEXT("Player returned near BottomPoint"), FVector::Dist2D(Player->GetActorLocation(), Def->BottomPoint) < 150.f);
+
+	// 4. B6 check: UnPossess (disconnect) mid-climb cleanly dismounts before Super::UnPossessed()!
+	for (int32 Tick = 0; Tick < 16; ++Tick)
+	{
+		WorldWrapper.TickTestWorld(0.05f);
+	}
+	InputCore.HandleKeyDown(EKeys::E);
+	InputCore.HandleKeyUp(EKeys::E);
+	WorldWrapper.TickTestWorld(0.05f);
+	TestTrue(TEXT("Re-mounted ladder before disconnect check"), Player->IsClimbing());
+	PC->UnPossess();
+	TestFalse(TEXT("UnPossess mid-climb cleanly dismounts player from ladder"), Player->IsClimbing());
+
+	Router->ResetAllGameplayInputs();
+	LocalPlayer->PlayerController = nullptr;
+	PC->Player = nullptr;
+	WorldWrapper.DestroyTestWorld(false);
+	WorldWrapper.ForwardErrorMessages(this);
+	return !HasAnyErrors();
 }
 
 #endif

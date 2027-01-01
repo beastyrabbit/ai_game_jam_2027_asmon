@@ -464,12 +464,17 @@ bool OutpostGraybox::BuildStaticArena(
 	AActor* Owner,
 	USceneComponent* Root,
 	int32& OutStaticBoxCount,
-	TMap<FName, TArray<TObjectPtr<UStaticMeshComponent>>>* OutZoneMeshes)
+	TMap<FName, TArray<TObjectPtr<UStaticMeshComponent>>>* OutZoneMeshes,
+	TArray<TObjectPtr<UPointLightComponent>>* OutGrayboxLights)
 {
 	OutStaticBoxCount = 0;
 	if (OutZoneMeshes)
 	{
 		OutZoneMeshes->Reset();
+	}
+	if (OutGrayboxLights)
+	{
+		OutGrayboxLights->Reset();
 	}
 	const UOutpostGrayboxData* Data = UOutpostGrayboxData::Find(Owner);
 	if (!Data || !Data->IsLoaded())
@@ -532,6 +537,10 @@ bool OutpostGraybox::BuildStaticArena(
 			const bool bCableless = LightMarker.Name.Contains(TEXT("ohne Kabel"), ESearchCase::IgnoreCase);
 			Light->SetLightColor(bCableless ? FLinearColor(0.85f, 0.95f, 1.f) : FLinearColor(1.f, 0.86f, 0.64f));
 			Register(Light);
+			if (OutGrayboxLights)
+			{
+				OutGrayboxLights->Add(Light);
+			}
 			LightCount++;
 		}
 	}

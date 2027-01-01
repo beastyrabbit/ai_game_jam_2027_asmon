@@ -1,6 +1,9 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "Engine/GameInstance.h"
+#include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "JsonObjectConverter.h"
 #include "Misc/AutomationTest.h"
@@ -9,6 +12,7 @@
 #include "OutpostAttack.h"
 #include "OutpostCharacter.h"
 #include "OutpostData.h"
+#include "OutpostInputRouter.h"
 #include "OutpostInventory.h"
 #include "OutpostItems.h"
 #include "OutpostSettings.h"
@@ -207,7 +211,8 @@ bool FOutpostCharacterReloadAmmoSensitivityAndMeleeRulesTest::RunTest(const FStr
 		AOutpostCharacter::IsServerReloadInsertAllowed(true, true, 0, 0, 0, 11.10, 10.0, 2.0f, 0.65f));
 
 	// 2. Pistol magazine consistency: items.json pistole MUST have 12 rounds (matching weapons.json service_pistol).
-	UOutpostItemDatabase* ItemDb = NewObject<UOutpostItemDatabase>();
+	UGameInstance* TestGI = NewObject<UGameInstance>();
+	UOutpostItemDatabase* ItemDb = TestGI ? NewObject<UOutpostItemDatabase>(TestGI) : nullptr;
 	FString DbErr;
 	const FString ItemsPath = FPaths::ProjectContentDir() / TEXT("Data") / TEXT("items.json");
 	if (TestTrue(TEXT("items.json loads cleanly"), ItemDb && ItemDb->LoadFromFile(ItemsPath, &DbErr)))
@@ -350,6 +355,37 @@ bool FOutpostInventoryEquippedWeaponResolutionTest::RunTest(const FString&)
 			}
 			TestEqual(FString::Printf(TEXT("%s: 0 honest shots lost under 150ms lag + 2%% loss"), *TestDef->Id), Accepted, TotalHonestShots);
 
+			// Instant burst exploit at t=5.0: NEVER allow 2+ shots in one tick!
+			double BurstCredit = 0.0, BurstCreditTime = 0.0, BurstLastShot = -100.0, BurstLastInterval = 0.0;
+			int32 BurstCount = 0;
+			bool bBurstInit = false;
+			int32 InstantAccepted = 0;
+			for (int32 i = 0; i < 4; ++i)
+			{
+				if (AOutpostCharacter::ConsumeServerShotCredit(*TestDef, 5.0, BurstCredit, BurstCreditTime, BurstLastShot, BurstCount, BurstLastInterval, bBurstInit))
+				{
+					InstantAccepted++;
+				}
+			}
+			TestEqual(FString::Printf(TEXT("%s: instant t=0 burst allows strictly 1 shot (never 4)"), *TestDef->Id), InstantAccepted, 1);
+
+			// Patience spin-up skip attempt (firing first 4 shots at sustained base interval): MUST reject!
+			if (TestDef->Id.Equals(TEXT("patience"), ESearchCase::IgnoreCase))
+			{
+				double SpinCredit = 0.0, SpinCreditTime = 0.0, SpinLastShot = -100.0, SpinLastInterval = 0.0;
+				int32 SpinBurst = 0;
+				bool bSpinInit = false;
+				int32 SpinSkippedAccepted = 0;
+				for (int32 i = 0; i < 4; ++i)
+				{
+					if (AOutpostCharacter::ConsumeServerShotCredit(*TestDef, 5.0 + i * static_cast<double>(TestDef->ShotInterval()), SpinCredit, SpinCreditTime, SpinLastShot, SpinBurst, SpinLastInterval, bSpinInit))
+					{
+						SpinSkippedAccepted++;
+					}
+				}
+				TestTrue(FString::Printf(TEXT("Patience spin-up skip rejected (%d < 4)"), SpinSkippedAccepted), SpinSkippedAccepted < 4);
+			}
+
 			// 10% speed-hack attempt (firing at 0.90x interval over 30 shots) MUST lose cheated shots on server!
 			double HackCredit = 0.0, HackCreditTime = 0.0, HackLastShot = -100.0, HackLastInterval = 0.0;
 			int32 HackBurst = 0;
@@ -459,7 +495,7 @@ bool FOutpostRealInventoryWeaponsSwapEmptyAndReloadTest::RunTest(const FString&)
 	// Swap to Karabiner B -> cancels reload on A, B has full magazine!
 	TestEqual(TEXT("Equip Karabiner B into WeaponSet1Main"),
 		static_cast<uint8>(Inv->RequestEquipItem(RifleBId, EOutpostEquipSlot::WeaponSet1Main, Inv->GetTransactionSeq())),
-		static_cast<uint8>(EOutpostInventoryOpResult::Ok));
+		static_cast<uint8>(EOutpostInventoryOpResult::Success));
 	Char->SyncAmmoWithInventory();
 	TestEqual(TEXT("Karabiner B active"), Char->GetActiveWeaponInstanceId(0), RifleBId);
 	TestFalse(TEXT("Swapping main weapon cancels active reload"), Char->IsReloading());
@@ -468,7 +504,7 @@ bool FOutpostRealInventoryWeaponsSwapEmptyAndReloadTest::RunTest(const FString&)
 	// Swap back to Karabiner A -> retains exact spent magazine (no free refill on swap)!
 	TestEqual(TEXT("Re-equip Karabiner A into WeaponSet1Main"),
 		static_cast<uint8>(Inv->RequestEquipItem(RifleAId, EOutpostEquipSlot::WeaponSet1Main, Inv->GetTransactionSeq())),
-		static_cast<uint8>(EOutpostInventoryOpResult::Ok));
+		static_cast<uint8>(EOutpostInventoryOpResult::Success));
 	Char->SyncAmmoWithInventory();
 	TestEqual(TEXT("Karabiner A active again"), Char->GetActiveWeaponInstanceId(0), RifleAId);
 	TestEqual(TEXT("Swapping back to Karabiner A does NOT refill magazine"), Char->GetMagazine(), StartMagA - 2);
@@ -483,6 +519,409 @@ bool FOutpostRealInventoryWeaponsSwapEmptyAndReloadTest::RunTest(const FString&)
 	for (const FOutpostEquippedSlotEntry& Eq : Inv->GetEquippedItems()) { if (Eq.Item.DefId == FName(TEXT("patience"))) { PatienceCountAfter++; } }
 	TestEqual(TEXT("SetPatienceUnlocked does not duplicate Patience in inventory"), PatienceCountAfter, PatienceCountBefore);
 
+	WorldWrapper.DestroyTestWorld(false);
+	WorldWrapper.ForwardErrorMessages(this);
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostSightViewAndAllTwelveSightsTest,
+	"Outpost.Weapons.SightViewAndAllTwelveSights",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostSightViewAndAllTwelveSightsTest::RunTest(const FString&)
+{
+	FTestConsoleVariable RoomCVar(TEXT("outpost.Room"));
+	RoomCVar.Set(TEXT("graybox"));
+	FTestConsoleVariable EnemiesCVar(TEXT("outpost.Enemies"));
+	EnemiesCVar.Set(TEXT("-1"));
+	FTestConsoleVariable ViewCVar(TEXT("outpost.View"));
+	ViewCVar.Set(TEXT("1"));
+	FTestConsoleVariable SightCVar(TEXT("outpost.Sight"));
+	SightCVar.Set(TEXT("-1"));
+
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create world for Z2 sight-view test"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		WorldWrapper.ForwardErrorMessages(this);
+		return false;
+	}
+	if (!TestTrue(TEXT("BeginPlay in Z2 sight-view world"), WorldWrapper.BeginPlayInTestWorld()))
+	{
+		WorldWrapper.ForwardErrorMessages(this);
+		return false;
+	}
+	WorldWrapper.TickTestWorld(0.05f);
+
+	UWorld* World = WorldWrapper.GetTestWorld();
+	const UOutpostItemDatabase* Db = UOutpostItemDatabase::Find(World);
+	if (!TestNotNull(TEXT("ItemDatabase loaded"), Db))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	const TArray<FOutpostSightDef>& BaseSights = UOutpostData::Get(World).Sights();
+
+	// 1. Verify ALL 12 sights in items.json + no sight + missing-field fallback against Z2 decision table.
+	struct FSightExpectation
+	{
+		const TCHAR* Id;
+		bool bLookThrough;
+		float ExpectedZoom;
+		const TCHAR* ExpectedPicture;
+	};
+	static const FSightExpectation ExpectedSights[] = {
+		{ TEXT("visier-eisen"),   false,  1.0f, TEXT("none")  },
+		{ TEXT("visier-ring"),    false,  1.0f, TEXT("none")  },
+		{ TEXT("visier-punkt"),   true,   1.0f, TEXT("dot")   },
+		{ TEXT("visier-rohr"),    true,   1.0f, TEXT("dot")   },
+		{ TEXT("visier-fenster"), true,   1.0f, TEXT("dot")   },
+		{ TEXT("visier-prisma"),  true,   2.0f, TEXT("scope") },
+		{ TEXT("visier-vier"),    true,   4.0f, TEXT("scope") },
+		{ TEXT("visier-nacht"),   true,   3.0f, TEXT("scope") },
+		{ TEXT("visier-alt"),     true,   5.0f, TEXT("scope") },
+		{ TEXT("visier-sechs"),   true,   6.0f, TEXT("scope") },
+		{ TEXT("visier-lang"),    true,   8.0f, TEXT("scope") },
+		{ TEXT("visier-mond"),    true,  12.0f, TEXT("scope") },
+	};
+
+	// No sight mounted -> shoulder view
+	{
+		bool bLook = true;
+		const FOutpostSightDef NoneResolved = AOutpostCharacter::ResolveSightForItemDef(nullptr, BaseSights, bLook);
+		TestFalse(TEXT("No sight: shoulder view (bLookThrough == false)"), bLook);
+		TestEqual(TEXT("No sight: picture == none"), NoneResolved.Picture, FString(TEXT("none")));
+		TestEqual(TEXT("No sight: magnification == 1.0"), NoneResolved.Magnification, 1.f, 0.001f);
+	}
+	// Missing lookThrough field defaults to shoulder view
+	{
+		FOutpostItemDef MissingFieldDef;
+		MissingFieldDef.Id = FName(TEXT("visier-unbekannt"));
+		MissingFieldDef.Zoom = 6.f;
+		MissingFieldDef.bLookThrough = false;
+		MissingFieldDef.bHasLookThroughField = false;
+		bool bLook = true;
+		AOutpostCharacter::ResolveSightForItemDef(&MissingFieldDef, BaseSights, bLook);
+		TestFalse(TEXT("Missing lookThrough field defaults to shoulder view"), bLook);
+	}
+
+	for (const FSightExpectation& Spec : ExpectedSights)
+	{
+		const FOutpostItemDef* Def = Db->FindItem(FName(Spec.Id));
+		if (!TestNotNull(FString::Printf(TEXT("Sight '%s' exists in items.json"), Spec.Id), Def))
+		{
+			continue;
+		}
+		TestTrue(FString::Printf(TEXT("Sight '%s' explicitly defines lookThrough in items.json"), Spec.Id), Def->bHasLookThroughField);
+		bool bLook = !Spec.bLookThrough;
+		const FOutpostSightDef Resolved = AOutpostCharacter::ResolveSightForItemDef(Def, BaseSights, bLook);
+		TestEqual(FString::Printf(TEXT("Sight '%s' lookThrough matches Z2 rule"), Spec.Id), bLook, Spec.bLookThrough);
+		TestEqual(FString::Printf(TEXT("Sight '%s' exact magnification matches items.json"), Spec.Id), Resolved.Magnification, Spec.ExpectedZoom, 0.001f);
+		TestEqual(FString::Printf(TEXT("Sight '%s' picture matches type"), Spec.Id), Resolved.Picture, FString(Spec.ExpectedPicture));
+	}
+
+	// 2. Live switching while aiming: swapping sights and weapons updates camera view & FOV immediately!
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	APlayerController* PC = World->SpawnActor<APlayerController>(FVector::ZeroVector, FRotator::ZeroRotator, Params);
+	AOutpostPlayerState* PS = World->SpawnActor<AOutpostPlayerState>(FVector::ZeroVector, FRotator::ZeroRotator, Params);
+	AOutpostCharacter* Char = World->SpawnActor<AOutpostCharacter>(FVector(0.f, 0.f, 200.f), FRotator::ZeroRotator, Params);
+	if (TestNotNull(TEXT("PC spawned"), PC) && TestNotNull(TEXT("PS spawned"), PS) && TestNotNull(TEXT("Char spawned"), Char))
+	{
+		PC->PlayerState = PS;
+		PC->Possess(Char);
+		UOutpostInventoryComponent* Inv = PS->GetInventory();
+		Inv->InitializeLoadout(TEXT("z2_sight_tester"), false);
+		const int64 SniperId = Inv->ServerGrantQuestItem(FName(TEXT("scharfschuetze")), 8, 0, true, FName(TEXT("visier-eisen")));
+		TestTrue(TEXT("Sniper equipped with visier-eisen"), SniperId > 0);
+		Char->SyncAmmoWithInventory();
+
+		// Aiming with visier-eisen -> stays shoulder view!
+		Char->SetAimForTest(true);
+		for (int32 i = 0; i < 12; ++i) { Char->UpdateSightAndCameraForTest(0.05f); }
+		TestFalse(TEXT("Aiming with visier-eisen stays in shoulder view"), Char->IsSightUpForTest());
+		TestTrue(TEXT("EyeBlend stays 0 on shoulder view"), Char->GetEyeBlendForTest() < 0.05f);
+
+		// Detach visier-eisen and mount visier-mond (12x) while STILL aiming -> switches immediately to sight view with 12x magnification & narrow FOV!
+		TestEqual(TEXT("Detach visier-eisen from Sniper"),
+			static_cast<uint8>(Inv->RequestDetachWeaponPart(SniperId, EOutpostWeaponAttachSlot::Sight, Inv->GetTransactionSeq())),
+			static_cast<uint8>(EOutpostInventoryOpResult::Success));
+		const int64 MoonId = Inv->ServerGrantItem(FName(TEXT("visier-mond")), 8, 0, 1, false);
+		TestEqual(TEXT("Attach visier-mond onto Sniper"),
+			static_cast<uint8>(Inv->RequestAttachWeaponPart(SniperId, MoonId, Inv->GetTransactionSeq())),
+			static_cast<uint8>(EOutpostInventoryOpResult::Success));
+		for (int32 i = 0; i < 15; ++i) { Char->UpdateSightAndCameraForTest(0.05f); }
+		TestTrue(TEXT("Aiming with visier-mond switches immediately to sight view"), Char->IsSightUpForTest());
+		TestTrue(TEXT("IsLookingThroughSight true after blend"), Char->IsLookingThroughSight());
+		TestEqual(TEXT("Active sight magnification is exact 12x"), Char->Sight().Magnification, 12.f, 0.01f);
+		const float Expected12xFov = FMath::RadiansToDegrees(2.f * FMath::Atan(FMath::Tan(FMath::DegreesToRadians(45.f)) / 12.f));
+		TestTrue(FString::Printf(TEXT("Camera FOV converged near 12x FOV (%.2f vs %.2f)"), Char->GetCameraFovForTest(), Expected12xFov),
+			FMath::Abs(Char->GetCameraFovForTest() - Expected12xFov) < 2.0f);
+
+		// Switch to sidearm pistol (which has visier-eisen) while STILL aiming -> returns immediately to shoulder view!
+		Char->SelectWeaponForTest(1);
+		for (int32 i = 0; i < 15; ++i) { Char->UpdateSightAndCameraForTest(0.05f); }
+		TestFalse(TEXT("Switching to pistol with visier-eisen returns immediately to shoulder view"), Char->IsSightUpForTest());
+		TestTrue(TEXT("EyeBlend returned to 0 for shoulder view"), Char->GetEyeBlendForTest() < 0.05f);
+
+		// First-person view (View=2) still works as selectable view: EyeBlend -> 1 even without aiming.
+		Char->SetAimForTest(false);
+		ViewCVar.Set(TEXT("2"));
+		for (int32 i = 0; i < 15; ++i) { Char->UpdateSightAndCameraForTest(0.05f); }
+		TestTrue(TEXT("First-person view keeps EyeBlend at 1.0"), Char->GetEyeBlendForTest() > 0.95f);
+	}
+
+	WorldWrapper.DestroyTestWorld(false);
+	WorldWrapper.ForwardErrorMessages(this);
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostSpreadMatchesAccepted7f5a804Test,
+	"Outpost.Weapons.SpreadMatchesAccepted7f5a804Curve",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostSpreadMatchesAccepted7f5a804Test::RunTest(const FString&)
+{
+	FTestConsoleVariable RoomCVar(TEXT("outpost.Room"));
+	RoomCVar.Set(TEXT("range"));
+	FTestConsoleVariable EnemiesCVar(TEXT("outpost.Enemies"));
+	EnemiesCVar.Set(TEXT("-1"));
+	FTestConsoleVariable ViewCVar(TEXT("outpost.View"));
+	ViewCVar.Set(TEXT("1"));
+	FTestConsoleVariable SightCVar(TEXT("outpost.Sight"));
+	SightCVar.Set(TEXT("-1"));
+
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create shooting-range world for 7f5a804 spread check"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		WorldWrapper.ForwardErrorMessages(this);
+		return false;
+	}
+	if (!TestTrue(TEXT("BeginPlay in shooting-range world"), WorldWrapper.BeginPlayInTestWorld()))
+	{
+		WorldWrapper.ForwardErrorMessages(this);
+		return false;
+	}
+	WorldWrapper.TickTestWorld(0.05f);
+
+	UWorld* World = WorldWrapper.GetTestWorld();
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	APlayerController* PC = World->SpawnActor<APlayerController>(FVector::ZeroVector, FRotator::ZeroRotator, Params);
+	AOutpostCharacter* Char = World->SpawnActor<AOutpostCharacter>(FVector(0.f, 0.f, 150.f), FRotator::ZeroRotator, Params);
+	if (!TestNotNull(TEXT("PC spawned"), PC) || !TestNotNull(TEXT("Char spawned"), Char))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	PC->Possess(Char);
+
+	// Shooting range keeps unlimited rifle reserve (-1) while graybox uses 240.
+	TestEqual(TEXT("Shooting range keeps unlimited rifle reserve (-1)"), Char->GetReserve(), -1);
+
+	const FOutpostWeaponDef& Rifle = Char->Weapon();
+	constexpr float HipFovRef = 90.f;
+	constexpr float AimFovRef = 62.f;
+	float RefFov = HipFovRef;
+
+	auto ExpectedSpreadForFovAndSpeed = [&](float Fov, float Speed2D) -> float
+	{
+		// Exact accepted 7f5a804 OutpostCharacter.cpp:411-413 order: clamp Aimed ONLY in Lerp, never before Moving!
+		const float Aimed = FMath::GetRangePct(HipFovRef, AimFovRef, Fov);
+		const float Moving = 1.f + 0.5f * FMath::Min(1.f, Speed2D / 572.f) * (1.f - Aimed);
+		return FMath::Lerp(Rifle.SpreadHipDegrees, Rifle.SpreadAimDegrees, FMath::Clamp(Aimed, 0.f, 1.f)) * Moving;
+	};
+
+	// Check multiple timestamps while aiming IN (ADS) against exact 7f5a804 FInterpTo(..., 20.f) FOV curve!
+	Char->SetAimForTest(true);
+	constexpr float StepDt = 0.025f;
+	const TArray<int32> AimInCheckSteps = { 1, 2, 4, 6, 12 }; // 25ms, 50ms, 100ms, 150ms, 300ms
+	for (int32 Step = 1; Step <= 12; ++Step)
+	{
+		Char->UpdateSightAndCameraForTest(StepDt);
+		RefFov = FMath::FInterpTo(RefFov, AimFovRef, StepDt, 20.f);
+		if (AimInCheckSteps.Contains(Step))
+		{
+			TestEqual(
+				FString::Printf(TEXT("Aim-in spread at %.0f ms matches exact 7f5a804 FOV curve"), Step * StepDt * 1000.f),
+				Char->CurrentSpread(), ExpectedSpreadForFovAndSpeed(RefFov, 0.f), 0.002f);
+		}
+	}
+
+	// Check multiple timestamps while aiming OUT (un-ADS) against exact 7f5a804 FOV curve!
+	Char->SetAimForTest(false);
+	const TArray<int32> AimOutCheckSteps = { 1, 2, 4, 8 }; // 25ms, 50ms, 100ms, 200ms
+	for (int32 Step = 1; Step <= 8; ++Step)
+	{
+		Char->UpdateSightAndCameraForTest(StepDt);
+		RefFov = FMath::FInterpTo(RefFov, HipFovRef, StepDt, 20.f);
+		if (AimOutCheckSteps.Contains(Step))
+		{
+			TestEqual(
+				FString::Printf(TEXT("Aim-out spread at %.0f ms matches exact 7f5a804 FOV curve"), Step * StepDt * 1000.f),
+				Char->CurrentSpread(), ExpectedSpreadForFovAndSpeed(RefFov, 0.f), 0.002f);
+		}
+	}
+
+	// Full 3x3 matrix: Stand (0), Walk (350), Sprint (572) x Shoulder (View=1), Through-Sight (View=1, Sight=0/1), First-Person (View=2, 100 deg FOV)!
+	struct FSpreadViewCase
+	{
+		const TCHAR* Label;
+		int32 ViewMode;
+		int32 SightOverride;
+		bool bAiming;
+	};
+	static const FSpreadViewCase ViewCases[] = {
+		{ TEXT("Shoulder_Hip"),       1, -1, false },
+		{ TEXT("Shoulder_ADS"),       1, -1, true  },
+		{ TEXT("ThroughSight_Dot"),   1,  0, true  },
+		{ TEXT("ThroughSight_Scope"), 1,  1, true  },
+		{ TEXT("FirstPerson_100FOV"), 2, -1, false },
+	};
+	static const float Speeds[] = { 0.f, 350.f, 572.f };
+	for (const FSpreadViewCase& Case : ViewCases)
+	{
+		ViewCVar.Set(FString::FromInt(Case.ViewMode));
+		SightCVar.Set(FString::FromInt(Case.SightOverride));
+		Char->SetAimForTest(Case.bAiming);
+		for (int32 i = 0; i < 25; ++i)
+		{
+			Char->UpdateSightAndCameraForTest(0.04f);
+		}
+		const float SettledFov = Char->GetCameraFovForTest();
+		for (float Speed : Speeds)
+		{
+			Char->GetCharacterMovement()->Velocity = FVector(Speed, 0.f, 0.f);
+			const float Actual = Char->CurrentSpread();
+			const float Expected = ExpectedSpreadForFovAndSpeed(SettledFov, Speed);
+			TestEqual(
+				FString::Printf(TEXT("7f5a804 spread match %s @ %.0f cm/s (FOV=%.1f)"), Case.Label, Speed, SettledFov),
+				Actual, Expected, 0.002f);
+		}
+	}
+	// Explicit regression guard: First-Person 100 deg FOV at 572 cm/s gives Moving = 1.6786 (not 1.500)!
+	ViewCVar.Set(TEXT("2"));
+	SightCVar.Set(TEXT("-1"));
+	Char->SetAimForTest(false);
+	for (int32 i = 0; i < 25; ++i) { Char->UpdateSightAndCameraForTest(0.04f); }
+	Char->GetCharacterMovement()->Velocity = FVector(572.f, 0.f, 0.f);
+	const float Expected100Sprint = Rifle.SpreadHipDegrees * (1.f + 0.5f * (1.f - FMath::GetRangePct(90.f, 62.f, 100.f)));
+	TestEqual(TEXT("First-person 100 deg FOV sprint spread == 1.6786x hip (exact 7f5a804)"),
+		Char->CurrentSpread(), Expected100Sprint, 0.005f);
+	Char->GetCharacterMovement()->Velocity = FVector::ZeroVector;
+
+	WorldWrapper.DestroyTestWorld(false);
+	WorldWrapper.ForwardErrorMessages(this);
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostWeaponRealWorldTicksFullMagAndReloadViaInputTest,
+	"Outpost.Weapons.RealWorldTicksFullMagAndReloadViaInput",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostWeaponRealWorldTicksFullMagAndReloadViaInputTest::RunTest(const FString&)
+{
+	FTestConsoleVariable RoomCVar(TEXT("outpost.Room"));
+	RoomCVar.Set(TEXT("graybox"));
+	FTestConsoleVariable EnemiesCVar(TEXT("outpost.Enemies"));
+	EnemiesCVar.Set(TEXT("-1"));
+
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create real game world for weapon input test"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		WorldWrapper.ForwardErrorMessages(this);
+		return false;
+	}
+	if (!TestTrue(TEXT("BeginPlay in weapon input test world"), WorldWrapper.BeginPlayInTestWorld()))
+	{
+		WorldWrapper.ForwardErrorMessages(this);
+		return false;
+	}
+	WorldWrapper.TickTestWorld(0.05f);
+
+	UWorld* World = WorldWrapper.GetTestWorld();
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	APlayerController* PC = World->SpawnActor<APlayerController>(FVector::ZeroVector, FRotator::ZeroRotator, Params);
+	AOutpostPlayerState* PS = World->SpawnActor<AOutpostPlayerState>(FVector::ZeroVector, FRotator::ZeroRotator, Params);
+	AOutpostCharacter* Char = World->SpawnActor<AOutpostCharacter>(FVector(0.f, 0.f, 200.f), FRotator::ZeroRotator, Params);
+	UOutpostInputRouter* Router = UOutpostInputRouter::Get(World);
+	if (!TestNotNull(TEXT("PC spawned"), PC)
+		|| !TestNotNull(TEXT("PS spawned"), PS)
+		|| !TestNotNull(TEXT("Char spawned"), Char)
+		|| !TestNotNull(TEXT("InputRouter available"), Router))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+
+	ULocalPlayer* LocalPlayer = NewObject<ULocalPlayer>(World->GetGameInstance());
+	PC->PlayerState = PS;
+	PC->SetPlayer(LocalPlayer);
+	PC->SetControlRotation(FRotator::ZeroRotator);
+	PC->ResetIgnoreInputFlags();
+	PC->Possess(Char);
+	TestTrue(TEXT("Possessed weapon character is locally controlled"), Char->IsLocallyControlled());
+
+	UOutpostInventoryComponent* Inv = PS->GetInventory();
+	if (!TestNotNull(TEXT("Inventory attached to PlayerState"), Inv))
+	{
+		LocalPlayer->PlayerController = nullptr;
+		PC->Player = nullptr;
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	Inv->InitializeLoadout(TEXT("weapon_input_tick_tester"), false);
+	const int64 RifleId = Inv->ServerGrantQuestItem(FName(TEXT("karabiner")), 3, 0, true);
+	TestTrue(TEXT("Karabiner granted and equipped"), RifleId > 0);
+	Char->SyncAmmoWithInventory();
+
+	const int32 StartMag = Char->GetMagazine();
+	const int32 StartReserve = Char->GetReserve();
+	TestEqual(TEXT("Karabiner starts with full 30-round magazine"), StartMag, 30);
+	TestEqual(TEXT("Karabiner starts with 240 reserve rounds in graybox"), StartReserve, 240);
+
+	// 1. Hold real LeftMouseButton via OutpostInputRouter and tick real world frames until full magazine empties and auto-reload starts!
+	Router->ResetAllGameplayInputs();
+	FOutpostInputRouterCore& InputCore = Router->GetCore();
+	InputCore.HandleKeyDown(EKeys::LeftMouseButton);
+
+	bool bSawReloadStart = false;
+	for (int32 Tick = 0; Tick < 100; ++Tick) // up to 5.0 s (> 2.9 s full 30-round mag)
+	{
+		WorldWrapper.TickTestWorld(0.05f);
+		if (Char->IsReloading())
+		{
+			bSawReloadStart = true;
+			break;
+		}
+	}
+	InputCore.HandleKeyUp(EKeys::LeftMouseButton);
+	TestTrue(TEXT("Holding LMB emptied full magazine and triggered reload"), bSawReloadStart);
+	TestEqual(TEXT("Magazine reached 0 when reload started"), Char->GetMagazine(), 0);
+
+	// 2. Continue real world ticks through the full reload duration -> magazine refilled & reserve reduced by exact 30!
+	for (int32 Tick = 0; Tick < 80 && Char->IsReloading(); ++Tick) // up to 4.0 s (> 2.2 s reload)
+	{
+		WorldWrapper.TickTestWorld(0.05f);
+	}
+	TestFalse(TEXT("Reload completed cleanly via real world ticks"), Char->IsReloading());
+	TestEqual(TEXT("Magazine refilled to 30 after reload"), Char->GetMagazine(), StartMag);
+	TestEqual(TEXT("Reserve reduced by exact 30 after reload"), Char->GetReserve(), StartReserve - StartMag);
+
+	// 3. B2 persistence check: updated ammo is persisted on the weapon InstanceId inside inventory!
+	int32 PersistedMag = -999;
+	int32 PersistedRes = -999;
+	TestTrue(TEXT("Weapon ammo persisted by InstanceId in inventory"), Inv->GetItemAmmo(RifleId, PersistedMag, PersistedRes));
+	TestEqual(TEXT("Persisted magazine == 30"), PersistedMag, StartMag);
+	TestEqual(TEXT("Persisted reserve == 210"), PersistedRes, StartReserve - StartMag);
+
+	Router->ResetAllGameplayInputs();
+	PC->UnPossess();
+	LocalPlayer->PlayerController = nullptr;
+	PC->Player = nullptr;
 	WorldWrapper.DestroyTestWorld(false);
 	WorldWrapper.ForwardErrorMessages(this);
 	return !HasAnyErrors();

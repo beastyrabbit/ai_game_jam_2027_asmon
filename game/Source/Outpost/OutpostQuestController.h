@@ -63,6 +63,9 @@ public:
 	/** Local/Client entry point for HUD/Menu to persist that this player saw/dismissed the campaign ending. */
 	void RequestAcknowledgeEndingSeen();
 
+	/** Local/Client entry point for I6a conversation UI to toggle server-side damage protection in safe zones. */
+	void RequestSetConversationProtected(bool bProtected);
+
 	/** Authoritative server RPC: checks living pawn & server-side distance before advancing quest interaction. */
 	UFUNCTION(Server, Reliable)
 	void ServerRequestInteract();
@@ -96,6 +99,10 @@ public:
 	/** Authoritative server RPC persisting that the calling player has seen the campaign ending. */
 	UFUNCTION(Server, Reliable)
 	void ServerAcknowledgeEndingSeen();
+
+	/** Authoritative server RPC toggling I6a safe-zone conversation damage protection for the calling player's pawn. */
+	UFUNCTION(Server, Reliable)
+	void ServerSetConversationProtected(bool bProtected);
 
 	/** Direct server-side helper callable by tests without needing a live net connection. */
 	bool ExecuteInteractOnServer();

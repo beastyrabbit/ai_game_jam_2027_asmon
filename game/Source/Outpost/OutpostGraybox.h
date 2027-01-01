@@ -6,6 +6,7 @@
 
 class AActor;
 class UMaterialInterface;
+class UPointLightComponent;
 class USceneComponent;
 class UStaticMesh;
 class UStaticMeshComponent;
@@ -113,12 +114,13 @@ namespace OutpostGraybox
 	/** Extracts Box.Zone from a graybox component's tags, or NAME_None if not tagged. */
 	FName FindComponentZone(const UPrimitiveComponent* Component);
 
-	/** Builds all non-gate boxes, outdoor atmosphere and room lights onto Owner/Root. Optionally indexes box meshes by zone. */
+	/** Builds all non-gate boxes, outdoor atmosphere and room lights onto Owner/Root. Optionally indexes box meshes by zone and collects placeholder room lights. */
 	bool BuildStaticArena(
 		AActor* Owner,
 		USceneComponent* Root,
 		int32& OutStaticBoxCount,
-		TMap<FName, TArray<TObjectPtr<UStaticMeshComponent>>>* OutZoneMeshes = nullptr);
+		TMap<FName, TArray<TObjectPtr<UStaticMeshComponent>>>* OutZoneMeshes = nullptr,
+		TArray<TObjectPtr<UPointLightComponent>>* OutGrayboxLights = nullptr);
 
 	/** Resolves whether to load the graybox (true) or the shooting range (false) from URL options and outpost.Room. */
 	bool ResolveUseGraybox(const FString& OptionsString);

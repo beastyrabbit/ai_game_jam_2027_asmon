@@ -4,9 +4,13 @@
 #include "GameFramework/Actor.h"
 #include "OutpostScene.generated.h"
 
+class AOutpostQuestState;
 class UHierarchicalInstancedStaticMeshComponent;
+class ULocalFogVolumeComponent;
+class ULocalLightComponent;
 class UPointLightComponent;
 class USceneComponent;
+class USpotLightComponent;
 class UStaticMesh;
 class UStaticMeshComponent;
 struct FOutpostGrayboxBox;
@@ -49,6 +53,7 @@ struct FOutpostSceneInstance
 	int32 ParentIndex = INDEX_NONE;
 	float StartDistanceCm = 0.f;
 	float PhaseRad = 0.f;
+	float OscillateRollDeg = 0.f;
 	bool bHasStartDistance = false;
 	bool bHasPhaseRad = false;
 };
@@ -85,6 +90,21 @@ struct FOutpostSceneLightDef
 	float PowerW = 0.f;
 	float RangeCm = 0.f;
 	float DiameterCm = 0.f;
+
+	// W3 per-lamp point/spot light fields (optional; absent in legacy entries).
+	FName Kind = NAME_None;        // "point", "spot", or empty (legacy powerW)
+	FName Source = NAME_None;      // e.g. "Kerze", "Wandfuge", "Feldlicht", "Fahrlicht"
+	FName SwitchName = NAME_None;  // optional switch name (e.g. "uhrlicht")
+	float IntensityCd = 0.f;       // Candela intensity for kind == "point" (inverse-squared falloff)
+	float MaxDrawCm = 0.f;         // MaxDrawDistance in cm with soft fade
+	int32 OwnerIndex = INDEX_NONE; // 0-based index into File.Instances
+	bool bHasHiddenField = false;
+	bool bHidden = false;
+	float ConeRadians = 0.f;       // Full opening angle in radians for kind == "spot"
+	float Blend = 0.f;             // Spot soft edge blend [0..1]
+
+	bool IsW3PointLight() const { return Kind == TEXT("point") && IntensityCd > 0.f; }
+	bool IsSpotLight() const { return Kind == TEXT("spot"); }
 };
 
 struct FOutpostSceneClockFaceDef
@@ -92,6 +112,45 @@ struct FOutpostSceneClockFaceDef
 	int32 DialIndex = INDEX_NONE;
 	int32 MinuteIndex = INDEX_NONE;
 	int32 HourIndex = INDEX_NONE;
+};
+
+/** K1 data-driven world event parsed from World/core.json (no hardcoded event names). */
+struct FOutpostCoreEventDef
+{
+	FName Name = NAME_None;
+	TArray<FName> Hide;
+	TArray<FName> Show;
+	TArray<FName> ExternalHide;
+	TArray<FName> ExternalShow;
+};
+
+/** K1 courtyard phase switch set parsed from World/core.json (e.g. vorposten, fertig). */
+struct FOutpostCorePhaseDef
+{
+	FName PhaseName = NAME_None;
+	TArray<FName> Hide;
+	TArray<FName> Show;
+};
+
+/** K1 turret/mechanism articulation parsed from World/core.json. */
+struct FOutpostCoreArticulationDef
+{
+	FName Station = NAME_None;
+	int32 YawIndex = INDEX_NONE;
+	int32 PitchIndex = INDEX_NONE;
+	FVector2D YawLimitsDeg = FVector2D(-65.0, 65.0);
+	FVector2D PitchLimitsDeg = FVector2D(-8.0, 20.0);
+	FName Unlock = NAME_None;
+};
+
+/** Merged contents of World/core.json across all installed core kits (e.g. service and future groups). */
+struct FOutpostCoreConfig
+{
+	TMap<FName, FOutpostCoreEventDef> Events;
+	TMap<FName, FOutpostCorePhaseDef> Phases;
+	TArray<FOutpostCoreArticulationDef> Articulations;
+	bool bHasFallbackCm = false;
+	FVector FallbackCm = FVector::ZeroVector;
 };
 
 struct FOutpostSceneFile
@@ -130,6 +189,172 @@ struct FOutpostPlantCatalog
 	TMap<FName, FOutpostPlantSpeciesDef> Species;
 };
 
+/** One member inside a Kernflecken.json patch template. */
+struct FOutpostKernPatchMember
+{
+	FName Mesh = NAME_None;
+	float EastCm = 0.f;
+	float SouthCm = 0.f;
+	int32 ScalePermille = 1000;
+	float YawDeg = 0.f;
+	int32 MinTier = 0;
+};
+
+/** One template entry in Kernflecken.json (members + optional far silhouette SM_Insel_*). */
+struct FOutpostKernPatchTemplate
+{
+	int32 RangeIndex = 0;
+	FName FarMesh = NAME_None;
+	TArray<FOutpostKernPatchMember> Members;
+};
+
+/** One ground patch placement row in Kernflecken.json (with groundCm & memberDeltaCm from stage_scene.py). */
+struct FOutpostKernPatchRow
+{
+	float EastCm = 0.f;
+	float SouthCm = 0.f;
+	int32 TemplateIndex = INDEX_NONE;
+	float YawDeg = 0.f;
+	float GroundCm = 0.f;
+	TArray<float> MemberDeltaCm;
+};
+
+/** Compact dynamic ground-cover dataset from Plants/Kernflecken.json. */
+struct FOutpostKernPatchesFile
+{
+	TArray<FVector> RangeM; // (tier0, tier1, tier2) in meters
+	TArray<FVector> FarM;   // (tier0, tier1, tier2) in meters; 0 disables far mesh
+	TArray<FOutpostKernPatchTemplate> Templates;
+	TArray<FOutpostKernPatchRow> Rows;
+
+	static float GetTierMeters(const FVector& TierVec, int32 QualityTier)
+	{
+		if (QualityTier <= 0) { return static_cast<float>(TierVec.X); }
+		if (QualityTier == 1) { return static_cast<float>(TierVec.Y); }
+		return static_cast<float>(TierVec.Z);
+	}
+};
+
+/** Local child part (canopy piece or attachment socket) in Baumgruppen.json forms. */
+struct FOutpostKernTreePart
+{
+	FName Mesh = NAME_None;
+	FVector PosCm = FVector::ZeroVector;
+	float Yaw = 0.f;
+	float Pitch = 0.f;
+	float Roll = 0.f;
+	FVector Scale = FVector::OneVector;
+};
+
+/** Per-LOD canopy selection & attachment triangle budget in Baumgruppen.json. */
+struct FOutpostKernTreeLevel
+{
+	TMap<FName, int32> CanopyLodByMesh;
+	TSet<int32> OmitIndices;
+	int32 AttachmentBudget = 0;
+};
+
+/** Tree attachment (Aufsitzer) socket table & distance/budget rules from Baumgruppen.json. */
+struct FOutpostKernTreeGrowth
+{
+	TArray<FOutpostKernTreePart> Sockets;
+	FVector DistanceCm = FVector(90.0, 340.0, 900.0); // near, middle, far
+	int32 MaxLod0 = 1;
+	int32 TriangleLimit = 0;
+	TMap<FName, TArray<int32>> Costs;
+};
+
+/** One tree form definition in Baumgruppen.json (wood + canopy + levels + growth). */
+struct FOutpostKernTreeForm
+{
+	TArray<FName> Wood;
+	TArray<FOutpostKernTreePart> Canopy;
+	TArray<FOutpostKernTreeLevel> Levels;
+	FOutpostKernTreeGrowth Growth;
+};
+
+/** One tree/grove placement in Baumgruppen.json. */
+struct FOutpostKernTreeInstance
+{
+	FName Mesh = NAME_None;
+	FVector PosCm = FVector::ZeroVector;
+	float Yaw = 0.f;
+	float Pitch = 0.f;
+	float Roll = 0.f;
+	FVector Scale = FVector::OneVector;
+	FName Zone = NAME_None;
+	TArray<int32> SocketIndices;
+};
+
+/** Dynamic tree & attachment dataset from Plants/Baumgruppen.json. */
+struct FOutpostKernTreesFile
+{
+	TArray<FOutpostKernTreeInstance> Instances;
+	TMap<FName, FOutpostKernTreeForm> Forms;
+	TArray<float> LodDistanceCm;
+};
+
+/** Soft mist band parsed from Plants/Nebel.json. */
+struct FOutpostFogBandDef
+{
+	FVector PosCm = FVector::ZeroVector;
+	FVector RadiusCm = FVector(500.f, 500.f, 500.f);
+	FLinearColor ColorLinear = FLinearColor(0.5f, 0.35f, 0.25f, 1.f);
+	float PeakOpacity = 0.1f;
+};
+
+/** One evaluated dynamic Kernwald instance ready for HISM batching. */
+struct FOutpostKernEvaluatedInstance
+{
+	FName Mesh = NAME_None;
+	FTransform Transform = FTransform::Identity;
+	int32 MinLOD = 0;
+	bool bCastShadow = false;
+	uint8 Priority = 1; // 0 = trees/wood/canopy, 1 = near ground patches, 2 = far islands
+};
+
+/** Ordered fallback degradation stages when frame time exceeds target (preserves trunks & paths). */
+UENUM()
+enum class EOutpostKernDegradeStage : uint8
+{
+	None = 0,
+	DropAttachmentsAndTrimFog = 1,
+	ShortenFarSilhouettes = 2,
+	LowerGroundPatchTier = 3,
+	TightenTreeLods = 4
+};
+
+/** 2D spatial grid indexing Kernflecken.json rows into fixed cells (e.g. 40 m x 40 m) so walking never scans 44k rows. */
+struct FOutpostKernPatchSpatialGrid
+{
+	float CellSizeCm = 4000.f;
+	TMap<FIntPoint, TArray<int32>> Cells;
+	FVector MaxVisibleRadiusCmPerTier = FVector::ZeroVector;
+	int32 IndexedRowCount = 0;
+
+	void Reset();
+	void BuildFrom(const FOutpostKernPatchesFile& File, float InCellSizeCm = 4000.f);
+	float GetMaxVisibleRadiusCm(int32 QualityTier) const;
+	int32 QueryCandidateRows(const FVector& CameraPosCm, float MaxRadiusCm, TArray<int32>& OutRowIndices) const;
+};
+
+/** Telemetry snapshot produced per Kernwald evaluation (used for performance logging & 5-route tests). */
+struct FOutpostKernEvalStats
+{
+	int32 QualityTier = 1;
+	EOutpostKernDegradeStage DegradeStage = EOutpostKernDegradeStage::None;
+	int32 VisibleTrees = 0;
+	int32 VisibleTreeParts = 0;
+	int32 VisibleAttachments = 0;
+	int32 VisibleNearGroups = 0;
+	int32 VisibleNearPlants = 0;
+	int32 VisibleFarGroups = 0;
+	int32 SpatialCellsVisited = 0;
+	int32 SpatialCandidateGroups = 0;
+
+	int32 TotalVisiblePlants() const { return VisibleTrees + VisibleNearPlants + VisibleFarGroups; }
+};
+
 /** Pure, unit-testable scene parsing, transform, LOD and door-mapping helpers. */
 namespace OutpostSceneRules
 {
@@ -150,6 +375,21 @@ namespace OutpostSceneRules
 
 	/** Deterministic local rotation angle in degrees from shared server world time. */
 	float ComputeOrbitAngleDegrees(double ServerWorldTimeSeconds, float DegreesPerSecond);
+
+	/** Deterministic per-candle phase in radians derived from world position (independent even on shared holders). */
+	float ComputeCandlePhaseRad(const FVector& WorldPosCm);
+
+	/** Gentle organic candle flicker multiplier in [0.88, 1.12] (client visual only, zero gameplay/network impact). */
+	float ComputeCandleFlickerFactor(double TimeSeconds, float PhaseRad);
+
+	/** Deterministic local roll oscillation angle in degrees for K1 oscillateRollDeg parts (e.g. flags/lamps during music). */
+	float ComputeOscillateRollDegrees(double TimeSeconds, float AmplitudeDeg, float PhaseRad);
+
+	/** Parses World/core.json (merged across all core kits; no hardcoded event names). */
+	bool ParseCoreFile(const FString& FilePath, FOutpostCoreConfig& OutConfig, FString* OutError = nullptr);
+
+	/** Maps a courtyard state enum to its lowercase JSON phase key ("ruine", "vorposten", "fertig"). */
+	FName CourtyardStateToPhaseName(EOutpostCourtyardState State);
 
 	/** Maps a mesh asset name (SM_*, SM_P_*, SM_F_*, SM_A1_*, SM_Totholz) to its UE /Game/World/... asset path. */
 	FString ResolveMeshAssetPath(FName MeshName);
@@ -179,6 +419,80 @@ namespace OutpostSceneRules
 	/** Parses plants.json and optional variants.json into a combined catalog of all 140 modular plant species. */
 	bool ParsePlantCatalog(const FString& PlantsJsonPath, const FString& VariantsJsonPath, FOutpostPlantCatalog& OutCatalog, FString* OutError = nullptr);
 
+	/** Parses Plants/Kernflecken.json (patch templates, tier rangeM/farM tables, rows with groundCm & memberDeltaCm). */
+	bool ParseKernPatchesFile(const FString& FilePath, FOutpostKernPatchesFile& OutFile, FString* OutError = nullptr);
+
+	/** Parses Plants/Baumgruppen.json (tree placements, forms, levels, canopy and attachment growth rules). */
+	bool ParseKernTreesFile(const FString& FilePath, FOutpostKernTreesFile& OutFile, FString* OutError = nullptr);
+
+	/** Parses Plants/Nebel.json (21 soft ground mist bands). */
+	bool ParseFogBandsFile(const FString& FilePath, TArray<FOutpostFogBandDef>& OutBands, FString* OutError = nullptr);
+
+	/** Mirror-aware tree->child composition matching art-source/plants/hain/stage_scene.py::compose. */
+	FTransform ComposeKernTreeChild(const FOutpostKernTreeInstance& Tree, const FOutpostKernTreePart& Child);
+
+	/** Transforms a world camera point into tree-local centimetres (inverse of ComposeKernTreeChild). */
+	FVector WorldToKernTreeLocal(const FOutpostKernTreeInstance& Tree, const FVector& WorldPosCm);
+
+	/** Selects per-socket attachment LODs (-1 = hidden) matching art-source/plants/schirm/distance.py::choose. */
+	void ChooseKernAttachments(
+		const FOutpostKernTreeGrowth& Growth,
+		const TArray<int32>& SocketIndices,
+		const FVector& LocalCameraCm,
+		int32 WoodLod,
+		int32 AttachmentBudget,
+		TArray<int32>& OutLevels);
+
+	/** Evaluates all Baumgruppen.json trees, canopies and attachments for CameraPosCm. */
+	void EvaluateKernTrees(
+		const FOutpostKernTreesFile& File,
+		const FVector& CameraPosCm,
+		TArray<FOutpostKernEvaluatedInstance>& OutInstances);
+
+	/** Evaluates all Kernflecken.json patches for horizontal distance to CameraPosCm and QualityTier (0..2). */
+	void EvaluateKernPatches(
+		const FOutpostKernPatchesFile& File,
+		const FVector& CameraPosCm,
+		int32 QualityTier,
+		TArray<FOutpostKernEvaluatedInstance>& OutInstances);
+
+	/** Maps UOutpostQualitySubsystem tier (0=Low, 1=Medium, 2=High, 3=VeryHigh) to Kernwald tier (0..2). */
+	int32 MapOutpostQualityTierToKernTier(int32 QualityTierIndex);
+
+	/** Advances frame-rate degradation stage with hysteresis (degrades after 3s over target, recovers after 8s under target). */
+	EOutpostKernDegradeStage StepKernDegradeStage(
+		EOutpostKernDegradeStage Current,
+		float DeltaSeconds,
+		float AvgFrameMs,
+		float TargetFrameMs,
+		bool bAutoScaleReduced,
+		float& InOutOverBudgetSeconds,
+		float& InOutUnderBudgetSeconds);
+
+	/** Evaluates Baumgruppen.json trees respecting EOutpostKernDegradeStage (drops attachments first, tightens LODs last). */
+	void EvaluateKernTreesWithDegrade(
+		const FOutpostKernTreesFile& File,
+		const FVector& CameraPosCm,
+		EOutpostKernDegradeStage DegradeStage,
+		TArray<FOutpostKernEvaluatedInstance>& OutInstances,
+		FOutpostKernEvalStats* OutStats = nullptr);
+
+	/** Spatial-grid Kernflecken.json evaluation: queries only nearby cells, never duplicates or misses a group, respects DegradeStage. */
+	void EvaluateKernPatchesSpatial(
+		const FOutpostKernPatchesFile& File,
+		const FOutpostKernPatchSpatialGrid& Grid,
+		const FVector& CameraPosCm,
+		int32 QualityTier,
+		EOutpostKernDegradeStage DegradeStage,
+		TArray<FOutpostKernEvaluatedInstance>& OutInstances,
+		FOutpostKernEvalStats* OutStats = nullptr);
+
+	/** Parses optional Kernwald path/walkway parts (Plants/Wege.json or World/wege.json); collision ONLY where useUCX/collision is true. */
+	bool ParseKernPathsFile(const FString& FilePath, FOutpostSceneFile& OutFile, FString* OutError = nullptr);
+
+	/** Fast deterministic hash over an HISM bucket's transforms so unchanged buckets skip ClearInstances/AddInstances. */
+	uint64 ComputeKernBucketHash(const TArray<FTransform>& Transforms);
+
 	/** Parses a courtyard state string ("ruine", "vorposten", "fertig"). */
 	bool ParseCourtyardState(const FString& Value, EOutpostCourtyardState& OutState);
 
@@ -200,11 +514,13 @@ public:
 	AOutpostScene();
 
 	virtual void Tick(float DeltaSeconds) override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
-	/** Builds the static world sections and initial courtyard state, linking against graybox zone components. */
+	/** Builds the static world sections and initial courtyard state, linking against graybox zone components and placeholder lights. */
 	void InitializeScene(
 		const TMap<FName, TArray<TObjectPtr<UStaticMeshComponent>>>* InGrayboxZoneMeshes,
-		EOutpostCourtyardState InitialCourtyardState);
+		EOutpostCourtyardState InitialCourtyardState,
+		const TArray<TObjectPtr<UPointLightComponent>>* InGrayboxLights = nullptr);
 
 	/** Replaces the active courtyard state (Ruine / Vorposten / Fertig), including its collision, doors, lights and rotating rings. */
 	void SetCourtyardState(EOutpostCourtyardState NewState);
@@ -212,6 +528,27 @@ public:
 
 	/** Locally applies visibility/collision for all scene parts tagged with SwitchName (called from GameState replication). */
 	void ApplySwitchState(FName SwitchName, bool bVisible);
+
+	/** K1: Applies a data-driven event from World/core.json locally (models + lights + articulation unlocks). Warns & returns false if unknown. */
+	bool ApplyCoreEvent(FName EventName, bool bImmediate = true);
+
+	/** K1: Server-authoritative event trigger replicating all resulting hide/show/external switches to clients and late joiners. */
+	static bool TriggerCoreEventOnServer(UWorld* World, FName EventName);
+
+	/** K1: Restores courtyard state + all completed core events immediately without replaying animations (save load / late join). */
+	void ApplyCoreStateImmediate(const TArray<FName>& CompletedEvents, EOutpostCourtyardState CourtyardState);
+
+	/** K1: Rotates an unlocked articulation station (clamped to yawLimits/pitchLimits). Returns false if unknown or still locked. */
+	bool SetArticulationAngles(FName Station, float YawDeg, float PitchDeg, bool bImmediate = true);
+	bool IsArticulationUnlocked(FName Station) const;
+
+	/** K1: Enables or disables local longitudinal roll swinging for parts carrying oscillateRollDeg (e.g. speaker flags/lamps). */
+	void SetCoreOscillationActive(bool bActive);
+	bool IsCoreOscillationActive() const { return bCoreOscillationActive; }
+
+	const FOutpostCoreConfig& GetCoreConfig() const { return CoreConfig; }
+	bool HasCoreEventBeenApplied(FName EventName) const { return AppliedCoreEvents.Contains(EventName); }
+	const TSet<FName>& GetAppliedCoreEvents() const { return AppliedCoreEvents; }
 
 	/** Server API for quest/world scripts: switches the replicated courtyard state for all clients (including late joiners). */
 	static bool SetCourtyardStateOnServer(UWorld* World, EOutpostCourtyardState NewState);
@@ -276,6 +613,32 @@ public:
 	int32 GetMissingMeshCount() const { return MissingMeshNames.Num(); }
 	int32 GetHismBatchCount() const { return BaseHismComponents.Num() + CourtyardHismComponents.Num(); }
 	int32 GetPitCutoutPieceCount() const { return PitCutoutPieces.Num(); }
+	int32 GetTotalSceneLightCount() const { return BaseLights.Num() + CourtyardLights.Num(); }
+	int32 GetVisibleSceneLightCount() const;
+	int32 GetKernFogBandCount() const { return KernFogEntries.Num(); }
+	bool IsKernForestDynamicActive() const { return bKernForestDynamicActive; }
+	EOutpostKernDegradeStage GetActiveKernDegradeStage() const { return ActiveKernDegradeStage; }
+	const FOutpostKernEvalStats& GetLastKernEvalStats() const { return LastKernEvalStats; }
+	int32 GetPendingKernBucketUpdateCount() const { return PendingKernBucketUpdates.Num(); }
+	int32 GetKernPathCollisionPartCount() const { return KernPathCollisionPartCount; }
+	int32 GetKernPathVisualOnlyPartCount() const { return KernPathVisualOnlyPartCount; }
+
+	/** Test helpers (used by Outpost.Scene.PointLightsW3, CoreEventsK1 & KernForestDynamic without requiring imported .uassets). */
+	void SpawnSectionLightsForTests(
+		const FOutpostSceneFile& File,
+		const FTransform& SectionTransform,
+		const TMap<int32, UStaticMeshComponent*>& OwnerComponents);
+	void SetGrayboxLightsForTests(const TArray<TObjectPtr<UPointLightComponent>>* InGrayboxLights, int32 FakeLoadedMeshCount);
+	void RegisterCoreSetupForTests(
+		const FOutpostCoreConfig& InConfig,
+		const FOutpostSceneFile& File,
+		const TMap<int32, UStaticMeshComponent*>& SpawnedComps);
+	void BuildKernFogBandsForTests(const TArray<FOutpostFogBandDef>& Bands);
+	void SetKernForestForTests(const FOutpostKernTreesFile& InTrees, const FOutpostKernPatchesFile& InPatches);
+	void StepKernForestUpdateForTests(const FVector& CameraPosCm, int32 QualityTier, bool bFlushAll);
+	void FlushKernPendingUpdatesForTests(bool bFlushAll);
+	const TArray<TObjectPtr<ULocalLightComponent>>& GetBaseLightsForTests() const { return BaseLights; }
+	const TArray<TObjectPtr<ULocalFogVolumeComponent>>& GetKernFogComponentsForTests() const { return KernFogComponents; }
 
 private:
 	struct FSingleComponentEntry
@@ -328,6 +691,71 @@ private:
 		FQuat BaseQuat = FQuat::Identity;
 		float DegreesPerSecond = 0.f;
 	};
+
+	struct FOscillatingPartEntry
+	{
+		TObjectPtr<UStaticMeshComponent> Mesh;
+		FQuat BaseLocalQuat = FQuat::Identity;
+		float AmplitudeDeg = 0.f;
+		float PhaseRad = 0.f;
+		FName SwitchName = NAME_None;
+	};
+
+	struct FArticulationRuntimeEntry
+	{
+		FOutpostCoreArticulationDef Def;
+		TObjectPtr<UStaticMeshComponent> YawMesh;
+		TObjectPtr<UStaticMeshComponent> PitchMesh;
+		FQuat BaseYawLocalQuat = FQuat::Identity;
+		FQuat BasePitchLocalQuat = FQuat::Identity;
+		float CurrentYawDeg = 0.f;
+		float CurrentPitchDeg = 0.f;
+		float TargetYawDeg = 0.f;
+		float TargetPitchDeg = 0.f;
+		bool bUnlocked = false;
+	};
+
+	struct FSceneLightEntry
+	{
+		TObjectPtr<ULocalLightComponent> Light;
+		FName SwitchName = NAME_None;
+		FName Source = NAME_None;
+		FName Zone = NAME_None;
+		bool bIsW3Point = false;
+		bool bIsSpot = false;
+		bool bIsCandle = false;
+		bool bIsWallSeam = false;
+		bool bLogicalVisible = true;
+		float BaseIntensity = 0.f;
+		float BaseMaxDrawCm = 0.f;
+		float FlickerPhaseRad = 0.f;
+	};
+
+	struct FKernFogEntry
+	{
+		TObjectPtr<ULocalFogVolumeComponent> Fog;
+		float BasePeakOpacity = 0.1f;
+	};
+
+	struct FKernHismKey
+	{
+		FName Mesh = NAME_None;
+		int32 MinLOD = 0;
+		bool bCastShadow = false;
+
+		bool operator==(const FKernHismKey& Other) const
+		{
+			return Mesh == Other.Mesh && MinLOD == Other.MinLOD && bCastShadow == Other.bCastShadow;
+		}
+	};
+
+	friend uint32 GetTypeHash(const FKernHismKey& K)
+	{
+		uint32 H = GetTypeHash(K.Mesh);
+		H = HashCombine(H, ::GetTypeHash(K.MinLOD));
+		H = HashCombine(H, ::GetTypeHash(K.bCastShadow));
+		return H;
+	}
 
 	struct FBatchGroupKey
 	{
@@ -391,7 +819,24 @@ private:
 		TArray<FHismComponentEntry>& OutHismEntries,
 		TArray<TObjectPtr<UStaticMeshComponent>>& OutSingles,
 		TArray<FSingleComponentEntry>& OutSingleEntries,
-		TArray<TObjectPtr<UPointLightComponent>>& OutLights);
+		TArray<TObjectPtr<ULocalLightComponent>>& OutLights,
+		TArray<FSceneLightEntry>& OutLightEntries);
+
+	void SpawnSectionLights(
+		const FOutpostSceneFile& File,
+		const FTransform& SectionTransform,
+		const TMap<int32, UStaticMeshComponent*>& SpawnedByIndex,
+		TArray<TObjectPtr<ULocalLightComponent>>& OutLights,
+		TArray<FSceneLightEntry>& OutLightEntries);
+
+	void UpdateSceneLightStates();
+	void UpdateCandleFlicker();
+	void ApplyCorePhaseForCourtyardState(EOutpostCourtyardState State);
+	void BindCoreArticulations(const TMap<int32, UStaticMeshComponent*>& SpawnedByIndex);
+	void BindCoreQuestStateListener();
+	void RefreshArticulationUnlocks();
+	void UpdateCoreArticulations(float DeltaSeconds);
+	void UpdateOscillatingParts();
 
 	void AppendModularPlant(
 		const FOutpostPlantSpeciesDef& Species,
@@ -414,8 +859,16 @@ private:
 	void SyncAllGatesFromWorld();
 	void UpdateOrbitingParts();
 	void UpdateDynamicLods(float DeltaSeconds);
+	void BuildKernFogBands(const TArray<FOutpostFogBandDef>& Bands);
+	void UpdateKernFogBands();
+	int32 ResolveEffectiveKernQualityTier() const;
+	void UpdateKernDegradeStage(float DeltaSeconds);
+	void QueueKernForestEvaluation(const FVector& ViewLoc, int32 QualityTier, EOutpostKernDegradeStage DegradeStage, bool bFlushAll);
+	void FlushPendingKernBucketUpdates(bool bFlushAll);
+	void UpdateDynamicKernForest(float DeltaSeconds, bool bForceUpdate = false);
 
 	const TMap<FName, TArray<TObjectPtr<UStaticMeshComponent>>>* GrayboxZoneMeshesPtr = nullptr;
+	const TArray<TObjectPtr<UPointLightComponent>>* GrayboxLightsPtr = nullptr;
 
 	FOutpostPlantCatalog PlantCatalog;
 	TMap<FName, int32> PlantCollisionCounts;
@@ -444,7 +897,9 @@ private:
 	TArray<FSingleComponentEntry> BaseSingleEntries;
 
 	UPROPERTY()
-	TArray<TObjectPtr<UPointLightComponent>> BaseLights;
+	TArray<TObjectPtr<ULocalLightComponent>> BaseLights;
+
+	TArray<FSceneLightEntry> BaseLightEntries;
 
 	UPROPERTY()
 	TArray<TObjectPtr<UHierarchicalInstancedStaticMeshComponent>> CourtyardHismComponents;
@@ -457,7 +912,9 @@ private:
 	TArray<FSingleComponentEntry> CourtyardSingleEntries;
 
 	UPROPERTY()
-	TArray<TObjectPtr<UPointLightComponent>> CourtyardLights;
+	TArray<TObjectPtr<ULocalLightComponent>> CourtyardLights;
+
+	TArray<FSceneLightEntry> CourtyardLightEntries;
 
 	// Graybox floor box carved around A1Fixed pit opening (cutRadiusCm) and its 4 seamless replacement pieces.
 	TObjectPtr<UStaticMeshComponent> PitCutoutOriginalBox;
@@ -468,8 +925,57 @@ private:
 	TArray<FPlantLodEntry> ModularPlantLods;
 	float LodUpdateAccumulator = 0.f;
 
+	// Dynamic Kernwald forest (Baumgruppen.json + Kernflecken.json + spatial grid + staggered HISM updates) & central Nebel.json mist bands
+	struct FKernPendingBucketUpdate
+	{
+		FKernHismKey Key;
+		TArray<FTransform> Transforms;
+		uint64 Hash = 0;
+		uint8 Priority = 1;
+		bool bClearOnly = false;
+	};
+
+	FOutpostKernTreesFile KernTreesData;
+	FOutpostKernPatchesFile KernPatchesData;
+	FOutpostKernPatchSpatialGrid KernPatchesGrid;
+	FOutpostKernEvalStats LastKernEvalStats;
+	bool bKernForestDynamicActive = false;
+	bool bKernForestDirty = false;
+	bool bKernFogLoaded = false;
+	float KernForestUpdateAccumulator = 0.f;
+	FVector LastKernCameraPos = FVector(1e9, 1e9, 1e9);
+	int32 LastKernQualityTier = -1;
+	EOutpostKernDegradeStage ActiveKernDegradeStage = EOutpostKernDegradeStage::None;
+	EOutpostKernDegradeStage LastAppliedKernDegradeStage = EOutpostKernDegradeStage::None;
+	float KernDegradeOverBudgetSeconds = 0.f;
+	float KernDegradeUnderBudgetSeconds = 0.f;
+	int32 LastKernFogEnabledCVar = 1;
+	float LastKernFogDensityScaleCVar = 1.f;
+	int32 KernPathCollisionPartCount = 0;
+	int32 KernPathVisualOnlyPartCount = 0;
+
+	UPROPERTY()
+	TArray<TObjectPtr<UHierarchicalInstancedStaticMeshComponent>> KernDynamicHismComponents;
+
+	TMap<FKernHismKey, TObjectPtr<UHierarchicalInstancedStaticMeshComponent>> KernDynamicHisms;
+	TMap<FKernHismKey, uint64> KernDynamicBucketHashes;
+	TArray<FKernPendingBucketUpdate> PendingKernBucketUpdates;
+
+	UPROPERTY()
+	TArray<TObjectPtr<ULocalFogVolumeComponent>> KernFogComponents;
+
+	TArray<FKernFogEntry> KernFogEntries;
+
 	TArray<FDynamicDoorEntry> DoorEntries;
 	TArray<FRotatingPartEntry> CourtyardRotatingParts;
+	TArray<FOscillatingPartEntry> OscillatingParts;
+	TArray<FArticulationRuntimeEntry> Articulations;
+	FOutpostCoreConfig CoreConfig;
+	TSet<FName> AppliedCoreEvents;
+	TMap<FName, bool> SwitchVisibilityState;
+	TWeakObjectPtr<AOutpostQuestState> BoundCoreQuestState;
+	FDelegateHandle CoreQuestEventHandle;
+	bool bCoreOscillationActive = false;
 
 	// Event animation handles (W2)
 	TObjectPtr<UStaticMeshComponent> HatchComponent;
@@ -484,5 +990,10 @@ private:
 	bool bInitialized = false;
 	bool bRealVisualsActive = true;
 	FString LastVisualModeCVar;
+	float LastPointLightScaleCVar = 1.f;
+	float LastLegacyLightScaleCVar = 1.f;
+	float LastMaxDrawScaleCVar = 1.f;
+	int32 LastEnablePointLightsCVar = 1;
+	int32 LastEnableWallSeamLightsCVar = 1;
 	int32 LoadedMeshCount = 0;
 };

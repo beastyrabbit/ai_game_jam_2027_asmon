@@ -3,7 +3,9 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
 #include "OutpostData.h"
+#include "OutpostDeathUi.h"
 #include "OutpostItems.h"
+#include "OutpostRescue.h"
 #include "OutpostCharacter.generated.h"
 
 class AOutpostEnemy;
@@ -39,7 +41,41 @@ public:
 	virtual void OnRep_PlayerState() override;
 	virtual float TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent, class AController* EventInstigator, AActor* DamageCauser) override;
 
-	bool IsAlive() const { return Health > 0.f; }
+	bool IsAlive() const { return Health > 0.f && !IsDowned(); }
+	bool IsDowned() const { return RescueRepState.Phase == EOutpostDeathUiPhase::Downed || RescueRepState.Phase == EOutpostDeathUiPhase::DroneFlight || RescueRepState.Phase == EOutpostDeathUiPhase::SerumInject; }
+	bool IsSpawnProtected() const;
+	/** True while the player is inside a safe-zone conversation scene (cannot take damage). */
+	bool IsConversationProtected() const { return bConversationProtected; }
+	/** True when protected from ALL damage paths (spawn/revive protection OR safe-zone conversation). */
+	bool IsDamageProtected() const { return IsSpawnProtected() || bConversationProtected; }
+	/** Server-authoritative toggle for safe-zone conversation damage protection (I6a). */
+	void SetConversationProtected(bool bProtected);
+	float GetSpawnProtectionRemaining() const;
+	const FOutpostRescueRepState& GetRescueRepState() const { return RescueRepState; }
+	/** Builds the FOutpostDeathUiState snapshot consumed by UOutpostDeathUiSubsystem (jam/menue ebb2ad5). */
+	bool BuildDeathUiState(FOutpostDeathUiState& OutState) const;
+	/** Server-only: updates replicated rescue state and updates camera/collision/tags/UI. */
+	void ApplyServerRescueState(const FOutpostRescueRepState& NewState);
+	/** Server-only: stands the downed character back up with HealthFraction of MaxHealth and ProtectionSeconds immunity. */
+	void CompleteReviveAtLocation(
+		const FVector& StandUpLocation,
+		float HealthFraction,
+		float ProtectionSeconds,
+		bool bUsedSerum,
+		const FString& RevivedByAllyName = FString());
+	/** Records an incoming damage hit for the I6b death screen (fatal hit + up to 2 prior hits). */
+	void RecordIncomingHit(FName AttackerTypeId, FName AttackId, float Damage);
+
+	UFUNCTION(Server, Reliable)
+	void ServerRequestSendDrone();
+	UFUNCTION(Server, Unreliable)
+	void ServerUpdateDroneControl(float Forward, float SteerYaw, float Vertical, bool bBoost);
+	UFUNCTION(Server, Reliable)
+	void ServerToggleDroneAutopilot();
+	UFUNCTION(Server, Reliable)
+	void ServerSetDroneSerumHold(bool bHolding);
+	UFUNCTION(Server, Reliable)
+	void ServerAllyReviveStep(AOutpostCharacter* DownedTarget, float DeltaSeconds);
 	bool IsDodging() const;
 	bool IsProne() const;
 	bool IsClimbing() const;
@@ -80,14 +116,22 @@ public:
 	/** Short message after switching a setting. Empty when there is none. */
 	FString GetNotice() const;
 	const FOutpostSightDef& Sight() const;
+	/** True when aiming in normal view should switch the camera through the mounted sight (Z2 data-driven rule). */
+	bool ShouldLookThroughActiveSight() const;
+	/** Pure Z2 resolver: derives sight picture, exact magnification and look-through flag from an items.json sight def. */
+	static FOutpostSightDef ResolveSightForItemDef(const FOutpostItemDef* SightItemDef, const TArray<FOutpostSightDef>& BaseSights, bool& bOutLookThrough);
 	/** True while the view sits at the sight of the weapon. */
 	bool IsLookingThroughSight() const { return bSightUp && EyeBlend > 0.8f; }
 
 	/** Quest/buff hooks (for Outpost.Buff.SpeakersMusic reload bonus & Player.Weapon.Patience unlock). */
 	void SetReloadSpeedMultiplier(float InMultiplier);
 	float GetReloadSpeedMultiplier() const { return ReloadSpeedMultiplier; }
+	/** Quest unlock flag for Player.Weapon.Patience. */
 	void SetPatienceUnlocked(bool bUnlocked);
 	bool HasPatienceUnlocked() const { return bPatienceUnlocked; }
+	/** Replicated ladder remount cooldown duration so client & server match (0.45s normal, 0.65s after hit). */
+	void SetReplicatedLadderCooldownSeconds(float Seconds);
+	float GetReplicatedLadderCooldownSeconds() const { return ReplicatedLadderCooldownSeconds; }
 
 	/** Resolves Forward (+1/-1) and Right (+1/-1) movement axes from UOutpostInputRouter::GetCombinedMoveInput() (X=Forward, Y=Right). */
 	static void ExtractMoveAxes(const FVector2f& CombinedMove, float& OutForward, float& OutRight);
@@ -126,6 +170,11 @@ public:
 	void FireOnceForTest();
 	void StartReloadForTest() { StartReload(); }
 	void SelectWeaponForTest(int32 Index) { SelectWeapon(Index); }
+	void SetAimForTest(bool bNewAim) { bAim = bNewAim; }
+	void UpdateSightAndCameraForTest(float DeltaSeconds);
+	float GetCameraFovForTest() const;
+	float GetEyeBlendForTest() const { return EyeBlend; }
+	bool IsSightUpForTest() const { return bSightUp; }
 
 	/** Pure server-side reload insert validator (also directly unit-testable). */
 	static bool IsServerReloadInsertAllowed(
@@ -138,10 +187,6 @@ public:
 		double ReloadStartTime,
 		float EffectiveReloadSeconds,
 		float ReloadInsertAtFraction);
-
-	/** Sent by the attacked player after their own screen showed the bite landing. */
-	UFUNCTION(Server, Reliable)
-	void ServerBitten(AOutpostEnemy* Enemy);
 
 private:
 	struct FAmmo
@@ -163,6 +208,15 @@ private:
 	void AdjustSensitivityStep(int32 DeltaSlider);
 	UFUNCTION()
 	void OnRep_Health();
+	UFUNCTION()
+	void OnRep_RescueRepState();
+	void BindDeathUiDelegates();
+	void UnbindDeathUiDelegates();
+	void PushDeathUiState();
+	void UpdateRescueCameraAndCollision();
+	void HandleCharacterDownedOnServer();
+	void TickDroneControls(APlayerController* Player, float DeltaSeconds);
+	void TickTeammateReviveAttempt(APlayerController* Player, float DeltaSeconds);
 
 	void StartFire();
 	void StopFire() { bTrigger = false; }
@@ -183,6 +237,7 @@ private:
 	/** Turns the view so that it keeps pointing at the same spot from another eye position. */
 	void KeepTarget(const FVector& OldEye, const FVector& NewEye);
 	FVector EyePlace() const;
+	FVector ComputeShoulderCameraLocation() const;
 	EOutpostAction CurrentAction() const;
 	void Notify(const FString& Text);
 	void Autopilot(float DeltaSeconds);
@@ -203,9 +258,9 @@ private:
 	void ServerSelectWeapon(uint8 Index);
 	UFUNCTION(NetMulticast, Unreliable)
 	void MulticastShot(FVector_NetQuantize End);
-	/** Puts the client right when the server counted differently. */
+	/** Puts the client right when the server counted differently (scoped to exact WeaponInstanceId). */
 	UFUNCTION(Client, Reliable)
-	void ClientAmmo(uint8 Index, int32 Magazine, int32 Reserve);
+	void ClientAmmo(uint8 Index, int64 WeaponInstanceId, int32 Magazine, int32 Reserve);
 	UFUNCTION(Client, Reliable)
 	void ClientHurt(FVector_NetQuantize AttackerLocation);
 
@@ -221,6 +276,9 @@ private:
 	UPROPERTY() TArray<TObjectPtr<USceneComponent>> WeaponModels;
 
 	UPROPERTY(ReplicatedUsing = OnRep_Health) float Health = 100.f;
+	UPROPERTY(ReplicatedUsing = OnRep_RescueRepState) FOutpostRescueRepState RescueRepState;
+	UPROPERTY(Replicated) double SpawnProtectionUntil = -100.0;
+	UPROPERTY(Replicated) bool bConversationProtected = false;
 	UPROPERTY(Replicated) int32 Kills = 0;
 	UPROPERTY(Replicated) uint8 WeaponIndex = 0;
 	/** For other players' screens. The owner and the server read it from the movement. */
@@ -230,6 +288,8 @@ private:
 	UPROPERTY(Replicated) float ReloadSpeedMultiplier = 1.f;
 	/** Quest unlock flag for Player.Weapon.Patience. */
 	UPROPERTY(Replicated) bool bPatienceUnlocked = false;
+	/** Replicated ladder remount cooldown duration (0.45s normal, 0.65s damage knock-off) so client & server stay identical. */
+	UPROPERTY(Replicated) float ReplicatedLadderCooldownSeconds = 0.45f;
 
 	TArray<FAmmo> Ammo;
 	/** Per-inventory-item ammo persistence so swapping weapons never refills magazines and two identical guns keep separate ammo. */
@@ -251,6 +311,7 @@ private:
 	float AimBlend = 0.f;
 	float ShoulderArm = 310.f;
 	bool bSightUp = false;
+	mutable FOutpostSightDef ResolvedSightCache;
 	FVector2D Sway = FVector2D::ZeroVector;
 	EOutpostAction LastAction = EOutpostAction::None;
 	double ActionStart = -100.0;
@@ -282,6 +343,18 @@ private:
 	TArray<TPair<FName, FDelegateHandle>> RouterActionHandles;
 	FDelegateHandle InventoryChangedHandle;
 	TWeakObjectPtr<UOutpostInventoryComponent> BoundInventory;
+	FDelegateHandle DeathUiSendDroneHandle;
+	FDelegateHandle DeathUiAutopilotHandle;
+	FDelegateHandle DeathUiSerumHoldHandle;
+
+	struct FRecordedHitEntry
+	{
+		FOutpostDamageHitEntry Data;
+		double Timestamp = 0.0;
+	};
+	TArray<FRecordedHitEntry> RecentHits;
+	bool bDroneSerumHoldSent = false;
+	bool bPushedActiveDeathUi = false;
 
 	// Server only
 	double ServerShotCredit = 0.0;

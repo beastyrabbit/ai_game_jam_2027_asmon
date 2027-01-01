@@ -56,6 +56,60 @@ namespace OutpostEnemyRules
 	inline constexpr float WaypointReachRadiusCm = 90.f;
 	inline constexpr float WaypointReachZCm = 140.f;
 
+	// --- Auftrag I6 (I6a Gespräch & I6b Tod mit Rettungsdrohne) shared actor-tag contract ---
+	/** Tag on the personal Rescue Drone actor (enemies and bosses ignore it completely). */
+	inline const FName RescueDroneTag(TEXT("Outpost.RescueDrone"));
+	inline const FName RescueDroneShortTag(TEXT("RescueDrone"));
+	/** Tag on a downed player lying on the ground waiting for Serum or ally revive. */
+	inline const FName DownedPlayerTag(TEXT("Outpost.Player.Downed"));
+	inline const FName DownedPlayerShortTag(TEXT("Player.Downed"));
+	/** Tag on a player currently in a safe-zone main dialog (I6a: cannot be hit). */
+	inline const FName DialogProtectedTag(TEXT("Outpost.Player.InDialog"));
+	inline const FName DialogProtectedShortTag(TEXT("Player.InDialog"));
+	/** Tag on a player during the 3-second invulnerability window after standing up with Serum (I6b). */
+	inline const FName SerumProtectedTag(TEXT("Outpost.Player.SerumProtected"));
+
+	inline bool HasRescueDroneTag(const TArray<FName>& ActorTags)
+	{
+		return ActorTags.Contains(RescueDroneTag) || ActorTags.Contains(RescueDroneShortTag);
+	}
+
+	inline bool HasDownedTag(const TArray<FName>& ActorTags)
+	{
+		return ActorTags.Contains(DownedPlayerTag) || ActorTags.Contains(DownedPlayerShortTag);
+	}
+
+	inline bool HasDamageProtectionTag(const TArray<FName>& ActorTags)
+	{
+		return ActorTags.Contains(DialogProtectedTag)
+			|| ActorTags.Contains(DialogProtectedShortTag)
+			|| ActorTags.Contains(SerumProtectedTag);
+	}
+
+	/** True when an AOutpostCharacter is standing and targetable by enemies/bosses (never a drone, downed, or in safe dialog). */
+	inline bool IsStandingCombatTarget(bool bIsAlive, const TArray<FName>& ActorTags)
+	{
+		if (!bIsAlive || HasRescueDroneTag(ActorTags) || HasDownedTag(ActorTags))
+		{
+			return false;
+		}
+		if (ActorTags.Contains(DialogProtectedTag) || ActorTags.Contains(DialogProtectedShortTag))
+		{
+			return false;
+		}
+		return true;
+	}
+
+	/** True when an AOutpostCharacter counts as downed/lying on the ground for I6b boss-restart evaluation. */
+	inline bool IsDownedPlayerState(bool bIsAlive, const TArray<FName>& ActorTags)
+	{
+		if (HasRescueDroneTag(ActorTags))
+		{
+			return false;
+		}
+		return !bIsAlive || HasDownedTag(ActorTags);
+	}
+
 	inline bool ShouldSleep(bool bHasLivingPlayer, float NearestPlayerDistanceCm)
 	{
 		return !bHasLivingPlayer || NearestPlayerDistanceCm > SleepDistanceCm;

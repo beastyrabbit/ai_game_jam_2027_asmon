@@ -1507,7 +1507,7 @@ void UOutpostQuestUiSubsystem::QueryQuestbookEntries(TArray<FOutpostQuestBookEnt
 	if (const AOutpostQuestState* QuestState = AOutpostQuestState::Find(World))
 	{
 		const FOutpostReplicatedQuestSummary* Summary = !PlayerKey.IsEmpty() ? QuestState->FindPlayerSummary(PlayerKey) : nullptr;
-		if (!Summary && !QuestState->GetPlayerSummaries().IsEmpty())
+		if (!Summary && PlayerKey.IsEmpty() && QuestState->GetPlayerSummaries().Num() == 1)
 		{
 			Summary = &QuestState->GetPlayerSummaries()[0];
 		}

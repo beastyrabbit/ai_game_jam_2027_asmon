@@ -113,6 +113,8 @@ private:
 	uint8 bWantsProne : 1 = false;
 	uint8 bWantsLadderUse : 1 = false;
 	uint8 bWantsLadderDismount : 1 = false;
+	/** Set when mounting from the top with forward held so holding W does not immediately climb back off the top. */
+	uint8 bWaitForNeutralClimbInput : 1 = false;
 	uint8 bSavedPawnCollisionValid : 1 = false;
 	ECollisionResponse SavedPawnCollisionResponse = ECR_Block;
 	float DodgeLeft = 0.f;

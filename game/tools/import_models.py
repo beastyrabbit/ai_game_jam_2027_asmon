@@ -18,10 +18,13 @@ import argparse
 import gzip
 import hashlib
 import json
+import math
 import os
 import pathlib
+import struct
 import subprocess
 import sys
+import zlib
 from typing import Any
 
 try:
@@ -65,6 +68,179 @@ def sha256_file(path: pathlib.Path) -> str:
         for chunk in iter(lambda: fh.read(65536), b""):
             h.update(chunk)
     return h.hexdigest()
+
+
+def read_png_size(path: pathlib.Path) -> tuple[int, int]:
+    """Reads (width, height) directly from a PNG IHDR header without external dependencies."""
+    if not path.is_file():
+        return 0, 0
+    try:
+        with path.open("rb") as fh:
+            header = fh.read(24)
+        if len(header) < 24 or header[:8] != b"\x89PNG\r\n\x1a\n" or header[12:16] != b"IHDR":
+            return 0, 0
+        w, h = struct.unpack(">II", header[16:24])
+        return int(w), int(h)
+    except OSError:
+        return 0, 0
+
+
+def _paeth_predictor(a: int, b: int, c: int) -> int:
+    p = a + b - c
+    pa = abs(p - a)
+    pb = abs(p - b)
+    pc = abs(p - c)
+    if pa <= pb and pa <= pc:
+        return a
+    return b if pb <= pc else c
+
+
+def _decode_png_channel(path: pathlib.Path, channel: int) -> tuple[int, int, bytearray]:
+    """Pure-Python 8-bit PNG decoder (Gray/RGB/GrayA/RGBA, all 5 RFC 2083 filters) returning one channel."""
+    raw = path.read_bytes()
+    if len(raw) < 33 or raw[:8] != b"\x89PNG\r\n\x1a\n":
+        raise ValueError(f"Keine gueltige PNG-Datei: {path}")
+    pos = 8
+    width = height = bit_depth = color_type = 0
+    idat_parts: list[bytes] = []
+    while pos + 12 <= len(raw):
+        length = struct.unpack(">I", raw[pos : pos + 4])[0]
+        ctype = raw[pos + 4 : pos + 8]
+        cdata = raw[pos + 8 : pos + 8 + length]
+        pos += 12 + length
+        if ctype == b"IHDR":
+            width, height, bit_depth, color_type, _comp, _filt, interlace = struct.unpack(">IIBBBBB", cdata[:13])
+            if bit_depth != 8 or interlace != 0:
+                raise ValueError(f"Nur nicht-interlaced 8-Bit-PNG unterstuetzt: {path} (bit={bit_depth}, interlace={interlace})")
+        elif ctype == b"IDAT":
+            idat_parts.append(cdata)
+        elif ctype == b"IEND":
+            break
+
+    bpp_map = {0: 1, 2: 3, 4: 2, 6: 4}
+    if color_type not in bpp_map or width <= 0 or height <= 0:
+        raise ValueError(f"Nicht unterstuetzter PNG-Farbtyp {color_type} in {path}")
+    bpp = bpp_map[color_type]
+    ch = min(max(0, channel), bpp - 1)
+    if color_type == 4 and channel == 3:
+        ch = 1
+
+    inflated = zlib.decompress(b"".join(idat_parts))
+    stride = width * bpp
+    prev = bytearray(stride)
+    out = bytearray(width * height)
+    src_off = 0
+
+    for y in range(height):
+        ftype = inflated[src_off]
+        src_off += 1
+        row = bytearray(inflated[src_off : src_off + stride])
+        src_off += stride
+
+        if ftype == 1:  # Sub
+            for i in range(bpp, stride):
+                row[i] = (row[i] + row[i - bpp]) & 0xFF
+        elif ftype == 2:  # Up
+            for i in range(stride):
+                row[i] = (row[i] + prev[i]) & 0xFF
+        elif ftype == 3:  # Average
+            for i in range(stride):
+                a = row[i - bpp] if i >= bpp else 0
+                row[i] = (row[i] + ((a + prev[i]) >> 1)) & 0xFF
+        elif ftype == 4:  # Paeth
+            for i in range(stride):
+                a = row[i - bpp] if i >= bpp else 0
+                b = prev[i]
+                c = prev[i - bpp] if i >= bpp else 0
+                row[i] = (row[i] + _paeth_predictor(a, b, c)) & 0xFF
+        elif ftype != 0:
+            raise ValueError(f"Unbekannter PNG-Filtertyp {ftype} in {path}")
+
+        row_base = y * width
+        if bpp == 1:
+            out[row_base : row_base + width] = row
+        else:
+            out[row_base : row_base + width] = row[ch::bpp]
+        prev = row
+
+    return width, height, out
+
+
+def _png_chunk(ctype: bytes, data: bytes) -> bytes:
+    crc = zlib.crc32(ctype)
+    crc = zlib.crc32(data, crc) & 0xFFFFFFFF
+    return struct.pack(">I", len(data)) + ctype + data + struct.pack(">I", crc)
+
+
+def _write_rgb_png(path: pathlib.Path, width: int, height: int, rgb: bytearray) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    ihdr = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
+    raw = bytearray((width * 3 + 1) * height)
+    stride = width * 3
+    dst = 0
+    src = 0
+    for _ in range(height):
+        raw[dst] = 0  # Filter None
+        dst += 1
+        raw[dst : dst + stride] = rgb[src : src + stride]
+        dst += stride
+        src += stride
+    compressed = zlib.compress(bytes(raw), level=6)
+    png_bytes = b"\x89PNG\r\n\x1a\n" + _png_chunk(b"IHDR", ihdr) + _png_chunk(b"IDAT", compressed) + _png_chunk(b"IEND", b"")
+    path.write_bytes(png_bytes)
+
+
+def bake_normal_png_from_height(
+    src_png: pathlib.Path,
+    channel: int,
+    strength: float,
+    dst_png: pathlib.Path,
+) -> pathlib.Path:
+    """Bakes a seamless tangent-space DirectX normal map PNG from a height channel via wrapped 3x3 Sobel."""
+    sig = f"sobel-v1:{sha256_file(src_png)}:ch={channel}:s={strength:.4f}"
+    sig_file = dst_png.with_suffix(".sig")
+    if dst_png.is_file() and sig_file.is_file() and sig_file.read_text(encoding="ascii", errors="ignore").strip() == sig:
+        return dst_png
+
+    w, h, heights = _decode_png_channel(src_png, channel)
+    rgb = bytearray(w * h * 3)
+    scale = float(strength) / (8.0 * 255.0)
+    sqrt_fn = math.sqrt
+
+    for y in range(h):
+        ym = ((y - 1) % h) * w
+        y0 = y * w
+        yp = ((y + 1) % h) * w
+        row_out = y0 * 3
+        for x in range(w):
+            xm = (x - 1) % w
+            xp = (x + 1) % w
+            tl = heights[ym + xm]
+            tc = heights[ym + x]
+            tr = heights[ym + xp]
+            ml = heights[y0 + xm]
+            mr = heights[y0 + xp]
+            bl = heights[yp + xm]
+            bc = heights[yp + x]
+            br = heights[yp + xp]
+
+            dx = ((tr + (mr << 1) + br) - (tl + (ml << 1) + bl)) * scale
+            dy = ((bl + (bc << 1) + br) - (tl + (tc << 1) + tr)) * scale
+            nx = -dx
+            ny = -dy
+            inv_len = 1.0 / sqrt_fn(nx * nx + ny * ny + 1.0)
+            nx *= inv_len
+            ny *= inv_len
+            nz = inv_len
+
+            o = row_out + x * 3
+            rgb[o] = max(0, min(255, int(nx * 127.5 + 128.0)))
+            rgb[o + 1] = max(0, min(255, int(ny * 127.5 + 128.0)))
+            rgb[o + 2] = max(0, min(255, int(nz * 127.5 + 128.0)))
+
+    _write_rgb_png(dst_png, w, h, rgb)
+    sig_file.write_text(sig, encoding="ascii")
+    return dst_png
 
 
 def hash_inputs(paths: list[pathlib.Path], options: dict[str, Any]) -> str:
@@ -131,10 +307,11 @@ def ue_import_texture(
     green_flipped: bool,
     state: dict[str, str],
     force: bool,
+    clamp_address: bool = False,
 ) -> tuple[Any, bool]:
     name = asset_name_from_file(src_file.name)
     obj_path = f"{dest_path}/{name}"
-    sig = hash_inputs([src_file], {"role": role, "green_flipped": green_flipped, "dest": dest_path})
+    sig = hash_inputs([src_file], {"role": role, "green_flipped": green_flipped, "clamp": clamp_address, "dest": dest_path})
     if not force and state.get(obj_path) == sig and unreal.EditorAssetLibrary.does_asset_exist(obj_path):
         return unreal.EditorAssetLibrary.load_asset(obj_path), False
 
@@ -160,6 +337,9 @@ def ue_import_texture(
         else:
             tex.set_editor_property("srgb", True)
             tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_DEFAULT)
+        if clamp_address:
+            tex.set_editor_property("address_x", unreal.TextureAddress.TA_CLAMP)
+            tex.set_editor_property("address_y", unreal.TextureAddress.TA_CLAMP)
         unreal.EditorAssetLibrary.save_loaded_asset(tex, only_if_is_dirty=False)
         state[obj_path] = sig
     return tex, True
@@ -311,7 +491,7 @@ def ue_import_static_mesh(
     return mesh, True
 
 
-MASTER_GRAPH_VERSION = "v3-channels-ism-bump-defaulttex"
+MASTER_GRAPH_VERSION = "v5-baked-normalmaps-no-ddx-roughoff"
 
 
 def _ue_connect(mel: Any, src_expr: Any, src_pin: str, dst_expr: Any, dst_pin: str, errors: list[str], label: str) -> None:
@@ -324,47 +504,40 @@ def _ue_connect_prop(mel: Any, src_expr: Any, src_pin: str, prop: Any, errors: l
         errors.append(f"Materialausgang fehlgeschlagen: {label} ({src_pin} -> {prop})")
 
 
-def _ue_build_height_to_normal(
+def _ue_scale_tangent_normal(
     mel: Any,
     mat: Any,
-    height_expr: Any,
-    height_pin: str,
-    scale_expr: Any,
+    normal_tex_expr: Any,
+    strength_expr: Any,
     base_x: int,
     base_y: int,
     errors: list[str],
     label: str,
 ) -> Any:
-    """Derives a tangent-space normal from a scalar height channel via standard DDX/DDY expressions."""
-    ddx = mel.create_material_expression(mat, unreal.MaterialExpressionDDX, base_x, base_y)
-    ddy = mel.create_material_expression(mat, unreal.MaterialExpressionDDY, base_x, base_y + 110)
-    _ue_connect(mel, height_expr, height_pin, ddx, "Value", errors, f"{label}.ddx")
-    _ue_connect(mel, height_expr, height_pin, ddy, "Value", errors, f"{label}.ddy")
+    """Scales XY of a real tangent-space TC_NORMALMAP sample cleanly without screen-space derivatives."""
+    mask_rg = mel.create_material_expression(mat, unreal.MaterialExpressionComponentMask, base_x, base_y)
+    mask_rg.set_editor_property("r", True)
+    mask_rg.set_editor_property("g", True)
+    mask_rg.set_editor_property("b", False)
+    mask_rg.set_editor_property("a", False)
+    _ue_connect(mel, normal_tex_expr, "RGB", mask_rg, "", errors, f"{label}.maskRG")
 
-    neg_one = mel.create_material_expression(mat, unreal.MaterialExpressionConstant, base_x, base_y + 220)
-    neg_one.set_editor_property("r", -1.0)
-    neg_scale = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, base_x + 160, base_y + 180)
-    _ue_connect(mel, scale_expr, "", neg_scale, "A", errors, f"{label}.negScaleA")
-    _ue_connect(mel, neg_one, "", neg_scale, "B", errors, f"{label}.negScaleB")
+    mask_b = mel.create_material_expression(mat, unreal.MaterialExpressionComponentMask, base_x, base_y + 120)
+    mask_b.set_editor_property("r", False)
+    mask_b.set_editor_property("g", False)
+    mask_b.set_editor_property("b", True)
+    mask_b.set_editor_property("a", False)
+    _ue_connect(mel, normal_tex_expr, "RGB", mask_b, "", errors, f"{label}.maskB")
 
-    nx = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, base_x + 320, base_y)
-    ny = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, base_x + 320, base_y + 110)
-    _ue_connect(mel, ddx, "", nx, "A", errors, f"{label}.nxA")
-    _ue_connect(mel, neg_scale, "", nx, "B", errors, f"{label}.nxB")
-    _ue_connect(mel, ddy, "", ny, "A", errors, f"{label}.nyA")
-    _ue_connect(mel, neg_scale, "", ny, "B", errors, f"{label}.nyB")
+    scaled_rg = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, base_x + 200, base_y)
+    _ue_connect(mel, mask_rg, "", scaled_rg, "A", errors, f"{label}.scaledRGA")
+    _ue_connect(mel, strength_expr, "", scaled_rg, "B", errors, f"{label}.scaledRGB")
 
-    xy = mel.create_material_expression(mat, unreal.MaterialExpressionAppendVector, base_x + 480, base_y + 30)
-    _ue_connect(mel, nx, "", xy, "A", errors, f"{label}.xyA")
-    _ue_connect(mel, ny, "", xy, "B", errors, f"{label}.xyB")
+    xyz = mel.create_material_expression(mat, unreal.MaterialExpressionAppendVector, base_x + 400, base_y + 40)
+    _ue_connect(mel, scaled_rg, "", xyz, "A", errors, f"{label}.xyzA")
+    _ue_connect(mel, mask_b, "", xyz, "B", errors, f"{label}.xyzB")
 
-    one_z = mel.create_material_expression(mat, unreal.MaterialExpressionConstant, base_x + 480, base_y + 160)
-    one_z.set_editor_property("r", 1.0)
-    xyz = mel.create_material_expression(mat, unreal.MaterialExpressionAppendVector, base_x + 640, base_y + 60)
-    _ue_connect(mel, xy, "", xyz, "A", errors, f"{label}.xyzA")
-    _ue_connect(mel, one_z, "", xyz, "B", errors, f"{label}.xyzB")
-
-    norm = mel.create_material_expression(mat, unreal.MaterialExpressionNormalize, base_x + 800, base_y + 60)
+    norm = mel.create_material_expression(mat, unreal.MaterialExpressionNormalize, base_x + 580, base_y + 40)
     _ue_connect(mel, xyz, "", norm, "VectorInput", errors, f"{label}.norm")
     return norm
 
@@ -464,10 +637,16 @@ def ue_ensure_world_master_material(
         metal.set_editor_property("default_value", 0.0)
         _ue_connect_prop(mel, metal, "", unreal.MaterialProperty.MP_METALLIC, errors, f"{master_name}.Metallic")
 
-        bump_scale = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -960, 260)
-        bump_scale.set_editor_property("parameter_name", "BumpScale")
-        bump_scale.set_editor_property("default_value", 18.0)
-        norm = _ue_build_height_to_normal(mel, mat, map_tex, "B", bump_scale, -680, 180, errors, master_name)
+        norm_tex = mel.create_material_expression(mat, unreal.MaterialExpressionTextureSampleParameter2D, -960, 220)
+        norm_tex.set_editor_property("parameter_name", "NormalTex")
+        norm_tex.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL)
+        if default_textures and default_textures.get("normal") is not None:
+            norm_tex.set_editor_property("texture", default_textures["normal"])
+
+        bump_scale = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -960, 420)
+        bump_scale.set_editor_property("parameter_name", "NormalStrength")
+        bump_scale.set_editor_property("default_value", 1.0)
+        norm = _ue_scale_tangent_normal(mel, mat, norm_tex, bump_scale, -680, 220, errors, master_name)
         _ue_connect_prop(mel, norm, "", unreal.MaterialProperty.MP_NORMAL, errors, f"{master_name}.Normal")
 
         emissive_scale = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -640, -80)
@@ -519,34 +698,59 @@ def ue_ensure_world_master_material(
         _ue_connect(mel, add_col, "", final_col, "B", errors, f"{master_name}.AddB")
         _ue_connect_prop(mel, final_col, "", unreal.MaterialProperty.MP_BASE_COLOR, errors, f"{master_name}.BaseColor")
 
-        rough_param = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -680, -40)
+        rough_offset = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -980, -40)
+        rough_offset.set_editor_property("parameter_name", "RoughnessOffset")
+        rough_offset.set_editor_property("default_value", 0.0)
+        ctrl_rough_add = mel.create_material_expression(mat, unreal.MaterialExpressionAdd, -760, -40)
+        _ue_connect(mel, ctrl_tex, "G", ctrl_rough_add, "A", errors, f"{master_name}.RoughOffA")
+        _ue_connect(mel, rough_offset, "", ctrl_rough_add, "B", errors, f"{master_name}.RoughOffB")
+        ctrl_rough_clamp = mel.create_material_expression(mat, unreal.MaterialExpressionClamp, -580, -40)
+        _ue_connect(mel, ctrl_rough_add, "", ctrl_rough_clamp, "", errors, f"{master_name}.RoughClamp")
+
+        rough_param = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -580, 40)
         rough_param.set_editor_property("parameter_name", "Roughness")
         rough_param.set_editor_property("default_value", 0.5)
-        use_fixed_rough = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -680, 50)
+        use_fixed_rough = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -580, 120)
         use_fixed_rough.set_editor_property("parameter_name", "UseFixedRoughness")
         use_fixed_rough.set_editor_property("default_value", 0.0)
-        lerp_rough = mel.create_material_expression(mat, unreal.MaterialExpressionLinearInterpolate, -380, 0)
-        _ue_connect(mel, ctrl_tex, "G", lerp_rough, "A", errors, f"{master_name}.RoughA")
+        lerp_rough = mel.create_material_expression(mat, unreal.MaterialExpressionLinearInterpolate, -340, 0)
+        _ue_connect(mel, ctrl_rough_clamp, "", lerp_rough, "A", errors, f"{master_name}.RoughA")
         _ue_connect(mel, rough_param, "", lerp_rough, "B", errors, f"{master_name}.RoughB")
         _ue_connect(mel, use_fixed_rough, "", lerp_rough, "Alpha", errors, f"{master_name}.RoughAlpha")
         _ue_connect_prop(mel, lerp_rough, "", unreal.MaterialProperty.MP_ROUGHNESS, errors, f"{master_name}.Roughness")
 
-        metal_param = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -680, 150)
+        metal_factor = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -980, 190)
+        metal_factor.set_editor_property("parameter_name", "MetalFactor")
+        metal_factor.set_editor_property("default_value", 1.0)
+        ctrl_metal_mul = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, -760, 190)
+        _ue_connect(mel, ctrl_tex, "B", ctrl_metal_mul, "A", errors, f"{master_name}.MetalFacA")
+        _ue_connect(mel, metal_factor, "", ctrl_metal_mul, "B", errors, f"{master_name}.MetalFacB")
+        ctrl_metal_clamp = mel.create_material_expression(mat, unreal.MaterialExpressionClamp, -580, 190)
+        _ue_connect(mel, ctrl_metal_mul, "", ctrl_metal_clamp, "", errors, f"{master_name}.MetalClamp")
+
+        metal_param = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -580, 270)
         metal_param.set_editor_property("parameter_name", "Metallic")
         metal_param.set_editor_property("default_value", 0.0)
-        use_fixed_metal = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -680, 240)
+        use_fixed_metal = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -580, 350)
         use_fixed_metal.set_editor_property("parameter_name", "UseFixedMetallic")
         use_fixed_metal.set_editor_property("default_value", 0.0)
-        lerp_metal = mel.create_material_expression(mat, unreal.MaterialExpressionLinearInterpolate, -380, 180)
-        _ue_connect(mel, ctrl_tex, "B", lerp_metal, "A", errors, f"{master_name}.MetalA")
+        lerp_metal = mel.create_material_expression(mat, unreal.MaterialExpressionLinearInterpolate, -340, 220)
+        _ue_connect(mel, ctrl_metal_clamp, "", lerp_metal, "A", errors, f"{master_name}.MetalA")
         _ue_connect(mel, metal_param, "", lerp_metal, "B", errors, f"{master_name}.MetalB")
         _ue_connect(mel, use_fixed_metal, "", lerp_metal, "Alpha", errors, f"{master_name}.MetalAlpha")
         _ue_connect_prop(mel, lerp_metal, "", unreal.MaterialProperty.MP_METALLIC, errors, f"{master_name}.Metallic")
 
-        bump_scale = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -980, 420)
-        bump_scale.set_editor_property("parameter_name", "BumpScale")
+        norm_tex = mel.create_material_expression(mat, unreal.MaterialExpressionTextureSampleParameter2D, -980, 340)
+        norm_tex.set_editor_property("parameter_name", "NormalTex")
+        norm_tex.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL)
+        if default_textures and default_textures.get("normal") is not None:
+            norm_tex.set_editor_property("texture", default_textures["normal"])
+        _ue_connect(mel, uv_mul, "", norm_tex, "Coordinates", errors, f"{master_name}.NormUV")
+
+        bump_scale = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -980, 540)
+        bump_scale.set_editor_property("parameter_name", "NormalStrength")
         bump_scale.set_editor_property("default_value", 1.0)
-        norm = _ue_build_height_to_normal(mel, mat, ctrl_tex, "R", bump_scale, -680, 380, errors, master_name)
+        norm = _ue_scale_tangent_normal(mel, mat, norm_tex, bump_scale, -680, 380, errors, master_name)
         _ue_connect_prop(mel, norm, "", unreal.MaterialProperty.MP_NORMAL, errors, f"{master_name}.Normal")
 
         emissive_scale = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -640, -180)
@@ -594,10 +798,16 @@ def ue_ensure_world_master_material(
         _ue_connect(mel, em_fac, "", em_col, "B", errors, f"{master_name}.EmColorB")
         _ue_connect_prop(mel, em_col, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR, errors, f"{master_name}.Emissive")
 
-        # Vein relief from T_Wetland.A
-        vein_scale = mel.create_material_expression(mat, unreal.MaterialExpressionConstant, -980, 480)
-        vein_scale.set_editor_property("r", 0.65)
-        norm = _ue_build_height_to_normal(mel, mat, tex_param, "A", vein_scale, -680, 440, errors, master_name)
+        # Vein relief from baked tangent-space TC_NORMALMAP derived from T_Wetland.A
+        norm_tex = mel.create_material_expression(mat, unreal.MaterialExpressionTextureSampleParameter2D, -980, 420)
+        norm_tex.set_editor_property("parameter_name", "NormalTex")
+        norm_tex.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL)
+        if default_textures and default_textures.get("normal") is not None:
+            norm_tex.set_editor_property("texture", default_textures["normal"])
+        vein_scale = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -980, 620)
+        vein_scale.set_editor_property("parameter_name", "NormalStrength")
+        vein_scale.set_editor_property("default_value", 1.0)
+        norm = _ue_scale_tangent_normal(mel, mat, norm_tex, vein_scale, -680, 440, errors, master_name)
         _ue_connect_prop(mel, norm, "", unreal.MaterialProperty.MP_NORMAL, errors, f"{master_name}.Normal")
 
     compile_errs = list(mel.recompile_material(mat) or [])
@@ -615,6 +825,7 @@ def ue_import_world_material_instance(
     dest_path: str,
     masters: dict[str, Any],
     textures_by_rel: dict[str, Any],
+    baked_normals_by_rel: dict[str, Any],
     state: dict[str, str],
     force: bool,
 ) -> tuple[Any, bool]:
@@ -643,30 +854,48 @@ def ue_import_world_material_instance(
 
     if master_key == "photo":
         base_tex = textures_by_rel.get(mat_spec["base"])
-        ctrl_tex = textures_by_rel.get(mat_spec.get("control", ""))
+        ctrl_rel = mat_spec.get("control", "") or mat_spec.get("orm", "")
+        ctrl_tex = textures_by_rel.get(ctrl_rel)
         mel.set_material_instance_texture_parameter_value(inst, "BaseTex", base_tex)
         if ctrl_tex is not None:
             mel.set_material_instance_texture_parameter_value(inst, "ControlTex", ctrl_tex)
+        direct_norm_tex = textures_by_rel.get(mat_spec.get("normal", ""))
+        norm_tex = direct_norm_tex or baked_normals_by_rel.get(ctrl_rel)
+        if norm_tex is not None:
+            mel.set_material_instance_texture_parameter_value(inst, "NormalTex", norm_tex)
         repeat_m = max(0.01, float(mat_spec.get("repeatM", 4.0)))
         mel.set_material_instance_scalar_parameter_value(inst, "UVScale", 4.0 / repeat_m)
         add_rgb = mat_spec.get("addLinear", [0.0, 0.0, 0.0])
         mel.set_material_instance_vector_parameter_value(
             inst, "AddColor", unreal.LinearColor(float(add_rgb[0]), float(add_rgb[1]), float(add_rgb[2]), 1.0)
         )
-        bump_m = float(mat_spec.get("bumpM", 0.01))
-        bump_str = float(mat_spec.get("bumpStrength", 0.54))
-        mel.set_material_instance_scalar_parameter_value(inst, "BumpScale", bump_m * bump_str * 80.0)
+        if direct_norm_tex is not None:
+            normal_strength = 1.0
+        else:
+            bump_m = float(mat_spec.get("bumpM", 0.01))
+            bump_str = float(mat_spec.get("bumpStrength", 0.54))
+            # Scale relative to canonical 0.01m * 0.54 strength used for baked height normal maps.
+            normal_strength = max(0.0, min(2.5, (bump_m * bump_str) / 0.0054))
+        mel.set_material_instance_scalar_parameter_value(inst, "NormalStrength", normal_strength)
         has_fixed_rough = "roughness" in mat_spec
         has_fixed_metal = "metallic" in mat_spec
+        mel.set_material_instance_scalar_parameter_value(inst, "RoughnessOffset", float(mat_spec.get("roughnessOffset", 0.0)))
         mel.set_material_instance_scalar_parameter_value(inst, "UseFixedRoughness", 1.0 if has_fixed_rough else 0.0)
         mel.set_material_instance_scalar_parameter_value(inst, "Roughness", float(mat_spec.get("roughness", 0.5)))
+        mel.set_material_instance_scalar_parameter_value(inst, "MetalFactor", float(mat_spec.get("metalFactor", 1.0)))
         mel.set_material_instance_scalar_parameter_value(inst, "UseFixedMetallic", 1.0 if has_fixed_metal else 0.0)
         mel.set_material_instance_scalar_parameter_value(inst, "Metallic", float(mat_spec.get("metallic", 0.0)))
     elif master_key == "map":
-        map_tex = textures_by_rel.get(mat_spec["map"])
+        map_rel = mat_spec["map"]
+        map_tex = textures_by_rel.get(map_rel)
         mel.set_material_instance_texture_parameter_value(inst, "MapTex", map_tex)
+        norm_tex = baked_normals_by_rel.get(map_rel)
+        if norm_tex is not None:
+            mel.set_material_instance_texture_parameter_value(inst, "NormalTex", norm_tex)
         mel.set_material_instance_scalar_parameter_value(inst, "Metallic", float(mat_spec.get("metallic", 0.0)))
-        mel.set_material_instance_scalar_parameter_value(inst, "BumpScale", 18.0)
+        bump_m = float(mat_spec.get("bumpM", 0.01))
+        bump_str = float(mat_spec.get("bumpStrength", 0.54))
+        mel.set_material_instance_scalar_parameter_value(inst, "NormalStrength", max(0.2, min(2.5, (bump_m * bump_str) / 0.0054)))
     else:
         mel.set_material_instance_scalar_parameter_value(inst, "Roughness", float(mat_spec.get("roughness", 0.5)))
         mel.set_material_instance_scalar_parameter_value(inst, "Metallic", float(mat_spec.get("metallic", 0.0)))
@@ -674,6 +903,209 @@ def ue_import_world_material_instance(
     unreal.EditorAssetLibrary.save_loaded_asset(inst, only_if_is_dirty=False)
     state[obj_path] = sig
     return inst, True
+
+
+def ue_ensure_terrain_ground_material(
+    dest_path: str,
+    mat_name: str,
+    terrain_dir: pathlib.Path,
+    textures_by_rel: dict[str, Any],
+    state: dict[str, str],
+    force: bool,
+) -> tuple[Any, bool, list[str]]:
+    """Builds M_MireGround connecting terrain/cover.hlsl, H_Terrain_cover.png, H_Terrain_bank.png and soil masks."""
+    cover_hlsl_path = terrain_dir / "cover.hlsl"
+    masks_json_path = terrain_dir / "masks.json"
+    if not cover_hlsl_path.is_file():
+        return None, False, [f"{mat_name}: cover.hlsl fehlt unter {terrain_dir}"]
+
+    cover_code = cover_hlsl_path.read_text(encoding="utf-8")
+    masks_meta = load_json(masks_json_path) if masks_json_path.is_file() else {}
+    tints = masks_meta.get("linearTint", {})
+
+    obj_path = f"{dest_path}/{mat_name}"
+    sig = hashlib.sha256(
+        json.dumps({"v": MASTER_GRAPH_VERSION, "kind": "terrain_cover_hlsl", "hlsl": cover_code, "masks": masks_meta}, sort_keys=True).encode("utf-8")
+    ).hexdigest()
+    mel = unreal.MaterialEditingLibrary
+    errors: list[str] = []
+
+    existed = unreal.EditorAssetLibrary.does_asset_exist(obj_path)
+    if existed and not force and state.get(obj_path) == sig:
+        mat = unreal.EditorAssetLibrary.load_asset(obj_path)
+        if mat is not None:
+            mel.set_base_material_usage(mat, unreal.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES, True)
+            compile_errs = list(mel.recompile_material(mat) or [])
+            if compile_errs:
+                errors.extend([f"{mat_name}: {e}" for e in compile_errs])
+        return mat, False, errors
+
+    if existed:
+        mat = unreal.EditorAssetLibrary.load_asset(obj_path)
+        mel.delete_all_material_expressions(mat)
+    else:
+        asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
+        mat = asset_tools.create_asset(mat_name, dest_path, unreal.Material, unreal.MaterialFactoryNew())
+
+    if mat is None:
+        return None, False, [f"{mat_name}: Gelaendematerial konnte nicht erstellt werden"]
+
+    mat.set_editor_property("blend_mode", unreal.BlendMode.BLEND_OPAQUE)
+    mat.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_CLEAR_COAT)
+    mel.set_base_material_usage(mat, unreal.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES, True)
+
+    def _mask_tex(name: str, x: int, y: int) -> Any:
+        node = mel.create_material_expression(mat, unreal.MaterialExpressionTextureSampleParameter2D, x, y)
+        node.set_editor_property("parameter_name", name)
+        node.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_MASKS)
+        tex = textures_by_rel.get(f"terrain/{name}.png")
+        if tex is not None:
+            node.set_editor_property("texture", tex)
+        return node
+
+    # Soil color blend from the 4 linear weight masks (mud, moss, litter, path) + masks.json linearTint.
+    soil_acc = None
+    for idx, (mkey, fallback_rgb) in enumerate((
+        ("mud", [0.42, 0.32, 0.28]),
+        ("moss", [1.05, 1.17, 0.33]),
+        ("litter", [0.84, 0.63, 0.46]),
+        ("path", [0.42, 0.32, 0.28]),
+    )):
+        mnode = _mask_tex(f"H_Terrain_{mkey}", -1480, -680 + idx * 180)
+        rgb = tints.get(mkey, fallback_rgb)
+        cnode = mel.create_material_expression(mat, unreal.MaterialExpressionConstant3Vector, -1240, -680 + idx * 180)
+        cnode.set_editor_property("constant", unreal.LinearColor(float(rgb[0]) * 0.22, float(rgb[1]) * 0.22, float(rgb[2]) * 0.22, 1.0))
+        term = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, -1000, -680 + idx * 180)
+        _ue_connect(mel, mnode, "R", term, "A", errors, f"{mat_name}.{mkey}A")
+        _ue_connect(mel, cnode, "", term, "B", errors, f"{mat_name}.{mkey}B")
+        if soil_acc is None:
+            soil_acc = term
+        else:
+            add_n = mel.create_material_expression(mat, unreal.MaterialExpressionAdd, -760, -680 + idx * 140)
+            _ue_connect(mel, soil_acc, "", add_n, "A", errors, f"{mat_name}.soilAddA{idx}")
+            _ue_connect(mel, term, "", add_n, "B", errors, f"{mat_name}.soilAddB{idx}")
+            soil_acc = add_n
+
+    cover_node = _mask_tex("H_Terrain_cover", -980, 80)
+    bank_node = _mask_tex("H_Terrain_bank", -980, 280)
+
+    # World-space XY UVs for tiled Stone (rockCm = 340 cm) and Moss (mossCm = 72 cm).
+    wpos = mel.create_material_expression(mat, unreal.MaterialExpressionWorldPosition, -1480, 480)
+    wxy = mel.create_material_expression(mat, unreal.MaterialExpressionComponentMask, -1260, 480)
+    wxy.set_editor_property("r", True)
+    wxy.set_editor_property("g", True)
+    wxy.set_editor_property("b", False)
+    wxy.set_editor_property("a", False)
+    _ue_connect(mel, wpos, "", wxy, "", errors, f"{mat_name}.wxy")
+
+    stone_tex_asset = textures_by_rel.get("beschlaege/Stone_C.png") or textures_by_rel.get("fotos/C_Beton.png")
+    if stone_tex_asset is not None:
+        stone_uv = mel.create_material_expression(mat, unreal.MaterialExpressionDivide, -1060, 460)
+        stone_uv.set_editor_property("const_b", float(masks_meta.get("rockCm", 340.0)))
+        _ue_connect(mel, wxy, "", stone_uv, "A", errors, f"{mat_name}.stoneUV")
+        stone_expr = mel.create_material_expression(mat, unreal.MaterialExpressionTextureSampleParameter2D, -820, 460)
+        stone_expr.set_editor_property("parameter_name", "StoneTex")
+        stone_expr.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_COLOR)
+        stone_expr.set_editor_property("texture", stone_tex_asset)
+        _ue_connect(mel, stone_uv, "", stone_expr, "Coordinates", errors, f"{mat_name}.stoneCoords")
+        stone_pin = "RGB"
+    else:
+        stone_expr = mel.create_material_expression(mat, unreal.MaterialExpressionVectorParameter, -820, 460)
+        stone_expr.set_editor_property("parameter_name", "StoneColor")
+        stone_expr.set_editor_property("default_value", unreal.LinearColor(0.32, 0.31, 0.29, 1.0))
+        stone_pin = ""
+
+    moss_expr = mel.create_material_expression(mat, unreal.MaterialExpressionVectorParameter, -820, 680)
+    moss_expr.set_editor_property("parameter_name", "MossColor")
+    moss_expr.set_editor_property("default_value", unreal.LinearColor(0.18, 0.28, 0.08, 1.0))
+
+    # Procedural noise Grain (340 cm) and Blade (39 cm) for cover.hlsl.
+    grain_noise = mel.create_material_expression(mat, unreal.MaterialExpressionNoise, -820, 860)
+    grain_noise.set_editor_property("scale", 1.0 / 340.0)
+    grain_noise.set_editor_property("output_min", 0.0)
+    grain_noise.set_editor_property("output_max", 1.0)
+    _ue_connect(mel, wpos, "", grain_noise, "Position", errors, f"{mat_name}.grainPos")
+
+    blade_noise = mel.create_material_expression(mat, unreal.MaterialExpressionNoise, -820, 1020)
+    blade_noise.set_editor_property("scale", 1.0 / 39.0)
+    blade_noise.set_editor_property("output_min", 0.0)
+    blade_noise.set_editor_property("output_max", 1.0)
+    _ue_connect(mel, wpos, "", blade_noise, "Position", errors, f"{mat_name}.bladePos")
+
+    # Custom HLSL node from terrain/cover.hlsl
+    custom = mel.create_material_expression(mat, unreal.MaterialExpressionCustom, -360, 140)
+    custom.set_editor_property("description", "TerrainCoverHLSL")
+    custom.set_editor_property("code", cover_code)
+    custom.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+
+    in_names = ["Soil", "Cover", "Stone", "Moss", "Grain", "Blade", "Bank"]
+    custom_inputs = []
+    for in_name in in_names:
+        ci = unreal.CustomInput()
+        ci.set_editor_property("input_name", in_name)
+        custom_inputs.append(ci)
+    custom.set_editor_property("inputs", custom_inputs)
+
+    custom_outputs = []
+    for out_name in ("Roughness", "Specular", "Coat"):
+        co = unreal.CustomOutput()
+        co.set_editor_property("output_name", out_name)
+        co.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT1)
+        custom_outputs.append(co)
+    custom.set_editor_property("additional_outputs", custom_outputs)
+
+    _ue_connect(mel, soil_acc, "", custom, "Soil", errors, f"{mat_name}.inSoil")
+    _ue_connect(mel, cover_node, "RGB", custom, "Cover", errors, f"{mat_name}.inCover")
+    _ue_connect(mel, stone_expr, stone_pin, custom, "Stone", errors, f"{mat_name}.inStone")
+    _ue_connect(mel, moss_expr, "", custom, "Moss", errors, f"{mat_name}.inMoss")
+    _ue_connect(mel, grain_noise, "", custom, "Grain", errors, f"{mat_name}.inGrain")
+    _ue_connect(mel, blade_noise, "", custom, "Blade", errors, f"{mat_name}.inBlade")
+    _ue_connect(mel, bank_node, "R", custom, "Bank", errors, f"{mat_name}.inBank")
+
+    _ue_connect_prop(mel, custom, "return", unreal.MaterialProperty.MP_BASE_COLOR, errors, f"{mat_name}.BaseColor")
+    _ue_connect_prop(mel, custom, "Roughness", unreal.MaterialProperty.MP_ROUGHNESS, errors, f"{mat_name}.Roughness")
+    _ue_connect_prop(mel, custom, "Specular", unreal.MaterialProperty.MP_SPECULAR, errors, f"{mat_name}.Specular")
+    _ue_connect_prop(mel, custom, "Coat", unreal.MaterialProperty.MP_CUSTOM_DATA0, errors, f"{mat_name}.Coat")
+
+    compile_errs = list(mel.recompile_material(mat) or [])
+    if compile_errs:
+        errors.extend([f"{mat_name}: {e}" for e in compile_errs])
+    unreal.EditorAssetLibrary.save_loaded_asset(mat, only_if_is_dirty=False)
+    if not errors:
+        state[obj_path] = sig
+    return mat, True, errors
+
+
+def ue_enable_terrain_collision(terrain_scene_json: pathlib.Path, dest_meshes: str) -> tuple[int, list[str]]:
+    """Enables CTF_USE_COMPLEX_AS_SIMPLE on every useUCX terrain ground tile (matching terrain_install.py::enable_collision)."""
+    if not IN_UNREAL or not terrain_scene_json.is_file():
+        return 0, []
+    doc = load_json(terrain_scene_json)
+    enabled = 0
+    errors: list[str] = []
+    flag = unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE
+    for row in doc.get("instances", []):
+        if not row.get("useUCX"):
+            continue
+        mesh_name = str(row.get("mesh", ""))
+        if not mesh_name:
+            continue
+        asset = unreal.EditorAssetLibrary.load_asset(f"{dest_meshes}/{mesh_name}")
+        if asset is None:
+            errors.append(f"Terrain-Kollision: Mesh fehlt ({mesh_name})")
+            continue
+        body = asset.get_editor_property("body_setup")
+        if body is None:
+            errors.append(f"Terrain-Kollision: body_setup fehlt ({mesh_name})")
+            continue
+        if body.get_editor_property("collision_trace_flag") != flag:
+            body.set_editor_property("collision_trace_flag", flag)
+            if body.get_editor_property("collision_trace_flag") != flag:
+                errors.append(f"Terrain-Kollision: CTF_USE_COMPLEX_AS_SIMPLE nicht uebernommen ({mesh_name})")
+                continue
+            unreal.EditorAssetLibrary.save_loaded_asset(asset, only_if_is_dirty=False)
+        enabled += 1
+    return enabled, errors
 
 
 def ue_ensure_beetle_material(
@@ -798,25 +1230,39 @@ def inspect_texture(tex: Any, spec: dict[str, Any], src_file: pathlib.Path, disk
     role = spec["role"]
     expected_srgb = role == "diffuse"
     expected_flip = False if role != "normal" else (not bool(spec.get("greenChannelAlreadyFlipped", False)))
+    soll_w, soll_h = read_png_size(src_file)
     if not IN_UNREAL or tex is None:
         return {
             "asset": asset_name_from_file(src_file.name),
             "role": role,
             "source_bytes": src_file.stat().st_size if src_file.is_file() else 0,
+            "size_soll": [soll_w, soll_h],
             "expected_srgb": expected_srgb,
             "expected_flip_green": expected_flip,
             "status": "DRY_RUN" if not IN_UNREAL else "FAIL_MISSING",
         }
     actual_srgb = bool(tex.get_editor_property("srgb"))
     actual_flip = bool(tex.get_editor_property("flip_green_channel"))
-    size_x = int(tex.blueprint_get_size_x())
-    size_y = int(tex.blueprint_get_size_y())
-    ok = (actual_srgb == expected_srgb) and (role != "normal" or actual_flip == expected_flip) and size_x > 0 and size_y > 0
+    # Read real imported source size (blueprint_get_size_x can return 32 during async DDC streaming in commandlet mode).
+    size_x = 0
+    size_y = 0
+    try:
+        imp_size = tex.get_editor_property("imported_size")
+        size_x = int(getattr(imp_size, "x", 0))
+        size_y = int(getattr(imp_size, "y", 0))
+    except Exception:
+        pass
+    if size_x <= 0 or size_y <= 0:
+        size_x = int(tex.blueprint_get_size_x())
+        size_y = int(tex.blueprint_get_size_y())
+    size_ok = (size_x == soll_w and size_y == soll_h) if (soll_w > 0 and soll_h > 0) else (size_x > 0 and size_y > 0)
+    ok = (actual_srgb == expected_srgb) and (role != "normal" or actual_flip == expected_flip) and size_ok
     return {
         "asset": asset_name_from_file(src_file.name),
         "role": role,
         "source_bytes": src_file.stat().st_size,
         "uasset_bytes": disk_bytes,
+        "size_soll": [soll_w, soll_h],
         "size": [size_x, size_y],
         "expected_srgb": expected_srgb,
         "actual_srgb": actual_srgb,
@@ -1386,7 +1832,7 @@ def merge_world_materials(world_src_dir: pathlib.Path, kits: list[str]) -> dict[
                 for k, v in props.items():
                     if k == "bytes":
                         continue
-                    if k in ("base", "control", "map"):
+                    if k in ("base", "control", "map", "normal", "orm", "mask"):
                         clean[k] = os.path.normpath(os.path.join(kit, str(v))).replace("\\", "/")
                     else:
                         clean[k] = v
@@ -1602,10 +2048,13 @@ def process_world_bundle_entry(
     tex_results: list[dict[str, Any]] = []
     mesh_rows: list[dict[str, Any]] = []
     textures_by_rel: dict[str, Any] = {}
+    baked_normals_by_rel: dict[str, Any] = {}
+    baked_normals_dir = staging_root / "_BakedNormals"
     materials_by_name: dict[str, Any] = {}
 
-    # 1. Shared world textures (deduplicated)
+    # 1. Shared world textures (deduplicated) + baked tangent-space TC_NORMALMAPs from height channels (no DDX/DDY).
     # hochkultur.md:21-22: the 5 T_*.png map files are linear (no sRGB), just like fotos/H_*.png control maps.
+    # gelaende.md: terrain/H_Terrain_height.png is 16-bit for Python height sampling only; terrain masks use TA_CLAMP.
     for tdir in tex_dirs:
         full_dir = src_dir / tdir
         if not full_dir.is_dir():
@@ -1613,38 +2062,93 @@ def process_world_bundle_entry(
             continue
         for png in sorted(full_dir.glob("*.png")):
             rel = f"{tdir}/{png.name}"
-            is_linear_map = png.name.startswith("H_") or (tdir == "hochkultur" and png.name.startswith("T_"))
-            role = "mask_linear" if is_linear_map else "diffuse"
+            if tdir == "terrain" and png.name == "H_Terrain_height.png":
+                # 16-bit heightmap used only by terrain.py height queries, not imported as a GPU texture.
+                continue
+            is_terrain_mask = tdir == "terrain"
+            is_direct_normal = png.name.startswith("N_") or png.name.endswith("_N.png")
+            is_height_control = (not is_terrain_mask) and png.name.startswith("H_")
+            is_hoch_map = tdir == "hochkultur" and png.name.startswith("T_")
+            is_linear_mask = (
+                is_terrain_mask
+                or is_height_control
+                or is_hoch_map
+                or png.name.startswith("ORM_")
+                or png.name.endswith("_ORM.png")
+                or png.name.startswith("Mark")
+                or png.name in ("Seep.png", "Wear.png")
+            )
+            role = "normal" if is_direct_normal else ("mask_linear" if is_linear_mask else "diffuse")
             obj_key = f"{dest_textures}/{asset_name_from_file(png.name)}"
             if obj_key in seen_assets:
                 continue
             seen_assets.add(obj_key)
             tex = None
             if IN_UNREAL:
-                tex, changed = ue_import_texture(png, dest_textures, role, False, state, force)
+                tex, changed = ue_import_texture(
+                    png, dest_textures, role, is_direct_normal, state, force, clamp_address=is_terrain_mask
+                )
                 changed_count += int(changed)
                 if tex is not None:
                     textures_by_rel[rel] = tex
             disk_b = uasset_disk_bytes(project_content_dir, dest_textures, asset_name_from_file(png.name)) if IN_UNREAL else 0
-            tinfo = inspect_texture(tex, {"role": role}, png, disk_b)
+            tinfo = inspect_texture(tex, {"role": role, "greenChannelAlreadyFlipped": is_direct_normal}, png, disk_b)
             if IN_UNREAL and disk_b <= 0:
                 tinfo["status"] = "FAIL_NO_UASSET"
             tex_results.append(tinfo)
             if tinfo["status"] not in ("OK", "DRY_RUN"):
                 mismatches.append(f"Textur {rel}: {tinfo['status']}")
 
-    # 2. Merged shared materials (42 unique materials)
+            # Bake real tangent-space TC_NORMALMAP from height channel (fotos/H_*.png R=0, hochkultur/T_*.png B=2).
+            if is_height_control or is_hoch_map:
+                height_ch = 0 if is_height_control else 2
+                norm_stem = f"N_from_{asset_name_from_file(png.name)}"
+                norm_png = baked_normals_dir / f"{norm_stem}.png"
+                norm_key = f"{dest_textures}/{norm_stem}"
+                if norm_key not in seen_assets:
+                    seen_assets.add(norm_key)
+                    norm_tex = None
+                    if IN_UNREAL:
+                        bake_normal_png_from_height(png, height_ch, 6.0, norm_png)
+                        norm_tex, n_changed = ue_import_texture(norm_png, dest_textures, "normal", True, state, force)
+                        changed_count += int(n_changed)
+                        if norm_tex is not None:
+                            baked_normals_by_rel[rel] = norm_tex
+                    n_bytes = uasset_disk_bytes(project_content_dir, dest_textures, norm_stem) if IN_UNREAL else 0
+                    if IN_UNREAL:
+                        ntinfo = inspect_texture(norm_tex, {"role": "normal", "greenChannelAlreadyFlipped": True}, norm_png, n_bytes)
+                        if n_bytes <= 0:
+                            ntinfo["status"] = "FAIL_NO_UASSET"
+                        tex_results.append(ntinfo)
+                        if ntinfo["status"] not in ("OK", "DRY_RUN"):
+                            mismatches.append(f"Normalentextur {norm_stem}: {ntinfo['status']}")
+
+    # 2. Merged shared materials
     merged_mats = merge_world_materials(src_dir, kits)
     if IN_UNREAL:
         default_color_tex = next(
-            (t for rel, t in sorted(textures_by_rel.items()) if not (pathlib.Path(rel).name.startswith("H_") or rel.startswith("hochkultur/T_"))),
+            (t for rel, t in sorted(textures_by_rel.items()) if not (
+                rel.startswith("terrain/")
+                or pathlib.Path(rel).name.startswith(("H_", "N_", "ORM_", "Mark"))
+                or pathlib.Path(rel).name.endswith(("_N.png", "_ORM.png"))
+                or pathlib.Path(rel).name in ("Seep.png", "Wear.png")
+                or rel.startswith("hochkultur/T_")
+            )),
             None,
         )
         default_mask_tex = next(
-            (t for rel, t in sorted(textures_by_rel.items()) if pathlib.Path(rel).name.startswith("H_") or rel.startswith("hochkultur/T_")),
+            (t for rel, t in sorted(textures_by_rel.items()) if (
+                pathlib.Path(rel).name.startswith(("H_", "ORM_"))
+                or pathlib.Path(rel).name.endswith("_ORM.png")
+                or rel.startswith("hochkultur/T_")
+            )),
             None,
         )
-        default_tex_map = {"color": default_color_tex, "mask": default_mask_tex}
+        default_normal_tex = next(iter(baked_normals_by_rel.values()), None) or next(
+            (t for rel, t in sorted(textures_by_rel.items()) if pathlib.Path(rel).name.startswith("N_") or pathlib.Path(rel).name.endswith("_N.png")),
+            None,
+        )
+        default_tex_map = {"color": default_color_tex, "mask": default_mask_tex, "normal": default_normal_tex}
         masters: dict[str, Any] = {}
         for mkey, mname in (("flat", "M_World_Flat"), ("photo", "M_World_Photo"), ("map", "M_World_Map")):
             mat_asset, m_changed, m_errs = ue_ensure_world_master_material(
@@ -1656,12 +2160,26 @@ def process_world_bundle_entry(
                 mismatches.append(f"Mastermaterial {mname}: keine uasset-Datei geschrieben")
             masters[mkey] = mat_asset
 
+        # Build dedicated M_MireGround from terrain/cover.hlsl + H_Terrain_cover.png if terrain kit is present.
+        terrain_dir = src_dir / "terrain"
+        if "terrain" in kits and (terrain_dir / "cover.hlsl").is_file():
+            tg_mat, tg_changed, tg_errs = ue_ensure_terrain_ground_material(
+                dest_materials, "M_MireGround", terrain_dir, textures_by_rel, state, force
+            )
+            changed_count += int(tg_changed)
+            mismatches.extend(tg_errs)
+            if tg_mat is not None:
+                materials_by_name["M_MireGround"] = tg_mat
+                seen_assets.add(f"{dest_materials}/M_MireGround")
+
         for mname, mspec in sorted(merged_mats.items()):
             obj_key = f"{dest_materials}/{mname}"
             if obj_key in seen_assets:
                 continue
             seen_assets.add(obj_key)
-            inst, changed = ue_import_world_material_instance(mname, mspec, dest_materials, masters, textures_by_rel, state, force)
+            inst, changed = ue_import_world_material_instance(
+                mname, mspec, dest_materials, masters, textures_by_rel, baked_normals_by_rel, state, force
+            )
             changed_count += int(changed)
             if inst is not None:
                 materials_by_name[mname] = inst
@@ -1766,6 +2284,12 @@ def process_world_bundle_entry(
                 mismatches.extend([f"{stem}: {m}" for m in row_mismatches])
             mesh_rows.append(row)
 
+    # 4. Enable CTF_USE_COMPLEX_AS_SIMPLE on all useUCX terrain ground tiles (gelaende.md / terrain_install.py).
+    terrain_coll_count = 0
+    if IN_UNREAL and "terrain" in kits:
+        terrain_coll_count, terrain_coll_errs = ue_enable_terrain_collision(src_dir / "terrain" / "szene.json", dest_meshes)
+        mismatches.extend(terrain_coll_errs)
+
     return {
         "id": entry_id,
         "label": entry["label"],
@@ -1773,6 +2297,7 @@ def process_world_bundle_entry(
         "source": f"{entry['sourceBranch']}@{entry['sourceCommit']}",
         "changed_assets": changed_count,
         "materials_count": len(merged_mats),
+        "terrain_complex_collision_tiles": terrain_coll_count,
         "textures": tex_results,
         "meshes": mesh_rows,
         "mismatches": mismatches,
@@ -1808,7 +2333,9 @@ def process_plant_library_entry(
     tex_results: list[dict[str, Any]] = []
     mesh_rows: list[dict[str, Any]] = []
     wetland_tex = None
+    wetland_norm_tex = None
     wetland_mat = None
+    baked_normals_dir = staging_root / "_BakedNormals"
 
     for tspec in entry.get("textures", []):
         tfile = resolve_staged_file(staging_root, entry_id, tspec["sourceFile"])
@@ -1830,8 +2357,29 @@ def process_plant_library_entry(
         if tinfo["status"] not in ("OK", "DRY_RUN"):
             mismatches.append(f"Textur {tinfo['asset']}: {tinfo['status']}")
 
+        # Bake tangent-space vein normal map from T_Wetland alpha channel (no DDX/DDY).
+        if tspec["role"] == "diffuse":
+            norm_stem = f"N_from_{asset_name_from_file(tfile.name)}"
+            norm_png = baked_normals_dir / f"{norm_stem}.png"
+            norm_key = f"{tspec['destContentPath']}/{norm_stem}"
+            seen_assets.add(norm_key)
+            if IN_UNREAL:
+                bake_normal_png_from_height(tfile, 3, 4.0, norm_png)
+                wetland_norm_tex, n_changed = ue_import_texture(norm_png, tspec["destContentPath"], "normal", True, state, force)
+                changed_count += int(n_changed)
+                n_bytes = uasset_disk_bytes(project_content_dir, tspec["destContentPath"], norm_stem)
+                ntinfo = inspect_texture(wetland_norm_tex, {"role": "normal", "greenChannelAlreadyFlipped": True}, norm_png, n_bytes)
+                if n_bytes <= 0:
+                    ntinfo["status"] = "FAIL_NO_UASSET"
+                tex_results.append(ntinfo)
+                if ntinfo["status"] not in ("OK", "DRY_RUN"):
+                    mismatches.append(f"Normalentextur {norm_stem}: {ntinfo['status']}")
+
     if IN_UNREAL:
-        master, m_changed, m_errs = ue_ensure_world_master_material(dest_mat_path, "M_Wetland_Master", "plant_wetland", state, force)
+        plant_defaults = {"color": wetland_tex, "normal": wetland_norm_tex}
+        master, m_changed, m_errs = ue_ensure_world_master_material(
+            dest_mat_path, "M_Wetland_Master", "plant_wetland", state, force, default_textures=plant_defaults
+        )
         changed_count += int(m_changed)
         mismatches.extend(m_errs)
         inst_path = f"{dest_mat_path}/M_Wetland"
@@ -1848,6 +2396,9 @@ def process_plant_library_entry(
             mel.set_material_instance_parent(wetland_mat, master)
             if wetland_tex is not None:
                 mel.set_material_instance_texture_parameter_value(wetland_mat, "BaseTex", wetland_tex)
+            if wetland_norm_tex is not None:
+                mel.set_material_instance_texture_parameter_value(wetland_mat, "NormalTex", wetland_norm_tex)
+            mel.set_material_instance_scalar_parameter_value(wetland_mat, "NormalStrength", 1.0)
             unreal.EditorAssetLibrary.save_loaded_asset(wetland_mat, only_if_is_dirty=False)
             state[inst_path] = inst_sig
             changed_count += 1
@@ -2035,10 +2586,10 @@ def render_markdown_report(results: list[dict[str, Any]], mode: str) -> str:
                 )
 
         if r.get("textures"):
-            lines.extend(["", "### Texturen", "", "| Datei | Rolle | sRGB Soll / Ist | FlipGreen Soll / Ist | Groesse px | Status |", "| --- | --- | --- | --- | --- | --- |"])
+            lines.extend(["", "### Texturen", "", "| Datei | Rolle | sRGB Soll / Ist | FlipGreen Soll / Ist | Groesse Soll / Ist px | Status |", "| --- | --- | --- | --- | --- | --- |"])
             for t in r["textures"]:
                 lines.append(
-                    f"| `{t['asset']}` | `{t['role']}` | {t['expected_srgb']} / {t.get('actual_srgb', 'n/a')} | {t['expected_flip_green']} / {t.get('actual_flip_green', 'n/a')} | {t.get('size', 'n/a')} | {t['status']} |"
+                    f"| `{t['asset']}` | `{t['role']}` | {t['expected_srgb']} / {t.get('actual_srgb', 'n/a')} | {t['expected_flip_green']} / {t.get('actual_flip_green', 'n/a')} | {t.get('size_soll', 'n/a')} / {t.get('size', 'n/a')} | {t['status']} |"
                 )
 
         if r["mismatches"]:
@@ -2118,7 +2669,7 @@ def stage_entry_from_git(entry: dict[str, Any], repo_root: pathlib.Path, staging
             )
             for line in ls.stdout.splitlines():
                 line = line.strip()
-                if line.endswith(".fbx") or line.endswith("material.json"):
+                if line.endswith((".fbx", "material.json", "cover.hlsl", "masks.json", "szene.json", "water.json")):
                     paths.add(line)
             if meta_dir:
                 paths.add(f"{meta_dir}/messwerte-{kit}.json")

@@ -246,6 +246,9 @@ public:
 	FName GetActiveWeaponDefId(bool bSidearm = false) const;
 	int32 GetActiveMagazineCapacity(int32 FallbackMag = 30, bool bSidearm = false) const;
 	FOutpostComputedStats GetActiveWeaponStats(bool bSidearm = false) const;
+	/** Reads/stores persisted weapon ammo per item InstanceId so ammo survives save/load and weapon swaps. */
+	bool GetItemAmmo(int64 InstanceId, int32& OutMagazine, int32& OutReserve) const;
+	bool SetItemAmmo(int64 InstanceId, int32 Magazine, int32 Reserve, bool bScheduleSave = true);
 
 	/** Storage status for UI notice when solo play continues in-memory on a read-only folder (or network server write fails). */
 	bool WasLastSaveFailed() const { return bLastSaveFailed; }
