@@ -2,13 +2,14 @@
 
 Entwurf vom 1. Januar 2027 für Down Comes Heaven. Die Nummern D01–D30 bezeichnen Baupläne. Nur D12 und D14 haben schon Rezeptnummern. Alle neuen Namen, Werte, Wirkungen und Questzuordnungen sind Vorschläge.
 
-[100 Teile und Tauschplätze](../drohnen/baukasten.md) · [Zwölf Kombinationen](../drohnen/flotte.webp) · [Teiletausch an zwei Bauplänen](../drohnen/tausch.webp) · [Erste Auswahl mit Spare](../drohnen/auswahl.webp)
+[Vier neue Entwürfe und sechs Waffen an der Bauchlafette](../drohnen/hangar.md) · [100 Teile und Tauschplätze](../drohnen/baukasten.md) · [Zwölf Kombinationen](../drohnen/flotte.webp) · [Teiletausch an zwei Bauplänen](../drohnen/tausch.webp) · [Erste Auswahl mit Spare](../drohnen/auswahl.webp)
 
 **Am Tor von Post Relief** dreht eine Wache ihre Runde. Am Kran wartet ein Schlepper, bis seine Kiste festgezurrt ist. Auf dem Rückweg baumelt nur noch das leere Geschirr. Am nächsten Tag übernimmt ein langer Zwölfrotor die Strecke. Dieselbe Maschine erkennt man später an der Werkbank wieder.
 
 - **Früh möglich** ist ein einzelner Kulissenflug, sobald Schießen und Räume stimmen. Patrouillen folgen der Freigabe der Straße. [Lebendige Welt](lebendige-welt.md) bestimmt die Sichtgrenzen.
 - **Nach dem Kern** kommen die Berufe mit den zehn Startrezepten, dann Analyse und die übrigen Rezepte gemäß [Berufe](berufe.md). Die folgenden 30 Baupläne sind ein Vorrat für den Ausbau. Keine Änderung der Startrezepte.
 - **Werkbank vom User entschieden.** „Bauplan wählen und passende Teile tauschen“. Die sechs Favoriten sind Mote, Telltale, Sextant, Watchbill, Towline und Skim. Der User möchte bei fast jedem Anbauteil acht bis zehn eigenständige Formen, bei Front, Antennen und Rotoren jeweils zehn.
+- **Bewaffnete Drohnen** tragen auf Wunsch des Users die eigenen Waffenentwürfe unter dem Rumpf. Die Waffe sitzt mit ihrem Gehäuse an einem gemeinsamen Schwenkarm. Welche Waffen zu welchen Bauplänen passen, ist noch offen.
 - **Reserviert** bleibt die Rettungsdrohne aus I6b mit ihrer großen Serumampulle. Sie ist weder Beute noch Bauplan. Beim Tod parkt der Begleiter, bis Spare wieder steht. Nur die Rettungsdrohne nutzt den Serumablauf. Kein Verkehrsflug darf ihn auslösen.
 
 ## Werkbank

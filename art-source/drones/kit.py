@@ -183,47 +183,48 @@ def catalogue():
     (OUT / "parts.json").write_text(json.dumps(report, indent=2) + "\n")
 
 
-if "parts" in sys.argv:
-    catalogue()
-else:
-    from fleet import fleet, swaps
+if __name__ == "__main__":
+    if "parts" in sys.argv:
+        catalogue()
+    else:
+        from fleet import fleet, swaps
 
-    report = {}
-    comparing = "swaps" in sys.argv
-    targets = swaps if comparing else fleet
-    for name in targets:
-        original, changes = swaps[name] if comparing else (name, {})
-        recipe = fleet[original]
-        reset()
-        extent, shop, az, el, build = recipe
-        reference = None
-        if comparing:
-            # The hull retains its real dimensions when attachments change.
-            build(mount)
-            reference = max(
-                np.ptp([v for _, _, vs, _ in geo.pieces for v in vs], axis=0)
-            )
+        report = {}
+        comparing = "swaps" in sys.argv
+        targets = swaps if comparing else fleet
+        for name in targets:
+            original, changes = swaps[name] if comparing else (name, {})
+            recipe = fleet[original]
             reset()
-        build(
-            lambda code, *args, changes=changes, **params: mount(
-                changes.get(code, code), *args, **params
+            extent, shop, az, el, build = recipe
+            reference = None
+            if comparing:
+                # The hull retains its real dimensions when attachments change.
+                build(mount)
+                reference = max(
+                    np.ptp([v for _, _, vs, _ in geo.pieces for v in vs], axis=0)
+                )
+                reset()
+            build(
+                lambda code, *args, changes=changes, **params: mount(
+                    changes.get(code, code), *args, **params
+                )
             )
+            count = check_rotors()
+            points, report[name] = mesh(name, extent, shop, reference)
+            report[name]["rotors"] = count
+            if "check" in sys.argv:
+                continue
+            shot(
+                scene,
+                points,
+                az,
+                el,
+                name,
+                520 if quick else 1090,
+                298 if quick else 630,
+                3 if quick else 10,
+            )
+        (OUT / ("swaps.json" if comparing else "fleet.json")).write_text(
+            json.dumps(report, indent=2) + "\n"
         )
-        count = check_rotors()
-        points, report[name] = mesh(name, extent, shop, reference)
-        report[name]["rotors"] = count
-        if "check" in sys.argv:
-            continue
-        shot(
-            scene,
-            points,
-            az,
-            el,
-            name,
-            520 if quick else 1090,
-            298 if quick else 630,
-            3 if quick else 10,
-        )
-    (OUT / ("swaps.json" if comparing else "fleet.json")).write_text(
-        json.dumps(report, indent=2) + "\n"
-    )
