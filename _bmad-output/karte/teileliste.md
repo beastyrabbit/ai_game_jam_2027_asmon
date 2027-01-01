@@ -99,3 +99,70 @@ Wie im [Baukasten](../concept-art-welt/baukasten.md). Blattfarben, Feuchte, Lich
 | Planetenball mit gleicher Küste wie das Wandbild, Sonnenscheiben, Nebelbank | nach Kamera, 2 Winkelgrößen, 80 × 20 | 1, 2, 24 | Ja | Eigen |
 
 Die Sonne und das Licht sind Effekte auf einfachen Flächen. Die Fernformen werden bei Annäherung gegen die nahen Varianten getauscht. Zwei mögliche Ausgangspunkte aus der freien Vorauswahl sind [Tree Stump 01](https://polyhaven.com/a/tree_stump_01) für Wurzelstöcke und [Rusty Metal Sheet](https://polyhaven.com/a/rusty_metal_sheet) für Blech. Beide sind noch ungeprüft für den konkreten Einsatz.
+
+## Gratitude Road · H4
+
+Die Nahteile kommen zusätzlich zur Fernkulisse. Die Brücke aus Türen gehört zum Bach bei N20, der Bruch am Nordrand bleibt bestehen.
+
+| Teil und Ort | Größe | Anzahl | Kern | Herkunft |
+| --- | --- | --- | --- | --- |
+| Fahrbahnfeld, Randstein, Grabenrohr, Querband | 8 × 6, 2, Ø 3 × 10, 8 × 0,4 | 136, 160, 1, 25 | Nein | Eigen |
+| Straßenbeleuchtung, Cult-Schild und älterer Stein darunter | 6, 2,5, 1,5 | 12, 5, 5 | Nein | Eigen |
+| Kleine Brücke mit zwei Lagern, zwei Trägern, Türen als fehlende Belagstücke | 8 × 10, Träger 10, Tür 1 × 2 | 1 Satz mit 2 Lagern, 2, 10 | Nein | Eigen |
+| Dorfwand, Türrahmen, Dachhälfte und geborstene Fensterbank | 4 × 4, 2,4, 4 × 6, 1,5 | 48, 10, 12, 12 | Nein | Eigen |
+| Fahrbereiter Truck, überwachsener Truck, sechs davon beim alten Konvoi | 9 × 3 × 3,6 | 12, 9 | Nein | Eigen |
+| Kühlgitter, loser Reifen, kaputter Scheinwerfer, Blech | 1,8, 1,2, 0,4, 2 | 8, 16, 12, 22 | Nein | Frei möglich |
+| Funkgerät im ersten Truck, heiße Spule, leuchtende Fruchtgruppe, Eihaufen | 0,4, 0,5, 0,8, 3 | 1, 1, 7, 8 | Nein | Eigen |
+| Goldschirm, abgebrochener Stamm, Segelstaude, Hängeast mit Laub | 16–32, 8, 4, 6 | 310, 35, 155, 80 | Nein | Eigen |
+| Rosette, Blasenbusch, Moos, Lianenvorhang, Wurzelbogen | 1, 0,8, 0,5, 6, 5 | 330, 160, 420, 105, 85 | Nein | Eigen |
+| Böschungsfels, Kiesgruppe, Wurzelstock | 3–9, 0,7, 2 | 96, 180, 34 | Nein | Frei möglich |
+
+## The Restful Mire · H5
+
+| Teil und Ort | Größe | Anzahl | Kern | Herkunft |
+| --- | --- | --- | --- | --- |
+| Goldschirm auf Stelzen, kahler Stamm, Astgabel, Wurzelbogen | 12–27, 8, 4, 6 | 540, 62, 120, 330 | Nein | Eigen |
+| Nahteile am toten Baum, Rindenplatte und Wurzeltunnel | 6 × 3, 5 × 5 frei | 26, 3 | Nein | Eigen |
+| Rote Segelstaude, türkise Rosette, violetter Blasenbusch | 4–8, 1,2, 0,9 | 300, 540, 355 | Nein | Eigen |
+| Heilmoos, Leuchtpilz, Schilfbüschel, hängende Faser | 0,3, 0,6, 1,8, 3 | 510, 90, 430, 140 | Nein | Eigen |
+| Schlamminsel, Uferkante, flacher Trittstein, Fels, Geröll | 8, 6, 1,4, 4, 0,6 | 95, 160, 85, 72, 140 | Nein | Frei möglich |
+| Stegfeld, Stütze, Weglampe, Stiefelpaar, stiller Wasserspiegel | 5 × 4, 2, 1,6, 0,4, Ø 16 | 18, 36, 6, 1, 1 | Nein | Eigen |
+| Versunkenes Beet, Gartenbogen, gekippte Rippe und Lichtstein | 4 × 6, 7, 5, 0,6 | 24, 6, 18, 15 | Nein | Eigen |
+| Versunkener Truck, Handschuhe am Lenkrad, Einspritzdüse | 9, 0,3, 0,4 | 1, 2, 1 | Nein | Eigen |
+| Motor, Winde, Kette, Haken und Fangbehälter | 3, 2, 6, 0,4, 0,6 | 1, 1, 3, 3, 1 | Nein | Eigen |
+| Hütte aus Dorfteilen, Stuhl, Mantel, Buch und Stift | 5 × 5, 1, 1,3, 0,3, 0,15 | je 1 | Nein | Eigen |
+
+## Mount Courtesy · H6
+
+| Teil und Ort | Größe | Anzahl | Kern | Herkunft |
+| --- | --- | --- | --- | --- |
+| Terrassenfels, Steilhangstück, Schuttgruppe, Steinbruchblock | 4–12, 15 × 8, 1, 2 | 180, 42, 220, 32 | Nein | Frei möglich |
+| Goldschirm, Segelstaude, Wurzelbogen, Ranke | 9–21, 4, 5, 3 | 185, 140, 66, 75 | Nein | Eigen |
+| Rosette, Blasenbusch, Moos, Schilf am Fuß | 0,4–1,5 | 220, 110, 340, 70 | Nein | Eigen |
+| Mauer aus geschichteten Steinen, Schießscharte, Lagerzugang | 4 × 3, 2 × 1, 6 × 5 | 56, 12, 2 | Nein | Eigen |
+| Hütte des klugen Volks, Kochstelle, Rauchpfanne, Vorratskorb und Sitz | 6 × 5, 3, 1, 0,8, 0,6 | 8, 1, 3, 14, 14 | Nein | Eigen |
+| Trommel, Schnitzfigur mit Zusatzrad, offener Käfig, Obstschale | 2, 0,3, 3 × 3, 0,4 | 3, 5, 1, 1 | Nein | Eigen |
+| Grabstein mit getrenntem Zeichen, glatter Ersatzstein | 1,2, 0,8 | 24, 12 | Nein | Eigen |
+| Wachturm aus Gerüstfeldern, Sockelgeschütz, Drahtrolle und Zugseil | 12, 3, 1, 15 | 1, 1, 4, 4 | Nein | Eigen |
+| Stollenrahmen, Felsgang, vermauerter Durchbruch, Lichtgangfeld | 6 × 5, 6 × 6 × 6, 5 × 4, 4 × 4 | 18, 21, 1, 9 | Nein | Eigen |
+| Klarerz, Kupferader, Eisenbrocken | 0,8–1,6 | 3, 8, 8 | Nein | Eigen |
+
+## Spätere Ergänzungen in den Kerngebieten
+
+| Gebiet und Teil | Größe | Anzahl | Kern | Herkunft |
+| --- | --- | --- | --- | --- |
+| Soft Landing und Zufahrt · Kamerastativ, Werbehorn und Sender | 1,6, 1,5, 0,5 | je 1 | Nein | Eigen |
+| Post Relief · Torleitung, unversehrte Stromquelle und Anschluss | 4, 2, 1 | 25, 1, 1 | Nein | Eigen |
+| Post Relief · Pumpe, Fettdose, Bank, Becher, Tank, Feldfunk | 2, 0,3, 2, 0,1, 3, 0,5 | 1, 2, 1, 3, 1, 1 | Nein | Frei möglich |
+| Post Relief · Instrument, Schrifttafel, Transportkiste, Markenbox, Aushang | 0,8, 1, 1,2, 0,6, 2 | 1, 1, 3, 1, 2 | Nein | Eigen |
+| Post Relief · Markenpaar, Brief, Gesuch, Plakat, Zettel, Schreibzeug | 0,1–1,5 | 8, 9, 3, 8, 3, 3 | Nein | Eigen |
+| Post Relief · Fleischstück, Krümelspur, Ration, Pfirsichdose, Löffel | 0,1–0,4 | 6, 10, 12, 1, 1 | Nein | Eigen |
+| Post Relief · Zielscheibe, Klappfuß, Bestenliste, Kamerarahmen | 0,8, 1,2, 2, 1 | 30, 30, 1, 1 | Nein | Eigen |
+| Post Relief · Drehring, Sternendecke, Brettersperre, hohes Bett | Ø 2, 6 × 6, 4 × 4, 3 × 0,8 | 3, 1, 1, 1 | Nein | Eigen |
+| Post Relief · Grabungsfleck, langer Löffel, kleiner Schuh, Schlüssel und Tür | 2, 0,6, 0,2, 0,15, 4 × 4 | 3, 1, 1, 1, 1 | Nein | Eigen |
+| Post Relief · Eisen, Kupfer, Ofen, Attrappe, Schredder und Öldose | 1, 1, 2, 1,8, 3, 0,3 | 5, 4, 1, 1, 1, 1 | Nein | Eigen |
+| Post Relief · zusätzliche Wachtürme, Sockel, Sandsack, Beschriftung | 12, 3, 0,8, 2 | 2, 2, 35, 3 | Nein | Eigen |
+| Under Relief · Brutbeet, tiefer Brückenbogen, Geländer, Ei in Seitennische | 4 × 6, 6 × 5, 5 × 1, 1,5 | 12, 8, 16, 1 | Nein | Eigen |
+| Alle Wege · Versorgungskiste mit Fallschirm, Gebetsblatt, Patronen, kleiner Schrein | 1,2, Ø 6, 0,2, 0,1, 1,5 | 1, 1, 4, 3, 3 | Nein | Eigen |
+
+Für A3 bis A6 Truck, Kisten, Wandranken, Turm mit Seilen und Sperrschild aus diesen Reihen nehmen. Die wechselnden Aufträge W1–W6 und Ereignisse E1–E8 verwenden die aufgelisteten Formen. Suchteile wie das einzelne Ei, Kerzen, Plakate oder die heiße Spule brauchen nur eine zusätzliche Platzierung oder einen schaltbaren Zustand.

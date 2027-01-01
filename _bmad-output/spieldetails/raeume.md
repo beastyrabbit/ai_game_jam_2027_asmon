@@ -32,7 +32,7 @@ Der [Grundriss](../karte/kern.svg) folgt den grauen Räumen auf jam/welt (aecf99
 
 ## Outpost: Aufbau und große Welle
 
-Vom Nordtor bis zur Südmauer sind es 154 m Luftlinie, zu Fuß außen rund 40 Sekunden. Am Anfang versperren zwei herausnehmbare Tore Ost- und Südausgang der Hofhalle. Nach H2 öffnen beide für die Reparaturen. Die Außenmauer hat eigene Tore. Der Vorposten bekommt die [zentrale Stellung](../concept-art-welt/07-zentrale-stellung.webp), nach dem Boss wandert die Verteidigung hinaus. Im [vollen Hof](../concept-art-welt/10-dichter-hof.webp) steht unter der Spindel der Kartentisch. Vier Meter Wegbreite frei lassen.
+Zwischen Nord- und Südmauer liegen 154 m. Vom Nordtor über den Schrein zur Bresche sind es zu Fuß rund 44 Sekunden. Am Anfang versperren zwei herausnehmbare Tore Ost- und Südausgang der Hofhalle. Nach H2 öffnen beide für die Reparaturen. Die Außenmauer hat eigene Tore. Der Vorposten bekommt die [zentrale Stellung](../concept-art-welt/07-zentrale-stellung.webp), nach dem Boss wandert die Verteidigung hinaus. Im [vollen Hof](../concept-art-welt/10-dichter-hof.webp) steht unter der Spindel der Kartentisch. Vier Meter Wegbreite frei lassen.
 
 | Ort | Aufbau (H2b) | Große Welle (H7) |
 | --- | --- | --- |
@@ -40,11 +40,11 @@ Vom Nordtor bis zur Südmauer sind es 154 m Luftlinie, zu Fuß außen rund 40 Se
 | **Ostmauer** | Altes Geschütz | Zweiter Ansturm. Das reparierte Geschütz hält ihn fast allein |
 | **Uhrturm im Osthof** | 42 m östlich und 12 m nördlich der Hofmitte. Wartungsleiter zur Uhr, vier Zifferblätter, Spitze auf 68 m. Vom Umgang sieht man alle drei Fronten | Schlägt vor jedem Ansturm: einmal Tor, zweimal Osten, dreimal Süden |
 | **Schrein am Hof** | Lautsprecher 2 | Ovid übergibt Patience, die Musik setzt ein |
-| **Südmauer hinter der Ruine** | Lautsprecher 3. Hier lernt man den Ort kennen | Calder hält sie außer Sicht. Die Uhr schlägt dreimal, dann hört man sein Gewehr. Letzter Ansturm mit Patience |
+| **Südmauer hinter der Ruine** | Lautsprecher 3. Hier lernt man den Ort kennen | Calder hält sie außer Sicht. Am Südausgang schlägt die Uhr dreimal. Calders Gewehr verstummt hinter der Deckung. Letzter Ansturm mit Patience |
 
 - Ansturm 1 am Tor: Läufer und Spucker, aus dem Urwald erste Schützen.
 - Ansturm 2: Tor und Osten zugleich, mit Hirten.
-- Ansturm 3: Masse für Patience, erst am Tor, dann an der Südmauer.
+- Ansturm 3: Die Masse vom Nordtor erreicht den Hof. Nach der ersten Salve mit Patience geht es zum Südausgang. Ab hier bleiben 44 m zur Südmauer, 8,5 Sekunden bei normalem Lauftempo. [Ablauf und Wege](../karte/karte.md#große-welle).
 - Die Gegner laufen erkennbar auf die Halle des Porters zu, nicht auf die Soldaten. Das bestätigt später Hobdays Satz in H8-01.
 
 ## Nest

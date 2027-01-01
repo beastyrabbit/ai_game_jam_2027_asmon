@@ -559,8 +559,8 @@
 <polyline points="337.753,837.469 332,848 326.247,837.469" stroke="#80d9ff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
 <polyline points="472,1184 516,1456" stroke="#80d9ff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="9 7"/>
 <polyline points="519.998,1444.69 516,1456 508.639,1446.52" stroke="#80d9ff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-<polyline points="320,764 384,812 604,880 604,1100 560,1100 532,1120 504,1148 472,1168 472,1356" stroke="#f5ecd4" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="8 6"/>
-<polyline points="477.753,1345.47 472,1356 466.247,1345.47" stroke="#f5ecd4" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="320,748 384,812 604,880 604,1100 560,1100 528,1100 528,1124 504,1148 472,1168 472,1364" stroke="#f5ecd4" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="8 6"/>
+<polyline points="477.753,1353.47 472,1364 466.247,1353.47" stroke="#f5ecd4" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
 <polyline points="580,1100 608,1100 640,1076" stroke="#ffd077" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
 <polyline points="628.123,1077.72 640,1076 635.027,1086.92" stroke="#ffd077" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
 <circle cx="320" cy="252" r="12" fill="#ffd077" stroke="#102127" stroke-width="2"/>
@@ -588,6 +588,7 @@
 <circle cx="444" cy="1332" r="4.8" fill="#83e5cb" stroke="#102127" stroke-width="1"/>
 <text x="320" y="168" font-size="22" fill="#f5ecd4" text-anchor="middle" font-weight="700" stroke="#102127" stroke-width="5" stroke-linejoin="round" paint-order="stroke">SOFT LANDING   +8 m</text>
 <text x="320" y="304" font-size="18" fill="#f5ecd4" text-anchor="middle" font-weight="700" stroke="#102127" stroke-width="5" stroke-linejoin="round" paint-order="stroke">H1  ·  Käfer</text>
+<text x="244" y="476" font-size="16" fill="#adcbc1" text-anchor="end" font-weight="700" stroke="#102127" stroke-width="5" stroke-linejoin="round" paint-order="stroke">+4 m</text>
 <text x="356" y="444" font-size="19" fill="#ffd077" text-anchor="start" font-weight="700" stroke="#102127" stroke-width="5" stroke-linejoin="round" paint-order="stroke">24 s zum Tor</text>
 <text x="356" y="476" font-size="17" fill="#adcbc1" text-anchor="start" font-weight="700" stroke="#102127" stroke-width="5" stroke-linejoin="round" paint-order="stroke">8 m freie Spur</text>
 <text x="228" y="580" font-size="18" fill="#f5ecd4" text-anchor="middle" font-weight="700" stroke="#102127" stroke-width="5" stroke-linejoin="round" paint-order="stroke">A1   Baum</text>
@@ -596,8 +597,8 @@
 <text x="268" y="752" font-size="18" fill="#ff896e" text-anchor="end" font-weight="700" stroke="#102127" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Tor</text>
 <text x="240" y="856" font-size="20" fill="#ffd077" text-anchor="middle" font-weight="700" stroke="#102127" stroke-width="5" stroke-linejoin="round" paint-order="stroke">H2</text>
 <text x="700" y="892" font-size="17" fill="#f5ecd4" text-anchor="middle" font-weight="700" stroke="#102127" stroke-width="5" stroke-linejoin="round" paint-order="stroke">A2</text>
-<text x="640" y="1012" font-size="18" fill="#ffd077" text-anchor="middle" font-weight="700" stroke="#102127" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Uhr</text>
-<text x="716" y="1136" font-size="18" fill="#ff896e" text-anchor="middle" font-weight="700" stroke="#102127" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Ost</text>
+<text x="640" y="1012" font-size="18" fill="#ffd077" text-anchor="middle" font-weight="700" stroke="#102127" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Uhr +68</text>
+<text x="724" y="1136" font-size="18" fill="#ff896e" text-anchor="middle" font-weight="700" stroke="#102127" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Ost</text>
 <text x="448" y="1000" font-size="16" fill="#83e5cb" text-anchor="middle" font-weight="700" stroke="#102127" stroke-width="5" stroke-linejoin="round" paint-order="stroke">+6</text>
 <text x="208" y="1160" font-size="17" fill="#ffd077" text-anchor="middle" font-weight="700" stroke="#102127" stroke-width="5" stroke-linejoin="round" paint-order="stroke">H8</text>
 <text x="168" y="1200" font-size="17" fill="#ffa5cf" text-anchor="middle" font-weight="700" stroke="#102127" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Aufzug</text>
@@ -606,8 +607,18 @@
 <text x="504" y="1312" font-size="19" fill="#ff896e" text-anchor="start" font-weight="700" stroke="#102127" stroke-width="5" stroke-linejoin="round" paint-order="stroke">H7   Calder</text>
 <text x="424" y="1372" font-size="17" fill="#ff896e" text-anchor="end" font-weight="700" stroke="#102127" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Süd</text>
 <text x="396" y="1080" font-size="16" fill="#f5ecd4" text-anchor="middle" font-weight="700" stroke="#102127" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Hof</text>
-<text x="200" y="976" font-size="17" fill="#83e5cb" text-anchor="middle" font-weight="700" stroke="#102127" stroke-width="5" stroke-linejoin="round" paint-order="stroke">10 s</text>
+<text x="192" y="964" font-size="17" fill="#83e5cb" text-anchor="middle" font-weight="700" stroke="#102127" stroke-width="5" stroke-linejoin="round" paint-order="stroke">10 s</text>
+<text x="288" y="1020" font-size="16" fill="#ff896e" text-anchor="middle" font-weight="700" stroke="#102127" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Porter</text>
 <text x="288" y="1060" font-size="15" fill="#ffd077" text-anchor="middle" font-weight="700" stroke="#102127" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Bruch</text>
+<text x="184" y="1120" font-size="14" fill="#ffd077" text-anchor="middle" font-weight="700" stroke="#102127" stroke-width="5" stroke-linejoin="round" paint-order="stroke">H2</text>
+<text x="392" y="848" font-size="15" fill="#ffd077" text-anchor="middle" font-weight="700" stroke="#102127" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Zeichen</text>
+<polyline points="344,844 364,844" stroke="#ffd077" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="656" y="1124" font-size="16" fill="#83e5cb" text-anchor="middle" font-weight="700" stroke="#102127" stroke-width="5" stroke-linejoin="round" paint-order="stroke">H2b</text>
+<text x="500" y="896" font-size="16" fill="#ff896e" text-anchor="middle" font-weight="700" stroke="#102127" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Käfer</text>
+<text x="484" y="1132" font-size="14" fill="#ff896e" text-anchor="middle" font-weight="700" stroke="#102127" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Hirte</text>
+<rect x="376.4" y="920.4" width="7.2" height="7.2" fill="#83e5cb" stroke="#102127" stroke-width="1"/>
+<rect x="560.4" y="964.4" width="7.2" height="7.2" fill="#83e5cb" stroke="#102127" stroke-width="1"/>
+<rect x="688.4" y="948.4" width="7.2" height="7.2" fill="#83e5cb" stroke="#102127" stroke-width="1"/>
 <text x="532" y="1160" font-size="16" fill="#83e5cb" text-anchor="start" font-weight="700" stroke="#102127" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Schrein</text>
 <text x="396" y="1448" font-size="19" fill="#80d9ff" text-anchor="end" font-weight="700" stroke="#102127" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Sumpf</text>
 <polyline points="64,1436 164,1436 264,1436" stroke="#f5ecd4" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
@@ -634,7 +645,7 @@
 <text x="870" y="572" font-size="21" fill="#ff896e" text-anchor="start" font-weight="400">I    Nordtor halten</text>
 <text x="870" y="605" font-size="21" fill="#ff896e" text-anchor="start" font-weight="400">II   Ostgeschütz deckt die Flanke</text>
 <text x="870" y="638" font-size="21" fill="#ff896e" text-anchor="start" font-weight="400">III  Mit Patience zur Südmauer</text>
-<text x="870" y="684" font-size="19" fill="#83e5cb" text-anchor="start" font-weight="400">H2b   Uhr, Geschütz und drei Lautsprecher</text>
+<text x="870" y="684" font-size="19" fill="#83e5cb" text-anchor="start" font-weight="400">H2b   Uhr, Geschütz, Hörner und Ersatzteile</text>
 <text x="870" y="716" font-size="19" fill="#adcbc1" text-anchor="start" font-weight="400">A1   Räumung   /   A2   Schweißarbeiten</text>
 <text x="870" y="782" font-size="28" fill="#f5ecd4" text-anchor="start" font-weight="700">Under Relief</text>
 <text x="870" y="817" font-size="18" fill="#adcbc1" text-anchor="start" font-weight="400">H8    Brut    /    26 s bis zur Höhle    /    Raster 10 m</text>
@@ -689,7 +700,7 @@
 <path d="M872 1184h36" stroke="#ffd077" stroke-width="5"/>
 <text x="926" y="1190" font-size="20" fill="#f5ecd4" text-anchor="start" font-weight="400">Hauptweg und Treppen</text>
 <path d="M872 1223h36" stroke="#83e5cb" stroke-width="5"/>
-<text x="926" y="1229" font-size="20" fill="#f5ecd4" text-anchor="start" font-weight="400">Galerie, Rückweg und Lautsprecher</text>
+<text x="926" y="1229" font-size="20" fill="#f5ecd4" text-anchor="start" font-weight="400">Galerie, Rückweg, Hörner ● und Teile ■</text>
 <path d="M872 1262h36" stroke="#ff896e" stroke-width="5"/>
 <text x="926" y="1268" font-size="20" fill="#f5ecd4" text-anchor="start" font-weight="400">Angriff, Sperre oder Eier im Nest</text>
 <path d="M872 1301h36" stroke="#f5ecd4" stroke-width="5"/>
