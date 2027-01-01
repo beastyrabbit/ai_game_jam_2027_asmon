@@ -10,7 +10,7 @@ from forms import Part
 from mathutils import Matrix
 
 PALETTE = {
-    "Keramik": ((0.82, 0.75, 0.61), 0.74, 0.0, 0),
+    "Keramik": ((0.82, 0.75, 0.61), 0.83, 0.0, 0),
     "Stein": ((0.095, 0.108, 0.12), 0.84, 0.0, 0),
     "Kante": ((0.52, 0.38, 0.20), 0.59, 0.68, 0),
     "Licht": ((0.29, 1, 0.76), 0.2, 0.25, 6.0),

@@ -29,21 +29,21 @@
   },
   "Plane": {
    "dreiecke": [
-    64616,
-    31736,
+    56648,
+    17716,
     3016
    ],
    "kollision": 4,
-   "bytes": 2920172
+   "bytes": 2255292
   },
   "Zifferblatt": {
    "dreiecke": [
-    32142,
+    36174,
     13458,
     2628
    ],
    "kollision": 1,
-   "bytes": 943820
+   "bytes": 1014748
   },
   "Minute": {
    "dreiecke": [
@@ -61,7 +61,7 @@
     84
    ],
    "kollision": 1,
-   "bytes": 51100
+   "bytes": 51116
   },
   "Horn": {
    "dreiecke": [
@@ -79,7 +79,7 @@
     2940
    ],
    "kollision": 7,
-   "bytes": 1879644
+   "bytes": 1879740
   },
   "Schrein": {
    "dreiecke": [
@@ -106,7 +106,7 @@
     1052
    ],
    "kollision": 1,
-   "bytes": 470380
+   "bytes": 470396
   },
   "Kartentisch": {
    "dreiecke": [
@@ -115,7 +115,7 @@
     592
    ],
    "kollision": 1,
-   "bytes": 232892
+   "bytes": 232876
   },
   "Bank": {
    "dreiecke": [
@@ -145,11 +145,11 @@
    "bytes": 285996
   }
  },
- "bytes": 8684320,
+ "bytes": 8090480,
  "instanzen": 16,
  "hof_dreiecke": [
-  237744,
-  87588,
+  233808,
+  73568,
   13408
  ]
 }

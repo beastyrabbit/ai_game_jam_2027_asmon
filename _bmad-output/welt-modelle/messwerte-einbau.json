@@ -1,16 +1,16 @@
 {
-  "exportBytes": 111785627,
+  "exportBytes": 111646901,
   "kits": {
     "bastion": {
-      "bytes": 2178870,
+      "bytes": 2299479,
       "files": {
-        ".fbx": 1761832,
-        ".json": 417038
+        ".fbx": 1882440,
+        ".json": 417039
       },
       "triangles": [
-        44752,
-        15308,
-        5984
+        49724,
+        15612,
+        6064
       ]
     },
     "beschlaege": {
@@ -20,10 +20,10 @@
       }
     },
     "brut": {
-      "bytes": 7106948,
+      "bytes": 7106949,
       "files": {
         ".fbx": 6955208,
-        ".json": 151740
+        ".json": 151741
       },
       "triangles": [
         135026,
@@ -32,23 +32,23 @@
       ]
     },
     "cult": {
-      "bytes": 8694481,
+      "bytes": 8100641,
       "files": {
-        ".fbx": 8684320,
+        ".fbx": 8090480,
         ".json": 10161
       },
       "triangles": [
-        237744,
-        87588,
+        233808,
+        73568,
         13408
       ]
     },
     "descent": {
-      "bytes": 6869641,
+      "bytes": 6869642,
       "files": {
         ".png": 3976457,
         ".fbx": 2696284,
-        ".json": 196900
+        ".json": 196901
       },
       "triangles": [
         62102,
@@ -70,35 +70,35 @@
       }
     },
     "hochkultur": {
-      "bytes": 4610854,
+      "bytes": 4675319,
       "files": {
-        ".fbx": 3964720,
+        ".fbx": 4029184,
         ".png": 600741,
-        ".json": 45393
+        ".json": 45394
       },
       "triangles": [
-        82810,
+        86914,
         23626,
         9372
       ]
     },
     "lager": {
-      "bytes": 968692,
+      "bytes": 1022868,
       "files": {
-        ".fbx": 964356,
+        ".fbx": 1018532,
         ".json": 4336
       },
       "triangles": [
-        22056,
+        25172,
         10896,
         3772
       ]
     },
     "landing": {
-      "bytes": 13317845,
+      "bytes": 13317846,
       "files": {
         ".fbx": 12953544,
-        ".json": 364301
+        ".json": 364302
       },
       "triangles": [
         319314,
@@ -107,16 +107,16 @@
       ]
     },
     "quartier": {
-      "bytes": 2997258,
+      "bytes": 3213119,
       "files": {
-        ".fbx": 2953580,
-        ".json": 5923,
+        ".fbx": 3169244,
+        ".json": 6120,
         ".png": 37755
       },
       "triangles": [
-        71368,
-        23790,
-        9646
+        80486,
+        26572,
+        9608
       ]
     },
     "raeumer": {
@@ -141,20 +141,20 @@
   "scenes": {
     "landing/szene": {
       "placements": 1577,
-      "uniqueWorldFbxBytes": 16062324,
+      "uniqueWorldFbxBytes": 16063924,
       "triangles": [
-        8345654,
+        8351606,
         3074108,
         796733
       ]
     },
     "bastion/szene": {
       "placements": 1958,
-      "uniqueWorldFbxBytes": 8914424,
+      "uniqueWorldFbxBytes": 8443592,
       "triangles": [
-        5353526,
-        2149422,
-        587504
+        5377938,
+        2135706,
+        587584
       ]
     },
     "raeumer/raeumer": {
@@ -168,37 +168,37 @@
     },
     "zustaende/ruine": {
       "placements": 1097,
-      "uniqueWorldFbxBytes": 4151840,
+      "uniqueWorldFbxBytes": 4205712,
       "triangles": [
-        2800166,
+        2831246,
         511984,
         173180
       ]
     },
     "zustaende/vorposten": {
       "placements": 332,
-      "uniqueWorldFbxBytes": 7849232,
+      "uniqueWorldFbxBytes": 7903216,
       "triangles": [
-        898504,
+        929584,
         272834,
         85616
       ]
     },
     "zustaende/fertig": {
       "placements": 657,
-      "uniqueWorldFbxBytes": 13511420,
+      "uniqueWorldFbxBytes": 13169420,
       "triangles": [
-        1978270,
-        691620,
-        197822
+        1986300,
+        624302,
+        197784
       ]
     },
     "descent/szene": {
       "placements": 773,
-      "uniqueWorldFbxBytes": 6703528,
+      "uniqueWorldFbxBytes": 6828600,
       "triangles": [
-        1399642,
-        547340,
+        1421422,
+        548552,
         201998
       ]
     },

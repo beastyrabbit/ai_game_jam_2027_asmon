@@ -90,7 +90,7 @@ def panel(p, center, width, height, mat, seed):
         [Vector(center) + Vector((x, a * k, b * k)) for a, b in border]
         for x, k in ((-0.023, 1), (0.009, 1), (0.015, 0.988))
     ]
-    if not p.lod and mat in (R, P):
+    if not p.lod and mat in (R, "Altweiss"):
         # Recess the sheet around an off-centre impact, keeping the rear skin intact.
         for k, depth in ((0.42, 0), (0.25, 0.002), (0.16, 0.011), (0.065, 0.014)):
             rows.append(
@@ -107,13 +107,13 @@ def case(p, energy=False):
     p.hulls.append((corners(dict(center=(0, 0, 0.43), size=(0.96, 1.25, 0.86), yaw=0, pitch=0)), FACES))
     for s in (-1, 1):
         block(p, U, (0, s * 0.508, 0.037), (0.928, 0.175, 0.074))
-    for x, w, z, h, mat in ((0.42, 1.12, 0.398, 0.574, S), (0.437, 1.05, 0.403, 0.492, P if not energy else R)):
+    for x, w, z, h, mat in ((0.42, 1.12, 0.398, 0.574, S), (0.437, 1.05, 0.403, 0.492, "Altweiss" if not energy else R)):
         panel(p, (x, 0, z), w, h, mat, 41)
     block(p, S, (0, 0, 0.735), (0.92, 1.23, 0.155), radius=0.042)
     block(p, T if energy else S, (0, 0, 0.814), (0.68, 0.92, 0.029))
     for s in (-1, 1):
         block(p, S, (0, s * 0.591, 0.40), (0.844, 0.055, 0.59), radius=0.022)
-        block(p, P, (0, s * 0.617, 0.40), (0.68, 0.035, 0.43))
+        block(p, "Altweiss", (0, s * 0.617, 0.40), (0.68, 0.035, 0.43))
         for t in (-1, 1):
             block(p, S, (t * 0.402, s * 0.548, 0.425), (0.143, 0.171, 0.77), radius=0.036)
             for z in (0.097, 0.724):
@@ -153,7 +153,7 @@ def case(p, energy=False):
     if not p.lod:
         for i in range(13):
             p.box(
-                P,
+                "Altweiss",
                 (0.493, -0.123 + i * 0.019, 0.394),
                 (0.008, 0.009 if i % 3 else 0.015, 0.076 if i % 4 else 0.099),
             )
@@ -210,13 +210,13 @@ def dial(p):
             if not p.lod:
                 for d in (5, 25):
                     nut(p, polar(2.42, a + d, 0.053), (0, 0, 1), 0.034)
-        block(p, P, polar(2.7, a, 0.091), (0.48, 0.145, 0.076), a)
+        block(p, "Altweiss", polar(2.7, a, 0.091), (0.48, 0.145, 0.076), a)
         if i % 3 == 0:
             block(p, R, polar(2.73, a, 0.133), (0.269, 0.078, 0.016), a)
         if p.lod == 2:
             continue
         for d in (6, 12, 18, 24):
-            p.box(P, polar(2.846, a + d, 0.075), (0.17, 0.041, 0.045), a + d)
+            p.box("Altweiss", polar(2.846, a + d, 0.075), (0.17, 0.041, 0.045), a + d)
         # Riveted Roman indices cut from salvaged enamel strip.
         glyph = ("III", "II", "I", "XII", "XI", "X", "IX", "VIII", "VII", "VI", "V", "IV")[i]
         widths = [0.156 if c == "I" else 0.34 for c in glyph]
@@ -226,7 +226,7 @@ def dial(p):
             cursor += width
             for sign in [0] if letter == "I" else [-1, 1]:
                 p.beam(
-                    P,
+                    "Altweiss",
                     polar(1.76, a, 0.085, y + (0.0 if letter == "V" else sign * 0.113)),
                     polar(2.27, a, 0.085, y - sign * 0.113),
                     0.068,
@@ -247,7 +247,7 @@ def dial(p):
 
 def hand(p, length):
     w = 0.148 if length < 2 else 0.108
-    for z, scale, mat in ((0, 1.35, U), (0.031, 1, P)):
+    for z, scale, mat in ((0, 1.35, U), (0.031, 1, "Altweiss")):
         p.solid(
             [
                 [(x, y, h) for y, h in rect(-r * scale, r * scale, z, z + 0.048)]
@@ -296,7 +296,7 @@ def tarp(p):
     fabric(p, T, roof, p.N * 4, p.N * 6, up)
     if p.lod < 2:
         # A strip of faded replacement canvas runs over the ridge.
-        fabric(p, "Rotstoff", lambda u, v: roof(0.348 + 0.278 * u, v) + up * 0.025, p.N * 2, p.N * 6, up)
+        fabric(p, "Rotstoff", lambda u, v: roof(0.348 + 0.278 * u, v) + up * 0.025, p.N, p.N * 4, up)
     for u in (0, 1):
         s = u * 2 - 1
         for v in (0, 1):
@@ -312,7 +312,7 @@ def tarp(p):
                     base = Vector((top.x, top.y, z))
                     pipe(p, A, [base, base + 0.075 * up], 0.066)
                 pipe(p, A, [top - 0.083 * up, top + 0.07 * up], 0.077)
-                for i in range(5):
+                for i in range(5 if not p.lod else 1):
                     pipe(
                         p,
                         F,
@@ -358,15 +358,15 @@ def tarp(p):
                 if not p.lod:
                     for y in (0.072, 0.933):
                         for i in range(19):
-                            pipe(p, P, [patch((i + j) / 19, y) + 0.012 * side for j in (0.14, 0.75)], 0.004, 4)
-            pipe(p, F, [curtain(t, 0.98) + side * 0.012 for t in steps(112)], 0.017, 6)
-            pipe(p, U, [roof(u, t) - 0.025 * up for t in steps(48)], 0.024, 6)
+                            pipe(p, "Leinen", [patch((i + j) / 19, y) + 0.012 * side for j in (0.14, 0.75)], 0.004, 4)
+            pipe(p, F, [curtain(t, 0.98) + side * 0.012 for t in steps(96 if not p.lod else 36)], 0.017, 6)
+            pipe(p, U, [roof(u, t) - 0.025 * up for t in steps(48 if not p.lod else 18)], 0.024, 6)
             for i in range(1, 10):
                 q = curtain(i * 0.1, 0.093) + 0.018 * side
                 pipe(
                     p,
                     A,
-                    [q + Vector((0, 0.039 * sin(2 * pi * t), 0.039 * cos(2 * pi * t))) for t in steps(14)],
+                    [q + Vector((0, 0.039 * sin(2 * pi * t), 0.039 * cos(2 * pi * t))) for t in steps(12 if not p.lod else 6)],
                     0.011,
                     6,
                 )
@@ -377,9 +377,9 @@ def tarp(p):
         pipe(p, F, [roof(t, v) for t in steps(p.N * 5)], 0.024, 6)
     if p.lod < 2:
         for u in (0.19, 0.348, 0.626, 0.77):
-            pipe(p, F, [roof(u, t) + 0.029 * up for t in steps(86)], 0.012, 6)
+            pipe(p, F, [roof(u, t) + 0.029 * up for t in steps(64 if not p.lod else 20)], 0.012, 6)
         for a, b, w, h in ((0.62, 0.26, 0.185, 0.21), (0.13, 0.7, 0.18, 0.195), (0.19, 0.048, 0.125, 0.23)):
-            fabric(p, F, lambda u, v: roof(a + w * u, b + h * v + 0.039 * u) + up * 0.025, 14, 16, up)
+            fabric(p, F, lambda u, v: roof(a + w * u, b + h * v + 0.039 * u) + up * 0.025, 10 if not p.lod else 4, 12 if not p.lod else 5, up)
 
 
 def mount(p):
@@ -404,11 +404,11 @@ def mount(p):
         block(p, S, at(1.95, 0.208), (1.83, 0.56, 0.303), a, radius=0.054, collision=True)
         block(p, U, at(2.612, 0.077), (0.746, 0.876, 0.154), a, radius=0.047)
         block(p, S, at(2.577, 0.207), (0.76, 0.822, 0.196), a, radius=0.047)
-        block(p, P, at(2.714, 0.318), (0.287, 0.71, 0.055), a)
+        block(p, "Altweiss", at(2.714, 0.318), (0.287, 0.71, 0.055), a)
         for t in (-1, 1):
             # Paired pivot ears and reinforcement plates.
             block(p, S, at(2.4, 0.452, t * 0.211), (0.37, 0.101, 0.289), a, radius=0.035)
-            block(p, P, at(1.69, 0.404, t * 0.248), (0.94, 0.094, 0.291), a, -12, 0.027)
+            block(p, "Altweiss", at(1.69, 0.404, t * 0.248), (0.94, 0.094, 0.291), a, -12, 0.027)
             if p.lod < 2:
                 for r in (1.42, 1.94):
                     nut(p, at(r, 0.426 - (r - 1.69) * 0.21, t * 0.295), at(0, 0, t), 0.044)

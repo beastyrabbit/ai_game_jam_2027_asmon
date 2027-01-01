@@ -42,7 +42,7 @@ def lighting(scene, mats):
     world = bpy.data.worlds.new("Himmel")
     world.use_nodes = True
     world.node_tree.nodes["Background"].inputs[0].default_value = (0.24, 0.35, 0.47, 1)
-    world.node_tree.nodes["Background"].inputs[1].default_value = 0.38
+    world.node_tree.nodes["Background"].inputs[1].default_value = 0.49
     scene.world = world
     light("SUN", (12, 2, 21), (0, 0, 0), (1, 0.75, 0.49), 7.5, 0.034)
     for name, position, target, color, power, reach, size in machine.lights():
@@ -71,7 +71,7 @@ def lighting(scene, mats):
     out = next(n for n in nodes if n.type == "OUTPUT_MATERIAL")
     nodes.remove(next(n for n in nodes if n.type == "BSDF_PRINCIPLED"))
     scatter = nodes.new("ShaderNodeVolumeScatter")
-    scatter.inputs["Density"].default_value = 0.008
+    scatter.inputs["Density"].default_value = 0.0038
     scatter.inputs["Color"].default_value = (0.58, 0.76, 0.87, 1)
     scatter.inputs["Anisotropy"].default_value = 0.38
     fog.node_tree.links.new(scatter.outputs[0], out.inputs["Volume"])

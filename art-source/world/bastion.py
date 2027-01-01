@@ -1,6 +1,7 @@
 """Outer defences, independent H1 sign and bolt, four stopped clocks on a common shaft."""
 
 import itertools
+import random
 from math import ceil, degrees, radians
 
 import cult
@@ -34,17 +35,42 @@ def sign(p):
         for a in range(5, 360, 10):
             x, y, z = spoke(a, 1.034, 0.137)
             pipe(p, S, [(x, y, z), (x, y + 0.01, z)], 0.016, 6)
+    rng = random.Random(711)
     for i in range(36):
         a = i * 10
         end = 1.25 if i % 3 == 0 else 0.981
         if not p.lod:
             for r in (0.815, 1.168) if i % 3 == 0 else (0.871,):
                 x, y, z = spoke(a, r, 0.215)
+                # Oxide under the washer with a runoff trace below the screw.
+                pipe(p, R, [(x, 0.215, z), (x, 0.219, z)], rng.uniform(0.026, 0.037), 9)
+                if i % 4:
+                    pipe(
+                        p,
+                        R,
+                        [
+                            (x + dx, 0.218, z - h)
+                            for dx, h in ((0, 0.009), (0.004, 0.033), (0.002, rng.uniform(0.042, 0.083)))
+                        ],
+                        [0.012, 0.006, 0.001],
+                        5,
+                    )
                 pipe(p, G, [(x, y, z), (x, y + 0.008, z)], 0.023, 8)
                 pipe(p, S, [(x, y + 0.008, z), (x, y + 0.011, z)], 0.011, 6)
-        for mat, y, t, width in [(G, 0.138, 0.059, 0.069), ("Emaille", 0.199, 0.018, 0.041)]:
+        for mat, y, t, width in [(G, 0.138, 0.059, 0.069), ("Altweiss", 0.199, 0.018, 0.041)]:
             rows = []
-            for r, w in ((0.683, width * 0.69), (end, width)):
+            profile = [(0.683, width * 0.69), (end, width)]
+            if not p.lod and mat == "Altweiss":
+                chip = rng.uniform(0.72, 0.93)
+                profile = [
+                    profile[0],
+                    (chip - 0.013, width * 0.86),
+                    (chip, width * rng.uniform(0.24, 0.68)),
+                    (chip + 0.008, width * 0.68),
+                    (chip + 0.023, width * 0.89),
+                    (end - rng.uniform(0.001, 0.019), width * 0.93),
+                ]
+            for r, w in profile:
                 ring = []
                 for u, v in ((-w, 0), (w, 0), (w, t), (-w, t)):
                     x, z, _ = polar(r, a, 0, u)
@@ -52,23 +78,13 @@ def sign(p):
                 rows.append(ring)
             p.solid(rows, mat)
     for mat, r, y in ((G, 0.748, 0.17), (O, 0.683, 0.211)):
-        outline = [
-            (0, 0.847),
-            (0.422, 0.51),
-            (0.64, 0.21),
-            (0.65, -0.32),
-            (0.398, -0.61),
-            (0, -0.896),
-            (-0.398, -0.61),
-            (-0.65, -0.32),
-            (-0.64, 0.21),
-            (-0.422, 0.51),
-        ]
-        p.solid([[(x * r / 0.68, d, z * r / 0.68) for x, z in outline] for d in (y - 0.084, y)], mat)
+        pipe(p, mat, [(0, y - 0.084, 0), (0, y, 0)], r, (96, 48, 20)[p.lod])
     if not p.lod:
-        pipe(p, G, [(x * 0.98, 0.213, z * 0.98) for x, z in outline + [outline[0]]], 0.016, 8)
-        for x, z in outline:
-            pipe(p, A, [(x * 0.9, 0.21, z * 0.9), (x * 0.9, 0.22, z * 0.9)], 0.012, 8)
+        for r in (0.644, 0.665):
+            disc(G, r, r + 0.009, 0.211, 0.008)
+        for a in range(0, 360, 30):
+            x, y, z = spoke(a, 0.624, 0.21)
+            pipe(p, A, [(x, y, z), (x, y + 0.01, z)], 0.011, 8)
     for s in (-1, 1):
         for j in (0, 1):
             path = (

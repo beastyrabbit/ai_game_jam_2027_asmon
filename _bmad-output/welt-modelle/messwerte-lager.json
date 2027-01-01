@@ -11,21 +11,21 @@
   },
   "Werkbank": {
    "dreiecke": [
-    4752,
+    7820,
     2448,
     992
    ],
    "kollision": 3,
-   "bytes": 184300
+   "bytes": 237740
   },
   "Feldlicht": {
    "dreiecke": [
-    1284,
+    1332,
     564,
     196
    ],
    "kollision": 1,
-   "bytes": 64364
+   "bytes": 65100
   },
   "Feldherd": {
    "dreiecke": [
@@ -64,10 +64,10 @@
    "bytes": 37340
   }
  },
- "bytes": 964356,
+ "bytes": 1018532,
  "instanzen": 7,
  "hof_dreiecke": [
-  22056,
+  25172,
   10896,
   3772
  ]

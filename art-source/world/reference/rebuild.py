@@ -52,7 +52,13 @@ deck = {"Gelenkfuss", "Kabel", "Kiste"}
 groups = {
     "innen": {"quartier": set(quarters.KIT), "cult": {"Bank"}, "descent": interior},
     "landung": {"landing": set(landing.KIT), "bastion": set(bastion.KIT), "cult": deck},
-    "hof": {"hochkultur": set(hoch.KIT), "lager": set(states.EXTRA), "cult": set(cult.KIT) - deck - {"Bank"}},
+    "hof": {
+        "bastion": {"Zeichen"},
+        "quartier": {"Kran", "Kessel", "Fass", "Koffer"},
+        "hochkultur": set(hoch.KIT),
+        "lager": set(states.EXTRA),
+        "cult": set(cult.KIT) - deck - {"Bank"},
+    },
     "halle": {"descent": hall},
     "unten": {"descent": set(descent.KIT) - interior - hall},
     "nest": {"brut": set(brood.KIT)},

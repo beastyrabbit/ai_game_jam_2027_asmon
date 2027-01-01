@@ -47,30 +47,30 @@
   },
   "Harz": {
    "dreiecke": [
-    1244,
+    1292,
     584,
     232
    ],
    "kollision": 1,
-   "bytes": 74796
+   "bytes": 75724
   },
   "Bruchboden": {
    "dreiecke": [
-    652,
+    700,
     396,
     396
    ],
    "kollision": 1,
-   "bytes": 59116
+   "bytes": 60012
   },
   "Galerie": {
    "dreiecke": [
-    854,
+    950,
     386,
     224
    ],
    "kollision": 4,
-   "bytes": 60140
+   "bytes": 61996
   },
   "GalerieOffen": {
    "dreiecke": [
@@ -83,12 +83,12 @@
   },
   "Absatz": {
    "dreiecke": [
-    914,
+    1250,
     446,
     284
    ],
    "kollision": 5,
-   "bytes": 66428
+   "bytes": 72636
   },
   "Treppe": {
    "dreiecke": [
@@ -128,21 +128,21 @@
   },
   "Torhaelfte": {
    "dreiecke": [
-    112,
+    592,
     112,
     112
    ],
    "kollision": 2,
-   "bytes": 33340
+   "bytes": 41756
   },
   "Tuer": {
    "dreiecke": [
-    228,
+    1836,
     228,
     84
    ],
    "kollision": 1,
-   "bytes": 33452
+   "bytes": 55836
   },
   "Leuchte": {
    "dreiecke": [
@@ -155,30 +155,30 @@
   },
   "Wand": {
    "dreiecke": [
-    72,
+    744,
     72,
     72
    ],
    "kollision": 1,
-   "bytes": 30012
+   "bytes": 40604
   },
   "Boden": {
    "dreiecke": [
-    268,
+    316,
     268,
     92
    ],
    "kollision": 1,
-   "bytes": 37916
+   "bytes": 38764
   },
   "Bogenwand": {
    "dreiecke": [
-    644,
+    1220,
     404,
     188
    ],
    "kollision": 1,
-   "bytes": 49260
+   "bytes": 58556
   },
   "Dachschale": {
    "dreiecke": [
@@ -200,27 +200,27 @@
   },
   "Sturz": {
    "dreiecke": [
-    224,
+    320,
     128,
     80
    ],
    "kollision": 3,
-   "bytes": 37052
+   "bytes": 38588
   },
   "SturzOben": {
    "dreiecke": [
-    324,
+    420,
     180,
     108
    ],
    "kollision": 4,
-   "bytes": 41772
+   "bytes": 43276
   }
  },
- "bytes": 3964720,
+ "bytes": 4029184,
  "instanzen": 295,
  "hof_dreiecke": [
-  471910,
+  502990,
   166014,
   65204
  ],

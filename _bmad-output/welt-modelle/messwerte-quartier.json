@@ -34,7 +34,7 @@
     228
    ],
    "kollision": 1,
-   "bytes": 71996
+   "bytes": 72012
   },
   "Schubkarre": {
    "dreiecke": [
@@ -74,12 +74,12 @@
   },
   "Kran": {
    "dreiecke": [
-    1646,
-    590,
-    590
+    7248,
+    2160,
+    552
    ],
    "kollision": 4,
-   "bytes": 89036
+   "bytes": 204508
   },
   "Vorhang": {
    "dreiecke": [
@@ -101,12 +101,12 @@
   },
   "Kessel": {
    "dreiecke": [
-    1056,
-    720,
+    4572,
+    1932,
     552
    ],
    "kollision": 1,
-   "bytes": 82604
+   "bytes": 182780
   },
   "Esstisch": {
    "dreiecke": [
@@ -154,11 +154,11 @@
    "bytes": 102364
   }
  },
- "bytes": 2953580,
+ "bytes": 3169244,
  "instanzen": 17,
  "hof_dreiecke": [
-  71368,
-  23790,
-  9646
+  80486,
+  26572,
+  9608
  ]
 }

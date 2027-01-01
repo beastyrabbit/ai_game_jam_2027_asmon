@@ -180,6 +180,19 @@ def bench_tools(p):
             block(p, "Rostblech", (0.48, side * 0.92, z), (0.054, 0.29, 0.26))
             block(p, "Blank", (0.51, side * 0.92, z + 0.06), (0.041, 0.15, 0.035))
     block(p, "Panzerstahl", (0, 0, 0.98), (1.19, 2.77, 0.16), collision=True)
+    if not p.lod:
+        for side in (-1, 1):
+            for z in (0.19, 0.48, 0.77):
+                for dy in (-0.09, 0.09):
+                    nut(p, (0.509, side * 0.92 + dy, z - 0.079), (1, 0, 0), 0.018)
+            block(p, "Blank", (0.599, side * 1.28, 0.986), (0.017, 0.194, 0.115))
+        # Fixed vice, sliding jaw and the cross handle at the free end of the bench.
+        block(p, "Panzerstahl", (0.36, 0.94, 1.103), (0.43, 0.31, 0.094))
+        for x in (0.207, 0.54):
+            block(p, "Rostblech", (x, 0.94, 1.205), (0.103, 0.262, 0.202))
+            block(p, "Blank", (x, 0.94, 1.313), (0.117, 0.337, 0.05))
+        pipe(p, "Oel", [(x, 0.94, 1.201) for x in (0.191, 0.729)], 0.042, 12)
+        pipe(p,"Blank",[(0.697,0.94+u,1.201+u*.36) for u in (-.185,.151)],.016,8)
     for y in (-0.81, -0.44, -0.07, 0.3):
         pipe(p, "Oel", [(x, y, 1.21) for x in (-0.27, 0.33)], 0.15, 12)
         for x in (-0.27, 0.32):
@@ -743,6 +756,13 @@ def build(mode, folder, out, w, n):
         (brood.KIT, bio),
     ):
         parts.update(kit.create({k: f for k, f in group.items() if k in unique}, materials))
+    if (Path(common.EXPORT)/"beschlaege").is_dir():
+        import fittings
+
+        deck = {"SM_Cult_" + k: v for k, v in parts.items() if "SM_Cult_" + k in fittings.PARTS}
+        if deck:
+            fittings.preview(Path(common.EXPORT), set(deck), deck)
+            parts.update({key.removeprefix("SM_Cult_"): v for key, v in deck.items()})
     if mode == "ruine":
         parts.update(plants(folder))
     kit.place(parts, layout)
@@ -830,16 +850,16 @@ def build(mode, folder, out, w, n):
             z = 6 if a == 36 else 0
             src = polar(r - 1.42, a, z + 2.35, 0.61)
             aim = polar(r, a, z + 1)
-            col = (1, 0.62, 0.34) if a != 29 else (0.81, 0.89, 1)
-            light("AREA", src, aim, col, 126, 1.31)
+            col = (1, 0.76, 0.54) if a != 29 else (0.81, 0.89, 1)
+            light("AREA", src, aim, col, 209, 1.64)
             manifest["lights"].append(
                 {
                     "source": "Arbeitslicht",
                     "cm": cm(src),
                     "aimCm": cm(aim),
-                    "powerW": 126,
+                    "powerW": 209,
                     "rangeCm": 370,
-                    "diameterCm": 131,
+                    "diameterCm": 164,
                     "colorLinear": col,
                 }
             )

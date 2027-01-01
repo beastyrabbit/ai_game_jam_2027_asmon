@@ -142,7 +142,7 @@
  "M_Keramik": {
   "base": "../fotos/C_Beton.png",
   "control": "../fotos/H_Beton.png",
-  "repeatM": 3.2,
+  "repeatM": 0.94,
   "tintLinear": [
    2.31,
    2.17,
@@ -155,7 +155,7 @@
    0.088,
    0.075
   ],
-  "roughness": 0.74,
+  "roughness": 0.83,
   "metallic": 0.0
  },
  "M_Stein": {

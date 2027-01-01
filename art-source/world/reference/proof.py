@@ -77,7 +77,7 @@ elif group in ("bastion", "descent", "landing"):
             "landing": ["luke"],
         }[group],
     )
-elif group == "hof":
+elif group in ("hof", "licht"):
     import shutil
 
     states.ROOT = scratch
@@ -86,7 +86,12 @@ elif group == "hof":
     shutil.copy(journey.ROOT / "quartier/Weg.png", scratch / "quartier")
 
     def capture(sc, filename, w, n):
-        if Path(filename).stem in ("kueche", "werkstatt"):
+        if group == "licht" and Path(filename).stem == "fertig":
+            common.camera(sc, (1.48, -18.48, 1.66), (-2.3, 0, 4.55), 18.6)
+            render(sc, str(out / "hoflicht.png"), 1440, n)
+        elif group == "licht" and Path(filename).stem == "schrein":
+            render(sc, filename, 1440, n)
+        elif group == "hof" and Path(filename).stem in ("kueche", "werkstatt"):
             render(sc, filename, 1200, n)
 
     states.render = capture

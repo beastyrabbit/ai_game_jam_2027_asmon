@@ -84,3 +84,5 @@ OpenAI Codex (gpt-6.3-astra), Python mit Pillow und NumPy, Blender 5.3.1 und Cyc
 Zweiter Quartierdurchgang mit denselben Werkzeugen. Von Hand berechnete Falten, Stoffstärke, Kanten und Gebrauchsspuren. Keine Simulation und keine neuen Fremdquellen.
 
 Landedeck und Nordtor mit denselben Werkzeugen. Die freigegebenen Deckteile, das Kabelstück, die Steinchen und die Brüstung aus 92c30bd sind nun im Spielbestand. Quellen und Lizenzen wie für die Deckprobe. Eigene Ergänzungen für Emailleeinlagen, Ziffernvarianten, Halter und Montage. Keine zusätzlichen Fremdquellen.
+
+Innenhof und Zeichen mit denselben Werkzeugen. Eigene Ergänzungen an den Beschlägen, Küchen- und Werkstattteilen. Wiederverwendung des bereits erfassten Emailleblechs für verwitterte Bauteile. Keine neuen Fremdquellen.

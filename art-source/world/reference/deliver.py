@@ -106,6 +106,21 @@ def update(root, group):
         data = read(manifest)
         fittings.place(data)
         write(manifest, data)
+    if group == "hof":
+        manifest = ART / "zustaende/fertig.json"
+        data = read(manifest)
+        work = [light for light in data["lights"] if light["source"] == "Arbeitslicht"]
+        assert len(work) == 5
+        for light in work:
+            light.update(powerW=209, diameterCm=164)
+            if light["colorLinear"][0] == 1:
+                light["colorLinear"] = [1, 0.76, 0.54]
+        write(manifest, data)
+        for file in ART.glob("*/material.json"):
+            data = read(file)
+            if "M_Keramik" in data:
+                data["M_Keramik"] = recipes["M_Keramik"]
+                write(file, data)
     for folder in report:
         dest = ART / folder / "material.json"
         data = read(dest)

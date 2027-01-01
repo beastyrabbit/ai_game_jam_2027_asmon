@@ -21,3 +21,11 @@ Links steht hier die erste Überarbeitung 720320e. Die fünf neuen FBX haben zus
 55 FBX mit 16.198.868 Bytes. Die 43 gemeinsam genutzten Karten unter `beschlaege` belegen 28.831.933 Bytes. Gesamtstand 70,3–127,8 MB. Der Deckvergleich zeigt die tatsächlichen Positionen beim Start und lädt die neuen Beschläge aus den FBX. Die große Wand behält Farbe und Relief in 2048². Kleinere Beschläge, Geländer und Steuerkarten verwenden weniger Bildpunkte. Das Nordtor trägt genietete Emailleeinlagen. Die Zahlen 07 und 09 ersetzen zwei bisher gleiche Wandfelder an ihren alten Positionen. 08 behält den bisherigen Dateinamen. Die neuen Aufsätze, Sockel, Leuchten und fünf Geröllgruppen haben keine eigene Spielkollision. Die Wege vom Start und die drei Angriffsrouten am Tor wurden erneut geprüft.
 
 Die Spielmodelle stammen aus den Python-Skripten und den ausgelieferten FBX. Ältere Blender-Dateien zeigen frühere Entwürfe. Keinen kompletten Baukasten mit dem alten Einzelexport über diese Lieferung schreiben.
+
+## Innenhof und zweiter Durchgang am Nordtor
+
+[Innenhof und Schrein](pruefbilder/hoch-licht-neu.webp) · [Küche und Werkstatt](pruefbilder/hoch-hof-neu.webp) · [Zeichen gegenüber 907be41](pruefbilder/hoch-email-neu.webp)
+
+48 FBX mit 12.483.584 Bytes einschließlich der gemeinsam genutzten Ausrüstung und des Zeichens. Gesamtstand 70,5–128,1 MB. Für die helle Keramik wiederholt sich das Steinbild jetzt alle 94 cm vor der Skalierung des Bauteils. Die Rauheit steigt von 0,74 auf 0,83. Am Zeichen sitzen angeschlagene Streifen aus altem Emailleblech, Unterlegscheiben und Rostspuren auf einer runden Grundplatte. Kran, Kessel, Schraubstock, Türbeschläge und Wandprofile haben zusätzliche Bauteile. Die Plane braucht aus mittlerer Entfernung 17.716 statt 31.736 Dreiecke.
+
+Die fünf Arbeitsleuchten im fertigen Hof strahlen breiter und heller, mit weniger Orange. Die Blender-Vorschau verwendet außerdem weniger Staub und mehr Himmelslicht. Diesen Anteil des Lichts in Unreal an die Belichtung anpassen. Die Schaltpunkte und Standorte sind unverändert. Die Bildkarten von Stein, Glas und Metall werden weiterverwendet.

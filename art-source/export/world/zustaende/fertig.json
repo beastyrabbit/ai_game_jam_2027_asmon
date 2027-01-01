@@ -8400,9 +8400,9 @@
     -683.582,
     100
    ],
-   "powerW": 126,
+   "powerW": 209,
    "rangeCm": 370,
-   "diameterCm": 131,
+   "diameterCm": 164,
    "colorLinear": [
     0.81,
     0.89,
@@ -8421,13 +8421,13 @@
     -726.204,
     100
    ],
-   "powerW": 126,
+   "powerW": 209,
    "rangeCm": 370,
-   "diameterCm": 131,
+   "diameterCm": 164,
    "colorLinear": [
     1,
-    0.62,
-    0.34
+    0.76,
+    0.54
    ]
   },
   {
@@ -8442,13 +8442,13 @@
     -1221.096,
     100
    ],
-   "powerW": 126,
+   "powerW": 209,
    "rangeCm": 370,
-   "diameterCm": 131,
+   "diameterCm": 164,
    "colorLinear": [
     1,
-    0.62,
-    0.34
+    0.76,
+    0.54
    ]
   },
   {
@@ -8463,13 +8463,13 @@
     1372.494,
     100
    ],
-   "powerW": 126,
+   "powerW": 209,
    "rangeCm": 370,
-   "diameterCm": 131,
+   "diameterCm": 164,
    "colorLinear": [
     1,
-    0.62,
-    0.34
+    0.76,
+    0.54
    ]
   },
   {
@@ -8484,13 +8484,13 @@
     -1187.326,
     700
    ],
-   "powerW": 126,
+   "powerW": 209,
    "rangeCm": 370,
-   "diameterCm": 131,
+   "diameterCm": 164,
    "colorLinear": [
     1,
-    0.62,
-    0.34
+    0.76,
+    0.54
    ]
   }
  ],

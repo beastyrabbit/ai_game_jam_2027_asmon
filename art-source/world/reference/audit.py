@@ -11,6 +11,7 @@ from build_kit import parse_fbx
 root = Path(common.EXPORT)
 errors = []
 count = 0
+used_maps = {(root / "quartier/Weg.png").resolve()}
 for listing in sorted(root.glob("*/material.json")):
     folder = listing.parent
     recipes = json.loads(listing.read_text())
@@ -25,6 +26,19 @@ for listing in sorted(root.glob("*/material.json")):
         mats = {n.props[1].split(b"\0")[0].decode() for n in objects.elems if n.id == b"Material"}
         if not mats or mats - recipes.keys():
             errors.append((file.stem, mats - recipes.keys()))
+        for key in mats & recipes.keys():
+            recipe = recipes[key]
+            for channel in ("base", "map", "control", "normal", "orm", "mask"):
+                if channel in recipe:
+                    used_maps.add((folder / recipe[channel]).resolve())
         count += 1
+    for recipe in recipes.values():
+        if "wear" in recipe:
+            used_maps.add((folder / recipe["wear"]["linearRGBA"]).resolve())
+assert all(file.is_file() for file in used_maps)
+print(
+    "Unused PNG:",
+    sorted(str(p.relative_to(root)) for p in root.glob("*/*.png") if p.resolve() not in used_maps),
+)
 print(count, "FBX", errors, flush=True)
 assert count and not errors

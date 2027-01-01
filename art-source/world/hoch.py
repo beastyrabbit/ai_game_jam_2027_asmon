@@ -2,9 +2,9 @@
 
 import math
 import random
-import ruin
 from math import cos, pi, sin
 
+import ruin
 from build_graybox import FACES
 from forms import chamfer, polar, rect, steps
 from graybox_layout import GALLERY, GALLERY_R, STAIR_R, YARD_R
@@ -306,6 +306,11 @@ def gate(p):
             ],
             mat,
         )
+    if not p.lod:
+        for i in range(4):
+            h = 0.28 + i * 0.84
+            p.box(B, (-0.412, 2.77, h), (0.069, 0.409, 0.105))
+            p.box(G, (-0.445, 2.77, h), (0.018, 0.28, 0.053))
     p.hulls.append(([(x, y, z) for z in (0, 4.25) for x, y in rect(-0.42, 0.25, 2.54, 3)], FACES))
     p.hulls.append(([(x, y, z) for z in (4.23, 4.66) for x, y in rect(-0.42, 0.25, 0, 2.54)], FACES))
 
@@ -316,6 +321,12 @@ def door(p):
         p.box(D, (-0.14, s * 1.25, 2.3), (0.09, 2.38, 4.48))
         p.box(B, (-0.2, s * 0.087, 2.3), (0.05, 0.074, 4.5))
         p.box(M, (-0.23, s * 0.086, 2.98), (0.012, 0.036, 1.05))
+        if not p.lod:
+            for z in (0.224, 2.26, 4.36):
+                p.box(B, (-0.205, s * 2.186, z), (0.047, 0.434, 0.117))
+                p.box(M, (-0.227, s * 2.18, z), (0.017, 0.291, 0.064))
+            for z in (1.21, 1.34, 1.47):
+                p.box(B, (-0.204, s * 0.411, z), (0.041, 0.35, 0.038))
         if p.lod < 2:
             for i in range(6):
                 p.box(M, (-0.19, s * 1.3, 0.44 + i * 0.72), (0.025, 2.2, 0.026))
@@ -345,6 +356,12 @@ def wall(p):
     for s in (-1, 1):
         p.box(D, (0, s * 1.015, 2), (0.1, 1.94, 3.96))
         p.box(B, (-0.06, s * 1.95, 2), (0.04, 0.04, 4))
+        if not p.lod:
+            for h in (0.18, 3.54):
+                p.box(M, (-0.056, s * 0.997, h), (0.019, 1.84, 0.072))
+                p.box(B, (-0.068, s * 0.997, h), (0.012, 1.64, 0.019))
+            p.box(M, (-0.062, s * 0.131, 1.853), (0.024, 0.052, 3.22))
+            p.box(B, (-0.074, s * 0.13, 0.451), (0.009, 0.051, 0.372))
     p.box(L, (-0.06, 0, 3.52), (0.028, 1.65, 0.043))
 
 

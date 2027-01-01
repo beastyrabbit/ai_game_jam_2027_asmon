@@ -49,21 +49,23 @@ Die Materialnamen im FBX einschließlich Präfix mit dem Schlüssel in der jewei
 
 Die bestehenden `map`-Einträge in Hochkultur behalten ihr bisheriges Format. `C_` bezeichnet Farbe, `H_` eine Steuerkarte. Die Materialdateien werden zwischen den Baukästen geteilt. Die Karten für Holz, Emaille, Papier, Leder, Gummi, Talg, Bronze, Gewebe und Chitin entstehen mit [stock.py](../../art-source/world/stock.py).
 
+Die trockene Keramik verwendet Rauheit 0,83 und kein Metall. Bei stark gestreckten Wandteilen die UV-Skalierung je Flächenachse mit dem Instanzmaßstab ausgleichen. Im Hof die fünf `Arbeitslicht`-Einträge aus der fertigen Liste verwenden. Ihre breitere Ausleuchtung und der geringere Dunst in der Blender-Vorschau lassen die Werkbänke auch im Schatten erkennen. In Unreal Tageslicht, Nebel und Belichtung gemeinsam prüfen.
+
 ## Kosten
 
-**111.785.627 Bytes** liegen im Weltexport einschließlich grauer Testdateien und JSON. Davon entfallen 44.272.468 Bytes auf 167 Spiel-FBX, 2.541.180 auf graue FBX, 63.224.553 auf PNG und 1.747.426 auf JSON. Die Spielmodelle enthalten über alle drei Stufen zusammen 1.539.194 Dreiecke. Das gepackte Spiel ist für die Welt ohne Pflanzen auf **70,3–127,8 MB** geschätzt. Ziel sind höchstens 130 MB. Bildrate und Paketgröße sind in Unreal zu messen.
+**111.646.901 Bytes** liegen im Weltexport einschließlich grauer Testdateien und JSON. Davon entfallen 44.133.540 Bytes auf 167 Spiel-FBX, 2.541.180 auf graue FBX, 63.224.553 auf PNG und 1.747.628 auf JSON. Die Spielmodelle enthalten über alle drei Stufen zusammen 1.545.676 Dreiecke. Das gepackte Spiel ist für die Welt ohne Pflanzen auf **70,5–128,1 MB** geschätzt. Ziel sind höchstens 130 MB. Bildrate und Paketgröße sind in Unreal zu messen.
 
 Die Tabelle zählt je Bereich die dort benötigten Welt-FBX einmal. Gemeinsame Dateien kommen in mehreren Zeilen vor. Die Dreiecke zählen alle Platzierungen einschließlich der direkt gesetzten Pflanzen und ausgeblendeten Teile, ohne Sichtfilter. Die drei Hofzustände sind Alternativen. Die externen A1-Baumteile und die zusätzliche Umgebung sind separat.
 
 | Bereich | Platzierungen | Welt-FBX in Bytes | Nah | Mittel | Fern |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Soft Landing | 1.577 | 16.062.324 | 8.345.654 | 3.074.108 | 796.733 |
-| Post Relief außen | 1.958 | 8.914.424 | 5.353.526 | 2.149.422 | 587.504 |
+| Soft Landing | 1.577 | 16.063.924 | 8.351.606 | 3.074.108 | 796.733 |
+| Post Relief außen | 1.958 | 8.443.592 | 5.377.938 | 2.135.706 | 587.584 |
 | Räumer | 100 | 3.338.624 | 162.408 | 75.272 | 28.652 |
-| Hof als Ruine | 1.097 | 4.151.840 | 2.800.166 | 511.984 | 173.180 |
-| Hof als Vorposten | 332 | 7.849.232 | 898.504 | 272.834 | 85.616 |
-| Hof fertig | 657 | 13.511.420 | 1.978.270 | 691.620 | 197.822 |
-| Porter bis Schacht | 773 | 6.703.528 | 1.399.642 | 547.340 | 201.998 |
+| Hof als Ruine | 1.097 | 4.205.712 | 2.831.246 | 511.984 | 173.180 |
+| Hof als Vorposten | 332 | 7.903.216 | 929.584 | 272.834 | 85.616 |
+| Hof fertig | 657 | 13.169.420 | 1.986.300 | 624.302 | 197.784 |
+| Porter bis Schacht | 773 | 6.828.600 | 1.421.422 | 548.552 | 201.998 |
 | Höhle | 442 | 6.955.208 | 1.125.140 | 348.170 | 120.360 |
 
 [Messwerte je Ordner und Szene](messwerte-einbau.json) mit [check_install.py](../../art-source/world/check_install.py) gegen die tatsächlichen Dateien prüfen. Das Skript liest auch die Pflanzenmesswerte. Bei getrennter Pflanzenbibliothek den Ordner mit models.json und species.json als Argument übergeben. Die Abschätzung stammt aus [budget.py](../../art-source/world/budget.py).

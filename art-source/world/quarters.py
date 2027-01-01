@@ -6,7 +6,7 @@ import cult
 import mess
 from forms import chamfer, polar, steps
 from mathutils import Vector
-from metal import A, F, O, P, R, S, T, U, block, fabric, nut, pipe
+from metal import A, F, O, R, S, T, U, block, fabric, nut, pipe
 
 Y = "Ocker"
 COLORS = {
@@ -122,7 +122,7 @@ def drum(p):
     pipe(p, R, [(0, 0, z) for z in (0.016, 0.106, 0.937, 1.027)], [0.386, 0.424, 0.424, 0.389], 2 * p.N + 2)
     for z in (0.028, 0.28, 0.753, 1.013):
         pipe(p, S, [(0, 0, z - 0.028), (0, 0, z + 0.028)], 0.438, 2 * p.N + 2)
-    pipe(p, P, [(0, 0, 0.519), (0, 0, 0.682)], 0.428, 2 * p.N + 2)
+    pipe(p, "Altweiss", [(0, 0, 0.519), (0, 0, 0.682)], 0.428, 2 * p.N + 2)
     pipe(p, A, [(0.246, 0, 1.032), (0.246, 0, 1.121)], 0.092, 8)
     if not p.lod:
         for z in (0.065, 0.319, 0.713, 0.977):
@@ -335,7 +335,21 @@ def crane(p):
     for y in (-0.91, -0.51):
         pipe(p, U, [(0, y, 4.11), (0, y, 2.91)], 0.024, 6)
     box(p, Y, (0, -0.71, 2.86), (0.28, 0.612, 0.33))
-    pipe(p, S, [(0, -0.71 + 0.21 * sin(5 * t), 2.48 + 0.21 * cos(5 * t)) for t in steps(12)], 0.05, 7)
+    hook = [(0, -0.71 + 0.21 * sin(5 * t), 2.48 + 0.21 * cos(5 * t)) for t in steps(2 * p.N)]
+    pipe(p, S, [(0, -0.71, 2.77), *hook], [0.062] + [0.057 - 0.037 * t**5 for t in steps(2 * p.N)], 9)
+    if p.lod < 2:
+        for sign in (-1, 1):
+            for z, y, r in ((2.859, -0.71, 0.12), (4.238, -0.91, 0.22), (4.238, -0.51, 0.22)):
+                x = (0.145 if z < 3 else 0.375) * sign
+                pipe(p, S, [(x, y, z), (x + 0.021 * sign, y, z)], r, 16)
+                nut(p, (x + 0.022 * sign, y, z), (sign, 0, 0), r * 0.47)
+            for i in range(6):
+                p.box(S, (sign * 0.146, -0.951 + i * 0.094, 2.86), (0.019, 0.043, 0.236), 0, -24)
+        pipe(p, A, [(0, -0.729, 2.67), (0, -0.908, 2.53)], 0.014)
+        for i in range(12):
+            y = (i - 5.5) * 0.454
+            for z in (4.39, 4.84):
+                nut(p, (0.319, y, z), (1, 0, 0), 0.033)
 
 
 def kettle(p):
@@ -362,6 +376,20 @@ def kettle(p):
             6,
         )
     pipe(p, A, [(0, 0, 0.89), (0.57, 0.214, 1.526)], 0.026, 7)
+    if p.lod < 2:
+        for z, r, h, m in (
+            (0.09, 0.568, 0.035, A),
+            (0.393, 0.568, 0.045, S),
+            (0.856, 0.684, 0.029, S),
+            (1.095, 0.69, 0.035, R),
+        ):
+            p.arc(m, r - 0.042, r, z, z + h, 0, 360, 3 * p.N)
+        for i in range(16):
+            a = 22.5 * i
+            nut(p, polar(0.689, a, 0.87), (cos(a * pi / 180), sin(a * pi / 180), 0), 0.022)
+        for sign in (-1, 1):
+            pipe(p, U, [(0, sign * 0.85, z) for z in (0.906, 1.036)], 0.048, 10)
+        pipe(p, "Bohle", [(0.41, 0.154, 1.347), (0.581, 0.218, 1.538)], 0.039, 10)
     cult.hull(p, (-0.59, -0.59, 0), (0.59, 0.59, 1.19))
 
 
@@ -402,6 +430,6 @@ KIT = {
     "Esstisch": mess.table,
     "Kerzen": votive,
     "Depot": lambda p: cargo(p, 1.13, 1.71, 1.29, S),
-    "Koffer": lambda p: cargo(p, 0.61, 0.84, 0.42, P),
+    "Koffer": lambda p: cargo(p, 0.61, 0.84, 0.42, "Leder"),
     "Vorrat": lambda p: cargo(p, 0.77, 1.02, 0.751, R),
 }
