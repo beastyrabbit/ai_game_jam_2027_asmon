@@ -203,6 +203,7 @@ private:
 	FDelegateHandle BindingsChangedHandle;
 	FDelegateHandle MenuResetHandle;
 	FDelegateHandle InvResetHandle;
+	FDelegateHandle QuestUiResetHandle;
 	FDelegateHandle AppActivationHandle;
 	FDelegateHandle WorldTearDownHandle;
 };

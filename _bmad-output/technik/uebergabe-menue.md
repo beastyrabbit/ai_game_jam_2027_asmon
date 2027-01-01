@@ -213,3 +213,83 @@ Die folgenden Assets aus `origin/main:_bmad-output/ki-und-assets-protokoll.md` t
 
 1. **Keine `OutpostCharacter`-Änderung mehr nötig für die Inventarkomponente:** Seit `678be57` sitzt `UOutpostInventoryComponent` bereits am `AOutpostPlayerState` und wird von `UOutpostInventoryUiSubsystem::GetInventory()` automatisch über `AOutpostPlayerState::FindInventory(PC)` gefunden.
 2. **`game/Content/Data/inventory_ui.json` (`itemMeshes`):** Sobald 3D-`UStaticMesh`-Assets für Waffen/Rüstungen unter `game/Content/` eingepflegt sind, einfach `{ "defId": "karabiner", "meshAssetPath": "/Game/..." }` eintragen — die On-Demand-3D-Vorschau im Ansehen-Fenster aktiviert sich dann automatisch statt des gemalten Bildes.
+
+---
+
+## Auftrag I5 — Block 1: Spielbare Demo-Anzeigen (geschrieben, nicht kompiliert)
+
+Vorab geliefert auf `jam/menue` nach Merge von `origin/jam/quests` (`6d45e0e`, Commit `5014016` inkl. Trennung des doppelten `DamageContributors`-Namens in `OutpostEnemy.h/.cpp` in `LootDamageContributors` für `AOutpostPlayerState` vs. `DamageContributors` für `AOutpostCharacter`):
+
+### Geänderte & neue Dateien
+- `game/Source/Outpost/OutpostHud.h`, `game/Source/Outpost/OutpostHud.cpp`
+- `game/Content/Data/hud.json` (EN/DE-Strings für Funk-Präfix, Sprechen-Hinweis und Schlussbildschirm)
+- `game/Source/Outpost/OutpostMenu.cpp`, `game/Source/Outpost/OutpostInputRouter.cpp` (`Hud->IsBlockingOverlayOpen()` verhindert Escape-Menü & blockt Spieleingaben bei offenem Schlussbildschirm)
+- `game/Source/Outpost/Tests/OutpostDemoHudTests.cpp`
+
+### Umgesetzte Punkte (Block 1)
+1. **Echte Questdaten im HUD (auch in Shipping):** Platzhalterblock (`OutpostHud.cpp:2604–2621`) vollständig ersetzt. Liest live aus `UOutpostQuestSubsystem::GetPlayerSummary` / `AOutpostQuestState::FindPlayerSummary(LocalPlayerKey)` (ohne `bShowPlaceholders`-Gate). Zeigt alle verfolgten Quests (`TrackedQuests`, Slots `1..3`, Hauptquest Goldraute, Nebenquest dunkle Raute mit hellem Rand) mit Zähler (`2/3`) und Entfernung in Metern sowie die echten Zielmarker auf Minimap und Karte. Respektiert `bHideInHud`.
+2. **Untertitel mit Sprechername:** Liest `UOutpostDialogSubsystem::GetCurrentSubtitle` (mit Sicherheitsnetz `AOutpostQuestState::GetDialogState`), lokalisiert über `OutpostDialogRules::SelectLocalizedText`. Zentriert oberhalb der Fähigkeitenleiste mit Sprechername in Gold (`RADIO · <Name>` / `FUNK · <Name>` bei `bRadio`), mehrzeiligem Wortumbruch und dunkler Hinterlegung.
+3. **Benutzen-Hinweis in Reichweite:** `OutpostHudLayout::FindInteractPromptInRange` prüft alle offenen `Interact`-, `TalkTo`- und `CollectAndInstall`-Ziele gegen exakt dieselben Radien (`RadiusCm`) wie `NotifyPlayerInteractByKey` (Authority über `GetQuestbookEntries`, Remote-Client über `PrimaryQuestId`/`PrimaryObjectiveId`/`TrackedQuests` + lokal geladenes `UOutpostQuestData`). Zeigt eine klare Tastenplakette (`[E]  Take a rifle` / `[E]  Waffe nehmen`) mit der live umbelegbaren Taste aus `UOutpostSettings::FindBinding(..., "Use")` (Tastatur und Controller).
+4. **Schlussbildschirm je Spieler (`bCampaignEnded`):** Wird strikt aus dem eigenen `LocalSummary.bCampaignEnded` ausgelöst (im Mehrspieler sieht jeder Spieler das Ende einzeln). Zeigt Titel (`EndingTitleEn`/`De`), aktive Spielzeit (`HH:MM:SS` / `MM:SS`), erledigte Quests (`CompletedQuestCount`), **„Weiterspielen“** und **„Hauptmenü“**. Modal mit Maus, Tastatur (`Pfeile`/`Tab`/`Enter`/`Esc`) und Controller (`D-Pad`/`Stick`/`A`/`B`); ruft beim Öffnen `UOutpostInputRouter::ResetAllGameplayInputs()`, `FlushPressedKeys()` und `SetIgnoreMoveInput/LookInput(true)` auf. Bei `outpost.QuestReset` (`bCampaignEnded == false`) wird der Einmal-Guard sauber zurückgesetzt.
+5. **Automatisierte Tests:** `Outpost.DemoHud.ConfigAndFormatting`, `Outpost.DemoHud.InteractPromptAndBindings`, `Outpost.DemoHud.PerPlayerEndingAndSubtitles` in `game/Source/Outpost/Tests/OutpostDemoHudTests.cpp` (mit isolierter Test-`UGameInstance` und Temp-Einstellungsdatei).
+
+### Hinweis für Block 2 (folgt als nächster Commit)
+- Questbuch (`L`), Kartenfenster-Erweiterung (`M` mit Rahmen, verfolgter Questliste, Suchkreisen, Treppen-Übergängen, unbekannten Gebieten), 3-s-Gebietsname (im Kampf zurückgestellt) sowie Brille (`N`) und Gerät (`G`) in „Linie“ folgen direkt danach in einem eigenen Commit.
+- **Kleine Bitte an den Quests-Thread für späteres Client-Questbuch:** `GetQuestbookEntries` liefert aktuell nur auf Server/Solo; für ein vollständiges Client-Questbuch müssten noch die unverfolgten aktiven & abgeschlossenen Einträge inkl. `GiverEn/De`, `GiverId`, `PlaceNameEn/De`, `PlaceImageId`, `SummaryEn/De`, `RewardEn/De`, `OrderHintEn/De` und aller `Steps[]` repliziert werden (Block 1 funktioniert auf Clients bereits vollständig über `FindPlayerSummary` + lokales `quests.json`).
+
+---
+
+## Auftrag I5 — Block 2: Questbuch, Kartenfenster, Gebietsname, Brille & Gerät + No-„Demo“-Prüfung (geschrieben, nicht kompiliert)
+
+### Neue & geänderte Dateien
+- `game/Source/Outpost/OutpostQuestUi.h`, `game/Source/Outpost/OutpostQuestUi.cpp`
+- `game/Content/Data/quest_ui.json` (Regionen + Soldaten-Beinamen, 3 unbekannte Gebiete mit Polygonen, Bildzuordnungen, EN/DE-Lokalisierung)
+- `game/Content/Data/QuestUi/` (7 verkleinerte JPGs aus `origin/main:_bmad-output/interface/questbuch/teile/`: `b-deck.jpg`, `b-halle.jpg`, `b-mauer.jpg`, `b-ruine.jpg`, `k-dunmore.jpg`, `k-garrity.jpg`, `k-tully.jpg`, zusammen **130,7 KiB**)
+- `game/Source/Outpost/OutpostHud.cpp`, `game/Content/Data/hud.json` (Kartenfenster-Upgrade, Minimap-Nummern `1..3`, Brille/Gerät in „Linie“, Klick auf Minimap/HUD-Questblock, „Demo“-Wort entfernt -> `"End of chapter one"`)
+- `game/Source/Outpost/OutpostMenu.cpp`, `game/Source/Outpost/OutpostInputRouter.h/.cpp` (Questbuch in Escape-Kette, `IsGameplayInputBlocked()` & `OnResetGameplayInput`)
+- `game/Source/Outpost/Tests/OutpostQuestUiTests.cpp`
+
+### Umgesetzte Punkte (Block 2)
+1. **Jam-Regel „Kein Wort ‚Demo‘ im Spiel“:**
+   - Alle Vorkommen von „Demo“ in sichtbaren Texten und Kommentaren entfernt (`hud.json` / `OutpostHud.cpp`: `"End of chapter one — Post Relief stands."` / `"Ende von Kapitel eins — Post Relief steht."`).
+   - Neuer automatisierter Test `Outpost.JamRules.NoForbiddenDemoWording` in `OutpostQuestUiTests.cpp`: scannt `hud.json`, `menu.json`, `inventory_ui.json`, `quest_ui.json`, `credits.txt`, `items.json`, `quests.json`, `dialog.json` (Wortgrenzen-Suche inkl. Selbsttest) sowie alle Dateinamen unter `game/Content/` rekursiv auf `"demo"`.
+   - Kein weiterer Aufwand am Schlussbildschirm (bleibt kompakt in `OutpostHud.*` bis Auftrag I6).
+2. **Questbuch (`L` / Controller `View` halten):**
+   - Verschiebbares Slate-Fenster (Position persistent über `UOutpostInventoryUiSubsystem::SaveWindowPosition("questbook", ...)`), ZOrder 36, Reiter *Aktiv* / *Abgeschlossen*.
+   - Links Liste: Hauptquests mit voller Goldraute, Nebenquests mit dunkler Raute & hellem Rand, dieselbe Nummer `1..3` wie in HUD, Minimap und Karte.
+   - Rechts: Ortsbild (`b-deck`, `b-halle`, `b-mauer`, `b-ruine`), Auftraggeber-Porträt (`k-dunmore`, `k-garrity`, `k-tully`) + max. 3 kurze Sätze, Schritte + Zähler + Alternativ-Hinweis, Belohnung, Verfolgen-Knopf (nennt bei vollem 3er-Limit vorher die unterste Nebenquest über `QueryTrackReplaceCandidate` inkl. Client-Fallback), „Auf Karte zeigen“.
+   - Tastatur `L` (oder umbelegt) direkt über `ProcessPreKeyDown`, Controller `View` halten (`0,35 s`) über `UOutpostInputRouter` (`Quests`), Controller `View` kurz öffnet/schließt die Karte (`Map`) — keine Kollision.
+3. **Kartenfenster (`M`):**
+   - Schmaler Fensterrahmen im Stil der anderen Fenster mit `[X]`-Knopf oben rechts.
+   - Rechte Seitenleiste mit Liste der verfolgten Quests (`1..3`, Raute+Zahl, Schritt, Meter, Treppen-Symbol); Klick zentriert Karte direkt auf das Ziel.
+   - Auf der Karte: nummerierte Questziele (`1..3`), Suchkreise (`SearchCircle` mit halbtransparentem Kreis + gestricheltem Rand), Ziele auf anderer Ebene am nächsten Übergang (`OutpostQuestUiRules::ResolveTargetForLayer`) mit Treppen-Symbol (`stairs`) und Entfernung bis dorthin, sowie die 3 unbekannten Gebiete (`Gratitude Road`, `Mount Courtesy`, `The Restful Mire`) als gestrichelter Polygon-Umriss mit `"Status: fine"`.
+   - Minimap zeigt dieselben nummerierten Rauten (`1..3`); Klick auf Minimap öffnet Karte am Standort, Klick auf eine HUD-Questzeile öffnet Questbuch direkt auf dieser Quest.
+4. **Gebietsname (`FOutpostRegionBannerState`):**
+   - 3 Sekunden groß im oberen Drittel mit Soldaten-Beinamen klein darunter (`Post Relief` / `home`, `Soft Landing` / `the drop`, `Post Relief · Hall` / `inside`, `Under Relief` / `down below`).
+   - Im Kampf (`Inv->IsInCombat()`) zurückgestellt und erst nach Kampfende eingeblendet.
+5. **Brille (`N` / Controller Steuerkreuz hoch) & Gerät (`G` / Controller Steuerkreuz runter) in „Linie“:**
+   - Links unter der Lebenslinie (`SafeLeft + 228 * S`, `BaseLineY + 40 * S`), nur sichtbar wenn `nachtsicht`, `laterne`, `puppe` oder `funk` angelegt ist (**passive `staubbrille` erscheint nicht**).
+   - Zustände: bereit weiß, eingeschaltet gold mit Strich darüber, in Pause blass (`0,30` Alpha) mit Sekunden daneben; Vektor-Icon wechselt je Gerät (`gadget_goggles`, `gadget_lantern`, `gadget_doll`, `gadget_radio`); Controller zeigt D-Pad-Pfeile hoch/runter.
+6. **Automatisierte Tests (`OutpostQuestUiTests.cpp`):**
+   - `Outpost.QuestUi.ConfigAndAssets` (strikte `quest_ui.json`, echte Dekodierung aller 7 Bilder via `FImageUtils::DecompressImage` + binärer `FMemory::Memcmp`-LFS-Check)
+   - `Outpost.QuestUi.RegionBannerAndMapTargets` (3 s + Kampf-Zurückstellung, Punkt/Suchkreis/Treppen-Übergang, Regionen, Client-Fallback)
+   - `Outpost.QuestUi.GadgetsVisibilityRules` (`nachtsicht`/`laterne`/`puppe`/`funk` sichtbar, `staubbrille` versteckt)
+   - `Outpost.QuestUi.TrackReplaceAndControllerViewSplit` (Max-3-Tausch-Vorschau, Controller View kurz = Karte / lang = Questbuch)
+   - `Outpost.JamRules.NoForbiddenDemoWording` (kein „Demo“ in allen sichtbaren Textdateien und Content-Dateinamen)
+
+### Für den Quests-Thread (vollständiges Client-Questbuch im Netz)
+`AOutpostQuestState::FindPlayerSummary` liefert auf Remote-Clients derzeit nur `TrackedQuests` (`1..3`). `OutpostQuestUi` fällt auf Remote-Clients dafür bereits sauber auf `TrackedQuests` zurück. Für das vollständige Client-Questbuch (inkl. unverfolgter aktiver & erledigter Quests) fehlen in einem replizierten Array oder Client-RPC pro `FOutpostQuestBookEntry` noch:
+- Alle unverfolgten aktiven und alle abgeschlossenen Einträge (`EntryId`, `Category`, `State`, `bIsGroup`, `bAnyOrder`, `bRepeatable`, `TrackSlot`),
+- Detailtexte & Bilder (`TitleEn/De`, `OrderHintEn/De`, `GiverEn/De`, `GiverId`, `PlaceNameEn/De`, `PlaceImageId`, `SummaryEn/De`, `RewardEn/De`),
+- Alle Schritte (`Steps[]` mit `QuestId`, `StepId`, `LabelEn/De`, `AlternativeHintEn/De`, `bCompleted`, `bActionable`, `ProgressCurrent/Required`, `Targets[]`).
+
+### Verifizierte UE-5.9-Header (Tag `5.9.0-release`)
+- `Engine/Source/Runtime/SlateCore/Public/Rendering/DrawElements.h` (`FSlateDrawElement::MakeCustomVerts`, `MakeText`, `MakeBox`)
+- `Engine/Source/Runtime/SlateCore/Public/Widgets/SLeafWidget.h` & `SWidget.h` (`OnPaint`, `OnKeyDown`, `OnAnalogValueChanged`, `OnMouseButtonDown/Move/Up`)
+- `Engine/Source/Runtime/Slate/Public/Framework/Application/IInputProcessor.h` & `SlateApplication.h`
+- `Engine/Source/Runtime/Engine/Public/ImageUtils.h` (`FImageUtils::ImportFileAsTexture2D`, `DecompressImage`)
+- `Engine/Source/Runtime/JsonUtilities/Public/JsonObjectConverter.h` (`JsonObjectStringToUStruct`)
+- `Engine/Source/Runtime/Core/Public/Internationalization/TextLocalizationManager.h` (`RegisterPolyglotTextData`, `FindTextInLiveTable_Advanced`)
+- `Engine/Source/Runtime/Engine/Classes/GameFramework/PlayerController.h` (`SetInputMode`, `SetIgnoreMoveInput`, `SetIgnoreLookInput`, `FlushPressedKeys`)
+
+
