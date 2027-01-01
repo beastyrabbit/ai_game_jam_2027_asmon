@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 20:03 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 20:10 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -62,9 +62,9 @@ Stand 2027-01-01 20:03 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Unreal-Funktionen nutzen | `technik/unreal-funktionen.md`, `technik/unreal-anleitungen.md` | fertig: Entscheidung je Funktion, Lizenzen, elf Aufträge U1 bis U11, Anleitungen aus 37 Videos |
 | Quests und Dialoge programmieren | Branch `jam/quests` | Alle 16 Punkte der zweiten Prüfung laut Autor behoben, ebe4cc8. Jetzt Q2: **ein Spiel-Bot, der die Geschichte mit echter Eingabe durchspielt** und Zeit, Tode und Hänger meldet |
 | Grok testen | Branch `jam/grok-test`, Commit a250b9c, Bericht `grok-test/README.md` | **fertig.** Code gegenlesen: brauchbar, zwei echte Funde, eine falsche Erstlesart. Monsterbilder: gute Stimmung, aber andere Ansichten derselben Figur stimmen nicht. 3D: deutlich schlechter als unser Stand. Einsatz nur als zusätzlicher Gegenleser, höchstens für erste Ideen zu Monstern. Der Branch wird nicht übernommen |
-| Bau und Test | Branch `jam/bau` | **Der gemeinsame Stand 3680ad6 kompiliert im Editor ohne Fehler.** Shipping und alle Tests laufen. Danach Relief und Licht, dann a066f78 mit Menüs und Inventarfenstern, neue Welt, Rüstungen |
+| Bau und Test | Branch `jam/bau` | **Editor und Shipping kompilieren, 2aeb47e** (Stand ca63b4d). 42 Tests laufen. Fund aus dem vorigen Lauf: Absturz in OutpostSave.cpp:562. Danach Relief, Licht, neue Welt mit gepackter Größe, Rüstungen, dann der vollständige Spielstand |
 | Menüs programmieren | Branch `jam/menue` | I5 geschrieben, f3b3356: Questbuch, Karte, Gebietsname, Brille und Gerät, Questanzeige, Schlussbildschirm. Jetzt T1: Ton im ganzen Spiel. I6 (Gespräche, Tod, Abspann) nach dem Ja des Users |
-| Programmierung | Branch `jam/spiel` | Lauftasten und Aufzugtür behoben, Gegner zusammengeführt, 64f9fae. **Jetzt Quests ebe4cc8 und Menüs f3b3356 dazu, das wird der erste vollständige Spielstand.** Danach 14 Punkte an Aufzug und Steuerung, Leiter |
+| Programmierung | Branch `jam/spiel` | **Erster vollständiger Spielstand zusammengeführt, bbd465f:** Quests, Dialoge, Gegner, Menüs, Inventar, Karte, Aufzug. Es fehlen noch die letzten Gegner-Korrekturen. Danach Gesamtbau. Dann 14 Punkte an Aufzug und Steuerung, Absturz beim Speichern, Leiter |
 | Gegner programmieren | Branch `jam/gegner` | Auftrag 4 fertig geschrieben, alle 14 Punkte der Prüfung behoben, c60adfd. **Jetzt Auftrag 10: The Porter und die Brutmutter als echte Bosse**, vorher nur vergrößerte Läufer |
 
 ## Nächste Schritte
