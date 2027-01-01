@@ -37,3 +37,7 @@
 ## Überarbeitung der Waffen nach der Stilrückmeldung · 1. Januar 2027
 
 OpenAI Codex (gpt-6.3-astra) für die dritte Fassung beider Waffen, Blender-Python, Materialzuordnung, Beleuchtung und Rückimport. Eigene Entwürfe mit den vorhandenen Projektoberflächen. Als Stilrichtung dienten schwere, gebrauchte Ausrüstung und glaubwürdige technische Proportionen. Keine übernommenen Bauteile, Logos, Daten oder Bilder fremder Spiele. Keine neue Bildanfrage.
+
+## Bewegung und Kontaktprüfung der drei Käfer · 1. Januar 2027
+
+OpenAI Codex (gpt-6.3-astra) für die Untersuchung der bisherigen Blender-Modelle, die Überarbeitung von Gelenken und Bewegungen, eigene Schutzlider, Trichterklappen, bewegliche Krallen, Prüfskripte und Vorschaufilm. Technische Recherche über Context7 und die Websuche in T3 Code, Grundlagen in `stand.md` verlinkt. Die eigenen Käfer und der gemeinsame Oberflächenaufbau wurden weiterverwendet. Blender 5.2.1 und FFmpeg für den stummen Vorschaufilm. Keine neuen Bildanfragen, fremden Modelle oder fremden Bewegungen.

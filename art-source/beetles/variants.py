@@ -115,26 +115,59 @@ def spitter(B):
     rings = []
     for length, radius in profiles:
         r = radius * (1 + 0.043 * np.cos(a * 12) + 0.024 * np.cos(a * 5))
-        rings.append(start + direction * length + (np.cos(a) * r)[:, None] * V(0, 1, 0) + (np.sin(a) * r)[:, None] * up)
+        rings.append(
+            start + direction * length + (np.cos(a) * r)[:, None] * V(0, 1, 0) + (np.sin(a) * r)[:, None] * up
+        )
     for name, i, j, m in [("bell", 0, 8, HORN), ("bell_rim", 7, 11, SHELL), ("bell_inside", 10, 15, FLESH)]:
         B.add(Chart(name, np.array(rings[i:j]), m, 0.78, flip=True, seed=172 + i), "head")
     orb(B, "bell_hollow", start + direction * 40, (10, 10, 10), DARK, "head")
     orb(B, "throat", (71, 0, 66), (18, 19, 21), AMBER, "organ")
     B.add(
-        tube("sac_root", [(48, 0, 75), (65, 0, 86), (71, 0, 78)], [19, 16, 10], n(9, 4), n(15, 7), FLESH, seed=214),
+        tube(
+            "sac_root", [(48, 0, 75), (65, 0, 86), (71, 0, 78)], [19, 16, 10], n(9, 4), n(15, 7), FLESH, seed=214
+        ),
         "head",
     )
     B.add(
-        tube("stem", [(46, 9, 91), (37, 23, 103), (29, 38, 109)], [3.3, 2.4, 1.9], n(7, 4), n(8, 4), HORN, seed=199),
+        tube(
+            "stem", [(46, 9, 91), (37, 23, 103), (29, 38, 109)], [3.3, 2.4, 1.9], n(7, 4), n(8, 4), HORN, seed=199
+        ),
         "fan_l",
         both=True,
     )
     leaves = [
         [(x + t * w, y + t * w * 0.32, z - abs(t) * 2) for t in (-1, -0.4, 0, 0.4, 1)]
-        for x, y, z, w in [(33, 31, 106, 2), (26, 44, 113, 8), (18, 56, 117, 10), (10, 63, 117, 6), (6, 66, 115, 1)]
+        for x, y, z, w in [
+            (33, 31, 106, 2),
+            (26, 44, 113, 8),
+            (18, 56, 117, 10),
+            (10, 63, 117, 6),
+            (6, 66, 115, 1),
+        ]
     ]
     leaf, _ = plate("leaf", leaves, n(12, 6), n(7, 4), 1.4, (1, 0.3, 1), mat=FAN, in_mat=FAN, seed=181)
     B.add(leaf, "fan_l", both=True)
+    # Two muscular halves close the spout and peel away just before the shot.
+    for i, (radius, offset) in enumerate(((24.5, 71), (23.5, 70))):
+        rows = []
+        for u in np.linspace(-1.555, 1.555, n(18, 8)):
+            rows.append(
+                [
+                    start
+                    + direction * (offset + 2.8 * (1 - t * t) * np.cos(u))
+                    + up * radius * np.sin(u)
+                    + V(0, radius * np.cos(u) * t, 0)
+                    for t in np.linspace(0, 1, n(7, 4))
+                ]
+            )
+        B.add(Chart("valve" + str(i), rows, FLESH, 1.1, flip=i == 0, seed=232 + i), "tusk_l", both=True)
+    eyes = runner.Builder(B.q)
+    runner.head(eyes)
+    for p in eyes.pieces:
+        if p.chart.name in ("eye", "shutter"):
+            p.P = (p.P - runner.skeleton()["lid_l" if not p.mirrored else "lid_r"][0]) * 0.78
+            p.P += V(60, -16 if p.mirrored else 16, 86)
+            B.pieces.append(p)
     for i in range(2):
         rim = [
             [(x - v * 7, y + v * 12, z - v * 5) for v in (0, 0.5, 1)]
@@ -142,7 +175,7 @@ def spitter(B):
         ]
         cheek, _ = plate(
             "gill" + str(i),
-            np.array(rim) + V(-9 * i, 4 * i, -2 * i),
+            np.array(rim) * [1, 0.74, 1] + V(-7 * i, 2 * i, 8 - i),
             n(7, 4),
             n(5, 3),
             3,
@@ -173,9 +206,11 @@ def build(kind, q=1):
         a, b = skel[k][:2]
         t = (b - a) / np.linalg.norm(b - a)
         radial = p.P - a - ((p.P - a) @ t)[..., None] * t
+        if "_toe" in k:
+            continue
         if "_foot_" in k:
             radial[..., 2] = 0
-        p.P = p.P + radial * (0.51 if kind == "Porter" else 0.17)
+        p.P = p.P + radial * (0.12 if kind == "Porter" else 0.04)
     if kind == "Spitter":
         spitter(B)
     else:
@@ -186,6 +221,8 @@ def build(kind, q=1):
 
 def clips(kind):
     c = motion.clips()
+    c["Snap"] = (motion.snap, 26, False, 0, "Local additive, frame 0 reference, mandibles and jaw only")
+    c["Blink"] = (motion.blink, 9, False, 0, "Local additive, frame 0 reference, lids only")
     if kind == "Runner":
         return c
     keep = ["Idle", "Walk", "Run", "HitFront", "HitLeft", "HitRight", "Stagger", "Death"]
@@ -193,7 +230,15 @@ def clips(kind):
 
         def spit(f):
             v = motion.curve(f, [(0, 0), (13, 0.55), (24, 1), (29, -0.25), (34, -0.16), (45, 0)])
-            return dict(inflate=v, head_pitch=-11 * v, chest_pitch=-4 * v, fan_lift=16 * v, x=-6 * v, z=3 * v)
+            return dict(
+                inflate=v,
+                valve=motion.curve(f, [(0, 0), (15, 5), (24, 76), (28, 76), (36, 0), (45, 0)]),
+                head_pitch=-11 * v,
+                chest_pitch=-4 * v,
+                fan_lift=16 * v,
+                x=-6 * v,
+                z=3 * v,
+            )
 
         c["Spit"] = (spit, 45, False, 0, "Release at frame 26 from the flared lip")
         keep.append("Spit")
@@ -202,15 +247,21 @@ def clips(kind):
         def stuck(f):
             v = motion.curve(f, [(0, 0), (6, 1), (17, 0.72), (25, 0.97), (34, 0.66), (42, 1), (54, 0)])
             return dict(
-                x=14 * v, z=-9 * v, pitch=6 * v, chest_pitch=4 * v, tail_pitch=8 * v, head_pitch=7 * v, vane_open=7 * v
+                x=14 * v,
+                z=-9 * v,
+                pitch=6 * v,
+                chest_pitch=4 * v,
+                tail_pitch=8 * v,
+                head_pitch=7 * v,
+                vane_open=7 * v,
             )
 
         c["RamStuck"] = (stuck, 54, False, 0, "Gate lodged, expose rear")
         keep += ["ChargeWarn", "ChargeRun", "RamStuck"]
-    return {k: c[k] for k in keep}
+    return {k: c[k] for k in keep + ["Blink", "Snap"]}
 
 
-@lru_cache(maxsize=2)
+@lru_cache(maxsize=3)
 def contact_points(kind):
     clouds = {}
     for part in build(kind).pieces:
@@ -230,45 +281,89 @@ def grounded(kind, skel, channels):
         ch["head_pitch"] = ch.get("head_pitch", 0) * 0.22
         ch["head_yaw"] = ch.get("head_yaw", 0) * 0.18
         ch["head_roll"] = ch.get("head_roll", 0) * 0.26
+    if kind == "Runner":
+        ch["fan_lift"] = max(
+            ch.get("fan_lift", 0),
+            1.65 * abs(ch.get("head_yaw", 0)) + abs(ch.get("head_roll", 0)) + 0.9 * abs(ch.get("roll", 0)),
+        )
+        ch["fan_sweep"] = max(-12, ch.get("fan_sweep", 0))
+        ch["head_yaw"] = ch.get("head_yaw", 0) * 0.8
+    if kind == "Spitter":
+        ch["head_roll"] = ch.get("head_roll", 0) * 0.32
+        ch["head_yaw"] = ch.get("head_yaw", 0) * 0.40
+        ch["fan_lift"] = max(ch.get("fan_lift", 0), 19 + 1.95 * abs(ch.get("roll", 0)))
+    ch["jaw"] = max(0, ch.get("jaw", 0)) - 6.5
     for foot in motion.FEET:
         x, y, z, angle = (*ch.get(foot, (0, 0, 0)), 0)[:4]
         # Roll only as the foot leaves the ground, never under a planted toe.
-        ch[foot] = [x, y, z, min(angle, z * 0.98)]
+        ch[foot] = [x, y, z + 0.17, min(angle, z * 0.98)]
     clouds = contact_points(kind)
-    for _ in range(6):
+    for _ in range(9):
         D = motion.solve(skel, ch)
         if kind == "Spitter":
             pulse = ch.get("inflate", 0) * 0.43 + ch.get("organ", 0) * 0.5
             D["organ"] = D["head"] @ motion.about((71, 0, 79), np.diag([1 + pulse, 1 + pulse, 1 + pulse, 1]))
             for side, m in [("l", 1), ("r", -1)]:
                 D["fan_" + side] = D["head"] @ motion.about(
-                    (46, 9 * m, 91), motion.ypr(0, 0, m * ch.get("fan_lift", 0))
+                    (46, 9 * m, 91), motion.ypr(0, 0, m * (ch.get("fan_lift", 0) + ch.get("flutter_" + side, 0)))
                 )
-        else:
+        elif kind == "Porter":
             D["organ"] = D["tail"].copy()
             D["head"] = D["chest"] @ motion.about(
                 (53, 0, 43), motion.ypr(ch["head_yaw"], ch["head_pitch"], ch["head_roll"])
             )
-            D["jaw"] = D["head"] @ motion.about((62, 0, 37), motion.ypr(0, ch.get("jaw", 0) * 0.56, 0))
+            D["jaw"] = D["head"] @ motion.about((61, 0, 33), motion.ypr(0, ch.get("jaw", 0) * 0.86, 0))
+        for side, m in (("l", 1), ("r", -1)):
+            tusk = "tusk_" + side
+            lid = "lid_" + side
+            eye = skel[lid][0]
+            jaw = skel[tusk][0]
+            if kind == "Porter":
+                eye = (eye - [53, 0, 58]) * [0.69, 1.08, 0.64] + [53, 0, 43]
+                jaw = (jaw - [53, 0, 58]) * [0.69, 1.08, 0.64] + [53, 0, 43]
+            if kind == "Spitter":
+                eye = V(60, 16 * m, 86)
+                pivot = V(100.8, 23.8 * m, 117.6)
+                # Fleshy folds gather against the side of the bell.
+                size = 1 - 0.94 * ch.get("valve", 0) / 76
+                D[tusk] = D["head"] @ motion.about(pivot, np.diag([size, size, size, 1]))
+            else:
+                sweep = max(-15, ch.get("tusk", 0) + ch.get(tusk, 0))
+                D[tusk] = D["head"] @ motion.about(jaw, motion.ypr(m * sweep, ch.get("pinch", 0)))
+            D[lid] = D["head"] @ motion.about(
+                eye, motion.rot(skel[lid][1] - skel[lid][0], -122 * m * ch.get("blink_" + side, 0))
+            )
         mins = {k: float((v @ D[k][2, :3] + D[k][2, 3]).min()) for k, v in clouds.items()}
+        # Margin for interpolation between baked frames and the simplified tusk tips.
+        for key in mins:
+            if "_toe" in key:
+                leg, _, side = key.split("_")
+                lift = channels.get(leg + "_" + side, (0, 0, 0))[2]
+                mins[key] -= 0.44 + 0.88 * ch.get("pace", 0) + min(1.9, lift * 0.6)
+            elif "_femur_" in key:
+                mins[key] -= 0.9
+            elif key.startswith("tusk"):
+                mins[key] -= 1.24 if kind == "Porter" else 0.18
         if min(mins.values()) >= -0.01:
             break
         lift = 0
+        corrections = {}
         for k, z in mins.items():
             if z >= 0:
                 continue
-            if "_foot_" in k or "_tibia_" in k:
+            if "_foot_" in k or "_tibia_" in k or "_toe" in k:
                 leg, _, side = k.split("_")
-                ch[leg + "_" + side][2] += 0.04 - z
+                key = leg + "_" + side
+                corrections[key] = max(corrections.get(key, 0), 0.12 - z)
             else:
                 lift = max(lift, 0.08 - z)
+        for key, delta in corrections.items():
+            ch[key][2] += delta
         ch["z"] = ch.get("z", 0) + lift
     return D
 
 
 def animate(kind, clip):
-    if kind == "Runner":
-        return motion.bake(runner.skeleton(), clip)
     skel = runner.skeleton()
     frames = []
     for i in range(clip[1] + 1):
@@ -291,7 +386,7 @@ def porter(B):
         if p.chart.mat in (FAN, AMBER) or "fan" in p.chart.name:
             continue
         p.P = (p.P - [53, 0, 58]) * [0.69, 1.08, 0.64] + [53, 0, 43]
-        p.weights = {"jaw" if "jaw" in p.weights else "head": np.ones(p.P.shape[:2])}
+        # Preserve the mandible and eye joints on the compressed skull.
         B.pieces.append(p)
     # Stronger outer roof descends around the door jambs.
     rows = []
@@ -393,7 +488,13 @@ def porter(B):
         gate("rail" + str(j), -48, 48, z, z + 6, 99, 8, 12)
         for k, y in enumerate([9, 29, 39]):
             orb(
-                B, "rivet" + str(j) + str(k), (99 - 0.24 * (z + 3 - 51), y, z + 3), (1.6, 1.54, 1.54), 12, "chest", True
+                B,
+                "rivet" + str(j) + str(k),
+                (99 - 0.24 * (z + 3 - 51), y, z + 3),
+                (1.6, 1.54, 1.54),
+                12,
+                "chest",
+                True,
             )
     gate("post", 38, 48, 51, 105, 99, 6, 10, True)
     B.add(

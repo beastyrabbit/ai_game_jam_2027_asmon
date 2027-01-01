@@ -1,5 +1,5 @@
 """Check packed sources, skeleton motion, bounds and surface mapping after a rebuild.
-Arguments: source directory, old runner blend (optional).
+Argument: source directory.
 """
 
 import os, sys
@@ -9,7 +9,7 @@ import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
 import rigkit
 
-root, *old = sys.argv[sys.argv.index("--") + 1 :]
+(root,) = sys.argv[sys.argv.index("--") + 1 :]
 
 
 def open_source(path, kind):
@@ -18,7 +18,7 @@ def open_source(path, kind):
     objects = [bpy.data.objects[name + str(i)] for i in range(4)]
     assert len([im for im in bpy.data.images if im.packed_file and tuple(im.size) == (2048, 2048)]) == 3
     arm = bpy.data.objects["Armature"]
-    assert len(arm.data.bones) == 31
+    assert len(arm.data.bones) == 51
     for o in objects:
         uv = o.data.uv_layers.active
         a = np.empty(2 * len(uv.data), "f")
@@ -48,29 +48,39 @@ def motion_data(arm, ob):
             assert np.isfinite(xyz).all()
             zmin = min(zmin, xyz[:, 2].min())
         result[act.name] = np.array(poses)
-        if "Runner" not in ob.name:
-            assert zmin > -0.05, (ob.name, act.name, zmin)
+        assert zmin > -0.05, (ob.name, act.name, zmin)
+        if act.use_cyclic or act.name in ("Blink", "Snap"):
+            np.testing.assert_allclose(poses[0], poses[-1], atol=0.001)
         print("MOTION", ob.name, act.name, len(poses), "minimum Z", round(float(zmin), 2))
     return result
 
 
-if old:
-    arm, obs = open_source(old[0], "Runner")
-    reference = [vertices(o.data) for o in obs]
-    poses = motion_data(arm, obs[0])
 for kind in ["Runner", "Spitter", "Porter"]:
     arm, obs = open_source(os.path.join(root, "beetle_" + kind.lower() + ".blend"), kind)
     xyz = vertices(obs[0].data)
     print("BOUNDS", kind, xyz.min(0), xyz.max(0))
     now = motion_data(arm, obs[0])
-    if kind == "Runner" and old:
-        assert now.keys() == poses.keys()
-        for key in poses:
-            np.testing.assert_allclose(now[key], poses[key], atol=1e-4)
-        for o, ref in zip(obs, reference):
-            np.testing.assert_array_equal(vertices(o.data), ref)
-        print("UNCHANGED RUNNER")
+    for side in "lr":
+        for key, clip in [("lid_", "Blink"), ("tusk_", "Snap")]:
+            idx = arm.pose.bones.find(key + side)
+            assert idx >= 0 and np.abs(now[clip][:, idx] - now[clip][0, idx]).max() > 0.1
+        for position in ("front", "mid", "rear"):
+            for i in range(3):
+                bone = arm.pose.bones[f"{position}_toe{i}_{side}"]
+                assert bone.parent.name == f"{position}_foot_{side}"
+                rigkit.play(arm, bpy.data.actions["Walk"])
+                angles = []
+                for frame in range(29):
+                    bpy.context.scene.frame_set(frame)
+                    angles.append(bone.rotation_quaternion.angle)
+                assert max(angles) - min(angles) > 0.05
     if kind == "Spitter":
+        # No triangle may bridge the moving halves of the throat.
+        for ob in obs:
+            valves = {ob.vertex_groups["tusk_" + s].index for s in "lr"}
+            groups = [{g.group for g in v.groups} & valves for v in ob.data.vertices]
+            for poly in ob.data.polygons:
+                assert len(set.union(*(groups[v] for v in poly.vertices))) < 2, (ob.name, poly.index)
         index = arm.pose.bones.find("organ")
         assert np.linalg.det(now["Spit"][24, index, :3, :3]) > 2.5
     if kind == "Porter":

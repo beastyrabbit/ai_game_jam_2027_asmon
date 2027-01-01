@@ -12,9 +12,9 @@ MIR = V(1, -1, 1)
 
 # Rest joints of the left legs: hip, knee, ankle, toe direction, girth
 LEGS = {
-    "front": dict(hip=V(38, 23, 50), knee=V(43, 57, 50), ankle=V(84, 58, 14), toe=V(1, 0.12, 0), girth=1.28, foot=1.22),
-    "mid": dict(hip=V(-8, 29, 49), knee=V(-4, 62, 55), ankle=V(8, 86, 12), toe=V(0.45, 1, 0), girth=1.0, foot=1.0),
-    "rear": dict(hip=V(-50, 25, 51), knee=V(-62, 58, 57), ankle=V(-100, 70, 12), toe=V(-0.9, 0.55, 0), girth=1.1, foot=1.0),
+    "front": dict(hip=V(35, 44, 44), knee=V(59, 83, 55), ankle=V(92, 82, 16), toe=V(1, 0.12, 0), girth=1.28, foot=1.22),
+    "mid": dict(hip=V(-10, 32, 46), knee=V(-12, 72, 60), ankle=V(-7, 96, 13), toe=V(0.45, 1, 0), girth=1.0, foot=1.0),
+    "rear": dict(hip=V(-55, 27, 49), knee=V(-78, 64, 62), ankle=V(-103, 72, 13), toe=V(-0.9, 0.55, 0), girth=1.1, foot=1.0),
 }
 FEMUR, TIBIA, FOOT = 34.0, 52.0, 26.0  # canonical segment lengths
 
@@ -31,9 +31,10 @@ def skeleton():
         "organ": (V(14, 0, 72), V(-32, 0, 100), V(0, 0, 1), "body"),
         "vane_l": (V(34, 20, 58), V(-98, 16, 150), V(0, 1, 0), "body"),
         "tusk_l": (V(78, 14, 36), V(103, 15, 11), V(0, 0, 1), "head"),
+        "lid_l": (V(80, 14.6, 43), V(87.2, 12.2, 41), V(0, 0, 1), "head"),
         "fan_l": (V(66, 13, 58), V(60, 48, 75), V(0, 0, 1), "head"),
     }
-    for k in ("head", "jaw", "tusk_l", "fan_l"):
+    for k in ("head", "jaw", "tusk_l", "fan_l", "lid_l"):
         h, t, u, p = b[k]
         H = head_matrix(k == "jaw")
         b[k] = (H[:3, :3] @ h + H[:3, 3], H[:3, :3] @ t + H[:3, 3], u, p)
@@ -45,6 +46,11 @@ def skeleton():
         b[f"{n}_femur_l"] = (L["hip"], L["knee"], V(0, 0, 1), par)
         b[f"{n}_tibia_l"] = (L["knee"], L["ankle"], out, f"{n}_femur_l")
         b[f"{n}_foot_l"] = (L["ankle"], toe, V(0, 0, 1), f"{n}_tibia_l")
+        sole = frame_matrix(L["ankle"] - V(0, 0, 1), t, (0, 0, 1), [L["foot"]] * 3)
+        for i, y in enumerate((6, 0, -6)):
+            base = (sole @ [10.5, y, -5, 1])[:3]
+            tip = base + (sole @ [19, y * 1.3, -4, 0])[:3]
+            b[f"{n}_toe{i}_l"] = (base, tip, V(0, 0, 1), f"{n}_foot_l")
     full = {}
     for k, (h, t, u, p) in b.items():
         full[k] = (h, t, u, p)
@@ -53,7 +59,7 @@ def skeleton():
     return full
 
 
-HEAD_PIVOT, HEAD_SCALE, HEAD_LIFT, JAW_OPEN = V(50, 0, 52), 1.24, V(3, 0, 6), np.radians(24)
+HEAD_PIVOT, HEAD_SCALE, HEAD_LIFT, JAW_OPEN = V(50, 0, 52), 1.24, V(3, 0, 6), np.radians(0)
 
 
 def head_matrix(jaw=False):
@@ -170,6 +176,10 @@ def torso(B):
                 n(22, 7), n(20, 8), FLESH, density=0.62, seed=2, noise=2.2, noise_scale=13, power=2.3)
     B.charts[body.name] = body
     B.pieces.append(Piece(body, body.P, body_weights(body.P)))
+    # Ribbed shoulders carry the forward sockets out past the cheeks.
+    B.add(tube("shoulder", [(28, 12, 51), (33, 25, 49), (35, 37, 45), (35, 45, 44)],
+               [(16, 13), (15, 13), (11, 11), (8, 9)], n(9, 5), n(14, 7), FLESH, seed=76),
+          "chest", both=True)
     # raised sinew ring that cradles the organ
     cradle = ellipsoid("cradle", (-9, 0, 76), [V(-0.88, 0, 0.47) * 40, V(0, 24, 0), V(-0.47, 0, -0.88) * 17],
                        n(10, 5), n(14, 6), FLESH, density=0.55, seed=5, noise=0.12)
@@ -243,6 +253,17 @@ def head(B):
     eye = ellipsoid("eye", (80, 14.6, 43), [V(7.2, -2.4, -2.0), V(1.8, 5.2, 0.6), V(1.2, -0.6, 6.0)], n(9, 5), n(12, 6),
                     EYE, density=1.8, seed=66)
     B.add(eye, "head", both=True, group="head")
+    # Curved protective shutters rotate over the compound eyes.
+    axis = V(7.2, -2.4, -2.0)
+    axis /= np.linalg.norm(axis)
+    out = np.cross(V(0, 0, 1), axis)
+    out /= np.linalg.norm(out)
+    top = np.cross(axis, out)
+    u, v = np.meshgrid(np.linspace(-1.48, 1.48, n(11, 6)),
+                       np.linspace(0.84, 3.78, n(12, 6)), indexing="ij")
+    hood = (V(80, 14.6, 43) + 8.15 * np.sin(u)[..., None] * axis
+            + 6.7 * np.cos(u)[..., None] * (np.cos(v)[..., None] * out + np.sin(v)[..., None] * top))
+    B.add(Chart("shutter", hood, HORN, 1.5, flip=True, seed=201), "lid_l", both=True, group="head")
     tusk = tube("tusk", [(76, 13, 36), (84, 21.5, 33), (94, 24.5, 25), (100.5, 21, 16), (103, 15, 11)],
                 [(4.6, 5.0), (4.8, 5.3), (3.9, 4.2), (2.4, 2.5), (0.25, 0.25)], n(14, 5), n(12, 5), HORN, density=1.3, seed=67,
                 close=(True, False), noise=0.3, noise_scale=5, ridge=lambda a: 0.12 * np.cos(3 * a))
@@ -317,7 +338,7 @@ def legs(B):
                     n(6, 3), n(7, 4), HORN, density=1.2, seed=91, close=(True, False), ridge=lambda a: 0.14 * np.cos(3 * (a - np.pi / 2)))
         cap = wrap("toe_plate", [(-3, 62, 5.4, 6.2, 1), (4, 80, 6.0, 6.6, 0.6), (11, 52, 5.4, 6.3, -0.6)], 6, 92, 1.3, nu=3, jag=0.2, dens=1.0, facet=0.35, keel=0.05)
         for ch in [toe, claw] + cap:
-            parts["foot"].append((ch, R))
+            parts["foot"].append((ch, R, i))
 
     parts["femur"] += [ellipsoid("core_cap", (-7.0, 0, 0), [V(4.5, 0, 0), V(0, 7.6, 0), V(0, 0, 7.6)], n(6, 4), n(10, 6), CORE,
                                  density=0.6, seed=53, noise=0.22)]
@@ -332,8 +353,9 @@ def legs(B):
               "foot": frame_matrix(L["ankle"] - V(0, 0, 1.0), t, (0, 0, 1), (f, f, f))}
         for seg, items in parts.items():
             for it in items:
-                ch, R = it if isinstance(it, tuple) else (it, np.eye(4))
-                B.add(ch, f"{name}_{seg}_l", Ms[seg] @ R, both=True, group=f"{name}_leg_l")
+                ch, R, digit = it if isinstance(it, tuple) else (it, np.eye(4), None)
+                bone = seg if digit is None else f"toe{digit}"
+                B.add(ch, f"{name}_{bone}_l", Ms[seg] @ R, both=True, group=f"{name}_leg_l")
 
 
 def build(q=1.0):

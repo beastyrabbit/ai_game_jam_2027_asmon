@@ -1,25 +1,25 @@
 {
  "lods": {
   "LOD0": {
-   "triangles": 24552,
-   "vertices": 13073
+   "triangles": 26816,
+   "vertices": 14377
   },
   "LOD1": {
    "triangles": 11000,
-   "vertices": 6059
+   "vertices": 6135
   },
   "LOD2": {
-   "triangles": 4500,
-   "vertices": 2690
+   "triangles": 4499,
+   "vertices": 2734
   },
   "LOD3": {
-   "triangles": 1387,
-   "vertices": 1095
+   "triangles": 1371,
+   "vertices": 1127
   }
  },
  "clips": {
   "Idle": {
-   "frames": 60,
+   "frames": 144,
    "loop": true,
    "speed_cm_s": 0,
    "note": ""
@@ -71,55 +71,67 @@
    "loop": false,
    "speed_cm_s": 0,
    "note": "Release at frame 26 from the flared lip"
+  },
+  "Blink": {
+   "frames": 9,
+   "loop": false,
+   "speed_cm_s": 0,
+   "note": "Local additive, frame 0 reference, lids only"
+  },
+  "Snap": {
+   "frames": 26,
+   "loop": false,
+   "speed_cm_s": 0,
+   "note": "Local additive, frame 0 reference, mandibles and jaw only"
   }
  },
  "parts": {
   "front_leg_l": {
    "triangles": 1300,
    "pivot_cm": [
-    41.0,
-    24.8,
-    54.0
+    37.8,
+    47.5,
+    47.5
    ]
   },
   "front_leg_r": {
    "triangles": 1300,
    "pivot_cm": [
-    41.0,
-    -24.8,
-    54.0
+    37.8,
+    -47.5,
+    47.5
    ]
   },
   "mid_leg_l": {
    "triangles": 1300,
    "pivot_cm": [
-    -8.6,
-    31.3,
-    52.9
+    -10.8,
+    34.6,
+    49.7
    ]
   },
   "mid_leg_r": {
    "triangles": 1300,
    "pivot_cm": [
-    -8.6,
-    -31.3,
-    52.9
+    -10.8,
+    -34.6,
+    49.7
    ]
   },
   "rear_leg_l": {
    "triangles": 1300,
    "pivot_cm": [
-    -54.0,
-    27.0,
-    55.1
+    -59.4,
+    29.2,
+    52.9
    ]
   },
   "rear_leg_r": {
    "triangles": 1300,
    "pivot_cm": [
-    -54.0,
-    -27.0,
-    55.1
+    -59.4,
+    -29.2,
+    52.9
    ]
   },
   "vane_l": {
@@ -139,8 +151,18 @@
    ]
   }
  },
- "bones": 31,
- "texel_per_cm": 3.28,
+ "bones": 51,
+ "texel_per_cm": 3.21,
+ "additive_local_frame_zero": {
+  "Blink": [
+   "lid_l",
+   "lid_r"
+  ],
+  "Snap": [
+   "tusk_l",
+   "tusk_r"
+  ]
+ },
  "lip_cm_rest": [
   114.91,
   0.0,
@@ -153,26 +175,28 @@
   71.28
  ],
  "files_bytes": {
-  "AS_Beetle_Spitter_Death.fbx": 301820,
-  "AS_Beetle_Spitter_HitFront.fbx": 233372,
-  "AS_Beetle_Spitter_HitLeft.fbx": 233372,
-  "AS_Beetle_Spitter_HitRight.fbx": 233372,
-  "AS_Beetle_Spitter_Idle.fbx": 333900,
-  "AS_Beetle_Spitter_Run.fbx": 240284,
-  "AS_Beetle_Spitter_Spit.fbx": 298636,
-  "AS_Beetle_Spitter_Stagger.fbx": 280892,
-  "AS_Beetle_Spitter_Walk.fbx": 275132,
-  "SK_Beetle_Spitter.fbx": 736300,
-  "SK_Beetle_Spitter_LOD1.fbx": 475324,
-  "SK_Beetle_Spitter_LOD2.fbx": 239596,
-  "SK_Beetle_Spitter_LOD3.fbx": 137820,
-  "SM_Beetle_Spitter_front_leg_l.fbx": 56748,
-  "SM_Beetle_Spitter_front_leg_r.fbx": 57020,
-  "SM_Beetle_Spitter_mid_leg_l.fbx": 57084,
-  "SM_Beetle_Spitter_mid_leg_r.fbx": 57420,
-  "SM_Beetle_Spitter_rear_leg_l.fbx": 56796,
-  "SM_Beetle_Spitter_rear_leg_r.fbx": 56940,
-  "SM_Beetle_Spitter_vane_l.fbx": 73196,
-  "SM_Beetle_Spitter_vane_r.fbx": 73356
+  "AS_Beetle_Spitter_Blink.fbx": 355404,
+  "AS_Beetle_Spitter_Death.fbx": 484364,
+  "AS_Beetle_Spitter_HitFront.fbx": 372252,
+  "AS_Beetle_Spitter_HitLeft.fbx": 372252,
+  "AS_Beetle_Spitter_HitRight.fbx": 372252,
+  "AS_Beetle_Spitter_Idle.fbx": 793516,
+  "AS_Beetle_Spitter_Run.fbx": 383484,
+  "AS_Beetle_Spitter_Snap.fbx": 430748,
+  "AS_Beetle_Spitter_Spit.fbx": 476828,
+  "AS_Beetle_Spitter_Stagger.fbx": 449468,
+  "AS_Beetle_Spitter_Walk.fbx": 440108,
+  "SK_Beetle_Spitter.fbx": 832204,
+  "SK_Beetle_Spitter_LOD1.fbx": 511644,
+  "SK_Beetle_Spitter_LOD2.fbx": 281244,
+  "SK_Beetle_Spitter_LOD3.fbx": 181260,
+  "SM_Beetle_Spitter_front_leg_l.fbx": 56828,
+  "SM_Beetle_Spitter_front_leg_r.fbx": 57212,
+  "SM_Beetle_Spitter_mid_leg_l.fbx": 57196,
+  "SM_Beetle_Spitter_mid_leg_r.fbx": 57628,
+  "SM_Beetle_Spitter_rear_leg_l.fbx": 56924,
+  "SM_Beetle_Spitter_rear_leg_r.fbx": 57196,
+  "SM_Beetle_Spitter_vane_l.fbx": 73164,
+  "SM_Beetle_Spitter_vane_r.fbx": 73324
  }
 }

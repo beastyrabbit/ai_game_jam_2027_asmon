@@ -1,31 +1,31 @@
 # 3D-Modelle: Stand und Übergabe
 
-Stand 1. Januar 2027. Ob ein Modell gut aussieht, entscheidet der User. Die Freigabe für den Läufer steht noch aus.
+Stand 1. Januar 2027. Ob ein Modell gut aussieht, entscheidet der User. Die aktuelle Fassung setzt die Rückmeldung zu den Waffen und zu den Bewegungen der Käfer um.
 
 ## Fertig zum Beurteilen: Läufer A1
 
-Bilder in `bilder/`, Auswahl der Bewegungen in `laeufer-bewegung.mp4`.
+Die neue Vorschau `kaefer-details.mp4` zeigt alle drei Käfer. Die älteren Käferbilder, `laeufer-bewegung.mp4` und `angriffe.mp4` zeigen den Stand vor der Überarbeitung.
 
 | Datei in `art-source/export/beetle_runner/` | Inhalt |
 | --- | --- |
-| `SK_Beetle_Runner.fbx` | Modell mit Skelett, 31 Knochen, 25.324 Dreiecke |
-| `SK_Beetle_Runner_LOD1.fbx`, `_LOD2`, `_LOD3` | Detailstufen mit 11.000, 4.500 und rund 1.400 Dreiecken |
-| `AS_Beetle_Runner_*.fbx` | 11 Bewegungen mit 30 Bildern je Sekunde |
+| `SK_Beetle_Runner.fbx` | Modell mit Skelett, 51 Knochen, 26.436 Dreiecke |
+| `SK_Beetle_Runner_LOD1.fbx`, `_LOD2`, `_LOD3` | Detailstufen mit 10.999, 4.500 und 1.358 Dreiecken |
+| `AS_Beetle_Runner_*.fbx` | 13 Bewegungen mit 30 Bildern je Sekunde |
 | `SM_Beetle_Runner_vane_*`, `*_leg_*` | 8 abgebrochene Teile, je 1.300 bis 1.748 Dreiecke, Nullpunkt am Gelenk |
 | `T_Beetle_D`, `_N`, `_ORE` | Farbe, Struktur und Masken in 2K |
 | `Beetle_Runner.json` | gemessene Dreiecke, Dateigrößen, Drehpunkte und Laufgeschwindigkeiten |
 
-Maße in Ruhehaltung: 262 cm lang mit Krallen, 242 cm breit mit Beinen, 171 cm hoch. Blickrichtung +X, Nullpunkt am Boden.
+Maße in Ruhehaltung: 273 cm lang mit Krallen, 261 cm breit mit Beinen, 171 cm hoch. Blickrichtung +X, Nullpunkt am Boden.
 
 ### Bewegungen
 
-`Idle`, `Walk` (107 cm/s), `Run` (492 cm/s), `ChargeWarn`, `ChargeRun` (656 cm/s), `AttackLunge` (Treffer bei Bild 12 bis 13), `HitFront`, `HitLeft`, `HitRight`, `Stagger`, `Death`. Alle laufen auf der Stelle. Bei genau diesen Geschwindigkeiten rutschen die Füße nicht.
+`Idle`, `Walk` (107 cm/s), `Run` (492 cm/s), `ChargeWarn`, `ChargeRun` (656 cm/s), `AttackLunge` (Treffer bei Bild 12 bis 13), `HitFront`, `HitLeft`, `HitRight`, `Stagger`, `Death`. Alle laufen auf der Stelle. Die Geschwindigkeiten geben die Bewegung im Spiel vor. Dazu kommen `Blink` und `Snap` für gezielte Reaktionen.
 
 ### Geprüft
 
-- Der Export wurde in Blender zurückgelesen: Maße in Zentimetern, Skalierung 1, Wurzelknochen `root`, keine losen Punkte, höchstens 3 Knochen je Punkt.
-- 50 Läufer im Mittel 34 m entfernt, mit LOD2: Rückenspitzen und Bernstein bleiben erkennbar.
-- Rückenplatte und Vorderbein abgebrochen: Die Bruchstellen sind ocker bis grünlich.
+- Der Export wurde in Blender zurückgelesen: Maße in Zentimetern, Skalierung 1, Wurzelknochen `root`, keine losen Punkte, höchstens 2 Knochen je Punkt.
+- Frühere Fassung mit 50 Läufern im Mittel 34 m entfernt, mit LOD2: Rückenspitzen und Bernstein bleiben erkennbar.
+- Frühere Fassung mit abgebrochener Rückenplatte und abgebrochenem Vorderbein: Die Bruchstellen sind ocker bis grünlich.
 
 ### Nicht geprüft
 
@@ -82,25 +82,41 @@ nice -n 15 blender -b --factory-startup --python-exit-code 1 -P art-source/lib/c
 
 ## Spucker A4, The Porter und gemeinsamer Bildersatz
 
-Jedes Tier hat sechs einzeln abtrennbare Beine, zwei abtrennbare Panzerhälften und die gleiche Hierarchie aus 31 Knochen. Für jedes Tier dessen eigene Skalierung und Bewegungen verwenden. Alle 67 FBX wurden in Blender zurückgelesen. Angaben zu den Größen beziehen sich auf die Quellen für den Import, einschließlich JSON. Die Größe des gepackten Spiels ist noch offen.
+Jedes Tier hat sechs einzeln abtrennbare Beine, zwei abtrennbare Panzerhälften und die gleiche Hierarchie aus 51 Knochen. Für jedes Tier dessen eigene Skalierung und Bewegungen verwenden. Alle 73 FBX wurden in Blender zurückgelesen. Angaben zu den Größen beziehen sich auf die Quellen für den Import, einschließlich JSON. Die Größe des gepackten Spiels ist noch offen.
 
 | Ordner unter `art-source/export` | Dreiecke nah bis fern nach Rückimport | Bewegungen | Größe |
 | --- | --- | --- | --- |
-| `beetle_runner` mit gemeinsamem Bildersatz | 25.324 / 11.000 / 4.500 / 1.365 | 11 | 18.229.403 Byte |
-| `beetle_spitter` | 24.552 / 11.000 / 4.500 / 1.387 | 9 | 4.511.506 Byte |
-| `beetle_porter` | 39.188 / 10.999 / 4.499 / 1.330 | 11 | 5.503.535 Byte |
+| `beetle_runner` mit gemeinsamem Bildersatz | 26.436 / 10.999 / 4.500 / 1.358 | 13 | 21.035.908 Byte |
+| `beetle_spitter` | 26.816 / 11.000 / 4.499 / 1.371 | 11 | 7.230.101 Byte |
+| `beetle_porter` | 40.300 / 10.999 / 4.500 / 1.331 | 13 | 8.497.092 Byte |
 
-- **Läufer.** Für die gemeinsame Anordnung wurden die Bildkoordinaten neu berechnet. Die Punkte in allen vier Detailstufen und sämtliche Knochenbewegungen stimmen mit der vorherigen Fassung überein. Die elf Bewegungsdateien blieben unverändert. Durch den gemeinsamen Bildersatz sind die Oberflächen in der Nähe etwas gröber. Die ersten Bilder und das Läufervideo zeigen den früheren Bildersatz.
-- **Bekannter Fehler beim Läufer.** Bei der Prüfung beider Fassungen tauchen Krallenspitzen im Galopp bis 26 cm, beim Sterben bis 30 cm in den Boden. Der Fehler liegt im Abrollen um das Fußgelenk. Die Bewegung bleibt bis zur Rückmeldung unverändert.
-- **Spucker.** Rund 2,85 m lang und 1,60 m hoch. Bei `Spit` schwillt der bernsteinfarbene Kehlsack an. Bild 26 bei 30 Bildern/s löst den Schuss aus. `lip_cm_rest` im JSON mit dem Kopf bewegen. Zielmarkierung und Geschoss erzeugt das Spiel.
-- **The Porter.** Rund 5,48 m lang und 2,92 m hoch. Das eingewachsene Tor sitzt an der Brust. Auf `ChargeWarn` folgt `ChargeRun`. Bei einem Treffer auf eine Säule zu `RamStuck` wechseln. Die Schwachstelle sitzt hinten. Das Spiel steuert Bewegung im Raum, Kollision und Schaden.
-- **Bodenkontakt.** Für Spucker und Porter begrenzen die tatsächlichen Außenpunkte der Klauen und Platten das Abrollen und Zusammensacken. Auf der höchsten Detailstufe wurde jedes Einzelbild aller 20 Bewegungen geprüft. In Ruhe vor dem Abspielen können Krallen im Grundmodell bis 2,7 cm unter dem Ursprung liegen.
-- **Vorschau.** `bilder/spucker-*.webp` und `bilder/porter-*.webp` zeigen die Modelle. `angriffe.mp4` zeigt die Bewegungen auf der Stelle. Die Vorderbeine stehen weiter auseinander als auf den Zeichnungen. Beim Porter wirken die Warnstreifen durch Spiegelung wie ein Keil.
+- **Läufer.** Breitere Schulteransätze und nach außen geführte Knie trennen die drei Beinpaare. Das Maul ist in Ruhe geschlossen. Die Zangen öffnen sich vor dem Biss und ziehen beim Zuschnappen an.
+- **Spucker.** Rund 2,95 m lang und 1,60 m hoch. Bei `Spit` schwillt der bernsteinfarbene Kehlsack an. Bild 26 bei 30 Bildern/s löst den Schuss aus. `lip_cm_rest` im JSON mit dem Kopf bewegen. Zielmarkierung und Geschoss erzeugt das Spiel.
+- **The Porter.** Rund 5,60 m lang und 2,92 m hoch. Das eingewachsene Tor sitzt an der Brust. Auf `ChargeWarn` folgt `ChargeRun`. Bei einem Treffer auf eine Säule zu `RamStuck` wechseln. Die Schwachstelle sitzt hinten. Das Spiel steuert Bewegung im Raum, Kollision und Schaden.
+
+### Bewegliche Details und Auslöser
+
+Die drei Tiere nutzen ein eigenes Skelett. Zu den 31 bisherigen Knochen kommen zwei Schutzlider und je drei Zehen pro Fuß. Die Zehen tragen ihre eigenen Krallen. Beim Abheben rollen sie versetzt ein, vor dem Aufsetzen spreizen sie sich wieder. Bei Verlust eines Beins immer den ganzen Zweig ab dem Oberschenkel ausblenden, einschließlich der drei Zehen.
+
+- **Im Stand.** Die Schleife dauert 4,8 Sekunden. Brust, Rückenplatten, Kopf, Zangen und Fühler bewegen sich zeitversetzt. Die Tiere setzen einzelne Füße um und blinzeln. Beim Spucker öffnen sich zwei weiche Klappen im Trichter. Der Porter bewegt die Zangen unabhängig vom Tor.
+- **Spielanbindung in Unreal 5.9.** Modelle, Bewegungen und Bilder gemeinsam aktualisieren. Die alten 31-Knochen-Exporte passen nicht mehr. Die Startzeit der Schleife pro Tier variieren, damit die Gruppe nicht gleichzeitig blinzelt. Bei größerer Entfernung die zusätzlichen Reaktionen auslassen. Die Laufbewegungen enthalten bereits das Abrollen der Krallen.
+- **Gezielte Reaktionen.** Für `Blink` und `Snap` jeweils in Unreal eine lokale additive Animation anlegen. Als Basis Bild 0 derselben Sequenz wählen. Die Clips beginnen und enden neutral. Die Knochenliste steht pro Tier im JSON unter `additive_local_frame_zero`. Über einen Slot und `Layered Blend per Bone` die Wirkung auf diese Knochen begrenzen. `Blink` schließt nur die Schutzlider. `Snap` bewegt Unterkiefer und Zangen, beim Spucker nur die Trichterklappen. Vorschlag für die Auslösung beim ersten Erkennen eines Spielers oder als Reaktion auf ein Geräusch. Während Biss, Schuss, Treffer und Tod keine zusätzlichen Reaktionen darüberlegen. Die passenden Reaktionen sind dort bereits eingebaut.
+- **Zeitpunkte.** Treffer beim Sprung in Bild 12 bis 13, Spuckgeschoss in Bild 26. Die Ereignisse in Unreal mit Animation Notifies setzen. Die FBX liefern die Bewegungen. Spielcode, Ereignisse und die Zuordnung in Unreal stehen aus.
+
+### Prüfung der Bewegungen
+
+In der alten Fassung schnitten sich Vorder- und Mittelbeine beim Laufen, beim Porter bereits im Stand. Beim Läufer gerieten Krallen während des Sterbens bis 30 cm unter den Boden. Zu den Ursachen gehörten zu dicht sitzende Beine, der Drehpunkt am Fußgelenk und einzelne zu lange Schritte. Der neue Ablauf löst die Stellung der Knie nach dem Abrollen anhand der tiefsten Oberflächenpunkte erneut. Jede Bewegung schreibt auch unveränderte Positionen und Größen, damit beim Wechsel keine Werte aus dem vorherigen Clip stehen bleiben.
+
+`check_contacts.py` prüft für jede der 37 Bewegungen alle vier Detailstufen bei 30 Bildern pro Sekunde und jeweils auf halber Strecke dazwischen. In 9.692 Stichproben schnitten sich weder verschiedene Beine noch die geprüften Kopfteile und Beine. Kein Messpunkt lag unter der Bodenebene. Geprüft werden die tatsächlichen Dreiecke, nicht nur Gelenkabstände. Überlappungen innerhalb eines Beins, die Anschlüsse am Rumpf, Mischungen verschiedener Bewegungen, Schrägen und Gelände sind von dieser Prüfung ausgenommen. Die separate Prüfung in `check_family.py` stellt sicher, dass sich an der Mittelnaht des Trichters keine Fläche über beide Klappen spannt. Der Test ersetzt keine Leistungsprüfung im Spiel.
+
+Beim Export einzelner Bewegungen ohne Modell dient eine neutrale Stellung bei Bild −1 als Vorgabe. Sie liegt außerhalb des exportierten Bereichs und verändert die Länge der Bewegung nicht. Ohne diese Vorgabe konnte der Rückimport eine beliebige Stellung als Grundhaltung deuten. `check_actions.py` hat die Bewegungen aller 51 Knochen in 1.230 Einzelbildern nach dem Rückimport mit der Quelle verglichen. Die größte Abweichung der Verschiebung lag unter 0,001 cm.
+
+Als technische Grundlagen dienten die [Blender-Dokumentation zum Dreiecksvergleich](https://docs.blender.org/api/current/mathutils.bvhtree.html), Epics Anleitungen zu [überlagerten Bewegungen](https://dev.epicgames.com/documentation/unreal-engine/using-layered-animations-in-unreal-engine?application_version=5.9), [Slots](https://dev.epicgames.com/documentation/unreal-engine/animation-slots-in-unreal-engine?application_version=5.9) und [zeitgebundenen Ereignissen](https://dev.epicgames.com/documentation/unreal-engine/animation-notifies-in-unreal-engine).
 
 ## Als Nächstes
 
-1. Rückmeldung des Users zum Läufer einarbeiten.
-2. Läufer in Unreal 5.9 importieren lassen und Fehler hier beheben.
+1. Neue Fassung beurteilen lassen.
+2. In Unreal 5.9 die Übergänge der Bewegungen, den Bodenkontakt auf Schrägen und die Kosten bei 100 Gegnern prüfen.
 3. Waffen und Anzeigen in Unreal 5.9 testen.
 4. Für den Hirten und den Schützen die bestätigten Entwürfe prüfen. Die drei freigegebenen Bildanfragen für Spare, A4 und The Porter sind verbraucht. Keine neuen Anfragen für die Waffen.
 
@@ -118,14 +134,25 @@ mkdir -p /tmp/dch2/src /tmp/dch2/export
 PYTHONDONTWRITEBYTECODE=1 nice -n 15 blender -b --factory-startup --python-exit-code 1 -P art-source/beetles/build_runner.py -- /tmp/dch2/export/beetle_runner /tmp/dch2/src/beetle_runner.blend --family
 ```
 
-Modell- und Bewegungsprüfung. Das zweite Argument dient als Vergleichsmodell für den Läufer.
+Modell- und Bewegungsprüfung mit allen drei Tieren
 
 ```sh
-nice -n 15 blender -b --factory-startup --python-exit-code 1 -P art-source/beetles/check_family.py -- /tmp/dch2/src art-source/beetles/beetle_runner.blend
+nice -n 15 blender -b --factory-startup --python-exit-code 1 -P art-source/beetles/check_family.py -- /tmp/dch2/src
+```
+
+Kontaktprüfung mit vier Detailstufen und zwei Messungen je Bildabstand
+
+```sh
+nice -n 15 blender -b --factory-startup --python-exit-code 1 -P art-source/beetles/check_contacts.py -- /tmp/dch2/src 4 2
+```
+
+Vergleich der Gelenkbewegungen vor und nach dem FBX-Export
+
+```sh
+nice -n 15 blender -b --factory-startup --python-exit-code 1 -P art-source/beetles/check_actions.py -- /tmp/dch2/src /tmp/dch2/export
 ```
 
 Rückimport pro Ordner, jeweils mit dem Ergebnis `PROBLEMS 0`
-
 
 ```sh
 nice -n 15 blender -b --factory-startup --python-exit-code 1 -P art-source/lib/check_fbx.py -- /tmp/dch2/export/beetle_runner
@@ -137,6 +164,12 @@ nice -n 15 blender -b --factory-startup --python-exit-code 1 -P art-source/lib/c
 
 ```sh
 nice -n 15 blender -b --factory-startup --python-exit-code 1 -P art-source/lib/check_fbx.py -- /tmp/dch2/export/beetle_porter
+```
+
+Nahaufnahmen der Bewegungen
+
+```sh
+nice -n 15 blender -b --factory-startup --python-exit-code 1 -P art-source/beetles/show_detail.py -- /tmp/dch2/src /tmp/dch2/clip
 ```
 
 Vorschau und kurze Angriffsfolge
@@ -187,7 +220,7 @@ nice -n 15 blender -b --factory-startup -P art-source/weapons/preview_shape.py -
 
 ## Worauf man achten muss
 
-- **Gemeinsame Bilder.** Alle drei Tiere benutzen die drei Dateien unter `beetle_runner`. Der 2K-Bildersatz umfasst 144 Flächen und ist zu 80 Prozent belegt. Bei jeder Änderung der Anordnung alle Modelle und Bruchstücke gemeinsam exportieren. Die frühere Einzelanordnung passt dazu nicht mehr.
+- **Gemeinsame Bilder.** Alle drei Tiere benutzen die drei Dateien unter `beetle_runner`. Der 2K-Bildersatz umfasst 148 Flächen und ist zu 79 Prozent belegt. Bei jeder Änderung der Anordnung alle Modelle und Bruchstücke gemeinsam exportieren. Die frühere Einzelanordnung passt dazu nicht mehr.
 - **Struktur-Bild:** `T_Beetle_N.png` hat den Grünkanal für Unreal umgedreht. Die Blender-Datei enthält die passende Fassung für Blender.
 - **ORE-Bild:** Rot ist Schatten in Fugen, Grün ist Rauheit, Blau ist Leuchten. In Unreal ohne sRGB laden.
 - **Abbrechen:** Beim Körper den Knochen `vane_l` oder zum Beispiel `front_femur_l` ausblenden und das passende `SM_`-Teil am selben Gelenk erzeugen. Die Bruchfläche am Körper liegt schon darunter.

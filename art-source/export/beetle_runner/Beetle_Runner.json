@@ -1,25 +1,25 @@
 {
  "lods": {
   "LOD0": {
-   "triangles": 25324,
-   "vertices": 13610
+   "triangles": 26436,
+   "vertices": 14238
   },
   "LOD1": {
-   "triangles": 11000,
-   "vertices": 6170
+   "triangles": 10999,
+   "vertices": 6203
   },
   "LOD2": {
    "triangles": 4500,
-   "vertices": 2776
+   "vertices": 2794
   },
   "LOD3": {
-   "triangles": 1400,
-   "vertices": 1175
+   "triangles": 1358,
+   "vertices": 1186
   }
  },
  "clips": {
   "Idle": {
-   "frames": 60,
+   "frames": 144,
    "loop": true,
    "speed_cm_s": 0,
    "note": ""
@@ -83,55 +83,67 @@
    "loop": false,
    "speed_cm_s": 0,
    "note": "Last pose stays on the ground"
+  },
+  "Snap": {
+   "frames": 26,
+   "loop": false,
+   "speed_cm_s": 0,
+   "note": "Local additive, frame 0 reference, mandibles and jaw only"
+  },
+  "Blink": {
+   "frames": 9,
+   "loop": false,
+   "speed_cm_s": 0,
+   "note": "Local additive, frame 0 reference, lids only"
   }
  },
  "parts": {
   "front_leg_l": {
    "triangles": 1300,
    "pivot_cm": [
-    38.0,
-    23.0,
-    50.0
+    35.0,
+    44.0,
+    44.0
    ]
   },
   "front_leg_r": {
    "triangles": 1300,
    "pivot_cm": [
-    38.0,
-    -23.0,
-    50.0
+    35.0,
+    -44.0,
+    44.0
    ]
   },
   "mid_leg_l": {
    "triangles": 1300,
    "pivot_cm": [
-    -8.0,
-    29.0,
-    49.0
+    -10.0,
+    32.0,
+    46.0
    ]
   },
   "mid_leg_r": {
    "triangles": 1300,
    "pivot_cm": [
-    -8.0,
-    -29.0,
-    49.0
+    -10.0,
+    -32.0,
+    46.0
    ]
   },
   "rear_leg_l": {
    "triangles": 1300,
    "pivot_cm": [
-    -50.0,
-    25.0,
-    51.0
+    -55.0,
+    27.0,
+    49.0
    ]
   },
   "rear_leg_r": {
    "triangles": 1300,
    "pivot_cm": [
-    -50.0,
-    -25.0,
-    51.0
+    -55.0,
+    -27.0,
+    49.0
    ]
   },
   "vane_l": {
@@ -151,34 +163,47 @@
    ]
   }
  },
- "bones": 31,
- "texel_per_cm": 3.28,
+ "bones": 51,
+ "texel_per_cm": 3.21,
+ "additive_local_frame_zero": {
+  "Blink": [
+   "lid_l",
+   "lid_r"
+  ],
+  "Snap": [
+   "tusk_l",
+   "tusk_r",
+   "jaw"
+  ]
+ },
  "files_bytes": {
-  "AS_Beetle_Runner_AttackLunge.fbx": 269372,
-  "AS_Beetle_Runner_ChargeRun.fbx": 233372,
-  "AS_Beetle_Runner_ChargeWarn.fbx": 263324,
-  "AS_Beetle_Runner_Death.fbx": 301292,
-  "AS_Beetle_Runner_HitFront.fbx": 233372,
-  "AS_Beetle_Runner_HitLeft.fbx": 233372,
-  "AS_Beetle_Runner_HitRight.fbx": 233372,
-  "AS_Beetle_Runner_Idle.fbx": 333212,
-  "AS_Beetle_Runner_Run.fbx": 240284,
-  "AS_Beetle_Runner_Stagger.fbx": 280892,
-  "AS_Beetle_Runner_Walk.fbx": 275132,
-  "SK_Beetle_Runner.fbx": 777020,
-  "SK_Beetle_Runner_LOD1.fbx": 487420,
-  "SK_Beetle_Runner_LOD2.fbx": 245468,
-  "SK_Beetle_Runner_LOD3.fbx": 141068,
-  "SM_Beetle_Runner_front_leg_l.fbx": 56812,
-  "SM_Beetle_Runner_front_leg_r.fbx": 57132,
-  "SM_Beetle_Runner_mid_leg_l.fbx": 57132,
-  "SM_Beetle_Runner_mid_leg_r.fbx": 57548,
-  "SM_Beetle_Runner_rear_leg_l.fbx": 56956,
-  "SM_Beetle_Runner_rear_leg_r.fbx": 57164,
-  "SM_Beetle_Runner_vane_l.fbx": 69596,
-  "SM_Beetle_Runner_vane_r.fbx": 69164,
-  "T_Beetle_D.png": 4313423,
-  "T_Beetle_N.png": 5922963,
-  "T_Beetle_ORE.png": 2960148
+  "AS_Beetle_Runner_AttackLunge.fbx": 430748,
+  "AS_Beetle_Runner_Blink.fbx": 355404,
+  "AS_Beetle_Runner_ChargeRun.fbx": 372252,
+  "AS_Beetle_Runner_ChargeWarn.fbx": 420924,
+  "AS_Beetle_Runner_Death.fbx": 484012,
+  "AS_Beetle_Runner_HitFront.fbx": 372252,
+  "AS_Beetle_Runner_HitLeft.fbx": 372252,
+  "AS_Beetle_Runner_HitRight.fbx": 372252,
+  "AS_Beetle_Runner_Idle.fbx": 788828,
+  "AS_Beetle_Runner_Run.fbx": 383484,
+  "AS_Beetle_Runner_Snap.fbx": 430748,
+  "AS_Beetle_Runner_Stagger.fbx": 449468,
+  "AS_Beetle_Runner_Walk.fbx": 440108,
+  "SK_Beetle_Runner.fbx": 843852,
+  "SK_Beetle_Runner_LOD1.fbx": 523612,
+  "SK_Beetle_Runner_LOD2.fbx": 285084,
+  "SK_Beetle_Runner_LOD3.fbx": 182668,
+  "SM_Beetle_Runner_front_leg_l.fbx": 56716,
+  "SM_Beetle_Runner_front_leg_r.fbx": 57084,
+  "SM_Beetle_Runner_mid_leg_l.fbx": 57260,
+  "SM_Beetle_Runner_mid_leg_r.fbx": 57580,
+  "SM_Beetle_Runner_rear_leg_l.fbx": 56940,
+  "SM_Beetle_Runner_rear_leg_r.fbx": 57020,
+  "SM_Beetle_Runner_vane_l.fbx": 69580,
+  "SM_Beetle_Runner_vane_r.fbx": 69180,
+  "T_Beetle_D.png": 4257554,
+  "T_Beetle_N.png": 5861221,
+  "T_Beetle_ORE.png": 2923949
  }
 }

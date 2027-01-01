@@ -80,10 +80,13 @@ def export(kind, out, blend):
         b = variants.build(kind, q)
         for p in b.pieces:  # charts keep the layout of the full-detail model
             p.P = p.P * size
+            if p.chart.name.startswith("valve"):
+                # Keep the seam narrower than a pixel, but above the weld tolerance.
+                # Otherwise one half drags the opposite lip across the open throat.
+                p.P[..., 1] += -0.02 if p.mirrored else 0.02
         ob = bk.to_object(f"SK_{NAME}_LOD{i}", b.pieces, [mat], rects, by_mat=False)
         decimate(ob, target)
-        if kind != "Runner":
-            ob.data.validate()
+        ob.data.validate()
         limit_weights(ob)
         rigkit.bind(ob, arm)
         lods.append(ob)
@@ -108,11 +111,13 @@ def export(kind, out, blend):
 
     C = variants.clips(kind)
     for n, c in C.items():
-        act = rigkit.action(arm, n, variants.animate(kind, c), c[2])
-        rigkit.play(arm, act)
-        scene.frame_start, scene.frame_end = 0, c[1]
-        fbx(os.path.join(out, f"AS_{NAME}_{n}.fbx"), [arm], {"ARMATURE"}, True)
+        act = rigkit.action(arm, n, variants.animate(kind, c), c[2], complete=True)
+        rigkit.export_action(arm, act, os.path.join(out, f"AS_{NAME}_{n}.fbx"))
         report["clips"][n] = {"frames": c[1], "loop": c[2], "speed_cm_s": round(c[3] * size), "note": c[4]}
+    report["additive_local_frame_zero"] = {
+        "Blink": ["lid_l", "lid_r"],
+        "Snap": ["tusk_l", "tusk_r"] + ([] if kind == "Spitter" else ["jaw"]),
+    }
     if kind == "Spitter":
         report["lip_cm_rest"] = [round(x * size, 2) for x in (106.4, 0, 121.8)]
     if kind != "Runner":
@@ -129,7 +134,7 @@ def export(kind, out, blend):
         o.hide_set(True)
     rigkit.play(arm, bpy.data.actions["Idle"])
     scene.frame_set(0)
-    scene.frame_start, scene.frame_end = 0, 60
+    scene.frame_start, scene.frame_end = 0, C["Idle"][1]
     # write the data only: window settings would carry the private home folder into the file
     bpy.data.libraries.write(blend, {scene, *bpy.data.actions}, path_remap="NONE", fake_user=True, compress=True)
     print("REPORT", json.dumps({k: report[k] for k in ("lods", "parts", "clips")}))

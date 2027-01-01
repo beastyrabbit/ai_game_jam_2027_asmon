@@ -81,7 +81,9 @@ def solve(skel, ch):
         D[f"vane_{side}"] = D["body"] @ about(H[f"vane_{side}"], ypr(-m * (g("vane_open") + g(f"vane_open_{side}")),
                                                                     -(g("vane_drop") + g(f"vane_drop_{side}")), m * g("vane_roll")))
         D[f"tusk_{side}"] = D["head"] @ about(H[f"tusk_{side}"], ypr(m * g("tusk"), 0, 0))
-        D[f"fan_{side}"] = D["head"] @ about(H[f"fan_{side}"], ypr(m * g("fan_sweep"), g("fan_pitch"), m * g("fan_lift")))
+        D[f"fan_{side}"] = D["head"] @ about(H[f"fan_{side}"], ypr(m * g("fan_sweep"), g("fan_pitch"), m * (g("fan_lift") + g("flutter_" + side))))
+        lid = f"lid_{side}"
+        D[lid] = D["head"] @ about(H[lid], rot(skel[lid][1] - H[lid], -m * 122 * g("blink_" + side)))
     for foot in FEET:
         n, side = foot.split("_")
         m = 1 if side == "l" else -1
@@ -111,7 +113,10 @@ def solve(skel, ch):
         u0 = v0 / np.linalg.norm(v0)
         pole0 = (k0 - h0) - u0 * np.dot(k0 - h0, u0)
         pole0 /= np.linalg.norm(pole0)
-        pole = P[:3, :3] @ pole0
+        # Keep each knee in its own lane, even when the ankle passes under the hip.
+        pole = P[:3, :3] @ np.array({"front": (0.25, 1.0*m, 0.84),
+                                         "mid": (-0.24 * g("pace"), 0.8*m, 1.0),
+                                         "rear": (-0.3, 0.95*m, 1.0)}[n])
         pole = pole - u * np.dot(pole, u)
         pole /= np.linalg.norm(pole)
         ca = np.clip((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1)
@@ -138,7 +143,15 @@ def solve(skel, ch):
             tib = D[f"{n}_tibia_{side}"].copy()
             tib[:3, 3] = 0
             R = tib if free > 0.5 else R
-        D[f"{n}_foot_{side}"] = trans(a1) @ R @ trans(-a0)
+        sole = D[f"{n}_foot_{side}"] = trans(a1) @ R @ trans(-a0)
+        # Outer digits fold independently on the upswing, then spread before contact.
+        swing = min(1.0, max(0.0, o[2] / 14.0))
+        for i in range(3):
+            k = f"{n}_toe{i}_{side}"
+            axis = np.cross((0, 0, 1), skel[k][1] - H[k])
+            bend = swing * ((14, 23, 18)[i] - 0.53 * (o[3] if len(o) > 3 else 0))
+            bend += g("curl_" + foot) * (0.65, 1, 0.84)[i]
+            D[k] = sole @ about(H[k], ypr((i - 1) * m * 7 * swing) @ rot(axis, bend))
     return D
 
 
@@ -169,7 +182,11 @@ def gait(frames, duty, stride, lift, toe, phases, body, widen=0.0, reach=None):
             n = k.split("_")[0]
             r = (reach or {}).get(n, (1, 0, 1))
             x, z, a = step(p + phases[k], duty, stride, lift * r[2], toe)
+            # Draw the front shins forward on recovery, clear of the middle knees.
+            if n == "front" and frames <= 14:
+                x += 13 * min(1.0, z / 15)
             ch[k] = (x + r[1], widen, z, a)
+        ch["pace"] = (1.0 if frames == 12 else 0.62) if frames <= 14 else 0
         return ch
     return fn, stride / (duty * frames / FPS)
 
@@ -179,35 +196,60 @@ TRIPOD = {"front_l": 0, "mid_r": 0.04, "rear_l": 0.08, "front_r": 0.5, "mid_l": 
 GALLOP = {"front_l": 0.00, "front_r": 0.14, "mid_r": 0.30, "mid_l": 0.44, "rear_r": 0.56, "rear_l": 0.70}
 
 
+def blink(f):
+    close = curve(f, [(0, 0), (2, 1), (4, 1), (9, 0)])
+    return {"blink_l": close, "blink_r": close}
+
+
+def snap(f):
+    v = curve(f, [(0, 0), (9, 1), (12, 0.93), (15, 0), (20, 0.22), (26, 0)])
+    return dict(jaw=31*v, tusk=15*v, valve=38*v, pinch=-4*v)
+
+
 def clips():
     S = lambda x: np.sin(2 * np.pi * x)
     out = {}
 
     def idle(f):
-        p = f / 60
-        ch = dict(z=-2 + 1.3 * S(p), pitch=1 + 0.5 * S(p + .2), head_yaw=7 * S(p) + 3 * S(2 * p + .3), head_pitch=-9 + 2 * S(2 * p + .1),
-                  jaw=6 + 5 * S(p + .5), vane_open=1.5 * S(p + .1), vane_drop=1.0 * S(p), organ=0.03 * S(2 * p), tusk=3 * S(p + .3),
-                  fan_sweep=9 * S(2 * p), fan_lift=6 * S(3 * p + .2), tail_pitch=1.5 * S(p + .6), roll=0.8 * S(p + .25))
-        ch.update({k: (0, 0, 0) for k in FEET})
-        tap = curve(f % 60, [(30, 0), (34, 7), (38, 0)])
-        ch["front_r"] = (tap * 0.8, 0, tap, 0)
+        p = f / 144
+        K = lambda *keys: curve(f, keys)
+        # Breathing, listening, a brief threat display, then a smaller after-motion.
+        breath = S(2*p) + 0.26*S(4*p - 0.1)
+        look = K((0, 0), (11, 0), (22, 10), (34, 8), (57, -6), (81, -6), (89, -12), (119, 1), (144, 0))
+        gape = K((0, 0), (12, 0), (25, 27), (32, 23), (38, 0), (43, 7), (50, 0),
+                 (77, 0), (95, 14), (112, 0), (144, 0))
+        ch = dict(z=-2 + 1.9*breath, pitch=1 + 0.8*S(2*p + .2), head_yaw=look,
+                  head_pitch=-7 - gape*.29 + 2.2*S(2*p - .1), head_roll=2.8*S(3*p),
+                  jaw=gape, vane_open=2.4*S(2*p + .1), vane_drop=1.6*S(2*p), organ=.057*breath,
+                  tusk=gape*.48 - 4, tusk_l=5*S(3*p), tusk_r=6*S(4*p + .2),
+                  pinch=4*S(3*p - .21), valve=gape*1.14, inflate=.12*breath,
+                  fan_sweep=8*S(3*p), fan_lift=7 + 4*S(4*p + .2),
+                  flutter_l=5*S(6*p), flutter_r=6*S(5*p + .3),
+                  chest_pitch=-1.4*S(2*p - .1), tail_pitch=2.3*S(2*p + .6), roll=.9*S(p + .25))
+        for side, delay in (("l", 0), ("r", 1)):
+            ch["blink_" + side] = blink(f - 5 - delay)["blink_l"] + blink(f - 103 - delay)["blink_l"]
+        for foot, start in (("front_r", 52), ("mid_l", 80), ("front_l", 119)):
+            t = f - start
+            lift = curve(t, [(0, 0), (6, 10), (10, 8), (17, 0)])
+            ch[foot] = (lift*.9, lift*.22, lift, -lift*.6)
+            ch["curl_" + foot] = curve(t, [(0, 0), (7, 9), (13, -7), (17, 0)])
         return ch
-    out["Idle"] = (idle, 60, True, 0, "")
+    out["Idle"] = (idle, 144, True, 0, "")
 
     def walk_body(p):
         return dict(z=-7 + 1.2 * S(2 * p), pitch=3, roll=1.8 * S(p), yaw=1.6 * S(p + .25), chest_yaw=-2.2 * S(p + .2), tail_yaw=2.2 * S(p + .2),
-                    head_yaw=1.5 * S(p), head_pitch=-11 + 1.4 * S(2 * p + .2), jaw=6 + 3 * S(p), vane_open=1.2 * S(2 * p + .3),
+                    head_yaw=1.5 * S(p), head_pitch=-11 + 1.4 * S(2 * p + .2), jaw=5 + 5 * S(p), tusk=5*S(p - .2), valve=6 + 6*S(p), vane_open=1.2 * S(2 * p + .3),
                     vane_drop=1.2 * S(2 * p + .1), fan_sweep=5 * S(2 * p), fan_lift=4 * S(2 * p + .3), organ=0.02 * S(2 * p))
-    fn, v = gait(28, 0.58, 58, 13, 30, TRIPOD, walk_body)
+    fn, v = gait(28, 0.46, 46, 13, 30, TRIPOD, walk_body)
     out["Walk"] = (fn, 28, True, v, "")
 
     def run_body(p):
         return dict(z=-11 + 5.5 * S(p + .02), x=3 * S(p + .3), pitch=4 + 5.5 * S(p + .32), roll=2.2 * S(p + .1), yaw=1.5 * S(p),
                     chest_pitch=-4.0 * S(p + .22), tail_pitch=5.0 * S(p + .12), head_pitch=-16 - 5.0 * S(p + .30), jaw=9 + 6 * S(p + .1),
                     vane_open=3.0 + 1.8 * S(p + .45), vane_drop=3 + 3.4 * S(p + .55), fan_sweep=-26 + 5 * S(p + .5), fan_lift=7 * S(p + .6),
-                    organ=0.03 * S(p), tusk=-2)
-    REACH = {"front": (1, 8, 1.35), "mid": (1, 0, 1.0), "rear": (1, 4, 0.9)}
-    fn, v = gait(14, 0.34, 78, 19, 48, GALLOP, run_body, 2.0, REACH)
+                    organ=0.03 * S(p), tusk=-2 + 7*S(p - .13), valve=9 + 6*S(p), flutter_l=4*S(p), flutter_r=4*S(p - .21))
+    REACH = {"front": (1, 0, 1.35), "mid": (1, 0, 1.0), "rear": (1, 4, 0.9)}
+    fn, v = gait(14, 0.34 * 51 / 78, 51, 19, 48, GALLOP, run_body, 2.0, REACH)
     out["Run"] = (fn, 14, True, v, "")
 
     def charge_body(p):
@@ -215,7 +257,7 @@ def clips():
         ch.update(z=ch["z"] - 5, pitch=ch["pitch"] + 3, vane_drop=ch["vane_drop"] + 9, vane_open=-2.5 + 0.8 * S(p + .45), head_pitch=-4 - 4 * S(p + .3),
                   jaw=18 + 5 * S(p + .1), tusk=-9)
         return ch
-    fn, v = gait(12, 0.32, 84, 19, 50, GALLOP, charge_body, 4.0, REACH)
+    fn, v = gait(12, 0.32 * 49 / 84, 49, 19, 50, GALLOP, charge_body, 4.0, REACH)
     out["ChargeRun"] = (fn, 12, True, v, "Back plates lowered, straight line")
 
     def warn(f):
@@ -256,6 +298,7 @@ def clips():
             ch = dict(x=-9 * k * dx, y=-9 * k * dy, z=-2 - 5 * k, pitch=1 - 7 * k * dx, roll=12 * k * dy, yaw=-5 * k * dy, head_pitch=-14 * k * dx,
                       head_yaw=-20 * k * dy, head_roll=14 * k * dy, jaw=4 + 20 * k, vane_open=9 * k + 4 * w, vane_drop=3 * w - 4 * k,
                       vane_open_l=7 * k * (dy > 0), vane_open_r=7 * k * (dy < 0), fan_sweep=-28 * k, fan_lift=12 * w, organ=0.09 * k, tusk=10 * k)
+            ch.update(blink(f))
             ch.update({n: (0, 0, 0) for n in FEET})
             return ch
         return fn
@@ -280,14 +323,15 @@ def clips():
         K = lambda *k: curve(f, k)
         w = np.exp(-max(f - 12, 0) / 6.0) * np.sin(f * 1.4) * (f > 12)
         tw = (20 < f < 41) * np.sin((f - 20) * np.pi / 21) ** 2 * np.sin(f * 2.4)
-        ch = dict(x=K((0, 0), (5, 8), (12, 26), (20, 34), (28, 35)), z=K((0, -4), (4, 1), (11, -25), (14, -21), (19, -28), (28, -28.5), (45, -29)),
+        ch = dict(x=K((0, 0), (5, 8), (12, 26), (20, 34), (28, 35)), z=K((0, -4), (4, 1), (11, -24), (14, -20), (19, -27), (28, -28.5), (45, -29)),
                   pitch=K((0, 2), (5, 9), (10, 14), (16, 4), (22, 2), (45, 2)), roll=K((0, 0), (6, -6), (12, 9), (19, 15), (28, 14)),
                   yaw=K((0, 0), (10, 5), (22, 12), (45, 12)), chest_pitch=K((0, 0), (8, 8), (18, 3)), tail_pitch=K((0, 0), (8, 9), (16, -3), (28, -6)),
                   head_pitch=K((0, 0), (4, -18), (11, 4), (17, -14), (28, -12)), head_yaw=K((0, 0), (8, 10), (20, 22), (45, 24)),
                   head_roll=K((0, 0), (12, -8), (22, -15)), jaw=K((0, 5), (4, 30), (12, 8), (22, 15), (45, 18)),
                   vane_open=K((0, 0), (5, 16), (12, 6), (20, 13), (45, 14)) + 3 * w, vane_drop=K((0, 0), (6, -7), (13, 12), (18, 7), (26, 10)) + 2.5 * w,
-                  vane_open_l=K((8, 0), (18, 7)), fan_sweep=K((0, 0), (5, -25), (20, -34)), fan_lift=K((0, 0), (20, -28)), tusk=K((0, 0), (5, 14), (20, 7)),
+                  vane_open_l=K((8, 0), (18, 7)), fan_sweep=K((0, 0), (5, -25), (20, -34)), fan_lift=K((0, 0), (5, 23), (8, 52), (16, 44), (25, 30)), tusk=K((0, 0), (5, 14), (20, 7)),
                   organ=K((0, 0), (5, .14), (10, -.08), (18, -.12), (45, -.18)), leg_free=0)
+        ch["blink_l"] = ch["blink_r"] = K((0, 0), (7, 0), (11, 1), (45, 1))
         out_ = {"front_l": (4, 24, 11, 40), "front_r": (-30, 27, 2, 62), "mid_l": (18, 7, 22, 55), "mid_r": (-14, 14, 1, 25),
                 "rear_l": (4, 4, 26, 60), "rear_r": (-14, 12, 1, 45)}
         st = {"front_l": 5, "front_r": 2, "mid_l": 9, "mid_r": 7, "rear_l": 12, "rear_r": 10}

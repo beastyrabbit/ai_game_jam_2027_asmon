@@ -88,7 +88,7 @@ if mode == "stills":
 
 elif mode == "broken":
     bk.studio(res=(1280, 900), samples=64)
-    me = baked(L[0], "Stagger", 7, ("vane_l", "front_femur_l", "front_tibia_l", "front_foot_l"))
+    me = baked(L[0], "Stagger", 7, ("vane_l", "front_femur_l", "front_tibia_l", "front_foot_l", "front_toe0_l", "front_toe1_l", "front_toe2_l"))
     put(me)
     L[0].hide_render = True
     for n, loc, r in [("vane_l", (10, 165, 6), (math.radians(-95), math.radians(15), 0.35)), ("front_leg_l", (150, 110, 14), (1.5, 0.4, -0.5))]:
