@@ -101,12 +101,52 @@ def wood_material(number):
 
 
 surfaces = [wood_material(i) for i in range(1, 11)]
+exec((src / "living/canopies.py").read_text())
+leaf_map = load_map("detail/T_Krone.png")
+leaf_map.colorspace_settings.name = "sRGB"
+palettes = {
+    "Moos": (1, 1, 1),
+    "Honig": (2.42, 0.66, 0.092),
+    "Karmin": (1.94, 0.083, 0.15),
+}
+
+
+def canopy_material(key):
+    m = shader("M_Baumdach_" + key, rough=0.63)
+    texture = node("TexImage")
+    texture.image = leaf_map
+    rgb = texture.outputs[0]
+    tissue = node("VertexColor")
+    tissue.layer_name = "Wind"
+    green = node("SeparateColor", tissue.outputs[0]).outputs[1]
+    strength = node("SeparateColor", rgb).outputs[1]
+    dyed = (
+        rgb
+        if key == "Moos"
+        else tint(
+            node("CombineXYZ", strength, strength, strength).outputs[0], palettes[key]
+        )
+    )
+    col = mix(green, rgb, dyed)
+    setin(bs, 0, col)
+    setin(bs, "Normal", relief(strength, 0.36))
+    setin(bs, "Specular IOR Level", 0.24)
+    trans = node("BsdfTranslucent", col)
+    combined = node("MixShader", mul(green, 0.34), bs.outputs[0], trans.outputs[0])
+    setin(nt.nodes["Material Output"], 0, combined.outputs[0])
+    return m
+
+
+foliage = {key: canopy_material(key) for key in palettes}
+modules = {crown_name(k, v): (k, v) for k in crown_parts for v in range(2)}
 meshes = {}
 
 
 def model(key):
     if key not in meshes:
-        if key.startswith("SM_Auf_"):
+        if key in modules:
+            part = canopy(*modules[key], 0)
+        elif key.startswith("SM_Auf_"):
             part = build_organism(names.index(key[7:]), 0)
         else:
             part = get(key[5:])[0]
@@ -116,10 +156,14 @@ def model(key):
     return meshes[key]
 
 
-def add(row, tree, number):
+def add(row, tree, number, index):
     name = row["mesh"]
     if name == "SM_P_Pilz":
         return
+    if name[5:] in crown_parts:
+        part = "Stufenfaecher" if number == 7 and name == "SM_P_Faecher" else name[5:]
+        name = crown_name(part, (index + len(families[number]) - 1) % 2)
+        replacements[tree.name][index] = name
     ob = link(name, model(name))
     ob.parent = tree
     x, y, z = row["cm"]
@@ -130,7 +174,16 @@ def add(row, tree, number):
     ob.scale = row["scale"]
     slot = ob.material_slots[0]
     slot.link = "OBJECT"
-    if name.startswith("SM_Auf_"):
+    if name in modules:
+        key = (
+            "Honig"
+            if "faecher" in name.lower()
+            else "Karmin"
+            if "Segel" in name
+            else "Moos"
+        )
+        slot.material = foliage[key]
+    elif name.startswith("SM_Auf_"):
         slot.material = living
     elif name[5:] in wood_keys:
         slot.material = surfaces[number - 1]
@@ -139,6 +192,7 @@ def add(row, tree, number):
 
 
 families = {}
+replacements = {}
 for name, record in records.items():
     i = record["number"]
     if i > 10:
@@ -148,8 +202,9 @@ for name, record in records.items():
     tree.location = (3000 * len(siblings), 3000 * (i - 1), 0)
     tree.empty_display_size = 54
     siblings.append(tree)
-    for row in record["parts"] + rows[name]:
-        add(row, tree, i)
+    replacements[name] = {}
+    for index, row in enumerate(record["parts"] + rows[name]):
+        add(row, tree, i, index)
     assert any(o.name.startswith("SM_Auf_") for o in tree.children)
 assert sum(map(len, families.values())) == 80
 params = {
@@ -159,7 +214,11 @@ params = {
 (folder / "Baeume.json").write_text(
     json.dumps(
         dict(
-            wood=["SM_P_" + k for k in wood_keys], omit=["SM_P_Pilz"], families=params
+            wood=["SM_P_" + k for k in wood_keys],
+            omit=["SM_P_Pilz"],
+            families=params,
+            crowns=replacements,
+            leafTint=palettes,
         ),
         indent=2,
     )

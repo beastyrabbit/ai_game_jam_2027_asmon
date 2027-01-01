@@ -1,0 +1,178 @@
+{
+  "SM_Dach_Faecher_0": {
+    "triangles": [
+      4168,
+      1240,
+      524,
+      108
+    ],
+    "bytes": 210780,
+    "collision": 0,
+    "height_cm": 17
+  },
+  "SM_Dach_Faecher_1": {
+    "triangles": [
+      4168,
+      1240,
+      524,
+      108
+    ],
+    "bytes": 210668,
+    "collision": 0,
+    "height_cm": 17
+  },
+  "SM_Dach_Mantel_0": {
+    "triangles": [
+      2240,
+      1120,
+      392,
+      112
+    ],
+    "bytes": 174588,
+    "collision": 0,
+    "height_cm": 30
+  },
+  "SM_Dach_Mantel_1": {
+    "triangles": [
+      2240,
+      1120,
+      392,
+      112
+    ],
+    "bytes": 174668,
+    "collision": 0,
+    "height_cm": 26
+  },
+  "SM_Dach_Schuppe_0": {
+    "triangles": [
+      918,
+      142,
+      52,
+      12
+    ],
+    "bytes": 60732,
+    "collision": 0,
+    "height_cm": 72
+  },
+  "SM_Dach_Schuppe_1": {
+    "triangles": [
+      918,
+      142,
+      52,
+      12
+    ],
+    "bytes": 60764,
+    "collision": 0,
+    "height_cm": 50
+  },
+  "SM_Dach_Schleier_0": {
+    "triangles": [
+      1608,
+      320,
+      60,
+      18
+    ],
+    "bytes": 93372,
+    "collision": 0,
+    "height_cm": 1
+  },
+  "SM_Dach_Schleier_1": {
+    "triangles": [
+      1608,
+      320,
+      60,
+      18
+    ],
+    "bytes": 93260,
+    "collision": 0,
+    "height_cm": 1
+  },
+  "SM_Dach_Segel_0": {
+    "triangles": [
+      918,
+      142,
+      52,
+      12
+    ],
+    "bytes": 61388,
+    "collision": 0,
+    "height_cm": 95
+  },
+  "SM_Dach_Segel_1": {
+    "triangles": [
+      918,
+      142,
+      52,
+      12
+    ],
+    "bytes": 61388,
+    "collision": 0,
+    "height_cm": 95
+  },
+  "SM_Dach_Bart_0": {
+    "triangles": [
+      1176,
+      160,
+      36,
+      12
+    ],
+    "bytes": 71260,
+    "collision": 0,
+    "height_cm": 1
+  },
+  "SM_Dach_Bart_1": {
+    "triangles": [
+      1176,
+      160,
+      36,
+      12
+    ],
+    "bytes": 71132,
+    "collision": 0,
+    "height_cm": 1
+  },
+  "SM_Dach_Saum_0": {
+    "triangles": [
+      312,
+      144,
+      36,
+      16
+    ],
+    "bytes": 45260,
+    "collision": 0,
+    "height_cm": 27
+  },
+  "SM_Dach_Saum_1": {
+    "triangles": [
+      312,
+      144,
+      36,
+      16
+    ],
+    "bytes": 45228,
+    "collision": 0,
+    "height_cm": 25
+  },
+  "SM_Dach_Stufenfaecher_0": {
+    "triangles": [
+      1534,
+      418,
+      144,
+      54
+    ],
+    "bytes": 94396,
+    "collision": 0,
+    "height_cm": 17
+  },
+  "SM_Dach_Stufenfaecher_1": {
+    "triangles": [
+      1534,
+      418,
+      144,
+      54
+    ],
+    "bytes": 94652,
+    "collision": 0,
+    "height_cm": 17
+  }
+}

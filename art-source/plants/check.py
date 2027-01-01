@@ -106,6 +106,39 @@ from mathutils import Vector, Euler
 from math import radians
 
 points = {}
+if "canopies" in sys.argv:
+    data = json.loads((docs / "baumkronen.json").read_text())
+    assert len(data) == 16
+    for name, info in data.items():
+        assert info["collision"] == 0 and len(info["triangles"]) == 4
+        assert all(a > b for a, b in zip(info["triangles"], info["triangles"][1:]))
+        check(src.parent / "export/plants/living" / (name + ".fbx"), info)
+        if name.startswith("SM_Dach_Faecher_"):
+            # Each drop sits on a vertex shared by all four resolutions.
+            shared = set(points[name + "_LOD0"])
+            for level in range(1, 4):
+                shared.intersection_update(points[name + "_LOD" + str(level)])
+            catalogue = json.loads(
+                (src.parent / "export/plants/plants.json").read_text()
+            )
+            parts = catalogue["SM_Schirmbaum_1200"]["parts"]
+            i = next(i for i, row in enumerate(parts) if row["mesh"] == "SM_P_Faecher")
+            fan = parts[i]
+            rot = Euler(
+                tuple(map(radians, (fan["roll"], -fan["pitch"], -fan["yaw"])))
+            ).to_matrix()
+            for drop in parts[i + 1 : i + 4]:
+                assert drop["mesh"] == "SM_P_Harz"
+                delta = (Vector(drop["cm"]) - Vector(fan["cm"])) * Vector((1, -1, 1))
+                assert (
+                    min(
+                        (rot @ (Vector(p) * Vector(fan["scale"])) - delta).length
+                        for p in shared
+                    )
+                    < 0.01
+                ), name
+    print("Canopies OK")
+    raise SystemExit(0)
 if "living" in sys.argv:
     for name, info in json.loads((docs / "aufsitzer.json").read_text()).items():
         check(src.parent / "export/plants/living" / (name + ".fbx"), info)

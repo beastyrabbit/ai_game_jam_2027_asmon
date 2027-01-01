@@ -107,3 +107,7 @@ Codex hat mit Python und Blender 5.3.1 die Wurzeln für große Entfernungen ange
 ### Drei Pilze und drei Aufsitzer der Alienwelt
 
 Codex hat mit Python und Blender 5.3.1 die sechs Organismen geformt, ihre vier Detailstufen erzeugt, Ansatzstellen für die Baumfamilien berechnet und die Modelle in Blender geprüft und gerendert. T_Aufsitzer und T_Borke sind eigene Muster aus NumPy und Pillow. Der Baumgarten verwendet die vorhandenen Bauteile sowie T_Wetland und die bereits dokumentierten Ableitungen der CC0-Weidenrinde von Poly Haven. Die Uferbilder nutzen die zuvor aufgeführten Uferquellen weiter. Keine zusätzlichen Fremddaten.
+
+### Baumkronen im Baumgarten
+
+Codex hat mit Python und Blender 5.3.1 die acht modularen Kronenteile mit je zwei Wuchsformen und vier Detailstufen erzeugt, den Baumgarten neu zusammengesetzt, die FBX geprüft und die Ansichten gerendert. Pillow setzt die Tafeln zusammen. Das bestehende Bild T_Krone enthält die bereits dokumentierte CC0-Weidenrinde von Poly Haven und die selbst erzeugten Blattfarben. Keine neuen Fremddaten.

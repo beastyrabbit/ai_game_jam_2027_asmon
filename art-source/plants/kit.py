@@ -643,6 +643,8 @@ report = {}
 if "bank" in sys.argv:
     exec((src / "rail.py").read_text())
     bank_scene()
+elif "canopies" in sys.argv:
+    exec((src / "living/export_canopies.py").read_text())
 elif "grove" in sys.argv:
     exec((src / "living/grove.py").read_text())
 elif "living" in sys.argv:

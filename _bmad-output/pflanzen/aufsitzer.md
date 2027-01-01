@@ -21,7 +21,7 @@ Der [Baumgarten](bilder/Baumgarten.webp) zeigt von links nach rechts Schirmbaum,
 
 ## Rinde und Ansatz
 
-Die großen Furchen folgen der Wuchsrichtung des Holzes. Darüber liegt ein zweites Relief aus ungleich hohen Schuppen mit hellen Lippen, dunklen Spalten und kleinen Vertiefungen. Die kleine Struktur verändert die Oberflächennormalen und die Helligkeit. Sie verändert den äußeren Umriss des Stamms nicht. Die Wetterseite hat mehr Grün, der Fuß ist dunkler. Die zehn Familien unterscheiden sich in Farbe und Abstand der Rindenstrukturen. Die Kronen und die tragenden Formen der Katalogbäume bleiben erhalten.
+Die großen Furchen folgen der Wuchsrichtung des Holzes. Darüber liegt ein zweites Relief aus ungleich hohen Schuppen mit hellen Lippen, dunklen Spalten und kleinen Vertiefungen. Die kleine Struktur verändert die Oberflächennormalen und die Helligkeit. Sie verändert den äußeren Umriss des Stamms nicht. Die Wetterseite hat mehr Grün, der Fuß ist dunkler. Die zehn Familien unterscheiden sich in Farbe und Abstand der Rindenstrukturen. Die tragenden Formen der Katalogbäume bleiben erhalten. Die [neuen Kronen](baumkronen.md) verwenden dieselben Ansatzpunkte.
 
 Die [Liste der Ansätze](../../art-source/export/plants/living/Aufsitzer.json) enthält 524 Stellen für die 80 modularen Bäume und weitere 24 für den separaten Hohlstamm und die drei nahen Schirmbäume. [hosts.py](../../art-source/plants/living/hosts.py) sucht einen freien Platz auf dem Holz und prüft das tatsächliche Überschneiden des Fußes mit der Rinde in den ersten drei Stufen. Nach außen muss in Wuchsrichtung Platz sein. Überlappungen zwischen Blättern benachbarter Pflanzen bleiben möglich.
 
