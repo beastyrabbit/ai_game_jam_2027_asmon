@@ -1,0 +1,399 @@
+{
+	"bosses": [
+		{
+			"id": "porter",
+			"name": "The Porter",
+			"questTag": "Enemy.Miniboss.Porter",
+			"enemyDefId": "porter",
+			"bossKind": "porter",
+			"arenaCenter": [-4600.0, 0.0, 0.0],
+			"arenaRadiusCm": 1650.0,
+			"floorZ": 0.0,
+			"ceilingAnchorZ": 0.0,
+			"frontArmorAngleDegrees": 68.0,
+			"frontArmorDamageMultiplier": 0.08,
+			"flankDamageMultiplier": 0.55,
+			"backWeakspotAngleDegrees": 62.0,
+			"backWeakspotDamageMultiplier": 1.75,
+			"stuckWeakspotDamageMultiplier": 2.40,
+			"stuckAnyAngleDamageMultiplier": 1.35,
+			"playerWallPinClearanceCm": 185.0,
+			"scaleHpPerExtraPlayer": 0.25,
+			"maxScaledPlayers": 6,
+			"hitZones": [
+				{
+					"partIndex": 0,
+					"zoneId": "torso",
+					"boneSocket": "Socket_Porter_Torso",
+					"weakspot": false,
+					"breakable": false,
+					"partHealth": 0.0,
+					"frontDamageMultiplier": 0.10,
+					"backDamageMultiplier": 1.30,
+					"stuckDamageMultiplier": 1.50
+				},
+				{
+					"partIndex": 1,
+					"zoneId": "head",
+					"boneSocket": "Socket_Porter_Head",
+					"weakspot": false,
+					"breakable": false,
+					"partHealth": 0.0,
+					"frontDamageMultiplier": 0.10,
+					"backDamageMultiplier": 1.40,
+					"stuckDamageMultiplier": 1.65
+				},
+				{
+					"partIndex": 2,
+					"zoneId": "gate_plate_left",
+					"boneSocket": "Socket_Porter_GateLeft",
+					"weakspot": false,
+					"breakable": false,
+					"partHealth": 0.0,
+					"frontDamageMultiplier": 0.08,
+					"backDamageMultiplier": 0.45,
+					"stuckDamageMultiplier": 0.45
+				},
+				{
+					"partIndex": 3,
+					"zoneId": "gate_plate_right",
+					"boneSocket": "Socket_Porter_GateRight",
+					"weakspot": false,
+					"breakable": false,
+					"partHealth": 0.0,
+					"frontDamageMultiplier": 0.08,
+					"backDamageMultiplier": 0.45,
+					"stuckDamageMultiplier": 0.45
+				},
+				{
+					"partIndex": 4,
+					"zoneId": "gate_frame_top",
+					"boneSocket": "Socket_Porter_GateTop",
+					"weakspot": false,
+					"breakable": false,
+					"partHealth": 0.0,
+					"frontDamageMultiplier": 0.08,
+					"backDamageMultiplier": 0.60,
+					"stuckDamageMultiplier": 0.60
+				},
+				{
+					"partIndex": 5,
+					"zoneId": "leg_fl",
+					"boneSocket": "Socket_Porter_Leg_FL",
+					"weakspot": false,
+					"breakable": false,
+					"partHealth": 0.0,
+					"frontDamageMultiplier": 0.18,
+					"backDamageMultiplier": 0.90,
+					"stuckDamageMultiplier": 1.05
+				},
+				{
+					"partIndex": 6,
+					"zoneId": "leg_fr",
+					"boneSocket": "Socket_Porter_Leg_FR",
+					"weakspot": false,
+					"breakable": false,
+					"partHealth": 0.0,
+					"frontDamageMultiplier": 0.18,
+					"backDamageMultiplier": 0.90,
+					"stuckDamageMultiplier": 1.05
+				},
+				{
+					"partIndex": 7,
+					"zoneId": "leg_bl",
+					"boneSocket": "Socket_Porter_Leg_BL",
+					"weakspot": false,
+					"breakable": false,
+					"partHealth": 0.0,
+					"frontDamageMultiplier": 0.25,
+					"backDamageMultiplier": 1.00,
+					"stuckDamageMultiplier": 1.15
+				},
+				{
+					"partIndex": 8,
+					"zoneId": "leg_br",
+					"boneSocket": "Socket_Porter_Leg_BR",
+					"weakspot": false,
+					"breakable": false,
+					"partHealth": 0.0,
+					"frontDamageMultiplier": 0.25,
+					"backDamageMultiplier": 1.00,
+					"stuckDamageMultiplier": 1.15
+				},
+				{
+					"partIndex": 9,
+					"zoneId": "back_weakspot",
+					"boneSocket": "Socket_Porter_BackCore",
+					"weakspot": true,
+					"breakable": false,
+					"partHealth": 0.0,
+					"frontDamageMultiplier": 0.30,
+					"backDamageMultiplier": 1.75,
+					"stuckDamageMultiplier": 2.40
+				},
+				{
+					"partIndex": 10,
+					"zoneId": "front_gate_shield",
+					"boneSocket": "Socket_Porter_GateShield",
+					"weakspot": false,
+					"breakable": false,
+					"partHealth": 0.0,
+					"frontDamageMultiplier": 0.08,
+					"backDamageMultiplier": 0.25,
+					"stuckDamageMultiplier": 0.25
+				}
+			],
+			"pillars": [
+				{ "id": "porter_pillar_nw", "location": [-5250.0, 650.0, 450.0], "radiusCm": 155.0, "heightCm": 900.0 },
+				{ "id": "porter_pillar_sw", "location": [-5250.0, -650.0, 450.0], "radiusCm": 155.0, "heightCm": 900.0 },
+				{ "id": "porter_pillar_ne", "location": [-3950.0, 650.0, 450.0], "radiusCm": 155.0, "heightCm": 900.0 },
+				{ "id": "porter_pillar_se", "location": [-3950.0, -650.0, 450.0], "radiusCm": 155.0, "heightCm": 900.0 }
+			],
+			"coverRocks": [],
+			"eggSpots": [],
+			"addWaves": [
+				{
+					"healthFractionTrigger": 0.75,
+					"pillarStunTrigger": 1,
+					"enemyId": "runner",
+					"count": 3,
+					"perExtraPlayer": 0,
+					"spawnOffsetRadiusCm": 1100.0
+				},
+				{
+					"healthFractionTrigger": 0.40,
+					"pillarStunTrigger": 3,
+					"enemyId": "runner",
+					"count": 3,
+					"perExtraPlayer": 0,
+					"spawnOffsetRadiusCm": 1100.0
+				}
+			],
+			"phases": [
+				{
+					"phaseNumber": 1,
+					"active": true,
+					"minHealthFraction": 0.0,
+					"attackIds": ["porter_charge_line", "porter_slam_cone"],
+					"chargeSpeed": 1480.0,
+					"chargeWarningSeconds": 1.25,
+					"chargeCooldownSeconds": 4.8,
+					"chargeMaxDistanceCm": 1550.0,
+					"chargeStopBufferCm": 185.0,
+					"stuckDurationSeconds": 4.8,
+					"selfUnstickSeconds": 2.8,
+					"screamCooldownSeconds": 0.0,
+					"eggCooldownSeconds": 0.0,
+					"finishByCeilingFall": false
+				}
+			]
+		},
+		{
+			"id": "broodmother",
+			"name": "Die Brutmutter",
+			"questTag": "Enemy.Boss.BroodMother",
+			"enemyDefId": "broodmother",
+			"bossKind": "broodmother",
+			"arenaCenter": [-2200.0, 1800.0, -2600.0],
+			"arenaRadiusCm": 2000.0,
+			"floorZ": -2600.0,
+			"ceilingAnchorZ": -800.0,
+			"frontArmorAngleDegrees": 0.0,
+			"frontArmorDamageMultiplier": 1.0,
+			"flankDamageMultiplier": 1.0,
+			"backWeakspotAngleDegrees": 0.0,
+			"backWeakspotDamageMultiplier": 1.0,
+			"stuckWeakspotDamageMultiplier": 1.0,
+			"stuckAnyAngleDamageMultiplier": 1.0,
+			"playerWallPinClearanceCm": 160.0,
+			"scaleHpPerExtraPlayer": 0.45,
+			"maxScaledPlayers": 6,
+			"hitZones": [
+				{
+					"partIndex": 0,
+					"zoneId": "thorax",
+					"boneSocket": "Socket_Brood_Thorax",
+					"weakspot": false,
+					"breakable": false,
+					"partHealth": 0.0,
+					"frontDamageMultiplier": 0.85,
+					"backDamageMultiplier": 0.85,
+					"stuckDamageMultiplier": 0.85
+				},
+				{
+					"partIndex": 1,
+					"zoneId": "head_mandibles",
+					"boneSocket": "Socket_Brood_Head",
+					"weakspot": false,
+					"breakable": false,
+					"partHealth": 0.0,
+					"frontDamageMultiplier": 1.0,
+					"backDamageMultiplier": 1.0,
+					"stuckDamageMultiplier": 1.0
+				},
+				{
+					"partIndex": 2,
+					"zoneId": "scythe_left",
+					"boneSocket": "Socket_Brood_Scythe_L",
+					"weakspot": false,
+					"breakable": true,
+					"partHealth": 420.0,
+					"frontDamageMultiplier": 1.05,
+					"backDamageMultiplier": 1.05,
+					"stuckDamageMultiplier": 1.05
+				},
+				{
+					"partIndex": 3,
+					"zoneId": "scythe_right",
+					"boneSocket": "Socket_Brood_Scythe_R",
+					"weakspot": false,
+					"breakable": true,
+					"partHealth": 420.0,
+					"frontDamageMultiplier": 1.05,
+					"backDamageMultiplier": 1.05,
+					"stuckDamageMultiplier": 1.05
+				},
+				{
+					"partIndex": 4,
+					"zoneId": "egg_abdomen",
+					"boneSocket": "Socket_Brood_Abdomen",
+					"weakspot": true,
+					"breakable": true,
+					"partHealth": 480.0,
+					"frontDamageMultiplier": 1.35,
+					"backDamageMultiplier": 1.35,
+					"stuckDamageMultiplier": 1.35
+				},
+				{
+					"partIndex": 5,
+					"zoneId": "leg_upper_fl",
+					"boneSocket": "Socket_Brood_Leg_FL",
+					"weakspot": false,
+					"breakable": false,
+					"partHealth": 0.0,
+					"frontDamageMultiplier": 0.65,
+					"backDamageMultiplier": 0.65,
+					"stuckDamageMultiplier": 0.65
+				},
+				{
+					"partIndex": 6,
+					"zoneId": "leg_upper_fr",
+					"boneSocket": "Socket_Brood_Leg_FR",
+					"weakspot": false,
+					"breakable": false,
+					"partHealth": 0.0,
+					"frontDamageMultiplier": 0.65,
+					"backDamageMultiplier": 0.65,
+					"stuckDamageMultiplier": 0.65
+				},
+				{
+					"partIndex": 7,
+					"zoneId": "egg_arm_left",
+					"boneSocket": "Socket_Brood_EggArm_L",
+					"weakspot": false,
+					"breakable": false,
+					"partHealth": 0.0,
+					"frontDamageMultiplier": 0.80,
+					"backDamageMultiplier": 0.80,
+					"stuckDamageMultiplier": 0.80
+				},
+				{
+					"partIndex": 8,
+					"zoneId": "egg_arm_right",
+					"boneSocket": "Socket_Brood_EggArm_R",
+					"weakspot": false,
+					"breakable": false,
+					"partHealth": 0.0,
+					"frontDamageMultiplier": 0.80,
+					"backDamageMultiplier": 0.80,
+					"stuckDamageMultiplier": 0.80
+				},
+				{
+					"partIndex": 9,
+					"zoneId": "throat_core",
+					"boneSocket": "Socket_Brood_ThroatCore",
+					"weakspot": true,
+					"breakable": false,
+					"partHealth": 0.0,
+					"frontDamageMultiplier": 1.85,
+					"backDamageMultiplier": 1.85,
+					"stuckDamageMultiplier": 2.25
+				},
+				{
+					"partIndex": 10,
+					"zoneId": "silk_anchor",
+					"boneSocket": "Socket_Brood_SilkAnchor",
+					"weakspot": false,
+					"breakable": false,
+					"partHealth": 0.0,
+					"frontDamageMultiplier": 0.60,
+					"backDamageMultiplier": 0.60,
+					"stuckDamageMultiplier": 0.60
+				}
+			],
+			"pillars": [],
+			"coverRocks": [
+				{ "id": "cave_rock_east", "location": [-1225.0, 1800.0, -2425.0], "radiusCm": 220.0, "heightCm": 350.0 },
+				{ "id": "cave_rock_sw", "location": [-2687.5, 955.63, -2425.0], "radiusCm": 220.0, "heightCm": 350.0 },
+				{ "id": "cave_rock_nw", "location": [-2687.5, 2644.37, -2425.0], "radiusCm": 220.0, "heightCm": 350.0 }
+			],
+			"eggSpots": [
+				{ "id": "egg_se", "location": [-1015.6, 615.6, -2530.0], "radiusCm": 150.0, "heightCm": 140.0 },
+				{ "id": "egg_sw", "location": [-3384.4, 615.6, -2530.0], "radiusCm": 150.0, "heightCm": 140.0 },
+				{ "id": "egg_nw", "location": [-3384.4, 2984.4, -2530.0], "radiusCm": 150.0, "heightCm": 140.0 },
+				{ "id": "egg_ne", "location": [-1015.6, 2984.4, -2530.0], "radiusCm": 150.0, "heightCm": 140.0 }
+			],
+			"addWaves": [],
+			"phases": [
+				{
+					"phaseNumber": 1,
+					"active": true,
+					"minHealthFraction": 0.0,
+					"attackIds": ["brood_claw_swipe", "brood_acid_arc", "brood_roots_inner", "brood_roots_outer", "brood_scream"],
+					"chargeSpeed": 0.0,
+					"chargeWarningSeconds": 1.35,
+					"chargeCooldownSeconds": 0.0,
+					"chargeMaxDistanceCm": 0.0,
+					"chargeStopBufferCm": 0.0,
+					"stuckDurationSeconds": 0.0,
+					"selfUnstickSeconds": 0.0,
+					"screamCooldownSeconds": 18.0,
+					"eggCooldownSeconds": 15.0,
+					"finishByCeilingFall": true
+				},
+				{
+					"phaseNumber": 2,
+					"active": false,
+					"minHealthFraction": 0.30,
+					"attackIds": ["brood_claw_swipe", "brood_acid_arc", "brood_roots_inner", "brood_roots_outer", "brood_scream"],
+					"chargeSpeed": 0.0,
+					"chargeWarningSeconds": 1.25,
+					"chargeCooldownSeconds": 0.0,
+					"chargeMaxDistanceCm": 0.0,
+					"chargeStopBufferCm": 0.0,
+					"stuckDurationSeconds": 0.0,
+					"selfUnstickSeconds": 0.0,
+					"screamCooldownSeconds": 14.0,
+					"eggCooldownSeconds": 12.0,
+					"finishByCeilingFall": false
+				},
+				{
+					"phaseNumber": 3,
+					"active": false,
+					"minHealthFraction": 0.0,
+					"attackIds": ["brood_claw_swipe", "brood_acid_arc", "brood_roots_inner", "brood_roots_outer", "brood_scream"],
+					"chargeSpeed": 0.0,
+					"chargeWarningSeconds": 1.15,
+					"chargeCooldownSeconds": 0.0,
+					"chargeMaxDistanceCm": 0.0,
+					"chargeStopBufferCm": 0.0,
+					"stuckDurationSeconds": 0.0,
+					"selfUnstickSeconds": 0.0,
+					"screamCooldownSeconds": 11.0,
+					"eggCooldownSeconds": 10.0,
+					"finishByCeilingFall": false
+				}
+			]
+		}
+	]
+}

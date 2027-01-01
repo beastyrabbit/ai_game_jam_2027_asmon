@@ -130,6 +130,7 @@
 	"defaultGamepadBindings": [
 		{ "actionId": "Fire", "labelKey": "ActFire", "primaryKey": "Gamepad_RightTrigger", "modifierKey": "" },
 		{ "actionId": "Aim", "labelKey": "ActAim", "primaryKey": "Gamepad_LeftTrigger", "modifierKey": "" },
+		{ "actionId": "Sprint", "labelKey": "ActSprint", "primaryKey": "Gamepad_LeftThumbstick", "modifierKey": "" },
 		{ "actionId": "ComboNext", "labelKey": "ActComboNext", "primaryKey": "Gamepad_RightShoulder", "modifierKey": "" },
 		{ "actionId": "Dodge", "labelKey": "ActDodge", "primaryKey": "Gamepad_FaceButton_Right", "modifierKey": "" },
 		{ "actionId": "Jump", "labelKey": "ActJump", "primaryKey": "Gamepad_FaceButton_Bottom", "modifierKey": "" },

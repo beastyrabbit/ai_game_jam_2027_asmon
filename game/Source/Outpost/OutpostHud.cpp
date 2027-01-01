@@ -1384,6 +1384,10 @@ public:
 		{
 			DrawSubtitleGeometry(RenderTransform, ViewSize, M, Snap, Accent, Shadow);
 		}
+		if (!Snap.VisualAudioCues.IsEmpty() && !Snap.bWorldMapOpen && !Snap.bEndingScreenOpen)
+		{
+			DrawVisualAudioCuesGeometry(RenderTransform, M, Snap, Ink, Accent, Danger, Shadow);
+		}
 		FlushCustomVerts(OutDrawElements, LayerId, WhiteHandle);
 		LayerId++;
 
@@ -1407,6 +1411,10 @@ public:
 		if (Snap.bHasSubtitle && !Snap.bEndingScreenOpen)
 		{
 			DrawSubtitleText(AllottedGeometry, OutDrawElements, LayerId, ViewSize, M, Snap, Ink, Accent);
+		}
+		if (!Snap.VisualAudioCues.IsEmpty() && !Snap.bWorldMapOpen && !Snap.bEndingScreenOpen)
+		{
+			DrawVisualAudioCuesText(AllottedGeometry, OutDrawElements, LayerId, M, Snap, Ink, Accent, Danger);
 		}
 		if (Snap.bShowDebug)
 		{
@@ -2797,6 +2805,77 @@ private:
 		const float MidY = Outer.Top + Outer.Height * 0.5f;
 		DrawTextAligned(Geom, OutDrawElements, LayerId, KeyTxt, FontKey, FVector2f(KeyRect.Left + KeyRect.Width * 0.5f, MidY), 0.5f, 0.5f, Accent, 1.f);
 		DrawTextAligned(Geom, OutDrawElements, LayerId, Snap.InteractActionText, FontQuestMain, FVector2f(TextX, MidY), 0.f, 0.5f, Ink, 1.f);
+	}
+
+	static FString FormatAudioDirectionArrow(bool bHasDir, float RelAngleDeg)
+	{
+		if (!bHasDir) { return TEXT("•"); }
+		const float A = FMath::UnwindDegrees(RelAngleDeg);
+		if (A >= -45.f && A <= 45.f) { return TEXT("^"); }
+		if (A > 45.f && A < 135.f) { return TEXT(">"); }
+		if (A < -45.f && A > -135.f) { return TEXT("<"); }
+		return TEXT("v");
+	}
+
+	void DrawVisualAudioCuesGeometry(
+		const FSlateRenderTransform& Transform,
+		const FOutpostHudLayoutMetrics& M,
+		const FOutpostHudSnapshot& Snap,
+		const FLinearColor& Ink,
+		const FLinearColor& Accent,
+		const FLinearColor& Danger,
+		const FLinearColor& Shadow) const
+	{
+		const float S = M.Scale;
+		const float RowH = 26.f * S;
+		const float RowGap = 5.f * S;
+		const float RowW = 248.f * S;
+		const float BaseY = M.BaseLineY - 96.f * S;
+		const int32 Count = FMath::Min(Snap.VisualAudioCues.Num(), 5);
+		for (int32 i = 0; i < Count; ++i)
+		{
+			const FOutpostAudioVisualCue& Cue = Snap.VisualAudioCues[i];
+			const float Alpha = Cue.GetAlpha();
+			if (Alpha <= 0.01f) { continue; }
+			const float Y = BaseY - (i + 1) * (RowH + RowGap);
+			const FLinearColor Band = (Cue.Kind == EOutpostVisualCueKind::Danger)
+				? Danger
+				: (Cue.Kind == EOutpostVisualCueKind::World ? Accent : Ink);
+			AppendRectVerts(Transform, M.SafeLeft, Y, RowW, RowH, Shadow, 0.62f * Alpha);
+			AppendRectVerts(Transform, M.SafeLeft, Y, 3.5f * S, RowH, Band, 0.95f * Alpha);
+		}
+	}
+
+	void DrawVisualAudioCuesText(
+		const FGeometry& Geom,
+		FSlateWindowElementList& OutDrawElements,
+		int32 LayerId,
+		const FOutpostHudLayoutMetrics& M,
+		const FOutpostHudSnapshot& Snap,
+		const FLinearColor& Ink,
+		const FLinearColor& Accent,
+		const FLinearColor& Danger) const
+	{
+		const float S = M.Scale;
+		const float RowH = 26.f * S;
+		const float RowGap = 5.f * S;
+		const float BaseY = M.BaseLineY - 96.f * S;
+		const bool bGerman = UOutpostDialogSubsystem::GetActiveLanguageCode().StartsWith(TEXT("de"));
+		const int32 Count = FMath::Min(Snap.VisualAudioCues.Num(), 5);
+		for (int32 i = 0; i < Count; ++i)
+		{
+			const FOutpostAudioVisualCue& Cue = Snap.VisualAudioCues[i];
+			const float Alpha = Cue.GetAlpha();
+			if (Alpha <= 0.01f) { continue; }
+			const float Y = BaseY - (i + 1) * (RowH + RowGap) + RowH * 0.5f;
+			const FLinearColor Band = (Cue.Kind == EOutpostVisualCueKind::Danger)
+				? Danger
+				: (Cue.Kind == EOutpostVisualCueKind::World ? Accent : Ink);
+			const FString Arrow = FormatAudioDirectionArrow(Cue.bHasDirection, Cue.RelativeAngleDegrees);
+			const FString Label = (bGerman && !Cue.LabelDe.IsEmpty()) ? Cue.LabelDe : Cue.LabelEn;
+			DrawTextAligned(Geom, OutDrawElements, LayerId, Arrow, FontKey, FVector2f(M.SafeLeft + 16.f * S, Y), 0.5f, 0.5f, Band, Alpha);
+			DrawTextAligned(Geom, OutDrawElements, LayerId, Label, FontSmall, FVector2f(M.SafeLeft + 30.f * S, Y), 0.f, 0.5f, Ink, 0.95f * Alpha);
+		}
 	}
 
 	int32 PaintEndingOverlay(
@@ -4533,6 +4612,9 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 	{
 		Snapshot.bShowEverythingHeld = false;
 	}
+
+	// Accessibility visual cues for important sounds (enemy telegraphs, bell, incoming hits, low health)
+	UOutpostAudio::GetActiveVisualCues(this, Snapshot.VisualAudioCues);
 
 	// Debug readout (only shown when outpost.HudDebug 1)
 	Snapshot.bShowDebug = CVarHudDebug.GetValueOnGameThread() != 0;

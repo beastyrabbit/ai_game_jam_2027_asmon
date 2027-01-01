@@ -31,6 +31,10 @@ public:
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	virtual void Tick(float DeltaSeconds) override;
 	virtual void SetupPlayerInputComponent(UInputComponent* Input) override;
+	virtual void PossessedBy(AController* NewController) override;
+	virtual void UnPossessed() override;
+	virtual void OnRep_Controller() override;
+	virtual void OnRep_PlayerState() override;
 	virtual float TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent, class AController* EventInstigator, AActor* DamageCauser) override;
 
 	bool IsAlive() const { return Health > 0.f; }
@@ -45,6 +49,10 @@ public:
 	EOutpostWeightClass GetWeightClass() const;
 	int32 GetKills() const { return Kills; }
 	const FOutpostWeaponDef& Weapon() const;
+	/** Resolves the weapon stats for slot 0 (equipped main weapon from inventory) or slot 1 (sidearm pistol). */
+	const FOutpostWeaponDef& WeaponForSlot(int32 SlotIndex) const;
+	/** Maps an inventory item DefId to the matching weapons.json Id (keeping assault_rifle for karabiner and gating patience). */
+	static FName ResolveWeaponDefIdForInventoryItem(FName InventoryDefId, bool bSidearm, bool bPatienceUnlocked);
 	int32 GetMagazine() const { return Ammo.IsValidIndex(WeaponIndex) ? Ammo[WeaponIndex].Magazine : 0; }
 	int32 GetEffectiveMagazineCapacity(int32 Index) const;
 	int32 GetReserve() const { return Ammo.IsValidIndex(WeaponIndex) ? Ammo[WeaponIndex].Reserve : 0; }
@@ -79,8 +87,23 @@ public:
 	/** Computes the world-space horizontal movement vector for CombinedMove at a given controller yaw in degrees. */
 	static FVector ComputeWorldMoveDirection(const FVector2f& CombinedMove, float ViewYawDegrees);
 
-	/** Clears continuous fire and every held gameplay input (bound to UOutpostInputRouter::OnResetGameplayInput). */
+	/** Clears continuous fire, active reload and every held gameplay input (bound to UOutpostInputRouter::OnResetGameplayInput). */
 	void ResetHeldInputs();
+
+	/** Synchronizes cached weapon magazine capacities with the active PlayerState inventory loadout. */
+	void SyncAmmoWithInventory();
+
+	/** Pure server-side reload insert validator (also directly unit-testable). */
+	static bool IsServerReloadInsertAllowed(
+		bool bAlive,
+		bool bReloadPending,
+		uint8 PendingIndex,
+		uint8 RequestedIndex,
+		uint8 ActiveWeaponIndex,
+		double ServerNow,
+		double ReloadStartTime,
+		float EffectiveReloadSeconds,
+		float ReloadInsertAtFraction);
 
 	/** Sent by the attacked player after their own screen showed the bite landing. */
 	UFUNCTION(Server, Reliable)
@@ -99,8 +122,13 @@ private:
 	void BuildBody();
 	void BindInputRouter();
 	void UnbindInputRouter();
+	void BindInventoryUpdates();
+	void UnbindInventoryUpdates();
 	void CyclePerspectiveView();
 	void ToggleCameraShakeViaSettings();
+	void AdjustSensitivityStep(int32 DeltaSlider);
+	UFUNCTION()
+	void OnRep_Health();
 
 	void StartFire();
 	void StopFire() { bTrigger = false; }
@@ -132,6 +160,8 @@ private:
 	UFUNCTION(Server, Reliable)
 	void ServerShoot(uint8 Index, FVector_NetQuantize End, AOutpostEnemy* Enemy, uint8 Part, uint8 EnemyGeneration);
 	UFUNCTION(Server, Reliable)
+	void ServerStartReload(uint8 Index);
+	UFUNCTION(Server, Reliable)
 	void ServerInsertMagazine(uint8 Index);
 	UFUNCTION(Server, Reliable)
 	void ServerSelectWeapon(uint8 Index);
@@ -154,7 +184,7 @@ private:
 	UPROPERTY() TObjectPtr<UPointLightComponent> Flash;
 	UPROPERTY() TArray<TObjectPtr<USceneComponent>> WeaponModels;
 
-	UPROPERTY(Replicated) float Health = 100.f;
+	UPROPERTY(ReplicatedUsing = OnRep_Health) float Health = 100.f;
 	UPROPERTY(Replicated) int32 Kills = 0;
 	UPROPERTY(Replicated) uint8 WeaponIndex = 0;
 	/** For other players' screens. The owner and the server read it from the movement. */
@@ -166,6 +196,7 @@ private:
 	UPROPERTY(Replicated) bool bPatienceUnlocked = false;
 
 	TArray<FAmmo> Ammo;
+	FName CachedMainWeaponDefId;
 	bool bTrigger = false;
 	bool bAim = false;
 	bool bSprint = false;
@@ -208,10 +239,15 @@ private:
 
 	FDelegateHandle InputResetHandle;
 	TArray<TPair<FName, FDelegateHandle>> RouterActionHandles;
+	FDelegateHandle InventoryChangedHandle;
+	TWeakObjectPtr<UOutpostInventoryComponent> BoundInventory;
 
 	// Server only
 	double ServerShotCredit = 0.0;
 	double ServerCreditTime = 0.0;
 	int32 ActiveAttackerCount = 0;
 	double ServerLastShot = -100.0;
+	bool bServerReloadPending = false;
+	uint8 ServerReloadWeaponIndex = 0;
+	double ServerReloadStartTime = -100.0;
 };

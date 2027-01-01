@@ -27,8 +27,10 @@
 #include "Misc/Paths.h"
 #include "OutpostCharacter.h"
 #include "OutpostGraybox.h"
+#include "OutpostAudio.h"
 #include "OutpostHud.h"
 #include "OutpostInventoryUi.h"
+#include "OutpostQuest.h"
 #include "OutpostQuestUi.h"
 #include "Rendering/DrawElements.h"
 #include "Rendering/SlateRenderer.h"
@@ -592,24 +594,40 @@ namespace OutpostMenuRules
 			return EOutpostUnstuckDenyReason::Dead;
 		}
 
-		// Resolve Post Relief safe spawn from graybox.json (or shooting range origin).
+		// Prefer the quest subsystem's progress-aware safe respawn point (same logic as AOutpostCharacter::Respawn),
+		// falling back to Post Relief / default spawn from graybox.json.
 		FVector BaseLoc(0.f, 0.f, 110.f);
 		FRotator BaseRot = FRotator::ZeroRotator;
-		if (const UOutpostGrayboxData* Graybox = UOutpostGrayboxData::Find(World); Graybox && Graybox->IsLoaded())
+		bool bResolvedFromQuest = false;
+		if (const AOutpostCharacter* OutpostChar = Cast<AOutpostCharacter>(Pawn))
 		{
-			const FOutpostGrayboxMarker* TargetMarker = Graybox->FindPlayerSpawn(TEXT("post_relief"));
-			if (!TargetMarker)
+			FTransform QuestRespawn;
+			if (const UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World);
+				QuestSys && QuestSys->ResolveSafeRespawnTransformForCharacter(OutpostChar, QuestRespawn))
 			{
-				TargetMarker = Graybox->FindPlayerSpawn(TEXT("relief"));
+				BaseLoc = QuestRespawn.GetLocation();
+				BaseRot = QuestRespawn.GetRotation().Rotator();
+				bResolvedFromQuest = true;
 			}
-			if (!TargetMarker)
+		}
+		if (!bResolvedFromQuest)
+		{
+			if (const UOutpostGrayboxData* Graybox = UOutpostGrayboxData::Find(World); Graybox && Graybox->IsLoaded())
 			{
-				TargetMarker = Graybox->FindDefaultPlayerSpawn();
-			}
-			if (TargetMarker)
-			{
-				BaseLoc = TargetMarker->Pos + FVector(0.f, 0.f, 95.f);
-				BaseRot = FRotator(0.f, TargetMarker->bHasYaw ? TargetMarker->Yaw : 0.f, 0.f);
+				const FOutpostGrayboxMarker* TargetMarker = Graybox->FindPlayerSpawn(TEXT("post_relief"));
+				if (!TargetMarker)
+				{
+					TargetMarker = Graybox->FindPlayerSpawn(TEXT("relief"));
+				}
+				if (!TargetMarker)
+				{
+					TargetMarker = Graybox->FindDefaultPlayerSpawn();
+				}
+				if (TargetMarker)
+				{
+					BaseLoc = TargetMarker->Pos + FVector(0.f, 0.f, 95.f);
+					BaseRot = FRotator(0.f, TargetMarker->bHasYaw ? TargetMarker->Yaw : 0.f, 0.f);
+				}
 			}
 		}
 
@@ -2236,6 +2254,7 @@ private:
 
 	void ActivateFocusedItem()
 	{
+		UOutpostAudio::PlayUi(OwnerSubsystem.Get(), FName(TEXT("ui_click")));
 		if (FocusZone == EMenuFocusZone::ConfirmInline && ConfirmKind != EMenuConfirmKind::None)
 		{
 			if (ConfirmChoice == 1)
@@ -4548,6 +4567,10 @@ void UOutpostMenuSubsystem::ReturnToMainMenuRequested()
 
 void UOutpostMenuSubsystem::CloseMenu()
 {
+	if (CurrentScreen != EOutpostMenuScreen::Closed)
+	{
+		UOutpostAudio::PlayUi(this, FName(TEXT("ui_back")));
+	}
 	CurrentScreen = EOutpostMenuScreen::Closed;
 	CurrentSubPage = EOutpostMenuSubPage::None;
 	if (MenuWidget.IsValid())

@@ -3970,11 +3970,16 @@ bool UOutpostQuestSubsystem::ResolveSafeRespawnTransform(const FString& PlayerKe
 		return false;
 	}
 
-	// If the player is underground after Brood Mother is already dead, honor AOutpostLift::ResolvePostBossSafeSpawn so nobody gets stuck below.
-	if (BaseLoc.Z < -100.f)
+	// If THIS player is underground or inside the elevator shaft after personally defeating Brood Mother,
+	// honor per-player post-boss recovery so nobody gets stuck below (and other players without boss kill are unaffected).
+	const AOutpostLift* Lift = AOutpostLift::FindLift(const_cast<UWorld*>(World), 0);
+	const bool bInNestOrShaft = Lift
+		? OutpostLiftRules::IsPointInLiftShaftOrNest(Lift->GetPath(), BaseLoc)
+		: OutpostLiftRules::IsPointInLowerNest(BaseLoc);
+	if (BaseLoc.Z < -100.f || bInNestOrShaft)
 	{
 		FTransform LiftTransform;
-		if (AOutpostLift::ResolvePostBossSafeSpawn(const_cast<UWorld*>(World), LiftTransform, 0))
+		if (AOutpostLift::ResolvePostBossSafeSpawnForPlayerKey(const_cast<UWorld*>(World), PlayerKey, LiftTransform, 0))
 		{
 			OutTransform = LiftTransform;
 			return true;
@@ -4022,6 +4027,24 @@ void UOutpostQuestSubsystem::SyncCharacterQuestBuffs()
 			Char->SetReloadSpeedMultiplier(ReloadMult);
 		}
 	}
+}
+
+bool UOutpostQuestSubsystem::HasPlayerDefeatedBroodmother(const FString& PlayerKey) const
+{
+	if (const FPlayerProgress* Found = PlayersByKey.Find(PlayerKey))
+	{
+		return Found->bCampaignEnded
+			|| Found->CompletedQuests.Contains(FName(TEXT("h8_down_into_nest")))
+			|| Found->CompletedQuests.Contains(FName(TEXT("h9_report")));
+	}
+	if (const AOutpostQuestState* State = AOutpostQuestState::Find(GetWorld()))
+	{
+		if (const FOutpostReplicatedQuestSummary* Rep = State->FindPlayerSummary(PlayerKey))
+		{
+			return Rep->bCampaignEnded || Rep->PrimaryQuestId == FName(TEXT("h9_report"));
+		}
+	}
+	return false;
 }
 
 bool UOutpostQuestSubsystem::HasPlayerReachedEnding(const FString& PlayerKey) const

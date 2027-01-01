@@ -128,14 +128,26 @@ bool FOutpostSaveProfilesBackupAndRedactionTest::RunTest(const FString&)
 		TestTrue(TEXT("Second recovery flag reported"), Save->WasLastLoadRecoveredFromBackup());
 		TestEqual(TEXT("Recovered quest still intact after 2nd failure"), Save->GetQuestProgress().ActiveQuestId, FName(TEXT("H2_Courtyard")));
 
-		// Valid SHA-1 envelope wrapping UNDESERIALIZABLE payload -> MUST STILL recover from .bak instead of starting fresh!
+		// Valid SHA-1 envelope wrapping UNDESERIALIZABLE payload -> MUST STILL recover from .bak without crashing!
 		TArray<uint8> BadSaveBytes = { 'N', 'O', 'T', '_', 'A', '_', 'U', 'S', 'A', 'V', 'E', 'G', 'A', 'M', 'E' };
+		TestFalse(TEXT("Non-SAVG payload rejected safely before LoadGameFromMemory"),
+			OutpostSaveStorage::IsPlausibleUnrealSavePayload(BadSaveBytes));
 		TArray<uint8> ValidEnvelopeBadBody;
 		OutpostSaveStorage::WrapPayload(UOutpostSaveGame::CurrentSchemaVersion, BadSaveBytes, ValidEnvelopeBadBody);
 		TestTrue(TEXT("Write valid envelope with corrupt USaveGame payload"), FFileHelper::SaveArrayToFile(ValidEnvelopeBadBody, *OfflineFile));
 		TestTrue(TEXT("Valid envelope + unreadable payload recovers cleanly from .bak"), Save->LoadProfile(EOutpostProfileMode::Offline));
 		TestTrue(TEXT("Recovery flag set for unreadable payload"), Save->WasLastLoadRecoveredFromBackup());
 		TestEqual(TEXT("Recovered quest intact after unreadable payload"), Save->GetQuestProgress().ActiveQuestId, FName(TEXT("H2_Courtyard")));
+
+		// Valid SAVG tag followed by garbage version/body -> MUST also be rejected safely without crashing!
+		TArray<uint8> FakeSavgJunk = { 'G', 'V', 'A', 'S', 0xFF, 0xFF, 0x00, 0x00, 0xDE, 0xAD, 0xBE, 0xEF, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C };
+		TestFalse(TEXT("Fake SAVG header with corrupt version/body rejected safely"),
+			OutpostSaveStorage::IsPlausibleUnrealSavePayload(FakeSavgJunk));
+		TArray<uint8> FakeSavgEnvelope;
+		OutpostSaveStorage::WrapPayload(UOutpostSaveGame::CurrentSchemaVersion, FakeSavgJunk, FakeSavgEnvelope);
+		TestTrue(TEXT("Write valid envelope with fake SAVG junk"), FFileHelper::SaveArrayToFile(FakeSavgEnvelope, *OfflineFile));
+		TestTrue(TEXT("Fake SAVG junk recovers cleanly from .bak"), Save->LoadProfile(EOutpostProfileMode::Offline));
+		TestTrue(TEXT("Recovery flag set for fake SAVG junk"), Save->WasLastLoadRecoveredFromBackup());
 
 		// Exclusive per-profile lock: a second instance opening the same Offline profile detects the lock,
 		// cannot overwrite OR delete it, and stays read-only EVEN AFTER the first instance releases the lock until reloaded!

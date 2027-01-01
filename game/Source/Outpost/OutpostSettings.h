@@ -155,7 +155,7 @@ struct FOutpostSettingsData
 	// Controls
 	UPROPERTY() EOutpostInputDevice ActiveDevice = EOutpostInputDevice::KeyboardMouse;
 	UPROPERTY() int32 MouseSensitivity = 45;
-	UPROPERTY() int32 MouseAimSensitivity = 35;
+	UPROPERTY() int32 MouseAimSensitivity = 45;
 	UPROPERTY() bool bInvertMouseY = false;
 	UPROPERTY() int32 StickSensitivity = 50;
 	UPROPERTY() int32 StickAimSensitivity = 35;

@@ -817,6 +817,9 @@ public:
 	const FGameplayTagContainer* FindPlayerTags(const FString& PlayerKey) const;
 	const FOutpostReplicatedWaveState& GetWaveState() const { return ReplicatedWave; }
 	const FOutpostReplicatedEndingState& GetEndingState() const { return ReplicatedEnding; }
+	/** Returns true when PlayerKey has personally completed Brood Mother (h8_down_into_nest or later). */
+	bool HasPlayerDefeatedBroodmother(const FString& PlayerKey) const;
+
 	bool HasPlayerReachedEnding(const FString& PlayerKey) const;
 	bool HasPlayerPendingEnding(const FString& PlayerKey) const;
 	const TArray<FOutpostTriggeredWorldEvent>& GetTriggeredWorldEvents() const { return TriggeredWorldEvents; }

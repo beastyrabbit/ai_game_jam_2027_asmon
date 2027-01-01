@@ -4,7 +4,11 @@
 #include "Misc/AutomationTest.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "OutpostAttack.h"
+#include "OutpostCharacter.h"
 #include "OutpostData.h"
+#include "OutpostItems.h"
+#include "OutpostSettings.h"
 
 namespace
 {
@@ -175,6 +179,113 @@ bool FOutpostWeaponFireRateIndependenceTest::RunTest(const FString& Parameters)
 		const int32 SemiShots = Pistol->ComputeDueShots(0.5, 0.5f, NextShot, LastShot, Pistol->Magazine);
 		TestEqual(TEXT("service_pistol fires exactly 1 shot on a 0.5s frame"), SemiShots, 1);
 	}
+
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostCharacterReloadAmmoSensitivityAndMeleeRulesTest,
+	"Outpost.Weapons.ReloadValidationPistolMagAimSensAndMeleeBite",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostCharacterReloadAmmoSensitivityAndMeleeRulesTest::RunTest(const FString&)
+{
+	// 1. Server reload validation: rejects dead, unstarted, wrong weapon, or too-early insert; accepts after reload window with 250 ms lag grace.
+	TestFalse(TEXT("Reject reload insert when dead"),
+		AOutpostCharacter::IsServerReloadInsertAllowed(false, true, 0, 0, 0, 12.0, 10.0, 2.0f, 0.65f));
+	TestFalse(TEXT("Reject reload insert when no reload pending"),
+		AOutpostCharacter::IsServerReloadInsertAllowed(true, false, 0, 0, 0, 12.0, 10.0, 2.0f, 0.65f));
+	TestFalse(TEXT("Reject reload insert for wrong weapon index"),
+		AOutpostCharacter::IsServerReloadInsertAllowed(true, true, 0, 1, 0, 12.0, 10.0, 2.0f, 0.65f));
+	TestFalse(TEXT("Reject too-early reload insert (0.4 s vs 1.3 s required - 0.25 s grace)"),
+		AOutpostCharacter::IsServerReloadInsertAllowed(true, true, 0, 0, 0, 10.4, 10.0, 2.0f, 0.65f));
+	TestTrue(TEXT("Accept reload insert within 250 ms lag grace (1.10 s >= 1.05 s)"),
+		AOutpostCharacter::IsServerReloadInsertAllowed(true, true, 0, 0, 0, 11.10, 10.0, 2.0f, 0.65f));
+
+	// 2. Pistol magazine consistency: items.json pistole MUST have 12 rounds (matching weapons.json service_pistol).
+	FOutpostItemDatabaseData ItemDb;
+	FString DbErr;
+	const FString ItemsPath = FPaths::ProjectContentDir() / TEXT("Data") / TEXT("items.json");
+	if (TestTrue(TEXT("items.json loads cleanly"), OutpostItemRules::LoadDatabaseFromFile(ItemsPath, ItemDb, &DbErr)))
+	{
+		const FOutpostItemDef* PistolDef = ItemDb.DefsById.Find(FName(TEXT("pistole")));
+		if (TestNotNull(TEXT("pistole exists in items.json"), PistolDef))
+		{
+			const float* MagPtr = PistolDef->BaseStats.Find(TEXT("mag"));
+			TestTrue(TEXT("items.json pistole mag == 12"), MagPtr && FMath::RoundToInt(*MagPtr) == 12);
+		}
+	}
+
+	// 3. Aim sensitivity default matches accepted shooting feel (scale == 1.0 at default slider 45).
+	const FOutpostSettingsData DefaultSettings;
+	TestEqual(TEXT("Default MouseSensitivity slider is 45"), DefaultSettings.MouseSensitivity, 45);
+	TestEqual(TEXT("Default MouseAimSensitivity slider is 45 (scale 1.0, not 0.795)"), DefaultSettings.MouseAimSensitivity, 45);
+	TestTrue(TEXT("Default aim mouse scale equals 1.0"),
+		FMath::IsNearlyEqual(OutpostSettingsRules::MouseSliderToScale(DefaultSettings.MouseAimSensitivity), 1.0f, 0.005f));
+
+	// 4. Unified OutpostAttack melee bite timing: 0.45 s runner bite with 150 ms lag (0.30 s visible) is accepted on client,
+	// while ground telegraphs still enforce >= 0.60 s visible warning!
+	TestTrue(TEXT("Melee bite (non-ground) accepts 0.30 s visible warning under 150 ms lag"),
+		OutpostAttackRules::HasSufficientVisibleWarning(10.15, 10.45, false));
+	TestFalse(TEXT("Melee bite rejects late packet with < 0.25 s visible warning"),
+		OutpostAttackRules::HasSufficientVisibleWarning(10.30, 10.45, false));
+	TestFalse(TEXT("Ground telegraph still rejects < 0.60 s visible warning"),
+		OutpostAttackRules::HasSufficientVisibleWarning(10.50, 11.00, true));
+
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostInventoryEquippedWeaponResolutionTest,
+	"Outpost.Weapons.InventoryEquippedWeaponResolution",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostInventoryEquippedWeaponResolutionTest::RunTest(const FString&)
+{
+	FOutpostWeaponFile WeaponFile;
+	FOutpostEnemyFile EnemyFile;
+	if (!TestTrue(TEXT("weapons.json loads with extended weapon entries"), LoadWeaponAndEnemyFiles(WeaponFile, EnemyFile)))
+	{
+		return false;
+	}
+
+	// Accepted Karabiner (assault_rifle) values must remain exact.
+	const FOutpostWeaponDef* Rifle = FindWeaponById(WeaponFile, TEXT("assault_rifle"));
+	if (TestNotNull(TEXT("assault_rifle present"), Rifle))
+	{
+		TestEqual(TEXT("assault_rifle damage unchanged (25)"), Rifle->Damage, 25.f, 0.001f);
+		TestEqual(TEXT("assault_rifle rpm unchanged (600)"), Rifle->RoundsPerMinute, 600.f, 0.001f);
+		TestEqual(TEXT("assault_rifle magazine unchanged (30)"), Rifle->Magazine, 30);
+	}
+
+	// Patience proposal + other inventory weapon classes must exist in weapons.json.
+	const FOutpostWeaponDef* Patience = FindWeaponById(WeaponFile, TEXT("patience"));
+	if (TestNotNull(TEXT("patience defined in weapons.json"), Patience))
+	{
+		TestTrue(TEXT("patience is automatic heavy MG"), Patience->Automatic);
+		TestTrue(TEXT("patience has larger magazine than karabiner"), Patience->Magazine > 30);
+		TestTrue(TEXT("patience deals higher per-shot damage than karabiner"), Patience->Damage > 25.f);
+	}
+	TestNotNull(TEXT("maschinenpistole defined"), FindWeaponById(WeaponFile, TEXT("maschinenpistole")));
+	TestNotNull(TEXT("scharfschuetze defined"), FindWeaponById(WeaponFile, TEXT("scharfschuetze")));
+	TestNotNull(TEXT("schrotflinte defined"), FindWeaponById(WeaponFile, TEXT("schrotflinte")));
+
+	// Inventory -> weapon mapping rules.
+	TestEqual(TEXT("karabiner maps to accepted assault_rifle"),
+		AOutpostCharacter::ResolveWeaponDefIdForInventoryItem(FName(TEXT("karabiner")), false, false),
+		FName(TEXT("assault_rifle")));
+	TestEqual(TEXT("patience stays assault_rifle while locked"),
+		AOutpostCharacter::ResolveWeaponDefIdForInventoryItem(FName(TEXT("patience")), false, false),
+		FName(TEXT("assault_rifle")));
+	TestEqual(TEXT("patience resolves to patience once unlocked"),
+		AOutpostCharacter::ResolveWeaponDefIdForInventoryItem(FName(TEXT("patience")), false, true),
+		FName(TEXT("patience")));
+	TestEqual(TEXT("maschinenpistole resolves to maschinenpistole"),
+		AOutpostCharacter::ResolveWeaponDefIdForInventoryItem(FName(TEXT("maschinenpistole")), false, false),
+		FName(TEXT("maschinenpistole")));
+	TestEqual(TEXT("sidearm always resolves to service_pistol"),
+		AOutpostCharacter::ResolveWeaponDefIdForInventoryItem(FName(TEXT("pistole")), true, true),
+		FName(TEXT("service_pistol")));
 
 	return !HasAnyErrors();
 }

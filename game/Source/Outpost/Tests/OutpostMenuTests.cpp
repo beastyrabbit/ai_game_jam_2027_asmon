@@ -8,6 +8,7 @@
 #include "ImageUtils.h"
 #include "Internationalization/Culture.h"
 #include "Internationalization/Internationalization.h"
+#include "Internationalization/TextLocalizationManager.h"
 #include "JsonObjectConverter.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/FileHelper.h"
@@ -196,19 +197,22 @@ bool FOutpostMenuConfigAssetsAndLocTest::RunTest(const FString&)
 		TestFalse(TEXT("DefaultEngine.ini does not lock r.MotionBlurQuality=0"), DefaultEngineIni.Contains(TEXT("r.MotionBlurQuality=")));
 	}
 
-	// Localization roundtrip EN <-> DE.
+	// Localization roundtrip EN <-> DE using UE's game localization preview + async wait (editor-safe, matching OutpostHudTests).
 	OutpostMenuRules::RegisterLocalization(Config);
-	const FString SavedCulture = FInternationalization::Get().GetCurrentCulture()->GetName();
+	FTextLocalizationManager& LocMgr = FTextLocalizationManager::Get();
 
-	FInternationalization::Get().SetCurrentCulture(TEXT("en"));
+	LocMgr.EnableGameLocalizationPreview(TEXT("en"));
+	LocMgr.WaitForAsyncTasks();
 	TestEqual(TEXT("EN Play"), OutpostMenuRules::GetLocalizedText(TEXT("Play"), TEXT("?")).ToString(), FString(TEXT("Play")));
 	TestEqual(TEXT("EN Unstuck"), OutpostMenuRules::GetLocalizedText(TEXT("Unstuck"), TEXT("?")).ToString(), FString(TEXT("Unstuck")));
 
-	FInternationalization::Get().SetCurrentCulture(TEXT("de"));
+	LocMgr.EnableGameLocalizationPreview(TEXT("de"));
+	LocMgr.WaitForAsyncTasks();
 	TestEqual(TEXT("DE Play"), OutpostMenuRules::GetLocalizedText(TEXT("Play"), TEXT("?")).ToString(), FString(TEXT("Spielen")));
 	TestEqual(TEXT("DE Unstuck"), OutpostMenuRules::GetLocalizedText(TEXT("Unstuck"), TEXT("?")).ToString(), FString(TEXT("Feststecken lösen")));
 
-	FInternationalization::Get().SetCurrentCulture(SavedCulture);
+	LocMgr.DisableGameLocalizationPreview();
+	LocMgr.WaitForAsyncTasks();
 	return true;
 }
 

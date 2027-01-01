@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/HUD.h"
+#include "OutpostAudio.h"
 #include "OutpostCharacter.h"
 #include "OutpostMap.h"
 #include "OutpostQuest.h"
@@ -293,6 +294,9 @@ struct FOutpostHudSnapshot
 	FOutpostHudGadgetSnapshot DeviceGadget;
 	bool bUsingGamepad = false;
 	bool bShowEverythingHeld = false;
+
+	// Directional visual sound cues for players playing without audio
+	TArray<FOutpostAudioVisualCue> VisualAudioCues;
 
 	// Presentation controls
 	EOutpostHudVariant Variant = EOutpostHudVariant::Line;

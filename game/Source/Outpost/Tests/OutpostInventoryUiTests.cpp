@@ -10,6 +10,7 @@
 #include "ImageUtils.h"
 #include "Internationalization/Culture.h"
 #include "Internationalization/Internationalization.h"
+#include "Internationalization/TextLocalizationManager.h"
 #include "JsonObjectConverter.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/FileHelper.h"
@@ -202,17 +203,22 @@ bool FOutpostInventoryUiConfigAndAssetsTest::RunTest(const FString&)
 	TestTrue(TEXT("ArmorMod uses procedural outline"), OutpostInventoryUiRules::UsesProceduralOutlineArt(EOutpostItemCategory::ArmorMod));
 	TestFalse(TEXT("MainWeapon uses painted artwork"), OutpostInventoryUiRules::UsesProceduralOutlineArt(EOutpostItemCategory::MainWeapon));
 
-	// Localization roundtrip EN <-> DE
+	// Localization roundtrip EN <-> DE using UE's game localization preview + async wait (editor-safe, matching OutpostHudTests).
 	OutpostInventoryUiRules::RegisterLocalization(Config);
-	const FString SavedCulture = FInternationalization::Get().GetCurrentCulture()->GetName();
-	FInternationalization::Get().SetCurrentCulture(TEXT("en"));
+	FTextLocalizationManager& LocMgr = FTextLocalizationManager::Get();
+
+	LocMgr.EnableGameLocalizationPreview(TEXT("en"));
+	LocMgr.WaitForAsyncTasks();
 	TestEqual(TEXT("EN Character"), OutpostInventoryUiRules::GetLocalizedText(TEXT("WinCharacter"), TEXT("?")).ToString(), FString(TEXT("Character")));
 	TestEqual(TEXT("EN RaiseSoul"), OutpostInventoryUiRules::GetLocalizedText(TEXT("RaiseSoul"), TEXT("?")).ToString(), FString(TEXT("Raise soul")));
-	FInternationalization::Get().SetCurrentCulture(TEXT("de"));
+
+	LocMgr.EnableGameLocalizationPreview(TEXT("de"));
+	LocMgr.WaitForAsyncTasks();
 	TestEqual(TEXT("DE Character"), OutpostInventoryUiRules::GetLocalizedText(TEXT("WinCharacter"), TEXT("?")).ToString(), FString(TEXT("Figur")));
 	TestEqual(TEXT("DE RaiseSoul"), OutpostInventoryUiRules::GetLocalizedText(TEXT("RaiseSoul"), TEXT("?")).ToString(), FString(TEXT("Seele erhöhen")));
-	FInternationalization::Get().SetCurrentCulture(SavedCulture);
 
+	LocMgr.DisableGameLocalizationPreview();
+	LocMgr.WaitForAsyncTasks();
 	return true;
 }
 
@@ -314,17 +320,21 @@ bool FOutpostInventoryUiControllerGridAndBackendTest::RunTest(const FString&)
 	}
 	const FOutpostItemDef* SmgDef = Db->FindItem(Smg->DefId);
 
+	const bool bInitialRotated = Smg->bRotated;
+	const int32 ExpectedInitW = bInitialRotated ? SmgDef->GridHeight : SmgDef->GridWidth;
+	const int32 ExpectedInitH = bInitialRotated ? SmgDef->GridWidth : SmgDef->GridHeight;
+
 	FOutpostGridGrabState Grab;
 	Grab.Begin(*Smg, SmgDef->GridWidth, SmgDef->GridHeight);
 	TestTrue(TEXT("controller grab active"), Grab.bActive);
-	TestEqual(TEXT("initial effective width = 4"), Grab.EffectiveWidth(), 4);
-	TestEqual(TEXT("initial effective height = 2"), Grab.EffectiveHeight(), 2);
+	TestEqual(TEXT("initial effective width matches item orientation"), Grab.EffectiveWidth(), ExpectedInitW);
+	TestEqual(TEXT("initial effective height matches item orientation"), Grab.EffectiveHeight(), ExpectedInitH);
 
-	// Rotate 90 degrees via controller X / R3 -> 2x4
+	// Rotate 90 degrees via controller X / R3 -> dimensions swap cleanly regardless of initial bag placement orientation
 	Grab.ToggleRotate(Db->GridConfig().BagColumns, Db->GridConfig().MaxRows);
-	TestTrue(TEXT("rotated flag toggled"), Grab.bTargetRotated);
-	TestEqual(TEXT("rotated width = 2"), Grab.EffectiveWidth(), 2);
-	TestEqual(TEXT("rotated height = 4"), Grab.EffectiveHeight(), 4);
+	TestEqual(TEXT("rotated flag toggled"), Grab.bTargetRotated, !bInitialRotated);
+	TestEqual(TEXT("rotated width swapped"), Grab.EffectiveWidth(), ExpectedInitH);
+	TestEqual(TEXT("rotated height swapped"), Grab.EffectiveHeight(), ExpectedInitW);
 
 	// Move down to guaranteed empty row 12 and validate green placement
 	Grab.MoveBy(0, 12, Db->GridConfig().BagColumns, Db->GridConfig().MaxRows);

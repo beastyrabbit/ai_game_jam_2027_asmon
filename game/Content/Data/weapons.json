@@ -16,6 +16,40 @@
 			"rangeMeters": 70, "spreadHipDegrees": 0.7, "spreadAimDegrees": 0.1, "knockback": 160,
 			"recoilPitch": [0.75], "recoilYaw": [0.08, -0.08],
 			"recoilRecovery": 0.85, "sound": "pistol"
+		},
+		{
+			"id": "patience", "name": "Patience", "automatic": true,
+			"damage": 34, "roundsPerMinute": 520, "magazine": 75, "reserve": -1,
+			"reloadSeconds": 2.9, "reloadInsertAt": 0.72, "weakspotMultiplier": 1.85,
+			"rangeMeters": 130, "spreadHipDegrees": 1.35, "spreadAimDegrees": 0.22, "knockback": 165,
+			"recoilPitch": [0.56, 0.50, 0.42, 0.34, 0.28, 0.24],
+			"recoilYaw": [0.0, 0.06, -0.06, 0.10, -0.10, 0.04],
+			"recoilRecovery": 0.5, "sound": "rifle"
+		},
+		{
+			"id": "maschinenpistole", "name": "Hush SMG", "automatic": true,
+			"damage": 16, "roundsPerMinute": 900, "magazine": 40, "reserve": -1,
+			"reloadSeconds": 1.7, "reloadInsertAt": 0.62, "weakspotMultiplier": 1.8,
+			"rangeMeters": 75, "spreadHipDegrees": 1.15, "spreadAimDegrees": 0.24, "knockback": 85,
+			"recoilPitch": [0.30, 0.28, 0.26, 0.22, 0.20],
+			"recoilYaw": [0.04, -0.06, 0.08, -0.08, 0.05],
+			"recoilRecovery": 0.7, "sound": "rifle"
+		},
+		{
+			"id": "scharfschuetze", "name": "Long Apology", "automatic": false,
+			"damage": 270, "roundsPerMinute": 50, "magazine": 5, "reserve": -1,
+			"reloadSeconds": 2.6, "reloadInsertAt": 0.68, "weakspotMultiplier": 2.4,
+			"rangeMeters": 180, "spreadHipDegrees": 1.8, "spreadAimDegrees": 0.04, "knockback": 240,
+			"recoilPitch": [1.65], "recoilYaw": [0.05, -0.05],
+			"recoilRecovery": 0.75, "sound": "rifle"
+		},
+		{
+			"id": "schrotflinte", "name": "Door Opener", "automatic": false,
+			"damage": 135, "roundsPerMinute": 95, "magazine": 6, "reserve": -1,
+			"reloadSeconds": 2.4, "reloadInsertAt": 0.65, "weakspotMultiplier": 1.6,
+			"rangeMeters": 45, "spreadHipDegrees": 2.4, "spreadAimDegrees": 1.1, "knockback": 260,
+			"recoilPitch": [1.4], "recoilYaw": [0.12, -0.12],
+			"recoilRecovery": 0.7, "sound": "rifle"
 		}
 	],
 	"sights": [

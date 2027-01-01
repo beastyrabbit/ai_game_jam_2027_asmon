@@ -14,6 +14,7 @@
 #include "HAL/IConsoleManager.h"
 #include "Internationalization/Culture.h"
 #include "Internationalization/Internationalization.h"
+#include "Internationalization/TextLocalizationManager.h"
 #include "JsonObjectConverter.h"
 #include "Misc/App.h"
 #include "Misc/FileHelper.h"
@@ -319,6 +320,7 @@ namespace OutpostSettingsRules
 		return {
 			Make(TEXT("Fire"), TEXT("ActFire"), TEXT("Gamepad_RightTrigger")),
 			Make(TEXT("Aim"), TEXT("ActAim"), TEXT("Gamepad_LeftTrigger")),
+			Make(TEXT("Sprint"), TEXT("ActSprint"), TEXT("Gamepad_LeftThumbstick")),
 			Make(TEXT("ComboNext"), TEXT("ActComboNext"), TEXT("Gamepad_RightShoulder")),
 			Make(TEXT("Dodge"), TEXT("ActDodge"), TEXT("Gamepad_FaceButton_Right")),
 			Make(TEXT("Jump"), TEXT("ActJump"), TEXT("Gamepad_FaceButton_Bottom")),
@@ -1009,6 +1011,13 @@ void UOutpostSettings::ApplyLanguageSettings()
 	if (!Data.TextLanguage.IsEmpty())
 	{
 		FInternationalization::Get().SetCurrentCulture(Data.TextLanguage);
+#if WITH_EDITOR && ENABLE_LOC_TESTING
+		if (GIsEditor)
+		{
+			FTextLocalizationManager::Get().EnableGameLocalizationPreview(Data.TextLanguage);
+		}
+#endif
+		FTextLocalizationManager::Get().WaitForAsyncTasks();
 		// Synchronizes existing combat HUD localization (OutpostHud.cpp CVarHudLang).
 		SetCVarString(TEXT("outpost.HudLang"), Data.TextLanguage);
 	}
