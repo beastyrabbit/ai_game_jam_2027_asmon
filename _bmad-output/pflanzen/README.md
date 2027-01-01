@@ -2,7 +2,7 @@
 
 ## Stämme und Wurzeln
 
-[Spielversionen · Schirmbaum und Hohlstamm](waldholz.md)
+[Spielversionen · alle zehn Baumfamilien](waldholz.md)
 
 [Schirmbaum · Nahstudie mit zwei Wurzelstöcken und Vergleich zum Hohlstamm](schirm.md)
 

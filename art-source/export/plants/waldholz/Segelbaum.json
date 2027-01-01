@@ -1,0 +1,24 @@
+{
+  "SM_Segelbaum_Stamm": {
+    "triangles": [
+      11440,
+      2828,
+      788,
+      179
+    ],
+    "bytes": 727164,
+    "collision": 30,
+    "height_cm": 621
+  },
+  "SM_Segelbaum_Wurzel": {
+    "triangles": [
+      4560,
+      1172,
+      442,
+      153
+    ],
+    "bytes": 295644,
+    "collision": 5,
+    "height_cm": 105
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "SM_Schleierbaum_Stamm": {
+    "triangles": [
+      22803,
+      5569,
+      1609,
+      393
+    ],
+    "bytes": 1374220,
+    "collision": 45,
+    "height_cm": 1343
+  },
+  "SM_Schleierbaum_Wurzel": {
+    "triangles": [
+      4197,
+      1181,
+      467,
+      169
+    ],
+    "bytes": 286988,
+    "collision": 6,
+    "height_cm": 104
+  }
+}

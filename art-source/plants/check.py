@@ -49,6 +49,18 @@ def check(path, expected):
             count += 1
             continue
         level = lods.index(name)
+        if "waldholz" in sys.argv:
+            from collections import Counter
+
+            indices = child(o, b"PolygonVertexIndex").props[0]
+            edges = Counter()
+            for a, b, c in zip(*[iter(indices)] * 3):
+                c = ~c
+                edges.update(
+                    (min(i, j), max(i, j)) for i, j in [(a, b), (b, c), (c, a)]
+                )
+            assert set(edges.values()) == {1, 2}
+            rims[name] = [e for e, count in edges.items() if count == 1]
         z = child(o, b"Vertices").props[0][2::3]
         if level == 0:
             assert abs(max(z) - expected["height_cm"]) < 0.51
@@ -89,7 +101,9 @@ def check(path, expected):
             assert len(lods) == 4 and min(rgba[::4]) == max(rgba[::4]) == 0
             uv = [e for e in o.elems if e.id == b"LayerElementUV"]
             assert len(uv) == 2 and child(uv[1], b"Name").props[0] == b"Grain"
-            assert min(rgba[3::4]) == 0 and ("waldholz" in sys.argv or max(rgba[3::4]) > 0.6)
+            assert min(rgba[3::4]) == 0 and (
+                "waldholz" in sys.argv or max(rgba[3::4]) > 0.6
+            )
         elif name.startswith("SM_Holz_"):
             assert len(lods) == 4 and max(rgba[::4]) == 0
         elif len(lods) == 4:
@@ -113,20 +127,30 @@ from mathutils import Vector, Euler
 from math import radians
 
 points = {}
+rims = {}
 if "waldholz" in sys.argv:
     folder = src.parent / "export/plants/waldholz"
     for path in sorted(folder.glob("*.json")):
         if "-" in path.stem:
             continue
         data = json.loads(path.read_text())
-        assert sum(info["bytes"] for info in data.values())<=4000000
+        assert sum(info["bytes"] for info in data.values()) <= 4000000
         for name, info in data.items():
             check(folder / (name + ".fbx"), info)
         for level in range(4):
             trunk, foot = (set(points[f"{key}_LOD{level}"]) for key in data)
+
+            def boundary(key):
+                mesh = f"{key}_LOD{level}"
+                return {
+                    frozenset((points[mesh][i], points[mesh][j])) for i, j in rims[mesh]
+                }
+
+            first, second = data
+            assert boundary(first) == boundary(second)
             joint = trunk & foot
-            assert len(joint)>12 and min(p[2] for p in foot)<-8
-            print(path.stem, level,len(joint))
+            assert len(joint) > 12 and min(p[2] for p in foot) < -8
+            print(path.stem, level, len(joint))
     raise SystemExit(0)
 if "sunshade" in sys.argv:
     folder = src.parent / "export/plants/schirm"

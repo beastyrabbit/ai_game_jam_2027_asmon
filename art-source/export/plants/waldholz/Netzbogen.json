@@ -1,0 +1,24 @@
+{
+  "SM_Netzbogen_Stamm": {
+    "triangles": [
+      29271,
+      7120,
+      2024,
+      468
+    ],
+    "bytes": 1679116,
+    "collision": 32,
+    "height_cm": 764
+  },
+  "SM_Netzbogen_Wurzel": {
+    "triangles": [
+      6229,
+      1754,
+      706,
+      270
+    ],
+    "bytes": 433692,
+    "collision": 15,
+    "height_cm": 116
+  }
+}

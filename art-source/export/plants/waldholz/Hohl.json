@@ -1,24 +1,24 @@
 {
   "SM_Hohl_Stamm": {
     "triangles": [
-      46423,
-      11532,
-      3320,
-      718
+      46067,
+      11381,
+      3256,
+      698
     ],
-    "bytes": 2745148,
+    "bytes": 2716028,
     "collision": 81,
-    "height_cm": 1458
+    "height_cm": 1456
   },
   "SM_Hohl_Wurzel": {
     "triangles": [
-      9577,
-      2668,
-      1080,
-      382
+      9933,
+      2819,
+      1144,
+      402
     ],
-    "bytes": 688380,
+    "bytes": 709596,
     "collision": 36,
-    "height_cm": 111
+    "height_cm": 109
   }
 }

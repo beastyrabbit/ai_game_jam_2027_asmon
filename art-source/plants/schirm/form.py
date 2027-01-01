@@ -38,7 +38,11 @@ def sculpt(seed, head, compact=False, family="Schirm"):
         ] + [pts[-1]]
         traces.append(line)
         if collision:
-            for a, b in zip(pts, pts[1:]):
+            hull_points = pts
+            if family not in ("Schirm", "Hohl") and len(pts) > 6:
+                stride = 3 if len(pts) > 16 or len(pts) == 9 else 2
+                hull_points = pts[:-1:stride] + [pts[-1]]
+            for a, b in zip(hull_points, hull_points[1:]):
                 if min(a.w, b.w) > 0.105:
                     trunk.hulls.append((a.xyz, b.xyz, min(a.w, b.w) * 0.84))
         sides = 48 if detail else 14
@@ -104,7 +108,7 @@ def sculpt(seed, head, compact=False, family="Schirm"):
             True,
         )
     else:
-        raise ValueError(family)
+        crown_stems(family, grow)
     axes = list(traces)
 
     def fan(center, scale, turn, count):
@@ -129,9 +133,23 @@ def sculpt(seed, head, compact=False, family="Schirm"):
             k = rand(0.82, 1.18)
             radius = rand(1.51, 2.14)
             height = rand(3.28, 5.21)
+            if family not in ("Schirm", "Hohl", "Netzbogen"):
+                height = rand(2.94, 3.39)
             twist = rand(-0.28, 0.28)
 
             def pos(t, z, s=0):
+                if family == "Hohl" and z > 2.25:
+                    # Follow the diverging sides of the opening instead of piercing it.
+                    u = min(1, (z - 2.25) / (height - 2.25))
+                    sign = 1 if center.x > 0 else -1
+                    target = V((sign * min(1.11, 0.52 * (z - 2.25)), -sign * 0.14, z))
+                    return (Z * z + d * t * radius + b * s).lerp(
+                        target, u * u * (3 - 2 * u)
+                    )
+                if family not in ("Schirm", "Hohl", "Netzbogen") and z > 2.42:
+                    # Steer the top into the central saddle, even on leaning trunks.
+                    amount = min(1, (z - 2.42) / (height - 2.42))
+                    return Z * min(z, 2.77) + (d * radius * t + b * s) * (1 - amount)
                 return (
                     base(max(0, z / head.z))
                     + d * t * radius
@@ -218,7 +236,7 @@ def sculpt(seed, head, compact=False, family="Schirm"):
     elif family == "Schirm":
         fan(V(), 1, 0, 6)
     else:
-        raise ValueError(family)
+        feet(family, fan)
     if family == "Schirm":
         # Long cambium folds and broken branch stubs, embedded before voxel fusion.
         for j in range(11):
@@ -249,7 +267,15 @@ def sculpt(seed, head, compact=False, family="Schirm"):
     ob = link("Union", m)
     bpy.context.view_layer.objects.active = ob
     ob.select_set(True)
-    m.remesh_voxel_size = 0.027 if family == "Schirm" else 0.039
+    m.remesh_voxel_size = (
+        0.027
+        if family == "Schirm"
+        else (
+            0.039
+            if family in ("Hohl", "Schleierbaum", "Zwillingskrone", "Stufenstamm")
+            else 0.029
+        )
+    )
     m.use_remesh_preserve_volume = False
     bpy.ops.object.voxel_remesh()
     smooth = ob.modifiers.new("Grown forks", "SMOOTH")

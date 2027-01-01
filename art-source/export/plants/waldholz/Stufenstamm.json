@@ -1,0 +1,24 @@
+{
+  "SM_Stufenstamm_Stamm": {
+    "triangles": [
+      14056,
+      3394,
+      975,
+      226
+    ],
+    "bytes": 894300,
+    "collision": 37,
+    "height_cm": 1175
+  },
+  "SM_Stufenstamm_Wurzel": {
+    "triangles": [
+      1944,
+      606,
+      255,
+      106
+    ],
+    "bytes": 163324,
+    "collision": 6,
+    "height_cm": 111
+  }
+}

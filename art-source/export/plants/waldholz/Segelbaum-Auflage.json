@@ -1,0 +1,80 @@
+{
+  "stem": "SM_Segelbaum_Stamm",
+  "sockets": [
+    {
+      "mesh": "SM_Auf_Perlenbart",
+      "cm": [
+        -29.405,
+        33.787,
+        280.516
+      ],
+      "yaw": 91.6082,
+      "pitch": 2.757,
+      "roll": 6.394,
+      "scale": [
+        0.7116,
+        0.7116,
+        0.7116
+      ]
+    },
+    {
+      "mesh": "SM_Auf_Sporenlicht",
+      "cm": [
+        33.108,
+        51.966,
+        160.843
+      ],
+      "yaw": 105.8163,
+      "pitch": -3.332,
+      "roll": -6.446,
+      "scale": [
+        0.6393,
+        0.6393,
+        0.6393
+      ]
+    },
+    {
+      "mesh": "SM_Auf_Sichelfarn",
+      "cm": [
+        -12.339,
+        -113.339,
+        112.792
+      ],
+      "yaw": -64.1822,
+      "pitch": 4.614,
+      "roll": 5.872,
+      "scale": [
+        0.9814,
+        0.9814,
+        0.9814
+      ]
+    }
+  ],
+  "distance_cm": [
+    90,
+    340,
+    900
+  ],
+  "max_lod0": 1,
+  "triangle_limit": 75008,
+  "costs": {
+    "SM_Auf_Perlenbart": [
+      16502,
+      4108,
+      1208,
+      260
+    ],
+    "SM_Auf_Sporenlicht": [
+      18016,
+      4268,
+      1352,
+      170
+    ],
+    "SM_Auf_Sichelfarn": [
+      9348,
+      2382,
+      912,
+      176
+    ]
+  }
+}

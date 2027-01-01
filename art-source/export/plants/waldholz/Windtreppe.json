@@ -1,0 +1,24 @@
+{
+  "SM_Windtreppe_Stamm": {
+    "triangles": [
+      23205,
+      5803,
+      1661,
+      389
+    ],
+    "bytes": 1359324,
+    "collision": 33,
+    "height_cm": 824
+  },
+  "SM_Windtreppe_Wurzel": {
+    "triangles": [
+      5795,
+      1447,
+      569,
+      215
+    ],
+    "bytes": 362348,
+    "collision": 5,
+    "height_cm": 104
+  }
+}

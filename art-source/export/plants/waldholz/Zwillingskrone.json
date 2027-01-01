@@ -1,0 +1,24 @@
+{
+  "SM_Zwillingskrone_Stamm": {
+    "triangles": [
+      13660,
+      3282,
+      932,
+      214
+    ],
+    "bytes": 919436,
+    "collision": 55,
+    "height_cm": 1412
+  },
+  "SM_Zwillingskrone_Wurzel": {
+    "triangles": [
+      2340,
+      718,
+      298,
+      118
+    ],
+    "bytes": 181596,
+    "collision": 5,
+    "height_cm": 115
+  }
+}

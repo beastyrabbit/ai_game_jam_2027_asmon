@@ -1,0 +1,24 @@
+{
+  "SM_Stelzknolle_Stamm": {
+    "triangles": [
+      13596,
+      3268,
+      917,
+      198
+    ],
+    "bytes": 781260,
+    "collision": 16,
+    "height_cm": 646
+  },
+  "SM_Stelzknolle_Wurzel": {
+    "triangles": [
+      2404,
+      732,
+      313,
+      134
+    ],
+    "bytes": 186604,
+    "collision": 5,
+    "height_cm": 104
+  }
+}

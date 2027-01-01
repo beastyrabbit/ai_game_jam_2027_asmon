@@ -1,0 +1,80 @@
+{
+  "stem": "SM_Stelzknolle_Stamm",
+  "sockets": [
+    {
+      "mesh": "SM_Auf_Sonnenkieme",
+      "cm": [
+        162.217,
+        -135.247,
+        190.068
+      ],
+      "yaw": -24.6953,
+      "pitch": -3.03,
+      "roll": -4.748,
+      "scale": [
+        0.9201,
+        0.9201,
+        0.9201
+      ]
+    },
+    {
+      "mesh": "SM_Auf_Sporenlicht",
+      "cm": [
+        205.724,
+        -77.582,
+        190.637
+      ],
+      "yaw": 27.5139,
+      "pitch": -2.666,
+      "roll": 4.168,
+      "scale": [
+        0.6952,
+        0.6952,
+        0.6952
+      ]
+    },
+    {
+      "mesh": "SM_Auf_Sichelfarn",
+      "cm": [
+        -110.347,
+        -179.725,
+        234.927
+      ],
+      "yaw": -138.4703,
+      "pitch": 5.263,
+      "roll": -10.573,
+      "scale": [
+        1.0883,
+        1.0883,
+        1.0883
+      ]
+    }
+  ],
+  "distance_cm": [
+    90,
+    340,
+    900
+  ],
+  "max_lod0": 1,
+  "triangle_limit": 71988,
+  "costs": {
+    "SM_Auf_Sonnenkieme": [
+      21456,
+      3854,
+      996,
+      226
+    ],
+    "SM_Auf_Sporenlicht": [
+      18016,
+      4268,
+      1352,
+      170
+    ],
+    "SM_Auf_Sichelfarn": [
+      9348,
+      2382,
+      912,
+      176
+    ]
+  }
+}
