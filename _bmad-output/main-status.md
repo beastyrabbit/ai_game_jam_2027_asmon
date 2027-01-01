@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 20:30 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 20:40 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -57,15 +57,15 @@ Stand 2027-01-01 20:30 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Wissen zu Bild- und Videogeneratoren | nur lokal | **Fertig**, Leitfaden an Concept Art gegeben |
 | 3D-Pflanzen | `pflanzen/ufer.md` auf Branch `jam/pflanzen` | **Der ganze Baum liegt beim User: Stamm 804bb69 und neue Krone 8d2291a.** Die Nahkrone hat 706.804 Dreiecke, deshalb jetzt eine spielbare Fassung und ein Testpaket für Unreal. Übertragung auf andere Arten nach seinem Ja |
 | Technik und Engine | `technik/` auf Branch `jam/technik` | **Schießgefühl vom User angenommen: "ist gut denke ich".** Die Fassung mit drei Ansichten und Visieren, 7361612, liegt geprüft beim User. OutpostCharacter und OutpostMovement sind an die Programmierung abgegeben |
-| 3D-Modelle | `modelle/` auf Branch `jam/modelle` | **Beim User: Helm von 01 Mittel in neuer Qualität, 4021e91, und das Referenz-Visier Marksman Prism 4x, e2385e3.** Nach seinem Ja alle Rüstungen und die übrigen Visiere nach diesem Verfahren. Jetzt Probe: Kopf und Fangkralle der Brutmutter. Zehn Waffenentwürfe liegen beim User |
-| 3D-Welt | `welt-modelle/ausbau.md` auf Branch `jam/welt` | **Alle Räume haben den zweiten Durchgang in neuer Qualität, b75f1c9.** Geschätzt 71 bis 130 MB ohne Pflanzen. Jetzt noch das kühle Oberlicht im Nest, danach warten auf die Bilder und Messwerte aus Unreal |
+| 3D-Modelle | `modelle/` auf Branch `jam/modelle` | **Beim User: Helm von 01 Mittel in zwei Fassungen, glänzend 4021e91 und matt 14aca53, und das Referenz-Visier Marksman Prism 4x, e2385e3.** Nach seinem Ja alle Rüstungen und die übrigen Visiere. Jetzt Probe: Kopf und Fangkralle der Brutmutter. Zehn Waffenentwürfe liegen beim User |
+| 3D-Welt | `welt-modelle/ausbau.md` auf Branch `jam/welt` | **Alle Räume in neuer Qualität fertig, 6042985**, 169 Modelle, geschätzt 71 bis 130 MB ohne Pflanzen. Wartet auf Bilder und Messwerte aus Unreal |
 | Unreal-Funktionen nutzen | `technik/unreal-funktionen.md`, `technik/unreal-anleitungen.md` | fertig: Entscheidung je Funktion, Lizenzen, elf Aufträge U1 bis U11, Anleitungen aus 37 Videos |
-| Quests und Dialoge programmieren | Branch `jam/quests` | Spiel-Bot und vier Punkte aus dem Durchspielen geschrieben, 345eb21. Jetzt sechs rote Tests, zuerst: **Das Ende wurde im Testlauf nicht ausgelöst** |
+| Quests und Dialoge programmieren | Branch `jam/quests` | **Pause bis etwa 21:20 UTC, Kontingent von Gemini aufgebraucht.** Spiel-Bot und vier Punkte aus dem Durchspielen in 74fdce4. Danach rote Tests: Ende wird nicht ausgelöst, Übergabe von Gewehr und Patience bei voller Tasche, NPCs laufen durch Wände |
 | Grok testen | Branch `jam/grok-test`, Commit a250b9c, Bericht `grok-test/README.md` | **fertig.** Code gegenlesen: brauchbar, zwei echte Funde, eine falsche Erstlesart. Monsterbilder: gute Stimmung, aber andere Ansichten derselben Figur stimmen nicht. 3D: deutlich schlechter als unser Stand. Einsatz nur als zusätzlicher Gegenleser, höchstens für erste Ideen zu Monstern. Der Branch wird nicht übernommen |
-| Bau und Test | Branch `jam/bau` | **Vollständiger Spielstand 8d7fb00 gebaut, auch Shipping: 52 von 67 Tests grün**, ed4d009, darunter Speichern und Neuladen nach jedem Questziel. Von den 15 roten sind acht schon korrigiert. Jetzt Selbstlauf und Bilder aus den Menüs, danach Relief, Licht, neue Welt mit gepackter Größe, Rüstungen |
-| Menüs programmieren | Branch `jam/menue` | Ton im Spiel, fünf Punkte aus dem Durchspielen behoben, 055fb58. **Jetzt P1: Grafikstufen und Selbstschutz gegen Ruckeln** auf unbekannten Rechnern der Jury. I6 nach dem Ja des Users |
-| Programmierung | Branch `jam/spiel` | **Zweiter gemeinsamer Stand, 74fdce4:** beide Bosskämpfe, Ton, Spiel-Bot, Waffen aus dem Inventar, Aufzug und Steuerung korrigiert. Wird gebaut, dann spielt der Bot. Jetzt Leiter am Uhrturm |
-| Gegner programmieren | Branch `jam/gegner` | **Beide Bosskämpfe geschrieben, a91166a: The Porter und Brutmutter Phase 1.** Jetzt Auftrag 6b: der echte Käfer mit Bewegungen statt der Platzhalter |
+| Bau und Test | Branch `jam/bau` | **Pause bis etwa 21:20 UTC, Kontingent von Gemini aufgebraucht.** **Zweiter gemeinsamer Stand 74fdce4 baut in Editor und Shipping, 37a2652.** 36 von 89 Tests grün. Von den 53 roten haben 43 dieselbe Ursache, den Fehler in `sounds.json`, zehn eine eigene. Danach Spiel-Bot, Bilder, Relief und Licht, neue Welt 6042985, Rüstungen |
+| Menüs programmieren | Branch `jam/menue` | **Pause bis etwa 21:20 UTC, Kontingent von Gemini aufgebraucht.** Zuerst: `sounds.json` wird beim Laden abgelehnt, im Spiel fehlt dadurch der neue Ton. Danach P1: Grafikstufen. I6 nach dem Ja des Users |
+| Programmierung | Branch `jam/spiel` | **Pause bis etwa 21:20 UTC, Kontingent von Gemini aufgebraucht.** Zweiter gemeinsamer Stand 74fdce4, Leiter am Uhrturm und Menükorrekturen dazu, 1194586. Danach acht Punkte an den Waffen, Mitfahrt im Aufzug |
+| Gegner programmieren | Branch `jam/gegner` | **Pause bis etwa 21:20 UTC, Kontingent von Gemini aufgebraucht.** Beide Bosskämpfe in 74fdce4. Danach 14 Punkte der Gegenprüfung, vor allem sterben die Bosse viel zu schnell. Dann der echte Käfer |
 
 ## Nächste Schritte
 
@@ -107,7 +107,7 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | W1: echte Welt und Pflanzen laden | `welt-modelle/einbau.md`, `pflanzen/README.md`, Importwerkzeug | geschrieben, gegengelesen und korrigiert, Commit ec3a02b. Erster Import folgt auf dem Bau-PC |
 | W2: Luke, Bulldozer, Uhr mit Glocke, Bodenbruch | W1 | geschrieben, wartet auf den ersten Bau |
 | Auftrag 9: Aufzug aus dem Nest | W2 | geschrieben, d70ebf7, gegengelesen, **Korrekturen laufen**. Vorerst ein gemeinsamer Aufzug für alle |
-| Auftrag 2b: Leiter am Uhrturm | Korrekturen am Aufzug | danach. Bis dahin löst man die Uhr am Fuß der Leiter aus |
+| Auftrag 2b: Leiter am Uhrturm | Korrekturen am Aufzug | geschrieben, fd01566. Danach stellt der Quests-Thread die Uhr wieder nach oben |
 | Patience und Reparaturbonus an die Waffen anschließen | Korrekturen an den Quests | danach bei der Programmierung |
 | Auftrag 8: Spielen ohne Server, Speichern | Kernkarte läuft | alle neun Punkte der zweiten Prüfung laut Autor behoben, c5c17e1. Nächste Prüfung durch Bau und Tests |
 | I4a: Tasche, Ausrüstung, Umbau, Seele, Beute | Entwurf freigegeben | alle elf Punkte der zweiten Prüfung laut Autor behoben, 3680ad6. Nächste Prüfung durch Bau und Tests |
