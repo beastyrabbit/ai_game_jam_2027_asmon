@@ -2,13 +2,13 @@
 
 Entwurf vom 1. Januar 2027 für Down Comes Heaven. Die Nummern D01–D30 bezeichnen Baupläne. Nur D12 und D14 haben schon Rezeptnummern. Alle neuen Namen, Werte, Wirkungen und Questzuordnungen sind Vorschläge.
 
-[Zehn 3D-Entwürfe mit Spare](../drohnen/auswahl.webp) · [Maße und Zuordnung der Tafelnummern](../drohnen/auswahl.md)
+[100 Teile und Tauschplätze](../drohnen/baukasten.md) · [Zwölf Kombinationen](../drohnen/flotte.webp) · [Teiletausch an zwei Bauplänen](../drohnen/tausch.webp) · [Erste Auswahl mit Spare](../drohnen/auswahl.webp)
 
 **Am Tor von Post Relief** dreht eine Wache ihre Runde. Am Kran wartet ein Schlepper, bis seine Kiste festgezurrt ist. Auf dem Rückweg baumelt nur noch das leere Geschirr. Am nächsten Tag übernimmt ein langer Zwölfrotor die Strecke. Dieselbe Maschine erkennt man später an der Werkbank wieder.
 
 - **Früh möglich** ist ein einzelner Kulissenflug, sobald Schießen und Räume stimmen. Patrouillen folgen der Freigabe der Straße. [Lebendige Welt](lebendige-welt.md) bestimmt die Sichtgrenzen.
 - **Nach dem Kern** kommen die Berufe mit den zehn Startrezepten, dann Analyse und die übrigen Rezepte gemäß [Berufe](berufe.md). Die folgenden 30 Baupläne sind ein Vorrat für den Ausbau. Keine Änderung der Startrezepte.
-- **Offen** bleibt, ob man fertige Baupläne wählt, einzelne Module tauscht oder die Drohne selbst zusammenstellt. Die gleichen Steckpunkte tragen alle drei Varianten.
+- **Werkbank vom User entschieden.** „Bauplan wählen und passende Teile tauschen“. Die sechs Favoriten sind Mote, Telltale, Sextant, Watchbill, Towline und Skim. Der User möchte bei fast jedem Anbauteil acht bis zehn eigenständige Formen, bei Front, Antennen und Rotoren jeweils zehn.
 - **Reserviert** bleibt die Rettungsdrohne aus I6b mit ihrer großen Serumampulle. Sie ist weder Beute noch Bauplan. Beim Tod parkt der Begleiter, bis Spare wieder steht. Nur die Rettungsdrohne nutzt den Serumablauf. Kein Verkehrsflug darf ihn auslösen.
 
 ## Werkbank
@@ -40,7 +40,7 @@ Die Werkstufe ist der Engineering-Wert von 1 bis 100. Maß in cm ist die geplant
 | D19 | Saltbox | 65 | 6R · 160 · zwei tiefe Seitentanks | 2 Gehäuse, Harz, Heilmoos | Entfernt einen Säurebelag vom Boden am gewählten Standplatz. |
 | D20 | Shuttle | 70 | F · 410 · breiter Flügel mit offenem Heckschacht | 2 Munitionspakete, Satz, Klarstahl | Wirft die beiden Pakete nacheinander entlang einer freien Bahn ab. |
 | D21 | Bellows | 70 | 8R · 228 · kurzer Trichter zwischen zwei Bögen | 2 Kühlmäntel, Spule, Klarstahl | Bläst eine Schneise durch eine Sporenwolke. |
-| D22 | Crossfeed | 75 | 12R · 290 · drei kurze Querträger um eine Doppeltrommel | Kleines Geschütz, Großes Magazin, 2 Sätze, Klarstahl | Deckt beim Rückzug kurz mit zwei abwechselnd feuernden leichten MG die Flanke. |
+| D22 | Crossfeed | 75 | 12R · 290 · drei Querträger mit sechs Doppelnaben | Kleines Geschütz, Großes Magazin, 2 Sätze, Klarstahl | Deckt beim Rückzug kurz mit zwei abwechselnd feuernden leichten MG die Flanke. |
 | D23 | Loom | 75 | 12R · 308 · zwei Reihen kleiner Ringe mit offener Mitte | 3 Spulen, 2 Sätze, Stoff, Klarstahl | Spannt kurz ein Fangnetz gegen kleine springende Gegner. |
 | D24 | Warden | 80 | 8R · 254 · hohe Stirnplatte mit schmalem Sehschlitz | Plattenweste, Schildgenerator, Satz | Schirmt einen Verbündeten beim Aufhelfen von vorn ab. |
 | D25 | Broadside | 80 | 8R · 430 · massiger Panzerblock mit tiefem Doppellauf | Schweres Geschütz, Kühlmantel, 2 Sätze, Klarstahl | Feuert im Vorbeiflug eine langsame Doppelsalve auf einen markierten gepanzerten Gegner. |
@@ -66,16 +66,16 @@ Vorschläge zur Abstimmung mit der Story. Nur als fertige Stücke nach der jewei
 
 ## Baukasten und Prüfregeln
 
-Der Bauplan speichert Teile-IDs, Anschlüsse und Materialwerte. Formen kommen aus sechs Grundkörpern (Kapsel, Keil, Schiene, Kranz, Lastportal, Flügelrumpf). Die Vielfalt entsteht an den sichtbaren Stellen. Acht Varianten pro Schraube wären auf Entfernung verloren.
+Der Bauplan speichert Teile-IDs, Anschlüsse und Materialwerte. Die [zweite Auswahl](../drohnen/baukasten.md) enthält zehn Gruppen mit je zehn unterscheidbaren Teilen und pro Plan zwei bis vier Tauschplätze. Rumpf und Anordnung der Antriebe bleiben am Bauplan. Ein Wechsel des Antriebssatzes erhält die Rotorzahl. Die 100 Teile sind ein gemeinsamer Vorrat für 30 Baupläne, Queststücke und Verkehr.
 
 | Anschluss am Körper | Auswahl | Regel |
 |---|---|---|
-| drive | Y3, X4, Kranz6, Portal6, Rahmen8, Doppelleiste12, Dreifachjoch12, Flügel | Nur freigegebene Lochbilder je Form und Größe. Kapsel Y3/X4, Keil Y3/X4/Rahmen8, Schiene X4/Doppelleiste12, Kranz Kranz6/Rahmen8, Lastportal Portal6/Rahmen8/Doppelleiste12/Dreifachjoch12, Flügelrumpf nur Flügel. |
+| drive | Y3, X4, Kranz6, Portal6, Rahmen8, Doppelleiste12, Dreifachjoch12, Flügel | Nur das freigegebene Lochbild des Bauplans. D22 trägt drei Querjoche mit je zwei gegenläufigen Doppelnaben. D23 hat zwölf einzelne kleine Ringrotoren. Tragflächen und Leitwerk nur an Flügelplänen. |
 | foot links und rechts | Kufen, feste Füße, hohe Bögen, Einziehfahrwerk | Boden liegt bei Z = 0. Unter Last bleiben Greifer und Lauf über dem Boden. Für Hängelast eigener Absetzplatz. |
-| belly | Winde, Korb, Sonde, Schild, Netz, Waffenlafette, Frachtrahmen | Ein Hauptgerät. Winde, Waffe und Kiste belegen denselben Raum. Eine Last hängt nur am zugelassenen Lastgerät. |
-| nose und back | Bernsteinpaar, Linse, Fühler, Schüssel, Kühlrippen, Tank | Sensor vorn, Ausgleich hinten. Hohe Aufbauten nur in freier Mittelzone. |
+| belly | Winde, Korb, Sonde, Schild, Netz, Waffenlafette, Frachtrahmen | Ein Hauptgerät. Winde und Waffe schließen einander aus. Die Kiste hängt am Anschluss des Lastgeräts. Beim Greifer sitzt der Behälter dahinter in einer eigenen Aufnahme. |
+| nose und back | Front F01 bis F10 und Antennen A01 bis A10 | Sensor vorn, Ausgleich hinten. Hohe Aufbauten nur in freier Mittelzone. |
 | side L/R | Platten, Behälter, Gabeln, Schienen | Paarweise oder mit bestandenem Schwerpunkttest. Flügel brauchen freie Klappen und Leitwerke. |
-| Oberfläche | Sandbeige, dunkler Stahl, Messing, Rostrot als Lack, Bernstein als Licht | Kantenabrieb an Griffen und Ringfronten, Staub unten, Reparaturplatten und wechselnde kurze Streifen. Kein weißer Hauptlack, kein rotes Licht oder rote Flüssigkeit. |
+| Oberfläche | Fünf Werkstattpaletten mit Stahl, Messing und Bernsteinlicht | Kantenabrieb an Griffen und Ringfronten, Staub unten, Reparaturplatten und wechselnde kurze Streifen. Kein weißer Hauptlack, kein rotes Licht oder rote Flüssigkeit. |
 
 1. Klasse nach größtem Maß wählen. S bis 100 cm, M bis 220, L bis 550, XL nur Verkehr. Pro Anschluss sind Klasse, Bauform und zulässige Last hinterlegt. Kein automatisches Strecken von Anbauteilen. Ein leerer oder unbekannter Pflichtanschluss sperrt die Kombination.
 2. Jedes Teil hat Spielmasse und Schwerpunkt im lokalen System. Summe mit voller Last höchstens 80 % des Hubwerts der Antriebsgruppe. Für Flügel gilt die zugelassene Startmasse. Verbleibende Reserve ist ein Spielwert. Für beide Zustände, voll und leer, muss der gewichtete Schwerpunkt innerhalb der mittleren Hälfte des Polygons aus den Rotornaben liegen. Bei Flügeln gilt der im Rumpf markierte Schwerpunktbereich. Auch einzelne Abwürfe und ausgeschwenkte Geräte prüfen.
@@ -106,6 +106,6 @@ Pro Route ein Zeitfenster alle vier Spielminuten. Mehrere versetzte Routen trage
 | Mauer und Kran, nah / mittel | ≤ 6.000 / 1.500 |
 | Strecke / Horizont einschließlich Riesen | ≤ 600 / 160 |
 
-Vorläufig weniger als 25 MB gepackt für die gesamte Familie. Zielwerte in dezimalen MB inklusive Reserve für die Rettungsdrohne sind 13 für gemeinsame Teile und Detailstufen, 4 für Werkstoffe und Masken, 3 für Bewegungen und Daten, 1 für Fernformen, 3 Reserve. Gleiche Teile einmal speichern, Verschleiß über Parameter und Masken der bestehenden Werkstoffe. In der Ferne nur Außenkontur, Ringe, Last, Lichtpunkte. Ansicht nach Bildschirmgröße mit Übergang wechseln. Keine eigene Bildserie je Lack. Erst der Vergleich zweier identischer gepackter Unreal-Fassungen mit und ohne Familie belegt die Größe. Die Auswahltafel gehört nicht ins Spiel.
+Sparziel bleiben weniger als 25 MB gepackt für die gesamte Familie. Für die erweiterte Teilezahl hat Main vorläufig höchstens 40 MB eingeräumt. Die [Rechnung und Messwerte](../drohnen/baukasten.md#messwerte-und-platz) trennen Formstudien und geplantes Paket. Zielwerte in dezimalen MB inklusive Reserve für die Rettungsdrohne sind 13 für gemeinsame Teile und Detailstufen, 4 für Werkstoffe und Masken, 3 für Bewegungen und Daten, 1 für Fernformen, 3 Reserve. Gleiche Teile einmal speichern, Verschleiß über Parameter und Masken der bestehenden Werkstoffe. In der Ferne nur Außenkontur, Ringe, Last, Lichtpunkte. Ansicht nach Bildschirmgröße mit Übergang wechseln. Keine eigene Bildserie je Lack. Erst der Vergleich zweier identischer gepackter Unreal-Fassungen mit und ohne Familie belegt die Größe. Die Auswahltafel gehört nicht ins Spiel.
 
 Abnahme später mit zwei Clients und spätem Beitritt, Tageswechsel während eines Transports, gesperrter Route, Bossbeginn, Tod und Rückkehr. Gleiche Flug- und Fracht-IDs, kein doppelter Abwurf, keine blockierte Sicht. Dazu Nahvergleich mit der Rettungsdrohne, Bewegungsprüfung, Bildrate bei vielen Spielern und Größenmessung am Paket.

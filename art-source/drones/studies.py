@@ -483,73 +483,74 @@ def assemble(name, extent):
     return points
 
 
-bpy.ops.wm.read_factory_settings(use_empty=True)
-scene = studio()
-mats = {
-    key: material(key, col, m)
-    for key, col, m in [
-        (C, (0.65, 0.5, 0.31), 0.16),
-        (P, (0.5, 0.052, 0.022), 0.25),
-        (S, (0.095, 0.11, 0.13), 0.71),
-        (R, (0.023, 0.024, 0.027), 0.15),
-        (B, (0.61, 0.3, 0.065), 0.74),
-        (L, (1, 0.53, 0.14), 0.25),
-        ("Ochre", (0.47, 0.185, 0.045), 0.23),
-    ]
-}
-records = {}
-for number, name, extent, count, az, el in models:
-    geo.pieces.clear()
-    fans.clear()
-    shape(name)
-    assert len(fans) == count
-    points = assemble(name, extent)
-    shot(
-        scene,
-        points,
-        az,
-        el,
-        name,
-        480 if quick else 1080,
-        250 if quick else 560,
-        3 if quick else 12,
+if __name__ == "__main__":
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    scene = studio()
+    mats = {
+        key: material(key, col, m)
+        for key, col, m in [
+            (C, (0.65, 0.5, 0.31), 0.16),
+            (P, (0.5, 0.052, 0.022), 0.25),
+            (S, (0.095, 0.11, 0.13), 0.71),
+            (R, (0.023, 0.024, 0.027), 0.15),
+            (B, (0.61, 0.3, 0.065), 0.74),
+            (L, (1, 0.53, 0.14), 0.25),
+            ("Ochre", (0.47, 0.185, 0.045), 0.23),
+        ]
+    }
+    records = {}
+    for number, name, extent, count, az, el in models:
+        geo.pieces.clear()
+        fans.clear()
+        shape(name)
+        assert len(fans) == count
+        points = assemble(name, extent)
+        shot(
+            scene,
+            points,
+            az,
+            el,
+            name,
+            480 if quick else 1080,
+            250 if quick else 560,
+            3 if quick else 12,
+        )
+        scale = shot(
+            scene,
+            points,
+            90 if np.ptp(points[:, 0]) > np.ptp(points[:, 1]) else 0,
+            0,
+            name + "_scale",
+            max(96, round(extent * 1.6)),
+            max(68, round(np.ptp(points[:, 2]) * 1.6)),
+            4,
+        )
+        records[name] = {
+            "id": number,
+            "cm": np.ptp(points, axis=0).round(2).tolist(),
+            "rotors": count,
+            "cm_per_pixel": scale,
+        }
+        for o in list(scene.objects):
+            if o.type == "MESH":
+                bpy.data.objects.remove(o, do_unlink=True)
+
+    bpy.ops.wm.open_mainfile(filepath=str(HERE.parent / "soldiers" / "spare.blend"))
+    scene = studio()
+    scene.frame_set(0)
+    deps = bpy.context.evaluated_depsgraph_get()
+    points = np.array(
+        [
+            tuple(o.matrix_world @ v.co)
+            for obj in scene.objects
+            if obj.type == "MESH" and not obj.hide_render
+            for o in [obj.evaluated_get(deps)]
+            for v in o.data.vertices
+        ]
     )
-    scale = shot(
-        scene,
-        points,
-        90 if np.ptp(points[:, 0]) > np.ptp(points[:, 1]) else 0,
-        0,
-        name + "_scale",
-        max(96, round(extent * 1.6)),
-        max(68, round(np.ptp(points[:, 2]) * 1.6)),
-        4,
-    )
-    records[name] = {
-        "id": number,
+    scale = shot(scene, points, 24, 0, "Spare_scale", 310, 480, 5)
+    records["Spare"] = {
         "cm": np.ptp(points, axis=0).round(2).tolist(),
-        "rotors": count,
         "cm_per_pixel": scale,
     }
-    for o in list(scene.objects):
-        if o.type == "MESH":
-            bpy.data.objects.remove(o, do_unlink=True)
-
-bpy.ops.wm.open_mainfile(filepath=str(HERE.parent / "soldiers" / "spare.blend"))
-scene = studio()
-scene.frame_set(0)
-deps = bpy.context.evaluated_depsgraph_get()
-points = np.array(
-    [
-        tuple(o.matrix_world @ v.co)
-        for obj in scene.objects
-        if obj.type == "MESH" and not obj.hide_render
-        for o in [obj.evaluated_get(deps)]
-        for v in o.data.vertices
-    ]
-)
-scale = shot(scene, points, 24, 0, "Spare_scale", 310, 480, 5)
-records["Spare"] = {
-    "cm": np.ptp(points, axis=0).round(2).tolist(),
-    "cm_per_pixel": scale,
-}
-(OUT / "sizes.json").write_text(json.dumps(records, indent=2) + "\n")
+    (OUT / "sizes.json").write_text(json.dumps(records, indent=2) + "\n")
