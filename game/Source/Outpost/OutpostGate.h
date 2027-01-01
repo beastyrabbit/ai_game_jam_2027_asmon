@@ -26,6 +26,9 @@ public:
 	/** Called by AOutpostScene when real door visuals replace the graybox gate blocks (keeps collision intact). */
 	void SetVisualsSuppressedByScene(bool bSuppressed);
 
+	/** Called by AOutpostLift when moving cabin doors (nest_einstieg, nest_ausstieg) replace the static gate clones. */
+	void SetSuppressedByLift(bool bSuppressed);
+
 	FName GetGateId() const { return GateId; }
 	bool IsOpen() const { return bOpen; }
 	bool IsPendingClose() const { return bPendingClose; }
@@ -69,5 +72,6 @@ private:
 
 	bool bPendingClose = false;
 	bool bVisualsSuppressedByScene = false;
+	bool bSuppressedByLift = false;
 	FTimerHandle RetryCloseTimer;
 };
