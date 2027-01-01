@@ -66,3 +66,7 @@ OpenAI Codex (gpt-6.3-astra) für Zuordnung, Angriffsideen, [Bildanweisung](volk
 ## Waffen der Völker 02
 
 OpenAI Codex (gpt-6.3-astra) für die zwei Waffenkonzepte, [Bildanweisung](volk-waffen-02.txt) und Sichtprüfung. Eine Anfrage über CLIProxyAPI mit gpt-image-2.6-sunburst, high. Ein [Vergleichsbogen](volk-waffen-02.webp), 1774 × 887. Pillow für WebP und Ausschnitte aus den eigenen Bögen volk-01.webp und volk-02.webp. Keine fremden Assets.
+
+## Hirte B 01
+
+OpenAI Codex (gpt-6.3-astra) für Entwurf, [Bildanweisung](hirte-b-01.txt) und Sichtprüfung. Eine Anfrage über CLIProxyAPI mit gpt-image-2.6-sunburst, high. Ein [Bild](hirte-b-01.webp), 1024 × 1536. Pillow für WebP und den [eigenen Schützenausschnitt](hirte-b-ref.webp) aus volk-waffen-01.webp. Keine fremden Assets.

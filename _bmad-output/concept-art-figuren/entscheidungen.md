@@ -156,3 +156,11 @@ Der erste Waffenbogen gefällt dem Nutzer grundsätzlich. Der [zweite Bogen](vol
 Der Nutzer akzeptiert die beiden Waffenbögen als vorläufige Grundlage für die Schützen. [Erster Bogen](volk-waffen-01.webp) mit D Klippenvolk und Doppelarmbrust, C Wurzelvolk und Langbogen, B Krötenvolk und Schwarzpulvergewehr sowie E Bergvolk und explodierendem Wurfspeer. [Zweiter Bogen](volk-waffen-02.webp) mit A Insektenvolk und biologischem Stachelwerfer sowie F Küstenvolk und Säuredruckkanone.
 
 Die genaue Angriffswirkung und die Auswahl für die erste Testszene bleiben offen. Die Waffenfreigabe betrifft die Schützen. Die Entwürfe der Hirten sind getrennt zu beurteilen.
+
+## Erste Testszene · Annahme von Main
+
+Main schlägt vor, mit dem Krötenvolk B zu beginnen. Knall und Rauch verraten den Schützen, die Ladepause gibt Zeit zum Reagieren. Die übrigen fünf Völker könnten später folgen. Der Nutzer hat diese Reihenfolge noch nicht bestätigt.
+
+Für das Küstenvolk F vor der Modellierung eine eigenständigere Kopfform entwickeln. Die bisherige Kombination aus Tintenfischkopf und Gesichtstentakeln erinnert an bekannte Figuren.
+
+[Hirte B, Entwurf 1](hirte-b-01.webp) trägt eine einzelne Bernsteinkapsel über der Schulter. Ein Schlauch führt zur Handfläche. Mit der Seilwinde könnte er Gefallene in Deckung ziehen. Die Kapsel soll als Schwachstelle die Wiederbelebung unterbrechen. Vor der Modellierung das lose Seil am Gürtel sichern, damit die Knie frei bleiben. Auswahl offen.
