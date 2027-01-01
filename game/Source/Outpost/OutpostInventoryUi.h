@@ -435,6 +435,7 @@ public:
 	virtual UWorld* GetTickableGameObjectWorld() const override;
 
 	bool IsAnyWindowOpen() const;
+	TSharedPtr<SWidget> GetFocusWidget() const;
 	bool IsWindowOpen(EOutpostInvWindowKind Kind) const;
 	bool IsBoxWindowOpen(int64 BoxInstanceId) const;
 

@@ -6,10 +6,12 @@
 #include "OutpostCharacter.h"
 #include "OutpostMap.h"
 #include "OutpostQuest.h"
+#include "OutpostQuestUi.h"
 #include "Styling/SlateBrush.h"
 #include "OutpostHud.generated.h"
 
 class SOutpostHudWidget;
+class SWidget;
 class UGameViewportClient;
 class ULocalPlayer;
 class UTexture2D;
@@ -455,6 +457,8 @@ public:
 	bool IsWorldMapInputActive() const;
 	bool IsEndingScreenOpen() const { return bEndingScreenOpen; }
 	bool IsBlockingOverlayOpen() const { return IsWorldMapInputActive() || bEndingScreenOpen; }
+	TSharedPtr<SWidget> GetFocusWidget() const;
+	uint64 GetLastWorldMapToggleFrame() const { return WorldMapToggleFrame; }
 	void SetWorldMapOpen(bool bOpen);
 	/** Opens the World Map ("M") centered on a specific world position (e.g. from Questbook "Show on map"). */
 	void OpenWorldMapAtLocation(const FVector2f& WorldXYCm);
@@ -496,9 +500,12 @@ private:
 	EOutpostMapLayer ActiveMapLayer = EOutpostMapLayer::Outside;
 	bool bHasInitialLayer = false;
 	bool bWorldMapOpen = false;
+	uint64 WorldMapToggleFrame = 0;
 	bool bHasPendingMapFocus = false;
 	FVector2f PendingMapFocusXYCm = FVector2f::ZeroVector;
 	bool bPlaceholdersPopulated = false;
+	bool bLayerTransitionsBuilt = false;
+	TArray<FOutpostLayerTransition> CachedLayerTransitions;
 
 	// Per-player campaign ending overlay state
 	bool bEndingScreenOpen = false;

@@ -930,13 +930,16 @@ public:
 		const bool bGamepad = Key.IsGamepadKey();
 		const bool bIsAccept = (Key == EKeys::Enter || Key == VirtualAcceptKey || Key == EKeys::Gamepad_FaceButton_Bottom);
 
+		// Only accept Inventory input / hotkeys when Inventory is allowed on the unified UI focus stack
+		// (blocked when Main/Escape Menu, Ending screen, Questbook or World Map is on top).
+		if (const UOutpostMenuSubsystem* Menu = UOutpostMenuSubsystem::Get(Sub); Menu && !Menu->CanUiLayerReceiveInput(EOutpostUiLayer::Inventory))
+		{
+			return false;
+		}
+
 		// When closed, check hotkeys C (Character), B (Bag), F (Inspect), Controller D-Pad Right (Bag).
 		if (OpenWindows.IsEmpty())
 		{
-			if (UOutpostMenuSubsystem* Menu = UOutpostMenuSubsystem::Get(Sub); Menu && Menu->IsMenuOpen())
-			{
-				return false;
-			}
 			const UOutpostSettings* Settings = UOutpostSettings::Get(Sub);
 			auto Matches = [&](const TCHAR* ActId, const FKey& Fallback)
 			{
@@ -3885,12 +3888,26 @@ void UOutpostInventoryUiSubsystem::ReleaseInputLock()
 	LockedPC.Reset();
 }
 
+TSharedPtr<SWidget> UOutpostInventoryUiSubsystem::GetFocusWidget() const
+{
+	return InventoryWidget;
+}
+
 void UOutpostInventoryUiSubsystem::UpdateInputMode()
 {
-	// Do not override input mode if Main/Escape Menu is open above us.
-	if (UOutpostMenuSubsystem* Menu = UOutpostMenuSubsystem::Get(this); Menu && Menu->IsMenuOpen())
+	// Delegate focus/cursor ownership to the unified UI stack so closing Bag never steals the cursor from an Ending screen or Menu.
+	if (UOutpostMenuSubsystem* Menu = UOutpostMenuSubsystem::Get(this))
 	{
-		ReleaseInputLock();
+		if (IsAnyWindowOpen())
+		{
+			OnResetGameplayInput.Broadcast();
+			Menu->PushUiLayer(EOutpostUiLayer::Inventory);
+		}
+		else
+		{
+			ReleaseInputLock();
+			Menu->PopUiLayer(EOutpostUiLayer::Inventory);
+		}
 		return;
 	}
 	UGameInstance* GI = GetGameInstance();

@@ -34,6 +34,7 @@
 #include "OutpostGraybox.h"
 #include "OutpostInputRouter.h"
 #include "OutpostInventory.h"
+#include "OutpostInventoryUi.h"
 #include "OutpostMenu.h"
 #include "OutpostMovement.h"
 #include "OutpostQuest.h"
@@ -1185,6 +1186,17 @@ public:
 		const FKey Key = InKeyEvent.GetKey();
 		if (SnapshotPtr->bEndingScreenOpen)
 		{
+			if (const UOutpostMenuSubsystem* Menu = UOutpostMenuSubsystem::Get(OwnerHudPtr.Get()))
+			{
+				if (!Menu->CanUiLayerReceiveInput(EOutpostUiLayer::EndingScreen))
+				{
+					return FReply::Unhandled();
+				}
+			}
+			if (InKeyEvent.IsRepeat())
+			{
+				return FReply::Handled();
+			}
 			if (AOutpostHUD* Hud = OwnerHudPtr.Get())
 			{
 				if (Key == EKeys::Left || Key == EKeys::A || Key == EKeys::Gamepad_DPad_Left)
@@ -1221,6 +1233,13 @@ public:
 		{
 			return FReply::Unhandled();
 		}
+		if (const UOutpostMenuSubsystem* Menu = UOutpostMenuSubsystem::Get(OwnerHudPtr.Get()))
+		{
+			if (!Menu->CanUiLayerReceiveInput(EOutpostUiLayer::WorldMap))
+			{
+				return FReply::Unhandled();
+			}
+		}
 		FKey BoundMapKey = EKeys::M;
 		if (const UOutpostSettings* Settings = UOutpostSettings::Get(OwnerHudPtr.Get()))
 		{
@@ -1232,9 +1251,18 @@ public:
 			|| Key == EKeys::Gamepad_Special_Left
 			|| Key == EKeys::Gamepad_Special_Right)
 		{
-			bDraggingMap = false;
+			if (InKeyEvent.IsRepeat())
+			{
+				return FReply::Handled();
+			}
 			if (AOutpostHUD* Hud = OwnerHudPtr.Get())
 			{
+				// Never close the map on the exact same key press / frame that just opened it.
+				if (GFrameCounter == Hud->GetLastWorldMapToggleFrame())
+				{
+					return FReply::Handled();
+				}
+				bDraggingMap = false;
 				Hud->SetWorldMapOpen(false);
 			}
 			return FReply::Handled();
@@ -3538,10 +3566,6 @@ void AOutpostHUD::BeginPlay()
 	LoadMapResources();
 	PopulatePlaceholderSlots();
 	EnsureSlateHudAttached();
-	if (!RouterMapHandle.IsValid())
-	{
-		BindInputRouterActions();
-	}
 	BindInputRouterActions();
 }
 
@@ -3574,6 +3598,13 @@ void AOutpostHUD::BindInputRouterActions()
 			// Controller View-tap (vs View-hold = Quests) and rebound keyboard Map toggle flow cleanly through UOutpostInputRouter.
 			RouterMapHandle = Router->BindActionPressed(FName(TEXT("Map")), [this]()
 			{
+				if (const UOutpostMenuSubsystem* Menu = UOutpostMenuSubsystem::Get(this))
+				{
+					if (!Menu->CanUiLayerReceiveInput(EOutpostUiLayer::WorldMap))
+					{
+						return;
+					}
+				}
 				if (!bEndingScreenOpen)
 				{
 					SetWorldMapOpen(!bWorldMapOpen);
@@ -3605,27 +3636,34 @@ void AOutpostHUD::UnbindInputRouterActions()
 	}
 }
 
+TSharedPtr<SWidget> AOutpostHUD::GetFocusWidget() const
+{
+	return HudWidget;
+}
+
 void AOutpostHUD::ApplyEndingInputLock(bool bLock)
 {
 	if (bLock)
 	{
-		if (UOutpostInputRouter* Router = UOutpostInputRouter::Get(this))
-		{
-			Router->ResetAllGameplayInputs();
-		}
-		if (PlayerOwner && !bEndingInputLockApplied)
-		{
-			PlayerOwner->FlushPressedKeys();
-			PlayerOwner->SetIgnoreMoveInput(true);
-			PlayerOwner->SetIgnoreLookInput(true);
-			bEndingInputLockApplied = true;
-		}
+		bEndingInputLockApplied = true;
 		if (HudWidget.IsValid())
 		{
 			HudWidget->SetVisibility(EVisibility::Visible);
 		}
+		if (UOutpostMenuSubsystem* Menu = UOutpostMenuSubsystem::Get(this))
+		{
+			Menu->PushUiLayer(EOutpostUiLayer::EndingScreen);
+			return;
+		}
+		if (UOutpostInputRouter* Router = UOutpostInputRouter::Get(this))
+		{
+			Router->ResetAllGameplayInputs();
+		}
 		if (PlayerOwner)
 		{
+			PlayerOwner->FlushPressedKeys();
+			PlayerOwner->SetIgnoreMoveInput(true);
+			PlayerOwner->SetIgnoreLookInput(true);
 			FInputModeUIOnly Mode;
 			if (HudWidget.IsValid())
 			{
@@ -3642,19 +3680,21 @@ void AOutpostHUD::ApplyEndingInputLock(bool bLock)
 	}
 	else
 	{
-		if (bEndingInputLockApplied && PlayerOwner)
-		{
-			PlayerOwner->SetIgnoreMoveInput(false);
-			PlayerOwner->SetIgnoreLookInput(false);
-		}
 		bEndingInputLockApplied = false;
 		if (HudWidget.IsValid() && !bWorldMapOpen)
 		{
 			HudWidget->SetVisibility(EVisibility::HitTestInvisible);
 		}
-		if (PlayerOwner && !bWorldMapOpen)
+		if (UOutpostMenuSubsystem* Menu = UOutpostMenuSubsystem::Get(this))
 		{
-			if (const UOutpostMenuSubsystem* Menu = UOutpostMenuSubsystem::Get(this); !Menu || !Menu->IsMenuOpen())
+			Menu->PopUiLayer(EOutpostUiLayer::EndingScreen);
+			return;
+		}
+		if (PlayerOwner)
+		{
+			PlayerOwner->SetIgnoreMoveInput(false);
+			PlayerOwner->SetIgnoreLookInput(false);
+			if (!bWorldMapOpen)
 			{
 				FInputModeGameOnly Mode;
 				PlayerOwner->SetInputMode(Mode);
@@ -3679,6 +3719,14 @@ void AOutpostHUD::TriggerEndingScreenForLocalPlayer(const FString& TitleEn, cons
 	if (bWorldMapOpen)
 	{
 		SetWorldMapOpen(false);
+	}
+	if (UOutpostInventoryUiSubsystem* InvUi = UOutpostInventoryUiSubsystem::Get(this))
+	{
+		InvUi->CloseAllWindows();
+	}
+	if (UOutpostQuestUiSubsystem* QuestUi = UOutpostQuestUiSubsystem::Get(this))
+	{
+		QuestUi->CloseQuestbook();
 	}
 	bEndingScreenOpen = true;
 	Snapshot.bEndingScreenOpen = true;
@@ -3878,9 +3926,19 @@ bool AOutpostHUD::IsWorldMapInputActive() const
 
 void AOutpostHUD::SetWorldMapOpen(bool bOpen)
 {
-	if (bOpen && bEndingScreenOpen)
+	if (bOpen)
 	{
-		return;
+		if (bEndingScreenOpen)
+		{
+			return;
+		}
+		if (const UOutpostMenuSubsystem* Menu = UOutpostMenuSubsystem::Get(this))
+		{
+			if (!Menu->CanUiLayerReceiveInput(EOutpostUiLayer::WorldMap))
+			{
+				return;
+			}
+		}
 	}
 	if (bWorldMapOpen == bOpen)
 	{
@@ -3888,10 +3946,39 @@ void AOutpostHUD::SetWorldMapOpen(bool bOpen)
 	}
 	bWorldMapOpen = bOpen;
 	Snapshot.bWorldMapOpen = bOpen;
+	WorldMapToggleFrame = GFrameCounter;
 
 	if (HudWidget.IsValid())
 	{
 		HudWidget->SetVisibility((bOpen || bEndingScreenOpen) ? EVisibility::Visible : EVisibility::HitTestInvisible);
+	}
+
+	if (bOpen)
+	{
+		// Open map at requested focus or player's current position while gameplay continues unpaused.
+		if (bHasPendingMapFocus)
+		{
+			WorldMapView.CenterCm = PendingMapFocusXYCm;
+			WorldMapView.bInitialized = true;
+			bHasPendingMapFocus = false;
+		}
+		else
+		{
+			WorldMapView.bInitialized = false;
+		}
+	}
+
+	if (UOutpostMenuSubsystem* Menu = UOutpostMenuSubsystem::Get(this))
+	{
+		if (bOpen)
+		{
+			Menu->PushUiLayer(EOutpostUiLayer::WorldMap);
+		}
+		else
+		{
+			Menu->PopUiLayer(EOutpostUiLayer::WorldMap);
+		}
+		return;
 	}
 
 	if (PlayerOwner)
@@ -3901,17 +3988,6 @@ void AOutpostHUD::SetWorldMapOpen(bool bOpen)
 			if (UOutpostInputRouter* Router = UOutpostInputRouter::Get(this))
 			{
 				Router->ResetAllGameplayInputs();
-			}
-			// Open map at requested focus or player's current position while gameplay continues unpaused.
-			if (bHasPendingMapFocus)
-			{
-				WorldMapView.CenterCm = PendingMapFocusXYCm;
-				WorldMapView.bInitialized = true;
-				bHasPendingMapFocus = false;
-			}
-			else
-			{
-				WorldMapView.bInitialized = false;
 			}
 			FInputModeGameAndUI Mode;
 			if (HudWidget.IsValid())
@@ -3997,27 +4073,6 @@ void AOutpostHUD::DrawHUD()
 	if (!RouterMapHandle.IsValid())
 	{
 		BindInputRouterActions();
-	}
-
-	if (PlayerOwner && !bEndingScreenOpen && bWorldMapOpen)
-	{
-		FKey MapKey = EKeys::M;
-		if (const UOutpostSettings* Settings = UOutpostSettings::Get(this))
-		{
-			const FKey BoundMapKey = Settings->GetPrimaryKeyForAction(EOutpostInputDevice::KeyboardMouse, TEXT("Map"));
-			if (BoundMapKey.IsValid())
-			{
-				MapKey = BoundMapKey;
-			}
-		}
-		if (PlayerOwner->WasInputKeyJustPressed(MapKey)
-			|| PlayerOwner->WasInputKeyJustPressed(EKeys::Escape)
-			|| PlayerOwner->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Right)
-			|| PlayerOwner->WasInputKeyJustPressed(EKeys::Gamepad_Special_Left)
-			|| PlayerOwner->WasInputKeyJustPressed(EKeys::Gamepad_Special_Right))
-		{
-			SetWorldMapOpen(false);
-		}
 	}
 
 	if (CVarShotEvery.GetValueOnGameThread() > 0.f && GetWorld() && GetWorld()->GetTimeSeconds() > NextShotTime)
@@ -4375,13 +4430,15 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 		}
 	}
 
-	auto ParseQuestMapLayer = [](FName LayerName) -> EOutpostMapLayer
+	if (!bLayerTransitionsBuilt)
 	{
-		const FString Lower = LayerName.ToString().ToLower();
-		if (Lower == TEXT("hall")) { return EOutpostMapLayer::Hall; }
-		if (Lower == TEXT("nest")) { return EOutpostMapLayer::Nest; }
-		return EOutpostMapLayer::Outside;
-	};
+		if (const UOutpostGrayboxData* Gb = UOutpostGrayboxData::Find(this); Gb && Gb->IsLoaded())
+		{
+			OutpostQuestUiRules::BuildTransitionsFromGraybox(Gb, CachedLayerTransitions);
+			bLayerTransitionsBuilt = true;
+		}
+	}
+	const TArray<FOutpostLayerTransition>* TransitionsPtr = bLayerTransitionsBuilt ? &CachedLayerTransitions : nullptr;
 
 	if (bHasLocalSummary)
 	{
@@ -4401,7 +4458,7 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 				if (Ref.bHasTarget)
 				{
 					const FOutpostResolvedMapTarget Resolved = OutpostQuestUiRules::ResolveTargetForLayer(
-						Ref.PrimaryTarget, ActiveMapLayer, Snapshot.PlayerWorldXYCm);
+						Ref.PrimaryTarget, ActiveMapLayer, Snapshot.PlayerWorldXYCm, TransitionsPtr);
 					Item.DisplayXYCm = Resolved.DisplayXYCm;
 					Item.DisplaySearchRadiusCm = Resolved.DisplaySearchRadiusCm;
 					Item.bIsSearchCircle = Resolved.bIsSearchCircle;
@@ -4436,21 +4493,27 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 				Snapshot.bHasObjective = LocalSummary.bHasTargetLocation;
 				if (LocalSummary.bHasTargetLocation)
 				{
-					const FVector2f TargetXY(static_cast<float>(LocalSummary.TargetLocation.X), static_cast<float>(LocalSummary.TargetLocation.Y));
-					Snapshot.ObjectiveDistanceMeters = static_cast<float>(FVector2f::Distance(Snapshot.PlayerWorldXYCm, TargetXY) / 100.0f);
+					FOutpostQuestTargetInfo FallbackTarget;
+					FallbackTarget.Kind = EOutpostQuestTargetKind::Point;
+					FallbackTarget.LocationCm = LocalSummary.TargetLocation;
+					FallbackTarget.MapLayer = LocalSummary.PrimaryMapLayer;
+					const FOutpostResolvedMapTarget Resolved = OutpostQuestUiRules::ResolveTargetForLayer(
+						FallbackTarget, ActiveMapLayer, Snapshot.PlayerWorldXYCm, TransitionsPtr);
+					Snapshot.ObjectiveDistanceMeters = Resolved.DistanceMeters;
 					FOutpostMapEntityMarker Goal;
 					Goal.Kind = EOutpostMapMarkerKind::Objective;
-					Goal.WorldXYCm = TargetXY;
-					Goal.bSameLayer = (ParseQuestMapLayer(LocalSummary.PrimaryMapLayer) == ActiveMapLayer);
+					Goal.WorldXYCm = Resolved.DisplayXYCm;
+					Goal.bSameLayer = !Resolved.bOnOtherLayer;
 					Snapshot.MapMarkers.Add(Goal);
 				}
 			}
 		}
 
 		// 4. Per-player campaign ending overlay (strictly keyed to this player's Summary->bCampaignEnded!)
+		//    Do not pop the ending screen behind the Main Menu on a saved completed run; wait until Play closes Main Menu.
 		if (LocalSummary.bCampaignEnded)
 		{
-			if (!bEndingSeenForLocalPlayer)
+			if (!bEndingSeenForLocalPlayer && !bInMainMenu)
 			{
 				TriggerEndingScreenForLocalPlayer(LocalSummary.EndingTitleEn, LocalSummary.EndingTitleDe, LocalSummary.CompletedQuestCount);
 			}

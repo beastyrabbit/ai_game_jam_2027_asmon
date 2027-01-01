@@ -4355,6 +4355,7 @@ void UOutpostMenuSubsystem::OnWorldBeginTearDown(UWorld* World)
 		return;
 	}
 	OnResetGameplayInput.Broadcast();
+	UiFocusStack.Clear();
 	ReleaseMenuInputLock();
 	RemoveWidget();
 	CurrentScreen = EOutpostMenuScreen::Closed;
@@ -4427,19 +4428,34 @@ void UOutpostMenuSubsystem::ReleaseMenuInputLock()
 	LockedPlayerController.Reset();
 }
 
-void UOutpostMenuSubsystem::ApplyInputModeForScreen()
+void UOutpostMenuSubsystem::PushUiLayer(EOutpostUiLayer Layer)
+{
+	UiFocusStack.Push(Layer);
+	SyncTopmostUiFocus();
+}
+
+void UOutpostMenuSubsystem::PopUiLayer(EOutpostUiLayer Layer)
+{
+	UiFocusStack.Remove(Layer);
+	SyncTopmostUiFocus();
+}
+
+void UOutpostMenuSubsystem::SyncTopmostUiFocus()
 {
 	UGameInstance* GI = GetGameInstance();
-	APlayerController* PC = GI ? GI->GetFirstLocalPlayerController() : nullptr;
+	UWorld* World = GI ? GI->GetWorld() : nullptr;
+	APlayerController* PC = GI ? GI->GetFirstLocalPlayerController(World) : nullptr;
 	if (!PC)
 	{
-		if (CurrentScreen == EOutpostMenuScreen::Closed)
+		if (UiFocusStack.IsEmpty())
 		{
 			ReleaseMenuInputLock();
 		}
 		return;
 	}
-	if (CurrentScreen == EOutpostMenuScreen::Closed)
+
+	const EOutpostUiLayer Top = UiFocusStack.Top();
+	if (Top == EOutpostUiLayer::None)
 	{
 		ReleaseMenuInputLock();
 		FInputModeGameOnly Mode;
@@ -4448,30 +4464,93 @@ void UOutpostMenuSubsystem::ApplyInputModeForScreen()
 		return;
 	}
 
-	// Online game never pauses; broadcast reset so gameplay clears StopFire and held states even under FInputModeUIOnly.
+	// Resolve focus widget for the topmost open UI layer
+	TSharedPtr<SWidget> TargetWidget;
+	bool bLockMovement = true;
+	if (Top == EOutpostUiLayer::MainOrEscapeMenu)
+	{
+		TargetWidget = MenuWidget;
+	}
+	else if (Top == EOutpostUiLayer::EndingScreen)
+	{
+		if (AOutpostHUD* Hud = Cast<AOutpostHUD>(PC->GetHUD()))
+		{
+			TargetWidget = Hud->GetFocusWidget();
+		}
+	}
+	else if (Top == EOutpostUiLayer::Questbook)
+	{
+		if (UOutpostQuestUiSubsystem* QuestUi = UOutpostQuestUiSubsystem::Get(World))
+		{
+			TargetWidget = QuestUi->GetFocusWidget();
+		}
+	}
+	else if (Top == EOutpostUiLayer::Inventory)
+	{
+		if (UOutpostInventoryUiSubsystem* InvUi = UOutpostInventoryUiSubsystem::Get(World))
+		{
+			TargetWidget = InvUi->GetFocusWidget();
+		}
+	}
+	else if (Top == EOutpostUiLayer::WorldMap)
+	{
+		if (AOutpostHUD* Hud = Cast<AOutpostHUD>(PC->GetHUD()))
+		{
+			TargetWidget = Hud->GetFocusWidget();
+		}
+	}
+
+	// Always clear held gameplay actions/continuous fire when any overlay owns focus
 	OnResetGameplayInput.Broadcast();
-	if (!bMenuInputLockApplied || LockedPlayerController.Get() != PC)
+	if (bLockMovement)
+	{
+		if (!bMenuInputLockApplied || LockedPlayerController.Get() != PC)
+		{
+			ReleaseMenuInputLock();
+			PC->FlushPressedKeys();
+			PC->SetIgnoreMoveInput(true);
+			PC->SetIgnoreLookInput(true);
+			LockedPlayerController = PC;
+			bMenuInputLockApplied = true;
+		}
+		FInputModeUIOnly Mode;
+		if (TargetWidget.IsValid())
+		{
+			Mode.SetWidgetToFocus(TargetWidget);
+		}
+		Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+		PC->SetInputMode(Mode);
+		PC->SetShowMouseCursor(true);
+	}
+	else
 	{
 		ReleaseMenuInputLock();
-		PC->FlushPressedKeys();
-		PC->SetIgnoreMoveInput(true);
-		PC->SetIgnoreLookInput(true);
-		LockedPlayerController = PC;
-		bMenuInputLockApplied = true;
+		FInputModeGameAndUI Mode;
+		if (TargetWidget.IsValid())
+		{
+			Mode.SetWidgetToFocus(TargetWidget);
+		}
+		Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+		Mode.SetHideCursorDuringCapture(false);
+		PC->SetInputMode(Mode);
+		PC->SetShowMouseCursor(true);
 	}
 
-	FInputModeUIOnly Mode;
-	if (MenuWidget.IsValid())
+	if (TargetWidget.IsValid() && FSlateApplication::IsInitialized())
 	{
-		Mode.SetWidgetToFocus(MenuWidget);
+		FSlateApplication::Get().SetKeyboardFocus(TargetWidget, EFocusCause::SetDirectly);
 	}
-	Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
-	PC->SetInputMode(Mode);
-	PC->SetShowMouseCursor(true);
+}
 
-	if (MenuWidget.IsValid() && FSlateApplication::IsInitialized())
+void UOutpostMenuSubsystem::ApplyInputModeForScreen()
+{
+	if (CurrentScreen == EOutpostMenuScreen::Closed)
 	{
-		FSlateApplication::Get().SetKeyboardFocus(MenuWidget, EFocusCause::SetDirectly);
+		PopUiLayer(EOutpostUiLayer::MainOrEscapeMenu);
+	}
+	else
+	{
+		PushUiLayer(EOutpostUiLayer::MainOrEscapeMenu);
 	}
 }
 
@@ -4843,7 +4922,11 @@ bool UOutpostMenuSubsystem::HandlePreProcessKeyDown(const FKeyEvent& KeyEvent)
 			{
 				return false;
 			}
-			// Let an open World Map ("M"), Ending screen or floating Inventory windows (C/B/F) consume Escape first before opening the Escape Menu.
+			// Let any open overlay on the unified UI stack (Ending screen, Questbook, Inventory, World Map) consume Escape first.
+			if (!UiFocusStack.IsEmpty())
+			{
+				return false;
+			}
 			if (APlayerController* PC = GI->GetFirstLocalPlayerController(World))
 			{
 				if (const AOutpostHUD* Hud = Cast<AOutpostHUD>(PC->GetHUD()); Hud && Hud->IsBlockingOverlayOpen())
