@@ -13,6 +13,8 @@
 class APlayerController;
 class FOutpostQuestUiInputProcessor;
 class SOutpostQuestUiWidget;
+class SWidget;
+class UOutpostGrayboxData;
 class UTexture2D;
 
 DECLARE_MULTICAST_DELEGATE(FOnOutpostQuestUiResetGameplayInput);
@@ -140,6 +142,17 @@ struct FOutpostResolvedMapTarget
 	float DistanceMeters = 0.f;
 };
 
+/** Directed floor/layer transition extracted from real graybox.json markers & gate boxes. */
+struct FOutpostLayerTransition
+{
+	EOutpostMapLayer FromLayer = EOutpostMapLayer::Outside;
+	EOutpostMapLayer ToLayer = EOutpostMapLayer::Hall;
+	FVector2f EntryXYCm = FVector2f::ZeroVector;
+	FVector2f ExitXYCm = FVector2f::ZeroVector;
+	bool bRoofTransition = false;
+	FString Name;
+};
+
 /** Pure, unit-testable rules for Questbook, map transitions, region names and end-screen playtime formatting. */
 namespace OutpostQuestUiRules
 {
@@ -148,11 +161,18 @@ namespace OutpostQuestUiRules
 	FText GetLocalizedText(const FString& Key, const FString& FallbackEnglish);
 	bool IsGermanCultureActive();
 
-	/** Resolves a quest target onto ActiveLayer; cross-layer targets snap to the nearest stairs/hatch transition. */
+	/** Builds real directed floor/layer transitions (descent, nest lift, roof access, hall doors) from UOutpostGrayboxData. */
+	void BuildTransitionsFromGraybox(const UOutpostGrayboxData* Graybox, TArray<FOutpostLayerTransition>& OutTransitions);
+
+	/**
+	 * Resolves a quest target onto ActiveLayer; cross-layer targets snap to the real transition from graybox.json
+	 * chosen by source layer, destination layer, direction (e.g. descent vs. nest lift vs. roof access) and distance.
+	 */
 	FOutpostResolvedMapTarget ResolveTargetForLayer(
 		const FOutpostQuestTargetInfo& Target,
 		EOutpostMapLayer ActiveLayer,
-		const FVector2f& PlayerXYCm);
+		const FVector2f& PlayerXYCm,
+		const TArray<FOutpostLayerTransition>* OptionalTransitions = nullptr);
 
 	/** Resolves canonical zone key ("PostRelief", "SoftLanding", "Hall", "Nest") from player position & map layer. */
 	FName ResolveRegionZoneKey(EOutpostMapLayer ActiveLayer, const FVector2f& PlayerXYCm);
@@ -187,6 +207,7 @@ public:
 
 	bool IsQuestbookOpen() const;
 	bool IsAnyModalOrWindowOpen() const { return IsQuestbookOpen(); }
+	TSharedPtr<SWidget> GetFocusWidget() const;
 
 	void ToggleQuestbook();
 	void OpenQuestbookToEntry(FName EntryId);

@@ -40,12 +40,12 @@ bool FOutpostAudioCatalogAndBudgetTest::RunTest(const FString& Parameters)
 	FOutpostAudioConfig Config;
 	FString Err;
 	const FString SoundsJsonPath = FPaths::ProjectContentDir() / TEXT("Data/sounds.json");
-	TestTrue(TEXT("sounds.json parses strictly"), OutpostAudioRules::LoadConfigFromFile(SoundsJsonPath, Config, &Err));
+	TestTrue(TEXT("sounds.json parses with optional fields omitted"), OutpostAudioRules::LoadConfigFromFile(SoundsJsonPath, Config, &Err));
 	if (!Err.IsEmpty())
 	{
 		AddError(Err);
 	}
-	TestTrue(TEXT("sounds.json contains full T1 catalog"), Config.Cues.Num() >= 55);
+	TestEqual(TEXT("sounds.json loads all 64 cue entries"), Config.Cues.Num(), 64);
 	TestTrue(TEXT("MaxTotalVoices bounded cleanly"), Config.MaxTotalVoices >= 12 && Config.MaxTotalVoices <= 64);
 
 	// Verify every referenced WAV file (primary + spatial comparison variants) exists and is a valid RIFF/WAVE PCM file.
@@ -68,10 +68,15 @@ bool FOutpostAudioCatalogAndBudgetTest::RunTest(const FString& Parameters)
 	bool bFoundShooterWindup = false;
 	bool bFoundShepherdRevive = false;
 	bool bFoundCapsuleBreak = false;
+	int32 CuesWithoutSpatialCompare = 0;
 	for (const FOutpostSoundCueConfig& Cue : Config.Cues)
 	{
 		TestFalse(TEXT("Cue ID non-empty"), Cue.Id.IsEmpty());
 		TestTrue(*FString::Printf(TEXT("Cue '%s' has >= 1 WAV file"), *Cue.Id), !Cue.Files.IsEmpty());
+		if (Cue.SpatialCompareFiles.IsEmpty())
+		{
+			++CuesWithoutSpatialCompare;
+		}
 		VerifyPool(Cue.Files, Cue.Id);
 		VerifyPool(Cue.SpatialCompareFiles, Cue.Id);
 
@@ -99,6 +104,7 @@ bool FOutpostAudioCatalogAndBudgetTest::RunTest(const FString& Parameters)
 		}
 	}
 	TestTrue(TEXT("Rifle has optional spatial room-tail comparison variants"), bFoundRifleSpatial);
+	TestEqual(TEXT("62 cues load cleanly with optional SpatialCompareFiles omitted"), CuesWithoutSpatialCompare, 62);
 	TestTrue(TEXT("Spitter windup has 3 variants + danger visual cue"), bFoundSpitterWindup);
 	TestTrue(TEXT("Shooter windup has 3 variants + danger visual cue"), bFoundShooterWindup);
 	TestTrue(TEXT("Shepherd revive hum has 3 variants + danger visual cue"), bFoundShepherdRevive);

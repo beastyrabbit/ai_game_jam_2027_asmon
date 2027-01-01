@@ -14,6 +14,7 @@
 #include "OutpostEvents.h"
 #include "OutpostGameMode.h"
 #include "OutpostGraybox.h"
+#include "OutpostLadder.h"
 #include "OutpostLift.h"
 #include "OutpostSave.h"
 #include "OutpostScene.h"
@@ -56,6 +57,10 @@ void AOutpostArena::BeginPlay()
 				{
 					Events->InitializeEvents(Scene);
 				}
+				if (UOutpostLadderSubsystem* Ladders = World->GetSubsystem<UOutpostLadderSubsystem>())
+				{
+					Ladders->LoadFromGraybox();
+				}
 				if (World->GetNetMode() != NM_Client)
 				{
 					// AOutpostLift is replicated (bReplicates=true): spawn ONLY on server/standalone so clients never create a duplicate!
@@ -94,6 +99,10 @@ void AOutpostArena::BeginPlay()
 			return;
 		}
 		bUseGraybox = false;
+	}
+	if (UOutpostLadderSubsystem* Ladders = GetWorld() ? GetWorld()->GetSubsystem<UOutpostLadderSubsystem>() : nullptr)
+	{
+		Ladders->ClearLadders();
 	}
 	const FLinearColor Ground(0.10f, 0.11f, 0.08f), Wall(0.30f, 0.29f, 0.26f), Marble(0.55f, 0.54f, 0.50f), Moss(0.10f, 0.17f, 0.07f);
 	const float H = HalfSize;

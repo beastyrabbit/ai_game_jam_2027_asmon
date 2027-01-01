@@ -136,9 +136,12 @@ bool FOutpostQuestUiRegionBannerAndTargetsTest::RunTest(const FString& Parameter
 	TestTrue(TEXT("Region banner appears once combat ends"), Banner.IsVisible());
 	TestEqual(TEXT("Region title resolved"), Banner.ActiveTitle, FString(TEXT("Post Relief")));
 	TestEqual(TEXT("Soldier nickname resolved"), Banner.ActiveSoldierNick, FString(TEXT("home")));
-	TestTrue(TEXT("Banner alpha is positive when visible"), Banner.GetAlpha() > 0.f);
+	TestEqual(TEXT("Banner starts fade-in at alpha 0 on release frame"), Banner.GetAlpha(), 0.f);
 
-	Banner.Tick(3.2f, false, Config, false);
+	Banner.Tick(0.2f, false, Config, false);
+	TestTrue(TEXT("Banner alpha is positive during fade-in"), Banner.GetAlpha() > 0.f);
+
+	Banner.Tick(3.0f, false, Config, false);
 	TestFalse(TEXT("Region banner disappears after 3 seconds"), Banner.IsVisible());
 
 	// Re-reporting the same zone does not re-trigger the banner.
@@ -173,14 +176,54 @@ bool FOutpostQuestUiRegionBannerAndTargetsTest::RunTest(const FString& Parameter
 	TestTrue(TEXT("Search circle sets bIsSearchCircle=true"), ResCircle.bIsSearchCircle);
 	TestEqual(TEXT("Search circle radius preserved"), ResCircle.DisplaySearchRadiusCm, 1400.f);
 
-	FOutpostQuestTargetInfo CrossLayerTarget;
-	CrossLayerTarget.Kind = EOutpostQuestTargetKind::Point;
-	CrossLayerTarget.LocationCm = FVector(8000.f, 9000.f, -1200.f);
-	CrossLayerTarget.MapLayer = FName(TEXT("hall"));
-	const FOutpostResolvedMapTarget ResCross = OutpostQuestUiRules::ResolveTargetForLayer(CrossLayerTarget, EOutpostMapLayer::Outside, PlayerXY);
-	TestTrue(TEXT("Cross-layer target sets bOnOtherLayer=true"), ResCross.bOnOtherLayer);
-	TestFalse(TEXT("Cross-layer target snaps to stairs transition rather than raw XY"), ResCross.DisplayXYCm.Equals(FVector2f(8000.f, 9000.f), 1.f));
-	TestTrue(TEXT("Cross-layer distance is measured to the transition"), ResCross.DistanceMeters < 20.f);
+	// Cross-layer transitions must use real graybox.json passages by layer, direction & target (never hardcoded -1800, 1200).
+	// A) Outside (Vorplatz) -> Hall: selects Nordtor (-3800, -6200)
+	FOutpostQuestTargetInfo CrossOutsideToHall;
+	CrossOutsideToHall.Kind = EOutpostQuestTargetKind::Point;
+	CrossOutsideToHall.LocationCm = FVector(-3500.f, -4000.f, 0.f);
+	CrossOutsideToHall.MapLayer = FName(TEXT("hall"));
+	const FOutpostResolvedMapTarget ResVorplatzHall = OutpostQuestUiRules::ResolveTargetForLayer(
+		CrossOutsideToHall, EOutpostMapLayer::Outside, FVector2f(-3800.f, -8400.f));
+	TestTrue(TEXT("Outside->Hall sets bOnOtherLayer=true"), ResVorplatzHall.bOnOtherLayer);
+	TestTrue(TEXT("Vorplatz->Hall chooses Nordtor (-3800,-6200)"), ResVorplatzHall.DisplayXYCm.Equals(FVector2f(-3800.f, -6200.f), 5.f));
+
+	// B) Outside (East courtyard) -> Hall: selects sperre_osttor (2250, 0)
+	CrossOutsideToHall.LocationCm = FVector(1000.f, -500.f, 0.f);
+	const FOutpostResolvedMapTarget ResOstHall = OutpostQuestUiRules::ResolveTargetForLayer(
+		CrossOutsideToHall, EOutpostMapLayer::Outside, FVector2f(6100.f, -700.f));
+	TestTrue(TEXT("East Outside->Hall chooses sperre_osttor (2250,0)"), ResOstHall.DisplayXYCm.Equals(FVector2f(2250.f, 0.f), 5.f));
+
+	// C) Hall -> Nest: selects descent bodenplatte_porter (-4600, 0), NOT old (-1800, 1200)
+	FOutpostQuestTargetInfo NestTarget;
+	NestTarget.Kind = EOutpostQuestTargetKind::Point;
+	NestTarget.LocationCm = FVector(-2200.f, 1800.f, -2600.f);
+	NestTarget.MapLayer = FName(TEXT("nest"));
+	const FOutpostResolvedMapTarget ResHallToNest = OutpostQuestUiRules::ResolveTargetForLayer(
+		NestTarget, EOutpostMapLayer::Hall, FVector2f(-3200.f, 0.f));
+	TestTrue(TEXT("Hall->Nest sets bOnOtherLayer=true"), ResHallToNest.bOnOtherLayer);
+	TestTrue(TEXT("Hall->Nest routes to descent (-4600,0)"), ResHallToNest.DisplayXYCm.Equals(FVector2f(-4600.f, 0.f), 5.f));
+
+	// D) Nest -> Hall & Nest -> Outside: both exit via the lift behind the eggs (800, 1800)
+	FOutpostQuestTargetInfo HallReturnTarget;
+	HallReturnTarget.Kind = EOutpostQuestTargetKind::Point;
+	HallReturnTarget.LocationCm = FVector(-4600.f, 2000.f, 0.f);
+	HallReturnTarget.MapLayer = FName(TEXT("hall"));
+	const FOutpostResolvedMapTarget ResNestToHall = OutpostQuestUiRules::ResolveTargetForLayer(
+		HallReturnTarget, EOutpostMapLayer::Nest, FVector2f(-2200.f, 1800.f));
+	TestTrue(TEXT("Nest->Hall routes to lift (800,1800)"), ResNestToHall.DisplayXYCm.Equals(FVector2f(800.f, 1800.f), 5.f));
+
+	FOutpostQuestTargetInfo RoofTarget;
+	RoofTarget.Kind = EOutpostQuestTargetKind::Point;
+	RoofTarget.LocationCm = FVector(0.f, 2100.f, 2400.f); // H9 Dach
+	RoofTarget.MapLayer = FName(TEXT("outside"));
+	const FOutpostResolvedMapTarget ResNestToRoof = OutpostQuestUiRules::ResolveTargetForLayer(
+		RoofTarget, EOutpostMapLayer::Nest, FVector2f(-2200.f, 1800.f));
+	TestTrue(TEXT("Nest->Outside(Roof) first routes to lift (800,1800)"), ResNestToRoof.DisplayXYCm.Equals(FVector2f(800.f, 1800.f), 5.f));
+
+	// E) Hall -> H9 Dach (high roof Z >= 1200): routes to sperre_dach (1569.78, 1569.78)
+	const FOutpostResolvedMapTarget ResHallToRoof = OutpostQuestUiRules::ResolveTargetForLayer(
+		RoofTarget, EOutpostMapLayer::Hall, FVector2f(1100.f, 500.f));
+	TestTrue(TEXT("Hall->H9 Dach routes to sperre_dach (1569.78,1569.78)"), ResHallToRoof.DisplayXYCm.Equals(FVector2f(1569.78f, 1569.78f), 10.f));
 
 	// 3. Region zone key resolution
 	TestEqual(TEXT("North Outside resolves to SoftLanding"), OutpostQuestUiRules::ResolveRegionZoneKey(EOutpostMapLayer::Outside, FVector2f(0.f, -18000.f)), FName(TEXT("SoftLanding")));
