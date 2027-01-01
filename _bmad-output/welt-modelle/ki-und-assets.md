@@ -128,3 +128,7 @@ Kerngebiet, Kacheln und Dachbilder. OpenAI Codex (gpt-6.3-astra), Python, NumPy,
 ### Trockene Hügel im Kerngebiet
 
 OpenAI Codex (GPT-6.3 Astra) hat die Nässe aus Geländeform und Ufer berechnet, die Bodenmischung mit dem Pflanzenpaket abgeglichen und das Gegenstück für Unreal geschrieben. Python mit NumPy und Pillow, Blender 5.3.1 mit Cycles und glslangValidator für die Prüfung. Wiederverwendet sind die eigene Steinfarbe Stone_C, die bisherige Sumpfprobe mit den dort erfassten freien Bodenbildern und die Besetzung der Dachprobe. Keine weiteren Fremddaten oder Bilddienste. Die neue Farbmaske und die Angaben zum Material erhöhen den Export um 118.292 Bytes.
+
+### Bestandsaufnahme Spielkern
+
+OpenAI Codex (GPT-6.3 Astra) hat Questtexte, Orte, Stücklisten und Szenendaten im Projekt abgeglichen. Keine neuen Modelle oder Fremddaten. Die für die Bodenprobe verwendete Fassung von silt.py ist mit jam/pflanzen 83992f8d veröffentlicht.
