@@ -5,9 +5,12 @@ from mathutils import Matrix
 
 exec((src / "forms.py").read_text())
 exec((src / "veil.py").read_text())
+exec((src / "ground.py").read_text())
 
 
 def library(key, l):
+    if key in ("Welle", "Moos", "Stein", "Kriecher", "Ried", "UferRanke"):
+        return ground_part(key, l)
     s = Shape(l)
     n = (18, 6, 4, 3)[l]
     if key == "Schleier":
@@ -52,9 +55,9 @@ def library(key, l):
             rng = Random(195)
             for i in range(49):
                 a = tau * (i * 0.618034 % 1)
-                h = rng.uniform(0.065, 0.255)
+                h = rng.uniform(0.14, 0.42)
                 origin = rng.uniform(0.014, 0.956 - h)
-                width = rng.uniform(0.027, 0.14)
+                width = rng.uniform(0.085, 0.195)
                 rows = []
                 for t in grid(5):
                     row = []
@@ -64,12 +67,12 @@ def library(key, l):
                             a + 0.09 * sin(z * 9 + i) + width * u * (1 - 0.82 * t**3)
                         )
                         axis = ray(angle)
-                        amp = 0.153 + 0.015 * (1 - abs(u)) + 0.019 * t**3
+                        amp = 0.161 + 0.018 * (1 - abs(u)) + 0.016 * t**3
                         pt = V(
                             (0.038 * sin(pi * z), 0, z + 0.009 * sin(u * 3 + i))
                         ) + axis * amp * (1.12 - 0.25 * z)
                         row.append(
-                            s.point(pt, 0, (0.37 * i % 0.73) + 0.028 * (1 + u), z)
+                            s.point(pt, 0, (0.37 * i % 0.73) + 0.072 * (1 + u), z)
                         )
                     rows.append(row)
                 s.strip(rows)
@@ -146,15 +149,6 @@ def library(key, l):
                     for t in ts
                 ]
             )
-    elif key == "Stein":
-        ts = grid((6, 4, 3, 2)[l])
-        s.tube(
-            [V((0.04 * sin(t * 4), 0, t - 0.11)) for t in ts],
-            [0.48 + 0.16 * sin(pi * t) ** 0.32 for t in ts],
-            n,
-            tile=7,
-            bark=True,
-        )
     elif key not in ("Kelch", "Feder", "Lanze"):
         return extra(key, l)
     else:
@@ -282,7 +276,7 @@ def recipe(spec):
                     0.23 if not small else 0.163,
                 )
             )
-            branch(o, end, (0.237 - 0.047 * i) if not small else 0.157, spec["bark"])
+            branch(o, end, (0.303 - 0.065 * i) if not small else 0.157, spec["bark"])
             o = end
             tips.append(o)
         heads = [(o, 1)]
@@ -405,13 +399,13 @@ def fan_point(t, u):
         - 0.192 * t**3 * u * u
         + t**5
         * (
-            0.012 * cos(8 * pi * u)
+            0.005 * cos(8 * pi * u)
             + 0.014 * sin(21 * u)
             + 0.006 * sin(56 * u)
             - 0.062 * max(0, 1 - abs(u - 0.333) * 16)
         )
     )
-    z = 0.157 * sin(t * 2.48) - 0.036 * t * u * u + 0.005 * t * cos(8 * pi * u)
+    z = 0.157 * sin(t * 2.48) - 0.036 * t * u * u + 0.003 * t * cos(8 * pi * u)
     return V((0.46 * x, 0.46 * w * u, z))
 
 
@@ -474,6 +468,7 @@ def distant(spec):
             "Polster",
             "Feder",
             "Welle",
+            "Moos",
         )
         items = [x for i, x in enumerate(items) if x[0] not in thin or i % 2 == 0]
         low = assemble(items, 3)
@@ -558,9 +553,19 @@ def run():
             models.append(lods[0])
         else:
             models.append(shapes[0].mesh(name + "_source", 100))
+            if spec["number"] in (19, 21, 23, 25):
+                for level in (1, 2):
+                    preview = shapes[level].mesh(name + "_preview" + str(level), 100)
+                    preview.data.use_fake_user = True
+                    bpy.data.objects.remove(preview, do_unlink=True)
 
+    for key in ("Ried", "UferRanke"):
+        get(key)
     for key, shapes in parts.items():
         group, lods = export("SM_P_" + key, shapes[:3], out / "parts")
+        if key in ("Ried", "UferRanke", "Moos", "Kriecher", "Stein"):
+            for ob in lods:
+                ob.data.use_fake_user = True
         discard(group)
     for fam, shape in far.items():
         group, lods = export("SM_F_" + fam, [shape], out / "far")

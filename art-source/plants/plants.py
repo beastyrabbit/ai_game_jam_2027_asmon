@@ -167,6 +167,33 @@ class Shape:
             (13, 5, 4, 3)[l],
             bark=True,
         )
+        if tree:
+            # Raised buttress stays above the arch, leaving the passage clear.
+            rows = []
+            for t in ts:
+                ring = []
+                lift = 0.12 * (1 - t) ** 2.1
+                for j in range((14, 8, 6, 4)[l] + 1):
+                    u = j / (14, 8, 6, 4)[l]
+                    ang = tau * u
+                    top = (1 - cos(ang)) * 0.5
+                    pt = curve(t) + Z * (lift * top + 0.008 * top - 0.005)
+                    pt += side * (
+                        r * (1.4 - t) * sin(ang) * (0.91 + 0.14 * cos(3 * ang + 5 * t))
+                    )
+                    pt += d * (0.023 * t * (1 - t) * top - 0.012 * cos(ang) * (1 - t))
+                    ring.append(self.point(pt, 0, t, 0.08 + 0.82 * u))
+                rows.append(ring)
+            self.strip(rows)
+            if l == 0:
+                for k in (-1, 1):
+                    path = [
+                        curve(t)
+                        + Z * (0.105 * (1 - t) ** 2 + 0.005)
+                        + side * k * 0.008 * (1 - t)
+                        for t in ts
+                    ]
+                    self.tube(path, [0.007 * (1.13 - t) for t in ts], 6, bark=True)
         for t in (0.23, 0.61) if l == 0 else ():
             self.joint(
                 curve(t),
@@ -238,12 +265,17 @@ class Shape:
                 for i in range(3):
                     a = 0.32 + i * 0.19 + 0.036 * sin(j * 4)
                     ts = grid(4)
-                    path = [pos(a + 0.14 * t, j / 4 + 0.21 * t) - Z * 0.001 for t in ts]
+                    span = 0.12 + 0.055 * cos(i * 7 + j * 3)
+                    rise = 0.107 + 0.048 * sin(i * 11 + j * 5)
+                    path = [
+                        pos(a + rise * t**1.32, j / 4 + span * t) - Z * 0.001
+                        for t in ts
+                    ]
                     self.tube(
                         path,
                         [0.00175 * (1.1 - t) for t in ts],
                         3,
-                        wind=[(a + 0.14 * t) ** 2 for t in ts],
+                        wind=[(a + rise * t**1.32) ** 2 for t in ts],
                     )
             for sign in (-1, 1):
                 ts = grid(10)
@@ -269,8 +301,8 @@ class Shape:
         def pos(t, u):
             width = sin(pi * t**1.27) ** 1.11 * (
                 1
-                + 0.028 * abs(u) ** 3 * sin(47 * t)
-                - 0.139 * abs(u) ** 5 * max(0, 1 - abs(t - 0.604) * 30)
+                + 0.016 * abs(u) ** 3 * sin(33 * t)
+                - 0.067 * abs(u) ** 5 / (1 + ((t - 0.604) * 37) ** 2)
             )
             dx = spread * (0.54 + 3.68 * t - 10.37 * t**3.25)
             dz = 1.18 + 0.5 * t - 2.85 * t**4
@@ -282,12 +314,12 @@ class Shape:
                 + 0.25 * t * t
                 - 0.57 * t**5
                 + dx * offset
-                + 0.012 * width * sin(3 * pi * u)
+                + 0.008 * width * sin(3 * pi * u)
             )
             return o + length * (d * x + b * y + Z * z)
 
         l = self.lod
-        ts = [0.012 + 0.985 * t for t in grid((38, 12, 8, 5)[l])]
+        ts = [0.012 + 0.985 * t for t in grid((84, 22, 10, 5)[l])]
         self.strip(
             [
                 [
@@ -299,7 +331,7 @@ class Shape:
         )
         if l < 3:
             for u in ((-1, 0, 1), (0,), (0,))[l]:
-                tt = grid((30, 9, 6)[l])
+                tt = grid((84, 20, 8)[l])
                 self.tube(
                     [pos(t, u) for t in tt],
                     [length * (0.024 if u == 0 else 0.006) * (1.02 - t) for t in tt],

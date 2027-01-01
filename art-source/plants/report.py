@@ -131,3 +131,24 @@ for num, ref in [
     panel.paste(ref, ((540 - ref.width) // 2, (828 - ref.height) // 2))
     panel.paste(view, (540, 0))
     panel.save(folder / (num + "-Vergleich.webp"), quality=94, method=6)
+
+# Compare the two views of the same marsh with the approved painting.
+if (folder / "Sumpf-Dach.webp").exists():
+    landscape = Image.open(concept.parent / "17-sumpfland.webp")
+    panel = Image.new("RGB", (2800, 1660), "#1c2020")
+    draw = ImageDraw.Draw(panel)
+    for i, (label, view) in enumerate(
+        [
+            ("17   Sumpfland · Vorlage", landscape),
+            ("Dach · 12,13 m über dem Wasser", Image.open(folder / "Sumpf-Dach.webp")),
+            ("Augenhöhe · 1,63 m über dem Ufer", Image.open(folder / "Sumpf.webp")),
+            (
+                "Ufer · Rosette, Kriechwurzel, Funkenmoos und Schiefer",
+                Image.open(folder / "Ufer.webp"),
+            ),
+        ]
+    ):
+        x, y = i % 2 * 1400, i // 2 * 830
+        draw.text((x + 14, y + 6), label, font=font, fill="#fdf1d9")
+        panel.paste(view.resize((1396, 785), Image.Resampling.LANCZOS), (x + 2, y + 43))
+    panel.save(folder / "Sumpf-Vergleich.webp", quality=94, method=6)

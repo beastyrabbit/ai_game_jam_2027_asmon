@@ -54,7 +54,19 @@ def leaf(gold):
     if gold:
         main = repeat(8 * s, 0.064)
         vein = repeat(8 * s, 0.018)
-        side = repeat(17 * t - 1.6 * abs((8 * s + 0.5) % 1 - 0.5) + 0.1 * warp, 0.045)
+        # Branch veins end in the membrane instead of meeting in a repeating chevron.
+        side = np.zeros_like(t)
+        for rib in range(9):
+            for sign in (-1, 1):
+                q = (8 * s - rib) * sign
+                for origin in rng.uniform(0.14, 0.93, 6):
+                    end = rng.uniform(0.28, 0.65)
+                    arc = origin + rng.uniform(0.08, 0.24) * q + 0.067 * q * q
+                    side += (
+                        line(t - arc - 0.006 * warp, 0.004)
+                        * np.clip(1 - q / end, 0, 1)
+                        * (q > 0)
+                    )
         fold = 0.16 * np.sin(16 * np.pi * s) + 0.06 * noise(80, 4)
         colours = ([62, 25, 12], [233, 125, 6], [255, 238, 110])
     else:
@@ -64,7 +76,11 @@ def leaf(gold):
         fold = 0.10 * np.sin(39 * (t - 0.28 * abs(u))) + 0.11 * u
         colours = ([53, 7, 30], [209, 31, 42], [255, 137, 68])
     border = line(1 - abs(u), 0.043) + line(1 - t, 0.024)
-    filaments = repeat(38 * t - 6 * abs(u) + 0.42 * warp, 0.07)
+    filaments = (
+        noise(132, 24) * 0.37
+        if gold
+        else repeat(38 * t - 6 * abs(u) + 0.42 * warp, 0.07)
+    )
     v = (
         1.04
         + fold
@@ -157,8 +173,8 @@ bark = paint(
     [14, 11, 19],
     [99, 62, 43],
     [232, 164, 92],
-    0.86 + 0.28 * wood + 0.13 * relief + 0.4 * ridges - 0.24 * cracks,
-    0.49 + 0.17 * relief + 0.045 * wood - 0.15 * cracks,
+    0.78 + 0.31 * wood + 0.19 * relief + 0.64 * ridges - 0.56 * cracks,
+    0.51 + 0.21 * relief + 0.075 * wood - 0.29 * cracks,
 )
 rock = photo("rock_face_03_diff")
 stone = paint(

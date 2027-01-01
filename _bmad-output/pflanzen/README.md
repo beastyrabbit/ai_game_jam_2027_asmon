@@ -10,9 +10,9 @@ Blender 5.3.1 erzeugt die Modelle aus [Arten](../../art-source/plants/species.js
 | 05 Schleierbaum | [Hängende Blätter](bilder/05-Vergleich.webp) | [16 m](bilder/05-Spiel.webp) | [Ufer, Steil, Gabel, Bruch](bilder/05-Schleierbaum.webp) |
 | 11 Rote Segelstaude | [Rippen und Adern](bilder/11-Vergleich.webp) | [5,4 m](bilder/11-Spiel.webp) | [3, 5,4, 7 m](bilder/11-Segelstaude.webp) |
 
-Der Schirmbaum hat jetzt verzweigte Rippen, unregelmäßige Rindenplatten, ausgefranste Ränder und Harz mit einer gerippten Hülle. Sein Stamm ist etwas schlanker als in der Malvorlage. Beim Schleierbaum tragen verschiedene Astverläufe den langen linken Vorhang, die hohe rechte Krone, zwei ungleiche Arme oder den Seitentrieb am Bruch. Die langen Blätter liegen im Gegenlicht teils dicht übereinander. Die Segelstaude hat geformte Seitenadern und dünne Blattkanten. Die kleinere hintere Spitze ist aus manchen Winkeln verdeckt. Für diese drei Formen ist eine weitere Arbeit in Blender sinnvoll. Die malerischen Oberflächen und die kleinen Verzweigungen der Vorlage sind noch nicht vollständig erreicht.
+Der Schirmbaum hat jetzt verzweigte Rippen, unregelmäßige Rindenplatten, ausgefranste Ränder und Harz mit einer gerippten Hülle. Die breiteren Rindenplatten und die hochgezogenen Brettwurzeln lassen die beiden großen Durchgänge frei. Die Nebenadern laufen versetzt aus. Beim Schleierbaum tragen verschiedene Astverläufe den langen linken Vorhang, die hohe rechte Krone, zwei ungleiche Arme oder den Seitentrieb am Bruch. Die langen Blätter liegen im Gegenlicht teils dicht übereinander. Die Segelstaude hat geformte Seitenadern und dünne Blattkanten mit 84 Abschnitten in der Nahstufe. Die kleinere hintere Spitze ist aus manchen Winkeln verdeckt. Für diese drei Formen ist eine weitere Arbeit in Blender sinnvoll. Die malerischen Oberflächen und die kleinen Verzweigungen der Vorlage sind noch nicht vollständig erreicht.
 
-Die Übersicht der anderen 22 Familien zeigt weiterhin die ersten Entwürfe. 02 mit weiteren Öffnungen und der Ausbau auf zusätzliche Arten warten auf die künstlerische Beurteilung dieser drei Familien.
+Die vier Bodenfamilien 19, 21, 23 und 25 haben neue Nahstufen. Die übrigen 18 Familien sind erste Entwürfe. 02 mit weiteren Öffnungen und der Ausbau auf zusätzliche Arten warten auf die künstlerische Beurteilung dieser drei Familien.
 
 ## Test für die Technik
 
@@ -53,11 +53,11 @@ Die Kontrolle lädt die gespeicherte Blender-Datei, liest alle FBX erneut ein un
 [Übersicht im Abendlicht](bilder/Arten.webp) · [Messwerte](messwerte.md). Nummern wie auf dem [Artenblatt](../concept-art-welt/3d/arten/README.md). Je Bild ist die Figur 1,80 m hoch. Die Ausschnitte unterscheiden sich im Maßstab. 21 bis 25 werden nach größter Ausdehnung bemessen. In plants.json steht auch dort die wirkliche Höhe ab Boden für die Fernform.
 
 - 01 und 11 haben je drei Formen. Die Fächer sind gerippt, mit eingerissenen Rändern, unterschiedlich langen Fäden und leuchtendem Harz. Schmale Segel erscheinen aus manchen Blickwinkeln fast nur als Linie.
-- 02 bis 04, 06 bis 10 und 12 bis 25 sind erste räumliche Entwürfe. Die Doppelkrone trägt offene Körbe, der Schleier hängt von mehreren Armen und die Windtreppe wächst einseitig. Der Hohlstamm wirkt noch wie ein Tor, beim Lochstein und den Moospolstern fehlen feinere Brüche und Fasern. Über die Optik entscheidet der User.
+- 02 bis 04, 06 bis 10, 12 bis 18, 20, 22 und 24 sind erste räumliche Entwürfe. Die Doppelkrone trägt offene Körbe, der Schleier hängt von mehreren Armen und die Windtreppe wächst einseitig. Der Hohlstamm wirkt noch wie ein Tor, beim Lochstein fehlen feinere Brüche. Über die Optik entscheidet der User.
 - Die Blattgewichte sind vorbereitet. Wind, Pendeln, Berührung und schwebende Hüllen laufen noch nicht im Spiel. Die Fäden brauchen bei der Bewegung einen gemeinsamen Ansatz mit der jeweiligen Rippe. Die Punktfarbe Alpha ermöglicht einen zunehmenden Ausschlag nach unten.
 - Für den Größenvergleich auf 01 und 11 ersetzt die Figur die Spielfigur. Sie ist kein Spielasset. Die Berge, das Wasser und das Licht sind eigens für die Bildprobe gebaut. Die Probe prüft weder Spielbeleuchtung noch Leistung.
 
-Die Bildläufe lesen nur die gespeicherte Blender-Datei. Jeweils im Projektstamm ausführen. Für die Familien 02 bis 04, 06 bis 10 und 12 bis 25 entfällt das letzte Wort nach evening.
+Die Bildläufe lesen nur die gespeicherte Blender-Datei. Jeweils im Projektstamm ausführen. Für die Familien 02 bis 04, 06 bis 10, 12 bis 18, 20, 22 und 24 entfällt das letzte Wort nach evening.
 
 ```sh
 nice -n 15 flock /tmp/jam-blender-render.lock blender -b --factory-startup -t 5 art-source/plants/Pflanzen.blend --python-exit-code 1 -P art-source/plants/preview.py -- evening tree
@@ -83,4 +83,18 @@ nice -n 15 flock /tmp/jam-blender-render.lock blender -b --factory-startup -t 5 
 nice -n 15 python art-source/plants/report.py
 ```
 
-Die [Sumpfprobe](bilder/Sumpf.webp) setzt 30 Bäume und 50 Stauden, dazu Bodenpflanzen und Steine. Im Vergleich zum gemalten Sumpf fehlen dem Vordergrund feine Verästelungen, Schichten von Bodendeckern und die dichte Maserung auf der Rinde. Der zweite Durchgang trennt die Baumreihen mit Dunst. Die aktuelle Probe verwendet die neuen Nahstufen. Das Gelände ist eine Testkulisse.
+## Ufer und Bodenschicht
+
+[Direkter Vergleich mit der Vorlage](bilder/Sumpf-Vergleich.webp) · [Augenhöhe](bilder/Sumpf.webp) · [Dach](bilder/Sumpf-Dach.webp) · [Ufer](bilder/Ufer.webp)
+
+Die beiden Standorte zeigen dieselbe 40 × 40 m große Fläche. Die Kamera am Bach steht 1,63 m über dem Ufer, die Dachkamera 12,13 m über dem Wasser. Das Dach ist eine einfache Maßkulisse. Die geschwungene Wasserrinne, der feuchte Schlammsaum, die Böschungen und der niedrige Nebel entstehen in land.py mit Startwert 513. Der Aufruf mit land erzeugt alle drei Bilder. Mit dem Zusatz draft entsteht eine schnelle Vorschau.
+
+Von 30 Bäumen und 50 Stauden stehen 6 Bäume und 10 Stauden im Quadrat. Der Rest bildet mit weiteren Büschen den Hintergrund. Im Quadrat liegen 12.181 Platzierungen. Auf 1.541 von 1.600 Quadratmeterfeldern sitzt mindestens ein Ursprung. Die Zahl misst weder Blattfläche noch Laufzeit. Für die Spielwelt sind die vielen kleinen Teile zu Gruppen zusammenzufassen und in der Ferne auszublenden.
+
+- [19 Rosette](bilder/19-Rosette.webp) trägt gefaltete Blätter mit einzeln geformten Rippen.
+- [21 Kriechwurzel](bilder/21-Kriechwurzel.webp) trägt Seitentriebe und eine Uferranke. Der Ansatz liegt am Anfang des Wurzelstrangs.
+- [23 Funkenmoos](bilder/23-Funkenmoos.webp) kombiniert kurze Blätter auf Polstern mit leuchtenden Sporen.
+- [25 Schieferbruch](bilder/25-Schieferbruch.webp) nutzt gestaffelte Schichten und eingekerbte Kanten.
+- Ried und UferRanke liegen zusätzlich als lose Bausteine mit drei Stufen vor. Sie verschwinden in der Ferne.
+
+Der Vordergrund zeigt jetzt dichten Bewuchs und Lichtspiegelungen im Wasser. Die Kronen wiederholen sich im Hintergrund deutlicher als in der Malvorlage. Stadt, toter Riesenbaum und Spielfigur fehlen in dieser Pflanzenprobe.

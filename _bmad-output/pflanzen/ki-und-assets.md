@@ -16,3 +16,7 @@ Alle vier Dateien von Poly Haven, [Lizenzangabe](https://polyhaven.com/license),
 | [Rock Face 03, rock_face_03_diff_1k.jpg](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_face_03/rock_face_03_diff_1k.jpg) | Dario Barresi (Foto), Rico Cilliers (Bearbeitung) | Grauviolett getönte Bruchflächen für Steine, Kontrast von Kanten erhöht |
 
 Codex entwarf die feinere Geometrie, bereitete die Bilddaten mit Python und ImageMagick auf und verglich die Renderings mit den internen Vorlagen. Kein neuer Bilderzeugungsdienst.
+
+## Bodenschicht und Sumpfprobe
+
+Codex und Blender erzeugten Rosette, Kriechwurzel, Funkenmoos, Schieferbruch, Ried und Uferranke sowie Gelände, Himmel, Nebel, Wasser und Dachkante. Der Schlamm verwendet das oben genannte Waldbodenfoto mit höhenabhängiger Färbung und Nässe. Das Vergleichsblatt enthält die interne Vorlage [17 Sumpfland](../concept-art-welt/17-sumpfland.webp). Keine weiteren externen Quellen.

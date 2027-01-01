@@ -12,6 +12,33 @@ def surface(name, rgb, rough=0.65, light=0):
     return m
 
 
+def soil():
+    m = surface("Silt", (0.11, 0.06, 0.044))
+    tree = m.node_tree
+    add = tree.nodes.new
+    link = tree.links.new
+    image = add("ShaderNodeTexImage")
+    image.image = bpy.data.images.load(str(src / "photos/forest_floor_diff_1k.png"))
+    scale = add("ShaderNodeVectorMath")
+    scale.operation = "SCALE"
+    scale.inputs["Scale"].default_value = 2.8
+    link(add("ShaderNodeTexCoord").outputs["UV"], scale.inputs[0])
+    link(scale.outputs[0], image.inputs[0])
+    mix = add("ShaderNodeMixRGB")
+    mix.blend_type = "MULTIPLY"
+    mix.inputs[0].default_value = 1
+    mix.inputs[2].default_value = (0.27, 0.23, 0.245, 1)
+    link(image.outputs[0], mix.inputs[1])
+    bs = tree.nodes["Principled BSDF"]
+    link(mix.outputs[0], bs.inputs[0])
+    bump = add("ShaderNodeBump")
+    bump.inputs["Distance"].default_value = 2.8
+    bump.inputs["Strength"].default_value = 0.56
+    link(image.outputs[0], bump.inputs["Height"])
+    link(bump.outputs[0], bs.inputs["Normal"])
+    return m
+
+
 def backdrop(width):
     wall = bpy.data.meshes.new("Dusk")
     wall.from_pydata(
@@ -189,7 +216,11 @@ def singles():
         ob.parent = figure
     for ob, spec in zip(models, specs):
         number = spec["number"]
-        if number in (1, 11) or not spec["sheet"]:
+        if (
+            number in (1, 5, 11)
+            or not spec["sheet"]
+            or ("ground" in sys.argv and number not in (19, 21, 23, 25))
+        ):
             continue
         ob.hide_render = False
         xs = [v.co.x for v in ob.data.vertices]

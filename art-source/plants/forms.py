@@ -86,7 +86,7 @@ def extra(key, l):
             )
         s.strip(rows)
         s.faces.append(tuple(rows[-1][:-1]))
-    elif key in ("Schuppe", "Welle"):
+    elif key == "Schuppe":
 
         def surface(t, u):
             w = 0.35 * sin(pi * t**1.25) ** 0.54
@@ -94,7 +94,7 @@ def extra(key, l):
                 (
                     t,
                     u * w,
-                    (-0.17 if key == "Welle" else 0.41) * sin(t * pi)
+                    0.41 * sin(t * pi)
                     + 0.14 * t
                     + 0.139 * abs(u) * sin(t * pi)
                     + 0.061 * sin(13 * t + u * 5) * t,
@@ -104,9 +104,7 @@ def extra(key, l):
         s.strip(
             [
                 [
-                    s.point(
-                        surface(t, 2 * u - 1), 5 if key == "Welle" else 4, u, t, t * t
-                    )
+                    s.point(surface(t, 2 * u - 1), 4, u, t, t * t)
                     for u in reversed(grid((6, 4, 2, 2)[l]))
                 ]
                 for t in [0.005 + 0.99 * v for v in ts]
@@ -251,7 +249,7 @@ def compose(spec, put, branch, rng):
     elif n == 23:
         for i, a, d in ring(13):
             r = rng.uniform(0.31, 0.61)
-            put("Polster", d * r * 0.66, a, (r, r, r * 0.75))
+            put("Moos", d * r * 0.66, a, (r, r, r * 0.98))
         for i, a, d in ring(16):
             p = d * rng.uniform(0.05, 0.46) + Z * rng.uniform(0.24, 0.57)
             branch(p * 0.38, p, 0.024)
@@ -321,14 +319,19 @@ def compose(spec, put, branch, rng):
             branch(Z * 0.09, p, 0.26, "Glatt")
             put("Pilz", p, a, (0.54, 0.52, 0.21), -0.06)
     elif n == 21:
-        for i in range(5):
-            p = V((0.29 * i - 0.58, 0.12 * sin(i * 3.8), 0.19 + 0.075 * sin(i * 2)))
-            foot(V((p.x, p.y, 0)), p.z / 0.19)
-            if i:
-                branch(prev, p, 0.31, "Glatt")
-            prev = p
-            if i % 2 == 0:
-                spray(p, 0.24, "Schuppe", 4, 0.68)
+        put("Kriecher", zero)
+        for t in (0.16, 0.54, 0.88):
+            p = V(
+                (
+                    t,
+                    0.056 * sin(8 * t) + 0.024 * cos(13 * t),
+                    0.055 + 0.065 * sin(pi * t) + 0.066 * sin(13 * t),
+                )
+            )
+            q = p + V((0.046 * sin(t * 14), 0, 0.14 + 0.047 * sin(12 * t)))
+            branch(p, q, 0.064)
+            spray(q, 0.134, "Schuppe", 4, 0.36)
+        put("UferRanke", V((0, -0.067, 0)), 0.19, (0.93, 0.7, 1))
     elif n == 22:
         for i, a, d in ring(13):
             put("Schuppe", zero, a, (1, 0.83, 0.14))

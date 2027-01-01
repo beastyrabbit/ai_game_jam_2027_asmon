@@ -2,9 +2,9 @@
  "SM_Schirmbaum_1200": {
   "parts": 28,
   "triangles": [
-   41936,
-   2380,
-   1100,
+   45656,
+   2700,
+   1280,
    210
   ],
   "family": "Schirmbaum"
@@ -12,9 +12,9 @@
  "SM_Schirmbaum_1800": {
   "parts": 28,
   "triangles": [
-   41936,
-   2380,
-   1100,
+   45656,
+   2700,
+   1280,
    210
   ],
   "family": "Schirmbaum"
@@ -22,9 +22,9 @@
  "SM_Schirmbaum_2600": {
   "parts": 28,
   "triangles": [
-   41936,
-   2380,
-   1100,
+   45656,
+   2700,
+   1280,
    210
   ],
   "family": "Schirmbaum"
@@ -32,9 +32,9 @@
  "SM_Segelstaude_300": {
   "parts": 9,
   "triangles": [
-   24182,
-   970,
-   466,
+   34982,
+   1594,
+   550,
    150
   ],
   "family": "Segelstaude"
@@ -42,9 +42,9 @@
  "SM_Segelstaude_540": {
   "parts": 9,
   "triangles": [
-   24182,
-   970,
-   466,
+   34982,
+   1594,
+   550,
    150
   ],
   "family": "Segelstaude"
@@ -52,9 +52,9 @@
  "SM_Segelstaude_700": {
   "parts": 9,
   "triangles": [
-   24182,
-   970,
-   466,
+   34982,
+   1594,
+   550,
    150
   ],
   "family": "Segelstaude"
@@ -72,10 +72,10 @@
  "SM_Wickelbaum": {
   "parts": 20,
   "triangles": [
-   8080,
-   1478,
-   704,
-   350
+   11800,
+   1798,
+   884,
+   430
   ],
   "family": "Wickelbaum"
  },
@@ -102,10 +102,10 @@
  "SM_Segelbaum": {
   "parts": 12,
   "triangles": [
-   31862,
-   1300,
-   526,
-   162
+   46382,
+   2244,
+   790,
+   242
   ],
   "family": "Segelbaum"
  },
@@ -142,40 +142,40 @@
  "SM_Rosette": {
   "parts": 24,
   "triangles": [
+   14880,
    1728,
-   768,
-   288,
-   96
+   480,
+   144
   ],
   "family": "Rosette"
  },
  "SM_Funkenmoos": {
   "parts": 45,
   "triangles": [
-   2426,
-   1364,
-   804,
-   546
+   23460,
+   3886,
+   1480,
+   588
   ],
   "family": "Funkenmoos"
  },
  "SM_Schieferbruch": {
   "parts": 8,
   "triangles": [
-   1984,
-   448,
-   224,
-   112
+   1552,
+   848,
+   256,
+   160
   ],
   "family": "Schieferbruch"
  },
  "SM_Stelzknolle": {
   "parts": 23,
   "triangles": [
-   8674,
-   812,
-   396,
-   268
+   12394,
+   1132,
+   576,
+   348
   ],
   "family": "Stelzknolle"
  },
@@ -230,12 +230,12 @@
   "family": "Rostkonsole"
  },
  "SM_Kriechwurzel": {
-  "parts": 41,
+  "parts": 17,
   "triangles": [
-   13704,
-   1624,
-   724,
-   430
+   2698,
+   1084,
+   410,
+   142
   ],
   "family": "Kriechwurzel"
  },
@@ -272,10 +272,10 @@
  "SM_Schleierbaum": {
   "parts": 141,
   "triangles": [
-   79028,
-   11456,
-   2924,
-   1020
+   84236,
+   11904,
+   3176,
+   1132
   ],
   "family": "Schleierbaum"
  },
@@ -292,30 +292,30 @@
  "SM_Schleierbaum_Steil": {
   "parts": 97,
   "triangles": [
-   56800,
-   7818,
-   2028,
-   1020
+   62008,
+   8266,
+   2280,
+   1132
   ],
   "family": "Schleierbaum"
  },
  "SM_Schleierbaum_Gabel": {
   "parts": 99,
   "triangles": [
-   61920,
-   8038,
-   2068,
-   1020
+   67128,
+   8486,
+   2320,
+   1132
   ],
   "family": "Schleierbaum"
  },
  "SM_Schleierbaum_Bruch": {
   "parts": 105,
   "triangles": [
-   62112,
-   8158,
-   2152,
-   1020
+   67320,
+   8606,
+   2404,
+   1132
   ],
   "family": "Schleierbaum"
  }
