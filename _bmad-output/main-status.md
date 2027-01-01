@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 14:33 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 14:35 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -46,13 +46,15 @@ Stand 2027-01-01 14:33 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Concept Art: Figuren und Gegner | `concept-art-figuren/` | gestartet |
 | Concept Art: Titel und Logo | `concept-art-titel/` | Titelbild: Der User bevorzugt das Ölgemälde mit sichtbaren Lichtstrahlen. Hauptlogo: freie, düstere und militärische Entwürfe ohne Bindung an frühere Runden. Neues Gemälde und sechs freie Logos liegen beim User |
 | Wissen zu Bild- und Videogeneratoren | nur lokal | **Fertig**, Leitfaden an Concept Art gegeben |
-| Technik und Engine | `technik/` auf Branch `jam/technik` | **Unreal 5.8** mit eigenem Server von Unreal. Installation vom User freigegeben und begonnen. Es fehlt noch die Verknüpfung von GitHub und Epic, danach folgt die Testszene |
+| Technik und Engine | `technik/` auf Branch `jam/technik` | **Unreal 5.8** mit eigenem Server von Unreal. Visual Studio ist installiert. Es fehlt noch die Verknüpfung von GitHub und Epic, danach folgt die Testszene |
 | 3D-Modelle | | wartet auf bestätigte Figuren und Gegner |
 | Implementierung | | wartet auf das Ergebnis der Testszene |
 
 ## Offen
 
-- Spielerzahl je Kartenkopie: erstes Ziel 100, keine feste Grenze. Die Testszene misst es. Hosting ist offen.
+- Spielerzahl je Kartenkopie: erstes Ziel 100, keine feste Grenze. Die Testszene misst es, Stichtag 2027-01-07. Scheitert sie, ist Godot der Rückweg.
+- Hosting: Ein Mietserver für etwa 30 Euro im Monat ist vom User für ein bis zwei Monate genehmigt. Bestellt wird erst, wenn er gebraucht wird. Standort und Laufzeit nach dem Jam sind offen.
+- Animationen: Eine gute Quelle für Gewehr-Animationen fehlt noch. Das Game Animation Sample von Epic trägt den Hinweis "Allows usage with AI: No" und wird ohne Klärung nicht benutzt.
 - Was passiert, wenn der Spielserver ausfällt? Das Spiel muss allein spielbar und für die Organisatoren prüfbar bleiben.
 - **Regeln am 2027-01-01 geändert**, siehe `docs/rule-changes-2027-01-01.md`: mindestens 15 Minuten Spielzeit, Trailer höchstens 60 Sekunden, spielbar ohne eigenes Konto und ohne Zusatzinstallation.
 - Endgültige Teilnahmebedingungen sind noch nicht veröffentlicht.
