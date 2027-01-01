@@ -165,8 +165,10 @@ def case(p, energy=False):
 
 def ring(p, mat, inner, outer, z, h, n=None):
     r = min(h * 0.24, (outer - inner) * 0.26, 0.035)
-    if p.lod == 2:
-        p.arc(mat, inner, outer, z, z + h, 0, 360, 24)
+    # At a distance the rolled lip is narrower than a pixel.
+    if p.lod:
+        count = (36 if outer > 1.6 else 24) if p.lod == 1 else (24 if outer > .7 else 12)
+        p.arc(mat, inner, outer, z, z + h, 0, 360, count)
         return
     p.lathe(
         mat,
@@ -181,7 +183,7 @@ def ring(p, mat, inner, outer, z, h, n=None):
         ],
         0,
         360,
-        n or p.N * 8,
+        n or (96 if outer > 1.6 else 60 if outer > .68 else 36),
     )
 
 
@@ -437,7 +439,7 @@ def mount(p):
             nut(p, polar(0.933, a + 10 + j * 19, 1.108), (0, 0, 1), 0.045)
         for j in range(5):
             angle = a + j * 8 + 14
-            block(p, S, polar(1.139, angle, 0.375), (0.21, 0.086, 0.26), angle, -16)
+            p.box(S, polar(1.139, angle, 0.375), (0.21, 0.086, 0.26), angle, -16)
         if not p.lod:
             for t in (-1, 1):
                 pipe(
@@ -456,5 +458,5 @@ def mount(p):
                 for r in (1.33, 1.89):
                     weld(p, at(r - 0.08, 0.353, 0.296 * t), at(r + 0.08, 0.353, 0.296 * t), 0.011)
             for i in range(4):
-                block(p, U, at(2.72, 0.35, (i - 1.5) * 0.084), (0.169, 0.047, 0.015), a)
+                p.box(U, at(2.72, 0.35, (i - 1.5) * 0.084), (0.169, 0.047, 0.015), a)
     p.hulls.append((corners(dict(center=(0, 0, 0.61), size=(2.33, 2.33, 1.22), yaw=0, pitch=0)), FACES))

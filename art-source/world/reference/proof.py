@@ -54,7 +54,10 @@ if group == "deck":
         site.scene.render.resolution_y = 900
         site.scene.render.filepath = str(out / (key + ".png"))
         bpy.ops.render.render(write_still=True)
-elif group in ("bastion", "descent", "landing"):
+elif group in ("bastion", "descent", "landing", "halle", "unten"):
+    selected = group
+    if group in ("halle", "unten"):
+        group = "descent"
     module = importlib.import_module(group)
     journey.LIB[group.title()] = module.KIT
     journey.LIB["Landing"] = importlib.import_module("landing").KIT
@@ -75,7 +78,9 @@ elif group in ("bastion", "descent", "landing"):
             "bastion": ["bolzen", "eingang"],
             "descent": ["porter", "anlauf", "schleuse", "schacht"],
             "landing": ["luke"],
-        }[group],
+            "halle": ["porter", "anlauf"],
+            "unten": ["schleuse", "schacht"],
+        }[selected],
     )
 elif group in ("hof", "licht"):
     import shutil

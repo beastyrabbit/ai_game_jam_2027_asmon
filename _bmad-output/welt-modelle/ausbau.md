@@ -123,3 +123,17 @@ python3 art-source/world/check_install.py "$PLANTS"
 ```sh
 python3 art-source/world/check_states.py "$PLANTS/models.json"
 ```
+
+## Halle des Porters, zweiter Durchgang
+
+[Halle aus Augenhöhe und Bruchstelle an der Stütze](pruefbilder/hoch-bruch-neu.webp)
+
+Links steht e8f1689. Rechts tragen die vier Seiten unterschiedlich beschädigte Schalen mit offenem Kern und verformten Streben. Unter den Beschlägen ziehen sich Oxidspuren nach unten. Die meisten Splitter bleiben am Fuß. Vor den Wänden sitzen jetzt tiefe, gerahmte Glasfelder, Konsolen, gestaffelte Bögen und Einkleidungen. Zwei zusätzliche Lichtquellen am Eingang machen auch die vorderen Bruchstellen lesbar. Alle Standorte, Schalter und Hüllen bleiben erhalten. Die 15 Laufpunkte und der Schacht bestehen die Wegprüfung.
+
+Sieben FBX mit 3.906.436 Bytes, davon fünf für die Halle. Die Stütze hat 26.774 / 7.820 / 4.908 Dreiecke. Vereinfachte Profile an Zifferblatt und Geschützsockel sparen mehr Dreiecke als die Halle neu braucht. Insgesamt 71,0–129,4 MB geschätzt. Die gemeinsame lineare 256²-Maske Seep.png belegt 99.660 Bytes. Die Blender-Aufnahmen zeigen die beabsichtigte Mischung. Die Übernahme in Unreal ist noch zu prüfen.
+
+Für den Nachbau vor der zusätzlichen Gruppe `halle2` die Maske in den Arbeitsordner schreiben.
+
+```sh
+art-source/world/reference/run.sh seep "$WORK/ready"
+```

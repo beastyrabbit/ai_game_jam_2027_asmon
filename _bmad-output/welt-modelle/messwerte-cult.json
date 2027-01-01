@@ -38,12 +38,12 @@
   },
   "Zifferblatt": {
    "dreiecke": [
-    36174,
-    13458,
-    2628
+    32814,
+    8784,
+    2244
    ],
    "kollision": 1,
-   "bytes": 1014748
+   "bytes": 847788
   },
   "Minute": {
    "dreiecke": [
@@ -74,12 +74,12 @@
   },
   "Geschuetzsockel": {
    "dreiecke": [
-    56682,
-    17874,
+    44082,
+    11100,
     2940
    ],
    "kollision": 7,
-   "bytes": 1879740
+   "bytes": 1412924
   },
   "Schrein": {
    "dreiecke": [
@@ -145,11 +145,11 @@
    "bytes": 285996
   }
  },
- "bytes": 8071120,
+ "bytes": 7437344,
  "instanzen": 16,
  "hof_dreiecke": [
-  233808,
-  73568,
-  13408
+  217848,
+  62120,
+  13024
  ]
 }

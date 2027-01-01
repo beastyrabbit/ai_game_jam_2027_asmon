@@ -98,3 +98,5 @@ Räumer, Materialtrennung und Bewegungsprobe mit Blender und Python. Gleiche Wer
 Farbprüfung von Nest und Schacht mit OpenAI Codex, Blender und ImageMagick. Acht Farbrezepte korrigiert, keine neuen Fremdquellen.
 
 OpenAI Codex, Blender Cloth, Python und Cycles für die beiden Stoffproben, Anpassung und Prüfung der acht Spielmodelle. Keine neuen Fremdquellen.
+
+OpenAI Codex, Python, Blender Cycles, NumPy und Pillow für Bruchschalen, Hallenbögen, Feuchte- und Oxidmaske, Detailstufen und Vergleiche. Keine neuen Fremdquellen.

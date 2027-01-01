@@ -53,21 +53,25 @@ Die trockene Keramik verwendet Rauheit 0,83 und kein Metall. Bei stark gestreckt
 
 ## Kosten
 
-**112.485.277 Bytes** liegen im Weltexport einschließlich grauer Testdateien und JSON. Davon entfallen 44.969.632 Bytes auf 168 Spiel-FBX, 2.541.180 auf graue FBX, 63.224.553 auf PNG und 1.749.912 auf JSON. Die Spielmodelle enthalten über alle drei Stufen zusammen 1.582.668 Dreiecke. Das gepackte Spiel ist für die Welt ohne Pflanzen auf **71,1–129,7 MB** geschätzt. Ziel sind höchstens 130 MB. Bildrate und Paketgröße sind in Unreal zu messen.
+**112.451.858 Bytes** liegen im Weltexport einschließlich grauer Testdateien und JSON. Davon entfallen 44.835.440 Bytes auf 168 Spiel-FBX, 2.541.180 auf graue FBX, 63.324.213 auf PNG und 1.751.025 auf JSON. Die Spielmodelle enthalten über alle drei Stufen zusammen 1.572.612 Dreiecke. Das gepackte Spiel ist für die Welt ohne Pflanzen auf **71,0–129,4 MB** geschätzt. Ziel sind höchstens 130 MB. Bildrate und Paketgröße sind in Unreal zu messen.
 
 Die Tabelle zählt je Bereich die dort benötigten Welt-FBX einmal. Gemeinsame Dateien kommen in mehreren Zeilen vor. Die Dreiecke zählen alle Platzierungen einschließlich der direkt gesetzten Pflanzen und ausgeblendeten Teile, ohne Sichtfilter. Die drei Hofzustände sind Alternativen. Die externen A1-Baumteile und die zusätzliche Umgebung sind separat.
 
 | Bereich | Platzierungen | Welt-FBX in Bytes | Nah | Mittel | Fern |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Soft Landing | 1.577 | 16.061.700 | 8.351.606 | 3.074.108 | 796.733 |
-| Post Relief außen | 1.958 | 8.424.232 | 5.377.938 | 2.135.706 | 587.584 |
+| Post Relief außen | 1.958 | 8.257.272 | 5.364.498 | 2.117.010 | 586.048 |
 | Räumer | 100 | 3.588.304 | 200.168 | 75.272 | 28.652 |
 | Hof als Ruine | 1.097 | 4.206.832 | 2.831.678 | 511.984 | 173.180 |
-| Hof als Vorposten | 332 | 7.903.216 | 929.584 | 272.834 | 85.616 |
-| Hof fertig | 657 | 13.118.524 | 1.987.676 | 625.010 | 197.748 |
-| Porter bis Schacht | 785 | 7.135.764 | 1.578.390 | 577.040 | 200.078 |
+| Hof als Vorposten | 332 | 7.436.400 | 916.984 | 266.060 | 85.616 |
+| Hof fertig | 657 | 12.651.708 | 1.962.476 | 611.462 | 197.748 |
+| Porter bis Schacht | 785 | 7.635.348 | 1.612.488 | 602.210 | 224.560 |
 | Höhle | 442 | 7.115.800 | 1.154.228 | 361.850 | 120.360 |
 
 [Messwerte je Ordner und Szene](messwerte-einbau.json) mit [check_install.py](../../art-source/world/check_install.py) gegen die tatsächlichen Dateien prüfen. Das Skript liest auch die Pflanzenmesswerte. Bei getrennter Pflanzenbibliothek den Ordner mit models.json und species.json als Argument übergeben. Die Abschätzung stammt aus [budget.py](../../art-source/world/budget.py).
 
 Für den Importtest zuerst aus der Luke auf die Eingangsspitzen schauen, danach die Tore mit und ohne Kollision schalten, den Hofzustand tauschen, die Platte entfernen, durch die Schleuse laufen und den Aufzug benutzen. Besonders prüfen, ob der unsichtbare Sturz ab 5 m am Nordtor Schüsse blockiert, ob das Schild den Stamm am Hang trifft und ob bei der Rückfahrt Spieler und Kabine zusammenbleiben.
+
+### Wasser und Bruchstellen der Halle
+
+`M_Wasser` auf der einzelnen Fläche von `SM_Descent_Feuchte` braucht die lineare Maske `descent/Seep.png`. UV0 um je 0,5 verschieben und wiederholen. Rot steuert die Deckkraft. Grün tönt den Stein mit wetMultiplier und senkt die Rauheit von 0,84 auf 0,49. Blau senkt sie weiter auf 0,156 und glättet das Höhenbild bis auf 0,5. Für die Schale `M_Splitterschale` nur U um 0,5 verschieben. Der Alphakanal blendet zwischen Keramik und mit alphaTintMultiply abgedunkelter Keramik. Farb- und Höhenkarten verwenden weiter die jeweilige Größe in Metern. In Unreal die Transparenz und die Spiegelung in flachem Blickwinkel prüfen.

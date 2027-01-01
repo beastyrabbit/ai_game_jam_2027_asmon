@@ -1,12 +1,13 @@
 """From the abandoned workshops to the broken floor and the descent into Under Relief."""
 
-from math import ceil, cos, pi, radians, sin
+from math import ceil, cos, radians, sin
 from random import Random
 
 import bedding
 import cult
+import fractures
 import landing
-from forms import chamfer, polar, rect, steps
+from forms import polar, rect, steps
 from hoch import B, C, D, G, L, M
 from journey import GRAY, boxes, metres
 from mathutils import Vector
@@ -20,141 +21,6 @@ SHAFT = "nest2_wurzelschacht"
 GATES = ("schleusentor_oben", "schleusentor_unten")
 COLD = (0.44, 0.88, 1)
 WARM = (1, 0.36, 0.096)
-
-
-def pier(p):
-    # The four graphite cheeks carry cracked ceramic armour. Chips expose the core at ram height.
-    cult.hull(p, (-1.25, -1.25, 0), (1.25, 1.25, 9))
-    rng = Random(486)
-    p.solid([[(x, y, z) for x, y in chamfer(1.09, 1.09, 0.21)] for z in (0, 9)], G)
-    for z, h, r, mat in (
-        (0, 0.22, 1.25, D),
-        (0.22, 0.047, 1.222, B),
-        (0.27, 0.19, 1.199, C),
-        (8.44, 0.19, 1.2, B),
-        (8.63, 0.37, 1.25, D),
-    ):
-        p.solid(
-            [
-                [(x, y, z + dz) for x, y in chamfer(r - cut, r - cut, 0.24)]
-                for cut, dz in ((0.02, 0), (0, h * 0.5), (0.02, h))
-            ],
-            mat,
-        )
-    for a in range(0, 360, 90):
-        for s in (-1, 1):
-            # Paired leaves fan apart into a vault at the top.
-            rows = []
-            for t in steps(p.N * 2):
-                z = 0.45 + t * 8
-                dx = 0.075 * cos(t * pi * 2)
-                center = 0.63 + 0.088 * t**4
-                rows.append(
-                    [
-                        polar(1.067 + dx + u, a, z, s * center + v)
-                        for u, v in chamfer(0.107, 0.343 - 0.078 * t**5, 0.071)
-                    ]
-                )
-            p.solid(rows, C)
-            for x, y, mat, h in ((1.234, 0.227, B, 7.96), (1.238, 0.157, L, 3.8), (1.104, 0.157, B, 1.03)):
-                p.box(
-                    mat, polar(x, a, 8.43 - h / 2 if mat == L or h > 5 else 0.99, y * s), (0.035, 0.044, h), a
-                )
-        for z, h in ((0.5, 1.01), (1.54, 0.88), (2.455, 1.06), (3.55, 4.92)):
-            if z >= 3 or p.lod == 2:
-                p.box(C, polar(1.176, a, z + h * 0.5), (0.142, 0.57, h), a)
-                continue
-            rows = []
-            for t in steps(p.N + 2):
-                notch = max(0, 1 - abs(t - 0.46) * 2.1) * rng.uniform(0.28, 1) if z < 2.1 else 0
-                rows.append(
-                    [
-                        polar(
-                            1.165 + x - (0.142 * notch if x > 0 else 0), a, z + h * t, y * (1 - 0.66 * notch)
-                        )
-                        for x, y in chamfer(0.084, 0.277, 0.034)
-                    ]
-                )
-            p.solid(rows, ["Bruchkern", B, "Bruchkern", "Bruchkern", C, C, C, B])
-        if p.lod < 2:
-            for i in range(6 if not p.lod else 2):
-                sign = (-1) ** i
-                path = []
-                for u in steps(8):
-                    z = 1.69 + (i - 2.5) * 0.084 + (i - 2.5) * u * 0.386 + rng.uniform(-0.061, 0.061)
-                    x = 1.179 + 0.075 * cos((z - 0.45) / 8 * pi * 2)
-                    path.append(polar(x, a, z, sign * (0.327 + 0.533 * u)))
-                pipe(p, M, path, [0.039 * (1 - 0.89 * t) for t in steps(8)], 4)
-            for i in range(9 if not p.lod else 3):
-                y = rng.choice((-1, 1)) * rng.uniform(0.32, 0.68)
-                z = rng.uniform(1, 2.3)
-                path = [
-                    polar(
-                        1.175 + 0.075 * cos((z + u - 0.45) / 8 * pi * 2), a, z + u, y + 0.028 * rng.random()
-                    )
-                    for u in (-0.26, -0.1, 0.07, 0.095, 0.16)
-                ]
-                pipe(p, "Bruchkern", path, [0.005, 0.014, 0.026, 0.008, 0.003], 5)
-        if not p.lod:
-            for z in (0.59, 2.343, 3.451):
-                p.box(M, polar(1.244, a, z), (0.022, 0.489, 0.119), a)
-                p.box(B, polar(1.256, a, z), (0.011, 0.35, 0.032), a)
-                for sign in (-1, 1):
-                    pipe(p, B, [polar(r, a, z, sign * 0.204) for r in (1.25, 1.27)], 0.031, 8)
-            for sign in (-1, 1):
-                pipe(
-                    p,
-                    B,
-                    [
-                        polar(1.18 + 0.075 * cos((z - 0.45) / 8 * pi * 2), a, z, sign * 0.827)
-                        for z in (0.515, 0.812, 1.219, 1.62, 2.1, 2.8, 3.54)
-                    ],
-                    0.013,
-                    6,
-                )
-        for z in (2.43, 3.526, 7.92):
-            p.box(B, polar(1.208, a, z), (0.047, 0.63, 0.022), a)
-
-
-def hallwall(p, door=False):
-    # Origin on the inner tangent of one of sixteen facets. Keep the 5 m gate cut straight.
-    z = 4.6 if door else 0
-    p.box(D, (0.5, 0, (9 + z) / 2), (1, 6.764, 9 - z), collision=True)
-    for sign in (-1, 1):
-        if door:
-            p.box(C, (0.5, 2.941 * sign, 2.3), (1, 0.882, 4.6), collision=True)
-            p.box(B, (0, 2.57 * sign, 2.3), (0.108, 0.113, 4.6))
-        for y in (0.806, 2.397):
-            for h, end in ((z, 6.58), (6.66, 8.99)):
-                block(p, C, (0, y * sign, (h + end) / 2), (0.16, 1.56, end - h), radius=0.049)
-        # Recessed flutes and a pointed arc of reflected light.
-        for j in range(2 if p.lod < 2 else 1):
-            path = [
-                (-0.153 - 0.14 * t**5, sign * (3.01 - 0.18 * j) * (1 - t**4), 0.06 + 8.54 * t)
-                for t in steps(2 * p.N)
-            ]
-            pipe(p, D if not j else B, path, 0.122 if not j else 0.038, p.N + 3)
-        p.box(L, (-0.099, 2.51 * sign, 5.51), (0.029, 0.032, 1.85))
-        if not p.lod:
-            for j in range(3):
-                # The old brass reveal follows the arch above the door opening.
-                path = [
-                    (-0.103, sign * (2.45 - 0.104 * j) * (1 - t**3), 4.86 + t * (1.53 - 0.11 * j))
-                    for t in steps(16)
-                ]
-                pipe(p, B if j != 1 else M, path, 0.022, 6)
-            if not door:
-                for y in (0.31, 1.58, 2.47):
-                    p.box(M, (-0.085, sign * y, 2.469), (0.024, 0.043, 3.825))
-                    for h in (0.725, 4.217):
-                        p.box(B, (-0.101, sign * y, h), (0.029, 0.095, 0.34))
-                        p.box(G, (-0.117, sign * y, h), (0.009, 0.051, 0.23))
-    for z0, h, m in ((6.61, 0.045, L), (8.8, 0.22, B), (0.24, 0.34, M), (0.472, 0.022, B)):
-        if door and z0 < 4.6:
-            continue
-        p.box(m, (-0.091, 0, z0), (0.09, 6.364, h))
-    if door:
-        p.box(L, (-0.123, 0, 4.71), (0.045, 5.12, 0.071))
 
 
 def slab(p):
@@ -226,26 +92,6 @@ def fracture(p, seed):
             rng.uniform(-32, 22),
         )
     cult.hull(p, (-1, -0.092, -0.46), (1, 0.11, 0))
-
-
-def scrape(p):
-    rng = Random(519)
-    for i in range((14, 8, 4)[p.lod]):
-        rows = []
-        y = rng.uniform(-0.76, 0.76)
-        end = rng.uniform(1.63, 4.14)
-        r = rng.uniform(0.006, 0.034)
-        for t in steps(p.N):
-            x = 0.14 + t * end
-            b = r * (1.21 - t) * rng.uniform(0.68, 1.31)
-            rows.append(
-                [
-                    (x, y + u + 0.15 * t * t + 0.029 * sin(12 * t + i), z)
-                    for u, z in rect(-b, b, -0.042, 0.004 + 0.00019 * i)
-                ]
-            )
-        p.solid(rows, (M, "Bruchkern", "Wurzelholz", "Altmetall")[i % 4])
-    cult.hull(p, (0.13, -0.78, -0.038), (4, 0.78, 0))
 
 
 def locker(p):
@@ -323,20 +169,6 @@ def mattress(p):
     block(p, T, (0, 0, 0.09), (1.97, 0.821, 0.18), radius=0.071, collision=True)
     bedding.pillow(p, -0.717, 0.25)
     bedding.blanket(p, 0.19, False)
-
-
-def damp(p):
-    rng = Random(142)
-    for i in range(4):
-        x = rng.uniform(-0.7, 0.7)
-        y = rng.uniform(-0.76, 0.76)
-        edge = []
-        for j in range(4 * p.N):
-            a = 2 * pi * j / (4 * p.N)
-            r = (0.89 if not i else 0.39) + 0.078 * sin(7 * a) + rng.uniform(-0.07, 0.08)
-            edge.append((x + 1.51 * r * cos(a), y + r * sin(a)))
-        p.solid([[(x, y, h) for x, y in edge] for h in (-0.052, 0.014 + i * 0.002)], "Wasser")
-    cult.hull(p, (-1, -0.54, -0.038), (1, 0.54, 0))
 
 
 def bed(p):
@@ -475,18 +307,18 @@ def crown(p):
 
 KIT = {
     "Deckenkranz": crown,
-    "Rammstuetze": pier,
-    "Hallenbogen": hallwall,
-    "Torbogen": lambda p: hallwall(p, True),
+    "Rammstuetze": fractures.pier,
+    "Hallenbogen": fractures.bay,
+    "Torbogen": lambda p: fractures.bay(p, True),
     "Bodenplatte": slab,
     "Bruchrand": lambda p: fracture(p, 41),
     "Bruchlippe": lambda p: fracture(p, 92),
     "Bruchsteg": lambda p: fracture(p, 55),
-    "Schrammen": scrape,
+    "Schrammen": fractures.scrape,
     "Spind": locker,
     "Stiefel": boots,
     "Matratze": mattress,
-    "Feuchte": damp,
+    "Feuchte": fractures.damp,
     "Bett": bed,
     "Gesuche": requests,
     "Briefstapel": stack,
@@ -507,6 +339,12 @@ def surface(w, c, d, a, t=0):
 
 
 def hall(w):
+    from journey import ROOT
+
+    fractures.water(w.mats["Wasser"], ROOT)
+    fractures.shell_wear(w.mats, ROOT)
+    for s in (-1, 1):
+        w.area((-33.2, s * 3.35, 3.91), (-39.5, s * 6.5, 1.57), 287, 2.45, (0.75, 0.92, 1))
     w.zone = HALL
     for _, kind, c, d, a, t in boxes(HALL):
         if kind == "floor":

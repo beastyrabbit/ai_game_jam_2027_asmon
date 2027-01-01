@@ -76,7 +76,11 @@ def update(root, group):
             size = None
             if img.stem == "Panel_ORM":
                 size = 1024
-            elif img.stem.startswith("Rail_") or img.stem in ("Hatch_N", "Tread_ORM", "Hatch_ORM"):
+            elif img.stem.startswith("Rail_") or img.stem in (
+                "Hatch_N",
+                "Tread_ORM",
+                "Hatch_ORM",
+            ):
                 size = 512
             elif img.stem.startswith("Mark") or img.stem in (
                 "Zinc_N",
@@ -106,6 +110,30 @@ def update(root, group):
         data = read(manifest)
         fittings.place(data)
         write(manifest, data)
+    if group == "halle2":
+        dest = ART / "descent"
+        shutil.copyfile(root / "Seep.png", dest / "Seep.png")
+        data = read(dest / "material.json")
+        data["M_Wasser"] = read(root / "wasser.json")
+        data["M_Splitterschale"] = dict(
+            data["M_Keramik"],
+            mask="Seep.png",
+            maskUV="frac(UV0 + (0.5,0))",
+            alphaTintMultiply=[0.28, 0.143, 0.062],
+        )
+        scene = read(dest / "szene.json")
+        for s in (-1, 1):
+            lamp = {
+                "cm": [-3320, s * 335, 391],
+                "aimCm": [-3950, s * 650, 157],
+                "powerW": 287,
+                "diameterCm": 245,
+                "colorLinear": [0.75, 0.92, 1],
+            }
+            if lamp not in scene["lights"]:
+                scene["lights"].append(lamp)
+        write(dest / "szene.json", scene)
+        write(dest / "material.json", data)
     if group == "unten":
         manifest = ART / "descent/szene.json"
         data = read(manifest)

@@ -130,14 +130,34 @@
   "emission": 16
  },
  "M_Wasser": {
-  "colorLinear": [
-   0.048,
-   0.119,
-   0.1
+  "base": "../fotos/C_Beton.png",
+  "control": "../fotos/H_Beton.png",
+  "mask": "Seep.png",
+  "maskUV": "frac(UV0 + 0.5)",
+  "maskLinearRGB": [
+   "opacity",
+   "wet",
+   "pool"
   ],
-  "roughness": 0.12,
-  "metallic": 0.33,
-  "emission": 0
+  "tintLinear": [
+   0.38,
+   0.39,
+   0.44
+  ],
+  "repeatM": 2.9,
+  "wetMultiplier": [
+   0.33,
+   0.42,
+   0.45
+  ],
+  "roughnessDryWetPool": [
+   0.84,
+   0.49,
+   0.156
+  ],
+  "metallic": 0,
+  "bumpM": 0.004,
+  "bumpStrength": 0.54
  },
  "M_Keramik": {
   "base": "../fotos/C_Beton.png",
@@ -757,5 +777,31 @@
   ],
   "bumpM": 0.003,
   "bumpStrength": 0.54
+ },
+ "M_Splitterschale": {
+  "base": "../fotos/C_Beton.png",
+  "control": "../fotos/H_Beton.png",
+  "repeatM": 0.94,
+  "tintLinear": [
+   2.31,
+   2.17,
+   1.95
+  ],
+  "bumpM": 0.004,
+  "bumpStrength": 0.54,
+  "addLinear": [
+   0.102,
+   0.088,
+   0.075
+  ],
+  "roughness": 0.83,
+  "metallic": 0.0,
+  "mask": "Seep.png",
+  "maskUV": "frac(UV0 + (0.5,0))",
+  "alphaTintMultiply": [
+   0.28,
+   0.143,
+   0.062
+  ]
  }
 }

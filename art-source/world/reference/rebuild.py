@@ -60,6 +60,10 @@ groups = {
         "cult": set(cult.KIT) - deck - {"Bank"},
     },
     "halle": {"descent": hall},
+    "halle2": {
+        "descent": {"Rammstuetze", "Torbogen", "Hallenbogen", "Schrammen", "Feuchte"},
+        "cult": {"Geschuetzsockel", "Zifferblatt"},
+    },
     "unten": {"descent": set(descent.KIT) - interior - hall},
     "nest": {"brut": set(brood.KIT)},
     "rest": {"raeumer": set(raeumer.KIT)},
@@ -90,6 +94,8 @@ def build(out, group, cache):
     assert not out.is_relative_to(Path(common.ROOT))
     common.reset()
     materials = kit.materials(journey.PALETTE)
+    materials["Splitterschale"] = materials["Keramik"].copy()
+    materials["Splitterschale"].name = "M_Splitterschale"
     result = {}
     specials = {}
     if group == "landung":
@@ -139,7 +145,11 @@ def build(out, group, cache):
                 model = specials[name]
                 if prototype in picked:
                     measure.check_size(model, levels[0][prototype][0])
-                lods = [model, measure.reduce(model, 0.22), measure.reduce(model, 0.048)]
+                lods = [
+                    model,
+                    measure.reduce(model, 0.22),
+                    measure.reduce(model, 0.048),
+                ]
             else:
                 lods = [row[key][0] for row in levels]
             file = destination / (name + ".fbx")
@@ -168,6 +178,10 @@ def build(out, group, cache):
     common.EXPORT = str(out)
     finish.apply(materials)
     finish.write_recipes(out, materials, {})
+    if group == "halle2":
+        import fractures
+
+        common.write_json(out / "wasser.json", fractures.wet_recipe())
     common.write_json(out / (group + ".json"), result)
 
 
