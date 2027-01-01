@@ -1,8 +1,20 @@
 # Übergabe Auftrag Q1: Quest- und Dialogsystem
 
 **Status:** Geschrieben, nicht kompiliert (kein Zugriff auf den Bau-PC).  
-**Branch:** `jam/quests` (enthält Fast-Forward-Stand von `origin/jam/spiel` bis Commit `24ce398`).  
+**Branch:** `jam/quests` (enthält Stand von `origin/jam/spiel` bis Commit `7ca93e4`: `OutpostScene`, `OutpostGate`, `OutpostEvents`, `OutpostSave`, `OutpostSession`).  
 **Hinweis zu `t3_thread_send`:** Die Umgebung von Main war von hier aus nicht verlinkt, daher liegt der vollständige Bericht zusätzlich hier.
+
+## 5. Anbindung an `OutpostSave.*` (Commit `7ca93e4`) & Waffenseele
+
+- **Vollständig angeschlossen über `UOutpostSaveSubsystem::Find(WorldContext)`:**
+  - `SaveQuestProgress(FOutpostQuestProgressSave)` + `SaveWorldPlace(PositionCm, YawDegrees, Zone)` werden **nach jedem erfüllten Ziel** (`CompleteObjective` / `TryCompleteQuest`) ausgelöst — **nicht** bei einzelnen Abschüssen.
+  - `GetQuestProgress()` + `GetWorldPlace()` stellen beim Spielstart (und explizit per `LoadPlayerProgressFromSaveSubsystem`) Quests, parallele H2b-Fortschritte, Teile, Zähler, Tags sowie **Sperren (`AOutpostGate`), Hofzustand (`AOutpostScene`), Szenen-Schalter (`zeichen`, `bolzen`, `uhrlicht`, `glocke`, `bruch`, `uhrfeder`, `luke`) und bewegte Abläufe (`AOutpostEvents`: Luke, Räumer, Uhr, Bodenbruch)** passend zum Fortschritt wieder her.
+  - `SetFlag` / `HasFlag` sichern einmalige Welt-Ereignisse (`Event:luke_oeffnen`, `Event:raeumer_schieben`, `Event:uhr_starten`, `Event:boden_brechen`) gegen doppeltes Auslösen.
+  - `AddWeaponSoul(WeaponId, Delta, false)` zählt die Waffenseele bei Abschüssen hoch (Standard `1`, `The Porter` `25`, `Brutmutter` `100` aus `quests.json`), **ohne** bei jedem Kill auf Platte zu schreiben und **ohne** automatischen Aufstieg (der Spieler löst den Aufstieg per Knopf selbst aus).
+- **Reicht `FOutpostQuestProgressSave`?**
+  - **Ja, für den gesamten Kern inklusive paralleler H2b-Quests, eingesammelter Teile und einmaliger Ereignisse reicht die bestehende Struktur ohne Änderung an `OutpostSave.h` aus** (über `CompletedQuests`, `ActiveQuestId`/`ActiveStageIndex`, `CourtyardState`, `Flags` mit Präfixen `Event:`, `WorldTag:`, `PlayerTag:`, `ObjDone:`, `Part:`, `Prox:` und `Counters` mit `ObjCount:`).
+  - Optionaler Komfort-Wunsch für später (falls `OutpostSave.h` ohnehin erweitert wird): `TArray<FName> ActiveQuestIds` statt einzelner `ActiveQuestId`, um spätere manuell angenommene Nebenquests unabhängig von `autoStart` direkt als Liste zu tragen.
+- **Neuer Test:** `Outpost.Quest.SaveAndWorldRestore` in `OutpostQuestTests.cpp` prüft kein Speichern bei Teil-Abschüssen, Waffenseelen-Zählung ohne Aufstieg, einmalige `HasFlag`/`SetFlag`-Ereignisse, vollständige Wiederherstellung von Sperren/Hofzustand/Uhr/Bodenbruch/Weltort sowie Offline-/Online-Trennung.
 
 ## 1. Neue Dateien
 

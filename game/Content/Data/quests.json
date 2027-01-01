@@ -319,7 +319,8 @@
               "overrideScale": 1.9,
               "overrideSpeed": 360.0,
               "overrideAttackDamage": 28.0,
-              "overrideAttackRange": 280.0
+              "overrideAttackRange": 280.0,
+              "soulValue": 25
             }
           ]
         },
@@ -693,7 +694,8 @@
               "overrideScale": 2.6,
               "overrideSpeed": 320.0,
               "overrideAttackDamage": 32.0,
-              "overrideAttackRange": 340.0
+              "overrideAttackRange": 340.0,
+              "soulValue": 100
             },
             {
               "type": "spawn_enemies",

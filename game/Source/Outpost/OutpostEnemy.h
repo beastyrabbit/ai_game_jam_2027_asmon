@@ -45,6 +45,7 @@ public:
 	void Activate(int32 DefIndex, const FVector& Location);
 	void SetHomeLocation(const FVector& InHomeLocation);
 	void SetQuestEnemyTag(FName InTag) { QuestEnemyTag = InTag; }
+	void SetSoulValue(int32 InSoulValue) { SoulValue = FMath::Max(1, InSoulValue); }
 	void SetWaveGoal(const FVector& InWaveGoal) { WaveGoal = InWaveGoal; bHasWaveGoal = true; }
 	void ApplyStatOverrides(float InHealth, float InScale, float InSpeed, float InAttackDamage, float InAttackRange);
 	void RecordDamageContributor(AOutpostCharacter* Contributor);
@@ -57,6 +58,7 @@ public:
 	bool IsAwake() const { return !State.bDead && State.bAwake; }
 	bool IsInvulnerable() const { return State.bInvulnerable; }
 	FName GetQuestEnemyTag() const { return QuestEnemyTag; }
+	int32 GetSoulValue() const { return SoulValue; }
 	float GetHealth() const { return State.Health; }
 	float GetMaxHealth() const { return OverrideMaxHealth > 0.f ? OverrideMaxHealth : Def().Health; }
 	float GetHealthFraction() const { return GetMaxHealth() > 0.f ? FMath::Clamp(State.Health / GetMaxHealth(), 0.f, 1.f) : 0.f; }
@@ -163,6 +165,7 @@ private:
 
 	// Quest & wave hooks (server-authoritative)
 	FName QuestEnemyTag = NAME_None;
+	int32 SoulValue = 1;
 	bool bHasWaveGoal = false;
 	FVector WaveGoal = FVector::ZeroVector;
 	float OverrideMaxHealth = 0.f;

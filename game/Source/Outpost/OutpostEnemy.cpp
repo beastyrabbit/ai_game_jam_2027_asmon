@@ -260,6 +260,7 @@ void AOutpostEnemy::Activate(int32 DefIndex, const FVector& Location)
 	State.ScaleOverride = 0.f;
 	State.Health = UOutpostData::Get(this).Enemies()[DefIndex].Health;
 	QuestEnemyTag = NAME_None;
+	SoulValue = 1;
 	bHasWaveGoal = false;
 	WaveGoal = FVector::ZeroVector;
 	OverrideMaxHealth = 0.f;

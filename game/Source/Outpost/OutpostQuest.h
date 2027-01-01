@@ -4,6 +4,7 @@
 #include "GameFramework/Actor.h"
 #include "GameplayTagContainer.h"
 #include "OutpostDialog.h"
+#include "OutpostSave.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "OutpostQuest.generated.h"
@@ -73,6 +74,7 @@ struct FOutpostQuestEffectDef
 	float OverrideSpeed = 0.f;
 	float OverrideAttackDamage = 0.f;
 	float OverrideAttackRange = 0.f;
+	int32 SoulValue = 1;
 	FVector GoalLocation = FVector::ZeroVector;
 	bool bHasGoalLocation = false;
 };
@@ -378,7 +380,13 @@ namespace OutpostQuestRules
 	bool ArePrerequisitesMet(const FOutpostQuestDef& Quest, const TSet<FName>& CompletedQuests);
 
 	/** Dispatches named animated world events (luke_oeffnen, raeumer_schieben, uhr_starten, glocke_schlagen, boden_brechen). */
-	void DispatchNamedWorldEvent(UWorld* World, FName EventName, int32 Count);
+	void DispatchNamedWorldEvent(UWorld* World, FName EventName, int32 Count, bool bBypassOnceFlag = false);
+
+	/** Returns true for one-time world events tracked via UOutpostSaveSubsystem::SetFlag/HasFlag. */
+	bool IsOneTimeWorldEvent(FName EventName);
+
+	/** Returns the canonical save flag name for a one-time world event ("Event:<name>"). */
+	FName MakeWorldEventFlagName(FName EventName);
 }
 
 /**
@@ -508,9 +516,22 @@ public:
 	void SetPlayerParty(const FString& PlayerKey, int32 NewPartyId);
 	int32 GetPlayerParty(const FString& PlayerKey) const;
 
-	// --- Pointer-free save/load bridge for OutpostSave.* ---
+	// --- Save/load integration with UOutpostSaveSubsystem (Offline & Online separated by UOutpostSaveSubsystem) ---
 	bool ExportPlayerQuestSave(const FString& PlayerKey, FOutpostPlayerQuestSaveData& OutSave) const;
 	bool ImportPlayerQuestSave(const FOutpostPlayerQuestSaveData& InSave, bool bReapplyWorldState = true);
+
+	/** Serializes PlayerKey's current progress into FOutpostQuestProgressSave and persists it (plus world place) via UOutpostSaveSubsystem. */
+	bool SavePlayerProgressToSaveSubsystem(const FString& PlayerKey);
+
+	/** Restores PlayerKey's progress from UOutpostSaveSubsystem::GetQuestProgress() and synchronizes gates, courtyard, switches, clock and floor breach. */
+	bool LoadPlayerProgressFromSaveSubsystem(const FString& PlayerKey, bool bRestoreWorldPlace = false);
+
+	/** Enables or disables automatic writes to UOutpostSaveSubsystem on objective completion (enabled by default in non-dedicated-server play). */
+	void SetAutoSaveEnabled(bool bInEnabled) { bAutoSaveEnabled = bInEnabled; }
+	bool IsAutoSaveEnabled() const { return bAutoSaveEnabled; }
+
+	/** Returns how many disk saves occurred in this world (for verifying we save per completed objective, not per kill). */
+	int32 GetDiskSaveCount() const { return DiskSaveCount; }
 
 	// --- Gameplay hooks (server authoritative) ---
 	/** Called by AOutpostEnemy on death with all players who contributed damage. */
@@ -650,6 +671,11 @@ private:
 	void SyncReplicatedState();
 	FOutpostReplicatedQuestSummary BuildPlayerSummary(const FPlayerProgress& Progress) const;
 
+	void BuildOutpostQuestProgressSave(const FPlayerProgress& Progress, FOutpostQuestProgressSave& OutSave) const;
+	void ReapplyWorldStateForProgress(const FPlayerProgress& Progress, const TArray<FName>& SavedFlags, uint8 SavedCourtyardState);
+	bool ShouldAutoPersistForPlayer(const FString& PlayerKey) const;
+	FName DetectZoneUnderCharacter(const AOutpostCharacter* Character) const;
+
 	TWeakObjectPtr<AOutpostQuestState> QuestStateActor;
 	FDelegateHandle PostLoginHandle;
 	FDelegateHandle LogoutHandle;
@@ -663,5 +689,9 @@ private:
 	FOutpostReplicatedEndingState ReplicatedEnding;
 	TArray<FOutpostTriggeredWorldEvent> TriggeredWorldEvents;
 	TArray<TWeakObjectPtr<AOutpostEnemy>> ManagedQuestEnemies;
+	FString PrimarySavedPlayerKey;
+	bool bAutoSaveEnabled = true;
+	bool bInitialSaveChecked = false;
+	int32 DiskSaveCount = 0;
 	bool bStateDirty = true;
 };
