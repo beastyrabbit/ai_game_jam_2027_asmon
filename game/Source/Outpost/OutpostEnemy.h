@@ -11,6 +11,7 @@ class AOutpostPlayerState;
 class UCapsuleComponent;
 class UOutpostBossComponent;
 class UOutpostEnemyAnimInstance;
+class UPointLightComponent;
 class USkeletalMesh;
 class USkeletalMeshComponent;
 
@@ -153,6 +154,7 @@ public:
 	/** C9: Client/ListenServer notification invoked when an attack announcement arrives via OutpostAttackSubsystem. */
 	void NotifyClientDataAttackStarted();
 	UCapsuleComponent* GetBoneHitZone(int32 Part) const { return BoneHitZones.IsValidIndex(Part) ? BoneHitZones[Part].Get() : nullptr; }
+	UPointLightComponent* GetCapsulePointLight() const { return CapsulePointLight.Get(); }
 	bool IsRealPartBrokenOrHidden(int32 Part) const;
 	/** Test helper: enables bone hit-zone colliders without requiring imported .uasset files on disk. */
 	void ActivateBoneHitZonesForTest();
@@ -222,6 +224,7 @@ private:
 	void CancelReviveChannel();
 	bool IsActivelyBeingRevived() const;
 	void UpdateShepherdBeamVisual(double Now);
+	void UpdateCapsulePointLight();
 	void SetShooterPhase(EShooterPhase NewPhase, double Now);
 	void GetAttackRangeBounds(float& OutMinRange, float& OutMaxRange) const;
 	void ThinkShooter(AOutpostCharacter* Target, float Distance, const FVector& Forward, bool bHasLos, bool bHasAttackSlot, double Now, float DeltaSeconds);
@@ -253,6 +256,9 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<UStaticMeshComponent> ReviveHoseMesh;
+
+	UPROPERTY()
+	TObjectPtr<UPointLightComponent> CapsulePointLight;
 
 	UPROPERTY()
 	TObjectPtr<UOutpostBossComponent> Boss;
