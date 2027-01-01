@@ -20,6 +20,7 @@
 #include "OutpostInventory.h"
 #include "OutpostLift.h"
 #include "OutpostMovement.h"
+#include "OutpostQuest.h"
 #include "OutpostSession.h"
 #include "OutpostSettings.h"
 #include "OutpostShapes.h"
@@ -1278,10 +1279,15 @@ void AOutpostCharacter::Respawn()
 	ServerLastShot = -100.0;
 	bHasLastDamageOrigin = false;
 	LastDamageOrigin = FVector::ZeroVector;
-	FTransform SafeLiftSpawn;
-	if (AOutpostLift::ResolvePostBossSafeSpawn(GetWorld(), SafeLiftSpawn))
+	FTransform SafeRespawn;
+	if (const UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this);
+		QuestSys && QuestSys->ResolveSafeRespawnTransformForCharacter(this, SafeRespawn))
 	{
-		TeleportTo(SafeLiftSpawn.GetLocation(), SafeLiftSpawn.Rotator(), false, true);
+		TeleportTo(SafeRespawn.GetLocation(), SafeRespawn.Rotator(), false, true);
+	}
+	else if (AOutpostLift::ResolvePostBossSafeSpawnForPlayer(GetWorld(), GetController(), this, SafeRespawn))
+	{
+		TeleportTo(SafeRespawn.GetLocation(), SafeRespawn.Rotator(), false, true);
 	}
 	else
 	{

@@ -1846,7 +1846,7 @@ bool UOutpostInventoryComponent::LoadFromProfile()
 			FString QuarantinePath;
 			Save->QuarantineCorruptFile(Save->GetServerPlayerProfileFilePath(OwnerPlayerId), &QuarantinePath);
 			bCorruptProfileFallback = true;
-			UE_LOG(LogTemp, Error, TEXT("outpost inventory: quarantined corrupt server player profile (%s)"), *ReadErr);
+			UE_LOG(LogTemp, Warning, TEXT("outpost inventory: quarantined corrupt server player profile (%s)"), *ReadErr);
 		}
 		return false;
 	}
@@ -1861,7 +1861,7 @@ bool UOutpostInventoryComponent::LoadFromProfile()
 		FString QuarantinePath;
 		Save->QuarantineCorruptFile(Save->GetProfileFilePath(Save->GetActiveProfile()), &QuarantinePath);
 		bCorruptProfileFallback = true;
-		UE_LOG(LogTemp, Error, TEXT("outpost inventory: quarantined corrupt offline inventory snapshot"));
+		UE_LOG(LogTemp, Warning, TEXT("outpost inventory: quarantined corrupt offline inventory snapshot"));
 		return false;
 	}
 	InventoryChangedEvent.Broadcast(TransactionSeq);

@@ -3,17 +3,22 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "GameFramework/Character.h"
 #include "HAL/FileManager.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/Guid.h"
 #include "Misc/Paths.h"
+#include "OutpostArena.h"
+#include "OutpostCharacter.h"
 #include "OutpostGate.h"
 #include "OutpostGraybox.h"
 #include "OutpostLift.h"
 #include "OutpostMap.h"
+#include "OutpostQuest.h"
 #include "OutpostSave.h"
+#include "Tests/AutomationCommon.h"
 
 namespace
 {
@@ -329,7 +334,9 @@ bool FOutpostLiftTwoGroupsConcurrentIsolationTest::RunTest(const FString&)
 	if (TestNotNull(TEXT("Group 1 player spawned"), PlayerGroup1))
 	{
 		Lift2->ApplyGroupCollisionFilter(PlayerGroup1, 1);
-		if (UStaticMeshComponent* Floor2 = Lift2->GetFloorComponent())
+		UStaticMeshComponent* Floor2 = Lift2->GetFloorComponent();
+		TestNotNull(TEXT("Group 2 cabin floor component exists"), Floor2);
+		if (Floor2)
 		{
 			TestTrue(TEXT("Group 2 cabin floor ignores Group 1 player actor in Porter hall"),
 				Floor2->GetMoveIgnoreActors().Contains(PlayerGroup1));
@@ -338,6 +345,133 @@ bool FOutpostLiftTwoGroupsConcurrentIsolationTest::RunTest(const FString&)
 
 	Rig.Teardown();
 	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostLiftRealWorldRideShaftRecoveryEvictAndPerPlayerTest,
+	"Outpost.Lift.RealWorldRideShaftRecoveryEvictAndPerPlayer",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostLiftRealWorldRideShaftRecoveryEvictAndPerPlayerTest::RunTest(const FString&)
+{
+	FTestConsoleVariable RoomCVar(TEXT("outpost.Room"));
+	RoomCVar.Set(TEXT("graybox"));
+	FTestConsoleVariable EnemiesCVar(TEXT("outpost.Enemies"));
+	EnemiesCVar.Set(TEXT("-1"));
+
+	// Real game-world startup sequence (AOutpostGameMode -> AOutpostArena -> AOutpostLift -> SpawnAllGates -> ReapplyDoorAndGateStates).
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create real game test world"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		WorldWrapper.ForwardErrorMessages(this);
+		return false;
+	}
+	if (!TestTrue(TEXT("BeginPlay in real game test world"), WorldWrapper.BeginPlayInTestWorld()))
+	{
+		WorldWrapper.ForwardErrorMessages(this);
+		return false;
+	}
+	WorldWrapper.TickTestWorld(0.05f);
+
+	UWorld* World = WorldWrapper.GetTestWorld();
+	AOutpostLift* Lift = AOutpostLift::FindLift(World, 0);
+	if (!TestNotNull(TEXT("Shared lift spawned by AOutpostArena"), Lift))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+
+	// Mandatory floor checks: named default subobject, mesh assigned, net-stable for FBasedMovementInfo.
+	UStaticMeshComponent* Floor = Lift->GetFloorComponent();
+	TestNotNull(TEXT("LiftFloor component exists"), Floor);
+	if (Floor)
+	{
+		TestNotNull(TEXT("LiftFloor has StaticMesh assigned"), Floor->GetStaticMesh());
+		TestTrue(TEXT("LiftFloor is name-stable for networking"), Floor->IsNameStableForNetworking());
+		TestEqual(TEXT("LiftFloor is Movable"), static_cast<uint8>(Floor->Mobility.GetValue()), static_cast<uint8>(EComponentMobility::Movable));
+	}
+
+	// Verify mid-shaft save position (Z = -600, previously missed by Z < -1200!) is detected as inside shaft -> safe top exit!
+	const TArray<FVector>& Path = Lift->GetPath();
+	TestTrue(TEXT("Mid-shaft Z=-600 detected as in shaft/nest"),
+		OutpostLiftRules::IsPointInLiftShaftOrNest(Path, FVector(800.f, 3500.f, -600.f)));
+	TestTrue(TEXT("Horizontal shaft Z=-600 detected as in shaft/nest"),
+		OutpostLiftRules::IsPointInLiftShaftOrNest(Path, FVector(-2000.f, 3500.f, -600.f)));
+	TestFalse(TEXT("Porter hall north of porter_sperre is safely outside shaft"),
+		OutpostLiftRules::IsPointInLiftShaftOrNest(Path, OutpostLiftRules::ResolveSafeTopExitPosition(Path.Last())));
+
+	// Activate lift after boss dead -> bottom doors & nest_sperre open, static nest_einstieg suppressed!
+	Lift->ActivateAfterBossDead(World->GetTimeSeconds());
+	WorldWrapper.TickTestWorld(0.05f);
+	TestTrue(TEXT("Bottom doors open after activation"), Lift->AreBottomDoorsOpen());
+	if (const AOutpostGate* NestSperre = AOutpostGate::FindGate(World, TEXT("nest_sperre")))
+	{
+		TestTrue(TEXT("nest_sperre gate opened"), NestSperre->IsOpen());
+	}
+
+	// Real ride test: place an AOutpostCharacter onto the cabin floor and advance real WorldWrapper ticks!
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	const FVector BottomPos = Path[0];
+	AOutpostCharacter* Rider = World->SpawnActor<AOutpostCharacter>(BottomPos + FVector(0.f, 0.f, 100.f), FRotator::ZeroRotator, Params);
+	if (TestNotNull(TEXT("Rider AOutpostCharacter spawned"), Rider))
+	{
+		// Settle character onto LiftFloor with real physics ticks.
+		for (int32 i = 0; i < 6; ++i)
+		{
+			WorldWrapper.TickTestWorld(0.05f);
+		}
+		const float StartRiderZ = static_cast<float>(Rider->GetActorLocation().Z);
+		TestTrue(TEXT("StartTripUp succeeds with clear doorway"), Lift->StartTripUp(World->GetTimeSeconds()));
+		TestEqual(TEXT("Lift entered MovingUp"), static_cast<uint8>(Lift->GetPhase()), static_cast<uint8>(EOutpostLiftPhase::MovingUp));
+
+		// Tick 4 seconds of real world simulation (cabin climbs upward along segment 0->1).
+		for (int32 i = 0; i < 80; ++i)
+		{
+			WorldWrapper.TickTestWorld(0.05f);
+		}
+		const float MidRiderZ = static_cast<float>(Rider->GetActorLocation().Z);
+		const float MidCabinZ = static_cast<float>(Lift->GetActorLocation().Z);
+		TestTrue(
+			FString::Printf(TEXT("Rider rode upward with moving cabin (StartZ=%.0f MidRiderZ=%.0f MidCabinZ=%.0f)"), StartRiderZ, MidRiderZ, MidCabinZ),
+			MidRiderZ > StartRiderZ + 300.f && MidRiderZ >= MidCabinZ - 40.f);
+
+		// Finish trip to top and verify 8-second AFK idle eviction + automatic return down!
+		for (int32 i = 0; i < 260 && Lift->GetPhase() == EOutpostLiftPhase::MovingUp; ++i)
+		{
+			WorldWrapper.TickTestWorld(0.05f);
+		}
+		TestEqual(TEXT("Lift reached ArrivedAtTop via real ticks"), static_cast<uint8>(Lift->GetPhase()), static_cast<uint8>(EOutpostLiftPhase::ArrivedAtTop));
+
+		// Keep Rider standing inside cabin for > 8 s -> must be gently evicted into Porter hall, then cabin returns down automatically!
+		Lift->RegisterGroupMember(Rider);
+		for (int32 i = 0; i < 190; ++i) // 9.5 s
+		{
+			WorldWrapper.TickTestWorld(0.05f);
+		}
+		TestFalse(TEXT("Idle rider evicted out of cabin after 8 s"),
+			OutpostLiftRules::IsPointInsideCabin(Lift->GetActorLocation(), Rider->GetActorLocation()));
+
+		for (int32 i = 0; i < 60 && Lift->GetPhase() == EOutpostLiftPhase::ArrivedAtTop; ++i) // up to 3 s grace
+		{
+			WorldWrapper.TickTestWorld(0.05f);
+		}
+		TestEqual(TEXT("Empty cabin automatically returned down even with no explicit straggler"),
+			static_cast<uint8>(Lift->GetPhase()), static_cast<uint8>(EOutpostLiftPhase::ReturningDown));
+	}
+
+	// Per-player boss progress check: Player B without h8_down_into_nest MUST NOT get post-boss teleport even when lift is unlocked!
+	if (UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World))
+	{
+		QuestSys->RegisterOrRestorePlayer(TEXT("player_no_boss"));
+		FTransform UnusedTransform;
+		TestFalse(TEXT("Player without Brood Mother kill does NOT get post-boss teleport"),
+			AOutpostLift::ResolvePostBossSafeSpawnForPlayerKey(World, TEXT("player_no_boss"), UnusedTransform, 0));
+	}
+
+	WorldWrapper.DestroyTestWorld(false);
+	WorldWrapper.ForwardErrorMessages(this);
+	return !HasAnyErrors();
 }
 
 #endif

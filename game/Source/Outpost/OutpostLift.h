@@ -5,6 +5,8 @@
 #include "OutpostLift.generated.h"
 
 class ACharacter;
+class AController;
+class AOutpostCharacter;
 class APawn;
 class UStaticMeshComponent;
 
@@ -58,6 +60,12 @@ namespace OutpostLiftRules
 	/** True when PointCm is in the lower nest level below the shaft (used for straggler detection). */
 	bool IsPointInLowerNest(const FVector& PointCm);
 
+	/** True when PointCm lies in the lower nest OR anywhere inside the elevator shaft / cabin along Path (before exiting past porter_sperre). */
+	bool IsPointInLiftShaftOrNest(const TArray<FVector>& Path, const FVector& PointCm);
+
+	/** True when PointCm is in the lower nest near the bottom elevator boarding station. */
+	bool IsPointNearBottomStation(const FVector& BottomCabinOriginCm, const FVector& PointCm);
+
 	/** Group isolation rule: cabins of another group never block players (including in the Porter hall). */
 	bool ShouldCabinBlockGroup(int32 CabinGroupId, int32 PlayerGroupId);
 
@@ -80,6 +88,7 @@ public:
 	static constexpr float DefaultTravelDurationSeconds = 16.0f;
 	static constexpr float DefaultAllBoardedDelaySeconds = 1.0f;
 	static constexpr float DefaultBoardingTimeoutSeconds = 10.0f;
+	static constexpr float DefaultTopIdleEvictSeconds = 8.0f;
 	static constexpr float DefaultReturnGraceSeconds = 2.0f;
 
 	AOutpostLift();
@@ -145,8 +154,14 @@ public:
 	static AOutpostLift* FindLift(UWorld* World, int32 GroupId = 0);
 	static AOutpostLift* SpawnGroupLift(UWorld* World, int32 GroupId);
 	static bool TriggerBroodmotherDead(UWorld* World, int32 GroupId = 0);
-	/** Resolves a safe post-boss arrival transform (used on reload/reconnect/respawn so nobody can ever get stuck in the nest). */
+	/** Resolves a safe post-boss arrival transform (used in standalone fallback without per-player key). */
 	static bool ResolvePostBossSafeSpawn(UWorld* World, FTransform& OutTransform, int32 GroupId = 0);
+	/** Per-player post-boss recovery: only returns true if THIS player personally defeated Brood Mother. */
+	static bool ResolvePostBossSafeSpawnForPlayer(UWorld* World, const AController* Controller, const AOutpostCharacter* Character, FTransform& OutTransform, int32 GroupId = 0);
+	static bool ResolvePostBossSafeSpawnForPlayerKey(UWorld* World, const FString& PlayerKey, FTransform& OutTransform, int32 GroupId = 0);
+	/** Returns true if THIS player has personally defeated Brood Mother (or solo offline save has broodmother_dead). */
+	static bool HasPlayerDefeatedBroodmother(const UWorld* World, const AController* Controller, const AOutpostCharacter* Character);
+	static bool HasPlayerDefeatedBroodmotherByKey(const UWorld* World, const FString& PlayerKey);
 
 private:
 	UFUNCTION()
@@ -157,7 +172,10 @@ private:
 	void ApplyDoorStates(bool bBottomOpen, bool bTopOpen);
 	void UpdateFloorZoneTag(FName NewZone);
 	void BoardCompanionsIntoCabin();
-	void PushActorsClearOfCabinDoors(bool bClosingBottomDoor);
+	/** Attempts to clear pawns out of the closing doorway; returns false if any pawn could not be safely moved. */
+	bool PushActorsClearOfCabinDoors(bool bClosingBottomDoor);
+	void EvictIdleRidersIntoPorterHall(const TArray<APawn*>& Players);
+	bool HasPlayerLiftAccess(const APawn* Pawn) const;
 	void CollectGroupPlayers(TArray<APawn*>& OutLivingPlayers) const;
 	bool HasAnyRiderInsideCabin(const TArray<APawn*>& Players) const;
 	bool AreAllPlayersInsideCabin(const TArray<APawn*>& Players) const;
@@ -193,6 +211,7 @@ private:
 
 	float BoardingWaitElapsed = 0.f;
 	float AllBoardedElapsed = 0.f;
+	float TopIdleEvictElapsed = 0.f;
 	float ReturnGraceElapsed = 0.f;
 
 	FOnOutpostLiftArrivedAtFloor ArrivedAtFloorEvent;

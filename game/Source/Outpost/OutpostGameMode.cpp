@@ -749,9 +749,28 @@ FTransform AOutpostGameMode::GrayboxSpawnTransform(int32 Slot) const
 				Save->SetActiveProfile(EOutpostProfileMode::Offline);
 			}
 			const FOutpostWorldPlaceSave& SavedPlace = Save->GetWorldPlace();
+			const AOutpostLift* Lift = AOutpostLift::FindLift(GetWorld(), 0);
+			const TArray<FVector> DefaultPath = {
+				FVector(800.f, 1800.f, -2600.f),
+				FVector(800.f, 3500.f, -600.f),
+				FVector(-4600.f, 3500.f, -600.f),
+				FVector(-4600.f, 2000.f, 0.f),
+			};
+			const TArray<FVector>& LiftPath = (Lift && !Lift->GetPath().IsEmpty()) ? Lift->GetPath() : DefaultPath;
+			const bool bSavedInShaftOrNest = SavedPlace.bHasSavedPosition
+				&& OutpostLiftRules::IsPointInLiftShaftOrNest(LiftPath, SavedPlace.PositionCm);
+			const bool bSavedMidShaft = bSavedInShaftOrNest && !OutpostLiftRules::IsPointInLowerNest(SavedPlace.PositionCm);
+
+			// Saving mid-ride inside the shaft ALWAYS resumes safely at the top exit in raum5_porter so players never fall into empty shaft space.
+			if (bSavedMidShaft)
+			{
+				return Lift
+					? Lift->GetSafeTopExitTransform()
+					: FTransform(FRotator(0.f, -90.f, 0.f), OutpostLiftRules::ResolveSafeTopExitPosition(LiftPath.Last()));
+			}
 			FTransform SafePostBoss;
 			if (AOutpostLift::ResolvePostBossSafeSpawn(GetWorld(), SafePostBoss)
-				&& (!SavedPlace.bHasSavedPosition || OutpostLiftRules::IsPointInLowerNest(SavedPlace.PositionCm)))
+				&& (!SavedPlace.bHasSavedPosition || bSavedInShaftOrNest))
 			{
 				return SafePostBoss;
 			}
