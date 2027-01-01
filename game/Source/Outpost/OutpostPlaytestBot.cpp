@@ -36,6 +36,7 @@
 #include "OutpostLift.h"
 #include "OutpostMenu.h"
 #include "OutpostQuest.h"
+#include "OutpostRescue.h"
 #include "OutpostSave.h"
 #include "OutpostSession.h"
 #include "OutpostSettings.h"
@@ -2248,11 +2249,28 @@ void FOutpostPlaytestBot::Tick(UWorld* World, float DeltaSeconds)
 		return;
 	}
 
-	// 2. Dead: wait cleanly for real respawn while releasing all inputs
+	// 2. Downed (I6b rescue drone): request the drone, engage autopilot and administer serum once in range
+	//    so the playtest bot returns to the fight cleanly on its own!
 	if (!Char->IsAlive())
 	{
 		bPrimaryKnownDry = false;
 		InputDriver.ReleaseAll(Router->GetCore());
+		if (Char->IsDowned())
+		{
+			FOutpostDeathUiState RescueUi;
+			if (Char->BuildDeathUiState(RescueUi))
+			{
+				if (RescueUi.Phase == EOutpostDeathUiPhase::Downed)
+				{
+					Char->ServerRequestSendDrone();
+				}
+				else if (RescueUi.Phase == EOutpostDeathUiPhase::DroneFlight && !RescueUi.bAutopilotActive)
+				{
+					Char->ServerToggleDroneAutopilot();
+				}
+				Char->ServerSetDroneSerumHold(RescueUi.bDroneInSerumRange);
+			}
+		}
 		return;
 	}
 
