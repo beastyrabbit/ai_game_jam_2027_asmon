@@ -1,0 +1,396 @@
+{
+ "wege": [
+  {
+   "weg": "unten",
+   "von": "Vorplatz",
+   "nach": "1 Eingangshalle",
+   "begehbar": true,
+   "meter": 47.2,
+   "sekunden": 9.1,
+   "kleinste_hoehe": 8.0,
+   "stelle_hoehe": [
+    -36.8,
+    62.0,
+    -0.0
+   ]
+  },
+  {
+   "weg": "unten",
+   "von": "1 Eingangshalle",
+   "nach": "2 Licht",
+   "begehbar": true,
+   "meter": 20.0,
+   "sekunden": 3.8,
+   "kleinste_hoehe": 4.6,
+   "stelle_hoehe": [
+    -32.0,
+    38.0,
+    0.0
+   ]
+  },
+  {
+   "weg": "unten",
+   "von": "2 Licht",
+   "nach": "3 Gang",
+   "begehbar": true,
+   "meter": 38.0,
+   "sekunden": 7.3,
+   "kleinste_hoehe": 4.5,
+   "stelle_hoehe": [
+    -10.0,
+    38.0,
+    0.0
+   ]
+  },
+  {
+   "weg": "unten",
+   "von": "3 Gang",
+   "nach": "4 Innenhof",
+   "begehbar": true,
+   "meter": 22.7,
+   "sekunden": 4.4,
+   "kleinste_hoehe": 4.5,
+   "stelle_hoehe": [
+    11.8,
+    20.0,
+    0.0
+   ]
+  },
+  {
+   "weg": "unten",
+   "von": "4 Innenhof",
+   "nach": "Ausgang Hof",
+   "begehbar": true,
+   "meter": 40.9,
+   "sekunden": 7.9,
+   "kleinste_hoehe": 5.4,
+   "stelle_hoehe": [
+    -18.0,
+    2.5,
+    0.0
+   ]
+  },
+  {
+   "weg": "unten",
+   "von": "Ausgang Hof",
+   "nach": "5 Porter",
+   "begehbar": true,
+   "meter": 14.0,
+   "sekunden": 2.7,
+   "kleinste_hoehe": 4.6,
+   "stelle_hoehe": [
+    -30.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "weg": "unten",
+   "von": "5 Porter",
+   "nach": "6 Quartier",
+   "begehbar": true,
+   "meter": 34.0,
+   "sekunden": 6.5,
+   "kleinste_hoehe": 4.6,
+   "stelle_hoehe": [
+    -65.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "weg": "unten",
+   "von": "6 Quartier",
+   "nach": "Rückweg in Halle 1",
+   "begehbar": true,
+   "meter": 52.6,
+   "sekunden": 10.1,
+   "kleinste_hoehe": 4.6,
+   "stelle_hoehe": [
+    -68.0,
+    13.0,
+    0.0
+   ]
+  },
+  {
+   "weg": "oben",
+   "von": "3 Gang",
+   "nach": "Galerie",
+   "begehbar": true,
+   "meter": 32.7,
+   "sekunden": 6.3,
+   "kleinste_hoehe": 4.34,
+   "stelle_hoehe": [
+    7.5,
+    35.0,
+    0.2
+   ]
+  },
+  {
+   "weg": "oben",
+   "von": "Galerie",
+   "nach": "Treppe oben",
+   "begehbar": true,
+   "meter": 36.7,
+   "sekunden": 7.1,
+   "kleinste_hoehe": 99,
+   "stelle_hoehe": [
+    -17.8,
+    3.0,
+    6.0
+   ]
+  },
+  {
+   "weg": "oben",
+   "von": "Treppe oben",
+   "nach": "Treppe unten",
+   "begehbar": true,
+   "meter": 17.1,
+   "sekunden": 3.3,
+   "kleinste_hoehe": 99,
+   "stelle_hoehe": [
+    -14.5,
+    -3.0,
+    5.4
+   ]
+  },
+  {
+   "weg": "oben",
+   "von": "Treppe unten",
+   "nach": "Ausgang Hof",
+   "begehbar": true,
+   "meter": 23.1,
+   "sekunden": 4.4,
+   "kleinste_hoehe": 5.4,
+   "stelle_hoehe": [
+    -21.8,
+    -0.5,
+    0.0
+   ]
+  },
+  {
+   "weg": "nest",
+   "von": "5 Porter",
+   "nach": "Schleuse",
+   "begehbar": true,
+   "meter": 25.4,
+   "sekunden": 4.9,
+   "kleinste_hoehe": 4.6,
+   "stelle_hoehe": [
+    -60.0,
+    0.0,
+    -6.0
+   ]
+  },
+  {
+   "weg": "nest",
+   "von": "Schleuse",
+   "nach": "Schacht oben",
+   "begehbar": true,
+   "meter": 11.0,
+   "sekunden": 2.1,
+   "kleinste_hoehe": 4.6,
+   "stelle_hoehe": [
+    -70.0,
+    0.0,
+    -6.0
+   ]
+  },
+  {
+   "weg": "nest",
+   "von": "Schacht oben",
+   "nach": "Wandbild",
+   "begehbar": true,
+   "meter": 79.2,
+   "sekunden": 15.2,
+   "kleinste_hoehe": 4.88,
+   "stelle_hoehe": [
+    -70.5,
+    -17.8,
+    -25.9
+   ]
+  },
+  {
+   "weg": "nest",
+   "von": "Wandbild",
+   "nach": "Höhle",
+   "begehbar": true,
+   "meter": 20.0,
+   "sekunden": 3.8,
+   "kleinste_hoehe": 6.0,
+   "stelle_hoehe": [
+    -60.0,
+    -18.0,
+    -26.0
+   ]
+  },
+  {
+   "weg": "nest",
+   "von": "Höhle",
+   "nach": "Letzte Eier",
+   "begehbar": true,
+   "meter": 43.1,
+   "sekunden": 8.3,
+   "kleinste_hoehe": 5.0,
+   "stelle_hoehe": [
+    -2.0,
+    -19.0,
+    -26.0
+   ]
+  }
+ ],
+ "sicht": [
+  {
+   "linie": "Halle 1, Nordtor sieht Tür zu Raum 2",
+   "frei": true
+  },
+  {
+   "linie": "Hof, Eingang unten sieht Ausgang",
+   "frei": true
+  },
+  {
+   "linie": "Hof, Eingang unten sieht Treppenfuß",
+   "frei": true
+  },
+  {
+   "linie": "Hof, Galerie sieht Ausgang",
+   "frei": true
+  },
+  {
+   "linie": "Porter, Eingang sieht letztes Tor",
+   "frei": true
+  },
+  {
+   "linie": "Höhle, Schwelle sieht Deckenmitte",
+   "frei": true
+  },
+  {
+   "linie": "Höhle, Mitte sieht Eier 45",
+   "frei": true
+  },
+  {
+   "linie": "Höhle, Mitte sieht Eier 135",
+   "frei": true
+  },
+  {
+   "linie": "Höhle, Mitte sieht Eier 225",
+   "frei": true
+  },
+  {
+   "linie": "Höhle, Mitte sieht Eier 315",
+   "frei": true
+  }
+ ],
+ "tore": [
+  {
+   "ort": "Halle 1 links",
+   "breite": 10.0,
+   "hoehe": 18.0,
+   "ok": true
+  },
+  {
+   "ort": "Halle 1 rechts",
+   "breite": 10.0,
+   "hoehe": 99,
+   "ok": true
+  },
+  {
+   "ort": "1 nach 2",
+   "breite": 5.0,
+   "hoehe": 4.6,
+   "ok": true
+  },
+  {
+   "ort": "2 nach 3",
+   "breite": 5.0,
+   "hoehe": 4.5,
+   "ok": true
+  },
+  {
+   "ort": "Gang",
+   "breite": 5.0,
+   "hoehe": 4.5,
+   "ok": true
+  },
+  {
+   "ort": "Gang Ende",
+   "breite": 5.71,
+   "hoehe": 4.5,
+   "ok": true
+  },
+  {
+   "ort": "Durchgang unten",
+   "breite": 5.0,
+   "hoehe": 4.5,
+   "ok": true
+  },
+  {
+   "ort": "Aufgang",
+   "breite": 5.02,
+   "hoehe": 4.68,
+   "ok": true
+  },
+  {
+   "ort": "Galerie Ost",
+   "breite": 16.84,
+   "hoehe": 99,
+   "ok": true
+  },
+  {
+   "ort": "Galerie Nord",
+   "breite": 10.79,
+   "hoehe": 99,
+   "ok": true
+  },
+  {
+   "ort": "Treppe",
+   "breite": 9.31,
+   "hoehe": 99,
+   "ok": true
+  },
+  {
+   "ort": "Hof zum Porter",
+   "breite": 5.0,
+   "hoehe": 4.6,
+   "ok": true
+  },
+  {
+   "ort": "Letzte Tür",
+   "breite": 5.0,
+   "hoehe": 4.6,
+   "ok": true
+  },
+  {
+   "ort": "Rückweg",
+   "breite": 5.0,
+   "hoehe": 4.6,
+   "ok": true
+  },
+  {
+   "ort": "Schleuse oben",
+   "breite": 4.5,
+   "hoehe": 4.6,
+   "ok": true
+  },
+  {
+   "ort": "Schleuse unten",
+   "breite": 4.5,
+   "hoehe": 4.6,
+   "ok": true
+  },
+  {
+   "ort": "Schacht",
+   "breite": 6.02,
+   "hoehe": 5.0,
+   "ok": true
+  },
+  {
+   "ort": "Wandbild",
+   "breite": 5.85,
+   "hoehe": 6.0,
+   "ok": true
+  }
+ ],
+ "loecher": [],
+ "alles_ok": true
+}

@@ -1,0 +1,185 @@
+{
+ "summe": {
+  "dateien": 35,
+  "dreiecke": 7428,
+  "kollisionsformen": 619,
+  "bytes": 1877572
+ },
+ "teile": {
+  "SM_Grau_vorplatz": {
+   "dreiecke": 12,
+   "kollisionsformen": 1,
+   "bytes": 17244
+  },
+  "SM_Grau_raum1_eingangshalle": {
+   "dreiecke": 204,
+   "kollisionsformen": 17,
+   "bytes": 51676
+  },
+  "SM_Grau_raum1_eingangshalle_decke": {
+   "dreiecke": 36,
+   "kollisionsformen": 3,
+   "bytes": 21292
+  },
+  "SM_Grau_raum2_licht": {
+   "dreiecke": 156,
+   "kollisionsformen": 13,
+   "bytes": 43532
+  },
+  "SM_Grau_raum2_licht_decke": {
+   "dreiecke": 12,
+   "kollisionsformen": 1,
+   "bytes": 17260
+  },
+  "SM_Grau_raum3_gang": {
+   "dreiecke": 360,
+   "kollisionsformen": 30,
+   "bytes": 76108
+  },
+  "SM_Grau_raum3_gang_decke": {
+   "dreiecke": 60,
+   "kollisionsformen": 5,
+   "bytes": 25212
+  },
+  "SM_Grau_raum4a_aufgang": {
+   "dreiecke": 60,
+   "kollisionsformen": 5,
+   "bytes": 28524
+  },
+  "SM_Grau_raum4b_durchgang": {
+   "dreiecke": 36,
+   "kollisionsformen": 3,
+   "bytes": 22828
+  },
+  "SM_Grau_raum4b_durchgang_decke": {
+   "dreiecke": 12,
+   "kollisionsformen": 1,
+   "bytes": 17436
+  },
+  "SM_Grau_raum4a_aufgang_decke": {
+   "dreiecke": 24,
+   "kollisionsformen": 2,
+   "bytes": 19692
+  },
+  "SM_Grau_raum4_innenhof": {
+   "dreiecke": 2232,
+   "kollisionsformen": 186,
+   "bytes": 416252
+  },
+  "SM_Grau_sperre_osttor": {
+   "dreiecke": 12,
+   "kollisionsformen": 1,
+   "bytes": 17292
+  },
+  "SM_Grau_raum4_innenhof_decke": {
+   "dreiecke": 36,
+   "kollisionsformen": 3,
+   "bytes": 21468
+  },
+  "SM_Grau_sperre_suedtor": {
+   "dreiecke": 12,
+   "kollisionsformen": 1,
+   "bytes": 17276
+  },
+  "SM_Grau_raum5_porter": {
+   "dreiecke": 372,
+   "kollisionsformen": 31,
+   "bytes": 81100
+  },
+  "SM_Grau_raum5_porter_decke": {
+   "dreiecke": 24,
+   "kollisionsformen": 2,
+   "bytes": 19212
+  },
+  "SM_Grau_bodenplatte_porter": {
+   "dreiecke": 12,
+   "kollisionsformen": 1,
+   "bytes": 17260
+  },
+  "SM_Grau_raum6_quartier": {
+   "dreiecke": 144,
+   "kollisionsformen": 12,
+   "bytes": 40380
+  },
+  "SM_Grau_raum6_quartier_decke": {
+   "dreiecke": 24,
+   "kollisionsformen": 2,
+   "bytes": 19244
+  },
+  "SM_Grau_letzte_tuer": {
+   "dreiecke": 12,
+   "kollisionsformen": 1,
+   "bytes": 17260
+  },
+  "SM_Grau_rueckweg": {
+   "dreiecke": 36,
+   "kollisionsformen": 3,
+   "bytes": 22844
+  },
+  "SM_Grau_rueckweg_decke": {
+   "dreiecke": 12,
+   "kollisionsformen": 1,
+   "bytes": 17420
+  },
+  "SM_Grau_tuer_rueckweg": {
+   "dreiecke": 12,
+   "kollisionsformen": 1,
+   "bytes": 17260
+  },
+  "SM_Grau_nest1_schleuse": {
+   "dreiecke": 132,
+   "kollisionsformen": 11,
+   "bytes": 39532
+  },
+  "SM_Grau_nest1_schleuse_decke": {
+   "dreiecke": 12,
+   "kollisionsformen": 1,
+   "bytes": 17292
+  },
+  "SM_Grau_schleusentor_oben": {
+   "dreiecke": 12,
+   "kollisionsformen": 1,
+   "bytes": 17276
+  },
+  "SM_Grau_schleusentor_unten": {
+   "dreiecke": 12,
+   "kollisionsformen": 1,
+   "bytes": 17276
+  },
+  "SM_Grau_nest2_wurzelschacht": {
+   "dreiecke": 1944,
+   "kollisionsformen": 162,
+   "bytes": 368844
+  },
+  "SM_Grau_nest2_wurzelschacht_decke": {
+   "dreiecke": 648,
+   "kollisionsformen": 54,
+   "bytes": 137932
+  },
+  "SM_Grau_nest5_wandbild": {
+   "dreiecke": 48,
+   "kollisionsformen": 4,
+   "bytes": 24428
+  },
+  "SM_Grau_nest5_wandbild_decke": {
+   "dreiecke": 12,
+   "kollisionsformen": 1,
+   "bytes": 17276
+  },
+  "SM_Grau_wandbild": {
+   "dreiecke": 12,
+   "kollisionsformen": 1,
+   "bytes": 17260
+  },
+  "SM_Grau_nest6_hoehle": {
+   "dreiecke": 444,
+   "kollisionsformen": 37,
+   "bytes": 95532
+  },
+  "SM_Grau_nest6_hoehle_decke": {
+   "dreiecke": 240,
+   "kollisionsformen": 20,
+   "bytes": 59852
+  }
+ }
+}
