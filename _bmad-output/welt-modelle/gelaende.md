@@ -1,6 +1,6 @@
 # Kerngebiet von The Lenience
 
-[Höhenabfrage](../../art-source/world/terrain.py) und [sechs Karten](../../art-source/export/world/terrain/) zusammen übernehmen. Die PNG-Dateien über Git LFS laden. Die Abfrage läuft mit reinem Python auch in Blender. Eingabe in Metern nach Osten und Norden. Die Grenzen sind −220 bis +220 und −520 bis +320, jeweils einschließlich. Außerhalb meldet die Abfrage einen Fehler.
+[Höhenabfrage](../../art-source/world/terrain.py) und [sieben Karten](../../art-source/export/world/terrain/) zusammen übernehmen. Die PNG-Dateien über Git LFS laden. Die Abfrage läuft mit reinem Python auch in Blender. Eingabe in Metern nach Osten und Norden. Die Grenzen sind −220 bis +220 und −520 bis +320, jeweils einschließlich. Außerhalb meldet die Abfrage einen Fehler.
 
 ```python
 import terrain
@@ -20,11 +20,17 @@ Die langen Wege enden für diesen Ausschnitt wie in der Waldprobe bei (−171, 2
 
 [Zwei Sonnen](pruefbilder/hoch-gelaende-abend.webp) · [Nacht mit den drei Fernzielen](pruefbilder/hoch-gelaende-nacht.webp)
 
-Beide Blender-Aufnahmen zeigen das Gelände aus den FBX-Dateien, die südlichen 380 Einträge von kern-hain.json mit neuen Fußhöhen, den toten Baum, die Dachbrüstung und den alten Fernhorizont. Für die Standprobe bleiben Spares Rüstungen auf den Gesprächsmarken. Das Bodenmaterial stammt aus der gemeinsamen Sumpfprobe f44feaf2. Deren dichtes Unterholz gehört nur zum 40-m-Versuch und ist hier nicht verteilt. Die Aufnahmen zeigen das Gelände von der Terrasse, ohne die restlichen Gebäude des Postens. Dunst und Abendhimmel dienen der Bildprobe.
+Beide Blender-Aufnahmen zeigen das Gelände aus den FBX-Dateien, die südlichen 380 Einträge von kern-hain.json mit neuen Fußhöhen, den toten Baum, die Dachbrüstung und den alten Fernhorizont. Für die Standprobe bleiben Spares Rüstungen auf den Gesprächsmarken. Das Bodenmaterial stammt aus der gemeinsamen Sumpfprobe f44feaf2 mit der abgestimmten Überarbeitung von silt.py (Git-Objekt d8215457d692dd678db5f2ae35166791018f674d). Deren dichtes Unterholz gehört nur zum 40-m-Versuch und ist hier nicht verteilt. Die Aufnahmen zeigen das Gelände von der Terrasse, ohne die restlichen Gebäude des Postens. Dunst und Abendhimmel dienen der Bildprobe.
+
+## Trockene Kuppen und Ufer
+
+[soil.py](../../art-source/world/soil.py) erzeugt H_Terrain_cover.png aus den Höhen und den bisherigen Masken. Rot misst die Nässe an Ufern und in flachen Senken im Schlamm. Außerhalb der Ufer bleiben Kuppen und Gefälle ab 18 % trocken. Grün steuert bemoosten Stein an den Hängen, Blau die Grasfarbe. Die Grasflächen sind Teil des Materials. Die Geometrie bleibt gleich.
+
+[cover.hlsl](../../art-source/export/world/terrain/cover.hlsl) als Custom Node hinter die Bodenmischung setzen. Soil ist die lineare Farbe von silt(True), Cover die neue Karte auf UV0. Stone kommt aus Stone_C, Moss aus dem Pflanzenpaket. Bank ist die Ufermaske. Grain und Blade sind Rauschwerte mit 340 und 39 cm Abstand. Rückgabe ist die Grundfarbe. Die drei zusätzlichen Ausgänge Roughness, Specular und Coat direkt verbinden. Die Rauheit steigt von 0,54 im Nassen auf 0,93 im Trockenen, die Deckschicht beträgt höchstens 0,18 am Ufer. Die Ausgänge ersetzen die Werte von silt. Als Fragmentfunktion mit glslangValidator geprüft. Die Bilder stammen aus der entsprechenden Blender-Mischung.
 
 ## Einbau neben dem Außenbau
 
-- [31 Modelle und Positionen](../../art-source/export/world/terrain/szene.json) mit dem Weltimport laden. Im Eintrag world_assets den Ordner terrain bei kits und textureDirs aufnehmen. Einheiten, Achsen und Detailgruppen wie bei landing. Alle sechs PNGs tragen jetzt den Vorsatz H_Terrain_, damit der Lader sie linear liest. Für den Wechsel von der ersten Höhenabfrage auch terrain.py aktualisieren.
+- [31 Modelle und Positionen](../../art-source/export/world/terrain/szene.json) mit dem Weltimport laden. Im Eintrag world_assets den Ordner terrain bei kits und textureDirs aufnehmen. Einheiten, Achsen und Detailgruppen wie bei landing. Alle sieben PNGs tragen jetzt den Vorsatz H_Terrain_, damit der Lader sie linear liest. Für den Wechsel von der ersten Höhenabfrage auch terrain.py aktualisieren.
 - [terrain_install.py](../../art-source/world/terrain_install.py) erzeugt mit dem ersten Argument ein neues Ausgabeverzeichnis. Als zweites Argument kann ein unveränderter Data-Ordner aus dem Spiel dienen. Ohne zweites Argument verwendet es die Quelldaten auf jam/welt. Die drei erzeugten Listen graybox.json, World/landing/szene.json und World/bastion/szene.json ersetzen gemeinsam die bisherigen Laufzeitkopien. Die Geländeinstanzen sind dann schon in landing enthalten. Die ursprünglichen Quelldateien bleiben unverändert.
 - Dabei entfallen die beiden quer stehenden und zwei seitliche Geländer am Ost- und Südausgang. Das westliche Geländer der Zufahrt endet jetzt nördlich von A1 bei Nord 130. Die neue Weggabelung ersetzt dort 219 alte Teile einschließlich Graben und Bäumen. Sie ruht auf der bestehenden Rampenkollision. Die Schalter der Tore, die Zeiger und die Zuordnung der Leuchten bleiben erhalten.
 - **Kollision vor dem Spieltest aktivieren.** Im Unreal-Editor nach dem Import die Funktion enable_collision aus terrain_install.py ausführen. Für die 28 festen Bodenstücke dient das Dreiecksnetz der ersten Stufe als Kollision, auch wenn eine einfachere Stufe sichtbar ist. Die Importprüfung zählt deshalb null zusätzliche konvexe Hüllen. useUCX aktiviert im vorhandenen Szenenlader die Modellkollision. Für die Weggabelung, das Wasser und die Fernberge bleibt sie aus. Die alten Böden des Außenbaus bleiben aktiv. Der freie Schacht im Hof bleibt frei.
@@ -47,13 +53,13 @@ Beide Blender-Aufnahmen zeigen das Gelände aus den FBX-Dateien, die südlichen 
 
 28 Kacheln zu 110 × 120 m mit drei Stufen. Die Außenlinien jeder Stufe sind identisch. 966 m gemeinsame Kante zum Außenbau und 2.560 m äußerer Rand. Alle übrigen Kanten sind paarweise geschlossen. Eine durchgehende Böschung erreicht im geprüften inneren Streifen mindestens 56,61° bei angenommener begehbarer Neigung bis 44°. Die Begrenzung besteht aus Gelände. Sprünge, Rückstoß, Wegsuche der Gegner, Kollision und Sicht mit allen Gebäuden sind noch im Spiel zu prüfen.
 
-31 FBX mit zusammen 7.289.636 Bytes. Alle 31 Modelle wieder in Blender eingelesen. Für jede Kachel und Stufe sind die Punkte und Dreiecke mit dem Erzeuger verglichen. 176.620 / 87.612 / 60.342 Dreiecke einschließlich Wasser und Fernbergen. Mit allen Karten und Listen 7.733.718 Bytes vor dem Packen. Das gesamte Verzeichnis export/world liegt damit bei 121.594.658 Bytes. Das ist die Summe der Quellexporte einschließlich der grauen Räume. Die Größe des Spielpakets und die Bildrate sind offen.
+31 FBX mit zusammen 7.289.636 Bytes. Alle 31 Modelle wieder in Blender eingelesen. Für jede Kachel und Stufe sind die Punkte und Dreiecke mit dem Erzeuger verglichen. 176.620 / 87.612 / 60.342 Dreiecke einschließlich Wasser und Fernbergen. Mit allen Karten und Listen 7.852.010 Bytes vor dem Packen. Das gesamte Verzeichnis export/world liegt damit bei 121.712.950 Bytes. Das ist die Summe der Quellexporte einschließlich der grauen Räume. Die Größe des Spielpakets und die Bildrate sind offen.
 
 Der Test mit import_models.py aus jam/spiel 87240ba6 und einer auf terrain beschränkten Kopie des Weltauftrags meldet ohne Unreal null Abweichungen. Die Zusammenstellung der drei Laufzeitlisten ist sowohl mit den Dateien dieses Stands als auch mit den Daten von jam/spiel 87240ba6 geprüft. Die Dateien in game wurden nicht geändert.
 
 ## Nachbau
 
-Nach ground_map.py die Geometrie mit [build_terrain.py](../../art-source/world/build_terrain.py) über den gemeinsamen Start erzeugen. Das zusätzliche Argument check prüft nur die vorhandenen FBX. Für die Bilder ist PLANT_ART der absolute art-source-Ordner aus jam/pflanzen f44feaf2, SPARE der Ordner mit Spare und seinen drei Texturen und OUT ein vorhandenes Bildverzeichnis.
+Nach ground_map.py zuerst soil.py mit Python ausführen, dann die Geometrie mit [build_terrain.py](../../art-source/world/build_terrain.py) über den gemeinsamen Start erzeugen. Das Argument materials aktualisiert nur die Materialangaben. Das zusätzliche Argument check prüft nur die vorhandenen FBX. Für die Bilder ist PLANT_ART der absolute art-source-Ordner aus jam/pflanzen f44feaf2 mit der oben genannten silt.py, SPARE der Ordner mit Spare und seinen drei Texturen und OUT ein vorhandenes Bildverzeichnis.
 
 ```sh
 art-source/world/reference/run.sh ../build_terrain

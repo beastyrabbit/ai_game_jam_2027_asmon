@@ -1,11 +1,11 @@
 {
  "M_MireGround": {
   "colorLinear": [
-   0.064,
-   0.053,
-   0.029
+   0.038,
+   0.046,
+   0.016
   ],
-  "roughness": 0.89,
+  "roughness": 0.93,
   "metallic": 0,
   "emission": 0
  },

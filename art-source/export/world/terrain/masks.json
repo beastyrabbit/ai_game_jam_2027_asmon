@@ -1,4 +1,5 @@
 {
+ "coverFunction": "cover.hlsl",
  "images": [
   "H_Terrain_mud.png",
   "H_Terrain_moss.png",
@@ -12,10 +13,26 @@
  "floorCm": 164,
  "mossCm": 72,
  "roughnessDryWet": [
-  0.72,
-  0.19
+  0.93,
+  0.54
  ],
- "bankCoat": 0.36,
+ "bankCoat": 0.18,
+ "coverRGB": "H_Terrain_cover.png",
+ "channels": [
+  "wet",
+  "rock",
+  "grass"
+ ],
+ "specularDryWet": [
+  0.065,
+  0.33
+ ],
+ "soilMultiply": [
+  0.64,
+  0.77,
+  0.41
+ ],
+ "rockCm": 340,
  "linearTint": {
   "litter": [
    0.84,
@@ -28,9 +45,9 @@
    0.28
   ],
   "moss": [
-   0.58,
-   0.52,
-   0.27
+   1.05,
+   1.17,
+   0.33
   ],
   "path": [
    0.42,

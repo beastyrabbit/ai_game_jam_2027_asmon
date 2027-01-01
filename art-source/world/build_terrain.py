@@ -12,10 +12,46 @@ from landform import POOLS, fork, mountains, tile, tiles, water
 from terrain import MASKS, ROOT, image_name
 
 MATERIALS = {
-    "M_MireGround": ([0.064, 0.053, 0.029], 0.89),
+    "M_MireGround": ([0.038, 0.046, 0.016], 0.93),
     "M_MireWater": ([0.022, 0.052, 0.059], 0.26),
     "M_MireFoothills": ([0.033, 0.048, 0.067], 0.96),
 }
+
+
+def materials():
+    common.write_json(
+        ROOT / "material.json",
+        {
+            k: {"colorLinear": v, "roughness": r, "metallic": 0, "emission": 0}
+            for k, (v, r) in MATERIALS.items()
+        },
+    )
+    common.write_json(
+        ROOT / "masks.json",
+        {
+            "coverFunction": "cover.hlsl",
+            "images": [image_name(k) for k in MASKS],
+            "sRGB": False,
+            "uv": 0,
+            "address": "clamp",
+            "floorCm": 164,
+            "mossCm": 72,
+            "roughnessDryWet": [0.93, 0.54],
+            "bankCoat": 0.18,
+            "coverRGB": image_name("cover"),
+            "channels": ["wet", "rock", "grass"],
+            "specularDryWet": [0.065, 0.33],
+            "soilMultiply": [0.64, 0.77, 0.41],
+            "rockCm": 340,
+            "linearTint": {
+                "litter": [0.84, 0.63, 0.46],
+                "mud": [0.42, 0.32, 0.28],
+                "moss": [1.05, 1.17, 0.33],
+                "path": [0.42, 0.32, 0.28],
+                "wet": [0.48, 0.55, 0.57],
+            },
+        },
+    )
 
 
 def build():
@@ -102,33 +138,7 @@ def build():
     common.write_json(ROOT / "water.json", bodies)
     common.write_json(ROOT / "szene.json", scene)
     common.write_json(ROOT / "teile.json", scene["instances"])
-    common.write_json(
-        ROOT / "material.json",
-        {
-            k: {"colorLinear": v, "roughness": r, "metallic": 0, "emission": 0}
-            for k, (v, r) in MATERIALS.items()
-        },
-    )
-    common.write_json(
-        ROOT / "masks.json",
-        {
-            "images": [image_name(k) for k in MASKS],
-            "sRGB": False,
-            "uv": 0,
-            "address": "clamp",
-            "floorCm": 164,
-            "mossCm": 72,
-            "roughnessDryWet": [0.72, 0.19],
-            "bankCoat": 0.36,
-            "linearTint": {
-                "litter": [0.84, 0.63, 0.46],
-                "mud": [0.42, 0.32, 0.28],
-                "moss": [0.58, 0.52, 0.27],
-                "path": [0.42, 0.32, 0.28],
-                "wet": [0.48, 0.55, 0.57],
-            },
-        },
-    )
+    materials()
     common.write_json(
         Path(common.NOTES) / "messwerte-terrain.json",
         {"teile": details, "bytes": sum(r["bytes"] for r in details.values())},
@@ -178,6 +188,8 @@ def check():
 
 
 if __name__ == "__main__":
-    if "check" not in sys.argv:
+    if "materials" in sys.argv:
+        materials()
+    elif "check" not in sys.argv:
         build()
     check()

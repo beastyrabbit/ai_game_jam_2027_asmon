@@ -1,5 +1,5 @@
 {
-  "exportBytes": 121594658,
+  "exportBytes": 121712950,
   "kits": {
     "bastion": {
       "bytes": 2312006,
@@ -145,11 +145,12 @@
       ]
     },
     "terrain": {
-      "bytes": 7733718,
+      "bytes": 7852010,
       "files": {
         ".fbx": 7289636,
-        ".png": 396044,
-        ".json": 48038
+        ".png": 513407,
+        ".json": 48257,
+        ".hlsl": 710
       },
       "triangles": [
         176620,

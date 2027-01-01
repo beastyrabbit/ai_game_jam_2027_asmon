@@ -16,6 +16,58 @@ def read(path):
     return json.loads(path.read_text())
 
 
+def cover(env):
+    # Silt supplies the same leaf, soil, moss and relief textures as the woodland.
+    bs = env["bs"]
+    node, mix, tint, mul, remap, setin = (
+        env[k] for k in ("node", "mix", "tint", "mul", "remap", "setin")
+    )
+    control = node("TexImage")
+    control.image = bpy.data.images.load(
+        str(terrain.ROOT / terrain.image_name("cover"))
+    )
+    control.image.colorspace_settings.name = "Non-Color"
+    control.extension = "EXTEND"
+    wet, rock, grass = node("SeparateXYZ", control.outputs[0]).outputs
+    # A film on the banks, none on the dry grass or the bare ridgeline.
+    bank = node("Attribute")
+    bank.attribute_name = "bank"
+    setin(bs, "Coat Weight", mul(0.18, bank.outputs["Fac"]))
+    setin(bs, "Roughness", remap(wet, 0, 1, 0.93, 0.54))
+    setin(bs, "Specular IOR Level", remap(wet, 0, 1, 0.065, 0.33))
+    soil = bs.inputs[0].links[0].from_socket
+    base = tint(soil, (0.64, 0.77, 0.41))
+    grain = env["turbulence"](360)
+    blade = env["turbulence"](39)
+    turf = mix(
+        remap(blade, 0.32, 0.71), (0.022, 0.035, 0.009, 1), (0.116, 0.139, 0.032, 1)
+    )
+    base = mix(grass, base, turf)
+    shale = node("TexImage")
+    shale.image = bpy.data.images.load(
+        str(terrain.ROOT.parent / "beschlaege/Stone_C.png")
+    )
+    shale.projection = "BOX"
+    shale.projection_blend = 0.28
+    setin(shale, 0, env["tile"](340))
+    crag = mix(
+        remap(grain, 0.39, 0.61),
+        tint(shale.outputs[0], (0.27, 0.29, 0.26)),
+        tint(shale.outputs[0], (0.74, 0.67, 0.54)),
+    )
+    moss = tint(env["tex"]("moss", "diff", env["tile"](72)), (0.57, 0.74, 0.19))
+    crag = mix(remap(blade, 0.46, 0.74, 0, 0.72), crag, moss)
+    setin(bs, 0, mix(rock, base, crag))
+    original = bs.inputs["Normal"].links[0].from_socket
+    setin(
+        bs,
+        "Normal",
+        env["relief"](
+            mul(rock, grain), 18, env["relief"](mul(grass, blade), 3, original)
+        ),
+    )
+
+
 def materials(src):
     with bpy.data.libraries.load(str(src / "shore/Ufer.blend"), link=False) as (a, b):
         b.objects = [
@@ -42,6 +94,7 @@ def materials(src):
     # Plant scripts share the shader nodes created at call time in one namespace.
     exec((src / "hain/silt.py").read_text(), env)  # noqa: S102
     ground = env["silt"](world_masks=True)
+    cover(ns["shader"].__globals__)
     env = runpy.run_path(
         str(src / "hain/material.py"),
         init_globals={"bpy": bpy, "src": src, "json": json},
