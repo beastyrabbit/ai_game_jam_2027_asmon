@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 16:32 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 16:34 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -53,10 +53,10 @@ Stand 2027-01-01 16:32 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Concept Art: Figuren und Gegner | `concept-art-figuren/` | Trupp (`trupp-06.png`), Läufer und die Waffen von sechs klugen Völkern vorläufig bestätigt (`volk-waffen-01.webp`, `volk-waffen-02.webp`). Als Nächstes Hirte des Krötenvolks, Brutmutter, Tender Ovid |
 | Concept Art: Titel und Logo | `concept-art-titel/` | **Vorläufig fertig**, vom User bestätigt. Titelbild `relikt-dch.webp`, Schriftzug `titel-marken.png`, Spielsymbol `zeichen-11.png`, Abzeichen `clemency-4.webp`. Reinzeichnung nach den 3D-Modellen |
 | Wissen zu Bild- und Videogeneratoren | nur lokal | **Fertig**, Leitfaden an Concept Art gegeben |
-| Technik und Engine | `technik/` auf Branch `jam/technik` | **Unreal 5.9** mit eigenem Server von Unreal. Der Quellcode ist ab 5.9 öffentlich, eine Kontoverknüpfung ist nicht nötig. Die Engine wird auf dem Windows-PC gebaut. Der Code für den ersten Schießraum liegt in `game/` auf dem Branch, noch nicht kompiliert. Danach folgen Innenhof, Schleuse und Wurzelschacht |
+| Technik und Engine | `technik/` auf Branch `jam/technik` | **Unreal 5.9**. Der Bau läuft verkleinert weiter, um 17:26 Uhr deutscher Zeit noch rund 1.500 Schritte. Schießraum wird gleich mitkompiliert. Neun Einzelaufträge stehen in `technik/auftraege.md` |
 | 3D-Modelle | `modelle/` auf Branch `jam/modelle` | **Läufer spielfertig gebaut**, 11 Bewegungen, abbrechbare Teile, Commit a55f869. Aussehen liegt beim User, Import in Unreal ungetestet. Waffen bekommen eine zweite, schwerere Grundform, danach Spare |
 | 3D-Welt | `welt-modelle/` auf Branch `jam/welt` | Graue Räume des Kerns mit Aufzug fertig und begehbar, Commit aecf994. Jetzt Baukasten Hochkultur |
-| Implementierung | | wartet auf das Ergebnis der Testszene |
+| Implementierung | Aufträge in `technik/auftraege.md` | startet mit Gemini Neon, sobald die Engine gebaut ist |
 
 ## Nächste Schritte
 
@@ -72,9 +72,9 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | 3D: Baukasten für Landedeck, Post Relief und Nest | Bilder bestätigt, Maße aus `raeume.md` | **läuft** |
 | Einzelvorlagen für Bäume, Pflanzen und Requisiten | Karte steht, Teileliste je Gebiet, freie Modelle geprüft | wartet auf die Karte. Dann sofort Concept Art Welt Bescheid geben |
 | 3D: Pflanzen und Bäume | Einzelvorlagen | danach |
-| Testszene mit echten Räumen | Graue Räume (`graybox.json` auf `jam/welt`), Unreal ist gebaut | Räume fertig, wartet auf Unreal |
+| Aufträge 1, 2, 3, 5: Packen, graue Räume, Laufwege, Lasttest | Engine gebaut, Schießraum kompiliert | wartet auf die Engine, dann sofort an Neon |
 | Schießraum spielen | Unreal ist gebaut | Bau läuft |
-| Implementierung des Kerns | Schießraum gefällt dem User, Testszene besteht | wartet auf den Schießraum |
+| Gegnerverhalten und Waffen, Aufträge 4 und 6 | Schießraum gefällt dem User | wartet auf den Schießraum |
 | Lebendige Welt: Bulldozer, Arbeitsszenen, Patrouillen | Räume und Schießen stimmen, KI-Begleiter für Patrouillen | geplant in `spieldetails/lebendige-welt.md` |
 | Interface in Unreal | Stil gewählt, Unreal ist gebaut | wartet auf Unreal |
 | Stimmen, Musik, Geräusche | Texte sind fertig. Musik und Stimmen brauchen ein bezahltes Werkzeug | später, Platzhalter reichen |
