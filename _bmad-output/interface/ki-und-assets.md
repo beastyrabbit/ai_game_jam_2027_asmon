@@ -38,6 +38,8 @@ Die beiden Spielszenen sind nur Hintergrund für die Entwürfe und kommen nicht 
 
 Die Einzelteile daneben haben [schneiden.py](anzeigen/teile/schneiden.py) und [rahmen-schneiden.py](anzeigen/teile/rahmen-schneiden.py) ausgeschnitten.
 
+Questbuch und Karte nutzen keine neuen Bilder. Die Ortsbilder in [questbuch/teile](questbuch/teile/) sind Ausschnitte aus `concept-art-welt/` (02, 03, 06, 07), die Köpfe aus `concept-art-figuren/trupp-06.png`, die Kartenbilder aus `karte/`. Zoom und Küsten in [karte.js](questbuch/karte.js) stammen aus der eigenen `karte/spielerkarte.html`.
+
 ## Fremde Assets
 
 | Datei | Herkunft | Lizenz | Zweck |

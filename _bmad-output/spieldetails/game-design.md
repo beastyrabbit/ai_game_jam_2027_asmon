@@ -589,7 +589,8 @@ Belegung: [Vorschlag]. Jeder Waffensatz hat seine eigene Leiste. Wechselt man de
 | B, C, F | Tasche, Figur, Waffe ansehen |
 | G, N | Gerät, Brille |
 | E | Benutzen, aufheben, sprechen |
-| L | Questbuch |
+| L, M | Questbuch, Karte |
+| Tab gehalten | Alles anzeigen |
 | 1 bis 9 | Fähigkeiten |
 
 ### Waffenfähigkeit

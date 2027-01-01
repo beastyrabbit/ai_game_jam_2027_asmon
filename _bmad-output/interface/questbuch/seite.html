@@ -1,0 +1,10 @@
+<div class="dch">
+  <form class="dch-wahl"><button type="button" data-auf="l">L Questbuch</button><button type="button" data-auf="k">M Karte</button><fieldset><div class="dch-seg" role="radiogroup" aria-label="Standort"><label><input type="radio" name="ort" value="draussen" checked>Draußen</label><label><input type="radio" name="ort" value="halle">Halle</label><label><input type="radio" name="ort" value="nest">Nest</label></div></fieldset><button type="button" id="weiter">Schritt erledigen</button><button type="button" id="name">Gebietsname zeigen</button><label class="dch-check"><input type="checkbox" name="kampf">Im Kampf</label><button type="button" id="neu">Zurücksetzen</button></form>
+  <div class="buehne"><div class="m" data-ort="draussen">
+    <div class="hud"><button class="mini" data-mini aria-label="Open map"><canvas width="352" height="352"></canvas><i></i></button><div class="anzeige"></div><p class="meldung" role="status"></p></div>
+    <div class="schild" role="status"></div>
+    <section class="fenster f-l" data-w="l" aria-label="Quests"><header class="griff"><h2>Quests</h2><button class="zu" data-zu="l" aria-label="Close">×</button></header><div class="liste"></div><div class="seite_"></div></section>
+    <section class="fenster f-m" data-w="k" aria-label="Map" hidden><header class="griff"><h2>Map</h2><button class="zu" data-zu="k" aria-label="Close">×</button></header><div class="karte_"><canvas tabindex="0" aria-label="Map. Scroll to zoom, drag to move."></canvas></div><aside class="neben_"></aside><footer class="regler"><button data-k="planet">Planet</button><button data-k="insel">Island</button><button data-k="insel0">The Lenience</button><button data-k="ich">You</button><button data-zoom="-1" aria-label="Zoom out">−</button><input type="range" min="0" max="1" step="any" aria-label="Zoom"><button data-zoom="1" aria-label="Zoom in">+</button></footer></section>
+    <div class="kb" hidden><img data-e="outside" src="../../karte/post-relief.webp" alt=""><img data-e="hall" src="../../karte/halle.webp" alt=""><img data-e="nest" src="../../karte/under-relief.webp" alt=""></div>
+  </div></div>
+</div>

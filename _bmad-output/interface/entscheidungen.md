@@ -410,4 +410,41 @@ In derselben Datei: [vorschau.html](ansehen/vorschau.html).
   - ein eigenes, genaueres Modell für den Blick hindurch, weil das Visier dann den halben Bildschirm füllt
 - **Reihenfolge:** zuerst nur der Marksman Prism auf dem Sturmgewehr als Referenzstück. Geprüft wird in der Nahaufnahme und beim Zielen. Erst nach dem Ja des Users folgen die anderen. [Vorschlag, nach der Regel mit den Referenzecken]
 
-**Offen:** Dürfen Visiere, Magazine und Anhänger abnehmbar sein?
+**Abnehmbar** sind Visiere, Magazine und Anhänger. Der User hat die Übergabe mit dieser Festlegung freigegeben, sie ging am 2027-01-01 an Main. [User]
+
+## Questbuch, Karte und Gebietsname
+
+Maßgeblich: [vorschau.html](questbuch/vorschau.html). Bilder: [bilder](questbuch/bilder/). Gleiche schmale Fenster wie Figur und Tasche.
+
+- **Questbuch (L):** links die Liste, rechts eine Quest mit Ortsbild, den Worten des Auftraggebers, den Schritten und der Belohnung. Höchstens drei kurze Sätze, wie in der Story festgelegt. [Vorschlag]
+- **Verfolgen:** höchstens drei Quests. Ist die Anzeige voll, tauscht ein Klick die unterste Nebenquest aus, der Knopf nennt sie vorher. [Zahl: interface.md, Tausch: Thread]
+- **Gleiche Nummer überall:** Questbuch, Anzeige, Minimap und Karte zeigen dieselbe Raute mit derselben Zahl. Hauptquest: volle Goldraute. Nebenquest: dunkle Raute mit hellem Rand. [Vorschlag]
+- **Suchgebiet statt Punkt:** Muss man etwas suchen, zeigt die Karte einen Kreis. [Vorschlag]
+- **Questanzeige:** Name, offene Schritte und Entfernung. Ein Klick öffnet die Quest. [Vorschlag]
+- **Karte (M):** Zoom vom Planeten bis zur Minimap, Maße, Küsten und automatischer Ebenenwechsel sind aus der vom User freigegebenen [Spielerkarte](../karte/spielerkarte.html) übernommen. Neu sind Fenster, Questziele, Gebiete und die Liste rechts. Ein Klick auf die Minimap öffnet sie am Standort.
+- **Ziel auf einer anderen Ebene:** Das Zeichen steht am nächsten Übergang, mit einer kleinen Treppe daneben. Die Entfernung gilt dann bis dorthin. [Regel: karte/clemency.md, Zeichen: Thread]
+- **Unbekannte Gebiete:** nur gestrichelter Umriss und "Status: fine". Die Umrisse sind grob und folgen später dem Gelände. [Regel: welt.md]
+- **Gebietsname:** drei Sekunden groß im oberen Drittel, im Kampf erst danach. Darunter klein, wie die Soldaten den Ort nennen, zum Beispiel "home". [Dauer und Regel: welt.md, zweite Zeile: Vorschlag]
+- **Titel der Hauptquests:** "Impact" und "Lower Level" aus den Spieldaten auf jam/quests, dort Arbeitstitel und vom User nicht bestätigt.
+- **H2b als ein Eintrag:** In den Spieldaten sind Geschütz, Uhr und Lautsprecher drei einzelne Quests. Im Questbuch stehen sie zusammen unter einem Titel, sonst belegen sie alle drei verfolgten Plätze. [Vorschlag]
+- **Platzhalter:** der Titel "Somebody Lives Here", die Belohnungen von N2, N6, N16 und N17, die genauen Punkte der Nebenquests und die Auswahl der Ortsbilder. Die übrigen Questtexte stammen aus der Story.
+
+**Folgen für andere Themen:** M fehlt noch in der Tastentabelle des Game-Designs, L trägt Main als Vorschlag ein. Die Spieldaten brauchen für H2b eine gemeinsame Gruppe mit Titel. Nebenquests brauchen Zielpunkte oder Suchkreise in den Spieldaten.
+
+**Nicht geprüft:** Controller, Unreal.
+
+**Freigabe am 2027-01-01:** Questbuch, Karte, Gebietsname und die Anzeige für Brille und Gerät sehen gut aus und können für den Moment so bleiben. [User]
+
+### Ergänzung in "Linie": Brille und Gerät
+
+Auftrag von Main am 2027-01-01. Entwurf: [Thread], vom User für den Moment freigegeben. Zuschaltbar in [vorschau.html](clean/vorschau.html) über "Vorschlag: Brille und Gerät". Ausgeschaltet bleibt die freigegebene Fassung unverändert. Bilder: [bereit und Pause](clean/bilder/linie-zusatz-dschungel.jpg), [Brille an](clean/bilder/linie-zusatz-nest.jpg), [Controller](clean/bilder/linie-zusatz-controller.jpg).
+
+- **Platz:** links unter der Lebenslinie, als Gegenstück zu Q und X unter der Waffe. Taste N für die Brille, G für das Gerät.
+- **Nur sichtbar, wenn etwas angelegt ist,** das man einschalten oder benutzen kann. Die Staubbrille wirkt von selbst und erscheint nicht.
+- **Zustände:** bereit weiß. Eingeschaltet gold mit Strich darüber, wie beim nächsten Schritt der Kombo. In der Pause blass, mit Sekunden daneben.
+- Das Symbol des Geräts wechselt mit dem angelegten Ding: Laterne, Puppe, Funkgerät. Gezeichnet ist bisher nur die Laterne.
+- **Controller:** Steuerkreuz hoch für die Brille, runter für das Gerät. Links ist die Pistole, rechts die Tasche. Dafür rücken zwei Belegungen: "Show everything" auf hoch halten, Quests auf die Kartentaste halten. Rennen, Hocken und Hinlegen haben am Controller noch keinen Platz.
+- **Tastenliste im [Einstellungsmenü](menue/vorschau.html)** an die Tabelle im Game-Design angeglichen: Shift rennt, Alt weicht aus, Strg hockt, Z legt hin, dazu F, N und G. "Show everything" lag auf Alt und rückt auf Tab. V fehlt absichtlich, weil die Taste nur zum Testen dient.
+- Geprüft in 384 Zuständen, keine neue Überschneidung. "Leiste" hat die Ergänzung noch nicht.
+
+**Questbuch-Taste:** L, wie in World of Warcraft. In der Tastentabelle ist L frei. Main hatte J als Beispiel genannt.

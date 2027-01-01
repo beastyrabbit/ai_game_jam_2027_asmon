@@ -45,6 +45,9 @@
   const PAD = { 1: 'RB', 2: 'RB', 3: 'RB', 4: 'LB X', 5: 'LB A', 6: 'LB B', 7: 'LB Y', 8: 'LB RB', 9: 'L3 R3' };
   const pad = (cx, y, s, o = {}) => { const k = s.split(' '), b = k.map((q) => (q.length > 1 ? 25 : 23)), g = b.reduce((a, c) => a + c, 0) + (k.length - 1) * 3; let X = cx - g / 2; return k.map((q, i) => { const m = X + b[i] / 2; X += b[i] + 3; return q.length > 1 ? t(m, y, q, { s: 17, a: 'middle', w: 700, ...o }) : `<circle cx="${r1(m)}" cy="${y - 6}" r="10.500" fill="${K}" fill-opacity=".55" stroke="${o.f || W}" stroke-width="1.800"/>` + t(m, y - 0.5, q, { s: 16, a: 'middle', w: 700, k: 0, ...o }); }).join(''); };
   const links = (x, y) => `<path d="M${x + 12} ${y - 14}v15l-12-7.500z" fill="${W}" stroke="${K}" stroke-opacity=".5" stroke-width="3" paint-order="stroke"/>`;
+  // Brille (N) und Gerät (G), nur wenn angelegt. An: Gold mit Strich darüber. Pause: blass mit Sekunden. Controller: Steuerkreuz hoch und runter
+  const ZUSATZ = { brille: 'M0 17h5v10H0zM43 17h5v10h-5zM20 18h8v6h-8zM14 10a12 12 0 1 0 .1 0zM14 16a6 6 0 1 1-.1 0zM34 10a12 12 0 1 0 .1 0zM34 16a6 6 0 1 1-.1 0z', laterne: 'M18 3h12v4h-3v4h8l3 6H10l3-6h8V7h-3zM12 19h24v18H12zM17 23v10h14V23zM10 39h28v6H10z' };
+  const zusatz = (S, x, y) => [['goggles', 'N', 'brille', S.sc.brille], ['device', 'G', 'laterne', S.sc.device]].map(([el, k, n, d], i) => { if (!d) return ''; const X = x + i * 92, f = d.an ? A : W, aus = !!d.txt; return G(el, (S.pad ? `<path d="${i ? 'M0 0H15L7.500 11z' : 'M0 11H15L7.500 0z'}" transform="translate(${X} ${y - 13})" fill="${W}" stroke="${K}" stroke-opacity=".5" stroke-width="3" paint-order="stroke"/>` : t(X, y, k, { s: 19, w: 700, o: d.an ? 1 : 0.8, f })) + `<path d="${ZUSATZ[n]}" fill-rule="evenodd" transform="translate(${X + 24} ${y - 21}) scale(.58)" fill="${f}" opacity="${aus ? 0.3 : 0.9}" stroke="${K}" stroke-opacity=".45" stroke-width="5" paint-order="stroke"/>` + (d.an ? bar(X + 25, y - 24, 26, 3, A) : '') + (aus ? t(X + 56, y, d.txt, { s: 20, w: 700 }) : '')); }).join('');
   const breite = (st) => 9 * st + 42;
   function welt(S) {
     const e = S.sc.enemy, p = S.sc.pin; let g = G('enemy', t(e.x, e.y + 2, e.name, { a: 'middle', s: 20, w: 600 }) + bar(e.x - 57, e.y + 11, 114, 8, K, 0.5) + bar(e.x - 55, e.y + 13, 110, 4, W, 0.25) + bar(e.x - 55, e.y + 13, 110 * e.hp, 4, R) + (e.age ? [0, 1].map((i) => `<circle cx="${e.x - e.w / 2 - 24 + i * 10}" cy="${e.y - 5}" r="3.500" fill="${A}" stroke="${K}" stroke-opacity=".5" stroke-width="2"/>`).join('') : ''));
@@ -69,7 +72,7 @@
   /* 1. Linie: nichts hat eine Fläche. Leben links, Waffe rechts, Fähigkeiten dazwischen */
   function linie(S) {
     const y = 1004, w = 372, xr = 1856, zahl = S.art !== 'striche', strich = S.art !== 'zahl', cx = 1766, cy = 134; let g = schatten(300, 1) + welt(S);
-    g += G('health', leben(S, 64, y, w, 8, 1) + (S.low ? z(64 + w, y - 16, hpN(S), { s: 34, w: 600, f: R }) : '')) + ausweichen(S, 64, y + 20, 44) + zustand(S, 64, y - 52, 28, 62);
+    g += G('health', leben(S, 64, y, w, 8, 1) + (S.low ? z(64 + w, y - 16, hpN(S), { s: 34, w: 600, f: R }) : '')) + ausweichen(S, 64, y + 20, 44) + zustand(S, 64, y - 52, 28, 62) + (S.zusatz ? zusatz(S, 292, y + 40) : '');
     g += G('ammo', (strich ? munition(S, xr - w, y - (S.mag > 40 ? 0 : 6), w, S.mag > 40 ? 8 : 14, -1) : munition({ ...S, mag: 999, ammo: (S.ammo / S.mag) * 999 }, xr - w, y, w, 8, -1)) + (zahl ? z(xr - 232, y - 26, S.ammo, { s: 62, w: 300, f: S.dry ? R : W, k: 4 }) : ''));
     g += G('weapon', sil(S.sc.weapon, xr, y - (S.sc.heavy ? 92 : 84), 210)) + G('sets', (S.pad ? pad(xr - w + 9, y + 40, 'Y') : t(xr - w, y + 40, 'Q', { s: 19, w: 700, o: 0.8 })) + sil(S.sc.second, xr - w + 98, y + 22, 72, W, 0.75) + (S.pad ? links(xr - w + 126, y + 40) : t(xr - w + 128, y + 40, 'X', { s: 19, w: 700, o: 0.8 })) + sil('pistol', xr - w + 184, y + 23, 32, W, 0.75)) + G('reserve', Array.from({ length: S.sc.spare }, (_, i) => bar(xr - (i + 1) * 20, y + 22, 14, 18, W, 0.85)).join(''));
     g += koennen(S, 960 - breite(66) / 2, 972, 66, 38);
@@ -90,5 +93,6 @@
     return g + trupp(S, 350) + ruhe(S, { chat: 800, menu: 1376, ort: 1596, name: 850 }) + satz(S, 926);
   }
   D.CLEAN = { linie, leiste };
+  D.SZENEN.dschungel.brille = {}; D.SZENEN.dschungel.device = { txt: '32' }; D.SZENEN.nest.brille = { an: true }; D.SZENEN.nest.device = {};
   const ex = (a) => [{ k: 6, ic: 'plated', st: 'ready' }, ...a]; D.SZENEN.dschungel.extra = ex([{ k: 7, ic: 'oil', st: 'cd', txt: '11' }, { k: 8, ic: 'stomp', st: 'ready' }]); D.SZENEN.nest.extra = ex([{ k: 7, ic: 'grenade', st: 'ready' }, { k: 8, ic: 'rush', st: 'cd', txt: '4' }]);
 })();
