@@ -262,6 +262,7 @@ void AOutpostEnemy::Activate(int32 DefIndex, const FVector& Location)
 	State.ScaleOverride = 0.f;
 	State.Health = UOutpostData::Get(this).Enemies()[DefIndex].Health;
 	QuestEnemyTag = NAME_None;
+	LastKillingWeaponDefId = NAME_None;
 	SoulValue = 0;
 	bLastHitByNpc = false;
 	bHasWaveGoal = false;
@@ -270,6 +271,8 @@ void AOutpostEnemy::Activate(int32 DefIndex, const FVector& Location)
 	OverrideSpeed = 0.f;
 	OverrideAttackDamage = 0.f;
 	OverrideAttackRange = 0.f;
+	WaveRescueAttempts = 0;
+	StuckResetCount = 0;
 	QuestDamageContributors.Reset();
 	for (int32 i = 0; i < PartCount; ++i)
 	{
@@ -353,6 +356,34 @@ void AOutpostEnemy::RecordDamageContributor(AOutpostCharacter* Contributor)
 	}
 }
 
+void AOutpostEnemy::AcknowledgeStuckRescue()
+{
+	StuckResetCount = 0;
+	ConsecutiveStuckResets = 0;
+	WaveRescueAttempts++;
+	PathPoints.Reset();
+	PathIndex = 0;
+	ResetProgressTracker();
+}
+
+void AOutpostEnemy::SilentDespawnStuckWaveEnemy()
+{
+	if (!HasAuthority())
+	{
+		return;
+	}
+	State.bDead = true;
+	State.bInvulnerable = false;
+	State.Health = 0.f;
+	SetClaimedTarget(nullptr);
+	DamageByPlayerAndWeapon.Reset();
+	QuestDamageContributors.Reset();
+	PathPoints.Reset();
+	UE_LOG(LogTemp, Warning, TEXT("outpost.Wave: enemy '%s' silently cleared after %d failed stuck rescues (no soul/loot)"),
+		*GetName(), WaveRescueAttempts);
+	Destroy();
+}
+
 bool AOutpostEnemy::ApplyNpcHit(float Damage, const FVector& Direction, float Knockback)
 {
 	if (!HasAuthority() || State.bDead || State.bInvulnerable)
@@ -400,14 +431,39 @@ bool AOutpostEnemy::ApplyHit(int32 Part, float Damage, const FVector& Direction,
 	if (HasAuthority() && Attacker && EffectiveDamage > 0.f)
 	{
 		bLastHitByNpc = false;
-		if (AOutpostCharacter* AttackerChar = Cast<AOutpostCharacter>(Attacker))
+		const AOutpostCharacter* AttackerChar = Cast<AOutpostCharacter>(Attacker);
+		if (AttackerChar)
 		{
-			QuestDamageContributors.AddUnique(AttackerChar);
+			QuestDamageContributors.AddUnique(const_cast<AOutpostCharacter*>(AttackerChar));
 		}
 		if (AOutpostPlayerState* PS = AOutpostPlayerState::FromPawn(Attacker))
 		{
 			PS->NotifyCombatActivity();
 			DamageByPlayerAndWeapon.FindOrAdd(PS).FindOrAdd(WeaponInstanceId) += EffectiveDamage;
+			if (const UOutpostInventoryComponent* Inv = PS->GetInventory())
+			{
+				if (WeaponInstanceId > 0)
+				{
+					if (const FOutpostItemInstance* Inst = Inv->FindItem(WeaponInstanceId))
+					{
+						LastKillingWeaponDefId = Inst->DefId;
+					}
+				}
+				if (LastKillingWeaponDefId.IsNone())
+				{
+					const FName ActiveDef = PS->GetActiveWeaponDefId(false);
+					if (!ActiveDef.IsNone())
+					{
+						LastKillingWeaponDefId = ActiveDef;
+					}
+				}
+			}
+		}
+		if (LastKillingWeaponDefId.IsNone() && AttackerChar)
+		{
+			LastKillingWeaponDefId = AttackerChar->HasPatienceUnlocked()
+				? FName(TEXT("patience"))
+				: FName(*AttackerChar->Weapon().Id);
 		}
 	}
 

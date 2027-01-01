@@ -426,6 +426,30 @@ bool OutpostNpcRules::ParseNpcFile(const FString& NpcJsonPath, const FString& Fa
 			}
 		}
 
+		const TArray<TSharedPtr<FJsonValue>>* QuestPosArr = nullptr;
+		if ((*NObj)->TryGetArrayField(TEXT("questPositions"), QuestPosArr) && QuestPosArr)
+		{
+			for (const TSharedPtr<FJsonValue>& QPVal : *QuestPosArr)
+			{
+				const TSharedPtr<FJsonObject>* QPObj = nullptr;
+				if (!QPVal.IsValid() || !QPVal->TryGetObject(QPObj) || !QPObj || !QPObj->IsValid())
+				{
+					continue;
+				}
+				FOutpostNpcQuestPositionDef QP;
+				FString QIdStr, ActStr;
+				const TArray<TSharedPtr<FJsonValue>>* PosArr = nullptr;
+				if ((*QPObj)->TryGetStringField(TEXT("questId"), QIdStr) && !QIdStr.IsEmpty()
+					&& (*QPObj)->TryGetArrayField(TEXT("pos"), PosArr) && PosArr && ReadNpcVec3(*PosArr, QP.PosCm))
+				{
+					QP.QuestId = FName(*QIdStr);
+					if ((*QPObj)->TryGetNumberField(TEXT("yaw"), Num)) QP.Yaw = static_cast<float>(Num);
+					if ((*QPObj)->TryGetStringField(TEXT("activity"), ActStr)) ParseActivity(ActStr, QP.Activity);
+					Def.QuestPositions.Add(MoveTemp(QP));
+				}
+			}
+		}
+
 		const TArray<TSharedPtr<FJsonValue>>* SchedArr = nullptr;
 		if ((*NObj)->TryGetArrayField(TEXT("schedule"), SchedArr) && SchedArr)
 		{
@@ -897,12 +921,11 @@ bool AOutpostNpc::MoveTowardGoalNavMesh(
 		return true;
 	}
 
-	// Recompute NavMesh path periodically when goal changes or path finishes.
+	// Recompute NavMesh path periodically when goal changes or path finishes; apply exponential backoff on failure (Finding 14).
 	RepathTimer -= DeltaSeconds;
 	const bool bGoalMoved = FVector::DistSquared(Goal, LastPathGoal) > FMath::Square(150.f);
-	if (RepathTimer <= 0.f || bGoalMoved || !PathPoints.IsValidIndex(PathIndex))
+	if (RepathTimer <= 0.f || bGoalMoved || (!bLastPathFailed && !PathPoints.IsValidIndex(PathIndex)))
 	{
-		RepathTimer = bSimplifiedStep ? 1.5f : 0.6f;
 		LastPathGoal = Goal;
 		if (UNavigationPath* NavPath = UNavigationSystemV1::FindPathToLocationSynchronously(World, Current, Goal, this))
 		{
@@ -910,12 +933,26 @@ bool AOutpostNpc::MoveTowardGoalNavMesh(
 			{
 				PathPoints = NavPath->PathPoints;
 				PathIndex = 1;
+				bLastPathFailed = false;
+				ConsecutivePathFailures = 0;
+				RepathTimer = bSimplifiedStep ? 1.5f : 0.75f;
 			}
 			else
 			{
 				PathPoints.Reset();
 				PathIndex = 0;
+				bLastPathFailed = true;
+				ConsecutivePathFailures = FMath::Min(ConsecutivePathFailures + 1, 4);
+				RepathTimer = FMath::Min(6.0f, 1.0f * static_cast<float>(1 << FMath::Min(ConsecutivePathFailures, 3)));
 			}
+		}
+		else
+		{
+			PathPoints.Reset();
+			PathIndex = 0;
+			bLastPathFailed = true;
+			ConsecutivePathFailures = FMath::Min(ConsecutivePathFailures + 1, 4);
+			RepathTimer = FMath::Min(6.0f, 1.0f * static_cast<float>(1 << FMath::Min(ConsecutivePathFailures, 3)));
 		}
 	}
 
@@ -1043,8 +1080,36 @@ bool AOutpostNpc::MoveTowardGoalNavMesh(
 	return false;
 }
 
+void AOutpostNpc::SetQuestOverridePose(bool bEnable, const FVector& PosCm, float Yaw, EOutpostNpcActivity Activity)
+{
+	const bool bChanged = (bHasQuestOverridePose != bEnable)
+		|| (bEnable && (FVector::DistSquared(QuestOverridePosCm, PosCm) > FMath::Square(50.f) || QuestOverrideActivity != Activity));
+	bHasQuestOverridePose = bEnable;
+	QuestOverridePosCm = PosCm;
+	QuestOverrideYaw = Yaw;
+	QuestOverrideActivity = Activity;
+	if (bEnable && bChanged)
+	{
+		SetActorLocationAndRotation(PosCm + FVector(0.f, 0.f, 92.f), FRotator(0.f, Yaw, 0.f), false, nullptr, ETeleportType::TeleportPhysics);
+		RepState.TargetYaw = Yaw;
+		RepState.bHasHandTargets = false;
+		SetActivity(Activity);
+		PathPoints.Reset();
+		PathIndex = 0;
+		StuckElapsed = 0.f;
+		StuckCheckPos = GetActorLocation();
+	}
+}
+
 void AOutpostNpc::StepWorkerSchedule(float DeltaSeconds, const FOutpostNpcLimitsDef& Limits, const TArray<FVector>& PlayerLocations)
 {
+	if (bHasQuestOverridePose)
+	{
+		RepState.TargetYaw = QuestOverrideYaw;
+		SetActorRotation(FRotator(0.f, QuestOverrideYaw, 0.f));
+		SetActivity(QuestOverrideActivity);
+		return;
+	}
 	if (Schedule.IsEmpty())
 	{
 		return;
@@ -1132,6 +1197,20 @@ FVector AOutpostNpc::CurrentPatrolAnchor() const
 	return PatrolRoute.Waypoints[PatrolWaypointIndex % PatrolRoute.Waypoints.Num()].Pos;
 }
 
+bool AOutpostNpc::HasLineOfSightToEnemy(const AOutpostEnemy* Enemy) const
+{
+	UWorld* World = GetWorld();
+	if (!World || !Enemy || !Enemy->IsAlive())
+	{
+		return false;
+	}
+	FCollisionQueryParams LosQuery(SCENE_QUERY_STAT(OutpostNpcCombatLOS), false, this);
+	LosQuery.AddIgnoredActor(Enemy);
+	const FVector EyeStart = GetActorLocation() + FVector(0.f, 0.f, 55.f);
+	const FVector TargetAim = Enemy->GetActorLocation() + FVector(0.f, 0.f, 35.f);
+	return !World->LineTraceTestByChannel(EyeStart, TargetAim, ECC_Visibility, LosQuery);
+}
+
 AOutpostEnemy* AOutpostNpc::FindValidPatrolTarget(const FOutpostNpcLimitsDef& Limits) const
 {
 	UWorld* World = GetWorld();
@@ -1163,6 +1242,10 @@ AOutpostEnemy* AOutpostNpc::FindValidPatrolTarget(const FOutpostNpcLimitsDef& Li
 			DistFromAnchor,
 			Limits.PatrolEngageRadiusCm,
 			Limits.PatrolLeashRadiusCm))
+		{
+			continue;
+		}
+		if (!HasLineOfSightToEnemy(Enemy))
 		{
 			continue;
 		}
@@ -1203,13 +1286,7 @@ void AOutpostNpc::StepPatrolSoldier(float DeltaSeconds, const FOutpostNpcLimitsD
 		const FVector Dir = (TargetLoc - MyLoc).GetSafeNormal();
 		SetActorRotation(FRotator(0.f, Dir.Rotation().Yaw, 0.f));
 
-		FCollisionQueryParams LosQuery(SCENE_QUERY_STAT(OutpostNpcCombatLOS), false, this);
-		LosQuery.AddIgnoredActor(Target);
-		const bool bHasLos = !GetWorld()->LineTraceTestByChannel(
-			MyLoc + FVector(0.f, 0.f, 55.f),
-			TargetLoc + FVector(0.f, 0.f, 35.f),
-			ECC_WorldStatic,
-			LosQuery);
+		const bool bHasLos = HasLineOfSightToEnemy(Target);
 
 		FireCooldown -= DeltaSeconds;
 		if (bHasLos && FireCooldown <= 0.f)
@@ -1560,6 +1637,64 @@ void UOutpostNpcSubsystem::SpawnPatrolSquad(const FOutpostPatrolSquadDef& SquadD
 	}
 }
 
+void UOutpostNpcSubsystem::SyncQuestPositionedNpcs(const UOutpostNpcData& Data, const UOutpostQuestSubsystem* QuestSys)
+{
+	if (!QuestSys)
+	{
+		return;
+	}
+	for (const FOutpostNpcDef& Def : Data.File().Npcs)
+	{
+		if (Def.QuestPositions.IsEmpty())
+		{
+			continue;
+		}
+		const FOutpostNpcQuestPositionDef* ActivePos = nullptr;
+		for (const FOutpostNpcQuestPositionDef& QP : Def.QuestPositions)
+		{
+			if (QuestSys->IsQuestActiveForAnyPlayer(QP.QuestId))
+			{
+				ActivePos = &QP;
+				break;
+			}
+		}
+
+		AOutpostNpc* ExistingNpc = nullptr;
+		for (const TWeakObjectPtr<AOutpostNpc>& W : SpawnedNpcs)
+		{
+			if (AOutpostNpc* N = W.Get(); N && N->GetNpcId() == Def.Id)
+			{
+				ExistingNpc = N;
+				break;
+			}
+		}
+
+		if (ActivePos)
+		{
+			if (!ExistingNpc)
+			{
+				SpawnWorkerNpc(Def, Data);
+				for (const TWeakObjectPtr<AOutpostNpc>& W : SpawnedNpcs)
+				{
+					if (AOutpostNpc* N = W.Get(); N && N->GetNpcId() == Def.Id)
+					{
+						ExistingNpc = N;
+						break;
+					}
+				}
+			}
+			if (ExistingNpc)
+			{
+				ExistingNpc->SetQuestOverridePose(true, ActivePos->PosCm, ActivePos->Yaw, ActivePos->Activity);
+			}
+		}
+		else if (ExistingNpc)
+		{
+			ExistingNpc->SetQuestOverridePose(false);
+		}
+	}
+}
+
 void UOutpostNpcSubsystem::SyncPopulationToWorldState()
 {
 	if (!IsServerWorld())
@@ -1580,11 +1715,12 @@ void UOutpostNpcSubsystem::SyncPopulationToWorldState()
 	bLastWaveActive = bWaveActive;
 	bHasSyncedOnce = true;
 
-	// 1. In Ruine nobody is present; clear everything.
+	// 1. In Ruine ambient courtyard population is empty; only active quest-positioned NPCs (e.g. Garrity at Nordtor) are placed.
 	if (Courtyard == EOutpostCourtyardState::Ruine)
 	{
 		ClearAllNpcs();
 		bHasSyncedOnce = true;
+		SyncQuestPositionedNpcs(*Data, QuestSys);
 		return;
 	}
 
@@ -1656,6 +1792,8 @@ void UOutpostNpcSubsystem::SyncPopulationToWorldState()
 			}
 		}
 	}
+
+	SyncQuestPositionedNpcs(*Data, QuestSys);
 }
 
 void UOutpostNpcSubsystem::HandleFallenPatrolMember(AOutpostNpc* Fallen, const UOutpostNpcData& Data)
@@ -1827,6 +1965,7 @@ void UOutpostNpcSubsystem::Tick(float DeltaTime)
 	{
 		SyncPopulationToWorldState();
 	}
+	SyncQuestPositionedNpcs(*Data, QuestSys);
 
 	const float Dt = FMath::Clamp(DeltaTime, 0.f, 0.5f);
 	const FOutpostNpcLimitsDef& Limits = Data->File().Limits;

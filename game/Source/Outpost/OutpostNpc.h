@@ -10,6 +10,7 @@
 class AOutpostCharacter;
 class AOutpostEnemy;
 class UOutpostDialogData;
+class UOutpostQuestSubsystem;
 class UPointLightComponent;
 class USceneComponent;
 class UStaticMeshComponent;
@@ -91,6 +92,14 @@ struct FOutpostNpcScheduleStepDef
 	TArray<FVector> Waypoints;
 };
 
+struct FOutpostNpcQuestPositionDef
+{
+	FName QuestId = NAME_None;
+	FVector PosCm = FVector::ZeroVector;
+	float Yaw = 0.f;
+	EOutpostNpcActivity Activity = EOutpostNpcActivity::Guarding;
+};
+
 struct FOutpostNpcDef
 {
 	FName Id = NAME_None;
@@ -101,6 +110,7 @@ struct FOutpostNpcDef
 	FLinearColor ArmorColor = FLinearColor(0.20f, 0.21f, 0.19f);
 	FLinearColor AccentColor = FLinearColor(0.60f, 0.38f, 0.10f);
 	TArray<FName> DialogLineIds;
+	TArray<FOutpostNpcQuestPositionDef> QuestPositions;
 	TArray<FOutpostNpcScheduleStepDef> Schedule;
 };
 
@@ -249,6 +259,7 @@ public:
 
 	// Server state controls
 	void SetSimLod(EOutpostNpcSimLod NewLod);
+	void SetQuestOverridePose(bool bEnable, const FVector& PosCm = FVector::ZeroVector, float Yaw = 0.f, EOutpostNpcActivity Activity = EOutpostNpcActivity::Guarding);
 	void StepServerBrain(float DeltaSeconds, const FOutpostNpcLimitsDef& Limits, const TArray<FVector>& PlayerLocations, bool bWaveActive);
 	void ApplyEnemyDamage(float Damage);
 	void TriggerRifleRecovery(float DurationSeconds);
@@ -283,6 +294,7 @@ private:
 	bool MoveTowardGoalNavMesh(const FVector& Goal, float DeltaSeconds, float AcceptanceCm, bool bSimplifiedStep, const TArray<FVector>& PlayerLocations, float YieldRadiusCm);
 	void StepWorkerSchedule(float DeltaSeconds, const FOutpostNpcLimitsDef& Limits, const TArray<FVector>& PlayerLocations);
 	void StepPatrolSoldier(float DeltaSeconds, const FOutpostNpcLimitsDef& Limits, const TArray<FVector>& PlayerLocations);
+	bool HasLineOfSightToEnemy(const AOutpostEnemy* Enemy) const;
 	AOutpostEnemy* FindValidPatrolTarget(const FOutpostNpcLimitsDef& Limits) const;
 	FVector CurrentPatrolAnchor() const;
 	bool TrySafeTeleportToNav(const FVector& DesiredLocation);
@@ -326,6 +338,12 @@ private:
 	int32 PathIndex = 0;
 	FVector LastPathGoal = FVector::ZeroVector;
 	float RepathTimer = 0.f;
+	bool bLastPathFailed = false;
+	int32 ConsecutivePathFailures = 0;
+	bool bHasQuestOverridePose = false;
+	FVector QuestOverridePosCm = FVector::ZeroVector;
+	float QuestOverrideYaw = 0.f;
+	EOutpostNpcActivity QuestOverrideActivity = EOutpostNpcActivity::Guarding;
 	FVector StuckCheckPos = FVector::ZeroVector;
 	float StuckElapsed = 0.f;
 	int32 UnresolvedStuckCount = 0;
@@ -407,6 +425,7 @@ private:
 
 	bool IsServerWorld() const;
 	void SpawnWorkerNpc(const FOutpostNpcDef& Def, const UOutpostNpcData& Data);
+	void SyncQuestPositionedNpcs(const UOutpostNpcData& Data, const UOutpostQuestSubsystem* QuestSys);
 	void SpawnPatrolSquad(const FOutpostPatrolSquadDef& SquadDef, const UOutpostNpcData& Data);
 	AOutpostNpc* SpawnPatrolMember(const FOutpostPatrolSquadDef& SquadDef, const FOutpostPatrolMemberDef& MemberDef, const FOutpostPatrolRouteDef& RouteDef, int32 SlotIndex, uint8 RifleGen);
 	void TickPatrolReplacements(float DeltaSeconds, const UOutpostNpcData& Data, bool bAllowPatrols);

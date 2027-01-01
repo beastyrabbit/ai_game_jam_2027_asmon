@@ -20,30 +20,33 @@ class UOutpostQuestControllerComponent : public UActorComponent
 public:
 	UOutpostQuestControllerComponent();
 
-	/**
-	 * Direct key fallback until OutpostInputRouter (jam/menue) takes over input routing.
-	 * Switch to OutpostInputRouter in one line: disable this call (or call SetDirectInputBindingEnabled(false))
-	 * and route Interact/SkipDialog to TriggerInteractAction() / TriggerSkipDialogAction().
-	 */
+	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
+	/** Registers the 'Use' action (E / Controller X hold) on UOutpostInputRouter (direct E binding disabled). */
+	void BindRouterInput();
+	void UnbindRouterInput();
+
+	/** Legacy direct key fallback (disabled by default now that UOutpostInputRouter routes 'Use'). */
 	void BindDirectInputFallback(UInputComponent* InputComponent);
 
 	/** Alias kept for compatibility; delegates to BindDirectInputFallback. */
 	void BindInput(UInputComponent* InputComponent) { BindDirectInputFallback(InputComponent); }
 
-	/** Allows OutpostInputRouter to disable the direct E / Gamepad / BackSpace fallback in one call. */
+	/** Allows re-enabling direct fallback only in isolated tests without an input router. */
 	void SetDirectInputBindingEnabled(bool bInEnabled) { bDirectInputBindingEnabled = bInEnabled; }
 	bool IsDirectInputBindingEnabled() const { return bDirectInputBindingEnabled; }
 
-	/** Clean router target for the Interact action (E / controller action button). */
+	/** Clean router target for the Interact ('Use') action (E / controller X hold). */
 	void TriggerInteractAction() { RequestInteract(); }
 
-	/** Clean router target for skipping the active dialog subtitle line. */
+	/** Clean router target for skipping the active dialog subtitle line for this player only. */
 	void TriggerSkipDialogAction() { RequestSkipDialog(); }
 
-	/** Local/Client entry point triggered by player input (E / controller action button). */
+	/** Local/Client entry point triggered by player input ('Use' via UOutpostInputRouter). */
 	void RequestInteract();
 
-	/** Local/Client entry point to skip the currently active subtitle line without blocking movement. */
+	/** Local/Client entry point to skip the currently active subtitle line for this player only. */
 	void RequestSkipDialog();
 
 	/** Local/Client entry point for the Questbook window to track or untrack a quest/group (max 3, persisted). */
@@ -53,7 +56,7 @@ public:
 	UFUNCTION(Server, Reliable)
 	void ServerRequestInteract();
 
-	/** Optional server RPC to skip an active dialog line (for solo/host or debug flow). */
+	/** Authoritative server RPC: skips ONLY the calling player's active dialog line (never affects other players). */
 	UFUNCTION(Server, Reliable)
 	void ServerSkipDialog();
 
@@ -65,7 +68,8 @@ public:
 	bool ExecuteInteractOnServer();
 
 private:
-	bool bDirectInputBindingEnabled = true;
+	bool bDirectInputBindingEnabled = false;
+	FDelegateHandle UseActionHandle;
 };
 
 /**

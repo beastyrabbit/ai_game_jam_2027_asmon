@@ -5,6 +5,7 @@
 #include "InputCoreTypes.h"
 #include "OutpostCharacter.h"
 #include "OutpostDialog.h"
+#include "OutpostInputRouter.h"
 #include "OutpostQuest.h"
 
 UOutpostQuestControllerComponent::UOutpostQuestControllerComponent()
@@ -13,8 +14,58 @@ UOutpostQuestControllerComponent::UOutpostQuestControllerComponent()
 	PrimaryComponentTick.bCanEverTick = false;
 }
 
+void UOutpostQuestControllerComponent::BeginPlay()
+{
+	Super::BeginPlay();
+	BindRouterInput();
+}
+
+void UOutpostQuestControllerComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	UnbindRouterInput();
+	Super::EndPlay(EndPlayReason);
+}
+
+void UOutpostQuestControllerComponent::BindRouterInput()
+{
+	if (UseActionHandle.IsValid())
+	{
+		return;
+	}
+	const APlayerController* PC = Cast<APlayerController>(GetOwner());
+	if (!PC || !PC->IsLocalController())
+	{
+		return;
+	}
+	if (UOutpostInputRouter* Router = UOutpostInputRouter::Get(this))
+	{
+		TWeakObjectPtr<UOutpostQuestControllerComponent> WeakSelf(this);
+		UseActionHandle = Router->BindActionPressed(FName(TEXT("Use")), [WeakSelf]()
+		{
+			if (UOutpostQuestControllerComponent* Self = WeakSelf.Get())
+			{
+				Self->TriggerInteractAction();
+			}
+		});
+	}
+}
+
+void UOutpostQuestControllerComponent::UnbindRouterInput()
+{
+	if (!UseActionHandle.IsValid())
+	{
+		return;
+	}
+	if (UOutpostInputRouter* Router = UOutpostInputRouter::Get(this))
+	{
+		Router->UnbindAction(FName(TEXT("Use")), UseActionHandle);
+	}
+	UseActionHandle.Reset();
+}
+
 void UOutpostQuestControllerComponent::BindDirectInputFallback(UInputComponent* InputComponent)
 {
+	// Direct E / Gamepad binding is disabled now that UOutpostInputRouter routes the 'Use' action.
 	if (!InputComponent || !bDirectInputBindingEnabled)
 	{
 		return;
@@ -48,12 +99,16 @@ void UOutpostQuestControllerComponent::RequestInteract()
 
 void UOutpostQuestControllerComponent::RequestSkipDialog()
 {
-	if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this))
+	if (GetOwnerRole() == ROLE_Authority)
 	{
-		Dialog->SkipCurrentLine();
+		ServerSkipDialog_Implementation();
 	}
-	if (GetOwnerRole() != ROLE_Authority)
+	else
 	{
+		if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this))
+		{
+			Dialog->SkipCurrentLine();
+		}
 		ServerSkipDialog();
 	}
 }
@@ -81,7 +136,18 @@ void UOutpostQuestControllerComponent::ServerRequestInteract_Implementation()
 
 void UOutpostQuestControllerComponent::ServerSkipDialog_Implementation()
 {
-	if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this))
+	const APlayerController* PC = Cast<APlayerController>(GetOwner());
+	UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this);
+	if (!Dialog)
+	{
+		return;
+	}
+	if (PC)
+	{
+		const FString PlayerKey = UOutpostQuestSubsystem::ResolvePlayerKey(PC);
+		Dialog->SkipCurrentLineForPlayer(PlayerKey);
+	}
+	else
 	{
 		Dialog->SkipCurrentLine();
 	}
@@ -130,7 +196,6 @@ void AOutpostPlayerController::SetupInputComponent()
 	Super::SetupInputComponent();
 	if (QuestControllerComponent)
 	{
-		// One-line handoff point for OutpostInputRouter (jam/menue): replace this line with router binding to TriggerInteractAction/TriggerSkipDialogAction.
-		QuestControllerComponent->BindDirectInputFallback(InputComponent);
+		QuestControllerComponent->BindRouterInput();
 	}
 }
