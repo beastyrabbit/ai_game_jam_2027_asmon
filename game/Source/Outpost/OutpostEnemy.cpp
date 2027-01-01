@@ -352,7 +352,7 @@ bool AOutpostEnemy::HasAttackLineOfSight(const AOutpostCharacter* Target) const
 void AOutpostEnemy::Activate(int32 DefIndex, const FVector& Location)
 {
 	SetClaimedTarget(nullptr);
-	DamageContributors.Reset();
+	DamageByPlayerAndWeapon.Reset();
 	LastBiteTime = -100.0;
 	const FOutpostEnemyState Old = State;
 	State.Generation++;
@@ -453,11 +453,6 @@ void AOutpostEnemy::RecordDamageContributor(AOutpostCharacter* Contributor)
 	}
 	bLastHitByNpc = false;
 	QuestDamageContributors.AddUnique(Contributor);
-	if (AOutpostPlayerState* PS = AOutpostPlayerState::FromPawn(Contributor))
-	{
-		DamageContributors.AddUnique(PS);
-		PS->NotifyCombatActivity();
-	}
 }
 
 bool AOutpostEnemy::ApplyNpcHit(float Damage, const FVector& Direction, float Knockback)
@@ -466,7 +461,7 @@ bool AOutpostEnemy::ApplyNpcHit(float Damage, const FVector& Direction, float Kn
 	{
 		return false;
 	}
-	if (QuestDamageContributors.IsEmpty() && DamageContributors.IsEmpty())
+	if (QuestDamageContributors.IsEmpty() && DamageByPlayerAndWeapon.IsEmpty())
 	{
 		bLastHitByNpc = true;
 	}
@@ -493,16 +488,32 @@ bool AOutpostEnemy::IsReusable() const
 	return State.bDead && GetWorld()->GetTimeSeconds() - DeadSince > Def().CorpseSeconds;
 }
 
-bool AOutpostEnemy::ApplyHit(int32 Part, float Damage, const FVector& Direction, float Knockback)
+bool AOutpostEnemy::ApplyHit(int32 Part, float Damage, const FVector& Direction, float Knockback, APawn* Attacker, int64 WeaponInstanceId)
 {
-	if (State.bDead || State.bInvulnerable)
+	if (State.bDead || State.bInvulnerable || Damage <= 0.f)
 	{
 		return false;
 	}
 	const FOutpostEnemyState Old = State;
 	State.LastHitDirection = Direction;
 	bAlerted = true;
+	const float EffectiveDamage = FMath::Min(Damage, FMath::Max(0.f, State.Health));
 	State.Health -= Damage;
+	// Track ONLY accepted damage on vulnerable enemies, keyed per player and weapon instance ID.
+	if (HasAuthority() && Attacker && EffectiveDamage > 0.f)
+	{
+		if (AOutpostCharacter* AttackerChar = Cast<AOutpostCharacter>(Attacker))
+		{
+			RecordDamageContributor(AttackerChar);
+		}
+		if (AOutpostPlayerState* PS = AOutpostPlayerState::FromPawn(Attacker))
+		{
+			bLastHitByNpc = false;
+			PS->NotifyCombatActivity();
+			DamageByPlayerAndWeapon.FindOrAdd(PS).FindOrAdd(WeaponInstanceId) += EffectiveDamage;
+		}
+	}
+
 	if (Part >= FirstPlate && Part < PartCount && PartHealth[Part] > 0.f)
 	{
 		PartHealth[Part] -= Damage;
@@ -520,7 +531,6 @@ bool AOutpostEnemy::ApplyHit(int32 Part, float Damage, const FVector& Direction,
 	StaggeredUntil = Now + (IsWeakspot(Part) ? 0.25 : 0.08);
 	if (State.Health <= 0.f)
 	{
-		AOutpostCharacter* PreviousTarget = ClaimedTarget.Get();
 		State.bDead = true;
 		State.bInvulnerable = false;
 		DeadSince = Now;
@@ -534,29 +544,33 @@ bool AOutpostEnemy::ApplyHit(int32 Part, float Damage, const FVector& Direction,
 				QuestSys->NotifyEnemyKilled(this, QuestDamageContributors);
 			}
 
-			// Grant kill soul (single source of truth via inventory, using quests.json soulValue when set) and personal loot.
+			// Grant FULL kill soul (using GetSoulValue() single source of truth) to EVERY participating player
+			// on the weapon that dealt their highest damage, plus personal loot.
 			if (!WasKilledByNpcOnly())
 			{
-				if (DamageContributors.IsEmpty() && PreviousTarget)
-				{
-					if (AOutpostPlayerState* TargetPS = AOutpostPlayerState::FromPawn(PreviousTarget))
-					{
-						DamageContributors.AddUnique(TargetPS);
-					}
-				}
 				const int32 EnemyLevel = 1 + static_cast<int32>(State.DefIndex) * 2;
 				const float RarityBonus = State.DefIndex > 0 ? 1.0f : 0.f;
 				const int32 SoulGrant = GetSoulValue();
 				const FVector DropPos = GetActorLocation();
-				for (const TWeakObjectPtr<AOutpostPlayerState>& WeakPS : DamageContributors)
+				for (const TPair<TWeakObjectPtr<AOutpostPlayerState>, TMap<int64, float>>& PlayerEntry : DamageByPlayerAndWeapon)
 				{
-					if (AOutpostPlayerState* PS = WeakPS.Get())
+					if (AOutpostPlayerState* PS = PlayerEntry.Key.Get())
 					{
-						PS->NotifyEnemyKilled(EnemyLevel, RarityBonus, DropPos, SoulGrant);
+						int64 BestWeaponId = 0;
+						float BestDamage = -1.f;
+						for (const TPair<int64, float>& WeapEntry : PlayerEntry.Value)
+						{
+							if (WeapEntry.Value > BestDamage)
+							{
+								BestDamage = WeapEntry.Value;
+								BestWeaponId = WeapEntry.Key;
+							}
+						}
+						PS->NotifyEnemyKilledWithWeapon(BestWeaponId, EnemyLevel, RarityBonus, DropPos, SoulGrant);
 					}
 				}
 			}
-			DamageContributors.Reset();
+			DamageByPlayerAndWeapon.Reset();
 			QuestDamageContributors.Reset();
 		}
 	}
@@ -697,20 +711,7 @@ bool AOutpostEnemy::ShowHit(int32 Part, const FVector& Point, const FVector& Dir
 
 void AOutpostEnemy::MulticastHit_Implementation(uint8 Part, FVector_NetQuantize Point, FVector_NetQuantizeNormal Direction, APawn* Shooter)
 {
-	if (HasAuthority() && Shooter)
-	{
-		if (AOutpostCharacter* ShooterChar = Cast<AOutpostCharacter>(Shooter))
-		{
-			RecordDamageContributor(ShooterChar);
-		}
-		else if (AOutpostPlayerState* PS = AOutpostPlayerState::FromPawn(Shooter))
-		{
-			bLastHitByNpc = false;
-			DamageContributors.AddUnique(PS);
-			PS->NotifyCombatActivity();
-		}
-	}
-	// The shooter has already seen this hit.
+	// The shooter has already seen this hit. (Damage contribution & combat lock are tracked strictly inside ApplyHit.)
 	if (GetNetMode() != NM_DedicatedServer && Parts.IsValidIndex(Part) && !(Shooter && Shooter->IsLocallyControlled()))
 	{
 		ShowHit(Part, Point, Direction, 0.f);
@@ -799,6 +800,8 @@ void AOutpostEnemy::EnterReturning(double Now)
 
 void AOutpostEnemy::FinishReturning()
 {
+	DamageByPlayerAndWeapon.Reset();
+	QuestDamageContributors.Reset();
 	const FOutpostEnemyState Old = State;
 	State.Health = GetMaxHealth();
 	State.bInvulnerable = false;

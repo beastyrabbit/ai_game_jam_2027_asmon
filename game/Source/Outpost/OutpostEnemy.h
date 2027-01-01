@@ -50,8 +50,8 @@ public:
 	void SetWaveGoal(const FVector& InWaveGoal) { WaveGoal = InWaveGoal; bHasWaveGoal = true; }
 	void ApplyStatOverrides(float InHealth, float InScale, float InSpeed, float InAttackDamage, float InAttackRange);
 	void RecordDamageContributor(AOutpostCharacter* Contributor);
-	/** Returns true when this hit killed it. */
-	bool ApplyHit(int32 Part, float Damage, const FVector& Direction, float Knockback);
+	/** Returns true when this hit killed it. Only accepted damage on non-invulnerable enemies counts for combat/soul/loot. */
+	bool ApplyHit(int32 Part, float Damage, const FVector& Direction, float Knockback, APawn* Attacker = nullptr, int64 WeaponInstanceId = 0);
 	/** Server: hit dealt by a friendly patrol NPC (never steals quest/soul credit if no player contributed). */
 	bool ApplyNpcHit(float Damage, const FVector& Direction, float Knockback);
 	bool IsReusable() const;
@@ -60,7 +60,7 @@ public:
 	bool IsAlive() const { return !State.bDead; }
 	bool IsAwake() const { return !State.bDead && State.bAwake; }
 	bool IsInvulnerable() const { return State.bInvulnerable; }
-	bool WasKilledByNpcOnly() const { return bLastHitByNpc && QuestDamageContributors.IsEmpty() && DamageContributors.IsEmpty(); }
+	bool WasKilledByNpcOnly() const { return bLastHitByNpc && QuestDamageContributors.IsEmpty() && DamageByPlayerAndWeapon.IsEmpty(); }
 	bool IsProtectedQuestEnemy() const;
 	FName GetQuestEnemyTag() const { return QuestEnemyTag; }
 	int32 GetSoulValue() const { return SoulValue > 0 ? SoulValue : (25 + static_cast<int32>(State.DefIndex) * 15); }
@@ -150,7 +150,8 @@ private:
 
 	TArray<FPart> Parts;
 	float PartHealth[PartCount] = {};
-	TArray<TWeakObjectPtr<AOutpostPlayerState>> DamageContributors;
+	/** Accepted server damage per contributing PlayerState and WeaponInstanceId (cleared on Activate & FinishReturning). */
+	TMap<TWeakObjectPtr<AOutpostPlayerState>, TMap<int64, float>> DamageByPlayerAndWeapon;
 	float PredictedHealth = 0.f;
 	FVector Flinch = FVector::ZeroVector;
 	float Windup = 0.f;

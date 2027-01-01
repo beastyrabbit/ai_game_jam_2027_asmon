@@ -7,6 +7,7 @@
 #include "GameFramework/Actor.h"
 #include "GameFramework/Controller.h"
 #include "GameFramework/Pawn.h"
+#include "HAL/PlatformTime.h"
 #include "Math/RandomStream.h"
 #include "Net/UnrealNetwork.h"
 #include "OutpostCharacter.h"
@@ -191,37 +192,61 @@ namespace
 		return true;
 	}
 
-	bool ValidateItemAgainstDatabase(const FOutpostItemInstance& Item, const UOutpostItemDatabase& Db)
+	void SanitizeItemAttachmentsAndMods(FOutpostItemInstance& Item, const UOutpostItemDatabase& Db, TArray<FString>& OutQuarantined)
 	{
 		const FOutpostItemDef* Def = Db.FindItem(Item.DefId);
-		if (!Def || Item.InstanceId <= 0)
+		if (!Def)
 		{
-			return false;
+			return;
 		}
-		if (Item.StackCount < 1 || Item.StackCount > FMath::Max(1, Def->StackMax))
+		Item.StackCount = FMath::Clamp(Item.StackCount, 1, FMath::Max(1, Def->StackMax));
+
+		// Validate weapon attachments against weapon family & supported slots; drop/quarantine only invalid parts.
+		TSet<EOutpostWeaponAttachSlot> SeenSlots;
+		for (int32 i = Item.Attachments.Num() - 1; i >= 0; --i)
 		{
-			return false;
-		}
-		TSet<EOutpostWeaponAttachSlot> SeenAttachSlots;
-		for (const FOutpostAttachedPart& Part : Item.Attachments)
-		{
+			const FOutpostAttachedPart& Part = Item.Attachments[i];
 			const FOutpostItemDef* PartDef = Db.FindItem(Part.PartDefId);
-			if (!PartDef || PartDef->Category != EOutpostItemCategory::WeaponAttachment
-				|| Part.PartInstanceId <= 0 || SeenAttachSlots.Contains(Part.Slot))
+			const bool bValidPart = Def->IsWeapon()
+				&& PartDef != nullptr
+				&& PartDef->Category == EOutpostItemCategory::WeaponAttachment
+				&& Part.PartInstanceId > 0
+				&& PartDef->AttachSlot == Part.Slot
+				&& Def->SupportedAttachSlots.Contains(Part.Slot)
+				&& PartDef->CompatibleWeapons.Contains(Def->WeaponFamily)
+				&& !SeenSlots.Contains(Part.Slot);
+			if (!bValidPart)
 			{
-				return false;
+				OutQuarantined.Add(FString::Printf(TEXT("invalid_attachment:%s_on_%s"), *Part.PartDefId.ToString(), *Item.DefId.ToString()));
+				Item.Attachments.RemoveAt(i);
 			}
-			SeenAttachSlots.Add(Part.Slot);
+			else
+			{
+				SeenSlots.Add(Part.Slot);
+			}
 		}
-		for (FName ModId : Item.InstalledArmorMods)
+
+		// Validate permanent armor mods against target armor category & rarity slot cap.
+		const int32 MaxModSlots = Def->IsArmor() ? Db.GetArmorModSlotCount(Item) : 0;
+		for (int32 i = Item.InstalledArmorMods.Num() - 1; i >= 0; --i)
 		{
+			const FName ModId = Item.InstalledArmorMods[i];
 			const FOutpostItemDef* ModDef = Db.FindItem(ModId);
-			if (!ModDef || ModDef->Category != EOutpostItemCategory::ArmorMod)
+			const bool bValidMod = Def->IsArmor()
+				&& ModDef != nullptr
+				&& ModDef->Category == EOutpostItemCategory::ArmorMod
+				&& ModDef->TargetArmorCategory == Def->Category;
+			if (!bValidMod)
 			{
-				return false;
+				OutQuarantined.Add(FString::Printf(TEXT("invalid_armor_mod:%s_on_%s"), *ModId.ToString(), *Item.DefId.ToString()));
+				Item.InstalledArmorMods.RemoveAt(i);
 			}
 		}
-		return true;
+		while (Item.InstalledArmorMods.Num() > MaxModSlots)
+		{
+			const FName ExcessMod = Item.InstalledArmorMods.Pop();
+			OutQuarantined.Add(FString::Printf(TEXT("excess_armor_mod:%s_on_%s"), *ExcessMod.ToString(), *Item.DefId.ToString()));
+		}
 	}
 }
 
@@ -388,14 +413,19 @@ bool UOutpostInventoryComponent::HasServerAuthority() const
 	return Owner && Owner->HasAuthority();
 }
 
+bool UOutpostInventoryComponent::HasUniqueServerIdentity() const
+{
+	return !OwnerPlayerId.IsEmpty() && !OwnerPlayerId.Equals(TEXT("local"), ESearchCase::IgnoreCase);
+}
+
 bool UOutpostInventoryComponent::UsePerPlayerServerStorage() const
 {
 	if (bForcePerPlayerServerStorageForTests)
 	{
-		return !OwnerPlayerId.IsEmpty();
+		return true;
 	}
 	const UWorld* World = GetWorld();
-	return World && World->GetNetMode() != NM_Standalone && !OwnerPlayerId.IsEmpty();
+	return World && World->GetNetMode() != NM_Standalone;
 }
 
 const UOutpostItemDatabase* UOutpostInventoryComponent::GetDatabase() const
@@ -428,13 +458,45 @@ void UOutpostInventoryComponent::OnRep_ReplicatedLoot()
 	OnFastArrayReplicated();
 }
 
-void UOutpostInventoryComponent::OnFastArrayReplicated()
+void UOutpostInventoryComponent::OnRep_TransactionSeq()
 {
-	if (!HasServerAuthority())
+	if (bFastArraySyncScheduled)
 	{
-		RebuildLocalCacheFromFastArrays();
+		FlushFastArrayReplicationSync();
+	}
+	else if (!HasServerAuthority())
+	{
 		InventoryChangedEvent.Broadcast(TransactionSeq);
 	}
+}
+
+void UOutpostInventoryComponent::OnFastArrayReplicated()
+{
+	if (HasServerAuthority())
+	{
+		return;
+	}
+	// Defer cache rebuild + UI broadcast until the full replication bunch completes so items never flicker missing or duplicated!
+	if (!bFastArraySyncScheduled)
+	{
+		bFastArraySyncScheduled = true;
+		if (UWorld* World = GetWorld(); World && World->IsGameWorld() && !GIsAutomationTesting)
+		{
+			World->GetTimerManager().SetTimerForNextTick(this, &UOutpostInventoryComponent::FlushFastArrayReplicationSync);
+		}
+	}
+}
+
+void UOutpostInventoryComponent::FlushFastArrayReplicationSync()
+{
+	if (HasServerAuthority())
+	{
+		bFastArraySyncScheduled = false;
+		return;
+	}
+	bFastArraySyncScheduled = false;
+	RebuildLocalCacheFromFastArrays();
+	InventoryChangedEvent.Broadcast(TransactionSeq);
 }
 
 void UOutpostInventoryComponent::RebuildLocalCacheFromFastArrays()
@@ -600,7 +662,7 @@ void UOutpostInventoryComponent::SetSimulateRemoteClientForTests(bool bSimulateR
 
 void UOutpostInventoryComponent::SyncClientMirrorFromServerForTests(const UOutpostInventoryComponent& ServerSource)
 {
-	// Replicates strictly what a remote owning client receives: VisibleEquipment, ActiveWeaponSet, bInCombat, TransactionSeq and the three FastArrays.
+	// Simulates receiving a replication bunch: individual FastArray callbacks defer until consolidated FlushFastArrayReplicationSync().
 	VisibleEquipment = ServerSource.VisibleEquipment;
 	ActiveWeaponSet = ServerSource.ActiveWeaponSet;
 	bInCombat = ServerSource.bInCombat;
@@ -608,8 +670,8 @@ void UOutpostInventoryComponent::SyncClientMirrorFromServerForTests(const UOutpo
 	ReplicatedBag.Items = ServerSource.ReplicatedBag.Items;
 	ReplicatedEquip.Items = ServerSource.ReplicatedEquip.Items;
 	ReplicatedLoot.Items = ServerSource.ReplicatedLoot.Items;
-	RebuildLocalCacheFromFastArrays();
-	InventoryChangedEvent.Broadcast(TransactionSeq);
+	OnFastArrayReplicated();
+	OnRep_TransactionSeq();
 }
 
 const FOutpostItemInstance* UOutpostInventoryComponent::FindItemById(int64 InstanceId, EOutpostEquipSlot* OutEquipSlot) const
@@ -1136,11 +1198,23 @@ void UOutpostInventoryComponent::MarkDirtyForSave()
 	{
 		return;
 	}
+	const double Now = FPlatformTime::Seconds();
+	if (!bPendingDiskSave || FirstPendingSaveTimeSeconds < 0.0)
+	{
+		FirstPendingSaveTimeSeconds = Now;
+	}
 	bPendingDiskSave = true;
+
+	// Enforce a hard 10-second maximum deferral so continuous inventory edits never postpone saving indefinitely.
+	if ((Now - FirstPendingSaveTimeSeconds) >= static_cast<double>(MaxSaveDeferSeconds))
+	{
+		FlushPendingSave();
+		return;
+	}
+
 	UWorld* World = GetWorld();
 	if (World && World->IsGameWorld() && !GIsAutomationTesting)
 	{
-		// Coalesce rapid bag/box edits into a single atomic disk write after SaveDebounceSeconds.
 		World->GetTimerManager().SetTimer(
 			SaveDebounceTimer,
 			FTimerDelegate::CreateWeakLambda(this, [this]()
@@ -1152,7 +1226,6 @@ void UOutpostInventoryComponent::MarkDirtyForSave()
 	}
 	else
 	{
-		// Without a ticking world (or in synchronous unit tests), flush immediately so persistence is observable right away.
 		FlushPendingSave();
 	}
 }
@@ -1166,10 +1239,32 @@ bool UOutpostInventoryComponent::FlushPendingSave()
 	if (!bPersistenceEnabled)
 	{
 		bPendingDiskSave = false;
+		FirstPendingSaveTimeSeconds = -1.0;
 		return true;
 	}
-	bPendingDiskSave = false;
-	return SaveToProfile();
+	const bool bOk = SaveToProfile();
+	if (bOk)
+	{
+		// Clear pending dirty flag ONLY after the write actually succeeded!
+		bPendingDiskSave = false;
+		FirstPendingSaveTimeSeconds = -1.0;
+	}
+	else
+	{
+		bPendingDiskSave = true;
+		if (UWorld* World = GetWorld(); World && World->IsGameWorld() && !GIsAutomationTesting)
+		{
+			World->GetTimerManager().SetTimer(
+				SaveDebounceTimer,
+				FTimerDelegate::CreateWeakLambda(this, [this]()
+				{
+					FlushPendingSave();
+				}),
+				SaveDebounceSeconds,
+				false);
+		}
+	}
+	return bOk;
 }
 
 bool UOutpostInventoryComponent::CommitMutation(bool bFlushSaveImmediately)
@@ -1294,9 +1389,20 @@ bool UOutpostInventoryComponent::ImportSnapshotJson(const FString& JsonText)
 		return false;
 	}
 
+	const TArray<TSharedPtr<FJsonValue>>* BagArr = nullptr;
+	const TArray<TSharedPtr<FJsonValue>>* EqArr = nullptr;
+	if (!Root->TryGetArrayField(TEXT("bag"), BagArr) || !BagArr
+		|| !Root->TryGetArrayField(TEXT("eq"), EqArr) || !EqArr)
+	{
+		return false;
+	}
+
+	TArray<FOutpostItemInstance> RawBag;
 	TArray<FOutpostItemInstance> ParsedBag;
+	TArray<FOutpostItemInstance> ItemsToRelocateToBag;
 	TArray<FOutpostEquippedSlotEntry> ParsedEq;
 	TArray<FOutpostPersonalLootDrop> ParsedLoot;
+	TArray<FString> Quarantined;
 	TSet<int64> SeenItemIds;
 	TSet<int64> SeenLootIds;
 	TSet<EOutpostEquipSlot> SeenSlots;
@@ -1309,97 +1415,125 @@ bool UOutpostInventoryComponent::ImportSnapshotJson(const FString& JsonText)
 		{
 			return false;
 		}
+		for (const FOutpostAttachedPart& Part : Inst.Attachments)
+		{
+			if (Part.PartInstanceId <= 0 || SeenItemIds.Contains(Part.PartInstanceId) || Part.PartInstanceId == Inst.InstanceId)
+			{
+				return false;
+			}
+		}
 		SeenItemIds.Add(Inst.InstanceId);
 		MaxSeenId = FMath::Max(MaxSeenId, Inst.InstanceId);
 		for (const FOutpostAttachedPart& Part : Inst.Attachments)
 		{
-			if (Part.PartInstanceId <= 0 || SeenItemIds.Contains(Part.PartInstanceId))
-			{
-				return false;
-			}
 			SeenItemIds.Add(Part.PartInstanceId);
 			MaxSeenId = FMath::Max(MaxSeenId, Part.PartInstanceId);
 		}
 		return true;
 	};
 
-	// Strict parsing of bag array (every single entry must parse & validate against items.json).
-	const TArray<TSharedPtr<FJsonValue>>* BagArr = nullptr;
-	if (!Root->TryGetArrayField(TEXT("bag"), BagArr) || !BagArr)
+	// 1. Parse bag items fault-tolerantly: quarantine individual corrupt/unknown items instead of wiping the entire inventory!
+	RawBag.Reserve(BagArr->Num());
+	for (int32 i = 0; i < BagArr->Num(); ++i)
 	{
-		return false;
-	}
-	if (BagArr->Num() > Db->GridConfig().MaxTotalItems)
-	{
-		return false;
-	}
-	ParsedBag.Reserve(BagArr->Num());
-	for (const TSharedPtr<FJsonValue>& V : *BagArr)
-	{
+		const TSharedPtr<FJsonValue>& V = (*BagArr)[i];
 		const TSharedPtr<FJsonObject>* Obj = nullptr;
 		FOutpostItemInstance Inst;
 		if (!V.IsValid() || !V->TryGetObject(Obj) || !Obj || !Obj->IsValid()
 			|| !InvJsonToItem(**Obj, Inst)
-			|| !ValidateItemAgainstDatabase(Inst, *Db)
-			|| !RegisterItemIds(Inst))
+			|| !Db->FindItem(Inst.DefId))
 		{
-			return false;
+			Quarantined.Add(FString::Printf(TEXT("bag[%d]:corrupt_or_unknown_def"), i));
+			continue;
 		}
-		ParsedBag.Add(MoveTemp(Inst));
+		SanitizeItemAttachmentsAndMods(Inst, *Db, Quarantined);
+		if (!RegisterItemIds(Inst))
+		{
+			Quarantined.Add(FString::Printf(TEXT("bag[%d]:duplicate_id_%lld"), i, Inst.InstanceId));
+			continue;
+		}
+		RawBag.Add(MoveTemp(Inst));
 	}
 
-	// Verify every bag item sits in a valid, accepted container with zero overlaps or out-of-bounds coordinates.
+	// Place boxes first so box container IDs exist when checking contents, then validate every item's container & grid bounds.
 	auto GetBaseSize = [Db](FName DefId) -> FIntPoint
 	{
 		const FOutpostItemDef* D = Db->FindItem(DefId);
 		return D ? FIntPoint(D->GridWidth, D->GridHeight) : FIntPoint(1, 1);
 	};
-	for (const FOutpostItemInstance& Inst : ParsedBag)
+
+	// Separate boxes and regular items so boxes are validated in "bag" first.
+	TArray<FOutpostItemInstance> OrderedBag;
+	OrderedBag.Reserve(RawBag.Num());
+	for (const FOutpostItemInstance& Inst : RawBag)
 	{
 		const FOutpostItemDef* Def = Db->FindItem(Inst.DefId);
-		if (!Def || !ContainerAcceptsItemInArray(ParsedBag, Inst.ContainerId, *Def, Inst, *Db))
-		{
-			return false;
-		}
-		const int32 Cols = GetContainerColumns(Inst.ContainerId, *Db);
+		if (Def && Def->Category == EOutpostItemCategory::Box) { OrderedBag.Add(Inst); }
+	}
+	for (const FOutpostItemInstance& Inst : RawBag)
+	{
+		const FOutpostItemDef* Def = Db->FindItem(Inst.DefId);
+		if (!Def || Def->Category != EOutpostItemCategory::Box) { OrderedBag.Add(Inst); }
+	}
+
+	for (FOutpostItemInstance& Inst : OrderedBag)
+	{
+		const FOutpostItemDef* Def = Db->FindItem(Inst.DefId);
+		if (!Def) { continue; }
+		const bool bContainerOk = ContainerAcceptsItemInArray(ParsedBag, Inst.ContainerId, *Def, Inst, *Db);
+		const int32 Cols = bContainerOk ? GetContainerColumns(Inst.ContainerId, *Db) : 0;
 		const FIntPoint Foot = OutpostGridRules::GetFootprint(Def->GridWidth, Def->GridHeight, Inst.bRotated);
-		if (!OutpostGridRules::CanPlaceInContainer(
+		const bool bSpotOk = bContainerOk && OutpostGridRules::CanPlaceInContainer(
 			ParsedBag, GetBaseSize, Inst.ContainerId, Cols, Db->GridConfig().MaxRows,
-			Inst.InstanceId, Inst.GridX, Inst.GridY, Foot.X, Foot.Y))
+			Inst.InstanceId, Inst.GridX, Inst.GridY, Foot.X, Foot.Y);
+
+		if (bSpotOk && ParsedBag.Num() < Db->GridConfig().MaxTotalItems)
 		{
-			return false;
+			ParsedBag.Add(MoveTemp(Inst));
+		}
+		else
+		{
+			// Invalid/stale box filter (e.g. sealed gun inside scrap bin) or grid overlap -> recover cleanly into main bag!
+			ItemsToRelocateToBag.Add(MoveTemp(Inst));
 		}
 	}
 
-	// Strict parsing of equipped array.
-	const TArray<TSharedPtr<FJsonValue>>* EqArr = nullptr;
-	if (!Root->TryGetArrayField(TEXT("eq"), EqArr) || !EqArr)
-	{
-		return false;
-	}
+	// 2. Parse equipped items fault-tolerantly: invalid slot/category rescues valid item to bag instead of wiping save!
 	ParsedEq.Reserve(EqArr->Num());
-	for (const TSharedPtr<FJsonValue>& V : *EqArr)
+	for (int32 i = 0; i < EqArr->Num(); ++i)
 	{
+		const TSharedPtr<FJsonValue>& V = (*EqArr)[i];
 		const TSharedPtr<FJsonObject>* EObj = nullptr;
 		const TSharedPtr<FJsonObject>* ItemObj = nullptr;
 		int32 SlotInt = 0;
 		FOutpostItemInstance Inst;
 		if (!V.IsValid() || !V->TryGetObject(EObj) || !EObj || !EObj->IsValid()
 			|| !(*EObj)->TryGetNumberField(TEXT("slot"), SlotInt)
-			|| SlotInt <= 0 || SlotInt > static_cast<int32>(EOutpostEquipSlot::WeaponSet2Sidearm)
 			|| !(*EObj)->TryGetObjectField(TEXT("item"), ItemObj) || !ItemObj || !ItemObj->IsValid()
 			|| !InvJsonToItem(**ItemObj, Inst)
-			|| !ValidateItemAgainstDatabase(Inst, *Db)
-			|| !RegisterItemIds(Inst))
+			|| !Db->FindItem(Inst.DefId))
 		{
-			return false;
+			Quarantined.Add(FString::Printf(TEXT("eq[%d]:corrupt_or_unknown_def"), i));
+			continue;
 		}
-		const EOutpostEquipSlot Slot = static_cast<EOutpostEquipSlot>(SlotInt);
+		SanitizeItemAttachmentsAndMods(Inst, *Db, Quarantined);
+		if (!RegisterItemIds(Inst))
+		{
+			Quarantined.Add(FString::Printf(TEXT("eq[%d]:duplicate_id_%lld"), i, Inst.InstanceId));
+			continue;
+		}
+
+		const bool bValidSlotNum = SlotInt > 0 && SlotInt <= static_cast<int32>(EOutpostEquipSlot::WeaponSet2Sidearm);
+		const EOutpostEquipSlot Slot = bValidSlotNum ? static_cast<EOutpostEquipSlot>(SlotInt) : EOutpostEquipSlot::None;
 		const FOutpostItemDef* Def = Db->FindItem(Inst.DefId);
-		if (SeenSlots.Contains(Slot) || !Def || !OutpostGridRules::EquipSlotAcceptsCategory(Slot, Def->Category))
+		if (!bValidSlotNum || SeenSlots.Contains(Slot) || !Def || !OutpostGridRules::EquipSlotAcceptsCategory(Slot, Def->Category))
 		{
-			return false;
+			// Rescue valid item from wrong/duplicate slot into the main bag instead of rejecting the save.
+			Quarantined.Add(FString::Printf(TEXT("eq[%d]:relocated_from_invalid_slot_%d"), i, SlotInt));
+			ItemsToRelocateToBag.Add(MoveTemp(Inst));
+			continue;
 		}
+
 		SeenSlots.Add(Slot);
 		Inst.ContainerId = NAME_None;
 		FOutpostEquippedSlotEntry Entry;
@@ -1408,72 +1542,177 @@ bool UOutpostInventoryComponent::ImportSnapshotJson(const FString& JsonText)
 		ParsedEq.Add(MoveTemp(Entry));
 	}
 
-	// Strict parsing of open personal loot array (optional in v1, required-valid when present in v2).
+	// Relocate rescued items into free spots of "bag" (quarantine only an item that genuinely cannot fit).
+	for (FOutpostItemInstance& Rescued : ItemsToRelocateToBag)
+	{
+		const FOutpostItemDef* Def = Db->FindItem(Rescued.DefId);
+		int32 FreeX = 0, FreeY = 0;
+		bool bFreeRot = false;
+		if (Def && ParsedBag.Num() < Db->GridConfig().MaxTotalItems
+			&& OutpostGridRules::FindFirstFreeSpot(
+				ParsedBag, GetBaseSize, BagContainerName, Db->GridConfig().BagColumns, Db->GridConfig().MaxRows,
+				Rescued.InstanceId, Def->GridWidth, Def->GridHeight, true, FreeX, FreeY, bFreeRot))
+		{
+			Rescued.ContainerId = BagContainerName;
+			Rescued.GridX = FreeX;
+			Rescued.GridY = FreeY;
+			Rescued.bRotated = bFreeRot;
+			ParsedBag.Add(MoveTemp(Rescued));
+		}
+		else
+		{
+			Quarantined.Add(FString::Printf(TEXT("relocate_no_space:%s_%lld"), *Rescued.DefId.ToString(), Rescued.InstanceId));
+		}
+	}
+
+	// 3. Parse open personal loot (fault-tolerant & capped to MaxOpenPersonalLootDrops).
 	if (Root->HasField(TEXT("loot")))
 	{
 		const TArray<TSharedPtr<FJsonValue>>* LootArr = nullptr;
-		if (!Root->TryGetArrayField(TEXT("loot"), LootArr) || !LootArr)
+		if (Root->TryGetArrayField(TEXT("loot"), LootArr) && LootArr)
 		{
-			return false;
-		}
-		ParsedLoot.Reserve(LootArr->Num());
-		for (const TSharedPtr<FJsonValue>& V : *LootArr)
-		{
-			const TSharedPtr<FJsonObject>* LObj = nullptr;
-			const TSharedPtr<FJsonObject>* ItemObj = nullptr;
-			const TArray<TSharedPtr<FJsonValue>>* PosArr = nullptr;
-			double LootIdD = 0.0;
-			FString OwnerStr;
-			FOutpostItemInstance Inst;
-			if (!V.IsValid() || !V->TryGetObject(LObj) || !LObj || !LObj->IsValid()
-				|| !(*LObj)->TryGetNumberField(TEXT("lootId"), LootIdD)
-				|| !(*LObj)->TryGetStringField(TEXT("owner"), OwnerStr) || OwnerStr.IsEmpty()
-				|| !(*LObj)->TryGetObjectField(TEXT("item"), ItemObj) || !ItemObj || !ItemObj->IsValid()
-				|| !InvJsonToItem(**ItemObj, Inst)
-				|| !ValidateItemAgainstDatabase(Inst, *Db)
-				|| !RegisterItemIds(Inst))
+			ParsedLoot.Reserve(FMath::Min(LootArr->Num(), MaxOpenPersonalLootDrops));
+			for (int32 i = 0; i < LootArr->Num(); ++i)
 			{
-				return false;
-			}
-			const int64 LootId = static_cast<int64>(FMath::RoundToInt64(LootIdD));
-			if (LootId <= 0 || SeenLootIds.Contains(LootId))
-			{
-				return false;
-			}
-			SeenLootIds.Add(LootId);
-			MaxSeenLootId = FMath::Max(MaxSeenLootId, LootId);
-
-			FOutpostPersonalLootDrop Drop;
-			Drop.LootId = LootId;
-			Drop.OwnerPlayerId = OwnerStr;
-			Drop.Item = MoveTemp(Inst);
-			Drop.bClaimed = false;
-			if ((*LObj)->TryGetArrayField(TEXT("pos"), PosArr) && PosArr && PosArr->Num() == 3)
-			{
-				double X = 0.0, Y = 0.0, Z = 0.0;
-				if ((*PosArr)[0]->TryGetNumber(X) && (*PosArr)[1]->TryGetNumber(Y) && (*PosArr)[2]->TryGetNumber(Z))
+				const TSharedPtr<FJsonValue>& V = (*LootArr)[i];
+				const TSharedPtr<FJsonObject>* LObj = nullptr;
+				const TSharedPtr<FJsonObject>* ItemObj = nullptr;
+				const TArray<TSharedPtr<FJsonValue>>* PosArr = nullptr;
+				double LootIdD = 0.0;
+				FString OwnerStr;
+				FOutpostItemInstance Inst;
+				if (!V.IsValid() || !V->TryGetObject(LObj) || !LObj || !LObj->IsValid()
+					|| !(*LObj)->TryGetNumberField(TEXT("lootId"), LootIdD)
+					|| !(*LObj)->TryGetStringField(TEXT("owner"), OwnerStr) || OwnerStr.IsEmpty()
+					|| !(*LObj)->TryGetObjectField(TEXT("item"), ItemObj) || !ItemObj || !ItemObj->IsValid()
+					|| !InvJsonToItem(**ItemObj, Inst)
+					|| !Db->FindItem(Inst.DefId))
 				{
-					Drop.WorldPosCm = FVector(X, Y, Z);
+					Quarantined.Add(FString::Printf(TEXT("loot[%d]:corrupt_or_unknown"), i));
+					continue;
 				}
+				SanitizeItemAttachmentsAndMods(Inst, *Db, Quarantined);
+				const int64 LootId = static_cast<int64>(FMath::RoundToInt64(LootIdD));
+				if (LootId <= 0 || SeenLootIds.Contains(LootId) || !RegisterItemIds(Inst))
+				{
+					Quarantined.Add(FString::Printf(TEXT("loot[%d]:duplicate_id"), i));
+					continue;
+				}
+				SeenLootIds.Add(LootId);
+				MaxSeenLootId = FMath::Max(MaxSeenLootId, LootId);
+
+				FOutpostPersonalLootDrop Drop;
+				Drop.LootId = LootId;
+				Drop.OwnerPlayerId = OwnerStr;
+				Drop.Item = MoveTemp(Inst);
+				Drop.bClaimed = false;
+				if ((*LObj)->TryGetArrayField(TEXT("pos"), PosArr) && PosArr && PosArr->Num() == 3)
+				{
+					double X = 0.0, Y = 0.0, Z = 0.0;
+					if ((*PosArr)[0]->TryGetNumber(X) && (*PosArr)[1]->TryGetNumber(Y) && (*PosArr)[2]->TryGetNumber(Z))
+					{
+						Drop.WorldPosCm = FVector(X, Y, Z);
+					}
+				}
+				ParsedLoot.Add(MoveTemp(Drop));
 			}
-			ParsedLoot.Add(MoveTemp(Drop));
+			if (ParsedLoot.Num() > MaxOpenPersonalLootDrops)
+			{
+				ParsedLoot.RemoveAt(0, ParsedLoot.Num() - MaxOpenPersonalLootDrops);
+			}
 		}
 	}
 
-	// Everything validated cleanly -> atomic commit!
+	// If the snapshot contained ONLY corrupt entries and zero valid items at all, treat the file as unreadable.
+	if (ParsedBag.IsEmpty() && ParsedEq.IsEmpty() && (!BagArr->IsEmpty() || !EqArr->IsEmpty()))
+	{
+		return false;
+	}
+
+	// 4. Enforce live gameplay invariants on import (infinite-ammo sidearm MUST exist, ActiveWeaponSet cannot point at empty set).
+	double NextIdD = 0.0;
+	int64 ComputedNextId = Root->TryGetNumberField(TEXT("nextId"), NextIdD)
+		? FMath::Max(MaxSeenId + 1, static_cast<int64>(FMath::RoundToInt64(NextIdD)))
+		: (MaxSeenId + 1);
+
+	auto HasEqSlot = [&ParsedEq](EOutpostEquipSlot Slot) -> bool
+	{
+		return ParsedEq.ContainsByPredicate([Slot](const FOutpostEquippedSlotEntry& E) { return E.Slot == Slot; });
+	};
+	if (!HasEqSlot(EOutpostEquipSlot::WeaponSet1Sidearm))
+	{
+		// Promote Set 2 pistol, or a bagged pistol, or synthesize starter pistol so the player is never left without a sidearm.
+		bool bRestoredPistol = false;
+		for (int32 i = 0; i < ParsedEq.Num(); ++i)
+		{
+			if (ParsedEq[i].Slot == EOutpostEquipSlot::WeaponSet2Sidearm)
+			{
+				ParsedEq[i].Slot = EOutpostEquipSlot::WeaponSet1Sidearm;
+				bRestoredPistol = true;
+				break;
+			}
+		}
+		if (!bRestoredPistol)
+		{
+			for (int32 i = 0; i < ParsedBag.Num(); ++i)
+			{
+				const FOutpostItemDef* Def = Db->FindItem(ParsedBag[i].DefId);
+				if (Def && Def->Category == EOutpostItemCategory::Sidearm)
+				{
+					FOutpostEquippedSlotEntry Entry;
+					Entry.Slot = EOutpostEquipSlot::WeaponSet1Sidearm;
+					Entry.Item = ParsedBag[i];
+					Entry.Item.ContainerId = NAME_None;
+					ParsedBag.RemoveAt(i);
+					ParsedEq.Add(MoveTemp(Entry));
+					bRestoredPistol = true;
+					break;
+				}
+			}
+		}
+		if (!bRestoredPistol)
+		{
+			for (const FOutpostStarterEquipDef& Starter : Db->StarterEquipped())
+			{
+				if (Starter.EquipSlot == EOutpostEquipSlot::WeaponSet1Sidearm)
+				{
+					if (const FOutpostItemDef* Def = Db->FindItem(Starter.DefId))
+					{
+						FOutpostItemInstance Pistol;
+						Pistol.InstanceId = ComputedNextId++;
+						Pistol.DefId = Def->Id;
+						Pistol.Level = FMath::Max(1, Starter.Level);
+						Pistol.Soul = FMath::Max(0, Starter.Soul);
+						Pistol.AppliedSoulTier = static_cast<uint8>(Db->GetTierForRawSoul(Pistol.Soul));
+						FOutpostEquippedSlotEntry Entry;
+						Entry.Slot = EOutpostEquipSlot::WeaponSet1Sidearm;
+						Entry.Item = MoveTemp(Pistol);
+						ParsedEq.Add(MoveTemp(Entry));
+						break;
+					}
+				}
+			}
+		}
+	}
+
+	int32 SetInt = 0;
+	Root->TryGetNumberField(TEXT("set"), SetInt);
+	uint8 ValidatedSet = static_cast<uint8>(FMath::Clamp(SetInt, 0, 1));
+	if (ValidatedSet == 1 && !HasEqSlot(EOutpostEquipSlot::WeaponSet2Main) && !HasEqSlot(EOutpostEquipSlot::WeaponSet2Sidearm))
+	{
+		ValidatedSet = 0;
+	}
+
+	if (!Quarantined.IsEmpty())
+	{
+		UE_LOG(LogTemp, Warning, TEXT("outpost inventory: recovered snapshot with %d quarantined/repaired entries"), Quarantined.Num());
+	}
+
 	BagItems = MoveTemp(ParsedBag);
 	EquippedItems = MoveTemp(ParsedEq);
 	PersonalLootDrops = MoveTemp(ParsedLoot);
-
-	double NextIdD = 0.0;
-	if (Root->TryGetNumberField(TEXT("nextId"), NextIdD))
-	{
-		NextInstanceId = FMath::Max(MaxSeenId + 1, static_cast<int64>(FMath::RoundToInt64(NextIdD)));
-	}
-	else
-	{
-		NextInstanceId = MaxSeenId + 1;
-	}
+	QuarantinedSnapshotItems = MoveTemp(Quarantined);
+	NextInstanceId = ComputedNextId;
 
 	double NextLootIdD = 0.0;
 	if (Root->TryGetNumberField(TEXT("nextLootId"), NextLootIdD))
@@ -1484,12 +1723,7 @@ bool UOutpostInventoryComponent::ImportSnapshotJson(const FString& JsonText)
 	{
 		NextLootId = MaxSeenLootId + 1;
 	}
-
-	int32 SetInt = 0;
-	if (Root->TryGetNumberField(TEXT("set"), SetInt))
-	{
-		ActiveWeaponSet = static_cast<uint8>(FMath::Clamp(SetInt, 0, 1));
-	}
+	ActiveWeaponSet = ValidatedSet;
 
 	RebuildVisibleEquipment();
 	SyncFastArraysFromState();
@@ -1498,6 +1732,10 @@ bool UOutpostInventoryComponent::ImportSnapshotJson(const FString& JsonText)
 
 bool UOutpostInventoryComponent::SaveToProfile()
 {
+	if (!bPersistenceEnabled)
+	{
+		return false;
+	}
 	UOutpostSaveSubsystem* Save = UOutpostSaveSubsystem::Find(this);
 	if (!Save)
 	{
@@ -1508,6 +1746,11 @@ bool UOutpostInventoryComponent::SaveToProfile()
 	bool bOk = false;
 	if (UsePerPlayerServerStorage())
 	{
+		// NEVER write to the shared offline profile from a multiplayer server or unauthenticated PlayerState!
+		if (!HasUniqueServerIdentity())
+		{
+			return false;
+		}
 		FString Err;
 		bOk = Save->SaveServerPlayerInventorySnapshot(OwnerPlayerId, ExportSnapshotJson(), &Err);
 		if (!bOk)
@@ -1517,6 +1760,10 @@ bool UOutpostInventoryComponent::SaveToProfile()
 				? OutpostHudLayout::GetLocalizedText(TEXT("SaveReadOnlyNotice"), TEXT("Save folder is read-only; playing offline without saving."))
 				: Save->GetStorageWarning();
 			UE_LOG(LogTemp, Error, TEXT("outpost inventory: failed to persist server player profile (%s)"), *Err);
+			if (HasServerAuthority() && GetWorld() && GetWorld()->GetNetMode() != NM_Standalone)
+			{
+				ClientStorageWarning(true, LastSaveWarning);
+			}
 			return false;
 		}
 	}
@@ -1547,19 +1794,27 @@ bool UOutpostInventoryComponent::SaveToProfile()
 			LastSaveWarning = Save->GetStorageWarning().IsEmpty()
 				? OutpostHudLayout::GetLocalizedText(TEXT("SaveReadOnlyNotice"), TEXT("Save folder is read-only; playing offline without saving."))
 				: Save->GetStorageWarning();
-			// In solo offline play on a read-only folder, DO NOT roll back gameplay mutations: keep in-memory state + show warning.
 			UE_LOG(LogTemp, Warning, TEXT("outpost inventory: solo save write failed; keeping live state in memory with notice"));
 			return false;
 		}
 	}
 
+	const bool bRecovered = bLastSaveFailed;
 	bLastSaveFailed = false;
 	LastSaveWarning = FText::GetEmpty();
+	if (bRecovered && HasServerAuthority() && GetWorld() && GetWorld()->GetNetMode() != NM_Standalone)
+	{
+		ClientStorageWarning(false, FText::GetEmpty());
+	}
 	return true;
 }
 
 bool UOutpostInventoryComponent::LoadFromProfile()
 {
+	if (!bPersistenceEnabled)
+	{
+		return false;
+	}
 	UOutpostSaveSubsystem* Save = UOutpostSaveSubsystem::Find(this);
 	if (!Save)
 	{
@@ -1569,6 +1824,10 @@ bool UOutpostInventoryComponent::LoadFromProfile()
 
 	if (UsePerPlayerServerStorage())
 	{
+		if (!HasUniqueServerIdentity())
+		{
+			return false;
+		}
 		FString Snap;
 		bool bExistedButCorrupt = false;
 		FString ReadErr;
@@ -1584,7 +1843,6 @@ bool UOutpostInventoryComponent::LoadFromProfile()
 		}
 		if (bExistedButCorrupt)
 		{
-			// Preserve the damaged player profile in quarantine instead of silently overwriting it with starter gear!
 			FString QuarantinePath;
 			Save->QuarantineCorruptFile(Save->GetServerPlayerProfileFilePath(OwnerPlayerId), &QuarantinePath);
 			bCorruptProfileFallback = true;
@@ -1600,7 +1858,6 @@ bool UOutpostInventoryComponent::LoadFromProfile()
 	}
 	if (!ImportSnapshotJson(Snap))
 	{
-		// Preserve the damaged offline save file before falling back so player data is never silently destroyed.
 		FString QuarantinePath;
 		Save->QuarantineCorruptFile(Save->GetProfileFilePath(Save->GetActiveProfile()), &QuarantinePath);
 		bCorruptProfileFallback = true;
@@ -1614,7 +1871,9 @@ bool UOutpostInventoryComponent::LoadFromProfile()
 void UOutpostInventoryComponent::InitializeLoadout(const FString& InOwnerPlayerId, bool bLoadFromSaveSubsystem)
 {
 	OwnerPlayerId = InOwnerPlayerId;
-	bPersistenceEnabled = bLoadFromSaveSubsystem;
+	// Enable disk persistence ONLY when explicitly bound to either NM_Standalone or a unique authenticated server player hash!
+	const bool bIsPerPlayerServer = UsePerPlayerServerStorage();
+	bPersistenceEnabled = bLoadFromSaveSubsystem && (!bIsPerPlayerServer || HasUniqueServerIdentity());
 	if (bPersistenceEnabled)
 	{
 		BindBeforeSaveHook();
@@ -1623,7 +1882,7 @@ void UOutpostInventoryComponent::InitializeLoadout(const FString& InOwnerPlayerI
 	{
 		return;
 	}
-	if (bLoadFromSaveSubsystem && LoadFromProfile() && (!BagItems.IsEmpty() || !EquippedItems.IsEmpty()))
+	if (bPersistenceEnabled && LoadFromProfile() && (!BagItems.IsEmpty() || !EquippedItems.IsEmpty()))
 	{
 		return;
 	}
@@ -1917,7 +2176,11 @@ int64 UOutpostInventoryComponent::SpawnPersonalLoot(
 	Drop.bClaimed = false;
 	const int64 CreatedLootId = Drop.LootId;
 	PersonalLootDrops.Add(MoveTemp(Drop));
-	// Persist & delta-replicate open personal loot immediately so clients see it and relogs keep it!
+	// Cap open personal loot to the latest 60 drops per player so initial FastArray replication stays compact.
+	if (PersonalLootDrops.Num() > MaxOpenPersonalLootDrops)
+	{
+		PersonalLootDrops.RemoveAt(0, PersonalLootDrops.Num() - MaxOpenPersonalLootDrops);
+	}
 	CommitMutation(false);
 	return CreatedLootId;
 }
@@ -1987,10 +2250,10 @@ void UOutpostInventoryComponent::DispatchClientOp(const FPendingClientOp& Op)
 		case EClientOpKind::AutoSort: ServerRes = Server->RequestAutoSort(Seq); break;
 		case EClientOpKind::ToggleBoxAutoCollect: ServerRes = Server->RequestToggleBoxAutoCollect(Op.IdA, Op.bFlag, Seq); break;
 		case EClientOpKind::EquipItem: ServerRes = Server->RequestEquipItem(Op.IdA, Op.EquipSlot, Seq); break;
-		case EClientOpKind::UnequipItem: ServerRes = Server->RequestUnequipItem(Op.EquipSlot, Seq); break;
+		case EClientOpKind::UnequipItem: ServerRes = Server->ExecuteUnequipItemInternal(Op.EquipSlot, Op.ExpectedItemId, Seq); break;
 		case EClientOpKind::SwitchWeaponSet: ServerRes = Server->RequestSwitchWeaponSet(Op.IntA); break;
 		case EClientOpKind::AttachWeaponPart: ServerRes = Server->RequestAttachWeaponPart(Op.IdA, Op.IdB, Seq); break;
-		case EClientOpKind::DetachWeaponPart: ServerRes = Server->RequestDetachWeaponPart(Op.IdA, Op.AttachSlot, Seq); break;
+		case EClientOpKind::DetachWeaponPart: ServerRes = Server->ExecuteDetachWeaponPartInternal(Op.IdA, Op.AttachSlot, Op.ExpectedPartId, Seq); break;
 		case EClientOpKind::InstallArmorMod: ServerRes = Server->RequestInstallArmorMod(Op.IdA, Op.IdB, Seq); break;
 		case EClientOpKind::RaiseSoul: ServerRes = Server->RequestRaiseSoul(Op.IdA, Seq); break;
 		case EClientOpKind::ChooseSoulBonus: ServerRes = Server->RequestChooseSoulBonus(Op.IdA, Op.IntA, Seq); break;
@@ -2008,10 +2271,10 @@ void UOutpostInventoryComponent::DispatchClientOp(const FPendingClientOp& Op)
 	case EClientOpKind::AutoSort: ServerAutoSort(Op.ClientRequestId, Seq); break;
 	case EClientOpKind::ToggleBoxAutoCollect: ServerToggleBoxAutoCollect(Op.ClientRequestId, Op.IdA, Op.bFlag, Seq); break;
 	case EClientOpKind::EquipItem: ServerEquipItem(Op.ClientRequestId, Op.IdA, Op.EquipSlot, Seq); break;
-	case EClientOpKind::UnequipItem: ServerUnequipItem(Op.ClientRequestId, Op.EquipSlot, Seq); break;
+	case EClientOpKind::UnequipItem: ServerUnequipItem(Op.ClientRequestId, Op.EquipSlot, Op.ExpectedItemId, Seq); break;
 	case EClientOpKind::SwitchWeaponSet: ServerSwitchWeaponSet(Op.ClientRequestId, Op.IntA); break;
 	case EClientOpKind::AttachWeaponPart: ServerAttachWeaponPart(Op.ClientRequestId, Op.IdA, Op.IdB, Seq); break;
-	case EClientOpKind::DetachWeaponPart: ServerDetachWeaponPart(Op.ClientRequestId, Op.IdA, Op.AttachSlot, Seq); break;
+	case EClientOpKind::DetachWeaponPart: ServerDetachWeaponPart(Op.ClientRequestId, Op.IdA, Op.AttachSlot, Op.ExpectedPartId, Seq); break;
 	case EClientOpKind::InstallArmorMod: ServerInstallArmorMod(Op.ClientRequestId, Op.IdA, Op.IdB, Seq); break;
 	case EClientOpKind::RaiseSoul: ServerRaiseSoul(Op.ClientRequestId, Op.IdA, Seq); break;
 	case EClientOpKind::ChooseSoulBonus: ServerChooseSoulBonus(Op.ClientRequestId, Op.IdA, Op.IntA, Seq); break;
@@ -2025,6 +2288,13 @@ void UOutpostInventoryComponent::CompleteServerRpc(uint32 ClientRequestId, EOutp
 	ClientInventoryOpResult(ClientRequestId, Result, TransactionSeq);
 }
 
+void UOutpostInventoryComponent::ClientStorageWarning_Implementation(bool bSaveFailed, const FText& WarningText)
+{
+	bLastSaveFailed = bSaveFailed;
+	LastSaveWarning = WarningText;
+	InventoryChangedEvent.Broadcast(TransactionSeq);
+}
+
 void UOutpostInventoryComponent::ClientInventoryOpResult_Implementation(uint32 ClientRequestId, EOutpostInventoryOpResult Result, uint32 NewServerSeq)
 {
 	TransactionSeq = NewServerSeq;
@@ -2032,10 +2302,12 @@ void UOutpostInventoryComponent::ClientInventoryOpResult_Implementation(uint32 C
 	{
 		PendingClientOps.RemoveAt(0);
 	}
-	bClientOpInFlight = false;
+	// Keep bClientOpInFlight == true during Broadcast so any new Request* issued inside OnInventoryOpCompleted
+	// is queued cleanly instead of being dispatched twice!
+	bClientOpInFlight = true;
 	InventoryOpCompletedEvent.Broadcast(ClientRequestId, Result, NewServerSeq);
+	bClientOpInFlight = false;
 
-	// Automatically forward the next queued client op with the fresh authoritative TransactionSeq.
 	if (!PendingClientOps.IsEmpty())
 	{
 		bClientOpInFlight = true;
@@ -2366,8 +2638,17 @@ EOutpostInventoryOpResult UOutpostInventoryComponent::RequestUnequipItem(EOutpos
 		FPendingClientOp Op;
 		Op.Kind = EClientOpKind::UnequipItem;
 		Op.EquipSlot = SourceSlot;
+		if (const FOutpostItemInstance* Current = GetEquippedItem(SourceSlot))
+		{
+			Op.ExpectedItemId = Current->InstanceId;
+		}
 		return EnqueueOrDispatchClientOp(Op);
 	}
+	return ExecuteUnequipItemInternal(SourceSlot, 0, ExpectedSeq);
+}
+
+EOutpostInventoryOpResult UOutpostInventoryComponent::ExecuteUnequipItemInternal(EOutpostEquipSlot SourceSlot, int64 ExpectedItemInstanceId, uint32 ExpectedSeq)
+{
 	const EOutpostInventoryOpResult Pre = ValidateTransactionPreconditions(ExpectedSeq, true);
 	if (Pre != EOutpostInventoryOpResult::Success) { return Pre; }
 
@@ -2386,6 +2667,10 @@ EOutpostInventoryOpResult UOutpostInventoryComponent::RequestUnequipItem(EOutpos
 	if (EqIdx == INDEX_NONE)
 	{
 		return EOutpostInventoryOpResult::ItemNotFound;
+	}
+	if (ExpectedItemInstanceId > 0 && EquippedItems[EqIdx].Item.InstanceId != ExpectedItemInstanceId)
+	{
+		return EOutpostInventoryOpResult::StaleTransaction;
 	}
 
 	// Rule: the infinite-ammo fallback pistol must ALWAYS remain equipped (swap via RequestEquipItem, never unequip last).
@@ -2454,6 +2739,44 @@ EOutpostInventoryOpResult UOutpostInventoryComponent::RequestSwitchWeaponSet(int
 	return EOutpostInventoryOpResult::Success;
 }
 
+bool UOutpostInventoryComponent::EnsureContainerStillAcceptsOrRelocateToBag(int64 ItemInstanceId, const UOutpostItemDatabase& Db)
+{
+	int32 BagIdx = INDEX_NONE;
+	FOutpostItemInstance* Item = FindItemMutable(ItemInstanceId, &BagIdx, nullptr);
+	if (!Item || BagIdx == INDEX_NONE || Item->ContainerId == BagContainerName)
+	{
+		return true;
+	}
+	const FOutpostItemDef* Def = Db.FindItem(Item->DefId);
+	if (!Def)
+	{
+		return false;
+	}
+	if (ContainerAcceptsItem(Item->ContainerId, *Def, *Item, Db))
+	{
+		return true;
+	}
+	// Item no longer fits its box filter (e.g. a Seal or ArmorMod was attached to a gray item inside the Scrap Bin) -> relocate to "bag"!
+	auto GetBaseSize = [&Db](FName DefId) -> FIntPoint
+	{
+		const FOutpostItemDef* D = Db.FindItem(DefId);
+		return D ? FIntPoint(D->GridWidth, D->GridHeight) : FIntPoint(1, 1);
+	};
+	int32 FreeX = 0, FreeY = 0;
+	bool bFreeRot = false;
+	if (!OutpostGridRules::FindFirstFreeSpot(
+		BagItems, GetBaseSize, BagContainerName, Db.GridConfig().BagColumns, Db.GridConfig().MaxRows,
+		Item->InstanceId, Def->GridWidth, Def->GridHeight, true, FreeX, FreeY, bFreeRot))
+	{
+		return false;
+	}
+	Item->ContainerId = BagContainerName;
+	Item->GridX = FreeX;
+	Item->GridY = FreeY;
+	Item->bRotated = bFreeRot;
+	return true;
+}
+
 EOutpostInventoryOpResult UOutpostInventoryComponent::RequestAttachWeaponPart(int64 WeaponInstanceId, int64 PartInstanceId, uint32 ExpectedSeq)
 {
 	if (!HasServerAuthority())
@@ -2516,6 +2839,9 @@ EOutpostInventoryOpResult UOutpostInventoryComponent::RequestAttachWeaponPart(in
 		}
 	}
 
+	const TArray<FOutpostItemInstance> BagRollback = BagItems;
+	const TArray<FOutpostEquippedSlotEntry> EqRollback = EquippedItems;
+
 	const FOutpostItemInstance PartBackup = *PartItemPtr;
 	const FName PrevContainer = PartBackup.ContainerId;
 	BagItems.RemoveAt(PartBagIdx);
@@ -2523,7 +2849,8 @@ EOutpostInventoryOpResult UOutpostInventoryComponent::RequestAttachWeaponPart(in
 	WeaponItem = FindItemMutable(WeaponInstanceId);
 	if (!WeaponItem)
 	{
-		BagItems.Insert(PartBackup, PartBagIdx);
+		BagItems = BagRollback;
+		EquippedItems = EqRollback;
 		return EOutpostInventoryOpResult::ItemNotFound;
 	}
 
@@ -2534,7 +2861,8 @@ EOutpostInventoryOpResult UOutpostInventoryComponent::RequestAttachWeaponPart(in
 		ReturnedPart.DefId = WeaponItem->Attachments[ExistingAttIdx].PartDefId;
 		if (!PlaceItemIntoBagOrAutoBox(ReturnedPart, Db, PrevContainer))
 		{
-			BagItems.Insert(PartBackup, PartBagIdx);
+			BagItems = BagRollback;
+			EquippedItems = EqRollback;
 			return EOutpostInventoryOpResult::NoSpace;
 		}
 		WeaponItem = FindItemMutable(WeaponInstanceId);
@@ -2550,6 +2878,14 @@ EOutpostInventoryOpResult UOutpostInventoryComponent::RequestAttachWeaponPart(in
 		WeaponItem->Attachments.Add(Mounted);
 	}
 
+	// Ensure the modified weapon is still allowed in its container (e.g. relocate out of Scrap Bin into Bag, or rollback if no space).
+	if (!EnsureContainerStillAcceptsOrRelocateToBag(WeaponInstanceId, Db))
+	{
+		BagItems = BagRollback;
+		EquippedItems = EqRollback;
+		return EOutpostInventoryOpResult::NoSpace;
+	}
+
 	CommitMutation(false);
 	return EOutpostInventoryOpResult::Success;
 }
@@ -2562,8 +2898,20 @@ EOutpostInventoryOpResult UOutpostInventoryComponent::RequestDetachWeaponPart(in
 		Op.Kind = EClientOpKind::DetachWeaponPart;
 		Op.IdA = WeaponInstanceId;
 		Op.AttachSlot = AttachSlot;
+		if (const FOutpostItemInstance* Weapon = FindItemById(WeaponInstanceId))
+		{
+			if (const FOutpostAttachedPart* Part = Weapon->FindAttachment(AttachSlot))
+			{
+				Op.ExpectedPartId = Part->PartInstanceId;
+			}
+		}
 		return EnqueueOrDispatchClientOp(Op);
 	}
+	return ExecuteDetachWeaponPartInternal(WeaponInstanceId, AttachSlot, 0, ExpectedSeq);
+}
+
+EOutpostInventoryOpResult UOutpostInventoryComponent::ExecuteDetachWeaponPartInternal(int64 WeaponInstanceId, EOutpostWeaponAttachSlot AttachSlot, int64 ExpectedPartInstanceId, uint32 ExpectedSeq)
+{
 	const EOutpostInventoryOpResult Pre = ValidateTransactionPreconditions(ExpectedSeq, true);
 	if (Pre != EOutpostInventoryOpResult::Success) { return Pre; }
 
@@ -2587,6 +2935,10 @@ EOutpostInventoryOpResult UOutpostInventoryComponent::RequestDetachWeaponPart(in
 	if (AttIdx == INDEX_NONE)
 	{
 		return EOutpostInventoryOpResult::ItemNotFound;
+	}
+	if (ExpectedPartInstanceId > 0 && WeaponItem->Attachments[AttIdx].PartInstanceId != ExpectedPartInstanceId)
+	{
+		return EOutpostInventoryOpResult::StaleTransaction;
 	}
 	const FOutpostItemDef* PartDef = Db.FindItem(WeaponItem->Attachments[AttIdx].PartDefId);
 	if (!PartDef || !PartDef->bRemovable || AttachSlot == EOutpostWeaponAttachSlot::Seal)
@@ -2649,12 +3001,20 @@ EOutpostInventoryOpResult UOutpostInventoryComponent::RequestInstallArmorMod(int
 		return EOutpostInventoryOpResult::ArmorModSlotsFull;
 	}
 
+	const TArray<FOutpostItemInstance> BagRollback = BagItems;
+	const TArray<FOutpostEquippedSlotEntry> EqRollback = EquippedItems;
 	const FName ModDefId = ModItem->DefId;
 	BagItems.RemoveAt(ModBagIdx);
 	ArmorItem = FindItemMutable(ArmorInstanceId);
 	if (ArmorItem)
 	{
 		ArmorItem->InstalledArmorMods.Add(ModDefId);
+	}
+	if (!EnsureContainerStillAcceptsOrRelocateToBag(ArmorInstanceId, Db))
+	{
+		BagItems = BagRollback;
+		EquippedItems = EqRollback;
+		return EOutpostInventoryOpResult::NoSpace;
 	}
 	CommitMutation(false);
 	return EOutpostInventoryOpResult::Success;
@@ -2884,10 +3244,24 @@ EOutpostInventoryOpResult UOutpostInventoryComponent::RequestMarkItemSeen(int64 
 		}
 		else
 		{
+			// Send seen-mark to the server so subsequent FastArray updates do not restore the gold "new" diamond!
+			if (bSimulateRemoteClientForTests && TestServerTarget.IsValid())
+			{
+				TestServerTarget->RequestMarkItemSeen(InstanceId);
+			}
+			else
+			{
+				ServerMarkItemSeen(InstanceId);
+			}
 			InventoryChangedEvent.Broadcast(TransactionSeq);
 		}
 	}
 	return EOutpostInventoryOpResult::Success;
+}
+
+void UOutpostInventoryComponent::ServerMarkItemSeen_Implementation(int64 InstanceId)
+{
+	RequestMarkItemSeen(InstanceId);
 }
 
 // --- Server RPC trampolines (every call reports authoritative result + seq back via ClientInventoryOpResult) ---
@@ -2912,9 +3286,9 @@ void UOutpostInventoryComponent::ServerEquipItem_Implementation(uint32 ClientReq
 	CompleteServerRpc(ClientRequestId, RequestEquipItem(InstanceId, TargetSlot, ExpectedSeq));
 }
 
-void UOutpostInventoryComponent::ServerUnequipItem_Implementation(uint32 ClientRequestId, EOutpostEquipSlot SourceSlot, uint32 ExpectedSeq)
+void UOutpostInventoryComponent::ServerUnequipItem_Implementation(uint32 ClientRequestId, EOutpostEquipSlot SourceSlot, int64 ExpectedItemInstanceId, uint32 ExpectedSeq)
 {
-	CompleteServerRpc(ClientRequestId, RequestUnequipItem(SourceSlot, ExpectedSeq));
+	CompleteServerRpc(ClientRequestId, ExecuteUnequipItemInternal(SourceSlot, ExpectedItemInstanceId, ExpectedSeq));
 }
 
 void UOutpostInventoryComponent::ServerSwitchWeaponSet_Implementation(uint32 ClientRequestId, int32 NewSetIndex)
@@ -2927,9 +3301,9 @@ void UOutpostInventoryComponent::ServerAttachWeaponPart_Implementation(uint32 Cl
 	CompleteServerRpc(ClientRequestId, RequestAttachWeaponPart(WeaponInstanceId, PartInstanceId, ExpectedSeq));
 }
 
-void UOutpostInventoryComponent::ServerDetachWeaponPart_Implementation(uint32 ClientRequestId, int64 WeaponInstanceId, EOutpostWeaponAttachSlot AttachSlot, uint32 ExpectedSeq)
+void UOutpostInventoryComponent::ServerDetachWeaponPart_Implementation(uint32 ClientRequestId, int64 WeaponInstanceId, EOutpostWeaponAttachSlot AttachSlot, int64 ExpectedPartInstanceId, uint32 ExpectedSeq)
 {
-	CompleteServerRpc(ClientRequestId, RequestDetachWeaponPart(WeaponInstanceId, AttachSlot, ExpectedSeq));
+	CompleteServerRpc(ClientRequestId, ExecuteDetachWeaponPartInternal(WeaponInstanceId, AttachSlot, ExpectedPartInstanceId, ExpectedSeq));
 }
 
 void UOutpostInventoryComponent::ServerInstallArmorMod_Implementation(uint32 ClientRequestId, int64 ArmorInstanceId, int64 ModInstanceId, uint32 ExpectedSeq)
@@ -3043,21 +3417,31 @@ void AOutpostPlayerState::ClearCombatLock()
 
 void AOutpostPlayerState::NotifyEnemyKilled(int32 EnemyLevel, float RarityBonus, const FVector& EnemyPosCm, int32 SoulGrant)
 {
+	NotifyEnemyKilledWithWeapon(0, EnemyLevel, RarityBonus, EnemyPosCm, SoulGrant);
+}
+
+void AOutpostPlayerState::NotifyEnemyKilledWithWeapon(int64 BestWeaponInstanceId, int32 EnemyLevel, float RarityBonus, const FVector& EnemyPosCm, int32 SoulGrant)
+{
 	if (!HasAuthority() || !Inventory)
 	{
 		return;
 	}
 	NotifyCombatActivity();
 
-	// Grant kill soul to the active main weapon (or fallback sidearm if no main weapon is equipped).
-	const FOutpostItemInstance* ActiveWeapon = Inventory->ResolveMainWeaponForSet(Inventory->GetActiveWeaponSet());
-	if (!ActiveWeapon)
+	// Grant FULL kill soul to the weapon that dealt the most accepted damage to this enemy (fallback to active weapon only if unspecified).
+	int64 TargetWeaponId = BestWeaponInstanceId;
+	if (TargetWeaponId <= 0 || !Inventory->FindItemById(TargetWeaponId))
 	{
-		ActiveWeapon = Inventory->ResolveSidearmForSet(Inventory->GetActiveWeaponSet());
+		const FOutpostItemInstance* ActiveWeapon = Inventory->ResolveMainWeaponForSet(Inventory->GetActiveWeaponSet());
+		if (!ActiveWeapon)
+		{
+			ActiveWeapon = Inventory->ResolveSidearmForSet(Inventory->GetActiveWeaponSet());
+		}
+		TargetWeaponId = ActiveWeapon ? ActiveWeapon->InstanceId : 0;
 	}
-	if (ActiveWeapon && SoulGrant > 0)
+	if (TargetWeaponId > 0 && SoulGrant > 0)
 	{
-		Inventory->AddSoul(ActiveWeapon->InstanceId, SoulGrant);
+		Inventory->AddSoul(TargetWeaponId, SoulGrant);
 	}
 
 	const FString& OwnerId = Inventory->GetOwnerPlayerId();
