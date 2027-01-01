@@ -155,3 +155,7 @@ OpenAI Codex (gpt-6.3-astra), Blender 5.2.1, Python und NumPy für die gewölbte
 ## Brutmutter · Kopfkorrektur und Körperprobe
 
 OpenAI Codex (gpt-6.3-astra) für die Änderungen an den Blender-Skripten, den Vergleich mit der Zeichnung, Prüfungen und Dokumentation. Eigene Kopf- und Fangarmprobe aus `art-source/beetles/brood/` nach der bereits verzeichneten Projektzeichnung `seidenmantis-03.webp` weiterverwendet. Schlitzaugen, Verteilung der Risse, Brust, acht Beine, Eileib, Hornbänder, Seide und kleine Greifarme mit Python und NumPy in Blender 5.2.1 erzeugt. Bilder mit Cycles und cwebp. Keine neuen fremden Assets oder Bildanfragen.
+
+## Brutmutter 04 · Körper, Bewegung und Höhlenprobe
+
+OpenAI Codex (gpt-6.3-astra) für Skripte, Modellierung, Bewegungen, Bildvergleich, Prüfungen und Dokumentation. Eigene Kopf- und Fangarmprobe sowie die schon erfasste Projektzeichnung Seidenmantis 03 wiederverwendet. Blender 5.2.1, Python und NumPy für Geometrie, Materialkarten, Skelett, Platzierung und Auswertung. Cycles, cwebp und FFmpeg für Bilder und den stummen Sturzfilm. Für Höhlenansichten und Film die bestehende Projektumgebung aus der Weltarbeit mit derselben [CC0-Quellenliste](https://github.com/beastyrabbit/ai_game_jam_2027_asmon/blob/848855097bcd46f34335a6d7c681769dc06f9820/_bmad-output/welt-modelle/ki-und-assets.md) für Beton, Erde, Stahl und Stoff wiederverwendet. Die geometrische Prüfung nutzt die Höhle und den erneuerten Deckungsfels aus dem Weltstand `8488550`. Keine neuen externen Inhalte, Musik oder Bildanfragen.

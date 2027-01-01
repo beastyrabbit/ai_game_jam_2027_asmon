@@ -1,6 +1,39 @@
 # 3D-Modelle: Stand und Übergabe
 
-Stand 1. Januar 2027. Ob ein Modell gut aussieht, entscheidet der User. Für Spare sind der Grundkörper und drei vollständige Rüstungen und drei weitere Einzelteile zum Mischen bereit.
+Stand 2. Januar 2027. Ob ein Modell gut aussieht, entscheidet der User. Für Spare sind der Grundkörper und drei vollständige Rüstungen und drei weitere Einzelteile zum Mischen bereit.
+
+## Brutmutter 04 · Hängende Seidenmantis und Landung
+
+[Im Eingang](bilder/brutmutter-04-entrance.webp) · [Seitlich in der Höhle](bilder/brutmutter-04-cave.webp) · [Sturzfilm](brutmutter-04.mp4) · [Hängend](bilder/brutmutter-04-hanging.webp) · [Seite](bilder/brutmutter-04-profile.webp) · [Schräg vorn](bilder/brutmutter-04-whole.webp) · [Vorn](bilder/brutmutter-04-frontal.webp) · [Oben](bilder/brutmutter-04-overhead.webp)
+
+[Blender](../../art-source/beetles/brood/Mater.blend) · [Einbau und Maße](../../art-source/export/mater/Mater.json) · [Bewegungstest](../../art-source/export/mater/verification.json) · [Deckungstest](../../art-source/export/mater/cover.json) · [Neubau](../../art-source/beetles/brood/queen.sh)
+
+**Form.** Die acht Beine greifen im Gewölbe an acht Stellen ins Wurzelwerk. Neue Hüftansätze, kantige Sehnen und schmale Fesseln tragen den Körper. Die spitzen Schalenbögen laufen über eine durchscheinende Haut mit einer feinen Faserschicht. Darunter liegen 178 unterschiedlich große Eier mit leuchtenden Kernen, die größeren mit eingerollten dunklen Körpern. Zwei kürzere Arme halten ein weiteres Ei. Die Sicheln sind verlängert. Der Kopf stammt aus der schmalen Probe mit den leuchtenden Schlitzen. Die Hüftplatten sind regelmäßiger als in der Zeichnung. Die Haltung an der Decke folgt den vorhandenen Wurzeln, die Beine sind dadurch stärker angewinkelt. In Ruhe am Boden 23,63 m lang, 13,03 m breit, 5,72 m hoch, unter dem Eileib 43 cm Luft.
+
+**Sturz und Spielcode.** Die FBX enthalten die Bewegungen relativ zum Tier. Die Weltbewegung genau einmal über `drop.ue_world_matrices` in [Mater.json](../../art-source/export/mater/Mater.json) anwenden. 73 Stellungen für 30 Bilder/s, je vier Zeilen mit Verschiebung in der letzten Spalte, in Zentimetern für Spaltenvektoren. Für Unreals Zeilenvektoren transponieren. Weltursprung der Höhle bei (−2200, 1800, −2600) cm. Hängende Haltung über `placement.ue_world_matrix`. Nach der Landung steht der Ursprung des Tiers bei (−2905, 1800, −2600) cm, Blick Richtung −X.
+
+| Bild | Sekunden | Ereignis in AS_Mater_Drop |
+| ---: | ---: | --- |
+| 0–12 | 0–0,400 | Kurzes Rucken bei festen Krallen |
+| 12 | 0,400 | `h8_brood_release` einmal auslösen, alle vier `SM_Brut_Ringbruch` freigeben, die drei `SM_Brut_Deckungsfels` bleiben |
+| 58 | 1,933 | Aufprall nach 1,533 Sekunden Fall |
+| 72 | 2,400 | Beine abgefedert, Anschluss an Stand oder Sterben |
+
+`drop.landing` enthält die projizierte Außenkontur, Bereiche der einzelnen Füße und die Ausdehnung unter zwei Metern Höhe. Der äußerste Rahmen einschließlich Sicheln reicht in Weltkoordinaten von X −3694,60 bis −1331,98 und Y 1149,32 bis 2452,43 cm. Das ist die Projektion des Körpers. Über Schadensfläche und Dauer entscheidet das Spiel. Bleibt der Ring stehen, trifft der Körper alle vier Teile zwischen Bild 32 und 51. Der Film zeigt eine eigene Vorschau der wegfliegenden Teile. Die endgültige Bewegung der Trümmer und das Auslösen im Spiel liegen bei Welt und Spielcode. Keine Änderungen an der Höhle.
+
+**Deckung.** Die ursprüngliche Höhlenszene mit 442 Platzierungen in `brut.blend` blieb zwischen `2235ba9` und `8488550` gleich. Die beiden Höhlenfotos zeigen diese Umgebung mit zusätzlichem Licht. Für Film und gesonderten Test wurde der erneuerte Fels aus dem FBX von `8488550` geladen. Alle drei sichtbaren Stufen und die Kollisionshülle an den drei Orten aus `hoehle.json` geprüft. Fallen und Abfedern, Sterben und Stand mit vier Körperstufen an je 411 Zeitpunkten einschließlich halber Bilder. Keine Überschneidungen. Die Abstände zur Kollisionshülle betragen mindestens 19,15 cm am hinteren Felsen, 138,32 und 109,77 cm an den Seiten. An jedem Schutzpunkt in 12,5 m Entfernung zur Mitte bleibt ein Quader mit 84 × 84 × 205 cm frei. Mindestens 3,36 m Abstand zum Tier und über 9,5 cm zum äußersten sichtbaren Vorsprung des Felsens. Diese räumliche Prüfung deckt weder die Schadenslogik noch die Wege der Spieler ab.
+
+**Bewegungen.** 55 Knochen, 19 Clips. Hängen, Hieb, Säurebogen, pulsierende Brut, Wurzeln, Absturz, Stand, Verfolgung, Stampfen, Ansturm, Feststecken, Spucken, Schrei, Sog, Schützen, Flut, letzter Ruf, Treffer und Sterben. Die Angriffe sind Bewegungen mit Zeitmarken. Säure, Wurzeln, Warnungen und Schilde werden im Spiel ergänzt. Verfolgung und Ansturm laufen auf der Stelle. Für die verwendete Schrittlänge bei einfacher Abspielgeschwindigkeit 74 bzw. 92 cm/s im Spiel vorwärts bewegen. Tempo und Bewegungen sind Vorschläge. Der Wechsel zwischen Clips und der Lauf durch den Raum sind in Unreal noch offen.
+
+**Export und Grenzen.** 257.588 / 140.258 / 41.210 / 20.950 Dreiecke. 12.309.424 Byte für die vier Körper, 10.760.068 für die Bewegungen, 4.065.346 für 22 Bilder. Zusammen 27.134.838 Byte vor dem Packen. Blender-Datei mit eingebetteten Bildern separat 13.366.189 Byte. Beim Rückimport alle 1.109 ganzen Bilder je Detailstufe auf fremde Körperteile geprüft. Ausgenommen sind direkte Gelenkverbindungen außer den Lidern, die Verankerung der Brust im Leib, die beiden Greifer am Ei und starre Teile derselben Gruppe. Größte Unterschreitung der ebenen Bodenfläche 0,21 mm. Die fünf hängenden Bewegungen und der Sturz wurden auf der höchsten Stufe gegen das sichtbare Gewölbe geprüft. Die Haken dürfen in die vorgesehenen Wurzeln greifen. Die drei Deckungsfelsen wurden zusätzlich wie oben beschrieben geprüft.
+
+Die FBX enthalten Materialplätze. Die Lichtwirkung in Blender ist in [glaze.py](../../art-source/beetles/brood/glaze.py) und [surface.py](../../art-source/beetles/brood/surface.py) festgelegt. Für Unreal die linearen Farbkarten mit der Verschattung aus `Wear.R` multiplizieren, G und B für dünne Kanten und Rippen nutzen. ORE enthält Umgebungsabschattung, Rauheit und Leuchtmaske. Die Normalen sind für DirectX ausgelegt. Bei `M_Mater_Veil` und `M_Mater_Capsule` Lichtdurchlass samt stärkerer Deckung bei flachen Blickwinkeln einstellen. `T_Mater_Lace` liefert Fasern, Trübung und Zellgrenzen in RGB. `Wear.A` steuert den Bernsteinverlauf in den Eiern. Innenkörper dunkel und Kern leuchtend anlegen. Durchsicht, Sortierung und Kosten der vielen übereinanderliegenden Eier in Unreal 5.9 sind ungeprüft. Gestaltung und Einsatz im Spiel bleiben zur Abnahme offen.
+
+**Neubau.** Aus dem Repository mit lokal verfügbarem Weltstand `8488550` und Git LFS. Das Skript arbeitet im angegebenen eigenen Ausgabeordner. Die Abschnitte `world`, `model`, `images` und `film` sind auch einzeln aufrufbar. Die Blender-Szene der Welt stammt aus Blender 5.3.1 und wurde hier mit 5.2.1 nur eingelesen.
+
+```sh
+bash art-source/beetles/brood/queen.sh /tmp/dch-mater-04
+```
 
 ## Brutmutter · Seidenmantis 03 als Körperprobe
 

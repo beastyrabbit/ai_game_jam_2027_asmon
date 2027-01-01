@@ -1,0 +1,59 @@
+{
+  "checks": {
+    "Hang": 73,
+    "Slash": 58,
+    "Arc": 64,
+    "BroodPulse": 61,
+    "Roots": 61,
+    "Drop": 73,
+    "Idle": 73,
+    "Pursue": 31,
+    "Stomp": 52,
+    "Charge": 31,
+    "Pinned": 58,
+    "Spit": 52,
+    "Scream": 67,
+    "Draw": 61,
+    "Guard": 67,
+    "Flood": 61,
+    "LastCall": 88,
+    "Hit": 17,
+    "Death": 61
+  },
+  "cave_meshes": 442,
+  "triangles_in_cave": 1125140,
+  "min_ground_cm": -0.0206,
+  "unexpected": {},
+  "ring_if_left_in_place": {
+    "Ringbruch.001": [
+      32,
+      43
+    ],
+    "Ringbruch.002": [
+      35,
+      51
+    ],
+    "Ringbruch": [
+      35,
+      47
+    ],
+    "Ringbruch.003": [
+      38,
+      45
+    ]
+  },
+  "contacts": [
+    "floor/foot_1_R",
+    "floor/foot_2_L",
+    "floor/foot_4_L",
+    "grip/foot_1_L",
+    "grip/foot_1_R",
+    "grip/foot_2_L",
+    "grip/foot_2_R",
+    "grip/foot_3_L",
+    "grip/foot_3_R",
+    "grip/foot_4_L",
+    "grip/foot_4_R"
+  ],
+  "sample_count_per_lod": 1109
+}
