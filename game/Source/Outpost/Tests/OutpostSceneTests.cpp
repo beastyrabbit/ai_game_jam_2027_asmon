@@ -1,6 +1,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Components/LocalLightComponent.h"
+#include "Components/LocalFogVolumeComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/SpotLightComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -752,6 +753,198 @@ bool FOutpostSceneCoreEventsK1Test::RunTest(const FString&)
 
 	GEngine->DestroyWorldContext(TestWorld);
 	TestWorld->DestroyWorld(false);
+	GI->Shutdown();
+	GI->RemoveFromRoot();
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostSceneKernForestTest,
+	"Outpost.Scene.KernForestDynamic",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::CommandletContext | EAutomationTestFlags::EngineFilter)
+
+bool FOutpostSceneKernForestTest::RunTest(const FString& Parameters)
+{
+	const FString TempDir = FPaths::ProjectIntermediateDir() / TEXT("KernForestTest");
+	IFileManager::Get().MakeDirectory(*TempDir, true);
+
+	// 1. Kernflecken.json: local east/south rotation around yawDeg, groundCm + memberDeltaCm, scale/1000, tier filter, near/far/hidden switching.
+	const FString PatchesPath = TempDir / TEXT("Kernflecken.json");
+	const FString PatchesJson = TEXT(R"JSON({
+		"rangeM": [[10, 15, 21], [18, 26, 36]],
+		"farM": [[0, 0, 0], [90, 155, 260]],
+		"templates": [
+			{
+				"rangeIndex": 0,
+				"members": [
+					["fern_020", 100, 0, 500, 30, 0],
+					["fern_021", 0, 200, 1000, 15, 2]
+				]
+			},
+			{
+				"rangeIndex": 1,
+				"farMesh": "SM_Insel_1",
+				"members": [
+					["SM_Fleck_moss_01", 50, 0, 750, 0, 0]
+				]
+			}
+		],
+		"rows": [
+			[1000, 2000, 0, 90, 500.0, [10.0, -5.0]],
+			[4000, 2000, 1, 45, 300.0, [2.0]]
+		]
+	})JSON");
+	TestTrue(TEXT("Kernflecken.json written"), FFileHelper::SaveStringToFile(PatchesJson, *PatchesPath));
+
+	FOutpostKernPatchesFile Patches;
+	FString Err;
+	const bool bPatchesOk = OutpostSceneRules::ParseKernPatchesFile(PatchesPath, Patches, &Err);
+	IFileManager::Get().Delete(*PatchesPath, false, true);
+	if (!TestTrue(FString::Printf(TEXT("Kernflecken parsed (%s)"), *Err), bPatchesOk))
+	{
+		return false;
+	}
+	TestEqual(TEXT("Auto-prefixed SM_Fleck_fern_020"), Patches.Templates[0].Members[0].Mesh, FName(TEXT("SM_Fleck_fern_020")));
+	TestEqual(TEXT("Kept SM_Fleck_moss_01 prefix"), Patches.Templates[1].Members[0].Mesh, FName(TEXT("SM_Fleck_moss_01")));
+
+	// Camera at [1000, 2000, 600]:
+	// - Row 0 is at 0 m (<= 15 m at Tier 1): member 0 (minTier 0) emitted, member 1 (minTier 2) skipped!
+	//   With yaw=90 deg, local (100, 0) rotates to (0, +100) -> world (1000, 2100, 510), yaw = 120, scale = 0.5.
+	// - Row 1 is at 30 m (> 26 m rangeM[1][1] and <= 155 m farM[1][1]): farMesh SM_Insel_1 with minLOD = 2 - 1 = 1!
+	TArray<FOutpostKernEvaluatedInstance> EvalTier1;
+	OutpostSceneRules::EvaluateKernPatches(Patches, FVector(1000.f, 2000.f, 600.f), 1, EvalTier1);
+	if (TestEqual(TEXT("Tier 1 yields 1 near member + 1 far island"), EvalTier1.Num(), 2))
+	{
+		TestEqual(TEXT("Near mesh name"), EvalTier1[0].Mesh, FName(TEXT("SM_Fleck_fern_020")));
+		TestTrue(TEXT("Near rotated world pos (1000, 2100, 510)"), EvalTier1[0].Transform.GetLocation().Equals(FVector(1000.f, 2100.f, 510.f), 0.1f));
+		TestTrue(TEXT("Near yaw = 120 deg"), FMath::IsNearlyEqual(static_cast<float>(EvalTier1[0].Transform.GetRotation().Rotator().Yaw), 120.f, 0.2f));
+		TestTrue(TEXT("Near uniform scale = 0.5"), EvalTier1[0].Transform.GetScale3D().Equals(FVector(0.5f), 0.001f));
+		TestEqual(TEXT("Far silhouette mesh"), EvalTier1[1].Mesh, FName(TEXT("SM_Insel_1")));
+		TestEqual(TEXT("Far silhouette minLOD = 2 - tier"), EvalTier1[1].MinLOD, 1);
+	}
+
+	// Tier 2 at same camera: Row 0 emits BOTH members (minTier 0 and 2), Row 1 (30 m <= 36 m) switches from far to near!
+	TArray<FOutpostKernEvaluatedInstance> EvalTier2;
+	OutpostSceneRules::EvaluateKernPatches(Patches, FVector(1000.f, 2000.f, 600.f), 2, EvalTier2);
+	TestEqual(TEXT("Tier 2 yields 2 members for Row 0 + 1 near member for Row 1"), EvalTier2.Num(), 3);
+
+	// Far beyond farM (500 m away): nothing emitted.
+	TArray<FOutpostKernEvaluatedInstance> EvalFar;
+	OutpostSceneRules::EvaluateKernPatches(Patches, FVector(60000.f, 2000.f, 600.f), 2, EvalFar);
+	TestEqual(TEXT("Beyond farM emits zero patches"), EvalFar.Num(), 0);
+
+	// 2. Baumgruppen.json: mirrored tree composition, canopy omit/LOD, attachment distance & budget selection.
+	const FString TreesPath = TempDir / TEXT("Baumgruppen.json");
+	const FString TreesJson = TEXT(R"JSON({
+		"lodDistanceCm": [1500, 3300, 6500, 9500],
+		"forms": {
+			"Hohl": {
+				"wood": ["SM_Hohl_Stamm"],
+				"canopy": [
+					{ "mesh": "SM_Wald_Krone0", "cm": [100, 0, 200], "yaw": 15, "pitch": 5, "roll": 3, "scale": [1, 1, 1] },
+					{ "mesh": "SM_Wald_Krone0", "cm": [0, 100, 200], "yaw": 0, "pitch": 0, "roll": 0, "scale": [1, 1, 1] }
+				],
+				"levels": [
+					{ "canopy": { "SM_Wald_Krone0": 0 }, "omit": [1], "attachmentBudget": 2000 },
+					{ "canopy": { "SM_Wald_Krone0": 1 }, "omit": [1], "attachmentBudget": 500 },
+					{ "canopy": { "SM_Wald_Krone0": 2 }, "omit": [1], "attachmentBudget": 0 },
+					{ "canopy": { "SM_Wald_Krone0": 3 }, "omit": [1], "attachmentBudget": 0 }
+				],
+				"growth": {
+					"distance_cm": [100, 400, 900],
+					"max_lod0": 1,
+					"triangle_limit": 2000,
+					"costs": {
+						"SM_Auf_Perlenbart": [1500, 600, 200, 50]
+					},
+					"sockets": [
+						{ "mesh": "SM_Auf_Perlenbart", "cm": [10, 0, 50], "yaw": 0, "pitch": 0, "roll": 0, "scale": [1, 1, 1] },
+						{ "mesh": "SM_Auf_Perlenbart", "cm": [20, 0, 50], "yaw": 0, "pitch": 0, "roll": 0, "scale": [1, 1, 1] }
+					]
+				}
+			}
+		},
+		"instances": [
+			{ "mesh": "Hohl", "cm": [0, 0, 0], "yaw": 0, "pitch": 0, "roll": 0, "scale": [-1, 1, 1], "sockets": [0, 1] }
+		]
+	})JSON");
+	TestTrue(TEXT("Baumgruppen.json written"), FFileHelper::SaveStringToFile(TreesJson, *TreesPath));
+
+	FOutpostKernTreesFile Trees;
+	const bool bTreesOk = OutpostSceneRules::ParseKernTreesFile(TreesPath, Trees, &Err);
+	IFileManager::Get().Delete(*TreesPath, false, true);
+	if (!TestTrue(FString::Printf(TEXT("Baumgruppen parsed (%s)"), *Err), bTreesOk))
+	{
+		return false;
+	}
+
+	// Camera near socket 0 in mirrored tree (local [10, 0, 50] maps to world [-10, 0, 50] because scale.X = -1):
+	// Expect: 1 wood (LOD0), 1 canopy (index 1 omitted, index 0 mirrored to [-100, 0, 200], yaw=-15, pitch=-5, roll=3),
+	// and 2 attachments within 2000 tri budget: closest socket gets LOD0 (1500 tris, 500 left), second falls back to LOD2 (200 tris <= 500)!
+	TArray<FOutpostKernEvaluatedInstance> EvalTrees;
+	OutpostSceneRules::EvaluateKernTrees(Trees, FVector(-10.f, 0.f, 50.f), EvalTrees);
+	if (TestEqual(TEXT("Mirrored tree emits wood + 1 canopy + 2 budgeted attachments"), EvalTrees.Num(), 4))
+	{
+		TestEqual(TEXT("Wood mesh"), EvalTrees[0].Mesh, FName(TEXT("SM_Hohl_Stamm")));
+		TestEqual(TEXT("Wood LOD0"), EvalTrees[0].MinLOD, 0);
+		TestEqual(TEXT("Canopy mesh"), EvalTrees[1].Mesh, FName(TEXT("SM_Wald_Krone0")));
+		TestTrue(TEXT("Mirrored canopy X=-100"), EvalTrees[1].Transform.GetLocation().Equals(FVector(-100.f, 0.f, 200.f), 0.1f));
+		const FRotator CanopyRot = EvalTrees[1].Transform.GetRotation().Rotator();
+		TestTrue(TEXT("Mirrored canopy yaw=-15, pitch=-5, roll=3"),
+			FMath::IsNearlyEqual(static_cast<float>(CanopyRot.Yaw), -15.f, 0.2f)
+			&& FMath::IsNearlyEqual(static_cast<float>(CanopyRot.Pitch), -5.f, 0.2f)
+			&& FMath::IsNearlyEqual(static_cast<float>(CanopyRot.Roll), 3.f, 0.2f));
+		TestEqual(TEXT("Nearest attachment gets LOD0"), EvalTrees[2].MinLOD, 0);
+		TestEqual(TEXT("Second attachment downgrades to LOD2 under 500 tri remaining budget"), EvalTrees[3].MinLOD, 2);
+	}
+
+	// 3. Nebel.json: parse & spawn LocalFogVolumeComponent exactly once (no double loading).
+	const FString FogPath = TempDir / TEXT("Nebel.json");
+	const FString FogJson = TEXT(R"JSON([
+		{ "cm": [9200, 35443, -1513], "radiusCm": [7000, 2000, 250], "peakOpacity": 0.12, "colorLinear": [0.527, 0.357, 0.2465] },
+		{ "cm": [1000, 2000, -100], "radiusCm": [1000, 1000, 500], "peakOpacity": 0.08, "colorLinear": [0.5, 0.35, 0.25] }
+	])JSON");
+	TestTrue(TEXT("Nebel.json written"), FFileHelper::SaveStringToFile(FogJson, *FogPath));
+
+	TArray<FOutpostFogBandDef> FogBands;
+	const bool bFogOk = OutpostSceneRules::ParseFogBandsFile(FogPath, FogBands, &Err);
+	IFileManager::Get().Delete(*FogPath, false, true);
+	if (!TestTrue(FString::Printf(TEXT("Nebel.json parsed (%s)"), *Err), bFogOk))
+	{
+		return false;
+	}
+	TestEqual(TEXT("Parsed 2 fog bands"), FogBands.Num(), 2);
+
+	UGameInstance* GI = NewObject<UGameInstance>(GEngine);
+	GI->AddToRoot();
+	GI->Init();
+	UWorld* TestWorld = UWorld::CreateWorld(EWorldType::Game, false, TEXT("OutpostSceneKernFogTestWorld"));
+	if (TestNotNull(TEXT("KernFog test world created"), TestWorld))
+	{
+		TestWorld->SetGameInstance(GI);
+		FWorldContext& WC = GEngine->CreateNewWorldContext(EWorldType::Game);
+		WC.SetCurrentWorld(TestWorld);
+		TestWorld->InitializeActorsForPlay(FURL());
+
+		FActorSpawnParameters Params;
+		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		AOutpostScene* Scene = TestWorld->SpawnActor<AOutpostScene>(FVector::ZeroVector, FRotator::ZeroRotator, Params);
+		if (TestNotNull(TEXT("Scene spawned for Nebel test"), Scene))
+		{
+			Scene->BuildKernFogBandsForTests(FogBands);
+			Scene->BuildKernFogBandsForTests(FogBands); // Calling twice must NEVER duplicate mist bands!
+			TestEqual(TEXT("Exactly 2 LocalFogVolumeComponents (no double load)"), Scene->GetKernFogBandCount(), 2);
+			if (Scene->GetKernFogComponentsForTests().Num() == 2)
+			{
+				ULocalFogVolumeComponent* F0 = Scene->GetKernFogComponentsForTests()[0];
+				TestTrue(TEXT("Fog band 0 scale = radiusCm / 500"), F0->GetComponentScale().Equals(FVector(14.f, 4.f, 0.5f), 0.01f));
+				TestTrue(TEXT("Fog band 0 RadialFogExtinction matches peakOpacity"), FMath::IsNearlyEqual(F0->RadialFogExtinction, 0.12f, 0.001f));
+			}
+		}
+
+		GEngine->DestroyWorldContext(TestWorld);
+		TestWorld->DestroyWorld(false);
+	}
 	GI->Shutdown();
 	GI->RemoveFromRoot();
 	return true;

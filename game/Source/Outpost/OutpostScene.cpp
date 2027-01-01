@@ -1,6 +1,8 @@
 #include "OutpostScene.h"
 
+#include "Algo/Sort.h"
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
+#include "Components/LocalFogVolumeComponent.h"
 #include "Components/LocalLightComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/SpotLightComponent.h"
@@ -31,7 +33,27 @@ static TAutoConsoleVariable<FString> CVarVisualMode(
 static TAutoConsoleVariable<int32> CVarLoadKernPlants(
 	TEXT("outpost.LoadKernPlants"),
 	0,
-	TEXT("0 (default): skip supplementary kern.json background foliage until distant LOD merging is active; 1: load kern.json + Wahrzeichen"));
+	TEXT("0 (default): skip supplementary kern forest & Wahrzeichen; 1: load dynamic Baumgruppen+Kernflecken (or fixed kern.json) + Wahrzeichen + Nebel.json"));
+
+static TAutoConsoleVariable<int32> CVarKernForestDynamic(
+	TEXT("outpost.KernForestDynamic"),
+	1,
+	TEXT("1 (default): when Baumgruppen.json and Kernflecken.json exist, stream trees & ground patches dynamically by camera and quality tier instead of fixed kern.json; 0: force fixed kern.json"));
+
+static TAutoConsoleVariable<int32> CVarKernQualityTier(
+	TEXT("outpost.KernQualityTier"),
+	1,
+	TEXT("Kernwald ground patch density/range tier: 0 = Niedrig, 1 = Mittel (default), 2 = Hoch"));
+
+static TAutoConsoleVariable<int32> CVarKernFogEnabled(
+	TEXT("outpost.KernFogEnabled"),
+	1,
+	TEXT("1 (default): show soft ground mist bands from Plants/Nebel.json; 0: hide"));
+
+static TAutoConsoleVariable<float> CVarKernFogDensityScale(
+	TEXT("outpost.KernFogDensityScale"),
+	1.0f,
+	TEXT("Global density multiplier for Plants/Nebel.json local fog volume bands for visual matching against Blender"));
 
 static TAutoConsoleVariable<float> CVarPointLightScale(
 	TEXT("outpost.PointLightScale"),
@@ -988,6 +1010,742 @@ namespace OutpostSceneRules
 		default: return TEXT("zustaende/ruine.json");
 		}
 	}
+
+	static bool ParseTierMetersTable(const TArray<TSharedPtr<FJsonValue>>& Arr, TArray<FVector>& OutTable)
+	{
+		OutTable.Reset(Arr.Num());
+		for (const TSharedPtr<FJsonValue>& RowVal : Arr)
+		{
+			const TArray<TSharedPtr<FJsonValue>>* Row = nullptr;
+			if (!RowVal.IsValid() || !RowVal->TryGetArray(Row) || !Row || Row->Num() < 3)
+			{
+				return false;
+			}
+			double T0 = 0.0, T1 = 0.0, T2 = 0.0;
+			if (!(*Row)[0]->TryGetNumber(T0) || !(*Row)[1]->TryGetNumber(T1) || !(*Row)[2]->TryGetNumber(T2))
+			{
+				return false;
+			}
+			OutTable.Add(FVector(T0, T1, T2));
+		}
+		return true;
+	}
+
+	static bool ParseKernTreePartObject(const FJsonObject& Obj, FOutpostKernTreePart& OutPart)
+	{
+		FString MeshStr;
+		if (!Obj.TryGetStringField(TEXT("mesh"), MeshStr) || MeshStr.IsEmpty())
+		{
+			return false;
+		}
+		OutPart = FOutpostKernTreePart();
+		OutPart.Mesh = FName(*MeshStr);
+		if (!SceneReadVec3Field(Obj, TEXT("cm"), OutPart.PosCm))
+		{
+			return false;
+		}
+		double Yaw = 0.0, Pitch = 0.0, Roll = 0.0;
+		Obj.TryGetNumberField(TEXT("yaw"), Yaw);
+		Obj.TryGetNumberField(TEXT("pitch"), Pitch);
+		Obj.TryGetNumberField(TEXT("roll"), Roll);
+		OutPart.Yaw = static_cast<float>(Yaw);
+		OutPart.Pitch = static_cast<float>(Pitch);
+		OutPart.Roll = static_cast<float>(Roll);
+		FVector ScaleVec = FVector::OneVector;
+		if (SceneReadVec3Field(Obj, TEXT("scale"), ScaleVec))
+		{
+			OutPart.Scale = ScaleVec;
+		}
+		return true;
+	}
+
+	bool ParseKernPatchesFile(const FString& FilePath, FOutpostKernPatchesFile& OutFile, FString* OutError)
+	{
+		OutFile = FOutpostKernPatchesFile();
+		FString JsonText;
+		if (!FFileHelper::LoadFileToString(JsonText, *FilePath))
+		{
+			if (OutError) { *OutError = FString::Printf(TEXT("Cannot read Kernflecken file '%s'"), *FilePath); }
+			return false;
+		}
+		TSharedPtr<FJsonObject> Root;
+		const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(JsonText);
+		if (!FJsonSerializer::Deserialize(Reader, Root) || !Root.IsValid())
+		{
+			if (OutError) { *OutError = FString::Printf(TEXT("Invalid JSON in Kernflecken file '%s'"), *FilePath); }
+			return false;
+		}
+
+		const TArray<TSharedPtr<FJsonValue>>* RangeArr = nullptr;
+		const TArray<TSharedPtr<FJsonValue>>* FarArr = nullptr;
+		const TArray<TSharedPtr<FJsonValue>>* TplArr = nullptr;
+		const TArray<TSharedPtr<FJsonValue>>* RowsArr = nullptr;
+		if (!Root->TryGetArrayField(TEXT("rangeM"), RangeArr) || !RangeArr || !ParseTierMetersTable(*RangeArr, OutFile.RangeM)
+			|| !Root->TryGetArrayField(TEXT("farM"), FarArr) || !FarArr || !ParseTierMetersTable(*FarArr, OutFile.FarM)
+			|| !Root->TryGetArrayField(TEXT("templates"), TplArr) || !TplArr
+			|| !Root->TryGetArrayField(TEXT("rows"), RowsArr) || !RowsArr)
+		{
+			if (OutError) { *OutError = FString::Printf(TEXT("Kernflecken '%s' missing rangeM/farM/templates/rows"), *FilePath); }
+			return false;
+		}
+
+		OutFile.Templates.Reserve(TplArr->Num());
+		for (int32 Ti = 0; Ti < TplArr->Num(); ++Ti)
+		{
+			const TSharedPtr<FJsonObject>* TObj = nullptr;
+			if (!(*TplArr)[Ti].IsValid() || !(*TplArr)[Ti]->TryGetObject(TObj) || !TObj || !TObj->IsValid())
+			{
+				continue;
+			}
+			FOutpostKernPatchTemplate Tpl;
+			(*TObj)->TryGetNumberField(TEXT("rangeIndex"), Tpl.RangeIndex);
+			FString FarMeshStr;
+			if ((*TObj)->TryGetStringField(TEXT("farMesh"), FarMeshStr) && !FarMeshStr.IsEmpty())
+			{
+				Tpl.FarMesh = FName(*FarMeshStr);
+			}
+			else if (OutFile.FarM.IsValidIndex(Tpl.RangeIndex)
+				&& (OutFile.FarM[Tpl.RangeIndex].X > 0.0 || OutFile.FarM[Tpl.RangeIndex].Y > 0.0 || OutFile.FarM[Tpl.RangeIndex].Z > 0.0))
+			{
+				Tpl.FarMesh = FName(*FString::Printf(TEXT("SM_Insel_%d"), Ti));
+			}
+
+			const TArray<TSharedPtr<FJsonValue>>* MembersArr = nullptr;
+			if ((*TObj)->TryGetArrayField(TEXT("members"), MembersArr) && MembersArr)
+			{
+				Tpl.Members.Reserve(MembersArr->Num());
+				for (const TSharedPtr<FJsonValue>& MVal : *MembersArr)
+				{
+					const TArray<TSharedPtr<FJsonValue>>* MArr = nullptr;
+					if (!MVal.IsValid() || !MVal->TryGetArray(MArr) || !MArr || MArr->Num() < 6)
+					{
+						continue;
+					}
+					FString NameStr;
+					double East = 0.0, South = 0.0, ScalePm = 1000.0, Yaw = 0.0, Tier = 0.0;
+					if (!(*MArr)[0]->TryGetString(NameStr) || NameStr.IsEmpty()
+						|| !(*MArr)[1]->TryGetNumber(East)
+						|| !(*MArr)[2]->TryGetNumber(South)
+						|| !(*MArr)[3]->TryGetNumber(ScalePm)
+						|| !(*MArr)[4]->TryGetNumber(Yaw)
+						|| !(*MArr)[5]->TryGetNumber(Tier))
+					{
+						continue;
+					}
+					if (!NameStr.StartsWith(TEXT("SM_")))
+					{
+						NameStr = FString(TEXT("SM_Fleck_")) + NameStr;
+					}
+					FOutpostKernPatchMember M;
+					M.Mesh = FName(*NameStr);
+					M.EastCm = static_cast<float>(East);
+					M.SouthCm = static_cast<float>(South);
+					M.ScalePermille = FMath::RoundToInt(ScalePm);
+					M.YawDeg = static_cast<float>(Yaw);
+					M.MinTier = FMath::Clamp(FMath::RoundToInt(Tier), 0, 2);
+					Tpl.Members.Add(M);
+				}
+			}
+			OutFile.Templates.Add(MoveTemp(Tpl));
+		}
+
+		OutFile.Rows.Reserve(RowsArr->Num());
+		for (const TSharedPtr<FJsonValue>& RVal : *RowsArr)
+		{
+			const TArray<TSharedPtr<FJsonValue>>* RArr = nullptr;
+			if (!RVal.IsValid() || !RVal->TryGetArray(RArr) || !RArr || RArr->Num() < 4)
+			{
+				continue;
+			}
+			double East = 0.0, South = 0.0, TplIdx = -1.0, Yaw = 0.0;
+			if (!(*RArr)[0]->TryGetNumber(East) || !(*RArr)[1]->TryGetNumber(South)
+				|| !(*RArr)[2]->TryGetNumber(TplIdx) || !(*RArr)[3]->TryGetNumber(Yaw))
+			{
+				continue;
+			}
+			FOutpostKernPatchRow Row;
+			Row.EastCm = static_cast<float>(East);
+			Row.SouthCm = static_cast<float>(South);
+			Row.TemplateIndex = FMath::RoundToInt(TplIdx);
+			Row.YawDeg = static_cast<float>(Yaw);
+			if (RArr->Num() >= 5)
+			{
+				double Ground = 0.0;
+				if ((*RArr)[4]->TryGetNumber(Ground))
+				{
+					Row.GroundCm = static_cast<float>(Ground);
+				}
+			}
+			if (RArr->Num() >= 6)
+			{
+				const TArray<TSharedPtr<FJsonValue>>* DeltaArr = nullptr;
+				if ((*RArr)[5].IsValid() && (*RArr)[5]->TryGetArray(DeltaArr) && DeltaArr)
+				{
+					Row.MemberDeltaCm.Reserve(DeltaArr->Num());
+					for (const TSharedPtr<FJsonValue>& DVal : *DeltaArr)
+					{
+						double D = 0.0;
+						DVal->TryGetNumber(D);
+						Row.MemberDeltaCm.Add(static_cast<float>(D));
+					}
+				}
+			}
+			OutFile.Rows.Add(MoveTemp(Row));
+		}
+		return true;
+	}
+
+	bool ParseKernTreesFile(const FString& FilePath, FOutpostKernTreesFile& OutFile, FString* OutError)
+	{
+		OutFile = FOutpostKernTreesFile();
+		OutFile.LodDistanceCm = { 1500.f, 3300.f, 6500.f, 9500.f };
+
+		FString JsonText;
+		if (!FFileHelper::LoadFileToString(JsonText, *FilePath))
+		{
+			if (OutError) { *OutError = FString::Printf(TEXT("Cannot read Baumgruppen file '%s'"), *FilePath); }
+			return false;
+		}
+		TSharedPtr<FJsonObject> Root;
+		const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(JsonText);
+		if (!FJsonSerializer::Deserialize(Reader, Root) || !Root.IsValid())
+		{
+			if (OutError) { *OutError = FString::Printf(TEXT("Invalid JSON in Baumgruppen file '%s'"), *FilePath); }
+			return false;
+		}
+
+		const TArray<TSharedPtr<FJsonValue>>* LodArr = nullptr;
+		if (Root->TryGetArrayField(TEXT("lodDistanceCm"), LodArr) && LodArr && !LodArr->IsEmpty())
+		{
+			OutFile.LodDistanceCm.Reset(LodArr->Num());
+			for (const TSharedPtr<FJsonValue>& V : *LodArr)
+			{
+				double D = 0.0;
+				if (V.IsValid() && V->TryGetNumber(D) && D > 0.0)
+				{
+					OutFile.LodDistanceCm.Add(static_cast<float>(D));
+				}
+			}
+		}
+
+		const TSharedPtr<FJsonObject>* FormsObj = nullptr;
+		if (Root->TryGetObjectField(TEXT("forms"), FormsObj) && FormsObj && FormsObj->IsValid())
+		{
+			for (const TPair<FString, TSharedPtr<FJsonValue>>& Pair : (*FormsObj)->Values)
+			{
+				const TSharedPtr<FJsonObject>* FObj = nullptr;
+				if (!Pair.Value.IsValid() || !Pair.Value->TryGetObject(FObj) || !FObj || !FObj->IsValid())
+				{
+					continue;
+				}
+				FOutpostKernTreeForm Form;
+				TArray<FString> WoodNames;
+				if ((*FObj)->TryGetStringArrayField(TEXT("wood"), WoodNames))
+				{
+					for (const FString& W : WoodNames)
+					{
+						if (!W.IsEmpty()) { Form.Wood.Add(FName(*W)); }
+					}
+				}
+				const TArray<TSharedPtr<FJsonValue>>* CanopyArr = nullptr;
+				if ((*FObj)->TryGetArrayField(TEXT("canopy"), CanopyArr) && CanopyArr)
+				{
+					for (const TSharedPtr<FJsonValue>& CVal : *CanopyArr)
+					{
+						const TSharedPtr<FJsonObject>* CObj = nullptr;
+						FOutpostKernTreePart Part;
+						if (CVal.IsValid() && CVal->TryGetObject(CObj) && CObj && CObj->IsValid() && ParseKernTreePartObject(**CObj, Part))
+						{
+							Form.Canopy.Add(MoveTemp(Part));
+						}
+					}
+				}
+				const TArray<TSharedPtr<FJsonValue>>* LevelsArr = nullptr;
+				if ((*FObj)->TryGetArrayField(TEXT("levels"), LevelsArr) && LevelsArr)
+				{
+					for (const TSharedPtr<FJsonValue>& LVal : *LevelsArr)
+					{
+						const TSharedPtr<FJsonObject>* LObj = nullptr;
+						if (!LVal.IsValid() || !LVal->TryGetObject(LObj) || !LObj || !LObj->IsValid())
+						{
+							continue;
+						}
+						FOutpostKernTreeLevel Lvl;
+						const TSharedPtr<FJsonObject>* CanopyMap = nullptr;
+						if ((*LObj)->TryGetObjectField(TEXT("canopy"), CanopyMap) && CanopyMap && CanopyMap->IsValid())
+						{
+							for (const TPair<FString, TSharedPtr<FJsonValue>>& CP : (*CanopyMap)->Values)
+							{
+								double Detail = -1.0;
+								if (CP.Value.IsValid() && CP.Value->TryGetNumber(Detail))
+								{
+									Lvl.CanopyLodByMesh.Add(FName(*CP.Key), FMath::RoundToInt(Detail));
+								}
+							}
+						}
+						const TArray<TSharedPtr<FJsonValue>>* OmitArr = nullptr;
+						if ((*LObj)->TryGetArrayField(TEXT("omit"), OmitArr) && OmitArr)
+						{
+							for (const TSharedPtr<FJsonValue>& OVal : *OmitArr)
+							{
+								double Idx = -1.0;
+								if (OVal.IsValid() && OVal->TryGetNumber(Idx))
+								{
+									Lvl.OmitIndices.Add(FMath::RoundToInt(Idx));
+								}
+							}
+						}
+						(*LObj)->TryGetNumberField(TEXT("attachmentBudget"), Lvl.AttachmentBudget);
+						Form.Levels.Add(MoveTemp(Lvl));
+					}
+				}
+				const TSharedPtr<FJsonObject>* GrowthObj = nullptr;
+				if ((*FObj)->TryGetObjectField(TEXT("growth"), GrowthObj) && GrowthObj && GrowthObj->IsValid())
+				{
+					SceneReadVec3Field(**GrowthObj, TEXT("distance_cm"), Form.Growth.DistanceCm);
+					(*GrowthObj)->TryGetNumberField(TEXT("max_lod0"), Form.Growth.MaxLod0);
+					(*GrowthObj)->TryGetNumberField(TEXT("triangle_limit"), Form.Growth.TriangleLimit);
+
+					const TArray<TSharedPtr<FJsonValue>>* SockArr = nullptr;
+					if ((*GrowthObj)->TryGetArrayField(TEXT("sockets"), SockArr) && SockArr)
+					{
+						for (const TSharedPtr<FJsonValue>& SVal : *SockArr)
+						{
+							const TSharedPtr<FJsonObject>* SObj = nullptr;
+							FOutpostKernTreePart Sock;
+							if (SVal.IsValid() && SVal->TryGetObject(SObj) && SObj && SObj->IsValid() && ParseKernTreePartObject(**SObj, Sock))
+							{
+								Form.Growth.Sockets.Add(MoveTemp(Sock));
+							}
+						}
+					}
+					const TSharedPtr<FJsonObject>* CostsObj = nullptr;
+					if ((*GrowthObj)->TryGetObjectField(TEXT("costs"), CostsObj) && CostsObj && CostsObj->IsValid())
+					{
+						for (const TPair<FString, TSharedPtr<FJsonValue>>& CostPair : (*CostsObj)->Values)
+						{
+							const TArray<TSharedPtr<FJsonValue>>* CostArr = nullptr;
+							if (!CostPair.Value.IsValid() || !CostPair.Value->TryGetArray(CostArr) || !CostArr)
+							{
+								continue;
+							}
+							TArray<int32> CostList;
+							CostList.Reserve(CostArr->Num());
+							for (const TSharedPtr<FJsonValue>& CVal : *CostArr)
+							{
+								double Tris = 0.0;
+								CVal->TryGetNumber(Tris);
+								CostList.Add(FMath::Max(0, FMath::RoundToInt(Tris)));
+							}
+							Form.Growth.Costs.Add(FName(*CostPair.Key), MoveTemp(CostList));
+						}
+					}
+				}
+				OutFile.Forms.Add(FName(*Pair.Key), MoveTemp(Form));
+			}
+		}
+
+		const TArray<TSharedPtr<FJsonValue>>* InstArr = nullptr;
+		if (!Root->TryGetArrayField(TEXT("instances"), InstArr) || !InstArr)
+		{
+			if (OutError) { *OutError = FString::Printf(TEXT("Baumgruppen '%s' missing 'instances'"), *FilePath); }
+			return false;
+		}
+		OutFile.Instances.Reserve(InstArr->Num());
+		for (const TSharedPtr<FJsonValue>& IVal : *InstArr)
+		{
+			const TSharedPtr<FJsonObject>* IObj = nullptr;
+			if (!IVal.IsValid() || !IVal->TryGetObject(IObj) || !IObj || !IObj->IsValid())
+			{
+				continue;
+			}
+			FString MeshStr;
+			FVector PosCm = FVector::ZeroVector;
+			if (!(*IObj)->TryGetStringField(TEXT("mesh"), MeshStr) || MeshStr.IsEmpty() || !SceneReadVec3Field(**IObj, TEXT("cm"), PosCm))
+			{
+				continue;
+			}
+			FOutpostKernTreeInstance Inst;
+			Inst.Mesh = FName(*MeshStr);
+			Inst.PosCm = PosCm;
+			double Yaw = 0.0, Pitch = 0.0, Roll = 0.0;
+			(*IObj)->TryGetNumberField(TEXT("yaw"), Yaw);
+			(*IObj)->TryGetNumberField(TEXT("pitch"), Pitch);
+			(*IObj)->TryGetNumberField(TEXT("roll"), Roll);
+			Inst.Yaw = static_cast<float>(Yaw);
+			Inst.Pitch = static_cast<float>(Pitch);
+			Inst.Roll = static_cast<float>(Roll);
+			FVector ScaleVec = FVector::OneVector;
+			if (SceneReadVec3Field(**IObj, TEXT("scale"), ScaleVec))
+			{
+				Inst.Scale = ScaleVec;
+			}
+			FString ZoneStr;
+			if ((*IObj)->TryGetStringField(TEXT("zone"), ZoneStr) && !ZoneStr.IsEmpty())
+			{
+				Inst.Zone = FName(*ZoneStr);
+			}
+			const TArray<TSharedPtr<FJsonValue>>* SocksArr = nullptr;
+			if ((*IObj)->TryGetArrayField(TEXT("sockets"), SocksArr) && SocksArr)
+			{
+				Inst.SocketIndices.Reserve(SocksArr->Num());
+				for (const TSharedPtr<FJsonValue>& SV : *SocksArr)
+				{
+					double Idx = -1.0;
+					if (SV.IsValid() && SV->TryGetNumber(Idx))
+					{
+						Inst.SocketIndices.Add(FMath::RoundToInt(Idx));
+					}
+				}
+			}
+			OutFile.Instances.Add(MoveTemp(Inst));
+		}
+		return true;
+	}
+
+	bool ParseFogBandsFile(const FString& FilePath, TArray<FOutpostFogBandDef>& OutBands, FString* OutError)
+	{
+		OutBands.Reset();
+		FString JsonText;
+		if (!FFileHelper::LoadFileToString(JsonText, *FilePath))
+		{
+			if (OutError) { *OutError = FString::Printf(TEXT("Cannot read Nebel file '%s'"), *FilePath); }
+			return false;
+		}
+		TArray<TSharedPtr<FJsonValue>> Arr;
+		const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(JsonText);
+		if (!FJsonSerializer::Deserialize(Reader, Arr))
+		{
+			if (OutError) { *OutError = FString::Printf(TEXT("Invalid JSON array in Nebel file '%s'"), *FilePath); }
+			return false;
+		}
+		OutBands.Reserve(Arr.Num());
+		for (const TSharedPtr<FJsonValue>& Val : Arr)
+		{
+			const TSharedPtr<FJsonObject>* Obj = nullptr;
+			if (!Val.IsValid() || !Val->TryGetObject(Obj) || !Obj || !Obj->IsValid())
+			{
+				continue;
+			}
+			FOutpostFogBandDef Band;
+			double Peak = 0.0;
+			if (!SceneReadVec3Field(**Obj, TEXT("cm"), Band.PosCm)
+				|| !SceneReadVec3Field(**Obj, TEXT("radiusCm"), Band.RadiusCm)
+				|| !SceneReadColorField(**Obj, TEXT("colorLinear"), Band.ColorLinear)
+				|| !(*Obj)->TryGetNumberField(TEXT("peakOpacity"), Peak))
+			{
+				continue;
+			}
+			if (Band.RadiusCm.GetMin() <= 0.0 || Peak <= 0.0)
+			{
+				continue;
+			}
+			Band.PeakOpacity = FMath::Clamp(static_cast<float>(Peak), 0.0001f, 1.0f);
+			OutBands.Add(Band);
+		}
+		return !OutBands.IsEmpty();
+	}
+
+	FTransform ComposeKernTreeChild(const FOutpostKernTreeInstance& Tree, const FOutpostKernTreePart& Child)
+	{
+		// Exact mirror-aware composition from art-source/plants/hain/stage_scene.py::compose.
+		const float Mirror = Tree.Scale.X < 0.f ? -1.f : 1.f;
+		const double X = Child.PosCm.X * Tree.Scale.X;
+		const double Y = Child.PosCm.Y * Tree.Scale.Y;
+		const double Z = Child.PosCm.Z * Tree.Scale.Z;
+		const double Rad = FMath::DegreesToRadians(static_cast<double>(Tree.Yaw));
+		const double C = FMath::Cos(Rad);
+		const double S = FMath::Sin(Rad);
+		const FVector WorldPos(
+			Tree.PosCm.X + X * C - Y * S,
+			Tree.PosCm.Y + X * S + Y * C,
+			Tree.PosCm.Z + Z);
+		const FRotator WorldRot(
+			Mirror * Child.Pitch,
+			Tree.Yaw + Mirror * Child.Yaw,
+			Child.Roll);
+		const FVector WorldScale(
+			Tree.Scale.X * Child.Scale.X,
+			Tree.Scale.Y * Child.Scale.Y,
+			Tree.Scale.Z * Child.Scale.Z);
+		return ComputeInstanceTransform(WorldPos, WorldRot, WorldScale);
+	}
+
+	FVector WorldToKernTreeLocal(const FOutpostKernTreeInstance& Tree, const FVector& WorldPosCm)
+	{
+		const double Dx = WorldPosCm.X - Tree.PosCm.X;
+		const double Dy = WorldPosCm.Y - Tree.PosCm.Y;
+		const double Dz = WorldPosCm.Z - Tree.PosCm.Z;
+		const double Rad = FMath::DegreesToRadians(static_cast<double>(Tree.Yaw));
+		const double C = FMath::Cos(Rad);
+		const double S = FMath::Sin(Rad);
+		const double Rx = Dx * C + Dy * S;
+		const double Ry = -Dx * S + Dy * C;
+		const double Sx = FMath::IsNearlyZero(Tree.Scale.X) ? 1.0 : Tree.Scale.X;
+		const double Sy = FMath::IsNearlyZero(Tree.Scale.Y) ? 1.0 : Tree.Scale.Y;
+		const double Sz = FMath::IsNearlyZero(Tree.Scale.Z) ? 1.0 : Tree.Scale.Z;
+		return FVector(Rx / Sx, Ry / Sy, Dz / Sz);
+	}
+
+	void ChooseKernAttachments(
+		const FOutpostKernTreeGrowth& Growth,
+		const TArray<int32>& SocketIndices,
+		const FVector& LocalCameraCm,
+		int32 WoodLod,
+		int32 AttachmentBudget,
+		TArray<int32>& OutLevels)
+	{
+		const int32 Count = SocketIndices.Num();
+		OutLevels.Init(-1, Count);
+		if (Count == 0 || WoodLod >= 3)
+		{
+			return;
+		}
+		int32 Left = AttachmentBudget >= 0 ? AttachmentBudget : Growth.TriangleLimit;
+		if (Left <= 0)
+		{
+			return;
+		}
+
+		TArray<double> Distances;
+		Distances.SetNumUninitialized(Count);
+		TArray<int32> Order;
+		Order.SetNumUninitialized(Count);
+		for (int32 k = 0; k < Count; ++k)
+		{
+			Order[k] = k;
+			const int32 SockIdx = SocketIndices[k];
+			Distances[k] = Growth.Sockets.IsValidIndex(SockIdx)
+				? FVector::Dist(LocalCameraCm, Growth.Sockets[SockIdx].PosCm)
+				: TNumericLimits<double>::Max();
+		}
+		Algo::StableSort(Order, [&Distances](int32 A, int32 B) { return Distances[A] < Distances[B]; });
+
+		const double Near = Growth.DistanceCm.X;
+		const double Middle = Growth.DistanceCm.Y;
+		const double Far = Growth.DistanceCm.Z;
+
+		for (int32 Rank = 0; Rank < Count; ++Rank)
+		{
+			const int32 k = Order[Rank];
+			const int32 SockIdx = SocketIndices[k];
+			if (!Growth.Sockets.IsValidIndex(SockIdx))
+			{
+				continue;
+			}
+			const double D = Distances[k];
+			int32 Wanted = -1;
+			if (D < Near && Rank < Growth.MaxLod0 && WoodLod == 0)
+			{
+				Wanted = 0;
+			}
+			else if (D < Middle)
+			{
+				Wanted = FMath::Max(1, WoodLod);
+			}
+			else if (D < Far)
+			{
+				Wanted = 2;
+			}
+			if (Wanted < 0)
+			{
+				continue;
+			}
+			const TArray<int32>* Costs = Growth.Costs.Find(Growth.Sockets[SockIdx].Mesh);
+			if (!Costs)
+			{
+				continue;
+			}
+			int32 Chosen = -1;
+			for (int32 L = Wanted; L <= 2 && Costs->IsValidIndex(L); ++L)
+			{
+				if ((*Costs)[L] <= Left)
+				{
+					Chosen = L;
+					break;
+				}
+			}
+			if (Chosen >= 0)
+			{
+				OutLevels[k] = Chosen;
+				Left -= (*Costs)[Chosen];
+			}
+		}
+	}
+
+	void EvaluateKernTrees(
+		const FOutpostKernTreesFile& File,
+		const FVector& CameraPosCm,
+		TArray<FOutpostKernEvaluatedInstance>& OutInstances)
+	{
+		TArray<int32> AttachmentLods;
+		for (const FOutpostKernTreeInstance& Tree : File.Instances)
+		{
+			const FOutpostKernTreeForm* Form = File.Forms.Find(Tree.Mesh);
+			if (!Form)
+			{
+				FString MeshStr = Tree.Mesh.ToString();
+				if (!MeshStr.StartsWith(TEXT("SM_")))
+				{
+					MeshStr = FString(TEXT("SM_Fleck_")) + MeshStr;
+				}
+				FOutpostKernEvaluatedInstance Eval;
+				Eval.Mesh = FName(*MeshStr);
+				Eval.Transform = ComputeInstanceTransform(Tree.PosCm, FRotator(Tree.Pitch, Tree.Yaw, Tree.Roll), Tree.Scale);
+				Eval.MinLOD = 0;
+				Eval.bCastShadow = false;
+				OutInstances.Add(Eval);
+				continue;
+			}
+
+			if (Form->Levels.IsEmpty())
+			{
+				continue;
+			}
+			const int32 MaxLevel = Form->Levels.Num() - 1;
+			const int32 ThresholdCount = FMath::Min(MaxLevel, File.LodDistanceCm.Num());
+			const double CamDistCm = FVector::Dist(CameraPosCm, Tree.PosCm);
+			const double ScaleZ = FMath::Abs(Tree.Scale.Z);
+			int32 WoodLod = 0;
+			for (int32 i = 0; i < ThresholdCount; ++i)
+			{
+				if (CamDistCm > ScaleZ * static_cast<double>(File.LodDistanceCm[i]))
+				{
+					WoodLod++;
+				}
+			}
+			const FOutpostKernTreeLevel& Level = Form->Levels[WoodLod];
+			const FTransform TreeTransform = ComputeInstanceTransform(Tree.PosCm, FRotator(Tree.Pitch, Tree.Yaw, Tree.Roll), Tree.Scale);
+			const bool bTreeShadow = WoodLod < 3;
+
+			for (FName WoodMesh : Form->Wood)
+			{
+				FOutpostKernEvaluatedInstance Eval;
+				Eval.Mesh = WoodMesh;
+				Eval.Transform = TreeTransform;
+				Eval.MinLOD = WoodLod;
+				Eval.bCastShadow = bTreeShadow;
+				OutInstances.Add(Eval);
+			}
+
+			for (int32 Ci = 0; Ci < Form->Canopy.Num(); ++Ci)
+			{
+				if (Level.OmitIndices.Contains(Ci))
+				{
+					continue;
+				}
+				const FOutpostKernTreePart& Child = Form->Canopy[Ci];
+				const int32* DetailPtr = Level.CanopyLodByMesh.Find(Child.Mesh);
+				if (!DetailPtr || *DetailPtr < 0)
+				{
+					continue;
+				}
+				FOutpostKernEvaluatedInstance Eval;
+				Eval.Mesh = Child.Mesh;
+				Eval.Transform = ComposeKernTreeChild(Tree, Child);
+				Eval.MinLOD = *DetailPtr;
+				Eval.bCastShadow = bTreeShadow;
+				OutInstances.Add(Eval);
+			}
+
+			if (!Tree.SocketIndices.IsEmpty() && Level.AttachmentBudget > 0 && WoodLod < 3)
+			{
+				const FVector LocalCam = WorldToKernTreeLocal(Tree, CameraPosCm);
+				ChooseKernAttachments(Form->Growth, Tree.SocketIndices, LocalCam, WoodLod, Level.AttachmentBudget, AttachmentLods);
+				for (int32 k = 0; k < Tree.SocketIndices.Num(); ++k)
+				{
+					const int32 Detail = AttachmentLods[k];
+					const int32 SockIdx = Tree.SocketIndices[k];
+					if (Detail < 0 || !Form->Growth.Sockets.IsValidIndex(SockIdx))
+					{
+						continue;
+					}
+					const FOutpostKernTreePart& Sock = Form->Growth.Sockets[SockIdx];
+					FOutpostKernEvaluatedInstance Eval;
+					Eval.Mesh = Sock.Mesh;
+					Eval.Transform = ComposeKernTreeChild(Tree, Sock);
+					Eval.MinLOD = Detail;
+					Eval.bCastShadow = false;
+					OutInstances.Add(Eval);
+				}
+			}
+		}
+	}
+
+	void EvaluateKernPatches(
+		const FOutpostKernPatchesFile& File,
+		const FVector& CameraPosCm,
+		int32 QualityTier,
+		TArray<FOutpostKernEvaluatedInstance>& OutInstances)
+	{
+		const int32 Tier = FMath::Clamp(QualityTier, 0, 2);
+		const int32 FarLod = 2 - Tier;
+		const double CamX = CameraPosCm.X;
+		const double CamY = CameraPosCm.Y;
+
+		for (const FOutpostKernPatchRow& Row : File.Rows)
+		{
+			if (!File.Templates.IsValidIndex(Row.TemplateIndex))
+			{
+				continue;
+			}
+			const FOutpostKernPatchTemplate& Tpl = File.Templates[Row.TemplateIndex];
+			if (!File.RangeM.IsValidIndex(Tpl.RangeIndex) || !File.FarM.IsValidIndex(Tpl.RangeIndex))
+			{
+				continue;
+			}
+			const double RangeM = static_cast<double>(FOutpostKernPatchesFile::GetTierMeters(File.RangeM[Tpl.RangeIndex], Tier));
+			const double FarM = static_cast<double>(FOutpostKernPatchesFile::GetTierMeters(File.FarM[Tpl.RangeIndex], Tier));
+			const double MaxDistCm = FMath::Max(RangeM, FarM) * 100.0;
+			const double Dx = static_cast<double>(Row.EastCm) - CamX;
+			const double Dy = static_cast<double>(Row.SouthCm) - CamY;
+			if (FMath::Abs(Dx) > MaxDistCm || FMath::Abs(Dy) > MaxDistCm)
+			{
+				continue;
+			}
+			const double DistM = FMath::Sqrt(Dx * Dx + Dy * Dy) * 0.01;
+			if (DistM <= RangeM)
+			{
+				const double Rad = FMath::DegreesToRadians(static_cast<double>(Row.YawDeg));
+				const double C = FMath::Cos(Rad);
+				const double S = FMath::Sin(Rad);
+				for (int32 Mi = 0; Mi < Tpl.Members.Num(); ++Mi)
+				{
+					const FOutpostKernPatchMember& M = Tpl.Members[Mi];
+					if (M.MinTier > Tier)
+					{
+						continue;
+					}
+					const double WorldX = static_cast<double>(Row.EastCm) + C * M.EastCm - S * M.SouthCm;
+					const double WorldY = static_cast<double>(Row.SouthCm) + S * M.EastCm + C * M.SouthCm;
+					const double WorldZ = static_cast<double>(Row.GroundCm) + (Row.MemberDeltaCm.IsValidIndex(Mi) ? Row.MemberDeltaCm[Mi] : 0.0);
+					const float UniformScale = static_cast<float>(M.ScalePermille) * 0.001f;
+
+					FOutpostKernEvaluatedInstance Eval;
+					Eval.Mesh = M.Mesh;
+					Eval.Transform = ComputeInstanceTransform(
+						FVector(WorldX, WorldY, WorldZ),
+						FRotator(0.f, Row.YawDeg + M.YawDeg, 0.f),
+						FVector(UniformScale));
+					Eval.MinLOD = 0;
+					Eval.bCastShadow = false;
+					OutInstances.Add(Eval);
+				}
+			}
+			else if (FarM > 0.0 && DistM <= FarM && !Tpl.FarMesh.IsNone())
+			{
+				FOutpostKernEvaluatedInstance Eval;
+				Eval.Mesh = Tpl.FarMesh;
+				Eval.Transform = ComputeInstanceTransform(
+					FVector(Row.EastCm, Row.SouthCm, Row.GroundCm),
+					FRotator(0.f, Row.YawDeg, 0.f),
+					FVector::OneVector);
+				Eval.MinLOD = FarLod;
+				Eval.bCastShadow = false;
+				OutInstances.Add(Eval);
+			}
+		}
+	}
 }
 
 AOutpostScene::AOutpostScene()
@@ -1358,14 +2116,43 @@ void AOutpostScene::BuildBaseWorldSections()
 		UE_LOG(LogTemp, Warning, TEXT("outpost scene: %s"), *Err);
 	}
 
-	// 5. Optional supplementary surrounding plants (kern.json + Wahrzeichen) — off by default until distant foliage LOD merging is verified
+	// 5. Optional Kernwald forest (dynamic Baumgruppen+Kernflecken OR fixed kern.json) + Wahrzeichen once + Nebel.json once
 	if (!IsDedicatedServerMode() && CVarLoadKernPlants.GetValueOnGameThread() != 0)
 	{
-		FOutpostSceneFile KernFile;
-		if (OutpostSceneRules::ParseSceneFile(PlantsDir / TEXT("kern.json"), false, KernFile))
+		const bool bWantDynamic = CVarKernForestDynamic.GetValueOnGameThread() != 0;
+		const FString TreesPath = PlantsDir / TEXT("Baumgruppen.json");
+		const FString PatchesPath = PlantsDir / TEXT("Kernflecken.json");
+		bool bLoadedDynamic = false;
+		if (bWantDynamic && FPaths::FileExists(TreesPath) && FPaths::FileExists(PatchesPath))
 		{
-			BuildSectionFromFile(KernFile, false, FTransform::Identity, NAME_None, BaseHismComponents, BaseHismEntries, BaseSingleComponents, BaseSingleEntries, BaseLights, BaseLightEntries);
+			FString TreesErr, PatchesErr;
+			const bool bTreesOk = OutpostSceneRules::ParseKernTreesFile(TreesPath, KernTreesData, &TreesErr);
+			const bool bPatchesOk = OutpostSceneRules::ParseKernPatchesFile(PatchesPath, KernPatchesData, &PatchesErr);
+			if (bTreesOk && bPatchesOk)
+			{
+				bKernForestDynamicActive = true;
+				bKernForestDirty = true;
+				bLoadedDynamic = true;
+				UE_LOG(LogTemp, Display, TEXT("outpost scene: dynamic Kernwald loaded (%d trees, %d forms, %d patch templates, %d patch rows)"),
+					KernTreesData.Instances.Num(), KernTreesData.Forms.Num(), KernPatchesData.Templates.Num(), KernPatchesData.Rows.Num());
+				UpdateDynamicKernForest(1.0f, true);
+			}
+			else
+			{
+				UE_LOG(LogTemp, Warning, TEXT("outpost scene: dynamic Kernwald parse failed (trees='%s', patches='%s'), falling back to kern.json"), *TreesErr, *PatchesErr);
+			}
 		}
+
+		if (!bLoadedDynamic)
+		{
+			FOutpostSceneFile KernFile;
+			if (OutpostSceneRules::ParseSceneFile(PlantsDir / TEXT("kern.json"), false, KernFile))
+			{
+				BuildSectionFromFile(KernFile, false, FTransform::Identity, NAME_None, BaseHismComponents, BaseHismEntries, BaseSingleComponents, BaseSingleEntries, BaseLights, BaseLightEntries);
+			}
+		}
+
+		// Load Wahrzeichen landmark exactly once (shared between fixed and dynamic modes).
 		FString LandmarkText;
 		if (FFileHelper::LoadFileToString(LandmarkText, *(PlantsDir / TEXT("Wahrzeichen/Standort.json"))))
 		{
@@ -1381,6 +2168,22 @@ void AOutpostScene::BuildBaseWorldSections()
 					LandmarkScene.Instances.Add(Landmark);
 					BuildSectionFromFile(LandmarkScene, false, FTransform::Identity, NAME_None, BaseHismComponents, BaseHismEntries, BaseSingleComponents, BaseSingleEntries, BaseLights, BaseLightEntries);
 				}
+			}
+		}
+
+		// Load central ground mist bands (Nebel.json) exactly once (no double loading).
+		const FString FogPath = PlantsDir / TEXT("Nebel.json");
+		if (!bKernFogLoaded && FPaths::FileExists(FogPath))
+		{
+			TArray<FOutpostFogBandDef> FogBands;
+			FString FogErr;
+			if (OutpostSceneRules::ParseFogBandsFile(FogPath, FogBands, &FogErr))
+			{
+				BuildKernFogBands(FogBands);
+			}
+			else
+			{
+				UE_LOG(LogTemp, Warning, TEXT("outpost scene: %s"), *FogErr);
 			}
 		}
 	}
@@ -2378,6 +3181,16 @@ void AOutpostScene::ApplyGrayboxVisibilityAndCollision()
 			}
 		}
 	}
+
+	// 5. Sync dynamic Kernwald HISM & Nebel.json mist band visibility with real vs. graybox mode.
+	for (TPair<FKernHismKey, TObjectPtr<UHierarchicalInstancedStaticMeshComponent>>& Pair : KernDynamicHisms)
+	{
+		if (Pair.Value)
+		{
+			Pair.Value->SetVisibility(bShowReal);
+		}
+	}
+	UpdateKernFogBands();
 }
 
 void AOutpostScene::RefreshVisualMode()
@@ -3057,6 +3870,185 @@ void AOutpostScene::UpdateDynamicLods(float DeltaSeconds)
 	ApplySingleLods(CourtyardSingleEntries);
 }
 
+void AOutpostScene::BuildKernFogBands(const TArray<FOutpostFogBandDef>& Bands)
+{
+	if (IsDedicatedServerMode() || bKernFogLoaded || Bands.IsEmpty())
+	{
+		return;
+	}
+	bKernFogLoaded = true;
+	const bool bShowReal = bRealVisualsActive;
+	const bool bEnabled = CVarKernFogEnabled.GetValueOnGameThread() != 0;
+	const float DensityScale = FMath::Max(0.f, CVarKernFogDensityScale.GetValueOnGameThread());
+	const float BaseVolRadius = FMath::Max(1.f, ULocalFogVolumeComponent::GetBaseVolumeSize());
+
+	for (const FOutpostFogBandDef& Band : Bands)
+	{
+		ULocalFogVolumeComponent* FogComp = NewObject<ULocalFogVolumeComponent>(this);
+		FogComp->SetMobility(EComponentMobility::Movable);
+		FogComp->SetupAttachment(RootComponent);
+		FogComp->SetWorldLocation(Band.PosCm);
+		FogComp->SetWorldScale3D(Band.RadiusCm / BaseVolRadius);
+		FogComp->SetFogAlbedo(Band.ColorLinear);
+		FogComp->SetFogEmissive(FLinearColor::Black);
+		FogComp->SetHeightFogExtinction(0.0f);
+		FogComp->SetRadialFogExtinction(Band.PeakOpacity * DensityScale);
+		FogComp->SetVisibility(bShowReal && bEnabled);
+		FogComp->RegisterComponent();
+
+		KernFogComponents.Add(FogComp);
+		FKernFogEntry Entry;
+		Entry.Fog = FogComp;
+		Entry.BasePeakOpacity = Band.PeakOpacity;
+		KernFogEntries.Add(Entry);
+	}
+	LastKernFogEnabledCVar = bEnabled ? 1 : 0;
+	LastKernFogDensityScaleCVar = DensityScale;
+	UE_LOG(LogTemp, Display, TEXT("outpost scene: spawned %d local mist bands from Nebel.json"), KernFogEntries.Num());
+}
+
+void AOutpostScene::BuildKernFogBandsForTests(const TArray<FOutpostFogBandDef>& Bands)
+{
+	BuildKernFogBands(Bands);
+}
+
+void AOutpostScene::UpdateKernFogBands()
+{
+	const bool bEnabled = CVarKernFogEnabled.GetValueOnGameThread() != 0;
+	const float DensityScale = FMath::Max(0.f, CVarKernFogDensityScale.GetValueOnGameThread());
+	const bool bVis = !IsDedicatedServerMode() && bRealVisualsActive && bEnabled;
+
+	LastKernFogEnabledCVar = bEnabled ? 1 : 0;
+	LastKernFogDensityScaleCVar = DensityScale;
+
+	for (const FKernFogEntry& Entry : KernFogEntries)
+	{
+		if (!Entry.Fog)
+		{
+			continue;
+		}
+		Entry.Fog->SetRadialFogExtinction(Entry.BasePeakOpacity * DensityScale);
+		Entry.Fog->SetVisibility(bVis);
+	}
+}
+
+void AOutpostScene::UpdateDynamicKernForest(float DeltaSeconds, bool bForceUpdate)
+{
+	if (!bKernForestDynamicActive || IsDedicatedServerMode())
+	{
+		return;
+	}
+	const int32 QualityTier = FMath::Clamp(CVarKernQualityTier.GetValueOnGameThread(), 0, 2);
+	const bool bTierChanged = QualityTier != LastKernQualityTier;
+
+	KernForestUpdateAccumulator += DeltaSeconds;
+	if (!bForceUpdate && !bKernForestDirty && !bTierChanged && KernForestUpdateAccumulator < 0.25f)
+	{
+		return;
+	}
+
+	FVector ViewLoc = FVector::ZeroVector;
+	if (const UWorld* World = GetWorld())
+	{
+		if (const APlayerController* PC = World->GetFirstPlayerController())
+		{
+			FRotator ViewRot = FRotator::ZeroRotator;
+			PC->GetPlayerViewPoint(ViewLoc, ViewRot);
+		}
+	}
+
+	const bool bCameraMoved = FVector::DistSquared(ViewLoc, LastKernCameraPos) >= (250.0 * 250.0);
+	if (!bForceUpdate && !bKernForestDirty && !bTierChanged && !bCameraMoved)
+	{
+		KernForestUpdateAccumulator = 0.f;
+		return;
+	}
+
+	KernForestUpdateAccumulator = 0.f;
+	bKernForestDirty = false;
+	LastKernQualityTier = QualityTier;
+	LastKernCameraPos = ViewLoc;
+
+	TArray<FOutpostKernEvaluatedInstance> Evaluated;
+	Evaluated.Reserve(4096);
+	OutpostSceneRules::EvaluateKernTrees(KernTreesData, ViewLoc, Evaluated);
+	OutpostSceneRules::EvaluateKernPatches(KernPatchesData, ViewLoc, QualityTier, Evaluated);
+
+	TMap<FKernHismKey, TArray<FTransform>> Buckets;
+	for (const FOutpostKernEvaluatedInstance& Ev : Evaluated)
+	{
+		if (Ev.Mesh.IsNone())
+		{
+			continue;
+		}
+		FKernHismKey Key;
+		Key.Mesh = Ev.Mesh;
+		Key.MinLOD = Ev.MinLOD;
+		Key.bCastShadow = Ev.bCastShadow;
+		Buckets.FindOrAdd(Key).Add(Ev.Transform);
+	}
+
+	const bool bShowReal = bRealVisualsActive;
+	// Clear any existing HISM whose bucket is now empty.
+	for (TPair<FKernHismKey, TObjectPtr<UHierarchicalInstancedStaticMeshComponent>>& Pair : KernDynamicHisms)
+	{
+		UHierarchicalInstancedStaticMeshComponent* Hism = Pair.Value;
+		if (!Hism)
+		{
+			continue;
+		}
+		if (!Buckets.Contains(Pair.Key))
+		{
+			if (Hism->GetInstanceCount() > 0)
+			{
+				Hism->ClearInstances();
+			}
+			Hism->SetVisibility(false);
+		}
+	}
+
+	// Populate active buckets, reusing persistent HISM components per (Mesh, MinLOD, bCastShadow).
+	for (const TPair<FKernHismKey, TArray<FTransform>>& Pair : Buckets)
+	{
+		const FKernHismKey& Key = Pair.Key;
+		const TArray<FTransform>& Transforms = Pair.Value;
+		if (Transforms.IsEmpty())
+		{
+			continue;
+		}
+		TObjectPtr<UHierarchicalInstancedStaticMeshComponent>* ExistingPtr = KernDynamicHisms.Find(Key);
+		UHierarchicalInstancedStaticMeshComponent* Hism = ExistingPtr ? ExistingPtr->Get() : nullptr;
+		if (!Hism)
+		{
+			UStaticMesh* Mesh = LoadMeshCached(Key.Mesh);
+			if (!Mesh)
+			{
+				continue;
+			}
+			Hism = NewObject<UHierarchicalInstancedStaticMeshComponent>(this);
+			Hism->SetStaticMesh(Mesh);
+			Hism->SetMobility(EComponentMobility::Static);
+			Hism->SetupAttachment(RootComponent);
+			Hism->SetCollisionProfileName(TEXT("NoCollision"));
+			Hism->SetCanEverAffectNavigation(false);
+			Hism->SetCastShadow(Key.bCastShadow);
+			if (Key.MinLOD > 0)
+			{
+				Hism->bOverrideMinLOD = true;
+				Hism->MinLOD = Key.MinLOD;
+			}
+			Hism->SetVisibility(bShowReal);
+			Hism->RegisterComponent();
+			KernDynamicHismComponents.Add(Hism);
+			KernDynamicHisms.Add(Key, Hism);
+		}
+
+		Hism->ClearInstances();
+		Hism->AddInstances(Transforms, false, true, false);
+		Hism->SetVisibility(bShowReal);
+	}
+}
+
 void AOutpostScene::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
@@ -3075,8 +4067,15 @@ void AOutpostScene::Tick(float DeltaSeconds)
 		UpdateSceneLightStates();
 	}
 
+	if ((CVarKernFogEnabled.GetValueOnGameThread() != 0 ? 1 : 0) != LastKernFogEnabledCVar
+		|| !FMath::IsNearlyEqual(CVarKernFogDensityScale.GetValueOnGameThread(), LastKernFogDensityScaleCVar))
+	{
+		UpdateKernFogBands();
+	}
+
 	UpdateOrbitingParts();
 	UpdateDynamicLods(DeltaSeconds);
+	UpdateDynamicKernForest(DeltaSeconds);
 	UpdateCandleFlicker();
 	UpdateCoreArticulations(DeltaSeconds);
 	UpdateOscillatingParts();
