@@ -350,6 +350,12 @@ bool FOutpostGrayboxJsonTest::RunTest(const FString& Parameters)
 		TestTrue(FString::Printf(TEXT("markers[%d] has kind"), i), (*MarkerObj)->TryGetStringField(TEXT("kind"), MarkerKind) && !MarkerKind.IsEmpty());
 		TestTrue(FString::Printf(TEXT("markers[%d] has name"), i), (*MarkerObj)->TryGetStringField(TEXT("name"), MarkerName) && !MarkerName.IsEmpty());
 		TestTrue(FString::Printf(TEXT("markers[%d] has valid pos"), i), CheckJsonVec3(*MarkerObj, TEXT("pos"), false));
+		if ((*MarkerObj)->HasField(TEXT("yaw")))
+		{
+			float OptionalYaw = 0.f;
+			TestTrue(FString::Printf(TEXT("markers[%d] (%s) has finite optional yaw"), i, *MarkerName),
+				(*MarkerObj)->TryGetNumberField(TEXT("yaw"), OptionalYaw) && FMath::IsFinite(OptionalYaw));
+		}
 
 		if (MarkerKind.Equals(TEXT("player"), ESearchCase::IgnoreCase))
 		{
