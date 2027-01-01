@@ -33,6 +33,7 @@ Grundlage für die öffentlichen Angaben im Beitrag. Die Fachthreads führen eig
 | 2027-01-01 | Claude Code (Claude Opus 5.6, Claude Fable 5.2), GPT Image 2.6 Sunburst, Council mit GPT 6.3 Astra und Gemini 4 Neon | Entwurf von Kampfbildschirm und Menüs, gemalte Anzeigen und Rahmen, Übersetzung der Menüwörter | ja, als Vorlage |
 | 2027-01-01 | OpenAI Codex (gpt-6.3-astra) mit Blender | Sturmgewehr, Dienstpistole, Innenhof der Hochkultur, Pflanzen | ja, vorläufig |
 | 2027-01-01 | Google Antigravity (Gemini 4 Neon) | Programmcode: Laden der Räume, Sperren, Prüfskripte | ja, vorläufig |
+| 2027-01-01 | OpenAI Codex (gpt-6.3-astra) | Gegenprüfung des Programmcodes | nein, nur Prüfung |
 
 ## Fremde Assets, Code und Werkzeuge
 
