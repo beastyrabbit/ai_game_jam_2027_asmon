@@ -1,0 +1,384 @@
+{
+  "samples": 857,
+  "rig_bones": 51,
+  "weighted_groups": 46,
+  "per_clip": {
+    "Idle": {
+      "samples": 289,
+      "min_cm": -0.0006,
+      "max_cm": -0.0005
+    },
+    "Walk": {
+      "samples": 57,
+      "min_cm": -0.0006,
+      "max_cm": 0.0013
+    },
+    "Run": {
+      "samples": 29,
+      "min_cm": -0.0216,
+      "max_cm": 0.9159
+    },
+    "HitFront": {
+      "samples": 25,
+      "min_cm": -0.0023,
+      "max_cm": -0.0005
+    },
+    "HitLeft": {
+      "samples": 25,
+      "min_cm": -0.0044,
+      "max_cm": -0.0003
+    },
+    "HitRight": {
+      "samples": 25,
+      "min_cm": -0.0052,
+      "max_cm": -0.0005
+    },
+    "Stagger": {
+      "samples": 61,
+      "min_cm": -0.0021,
+      "max_cm": 0.0016
+    },
+    "Death": {
+      "samples": 91,
+      "min_cm": -0.0019,
+      "max_cm": 0.3127
+    },
+    "ChargeWarn": {
+      "samples": 49,
+      "min_cm": -0.0006,
+      "max_cm": 0.0029
+    },
+    "ChargeRun": {
+      "samples": 25,
+      "min_cm": -0.0356,
+      "max_cm": 1.5115
+    },
+    "RamStuck": {
+      "samples": 109,
+      "min_cm": -0.0009,
+      "max_cm": -0.0005
+    },
+    "Blink": {
+      "samples": 19,
+      "min_cm": -0.0005,
+      "max_cm": -0.0005
+    },
+    "Snap": {
+      "samples": 53,
+      "min_cm": -0.0005,
+      "max_cm": -0.0005
+    }
+  },
+  "hard_surface_crossings": 0,
+  "unexpected_contacts": 0,
+  "joints": [
+    {
+      "parts": [
+        "chest",
+        "vane_l"
+      ],
+      "samples": 857
+    },
+    {
+      "parts": [
+        "chest",
+        "vane_r"
+      ],
+      "samples": 857
+    },
+    {
+      "parts": [
+        "chest",
+        "organ"
+      ],
+      "samples": 857
+    },
+    {
+      "parts": [
+        "chest",
+        "head"
+      ],
+      "samples": 857
+    },
+    {
+      "parts": [
+        "chest",
+        "front_femur_l"
+      ],
+      "samples": 857
+    },
+    {
+      "parts": [
+        "chest",
+        "front_femur_r"
+      ],
+      "samples": 857
+    },
+    {
+      "parts": [
+        "chest",
+        "mid_femur_l"
+      ],
+      "samples": 857
+    },
+    {
+      "parts": [
+        "chest",
+        "mid_femur_r"
+      ],
+      "samples": 857
+    },
+    {
+      "parts": [
+        "chest",
+        "rear_femur_l"
+      ],
+      "samples": 857
+    },
+    {
+      "parts": [
+        "chest",
+        "rear_femur_r"
+      ],
+      "samples": 857
+    },
+    {
+      "parts": [
+        "head",
+        "tusk_r"
+      ],
+      "samples": 857
+    },
+    {
+      "parts": [
+        "head",
+        "tusk_l"
+      ],
+      "samples": 857
+    },
+    {
+      "parts": [
+        "head",
+        "jaw"
+      ],
+      "samples": 857
+    },
+    {
+      "parts": [
+        "front_femur_l",
+        "front_tibia_l"
+      ],
+      "samples": 857
+    },
+    {
+      "parts": [
+        "front_tibia_l",
+        "front_foot_l"
+      ],
+      "samples": 857
+    },
+    {
+      "parts": [
+        "front_foot_l",
+        "front_toe0_l"
+      ],
+      "samples": 857
+    },
+    {
+      "parts": [
+        "front_foot_l",
+        "front_toe1_l"
+      ],
+      "samples": 857
+    },
+    {
+      "parts": [
+        "front_foot_l",
+        "front_toe2_l"
+      ],
+      "samples": 857
+    },
+    {
+      "parts": [
+        "front_femur_r",
+        "front_tibia_r"
+      ],
+      "samples": 857
+    },
+    {
+      "parts": [
+        "front_tibia_r",
+        "front_foot_r"
+      ],
+      "samples": 857
+    },
+    {
+      "parts": [
+        "front_foot_r",
+        "front_toe0_r"
+      ],
+      "samples": 857
+    },
+    {
+      "parts": [
+        "front_foot_r",
+        "front_toe1_r"
+      ],
+      "samples": 857
+    },
+    {
+      "parts": [
+        "front_foot_r",
+        "front_toe2_r"
+      ],
+      "samples": 857
+    },
+    {
+      "parts": [
+        "mid_femur_l",
+        "mid_tibia_l"
+      ],
+      "samples": 857
+    },
+    {
+      "parts": [
+        "mid_tibia_l",
+        "mid_foot_l"
+      ],
+      "samples": 857
+    },
+    {
+      "parts": [
+        "mid_foot_l",
+        "mid_toe0_l"
+      ],
+      "samples": 857
+    },
+    {
+      "parts": [
+        "mid_foot_l",
+        "mid_toe1_l"
+      ],
+      "samples": 857
+    },
+    {
+      "parts": [
+        "mid_foot_l",
+        "mid_toe2_l"
+      ],
+      "samples": 857
+    },
+    {
+      "parts": [
+        "mid_femur_r",
+        "mid_tibia_r"
+      ],
+      "samples": 857
+    },
+    {
+      "parts": [
+        "mid_tibia_r",
+        "mid_foot_r"
+      ],
+      "samples": 857
+    },
+    {
+      "parts": [
+        "mid_foot_r",
+        "mid_toe0_r"
+      ],
+      "samples": 857
+    },
+    {
+      "parts": [
+        "mid_foot_r",
+        "mid_toe1_r"
+      ],
+      "samples": 857
+    },
+    {
+      "parts": [
+        "mid_foot_r",
+        "mid_toe2_r"
+      ],
+      "samples": 857
+    },
+    {
+      "parts": [
+        "rear_femur_l",
+        "rear_tibia_l"
+      ],
+      "samples": 857
+    },
+    {
+      "parts": [
+        "rear_tibia_l",
+        "rear_foot_l"
+      ],
+      "samples": 857
+    },
+    {
+      "parts": [
+        "rear_foot_l",
+        "rear_toe0_l"
+      ],
+      "samples": 857
+    },
+    {
+      "parts": [
+        "rear_foot_l",
+        "rear_toe1_l"
+      ],
+      "samples": 857
+    },
+    {
+      "parts": [
+        "rear_foot_l",
+        "rear_toe2_l"
+      ],
+      "samples": 857
+    },
+    {
+      "parts": [
+        "rear_femur_r",
+        "rear_tibia_r"
+      ],
+      "samples": 857
+    },
+    {
+      "parts": [
+        "rear_tibia_r",
+        "rear_foot_r"
+      ],
+      "samples": 857
+    },
+    {
+      "parts": [
+        "rear_foot_r",
+        "rear_toe0_r"
+      ],
+      "samples": 857
+    },
+    {
+      "parts": [
+        "rear_foot_r",
+        "rear_toe1_r"
+      ],
+      "samples": 857
+    },
+    {
+      "parts": [
+        "rear_foot_r",
+        "rear_toe2_r"
+      ],
+      "samples": 857
+    },
+    {
+      "parts": [
+        "vane_r",
+        "organ"
+      ],
+      "samples": 162
+    }
+  ]
+}

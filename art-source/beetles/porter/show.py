@@ -9,7 +9,10 @@ sys.path.insert(0, str(here.parents[1] / "lib"))
 import blkit as bk
 
 out = Path(sys.argv[sys.argv.index("--") + 1]).resolve()
-bpy.ops.wm.open_mainfile(filepath=str(out / "PorterFront.blend"))
+whole = (out / "Porter02.blend").exists()
+bpy.ops.wm.open_mainfile(
+    filepath=str(out / ("Porter02.blend" if whole else "PorterFront.blend"))
+)
 scene = bpy.context.scene
 quick = "quick" in sys.argv
 bk.studio(
@@ -44,7 +47,24 @@ if "film" in sys.argv:
     bk.camera((638, 198, 103), (175, 65, 99), 45)
     frames = out / "film"
     frames.mkdir(exist_ok=True)
-    for i in range(52 if "foot-only" in sys.argv else 0, 72):
+    if whole:
+        import rigkit
+
+        arm = bpy.data.objects["Armature"]
+        index = 0
+        for action, pos, focus, lens, sequence in [
+            ("Walk", (740, 821, 305), (0, 0, 131), 44, list(range(0, 28, 2)) * 3),
+            ("Snap", (561, 58, 79), (166, 0, 87), 43, range(27)),
+            ("RamStuck", (-810, 387, 360), (-116, 0, 162), 43, range(0, 55, 2)),
+        ]:
+            rigkit.play(arm, bpy.data.actions[action])
+            bk.camera(pos, focus, lens)
+            for f in sequence:
+                scene.frame_set(f)
+                bk.shot(frames / f"{index:03}.png")
+                index += 1
+        assert index == 97
+    for i in range(52 if "foot-only" in sys.argv else 0, 0 if whole else 72):
         if i == 52:
             bk.camera((568, 341, 87), (190, 118, 62), 46)
         scene.frame_set(i * 2)
@@ -53,6 +73,16 @@ if "film" in sys.argv:
 for name, pos, focus, lens, ortho, f in (
     []
     if "film" in sys.argv
+    else [
+        ("front", (915, 0, 142), (0, 0, 142), 50, 514, 0),
+        ("old", (824.1, 647.8, 373.1), (0, 0, 123), 44, None, 0),
+        ("side", (0, 970, 136), (0, 0, 136), 50, 640, 0),
+        ("rear", (-915, 0, 142), (0, 0, 142), 50, 514, 0),
+        ("back", (-716, 491, 457), (-51, 0, 126), 45, None, 0),
+        ("top", (0, 0, 962), (0, 0, 120), 50, 756, 0),
+        ("detail", (535, 82, 111), (185, 0, 110), 43, None, 25),
+    ]
+    if whole
     else [
         ("front", (915, 0, 142), (119, 0, 142), 50, 459, 0),
         ("detail", (514, 89, 116), (181, 0, 119), 44, None, 25),

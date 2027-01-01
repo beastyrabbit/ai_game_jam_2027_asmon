@@ -1,0 +1,260 @@
+{
+  "sample_only": false,
+  "triangles": 109600,
+  "lods": {
+    "LOD0": {
+      "triangles": 109600,
+      "vertices": 56394
+    },
+    "LOD1": {
+      "triangles": 37000,
+      "vertices": 20094
+    },
+    "LOD2": {
+      "triangles": 14364,
+      "vertices": 8894
+    },
+    "LOD3": {
+      "triangles": 7858,
+      "vertices": 5694
+    }
+  },
+  "bones": 51,
+  "moving_groups": [
+    "chest",
+    "vane_l",
+    "vane_r",
+    "organ",
+    "head",
+    "lid_r",
+    "tusk_r",
+    "lid_l",
+    "tusk_l",
+    "jaw",
+    "front_femur_l",
+    "front_tibia_l",
+    "front_foot_l",
+    "front_toe0_l",
+    "front_toe1_l",
+    "front_toe2_l",
+    "front_femur_r",
+    "front_tibia_r",
+    "front_foot_r",
+    "front_toe0_r",
+    "front_toe1_r",
+    "front_toe2_r",
+    "mid_femur_l",
+    "mid_tibia_l",
+    "mid_foot_l",
+    "mid_toe0_l",
+    "mid_toe1_l",
+    "mid_toe2_l",
+    "mid_femur_r",
+    "mid_tibia_r",
+    "mid_foot_r",
+    "mid_toe0_r",
+    "mid_toe1_r",
+    "mid_toe2_r",
+    "rear_femur_l",
+    "rear_tibia_l",
+    "rear_foot_l",
+    "rear_toe0_l",
+    "rear_toe1_l",
+    "rear_toe2_l",
+    "rear_femur_r",
+    "rear_tibia_r",
+    "rear_foot_r",
+    "rear_toe0_r",
+    "rear_toe1_r",
+    "rear_toe2_r"
+  ],
+  "bounds_cm": [
+    [
+      -274.74819710738825,
+      -213.64233757052287,
+      0.0
+    ],
+    [
+      251.86863305304885,
+      213.64233757052287,
+      295.6437190470271
+    ]
+  ],
+  "clips": {
+    "Idle": {
+      "frames": 144,
+      "loop": true,
+      "speed_cm_s": 0.0
+    },
+    "Walk": {
+      "frames": 28,
+      "loop": true,
+      "speed_cm_s": 68.57
+    },
+    "Run": {
+      "frames": 14,
+      "loop": true,
+      "speed_cm_s": 314.62
+    },
+    "HitFront": {
+      "frames": 12,
+      "loop": false,
+      "speed_cm_s": 0.0
+    },
+    "HitLeft": {
+      "frames": 12,
+      "loop": false,
+      "speed_cm_s": 0.0
+    },
+    "HitRight": {
+      "frames": 12,
+      "loop": false,
+      "speed_cm_s": 0.0
+    },
+    "Stagger": {
+      "frames": 30,
+      "loop": false,
+      "speed_cm_s": 0.0
+    },
+    "Death": {
+      "frames": 45,
+      "loop": false,
+      "speed_cm_s": 0.0
+    },
+    "ChargeWarn": {
+      "frames": 24,
+      "loop": false,
+      "speed_cm_s": 0.0
+    },
+    "ChargeRun": {
+      "frames": 12,
+      "loop": true,
+      "speed_cm_s": 420.0
+    },
+    "RamStuck": {
+      "frames": 54,
+      "loop": false,
+      "speed_cm_s": 0.0
+    },
+    "Blink": {
+      "frames": 9,
+      "loop": false,
+      "speed_cm_s": 0.0
+    },
+    "Snap": {
+      "frames": 26,
+      "loop": false,
+      "speed_cm_s": 0.0
+    }
+  },
+  "fps": 30,
+  "weak_spot_cm_rest": [
+    -219,
+    0,
+    168
+  ],
+  "parts": {
+    "vane_l": {
+      "pivot_cm": [
+        69.69999999999999,
+        41.0,
+        118.89999999999999
+      ],
+      "file": "SM_Porter_02_vane_l.fbx",
+      "triangles": 658
+    },
+    "vane_r": {
+      "pivot_cm": [
+        69.69999999999999,
+        -41.0,
+        118.89999999999999
+      ],
+      "file": "SM_Porter_02_vane_r.fbx",
+      "triangles": 660
+    },
+    "front_femur_l": {
+      "pivot_cm": [
+        71.75,
+        90.19999999999999,
+        90.19999999999999
+      ],
+      "file": "SM_Porter_02_front_leg_l.fbx",
+      "triangles": 420
+    },
+    "front_femur_r": {
+      "pivot_cm": [
+        71.75,
+        -90.19999999999999,
+        90.19999999999999
+      ],
+      "file": "SM_Porter_02_front_leg_r.fbx",
+      "triangles": 420
+    },
+    "mid_femur_l": {
+      "pivot_cm": [
+        -20.5,
+        65.6,
+        94.3
+      ],
+      "file": "SM_Porter_02_mid_leg_l.fbx",
+      "triangles": 420
+    },
+    "mid_femur_r": {
+      "pivot_cm": [
+        -20.5,
+        -65.6,
+        94.3
+      ],
+      "file": "SM_Porter_02_mid_leg_r.fbx",
+      "triangles": 420
+    },
+    "rear_femur_l": {
+      "pivot_cm": [
+        -112.74999999999999,
+        55.349999999999994,
+        100.44999999999999
+      ],
+      "file": "SM_Porter_02_rear_leg_l.fbx",
+      "triangles": 420
+    },
+    "rear_femur_r": {
+      "pivot_cm": [
+        -112.74999999999999,
+        -55.349999999999994,
+        100.44999999999999
+      ],
+      "file": "SM_Porter_02_rear_leg_r.fbx",
+      "triangles": 418
+    }
+  },
+  "fbx_bytes": {
+    "AS_Porter_02_Blink.fbx": 355372,
+    "AS_Porter_02_ChargeRun.fbx": 372220,
+    "AS_Porter_02_ChargeWarn.fbx": 420892,
+    "AS_Porter_02_Death.fbx": 486364,
+    "AS_Porter_02_HitFront.fbx": 372220,
+    "AS_Porter_02_HitLeft.fbx": 372220,
+    "AS_Porter_02_HitRight.fbx": 372220,
+    "AS_Porter_02_Idle.fbx": 795356,
+    "AS_Porter_02_RamStuck.fbx": 509308,
+    "AS_Porter_02_Run.fbx": 383452,
+    "AS_Porter_02_Snap.fbx": 430716,
+    "AS_Porter_02_Stagger.fbx": 449436,
+    "AS_Porter_02_Walk.fbx": 440076,
+    "SK_Porter_02.fbx": 3509420,
+    "SK_Porter_02_LOD1.fbx": 1793884,
+    "SK_Porter_02_LOD2.fbx": 821468,
+    "SK_Porter_02_LOD3.fbx": 533820,
+    "SM_Porter_02_vane_l.fbx": 51676,
+    "SM_Porter_02_vane_r.fbx": 51644,
+    "SM_Porter_02_front_leg_l.fbx": 36268,
+    "SM_Porter_02_front_leg_r.fbx": 36412,
+    "SM_Porter_02_mid_leg_l.fbx": 36588,
+    "SM_Porter_02_mid_leg_r.fbx": 36620,
+    "SM_Porter_02_rear_leg_l.fbx": 36364,
+    "SM_Porter_02_rear_leg_r.fbx": 36156
+  },
+  "textures_bytes": 2072680,
+  "shared_steel_bytes": 0,
+  "total_bytes": 14812852
+}

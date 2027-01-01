@@ -27,6 +27,10 @@ def maps(i):
         if i in (sc.cuticle, sc.fold, sc.moss, sc.rust)
         else 64
     )
+    if sc.compact:
+        n = {sc.stone: 384, sc.paint: 320, sc.iron: 192, sc.moss: 192}.get(
+            i, min(112, n)
+        )
     v, u = np.indices((n, n)) / n
     rng = np.random.default_rng(855 + i)
 
@@ -80,11 +84,18 @@ def maps(i):
             (0.096, 0.057, 0.032) if i == sc.fold else (0.224, 0.132, 0.066),
             1 + 0.147 * cloud - 0.176 * ring - 0.38 * pits,
         )
-        rough = 0.54 + 0.07 * cloud
+        rough = (0.78 if sc.compact and i == sc.fold else 0.54) + 0.07 * cloud
     elif i == sc.moss:
         h += 0.39 * noise(75)
         col = tint((0.116, 0.113, 0.014), 1 + 0.37 * cloud + 0.23 * grain)
         rough = 0.89 + 0.017 * grain
+    elif i == sc.iron:
+        ox = np.clip(0.77 * cloud + 0.57 * grain + 0.54 * noise(38) - 0.31, 0, 1)
+        bare = tint((0.17, 0.155, 0.133), 0.84 + 0.23 * cloud + 0.14 * grain)
+        col = bare * (1 - ox[..., None]) + tint((0.266, 0.091, 0.022), ox)
+        metal = 1 - ox
+        rough = 0.42 + 0.31 * ox + 0.05 * cloud
+        h += 0.31 * grain - 0.47 * ox - 0.64 * pits
     elif i in (sc.paint, sc.rust):
         dirt = np.clip(0.21 * cloud + 0.19 * grain + 0.21, 0, 1)
         edge = np.minimum.reduce([u, v, 1 - u, 1 - v])
@@ -141,10 +152,11 @@ def material(i, out, shared):
     bs.location = (660, 280)
     nd.nodes["Material Output"].location = (990, 280)
     tex = []
-    layers = maps(i) if i != sc.iron else [None] * 3
+    steel = i == sc.iron and not sc.compact
+    layers = [None] * 3 if steel else maps(i)
     for j, key in enumerate(("C", "N", "ORM")):
         t = node("TexImage", -1210, 470 - j * 360)
-        if i == sc.iron:
+        if steel:
             f = shared / f"T_Stock_Steel_{key}.png"
             im = bpy.data.images.load(str(f))
             im.name = f.stem
@@ -164,7 +176,27 @@ def material(i, out, shared):
     if i == sc.stone:
         patina = node("MixRGB", -240, 550)
         patina.inputs[1].default_value = (0.092, 0.083, 0.012, 1)
-        link(attr.outputs["Alpha"], patina.inputs[0])
+        if sc.compact:
+            growth = node("TexNoise", -1110, 918)
+            growth.inputs["Scale"].default_value = 64
+            growth.inputs["Detail"].default_value = 4
+            link(node("TexCoord", -1330, 893).outputs["UV"], growth.inputs[0])
+            strength = node("Math", -780, 874)
+            strength.operation = "MULTIPLY_ADD"
+            link(growth.outputs[0], strength.inputs[0])
+            strength.inputs[1].default_value = 2.6
+            strength.inputs[2].default_value = -1.24
+            blend = node("Math", -547, 816)
+            blend.operation = "ADD"
+            blend.use_clamp = True
+            link(attr.outputs["Alpha"], blend.inputs[0])
+            link(strength.outputs[0], blend.inputs[1])
+            link(blend.outputs[0], patina.inputs[0])
+            tex = node("TexImage", -880, 1250)
+            tex.image = bpy.data.images["T_P2_Moss_C"]
+            link(tex.outputs[0], patina.inputs[1])
+        else:
+            link(attr.outputs["Alpha"], patina.inputs[0])
         link(color.outputs[0], patina.inputs[2])
         link(patina.outputs[0], bs.inputs["Base Color"])
     else:
@@ -173,7 +205,9 @@ def material(i, out, shared):
         link(base, bs.inputs["Emission Color"])
         bs.inputs["Emission Strength"].default_value = 1.65
     if i in (sc.cuticle, sc.eye, sc.fold):
-        bs.inputs["Coat Weight"].default_value = 0.12
+        bs.inputs["Coat Weight"].default_value = (
+            0.01 if sc.compact and i == sc.fold else 0.12
+        )
         bs.inputs["Coat Roughness"].default_value = 0.18
     split = node("SeparateColor", -770, -378)
     link(orm, split.inputs[0])

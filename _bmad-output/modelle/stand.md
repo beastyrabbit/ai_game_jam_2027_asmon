@@ -2,6 +2,54 @@
 
 Stand 1. Januar 2027. Ob ein Modell gut aussieht, entscheidet der User. Für Spare sind der Grundkörper und drei vollständige Rüstungen und drei weitere Einzelteile zum Mischen bereit.
 
+## The Porter 02 · Ganzer Körper zur Beurteilung
+
+[Vorlage](bilder/porter-vorlage.webp) · [Vorn](bilder/porter-02-full-front.webp) · [Seite](bilder/porter-02-full-side.webp) · [Schräg vorn](bilder/porter-02-full-old.webp) · [Kopf](bilder/porter-02-full-detail.webp) · [Rücken](bilder/porter-02-full-back.webp) · [Hinten](bilder/porter-02-full-rear.webp) · [Oben](bilder/porter-02-full-top.webp) · [Film](porter-02-full.mp4) · [Blender](../../art-source/beetles/porter/Porter02.blend) · [Export](../../art-source/export/porter02-full/Porter_02.json)
+
+Die bisherige Spielfassung und die einzelne Frontprobe bleiben erhalten. Die neue Fassung hat sechs Beine mit je drei beweglichen Krallen, einen breiteren Kopf, zusätzliche Zähne und Wangenplatten. Schuppenreihen mit Kerben decken den Rücken ab. Rost und Dellen ziehen sich bis über die Beschläge. Feine Moospolster folgen den Spalten. Die seitliche Fuge der beweglichen Schilde ist deutlicher als in der Zeichnung. Das Moos wächst noch in kleineren Inseln. Die Entscheidung über die Gestaltung ist offen.
+
+In Grundstellung rund 5,27 m lang, 4,27 m breit und 2,96 m hoch. Die Schwachstelle sitzt hinten zwischen zwei beweglichen Schilden, in Ruhe bei (−219, 0, 168) cm. Beim Feststecken nach dem Ansturm gehen die Schilde auseinander. Die sechs Beine und beiden Schilde lassen sich über die acht im Export genannten Knochen ausblenden. Für jedes davon liegt ein eigenes, wieder eingelesenes Bruchstück mit passendem Drehpunkt bei.
+
+Vier Stufen mit 109.600 / 37.000 / 14.364 / 7.858 Dreiecken. 6.658.592 Byte für die vier Körper, 5.759.852 Byte für 13 Bewegungen sowie 2.072.680 Byte für 30 gemeinsam genutzte Bilder bis 384 × 384. Die acht losen Teile belegen 321.728 Byte. Zusammen **14.812.852 Byte** vor dem Packen, ohne Prüfberichte und die separate Blender-Datei mit 6.155.925 Byte. Risse und Poren liegen in den Bildern. In Unreal die Farben mit `Wear` multiplizieren, für Kalk den Alphakanal als Moosmaske mit kleinen unregelmäßigen Rändern benutzen. ORM enthält Schatten, Rauheit und Metallanteil. Bernstein erhält sein Leuchten aus dem Farbbild. Die Bildnamen der Probe und des ganzen Tiers stimmen teilweise überein. In getrennte Ordner importieren.
+
+Gleiche Grundstellung, Hierarchie und Namen der 51 Knochen wie bisher. 46 Gruppen tragen das Modell. Die Clips behalten Namen, Schleifen und Dauer, mit kürzeren Schritten. Für die Bewegung im Spiel die Geschwindigkeiten aus dem neuen Export verwenden. Der stumme Film zeigt drei Schrittfolgen, einen verlangsamten Biss und das Öffnen des Rückens. Die Bewegung läuft auf der Stelle.
+
+Beim erneuten Einlesen aller vier FBX wurden 857 Zeitpunkte je Stufe geprüft, einschließlich der Zwischenbilder. Keine harten Durchdringungen zwischen getrennt beweglichen Gruppen, keine Berührungen zwischen verschiedenen Beinen. An den vorgesehenen Verbindungen dürfen weiche Flächen ineinandergreifen. Tiefster Punkt im gesamten Test rund 0,41 mm unter der Bodenebene. Die vier Berichte liegen beim Export. Die Prüfung umfasst keine starren Verbindungen innerhalb einer Gruppe, Übergänge zwischen Clips oder das Verhalten in Unreal 5.9.
+
+Neubau in einen eigenen leeren Ordner
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 nice -n 15 blender -b --factory-startup -t 5 --python-exit-code 1 -P art-source/beetles/porter/build.py -- /tmp/dch-porter-full whole
+```
+
+Die acht Bruchstücke bauen und prüfen
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 nice -n 15 blender -b --factory-startup -t 5 --python-exit-code 1 -P art-source/beetles/porter/fragments.py -- /tmp/dch-porter-full
+```
+
+Alle vier Stufen einzeln prüfen
+
+```sh
+for n in 0 1 2 3; do PYTHONDONTWRITEBYTECODE=1 nice -n 15 blender -b --factory-startup -t 5 --python-exit-code 1 -P art-source/beetles/porter/check.py -- /tmp/dch-porter-full LOD"$n" || break; done
+```
+
+Bodenabstand unabhängig prüfen
+
+```sh
+nice -n 15 blender -b --factory-startup -t 5 --python-exit-code 1 -P art-source/lib/check_ground.py -- /tmp/dch-porter-full
+```
+
+Ansichten und Film
+
+```sh
+nice -n 15 blender -b --factory-startup -t 5 --python-exit-code 1 -P art-source/beetles/porter/show.py -- /tmp/dch-porter-full
+```
+
+```sh
+sh art-source/beetles/porter/reel.sh /tmp/dch-porter-full
+```
+
 ## The Porter 02 · Probe für den ersten Boss
 
 [Vorlage](bilder/porter-vorlage.webp) · [Vorderansicht](bilder/porter-02-front.webp) · [Erste Fassung](bilder/porter-0.webp) · [Probe aus derselben Kamera](bilder/porter-02-old.webp) · [Tor und Zangen](bilder/porter-02-detail.webp) · [Geschlossene Lider](bilder/porter-02-blink.webp) · [Bein](bilder/porter-02-foot.webp) · [Bewegung](porter-02.mp4) · [Blender](../../art-source/beetles/porter/PorterFront.blend) · [Maße](../../art-source/export/porter02/Porter_Front.json) · [Prüfung](../../art-source/export/porter02/contacts.json)

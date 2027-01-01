@@ -6,6 +6,7 @@ from math import pi
 import forms_drone as metal
 
 parts = []
+compact = False
 rng = np.random.default_rng(763)
 stone, cuticle, fold, eye, glow, moss, iron, rust, paint, shadow = range(10)
 
@@ -17,6 +18,26 @@ def norm(p):
 def panel(owner, mat, p, shade=None, cap=True):
     # Tubular grids get welded seams, separate loop UVs and closed ends.
     n, m = p.shape[:2]
+    if compact:
+        if n > 7 or m > 14:
+            res = 0.46 if owner.startswith(("front_", "mid_", "rear_")) else 0.56
+            if n == 7 and m == 23:
+                res = 0.79
+            if not cap:
+                res = 0.44
+            rows = np.linspace(0, n - 1, max(4, round(n * res))).round().astype(int)
+            cols = (
+                np.linspace(0, m - 1, max(7, round((m - 1) * res / 2) * 2 + 1))
+                .round()
+                .astype(int)
+            )
+            if n == 16 and m == 87:
+                edge = np.linspace(0, 42, 19).round().astype(int)
+                cols = np.r_[edge, 85 - edge[::-1], 86]
+            p = p[rows][:, cols]
+            if shade is not None:
+                shade = shade[rows][:, cols]
+            n, m = p.shape[:2]
     w = m - 1 if cap else m
     ids = np.arange(n * w).reshape(n, w)
     if cap:

@@ -14,7 +14,11 @@ import blkit as bk
 
 out = Path(sys.argv[sys.argv.index("--") + 1]).resolve()
 quick = "quick" in sys.argv
-meta = json.loads((out / "Porter_Front.json").read_text())
+whole = (out / "Porter_02.json").exists()
+stem = "Porter_02" if whole else "Porter_Front"
+level = int(next((s[3:] for s in sys.argv if s.startswith("LOD")), "0"))
+lod = "LOD" + str(level)
+meta = json.loads((out / (stem + ".json")).read_text())
 old = here.parents[1] / "export/beetle_porter"
 timing = json.loads((old / "Beetle_Porter.json").read_text())["clips"]
 scene = bk.reset()
@@ -30,14 +34,14 @@ def layout(arm):
 
 base = layout(other)
 scene = bk.reset()
-rig, (obj,) = import_fbx(out / "SK_Porter_Front.fbx")
+rig, (obj,) = import_fbx(out / ("SK_" + stem + ("_" + lod if level else "") + ".fbx"))
 rig2 = layout(rig)
 assert len(base) == len(rig2) == 51 and base.keys() == rig2.keys()
 for k, (parent, m) in base.items():
     assert rig2[k][0] == parent and np.allclose(m, rig2[k][1], atol=0.002), k
 mesh = obj.data
 assert (
-    bk.tris(obj) == meta["triangles"]
+    bk.tris(obj) == meta["lods"][lod]["triangles"]
     and mesh.uv_layers.get("Stock")
     and mesh.color_attributes.get("Wear")
 )
@@ -60,7 +64,21 @@ pairs = defaultdict(list)
 mater = {}
 for tri in mesh.loop_triangles:
     k = owner[tri.vertices[0]]
-    mater.setdefault(k, []).append(tri.material_index)
+    material = mesh.materials[tri.material_index].name.split(".")[0]
+    mater.setdefault(k, []).append(
+        (
+            "Calcite",
+            "Chitin",
+            "Skin",
+            "Lens",
+            "Amber",
+            "Moss",
+            "Steel",
+            "Oxide",
+            "Gate",
+            "Mouth",
+        ).index(material.removeprefix("M_Porter2_"))
+    )
 mater = {k: np.array(v) for k, v in mater.items()}
 kinds = defaultdict(set)
 
@@ -97,6 +115,9 @@ def test(f):
         pairs[a, b].append(
             (name, round(float(f - start), 2), len(hits), p.min(0), p.max(0))
         )
+    if pts[:, 2].min() < -0.16:
+        index = pts[:, 2].argmin()
+        print("BELOW", owner[index], name, f, raw[index], pts[index], flush=True)
     return float(pts[:, 2].min())
 
 
@@ -104,8 +125,8 @@ counts = {}
 if not quick:
     assert meta["clips"].keys() == timing.keys()
 for name, info in meta["clips"].items():
-    assert all(timing[name][k] == v for k, v in info.items())
-    cliprig, _ = import_fbx(out / ("AS_Porter_Front_" + name + ".fbx"))
+    assert all(timing[name][k] == info[k] for k in ("frames", "loop"))
+    cliprig, _ = import_fbx(out / ("AS_" + stem + "_" + name + ".fbx"))
     c = cliprig.animation_data.action
     anim = rig.animation_data_create()
     anim.action = c
@@ -125,12 +146,21 @@ for name, info in meta["clips"].items():
         if quick
         else np.arange(start, end + 0.1, 0.5)
     )
+    if "survey" in sys.argv:
+        samples = np.unique(
+            np.r_[
+                samples[::8]
+                if name not in ("Run", "Walk", "ChargeRun", "Death")
+                else samples[::2],
+                end,
+            ]
+        )
     lows = []
     for f in samples:
         lows.append(test(f))
         if f == start:
             first = pts.copy()
-    if info["loop"]:
+    if info["loop"] and not quick:
         assert np.max(np.abs(first - pts)) < 0.01, (name, np.max(np.abs(first - pts)))
     counts[name] = dict(
         samples=len(samples), min_cm=round(min(lows), 4), max_cm=round(max(lows), 4)
@@ -138,6 +168,8 @@ for name, info in meta["clips"].items():
     print(name, counts[name], flush=True)
     bpy.data.objects.remove(cliprig, do_unlink=True)
 for (a, b), rows in pairs.items():
+    if whole:
+        continue
     print(
         "PAIR",
         kinds[a, b],
@@ -149,6 +181,57 @@ for (a, b), rows in pairs.items():
         np.ceil(np.max([r[4] for r in rows], 0)).astype(int),
         sorted({r[0] for r in rows}),
     )
+
+if whole:
+
+    def connection(a, b):
+        if a.startswith("front_") or a.startswith("mid_") or a.startswith("rear_"):
+            if b == "chest":
+                return "femur" in a
+            return rig2[b][0] == a or rig2[a][0] == b
+        return (
+            (
+                a == "chest"
+                and (b in ("head", "organ") or b.startswith("vane_") or "femur" in b)
+            )
+            or (a == "head" and (b == "jaw" or b.startswith("tusk_")))
+            or (a.startswith("vane_") and b == "organ")
+        )
+
+    bad = []
+    for (a, b), rows in pairs.items():
+        hard = [pair for pair in kinds[a, b] if not {2, 9}.intersection(pair)]
+        if hard or not connection(a, b):
+            bad.append((a, b))
+            print(
+                "BAD",
+                a,
+                b,
+                kinds[a, b],
+                len(rows),
+                np.floor(np.min([r[3] for r in rows], 0)).astype(int),
+                np.ceil(np.max([r[4] for r in rows], 0)).astype(int),
+                sorted({r[0] for r in rows}),
+                rows[0][1],
+                flush=True,
+            )
+    total = sum(v["samples"] for v in counts.values())
+    print("SAMPLES", total, "pairs", len(pairs), "bad", len(bad), flush=True)
+    assert not bad
+    assert min(v["min_cm"] for v in counts.values()) >= -0.16
+    if not quick and "survey" not in sys.argv:
+        result = dict(
+            samples=total,
+            rig_bones=len(base),
+            weighted_groups=len(groups),
+            per_clip=counts,
+            hard_surface_crossings=0,
+            unexpected_contacts=0,
+            joints=[dict(parts=[a, b], samples=len(v)) for (a, b), v in pairs.items()],
+        )
+        (out / (lod + "_contacts.json")).write_text(json.dumps(result, indent=2) + "\n")
+    print("PASS", lod, flush=True)
+    sys.exit(0)
 
 # Contact windows in the child's bind space, in cm. A soft membrane is required
 # on at least one side. No allowance for hard plates crossing each other, even
