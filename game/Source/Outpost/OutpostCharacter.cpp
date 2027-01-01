@@ -1684,11 +1684,12 @@ void AOutpostCharacter::UpdateWeapon(float DeltaSeconds)
 float AOutpostCharacter::CurrentSpread() const
 {
 	const FOutpostWeaponDef& Def = Weapon();
-	// Exact accepted 7f5a804 curve: spread follows actual Camera FOV (exponential FInterpTo @ 20), not linear AimBlend.
+	// Exact accepted 7f5a804 formula (OutpostCharacter.cpp:411-413): Aimed is unclamped in Moving
+	// and clamped ONLY inside FMath::Lerp, so 100 deg first-person sprint yields 1.6786x instead of 1.500x.
 	const float CurrentFov = Camera ? Camera->FieldOfView : HipFov;
-	const float Aimed = FMath::Clamp(FMath::GetRangePct(HipFov, AimFov, CurrentFov), 0.f, 1.f);
+	const float Aimed = FMath::GetRangePct(HipFov, AimFov, CurrentFov);
 	const float Moving = 1.f + 0.5f * FMath::Min(1.f, GetVelocity().Size2D() / 572.f) * (1.f - Aimed);
-	return FMath::Lerp(Def.SpreadHipDegrees, Def.SpreadAimDegrees, Aimed) * Moving * StanceSteadiness();
+	return FMath::Lerp(Def.SpreadHipDegrees, Def.SpreadAimDegrees, FMath::Clamp(Aimed, 0.f, 1.f)) * Moving * StanceSteadiness();
 }
 
 FVector AOutpostCharacter::Muzzle() const
