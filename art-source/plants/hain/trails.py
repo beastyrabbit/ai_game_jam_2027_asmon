@@ -3,6 +3,8 @@
 from math import ceil, exp
 from bisect import bisect_right
 
+exec((src / "hain/trackside.py").read_text())
+
 
 @lru_cache(None)
 def track_material(water):
@@ -100,8 +102,8 @@ def track_sections():
     # Surface changes follow the approach to the fort, fork and wetland.
     styles = [
         [(0, "Platten")],
-        [(0, "Lehm"), (0.54, "Wurzeln")],
-        [(0, "Wurzeln"), (0.65, "Platten")],
+        [(0, "Lehm"), (0.54, "Wild")],
+        [(0, "Wild"), (0.65, "Platten")],
         [
             (0, "Platten"),
             (0.094, "Lehm"),
@@ -116,7 +118,7 @@ def track_sections():
     for route_id, (route, margin) in enumerate(read(dest / "Wege.json")):
         # landing.py already supplies the 17 collision-bearing ramp segments,
         # their drainage grates and the landing deck. Keep the four pads clear.
-        if route_id == 0:
+        if route_id in (0, 4):
             continue
         length, frame = route_frame(route)
         stops = styles[route_id] + [(1, "")]
@@ -147,7 +149,13 @@ def section(key, kind, frame, center, lo, hi, start, finish, margin):
     rand = rng.uniform
     vs, fs, colors, slots = [], [], [], []
     grain_uv = {}
-    base_width = {"Platten": 2.27, "Lehm": 2.05, "Bohlen": 1.58, "Wurzeln": 1.18}[kind]
+    base_width = {
+        "Platten": 2.27,
+        "Lehm": 2.05,
+        "Bohlen": 1.58,
+        "Wurzeln": 1.18,
+        "Wild": 0.41,
+    }[kind]
     earth = (0.18, 0.096, 0.054)
     moss = (0.097, 0.143, 0.041)
     stone = (0.275, 0.237, 0.194)
@@ -157,7 +165,22 @@ def section(key, kind, frame, center, lo, hi, start, finish, margin):
     def tone(col, k):
         return tuple(v * k for v in col)
 
+    def stray(s):
+        return (
+            min(1, max(0, min(s - start, finish - s) / 4))
+            * (0.78 * sin(s * 0.42) + 0.4 * sin(0.68 * s))
+            if kind == "Wild"
+            else 0
+        )
+
     def width(s):
+        if kind == "Wild":
+            return (
+                0.396
+                + 0.066 * sin(s * 0.88)
+                + 0.047 * cos(s * 2.35)
+                + 1.55 * max(0, 1 - min(s - start, finish - s) / 3.3) ** 2
+            )
         fade = min(1.0, max(0.0, min(s - start, finish - s) / 5))
         return (
             1.94
@@ -168,7 +191,7 @@ def section(key, kind, frame, center, lo, hi, start, finish, margin):
 
     def pos(s, x, h):
         p, d = frame(s)
-        offset = x + 0.18 * sin(s * 0.41) + 0.21 * sin(s * 0.19)
+        offset = x + stray(s) + 0.18 * sin(s * 0.41) + 0.21 * sin(s * 0.19)
         u, v = p.x - d.y * offset, p.y + d.x * offset
         return V((u, v, terrain.height(u, v) + h))
 
@@ -399,6 +422,8 @@ def section(key, kind, frame, center, lo, hi, start, finish, margin):
         1.24,
         1.43,
     ]
+    if kind == "Wild":
+        cross = [-1.6, -1.23, -1, -0.83, -0.6, -0.28, 0, 0.28, 0.6, 0.83, 1, 1.23, 1.6]
     pools = []
     if kind == "Lehm":
         # A horizontal water plane intersects the raised lip inside each depression.
@@ -476,6 +501,9 @@ def section(key, kind, frame, center, lo, hi, start, finish, margin):
                 col,
                 (0.84 + 0.13 * noise - 0.69 * rut) * (1 if kind == "Lehm" else 0.62),
             )
+            if kind == "Wild":
+                h = 0.019 + noise * 0.005 + bank * 0.036 if edge < 1.28 else -0.035
+                col = tone(moss if edge > 0.86 else earth, 0.53 + noise * 0.18)
             along = s
             if kind == "Lehm":
                 cover = median(s, v)
@@ -580,6 +608,39 @@ def section(key, kind, frame, center, lo, hi, start, finish, margin):
                 rand(0.042, 0.091),
                 tone(wood, 0.48),
             )
+        elif kind == "Wild":
+            # The track is only one boot wide in places. Leaves overhang the tread.
+            for side in (-1, 1):
+                for _ in range(rng.randint(1, 4)):
+                    leaf(
+                        s + rand(-0.15, 0.15),
+                        side * w * rand(0.55, 1.34),
+                        rand(0.023, 0.048),
+                        rand(0.07, 0.24),
+                    )
+                if rng.random() < 0.13:
+                    branch(
+                        [
+                            (s + 0.56, side * w * 1.72, -0.06),
+                            (s + 0.19, side * w, 0.041),
+                            (s, side * w * 0.52, 0.024),
+                            (s - 0.18, side * w * 0.24, -0.04),
+                        ],
+                        0.033,
+                        dark,
+                    )
+            if j % 5 in (0, 2):
+                for toe in (-1, 1):
+                    lump(
+                        s + toe * 0.014,
+                        (-1 if j % 5 else 1) * 0.092 + toe * 0.033,
+                        0.018,
+                        0.078,
+                        0.032,
+                        0.008,
+                        earth,
+                        6,
+                    )
     for u, side, z, a, b in pools:
         k = len(vs)
         for q in range(24):
@@ -593,7 +654,7 @@ def section(key, kind, frame, center, lo, hi, start, finish, margin):
         s = rand(lo, hi)
         side = rng.choice([-1, 1])
         x = side * width(s) * rand(0.79, 1.48)
-        size = rand(0.04, 0.235)
+        size = rand(0.04, 0.235) * (0.55 if kind == "Wild" else 1)
         lump(
             s,
             x,
@@ -702,7 +763,7 @@ def section(key, kind, frame, center, lo, hi, start, finish, margin):
             vertex(foot + V((0.057, rand(-0.05, 0.05), 0)), moss)
             vertex(tip, tone(moss, rand(1.05, 2.1)))
             face((k, k + 1, k + 2))
-    if hi - lo > 12:
+    if hi - lo > 12 and kind != "Wild":
         s = rand(lo + 3, hi - 4)
         side = rng.choice([-1, 1])
         x = side * (width(s) + 0.54)
@@ -762,6 +823,8 @@ def section(key, kind, frame, center, lo, hi, start, finish, margin):
                     tone(moss, rand(1.1, 2.4)),
                 )
                 face((k, k + 1, k + 2))
+    if kind == "Wild":
+        undergrowth(lo, hi, width, pos, vertex, face, vs, rng)
     m = surface_mesh(key, vs, fs, track_material(False))
     if 1 in slots:
         m.materials.append(

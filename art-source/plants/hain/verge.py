@@ -70,7 +70,7 @@ def grass_sites():
                         continue
                     a = p.x - side * x * d.y
                     b = p.y + side * x * d.x
-                    yield a, b, 1.0, "wegsaum"
+                    yield a, b, 1.0, "dienst" if rid == 4 and x < 3.65 else "wegsaum"
     # Small colonies around existing understory anchors, scattered along a local axis.
     for u, v, index, angle in data["rows"]:
         if rng.random() > 0.032 or "levelCm" in data["templates"][index]:
@@ -109,13 +109,16 @@ def banks():
         ).to_euler()
         scale = rng.uniform(0.87, 1.42) * size
         seed = rng.randrange(4)
+        factor = rng.uniform(0.6, 1.21)
+        if zone == "dienst":
+            continue
         yield dict(
             mesh="SM_Saum_" + str(seed),
             cm=[round(a * 100), round(-b * 100), round(h * 100, 2)],
             yaw=round(-degrees(rot.z), 3),
             pitch=round(-degrees(rot.y), 3),
             roll=round(degrees(rot.x), 3),
-            scale=[round(scale, 3)] * 2 + [round(scale * rng.uniform(0.6, 1.21), 3)],
+            scale=[round(scale, 3)] * 2 + [round(scale * factor, 3)],
             zone=zone,
             useUCX=False,
         )

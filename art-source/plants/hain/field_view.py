@@ -22,6 +22,10 @@ for key, center, road_mesh in track_sections():
     place(road_mesh, center * 100)
 tiers = 0 if "low" in sys.argv else 1 if "medium" in sys.argv else 2
 data = json.loads(gzip.decompress((dest / "Kernflecken.json.gz").read_bytes()))
+if any(a in sys.argv for a in ("Zufahrt", "Kolonne", "Dienst")):
+    exec((src / "hain/convoy.py").read_text())
+    works, approach = military(cache / "arrival")
+    exec((src / "hain/approach_view.py").read_text())
 exec((src / "hain/verge.py").read_text())
 for patch_row in banks():
     lod = bank_lod(patch_row, (eye.x, -eye.y), tiers)

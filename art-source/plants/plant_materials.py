@@ -31,6 +31,8 @@ def recipe(role, spec):
         return dict(base="T_Rinde_Farbe", vertex=True)
     if role == "Wegboden":
         return dict(base="forest_floor_diff", vertex=True)
+    if role in ("Wegstahl", "Mastlicht"):
+        return dict(vertex=True)
     if role == "Weglache":
         return dict(vertex=True)
     if role in spec["linear"]:
@@ -162,6 +164,10 @@ def install(root):
                 connect(blend, "", prop.MP_BASE_COLOR)
             else:
                 connect(vertex, "", prop.MP_BASE_COLOR)
+            if role == "Mastlicht":
+                glow = node(ue.MaterialExpressionMultiply, -320, -400, const_b=14.0)
+                wire(vertex, "", glow, "A")
+                connect(glow, "", prop.MP_EMISSIVE_COLOR)
         elif "tint" in cfg:
             color = node(
                 ue.MaterialExpressionConstant3Vector,

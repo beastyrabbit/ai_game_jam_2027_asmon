@@ -1,4 +1,6 @@
-# Größenprüfung des Kernwalds
+# Größenprüfung des Kernwalds vor dem Ausbau der Zufahrt
+
+Referenzstand f7165081. Die [aktuellen Exportwerte](einbau-kernwald.md) enthalten zusätzlich die Militärstraßen und die schmalen Pfade.
 
 Der Installer erzeugt 211 FBX- und Bilddateien mit 98.665.192 Byte. Die 20 größten belegen 48.460.237 Byte. Gemessen wurden die Eingabedateien in staging vor dem Unreal-Import. Manifest, Platzierungsdaten und Prüfberichte sind separat. Für das Ziel von 60 MB zählt der gepackte Cook. Die Vorschläge sind ungeprüft und noch nicht umgesetzt.
 

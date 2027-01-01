@@ -36,7 +36,12 @@ for row in trees["instances"]:
     )
 assert len(trees["instances"]) == stats["base"]
 points = np.array([v["cm"][:2] for v in roads["verge"]]) / 100
-fixed = parts + len(roads["instances"]) + 1
+fixed = (
+    parts
+    + len(roads["instances"])
+    + 1
+    + len(read(plants / "Zufahrt.json")["instances"])
+)
 print("Tree components", parts, "Grass patches", len(points))
 for distances, tier in zip(roads["vergeLodM"], stats["tiers"], strict=True):
     radius = distances[-1]

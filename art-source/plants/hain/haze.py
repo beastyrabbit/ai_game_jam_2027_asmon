@@ -40,4 +40,7 @@ if "trail" in sys.argv:
     sc.render.filepath = str(
         cache / ("Weg-" + sys.argv[sys.argv.index("trail") + 1] + ".png")
     )
-bpy.ops.render.render(write_still=True)
+if "fahrt" in sys.argv:
+    exec((src / "hain/drive.py").read_text())
+else:
+    bpy.ops.render.render(write_still=True)

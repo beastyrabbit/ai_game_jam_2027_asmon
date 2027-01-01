@@ -162,7 +162,13 @@ for key, center, road_mesh in track_sections():
         )
         assert not inside.any(), (key, int(inside.sum()))
     assert not checks[key]["collision"]
-assert {key.split("_")[2] for key in roads} == {"Platten", "Bohlen", "Wurzeln", "Lehm"}
+assert {key.split("_")[2] for key in roads} == {
+    "Platten",
+    "Bohlen",
+    "Wurzeln",
+    "Lehm",
+    "Wild",
+}
 print(
     "Roads",
     len(roads),
@@ -170,6 +176,10 @@ print(
     sum(checks[k]["triangles"][0] for k in roads),
     flush=True,
 )
+exec((src / "hain/convoy.py").read_text())
+works, approach = military(args.world.parent / "export/world")
+for key, model in works.items():
+    stage_mesh(key, [model])
 # Shared image files are staged once. Include the packed scan maps for the leaf cards.
 owner = next(iter(assets))
 

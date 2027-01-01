@@ -54,6 +54,10 @@ def compose(tree, child, lod):
 
 
 road_rows = [emit(k, cm, 0, "wege") for k, cm in roads.items()]
+for row in road_rows:
+    if row["mesh"].startswith("SM_Weg_Wild_"):
+        row["zone"] = "pfad"
+write(plants / "Zufahrt.json", approach)
 tufts = list(banks())
 for row in tufts:
     lod = bank_lod(row, camera, mode)
