@@ -53,4 +53,5 @@ public:
 
 private:
 	float SmoothedFps = 60.f;
+	double NextShotTime = 3.0;
 };

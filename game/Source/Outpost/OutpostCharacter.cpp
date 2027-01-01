@@ -68,9 +68,9 @@ AOutpostCharacter::AOutpostCharacter(const FObjectInitializer& Initializer)
 	Flash->SetIntensity(0.f);
 }
 
-void AOutpostCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const
+void AOutpostCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
-	Super::GetLifetimeReplicatedProps(Out);
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	DOREPLIFETIME(AOutpostCharacter, Health);
 	DOREPLIFETIME(AOutpostCharacter, Kills);
 	DOREPLIFETIME_CONDITION(AOutpostCharacter, WeaponIndex, COND_SkipOwner);

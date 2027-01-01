@@ -34,9 +34,9 @@ AOutpostEnemy::AOutpostEnemy()
 	Visual->SetupAttachment(GetCapsuleComponent());
 }
 
-void AOutpostEnemy::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const
+void AOutpostEnemy::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
-	Super::GetLifetimeReplicatedProps(Out);
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	DOREPLIFETIME(AOutpostEnemy, State);
 }
 
@@ -68,9 +68,9 @@ void AOutpostEnemy::BuildParts()
 	const FLinearColor Grey = FLinearColor::Gray;
 	auto Make = [&](EShape Shape, const FVector& Location, const FVector& Size, const FRotator& Rotation = FRotator::ZeroRotator)
 	{
-		UStaticMeshComponent* Mesh = Add(this, Visual, Shape, Location, Size, Grey, Rotation);
-		PartMeshes.Add(Mesh);
-		Parts.Add({Mesh, Mesh->GetRelativeTransform()});
+		UStaticMeshComponent* PartMesh = Add(this, Visual, Shape, Location, Size, Grey, Rotation);
+		PartMeshes.Add(PartMesh);
+		Parts.Add({PartMesh, PartMesh->GetRelativeTransform()});
 	};
 	Make(EShape::Sphere, FVector(0, 0, 0), FVector(130, 75, 62));
 	Make(EShape::Sphere, FVector(72, 0, 14), FVector(52, 46, 42));
@@ -94,16 +94,16 @@ void AOutpostEnemy::ResetParts()
 	PredictedHealth = State.Health;
 	for (int32 i = 0; i < Parts.Num(); ++i)
 	{
-		UStaticMeshComponent* Mesh = Parts[i].Mesh;
-		Mesh->SetSimulatePhysics(false);
-		Mesh->AttachToComponent(Visual, FAttachmentTransformRules::KeepRelativeTransform);
-		Mesh->SetRelativeTransform(Parts[i].Home);
-		Mesh->SetCollisionResponseToAllChannels(ECR_Ignore);
-		Mesh->SetCollisionResponseToChannel(OUTPOST_WEAPON_TRACE, ECR_Block);
-		Mesh->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
-		Mesh->SetVisibility(true);
+		UStaticMeshComponent* PartMesh = Parts[i].Mesh;
+		PartMesh->SetSimulatePhysics(false);
+		PartMesh->AttachToComponent(Visual, FAttachmentTransformRules::KeepRelativeTransform);
+		PartMesh->SetRelativeTransform(Parts[i].Home);
+		PartMesh->SetCollisionResponseToAllChannels(ECR_Ignore);
+		PartMesh->SetCollisionResponseToChannel(OUTPOST_WEAPON_TRACE, ECR_Block);
+		PartMesh->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+		PartMesh->SetVisibility(true);
 		const bool bFlesh = i == HeadPart || i == BodyPart;
-		OutpostShapes::SetColor(Mesh, i == HeadPart ? Color(D.FleshColor) : bFlesh ? Color(D.FleshColor) * 0.35f : Color(D.PlateColor));
+		OutpostShapes::SetColor(PartMesh, i == HeadPart ? Color(D.FleshColor) : bFlesh ? Color(D.FleshColor) * 0.35f : Color(D.PlateColor));
 	}
 }
 
@@ -218,28 +218,28 @@ void AOutpostEnemy::OnRep_State(const FOutpostEnemyState& Old)
 
 void AOutpostEnemy::ThrowPart(int32 Part, const FVector& Direction, float Speed)
 {
-	UStaticMeshComponent* Mesh = Parts[Part].Mesh;
-	if (Mesh->IsSimulatingPhysics() || GetNetMode() == NM_DedicatedServer)
+	UStaticMeshComponent* PartMesh = Parts[Part].Mesh;
+	if (PartMesh->IsSimulatingPhysics() || GetNetMode() == NM_DedicatedServer)
 	{
 		return;
 	}
-	Mesh->DetachFromComponent(FDetachmentTransformRules::KeepWorldTransform);
-	Mesh->SetCollisionObjectType(ECC_PhysicsBody);
-	Mesh->SetCollisionResponseToChannel(ECC_WorldStatic, ECR_Block);
-	Mesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
-	Mesh->SetSimulatePhysics(true);
-	Mesh->SetPhysicsLinearVelocity(FMath::VRandCone(Direction, 0.5f) * Speed + FVector(0, 0, 190));
-	Mesh->SetPhysicsAngularVelocityInDegrees(FMath::VRand() * 420.f);
+	PartMesh->DetachFromComponent(FDetachmentTransformRules::KeepWorldTransform);
+	PartMesh->SetCollisionObjectType(ECC_PhysicsBody);
+	PartMesh->SetCollisionResponseToChannel(ECC_WorldStatic, ECR_Block);
+	PartMesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+	PartMesh->SetSimulatePhysics(true);
+	PartMesh->SetPhysicsLinearVelocity(FMath::VRandCone(Direction, 0.5f) * Speed + FVector(0, 0, 190));
+	PartMesh->SetPhysicsAngularVelocityInDegrees(FMath::VRand() * 420.f);
 }
 
 bool AOutpostEnemy::ShowHit(int32 Part, const FVector& Point, const FVector& Direction, float Damage)
 {
 	OutpostShapes::Splash(GetWorld(), Point, -Direction, Color(Def().FleshColor), IsWeakspot(Part) ? 6 : 3, IsWeakspot(Part) ? 9.f : 6.f);
-	UStaticMeshComponent* Mesh = Parts[Part].Mesh;
-	if (Mesh->IsSimulatingPhysics())
+	UStaticMeshComponent* PartMesh = Parts[Part].Mesh;
+	if (PartMesh->IsSimulatingPhysics())
 	{
 		// Bodies on the ground keep reacting to shots.
-		Mesh->AddImpulseAtLocation(Direction * 260.f * Mesh->GetMass(), Point);
+		PartMesh->AddImpulseAtLocation(Direction * 260.f * PartMesh->GetMass(), Point);
 		return false;
 	}
 	Flinch = GetActorRotation().UnrotateVector(Direction) * (IsWeakspot(Part) ? 26.f : 15.f);

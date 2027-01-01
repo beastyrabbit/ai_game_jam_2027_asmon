@@ -33,9 +33,9 @@ public:
 			&& DodgeLeft <= 0.f && Other->DodgeLeft <= 0.f && Super::CanCombineWith(NewMove, Character, MaxDelta);
 	}
 
-	virtual void SetMoveFor(ACharacter* Character, float DeltaTime, const FVector& NewAccel, FNetworkPredictionData_Client_Character& Data) override
+	virtual void SetMoveFor(ACharacter* Character, float InDeltaTime, const FVector& NewAccel, FNetworkPredictionData_Client_Character& Data) override
 	{
-		Super::SetMoveFor(Character, DeltaTime, NewAccel, Data);
+		Super::SetMoveFor(Character, InDeltaTime, NewAccel, Data);
 		const UOutpostMovement* Move = CastChecked<UOutpostMovement>(Character->GetCharacterMovement());
 		bDodge = Move->bWantsDodge;
 		bSprint = Move->bWantsSprint;

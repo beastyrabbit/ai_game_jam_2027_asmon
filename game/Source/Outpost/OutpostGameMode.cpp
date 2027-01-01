@@ -11,8 +11,11 @@
 #include "OutpostCharacter.h"
 #include "OutpostData.h"
 #include "OutpostEnemy.h"
+#include "UnrealClient.h"
 
 static TAutoConsoleVariable<int32> CVarEnemies(TEXT("outpost.Enemies"), 0, TEXT("Overrides the number of living enemies. 0 uses enemies.json"));
+
+static TAutoConsoleVariable<float> CVarShotEvery(TEXT("outpost.ShotEvery"), 0.f, TEXT("Saves a screenshot every so many seconds, for tests"));
 
 void AOutpostGameState::BeginPlay()
 {
@@ -67,7 +70,18 @@ void AOutpostGameMode::Tick(float DeltaSeconds)
 	ReportTimer += DeltaSeconds;
 	if (ReportTimer > 10.f)
 	{
-		UE_LOG(LogTemp, Display, TEXT("outpost: players %d, enemies %d, worst tick %.1f ms"), GetNumPlayers(), Pool.Num(), WorstTick * 1000.f);
+		int32 Kills = 0, Alive = 0;
+		float Lowest = 100.f;
+		for (TActorIterator<AOutpostCharacter> It(GetWorld()); It; ++It)
+		{
+			Kills += It->GetKills();
+			Lowest = FMath::Min(Lowest, It->GetHealth());
+		}
+		for (const AOutpostEnemy* Enemy : Pool)
+		{
+			Alive += Enemy->IsAlive();
+		}
+		UE_LOG(LogTemp, Display, TEXT("outpost: players %d, kills %d, lowest health %.0f, enemies %d of %d, worst tick %.1f ms"), GetNumPlayers(), Kills, Lowest, Alive, Pool.Num(), WorstTick * 1000.f);
 		ReportTimer = WorstTick = 0.f;
 	}
 
@@ -117,6 +131,11 @@ void AOutpostHUD::DrawHUD()
 	if (!Player || !Canvas)
 	{
 		return;
+	}
+	if (CVarShotEvery.GetValueOnGameThread() > 0.f && GetWorld()->GetTimeSeconds() > NextShotTime)
+	{
+		NextShotTime = GetWorld()->GetTimeSeconds() + CVarShotEvery.GetValueOnGameThread();
+		FScreenshotRequest::RequestScreenshot(true);
 	}
 	const float W = Canvas->ClipX, H = Canvas->ClipY, X = W * 0.5f, Y = H * 0.5f, S = H / 1080.f;
 	const FLinearColor Ink(0.95f, 0.92f, 0.82f), Amber(1.f, 0.62f, 0.12f), Red(0.9f, 0.16f, 0.1f);

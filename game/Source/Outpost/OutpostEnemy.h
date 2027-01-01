@@ -31,7 +31,7 @@ class AOutpostEnemy : public ACharacter
 public:
 	AOutpostEnemy();
 
-	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const override;
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	virtual void Tick(float DeltaSeconds) override;
 
 	// Server
