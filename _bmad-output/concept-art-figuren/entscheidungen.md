@@ -234,3 +234,23 @@ Dem Nutzer gefällt Körperform 01. Gewünscht sind ein sehr großer Hinterleib 
 ## Tender Ovid · erster Vergleich
 
 [Vier Entwürfe mit offenem Gesicht](ovid-01.webp). 01 Werkmeister, 02 Siegelpriester, 03 Feldmechaniker, 04 alter Hüter. Alle vier tragen Werkzeug und ein Räuchergefäß aus einem Ölkännchen. Auswahl offen.
+
+## Tender Ovid · zweiter Vergleich
+
+Der Nutzer wünscht für alle vier Männer weiße Kirchengewänder mit vielen christlichen Symbolen. Besonders der Priester 02 soll päpstlichen Prunk extrem übersteigern. [Vier Entwürfe](ovid-02.webp) mit offenem Gesicht und Ölkännchen. 02 trägt eine Kathedrale als Mitra, ein rundes Kirchenfenster hinter dem Kopf und ein flammendes Herz auf der Brust. Bei 04 endet der Stab in einem Schraubenschlüssel. Auswahl offen.
+
+## Tender Ovid · dritter Vergleich
+
+Die vier Männer sind alternative Besetzungen für einen einzigen Tender Ovid. Der Nutzer verwirft die Kirchenaufbauten und das Christusmonogramm. Nur der Waffenpriester 02 trägt Weiß. [Vergleich](ovid-03.webp). Goldene Leiterbahnen, eine tragbare Stoffmütze und ein Brustmedaillon nach dem Spielzeichen 11 sind Vorschläge. Die Verwendung des Spielzeichens für den Cult ist offen.
+
+## Ovid und Besatzung · Größenvergleich
+
+Der Nutzer bevorzugt 02 aus Runde 3 und wünscht einen deutlich größeren, extravaganten Hut sowie mehr Altersgruppen, Soldaten und Küchenpersonal. [Ovid mit Spare und vier Nebenfiguren](ovid-04.webp). Vorschlag für den Hut ist ein leichter, nach oben ausgestellter Stoffaufbau auf einem eng sitzenden Stirnband mit innenliegendem Kopfring. Lowe, Mott und Marl zeigen jüngere Erwachsene. Alle vier Nebenfiguren einschließlich Köchin Finch sind bereits in der Geschichte benannt. Das genaue Alter und die Ausstattung sind Entwürfe. Die früheren Alternativen für Ovid sind keine fest eingeplanten zusätzlichen Figuren.
+
+## Außenposten · Nebenfiguren 02
+
+[Sechs weitere Entwürfe](npc-02.webp) auf Grundlage der Figuren aus der Geschichte. Neben dem über 60-jährigen Kommandanten Hobday stehen Mauerwache Sorrel, Mechaniker Bodkin, Bildoffizier Lyle, Konvoiführerin Oakes und Assessor Pell. Sorrel, Lyle und Pell sind hier als junge Erwachsene dargestellt. Außer bei Hobday ist die Alterswahl ein Vorschlag. Die weiße Robe bleibt Ovid vorbehalten. Der Bogen ist noch offen.
+
+## Außenposten · Alltag 03
+
+Die Richtung von Bogen 02 gefällt dem Nutzer. [Sechs Alltagsrollen](npc-03.webp) als offene Vorschläge ohne feste Namen. Geflickte Hosen, Stiefel und Taschen verbinden die Zivilkleidung mit der Truppausrüstung. Beim Frontsoldaten für eine spätere Umsetzung die Tasse in die freie Hand geben.

@@ -122,3 +122,23 @@ Codex (gpt-6.3-astra) für Körperbau, [Bildanweisung](seidenmantis-03.txt) und 
 ## Tender Ovid 01
 
 OpenAI Codex (gpt-6.3-astra) für vier Figurenideen, [Bildanweisung](ovid-01.txt) und Sichtprüfung. Eine Anfrage über CLIProxyAPI mit gpt-image-2.6-sunburst, high. Ein [Rohbogen](ovid-01-roh.webp), 1536 × 1024. Eigene Stilvorlage trupp-06.png. Pillow für WebP und [Nummerierung](ovid-01.webp). GNU FreeSans Bold, GPL mit Schriftausnahme.
+
+## Tender Ovid 02
+
+OpenAI Codex (gpt-6.3-astra) für die vier Überarbeitungen, [Bildanweisung](ovid-02.txt) und Sichtprüfung. Eine Anfrage über CLIProxyAPI mit gpt-image-2.6-sunburst, high. Ein [Rohbogen](ovid-02-roh.webp), 1536 × 1024. Eigene Vorlage ovid-01-roh.webp. Pillow für WebP und [Nummerierung](ovid-02.webp). GNU FreeSans Bold, GPL mit Schriftausnahme.
+
+## Tender Ovid 03
+
+OpenAI Codex (gpt-6.3-astra) für die Korrektur, [Bildanweisung](ovid-03.txt) und Sichtprüfung. Eine Anfrage über CLIProxyAPI mit gpt-image-2.6-sunburst, high. Ein [Rohbogen](ovid-03-roh.webp), 1536 × 1024. Eigene Vorlagen ovid-01-roh.webp und zeichen-11.png. Pillow für WebP und [Beschriftung](ovid-03.webp). GNU FreeSans Bold, GPL mit Schriftausnahme.
+
+## Tender Ovid 04
+
+OpenAI Codex (gpt-6.3-astra) für Besetzung, Kleidung, [Bildanweisung](ovid-04.txt) und Sichtprüfung. Eine Anfrage über CLIProxyAPI mit gpt-image-2.6-sunburst, high. Ein [Rohbogen](ovid-04-roh.webp), 1774 × 887. Eigene Vorlagen aus ovid-03-roh.webp und trupp-06.png. Pillow für WebP, Ausschnitt und [Beschriftung](ovid-04.webp). GNU FreeSans Bold, GPL mit Schriftausnahme.
+
+## Außenposten · Nebenfiguren 02
+
+OpenAI Codex (gpt-6.3-astra) für Gestaltung, [Bildanweisung](npc-02.txt) und Sichtprüfung. Eine Anfrage über CLIProxyAPI mit gpt-image-2.6-sunburst, high. Ein [Rohbogen](npc-02-roh.webp), 1774 × 887, mit eigener Vorlage ovid-04-roh.webp. Pillow für die [Beschriftung](npc-02.webp) mit GNU FreeSans Bold, GPL mit Schriftausnahme. Keine Schriftdatei eingebunden, keine fremden Bildvorlagen.
+
+## Außenposten · Alltag 03
+
+OpenAI Codex (gpt-6.3-astra) für Gestaltung, [Bildanweisung](npc-03.txt) und Sichtprüfung. Eine Anfrage über CLIProxyAPI mit gpt-image-2.6-sunburst, high. Ein [Rohbogen](npc-03-roh.png), 1774 × 887, eigene Vorlage npc-02-roh.webp. Pillow für [Beschriftung und WebP](npc-03.webp), GNU FreeSans Bold, GPL mit Schriftausnahme. Keine Schriftdatei eingebunden oder fremden Bilder verwendet.
