@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 15:29 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 15:50 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -46,15 +46,32 @@ Stand 2027-01-01 15:29 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Slogan | `slogan/` | **Fertig, vom User entschieden** |
 | Namensfindung | `name/` | **Fertig**, Kirche und Planet benannt. Der Spielname bleibt vorläufig |
 | Spieldetails | `spieldetails/` | **Fertig**, vom User freigegeben. Zuletzt dazu: Räume der unteren Ebene und des Nests, Karte und Ortsnamen. Werte, Zeiten und Maße müssen durch Probespielen bestätigt werden |
-| Concept Art: Welt | `concept-art-welt/` | gestartet |
-| Interface-Design | `interface/` | gestartet |
+| Concept Art: Welt | `concept-art-welt/` | Innenhof und fertiger Outpost als Bildidee bestätigt. Beim User: Mischung aus Alienbewuchs und Hochkultur im Nest |
+| Interface-Design | `interface/` | Entwürfe laufen. Beim User: Munitionsanzeige und Lebensanzeige auf dem Rücken |
 | Story und Quests | `story/` | **Fertig**, vom User freigegeben: neun Hauptquests, neuer Pflichtteil H2b, 50 Nebenquests, 6 wiederholbare Aufträge, 8 Ereignisse. Gebaut werden zuerst nur die Hauptquests des Kerns und H2b |
-| Concept Art: Figuren und Gegner | `concept-art-figuren/` | Trupp vom User bestätigt: `trupp-06.png` ist die Grundlage der Startausrüstung. Als Nächstes Läufer, Sturmgewehr und Dienstpistole, danach Einzelvorlagen für 3D, übrige Gegner, Brutmutter, Patience und Tender Ovid |
+| Concept Art: Figuren und Gegner | `concept-art-figuren/` | Trupp bestätigt (`trupp-06.png`), Läufer gewählt (`laeufer-c-02.webp`), 20 Monster gefallen dem User (`arten-02.webp`). Richtwert 100: 20 Grundmonster mit je 5 Formen. Beim User: Richtung für Hirte und Schütze |
 | Concept Art: Titel und Logo | `concept-art-titel/` | **Vorläufig fertig**, vom User bestätigt. Titelbild `relikt-dch.webp`, Schriftzug `titel-marken.png`, Spielsymbol `zeichen-11.png`, Abzeichen `clemency-4.webp`. Reinzeichnung nach den 3D-Modellen |
 | Wissen zu Bild- und Videogeneratoren | nur lokal | **Fertig**, Leitfaden an Concept Art gegeben |
 | Technik und Engine | `technik/` auf Branch `jam/technik` | **Unreal 5.9** mit eigenem Server von Unreal. Der Quellcode ist ab 5.9 öffentlich, eine Kontoverknüpfung ist nicht nötig. Die Engine wird auf dem Windows-PC gebaut. Der Code für den ersten Schießraum liegt in `game/` auf dem Branch, noch nicht kompiliert. Danach folgen Innenhof, Schleuse und Wurzelschacht |
-| 3D-Modelle | | wartet auf bestätigte Figuren und Gegner |
+| 3D-Modelle | `modelle/` auf Branch `jam/modelle` | gestartet mit Läufer, Sturmgewehr und Dienstpistole |
 | Implementierung | | wartet auf das Ergebnis der Testszene |
+
+## Nächste Schritte
+
+Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
+
+| Schritt | Voraussetzung | Stand |
+| --- | --- | --- |
+| 3D: Läufer A1, Sturmgewehr, Dienstpistole | Läufer vom User gewählt, Blender vorhanden | **startet jetzt** |
+| 3D: Spare und Trupp | Einzelansichten nach `trupp-06.png` | wartet auf Concept Art |
+| 3D: Spucker A4, The Porter aus A3 | Richtung gefällt dem User, Einzelansichten | wartet auf Concept Art |
+| 3D: Hirte und Schütze | User wählt eine Richtung aus `volk-01.webp` | wartet auf den User |
+| 3D: Baukasten für Post Relief und Nest | Bilder der Welt bestätigt, Maße aus `raeume.md` | nach den ersten Gegnermodellen |
+| Schießraum spielen | Unreal ist gebaut | Bau läuft |
+| Implementierung des Kerns | Schießraum gefällt dem User, Testszene besteht | wartet auf den Schießraum |
+| Interface in Unreal | Stil gewählt, Unreal ist gebaut | wartet auf beides |
+| Stimmen, Musik, Geräusche | Texte sind fertig. Musik und Stimmen brauchen ein bezahltes Werkzeug | später, Platzhalter reichen |
+| Trailer | spielbarer Kern | später |
 
 ## Offen
 

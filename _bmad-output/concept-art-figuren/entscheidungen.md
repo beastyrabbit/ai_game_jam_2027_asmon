@@ -52,3 +52,59 @@ Sichtprüfung: Die sechs tragen wieder durchgehend Panzerplatten. Spare hat keil
 Die Waffe im [vorläufig bestätigten Titelbild](../concept-art-titel/relikt.webp) ist die Vorlage für Patience. Kennzeichen sind die breite Mündung, ein sichtbarer Munitionsgurt, der gepanzerte Munitionskasten, ein goldenes Siegel und eine mit Gold reparierte Bruchstelle. Eine ähnliche Goldnaht an Calders Gewehr ist eine Option.
 
 Runde 6 bleibt die Basis. Bei den Einzelentwürfen besonders Calders Schulterform, Kragen und Körperproportionen auf Eigenständigkeit prüfen. Unterschiedliche Schulterplatten, sichtbarer Stoff an Gelenken, Werkzeug und Reparaturen können die Rollen betonen. Das Titelbild soll später den bestätigten Modellen folgen.
+
+## Läufer · erste Auswahl offen
+
+[Sechs Formen](laeufer-01.webp) und [Fernansicht](laeufer-01-klein.webp). Vorschlag E wegen der einzeln ablösbaren Rückenplatten und des von vorn sichtbaren Bernsteinbogens. C ist durch die beiden Spitzen gut zu erkennen. Die fächerartigen Kopfanhänge und flächigen Füße unterscheiden sich von den spitzen Beinen der zum Vergleich betrachteten Scavenger und Warrior. Vor der Modellvorlage sechs Beinansätze eindeutig festlegen, weitere Vorbilder vergleichen und Bruchstellen prüfen. Trefferflüssigkeit nie rot.
+
+## Käferfamilie · Rückmeldung zur ersten Auswahl
+
+Alle sechs Formen bleiben als mögliche eigene Arten erhalten. C ist der Favorit des Nutzers für den Läufer. Die Varianten sind noch keine fest zugesagten zusätzlichen Gegner für die Testszene.
+
+| Form | Richtung | Herkunft |
+| --- | --- | --- |
+| A | Die hinteren Flügel könnten sich zum Schutz um den Körper legen. | Abwehr mit Flügeln vom Nutzer, Bewegung vorgeschlagen |
+| B | Kräftige Hinterbeine für einen Springer | Vorschlag |
+| C | Niedriger Läufer mit zwei nach hinten gerichteten Panzerkanten | Nutzerfavorit |
+| D | Deutlich größeres Tier auf langen Stelzenbeinen | Nutzeridee |
+| E | Schichtpanzer, der bei Treffern stückweise abfällt | Vorschlag |
+| F | Pilze und Tier wachsen zusammen. | Nutzerfavorit für die Verbindung zur Umgebung |
+
+Der Nutzer möchte Augen und seitliche Fächer klar unterscheiden können. Vorschlag für die ganze Familie: zwei dunkle Facettenaugen vorn am Kopf, dahinter zwei geäderte Fühler zum Riechen. Nur Schwachstellen leuchten. Bei D dürfen die Fühler länger sein, bei F können sie wie Pilzlamellen aussehen. Ihre Position bleibt gleich.
+
+[Studie C](laeufer-c-02.webp) zeigt die Augen vorn deutlich. Schräg von oben verdeckt ein Fühler einen Teil des Auges. Für die spätere Modellvorlage alle sechs Beinansätze separat zeigen.
+
+## Artenvielfalt
+
+Der Nutzer findet den ersten Läufer als Ausgangspunkt gut und möchte wesentlich mehr Abwechslung in Körperbau und Verhalten. 20, 50 und 100 wurden als mögliche Größenordnungen genannt. Entscheidend ist, dass Spieler die Rolle lernen können. [20 Vorschläge](gegnerarten.md) über fünf optische Familien, noch keine Auswahl. Die bisherigen sechs Käferideen bleiben erhalten.
+
+## Lebensräume, Gruppen und Gewicht
+
+Die Richtung des ersten Artenbogens gefällt dem Nutzer. Gewünscht sind heimische Familien je Gebiet, Farbvarianten innerhalb der Arten und gemischte Gruppen wie ein Panzer mit zwei Läufern. Die Panzer sollen erheblich massiver werden, die übrigen Tiere etwas kräftiger und bedrohlicher. [Vorschläge](gegnerarten.md#lebensräume-und-gruppen) für die Verteilung sind offen.
+
+[Artenbogen 02](arten-02.webp) und [Panzervergleich](panzer-vergleich.webp). Die Front ist jetzt deutlich schwerer. Alle fünf Panzer haben jedoch eine sehr ähnliche Beinstellung. Bei der Auswahl die Unterschiede der ersten Fassung erhalten, vor allem die Flügelschilde von A3 und die zahlreichen Wurzelfüße von C3. A1 und A2 brauchen klarer getrennte Umrisse. Die Schwachstellen sind noch nicht bei allen Arten geklärt.
+
+## Gegnerzahl bis zum Probespielen
+
+Der Nutzer lässt das Konzept vorerst so stehen. **100 Gegnerformen sind ein Richtwert.** Beim Spielen prüfen, wie schnell sich Gruppen wiederholen, welche Gegner auf Dauer stören und ob die Gebiete unterschiedlich genug wirken.
+
+Geplant sind 20 Grundmonster mit je fünf Formen einschließlich Grundform. Jungtiere sind kleiner und schneller, alte Tiere stabiler und stärker gepanzert. Die besondere Form erhält eine familienspezifische Wirkung, die Elite drei bis fünf Angriffe. Jede weitere Form braucht einen veränderten Umriss oder ein Zusatzteil und ein anderes Verhalten. Farbe und Abnutzung dürfen frei wechseln und zählen nicht als eigene Gegner.
+
+Für den Kern reichen Läufer A1, Spucker A4, Hirte, Schütze, The Porter auf Basis von A3 und die Brutmutter. Danach zuerst die Untertypen des Läufers. Bei den fehlenden Rollen gilt diese Reihenfolge:
+
+1. Hirte
+2. Schütze
+3. Flieger
+4. Angreifer aus dem Hinterhalt (A5)
+5. Unterstützer (D5)
+
+### Offene Vorschläge von Main
+
+- A sind die Käfer. C besiedelt die Straße, B den Sumpf. Kluges Volk und Brut bleiben zusätzlich. E kommt zuletzt, weil in der Demo ein Kristallgebiet fehlt.
+- Für alle Gegner sind etwa 75 MB eingeplant. Deshalb könnten Brut und Pilzfamilie D dieselben Oberflächen verwenden.
+
+Beide Vorschläge sind noch nicht vom Nutzer bestätigt.
+
+## Kluges Volk · erster Vergleich
+
+[Oben Hirten, unten Schützen](volk-01.webp). Die Kürzel gelten nur für diesen Bogen. A verbindet die Fühler der Käfer mit Plattenrüstung. B verbindet eine breite Kopfform und Kiemenfalten mit oxidiertem Metall. C trägt Pilze und Borke, der baumartige Kopf ist vor einer Weiterverwendung zu überarbeiten. Vorschlag B wegen der erkennbar selbst gefertigten Ausrüstung und des markanten Umrisses. Beim Hirten sind die leuchtenden Behälter als verwundbare Quelle der Wiederbelebung gedacht. Auswahl und endgültige Prüfung der Eigenständigkeit offen.

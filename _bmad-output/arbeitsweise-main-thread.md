@@ -1,6 +1,6 @@
 # Arbeitsweise: Main-Thread und Fachthreads
 
-Stand 2027-01-01, 15:50 Uhr. Interne Kennungen und Maschinendaten stehen nur lokal.
+Stand 2027-01-01, 16:50 Uhr. Interne Kennungen und Maschinendaten stehen nur lokal.
 
 ## Rollen
 
@@ -20,6 +20,20 @@ Stand 2027-01-01, 15:50 Uhr. Interne Kennungen und Maschinendaten stehen nur lok
 5. Main prüft die Dateien, trägt den Stand ein, committet und settelt den Thread.
 
 Ohne Freigabe des Users gilt ein Fachthread nicht als fertig.
+
+## Keine Zeit verlieren
+
+Vorgabe des Users vom 2027-01-01: Ist etwas fertig, beginnt der nächste Schritt sofort.
+
+- **Main startet Folgearbeit selbst**, sobald ihre Voraussetzungen erfüllt sind, und fragt dafür nicht nach. Gefragt wird nur bei Kosten, neuen Konten, Veröffentlichungen und echten Richtungsentscheidungen.
+- **Einzelne fertige Teile reichen.** Die Umsetzung wartet nicht auf das ganze Thema. Ein bestätigter Gegner geht sofort an die 3D-Modelle, auch wenn andere noch offen sind.
+- **Offene Fragen halten nur das auf, was von ihnen abhängt.** Alles andere läuft mit einer notierten Annahme weiter.
+- Nach jeder Übergabe und bei jeder Kontrolle geht Main die Tabelle "Nächste Schritte" in `main-status.md` durch, startet alles Freie und trägt den Grund ein, wenn etwas wartet.
+
+## Nichts geht verloren
+
+- Jede Antwort an einen Thread schickt Main als eigene Nachricht, nicht nur als Text im Main-Thread.
+- Ein Ergebnis gilt erst, wenn es in einer Datei steht. Der Thread schreibt es auf, Main prüft das bei der nächsten Kontrolle.
 
 ## Dateien
 
