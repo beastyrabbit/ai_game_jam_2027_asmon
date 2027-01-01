@@ -51,6 +51,7 @@ struct FOutpostSceneInstance
 	int32 ParentIndex = INDEX_NONE;
 	float StartDistanceCm = 0.f;
 	float PhaseRad = 0.f;
+	float OscillateRollDeg = 0.f;
 	bool bHasStartDistance = false;
 	bool bHasPhaseRad = false;
 };
@@ -109,6 +110,45 @@ struct FOutpostSceneClockFaceDef
 	int32 DialIndex = INDEX_NONE;
 	int32 MinuteIndex = INDEX_NONE;
 	int32 HourIndex = INDEX_NONE;
+};
+
+/** K1 data-driven world event parsed from World/core.json (no hardcoded event names). */
+struct FOutpostCoreEventDef
+{
+	FName Name = NAME_None;
+	TArray<FName> Hide;
+	TArray<FName> Show;
+	TArray<FName> ExternalHide;
+	TArray<FName> ExternalShow;
+};
+
+/** K1 courtyard phase switch set parsed from World/core.json (e.g. vorposten, fertig). */
+struct FOutpostCorePhaseDef
+{
+	FName PhaseName = NAME_None;
+	TArray<FName> Hide;
+	TArray<FName> Show;
+};
+
+/** K1 turret/mechanism articulation parsed from World/core.json. */
+struct FOutpostCoreArticulationDef
+{
+	FName Station = NAME_None;
+	int32 YawIndex = INDEX_NONE;
+	int32 PitchIndex = INDEX_NONE;
+	FVector2D YawLimitsDeg = FVector2D(-65.0, 65.0);
+	FVector2D PitchLimitsDeg = FVector2D(-8.0, 20.0);
+	FName Unlock = NAME_None;
+};
+
+/** Merged contents of World/core.json across all installed core kits (e.g. service and future groups). */
+struct FOutpostCoreConfig
+{
+	TMap<FName, FOutpostCoreEventDef> Events;
+	TMap<FName, FOutpostCorePhaseDef> Phases;
+	TArray<FOutpostCoreArticulationDef> Articulations;
+	bool bHasFallbackCm = false;
+	FVector FallbackCm = FVector::ZeroVector;
 };
 
 struct FOutpostSceneFile
@@ -174,6 +214,15 @@ namespace OutpostSceneRules
 	/** Gentle organic candle flicker multiplier in [0.88, 1.12] (client visual only, zero gameplay/network impact). */
 	float ComputeCandleFlickerFactor(double TimeSeconds, float PhaseRad);
 
+	/** Deterministic local roll oscillation angle in degrees for K1 oscillateRollDeg parts (e.g. flags/lamps during music). */
+	float ComputeOscillateRollDegrees(double TimeSeconds, float AmplitudeDeg, float PhaseRad);
+
+	/** Parses World/core.json (merged across all core kits; no hardcoded event names). */
+	bool ParseCoreFile(const FString& FilePath, FOutpostCoreConfig& OutConfig, FString* OutError = nullptr);
+
+	/** Maps a courtyard state enum to its lowercase JSON phase key ("ruine", "vorposten", "fertig"). */
+	FName CourtyardStateToPhaseName(EOutpostCourtyardState State);
+
 	/** Maps a mesh asset name (SM_*, SM_P_*, SM_F_*, SM_A1_*, SM_Totholz) to its UE /Game/World/... asset path. */
 	FString ResolveMeshAssetPath(FName MeshName);
 
@@ -236,6 +285,27 @@ public:
 
 	/** Locally applies visibility/collision for all scene parts tagged with SwitchName (called from GameState replication). */
 	void ApplySwitchState(FName SwitchName, bool bVisible);
+
+	/** K1: Applies a data-driven event from World/core.json locally (models + lights + articulation unlocks). Warns & returns false if unknown. */
+	bool ApplyCoreEvent(FName EventName, bool bImmediate = true);
+
+	/** K1: Server-authoritative event trigger replicating all resulting hide/show/external switches to clients and late joiners. */
+	static bool TriggerCoreEventOnServer(UWorld* World, FName EventName);
+
+	/** K1: Restores courtyard state + all completed core events immediately without replaying animations (save load / late join). */
+	void ApplyCoreStateImmediate(const TArray<FName>& CompletedEvents, EOutpostCourtyardState CourtyardState);
+
+	/** K1: Rotates an unlocked articulation station (clamped to yawLimits/pitchLimits). Returns false if unknown or still locked. */
+	bool SetArticulationAngles(FName Station, float YawDeg, float PitchDeg, bool bImmediate = true);
+	bool IsArticulationUnlocked(FName Station) const;
+
+	/** K1: Enables or disables local longitudinal roll swinging for parts carrying oscillateRollDeg (e.g. speaker flags/lamps). */
+	void SetCoreOscillationActive(bool bActive);
+	bool IsCoreOscillationActive() const { return bCoreOscillationActive; }
+
+	const FOutpostCoreConfig& GetCoreConfig() const { return CoreConfig; }
+	bool HasCoreEventBeenApplied(FName EventName) const { return AppliedCoreEvents.Contains(EventName); }
+	const TSet<FName>& GetAppliedCoreEvents() const { return AppliedCoreEvents; }
 
 	/** Server API for quest/world scripts: switches the replicated courtyard state for all clients (including late joiners). */
 	static bool SetCourtyardStateOnServer(UWorld* World, EOutpostCourtyardState NewState);
@@ -303,12 +373,16 @@ public:
 	int32 GetTotalSceneLightCount() const { return BaseLights.Num() + CourtyardLights.Num(); }
 	int32 GetVisibleSceneLightCount() const;
 
-	/** Test helpers (used by Outpost.Scene.PointLightsW3 without requiring imported .uassets). */
+	/** Test helpers (used by Outpost.Scene.PointLightsW3 & CoreEventsK1 without requiring imported .uassets). */
 	void SpawnSectionLightsForTests(
 		const FOutpostSceneFile& File,
 		const FTransform& SectionTransform,
 		const TMap<int32, UStaticMeshComponent*>& OwnerComponents);
 	void SetGrayboxLightsForTests(const TArray<TObjectPtr<UPointLightComponent>>* InGrayboxLights, int32 FakeLoadedMeshCount);
+	void RegisterCoreSetupForTests(
+		const FOutpostCoreConfig& InConfig,
+		const FOutpostSceneFile& File,
+		const TMap<int32, UStaticMeshComponent*>& SpawnedComps);
 	const TArray<TObjectPtr<ULocalLightComponent>>& GetBaseLightsForTests() const { return BaseLights; }
 
 private:
@@ -361,6 +435,29 @@ private:
 		TObjectPtr<UStaticMeshComponent> Mesh;
 		FQuat BaseQuat = FQuat::Identity;
 		float DegreesPerSecond = 0.f;
+	};
+
+	struct FOscillatingPartEntry
+	{
+		TObjectPtr<UStaticMeshComponent> Mesh;
+		FQuat BaseLocalQuat = FQuat::Identity;
+		float AmplitudeDeg = 0.f;
+		float PhaseRad = 0.f;
+		FName SwitchName = NAME_None;
+	};
+
+	struct FArticulationRuntimeEntry
+	{
+		FOutpostCoreArticulationDef Def;
+		TObjectPtr<UStaticMeshComponent> YawMesh;
+		TObjectPtr<UStaticMeshComponent> PitchMesh;
+		FQuat BaseYawLocalQuat = FQuat::Identity;
+		FQuat BasePitchLocalQuat = FQuat::Identity;
+		float CurrentYawDeg = 0.f;
+		float CurrentPitchDeg = 0.f;
+		float TargetYawDeg = 0.f;
+		float TargetPitchDeg = 0.f;
+		bool bUnlocked = false;
 	};
 
 	struct FSceneLightEntry
@@ -453,6 +550,11 @@ private:
 
 	void UpdateSceneLightStates();
 	void UpdateCandleFlicker();
+	void ApplyCorePhaseForCourtyardState(EOutpostCourtyardState State);
+	void BindCoreArticulations(const TMap<int32, UStaticMeshComponent*>& SpawnedByIndex);
+	void RefreshArticulationUnlocks();
+	void UpdateCoreArticulations(float DeltaSeconds);
+	void UpdateOscillatingParts();
 
 	void AppendModularPlant(
 		const FOutpostPlantSpeciesDef& Species,
@@ -536,6 +638,12 @@ private:
 
 	TArray<FDynamicDoorEntry> DoorEntries;
 	TArray<FRotatingPartEntry> CourtyardRotatingParts;
+	TArray<FOscillatingPartEntry> OscillatingParts;
+	TArray<FArticulationRuntimeEntry> Articulations;
+	FOutpostCoreConfig CoreConfig;
+	TSet<FName> AppliedCoreEvents;
+	TMap<FName, bool> SwitchVisibilityState;
+	bool bCoreOscillationActive = false;
 
 	// Event animation handles (W2)
 	TObjectPtr<UStaticMeshComponent> HatchComponent;

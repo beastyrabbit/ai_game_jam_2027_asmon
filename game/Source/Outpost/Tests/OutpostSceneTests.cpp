@@ -566,4 +566,195 @@ bool FOutpostScenePointLightsW3Test::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostSceneCoreEventsK1Test,
+	"Outpost.Scene.CoreEventsK1",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostSceneCoreEventsK1Test::RunTest(const FString&)
+{
+	// 1. Parse multi-kit World/core.json dynamically (including a custom future event proving zero hardcoded list).
+	const FString TempCorePath = FPaths::ProjectSavedDir() / TEXT("AutomationTemp/k1_core_test.json");
+	const FString CoreJson = TEXT(R"JSON({
+		"service": {
+			"events": {
+				"gun_breech": { "hide": ["gun_breech"], "show": [] },
+				"h2b_gun_parts_install": { "show": ["east_parts"], "hide": [] },
+				"h2b_gun_defend": { "show": ["east_live"], "hide": [] },
+				"h2b_clock_spring": { "show": ["spring_in"], "hide": [], "externalHide": ["uhrfeder"], "externalShow": ["uhrlicht"] },
+				"h2b_speaker_north": { "hide": ["h2b_speaker_north_off"], "show": ["h2b_speaker_north_on"] },
+				"supply_0": { "hide": ["supply_0_closed"], "show": ["supply_0_open"] },
+				"supply_0_Munition": { "hide": ["supply_0_Munition"], "show": [] },
+				"future_custom_event": { "hide": ["custom_off"], "show": ["custom_on"] }
+			},
+			"phases": {
+				"vorposten": { "show": ["centre", "east_mount"], "hide": ["south"] },
+				"fertig": { "hide": ["centre", "east_mount"], "show": ["south"] }
+			},
+			"articulation": [
+				{ "station": "east", "yawIndex": 0, "pitchIndex": 1, "yawLimits": [-65, 65], "pitchLimits": [-8, 20], "unlock": "h2b_gun_defend" }
+			],
+			"fallbackCm": [3160, -1200, 0]
+		}
+	})JSON");
+	IFileManager::Get().MakeDirectory(*FPaths::GetPath(TempCorePath), true);
+	TestTrue(TEXT("K1 core.json written"), FFileHelper::SaveStringToFile(CoreJson, *TempCorePath));
+
+	FOutpostCoreConfig CoreCfg;
+	FString Err;
+	const bool bParsed = OutpostSceneRules::ParseCoreFile(TempCorePath, CoreCfg, &Err);
+	IFileManager::Get().Delete(*TempCorePath, false, true);
+	if (!TestTrue(FString::Printf(TEXT("K1 core.json parsed cleanly (%s)"), *Err), bParsed))
+	{
+		return false;
+	}
+	TestEqual(TEXT("Parsed 8 events including future_custom_event"), CoreCfg.Events.Num(), 8);
+	TestEqual(TEXT("Parsed 2 phases (vorposten, fertig)"), CoreCfg.Phases.Num(), 2);
+	TestEqual(TEXT("Parsed 1 articulation station"), CoreCfg.Articulations.Num(), 1);
+	TestTrue(TEXT("Parsed fallbackCm [3160, -1200, 0]"), CoreCfg.bHasFallbackCm && CoreCfg.FallbackCm.Equals(FVector(3160.f, -1200.f, 0.f), 0.1f));
+
+	// Build a minimal scene matching turret yaw(0)->pitch(1)->lamp(2, switch=east_live), speaker off(3)/on-flag(4, oscillateRollDeg=6), supply closed(5)/open(6), clock spring(7).
+	FOutpostSceneFile SceneFile;
+	auto AddInst = [&](const TCHAR* Mesh, const FVector& Pos, int32 ParentIdx, const TCHAR* Sw, bool bHid, float OscDeg = 0.f)
+	{
+		FOutpostSceneInstance I;
+		I.Mesh = FName(Mesh);
+		I.PosCm = Pos;
+		I.ParentIndex = ParentIdx;
+		if (Sw && *Sw) { I.SwitchName = FName(Sw); }
+		I.bHasHiddenField = true;
+		I.bHidden = bHid;
+		I.OscillateRollDeg = OscDeg;
+		SceneFile.Instances.Add(I);
+	};
+	AddInst(TEXT("SM_Service_Drehkranz"), FVector(6100.f, -700.f, 242.f), INDEX_NONE, nullptr, false);
+	AddInst(TEXT("SM_Service_Wiege"), FVector(6100.f, -700.f, 321.f), 0, nullptr, false);
+	AddInst(TEXT("SM_Service_Leuchte"), FVector(6137.f, -647.f, 283.f), 0, TEXT("east_live"), true);
+	AddInst(TEXT("SM_Service_Trichter"), FVector(-4600.f, -8700.f, 214.f), INDEX_NONE, TEXT("h2b_speaker_north_off"), false);
+	AddInst(TEXT("SM_Service_Fahne"), FVector(-4600.f, -8750.f, 304.f), INDEX_NONE, TEXT("h2b_speaker_north_on"), true, 6.f);
+	AddInst(TEXT("SM_Service_Deckel"), FVector(-3700.f, -6533.f, 53.5f), INDEX_NONE, TEXT("supply_0_closed"), false);
+	AddInst(TEXT("SM_Service_Deckel"), FVector(-3700.f, -6533.f, 53.5f), INDEX_NONE, TEXT("supply_0_open"), true);
+	AddInst(TEXT("SM_Service_Federhaus"), FVector(3160.f, -1200.f, 100.f), INDEX_NONE, TEXT("uhrfeder"), false);
+	AddInst(TEXT("SM_Service_Stuetze"), FVector(0.f, 0.f, 0.f), INDEX_NONE, TEXT("centre"), false);
+	AddInst(TEXT("SM_Service_Stuetze"), FVector(0.f, 100.f, 0.f), INDEX_NONE, TEXT("south"), true);
+
+	FOutpostSceneLightDef LampLight;
+	LampLight.Kind = TEXT("point");
+	LampLight.Source = TEXT("SM_Service_Leuchte");
+	LampLight.OwnerIndex = 2;
+	LampLight.PosCm = FVector(6148.f, -647.f, 283.f);
+	LampLight.IntensityCd = 14.f;
+	LampLight.DiameterCm = 14.f;
+	LampLight.RangeCm = 215.f;
+	LampLight.MaxDrawCm = 1290.f;
+	LampLight.SwitchName = TEXT("east_live");
+	LampLight.bHasHiddenField = true;
+	LampLight.bHidden = true;
+	SceneFile.Lights.Add(LampLight);
+
+	UGameInstance* GI = NewObject<UGameInstance>(GEngine);
+	GI->AddToRoot();
+	GI->Init();
+
+	UWorld* TestWorld = UWorld::CreateWorld(EWorldType::Game, false, TEXT("OutpostSceneK1TestWorld"));
+	if (!TestWorld)
+	{
+		GI->Shutdown();
+		GI->RemoveFromRoot();
+		AddError(TEXT("Failed to create K1 test world"));
+		return false;
+	}
+	TestWorld->SetGameInstance(GI);
+	FWorldContext& WorldContext = GEngine->CreateNewWorldContext(EWorldType::Game);
+	WorldContext.SetCurrentWorld(TestWorld);
+	TestWorld->InitializeActorsForPlay(FURL());
+
+	auto BuildTestScene = [&](TMap<int32, UStaticMeshComponent*>& OutComps) -> AOutpostScene*
+	{
+		FActorSpawnParameters Params;
+		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		AOutpostScene* S = TestWorld->SpawnActor<AOutpostScene>(FVector::ZeroVector, FRotator::ZeroRotator, Params);
+		OutComps.Reset();
+		for (int32 i = 0; i < SceneFile.Instances.Num(); ++i)
+		{
+			UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(S);
+			C->SetMobility(EComponentMobility::Movable);
+			C->SetupAttachment(S->GetRootComponent());
+			C->SetWorldLocation(SceneFile.Instances[i].PosCm);
+			C->RegisterComponent();
+			OutComps.Add(i, C);
+		}
+		S->RegisterCoreSetupForTests(CoreCfg, SceneFile, OutComps);
+		return S;
+	};
+
+	TMap<int32, UStaticMeshComponent*> CompsA;
+	AOutpostScene* SceneA = BuildTestScene(CompsA);
+	if (TestNotNull(TEXT("SceneA created"), SceneA))
+	{
+		// Turret must start locked; lamp and its W3 light must start hidden.
+		TestFalse(TEXT("East turret locked before h2b_gun_defend"), SceneA->IsArticulationUnlocked(TEXT("east")));
+		TestFalse(TEXT("SetArticulationAngles rejected while locked"), SceneA->SetArticulationAngles(TEXT("east"), 30.f, 10.f, true));
+		TestFalse(TEXT("Lamp model starts hidden"), CompsA[2]->IsVisible());
+		TestFalse(TEXT("Lamp W3 light starts hidden"), SceneA->GetBaseLightsForTests()[0]->IsVisible());
+
+		// Unknown event must return false without error/blocking.
+		TestFalse(TEXT("Unknown event returns false safely"), SceneA->ApplyCoreEvent(TEXT("nonexistent_event"), true));
+
+		// Trigger events dynamically: gun defend, speaker north, supply_0, clock spring, and custom future event.
+		TestTrue(TEXT("h2b_gun_defend applied"), SceneA->ApplyCoreEvent(TEXT("h2b_gun_defend"), true));
+		TestTrue(TEXT("Lamp model visible after h2b_gun_defend"), CompsA[2]->IsVisible());
+		TestTrue(TEXT("Lamp W3 light visible together with model"), SceneA->GetBaseLightsForTests()[0]->IsVisible());
+		TestTrue(TEXT("East turret unlocked after h2b_gun_defend"), SceneA->IsArticulationUnlocked(TEXT("east")));
+
+		// Articulation clamping & parentIndex child rotation (Yaw=120 clamped to 65, Pitch=40 clamped to 20).
+		const FVector LampPosBefore = CompsA[2]->GetComponentLocation();
+		TestTrue(TEXT("SetArticulationAngles succeeds once unlocked"), SceneA->SetArticulationAngles(TEXT("east"), 120.f, 40.f, true));
+		const float ActualYaw = CompsA[0]->GetRelativeRotation().Yaw;
+		const float ActualPitch = CompsA[1]->GetRelativeRotation().Pitch;
+		TestTrue(TEXT("Yaw clamped to 65 deg"), FMath::IsNearlyEqual(ActualYaw, 65.f, 0.5f));
+		TestTrue(TEXT("Pitch clamped to 20 deg"), FMath::IsNearlyEqual(ActualPitch, 20.f, 0.5f));
+		TestFalse(TEXT("Child lamp moved with parentIndex turret yaw"), CompsA[2]->GetComponentLocation().Equals(LampPosBefore, 1.f));
+
+		TestTrue(TEXT("h2b_speaker_north applied"), SceneA->ApplyCoreEvent(TEXT("h2b_speaker_north"), true));
+		TestFalse(TEXT("Old speaker off hidden"), CompsA[3]->IsVisible());
+		TestTrue(TEXT("New speaker flag visible"), CompsA[4]->IsVisible());
+
+		TestTrue(TEXT("supply_0 applied"), SceneA->ApplyCoreEvent(TEXT("supply_0"), true));
+		TestFalse(TEXT("Supply closed lid hidden"), CompsA[5]->IsVisible());
+		TestTrue(TEXT("Supply open lid visible"), CompsA[6]->IsVisible());
+
+		TestTrue(TEXT("h2b_clock_spring hides external uhrfeder"), SceneA->ApplyCoreEvent(TEXT("h2b_clock_spring"), true));
+		TestFalse(TEXT("External uhrfeder hidden by h2b_clock_spring"), CompsA[7]->IsVisible());
+
+		TestTrue(TEXT("Arbitrary future_custom_event accepted dynamically"), SceneA->ApplyCoreEvent(TEXT("future_custom_event"), true));
+
+		// Oscillation rule bounded within [-Amplitude, +Amplitude].
+		const float OscAngle = OutpostSceneRules::ComputeOscillateRollDegrees(1.23, 6.f, 0.5f);
+		TestTrue(TEXT("OscillateRollDeg bounded in [-6, 6]"), OscAngle >= -6.f && OscAngle <= 6.f);
+
+		// Late joiner / save-reload immediate state restoration (SceneB) matches SceneA without replaying!
+		TMap<int32, UStaticMeshComponent*> CompsB;
+		AOutpostScene* SceneB = BuildTestScene(CompsB);
+		if (TestNotNull(TEXT("SceneB (late joiner / reload) created"), SceneB))
+		{
+			const TArray<FName> SavedEvents = SceneA->GetAppliedCoreEvents().Array();
+			SceneB->ApplyCoreStateImmediate(SavedEvents, EOutpostCourtyardState::Fertig);
+			TestEqual(TEXT("Late joiner lamp visibility matches"), CompsB[2]->IsVisible(), CompsA[2]->IsVisible());
+			TestEqual(TEXT("Late joiner lamp light matches"), SceneB->GetBaseLightsForTests()[0]->IsVisible(), SceneA->GetBaseLightsForTests()[0]->IsVisible());
+			TestEqual(TEXT("Late joiner speaker flag matches"), CompsB[4]->IsVisible(), CompsA[4]->IsVisible());
+			TestEqual(TEXT("Late joiner supply lid matches"), CompsB[6]->IsVisible(), CompsA[6]->IsVisible());
+			TestEqual(TEXT("Late joiner turret unlock matches"), SceneB->IsArticulationUnlocked(TEXT("east")), SceneA->IsArticulationUnlocked(TEXT("east")));
+			TestFalse(TEXT("Fertig phase hides centre switch"), CompsB[8]->IsVisible());
+			TestTrue(TEXT("Fertig phase shows south switch"), CompsB[9]->IsVisible());
+		}
+	}
+
+	GEngine->DestroyWorldContext(TestWorld);
+	TestWorld->DestroyWorld(false);
+	GI->Shutdown();
+	GI->RemoveFromRoot();
+	return true;
+}
+
 #endif

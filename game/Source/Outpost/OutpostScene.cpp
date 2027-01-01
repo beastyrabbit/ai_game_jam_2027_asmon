@@ -63,6 +63,11 @@ static TAutoConsoleVariable<int32> CVarCandleFlicker(
 	1,
 	TEXT("1 (default): gentle independent client-side flicker on Kerze point lights; 0: steady"));
 
+static TAutoConsoleVariable<int32> CVarCoreOscillation(
+	TEXT("outpost.CoreOscillation"),
+	0,
+	TEXT("1: enable K1 oscillateRollDeg swinging on speaker flags and lamps; 0: rest pose"));
+
 namespace
 {
 	bool SceneReadVec3Array(const TArray<TSharedPtr<FJsonValue>>& Arr, FVector& Out)
@@ -190,6 +195,11 @@ namespace
 		{
 			Out.PhaseRad = static_cast<float>(Phase);
 			Out.bHasPhaseRad = true;
+		}
+		double OscRoll = 0.0;
+		if (Obj.TryGetNumberField(TEXT("oscillateRollDeg"), OscRoll))
+		{
+			Out.OscillateRollDeg = FMath::Max(0.f, static_cast<float>(OscRoll));
 		}
 		return true;
 	}
@@ -336,6 +346,172 @@ namespace OutpostSceneRules
 			+ 0.035 * FMath::Sin(TimeSeconds * 13.1 + P * 1.7)
 			+ 0.020 * FMath::Sin(TimeSeconds * 21.7 + P * 2.9);
 		return FMath::Clamp(static_cast<float>(1.0 + Wave), 0.88f, 1.12f);
+	}
+
+	float ComputeOscillateRollDegrees(double TimeSeconds, float AmplitudeDeg, float PhaseRad)
+	{
+		if (AmplitudeDeg <= 0.f)
+		{
+			return 0.f;
+		}
+		return AmplitudeDeg * static_cast<float>(FMath::Sin(TimeSeconds * 3.2 + static_cast<double>(PhaseRad)));
+	}
+
+	FName CourtyardStateToPhaseName(EOutpostCourtyardState State)
+	{
+		switch (State)
+		{
+		case EOutpostCourtyardState::Vorposten: return FName(TEXT("vorposten"));
+		case EOutpostCourtyardState::Fertig:    return FName(TEXT("fertig"));
+		default:                                return FName(TEXT("ruine"));
+		}
+	}
+
+	bool ParseCoreFile(const FString& FilePath, FOutpostCoreConfig& OutConfig, FString* OutError)
+	{
+		OutConfig = FOutpostCoreConfig();
+		FString JsonText;
+		if (!FFileHelper::LoadFileToString(JsonText, *FilePath))
+		{
+			if (OutError) { *OutError = FString::Printf(TEXT("Could not read core file: %s"), *FilePath); }
+			return false;
+		}
+		TSharedPtr<FJsonObject> Root;
+		const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(JsonText);
+		if (!FJsonSerializer::Deserialize(Reader, Root) || !Root.IsValid())
+		{
+			if (OutError) { *OutError = FString::Printf(TEXT("Invalid JSON in core file: %s"), *FilePath); }
+			return false;
+		}
+
+		auto ReadNameArray = [](const FJsonObject& Obj, const TCHAR* Field, TArray<FName>& Out)
+		{
+			const TArray<TSharedPtr<FJsonValue>>* Arr = nullptr;
+			if (!Obj.TryGetArrayField(Field, Arr) || !Arr) { return; }
+			for (const TSharedPtr<FJsonValue>& Val : *Arr)
+			{
+				FString S;
+				if (Val.IsValid() && Val->TryGetString(S) && !S.IsEmpty())
+				{
+					Out.AddUnique(FName(*S));
+				}
+			}
+		};
+
+		auto ParseKitObject = [&](const FJsonObject& KitObj)
+		{
+			const TSharedPtr<FJsonObject>* EventsObj = nullptr;
+			if (KitObj.TryGetObjectField(TEXT("events"), EventsObj) && EventsObj && EventsObj->IsValid())
+			{
+				for (const TPair<FString, TSharedPtr<FJsonValue>>& Pair : (*EventsObj)->Values)
+				{
+					const TSharedPtr<FJsonObject>* EvObj = nullptr;
+					if (!Pair.Value.IsValid() || !Pair.Value->TryGetObject(EvObj) || !EvObj || !EvObj->IsValid())
+					{
+						continue;
+					}
+					const FName EvName(*Pair.Key);
+					FOutpostCoreEventDef& Def = OutConfig.Events.FindOrAdd(EvName);
+					Def.Name = EvName;
+					ReadNameArray(**EvObj, TEXT("hide"), Def.Hide);
+					ReadNameArray(**EvObj, TEXT("show"), Def.Show);
+					ReadNameArray(**EvObj, TEXT("externalHide"), Def.ExternalHide);
+					ReadNameArray(**EvObj, TEXT("externalShow"), Def.ExternalShow);
+				}
+			}
+
+			const TSharedPtr<FJsonObject>* PhasesObj = nullptr;
+			if (KitObj.TryGetObjectField(TEXT("phases"), PhasesObj) && PhasesObj && PhasesObj->IsValid())
+			{
+				for (const TPair<FString, TSharedPtr<FJsonValue>>& Pair : (*PhasesObj)->Values)
+				{
+					const TSharedPtr<FJsonObject>* PhObj = nullptr;
+					if (!Pair.Value.IsValid() || !Pair.Value->TryGetObject(PhObj) || !PhObj || !PhObj->IsValid())
+					{
+						continue;
+					}
+					const FName PhName(*Pair.Key.ToLower());
+					FOutpostCorePhaseDef& Def = OutConfig.Phases.FindOrAdd(PhName);
+					Def.PhaseName = PhName;
+					ReadNameArray(**PhObj, TEXT("hide"), Def.Hide);
+					ReadNameArray(**PhObj, TEXT("show"), Def.Show);
+				}
+			}
+
+			const TArray<TSharedPtr<FJsonValue>>* ArtArr = nullptr;
+			if (KitObj.TryGetArrayField(TEXT("articulation"), ArtArr) && ArtArr)
+			{
+				for (const TSharedPtr<FJsonValue>& Val : *ArtArr)
+				{
+					const TSharedPtr<FJsonObject>* AObj = nullptr;
+					if (!Val.IsValid() || !Val->TryGetObject(AObj) || !AObj || !AObj->IsValid())
+					{
+						continue;
+					}
+					FOutpostCoreArticulationDef Art;
+					FString StationStr, UnlockStr;
+					if ((*AObj)->TryGetStringField(TEXT("station"), StationStr) && !StationStr.IsEmpty())
+					{
+						Art.Station = FName(*StationStr);
+					}
+					if ((*AObj)->TryGetStringField(TEXT("unlock"), UnlockStr) && !UnlockStr.IsEmpty())
+					{
+						Art.Unlock = FName(*UnlockStr);
+					}
+					(*AObj)->TryGetNumberField(TEXT("yawIndex"), Art.YawIndex);
+					(*AObj)->TryGetNumberField(TEXT("pitchIndex"), Art.PitchIndex);
+
+					const TArray<TSharedPtr<FJsonValue>>* LimArr = nullptr;
+					if ((*AObj)->TryGetArrayField(TEXT("yawLimits"), LimArr) && LimArr && LimArr->Num() == 2)
+					{
+						double Lo = -65.0, Hi = 65.0;
+						if ((*LimArr)[0]->TryGetNumber(Lo) && (*LimArr)[1]->TryGetNumber(Hi))
+						{
+							Art.YawLimitsDeg = FVector2D(FMath::Min(Lo, Hi), FMath::Max(Lo, Hi));
+						}
+					}
+					LimArr = nullptr;
+					if ((*AObj)->TryGetArrayField(TEXT("pitchLimits"), LimArr) && LimArr && LimArr->Num() == 2)
+					{
+						double Lo = -8.0, Hi = 20.0;
+						if ((*LimArr)[0]->TryGetNumber(Lo) && (*LimArr)[1]->TryGetNumber(Hi))
+						{
+							Art.PitchLimitsDeg = FVector2D(FMath::Min(Lo, Hi), FMath::Max(Lo, Hi));
+						}
+					}
+					if (!Art.Station.IsNone())
+					{
+						OutConfig.Articulations.Add(Art);
+					}
+				}
+			}
+
+			FVector FallbackVec = FVector::ZeroVector;
+			if (SceneReadVec3Field(KitObj, TEXT("fallbackCm"), FallbackVec))
+			{
+				OutConfig.bHasFallbackCm = true;
+				OutConfig.FallbackCm = FallbackVec;
+			}
+		};
+
+		// Support both multi-kit root { "service": { "events": ... }, ... } (core_install.py output)
+		// and a flat root { "events": ... }.
+		if (Root->HasField(TEXT("events")) || Root->HasField(TEXT("phases")) || Root->HasField(TEXT("articulation")))
+		{
+			ParseKitObject(*Root);
+		}
+		else
+		{
+			for (const TPair<FString, TSharedPtr<FJsonValue>>& Pair : Root->Values)
+			{
+				const TSharedPtr<FJsonObject>* KitObj = nullptr;
+				if (Pair.Value.IsValid() && Pair.Value->TryGetObject(KitObj) && KitObj && KitObj->IsValid())
+				{
+					ParseKitObject(**KitObj);
+				}
+			}
+		}
+		return true;
 	}
 
 	FString ResolveMeshAssetPath(FName MeshName)
@@ -964,6 +1140,7 @@ void AOutpostScene::InitializeScene(
 
 	BuildBaseWorldSections();
 	BuildCourtyardSection(ActiveCourtyardState);
+	ApplyCorePhaseForCourtyardState(ActiveCourtyardState);
 	if (const AOutpostGameState* GS = GetWorld() ? GetWorld()->GetGameState<AOutpostGameState>() : nullptr)
 	{
 		for (const FOutpostSceneSwitchState& Sw : GS->GetSwitchOverrides())
@@ -1047,6 +1224,22 @@ void AOutpostScene::BuildBaseWorldSections()
 	const FString WorldDir = FPaths::ProjectContentDir() / TEXT("Data/World");
 	const FString PlantsDir = FPaths::ProjectContentDir() / TEXT("Data/Plants");
 
+	// 0. K1 data-driven core rules (World/core.json if installed by core_install.py; optional for older Data/World)
+	const FString CoreJsonPath = WorldDir / TEXT("core.json");
+	if (FPaths::FileExists(CoreJsonPath))
+	{
+		FString CoreErr;
+		if (OutpostSceneRules::ParseCoreFile(CoreJsonPath, CoreConfig, &CoreErr))
+		{
+			UE_LOG(LogTemp, Display, TEXT("outpost scene K1: loaded core.json (events=%d, phases=%d, articulations=%d)"),
+				CoreConfig.Events.Num(), CoreConfig.Phases.Num(), CoreConfig.Articulations.Num());
+		}
+		else
+		{
+			UE_LOG(LogTemp, Warning, TEXT("outpost scene K1: %s"), *CoreErr);
+		}
+	}
+
 	// 1. Start: landing/szene.json + assemblies (raeumer & A1) + a1Fixed
 	FOutpostSceneFile LandingFile;
 	FString Err;
@@ -1124,11 +1317,11 @@ void AOutpostScene::BuildBaseWorldSections()
 		UE_LOG(LogTemp, Warning, TEXT("outpost scene: %s"), *Err);
 	}
 
-	// 2. Bastion (context references already-loaded landing; never re-load landing)
+	// 2. Bastion (context references already-loaded landing; never re-load landing; carries K1 core_install.py parts & articulations)
 	FOutpostSceneFile BastionFile;
 	if (OutpostSceneRules::ParseSceneFile(WorldDir / TEXT("bastion/szene.json"), false, BastionFile, &Err))
 	{
-		BuildSectionFromFile(BastionFile, false, FTransform::Identity, NAME_None, BaseHismComponents, BaseHismEntries, BaseSingleComponents, BaseSingleEntries, BaseLights, BaseLightEntries);
+		BuildSectionFromFile(BastionFile, false, FTransform::Identity, TEXT("Bastion"), BaseHismComponents, BaseHismEntries, BaseSingleComponents, BaseSingleEntries, BaseLights, BaseLightEntries);
 	}
 	else
 	{
@@ -1267,6 +1460,7 @@ void AOutpostScene::SetCourtyardState(EOutpostCourtyardState NewState)
 		return;
 	}
 	BuildCourtyardSection(NewState);
+	ApplyCorePhaseForCourtyardState(NewState);
 	RefreshVisualMode();
 	SyncAllGatesFromWorld();
 
@@ -1526,6 +1720,18 @@ void AOutpostScene::BuildSectionFromFile(
 	}
 	const bool bIsRaeumerSection = ForcedDoorPrefixZone == TEXT("Raeumer");
 	const bool bIsA1MovableSection = ForcedDoorPrefixZone == TEXT("A1Movable");
+	const bool bIsBastionSection = ForcedDoorPrefixZone == TEXT("Bastion");
+
+	TSet<int32> ArticulationIndices;
+	if (bIsBastionSection)
+	{
+		for (const FOutpostCoreArticulationDef& Art : CoreConfig.Articulations)
+		{
+			if (Art.YawIndex != INDEX_NONE) { ArticulationIndices.Add(Art.YawIndex); }
+			if (Art.PitchIndex != INDEX_NONE) { ArticulationIndices.Add(Art.PitchIndex); }
+		}
+	}
+	TArray<int32> OscillatingIndices;
 
 	for (int32 Idx = 0; Idx < File.Instances.Num(); ++Idx)
 	{
@@ -1567,8 +1773,10 @@ void AOutpostScene::BuildSectionFromFile(
 
 		const FOutpostSceneMotionDef* MotionDef = File.MotionByMesh.Find(Inst.Mesh);
 		const bool bIsClockHand = ClockMinuteIndices.Contains(Idx) || ClockHourIndices.Contains(Idx);
+		const bool bIsOscillating = Inst.OscillateRollDeg > 0.f;
+		const bool bIsArticulated = ArticulationIndices.Contains(Idx);
 		const bool bIsAnimated = MotionDef != nullptr || Inst.ParentIndex != INDEX_NONE || ParentIndices.Contains(Idx)
-			|| bIsClockHand || bIsRaeumerSection || bIsA1MovableSection
+			|| bIsClockHand || bIsRaeumerSection || bIsA1MovableSection || bIsOscillating || bIsArticulated
 			|| Inst.SwitchName == TEXT("luke") || Inst.SwitchName == TEXT("glocke");
 		const bool bIsDynamic = !DoorGateId.IsNone() || !Inst.SwitchName.IsNone() || Inst.bHasHiddenField || Inst.bHasOpenCm || bIsAnimated
 			|| Inst.Zone == TEXT("bodenplatte_porter");
@@ -1698,6 +1906,10 @@ void AOutpostScene::BuildSectionFromFile(
 		{
 			PendingAttachments.Emplace(Idx, Inst.ParentIndex);
 		}
+		if (bIsOscillating && !bDedicated)
+		{
+			OscillatingIndices.Add(Idx);
+		}
 
 		if (!DoorGateId.IsNone())
 		{
@@ -1723,7 +1935,7 @@ void AOutpostScene::BuildSectionFromFile(
 		}
 	}
 
-	// Attach child parts (e.g. 76 vines on rotating courtyard rings) keeping their world placement.
+	// Attach child parts (e.g. 76 vines on rotating courtyard rings, K1 turret cradles/flags/lids) keeping their world placement.
 	for (const TPair<int32, int32>& Pair : PendingAttachments)
 	{
 		UStaticMeshComponent* Child = SpawnedByIndex.FindRef(Pair.Key);
@@ -1732,6 +1944,26 @@ void AOutpostScene::BuildSectionFromFile(
 		{
 			Child->AttachToComponent(Parent, FAttachmentTransformRules::KeepWorldTransform);
 		}
+	}
+
+	// Capture post-attachment local base rotations for K1 oscillating parts (oscillateRollDeg) and articulations.
+	for (int32 OscIdx : OscillatingIndices)
+	{
+		if (UStaticMeshComponent* OscComp = SpawnedByIndex.FindRef(OscIdx))
+		{
+			const FOutpostSceneInstance& OscInst = File.Instances[OscIdx];
+			FOscillatingPartEntry OscEntry;
+			OscEntry.Mesh = OscComp;
+			OscEntry.BaseLocalQuat = OscComp->GetRelativeRotation().Quaternion();
+			OscEntry.AmplitudeDeg = OscInst.OscillateRollDeg;
+			OscEntry.PhaseRad = OutpostSceneRules::ComputeCandlePhaseRad(OscComp->GetComponentLocation());
+			OscEntry.SwitchName = OscInst.SwitchName;
+			OscillatingParts.Add(OscEntry);
+		}
+	}
+	if (bIsBastionSection)
+	{
+		BindCoreArticulations(SpawnedByIndex);
 	}
 
 	FlushHismBatches(StaticBatches, bDedicated, OutHisms, OutHismEntries);
@@ -2307,6 +2539,19 @@ void AOutpostScene::ApplySwitchState(FName SwitchName, bool bVisible)
 	{
 		return;
 	}
+	SwitchVisibilityState.Add(SwitchName, bVisible);
+
+	// Replicated K1 core event marker switches ("CoreEvent:<EventName>") restore AppliedCoreEvents for late joiners.
+	const FString SwStr = SwitchName.ToString();
+	if (bVisible && SwStr.StartsWith(TEXT("CoreEvent:")))
+	{
+		const FName EvName(*SwStr.RightChop(10));
+		if (!EvName.IsNone())
+		{
+			AppliedCoreEvents.Add(EvName);
+		}
+	}
+
 	const bool bDedicated = IsDedicatedServerMode();
 	const bool bShowReal = !bDedicated && bRealVisualsActive;
 	auto ApplyTo = [&](TArray<FSingleComponentEntry>& Entries)
@@ -2337,6 +2582,296 @@ void AOutpostScene::ApplySwitchState(FName SwitchName, bool bVisible)
 	ApplyLights(BaseLightEntries);
 	ApplyLights(CourtyardLightEntries);
 	UpdateSceneLightStates();
+	RefreshArticulationUnlocks();
+}
+
+bool AOutpostScene::ApplyCoreEvent(FName EventName, bool bImmediate)
+{
+	if (EventName.IsNone())
+	{
+		return false;
+	}
+	const FOutpostCoreEventDef* Def = CoreConfig.Events.Find(EventName);
+	if (!Def)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("outpost scene K1: unknown core event '%s' (non-blocking)"), *EventName.ToString());
+		return false;
+	}
+	for (FName Sw : Def->Hide)         { ApplySwitchState(Sw, false); }
+	for (FName Sw : Def->ExternalHide) { ApplySwitchState(Sw, false); }
+	for (FName Sw : Def->Show)         { ApplySwitchState(Sw, true); }
+	for (FName Sw : Def->ExternalShow) { ApplySwitchState(Sw, true); }
+	AppliedCoreEvents.Add(EventName);
+	RefreshArticulationUnlocks();
+	if (bImmediate)
+	{
+		UpdateCoreArticulations(0.f);
+	}
+	return true;
+}
+
+bool AOutpostScene::TriggerCoreEventOnServer(UWorld* World, FName EventName)
+{
+	if (!World || EventName.IsNone())
+	{
+		return false;
+	}
+	AOutpostScene* Scene = FindScene(World);
+	if (!Scene)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("outpost scene K1: no active AOutpostScene for event '%s' (non-blocking)"), *EventName.ToString());
+		return false;
+	}
+	const FOutpostCoreEventDef* Def = Scene->GetCoreConfig().Events.Find(EventName);
+	if (!Def)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("outpost scene K1: unknown core event '%s' (non-blocking)"), *EventName.ToString());
+		return false;
+	}
+
+	// Server replicates all resulting switches + CoreEvent marker so connected clients and late joiners get the exact state immediately.
+	if (AOutpostGameState* GS = World->GetGameState<AOutpostGameState>(); GS && GS->HasAuthority())
+	{
+		for (FName Sw : Def->Hide)         { GS->SetSceneSwitch(Sw, false); }
+		for (FName Sw : Def->ExternalHide) { GS->SetSceneSwitch(Sw, false); }
+		for (FName Sw : Def->Show)         { GS->SetSceneSwitch(Sw, true); }
+		for (FName Sw : Def->ExternalShow) { GS->SetSceneSwitch(Sw, true); }
+		GS->SetSceneSwitch(FName(*(FString(TEXT("CoreEvent:")) + EventName.ToString())), true);
+		return true;
+	}
+
+	// Standalone/test fallback without GameState.
+	return Scene->ApplyCoreEvent(EventName, true);
+}
+
+void AOutpostScene::ApplyCorePhaseForCourtyardState(EOutpostCourtyardState State)
+{
+	const FName PhaseKey = OutpostSceneRules::CourtyardStateToPhaseName(State);
+	if (const FOutpostCorePhaseDef* Phase = CoreConfig.Phases.Find(PhaseKey))
+	{
+		for (FName Sw : Phase->Hide) { ApplySwitchState(Sw, false); }
+		for (FName Sw : Phase->Show) { ApplySwitchState(Sw, true); }
+	}
+	RefreshArticulationUnlocks();
+}
+
+void AOutpostScene::ApplyCoreStateImmediate(const TArray<FName>& CompletedEvents, EOutpostCourtyardState CourtyardState)
+{
+	SetCourtyardState(CourtyardState);
+	ApplyCorePhaseForCourtyardState(CourtyardState);
+	for (FName Ev : CompletedEvents)
+	{
+		ApplyCoreEvent(Ev, true);
+	}
+	UpdateSceneLightStates();
+	RefreshArticulationUnlocks();
+	UpdateCoreArticulations(0.f);
+}
+
+void AOutpostScene::BindCoreArticulations(const TMap<int32, UStaticMeshComponent*>& SpawnedByIndex)
+{
+	Articulations.Reset();
+	for (const FOutpostCoreArticulationDef& Def : CoreConfig.Articulations)
+	{
+		UStaticMeshComponent* YawComp = SpawnedByIndex.FindRef(Def.YawIndex);
+		UStaticMeshComponent* PitchComp = SpawnedByIndex.FindRef(Def.PitchIndex);
+		if (!YawComp && !PitchComp)
+		{
+			continue;
+		}
+		FArticulationRuntimeEntry Entry;
+		Entry.Def = Def;
+		Entry.YawMesh = YawComp;
+		Entry.PitchMesh = PitchComp;
+		Entry.BaseYawLocalQuat = YawComp ? YawComp->GetRelativeRotation().Quaternion() : FQuat::Identity;
+		Entry.BasePitchLocalQuat = PitchComp ? PitchComp->GetRelativeRotation().Quaternion() : FQuat::Identity;
+		Articulations.Add(Entry);
+	}
+	RefreshArticulationUnlocks();
+}
+
+void AOutpostScene::RefreshArticulationUnlocks()
+{
+	for (FArticulationRuntimeEntry& Entry : Articulations)
+	{
+		if (Entry.Def.Unlock.IsNone())
+		{
+			Entry.bUnlocked = true;
+			continue;
+		}
+		const bool bEventApplied = AppliedCoreEvents.Contains(Entry.Def.Unlock);
+		const bool* SwPtr = SwitchVisibilityState.Find(Entry.Def.Unlock);
+		const bool bSwitchOn = SwPtr && *SwPtr;
+		Entry.bUnlocked = bEventApplied || bSwitchOn;
+	}
+}
+
+bool AOutpostScene::IsArticulationUnlocked(FName Station) const
+{
+	for (const FArticulationRuntimeEntry& Entry : Articulations)
+	{
+		if (Entry.Def.Station == Station)
+		{
+			return Entry.bUnlocked;
+		}
+	}
+	return false;
+}
+
+bool AOutpostScene::SetArticulationAngles(FName Station, float YawDeg, float PitchDeg, bool bImmediate)
+{
+	for (FArticulationRuntimeEntry& Entry : Articulations)
+	{
+		if (Entry.Def.Station != Station)
+		{
+			continue;
+		}
+		if (!Entry.bUnlocked)
+		{
+			return false;
+		}
+		Entry.TargetYawDeg = FMath::Clamp(YawDeg, static_cast<float>(Entry.Def.YawLimitsDeg.X), static_cast<float>(Entry.Def.YawLimitsDeg.Y));
+		Entry.TargetPitchDeg = FMath::Clamp(PitchDeg, static_cast<float>(Entry.Def.PitchLimitsDeg.X), static_cast<float>(Entry.Def.PitchLimitsDeg.Y));
+		if (bImmediate)
+		{
+			Entry.CurrentYawDeg = Entry.TargetYawDeg;
+			Entry.CurrentPitchDeg = Entry.TargetPitchDeg;
+			if (Entry.YawMesh)
+			{
+				const FQuat DeltaYaw(FVector::UpVector, FMath::DegreesToRadians(Entry.CurrentYawDeg));
+				Entry.YawMesh->SetRelativeRotation(Entry.BaseYawLocalQuat * DeltaYaw);
+			}
+			if (Entry.PitchMesh)
+			{
+				const FQuat DeltaPitch = FRotator(Entry.CurrentPitchDeg, 0.f, 0.f).Quaternion();
+				Entry.PitchMesh->SetRelativeRotation(Entry.BasePitchLocalQuat * DeltaPitch);
+			}
+		}
+		return true;
+	}
+	return false;
+}
+
+void AOutpostScene::UpdateCoreArticulations(float DeltaSeconds)
+{
+	if (Articulations.IsEmpty())
+	{
+		return;
+	}
+	const float MaxStep = FMath::Max(0.f, DeltaSeconds) * 90.f;
+	for (FArticulationRuntimeEntry& Entry : Articulations)
+	{
+		if (!Entry.bUnlocked)
+		{
+			continue;
+		}
+		const float NewYaw = MaxStep > 0.f ? FMath::FInterpConstantTo(Entry.CurrentYawDeg, Entry.TargetYawDeg, DeltaSeconds, 90.f) : Entry.CurrentYawDeg;
+		const float NewPitch = MaxStep > 0.f ? FMath::FInterpConstantTo(Entry.CurrentPitchDeg, Entry.TargetPitchDeg, DeltaSeconds, 60.f) : Entry.CurrentPitchDeg;
+		if (!FMath::IsNearlyEqual(NewYaw, Entry.CurrentYawDeg) || MaxStep == 0.f)
+		{
+			Entry.CurrentYawDeg = NewYaw;
+			if (Entry.YawMesh)
+			{
+				const FQuat DeltaYaw(FVector::UpVector, FMath::DegreesToRadians(Entry.CurrentYawDeg));
+				Entry.YawMesh->SetRelativeRotation(Entry.BaseYawLocalQuat * DeltaYaw);
+			}
+		}
+		if (!FMath::IsNearlyEqual(NewPitch, Entry.CurrentPitchDeg) || MaxStep == 0.f)
+		{
+			Entry.CurrentPitchDeg = NewPitch;
+			if (Entry.PitchMesh)
+			{
+				const FQuat DeltaPitch = FRotator(Entry.CurrentPitchDeg, 0.f, 0.f).Quaternion();
+				Entry.PitchMesh->SetRelativeRotation(Entry.BasePitchLocalQuat * DeltaPitch);
+			}
+		}
+	}
+}
+
+void AOutpostScene::SetCoreOscillationActive(bool bActive)
+{
+	if (bCoreOscillationActive == bActive)
+	{
+		return;
+	}
+	bCoreOscillationActive = bActive;
+	if (!bCoreOscillationActive && CVarCoreOscillation.GetValueOnGameThread() == 0)
+	{
+		for (const FOscillatingPartEntry& Entry : OscillatingParts)
+		{
+			if (Entry.Mesh)
+			{
+				Entry.Mesh->SetRelativeRotation(Entry.BaseLocalQuat);
+			}
+		}
+	}
+}
+
+void AOutpostScene::UpdateOscillatingParts()
+{
+	if (IsDedicatedServerMode() || !bRealVisualsActive || OscillatingParts.IsEmpty())
+	{
+		return;
+	}
+	const bool bActive = bCoreOscillationActive || (CVarCoreOscillation.GetValueOnGameThread() != 0);
+	if (!bActive)
+	{
+		return;
+	}
+	const UWorld* World = GetWorld();
+	const double TimeSec = World ? World->GetTimeSeconds() : 0.0;
+	for (const FOscillatingPartEntry& Entry : OscillatingParts)
+	{
+		if (!Entry.Mesh || !Entry.Mesh->IsVisible())
+		{
+			continue;
+		}
+		const float RollDeg = OutpostSceneRules::ComputeOscillateRollDegrees(TimeSec, Entry.AmplitudeDeg, Entry.PhaseRad);
+		const FQuat RollQuat = FRotator(0.f, 0.f, RollDeg).Quaternion();
+		Entry.Mesh->SetRelativeRotation(Entry.BaseLocalQuat * RollQuat);
+	}
+}
+
+void AOutpostScene::RegisterCoreSetupForTests(
+	const FOutpostCoreConfig& InConfig,
+	const FOutpostSceneFile& File,
+	const TMap<int32, UStaticMeshComponent*>& SpawnedComps)
+{
+	CoreConfig = InConfig;
+	for (int32 Idx = 0; Idx < File.Instances.Num(); ++Idx)
+	{
+		UStaticMeshComponent* Comp = SpawnedComps.FindRef(Idx);
+		if (!Comp) { continue; }
+		const FOutpostSceneInstance& Inst = File.Instances[Idx];
+		if (Inst.ParentIndex != INDEX_NONE)
+		{
+			if (UStaticMeshComponent* Parent = SpawnedComps.FindRef(Inst.ParentIndex))
+			{
+				Comp->AttachToComponent(Parent, FAttachmentTransformRules::KeepWorldTransform);
+			}
+		}
+		FSingleComponentEntry SE;
+		SE.Mesh = Comp;
+		SE.Zone = Inst.Zone;
+		SE.SwitchName = Inst.SwitchName;
+		SE.bUseCollision = Inst.bUseUCX;
+		SE.bLogicalVisible = !(Inst.bHasHiddenField && Inst.bHidden);
+		Comp->SetVisibility(SE.bLogicalVisible);
+		BaseSingleEntries.Add(SE);
+
+		if (Inst.OscillateRollDeg > 0.f)
+		{
+			FOscillatingPartEntry Osc;
+			Osc.Mesh = Comp;
+			Osc.BaseLocalQuat = Comp->GetRelativeRotation().Quaternion();
+			Osc.AmplitudeDeg = Inst.OscillateRollDeg;
+			Osc.PhaseRad = OutpostSceneRules::ComputeCandlePhaseRad(Comp->GetComponentLocation());
+			Osc.SwitchName = Inst.SwitchName;
+			OscillatingParts.Add(Osc);
+		}
+	}
+	BindCoreArticulations(SpawnedComps);
+	SpawnSectionLights(File, FTransform::Identity, SpawnedComps, BaseLights, BaseLightEntries);
 }
 
 AOutpostScene* AOutpostScene::FindScene(UWorld* World)
@@ -2543,4 +3078,6 @@ void AOutpostScene::Tick(float DeltaSeconds)
 	UpdateOrbitingParts();
 	UpdateDynamicLods(DeltaSeconds);
 	UpdateCandleFlicker();
+	UpdateCoreArticulations(DeltaSeconds);
+	UpdateOscillatingParts();
 }

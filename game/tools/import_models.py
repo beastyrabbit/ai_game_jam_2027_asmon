@@ -491,7 +491,7 @@ def ue_import_static_mesh(
     return mesh, True
 
 
-MASTER_GRAPH_VERSION = "v4-baked-normalmaps-no-ddx"
+MASTER_GRAPH_VERSION = "v5-baked-normalmaps-no-ddx-roughoff"
 
 
 def _ue_connect(mel: Any, src_expr: Any, src_pin: str, dst_expr: Any, dst_pin: str, errors: list[str], label: str) -> None:
@@ -698,26 +698,44 @@ def ue_ensure_world_master_material(
         _ue_connect(mel, add_col, "", final_col, "B", errors, f"{master_name}.AddB")
         _ue_connect_prop(mel, final_col, "", unreal.MaterialProperty.MP_BASE_COLOR, errors, f"{master_name}.BaseColor")
 
-        rough_param = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -680, -40)
+        rough_offset = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -980, -40)
+        rough_offset.set_editor_property("parameter_name", "RoughnessOffset")
+        rough_offset.set_editor_property("default_value", 0.0)
+        ctrl_rough_add = mel.create_material_expression(mat, unreal.MaterialExpressionAdd, -760, -40)
+        _ue_connect(mel, ctrl_tex, "G", ctrl_rough_add, "A", errors, f"{master_name}.RoughOffA")
+        _ue_connect(mel, rough_offset, "", ctrl_rough_add, "B", errors, f"{master_name}.RoughOffB")
+        ctrl_rough_clamp = mel.create_material_expression(mat, unreal.MaterialExpressionClamp, -580, -40)
+        _ue_connect(mel, ctrl_rough_add, "", ctrl_rough_clamp, "", errors, f"{master_name}.RoughClamp")
+
+        rough_param = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -580, 40)
         rough_param.set_editor_property("parameter_name", "Roughness")
         rough_param.set_editor_property("default_value", 0.5)
-        use_fixed_rough = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -680, 50)
+        use_fixed_rough = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -580, 120)
         use_fixed_rough.set_editor_property("parameter_name", "UseFixedRoughness")
         use_fixed_rough.set_editor_property("default_value", 0.0)
-        lerp_rough = mel.create_material_expression(mat, unreal.MaterialExpressionLinearInterpolate, -380, 0)
-        _ue_connect(mel, ctrl_tex, "G", lerp_rough, "A", errors, f"{master_name}.RoughA")
+        lerp_rough = mel.create_material_expression(mat, unreal.MaterialExpressionLinearInterpolate, -340, 0)
+        _ue_connect(mel, ctrl_rough_clamp, "", lerp_rough, "A", errors, f"{master_name}.RoughA")
         _ue_connect(mel, rough_param, "", lerp_rough, "B", errors, f"{master_name}.RoughB")
         _ue_connect(mel, use_fixed_rough, "", lerp_rough, "Alpha", errors, f"{master_name}.RoughAlpha")
         _ue_connect_prop(mel, lerp_rough, "", unreal.MaterialProperty.MP_ROUGHNESS, errors, f"{master_name}.Roughness")
 
-        metal_param = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -680, 150)
+        metal_factor = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -980, 190)
+        metal_factor.set_editor_property("parameter_name", "MetalFactor")
+        metal_factor.set_editor_property("default_value", 1.0)
+        ctrl_metal_mul = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, -760, 190)
+        _ue_connect(mel, ctrl_tex, "B", ctrl_metal_mul, "A", errors, f"{master_name}.MetalFacA")
+        _ue_connect(mel, metal_factor, "", ctrl_metal_mul, "B", errors, f"{master_name}.MetalFacB")
+        ctrl_metal_clamp = mel.create_material_expression(mat, unreal.MaterialExpressionClamp, -580, 190)
+        _ue_connect(mel, ctrl_metal_mul, "", ctrl_metal_clamp, "", errors, f"{master_name}.MetalClamp")
+
+        metal_param = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -580, 270)
         metal_param.set_editor_property("parameter_name", "Metallic")
         metal_param.set_editor_property("default_value", 0.0)
-        use_fixed_metal = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -680, 240)
+        use_fixed_metal = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -580, 350)
         use_fixed_metal.set_editor_property("parameter_name", "UseFixedMetallic")
         use_fixed_metal.set_editor_property("default_value", 0.0)
-        lerp_metal = mel.create_material_expression(mat, unreal.MaterialExpressionLinearInterpolate, -380, 180)
-        _ue_connect(mel, ctrl_tex, "B", lerp_metal, "A", errors, f"{master_name}.MetalA")
+        lerp_metal = mel.create_material_expression(mat, unreal.MaterialExpressionLinearInterpolate, -340, 220)
+        _ue_connect(mel, ctrl_metal_clamp, "", lerp_metal, "A", errors, f"{master_name}.MetalA")
         _ue_connect(mel, metal_param, "", lerp_metal, "B", errors, f"{master_name}.MetalB")
         _ue_connect(mel, use_fixed_metal, "", lerp_metal, "Alpha", errors, f"{master_name}.MetalAlpha")
         _ue_connect_prop(mel, lerp_metal, "", unreal.MaterialProperty.MP_METALLIC, errors, f"{master_name}.Metallic")
@@ -861,8 +879,10 @@ def ue_import_world_material_instance(
         mel.set_material_instance_scalar_parameter_value(inst, "NormalStrength", normal_strength)
         has_fixed_rough = "roughness" in mat_spec
         has_fixed_metal = "metallic" in mat_spec
+        mel.set_material_instance_scalar_parameter_value(inst, "RoughnessOffset", float(mat_spec.get("roughnessOffset", 0.0)))
         mel.set_material_instance_scalar_parameter_value(inst, "UseFixedRoughness", 1.0 if has_fixed_rough else 0.0)
         mel.set_material_instance_scalar_parameter_value(inst, "Roughness", float(mat_spec.get("roughness", 0.5)))
+        mel.set_material_instance_scalar_parameter_value(inst, "MetalFactor", float(mat_spec.get("metalFactor", 1.0)))
         mel.set_material_instance_scalar_parameter_value(inst, "UseFixedMetallic", 1.0 if has_fixed_metal else 0.0)
         mel.set_material_instance_scalar_parameter_value(inst, "Metallic", float(mat_spec.get("metallic", 0.0)))
     elif master_key == "map":

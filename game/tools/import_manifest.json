@@ -47,10 +47,10 @@
 		},
 		{
 			"id": "world_assets",
-			"label": "Echte Welt + Gelaende (26f6962: alle Spiel-FBX inkl. terrain & horizon)",
+			"label": "Echte Welt + Gelaende + Kernteile (ffb8765: 12 Kits inkl. terrain, horizon & service)",
 			"type": "world_bundle",
 			"sourceBranch": "origin/jam/welt",
-			"sourceCommit": "26f6962",
+			"sourceCommit": "ffb8765",
 			"sourceDir": "art-source/export/world",
 			"metadataDir": "_bmad-output/welt-modelle",
 			"kits": [
@@ -64,6 +64,7 @@
 				"landing",
 				"quartier",
 				"raeumer",
+				"service",
 				"terrain"
 			],
 			"textureDirs": [
