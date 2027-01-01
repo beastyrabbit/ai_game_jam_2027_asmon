@@ -327,9 +327,9 @@ bool FOutpostPlaytestBotConfig::ParseFromCommandLine(const TCHAR* CmdLine, FOutp
 	}
 
 	FString VariantStr;
-	const bool bHasBotSwitch = FParse::Param(CmdLine, TEXT("PlaytestBot"))
-		|| FParse::Value(CmdLine, TEXT("BotVariant="), VariantStr);
-	if (!bHasBotSwitch)
+	const bool bHasPlaytestParam = FParse::Param(CmdLine, TEXT("PlaytestBot"));
+	const bool bHasVariantVal = FParse::Value(CmdLine, TEXT("BotVariant="), VariantStr);
+	if (!bHasPlaytestParam && !bHasVariantVal)
 	{
 		return false;
 	}
