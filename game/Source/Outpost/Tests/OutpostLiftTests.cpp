@@ -7,6 +7,8 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/Character.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/PlayerController.h"
 #include "HAL/FileManager.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/Guid.h"
@@ -222,8 +224,8 @@ bool FOutpostLiftSoloStragglersCompanionsAndRecoveryTest::RunTest(const FString&
 	TestFalse(TEXT("Top doors closed"), Lift->AreTopDoorsOpen());
 
 	// 2. Player1 is inside, Straggler2 stays outside -> lift waits up to DefaultBoardingTimeoutSeconds (10s), then departs!
-	//    Companion outside MUST be automatically boarded into the cabin on departure!
-	for (int32 s = 0; s < 11; ++s)
+	//    Companion outside MUST be automatically boarded into the cabin on departure and stay inside mid-trip!
+	for (int32 s = 0; s < 11 && Lift->GetPhase() == EOutpostLiftPhase::WaitingAtBottom; ++s)
 	{
 		T += 1.0;
 		Lift->StepLift(T, 1.0f);
@@ -234,12 +236,14 @@ bool FOutpostLiftSoloStragglersCompanionsAndRecoveryTest::RunTest(const FString&
 	TestTrue(TEXT("Companion was automatically boarded into cabin before departure"),
 		OutpostLiftRules::IsPointInsideCabin(Lift->GetActorLocation(), Companion->GetActorLocation()));
 
-	// 3. Advance mid-trip (8s): verify doors STAY closed mid-trip!
+	// 3. Advance mid-trip (8s): verify doors STAY closed and boarded companion rides along inside the moving cabin!
 	T += 8.0;
 	Lift->StepLift(T, 8.0f);
 	TestEqual(TEXT("Still MovingUp mid-trip"), static_cast<uint8>(Lift->GetPhase()), static_cast<uint8>(EOutpostLiftPhase::MovingUp));
 	TestFalse(TEXT("Bottom doors remain closed mid-trip"), Lift->AreBottomDoorsOpen());
 	TestFalse(TEXT("Top doors remain closed mid-trip"), Lift->AreTopDoorsOpen());
+	TestTrue(TEXT("Boarded companion stays inside cabin mid-trip"),
+		OutpostLiftRules::IsPointInsideCabin(Lift->GetActorLocation(), Companion->GetActorLocation()));
 
 	// 4. Arrive at top (remaining 8.5s): top doors open, floor zone switches to raum5_porter!
 	T += 8.5;
@@ -441,18 +445,24 @@ bool FOutpostLiftRealWorldRideShaftRecoveryEvictAndPerPlayerTest::RunTest(const 
 		TestTrue(TEXT("nest_sperre gate opened"), NestSperre->IsOpen());
 	}
 
-	// Real ride test: place an AOutpostCharacter onto the cabin floor and advance real WorldWrapper ticks!
+	// Real ride test: possess an AOutpostCharacter with a real PlayerController (so UE's UpdateBasedMovement runs!)
+	// AND place an unpossessed companion inside the cabin so both native based riding and unbased fallback are verified!
 	FActorSpawnParameters Params;
 	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 	const FVector BottomPos = Path[0];
+	APlayerController* RiderPC = World->SpawnActor<APlayerController>(BottomPos, FRotator::ZeroRotator, Params);
 	AOutpostCharacter* Rider = World->SpawnActor<AOutpostCharacter>(BottomPos + FVector(0.f, 0.f, 100.f), FRotator::ZeroRotator, Params);
-	if (TestNotNull(TEXT("Rider AOutpostCharacter spawned"), Rider))
+	ACharacter* UncontrolledCompanion = World->SpawnActor<ACharacter>(BottomPos + FVector(-90.f, 90.f, 100.f), FRotator::ZeroRotator, Params);
+	if (TestNotNull(TEXT("Rider PlayerController spawned"), RiderPC) && TestNotNull(TEXT("Rider AOutpostCharacter spawned"), Rider))
 	{
+		RiderPC->Possess(Rider);
 		// Settle character onto LiftFloor with real physics ticks.
-		for (int32 i = 0; i < 6; ++i)
+		for (int32 i = 0; i < 8; ++i)
 		{
 			WorldWrapper.TickTestWorld(0.05f);
 		}
+		TestEqual(TEXT("Possessed rider is based on LiftFloor before departure"),
+			Rider->GetCharacterMovement()->GetMovementBase(), static_cast<UPrimitiveComponent*>(Lift->GetFloorComponent()));
 		const float StartRiderZ = static_cast<float>(Rider->GetActorLocation().Z);
 		TestTrue(TEXT("StartTripUp succeeds with clear doorway"), Lift->StartTripUp(World->GetTimeSeconds()));
 		TestEqual(TEXT("Lift entered MovingUp"), static_cast<uint8>(Lift->GetPhase()), static_cast<uint8>(EOutpostLiftPhase::MovingUp));
@@ -467,6 +477,13 @@ bool FOutpostLiftRealWorldRideShaftRecoveryEvictAndPerPlayerTest::RunTest(const 
 		TestTrue(
 			FString::Printf(TEXT("Rider rode upward with moving cabin (StartZ=%.0f MidRiderZ=%.0f MidCabinZ=%.0f)"), StartRiderZ, MidRiderZ, MidCabinZ),
 			MidRiderZ > StartRiderZ + 300.f && MidRiderZ >= MidCabinZ - 40.f);
+		if (UncontrolledCompanion)
+		{
+			const float MidCompZ = static_cast<float>(UncontrolledCompanion->GetActorLocation().Z);
+			TestTrue(
+				FString::Printf(TEXT("Unpossessed companion also rode upward without falling through floor (MidCompZ=%.0f MidCabinZ=%.0f)"), MidCompZ, MidCabinZ),
+				MidCompZ >= MidCabinZ - 40.f);
+		}
 
 		// Finish trip to top and verify 8-second AFK idle eviction + automatic return down!
 		for (int32 i = 0; i < 260 && Lift->GetPhase() == EOutpostLiftPhase::MovingUp; ++i)

@@ -1,10 +1,12 @@
 #include "OutpostLift.h"
 
+#include "Components/CapsuleComponent.h"
 #include "Components/PrimitiveComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/Character.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/GameStateBase.h"
 #include "GameFramework/Pawn.h"
 #include "HAL/IConsoleManager.h"
@@ -531,13 +533,83 @@ void AOutpostLift::ReapplyDoorAndGateStates()
 	}
 }
 
+void AOutpostLift::CarryUnbasedCabinPawns(const FVector& OldCabinPos, const FVector& NewCabinPos)
+{
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return;
+	}
+	const FVector Delta = NewCabinPos - OldCabinPos;
+	if (Delta.IsNearlyZero(0.01f))
+	{
+		return;
+	}
+
+	for (TActorIterator<APawn> It(World); It; ++It)
+	{
+		APawn* Pawn = *It;
+		if (!Pawn || Pawn->IsActorBeingDestroyed() || Pawn->GetLocalRole() == ROLE_SimulatedProxy)
+		{
+			continue;
+		}
+		// Never touch pawns belonging to another group when this lift ignores them.
+		if (FloorComponent && FloorComponent->GetMoveIgnoreActors().Contains(Pawn))
+		{
+			continue;
+		}
+		const FVector PawnLoc = Pawn->GetActorLocation();
+		if (!OutpostLiftRules::IsPointInsideCabin(OldCabinPos, PawnLoc))
+		{
+			continue;
+		}
+
+		const ACharacter* Char = Cast<ACharacter>(Pawn);
+		const UCharacterMovementComponent* CMC = Char ? Char->GetCharacterMovement() : nullptr;
+		const float HalfHeight = (Char && Char->GetCapsuleComponent())
+			? Char->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()
+			: 92.f;
+
+		// Controlled characters standing on LiftFloor are carried natively by UCharacterMovementComponent::UpdateBasedMovement.
+		const bool bNativeBasedRide = CMC != nullptr
+			&& CMC->IsMovingOnGround()
+			&& CMC->GetMovementBase() == FloorComponent
+			&& (Char->GetController() != nullptr || CMC->bRunPhysicsWithNoController);
+
+		if (bNativeBasedRide)
+		{
+			// Safety guard only: if fast upward cabin motion ever encroaches past the feet before CMC ticks, lift above floor.
+			const float MinSafeZ = NewCabinPos.Z + HalfHeight + 1.f;
+			if (PawnLoc.Z + Delta.Z < MinSafeZ - 4.f)
+			{
+				FVector Clamped = PawnLoc;
+				Clamped.Z = MinSafeZ;
+				Pawn->SetActorLocation(Clamped, false, nullptr, ETeleportType::None);
+			}
+			continue;
+		}
+
+		// Carry jumping riders, temporarily unpossessed players, and non-controller companions smoothly with the cabin
+		// so fast upward travel (+414 cm/s Z) never passes through their feet or drops them into the shaft.
+		FVector CarriedLoc = PawnLoc + Delta;
+		const float MinFloorZ = NewCabinPos.Z + HalfHeight + 2.f;
+		if (CarriedLoc.Z < MinFloorZ)
+		{
+			CarriedLoc.Z = MinFloorZ;
+		}
+		Pawn->SetActorLocation(CarriedLoc, false, nullptr, ETeleportType::None);
+	}
+}
+
 void AOutpostLift::ApplyStateAtTime(double ServerTime)
 {
+	const FVector OldPos = GetActorLocation();
 	const FVector TargetPos = GetCabinLocationAtServerTime(ServerTime);
 	// ETeleportType::None preserves velocity/delta continuity so UE's UpdateBasedMovement carries characters smoothly without jitter.
-	if (!GetActorLocation().Equals(TargetPos, 0.05f))
+	if (!OldPos.Equals(TargetPos, 0.05f))
 	{
 		SetActorLocation(TargetPos, false, nullptr, ETeleportType::None);
+		CarryUnbasedCabinPawns(OldPos, TargetPos);
 	}
 
 	bool bBottomOpen = false, bTopOpen = false;

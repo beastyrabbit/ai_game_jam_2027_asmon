@@ -169,6 +169,8 @@ private:
 
 	void BuildCabinGeometry(const TMap<FName, TArray<TObjectPtr<UStaticMeshComponent>>>* GrayboxZoneMeshes);
 	void ApplyStateAtTime(double ServerTime);
+	/** Keeps jumping, unpossessed or non-controller pawns inside the moving cabin without double-moving based riders. */
+	void CarryUnbasedCabinPawns(const FVector& OldCabinPos, const FVector& NewCabinPos);
 	void ApplyDoorStates(bool bBottomOpen, bool bTopOpen);
 	void UpdateFloorZoneTag(FName NewZone);
 	void BoardCompanionsIntoCabin();
