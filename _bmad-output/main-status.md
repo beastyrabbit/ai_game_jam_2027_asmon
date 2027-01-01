@@ -60,6 +60,7 @@ Stand 2027-01-01 18:43 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | 3D-Modelle | `modelle/` auf Branch `jam/modelle` | **Rüstungsteile lassen sich wechseln**: Grundkörper mit 01 und 05, alle 243 Mischungen geprüft, Commit 6f23a2a. Viel zu groß für 36 Rüstungen, wird jetzt verkleinert. Danach Härtetest mit Leicht und Schwer. Zehn Waffenentwürfe liegen beim User |
 | 3D-Welt | `welt-modelle/einbau.md` auf Branch `jam/welt` | **Der ganze Kern ist gebaut und für den Einbau beschrieben**, Commit 3a31fdb. Aussehen liegt beim User. Pause bis zum Importtest in Unreal |
 | Unreal-Funktionen nutzen | `technik/unreal-funktionen.md`, `technik/unreal-anleitungen.md` | fertig: Entscheidung je Funktion, Lizenzen, elf Aufträge U1 bis U11, Anleitungen aus 37 Videos |
+| Quests und Dialoge programmieren | Branch `jam/quests` | gestartet mit Gemini Neon, Auftrag Q1: der Kern von H1 bis H9 mit großer Welle, Dialogen und Ende |
 | Menüs programmieren | Branch `jam/menue` | gestartet mit Gemini Neon, Auftrag I3: Hauptmenü, Escape-Menü, Einstellungen, Mitwirkende |
 | Programmierung | Branch `jam/spiel` | Die ganze Kernkarte läuft, alle 8 Tests bestanden (4849881). Kampf-Interface, Karte, Lasttest, Importwerkzeug und Schleichen geschrieben, Commit 1c88eb6, **nicht kompiliert**, wird gegengelesen. Jetzt W1: echte Welt statt grauer Klötze laden |
 
@@ -90,6 +91,8 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | Gegnerverhalten und Waffen, Aufträge 4 und 6 | Schießraum gefällt dem User | wartet auf den Schießraum |
 | Lebendige Welt: Bulldozer, Arbeitsszenen, Patrouillen | Räume und Schießen stimmen, KI-Begleiter für Patrouillen | geplant in `spieldetails/lebendige-welt.md` |
 | Interface in Unreal: "Linie", Karte, Menüs, danach Tasche und Figur | Entwürfe bestätigt, Engine gebaut | "Linie" und Karte geschrieben, Test wartet auf den Bau-PC. **Menüs (I3) laufen** in einem eigenen Thread. Tasche und Figur nach dem Ende der Runde mit dem User |
+| Q1: Quests, Dialoge, große Welle | Story fertig, Kernkarte läuft | **läuft**. The Porter und Brutmutter vorerst als zäher Ersatzgegner |
+| `jam/quests` und `jam/menue` mit `jam/spiel` zusammenführen und kompilieren | Q1 und I3 fertig, Gegenprüfung, Bau-PC frei | danach, bei der Programmierung |
 | W1: echte Welt und Pflanzen laden | `welt-modelle/einbau.md`, `pflanzen/README.md`, Importwerkzeug | **läuft** ohne Bau-PC. Danach Abläufe: Luke, Bulldozer, Uhr, Bodenbruch, Aufzug |
 | Kartenbilder aus der fertigen Welt neu aufnehmen, dazu Galerie und Wendelschacht | Kern in Unreal mit echten Modellen | später, bis dahin gelten die Bilder des Rohbaus |
 | Texte auf Deutsch, danach weitere Sprachen | Texte des Kerns haben sich im Spiel bewährt | später. 17 Sprachen, Prüfung durch Menschen nötig |
