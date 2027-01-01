@@ -203,15 +203,15 @@ bool FOutpostCharacterReloadAmmoSensitivityAndMeleeRulesTest::RunTest(const FStr
 		AOutpostCharacter::IsServerReloadInsertAllowed(true, true, 0, 0, 0, 11.10, 10.0, 2.0f, 0.65f));
 
 	// 2. Pistol magazine consistency: items.json pistole MUST have 12 rounds (matching weapons.json service_pistol).
-	FOutpostItemDatabaseData ItemDb;
+	UOutpostItemDatabase* ItemDb = NewObject<UOutpostItemDatabase>();
 	FString DbErr;
 	const FString ItemsPath = FPaths::ProjectContentDir() / TEXT("Data") / TEXT("items.json");
-	if (TestTrue(TEXT("items.json loads cleanly"), OutpostItemRules::LoadDatabaseFromFile(ItemsPath, ItemDb, &DbErr)))
+	if (TestTrue(TEXT("items.json loads cleanly"), ItemDb && ItemDb->LoadFromFile(ItemsPath, &DbErr)))
 	{
-		const FOutpostItemDef* PistolDef = ItemDb.DefsById.Find(FName(TEXT("pistole")));
+		const FOutpostItemDef* PistolDef = ItemDb->FindItem(FName(TEXT("pistole")));
 		if (TestNotNull(TEXT("pistole exists in items.json"), PistolDef))
 		{
-			const float* MagPtr = PistolDef->BaseStats.Find(TEXT("mag"));
+			const float* MagPtr = PistolDef->BaseStats.Find(FName(TEXT("mag")));
 			TestTrue(TEXT("items.json pistole mag == 12"), MagPtr && FMath::RoundToInt(*MagPtr) == 12);
 		}
 	}
