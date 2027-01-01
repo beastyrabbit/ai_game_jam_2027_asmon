@@ -647,12 +647,16 @@ public:
 	/** Fires on server updates and client OnRep_PlayerSummaries so HUD/Questbook/Minimap/Map refresh immediately. */
 	FOnOutpostQuestStateChanged& OnQuestStateChanged() { return QuestStateChangedEvent; }
 
+	/** Re-applies local player's personal quest dialog & notifies UI listeners (called on OnRep_PlayerSummaries and OnRep_OwnerPlayerId). */
+	void RefreshLocalClientState();
+
 protected:
 	virtual void BeginPlay() override;
 
 private:
 	void ApplyLightStateLocally();
 	void ApplyDialogStateLocally();
+	void ApplyLocalPlayerDialogFromSummaries();
 
 	UFUNCTION()
 	void OnRep_LightState();
@@ -954,7 +958,7 @@ private:
 	void CompleteObjective(FPlayerProgress& Progress, FActiveQuestInstance& Instance, const FOutpostQuestDef& Def, int32 ObjIndex, bool bExecuteEffects);
 	void TryCompleteQuest(FPlayerProgress& Progress, int32 ActiveQuestIndex, bool bExecuteEffects);
 	void CollectPartyMembers(const FString& SourcePlayerKey, TArray<FPlayerProgress*>& OutMembers);
-	void CollectEligiblePartyMembers(const FString& SourcePlayerKey, FName RequiredQuestId, bool bAllowCompleted, TArray<FPlayerProgress*>& OutMembers);
+	void CollectEligiblePartyMembers(const FString& SourcePlayerKey, FName RequiredQuestId, bool bAllowCompleted, TArray<FPlayerProgress*>& OutMembers, FName RequiredObjectiveId = NAME_None);
 
 	void ExecuteEffects(const TArray<FOutpostQuestEffectDef>& Effects, const FString& ContextPlayerKey, FName ContextQuestId = NAME_None, FName ContextObjectiveId = NAME_None);
 	void ExecuteSingleEffect(const FOutpostQuestEffectDef& Effect, const FString& ContextPlayerKey, FName ContextQuestId = NAME_None, FName ContextObjectiveId = NAME_None);

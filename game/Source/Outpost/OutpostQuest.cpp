@@ -1475,7 +1475,60 @@ void AOutpostQuestState::SetPlayerSummaries(const TArray<FOutpostReplicatedQuest
 
 void AOutpostQuestState::OnRep_PlayerSummaries()
 {
+	RefreshLocalClientState();
+}
+
+void AOutpostQuestState::RefreshLocalClientState()
+{
+	if (HasActorBegunPlay() || (GetWorld() && GetWorld()->GetNetMode() == NM_Client))
+	{
+		ApplyLocalPlayerDialogFromSummaries();
+	}
 	QuestStateChangedEvent.Broadcast();
+}
+
+void AOutpostQuestState::ApplyLocalPlayerDialogFromSummaries()
+{
+	UWorld* World = GetWorld();
+	UOutpostDialogSubsystem* Dialog = World ? UOutpostDialogSubsystem::Find(World) : nullptr;
+	if (!World || !Dialog)
+	{
+		return;
+	}
+	// Resolve strictly the LOCAL controller's own player key; never fall back to another player's summary!
+	const APlayerController* LocalPC = World->GetFirstPlayerController();
+	if (!LocalPC || !LocalPC->IsLocalController())
+	{
+		return;
+	}
+	const FString LocalKey = UOutpostQuestSubsystem::ResolvePlayerKey(LocalPC);
+	if (LocalKey.IsEmpty())
+	{
+		return;
+	}
+	const FOutpostReplicatedQuestSummary* MySummary = FindPlayerSummary(LocalKey);
+	if (!MySummary)
+	{
+		return;
+	}
+	const FOutpostReplicatedDialogState& Personal = MySummary->ActiveDialog;
+	if (!Personal.LineId.IsNone() && Personal.Serial != 0)
+	{
+		Dialog->ApplyReplicatedDialog(
+			Personal.LineId,
+			Personal.Speaker,
+			Personal.TextEn,
+			Personal.TextDe,
+			Personal.Priority,
+			Personal.bRadio,
+			Personal.DurationSeconds,
+			Personal.ServerEndTimeSeconds,
+			Personal.Serial);
+	}
+	else if (World->GetNetMode() == NM_Client)
+	{
+		Dialog->ClearReplicatedPersonalDialog();
+	}
 }
 
 const FOutpostReplicatedQuestSummary* AOutpostQuestState::FindPlayerSummary(const FString& PlayerKey) const
@@ -1546,6 +1599,13 @@ void AOutpostQuestState::ApplyLightStateLocally()
 
 void AOutpostQuestState::ApplyDialogStateLocally()
 {
+	const UWorld* World = GetWorld();
+	// On multiplayer clients, the global DialogState channel carries ONLY shared combat callouts (Priority <= 25);
+	// personal quest/story lines arrive strictly through the local player's own PlayerSummary.ActiveDialog!
+	if (World && World->GetNetMode() == NM_Client && DialogState.Priority > OutpostDialogRules::PriorityCallout)
+	{
+		return;
+	}
 	if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this))
 	{
 		Dialog->ApplyReplicatedDialog(
@@ -2991,9 +3051,10 @@ void UOutpostQuestSubsystem::CollectPartyMembers(const FString& SourcePlayerKey,
 	}
 }
 
-void UOutpostQuestSubsystem::CollectEligiblePartyMembers(const FString& SourcePlayerKey, FName RequiredQuestId, bool bAllowCompleted, TArray<FPlayerProgress*>& OutMembers)
+void UOutpostQuestSubsystem::CollectEligiblePartyMembers(const FString& SourcePlayerKey, FName RequiredQuestId, bool bAllowCompleted, TArray<FPlayerProgress*>& OutMembers, FName RequiredObjectiveId)
 {
 	OutMembers.Reset();
+	const UOutpostQuestData* Data = UOutpostQuestData::Find(this);
 	TArray<FPlayerProgress*> Party;
 	CollectPartyMembers(SourcePlayerKey, Party);
 	for (FPlayerProgress* Member : Party)
@@ -3004,13 +3065,38 @@ void UOutpostQuestSubsystem::CollectEligiblePartyMembers(const FString& SourcePl
 			OutMembers.Add(Member);
 			continue;
 		}
-		const bool bHasActive = Member->ActiveQuests.ContainsByPredicate(
+		const FActiveQuestInstance* ActiveInst = Member->ActiveQuests.FindByPredicate(
 			[RequiredQuestId](const FActiveQuestInstance& I) { return I.QuestId == RequiredQuestId; });
 		const bool bHasDone = bAllowCompleted && Member->CompletedQuests.Contains(RequiredQuestId);
-		if (bHasActive || bHasDone)
+		if (bHasDone)
 		{
 			OutMembers.Add(Member);
+			continue;
 		}
+		if (!ActiveInst)
+		{
+			continue;
+		}
+		// Review b69f198 Finding 8: when scoped to a specific objective (e.g. h7_take_patience), do NOT grant tags/items
+		// to a teammate still stuck on an earlier objective (e.g. h7_hold_gate) — only if that objective is actionable or completed for them.
+		if (!RequiredObjectiveId.IsNone() && Data && Data->IsLoaded())
+		{
+			if (const FOutpostQuestDef* QDef = Data->FindQuest(RequiredQuestId))
+			{
+				const int32 TargetObjIdx = QDef->Objectives.IndexOfByPredicate(
+					[RequiredObjectiveId](const FOutpostQuestObjectiveDef& O) { return O.Id == RequiredObjectiveId; });
+				if (TargetObjIdx != INDEX_NONE && ActiveInst->Objectives.IsValidIndex(TargetObjIdx))
+				{
+					const bool bObjDone = ActiveInst->Objectives[TargetObjIdx].bCompleted;
+					const bool bObjReady = ArePriorObjectivesComplete(*ActiveInst, *QDef, TargetObjIdx);
+					if (!bObjDone && !bObjReady)
+					{
+						continue;
+					}
+				}
+			}
+		}
+		OutMembers.Add(Member);
 	}
 }
 
@@ -3603,9 +3689,9 @@ void UOutpostQuestSubsystem::ExecuteSingleEffect(const FOutpostQuestEffectDef& E
 		if (!Effect.Target.IsEmpty())
 		{
 			const FGameplayTag Tag = UGameplayTagsManager::Get().AddNativeGameplayTag(FName(*Effect.Target), TEXT("Player tag"));
-			// Finding 9: grant player tags (e.g. Player.Weapon.Patience) ONLY to party members on the matching quest.
+			// Finding 9 & b69f198 Finding 8: grant player tags (e.g. Player.Weapon.Patience) ONLY to party members who have reached this objective.
 			TArray<FPlayerProgress*> Eligible;
-			CollectEligiblePartyMembers(ContextPlayerKey, ContextQuestId, true, Eligible);
+			CollectEligiblePartyMembers(ContextPlayerKey, ContextQuestId, true, Eligible, ContextObjectiveId);
 			for (FPlayerProgress* Member : Eligible)
 			{
 				Member->PlayerTags.AddTag(Tag);
@@ -3621,7 +3707,7 @@ void UOutpostQuestSubsystem::ExecuteSingleEffect(const FOutpostQuestEffectDef& E
 		{
 			const FName GrantKey = MakeGrantItemKey(ContextQuestId, ContextObjectiveId, Effect);
 			TArray<FPlayerProgress*> Eligible;
-			CollectEligiblePartyMembers(ContextPlayerKey, ContextQuestId, true, Eligible);
+			CollectEligiblePartyMembers(ContextPlayerKey, ContextQuestId, true, Eligible, ContextObjectiveId);
 			for (FPlayerProgress* Member : Eligible)
 			{
 				GrantQuestItemEffectForPlayer(Member->PlayerKey, Effect, GrantKey);
@@ -4683,6 +4769,41 @@ void UOutpostQuestSubsystem::ResumeWave(FName WaveId, int32 NextStageIndex)
 	{
 		return;
 	}
+	// Review b69f198 Finding 8: if another connected player is still actively holding an earlier wave stage
+	// (e.g. holding the gate in Stage 0/1 while a teammate takes Patience), do NOT abort their running stage!
+	// Record bResumedInAttempt so once the current stage finishes it transitions straight into NextStageIndex without pausing.
+	if (!ActiveWave.bWaitingForResume && ActiveWave.StageIndex < NextStageIndex)
+	{
+		bool bAnotherPlayerOnEarlierStage = false;
+		for (const TPair<FString, FPlayerProgress>& Pair : PlayersByKey)
+		{
+			if (!Pair.Value.bConnected) continue;
+			for (const FActiveQuestInstance& Inst : Pair.Value.ActiveQuests)
+			{
+				const FOutpostQuestDef* QDef = Data->FindQuest(Inst.QuestId);
+				if (!QDef) continue;
+				TArray<int32> Actionable;
+				GetCurrentActionableObjectiveIndices(Inst, *QDef, Actionable);
+				for (int32 ObjIdx : Actionable)
+				{
+					const FOutpostQuestObjectiveDef& Obj = QDef->Objectives[ObjIdx];
+					if (Obj.WaveId == WaveId && Obj.WaveStageIndex != INDEX_NONE && Obj.WaveStageIndex < NextStageIndex)
+					{
+						bAnotherPlayerOnEarlierStage = true;
+						break;
+					}
+				}
+				if (bAnotherPlayerOnEarlierStage) break;
+			}
+			if (bAnotherPlayerOnEarlierStage) break;
+		}
+		if (bAnotherPlayerOnEarlierStage)
+		{
+			ActiveWave.bResumedInAttempt = true;
+			bStateDirty = true;
+			return;
+		}
+	}
 	ActiveWave.bResumedInAttempt = true;
 	ActiveWave.bWaitingForResume = false;
 	BeginWaveStage(*Config, NextStageIndex);
@@ -4792,7 +4913,9 @@ void UOutpostQuestSubsystem::CompleteWaveStageObjectives(FName WaveId, int32 Com
 			for (int32 ObjIdx : Actionable)
 			{
 				const FOutpostQuestObjectiveDef& ObjDef = Def->Objectives[ObjIdx];
-				if (ObjDef.WaveId == WaveId && ObjDef.WaveStageIndex == CompletedStageIndex)
+				// Review b69f198 Finding 8: completing a later wave stage also satisfies any open earlier stage of the same wave
+				// so a co-op teammate who held the gate never stalls when another player already advanced to the next stage.
+				if (ObjDef.WaveId == WaveId && ObjDef.WaveStageIndex != INDEX_NONE && ObjDef.WaveStageIndex <= CompletedStageIndex)
 				{
 					Inst.Objectives[ObjIdx].Count = ObjDef.RequiredCount;
 					CompleteObjective(Progress, Inst, *Def, ObjIdx, true);
@@ -5025,7 +5148,7 @@ void UOutpostQuestSubsystem::TickWave(float DeltaSeconds)
 		ExecuteEffects(Stage.OnCompleteEffects, GetPrimaryPlayerKeyInWorld(GetWorld()));
 		CompleteWaveStageObjectives(ActiveWave.WaveId, FinishedStage);
 
-		if (Stage.bPauseAfterStage && !ShouldSkipWavePause(*Config))
+		if (Stage.bPauseAfterStage && !ShouldSkipWavePause(*Config) && !ActiveWave.bResumedInAttempt)
 		{
 			ActiveWave.bWaitingForResume = true;
 			UE_LOG(LogTemp, Display, TEXT("outpost.Wave '%s': stage %d complete, waiting for resume_wave"),

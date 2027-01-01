@@ -405,6 +405,7 @@ private:
 	UFUNCTION() void OnRep_ReplicatedEquip();
 	UFUNCTION() void OnRep_ReplicatedLoot();
 	UFUNCTION() void OnRep_TransactionSeq();
+	UFUNCTION() void OnRep_OwnerPlayerId();
 
 	bool HasServerAuthority() const;
 	bool UsePerPlayerServerStorage() const;
@@ -472,6 +473,8 @@ private:
 	UPROPERTY(ReplicatedUsing=OnRep_TransactionSeq)
 	uint32 TransactionSeq = 0;
 
+	/** Replicated strictly to the owning client (COND_OwnerOnly) so clients resolve their own quest/ending/dialog identity. */
+	UPROPERTY(ReplicatedUsing=OnRep_OwnerPlayerId)
 	FString OwnerPlayerId;
 	int64 NextInstanceId = 1;
 	int64 NextLootId = 1;

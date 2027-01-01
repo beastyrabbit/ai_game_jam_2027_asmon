@@ -1205,12 +1205,6 @@ bool FOutpostPlaytestBot::QueryActiveQuestSummary(UWorld* World, const FString& 
 			OutSummary = *Rep;
 			return true;
 		}
-		// Fallback on remote client before PlayerKey matches 1:1 (e.g. single summary present)
-		if (State->GetPlayerSummaries().Num() == 1)
-		{
-			OutSummary = State->GetPlayerSummaries()[0];
-			return true;
-		}
 	}
 	return false;
 }

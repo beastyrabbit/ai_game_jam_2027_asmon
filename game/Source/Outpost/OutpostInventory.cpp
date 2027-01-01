@@ -12,6 +12,7 @@
 #include "Net/UnrealNetwork.h"
 #include "OutpostCharacter.h"
 #include "OutpostHud.h"
+#include "OutpostQuest.h"
 #include "OutpostSave.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -320,6 +321,7 @@ void UOutpostInventoryComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProp
 	DOREPLIFETIME_CONDITION(UOutpostInventoryComponent, ReplicatedLoot, COND_OwnerOnly);
 	DOREPLIFETIME_CONDITION(UOutpostInventoryComponent, bInCombat, COND_OwnerOnly);
 	DOREPLIFETIME_CONDITION(UOutpostInventoryComponent, TransactionSeq, COND_OwnerOnly);
+	DOREPLIFETIME_CONDITION(UOutpostInventoryComponent, OwnerPlayerId, COND_OwnerOnly);
 }
 
 void UOutpostInventoryComponent::BeginPlay()
@@ -467,6 +469,18 @@ void UOutpostInventoryComponent::OnRep_TransactionSeq()
 	else if (!HasServerAuthority())
 	{
 		InventoryChangedEvent.Broadcast(TransactionSeq);
+	}
+}
+
+void UOutpostInventoryComponent::OnRep_OwnerPlayerId()
+{
+	if (!HasServerAuthority())
+	{
+		InventoryChangedEvent.Broadcast(TransactionSeq);
+		if (AOutpostQuestState* QuestState = AOutpostQuestState::Find(GetWorld()))
+		{
+			QuestState->RefreshLocalClientState();
+		}
 	}
 }
 
@@ -667,11 +681,13 @@ void UOutpostInventoryComponent::SyncClientMirrorFromServerForTests(const UOutpo
 	ActiveWeaponSet = ServerSource.ActiveWeaponSet;
 	bInCombat = ServerSource.bInCombat;
 	TransactionSeq = ServerSource.TransactionSeq;
+	OwnerPlayerId = ServerSource.OwnerPlayerId;
 	ReplicatedBag.Items = ServerSource.ReplicatedBag.Items;
 	ReplicatedEquip.Items = ServerSource.ReplicatedEquip.Items;
 	ReplicatedLoot.Items = ServerSource.ReplicatedLoot.Items;
 	OnFastArrayReplicated();
 	OnRep_TransactionSeq();
+	OnRep_OwnerPlayerId();
 }
 
 const FOutpostItemInstance* UOutpostInventoryComponent::FindItemById(int64 InstanceId, EOutpostEquipSlot* OutEquipSlot) const
@@ -1972,6 +1988,10 @@ bool UOutpostInventoryComponent::LoadFromProfile()
 void UOutpostInventoryComponent::InitializeLoadout(const FString& InOwnerPlayerId, bool bLoadFromSaveSubsystem)
 {
 	OwnerPlayerId = InOwnerPlayerId;
+	if (AActor* OwnerActor = GetOwner(); OwnerActor && HasServerAuthority())
+	{
+		OwnerActor->ForceNetUpdate();
+	}
 	// Enable disk persistence ONLY when explicitly bound to either NM_Standalone or a unique authenticated server player hash!
 	const bool bIsPerPlayerServer = UsePerPlayerServerStorage();
 	bPersistenceEnabled = bLoadFromSaveSubsystem && (!bIsPerPlayerServer || HasUniqueServerIdentity());

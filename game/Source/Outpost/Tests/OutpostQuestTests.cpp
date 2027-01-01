@@ -1862,4 +1862,128 @@ bool FOutpostQuestReviewRound3Test::RunTest(const FString&)
 	return !HasAnyErrors();
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostQuestCoopIdentityWaveAndPersonalDialogTest,
+	"Outpost.Quest.CoopIdentityWaveAndPersonalDialog",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostQuestCoopIdentityWaveAndPersonalDialogTest::RunTest(const FString& Parameters)
+{
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create test Game world for Co-op review B tests"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		return false;
+	}
+	UWorld* World = WorldWrapper.GetTestWorld();
+	WorldWrapper.BeginPlayInTestWorld();
+	WorldWrapper.TickTestWorld(0.05f);
+
+	UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World);
+	UOutpostDialogSubsystem* DialogSys = UOutpostDialogSubsystem::Find(World);
+	if (!TestNotNull(TEXT("QuestSys"), QuestSys) || !TestNotNull(TEXT("DialogSys"), DialogSys))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	QuestSys->SetAutoSaveEnabled(false);
+
+	// 1. Finding 7: OwnerPlayerId replicates (COND_OwnerOnly) so client mirror resolves its own identity & summary (no foreign fallback).
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AOutpostPlayerState* ServerPS = World->SpawnActor<AOutpostPlayerState>(AOutpostPlayerState::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, SpawnParams);
+	AOutpostPlayerState* ClientPS = World->SpawnActor<AOutpostPlayerState>(AOutpostPlayerState::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, SpawnParams);
+	if (TestNotNull(TEXT("ServerPS"), ServerPS) && TestNotNull(TEXT("ClientPS"), ClientPS))
+	{
+		const FString AuthHash = TEXT("fedcba9876543210fedcba9876543210fedcba98");
+		UOutpostInventoryComponent* ServerInv = ServerPS->GetInventory();
+		UOutpostInventoryComponent* ClientInv = ClientPS->GetInventory();
+		if (TestNotNull(TEXT("ServerInv"), ServerInv) && TestNotNull(TEXT("ClientInv"), ClientInv))
+		{
+			ServerInv->InitializeLoadout(AuthHash, false);
+			ClientInv->SetSimulateRemoteClientForTests(true, ServerInv);
+			ClientInv->SyncClientMirrorFromServerForTests(*ServerInv);
+			TestEqual(TEXT("Replicated OwnerPlayerId matches server authenticated hash on client"),
+				ClientInv->GetOwnerPlayerId(), AuthHash);
+		}
+		ClientPS->Destroy();
+		ServerPS->Destroy();
+	}
+
+	// 2. Finding 8: H7 in co-op does NOT stall when PlayerA takes Patience while PlayerB is still holding the gate!
+	QuestSys->ResetAllProgress();
+	DialogSys->ResetDialogState();
+	const FString KeyA = TEXT("CoopPlayerA");
+	const FString KeyB = TEXT("CoopPlayerB");
+	TestTrue(TEXT("Jump CoopPlayerA to h7_great_wave"), QuestSys->JumpToQuest(TEXT("h7_great_wave"), KeyA, false));
+	QuestSys->RegisterOrRestorePlayer(KeyB, 1);
+	QuestSys->SetPlayerParty(KeyA, 1);
+	QuestSys->SetPlayerParty(KeyB, 1);
+
+	// Put PlayerB onto h7_great_wave (still on objective 0: h7_hold_gate) while PlayerA advances to h7_take_patience.
+	FOutpostPlayerQuestSaveData BaseH7Save;
+	TestTrue(TEXT("Export fresh H7 state for PlayerB"), QuestSys->ExportPlayerQuestSave(KeyA, BaseH7Save));
+	BaseH7Save.PlayerKey = KeyB;
+	TestTrue(TEXT("Import fresh H7 state for PlayerB (still at h7_hold_gate)"), QuestSys->ImportPlayerQuestSave(BaseH7Save, false));
+
+	// PlayerA completes h7_hold_gate so A is now at h7_take_patience while B is STILL at h7_hold_gate.
+	TestTrue(TEXT("PlayerA completes h7_hold_gate"), QuestSys->CompleteCurrentObjectiveForPlayer(KeyA));
+	FOutpostReplicatedQuestSummary SumA, SumB;
+	TestTrue(TEXT("Summary A exists"), QuestSys->GetPlayerSummary(KeyA, SumA));
+	TestTrue(TEXT("Summary B exists"), QuestSys->GetPlayerSummary(KeyB, SumB));
+	TestEqual(TEXT("PlayerA is at h7_take_patience"), SumA.PrimaryObjectiveId, FName(TEXT("h7_take_patience")));
+	TestEqual(TEXT("PlayerB is still at h7_hold_gate"), SumB.PrimaryObjectiveId, FName(TEXT("h7_hold_gate")));
+
+	// PlayerA takes Patience while PlayerB is still holding the gate -> must NOT abort Stage 0/1 or prematurely give B Patience tag!
+	TestTrue(TEXT("PlayerA completes h7_take_patience"), QuestSys->CompleteCurrentObjectiveForPlayer(KeyA));
+	const FGameplayTag PatienceTag = FGameplayTag::RequestGameplayTag(FName(TEXT("Player.Weapon.Patience")), false);
+	const FGameplayTagContainer* TagsA = QuestSys->FindPlayerTags(KeyA);
+	const FGameplayTagContainer* TagsB = QuestSys->FindPlayerTags(KeyB);
+	TestTrue(TEXT("PlayerA received Player.Weapon.Patience"), TagsA && TagsA->HasTag(PatienceTag));
+	TestFalse(TEXT("PlayerB (still holding gate) did NOT prematurely receive Patience tag"), TagsB && TagsB->HasTag(PatienceTag));
+	TestTrue(TEXT("Wave did NOT abort earlier stage while PlayerB still holds the gate"),
+		QuestSys->GetWaveState().bActive && QuestSys->GetWaveState().CurrentStageIndex < 2);
+
+	// Now advance and finish Stage 0 and Stage 1 -> PlayerB finishes h7_hold_gate and wave flows directly into Stage 2!
+	for (int32 Guard = 0; Guard < 300 && QuestSys->GetWaveState().bActive && QuestSys->GetWaveState().CurrentStageIndex < 2; ++Guard)
+	{
+		QuestSys->Tick(0.25f);
+		for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
+		{
+			if (It->IsAlive())
+			{
+				It->ApplyHit(0, It->GetMaxHealth() + 100.f, FVector::ForwardVector, 10.f);
+			}
+		}
+	}
+	TestTrue(TEXT("Wave progressed seamlessly into Stage 2 once gate was held"),
+		QuestSys->GetWaveState().bActive && QuestSys->GetWaveState().CurrentStageIndex == 2);
+	TestTrue(TEXT("Summary B updated after gate held"), QuestSys->GetPlayerSummary(KeyB, SumB));
+	TestEqual(TEXT("PlayerB moved cleanly to h7_take_patience (never stuck at h7_hold_gate)"),
+		SumB.PrimaryObjectiveId, FName(TEXT("h7_take_patience")));
+
+	// 3. Finding 9: Personal quest dialog lines replicate to owning player via PlayerSummaries and NEVER leak to other players.
+	QuestSys->ResetAllProgress();
+	DialogSys->ResetDialogState();
+	QuestSys->RegisterOrRestorePlayer(TEXT("DialogOwner"), 0);
+	QuestSys->RegisterOrRestorePlayer(TEXT("DialogBystander"), 0);
+	DialogSys->TriggerDialogForPlayer(TEXT("DialogOwner"), TEXT("Dialog.H1.Rack"));
+	QuestSys->Tick(0.05f);
+
+	const AOutpostQuestState* RepState = AOutpostQuestState::Find(World);
+	if (TestNotNull(TEXT("AOutpostQuestState exists"), RepState))
+	{
+		const FOutpostReplicatedQuestSummary* OwnerSum = RepState->FindPlayerSummary(TEXT("DialogOwner"));
+		const FOutpostReplicatedQuestSummary* BystanderSum = RepState->FindPlayerSummary(TEXT("DialogBystander"));
+		TestTrue(TEXT("DialogOwner summary carries personal quest line H1-05"),
+			OwnerSum && OwnerSum->ActiveDialog.LineId == FName(TEXT("H1-05")) && OwnerSum->ActiveDialog.Serial != 0);
+		TestTrue(TEXT("DialogBystander summary does NOT receive DialogOwner's personal quest line"),
+			BystanderSum && BystanderSum->ActiveDialog.LineId.IsNone());
+		TestTrue(TEXT("Global DialogState does NOT leak personal quest line H1-05"),
+			RepState->GetDialogState().LineId != FName(TEXT("H1-05")));
+	}
+
+	WorldWrapper.DestroyTestWorld(false);
+	return !HasAnyErrors();
+}
+
 #endif
