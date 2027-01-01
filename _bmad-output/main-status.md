@@ -55,10 +55,10 @@ Stand 2027-01-01 18:50 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Concept Art: Figuren und Gegner | `concept-art-figuren/` | 36 Rüstungen vorläufig bestätigt, `varianten/vergleich-v3-1.webp` und `vergleich-v2-2.webp`. 09 Schwer trägt das eigene Heilzeichen "Geflicktes Blatt" statt weißer Kreuze. Hirte mit Wiederbelebungsstab bestätigt. Jetzt Brutmutter, danach Tender Ovid |
 | Concept Art: Titel und Logo | `concept-art-titel/` | **Vorläufig fertig**, vom User bestätigt. Titelbild `relikt-dch.webp`, Schriftzug `titel-marken.png`, Spielsymbol `zeichen-11.png`, Abzeichen `clemency-4.webp`. Reinzeichnung nach den 3D-Modellen |
 | Wissen zu Bild- und Videogeneratoren | nur lokal | **Fertig**, Leitfaden an Concept Art gegeben |
-| 3D-Pflanzen | `pflanzen/` auf Branch `jam/pflanzen` | **80 Baumformen und 60 kleinere fertig**, dazu Schwebewesen, toter Baum, Baumsturz und 572 Platzierungen für den Kern, Commit 3cf786c. Aussehen liegt beim User. Pause bis zum Importtest in Unreal |
+| 3D-Pflanzen | `pflanzen/` auf Branch `jam/pflanzen` | 140 Formen fertig, aber **dem User nicht realistisch genug**. Testmodelle 92c30bd getrennt abgelegt. Jetzt Referenzecke 10 x 10 m mit gescannten Oberflächen |
 | Technik und Engine | `technik/` auf Branch `jam/technik` | Hocken, Liegen und Schleichen laufen im Selbsttest, Commit 8103070. Packt gerade die Testfassung des Schießraums für den User |
 | 3D-Modelle | `modelle/` auf Branch `jam/modelle` | **Rüstungsteile lassen sich wechseln**: Grundkörper mit 01 und 05, alle 243 Mischungen geprüft, Commit 6f23a2a. Viel zu groß für 36 Rüstungen, wird jetzt verkleinert. Danach Härtetest mit Leicht und Schwer. Zehn Waffenentwürfe liegen beim User |
-| 3D-Welt | `welt-modelle/einbau.md` auf Branch `jam/welt` | **Der ganze Kern ist gebaut und für den Einbau beschrieben**, Commit 3a31fdb. Aussehen liegt beim User. Pause bis zum Importtest in Unreal |
+| 3D-Welt | `welt-modelle/einbau.md` auf Branch `jam/welt` | Ganzer Kern gebaut, Commit 3a31fdb, aber **dem User nicht realistisch genug**, besonders die Absperrungen. Jetzt Referenzecke am Landedeck und an der Dachbrüstung |
 | Unreal-Funktionen nutzen | `technik/unreal-funktionen.md`, `technik/unreal-anleitungen.md` | fertig: Entscheidung je Funktion, Lizenzen, elf Aufträge U1 bis U11, Anleitungen aus 37 Videos |
 | Quests und Dialoge programmieren | Branch `jam/quests` | gestartet mit Gemini Neon, Auftrag Q1: der Kern von H1 bis H9 mit großer Welle, Dialogen und Ende |
 | Menüs programmieren | Branch `jam/menue` | gestartet mit Gemini Neon, Auftrag I3: Hauptmenü, Escape-Menü, Einstellungen, Mitwirkende |
@@ -114,6 +114,7 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 - Der User testet künftig auf dem eigenen Linux-Rechner mit Steam und Proton statt auf dem Streaming-PC.
 - Der Bulldozer schiebt den Stamm nach Westen von der Straße weg. Seine Lage in `graybox.json` wird dafür getauscht, die Programmierung übernimmt danach die neue Datei.
 - Kleine Effekte lassen sich fest in Rüstungsteile einbauen und nicht wieder herausnehmen, zum Beispiel Nachtsicht im Helm oder Sprungfedern gegen Fallschaden in den Stiefeln. Die Geräteplätze bleiben zusätzlich. Jedes Teil kann man groß in 3D ansehen und drehen. [User, 2027-01-01]
+- **Grafikqualität:** Modelle auf dem Stand von 2027, viel realistischer und detaillierter als bisher. Nach dem Ja zu den Referenzecken wird auf alles übertragen. [User, 2027-01-01]
 - Innenhof: Raum gefällt dem User. Licht soll klarer werden, die Ringe der Maschine sollen sich langsam drehen. Beides ist beauftragt.
 - Platz: Die Welt braucht nach Schätzung 40 bis 65 MB für Hof, Cult, Nest und Bulldozer, dazu bis zu 20 MB Pflanzen. Geplant sind 120 MB. Echte Werte kommen erst mit dem gepackten Spiel.
 - Große Welle: Übergabe von Patience startet mit der Ankunft am Schrein, das Signal für die Südmauer erst am inneren Südausgang. So kommt niemand zu spät. Annahme bis zum Spieltest.

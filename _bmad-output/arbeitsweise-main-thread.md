@@ -36,6 +36,7 @@ Vorgabe des Users vom 2027-01-01: Ist etwas fertig, beginnt der nächste Schritt
 Vorgaben des Users vom 2027-01-01:
 
 - **Qualität vor Menge bei 3D.** Die Modelle müssen den Detailgrad der gemalten Vorlagen erreichen. Jedes Modell wird in der Nahaufnahme neben der Vorlage geprüft, bevor das nächste beginnt.
+- **Grafik auf dem Stand von 2027.** Der bisherige Stand wirkt auf den User wie ein Spiel aus den 2000ern. Er will deutlich realistischere, viel feiner ausgearbeitete Modelle, auch bei einfachen Dingen wie Absperrungen. Jeder Bereich baut erst eine kleine Referenzecke, bis sie ihn überzeugt, und überträgt das danach.
 - **Die Welt bewegt sich.** Pflanzen, Stoffe, Kapseln und Schwebewesen leben auch ohne den Spieler und reagieren auf ihn.
 - **Zuerst Unreal, dann selbst bauen.** Gibt es ein passendes Werkzeug in Unreal und erlaubt die Lizenz es, wird es benutzt.
 
