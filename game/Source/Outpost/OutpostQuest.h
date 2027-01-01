@@ -49,6 +49,7 @@ enum class EOutpostEffectType : uint8
 	SetCourtyardState,
 	SetSceneSwitch,
 	TriggerEvent,
+	CoreWorldEvent,
 	SpawnEnemies,
 	TriggerDialog,
 	TriggerLight,
@@ -110,6 +111,8 @@ struct FOutpostQuestPartDef
 	EOutpostQuestTargetKind TargetKind = EOutpostQuestTargetKind::Point;
 	float SearchRadiusCm = 0.f;
 	FName MapLayer = FName(TEXT("outside"));
+	/** Optional data-driven K1 core world event fired when this part is collected (e.g. gun_breech). */
+	FName CoreEvent = NAME_None;
 };
 
 struct FOutpostProximityTriggerDef
@@ -139,6 +142,10 @@ struct FOutpostQuestObjectiveDef
 	FString MarkerName;
 	FVector Location = FVector::ZeroVector;
 	float RadiusCm = 500.f;
+	/** Optional fallback interaction point (e.g. clock ladder base fallbackCm while upper walkway is primary). */
+	FVector FallbackLocation = FVector::ZeroVector;
+	float FallbackRadiusCm = 500.f;
+	bool bHasFallbackLocation = false;
 	EOutpostQuestTargetKind TargetKind = EOutpostQuestTargetKind::Point;
 	float SearchRadiusCm = 0.f;
 	FName MapLayer = FName(TEXT("outside"));
@@ -281,6 +288,25 @@ struct FOutpostWaveConfigDef
 	TArray<FOutpostWaveStageDef> Stages;
 };
 
+struct FOutpostSupplyCrateContentDef
+{
+	FName Id = NAME_None;
+	FName ItemId = NAME_None;
+	FName EventName = NAME_None;
+};
+
+/** Data-driven interactive supply crate definition (e.g. supply_0..supply_3 in quests.json; zero hardcoded names in C++). */
+struct FOutpostSupplyCrateDef
+{
+	FName Id = NAME_None;
+	FName OpenEvent = NAME_None;
+	FString LabelEn;
+	FString LabelDe;
+	FVector Location = FVector::ZeroVector;
+	float RadiusCm = 320.f;
+	TArray<FOutpostSupplyCrateContentDef> Contents;
+};
+
 struct FOutpostQuestFile
 {
 	int32 Version = 1;
@@ -288,6 +314,7 @@ struct FOutpostQuestFile
 	TArray<FOutpostQuestGroupDef> Groups;
 	TArray<FOutpostWaveConfigDef> Waves;
 	TArray<FOutpostQuestDef> Quests;
+	TArray<FOutpostSupplyCrateDef> SupplyCrates;
 };
 
 /** One map/minimap/HUD target for a quest step: either an exact point or a search circle, with its map layer from ebenen.json. */
@@ -538,6 +565,8 @@ struct FOutpostPlayerQuestSaveData
 	UPROPERTY() TArray<FString> WorldTagNames;
 	UPROPERTY() TArray<FName> GrantedItemKeys;
 	UPROPERTY() TArray<FName> PendingGrantKeys;
+	UPROPERTY() TArray<FName> AppliedCoreEventNames;
+	UPROPERTY() TArray<FName> ClaimedSupplyCrateIds;
 };
 
 /** Recorded world event trigger (dispatched to AOutpostEvents on server). */
@@ -612,6 +641,8 @@ namespace OutpostQuestRules
 
 DECLARE_MULTICAST_DELEGATE_OneParam(FOnOutpostQuestbookChanged, const FString& /*PlayerKey*/);
 DECLARE_MULTICAST_DELEGATE(FOnOutpostQuestStateChanged);
+/** Fired for every data-driven K1 core world event (bInstant=true on load or late-join restore, false on live trigger). */
+DECLARE_MULTICAST_DELEGATE_TwoParams(FOnOutpostCoreWorldEvent, FName /*EventName*/, bool /*bInstant*/);
 
 /**
  * Replicated world actor holding quest world state, active wave state, lighting, ending and per-player HUD summaries.
@@ -635,6 +666,7 @@ public:
 	void SetEndingState(const FOutpostReplicatedEndingState& InEndingState);
 	void SetDialogState(const FOutpostReplicatedDialogState& InDialogState);
 	void SetPlayerSummaries(const TArray<FOutpostReplicatedQuestSummary>& InSummaries);
+	void SetAppliedCoreEvents(const TArray<FName>& InEvents, bool bInstantReplay = false);
 
 	const FGameplayTagContainer& GetWorldTags() const { return WorldTags; }
 	const FOutpostReplicatedWaveState& GetWaveState() const { return WaveState; }
@@ -644,11 +676,22 @@ public:
 	const TArray<FOutpostReplicatedQuestSummary>& GetPlayerSummaries() const { return PlayerSummaries; }
 	const FOutpostReplicatedQuestSummary* FindPlayerSummary(const FString& PlayerKey) const;
 
+	/** Replicated list of all data-driven K1 core world events applied in this session (ordered, deduplicated). */
+	const TArray<FName>& GetAppliedCoreEvents() const { return AppliedCoreEvents; }
+	bool HasCoreWorldEvent(FName EventName) const { return AppliedCoreEvents.Contains(EventName); }
+
 	/** Fires on server updates and client OnRep_PlayerSummaries so HUD/Questbook/Minimap/Map refresh immediately. */
 	FOnOutpostQuestStateChanged& OnQuestStateChanged() { return QuestStateChangedEvent; }
 
 	/** Re-applies local player's personal quest dialog & notifies UI listeners (called on OnRep_PlayerSummaries and OnRep_OwnerPlayerId). */
 	void RefreshLocalClientState();
+
+	/**
+	 * Small, stable K1 hook for AOutpostScene (Bau & Test):
+	 * - Live trigger on server/clients fires with bInstant=false.
+	 * - Savegame restore and late-join initial replication fire with bInstant=true (apply without playing animation).
+	 */
+	FOnOutpostCoreWorldEvent& OnCoreWorldEvent() { return CoreWorldEventDelegate; }
 
 protected:
 	virtual void BeginPlay() override;
@@ -657,6 +700,7 @@ private:
 	void ApplyLightStateLocally();
 	void ApplyDialogStateLocally();
 	void ApplyLocalPlayerDialogFromSummaries();
+	void DispatchPendingCoreEvents(bool bInstant);
 
 	UFUNCTION()
 	void OnRep_LightState();
@@ -666,6 +710,9 @@ private:
 
 	UFUNCTION()
 	void OnRep_PlayerSummaries();
+
+	UFUNCTION()
+	void OnRep_AppliedCoreEvents();
 
 	UPROPERTY(Replicated)
 	FGameplayTagContainer WorldTags;
@@ -685,10 +732,16 @@ private:
 	UPROPERTY(ReplicatedUsing = OnRep_PlayerSummaries)
 	TArray<FOutpostReplicatedQuestSummary> PlayerSummaries;
 
+	UPROPERTY(ReplicatedUsing = OnRep_AppliedCoreEvents)
+	TArray<FName> AppliedCoreEvents;
+
 	UPROPERTY()
 	TObjectPtr<UPointLightComponent> DynamicEventLight;
 
+	TSet<FName> NotifiedCoreEvents;
+	bool bHasReceivedInitialCoreEvents = false;
 	FOnOutpostQuestStateChanged QuestStateChangedEvent;
+	FOnOutpostCoreWorldEvent CoreWorldEventDelegate;
 };
 
 /** Loads Content/Data/quests.json once per GameInstance and registers GameplayTags. */
@@ -708,10 +761,12 @@ public:
 	const TArray<FOutpostQuestGroupDef>& Groups() const { return QuestFile.Groups; }
 	const TArray<FOutpostQuestDef>& Quests() const { return QuestFile.Quests; }
 	const TArray<FOutpostWaveConfigDef>& Waves() const { return QuestFile.Waves; }
+	const TArray<FOutpostSupplyCrateDef>& SupplyCrates() const { return QuestFile.SupplyCrates; }
 
 	const FOutpostQuestGroupDef* FindGroup(FName GroupId) const;
 	const FOutpostQuestDef* FindQuest(FName QuestId) const;
 	const FOutpostWaveConfigDef* FindWave(FName WaveId) const;
+	const FOutpostSupplyCrateDef* FindSupplyCrate(FName CrateId) const;
 
 	/** Returns the Questbook/tracking entry ID for a quest (GroupId if grouped, otherwise QuestId). */
 	static FName GetEntryIdForQuest(const FOutpostQuestDef& Def) { return !Def.GroupId.IsNone() ? Def.GroupId : Def.Id; }
@@ -727,6 +782,7 @@ private:
 	TMap<FName, int32> GroupIdToIndex;
 	TMap<FName, int32> QuestIdToIndex;
 	TMap<FName, int32> WaveIdToIndex;
+	TMap<FName, int32> SupplyCrateIdToIndex;
 };
 
 /**
@@ -782,6 +838,18 @@ public:
 	/** Called when a player presses Interact (or via outpost.Interact console command). Returns true if it progressed an objective. */
 	bool NotifyPlayerInteract(AOutpostCharacter* Player, FName OptionalInteractTag = NAME_None);
 	bool NotifyPlayerInteractByKey(const FString& PlayerKey, const FVector& Location, FName OptionalInteractTag = NAME_None);
+
+	// --- Auftrag K1: Generic core world events & data-driven supply crates (zero hardcoded event names) ---
+	/** Fires any named core.json event on the server, replicates it to all clients & late joiners, and persists it. Never blocks quests. */
+	bool TriggerCoreWorldEvent(FName EventName, bool bInstant = false);
+	bool HasCoreWorldEvent(FName EventName) const;
+	void GetAppliedCoreWorldEvents(TArray<FName>& OutEvents) const { OutEvents = AppliedCoreWorldEvents; }
+	FOnOutpostCoreWorldEvent& OnCoreWorldEvent() { return CoreWorldEventDelegate; }
+
+	/** Data-driven supply crate queries & server-authoritative 2-step interact (1st opens lid, 2nd grants contents once per player). */
+	bool IsSupplyCrateOpen(FName CrateId) const;
+	bool HasPlayerClaimedSupplyCrate(const FString& PlayerKey, FName CrateId) const;
+	bool TryInteractSupplyCrateForPlayer(const FString& PlayerKey, const FVector& Location, FName OptionalCrateId = NAME_None);
 
 	/** Called by AOutpostGameState::SyncArena right after AOutpostGate::SpawnAllGates finishes so restored world state is applied once. */
 	void OnArenaGatesReady();
@@ -896,6 +964,7 @@ private:
 		TArray<FName> TrackedEntryIds;
 		bool bHasExplicitTrackState = false;
 		FGameplayTagContainer PlayerTags;
+		TSet<FName> ClaimedSupplyCrates;
 		TMap<FName, int32> EarlyKillsByTag;
 		TSet<FName> GrantedItemKeys;
 		TArray<FPendingQuestItemGrant> PendingItemGrants;
@@ -1038,6 +1107,8 @@ private:
 	FOutpostReplicatedLightState ReplicatedLight;
 	FOutpostReplicatedEndingState ReplicatedEnding;
 	TArray<FOutpostTriggeredWorldEvent> TriggeredWorldEvents;
+	TArray<FName> AppliedCoreWorldEvents;
+	FOnOutpostCoreWorldEvent CoreWorldEventDelegate;
 	TArray<TWeakObjectPtr<AOutpostEnemy>> ManagedQuestEnemies;
 	FString PrimarySavedPlayerKey;
 	bool bAutoSaveEnabled = true;

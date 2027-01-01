@@ -117,12 +117,15 @@ bool FOutpostQuestDataValidationTest::RunTest(const FString& Parameters)
 		TestTrue(TEXT("enemies.json defines dedicated shepherd"), bHasShepherd);
 	}
 
-	// Verify H2b clock install target is reachable at ground level (foot of ladder) until climbing exists.
+	// Verify H2b clock install target is back up on the western walkway (ladder exists in a387c79) with ground fallbackCm preserved.
 	if (const FOutpostQuestDef* ClockQuest = QuestFile.Quests.FindByPredicate([](const FOutpostQuestDef& Q) { return Q.Id == TEXT("h2b_clock"); }))
 	{
 		const FOutpostQuestObjectiveDef* SpringObj = ClockQuest->Objectives.FindByPredicate(
 			[](const FOutpostQuestObjectiveDef& O) { return O.Id == TEXT("h2b_clock_spring"); });
-		TestTrue(TEXT("h2b_clock_spring install point is reachable at ground level"), SpringObj && SpringObj->Location.Z <= 150.f);
+		TestTrue(TEXT("h2b_clock_spring primary install point is up on the walkway (>= 5500 cm)"),
+			SpringObj && SpringObj->Location.Z >= 5500.f);
+		TestTrue(TEXT("h2b_clock_spring keeps ground fallbackCm at ladder base"),
+			SpringObj && SpringObj->bHasFallbackLocation && SpringObj->FallbackLocation.Z <= 150.f);
 	}
 
 	// Verify wave player scaling math.
@@ -1989,6 +1992,203 @@ bool FOutpostQuestCoopIdentityWaveAndPersonalDialogTest::RunTest(const FString& 
 	}
 
 	WorldWrapper.DestroyTestWorld(false);
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostQuestK1CoreEventsTest,
+	"Outpost.Quest.K1CoreEventsSupplyCratesAndClock",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostQuestK1CoreEventsTest::RunTest(const FString& Parameters)
+{
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create test Game world for K1 core events"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		return false;
+	}
+	UWorld* World = WorldWrapper.GetTestWorld();
+	const FString TestSaveDir = FPaths::ProjectSavedDir() / TEXT("SaveGames/OutpostQuestK1") / FGuid::NewGuid().ToString(EGuidFormats::Digits);
+	UOutpostSaveSubsystem* SaveSys = UOutpostSaveSubsystem::Find(World);
+	if (SaveSys)
+	{
+		SaveSys->SetStorageDirectoryOverrideForTests(TestSaveDir);
+		SaveSys->DeleteProfile(EOutpostProfileMode::Offline);
+	}
+
+	WorldWrapper.BeginPlayInTestWorld();
+	WorldWrapper.TickTestWorld(0.05f);
+
+	UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World);
+	const UOutpostQuestData* QuestData = UOutpostQuestData::Find(World);
+	if (!TestNotNull(TEXT("QuestSys"), QuestSys) || !TestNotNull(TEXT("QuestData"), QuestData))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		IFileManager::Get().DeleteDirectory(*TestSaveDir, false, true);
+		return false;
+	}
+	QuestSys->SetAutoSaveEnabled(false);
+
+	// 1. Trigger every K1 core event (repairs, speakers, supply_0..3, plus an arbitrary future event proving zero hardcoded list),
+	//    verify delegate receives bInstant=false live, then Save + Fresh Reload -> every event restored with bInstant=true!
+	TArray<TPair<FName, bool>> LiveFired;
+	FDelegateHandle LiveHandle = QuestSys->OnCoreWorldEvent().AddLambda([&LiveFired](FName EvName, bool bInstant)
+	{
+		LiveFired.Add({ EvName, bInstant });
+	});
+
+	const TArray<FName> ExpectedEvents = {
+		FName(TEXT("gun_breech")), FName(TEXT("gun_feed")), FName(TEXT("gun_sight")),
+		FName(TEXT("h2b_gun_parts_install")), FName(TEXT("h2b_gun_defend")),
+		FName(TEXT("h2b_clock_spring")),
+		FName(TEXT("h2b_speaker_north")), FName(TEXT("h2b_speaker_south")), FName(TEXT("h2b_speaker_shrine")),
+		FName(TEXT("supply_0")), FName(TEXT("supply_1")), FName(TEXT("supply_2")), FName(TEXT("supply_3")),
+		FName(TEXT("future_group_arbitrary_event"))
+	};
+
+	const FString PKey = TEXT("local");
+	QuestSys->RegisterOrRestorePlayer(PKey, 0);
+	for (FName Ev : ExpectedEvents)
+	{
+		TestTrue(FString::Printf(TEXT("TriggerCoreWorldEvent('%s') succeeds without blocking"), *Ev.ToString()),
+			QuestSys->TriggerCoreWorldEvent(Ev, false));
+		TestTrue(FString::Printf(TEXT("HasCoreWorldEvent('%s') is true"), *Ev.ToString()),
+			QuestSys->HasCoreWorldEvent(Ev));
+	}
+	TestEqual(TEXT("All 14 events fired live with bInstant=false"), LiveFired.Num(), ExpectedEvents.Num());
+	for (const TPair<FName, bool>& Entry : LiveFired)
+	{
+		TestFalse(FString::Printf(TEXT("Live event '%s' fired with bInstant=false"), *Entry.Key.ToString()), Entry.Value);
+	}
+
+	// Verify late-joiner state on AOutpostQuestState carries all applied events immediately.
+	if (const AOutpostQuestState* RepState = AOutpostQuestState::Find(World))
+	{
+		for (FName Ev : ExpectedEvents)
+		{
+			TestTrue(FString::Printf(TEXT("Replicated QuestState holds '%s' for late joiners"), *Ev.ToString()),
+				RepState->HasCoreWorldEvent(Ev));
+		}
+	}
+
+	// Save -> Reset -> Reload and verify every event restores with bInstant=true (no replay animation)!
+	if (SaveSys)
+	{
+		TestTrue(TEXT("Save K1 core events to disk"), QuestSys->SavePlayerProgressToSaveSubsystem(PKey));
+		QuestSys->ResetAllProgress();
+		for (FName Ev : ExpectedEvents)
+		{
+			TestFalse(FString::Printf(TEXT("ResetAllProgress cleared '%s'"), *Ev.ToString()), QuestSys->HasCoreWorldEvent(Ev));
+		}
+
+		TArray<TPair<FName, bool>> RestoredFired;
+		FDelegateHandle RestoreHandle = QuestSys->OnCoreWorldEvent().AddLambda([&RestoredFired](FName EvName, bool bInstant)
+		{
+			RestoredFired.Add({ EvName, bInstant });
+		});
+		TestTrue(TEXT("Reload profile from disk"), SaveSys->LoadProfile(EOutpostProfileMode::Offline));
+		TestTrue(TEXT("LoadPlayerProgressFromSaveSubsystem restores all K1 core events"),
+			QuestSys->LoadPlayerProgressFromSaveSubsystem(PKey, false));
+		QuestSys->OnCoreWorldEvent().Remove(RestoreHandle);
+
+		for (FName Ev : ExpectedEvents)
+		{
+			TestTrue(FString::Printf(TEXT("Core event '%s' restored after reload"), *Ev.ToString()), QuestSys->HasCoreWorldEvent(Ev));
+			const bool bSawInstant = RestoredFired.ContainsByPredicate([Ev](const TPair<FName, bool>& P) { return P.Key == Ev && P.Value; });
+			TestTrue(FString::Printf(TEXT("Core event '%s' restored with bInstant=true"), *Ev.ToString()), bSawInstant);
+		}
+	}
+	QuestSys->OnCoreWorldEvent().Remove(LiveHandle);
+
+	// 2. Verify clock install triggers BOTH up on the western walkway (3627.7, -1200, 5681) AND via ground fallbackCm (3160, -1200, 0).
+	auto TestClockInstallAt = [&](const FVector& InstallTestPos, const TCHAR* Label)
+	{
+		QuestSys->ResetAllProgress();
+		TestTrue(TEXT("Jump to h2b_clock"), QuestSys->JumpToQuest(TEXT("h2b_clock"), TEXT("ClockTester"), false));
+		// Collect spring first
+		TestTrue(TEXT("Collect clock_spring"), QuestSys->NotifyPlayerInteractByKey(TEXT("ClockTester"), FVector(-2100.f, -11300.f, 196.f), NAME_None));
+		// Install at test position
+		TestTrue(FString::Printf(TEXT("Install clock spring at %s"), Label),
+			QuestSys->NotifyPlayerInteractByKey(TEXT("ClockTester"), InstallTestPos, NAME_None));
+		TestTrue(FString::Printf(TEXT("h2b_clock completed at %s"), Label), QuestSys->IsQuestCompletedForPlayer(TEXT("ClockTester"), TEXT("h2b_clock")));
+		TestTrue(FString::Printf(TEXT("h2b_clock_spring core event fired at %s"), Label), QuestSys->HasCoreWorldEvent(FName(TEXT("h2b_clock_spring"))));
+	};
+	TestClockInstallAt(FVector(3627.7f, -1200.f, 5681.f), TEXT("upper walkway"));
+	TestClockInstallAt(FVector(3160.f, -1200.f, 0.f), TEXT("ground fallbackCm"));
+
+	// 3. Verify supply crates (supply_0..3): 1st interact opens lid ONLY (no claim), 2nd grants contents once per player,
+	//    2nd player also gets one claim on the open crate, repeat claim rejected.
+	QuestSys->ResetAllProgress();
+	QuestSys->RegisterOrRestorePlayer(TEXT("CratePlayerA"), 0);
+	QuestSys->RegisterOrRestorePlayer(TEXT("CratePlayerB"), 0);
+	const FVector Supply0Pos(-3700.f, -6533.3f, 53.5f);
+	TestFalse(TEXT("supply_0 starts closed"), QuestSys->IsSupplyCrateOpen(FName(TEXT("supply_0"))));
+	TestTrue(TEXT("1st E opens supply_0 lid"), QuestSys->NotifyPlayerInteractByKey(TEXT("CratePlayerA"), Supply0Pos, NAME_None));
+	TestTrue(TEXT("supply_0 lid is now open"), QuestSys->IsSupplyCrateOpen(FName(TEXT("supply_0"))));
+	TestFalse(TEXT("Opening lid does NOT grant contents yet"), QuestSys->HasPlayerClaimedSupplyCrate(TEXT("CratePlayerA"), FName(TEXT("supply_0"))));
+	TestTrue(TEXT("2nd E grants supply_0 contents to PlayerA"), QuestSys->NotifyPlayerInteractByKey(TEXT("CratePlayerA"), Supply0Pos, NAME_None));
+	TestTrue(TEXT("PlayerA marked as having claimed supply_0"), QuestSys->HasPlayerClaimedSupplyCrate(TEXT("CratePlayerA"), FName(TEXT("supply_0"))));
+	TestTrue(TEXT("supply_0_Munition core event fired"), QuestSys->HasCoreWorldEvent(FName(TEXT("supply_0_Munition"))));
+	TestTrue(TEXT("supply_0_Verband core event fired"), QuestSys->HasCoreWorldEvent(FName(TEXT("supply_0_Verband"))));
+	TestFalse(TEXT("3rd E by PlayerA rejected (counts once per player)"), QuestSys->NotifyPlayerInteractByKey(TEXT("CratePlayerA"), Supply0Pos, NAME_None));
+	TestTrue(TEXT("PlayerB gets their own one-time claim from already-open supply_0"),
+		QuestSys->NotifyPlayerInteractByKey(TEXT("CratePlayerB"), Supply0Pos, NAME_None));
+	TestFalse(TEXT("PlayerB repeat claim rejected"), QuestSys->NotifyPlayerInteractByKey(TEXT("CratePlayerB"), Supply0Pos, NAME_None));
+
+	// 4. Verify all 6 repair permutations of H2b complete cleanly and fire all 9 repair core events.
+	const TArray<TArray<FName>> Permutations = {
+		{ FName(TEXT("h2b_east_gun")), FName(TEXT("h2b_clock")), FName(TEXT("h2b_speakers")) },
+		{ FName(TEXT("h2b_east_gun")), FName(TEXT("h2b_speakers")), FName(TEXT("h2b_clock")) },
+		{ FName(TEXT("h2b_clock")), FName(TEXT("h2b_east_gun")), FName(TEXT("h2b_speakers")) },
+		{ FName(TEXT("h2b_clock")), FName(TEXT("h2b_speakers")), FName(TEXT("h2b_east_gun")) },
+		{ FName(TEXT("h2b_speakers")), FName(TEXT("h2b_east_gun")), FName(TEXT("h2b_clock")) },
+		{ FName(TEXT("h2b_speakers")), FName(TEXT("h2b_clock")), FName(TEXT("h2b_east_gun")) },
+	};
+	for (int32 p = 0; p < Permutations.Num(); ++p)
+	{
+		QuestSys->ResetAllProgress();
+		const FString PermKey = FString::Printf(TEXT("PermRunner_%d"), p);
+		TestTrue(TEXT("Jump to h2b_east_gun to unlock all 3 parallel H2b quests"), QuestSys->JumpToQuest(TEXT("h2b_east_gun"), PermKey, false));
+		for (FName QId : Permutations[p])
+		{
+			if (QId == FName(TEXT("h2b_east_gun")))
+			{
+				QuestSys->NotifyPlayerInteractByKey(PermKey, FVector(-2300.f, -4400.f, 0.f), NAME_None);
+				QuestSys->NotifyPlayerInteractByKey(PermKey, FVector(2300.f, -3300.f, 0.f), NAME_None);
+				QuestSys->NotifyPlayerInteractByKey(PermKey, FVector(5500.f, -3700.f, 0.f), NAME_None);
+				QuestSys->NotifyPlayerInteractByKey(PermKey, FVector(6100.f, -700.f, 120.f), NAME_None);
+				QuestSys->CompleteCurrentObjectiveForPlayer(PermKey); // h2b_gun_defend
+			}
+			else if (QId == FName(TEXT("h2b_clock")))
+			{
+				QuestSys->NotifyPlayerInteractByKey(PermKey, FVector(-2100.f, -11300.f, 196.f), NAME_None);
+				QuestSys->NotifyPlayerInteractByKey(PermKey, FVector(3627.7f, -1200.f, 5681.f), NAME_None);
+			}
+			else if (QId == FName(TEXT("h2b_speakers")))
+			{
+				QuestSys->NotifyPlayerInteractByKey(PermKey, FVector(-4600.f, -8700.f, 200.f), NAME_None);
+				QuestSys->NotifyPlayerInteractByKey(PermKey, FVector(1400.f, 1400.f, 200.f), NAME_None);
+				QuestSys->NotifyPlayerInteractByKey(PermKey, FVector(-700.f, 6500.f, 200.f), NAME_None);
+			}
+			TestTrue(FString::Printf(TEXT("Permutation %d completed '%s'"), p, *QId.ToString()),
+				QuestSys->IsQuestCompletedForPlayer(PermKey, QId));
+		}
+		TestTrue(FString::Printf(TEXT("Permutation %d unlocked h7_great_wave"), p),
+			QuestSys->IsQuestActiveForPlayer(PermKey, FName(TEXT("h7_great_wave"))));
+		TestTrue(TEXT("All 9 H2b repair core events active"),
+			QuestSys->HasCoreWorldEvent(FName(TEXT("gun_breech")))
+			&& QuestSys->HasCoreWorldEvent(FName(TEXT("gun_feed")))
+			&& QuestSys->HasCoreWorldEvent(FName(TEXT("gun_sight")))
+			&& QuestSys->HasCoreWorldEvent(FName(TEXT("h2b_gun_parts_install")))
+			&& QuestSys->HasCoreWorldEvent(FName(TEXT("h2b_gun_defend")))
+			&& QuestSys->HasCoreWorldEvent(FName(TEXT("h2b_clock_spring")))
+			&& QuestSys->HasCoreWorldEvent(FName(TEXT("h2b_speaker_north")))
+			&& QuestSys->HasCoreWorldEvent(FName(TEXT("h2b_speaker_south")))
+			&& QuestSys->HasCoreWorldEvent(FName(TEXT("h2b_speaker_shrine"))));
+	}
+
+	WorldWrapper.DestroyTestWorld(false);
+	IFileManager::Get().DeleteDirectory(*TestSaveDir, false, true);
 	return !HasAnyErrors();
 }
 

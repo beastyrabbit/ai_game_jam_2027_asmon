@@ -4,6 +4,31 @@
 **Branch:** `jam/quests` (enthält den gemeinsamen Stand `origin/jam/spiel` bis Commit `8d7fb00` inkl. Gegner Auftrag 4, Menüs I5, `OutpostInputRouter`, `OutpostLift`, `OutpostSave`, `OutpostSession`, `OutpostInventory` und `OutpostCharacter`-Fix `ExtractMoveAxes`).  
 **Hinweis zu `t3_thread_send`:** Die Umgebung von Main war von hier aus nicht verlinkt, daher liegt der vollständige Bericht zusätzlich hier.
 
+## 14. Auftrag K1: Kernteile der Welt an die Quests angeschlossen (ohne feste Namensliste)
+
+**Status:** Geschrieben, nicht kompiliert (kein Zugriff auf den Bau-PC). Grundlage: `origin/main:_bmad-output/technik/auftrag-kernteile.md`, `origin/jam/welt` (`ffb8765`, `service/szene.json`), `origin/jam/spiel` (`a387c79`, Leiter).
+
+### 14.1 Kleine, klare Schnittstelle für Bau & Test (`OutpostScene`)
+`AOutpostQuestState` (immer relevant, repliziert an alle Clients + späte Mitspieler) und `UOutpostQuestSubsystem` bieten eine vollständig generische Ereignis-Schnittstelle ohne feste Namensliste:
+- **Delegate-Signatur:** `DECLARE_MULTICAST_DELEGATE_TwoParams(FOnOutpostCoreWorldEvent, FName /*EventName*/, bool /*bInstant*/);`
+- **Für `AOutpostScene` (Server & Clients gleichermaßen):**
+  1. Einmal in `AOutpostScene` an `AOutpostQuestState::Find(World)->OnCoreWorldEvent()` binden (auf dem Server alternativ auch `UOutpostQuestSubsystem::Find(World)->OnCoreWorldEvent()`).
+  2. Beim Initialisieren (falls `AOutpostQuestState` schon Ereignisse trägt) einmal `for (FName Ev : QuestState->GetAppliedCoreEvents()) { ApplyCoreEvent(Ev, /*bInstant=*/true); }` aufrufen.
+  3. **Bedeutung von `bInstant`:**
+     - `bInstant == false`: Live-Auslösen (z. B. Deckel aufdrehen, Teile sichtbar schalten, Drehen/Schwingen starten).
+     - `bInstant == true`: Wiederherstellen beim Laden eines Spielstands oder beim späten Beitritt eines Mitspielers (`OnRep_AppliedCoreEvents` beim ersten Sync) — **sofort Endzustand setzen ohne Abspielen**.
+- **Fehlendes Modell/Ereignis blockiert nie:** Solange kein Listener gebunden ist oder `OutpostScene` ein Ereignis nicht kennt, wird eine Warnung (`OUTPOST_CORE_EVENT ...`) protokolliert; die Quest läuft normal weiter.
+- **Abfrage & Konsole:** `QuestState->HasCoreWorldEvent(Name)`, `QuestState->GetAppliedCoreEvents()`, `QuestSys->TriggerCoreWorldEvent(Name, bInstant)` sowie Konsolenbefehl `outpost.CoreEvent <Name> [instant]`.
+
+### 14.2 Datengetriebene Umsetzung in `quests.json` & `OutpostQuest.*`
+- **Alle 13 K1-Ereignisnamen datengetrieben (keine feste Liste in C++):**
+  - `h2b_east_gun`: Fund-Teile `gun_breech`, `gun_feed`, `gun_sight` lösen beim Aufnehmen ihr `coreEvent` aus; `h2b_gun_parts_install.onComplete` löst `h2b_gun_parts_install` aus; `h2b_gun_defend.onComplete` löst `h2b_gun_defend` aus.
+  - `h2b_clock`: `h2b_clock_spring` liegt wieder **oben auf dem Umgang** (`[3627.7, -1200.0, 5681.0]`, Radius `500 cm`), der Ort unten am Leiterfuß bleibt als `fallbackCm` (`[3160.0, -1200.0, 0.0]`, Radius `500 cm`) funktionsfähig; löst `h2b_clock_spring` zusätzlich zu den bestehenden Uhrschaltern (`uhrfeder`, `uhrlicht`, `glocke`, `uhr_starten`) aus.
+  - `h2b_speakers`: `h2b_speaker_north`, `h2b_speaker_south`, `h2b_speaker_shrine` lösen je ihr eigenes `core_world_event` aus.
+  - **Nachschubkisten (`supply_0`..`supply_3`)** unter `"supplyCrates"` in `quests.json` (Vorplatz, Osthof, Südfront, Wandbildgang): 1. Interaktion öffnet nur den Deckel (`supply_N`, gibt noch nichts her); 2. Interaktion gewährt je Spieler genau einmal `munition` und `verband` ins Inventar und feuert `supply_N_Munition` + `supply_N_Verband`. Weitere Gruppen/Kisten kommen rein über JSON dazu.
+- **Speichern & Laden:** Alle ausgelösten Ereignisse werden generisch als `CoreEvent:<Name>` und Kisten-Entnahmen als `SupplyClaim:<CrateId>` in `UOutpostSaveSubsystem` (und `FOutpostPlayerQuestSaveData`) gespeichert und beim Laden mit `bInstant = true` wiederhergestellt.
+- **Test:** `Outpost.Quest.K1CoreEventsSupplyCratesAndClock` prüft alle 13 K1-Ereignisse + ein beliebiges zukünftiges Ereignis (Live -> Save -> Reload mit `bInstant == true` + Late-Joiner-Replikation), Uhr-Einbau oben & `fallbackCm` unten, 2-Schritt-Nachschubkisten für 2 Spieler sowie **alle 6 Reparatur-Reihenfolgen** von H2b.
+
 ## 13. Gegenprüfung von `b69f198` (14 Funde)
 
 **Status:** Geschrieben, nicht kompiliert (kein Zugriff auf den Bau-PC).

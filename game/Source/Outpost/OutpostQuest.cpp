@@ -118,6 +118,7 @@ namespace
 		if (Str.Equals(TEXT("set_courtyard_state"), ESearchCase::IgnoreCase)) { OutType = EOutpostEffectType::SetCourtyardState; return true; }
 		if (Str.Equals(TEXT("set_scene_switch"), ESearchCase::IgnoreCase)) { OutType = EOutpostEffectType::SetSceneSwitch; return true; }
 		if (Str.Equals(TEXT("trigger_event"), ESearchCase::IgnoreCase)) { OutType = EOutpostEffectType::TriggerEvent; return true; }
+		if (Str.Equals(TEXT("core_world_event"), ESearchCase::IgnoreCase)) { OutType = EOutpostEffectType::CoreWorldEvent; return true; }
 		if (Str.Equals(TEXT("spawn_enemies"), ESearchCase::IgnoreCase)) { OutType = EOutpostEffectType::SpawnEnemies; return true; }
 		if (Str.Equals(TEXT("trigger_dialog"), ESearchCase::IgnoreCase)) { OutType = EOutpostEffectType::TriggerDialog; return true; }
 		if (Str.Equals(TEXT("trigger_light"), ESearchCase::IgnoreCase)) { OutType = EOutpostEffectType::TriggerLight; return true; }
@@ -199,6 +200,8 @@ namespace
 			|| S.StartsWith(TEXT("WorldTag:"), ESearchCase::IgnoreCase)
 			|| S.StartsWith(TEXT("PlayerTag:"), ESearchCase::IgnoreCase)
 			|| S.StartsWith(TEXT("Track:"), ESearchCase::IgnoreCase)
+			|| S.StartsWith(TEXT("CoreEvent:"), ESearchCase::IgnoreCase)
+			|| S.StartsWith(TEXT("SupplyClaim:"), ESearchCase::IgnoreCase)
 			|| S.StartsWith(TEXT("EndingReached:"), ESearchCase::IgnoreCase)
 			|| S.StartsWith(TEXT("EndingSeen:"), ESearchCase::IgnoreCase)
 			|| S.StartsWith(TEXT("EndingPending:"), ESearchCase::IgnoreCase)
@@ -453,10 +456,29 @@ namespace
 		TEXT("Assigns a player to a multiplayer party id: outpost.Party <PartyId> [PlayerKey]"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&CmdParty));
 
+	void CmdCoreEvent(const TArray<FString>& Args, UWorld* World)
+	{
+		if (!World || World->GetNetMode() == NM_Client || Args.IsEmpty())
+		{
+			return;
+		}
+		if (UOutpostQuestSubsystem* Sys = UOutpostQuestSubsystem::Find(World))
+		{
+			const bool bInstant = Args.Num() >= 2 && Args[1].Equals(TEXT("instant"), ESearchCase::IgnoreCase);
+			const bool bOk = Sys->TriggerCoreWorldEvent(FName(*Args[0]), bInstant);
+			UE_LOG(LogTemp, Display, TEXT("outpost.CoreEvent %s (instant=%d) -> %d"), *Args[0], bInstant ? 1 : 0, bOk ? 1 : 0);
+		}
+	}
+
 	FAutoConsoleCommandWithWorldAndArgs CommandQuestTrack(
 		TEXT("outpost.QuestTrack"),
 		TEXT("Tracks or untracks a quest/group in the Questbook (max 3): outpost.QuestTrack <EntryId> [on|off]"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&CmdQuestTrack));
+
+	FAutoConsoleCommandWithWorldAndArgs CommandCoreEvent(
+		TEXT("outpost.CoreEvent"),
+		TEXT("Triggers any named K1 core world event on the server: outpost.CoreEvent <EventName> [instant]"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&CmdCoreEvent));
 
 	bool ParseTargetKindString(const FString& Str, EOutpostQuestTargetKind& OutKind)
 	{
@@ -780,6 +802,9 @@ bool OutpostQuestRules::ParseQuestFile(const FString& FilePath, FOutpostQuestFil
 			(*OObj)->TryGetStringField(TEXT("markerName"), ObjDef.MarkerName);
 			ReadJsonVec3Field(**OObj, TEXT("location"), ObjDef.Location);
 			if ((*OObj)->TryGetNumberField(TEXT("radiusCm"), Num)) ObjDef.RadiusCm = FMath::Max(50.f, static_cast<float>(Num));
+			ObjDef.bHasFallbackLocation = ReadJsonVec3Field(**OObj, TEXT("fallbackCm"), ObjDef.FallbackLocation);
+			if ((*OObj)->TryGetNumberField(TEXT("fallbackRadiusCm"), Num)) ObjDef.FallbackRadiusCm = FMath::Max(50.f, static_cast<float>(Num));
+			else ObjDef.FallbackRadiusCm = ObjDef.RadiusCm;
 			FString TargetKindStr, MapLayerStr;
 			if ((*OObj)->TryGetStringField(TEXT("targetKind"), TargetKindStr) && !ParseTargetKindString(TargetKindStr, ObjDef.TargetKind))
 			{
@@ -834,6 +859,11 @@ bool OutpostQuestRules::ParseQuestFile(const FString& FilePath, FOutpostQuestFil
 						}
 						if ((*PObj)->TryGetNumberField(TEXT("searchRadiusCm"), Num)) Part.SearchRadiusCm = FMath::Max(0.f, static_cast<float>(Num));
 						if ((*PObj)->TryGetStringField(TEXT("mapLayer"), PLayerStr) && !PLayerStr.IsEmpty()) Part.MapLayer = FName(*PLayerStr);
+						FString PartCoreEvStr;
+						if ((*PObj)->TryGetStringField(TEXT("coreEvent"), PartCoreEvStr) && !PartCoreEvStr.IsEmpty())
+						{
+							Part.CoreEvent = FName(*PartCoreEvStr);
+						}
 						ObjDef.Parts.Add(MoveTemp(Part));
 					}
 				}
@@ -896,6 +926,64 @@ bool OutpostQuestRules::ParseQuestFile(const FString& FilePath, FOutpostQuestFil
 		}
 
 		OutFile.Quests.Add(MoveTemp(Quest));
+	}
+
+	// Parse optional data-driven K1 supply crates (no hardcoded names in C++).
+	const TArray<TSharedPtr<FJsonValue>>* CratesArr = nullptr;
+	if (Root->TryGetArrayField(TEXT("supplyCrates"), CratesArr) && CratesArr)
+	{
+		for (int32 c = 0; c < CratesArr->Num(); ++c)
+		{
+			const TSharedPtr<FJsonObject>* CObj = nullptr;
+			if (!(*CratesArr)[c].IsValid() || !(*CratesArr)[c]->TryGetObject(CObj) || !CObj || !CObj->IsValid())
+			{
+				if (OutError) *OutError = FString::Printf(TEXT("supplyCrates[%d] is not an object"), c);
+				return false;
+			}
+			FOutpostSupplyCrateDef Crate;
+			FString CIdStr, OpenEvStr;
+			if (!(*CObj)->TryGetStringField(TEXT("id"), CIdStr) || CIdStr.IsEmpty())
+			{
+				if (OutError) *OutError = FString::Printf(TEXT("supplyCrates[%d] missing id"), c);
+				return false;
+			}
+			Crate.Id = FName(*CIdStr);
+			if ((*CObj)->TryGetStringField(TEXT("openEvent"), OpenEvStr) && !OpenEvStr.IsEmpty())
+			{
+				Crate.OpenEvent = FName(*OpenEvStr);
+			}
+			else
+			{
+				Crate.OpenEvent = Crate.Id;
+			}
+			(*CObj)->TryGetStringField(TEXT("labelEn"), Crate.LabelEn);
+			(*CObj)->TryGetStringField(TEXT("labelDe"), Crate.LabelDe);
+			ReadJsonVec3Field(**CObj, TEXT("location"), Crate.Location);
+			if ((*CObj)->TryGetNumberField(TEXT("radiusCm"), Num)) Crate.RadiusCm = FMath::Max(50.f, static_cast<float>(Num));
+
+			const TArray<TSharedPtr<FJsonValue>>* ContentsArr = nullptr;
+			if ((*CObj)->TryGetArrayField(TEXT("contents"), ContentsArr) && ContentsArr)
+			{
+				for (const TSharedPtr<FJsonValue>& Val : *ContentsArr)
+				{
+					const TSharedPtr<FJsonObject>* ItemObj = nullptr;
+					if (!Val.IsValid() || !Val->TryGetObject(ItemObj) || !ItemObj || !ItemObj->IsValid())
+					{
+						continue;
+					}
+					FOutpostSupplyCrateContentDef Content;
+					FString IdStr, ItemStr, EvStr;
+					if ((*ItemObj)->TryGetStringField(TEXT("id"), IdStr) && !IdStr.IsEmpty()) Content.Id = FName(*IdStr);
+					if ((*ItemObj)->TryGetStringField(TEXT("itemId"), ItemStr) && !ItemStr.IsEmpty()) Content.ItemId = FName(*ItemStr);
+					if ((*ItemObj)->TryGetStringField(TEXT("eventName"), EvStr) && !EvStr.IsEmpty()) Content.EventName = FName(*EvStr);
+					if (!Content.Id.IsNone() || !Content.ItemId.IsNone() || !Content.EventName.IsNone())
+					{
+						Crate.Contents.Add(MoveTemp(Content));
+					}
+				}
+			}
+			OutFile.SupplyCrates.Add(MoveTemp(Crate));
+		}
 	}
 
 	return true;
@@ -1005,6 +1093,10 @@ bool OutpostQuestRules::ValidateQuestFile(
 			else if ((E.Type == EOutpostEffectType::StartWave || E.Type == EOutpostEffectType::ResumeWave) && !WaveIds.Contains(FName(*E.Target)))
 			{
 				OutErrors.Add(FString::Printf(TEXT("%s: wave effect references unknown wave '%s'"), *Context, *E.Target));
+			}
+			else if (E.Type == EOutpostEffectType::CoreWorldEvent && E.Target.IsEmpty())
+			{
+				OutErrors.Add(FString::Printf(TEXT("%s: core_world_event missing target event name"), *Context));
 			}
 		}
 	};
@@ -1399,6 +1491,7 @@ void AOutpostQuestState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& O
 	DOREPLIFETIME(AOutpostQuestState, EndingState);
 	DOREPLIFETIME(AOutpostQuestState, DialogState);
 	DOREPLIFETIME(AOutpostQuestState, PlayerSummaries);
+	DOREPLIFETIME(AOutpostQuestState, AppliedCoreEvents);
 }
 
 void AOutpostQuestState::BeginPlay()
@@ -1472,6 +1565,45 @@ void AOutpostQuestState::SetPlayerSummaries(const TArray<FOutpostReplicatedQuest
 	PlayerSummaries = InSummaries;
 	ForceNetUpdate();
 	QuestStateChangedEvent.Broadcast();
+}
+
+void AOutpostQuestState::SetAppliedCoreEvents(const TArray<FName>& InEvents, bool bInstantReplay)
+{
+	if (!HasAuthority()) return;
+	AppliedCoreEvents = InEvents;
+	if (AppliedCoreEvents.IsEmpty())
+	{
+		NotifiedCoreEvents.Reset();
+		bHasReceivedInitialCoreEvents = false;
+	}
+	ForceNetUpdate();
+	DispatchPendingCoreEvents(bInstantReplay);
+}
+
+void AOutpostQuestState::DispatchPendingCoreEvents(bool bInstant)
+{
+	for (FName EventName : AppliedCoreEvents)
+	{
+		if (EventName.IsNone() || NotifiedCoreEvents.Contains(EventName))
+		{
+			continue;
+		}
+		NotifiedCoreEvents.Add(EventName);
+		CoreWorldEventDelegate.Broadcast(EventName, bInstant);
+	}
+}
+
+void AOutpostQuestState::OnRep_AppliedCoreEvents()
+{
+	// Late joiners receive all pre-existing events on initial replication with bInstant=true (no replay animation).
+	const bool bIsInitialLateJoinSync = !bHasReceivedInitialCoreEvents;
+	bHasReceivedInitialCoreEvents = true;
+	if (AppliedCoreEvents.IsEmpty())
+	{
+		NotifiedCoreEvents.Reset();
+		return;
+	}
+	DispatchPendingCoreEvents(bIsInitialLateJoinSync);
 }
 
 void AOutpostQuestState::OnRep_PlayerSummaries()
@@ -1653,10 +1785,15 @@ void UOutpostQuestData::Initialize(FSubsystemCollectionBase& Collection)
 	{
 		WaveIdToIndex.Add(QuestFile.Waves[i].Id, i);
 	}
+	SupplyCrateIdToIndex.Reset();
+	for (int32 i = 0; i < QuestFile.SupplyCrates.Num(); ++i)
+	{
+		SupplyCrateIdToIndex.Add(QuestFile.SupplyCrates[i].Id, i);
+	}
 
 	RegisterGameplayTags();
-	UE_LOG(LogTemp, Display, TEXT("outpost: loaded quests.json (%d quests, %d waves)"),
-		QuestFile.Quests.Num(), QuestFile.Waves.Num());
+	UE_LOG(LogTemp, Display, TEXT("outpost: loaded quests.json (%d quests, %d waves, %d supply crates)"),
+		QuestFile.Quests.Num(), QuestFile.Waves.Num(), QuestFile.SupplyCrates.Num());
 }
 
 void UOutpostQuestData::RegisterGameplayTags()
@@ -1764,6 +1901,15 @@ const FOutpostWaveConfigDef* UOutpostQuestData::FindWave(FName WaveId) const
 	if (const int32* Idx = WaveIdToIndex.Find(WaveId))
 	{
 		return &QuestFile.Waves[*Idx];
+	}
+	return nullptr;
+}
+
+const FOutpostSupplyCrateDef* UOutpostQuestData::FindSupplyCrate(FName CrateId) const
+{
+	if (const int32* Idx = SupplyCrateIdToIndex.Find(CrateId))
+	{
+		return &QuestFile.SupplyCrates[*Idx];
 	}
 	return nullptr;
 }
@@ -2170,6 +2316,9 @@ bool UOutpostQuestSubsystem::ExportPlayerQuestSave(const FString& PlayerKey, FOu
 			OutSave.PendingGrantKeys.AddUnique(Pending.GrantKey);
 		}
 	}
+	OutSave.AppliedCoreEventNames = AppliedCoreWorldEvents;
+	OutSave.ClaimedSupplyCrateIds = Found->ClaimedSupplyCrates.Array();
+	OutSave.ClaimedSupplyCrateIds.Sort([](FName A, FName B) { return A.ToString() < B.ToString(); });
 	return true;
 }
 
@@ -2279,10 +2428,19 @@ bool UOutpostQuestSubsystem::ImportPlayerQuestSave(const FOutpostPlayerQuestSave
 			}
 		}
 	}
+	Progress.ClaimedSupplyCrates.Reset();
+	for (FName CrateId : InSave.ClaimedSupplyCrateIds)
+	{
+		if (!CrateId.IsNone())
+		{
+			Progress.ClaimedSupplyCrates.Add(CrateId);
+		}
+	}
 
 	if (bReapplyWorldState)
 	{
-		// Re-apply idempotent world consequences ONLY (never replay ShowEnding here — that would affect teammates or re-trigger seen endings).
+		AppliedCoreWorldEvents.Reset();
+		// Re-apply idempotent world consequences ONLY (gates, courtyard, switches, tags, K1 core events; never replay ShowEnding).
 		for (const FOutpostQuestDef& Q : Data->Quests())
 		{
 			if (!Progress.CompletedQuests.Contains(Q.Id))
@@ -2301,14 +2459,32 @@ bool UOutpostQuestSubsystem::ImportPlayerQuestSave(const FOutpostPlayerQuestSave
 					{
 						ExecuteSingleEffect(E, InSave.PlayerKey, Q.Id, ObjId);
 					}
+					else if (E.Type == EOutpostEffectType::CoreWorldEvent && !E.Target.IsEmpty())
+					{
+						TriggerCoreWorldEvent(FName(*E.Target), true);
+					}
 				}
 			};
 			ReplayWorldOnly(Q.OnStart, NAME_None);
 			for (const FOutpostQuestObjectiveDef& Obj : Q.Objectives)
 			{
+				for (const FOutpostQuestPartDef& Part : Obj.Parts)
+				{
+					if (!Part.CoreEvent.IsNone())
+					{
+						TriggerCoreWorldEvent(Part.CoreEvent, true);
+					}
+				}
 				ReplayWorldOnly(Obj.OnComplete, Obj.Id);
 			}
 			ReplayWorldOnly(Q.OnComplete, NAME_None);
+		}
+		for (FName SavedCoreEv : InSave.AppliedCoreEventNames)
+		{
+			if (!SavedCoreEv.IsNone())
+			{
+				TriggerCoreWorldEvent(SavedCoreEv, true);
+			}
 		}
 	}
 
@@ -2442,6 +2618,20 @@ void UOutpostQuestSubsystem::BuildOutpostQuestProgressSave(const FPlayerProgress
 			OutSave.Flags.AddUnique(OutpostQuestRules::MakeWorldEventFlagName(Ev.EventName));
 		}
 	}
+	for (FName CoreEv : AppliedCoreWorldEvents)
+	{
+		if (!CoreEv.IsNone())
+		{
+			OutSave.Flags.AddUnique(FName(*FString::Printf(TEXT("CoreEvent:%s"), *CoreEv.ToString())));
+		}
+	}
+	for (FName ClaimedCrate : Progress.ClaimedSupplyCrates)
+	{
+		if (!ClaimedCrate.IsNone())
+		{
+			OutSave.Flags.AddUnique(FName(*FString::Printf(TEXT("SupplyClaim:%s"), *ClaimedCrate.ToString())));
+		}
+	}
 	OutSave.Flags.AddUnique(FName(TEXT("Track:Saved")));
 	for (int32 SlotIdx = 0; SlotIdx < Progress.TrackedEntryIds.Num() && SlotIdx < OutpostQuestRules::MaxTrackedQuests; ++SlotIdx)
 	{
@@ -2539,9 +2729,15 @@ void UOutpostQuestSubsystem::ReapplyWorldStateForProgress(const FPlayerProgress&
 
 	AOutpostGate::ResetGatesToArrival(World);
 	AOutpostScene::SetCourtyardStateOnServer(World, EOutpostCourtyardState::Ruine);
+	AppliedCoreWorldEvents.Reset();
+	if (AOutpostQuestState* State = QuestStateActor.Get())
+	{
+		State->SetAppliedCoreEvents(AppliedCoreWorldEvents, true);
+	}
 
 	TSet<FName> EventsToRestore;
-	auto ReplayPersistentEffects = [this, &Progress, &EventsToRestore](const TArray<FOutpostQuestEffectDef>& Effects, FName QuestId)
+	TArray<FName> CoreEventsToRestore;
+	auto ReplayPersistentEffects = [this, &Progress, &EventsToRestore, &CoreEventsToRestore](const TArray<FOutpostQuestEffectDef>& Effects, FName QuestId)
 	{
 		for (const FOutpostQuestEffectDef& E : Effects)
 		{
@@ -2559,6 +2755,10 @@ void UOutpostQuestSubsystem::ReapplyWorldStateForProgress(const FPlayerProgress&
 			{
 				EventsToRestore.Add(FName(*E.Target));
 			}
+			else if (E.Type == EOutpostEffectType::CoreWorldEvent && !E.Target.IsEmpty())
+			{
+				CoreEventsToRestore.AddUnique(FName(*E.Target));
+			}
 		}
 	};
 
@@ -2575,6 +2775,13 @@ void UOutpostQuestSubsystem::ReapplyWorldStateForProgress(const FPlayerProgress&
 		{
 			ExecutedWorldEffectKeys.Add(FName(*FString::Printf(TEXT("OStart:%s:%s"), *Q.Id.ToString(), *Obj.Id.ToString())));
 			ExecutedWorldEffectKeys.Add(FName(*FString::Printf(TEXT("OComplete:%s:%s"), *Q.Id.ToString(), *Obj.Id.ToString())));
+			for (const FOutpostQuestPartDef& Part : Obj.Parts)
+			{
+				if (!Part.CoreEvent.IsNone())
+				{
+					CoreEventsToRestore.AddUnique(Part.CoreEvent);
+				}
+			}
 			ReplayPersistentEffects(Obj.OnStart, Q.Id);
 			ReplayPersistentEffects(Obj.OnComplete, Q.Id);
 		}
@@ -2582,7 +2789,7 @@ void UOutpostQuestSubsystem::ReapplyWorldStateForProgress(const FPlayerProgress&
 		ReplayPersistentEffects(Q.OnComplete, Q.Id);
 	}
 
-	// 2. Replay OnStart and already-completed objectives of currently active quests (e.g. floor breach at start of H8).
+	// 2. Replay OnStart, already-collected parts, and already-completed objectives of currently active quests.
 	for (const FActiveQuestInstance& Inst : Progress.ActiveQuests)
 	{
 		const FOutpostQuestDef* Q = Data->FindQuest(Inst.QuestId);
@@ -2595,6 +2802,13 @@ void UOutpostQuestSubsystem::ReapplyWorldStateForProgress(const FPlayerProgress&
 		for (int32 i = 0; i < Q->Objectives.Num() && i < Inst.Objectives.Num(); ++i)
 		{
 			const FOutpostQuestObjectiveDef& Obj = Q->Objectives[i];
+			for (const FOutpostQuestPartDef& Part : Obj.Parts)
+			{
+				if (!Part.CoreEvent.IsNone() && Inst.Objectives[i].CollectedParts.Contains(Part.Id))
+				{
+					CoreEventsToRestore.AddUnique(Part.CoreEvent);
+				}
+			}
 			if (Inst.Objectives[i].bCompleted)
 			{
 				ExecutedWorldEffectKeys.Add(FName(*FString::Printf(TEXT("OStart:%s:%s"), *Q->Id.ToString(), *Obj.Id.ToString())));
@@ -2616,7 +2830,7 @@ void UOutpostQuestSubsystem::ReapplyWorldStateForProgress(const FPlayerProgress&
 		}
 	}
 
-	// 4. Restore one-time animated world events (hatch, bulldozer, clock, floor breach, lift unlock) from both quest replay and SavedFlags.
+	// 4. Restore one-time animated world events & generic K1 core world events from quest replay and SavedFlags (bInstant=true, no replay animation).
 	for (FName Flag : SavedFlags)
 	{
 		const FString FlagStr = Flag.ToString();
@@ -2628,10 +2842,22 @@ void UOutpostQuestSubsystem::ReapplyWorldStateForProgress(const FPlayerProgress&
 				EventsToRestore.Add(EvName);
 			}
 		}
+		else if (FlagStr.StartsWith(TEXT("CoreEvent:"), ESearchCase::IgnoreCase))
+		{
+			const FName CoreName(*FlagStr.RightChop(10));
+			if (!CoreName.IsNone())
+			{
+				CoreEventsToRestore.AddUnique(CoreName);
+			}
+		}
 	}
 	for (FName EvName : EventsToRestore)
 	{
 		OutpostQuestRules::DispatchNamedWorldEvent(World, EvName, 0, true);
+	}
+	for (FName CoreEvName : CoreEventsToRestore)
+	{
+		TriggerCoreWorldEvent(CoreEvName, true);
 	}
 
 	// 5. Restore reached or pending campaign ending cleanly (respect per-player bEndingSeen & saved PendingEndingElapsedSeconds).
@@ -2846,6 +3072,14 @@ bool UOutpostQuestSubsystem::LoadPlayerProgressFromSaveSubsystem(const FString& 
 		else if (FlagStr.StartsWith(TEXT("PlayerTag:"), ESearchCase::IgnoreCase))
 		{
 			Progress.PlayerTags.AddTag(TagManager.AddNativeGameplayTag(FName(*FlagStr.RightChop(10)), TEXT("Saved player tag")));
+		}
+		else if (FlagStr.StartsWith(TEXT("SupplyClaim:"), ESearchCase::IgnoreCase))
+		{
+			const FName CrateId(*FlagStr.RightChop(12));
+			if (!CrateId.IsNone())
+			{
+				Progress.ClaimedSupplyCrates.Add(CrateId);
+			}
 		}
 	}
 
@@ -3606,6 +3840,14 @@ void UOutpostQuestSubsystem::ExecuteSingleEffect(const FOutpostQuestEffectDef& E
 		OutpostQuestRules::DispatchNamedWorldEvent(World, FName(*Effect.Target), Effect.IntValue);
 		break;
 	}
+	case EOutpostEffectType::CoreWorldEvent:
+	{
+		if (!Effect.Target.IsEmpty())
+		{
+			TriggerCoreWorldEvent(FName(*Effect.Target), false);
+		}
+		break;
+	}
 	case EOutpostEffectType::SpawnEnemies:
 	{
 		const int32 ScaledPlayers = FMath::Min(6, CountActivePlayers());
@@ -4122,6 +4364,158 @@ void UOutpostQuestSubsystem::NotifyEnemyKilled(AOutpostEnemy* Enemy, const TArra
 	}
 }
 
+bool UOutpostQuestSubsystem::TriggerCoreWorldEvent(FName EventName, bool bInstant)
+{
+	if (!IsServerWorld() || EventName.IsNone())
+	{
+		return false;
+	}
+	EnsureQuestStateActor();
+	const bool bAdded = !AppliedCoreWorldEvents.Contains(EventName);
+	if (bAdded)
+	{
+		AppliedCoreWorldEvents.Add(EventName);
+	}
+	RecordWorldEvent(EventName, bInstant ? 0 : 1);
+
+	const bool bHasAnyListener = CoreWorldEventDelegate.IsBound()
+		|| (QuestStateActor.IsValid() && QuestStateActor->OnCoreWorldEvent().IsBound());
+	if (!bHasAnyListener)
+	{
+		// K1 rule: missing scene model or listener logs a warning and NEVER blocks quest progression.
+		UE_LOG(LogTemp, Warning, TEXT("OUTPOST_CORE_EVENT name=%s instant=%d (no OutpostScene listener bound yet; state stored & replicated)"),
+			*EventName.ToString(), bInstant ? 1 : 0);
+	}
+	else
+	{
+		UE_LOG(LogTemp, Display, TEXT("OUTPOST_CORE_EVENT name=%s instant=%d"), *EventName.ToString(), bInstant ? 1 : 0);
+	}
+
+	if (bAdded || bInstant)
+	{
+		CoreWorldEventDelegate.Broadcast(EventName, bInstant);
+	}
+	if (AOutpostQuestState* State = QuestStateActor.Get())
+	{
+		State->SetAppliedCoreEvents(AppliedCoreWorldEvents, bInstant);
+	}
+	bStateDirty = true;
+	return true;
+}
+
+bool UOutpostQuestSubsystem::HasCoreWorldEvent(FName EventName) const
+{
+	if (EventName.IsNone())
+	{
+		return false;
+	}
+	if (AppliedCoreWorldEvents.Contains(EventName))
+	{
+		return true;
+	}
+	if (const AOutpostQuestState* State = AOutpostQuestState::Find(GetWorld()))
+	{
+		return State->HasCoreWorldEvent(EventName);
+	}
+	return false;
+}
+
+bool UOutpostQuestSubsystem::IsSupplyCrateOpen(FName CrateId) const
+{
+	const UOutpostQuestData* Data = UOutpostQuestData::Find(this);
+	const FOutpostSupplyCrateDef* Crate = (Data && Data->IsLoaded()) ? Data->FindSupplyCrate(CrateId) : nullptr;
+	const FName OpenEv = Crate ? Crate->OpenEvent : CrateId;
+	return HasCoreWorldEvent(OpenEv);
+}
+
+bool UOutpostQuestSubsystem::HasPlayerClaimedSupplyCrate(const FString& PlayerKey, FName CrateId) const
+{
+	const FPlayerProgress* Found = PlayersByKey.Find(PlayerKey);
+	return Found && Found->ClaimedSupplyCrates.Contains(CrateId);
+}
+
+bool UOutpostQuestSubsystem::TryInteractSupplyCrateForPlayer(const FString& PlayerKey, const FVector& Location, FName OptionalCrateId)
+{
+	if (!IsServerWorld() || PlayerKey.IsEmpty())
+	{
+		return false;
+	}
+	const UOutpostQuestData* Data = UOutpostQuestData::Find(this);
+	FPlayerProgress* Progress = PlayersByKey.Find(PlayerKey);
+	if (!Data || !Data->IsLoaded() || !Progress)
+	{
+		return false;
+	}
+
+	const FOutpostSupplyCrateDef* MatchedCrate = nullptr;
+	if (!OptionalCrateId.IsNone())
+	{
+		MatchedCrate = Data->FindSupplyCrate(OptionalCrateId);
+	}
+	else
+	{
+		float BestDistSq = TNumericLimits<float>::Max();
+		for (const FOutpostSupplyCrateDef& Crate : Data->SupplyCrates())
+		{
+			const float DistSq = FVector::DistSquared(Location, Crate.Location);
+			if (DistSq <= FMath::Square(Crate.RadiusCm) && DistSq < BestDistSq)
+			{
+				BestDistSq = DistSq;
+				MatchedCrate = &Crate;
+			}
+		}
+	}
+	if (!MatchedCrate)
+	{
+		return false;
+	}
+
+	// K1 rule 1: Supply crates give nothing until the lid has been opened (first interact opens lid only).
+	if (!HasCoreWorldEvent(MatchedCrate->OpenEvent))
+	{
+		TriggerCoreWorldEvent(MatchedCrate->OpenEvent, false);
+		if (ShouldAutoPersistForPlayer(PlayerKey))
+		{
+			SavePlayerProgressToSaveSubsystem(PlayerKey);
+		}
+		return true;
+	}
+
+	// K1 rule 2: Contents count once per player (co-op players each get their own claim from an open crate).
+	if (Progress->ClaimedSupplyCrates.Contains(MatchedCrate->Id))
+	{
+		return false;
+	}
+
+	Progress->ClaimedSupplyCrates.Add(MatchedCrate->Id);
+	for (const FOutpostSupplyCrateContentDef& Content : MatchedCrate->Contents)
+	{
+		if (!Content.ItemId.IsNone())
+		{
+			FOutpostQuestEffectDef GrantEff;
+			GrantEff.Type = EOutpostEffectType::GrantItem;
+			GrantEff.Target = Content.ItemId.ToString();
+			GrantEff.IntValue = 0;
+			GrantEff.bAutoEquip = false;
+			const FName SupplyGrantKey(*FString::Printf(TEXT("SupplyCrate:%s:%s"), *MatchedCrate->Id.ToString(), *Content.ItemId.ToString()));
+			GrantQuestItemEffectForPlayer(PlayerKey, GrantEff, SupplyGrantKey);
+		}
+		if (!Content.EventName.IsNone())
+		{
+			TriggerCoreWorldEvent(Content.EventName, false);
+		}
+	}
+
+	UE_LOG(LogTemp, Display, TEXT("outpost.Quest: [%s] claimed supply crate '%s'"), *PlayerKey, *MatchedCrate->Id.ToString());
+	if (ShouldAutoPersistForPlayer(PlayerKey))
+	{
+		SavePlayerProgressToSaveSubsystem(PlayerKey);
+	}
+	bStateDirty = true;
+	SyncReplicatedState();
+	return true;
+}
+
 bool UOutpostQuestSubsystem::NotifyPlayerInteract(AOutpostCharacter* Player, FName OptionalInteractTag)
 {
 	if (!IsServerWorld() || !Player || !Player->IsAlive())
@@ -4171,9 +4565,11 @@ bool UOutpostQuestSubsystem::NotifyPlayerInteractByKey(const FString& PlayerKey,
 				{
 					const FVector TargetLoc = UOutpostQuestData::ResolveLocation(this, ObjDef.MarkerName, ObjDef.Location);
 					const bool bTagMatch = !OptionalInteractTag.IsNone() && OptionalInteractTag == FName(*ObjDef.InteractTag);
-					const bool bInRange = OptionalInteractTag.IsNone()
+					const bool bInPrimaryRange = OptionalInteractTag.IsNone()
 						&& FVector::DistSquared(Location, TargetLoc) <= FMath::Square(ObjDef.RadiusCm);
-					if (bTagMatch || bInRange)
+					const bool bInFallbackRange = OptionalInteractTag.IsNone() && ObjDef.bHasFallbackLocation
+						&& FVector::DistSquared(Location, ObjDef.FallbackLocation) <= FMath::Square(ObjDef.FallbackRadiusCm);
+					if (bTagMatch || bInPrimaryRange || bInFallbackRange)
 					{
 						ObjProg.Count = ObjDef.RequiredCount;
 						CompleteObjective(*Member, Inst, *Def, ObjIdx, true);
@@ -4202,20 +4598,26 @@ bool UOutpostQuestSubsystem::NotifyPlayerInteractByKey(const FString& PlayerKey,
 							bCollectedPart = true;
 							bStateDirty = true;
 							bAnyProgressed = true;
+							if (!Part.CoreEvent.IsNone())
+							{
+								TriggerCoreWorldEvent(Part.CoreEvent, false);
+							}
 							UE_LOG(LogTemp, Display, TEXT("outpost.Quest: [%s] collected part '%s' (%d/%d)"),
 								*Member->PlayerKey, *Part.Id.ToString(), ObjProg.CollectedParts.Num(), ObjDef.Parts.Num());
 							break;
 						}
 					}
 
-					// Once all parts are collected, check install location.
+					// Once all parts are collected, check install location (primary upper location or optional fallbackCm).
 					if (!bCollectedPart && ObjProg.CollectedParts.Num() >= ObjDef.Parts.Num())
 					{
 						const FVector InstallLoc = UOutpostQuestData::ResolveLocation(this, ObjDef.MarkerName, ObjDef.Location);
 						const bool bTagMatch = !OptionalInteractTag.IsNone() && OptionalInteractTag == FName(*ObjDef.InteractTag);
-						const bool bInRange = OptionalInteractTag.IsNone()
+						const bool bInPrimaryRange = OptionalInteractTag.IsNone()
 							&& FVector::DistSquared(Location, InstallLoc) <= FMath::Square(ObjDef.RadiusCm);
-						if (bTagMatch || bInRange)
+						const bool bInFallbackRange = OptionalInteractTag.IsNone() && ObjDef.bHasFallbackLocation
+							&& FVector::DistSquared(Location, ObjDef.FallbackLocation) <= FMath::Square(ObjDef.FallbackRadiusCm);
+						if (bTagMatch || bInPrimaryRange || bInFallbackRange)
 						{
 							CompleteObjective(*Member, Inst, *Def, ObjIdx, true);
 							bQuestProgressed = true;
@@ -4232,7 +4634,12 @@ bool UOutpostQuestSubsystem::NotifyPlayerInteractByKey(const FString& PlayerKey,
 		}
 	}
 
-	if (bAnyProgressed)
+	if (!bAnyProgressed)
+	{
+		// K1: If no quest objective matched, check data-driven supply crates (open lid first, then claim once per player).
+		bAnyProgressed = TryInteractSupplyCrateForPlayer(PlayerKey, Location, OptionalInteractTag);
+	}
+	else
 	{
 		SyncReplicatedState();
 	}
@@ -6329,6 +6736,7 @@ void UOutpostQuestSubsystem::SyncReplicatedState()
 			Summaries.Add(BuildPlayerSummary(Pair.Value));
 		}
 		State->SetPlayerSummaries(Summaries);
+		State->SetAppliedCoreEvents(AppliedCoreWorldEvents, false);
 	}
 }
 
@@ -6431,6 +6839,11 @@ void UOutpostQuestSubsystem::ResetAllProgress()
 	WorldTags.Reset();
 	ExecutedWorldEffectKeys.Reset();
 	TriggeredWorldEvents.Reset();
+	AppliedCoreWorldEvents.Reset();
+	if (AOutpostQuestState* State = QuestStateActor.Get())
+	{
+		State->SetAppliedCoreEvents(AppliedCoreWorldEvents, true);
+	}
 	EncounterRespawnTimer = 0.f;
 	QuietMomentSeconds = 0.f;
 	DiskSaveCount = 0;

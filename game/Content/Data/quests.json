@@ -1284,7 +1284,8 @@
               "radiusCm": 350.0,
               "targetKind": "search_circle",
               "searchRadiusCm": 900.0,
-              "mapLayer": "hall"
+              "mapLayer": "hall",
+              "coreEvent": "gun_breech"
             },
             {
               "id": "gun_feed",
@@ -1298,7 +1299,8 @@
               "radiusCm": 350.0,
               "targetKind": "search_circle",
               "searchRadiusCm": 900.0,
-              "mapLayer": "outside"
+              "mapLayer": "outside",
+              "coreEvent": "gun_feed"
             },
             {
               "id": "gun_sight",
@@ -1312,7 +1314,8 @@
               "radiusCm": 350.0,
               "targetKind": "search_circle",
               "searchRadiusCm": 900.0,
-              "mapLayer": "outside"
+              "mapLayer": "outside",
+              "coreEvent": "gun_sight"
             }
           ],
           "onComplete": [
@@ -1328,6 +1331,10 @@
                 0.0
               ],
               "spreadRadiusCm": 350.0
+            },
+            {
+              "type": "core_world_event",
+              "target": "h2b_gun_parts_install"
             }
           ],
           "targetKind": "point",
@@ -1362,6 +1369,12 @@
                 0.0
               ],
               "spreadRadiusCm": 350.0
+            }
+          ],
+          "onComplete": [
+            {
+              "type": "core_world_event",
+              "target": "h2b_gun_defend"
             }
           ]
         }
@@ -1435,11 +1448,11 @@
           "labelEn": "Restart the clock",
           "labelDe": "Uhrfeder holen und am Uhrturm einsetzen",
           "hideInHud": false,
-          "markerName": "Uhrturm unten",
+          "markerName": "Uhrturm oben",
           "location": [
-            3160.0,
+            3627.7,
             -1200.0,
-            0.0
+            5681.0
           ],
           "radiusCm": 500.0,
           "interactTag": "Interact.H2b.Clock",
@@ -1516,7 +1529,19 @@
             }
           ],
           "targetKind": "point",
-          "mapLayer": "outside"
+          "mapLayer": "outside",
+          "fallbackCm": [
+            3160.0,
+            -1200.0,
+            0.0
+          ],
+          "fallbackRadiusCm": 500.0,
+          "onComplete": [
+            {
+              "type": "core_world_event",
+              "target": "h2b_clock_spring"
+            }
+          ]
         }
       ],
       "groupId": "h2b_outpost_repairs",
@@ -1584,7 +1609,13 @@
           "interactTag": "Interact.H2b.SpeakerNorth",
           "parallelGroup": "speakers",
           "targetKind": "point",
-          "mapLayer": "outside"
+          "mapLayer": "outside",
+          "onComplete": [
+            {
+              "type": "core_world_event",
+              "target": "h2b_speaker_north"
+            }
+          ]
         },
         {
           "id": "h2b_speaker_shrine",
@@ -1602,7 +1633,13 @@
           "interactTag": "Interact.H2b.SpeakerShrine",
           "parallelGroup": "speakers",
           "targetKind": "point",
-          "mapLayer": "hall"
+          "mapLayer": "hall",
+          "onComplete": [
+            {
+              "type": "core_world_event",
+              "target": "h2b_speaker_shrine"
+            }
+          ]
         },
         {
           "id": "h2b_speaker_south",
@@ -1658,6 +1695,12 @@
                   "spreadRadiusCm": 250.0
                 }
               ]
+            }
+          ],
+          "onComplete": [
+            {
+              "type": "core_world_event",
+              "target": "h2b_speaker_south"
             }
           ]
         }
@@ -2446,6 +2489,104 @@
         "h2b_east_gun",
         "h2b_clock",
         "h2b_speakers"
+      ]
+    }
+  ],
+  "supplyCrates": [
+    {
+      "id": "supply_0",
+      "openEvent": "supply_0",
+      "labelEn": "Forecourt supply crate",
+      "labelDe": "Nachschubkiste Vorplatz",
+      "location": [
+        -3700.0,
+        -6533.3,
+        53.5
+      ],
+      "radiusCm": 320.0,
+      "contents": [
+        {
+          "id": "munition",
+          "itemId": "munition",
+          "eventName": "supply_0_Munition"
+        },
+        {
+          "id": "verband",
+          "itemId": "verband",
+          "eventName": "supply_0_Verband"
+        }
+      ]
+    },
+    {
+      "id": "supply_1",
+      "openEvent": "supply_1",
+      "labelEn": "East courtyard supply crate",
+      "labelDe": "Nachschubkiste Osthof",
+      "location": [
+        5633.3,
+        -1000.0,
+        53.5
+      ],
+      "radiusCm": 320.0,
+      "contents": [
+        {
+          "id": "munition",
+          "itemId": "munition",
+          "eventName": "supply_1_Munition"
+        },
+        {
+          "id": "verband",
+          "itemId": "verband",
+          "eventName": "supply_1_Verband"
+        }
+      ]
+    },
+    {
+      "id": "supply_2",
+      "openEvent": "supply_2",
+      "labelEn": "South front supply crate",
+      "labelDe": "Nachschubkiste Südfront",
+      "location": [
+        -1000.0,
+        5533.3,
+        53.5
+      ],
+      "radiusCm": 320.0,
+      "contents": [
+        {
+          "id": "munition",
+          "itemId": "munition",
+          "eventName": "supply_2_Munition"
+        },
+        {
+          "id": "verband",
+          "itemId": "verband",
+          "eventName": "supply_2_Verband"
+        }
+      ]
+    },
+    {
+      "id": "supply_3",
+      "openEvent": "supply_3",
+      "labelEn": "Mural corridor supply crate",
+      "labelDe": "Nachschubkiste Wandbildgang",
+      "location": [
+        -5000.0,
+        1517.7,
+        -2546.5
+      ],
+      "radiusCm": 320.0,
+      "contents": [
+        {
+          "id": "munition",
+          "itemId": "munition",
+          "eventName": "supply_3_Munition"
+        },
+        {
+          "id": "verband",
+          "itemId": "verband",
+          "eventName": "supply_3_Verband"
+        }
       ]
     }
   ]
