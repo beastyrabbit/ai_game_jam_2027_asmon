@@ -13,6 +13,7 @@ from mathutils.bvhtree import BVHTree
 here = Path(__file__).resolve().parent
 sys.dont_write_bytecode = True
 sys.path[:0] = [str(here), str(here.parent / "drone")]
+import drive_set
 import forge as f
 import kit
 import thrust
@@ -31,6 +32,9 @@ def check_structure():
         BVHTree.FromPolygons(vs, faces, epsilon=0.035) for _, _, vs, faces in parts
     ]
     todo = [0]
+    for key in geo.hinges:
+        if key.startswith("Shard"):
+            todo.append(next(i for i, p in enumerate(parts) if p[0] == key))
     seen = np.zeros(len(trees), bool)
     seen[0] = 1
     while todo:
@@ -48,7 +52,7 @@ def check_structure():
                 todo.append(j)
     # Each complete module may touch the body but must clear its neighbours.
     for i, (owner, _, _, _) in enumerate(parts):
-        if not owner.startswith("Drive_"):
+        if not owner.startswith(("Drive_", "Shard")):
             continue
         for j in np.nonzero(
             np.all(
@@ -56,7 +60,9 @@ def check_structure():
             )
         )[0]:
             other = parts[j][0]
-            if other.startswith("Drive_") and other != owner:
+            if other != owner and (
+                owner.startswith("Shard") or other.startswith("Drive_")
+            ):
                 assert not trees[i].overlap(trees[j]), (owner, other)
     assert seen.all(), [(parts[j][:2], boxes[j].mean(0)) for j in np.nonzero(~seen)[0]]
 
@@ -243,11 +249,15 @@ if "rack" in sys.argv:
     targets = {name: (None, 76, 6, num) for num, (name, _, _) in guns.items()}
 if "fit" in sys.argv:
     targets = {name: (f.watchbill, 49, 15, num) for num, (name, _, _) in guns.items()}
+if "series" in sys.argv:
+    targets = drive_set.studies
 result = {}
 for name, (build, az, el, num) in targets.items():
     if "only" in sys.argv and name not in sys.argv:
         continue
     kit.reset()
+    if "series" in sys.argv:
+        link("chassis", (0, 0, 0), "root")
     if build:
         if "thrust" in sys.argv:
             build(thrust.drives[build.__name__])
@@ -326,7 +336,7 @@ for name, (build, az, el, num) in targets.items():
     quality = (1240, 670, 12) if "rack" in sys.argv else (1824, 1220, 20)
     if "reverse" in sys.argv or "detail" in sys.argv:
         quality = (1060, 730, 12)
-    if "detail" in sys.argv:
+    if "detail" in sys.argv or "series" in sys.argv:
         quality = (840, 810, 14)
     shot(scene, points, az, el, name, *((814, 510, 4) if quick else quality))
 (

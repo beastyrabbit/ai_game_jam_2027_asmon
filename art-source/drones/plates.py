@@ -130,8 +130,38 @@ def arsenal():
     im.save(out / "lafette.webp", quality=93, method=6)
 
 
+def drive_board():
+    names = [
+        ("detail/Watchbill", "Vektordüse"),
+        ("detail/Sextant", "Gebetstrommel"),
+        ("detail/Skim", "Feldsegel"),
+        ("detail/Towline", "Hubkammer"),
+        ("Coil", "Schwebespule"),
+        ("Relic", "Splitterkern"),
+        ("Bellows", "Faltenbalg"),
+        ("Rails", "Magnetschienen"),
+        ("Bell", "Schwebeglocke"),
+        ("Prism", "Spaltprisma"),
+    ]
+    board = Image.new("RGB", (1680, 5 * 546))
+    for i, (name, title) in enumerate(names):
+        im = studio(840, 546, 0.5)
+        draw = ImageDraw.Draw(im)
+        draw.line((38, 14, 802, 14), edge, 2)
+        draw.line((38, 14, 140, 14), gold, 4)
+        text(im, 38, 66, f"R{i + 1:02}", 43, gold, mono)
+        text(im, 156, 62, title, 50)
+        if name.startswith("detail/") and len(sys.argv) > 4:
+            name = str(Path(sys.argv[4]).resolve() / Path(name).name)
+        render(im, name, 420, 315, 746, 400)
+        board.paste(im, (840 * (i % 2), 546 * (i // 2)))
+    board.save(out / "antriebe.webp", quality=92, method=6)
+
+
 records = json.loads((src / "hangar.json").read_text())
-if thrust:
+if "series" in sys.argv:
+    drive_board()
+elif thrust:
     pair(
         "duesen-und-trommeln",
         ("Watchbill", "06", "8 VEKTORDÜSEN", "Patience am Schwenkarm", "Schubklappen"),

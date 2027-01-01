@@ -24,3 +24,7 @@ OpenAI Codex (gpt-6.3-astra) in T3 Code für die Auswertung der Auswahl, Entwurf
 ## Antriebe ohne Propeller · 2. Januar 2027
 
 OpenAI Codex (gpt-6.3-astra) in T3 Code für die Auswertung der Rückmeldung zum Antrieb, vier neue Antriebsformen, die Anpassung der Aufnahmen an den eigenen Rümpfen, Geometrie- und Kontaktprüfungen, Tafeln und Texte. Die Projektleitung schlug unter anderem Vektordüsen, Gebetstrommeln, Feldsegel und Kettenkolben vor. Die eigene [dritte Auswahl](hangar.md) bei 8f4286f0 liefert Rumpf, Werkstoffe, Lafette, die bearbeitete Patience und die Beleuchtung. Blender 5.3.1 mit Python, BMesh, NumPy und Cycles sowie Pillow, DejaVu Sans und ImageMagick wie oben. Keine externen Modelle oder Texturen, Bildanfragen, Live-KI-Tests oder Käufe.
+
+## Zehn Antriebe · 2. Januar 2027
+
+OpenAI Codex (gpt-6.3-astra) in T3 Code für die Umsetzung der sechs weiteren Vorschläge aus 96debb6c, Kontaktprüfungen, Tafel und Dokumentation. Eigene vier Detailmodelle, Werkstoffe, Geometriehilfen und Licht aus der vierten Auswahl. Blender 5.3.1 mit Python, BMesh, NumPy und Cycles, Pillow, DejaVu Sans und ImageMagick wie oben. Keine externen Modelle oder Texturen, Bildanfragen, Live-KI-Tests oder Käufe.

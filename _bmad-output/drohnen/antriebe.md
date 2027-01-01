@@ -1,4 +1,10 @@
-# Antriebe · vierte Auswahl
+# Antriebe ohne Propeller
+
+**Am 2. Januar 2027 hat der User die Richtung der vier neuen Antriebe mit „ja“ bestätigt.** Die Rettungsdrohne bleibt unverändert.
+
+[Zehn Antriebsformen im Vergleich](antriebe.webp) · [Werkbank](../spieldetails/drohnen.md)
+
+## Vierte Auswahl
 
 [06 Watchbill und 04 Sextant](duesen-und-trommeln.webp) · [10 Skim und 09 Towline](segel-und-kolben.webp) · [Vorherige Modelle mit Waffenprobe](hangar.md) · [Werkbank und Verkehr](../spieldetails/drohnen.md)
 
@@ -13,7 +19,24 @@ Am 2. Januar 2027 gefiel dem User die neue Richtung der Rümpfe. Der Antrieb sah
 
 **An der Werkbank** bleibt die Anzahl der Plätze erkennbar. Drei, vier, sechs, acht oder zwölf Module können in einem Kranz, an den Flanken oder unter dem Rumpf sitzen. Die Zahl der Module und die Zahl der Lamellen eines Segels sind verschiedene Angaben. Das Maß von Skim gilt mit geöffneten Segeln. Für die Durchflugprüfung sind damit rund 60 cm mehr Breite als in der dritten Auswahl nötig.
 
-**Weitere Formen für den gemeinsamen Vorrat von zehn Antrieben** sind zunächst Vorschläge. Eine Schwebespule hat offene, gegeneinander versetzte Bögen über einer Staubmulde. Bei uralten Geräten schweben drei Steinbruchstücke frei um einen schmalen Lichtkern. Ein Faltenbalg unter dem Kiel zieht sich beim Aufstieg zusammen. Ein Paar langer Magnetschienen gleitet beim Bremsen nach vorn. Eine hängende Glocke richtet ihren breiten Lichtkegel zum Boden. Ein gespaltenes Prisma schließt sich im schnellen Flug zu einer Spitze. Die alte Rotorreihe dient nur noch dem Rückblick.
+## R01 bis R10 im Baukasten
+
+Die [neue Reihe](antriebe.webp) ersetzt die alte Rotorreihe. Ihre Nummern gelten nur innerhalb dieser Tafel. Für Spieldaten stehen eigene Schlüssel wie `vector` und `coil` zur Verfügung. Die Ansichten sind einzeln eingepasst. R01 bis R04 stammen direkt aus den vier Drohnen oben. Die weiteren sechs sind neue Einzelstudien. Die vorgeschlagenen Zuordnungen sind noch am jeweiligen Rumpf zu prüfen.
+
+| Nr. | Schlüssel | Entwurf | Maße in cm | Dreiecke | Möglicher Einsatz |
+|---|---|---|---|---:|---|
+| R01 | vector | Vektordüse | 37,5 × 50,5 × 37,3 | 1.820 | Watchbill |
+| R02 | votive | Gebetstrommel | 22,0 × 22,2 × 51,0 | 2.176 | Sextant |
+| R03 | sail | Feldsegel | 143,6 × 55,7 × 85,3 | 5.700 | Skim |
+| R04 | piston | Hubkammer | 84,0 × 75,5 × 101,6 | 3.012 | Towline |
+| R05 | coil | Drei versetzte, offene Schwebespulen | 41,9 × 42,2 × 23,0 | 2.844 | Loom |
+| R06 | relic | Drei frei schwebende Splitter um einen Lichtkern | 34,5 × 34,6 × 51,0 | 1.752 | Witness |
+| R07 | bellows | Gestauchter Faltenbalg mit fünf Leuchtspalten | 35,6 × 21,0 × 32,2 | 1.968 | Gleaner |
+| R08 | rails | Zwei lange Magnetschienen mit Keramikspitzen | 74,0 × 34,0 × 14,9 | 1.920 | Longhand |
+| R09 | bell | Schwebeglocke mit leuchtendem Klöppel | 36,0 × 36,0 × 48,7 | 2.688 | Lamplighter |
+| R10 | prism | Geteilte Keile mit einem freiliegenden Prisma | 58,2 × 19,6 × 35,9 | 1.136 | Clapper |
+
+R06 hat drei eigene Ursprünge für die Splitter. Ihre Oberflächen bleiben in der gezeigten Stellung voneinander und vom Kern getrennt. Für kleine und vielfach wiederholte Teile ist vor dem Einbau eine einfachere Geometrie erforderlich. Bei Loom würden schon zwölf unveränderte Spulen 34.128 Dreiecke belegen.
 
 ## Prüfung und Grenzen
 
@@ -39,4 +62,14 @@ nice -n 15 blender -b --factory-startup -t 4 --python-exit-code 1 -P art-source/
 
 ```sh
 OPENBLAS_NUM_THREADS=1 nice -n 15 python art-source/drones/plates.py _bmad-output/drohnen/tmp/v4 _bmad-output/drohnen thrust
+```
+
+Das Unterverzeichnis `detail` aus dem zweiten Befehl liefert die vier vorhandenen Antriebe. Diese beiden Aufrufe ergänzen die sechs neuen Formen und setzen die gemeinsame Tafel.
+
+```sh
+nice -n 15 blender -b --factory-startup -t 4 --python-exit-code 1 -P art-source/drones/hangar.py -- _bmad-output/drohnen/tmp/v5 series
+```
+
+```sh
+OPENBLAS_NUM_THREADS=1 nice -n 15 python art-source/drones/plates.py _bmad-output/drohnen/tmp/v5 _bmad-output/drohnen series _bmad-output/drohnen/tmp/v4/detail
 ```
