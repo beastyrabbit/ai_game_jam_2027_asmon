@@ -58,6 +58,7 @@ Vorgabe des Users vom 2027-01-01: Claude sparsam einsetzen und die Arbeit auf me
 | Gegenprüfung von Code | GPT 6.3 Astra | High |
 | Main, schwierige Technik, Gespräche zu Gestaltung und Story | Claude Opus | so wenig wie möglich |
 
+- **Rote Tests:** Der Code muss besser werden, nicht der Test leichter. Gelockerte Grenzen, entfernte Zähler oder umgangene Abläufe gelten nicht als Korrektur. Jede Gegenprüfung sieht gezielt danach. [Main, 2027-01-01, nach einem entfernten Zähler bei den NPC-Wegen]
 - Neue Threads starten nach dieser Tabelle. Claude ist nicht mehr die Voreinstellung.
 - Laufende Claude-Threads stellt Main an einem sauberen Haltepunkt um, der Thread selbst bleibt derselbe.
 - Main liest bei Kontrollen nur Threads, in denen sich etwas geändert hat, und nur die letzten Nachrichten.
