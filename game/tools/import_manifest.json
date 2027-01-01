@@ -47,10 +47,10 @@
 		},
 		{
 			"id": "world_assets",
-			"label": "Echte Welt + Gelaende + Kernteile (cfee3d0: 15 Kits inkl. altar, outlook, passage, service, horizon/sun & terrain)",
+			"label": "Echte Welt + Gelaende + Kernteile (6bbc6b9: 16 Kits inkl. altar, outlook, passage, ringfall, service, horizon/sun & terrain)",
 			"type": "world_bundle",
 			"sourceBranch": "origin/jam/welt",
-			"sourceCommit": "cfee3d0",
+			"sourceCommit": "6bbc6b9",
 			"sourceDir": "art-source/export/world",
 			"metadataDir": "_bmad-output/welt-modelle",
 			"kits": [
@@ -67,6 +67,7 @@
 				"passage",
 				"quartier",
 				"raeumer",
+				"ringfall",
 				"service",
 				"terrain"
 			],

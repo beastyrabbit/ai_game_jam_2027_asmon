@@ -442,6 +442,33 @@ namespace OutpostSceneRules
 			}
 		};
 
+		auto ReadIntArray = [](const FJsonObject& Obj, const TCHAR* Field, TArray<int32>& Out)
+		{
+			const TArray<TSharedPtr<FJsonValue>>* Arr = nullptr;
+			if (!Obj.TryGetArrayField(Field, Arr) || !Arr) { return; }
+			for (const TSharedPtr<FJsonValue>& Val : *Arr)
+			{
+				double Num = 0.0;
+				if (Val.IsValid() && Val->TryGetNumber(Num))
+				{
+					Out.AddUnique(FMath::RoundToInt(Num));
+				}
+			}
+		};
+
+		auto ReadTimedPhase = [&](const FJsonObject& EvObj, const TCHAR* Field, FOutpostTimedEventPhaseDef& OutPhase)
+		{
+			const TSharedPtr<FJsonObject>* PObj = nullptr;
+			if (!EvObj.TryGetObjectField(Field, PObj) || !PObj || !PObj->IsValid()) { return; }
+			bool bIntactVal = true;
+			if ((*PObj)->TryGetBoolField(TEXT("intact"), bIntactVal))
+			{
+				OutPhase.bIntact = bIntactVal;
+			}
+			ReadNameArray(**PObj, TEXT("show"), OutPhase.Show);
+			ReadNameArray(**PObj, TEXT("hide"), OutPhase.Hide);
+		};
+
 		auto ParseKitObject = [&](const FJsonObject& KitObj)
 		{
 			const TSharedPtr<FJsonObject>* EventsObj = nullptr;
@@ -455,6 +482,69 @@ namespace OutpostSceneRules
 						continue;
 					}
 					const FName EvName(*Pair.Key);
+					const TArray<TSharedPtr<FJsonValue>>* TracksArr = nullptr;
+					if ((*EvObj)->TryGetArrayField(TEXT("tracks"), TracksArr) && TracksArr && !TracksArr->IsEmpty())
+					{
+						FOutpostTimedTrackEventDef TrackEv;
+						TrackEv.Name = EvName;
+						double Dur = 0.0;
+						if ((*EvObj)->TryGetNumberField(TEXT("durationSec"), Dur))
+						{
+							TrackEv.DurationSec = FMath::Max(0.f, static_cast<float>(Dur));
+						}
+						ReadIntArray(**EvObj, TEXT("caveIndices"), TrackEv.CaveIndices);
+						ReadIntArray(**EvObj, TEXT("caveLightIndices"), TrackEv.CaveLightIndices);
+						ReadTimedPhase(**EvObj, TEXT("reset"), TrackEv.ResetState);
+						ReadTimedPhase(**EvObj, TEXT("release"), TrackEv.ReleaseState);
+						ReadTimedPhase(**EvObj, TEXT("after"), TrackEv.AfterState);
+
+						TrackEv.Tracks.Reserve(TracksArr->Num());
+						for (const TSharedPtr<FJsonValue>& TrVal : *TracksArr)
+						{
+							const TSharedPtr<FJsonObject>* TrObj = nullptr;
+							if (!TrVal.IsValid() || !TrVal->TryGetObject(TrObj) || !TrObj || !TrObj->IsValid()) { continue; }
+							FOutpostTimedTrackDef Track;
+							(*TrObj)->TryGetNumberField(TEXT("sourceIndex"), Track.SourceIndex);
+							(*TrObj)->TryGetNumberField(TEXT("instanceIndex"), Track.InstanceIndex);
+							(*TrObj)->TryGetNumberField(TEXT("groundIndex"), Track.GroundIndex);
+
+							const TArray<TSharedPtr<FJsonValue>>* KeysArr = nullptr;
+							if ((*TrObj)->TryGetArrayField(TEXT("keys"), KeysArr) && KeysArr)
+							{
+								Track.Keys.Reserve(KeysArr->Num());
+								for (const TSharedPtr<FJsonValue>& KVal : *KeysArr)
+								{
+									const TSharedPtr<FJsonObject>* KObj = nullptr;
+									if (!KVal.IsValid() || !KVal->TryGetObject(KObj) || !KObj || !KObj->IsValid()) { continue; }
+									FOutpostTimedTrackKey Key;
+									double TSec = 0.0, Pitch = 0.0, Yaw = 0.0, Roll = 0.0;
+									if (!(*KObj)->TryGetNumberField(TEXT("timeSec"), TSec)
+										|| !SceneReadVec3Field(**KObj, TEXT("cm"), Key.PosCm))
+									{
+										continue;
+									}
+									(*KObj)->TryGetNumberField(TEXT("pitch"), Pitch);
+									(*KObj)->TryGetNumberField(TEXT("yaw"), Yaw);
+									(*KObj)->TryGetNumberField(TEXT("roll"), Roll);
+									Key.TimeSec = static_cast<float>(TSec);
+									Key.Pitch = static_cast<float>(Pitch);
+									Key.Yaw = static_cast<float>(Yaw);
+									Key.Roll = static_cast<float>(Roll);
+									Track.Keys.Add(Key);
+								}
+							}
+							if (!Track.Keys.IsEmpty())
+							{
+								TrackEv.Tracks.Add(MoveTemp(Track));
+							}
+						}
+						if (!TrackEv.Tracks.IsEmpty())
+						{
+							OutConfig.TimedTrackEvents.Add(EvName, MoveTemp(TrackEv));
+						}
+						continue;
+					}
+
 					FOutpostCoreEventDef& Def = OutConfig.Events.FindOrAdd(EvName);
 					Def.Name = EvName;
 					ReadNameArray(**EvObj, TEXT("hide"), Def.Hide);
@@ -538,24 +628,102 @@ namespace OutpostSceneRules
 			}
 		};
 
-		// Support both multi-kit root { "service": { "events": ... }, ... } (core_install.py output)
-		// and a flat root { "events": ... }.
-		if (Root->HasField(TEXT("events")) || Root->HasField(TEXT("phases")) || Root->HasField(TEXT("articulation")))
+		// Parse BOTH top-level sections (e.g. core_install.py top-level "events": { "h8_brood_release": ... })
+		// AND every per-kit sub-object ("service", "altar", "passage", "outlook", and any future kit group).
+		ParseKitObject(*Root);
+		for (const TPair<FString, TSharedPtr<FJsonValue>>& Pair : Root->Values)
 		{
-			ParseKitObject(*Root);
-		}
-		else
-		{
-			for (const TPair<FString, TSharedPtr<FJsonValue>>& Pair : Root->Values)
+			if (Pair.Key == TEXT("events") || Pair.Key == TEXT("phases") || Pair.Key == TEXT("articulation")
+				|| Pair.Key == TEXT("fallbackCm") || Pair.Key == TEXT("sky")
+				|| Pair.Key == TEXT("attachments") || Pair.Key == TEXT("lift"))
 			{
-				const TSharedPtr<FJsonObject>* KitObj = nullptr;
-				if (Pair.Value.IsValid() && Pair.Value->TryGetObject(KitObj) && KitObj && KitObj->IsValid())
-				{
-					ParseKitObject(**KitObj);
-				}
+				continue;
+			}
+			const TSharedPtr<FJsonObject>* KitObj = nullptr;
+			if (Pair.Value.IsValid() && Pair.Value->TryGetObject(KitObj) && KitObj && KitObj->IsValid())
+			{
+				ParseKitObject(**KitObj);
 			}
 		}
 		return true;
+	}
+
+	void SampleTimedTrackEvent(
+		const FOutpostTimedTrackEventDef& Event,
+		float ElapsedSeconds,
+		FOutpostTimedTrackSampleResult& OutSample)
+	{
+		OutSample = FOutpostTimedTrackSampleResult();
+		if (ElapsedSeconds < 0.f)
+		{
+			OutSample.Phase = EOutpostTimedTrackPhase::Reset;
+		}
+		else if (ElapsedSeconds >= Event.DurationSec)
+		{
+			OutSample.Phase = EOutpostTimedTrackPhase::After;
+		}
+		else
+		{
+			OutSample.Phase = EOutpostTimedTrackPhase::Release;
+		}
+
+		const FOutpostTimedEventPhaseDef& PhaseState =
+			(OutSample.Phase == EOutpostTimedTrackPhase::Reset) ? Event.ResetState
+			: (OutSample.Phase == EOutpostTimedTrackPhase::After) ? Event.AfterState
+			: Event.ReleaseState;
+		OutSample.bIntact = PhaseState.bIntact;
+		OutSample.ShowSwitches = PhaseState.Show;
+		OutSample.HideSwitches = PhaseState.Hide;
+
+		for (const FOutpostTimedTrackDef& Track : Event.Tracks)
+		{
+			const int32 KeyCount = Track.Keys.Num();
+			if (KeyCount <= 0)
+			{
+				continue;
+			}
+			// Exact bisect_right(frames, seconds, key=timeSec) matching art-source/world/ring_state.py::sample.
+			int32 Lo = 0;
+			int32 Hi = KeyCount;
+			while (Lo < Hi)
+			{
+				const int32 Mid = (Lo + Hi) / 2;
+				if (Track.Keys[Mid].TimeSec <= ElapsedSeconds)
+				{
+					Lo = Mid + 1;
+				}
+				else
+				{
+					Hi = Mid;
+				}
+			}
+			const int32 J = Lo;
+			const bool bFlying = (J > 0) && (J < KeyCount);
+			const bool bGround = (J == KeyCount);
+
+			if (Track.InstanceIndex != INDEX_NONE)
+			{
+				OutSample.InstanceVisibility.Add(Track.InstanceIndex, bFlying);
+			}
+			if (Track.GroundIndex != INDEX_NONE)
+			{
+				OutSample.InstanceVisibility.Add(Track.GroundIndex, bGround);
+			}
+			if (bFlying && Track.InstanceIndex != INDEX_NONE)
+			{
+				const FOutpostTimedTrackKey& A = Track.Keys[J - 1];
+				const FOutpostTimedTrackKey& B = Track.Keys[J];
+				const float Span = B.TimeSec - A.TimeSec;
+				const float T = Span > 1e-6f ? (ElapsedSeconds - A.TimeSec) / Span : 0.f;
+				const FVector Pos = A.PosCm + (B.PosCm - A.PosCm) * static_cast<double>(T);
+				const float Pitch = A.Pitch + (B.Pitch - A.Pitch) * T;
+				const float Yaw = A.Yaw + (B.Yaw - A.Yaw) * T;
+				const float Roll = A.Roll + (B.Roll - A.Roll) * T;
+				OutSample.FlyingPoses.Add(
+					Track.InstanceIndex,
+					ComputeInstanceTransform(Pos, FRotator(Pitch, Yaw, Roll), FVector::OneVector));
+			}
+		}
 	}
 
 	FString ResolveMeshAssetPath(FName MeshName)
@@ -2400,7 +2568,7 @@ void AOutpostScene::BuildBaseWorldSections()
 			}
 		}
 		ReplacedCollisionZones.Add(TEXT("nest6_hoehle"));
-		BuildSectionFromFile(CaveFile, false, FTransform::Identity, NAME_None, BaseHismComponents, BaseHismEntries, BaseSingleComponents, BaseSingleEntries, BaseLights, BaseLightEntries);
+		BuildSectionFromFile(CaveFile, false, FTransform::Identity, TEXT("Cave"), BaseHismComponents, BaseHismEntries, BaseSingleComponents, BaseSingleEntries, BaseLights, BaseLightEntries);
 	}
 	else
 	{
@@ -2848,14 +3016,36 @@ void AOutpostScene::BuildSectionFromFile(
 	const bool bIsRaeumerSection = ForcedDoorPrefixZone == TEXT("Raeumer");
 	const bool bIsA1MovableSection = ForcedDoorPrefixZone == TEXT("A1Movable");
 	const bool bIsBastionSection = ForcedDoorPrefixZone == TEXT("Bastion");
+	const bool bIsCaveSection = ForcedDoorPrefixZone == TEXT("Cave");
 
 	TSet<int32> ArticulationIndices;
+	TSet<int32> TimedTrackBastionMovingIndices;
+	TSet<int32> TimedTrackBastionGroundIndices;
+	TSet<int32> TimedTrackCaveIndices;
 	if (bIsBastionSection)
 	{
 		for (const FOutpostCoreArticulationDef& Art : CoreConfig.Articulations)
 		{
 			if (Art.YawIndex != INDEX_NONE) { ArticulationIndices.Add(Art.YawIndex); }
 			if (Art.PitchIndex != INDEX_NONE) { ArticulationIndices.Add(Art.PitchIndex); }
+		}
+		for (const TPair<FName, FOutpostTimedTrackEventDef>& EvPair : CoreConfig.TimedTrackEvents)
+		{
+			for (const FOutpostTimedTrackDef& Tr : EvPair.Value.Tracks)
+			{
+				if (Tr.InstanceIndex != INDEX_NONE) { TimedTrackBastionMovingIndices.Add(Tr.InstanceIndex); }
+				if (Tr.GroundIndex != INDEX_NONE) { TimedTrackBastionGroundIndices.Add(Tr.GroundIndex); }
+			}
+		}
+	}
+	if (bIsCaveSection)
+	{
+		for (const TPair<FName, FOutpostTimedTrackEventDef>& EvPair : CoreConfig.TimedTrackEvents)
+		{
+			for (int32 CaveIdx : EvPair.Value.CaveIndices)
+			{
+				TimedTrackCaveIndices.Add(CaveIdx);
+			}
 		}
 	}
 	TArray<int32> OscillatingIndices;
@@ -2890,7 +3080,11 @@ void AOutpostScene::BuildSectionFromFile(
 			Inst.Mesh, Inst.Zone, WorldT.GetLocation(), bIsCourtyard, bZoneIsGate);
 
 		// Gate-linked visible doors & cave eggs NEVER carry duplicate collision; AOutpostGate provides the single authoritative barrier collision.
-		const bool bIsBlocking = DoorGateId.IsNone() ? bRawBlocking : false;
+		// Timed-track falling pieces & ground debris piles (e.g. h8_brood_release) NEVER carry collision or physics.
+		const bool bIsTimedTrackMoving = bIsBastionSection && TimedTrackBastionMovingIndices.Contains(Idx);
+		const bool bIsTimedTrackGround = bIsBastionSection && TimedTrackBastionGroundIndices.Contains(Idx);
+		const bool bIsTimedTrackCave = bIsCaveSection && TimedTrackCaveIndices.Contains(Idx);
+		const bool bIsBlocking = (bIsTimedTrackMoving || bIsTimedTrackGround) ? false : (DoorGateId.IsNone() ? bRawBlocking : false);
 
 		// Dedicated server only loads collision-relevant parts.
 		if (bDedicated && !bIsBlocking)
@@ -2903,10 +3097,10 @@ void AOutpostScene::BuildSectionFromFile(
 		const bool bIsOscillating = Inst.OscillateRollDeg > 0.f;
 		const bool bIsArticulated = ArticulationIndices.Contains(Idx);
 		const bool bIsAnimated = MotionDef != nullptr || Inst.ParentIndex != INDEX_NONE || ParentIndices.Contains(Idx)
-			|| bIsClockHand || bIsRaeumerSection || bIsA1MovableSection || bIsOscillating || bIsArticulated
+			|| bIsClockHand || bIsRaeumerSection || bIsA1MovableSection || bIsOscillating || bIsArticulated || bIsTimedTrackMoving
 			|| Inst.SwitchName == TEXT("luke") || Inst.SwitchName == TEXT("glocke");
 		const bool bIsDynamic = !DoorGateId.IsNone() || !Inst.SwitchName.IsNone() || Inst.bHasHiddenField || Inst.bHasOpenCm || bIsAnimated
-			|| Inst.Zone == TEXT("bodenplatte_porter");
+			|| bIsTimedTrackGround || bIsTimedTrackCave || Inst.Zone == TEXT("bodenplatte_porter");
 
 		UStaticMesh* Mesh = LoadMeshCached(Inst.Mesh);
 		if (!Mesh)
@@ -2990,8 +3184,17 @@ void AOutpostScene::BuildSectionFromFile(
 		{
 			SingleEntry.LodDistances = *MeshLodDists;
 		}
-		OutSingleEntries.Add(MoveTemp(SingleEntry));
+		const int32 SingleEntryIdx = OutSingleEntries.Add(MoveTemp(SingleEntry));
 		SpawnedByIndex.Add(Idx, Comp);
+		if (bIsTimedTrackMoving || bIsTimedTrackGround)
+		{
+			Comp->SetSimulatePhysics(false);
+			BastionTimedTrackComps.Add(Idx, Comp);
+		}
+		else if (bIsTimedTrackCave)
+		{
+			CaveTimedTrackSingleEntryByFileIndex.Add(Idx, SingleEntryIdx);
+		}
 
 		// Register event handles for W2 (AOutpostEvents)
 		if (Inst.SwitchName == TEXT("luke"))
@@ -3098,7 +3301,7 @@ void AOutpostScene::BuildSectionFromFile(
 	// Section lights (client/listen only; never spawned on dedicated servers)
 	if (!bDedicated)
 	{
-		SpawnSectionLights(File, SectionTransform, SpawnedByIndex, OutLights, OutLightEntries);
+		SpawnSectionLights(File, SectionTransform, SpawnedByIndex, OutLights, OutLightEntries, bIsCaveSection);
 	}
 }
 
@@ -3107,7 +3310,8 @@ void AOutpostScene::SpawnSectionLights(
 	const FTransform& SectionTransform,
 	const TMap<int32, UStaticMeshComponent*>& SpawnedByIndex,
 	TArray<TObjectPtr<ULocalLightComponent>>& OutLights,
-	TArray<FSceneLightEntry>& OutLightEntries)
+	TArray<FSceneLightEntry>& OutLightEntries,
+	bool bRecordCaveLightIndices)
 {
 	const float PointScale = FMath::Max(0.f, CVarPointLightScale.GetValueOnGameThread());
 	const float LegacyScale = FMath::Max(0.f, CVarLegacyLightScale.GetValueOnGameThread());
@@ -3116,8 +3320,9 @@ void AOutpostScene::SpawnSectionLights(
 	const bool bEnableWallSeams = CVarEnableWallSeamLights.GetValueOnGameThread() != 0;
 	const bool bShowReal = !IsDedicatedServerMode() && bRealVisualsActive;
 
-	for (const FOutpostSceneLightDef& L : File.Lights)
+	for (int32 LightFileIdx = 0; LightFileIdx < File.Lights.Num(); ++LightFileIdx)
 	{
+		const FOutpostSceneLightDef& L = File.Lights[LightFileIdx];
 		const FOutpostSceneInstance* OwnerInst = File.Instances.IsValidIndex(L.OwnerIndex) ? &File.Instances[L.OwnerIndex] : nullptr;
 		const FVector WorldLightPos = SectionTransform.TransformPosition(L.PosCm);
 
@@ -3230,7 +3435,11 @@ void AOutpostScene::SpawnSectionLights(
 
 		Entry.Light = LocalLight;
 		OutLights.Add(LocalLight);
-		OutLightEntries.Add(MoveTemp(Entry));
+		const int32 LightEntryIdx = OutLightEntries.Add(MoveTemp(Entry));
+		if (bRecordCaveLightIndices)
+		{
+			CaveLightEntryByFileIndex.Add(LightFileIdx, LightEntryIdx);
+		}
 	}
 }
 
@@ -3688,6 +3897,28 @@ void AOutpostScene::ApplySwitchState(FName SwitchName, bool bVisible)
 			AppliedCoreEvents.Add(EvName);
 		}
 	}
+	else if (bVisible && SwStr.StartsWith(TEXT("TimedEventStart:")))
+	{
+		// Format: TimedEventStart:<EventName>:<StartServerTimeMs>
+		const FString Rest = SwStr.RightChop(16);
+		FString EvPart, MsPart;
+		if (Rest.Split(TEXT(":"), &EvPart, &MsPart, ESearchCase::CaseSensitive, ESearchDir::FromEnd) && !EvPart.IsEmpty())
+		{
+			const int64 StartMs = FCString::Atoi64(*MsPart);
+			const double StartSec = static_cast<double>(StartMs) * 0.001;
+			TriggerTimedTrackEvent(FName(*EvPart), false, StartSec);
+			return;
+		}
+	}
+	else if (bVisible && SwStr.StartsWith(TEXT("TimedEventReset:")))
+	{
+		const FName EvName(*SwStr.RightChop(16));
+		if (!EvName.IsNone())
+		{
+			ResetTimedTrackEvent(EvName);
+			return;
+		}
+	}
 
 	const bool bDedicated = IsDedicatedServerMode();
 	const bool bShowReal = !bDedicated && bRealVisualsActive;
@@ -3728,6 +3959,10 @@ bool AOutpostScene::ApplyCoreEvent(FName EventName, bool bImmediate)
 	{
 		return false;
 	}
+	if (CoreConfig.TimedTrackEvents.Contains(EventName))
+	{
+		return TriggerTimedTrackEvent(EventName, bImmediate);
+	}
 	const FOutpostCoreEventDef* Def = CoreConfig.Events.Find(EventName);
 	if (!Def)
 	{
@@ -3745,6 +3980,296 @@ bool AOutpostScene::ApplyCoreEvent(FName EventName, bool bImmediate)
 		UpdateCoreArticulations(0.f);
 	}
 	return true;
+}
+
+double AOutpostScene::GetSharedServerTimeSeconds() const
+{
+	const UWorld* World = GetWorld();
+	const AGameStateBase* GS = World ? World->GetGameState() : nullptr;
+	return GS ? GS->GetServerWorldTimeSeconds() : (World ? World->GetTimeSeconds() : 0.0);
+}
+
+bool AOutpostScene::ApplyTimedTrackEventAtElapsed(FName EventName, float ElapsedSeconds)
+{
+	const FOutpostTimedTrackEventDef* Def = CoreConfig.TimedTrackEvents.Find(EventName);
+	if (!Def)
+	{
+		return false;
+	}
+	FOutpostTimedTrackSampleResult Sample;
+	OutpostSceneRules::SampleTimedTrackEvent(*Def, ElapsedSeconds, Sample);
+
+	// 1. Apply phase switches (e.g. ring_torn, ring_falling, ring_ground) first.
+	for (FName Sw : Sample.HideSwitches) { ApplySwitchState(Sw, false); }
+	for (FName Sw : Sample.ShowSwitches) { ApplySwitchState(Sw, true); }
+
+	const bool bDedicated = IsDedicatedServerMode();
+	const bool bShowReal = !bDedicated && bRealVisualsActive;
+
+	// 2. Apply exact per-track flying/ground visibility and linear world pose (no physics, no collision).
+	for (const TPair<int32, bool>& Pair : Sample.InstanceVisibility)
+	{
+		if (TObjectPtr<UStaticMeshComponent>* CompPtr = BastionTimedTrackComps.Find(Pair.Key); CompPtr && *CompPtr)
+		{
+			UStaticMeshComponent* Comp = CompPtr->Get();
+			Comp->SetSimulatePhysics(false);
+			Comp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			Comp->SetVisibility(bShowReal && Pair.Value);
+			for (FSingleComponentEntry& SE : BaseSingleEntries)
+			{
+				if (SE.Mesh == Comp)
+				{
+					SE.bLogicalVisible = Pair.Value;
+					SE.bUseCollision = false;
+					break;
+				}
+			}
+		}
+	}
+	for (const TPair<int32, FTransform>& PosePair : Sample.FlyingPoses)
+	{
+		if (TObjectPtr<UStaticMeshComponent>* CompPtr = BastionTimedTrackComps.Find(PosePair.Key); CompPtr && *CompPtr)
+		{
+			(*CompPtr)->SetWorldTransform(PosePair.Value, false, nullptr, ETeleportType::TeleportPhysics);
+		}
+	}
+
+	// 3. Toggle intact cave arch pieces (e.g. hoehle.json 133..136) WITH their collision, plus the 24 cave lights (50..73).
+	bool bCaveCollisionChanged = false;
+	for (int32 CaveIdx : Def->CaveIndices)
+	{
+		if (const int32* EntryIdxPtr = CaveTimedTrackSingleEntryByFileIndex.Find(CaveIdx);
+			EntryIdxPtr && BaseSingleEntries.IsValidIndex(*EntryIdxPtr))
+		{
+			FSingleComponentEntry& Entry = BaseSingleEntries[*EntryIdxPtr];
+			Entry.bLogicalVisible = Sample.bIntact;
+			if (Entry.Mesh)
+			{
+				Entry.Mesh->SetVisibility(bShowReal && Sample.bIntact);
+				const bool bWantColl = Sample.bIntact && ShouldRealCollisionBeActive(Entry.Zone, Entry.bUseCollision);
+				Entry.Mesh->SetCollisionEnabled(bWantColl ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+				bCaveCollisionChanged = true;
+			}
+		}
+	}
+	bool bAnyLightChanged = false;
+	for (int32 LightIdx : Def->CaveLightIndices)
+	{
+		if (const int32* EntryIdxPtr = CaveLightEntryByFileIndex.Find(LightIdx);
+			EntryIdxPtr && BaseLightEntries.IsValidIndex(*EntryIdxPtr))
+		{
+			BaseLightEntries[*EntryIdxPtr].bLogicalVisible = Sample.bIntact;
+			bAnyLightChanged = true;
+		}
+	}
+	if (bAnyLightChanged)
+	{
+		UpdateSceneLightStates();
+	}
+	if (bCaveCollisionChanged && HasAuthority())
+	{
+		UNavigationSystemV1::UpdateActorAndComponentsInNavOctree(*this);
+	}
+
+	FTimedTrackRuntimeState& Runtime = TimedTrackStates.FindOrAdd(EventName);
+	Runtime.Phase = Sample.Phase;
+	return true;
+}
+
+bool AOutpostScene::TriggerTimedTrackEvent(FName EventName, bool bImmediate, double OverrideStartServerTime)
+{
+	const FOutpostTimedTrackEventDef* Def = CoreConfig.TimedTrackEvents.Find(EventName);
+	if (!Def)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("outpost scene K1: unknown timed-track event '%s' (non-blocking)"), *EventName.ToString());
+		return false;
+	}
+	FTimedTrackRuntimeState& Runtime = TimedTrackStates.FindOrAdd(EventName);
+	AppliedCoreEvents.Add(EventName);
+
+	if (bImmediate)
+	{
+		Runtime.bPlaying = false;
+		Runtime.StartServerTime = -1.0;
+		ApplyTimedTrackEventAtElapsed(EventName, Def->DurationSec);
+		return true;
+	}
+
+	const double ServerNow = GetSharedServerTimeSeconds();
+	if (OverrideStartServerTime >= 0.0)
+	{
+		Runtime.StartServerTime = OverrideStartServerTime;
+	}
+	else if (!Runtime.bPlaying || Runtime.StartServerTime < 0.0)
+	{
+		Runtime.StartServerTime = ServerNow;
+		// Authority replicates exact server start timestamp so late joiners mid-fall compute the exact same elapsed time.
+		if (AOutpostGameState* GS = GetWorld() ? GetWorld()->GetGameState<AOutpostGameState>() : nullptr; GS && GS->HasAuthority())
+		{
+			const int64 StartMs = FMath::Max<int64>(0, FMath::RoundToInt64(Runtime.StartServerTime * 1000.0));
+			GS->SetSceneSwitch(FName(*FString::Printf(TEXT("TimedEventStart:%s:%lld"), *EventName.ToString(), StartMs)), true);
+		}
+	}
+
+	const float Elapsed = static_cast<float>(ServerNow - Runtime.StartServerTime);
+	Runtime.bPlaying = (Elapsed < Def->DurationSec);
+	ApplyTimedTrackEventAtElapsed(EventName, Elapsed);
+	return true;
+}
+
+bool AOutpostScene::ResetTimedTrackEvent(FName EventName)
+{
+	if (!CoreConfig.TimedTrackEvents.Contains(EventName))
+	{
+		return false;
+	}
+	FTimedTrackRuntimeState& Runtime = TimedTrackStates.FindOrAdd(EventName);
+	Runtime.bPlaying = false;
+	Runtime.StartServerTime = -1.0;
+	AppliedCoreEvents.Remove(EventName);
+	ApplyTimedTrackEventAtElapsed(EventName, -1.f);
+	return true;
+}
+
+bool AOutpostScene::TriggerTimedTrackEventOnServer(UWorld* World, FName EventName)
+{
+	if (!World || EventName.IsNone())
+	{
+		return false;
+	}
+	AOutpostScene* Scene = FindScene(World);
+	if (!Scene || !Scene->GetCoreConfig().TimedTrackEvents.Contains(EventName))
+	{
+		return false;
+	}
+	const double ServerNow = Scene->GetSharedServerTimeSeconds();
+	if (AOutpostGameState* GS = World->GetGameState<AOutpostGameState>(); GS && GS->HasAuthority())
+	{
+		const int64 StartMs = FMath::Max<int64>(0, FMath::RoundToInt64(ServerNow * 1000.0));
+		GS->SetSceneSwitch(FName(*FString::Printf(TEXT("TimedEventStart:%s:%lld"), *EventName.ToString(), StartMs)), true);
+		return true;
+	}
+	return Scene->TriggerTimedTrackEvent(EventName, false, ServerNow);
+}
+
+bool AOutpostScene::ResetTimedTrackEventOnServer(UWorld* World, FName EventName)
+{
+	if (!World || EventName.IsNone())
+	{
+		return false;
+	}
+	AOutpostScene* Scene = FindScene(World);
+	if (!Scene || !Scene->GetCoreConfig().TimedTrackEvents.Contains(EventName))
+	{
+		return false;
+	}
+	if (AOutpostGameState* GS = World->GetGameState<AOutpostGameState>(); GS && GS->HasAuthority())
+	{
+		GS->SetSceneSwitch(FName(*FString::Printf(TEXT("TimedEventReset:%s"), *EventName.ToString())), true);
+		return true;
+	}
+	return Scene->ResetTimedTrackEvent(EventName);
+}
+
+EOutpostTimedTrackPhase AOutpostScene::GetTimedTrackPhase(FName EventName) const
+{
+	if (const FTimedTrackRuntimeState* St = TimedTrackStates.Find(EventName))
+	{
+		return St->Phase;
+	}
+	return EOutpostTimedTrackPhase::Reset;
+}
+
+void AOutpostScene::UpdateTimedTrackEvents()
+{
+	if (TimedTrackStates.IsEmpty())
+	{
+		return;
+	}
+	const double ServerNow = GetSharedServerTimeSeconds();
+	TArray<FName> PlayingEvents;
+	for (const TPair<FName, FTimedTrackRuntimeState>& Pair : TimedTrackStates)
+	{
+		if (Pair.Value.bPlaying && Pair.Value.StartServerTime >= 0.0)
+		{
+			PlayingEvents.Add(Pair.Key);
+		}
+	}
+	for (FName EvName : PlayingEvents)
+	{
+		const FOutpostTimedTrackEventDef* Def = CoreConfig.TimedTrackEvents.Find(EvName);
+		FTimedTrackRuntimeState* St = TimedTrackStates.Find(EvName);
+		if (!Def || !St)
+		{
+			continue;
+		}
+		const float Elapsed = static_cast<float>(ServerNow - St->StartServerTime);
+		ApplyTimedTrackEventAtElapsed(EvName, Elapsed);
+		if (Elapsed >= Def->DurationSec)
+		{
+			St->bPlaying = false;
+		}
+	}
+}
+
+void AOutpostScene::RegisterTimedTrackSetupForTests(
+	const FOutpostCoreConfig& InConfig,
+	const TMap<int32, UStaticMeshComponent*>& BastionComps,
+	const TMap<int32, UStaticMeshComponent*>& CaveComps,
+	const TMap<int32, ULocalLightComponent*>& CaveLightComps,
+	const TMap<FName, TArray<UStaticMeshComponent*>>& SwitchComps)
+{
+	CoreConfig = InConfig;
+	for (const TPair<int32, UStaticMeshComponent*>& Pair : BastionComps)
+	{
+		if (Pair.Value)
+		{
+			Pair.Value->SetSimulatePhysics(false);
+			Pair.Value->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			BastionTimedTrackComps.Add(Pair.Key, Pair.Value);
+		}
+	}
+	for (const TPair<int32, UStaticMeshComponent*>& Pair : CaveComps)
+	{
+		if (Pair.Value)
+		{
+			FSingleComponentEntry SE;
+			SE.Mesh = Pair.Value;
+			SE.Zone = TEXT("nest6_hoehle");
+			SE.bUseCollision = true;
+			SE.bLogicalVisible = true;
+			const int32 Idx = BaseSingleEntries.Add(SE);
+			CaveTimedTrackSingleEntryByFileIndex.Add(Pair.Key, Idx);
+		}
+	}
+	for (const TPair<int32, ULocalLightComponent*>& Pair : CaveLightComps)
+	{
+		if (Pair.Value)
+		{
+			FSceneLightEntry LE;
+			LE.Light = Pair.Value;
+			LE.Zone = TEXT("nest6_hoehle");
+			LE.bLogicalVisible = true;
+			LE.BaseIntensity = Pair.Value->Intensity;
+			BaseLights.Add(Pair.Value);
+			const int32 Idx = BaseLightEntries.Add(LE);
+			CaveLightEntryByFileIndex.Add(Pair.Key, Idx);
+		}
+	}
+	for (const TPair<FName, TArray<UStaticMeshComponent*>>& SwPair : SwitchComps)
+	{
+		for (UStaticMeshComponent* Comp : SwPair.Value)
+		{
+			if (!Comp) { continue; }
+			FSingleComponentEntry SE;
+			SE.Mesh = Comp;
+			SE.SwitchName = SwPair.Key;
+			SE.bUseCollision = false;
+			SE.bLogicalVisible = false;
+			Comp->SetVisibility(false);
+			BaseSingleEntries.Add(SE);
+		}
+	}
 }
 
 bool AOutpostScene::TriggerCoreEventOnServer(UWorld* World, FName EventName)
@@ -4633,4 +5158,5 @@ void AOutpostScene::Tick(float DeltaSeconds)
 	UpdateCandleFlicker();
 	UpdateCoreArticulations(DeltaSeconds);
 	UpdateOscillatingParts();
+	UpdateTimedTrackEvents();
 }

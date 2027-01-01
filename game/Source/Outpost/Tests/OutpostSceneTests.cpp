@@ -1222,4 +1222,201 @@ bool FOutpostSceneKernwaldFiveRoutesTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostSceneH8BroodReleaseRingfallTest,
+	"Outpost.Scene.H8BroodReleaseRingfall",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::CommandletContext | EAutomationTestFlags::EngineFilter)
+
+bool FOutpostSceneH8BroodReleaseRingfallTest::RunTest(const FString&)
+{
+	// 1. Parse combined core.json having BOTH kit-level "service" AND top-level "events.h8_brood_release" (core_install.py 6bbc6b9).
+	const FString TempCorePath = FPaths::ProjectIntermediateDir() / TEXT("H8RingfallTest/core.json");
+	IFileManager::Get().MakeDirectory(*FPaths::GetPath(TempCorePath), true);
+
+	// Build 12 tracks x 17 keys matching ringfall/szene.json schema (staggered end times 1.542 .. 1.590 s).
+	FString TracksJson;
+	for (int32 ti = 0; ti < 12; ++ti)
+	{
+		if (ti > 0) { TracksJson += TEXT(","); }
+		const float EndTime = 1.542f + static_cast<float>(ti) * 0.004f; // 1.542 .. 1.586 (<= 1.59)
+		FString KeysJson;
+		for (int32 ki = 0; ki < 17; ++ki)
+		{
+			if (ki > 0) { KeysJson += TEXT(","); }
+			const float Frac = static_cast<float>(ki) / 16.f;
+			const float T = EndTime * Frac;
+			const float X = -1500.f + static_cast<float>(ti * 50) + 600.f * Frac;
+			const float Y = 1800.f - 400.f * Frac;
+			const float Z = -1500.f - 1000.f * Frac;
+			KeysJson += FString::Printf(TEXT("{\"timeSec\":%.4f,\"cm\":[%.2f,%.2f,%.2f],\"pitch\":%.2f,\"yaw\":%.2f,\"roll\":%.2f}"),
+				T, X, Y, Z, 60.f * Frac, -20.f + 90.f * Frac, 140.f * Frac);
+		}
+		TracksJson += FString::Printf(TEXT("{\"sourceIndex\":%d,\"instanceIndex\":%d,\"groundIndex\":%d,\"keys\":[%s]}"),
+			133 + (ti % 4), 100 + ti, 200 + ti, *KeysJson);
+	}
+
+	const FString CoreJson = FString::Printf(TEXT(R"JSON({
+		"service": {
+			"events": {
+				"gun_breech": { "hide": ["gun_breech"], "show": [] }
+			}
+		},
+		"events": {
+			"h8_brood_release": {
+				"durationSec": 1.59,
+				"caveIndices": [133, 134, 135, 136],
+				"caveLightIndices": [50, 51, 52, 53],
+				"reset":   { "intact": true,  "show": [], "hide": ["ring_falling", "ring_ground", "ring_torn"] },
+				"release": { "intact": false, "show": ["ring_falling", "ring_torn"], "hide": ["ring_ground"] },
+				"after":   { "intact": false, "show": ["ring_ground", "ring_torn"], "hide": ["ring_falling"] },
+				"tracks": [%s]
+			}
+		}
+	})JSON"), *TracksJson);
+
+	TestTrue(TEXT("core.json with service + h8_brood_release written"), FFileHelper::SaveStringToFile(CoreJson, *TempCorePath));
+	FOutpostCoreConfig Cfg;
+	FString Err;
+	const bool bParsed = OutpostSceneRules::ParseCoreFile(TempCorePath, Cfg, &Err);
+	IFileManager::Get().Delete(*TempCorePath, false, true);
+	if (!TestTrue(FString::Printf(TEXT("core.json parsed (%s)"), *Err), bParsed))
+	{
+		return false;
+	}
+	TestTrue(TEXT("Kit-level service event still parsed alongside top-level events"), Cfg.Events.Contains(TEXT("gun_breech")));
+	const FOutpostTimedTrackEventDef* Ev = Cfg.TimedTrackEvents.Find(TEXT("h8_brood_release"));
+	if (!TestNotNull(TEXT("h8_brood_release timed track event parsed"), Ev))
+	{
+		return false;
+	}
+	TestEqual(TEXT("12 tracks parsed"), Ev->Tracks.Num(), 12);
+	TestEqual(TEXT("17 keys on track 0"), Ev->Tracks[0].Keys.Num(), 17);
+	TestEqual(TEXT("4 caveIndices parsed"), Ev->CaveIndices.Num(), 4);
+	TestEqual(TEXT("4 caveLightIndices parsed"), Ev->CaveLightIndices.Num(), 4);
+
+	// 2. Pure sampler verification against ring_state.py rules (reset, start, mid-flight linear lerp, staggered swap, after).
+	FOutpostTimedTrackSampleResult SReset, SMid, SStagger, SAfter;
+	OutpostSceneRules::SampleTimedTrackEvent(*Ev, -0.25f, SReset);
+	TestEqual(TEXT("t=-0.25 is Reset"), static_cast<uint8>(SReset.Phase), static_cast<uint8>(EOutpostTimedTrackPhase::Reset));
+	TestTrue(TEXT("Reset keeps arch intact"), SReset.bIntact);
+	TestFalse(TEXT("Reset hides flying piece 0"), SReset.InstanceVisibility.FindRef(100));
+	TestFalse(TEXT("Reset hides ground pile 0"), SReset.InstanceVisibility.FindRef(200));
+
+	OutpostSceneRules::SampleTimedTrackEvent(*Ev, Ev->Tracks[0].Keys[8].TimeSec, SMid);
+	TestEqual(TEXT("t=mid is Release"), static_cast<uint8>(SMid.Phase), static_cast<uint8>(EOutpostTimedTrackPhase::Release));
+	TestFalse(TEXT("Release hides intact arch"), SMid.bIntact);
+	TestTrue(TEXT("Mid-flight shows flying piece 0"), SMid.InstanceVisibility.FindRef(100));
+	TestFalse(TEXT("Mid-flight hides ground pile 0"), SMid.InstanceVisibility.FindRef(200));
+	if (const FTransform* Pose0 = SMid.FlyingPoses.Find(100))
+	{
+		TestTrue(TEXT("Mid-flight track 0 matches exact keyframe 8 pos"),
+			Pose0->GetLocation().Equals(FVector(-1200.f, 1600.f, -2000.f), 0.5f));
+	}
+
+	// At t=1.550s, track 0 (ends 1.542s) has already swapped to groundIndex, while track 11 (ends 1.586s) is still flying!
+	OutpostSceneRules::SampleTimedTrackEvent(*Ev, 1.550f, SStagger);
+	TestFalse(TEXT("Track 0 stopped flying at 1.550s"), SStagger.InstanceVisibility.FindRef(100));
+	TestTrue(TEXT("Track 0 swapped to ground pile at 1.550s"), SStagger.InstanceVisibility.FindRef(200));
+	TestTrue(TEXT("Track 11 still flying at 1.550s"), SStagger.InstanceVisibility.FindRef(111));
+	TestFalse(TEXT("Track 11 ground pile still hidden at 1.550s"), SStagger.InstanceVisibility.FindRef(211));
+
+	OutpostSceneRules::SampleTimedTrackEvent(*Ev, 1.59f, SAfter);
+	TestEqual(TEXT("t=1.59 is After"), static_cast<uint8>(SAfter.Phase), static_cast<uint8>(EOutpostTimedTrackPhase::After));
+	TestFalse(TEXT("After keeps arch hidden"), SAfter.bIntact);
+	TestFalse(TEXT("After hides all flying pieces"), SAfter.InstanceVisibility.FindRef(111));
+	TestTrue(TEXT("After shows all ground piles"), SAfter.InstanceVisibility.FindRef(211));
+
+	// 3. Actor runtime test: live release, mid-flight late join, immediate after (reload), and reset from mid-flight & after.
+	UGameInstance* GI = NewObject<UGameInstance>(GEngine);
+	GI->AddToRoot();
+	GI->Init();
+	UWorld* TestWorld = UWorld::CreateWorld(EWorldType::Game, false, TEXT("OutpostSceneRingfallTestWorld"));
+	if (TestNotNull(TEXT("Ringfall test world created"), TestWorld))
+	{
+		TestWorld->SetGameInstance(GI);
+		FWorldContext& WC = GEngine->CreateNewWorldContext(EWorldType::Game);
+		WC.SetCurrentWorld(TestWorld);
+		TestWorld->InitializeActorsForPlay(FURL());
+
+		FActorSpawnParameters Params;
+		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		AOutpostScene* Scene = TestWorld->SpawnActor<AOutpostScene>(FVector::ZeroVector, FRotator::ZeroRotator, Params);
+		if (TestNotNull(TEXT("Scene spawned for ringfall test"), Scene))
+		{
+			TMap<int32, UStaticMeshComponent*> BastionComps, CaveComps;
+			TMap<int32, ULocalLightComponent*> CaveLights;
+			TMap<FName, TArray<UStaticMeshComponent*>> SwitchComps;
+
+			auto MakeComp = [&](bool bBlocking) -> UStaticMeshComponent*
+			{
+				UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(Scene);
+				C->SetMobility(EComponentMobility::Movable);
+				C->SetupAttachment(Scene->GetRootComponent());
+				C->SetCollisionEnabled(bBlocking ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+				C->RegisterComponent();
+				return C;
+			};
+			for (int32 ti = 0; ti < 12; ++ti)
+			{
+				BastionComps.Add(100 + ti, MakeComp(false));
+				BastionComps.Add(200 + ti, MakeComp(false));
+			}
+			for (int32 ci = 133; ci <= 136; ++ci)
+			{
+				CaveComps.Add(ci, MakeComp(true));
+			}
+			for (int32 li = 50; li <= 53; ++li)
+			{
+				UPointLightComponent* L = NewObject<UPointLightComponent>(Scene);
+				L->SetMobility(EComponentMobility::Movable);
+				L->SetupAttachment(Scene->GetRootComponent());
+				L->RegisterComponent();
+				CaveLights.Add(li, L);
+			}
+			UStaticMeshComponent* TornComp = MakeComp(false);
+			SwitchComps.FindOrAdd(TEXT("ring_torn")).Add(TornComp);
+
+			Scene->RegisterTimedTrackSetupForTests(Cfg, BastionComps, CaveComps, CaveLights, SwitchComps);
+
+			// Apply mid-flight state (t = 0.771s): intact arch + collision + 4 lights OFF, torn ON, flying pieces ON with NoCollision & no physics.
+			TestTrue(TEXT("ApplyTimedTrackEventAtElapsed(0.771)"), Scene->ApplyTimedTrackEventAtElapsed(TEXT("h8_brood_release"), 0.771f));
+			TestFalse(TEXT("Cave arch 133 hidden during release"), CaveComps[133]->IsVisible());
+			TestEqual(TEXT("Cave arch 133 collision disabled during release"), CaveComps[133]->GetCollisionEnabled(), ECollisionEnabled::NoCollision);
+			TestFalse(TEXT("Cave light 50 off during release"), CaveLights[50]->IsVisible());
+			TestTrue(TEXT("ring_torn visible during release"), TornComp->IsVisible());
+			TestTrue(TEXT("Flying piece 0 visible during release"), BastionComps[100]->IsVisible());
+			TestEqual(TEXT("Flying piece 0 has NoCollision"), BastionComps[100]->GetCollisionEnabled(), ECollisionEnabled::NoCollision);
+			TestFalse(TEXT("Flying piece 0 has no physics simulation"), BastionComps[100]->IsSimulatingPhysics());
+
+			// Reset from mid-flight: restores arch + collision + lights, hides torn/flying/ground.
+			TestTrue(TEXT("ResetTimedTrackEvent from mid-flight"), Scene->ResetTimedTrackEvent(TEXT("h8_brood_release")));
+			TestEqual(TEXT("Phase back to Reset"), static_cast<uint8>(Scene->GetTimedTrackPhase(TEXT("h8_brood_release"))), static_cast<uint8>(EOutpostTimedTrackPhase::Reset));
+			TestTrue(TEXT("Cave arch 133 restored visible"), CaveComps[133]->IsVisible());
+			TestEqual(TEXT("Cave arch 133 collision restored"), CaveComps[133]->GetCollisionEnabled(), ECollisionEnabled::QueryAndPhysics);
+			TestTrue(TEXT("Cave light 50 restored on"), CaveLights[50]->IsVisible());
+			TestFalse(TEXT("ring_torn hidden on reset"), TornComp->IsVisible());
+			TestFalse(TEXT("Flying piece 0 hidden on reset"), BastionComps[100]->IsVisible());
+
+			// Immediate save-reload / late-joiner 'after' state via ApplyCoreEvent(..., true):
+			TestTrue(TEXT("ApplyCoreEvent(h8_brood_release, true) enters After"), Scene->ApplyCoreEvent(TEXT("h8_brood_release"), true));
+			TestEqual(TEXT("Phase is After"), static_cast<uint8>(Scene->GetTimedTrackPhase(TEXT("h8_brood_release"))), static_cast<uint8>(EOutpostTimedTrackPhase::After));
+			TestFalse(TEXT("Flying pieces hidden in After"), BastionComps[100]->IsVisible());
+			TestTrue(TEXT("Ground piles visible in After"), BastionComps[200]->IsVisible());
+			TestEqual(TEXT("Ground pile has NoCollision"), BastionComps[200]->GetCollisionEnabled(), ECollisionEnabled::NoCollision);
+			TestTrue(TEXT("ring_torn visible in After"), TornComp->IsVisible());
+
+			// Reset from After also restores clean start state!
+			TestTrue(TEXT("ResetTimedTrackEvent from After"), Scene->ResetTimedTrackEvent(TEXT("h8_brood_release")));
+			TestTrue(TEXT("Cave arch 133 restored from After"), CaveComps[133]->IsVisible());
+			TestFalse(TEXT("Ground pile 0 hidden after reset"), BastionComps[200]->IsVisible());
+		}
+
+		GEngine->DestroyWorldContext(TestWorld);
+		TestWorld->DestroyWorld(false);
+	}
+	GI->Shutdown();
+	GI->RemoveFromRoot();
+	return true;
+}
+
 #endif
