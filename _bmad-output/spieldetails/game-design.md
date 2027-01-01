@@ -1,6 +1,6 @@
 # Game-Design
 
-Stand 2027-01-01. Teilstand: Abschnitte 1 bis 12 am 2027-01-01 auf Wunsch des Users an Main übergeben. Klassen, Skilltree, Berufe und Interface sind noch in Arbeit.
+Stand 2027-01-01. Teilstand: Abschnitte 1 bis 12 am 2027-01-01 auf Wunsch des Users an Main übergeben. Klassen, Skilltree, Berufe und Interface sind danach dazugekommen.
 
 Kennzeichnung:
 
@@ -33,15 +33,15 @@ Die Spalte "Jam" ist, soweit nicht anders markiert, ein [Vorschlag] und wird The
 | Outpost | Viele, sichtbar wachsend, danach jeweils rund 20 weitere Quests | Einer, vom ersten Raum bis zum fertigen Outpost [User] |
 | Gegner | Monster und Aliens, Alien-Basen, ein Planet mit Robotern. Keine Menschen als Hauptgegner | Ziel rund 100 Gegner in mehreren Gebieten [User], aufgeteilt in 5 Familien [Thread], dazu ein Boss. Keine Roboter |
 | Spielgefühle | Präzision, Run and Gun, Ausweichen und Nahkampf, zäher Tank | Start mit einer von drei Waffen je nach Spielweise, beweglicher Hauptpfad zuerst. Dazu die schwere Waffe. Nahkampf und Tank zumindest ansatzweise [User] |
-| Klassen | Ausrüstung bestimmt Klasse und Unterklasse. Jeder kann alles. Stufe 0 bis 100, bei 20/40/60/80/100 ziehen die anderen Klassen mit Standard-Skillung nach | Offen |
-| Skilltree | Ein einziger riesiger Baum mit vielen kleinen Punkten | Offen |
+| Klassen | Ausrüstung bestimmt Klasse und Unterklasse. Jeder kann alles. Stufe 0 bis 100, bei 20/40/60/80/100 ziehen die anderen Klassen mit Standard-Skillung nach | Light und Heavy Assault vollständig, die anderen schrittweise [Vorschlag] |
+| Skilltree | Ein einziger riesiger Baum mit vielen kleinen Punkten, von außen nach innen [User] | Ganzer Baum sichtbar, Bereiche von Light und Heavy Assault ausgearbeitet [Vorschlag] |
 | Loot | Materialien, Trash und Items, jeweils in Qualitätsstufen | Waffen und Ausrüstung droppen laufend, mit Werten zum Optimieren [User] |
-| Berufe | Etwa sechs, alle lernbar, nur einer mit Passives aktiv | Offen |
+| Berufe | Etwa sechs, alle lernbar, nur einer mit Passives aktiv | Zwei bis drei: Bergbau, Engineering, Analyse [User], nach dem Kern [Thread] |
 | Dungeons | 5 auf dem ersten Planeten, für 3 und 6 Spieler, jeweils mit einfachem Modus allein | Ein Dungeon: das Nest unter dem Gebäude mit Boss am Ende. Allein mit KI-Begleitern oder zu sechst [User] |
 | Raid | Bis zu 40 Spieler, passt sich dynamisch an die Zahl an. Schwerpunkt Bewegung und Bossmechaniken [User] | Später |
 | Story | Ebenen: Spiel, Planet, Ort, Outpost, Quest. Rettung, Aufbau, Sammeln, immer mit Geschichte | Die Geschichte dieses einen Outposts, Hauptgeschichte vertont [User] |
 | Waffenseele | Seele gleich Seltenheitsstufe [User]. Benutzung gibt der Waffe eine Seele. Segnung neuer Teile, Verbinden zweier beseelter Dinge | Seele als Seltenheit, Aufstieg durch Abschüsse, ein bis zwei Aufstiege in der Spielzeit [User] |
-| Interface | Verschiebbar, Minimap, Questanzeige, Charakterfenster, vollständige Menüs | Offen |
+| Interface | Verschiebbar, Minimap, Questanzeige, Charakterfenster, vollständige Menüs | Typisch MMORPG, eigenes Design [User]. Zuerst alles für den Kern [Thread] |
 | Mitspieler | MMO: zusammen und doch allein | Allein komplett durchspielbar, andere Spieler spürbar [User] |
 
 ## 3. Schießen und Bewegung
@@ -140,12 +140,14 @@ Danach in dieser Reihenfolge:
 1. Einstimmung vor der Landung und Brutmutter mit allen drei Phasen
 2. Straße, Sumpf und Lager, jeweils einzeln ergänzbar
 3. Nest als voller Dungeon mit KI-Begleitern, dann der Modus für 6 Spieler
+4. Berufe, in der Reihenfolge aus [Berufe](berufe.md#umfang-im-jam). Sie können vorgezogen werden, weil sie von 1 bis 3 nicht abhängen
 
 ## 5. Mit anderen spielen
 
 - Echtes MMO mit Server und Client wie bei World of Warcraft. Möglichst viele Spieler auf einer Karte, mehr als 40. [User, im Technik-Thread]
 - Dungeons haben eine feste Gruppengröße. Allein muss trotzdem alles schaffbar sein. [User, im Technik-Thread]
 - Das Nest läuft deshalb für jede Gruppe getrennt. Wer allein geht, bekommt fünf KI-Begleiter, siehe [Dungeons](#11-dungeons-und-raid). Der Weg hinein soll sich trotzdem nahtlos anfühlen. [Thread]
+- Hinunter geht es durch eine schwere Schleuse, die sich hinter der Gruppe schließt. Sie verdeckt eine kurze Ladezeit, falls zu viele Gruppen gleichzeitig im Nest sind. [Thread, vorläufige Vorgabe der Technik]
 - Wem gehört ein Gegner: Jeder, der spürbar mitgekämpft hat, bekommt die volle Erfahrung, seine eigene Beute und den Questfortschritt. Niemand kann jemandem etwas wegnehmen. [Thread]
 - Begründung: Das ist einfacher und freundlicher als die Regeln von Tabula Rasa, siehe [Recherche](recherche-tabula-rasa.md), und passt zu "zusammen, aber allein".
 
@@ -224,6 +226,12 @@ Zuordnung und Arbeitsnamen: [Thread].
 
 Der Boss beginnt mit Phase 1. Die weiteren Phasen und die Minibosse kommen dazu, sobald die Grundkämpfe Spaß machen.
 
+### Vorläufige Grenzen der Technik
+
+- Jede Familie teilt sich einen Bildersatz. Ähnliche Körper teilen Skelett und Bewegungen. [Technik]
+- Formen unterscheiden sich durch Größe, Farbe, Zusatzteile, Leuchten und Verhalten. Mindestens ein Zusatzteil oder ein anderer Umriss und ein anderes Verhalten sind Pflicht, Farbe allein reicht nicht. [Technik, Thread]
+- Bodenangriffe aller Gegner nutzen Kreis, Kegel, Linie oder Ring. [Technik]
+
 ## 7. Die Welt
 
 - Der erste Planet heißt beim Cult **Clemency** (Gnade). So nennen ihn Soldaten, Priester, Karten und Quests. [User, über Main]
@@ -235,6 +243,16 @@ Der Boss beginnt mit Phase 1. Die weiteren Phasen und die Minibosse kommen dazu,
 - Der Outpost liegt in der Mitte der Demo-Region, Straße, Sumpf und Lager liegen drumherum. [Thread]
 - Zwischen den Gebieten gibt es keine Ladepausen. Auch ins Nest geht man zu Fuß hinunter. [Thread]
 - Groß, aber nicht leer: Unterwegs soll ständig etwas zu sehen oder zu bekämpfen sein. Lieber eine etwas kleinere volle Region als eine riesige leere. [Thread]
+
+- Die Welt entsteht aus einem Baukasten mit etwa 6 großen und 12 kleinen Bildersätzen, vorläufige Vorgabe der Technik. Gebiete unterscheiden sich durch Aufbau, Licht, Nebel und Geräusche: [Thread]
+
+| Gebiet | Aufbau | Licht und Luft |
+| --- | --- | --- |
+| Ruine | Hoch, schmal, viele Ebenen | Kühle Lichtstrahlen, Staub |
+| Straße | Lang und offen, Wände aus Urwald | Tiefe Sonne, Dunst |
+| Sumpf | Flach, Wasser, wenige feste Wege | Dichter Nebel, grünlich |
+| Lager | Eng, viel Deckung, erhöhte Stellungen | Feuerschein, Rauch |
+| Nest | Rund, verwinkelt, Ruine und Wurzeln verwachsen | Dunkel, leuchtende Stellen |
 
 ### Was vom ganzen Planeten entsteht
 
@@ -377,6 +395,31 @@ Angriffe und Phasen: [Thread]
 | | 11 | Säure flutet den Boden bis auf eine Stelle | Die sichere Stelle erreichen |
 | | 12 | Letzter Ruf lädt sich lange auf | Alles auf die Schwachstelle. Wer es nicht schafft, wird hart getroffen, stirbt aber nicht automatisch |
 
+### Umsetzung mit vier Grundformen
+
+Vorläufige Vorgabe der Technik: Bodenangriffe bestehen aus Kreis, Kegel, Linie oder Ring, mit mindestens einer Sekunde Warnung. Zuordnung: [Thread]
+
+| Nr. | Angriff | Form |
+| --- | --- | --- |
+| 1 | Klauenhieb | Linie |
+| 2 | Säurebogen | Kegel mit 180 Grad |
+| 3 | Eierhaufen | Keine, zerstörbare Ziele mit Zeitgrenze |
+| 4 | Wurzeln | Kreis und Ring im Wechsel |
+| 5 | Stampfen | Ring, der nach außen wandert |
+| 6 | Ansturm | Linie |
+| 7 | Säurekreise | Kreis, der dem Spieler folgt und dann liegen bleibt |
+| 8 | Schrei | Ganzer Raum mit festen sicheren Flächen hinter den Felsen |
+| 9 | Sog | **Sonderfall** |
+| 10 | Schildeier | Keine, zerstörbare Ziele |
+| 11 | Säureflut | Großer Ring, die Mitte ist die sichere Stelle und liegt jedes Mal woanders |
+| 12 | Letzter Ruf | Keine, Zeitgrenze und Treffer im ganzen Raum |
+
+- **Der Schrei bleibt, aber vereinfacht:** Vorher geht sie immer an dieselbe Stelle. So stehen die sicheren Flächen fest, und niemand muss Sichtlinien berechnen.
+- **Der Sog ist den Sonderaufwand wert:** Er ist der einzige Moment, in dem man gleichzeitig gegen sie anläuft und in die Schwachstelle schießt. Er kommt als letzter Angriff dazu. Fühlt er sich bei Verzögerung schlecht an, wird daraus ein Kegel vor dem Maul, die Schwachstelle im Schlund bleibt.
+- Der Kern mit Phase 1 braucht keinen Sonderfall.
+
+### Wirkung
+
 - Die schwere Waffe glänzt bei Eiern und Brut, das Präzisionsgewehr bei Schwachstellen und Schlund. Beide Waffensätze lohnen sich. [Thread]
 - Unterton: In Phase 3 stellt sie sich vor ihre Eier statt anzugreifen. Die Kameraden jubeln trotzdem. Niemand spricht es an. [Vorschlag]
 - Eigenes Aussehen: kein Wurm und keine bekannte Insektenkönigin. Mit Wurzeln und dem Bau der Hochkultur verwachsen. [Vorschlag]
@@ -417,8 +460,6 @@ Eigene Datei: [Story und Quests](story-und-quests.md). Fünf Gruppen geben Aufga
 
 ## 13. Klassen
 
-Thema in Arbeit.
-
 ### Grundsätze aus der Grundlage
 
 - Keine Festlegung auf eine Klasse. Waffe und Nebenhand bestimmen die Klasse, die Rüstung die Unterklasse. Der Wechsel passiert automatisch. [User]
@@ -452,8 +493,116 @@ Zuordnung: [Vorschlag]. Namen außer Light und Heavy Assault sind Arbeitsnamen.
 
 Fünf Klassen mal drei Rüstungen ergeben 15 Unterklassen, ohne dass jede einzeln gebaut werden muss.
 
-Offen: Wie viele aktive Fähigkeiten hat man im Kampf?
+### Fähigkeiten
 
-## 14. Weitere Themen
+- Fähigkeiten werden durch Skillpunkte freigeschaltet, nah an Tabula Rasa. Keine Fundstücke, Skills allein reichen. [User]
+- Bedienung ähnlich wie World of Warcraft: WASD zum Laufen, Fähigkeiten auf 1 bis 9, alle Tasten frei belegbar. [User]
+- Jede Waffe hat eine eigene Fähigkeit, die sich nacheinander auflädt und dann ausgelöst wird. Vorbild Silver Palace. [User]
+- Dazu Kombos in fester Reihenfolge, zum Beispiel Granate, dann ein Skill, dann ein stärkerer. Vorbild Final Fantasy. [User]
 
-Noch nicht besprochen: Waffenliste im Detail, Räume des Nests, Minibosse im Detail, Klassen, Skilltree, Berufe, Interface.
+Was die Vorbilder machen: In [Tabula Rasa](recherche-tabula-rasa.md) gab es 2 Skillpunkte pro Stufe und 5 Ränge je Fähigkeit. In [Silver Palace](https://www.silverpalacebuild.com/guides/combat-styles) hat jede Figur eine eigene Leiste, die sie durch ihren Kampfstil füllt. In [Final Fantasy XIV](https://na.finalfantasyxiv.com/jobguide/machinist/) wird jeder Schritt einer Kombo stärker, wenn die Reihenfolge stimmt. Silver Palace und Final Fantasy nur als Suchauszug gelesen.
+
+### Die Leiste
+
+Belegung: [Vorschlag]. Jeder Waffensatz hat seine eigene Leiste. Wechselt man den Satz, wechselt auch die Leiste.
+
+| Taste | Inhalt |
+| --- | --- |
+| 1, 2, 3 | Kombo der Klasse in fester Reihenfolge |
+| 4 | Waffenfähigkeit mit drei Ladungen |
+| 5 | Selbstheilung, hat jede Klasse |
+| 6 bis 8 | Frei gewählte Fähigkeiten aus dem Skilltree |
+| 9 | Große Fähigkeit, selten bereit |
+
+- 7 bis 9 sind beim Laufen schwer zu erreichen. Die Voreinstellung legt wichtige Fähigkeiten deshalb zusätzlich auf Tasten rund um WASD und auf die Maus. [Thread]
+- Ausweichen und Waffenwechsel haben eigene Tasten und belegen keinen Platz. [Thread]
+- Die Leiste beginnt fast leer. Jede neue Fähigkeit kommt einzeln dazu, das ersetzt ein Tutorial. [Thread]
+- Höhere Ränge ändern, was eine Fähigkeit tut, nicht nur den Schaden. [Thread]
+
+### Waffenfähigkeit
+
+[Vorschlag] Drei Ladungen füllen sich nacheinander. Man kann jede einzeln auslösen oder für die volle Wirkung alle drei sparen.
+
+| Klasse | Lädt sich auf durch | Eine Ladung | Drei Ladungen |
+| --- | --- | --- | --- |
+| Light Assault | Treffer in Bewegung | Schneller Feuerstoß | Einige Sekunden Dauerfeuer ohne Nachladen |
+| Heavy Assault | Langes Feuern, der Lauf glüht | Druckwelle, die Kleine umwirft | Glühende Geschosse, die durch ganze Reihen gehen |
+| Scharfschütze | Treffer auf Schwachstellen | Schuss durch Panzer | Schuss durch alles in einer Linie |
+| Tank | Abgefangener Schaden | Schildstoß | Schutzwand für die Gruppe |
+| Sanitäter | Heilen und Treffen | Heilung auf Entfernung | Alle in der Nähe heilen und aufrichten |
+
+### Kombos
+
+- Der nächste richtige Schritt leuchtet auf der Leiste. Man hat etwa sechs Sekunden Zeit, und Schießen dazwischen unterbricht die Kombo nicht. [Thread]
+- Falsche Reihenfolge wird nicht bestraft, der Schritt ist dann nur schwächer. [Thread]
+- Gegen normale Gegner geht es ohne Kombos. Elite und Bosse dauern ohne sie deutlich länger, bleiben aber besiegbar. [Thread]
+- Der zweite Schritt hinterlässt einen sichtbaren Zustand am Gegner, zum Beispiel Öl. Auch Mitspieler können ihn mit ihrem dritten Schritt auslösen. [Vorschlag]
+
+Kombos der beiden ersten Klassen: [Vorschlag]
+
+| Klasse | Schritt 1 | Schritt 2 | Schritt 3 |
+| --- | --- | --- | --- |
+| Light Assault | Granate: wirft Gegner aus dem Tritt | Sturmlauf: durch sie hindurch, markiert sie | Nachschlag: Salve trifft alle Markierten |
+| Heavy Assault | Stampfer: Kleine fallen um | Ölkanister: Gegner sind geölt | Feuerwalze: Brand springt über |
+
+### Umfang im Jam
+
+- Light und Heavy Assault: Kombo, Waffenfähigkeit, Selbstheilung und je eine große Fähigkeit. Erst danach die freien Plätze 6 bis 8. [Thread]
+- Das Schießen muss schon ohne jede Fähigkeit Spaß machen. Fähigkeiten werden erst gebaut, wenn das stimmt. [Thread]
+
+## 14. Skilltree
+
+### Aufbau
+
+- Ein einziger großer Baum für alle Klassen. Jede startet an einer anderen Stelle und kann sich überallhin bewegen, wie in Path of Exile. [User]
+- Die Klassen starten außen und arbeiten sich zur Mitte vor, umgekehrt zu Path of Exile. [User, als Idee]
+- Klasse ergibt sich aus der Waffe. Punkte verteilt man für die Hauptklasse. Wer möchte, verteilt sie für eine Unterklasse anders. [User]
+
+Zum Vergleich: In Path of Exile 2 teilen sich alle Klassen einen Baum, ihre Startpunkte liegen [rund um die Mitte](https://raiddex.com/en/path-of-exile-2/guides/passive-tree-guide). Dort gibt es auch [Punkte, die nur für einen Waffensatz gelten](https://conquestcapped.com/guides/path-of-exile-2/passive-tree/). Beides nur als Suchauszug gelesen.
+
+### Drei Ringe
+
+[Vorschlag]
+
+| Ring | Inhalt |
+| --- | --- |
+| Außen | Startpunkt und Grundfähigkeiten der Klasse |
+| Mitte | Übergänge zu den Nachbarklassen, Mischungen |
+| Herz | Wenige, sehr starke Knoten. Man kann nur einen davon wählen |
+
+- Reihenfolge im Kreis: Light Assault, Heavy Assault, Tank, Sanitäter, Scharfschütze, Schurke (später). Jede Klasse hat so passende Nachbarn. [Thread]
+- Nach innen wird der Platz enger, dadurch könnten am Ende alle gleich aussehen. Dagegen helfen die Wahl im Herz und Wege entlang des Außenrings. [Thread]
+- Aussehen: eine gewaltige Maschine von oben, deren Teile beim Freischalten anlaufen. Passt zum Cult of the First Engine. Ob das Herz die Erste Maschine ist, klärt die Story. [Vorschlag]
+
+### Punkte
+
+[Thread]
+
+- 2 Punkte pro Stufe, jeder Knoten kostet einen.
+- Große Knoten sind Fähigkeiten, die Knoten darum herum ihre Ränge. Kleine Knoten geben Werte, zum Beispiel Beweglichkeit oder Nachladetempo.
+- Jede Klasse hat eine eigene Verteilung. Unterklassen übernehmen sie, bis man eine eigene anlegt. Diese beginnt als Kopie.
+- Beim Waffenwechsel gilt automatisch die passende Verteilung.
+- Umverteilen ist außerhalb des Kampfes jederzeit kostenlos. Ausprobieren soll Spaß machen.
+- Wer nicht selbst verteilen will, nimmt die Standard-Skillung.
+
+### Aufholen
+
+[Vorschlag für das vom User als ungelöst markierte Problem] Liegt eine Klasse unter der höchsten eigenen Klasse, bekommt sie ein Vielfaches an Erfahrung, je größer der Abstand, desto mehr. So muss niemand mit voller Ausrüstung noch einmal den ganzen Weg gehen.
+
+### Umfang im Jam
+
+- Der ganze Baum ist sichtbar. Ausgearbeitet sind zuerst die Bereiche von Light und Heavy Assault mit zusammen rund 60 Knoten und dem Übergang dazwischen. Der Rest ist dunkel und macht neugierig. [Vorschlag]
+- In der Spielzeit erreicht man etwa Stufe 10, also rund 20 Punkte. Planwert. [Thread]
+- Eigene Verteilungen für Unterklassen kommen danach. [Thread]
+
+## 15. Berufe
+
+Eigene Datei: [Berufe](berufe.md). Drei Berufe greifen ineinander: Bergbau, Analyse mit Ausgrabungen und Engineering [User]. Kreislauf und 30 Rezepte: [Vorschlag].
+
+## 16. Interface
+
+Eigene Datei: [Interface](interface.md). Typisches MMORPG-Interface mit dem, was World of Warcraft, Guild Wars und Final Fantasy standardmäßig haben, in eigenem Design und frei anpassbar. [User] Das Aussehen klärt ein eigener Thread. [User]
+
+## 17. Weitere Themen
+
+Noch nicht besprochen: Waffenliste im Detail, Räume des Nests, Planetenkarte. Die Minibosse beschreibt der Story-Thread.

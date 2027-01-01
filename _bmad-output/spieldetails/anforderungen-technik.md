@@ -44,10 +44,28 @@ Stand 2027-01-01. Was das Design von der Technik braucht. Engine, Mehrspieler un
 - Phasing am Outpost, voraussichtlich drei Phasen. Die Phase des Gruppenleiters gilt für die Gruppe. Kein Wechsel im Kampf. [Phasing und Gruppenleiter: User]
 - Innerhalb einer Phase sieht jeder Spieler seinen eigenen optischen Ausbaustand.
 - Belohnungen und Questfortschritt werden pro Spieler gerechnet, auch wenn mehrere denselben Gegner bekämpfen.
+- Ein großer Skilltree mit mehreren gespeicherten Verteilungen je Spieler. Beim Waffenwechsel wechselt die Verteilung sofort mit.
+- Abbaubare Brocken, Pflanzen und Grabungsstellen mit eigenem Zustand je Spieler.
+- Werkbank mit Rezepten, aufstellbare Geräte wie Puppe und Geschütz. Gegner können von einer Puppe abgelenkt werden.
+- Interface mit frei verschiebbaren Elementen und gespeicherten Anordnungen. Liste der Elemente und Einstellungen in interface.md.
+- Fähigkeitenleiste mit 9 Plätzen je Waffensatz, alle Tasten frei belegbar.
+- Zustände an Gegnern, zum Beispiel geölt, betäubt oder markiert. Jeder Spieler sieht sie und kann sie auslösen.
 - Quests mit mehreren Auftraggebern, Ketten, Funkaufträgen und Folgen, die pro Spieler gespeichert werden.
 - Ein Truck fährt eine Strecke ab und kann begleitet und verteidigt werden.
 - Das Nest läuft für jede Gruppe getrennt, der Übergang soll nahtlos wirken.
 - Das Spiel muss ohne andere Spieler funktionieren, auch bei der Prüfung durch die Organisatoren.
+
+## Vorläufige Leitplanken aus der Technik
+
+Vom User noch nicht bestätigt, ebenso wie die Engine. Gemessen ist noch nichts. Einzelheiten auf Branch `jam/technik` in `_bmad-output/technik/empfehlung.md`.
+
+| Leitplanke | Umsetzung im Design |
+| --- | --- |
+| Bodenangriffe nur als Kreis, Kegel, Linie, Ring, Warnung ab einer Sekunde | Alle Angriffe der Brutmutter passen. Einziger Sonderfall ist der Sog, mit einfachem Ersatz |
+| Ein Bildersatz je Gegnerfamilie | Übernommen |
+| Phasen ohne neue Hindernisse | Übernommen, war so geplant |
+| Obergrenze für Gruppen im Nest, weitere auf eigenem Server | Schleuse verdeckt die Ladezeit |
+| Baukasten für die Welt | Gebiete unterscheiden sich durch Aufbau, Licht und Nebel |
 
 ## Hängt an offenen Designfragen
 

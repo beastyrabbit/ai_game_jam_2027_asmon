@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 14:30 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 14:33 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -28,6 +28,10 @@ Stand 2027-01-01 14:30 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 - Offene, zusammenhängende Welt. Am Outpost gibt es Phasen, in der Gruppe gilt die des Gruppenleiters.
 - Story: Der Trupp ist sechs Leute Verstärkung für einen ganzen Planeten. Der Spieler heißt Spare und spricht nicht. In der großen Welle fällt Calder, sein Gewehr und sein Name gehen an den Nächsten. Im Nest begleitet einen der eigene Trupp.
 - Erste Maschine: Es gibt sie, sie wird angebetet, seit Tausenden von Jahren hat sie niemand gesehen.
+- Engine: Unreal 5.8. Ein einziges, eigenständiges ZIP, kein Nachladen.
+- Die Waffe bestimmt die Klasse. Fähigkeiten kommen aus Skillpunkten, Tasten 1 bis 9 frei belegbar, dazu Waffenfähigkeit und Kombos. Ein großer Skilltree für alle, von außen nach innen.
+- Berufe im Jam: Bergbau, Engineering, Analyse mit Ausgrabungen.
+- **Reihenfolge:** Fähigkeiten, Skilltree, Berufe und die übrigen Gegner kommen erst nach dem fertigen Kern.
 - Ziel rund 100 Gegner, gebaut in Stufen. Aussehen nah an der Wirkung von Helldivers, aber eigene Entwürfe.
 
 ## Threads
@@ -36,18 +40,19 @@ Stand 2027-01-01 14:30 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | --- | --- | --- |
 | Slogan | `slogan/` | **Fertig, vom User entschieden** |
 | Namensfindung | `name/` | **Fertig**, Kirche und Planet benannt. Der Spielname bleibt vorläufig |
-| Spieldetails | `spieldetails/` | Großer Teilstand vom User freigegeben: Ablauf, Waffen, Seele und Loot, Gegner, Outpost, Boss, Dungeon. Zuerst wird ein Kern von rund 25 Minuten gebaut. Klassen vorgeschlagen, offene Frage: wie viele Fähigkeiten neben dem Schießen |
+| Spieldetails | `spieldetails/` | Zweiter Teilstand gesichert: Klassen, Fähigkeiten, Skilltree, drei Berufe, Interface-Liste. Der Kern von rund 25 Minuten wird zuerst gebaut. Offen: Waffenliste, Räume des Nests, Planetenkarte |
+| Interface-Design | `interface/` | gestartet |
 | Story und Quests | `story/` | **Fertig für den Kern und die Hauptquests**, vom User freigegeben. Nebenquests N6 bis N10 folgen später |
 | Concept Art: Figuren und Gegner | `concept-art-figuren/` | gestartet |
 | Concept Art: Titel und Logo | `concept-art-titel/` | Titelbild: Der User bevorzugt das Ölgemälde mit sichtbaren Lichtstrahlen. Hauptlogo: freie, düstere und militärische Entwürfe ohne Bindung an frühere Runden. Neues Gemälde und sechs freie Logos liegen beim User |
 | Wissen zu Bild- und Videogeneratoren | nur lokal | **Fertig**, Leitfaden an Concept Art gegeben |
-| Technik und Engine | `technik/` auf Branch `jam/technik` | Neue Empfehlung: Unreal 5.8 mit dem Server, den Unreal mitbringt, Ziel 100 Spieler je Kartenkopie. Der User neigt zu Unreal und lässt noch prüfen, womit aktuelle MMORPGs gebaut sind |
-| 3D-Modelle | | wartet auf Engine und Concept Art |
-| Implementierung | | wartet auf Engine und Spieldetails |
+| Technik und Engine | `technik/` auf Branch `jam/technik` | **Unreal 5.8** mit eigenem Server von Unreal. Installation vom User freigegeben und begonnen. Es fehlt noch die Verknüpfung von GitHub und Epic, danach folgt die Testszene |
+| 3D-Modelle | | wartet auf bestätigte Figuren und Gegner |
+| Implementierung | | wartet auf das Ergebnis der Testszene |
 
 ## Offen
 
-- Engine, Mehrspieler und Hosting.
+- Spielerzahl je Kartenkopie: erstes Ziel 100, keine feste Grenze. Die Testszene misst es. Hosting ist offen.
 - Was passiert, wenn der Spielserver ausfällt? Das Spiel muss allein spielbar und für die Organisatoren prüfbar bleiben.
 - **Regeln am 2027-01-01 geändert**, siehe `docs/rule-changes-2027-01-01.md`: mindestens 15 Minuten Spielzeit, Trailer höchstens 60 Sekunden, spielbar ohne eigenes Konto und ohne Zusatzinstallation.
 - Endgültige Teilnahmebedingungen sind noch nicht veröffentlicht.
