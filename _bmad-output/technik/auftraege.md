@@ -34,9 +34,9 @@ Abgenommen ist ein Auftrag erst, wenn kompiliert, getestet und das Protokoll ohn
 ## 2. Graue Räume laden
 
 - **Ziel:** Untere Ebene und Nest aus dem Raumplan statt des Schießraums. Der Schießraum bleibt wählbar.
-- **Dateien:** `OutpostArena.*`, `OutpostGameMode.*`, neu `game/Content/Data/graybox.json`, kopiert aus `art-source/export/world/graybox/graybox.json`
-- **Inhalt:** Klötze, Startplätze, Gegner und Lichter aus der Datei lesen. Norden ist -Y, Einheit Zentimeter. Herausnehmbare Teile (`sperre_*`, `bodenplatte_porter`, `letzte_tuer`, `tuer_rueckweg`, `schleusentor_*`) als eigene, vom Server geschaltete Objekte.
-- **Abnahme:** 619 Klötze vorhanden. Man läuft vom Vorplatz über beide Hofwege bis in die Höhle, ohne zu fallen, zu klemmen oder zu laden. Auch als Mitspieler auf dem Server. Kamera geht in keiner Wand verloren.
+- **Dateien:** `OutpostArena.*`, `OutpostGameMode.*`, neu `game/Content/Data/graybox.json`, kopiert aus `art-source/export/world/graybox/graybox.json` (Branch `jam/welt`, Stand `aecf994`)
+- **Inhalt:** Klötze, Startplätze, Gegner und Lichter aus der Datei lesen. Norden ist -Y, Einheit Zentimeter. Herausnehmbare Teile (`sperre_*`, `bodenplatte_porter`, `letzte_tuer`, `tuer_rueckweg`, `schleusentor_*`, `nest_letzte_eier`, `nest_sperre`, `porter_sperre`, `nest_einstieg`, `nest_ausstieg`) als eigene, vom Server geschaltete Objekte.
+- **Abnahme:** Alle 629 Klötze vorhanden. Man läuft vom Vorplatz über beide Hofwege bis in die Höhle, ohne zu fallen, zu klemmen oder zu laden. Auch als Mitspieler auf dem Server. Kamera geht in keiner Wand verloren.
 
 ## 3. Laufwege für Gegner
 
@@ -79,3 +79,17 @@ Abgenommen ist ein Auftrag erst, wenn kompiliert, getestet und das Protokoll ohn
 - **Dateien:** `OutpostGameMode.*`, neu `OutpostSession.*`, `OutpostSave.*`
 - **Inhalt:** Beim Klick auf "Spielen" kurz den Server suchen, sonst allein starten. Bei Abbruch 30 Sekunden neu verbinden, dann offline anbieten. Online- und Offline-Figur getrennt speichern. Anmeldung ohne Konto über einen beim ersten Start erzeugten Schlüssel, der nie im Protokoll erscheint.
 - **Abnahme:** Kern ohne Internet von Anfang bis Ende spielbar. Server mitten im Spiel beenden führt zu einer verständlichen Meldung. Die Serveradresse steht nicht im Repo.
+
+## 9. Aufzug aus dem Nest
+
+Nach Auftrag 7, weil jede Gruppe ihren eigenen Aufzug braucht.
+
+- **Ziel:** Nach dem Tod der Brutmutter fährt die Gruppe ohne Ladepause von der Höhle in die Halle des Porters.
+- **Dateien:** neu `OutpostLift.*`, `OutpostArena.*`, `OutpostMovement.*`, Daten aus `lift` in `graybox.json`, Beschreibung in `graue-raeume.md`
+- **Inhalt:**
+  - Start durch `broodmother_dead` auf dem Server. Bis es den Boss gibt, löst ein Konsolenbefehl aus. Türen aus `openAtBottom` öffnen.
+  - Abfahrt, wenn alle lebenden Mitglieder der Gruppe in der Kabine sind oder eine Wartezeit abläuft. Türen schließen, niemanden einklemmen.
+  - Die Teile aus `movingZones` gemeinsam entlang `path` bewegen, ohne Drehung. Der Server gibt Startzeit und Dauer vor, jeder PC berechnet die Lage daraus selbst. Der Spieler steht auf der Kabine als beweglichem Untergrund und kann darin laufen, springen und schießen.
+  - Oben `openAtTop` öffnen. Danach fährt die leere Kabine zurück, solange Nachzügler unten sind. Wer die Verbindung verliert oder stirbt, kommt oben an.
+  - Fahrende Kabinen anderer Gruppen dürfen Spieler in der Halle des Porters nicht behindern.
+- **Abnahme:** Allein, zu zweit und mit sechs Bots fahren alle mit, niemand fällt durch oder ruckelt sichtbar, auch bei 150 ms Verzögerung und 2 % Paketverlust. Ein Nachzügler und ein neu Verbundener kommen nach oben. Zwei Gruppen fahren gleichzeitig, ohne sich zu stören.
