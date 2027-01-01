@@ -133,6 +133,9 @@ def layout():
                 t = n / 16
                 point = start.lerp(end, t)
                 point.z = start.z - (start.z - end.z - 0.64) * t * t
+                if i == 135 and j == 0:
+                    # An initial downward impulse clears the hind leg before frame 34.
+                    point.z -= 1.65 * (4 * t * (1 - t))
                 keys.append(
                     {
                         "timeSec": round(duration * t, 5),
@@ -166,7 +169,7 @@ def layout():
     w.data["sequence"] = {
         "timeOrigin": "claws_released",
         "releaseClipSec": 0.4,
-        "bodyContactClipSec": 1.933,
+        "bodyContactClipSec": 58 / 30,
         "clipEndSec": 2.4,
         "bodyBoundsCm": [[-3694.6, 1149.3], [-1332.0, 2452.4]],
         "onTrackEnd": "swapToGroundIndex",

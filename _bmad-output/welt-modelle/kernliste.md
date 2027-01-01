@@ -2,7 +2,7 @@
 
 ## Nachtrag zum Bestand
 
-- [Ringbruch bei H8](kern-einbau.md) ergänzt das Nest um vier ablösbare Bögen mit zwölf Fallbahnen, Wandresten und Trümmern. 401.485 Bytes in ringfall, Welt gesamt 131.691.007 Bytes vor dem Packen.
+- [Ringbruch bei H8](kern-einbau.md) ergänzt das Nest um vier ablösbare Bögen mit zwölf Fallbahnen, Wandresten und Trümmern. Mit der Brutmutter aus d4efeef1 geprüft. 401.497 Bytes in ringfall, Welt gesamt 131.691.019 Bytes vor dem Packen.
 
 - [Zweiter Durchgang von Werkstatt bis Dach](kern-einbau.md) ersetzt passage. 3.110.601 Bytes für den Satz, 131.289.522 Bytes für die ungepackte Welt.
 

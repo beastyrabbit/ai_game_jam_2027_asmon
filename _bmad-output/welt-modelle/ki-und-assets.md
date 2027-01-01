@@ -176,3 +176,7 @@ OpenAI Codex (GPT-6.3 Astra), Blender 5.3.1, Python, NumPy und Pillow für die g
 ### H8 · Ringbruch
 
 OpenAI Codex (GPT-6.3 Astra), Blender 5.3.1, Python und Pillow für die Teilung der bestehenden Ringbögen, feste Fallbahnen, sichtbare Zustände, Einbau und Prüfung. Teaminterne Zeitwerte und Landefläche der Brutmutter, alte Höhle und bereits aufgeführte CC0-Materialien aus fotos wiederverwendet. Keine neuen fremden Daten. Fünf FBX mit 351.596 Bytes, 4.952 / 2.244 / 1.352 Dreiecke pro Satz. 28 Platzierungen ohne Kollision. Import ohne Unreal geprüft.
+
+### Gemeinsame Fallprobe
+
+OpenAI Codex (GPT-6.3 Astra), Blender 5.3.1, Python, NumPy, Pillow und FFmpeg für die Korrektur einer Fallbahn, die Prüfung der exportierten Dreiecke und den stummen Film. Teaminterne Brutmutter aus d4efeef1 mit Körper, Drop, Texturen, Posen, Kontaktzeiten und Deckungsplätzen für die Prüfung verwendet. Blick vom Eingang und Kameraschwenk nach der internen Filmprobe. Der Ring folgt den endgültigen Weltbahnen. Kein neuer Fremdinhalt und keine Kopie des Gegners im Weltpaket.

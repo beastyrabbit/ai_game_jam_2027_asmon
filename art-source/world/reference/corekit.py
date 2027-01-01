@@ -300,7 +300,12 @@ if __name__ == "__main__":
 
     args = sys.argv[sys.argv.index("--") + 1 :]
     module = importlib.import_module(args[0])
-    if len(args) > 1 and args[1] == "batch":
+    if args[1:] == ["layout"]:
+        data = module.layout().finish()
+        if hasattr(module, "tune"):
+            module.tune(data)
+        common.write_json(str(root / module.NAME / "szene.json"), data)
+    elif len(args) > 1 and args[1] == "batch":
         for key in args[4:]:
             if key == "export":
                 build(module)

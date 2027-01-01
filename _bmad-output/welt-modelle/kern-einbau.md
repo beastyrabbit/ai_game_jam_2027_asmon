@@ -101,3 +101,23 @@ Die Haufen messen höchstens 33,1 cm einschließlich der in den Boden eingelasse
 ```sh
 art-source/world/reference/run.sh corekit ringfall
 ```
+
+### Fallprobe mit Brutmutter
+
+[Bewegung in der Höhle](pruefbilder/hoch-ringfall.mp4) · [Prüfung der exportierten Dreiecke](../../art-source/world/reference/check_drop.py) · [Bilderzeugung](../../art-source/world/reference/drop_view.py)
+
+Mit dem Körper aus d4efeef1 streifte das westliche Teil von Bogen 135 in der ersten Fassung das Hinterbein in Bild 34 bis 38. Es fällt jetzt anfangs schneller nach unten. Startpunkt, Drehung und Landestelle bleiben gleich. Die Zeit für den Aufprall ist mit 58/30 Sekunden eingetragen.
+
+Der Test lädt die FBX von Körper, Bewegung, alten Bögen und neuen Teilen erneut. Er prüft anhand von drop.ue_world_matrices zwischen Loslassen und Ende alle 1/60 Sekunden, auch zwischen den Bildern des Clips. Bei den zwölf Kombinationen aus vier Körperstufen und drei Stufen der Teile gab es an je 121 Zeitpunkten keine Überschneidung. Lässt man die alten Bögen stehen, ergeben sich in der höchsten Stufe für 133 bis 136 wieder die Kontakte in Bild 35–47, 32–43, 35–51 und 38–45.
+
+Die nächste Haufenmitte liegt 3,01 m vom Umriss des gelandeten Körpers und 3,12 m vom nächsten Deckungsplatz entfernt. Der Radius jedes Haufens bleibt unter 1,05 m. Die drei Felsen stehen unverändert. Zwischen den Messpunkten und im laufenden Spiel ist der Ablauf noch ungeprüft.
+
+Für die Prüfung den Ordner art-source/export/mater aus d4efeef1 als absoluten Pfad angeben. Für den stummen Blender-Film zusätzlich die teaminterne art-source/beetles/brood/Mater.blend zusammen mit Mater.json und den Texturen in einem eigenen Arbeitsordner bereitstellen. Die Kamera am Eingang folgt der Brutmutter. Für den Film jedes zweite Bild des 30-Hz-Clips mit 15 Bildern pro Sekunde abspielen.
+
+```sh
+art-source/world/reference/run.sh check_drop "$MATER_EXPORT"
+```
+
+```sh
+art-source/world/reference/run.sh drop_view "$MATER_PROBE" "$BILDER"
+```
