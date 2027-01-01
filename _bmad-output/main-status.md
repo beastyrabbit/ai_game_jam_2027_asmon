@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 17:15 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 17:22 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -56,11 +56,11 @@ Stand 2027-01-01 17:15 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Concept Art: Titel und Logo | `concept-art-titel/` | **Vorläufig fertig**, vom User bestätigt. Titelbild `relikt-dch.webp`, Schriftzug `titel-marken.png`, Spielsymbol `zeichen-11.png`, Abzeichen `clemency-4.webp`. Reinzeichnung nach den 3D-Modellen |
 | Wissen zu Bild- und Videogeneratoren | nur lokal | **Fertig**, Leitfaden an Concept Art gegeben |
 | 3D-Pflanzen | `pflanzen/` auf Branch `jam/pflanzen` | Dichte Sumpflandschaft 40 x 40 m und umgestürzter Baum A1, Commit f949141. Jetzt dunkle Baumschicht (08, 02, 09) und weniger bunte Farben |
-| Technik und Engine | `technik/` auf Branch `jam/technik` | **Unreal 5.9 ist gebaut, der Schießraum läuft** mit rund 92 Bildern pro Sekunde. Letzte Korrekturen an Licht, Waffe und Munition, dann Test über den Server |
+| Technik und Engine | `technik/` auf Branch `jam/technik` | **Unreal 5.9 ist gebaut, der Schießraum läuft**, auch über einen Server mit drei Bots und 150 ms Verzögerung. Jetzt kleine Ruckler und Licht |
 | 3D-Modelle | `modelle/` auf Branch `jam/modelle` | Läufer, Spucker, The Porter, Sturmgewehr, Dienstpistole und erste Fassung von Spare gebaut, Commit 2cd013a. Alles noch ohne Test in Unreal. Jetzt Grundkörper mit wechselbarer Rüstung |
 | 3D-Welt | `welt-modelle/` auf Branch `jam/welt` | Rohbau des Kerns, Innenhof, Cult-Teile und erste Fassung des Nests, Commit 68ab6b8. Nest spielbar aufgebaut, sieht aber noch zu sauber aus. Jetzt zweite Fassung, danach drei Zustände des Hofs und der Bulldozer |
 | Unreal-Funktionen nutzen | `technik/unreal-funktionen.md`, `technik/unreal-anleitungen.md` | fertig: Entscheidung je Funktion, Lizenzen, elf Aufträge U1 bis U11, Anleitungen aus 37 Videos |
-| Programmierung | Branch `jam/spiel` | Aufträge 2 und 1 geschrieben, Fehler aus der Gegenprüfung behoben, Commit fec8e4e, **nicht kompiliert**. Jetzt Auftrag 3, Laufwege für Gegner |
+| Programmierung | Branch `jam/spiel` | Aufträge 2, 1 und 3 geschrieben, Commit 707832b, **nicht kompiliert**. 3 wird gegengelesen. Jetzt 6a Importtest, danach 5 Lasttest |
 
 ## Nächste Schritte
 
@@ -82,7 +82,7 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | U5, U8 bis U11: Käferfüße, Licht, Ton, Masse, Editorhilfe | siehe `technik/unreal-funktionen.md` | danach |
 | 3D: Bulldozer und Baumsturz | keine Bildvorlage nötig | Baumsturz gebaut, Bewegung in Unreal offen. Bulldozer bei 3D-Welt nach dem Nest |
 | 3D: Pflanzenbaukasten | Schirmbaum und Segelstaude gefallen dem User | **läuft**. Wie viele Arten in den Platz passen, wird gemessen |
-| Aufträge 1, 2, 3, 5, 6a: Packen, graue Räume, Laufwege, Lasttest, Importtest | Engine gebaut, Bau-PC frei | 2 und 1 gegengelesen und korrigiert, 3 in Arbeit. Kompilieren wartet auf den Bau-PC |
+| Aufträge 1, 2, 3, 5, 6a: Packen, graue Räume, Laufwege, Lasttest, Importtest | Engine gebaut, Bau-PC frei | 1, 2 und 3 geschrieben, 6a in Arbeit. Kompilieren wartet auf den Bau-PC |
 | Pflanzen in Unreal vergleichen: fertiges Modell gegen Bausteinliste | Auftrag 6a, Testpaket auf `jam/pflanzen`, Commit aba64b1 | wartet auf den Bau-PC |
 | Schießraum spielen | Unreal ist gebaut | läuft, letzte Korrekturen. Technik meldet, wie der User ihn startet |
 | Gegnerverhalten und Waffen, Aufträge 4 und 6 | Schießraum gefällt dem User | wartet auf den Schießraum |
