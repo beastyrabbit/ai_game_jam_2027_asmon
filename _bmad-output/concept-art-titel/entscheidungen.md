@@ -33,3 +33,15 @@ Die Kirche wirbt ernsthaft um Rekruten. Für den voraussichtlichen Einsatz auf d
 ## Rückmeldung zum Gesamtspiel
 
 Der Nutzer bevorzugt Entwurf 1 (gesamt-1.webp). Die Inszenierung in Entwurf 4 (gesamt-4.webp) mit der übergroßen Waffe vor versammelten Soldaten ist verworfen. Offen bleibt, ob der goldene Ring um den Lauf in Entwurf 1 erhalten bleiben soll.
+
+## Logo-Skizzen
+
+Entwurf 1 bleibt Stilvorlage. Das Titelbild wird mit den späteren Waffen- und Charaktermodellen verfeinert. Beim Logo zuerst lockere Skizzen auf gemeinsamen Blättern vergleichen. Die Umsetzung als SVG folgt erst nach Wahl der Grundform.
+
+## Logo-Skizzen · Abzeichen
+
+Gewünscht sind Anklänge an Yin und Yang, militärische Abzeichen und verspielte kirchliche Verzierungen. Die Skizzen erkunden, wie sich diese drei Einflüsse kombinieren lassen. Keine Auswahl getroffen.
+
+## Logo-Skizzen · Kombinationen
+
+Besonders gut gefallen D1 (Rangwinkel mit Kirchenfenster) und D6 (V mit Kirchenfenster und Siegel). C6 (Hände mit Flamme) gefällt ebenfalls gut. D4 (Weihrauch) und Wappenformen sollen in weiteren Kombinationen auftauchen. Noch keine endgültige Auswahl.

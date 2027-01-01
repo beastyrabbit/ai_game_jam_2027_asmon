@@ -16,3 +16,21 @@ Geliefert wurden 1261 × 1247 Pixel. GdkPixbuf und libwebp für zwei vollständi
 - OpenAI Codex (gpt-6.3-astra) in T3 Code für vier Titelideen, Bildanweisung und Prüfung.
 - CLIProxyAPI mit gpt-image-2, eine Anfrage für vier Titelmotive auf einem Bildbogen. [Bildanweisung](prompt-03.txt), n=1, 2048 × 1152 angefordert, Qualität high, PNG. Keine fremden Assets.
 Geliefert wurden 1672 × 941 Pixel. Mit GdkPixbuf und libwebp als vier einzeln geprüfte WebP-Entwürfe mit je 828 × 462 Pixeln gespeichert.
+
+## Vierte Runde · Logo-Skizzen
+
+- OpenAI Codex (gpt-6.3-astra) in T3 Code für Ideen, Bildanweisung und Prüfung.
+- CLIProxyAPI mit gpt-image-2, eine Anfrage für zwei Skizzenblätter auf einem Bogen. [Bildanweisung](prompt-04.txt), n=1, 2048 × 1536 angefordert, Qualität high, PNG. Keine fremden Assets.
+Geliefert wurden 1536 × 1024 Pixel. Mit GdkPixbuf und libwebp in zwei geprüfte WebP-Blätter mit je 760 × 1016 Pixeln und sechs Skizzen aufgeteilt.
+
+## Fünfte Runde · Abzeichen
+
+- OpenAI Codex (gpt-6.3-astra) in T3 Code für Motivideen, Bildanweisung und Prüfung.
+- CLIProxyAPI mit gpt-image-2, eine Anfrage für zwei Skizzenblätter auf einem Bogen. [Bildanweisung](prompt-05.txt), n=1, 1536 × 1024 angefordert, Qualität high, PNG. Keine fremden Assets.
+Geliefert wurden 1536 × 1024 Pixel. Mit GdkPixbuf und libwebp in zwei geprüfte WebP-Blätter mit je 760 × 1016 Pixeln und sechs Skizzen aufgeteilt.
+
+## Sechste Runde · Kombinationen
+
+- OpenAI Codex (gpt-6.3-astra) in T3 Code für die Kombination der ausgewählten Motive, Bildanweisung und Prüfung.
+- CLIProxyAPI mit gpt-image-2, eine Anfrage für zwei Skizzenblätter auf einem Bogen. [Bildanweisung](prompt-06.txt), n=1, 1536 × 1024 angefordert, Qualität high, PNG. Keine fremden Assets.
+Geliefert wurden 1536 × 1024 Pixel. Mit GdkPixbuf und libwebp in zwei geprüfte WebP-Blätter mit je 760 × 1016 Pixeln und sechs Skizzen aufgeteilt.

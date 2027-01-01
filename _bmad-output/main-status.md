@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 13:00 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 13:10 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -15,6 +15,7 @@ Stand 2027-01-01 13:00 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 - Kern der Kirche: Nichts wird mit einer Seele geboren, sie wird durch Dienst verdient. Verfall ist Sünde.
 - Beim ersten Erleben nur Hype, beim genauen Hinsehen "oh, uff". Brutalität bleibt implizit.
 - Allein komplett durchspielbar, trotzdem spürt man andere Spieler.
+- Mehrspieler: echtes MMO mit Server und Client wie bei World of Warcraft, möglichst viele Spieler auf einer Karte, mehr als 40. Dungeons haben eine feste Gruppengröße.
 - Die Welt groß denken, für den Jam mit der Befreiung des Gebäudes anfangen.
 - Slogan: **"Why wait for Heaven? Enlist today."** Die Kirche wirbt ernst gemeint wie auf einem Rekrutierungsplakat.
 - Bildsprache: gezeichneter Propagandaplakat-Stil mit kräftigen Farben für das ganze Spiel, heroisch mit unterschwelligem Unbehagen. Die Vietnamkrieg-Stimmung gilt nur für die Demo auf dem Dschungelplaneten. Keine einäugigen, albern wirkenden Helme.
@@ -24,19 +25,20 @@ Stand 2027-01-01 13:00 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Thema | Ordner | Stand |
 | --- | --- | --- |
 | Slogan | `slogan/` | **Fertig, vom User entschieden** |
-| Namensfindung | `name/` | Zweite Runde mit mehreren Modellen läuft |
+| Namensfindung | `name/` | Runden 1 bis 3 haben den User nicht überzeugt. Mehrere Modelle bewerten neue Namen |
 | Spieldetails | `spieldetails/` | Erste Frage gestellt: Schießen mit der Einstiegswaffe. Wartet auf den User |
-| Concept Art: Titel und Logo | `concept-art-titel/` | Bildsprache bestätigt, Favorit fürs Titelbild ist `gesamt-1.webp`. Logo noch offen |
+| Concept Art: Titel und Logo | `concept-art-titel/` | Bildsprache bestätigt, Favorit fürs Titelbild ist `gesamt-1.webp`. Beim Logo gefallen dem User Hände mit Flamme, Rangabzeichen mit Kirchenfenster und Wappen. Neue Kombinationen laufen |
 | Wissen zu Bild- und Videogeneratoren | nur lokal | Läuft. Hilft Concept Art, 3D-Modellen und Trailer |
-| Technik und Engine | `technik/` auf Branch `jam/technik` | Empfehlung Godot 4.8 mit offenen Karten für etwa 8 Spieler, Alternative Unreal 5.8. Wartet auf drei Antworten des Users |
+| Technik und Engine | `technik/` auf Branch `jam/technik` | Der User will ein echtes MMO und zweifelt an Godot. Engine, Server und Kosten werden mit mehreren Modellen neu geprüft |
 | 3D-Modelle | | wartet auf Engine und Concept Art |
 | Implementierung | | wartet auf Engine und Spieldetails |
 
 ## Offen
 
 - Engine, Mehrspieler und Hosting.
-- Spielerzahl je Karte: Fremde können automatisch dazukommen, empfohlen sind etwa 8, höchstens 16. Der 40-Mann-Raid aus der Vision geht damit nicht.
+- Was passiert, wenn der Spielserver ausfällt? Das Spiel muss allein spielbar und für die Organisatoren prüfbar bleiben.
 - Endgültige Teilnahmebedingungen sind noch nicht veröffentlicht.
 - Wie offen Gewalt gezeigt werden darf, damit das Spiel streamtauglich bleibt.
 - Slogan: keine Markenprüfung, nur kurze Websuche. "Why wait for Heaven" ist der Titel zweier Lieder.
 - Satz für die Spielbeschreibung: nur ein Entwurf, siehe `slogan/ergebnis.md`.
+- Bildmodell: GPT Image 2 wird am 2027-02-10 abgeschaltet. Ein Test des Nachfolgers GPT Image 2.6 wartet auf die Freigabe des Users. Gelieferte Bilder sind bisher kleiner als bestellt.
