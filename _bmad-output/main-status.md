@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 17:10 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 17:15 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -57,7 +57,7 @@ Stand 2027-01-01 17:10 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Wissen zu Bild- und Videogeneratoren | nur lokal | **Fertig**, Leitfaden an Concept Art gegeben |
 | 3D-Pflanzen | `pflanzen/` auf Branch `jam/pflanzen` | Artenblatt vom User bestätigt, alle 25 bleiben. Modelle wirken ihm zu billig. Jetzt Qualität an drei Arten, danach Menge |
 | Technik und Engine | `technik/` auf Branch `jam/technik` | **Unreal 5.9 ist gebaut.** Der Schießraum wird gerade lauffähig gemacht |
-| 3D-Modelle | `modelle/` auf Branch `jam/modelle` | Läufer, Sturmgewehr, Dienstpistole und erste Fassung von Spare gebaut. Spare bekommt eine zweite, wuchtigere Fassung. Spucker A4 in Arbeit |
+| 3D-Modelle | `modelle/` auf Branch `jam/modelle` | Läufer, Spucker, The Porter, Sturmgewehr, Dienstpistole und erste Fassung von Spare gebaut, Commit 2cd013a. Alles noch ohne Test in Unreal. Jetzt Grundkörper mit wechselbarer Rüstung |
 | 3D-Welt | `welt-modelle/` auf Branch `jam/welt` | Rohbau des Kerns, Innenhof mit drehenden Ringen und erste Cult-Teile, Commit 346a001. Jetzt Qualität: Cult-Teile neu, echte Oberflächen |
 | Unreal-Funktionen nutzen | `technik/unreal-funktionen.md` auf Branch `jam/unreal-funktionen` | gestartet: Bewegungen erzeugen, MetaHuman, Motion Matching, PCG und mehr |
 | Programmierung | Branch `jam/spiel` | Code zum Laden der ganzen Kernkarte mit 17 Sperren geschrieben, Commit 0f4a1f9, **nicht kompiliert**. Jetzt Packskript und Tests |
@@ -68,14 +68,14 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 
 | Schritt | Voraussetzung | Stand |
 | --- | --- | --- |
-| 3D: Grundkörper und Spares Startrüstung in fünf Teilen | erste Fassung von Spare | nach Spucker A4 |
+| 3D: Grundkörper und Spares Startrüstung in fünf Teilen | erste Fassung von Spare | **läuft** |
 | 3D: zweites Rüstungsset als Beweis für den Wechsel, danach acht weitere | Grundkörper, Entwürfe | danach |
 | Rüstungen in Unreal anziehen und wechseln | Grundkörper und erstes Set, Regeln in `spieldetails/ruestungen.md` | wartet auf 3D-Modelle, danach Neon |
 | MetaHuman-Kopf testen, zuerst Garrity | Bau-PC frei, Lizenz geklärt | wartet |
 | Bewegungen für Spare und NPCs | Generator in Unreal 5.9 (NVIDIA Kimodo, experimentell). Zugang bei Hugging Face zu Meta-Llama-3-8B-Instruct, Bau-PC frei | Lizenz laut Recherche in Ordnung, 12 GB Grafikspeicher reichen voraussichtlich. Wartet auf den Zugang durch den User und auf den Bau-PC. Waffengriff, Nachladen, Treffer und Sterben entstehen in Control Rig |
 | Läufer in Unreal importieren | Unreal ist gebaut, Hinweise in `modelle/stand.md` | wartet auf Unreal |
 | 3D: Spare und Trupp | Einzelansichten nach `trupp-06.png` | danach, Ansichten macht der 3D-Thread |
-| 3D: Spucker A4, The Porter aus A3 | Richtung gefällt dem User, Einzelansichten | danach, Ansichten macht der 3D-Thread |
+| 3D: The Porter und Spucker, zweite Fassung | erste Fassung gebaut | nach den Rüstungen. Porter braucht wuchtigere Beine, geschichtete Platten und ein richtiges Gesicht wie auf der Vorlage |
 | 3D: Hirte und Schütze | Entwurf des Hirten | Annahme von Main: Im Kern zuerst das Krötenvolk, der Schütze steht in `volk-waffen-01.webp`. Kommt nach The Porter |
 | 3D: Baukasten für Landedeck, Post Relief und Nest | Bilder bestätigt, Maße aus `raeume.md` | **läuft** |
 | Bewegung, Wind, Durchlaufen, Schwebewesen | `concept-art-welt/3d/arten/bewegung.md`, Unreal-Funktionen geklärt | wartet auf die Recherche |
