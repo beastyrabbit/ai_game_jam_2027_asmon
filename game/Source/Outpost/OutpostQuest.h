@@ -69,6 +69,8 @@ struct FOutpostQuestEffectDef
 	FString Target;
 	bool bBoolValue = true;
 	bool bRadioOverride = false;
+	bool bAutoEquip = false;
+	FString SightDefId;
 	FName WaitForDialogLineId = NAME_None;
 	int32 IntValue = 0;
 	int32 PerExtraPlayer = 0;
@@ -917,6 +919,7 @@ private:
 	};
 
 	bool IsServerWorld() const;
+	bool IsSoloMainMenuActive() const;
 	void EnsureQuestStateActor();
 	void HandlePostLogin(AGameModeBase* GameMode, APlayerController* NewPlayer);
 	void HandleLogout(AGameModeBase* GameMode, AController* Exiting);
@@ -933,6 +936,7 @@ private:
 
 	void ExecuteEffects(const TArray<FOutpostQuestEffectDef>& Effects, const FString& ContextPlayerKey, FName ContextQuestId = NAME_None);
 	void ExecuteSingleEffect(const FOutpostQuestEffectDef& Effect, const FString& ContextPlayerKey, FName ContextQuestId = NAME_None);
+	bool GrantQuestItemEffectForPlayer(const FString& PlayerKey, const FOutpostQuestEffectDef& Effect);
 	FVector FindFreeSpawnPoint(const FVector& BaseLoc, float SpreadRadiusCm, int32 SpawnIndex) const;
 	AOutpostEnemy* SpawnQuestEnemy(const FOutpostQuestEffectDef& Effect, const FVector& SpawnLoc);
 	int32 ResolveEnemyDefIndex(const FString& EnemyId) const;
@@ -991,6 +995,8 @@ private:
 
 	bool bArenaGatesReady = false;
 	bool bPendingWorldStateApply = false;
+	bool bPausedForSoloMainMenu = false;
+	TArray<TPair<FString, int32>> PendingMenuStartPlayers;
 	FString PendingWorldApplyPlayerKey;
 	TArray<FName> PendingSavedFlags;
 	uint8 PendingSavedCourtyardState = 0;

@@ -137,7 +137,6 @@
   ],
   "starterLoadout": {
     "equipped": [
-      { "equipSlot": "WeaponSet1Main", "defId": "karabiner", "level": 3, "soul": 0, "sight": "visier-eisen" },
       { "equipSlot": "WeaponSet1Sidearm", "defId": "pistole", "level": 3, "soul": 0, "sight": "visier-eisen" },
       { "equipSlot": "Helmet", "defId": "helm", "level": 2, "soul": 0 },
       { "equipSlot": "Chest", "defId": "brust", "level": 3, "soul": 0 },

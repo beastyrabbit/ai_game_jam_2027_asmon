@@ -18,6 +18,7 @@
 #include "OutpostGraybox.h"
 #include "OutpostInventory.h"
 #include "OutpostLift.h"
+#include "OutpostMenu.h"
 #include "OutpostQuest.h"
 #include "OutpostQuestController.h"
 #include "OutpostSave.h"
@@ -1449,6 +1450,211 @@ bool FOutpostQuestSaveAndFreshReloadEveryStepTest::RunTest(const FString& Parame
 	TestTrue(TEXT("Executed at least 20 full save + fresh-world reload cycles"), ReloadCycles >= 20);
 	TestTrue(TEXT("Verified cold reload while H9 closing dialog was pending (Finding 2)"), bTestedPendingEndingReload);
 
+	IFileManager::Get().DeleteDirectory(*TestSaveDir, false, true);
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostQuestReviewRound3Test,
+	"Outpost.Quest.ReviewRound3SoloMenuWeaponsFlagsAndSpawns",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostQuestReviewRound3Test::RunTest(const FString&)
+{
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create test world"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		return false;
+	}
+	UWorld* World = WorldWrapper.GetTestWorld();
+	const FString TestSaveDir = FPaths::ProjectSavedDir() / TEXT("SaveGames/OutpostQuestR3") / FGuid::NewGuid().ToString(EGuidFormats::Digits);
+	UOutpostSaveSubsystem* SaveSys = UOutpostSaveSubsystem::Find(World);
+	if (SaveSys)
+	{
+		SaveSys->SetStorageDirectoryOverrideForTests(TestSaveDir);
+		SaveSys->DeleteProfile(EOutpostProfileMode::Offline);
+	}
+
+	WorldWrapper.BeginPlayInTestWorld();
+	WorldWrapper.TickTestWorld(0.05f);
+
+	UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World);
+	UOutpostDialogSubsystem* DialogSys = UOutpostDialogSubsystem::Find(World);
+	UOutpostMenuSubsystem* MenuSys = UOutpostMenuSubsystem::Get(World);
+	const UOutpostQuestData* QuestData = UOutpostQuestData::Find(World);
+	if (!TestNotNull(TEXT("QuestSys"), QuestSys)
+		|| !TestNotNull(TEXT("DialogSys"), DialogSys)
+		|| !TestNotNull(TEXT("MenuSys"), MenuSys)
+		|| !TestNotNull(TEXT("QuestData"), QuestData))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		IFileManager::Get().DeleteDirectory(*TestSaveDir, false, true);
+		return false;
+	}
+
+	// 1. Solo Main Menu pause: H1, dialogs and playtime MUST NOT start while Main Menu is open!
+	MenuSys->OpenMainMenu();
+	QuestSys->RegisterOrRestorePlayer(TEXT("SoloMenuPlayer"), 0);
+	WorldWrapper.TickTestWorld(0.5f);
+	WorldWrapper.TickTestWorld(0.5f);
+
+	FOutpostReplicatedQuestSummary MenuSum;
+	TestFalse(TEXT("H1 does NOT start behind solo Main Menu"),
+		QuestSys->GetPlayerSummary(TEXT("SoloMenuPlayer"), MenuSum) && !MenuSum.PrimaryQuestId.IsNone());
+
+	// Press "Spielen" (close Main Menu) -> H1 starts cleanly and playtime advances!
+	MenuSys->CloseMenu();
+	WorldWrapper.TickTestWorld(0.25f);
+	TestTrue(TEXT("H1 starts once solo player leaves Main Menu"),
+		QuestSys->GetPlayerSummary(TEXT("SoloMenuPlayer"), MenuSum) && MenuSum.PrimaryQuestId == FName(TEXT("h1_impact")));
+	const float PlaytimeAfterStart = MenuSum.PlaytimeSeconds;
+
+	// Re-open Main Menu -> playtime and dialogs pause again cleanly!
+	MenuSys->OpenMainMenu();
+	WorldWrapper.TickTestWorld(0.5f);
+	WorldWrapper.TickTestWorld(0.5f);
+	FOutpostReplicatedQuestSummary PausedSum;
+	QuestSys->GetPlayerSummary(TEXT("SoloMenuPlayer"), PausedSum);
+	TestTrue(TEXT("Playtime paused while back in solo Main Menu"),
+		FMath::IsNearlyEqual(PausedSum.PlaytimeSeconds, PlaytimeAfterStart, 0.01f));
+	MenuSys->CloseMenu();
+	WorldWrapper.TickTestWorld(0.1f);
+
+	// 2. Pistol-only starter loadout + H1 Carbine & H7 Patience real inventory grant/equip even when bag is 100% FULL!
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
+	AOutpostPlayerState* PS = World->SpawnActor<AOutpostPlayerState>(FVector::ZeroVector, FRotator::ZeroRotator, SpawnParams);
+	AOutpostCharacter* Char = World->SpawnActor<AOutpostCharacter>(FVector(-3800.f, -21200.f, 800.f), FRotator::ZeroRotator, SpawnParams);
+	if (TestNotNull(TEXT("PlayerState"), PS) && TestNotNull(TEXT("Character"), Char))
+	{
+		Char->SetPlayerState(PS);
+		UOutpostInventoryComponent* Inv = PS->GetInventory();
+		Inv->InitializeLoadout(TEXT("SoloFullBagHero"), false);
+
+		TestNull(TEXT("Spare starts WITHOUT main rifle equipped"), Inv->GetEquippedItem(EOutpostEquipSlot::WeaponSet1Main));
+		TestTrue(TEXT("Spare starts WITH starter pistol equipped"),
+			Inv->GetEquippedItem(EOutpostEquipSlot::WeaponSet1Sidearm) != nullptr
+			&& Inv->GetEquippedItem(EOutpostEquipSlot::WeaponSet1Sidearm)->DefId == FName(TEXT("pistole")));
+
+		// Fill the bag until normal ServerGrantItem fails (100% full bag).
+		for (int32 i = 0; i < 120; ++i)
+		{
+			if (Inv->ServerGrantItem(TEXT("helm-leicht"), 1, 0, 1, false) == 0)
+			{
+				break;
+			}
+		}
+		TestEqual(TEXT("Normal grant rejected when bag is full"), Inv->ServerGrantItem(TEXT("helm-leicht"), 1, 0, 1, false), int64(0));
+
+		const FString HeroKey = UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(Char);
+		QuestSys->RegisterOrRestorePlayer(HeroKey, 0);
+		TestTrue(TEXT("H1 weapon rack interact succeeds even with full bag"),
+			QuestSys->NotifyPlayerInteract(Char, FName(TEXT("h1_rifle_rack"))));
+
+		const FOutpostItemInstance* EquippedCarbine = Inv->GetEquippedItem(EOutpostEquipSlot::WeaponSet1Main);
+		TestTrue(TEXT("H1 rifle rack granted AND equipped karabiner"),
+			EquippedCarbine != nullptr && EquippedCarbine->DefId == FName(TEXT("karabiner")));
+		TestTrue(TEXT("Inventory has zero duplicates after H1 quest weapon"), Inv->VerifyNoDuplicates());
+		TestTrue(TEXT("Inventory has zero overlaps after H1 quest weapon"), Inv->VerifyNoOverlaps());
+
+		// Advance to H7 Patience handover with full bag -> Patience equips AND displaced karabiner survives in bag overflow!
+		QuestSys->JumpToQuest(FName(TEXT("h7_great_wave")), HeroKey, false);
+		QuestSys->CompleteCurrentObjectiveForPlayer(HeroKey); // h7_hold_gate -> h7_take_patience
+		Char->SetActorLocation(FVector(1400.f, 1400.f, 200.f));
+		TestTrue(TEXT("H7 Patience handover succeeds even with full bag"),
+			QuestSys->NotifyPlayerInteract(Char, FName(TEXT("h7_patience_shrine"))));
+
+		const FOutpostItemInstance* EquippedPatience = Inv->GetEquippedItem(EOutpostEquipSlot::WeaponSet1Main);
+		TestTrue(TEXT("H7 shrine granted AND equipped patience"),
+			EquippedPatience != nullptr && EquippedPatience->DefId == FName(TEXT("patience")));
+		TestTrue(TEXT("Patience unlocked flag set on character"), Char->HasPatienceUnlocked());
+		TestTrue(TEXT("Wave resumed AFTER Patience grant & equip"),
+			QuestSys->GetWaveState().bActive && !QuestSys->GetWaveState().bWaitingForResume);
+
+		bool bFoundDisplacedCarbine = false;
+		for (const FOutpostItemInstance& BagItem : Inv->GetBagItems())
+		{
+			if (BagItem.DefId == FName(TEXT("karabiner")))
+			{
+				bFoundDisplacedCarbine = true;
+				break;
+			}
+		}
+		TestTrue(TEXT("Displaced karabiner preserved in bag overflow (never lost)"), bFoundDisplacedCarbine);
+		TestTrue(TEXT("Inventory still has zero duplicates after overflow"), Inv->VerifyNoDuplicates());
+		TestTrue(TEXT("Inventory still has zero overlaps after overflow"), Inv->VerifyNoOverlaps());
+	}
+
+	// 3. Foreign flags (broodmother_dead, lift_arrived_top, custom) & counters MUST survive quest saves!
+	if (SaveSys)
+	{
+		SaveSys->SetFlag(FName(TEXT("broodmother_dead")), true);
+		SaveSys->SetFlag(FName(TEXT("lift_arrived_top")), true);
+		SaveSys->SetFlag(FName(TEXT("custom_foreign_flag")), true);
+
+		QuestSys->SavePlayerProgressToSaveSubsystem(TEXT("SoloMenuPlayer"));
+		SaveSys->SaveActiveProfile(true); // Also exercises OnBeforeSave()
+
+		TestTrue(TEXT("broodmother_dead preserved across quest save"), SaveSys->HasFlag(FName(TEXT("broodmother_dead"))));
+		TestTrue(TEXT("lift_arrived_top preserved across quest save"), SaveSys->HasFlag(FName(TEXT("lift_arrived_top"))));
+		TestTrue(TEXT("Arbitrary foreign flag preserved across quest save"), SaveSys->HasFlag(FName(TEXT("custom_foreign_flag"))));
+	}
+
+	// 4. World population counts in quests.json match raeume.md (H1 lane, H2 ~40 + Porter adds, H8 15 spiral)
+	int32 H8SpiralCount = 0;
+	if (const FOutpostQuestDef* H8 = QuestData->FindQuest(FName(TEXT("h8_down_into_nest"))))
+	{
+		for (const FOutpostQuestObjectiveDef& Obj : H8->Objectives)
+		{
+			for (const FOutpostQuestEffectDef& E : Obj.OnComplete)
+			{
+				if (E.Type == EOutpostEffectType::SpawnEnemies && E.EnemyTag == TEXT("Enemy.H8.Spiral"))
+				{
+					H8SpiralCount += E.IntValue;
+				}
+			}
+			for (const FOutpostProximityTriggerDef& Prox : Obj.ProximityTriggers)
+			{
+				for (const FOutpostQuestEffectDef& E : Prox.Effects)
+				{
+					if (E.Type == EOutpostEffectType::SpawnEnemies && E.EnemyTag == TEXT("Enemy.H8.Spiral"))
+					{
+						H8SpiralCount += E.IntValue;
+					}
+				}
+			}
+		}
+	}
+	TestEqual(TEXT("H8 Wurzelschacht spiral defines exact 15 enemies (12 runner + 2 spitter + 1 shepherd)"), H8SpiralCount, 15);
+
+	int32 H2LowerTotal = 0;
+	if (const FOutpostQuestDef* H2 = QuestData->FindQuest(FName(TEXT("h2_lower_level"))))
+	{
+		for (const FOutpostQuestObjectiveDef& Obj : H2->Objectives)
+		{
+			for (const FOutpostQuestEffectDef& E : Obj.OnStart)
+			{
+				if (E.Type == EOutpostEffectType::SpawnEnemies) { H2LowerTotal += E.IntValue; }
+			}
+			for (const FOutpostProximityTriggerDef& Prox : Obj.ProximityTriggers)
+			{
+				for (const FOutpostQuestEffectDef& E : Prox.Effects)
+				{
+					if (E.Type == EOutpostEffectType::SpawnEnemies) { H2LowerTotal += E.IntValue; }
+				}
+			}
+			for (const FOutpostHealthTriggerDef& Ht : Obj.HealthTriggers)
+			{
+				for (const FOutpostQuestEffectDef& E : Ht.Effects)
+				{
+					if (E.Type == EOutpostEffectType::SpawnEnemies) { H2LowerTotal += E.IntValue; }
+				}
+			}
+		}
+	}
+	TestTrue(TEXT("H2 lower level defines around 40 normal enemies + Porter (>= 40)"), H2LowerTotal >= 40);
+
+	WorldWrapper.DestroyTestWorld(false);
 	IFileManager::Get().DeleteDirectory(*TestSaveDir, false, true);
 	return !HasAnyErrors();
 }
