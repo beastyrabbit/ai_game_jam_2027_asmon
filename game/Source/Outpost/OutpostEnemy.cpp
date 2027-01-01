@@ -775,7 +775,8 @@ bool AOutpostEnemy::ApplyHit(int32 Part, float Damage, const FVector& Direction,
 	if (HasAuthority() && Attacker && EffectiveDamage > 0.f)
 	{
 		bLastHitByNpc = false;
-		if (AOutpostCharacter* AttackerChar = Cast<AOutpostCharacter>(Attacker))
+		AOutpostCharacter* AttackerChar = Cast<AOutpostCharacter>(Attacker);
+		if (AttackerChar)
 		{
 			QuestDamageContributors.AddUnique(AttackerChar);
 		}
@@ -788,7 +789,7 @@ bool AOutpostEnemy::ApplyHit(int32 Part, float Damage, const FVector& Direction,
 			{
 				if (WeaponInstanceId > 0)
 				{
-					if (const FOutpostItemInstance* Inst = Inv->FindItem(WeaponInstanceId))
+					if (const FOutpostItemInstance* Inst = Inv->FindItemById(WeaponInstanceId))
 					{
 						LastKillingWeaponDefId = Inst->DefId;
 					}

@@ -26,7 +26,6 @@
 #include "OutpostInventory.h"
 #include "OutpostInventoryUi.h"
 #include "OutpostMenu.h"
-#include "OutpostPlayerState.h"
 #include "OutpostQuestController.h"
 #include "OutpostSettings.h"
 #include "Rendering/DrawElements.h"
@@ -623,11 +622,6 @@ private:
 
 	void NavigateList(int32 Delta)
 	{
-		if (bEndingVisible)
-		{
-			EndingButtonChoice = 1 - EndingButtonChoice;
-			return;
-		}
 		const TArray<FOutpostQuestBookEntry> List = GetFilteredEntries(OwnerPtr.Get());
 		if (List.IsEmpty()) { return; }
 		int32 Idx = List.IndexOfByPredicate([this](const FOutpostQuestBookEntry& E) { return E.EntryId == SelectedEntryId; });
@@ -1081,7 +1075,7 @@ private:
 
 	bool bQuestbookOpen = false;
 	bool bShowCompletedTab = false;
-	FName SelectedEntryId = NAME_None;
+	mutable FName SelectedEntryId = NAME_None;
 	bool bDraggingWindow = false;
 	FVector2f DragOffset = FVector2f::ZeroVector;
 	mutable bool bWindowRectInitialized = false;
