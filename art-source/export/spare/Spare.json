@@ -41,6 +41,50 @@
   "clips": {
     "Fit": 31
   },
+  "ue_reference_sockets": {
+    "Weapon_R": {
+      "bone": "hand_r",
+      "position_cm": [
+        10.86566,
+        51.59061,
+        98.39449
+      ],
+      "rotation_xyzw": [
+        0.19079104,
+        0.73010182,
+        0.22614557,
+        0.61596131
+      ]
+    },
+    "Palm_L": {
+      "bone": "hand_l",
+      "position_cm": [
+        3.72,
+        -49.64511,
+        104.32877
+      ],
+      "rotation_xyzw": [
+        -0.88476777,
+        1e-08,
+        1e-08,
+        0.46603224
+      ]
+    },
+    "Shoulder_R": {
+      "bone": "clavicle_r",
+      "position_cm": [
+        14.653,
+        24.641,
+        151.875
+      ],
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        -0.46174869,
+        0.88701081
+      ]
+    }
+  },
   "files_bytes": {
     "AS_Spare_Fit.fbx": 559020,
     "SK_Spare.fbx": 3631916,

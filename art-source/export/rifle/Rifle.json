@@ -44,6 +44,50 @@
     0,
     0
   ],
+  "ue_reference_sockets": {
+    "Grip_R": {
+      "bone": "root",
+      "position_cm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "Foregrip_L": {
+      "bone": "root",
+      "position_cm": [
+        29.54,
+        0.0,
+        -1.37
+      ],
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "Stock": {
+      "bone": "root",
+      "position_cm": [
+        -30.7814,
+        -2.1,
+        2.775
+      ],
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    }
+  },
   "files_bytes": {
     "AS_Rifle_Fire.fbx": 41116,
     "AS_Rifle_Reload.fbx": 52796,

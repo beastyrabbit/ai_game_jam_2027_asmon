@@ -79,7 +79,7 @@ Die Modelle haben je vier Detailstufen, getrennte Teile für Magazin, Verschluss
 
 | Modell | Dreiecke von nah bis fern nach Rückimport | Export mit Bewegungen und JSON |
 | --- | --- | --- |
-| `art-source/export/rifle` | 24.800 / 12.896 / 5.930 / 2.290 | 2.107.245 Byte |
+| `art-source/export/rifle` | 24.800 / 12.896 / 5.930 / 2.290 | 2.107.889 Byte |
 | `art-source/export/pistol` | 11.080 / 5.762 / 2.642 / 996 | 1.135.821 Byte |
 
 Gemeinsamer Bildersatz `art-source/export/field` mit 1.024 × 1.024 Pixeln, 5.216.294 Byte. In Unreal `M_Field` mit D als Farbe, N als DirectX-Normalen und ORM ohne sRGB laden. Rot enthält Umgebungsschatten, Grün Rauheit, Blau Metallanteil. Die Blender-Dateien in `art-source/weapons` enthalten die drei Bilder mit dem für Blender passenden Grünkanal.
@@ -94,7 +94,7 @@ Beide Blender-Dateien und alle zwölf FBX wurden zurückgelesen. Geprüft sind d
 
 Die erste Figur links in `trupp-06.png` dient als Vorlage. Die Haltung und die Kamera sind nach Augenmaß angenähert. Der Helm sitzt tiefer im Kragen. Der Oberkörper hat einen breiteren Brustschutz, drei überlappende Bauchplatten und Ledergurte. Die Ärmel und Hosenbeine haben Falten, die Handschuhe einzelne Knöchelpolster. Die Oberschenkel sind vorn, seitlich und hinten gepanzert. Einige Kanten haben eingedrückte Stellen. Der Stoff liegt an den Ellenbogen noch regelmäßiger als in der Zeichnung. Auch die Gebrauchsspuren sind gleichmäßiger verteilt.
 
-`art-source/soldiers/spare.blend` umfasst 26.976.072 Byte. Die Figur ist mit Helm rund 192 cm hoch, schaut nach +X und steht am Ursprung. Der Export in `art-source/export/spare` enthält vier Detailstufen mit 77.442 / 28.656 / 11.206 / 4.055 Dreiecken. 30.571.451 Byte mit Prüfbewegung, JSON und den drei eigenen Bildern. Das ist die Größe der Quelldateien vor dem Packen für Unreal.
+`art-source/soldiers/spare.blend` umfasst 26.974.290 Byte. Die Figur ist mit Helm rund 192 cm hoch, schaut nach +X und steht am Ursprung. Der Export in `art-source/export/spare` enthält vier Detailstufen mit 77.442 / 28.656 / 11.206 / 4.055 Dreiecken. 30.572.196 Byte mit Prüfbewegung, JSON und den drei eigenen Bildern. Das ist die Größe der Quelldateien vor dem Packen für Unreal.
 
 - Die sieben Teile unter `modules/` sind eine alternative Importmöglichkeit für austauschbare Ausrüstung. Zusammen 4.057.919 Byte mit Größenliste. Nur die benötigten Varianten ins Spiel nehmen.
 - **Materialwechsel.** Spare hat jetzt das eigene Material `M_Spare` mit drei 2K-Bildern im Exportordner, zusammen 22.513.640 Byte. `T_Spare_D` ist die Farbe mit sRGB, `T_Spare_N` die Struktur mit dem Grünkanal für Unreal und `T_Spare_ORM` enthält Schatten, Rauheit und Metallanteil ohne sRGB. Die Waffen behalten `M_Field` und ihre bisherigen 1K-Bilder. Für die Texturen von Spare verwendet `finish.py` drei CC0-Fotos. Quellen und Bearbeitung stehen in [KI und Assets](ki-und-assets.md).
@@ -103,7 +103,29 @@ Die erste Figur links in `trupp-06.png` dient als Vorlage. Die Haltung und die K
 - Alle zwölf FBX wurden zurückgelesen. Die 64 Knochen, ihre Hierarchie und Grundstellung, die Namen der 28 Objekte in vier Stufen sowie Form und Bildkoordinaten der Lebensanzeige stimmen mit der ersten Fassung überein. `AS_Spare_Fit` ist weiterhin eine Prüfbewegung für die Gelenke. Keine neue Laufbewegung.
 - Die Haltung mit Gewehr dient ausschließlich dem Vergleich. `portrait.py` lädt Entwurf 01 aus `art-source/weapons/arsenal.blend` nach dem Export. Die Prüfung vergleicht die Dreiecke aller sieben Teile der Figur mit den fünf Teilen des Gewehrs. In dieser einzelnen Haltung wurden keine Überschneidungen zwischen Figur und Waffe gefunden. Beim Schießen, Nachladen und Laufen muss der Griff in Unreal 5.9 separat abgestimmt werden. Auch die Übertragung von Bewegungen und die Anzeige im Spiel sind noch offen.
 
-Neu bauen
+### Gewehr anlegen
+
+Die sechs Ansatzpunkte gehören zum Spielgewehr der dritten Fassung (`SK_Rifle`). Der Bildvergleich oben zeigt weiterhin Entwurf 01. Für das Spielgewehr liegt die linke Hand 1,5 cm tiefer, damit der Handschuh Platz unter den Rippen hat.
+
+| Spare | Gewehr | Verwendung in Control Rig |
+| --- | --- | --- |
+| `Weapon_R` an `hand_r` | `Grip_R` am Ursprung | Nur hier das Gewehr fest anbringen. |
+| `Palm_L` an `hand_l` | `Foregrip_L` | Die Handfläche am Vordergriff ausrichten. Beim Nachladen den Einfluss lösen. |
+| `Shoulder_R` an `clavicle_r` | `Stock` | Beim Anlegen den rechten Arm so führen, dass der Schaft die Schulterplatte trifft. Die Schulter bleibt ein Ziel ohne zweite Befestigung. |
+
+In `spare.blend` und `rifle.blend` sind die Punkte als Pfeile an den Knochen befestigt. In Blender die Einblendungen aktivieren. Die FBX bleiben unverändert. Unreal muss die Punkte aus `ue_reference_sockets` in [Spare.json](../../art-source/export/spare/Spare.json) und [Rifle.json](../../art-source/export/rifle/Rifle.json) übernehmen. Die Dateien ergänzen den Import, sie erzeugen keine automatischen Sockets.
+
+1. Beim Import Zentimeter, +X nach vorn, +Y nach rechts und +Z nach oben prüfen. Die JSON-Werte liegen schon in diesen Achsen vor. `position_cm` und `rotation_xyzw` beschreiben den Punkt im Raum des ganzen Modells in der Grundhaltung. Skalierung 1.
+2. In Unreal die Grundhaltung des jeweiligen Knochens im selben Modellraum lesen. Mit `SocketRef.GetRelativeTransform(BoneRef)` in den lokalen Versatz umrechnen. Diesen Versatz am angegebenen Knochen als Socket oder als Hilfspunkt im Control Rig anlegen. So bleibt die tatsächliche Ausrichtung der importierten Knochen erhalten.
+3. Für die linke Hand in Unreal den Vordergriff in Spares Modellraum bringen. Mit `PalmLocal.Inverse() * ForegripInSpare` das Ziel des Handgelenks bilden. Sonst landet das Handgelenk selbst am Griff. Beim Anlegen zuerst die rechte Hand führen, dann das linke Ziel aus der endgültigen Gewehrlage bestimmen. Die Schulterausrichtung dient als Beispiel für einen seitlich gedrehten Oberkörper.
+
+Die Blender-Prüfung liest beide Dateien und die JSON-Werte neu ein. Alle sechs Punkte folgten ihren Knochen über 31 Bilder von `Fit`, 4 von `Fire` und 46 von `Reload` am jeweiligen Modell. In einer einzelnen Anlegehaltung erreichen beide Arme ihre Ziele. Vom Schultergelenk zum Handgelenk sind es rechts 36,99 cm und links 46,05 cm bei jeweils 47,72 cm Armlänge. In dieser Haltung schneiden die geprüften Handschuh- und Schulterplattendreiecke das Gewehr nicht. Die Finger verwenden für den Test die vorhandene Vergleichshaltung. Die endgültige Handhaltung, die Bewegungen beim Nachladen und der Test in Unreal 5.9 stehen aus.
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 nice -n 15 blender -t 5 -b --factory-startup --python-exit-code 1 -P art-source/lib/check_mounts.py -- art-source/export art-source/soldiers/spare.blend art-source/weapons/rifle.blend
+```
+
+### Spare neu bauen
 
 ```sh
 PYTHONDONTWRITEBYTECODE=1 nice -n 15 blender -b --factory-startup --python-exit-code 1 -P art-source/soldiers/build_spare.py -- /tmp/dch2/export /tmp/dch2/src /tmp/dch2

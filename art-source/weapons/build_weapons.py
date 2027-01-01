@@ -7,7 +7,7 @@ sys.path[:0] = [os.path.join(HERE, "..", "lib"), HERE]
 import bpy
 import numpy as np
 from mathutils import Matrix
-import blkit as bk, hardkit as h, fieldkit, rigkit, delivery, sidearms
+import blkit as bk, hardkit as h, fieldkit, rigkit, delivery, sidearms, mounts
 
 out, src, show = sys.argv[sys.argv.index("--") + 1 :]
 for path in (out, src, show):
@@ -62,6 +62,9 @@ for name, fn, de in [("Rifle", sidearms.rifle, "gewehr"), ("Pistol", sidearms.pi
     window.vertex_groups.new(name="root").add(range(8), 1, "REPLACE")
     pieces.append(window)
     arm = rigkit.armature(skel)
+    metadata = {"muzzle_cm": [59, 0, 4.96] if rifle else [21.04, 0, 5.03], "grip_cm": [0, 0, 0]}
+    if rifle:
+        metadata.update(mounts.attach(arm, mounts.rifle()))
     delivery.export_set(
         os.path.join(out, name.lower()),
         name,
@@ -69,7 +72,7 @@ for name, fn, de in [("Rifle", sidearms.rifle, "gewehr"), ("Pistol", sidearms.pi
         pieces,
         motion(keys, rifle),
         (1, 0.52, 0.24, 0.1),
-        {"muzzle_cm": [59, 0, 4.96] if rifle else [21.04, 0, 5.03], "grip_cm": [0, 0, 0]},
+        metadata,
     )
     scene.render.filepath = "//"
     bpy.data.libraries.write(

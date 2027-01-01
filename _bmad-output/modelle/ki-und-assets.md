@@ -63,3 +63,7 @@ Die Fotos liefern Oberflächendetails für Farbe, Struktur und Rauheit. Verschle
 ## Bodenprüfung nach dem Export · 1. Januar 2027
 
 OpenAI Codex (gpt-6.3-astra) für die gemeinsame Prüfung der Bewegungen auf den wieder eingelesenen FBX-Modellen und die Gegenprobe mit einem früheren Läufer. Blender 5.2.1 für den Rückimport und die Messungen. Keine neuen Modell- oder Bilddaten und keine weiteren Quellen.
+
+## Ansatzpunkte für Spare und das Sturmgewehr · 1. Januar 2027
+
+OpenAI Codex (gpt-6.3-astra) für die Platzierung der Ansatzpunkte, die Übergabe an Control Rig und die Prüfung von Reichweite, Befestigung und Überschneidungen. Blender 5.2.1 für den Neubau und die Messungen. Verwendet wurden die vorhandenen eigenen Modelle und die Griffhaltung aus dem Bildvergleich. Keine neuen Bewegungen, Bildanfragen oder fremden Quellen.

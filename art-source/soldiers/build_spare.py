@@ -8,7 +8,7 @@ import bpy
 import numpy as np
 from mathutils import Matrix
 from check_ground import check_export
-import blkit as bk, fieldkit, rigkit, delivery, spare, finish, portrait
+import blkit as bk, fieldkit, rigkit, delivery, spare, finish, portrait, mounts
 
 
 def pose(bones, t):
@@ -56,7 +56,10 @@ health.vertex_groups.new(name="spine_04").add(range(len(health.data.vertices)), 
 obs.append(health)
 arm = rigkit.armature(suit.bones)
 frames = [pose(suit.bones, 0.5 - 0.5 * math.cos(math.pi * i / 15)) for i in range(31)]
-delivery.export_set(os.path.join(out, "spare"), "Spare", arm, obs, {"Fit": frames}, (1, 0.37, 0.145, 0.055))
+sockets = mounts.attach(arm, mounts.spare(*portrait.grasp(suit.bones)))
+delivery.export_set(
+    os.path.join(out, "spare"), "Spare", arm, obs, {"Fit": frames}, (1, 0.37, 0.145, 0.055), sockets
+)
 # Separate module files let Unreal swap parts even if the importer combines meshes.
 modules = os.path.join(out, "spare", "modules")
 os.makedirs(modules, exist_ok=True)
