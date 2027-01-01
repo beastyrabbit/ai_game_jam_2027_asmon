@@ -100,7 +100,6 @@ bool FOutpostInputRouterChordsAndTapHoldTest::RunTest(const FString&)
 	Router.HandleAnalogAxis(EKeys::Gamepad_LeftY, 0.05f);
 	TestTrue(TEXT("MoveStick inside deadzone is zero"), Router.GetMoveStick().IsNearlyZero());
 
-	// Return X to neutral before checking isolated Y deflection (radial deadzone preserves residual X once magnitude exits deadzone).
 	Router.HandleAnalogAxis(EKeys::Gamepad_LeftX, 0.0f);
 	Router.HandleAnalogAxis(EKeys::Gamepad_LeftY, 0.9f);
 	Router.HandleAnalogAxis(EKeys::Gamepad_RightX, -0.8f);

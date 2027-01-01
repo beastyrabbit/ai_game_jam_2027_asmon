@@ -155,7 +155,7 @@ namespace OutpostQuestUiRules
 		}
 		if (!Entries.IsEmpty())
 		{
-			FTextLocalizationManager::Get().RegisterPolyglotTextData(Entries, false);
+			FTextLocalizationManager::Get().RegisterPolyglotTextData(Entries, true);
 		}
 	}
 
