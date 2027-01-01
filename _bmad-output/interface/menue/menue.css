@@ -1,0 +1,85 @@
+.buehne{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:var(--rd);background:#0c0b0a}
+.m{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;transform:scale(var(--s,.38));color:#ece2c8;font:600 26px/1.3 "Libre Franklin",sans-serif;--gold:#ffc65c;--dim:#bdb298;--foe:#ff7a58}
+.m,.m *,.m *::before,.m *::after{box-sizing:border-box}
+.m .bg{position:absolute;inset:0;background-size:cover;isolation:isolate}
+.m[data-base=main] .bg{background-image:url("../../concept-art-titel/relikt.webp")}
+.m[data-base=pause] .bg{background-image:url("pause.jpg")}
+.m .bg::after{content:"";position:absolute;inset:0}
+.m[data-base=main] .bg::after{background:linear-gradient(90deg,rgba(8,7,8,.55),rgba(8,7,8,0) 40%)}
+.m[data-base=pause] .bg::after{background:linear-gradient(90deg,rgba(9,8,7,.95) 0,rgba(9,8,7,.9) 24%,rgba(9,8,7,0) 50%)}
+.m[data-page] .bg::before{content:"";position:absolute;inset:0;background:rgba(6,5,5,.5);z-index:1}
+.m canvas.funken{position:absolute;inset:0;pointer-events:none}
+.m canvas.marken{position:absolute;left:50px;top:250px;width:330px;height:330px;z-index:1}.m[data-base=pause] canvas.marken{display:none}
+.m .inhalt{position:absolute;inset:0;z-index:2;pointer-events:none}.m .inhalt>*{pointer-events:auto}.m .titel{pointer-events:none!important}
+.m{--marke-ganz:url("../../concept-art-titel/intakt.webp");--marke-naht:url("../../concept-art-titel/stahl-dch-5.webp")}
+.m button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:left;cursor:pointer}
+.m .titel{position:absolute;left:83px;top:69px;width:620px;height:214px;background:url("../../concept-art-titel/dch-schrift.png") 0 0/100% 100%}
+.m .ort{position:absolute;left:96px;top:132px}
+.m .ort b{display:block;font:800 60px/1 "Rokkitt",serif}
+.m .ort span{display:block;margin-top:12px;color:var(--dim)}
+.m .ort em{display:flex;align-items:center;gap:12px;margin-top:22px;font-style:normal}
+.m .ort em::before{content:"";width:15px;height:15px;background:var(--gold);transform:rotate(45deg);margin:0 4px}
+.m .liste{position:absolute;left:64px;width:440px;display:flex;flex-direction:column}
+.m[data-base=main] .liste{top:548px}.m[data-base=pause] .liste{top:334px}
+.m .punkt{position:relative;height:72px;padding:0 32px!important;font:700 40px/72px "Rokkitt",serif!important;white-space:nowrap;text-shadow:0 2px 6px #000}
+.m .punkt::before,.m .tafel::before{content:"";position:absolute;inset:0;z-index:-1;border-style:solid;pointer-events:none}
+.m .punkt::before{opacity:0;border-width:30px 43px;border-image:url("../anzeigen/teile/rahmen-platte.webp") 50 72 fill / 30px 43px;filter:brightness(1.5)}
+.m .punkt,.m .tafel{isolation:isolate}
+.m .punkt.an,.m .punkt[aria-current=true]{padding-left:60px!important;color:#fff3d4}
+.m .punkt.an::before,.m .punkt[aria-current=true]::before{opacity:1}
+.m .punkt.an::after{content:"";position:absolute;inset:3px 4px;border-radius:12px;box-shadow:0 0 26px 2px rgba(255,160,50,.5),inset 0 0 0 3px #ffb84a;clip-path:polygon(-20% -60%,120% -60%,120% 160%,-20% 160%)}
+.m .punkt,.m h2.wort{font-family:"Rokkitt Menue","Rokkitt","Noto Sans","Noto Sans Thai",serif!important}
+.m .punkt:lang(zh-CN),.m h2:lang(zh-CN),.m .sprachen :lang(zh-CN){font-family:"Noto Sans SC"!important}.m .punkt:lang(zh-TW),.m h2:lang(zh-TW),.m .sprachen :lang(zh-TW){font-family:"Noto Sans TC"!important}.m .punkt:lang(ja),.m h2:lang(ja),.m .sprachen :lang(ja){font-family:"Noto Sans JP"!important}.m .punkt:lang(ko),.m h2:lang(ko),.m .sprachen :lang(ko){font-family:"Noto Sans KR"!important}
+.m .punkt:is(:lang(ru),:lang(uk),:lang(th),:lang(ja),:lang(ko),:lang(zh)){font-size:33px!important}
+.m[data-base=main][data-page=settings] .punkt{height:64px;line-height:64px!important}.m[data-base=main][data-page=settings] .punkt::before{border-width:26px 38px;border-image-width:26px 38px}
+.m .punkt.zurueck{margin-top:14px;font-size:32px!important;color:var(--dim)}
+.m .frage{padding:4px 32px 18px;width:440px}
+.m .frage p{margin:0 0 12px}
+.m .frage div{display:flex;gap:12px}
+.m .knopf{min-height:54px;padding:0 24px!important;font-weight:700!important;border:2px solid #7d7464!important;background:#1b1917!important;clip-path:polygon(9px 0,calc(100% - 9px) 0,100% 9px,100% calc(100% - 9px),calc(100% - 9px) 100%,9px 100%,0 calc(100% - 9px),0 9px)}
+.m .knopf.stark{background:#9f2f1c!important;border-color:#e0664a!important;color:#fff!important}
+.m .knopf:hover,.m .knopf:focus-visible{border-color:var(--gold)!important;background:#332c22!important}
+.m .knopf.stark:hover,.m .knopf.stark:focus-visible{background:#bb3a24!important}
+.m .fuss{position:absolute;left:96px;bottom:34px;display:flex;align-items:center;gap:16px;font-size:20px;color:var(--dim)}
+.m .fuss i{width:52px;height:52px;border-radius:50%;background:#ece2c8 url("../../concept-art-titel/zeichen-11.png") 50% 50%/40px no-repeat;box-shadow:0 0 0 3px #3b362f}
+.m .tafel{position:absolute;left:780px;top:58px;width:1076px;height:964px;padding:48px 60px 40px;display:flex;flex-direction:column}
+.m .tafel::before{border-width:40px;border-image:url("../anzeigen/teile/rahmen-feld.webp") 72 fill / 40px}
+.m .tafel h2{margin:0 0 18px;font:800 46px/1.1 "Rokkitt",serif}
+.m .zeile{display:grid;grid-template-columns:1fr 470px;align-items:center;min-height:62px;border-top:1px solid #37322b}
+.m .zeile small{display:block;font-size:20px;font-weight:500;color:var(--dim)}
+.m .zeile:hover{background:rgba(255,200,110,.06)}
+.m .wahl{display:grid;grid-template-columns:54px 1fr 54px;align-items:center;text-align:center}
+.m .wahl button{height:54px;text-align:center}.m .wahl svg{width:20px;height:24px;fill:var(--gold);display:block;margin:auto}
+.m .schalter{display:flex!important;align-items:center;gap:16px;height:54px;padding-left:54px!important;width:100%}
+.m .schalter i{width:68px;height:34px;border:2px solid #7d7464;background:#0c0b0a;position:relative}
+.m .schalter i::after{content:"";position:absolute;left:3px;top:3px;width:28px;height:24px;background:#7d7464}
+.m .schalter[aria-checked=true] i{border-color:var(--gold)}.m .schalter[aria-checked=true] i::after{left:33px;background:var(--gold)}
+.m .regler{display:grid;grid-template-columns:1fr 76px;align-items:center;gap:18px;padding-left:54px}
+.m .regler output{text-align:right;font-variant-numeric:tabular-nums}
+.m input[type=range]{appearance:none;width:100%;height:54px;background:none;cursor:pointer;margin:0}
+.m input[type=range]::-webkit-slider-runnable-track{height:18px;border:2px solid #6a6255;background:linear-gradient(90deg,#c9501a,#ffb640) 0 0/var(--v) 100% no-repeat #0c0b0a}
+.m input[type=range]::-webkit-slider-thumb{appearance:none;width:14px;height:36px;margin-top:-11px;background:#fff0cc;border:2px solid #17140f}
+.m input[type=range]::-moz-range-track{height:14px;border:2px solid #6a6255;background:linear-gradient(90deg,#c9501a,#ffb640) 0 0/var(--v) 100% no-repeat #0c0b0a}
+.m input[type=range]::-moz-range-thumb{width:12px;height:34px;border-radius:0;background:#fff0cc;border:2px solid #17140f}
+.m .tasten{display:grid;grid-template-columns:1fr 1fr;column-gap:44px;margin-top:10px}
+.m .tasten button{display:flex;justify-content:space-between;align-items:center;height:52px;border-top:1px solid #37322b;font-size:24px}
+.m .tasten kbd{min-width:52px;padding:2px 12px;text-align:center;font:700 24px/34px "Rokkitt",serif;background:#2a2621;border:2px solid #6a6255}
+.m .tasten button:hover kbd,.m .tasten button.warte kbd{border-color:var(--gold);color:var(--gold)}
+.m .tasten button.leer kbd{border-color:var(--foe);color:var(--foe)}
+.m .rolle{overflow-y:auto;margin-right:-34px;padding:2px 28px 2px 2px;margin-left:-2px;min-height:0;flex:0 1 auto;margin-bottom:16px;scrollbar-color:#8d7f66 #171513;scrollbar-width:auto}
+.m .zeile:focus-within{background:rgba(255,200,110,.1)}
+.m h3{margin:22px 0 10px;font:700 30px/1.1 "Rokkitt",serif}
+.m .sprachen{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 4px}
+.m .sprachen button{height:54px;padding:0 14px!important;border:2px solid #4d463c;background:#171513;font:600 23px "Franklin Menue","Libre Franklin","Noto Sans","Noto Sans Thai",sans-serif;white-space:nowrap}
+.m .sprachen button:hover,.m .sprachen button:focus-visible{border-color:var(--gold)}
+.m .sprachen [aria-checked=true]{background:#e9d3a0;border-color:#ffe2a0;color:#17140f}
+.m .kn{display:inline-flex;gap:5px;vertical-align:middle}.m .kn i{display:grid;place-items:center;min-width:32px;height:32px;padding:0 8px;font:700 19px/1 "Rokkitt",serif;border:2px solid #b8aa8c;border-radius:7px;color:#fff3d4;background:#17140f}
+.m .kn i.rund{width:34px;height:34px;padding:0;border-radius:50%}.m .kn i.kreuz{padding:0;width:34px}.m .kn svg{width:18px;height:18px;fill:none;stroke:#fff3d4;stroke-width:2;stroke-linejoin:round}.m .kn .kreuz svg{fill:#fff3d4}
+.m .tasten kbd:has(.kn){background:none;border-color:transparent;padding:0}.m .tasten button:hover kbd:has(.kn) i{border-color:var(--gold)}
+.m .hilfe{display:flex;align-items:center;gap:10px;color:var(--dim)}.m .hilfe .kn+.kn,.m .hilfe .kn:not(:first-child){margin-left:16px}.m .fuss .hilfe{margin-left:12px}.m .fuss .kn i{box-shadow:none;width:auto;height:32px;background:#17140f;border-radius:7px}.m .fuss .kn i.rund{width:34px;height:34px;border-radius:50%}
+.m .unten{margin-top:auto;display:flex;justify-content:space-between;align-items:center;gap:20px;min-height:54px}
+.m .unten .status{margin:0;font-size:22px;color:var(--dim)}
+.m .dank{display:grid;grid-template-columns:270px 1fr;gap:14px 24px;margin:8px 0;font-weight:500}
+.m .dank dt{color:var(--dim)}.m .dank dd{margin:0}
+.m :focus{outline:none}.m .zeile :focus-visible,.m .tasten :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.hinweis{min-height:1.4em;margin:8px 0 0}

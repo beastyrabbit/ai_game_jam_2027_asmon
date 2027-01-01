@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 264" width="1080" height="792">
+<title>DCH – Geflickte Erkennungsmarke</title>
+<defs>
+<clipPath id="inlay"><rect x="14" y="44" width="332" height="176" rx="48"/></clipPath>
+<mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="360" height="264">
+<rect width="360" height="264" fill="white"/>
+<circle cx="44" cy="132" r="13"/>
+<path d="M225 33L210 62 213 68 198 88 199 106 183 133 188 143 174 163 177 176 163 199 165 205 151 228" fill="none" stroke="black" stroke-width="7" stroke-linejoin="bevel"/>
+</mask>
+</defs>
+<g transform="rotate(-15 180 132)">
+<g mask="url(#cut)">
+<rect x="14" y="44" width="332" height="176" rx="48" fill="#171615" stroke="#eee2c9" stroke-width="3"/>
+<rect x="23" y="53" width="314" height="158" rx="40" fill="none" stroke="#70695a" stroke-width="3"/>
+<circle cx="44" cy="132" r="16" stroke="#a89b81" stroke-width="3" fill="none"/>
+<g fill="#f3e7cb" fill-rule="evenodd" transform="translate(78 84) skewX(-10)">
+<path d="M0 0H63L78 15V81L63 96H0L5 88V8ZM31 21V75H48L52 71V25L48 21Z"/>
+<path d="M101 0H148L162 14V38H136V24L133 21H116L113 24V72L116 75H133L136 72V58H162V82L148 96H101L87 82V14Z"/>
+<path d="M170 0H201V36H224V0H255L250 8V88L255 96H224V58H201V96H170L175 88V8Z"/>
+</g><path clip-path="url(#inlay)" d="M225 33L210 62 213 68 198 88 199 106 183 133 188 143 174 163 177 176 163 199 165 205 151 228" fill="none" stroke="#171615" stroke-width="10" stroke-linejoin="bevel"/></g>
+<g transform="rotate(10 175 191)" stroke="#100f0d" stroke-width="4">
+<rect x="133" y="179" width="84" height="26" rx="6" fill="#866138"/>
+<rect x="133" y="175" width="84" height="24" rx="5" fill="#d2a460"/>
+<path d="M139 180H211" stroke="#ffe0a2" stroke-width="3"/>
+<g fill="#362a20" stroke="none"><circle cx="145" cy="187" r="5"/><circle cx="205" cy="187" r="5"/></g>
+</g></g></svg>

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Down Comes Heaven: Kampfbildschirm, drei Richtungen</title>
+<link rel="stylesheet" href="schriften.css">
+<link rel="stylesheet" href="seite.css">
+<link rel="stylesheet" href="layout.css">
+<link rel="stylesheet" href="stil-a.css">
+<link rel="stylesheet" href="stil-b.css">
+<link rel="stylesheet" href="stil-c.css">
+</head>
+<body>
+<div class="dch">
+  <form class="dch-wahl">
+    <fieldset>
+      <legend>Richtung</legend>
+      <div class="dch-seg">
+        <label><input type="radio" name="richtung" value="a" checked>A Service Plate</label>
+        <label><input type="radio" name="richtung" value="b">B Standing Orders</label>
+        <label><input type="radio" name="richtung" value="c">C Brass Sight</label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Szene</legend>
+      <div class="dch-seg">
+        <label><input type="radio" name="szene" value="dschungel" checked>Dschungel, hell</label>
+        <label><input type="radio" name="szene" value="nest">Nest, dunkel</label>
+      </div>
+    </fieldset>
+    <label class="dch-check"><input type="checkbox" name="spaeter" checked>Trupp, Chat und Erfahrung zeigen</label>
+  </form>
+  <div class="dch-rahmen"><div class="stage" role="img" aria-label="Entwurf des Kampfbildschirms" data-style="a" data-scene="dschungel"></div></div>
+</div>
+<script src="symbole.js"></script>
+<script src="inhalt.js"></script>
+<script src="seite.js"></script>
+</body>
+</html>

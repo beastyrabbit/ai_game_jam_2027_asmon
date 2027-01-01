@@ -1,0 +1,72 @@
+# Figuren und Gegner · 1. Januar 2027
+
+- OpenAI Codex (gpt-6.3-astra) in T3 Code für die Auswertung der Figurenbeschreibungen, Posen, Bildanweisung und Prüfung.
+- CLIProxyAPI mit gpt-image-2.6-sunburst, eine Anfrage für einen Truppbogen, Qualität high. [Bildanweisung](trupp-01.txt).
+- Eigene Bildvorlage aus dem Titelentwurf [Infanterist](../concept-art-titel/infanterist.webp). Keine fremden Assets.
+- Ergebnis [Trupp 01](trupp-01.png), ein deckendes RGB-Bild mit 1942 × 809 Pixeln.
+
+## Zweiter Bogen
+
+- OpenAI Codex (gpt-6.3-astra) für sechs alternative Figurenideen, Bildanweisung und Sichtprüfung. Pillow für eine verkleinerte Prüfansicht.
+- Eine Anfrage über CLIProxyAPI mit gpt-image-2.6-sunburst, high. Ein [Bild mit sechs Entwürfen](trupp-02.png), RGB 1254 × 1254 Pixel. [Bildanweisung](trupp-02.txt).
+- Eigene Vorlagen infanterist.webp für die Materialien und trupp-01.png für die Besetzung. Keine fremden Assets.
+
+## Dritter Bogen
+
+OpenAI Codex (gpt-6.3-astra) für die Überarbeitung der Rüstungen, Bildanweisung und Prüfung. Eine Anfrage über CLIProxyAPI mit gpt-image-2.6-sunburst, high, ein [Truppbogen](trupp-03.png). [Bildanweisung](trupp-03.txt). Eigene Vorlagen infanterist.webp und trupp-01.png. Keine fremden Assets.
+
+## Vierter Bogen
+
+OpenAI Codex (gpt-6.3-astra) für die sechs Rüstungsvarianten, Bildanweisung und Prüfung. Eine Anfrage über CLIProxyAPI mit gpt-image-2.6-sunburst, high, ein [Bild](trupp-04.png) nach eigener Vorlage trupp-03.png. [Bildanweisung](trupp-04.txt). Pillow für den Beinvergleich aus beiden Bögen. Keine fremden Assets.
+
+## Fünfter Bogen
+
+OpenAI Codex (gpt-6.3-astra) für die Korrektur der schweren Rüstungen, Bildanweisung und Prüfung. Eine Anfrage über CLIProxyAPI mit gpt-image-2.6-sunburst, high. Ein [Bild](trupp-05.png), RGB 1944 × 809, nach eigener Vorlage trupp-03.png. [Bildanweisung](trupp-05.txt). Keine fremden Assets.
+
+## Sechster Bogen
+
+OpenAI Codex (gpt-6.3-astra) für die Kombination der Entwürfe, Bildanweisung und Prüfung. Pillow für den [Ausschnitt aus Runde 4](details-04.png). Eine Anfrage über CLIProxyAPI mit gpt-image-2.6-sunburst, high. Ein [Bild](trupp-06.png), RGB 1944 × 809, nach trupp-03.png und details-04.png. [Bildanweisung](trupp-06.txt). Keine fremden Assets.
+
+## Läufer 01
+
+Codex (gpt-6.3-astra) für Entwürfe, [Bildanweisung](laeufer-01.txt) und Sichtprüfung. Eine Anfrage über CLIProxyAPI mit gpt-image-2.6-sunburst, high, ein Bogen mit sechs Formen, 1536 × 1024. Pillow für WebP und Kleinansicht. Keine fremden Assets verwendet. Scavenger und Warrior auf der [offiziellen Spielseite](https://www.playstation.com/en-us/games/helldivers-2/) nur zum Sichtvergleich betrachtet.
+
+## Läufer C 02
+
+Codex (gpt-6.3-astra) für die gemeinsame Kopfform, Bildanweisung und Prüfung. Pillow für den [eigenen Ausschnitt C](laeufer-c-vorlage.webp) aus Läufer 01 und WebP-Ausgabe. Eine Anfrage über CLIProxyAPI mit gpt-image-2.6-sunburst, high, ein [Bild](laeufer-c-02.webp), 1747 × 900. [Bildanweisung](laeufer-c-02.txt). Keine fremden Assets.
+
+## Arten 01
+
+Codex (gpt-6.3-astra) für Sichtvergleich, Kampfideen, [Bildanweisung](arten-01.txt) und Prüfung. Eine Anfrage über CLIProxyAPI mit gpt-image-2.6-sunburst, high, ein [Bogen](arten-01.webp) mit 20 Vorschlägen, 1402 × 1122. Einzige Bildvorlage war der eigene Ausschnitt laeufer-c-vorlage.webp. Pillow für WebP, Übersicht und kleine Ansicht. Beschriftung mit GNU FreeSans Bold (GPL mit Schriftausnahme, keine Schriftdatei eingebunden). Externe Spielbilder nur zur Betrachtung, keine Übernahme.
+
+## Arten 02
+
+Codex (gpt-6.3-astra) für Gruppen, Lebensräume, weitere Artenideen, Bildanweisung und Prüfung. Sichtvergleich auf der offiziellen PlayStation-Seite mit Charger, Rupture Charger, Brood Commander und Rupture Warrior. Keine fremden Bilder übernommen oder an das Bildmodell übermittelt. Ein eigener Referenzbogen arten-01.webp. CLIProxyAPI mit gpt-image-2.6-sunburst, eine Anfrage, high, ein [Bild](arten-02.webp), 1402 × 1122. [Bildanweisung](arten-02.txt). Pillow für WebP und Vergleich.
+
+## Kluges Volk 01
+
+Codex (gpt-6.3-astra) für die Dokumentation der Gegnerzahl, drei Gestaltungsvorschläge, [Bildanweisung](volk-01.txt) und Sichtprüfung. Eine Anfrage über CLIProxyAPI mit gpt-image-2.6-sunburst, high. Ein [Bogen](volk-01.webp) mit sechs Entwürfen, 1536 × 1024. Pillow für WebP. Keine fremden Assets oder Bildvorlagen.
+
+## Läufer A1 und Waffen
+
+Codex (gpt-6.3-astra), Pillow für Ausschnitte, Trennung, WebP und Korrektur der verdeckten Füße vorn und hinten. CLIProxyAPI mit gpt-image-2.6-sunburst, high. Eine Anfrage für A1, ein Bogen aus eigener Vorlage arten-02.webp. Je eine Anfrage für Sturmgewehr und Dienstpistole mit eigenem Ausschnitt aus trupp-06.png, beide HTTP 400, keine Waffenbilder. Prompts im jeweiligen Unterordner von 3d. Keine fremden Assets. Spare, A4 und Porter hier nur vorbereitet, keine Anfrage.
+
+## Intelligente Völker
+
+Codex (gpt-6.3-astra) für drei Vorschläge zum Zusammenspiel von Hirten und Schützen. Keine weiteren Bilder oder fremden Assets.
+
+## Intelligente Völker 02
+
+OpenAI Codex (gpt-6.3-astra) für die drei weiteren Völker, Taktiken, [Bildanweisung](volk-02.txt) und Sichtprüfung. Eine Anfrage über CLIProxyAPI mit gpt-image-2.6-sunburst, high. Ein [Bogen](volk-02.webp), 1536 × 1024, eigene Vorlage volk-01.webp. Pillow für WebP. Keine fremden Assets.
+
+## Waffen der Völker 01
+
+OpenAI Codex (gpt-6.3-astra) für Zuordnung, Angriffsideen, [Bildanweisung](volk-waffen-01.txt) und Sichtprüfung. Eine Anfrage über CLIProxyAPI mit gpt-image-2.6-sunburst, high. Ein [Vergleichsbogen](volk-waffen-01.webp), 1672 × 941. Pillow für WebP und Ausschnitte der eigenen Schützen aus volk-01.webp und volk-02.webp. Keine fremden Assets.
+
+## Waffen der Völker 02
+
+OpenAI Codex (gpt-6.3-astra) für die zwei Waffenkonzepte, [Bildanweisung](volk-waffen-02.txt) und Sichtprüfung. Eine Anfrage über CLIProxyAPI mit gpt-image-2.6-sunburst, high. Ein [Vergleichsbogen](volk-waffen-02.webp), 1774 × 887. Pillow für WebP und Ausschnitte aus den eigenen Bögen volk-01.webp und volk-02.webp. Keine fremden Assets.
+
+## Hirte B 01
+
+OpenAI Codex (gpt-6.3-astra) für Entwurf, [Bildanweisung](hirte-b-01.txt) und Sichtprüfung. Eine Anfrage über CLIProxyAPI mit gpt-image-2.6-sunburst, high. Ein [Bild](hirte-b-01.webp), 1024 × 1536. Pillow für WebP und den [eigenen Schützenausschnitt](hirte-b-ref.webp) aus volk-waffen-01.webp. Keine fremden Assets.
