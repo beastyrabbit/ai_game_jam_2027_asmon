@@ -3,9 +3,10 @@
 from math import cos, pi, sin
 
 import cult
+import mess
 from forms import chamfer, polar, steps
 from mathutils import Vector
-from metal import A, F, O, P, R, S, T, U, W, fabric, nut, pipe
+from metal import A, F, O, P, R, S, T, U, W, block, fabric, nut, pipe
 
 Y = "Ocker"
 COLORS = {
@@ -36,6 +37,14 @@ def box(p, mat, pos, dims, collision=False):
 def cargo(p, w, d, h, mat):
     box(p, mat, (0, 0, h * 0.48), (w, d, 0.96 * h), True)
     box(p, S, (0, 0, h * 0.939), (w + 0.024, d + 0.024, h * 0.122))
+    if p.lod < 2:
+        for sign in (-1, 1):
+            for y in (-d * 0.452, d * 0.452):
+                block(p, S, (sign * w * 0.479, y, 0.47 * h), (0.073, 0.073, 0.86 * h), radius=0.009)
+                for z in (0.117, 0.794):
+                    nut(p, (sign * (w * 0.479 + 0.036), y, z * h), (sign, 0, 0), 0.014)
+            for x in (-0.36 * w, 0.36 * w):
+                block(p, R, (x, 0, h * 0.99), (0.063, d * 0.831, 0.024), radius=0.006)
     for sign in (-1, 1):
         for y in (-d * 0.356, d * 0.356):
             p.box(U, (0, y, h * 0.51), (w + 0.043, 0.067, h * 0.994))
@@ -115,6 +124,12 @@ def drum(p):
         pipe(p, S, [(0, 0, z - 0.028), (0, 0, z + 0.028)], 0.438, 2 * p.N + 2)
     pipe(p, P, [(0, 0, 0.519), (0, 0, 0.682)], 0.428, 2 * p.N + 2)
     pipe(p, A, [(0.246, 0, 1.032), (0.246, 0, 1.121)], 0.092, 8)
+    if not p.lod:
+        for z in (0.065, 0.319, 0.713, 0.977):
+            p.arc(A, 0.413, 0.434, z, z + 0.016, 0, 360, 32)
+        for x in (-0.246, 0.246):
+            pipe(p, U, [(x, 0, 1.04), (x, 0, 1.062)], 0.105, 16)
+            nut(p, (x, 0, 1.062), (0, 0, 1), 0.049)
     cult.hull(p, (-0.39, -0.39, 0), (0.39, 0.39, 1.04))
 
 
@@ -262,7 +277,18 @@ def curtain(p):
                 (0.093 * sin(u * 42 + v) + 0.07 * sin(8 * v + u), y, 2.56 - v * (2.43 + 0.06 * sin(u * 12)))
             )
 
-        fabric(p, W, drape, p.N * 3, p.N, Vector((1, 0, 0)))
+        fabric(p, "Leinen", drape, p.N * 4, p.N, Vector((1, 0, 0)))
+        if not p.lod:
+            for i in range(9):
+                x, y, z = drape(i / 8, 0)
+                pipe(
+                    p,
+                    A,
+                    [(x, y, z - 0.061), (0, y, 2.629), (-0.034, y, 2.591), (x - 0.013, y, z - 0.061)],
+                    0.007,
+                    6,
+                )
+            pipe(p, T, [drape(t, 1) for t in steps(48)], 0.009, 6)
         fabric(
             p,
             "Rotstoff",
@@ -320,25 +346,6 @@ def kettle(p):
     cult.hull(p, (-0.59, -0.59, 0), (0.59, 0.59, 1.19))
 
 
-def table(p):
-    box(p, T, (0, 0, 0.86), (1.11, 2.22, 0.13), True)
-    for x in (-0.41, 0.41):
-        for y in (-0.89, 0.89):
-            p.box(S, (x, y, 0.42), (0.093, 0.093, 0.84))
-    for y in (-0.77, 0, 0.77):
-        for x in (-0.31, 0.31):
-            # A shallow enamel dish with a closed foot and a continuous inner well.
-            n = p.N + 4
-            p.solid(
-                [
-                    [(x + r * cos(i * 2 * pi / n), y + r * sin(i * 2 * pi / n), z) for i in range(n)]
-                    for r, z in ((0.127, 0.925), (0.193, 0.963), (0.196, 0.978), (0.134, 0.941))
-                ],
-                W,
-            )
-            pipe(p, O, [(x * 0.52, y + 0.23, 0.92), (x * 0.52, y + 0.23, 1.09)], 0.069, 8)
-
-
 def radio(p):
     box(p, S, (0, 0, 0.51), (1.13, 2.21, 1.02), True)
     for i, y in enumerate((-0.71, 0, 0.71)):
@@ -373,7 +380,7 @@ KIT = {
     "Vorhang": curtain,
     "Funk": radio,
     "Kessel": kettle,
-    "Esstisch": table,
+    "Esstisch": mess.table,
     "Kerzen": votive,
     "Depot": lambda p: cargo(p, 1.13, 1.71, 1.29, S),
     "Koffer": lambda p: cargo(p, 0.61, 0.84, 0.42, P),

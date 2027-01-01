@@ -76,3 +76,7 @@ Nur für die getrennte Vergleichsszene. [Lizenz Poly Haven](https://polyhaven.co
 01.01.2027 · OpenAI Codex (gpt-6.3-astra), Blender 5.3.1 mit Cycles, Python, Pillow, NumPy und ImageMagick für den zweiten Materialvergleich an Lampe, Landedeck, Quartier, Halle und Hof. Vorhandene CC0-Fotos und Modelle wie oben, keine neue Fremdquelle und keine Bildgenerierungsanfrage.
 
 01.01.2027 · OpenAI Codex (gpt-6.3-astra), Python mit NumPy und Pillow, Blender 5.3.1 mit Cycles und ImageMagick für die dritte Materialprobe. Eigene Oberflächen, Masken für Beschläge und Laufspuren, Rückleseprobe und Vergleichsbilder. Wiederverwendung der oben erfassten CC0-Quellen und des vorhandenen Betonfotos Concrete Floor Worn 001. Keine neue Fremdquelle und keine Bildgenerierungsanfrage.
+
+## Ausbau der Spielmodelle · 01.01.2027
+
+OpenAI Codex (gpt-6.3-astra), Python mit Pillow und NumPy, Blender 5.3.1 und Cycles, ImageMagick zur Kontrolle. Neue eigene Prozeduren für Holz, Emaille, Leder, Papier, Bronze, Gummi, Talg, Haut und Chitin. Bestehende CC0-Fotos, DejaVu Sans Bold für Vergleichsbilder und interne Aufstellungen wie zuvor. Kein neuer externer Inhalt und keine Bildgenerierungsanfrage. Erste Lieferung mit Tisch, offenem Geschirr, Besteck, Bänken, Betten, Spinden, Schlafplätzen und Lagerteilen. Die geprüfte Bodenmaske ist in der Materialliste für den Abstieg enthalten.

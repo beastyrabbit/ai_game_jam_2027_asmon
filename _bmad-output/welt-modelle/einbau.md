@@ -34,21 +34,34 @@ Alle Pfade in der Tabelle beginnen unter [art-source/export/world](../../art-sou
 - Die Weltmodelle enthalten drei Stufen ab 0. Bei `lodDistanceCm` die überschrittenen Entfernungen zählen, mindestens `minLOD` der Instanz verwenden und auf die letzte vorhandene Stufe begrenzen. `minLOD: 1` überspringt also die teuerste Stufe auch aus der Nähe. Das gilt auch für zusammengesetzte Pflanzen. Ohne Entfernungsangaben gelten die normalen Modellwechsel. Wiederholte statische Modelle nach Modell, Material und Detailgrenze zusammenfassen. Schaltbare und bewegte Teile getrennt halten.
 - Pflanzen über `plants.json` oder als einzelne `SM_P_`-Teile mit T_Wetland.png laden. Die ergänzende Umgebung aus `kern.json` ist ein eigenes Pflanzenpaket. Ihre Südhöhen sind vorläufig. Alle `material.json` verweisen auf gemeinsam verwendete Karten. Das gerichtete Tageslicht nur einmal setzen. Blender-Watt und die Leuchtstärken an die Belichtung des Spiels anpassen.
 
+## Materialimport · gemeinsamer Stand
+
+Die Materialnamen im FBX einschließlich Präfix mit dem Schlüssel in der jeweiligen `material.json` abgleichen. Dateipfade relativ zu dieser Liste auflösen. Instanzen mit gemeinsamen Grundmaterialien für deckende und ausgeschnittene Flächen nutzen. Masken über Texturparameter und neutrale Standardwerte binden. Keine eigene Shader-Variante pro Gebrauchsspur.
+
+| Zuordnung | Daten für Unreal |
+| --- | --- |
+| `M_Bohle`, `M_Emaille`, `M_Blauemaille`, `M_Leinen`, `M_Leder` sowie alle Einträge mit `base` und `control` | UV0 × (4 / `repeatM`), wiederholen. `base` sRGB, linear mit `tintLinear` multiplizieren, gegebenenfalls `addLinear` addieren. `control` linear, Rot Höhe in `bumpM` mit `bumpStrength`, Grün Rauheit, Blau Metallanteil. Feste Werte `roughness` und `metallic` haben Vorrang. Bei fehlender Steuerkarte flaches Relief, Rauheit 0,8 und Metallanteil 0 als Rückfall. |
+| `M_Stein` mit `wear` im Abstieg | Nur `SM_Hoch_Boden` an den 24 Positionen in `positionsCm`. Den Eintrag unter `descent` als lokale Ergänzung der Steininstanz lesen. Absolute Weltposition XY in cm × `uvScaleWorldCm` + `uvOffset`, beide Achsen begrenzen. `Wear.png` linear mit vier unabhängigen Kanälen. RGB × 2 multipliziert die Steinfarbe. Alpha ersetzt die Rauheit. Keine Transparenz. Bei fehlender Karte oder außerhalb der Auswahl Grundfarbe und Rauheit 0,84 beibehalten. Die Hofmarkierung bleibt unabhängig davon. |
+| Deckbeschichtungen `Ref_*` mit `orm` | UV0 ohne weitere Skalierung, wiederholen. `base` sRGB × `colorLinear`, `normal` linear im Tangentenraum mit Grün einmal invertiert. `orm` linear, Rot Verschattung wie in der Probe mit der Farbe multiplizieren, Grün plus `roughnessOffset`, Blau × `metalFactor`. Auf 0 bis 1 begrenzen. Ersatzwerte für ORM sind `(1, 0.8, 0)`, für die Normale `(0.5, 0.5, 1)`. |
+| `Ref_Mark7`, `Ref_Mark8`, `Ref_Mark9`, `Ref_Sodium` | Zahlen auf UV0, linearer Rotkanal von `mask`, ab 0,5 sichtbar. Ohne Maske die Zahl ausblenden. Bei der Leuchte `colorLinear` und `emission` übernehmen. |
+
+Die bestehenden `map`-Einträge in Hochkultur behalten ihr bisheriges Format. `C_` bezeichnet Farbe, `H_` eine Steuerkarte. Die Materialdateien werden zwischen den Baukästen geteilt. Die Karten für Holz, Emaille, Papier, Leder, Gummi, Talg, Bronze, Gewebe und Chitin entstehen mit [stock.py](../../art-source/world/stock.py).
+
 ## Kosten
 
-**59.416.336 Bytes** liegen im Weltexport einschließlich grauer Testdateien und JSON. Davon entfallen 32.085.296 Bytes auf 160 Spiel-FBX, 2.541.180 auf 57 graue FBX, 23.067.387 auf PNG und 1.722.473 auf JSON. Die 160 Modelle enthalten über alle drei Stufen zusammen 1.113.808 Dreiecke. Das gepackte Spiel ist für die Welt ohne Pflanzen auf **34,7–70,5 MB** geschätzt. Ziel sind höchstens 90 MB. Bildrate und Paketgröße sind in Unreal zu messen.
+**72.131.272 Bytes** liegen im Weltexport einschließlich grauer Testdateien und JSON. Davon entfallen 33.469.568 Bytes auf 160 Spiel-FBX, 2.541.180 auf graue FBX, 34.392.620 auf PNG und 1.727.904 auf JSON. Die Spielmodelle enthalten über alle drei Stufen zusammen 1.178.132 Dreiecke. Das gepackte Spiel ist für die Welt ohne Pflanzen auf **42,2–81,4 MB** geschätzt. Ziel sind höchstens 130 MB. Bildrate und Paketgröße sind in Unreal zu messen.
 
 Die Tabelle zählt je Bereich die dort benötigten Welt-FBX einmal. Gemeinsame Dateien kommen in mehreren Zeilen vor. Die Dreiecke zählen alle Platzierungen einschließlich der direkt gesetzten Pflanzen und ausgeblendeten Teile, ohne Sichtfilter. Die drei Hofzustände sind Alternativen. Die externen A1-Baumteile und die zusätzliche Umgebung sind separat.
 
 | Bereich | Platzierungen | Welt-FBX in Bytes | Nah | Mittel | Fern |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Soft Landing | 1.540 | 5.945.744 | 4.016.244 | 2.188.652 | 645.262 |
-| Post Relief außen | 1.958 | 7.674.200 | 4.087.054 | 2.031.068 | 564.608 |
+| Soft Landing | 1.540 | 6.034.048 | 4.049.556 | 2.194.604 | 645.262 |
+| Post Relief außen | 1.958 | 7.701.624 | 4.093.774 | 2.031.068 | 564.608 |
 | Räumer | 100 | 3.338.624 | 162.408 | 75.272 | 28.652 |
 | Hof als Ruine | 1.097 | 4.151.840 | 2.800.166 | 511.984 | 173.180 |
 | Hof als Vorposten | 332 | 7.063.488 | 675.980 | 240.144 | 78.292 |
-| Hof fertig | 657 | 11.285.260 | 1.366.360 | 574.984 | 184.574 |
-| Porter bis Schacht | 773 | 4.857.784 | 1.104.052 | 461.068 | 190.626 |
+| Hof fertig | 657 | 12.299.420 | 1.709.616 | 659.832 | 187.046 |
+| Porter bis Schacht | 773 | 6.141.864 | 1.299.992 | 522.512 | 195.286 |
 | Höhle | 442 | 6.955.208 | 1.125.140 | 348.170 | 120.360 |
 
 [Messwerte je Ordner und Szene](messwerte-einbau.json) mit [check_install.py](../../art-source/world/check_install.py) gegen die tatsächlichen Dateien prüfen. Das Skript liest auch die Pflanzenmesswerte. Bei getrennter Pflanzenbibliothek den Ordner mit models.json und species.json als Argument übergeben. Die Abschätzung stammt aus [budget.py](../../art-source/world/budget.py).

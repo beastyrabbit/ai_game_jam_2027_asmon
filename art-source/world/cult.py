@@ -1,12 +1,15 @@
 """Cult fittings. X faces the threat, Z is up. Placement grid 0.25 m."""
 
-from math import sin, cos, pi
-from forms import rect, polar, chamfer, steps
-from metal import case, dial, hand, tarp, mount, block, nut, pipe
+from math import cos, pi, sin
+
+import mess
 from build_graybox import FACES
+from forms import chamfer, polar, rect, steps
+from metal import block, case, dial, hand, mount, nut, pipe, tarp
 
 S, R, T, U, W, P = "Panzerstahl", "Rostblech", "Segeltuch", "Gummi", "Wachs", "Papier"
 PALETTE = {
+    **mess.COLORS,
     "Blank": ((0.22, 0.22, 0.21), 0.61, 0.79, 0),
     "Oel": ((0.019, 0.01, 0.01), 0.2, 0.51, 0),
     "Rotstoff": ((0.157, 0.048, 0.039), 0.82, 0, 0),
@@ -162,12 +165,6 @@ def table(p):
     hull(p, (-2.18, -2.18, 0), (2.18, 2.18, 1.21))
 
 
-def bench(p):
-    block(p, T, (0, 0, 0.52), (0.53, 2, 0.13), collision=True)
-    for y in (-0.79, 0.79):
-        block(p, S, (0, y, 0.25), (0.44, 0.16, 0.5), collision=True)
-
-
 KIT = {
     "Panzerplatte": plate,
     "Gelenkfuss": leg,
@@ -182,7 +179,7 @@ KIT = {
     "Kerzenbrett": candles,
     "Energieblock": lambda p: case(p, True),
     "Kartentisch": table,
-    "Bank": bench,
+    "Bank": mess.bench,
     "Kiste": case,
     "Kabel": cable,
 }

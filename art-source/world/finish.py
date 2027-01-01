@@ -1,38 +1,44 @@
 """CC0 surface sheets. Base colour in sRGB, relief/roughness/metallic in linear RGB."""
 
 from pathlib import Path
+
 import bpy
 import common
 
 # Four metres per UV unit. 'repeat' is the size of one photographic tile in metres.
 RECIPES = {
-    "Wurzelholz": ("Erde", 1.24, (0.26, 0.24, 0.21)),
-    "Elfenbein": ("Erde", 1.74, (2.31, 1.93, 1.62)),
+    "Bohle": ("Bohle", 2.32, (1, 1, 1)),
+    "Emaille": ("Emaille", 0.48, (1, 1, 1)),
+    "Blauemaille": ("Emaille", 0.48, (0.039, 0.176, 0.236)),
+    "Leinen": ("Stoff", 0.57, (1.64, 1.57, 1.27)),
+    "Leder": ("Leder", 0.37, (1, 1, 1)),
+    "Wurzelholz": ("Chitin", 1.24, (0.38, 0.29, 0.26)),
+    "Elfenbein": ("Chitin", 1.74, (1.85, 1.97, 1.97)),
     "Nassstein": ("Erde", 2.86, (0.72, 0.61, 0.53)),
     "Schiefer": ("Beton", 1.19, (0.44, 0.38, 0.31)),
     "Panzerstahl": ("Stahl", 1.35, (0.67, 0.73, 0.77)),
     "Rostblech": ("Lack", 1.2, (0.75, 0.65, 0.59)),
     "Segeltuch": ("Stoff", 1.25, (0.76, 0.78, 0.85)),
-    "Papier": ("Email", 1.2, (1, 0.98, 0.92)),
-    "Gummi": ("Stahl", 0.75, (0.19, 0.175, 0.157)),
-    "Wachs": ("Email", 0.84, (0.6, 0.57, 0.45)),
-    "Blank": ("Stahl", 0.84, (2.25, 2.14, 1.94)),
+    "Papier": ("Faserpapier", 0.46, (1, 1, 1)),
+    "Gummi": ("Dichtung", 0.41, (1, 1, 1)),
+    "Wachs": ("Talg", 0.47, (1, 1, 1)),
+    "Blank": ("Stahl", 0.42, (1.31, 1.28, 1.19)),
     "Oel": ("Stahl", 0.85, (0.19, 0.14, 0.12)),
     "Rotstoff": ("Stoff", 1.14, (0.46, 0.185, 0.24)),
     "Flicken": ("Stoff", 0.72, (0.52, 0.62, 0.59)),
     "Keramik": ("Beton", 3.2, (2.31, 2.17, 1.95)),
     "Stein": ("Beton", 2.9, (0.38, 0.39, 0.44)),
-    "Altmetall": ("Stahl", 1.24, (3.66, 1.93, 0.75)),
+    "Altmetall": ("Bronze", 0.72, (1, 1, 1)),
     "Splitterglas": ("Stahl", 1.7, (0.78, 1.13, 1.66)),
     "Bruchkern": ("Beton", 0.56, (1.22, 1.04, 0.83)),
-    "Eihaut": ("Erde", 0.69, (3.4, 2.29, 1.29)),
-    "Nesthaut": ("Erde", 1.33, (0.94, 0.37, 0.45)),
-    "Rinde": ("Beton", 0.58, (0.33, 0.16, 0.069)),
-    "Blase": ("Beton", 0.36, (1.4, 1.31, 0.86)),
-    "Faser": ("Stoff", 0.57, (0.44, 0.15, 0.57)),
-    "Polster": ("Erde", 0.37, (0.18, 0.74, 1.31)),
-    "Kiemen": ("Stoff", 0.61, (0.59, 0.78, 0.62)),
-    "Harzfaden": ("Erde", 0.54, (3.56, 2.14, 0.73)),
+    "Eihaut": ("Chitin", 1.33, (1.76, 1.22, 0.85)),
+    "Nesthaut": ("Gewebe", 2.12, (0.63, 0.32, 0.28)),
+    "Rinde": ("Chitin", 0.58, (0.33, 0.24, 0.14)),
+    "Blase": ("Gewebe", 0.36, (1.42, 0.51, 0.21)),
+    "Faser": ("Gewebe", 0.46, (0.5, 0.28, 0.29)),
+    "Polster": ("Gewebe", 0.57, (0.39, 0.17, 0.22)),
+    "Kiemen": ("Gewebe", 0.56, (0.81, 0.18, 0.13)),
+    "Harzfaden": ("Gewebe", 0.54, (1.95, 0.49, 0.25)),
     "Erde": ("Erde", 2.22, (0.62, 0.55, 0.49)),
 }
 
@@ -53,6 +59,10 @@ WET = {
 
 
 def bump_distance(key):
+    if key in ("Emaille", "Blauemaille", "Papier", "Wachs"):
+        return 0.0008
+    if key in ("Gummi", "Leinen", "Bohle", "Leder", "Altmetall", "Blank"):
+        return 0.003
     if key in ("Wurzelholz", "Elfenbein", "Nassstein", "Schiefer"):
         return 0.035
     if key in WET:
@@ -122,7 +132,10 @@ def apply(mats):
             link(split.outputs[1], bs.inputs["Roughness"])
             link(split.outputs[2], bs.inputs["Metallic"])
         for i, node in enumerate((uv, scale, *textures, mul, split, bump, bs)):
-            node.location = ((-1200, -1000, -790, -790, -460, -470, -250, 0)[i], -350 if i in (3, 5, 6) else 120)
+            node.location = (
+                (-1200, -1000, -790, -790, -460, -470, -250, 0)[i],
+                -350 if i in (3, 5, 6) else 120,
+            )
 
 
 def write_recipes(folder, mats, data=None):

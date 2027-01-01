@@ -6,9 +6,9 @@
    0.38,
    0.2
   ],
-  "metallic": 0.73,
+  "metallic": 0.68,
   "emission": 0,
-  "bytes": 118949
+  "bytes": 121581
  },
  "M_Licht": {
   "map": "T_Licht.png",
@@ -50,9 +50,9 @@
    0.075,
    0.075
   ],
-  "metallic": 0.54,
+  "metallic": 0.0,
   "emission": 0,
-  "bytes": 121938
+  "bytes": 124211
  },
  "M_Keramik": {
   "base": "../fotos/C_Beton.png",
@@ -70,8 +70,8 @@
    0.088,
    0.075
   ],
-  "roughness": 0.63,
-  "metallic": 0.035
+  "roughness": 0.74,
+  "metallic": 0.0
  },
  "M_Stein": {
   "base": "../fotos/C_Beton.png",
@@ -84,8 +84,8 @@
   ],
   "bumpM": 0.004,
   "bumpStrength": 0.54,
-  "roughness": 0.26,
-  "metallic": 0.19
+  "roughness": 0.84,
+  "metallic": 0.0
  },
  "M_Erde": {
   "base": "../fotos/C_Erde.png",
@@ -100,15 +100,15 @@
   "bumpStrength": 0.54
  },
  "M_Altmetall": {
-  "base": "../fotos/C_Stahl.png",
-  "control": "../fotos/H_Stahl.png",
-  "repeatM": 1.24,
+  "base": "../fotos/C_Bronze.png",
+  "control": "../fotos/H_Bronze.png",
+  "repeatM": 0.72,
   "tintLinear": [
-   3.66,
-   1.93,
-   0.75
+   1,
+   1,
+   1
   ],
-  "bumpM": 0.019,
+  "bumpM": 0.003,
   "bumpStrength": 0.54
  },
  "M_Splitterglas": {

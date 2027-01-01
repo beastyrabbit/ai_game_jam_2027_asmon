@@ -83,30 +83,30 @@
   },
   "Spind": {
    "dreiecke": [
-    1160,
-    776,
-    456
+    3608,
+    1808,
+    492
    ],
    "kollision": 1,
-   "bytes": 73052
+   "bytes": 141612
   },
   "Stiefel": {
    "dreiecke": [
-    1180,
-    676,
-    296
+    2532,
+    1356,
+    200
    ],
    "kollision": 1,
-   "bytes": 68076
+   "bytes": 107132
   },
   "Matratze": {
    "dreiecke": [
-    588,
-    300,
-    60
+    3204,
+    1432,
+    356
    ],
    "kollision": 1,
-   "bytes": 48860
+   "bytes": 167580
   },
   "Feuchte": {
    "dreiecke": [
@@ -119,21 +119,21 @@
   },
   "Bett": {
    "dreiecke": [
-    892,
-    508,
-    252
+    5056,
+    2068,
+    440
    ],
    "kollision": 1,
-   "bytes": 74812
+   "bytes": 216716
   },
   "Gesuche": {
    "dreiecke": [
-    13140,
+    13284,
     4068,
     2556
    ],
    "kollision": 1,
-   "bytes": 411724
+   "bytes": 413596
   },
   "Briefstapel": {
    "dreiecke": [
@@ -154,11 +154,11 @@
    "bytes": 136236
   }
  },
- "bytes": 2323548,
+ "bytes": 2693660,
  "instanzen": 17,
  "hof_dreiecke": [
-  51262,
-  22610,
-  9544
+  61986,
+  27014,
+  9968
  ]
 }

@@ -23,7 +23,16 @@ def rect(x0, x1, y0, y1):
 
 
 def chamfer(x, y, d):
-    return [(-x + d, -y), (x - d, -y), (x, -y + d), (x, y - d), (x - d, y), (-x + d, y), (-x, y - d), (-x, -y + d)]
+    return [
+        (-x + d, -y),
+        (x - d, -y),
+        (x, -y + d),
+        (x, y - d),
+        (x - d, y),
+        (-x + d, y),
+        (-x, y - d),
+        (-x, -y + d),
+    ]
 
 
 class Part:
@@ -49,7 +58,29 @@ class Part:
 
     def box(self, mat, center, size, yaw=0, pitch=0, collision=False):
         pts = corners({"center": center, "size": size, "yaw": yaw, "pitch": pitch})
-        self.solid([pts[:4], pts[4:]], mat, collision)
+        # Small folded edges catch grazing light. Keep the original eight hull vertices.
+        if (
+            self.lod
+            or type(self) is not Part
+            or min(size) < 0.018
+            or max(size) < 0.14
+            or mat in ("Wasser", "Erde", "Licht", "Funke", "Schein", "Glut")
+        ):
+            self.solid([pts[:4], pts[4:]], mat, collision)
+            return
+        if collision:
+            self.hulls.append((pts, FACES))
+        r = min(0.012, min(size) * 0.14)
+        u, v, w = ((pts[i] - pts[0]).normalized() for i in (1, 3, 4))
+        a, b, c = (d / 2 for d in size)
+        origin = Vector(center)
+        self.solid(
+            [
+                [origin + x * u + y * v + z * w for x, y in chamfer(a - d, b - d, r - 0.5 * d)]
+                for z, d in ((-c, r), (-c + r, 0), (c - r, 0), (c, r))
+            ],
+            mat,
+        )
 
     def lathe(self, mat, profile, a, b, count=None, dz=0):
         self.solid(

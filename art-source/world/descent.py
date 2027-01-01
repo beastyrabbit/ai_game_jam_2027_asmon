@@ -3,13 +3,14 @@
 from math import ceil, cos, pi, radians, sin
 from random import Random
 
+import bedding
 import cult
 import landing
 from forms import chamfer, polar, rect, steps
 from hoch import B, C, D, G, L, M
 from journey import GRAY, boxes, metres
 from mathutils import Vector
-from metal import A, F, P, R, S, T, W, block, pipe
+from metal import A, F, P, R, S, T, W, block, nut, pipe
 
 HALL = "raum5_porter"
 PLATE = "bodenplatte_porter"
@@ -220,11 +221,35 @@ def locker(p):
     block(p, S, (0, 0, 0.94), (0.54, 1.36, 1.88), radius=0.038, collision=True)
     for y in (-0.439, 0, 0.439):
         block(p, F if y < 0 else R, (0.284, y, 0.94), (0.042, 0.414, 1.77))
-        p.box(W, (0.31, y, 1.42), (0.018, 0.2, 0.103))
-        p.box(A, (0.332, y + 0.117, 0.97), (0.068, 0.036, 0.16))
+        block(p, S, (0.311, y, 1.42), (0.017, 0.235, 0.127), radius=0.005)
+        p.box(P, (0.321, y, 1.42), (0.005, 0.2, 0.103))
+        if p.lod < 2:
+            for i in range(3):
+                p.box(M, (0.324, y, 1.44 - i * 0.021), (0.002, 0.13 - 0.024 * i, 0.005))
+            for z in (0.29, 1.21, 1.61):
+                pipe(p, A, [(0.307, y - 0.186, z), (0.307, y - 0.186, z + 0.092)], 0.016, 8)
+            for z in (0.88, 1.06):
+                nut(p, (0.308, y + 0.117, z), (1, 0, 0), 0.016)
+            pipe(
+                p,
+                A,
+                [
+                    (0.315, y + 0.117, 0.902),
+                    (0.378, y + 0.117, 0.917),
+                    (0.378, y + 0.117, 1.02),
+                    (0.315, y + 0.117, 1.035),
+                ],
+                0.013,
+                9,
+            )
+        p.box(S, (0.313, y + 0.117, 0.97), (0.012, 0.075, 0.224))
         for z in (0.19, 1.56):
             for i in range(4):
                 p.box(M, (0.312, y, z + 0.046 * i), (0.017, 0.244, 0.017))
+                if not p.lod:
+                    p.box(
+                        R if y >= 0 else F, (0.321, y, z + 0.046 * i + 0.009), (0.022, 0.251, 0.009), 0, -31
+                    )
     for j in range(4):
         p.box((T, W, F, "Rotstoff")[j], (0, 0.224, 1.92 + j * 0.082), (0.4, 0.461, 0.081), 4 * j)
 
@@ -232,9 +257,9 @@ def locker(p):
 def boots(p):
     for y in (-0.099, 0.099):
         block(p, "Gummi", (0.055, y, 0.027), (0.342, 0.141, 0.054), radius=0.021)
-        block(p, "Altmetall", (0.063, y, 0.087), (0.311, 0.137, 0.107), radius=0.041)
+        block(p, "Leder", (0.063, y, 0.087), (0.311, 0.137, 0.107), radius=0.041)
         p.lathe(
-            "Altmetall",
+            "Leder",
             [(0.079, 0.066), (0.084, 0.157), (0.092, 0.293), (0.073, 0.283), (0.068, 0.112)],
             0,
             360,
@@ -242,17 +267,31 @@ def boots(p):
         )
         for j in range(len(p.v) - 5 * (p.N + 5), len(p.v)):
             p.v[j] = Vector(p.v[j]) + Vector((-0.033, y, 0))
-        for i in range(4):
-            p.box(F, (0.053, y, 0.151 + i * 0.028), (0.023, 0.102, 0.016))
+        if p.lod < 2:
+            for i in range(5):
+                h = 0.137 + i * 0.025
+                for sign in (-1, 1):
+                    pipe(
+                        p,
+                        T,
+                        [
+                            (0.043, y + 0.046 * sign, h),
+                            (0.061, y, h + 0.011),
+                            (0.043, y - 0.046 * sign, h + 0.024),
+                        ],
+                        0.004,
+                        5,
+                    )
+            for i in range(7):
+                p.box("Gummi", (-0.08 + 0.046 * i, y, 0.011), (0.024, 0.146, 0.021))
+            pipe(p, "Gummi", [(-0.033, y, 0.264), (-0.033, y, 0.271)], 0.071, 12)
     cult.hull(p, (-0.13, -0.17, 0), (0.22, 0.17, 0.29))
 
 
 def mattress(p):
     block(p, T, (0, 0, 0.09), (1.97, 0.821, 0.18), radius=0.071, collision=True)
-    block(p, W, (-0.717, 0, 0.25), (0.411, 0.725, 0.15), -9, radius=0.07)
-    block(p, "Rotstoff", (0.36, 0, 0.217), (1.267, 0.832, 0.086), 3, radius=0.033)
-    for x in (0.738, 0.824):
-        p.box(B, (x, 0.03, 0.263), (0.032, 0.796, 0.008), 3)
+    bedding.pillow(p, -0.717, 0.25)
+    bedding.blanket(p, 0.19, False)
 
 
 def damp(p):
@@ -275,30 +314,16 @@ def bed(p):
             p.box(S, (x, y, 0.265), (0.045, 0.044, 0.53))
         p.box(A, (x, 0, 0.431), (0.057, 0.8, 0.046))
     p.box(S, (0, 0, 0.342), (1.95, 0.782, 0.088), collision=True)
-    block(p, T, (0, 0, 0.446), (2, 0.8, 0.135), radius=0.057)
-    block(p, W, (-0.735, 0.02, 0.582), (0.43, 0.657, 0.151), -5, radius=0.068)
-    rows = []
-    for t in steps(2 * p.N):
-        x = -0.41 + 1.372 * t
-        z = 0.55 + 0.018 * cos(26 * t) + 0.024 * sin(7 * t)
-        rows.append(
-            [
-                (x + 0.014 * cos(11 * y + 14 * t), y, z + dz)
-                for y, dz in (
-                    (-0.42, -0.22 - 0.044 * cos(11 * t)),
-                    (-0.447, -0.21 - 0.044 * cos(11 * t)),
-                    (-0.401, -0.016),
-                    (-0.32, 0.006),
-                    (0.356, 0),
-                    (0.416, -0.045),
-                    (0.382, -0.084),
-                    (-0.361, -0.068),
-                )
-            ]
-        )
-    p.solid(rows, F)
-    for x in (-0.346, 0.794, 0.85):
-        p.box("Rotstoff", (x, 0, 0.611 if x < 0 else 0.569), (0.037, 0.76, 0.018), 0, 3)
+    bedding.spring_mat(p, 0.446, 2)
+    bedding.pillow(p, -0.735, 0.582)
+    bedding.blanket(p, 0.527, True)
+    if p.lod < 2:
+        for x in (-0.933, 0.933):
+            for y in (-0.362, 0.362):
+                block(p, "Gummi", (x, y, 0.027), (0.072, 0.072, 0.054), radius=0.008)
+                nut(p, (x, y * 1.08, 0.343), (0, 1 if y > 0 else -1, 0), 0.017)
+        for y in (-0.368, 0.368):
+            pipe(p, A, [(-0.93, y, 0.269), (0.93, y, 0.269)], 0.013, 8)
 
 
 def requests(p):

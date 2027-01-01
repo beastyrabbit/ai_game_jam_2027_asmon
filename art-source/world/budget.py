@@ -34,7 +34,9 @@ def report(names):
         materials = folder / "material.json"
         if materials.exists():
             for record in json.loads(materials.read_text()).values():
-                for key in ("map", "base", "control"):
+                if "wear" in record:
+                    tex.add((folder / record["wear"]["linearRGBA"]).resolve())
+                for key in ("map", "base", "control", "normal", "orm", "mask"):
                     if key in record:
                         tex.add((folder / record[key]).resolve())
         metrics = json.loads((notes / f"messwerte-{name}.json").read_text())
@@ -43,18 +45,21 @@ def report(names):
         for item in metrics["teile"].values():
             tris += sum(item["dreiecke"])
     # BC1 for colour and BC7 for packed data, or BC7 for everything.
-    lo = sum(mip_bytes(p, 8 if p.name.startswith("C_") or p.name == "Weg.png" else 16) for p in tex)
-    hi = sum(mip_bytes(p, 16) for p in tex)
-    print(
-        {
-            "kits": names,
-            "triangles": tris,
-            "fbx": fbx,
-            "png": sum(p.stat().st_size for p in tex),
-            "textureBlocks": [lo, hi],
-            "estimateMB": [round((lo + tris * 16) * 1.1 / 1e6, 1), round((hi + tris * 36) * 1.2 / 1e6, 1)],
-        }
+    lo = sum(
+        mip_bytes(p, 8 if p.name.startswith("C_") or p.name.endswith("_C.png") or p.name == "Weg.png" else 16)
+        for p in tex
     )
+    hi = sum(mip_bytes(p, 16) for p in tex)
+    result = {
+        "kits": names,
+        "triangles": tris,
+        "fbx": fbx,
+        "png": sum(p.stat().st_size for p in tex),
+        "textureBlocks": [lo, hi],
+        "estimateMB": [round((lo + tris * 16) * 1.1 / 1e6, 1), round((hi + tris * 36) * 1.2 / 1e6, 1)],
+    }
+    print(result)
+    return result
 
 
 if __name__ == "__main__":

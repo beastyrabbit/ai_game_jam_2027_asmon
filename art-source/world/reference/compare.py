@@ -40,7 +40,15 @@ def pair(title, paths, file, right="ENTWURF"):
     canvas.save(out / (file + ".webp"), quality=94, method=6)
 
 
-if sys.argv[3] == "detail":
+if sys.argv[3] == "area":
+    title, key, *shots = sys.argv[4:]
+    pair(
+        title,
+        [src / mode / (shot + ".png") for shot in shots for mode in ("before", "after")],
+        "hoch-" + key,
+        "NEU",
+    )
+elif sys.argv[3] == "detail":
     pair(
         "Deck und Quartier",
         [

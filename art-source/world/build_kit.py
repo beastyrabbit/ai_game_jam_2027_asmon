@@ -158,7 +158,7 @@ def save(scene, name):
     bpy.ops.wm.open_mainfile(filepath=str(path), load_ui=False)
     for img in bpy.data.images:
         if img.source == "FILE" and img.filepath:
-            assert img.filepath.startswith("//../export/world/fotos/") and tuple(img.size) == (1024, 1024), (
+            assert img.filepath.startswith("//../export/world/fotos/") and img.size[0] == img.size[1] and img.size[0] in (256, 512, 1024), (
                 img.filepath
             )
     assert bpy.context.scene.camera and len(bpy.context.scene.objects) > 1

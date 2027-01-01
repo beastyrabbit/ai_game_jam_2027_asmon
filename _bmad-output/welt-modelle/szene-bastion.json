@@ -1,11 +1,11 @@
 {
  "placements": 1958,
  "triangles": [
-  4087054,
+  4093774,
   2031068,
   564608
  ],
- "allSourceLOD0": 11456768,
+ "allSourceLOD0": 11463488,
  "distanceOnly": {
   "fugen": 427052,
   "osthof": 397284,
@@ -16,7 +16,7 @@
   "wetter": 467322,
   "spitzen": 443574,
   "suedhof": 400682,
-  "marsch": 406278,
+  "marsch": 407718,
   "bolzen": 515936,
   "schrift": 512480,
   "nordtor": 385586,

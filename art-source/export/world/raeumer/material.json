@@ -2,16 +2,16 @@
  "M_Blank": {
   "base": "../fotos/C_Stahl.png",
   "control": "../fotos/H_Stahl.png",
-  "repeatM": 0.84,
+  "repeatM": 0.42,
   "tintLinear": [
-   2.25,
-   2.14,
-   1.94
+   1.31,
+   1.28,
+   1.19
   ],
-  "bumpM": 0.019,
+  "bumpM": 0.003,
   "bumpStrength": 0.54,
-  "roughness": 0.33,
-  "metallic": 0.81
+  "roughness": 0.61,
+  "metallic": 0.79
  },
  "M_Oel": {
   "base": "../fotos/C_Stahl.png",
@@ -88,43 +88,43 @@
   "bumpStrength": 0.54
  },
  "M_Gummi": {
-  "base": "../fotos/C_Stahl.png",
-  "control": "../fotos/H_Stahl.png",
-  "repeatM": 0.75,
+  "base": "../fotos/C_Dichtung.png",
+  "control": "../fotos/H_Dichtung.png",
+  "repeatM": 0.41,
   "tintLinear": [
-   0.19,
-   0.175,
-   0.157
+   1,
+   1,
+   1
   ],
-  "bumpM": 0.019,
+  "bumpM": 0.003,
   "bumpStrength": 0.54,
   "roughness": 0.72,
   "metallic": 0.1
  },
  "M_Wachs": {
-  "base": "../fotos/C_Email.png",
-  "control": "../fotos/H_Email.png",
-  "repeatM": 0.84,
-  "tintLinear": [
-   0.6,
-   0.57,
-   0.45
-  ],
-  "bumpM": 0.019,
-  "bumpStrength": 0.54,
-  "roughness": 0.4,
-  "metallic": 0.15
- },
- "M_Papier": {
-  "base": "../fotos/C_Email.png",
-  "control": "../fotos/H_Email.png",
-  "repeatM": 1.2,
+  "base": "../fotos/C_Talg.png",
+  "control": "../fotos/H_Talg.png",
+  "repeatM": 0.47,
   "tintLinear": [
    1,
-   0.98,
-   0.92
+   1,
+   1
   ],
-  "bumpM": 0.019,
+  "bumpM": 0.0008,
+  "bumpStrength": 0.54,
+  "roughness": 0.62,
+  "metallic": 0.0
+ },
+ "M_Papier": {
+  "base": "../fotos/C_Faserpapier.png",
+  "control": "../fotos/H_Faserpapier.png",
+  "repeatM": 0.46,
+  "tintLinear": [
+   1,
+   1,
+   1
+  ],
+  "bumpM": 0.0008,
   "bumpStrength": 0.54
  },
  "M_Erde": {

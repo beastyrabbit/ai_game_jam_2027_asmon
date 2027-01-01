@@ -1,11 +1,11 @@
 {
-  "exportBytes": 59416336,
+  "exportBytes": 72131272,
   "kits": {
     "bastion": {
-      "bytes": 1961678,
+      "bytes": 1961693,
       "files": {
         ".fbx": 1545048,
-        ".json": 416630
+        ".json": 416645
       },
       "triangles": [
         30420,
@@ -14,10 +14,10 @@
       ]
     },
     "brut": {
-      "bytes": 7106926,
+      "bytes": 7106948,
       "files": {
         ".fbx": 6955208,
-        ".json": 151718
+        ".json": 151740
       },
       "triangles": [
         135026,
@@ -26,33 +26,34 @@
       ]
     },
     "cult": {
-      "bytes": 7842021,
+      "bytes": 7903720,
       "files": {
-        ".fbx": 7837856,
-        ".json": 4165
+        ".fbx": 7898576,
+        ".json": 5144
       },
       "triangles": [
-        214132,
-        85296,
-        12916
+        216672,
+        85780,
+        13020
       ]
     },
     "descent": {
-      "bytes": 2517989,
+      "bytes": 6867017,
       "files": {
-        ".fbx": 2323548,
-        ".json": 194441
+        ".png": 3976457,
+        ".fbx": 2693660,
+        ".json": 196900
       },
       "triangles": [
-        51262,
-        22610,
-        9544
+        61986,
+        27014,
+        9968
       ]
     },
     "fotos": {
-      "bytes": 22433796,
+      "bytes": 29777667,
       "files": {
-        ".png": 22433796
+        ".png": 29777667
       }
     },
     "graybox": {
@@ -63,11 +64,11 @@
       }
     },
     "hochkultur": {
-      "bytes": 4605960,
+      "bytes": 4610854,
       "files": {
         ".fbx": 3964720,
-        ".png": 595836,
-        ".json": 45404
+        ".png": 600741,
+        ".json": 45393
       },
       "triangles": [
         82810,
@@ -76,10 +77,10 @@
       ]
     },
     "lager": {
-      "bytes": 967713,
+      "bytes": 968692,
       "files": {
         ".fbx": 964356,
-        ".json": 3357
+        ".json": 4336
       },
       "triangles": [
         22056,
@@ -88,10 +89,10 @@
       ]
     },
     "landing": {
-      "bytes": 4061186,
+      "bytes": 4061201,
       "files": {
         ".fbx": 3711012,
-        ".json": 350174
+        ".json": 350189
       },
       "triangles": [
         75572,
@@ -100,23 +101,23 @@
       ]
     },
     "quartier": {
-      "bytes": 1487623,
+      "bytes": 2442042,
       "files": {
-        ".fbx": 1444924,
-        ".json": 4944,
+        ".fbx": 2398364,
+        ".json": 5923,
         ".png": 37755
       },
       "triangles": [
-        21558,
-        10986,
-        7610
+        56834,
+        20382,
+        8582
       ]
     },
     "raeumer": {
-      "bytes": 3373279,
+      "bytes": 3373273,
       "files": {
         ".fbx": 3338624,
-        ".json": 34655
+        ".json": 34649
       },
       "triangles": [
         103996,
@@ -134,18 +135,18 @@
   "scenes": {
     "landing/szene": {
       "placements": 1540,
-      "uniqueWorldFbxBytes": 5945744,
+      "uniqueWorldFbxBytes": 6034048,
       "triangles": [
-        4016244,
-        2188652,
+        4049556,
+        2194604,
         645262
       ]
     },
     "bastion/szene": {
       "placements": 1958,
-      "uniqueWorldFbxBytes": 7674200,
+      "uniqueWorldFbxBytes": 7701624,
       "triangles": [
-        4087054,
+        4093774,
         2031068,
         564608
       ]
@@ -179,20 +180,20 @@
     },
     "zustaende/fertig": {
       "placements": 657,
-      "uniqueWorldFbxBytes": 11285260,
+      "uniqueWorldFbxBytes": 12299420,
       "triangles": [
-        1366360,
-        574984,
-        184574
+        1709616,
+        659832,
+        187046
       ]
     },
     "descent/szene": {
       "placements": 773,
-      "uniqueWorldFbxBytes": 4857784,
+      "uniqueWorldFbxBytes": 6141864,
       "triangles": [
-        1104052,
-        461068,
-        190626
+        1299992,
+        522512,
+        195286
       ]
     },
     "brut/hoehle": {

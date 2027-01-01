@@ -11,30 +11,30 @@
   },
   "Bettrolle": {
    "dreiecke": [
-    1084,
+    1180,
     196,
     148
    ],
    "kollision": 1,
-   "bytes": 67580
+   "bytes": 69836
   },
   "Buendel": {
    "dreiecke": [
-    268,
+    460,
     172,
     172
    ],
    "kollision": 1,
-   "bytes": 42444
+   "bytes": 45468
   },
   "Fass": {
    "dreiecke": [
-    732,
+    2172,
     396,
     228
    ],
    "kollision": 1,
-   "bytes": 47772
+   "bytes": 71996
   },
   "Schubkarre": {
    "dreiecke": [
@@ -47,21 +47,21 @@
   },
   "Aggregat": {
    "dreiecke": [
-    1544,
+    1736,
     900,
     804
    ],
    "kollision": 3,
-   "bytes": 102028
+   "bytes": 105228
   },
   "Waesche": {
    "dreiecke": [
-    2626,
+    3106,
     1126,
     586
    ],
    "kollision": 1,
-   "bytes": 161980
+   "bytes": 170892
   },
   "Netz": {
    "dreiecke": [
@@ -74,21 +74,21 @@
   },
   "Kran": {
    "dreiecke": [
-    878,
+    1646,
     590,
     590
    ],
    "kollision": 4,
-   "bytes": 79372
+   "bytes": 89036
   },
   "Vorhang": {
    "dreiecke": [
-    4744,
-    1528,
-    568
+    7952,
+    1864,
+    664
    ],
    "kollision": 1,
-   "bytes": 212156
+   "bytes": 333372
   },
   "Funk": {
    "dreiecke": [
@@ -110,12 +110,12 @@
   },
   "Esstisch": {
    "dreiecke": [
-    1004,
-    684,
-    540
+    20448,
+    6768,
+    1416
    ],
    "kollision": 1,
-   "bytes": 66348
+   "bytes": 653772
   },
   "Kerzen": {
    "dreiecke": [
@@ -128,37 +128,37 @@
   },
   "Depot": {
    "dreiecke": [
-    308,
-    184,
+    3460,
+    1176,
     184
    ],
    "kollision": 1,
-   "bytes": 38156
+   "bytes": 102236
   },
   "Koffer": {
    "dreiecke": [
-    308,
-    184,
+    3460,
+    1176,
     184
    ],
    "kollision": 1,
-   "bytes": 39180
+   "bytes": 105516
   },
   "Vorrat": {
    "dreiecke": [
-    308,
-    184,
+    3460,
+    1176,
     184
    ],
    "kollision": 1,
-   "bytes": 39260
+   "bytes": 102364
   }
  },
- "bytes": 1444924,
+ "bytes": 2398364,
  "instanzen": 17,
  "hof_dreiecke": [
-  21558,
-  10986,
-  7610
+  56834,
+  20382,
+  8582
  ]
 }

@@ -1,18 +1,18 @@
 {
  "placements": 1540,
  "triangles": [
-  4016244,
-  2188652,
+  4049556,
+  2194604,
   645262
  ],
- "allSourceLOD0": 13418786,
+ "allSourceLOD0": 13452098,
  "distanceOnly": {
-  "kapsel": 409108,
-  "einschlag": 503976,
-  "wildwuchs": 446466,
-  "innenring": 423648,
-  "luke": 424520,
-  "deck": 412540,
+  "kapsel": 412084,
+  "einschlag": 516312,
+  "wildwuchs": 450882,
+  "innenring": 429600,
+  "luke": 430472,
+  "deck": 418492,
   "zufahrt": 421580
  },
  "counts": {
