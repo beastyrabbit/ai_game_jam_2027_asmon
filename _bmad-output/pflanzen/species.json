@@ -1,0 +1,62 @@
+{
+ "SM_Schirmbaum_1200": {
+  "parts": 28,
+  "triangles": [
+   6332,
+   2380,
+   1100,
+   210
+  ],
+  "family": "Schirmbaum"
+ },
+ "SM_Schirmbaum_1800": {
+  "parts": 28,
+  "triangles": [
+   6332,
+   2380,
+   1100,
+   210
+  ],
+  "family": "Schirmbaum"
+ },
+ "SM_Schirmbaum_2600": {
+  "parts": 28,
+  "triangles": [
+   6332,
+   2380,
+   1100,
+   210
+  ],
+  "family": "Schirmbaum"
+ },
+ "SM_Segelstaude_300": {
+  "parts": 9,
+  "triangles": [
+   4624,
+   970,
+   466,
+   150
+  ],
+  "family": "Segelstaude"
+ },
+ "SM_Segelstaude_540": {
+  "parts": 9,
+  "triangles": [
+   4624,
+   970,
+   466,
+   150
+  ],
+  "family": "Segelstaude"
+ },
+ "SM_Segelstaude_700": {
+  "parts": 9,
+  "triangles": [
+   4624,
+   970,
+   466,
+   150
+  ],
+  "family": "Segelstaude"
+ }
+}

@@ -1,0 +1,144 @@
+{
+ "SM_Schirmbaum_1200": {
+  "triangles": [
+   6332,
+   2380,
+   1100,
+   210
+  ],
+  "bytes": 374396,
+  "collision": 18,
+  "height_cm": 1200
+ },
+ "SM_Schirmbaum_1800": {
+  "triangles": [
+   6332,
+   2380,
+   1100,
+   210
+  ],
+  "bytes": 374348,
+  "collision": 18,
+  "height_cm": 1800
+ },
+ "SM_Schirmbaum_2600": {
+  "triangles": [
+   6332,
+   2380,
+   1100,
+   210
+  ],
+  "bytes": 374204,
+  "collision": 18,
+  "height_cm": 2600
+ },
+ "SM_Segelstaude_300": {
+  "triangles": [
+   4624,
+   970,
+   466,
+   150
+  ],
+  "bytes": 212236,
+  "collision": 1,
+  "height_cm": 300
+ },
+ "SM_Segelstaude_540": {
+  "triangles": [
+   4624,
+   970,
+   466,
+   150
+  ],
+  "bytes": 212172,
+  "collision": 1,
+  "height_cm": 540
+ },
+ "SM_Segelstaude_700": {
+  "triangles": [
+   4624,
+   970,
+   466,
+   150
+  ],
+  "bytes": 212108,
+  "collision": 1,
+  "height_cm": 700
+ },
+ "SM_P_Faecher": {
+  "triangles": [
+   588,
+   220,
+   72
+  ],
+  "bytes": 48252,
+  "collision": 0,
+  "height_cm": 16
+ },
+ "SM_P_Stelze": {
+  "triangles": [
+   280,
+   46,
+   28
+  ],
+  "bytes": 41308,
+  "collision": 3,
+  "height_cm": 21
+ },
+ "SM_P_Wulst": {
+  "triangles": [
+   224,
+   80,
+   20
+  ],
+  "bytes": 33884,
+  "collision": 1,
+  "height_cm": 102
+ },
+ "SM_P_Harz": {
+  "triangles": [
+   88,
+   54,
+   36
+  ],
+  "bytes": 26172,
+  "collision": 0,
+  "height_cm": 0
+ },
+ "SM_P_Segel": {
+  "triangles": [
+   1000,
+   220,
+   102
+  ],
+  "bytes": 62588,
+  "collision": 0,
+  "height_cm": 102
+ },
+ "SM_P_Spinne": {
+  "triangles": [
+   280,
+   46,
+   28
+  ],
+  "bytes": 32268,
+  "collision": 0,
+  "height_cm": 20
+ },
+ "SM_F_Schirmbaum": {
+  "triangles": [
+   210
+  ],
+  "bytes": 23692,
+  "collision": 0,
+  "height_cm": 100
+ },
+ "SM_F_Segelstaude": {
+  "triangles": [
+   150
+  ],
+  "bytes": 21772,
+  "collision": 0,
+  "height_cm": 100
+ }
+}

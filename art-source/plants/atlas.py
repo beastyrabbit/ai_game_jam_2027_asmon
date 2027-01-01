@@ -1,0 +1,95 @@
+"""Generate a shared colour and height atlas with padded UV islands."""
+
+from pathlib import Path
+import numpy as np
+from PIL import Image
+
+dest = Path(__file__).resolve().parents[1] / "export/plants"
+rng = np.random.default_rng(42)
+n = 512
+y, x = np.mgrid[0:n, 0:n] / (n - 1)
+t = (1 - y - 0.025) / 0.95
+s = (x - 0.025) / 0.95
+
+
+def noise(w, h):
+    return np.array(
+        Image.fromarray(rng.standard_normal((h, w)).astype("f")).resize(
+            (n, n), Image.Resampling.BICUBIC
+        )
+    )
+
+
+def line(a, width):
+    return np.exp(-((a / width) ** 2))
+
+
+def repeat(a, width):
+    return line((a + 0.5) % 1 - 0.5, width)
+
+
+def paint(low, mid, high, v, z):
+    a = np.clip(v, 0, 1)[..., None]
+    b = np.clip(v - 1, 0, 1)[..., None]
+    return np.dstack((low * (1 - a) + mid * (a - b) + high * b, 255 * np.clip(z, 0, 1)))
+
+
+grain = noise(512, 512)
+warp = noise(10, 8)
+cloud = noise(30, 26) * 0.08 + noise(90, 85) * 0.05 + grain * 0.035
+p = s + 0.011 * warp + 0.003 * noise(22, 16)
+cracks = repeat(p * 14, 0.068) + 0.4 * repeat(p * 42, 0.11)
+ridges = noise(50, 5) * 0.21 + noise(160, 11) * 0.082 + 0.13 * warp
+bark = paint(
+    [21, 15, 23],
+    [99, 68, 51],
+    [193, 139, 79],
+    0.67 + ridges + cloud - 0.49 * cracks,
+    0.56 + ridges * 0.52 - 0.31 * cracks + cloud,
+)
+
+
+def leaf(gold):
+    u = 2 * s - 1
+    if gold:
+        main = repeat(8 * s, 0.064)
+        vein = repeat(8 * s, 0.018)
+        side = repeat(17 * t - 1.6 * abs((8 * s + 0.5) % 1 - 0.5) + 0.1 * warp, 0.045)
+        fold = 0.16 * np.sin(16 * np.pi * s) + 0.06 * noise(80, 4)
+        colours = ([62, 25, 12], [233, 125, 6], [255, 238, 110])
+    else:
+        main = line(u, 0.065)
+        vein = line(u, 0.019)
+        side = repeat(10 * (t - 0.23 * abs(u) ** 1.35) + 0.05 * warp, 0.061)
+        fold = 0.10 * np.sin(39 * (t - 0.28 * abs(u))) + 0.11 * u
+        colours = ([53, 7, 30], [209, 31, 42], [255, 137, 68])
+    border = line(1 - abs(u), 0.043) + line(1 - t, 0.024)
+    filaments = repeat(38 * t - 6 * abs(u) + 0.42 * warp, 0.07)
+    v = (
+        1.04
+        + fold
+        + 0.12 * warp
+        + cloud * 1.6
+        - 0.41 * (1 - t) ** 3
+        - 0.98 * main
+        + 0.64 * vein
+        - 0.38 * side
+        - 0.12 * filaments
+        - 0.84 * border
+    )
+    return paint(
+        *colours,
+        v,
+        0.37 + 0.31 * main + 0.22 * vein + 0.17 * side + 0.15 * border + cloud * 0.55,
+    )
+
+
+pod = paint(
+    [64, 17, 5],
+    [243, 112, 4],
+    [255, 252, 131],
+    1.65 - 4 * (t - 0.45) ** 2 - 0.48 * repeat(7 * s, 0.08) + cloud,
+    0.6 + 0.18 * repeat(7 * s, 0.08) + cloud,
+)
+atlas = np.vstack([np.hstack([bark, leaf(True)]), np.hstack([pod, leaf(False)])])
+Image.fromarray(atlas.astype("uint8")).save(dest / "T_Wetland.png")
