@@ -2,6 +2,52 @@
 
 Stand 1. Januar 2027. Ob ein Modell gut aussieht, entscheidet der User. Für Spare sind der Grundkörper und drei vollständige Rüstungen und drei weitere Einzelteile zum Mischen bereit.
 
+## Helm 01 Mittel · matte Werkstoffe und einzelne Anbauteile
+
+[Vorlage](../concept-art-figuren/3d/spare/vorlage.webp) · [Erste Probe](bilder/spare-helm01-new-hero-paint.webp) · [Matte Probe](bilder/spare-stock01-hero.webp) · [Vorn](bilder/spare-stock01-face.webp) · [Seite](bilder/spare-stock01-side.webp) · [Hinten](bilder/spare-stock01-rear.webp) · [Fünf Einzelteile](bilder/spare-stock01-parts.webp)
+
+[Blender-Datei](../../art-source/soldiers/helmet01/Stock01.blend) · [Export und Messwerte](../../art-source/export/spare/helmet01-stock/Stock01.json)
+
+Die neue Probe verwendet die Geometrie und die übertragenen Normalen der ersten Helmstudie. Die vier Außenansichten der beiden Proben benutzen dieselbe Beleuchtung und Kamera in Cycles. Die Zeichnung zeigt den Helm nur klein. Die rote 01, das vorgezogene Kinn und die Filterform bleiben eigene Gestaltungsvorschläge. Die Schale ist runder als in der Vorlage. Die Freigabe für weitere Teile steht aus.
+
+### Materialaufteilung
+
+Nach dem Verfahren der Weltprobe aus `4d97a50` erhält jeder Werkstoff eine eigene kachelbare Farbe, Normalen und ORM. [stock.py](../../art-source/soldiers/helmet01/stock.py) erzeugt dafür eigene Strukturen. Keramik hat Poren, Lack eine unregelmäßige feine Körnung, Stahl gerichtete Schleifspuren, Messing Drehriefen, Gummi Rippen, Gewebe gekreuzte Fäden und Leder Falten. Das dunkle Visier hat einen schwachen Wischfilm. Gewebe und Leder liegen innen und sind von außen kaum zu sehen. Für künftige Rüstungen, Waffen und Gegner gilt diese Trennung der Grundmaterialien und der Abriebmasken ebenfalls.
+
+Die 24 Grundkarten mit 128² bzw. 256² Pixeln sind lineare Daten, auch die Farbe. UV1 `Surface` legt die Wiederholungen fest. Rot, Grün, Blau der ORM-Karten steuern Verschattung, Rauheit und Metallanteil. Nur Stahl und Messing sind Metall. Bei den lackierten Stahlfiltern kommt an abgeplatzten Stellen Stahl zum Vorschein. Die Rauheit bleibt bei mindestens 0,62 und am Visier bei mindestens 0,46. Es gibt keine zusätzliche glänzende Deckschicht.
+
+UV0 `Bake` liest die vorhandene lokale DirectX-Normalenkarte aus `../helmet01-study/T_H01_N.png` sowie die neue `T_H01_Contact.png`, je 512² Pixel. Ihre vier Kanäle enthalten Verschattung mit Fugenschmutz, Krümmung, Abrieb und die rote Kennzeichnung. Die Maske legt Gebrauchsspuren an die Stirnschrauben, exponierte Kanten, Filterverschlüsse und Kinnplatte. Schmutzige Fugen, Stoff, Glas und Keramik bleiben auch bei Abrieb metallfrei.
+
+### Montage und Größe
+
+Schale und Halsanschluss bleiben am Skelett. Visier, Kinnschutz und beide Filter sind eigene statische Modelle mit lokalem Drehpunkt. Die fünf Teile haben zusammen dieselbe Dreieckszahl wie die erste Probe. `Stock01.json` enthält die Einbaupositionen in Zentimetern und die Matrizen relativ zum Kopfknochen in Blender. Der hintere, verdeckte Teil des früher umlaufenden Visiers bleibt als Dichtung an der Schale. Weitere Anbauteile sollen ebenso getrennt aufgebaut werden.
+
+| Umfang | Byte vor dem Packen |
+| --- | ---: |
+| Fünf FBX zusammen | 601.612 |
+| Eigene Normalenkarte und Kontaktmaske | 155.390 + 229.827 |
+| Helm einschließlich eigener Bilder | 986.829 |
+| Acht wiederverwendbare Grundmaterialien zusammen | 699.060 |
+| Helm einschließlich eigener und gemeinsamer Bilder | 1.685.889 |
+| Helm und vier bisherige Rüstungsteile ohne gemeinsame Bilder | 2.230.269 |
+| Gesamte Mischprobe mit beiden Sätzen gemeinsamer Bilder | 8.352.934 |
+
+Die vier bisherigen Teile verwenden noch den älteren Bildersatz mit 5.423.605 Byte. Das ist keine Hochrechnung für die Serie. Die Rüstung kommt auf 29.348 Dreiecke, davon 12.916 am Helm. Die getrennten Teile und Materialplätze können zusätzliche Zeichenaufrufe verursachen. Paketgröße, Anbindung an Unreal 5.9 und Laufzeit sind offen.
+
+[modules.py](../../art-source/soldiers/helmet01/modules.py) prüft beide Kopfdrehungen in der Blender-Quelle, liest alle fünf Exporte zurück und vergleicht Skelett, Naht, Bildkoordinaten, Materialplätze, Dreiecke und zusammengesetzte Form mit der ersten Probe. Maximale Abweichung der Eckpunkte 0,000032 cm. Die übrigen Teile und der bisherige Spielexport bleiben unangetastet.
+
+Aus der Projektwurzel mit Blender 5.2.1 auf Basis der ersten Helmprobe neu bauen
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 nice -n 15 blender -t 5 -b --factory-startup --python-exit-code 1 -P art-source/soldiers/helmet01/modules.py -- /tmp/dch-stock01
+```
+
+Die fünf Ansichten der erneut eingelesenen Teile erzeugen
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 nice -n 15 blender -t 5 -b --factory-startup --python-exit-code 1 -P art-source/soldiers/helmet01/show_stock.py -- /tmp/dch-stock01 /tmp/dch-stock01/view full
+```
+
 ## Marksman Prism 4× auf Linie · Einzelprobe
 
 [Nahaufnahme vorn](bilder/waffen-prism-front.webp) · [Okular](bilder/waffen-prism-back.webp) · [Auf dem Gewehr](bilder/waffen-prism-mounted.webp) · [Hof ohne Vergrößerung](bilder/waffen-prism-field.webp) · [Blick hindurch](bilder/waffen-prism-aim.webp)
