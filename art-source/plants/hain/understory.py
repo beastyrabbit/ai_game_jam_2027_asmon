@@ -144,6 +144,8 @@ def cushion():
 
 @lru_cache(None)
 def species(name, lod):
+    if name in flora:
+        return endemic(name, lod)
     if name == "Rush":
         return reeds(), 0.28, 0.6
     if name == "Kissen":
@@ -188,3 +190,6 @@ def reeds():
                 m = k + i * 2
                 fs.append((m - 2, m - 1, m + 1, m))
     return surface_mesh("Rush", vs, fs, skin("Feder"))
+
+
+exec((src / "hain/colonies.py").read_text(encoding="utf-8"))

@@ -1,11 +1,15 @@
-"""Generate reusable understory patches on jam/welt fb0274bf. Units east/north metres."""
+"""Generate reusable understory patches on jam/welt e9b9a5f7. Units east/north metres."""
 
 import sys, json, gzip
 from pathlib import Path
 from copy import deepcopy
 from random import Random
-from math import hypot, sin, cos, pi
+from math import hypot, sin, cos, pi, floor
 import numpy as np
+from functools import lru_cache
+
+palette = {}
+exec(Path(__file__).with_name("colonies.py").read_text())
 
 cache = Path(sys.argv[-1])
 sys.path.insert(0, str(cache / "art-source/world"))
@@ -73,6 +77,21 @@ for row in layout:
     else:
         r, h = sizes[key[3:]]
     old.append((x, y, r, terrain.height(x, y) + h))
+m, g = check(*np.array(old).T)
+# Higher ridges can lift a crown into a protected sight line.
+reductions = {}
+for idx in np.flatnonzero(m["sight"]):
+    u, v, r, top = old[idx]
+    ground = terrain.height(u, v)
+    for factor in (0.95, 0.9, 0.85, 0.8, 0.75, 0.7, 0.65, 0.6):
+        candidate_tree = (u, v, r * factor, ground + (top - ground) * factor)
+        masks, _ = check(*np.array([candidate_tree]).T)
+        if not any(a.any() for a in masks.values()):
+            reductions[str(idx)] = factor
+            old[idx] = candidate_tree
+            break
+print("Reduced", reductions, flush=True)
+(dest / "Hoehenanpassung.json").write_text(json.dumps(reductions, indent=1) + "\n")
 m, g = check(*np.array(old).T)
 assert not any(v.any() for v in m.values())
 base_violations = {k: int(v.sum()) for k, v in m.items()}
@@ -231,9 +250,11 @@ for a, b, rx, ry, level, wave in pools:
 wet &= np.array([i < 72 for _, _, i, _ in rows])
 keep = ~(np.logical_or.reduce(list(m.values())) | wet | (g < 0.12))
 rows = [row for row, ok in zip(rows, keep) if ok]
+g = g[keep]
 # Reassign complete patches only where every possible substitution fits.
 # Keep the original close-up and the wet margins intact.
 x, y, r, top = fields(rows)
+(dest / "Wege.json").write_text(json.dumps(zones["paths"], indent=1) + "\n")
 candidates = [
     j for j, (_, _, i, _) in enumerate(rows) if i // 8 in (0, 1, 2, 3, 5, 7, 8)
 ]
@@ -266,29 +287,150 @@ allowed = (
 )
 
 
-def island(j):
-    u, v = x[j], y[j]
+# Independent, overlapping seed colonies. A small amount of long-distance
+# dispersal leaves strays across habitat boundaries and breaks up single-species belts.
+scatter = Random(43621)
+centres = {}
+
+
+def colony(u, v, span):
+    a, b = floor(u / span), floor(v / span)
+    nearest = (10, 0, 0, 0)
+    for j in range(a - 1, a + 2):
+        for k in range(b - 1, b + 2):
+            key = (j, k, span)
+            if key not in centres:
+                centres[key] = (
+                    j + scatter.random(),
+                    k + scatter.random(),
+                    scatter.random(),
+                )
+            cx, cy, weight = centres[key]
+            dx, dy = cx * span - u, cy * span - v
+            nearest = min(nearest, (hypot(dx, dy) / span, dx, dy, weight))
+    return nearest
+
+
+# Two different sized patches per species, with a low companion layer.
+for name, (radius, height, *_) in flora.items():
+    for variant in range(2):
+        members = []
+        for j in range(7):
+            a = scatter.random() * 2 * pi
+            d = 0 if not j else scatter.uniform(35, 119)
+            k = (
+                name
+                if j in (0, 1, 3, 5)
+                else scatter.choice(["fern_021", "Kissen", "Rosette"])
+            )
+            members.append(
+                [
+                    k,
+                    round(d * cos(a)),
+                    round(d * sin(a)),
+                    scatter.randint(610, 940) if j else (1080 if variant else 800),
+                    scatter.randrange(360),
+                    j * 3 // 7,
+                ]
+            )
+        templates.append(
+            dict(
+                radius=round(1.25 + max(0.9, radius * 0.011), 3),
+                height=round(max(0.69, height * 0.011), 3),
+                rangeIndex=2 if height > 105 else 1,
+                members=members,
+            )
+        )
+
+# Shelter on the lee side, shade beneath the crowns, damp hollows and exposed ridges.
+shade = np.zeros_like(x)
+for u, v, rad, _ in old:
+    if rad > 2.5:
+        shade = np.maximum(shade, 1 - np.hypot(x - u - 1.6, y - v + 1.1) / (rad * 1.6))
+zones_used = {}
+
+
+def habitat(u, v, j):
+    z, w = terrain.sample(u, v)
+    west = terrain.height(u - 5, v)
+    east = terrain.height(u + 5, v)
+    bowl = (west + east + terrain.height(u, v - 5) + terrain.height(u, v + 5)) / 4 - z
+    if g[j] + r[j] < 4:
+        return "Saum", [0, 3, 8, 90, 92, 86, 93]
+    if w["bank"] > 0.08 or w["mud"] > 0.56 or bowl > 0.46:
+        return "Ufer", [6, 6, 2, 91, 91, 87, 88, 0]
+    if shade[j] > 0.16 or w["litter"] > 0.6:
+        return "Wald", [0, 0, 1, 7, 89, 89, 88, 3, 86]
+    if bowl < -0.31 or east - west > 0.95:
+        return "Kuppe", [3, 5, 8, 90, 90, 93, 93, 1]
+    return "Lichtung", [0, 1, 2, 7, 8, 8, 86, 87, 92, 93]
+
+
+def pick(group):
     return (
-        sin(0.115 * u + 0.7 * sin(0.14 * v))
-        + cos(0.145 * v + 0.62 * sin(0.2 * u))
-        + 0.42 * sin(0.24 * u + 0.17 * v)
-        + 0.19 * cos(0.61 * v - 0.27 * u)
+        group * 8 + scatter.randrange(8)
+        if group < 9
+        else 86 + 2 * (group - 86) + scatter.randrange(2)
     )
 
 
-order = [5, 3, 0, 8, 2, 1, 7]
-slots = sorted((j for j in candidates if allowed[j]), key=island)
-ids = [rows[j][2] if rows[j][2] < 78 else rows[j][2] - 22 for j in slots]
-ids.sort(key=lambda i: order.index(i // 8))
-for j, i in zip(slots, ids):
-    rows[j][2] = i
-assert all(
-    t["radius"] <= 4.2 and t["height"] <= 3
-    for i, t in enumerate(templates)
-    if i // 8 in order
-)
-assert len(rows) == 44473
-print("Redistributed", len(slots), flush=True)
+moves = []
+indices = []
+for j in candidates:
+    u, v = x[j], y[j]
+    d, dx, dy, kind = colony(u, v, 10)
+    broad = colony(u, v, 31)[3]
+    zone, mix = habitat(u, v, j)
+    zones_used[zone] = zones_used.get(zone, 0) + 1
+    if not allowed[j] and g[j] > 4 and shade[j] < 0.15:
+        continue
+    pull = scatter.uniform(0.06, 0.53) if kind > 0.23 else -0.13
+    # Keep a few parent patches, scatter wind-borne seeds and recruit nearby colonies.
+    n = int(allowed[j]) + int(
+        scatter.random()
+        < (0.15 + 0.34 * shade[j] + 0.49 * broad + 0.19 * (zone in ("Saum", "Ufer")))
+    )
+    for k in range(n):
+        cohort = (
+            mix[min(len(mix) - 1, int(kind * len(mix)))]
+            if scatter.random() < 0.54
+            else scatter.choice(mix)
+        )
+        if k == 0 and allowed[j] and scatter.random() < 0.38:
+            cohort = scatter.choice([0, 1, 2, 7, 8])
+        X = u + dx * pull + scatter.uniform(-1.65, 1.65)
+        Y = v + dy * pull + scatter.uniform(-1.65, 1.65)
+        if not (-211 < X < 211 and -511 < Y < 311):
+            continue
+        moves.append(
+            [round(100 * X), -round(100 * Y), pick(cohort), scatter.randrange(360)]
+        )
+        indices.append(j if not k and allowed[j] else None)
+mx, my, mr, mt = fields(moves)
+blocked, clearance = check(mx, my, mr, mt)
+clear = ~np.logical_or.reduce(list(blocked.values())) & (clearance > 0.14)
+for a, b, rx, ry, level, wave in pools:
+    clear &= np.hypot((mx - a - wave * np.sin((my - b) * 0.22)) / rx, (my - b) / ry) > 1
+for ok, move, j in zip(clear, moves, indices):
+    if not ok:
+        continue
+    u, v = move[0] / 100, -move[1] / 100
+    if terrain.sample(u, v)[1]["path"] > 0.15:
+        continue
+    if j is None:
+        rows.append(move)
+    else:
+        rows[j] = move
+# Preserve the established close-up composition at the old arch. Re-test its
+# original patches against the new terrain before allowing them back in.
+rows = [row for row in rows if hypot(row[0] + 3250, row[1] - 13260) >= 1800]
+bend = read(Path(__file__).with_name("wegkurve.json"))
+bx, by, br, bt = fields(bend)
+hits, gap = check(bx, by, br, bt)
+for row, ok in zip(bend, ~np.logical_or.reduce(list(hits.values())) & (gap > 0.12)):
+    if ok:
+        rows.append(row)
+print("Habitats", zones_used, len(rows), flush=True)
 fog = []
 for a, b, rx, ry, z, wave in pools:
     for side in (-0.39, 0.36):
@@ -425,7 +567,7 @@ for q in range(3):
     )
     print(stats[-1], flush=True)
 data = dict(
-    terrain="fb0274bf",
+    terrain="e9b9a5f7",
     columns=["eastCm", "southCm", "template", "yawDeg"],
     memberColumns=["name", "eastCm", "southCm", "scalePermille", "yawDeg", "minTier"],
     rangeM=ranges,
@@ -439,6 +581,7 @@ data = dict(
 )
 result = dict(
     patches=len(rows),
+    habitats=zones_used,
     reserved=len(zones["reserved"]),
     landing=len(zones["existing"]),
     baseViolations=base_violations,

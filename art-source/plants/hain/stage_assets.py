@@ -46,6 +46,14 @@ def stage_mesh(key, meshes):
         path_mode="STRIP",
         use_triangles=True,
     )
+    # FBX records the source document even with use_metadata=False. Preserve
+    # binary offsets while stripping the machine-specific prefix before parsing.
+    raw = path.read_bytes()
+    source = bpy.data.filepath.encode("utf-8")
+    for local_path in {source, source.replace(b"\\", b"/")}:
+        if local_path and local_path in raw:
+            raw = raw.replace(local_path, b"Ufer.blend".rjust(len(local_path), b"_"))
+    path.write_bytes(raw)
     for ob in members + [group]:
         bpy.data.objects.remove(ob, do_unlink=True)
     slots[key] = [m.name for m in meshes[0].materials]
@@ -127,6 +135,35 @@ for i, t in enumerate(data["templates"]):
     if any(data["farM"][t["rangeIndex"]]):
         stage_mesh("SM_Insel_" + str(i), [silhouette(i, q) for q in (2, 1, 0)])
 
+# Road sections use independent local pivots. Recompute heights on every run.
+images.update({im.name: im for im in bpy.data.images})
+exec((src / "hain/trails.py").read_text(encoding="utf-8"))
+roads = {}
+for key, center, road_mesh in track_sections():
+    assert road_mesh.color_attributes.get("Earth") and road_mesh.uv_layers
+    roads[key] = [center.x * 100, -center.y * 100, center.z * 100]
+    stage_mesh(key, [road_mesh])
+    exported = models_from(folder(key) / (key + ".fbx"))[key + "_LOD0"]
+    assert {b"LayerElementUV", b"LayerElementColor"} <= {e.id for e in exported.elems}
+    xyz = coords(exported) / 100 + np.array(center)
+    assert np.isfinite(xyz).all()
+    for west, east, south, north in terrain.PADS:
+        inside = (
+            (xyz[:, 0] > west)
+            & (xyz[:, 0] < east)
+            & (xyz[:, 1] > south)
+            & (xyz[:, 1] < north)
+        )
+        assert not inside.any(), (key, int(inside.sum()))
+    assert not checks[key]["collision"]
+assert {key.split("_")[2] for key in roads} == {"Platten", "Bohlen", "Wurzeln", "Lehm"}
+print(
+    "Roads",
+    len(roads),
+    sum(checks[k]["bytes"] for k in roads),
+    sum(checks[k]["triangles"][0] for k in roads),
+    flush=True,
+)
 # Shared image files are staged once. Include the packed scan maps for the leaf cards.
 owner = next(iter(assets))
 
@@ -153,6 +190,7 @@ for rel in [
     "detail/T_Rinde_Relief.png",
     "benchmark/T_Bueschel.png",
     "hain/T_Hain.png",
+    "hain/T_Wegstein.png",
 ]:
     path = folder(owner) / Path(rel).name
     shutil.copyfile(base / rel, path)
@@ -165,6 +203,7 @@ for rel in [
         else "diffuse",
     )
 for name in [
+    "forest_floor_diff",
     "fern_02_diff",
     "fern_02_alpha",
     "moss_01_diff",

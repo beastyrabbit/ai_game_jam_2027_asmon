@@ -1,20 +1,26 @@
 # Kernwald auf dem Gelände von jam/welt
 
-Die [Fleckenliste](../../art-source/export/plants/hain/Kernflecken.json.gz) ergänzt die 572 Standorte aus [kern-hain.json](../../art-source/export/plants/kern-hain.json). Die 44.473 Gruppen belegen zusammen 367.768 Byte. Die Höhen kommen beim Aufstellen aus dem Gelände **fb0274bf**. Die Hauptkarte und die Geländedateien bleiben unverändert.
+Die [Fleckenliste](../../art-source/export/plants/hain/Kernflecken.json.gz) ergänzt die 572 Standorte aus [kern-hain.json](../../art-source/export/plants/kern-hain.json). Die 66.134 Gruppen belegen zusammen 557.499 Byte. Die Höhen kommen beim Aufstellen aus dem Gelände **0f32cc65**. Die Hauptkarte und die Geländedateien bleiben unverändert.
+
+![Lehmstraße, Pflaster, Bohlen und Wurzelpfad](bilder/Wege.webp)
+
+Die [Lehmstraße](bilder/Weg-Lehm.webp) trägt zwei ausgefahrene Spuren mit aufgeworfenen Rändern, Profilabdrücken und Pfützen. Im [Pflaster](bilder/Weg-Platten.webp) fehlen einzelne Platten, andere sind abgesackt oder haben gebrochene Ecken. In den Fugen sitzen kleine Bruchstücke, Moos und gefaltete Blätter. Die [Steinoberfläche](../../art-source/plants/hain/slate.py) ist auf den Seitenflächen separat projiziert. Die [Bohlen](bilder/Weg-Bohlen.webp) liegen quer zum Hang und haben eingelassene Stifte. Über den [Wurzelpfad](bilder/Weg-Wurzeln.webp) laufen gebogene Wurzeln. Der [Wegbau](../../art-source/plants/hain/trails.py) erzeugt 29 Abschnitte mit insgesamt rund 806 m Länge. Boden, Steine, Abflussrinnen, Pfosten, Zaunreste, Reifenfragmente und niedriger Bewuchs teilen die lokalen Koordinaten jedes Abschnitts. Die Nordrampe und die vier Fundamente bleiben den vorhandenen Weltmodellen vorbehalten. Die Geländekollision bleibt die Lauffläche. Es gibt keine Wasserquerungen. Die optischen Höhenunterschiede unter den Füßen sind im Spiel zu prüfen.
+
+![Früher links und heute rechts](bilder/Dachvergleich.webp)
 
 ![Weg durch den Kernwald](bilder/Kernwald-Wald.webp)
 
 ![Sumpfwald vom Dach](bilder/Kernwald-Dach.webp)
 
-Die beiden Blender-Ansichten verwenden unverändert die Kameras wald und dach_sued aus dem [Hain](hain.md). Der Blick zwischen den Bäumen beginnt auf etwa 1,61 m über dem neuen Boden. Die gelbe Sonne steht bei 156° und 4° Höhe, die pinke bei 163° und 7°. Die Bergkulisse, der Dunst und die Brüstung dienen der Ansicht. Die Gebäude fehlen. Die [40-m-Probe](sumpf.md) zeigt zusätzliche Wegdetails und die handgesetzten Wurzelbögen. Diese lokalen Einzelstücke gehören nicht zur Fleckenliste.
+Die beiden Blender-Ansichten verwenden unverändert die Kameras wald und dach_sued aus dem [Hain](hain.md). Der Blick zwischen den Bäumen beginnt auf etwa 1,66 m über dem neuen Boden. Die gelbe Sonne steht bei 156° und 4° Höhe, die pinke bei 163° und 7°. Die Bergkulisse, der Dunst und die Brüstung dienen der Ansicht. Die Gebäude fehlen. Die [40-m-Probe](sumpf.md) zeigt zusätzliche Wegdetails und die handgesetzten Wurzelbögen. Diese lokalen Einzelstücke gehören nicht zur Fleckenliste.
 
 ## Wie viel gleichzeitig in Reichweite liegt
 
 | Stufe | Einzelpflanzen auf der Karte | Höchstens im Nahbereich | Mit Ferngruppen und 572 Standorten | Sichere Obergrenze auch zwischen Zentimetern |
 |---|---:|---:|---:|---:|
-| Niedrig | 153.644 | 1.164 | 6.722 | 6.805 |
-| Mittel | 301.305 | 4.624 | 17.059 | 17.243 |
-| Hoch | 440.222 | 10.488 | 34.708 | 35.101 |
+| Niedrig | 207.727 | 2.031 | 12.785 | 12.922 |
+| Mittel | 387.899 | 6.969 | 32.258 | 32.580 |
+| Hoch | 560.364 | 18.706 | 62.669 | 63.102 |
 
 Die beiden mittleren Spitzenwerte gelten für das Zentimeterraster über 440 × 840 m. Sie können an verschiedenen Stellen auftreten. Eine Ferngruppe ersetzt ihre Einzelpflanzen vollständig. Die Rechnung zählt rundum, auch hinter der Kamera und hinter Hindernissen. Sie zählt jeden Baum mit seinen Aufsitzern einmal. Wie viele Objekte nach Sichtkegel und Verdeckung wirklich auf dem Bildschirm erscheinen und wie schnell Unreal sie zeichnet, bleibt ein Spieltest.
 
@@ -22,13 +28,24 @@ Der [Erzeuger](../../art-source/plants/hain/field.py) zerlegt die Karte in immer
 
 ## Einbau und Schutzbereiche
 
-Der [Einbau für Unreal](einbau-kernwald.md) erzeugt die Dateien für den Lader. Für den Dachblick wurden 39.469 geeignete trockene Standorte neu gruppiert. Größere Schuppenbüsche bilden runde Inseln zwischen flacheren Farnen und offenen Streifen. Im Umkreis von 62 m um die Waldkamera bleibt die Verteilung erhalten. Die drei Laubfarben sind auf 59 % der linearen Helligkeit gesetzt. Die [21 Nebelbänder](../../art-source/export/plants/hain/Nebel.json) liegen über Wasser und in Senken.
+Der [Einbau für Unreal](einbau-kernwald.md) erzeugt die Dateien für den Lader. Die Verteilung nutzt unregelmäßige Gruppen um gemeinsam gestreute Samen. Feuchte Mulden, trockene Kuppen, Kronenschatten, Lichtungen und Wegsäume erhalten je eine eigene Mischung. Die [acht neuen Formen](../../art-source/plants/hain/colonies.py) sind Kupferkelch, Nebelspindel, Glasbeere, Faltpalme, Aschenstern, Flutband, Polsterkoralle und Dornschopf. Die Fernformen nehmen die lokalen Positionen, Wuchsformen und Farben der dominanten Pflanzen auf. Für 18 m um den Wurzelbogen stammt die [Verteilung](../../art-source/plants/hain/wegkurve.json) aus a66cb724. Zwei Bäume wurden wegen der höheren Kuppen auf 80 und 90 Prozent ihrer Größe gesetzt, damit alle Sichtlinien frei bleiben. Die drei Laubfarben sind auf 59 % der linearen Helligkeit gesetzt. Die [21 Nebelbänder](../../art-source/export/plants/hain/Nebel.json) liegen über Wasser und in Senken.
 
-- Die Liste enthält 86 Vorlagen. Jede Zeile in rows benennt Ost- und Südposition in Zentimetern, Vorlagenindex und Drehung in Grad. Die lokalen Ost- und Südwerte der Mitglieder um die Drehung der Gruppe drehen, addieren und dann in Metern mit umgekehrtem Südwert an terrain.height übergeben. Die Mitgliedsdrehung addieren und die Größe durch 1.000 teilen. Schwimmteller verwenden levelCm plus 0,9 cm. Die übrigen Teile im Prüfbild 1,6 cm einsenken.
+- Die Liste enthält 102 Vorlagen. Jede Zeile in rows benennt Ost- und Südposition in Zentimetern, Vorlagenindex und Drehung in Grad. Die lokalen Ost- und Südwerte der Mitglieder um die Drehung der Gruppe drehen, addieren und dann in Metern mit umgekehrtem Südwert an terrain.height übergeben. Die Mitgliedsdrehung addieren und die Größe durch 1.000 teilen. Schwimmteller verwenden levelCm plus 0,9 cm. Die übrigen Teile im Prüfbild 1,6 cm einsenken.
 - Stufe 0, 1 oder 2 einschalten und Mitglieder mit größerem minTier überspringen. Den horizontalen Abstand zur Gruppenmitte mit rangeM[rangeIndex][Stufe] vergleichen. Darüber bis farM denselben Fleck durch eine [vereinfachte Silhouette](../../art-source/plants/hain/far_cover.py) ersetzen. Bei farM gleich null entfällt die Fernform. Nach Vorlage und Material instanzieren. Alle Flecken bleiben ohne Kollision.
-- Die Prüfung umfasst die 480 Sperrflächen, 1.541 Landungsobjekte, fünf Wege, zehn Sichtlinien und den Höhenbereich vor der Dachkamera. Die Schutzzonen am Nordtor, vor dem Ostgeschütz und an der Südbresche sind konservativ gewählte Rechtecke. Um den toten Baum bleiben 58 m Radius frei. Die Prüfungen berücksichtigen die Ausdehnung der Gruppen und die maximale Geländehöhe unter den Mitgliedern. Die vorhandenen Standorte werden mit ihren neu abgefragten Fußhöhen separat geprüft. Keine Überschneidungen. Der kleinste zusätzliche Abstand der Gruppen außerhalb der Wegreserven beträgt 13,3 cm.
-- Die Hochstufe nutzt im Fernbereich bis zu 460 m für das rote Segel. Bei zu hoher Last zuerst den tatsächlichen Sichtkegel und die Verdeckung im Spiel messen. Die 40 MB für das gepackte Spiel bleiben bis zum Cook offen.
+- Die Prüfung umfasst die 480 Sperrflächen, 1.541 Landungsobjekte, fünf Wege, zehn Sichtlinien und den Höhenbereich vor der Dachkamera. Die Schutzzonen am Nordtor, vor dem Ostgeschütz und an der Südbresche sind konservativ gewählte Rechtecke. Um den toten Baum bleiben 58 m Radius frei. Die Prüfungen berücksichtigen die Ausdehnung der Gruppen und die maximale Geländehöhe unter den Mitgliedern. Die vorhandenen Standorte werden mit ihren neu abgefragten Fußhöhen separat geprüft. Keine Überschneidungen. Der kleinste zusätzliche Abstand der Gruppen außerhalb der Wegreserven beträgt 12 cm.
+- Die Hochstufe nutzt im Fernbereich bis zu 460 m für das rote Segel. Bei zu hoher Last zuerst den tatsächlichen Sichtkegel und die Verdeckung im Spiel messen. Die vorläufigen 60 MB für Pflanzen und Wege bleiben bis zum Cook offen.
+
+## Wenn die Bildrate einbricht
+
+Die 572 Standorte enthalten zusammen höchstens 15.482 Einzelteile bei vollständigen Kronen und allen ausgewählten Aufsitzern. Mit 29 Wegabschnitten und einem Wahrzeichen ergeben sich konservativ 27.862, 47.520 und 78.042 einzelne Platzierungen rundum. Diese Obergrenzen rechnen auch hinter der Kamera und zählen alle Baumteile gleichzeitig. Die Zahl der tatsächlich sichtbaren Instanzen und Zeichenaufrufe kann nur Unreal liefern.
+
+1. Zunächst Schatten der Fernformen SM_Insel abschalten. Die Bodendeckung bleibt vollständig.
+2. Jenseits der halben Fernweite auf die einfachste Gruppenstufe schalten. Bei schwacher Hardware von Anfang an LOD2 für Ferngruppen verwenden.
+3. Die äußere Reichweite niedriger Farne und Bodendecker zuerst reduzieren. Für rangeIndex 1 von 260 auf 155 bzw. 90 m gehen, dann für rangeIndex 2 von 390 auf 230 bzw. 140 m. Die großen Segel bleiben als Orientierung stehen.
+4. Erst danach die Grenzen zwischen Einzelpflanzen und Gruppen von hoch auf mittel bzw. niedrig verschieben. Übergabe je Fleck im selben Bild, ohne Lücke. In der Nähe bleiben die Mitglieder der Stufe 0 einschließlich Moos und Uferpflanzen erhalten. Die Weggeometrie unter den Füßen bleibt unverändert.
 
 ## Erneut prüfen
 
-Als Ausgabeordner einen Ordner mit art-source/world/terrain.py und art-source/export/world/terrain aus jam/welt fb0274bf nutzen. Die sechs H_Terrain-PNGs über LFS laden. Für die Bilder wird zusätzlich water.json benötigt. In art-source/plants zuerst core.py in Blender mit zones und dem Ausgabeordner laufen lassen. Dann hain/scene.py mit marsh audit check und dem Ordner für die Größen aller drei Detailstufen ausführen. Anschließend hain/field.py mit dem Ordner in Python starten und mit hain/check_field.py gegenprüfen. Für die Aufnahmen hain/scene.py in Blender mit field beziehungsweise field roof und zuletzt dem Ordner starten. Die [Bildausgabe](../../art-source/plants/hain/marsh_panel.py) übernimmt wald.png und dach.png zusammen mit den Bildern der Sumpfprobe.
+Als Ausgabeordner einen Ordner mit art-source/world/terrain.py und art-source/export/world/terrain aus jam/welt 0f32cc65 nutzen. Die sieben H_Terrain-PNGs über LFS laden. Für die Bilder wird zusätzlich water.json benötigt. In art-source/plants zuerst core.py in Blender mit zones und dem Ausgabeordner laufen lassen. Dann hain/scene.py mit marsh audit check und dem Ordner für die Größen aller drei Detailstufen ausführen. Anschließend hain/field.py mit dem Ordner in Python starten und mit hain/check_field.py gegenprüfen. Für die Aufnahmen hain/scene.py in Blender mit field beziehungsweise field roof und zuletzt dem Ordner starten. Die [Bildausgabe](../../art-source/plants/hain/marsh_panel.py) übernimmt wald.png und dach.png zusammen mit den Bildern der Sumpfprobe.
+
+Die vier Nahaufnahmen entstehen mit den Argumenten `field trail Lehm`, `field trail Platten`, `field trail Bohlen` und `field trail Wurzeln` vor dem Ausgabeordner. Die Nahaufnahmen begrenzen das Unterholz auf 115 m. [trail_panel.py](../../art-source/plants/hain/trail_panel.py) erhält den Ausgabeordner und die frühere Dachansicht aus a66cb724.

@@ -118,6 +118,9 @@ if "marsh" in sys.argv:
 
 field_view = "field" in sys.argv
 if field_view:
+    for idx, factor in read(dest / "Hoehenanpassung.json").items():
+        obj = layout["instances"][int(idx)]
+        obj["scale"] = [v * factor for v in obj["scale"]]
     import gzip
     from math import pi
 
@@ -129,6 +132,8 @@ if field_view:
     catalog = read(base / "plants.json")
     exec((src / "shore/surfaces.py").read_text())
     images.update({im.name: im for im in bpy.data.images})
+    if "trail" in sys.argv:
+        exec((src / "hain/trail_view.py").read_text())
     exec((src / "hain/light.py").read_text())
     exec((src / "hain/understory.py").read_text())
 

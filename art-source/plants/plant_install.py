@@ -25,6 +25,9 @@ import terrain
 data = json.loads(gzip.decompress((dest / "Kernflecken.json.gz").read_bytes()))
 catalog = read(base / "plants.json")
 layout = read(base / "kern-hain.json")
+for idx, factor in read(dest / "Hoehenanpassung.json").items():
+    obj = layout["instances"][int(idx)]
+    obj["scale"] = [v * factor for v in obj["scale"]]
 forms = read(dest / "Formen.json")
 terrain.sample(0, 0)
 out.mkdir(parents=True, exist_ok=False)

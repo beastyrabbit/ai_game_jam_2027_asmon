@@ -1,5 +1,12 @@
 {
-  "patches": 44473,
+  "patches": 66134,
+  "habitats": {
+    "Ufer": 16641,
+    "Kuppe": 5893,
+    "Lichtung": 8042,
+    "Wald": 11025,
+    "Saum": 441
+  },
   "reserved": 480,
   "landing": 1541,
   "baseViolations": {
@@ -12,82 +19,82 @@
   "base": 572,
   "tiers": [
     {
-      "total": 153644,
+      "total": 207727,
       "cmPeak": {
-        "count": 1164,
+        "count": 2031,
         "at": [
-          35.84,
-          192.76
+          -112.36,
+          113.91
         ]
       },
       "cmPeakWithBase": {
-        "count": 6722,
+        "count": 12785,
         "at": [
-          78.65,
-          -163.92
+          75.59,
+          -192.82
         ]
       },
-      "gridMax": 1154,
+      "gridMax": 2021,
+      "at": [
+        -112,
+        113
+      ],
+      "upper": 2098,
+      "withBaseUpper": 12922,
+      "withBaseGrid": 12778
+    },
+    {
+      "total": 387899,
+      "cmPeak": {
+        "count": 6969,
+        "at": [
+          37.16,
+          -213.02
+        ]
+      },
+      "cmPeakWithBase": {
+        "count": 32258,
+        "at": [
+          21.46,
+          -240.3
+        ]
+      },
+      "gridMax": 6930,
       "at": [
         37,
-        195
+        -213
       ],
-      "upper": 1274,
-      "withBaseUpper": 6805,
-      "withBaseGrid": 6713
+      "upper": 7182,
+      "withBaseUpper": 32580,
+      "withBaseGrid": 32235
     },
     {
-      "total": 301305,
+      "total": 560364,
       "cmPeak": {
-        "count": 4624,
+        "count": 18706,
         "at": [
-          43.57,
-          194.53
+          40.63,
+          -197.94
         ]
       },
       "cmPeakWithBase": {
-        "count": 17059,
+        "count": 62669,
         "at": [
-          40.11,
-          -239.39
+          40.13,
+          -196.51
         ]
       },
-      "gridMax": 4593,
+      "gridMax": 18651,
       "at": [
-        42,
-        195
+        41,
+        -198
       ],
-      "upper": 4715,
-      "withBaseUpper": 17243,
-      "withBaseGrid": 17029
-    },
-    {
-      "total": 440222,
-      "cmPeak": {
-        "count": 10488,
-        "at": [
-          39.25,
-          -197.92
-        ]
-      },
-      "cmPeakWithBase": {
-        "count": 34708,
-        "at": [
-          38.41,
-          -128.86
-        ]
-      },
-      "gridMax": 10447,
-      "at": [
-        36,
-        -195
-      ],
-      "upper": 10642,
-      "withBaseUpper": 35101,
-      "withBaseGrid": 34629
+      "upper": 19184,
+      "withBaseUpper": 63102,
+      "withBaseGrid": 62619
     }
   ],
-  "roadMarginM": 0.133,
+  "roadMarginM": 0.12,
   "combatBoxes": [
     [
       -58,

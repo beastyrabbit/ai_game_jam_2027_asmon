@@ -53,6 +53,8 @@ def compose(tree, child, lod):
     ), row
 
 
+road_rows = [emit(k, cm, 0, "wege") for k, cm in roads.items()]
+write(plants / "Wege.json", dict(instances=road_rows))
 for tree in layout["instances"]:
     x, y, _ = tree["cm"]
     tree["cm"][2] = round(terrain.height(x / 100, -y / 100) * 100, 4)
@@ -189,7 +191,7 @@ for asset in read(out / "manifest.json")["entries"]:
         path = home / tex["sourceFile"]
         files.append(path)
         maps.add(path.stem)
-assert len(maps) == 14 and len(files) == len(assets) + 14
+assert len(maps) == 16 and len(files) == len(assets) + 16
 assert all(p.is_file() and p.stat().st_size > 256 for p in files)
 print("FBX + textures (raw bytes)", sum(p.stat().st_size for p in files))
 sys.path.insert(0, str(src))

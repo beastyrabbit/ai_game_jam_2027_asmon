@@ -36,4 +36,8 @@ sc.render.filepath = str(
         + ".png"
     )
 )
+if "trail" in sys.argv:
+    sc.render.filepath = str(
+        cache / ("Weg-" + sys.argv[sys.argv.index("trail") + 1] + ".png")
+    )
 bpy.ops.render.render(write_still=True)

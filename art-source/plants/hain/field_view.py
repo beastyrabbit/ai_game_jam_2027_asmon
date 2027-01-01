@@ -17,6 +17,9 @@ for key in terrain.MASKS:
         "value", (np.asarray(terrain.raster(key), "f") / 255).ravel()
     )
 place(land)
+exec((src / "hain/trails.py").read_text())
+for key, center, road_mesh in track_sections():
+    place(road_mesh, center * 100)
 from mathutils.geometry import tessellate_polygon
 
 water = backwater()
@@ -34,6 +37,8 @@ distant = 0
 for x, y, i, yaw in data["rows"]:
     t = data["templates"][i]
     distance = hypot(x - eye.x, y + eye.y) / 100
+    if "trail" in sys.argv and distance > 115:
+        continue
     if distance > data["rangeM"][t["rangeIndex"]][tiers]:
         if distance <= data["farM"][t["rangeIndex"]][tiers]:
             distant += 1

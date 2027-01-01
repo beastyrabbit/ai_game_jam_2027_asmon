@@ -1,5 +1,7 @@
 sc.view_settings.exposure = 0
 sc.cycles.use_denoising = True
+if "trail" in sys.argv and not draft:
+    sc.cycles.samples = 10
 if roof and not draft:
     sc.cycles.samples = 32
 world = sc.world.node_tree
@@ -12,6 +14,8 @@ world.links.new(
 
 
 camera_turn = radians(36) if "field" in sys.argv and not roof else 0
+if "trail" in sys.argv:
+    camera_turn = atan2(target.x - eye.x, eye.y - target.y)
 
 
 def sun(az, el, rgb, power):

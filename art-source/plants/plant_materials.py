@@ -25,6 +25,14 @@ def bindings(key, slots, bark):
 
 
 def recipe(role, spec):
+    if role == "Wegstein":
+        return dict(base="T_Wegstein", vertex=True)
+    if role == "Wegbohle":
+        return dict(base="T_Rinde_Farbe", vertex=True)
+    if role == "Wegboden":
+        return dict(base="forest_floor_diff", vertex=True)
+    if role == "Weglache":
+        return dict(vertex=True)
     if role in spec["linear"]:
         return dict(tint=spec["linear"][role])
     if role in spec["bark"]:
@@ -123,7 +131,38 @@ def install(root):
             if "normal" in cfg:
                 connect(sample("normal", 350, "NORMAL"), "RGB", prop.MP_NORMAL)
                 connect(sample("rough", 700, "MASKS"), "G", prop.MP_ROUGHNESS)
-        if "tint" in cfg:
+        if cfg.get("vertex"):
+            vertex = node(ue.MaterialExpressionVertexColor, -720, -240)
+            if "base" in cfg:
+                strength = node(
+                    ue.MaterialExpressionMultiply,
+                    -480,
+                    0,
+                    const_b=8.8
+                    if role == "Wegbohle"
+                    else 3.55
+                    if role == "Wegstein"
+                    else 3.1,
+                )
+                wire(base, "RGB", strength, "A")
+                lift = node(
+                    ue.MaterialExpressionAdd,
+                    -310,
+                    0,
+                    const_b=0.2
+                    if role == "Wegbohle"
+                    else 0
+                    if role == "Wegstein"
+                    else 0.32,
+                )
+                wire(strength, "", lift, "A")
+                blend = node(ue.MaterialExpressionMultiply, -120, -130)
+                wire(vertex, "", blend, "A")
+                wire(lift, "", blend, "B")
+                connect(blend, "", prop.MP_BASE_COLOR)
+            else:
+                connect(vertex, "", prop.MP_BASE_COLOR)
+        elif "tint" in cfg:
             color = node(
                 ue.MaterialExpressionConstant3Vector,
                 -750,
@@ -140,6 +179,8 @@ def install(root):
             connect(base, "RGB", prop.MP_BASE_COLOR)
         if "rough" not in cfg:
             rough = 0.22 if role in ("Blase", "Harz", "Koralle", "Segel") else 0.68
+            if cfg.get("vertex"):
+                rough = 0.16 if role == "Weglache" else 0.83
             connect(
                 node(ue.MaterialExpressionConstant, -320, 300, r=rough),
                 "",
