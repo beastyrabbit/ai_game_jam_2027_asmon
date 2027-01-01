@@ -88,14 +88,20 @@ Gemeinsamer Bildersatz `art-source/export/field` mit 1.024 × 1.024 Pixeln, 5.21
 
 Beide Blender-Dateien und alle zwölf FBX wurden zurückgelesen. Geprüft sind die eingebetteten Bilder, Skelett, Skalierung, Bewegungen und Füllrichtung in jeder Detailstufe. Der Unreal-Test steht aus.
 
-## Spare
+## Spare, zweite Fassung
 
-`art-source/soldiers/spare.blend`, Export in `art-source/export/spare`. Die Figur ist mit Helm 192 cm hoch, schaut nach +X und steht am Ursprung. Vier Detailstufen mit 26.774 / 14.726 / 6.966 / 3.177 Dreiecken. 4.912.270 Byte inklusive Prüfbewegung und JSON. Der Bildersatz ist derselbe wie bei den Waffen.
+[Vergleichsbild mit Gewehr](bilder/spare-pose.webp) · [Nahansicht](bilder/spare-detail.webp) · [Vier Ansichten](bilder/spare-grid.webp) · [Rücken](bilder/spare-2.webp) · [Vorlage](../concept-art-figuren/3d/spare/vorlage.webp)
 
-- Die sieben Teile unter `modules/` sind eine alternative Importmöglichkeit für austauschbare Ausrüstung. Zusammen 1.919.630 Byte mit Größenliste. Nur die benötigten Varianten ins Spiel nehmen.
+Die erste Figur links in `trupp-06.png` dient als Vorlage. Die Haltung und die Kamera sind nach Augenmaß angenähert. Der Helm sitzt tiefer im Kragen. Der Oberkörper hat einen breiteren Brustschutz, drei überlappende Bauchplatten und Ledergurte. Die Ärmel und Hosenbeine haben Falten, die Handschuhe einzelne Knöchelpolster. Die Oberschenkel sind vorn, seitlich und hinten gepanzert. Einige Kanten haben eingedrückte Stellen. Der Stoff liegt an den Ellenbogen noch regelmäßiger als in der Zeichnung. Auch die Gebrauchsspuren sind gleichmäßiger verteilt.
+
+`art-source/soldiers/spare.blend` umfasst 26.976.072 Byte. Die Figur ist mit Helm rund 192 cm hoch, schaut nach +X und steht am Ursprung. Der Export in `art-source/export/spare` enthält vier Detailstufen mit 77.442 / 28.656 / 11.206 / 4.055 Dreiecken. 30.571.451 Byte mit Prüfbewegung, JSON und den drei eigenen Bildern. Das ist die Größe der Quelldateien vor dem Packen für Unreal.
+
+- Die sieben Teile unter `modules/` sind eine alternative Importmöglichkeit für austauschbare Ausrüstung. Zusammen 4.057.919 Byte mit Größenliste. Nur die benötigten Varianten ins Spiel nehmen.
+- **Materialwechsel.** Spare hat jetzt das eigene Material `M_Spare` mit drei 2K-Bildern im Exportordner, zusammen 22.513.640 Byte. `T_Spare_D` ist die Farbe mit sRGB, `T_Spare_N` die Struktur mit dem Grünkanal für Unreal und `T_Spare_ORM` enthält Schatten, Rauheit und Metallanteil ohne sRGB. Die Waffen behalten `M_Field` und ihre bisherigen 1K-Bilder. Für die Texturen von Spare verwendet `finish.py` drei CC0-Fotos. Quellen und Bearbeitung stehen in [KI und Assets](ki-und-assets.md).
 - 64 Knochen, A-Pose, Wurzel `root`, `pelvis`, fünf Rücken- und zwei Halsknochen, Finger und Drehknochen. Eigene Proportionen. Zum Übertragen von Bewegungen in Unreal die Ketten für Rumpf, Kopf, Arme, Beine und Finger zuordnen und die Grundpose abgleichen. Der Aufbau folgt den Namen der Unreal-Mannequins. Er hat keine zusätzlichen IK- oder Korrekturknochen. Die Drehknochen sind für die Zuordnung vorhanden, die Panzerteile bewegen sich starr mit ihrem jeweiligen Gelenk.
 - Die Lebensanzeige `M_Health` ist am Rucksack befestigt und separat austauschbar. UV0.U steigt von unten nach oben von 0 bis 1. Der gleiche Füllvergleich wie bei der Waffe funktioniert. Die Vorschau ist türkis, der ausgeschaltete Einsatz bleibt dunkel. Die endgültige Farbe und die Zeichen aus dem Interface legt das Spiel fest.
-- Alle zwölf FBX wurden zurückgelesen. `AS_Spare_Fit` ist eine Prüfbewegung für die Gelenke. Übertragung fremder Bewegungen, Waffengriff und Lebenswerte im Spiel sind in Unreal 5.9 noch zu testen. Im Vergleich zur Vorlage sind die Finger schmaler und der Hüftbereich kantiger.
+- Alle zwölf FBX wurden zurückgelesen. Die 64 Knochen, ihre Hierarchie und Grundstellung, die Namen der 28 Objekte in vier Stufen sowie Form und Bildkoordinaten der Lebensanzeige stimmen mit der ersten Fassung überein. `AS_Spare_Fit` ist weiterhin eine Prüfbewegung für die Gelenke. Keine neue Laufbewegung.
+- Die Haltung mit Gewehr dient ausschließlich dem Vergleich. `portrait.py` lädt Entwurf 01 aus `art-source/weapons/arsenal.blend` nach dem Export. Die Prüfung vergleicht die Dreiecke aller sieben Teile der Figur mit den fünf Teilen des Gewehrs. In dieser einzelnen Haltung wurden keine Überschneidungen zwischen Figur und Waffe gefunden. Beim Schießen, Nachladen und Laufen muss der Griff in Unreal 5.9 separat abgestimmt werden. Auch die Übertragung von Bewegungen und die Anzeige im Spiel sind noch offen.
 
 Neu bauen
 

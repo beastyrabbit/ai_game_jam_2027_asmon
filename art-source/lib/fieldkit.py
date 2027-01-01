@@ -79,7 +79,13 @@ def surface(out):
     atlas = np.concatenate([np.concatenate([swatch(k) for k in range(i, i + 4)], 1) for i in range(0, 12, 4)])
     # Square power of two, mirrored border row for streaming and mipmaps.
     atlas = np.concatenate((atlas, atlas[-SIZE:][::-1]), 0)
-    mat = bpy.data.materials.new("M_Field")
+    return atlas_material(out, atlas, "Field")
+
+
+def atlas_material(out, atlas, name):
+    """Save base colour, tangent normal and occlusion/roughness/metallic maps."""
+    os.makedirs(out, exist_ok=True)
+    mat = bpy.data.materials.new("M_" + name)
     mat.use_nodes = True
     tree = mat.node_tree
     link = tree.links.new
@@ -87,7 +93,7 @@ def surface(out):
     bs = tree.nodes["Principled BSDF"]
     for ix, key in enumerate(["D", "N", "ORM"]):
         a = atlas[..., ix * 3 : ix * 3 + 3]
-        img = image("T_Field_" + key, a, ix == 0)
+        img = image("T_" + name + "_" + key, a, ix == 0)
         img.file_format = "PNG"
         img.filepath_raw = os.path.abspath(os.path.join(out, img.name + ".png"))
         if ix == 1:

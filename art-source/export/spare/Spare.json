@@ -2,38 +2,38 @@
   "bones": 64,
   "lods": {
     "LOD0": {
-      "Suit": 18722,
-      "Helmet": 3062,
-      "Pauldrons": 752,
-      "Pack": 2796,
-      "Pouches": 1248,
-      "Holster": 186,
+      "Suit": 57592,
+      "Helmet": 7934,
+      "Pauldrons": 2508,
+      "Pack": 5052,
+      "Pouches": 3984,
+      "Holster": 364,
       "Health": 8
     },
     "LOD1": {
-      "Suit_LOD1": 10296,
-      "Helmet_LOD1": 1684,
-      "Pauldrons_LOD1": 414,
-      "Pack_LOD1": 1538,
-      "Pouches_LOD1": 684,
-      "Holster_LOD1": 102,
+      "Suit_LOD1": 21308,
+      "Helmet_LOD1": 2936,
+      "Pauldrons_LOD1": 928,
+      "Pack_LOD1": 1868,
+      "Pouches_LOD1": 1474,
+      "Holster_LOD1": 134,
       "Health_LOD1": 8
     },
     "LOD2": {
-      "Suit_LOD2": 4868,
-      "Helmet_LOD2": 796,
-      "Pauldrons_LOD2": 196,
-      "Pack_LOD2": 726,
-      "Pouches_LOD2": 324,
-      "Holster_LOD2": 48,
+      "Suit_LOD2": 8326,
+      "Helmet_LOD2": 1146,
+      "Pauldrons_LOD2": 364,
+      "Pack_LOD2": 732,
+      "Pouches_LOD2": 578,
+      "Holster_LOD2": 52,
       "Health_LOD2": 8
     },
     "LOD3": {
-      "Suit_LOD3": 2214,
-      "Helmet_LOD3": 360,
-      "Pauldrons_LOD3": 86,
-      "Pack_LOD3": 335,
-      "Pouches_LOD3": 150,
+      "Suit_LOD3": 3019,
+      "Helmet_LOD3": 412,
+      "Pauldrons_LOD3": 128,
+      "Pack_LOD3": 264,
+      "Pouches_LOD3": 200,
       "Holster_LOD3": 24,
       "Health_LOD3": 8
     }
@@ -43,9 +43,9 @@
   },
   "files_bytes": {
     "AS_Spare_Fit.fbx": 559020,
-    "SK_Spare.fbx": 1493628,
-    "SK_Spare_LOD1.fbx": 1259420,
-    "SK_Spare_LOD2.fbx": 889740,
-    "SK_Spare_LOD3.fbx": 709436
+    "SK_Spare.fbx": 3631916,
+    "SK_Spare_LOD1.fbx": 2007500,
+    "SK_Spare_LOD2.fbx": 1095884,
+    "SK_Spare_LOD3.fbx": 762460
   }
 }

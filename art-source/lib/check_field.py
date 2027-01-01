@@ -10,7 +10,8 @@ label = os.path.basename(source).split(".")[0].title()
 with open(os.path.join(root, label + ".json")) as f:
     data = json.load(f)
 bpy.ops.wm.open_mainfile(filepath=os.path.abspath(source))
-assert len([i for i in bpy.data.images if i.packed_file and i.size[0] == 1024]) == 3
+size = 2048 if label == "Spare" else 1024
+assert len([i for i in bpy.data.images if i.packed_file and tuple(i.size) == (size, size)]) == 3
 assert len(bpy.data.actions) == len(data["clips"])
 for filename in data["files_bytes"]:
     bpy.ops.wm.read_factory_settings(use_empty=True)

@@ -7,7 +7,7 @@ sys.path[:0] = [os.path.join(HERE, "..", "lib"), HERE]
 import bpy
 import numpy as np
 from mathutils import Matrix
-import blkit as bk, fieldkit, rigkit, delivery, spare
+import blkit as bk, fieldkit, rigkit, delivery, spare, finish, portrait
 
 
 def pose(bones, t):
@@ -39,12 +39,14 @@ for path in (out, src, show):
 scene = bk.reset()
 suit = spare.Suit()
 obs = suit.meshes()
-mat = fieldkit.surface(os.path.join(out, "field"))
+mat = finish.surface(os.path.join(out, "spare"))
 for o in obs:
-    fieldkit.coat(o, mat)
+    finish.coat(o, mat)
 # U along world Z, face normal -X.
 rows = [(127, 0.19), (132, 6.4), (137, 6.4), (141, 3.8), (143, 0.24)]
-corners = [[(-25.58, -w, z), (-25.58, -r, h), (-25.58, r, h), (-25.58, w, z)] for (z, w), (h, r) in zip(rows, rows[1:])]
+corners = [
+    [(-25.58, -w, z), (-25.58, -r, h), (-25.58, r, h), (-25.58, w, z)] for (z, w), (h, r) in zip(rows, rows[1:])
+]
 health = fieldkit.gauge("Health", corners, (0.13, 0.74, 0.72))
 for loop in health.data.loops:
     _, y, z = health.data.vertices[loop.vertex_index].co
@@ -53,7 +55,7 @@ health.vertex_groups.new(name="spine_04").add(range(len(health.data.vertices)), 
 obs.append(health)
 arm = rigkit.armature(suit.bones)
 frames = [pose(suit.bones, 0.5 - 0.5 * math.cos(math.pi * i / 15)) for i in range(31)]
-delivery.export_set(os.path.join(out, "spare"), "Spare", arm, obs, {"Fit": frames}, (1, 0.55, 0.26, 0.12))
+delivery.export_set(os.path.join(out, "spare"), "Spare", arm, obs, {"Fit": frames}, (1, 0.37, 0.145, 0.055))
 # Separate module files let Unreal swap parts even if the importer combines meshes.
 modules = os.path.join(out, "spare", "modules")
 os.makedirs(modules, exist_ok=True)
@@ -66,16 +68,48 @@ for ob in obs:
 with open(os.path.join(modules, "sizes.json"), "w") as f:
     json.dump(report, f, indent=2)
 scene.render.filepath = "//"
-bpy.data.libraries.write(os.path.join(src, "spare.blend"), {scene, *bpy.data.actions}, fake_user=True, compress=True)
-bk.studio((820, 1090), samples=14, bg=(0.48, 0.46, 0.44), strength=0.81, sun=4.4)
+# Save an ordinary editable project with a clean file browser and framed model.
+bpy.ops.object.select_all(action="DESELECT")
+mat.node_tree.nodes.active = next(
+    n for n in mat.node_tree.nodes if n.type == "TEX_IMAGE" and n.image.name == "T_Spare_D"
+)
+for screen in bpy.data.screens:
+    for area in screen.areas:
+        space = area.spaces.active
+        if area.type == "FILE_BROWSER" and space.params:
+            # Blender retains the tail of the old directory in its fixed-size buffer.
+            space.params.directory = b"/" * 1023
+            space.params.directory = b"//"
+        if area.type == "VIEW_3D":
+            space.overlay.show_overlays = False
+            space.shading.color_type = "TEXTURE"
+            space.region_3d.view_distance = 265
+            space.region_3d.view_location = (0, 0, 96)
+            space.region_3d.view_rotation = (
+                Matrix.Rotation(1.11, 4, "Z") @ Matrix.Rotation(1.48, 4, "X")
+            ).to_quaternion()
+bpy.context.preferences.filepaths.save_version = 0
+bpy.ops.wm.save_as_mainfile(
+    filepath=os.path.abspath(os.path.join(src, "spare.blend")), compress=True, relative_remap=False, copy=True
+)
+portrait.studio((920, 1230), 16)
 ps = []
 for i, (x, y) in enumerate([(1, 0), (1, 0.72), (-1, 0.37), (0, 1), (1, -0.38)]):
     if i == 2:
         health.data.materials[0].node_tree.nodes["Fill"].outputs[0].default_value = 0.63
     if i == 4:
         scene.frame_set(15)
-    bk.camera((500 * x, 500 * y, 110 if i else 96), (0, 0, 96), ortho=218)
+    bk.camera((500 * x, 500 * y, 111), (0, 0, 96), ortho=213)
     path = os.path.join(show, f"spare_{i}.png")
     bk.shot(path)
     ps.append(path)
 bk.sheet(ps[:4], os.path.join(show, "spare_grid.png"))
+scene.frame_set(0)
+portrait.with_rifle(arm, suit.bones, HERE, obs)
+scene.render.resolution_x, scene.render.resolution_y = 992, 1740
+scene.cycles.samples = 28
+portrait.camera()
+bk.shot(os.path.join(show, "spare_pose.png"))
+scene.render.resolution_x, scene.render.resolution_y = 1240, 1260
+bk.camera((480, -303, 166), (6, 0, 146), ortho=114)
+bk.shot(os.path.join(show, "spare_detail.png"))

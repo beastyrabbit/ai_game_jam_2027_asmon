@@ -45,3 +45,17 @@ OpenAI Codex (gpt-6.3-astra) für die Untersuchung der bisherigen Blender-Modell
 ## Zehn Waffenentwürfe · 1. Januar 2027
 
 OpenAI Codex (gpt-6.3-astra) für die Gestaltung, Blender-Skripte, Modellprüfung und interaktive Galerie. Blender 5.2.1 für die zehn Modelle und 21 Ansichten. Die Entwürfe verwenden die eigenen Griffe, Zeichen, Oberflächen und Munitionsanzeigen aus dem Projekt. Bildvorlagen für 01 und 05 waren `concept-art-figuren/3d/sturmgewehr/vorlage.webp` und `concept-art-titel/relikt.webp`. Tabula Rasa, Helldivers, Warhammer und Gears of War dienten als Stilhinweise. Keine übernommenen Spielinhalte, fremden Modelle oder neuen Bildanfragen.
+
+## Spare, zweite Fassung · 1. Januar 2027
+
+OpenAI Codex (gpt-6.3-astra) für die Überarbeitung der Figur, Materialberechnung, Haltung nach `trupp-06.png`, Beleuchtung und Modellprüfung in Blender 5.2.1. Die Figur verwendet das eigene Skelett, Ausrüstung und die Lebensanzeige der ersten Fassung. Das Gewehr aus Entwurf 01 ist nur in der Vorschau zu sehen. Keine Bildanfrage.
+
+Drei Fotos von Poly Haven, abgerufen am 1. Januar 2027. Die [Lizenzangaben von Poly Haven](https://polyhaven.com/license) wurden am selben Tag geprüft. Die drei Assets sind unter [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) auch zur Bearbeitung und Weitergabe freigegeben. Die 1K-Farbbilder unter `art-source/soldiers/surface/` wurden ohne eingebettete Metadaten verlustfrei neu gepackt.
+
+| Quelle | Urheber laut Poly Haven | Verwendung und Änderungen |
+| --- | --- | --- |
+| [Concrete Floor Worn 001](https://polyhaven.com/a/concrete_floor_worn_001) | Dimitrios Savva (Foto), Rico Cilliers (Bearbeitung) | Helligkeitsunterschiede und Kratzer für abgeplatzte Keramik und verkratztes Metall, neu eingefärbt |
+| [Brown Leather](https://polyhaven.com/a/brown_leather) | Rob Tuytel | Narbung für Gurte, Taschen und Handschuhe, abgedunkelt |
+| [Denim Fabric 03](https://polyhaven.com/a/denim_fabric_03) | colormass (Foto), Rico Cilliers (Bearbeitung) | Gewebe für den Unteranzug, entsättigt und dunkel eingefärbt |
+
+Die Fotos liefern Oberflächendetails für Farbe, Struktur und Rauheit. Verschleiß an Kanten, weitere Kratzer und die Verteilung der Materialien entstehen im Skript.
