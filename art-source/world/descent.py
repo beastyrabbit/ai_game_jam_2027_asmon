@@ -522,7 +522,13 @@ def check(w):
     assert down.path((-36, 0, 0), (-60, 0, -6))
     assert down.path((-60, 0, -6), (-58, -18, -26))
     spots = [metres(v["pos"]) for v in GRAY["markers"] if v["kind"] == "enemy" and v["pos"][2] < -600]
-    assert len(spots) == 11 and all(down.fits(*v) for v in spots)
+    from collections import Counter
+    from itertools import combinations
+
+    groups = Counter(v["name"] for v in GRAY["markers"] if v["kind"] == "enemy" and v["pos"][2] < -600)
+    assert groups == {"runner": 12, "spitter": 2, "shepherd": 1}
+    assert all(down.fits(*v) and down.snap(v) and min(down.clearance(v)) >= 4 for v in spots)
+    assert min((a - b).length for a, b in combinations(spots, 2)) > 3
     limits = [down.clearance(spiral(a)) for a in range(90, 631)]
     print("WALK descent OK", len(spots), [min(v) for v in zip(*limits, strict=True)])
     assert all(min(pair) >= 4 for pair in limits)

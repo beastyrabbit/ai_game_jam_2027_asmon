@@ -366,9 +366,11 @@ def build():
     for kind, spots in groups.items():
         for x, y, zz in spots:
             marker("enemy", kind, x, y, zz)
-    for a in list(range(150, 600, 41)):
+    shaft_enemies = [("runner", a) for a in range(150, 600, 41)]
+    shaft_enemies.extend([("runner", 130), ("spitter", 293), ("shepherd", 457), ("spitter", 601)])
+    for kind, a in shaft_enemies:
         zz = NEST_TOP + (NEST_Z - NEST_TOP) * (a - 90) / turn
-        marker("enemy", "runner", SHAFT[0] + 9 * math.cos(math.radians(a)), SHAFT[1] + 9 * math.sin(math.radians(a)), zz)
+        marker("enemy", kind, SHAFT[0] + 9 * math.cos(math.radians(a)), SHAFT[1] + 9 * math.sin(math.radians(a)), zz)
     for name, x, y, zz in (("Nordtor", -38, 62, 4), ("Tuer zu Raum 2", -33, 38, 4.2), ("Licht ohne Kabel", -18, 33.2, 1.8),
                            ("Gang", -9, 38, 4), ("Aufgang Galerie", 9.5, 35.5, 4), ("Durchgang unten", 20.5, 35.5, 4),
                            ("Hof zum Porter", -22, 0, 4.2), ("Halle zur letzten Tuer", -62, 0, 4.2),

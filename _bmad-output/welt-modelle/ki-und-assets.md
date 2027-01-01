@@ -58,3 +58,5 @@ OpenAI Codex (gpt-6.3-astra) und Blender 5.3.1 für zweite Hofprobe und Nahaufna
 01.01.2027 · Post Relief außen mit OpenAI Codex (gpt-6.3-astra), Blender 5.3.1, Python und ImageMagick. Eigene Mauern, Turm, Glocke und modellierte Schrift. Das Zeichen folgt den internen Vorlagen interface/anzeigen/teile/zeichen-an.webp und concept-art-titel/zeichen-11.png. Keine Texturkopie. Vorhandene CC0-Fotokarten, interne Baukästen und Pflanzen aus jam/pflanzen 8f360c2. Keine neue Fremdquelle.
 
 01.01.2027 · Halle des Porters, Quartier, Schleuse und Wurzelschacht mit OpenAI Codex (gpt-6.3-astra), Python, Blender 5.3.1 und ImageMagick. Eigene Modelle, eigene angedeutete Formulare, Rückimport und Wegprüfung. Interne Wiederverwendung von Hochkultur, Brut, Landing, Lager und Quartier sowie der bereits erfassten CC0-Fotomaterialien. Keine neue Fremdquelle.
+
+01.01.2027 · OpenAI Codex (gpt-6.3-astra), Python und Blender 5.3.1 für vier fehlende Gegnerpunkte im Schacht und die Prüfung von Typ, Abstand, Boden und freiem Raum. Keine neuen Modelle oder Fremdquellen.
