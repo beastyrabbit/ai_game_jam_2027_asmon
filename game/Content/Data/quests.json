@@ -616,7 +616,13 @@
       "summaryDe": "Erst das Schild. Dann das Töten.",
       "rewardEn": "Service rifle and access to Post Relief",
       "rewardDe": "Dienstgewehr und Zugang zu Post Relief",
-      "repeatable": false
+      "repeatable": false,
+      "respawnLocation": [
+        -3800.0,
+        -21200.0,
+        900.0
+      ],
+      "respawnYaw": 90.0
     },
     {
       "id": "h2_lower_level",
@@ -941,7 +947,13 @@
       "summaryDe": "Ersatz. Untere Ebene. Wenn es kriecht, sorg dafür, dass es aufhört.",
       "rewardEn": "East gate unlocked and outpost established",
       "rewardDe": "Osttor frei und Vorposten eingerichtet",
-      "repeatable": false
+      "repeatable": false,
+      "respawnLocation": [
+        -3800.0,
+        -6800.0,
+        100.0
+      ],
+      "respawnYaw": 90.0
     },
     {
       "id": "h2b_east_gun",
@@ -1059,7 +1071,22 @@
           "radiusCm": 2200.0,
           "durationSeconds": 20.0,
           "targetKind": "point",
-          "mapLayer": "outside"
+          "mapLayer": "outside",
+          "encounterSpawns": [
+            {
+              "type": "spawn_enemies",
+              "enemyId": "runner",
+              "enemyTag": "Enemy.H2b.GunDefense",
+              "intValue": 4,
+              "perExtraPlayer": 2,
+              "location": [
+                6400.0,
+                -100.0,
+                0.0
+              ],
+              "spreadRadiusCm": 350.0
+            }
+          ]
         }
       ],
       "groupId": "h2b_outpost_repairs",
@@ -1073,7 +1100,13 @@
       "summaryDe": "Geschütz, Uhr, Lautsprecher. Nichts davon läuft. Such dir eins aus.",
       "rewardEn": "East gun defends the east wall during the wave",
       "rewardDe": "Ostgeschütz deckt die Ostmauer während der Welle",
-      "repeatable": false
+      "repeatable": false,
+      "respawnLocation": [
+        1400.0,
+        1400.0,
+        200.0
+      ],
+      "respawnYaw": 180.0
     },
     {
       "id": "h2b_clock",
@@ -1183,7 +1216,13 @@
       "summaryDe": "Geschütz, Uhr, Lautsprecher. Nichts davon läuft. Such dir eins aus.",
       "rewardEn": "Tower bell gives early warning for every wave front",
       "rewardDe": "Turmglocke warnt rechtzeitig vor jeder Front",
-      "repeatable": false
+      "repeatable": false,
+      "respawnLocation": [
+        1400.0,
+        1400.0,
+        200.0
+      ],
+      "respawnYaw": 180.0
     },
     {
       "id": "h2b_speakers",
@@ -1281,7 +1320,13 @@
       "summaryDe": "Geschütz, Uhr, Lautsprecher. Nichts davon läuft. Such dir eins aus.",
       "rewardEn": "Reload bonus in the courtyard during the wave",
       "rewardDe": "Nachladebonus im Hof während der Welle",
-      "repeatable": false
+      "repeatable": false,
+      "respawnLocation": [
+        1400.0,
+        1400.0,
+        200.0
+      ],
+      "respawnYaw": 180.0
     },
     {
       "id": "h7_great_wave",
@@ -1400,6 +1445,11 @@
               "type": "resume_wave",
               "target": "great_wave",
               "intValue": 2
+            },
+            {
+              "type": "grant_item",
+              "target": "patience",
+              "intValue": 7
             }
           ],
           "targetKind": "point",
@@ -1424,7 +1474,8 @@
           "firstKillDialogTrigger": "Dialog.H7.PatienceFirstSalvo",
           "requiredCount": 1,
           "targetKind": "point",
-          "mapLayer": "outside"
+          "mapLayer": "outside",
+          "firstKillRequiredWeaponId": "patience"
         },
         {
           "id": "h7_bring_calder_rifle",
@@ -1477,7 +1528,13 @@
       "summaryDe": "Bewegung! Baumgrenze! Die ganze Baumgrenze!",
       "rewardEn": "Patience",
       "rewardDe": "Patience",
-      "repeatable": false
+      "repeatable": false,
+      "respawnLocation": [
+        1400.0,
+        1400.0,
+        200.0
+      ],
+      "respawnYaw": -90.0
     },
     {
       "id": "h8_down_into_nest",
@@ -1789,6 +1846,10 @@
             {
               "type": "trigger_dialog",
               "target": "Dialog.H8.BossDead"
+            },
+            {
+              "type": "trigger_event",
+              "target": "aufzug_freigeben"
             }
           ],
           "targetKind": "point",
@@ -1805,7 +1866,13 @@
       "summaryDe": "Dann wohnt es da unten. Ersatz, du gehst vor. Wir sind direkt hinter dir.",
       "rewardEn": "Post Relief secured",
       "rewardDe": "Post Relief gesichert",
-      "repeatable": false
+      "repeatable": false,
+      "respawnLocation": [
+        -6200.0,
+        0.0,
+        -180.0
+      ],
+      "respawnYaw": 0.0
     },
     {
       "id": "h9_report",
@@ -1892,7 +1959,13 @@
       "summaryDe": "Gewehr ist in Ordnung. Du taugst.",
       "rewardEn": "A place at Post Relief",
       "rewardDe": "Ein Platz auf Post Relief",
-      "repeatable": false
+      "repeatable": false,
+      "respawnLocation": [
+        1400.0,
+        1400.0,
+        200.0
+      ],
+      "respawnYaw": 0.0
     }
   ],
   "groups": [

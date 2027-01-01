@@ -65,6 +65,10 @@ struct FOutpostDialogActiveSubtitle
 /** Pure, unit-testable dialog timing, priority, cooldown and subtitle rules. */
 namespace OutpostDialogRules
 {
+	inline constexpr int32 PriorityCallout = 20;
+	inline constexpr int32 PriorityQuest = 80;
+	inline constexpr int32 PriorityCritical = 100;
+
 	/** Parses dialog.json from disk into OutFile without touching Engine subsystems. */
 	bool ParseDialogFile(const FString& FilePath, FOutpostDialogFile& OutFile, FString* OutError = nullptr);
 
@@ -125,6 +129,7 @@ private:
 };
 
 DECLARE_MULTICAST_DELEGATE_TwoParams(FOnOutpostDialogLineFinished, FName /*LineId*/, bool /*bWasSkipped*/);
+DECLARE_MULTICAST_DELEGATE_ThreeParams(FOnOutpostPlayerDialogLineFinished, const FString& /*PlayerKey*/, FName /*LineId*/, bool /*bWasSkipped*/);
 
 /**
  * Non-blocking runtime dialog queue and subtitle controller.
@@ -147,6 +152,24 @@ public:
 	/** Triggers a dialog sequence by GameplayTag string or single line ID. Returns number of lines accepted. */
 	int32 TriggerDialog(const FString& TriggerOrLineId, bool bRadioOverride = false);
 	int32 TriggerDialogByTag(const FGameplayTag& TriggerTag, bool bRadioOverride = false);
+
+	/**
+	 * Per-player dialog trigger: quest/story lines run strictly in PlayerKey's own channel (progress, finish & skip
+	 * isolated per player), while combat callouts remain shared.
+	 */
+	int32 TriggerDialogForPlayer(const FString& PlayerKey, const FString& TriggerOrLineId, bool bRadioOverride = false);
+
+	/** Skips ONLY PlayerKey's currently playing quest line (never skips other players' dialog). */
+	void SkipCurrentLineForPlayer(const FString& PlayerKey);
+
+	/** Returns true when LineId has finished (or been skipped) for PlayerKey specifically. */
+	bool HasLineFinishedForPlayer(const FString& PlayerKey, FName LineId) const;
+
+	/** Returns PlayerKey's active quest subtitle (or shared combat callout if no personal quest line is playing). */
+	bool GetCurrentSubtitleForPlayer(const FString& PlayerKey, FOutpostDialogActiveSubtitle& OutSubtitle) const;
+
+	/** Fired when a line finishes naturally or is skipped on a specific player channel. */
+	FOnOutpostPlayerDialogLineFinished& OnPlayerLineFinished() { return PlayerLineFinishedEvent; }
 
 	/** Applies a server-replicated dialog broadcast on clients (discards expired lines for late joiners). */
 	void ApplyReplicatedDialog(
@@ -193,17 +216,29 @@ private:
 		bool bRadioOverride = false;
 	};
 
+	struct FPlayerDialogChannel
+	{
+		FOutpostDialogActiveSubtitle ActiveSubtitle;
+		TArray<FQueuedLine> PendingQueue;
+		TMap<FName, double> LastPlayedTimeByLine;
+		TArray<FName> PlayedHistory;
+		TSet<FName> FinishedHistory;
+	};
+
 	void StartLine(const FOutpostDialogLineDef& Line, bool bRadioOverride, bool bBroadcastToQuestState);
+	void StartLineForPlayer(const FString& PlayerKey, FPlayerDialogChannel& Channel, const FOutpostDialogLineDef& Line, bool bRadioOverride);
 	void PlayLineAudioAndComputeDuration(const FOutpostDialogLineDef& Line, float& OutDurationSeconds, bool& bOutHasAudio) const;
 	double NowSeconds() const;
 
 	FOutpostDialogActiveSubtitle ActiveSubtitle;
 	TArray<FQueuedLine> PendingQueue;
 	TMap<FName, double> LastPlayedTimeByLine;
+	TMap<FString, FPlayerDialogChannel> PlayerChannels;
 	double LastCalloutTime = -1000.0;
 	uint32 NextSerial = 1;
 	uint32 LastAppliedReplicatedSerial = 0;
 	TArray<FName> PlayedHistory;
 	TSet<FName> FinishedHistory;
 	FOnOutpostDialogLineFinished LineFinishedEvent;
+	FOnOutpostPlayerDialogLineFinished PlayerLineFinishedEvent;
 };

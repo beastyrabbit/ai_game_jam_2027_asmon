@@ -532,6 +532,172 @@ int32 UOutpostDialogSubsystem::TriggerDialog(const FString& TriggerOrLineId, boo
 	return Accepted;
 }
 
+int32 UOutpostDialogSubsystem::TriggerDialogForPlayer(const FString& PlayerKey, const FString& TriggerOrLineId, bool bRadioOverride)
+{
+	if (PlayerKey.IsEmpty())
+	{
+		return TriggerDialog(TriggerOrLineId, bRadioOverride);
+	}
+	const UOutpostDialogData* Data = UOutpostDialogData::Find(this);
+	if (!Data || !Data->IsLoaded())
+	{
+		return 0;
+	}
+	TArray<const FOutpostDialogLineDef*> Lines;
+	Data->FindLinesByTrigger(TriggerOrLineId, Lines);
+	if (Lines.IsEmpty())
+	{
+		UE_LOG(LogTemp, Warning, TEXT("outpost.Dialog: unknown trigger or line id '%s'"), *TriggerOrLineId);
+		return 0;
+	}
+
+	const FOutpostDialogLineDef& First = *Lines[0];
+	// Combat callouts stay shared across players, unless this player is currently in a quest line.
+	if (First.bCallout)
+	{
+		if (const FPlayerDialogChannel* Existing = PlayerChannels.Find(PlayerKey); Existing && Existing->ActiveSubtitle.IsActive() && !Existing->ActiveSubtitle.bCallout)
+		{
+			return 0;
+		}
+		return TriggerDialog(TriggerOrLineId, bRadioOverride);
+	}
+
+	FPlayerDialogChannel& Channel = PlayerChannels.FindOrAdd(PlayerKey);
+	const double Now = NowSeconds();
+	const double GlobalCalloutCooldown = static_cast<double>(Data->File().CalloutGlobalCooldownSeconds);
+	const double* LastFirstPtr = Channel.LastPlayedTimeByLine.Find(First.Id);
+	const double LastFirstTime = LastFirstPtr ? *LastFirstPtr : -1000.0;
+
+	if (!OutpostDialogRules::CanAcceptLine(
+		First,
+		Channel.ActiveSubtitle.IsActive(),
+		Channel.ActiveSubtitle.Priority,
+		Channel.ActiveSubtitle.bCallout,
+		Now,
+		LastCalloutTime,
+		GlobalCalloutCooldown,
+		LastFirstTime))
+	{
+		return 0;
+	}
+
+	int32 Accepted = 0;
+	for (const FOutpostDialogLineDef* Line : Lines)
+	{
+		if (!Line)
+		{
+			continue;
+		}
+		if (!Channel.ActiveSubtitle.IsActive() && Channel.PendingQueue.IsEmpty())
+		{
+			StartLineForPlayer(PlayerKey, Channel, *Line, bRadioOverride);
+		}
+		else
+		{
+			Channel.PendingQueue.Add({ *Line, bRadioOverride });
+		}
+		Accepted++;
+	}
+	return Accepted;
+}
+
+void UOutpostDialogSubsystem::StartLineForPlayer(const FString& PlayerKey, FPlayerDialogChannel& Channel, const FOutpostDialogLineDef& Line, bool bRadioOverride)
+{
+	float DurationSeconds = 2.f;
+	bool bHasAudio = false;
+	PlayLineAudioAndComputeDuration(Line, DurationSeconds, bHasAudio);
+
+	const double Now = NowSeconds();
+	Channel.LastPlayedTimeByLine.Add(Line.Id, Now);
+
+	Channel.ActiveSubtitle.LineId = Line.Id;
+	Channel.ActiveSubtitle.Speaker = Line.Speaker;
+	Channel.ActiveSubtitle.TextEn = Line.TextEn;
+	Channel.ActiveSubtitle.TextDe = Line.TextDe;
+	Channel.ActiveSubtitle.Priority = Line.Priority;
+	Channel.ActiveSubtitle.bRadio = Line.bRadio || bRadioOverride;
+	Channel.ActiveSubtitle.bCallout = Line.bCallout;
+	Channel.ActiveSubtitle.bHasAudio = bHasAudio;
+	Channel.ActiveSubtitle.DurationSeconds = DurationSeconds;
+	Channel.ActiveSubtitle.RemainingSeconds = DurationSeconds;
+	Channel.ActiveSubtitle.Serial = NextSerial++;
+
+	Channel.PlayedHistory.Add(Line.Id);
+	PlayedHistory.Add(Line.Id);
+
+	UE_LOG(LogTemp, Display, TEXT("outpost.Dialog [%s][%s] %s%s: %s (%.1fs%s)"),
+		*PlayerKey,
+		*Line.Id.ToString(),
+		*Line.Speaker,
+		Channel.ActiveSubtitle.bRadio ? TEXT(" [Radio]") : TEXT(""),
+		*Line.TextEn,
+		DurationSeconds,
+		bHasAudio ? TEXT(", audio") : TEXT(", text-timed"));
+
+	if (UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this))
+	{
+		QuestSys->BroadcastDialogLineForPlayer(PlayerKey, Channel.ActiveSubtitle);
+	}
+}
+
+void UOutpostDialogSubsystem::SkipCurrentLineForPlayer(const FString& PlayerKey)
+{
+	if (PlayerKey.IsEmpty())
+	{
+		SkipCurrentLine();
+		return;
+	}
+	FPlayerDialogChannel* Channel = PlayerChannels.Find(PlayerKey);
+	if (!Channel || !Channel->ActiveSubtitle.IsActive())
+	{
+		return;
+	}
+	const FName FinishedId = Channel->ActiveSubtitle.LineId;
+	Channel->ActiveSubtitle.RemainingSeconds = 0.f;
+	Channel->ActiveSubtitle.LineId = NAME_None;
+	if (!FinishedId.IsNone())
+	{
+		Channel->FinishedHistory.Add(FinishedId);
+		FinishedHistory.Add(FinishedId);
+		PlayerLineFinishedEvent.Broadcast(PlayerKey, FinishedId, true);
+		LineFinishedEvent.Broadcast(FinishedId, true);
+	}
+	if (!Channel->PendingQueue.IsEmpty())
+	{
+		const FQueuedLine Next = Channel->PendingQueue[0];
+		Channel->PendingQueue.RemoveAt(0);
+		StartLineForPlayer(PlayerKey, *Channel, Next.Line, Next.bRadioOverride);
+	}
+	else if (UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this))
+	{
+		QuestSys->BroadcastDialogLineForPlayer(PlayerKey, Channel->ActiveSubtitle);
+	}
+}
+
+bool UOutpostDialogSubsystem::HasLineFinishedForPlayer(const FString& PlayerKey, FName LineId) const
+{
+	if (LineId.IsNone())
+	{
+		return false;
+	}
+	if (const FPlayerDialogChannel* Channel = PlayerChannels.Find(PlayerKey))
+	{
+		return Channel->FinishedHistory.Contains(LineId);
+	}
+	return false;
+}
+
+bool UOutpostDialogSubsystem::GetCurrentSubtitleForPlayer(const FString& PlayerKey, FOutpostDialogActiveSubtitle& OutSubtitle) const
+{
+	if (const FPlayerDialogChannel* Channel = PlayerChannels.Find(PlayerKey); Channel && Channel->ActiveSubtitle.IsActive())
+	{
+		OutSubtitle = Channel->ActiveSubtitle;
+		return true;
+	}
+	// Fall back to shared combat callout / default channel when no personal quest line is playing.
+	return GetCurrentSubtitle(OutSubtitle);
+}
+
 void UOutpostDialogSubsystem::PlayLineAudioAndComputeDuration(const FOutpostDialogLineDef& Line, float& OutDurationSeconds, bool& bOutHasAudio) const
 {
 	bOutHasAudio = false;
@@ -692,6 +858,7 @@ void UOutpostDialogSubsystem::ResetDialogState()
 	ActiveSubtitle = FOutpostDialogActiveSubtitle();
 	PendingQueue.Reset();
 	LastPlayedTimeByLine.Reset();
+	PlayerChannels.Reset();
 	LastCalloutTime = -1000.0;
 	LastAppliedReplicatedSerial = 0;
 	PlayedHistory.Reset();
@@ -700,49 +867,100 @@ void UOutpostDialogSubsystem::ResetDialogState()
 
 bool UOutpostDialogSubsystem::GetCurrentSubtitle(FOutpostDialogActiveSubtitle& OutSubtitle) const
 {
-	if (!ActiveSubtitle.IsActive())
+	if (ActiveSubtitle.IsActive())
 	{
-		return false;
+		OutSubtitle = ActiveSubtitle;
+		return true;
 	}
-	OutSubtitle = ActiveSubtitle;
-	return true;
+	for (const TPair<FString, FPlayerDialogChannel>& Pair : PlayerChannels)
+	{
+		if (Pair.Value.ActiveSubtitle.IsActive())
+		{
+			OutSubtitle = Pair.Value.ActiveSubtitle;
+			return true;
+		}
+	}
+	return false;
 }
 
 FString UOutpostDialogSubsystem::GetActiveSubtitleFormatted() const
 {
-	if (!ActiveSubtitle.IsActive())
+	FOutpostDialogActiveSubtitle Cur;
+	if (!GetCurrentSubtitle(Cur))
 	{
 		return FString();
 	}
-	const FString Text = OutpostDialogRules::SelectLocalizedText(ActiveSubtitle.TextEn, ActiveSubtitle.TextDe, GetActiveLanguageCode());
+	const FString Text = OutpostDialogRules::SelectLocalizedText(Cur.TextEn, Cur.TextDe, GetActiveLanguageCode());
 	return FString::Printf(TEXT("%s%s: %s"),
-		*ActiveSubtitle.Speaker,
-		ActiveSubtitle.bRadio ? TEXT(" (Radio)") : TEXT(""),
+		*Cur.Speaker,
+		Cur.bRadio ? TEXT(" (Radio)") : TEXT(""),
 		*Text);
 }
 
 void UOutpostDialogSubsystem::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
-	if (!ActiveSubtitle.IsActive())
+	const float Dt = FMath::Max(0.f, DeltaTime);
+
+	if (ActiveSubtitle.IsActive())
 	{
-		return;
-	}
-	ActiveSubtitle.RemainingSeconds = FMath::Max(0.f, ActiveSubtitle.RemainingSeconds - FMath::Max(0.f, DeltaTime));
-	if (ActiveSubtitle.RemainingSeconds <= 0.f)
-	{
-		const FName FinishedId = ActiveSubtitle.LineId;
-		ActiveSubtitle.LineId = NAME_None;
-		if (!FinishedId.IsNone())
+		ActiveSubtitle.RemainingSeconds = FMath::Max(0.f, ActiveSubtitle.RemainingSeconds - Dt);
+		if (ActiveSubtitle.RemainingSeconds <= 0.f)
 		{
-			FinishedHistory.Add(FinishedId);
-			LineFinishedEvent.Broadcast(FinishedId, false);
+			const FName FinishedId = ActiveSubtitle.LineId;
+			ActiveSubtitle.LineId = NAME_None;
+			if (!FinishedId.IsNone())
+			{
+				FinishedHistory.Add(FinishedId);
+				LineFinishedEvent.Broadcast(FinishedId, false);
+			}
+			if (!PendingQueue.IsEmpty())
+			{
+				const FQueuedLine Next = PendingQueue[0];
+				PendingQueue.RemoveAt(0);
+				StartLine(Next.Line, Next.bRadioOverride, true);
+			}
 		}
-		if (!PendingQueue.IsEmpty())
+	}
+
+	// Tick every per-player quest dialog channel independently (collect keys first to stay safe against callback mutations).
+	TArray<FString> ChannelKeys;
+	PlayerChannels.GetKeys(ChannelKeys);
+	for (const FString& Key : ChannelKeys)
+	{
+		FPlayerDialogChannel* Channel = PlayerChannels.Find(Key);
+		if (!Channel || !Channel->ActiveSubtitle.IsActive())
 		{
-			const FQueuedLine Next = PendingQueue[0];
-			PendingQueue.RemoveAt(0);
-			StartLine(Next.Line, Next.bRadioOverride, true);
+			continue;
+		}
+		Channel->ActiveSubtitle.RemainingSeconds = FMath::Max(0.f, Channel->ActiveSubtitle.RemainingSeconds - Dt);
+		if (Channel->ActiveSubtitle.RemainingSeconds <= 0.f)
+		{
+			const FName FinishedId = Channel->ActiveSubtitle.LineId;
+			Channel->ActiveSubtitle.LineId = NAME_None;
+			if (!FinishedId.IsNone())
+			{
+				Channel->FinishedHistory.Add(FinishedId);
+				FinishedHistory.Add(FinishedId);
+				PlayerLineFinishedEvent.Broadcast(Key, FinishedId, false);
+				LineFinishedEvent.Broadcast(FinishedId, false);
+			}
+			// Re-lookup channel pointer in case a listener mutated PlayerChannels.
+			Channel = PlayerChannels.Find(Key);
+			if (!Channel)
+			{
+				continue;
+			}
+			if (!Channel->PendingQueue.IsEmpty())
+			{
+				const FQueuedLine Next = Channel->PendingQueue[0];
+				Channel->PendingQueue.RemoveAt(0);
+				StartLineForPlayer(Key, *Channel, Next.Line, Next.bRadioOverride);
+			}
+			else if (UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this))
+			{
+				QuestSys->BroadcastDialogLineForPlayer(Key, Channel->ActiveSubtitle);
+			}
 		}
 	}
 }

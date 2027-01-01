@@ -1,7 +1,7 @@
 # Übergabe Auftrag Q1: Quest- und Dialogsystem
 
 **Status:** Geschrieben, nicht kompiliert (kein Zugriff auf den Bau-PC).  
-**Branch:** `jam/quests` (enthält Stand von `origin/jam/spiel` bis Commit `f630d16`: `OutpostScene`, `OutpostGate`, `OutpostEvents`, `OutpostSave` inkl. `OnBeforeSave()`, `OutpostSession`, `OutpostInventory`).  
+**Branch:** `jam/quests` (enthält Stand von `origin/jam/spiel` bis Commit `a066f78`: `OutpostScene`, `OutpostGate`, `OutpostEvents`, `OutpostSave` inkl. `OnBeforeSave()`, `OutpostSession`, `OutpostInventory`, `OutpostLift`, Menüs, `OutpostInputRouter` und `OutpostCharacter`-Anschlüsse).  
 **Hinweis zu `t3_thread_send`:** Die Umgebung von Main war von hier aus nicht verlinkt, daher liegt der vollständige Bericht zusätzlich hier.
 
 ## 6. Gegenprüfung Q1 (`gpt-6.3-astra`, Commit `95c9ccb`) — Status je Fund
@@ -92,6 +92,47 @@ Grundlage: `_bmad-output/interface/questbuch/vorschau.html`, `interface/entschei
 3. **Skalierte Bosse & Boss-Schaden in `OutpostCharacter.cpp`:**
    - `OutpostCharacter.cpp:557` (`ServerShoot_Implementation`): `const float Slack = 250.f * Enemy->GetEffectiveScale();` statt `Enemy->Def().Scale` (sonst lehnt der Server gültige Treffer auf Porter 1,9x / Brutmutter 2,6x ab).
    - `OutpostCharacter.cpp:663–669` (`ServerBitten_Implementation`): `Enemy->GetEffectiveAttackDamage()` und `Enemy->GetEffectiveAttackRange()` statt `Enemy->Def().AttackDamage` / `Def().AttackRange`.
+
+## 9. Zweite Gegenprüfung (`6d45e0e`) + Zusammenführung mit `origin/jam/spiel` (`a066f78`)
+
+`origin/jam/spiel` bis `a066f78` (Menüs, `OutpostInputRouter`, `OutpostCharacter::SetPatienceUnlocked` / `SetReloadSpeedMultiplier`) wurde vollständig übernommen (`63904f6`), doppelte Standard-Getter `GetEffectiveAttackDamage`/`GetEffectiveAttackRange` in `OutpostEnemy.h` zugunsten unserer Override-Fassung entfernt.
+
+### 9.1 Anschluss an `a066f78`
+1. **Taste `E` über `OutpostInputRouter`:** `UOutpostQuestControllerComponent` bindet jetzt `FName("Use")` (`E` / Controller `X`-Halten) über `UOutpostInputRouter::Get(this)->BindActionPressed(...)` (`BeginPlay`/`EndPlay` sauber an-/abgemeldet); direkte E-/Gamepad-Bindung ist abgeschaltet (`bDirectInputBindingEnabled = false`).
+2. **Patience & Nachladebonus live + beim Laden gesetzt:** `UOutpostQuestSubsystem::SyncCharacterQuestBuffs()` ruft bei Tag-Vergabe, beim Laden (`ReapplyWorldStateForProgress` / `ImportPlayerQuestSave`), bei Wellenstart/-ende und im Server-Tick direkt `Char->SetPatienceUnlocked(...)` (aus `Player.Weapon.Patience`) sowie `Char->SetReloadSpeedMultiplier(1.25f / 1.0f)` (aus `Outpost.Buff.SpeakersMusic` während aktiver Welle) auf. Zusätzlich vergibt `h7_take_patience` über das generische Effektfeld `grant_item` das echte Item `"patience"` ins Inventar.
+
+### 9.2 Status je Fund der zweiten Gegenprüfung (1–16 & Tests)
+
+| Nr. | Status | Umsetzung / Begründung |
+| --- | --- | --- |
+| **1 (Kritisch)** | **behoben** | `AOutpostGameState::SyncArena()` ruft direkt nach `AOutpostGate::SpawnAllGates()` nun `UOutpostQuestSubsystem::OnArenaGatesReady()` auf. Vorher angeforderte Welt-Wiederherstellungen werden in `ReapplyWorldStateForProgress()` zurückgestellt und exakt einmal nach dem Arena-/Tor-Aufbau angewendet (inkl. Sicherheits-Fallback im ersten Server-Tick). |
+| **2 (Kritisch)** | **behoben** | Ausstehendes (`EndingPending:<Id>:<WaitLine>`) und erreichtes Ende (`EndingReached:<Id>`) werden getrennt im Spielstand (`Flags` + `FOutpostPlayerQuestSaveData`) gespeichert. Beim Laden mit ausstehendem Ende startet `ReapplyWorldStateForProgress()` den Schlussdialog (`TalkTo`-Trigger der Ende-Quest) für diesen Spieler neu; bereits erreichtes Ende aktiviert sofort ohne erneutes Warten. |
+| **3 (Kritisch)** | **behoben** | `resume_wave` wird nicht mehr global in `ExecutedWorldEffectKeys` verbraucht, sondern gilt über `ActiveWave.bResumedInAttempt` genau einmal je wartendem Wellenversuch (und startet für späte Spieler bei inaktiver Welle sauber neu). |
+| **4 (Kritisch)** | **behoben** | Compile-Fehler in `OutpostQuestTests.cpp:233, 238` behoben: `OutpostDialogRules::PriorityQuest` (`int32 = 80`) statt nicht existierendem `EOutpostDialogPriority::Quest`. |
+| **5 (Kritisch)** | **behoben (Schnittstelle für Menü I5)** | Pro Spieler werden `PlaytimeSeconds` (persistiert in `Counters["PlaytimeSec"]`), `bCampaignEnded`, `EndingId`, `EndingTitleEn`/`De`, `CompletedQuestCount` und `TotalQuestCount` in `FOutpostReplicatedQuestSummary` repliziert und vollständig über `UOutpostQuestSubsystem::GetPlayerEndingInfo(PlayerKey, FOutpostPlayerEndingInfo& OutInfo)` geliefert. |
+| **6 (Hoch)** | **behoben** | Neues einmaliges Welt-Ereignis `aufzug_freigeben` in `h8_kill_brood_mother.onComplete` (`quests.json`) ruft `AOutpostLift::TriggerBroodmotherDead(World, 0)` (und `ActivateAfterBossDead()` auf allen Instanz-Aufzügen) auf und wird beim Laden über `ReapplyWorldStateForProgress` wiederhergestellt. `OutpostLift.*` unberührt. |
+| **7 (Hoch)** | **behoben** | `AOutpostEnemy::AcknowledgeStuckRescue()` quittiert den Hängerzähler (`StuckResetCount = 0`, `WaveRescueAttempts++`), sodass nicht mehr jeden Tick zurückgesetzt wird. Nach **3 erfolglosen Rettungen** entfernt `SilentDespawnStuckWaveEnemy()` den Gegner still (zählt für die Welle als erledigt, gibt keine Seele/Beute/Abschuss). |
+| **8 (Hoch)** | **behoben** | Feste Graybox-Gegner in `OutpostGameMode::TickGrayboxEnemies` im Kern per CVar `outpost.GrayboxAmbientEnemies` (Standard `0`) abgeschaltet, solange `UOutpostQuestSubsystem` aktiv ist. `FindFreeSpawnPoint()` sucht NavMesh-projizierte, überlappungsfreie Punkte außerhalb der Deckung und bevorzugt Punkte ohne direkte Sichtlinie zu lebenden Spielern. |
+| **9 (Hoch)** | **behoben** | `CollectEligiblePartyMembers()` beschränkt `AddPlayerTag`, `GrantItem` und `ShowEnding` streng auf Gruppenmitglieder mit passender aktiver/erledigter Quest. Bei Gruppe `0` (Solo) zählen fremde Abschüsse nicht mehr (nur eigene Treffer oder gemeinsame 1-Ziel-Bossbegegnungen). Der Wipe-Check in `TickWave` zählt ausschließlich echte Wellenteilnehmer (Gebiet oder aktives Wellenziel). |
+| **10 (Hoch)** | **behoben** | `UOutpostDialogSubsystem` führt eigene Kanäle je Spieler (`PlayerChannels`: Verlauf, Warteschlange, Abschluss, Überspringen, repliziert in `FOutpostReplicatedQuestSummary::ActiveDialog`). `ServerSkipDialog` ruft `SkipCurrentLineForPlayer(PlayerKey)` auf — niemand kann mehr Dialoge anderer überspringen. Kurze Kampfrufe (`bCallout`) bleiben gemeinsam. |
+| **11 (Hoch)** | **behoben (Übergabe an `OutpostCharacter::Respawn`)** | Jede Quest in `quests.json` definiert `respawnLocation` + `respawnYaw` (Soft Landing, Nordtor, Schrein, Nest-Schleuse; nach Brutmutter greift `AOutpostLift::ResolvePostBossSafeSpawn`). Neue Abfrage `UOutpostQuestSubsystem::ResolveSafeRespawnTransformForCharacter(this, OutTransform)` steht bereit — **Programmierung** ruft sie in `OutpostCharacter.cpp` (`Respawn()`, ~3 Zeilen) statt hart `(0,0,100)` auf. |
+| **12 (Hoch)** | **behoben** | `AOutpostEnemy` merkt sich die Tötungswaffe (`GetLastKillingWeaponDefId()` aus `WeaponInstanceId`/Inventar/Patience-Flag). `h7_hold_south_wall` verlangt `firstKillRequiredWeaponId: "patience"`, sodass `H7-09` nur noch bei Patience-Abschüssen auslöst. |
+| **13 (Mittel)** | **behoben** | `CanonicalizeEntryId()` bildet H2b-Einzelquests auf ihre Gruppe `h2b_outpost_repairs` ab; `ActiveQuestCount` zählt eindeutige Questbuch-Einträge (H2b = 1). Ein explizites Flag `Track:Saved` speichert auch eine absichtlich leere Verfolgung, die beim Laden leer bleibt. |
+| **14 (Mittel)** | **behoben** | `npcs.json`: Hobday erhält eigene Arbeitsplätze (`Uhrturm_Archiv`, `Lager_Nord`), teilt `"Karte"` nicht mehr mit Garrity. `OutpostNpc.cpp`: exponentieller Backoff (`bLastPathFailed` / `ConsecutivePathFailures`) verhindert synchrone Pfadsuche in jedem Tick; `HasLineOfSightToEnemy()` (`ECC_Visibility`) wird bereits bei Zielwahl und vor jedem Schuss geprüft. |
+| **15 (Mittel)** | **behoben** | Datengetriebene `questPositions` in `npcs.json` + `OutpostNpc.*` (`SyncQuestPositionedNpcs`): Garrity steht sichtbar am Nordtor (H1/H2), am Schrein (H7) und auf dem Dach (H9), ohne die Ruine-Regel für normale Arbeiter zu verletzen. |
+| **16 (Mittel)** | **behoben** | `h2b_gun_defend` hat eigene `encounterSpawns` und `ReapplyWorldStateForProgress`/`TickEncounterRespawns` bauen auch aktive `SurviveTime`-Verteidiger nach dem Laden neu auf. Wipe-Check in `TickWave` läuft jetzt auch in Warn- und Pause-Phase. Übersprungene Zeilen betreffen dank Spielerkanälen nur den jeweiligen Spieler. |
+| **Tests** | **behoben** | Alle Zielreihenfolgen korrigiert (H2: 2 Schritte bis Porter, H7: 2 Schritte bis Stage 2, H8: 2 Schritte bis Brutmutter), echte Weltzeit-Ticks in `Outpost.Dialog.RulesAndSubtitles`, Live-Deckel-Prüfung (`<= 36`) bei 40 Spielern, echter Kalt-Neuladen-Test in neuer Welt, und neuer Haupttest **`Outpost.Quest.SaveAndFreshReloadEveryStep`** (kompletter Durchlauf H1 bis H9 mit Speichern + Zerstören + frischer Welt nach **jedem einzelnen Ziel**, inkl. Kalt-Neustart während ausstehendem H9-Schlussdialog). |
+
+### 9.3 Kurze Übergaben aus dieser Runde
+- **Menüs (Auftrag I5 — Sichtbares Ende):** `UOutpostQuestSubsystem::GetPlayerEndingInfo(PlayerKey, OutInfo)` oder repliziert `AOutpostQuestState::FindPlayerSummary(PlayerKey)` (`bCampaignEnded`, `EndingId`, `EndingTitleEn`/`De`, `PlaytimeSeconds`, `CompletedQuestCount`, `TotalQuestCount`). Persönliche Untertitel je Spieler stehen in `Summary->ActiveDialog` (zusätzlich zum gemeinsamen Kampfruf-Kanal in `AOutpostQuestState::GetDialogState()`).
+- **Programmierung (`OutpostCharacter::Respawn`):** Vor dem festen `(0,0,100)`-Rückfall abfragen:
+  ```cpp
+  FTransform SafeRespawn;
+  if (const UOutpostQuestSubsystem* QS = UOutpostQuestSubsystem::Find(this); QS && QS->ResolveSafeRespawnTransformForCharacter(this, SafeRespawn))
+  {
+      SetActorLocationAndRotation(SafeRespawn.GetLocation(), SafeRespawn.GetRotation().Rotator(), false, nullptr, ETeleportType::TeleportPhysics);
+  }
+  ```
 
 ## 5. Anbindung an `OutpostSave.*` (Commit `7ca93e4`) & Waffenseele
 

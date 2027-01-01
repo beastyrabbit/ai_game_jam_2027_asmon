@@ -54,6 +54,10 @@ public:
 	void SetWaveGoal(const FVector& InWaveGoal) { WaveGoal = InWaveGoal; bHasWaveGoal = true; }
 	void ApplyStatOverrides(float InHealth, float InScale, float InSpeed, float InAttackDamage, float InAttackRange);
 	void RecordDamageContributor(AOutpostCharacter* Contributor);
+	/** Acknowledges a wave stuck rescue (resets stuck counter and tracks rescue attempts). */
+	void AcknowledgeStuckRescue();
+	/** Silently removes a permanently stuck wave enemy (counts as cleared for the wave, grants no soul/loot/kill). */
+	void SilentDespawnStuckWaveEnemy();
 	/** Returns true when this hit killed it. Only accepted damage on non-invulnerable enemies counts for combat/soul/loot. */
 	bool ApplyHit(int32 Part, float Damage, const FVector& Direction, float Knockback, APawn* Attacker = nullptr, int64 WeaponInstanceId = 0);
 	/** Server: hit dealt by a friendly patrol NPC (never steals quest/soul credit if no player contributed). */
@@ -98,6 +102,8 @@ public:
 	EOutpostEnemyBrainState GetBrainState() const { return BrainState; }
 	const AOutpostCharacter* GetClaimedTarget() const { return ClaimedTarget.Get(); }
 	int32 GetStuckResetCount() const { return StuckResetCount; }
+	int32 GetWaveRescueAttempts() const { return WaveRescueAttempts; }
+	FName GetLastKillingWeaponDefId() const { return LastKillingWeaponDefId; }
 	bool HasAttackLineOfSight(const AOutpostCharacter* Target) const;
 	const FOutpostEnemyDef& Def() const;
 	int32 FindPart(const UPrimitiveComponent* Component) const;
@@ -239,9 +245,11 @@ private:
 	double LastProgressTime = -1.0;
 	int32 ConsecutiveStuckResets = 0;
 	int32 StuckResetCount = 0;
+	int32 WaveRescueAttempts = 0;
 
 	// Quest & wave hooks (server-authoritative)
 	FName QuestEnemyTag = NAME_None;
+	FName LastKillingWeaponDefId = NAME_None;
 	int32 SoulValue = 0;
 	bool bLastHitByNpc = false;
 	bool bHasWaveGoal = false;
