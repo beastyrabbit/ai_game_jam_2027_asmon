@@ -62,9 +62,9 @@ Stand 2027-01-01 19:42 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Unreal-Funktionen nutzen | `technik/unreal-funktionen.md`, `technik/unreal-anleitungen.md` | fertig: Entscheidung je Funktion, Lizenzen, elf Aufträge U1 bis U11, Anleitungen aus 37 Videos |
 | Quests und Dialoge programmieren | Branch `jam/quests` | 17 Funde bearbeitet, NPCs und Patrouillen (L1) und Daten für das Questbuch geschrieben, 6d45e0e. **Zweite Gegenprüfung läuft: Ist die Demo allein durchspielbar?** |
 | Grok testen | Branch `jam/grok-test`, Commit a250b9c, Bericht `grok-test/README.md` | **fertig.** Code gegenlesen: brauchbar, zwei echte Funde, eine falsche Erstlesart. Monsterbilder: gute Stimmung, aber andere Ansichten derselben Figur stimmen nicht. 3D: deutlich schlechter als unser Stand. Einsatz nur als zusätzlicher Gegenleser, höchstens für erste Ideen zu Monstern. Der Branch wird nicht übernommen |
-| Bau und Test | Branch `jam/bau` | Schießraum 7361612 gepackt und getestet. Materialien im Import korrigiert, b257aea, **voller Import der echten Welt läuft**. Danach Bilder aus dem Spiel und Packversuch mit den Rüstungen |
+| Bau und Test | Branch `jam/bau` | **Ganze alte Welt, Pflanzen und Läufer sind in Unreal importiert**, 2dee914. Zu klären: Texturgrößen im Bericht und Kollision am Räumer. **Jetzt erster Bau des gemeinsamen Stands dae7ff9** mit Shipping und allen Tests. Danach Bilder aus dem Spiel, Rüstungen und das neue Quartier |
 | Menüs programmieren | Branch `jam/menue` | I4b an die neue Inventarlogik angepasst, eca4f88. Jetzt elf Punkte aus der zweiten Prüfung, zuerst die Eingabeklasse für Tasten und Controller, danach I5: Questbuch, Karte, Gebietsname |
-| Programmierung | Branch `jam/spiel` | Speichern zweimal korrigiert, c5c17e1. **Jetzt Zusammenführen mit dem Schießraum 7361612, danach erster Bau des ganzen Stands.** Dann elf Punkte aus der zweiten Prüfung des Inventars, Anschlüsse in OutpostCharacter, Aufzug |
+| Programmierung | Branch `jam/spiel` | **Mit dem Schießraum zusammengeführt, dae7ff9**, wird gebaut. Jetzt elf Punkte aus der zweiten Prüfung des Inventars, dann Anschlüsse in OutpostCharacter, Aufzug |
 | Gegner programmieren | Branch `jam/gegner` | gestartet: Angriffe als Daten, Spucker, Hirte, Schütze, Gruppenverhalten |
 
 ## Nächste Schritte
