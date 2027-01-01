@@ -1,3 +1,23 @@
+# Brutmutter-Sturz: Weltereignis `h8_brood_release` (4 Höhlenring-Stücke)
+
+**Status:** **Geschrieben, nicht kompiliert** (kein Bau-PC in diesem Thread; Bau und Test laufen über den Thread „Bau und Test“). `OutpostQuest.*` und `OutpostCharacter.*` blieben wie vorgegeben vollständig unberührt.
+
+- **Zeitgekoppelter Sturz an `AS_Mater_Drop` (`bosses.json` `ceilingDrop`, Ersatzwerte falls JSON fehlt):**
+  - Rucken `0..0,400 s` (Bild 0..12 @ 30 FPS, bereits besiegt & unverwundbar), **Loslassen & einmaliges `h8_brood_release` bei `0,400 s`**, zeitgekoppelter Sturz bis zum exakten **Aufprall bei `1,933 s`** (Bild 58 — Bild, Aufprall, Ton, Erschütterung und Quest-/Aufzug-Abschluss fallen zusammen!), Clip-Ende `2,400 s` (Bild 72).
+  - Über den neuen immer-relevanten replizierten Welt-Actor `AOutpostBroodReleaseState`:
+    - K1-kompatible Weiterleitung ohne Änderung an `OutpostQuest.*` per C++20-`requires`-Brücke (`QuestSys->TriggerCoreWorldEvent(TEXT("h8_brood_release"), bInstant)` greift automatisch nach dem Merge von `032a489`, bis dahin `DispatchNamedWorldEvent`).
+    - Öffentlicher Multicast-Delegate `AOutpostBroodReleaseState::OnBroodReleaseEvent()` (für `AOutpostScene` / K1). Fehlt der Szenen-Handler oder das Modell, wird eine Warnung (`UE_LOG(LogTemp, Warning, ...)`) protokolliert und der Sturz läuft reibungslos mit den 4 kollisionsfreien Platzhalter-Ringstücken weiter.
+- **Neustart, Laden nach Sieg & Spätbeitritt:**
+  - `ResetBossEncounter()` nimmt `h8_brood_release` über `ResetReleaseOnServer()` zurück (Ring wieder intakt).
+  - `SyncFromQuestProgressOnServer()` erkennt einen geladenen Spielstand mit abgeschlossenem H8 (`HasPlayerDefeatedBroodmother` / `h8_down_into_nest`) und setzt sofort den Endzustand (`bInstant = true`, keine Animation).
+  - Tritt ein zweiter Spieler nach dem Sieg bei, erzwingt `OnRep_ReleaseState()` beim Erstempfang (`!bHasAppliedInitialRep`) automatisch `bInstant = true` (sofort Endzustand).
+- **Keine Kollision, kein Schaden, sanftes Herausschieben aus dem vollen Aufprallbereich:**
+  - Alle 4 Ringstücke (~10 m Höhe) und wegbrechenden Trümmer haben strikt `ECollisionEnabled::NoCollision` und 0 Schaden.
+  - `IsInsideBroodImpactFootprint` + `ComputeBroodLandingSafePushout` nutzt die exakte Aufprall-Ausdehnung aus Daten (`X -3694,6..-1332,0`, `Y 1149,3..2452,4 cm`, mit Sicheln); Spieler darin werden ab dem Rucken (`t = 0`) sanft nach außen geschoben, sodass bis **`1,900 s`** (vor dem Aufprall bei `1,933 s`) alle frei sind — mit 0 Schaden, ohne Einklemmen und mit garantiert freiem Platz hinter allen 3 Deckungsfelsen.
+- **Neuer Test in `OutpostBossTests.cpp`:** `Outpost.Boss.BroodReleaseEventResetReloadAndLateJoin` (Live-Sieg gekoppelt an `0,400 s` / `1,900 s` / `1,933 s`, Deckungsfelsen-Freiraum, 0-Schaden-Herausschieben & `NoCollision`; Boss-Neustart; Laden nach Sieg; Late-Join eines 2. Spielers).
+
+---
+
 # Gegenprüfung von `27d95ce` — A (Blocker), B (Kampfdauer), C (Verhalten)
 
 **Status:** **Geschrieben, nicht kompiliert** (kein Bau-PC in diesem Thread; Bau und Test laufen über den Thread „Bau und Test“).  

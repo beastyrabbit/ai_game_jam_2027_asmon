@@ -1154,9 +1154,9 @@ bool FOutpostBossBroodScalingCeilingFallAndResetTest::RunTest(const FString& Par
 		QuestSys->IsQuestCompletedForPlayer(Key, TEXT("h8_down_into_nest")));
 	TestFalse(TEXT("Lift still LOCKED while still falling (Finding 7)"), Lift->IsBossDead());
 
-	// Step replicated gravity fall until Brood Mother impacts the cave floor.
+	// Step time-coupled AS_Mater_Drop descent until exact impact at 1.933 s (45 * 0.05 = 2.25 s).
 	const float HeightBeforeFall = Brood->GetActorLocation().Z;
-	for (int32 Step = 0; Step < 40 && Brood->IsAlive(); ++Step)
+	for (int32 Step = 0; Step < 45 && Brood->IsAlive(); ++Step)
 	{
 		Boss->StepCeilingFallForTest(0.05f);
 	}
@@ -1609,6 +1609,207 @@ bool FOutpostBossI6bDownedRestartAndDroneIgnoreTest::RunTest(const FString& Para
 		TestEqual(TEXT("ResetAllEngagedBosses resets Porter (1) but skips falling BroodMother (A6)"), GlobalResets, 1);
 		TestFalse(TEXT("Porter disengaged after global reset"), PorterBoss->IsEncounterEngaged());
 		TestTrue(TEXT("Falling BroodMother stays in CeilingFall after global reset (A6)"), BroodBoss->IsFallingToDeath());
+	}
+
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostBossBroodReleaseEventResetReloadLateJoinTest,
+	"Outpost.Boss.BroodReleaseEventResetReloadAndLateJoin",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostBossBroodReleaseEventResetReloadLateJoinTest::RunTest(const FString& Parameters)
+{
+	// 1. Live victory: 0.4 s invulnerable shudder -> h8_brood_release fires ONCE -> ring breaks collision-free ->
+	//    player underneath is gently pushed out with 0 damage -> floor impact completes H8!
+	FOutpostBroodReleaseNetState SavedVictoryNetState;
+	{
+		FBossTestWorld Harness;
+		if (!TestTrue(TEXT("Victory test world created"), Harness.Create()))
+		{
+			return false;
+		}
+		UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(Harness.World);
+		AOutpostLift* Lift = AOutpostLift::SpawnGroupLift(Harness.World, 0);
+		FActorSpawnParameters Params;
+		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		// Place player directly underneath Brood Mother at cave center to verify safe zero-damage pushout!
+		AOutpostCharacter* Player = Harness.World->SpawnActor<AOutpostCharacter>(FVector(-2200.f, 1800.f, -2500.f), FRotator::ZeroRotator, Params);
+		if (!TestNotNull(TEXT("QuestSubsystem available"), QuestSys)
+			|| !TestNotNull(TEXT("Lift spawned"), Lift)
+			|| !TestNotNull(TEXT("Player spawned directly under Brood Mother"), Player))
+		{
+			return false;
+		}
+
+		const FString Key = UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(Player);
+		QuestSys->RegisterOrRestorePlayer(Key, 0);
+		TestTrue(TEXT("Jump to h8_down_into_nest"), QuestSys->JumpToQuest(TEXT("h8_down_into_nest"), Key, false));
+		TestTrue(TEXT("Complete h8_enter_nest"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+		TestTrue(TEXT("Complete h8_reach_cave"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+
+		AOutpostEnemy* Brood = nullptr;
+		for (TActorIterator<AOutpostEnemy> It(Harness.World); It; ++It)
+		{
+			if (It->IsAlive() && It->GetQuestEnemyTag() == FName(TEXT("Enemy.Boss.BroodMother")))
+			{
+				Brood = *It;
+				break;
+			}
+		}
+		UOutpostBossComponent* Boss = Brood ? Brood->GetBossComponent() : nullptr;
+		AOutpostBroodReleaseState* ReleaseState = AOutpostBroodReleaseState::Find(Harness.World);
+		if (!TestNotNull(TEXT("BroodMother spawned"), Boss)
+			|| !TestNotNull(TEXT("AOutpostBroodReleaseState created for cave ring"), ReleaseState))
+		{
+			return false;
+		}
+
+		// Ring starts intact with 4 strictly NoCollision pieces at ~10 m height.
+		TestFalse(TEXT("h8_brood_release starts intact before victory"), ReleaseState->IsReleased());
+		TestEqual(TEXT("Four cave ring pieces built"), ReleaseState->GetRingPieceMeshes().Num(), 4);
+		for (const TObjectPtr<UStaticMeshComponent>& Piece : ReleaseState->GetRingPieceMeshes())
+		{
+			TestTrue(TEXT("Ring piece has NoCollision (Requirement 3)"),
+				Piece && Piece->GetCollisionEnabled() == ECollisionEnabled::NoCollision);
+		}
+
+		int32 DelegateReleaseCalls = 0;
+		int32 DelegateResetCalls = 0;
+		bool bLastDelegateInstant = true;
+		FName LastEventName = NAME_None;
+		const FDelegateHandle Handle = AOutpostBroodReleaseState::OnBroodReleaseEvent().AddLambda(
+			[&](UWorld* W, FName EvName, bool bReleased, bool bInstant)
+			{
+				if (W == Harness.World)
+				{
+					LastEventName = EvName;
+					bLastDelegateInstant = bInstant;
+					if (bReleased) { DelegateReleaseCalls++; } else { DelegateResetCalls++; }
+				}
+			});
+
+		const float HealthBeforeFall = Player->GetHealth();
+		const FOutpostBossDef* BroodDef = Boss->GetBossDef();
+		const FOutpostBossCeilingDropDef DropDef = OutpostBossRules::ResolveCeilingDropTimings(*BroodDef);
+		TestEqual(TEXT("Drop clip name loaded from bosses.json"), DropDef.DropClipName, FString(TEXT("AS_Mater_Drop")));
+		TestTrue(TEXT("Release time loaded as 0.400 s"), FMath::IsNearlyEqual(DropDef.ReleaseSeconds, 0.400f, 0.002f));
+		TestTrue(TEXT("Impact time loaded as 1.933 s"), FMath::IsNearlyEqual(DropDef.ImpactSeconds, 1.933f, 0.002f));
+		TestTrue(TEXT("End time loaded as 2.400 s"), FMath::IsNearlyEqual(DropDef.EndSeconds, 2.400f, 0.002f));
+
+		// Verify all 3 cover-rock shelter pockets sit strictly OUTSIDE the AS_Mater_Drop impact footprint!
+		const FVector CaveOrigin = BroodDef->GetArenaCenter();
+		for (int32 r = 0; r < BroodDef->CoverRocks.Num(); ++r)
+		{
+			const FVector RockPos = BroodDef->CoverRocks[r].ToVector();
+			const FVector Outward = (RockPos - CaveOrigin).GetSafeNormal2D();
+			const FVector BehindRock = RockPos + Outward * (BroodDef->CoverRocks[r].RadiusCm + 145.f);
+			TestFalse(FString::Printf(TEXT("Space behind cover rock %d is clear of AS_Mater_Drop impact footprint"), r),
+				OutpostBossRules::IsInsideBroodImpactFootprint(DropDef, BehindRock, 0.f));
+		}
+
+		Brood->RecordDamageContributor(Player);
+		Brood->ApplyHit(0, Brood->GetMaxHealth() + 500.f, FVector::ForwardVector, 0.f, Player);
+
+		// 1a. During the 0.400 s shudder (0..0.35 s): defeated & invulnerable, NOT released, NOT falling yet, player already nudging gently outward.
+		TestTrue(TEXT("BroodMother immediately invulnerable during 0.4 s shudder (Requirement 1)"), Brood->IsInvulnerable());
+		TestTrue(TEXT("BroodMother in CeilingFall shudder state"), Boss->IsFallingToDeath());
+		const float HangZ = Brood->GetActorLocation().Z;
+		for (int32 s = 0; s < 7; ++s) // 0.35 s < 0.400 s
+		{
+			Boss->StepCeilingFallForTest(0.05f);
+		}
+		TestFalse(TEXT("h8_brood_release has NOT fired before 0.400 s shudder completes"), ReleaseState->IsReleased());
+		TestEqual(TEXT("Delegate not yet fired during shudder"), DelegateReleaseCalls, 0);
+		TestTrue(TEXT("BroodMother stays aloft during shudder"), FMath::IsNearlyEqual(Brood->GetActorLocation().Z, HangZ, 2.f));
+
+		// 1b. Step to 1.90 s (31 more * 0.05 = 1.90 s total): release fired at 0.400 s, player ALREADY clear by 1.9 s, impact NOT yet reached (< 1.933 s)!
+		for (int32 s = 0; s < 31; ++s)
+		{
+			Boss->StepCeilingFallForTest(0.05f);
+		}
+		TestTrue(TEXT("h8_brood_release fired at 0.400 s"), ReleaseState->IsReleased());
+		TestEqual(TEXT("h8_brood_release fired STRICTLY ONCE"), ReleaseState->GetServerTriggerCount(), 1);
+		TestTrue(TEXT("Before 1.933 s impact, BroodMother has not yet completed death"), Brood->IsAlive());
+		TestFalse(TEXT("Player is already gently pushed outside the entire AS_Mater_Drop footprint by 1.90 s"),
+			OutpostBossRules::IsInsideBroodImpactFootprint(DropDef, Player->GetActorLocation(), 0.f));
+		TestTrue(TEXT("Player took ZERO damage while being pushed clear"),
+			FMath::IsNearlyEqual(Player->GetHealth(), HealthBeforeFall, 0.01f));
+
+		// 1c. Step past 1.933 s (1 more 0.05 s step -> 1.95 s >= 1.933 s): impact, sound & quest victory land together!
+		Boss->StepCeilingFallForTest(0.05f);
+		QuestSys->Tick(0.1f);
+
+		TestEqual(TEXT("Delegate fired strictly once with h8_brood_release"), DelegateReleaseCalls, 1);
+		TestEqual(TEXT("Event name is h8_brood_release"), LastEventName, OutpostBossRules::BroodReleaseWorldEventName);
+		TestFalse(TEXT("Live victory triggers animated release (bInstant == false)"), bLastDelegateInstant);
+		TestFalse(TEXT("BroodMother completed death EXACTLY at 1.933 s impact"), Brood->IsAlive());
+		TestTrue(TEXT("Quest H8 completed on impact"), QuestSys->IsQuestCompletedForPlayer(Key, TEXT("h8_down_into_nest")));
+		TestTrue(TEXT("Lift unlocked on impact"), Lift->IsBossDead());
+		TestTrue(TEXT("Player still at full pre-fall HP after impact (Requirement 3)"),
+			FMath::IsNearlyEqual(Player->GetHealth(), HealthBeforeFall, 0.01f));
+		for (const TObjectPtr<UStaticMeshComponent>& Piece : ReleaseState->GetRingPieceMeshes())
+		{
+			TestTrue(TEXT("Broken ring debris keeps NoCollision"),
+				Piece && Piece->GetCollisionEnabled() == ECollisionEnabled::NoCollision);
+		}
+
+		// Snapshot server replicated state for Late-Join check below!
+		SavedVictoryNetState = ReleaseState->GetReleaseState();
+
+		// 2. Boss reset reverts h8_brood_release back to intact state!
+		Boss->ResetBossEncounter();
+		TestFalse(TEXT("ResetBossEncounter reverts h8_brood_release back to intact (Requirement 2)"), ReleaseState->IsReleased());
+		TestEqual(TEXT("Reset broadcast fired cleanly"), DelegateResetCalls, 1);
+		for (const TObjectPtr<UStaticMeshComponent>& Piece : ReleaseState->GetRingPieceMeshes())
+		{
+			TestTrue(TEXT("Ring piece visible & intact again after boss reset"), Piece && Piece->IsVisible());
+		}
+
+		AOutpostBroodReleaseState::OnBroodReleaseEvent().Remove(Handle);
+	}
+
+	// 3. Reload after victory: fresh world with saved completed H8 immediately applies final state (bInstant == true)!
+	{
+		FBossTestWorld ReloadHarness;
+		if (!TestTrue(TEXT("Reload test world created"), ReloadHarness.Create()))
+		{
+			return false;
+		}
+		UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(ReloadHarness.World);
+		const FString SavedKey(TEXT("player_saved_winner"));
+		QuestSys->RegisterOrRestorePlayer(SavedKey, 0);
+		FOutpostPlayerQuestSaveData SaveData;
+		SaveData.PlayerKey = SavedKey;
+		SaveData.CompletedQuests.Add(FName(TEXT("h8_down_into_nest")));
+		TestTrue(TEXT("Import saved quest progress with H8 already completed"), QuestSys->ImportPlayerQuestSave(SaveData, true));
+
+		AOutpostBroodReleaseState* ReloadRelease = AOutpostBroodReleaseState::FindOrSpawn(ReloadHarness.World);
+		if (TestNotNull(TEXT("Release state spawned in reloaded world"), ReloadRelease))
+		{
+			TestTrue(TEXT("SyncFromQuestProgressOnServer recognizes H8 victory on reload"),
+				ReloadRelease->SyncFromQuestProgressOnServer(SavedKey));
+			TestTrue(TEXT("Reload after victory immediately sets h8_brood_release == released (Requirement 2)"),
+				ReloadRelease->IsReleased());
+			TestTrue(TEXT("Reload after victory applies final state instantly without animation (bInstant == true)"),
+				ReloadRelease->WasLastApplyInstant() && !ReloadRelease->IsBreakAnimationPlaying());
+		}
+
+		// 4. Second player joins AFTER victory (Late-Join initial replication):
+		//    even though server's live state had bInstantEndState=false, the late joiner receives bInstant=true!
+		FActorSpawnParameters LateParams;
+		LateParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		AOutpostBroodReleaseState* LateJoinClientView = ReloadHarness.World->SpawnActor<AOutpostBroodReleaseState>(
+			FVector(-2200.f, 1800.f, -1600.f), FRotator::ZeroRotator, LateParams);
+		if (TestNotNull(TEXT("Late-join client replica created"), LateJoinClientView))
+		{
+			TestFalse(TEXT("Live server snapshot had bInstantEndState=false"), SavedVictoryNetState.bInstantEndState);
+			LateJoinClientView->ApplyReplicatedStateForLateJoiner(SavedVictoryNetState);
+			TestTrue(TEXT("Late-joining second player sees h8_brood_release == released"), LateJoinClientView->IsReleased());
+			TestTrue(TEXT("Late-joining second player gets immediate final state without replaying break animation"),
+				LateJoinClientView->WasLastApplyInstant() && !LateJoinClientView->IsBreakAnimationPlaying());
+		}
 	}
 
 	return !HasAnyErrors();

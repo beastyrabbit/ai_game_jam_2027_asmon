@@ -15,6 +15,7 @@
 #include "OutpostCharacter.h"
 #include "OutpostData.h"
 #include "OutpostEnemy.h"
+#include "OutpostQuest.h"
 #include "OutpostShapes.h"
 
 namespace
@@ -24,6 +25,29 @@ namespace
 	const FName BroodHatchlingQuestTag(TEXT("Enemy.Boss.BroodHatchling"));
 	const FName QuestBroodlingsTag(TEXT("Enemy.Boss.Broodlings"));
 	constexpr double DeadHelperCleanupDelaySeconds = 2.5;
+	constexpr float BroodRingBreakAnimSeconds = 1.4f;
+
+	/**
+	 * K1 bridge without editing OutpostQuest.*: uses UOutpostQuestSubsystem::TriggerCoreWorldEvent(Name, bInstant)
+	 * automatically once K1 (jam/quests 032a489) is merged into jam/spiel, and falls back to DispatchNamedWorldEvent until then.
+	 */
+	template <typename TQuestSys>
+	bool TryDispatchK1CoreEvent(TQuestSys* QuestSys, FName EventName, bool bInstant)
+	{
+		if (!QuestSys)
+		{
+			return false;
+		}
+		if constexpr (requires(TQuestSys* Q, FName N, bool B) { Q->TriggerCoreWorldEvent(N, B); })
+		{
+			return QuestSys->TriggerCoreWorldEvent(EventName, bInstant);
+		}
+		else
+		{
+			OutpostQuestRules::DispatchNamedWorldEvent(QuestSys->GetWorld(), EventName, bInstant ? 1 : 0, true);
+			return true;
+		}
+	}
 }
 
 AOutpostBossPropActor::AOutpostBossPropActor()
@@ -32,6 +56,342 @@ AOutpostBossPropActor::AOutpostBossPropActor()
 	bReplicates = false;
 	Root = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
 	SetRootComponent(Root);
+}
+
+// ============================================================================
+// AOutpostBroodReleaseState (h8_brood_release replicated K1-compatible state)
+// ============================================================================
+
+AOutpostBroodReleaseState::AOutpostBroodReleaseState()
+{
+	OutpostShapes::RequireAssets();
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bStartWithTickEnabled = false;
+	bReplicates = true;
+	bAlwaysRelevant = true;
+
+	Root = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+	Root->SetMobility(EComponentMobility::Movable);
+	RootComponent = Root;
+}
+
+void AOutpostBroodReleaseState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+	DOREPLIFETIME(AOutpostBroodReleaseState, ReleaseState);
+}
+
+FOnOutpostBroodReleaseEvent& AOutpostBroodReleaseState::OnBroodReleaseEvent()
+{
+	static FOnOutpostBroodReleaseEvent Delegate;
+	return Delegate;
+}
+
+AOutpostBroodReleaseState* AOutpostBroodReleaseState::Find(const UWorld* World)
+{
+	if (!World)
+	{
+		return nullptr;
+	}
+	for (TActorIterator<AOutpostBroodReleaseState> It(World); It; ++It)
+	{
+		if (IsValid(*It))
+		{
+			return *It;
+		}
+	}
+	return nullptr;
+}
+
+AOutpostBroodReleaseState* AOutpostBroodReleaseState::FindOrSpawn(UWorld* World)
+{
+	if (!World)
+	{
+		return nullptr;
+	}
+	if (AOutpostBroodReleaseState* Existing = Find(World))
+	{
+		return Existing;
+	}
+	if (World->GetNetMode() == NM_Client)
+	{
+		return nullptr;
+	}
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	FVector Anchor(-2200.f, 1800.f, -2600.f + OutpostBossRules::BroodCaveRingHeightCm);
+	if (const UOutpostData* Data = UOutpostData::Find(World))
+	{
+		if (const FOutpostBossDef* BroodDef = Data->FindBossById(TEXT("broodmother")))
+		{
+			const FVector Center = BroodDef->GetArenaCenter();
+			Anchor = FVector(Center.X, Center.Y, BroodDef->FloorZ + OutpostBossRules::BroodCaveRingHeightCm);
+		}
+	}
+	return World->SpawnActor<AOutpostBroodReleaseState>(Anchor, FRotator::ZeroRotator, Params);
+}
+
+void AOutpostBroodReleaseState::BeginPlay()
+{
+	Super::BeginPlay();
+	EnsureRingPiecesBuilt();
+	if (HasAuthority())
+	{
+		// If the session already loaded with Brood Mother defeated, jump straight to final released state.
+		SyncFromQuestProgressOnServer();
+		bHasAppliedInitialRep = true;
+		ApplyStateLocally(ReleaseState.bInstantEndState);
+	}
+	else if (ReleaseState.Revision > 0 || ReleaseState.bReleased)
+	{
+		OnRep_ReleaseState();
+	}
+}
+
+void AOutpostBroodReleaseState::EnsureRingPiecesBuilt()
+{
+	if (!RingPieces.IsEmpty() || !Root || GetNetMode() == NM_DedicatedServer)
+	{
+		return;
+	}
+	// Four ~10 m high cave ring segments surrounding the ceiling brood chamber; strictly NoCollision & 0 damage.
+	const FLinearColor RingStone(0.28f, 0.25f, 0.22f);
+	constexpr float RingRadius = 560.f;
+	for (int32 i = 0; i < 4; ++i)
+	{
+		const float AngleDeg = 45.f + i * 90.f;
+		const float AngleRad = FMath::DegreesToRadians(AngleDeg);
+		const FVector RelPos(FMath::Cos(AngleRad) * RingRadius, FMath::Sin(AngleRad) * RingRadius, 0.f);
+		const FRotator RelRot(0.f, AngleDeg + 90.f, 0.f);
+		UStaticMeshComponent* Piece = OutpostShapes::Add(
+			this, Root, OutpostShapes::EShape::Cube, RelPos, FVector(460.f, 75.f, 85.f), RingStone, RelRot);
+		Piece->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Piece->SetCollisionResponseToAllChannels(ECR_Ignore);
+		Piece->SetGenerateOverlapEvents(false);
+		Piece->SetCastShadow(false);
+		RingPieces.Add(Piece);
+		RingRestLocations[i] = RelPos;
+		RingRestRotations[i] = RelRot;
+	}
+}
+
+bool AOutpostBroodReleaseState::TriggerReleaseOnServer(bool bInstant)
+{
+	if (!HasAuthority())
+	{
+		return false;
+	}
+	if (ReleaseState.bReleased)
+	{
+		return false;
+	}
+	ReleaseState.bReleased = true;
+	ReleaseState.bInstantEndState = bInstant;
+	ReleaseState.Revision++;
+	ServerTriggerCount++;
+	bHasAppliedInitialRep = true;
+
+	UWorld* World = GetWorld();
+	if (UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World))
+	{
+		TryDispatchK1CoreEvent(QuestSys, OutpostBossRules::BroodReleaseWorldEventName, bInstant);
+	}
+	else
+	{
+		UE_LOG(LogTemp, Warning, TEXT("OutpostBoss: world event '%s' could not reach UOutpostQuestSubsystem — continuing with fallback."),
+			*OutpostBossRules::BroodReleaseWorldEventName.ToString());
+	}
+
+	if (OnBroodReleaseEvent().IsBound())
+	{
+		OnBroodReleaseEvent().Broadcast(World, OutpostBossRules::BroodReleaseWorldEventName, true, bInstant);
+	}
+	else
+	{
+		// Requirement 4: missing scene event handler / ring model logs a warning and never blocks the fall or victory.
+		UE_LOG(LogTemp, Warning, TEXT("OutpostBoss: world event '%s' has no external scene listener yet — using collision-free placeholder ring fallback."),
+			*OutpostBossRules::BroodReleaseWorldEventName.ToString());
+	}
+
+	ApplyStateLocally(bInstant);
+	ForceNetUpdate();
+	return true;
+}
+
+void AOutpostBroodReleaseState::ResetReleaseOnServer()
+{
+	if (!HasAuthority())
+	{
+		return;
+	}
+	if (!ReleaseState.bReleased && ReleaseState.Revision == 0)
+	{
+		return;
+	}
+	ReleaseState.bReleased = false;
+	ReleaseState.bInstantEndState = true;
+	ReleaseState.Revision++;
+	bHasAppliedInitialRep = true;
+
+	if (OnBroodReleaseEvent().IsBound())
+	{
+		OnBroodReleaseEvent().Broadcast(GetWorld(), OutpostBossRules::BroodReleaseWorldEventName, false, true);
+	}
+	ApplyStateLocally(true);
+	ForceNetUpdate();
+}
+
+bool AOutpostBroodReleaseState::SyncFromQuestProgressOnServer(const FString& PlayerKey)
+{
+	if (!HasAuthority())
+	{
+		return false;
+	}
+	UWorld* World = GetWorld();
+	const UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World);
+	if (!QuestSys)
+	{
+		return false;
+	}
+	bool bAlreadyDefeated = false;
+	if (!PlayerKey.IsEmpty())
+	{
+		bAlreadyDefeated = QuestSys->HasPlayerDefeatedBroodmother(PlayerKey)
+			|| QuestSys->IsQuestCompletedForPlayer(PlayerKey, FName(TEXT("h8_down_into_nest")));
+	}
+	else
+	{
+		for (TActorIterator<AOutpostCharacter> It(World); It; ++It)
+		{
+			const FString Key = UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(*It);
+			if (!Key.IsEmpty() && (QuestSys->HasPlayerDefeatedBroodmother(Key)
+				|| QuestSys->IsQuestCompletedForPlayer(Key, FName(TEXT("h8_down_into_nest")))))
+			{
+				bAlreadyDefeated = true;
+				break;
+			}
+		}
+	}
+	if (bAlreadyDefeated)
+	{
+		if (!ReleaseState.bReleased)
+		{
+			return TriggerReleaseOnServer(true);
+		}
+		bLastApplyWasInstant = true;
+		ApplyStateLocally(true);
+		return true;
+	}
+	return false;
+}
+
+void AOutpostBroodReleaseState::ApplyReplicatedStateForLateJoiner(const FOutpostBroodReleaseNetState& ServerSnapshot)
+{
+	ReleaseState = ServerSnapshot;
+	bHasAppliedInitialRep = false;
+	OnRep_ReleaseState();
+}
+
+void AOutpostBroodReleaseState::OnRep_ReleaseState()
+{
+	// K1 late-join / initial replication rule: a second player joining after victory receives the final state immediately (bInstant = true).
+	const bool bIsInitialReplication = !bHasAppliedInitialRep;
+	bHasAppliedInitialRep = true;
+	const bool bEffectiveInstant = bIsInitialReplication || ReleaseState.bInstantEndState || !ReleaseState.bReleased;
+	ApplyStateLocally(bEffectiveInstant);
+}
+
+void AOutpostBroodReleaseState::ApplyStateLocally(bool bEffectiveInstant)
+{
+	EnsureRingPiecesBuilt();
+	bLastApplyWasInstant = bEffectiveInstant;
+
+	if (!ReleaseState.bReleased)
+	{
+		bBreakAnimActive = false;
+		BreakAnimElapsed = 0.f;
+		SetActorTickEnabled(false);
+		for (int32 i = 0; i < RingPieces.Num() && i < 4; ++i)
+		{
+			if (UStaticMeshComponent* Piece = RingPieces[i])
+			{
+				Piece->SetRelativeLocationAndRotation(RingRestLocations[i], RingRestRotations[i]);
+				Piece->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+				Piece->SetVisibility(true);
+			}
+		}
+		return;
+	}
+
+	if (bEffectiveInstant || GetNetMode() == NM_DedicatedServer)
+	{
+		// Final broken state immediately without playing break animation (reload after win / late join).
+		bBreakAnimActive = false;
+		BreakAnimElapsed = BroodRingBreakAnimSeconds;
+		SetActorTickEnabled(false);
+		for (UStaticMeshComponent* Piece : RingPieces)
+		{
+			if (Piece)
+			{
+				Piece->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+				Piece->SetVisibility(false);
+			}
+		}
+		return;
+	}
+
+	// Live breakaway animation: four ring pieces shatter outward with zero collision and zero damage.
+	bBreakAnimActive = true;
+	BreakAnimElapsed = 0.f;
+	SetActorTickEnabled(true);
+	for (int32 i = 0; i < RingPieces.Num() && i < 4; ++i)
+	{
+		if (UStaticMeshComponent* Piece = RingPieces[i])
+		{
+			Piece->SetRelativeLocationAndRotation(RingRestLocations[i], RingRestRotations[i]);
+			Piece->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			Piece->SetVisibility(true);
+		}
+	}
+	const FVector RingOrigin = GetActorLocation();
+	OutpostShapes::Splash(GetWorld(), RingOrigin, FVector::UpVector, FLinearColor(0.55f, 0.48f, 0.38f), 18, 18.f);
+	UOutpostAudio::Play(this, TEXT("crack"), &RingOrigin, 1.0f, 0.08f);
+}
+
+void AOutpostBroodReleaseState::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	if (!bBreakAnimActive)
+	{
+		SetActorTickEnabled(false);
+		return;
+	}
+	BreakAnimElapsed += FMath::Clamp(DeltaSeconds, 0.f, 0.1f);
+	const float Alpha = FMath::Clamp(BreakAnimElapsed / BroodRingBreakAnimSeconds, 0.f, 1.f);
+	for (int32 i = 0; i < RingPieces.Num() && i < 4; ++i)
+	{
+		if (UStaticMeshComponent* Piece = RingPieces[i])
+		{
+			const FVector Outward = RingRestLocations[i].GetSafeNormal2D();
+			const FVector Pos = RingRestLocations[i]
+				+ Outward * (Alpha * 340.f)
+				+ FVector(0.f, 0.f, -0.5f * 1400.f * BreakAnimElapsed * BreakAnimElapsed);
+			const FRotator Rot = RingRestRotations[i] + FRotator(Alpha * 55.f * (i % 2 == 0 ? 1.f : -1.f), Alpha * 28.f, Alpha * 42.f);
+			Piece->SetRelativeLocationAndRotation(Pos, Rot);
+		}
+	}
+	if (Alpha >= 1.f)
+	{
+		bBreakAnimActive = false;
+		SetActorTickEnabled(false);
+		for (UStaticMeshComponent* Piece : RingPieces)
+		{
+			if (Piece)
+			{
+				Piece->SetVisibility(false);
+			}
+		}
+	}
 }
 
 UOutpostBossComponent::UOutpostBossComponent()
@@ -147,7 +507,9 @@ bool UOutpostBossComponent::ConfigureForBoss(int32 InBossDefIndex)
 	CachedLegacyBroodlingCount = 0;
 	ThroatWindowUntilTime = 0.0;
 	BroodRotationStep = 0;
-	CeilingFallSpeedCmS = 0.f;
+	CeilingDropStartZ = 0.f;
+	CeilingDropElapsed = 0.f;
+	bBroodReleaseDispatched = false;
 	StuckUntilTime = 0.0;
 	RecoverUntilTime = 0.0;
 	ChargeStartLocation = EncounterHomeLocation;
@@ -175,6 +537,13 @@ bool UOutpostBossComponent::ConfigureForBoss(int32 InBossDefIndex)
 	}
 
 	ConfigureBossVisuals();
+	if (BossState.BossKind == EOutpostBossKind::BroodMother && Enemy->HasAuthority())
+	{
+		if (AOutpostBroodReleaseState* ReleaseActor = AOutpostBroodReleaseState::FindOrSpawn(GetWorld()))
+		{
+			ReleaseActor->ResetReleaseOnServer();
+		}
+	}
 	OnRep_BossState(OldState);
 	Enemy->ForceNetUpdate();
 	return true;
@@ -656,7 +1025,9 @@ bool UOutpostBossComponent::TryBeginDeferredCeilingFall()
 		return false;
 	}
 
-	// Finding 2 & 7: cancel ALL pending attacks immediately, snap ceiling silk, and start replicated fall to floor.
+	// Finding 2 & 7 + h8_brood_release:
+	// Cancel ALL pending attacks immediately, keep her invulnerable during the 0.4 s shudder telegraph,
+	// then fire h8_brood_release once when she lets go and plunge onto the cave floor.
 	if (UOutpostAttackSubsystem* AttackSys = UOutpostAttackSubsystem::Find(Enemy))
 	{
 		AttackSys->CancelAttacksForSource(Enemy);
@@ -664,7 +1035,6 @@ bool UOutpostBossComponent::TryBeginDeferredCeilingFall()
 	CleanupSpawnedAdds();
 	CleanupBroodEggs();
 	CleanupPendingDeadHelpers(0.0, true);
-	ClearBroodSilkVisuals();
 	RefreshScreamSafeCoverVisuals(false);
 
 	const FOutpostBossState OldState = BossState;
@@ -672,11 +1042,67 @@ bool UOutpostBossComponent::TryBeginDeferredCeilingFall()
 	BossState.bThroatWindowOpen = false;
 	BossState.BrokenBossParts |= static_cast<uint16>(1u << OutpostBossRules::BroodSilkAnchorPart);
 	bFinishedByCeilingFall = true;
-	CeilingFallSpeedCmS = 240.f;
+	CeilingDropStartZ = Enemy->GetActorLocation().Z;
+	CeilingDropElapsed = 0.f;
+	bBroodReleaseDispatched = false;
 	ActionEnteredTime = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
 	OnRep_BossState(OldState);
 	Enemy->ForceNetUpdate();
 	return true;
+}
+
+void UOutpostBossComponent::PushPlayersGentlyOutOfLandingZone(
+	const FOutpostBossDef& Def,
+	const FOutpostBossCeilingDropDef& Drop,
+	float DeltaSeconds)
+{
+	AOutpostEnemy* Enemy = GetEnemyOwner();
+	UWorld* World = GetWorld();
+	if (!Enemy || !World)
+	{
+		return;
+	}
+	const float RemainingClearSec = FMath::Max(DeltaSeconds, Drop.PushoutClearBySeconds - CeilingDropElapsed);
+	const float StepFraction = (CeilingDropElapsed >= Drop.PushoutClearBySeconds)
+		? 1.f
+		: FMath::Clamp(DeltaSeconds / FMath::Max(0.01f, RemainingClearSec), 0.f, 1.f);
+
+	for (TActorIterator<AOutpostCharacter> It(World); It; ++It)
+	{
+		AOutpostCharacter* Player = *It;
+		if (!Player || !Player->IsAlive() || OutpostEnemyRules::HasRescueDroneTag(Player->Tags))
+		{
+			continue;
+		}
+		if (FMath::Abs(Player->GetActorLocation().Z - Def.FloorZ) > 500.f)
+		{
+			continue;
+		}
+		FVector SafeLoc = FVector::ZeroVector;
+		if (OutpostBossRules::ComputeBroodLandingSafePushout(Def, Player->GetActorLocation(), SafeLoc))
+		{
+			// Gently slide the player outward starting during the 0.4 s shudder so everyone is safely clear by 1.9 s
+			// (before the 1.933 s impact), with 0 damage and zero pinning against cover rocks or cave walls.
+			const FVector CurLoc = Player->GetActorLocation();
+			const FVector TotalDelta = SafeLoc - CurLoc;
+			const float TotalDist = TotalDelta.Size2D();
+			FVector NextLoc = SafeLoc;
+			if (StepFraction < 0.999f && TotalDist > 5.f)
+			{
+				const float MinStepDist = 260.f * DeltaSeconds;
+				const float PlannedDist = FMath::Min(TotalDist, FMath::Max(TotalDist * StepFraction, MinStepDist));
+				NextLoc = CurLoc + TotalDelta.GetSafeNormal2D() * PlannedDist;
+			}
+			FHitResult Hit;
+			Player->SetActorLocation(NextLoc, true, &Hit);
+			// If we hit the final 1.9 s deadline and swept slide was blocked, cleanly clear the footprint without damage.
+			if (CeilingDropElapsed >= Drop.PushoutClearBySeconds
+				&& OutpostBossRules::IsInsideBroodImpactFootprint(Drop, Player->GetActorLocation(), 0.f))
+			{
+				Player->SetActorLocation(SafeLoc, false, nullptr, ETeleportType::TeleportPhysics);
+			}
+		}
+	}
 }
 
 void UOutpostBossComponent::TickBroodCeilingFall(const FOutpostBossDef& Def, float DeltaSeconds)
@@ -687,21 +1113,41 @@ void UOutpostBossComponent::TickBroodCeilingFall(const FOutpostBossDef& Def, flo
 		return;
 	}
 	const float Dt = FMath::Clamp(DeltaSeconds, 0.005f, 0.1f);
-	CeilingFallSpeedCmS += OutpostBossRules::BroodCeilingFallGravityCmS2 * Dt;
+	const FOutpostBossCeilingDropDef Drop = OutpostBossRules::ResolveCeilingDropTimings(Def);
+	CeilingDropElapsed += Dt;
+
+	// Gently push any player standing inside the large AS_Mater_Drop footprint outward starting from t=0 (clear by 1.9 s).
+	PushPlayersGentlyOutOfLandingZone(Def, Drop, Dt);
+
+	// 1. Pre-release shudder (0..0.400 s, frames 0..12 @ 30 fps): defeated & invulnerable, silk still holding.
+	if (!bBroodReleaseDispatched && CeilingDropElapsed >= Drop.ReleaseSeconds)
+	{
+		// Exact release moment (0.400 s): snap silk and trigger h8_brood_release ONCE on server!
+		bBroodReleaseDispatched = true;
+		ClearBroodSilkVisuals();
+		if (AOutpostBroodReleaseState* ReleaseActor = AOutpostBroodReleaseState::FindOrSpawn(GetWorld()))
+		{
+			ReleaseActor->TriggerReleaseOnServer(false);
+		}
+	}
+
+	// 2. Time-coupled descent matching AS_Mater_Drop (0.400 s release -> 1.933 s frame-58 floor impact).
 	const FVector Cur = Enemy->GetActorLocation();
 	const float LandingZ = Def.FloorZ + 140.f;
-	const float NextZ = FMath::Max(LandingZ, Cur.Z - CeilingFallSpeedCmS * Dt);
+	const float StartZ = CeilingDropStartZ > LandingZ ? CeilingDropStartZ : (Def.FloorZ + OutpostBossRules::BroodCeilingHangHeightCm);
+	const float NextZ = OutpostBossRules::EvaluateCeilingDropZ(Drop, CeilingDropElapsed, StartZ, LandingZ);
 	Enemy->SetActorLocation(FVector(Cur.X, Cur.Y, NextZ), false, nullptr, ETeleportType::TeleportPhysics);
 
-	if (NextZ <= LandingZ + 1.f)
+	// 3. Exact impact at Drop.ImpactSeconds (1.933 s): visuals, sound, shake and quest completion land together!
+	if (CeilingDropElapsed >= Drop.ImpactSeconds)
 	{
+		PushPlayersGentlyOutOfLandingZone(Def, Drop, Dt);
 		const FVector FloorImpact(Cur.X, Cur.Y, LandingZ);
 		if (GetNetMode() != NM_DedicatedServer)
 		{
-			OutpostShapes::Splash(GetWorld(), FloorImpact, FVector::UpVector, FLinearColor(0.92f, 0.56f, 0.10f), 22, 22.f);
+			OutpostShapes::Splash(GetWorld(), FloorImpact, FVector::UpVector, FLinearColor(0.92f, 0.56f, 0.10f), 26, 24.f);
 			UOutpostAudio::Play(Enemy, TEXT("crack"), &FloorImpact, 1.0f, 0.08f);
 		}
-		// Finding 7: quest victory, soul and loot fire EXACTLY upon floor impact!
 		Enemy->CompleteDeferredBossDeath();
 	}
 }
@@ -1908,8 +2354,17 @@ void UOutpostBossComponent::ResetBossEncounter()
 	DestroyedEggCount = 0;
 	bFinishedByCeilingFall = false;
 	CeilingFallVisualOffsetZ = 0.f;
-	CeilingFallSpeedCmS = 0.f;
+	CeilingDropStartZ = 0.f;
+	CeilingDropElapsed = 0.f;
+	bBroodReleaseDispatched = false;
 	LastBossAttackId = 0;
+	if (BossState.BossKind == EOutpostBossKind::BroodMother)
+	{
+		if (AOutpostBroodReleaseState* ReleaseActor = AOutpostBroodReleaseState::Find(GetWorld()))
+		{
+			ReleaseActor->ResetReleaseOnServer();
+		}
+	}
 	NextChargeTime = 0.0;
 	NextSlamTime = 0.0;
 	NextBroodAttackTime = 0.0;
@@ -2119,8 +2574,20 @@ void UOutpostBossComponent::UpdateBossVisuals(float DeltaSeconds)
 
 		if (BossState.Action == EOutpostBossAction::CeilingFall)
 		{
-			// Actor itself falls in world Z (replicated); tilt body cleanly into the crash posture.
-			TargetRot = FRotator(42.f, 0.f, 18.f);
+			// First ~0.4 s: shudder telegraph up on the ceiling before silk snaps; afterwards plunge posture.
+			const FOutpostBossDef* Def = GetBossDef();
+			const bool bStillShuddering = Def && Enemy->GetActorLocation().Z >= (Def->FloorZ + OutpostBossRules::BroodCeilingHangHeightCm - 320.f);
+			if (bStillShuddering)
+			{
+				const float ShudderX = FMath::Sin(static_cast<float>(Now) * 70.f) * 18.f;
+				const float ShudderY = FMath::Cos(static_cast<float>(Now) * 63.f) * 18.f;
+				TargetOffset = FVector(ShudderX, ShudderY, -12.f);
+				TargetRot = FRotator(14.f, 0.f, ShudderY * 0.6f);
+			}
+			else
+			{
+				TargetRot = FRotator(42.f, 0.f, 18.f);
+			}
 		}
 		else if (BossState.Action == EOutpostBossAction::ScreamWindup)
 		{

@@ -22,6 +22,18 @@
 			"scaleHpPerExtraPlayer": 0.35,
 			"maxScaledPlayers": 6,
 			"expectedHitZoneCount": 13,
+			"ceilingDrop": {
+				"dropClipName": "",
+				"releaseSeconds": 0.0,
+				"impactSeconds": 0.0,
+				"endSeconds": 0.0,
+				"pushoutClearBySeconds": 0.0,
+				"impactMinXCm": 0.0,
+				"impactMaxXCm": 0.0,
+				"impactMinYCm": 0.0,
+				"impactMaxYCm": 0.0,
+				"pushoutMarginCm": 0.0
+			},
 			"hitZones": [
 				{
 					"partIndex": 0,
@@ -239,6 +251,18 @@
 			"scaleHpPerExtraPlayer": 0.45,
 			"maxScaledPlayers": 6,
 			"expectedHitZoneCount": 11,
+			"ceilingDrop": {
+				"dropClipName": "AS_Mater_Drop",
+				"releaseSeconds": 0.400,
+				"impactSeconds": 1.933,
+				"endSeconds": 2.400,
+				"pushoutClearBySeconds": 1.900,
+				"impactMinXCm": -3694.6,
+				"impactMaxXCm": -1332.0,
+				"impactMinYCm": 1149.3,
+				"impactMaxYCm": 2452.4,
+				"pushoutMarginCm": 85.0
+			},
 			"hitZones": [
 				{
 					"partIndex": 0,

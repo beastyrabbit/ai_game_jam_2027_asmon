@@ -113,6 +113,29 @@ struct FOutpostBossPhaseDef
 	UPROPERTY() bool FinishByCeilingFall = false;
 };
 
+/** Data-driven Brood Mother ceiling-drop timings & impact bounds (matches AS_Mater_Drop @ 30 fps; fallback defaults when JSON absent). */
+USTRUCT()
+struct FOutpostBossCeilingDropDef
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FString DropClipName = TEXT("AS_Mater_Drop");
+	/** Frame 12 @ 30 fps: shudder ends, silk snaps, h8_brood_release fires once. */
+	UPROPERTY() float ReleaseSeconds = 0.400f;
+	/** Frame 58 @ 30 fps: floor impact, sound, shake and quest victory fire together. */
+	UPROPERTY() float ImpactSeconds = 1.933f;
+	/** Frame 72 @ 30 fps: end of drop animation. */
+	UPROPERTY() float EndSeconds = 2.400f;
+	/** All players standing under her are gently pushed clear by this timestamp (just before impact). */
+	UPROPERTY() float PushoutClearBySeconds = 1.900f;
+	/** World-space impact footprint including scythes (relative to nest6_hoehle origin -2200, 1800, -2600). */
+	UPROPERTY() float ImpactMinXCm = -3694.6f;
+	UPROPERTY() float ImpactMaxXCm = -1332.0f;
+	UPROPERTY() float ImpactMinYCm = 1149.3f;
+	UPROPERTY() float ImpactMaxYCm = 2452.4f;
+	UPROPERTY() float PushoutMarginCm = 85.f;
+};
+
 /** Complete data definition of a boss loaded from Content/Data/bosses.json. */
 USTRUCT()
 struct FOutpostBossDef
@@ -145,6 +168,7 @@ struct FOutpostBossDef
 	UPROPERTY() int32 MaxScaledPlayers = 6;
 	/** C11: Expected authored hit zone count for this boss (e.g. 13 for Porter, 11 for Brood Mother). */
 	UPROPERTY() int32 ExpectedHitZoneCount = 11;
+	UPROPERTY() FOutpostBossCeilingDropDef CeilingDrop;
 	UPROPERTY() TArray<FOutpostBossHitZoneDef> HitZones;
 	UPROPERTY() TArray<FOutpostBossLandmarkDef> Pillars;
 	UPROPERTY() TArray<FOutpostBossLandmarkDef> CoverRocks;
@@ -239,7 +263,14 @@ namespace OutpostBossRules
 	inline constexpr float BroodThroatDipOffsetCm = 260.f;
 	inline constexpr float BroodUnderPlayerMinOffsetCm = 460.f;
 	inline constexpr float BroodMaxLateralShiftCm = 380.f;
-	inline constexpr float BroodCeilingFallGravityCmS2 = 1960.f;
+	/** Fallback AS_Mater_Drop timings (30 fps) used only when JSON omits ceilingDrop. */
+	inline constexpr float BroodReleaseShudderSeconds = 0.400f;
+	inline constexpr float BroodDropImpactSeconds = 1.933f;
+	inline constexpr float BroodDropEndSeconds = 2.400f;
+	inline constexpr float BroodDropPushoutClearBySeconds = 1.900f;
+	/** Height (~10 m) of the four cave ring segments broken away on h8_brood_release. */
+	inline constexpr float BroodCaveRingHeightCm = 1000.f;
+	inline const FName BroodReleaseWorldEventName(TEXT("h8_brood_release"));
 	inline constexpr float BroodScreamHatchlingHoldDistCm = 460.f;
 	inline constexpr int32 BroodScytheLeftPart = 2;
 	inline constexpr int32 BroodScytheRightPart = 3;
@@ -843,6 +874,146 @@ namespace OutpostBossRules
 		return FMath::RadiansToDegrees(FMath::Atan2(Delta.Z, Horiz));
 	}
 
+	/** Resolves effective AS_Mater_Drop timings from bosses.json with safe fallback defaults when omitted. */
+	inline FOutpostBossCeilingDropDef ResolveCeilingDropTimings(const FOutpostBossDef& Def)
+	{
+		FOutpostBossCeilingDropDef Out = Def.CeilingDrop;
+		if (Out.ReleaseSeconds <= 0.f) { Out.ReleaseSeconds = BroodReleaseShudderSeconds; }
+		if (Out.ImpactSeconds <= Out.ReleaseSeconds + 0.05f) { Out.ImpactSeconds = BroodDropImpactSeconds; }
+		if (Out.EndSeconds < Out.ImpactSeconds) { Out.EndSeconds = BroodDropEndSeconds; }
+		if (Out.PushoutClearBySeconds <= Out.ReleaseSeconds || Out.PushoutClearBySeconds > Out.ImpactSeconds)
+		{
+			Out.PushoutClearBySeconds = FMath::Min(BroodDropPushoutClearBySeconds, Out.ImpactSeconds - 0.02f);
+		}
+		if (Out.ImpactMaxXCm <= Out.ImpactMinXCm || Out.ImpactMaxYCm <= Out.ImpactMinYCm)
+		{
+			Out.ImpactMinXCm = -3694.6f;
+			Out.ImpactMaxXCm = -1332.0f;
+			Out.ImpactMinYCm = 1149.3f;
+			Out.ImpactMaxYCm = 2452.4f;
+		}
+		if (Out.PushoutMarginCm <= 0.f) { Out.PushoutMarginCm = 85.f; }
+		return Out;
+	}
+
+	/** Computes Brood Mother's exact Z height at DropElapsedSeconds coupled directly to AS_Mater_Drop release/impact timings. */
+	inline float EvaluateCeilingDropZ(const FOutpostBossCeilingDropDef& Drop, float DropElapsedSeconds, float StartZ, float LandingZ)
+	{
+		if (DropElapsedSeconds <= Drop.ReleaseSeconds)
+		{
+			return StartZ;
+		}
+		const float FallDuration = FMath::Max(0.05f, Drop.ImpactSeconds - Drop.ReleaseSeconds);
+		const float Alpha = FMath::Clamp((DropElapsedSeconds - Drop.ReleaseSeconds) / FallDuration, 0.f, 1.f);
+		// Gravity-like quadratic ease-in that reaches LandingZ EXACTLY at ImpactSeconds (frame 58 = 1.933 s).
+		return FMath::Lerp(StartZ, LandingZ, Alpha * Alpha);
+	}
+
+	/** True when Point sits inside Brood Mother's authored world-space landing footprint (including scythes). */
+	inline bool IsInsideBroodImpactFootprint(const FOutpostBossCeilingDropDef& Drop, const FVector& Point, float ExtraMarginCm = 0.f)
+	{
+		return Point.X >= (Drop.ImpactMinXCm - ExtraMarginCm)
+			&& Point.X <= (Drop.ImpactMaxXCm + ExtraMarginCm)
+			&& Point.Y >= (Drop.ImpactMinYCm - ExtraMarginCm)
+			&& Point.Y <= (Drop.ImpactMaxYCm + ExtraMarginCm);
+	}
+
+	/**
+	 * Computes a gentle, obstacle-safe destination OUTSIDE Brood Mother's authored world-space landing footprint
+	 * (X [-3694.6..-1332.0], Y [1149.3..2452.4]) while keeping players inside the cave and clear of the 3 cover rocks
+	 * (leaving full safe standing room behind all three cover rocks).
+	 */
+	inline bool ComputeBroodLandingSafePushout(
+		const FOutpostBossDef& Def,
+		const FVector& PlayerLocation,
+		FVector& OutSafeLocation)
+	{
+		OutSafeLocation = PlayerLocation;
+		const FOutpostBossCeilingDropDef Drop = ResolveCeilingDropTimings(Def);
+		if (!IsInsideBroodImpactFootprint(Drop, PlayerLocation, 0.f))
+		{
+			return false;
+		}
+
+		const FVector ArenaCenter = Def.GetArenaCenter();
+		const FVector2D Center2D(ArenaCenter.X, ArenaCenter.Y);
+		const float SafeArenaMax = FMath::Max(800.f, Def.ArenaRadiusCm - 110.f);
+		const float Margin = Drop.PushoutMarginCm;
+
+		auto IsValidSafeSpot = [&](const FVector2D& Pos2D) -> bool
+		{
+			if (IsInsideBroodImpactFootprint(Drop, FVector(Pos2D.X, Pos2D.Y, PlayerLocation.Z), 10.f))
+			{
+				return false;
+			}
+			if (FVector2D::Distance(Pos2D, Center2D) > SafeArenaMax)
+			{
+				return false;
+			}
+			for (const FOutpostBossLandmarkDef& Rock : Def.CoverRocks)
+			{
+				const FVector R = Rock.ToVector();
+				if (FVector2D::Distance(Pos2D, FVector2D(R.X, R.Y)) < Rock.RadiusCm + 55.f)
+				{
+					return false;
+				}
+			}
+			return true;
+		};
+
+		// Evaluate exits through all 4 edges of the landing AABB + the safe pockets behind the 3 cover rocks,
+		// picking the closest obstacle-free spot so players slide out along the shortest gentle path!
+		TArray<FVector2D> Candidates;
+		Candidates.Reserve(16);
+		const float ClampedX = FMath::Clamp(PlayerLocation.X, Drop.ImpactMinXCm + 60.f, Drop.ImpactMaxXCm - 60.f);
+		const float ClampedY = FMath::Clamp(PlayerLocation.Y, Drop.ImpactMinYCm + 60.f, Drop.ImpactMaxYCm - 60.f);
+		// Shortest orthogonal edge exits (South -Y, North +Y, East +X, West -X) + slight lateral nudges if a rock sits directly ahead.
+		Candidates.Add(FVector2D(ClampedX, Drop.ImpactMinYCm - Margin));
+		Candidates.Add(FVector2D(ClampedX, Drop.ImpactMaxYCm + Margin));
+		Candidates.Add(FVector2D(Drop.ImpactMaxXCm + Margin, ClampedY));
+		Candidates.Add(FVector2D(Drop.ImpactMinXCm - Margin, ClampedY));
+		Candidates.Add(FVector2D(ClampedX + 260.f, Drop.ImpactMinYCm - Margin));
+		Candidates.Add(FVector2D(ClampedX - 260.f, Drop.ImpactMinYCm - Margin));
+		Candidates.Add(FVector2D(ClampedX + 260.f, Drop.ImpactMaxYCm + Margin));
+		Candidates.Add(FVector2D(ClampedX - 260.f, Drop.ImpactMaxYCm + Margin));
+		Candidates.Add(FVector2D(Drop.ImpactMaxXCm + Margin, ClampedY + 260.f));
+		Candidates.Add(FVector2D(Drop.ImpactMaxXCm + Margin, ClampedY - 260.f));
+		// Always include the guaranteed clear pockets behind the 3 cover rocks!
+		for (const FOutpostBossLandmarkDef& Rock : Def.CoverRocks)
+		{
+			const FVector R = Rock.ToVector();
+			const FVector2D Outward = (FVector2D(R.X, R.Y) - Center2D).GetSafeNormal();
+			Candidates.Add(FVector2D(R.X, R.Y) + Outward * (Rock.RadiusCm + 145.f));
+		}
+
+		const FVector2D Player2D(PlayerLocation.X, PlayerLocation.Y);
+		bool bFound = false;
+		float BestDistSq = TNumericLimits<float>::Max();
+		FVector2D BestPos = Player2D;
+		for (const FVector2D& Cand : Candidates)
+		{
+			if (!IsValidSafeSpot(Cand))
+			{
+				continue;
+			}
+			const float DistSq = FVector2D::DistSquared(Player2D, Cand);
+			if (DistSq < BestDistSq)
+			{
+				BestDistSq = DistSq;
+				BestPos = Cand;
+				bFound = true;
+			}
+		}
+		if (bFound)
+		{
+			OutSafeLocation = FVector(BestPos.X, BestPos.Y, PlayerLocation.Z);
+			return true;
+		}
+		// Guaranteed fallback: south rim outside YMin inside cave.
+		OutSafeLocation = FVector(ArenaCenter.X, Drop.ImpactMinYCm - Margin, PlayerLocation.Z);
+		return true;
+	}
+
 	/**
 	 * Pure server-side hit-zone proximity validation helper (Finding 5):
 	 * verifies the reported impact point actually sits within the zone's world bounds + lag slack.
@@ -992,6 +1163,92 @@ private:
 	TObjectPtr<USceneComponent> Root;
 };
 
+/** Replicated world-event state for Brood Mother's h8_brood_release cave ring collapse (K1-compatible). */
+USTRUCT()
+struct FOutpostBroodReleaseNetState
+{
+	GENERATED_BODY()
+
+	/** True once h8_brood_release has fired (four ~10 m cave ring pieces released); false when intact/reset. */
+	UPROPERTY() bool bReleased = false;
+	/** True on post-victory reload or late-join so clients apply the final broken state immediately without animation. */
+	UPROPERTY() bool bInstantEndState = false;
+	UPROPERTY() uint16 Revision = 0;
+};
+
+DECLARE_MULTICAST_DELEGATE_FourParams(
+	FOnOutpostBroodReleaseEvent,
+	UWorld* /*World*/,
+	FName /*EventName*/,
+	bool /*bReleased*/,
+	bool /*bInstant*/);
+
+/**
+ * Always-relevant replicated world actor owning the h8_brood_release cave-ring state:
+ * - Server triggers h8_brood_release once when Brood Mother lets go after her 0.4 s shudder.
+ * - Boss reset restores the intact state; loading after victory or late-joining applies the final state immediately.
+ * - Placeholder ring pieces & falling debris strictly use NoCollision and deal 0 damage.
+ */
+UCLASS(NotBlueprintable)
+class AOutpostBroodReleaseState : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	AOutpostBroodReleaseState();
+
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+	virtual void BeginPlay() override;
+	virtual void Tick(float DeltaSeconds) override;
+
+	static AOutpostBroodReleaseState* Find(const UWorld* World);
+	static AOutpostBroodReleaseState* FindOrSpawn(UWorld* World);
+	static FOnOutpostBroodReleaseEvent& OnBroodReleaseEvent();
+
+	/** Server: fires h8_brood_release once (idempotent while already released). Returns true if newly triggered. */
+	bool TriggerReleaseOnServer(bool bInstant = false);
+
+	/** Server: reverts h8_brood_release on boss encounter reset so the 4 cave ring pieces return intact. */
+	void ResetReleaseOnServer();
+
+	/** Server: checks quest progress on load and jumps immediately to the final released state if H8 is already won. */
+	bool SyncFromQuestProgressOnServer(const FString& PlayerKey = FString());
+
+	/** Test/Late-join helper: simulates a newly connected client receiving the replicated server snapshot for the first time. */
+	void ApplyReplicatedStateForLateJoiner(const FOutpostBroodReleaseNetState& ServerSnapshot);
+
+	bool IsReleased() const { return ReleaseState.bReleased; }
+	bool WasLastApplyInstant() const { return bLastApplyWasInstant; }
+	bool IsBreakAnimationPlaying() const { return bBreakAnimActive; }
+	int32 GetServerTriggerCount() const { return ServerTriggerCount; }
+	const FOutpostBroodReleaseNetState& GetReleaseState() const { return ReleaseState; }
+	const TArray<TObjectPtr<UStaticMeshComponent>>& GetRingPieceMeshes() const { return RingPieces; }
+
+private:
+	UFUNCTION()
+	void OnRep_ReleaseState();
+
+	void EnsureRingPiecesBuilt();
+	void ApplyStateLocally(bool bEffectiveInstant);
+
+	UPROPERTY(ReplicatedUsing = OnRep_ReleaseState)
+	FOutpostBroodReleaseNetState ReleaseState;
+
+	UPROPERTY()
+	TObjectPtr<USceneComponent> Root;
+
+	UPROPERTY()
+	TArray<TObjectPtr<UStaticMeshComponent>> RingPieces;
+
+	FVector RingRestLocations[4] = {};
+	FRotator RingRestRotations[4] = {};
+	bool bHasAppliedInitialRep = false;
+	bool bLastApplyWasInstant = false;
+	bool bBreakAnimActive = false;
+	float BreakAnimElapsed = 0.f;
+	int32 ServerTriggerCount = 0;
+};
+
 /**
  * Replicated boss controller component attached to AOutpostEnemy.
  * Remains completely dormant (zero tick cost) for regular enemies and activates automatically when an enemy
@@ -1136,6 +1393,7 @@ private:
 	uint32 TriggerBroodAttack(const FOutpostBossDef& Def, const FString& AttackId, const FVector& AimDir, double Now);
 	void CleanupBroodEggs();
 	void TickBroodCeilingFall(const FOutpostBossDef& Def, float DeltaSeconds);
+	void PushPlayersGentlyOutOfLandingZone(const FOutpostBossDef& Def, const FOutpostBossCeilingDropDef& Drop, float DeltaSeconds);
 	void CleanupPendingDeadHelpers(double Now, bool bForceImmediate);
 	void RefreshAmmoSupplyVisuals();
 	void ClearAmmoSupplyVisuals();
@@ -1198,7 +1456,9 @@ private:
 	int32 CachedLegacyBroodlingCount = 0;
 	double ThroatWindowUntilTime = 0.0;
 	int32 BroodRotationStep = 0;
-	float CeilingFallSpeedCmS = 0.f;
+	float CeilingDropStartZ = 0.f;
+	float CeilingDropElapsed = 0.f;
+	bool bBroodReleaseDispatched = false;
 	double StuckUntilTime = 0.0;
 	double RecoverUntilTime = 0.0;
 	FVector ChargeStartLocation = FVector::ZeroVector;
