@@ -1,9 +1,17 @@
 #include "CoreMinimal.h"
+#include "Engine/DamageEvents.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
+#include "Engine/World.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/Paths.h"
+#include "OutpostCharacter.h"
 #include "OutpostConversationUi.h"
+#include "OutpostDialog.h"
+#include "OutpostEnemyRules.h"
+#include "OutpostQuest.h"
+#include "OutpostQuestController.h"
+#include "Tests/AutomationCommon.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -99,6 +107,137 @@ bool FOutpostConversationRulesAndSkipTest::RunTest(const FString&)
 	}
 	TestGI->Shutdown();
 	TestGI->RemoveFromRoot();
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostConversationLiveQuestParityAndProtectionTest,
+	"Outpost.Conversation.LiveDialogQuestParityAndDamageProtection",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostConversationLiveQuestParityAndProtectionTest::RunTest(const FString&)
+{
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create test Game world"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		return false;
+	}
+	WorldWrapper.BeginPlayInTestWorld();
+	UWorld* World = WorldWrapper.GetTestWorld();
+	UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(World);
+	UOutpostQuestSubsystem* Quests = UOutpostQuestSubsystem::Find(World);
+	UOutpostConversationSubsystem* Conv = UOutpostConversationSubsystem::Get(World);
+	if (!TestNotNull(TEXT("Dialog subsystem"), Dialog)
+		|| !TestNotNull(TEXT("Quest subsystem"), Quests)
+		|| !TestNotNull(TEXT("Conversation subsystem"), Conv))
+	{
+		return false;
+	}
+
+	// 1. Real damage protection on AOutpostCharacter while conversation is active
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AOutpostCharacter* Hero = World->SpawnActor<AOutpostCharacter>(AOutpostCharacter::StaticClass(), FVector(0.f, 0.f, 100.f), FRotator::ZeroRotator, SpawnParams);
+	if (TestNotNull(TEXT("Spawned AOutpostCharacter"), Hero))
+	{
+		Hero->SetConversationProtected(true);
+		TestTrue(TEXT("Conversation protection sets DialogProtectedTag for enemy AI"), Hero->Tags.Contains(OutpostEnemyRules::DialogProtectedTag));
+		TestFalse(TEXT("Protected player in conversation is ignored as combat target"), OutpostEnemyRules::IsStandingCombatTarget(Hero->IsAlive(), Hero->Tags));
+		const float HealthBefore = Hero->GetHealth();
+		FDamageEvent DmgEv;
+		const float TakenProtected = Hero->TakeDamage(35.f, DmgEv, nullptr, nullptr);
+		TestEqual(TEXT("Zero damage taken while protected in conversation"), TakenProtected, 0.f);
+		TestEqual(TEXT("Health unchanged while protected in conversation"), Hero->GetHealth(), HealthBefore);
+
+		Hero->SetConversationProtected(false);
+		TestFalse(TEXT("DialogProtectedTag removed when conversation ends"), Hero->Tags.Contains(OutpostEnemyRules::DialogProtectedTag));
+		TestTrue(TEXT("Player becomes valid combat target again after conversation"), OutpostEnemyRules::IsStandingCombatTarget(Hero->IsAlive(), Hero->Tags));
+		const float TakenAfter = Hero->TakeDamage(25.f, DmgEv, nullptr, nullptr);
+		TestTrue(TEXT("Normal damage resumes once conversation ends"), TakenAfter > 0.f && Hero->GetHealth() < HealthBefore);
+	}
+
+	// 2. Compare real server dialog + quest progression: Listen vs Skip on Dialog.H2.LastDoor (includes H2-14 Spare gesture!)
+	const FString KeyListen = TEXT("TestPlayerListen");
+	const FString KeySkip = TEXT("TestPlayerSkip");
+	const TArray<FName> ExpectedLines = {
+		FName(TEXT("H2-08")), FName(TEXT("H2-09")), FName(TEXT("H2-10")), FName(TEXT("H2-11")),
+		FName(TEXT("H2-12")), FName(TEXT("H2-13")), FName(TEXT("H2-14")), FName(TEXT("H2-15")), FName(TEXT("H2-16"))
+	};
+
+	// Track real server OnPlayerLineFinished & OnPlayerDialogGesture counts for both players
+	TArray<FName> ServerFinishedListen;
+	TArray<FName> ServerFinishedSkip;
+	FName ListenGestureChoice = NAME_None;
+	FName SkipGestureChoice = NAME_None;
+	FDelegateHandle LineHandle = Dialog->OnPlayerLineFinished().AddLambda([&](const FString& PKey, FName LineId, bool)
+	{
+		if (PKey == KeyListen) { ServerFinishedListen.Add(LineId); }
+		else if (PKey == KeySkip) { ServerFinishedSkip.Add(LineId); }
+	});
+	FDelegateHandle GestureHandle = Dialog->OnPlayerDialogGesture().AddLambda([&](const FString& PKey, FName LineId, FName ChoiceId, FName)
+	{
+		if (LineId == FName(TEXT("H2-14")))
+		{
+			if (PKey == KeyListen) { ListenGestureChoice = ChoiceId; }
+			else if (PKey == KeySkip) { SkipGestureChoice = ChoiceId; }
+		}
+	});
+
+	// Run A: Listen through every line via Auto + choose H2-14 gesture
+	TestTrue(TEXT("Trigger Dialog.H2.LastDoor for Listen player"), Dialog->TriggerDialogForPlayer(KeyListen, TEXT("Dialog.H2.LastDoor")) == ExpectedLines.Num());
+	TestTrue(TEXT("Conversation auto-attaches to Listen player's dialog channel"), Conv->TrySyncFromDialogChannel(World, KeyListen));
+	for (int32 Step = 0; Step < 240 && Conv->IsConversationActive(); ++Step)
+	{
+		if (Conv->GetStateMachine().CurrentLineHasChoices())
+		{
+			Conv->HandleSelectChoice(0); // Nod gesture at H2-14
+		}
+		else
+		{
+			Conv->Tick(1.0f);
+		}
+	}
+	TestFalse(TEXT("Listen conversation completed cleanly"), Conv->IsConversationActive());
+
+	// Run B: Skip through the exact same sequence (skips to H2-14 gesture, picks Shake, skips remainder)
+	TestTrue(TEXT("Trigger Dialog.H2.LastDoor for Skip player"), Dialog->TriggerDialogForPlayer(KeySkip, TEXT("Dialog.H2.LastDoor")) == ExpectedLines.Num());
+	TestTrue(TEXT("Conversation auto-attaches to Skip player's dialog channel"), Conv->TrySyncFromDialogChannel(World, KeySkip));
+	Conv->HandleSkip(); // Jumps to H2-14, completing H2-08..H2-13 on server
+	TestTrue(TEXT("Skip stopped at H2-14 choice"), Conv->IsConversationActive() && Conv->GetStateMachine().GetCurrentLine()->LineId == FName(TEXT("H2-14")));
+	Conv->HandleSelectChoice(1); // Shake your head gesture
+	Conv->HandleSkip(); // Completes H2-15..H2-16 on server
+	TestFalse(TEXT("Skip conversation completed cleanly"), Conv->IsConversationActive());
+
+	Dialog->OnPlayerLineFinished().Remove(LineHandle);
+	Dialog->OnPlayerDialogGesture().Remove(GestureHandle);
+
+	TestFalse(TEXT("Listen player H2-14 gesture choice forwarded to Dialog subsystem"), ListenGestureChoice.IsNone());
+	TestFalse(TEXT("Skip player H2-14 gesture choice forwarded to Dialog subsystem"), SkipGestureChoice.IsNone());
+	TestNotEqual(TEXT("Listen (Nod) and Skip (Shake) forwarded distinct H2-14 choices"), ListenGestureChoice, SkipGestureChoice);
+
+	// Parity check: both Listen and Skip finished ALL 9 lines identically on the server dialog channel!
+	TestEqual(TEXT("Listen and Skip finished identical number of lines on server"), ServerFinishedListen.Num(), ServerFinishedSkip.Num());
+	for (const FName LineId : ExpectedLines)
+	{
+		TestTrue(*FString::Printf(TEXT("Listen player finished %s on server"), *LineId.ToString()), Dialog->HasLineFinishedForPlayer(KeyListen, LineId));
+		TestTrue(*FString::Printf(TEXT("Skip player finished %s on server"), *LineId.ToString()), Dialog->HasLineFinishedForPlayer(KeySkip, LineId));
+	}
+
+	// 3. Dead / destroyed speaker cleanly aborts an active conversation without blocking (finding #7)
+	AActor* TempSpeaker = World->SpawnActor<AActor>(AActor::StaticClass(), FVector(120.f, 0.f, 100.f), FRotator::ZeroRotator, SpawnParams);
+	FOutpostConversationScene SpeakerScene;
+	SpeakerScene.SceneId = FName(TEXT("SpeakerDeathCheck"));
+	SpeakerScene.AnchorActor = TempSpeaker;
+	FOutpostConversationLine L;
+	L.LineId = FName(TEXT("TestLine"));
+	L.TextEn = TEXT("Still talking...");
+	L.SpeakerActor = TempSpeaker;
+	SpeakerScene.Lines.Add(L);
+	TestTrue(TEXT("Start scene with live speaker"), Conv->StartConversation(SpeakerScene));
+	TempSpeaker->Destroy();
+	Conv->Tick(0.1f);
+	TestFalse(TEXT("Destroyed speaker aborts conversation cleanly"), Conv->IsConversationActive());
+
 	return true;
 }
 

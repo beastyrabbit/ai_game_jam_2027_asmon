@@ -508,9 +508,12 @@ bool FOutpostLiftRealWorldRideShaftRecoveryEvictAndPerPlayerTest::RunTest(const 
 		}
 		if (TestTrue(TEXT("Lift reached horizontal traverse segment (Path[1]->Path[2])"), bReachedHorizontalSegment))
 		{
+			TestTrue(TEXT("C15: LiftFloor reports true horizontal ComponentVelocity during traverse"),
+				Lift->GetFloorComponent() && FMath::Abs(Lift->GetFloorComponent()->GetComponentVelocity().X) > 200.f);
 			const float PreJumpOffsetX = static_cast<float>(Rider->GetActorLocation().X - Lift->GetActorLocation().X);
 			Rider->Jump();
 			bool bObservedFalling = false;
+			float MaxJumpDriftX = 0.f;
 			for (int32 i = 0; i < 18; ++i) // 0.9 s full jump arc during horizontal traverse
 			{
 				WorldWrapper.TickTestWorld(0.05f);
@@ -518,12 +521,15 @@ bool FOutpostLiftRealWorldRideShaftRecoveryEvictAndPerPlayerTest::RunTest(const 
 				{
 					bObservedFalling = true;
 				}
+				const float CurOffsetX = static_cast<float>(Rider->GetActorLocation().X - Lift->GetActorLocation().X);
+				MaxJumpDriftX = FMath::Max(MaxJumpDriftX, FMath::Abs(CurOffsetX - PreJumpOffsetX));
 			}
 			const float PostJumpOffsetX = static_cast<float>(Rider->GetActorLocation().X - Lift->GetActorLocation().X);
 			TestTrue(TEXT("Rider jumped during horizontal cabin traverse"), bObservedFalling);
 			TestTrue(
-				FString::Printf(TEXT("No double horizontal traverse velocity on jump (PreOffsetX=%.1f PostOffsetX=%.1f)"), PreJumpOffsetX, PostJumpOffsetX),
-				FMath::Abs(PostJumpOffsetX - PreJumpOffsetX) < 160.f);
+				FString::Printf(TEXT("C15: Max jump drift X stayed tight throughout entire arc (MaxDriftX=%.1f cm, Pre=%.1f, Post=%.1f)"),
+					MaxJumpDriftX, PreJumpOffsetX, PostJumpOffsetX),
+				MaxJumpDriftX < 80.f);
 			TestTrue(TEXT("Rider stayed cleanly inside cabin after horizontal-traverse jump"),
 				OutpostLiftRules::IsPointInsideCabin(Lift->GetActorLocation(), Rider->GetActorLocation()));
 		}

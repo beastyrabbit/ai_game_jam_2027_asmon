@@ -990,15 +990,10 @@ bool FOutpostQuestReviewRegressionsTest::RunTest(const FString& Parameters)
 		QuestSys->Tick(0.1f);
 		TestTrue(TEXT("Brood Mother still alive after 70% health trigger"), BroodMother->IsAlive());
 
-		// Kill Brood Mother and let deferred ceiling fall reach the cave floor (Finding 6 + Boss Finding 7):
-		// AOutpostLift::TriggerBroodmotherDead unlocks on floor impact.
+		// Kill Brood Mother and verify Finding 6: AOutpostLift::TriggerBroodmotherDead unlocked the lift on ceiling-fall impact!
 		BroodMother->ApplyHit(0, BroodMother->GetMaxHealth() + 100.f, FVector::ForwardVector, 10.f, Player);
-		if (UOutpostBossComponent* BroodBoss = BroodMother->GetBossComponent(); BroodBoss && BroodBoss->IsFallingToDeath())
+		for (int32 FallStep = 0; FallStep < 120 && BroodMother->IsAlive() && BroodMother->StepFallingBossIfNeeded(0.05f); ++FallStep)
 		{
-			for (int32 FallStep = 0; FallStep < 120 && BroodMother->IsAlive() && BroodBoss->IsFallingToDeath(); ++FallStep)
-			{
-				BroodBoss->StepCeilingFallForTest(0.05f);
-			}
 		}
 		QuestSys->Tick(0.1f);
 		if (const AOutpostLift* Lift = AOutpostLift::FindLift(World, 0))

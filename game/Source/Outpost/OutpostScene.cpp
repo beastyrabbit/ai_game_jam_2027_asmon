@@ -22,6 +22,7 @@
 #include "OutpostGate.h"
 #include "OutpostGraybox.h"
 #include "OutpostLift.h"
+#include "OutpostQuality.h"
 #include "OutpostQuest.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -43,8 +44,23 @@ static TAutoConsoleVariable<int32> CVarKernForestDynamic(
 
 static TAutoConsoleVariable<int32> CVarKernQualityTier(
 	TEXT("outpost.KernQualityTier"),
-	1,
-	TEXT("Kernwald ground patch density/range tier: 0 = Niedrig, 1 = Mittel (default), 2 = Hoch"));
+	-1,
+	TEXT("Kernwald quality tier: -1 = follow UOutpostQualitySubsystem (default: 0->0, 1->1, 2/3->2); 0 = Niedrig, 1 = Mittel, 2 = Hoch"));
+
+static TAutoConsoleVariable<int32> CVarKernDegradeStage(
+	TEXT("outpost.KernDegradeStage"),
+	-1,
+	TEXT("Kernwald frame-rate fallback stage: -1 = auto from frame time/AutoScale; 0 = none, 1 = drop attachments + trim fog, 2 = shorten far islands + hide fog, 3 = lower ground patch tier, 4 = tighten tree LODs"));
+
+static TAutoConsoleVariable<int32> CVarKernMaxBucketUpdatesPerFrame(
+	TEXT("outpost.KernMaxBucketUpdatesPerFrame"),
+	6,
+	TEXT("Max dynamic Kernwald HISM buckets updated per frame during normal movement to prevent frame hitches"));
+
+static TAutoConsoleVariable<int32> CVarKernMaxInstancesPerFrame(
+	TEXT("outpost.KernMaxInstancesPerFrame"),
+	3500,
+	TEXT("Soft instance-count budget per frame when staggering dynamic Kernwald HISM rebuilds"));
 
 static TAutoConsoleVariable<int32> CVarKernFogEnabled(
 	TEXT("outpost.KernFogEnabled"),
@@ -185,6 +201,11 @@ namespace
 		if (Obj.TryGetBoolField(TEXT("useUCX"), bUcx))
 		{
 			Out.bUseUCX = bUcx;
+		}
+		bool bExplicitCollision = false;
+		if (Obj.TryGetBoolField(TEXT("collision"), bExplicitCollision))
+		{
+			Out.bUseUCX = bExplicitCollision;
 		}
 		bool bHidden = false;
 		if (Obj.TryGetBoolField(TEXT("hidden"), bHidden))
@@ -1574,14 +1595,147 @@ namespace OutpostSceneRules
 		}
 	}
 
-	void EvaluateKernTrees(
+void FOutpostKernPatchSpatialGrid::Reset()
+{
+	Cells.Reset();
+	MaxVisibleRadiusCmPerTier = FVector::ZeroVector;
+	IndexedRowCount = 0;
+}
+
+void FOutpostKernPatchSpatialGrid::BuildFrom(const FOutpostKernPatchesFile& File, float InCellSizeCm)
+{
+	Reset();
+	CellSizeCm = FMath::Max(500.f, InCellSizeCm);
+
+	double MaxR0 = 0.0, MaxR1 = 0.0, MaxR2 = 0.0;
+	for (int32 GroupIdx = 0; GroupIdx < File.RangeM.Num(); ++GroupIdx)
+	{
+		const FVector& R = File.RangeM[GroupIdx];
+		MaxR0 = FMath::Max(MaxR0, R.X * 100.0);
+		MaxR1 = FMath::Max(MaxR1, R.Y * 100.0);
+		MaxR2 = FMath::Max(MaxR2, R.Z * 100.0);
+		if (File.FarM.IsValidIndex(GroupIdx))
+		{
+			const FVector& F = File.FarM[GroupIdx];
+			MaxR0 = FMath::Max(MaxR0, F.X * 100.0);
+			MaxR1 = FMath::Max(MaxR1, F.Y * 100.0);
+			MaxR2 = FMath::Max(MaxR2, F.Z * 100.0);
+		}
+	}
+	MaxVisibleRadiusCmPerTier = FVector(MaxR0, MaxR1, MaxR2);
+
+	const float InvCell = 1.f / CellSizeCm;
+	for (int32 RowIdx = 0; RowIdx < File.Rows.Num(); ++RowIdx)
+	{
+		const FOutpostKernPatchRow& Row = File.Rows[RowIdx];
+		const FIntPoint Key(
+			FMath::FloorToInt(Row.EastCm * InvCell),
+			FMath::FloorToInt(Row.SouthCm * InvCell));
+		Cells.FindOrAdd(Key).Add(RowIdx);
+	}
+	IndexedRowCount = File.Rows.Num();
+}
+
+float FOutpostKernPatchSpatialGrid::GetMaxVisibleRadiusCm(int32 QualityTier) const
+{
+	if (QualityTier <= 0) { return static_cast<float>(MaxVisibleRadiusCmPerTier.X); }
+	if (QualityTier == 1) { return static_cast<float>(MaxVisibleRadiusCmPerTier.Y); }
+	return static_cast<float>(MaxVisibleRadiusCmPerTier.Z);
+}
+
+int32 FOutpostKernPatchSpatialGrid::QueryCandidateRows(const FVector& CameraPosCm, float MaxRadiusCm, TArray<int32>& OutRowIndices) const
+{
+	OutRowIndices.Reset();
+	if (Cells.IsEmpty() || MaxRadiusCm <= 0.f)
+	{
+		return 0;
+	}
+	const float InvCell = 1.f / CellSizeCm;
+	const int32 MinX = FMath::FloorToInt((static_cast<float>(CameraPosCm.X) - MaxRadiusCm) * InvCell);
+	const int32 MaxX = FMath::FloorToInt((static_cast<float>(CameraPosCm.X) + MaxRadiusCm) * InvCell);
+	const int32 MinY = FMath::FloorToInt((static_cast<float>(CameraPosCm.Y) - MaxRadiusCm) * InvCell);
+	const int32 MaxY = FMath::FloorToInt((static_cast<float>(CameraPosCm.Y) + MaxRadiusCm) * InvCell);
+
+	int32 CellsVisited = 0;
+	for (int32 Cy = MinY; Cy <= MaxY; ++Cy)
+	{
+		for (int32 Cx = MinX; Cx <= MaxX; ++Cx)
+		{
+			CellsVisited++;
+			if (const TArray<int32>* Bucket = Cells.Find(FIntPoint(Cx, Cy)))
+			{
+				OutRowIndices.Append(*Bucket);
+			}
+		}
+	}
+	return CellsVisited;
+}
+
+namespace OutpostSceneRules
+{
+	int32 MapOutpostQualityTierToKernTier(int32 QualityTierIndex)
+	{
+		if (QualityTierIndex <= 0) { return 0; } // Low -> Kern 0 (Niedrig)
+		if (QualityTierIndex == 1) { return 1; } // Medium -> Kern 1 (Mittel)
+		return 2;                                // High / VeryHigh -> Kern 2 (Hoch)
+	}
+
+	EOutpostKernDegradeStage StepKernDegradeStage(
+		EOutpostKernDegradeStage Current,
+		float DeltaSeconds,
+		float AvgFrameMs,
+		float TargetFrameMs,
+		bool bAutoScaleReduced,
+		float& InOutOverBudgetSeconds,
+		float& InOutUnderBudgetSeconds)
+	{
+		const float Dt = FMath::Max(0.f, DeltaSeconds);
+		const float SafeTarget = FMath::Max(4.f, TargetFrameMs);
+		const bool bOverBudget = AvgFrameMs > SafeTarget * 1.25f || (bAutoScaleReduced && AvgFrameMs > SafeTarget * 1.10f);
+		const bool bUnderBudget = !bAutoScaleReduced && AvgFrameMs > 0.f && AvgFrameMs < SafeTarget * 0.85f;
+
+		if (bOverBudget)
+		{
+			InOutOverBudgetSeconds += Dt;
+			InOutUnderBudgetSeconds = 0.f;
+			if (InOutOverBudgetSeconds >= 3.0f && static_cast<uint8>(Current) < static_cast<uint8>(EOutpostKernDegradeStage::TightenTreeLods))
+			{
+				InOutOverBudgetSeconds = 0.f;
+				return static_cast<EOutpostKernDegradeStage>(static_cast<uint8>(Current) + 1);
+			}
+		}
+		else if (bUnderBudget)
+		{
+			InOutUnderBudgetSeconds += Dt;
+			InOutOverBudgetSeconds = 0.f;
+			if (InOutUnderBudgetSeconds >= 8.0f && static_cast<uint8>(Current) > 0)
+			{
+				InOutUnderBudgetSeconds = 0.f;
+				return static_cast<EOutpostKernDegradeStage>(static_cast<uint8>(Current) - 1);
+			}
+		}
+		else
+		{
+			InOutOverBudgetSeconds = FMath::Max(0.f, InOutOverBudgetSeconds - Dt * 0.5f);
+			InOutUnderBudgetSeconds = FMath::Max(0.f, InOutUnderBudgetSeconds - Dt * 0.5f);
+		}
+		return Current;
+	}
+
+	void EvaluateKernTreesWithDegrade(
 		const FOutpostKernTreesFile& File,
 		const FVector& CameraPosCm,
-		TArray<FOutpostKernEvaluatedInstance>& OutInstances)
+		EOutpostKernDegradeStage DegradeStage,
+		TArray<FOutpostKernEvaluatedInstance>& OutInstances,
+		FOutpostKernEvalStats* OutStats)
 	{
+		const bool bDropAttachments = static_cast<uint8>(DegradeStage) >= static_cast<uint8>(EOutpostKernDegradeStage::DropAttachmentsAndTrimFog);
+		const double LodDistMultiplier = (DegradeStage == EOutpostKernDegradeStage::TightenTreeLods) ? 0.75 : 1.0;
+
 		TArray<int32> AttachmentLods;
 		for (const FOutpostKernTreeInstance& Tree : File.Instances)
 		{
+			if (OutStats) { OutStats->VisibleTrees++; }
 			const FOutpostKernTreeForm* Form = File.Forms.Find(Tree.Mesh);
 			if (!Form)
 			{
@@ -1595,7 +1749,9 @@ namespace OutpostSceneRules
 				Eval.Transform = ComputeInstanceTransform(Tree.PosCm, FRotator(Tree.Pitch, Tree.Yaw, Tree.Roll), Tree.Scale);
 				Eval.MinLOD = 0;
 				Eval.bCastShadow = false;
+				Eval.Priority = 0;
 				OutInstances.Add(Eval);
+				if (OutStats) { OutStats->VisibleTreeParts++; }
 				continue;
 			}
 
@@ -1610,14 +1766,14 @@ namespace OutpostSceneRules
 			int32 WoodLod = 0;
 			for (int32 i = 0; i < ThresholdCount; ++i)
 			{
-				if (CamDistCm > ScaleZ * static_cast<double>(File.LodDistanceCm[i]))
+				if (CamDistCm > ScaleZ * static_cast<double>(File.LodDistanceCm[i]) * LodDistMultiplier)
 				{
 					WoodLod++;
 				}
 			}
 			const FOutpostKernTreeLevel& Level = Form->Levels[WoodLod];
 			const FTransform TreeTransform = ComputeInstanceTransform(Tree.PosCm, FRotator(Tree.Pitch, Tree.Yaw, Tree.Roll), Tree.Scale);
-			const bool bTreeShadow = WoodLod < 3;
+			const bool bTreeShadow = WoodLod < 3 && (DegradeStage != EOutpostKernDegradeStage::TightenTreeLods || WoodLod < 2);
 
 			for (FName WoodMesh : Form->Wood)
 			{
@@ -1626,7 +1782,9 @@ namespace OutpostSceneRules
 				Eval.Transform = TreeTransform;
 				Eval.MinLOD = WoodLod;
 				Eval.bCastShadow = bTreeShadow;
+				Eval.Priority = 0;
 				OutInstances.Add(Eval);
+				if (OutStats) { OutStats->VisibleTreeParts++; }
 			}
 
 			for (int32 Ci = 0; Ci < Form->Canopy.Num(); ++Ci)
@@ -1646,10 +1804,12 @@ namespace OutpostSceneRules
 				Eval.Transform = ComposeKernTreeChild(Tree, Child);
 				Eval.MinLOD = *DetailPtr;
 				Eval.bCastShadow = bTreeShadow;
+				Eval.Priority = 0;
 				OutInstances.Add(Eval);
+				if (OutStats) { OutStats->VisibleTreeParts++; }
 			}
 
-			if (!Tree.SocketIndices.IsEmpty() && Level.AttachmentBudget > 0 && WoodLod < 3)
+			if (!bDropAttachments && !Tree.SocketIndices.IsEmpty() && Level.AttachmentBudget > 0 && WoodLod < 3)
 			{
 				const FVector LocalCam = WorldToKernTreeLocal(Tree, CameraPosCm);
 				ChooseKernAttachments(Form->Growth, Tree.SocketIndices, LocalCam, WoodLod, Level.AttachmentBudget, AttachmentLods);
@@ -1667,25 +1827,90 @@ namespace OutpostSceneRules
 					Eval.Transform = ComposeKernTreeChild(Tree, Sock);
 					Eval.MinLOD = Detail;
 					Eval.bCastShadow = false;
+					Eval.Priority = 0;
 					OutInstances.Add(Eval);
+					if (OutStats)
+					{
+						OutStats->VisibleTreeParts++;
+						OutStats->VisibleAttachments++;
+					}
 				}
 			}
 		}
 	}
 
-	void EvaluateKernPatches(
-		const FOutpostKernPatchesFile& File,
+	void EvaluateKernTrees(
+		const FOutpostKernTreesFile& File,
 		const FVector& CameraPosCm,
-		int32 QualityTier,
 		TArray<FOutpostKernEvaluatedInstance>& OutInstances)
 	{
-		const int32 Tier = FMath::Clamp(QualityTier, 0, 2);
+		EvaluateKernTreesWithDegrade(File, CameraPosCm, EOutpostKernDegradeStage::None, OutInstances, nullptr);
+	}
+
+	void EvaluateKernPatchesSpatial(
+		const FOutpostKernPatchesFile& File,
+		const FOutpostKernPatchSpatialGrid& Grid,
+		const FVector& CameraPosCm,
+		int32 QualityTier,
+		EOutpostKernDegradeStage DegradeStage,
+		TArray<FOutpostKernEvaluatedInstance>& OutInstances,
+		FOutpostKernEvalStats* OutStats)
+	{
+		int32 Tier = FMath::Clamp(QualityTier, 0, 2);
+		double NearRangeScale = 1.0;
+		double FarRangeScale = 1.0;
+		if (DegradeStage == EOutpostKernDegradeStage::ShortenFarSilhouettes)
+		{
+			FarRangeScale = 0.60;
+		}
+		else if (DegradeStage == EOutpostKernDegradeStage::LowerGroundPatchTier)
+		{
+			Tier = FMath::Max(0, Tier - 1);
+			FarRangeScale = 0.0;
+		}
+		else if (DegradeStage == EOutpostKernDegradeStage::TightenTreeLods)
+		{
+			Tier = FMath::Max(0, Tier - 1);
+			NearRangeScale = 0.70;
+			FarRangeScale = 0.0;
+		}
+
 		const int32 FarLod = 2 - Tier;
 		const double CamX = CameraPosCm.X;
 		const double CamY = CameraPosCm.Y;
 
-		for (const FOutpostKernPatchRow& Row : File.Rows)
+		TArray<int32> CandidateRows;
+		const bool bUseGrid = Grid.IndexedRowCount == File.Rows.Num() && !Grid.Cells.IsEmpty();
+		int32 CellsVisited = 0;
+		if (bUseGrid)
 		{
+			const float MaxRadiusCm = Grid.GetMaxVisibleRadiusCm(Tier) * static_cast<float>(FMath::Max(NearRangeScale, FarRangeScale));
+			CellsVisited = Grid.QueryCandidateRows(CameraPosCm, MaxRadiusCm, CandidateRows);
+		}
+		else
+		{
+			CandidateRows.Reserve(File.Rows.Num());
+			for (int32 i = 0; i < File.Rows.Num(); ++i)
+			{
+				CandidateRows.Add(i);
+			}
+		}
+
+		if (OutStats)
+		{
+			OutStats->QualityTier = Tier;
+			OutStats->DegradeStage = DegradeStage;
+			OutStats->SpatialCellsVisited = CellsVisited;
+			OutStats->SpatialCandidateGroups = CandidateRows.Num();
+		}
+
+		for (int32 RowIdx : CandidateRows)
+		{
+			if (!File.Rows.IsValidIndex(RowIdx))
+			{
+				continue;
+			}
+			const FOutpostKernPatchRow& Row = File.Rows[RowIdx];
 			if (!File.Templates.IsValidIndex(Row.TemplateIndex))
 			{
 				continue;
@@ -1695,8 +1920,8 @@ namespace OutpostSceneRules
 			{
 				continue;
 			}
-			const double RangeM = static_cast<double>(FOutpostKernPatchesFile::GetTierMeters(File.RangeM[Tpl.RangeIndex], Tier));
-			const double FarM = static_cast<double>(FOutpostKernPatchesFile::GetTierMeters(File.FarM[Tpl.RangeIndex], Tier));
+			const double RangeM = static_cast<double>(FOutpostKernPatchesFile::GetTierMeters(File.RangeM[Tpl.RangeIndex], Tier)) * NearRangeScale;
+			const double FarM = static_cast<double>(FOutpostKernPatchesFile::GetTierMeters(File.FarM[Tpl.RangeIndex], Tier)) * FarRangeScale;
 			const double MaxDistCm = FMath::Max(RangeM, FarM) * 100.0;
 			const double Dx = static_cast<double>(Row.EastCm) - CamX;
 			const double Dy = static_cast<double>(Row.SouthCm) - CamY;
@@ -1710,6 +1935,7 @@ namespace OutpostSceneRules
 				const double Rad = FMath::DegreesToRadians(static_cast<double>(Row.YawDeg));
 				const double C = FMath::Cos(Rad);
 				const double S = FMath::Sin(Rad);
+				int32 EmittedMembers = 0;
 				for (int32 Mi = 0; Mi < Tpl.Members.Num(); ++Mi)
 				{
 					const FOutpostKernPatchMember& M = Tpl.Members[Mi];
@@ -1730,7 +1956,14 @@ namespace OutpostSceneRules
 						FVector(UniformScale));
 					Eval.MinLOD = 0;
 					Eval.bCastShadow = false;
+					Eval.Priority = 1;
 					OutInstances.Add(Eval);
+					EmittedMembers++;
+				}
+				if (OutStats && EmittedMembers > 0)
+				{
+					OutStats->VisibleNearGroups++;
+					OutStats->VisibleNearPlants += EmittedMembers;
 				}
 			}
 			else if (FarM > 0.0 && DistM <= FarM && !Tpl.FarMesh.IsNone())
@@ -1743,9 +1976,65 @@ namespace OutpostSceneRules
 					FVector::OneVector);
 				Eval.MinLOD = FarLod;
 				Eval.bCastShadow = false;
+				Eval.Priority = 2;
 				OutInstances.Add(Eval);
+				if (OutStats)
+				{
+					OutStats->VisibleFarGroups++;
+				}
 			}
 		}
+	}
+
+	void EvaluateKernPatches(
+		const FOutpostKernPatchesFile& File,
+		const FVector& CameraPosCm,
+		int32 QualityTier,
+		TArray<FOutpostKernEvaluatedInstance>& OutInstances)
+	{
+		static const FOutpostKernPatchSpatialGrid EmptyGrid;
+		EvaluateKernPatchesSpatial(File, EmptyGrid, CameraPosCm, QualityTier, EOutpostKernDegradeStage::None, OutInstances, nullptr);
+	}
+
+	bool ParseKernPathsFile(const FString& FilePath, FOutpostSceneFile& OutFile, FString* OutError)
+	{
+		// Path parts default to NO collision unless an individual instance explicitly sets useUCX:true or collision:true.
+		if (!ParseSceneFile(FilePath, /*bUseFbxCollisionByDefault=*/false, OutFile, OutError))
+		{
+			return false;
+		}
+		OutFile.SectionName = TEXT("KernWege");
+		for (FOutpostSceneInstance& Inst : OutFile.Instances)
+		{
+			if (Inst.Zone.IsNone())
+			{
+				Inst.Zone = TEXT("kern_wege");
+			}
+		}
+		return true;
+	}
+
+	uint64 ComputeKernBucketHash(const TArray<FTransform>& Transforms)
+	{
+		uint64 Hash = 14695981039346656037ull;
+		auto Mix = [&Hash](uint64 Val)
+		{
+			Hash ^= Val;
+			Hash *= 1099511628211ull;
+		};
+		Mix(static_cast<uint64>(Transforms.Num()));
+		for (const FTransform& T : Transforms)
+		{
+			const FVector Loc = T.GetLocation();
+			const FRotator Rot = T.GetRotation().Rotator();
+			const FVector Sc = T.GetScale3D();
+			Mix(static_cast<uint64>(FMath::RoundToInt(Loc.X * 10.0)));
+			Mix(static_cast<uint64>(FMath::RoundToInt(Loc.Y * 10.0)));
+			Mix(static_cast<uint64>(FMath::RoundToInt(Loc.Z * 10.0)));
+			Mix(static_cast<uint64>(FMath::RoundToInt(Rot.Yaw * 10.0)));
+			Mix(static_cast<uint64>(FMath::RoundToInt(Sc.X * 100.0)));
+		}
+		return Hash;
 	}
 }
 
@@ -2118,7 +2407,39 @@ void AOutpostScene::BuildBaseWorldSections()
 		UE_LOG(LogTemp, Warning, TEXT("outpost scene: %s"), *Err);
 	}
 
-	// 5. Optional Kernwald forest (dynamic Baumgruppen+Kernflecken OR fixed kern.json) + Wahrzeichen once + Nebel.json once
+	// 4b. Optional Kernwald path parts (Plants/Wege.json or World/wege.json):
+	// Collision ONLY where explicitly marked (useUCX/collision = true). On dedicated server, BuildSectionFromFile
+	// skips all non-blocking path parts automatically while retaining blocking bridges/walkways for movement/NavMesh.
+	const FString KernPathsCandidates[] = {
+		PlantsDir / TEXT("Wege.json"),
+		WorldDir / TEXT("wege.json")
+	};
+	for (const FString& PathFile : KernPathsCandidates)
+	{
+		if (FPaths::FileExists(PathFile))
+		{
+			FOutpostSceneFile PathsScene;
+			FString PathErr;
+			if (OutpostSceneRules::ParseKernPathsFile(PathFile, PathsScene, &PathErr))
+			{
+				for (const FOutpostSceneInstance& Inst : PathsScene.Instances)
+				{
+					if (Inst.bUseUCX) { KernPathCollisionPartCount++; }
+					else { KernPathVisualOnlyPartCount++; }
+				}
+				BuildSectionFromFile(PathsScene, false, FTransform::Identity, NAME_None, BaseHismComponents, BaseHismEntries, BaseSingleComponents, BaseSingleEntries, BaseLights, BaseLightEntries);
+				UE_LOG(LogTemp, Display, TEXT("outpost scene K2: loaded path parts from %s (%d blocking, %d visual-only)"),
+					*PathFile, KernPathCollisionPartCount, KernPathVisualOnlyPartCount);
+			}
+			else
+			{
+				UE_LOG(LogTemp, Warning, TEXT("outpost scene K2: %s"), *PathErr);
+			}
+			break;
+		}
+	}
+
+	// 5. Optional Kernwald forest (dynamic Baumgruppen+Kernflecken OR fixed kern.json) + Wahrzeichen once + Nebel.json once (NEVER on dedicated server!)
 	if (!IsDedicatedServerMode() && CVarLoadKernPlants.GetValueOnGameThread() != 0)
 	{
 		const bool bWantDynamic = CVarKernForestDynamic.GetValueOnGameThread() != 0;
@@ -2132,11 +2453,12 @@ void AOutpostScene::BuildBaseWorldSections()
 			const bool bPatchesOk = OutpostSceneRules::ParseKernPatchesFile(PatchesPath, KernPatchesData, &PatchesErr);
 			if (bTreesOk && bPatchesOk)
 			{
+				KernPatchesGrid.BuildFrom(KernPatchesData, 4000.f);
 				bKernForestDynamicActive = true;
 				bKernForestDirty = true;
 				bLoadedDynamic = true;
-				UE_LOG(LogTemp, Display, TEXT("outpost scene: dynamic Kernwald loaded (%d trees, %d forms, %d patch templates, %d patch rows)"),
-					KernTreesData.Instances.Num(), KernTreesData.Forms.Num(), KernPatchesData.Templates.Num(), KernPatchesData.Rows.Num());
+				UE_LOG(LogTemp, Display, TEXT("outpost scene K2: dynamic Kernwald loaded (%d trees, %d forms, %d patch templates, %d patch rows in %d spatial cells)"),
+					KernTreesData.Instances.Num(), KernTreesData.Forms.Num(), KernPatchesData.Templates.Num(), KernPatchesData.Rows.Num(), KernPatchesGrid.Cells.Num());
 				UpdateDynamicKernForest(1.0f, true);
 			}
 			else
@@ -3959,11 +4281,20 @@ void AOutpostScene::BuildKernFogBandsForTests(const TArray<FOutpostFogBandDef>& 
 void AOutpostScene::UpdateKernFogBands()
 {
 	const bool bEnabled = CVarKernFogEnabled.GetValueOnGameThread() != 0;
-	const float DensityScale = FMath::Max(0.f, CVarKernFogDensityScale.GetValueOnGameThread());
-	const bool bVis = !IsDedicatedServerMode() && bRealVisualsActive && bEnabled;
+	float DegradeFogMultiplier = 1.0f;
+	if (ActiveKernDegradeStage == EOutpostKernDegradeStage::DropAttachmentsAndTrimFog)
+	{
+		DegradeFogMultiplier = 0.5f;
+	}
+	else if (static_cast<uint8>(ActiveKernDegradeStage) >= static_cast<uint8>(EOutpostKernDegradeStage::ShortenFarSilhouettes))
+	{
+		DegradeFogMultiplier = 0.0f;
+	}
+	const float DensityScale = FMath::Max(0.f, CVarKernFogDensityScale.GetValueOnGameThread()) * DegradeFogMultiplier;
+	const bool bVis = !IsDedicatedServerMode() && bRealVisualsActive && bEnabled && DensityScale > 0.001f;
 
 	LastKernFogEnabledCVar = bEnabled ? 1 : 0;
-	LastKernFogDensityScaleCVar = DensityScale;
+	LastKernFogDensityScaleCVar = CVarKernFogDensityScale.GetValueOnGameThread();
 
 	for (const FKernFogEntry& Entry : KernFogEntries)
 	{
@@ -3976,13 +4307,261 @@ void AOutpostScene::UpdateKernFogBands()
 	}
 }
 
+int32 AOutpostScene::ResolveEffectiveKernQualityTier() const
+{
+	const int32 OverrideTier = CVarKernQualityTier.GetValueOnGameThread();
+	if (OverrideTier >= 0)
+	{
+		return FMath::Clamp(OverrideTier, 0, 2);
+	}
+	if (const UOutpostQualitySubsystem* Quality = UOutpostQualitySubsystem::Get(this))
+	{
+		return OutpostSceneRules::MapOutpostQualityTierToKernTier(Quality->GetActiveTierIndex());
+	}
+	return 1;
+}
+
+void AOutpostScene::UpdateKernDegradeStage(float DeltaSeconds)
+{
+	const int32 ForcedDegrade = CVarKernDegradeStage.GetValueOnGameThread();
+	if (ForcedDegrade >= 0)
+	{
+		ActiveKernDegradeStage = static_cast<EOutpostKernDegradeStage>(
+			FMath::Clamp(ForcedDegrade, 0, static_cast<int32>(EOutpostKernDegradeStage::TightenTreeLods)));
+		return;
+	}
+	if (const UOutpostQualitySubsystem* Quality = UOutpostQualitySubsystem::Get(this))
+	{
+		const FOutpostPerfSummary Perf = Quality->GetCurrentPerfSummary();
+		const float TargetMs = Quality->GetConfig().AutoScale.DefaultTargetFrameMs;
+		ActiveKernDegradeStage = OutpostSceneRules::StepKernDegradeStage(
+			ActiveKernDegradeStage,
+			DeltaSeconds,
+			Perf.AvgFrameMs,
+			TargetMs,
+			Quality->IsAutoScaleReduced(),
+			KernDegradeOverBudgetSeconds,
+			KernDegradeUnderBudgetSeconds);
+	}
+}
+
+void AOutpostScene::QueueKernForestEvaluation(
+	const FVector& ViewLoc,
+	int32 QualityTier,
+	EOutpostKernDegradeStage DegradeStage,
+	bool bFlushAll)
+{
+	TArray<FOutpostKernEvaluatedInstance> Evaluated;
+	Evaluated.Reserve(4096);
+	FOutpostKernEvalStats Stats;
+	OutpostSceneRules::EvaluateKernTreesWithDegrade(KernTreesData, ViewLoc, DegradeStage, Evaluated, &Stats);
+	OutpostSceneRules::EvaluateKernPatchesSpatial(KernPatchesData, KernPatchesGrid, ViewLoc, QualityTier, DegradeStage, Evaluated, &Stats);
+	LastKernEvalStats = Stats;
+
+	struct FBucketBuild
+	{
+		TArray<FTransform> Transforms;
+		uint8 Priority = 2;
+	};
+	TMap<FKernHismKey, FBucketBuild> Buckets;
+	for (const FOutpostKernEvaluatedInstance& Ev : Evaluated)
+	{
+		if (Ev.Mesh.IsNone())
+		{
+			continue;
+		}
+		FKernHismKey Key;
+		Key.Mesh = Ev.Mesh;
+		Key.MinLOD = Ev.MinLOD;
+		Key.bCastShadow = Ev.bCastShadow;
+		FBucketBuild& Build = Buckets.FindOrAdd(Key);
+		Build.Transforms.Add(Ev.Transform);
+		Build.Priority = FMath::Min(Build.Priority, Ev.Priority);
+	}
+
+	PendingKernBucketUpdates.Reset();
+
+	// Queue clears for previously populated HISMs whose bucket is now empty.
+	for (const TPair<FKernHismKey, TObjectPtr<UHierarchicalInstancedStaticMeshComponent>>& Pair : KernDynamicHisms)
+	{
+		const uint64* PrevHash = KernDynamicBucketHashes.Find(Pair.Key);
+		if (!Buckets.Contains(Pair.Key) && (!PrevHash || *PrevHash != 0))
+		{
+			FKernPendingBucketUpdate Upd;
+			Upd.Key = Pair.Key;
+			Upd.Hash = 0;
+			Upd.Priority = 3;
+			Upd.bClearOnly = true;
+			PendingKernBucketUpdates.Add(MoveTemp(Upd));
+		}
+	}
+
+	// Queue updates ONLY for buckets whose transform hash actually changed!
+	for (TPair<FKernHismKey, FBucketBuild>& Pair : Buckets)
+	{
+		const FKernHismKey& Key = Pair.Key;
+		TArray<FTransform>& Transforms = Pair.Value.Transforms;
+		if (Transforms.IsEmpty())
+		{
+			continue;
+		}
+		const uint64 NewHash = OutpostSceneRules::ComputeKernBucketHash(Transforms);
+		const uint64* PrevHash = KernDynamicBucketHashes.Find(Key);
+		if (PrevHash && *PrevHash == NewHash && KernDynamicHisms.Contains(Key))
+		{
+			continue;
+		}
+		FKernPendingBucketUpdate Upd;
+		Upd.Key = Key;
+		Upd.Transforms = MoveTemp(Transforms);
+		Upd.Hash = NewHash;
+		Upd.Priority = Pair.Value.Priority;
+		Upd.bClearOnly = false;
+		PendingKernBucketUpdates.Add(MoveTemp(Upd));
+	}
+
+	// Trees first (0), near patches second (1), far islands third (2), clears last (3).
+	Algo::Sort(PendingKernBucketUpdates, [](const FKernPendingBucketUpdate& A, const FKernPendingBucketUpdate& B)
+	{
+		return A.Priority < B.Priority;
+	});
+
+	FlushPendingKernBucketUpdates(bFlushAll);
+}
+
+void AOutpostScene::FlushPendingKernBucketUpdates(bool bFlushAll)
+{
+	if (PendingKernBucketUpdates.IsEmpty())
+	{
+		return;
+	}
+	const bool bShowReal = bRealVisualsActive;
+	const int32 MaxBuckets = bFlushAll ? PendingKernBucketUpdates.Num() : FMath::Max(1, CVarKernMaxBucketUpdatesPerFrame.GetValueOnGameThread());
+	const int32 MaxInstances = bFlushAll ? MAX_int32 : FMath::Max(256, CVarKernMaxInstancesPerFrame.GetValueOnGameThread());
+
+	int32 ProcessedBuckets = 0;
+	int32 ProcessedInstances = 0;
+	int32 ConsumeIndex = 0;
+
+	while (ConsumeIndex < PendingKernBucketUpdates.Num())
+	{
+		if (!bFlushAll && ProcessedBuckets > 0 && (ProcessedBuckets >= MaxBuckets || ProcessedInstances >= MaxInstances))
+		{
+			break;
+		}
+
+		const FKernPendingBucketUpdate& Upd = PendingKernBucketUpdates[ConsumeIndex];
+		if (Upd.bClearOnly)
+		{
+			if (TObjectPtr<UHierarchicalInstancedStaticMeshComponent>* ExistingPtr = KernDynamicHisms.Find(Upd.Key))
+			{
+				if (UHierarchicalInstancedStaticMeshComponent* Hism = ExistingPtr->Get())
+				{
+					if (Hism->GetInstanceCount() > 0)
+					{
+						Hism->ClearInstances();
+					}
+					Hism->SetVisibility(false);
+				}
+			}
+			KernDynamicBucketHashes.Add(Upd.Key, 0);
+		}
+		else
+		{
+			TObjectPtr<UHierarchicalInstancedStaticMeshComponent>* ExistingPtr = KernDynamicHisms.Find(Upd.Key);
+			UHierarchicalInstancedStaticMeshComponent* Hism = ExistingPtr ? ExistingPtr->Get() : nullptr;
+			if (!Hism)
+			{
+				if (UStaticMesh* Mesh = LoadMeshCached(Upd.Key.Mesh))
+				{
+					Hism = NewObject<UHierarchicalInstancedStaticMeshComponent>(this);
+					Hism->SetStaticMesh(Mesh);
+					Hism->SetMobility(EComponentMobility::Static);
+					Hism->SetupAttachment(RootComponent);
+					Hism->SetCollisionProfileName(TEXT("NoCollision"));
+					Hism->SetCanEverAffectNavigation(false);
+					Hism->SetCastShadow(Upd.Key.bCastShadow);
+					if (Upd.Key.MinLOD > 0)
+					{
+						Hism->bOverrideMinLOD = true;
+						Hism->MinLOD = Upd.Key.MinLOD;
+					}
+					Hism->SetVisibility(bShowReal);
+					Hism->RegisterComponent();
+					KernDynamicHismComponents.Add(Hism);
+					KernDynamicHisms.Add(Upd.Key, Hism);
+				}
+			}
+			if (Hism)
+			{
+				Hism->ClearInstances();
+				Hism->AddInstances(Upd.Transforms, false, true, false);
+				Hism->SetVisibility(bShowReal);
+			}
+			KernDynamicBucketHashes.Add(Upd.Key, Upd.Hash);
+			ProcessedInstances += Upd.Transforms.Num();
+		}
+
+		ProcessedBuckets++;
+		ConsumeIndex++;
+	}
+
+	if (ConsumeIndex > 0)
+	{
+		PendingKernBucketUpdates.RemoveAt(0, ConsumeIndex);
+	}
+}
+
+void AOutpostScene::SetKernForestForTests(const FOutpostKernTreesFile& InTrees, const FOutpostKernPatchesFile& InPatches)
+{
+	KernTreesData = InTrees;
+	KernPatchesData = InPatches;
+	KernPatchesGrid.BuildFrom(KernPatchesData, 4000.f);
+	bKernForestDynamicActive = true;
+	bKernForestDirty = true;
+	KernDynamicBucketHashes.Reset();
+	PendingKernBucketUpdates.Reset();
+}
+
+void AOutpostScene::StepKernForestUpdateForTests(const FVector& CameraPosCm, int32 QualityTier, bool bFlushAll)
+{
+	if (!bKernForestDynamicActive)
+	{
+		return;
+	}
+	LastKernCameraPos = CameraPosCm;
+	LastKernQualityTier = FMath::Clamp(QualityTier, 0, 2);
+	bKernForestDirty = false;
+	QueueKernForestEvaluation(CameraPosCm, LastKernQualityTier, ActiveKernDegradeStage, bFlushAll);
+}
+
+void AOutpostScene::FlushKernPendingUpdatesForTests(bool bFlushAll)
+{
+	FlushPendingKernBucketUpdates(bFlushAll);
+}
+
 void AOutpostScene::UpdateDynamicKernForest(float DeltaSeconds, bool bForceUpdate)
 {
 	if (!bKernForestDynamicActive || IsDedicatedServerMode())
 	{
 		return;
 	}
-	const int32 QualityTier = FMath::Clamp(CVarKernQualityTier.GetValueOnGameThread(), 0, 2);
+
+	// Keep draining staggered HISM updates every frame so walking smoothly applies buckets without spikes.
+	if (!PendingKernBucketUpdates.IsEmpty() && !bForceUpdate)
+	{
+		FlushPendingKernBucketUpdates(false);
+	}
+
+	UpdateKernDegradeStage(DeltaSeconds);
+	if (ActiveKernDegradeStage != LastAppliedKernDegradeStage)
+	{
+		LastAppliedKernDegradeStage = ActiveKernDegradeStage;
+		bKernForestDirty = true;
+		UpdateKernFogBands();
+	}
+
+	const int32 QualityTier = ResolveEffectiveKernQualityTier();
 	const bool bTierChanged = QualityTier != LastKernQualityTier;
 
 	KernForestUpdateAccumulator += DeltaSeconds;
@@ -4001,7 +4580,9 @@ void AOutpostScene::UpdateDynamicKernForest(float DeltaSeconds, bool bForceUpdat
 		}
 	}
 
-	const bool bCameraMoved = FVector::DistSquared(ViewLoc, LastKernCameraPos) >= (250.0 * 250.0);
+	const double MoveDistSq = FVector::DistSquared(ViewLoc, LastKernCameraPos);
+	const bool bCameraMoved = MoveDistSq >= (250.0 * 250.0);
+	const bool bTeleported = MoveDistSq >= (10000.0 * 10000.0);
 	if (!bForceUpdate && !bKernForestDirty && !bTierChanged && !bCameraMoved)
 	{
 		KernForestUpdateAccumulator = 0.f;
@@ -4013,84 +4594,9 @@ void AOutpostScene::UpdateDynamicKernForest(float DeltaSeconds, bool bForceUpdat
 	LastKernQualityTier = QualityTier;
 	LastKernCameraPos = ViewLoc;
 
-	TArray<FOutpostKernEvaluatedInstance> Evaluated;
-	Evaluated.Reserve(4096);
-	OutpostSceneRules::EvaluateKernTrees(KernTreesData, ViewLoc, Evaluated);
-	OutpostSceneRules::EvaluateKernPatches(KernPatchesData, ViewLoc, QualityTier, Evaluated);
-
-	TMap<FKernHismKey, TArray<FTransform>> Buckets;
-	for (const FOutpostKernEvaluatedInstance& Ev : Evaluated)
-	{
-		if (Ev.Mesh.IsNone())
-		{
-			continue;
-		}
-		FKernHismKey Key;
-		Key.Mesh = Ev.Mesh;
-		Key.MinLOD = Ev.MinLOD;
-		Key.bCastShadow = Ev.bCastShadow;
-		Buckets.FindOrAdd(Key).Add(Ev.Transform);
-	}
-
-	const bool bShowReal = bRealVisualsActive;
-	// Clear any existing HISM whose bucket is now empty.
-	for (TPair<FKernHismKey, TObjectPtr<UHierarchicalInstancedStaticMeshComponent>>& Pair : KernDynamicHisms)
-	{
-		UHierarchicalInstancedStaticMeshComponent* Hism = Pair.Value;
-		if (!Hism)
-		{
-			continue;
-		}
-		if (!Buckets.Contains(Pair.Key))
-		{
-			if (Hism->GetInstanceCount() > 0)
-			{
-				Hism->ClearInstances();
-			}
-			Hism->SetVisibility(false);
-		}
-	}
-
-	// Populate active buckets, reusing persistent HISM components per (Mesh, MinLOD, bCastShadow).
-	for (const TPair<FKernHismKey, TArray<FTransform>>& Pair : Buckets)
-	{
-		const FKernHismKey& Key = Pair.Key;
-		const TArray<FTransform>& Transforms = Pair.Value;
-		if (Transforms.IsEmpty())
-		{
-			continue;
-		}
-		TObjectPtr<UHierarchicalInstancedStaticMeshComponent>* ExistingPtr = KernDynamicHisms.Find(Key);
-		UHierarchicalInstancedStaticMeshComponent* Hism = ExistingPtr ? ExistingPtr->Get() : nullptr;
-		if (!Hism)
-		{
-			UStaticMesh* Mesh = LoadMeshCached(Key.Mesh);
-			if (!Mesh)
-			{
-				continue;
-			}
-			Hism = NewObject<UHierarchicalInstancedStaticMeshComponent>(this);
-			Hism->SetStaticMesh(Mesh);
-			Hism->SetMobility(EComponentMobility::Static);
-			Hism->SetupAttachment(RootComponent);
-			Hism->SetCollisionProfileName(TEXT("NoCollision"));
-			Hism->SetCanEverAffectNavigation(false);
-			Hism->SetCastShadow(Key.bCastShadow);
-			if (Key.MinLOD > 0)
-			{
-				Hism->bOverrideMinLOD = true;
-				Hism->MinLOD = Key.MinLOD;
-			}
-			Hism->SetVisibility(bShowReal);
-			Hism->RegisterComponent();
-			KernDynamicHismComponents.Add(Hism);
-			KernDynamicHisms.Add(Key, Hism);
-		}
-
-		Hism->ClearInstances();
-		Hism->AddInstances(Transforms, false, true, false);
-		Hism->SetVisibility(bShowReal);
-	}
+	// Flush all buckets immediately on initial load, quality switch, or big teleport; stagger across frames while walking!
+	const bool bFlushAll = bForceUpdate || bTierChanged || bTeleported;
+	QueueKernForestEvaluation(ViewLoc, QualityTier, ActiveKernDegradeStage, bFlushAll);
 }
 
 void AOutpostScene::Tick(float DeltaSeconds)

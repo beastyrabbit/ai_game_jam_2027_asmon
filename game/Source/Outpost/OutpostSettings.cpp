@@ -832,6 +832,15 @@ void UOutpostSettings::ApplyAndSave(bool bApplyVideoMode)
 	OnSettingsChanged.Broadcast();
 }
 
+void UOutpostSettings::ApplyBenchmarkChosenQuality(int32 ChosenTier)
+{
+	Data.QualityLevel = FMath::Clamp(ChosenTier, 0, 3);
+	Data.bHasRunHardwareBenchmark = true;
+	bApplyingBenchmarkQuality = true;
+	ApplyAndSave(false);
+	bApplyingBenchmarkQuality = false;
+}
+
 void UOutpostSettings::ApplyVideoModeForConfirmation(int32 NewScreenMode, int32 NewResolutionX, int32 NewResolutionY)
 {
 	if (!bPendingVideoModeConfirm)
@@ -988,12 +997,25 @@ void UOutpostSettings::ApplyRuntimeSettings()
 
 void UOutpostSettings::ApplyDisplayToGameUserSettings(bool bApplyVideoMode, bool bConfirmAndSaveVideoMode)
 {
+	const bool bQualityChanged = !bHasAppliedQualityOnce || (Data.QualityLevel != LastAppliedQualityLevel);
+	const bool bAutoScaleChanged = !bHasAppliedQualityOnce || (Data.bAutoResolutionScale != bLastAppliedAutoScale);
+
+	// Finding #12: Record explicit player quality choice so the first-launch benchmark can never overwrite it.
+	if (bQualityChanged && bHasAppliedQualityOnce && !bApplyingBenchmarkQuality)
+	{
+		Data.bHasUserChosenQuality = true;
+		Data.bHasRunHardwareBenchmark = true;
+	}
+
 	UGameUserSettings* UserSettings = UGameUserSettings::GetGameUserSettings();
 	if (UserSettings)
 	{
 		UserSettings->SetFullscreenMode(OutpostSettingsRules::ScreenModeIndexToWindowMode(Data.ScreenMode));
 		UserSettings->SetScreenResolution(FIntPoint(Data.ResolutionX, Data.ResolutionY));
-		UserSettings->SetOverallScalabilityLevel(Data.QualityLevel);
+		if (bQualityChanged)
+		{
+			UserSettings->SetOverallScalabilityLevel(Data.QualityLevel);
+		}
 		UserSettings->SetVSyncEnabled(Data.bVSync);
 		UserSettings->SetFrameRateLimit(static_cast<float>(Data.FrameRateLimit));
 
@@ -1017,12 +1039,27 @@ void UOutpostSettings::ApplyDisplayToGameUserSettings(bool bApplyVideoMode, bool
 		}
 	}
 
-	// Push data-driven tier CVars & dynamic resolution self-protection via UOutpostQualitySubsystem.
+	// Finding #13: Only push quality tier / auto-scale changes when QualityLevel or bAutoResolutionScale actually changed,
+	// so editing unrelated settings (such as volume, subtitles, language or controls) never resets dynamic resolution protection!
 	if (UOutpostQualitySubsystem* Quality = UOutpostQualitySubsystem::Get(GetGameInstance()))
 	{
-		Quality->SetAutoScaleEnabled(Data.bAutoResolutionScale);
-		Quality->ApplyQualityTier(Data.QualityLevel, true);
+		if (bAutoScaleChanged)
+		{
+			Quality->SetAutoScaleEnabled(Data.bAutoResolutionScale);
+		}
+		if (bQualityChanged)
+		{
+			if (bHasAppliedQualityOnce && !bApplyingBenchmarkQuality)
+			{
+				Quality->MarkUserChosenQuality();
+			}
+			Quality->ApplyQualityTier(Data.QualityLevel, true);
+		}
 	}
+
+	LastAppliedQualityLevel = Data.QualityLevel;
+	bLastAppliedAutoScale = Data.bAutoResolutionScale;
+	bHasAppliedQualityOnce = true;
 }
 
 void UOutpostSettings::ApplySoundSettings()

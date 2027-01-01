@@ -1108,6 +1108,7 @@ void UOutpostDialogSubsystem::EndConversationCleanlyForPlayer(const FString& Pla
 		return;
 	}
 	Channel->bLogOpenPaused = false;
+	Channel->bPausedByConversation = false;
 
 	// Flush ALL remaining switches and lines (even past choices) so disconnect/death/walk-away/reload NEVER hangs or loses quest consequences!
 	if (!Channel->PendingSwitches.IsEmpty())
@@ -1227,6 +1228,27 @@ bool UOutpostDialogSubsystem::GetCurrentSubtitleForPlayer(const FString& PlayerK
 	}
 	// Fall back to shared combat callout / default channel when no personal quest line is playing.
 	return GetCurrentSubtitle(OutSubtitle);
+}
+
+void UOutpostDialogSubsystem::GetPendingQueueForPlayer(const FString& PlayerKey, TArray<FOutpostDialogLineDef>& OutQueue) const
+{
+	OutQueue.Reset();
+	if (const FPlayerDialogChannel* Channel = PlayerChannels.Find(PlayerKey))
+	{
+		OutQueue.Reserve(Channel->PendingQueue.Num());
+		for (const FQueuedLine& Q : Channel->PendingQueue)
+		{
+			OutQueue.Add(Q.Line);
+		}
+	}
+}
+
+void UOutpostDialogSubsystem::SetPlayerConversationPaused(const FString& PlayerKey, bool bPaused)
+{
+	if (FPlayerDialogChannel* Channel = PlayerChannels.Find(PlayerKey))
+	{
+		Channel->bPausedByConversation = bPaused;
+	}
 }
 
 void UOutpostDialogSubsystem::PlayLineAudioAndComputeDuration(const FOutpostDialogLineDef& Line, float& OutDurationSeconds, bool& bOutHasAudio) const
@@ -1503,7 +1525,7 @@ void UOutpostDialogSubsystem::Tick(float DeltaTime)
 	for (const FString& Key : ChannelKeys)
 	{
 		FPlayerDialogChannel* Channel = PlayerChannels.Find(Key);
-		if (!Channel || Channel->bLogOpenPaused)
+		if (!Channel || Channel->bLogOpenPaused || Channel->bPausedByConversation)
 		{
 			continue;
 		}

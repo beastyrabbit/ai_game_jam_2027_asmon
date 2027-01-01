@@ -81,6 +81,7 @@
 				],
 				"footIkFadeStartCm": 1200.0,
 				"footIkMaxDistCm": 1800.0,
+				"expectedPartCount": 11,
 				"hitZones": [
 					{
 						"part": 0,
@@ -447,6 +448,7 @@
 				],
 				"footIkFadeStartCm": 1200.0,
 				"footIkMaxDistCm": 1800.0,
+				"expectedPartCount": 11,
 				"hitZones": [
 					{
 						"part": 0,
@@ -815,6 +817,7 @@
 				],
 				"footIkFadeStartCm": 1200.0,
 				"footIkMaxDistCm": 1800.0,
+				"expectedPartCount": 12,
 				"hitZones": [
 					{
 						"part": 0,
@@ -1195,6 +1198,7 @@
 				"antennaBones": [],
 				"footIkFadeStartCm": 1200.0,
 				"footIkMaxDistCm": 1800.0,
+				"expectedPartCount": 0,
 				"hitZones": [],
 				"footIkLegs": []
 			}
@@ -1273,6 +1277,7 @@
 				"antennaBones": [],
 				"footIkFadeStartCm": 1200.0,
 				"footIkMaxDistCm": 1800.0,
+				"expectedPartCount": 0,
 				"hitZones": [],
 				"footIkLegs": []
 			}
@@ -1426,6 +1431,7 @@
 				],
 				"footIkFadeStartCm": 1200.0,
 				"footIkMaxDistCm": 1800.0,
+				"expectedPartCount": 12,
 				"hitZones": [
 					{
 						"part": 0,
@@ -1816,6 +1822,7 @@
 				],
 				"footIkFadeStartCm": 1200.0,
 				"footIkMaxDistCm": 1800.0,
+				"expectedPartCount": 13,
 				"hitZones": [
 					{
 						"part": 0,
@@ -2221,6 +2228,7 @@
 				"antennaBones": [],
 				"footIkFadeStartCm": 1200.0,
 				"footIkMaxDistCm": 1800.0,
+				"expectedPartCount": 0,
 				"hitZones": [],
 				"footIkLegs": []
 			}
@@ -2498,6 +2506,7 @@
 				"antennaBones": [],
 				"footIkFadeStartCm": 1200.0,
 				"footIkMaxDistCm": 1800.0,
+				"expectedPartCount": 0,
 				"hitZones": [],
 				"footIkLegs": []
 			}

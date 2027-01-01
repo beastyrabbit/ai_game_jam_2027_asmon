@@ -140,6 +140,8 @@ public:
 	void SetServerAutopilot(bool bEnable);
 	void SetServerSerumHold(bool bHolding);
 	void SetWaitingAtBossEntrance(bool bWaiting, const FVector& InEntranceLocation);
+	/** Server (B5): tracks live downed body location (e.g. falling off ladder, moving lift, hatch, collapsing floor). */
+	void UpdateTargetBodyLocation(const FVector& NewBodyLocation);
 
 	bool IsAutopilotActive() const { return bAutopilotActive; }
 	bool IsHoldingSerum() const { return bHoldingSerum; }
@@ -195,6 +197,9 @@ private:
 	FVector ResolvedStandUpLocation = FVector::ZeroVector;
 	bool bHasResolvedStandUpLocation = false;
 	double NextStandUpCheckTime = 0.0;
+	// B8: autopilot progress watchdog so the drone can never get stuck on walls/ledges.
+	float AutopilotProgressAnchorDistCm = -1.f;
+	float AutopilotStuckSeconds = 0.f;
 };
 
 /**
@@ -225,8 +230,8 @@ public:
 	/** Server: ticks all active downed states, companion auto-revives and boss-wipe checks. */
 	void ServerTickRescues(float DeltaSeconds);
 
-	/** Server: teammate or companion holds interact to help a downed player up (without serum). */
-	bool ServerTickAllyRevive(AActor* HelperActor, const FString& HelperName, AOutpostCharacter* DownedTarget, float DeltaSeconds);
+	/** Server: teammate or companion holds interact to help a downed player up (without serum; duration uses server clock only). */
+	bool ServerTickAllyRevive(AActor* HelperActor, const FString& HelperName, AOutpostCharacter* DownedTarget);
 
 	/** Server: completes revive (either from serum or ally) -> half health, 3 s protection, removes drone. */
 	void CompleteReviveOnServer(AOutpostCharacter* Character, const FVector& StandUpLocation, bool bUsedSerum, const FString& RevivedByAllyName = FString());
@@ -256,8 +261,10 @@ private:
 		FOutpostSafePointInfo SafePoint;
 		FVector BodyLocation = FVector::ZeroVector;
 		FVector BossEntranceLocation = FVector::ZeroVector;
+		FVector BossArenaCenter = FVector::ZeroVector;
 		bool bInsideActiveBossArena = false;
 		bool bSquadWipedAtBoss = false;
+		bool bPendingBossWipeRevive = false;
 		double DownedAtTime = 0.0;
 		bool bDroneSpawned = false;
 		float AllyReviveSeconds = 0.f;
@@ -265,12 +272,21 @@ private:
 		double LastAllyTickTime = -100.0;
 	};
 
+	struct FPendingBossReset
+	{
+		TWeakObjectPtr<AOutpostEnemy> BossEnemy;
+		FVector ArenaCenter = FVector::ZeroVector;
+		FVector SafeEntranceLocation = FVector::ZeroVector;
+	};
+
 	FActiveRescueRecord* FindRecord(const AOutpostCharacter* Character);
 	void SpawnDroneForRecord(FActiveRescueRecord& Rec);
+	void FlushPendingBossResets();
 	void TickCompanionAutoRevives(float DeltaSeconds);
 	void SyncRepStateToCharacter(const FActiveRescueRecord& Rec);
 	bool FindActiveBossContainingPoint(const FVector& Point, AOutpostEnemy*& OutBossEnemy, FVector& OutEntranceSpot) const;
 
 	TArray<FActiveRescueRecord> ActiveRescues;
+	TArray<FPendingBossReset> PendingBossResets;
 	FOnOutpostRescuePhaseChanged RescuePhaseChangedEvent;
 };

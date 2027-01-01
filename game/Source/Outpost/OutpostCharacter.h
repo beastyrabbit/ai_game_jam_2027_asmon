@@ -44,6 +44,12 @@ public:
 	bool IsAlive() const { return Health > 0.f && !IsDowned(); }
 	bool IsDowned() const { return RescueRepState.Phase == EOutpostDeathUiPhase::Downed || RescueRepState.Phase == EOutpostDeathUiPhase::DroneFlight || RescueRepState.Phase == EOutpostDeathUiPhase::SerumInject; }
 	bool IsSpawnProtected() const;
+	/** True while the player is inside a safe-zone conversation scene (cannot take damage). */
+	bool IsConversationProtected() const { return bConversationProtected; }
+	/** True when protected from ALL damage paths (spawn/revive protection OR safe-zone conversation). */
+	bool IsDamageProtected() const { return IsSpawnProtected() || bConversationProtected; }
+	/** Server-authoritative toggle for safe-zone conversation damage protection (I6a). */
+	void SetConversationProtected(bool bProtected);
 	float GetSpawnProtectionRemaining() const;
 	const FOutpostRescueRepState& GetRescueRepState() const { return RescueRepState; }
 	/** Builds the FOutpostDeathUiState snapshot consumed by UOutpostDeathUiSubsystem (jam/menue ebb2ad5). */
@@ -182,10 +188,6 @@ public:
 		float EffectiveReloadSeconds,
 		float ReloadInsertAtFraction);
 
-	/** Sent by the attacked player after their own screen showed the bite landing. */
-	UFUNCTION(Server, Reliable)
-	void ServerBitten(AOutpostEnemy* Enemy);
-
 private:
 	struct FAmmo
 	{
@@ -276,6 +278,7 @@ private:
 	UPROPERTY(ReplicatedUsing = OnRep_Health) float Health = 100.f;
 	UPROPERTY(ReplicatedUsing = OnRep_RescueRepState) FOutpostRescueRepState RescueRepState;
 	UPROPERTY(Replicated) double SpawnProtectionUntil = -100.0;
+	UPROPERTY(Replicated) bool bConversationProtected = false;
 	UPROPERTY(Replicated) int32 Kills = 0;
 	UPROPERTY(Replicated) uint8 WeaponIndex = 0;
 	/** For other players' screens. The owner and the server read it from the movement. */

@@ -249,6 +249,13 @@ public:
 	/** Starts a safe-zone conversation scene for the local player (each squad member views it independently). */
 	bool StartConversation(const FOutpostConversationScene& Scene);
 
+	/**
+	 * Connects I6a to the player's live UOutpostDialogSubsystem channel: when a safe-zone story/quest
+	 * dialog starts for this player (non-radio, non-callout, outside Nest & combat, excluding H9 roof finale),
+	 * promotes it into an interactive conversation scene bound to the server dialog channel.
+	 */
+	bool TrySyncFromDialogChannel(UWorld* World, const FString& OverridePlayerKey = FString());
+
 	/** Immediately ends any active conversation and restores the player camera cleanly (disconnect, death, reload, walk-away). */
 	void AbortConversation(const FString& Reason = TEXT("Aborted"));
 
@@ -284,12 +291,20 @@ private:
 	void RestorePlayerCamera();
 	void FinishConversationInternal(bool bCompletedNormally, bool bWasSkipped);
 	void DispatchCompletedLines(const TArray<FName>& LineIds, bool bSkipped);
+	void ApplyDamageProtectionToLocalPlayer(bool bProtected);
 	void OnWorldBeginTearDown(UWorld* World);
 
 	FOutpostConversationUiConfig Config;
 	FOutpostConversationStateMachine Machine;
 	FString ActiveSkipSummary;
 	float SkipSummaryRemainingSec = 0.f;
+
+	// Live binding to the local player's UOutpostDialogSubsystem channel
+	bool bBoundToDialogChannel = false;
+	FString BoundPlayerKey;
+	uint32 LastHandledDialogSerial = 0;
+	bool bSceneHadAnchorActor = false;
+	TWeakObjectPtr<UWorld> BoundWorld;
 
 	TWeakObjectPtr<ACameraActor> ConversationCamera;
 	TWeakObjectPtr<AActor> PreviousViewTarget;

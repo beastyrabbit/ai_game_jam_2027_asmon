@@ -20,6 +20,7 @@
 #include "OutpostScene.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
+#include "Tests/AutomationCommon.h"
 
 namespace
 {
@@ -947,6 +948,277 @@ bool FOutpostSceneKernForestTest::RunTest(const FString& Parameters)
 	}
 	GI->Shutdown();
 	GI->RemoveFromRoot();
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostSceneKernwaldFiveRoutesTest,
+	"Outpost.Scene.KernwaldFiveRoutesSpatialDegradeAndPaths",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::CommandletContext | EAutomationTestFlags::EngineFilter)
+
+bool FOutpostSceneKernwaldFiveRoutesTest::RunTest(const FString&)
+{
+	// 1. Verify OutpostQuality -> Kernwald tier mapping (0->0, 1->1, 2/3->2).
+	TestEqual(TEXT("Quality Low (0) -> Kern 0"), OutpostSceneRules::MapOutpostQualityTierToKernTier(0), 0);
+	TestEqual(TEXT("Quality Medium (1) -> Kern 1"), OutpostSceneRules::MapOutpostQualityTierToKernTier(1), 1);
+	TestEqual(TEXT("Quality High (2) -> Kern 2"), OutpostSceneRules::MapOutpostQualityTierToKernTier(2), 2);
+	TestEqual(TEXT("Quality VeryHigh (3) -> Kern 2"), OutpostSceneRules::MapOutpostQualityTierToKernTier(3), 2);
+
+	// 2. Load real Plants/Kernflecken.json + Baumgruppen.json if present; otherwise build a rich 5-route test forest.
+	const FString PlantsDir = FPaths::ProjectContentDir() / TEXT("Data/Plants");
+	FOutpostKernPatchesFile Patches;
+	FOutpostKernTreesFile Trees;
+	const bool bLoadedRealData = FPaths::FileExists(PlantsDir / TEXT("Kernflecken.json"))
+		&& FPaths::FileExists(PlantsDir / TEXT("Baumgruppen.json"))
+		&& OutpostSceneRules::ParseKernPatchesFile(PlantsDir / TEXT("Kernflecken.json"), Patches)
+		&& OutpostSceneRules::ParseKernTreesFile(PlantsDir / TEXT("Baumgruppen.json"), Trees);
+
+	// Exact 5 routes from origin/jam/pflanzen:art-source/plants/core.py (converted Blender meters (East, North) -> Unreal cm (East*100, -North*100)).
+	struct FKernTestRoute
+	{
+		const TCHAR* Name;
+		TArray<FVector2D> PointsCm;
+	};
+	const TArray<FKernTestRoute> FiveRoutes = {
+		{ TEXT("Weg1_Nordtor"),      { FVector2D(-3800, -23000), FVector2D(-3800, -8800) } },
+		{ TEXT("Weg2_WestNord"),     { FVector2D(-3800, -13600), FVector2D(-13000, -17300), FVector2D(-17100, -25300) } },
+		{ TEXT("Weg3_WestMitte"),    { FVector2D(-3800, -13600), FVector2D(-8800, -20100), FVector2D(-17100, -25300) } },
+		{ TEXT("Weg4_KernwaldSued"), { FVector2D(0, 6600), FVector2D(-4000, 13200), FVector2D(-1200, 21400), FVector2D(-6900, 27500), FVector2D(-3600, 35000), FVector2D(200, 42000), FVector2D(8500, 46000) } },
+		{ TEXT("Weg5_Ostweg"),       { FVector2D(6600, 0), FVector2D(15200, 2800) } },
+	};
+
+	if (!bLoadedRealData)
+	{
+		// Deterministic multi-tier synthetic forest spanning all 5 routes (tests spatial grid, near/far switch, attachments & degradation).
+		Patches.RangeM = { FVector(16.0, 26.0, 40.0), FVector(22.0, 38.0, 58.0) };
+		Patches.FarM = { FVector(0.0, 0.0, 0.0), FVector(90.0, 150.0, 240.0) };
+		{
+			FOutpostKernPatchTemplate T0;
+			T0.RangeIndex = 0;
+			T0.Members.Add({ FName(TEXT("SM_Fleck_Moss")), 0.f, 0.f, 900, 0.f, 0 });
+			T0.Members.Add({ FName(TEXT("SM_Fleck_Fern")), 60.f, 30.f, 800, 45.f, 1 });
+			T0.Members.Add({ FName(TEXT("SM_Fleck_Blossom")), -50.f, 40.f, 700, 90.f, 2 });
+			Patches.Templates.Add(T0);
+
+			FOutpostKernPatchTemplate T1;
+			T1.RangeIndex = 1;
+			T1.FarMesh = FName(TEXT("SM_Insel_1"));
+			T1.Members.Add({ FName(TEXT("SM_Fleck_Bush")), 0.f, 0.f, 1000, 0.f, 0 });
+			T1.Members.Add({ FName(TEXT("SM_Fleck_Sail")), 80.f, -40.f, 950, 20.f, 1 });
+			T1.Members.Add({ FName(TEXT("SM_Fleck_Reed")), -70.f, -50.f, 850, 150.f, 2 });
+			Patches.Templates.Add(T1);
+		}
+		for (int32 r = 0; r < FiveRoutes.Num(); ++r)
+		{
+			const TArray<FVector2D>& Pts = FiveRoutes[r].PointsCm;
+			for (int32 s = 0; s + 1 < Pts.Num(); ++s)
+			{
+				for (int32 k = 0; k < 6; ++k)
+				{
+					const double Alpha = static_cast<double>(k) / 5.0;
+					const FVector2D Base = FMath::Lerp(Pts[s], Pts[s + 1], Alpha);
+					for (int32 Side = -1; Side <= 1; Side += 2)
+					{
+						FOutpostKernPatchRow Row;
+						Row.EastCm = static_cast<float>(Base.X) + Side * 900.f;
+						Row.SouthCm = static_cast<float>(Base.Y) + ((k % 3) - 1) * 700.f;
+						Row.TemplateIndex = (r + k + (Side > 0 ? 1 : 0)) % 2;
+						Row.YawDeg = static_cast<float>((k * 37 + r * 53) % 360);
+						Row.GroundCm = -200.f;
+						Row.MemberDeltaCm = { 0.f, -2.f, 4.f };
+						Patches.Rows.Add(Row);
+					}
+				}
+			}
+		}
+
+		Trees.LodDistanceCm = { 1500.f, 3300.f, 6500.f, 9500.f };
+		FOutpostKernTreeForm Form;
+		Form.Wood.Add(FName(TEXT("SM_Hohl_Stamm")));
+		Form.Canopy.Add({ FName(TEXT("SM_Wald_Krone0")), FVector(0.f, 0.f, 400.f), 0.f, 0.f, 0.f, FVector::OneVector });
+		for (int32 L = 0; L < 4; ++L)
+		{
+			FOutpostKernTreeLevel Lvl;
+			Lvl.CanopyLodByMesh.Add(FName(TEXT("SM_Wald_Krone0")), FMath::Min(L, 2));
+			Lvl.AttachmentBudget = (L == 0) ? 2000 : (L == 1 ? 800 : 0);
+			Form.Levels.Add(Lvl);
+		}
+		Form.Growth.Sockets.Add({ FName(TEXT("SM_Auf_Perlenbart")), FVector(50.f, 0.f, 120.f), 0.f, 0.f, 0.f, FVector::OneVector });
+		Form.Growth.Costs.Add(FName(TEXT("SM_Auf_Perlenbart")), { 600, 300, 120 });
+		Trees.Forms.Add(FName(TEXT("Hohl")), Form);
+		for (const FKernTestRoute& Route : FiveRoutes)
+		{
+			FOutpostKernTreeInstance Tree;
+			Tree.Mesh = FName(TEXT("Hohl"));
+			Tree.PosCm = FVector(Route.PointsCm[0].X + 1200.f, Route.PointsCm[0].Y, -200.f);
+			Tree.Scale = FVector::OneVector;
+			Tree.SocketIndices = { 0 };
+			Trees.Instances.Add(Tree);
+		}
+	}
+
+	// Build 40 m x 40 m spatial grid and verify every row is indexed strictly once (no duplicates, none missing).
+	FOutpostKernPatchSpatialGrid Grid;
+	Grid.BuildFrom(Patches, 4000.f);
+	TestEqual(TEXT("Spatial grid indexed exact patch row count"), Grid.IndexedRowCount, Patches.Rows.Num());
+	int32 TotalIndexedEntries = 0;
+	for (const TPair<FIntPoint, TArray<int32>>& Cell : Grid.Cells)
+	{
+		TotalIndexedEntries += Cell.Value.Num();
+	}
+	TestEqual(TEXT("No duplicate or missing rows across spatial grid cells"), TotalIndexedEntries, Patches.Rows.Num());
+
+	// 3. Fly camera along all 5 routes across all 3 quality tiers (0=Niedrig, 1=Mittel, 2=Hoch):
+	//    Verify Spatial == BruteForce (no duplicates, none missing), tier monotonicity, and log visible counts per tier!
+	for (int32 Tier = 0; Tier <= 2; ++Tier)
+	{
+		int32 MinPlants = MAX_int32;
+		int32 MaxPlants = 0;
+		int64 SumPlants = 0;
+		int32 SampleCount = 0;
+
+		for (const FKernTestRoute& Route : FiveRoutes)
+		{
+			for (int32 s = 0; s + 1 < Route.PointsCm.Num(); ++s)
+			{
+				for (int32 Step = 0; Step < 3; ++Step)
+				{
+					const double Alpha = static_cast<double>(Step) / 2.0;
+					const FVector2D Pos2D = FMath::Lerp(Route.PointsCm[s], Route.PointsCm[s + 1], Alpha);
+					const FVector CamPos(Pos2D.X, Pos2D.Y, 160.f);
+
+					TArray<FOutpostKernEvaluatedInstance> SpatialInsts;
+					TArray<FOutpostKernEvaluatedInstance> BruteInsts;
+					FOutpostKernEvalStats Stats;
+					OutpostSceneRules::EvaluateKernTreesWithDegrade(Trees, CamPos, EOutpostKernDegradeStage::None, SpatialInsts, &Stats);
+					const int32 TreeInstCount = SpatialInsts.Num();
+					OutpostSceneRules::EvaluateKernPatchesSpatial(Patches, Grid, CamPos, Tier, EOutpostKernDegradeStage::None, SpatialInsts, &Stats);
+					OutpostSceneRules::EvaluateKernPatches(Patches, CamPos, Tier, BruteInsts);
+
+					const int32 SpatialPatchInstCount = SpatialInsts.Num() - TreeInstCount;
+					TestEqual(
+						FString::Printf(TEXT("Spatial grid matches brute-force on %s tier=%d (no missing/duplicate groups)"), Route.Name, Tier),
+						SpatialPatchInstCount, BruteInsts.Num());
+
+					const int32 VisiblePlants = Stats.TotalVisiblePlants();
+					MinPlants = FMath::Min(MinPlants, VisiblePlants);
+					MaxPlants = FMath::Max(MaxPlants, VisiblePlants);
+					SumPlants += VisiblePlants;
+					SampleCount++;
+				}
+			}
+		}
+
+		const float AvgPlants = SampleCount > 0 ? static_cast<float>(SumPlants) / static_cast<float>(SampleCount) : 0.f;
+		UE_LOG(LogTemp, Display, TEXT("outpost scene K2 [5-Routes Report] Tier %d (%s): samples=%d visiblePlants min=%d avg=%.1f max=%d (data=%s)"),
+			Tier,
+			Tier == 0 ? TEXT("Niedrig") : (Tier == 1 ? TEXT("Mittel") : TEXT("Hoch")),
+			SampleCount, MinPlants, AvgPlants, MaxPlants,
+			bLoadedRealData ? TEXT("real-json") : TEXT("synthetic-5routes"));
+		TestTrue(TEXT("Five-route flight produced valid samples"), SampleCount >= 20 && MaxPlants > 0);
+	}
+
+	// Verify tier monotonicity at the start of Route 4 (Kernwald main route).
+	const FVector ProbeCam(FiveRoutes[3].PointsCm[0].X, FiveRoutes[3].PointsCm[0].Y, 160.f);
+	TArray<FOutpostKernEvaluatedInstance> Tier0Out, Tier1Out, Tier2Out;
+	OutpostSceneRules::EvaluateKernPatchesSpatial(Patches, Grid, ProbeCam, 0, EOutpostKernDegradeStage::None, Tier0Out);
+	OutpostSceneRules::EvaluateKernPatchesSpatial(Patches, Grid, ProbeCam, 1, EOutpostKernDegradeStage::None, Tier1Out);
+	OutpostSceneRules::EvaluateKernPatchesSpatial(Patches, Grid, ProbeCam, 2, EOutpostKernDegradeStage::None, Tier2Out);
+	TestTrue(TEXT("Tier monotonicity: Tier0 <= Tier1 <= Tier2"), Tier0Out.Num() <= Tier1Out.Num() && Tier1Out.Num() <= Tier2Out.Num());
+
+	// 4. Verify ordered fallback degradation (0 -> 1 drops attachments, 2 shortens far, 3 lowers patch tier, 4 tightens tree LODs while keeping trunks).
+	FOutpostKernEvalStats Deg0, Deg1, Deg3;
+	TArray<FOutpostKernEvaluatedInstance> OutD0, OutD1, OutD3;
+	const FVector TreeCam = Trees.Instances.IsEmpty() ? ProbeCam : (Trees.Instances[0].PosCm + FVector(120.f, 0.f, 150.f));
+	OutpostSceneRules::EvaluateKernTreesWithDegrade(Trees, TreeCam, EOutpostKernDegradeStage::None, OutD0, &Deg0);
+	OutpostSceneRules::EvaluateKernPatchesSpatial(Patches, Grid, TreeCam, 2, EOutpostKernDegradeStage::None, OutD0, &Deg0);
+	OutpostSceneRules::EvaluateKernTreesWithDegrade(Trees, TreeCam, EOutpostKernDegradeStage::DropAttachmentsAndTrimFog, OutD1, &Deg1);
+	OutpostSceneRules::EvaluateKernPatchesSpatial(Patches, Grid, TreeCam, 2, EOutpostKernDegradeStage::DropAttachmentsAndTrimFog, OutD1, &Deg1);
+	OutpostSceneRules::EvaluateKernTreesWithDegrade(Trees, TreeCam, EOutpostKernDegradeStage::LowerGroundPatchTier, OutD3, &Deg3);
+	OutpostSceneRules::EvaluateKernPatchesSpatial(Patches, Grid, TreeCam, 2, EOutpostKernDegradeStage::LowerGroundPatchTier, OutD3, &Deg3);
+
+	TestEqual(TEXT("Degrade stage 1 drops tree attachments to 0"), Deg1.VisibleAttachments, 0);
+	TestEqual(TEXT("Degrade stage 1 keeps all tree trunks"), Deg1.VisibleTrees, Deg0.VisibleTrees);
+	TestEqual(TEXT("Degrade stage 3 disables far silhouettes"), Deg3.VisibleFarGroups, 0);
+	TestTrue(TEXT("Degrade stage 3 lowers total instance count vs stage 0"), OutD3.Num() <= OutD0.Num());
+
+	// Verify automatic hysteresis stepping (3s over budget -> degrade; 8s under budget -> recover).
+	float OverSec = 0.f, UnderSec = 0.f;
+	EOutpostKernDegradeStage AutoStage = EOutpostKernDegradeStage::None;
+	for (int32 i = 0; i < 4; ++i)
+	{
+		AutoStage = OutpostSceneRules::StepKernDegradeStage(AutoStage, 1.0f, 24.f, 16.67f, true, OverSec, UnderSec);
+	}
+	TestEqual(TEXT("Sustained over-budget frame time degrades to stage 1"), static_cast<uint8>(AutoStage), static_cast<uint8>(EOutpostKernDegradeStage::DropAttachmentsAndTrimFog));
+	for (int32 i = 0; i < 9; ++i)
+	{
+		AutoStage = OutpostSceneRules::StepKernDegradeStage(AutoStage, 1.0f, 11.f, 16.67f, false, OverSec, UnderSec);
+	}
+	TestEqual(TEXT("Sustained healthy frame time recovers back to stage 0"), static_cast<uint8>(AutoStage), static_cast<uint8>(EOutpostKernDegradeStage::None));
+
+	// 5. Verify staggered multi-frame HISM bucket update queue on AOutpostScene (does not flush all buckets in 1 frame when bFlushAll=false).
+	{
+		FTestConsoleVariable MaxBucketsCVar(TEXT("outpost.KernMaxBucketUpdatesPerFrame"));
+		MaxBucketsCVar.Set(TEXT("1"));
+
+		UGameInstance* GI = NewObject<UGameInstance>(GEngine);
+		GI->AddToRoot();
+		GI->Init();
+		UWorld* TestWorld = UWorld::CreateWorld(EWorldType::Game, false, TEXT("OutpostSceneKernStaggerWorld"));
+		if (TestNotNull(TEXT("Stagger test world created"), TestWorld))
+		{
+			TestWorld->SetGameInstance(GI);
+			FWorldContext& WC = GEngine->CreateNewWorldContext(EWorldType::Game);
+			WC.SetCurrentWorld(TestWorld);
+			TestWorld->InitializeActorsForPlay(FURL());
+
+			FActorSpawnParameters Params;
+			Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+			AOutpostScene* Scene = TestWorld->SpawnActor<AOutpostScene>(FVector::ZeroVector, FRotator::ZeroRotator, Params);
+			if (TestNotNull(TEXT("Scene spawned for staggered update check"), Scene))
+			{
+				Scene->SetKernForestForTests(Trees, Patches);
+				Scene->StepKernForestUpdateForTests(ProbeCam, 2, /*bFlushAll=*/false);
+				const int32 RemainingAfterFrame1 = Scene->GetPendingKernBucketUpdateCount();
+				TestTrue(TEXT("Staggered update leaves remaining buckets for subsequent frames"), RemainingAfterFrame1 > 0);
+				for (int32 Frame = 0; Frame < 64 && Scene->GetPendingKernBucketUpdateCount() > 0; ++Frame)
+				{
+					Scene->FlushKernPendingUpdatesForTests(false);
+				}
+				TestEqual(TEXT("All staggered bucket updates drained cleanly across frames"), Scene->GetPendingKernBucketUpdateCount(), 0);
+			}
+
+			GEngine->DestroyWorldContext(TestWorld);
+			TestWorld->DestroyWorld(false);
+		}
+		GI->Shutdown();
+		GI->RemoveFromRoot();
+	}
+
+	// 6. Verify optional Wege.json path parts: collision ONLY where explicitly requested (collision:true or useUCX:true).
+	const FString TempDir = FPaths::ProjectIntermediateDir() / TEXT("KernPathsTest");
+	IFileManager::Get().MakeDirectory(*TempDir, true);
+	const FString WegePath = TempDir / TEXT("Wege.json");
+	const FString WegeJson = TEXT(R"JSON({
+		"instances": [
+			{ "mesh": "SM_Weg_Steg", "cm": [-3800, -15000, -100], "yaw": 0, "scale": [1, 1, 1], "collision": true },
+			{ "mesh": "SM_Weg_Kies", "cm": [-3800, -14000, -100], "yaw": 0, "scale": [1, 1, 1] },
+			{ "mesh": "SM_Weg_Bruecke", "cm": [-3800, -13000, -100], "yaw": 0, "scale": [1, 1, 1], "useUCX": true }
+		]
+	})JSON");
+	TestTrue(TEXT("Wege.json written"), FFileHelper::SaveStringToFile(WegeJson, *WegePath));
+	FOutpostSceneFile ParsedPaths;
+	FString PathErr;
+	const bool bPathsOk = OutpostSceneRules::ParseKernPathsFile(WegePath, ParsedPaths, &PathErr);
+	IFileManager::Get().Delete(*WegePath, false, true);
+	if (TestTrue(FString::Printf(TEXT("Wege.json parsed (%s)"), *PathErr), bPathsOk) && TestEqual(TEXT("3 path parts parsed"), ParsedPaths.Instances.Num(), 3))
+	{
+		TestFalse(TEXT("Path file defaults bUseFbxCollisionByDefault to false"), ParsedPaths.bUseFbxCollisionByDefault);
+		TestTrue(TEXT("SM_Weg_Steg (collision:true) has blocking collision"), ParsedPaths.Instances[0].bUseUCX);
+		TestFalse(TEXT("SM_Weg_Kies (no collision flag) has NO collision"), ParsedPaths.Instances[1].bUseUCX);
+		TestTrue(TEXT("SM_Weg_Bruecke (useUCX:true) has blocking collision"), ParsedPaths.Instances[2].bUseUCX);
+	}
+
 	return true;
 }
 

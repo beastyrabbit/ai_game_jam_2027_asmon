@@ -3,6 +3,7 @@
 #include "Engine/GameInstance.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "JsonObjectConverter.h"
 #include "Misc/AutomationTest.h"
@@ -724,10 +725,12 @@ bool FOutpostSpreadMatchesAccepted7f5a804Test::RunTest(const FString&)
 	constexpr float AimFovRef = 62.f;
 	float RefFov = HipFovRef;
 
-	auto ExpectedSpreadForFov = [&](float Fov) -> float
+	auto ExpectedSpreadForFovAndSpeed = [&](float Fov, float Speed2D) -> float
 	{
-		const float Aimed = FMath::Clamp(FMath::GetRangePct(HipFovRef, AimFovRef, Fov), 0.f, 1.f);
-		return FMath::Lerp(Rifle.SpreadHipDegrees, Rifle.SpreadAimDegrees, Aimed);
+		// Exact accepted 7f5a804 OutpostCharacter.cpp:411-413 order: clamp Aimed ONLY in Lerp, never before Moving!
+		const float Aimed = FMath::GetRangePct(HipFovRef, AimFovRef, Fov);
+		const float Moving = 1.f + 0.5f * FMath::Min(1.f, Speed2D / 572.f) * (1.f - Aimed);
+		return FMath::Lerp(Rifle.SpreadHipDegrees, Rifle.SpreadAimDegrees, FMath::Clamp(Aimed, 0.f, 1.f)) * Moving;
 	};
 
 	// Check multiple timestamps while aiming IN (ADS) against exact 7f5a804 FInterpTo(..., 20.f) FOV curve!
@@ -742,7 +745,7 @@ bool FOutpostSpreadMatchesAccepted7f5a804Test::RunTest(const FString&)
 		{
 			TestEqual(
 				FString::Printf(TEXT("Aim-in spread at %.0f ms matches exact 7f5a804 FOV curve"), Step * StepDt * 1000.f),
-				Char->CurrentSpread(), ExpectedSpreadForFov(RefFov), 0.002f);
+				Char->CurrentSpread(), ExpectedSpreadForFovAndSpeed(RefFov, 0.f), 0.002f);
 		}
 	}
 
@@ -757,9 +760,56 @@ bool FOutpostSpreadMatchesAccepted7f5a804Test::RunTest(const FString&)
 		{
 			TestEqual(
 				FString::Printf(TEXT("Aim-out spread at %.0f ms matches exact 7f5a804 FOV curve"), Step * StepDt * 1000.f),
-				Char->CurrentSpread(), ExpectedSpreadForFov(RefFov), 0.002f);
+				Char->CurrentSpread(), ExpectedSpreadForFovAndSpeed(RefFov, 0.f), 0.002f);
 		}
 	}
+
+	// Full 3x3 matrix: Stand (0), Walk (350), Sprint (572) x Shoulder (View=1), Through-Sight (View=1, Sight=0/1), First-Person (View=2, 100 deg FOV)!
+	struct FSpreadViewCase
+	{
+		const TCHAR* Label;
+		int32 ViewMode;
+		int32 SightOverride;
+		bool bAiming;
+	};
+	static const FSpreadViewCase ViewCases[] = {
+		{ TEXT("Shoulder_Hip"),       1, -1, false },
+		{ TEXT("Shoulder_ADS"),       1, -1, true  },
+		{ TEXT("ThroughSight_Dot"),   1,  0, true  },
+		{ TEXT("ThroughSight_Scope"), 1,  1, true  },
+		{ TEXT("FirstPerson_100FOV"), 2, -1, false },
+	};
+	static const float Speeds[] = { 0.f, 350.f, 572.f };
+	for (const FSpreadViewCase& Case : ViewCases)
+	{
+		ViewCVar.Set(FString::FromInt(Case.ViewMode));
+		SightCVar.Set(FString::FromInt(Case.SightOverride));
+		Char->SetAimForTest(Case.bAiming);
+		for (int32 i = 0; i < 25; ++i)
+		{
+			Char->UpdateSightAndCameraForTest(0.04f);
+		}
+		const float SettledFov = Char->GetCameraFovForTest();
+		for (float Speed : Speeds)
+		{
+			Char->GetCharacterMovement()->Velocity = FVector(Speed, 0.f, 0.f);
+			const float Actual = Char->CurrentSpread();
+			const float Expected = ExpectedSpreadForFovAndSpeed(SettledFov, Speed);
+			TestEqual(
+				FString::Printf(TEXT("7f5a804 spread match %s @ %.0f cm/s (FOV=%.1f)"), Case.Label, Speed, SettledFov),
+				Actual, Expected, 0.002f);
+		}
+	}
+	// Explicit regression guard: First-Person 100 deg FOV at 572 cm/s gives Moving = 1.6786 (not 1.500)!
+	ViewCVar.Set(TEXT("2"));
+	SightCVar.Set(TEXT("-1"));
+	Char->SetAimForTest(false);
+	for (int32 i = 0; i < 25; ++i) { Char->UpdateSightAndCameraForTest(0.04f); }
+	Char->GetCharacterMovement()->Velocity = FVector(572.f, 0.f, 0.f);
+	const float Expected100Sprint = Rifle.SpreadHipDegrees * (1.f + 0.5f * (1.f - FMath::GetRangePct(90.f, 62.f, 100.f)));
+	TestEqual(TEXT("First-person 100 deg FOV sprint spread == 1.6786x hip (exact 7f5a804)"),
+		Char->CurrentSpread(), Expected100Sprint, 0.005f);
+	Char->GetCharacterMovement()->Velocity = FVector::ZeroVector;
 
 	WorldWrapper.DestroyTestWorld(false);
 	WorldWrapper.ForwardErrorMessages(this);

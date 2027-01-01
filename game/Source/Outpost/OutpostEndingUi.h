@@ -10,9 +10,11 @@
 
 class AActor;
 class ACameraActor;
+class AOutpostNpc;
 class FOutpostEndingInputProcessor;
 class SOutpostEndingWidget;
 class SWidget;
+class UOutpostDialogSubsystem;
 class UTexture2D;
 
 DECLARE_MULTICAST_DELEGATE_OneParam(FOnOutpostHorizonSwitch, FName /*SwitchName*/);
@@ -146,6 +148,8 @@ struct FOutpostEndingSequencer
 	float TotalRoofSeconds = 0.f;
 	int32 DisplayedPostsCount = 412;
 	bool bH911Passed = false;
+	bool bAllHorizonTargetsActivated = false;
+	bool bEndingUnlocked = false;
 	float TimeSinceH911 = 0.f;
 
 	TSet<FName> ActivatedSwitches;
@@ -163,6 +167,9 @@ struct FOutpostEndingSequencer
 	void StartCredits(const FOutpostEndingUiConfig& Config);
 	void StartFinalScreen(const FOutpostEndingUiConfig& Config);
 	void NotifyH911Completed();
+	/** Called strictly when H9-14 completes or UOutpostQuestSubsystem's single 90 s safety net unlocks bShouldShowEnding. */
+	void NotifyCampaignEndingUnlocked(const FOutpostEndingUiConfig& Config, TArray<FName>& OutNewSwitches, TArray<int32>& OutNewRings);
+	bool AreAllHorizonTargetsActivated(const FOutpostEndingUiConfig& Config) const;
 	void SkipCurrentPhase(const FOutpostEndingUiConfig& Config, TArray<FName>& OutNewSwitches, TArray<int32>& OutNewRings);
 
 	/** Steps active ending timers; emits newly triggered horizon switches and staggered approach rings. */
@@ -182,12 +189,23 @@ struct FOutpostEndingSequencer
 		float& OutHfov) const;
 };
 
+struct FOutpostEndingCreditRow
+{
+	FString Text;
+	bool bIsHeading = false;
+	bool bIsLabel = false;
+	bool bIsSpacer = false;
+};
+
 namespace OutpostEndingUiRules
 {
 	bool LoadConfigFromFile(const FString& FilePath, FOutpostEndingUiConfig& OutConfig, FString* OutError = nullptr);
 	void RegisterLocalization(const FOutpostEndingUiConfig& Config);
 	FText GetLocalizedText(const FString& Key, const FString& FallbackEnglish);
+	void BuildCreditsRowsFromText(const FString& RawText, TArray<FOutpostEndingCreditRow>& OutRows);
+	bool LoadCreditsRows(const FString& FilePath, TArray<FOutpostEndingCreditRow>& OutRows);
 	bool LoadCreditsLines(const FString& FilePath, TArray<FString>& OutLines);
+	void WrapTextToWidth(const FString& Text, float MaxWidthPx, TFunctionRef<float(const FString&)> MeasureFn, TArray<FString>& OutWrapped);
 }
 
 /**
@@ -217,8 +235,17 @@ public:
 	/** Starts directly at the TitleCard over the live roof (e.g. when bCampaignEnded fires after H9-14 or 90 s failsafe). */
 	void BeginEndingFromCampaignComplete(double PlaytimeSeconds, int32 CompletedQuests);
 
-	/** Notifies the sequencer that H9-11 ("Four hundred and eleven.") finished so the three horizon lights trigger in order. */
+	/** Notifies the sequencer that H9-11 ("Four hundred and eleven.") finished so the three horizon lights trigger before H9-12. */
 	void NotifyH911Completed();
+
+	/** Places Spare + Config.Cast NPCs on their Post Relief roof coordinates (Z = 2400) facing Yaw or EndYaw. */
+	void PositionCastOnRoof(bool bFaceHorizon);
+
+	/** Releases roof override poses on NPCs placed by PositionCastOnRoof. */
+	void ReleaseCastRoofOverrides();
+
+	/** Syncs live H9-07..H9-14 dialog channel and authoritative quest ending state (bShouldShowEnding / single 90 s failsafe). */
+	void SyncLiveDialogAndQuest(UWorld* World, const FString& OverridePlayerKey = FString());
 
 	/** Ensures all activated horizon targets remain visible when the player returns to the roof later. */
 	void RestoreActivatedHorizonTargets();
@@ -228,9 +255,12 @@ public:
 	const FOutpostEndingUiConfig& GetConfig() const { return Config; }
 	const FOutpostEndingSequencer& GetSequencer() const { return Sequencer; }
 	const TArray<FString>& GetCreditsLines() const { return CreditsLines; }
+	const TArray<FOutpostEndingCreditRow>& GetCreditsRows() const { return CreditsRows; }
+	void UpdateMeasuredCreditsHeight(float MeasuredHeightPx) const;
 	const FSlateBrush* GetSlideBrush(int32 SlideIndex) const;
 	FString GetFormattedPlaytime() const;
 	int32 GetCompletedQuests() const { return SavedCompletedQuests; }
+	bool GetActiveRoofSubtitle(FString& OutSpeaker, FString& OutText) const;
 	TSharedPtr<SWidget> GetFocusWidget() const;
 
 	// Controls
@@ -249,6 +279,7 @@ public:
 	FOnOutpostEndingAction OnKeepPlayingChosen;
 
 private:
+	UWorld* GetEndingWorld() const;
 	void EnsureWidgetAttached();
 	void RemoveWidget();
 	void LoadSlideTextures();
@@ -257,11 +288,17 @@ private:
 	void ApplyHorizonSwitchToWorld(FName SwitchName);
 	void ApplyApproachRingToWorld(int32 RingIndex);
 	void ProcessTriggeredEvents(const TArray<FName>& NewSwitches, const TArray<int32>& NewRings);
+	void EnsureDialogFinishHook(UWorld* World);
+	void ClearDialogFinishHook();
+	void HandlePlayerDialogLineFinished(const FString& PlayerKey, FName LineId, bool bWasSkipped);
+	void ResumeDialogIfPausedForHorizon();
+	void AcknowledgeEndingSeenOnQuestSubsystem();
 	void OnWorldBeginTearDown(UWorld* World);
 
 	FOutpostEndingUiConfig Config;
-	FOutpostEndingSequencer Sequencer;
+	mutable FOutpostEndingSequencer Sequencer;
 	TArray<FString> CreditsLines;
+	TArray<FOutpostEndingCreditRow> CreditsRows;
 
 	UPROPERTY()
 	TArray<TObjectPtr<UTexture2D>> LoadedSlideTextures;
@@ -269,6 +306,20 @@ private:
 
 	double SavedPlaytimeSeconds = 0.0;
 	int32 SavedCompletedQuests = 0;
+
+	FString ActivePlayerKey;
+	FName LastObservedDialogLineId = NAME_None;
+	FString ActiveRoofSpeaker;
+	FString ActiveRoofSubtitleText;
+	bool bPausedDialogForHorizon = false;
+	bool bCastPlacedOnRoof = false;
+	bool bCastFacingHorizon = false;
+	bool bDismissedForCurrentRun = false;
+
+	TWeakObjectPtr<UWorld> ActiveWorld;
+	TWeakObjectPtr<UOutpostDialogSubsystem> HookedDialogSubsystem;
+	FDelegateHandle PlayerDialogFinishedHandle;
+	TArray<TWeakObjectPtr<AOutpostNpc>> PlacedCastNpcs;
 
 	TWeakObjectPtr<ACameraActor> EndingCamera;
 	TWeakObjectPtr<AActor> PreviousViewTarget;

@@ -214,10 +214,12 @@ private:
 	void EnsureWidgetAttached();
 	void RemoveWidget();
 	void SyncFocusStack(EOutpostDeathUiPhase OldPhase, EOutpostDeathUiPhase NewPhase);
+	void OnWorldBeginTearDown(UWorld* World);
 
 	FOutpostDeathUiConfig Config;
 	FOutpostDeathUiState State;
 	bool bSerumHoldInputActive = false;
+	FDelegateHandle WorldTearDownHandle;
 
 	TSharedPtr<SOutpostDeathUiWidget> Widget;
 	TSharedPtr<FOutpostDeathUiInputProcessor> InputProcessor;

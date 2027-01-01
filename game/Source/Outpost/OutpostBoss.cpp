@@ -143,6 +143,8 @@ bool UOutpostBossComponent::ConfigureForBoss(int32 InBossDefIndex)
 	NextBroodAttackTime = 0.0;
 	NextBroodScreamTime = 0.0;
 	NextBroodEggTime = 0.0;
+	NextLegacyBroodlingScanTime = 0.0;
+	CachedLegacyBroodlingCount = 0;
 	ThroatWindowUntilTime = 0.0;
 	BroodRotationStep = 0;
 	CeilingFallSpeedCmS = 0.f;
@@ -483,24 +485,69 @@ bool UOutpostBossComponent::IsAnyBroodScreamActiveNear(const UWorld* World, cons
 	{
 		return false;
 	}
-	for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
+	// C10: Evaluate Brood Mother scream positions ONCE per frame (O(1) lookup for every hatchling/enemy that tick).
+	struct FBroodScreamFrameCache
 	{
-		const AOutpostEnemy* E = *It;
-		if (!E || !E->IsAlive())
+		TWeakObjectPtr<const UWorld> CachedWorld;
+		uint64 CachedFrame = MAX_uint64;
+		double CachedWorldTime = -1.0;
+		TArray<FVector> ActiveScreamLocations;
+	};
+	static FBroodScreamFrameCache Cache;
+	const double Now = World->GetTimeSeconds();
+	if (Cache.CachedWorld.Get() != World || Cache.CachedFrame != GFrameCounter || !FMath::IsNearlyEqual(Cache.CachedWorldTime, Now))
+	{
+		Cache.CachedWorld = World;
+		Cache.CachedFrame = GFrameCounter;
+		Cache.CachedWorldTime = Now;
+		Cache.ActiveScreamLocations.Reset();
+		for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
 		{
-			continue;
-		}
-		const UOutpostBossComponent* Boss = E->GetBossComponent();
-		if (Boss && Boss->IsActiveBoss() && Boss->GetBossKind() == EOutpostBossKind::BroodMother
-			&& Boss->GetBossAction() == EOutpostBossAction::ScreamWindup)
-		{
-			if (FVector::DistSquared2D(E->GetActorLocation(), Location) <= FMath::Square(2800.f))
+			const AOutpostEnemy* E = *It;
+			if (!E || !E->IsAlive())
 			{
-				return true;
+				continue;
+			}
+			const UOutpostBossComponent* Boss = E->GetBossComponent();
+			if (Boss && Boss->IsActiveBoss() && Boss->GetBossKind() == EOutpostBossKind::BroodMother
+				&& Boss->GetBossAction() == EOutpostBossAction::ScreamWindup)
+			{
+				Cache.ActiveScreamLocations.Add(E->GetActorLocation());
 			}
 		}
 	}
+	for (const FVector& ScreamLoc : Cache.ActiveScreamLocations)
+	{
+		if (FVector::DistSquared2D(ScreamLoc, Location) <= FMath::Square(2800.f))
+		{
+			return true;
+		}
+	}
 	return false;
+}
+
+bool UOutpostBossComponent::IsPointInsideBossArena(const FOutpostBossDef& Def, const FVector& Point, float SearchRadiusCm)
+{
+	const FVector ArenaCenter = Def.GetArenaCenter();
+	const float ArenaLimit = FMath::Min(
+		FMath::Max(500.f, SearchRadiusCm),
+		Def.ArenaRadiusCm + OutpostBossRules::ArenaResetMarginCm);
+	const bool bVerticalMatch = FMath::Abs(Point.Z - Def.FloorZ) <= 950.f;
+	const bool bHorizontalMatch = FVector::DistSquared2D(ArenaCenter, Point) <= ArenaLimit * ArenaLimit;
+	return bVerticalMatch && bHorizontalMatch;
+}
+
+int32 UOutpostBossComponent::GetLivingAddCount() const
+{
+	int32 Count = 0;
+	for (const TWeakObjectPtr<AOutpostEnemy>& WeakAdd : SpawnedAdds)
+	{
+		if (const AOutpostEnemy* Add = WeakAdd.Get(); Add && Add->IsAlive())
+		{
+			Count++;
+		}
+	}
+	return Count;
 }
 
 int32 UOutpostBossComponent::NotifyAllPlayersDownedInBossArena(UWorld* World, const FVector& ArenaHint, float SearchRadiusCm)
@@ -509,8 +556,10 @@ int32 UOutpostBossComponent::NotifyAllPlayersDownedInBossArena(UWorld* World, co
 	{
 		return 0;
 	}
-	int32 ResetCount = 0;
-	const float MaxDistSq = FMath::Square(FMath::Max(500.f, SearchRadiusCm));
+	// A6: Match strictly via single shared 3D arena ownership test (vertical FloorZ band + arena radius),
+	// never cross-matching Porter (Z=0) vs BroodMother (Z=-2600) and never resetting a CeilingFall boss.
+	UOutpostBossComponent* BestMatch = nullptr;
+	float BestDistSq3D = TNumericLimits<float>::Max();
 	for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
 	{
 		AOutpostEnemy* Enemy = *It;
@@ -519,20 +568,31 @@ int32 UOutpostBossComponent::NotifyAllPlayersDownedInBossArena(UWorld* World, co
 			continue;
 		}
 		UOutpostBossComponent* Boss = Enemy->GetBossComponent();
-		if (!Boss || !Boss->IsActiveBoss() || !Boss->IsEncounterEngaged())
+		if (!Boss || !Boss->IsActiveBoss() || !Boss->IsEncounterEngaged() || Boss->IsFallingToDeath())
 		{
 			continue;
 		}
 		const FOutpostBossDef* Def = Boss->GetBossDef();
-		const FVector CheckCenter = Def ? Def->GetArenaCenter() : Enemy->GetActorLocation();
-		if (FVector::DistSquared2D(CheckCenter, ArenaHint) <= MaxDistSq
-			|| FVector::DistSquared2D(Enemy->GetActorLocation(), ArenaHint) <= MaxDistSq)
+		if (!Def)
 		{
-			Boss->ResetBossEncounter();
-			ResetCount++;
+			continue;
+		}
+		if (IsPointInsideBossArena(*Def, ArenaHint, SearchRadiusCm))
+		{
+			const float DistSq3D = FVector::DistSquared(Def->GetArenaCenter(), ArenaHint);
+			if (DistSq3D < BestDistSq3D)
+			{
+				BestDistSq3D = DistSq3D;
+				BestMatch = Boss;
+			}
 		}
 	}
-	return ResetCount;
+	if (!BestMatch)
+	{
+		return 0;
+	}
+	BestMatch->ResetBossEncounter();
+	return 1;
 }
 
 int32 UOutpostBossComponent::ResetAllEngagedBosses(UWorld* World)
@@ -550,7 +610,8 @@ int32 UOutpostBossComponent::ResetAllEngagedBosses(UWorld* World)
 			continue;
 		}
 		UOutpostBossComponent* Boss = Enemy->GetBossComponent();
-		if (Boss && Boss->IsActiveBoss() && Boss->IsEncounterEngaged())
+		// A6: Never reset a boss that is already falling to its death (CeilingFall).
+		if (Boss && Boss->IsActiveBoss() && Boss->IsEncounterEngaged() && !Boss->IsFallingToDeath())
 		{
 			Boss->ResetBossEncounter();
 			ResetCount++;
@@ -1038,7 +1099,8 @@ void UOutpostBossComponent::TickBroodEggs(const FOutpostBossDef& Def, double Now
 	}
 	const int32 RunnerIdx = Data->FindEnemyIndex(TEXT("runner"));
 
-	// Finding 3 & 4: count living hatchlings (including any legacy quest Broodlings) AND schedule dead adds for cleanup!
+	// C7 & C10: Strictly enforce MaxActiveBroodHatchlings (<= 8) using tracked SpawnedAdds in O(k),
+	// and throttle the defensive legacy Broodling scan to once every 1.5 s (never scanning the whole world every tick).
 	int32 LivingHatchlings = 0;
 	for (int32 i = SpawnedAdds.Num() - 1; i >= 0; --i)
 	{
@@ -1057,16 +1119,31 @@ void UOutpostBossComponent::TickBroodEggs(const FOutpostBossDef& Def, double Now
 			LivingHatchlings++;
 		}
 	}
-	const FVector CaveCenter = Def.GetArenaCenter();
-	for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
+	if (Now >= NextLegacyBroodlingScanTime)
 	{
-		AOutpostEnemy* Other = *It;
-		if (Other && Other->IsAlive() && Other->GetQuestEnemyTag() == QuestBroodlingsTag
-			&& FVector::DistSquared2D(Other->GetActorLocation(), CaveCenter) <= FMath::Square(Def.ArenaRadiusCm + 400.f))
+		NextLegacyBroodlingScanTime = Now + 1.5;
+		CachedLegacyBroodlingCount = 0;
+		const FVector CaveCenter = Def.GetArenaCenter();
+		const float CaveLimitSq = FMath::Square(Def.ArenaRadiusCm + 400.f);
+		for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
 		{
-			LivingHatchlings++;
+			AOutpostEnemy* Other = *It;
+			if (Other && Other->IsAlive() && Other->GetQuestEnemyTag() == QuestBroodlingsTag
+				&& FVector::DistSquared2D(Other->GetActorLocation(), CaveCenter) <= CaveLimitSq)
+			{
+				if (LivingHatchlings + CachedLegacyBroodlingCount >= OutpostBossRules::MaxActiveBroodHatchlings && Other->HasAuthority())
+				{
+					// Hard-enforce the 8-hatchling cap even if a legacy save spawned extra Broodlings.
+					Other->Destroy();
+				}
+				else
+				{
+					CachedLegacyBroodlingCount++;
+				}
+			}
 		}
 	}
+	LivingHatchlings += CachedLegacyBroodlingCount;
 
 	for (int32 i = ActiveEggs.Num() - 1; i >= 0; --i)
 	{
@@ -1378,6 +1455,15 @@ bool UOutpostBossComponent::ForceStartChargeForTest(const FVector& Direction)
 	OnRep_BossState(OldState);
 	Enemy->ForceNetUpdate();
 	return true;
+}
+
+void UOutpostBossComponent::EndPillarStunForTest()
+{
+	if (BossState.Action == EOutpostBossAction::StuckInPillar)
+	{
+		const double Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
+		SetBossAction(EOutpostBossAction::Stalking, Now);
+	}
 }
 
 void UOutpostBossComponent::ExecutePorterChargeStep(
@@ -1833,6 +1919,8 @@ void UOutpostBossComponent::ResetBossEncounter()
 	NextBroodAttackTime = 0.0;
 	NextBroodScreamTime = 0.0;
 	NextBroodEggTime = 0.0;
+	NextLegacyBroodlingScanTime = 0.0;
+	CachedLegacyBroodlingCount = 0;
 	ThroatWindowUntilTime = 0.0;
 	BroodRotationStep = 0;
 	StuckUntilTime = 0.0;

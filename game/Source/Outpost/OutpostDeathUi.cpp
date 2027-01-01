@@ -222,7 +222,7 @@ public:
 			return true;
 		}
 
-		if (Phase == EOutpostDeathUiPhase::DroneFlight)
+		if (Phase == EOutpostDeathUiPhase::DroneFlight || Phase == EOutpostDeathUiPhase::SerumInject)
 		{
 			if (!KeyEvent.IsRepeat() && (Key == EKeys::T || Key == EKeys::Gamepad_FaceButton_Top))
 			{
@@ -241,7 +241,7 @@ public:
 	bool HandleKeyUp(const FKeyEvent& KeyEvent)
 	{
 		UOutpostDeathUiSubsystem* Owner = OwnerPtr.Get();
-		if (!Owner || Owner->GetPhase() != EOutpostDeathUiPhase::DroneFlight)
+		if (!Owner || (Owner->GetPhase() != EOutpostDeathUiPhase::DroneFlight && Owner->GetPhase() != EOutpostDeathUiPhase::SerumInject))
 		{
 			return false;
 		}
@@ -275,7 +275,7 @@ public:
 			Owner->RequestSendDrone();
 			return FReply::Handled();
 		}
-		if (Owner->GetPhase() == EOutpostDeathUiPhase::DroneFlight)
+		if (Owner->GetPhase() == EOutpostDeathUiPhase::DroneFlight || Owner->GetPhase() == EOutpostDeathUiPhase::SerumInject)
 		{
 			if (CachedAutopilotRect.Contains(Pos))
 			{
@@ -293,7 +293,8 @@ public:
 
 	virtual FReply OnMouseButtonUp(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override
 	{
-		if (UOutpostDeathUiSubsystem* Owner = OwnerPtr.Get(); Owner && Owner->GetPhase() == EOutpostDeathUiPhase::DroneFlight)
+		if (UOutpostDeathUiSubsystem* Owner = OwnerPtr.Get();
+			Owner && (Owner->GetPhase() == EOutpostDeathUiPhase::DroneFlight || Owner->GetPhase() == EOutpostDeathUiPhase::SerumInject))
 		{
 			Owner->SetSerumHoldInput(false);
 		}
@@ -874,6 +875,7 @@ void UOutpostDeathUiSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	}
 	OutpostDeathUiRules::RegisterLocalization(Config);
 
+	WorldTearDownHandle = FWorldDelegates::OnWorldBeginTearDown.AddUObject(this, &UOutpostDeathUiSubsystem::OnWorldBeginTearDown);
 	if (FSlateApplication::IsInitialized())
 	{
 		InputProcessor = MakeShared<FOutpostDeathUiInputProcessor>(this);
@@ -885,12 +887,26 @@ void UOutpostDeathUiSubsystem::Deinitialize()
 {
 	ClearState();
 	RemoveWidget();
+	if (WorldTearDownHandle.IsValid())
+	{
+		FWorldDelegates::OnWorldBeginTearDown.Remove(WorldTearDownHandle);
+		WorldTearDownHandle.Reset();
+	}
 	if (InputProcessor.IsValid() && FSlateApplication::IsInitialized())
 	{
 		FSlateApplication::Get().UnregisterInputPreProcessor(InputProcessor);
 	}
 	InputProcessor.Reset();
 	Super::Deinitialize();
+}
+
+void UOutpostDeathUiSubsystem::OnWorldBeginTearDown(UWorld* World)
+{
+	if (World && World->GetGameInstance() == GetGameInstance())
+	{
+		ClearState();
+		RemoveWidget();
+	}
 }
 
 bool UOutpostDeathUiSubsystem::IsTickable() const
@@ -968,6 +984,12 @@ void UOutpostDeathUiSubsystem::SetState(const FOutpostDeathUiState& NewState)
 {
 	const EOutpostDeathUiPhase OldPhase = State.Phase;
 	State = NewState;
+	// Never get stuck showing "Safe for 1" when revive protection has already elapsed (finding #8).
+	if (State.Phase == EOutpostDeathUiPhase::RevivedProtection && State.ProtectionSecondsRemaining <= 0.01f)
+	{
+		State.Phase = EOutpostDeathUiPhase::None;
+		State.ProtectionSecondsRemaining = 0.f;
+	}
 	if (State.PriorHits.Num() > 2)
 	{
 		State.PriorHits.SetNum(2);
@@ -977,7 +999,9 @@ void UOutpostDeathUiSubsystem::SetState(const FOutpostDeathUiState& NewState)
 		EnsureWidgetAttached();
 		if (Widget.IsValid())
 		{
-			const bool bClickable = (State.Phase == EOutpostDeathUiPhase::Downed || State.Phase == EOutpostDeathUiPhase::DroneFlight);
+			const bool bClickable = (State.Phase == EOutpostDeathUiPhase::Downed
+				|| State.Phase == EOutpostDeathUiPhase::DroneFlight
+				|| State.Phase == EOutpostDeathUiPhase::SerumInject);
 			Widget->SetVisibility(bClickable ? EVisibility::Visible : EVisibility::HitTestInvisible);
 		}
 	}
@@ -985,7 +1009,8 @@ void UOutpostDeathUiSubsystem::SetState(const FOutpostDeathUiState& NewState)
 	{
 		Widget->SetVisibility(EVisibility::Collapsed);
 	}
-	if (State.Phase != EOutpostDeathUiPhase::DroneFlight && bSerumHoldInputActive)
+	const bool bAllowsSerumHold = (State.Phase == EOutpostDeathUiPhase::DroneFlight || State.Phase == EOutpostDeathUiPhase::SerumInject);
+	if (!bAllowsSerumHold && bSerumHoldInputActive)
 	{
 		bSerumHoldInputActive = false;
 		OnSerumHoldChanged.Broadcast(false);
@@ -1020,10 +1045,10 @@ void UOutpostDeathUiSubsystem::SetSerumHoldInput(bool bHeld)
 
 void UOutpostDeathUiSubsystem::Tick(float DeltaTime)
 {
-	if (State.Phase == EOutpostDeathUiPhase::RevivedProtection && State.ProtectionSecondsRemaining > 0.f)
+	if (State.Phase == EOutpostDeathUiPhase::RevivedProtection)
 	{
-		State.ProtectionSecondsRemaining = FMath::Max(0.f, State.ProtectionSecondsRemaining - DeltaTime);
-		if (State.ProtectionSecondsRemaining <= 0.f)
+		State.ProtectionSecondsRemaining = FMath::Max(0.f, State.ProtectionSecondsRemaining - FMath::Max(0.f, DeltaTime));
+		if (State.ProtectionSecondsRemaining <= 0.01f)
 		{
 			ClearState();
 		}

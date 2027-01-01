@@ -127,6 +127,8 @@ public:
 	void ApplyBossEncounterReset(const FVector& ResetLocation);
 	/** Server: completes deferred Brood Mother death exactly upon ceiling-fall floor impact (Finding 7). */
 	void CompleteDeferredBossDeath();
+	/** Headless/playthrough helper (A4): advances an active Brood Mother CeilingFall step when world ticks are not driven. */
+	bool StepFallingBossIfNeeded(float DeltaSeconds);
 	/**
 	 * Server hit-zone plausibility check for Programmierung / OutpostCharacter::ServerShoot (Finding 5):
 	 * verifies ReportedPart is valid & still attached, ImpactPoint lies near that zone, and WorldStatic LOS is clear.
@@ -144,6 +146,10 @@ public:
 	bool IsUsingRealModel() const { return bUsingRealModel; }
 	USkeletalMeshComponent* GetRealMesh() const { return RealMesh.Get(); }
 	UOutpostEnemyAnimInstance* GetEnemyAnimInstance() const;
+	/** C9: Resolves the data-driven attack clip (Spit whenever Model.AnimSpit is set, else AttackLunge). */
+	uint8 ResolveDataAttackActionClipRaw() const;
+	/** C9: Client/ListenServer notification invoked when an attack announcement arrives via OutpostAttackSubsystem. */
+	void NotifyClientDataAttackStarted();
 	UCapsuleComponent* GetBoneHitZone(int32 Part) const { return BoneHitZones.IsValidIndex(Part) ? BoneHitZones[Part].Get() : nullptr; }
 	bool IsRealPartBrokenOrHidden(int32 Part) const;
 	/** Test helper: enables bone hit-zone colliders without requiring imported .uasset files on disk. */

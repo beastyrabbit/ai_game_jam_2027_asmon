@@ -7409,7 +7409,7 @@ FOutpostPlaythroughReport UOutpostQuestSubsystem::RunAutomatedPlaythrough(
 					{
 						// Step damage down by 25% chunks to exercise every health threshold trigger.
 						const float Chunk = Target->GetMaxHealth() * 0.28f;
-						for (int32 Hit = 0; Hit < 5 && Target->IsAlive(); ++Hit)
+						for (int32 Hit = 0; Hit < 5 && Target->IsAlive() && !Target->StepFallingBossIfNeeded(0.f); ++Hit)
 						{
 							Target->RecordDamageContributor(ActorChar);
 							Target->ApplyHit(0, Chunk, FVector::ForwardVector, 10.f, ActorChar);
@@ -7422,11 +7422,11 @@ FOutpostPlaythroughReport UOutpostQuestSubsystem::RunAutomatedPlaythrough(
 						Target->ApplyHit(0, Target->GetMaxHealth() + 100.f, FVector::ForwardVector, 10.f, ActorChar);
 						Tick(0.05f);
 					}
-					if (UOutpostBossComponent* BossComp = Target->GetBossComponent(); BossComp && BossComp->IsFallingToDeath())
+					// A4: When a boss finishes via deferred CeilingFall (Brood Mother), drive the gravity fall to floor impact.
+					if (Target->IsAlive() && Target->StepFallingBossIfNeeded(0.f))
 					{
-						for (int32 FallStep = 0; FallStep < 120 && Target->IsAlive() && BossComp->IsFallingToDeath(); ++FallStep)
+						for (int32 FallStep = 0; FallStep < 120 && Target->IsAlive() && Target->StepFallingBossIfNeeded(0.05f); ++FallStep)
 						{
-							BossComp->StepCeilingFallForTest(0.05f);
 						}
 						Tick(0.05f);
 					}

@@ -625,6 +625,27 @@ void AOutpostLift::ApplyStateAtTime(double ServerTime)
 {
 	const FVector OldPos = GetActorLocation();
 	const FVector TargetPos = GetCabinLocationAtServerTime(ServerTime);
+
+	// C15: SetActorLocation does NOT update USceneComponent::ComponentVelocity on a non-physics actor.
+	// Explicitly publish the true cabin velocity to RootComponent & FloorComponent so UE 5.9's
+	// MovementBaseUtility::GetMovementBaseVelocity / GetImpartedMovementBaseVelocity imparts the exact
+	// horizontal and vertical cabin velocity when a player jumps mid-ride (neither trailing nor doubling).
+	const double Dt = (LastAppliedServerTime >= 0.0 && ServerTime > LastAppliedServerTime)
+		? (ServerTime - LastAppliedServerTime)
+		: 0.0;
+	LastAppliedServerTime = ServerTime;
+	const FVector CabinVelocity = (Dt > 1e-4 && Dt < 1.0 && !OldPos.Equals(TargetPos, 0.01f))
+		? ((TargetPos - OldPos) / Dt)
+		: FVector::ZeroVector;
+	if (RootComponent)
+	{
+		RootComponent->ComponentVelocity = CabinVelocity;
+	}
+	if (FloorComponent)
+	{
+		FloorComponent->ComponentVelocity = CabinVelocity;
+	}
+
 	// ETeleportType::None preserves velocity/delta continuity so UE's UpdateBasedMovement carries characters smoothly without jitter.
 	if (!OldPos.Equals(TargetPos, 0.05f))
 	{

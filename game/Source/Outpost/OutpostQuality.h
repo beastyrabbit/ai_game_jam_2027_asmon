@@ -286,6 +286,12 @@ public:
 	/** Updates whether automatic resolution protection is enabled (called by UOutpostSettings). */
 	void SetAutoScaleEnabled(bool bEnabled);
 
+	/** Cancels any pending first-launch benchmark because the player explicitly selected a quality tier (finding #12). */
+	void MarkUserChosenQuality();
+
+	/** Steps dynamic resolution self-protection with explicit frame metrics (used by runtime Tick and automated tests). */
+	bool StepAutoScale(float DeltaSeconds, float FrameTimeMs, float TargetFrameMs, bool bInCombat, bool bInMenuOrOverlay);
+
 	/** Runs the <= 5 s hardware benchmark and applies the conservative tier immediately. */
 	int32 RunFirstLaunchBenchmarkNow(bool bForceRerun = false);
 

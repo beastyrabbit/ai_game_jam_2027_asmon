@@ -1358,6 +1358,16 @@ public:
 		const FSlateRenderTransform& RenderTransform = AllottedGeometry.GetAccumulatedRenderTransform();
 		const FSlateResourceHandle WhiteHandle = FSlateApplication::Get().GetRenderer()->GetResourceHandle(WhiteBrush);
 
+		// Hide combat HUD cleanly while Dialogue, EndingScreen, DeathScreen or Menu owns the screen (finding #5).
+		if (Snap.bHideCombatHud)
+		{
+			if (Snap.bEndingScreenOpen)
+			{
+				LayerId = PaintEndingOverlay(AllottedGeometry, OutDrawElements, LayerId, ViewSize, M, Snap, Ink, Accent, Shadow, WhiteHandle);
+			}
+			return LayerId;
+		}
+
 		// Batch 1: Soft bottom shade + hit vignette + minimap dark disc background
 		ScratchVerts.Reset();
 		ScratchIndices.Reset();
@@ -4200,7 +4210,7 @@ void AOutpostHUD::DrawHUD()
 	UpdateSnapshot(DeltaSeconds);
 
 	// Draw scope / dot sight overlay & short setting toggle notice from AOutpostCharacter (from jam/technik 7361612).
-	if (Canvas)
+	if (Canvas && !Snapshot.bHideCombatHud)
 	{
 		if (const AOutpostCharacter* Player = Cast<AOutpostCharacter>(GetOwningPawn()))
 		{
@@ -4430,6 +4440,11 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 	// Track active session playtime (excluding main menu and open ending overlay)
 	const UOutpostMenuSubsystem* MenuSub = UOutpostMenuSubsystem::Get(this);
 	const bool bInMainMenu = MenuSub && MenuSub->GetScreen() == EOutpostMenuScreen::MainMenu;
+	const EOutpostUiLayer TopLayer = MenuSub ? MenuSub->GetTopUiLayer() : EOutpostUiLayer::None;
+	Snapshot.bHideCombatHud = (TopLayer == EOutpostUiLayer::Dialogue
+		|| TopLayer == EOutpostUiLayer::EndingScreen
+		|| TopLayer == EOutpostUiLayer::DeathScreen
+		|| TopLayer == EOutpostUiLayer::MainOrEscapeMenu);
 	if (!bInMainMenu && !bEndingScreenOpen)
 	{
 		ActivePlaySeconds += FMath::Clamp(static_cast<double>(DeltaSeconds), 0.0, 0.25);
@@ -4624,9 +4639,9 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 			}
 		}
 
-		// 4. Per-player campaign ending overlay (strictly keyed to this player's Summary->bCampaignEnded & bShouldShowEnding!)
-		//    Do not pop the ending screen behind the Main Menu on a saved completed run; wait until Play closes Main Menu.
-		if (LocalSummary.bCampaignEnded)
+		// 4. Per-player campaign ending overlay (strictly keyed to this player's authoritative Summary->bShouldShowEnding!)
+		//    bShouldShowEnding already enforces bCampaignEnded && !bEndingSeen && !IsSoloMainMenuActive().
+		if (LocalSummary.bShouldShowEnding || bEndingScreenOpen)
 		{
 			if (LocalSummary.bShouldShowEnding && !bEndingSeenForLocalPlayer && !bInMainMenu)
 			{
@@ -4640,7 +4655,7 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 				Snapshot.EndingPlaytime = OutpostHudLayout::FormatPlaytime(ActivePlaySeconds);
 			}
 		}
-		else if (bEndingSeenForLocalPlayer)
+		else if (!LocalSummary.bCampaignEnded && bEndingSeenForLocalPlayer)
 		{
 			// Quest progress was reset (e.g. outpost.QuestReset or new save) — allow ending to show again later.
 			bEndingSeenForLocalPlayer = false;
@@ -4682,7 +4697,10 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 		if (const UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(GetWorld()))
 		{
 			FOutpostDialogActiveSubtitle ActiveSub;
-			if (Dialog->GetCurrentSubtitle(ActiveSub) && ActiveSub.IsActive())
+			const bool bGotSub = !LocalPlayerKey.IsEmpty()
+				? Dialog->GetCurrentSubtitleForPlayer(LocalPlayerKey, ActiveSub)
+				: Dialog->GetCurrentSubtitle(ActiveSub);
+			if (bGotSub && ActiveSub.IsActive())
 			{
 				const FString LocText = OutpostDialogRules::SelectLocalizedText(ActiveSub.TextEn, ActiveSub.TextDe, LangCode);
 				if (!LocText.IsEmpty())
@@ -4694,13 +4712,31 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 				}
 			}
 		}
+		if (!Snapshot.bHasSubtitle && bHasLocalSummary)
+		{
+			// Network client personal subtitle: strictly read LocalSummary.ActiveDialog for LocalPlayerKey (never another player's dialog!).
+			const FOutpostReplicatedDialogState& PersonalDlg = LocalSummary.ActiveDialog;
+			const double ServerNow = GameState ? GameState->GetServerWorldTimeSeconds() : (GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0);
+			if (!PersonalDlg.LineId.IsNone() && PersonalDlg.ServerEndTimeSeconds > ServerNow + 0.1)
+			{
+				const FString LocText = OutpostDialogRules::SelectLocalizedText(PersonalDlg.TextEn, PersonalDlg.TextDe, LangCode);
+				if (!LocText.IsEmpty())
+				{
+					Snapshot.bHasSubtitle = true;
+					Snapshot.SubtitleSpeaker = PersonalDlg.Speaker;
+					Snapshot.SubtitleText = LocText;
+					Snapshot.bSubtitleRadio = PersonalDlg.bRadio;
+				}
+			}
+		}
 		if (!Snapshot.bHasSubtitle)
 		{
+			// Shared global dialog fallback ONLY for shared combat callouts (Priority <= 25), never personal quest lines of other players.
 			if (const AOutpostQuestState* QuestState = AOutpostQuestState::Find(GetWorld()))
 			{
 				const FOutpostReplicatedDialogState& RepDlg = QuestState->GetDialogState();
 				const double ServerNow = GameState ? GameState->GetServerWorldTimeSeconds() : (GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0);
-				if (!RepDlg.LineId.IsNone() && RepDlg.ServerEndTimeSeconds > ServerNow + 0.1)
+				if (!RepDlg.LineId.IsNone() && RepDlg.Priority <= OutpostDialogRules::PriorityCallout && RepDlg.ServerEndTimeSeconds > ServerNow + 0.1)
 				{
 					const FString LocText = OutpostDialogRules::SelectLocalizedText(RepDlg.TextEn, RepDlg.TextDe, LangCode);
 					if (!LocText.IsEmpty())

@@ -153,6 +153,8 @@ struct FOutpostEnemyModelDef
 	UPROPERTY() TArray<FString> AntennaBones;
 	UPROPERTY() float FootIkFadeStartCm = 1200.f;
 	UPROPERTY() float FootIkMaxDistCm = 1800.f;
+	/** C11: Expected number of authored bone hit zones for this model (0 when placeholder-only). */
+	UPROPERTY() int32 ExpectedPartCount = 0;
 	UPROPERTY() TArray<FOutpostEnemyBoneHitZoneDef> HitZones;
 	UPROPERTY() TArray<FOutpostEnemyFootIkLegDef> FootIkLegs;
 };

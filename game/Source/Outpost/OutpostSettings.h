@@ -140,6 +140,8 @@ struct FOutpostSettingsData
 	UPROPERTY() bool bAutoResolutionScale = true;
 	/** True once the <= 5 s first-launch hardware benchmark has selected an initial quality tier. */
 	UPROPERTY() bool bHasRunHardwareBenchmark = false;
+	/** True once the player explicitly chose a quality tier so auto-benchmark never overwrites it (finding #12). */
+	UPROPERTY() bool bHasUserChosenQuality = false;
 
 	// Sound (0..100)
 	UPROPERTY() int32 MasterVolume = 80;
@@ -284,6 +286,12 @@ public:
 	/** Applies all settings immediately and persists them to disk (UGameUserSettings + OutpostSettings.json). */
 	void ApplyAndSave(bool bApplyVideoMode = true);
 
+	/** Applies a quality tier selected by the first-launch hardware benchmark without flagging it as manual override. */
+	void ApplyBenchmarkChosenQuality(int32 ChosenTier);
+
+	/** True when an existing OutpostSettings.json was loaded from disk on startup (finding #12). */
+	bool WasLoadedFromDisk() const { return bLoadedFromDisk; }
+
 	/**
 	 * Applies screen mode and resolution provisionally without saving or confirming.
 	 * Starts a 15-second confirmation timer; if not confirmed, RevertPendingVideoMode() restores the last confirmed mode.
@@ -375,6 +383,10 @@ private:
 	TArray<FString> SupportedLanguageCodes = { TEXT("en"), TEXT("de") };
 	FString TestStorageFileOverride;
 	bool bLoadedFromDisk = false;
+	bool bHasAppliedQualityOnce = false;
+	bool bApplyingBenchmarkQuality = false;
+	int32 LastAppliedQualityLevel = INDEX_NONE;
+	bool bLastAppliedAutoScale = true;
 
 	// Provisional display mode / resolution confirmation state (15 s auto-revert)
 	bool bPendingVideoModeConfirm = false;

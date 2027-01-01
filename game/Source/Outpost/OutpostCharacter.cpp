@@ -8,6 +8,7 @@
 #include "Engine/DamageEvents.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "GameFramework/GameStateBase.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerState.h"
 #include "GameFramework/SpringArmComponent.h"
@@ -100,6 +101,7 @@ void AOutpostCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
 	DOREPLIFETIME(AOutpostCharacter, Health);
 	DOREPLIFETIME(AOutpostCharacter, RescueRepState);
 	DOREPLIFETIME(AOutpostCharacter, SpawnProtectionUntil);
+	DOREPLIFETIME(AOutpostCharacter, bConversationProtected);
 	DOREPLIFETIME(AOutpostCharacter, Kills);
 	DOREPLIFETIME_CONDITION(AOutpostCharacter, WeaponIndex, COND_SkipOwner);
 	DOREPLIFETIME_CONDITION(AOutpostCharacter, bProneShown, COND_SkipOwner);
@@ -354,6 +356,23 @@ bool AOutpostCharacter::IsSpawnProtected() const
 	return GetSpawnProtectionRemaining() > 0.f;
 }
 
+void AOutpostCharacter::SetConversationProtected(bool bProtected)
+{
+	if (!HasAuthority())
+	{
+		return;
+	}
+	bConversationProtected = bProtected && IsAlive();
+	if (bConversationProtected)
+	{
+		Tags.AddUnique(OutpostEnemyRules::DialogProtectedTag);
+	}
+	else
+	{
+		Tags.Remove(OutpostEnemyRules::DialogProtectedTag);
+	}
+}
+
 float AOutpostCharacter::GetSpawnProtectionRemaining() const
 {
 	const UWorld* World = GetWorld();
@@ -361,7 +380,10 @@ float AOutpostCharacter::GetSpawnProtectionRemaining() const
 	{
 		return 0.f;
 	}
-	return FMath::Max(0.f, static_cast<float>(SpawnProtectionUntil - World->GetTimeSeconds()));
+	// C13: Use replicated server world time so protection countdown matches across server, host and late-joining clients.
+	const AGameStateBase* GS = World->GetGameState();
+	const double ServerNow = GS ? GS->GetServerWorldTimeSeconds() : World->GetTimeSeconds();
+	return FMath::Max(0.f, static_cast<float>(SpawnProtectionUntil - ServerNow));
 }
 
 bool AOutpostCharacter::BuildDeathUiState(FOutpostDeathUiState& OutState) const
@@ -500,6 +522,15 @@ void AOutpostCharacter::UpdateRescueCameraAndCollision()
 		Tags.Remove(OutpostEnemyRules::SerumProtectedTag);
 	}
 
+	if (bConversationProtected && !bDown)
+	{
+		Tags.AddUnique(OutpostEnemyRules::DialogProtectedTag);
+	}
+	else
+	{
+		Tags.Remove(OutpostEnemyRules::DialogProtectedTag);
+	}
+
 	if (UCapsuleComponent* Capsule = GetCapsuleComponent())
 	{
 		// Downed body stays visible on the floor without blocking allies, enemies or the rescue drone.
@@ -556,9 +587,14 @@ void AOutpostCharacter::CompleteReviveAtLocation(
 	{
 		Movement()->ForceDismountFromLadder(false);
 	}
-	const double Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
+	const UWorld* World = GetWorld();
+	const AGameStateBase* GS = World ? World->GetGameState() : nullptr;
+	const double ServerNow = GS ? GS->GetServerWorldTimeSeconds() : (World ? World->GetTimeSeconds() : 0.0);
+	const double LocalNow = World ? World->GetTimeSeconds() : 0.0;
 	Health = FMath::Clamp(MaxHealth * HealthFraction, 1.f, MaxHealth);
-	SpawnProtectionUntil = Now + FMath::Max(0.f, ProtectionSeconds);
+	// C13: Spawn protection uses server world time, and HurtTime resets on stand-up so passive regen starts fresh after 4 s!
+	SpawnProtectionUntil = ServerNow + FMath::Max(0.f, ProtectionSeconds);
+	HurtTime = LocalNow;
 	bServerReloadPending = false;
 	bHasLastDamageOrigin = false;
 	bDroneSerumHoldSent = false;
@@ -578,7 +614,14 @@ void AOutpostCharacter::HandleCharacterDownedOnServer()
 	{
 		return;
 	}
+	// B5: Always dismount from a ladder before entering downed state so the body falls to solid ground.
+	if (IsClimbing())
+	{
+		Movement()->ForceDismountFromLadder(false);
+	}
 	bServerReloadPending = false;
+	bConversationProtected = false;
+	Tags.Remove(OutpostEnemyRules::DialogProtectedTag);
 	ResetHeldInputs();
 	bProneWanted = false;
 
@@ -667,7 +710,7 @@ void AOutpostCharacter::ServerSetDroneSerumHold_Implementation(bool bHolding)
 	}
 }
 
-void AOutpostCharacter::ServerAllyReviveStep_Implementation(AOutpostCharacter* DownedTarget, float DeltaSeconds)
+void AOutpostCharacter::ServerAllyReviveStep_Implementation(AOutpostCharacter* DownedTarget, float /*ClientDeltaIgnored*/)
 {
 	if (!IsAlive() || !DownedTarget || !DownedTarget->IsDowned())
 	{
@@ -676,7 +719,8 @@ void AOutpostCharacter::ServerAllyReviveStep_Implementation(AOutpostCharacter* D
 	if (UOutpostRescueSubsystem* RescueSub = UOutpostRescueSubsystem::Find(this))
 	{
 		const FString HelperName = GetPlayerState() ? GetPlayerState()->GetPlayerName() : TEXT("Ally");
-		RescueSub->ServerTickAllyRevive(this, HelperName, DownedTarget, FMath::Clamp(DeltaSeconds, 0.f, 0.25f));
+		// B9: Revive duration is measured strictly by server clock inside ServerTickAllyRevive (never client delta).
+		RescueSub->ServerTickAllyRevive(this, HelperName, DownedTarget);
 	}
 }
 
@@ -926,10 +970,16 @@ void AOutpostCharacter::BindInputRouter()
 		{
 			RouterActionHandles.Emplace(FName(Act), Router->BindActionPressed(FName(Act), MoveTemp(Fn)));
 		};
-		Bind(TEXT("Fire"), [this](bool b) { b ? StartFire() : StopFire(); });
-		Bind(TEXT("Aim"), [this](bool b) { bAim = b; });
+		// C12: Ignore body combat/movement action presses while downed/flying the rescue drone so drone controls never drive the body!
+		Bind(TEXT("Fire"), [this](bool b) { if (!b) { StopFire(); } else if (IsAlive()) { StartFire(); } });
+		Bind(TEXT("Aim"), [this](bool b) { bAim = b && IsAlive(); });
 		Bind(TEXT("Sprint"), [this](bool b)
 		{
+			if (!IsAlive())
+			{
+				bSprint = false;
+				return;
+			}
 			const UOutpostSettings* Settings = UOutpostSettings::Get(this);
 			const bool bHoldToSprint = !Settings || Settings->GetData().bHoldToSprint;
 			if (bHoldToSprint)
@@ -943,14 +993,14 @@ void AOutpostCharacter::BindInputRouter()
 				if (bSprint) { StandUp(); }
 			}
 		});
-		Bind(TEXT("Crouch"), [this](bool b) { bCrouchHeld = b; bProneWanted = false; });
-		BindPressed(TEXT("Jump"), [this]() { if (IsClimbing()) { Movement()->RequestLadderDismount(); } else if (IsCrouched()) { StandUp(); } else { Jump(); } });
-		BindPressed(TEXT("Prone"), [this]() { if (!IsClimbing()) { bProneWanted = !bProneWanted; } });
-		BindPressed(TEXT("Dodge"), [this]() { Dodge(); });
-		BindPressed(TEXT("Use"), [this]() { TryUseLadder(); });
-		BindPressed(TEXT("Reload"), [this]() { StartReload(); });
-		BindPressed(TEXT("SwapWeapons"), [this]() { SelectWeapon(1 - WeaponIndex); });
-		BindPressed(TEXT("Pistol"), [this]() { SelectWeapon(1); });
+		Bind(TEXT("Crouch"), [this](bool b) { bCrouchHeld = b && IsAlive(); bProneWanted = false; });
+		BindPressed(TEXT("Jump"), [this]() { if (!IsAlive()) { return; } if (IsClimbing()) { Movement()->RequestLadderDismount(); } else if (IsCrouched()) { StandUp(); } else { Jump(); } });
+		BindPressed(TEXT("Prone"), [this]() { if (IsAlive() && !IsClimbing()) { bProneWanted = !bProneWanted; } });
+		BindPressed(TEXT("Dodge"), [this]() { if (IsAlive()) { Dodge(); } });
+		BindPressed(TEXT("Use"), [this]() { if (IsAlive()) { TryUseLadder(); } });
+		BindPressed(TEXT("Reload"), [this]() { if (IsAlive()) { StartReload(); } });
+		BindPressed(TEXT("SwapWeapons"), [this]() { if (IsAlive()) { SelectWeapon(1 - WeaponIndex); } });
+		BindPressed(TEXT("Pistol"), [this]() { if (IsAlive()) { SelectWeapon(1); } });
 		BindPressed(TEXT("TogglePerspective"), [this]() { CyclePerspectiveView(); });
 		BindPressed(TEXT("ToggleCameraShake"), [this]() { ToggleCameraShakeViaSettings(); });
 		InputResetHandle = Router->OnResetGameplayInput().AddUObject(this, &AOutpostCharacter::ResetHeldInputs);
@@ -1127,6 +1177,10 @@ bool AOutpostCharacter::CanMountNearbyLadder() const
 
 void AOutpostCharacter::Jump()
 {
+	if (!IsAlive())
+	{
+		return;
+	}
 	if (IsClimbing())
 	{
 		Movement()->RequestLadderDismount();
@@ -1586,7 +1640,7 @@ void AOutpostCharacter::Autopilot(float DeltaSeconds)
 
 void AOutpostCharacter::StartFire()
 {
-	if (IsClimbing())
+	if (!IsAlive() || IsClimbing())
 	{
 		bTrigger = false;
 		return;
@@ -1684,11 +1738,12 @@ void AOutpostCharacter::UpdateWeapon(float DeltaSeconds)
 float AOutpostCharacter::CurrentSpread() const
 {
 	const FOutpostWeaponDef& Def = Weapon();
-	// Exact accepted 7f5a804 curve: spread follows actual Camera FOV (exponential FInterpTo @ 20), not linear AimBlend.
+	// Exact accepted 7f5a804 formula (OutpostCharacter.cpp:411-413): Aimed is unclamped in Moving
+	// and clamped ONLY inside FMath::Lerp, so 100 deg first-person sprint yields 1.6786x instead of 1.500x.
 	const float CurrentFov = Camera ? Camera->FieldOfView : HipFov;
-	const float Aimed = FMath::Clamp(FMath::GetRangePct(HipFov, AimFov, CurrentFov), 0.f, 1.f);
+	const float Aimed = FMath::GetRangePct(HipFov, AimFov, CurrentFov);
 	const float Moving = 1.f + 0.5f * FMath::Min(1.f, GetVelocity().Size2D() / 572.f) * (1.f - Aimed);
-	return FMath::Lerp(Def.SpreadHipDegrees, Def.SpreadAimDegrees, Aimed) * Moving * StanceSteadiness();
+	return FMath::Lerp(Def.SpreadHipDegrees, Def.SpreadAimDegrees, FMath::Clamp(Aimed, 0.f, 1.f)) * Moving * StanceSteadiness();
 }
 
 FVector AOutpostCharacter::Muzzle() const
@@ -2460,7 +2515,7 @@ float AOutpostCharacter::GetHurtAge() const
 float AOutpostCharacter::TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser)
 {
 	const float Actual = Super::TakeDamage(DamageAmount, DamageEvent, EventInstigator, DamageCauser);
-	if (!HasAuthority() || !IsAlive() || IsSpawnProtected() || Actual <= 0.f)
+	if (!HasAuthority() || !IsAlive() || IsDamageProtected() || Actual <= 0.f)
 	{
 		return 0.f;
 	}
@@ -2478,9 +2533,11 @@ float AOutpostCharacter::TakeDamage(float DamageAmount, struct FDamageEvent cons
 			AttackerEnemyId = FName(*InstEnemy->Def().Id);
 		}
 	}
-	const bool bAlreadyRecordedThisTick = AttackerEnemyId.IsNone()
-		&& !RecentHits.IsEmpty()
-		&& FMath::Abs(Now - RecentHits.Last().Timestamp) < 0.05;
+	const bool bAlreadyRecordedThisTick = !RecentHits.IsEmpty()
+		&& FMath::Abs(Now - RecentHits.Last().Timestamp) < 0.05
+		&& (AttackerEnemyId.IsNone()
+			|| (OutpostRescueRules::NormalizeAttackerTypeId(AttackerEnemyId) == RecentHits.Last().Data.AttackerTypeId
+				&& !RecentHits.Last().Data.AttackId.IsNone()));
 	if (!bAlreadyRecordedThisTick)
 	{
 		RecordIncomingHit(AttackerEnemyId, AttackerAttackId, Actual);
@@ -2510,37 +2567,6 @@ float AOutpostCharacter::TakeDamage(float DamageAmount, struct FDamageEvent cons
 		HandleCharacterDownedOnServer();
 	}
 	return Actual;
-}
-
-void AOutpostCharacter::ServerBitten_Implementation(AOutpostEnemy* Enemy)
-{
-	const double Now = GetWorld()->GetTimeSeconds();
-	// Only a bite that the server itself announced counts, once, from nearby, with clear line of sight.
-	if (!Enemy || !Enemy->IsAlive() || Enemy->IsInvulnerable() || !IsAlive() || IsSpawnProtected()
-		|| FMath::Abs(Now - Enemy->LastBiteTime) > 0.6
-		|| FVector::Dist(Enemy->GetActorLocation(), GetActorLocation()) > Enemy->GetEffectiveAttackRange() + 350.f
-		|| !Enemy->HasAttackLineOfSight(this))
-	{
-		return;
-	}
-	Enemy->LastBiteTime = -100.0;
-	const float BiteDamage = Enemy->GetEffectiveAttackDamage();
-	RecordIncomingHit(FName(*Enemy->Def().Id), FName(TEXT("bite")), BiteDamage);
-	Health = FMath::Max(0.f, Health - BiteDamage);
-	HurtTime = Now;
-	if (IsClimbing())
-	{
-		Movement()->ForceDismountFromLadder(true);
-	}
-	if (AOutpostPlayerState* PS = AOutpostPlayerState::FromPawn(this))
-	{
-		PS->NotifyCombatActivity();
-	}
-	ClientHurt(Enemy->GetActorLocation());
-	if (!IsAlive())
-	{
-		HandleCharacterDownedOnServer();
-	}
 }
 
 void AOutpostCharacter::ClientHurt_Implementation(FVector_NetQuantize AttackerLocation)

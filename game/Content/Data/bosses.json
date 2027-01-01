@@ -6,7 +6,7 @@
 			"questTag": "Enemy.Miniboss.Porter",
 			"enemyDefId": "porter",
 			"bossKind": "porter",
-			"minBossBaseHealth": 3800.0,
+			"minBossBaseHealth": 7000.0,
 			"arenaCenter": [-4600.0, 0.0, 0.0],
 			"arenaRadiusCm": 1600.0,
 			"floorZ": 0.0,
@@ -16,11 +16,12 @@
 			"flankDamageMultiplier": 0.45,
 			"backWeakspotAngleDegrees": 62.0,
 			"backWeakspotDamageMultiplier": 0.85,
-			"stuckWeakspotDamageMultiplier": 1.15,
-			"stuckAnyAngleDamageMultiplier": 1.10,
+			"stuckWeakspotDamageMultiplier": 1.40,
+			"stuckAnyAngleDamageMultiplier": 1.15,
 			"playerWallPinClearanceCm": 185.0,
 			"scaleHpPerExtraPlayer": 0.35,
 			"maxScaledPlayers": 6,
+			"expectedHitZoneCount": 13,
 			"hitZones": [
 				{
 					"partIndex": 0,
@@ -130,7 +131,7 @@
 					"partHealth": 0.0,
 					"frontDamageMultiplier": 0.20,
 					"backDamageMultiplier": 0.85,
-					"stuckDamageMultiplier": 1.15
+					"stuckDamageMultiplier": 1.40
 				},
 				{
 					"partIndex": 10,
@@ -142,6 +143,28 @@
 					"frontDamageMultiplier": 0.08,
 					"backDamageMultiplier": 0.20,
 					"stuckDamageMultiplier": 0.20
+				},
+				{
+					"partIndex": 11,
+					"zoneId": "leg_rl",
+					"boneSocket": "Socket_Porter_Leg_RL",
+					"weakspot": false,
+					"breakable": false,
+					"partHealth": 0.0,
+					"frontDamageMultiplier": 0.20,
+					"backDamageMultiplier": 0.85,
+					"stuckDamageMultiplier": 1.00
+				},
+				{
+					"partIndex": 12,
+					"zoneId": "leg_rr",
+					"boneSocket": "Socket_Porter_Leg_RR",
+					"weakspot": false,
+					"breakable": false,
+					"partHealth": 0.0,
+					"frontDamageMultiplier": 0.20,
+					"backDamageMultiplier": 0.85,
+					"stuckDamageMultiplier": 1.00
 				}
 			],
 			"pillars": [
@@ -183,10 +206,10 @@
 					"attackIds": ["porter_charge_line", "porter_slam_cone"],
 					"chargeSpeed": 1480.0,
 					"chargeWarningSeconds": 1.25,
-					"chargeCooldownSeconds": 6.5,
+					"chargeCooldownSeconds": 7.5,
 					"chargeMaxDistanceCm": 1550.0,
 					"chargeStopBufferCm": 185.0,
-					"stuckDurationSeconds": 4.8,
+					"stuckDurationSeconds": 5.0,
 					"selfUnstickSeconds": 2.8,
 					"screamCooldownSeconds": 0.0,
 					"eggCooldownSeconds": 0.0,
@@ -200,7 +223,7 @@
 			"questTag": "Enemy.Boss.BroodMother",
 			"enemyDefId": "broodmother",
 			"bossKind": "broodmother",
-			"minBossBaseHealth": 9800.0,
+			"minBossBaseHealth": 15500.0,
 			"arenaCenter": [-2200.0, 1800.0, -2600.0],
 			"arenaRadiusCm": 2000.0,
 			"floorZ": -2600.0,
@@ -215,6 +238,7 @@
 			"playerWallPinClearanceCm": 160.0,
 			"scaleHpPerExtraPlayer": 0.45,
 			"maxScaledPlayers": 6,
+			"expectedHitZoneCount": 11,
 			"hitZones": [
 				{
 					"partIndex": 0,
@@ -223,9 +247,9 @@
 					"weakspot": false,
 					"breakable": false,
 					"partHealth": 0.0,
-					"frontDamageMultiplier": 1.00,
-					"backDamageMultiplier": 1.00,
-					"stuckDamageMultiplier": 1.00
+					"frontDamageMultiplier": 1.45,
+					"backDamageMultiplier": 1.45,
+					"stuckDamageMultiplier": 1.45
 				},
 				{
 					"partIndex": 1,
@@ -234,9 +258,9 @@
 					"weakspot": false,
 					"breakable": false,
 					"partHealth": 0.0,
-					"frontDamageMultiplier": 0.85,
-					"backDamageMultiplier": 0.85,
-					"stuckDamageMultiplier": 0.85
+					"frontDamageMultiplier": 1.25,
+					"backDamageMultiplier": 1.25,
+					"stuckDamageMultiplier": 1.25
 				},
 				{
 					"partIndex": 2,
@@ -244,10 +268,10 @@
 					"boneSocket": "Socket_Brood_Scythe_L",
 					"weakspot": false,
 					"breakable": true,
-					"partHealth": 1100.0,
-					"frontDamageMultiplier": 1.00,
-					"backDamageMultiplier": 1.00,
-					"stuckDamageMultiplier": 1.00
+					"partHealth": 1750.0,
+					"frontDamageMultiplier": 1.45,
+					"backDamageMultiplier": 1.45,
+					"stuckDamageMultiplier": 1.45
 				},
 				{
 					"partIndex": 3,
@@ -255,10 +279,10 @@
 					"boneSocket": "Socket_Brood_Scythe_R",
 					"weakspot": false,
 					"breakable": true,
-					"partHealth": 1100.0,
-					"frontDamageMultiplier": 1.00,
-					"backDamageMultiplier": 1.00,
-					"stuckDamageMultiplier": 1.00
+					"partHealth": 1750.0,
+					"frontDamageMultiplier": 1.45,
+					"backDamageMultiplier": 1.45,
+					"stuckDamageMultiplier": 1.45
 				},
 				{
 					"partIndex": 4,
@@ -266,10 +290,10 @@
 					"boneSocket": "Socket_Brood_Abdomen",
 					"weakspot": true,
 					"breakable": true,
-					"partHealth": 1350.0,
-					"frontDamageMultiplier": 0.65,
-					"backDamageMultiplier": 0.65,
-					"stuckDamageMultiplier": 0.65
+					"partHealth": 2150.0,
+					"frontDamageMultiplier": 0.92,
+					"backDamageMultiplier": 0.92,
+					"stuckDamageMultiplier": 0.92
 				},
 				{
 					"partIndex": 5,
@@ -322,9 +346,9 @@
 					"weakspot": true,
 					"breakable": false,
 					"partHealth": 0.0,
-					"frontDamageMultiplier": 0.65,
-					"backDamageMultiplier": 0.65,
-					"stuckDamageMultiplier": 1.25
+					"frontDamageMultiplier": 0.90,
+					"backDamageMultiplier": 0.90,
+					"stuckDamageMultiplier": 1.45
 				},
 				{
 					"partIndex": 10,

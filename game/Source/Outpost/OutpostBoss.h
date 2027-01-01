@@ -143,6 +143,8 @@ struct FOutpostBossDef
 	UPROPERTY() float PlayerWallPinClearanceCm = 185.f;
 	UPROPERTY() float ScaleHpPerExtraPlayer = 0.25f;
 	UPROPERTY() int32 MaxScaledPlayers = 6;
+	/** C11: Expected authored hit zone count for this boss (e.g. 13 for Porter, 11 for Brood Mother). */
+	UPROPERTY() int32 ExpectedHitZoneCount = 11;
 	UPROPERTY() TArray<FOutpostBossHitZoneDef> HitZones;
 	UPROPERTY() TArray<FOutpostBossLandmarkDef> Pillars;
 	UPROPERTY() TArray<FOutpostBossLandmarkDef> CoverRocks;
@@ -365,19 +367,20 @@ namespace OutpostBossRules
 		}
 
 		// Rear hits (behind the gate): exposed back weakspot shines, especially while stuck in a pillar.
+		// A5: Do not clamp weakspot multipliers up to 1.0 since ServerShoot already multiplies by Weapon.WeakspotMultiplier.
 		if (Dot <= BackCos)
 		{
 			if (bIsStuckInPillar)
 			{
 				if (bIsBackWeakspot)
 				{
-					return FMath::Max(1.f, Zone ? Zone->StuckDamageMultiplier : Def.StuckWeakspotDamageMultiplier);
+					return FMath::Max(0.25f, Zone ? Zone->StuckDamageMultiplier : Def.StuckWeakspotDamageMultiplier);
 				}
-				return FMath::Max(1.f, Zone ? Zone->StuckDamageMultiplier : Def.StuckAnyAngleDamageMultiplier);
+				return FMath::Max(0.25f, Zone ? Zone->StuckDamageMultiplier : Def.StuckAnyAngleDamageMultiplier);
 			}
 			if (bIsBackWeakspot)
 			{
-				return FMath::Max(1.f, Zone ? Zone->BackDamageMultiplier : Def.BackWeakspotDamageMultiplier);
+				return FMath::Max(0.25f, Zone ? Zone->BackDamageMultiplier : Def.BackWeakspotDamageMultiplier);
 			}
 			return Zone ? FMath::Max(0.25f, Zone->BackDamageMultiplier) : 1.15f;
 		}
@@ -386,8 +389,8 @@ namespace OutpostBossRules
 		if (bIsBackWeakspot && Dot < 0.15f)
 		{
 			return bIsStuckInPillar
-				? FMath::Max(1.f, Zone->StuckDamageMultiplier)
-				: FMath::Max(1.f, Zone->BackDamageMultiplier);
+				? FMath::Max(0.25f, Zone->StuckDamageMultiplier)
+				: FMath::Max(0.25f, Zone->BackDamageMultiplier);
 		}
 		if (bIsFrontShieldPart)
 		{
@@ -794,7 +797,7 @@ namespace OutpostBossRules
 		if (PartIndex == BroodThroatCorePart)
 		{
 			const bool bOpen = bThroatWindowOpen || Action == EOutpostBossAction::ScreamWindup;
-			return bOpen ? FMath::Max(1.f, Zone->StuckDamageMultiplier) : FMath::Clamp(Zone->FrontDamageMultiplier, 0.25f, 1.f);
+			return bOpen ? FMath::Max(0.25f, Zone->StuckDamageMultiplier) : FMath::Clamp(Zone->FrontDamageMultiplier, 0.25f, 1.f);
 		}
 		const bool bPartBroken = PartIndex >= 0 && PartIndex < 16 && (BrokenBossParts & (1u << PartIndex)) != 0;
 		if (bPartBroken && Zone->Breakable)
@@ -1027,6 +1030,7 @@ public:
 	int32 GetEncounterResetCount() const { return EncounterResetCount; }
 	int32 GetTotalSpawnedAdds() const { return TotalSpawnedAdds; }
 	int32 GetActiveEggCount() const { return ActiveEggs.Num(); }
+	int32 GetLivingAddCount() const;
 	int32 GetHatchedEggCount() const { return HatchedEggCount; }
 	int32 GetDestroyedEggCount() const { return DestroyedEggCount; }
 	int32 GetScaledParticipantCount() const { return ScaledParticipantCount; }
@@ -1057,6 +1061,13 @@ public:
 
 	/** True when any Brood Mother in World is currently winding up her Scream near Location (hatchlings hold back). */
 	static bool IsAnyBroodScreamActiveNear(const UWorld* World, const FVector& Location);
+
+	/**
+	 * Auftrag I6b (shared 3D boss arena ownership test aligned with jam/gegner fc1417e):
+	 * Checks vertical FloorZ band (+/- 950 cm) and horizontal arena radius (+ ArenaResetMarginCm, capped by SearchRadiusCm)
+	 * so Porter (Z=0) and Brood Mother (Z=-2600) never cross-match.
+	 */
+	static bool IsPointInsideBossArena(const FOutpostBossDef& Def, const FVector& Point, float SearchRadiusCm = 3500.f);
 
 	/**
 	 * Auftrag I6b (Programmierung death/drone hook): cleanly restarts any engaged boss near ArenaHint when
@@ -1096,6 +1107,9 @@ public:
 
 	/** Test helper: forces Porter immediately into Charging along Direction to verify pillar-impact rules. */
 	bool ForceStartChargeForTest(const FVector& Direction);
+
+	/** Test helper: ends Porter's StuckInPillar state cleanly after a simulated stun window without resetting HP. */
+	void EndPillarStunForTest();
 
 	/** Test helper: spawns Brood Mother egg clusters immediately for automated testing. */
 	int32 ForceSpawnBroodEggsForTest(int32 ParticipantCountOverride = 0);
@@ -1187,6 +1201,8 @@ private:
 	double NextBroodAttackTime = 0.0;
 	double NextBroodScreamTime = 0.0;
 	double NextBroodEggTime = 0.0;
+	double NextLegacyBroodlingScanTime = 0.0;
+	int32 CachedLegacyBroodlingCount = 0;
 	double ThroatWindowUntilTime = 0.0;
 	int32 BroodRotationStep = 0;
 	float CeilingFallSpeedCmS = 0.f;

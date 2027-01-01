@@ -80,30 +80,46 @@ namespace OutpostRescueRules
 			return Result;
 		}
 
-		// 2. Try graybox.json safe markers for exterior & lower building.
+		// 2. B7: Use real existing graybox.json player markers (Start vor dem Nest / Start im Innenhof / Start auf dem Vorplatz / Soft Landing).
 		if (const UOutpostGrayboxData* Graybox = World ? UOutpostGrayboxData::Find(World) : nullptr;
 			Graybox && Graybox->IsLoaded())
 		{
 			const FOutpostGrayboxMarker* Marker = nullptr;
-			if (IsInsideLowerBuilding(WorldLocation, FloorZone))
+			const FString ZoneStr = FloorZone.ToString();
+			const bool bInPorterOrDescent = ZoneStr.Contains(TEXT("porter"), ESearchCase::IgnoreCase)
+				|| ZoneStr.Contains(TEXT("rueckweg"), ESearchCase::IgnoreCase)
+				|| (WorldLocation.X < -2200.f && WorldLocation.Y > -2000.f && WorldLocation.Z >= -200.f);
+			const bool bInCourtyardOrHall = IsInsideLowerBuilding(WorldLocation, FloorZone);
+
+			if (bInPorterOrDescent)
 			{
-				Marker = Graybox->FindPlayerSpawn(TEXT("post_relief"));
-				if (!Marker)
-				{
-					Marker = Graybox->FindPlayerSpawn(TEXT("relief"));
-				}
+				Marker = Graybox->FindPlayerSpawn(TEXT("Start vor dem Nest"));
 				if (Marker)
 				{
 					Result.Location = Marker->Pos + FVector(0.f, 0.f, 95.f);
 					Result.Yaw = Marker->bHasYaw ? Marker->Yaw : 0.f;
-					Result.ZoneId = TEXT("raum1_eingang");
-					Result.DisplayNameEn = TEXT("the outpost entrance");
-					Result.DisplayNameDe = TEXT("dem Eingang");
+					Result.ZoneId = TEXT("raum5_porter");
+					Result.DisplayNameEn = TEXT("the nest entrance");
+					Result.DisplayNameDe = TEXT("dem Eingang zum Nest");
 					return Result;
 				}
 			}
 
-			Marker = Graybox->FindPlayerSpawn(TEXT("post_relief"));
+			if (bInCourtyardOrHall)
+			{
+				Marker = Graybox->FindPlayerSpawn(TEXT("Start im Innenhof"));
+				if (Marker)
+				{
+					Result.Location = Marker->Pos + FVector(0.f, 0.f, 95.f);
+					Result.Yaw = Marker->bHasYaw ? Marker->Yaw : 0.f;
+					Result.ZoneId = TEXT("raum4_innenhof");
+					Result.DisplayNameEn = TEXT("the courtyard");
+					Result.DisplayNameDe = TEXT("dem Innenhof");
+					return Result;
+				}
+			}
+
+			Marker = Graybox->FindPlayerSpawn(TEXT("Start auf dem Vorplatz"));
 			if (!Marker)
 			{
 				Marker = Graybox->FindDefaultPlayerSpawn();
@@ -113,8 +129,8 @@ namespace OutpostRescueRules
 				Result.Location = Marker->Pos + FVector(0.f, 0.f, 95.f);
 				Result.Yaw = Marker->bHasYaw ? Marker->Yaw : 0.f;
 				Result.ZoneId = TEXT("aussen_vorplatz");
-				Result.DisplayNameEn = TEXT("the north gate");
-				Result.DisplayNameDe = TEXT("dem Nordtor");
+				Result.DisplayNameEn = TEXT("the forecourt");
+				Result.DisplayNameDe = TEXT("dem Vorplatz");
 				return Result;
 			}
 		}
@@ -215,23 +231,27 @@ namespace OutpostRescueRules
 			}
 			else
 			{
+				// B6: NEVER accept a spot floating in mid-air without solid ground beneath it!
 				FHitResult FloorHit;
-				if (World->LineTraceSingleByChannel(
+				if (!World->LineTraceSingleByChannel(
 					FloorHit,
 					Candidate + FVector(0.f, 0.f, 120.f),
 					Candidate - FVector(0.f, 0.f, 350.f),
 					ECC_WorldStatic,
 					Query))
 				{
-					Candidate.Z = FloorHit.ImpactPoint.Z + HalfHeight + 4.f;
+					return false;
 				}
+				Candidate.Z = FloorHit.ImpactPoint.Z + HalfHeight + 4.f;
 			}
 
 			if (FVector::Dist2D(Candidate, BodyLocation) > FallbackLandingMaxRadiusCm + 25.f)
 			{
 				return false;
 			}
-			if (World->OverlapBlockingTestByChannel(Candidate, FQuat::Identity, ECC_WorldStatic, Capsule, Query))
+			// B6: Reject any overlap with static geometry OR dynamic barriers/doors/gates so players never stand up inside walls.
+			if (World->OverlapBlockingTestByChannel(Candidate, FQuat::Identity, ECC_WorldStatic, Capsule, Query)
+				|| World->OverlapBlockingTestByChannel(Candidate, FQuat::Identity, ECC_WorldDynamic, Capsule, Query))
 			{
 				return false;
 			}
@@ -635,6 +655,16 @@ void AOutpostRescueDrone::SetWaitingAtBossEntrance(bool bWaiting, const FVector&
 	ForceNetUpdate();
 }
 
+void AOutpostRescueDrone::UpdateTargetBodyLocation(const FVector& NewBodyLocation)
+{
+	if (FVector::DistSquared(TargetBodyLocation, NewBodyLocation) > FMath::Square(20.f))
+	{
+		TargetBodyLocation = NewBodyLocation;
+		bHasResolvedStandUpLocation = false;
+		ForceNetUpdate();
+	}
+}
+
 float AOutpostRescueDrone::GetDistanceToBodyCm() const
 {
 	return static_cast<float>(FVector::Dist(GetActorLocation(), TargetBodyLocation));
@@ -737,8 +767,44 @@ void AOutpostRescueDrone::UpdateFlightMovement(float DeltaSeconds)
 	const FVector EffectiveAnchor = bHasResolvedStandUpLocation ? ResolvedStandUpLocation : TargetBodyLocation;
 	const float DistToAnchor = static_cast<float>(FVector::Dist(GetActorLocation(), EffectiveAnchor));
 	const float DistToBody = static_cast<float>(FVector::Dist(GetActorLocation(), TargetBodyLocation));
-	bWithinSerumRange = (DistToBody <= OutpostRescueRules::DirectSerumRangeCm)
-		|| (bUsingFallbackLanding && DistToAnchor <= OutpostRescueRules::DirectSerumRangeCm && DistToBody <= OutpostRescueRules::FallbackLandingMaxRadiusCm + 120.f);
+
+	// B8: Autopilot progress watchdog — if the drone stalls against a doorway/ledge, first climb above obstacles
+	// and after 5 s without progress relocate cleanly to the resolved fallback landing spot so a player can NEVER get stuck!
+	if (bAutopilotActive && !bWaitingAtBossEntrance && DistToAnchor > OutpostRescueRules::DirectSerumRangeCm)
+	{
+		if (AutopilotProgressAnchorDistCm < 0.f || DistToAnchor < AutopilotProgressAnchorDistCm - 50.f)
+		{
+			AutopilotProgressAnchorDistCm = DistToAnchor;
+			AutopilotStuckSeconds = 0.f;
+		}
+		else
+		{
+			AutopilotStuckSeconds += DeltaSeconds;
+			if (AutopilotStuckSeconds >= 2.5f && AutopilotStuckSeconds < 5.0f)
+			{
+				const FVector UnstickHop = GetActorLocation() + FVector(0.f, 0.f, 120.f * DeltaSeconds);
+				SetActorLocation(UnstickHop, false, nullptr, ETeleportType::None);
+			}
+			else if (AutopilotStuckSeconds >= 5.0f)
+			{
+				const FVector SafeLandingHover = EffectiveAnchor + FVector(0.f, 0.f, 110.f);
+				SetActorLocation(SafeLandingHover, false, nullptr, ETeleportType::TeleportPhysics);
+				bUsingFallbackLanding = true;
+				AutopilotStuckSeconds = 0.f;
+				AutopilotProgressAnchorDistCm = 0.f;
+			}
+		}
+	}
+	else
+	{
+		AutopilotProgressAnchorDistCm = -1.f;
+		AutopilotStuckSeconds = 0.f;
+	}
+
+	const float FinalDistToAnchor = static_cast<float>(FVector::Dist(GetActorLocation(), EffectiveAnchor));
+	const float FinalDistToBody = static_cast<float>(FVector::Dist(GetActorLocation(), TargetBodyLocation));
+	bWithinSerumRange = (FinalDistToBody <= OutpostRescueRules::DirectSerumRangeCm)
+		|| (bUsingFallbackLanding && FinalDistToAnchor <= OutpostRescueRules::DirectSerumRangeCm && FinalDistToBody <= OutpostRescueRules::FallbackLandingMaxRadiusCm + 120.f);
 }
 
 void AOutpostRescueDrone::UpdateSerumProgress(float DeltaSeconds)
@@ -754,9 +820,23 @@ void AOutpostRescueDrone::UpdateSerumProgress(float DeltaSeconds)
 	{
 		if (UOutpostRescueSubsystem* RescueSub = UOutpostRescueSubsystem::Find(this))
 		{
-			FVector FinalSpot = bHasResolvedStandUpLocation ? ResolvedStandUpLocation : TargetBodyLocation;
+			// B6: Handle ResolveSafeStandUpLocation failure cleanly — NEVER stand up in mid-air or inside walls!
+			FVector FinalSpot = FVector::ZeroVector;
 			bool bUnusedFallback = false;
-			OutpostRescueRules::ResolveSafeStandUpLocation(GetWorld(), OwningCharacter.Get(), TargetBodyLocation, GetActorLocation(), FinalSpot, bUnusedFallback);
+			const bool bFoundLocalSpot = OutpostRescueRules::ResolveSafeStandUpLocation(
+				GetWorld(), OwningCharacter.Get(), TargetBodyLocation, GetActorLocation(), FinalSpot, bUnusedFallback);
+			if (!bFoundLocalSpot)
+			{
+				FOutpostSafePointInfo SafePt;
+				if (UOutpostRescueSubsystem::ResolveSafeSaveLocationForDownedPlayer(OwningCharacter.Get(), SafePt))
+				{
+					FinalSpot = SafePt.Location;
+				}
+				else
+				{
+					FinalSpot = OutpostRescueRules::ResolveSafePointForLocation(GetWorld(), TargetBodyLocation, NAME_None).Location;
+				}
+			}
 			RescueSub->CompleteReviveOnServer(OwningCharacter.Get(), FinalSpot, /*bUsedSerum=*/true);
 		}
 	}
@@ -837,6 +917,8 @@ bool UOutpostRescueSubsystem::FindActiveBossContainingPoint(const FVector& Point
 	{
 		return false;
 	}
+	// B10: Use the exact shared 3D boss arena test from UOutpostBossComponent::IsPointInsideBossArena (jam/gegner fc1417e).
+	float BestDistSq3D = TNumericLimits<float>::Max();
 	for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
 	{
 		AOutpostEnemy* Enemy = *It;
@@ -845,7 +927,7 @@ bool UOutpostRescueSubsystem::FindActiveBossContainingPoint(const FVector& Point
 			continue;
 		}
 		UOutpostBossComponent* Boss = Enemy->GetBossComponent();
-		if (!Boss || !Boss->IsActiveBoss())
+		if (!Boss || !Boss->IsActiveBoss() || Boss->IsFallingToDeath())
 		{
 			continue;
 		}
@@ -854,18 +936,24 @@ bool UOutpostRescueSubsystem::FindActiveBossContainingPoint(const FVector& Point
 		{
 			continue;
 		}
-		const FVector Center = Def->GetArenaCenter();
-		const float Radius = Def->ArenaRadiusCm + 650.f;
-		if (FVector::Dist2D(Point, Center) <= Radius && FMath::Abs(Point.Z - Center.Z) <= 1200.f)
+		if (UOutpostBossComponent::IsPointInsideBossArena(*Def, Point))
 		{
-			OutBossEnemy = Enemy;
-			const FVector ToEdge = (Point - Center).GetSafeNormal2D();
-			const FVector OutDir = ToEdge.IsNearlyZero() ? FVector(-1.f, 0.f, 0.f) : ToEdge;
-			OutEntranceSpot = Center + OutDir * (Def->ArenaRadiusCm + 220.f);
-			return true;
+			const FVector Center = Def->GetArenaCenter();
+			const float DistSq3D = FVector::DistSquared(Center, Point);
+			if (DistSq3D < BestDistSq3D)
+			{
+				BestDistSq3D = DistSq3D;
+				OutBossEnemy = Enemy;
+				const FVector ToEdge = (Point - Center).GetSafeNormal2D();
+				const FVector OutDir = ToEdge.IsNearlyZero() ? FVector(-1.f, 0.f, 0.f) : ToEdge;
+				OutEntranceSpot = FVector(
+					Center.X + OutDir.X * (Def->ArenaRadiusCm + 220.f),
+					Center.Y + OutDir.Y * (Def->ArenaRadiusCm + 220.f),
+					Def->FloorZ + 96.f);
+			}
 		}
 	}
-	return false;
+	return OutBossEnemy != nullptr;
 }
 
 bool UOutpostRescueSubsystem::EvaluateBossEncounterWipe(
@@ -903,27 +991,35 @@ bool UOutpostRescueSubsystem::EvaluateBossEncounterWipe(
 		{
 			continue;
 		}
-		if (FVector::Dist2D(Player->GetActorLocation(), BossDef->GetArenaCenter()) <= BossDef->ArenaRadiusCm + 650.f)
+		// B10: Same 3D boss arena test as UOutpostBossComponent::IsPointInsideBossArena.
+		if (UOutpostBossComponent::IsPointInsideBossArena(*BossDef, Player->GetActorLocation()))
 		{
 			LivingInArena++;
 		}
 	}
 
-	// Solo or everyone in the boss arena is downed -> call jam/gegner's shared I6b boss-restart hook!
+	// Solo or everyone in the boss arena is downed -> defer the boss reset until ServerTickRescues (A1: never mutate
+	// ActiveAttacks mid-evaluation) and stand everyone cleanly back up at the safe boss entrance (A3: never permanently downed)!
 	if (LivingInArena == 0)
 	{
-		const int32 ResetCount = UOutpostBossComponent::NotifyAllPlayersDownedInBossArena(World, BossDef->GetArenaCenter());
-		if (ResetCount == 0)
+		const bool bAlreadyQueued = PendingBossResets.ContainsByPredicate([BossEnemy](const FPendingBossReset& Item)
 		{
-			// Fallback if the boss was configured directly in an isolated test before engaging.
-			BossComp->ResetBossEncounter();
+			return Item.BossEnemy.Get() == BossEnemy;
+		});
+		if (!bAlreadyQueued)
+		{
+			FPendingBossReset ResetReq;
+			ResetReq.BossEnemy = BossEnemy;
+			ResetReq.ArenaCenter = BossDef->GetArenaCenter();
+			ResetReq.SafeEntranceLocation = OutBossEntrance;
+			PendingBossResets.Add(ResetReq);
 		}
 		for (FActiveRescueRecord& Rec : ActiveRescues)
 		{
 			if (Rec.bInsideActiveBossArena)
 			{
-				Rec.bInsideActiveBossArena = false;
 				Rec.bSquadWipedAtBoss = true;
+				Rec.bPendingBossWipeRevive = true;
 				if (AOutpostRescueDrone* Drone = Rec.Drone.Get())
 				{
 					Drone->SetWaitingAtBossEntrance(false, Rec.BossEntranceLocation);
@@ -934,6 +1030,63 @@ bool UOutpostRescueSubsystem::EvaluateBossEncounterWipe(
 		return true;
 	}
 	return false;
+}
+
+void UOutpostRescueSubsystem::FlushPendingBossResets()
+{
+	UWorld* World = GetWorld();
+	if (!World || PendingBossResets.IsEmpty())
+	{
+		return;
+	}
+	TArray<FPendingBossReset> ResetsToRun = MoveTemp(PendingBossResets);
+	PendingBossResets.Reset();
+
+	for (const FPendingBossReset& Req : ResetsToRun)
+	{
+		const int32 ResetCount = UOutpostBossComponent::NotifyAllPlayersDownedInBossArena(World, Req.ArenaCenter);
+		if (ResetCount == 0)
+		{
+			if (AOutpostEnemy* BossEnemy = Req.BossEnemy.Get())
+			{
+				if (UOutpostBossComponent* BossComp = BossEnemy->GetBossComponent())
+				{
+					BossComp->ResetBossEncounter();
+				}
+			}
+		}
+
+		// A3: Collect every downed player belonging to this boss arena first (A4: never mutate ActiveRescues while iterating),
+		// then stand them up cleanly at the safe boss entrance so full control is immediately restored after reset!
+		TArray<TPair<TWeakObjectPtr<AOutpostCharacter>, FVector>> PlayersToStandUp;
+		for (const FActiveRescueRecord& Rec : ActiveRescues)
+		{
+			if ((Rec.bPendingBossWipeRevive || Rec.bInsideActiveBossArena || Rec.bSquadWipedAtBoss) && Rec.Character.IsValid())
+			{
+				const FVector EntranceSpot = !Rec.BossEntranceLocation.IsNearlyZero() ? Rec.BossEntranceLocation : Req.SafeEntranceLocation;
+				PlayersToStandUp.Emplace(Rec.Character, EntranceSpot);
+			}
+		}
+
+		for (const TPair<TWeakObjectPtr<AOutpostCharacter>, FVector>& Pair : PlayersToStandUp)
+		{
+			AOutpostCharacter* Char = Pair.Key.Get();
+			if (!Char || !Char->IsDowned())
+			{
+				continue;
+			}
+			FVector SafeStandSpot = Pair.Value;
+			bool bUnusedFallback = false;
+			if (!OutpostRescueRules::ResolveSafeStandUpLocation(World, Char, Pair.Value, Pair.Value, SafeStandSpot, bUnusedFallback))
+			{
+				if (const FActiveRescueRecord* Rec = FindRecord(Char))
+				{
+					SafeStandSpot = Rec->SafePoint.Location;
+				}
+			}
+			CompleteReviveOnServer(Char, SafeStandSpot, /*bUsedSerum=*/false, FString());
+		}
+	}
 }
 
 void UOutpostRescueSubsystem::NotifyCharacterDowned(
@@ -970,6 +1123,7 @@ void UOutpostRescueSubsystem::NotifyCharacterDowned(
 	const bool bBossReset = EvaluateBossEncounterWipe(Character, bInBossArena, BossEntrance);
 	Rec.bInsideActiveBossArena = bInBossArena && !bBossReset;
 	Rec.bSquadWipedAtBoss = bBossReset;
+	Rec.bPendingBossWipeRevive = bBossReset;
 	Rec.BossEntranceLocation = BossEntrance;
 
 	FOutpostRescueRepState RepState;
@@ -1045,7 +1199,15 @@ void UOutpostRescueSubsystem::TickCompanionAutoRevives(float DeltaSeconds)
 	{
 		return;
 	}
-	for (FActiveRescueRecord& Rec : ActiveRescues)
+	// A4: Snapshot helper->target pairs BEFORE invoking ServerTickAllyRevive (which can complete a revive and remove from ActiveRescues).
+	struct FCompanionReviveStep
+	{
+		TWeakObjectPtr<AOutpostNpc> Npc;
+		FString NpcName;
+		TWeakObjectPtr<AOutpostCharacter> Downed;
+	};
+	TArray<FCompanionReviveStep> Steps;
+	for (const FActiveRescueRecord& Rec : ActiveRescues)
 	{
 		AOutpostCharacter* Downed = Rec.Character.Get();
 		if (!Downed || !Downed->IsDowned())
@@ -1061,8 +1223,19 @@ void UOutpostRescueSubsystem::TickCompanionAutoRevives(float DeltaSeconds)
 			}
 			if (FVector::Dist(Npc->GetActorLocation(), Downed->GetActorLocation()) <= OutpostRescueRules::AllyReviveRangeCm)
 			{
-				ServerTickAllyRevive(Npc, Npc->GetNpcId().ToString(), Downed, DeltaSeconds);
+				Steps.Add({ Npc, Npc->GetNpcId().ToString(), Downed });
 				break;
+			}
+		}
+	}
+
+	for (const FCompanionReviveStep& Step : Steps)
+	{
+		if (AOutpostNpc* Npc = Step.Npc.Get())
+		{
+			if (AOutpostCharacter* Downed = Step.Downed.Get(); Downed && Downed->IsDowned())
+			{
+				ServerTickAllyRevive(Npc, Step.NpcName, Downed);
 			}
 		}
 	}
@@ -1071,8 +1244,7 @@ void UOutpostRescueSubsystem::TickCompanionAutoRevives(float DeltaSeconds)
 bool UOutpostRescueSubsystem::ServerTickAllyRevive(
 	AActor* HelperActor,
 	const FString& HelperName,
-	AOutpostCharacter* DownedTarget,
-	float DeltaSeconds)
+	AOutpostCharacter* DownedTarget)
 {
 	UWorld* World = GetWorld();
 	if (!World || !HelperActor || !DownedTarget || !DownedTarget->HasAuthority() || !DownedTarget->IsDowned())
@@ -1098,15 +1270,26 @@ bool UOutpostRescueSubsystem::ServerTickAllyRevive(
 		return false;
 	}
 
-	Rec->LastAllyTickTime = World->GetTimeSeconds();
+	// B9: Advance revive duration strictly by authoritative server clock (never trust client-sent DeltaSeconds / immune to RPC spam!).
+	const double ServerNow = World->GetTimeSeconds();
+	double ServerDelta = 0.0;
+	if (Rec->LastAllyTickTime > -50.0 && ServerNow > Rec->LastAllyTickTime && (ServerNow - Rec->LastAllyTickTime) < 0.35)
+	{
+		ServerDelta = FMath::Min(ServerNow - Rec->LastAllyTickTime, 0.25);
+	}
+	Rec->LastAllyTickTime = ServerNow;
 	Rec->ActiveAllyName = HelperName;
-	Rec->AllyReviveSeconds += FMath::Max(0.f, DeltaSeconds);
+	Rec->AllyReviveSeconds += static_cast<float>(ServerDelta);
 
 	if (Rec->AllyReviveSeconds >= OutpostRescueRules::AllyReviveDurationSeconds)
 	{
-		FVector StandUpSpot = Rec->BodyLocation;
+		// B6: Handle ResolveSafeStandUpLocation failure cleanly (never stand up in mid-air or inside walls!).
+		FVector StandUpSpot = FVector::ZeroVector;
 		bool bUnusedFallback = false;
-		OutpostRescueRules::ResolveSafeStandUpLocation(World, DownedTarget, Rec->BodyLocation, HelperActor->GetActorLocation(), StandUpSpot, bUnusedFallback);
+		if (!OutpostRescueRules::ResolveSafeStandUpLocation(World, DownedTarget, Rec->BodyLocation, HelperActor->GetActorLocation(), StandUpSpot, bUnusedFallback))
+		{
+			StandUpSpot = Rec->SafePoint.Location;
+		}
 		CompleteReviveOnServer(DownedTarget, StandUpSpot, /*bUsedSerum=*/false, HelperName);
 		return true;
 	}
@@ -1227,7 +1410,15 @@ void UOutpostRescueSubsystem::SyncRepStateToCharacter(const FActiveRescueRecord&
 void UOutpostRescueSubsystem::ServerTickRescues(float DeltaSeconds)
 {
 	UWorld* World = GetWorld();
-	if (!World || ActiveRescues.IsEmpty())
+	if (!World)
+	{
+		return;
+	}
+
+	// A1 & A3: Execute deferred boss encounter resets and safe-entrance stand-ups outside any attack evaluation loop.
+	FlushPendingBossResets();
+
+	if (ActiveRescues.IsEmpty())
 	{
 		return;
 	}
@@ -1238,42 +1429,71 @@ void UOutpostRescueSubsystem::ServerTickRescues(float DeltaSeconds)
 		return !Rec.Character.IsValid() || !Rec.Character->IsDowned();
 	});
 
-	for (int32 i = ActiveRescues.Num() - 1; i >= 0; --i)
+	// A4: Iterate over a snapshot of downed characters so record removal can NEVER invalidate iterators or references.
+	TArray<TWeakObjectPtr<AOutpostCharacter>> DownedSnapshot;
+	DownedSnapshot.Reserve(ActiveRescues.Num());
+	for (const FActiveRescueRecord& Rec : ActiveRescues)
 	{
-		FActiveRescueRecord& Rec = ActiveRescues[i];
-		AOutpostCharacter* Char = Rec.Character.Get();
-		if (!Char)
+		DownedSnapshot.Add(Rec.Character);
+	}
+
+	for (const TWeakObjectPtr<AOutpostCharacter>& WeakChar : DownedSnapshot)
+	{
+		AOutpostCharacter* Char = WeakChar.Get();
+		FActiveRescueRecord* Rec = FindRecord(Char);
+		if (!Char || !Rec)
 		{
 			continue;
 		}
 
+		// B5: Continuously track live body location (falling off ladder, moving lift, opening hatch, collapsing floor).
+		const FVector LiveBodyLoc = Char->GetActorLocation();
+		if (FVector::DistSquared(Rec->BodyLocation, LiveBodyLoc) > FMath::Square(5.f))
+		{
+			Rec->BodyLocation = LiveBodyLoc;
+			if (AOutpostRescueDrone* LiveDrone = Rec->Drone.Get())
+			{
+				LiveDrone->UpdateTargetBodyLocation(LiveBodyLoc);
+			}
+		}
+
+		// B8: If an active drone was unexpectedly lost/destroyed while the player is still downed, respawn it cleanly!
+		if (Rec->bDroneSpawned && !Rec->Drone.IsValid())
+		{
+			Rec->bDroneSpawned = false;
+			SpawnDroneForRecord(*Rec);
+		}
+
 		// If waiting at a boss entrance, check if the boss died OR all remaining players dropped (wipe reset).
-		if (Rec.bInsideActiveBossArena)
+		if (Rec->bInsideActiveBossArena)
 		{
 			AOutpostEnemy* BossEnemy = nullptr;
 			FVector UnusedEntrance;
-			if (!FindActiveBossContainingPoint(Rec.BodyLocation, BossEnemy, UnusedEntrance))
+			if (!FindActiveBossContainingPoint(Rec->BodyLocation, BossEnemy, UnusedEntrance))
 			{
-				Rec.bInsideActiveBossArena = false;
-				if (AOutpostRescueDrone* Drone = Rec.Drone.Get())
+				Rec->bInsideActiveBossArena = false;
+				if (AOutpostRescueDrone* Drone = Rec->Drone.Get())
 				{
-					Drone->SetWaitingAtBossEntrance(false, Rec.BossEntranceLocation);
+					Drone->SetWaitingAtBossEntrance(false, Rec->BossEntranceLocation);
 				}
 			}
 			else
 			{
 				bool bStillInArena = false;
-				EvaluateBossEncounterWipe(Char, bStillInArena, Rec.BossEntranceLocation);
+				EvaluateBossEncounterWipe(Char, bStillInArena, Rec->BossEntranceLocation);
 			}
 		}
 
-		if (Rec.AllyReviveSeconds > 0.f && (Now - Rec.LastAllyTickTime) > 0.35)
+		if (Rec->AllyReviveSeconds > 0.f && (Now - Rec->LastAllyTickTime) > 0.35)
 		{
-			Rec.AllyReviveSeconds = FMath::Max(0.f, Rec.AllyReviveSeconds - DeltaSeconds * 2.f);
+			Rec->AllyReviveSeconds = FMath::Max(0.f, Rec->AllyReviveSeconds - DeltaSeconds * 2.f);
 		}
 
-		SyncRepStateToCharacter(Rec);
+		SyncRepStateToCharacter(*Rec);
 	}
+
+	// Flush any boss wipes triggered during the boss-entrance check above.
+	FlushPendingBossResets();
 
 	TickCompanionAutoRevives(DeltaSeconds);
 }

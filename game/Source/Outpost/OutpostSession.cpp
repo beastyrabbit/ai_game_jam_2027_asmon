@@ -417,8 +417,17 @@ void UOutpostSessionSubsystem::HandleBeforeSave(UOutpostSaveSubsystem* SaveSubsy
 		}
 	}
 
-	// I6b rule: quitting/saving while downed persists the designated safe point (e.g. Airlock in Nest), never the downed body spot.
-	if (const AOutpostCharacter* OutpostChar = Cast<AOutpostCharacter>(Pawn); OutpostChar && OutpostChar->IsDowned())
+	// B11: Resolve owning AOutpostCharacter even if PC currently views/possesses a rescue drone, and persist
+	// its designated safe point (e.g. Airlock in Nest) whenever saving or quitting while downed.
+	const AOutpostCharacter* OutpostChar = Cast<AOutpostCharacter>(Pawn);
+	if (!OutpostChar)
+	{
+		if (const AOutpostRescueDrone* Drone = Cast<AOutpostRescueDrone>(Pawn))
+		{
+			OutpostChar = Drone->GetOwningCharacter();
+		}
+	}
+	if (OutpostChar && OutpostChar->IsDowned())
 	{
 		FOutpostSafePointInfo SafePt;
 		if (UOutpostRescueSubsystem::ResolveSafeSaveLocationForDownedPlayer(OutpostChar, SafePt))
