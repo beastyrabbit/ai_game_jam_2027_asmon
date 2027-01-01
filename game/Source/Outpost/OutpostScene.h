@@ -275,6 +275,15 @@ private:
 		float DegreesPerSecond = 0.f;
 	};
 
+	struct FSingleComponentEntry
+	{
+		TObjectPtr<UStaticMeshComponent> Mesh;
+		FName Zone = NAME_None;
+		FName SwitchName = NAME_None;
+		bool bUseCollision = false;
+		bool bLogicalVisible = true;
+	};
+
 	struct FBatchGroupKey
 	{
 		FName Mesh = NAME_None;
@@ -353,15 +362,6 @@ private:
 	TSet<FName> CoveredKeepCollisionZones;
 	TSet<FName> ReplacedCollisionZones;
 	TSet<FName> ZonesWithMissingMeshes;
-
-	struct FSingleComponentEntry
-	{
-		TObjectPtr<UStaticMeshComponent> Mesh;
-		FName Zone = NAME_None;
-		FName SwitchName = NAME_None;
-		bool bUseCollision = false;
-		bool bLogicalVisible = true;
-	};
 
 	UPROPERTY()
 	TArray<TObjectPtr<UHierarchicalInstancedStaticMeshComponent>> BaseHismComponents;
