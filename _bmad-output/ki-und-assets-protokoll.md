@@ -43,3 +43,5 @@ Grundlage für die öffentlichen Angaben im Beitrag. Die Fachthreads führen eig
 | 2027-01-01 | Rokkitt, Libre Franklin, Noto Sans samt Thai, SC, TC, JP, KR | github.com/google/fonts | SIL OFL 1.1, Lizenztext mitliefern | Schriften im Interface | geplant |
 | 2027-01-01 | Martian Mono, Marcellus, Alegreya Sans | github.com/google/fonts | SIL OFL 1.1 | nur verworfene Entwürfe | nein |
 | 2027-01-01 | Bark Willow (Dimitrios Savva, Dario Barresi), Forest Floor (eye-candy.xyz), Rock Face 03 (Dario Barresi, Rico Cilliers) | polyhaven.com | CC0 1.0 | Oberflächen für Rinde, Boden und Stein, bearbeitet | geplant |
+| 2027-01-01 | Metal 063 (Lennart Demes) | ambientcg.com | CC0 1.0 | Panzerstahl und abgeriebene Kanten, bearbeitet | geplant |
+| 2027-01-01 | Rust Coarse 01, Concrete Floor Worn 001 (Dimitrios Savva, Rico Cilliers), Denim Fabric 04 (colormass, Rico Cilliers), Dry Mud Field 001 (Rob Tuytel, Rico Cilliers) | polyhaven.com | CC0 1.0 | Rost, Stein, Stoff und Schmutz, bearbeitet | geplant |

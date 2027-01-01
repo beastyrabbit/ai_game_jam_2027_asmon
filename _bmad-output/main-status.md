@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 17:15 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 17:20 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -58,7 +58,7 @@ Stand 2027-01-01 17:15 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | 3D-Pflanzen | `pflanzen/` auf Branch `jam/pflanzen` | Drei Arten in neuer Qualität, Commit 59df25d, Aussehen liegt beim User. Jetzt Bodenschicht und dichte Landschaft |
 | Technik und Engine | `technik/` auf Branch `jam/technik` | **Unreal 5.9 ist gebaut.** Der Schießraum wird gerade lauffähig gemacht |
 | 3D-Modelle | `modelle/` auf Branch `jam/modelle` | Läufer, Spucker, The Porter, Sturmgewehr, Dienstpistole und erste Fassung von Spare gebaut, Commit 2cd013a. Alles noch ohne Test in Unreal. Jetzt Grundkörper mit wechselbarer Rüstung |
-| 3D-Welt | `welt-modelle/` auf Branch `jam/welt` | Rohbau des Kerns, Innenhof mit drehenden Ringen und erste Cult-Teile, Commit 346a001. Jetzt Qualität: Cult-Teile neu, echte Oberflächen |
+| 3D-Welt | `welt-modelle/` auf Branch `jam/welt` | Rohbau des Kerns, Innenhof mit drehenden Ringen, Cult-Teile in neuer Qualität, Commit 59a96a7. Jetzt Bruchstellen im Hof, danach Nest |
 | Unreal-Funktionen nutzen | `technik/unreal-funktionen.md` auf Branch `jam/unreal-funktionen` | gestartet: Bewegungen erzeugen, MetaHuman, Motion Matching, PCG und mehr |
 | Programmierung | Branch `jam/spiel` | Aufträge 2 und 1 geschrieben: Kernkarte laden, Packskript, Tests, Commit c24f7c7. **Nicht kompiliert**, wartet auf den Bau-PC |
 
