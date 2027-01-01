@@ -25,7 +25,7 @@ Stand 2027-01-01. Kennzeichnung wie im [Game-Design](game-design.md). Ausarbeitu
 - **Jedes Teil passt zu jedem anderen Set.** Feste Übergänge an Hals, Handgelenk, Taille und unter dem Knie: gleiche Lage, gleicher Umfang, der Unteranzug reicht darunter weiter.
 - Alle Teile nutzen dasselbe Skelett und dieselben Bewegungen.
 - Jedes Teil nennt, welche Bereiche des Grundkörpers es verdeckt. Diese werden ausgeblendet, damit nichts durchschaut.
-- Große Schultern, Kragen und Platten dürfen beim Zielen, Ausweichen und Hocken nicht durch Kopf, Arme oder Waffe gehen.
+- Große Schultern, Kragen und Platten dürfen beim Zielen und Ausweichen nicht durch Kopf, Arme oder Waffe gehen.
 - Die Lebensanzeige auf dem Rücken sitzt bei jedem Set an derselben Stelle.
 - Leicht, mittel und schwer müssen am Umriss erkennbar sein, weil die Rüstung die Unterklasse bestimmt.
 - Der Trupp wird aus denselben Teilen gebaut. Seine Startrüstungen können damit später auch Spieler tragen.
@@ -43,7 +43,7 @@ Empfehlung aus der Recherche zu Unreal 5.9, noch nicht gemessen.
 
 ## Prüfung
 
-Alle Teile werden automatisch in gemischten Kombinationen getestet: stehen, rennen, ausweichen, zielen, hocken. Gesucht werden Lücken an den Übergängen und Teile, die sich durchdringen.
+Alle Teile werden automatisch in gemischten Kombinationen getestet: stehen, rennen, ausweichen, zielen. Gesucht werden Lücken an den Übergängen und Teile, die sich durchdringen.
 
 ## Reihenfolge
 
