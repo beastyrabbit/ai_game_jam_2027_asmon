@@ -1,0 +1,953 @@
+#!/usr/bin/env python3
+"""Headless Unreal Engine 5.9 asset importer and Soll/Ist validator for Outpost.
+
+Reads all expected values (triangles, LODs, bones, clips, parts, pivots, heights,
+collision hulls, file sizes) dynamically from the JSON metadata files alongside the
+exported models - nothing model-specific is hardcoded here.
+
+Modes:
+  1. Inside UnrealEditor-Cmd.exe (-ExecutePythonScript): imports assets idempotently
+     (a second run with unchanged sources modifies nothing) and writes a Soll/Ist report.
+  2. Outside Unreal (--dry-run): validates manifest, staged files and metadata JSONs
+     and generates a Soll-only verification report without touching Unreal.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import pathlib
+import sys
+from typing import Any
+
+try:
+    import unreal  # type: ignore
+    IN_UNREAL = True
+except ImportError:
+    unreal = None
+    IN_UNREAL = False
+
+
+LFS_POINTER_PREFIX = b"version https://git-lfs.github.com/spec/v1"
+
+
+def read_lfs_pointer_size(path: pathlib.Path) -> int | None:
+    """Returns declared byte size if path is an unsmudged Git LFS pointer, else None."""
+    if not path.is_file() or path.stat().st_size >= 512:
+        return None
+    raw = path.read_bytes()
+    if not raw.startswith(LFS_POINTER_PREFIX):
+        return None
+    for line in raw.decode("ascii", errors="ignore").splitlines():
+        if line.startswith("size "):
+            try:
+                return int(line.split()[1])
+            except (IndexError, ValueError):
+                return 0
+    return 0
+
+
+def effective_file_size(path: pathlib.Path) -> tuple[int, bool]:
+    """Returns (byte_size, is_lfs_pointer)."""
+    lfs_size = read_lfs_pointer_size(path)
+    if lfs_size is not None:
+        return lfs_size, True
+    return (path.stat().st_size if path.is_file() else 0), False
+
+
+def sha256_file(path: pathlib.Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def hash_inputs(paths: list[pathlib.Path], options: dict[str, Any]) -> str:
+    h = hashlib.sha256()
+    h.update(json.dumps(options, sort_keys=True).encode("utf-8"))
+    for p in sorted(paths, key=lambda item: item.as_posix()):
+        h.update(p.name.encode("utf-8"))
+        h.update(sha256_file(p).encode("ascii"))
+    return h.hexdigest()
+
+
+def asset_name_from_file(filename: str) -> str:
+    return pathlib.Path(filename).stem
+
+
+def load_json(path: pathlib.Path) -> Any:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def save_state(state_path: pathlib.Path, state: dict[str, str]) -> None:
+    state_path.parent.mkdir(parents=True, exist_ok=True)
+    state_path.write_text(json.dumps(state, indent=2, sort_keys=True), encoding="utf-8")
+
+
+def load_state(state_path: pathlib.Path) -> dict[str, str]:
+    if state_path.is_file():
+        try:
+            data = json.loads(state_path.read_text(encoding="utf-8"))
+            if isinstance(data, dict):
+                return {str(k): str(v) for k, v in data.items()}
+        except (OSError, json.JSONDecodeError):
+            pass
+    return {}
+
+
+def resolve_staged_file(staging_root: pathlib.Path, entry_id: str, rel_path: str) -> pathlib.Path:
+    direct = staging_root / entry_id / rel_path
+    if direct.is_file():
+        return direct
+    shared = staging_root / rel_path
+    if shared.is_file():
+        return shared
+    return direct
+
+
+def uasset_disk_bytes(project_content_dir: pathlib.Path, content_path: str, asset_name: str) -> int:
+    rel = content_path.removeprefix("/Game").lstrip("/")
+    asset_dir = project_content_dir / rel
+    total = 0
+    for ext in (".uasset", ".uexp", ".ubulk"):
+        candidate = asset_dir / (asset_name + ext)
+        if candidate.is_file():
+            total += candidate.stat().st_size
+    return total
+
+
+def ue_import_texture(
+    src_file: pathlib.Path,
+    dest_path: str,
+    role: str,
+    green_flipped: bool,
+    state: dict[str, str],
+    force: bool,
+) -> tuple[Any, bool]:
+    name = asset_name_from_file(src_file.name)
+    obj_path = f"{dest_path}/{name}"
+    sig = hash_inputs([src_file], {"role": role, "green_flipped": green_flipped, "dest": dest_path})
+    if not force and state.get(obj_path) == sig and unreal.EditorAssetLibrary.does_asset_exist(obj_path):
+        return unreal.EditorAssetLibrary.load_asset(obj_path), False
+
+    task = unreal.AssetImportTask()
+    task.filename = str(src_file)
+    task.destination_path = dest_path
+    task.destination_name = name
+    task.automated = True
+    task.replace_existing = True
+    task.save = False
+    unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+
+    tex = unreal.EditorAssetLibrary.load_asset(obj_path)
+    if tex is not None:
+        if role == "normal":
+            tex.set_editor_property("srgb", False)
+            tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_NORMALMAP)
+            # Source green channel is already flipped for Unreal (DirectX normal map).
+            tex.set_editor_property("flip_green_channel", not green_flipped)
+        elif role == "mask_linear":
+            tex.set_editor_property("srgb", False)
+            tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_MASKS)
+        else:
+            tex.set_editor_property("srgb", True)
+            tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_DEFAULT)
+        unreal.EditorAssetLibrary.save_loaded_asset(tex, only_if_is_dirty=False)
+        state[obj_path] = sig
+    return tex, True
+
+
+def ue_configure_vertex_colors(static_data: Any, mode: str) -> None:
+    if mode == "replace":
+        static_data.set_editor_property("vertex_color_import_option", unreal.VertexColorImportOption.REPLACE)
+    elif mode == "ignore":
+        static_data.set_editor_property("vertex_color_import_option", unreal.VertexColorImportOption.IGNORE)
+
+
+def ue_import_skeletal_mesh(
+    src_file: pathlib.Path,
+    lod_files: list[pathlib.Path],
+    dest_path: str,
+    options: dict[str, Any],
+    state: dict[str, str],
+    force: bool,
+) -> tuple[Any, bool]:
+    name = asset_name_from_file(src_file.name)
+    obj_path = f"{dest_path}/{name}"
+    sig = hash_inputs([src_file, *lod_files], {"kind": "skeletal", "dest": dest_path, **options})
+    if not force and state.get(obj_path) == sig and unreal.EditorAssetLibrary.does_asset_exist(obj_path):
+        return unreal.EditorAssetLibrary.load_asset(obj_path), False
+
+    ui = unreal.FbxImportUI()
+    ui.set_editor_property("import_mesh", True)
+    ui.set_editor_property("import_as_skeletal", True)
+    ui.set_editor_property("import_animations", False)
+    ui.set_editor_property("import_materials", False)
+    ui.set_editor_property("import_textures", False)
+    ui.set_editor_property("mesh_type_to_import", unreal.FBXImportType.FBXIT_SKELETAL_MESH)
+    sk_data = ui.get_editor_property("skeletal_mesh_import_data")
+    sk_data.set_editor_property("import_uniform_scale", float(options.get("uniformScale", 1.0)))
+    sk_data.set_editor_property("import_mesh_lo_ds", bool(options.get("importMeshLods", True)))
+
+    task = unreal.AssetImportTask()
+    task.filename = str(src_file)
+    task.destination_path = dest_path
+    task.destination_name = name
+    task.automated = True
+    task.replace_existing = True
+    task.save = False
+    task.options = ui
+    unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+
+    mesh = unreal.EditorAssetLibrary.load_asset(obj_path)
+    if mesh is not None:
+        subsys = unreal.get_editor_subsystem(unreal.SkeletalMeshEditorSubsystem)
+        for lod_idx, lod_path in enumerate(lod_files, start=1):
+            subsys.import_lod(mesh, lod_idx, str(lod_path))
+        unreal.EditorAssetLibrary.save_loaded_asset(mesh, only_if_is_dirty=False)
+        skeleton = mesh.get_editor_property("skeleton")
+        if skeleton is not None:
+            unreal.EditorAssetLibrary.save_loaded_asset(skeleton, only_if_is_dirty=False)
+        state[obj_path] = sig
+    return mesh, True
+
+
+def ue_import_animation(
+    src_file: pathlib.Path,
+    skeleton: Any,
+    dest_path: str,
+    options: dict[str, Any],
+    state: dict[str, str],
+    force: bool,
+    additive_local_frame_zero: bool = False,
+) -> tuple[Any, bool]:
+    name = asset_name_from_file(src_file.name)
+    obj_path = f"{dest_path}/{name}"
+    sig = hash_inputs([src_file], {"kind": "anim", "dest": dest_path, "additive_f0": additive_local_frame_zero, **options})
+    if not force and state.get(obj_path) == sig and unreal.EditorAssetLibrary.does_asset_exist(obj_path):
+        return unreal.EditorAssetLibrary.load_asset(obj_path), False
+
+    ui = unreal.FbxImportUI()
+    ui.set_editor_property("import_mesh", False)
+    ui.set_editor_property("import_as_skeletal", True)
+    ui.set_editor_property("import_animations", True)
+    ui.set_editor_property("import_materials", False)
+    ui.set_editor_property("import_textures", False)
+    ui.set_editor_property("skeleton", skeleton)
+    ui.set_editor_property("mesh_type_to_import", unreal.FBXImportType.FBXIT_ANIMATION)
+
+    task = unreal.AssetImportTask()
+    task.filename = str(src_file)
+    task.destination_path = dest_path
+    task.destination_name = name
+    task.automated = True
+    task.replace_existing = True
+    task.save = False
+    task.options = ui
+    unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+
+    anim = unreal.EditorAssetLibrary.load_asset(obj_path)
+    if anim is not None:
+        if additive_local_frame_zero:
+            anim.set_editor_property("additive_anim_type", unreal.AdditiveAnimationType.AAT_LOCAL_SPACE_BASE)
+            anim.set_editor_property("ref_pose_type", unreal.AdditiveBasePoseType.ABPT_ANIM_FRAME)
+            anim.set_editor_property("ref_pose_seq", anim)
+            anim.set_editor_property("ref_frame_index", 0)
+        unreal.EditorAssetLibrary.save_loaded_asset(anim, only_if_is_dirty=False)
+        state[obj_path] = sig
+    return anim, True
+
+
+def ue_import_static_mesh(
+    src_file: pathlib.Path,
+    dest_path: str,
+    options: dict[str, Any],
+    state: dict[str, str],
+    force: bool,
+) -> tuple[Any, bool]:
+    name = asset_name_from_file(src_file.name)
+    obj_path = f"{dest_path}/{name}"
+    sig = hash_inputs([src_file], {"kind": "static", "dest": dest_path, **options})
+    if not force and state.get(obj_path) == sig and unreal.EditorAssetLibrary.does_asset_exist(obj_path):
+        return unreal.EditorAssetLibrary.load_asset(obj_path), False
+
+    ui = unreal.FbxImportUI()
+    ui.set_editor_property("import_mesh", True)
+    ui.set_editor_property("import_as_skeletal", False)
+    ui.set_editor_property("import_animations", False)
+    ui.set_editor_property("import_materials", False)
+    ui.set_editor_property("import_textures", False)
+    ui.set_editor_property("mesh_type_to_import", unreal.FBXImportType.FBXIT_STATIC_MESH)
+
+    sm_data = ui.get_editor_property("static_mesh_import_data")
+    sm_data.set_editor_property("import_uniform_scale", float(options.get("uniformScale", 1.0)))
+    sm_data.set_editor_property("import_mesh_lo_ds", bool(options.get("importMeshLods", True)))
+    sm_data.set_editor_property("auto_generate_collision", bool(options.get("autoGenerateCollision", False)))
+    sm_data.set_editor_property("combine_meshes", True)
+    if "vertexColorImport" in options:
+        ue_configure_vertex_colors(sm_data, str(options["vertexColorImport"]))
+
+    task = unreal.AssetImportTask()
+    task.filename = str(src_file)
+    task.destination_path = dest_path
+    task.destination_name = name
+    task.automated = True
+    task.replace_existing = True
+    task.save = True
+    task.options = ui
+    unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+
+    mesh = unreal.EditorAssetLibrary.load_asset(obj_path)
+    if mesh is not None:
+        state[obj_path] = sig
+    return mesh, True
+
+
+def inspect_texture(tex: Any, spec: dict[str, Any], src_file: pathlib.Path, disk_bytes: int) -> dict[str, Any]:
+    role = spec["role"]
+    expected_srgb = role == "diffuse"
+    expected_flip = False if role != "normal" else (not bool(spec.get("greenChannelAlreadyFlipped", False)))
+    if not IN_UNREAL or tex is None:
+        return {
+            "asset": asset_name_from_file(src_file.name),
+            "role": role,
+            "source_bytes": src_file.stat().st_size if src_file.is_file() else 0,
+            "expected_srgb": expected_srgb,
+            "expected_flip_green": expected_flip,
+            "status": "DRY_RUN" if not IN_UNREAL else "FAIL_MISSING",
+        }
+    actual_srgb = bool(tex.get_editor_property("srgb"))
+    actual_flip = bool(tex.get_editor_property("flip_green_channel"))
+    size_x = int(tex.blueprint_get_size_x())
+    size_y = int(tex.blueprint_get_size_y())
+    ok = (actual_srgb == expected_srgb) and (role != "normal" or actual_flip == expected_flip) and size_x > 0 and size_y > 0
+    return {
+        "asset": asset_name_from_file(src_file.name),
+        "role": role,
+        "source_bytes": src_file.stat().st_size,
+        "uasset_bytes": disk_bytes,
+        "size": [size_x, size_y],
+        "expected_srgb": expected_srgb,
+        "actual_srgb": actual_srgb,
+        "expected_flip_green": expected_flip,
+        "actual_flip_green": actual_flip,
+        "status": "OK" if ok else "MISMATCH",
+    }
+
+
+def ue_list_lods(subsys: Any, sk_mesh: Any) -> list[Any]:
+    fn = getattr(subsys, "list_lods", None) or getattr(subsys, "list_lo_ds", None)
+    return list(fn(sk_mesh)) if fn else []
+
+
+def inspect_static_mesh_against_model_meta(
+    mesh: Any,
+    model_key: str,
+    model_meta: dict[str, Any],
+    src_file: pathlib.Path,
+    disk_bytes: int,
+) -> dict[str, Any]:
+    expected_tris = [int(t) for t in model_meta.get("triangles", [])]
+    expected_collision = int(model_meta.get("collision", 0))
+    expected_height = float(model_meta.get("height_cm", 0.0))
+    expected_bytes = int(model_meta.get("bytes", 0))
+    actual_src_bytes, is_lfs_ptr = effective_file_size(src_file)
+
+    row: dict[str, Any] = {
+        "asset": model_key,
+        "source_bytes_soll": expected_bytes,
+        "source_bytes_ist": actual_src_bytes,
+        "lods_soll": len(expected_tris),
+        "triangles_soll": expected_tris,
+        "collision_soll": expected_collision,
+        "height_cm_soll": expected_height,
+    }
+    if IN_UNREAL and is_lfs_ptr:
+        row["status"] = "FAIL_LFS_POINTER"
+        row["mismatches"] = [f"{src_file.name} ist ein unaufgeloester Git-LFS-Pointer (bitte via import.ps1 mit git lfs smudge stagen)"]
+        return row
+    if not IN_UNREAL:
+        row["status"] = "DRY_RUN_OK" if actual_src_bytes == expected_bytes else "SOURCE_SIZE_MISMATCH"
+        return row
+    if mesh is None:
+        row["status"] = "FAIL_IMPORT"
+        return row
+
+    sm_subsys = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
+    lod_count = int(sm_subsys.get_lod_count(mesh))
+    actual_tris = [int(mesh.get_num_triangles(i)) for i in range(lod_count)]
+    actual_collision = int(sm_subsys.get_convex_collision_count(mesh))
+    bbox = mesh.get_bounding_box()
+    size_xyz = [
+        round(float(bbox.max.x - bbox.min.x), 2),
+        round(float(bbox.max.y - bbox.min.y), 2),
+        round(float(bbox.max.z - bbox.min.z), 2),
+    ]
+    actual_height = round(float(bbox.max.z), 2)
+
+    mismatches: list[str] = []
+    if lod_count != len(expected_tris):
+        mismatches.append(f"LODs Soll={len(expected_tris)} Ist={lod_count}")
+    for idx, (s_t, a_t) in enumerate(zip(expected_tris, actual_tris)):
+        if s_t != a_t:
+            mismatches.append(f"LOD{idx} Dreiecke Soll={s_t} Ist={a_t}")
+    if actual_collision != expected_collision:
+        mismatches.append(f"Kollision Soll={expected_collision} Ist={actual_collision}")
+    if expected_height > 0.0 and abs(actual_height - expected_height) > max(5.0, expected_height * 0.03):
+        mismatches.append(f"Hoehe cm Soll={expected_height} Ist={actual_height}")
+
+    row.update(
+        {
+            "lods_ist": lod_count,
+            "triangles_ist": actual_tris,
+            "collision_ist": actual_collision,
+            "size_cm_ist": size_xyz,
+            "height_cm_ist": actual_height,
+            "uasset_bytes": disk_bytes,
+            "mismatches": mismatches,
+            "status": "OK" if not mismatches else "MISMATCH",
+        }
+    )
+    return row
+
+
+def process_skeletal_character(
+    entry: dict[str, Any],
+    staging_root: pathlib.Path,
+    project_content_dir: pathlib.Path,
+    state: dict[str, str],
+    force: bool,
+) -> dict[str, Any]:
+    entry_id = entry["id"]
+    src_dir = staging_root / entry_id / entry["sourceDir"]
+    meta_path = resolve_staged_file(staging_root, entry_id, entry["metadataJson"])
+    meta = load_json(meta_path)
+
+    dest = entry["destContentPath"]
+    options = entry.get("importOptions", {})
+    changed_count = 0
+    checks: list[dict[str, Any]] = []
+    mismatches: list[str] = []
+
+    # 1. Shared textures
+    tex_results = []
+    for tspec in entry.get("textures", []):
+        tfile = resolve_staged_file(staging_root, entry_id, tspec["sourceFile"])
+        if not tfile.is_file():
+            mismatches.append(f"Textur fehlt: {tspec['sourceFile']}")
+            continue
+        tex = None
+        if IN_UNREAL:
+            tex, changed = ue_import_texture(
+                tfile,
+                tspec["destContentPath"],
+                tspec["role"],
+                bool(tspec.get("greenChannelAlreadyFlipped", False)),
+                state,
+                force,
+            )
+            changed_count += int(changed)
+        t_bytes = uasset_disk_bytes(project_content_dir, tspec["destContentPath"], asset_name_from_file(tfile.name)) if IN_UNREAL else 0
+        tinfo = inspect_texture(tex, tspec, tfile, t_bytes)
+        tex_results.append(tinfo)
+        if tinfo["status"] not in ("OK", "DRY_RUN"):
+            mismatches.append(f"Textur {tinfo['asset']}: {tinfo['status']}")
+
+    # 2. Source byte verification from JSON files_bytes
+    files_bytes = meta.get("files_bytes", {})
+    for fname, expected_b in sorted(files_bytes.items()):
+        fpath = src_dir / fname
+        if not fpath.is_file():
+            mismatches.append(f"Exportdatei fehlt: {fname}")
+        else:
+            actual_b, is_ptr = effective_file_size(fpath)
+            if IN_UNREAL and is_ptr:
+                mismatches.append(f"{fname} ist ein unaufgeloester Git-LFS-Pointer")
+            elif actual_b != int(expected_b):
+                mismatches.append(f"Dateigroesse {fname}: Soll={expected_b} Ist={actual_b}")
+
+    # 3. Skeletal Mesh + LODs
+    sk_file = src_dir / entry["skeletalMesh"]
+    lod_files = [src_dir / lf for lf in entry.get("lodFiles", [])]
+    expected_bones = int(meta["bones"])
+    expected_root = str(entry.get("expectedRootBone", "root"))
+    expected_lods = {k: int(v["triangles"]) for k, v in meta.get("lods", {}).items()}
+
+    sk_mesh = None
+    skeleton = None
+    bone_names: set[str] = set()
+    sk_report: dict[str, Any] = {
+        "asset": asset_name_from_file(sk_file.name),
+        "bones_soll": expected_bones,
+        "root_bone_soll": expected_root,
+        "lods_soll": expected_lods,
+    }
+    if IN_UNREAL:
+        sk_mesh, changed = ue_import_skeletal_mesh(sk_file, lod_files, dest, options, state, force)
+        changed_count += int(changed)
+        if sk_mesh is None:
+            mismatches.append(f"SkeletalMesh Import fehlgeschlagen: {sk_file.name}")
+            sk_report["status"] = "FAIL_IMPORT"
+        else:
+            skeleton = sk_mesh.get_editor_property("skeleton")
+            subsys = unreal.get_editor_subsystem(unreal.SkeletalMeshEditorSubsystem)
+            mesh_info = subsys.get_mesh_info(sk_mesh)
+            bones = list(subsys.list_bones(sk_mesh))
+            bone_names = {str(b.name) for b in bones}
+            root_bones = [str(b.name) for b in bones if not str(b.parent_name)]
+            actual_bones = int(mesh_info.num_bones)
+            actual_root = root_bones[0] if root_bones else ""
+            lods_info = ue_list_lods(subsys, sk_mesh)
+            actual_lods = {f"LOD{int(l.index)}": int(l.num_triangles) for l in lods_info}
+            bounds = sk_mesh.get_imported_bounds()
+            ext = bounds.box_extent
+            origin = bounds.origin
+            size_cm = [round(float(ext.x * 2.0), 1), round(float(ext.y * 2.0), 1), round(float(ext.z * 2.0), 1)]
+            min_z_cm = round(float(origin.z - ext.z), 2)
+
+            if actual_bones != expected_bones:
+                mismatches.append(f"Knochen Soll={expected_bones} Ist={actual_bones}")
+            if actual_root != expected_root:
+                mismatches.append(f"Wurzelknochen Soll={expected_root} Ist={actual_root}")
+            for lk, s_tris in expected_lods.items():
+                a_tris = actual_lods.get(lk, -1)
+                if a_tris != s_tris:
+                    mismatches.append(f"{lk} Dreiecke Soll={s_tris} Ist={a_tris}")
+
+            sk_report.update(
+                {
+                    "bones_ist": actual_bones,
+                    "root_bone_ist": actual_root,
+                    "lods_ist": actual_lods,
+                    "size_cm_ist": size_cm,
+                    "min_z_cm_ist": min_z_cm,
+                    "uasset_bytes": uasset_disk_bytes(project_content_dir, dest, asset_name_from_file(sk_file.name)),
+                    "status": "OK" if not mismatches else "MISMATCH",
+                }
+            )
+    else:
+        sk_report["status"] = "DRY_RUN_OK"
+
+    # 4. Animations (including optional additive_local_frame_zero clips and bone masks from JSON)
+    anim_prefix = str(entry.get("animPrefix", "AS_"))
+    expected_fps = int(entry.get("expectedAnimFps", 30))
+    additive_masks: dict[str, list[str]] = meta.get("additive_local_frame_zero", {})
+    anim_rows = []
+    for clip_name, cmeta in meta.get("clips", {}).items():
+        afile = src_dir / f"{anim_prefix}{clip_name}.fbx"
+        expected_frames = int(cmeta["frames"])
+        speed_cm_s = float(cmeta.get("speed_cm_s", 0))
+        mask_bones = [str(b) for b in additive_masks.get(clip_name, [])]
+        is_additive_f0 = clip_name in additive_masks
+        arow: dict[str, Any] = {
+            "clip": clip_name,
+            "frames_soll": expected_frames,
+            "fps_soll": expected_fps,
+            "speed_cm_s_soll": speed_cm_s,
+            "loop": bool(cmeta.get("loop", False)),
+            "additive_mask": mask_bones,
+        }
+        if not afile.is_file():
+            arow["status"] = "MISSING_FILE"
+            mismatches.append(f"Animation fehlt: {afile.name}")
+        elif IN_UNREAL and skeleton is not None:
+            anim, changed = ue_import_animation(
+                afile, skeleton, f"{dest}/Animations", options, state, force, additive_local_frame_zero=is_additive_f0
+            )
+            changed_count += int(changed)
+            if anim is None:
+                arow["status"] = "FAIL_IMPORT"
+                mismatches.append(f"Animation Import fehlgeschlagen: {afile.name}")
+            else:
+                dm = anim.get_data_model()
+                actual_frames = int(dm.get_number_of_frames()) if dm else 0
+                fr = dm.get_frame_rate() if dm else None
+                actual_fps = round(float(fr.numerator) / max(1.0, float(fr.denominator)), 2) if fr else 0.0
+                play_len = round(float(anim.get_play_length()), 4)
+                missing_mask_bones = [b for b in mask_bones if b not in bone_names]
+                ok = abs(actual_fps - expected_fps) <= 0.1 and abs(actual_frames - expected_frames) <= 1 and not missing_mask_bones
+                if not ok:
+                    mismatches.append(
+                        f"Animation {clip_name}: Frames Soll={expected_frames} Ist={actual_frames}, "
+                        f"FPS Soll={expected_fps} Ist={actual_fps}, fehlende Maskenknochen={missing_mask_bones}"
+                    )
+                arow.update(
+                    {
+                        "frames_ist": actual_frames,
+                        "fps_ist": actual_fps,
+                        "length_s_ist": play_len,
+                        "uasset_bytes": uasset_disk_bytes(project_content_dir, f"{dest}/Animations", asset_name_from_file(afile.name)),
+                        "status": "OK" if ok else "MISMATCH",
+                    }
+                )
+        else:
+            arow["status"] = "DRY_RUN_OK"
+        anim_rows.append(arow)
+
+    # 5. Broken parts
+    part_prefix = str(entry.get("partPrefix", "SM_"))
+    part_rows = []
+    for part_name, pmeta in meta.get("parts", {}).items():
+        pfile = src_dir / f"{part_prefix}{part_name}.fbx"
+        expected_tris = int(pmeta["triangles"])
+        pivot_cm = pmeta.get("pivot_cm", [])
+        prow: dict[str, Any] = {
+            "part": part_name,
+            "triangles_soll": expected_tris,
+            "pivot_cm_soll": pivot_cm,
+        }
+        if not pfile.is_file():
+            prow["status"] = "MISSING_FILE"
+            mismatches.append(f"Bruchstueck fehlt: {pfile.name}")
+        elif IN_UNREAL:
+            pmesh, changed = ue_import_static_mesh(pfile, f"{dest}/Parts", options, state, force)
+            changed_count += int(changed)
+            if pmesh is None:
+                prow["status"] = "FAIL_IMPORT"
+                mismatches.append(f"Bruchstueck Import fehlgeschlagen: {pfile.name}")
+            else:
+                actual_tris = int(pmesh.get_num_triangles(0))
+                bbox = pmesh.get_bounding_box()
+                # Part mesh pivot is at local (0,0,0) = joint; verify bounding box spans near origin.
+                min_dist_origin = min(
+                    abs(float(bbox.min.x)), abs(float(bbox.max.x)),
+                    abs(float(bbox.min.y)), abs(float(bbox.max.y)),
+                    abs(float(bbox.min.z)), abs(float(bbox.max.z)),
+                )
+                ok = actual_tris == expected_tris
+                if not ok:
+                    mismatches.append(f"Bruchstueck {part_name}: Dreiecke Soll={expected_tris} Ist={actual_tris}")
+                prow.update(
+                    {
+                        "triangles_ist": actual_tris,
+                        "bbox_min_cm_ist": [round(float(bbox.min.x), 1), round(float(bbox.min.y), 1), round(float(bbox.min.z), 1)],
+                        "bbox_max_cm_ist": [round(float(bbox.max.x), 1), round(float(bbox.max.y), 1), round(float(bbox.max.z), 1)],
+                        "origin_gap_cm_ist": round(min_dist_origin, 1),
+                        "uasset_bytes": uasset_disk_bytes(project_content_dir, f"{dest}/Parts", asset_name_from_file(pfile.name)),
+                        "status": "OK" if ok else "MISMATCH",
+                    }
+                )
+        else:
+            prow["status"] = "DRY_RUN_OK"
+        part_rows.append(prow)
+
+    return {
+        "id": entry_id,
+        "label": entry["label"],
+        "type": entry["type"],
+        "source": f"{entry['sourceBranch']}@{entry['sourceCommit']}",
+        "changed_assets": changed_count,
+        "textures": tex_results,
+        "skeletal": sk_report,
+        "animations": anim_rows,
+        "parts": part_rows,
+        "known_notes": entry.get("knownSourceNotes", []),
+        "mismatches": mismatches,
+        "status": "DRY_RUN_OK" if (not IN_UNREAL and not mismatches) else ("OK" if not mismatches else "MISMATCH"),
+    }
+
+
+def process_static_mesh_entry(
+    entry: dict[str, Any],
+    staging_root: pathlib.Path,
+    project_content_dir: pathlib.Path,
+    state: dict[str, str],
+    force: bool,
+) -> dict[str, Any]:
+    entry_id = entry["id"]
+    src_dir = staging_root / entry_id / entry["sourceDir"]
+    models_meta = load_json(resolve_staged_file(staging_root, entry_id, entry["metadataJson"]))
+    model_name = entry["modelName"]
+    model_meta = models_meta[model_name]
+    dest = entry["destContentPath"]
+    options = entry.get("importOptions", {})
+
+    changed_count = 0
+    mismatches: list[str] = []
+    tex_results = []
+    for tspec in entry.get("textures", []):
+        tfile = resolve_staged_file(staging_root, entry_id, tspec["sourceFile"])
+        if not tfile.is_file():
+            mismatches.append(f"Textur fehlt: {tspec['sourceFile']}")
+            continue
+        tex = None
+        if IN_UNREAL:
+            tex, changed = ue_import_texture(
+                tfile,
+                tspec["destContentPath"],
+                tspec["role"],
+                bool(tspec.get("greenChannelAlreadyFlipped", False)),
+                state,
+                force,
+            )
+            changed_count += int(changed)
+        t_bytes = uasset_disk_bytes(project_content_dir, tspec["destContentPath"], asset_name_from_file(tfile.name)) if IN_UNREAL else 0
+        tinfo = inspect_texture(tex, tspec, tfile, t_bytes)
+        tex_results.append(tinfo)
+        if tinfo["status"] not in ("OK", "DRY_RUN"):
+            mismatches.append(f"Textur {tinfo['asset']}: {tinfo['status']}")
+
+    mfile = src_dir / entry["staticMesh"]
+    mesh = None
+    if not mfile.is_file():
+        mismatches.append(f"StaticMesh fehlt: {entry['staticMesh']}")
+    elif IN_UNREAL:
+        mesh, changed = ue_import_static_mesh(mfile, dest, options, state, force)
+        changed_count += int(changed)
+
+    disk_b = uasset_disk_bytes(project_content_dir, dest, asset_name_from_file(mfile.name)) if IN_UNREAL else 0
+    mesh_row = inspect_static_mesh_against_model_meta(mesh, model_name, model_meta, mfile, disk_b)
+    mismatches.extend(mesh_row.get("mismatches", []))
+    if mesh_row["status"] not in ("OK", "DRY_RUN_OK"):
+        if not mesh_row.get("mismatches"):
+            mismatches.append(f"{model_name}: {mesh_row['status']}")
+
+    return {
+        "id": entry_id,
+        "label": entry["label"],
+        "type": entry["type"],
+        "source": f"{entry['sourceBranch']}@{entry['sourceCommit']}",
+        "changed_assets": changed_count,
+        "textures": tex_results,
+        "meshes": [mesh_row],
+        "mismatches": mismatches,
+        "status": "DRY_RUN_OK" if (not IN_UNREAL and not mismatches) else ("OK" if not mismatches else "MISMATCH"),
+    }
+
+
+def process_modular_kit_entry(
+    entry: dict[str, Any],
+    staging_root: pathlib.Path,
+    project_content_dir: pathlib.Path,
+    state: dict[str, str],
+    force: bool,
+) -> dict[str, Any]:
+    entry_id = entry["id"]
+    src_dir = staging_root / entry_id / entry["sourceDir"]
+    kit_data = load_json(resolve_staged_file(staging_root, entry_id, entry["kitJson"]))
+    models_meta = load_json(resolve_staged_file(staging_root, entry_id, entry["metadataJson"]))
+    kit_entry = kit_data[entry["kitEntry"]]
+    placements = kit_entry.get("parts", [])
+    unique_part_keys = sorted({str(p["mesh"]) for p in placements})
+
+    dest = entry["destContentPath"]
+    options = entry.get("importOptions", {})
+    changed_count = 0
+    mismatches: list[str] = []
+
+    tex_results = []
+    for tspec in entry.get("textures", []):
+        tfile = resolve_staged_file(staging_root, entry_id, tspec["sourceFile"])
+        if not tfile.is_file():
+            mismatches.append(f"Textur fehlt: {tspec['sourceFile']}")
+            continue
+        tex = None
+        if IN_UNREAL:
+            tex, changed = ue_import_texture(
+                tfile,
+                tspec["destContentPath"],
+                tspec["role"],
+                bool(tspec.get("greenChannelAlreadyFlipped", False)),
+                state,
+                force,
+            )
+            changed_count += int(changed)
+        t_bytes = uasset_disk_bytes(project_content_dir, tspec["destContentPath"], asset_name_from_file(tfile.name)) if IN_UNREAL else 0
+        tinfo = inspect_texture(tex, tspec, tfile, t_bytes)
+        tex_results.append(tinfo)
+        if tinfo["status"] not in ("OK", "DRY_RUN"):
+            mismatches.append(f"Textur {tinfo['asset']}: {tinfo['status']}")
+
+    mesh_rows = []
+    parts_subdir = entry.get("partsSubdir", "parts")
+    for part_key in unique_part_keys:
+        pfile = src_dir / parts_subdir / f"{part_key}.fbx"
+        mesh = None
+        if not pfile.is_file():
+            mismatches.append(f"Baustein fehlt: {parts_subdir}/{part_key}.fbx")
+        elif IN_UNREAL:
+            mesh, changed = ue_import_static_mesh(pfile, f"{dest}/Parts", options, state, force)
+            changed_count += int(changed)
+        disk_b = uasset_disk_bytes(project_content_dir, f"{dest}/Parts", part_key) if IN_UNREAL else 0
+        if part_key not in models_meta:
+            mismatches.append(f"Metadaten fehlen fuer Baustein: {part_key}")
+            continue
+        mrow = inspect_static_mesh_against_model_meta(mesh, part_key, models_meta[part_key], pfile, disk_b)
+        mismatches.extend(mrow.get("mismatches", []))
+        if mrow["status"] not in ("OK", "DRY_RUN_OK") and not mrow.get("mismatches"):
+            mismatches.append(f"{part_key}: {mrow['status']}")
+        mesh_rows.append(mrow)
+
+    # Far LOD mesh
+    far_rel = entry.get("farMesh")
+    far_name = entry.get("farModelName")
+    if far_rel and far_name:
+        ffile = src_dir / far_rel
+        fmesh = None
+        if not ffile.is_file():
+            mismatches.append(f"Fernform fehlt: {far_rel}")
+        elif IN_UNREAL:
+            fmesh, changed = ue_import_static_mesh(ffile, f"{dest}/Far", options, state, force)
+            changed_count += int(changed)
+        disk_b = uasset_disk_bytes(project_content_dir, f"{dest}/Far", far_name) if IN_UNREAL else 0
+        if far_name in models_meta:
+            frow = inspect_static_mesh_against_model_meta(fmesh, far_name, models_meta[far_name], ffile, disk_b)
+            mismatches.extend(frow.get("mismatches", []))
+            if frow["status"] not in ("OK", "DRY_RUN_OK") and not frow.get("mismatches"):
+                mismatches.append(f"{far_name}: {frow['status']}")
+            mesh_rows.append(frow)
+
+    return {
+        "id": entry_id,
+        "label": entry["label"],
+        "type": entry["type"],
+        "source": f"{entry['sourceBranch']}@{entry['sourceCommit']}",
+        "kit_entry": entry["kitEntry"],
+        "kit_height_cm_soll": float(kit_entry.get("height_cm", 0.0)),
+        "kit_placements_count": len(placements),
+        "kit_unique_parts": unique_part_keys,
+        "changed_assets": changed_count,
+        "textures": tex_results,
+        "meshes": mesh_rows,
+        "mismatches": mismatches,
+        "status": "DRY_RUN_OK" if (not IN_UNREAL and not mismatches) else ("OK" if not mismatches else "MISMATCH"),
+    }
+
+
+def render_markdown_report(results: list[dict[str, Any]], mode: str) -> str:
+    lines = [
+        "# Importtest-Bericht (Auftrag 6a)",
+        "",
+        f"Modus: **{mode}**",
+        "",
+        "| Eintrag | Quelle | Typ | Geaenderte Assets | Status |",
+        "| --- | --- | --- | ---: | --- |",
+    ]
+    for r in results:
+        lines.append(f"| `{r['id']}` | `{r['source']}` | `{r['type']}` | {r['changed_assets']} | **{r['status']}** |")
+
+    for r in results:
+        lines.extend(["", f"## {r['label']} (`{r['id']}`)", ""])
+        if r.get("known_notes"):
+            for note in r["known_notes"]:
+                lines.append(f"> Hinweis Quelle: {note}")
+            lines.append("")
+
+        if r["type"] == "skeletal_character":
+            sk = r["skeletal"]
+            lines.extend([
+                "### Skelett-Modell und Detailstufen",
+                "",
+                "| Pruefpunkt | Soll (aus JSON) | Ist (Unreal) |",
+                "| --- | --- | --- |",
+                f"| Knochen | {sk['bones_soll']} | {sk.get('bones_ist', 'n/a (dry-run)')} |",
+                f"| Wurzelknochen | `{sk['root_bone_soll']}` | `{sk.get('root_bone_ist', 'n/a')}` |",
+                f"| Masse cm (X x Y x Z) | siehe stand.md | {sk.get('size_cm_ist', 'n/a')} (min Z: {sk.get('min_z_cm_ist', 'n/a')}) |",
+            ])
+            for lk, s_tris in sk["lods_soll"].items():
+                a_tris = sk.get("lods_ist", {}).get(lk, "n/a")
+                lines.append(f"| {lk} Dreiecke | {s_tris} | {a_tris} |")
+            lines.extend(["", "### Bewegungen", "", "| Clip | Frames Soll | Frames Ist | FPS Soll / Ist | Tempo cm/s (Soll) | Additiv-Maske | Status |", "| --- | ---: | ---: | --- | ---: | --- | --- |"])
+            for a in r["animations"]:
+                mask_str = ", ".join(a.get("additive_mask", [])) or "-"
+                lines.append(
+                    f"| `{a['clip']}` | {a['frames_soll']} | {a.get('frames_ist', 'n/a')} | {a['fps_soll']} / {a.get('fps_ist', 'n/a')} | {a['speed_cm_s_soll']:.0f} | {mask_str} | {a['status']} |"
+                )
+            lines.extend(["", "### Abgebrochene Teile", "", "| Teil | Dreiecke Soll | Dreiecke Ist | Drehpunkt cm (Soll) | Status |", "| --- | ---: | ---: | --- | --- |"])
+            for p in r["parts"]:
+                lines.append(
+                    f"| `{p['part']}` | {p['triangles_soll']} | {p.get('triangles_ist', 'n/a')} | {p['pivot_cm_soll']} | {p['status']} |"
+                )
+
+        if r.get("meshes"):
+            if r["type"] == "modular_kit":
+                lines.append(
+                    f"Bausteinliste `{r['kit_entry']}`: **{r['kit_placements_count']}** Platzierungen aus {len(r['kit_unique_parts'])} Teilen, Soll-Hoehe {r['kit_height_cm_soll']:.0f} cm."
+                )
+                lines.append("")
+            lines.extend(["| Modell | LODs Soll / Ist | Dreiecke Soll | Dreiecke Ist | Kollision Soll / Ist | Hoehe cm Soll / Ist | Status |", "| --- | --- | --- | --- | --- | --- | --- |"])
+            for m in r["meshes"]:
+                lines.append(
+                    f"| `{m['asset']}` | {m['lods_soll']} / {m.get('lods_ist', 'n/a')} | {m['triangles_soll']} | {m.get('triangles_ist', 'n/a')} | {m['collision_soll']} / {m.get('collision_ist', 'n/a')} | {m['height_cm_soll']:.0f} / {m.get('height_cm_ist', 'n/a')} | {m['status']} |"
+                )
+
+        if r.get("textures"):
+            lines.extend(["", "### Texturen", "", "| Datei | Rolle | sRGB Soll / Ist | FlipGreen Soll / Ist | Groesse px | Status |", "| --- | --- | --- | --- | --- | --- |"])
+            for t in r["textures"]:
+                lines.append(
+                    f"| `{t['asset']}` | `{t['role']}` | {t['expected_srgb']} / {t.get('actual_srgb', 'n/a')} | {t['expected_flip_green']} / {t.get('actual_flip_green', 'n/a')} | {t.get('size', 'n/a')} | {t['status']} |"
+                )
+
+        if r["mismatches"]:
+            lines.extend(["", "### Abweichungen", ""])
+            for m in r["mismatches"]:
+                lines.append(f"- {m}")
+
+    return "\n".join(lines) + "\n"
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Outpost headless model importer and Soll/Ist checker")
+    parser.add_argument("--manifest", default=os.environ.get("OUTPOST_IMPORT_MANIFEST", ""))
+    parser.add_argument("--staging", default=os.environ.get("OUTPOST_IMPORT_STAGING", ""))
+    parser.add_argument("--report", default=os.environ.get("OUTPOST_IMPORT_REPORT", ""))
+    parser.add_argument("--entry", default=os.environ.get("OUTPOST_IMPORT_ENTRY", "all"))
+    parser.add_argument("--force", action="store_true", default=os.environ.get("OUTPOST_IMPORT_FORCE", "0") == "1")
+    parser.add_argument("--dry-run", action="store_true")
+    return parser.parse_args()
+
+
+def main() -> int:
+    args = parse_args()
+    script_dir = pathlib.Path(__file__).resolve().parent
+    project_dir = script_dir.parent
+    project_content_dir = project_dir / "Content"
+
+    manifest_path = pathlib.Path(args.manifest) if args.manifest else (script_dir / "import_manifest.json")
+    staging_root = pathlib.Path(args.staging) if args.staging else (project_dir / "Intermediate" / "ImportStaging")
+    report_path = pathlib.Path(args.report) if args.report else (project_dir.parent / "_bmad-output" / "technik" / "importtest.md")
+    state_path = staging_root / "import_state.json"
+
+    manifest = load_json(manifest_path)
+    entries = manifest.get("entries", [])
+    if args.entry and args.entry != "all":
+        entries = [e for e in entries if e["id"] == args.entry]
+        if not entries:
+            print(f"FEHLER: Unbekannter Manifest-Eintrag '{args.entry}'", file=sys.stderr)
+            return 1
+
+    state = load_state(state_path)
+    results: list[dict[str, Any]] = []
+    for entry in entries:
+        etype = entry["type"]
+        if etype == "skeletal_character":
+            results.append(process_skeletal_character(entry, staging_root, project_content_dir, state, args.force))
+        elif etype == "static_mesh":
+            results.append(process_static_mesh_entry(entry, staging_root, project_content_dir, state, args.force))
+        elif etype == "modular_kit":
+            results.append(process_modular_kit_entry(entry, staging_root, project_content_dir, state, args.force))
+        else:
+            results.append({"id": entry["id"], "label": entry.get("label", entry["id"]), "type": etype, "source": "", "changed_assets": 0, "mismatches": [f"Unbekannter Typ: {etype}"], "status": "FAIL"})
+
+    if IN_UNREAL and not args.dry_run:
+        save_state(state_path, state)
+
+    mode_label = "Unreal 5.9 Headless Import" if (IN_UNREAL and not args.dry_run) else "Dry-Run (ohne Unreal)"
+    report_md = render_markdown_report(results, mode_label)
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    report_path.write_text(report_md, encoding="utf-8")
+    report_json_path = report_path.with_suffix(".json")
+    report_json_path.write_text(json.dumps({"mode": mode_label, "results": results}, indent=2, ensure_ascii=False), encoding="utf-8")
+
+    total_mismatches = sum(len(r["mismatches"]) for r in results)
+    total_changed = sum(int(r["changed_assets"]) for r in results)
+    print(f"Importtest abgeschlossen ({mode_label}): {len(results)} Eintraege, {total_changed} geaenderte Assets, {total_mismatches} Abweichungen.")
+    print(f"Bericht: {report_path}")
+    return 1 if total_mismatches > 0 else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

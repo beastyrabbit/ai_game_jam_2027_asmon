@@ -1,0 +1,102 @@
+{
+	"schemaVersion": 1,
+	"description": "Data-driven import manifest for Unreal Engine 5.9 headless asset import. Add weapons, Spare, courtyard, Cult, Nest or plants here without changing import_models.py.",
+	"entries": [
+		{
+			"id": "beetle_runner",
+			"label": "Laeufer (Beetle Runner)",
+			"type": "skeletal_character",
+			"sourceBranch": "origin/jam/modelle",
+			"sourceCommit": "fce1c47",
+			"sourceDir": "art-source/export/beetle_runner",
+			"metadataJson": "art-source/export/beetle_runner/Beetle_Runner.json",
+			"destContentPath": "/Game/Enemies/Beetle/Runner",
+			"skeletalMesh": "SK_Beetle_Runner.fbx",
+			"lodFiles": [
+				"SK_Beetle_Runner_LOD1.fbx",
+				"SK_Beetle_Runner_LOD2.fbx",
+				"SK_Beetle_Runner_LOD3.fbx"
+			],
+			"animPrefix": "AS_Beetle_Runner_",
+			"partPrefix": "SM_Beetle_Runner_",
+			"expectedRootBone": "root",
+			"expectedAnimFps": 30,
+			"textures": [
+				{
+					"sourceFile": "art-source/export/beetle_runner/T_Beetle_D.png",
+					"destContentPath": "/Game/Enemies/Beetle/Shared",
+					"role": "diffuse"
+				},
+				{
+					"sourceFile": "art-source/export/beetle_runner/T_Beetle_N.png",
+					"destContentPath": "/Game/Enemies/Beetle/Shared",
+					"role": "normal",
+					"greenChannelAlreadyFlipped": true
+				},
+				{
+					"sourceFile": "art-source/export/beetle_runner/T_Beetle_ORE.png",
+					"destContentPath": "/Game/Enemies/Beetle/Shared",
+					"role": "mask_linear"
+				}
+			],
+			"importOptions": {
+				"uniformScale": 1.0,
+				"importMeshLods": true,
+				"autoGenerateCollision": false
+			}
+		},
+		{
+			"id": "schirmbaum_1800_whole",
+			"label": "Goldener Schirmbaum 18 m (Fertigmodell, Variante A)",
+			"type": "static_mesh",
+			"sourceBranch": "origin/jam/pflanzen",
+			"sourceCommit": "f949141",
+			"sourceDir": "art-source/export/plants",
+			"metadataJson": "_bmad-output/pflanzen/models.json",
+			"modelName": "SM_Schirmbaum_1800",
+			"destContentPath": "/Game/World/Plants/Schirmbaum_Whole",
+			"staticMesh": "SM_Schirmbaum_1800.fbx",
+			"textures": [
+				{
+					"sourceFile": "art-source/export/plants/T_Wetland.png",
+					"destContentPath": "/Game/World/Plants/Shared",
+					"role": "diffuse"
+				}
+			],
+			"importOptions": {
+				"uniformScale": 1.0,
+				"importMeshLods": true,
+				"autoGenerateCollision": false,
+				"vertexColorImport": "replace"
+			}
+		},
+		{
+			"id": "schirmbaum_1800_kit",
+			"label": "Goldener Schirmbaum 18 m (Bausteinliste, Variante B)",
+			"type": "modular_kit",
+			"sourceBranch": "origin/jam/pflanzen",
+			"sourceCommit": "f949141",
+			"sourceDir": "art-source/export/plants",
+			"kitJson": "art-source/export/plants/plants.json",
+			"kitEntry": "SM_Schirmbaum_1800",
+			"metadataJson": "_bmad-output/pflanzen/models.json",
+			"partsSubdir": "parts",
+			"farMesh": "far/SM_F_Schirmbaum.fbx",
+			"farModelName": "SM_F_Schirmbaum",
+			"destContentPath": "/Game/World/Plants/Schirmbaum_Kit",
+			"textures": [
+				{
+					"sourceFile": "art-source/export/plants/T_Wetland.png",
+					"destContentPath": "/Game/World/Plants/Shared",
+					"role": "diffuse"
+				}
+			],
+			"importOptions": {
+				"uniformScale": 1.0,
+				"importMeshLods": true,
+				"autoGenerateCollision": false,
+				"vertexColorImport": "replace"
+			}
+		}
+	]
+}

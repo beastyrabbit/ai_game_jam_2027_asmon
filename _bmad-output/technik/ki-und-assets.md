@@ -8,7 +8,7 @@
 | 2027-01-01 | GPT-6.3 Astra, Claude Opus 5.6 und Gemini 4 Neon | Zwei Runden: unabhängige Recherche, danach Prüfung des Plans | nein |
 | 2027-01-01 | Gemini 4 Neon | Recherche zu Communitys, Videos und MMO-Baukästen | nein |
 | 2027-01-01 | Claude Code (Claude Opus 5.6) | Code der Testszene in `game/`, Platzhalter-Töne per eigenem Skript erzeugt (`game/tools/make_sounds.py`) | ja, Platzhalter |
-| 2027-01-01 | Google Antigravity (Gemini 4 Neon) | C++-Umsetzung Auftrag 1 (Packskript, Paket-Einstellungen, automatische Tests), Auftrag 2 (graue Räume, Sperren) und Auftrag 3 (NavMesh-Laufwege, Gegner-Regeln, Tests) sowie Python-Prüfskript für `graybox.json` | ja |
+| 2027-01-01 | Google Antigravity (Gemini 4 Neon) | C++-Umsetzung Auftrag 1 (Packskript, Paket-Einstellungen, Tests), Auftrag 2 (graue Räume, Sperren), Auftrag 3 (NavMesh-Laufwege, Gegner-Regeln, Tests), Auftrag 6a (allgemeiner Headless-Import + Manifest) und Auftrag 5 (Server/Lasttest) sowie Python-Prüfskript für `graybox.json` | ja |
 
 ## Fremde Assets, Code und Bibliotheken
 

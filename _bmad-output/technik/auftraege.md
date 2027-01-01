@@ -62,6 +62,7 @@ Nach Auftrag 2. Kann warten, wenn der Kern sonst stockt.
 - **Dateien:** `OutpostEnemy.*`, `OutpostArena.*`, `DefaultEngine.ini`, `Outpost.Build.cs`
 - **Inhalt:** Navigation nach dem Bau der Räume erzeugen. Die Notlösung in `AOutpostEnemy::Think`, die nur an Wänden entlangschiebt, ersetzen. Schlafen ohne Spieler im Umkreis von 100 m. Umkehren, heilen und unverwundbar sein, wenn zu weit gelockt. Höchstens eine begrenzte Zahl greift denselben Spieler an. Festsitzende zurücksetzen.
 - **Abnahme:** Je zehn Läufer erreichen den Spieler aus Hof, Galerie und Schacht. In zehn Minuten Selbstlauf bleibt keiner länger als fünf Sekunden hängen. Die Regeln haben Tests.
+- **Bordmittel-Entscheidung:** Dynamisches Recast-NavMesh (`NavigationSystem`, Kernmodul) wird eingesetzt; State Tree vorerst nicht, weil es als Engine-Plugin drei Folge-Plugins und binäre Editor-Assets verlangt und damit `DisableEnginePluginsByDefault`, dem ZIP-Budget und Textlogik in C++ widerspricht.
 
 ## 4. Spucker, Hirte und Schütze
 
