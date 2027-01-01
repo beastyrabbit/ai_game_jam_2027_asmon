@@ -240,7 +240,7 @@ namespace
 
 	float ComputeWeaponSustainedDps(const FOutpostWeaponDef& Weapon)
 	{
-		const float ShotsPerSec = FMath::Max(0.1f, Weapon.FireRate / 60.f);
+		const float ShotsPerSec = FMath::Max(0.1f, Weapon.RoundsPerMinute / 60.f);
 		const float MagFireSec = static_cast<float>(FMath::Max(1, Weapon.Magazine)) / ShotsPerSec;
 		const float CycleSec = MagFireSec + FMath::Max(0.1f, Weapon.ReloadSeconds);
 		return (Weapon.Damage * static_cast<float>(FMath::Max(1, Weapon.Magazine))) / CycleSec;

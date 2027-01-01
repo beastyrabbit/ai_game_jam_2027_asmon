@@ -4,6 +4,7 @@
 #include "GameFramework/Actor.h"
 #include "OutpostScene.generated.h"
 
+class AOutpostQuestState;
 class UHierarchicalInstancedStaticMeshComponent;
 class ULocalFogVolumeComponent;
 class ULocalLightComponent;
@@ -433,6 +434,7 @@ public:
 	AOutpostScene();
 
 	virtual void Tick(float DeltaSeconds) override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 	/** Builds the static world sections and initial courtyard state, linking against graybox zone components and placeholder lights. */
 	void InitializeScene(
@@ -743,6 +745,7 @@ private:
 	void UpdateCandleFlicker();
 	void ApplyCorePhaseForCourtyardState(EOutpostCourtyardState State);
 	void BindCoreArticulations(const TMap<int32, UStaticMeshComponent*>& SpawnedByIndex);
+	void BindCoreQuestStateListener();
 	void RefreshArticulationUnlocks();
 	void UpdateCoreArticulations(float DeltaSeconds);
 	void UpdateOscillatingParts();
@@ -859,6 +862,8 @@ private:
 	FOutpostCoreConfig CoreConfig;
 	TSet<FName> AppliedCoreEvents;
 	TMap<FName, bool> SwitchVisibilityState;
+	TWeakObjectPtr<AOutpostQuestState> BoundCoreQuestState;
+	FDelegateHandle CoreQuestEventHandle;
 	bool bCoreOscillationActive = false;
 
 	// Event animation handles (W2)
