@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 16:58 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 17:00 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -55,10 +55,11 @@ Stand 2027-01-01 16:58 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Concept Art: Figuren und Gegner | `concept-art-figuren/` | Trupp (`trupp-06.png`), Läufer und die Waffen von sechs klugen Völkern vorläufig bestätigt (`volk-waffen-01.webp`, `volk-waffen-02.webp`). Als Nächstes Hirte des Krötenvolks, Brutmutter, Tender Ovid |
 | Concept Art: Titel und Logo | `concept-art-titel/` | **Vorläufig fertig**, vom User bestätigt. Titelbild `relikt-dch.webp`, Schriftzug `titel-marken.png`, Spielsymbol `zeichen-11.png`, Abzeichen `clemency-4.webp`. Reinzeichnung nach den 3D-Modellen |
 | Wissen zu Bild- und Videogeneratoren | nur lokal | **Fertig**, Leitfaden an Concept Art gegeben |
-| 3D-Pflanzen | `pflanzen/` auf Branch `jam/pflanzen` | Schirmbaum und Segelstaude in je drei Formen gebaut, Commit aba64b1. Arten entstehen aus gemeinsamen Bausteinen, das spart Platz. Weitere Familien nach dem Artenblatt laufen |
+| 3D-Pflanzen | `pflanzen/` auf Branch `jam/pflanzen` | Artenblatt vom User bestätigt, alle 25 bleiben. Modelle wirken ihm zu billig. Jetzt Qualität an drei Arten, danach Menge |
 | Technik und Engine | `technik/` auf Branch `jam/technik` | **Unreal 5.9 ist gebaut.** Der Schießraum wird gerade lauffähig gemacht |
-| 3D-Modelle | `modelle/` auf Branch `jam/modelle` | Läufer, Sturmgewehr und Dienstpistole gebaut, Commit f32135b. Aussehen liegt beim User, Import in Unreal ungetestet. Spare ist in Arbeit |
-| 3D-Welt | `welt-modelle/` auf Branch `jam/welt` | Graue Räume mit Aufzug und ganzem Außengelände des Kerns fertig, Commit ec5867a. Erste Ecke des Innenhofs steht. Jetzt Licht, Alterung und drehende Ringe |
+| 3D-Modelle | `modelle/` auf Branch `jam/modelle` | Läufer, Sturmgewehr, Dienstpistole und erste Fassung von Spare gebaut. Spare bekommt eine zweite, wuchtigere Fassung. Spucker A4 in Arbeit |
+| 3D-Welt | `welt-modelle/` auf Branch `jam/welt` | Rohbau des Kerns, Innenhof mit drehenden Ringen und erste Cult-Teile, Commit 346a001. Jetzt Qualität: Cult-Teile neu, echte Oberflächen |
+| Unreal-Funktionen nutzen | `technik/unreal-funktionen.md` auf Branch `jam/unreal-funktionen` | gestartet: Bewegungen erzeugen, MetaHuman, Motion Matching, PCG und mehr |
 | Programmierung | Branch `jam/spiel` | gestartet mit Gemini Neon: Code zum Laden der grauen Räume. Kompiliert wird, sobald der Bau-PC frei ist |
 
 ## Nächste Schritte
@@ -67,13 +68,14 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 
 | Schritt | Voraussetzung | Stand |
 | --- | --- | --- |
-| 3D: Spare | Ansichten | **läuft** |
+| 3D: Spare, zweite Fassung | erste Fassung | nach Spucker A4 |
+| Bewegungen für Spare | Generator in Unreal 5.9 geklärt | wird recherchiert |
 | Läufer in Unreal importieren | Unreal ist gebaut, Hinweise in `modelle/stand.md` | wartet auf Unreal |
 | 3D: Spare und Trupp | Einzelansichten nach `trupp-06.png` | danach, Ansichten macht der 3D-Thread |
 | 3D: Spucker A4, The Porter aus A3 | Richtung gefällt dem User, Einzelansichten | danach, Ansichten macht der 3D-Thread |
 | 3D: Hirte und Schütze | Entwurf des Hirten | Annahme von Main: Im Kern zuerst das Krötenvolk, der Schütze steht in `volk-waffen-01.webp`. Kommt nach The Porter |
 | 3D: Baukasten für Landedeck, Post Relief und Nest | Bilder bestätigt, Maße aus `raeume.md` | **läuft** |
-| Übersichtsblatt mit 25 Pflanzenarten | vom User bestellt | fertig, `concept-art-welt/3d/arten/arten.webp`, Auswahl liegt beim User |
+| Bewegung, Wind, Durchlaufen, Schwebewesen | `concept-art-welt/3d/arten/bewegung.md`, Unreal-Funktionen geklärt | wartet auf die Recherche |
 | Einzelvorlagen: Baumsturz, Bulldozer | Freigabe für weitere Bildanfragen | wartet auf den User |
 | 3D: Pflanzenbaukasten | Schirmbaum und Segelstaude gefallen dem User | **läuft**. Wie viele Arten in den Platz passen, wird gemessen |
 | Aufträge 1, 2, 3, 5, 6a: Packen, graue Räume, Laufwege, Lasttest, Importtest | Engine gebaut, Bau-PC frei | Auftrag 2 wird geschrieben, der Rest wartet auf den Bau-PC |

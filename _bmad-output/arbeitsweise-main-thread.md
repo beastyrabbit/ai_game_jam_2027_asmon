@@ -31,6 +31,14 @@ Vorgabe des Users vom 2027-01-01: Ist etwas fertig, beginnt der nächste Schritt
 - Nach jeder Übergabe und bei jeder Kontrolle geht Main die Tabelle "Nächste Schritte" in `main-status.md` durch, startet alles Freie und trägt den Grund ein, wenn etwas wartet.
 - **Gespräche haben Vorrang.** Spricht der User in einem Fachthread, bekommt dieser keine Umsetzungsarbeit dazwischen. Die geht in einen eigenen Arbeitsthread, und der Fachthread bleibt offen.
 
+## Qualität und Bordmittel
+
+Vorgaben des Users vom 2027-01-01:
+
+- **Qualität vor Menge bei 3D.** Die Modelle müssen den Detailgrad der gemalten Vorlagen erreichen. Jedes Modell wird in der Nahaufnahme neben der Vorlage geprüft, bevor das nächste beginnt.
+- **Die Welt bewegt sich.** Pflanzen, Stoffe, Kapseln und Schwebewesen leben auch ohne den Spieler und reagieren auf ihn.
+- **Zuerst Unreal, dann selbst bauen.** Gibt es ein passendes Werkzeug in Unreal und erlaubt die Lizenz es, wird es benutzt.
+
 ## Wer macht was
 
 Vorgabe des Users vom 2027-01-01: Claude sparsam einsetzen und die Arbeit auf mehrere Modelle verteilen.
