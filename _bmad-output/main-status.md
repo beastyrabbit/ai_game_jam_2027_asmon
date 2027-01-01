@@ -58,7 +58,7 @@ Stand 2027-01-01 18:13 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | 3D-Pflanzen | `pflanzen/` auf Branch `jam/pflanzen` | Alle 25 Arten, Schwebewesen mit Video und toter Baum als Wahrzeichen, Commit e2bfe0d. 102 weitere Formen in der Schlussprüfung. Danach Platzierung für den Kern, dann Pause bis zum Importtest |
 | Technik und Engine | `technik/` auf Branch `jam/technik` | Hocken, Liegen und Schleichen laufen im Selbsttest, Commit 8103070. Packt gerade die Testfassung des Schießraums für den User |
 | 3D-Modelle | `modelle/` auf Branch `jam/modelle` | Zweite, wuchtige Fassung von Spare, Commit 530fb8c, liegt beim User. Ebenso zehn Waffenentwürfe. Drei bewegliche Käfer fertig. Jetzt wird Spare in Grundkörper und fünf Rüstungsteile zerlegt |
-| 3D-Welt | `welt-modelle/` auf Branch `jam/welt` | Soft Landing mit Einschlagspuren, Innenhof in drei Zuständen, Nest, Bulldozer, Commit 4d4564a. Jetzt Außenmauer, Nordtor und Uhrturm, danach Halle des Porters |
+| 3D-Welt | `welt-modelle/` auf Branch `jam/welt` | Soft Landing, Post Relief von außen mit Nordtor und Uhrturm, Innenhof in drei Zuständen, Nest, Bulldozer, Commit d5f64c0. Jetzt Halle des Porters bis zum Schacht, danach Boden und Alterung innerhalb der Mauer |
 | Unreal-Funktionen nutzen | `technik/unreal-funktionen.md`, `technik/unreal-anleitungen.md` | fertig: Entscheidung je Funktion, Lizenzen, elf Aufträge U1 bis U11, Anleitungen aus 37 Videos |
 | Programmierung | Branch `jam/spiel` | Die ganze Kernkarte läuft, alle 8 Tests bestanden (4849881). Lasttest, Importwerkzeug und Schleichen zusammengeführt, Commit 8a0bc07, **nicht kompiliert**. Jetzt das Kampf-Interface "Linie" |
 
