@@ -1,11 +1,15 @@
 #include "OutpostArena.h"
 
+#include "AI/NavigationSystemBase.h"
+#include "Components/BoxComponent.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Components/SkyAtmosphereComponent.h"
 #include "Components/SkyLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/World.h"
+#include "NavMesh/NavMeshBoundsVolume.h"
+#include "NavigationSystem.h"
 #include "OutpostGraybox.h"
 #include "OutpostShapes.h"
 
@@ -30,6 +34,7 @@ void AOutpostArena::BeginPlay()
 	{
 		if (OutpostGraybox::BuildStaticArena(this, RootComponent, BuiltBoxCount))
 		{
+			BuildNavigation(ComputeNavigationBounds());
 			return;
 		}
 		bUseGraybox = false;
@@ -51,6 +56,8 @@ void AOutpostArena::BeginPlay()
 	}
 	Block(FVector(-2300, 1500, 110), FVector(900, 700, 220), Marble);
 	Block(FVector(-1560, 1500, 92), FVector(700, 300, 40), Wall, FRotator(-18.5f, 0, 0));
+
+	BuildNavigation(ComputeNavigationBounds());
 
 	if (GetNetMode() == NM_DedicatedServer)
 	{
@@ -75,4 +82,94 @@ void AOutpostArena::BeginPlay()
 	UExponentialHeightFogComponent* Fog = NewObject<UExponentialHeightFogComponent>(this);
 	Fog->SetFogDensity(0.012f);
 	Register(Fog);
+}
+
+void AOutpostArena::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	if (NavBounds)
+	{
+		NavBounds->Destroy();
+		NavBounds = nullptr;
+	}
+	Super::EndPlay(EndPlayReason);
+}
+
+FBox AOutpostArena::ComputeNavigationBounds() const
+{
+	if (bUseGraybox)
+	{
+		if (const UOutpostGrayboxData* Data = UOutpostGrayboxData::Find(this); Data && Data->IsLoaded())
+		{
+			FBox Bounds(ForceInit);
+			for (const FOutpostGrayboxBox& Box : Data->Boxes())
+			{
+				const float MaxHalf = Box.Size.GetAbsMax() * 0.5f;
+				Bounds += FBox(Box.Center - FVector(MaxHalf), Box.Center + FVector(MaxHalf));
+			}
+			if (Bounds.IsValid)
+			{
+				return Bounds.ExpandBy(500.f);
+			}
+		}
+	}
+	return FBox(FVector(-HalfSize - 300.f, -HalfSize - 300.f, -200.f), FVector(HalfSize + 300.f, HalfSize + 300.f, 1000.f));
+}
+
+void AOutpostArena::BuildNavigation(const FBox& WorldBounds)
+{
+	UWorld* World = GetWorld();
+	if (!World || World->GetNetMode() == NM_Client || !WorldBounds.IsValid)
+	{
+		return;
+	}
+
+	UNavigationSystemV1* NavSys = FNavigationSystem::GetCurrent<UNavigationSystemV1>(World);
+	if (!NavSys)
+	{
+		FNavigationSystem::AddNavigationSystemToWorld(*World, FNavigationSystemRunMode::GameMode);
+		NavSys = FNavigationSystem::GetCurrent<UNavigationSystemV1>(World);
+	}
+	if (!NavSys)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("outpost: NavigationSystemV1 unavailable, skipping NavMesh build"));
+		return;
+	}
+
+	NavSys->GetDefaultNavDataInstance(FNavigationSystem::Create);
+
+	if (NavBounds)
+	{
+		NavBounds->Destroy();
+		NavBounds = nullptr;
+	}
+
+	const FTransform BoundsTransform(WorldBounds.GetCenter());
+	ANavMeshBoundsVolume* Volume = World->SpawnActorDeferred<ANavMeshBoundsVolume>(
+		ANavMeshBoundsVolume::StaticClass(),
+		BoundsTransform,
+		this,
+		nullptr,
+		ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+	if (!Volume)
+	{
+		return;
+	}
+
+	UBoxComponent* BoxComp = NewObject<UBoxComponent>(Volume);
+	BoxComp->SetMobility(EComponentMobility::Static);
+	BoxComp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	BoxComp->SetCanEverAffectNavigation(false);
+	BoxComp->SetBoxExtent(WorldBounds.GetExtent(), false);
+	BoxComp->SetupAttachment(Volume->GetRootComponent());
+	BoxComp->RegisterComponent();
+	Volume->FinishSpawning(BoundsTransform);
+
+	NavBounds = Volume;
+	NavSys->OnNavigationBoundsUpdated(Volume);
+	NavSys->Tick(0.f);
+	NavSys->Build();
+
+	UE_LOG(LogTemp, Display, TEXT("outpost: triggered dynamic NavMesh build over bounds Min=(%.0f, %.0f, %.0f) Max=(%.0f, %.0f, %.0f)"),
+		WorldBounds.Min.X, WorldBounds.Min.Y, WorldBounds.Min.Z,
+		WorldBounds.Max.X, WorldBounds.Max.Y, WorldBounds.Max.Z);
 }

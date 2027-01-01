@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
 #include "OutpostData.h"
+#include "OutpostEnemyRules.h"
 #include "OutpostEnemy.generated.h"
 
 class AOutpostCharacter;
@@ -16,6 +17,7 @@ struct FOutpostEnemyState
 	UPROPERTY() uint8 Generation = 0;
 	UPROPERTY() uint8 DefIndex = 0;
 	UPROPERTY() bool bDead = true;
+	UPROPERTY() bool bInvulnerable = false;
 	UPROPERTY() float Health = 0.f;
 	/** One bit per part that has been shot off. */
 	UPROPERTY() uint16 BrokenParts = 0;
@@ -36,12 +38,17 @@ public:
 
 	// Server
 	void Activate(int32 DefIndex, const FVector& Location);
+	void SetHomeLocation(const FVector& InHomeLocation);
 	/** Returns true when this hit killed it. */
 	bool ApplyHit(int32 Part, float Damage, const FVector& Direction, float Knockback);
 	bool IsReusable() const;
 
 	// Everywhere
 	bool IsAlive() const { return !State.bDead; }
+	bool IsInvulnerable() const { return State.bInvulnerable; }
+	EOutpostEnemyBrainState GetBrainState() const { return BrainState; }
+	const AOutpostCharacter* GetClaimedTarget() const { return ClaimedTarget.Get(); }
+	int32 GetStuckResetCount() const { return StuckResetCount; }
 	const FOutpostEnemyDef& Def() const;
 	int32 FindPart(const UPrimitiveComponent* Component) const;
 	bool IsWeakspot(int32 Part) const { return Part == HeadPart; }
@@ -78,6 +85,12 @@ private:
 	void ResetParts();
 	void ThrowPart(int32 Part, const FVector& Direction, float Speed);
 	void Think(float DeltaSeconds);
+	void EnterSleeping(double Now);
+	void EnterReturning();
+	void FinishReturning();
+	void FollowNavPathTo(const FVector& Goal, double Now);
+	void RecoverFromStuck(const FVector& Goal, double Now);
+	int32 CountAttackersFor(const AOutpostCharacter* Candidate) const;
 	FLinearColor Color(const TArray<float>& Rgb) const;
 
 	UFUNCTION()
@@ -102,4 +115,18 @@ private:
 	double DeadSince = -100.0;
 	double NextAttack = 0.0;
 	double StaggeredUntil = 0.0;
+
+	// Server AI navigation and state
+	EOutpostEnemyBrainState BrainState = EOutpostEnemyBrainState::Chasing;
+	FVector HomeLocation = FVector::ZeroVector;
+	TWeakObjectPtr<AOutpostCharacter> ClaimedTarget;
+	TArray<FVector> PathPoints;
+	int32 PathIndex = 0;
+	FVector LastPathGoal = FVector::ZeroVector;
+	double NextPathUpdateTime = 0.0;
+	double NextWakeCheckTime = 0.0;
+	FVector StuckAnchor = FVector::ZeroVector;
+	double StuckSinceTime = -1.0;
+	int32 ConsecutiveStuckResets = 0;
+	int32 StuckResetCount = 0;
 };

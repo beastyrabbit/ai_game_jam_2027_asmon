@@ -554,6 +554,7 @@ void AOutpostGameMode::ActivateEnemyAtMarker(AOutpostEnemy* Enemy, const FOutpos
 	{
 		Enemy->SetActorLocation(SafeLocation, false, nullptr, ETeleportType::TeleportPhysics);
 	}
+	Enemy->SetHomeLocation(Enemy->GetActorLocation());
 }
 
 void AOutpostGameMode::TickGrayboxEnemies(float DeltaSeconds)

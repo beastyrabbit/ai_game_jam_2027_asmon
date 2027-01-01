@@ -6,6 +6,7 @@
 #include "EngineUtils.h"
 #include "GameFramework/Character.h"
 #include "HAL/IConsoleManager.h"
+#include "NavigationSystem.h"
 #include "Net/UnrealNetwork.h"
 #include "OutpostGraybox.h"
 #include "OutpostShapes.h"
@@ -374,6 +375,10 @@ void AOutpostGate::ApplyMeshState(bool bShowClosed)
 			BoxMesh->SetCollisionEnabled(CollisionMode);
 			BoxMesh->SetVisibility(bShowClosed);
 		}
+	}
+	if (HasAuthority())
+	{
+		UNavigationSystemV1::UpdateActorAndComponentsInNavOctree(*this);
 	}
 }
 
