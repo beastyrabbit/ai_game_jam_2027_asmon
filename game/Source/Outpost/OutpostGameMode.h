@@ -6,7 +6,9 @@
 #include "GameFramework/HUD.h"
 #include "OutpostGameMode.generated.h"
 
+class AOutpostArena;
 class AOutpostEnemy;
+struct FOutpostGrayboxMarker;
 
 /** Exists on server and clients, so it is the place that builds the room on both. */
 UCLASS()
@@ -14,8 +16,27 @@ class AOutpostGameState : public AGameStateBase
 {
 	GENERATED_BODY()
 
+public:
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+
+	void SetUseGraybox(bool bInUseGraybox);
+	bool IsUsingGraybox() const { return RoomMode != 1; }
+
 private:
 	virtual void BeginPlay() override;
+	void SyncArena();
+
+	UFUNCTION()
+	void OnRep_RoomMode();
+
+	/** 0 = unset, 1 = shooting range, 2 = graybox. */
+	UPROPERTY(ReplicatedUsing = OnRep_RoomMode)
+	uint8 RoomMode = 0;
+
+	UPROPERTY()
+	TObjectPtr<AOutpostArena> Arena;
+
+	uint8 BuiltRoomMode = 0;
 };
 
 /** Keeps the room filled with enemies. Amounts come from enemies.json. */
@@ -27,11 +48,21 @@ class AOutpostGameMode : public AGameModeBase
 public:
 	AOutpostGameMode();
 
+	virtual void InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage) override;
+	virtual void InitGameState() override;
 	virtual void Tick(float DeltaSeconds) override;
 	virtual void RestartPlayer(AController* Player) override;
 
+	void SetRoomMode(bool bInUseGraybox);
+	bool SetActiveSpawnPoint(const FString& Query);
+
 private:
 	FVector SpawnPoint() const;
+	FTransform GrayboxSpawnTransform(int32 Slot) const;
+	void TickGrayboxEnemies(float DeltaSeconds);
+	int32 ResolveEnemyDefIndex(const FString& MarkerName) const;
+	AOutpostEnemy* AcquirePooledEnemy();
+	void ActivateEnemyAtMarker(AOutpostEnemy* Enemy, const FOutpostGrayboxMarker& Marker);
 
 	UPROPERTY()
 	TArray<TObjectPtr<AOutpostEnemy>> Pool;
@@ -40,6 +71,12 @@ private:
 	float ReportTimer = 0.f;
 	float WorstTick = 0.f;
 	int32 Spawned = 0;
+	bool bUseGraybox = true;
+	bool bGrayboxEnemiesSpawned = false;
+	int32 ActivePlayerSpawnIndex = INDEX_NONE;
+	int32 GrayboxPlayerSlot = 0;
+	int32 NextGrayboxEnemyMarker = 0;
+	FString LastRoomCVar;
 };
 
 /** Crosshair, hit marks, ammunition and health. Plain drawing until the real interface exists. */

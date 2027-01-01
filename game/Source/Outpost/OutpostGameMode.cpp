@@ -7,20 +7,172 @@
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerState.h"
 #include "HAL/IConsoleManager.h"
+#include "Net/UnrealNetwork.h"
 #include "OutpostArena.h"
 #include "OutpostCharacter.h"
 #include "OutpostData.h"
 #include "OutpostEnemy.h"
+#include "OutpostGate.h"
+#include "OutpostGraybox.h"
 #include "UnrealClient.h"
 
-static TAutoConsoleVariable<int32> CVarEnemies(TEXT("outpost.Enemies"), 0, TEXT("Overrides the number of living enemies. 0 uses enemies.json"));
-
+static TAutoConsoleVariable<int32> CVarEnemies(TEXT("outpost.Enemies"), 0, TEXT("Overrides the number of living enemies. 0 uses data defaults, <0 disables spawning"));
 static TAutoConsoleVariable<float> CVarShotEvery(TEXT("outpost.ShotEvery"), 0.f, TEXT("Saves a screenshot every so many seconds, for tests"));
+
+namespace
+{
+	void CmdSetRoom(const TArray<FString>& Args, UWorld* World)
+	{
+		if (!World)
+		{
+			return;
+		}
+		AOutpostGameMode* Mode = World->GetAuthGameMode<AOutpostGameMode>();
+		if (!Mode)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("outpost.SetRoom must be executed on the server"));
+			return;
+		}
+		if (Args.IsEmpty())
+		{
+			const AOutpostGameState* State = World->GetGameState<AOutpostGameState>();
+			UE_LOG(LogTemp, Display, TEXT("outpost.SetRoom: current room is %s (use graybox or range)"),
+				State && !State->IsUsingGraybox() ? TEXT("range") : TEXT("graybox"));
+			return;
+		}
+		bool bUseGraybox = true;
+		if (!OutpostGraybox::ParseRoomArg(Args[0], bUseGraybox))
+		{
+			UE_LOG(LogTemp, Warning, TEXT("outpost.SetRoom: expected graybox or range, got '%s'"), *Args[0]);
+			return;
+		}
+		Mode->SetRoomMode(bUseGraybox);
+	}
+
+	void CmdSpawn(const TArray<FString>& Args, UWorld* World)
+	{
+		if (!World)
+		{
+			return;
+		}
+		const UOutpostGrayboxData& Data = UOutpostGrayboxData::Get(World);
+		if (Args.IsEmpty() || Args[0].Equals(TEXT("list"), ESearchCase::IgnoreCase))
+		{
+			const TArray<FOutpostGrayboxMarker>& Spawns = Data.PlayerSpawns();
+			for (int32 i = 0; i < Spawns.Num(); ++i)
+			{
+				UE_LOG(LogTemp, Display, TEXT("outpost.Spawn [%d]: %s @ (%.0f, %.0f, %.0f) yaw %.1f"),
+					i, *Spawns[i].Name, Spawns[i].Pos.X, Spawns[i].Pos.Y, Spawns[i].Pos.Z, Spawns[i].Yaw);
+			}
+			return;
+		}
+		AOutpostGameMode* Mode = World->GetAuthGameMode<AOutpostGameMode>();
+		if (!Mode)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("outpost.Spawn must be executed on the server"));
+			return;
+		}
+		const FString Query = FString::Join(Args, TEXT(" "));
+		if (!Mode->SetActiveSpawnPoint(Query))
+		{
+			UE_LOG(LogTemp, Warning, TEXT("outpost.Spawn: unknown spawn '%s' (use 'outpost.Spawn list')"), *Query);
+		}
+	}
+
+	FAutoConsoleCommandWithWorldAndArgs CommandSetRoom(
+		TEXT("outpost.SetRoom"),
+		TEXT("Switches between graybox and shooting range on the server: outpost.SetRoom <graybox|range>"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&CmdSetRoom));
+
+	FAutoConsoleCommandWithWorldAndArgs CommandSpawn(
+		TEXT("outpost.Spawn"),
+		TEXT("Lists or selects a graybox player spawn marker: outpost.Spawn [list|<index>|<name>]"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&CmdSpawn));
+}
+
+void AOutpostGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+	DOREPLIFETIME(AOutpostGameState, RoomMode);
+}
+
+void AOutpostGameState::SetUseGraybox(bool bInUseGraybox)
+{
+	if (!HasAuthority())
+	{
+		return;
+	}
+	const uint8 NewMode = bInUseGraybox ? 2 : 1;
+	if (RoomMode == NewMode)
+	{
+		return;
+	}
+	RoomMode = NewMode;
+	if (HasActorBegunPlay())
+	{
+		SyncArena();
+	}
+	ForceNetUpdate();
+}
+
+void AOutpostGameState::OnRep_RoomMode()
+{
+	if (HasActorBegunPlay())
+	{
+		SyncArena();
+	}
+}
 
 void AOutpostGameState::BeginPlay()
 {
 	Super::BeginPlay();
-	GetWorld()->SpawnActor<AOutpostArena>();
+	if (HasAuthority() && RoomMode == 0)
+	{
+		RoomMode = OutpostGraybox::ResolveUseGraybox(FString()) ? 2 : 1;
+	}
+	SyncArena();
+}
+
+void AOutpostGameState::SyncArena()
+{
+	if (RoomMode == 0 || RoomMode == BuiltRoomMode)
+	{
+		return;
+	}
+	BuiltRoomMode = RoomMode;
+	if (Arena)
+	{
+		Arena->Destroy();
+		Arena = nullptr;
+	}
+
+	const bool bGraybox = RoomMode == 2;
+	Arena = GetWorld()->SpawnActorDeferred<AOutpostArena>(
+		AOutpostArena::StaticClass(),
+		FTransform::Identity,
+		nullptr,
+		nullptr,
+		ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+	if (Arena)
+	{
+		Arena->SetUseGraybox(bGraybox);
+		Arena->FinishSpawning(FTransform::Identity);
+	}
+
+	if (HasAuthority())
+	{
+		if (bGraybox)
+		{
+			const int32 GateBoxes = AOutpostGate::SpawnAllGates(GetWorld());
+			const int32 StaticBoxes = Arena ? Arena->GetBuiltBoxCount() : 0;
+			UE_LOG(LogTemp, Display, TEXT("outpost: graybox total built boxes = %d (%d static + %d gate)"),
+				StaticBoxes + GateBoxes, StaticBoxes, GateBoxes);
+		}
+		else
+		{
+			AOutpostGate::DestroyAllGates(GetWorld());
+		}
+	}
 }
 
 AOutpostGameMode::AOutpostGameMode()
@@ -31,13 +183,123 @@ AOutpostGameMode::AOutpostGameMode()
 	HUDClass = AOutpostHUD::StaticClass();
 }
 
+void AOutpostGameMode::InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage)
+{
+	Super::InitGame(MapName, Options, ErrorMessage);
+	LastRoomCVar = OutpostGraybox::GetRoomCVar();
+	bUseGraybox = OutpostGraybox::ResolveUseGraybox(Options);
+}
+
+void AOutpostGameMode::InitGameState()
+{
+	Super::InitGameState();
+	if (AOutpostGameState* State = GetGameState<AOutpostGameState>())
+	{
+		State->SetUseGraybox(bUseGraybox);
+	}
+}
+
+void AOutpostGameMode::SetRoomMode(bool bInUseGraybox)
+{
+	bUseGraybox = bInUseGraybox;
+	if (AOutpostGameState* State = GetGameState<AOutpostGameState>())
+	{
+		State->SetUseGraybox(bUseGraybox);
+	}
+	for (AOutpostEnemy* Enemy : Pool)
+	{
+		if (Enemy)
+		{
+			Enemy->Destroy();
+		}
+	}
+	Pool.Reset();
+	bGrayboxEnemiesSpawned = false;
+	GrayboxPlayerSlot = 0;
+	NextGrayboxEnemyMarker = 0;
+	SpawnTimer = 1.f;
+
+	for (TActorIterator<APlayerController> It(GetWorld()); It; ++It)
+	{
+		APlayerController* PC = *It;
+		if (APawn* Pawn = PC ? PC->GetPawn() : nullptr)
+		{
+			const FTransform Target = bUseGraybox
+				? GrayboxSpawnTransform(GrayboxPlayerSlot++)
+				: FTransform(FRotator::ZeroRotator, FVector(0.f, 0.f, 110.f));
+			Pawn->TeleportTo(Target.GetLocation(), Target.GetRotation().Rotator(), false, true);
+			PC->ClientSetRotation(Target.GetRotation().Rotator(), true);
+			PC->SetControlRotation(Target.GetRotation().Rotator());
+		}
+	}
+	UE_LOG(LogTemp, Display, TEXT("outpost: switched room to %s"), bUseGraybox ? TEXT("graybox") : TEXT("range"));
+}
+
+bool AOutpostGameMode::SetActiveSpawnPoint(const FString& Query)
+{
+	const UOutpostGrayboxData& Data = UOutpostGrayboxData::Get(this);
+	const FOutpostGrayboxMarker* Found = Data.FindPlayerSpawn(Query);
+	if (!Found)
+	{
+		return false;
+	}
+	const TArray<FOutpostGrayboxMarker>& Spawns = Data.PlayerSpawns();
+	ActivePlayerSpawnIndex = static_cast<int32>(Found - Spawns.GetData());
+	GrayboxPlayerSlot = 0;
+	if (bUseGraybox)
+	{
+		for (TActorIterator<APlayerController> It(GetWorld()); It; ++It)
+		{
+			APlayerController* PC = *It;
+			if (APawn* Pawn = PC ? PC->GetPawn() : nullptr)
+			{
+				const FTransform Target = GrayboxSpawnTransform(GrayboxPlayerSlot++);
+				Pawn->TeleportTo(Target.GetLocation(), Target.GetRotation().Rotator(), false, true);
+				PC->SetControlRotation(Target.GetRotation().Rotator());
+			}
+		}
+	}
+	UE_LOG(LogTemp, Display, TEXT("outpost.Spawn: selected [%d] %s"), ActivePlayerSpawnIndex, *Found->Name);
+	return true;
+}
+
+FTransform AOutpostGameMode::GrayboxSpawnTransform(int32 Slot) const
+{
+	const UOutpostGrayboxData& Data = UOutpostGrayboxData::Get(this);
+	const TArray<FOutpostGrayboxMarker>& Spawns = Data.PlayerSpawns();
+	const FOutpostGrayboxMarker* Marker = Spawns.IsValidIndex(ActivePlayerSpawnIndex)
+		? &Spawns[ActivePlayerSpawnIndex]
+		: Data.FindDefaultPlayerSpawn();
+	if (!Marker)
+	{
+		return FTransform(FRotator::ZeroRotator, FVector(0.f, 0.f, 110.f));
+	}
+
+	const FRotator Rot(0.f, Marker->bHasYaw ? Marker->Yaw : 0.f, 0.f);
+	FVector Loc = Marker->Pos + FVector(0.f, 0.f, 95.f);
+	const int32 OffsetSlot = Slot % 5;
+	if (OffsetSlot > 0)
+	{
+		const int32 Step = (OffsetSlot + 1) / 2;
+		const float Side = (OffsetSlot % 2 == 1) ? 1.f : -1.f;
+		Loc += FRotationMatrix(Rot).GetUnitAxis(EAxis::Y) * (Side * Step * 110.f);
+	}
+	return FTransform(Rot, Loc);
+}
+
 void AOutpostGameMode::RestartPlayer(AController* Player)
 {
-	if (Player)
+	if (!Player)
 	{
-		const float Angle = FMath::FRandRange(0.f, 360.f);
-		RestartPlayerAtTransform(Player, FTransform(FRotator(0, Angle, 0), FRotator(0, Angle, 0).Vector() * 300.f + FVector(0, 0, 110)));
+		return;
 	}
+	if (bUseGraybox && UOutpostGrayboxData::Get(this).IsLoaded())
+	{
+		RestartPlayerAtTransform(Player, GrayboxSpawnTransform(GrayboxPlayerSlot++));
+		return;
+	}
+	const float Angle = FMath::FRandRange(0.f, 360.f);
+	RestartPlayerAtTransform(Player, FTransform(FRotator(0, Angle, 0), FRotator(0, Angle, 0).Vector() * 300.f + FVector(0, 0, 110)));
 }
 
 FVector AOutpostGameMode::SpawnPoint() const
@@ -66,6 +328,17 @@ void AOutpostGameMode::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 
+	const FString CurrentRoomCVar = OutpostGraybox::GetRoomCVar();
+	if (CurrentRoomCVar != LastRoomCVar)
+	{
+		LastRoomCVar = CurrentRoomCVar;
+		bool bRequestedGraybox = bUseGraybox;
+		if (OutpostGraybox::ParseRoomArg(CurrentRoomCVar, bRequestedGraybox) && bRequestedGraybox != bUseGraybox)
+		{
+			SetRoomMode(bRequestedGraybox);
+		}
+	}
+
 	WorstTick = FMath::Max(WorstTick, DeltaSeconds);
 	ReportTimer += DeltaSeconds;
 	if (ReportTimer > 10.f)
@@ -87,6 +360,15 @@ void AOutpostGameMode::Tick(float DeltaSeconds)
 
 	if (GetNumPlayers() == 0)
 	{
+		return;
+	}
+	if (CVarEnemies.GetValueOnGameThread() < 0)
+	{
+		return;
+	}
+	if (bUseGraybox)
+	{
+		TickGrayboxEnemies(DeltaSeconds);
 		return;
 	}
 	const FOutpostWaveDef& Wave = UOutpostData::Get(this).Wave();
@@ -122,6 +404,112 @@ void AOutpostGameMode::Tick(float DeltaSeconds)
 	Spawned++;
 	const bool bOld = Wave.OldEvery > 0 && Spawned % Wave.OldEvery == 0 && UOutpostData::Get(this).Enemies().Num() > 1;
 	Free->Activate(bOld ? 1 : 0, SpawnPoint());
+}
+
+int32 AOutpostGameMode::ResolveEnemyDefIndex(const FString& MarkerName) const
+{
+	const TArray<FOutpostEnemyDef>& Defs = UOutpostData::Get(this).Enemies();
+	for (int32 i = 0; i < Defs.Num(); ++i)
+	{
+		if (Defs[i].Id.Equals(MarkerName, ESearchCase::IgnoreCase))
+		{
+			return i;
+		}
+	}
+	// Fallback until Auftrag 4 defines spitter, shepherd and porter in enemies.json.
+	return Defs.Num() > 1 && !MarkerName.Equals(TEXT("runner"), ESearchCase::IgnoreCase) ? 1 : 0;
+}
+
+AOutpostEnemy* AOutpostGameMode::AcquirePooledEnemy()
+{
+	for (AOutpostEnemy* Enemy : Pool)
+	{
+		if (Enemy && Enemy->IsReusable())
+		{
+			return Enemy;
+		}
+	}
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AOutpostEnemy* SpawnedEnemy = GetWorld()->SpawnActor<AOutpostEnemy>(FVector(0, 0, -5000), FRotator::ZeroRotator, Params);
+	if (SpawnedEnemy)
+	{
+		Pool.Add(SpawnedEnemy);
+	}
+	return SpawnedEnemy;
+}
+
+void AOutpostGameMode::ActivateEnemyAtMarker(AOutpostEnemy* Enemy, const FOutpostGrayboxMarker& Marker)
+{
+	if (!Enemy)
+	{
+		return;
+	}
+	const int32 DefIndex = ResolveEnemyDefIndex(Marker.Name);
+	Enemy->Activate(DefIndex, Marker.Pos);
+	// Guard against markers slightly intersecting cover boxes until graybox.json is adjusted.
+	FVector SafeLocation = Enemy->GetActorLocation();
+	if (GetWorld()->FindTeleportSpot(Enemy, SafeLocation, Enemy->GetActorRotation()))
+	{
+		Enemy->SetActorLocation(SafeLocation, false, nullptr, ETeleportType::TeleportPhysics);
+	}
+}
+
+void AOutpostGameMode::TickGrayboxEnemies(float DeltaSeconds)
+{
+	const UOutpostGrayboxData& Data = UOutpostGrayboxData::Get(this);
+	const TArray<FOutpostGrayboxMarker>& EnemySpawns = Data.EnemySpawns();
+	if (!Data.IsLoaded() || EnemySpawns.IsEmpty())
+	{
+		return;
+	}
+
+	const int32 OverrideWanted = CVarEnemies.GetValueOnGameThread();
+	if (OverrideWanted == 0)
+	{
+		if (bGrayboxEnemiesSpawned)
+		{
+			return;
+		}
+		bGrayboxEnemiesSpawned = true;
+		int32 FallbackCount = 0;
+		const TArray<FOutpostEnemyDef>& Defs = UOutpostData::Get(this).Enemies();
+		for (const FOutpostGrayboxMarker& Marker : EnemySpawns)
+		{
+			const bool bExact = Defs.ContainsByPredicate([&Marker](const FOutpostEnemyDef& D)
+			{
+				return D.Id.Equals(Marker.Name, ESearchCase::IgnoreCase);
+			});
+			if (!bExact)
+			{
+				FallbackCount++;
+			}
+			ActivateEnemyAtMarker(AcquirePooledEnemy(), Marker);
+		}
+		UE_LOG(LogTemp, Display, TEXT("outpost: spawned %d graybox enemies (%d using fallback enemy def)"),
+			EnemySpawns.Num(), FallbackCount);
+		return;
+	}
+
+	SpawnTimer -= DeltaSeconds;
+	if (SpawnTimer > 0.f)
+	{
+		return;
+	}
+	int32 Alive = 0;
+	for (AOutpostEnemy* Enemy : Pool)
+	{
+		Alive += Enemy && Enemy->IsAlive();
+	}
+	if (Alive >= OverrideWanted)
+	{
+		return;
+	}
+	const FOutpostWaveDef& Wave = UOutpostData::Get(this).Wave();
+	SpawnTimer = Alive < OverrideWanted / 2 ? 0.15f : Wave.RespawnSeconds;
+	const FOutpostGrayboxMarker& Marker = EnemySpawns[NextGrayboxEnemyMarker % EnemySpawns.Num()];
+	NextGrayboxEnemyMarker++;
+	ActivateEnemyAtMarker(AcquirePooledEnemy(), Marker);
 }
 
 void AOutpostHUD::DrawHUD()

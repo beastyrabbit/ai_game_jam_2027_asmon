@@ -16,7 +16,14 @@ public:
 	/** Half the length of a side in cm. */
 	static constexpr float HalfSize = 3200.f;
 
+	void SetUseGraybox(bool bInUseGraybox) { bUseGraybox = bInUseGraybox; }
+	bool IsUsingGraybox() const { return bUseGraybox; }
+	int32 GetBuiltBoxCount() const { return BuiltBoxCount; }
+
 private:
 	virtual void BeginPlay() override;
 	void Block(const FVector& Location, const FVector& Size, const FLinearColor& Color, const FRotator& Rotation = FRotator::ZeroRotator);
+
+	bool bUseGraybox = true;
+	int32 BuiltBoxCount = 0;
 };
