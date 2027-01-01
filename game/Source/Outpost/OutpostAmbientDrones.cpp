@@ -50,7 +50,7 @@ namespace
 			FName(TEXT("D03_Lamplighter")),
 			FName(TEXT("D04_PennyPost")),
 			FName(TEXT("D12_Watchbill")),
-			FName(TEXT("D14_Towline"))
+			FName(TEXT("D15_Towline"))
 		};
 		return Ids;
 	}
@@ -60,7 +60,7 @@ namespace
 		static const TArray<FName> Ids = {
 			FName(TEXT("D09_Longhand")),
 			FName(TEXT("D10_Skim")),
-			FName(TEXT("D14_Towline")),
+			FName(TEXT("D15_Towline")),
 			FName(TEXT("D24_TwelveRotor"))
 		};
 		return Ids;
