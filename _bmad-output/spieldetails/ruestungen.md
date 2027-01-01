@@ -30,6 +30,17 @@ Stand 2027-01-01. Kennzeichnung wie im [Game-Design](game-design.md). Ausarbeitu
 - Leicht, mittel und schwer müssen am Umriss erkennbar sein, weil die Rüstung die Unterklasse bestimmt.
 - Der Trupp wird aus denselben Teilen gebaut. Seine Startrüstungen können damit später auch Spieler tragen.
 
+## Umsetzung in Unreal
+
+Empfehlung aus der Recherche zu Unreal 5.9, noch nicht gemessen.
+
+- **Zuerst:** Grundkörper und Teile folgen gemeinsam einer Hauptfigur ([Leader Pose](https://dev.epicgames.com/documentation/unreal-engine/working-with-modular-characters-in-unreal-engine)).
+- **Für viele sichtbare Spieler:** Die Teile einer Kombination werden einmal zu einem Modell zusammengefügt und zwischengespeichert. Das wird gegen Mutable gemessen, das Paket von Epic für wandelbare Figuren.
+- Über das Netz gehen nur die Nummern der angelegten Teile.
+- Ein vollständiges Skelett mit identischer Ruhehaltung für alles. Übergänge mit gleichen Konturen und Gewichten in jeder Detailstufe.
+- Gemeinsame Materialien. Kein eigener Bildersatz je Spieler.
+- Gesicht als eigenes Teil, unter geschlossenem Helm ausgeblendet. Ein MetaHuman-Kopf auf unserem Körper ist möglich, wird aber zuerst nur an Garrity getestet.
+
 ## Prüfung
 
 Alle Teile werden automatisch in gemischten Kombinationen getestet: stehen, rennen, ausweichen, zielen, hocken. Gesucht werden Lücken an den Übergängen und Teile, die sich durchdringen.

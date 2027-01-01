@@ -70,6 +70,8 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | --- | --- | --- |
 | 3D: Grundkörper und Spares Startrüstung in fünf Teilen | erste Fassung von Spare | nach Spucker A4 |
 | 3D: zweites Rüstungsset als Beweis für den Wechsel, danach acht weitere | Grundkörper, Entwürfe | danach |
+| Rüstungen in Unreal anziehen und wechseln | Grundkörper und erstes Set, Regeln in `spieldetails/ruestungen.md` | wartet auf 3D-Modelle, danach Neon |
+| MetaHuman-Kopf testen, zuerst Garrity | Bau-PC frei, Lizenz geklärt | wartet |
 | Bewegungen für Spare und NPCs | Generator in Unreal 5.9 (NVIDIA Kimodo, experimentell). Zugang bei Hugging Face zu Meta-Llama-3-8B-Instruct, Bau-PC frei | Lizenz laut Recherche in Ordnung, 12 GB Grafikspeicher reichen voraussichtlich. Wartet auf den Zugang durch den User und auf den Bau-PC. Waffengriff, Nachladen, Treffer und Sterben entstehen in Control Rig |
 | Läufer in Unreal importieren | Unreal ist gebaut, Hinweise in `modelle/stand.md` | wartet auf Unreal |
 | 3D: Spare und Trupp | Einzelansichten nach `trupp-06.png` | danach, Ansichten macht der 3D-Thread |
