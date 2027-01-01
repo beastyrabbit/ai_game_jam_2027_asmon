@@ -1,5 +1,6 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "JsonObjectConverter.h"
@@ -9,6 +10,7 @@
 #include "OutpostAttack.h"
 #include "OutpostCharacter.h"
 #include "OutpostData.h"
+#include "OutpostInputRouter.h"
 #include "OutpostInventory.h"
 #include "OutpostItems.h"
 #include "OutpostSettings.h"
@@ -757,6 +759,117 @@ bool FOutpostSpreadMatchesAccepted7f5a804Test::RunTest(const FString&)
 		}
 	}
 
+	WorldWrapper.DestroyTestWorld(false);
+	WorldWrapper.ForwardErrorMessages(this);
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostWeaponRealWorldTicksFullMagAndReloadViaInputTest,
+	"Outpost.Weapons.RealWorldTicksFullMagAndReloadViaInput",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostWeaponRealWorldTicksFullMagAndReloadViaInputTest::RunTest(const FString&)
+{
+	FTestConsoleVariable RoomCVar(TEXT("outpost.Room"));
+	RoomCVar.Set(TEXT("graybox"));
+	FTestConsoleVariable EnemiesCVar(TEXT("outpost.Enemies"));
+	EnemiesCVar.Set(TEXT("-1"));
+
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create real game world for weapon input test"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		WorldWrapper.ForwardErrorMessages(this);
+		return false;
+	}
+	if (!TestTrue(TEXT("BeginPlay in weapon input test world"), WorldWrapper.BeginPlayInTestWorld()))
+	{
+		WorldWrapper.ForwardErrorMessages(this);
+		return false;
+	}
+	WorldWrapper.TickTestWorld(0.05f);
+
+	UWorld* World = WorldWrapper.GetTestWorld();
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	APlayerController* PC = World->SpawnActor<APlayerController>(FVector::ZeroVector, FRotator::ZeroRotator, Params);
+	AOutpostPlayerState* PS = World->SpawnActor<AOutpostPlayerState>(FVector::ZeroVector, FRotator::ZeroRotator, Params);
+	AOutpostCharacter* Char = World->SpawnActor<AOutpostCharacter>(FVector(0.f, 0.f, 200.f), FRotator::ZeroRotator, Params);
+	UOutpostInputRouter* Router = UOutpostInputRouter::Get(World);
+	if (!TestNotNull(TEXT("PC spawned"), PC)
+		|| !TestNotNull(TEXT("PS spawned"), PS)
+		|| !TestNotNull(TEXT("Char spawned"), Char)
+		|| !TestNotNull(TEXT("InputRouter available"), Router))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+
+	ULocalPlayer* LocalPlayer = NewObject<ULocalPlayer>(World->GetGameInstance());
+	PC->PlayerState = PS;
+	PC->SetPlayer(LocalPlayer);
+	PC->SetControlRotation(FRotator::ZeroRotator);
+	PC->ResetIgnoreInputFlags();
+	PC->Possess(Char);
+	TestTrue(TEXT("Possessed weapon character is locally controlled"), Char->IsLocallyControlled());
+
+	UOutpostInventoryComponent* Inv = PS->GetInventory();
+	if (!TestNotNull(TEXT("Inventory attached to PlayerState"), Inv))
+	{
+		LocalPlayer->PlayerController = nullptr;
+		PC->Player = nullptr;
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	Inv->InitializeLoadout(TEXT("weapon_input_tick_tester"), false);
+	const int64 RifleId = Inv->ServerGrantQuestItem(FName(TEXT("karabiner")), 3, 0, true);
+	TestTrue(TEXT("Karabiner granted and equipped"), RifleId > 0);
+	Char->SyncAmmoWithInventory();
+
+	const int32 StartMag = Char->GetMagazine();
+	const int32 StartReserve = Char->GetReserve();
+	TestEqual(TEXT("Karabiner starts with full 30-round magazine"), StartMag, 30);
+	TestEqual(TEXT("Karabiner starts with 240 reserve rounds in graybox"), StartReserve, 240);
+
+	// 1. Hold real LeftMouseButton via OutpostInputRouter and tick real world frames until full magazine empties and auto-reload starts!
+	Router->ResetAllGameplayInputs();
+	FOutpostInputRouterCore& InputCore = Router->GetCore();
+	InputCore.HandleKeyDown(EKeys::LeftMouseButton);
+
+	bool bSawReloadStart = false;
+	for (int32 Tick = 0; Tick < 100; ++Tick) // up to 5.0 s (> 2.9 s full 30-round mag)
+	{
+		WorldWrapper.TickTestWorld(0.05f);
+		if (Char->IsReloading())
+		{
+			bSawReloadStart = true;
+			break;
+		}
+	}
+	InputCore.HandleKeyUp(EKeys::LeftMouseButton);
+	TestTrue(TEXT("Holding LMB emptied full magazine and triggered reload"), bSawReloadStart);
+	TestEqual(TEXT("Magazine reached 0 when reload started"), Char->GetMagazine(), 0);
+
+	// 2. Continue real world ticks through the full reload duration -> magazine refilled & reserve reduced by exact 30!
+	for (int32 Tick = 0; Tick < 80 && Char->IsReloading(); ++Tick) // up to 4.0 s (> 2.2 s reload)
+	{
+		WorldWrapper.TickTestWorld(0.05f);
+	}
+	TestFalse(TEXT("Reload completed cleanly via real world ticks"), Char->IsReloading());
+	TestEqual(TEXT("Magazine refilled to 30 after reload"), Char->GetMagazine(), StartMag);
+	TestEqual(TEXT("Reserve reduced by exact 30 after reload"), Char->GetReserve(), StartReserve - StartMag);
+
+	// 3. B2 persistence check: updated ammo is persisted on the weapon InstanceId inside inventory!
+	int32 PersistedMag = -999;
+	int32 PersistedRes = -999;
+	TestTrue(TEXT("Weapon ammo persisted by InstanceId in inventory"), Inv->GetItemAmmo(RifleId, PersistedMag, PersistedRes));
+	TestEqual(TEXT("Persisted magazine == 30"), PersistedMag, StartMag);
+	TestEqual(TEXT("Persisted reserve == 210"), PersistedRes, StartReserve - StartMag);
+
+	Router->ResetAllGameplayInputs();
+	PC->UnPossess();
+	LocalPlayer->PlayerController = nullptr;
+	PC->Player = nullptr;
 	WorldWrapper.DestroyTestWorld(false);
 	WorldWrapper.ForwardErrorMessages(this);
 	return !HasAnyErrors();
