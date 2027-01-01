@@ -57,7 +57,10 @@ def check(path, expected):
             == 3 * expected["triangles"][level]
         )
         rgba = child(child(o, b"LayerElementColor"), b"Colors").props[0]
-        if len(lods) == 4:
+        if name.startswith("SM_A1_"):
+            assert min(rgba[::4]) == 0
+            assert max(rgba[::4]) <= (0.082 if "Krone" in name else 0)
+        elif len(lods) == 4:
             assert (
                 min(rgba[::4]) == 0 and max(rgba[::4]) > 0.94 and max(rgba[1::4]) == 1
             )
@@ -82,6 +85,8 @@ tex = bpy.data.images["T_Wetland.png"]
 assert tex.packed_file and tuple(tex.size) == (2048, 2048)
 out = src.parent / "export/plants"
 report = json.loads((docs / "models.json").read_text())
+report.update(json.loads((docs / "A1.json").read_text()))
+assert set(report) == {p.stem for p in out.rglob("*.fbx")}
 for path in out.rglob("*.fbx"):
     check(path, report[path.stem])
 for name, record in json.loads((out / "plants.json").read_text()).items():
@@ -147,3 +152,38 @@ for h in (1200, 1800, 2600):
                 break
     print("Paths", h, len(routes), routes[:5])
     assert bool(routes) == (h != 1200)
+
+# Check the physical extents, centres, placements and all four levels independently.
+tree = src / "Baumsturz.blend"
+assert os.fsencode(Path.home()) not in tree.read_bytes()
+bpy.ops.wm.open_mainfile(filepath=str(tree), load_ui=False)
+layout = json.loads((out / "A1/A1.json").read_text())
+assert len(layout) == 7 and sum(item["mesh"] == "SM_A1_Ast" for item in layout) == 4
+for item in layout:
+    name = item["mesh"]
+    x, y, z = item["cm"]
+    pos = Vector((x, -y, z))
+    assert any(
+        ob.name.startswith(name)
+        and (ob.location - pos).length < 0.001
+        and abs(ob.rotation_euler.z + radians(item["yaw"])) < 0.0001
+        for ob in bpy.context.scene.objects
+    )
+    for level in range(4):
+        key = name + "_LOD" + str(level)
+        actual = points[key]
+        saved = bpy.data.objects[key].data.vertices
+        assert (
+            max((Vector(a) - b.co).length for a, b in zip(actual, saved, strict=True))
+            < 0.002
+        )
+        if name.endswith("Krone"):
+            continue
+        axis = 1 if name.endswith("Teller") else 0
+        extent = {"SM_A1_Stamm": 1800, "SM_A1_Teller": 500, "SM_A1_Ast": 300}[name]
+        coord = [p[axis] for p in actual]
+        assert (
+            abs(max(coord) - extent / 2) < 0.002
+            and abs(min(coord) + extent / 2) < 0.002
+        )
+print("A1 OK")

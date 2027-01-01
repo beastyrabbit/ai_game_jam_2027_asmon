@@ -237,7 +237,34 @@ def singles():
         ob.hide_render = True
 
 
-if "study" in sys.argv:
+if "fall" in sys.argv:
+    for ob in scene.objects:
+        if ob.type == "LIGHT":
+            ob.hide_render = True
+    sun((0.6, 0.5, -0.65), 3.7, (1, 0.68, 0.49))
+    sun((0.22, -0.92, -0.27), 8.7, (1, 0.48, 0.145))
+    scene.world.color = (0.54, 0.48, 0.66)
+    scene.render.resolution_x = 1650
+    scene.render.resolution_y = 795
+    scene.cycles.samples = 6
+
+    bpy.ops.mesh.primitive_plane_add(size=14000, location=(0, 0, -1))
+    plane = bpy.context.object
+    ground = soil()
+    next(n for n in ground.node_tree.nodes if n.type == "VECT_MATH").inputs[
+        "Scale"
+    ].default_value = 54
+    ground.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.9
+    plane.data.materials.append(ground)
+    human(V((-814, -336, 0)))
+    for label, pos, target, width in [
+        ("A1-Baumsturz", (-822, -3650, 1980), (0, 0, 85), 2800),
+        ("A1-Bruch", (256, -850, 470), (0, 0, 126), 691),
+    ]:
+        camera(pos, target, width)
+        scene.render.filepath = str(docs / "bilder" / (label + ".png"))
+        bpy.ops.render.render(write_still=True)
+elif "study" in sys.argv:
     exec((src / "study.py").read_text())
 elif "land" in sys.argv:
     exec((src / "land.py").read_text())

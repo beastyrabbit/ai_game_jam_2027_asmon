@@ -98,3 +98,17 @@ Von 30 Bäumen und 50 Stauden stehen 6 Bäume und 10 Stauden im Quadrat. Der Res
 - Ried und UferRanke liegen zusätzlich als lose Bausteine mit drei Stufen vor. Sie verschwinden in der Ferne.
 
 Der Vordergrund zeigt jetzt dichten Bewuchs und Lichtspiegelungen im Wasser. Die Kronen wiederholen sich im Hintergrund deutlicher als in der Malvorlage. Stadt, toter Riesenbaum und Spielfigur fehlen in dieser Pflanzenprobe.
+
+## A1 · Baumsturz
+
+[Gesamtbild](bilder/A1-Baumsturz.webp) · [Bruchstelle](bilder/A1-Bruch.webp) · [Blender](../../art-source/plants/Baumsturz.blend) · [Platzierungen](../../art-source/export/plants/A1/A1.json)
+
+Der Stamm verläuft entlang X von −900 bis +900 cm. Sein eigener Drehpunkt sitzt mittig am Boden. Das dicke Ende hat rund 2 m Durchmesser mit unregelmäßiger Rinde. Die Krone liegt zerdrückt am dünnen Ende. Der abgerissene Wurzelteller ist 5 m breit. Vier lose Äste nutzen dasselbe 3 m lange Modell. Die Maße gelten für die einzelnen Teile. Der gesamte Aufbau braucht zusätzlich Platz für Teller, Krone und Äste.
+
+Die vier FBX in A1 nutzen M_Wetland und vier Stufen. Die Platzierungsliste enthält sieben Einträge in Unreal-Zentimetern mit Drehung um Z in Grad. Den Stamm als bewegliches Einzelteil anlegen. Der Teller, die vier Äste und die Krone sind unabhängig. Die Krone hat keine Kollision. Der Kontakt zum Schubschild und die Bewegung müssen noch in Unreal eingerichtet und geprüft werden.
+
+Erzeugen und beide Ansichten berechnen, nach dem Erzeugen des gemeinsamen Farbbilds und vor der Prüfung mit check.py.
+
+```sh
+nice -n 15 flock /tmp/jam-blender-render.lock blender -b --factory-startup -t 5 --python-exit-code 1 -P art-source/plants/plants.py -- fall render evening
+```

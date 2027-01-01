@@ -37,12 +37,22 @@ Dateigrößen in Byte. Die Teilgröße pro Zeile zählt jeden benötigten Bauste
 | 24 | Lochstein | 6 | 1 | 35708 | 22460 | – | 1812 / 768 / 360 / 192 |
 | 25 | Schieferbruch | 8 | 1 | 33644 | 22108 | – | 1552 / 848 / 256 / 160 |
 
+## Baumsturz A1
+
+| Modell | Anzahl | Byte je Datei | Dreiecke |
+|---|---:|---:|---|
+| SM_A1_Stamm | 1 | 509932 | 12384 / 2010 / 534 / 266 |
+| SM_A1_Teller | 1 | 283452 | 5764 / 2344 / 610 / 206 |
+| SM_A1_Krone | 1 | 128076 | 2112 / 686 / 220 / 152 |
+| SM_A1_Ast | 4 | 117660 | 2136 / 412 / 146 / 76 |
+
 ## Gesamter Export
 
 - Teile 1949688 Byte
 - Fernformen 727468 Byte
 - Fertigmodelle 8129720 Byte
+- Baumsturz mit Platzierungen 1039679 Byte
 - Farbe und Relief 6389384 Byte
 - Bauanleitungen 285109 Byte
 
-Zusammen 17481369 Byte vor dem Unreal-Import. Der Ausbau auf 240 Einträge bei unveränderter Bibliothek und gleichem mittlerem JSON-Verbrauch ergäbe rechnerisch 19.33 MB. Neue Teile, zusätzliche Familien und weitere Fertigmodelle kommen hinzu. Diese Hochrechnung misst weder die Größe des Spiels noch die Bildrate.
+Zusammen 18521048 Byte vor dem Unreal-Import. Der Ausbau auf 240 Einträge bei unveränderter Bibliothek und gleichem mittlerem JSON-Verbrauch ergäbe rechnerisch 20.37 MB. Neue Teile, zusätzliche Familien und weitere Fertigmodelle kommen hinzu. Diese Hochrechnung misst weder die Größe des Spiels noch die Bildrate.

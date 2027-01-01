@@ -31,12 +31,25 @@ for name, r in sorted(data.items(), key=lambda x: x[1]["number"]):
     rows.append(
         f"| {r['number']:02d} | {name[3:]} | {len(r['parts'])} | {len(ids)} | {total} | {stats[r['far']]['bytes']} | {stats.get(name, {}).get('bytes', '–')} | {tr} |"
     )
+rows += [
+    "",
+    "## Baumsturz A1",
+    "",
+    "| Modell | Anzahl | Byte je Datei | Dreiecke |",
+    "|---|---:|---:|---|",
+]
+for name, entry in read(docs / "A1.json").items():
+    tr = " / ".join(map(str, entry["triangles"]))
+    rows.append(
+        f"| {name} | {4 if name.endswith('Ast') else 1} | {entry['bytes']} | {tr} |"
+    )
 sizes = {
     k: sum(f.stat().st_size for f in out.glob(p))
     for k, p in [
         ("Teile", "parts/*.fbx"),
         ("Fernformen", "far/*.fbx"),
         ("Fertigmodelle", "*.fbx"),
+        ("Baumsturz mit Platzierungen", "A1/*"),
         ("Farbe und Relief", "*.png"),
         ("Bauanleitungen", "plants.json"),
     ]

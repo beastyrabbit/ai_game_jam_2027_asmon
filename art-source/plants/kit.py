@@ -580,6 +580,14 @@ def run():
         for obj in scene.objects:
             if obj.name.startswith("UCX_" + anchor.name + "_"):
                 obj.location = anchor.location
+    save_scene("Pflanzen.blend", (0, 7200, 300), 18000)
+    if "render" in sys.argv:
+        exec(
+            (src / "render.py").read_text(), dict(globals(), models=models, specs=specs)
+        )
+
+
+def save_scene(filename, center, distance):
     bpy.ops.object.select_all(action="DESELECT")
     for screen in bpy.data.screens:
         for area in screen.areas:
@@ -589,17 +597,16 @@ def run():
                     space.params.directory = b"//"
                 if space.type == "VIEW_3D":
                     space.clip_end = 90000
-                    space.region_3d.view_distance = 18000
-                    space.region_3d.view_location = (0, 7200, 300)
+                    space.region_3d.view_distance = distance
+                    space.region_3d.view_location = center
                     space.shading.color_type = "TEXTURE"
     bpy.ops.wm.save_as_mainfile(
-        filepath=str(src / "Pflanzen.blend"), compress=False, relative_remap=False
+        filepath=str(src / filename), compress=False, relative_remap=False
     )
-    if "render" in sys.argv:
-        exec(
-            (src / "render.py").read_text(), dict(globals(), models=models, specs=specs)
-        )
 
 
 report = {}
-run()
+if "fall" in sys.argv:
+    exec((src / "fall.py").read_text())
+else:
+    run()

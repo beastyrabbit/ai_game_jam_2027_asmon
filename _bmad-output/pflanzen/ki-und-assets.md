@@ -20,3 +20,7 @@ Codex entwarf die feinere Geometrie, bereitete die Bilddaten mit Python und Imag
 ## Bodenschicht und Sumpfprobe
 
 Codex und Blender erzeugten Rosette, Kriechwurzel, Funkenmoos, Schieferbruch, Ried und Uferranke sowie Gelände, Himmel, Nebel, Wasser und Dachkante. Der Schlamm verwendet das oben genannte Waldbodenfoto mit höhenabhängiger Färbung und Nässe. Das Vergleichsblatt enthält die interne Vorlage [17 Sumpfland](../concept-art-welt/17-sumpfland.webp). Keine weiteren externen Quellen.
+
+## Baumsturz A1
+
+Codex und Blender erstellten den Baumsturz nach der internen Teileliste ohne zusätzliche Bildvorlage. Krone, Stammgelenke, Rinde und Boden verwenden den Pflanzenbaukasten und die bereits genannten Fotos. Keine weiteren Fremdassets.

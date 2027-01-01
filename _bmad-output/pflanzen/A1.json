@@ -1,0 +1,46 @@
+{
+ "SM_A1_Stamm": {
+  "triangles": [
+   12384,
+   2010,
+   534,
+   266
+  ],
+  "bytes": 509932,
+  "collision": 7,
+  "height_cm": 266
+ },
+ "SM_A1_Teller": {
+  "triangles": [
+   5764,
+   2344,
+   610,
+   206
+  ],
+  "bytes": 283452,
+  "collision": 1,
+  "height_cm": 478
+ },
+ "SM_A1_Krone": {
+  "triangles": [
+   2112,
+   686,
+   220,
+   152
+  ],
+  "bytes": 128076,
+  "collision": 0,
+  "height_cm": 103
+ },
+ "SM_A1_Ast": {
+  "triangles": [
+   2136,
+   412,
+   146,
+   76
+  ],
+  "bytes": 117660,
+  "collision": 3,
+  "height_cm": 80
+ }
+}
