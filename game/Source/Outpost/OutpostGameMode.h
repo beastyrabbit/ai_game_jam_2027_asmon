@@ -27,6 +27,7 @@ public:
 	EOutpostCourtyardState GetCourtyardState() const { return CourtyardState; }
 
 	void SetSceneSwitch(FName SwitchName, bool bVisible);
+	void ClearSceneSwitchesWithPrefix(const FString& Prefix);
 	const TArray<FOutpostSceneSwitchState>& GetSwitchOverrides() const { return SwitchOverrides; }
 
 	const FOutpostWorldEventsState& GetWorldEventsState() const { return WorldEvents; }

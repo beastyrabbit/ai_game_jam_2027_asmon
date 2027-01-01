@@ -11,6 +11,8 @@
 #include "Math/RandomStream.h"
 #include "Net/UnrealNetwork.h"
 #include "OutpostCharacter.h"
+#include "OutpostData.h"
+#include "OutpostGameMode.h"
 #include "OutpostHud.h"
 #include "OutpostQuest.h"
 #include "OutpostSave.h"
@@ -821,7 +823,7 @@ bool UOutpostInventoryComponent::SetItemAmmo(int64 InstanceId, int32 Magazine, i
 	Inst->SavedReserve = ClampedRes;
 	if (bScheduleSave && HasServerAuthority())
 	{
-		ScheduleDeferredSave();
+		MarkDirtyForSave();
 	}
 	return true;
 }
@@ -2220,6 +2222,48 @@ int64 UOutpostInventoryComponent::ServerGrantQuestItem(
 		Sight.PartInstanceId = AllocateInstanceId();
 		Sight.PartDefId = OptionalSightDefId;
 		Inst.Attachments.Add(Sight);
+	}
+
+	// Review a736475 Finding 3: initialize starting ammo directly from the granted weapon definition
+	// so SyncAmmoWithInventory() immediately receives the granted weapon's true magazine & reserve (e.g. Patience 75/600)
+	// regardless of unlock flag ordering.
+	if (Def->Category == EOutpostItemCategory::MainWeapon || Def->Category == EOutpostItemCategory::Sidearm)
+	{
+		const bool bIsSidearm = (Def->Category == EOutpostItemCategory::Sidearm);
+		const FName WeaponDefId = bIsSidearm
+			? FName(TEXT("service_pistol"))
+			: (Def->Id == FName(TEXT("karabiner")) ? FName(TEXT("assault_rifle")) : Def->Id);
+		const FString WeaponDefIdStr = WeaponDefId.ToString();
+
+		const FOutpostComputedStats GrantedStats = Db->ComputeItemStats(Inst);
+		int32 InitialMag = FMath::RoundToInt(GrantedStats.Get(TEXT("mag"), 0.f));
+		int32 DefReserve = -1;
+		const TArray<FOutpostWeaponDef>& WeaponDefs = UOutpostData::Get(this).Weapons();
+		for (const FOutpostWeaponDef& WDef : WeaponDefs)
+		{
+			if (WDef.Id.Equals(WeaponDefIdStr, ESearchCase::IgnoreCase))
+			{
+				if (InitialMag <= 0)
+				{
+					InitialMag = WDef.Magazine;
+				}
+				DefReserve = WDef.Reserve;
+				break;
+			}
+		}
+		if (InitialMag > 0)
+		{
+			int32 InitialReserve = DefReserve;
+			if (InitialReserve < 0 && !bIsSidearm)
+			{
+				if (const AOutpostGameState* GS = GetWorld() ? GetWorld()->GetGameState<AOutpostGameState>() : nullptr; GS && GS->IsUsingGraybox())
+				{
+					InitialReserve = InitialMag * 8;
+				}
+			}
+			Inst.SavedMagazine = InitialMag;
+			Inst.SavedReserve = InitialReserve;
+		}
 	}
 
 	if (TargetSlot != EOutpostEquipSlot::None)

@@ -791,6 +791,10 @@ bool FOutpostSoloMainMenuHaltsSimulationTest::RunTest(const FString&)
 		OutpostMenuRules::ShouldPauseSimulationInMenu(NM_Standalone, EOutpostMenuScreen::Closed, EOutpostSessionState::Idle, false, true));
 	TestTrue(TEXT("Standalone in MainMenu holds simulation"),
 		OutpostMenuRules::ShouldPauseSimulationInMenu(NM_Standalone, EOutpostMenuScreen::MainMenu, EOutpostSessionState::Idle, true, true));
+	TestTrue(TEXT("Standalone in ConnectionOverlay while SearchingServer holds simulation"),
+		OutpostMenuRules::ShouldPauseSimulationInMenu(NM_Standalone, EOutpostMenuScreen::ConnectionOverlay, EOutpostSessionState::SearchingServer, true, true));
+	TestFalse(TEXT("DedicatedServer NEVER pauses during ConnectionOverlay"),
+		OutpostMenuRules::ShouldPauseSimulationInMenu(NM_DedicatedServer, EOutpostMenuScreen::ConnectionOverlay, EOutpostSessionState::SearchingServer, true, true));
 	TestFalse(TEXT("Standalone in EscapeMenu does NOT pause (online rule)"),
 		OutpostMenuRules::ShouldPauseSimulationInMenu(NM_Standalone, EOutpostMenuScreen::EscapeMenu, EOutpostSessionState::PlayingOffline, true, true));
 	TestFalse(TEXT("Standalone Closed PlayingOffline does NOT pause"),

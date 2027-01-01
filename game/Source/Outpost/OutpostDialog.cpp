@@ -4,6 +4,7 @@
 #include "Dom/JsonValue.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "GameFramework/GameStateBase.h"
 #include "GameFramework/PlayerController.h"
 #include "GameplayTagsManager.h"
@@ -16,6 +17,7 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "OutpostAudio.h"
+#include "OutpostCharacter.h"
 #include "OutpostMenu.h"
 #include "OutpostQuest.h"
 #include "OutpostScene.h"
@@ -404,7 +406,6 @@ void UOutpostDialogData::Initialize(FSubsystemCollectionBase& Collection)
 
 void UOutpostDialogData::RegisterTagsAndLocalization()
 {
-	UGameplayTagsManager& TagManager = UGameplayTagsManager::Get();
 	TArray<FPolyglotTextData> PolyglotEntries;
 	PolyglotEntries.Reserve(DialogFile.Lines.Num());
 
@@ -412,7 +413,13 @@ void UOutpostDialogData::RegisterTagsAndLocalization()
 	{
 		if (!Line.Trigger.IsEmpty())
 		{
-			Line.TriggerTag = TagManager.AddNativeGameplayTag(FName(*Line.Trigger), TEXT("Outpost dialog trigger"));
+			// Review a736475 Finding 5: resolve pre-registered GameplayTags from DefaultGameplayTags.ini
+			// instead of calling AddNativeGameplayTag() late at subsystem initialization.
+			Line.TriggerTag = FGameplayTag::RequestGameplayTag(FName(*Line.Trigger), false);
+			if (!Line.TriggerTag.IsValid())
+			{
+				UE_LOG(LogTemp, Warning, TEXT("outpost.Dialog: GameplayTag '%s' not registered in Config/DefaultGameplayTags.ini"), *Line.Trigger);
+			}
 		}
 
 		FPolyglotTextData Entry(
@@ -653,6 +660,15 @@ int32 UOutpostDialogSubsystem::TriggerDialogForPlayer(const FString& PlayerKey, 
 	}
 
 	FPlayerDialogChannel& Channel = PlayerChannels.FindOrAdd(PlayerKey);
+	// Walkthrough fix: if a NEW distinct story/quest dialog trigger arrives while an older SafeConversation
+	// is still paused waiting on a choice or manual advance (e.g. player walked past H2-14), cleanly flush the old one
+	// so later story scenes like H9.RoofEnding can NEVER get stuck behind an earlier choice!
+	if ((Channel.bWaitingForChoice || Channel.bWaitingForManualAdvance)
+		&& Channel.bHasActiveLineDef
+		&& !Channel.ActiveLineDef.Trigger.Equals(First.Trigger, ESearchCase::IgnoreCase))
+	{
+		EndConversationCleanlyForPlayer(PlayerKey, FName(TEXT("superseded_by_new_dialog")));
+	}
 	const double Now = NowSeconds();
 	const double GlobalCalloutCooldown = static_cast<double>(Data->File().CalloutGlobalCooldownSeconds);
 	const double* LastFirstPtr = Channel.LastPlayedTimeByLine.Find(First.Id);
@@ -775,6 +791,7 @@ void UOutpostDialogSubsystem::AdvanceQueueForPlayer(const FString& PlayerKey, FP
 		Channel.bWaitingForChoice = false;
 		Channel.bWaitingAutoDelay = false;
 		Channel.AutoDelayRemainingSeconds = 0.f;
+		Channel.bHasConversationOrigin = false;
 		if (UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this))
 		{
 			QuestSys->BroadcastDialogLineForPlayer(PlayerKey, Channel.ActiveSubtitle);
@@ -844,6 +861,21 @@ void UOutpostDialogSubsystem::StartLineForPlayer(const FString& PlayerKey, FPlay
 	Channel.bWaitingAutoDelay = false;
 	Channel.AutoDelayRemainingSeconds = 0.f;
 	Channel.PostFinishHoldRemainingSeconds = 0.f;
+	if (Line.SceneMode == EOutpostDialogSceneMode::SafeConversation && !Channel.bHasConversationOrigin)
+	{
+		if (UWorld* World = GetWorld())
+		{
+			for (TActorIterator<AOutpostCharacter> It(World); It; ++It)
+			{
+				if (const AOutpostCharacter* Char = *It; Char && UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(Char).Equals(PlayerKey, ESearchCase::IgnoreCase))
+				{
+					Channel.ConversationOriginCm = Char->GetActorLocation();
+					Channel.bHasConversationOrigin = true;
+					break;
+				}
+			}
+		}
+	}
 
 	Channel.ActiveSubtitle.LineId = Line.Id;
 	Channel.ActiveSubtitle.Speaker = Line.Speaker;
@@ -1145,6 +1177,7 @@ void UOutpostDialogSubsystem::EndConversationCleanlyForPlayer(const FString& Pla
 		FinalChan->bWaitingAutoDelay = false;
 		FinalChan->ActiveSubtitle = FOutpostDialogActiveSubtitle();
 		FinalChan->bHasActiveLineDef = false;
+		FinalChan->bHasConversationOrigin = false;
 		if (UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this))
 		{
 			QuestSys->BroadcastDialogLineForPlayer(PlayerKey, FinalChan->ActiveSubtitle);
@@ -1168,6 +1201,17 @@ bool UOutpostDialogSubsystem::IsPlayerInSafeConversation(const FString& PlayerKe
 		&& !Channel->PendingQueue.IsEmpty()
 		&& Channel->PendingQueue[0].Line.SceneMode == EOutpostDialogSceneMode::SafeConversation;
 	return bHasActiveSafe || bInSafeBeat;
+}
+
+bool UOutpostDialogSubsystem::GetSafeConversationOrigin(const FString& PlayerKey, FVector& OutOriginCm) const
+{
+	if (const FPlayerDialogChannel* Channel = PlayerChannels.Find(PlayerKey);
+		Channel && Channel->bHasConversationOrigin && IsPlayerInSafeConversation(PlayerKey))
+	{
+		OutOriginCm = Channel->ConversationOriginCm;
+		return true;
+	}
+	return false;
 }
 
 void UOutpostDialogSubsystem::GetConversationSnapshotForPlayer(const FString& PlayerKey, FOutpostDialogConversationSnapshot& OutSnapshot) const

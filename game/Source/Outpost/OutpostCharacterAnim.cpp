@@ -266,6 +266,9 @@ namespace OutpostCharacterAnimRules
 		const float RightGroundZ = Snap.bFootGroundValid[1] ? Snap.FootGroundDeltaZ[1] : 0.f;
 		const float LowestGroundZ = FMath::Min(LeftGroundZ, RightGroundZ);
 
+		const float SafeStride = FMath::Clamp(Snap.StrideLengthCm, 60.f, 160.f);
+		const float StrideHalf = SafeStride * 0.25f;
+
 		if (bDowned)
 		{
 			PelvisZ = 19.f + LowestGroundZ;
@@ -315,14 +318,18 @@ namespace OutpostCharacterAnimRules
 			{
 				// Subtle standing breathing + gait vertical bounce (never stretches legs past max reach).
 				const float Bob = bMoving
-					? FMath::Abs(FMath::Sin(Snap.GaitCycle01 * UE_TWO_PI)) * (bRunning ? 4.5f : 2.6f)
+					? FMath::Abs(FMath::Sin(Snap.GaitCycle01 * UE_TWO_PI)) * (bRunning ? 3.5f : 2.2f)
 					: Breath * 0.65f;
-				PelvisZ = (bRunning ? 92.f : 95.5f) - Bob - Snap.LandDip01 * 11.f;
+				PelvisZ = (bRunning ? 85.f : 95.0f) - Bob - Snap.LandDip01 * 11.f;
 			}
 			// Drop pelvis on slopes/steps so the lower stance foot reaches ground without overextending.
 			PelvisZ += FMath::Min(0.f, LowestGroundZ);
-			// Clamp pelvis Z so both legs stay comfortably within 96% of total leg reach from ground.
-			const float MaxReachZ = LowestGroundZ + AnkleToSoleHeightCm + (LegUpperLengthCm + LegLowerLengthCm) * 0.94f;
+			// Finding 6: Account for full horizontal stride reach (StrideHalf + lateral stance offset) when clamping PelvisZ
+			// so planted sprint feet reach GroundZ with 0 cm gap across the entire stance phase [0.0..0.5]!
+			const float MaxLegTotal = (LegUpperLengthCm + LegLowerLengthCm) * 0.985f;
+			const float HorizFootReach = bMoving ? (StrideHalf + 11.f) : 16.f;
+			const float MaxVerticalLeg = FMath::Sqrt(FMath::Max(400.f, MaxLegTotal * MaxLegTotal - HorizFootReach * HorizFootReach));
+			const float MaxReachZ = LowestGroundZ + AnkleToSoleHeightCm + MaxVerticalLeg;
 			PelvisZ = FMath::Min(PelvisZ, MaxReachZ);
 
 			if (bMoving && !bAir)
@@ -365,10 +372,6 @@ namespace OutpostCharacterAnimRules
 		// 3. Legs & grounded Foot IK (no foot sliding, <= 2 cm ground error in all grounded stances)
 		const float HalfHipY = 12.0f;
 		const float StanceFootY = bCrouched ? 19.f : 17.f;
-		// Exact non-sliding stride geometry: during stance phase [0.0..0.5] the body advances 0.5 * StrideLengthCm,
-		// so sweeping the planted foot from +0.25*Stride to -0.25*Stride holds world-space foot drift at 0.0 cm!
-		const float SafeStride = FMath::Clamp(Snap.StrideLengthCm, 60.f, 180.f);
-		const float StrideHalf = SafeStride * 0.25f;
 
 		FVector MoveDir2D(Snap.ForwardSpeedCmS, Snap.RightSpeedCmS, 0.f);
 		if (!MoveDir2D.Normalize())
@@ -628,10 +631,11 @@ namespace OutpostCharacterAnimRules
 
 		// Final authoritative weapon transform attached rigidly to Weapon_R on hand_r (stand.md: "Nur hier das Gewehr fest anbringen").
 		Out.WeaponTransformCS = WeaponRLocalToHandR * Out.HandTransformCS[1];
-		Out.WeaponGripRCS = Out.WeaponTransformCS;
+		// True right-hand IK tracking error measured against the desired grip target (NOT against itself!).
+		Out.WeaponGripRCS = DesiredWeaponCS;
 		Out.WeaponForegripLCS = ForegripOnWeapon * Out.WeaponTransformCS;
 		Out.WeaponMagTargetCS = MagTargetOnWeapon * Out.WeaponTransformCS;
-		Out.RightHandToGripErrorCm = static_cast<float>(FVector::Dist(Out.WeaponTransformCS.GetLocation(), Out.WeaponGripRCS.GetLocation()));
+		Out.RightHandToGripErrorCm = static_cast<float>(FVector::Dist(Out.WeaponTransformCS.GetLocation(), DesiredWeaponCS.GetLocation()));
 
 		// Ensure the rifle foregrip is comfortably within the left arm's 47.72 cm envelope; if an extreme pitch pulls it near the edge,
 		// nudge the right-hand weapon slightly closer along AimFwd while keeping Weapon_R locked to hand_r!
@@ -655,13 +659,13 @@ namespace OutpostCharacterAnimRules
 				Out.HandPos[1]);
 			Out.HandTransformCS[1] = FTransform(DesiredHandRCS.GetRotation(), Out.HandPos[1], FVector::OneVector);
 			Out.WeaponTransformCS = WeaponRLocalToHandR * Out.HandTransformCS[1];
-			Out.WeaponGripRCS = Out.WeaponTransformCS;
+			Out.WeaponGripRCS = DesiredWeaponCS;
 			Out.WeaponForegripLCS = ForegripOnWeapon * Out.WeaponTransformCS;
 			Out.WeaponMagTargetCS = MagTargetOnWeapon * Out.WeaponTransformCS;
+			Out.RightHandToGripErrorCm = static_cast<float>(FVector::Dist(Out.WeaponTransformCS.GetLocation(), DesiredWeaponCS.GetLocation()));
 		}
 
 		// Step 2: Left hand IK — stand.md exact formula for Foregrip_L, cleanly released to magazine during reload!
-		FTransform LeftTargetOnWeapon = ForegripOnWeapon;
 		float ForegripWeight = 1.f;
 		FTransform DesiredLeftPalmTargetCS = Out.WeaponForegripLCS;
 
@@ -875,10 +879,29 @@ void FOutpostCharacterAnimInstanceProxy::Initialize(UAnimInstance* InAnimInstanc
 	ClipTime = 0.f;
 }
 
+void FOutpostCharacterAnimInstanceProxy::PreUpdate(UAnimInstance* InAnimInstance, float DeltaSeconds)
+{
+	FAnimInstanceProxy::PreUpdate(InAnimInstance, DeltaSeconds);
+	if (const UOutpostCharacterAnimInstance* CharAnim = Cast<UOutpostCharacterAnimInstance>(InAnimInstance))
+	{
+		Snapshot = CharAnim->GetLastSnapshot();
+		Clips = CharAnim->GetClipSlots();
+	}
+}
+
 void FOutpostCharacterAnimInstanceProxy::Update(float DeltaSeconds)
 {
 	FAnimInstanceProxy::Update(DeltaSeconds);
 	ClipTime += FMath::Max(0.f, DeltaSeconds);
+}
+
+void FOutpostCharacterAnimInstanceProxy::PostUpdate(UAnimInstance* InAnimInstance) const
+{
+	FAnimInstanceProxy::PostUpdate(InAnimInstance);
+	if (UOutpostCharacterAnimInstance* CharAnim = Cast<UOutpostCharacterAnimInstance>(InAnimInstance))
+	{
+		CharAnim->SyncResultsFromProxyOnGameThread(LastSolvedPose, WeaponRLocalToHandR);
+	}
 }
 
 void FOutpostCharacterAnimInstanceProxy::CacheReferenceSocketsFromSkeleton(const FCompactPose& RefPose)
@@ -996,14 +1019,16 @@ void FOutpostCharacterAnimInstanceProxy::ApplySolvedPoseToCompactPose(const FOut
 				continue;
 			}
 			const FVector OldKnee = CSPose.GetComponentSpaceTransform(KneeIdx).GetLocation();
-			const FVector OldFoot = CSPose.GetComponentSpaceTransform(FootIdx).GetLocation();
 
 			CharAnim_RotateBoneChainCS(CSPose, HipIdx, OldKnee, Solved.KneePos[Side]);
 
 			FTransform NewKneeCS = CSPose.GetComponentSpaceTransform(KneeIdx);
 			NewKneeCS.SetLocation(Solved.KneePos[Side]);
 			CSPose.SetComponentSpaceTransform(KneeIdx, NewKneeCS);
-			CharAnim_RotateBoneChainCS(CSPose, KneeIdx, OldFoot, Solved.FootPos[Side]);
+
+			// Finding 6: Re-read FootIdx AFTER HipIdx rotation & KneeIdx placement (never use stale pre-rotation OldFoot!).
+			const FVector CurrentFoot = CSPose.GetComponentSpaceTransform(FootIdx).GetLocation();
+			CharAnim_RotateBoneChainCS(CSPose, KneeIdx, CurrentFoot, Solved.FootPos[Side]);
 
 			FTransform NewFootCS = CSPose.GetComponentSpaceTransform(FootIdx);
 			NewFootCS.SetLocation(Solved.FootPos[Side]);
@@ -1028,14 +1053,16 @@ void FOutpostCharacterAnimInstanceProxy::ApplySolvedPoseToCompactPose(const FOut
 				continue;
 			}
 			const FVector OldElbow = CSPose.GetComponentSpaceTransform(LowerIdx).GetLocation();
-			const FVector OldHand = CSPose.GetComponentSpaceTransform(HandIdx).GetLocation();
 
 			CharAnim_RotateBoneChainCS(CSPose, UpperIdx, OldElbow, Solved.ElbowPos[Side]);
 
 			FTransform NewElbowCS = CSPose.GetComponentSpaceTransform(LowerIdx);
 			NewElbowCS.SetLocation(Solved.ElbowPos[Side]);
 			CSPose.SetComponentSpaceTransform(LowerIdx, NewElbowCS);
-			CharAnim_RotateBoneChainCS(CSPose, LowerIdx, OldHand, Solved.HandPos[Side]);
+
+			// Finding 6: Re-read HandIdx AFTER UpperIdx rotation & LowerIdx placement (never use stale pre-rotation OldHand!).
+			const FVector CurrentHand = CSPose.GetComponentSpaceTransform(HandIdx).GetLocation();
+			CharAnim_RotateBoneChainCS(CSPose, LowerIdx, CurrentHand, Solved.HandPos[Side]);
 
 			FTransform NewHandCS = CSPose.GetComponentSpaceTransform(HandIdx);
 			NewHandCS.SetLocation(Solved.HandPos[Side]);
@@ -1053,14 +1080,12 @@ void FOutpostCharacterAnimInstanceProxy::ApplySolvedPoseToCompactPose(const FOut
 
 FAnimInstanceProxy* UOutpostCharacterAnimInstance::CreateAnimInstanceProxy()
 {
-	CharProxy = new FOutpostCharacterAnimInstanceProxy(this);
-	return CharProxy;
+	return new FOutpostCharacterAnimInstanceProxy(this);
 }
 
 void UOutpostCharacterAnimInstance::DestroyAnimInstanceProxy(FAnimInstanceProxy* InProxy)
 {
 	delete InProxy;
-	CharProxy = nullptr;
 }
 
 void UOutpostCharacterAnimInstance::NativeInitializeAnimation()
@@ -1069,42 +1094,22 @@ void UOutpostCharacterAnimInstance::NativeInitializeAnimation()
 	GaitDistanceCm = 0.f;
 	StandUpTimer = 1.f;
 	bWasDowned = false;
-	if (CharProxy)
-	{
-		CharProxy->SetClipSlots(ClipSlots);
-	}
+	CachedWeaponRLocalOnGameThread = OutpostCharacterAnimRules::ComputeSocketLocalToBone(
+		OutpostCharacterAnimRules::GetSpareWeaponRRefCS(),
+		OutpostCharacterAnimRules::GetSpareRestHandRCS());
 }
 
 void UOutpostCharacterAnimInstance::ConfigureClips(const FOutpostCharacterClipSlots& InClips)
 {
 	ClipSlots = InClips;
-	if (CharProxy)
-	{
-		CharProxy->SetClipSlots(ClipSlots);
-	}
 }
 
 void UOutpostCharacterAnimInstance::PushManualSnapshot(const FOutpostCharacterAnimSnapshot& InSnapshot)
 {
 	bManualSnapshotMode = true;
 	LastSnapshot = InSnapshot;
-	if (CharProxy)
-	{
-		CharProxy->ApplySnapshot(LastSnapshot);
-	}
-}
-
-const FOutpostSolvedCharacterPose& UOutpostCharacterAnimInstance::GetLastSolvedPose() const
-{
-	static const FOutpostSolvedCharacterPose EmptyPose;
-	return CharProxy ? CharProxy->GetLastSolvedPose() : EmptyPose;
-}
-
-FTransform UOutpostCharacterAnimInstance::GetWeaponRLocalToHandR() const
-{
-	return CharProxy ? CharProxy->GetWeaponRLocalToHandR() : OutpostCharacterAnimRules::ComputeSocketLocalToBone(
-		OutpostCharacterAnimRules::GetSpareWeaponRRefCS(),
-		OutpostCharacterAnimRules::GetSpareRestHandRCS());
+	// Thread-safe access via UE 5.9 GetProxyOnGameThread (Finding 7).
+	GetProxyOnGameThread<FOutpostCharacterAnimInstanceProxy>().ApplySnapshot(LastSnapshot);
 }
 
 void UOutpostCharacterAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
@@ -1143,10 +1148,7 @@ void UOutpostCharacterAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	}
 
 	LastSnapshot = Snap;
-	if (CharProxy)
-	{
-		CharProxy->ApplySnapshot(LastSnapshot);
-	}
+	// Proxy receives LastSnapshot & ClipSlots safely during PreUpdate() on the game thread (Finding 7).
 }
 
 void UOutpostCharacterAnimInstance::BuildSnapshotFromCharacter(const AOutpostCharacter* Char, float DeltaSeconds, FOutpostCharacterAnimSnapshot& OutSnap)
@@ -1166,8 +1168,8 @@ void UOutpostCharacterAnimInstance::BuildSnapshotFromCharacter(const AOutpostCha
 	OutSnap.bHasWeapon = !Char->IsClimbing();
 	OutSnap.bUsingSidearm = (Char->GetWeaponIndex() == 1);
 	OutSnap.bAiming = Char->IsAiming();
-	OutSnap.bReloading = Char->IsReloading();
-	OutSnap.ReloadProgress01 = Char->ReloadShare();
+	OutSnap.bReloading = Char->IsReloadingForAnim();
+	OutSnap.ReloadProgress01 = Char->GetReloadShareForAnim();
 	OutSnap.ReloadInsertAt = Char->Weapon().ReloadInsertAt;
 	OutSnap.RecoilKick = Char->GetVisualRecoilKick();
 	OutSnap.CapsuleHalfHeightCm = Char->GetCapsuleComponent() ? Char->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() : 92.f;
@@ -1213,7 +1215,7 @@ void UOutpostCharacterAnimInstance::BuildSnapshotFromCharacter(const AOutpostCha
 	{
 		OutSnap.State = EOutpostCharacterLocomotionState::Climb;
 	}
-	else if (Char->IsDodging())
+	else if (Char->IsDodgingForAnim())
 	{
 		OutSnap.State = Char->IsSlidingForAnim() ? EOutpostCharacterLocomotionState::Slide : EOutpostCharacterLocomotionState::DodgeRoll;
 		OutSnap.RollProgress01 = Char->GetActiveRollProgress01();
@@ -1243,7 +1245,7 @@ void UOutpostCharacterAnimInstance::BuildSnapshotFromCharacter(const AOutpostCha
 		OutSnap.State = EOutpostCharacterLocomotionState::Idle;
 	}
 
-	OutSnap.StrideLengthCm = (OutSnap.State == EOutpostCharacterLocomotionState::Run) ? 168.f
+	OutSnap.StrideLengthCm = (OutSnap.State == EOutpostCharacterLocomotionState::Run) ? 152.f
 		: (OutSnap.State == EOutpostCharacterLocomotionState::CrouchWalk ? 94.f : 126.f);
 
 	if (OutSnap.GroundSpeedCmS > 12.f && !bInAir && !Char->IsClimbing())

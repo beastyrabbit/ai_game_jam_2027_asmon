@@ -15,6 +15,7 @@ class USceneComponent;
 class USkeletalMeshComponent;
 class USpringArmComponent;
 class UStaticMeshComponent;
+struct FOutpostBossDef;
 
 /** Resolved safe point for spawning the rescue drone or reloading after quitting while downed. */
 USTRUCT()
@@ -86,6 +87,13 @@ namespace OutpostRescueRules
 		const UWorld* World,
 		const FVector& WorldLocation,
 		FName FloorZone);
+
+	/**
+	 * Resolves a fixed, verified entrance location outside the given boss arena (independent of where the player died).
+	 * - porter:      (-2600, 0, FloorZ+96) on the raum5_porter courtyard entrance floor (outside 1600+240 cm arena)
+	 * - broodmother: (-4650, 1800, FloorZ+96) on the nest5_wandbild anteroom floor (outside 2000+240 cm arena)
+	 */
+	FVector ResolveFixedBossEntrance(const FOutpostBossDef& BossDef);
 
 	/** Resolves a walkable, obstacle-free stand-up point near BodyLocation (within 10 m if body is unreachable/overrun). */
 	bool ResolveSafeStandUpLocation(

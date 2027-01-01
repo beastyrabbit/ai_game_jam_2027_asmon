@@ -382,6 +382,11 @@ namespace OutpostMenuRules
 		{
 			return true;
 		}
+		if (Screen == EOutpostMenuScreen::ConnectionOverlay
+			&& SessionState == EOutpostSessionState::SearchingServer)
+		{
+			return true;
+		}
 		if (!bInitialCheckDone)
 		{
 			return ResolveDesiredScreenAfterWorldLoad(SessionState, bAutoOpenMainMenuAllowed) == EOutpostMenuScreen::MainMenu;

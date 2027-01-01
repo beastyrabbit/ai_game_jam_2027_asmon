@@ -23,8 +23,8 @@ bool FOutpostAmbientDronesPlanAndLateJoinTest::RunTest(const FString&)
 	const FString Seed = BuildPlanSeedString(TEXT("clemency_post_relief"), 7, FName(TEXT("post_relief_wall")), 3, TEXT("rumpf"));
 	TestEqual(TEXT("Exact UTF-8 slash-delimited seed format"), Seed, FString(TEXT("clemency_post_relief/7/post_relief_wall/3/rumpf")));
 
-	const TArray<FName> UnsortedA = { FName(TEXT("D14_Towline")), FName(TEXT("D03_Lamplighter")), FName(TEXT("D12_Watchbill")), FName(TEXT("D04_PennyPost")) };
-	const TArray<FName> UnsortedB = { FName(TEXT("D04_PennyPost")), FName(TEXT("D12_Watchbill")), FName(TEXT("D14_Towline")), FName(TEXT("D03_Lamplighter")) };
+	const TArray<FName> UnsortedA = { FName(TEXT("D15_Towline")), FName(TEXT("D03_Lamplighter")), FName(TEXT("D12_Watchbill")), FName(TEXT("D04_PennyPost")) };
+	const TArray<FName> UnsortedB = { FName(TEXT("D04_PennyPost")), FName(TEXT("D12_Watchbill")), FName(TEXT("D15_Towline")), FName(TEXT("D03_Lamplighter")) };
 	const FName PickA = SelectDeterministicId(TEXT("clemency_post_relief"), 7, FName(TEXT("post_relief_wall")), 3, TEXT("rumpf"), UnsortedA);
 	const FName PickB = SelectDeterministicId(TEXT("clemency_post_relief"), 7, FName(TEXT("post_relief_wall")), 3, TEXT("rumpf"), UnsortedB);
 	TestEqual(TEXT("CRC32 selection is identical regardless of input list order"), PickA, PickB);

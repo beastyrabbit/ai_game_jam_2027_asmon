@@ -273,8 +273,10 @@ struct FOutpostCharacterAnimInstanceProxy : public FAnimInstanceProxy
 	explicit FOutpostCharacterAnimInstanceProxy(UAnimInstance* Instance) : FAnimInstanceProxy(Instance) {}
 
 	virtual void Initialize(UAnimInstance* InAnimInstance) override;
+	virtual void PreUpdate(UAnimInstance* InAnimInstance, float DeltaSeconds) override;
 	virtual void Update(float DeltaSeconds) override;
 	virtual bool Evaluate(FPoseContext& Output) override;
+	virtual void PostUpdate(UAnimInstance* InAnimInstance) const override;
 
 	void ApplySnapshot(const FOutpostCharacterAnimSnapshot& InSnapshot) { Snapshot = InSnapshot; }
 	void SetClipSlots(const FOutpostCharacterClipSlots& InClips) { Clips = InClips; }
@@ -314,8 +316,16 @@ public:
 	void PushManualSnapshot(const FOutpostCharacterAnimSnapshot& InSnapshot);
 
 	const FOutpostCharacterAnimSnapshot& GetLastSnapshot() const { return LastSnapshot; }
-	const FOutpostSolvedCharacterPose& GetLastSolvedPose() const;
-	FTransform GetWeaponRLocalToHandR() const;
+	const FOutpostCharacterClipSlots& GetClipSlots() const { return ClipSlots; }
+	const FOutpostSolvedCharacterPose& GetLastSolvedPose() const { return CachedSolvedPoseOnGameThread; }
+	FTransform GetWeaponRLocalToHandR() const { return CachedWeaponRLocalOnGameThread; }
+
+	/** Thread-safe mirror updated exclusively in FOutpostCharacterAnimInstanceProxy::PostUpdate on the game thread. */
+	void SyncResultsFromProxyOnGameThread(const FOutpostSolvedCharacterPose& InPose, const FTransform& InWeaponRLocal)
+	{
+		CachedSolvedPoseOnGameThread = InPose;
+		CachedWeaponRLocalOnGameThread = InWeaponRLocal;
+	}
 
 protected:
 	virtual FAnimInstanceProxy* CreateAnimInstanceProxy() override;
@@ -326,9 +336,10 @@ private:
 	void BuildSnapshotFromNpc(const AOutpostNpc* Npc, float DeltaSeconds, FOutpostCharacterAnimSnapshot& OutSnap);
 	void UpdateFootGroundTraces(const AActor* OwnerActor, float CapsuleHalfHeight, EOutpostCharacterAnimDetailTier Tier, float DeltaSeconds, FOutpostCharacterAnimSnapshot& InOutSnap);
 
-	FOutpostCharacterAnimInstanceProxy* CharProxy = nullptr;
 	FOutpostCharacterAnimSnapshot LastSnapshot;
 	FOutpostCharacterClipSlots ClipSlots;
+	FOutpostSolvedCharacterPose CachedSolvedPoseOnGameThread;
+	FTransform CachedWeaponRLocalOnGameThread = FTransform::Identity;
 
 	float GaitDistanceCm = 0.f;
 	float SmoothedFootDeltaZ[2] = { 0.f, 0.f };
