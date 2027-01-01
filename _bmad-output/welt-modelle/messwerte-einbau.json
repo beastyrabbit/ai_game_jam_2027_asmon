@@ -1,5 +1,5 @@
 {
-  "exportBytes": 113860940,
+  "exportBytes": 114254795,
   "kits": {
     "bastion": {
       "bytes": 2312006,
@@ -143,6 +143,12 @@
         42672,
         11988
       ]
+    },
+    "terrain": {
+      "bytes": 393855,
+      "files": {
+        ".png": 393855
+      }
     },
     "zustaende": {
       "bytes": 444937,
