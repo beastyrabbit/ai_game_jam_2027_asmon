@@ -1,15 +1,17 @@
 {
-  "version": 1,
+  "version": 2,
   "mapKey": "clemency_post_relief",
+  "zufahrtFile": "Data/Plants/Zufahrt.json",
   "roadFile": "",
   "coreVehicleFile": "Data/World/core.json",
   "vehicleFile": "",
   "schedule": {
-    "maxConcurrentTrucks": 2,
+    "maxConcurrentTrucks": 1,
     "cadenceSeconds": 240.0,
     "gateStopDurationSeconds": 22.0,
-    "cruiseSpeedCmPerSec": 580.0,
-    "gateApproachSpeedCmPerSec": 240.0,
+    "cruiseSpeedCmPerSec": 520.0,
+    "gateApproachSpeedCmPerSec": 220.0,
+    "turnSpeedCmPerSec": 160.0,
     "reverseSpeedCmPerSec": 150.0,
     "obstacleStopDistanceCm": 600.0,
     "obstacleCheckCorridorHalfWidthCm": 220.0,
@@ -19,30 +21,54 @@
     "headlightShadowMaxDistanceCm": 3200.0,
     "hornCueId": "world_bulldozer"
   },
-  "road": {
-    "id": "military_road_north",
-    "widthCm": 760.0,
-    "oneWayWithTurnaround": true,
-    "centerLineCm": [
-      [-3800.0, -22000.0, 0.0],
-      [-3800.0, -19000.0, 0.0],
-      [-3800.0, -16000.0, 0.0],
-      [-3800.0, -13200.0, 0.0],
-      [-3800.0, -11200.0, 0.0],
-      [-3800.0, -10400.0, 0.0]
-    ],
+  "route": {
+    "ownerIndex": 77,
+    "widthCm": 400.0,
+    "truckCm": [905.0, 304.0, 361.0],
+    "switch": "convoy",
+    "spawnIntervalS": 240.0,
+    "direction": "gate-deck-gate",
+    "turn": {
+      "cm": [-3800.0, -19750.0, 800.0],
+      "radiusCm": 740.0,
+      "steeringDeg": 34.5479
+    },
+    "previewOnlyIndices": [77, 78, 79, 80, 81, 82, 83],
     "stops": [
-      {
-        "id": "north_gate_unload",
-        "label": "North Gate",
-        "posCm": [-3800.0, -10400.0, 0.0],
-        "dwellSeconds": 22.0
-      }
+      { "index": 0, "seconds": 3.0 },
+      { "index": 6, "seconds": 2.0 },
+      { "index": 8, "seconds": 1.5 },
+      { "index": 10, "seconds": 1.5 },
+      { "index": 12, "seconds": 1.5 },
+      { "index": 14, "seconds": 1.5 },
+      { "index": 16, "seconds": 1.5 },
+      { "index": 22, "seconds": 3.0 }
     ],
-    "turnaround": {
-      "centerCm": [-3800.0, -9600.0, 0.0],
-      "radiusCm": 800.0
-    }
+    "samples": [
+      { "cm": [-4000.0, -10200.0, 114.3], "yaw": -90.0, "pitch": 4.4846, "gear": 1, "holdS": 3.0 },
+      { "cm": [-4000.0, -11800.0, 239.9], "yaw": -90.0, "pitch": 4.4846, "gear": 1, "holdS": 0.0 },
+      { "cm": [-4000.0, -13500.0, 373.3], "yaw": -90.0, "pitch": 4.4846, "gear": 1, "holdS": 0.0 },
+      { "cm": [-4000.0, -15500.0, 530.3], "yaw": -90.0, "pitch": 4.4846, "gear": 1, "holdS": 0.0 },
+      { "cm": [-4000.0, -17500.0, 687.3], "yaw": -90.0, "pitch": 4.4846, "gear": 1, "holdS": 0.0 },
+      { "cm": [-4000.0, -19500.0, 801.4], "yaw": -90.0, "pitch": 0.0, "gear": 1, "holdS": 0.0 },
+      { "cm": [-4000.0, -19971.5, 801.4], "yaw": -90.0, "pitch": 0.0, "gear": 1, "holdS": 2.0 },
+      { "cm": [-3890.0, -20190.0, 801.4], "yaw": -72.0, "pitch": 0.0, "gear": 1, "holdS": 0.0 },
+      { "cm": [-3728.48, -20364.16, 801.4], "yaw": -54.0, "pitch": 0.0, "gear": 1, "holdS": 1.5 },
+      { "cm": [-3880.0, -20170.0, 801.4], "yaw": -36.0, "pitch": 0.0, "gear": -1, "holdS": 0.0 },
+      { "cm": [-4018.01, -19984.59, 801.4], "yaw": -18.0, "pitch": 0.0, "gear": -1, "holdS": 1.5 },
+      { "cm": [-3790.0, -19915.0, 801.4], "yaw": 0.0, "pitch": 0.0, "gear": 1, "holdS": 0.0 },
+      { "cm": [-3560.67, -19847.69, 801.4], "yaw": 18.0, "pitch": 0.0, "gear": 1, "holdS": 1.5 },
+      { "cm": [-3785.0, -19925.0, 801.4], "yaw": 36.0, "pitch": 0.0, "gear": -1, "holdS": 0.0 },
+      { "cm": [-4011.13, -20005.76, 801.4], "yaw": 54.0, "pitch": 0.0, "gear": -1, "holdS": 1.5 },
+      { "cm": [-4005.0, -19770.0, 801.4], "yaw": 72.0, "pitch": 0.0, "gear": 1, "holdS": 0.0 },
+      { "cm": [-4000.0, -19528.5, 801.4], "yaw": 90.0, "pitch": 0.0, "gear": 1, "holdS": 1.5 },
+      { "cm": [-4000.0, -17500.0, 687.3], "yaw": 90.0, "pitch": -4.4846, "gear": 1, "holdS": 0.0 },
+      { "cm": [-4000.0, -15500.0, 530.3], "yaw": 90.0, "pitch": -4.4846, "gear": 1, "holdS": 0.0 },
+      { "cm": [-4000.0, -13500.0, 373.3], "yaw": 90.0, "pitch": -4.4846, "gear": 1, "holdS": 0.0 },
+      { "cm": [-4000.0, -11800.0, 239.9], "yaw": 90.0, "pitch": -4.4846, "gear": 1, "holdS": 0.0 },
+      { "cm": [-4000.0, -10800.0, 161.4], "yaw": 90.0, "pitch": -4.4846, "gear": 1, "holdS": 0.0 },
+      { "cm": [-4000.0, -10200.0, 114.3], "yaw": 90.0, "pitch": -4.4846, "gear": 1, "holdS": 3.0 }
+    ]
   },
   "vehicle": {
     "body": "SM_Outlook_Lastwagen",

@@ -41,7 +41,7 @@ namespace
 	TAutoConsoleVariable<int32> CVarTrafficEnable(
 		TEXT("outpost.Traffic.Enable"),
 		1,
-		TEXT("1 (default): enable S1 military road truck traffic in phase Fertig; 0: disable all road traffic"));
+		TEXT("1 (default): enable S1 single-lane military road truck traffic in phase Fertig; 0: disable all road traffic"));
 
 	TAutoConsoleVariable<int32> CVarTrafficForceFertig(
 		TEXT("outpost.Traffic.ForceFertig"),
@@ -56,26 +56,6 @@ namespace
 		}
 		const TArray<TSharedPtr<FJsonValue>>* Arr = nullptr;
 		if (!Obj->TryGetArrayField(FieldName, Arr) || !Arr || Arr->Num() < 3)
-		{
-			return false;
-		}
-		double X = 0.0, Y = 0.0, Z = 0.0;
-		if (!(*Arr)[0]->TryGetNumber(X) || !(*Arr)[1]->TryGetNumber(Y) || !(*Arr)[2]->TryGetNumber(Z))
-		{
-			return false;
-		}
-		OutVec = FVector(static_cast<float>(X), static_cast<float>(Y), static_cast<float>(Z));
-		return true;
-	}
-
-	bool TryReadVector3FromValue(const TSharedPtr<FJsonValue>& Val, FVector& OutVec)
-	{
-		if (!Val.IsValid())
-		{
-			return false;
-		}
-		const TArray<TSharedPtr<FJsonValue>>* Arr = nullptr;
-		if (!Val->TryGetArray(Arr) || !Arr || Arr->Num() < 3)
 		{
 			return false;
 		}
@@ -110,102 +90,8 @@ namespace
 		return true;
 	}
 
-	bool ParseRoadObject(const TSharedPtr<FJsonObject>& RoadObj, FOutpostTrafficRoadDef& OutRoad, FString& OutWarning)
-	{
-		if (!RoadObj.IsValid())
-		{
-			OutWarning = TEXT("Traffic config missing 'road' object.");
-			return false;
-		}
-
-		FString IdStr;
-		if (RoadObj->TryGetStringField(TEXT("id"), IdStr) && !IdStr.IsEmpty())
-		{
-			OutRoad.Id = FName(*IdStr);
-		}
-		double Num = 0.0;
-		if (RoadObj->TryGetNumberField(TEXT("widthCm"), Num) && Num > 100.0)
-		{
-			OutRoad.WidthCm = static_cast<float>(Num);
-		}
-		bool bOneWay = true;
-		if (RoadObj->TryGetBoolField(TEXT("oneWayWithTurnaround"), bOneWay))
-		{
-			OutRoad.bOneWayWithTurnaround = bOneWay;
-		}
-
-		OutRoad.CenterLineCm.Reset();
-		const TArray<TSharedPtr<FJsonValue>>* LineArr = nullptr;
-		if (!RoadObj->TryGetArrayField(TEXT("centerLineCm"), LineArr) || !LineArr || LineArr->Num() < 2)
-		{
-			OutWarning = TEXT("Traffic road 'centerLineCm' must contain at least 2 points in cm.");
-			return false;
-		}
-		for (const TSharedPtr<FJsonValue>& PtVal : *LineArr)
-		{
-			FVector Pt;
-			if (TryReadVector3FromValue(PtVal, Pt))
-			{
-				OutRoad.CenterLineCm.Add(Pt);
-			}
-		}
-		if (OutRoad.CenterLineCm.Num() < 2)
-		{
-			OutWarning = TEXT("Traffic road 'centerLineCm' had fewer than 2 valid 3D points.");
-			return false;
-		}
-
-		OutRoad.Stops.Reset();
-		const TArray<TSharedPtr<FJsonValue>>* StopsArr = nullptr;
-		if (RoadObj->TryGetArrayField(TEXT("stops"), StopsArr) && StopsArr)
-		{
-			for (const TSharedPtr<FJsonValue>& StopVal : *StopsArr)
-			{
-				const TSharedPtr<FJsonObject>* StopObj = nullptr;
-				if (!StopVal.IsValid() || !StopVal->TryGetObject(StopObj) || !StopObj || !StopObj->IsValid())
-				{
-					continue;
-				}
-				FOutpostTrafficStopDef Stop;
-				FString SId;
-				if ((*StopObj)->TryGetStringField(TEXT("id"), SId) && !SId.IsEmpty())
-				{
-					Stop.Id = FName(*SId);
-				}
-				(*StopObj)->TryGetStringField(TEXT("label"), Stop.Label);
-				TryReadVector3(*StopObj, TEXT("posCm"), Stop.PosCm);
-				double Dwell = 22.0;
-				if ((*StopObj)->TryGetNumberField(TEXT("dwellSeconds"), Dwell) && Dwell >= 0.0)
-				{
-					Stop.DwellSeconds = static_cast<float>(Dwell);
-				}
-				OutRoad.Stops.Add(MoveTemp(Stop));
-			}
-		}
-
-		const TSharedPtr<FJsonObject>* TurnObj = nullptr;
-		if (RoadObj->TryGetObjectField(TEXT("turnaround"), TurnObj) && TurnObj && TurnObj->IsValid())
-		{
-			TryReadVector3(*TurnObj, TEXT("centerCm"), OutRoad.Turnaround.CenterCm);
-			double Rad = 800.0;
-			if ((*TurnObj)->TryGetNumberField(TEXT("radiusCm"), Rad) && Rad >= 200.0)
-			{
-				OutRoad.Turnaround.RadiusCm = static_cast<float>(Rad);
-			}
-		}
-		else
-		{
-			const FVector Last = OutRoad.CenterLineCm.Last();
-			const FVector Prev = OutRoad.CenterLineCm[OutRoad.CenterLineCm.Num() - 2];
-			const FVector Dir = (Last - Prev).GetSafeNormal2D();
-			OutRoad.Turnaround.RadiusCm = FMath::Max(OutRoad.WidthCm * 0.9f, 550.f);
-			OutRoad.Turnaround.CenterCm = Last + Dir * OutRoad.Turnaround.RadiusCm;
-		}
-		return true;
-	}
-
 	/**
-	 * Parses World/core.json -> outlook.vehicle (and outlook/szene.json -> vehicle) format from jam/welt 668e8f3:
+	 * Parses World/core.json -> outlook.vehicle (and Zufahrt.json -> route.vehicle) format from jam/welt 668e8f3:
 	 * body, wheel, forward, axle, wheels[{cm, radiusCm, yaw, spinSign, steerable}], maxSteerDeg,
 	 * seats.{driver, passenger}, lights[{cm, kind, role, colorLinear, intensityCd, diameterCm, rangeCm, maxDrawCm}].
 	 */
@@ -231,7 +117,6 @@ namespace
 			OutVeh.MaxSteerDeg = FMath::Clamp(static_cast<float>(Num), 5.f, 50.f);
 		}
 
-		// Wheels: [{ "cm": [x,y,z], "radiusCm": 74.3, "yaw": 180|0, "spinSign": -1|1, "steerable": true|false }]
 		OutVeh.Wheels.Reset();
 		const TArray<TSharedPtr<FJsonValue>>* WheelsArr = nullptr;
 		if (VehObj->TryGetArrayField(TEXT("wheels"), WheelsArr) && WheelsArr)
@@ -272,7 +157,7 @@ namespace
 			return false;
 		}
 
-		// Derive effective wheelbase (front steerable X minus mean rear non-steerable X)
+		// Derive effective wheelbase (front steerable X minus mean rear non-steerable X = 509.5 cm on SM_Outlook_Lastwagen)
 		float FrontXSum = 0.f; int32 FrontCount = 0;
 		float RearXSum = 0.f; int32 RearCount = 0;
 		float MaxAbsY = 117.7f;
@@ -301,7 +186,6 @@ namespace
 		}
 		OutVeh.ChassisWidthCm = FMath::Max(304.f, MaxAbsY * 2.f + 68.f);
 
-		// Seats: seats.driver & seats.passenger
 		const TSharedPtr<FJsonObject>* SeatsObj = nullptr;
 		if (VehObj->TryGetObjectField(TEXT("seats"), SeatsObj) && SeatsObj && SeatsObj->IsValid())
 		{
@@ -325,7 +209,6 @@ namespace
 			ReadSeat(*SeatsObj, TEXT("passenger"), OutVeh.PassengerSeat);
 		}
 
-		// Lights: role "head" (<= 2 real headlights) & role "tail" (<= 2 near-only red taillights)
 		OutVeh.Lights.Reset();
 		float MinLightX = -455.2f;
 		float MaxLightX = 446.9f;
@@ -363,12 +246,162 @@ namespace
 		}
 		if (MaxLightX - MinLightX > 200.f)
 		{
-			OutVeh.ChassisLengthCm = MaxLightX - MinLightX + 10.f;
+			OutVeh.ChassisLengthCm = MaxLightX - MinLightX + 3.f;
 		}
 		return true;
 	}
 
-	/** Extracts "outlook.vehicle" (core.json) or top-level "vehicle" (szene.json) from a parsed JSON root. */
+	/**
+	 * Parses Zufahrt.json -> route (jam/pflanzen c6d927a):
+	 * samples[{cm, yaw, pitch, gear, holdS}], stops[{index, seconds}], widthCm, truckCm,
+	 * turn{cm, radiusCm, steeringDeg}, spawnIntervalS, direction, previewOnlyIndices,
+	 * plus identifies preview-only light indices from Root["lights"].
+	 */
+	bool ParseZufahrtRouteObject(
+		const TSharedPtr<FJsonObject>& RouteObj,
+		const TSharedPtr<FJsonObject>& OptionalFileRoot,
+		FOutpostTrafficRouteDef& OutRoute,
+		FOutpostTrafficVehicleDef* OutEmbeddedVehicle,
+		FString& OutWarning)
+	{
+		if (!RouteObj.IsValid())
+		{
+			OutWarning = TEXT("Traffic config missing 'route' object.");
+			return false;
+		}
+
+		OutRoute = FOutpostTrafficRouteDef();
+
+		double Num = 0.0;
+		if (RouteObj->TryGetNumberField(TEXT("ownerIndex"), Num)) { OutRoute.OwnerIndex = static_cast<int32>(Num); }
+		if (RouteObj->TryGetNumberField(TEXT("widthCm"), Num) && Num > 100.0) { OutRoute.WidthCm = static_cast<float>(Num); }
+		if (RouteObj->TryGetNumberField(TEXT("spawnIntervalS"), Num) && Num >= 10.0) { OutRoute.SpawnIntervalSeconds = Num; }
+
+		FString Str;
+		if (RouteObj->TryGetStringField(TEXT("switch"), Str) && !Str.IsEmpty()) { OutRoute.SwitchName = FName(*Str); }
+		if (RouteObj->TryGetStringField(TEXT("direction"), Str) && !Str.IsEmpty()) { OutRoute.Direction = Str; }
+
+		FVector TruckDims;
+		if (TryReadVector3(RouteObj, TEXT("truckCm"), TruckDims) && TruckDims.X > 100.f)
+		{
+			OutRoute.TruckDimensionsCm = TruckDims;
+		}
+
+		const TSharedPtr<FJsonObject>* TurnObj = nullptr;
+		if (RouteObj->TryGetObjectField(TEXT("turn"), TurnObj) && TurnObj && TurnObj->IsValid())
+		{
+			TryReadVector3(*TurnObj, TEXT("cm"), OutRoute.Turn.CenterCm);
+			if ((*TurnObj)->TryGetNumberField(TEXT("radiusCm"), Num) && Num > 100.0) { OutRoute.Turn.RadiusCm = static_cast<float>(Num); }
+			if ((*TurnObj)->TryGetNumberField(TEXT("steeringDeg"), Num) && Num > 1.0) { OutRoute.Turn.SteeringDeg = static_cast<float>(Num); }
+		}
+
+		// Parse route.samples[]
+		OutRoute.Samples.Reset();
+		const TArray<TSharedPtr<FJsonValue>>* SamplesArr = nullptr;
+		if (!RouteObj->TryGetArrayField(TEXT("samples"), SamplesArr) || !SamplesArr || SamplesArr->Num() < 2)
+		{
+			OutWarning = TEXT("Zufahrt route 'samples' must contain at least 2 poses.");
+			return false;
+		}
+		OutRoute.Samples.Reserve(SamplesArr->Num());
+		for (const TSharedPtr<FJsonValue>& Val : *SamplesArr)
+		{
+			const TSharedPtr<FJsonObject>* SObj = nullptr;
+			if (!Val.IsValid() || !Val->TryGetObject(SObj) || !SObj || !SObj->IsValid())
+			{
+				continue;
+			}
+			FOutpostTrafficRouteSampleDef S;
+			if (!TryReadVector3(*SObj, TEXT("cm"), S.PosCm))
+			{
+				continue;
+			}
+			if ((*SObj)->TryGetNumberField(TEXT("yaw"), Num)) { S.YawDeg = static_cast<float>(Num); }
+			if ((*SObj)->TryGetNumberField(TEXT("pitch"), Num)) { S.PitchDeg = static_cast<float>(Num); }
+			if ((*SObj)->TryGetNumberField(TEXT("gear"), Num)) { S.Gear = (Num < 0.0) ? -1 : 1; }
+			if ((*SObj)->TryGetNumberField(TEXT("holdS"), Num) && Num >= 0.0) { S.HoldSeconds = static_cast<float>(Num); }
+			OutRoute.Samples.Add(S);
+		}
+		if (OutRoute.Samples.Num() < 2)
+		{
+			OutWarning = TEXT("Zufahrt route 'samples' contained fewer than 2 valid poses.");
+			return false;
+		}
+
+		// Parse route.stops[] and merge hold times onto sample entries
+		OutRoute.Stops.Reset();
+		const TArray<TSharedPtr<FJsonValue>>* StopsArr = nullptr;
+		if (RouteObj->TryGetArrayField(TEXT("stops"), StopsArr) && StopsArr)
+		{
+			for (const TSharedPtr<FJsonValue>& Val : *StopsArr)
+			{
+				const TSharedPtr<FJsonObject>* StObj = nullptr;
+				if (!Val.IsValid() || !Val->TryGetObject(StObj) || !StObj || !StObj->IsValid())
+				{
+					continue;
+				}
+				FOutpostTrafficRouteStopDef Stop;
+				if ((*StObj)->TryGetNumberField(TEXT("index"), Num)) { Stop.SampleIndex = static_cast<int32>(Num); }
+				if ((*StObj)->TryGetNumberField(TEXT("seconds"), Num) && Num >= 0.0) { Stop.Seconds = static_cast<float>(Num); }
+				OutRoute.Stops.Add(Stop);
+				if (OutRoute.Samples.IsValidIndex(Stop.SampleIndex))
+				{
+					OutRoute.Samples[Stop.SampleIndex].HoldSeconds = FMath::Max(OutRoute.Samples[Stop.SampleIndex].HoldSeconds, Stop.Seconds);
+				}
+			}
+		}
+
+		// Parse route.previewOnlyIndices[] and match corresponding lights in Root["lights"]
+		OutRoute.PreviewOnlyIndices.Reset();
+		OutRoute.PreviewOnlyLightIndices.Reset();
+		const TArray<TSharedPtr<FJsonValue>>* PreviewArr = nullptr;
+		if (RouteObj->TryGetArrayField(TEXT("previewOnlyIndices"), PreviewArr) && PreviewArr)
+		{
+			for (const TSharedPtr<FJsonValue>& Val : *PreviewArr)
+			{
+				if (Val.IsValid() && Val->TryGetNumber(Num))
+				{
+					OutRoute.PreviewOnlyIndices.AddUnique(static_cast<int32>(Num));
+				}
+			}
+		}
+		if (OptionalFileRoot.IsValid() && !OutRoute.PreviewOnlyIndices.IsEmpty())
+		{
+			const TArray<TSharedPtr<FJsonValue>>* RootLights = nullptr;
+			if (OptionalFileRoot->TryGetArrayField(TEXT("lights"), RootLights) && RootLights)
+			{
+				for (int32 LightIdx = 0; LightIdx < RootLights->Num(); ++LightIdx)
+				{
+					const TSharedPtr<FJsonObject>* LObj = nullptr;
+					if ((*RootLights)[LightIdx].IsValid() && (*RootLights)[LightIdx]->TryGetObject(LObj) && LObj && LObj->IsValid())
+					{
+						double OwnerIdx = -1.0;
+						if ((*LObj)->TryGetNumberField(TEXT("ownerIndex"), OwnerIdx))
+						{
+							if (OutRoute.PreviewOnlyIndices.Contains(static_cast<int32>(OwnerIdx)))
+							{
+								OutRoute.PreviewOnlyLightIndices.Add(LightIdx);
+							}
+						}
+					}
+				}
+			}
+		}
+
+		// Optional embedded route.vehicle (identical outlook.vehicle copy in Zufahrt.json)
+		if (OutEmbeddedVehicle)
+		{
+			const TSharedPtr<FJsonObject>* EmbVeh = nullptr;
+			if (RouteObj->TryGetObjectField(TEXT("vehicle"), EmbVeh) && EmbVeh && EmbVeh->IsValid())
+			{
+				FString VehWarn;
+				ParseOutlookVehicleObject(*EmbVeh, *OutEmbeddedVehicle, VehWarn);
+			}
+		}
+
+		return true;
+	}
+
 	TSharedPtr<FJsonObject> ExtractVehicleObjectFromRoot(const TSharedPtr<FJsonObject>& Root)
 	{
 		if (!Root.IsValid())
@@ -389,69 +422,11 @@ namespace
 		{
 			return *TopVehObj;
 		}
-		// Direct vehicle object if caller passed a standalone vehicle JSON
 		if (Root->HasField(TEXT("wheels")))
 		{
 			return Root;
 		}
 		return nullptr;
-	}
-
-	FVector EvalCubicHermite(const FVector& P0, const FVector& M0, const FVector& P1, const FVector& M1, float T)
-	{
-		const float T2 = T * T;
-		const float T3 = T2 * T;
-		const float H00 = 2.f * T3 - 3.f * T2 + 1.f;
-		const float H10 = T3 - 2.f * T2 + T;
-		const float H01 = -2.f * T3 + 3.f * T2;
-		const float H11 = T3 - T2;
-		return P0 * H00 + M0 * H10 + P1 * H01 + M1 * H11;
-	}
-
-	FVector EvalCubicHermiteDeriv(const FVector& P0, const FVector& M0, const FVector& P1, const FVector& M1, float T)
-	{
-		const float T2 = T * T;
-		const float D00 = 6.f * T2 - 6.f * T;
-		const float D10 = 3.f * T2 - 4.f * T + 1.f;
-		const float D01 = -6.f * T2 + 6.f * T;
-		const float D11 = 3.f * T2 - 2.f * T;
-		return P0 * D00 + M0 * D10 + P1 * D01 + M1 * D11;
-	}
-
-	FVector ComputeRightNormal2D(const FVector& Tangent)
-	{
-		const FVector Fwd = Tangent.GetSafeNormal2D();
-		if (Fwd.IsNearlyZero())
-		{
-			return FVector(0.f, 1.f, 0.f);
-		}
-		return FVector::CrossProduct(FVector::UpVector, Fwd).GetSafeNormal2D();
-	}
-
-	void SubdividePolyline(const TArray<FVector>& Input, float MaxSegLenCm, TArray<FVector>& OutPoints)
-	{
-		OutPoints.Reset();
-		if (Input.IsEmpty())
-		{
-			return;
-		}
-		OutPoints.Add(Input[0]);
-		for (int32 i = 1; i < Input.Num(); ++i)
-		{
-			const FVector A = Input[i - 1];
-			const FVector B = Input[i];
-			const float Len = FVector::Dist(A, B);
-			if (Len < 1.f)
-			{
-				continue;
-			}
-			const int32 Steps = FMath::Max(1, FMath::CeilToInt(Len / FMath::Max(50.f, MaxSegLenCm)));
-			for (int32 s = 1; s <= Steps; ++s)
-			{
-				const float Alpha = static_cast<float>(s) / static_cast<float>(Steps);
-				OutPoints.Add(FMath::Lerp(A, B, Alpha));
-			}
-		}
 	}
 
 	void ConfigureColliderResponses(UPrimitiveComponent* Prim, bool bWalkableTop)
@@ -491,8 +466,44 @@ namespace OutpostTrafficRules
 		{
 			return MeshNameOrPath;
 		}
-		// Matches OutpostScene.cpp:580 convention for World kit static meshes
 		return FString::Printf(TEXT("/Game/World/Meshes/%s.%s"), *MeshNameOrPath, *MeshNameOrPath);
+	}
+
+	bool ShouldSkipPreviewInstance(const FOutpostTrafficRouteDef& Route, int32 InstanceIndex)
+	{
+		return Route.PreviewOnlyIndices.Contains(InstanceIndex);
+	}
+
+	bool ShouldSkipPreviewLightByOwner(const FOutpostTrafficRouteDef& Route, int32 LightOwnerIndex)
+	{
+		return Route.PreviewOnlyIndices.Contains(LightOwnerIndex);
+	}
+
+	bool LoadZufahrtRouteFromFile(
+		const FString& FilePath,
+		FOutpostTrafficRouteDef& OutRoute,
+		FOutpostTrafficVehicleDef* OutOptionalEmbeddedVehicle,
+		FString* OutWarning)
+	{
+		FString Warn;
+		TSharedPtr<FJsonObject> Root;
+		if (!TryParseJsonFileObject(FilePath, Root, Warn))
+		{
+			if (OutWarning) { *OutWarning = Warn; }
+			return false;
+		}
+		TSharedPtr<FJsonObject> RouteObj = Root;
+		const TSharedPtr<FJsonObject>* NestedRoute = nullptr;
+		if (Root->TryGetObjectField(TEXT("route"), NestedRoute) && NestedRoute && NestedRoute->IsValid())
+		{
+			RouteObj = *NestedRoute;
+		}
+		if (!ParseZufahrtRouteObject(RouteObj, Root, OutRoute, OutOptionalEmbeddedVehicle, Warn))
+		{
+			if (OutWarning) { *OutWarning = Warn; }
+			return false;
+		}
+		return true;
 	}
 
 	bool LoadVehicleSpecFromFile(const FString& FilePath, FOutpostTrafficVehicleDef& OutVehicle, FString* OutWarning)
@@ -536,6 +547,7 @@ namespace OutpostTrafficRules
 		if (Root->TryGetNumberField(TEXT("version"), Num)) { OutConfig.Version = static_cast<int32>(Num); }
 		Root->TryGetStringField(TEXT("mapKey"), OutConfig.MapKey);
 		if (OutConfig.MapKey.IsEmpty()) { OutConfig.MapKey = TEXT("clemency_post_relief"); }
+		Root->TryGetStringField(TEXT("zufahrtFile"), OutConfig.ZufahrtFile);
 		Root->TryGetStringField(TEXT("roadFile"), OutConfig.RoadFile);
 		Root->TryGetStringField(TEXT("coreVehicleFile"), OutConfig.CoreVehicleFile);
 		Root->TryGetStringField(TEXT("vehicleFile"), OutConfig.VehicleFile);
@@ -545,6 +557,7 @@ namespace OutpostTrafficRules
 		{
 			if ((*SchedObj)->TryGetNumberField(TEXT("maxConcurrentTrucks"), Num))
 			{
+				// Single-lane road (jam/pflanzen c6d927a): strictly capped at 1 active truck
 				OutConfig.Schedule.MaxConcurrentTrucks = FMath::Clamp(static_cast<int32>(Num), 1, HardMaxConcurrentTrucks);
 			}
 			if ((*SchedObj)->TryGetNumberField(TEXT("cadenceSeconds"), Num) && Num >= 10.0)
@@ -562,6 +575,10 @@ namespace OutpostTrafficRules
 			if ((*SchedObj)->TryGetNumberField(TEXT("gateApproachSpeedCmPerSec"), Num) && Num >= 40.0)
 			{
 				OutConfig.Schedule.GateApproachSpeedCmPerSec = static_cast<float>(Num);
+			}
+			if ((*SchedObj)->TryGetNumberField(TEXT("turnSpeedCmPerSec"), Num) && Num >= 30.0)
+			{
+				OutConfig.Schedule.TurnSpeedCmPerSec = static_cast<float>(Num);
 			}
 			if ((*SchedObj)->TryGetNumberField(TEXT("reverseSpeedCmPerSec"), Num) && Num >= 30.0)
 			{
@@ -598,42 +615,79 @@ namespace OutpostTrafficRules
 			}
 		}
 
-		// 1. Load road from optional external roadFile (3D-Pflanzen) or inline "road" block.
-		TSharedPtr<FJsonObject> RoadObj;
+		// 1. Load route (jam/pflanzen c6d927a Zufahrt.json format):
+		//    Priority A: explicit roadFile (fails with warning if explicitly set and missing)
+		//    Priority B: Content/Data/Plants/Zufahrt.json (installed by plant_install.py)
+		//    Priority C: inline "route" fallback in traffic.json
+		bool bRouteLoaded = false;
+		FOutpostTrafficVehicleDef EmbeddedRouteVehicle;
+		bool bHasEmbeddedRouteVehicle = false;
+
 		if (!OutConfig.RoadFile.IsEmpty())
 		{
 			const FString ExternalRoadPath = FPaths::IsRelative(OutConfig.RoadFile)
 				? (FPaths::ProjectContentDir() / OutConfig.RoadFile)
 				: OutConfig.RoadFile;
-			if (!TryParseJsonFileObject(ExternalRoadPath, RoadObj, Warn))
+			if (!LoadZufahrtRouteFromFile(ExternalRoadPath, OutConfig.Route, &EmbeddedRouteVehicle, &Warn))
 			{
 				if (OutWarning) { *OutWarning = Warn; }
 				return false;
 			}
-			const TSharedPtr<FJsonObject>* NestedRoad = nullptr;
-			if (RoadObj->TryGetObjectField(TEXT("road"), NestedRoad) && NestedRoad && NestedRoad->IsValid())
+			bRouteLoaded = true;
+			bHasEmbeddedRouteVehicle = !EmbeddedRouteVehicle.Wheels.IsEmpty();
+		}
+
+		if (!bRouteLoaded && !OutConfig.ZufahrtFile.IsEmpty())
+		{
+			const FString ZufahrtPath = FPaths::IsRelative(OutConfig.ZufahrtFile)
+				? (FPaths::ProjectContentDir() / OutConfig.ZufahrtFile)
+				: OutConfig.ZufahrtFile;
+			if (IFileManager::Get().FileExists(*ZufahrtPath))
 			{
-				RoadObj = *NestedRoad;
+				FString ZWarn;
+				if (LoadZufahrtRouteFromFile(ZufahrtPath, OutConfig.Route, &EmbeddedRouteVehicle, &ZWarn))
+				{
+					bRouteLoaded = true;
+					bHasEmbeddedRouteVehicle = !EmbeddedRouteVehicle.Wheels.IsEmpty();
+				}
+				else
+				{
+					UE_LOG(LogOutpostTraffic, Warning, TEXT("Zufahrt.json present but unreadable (%s); checking inline fallback."), *ZWarn);
+				}
 			}
 		}
-		else
+
+		if (!bRouteLoaded)
 		{
-			const TSharedPtr<FJsonObject>* InlineRoad = nullptr;
-			if (Root->TryGetObjectField(TEXT("road"), InlineRoad) && InlineRoad)
+			const TSharedPtr<FJsonObject>* InlineRoute = nullptr;
+			if (Root->TryGetObjectField(TEXT("route"), InlineRoute) && InlineRoute && InlineRoute->IsValid())
 			{
-				RoadObj = *InlineRoad;
+				if (!ParseZufahrtRouteObject(*InlineRoute, Root, OutConfig.Route, &EmbeddedRouteVehicle, Warn))
+				{
+					if (OutWarning) { *OutWarning = Warn; }
+					return false;
+				}
+				bRouteLoaded = true;
+				bHasEmbeddedRouteVehicle = !EmbeddedRouteVehicle.Wheels.IsEmpty();
 			}
 		}
-		if (!ParseRoadObject(RoadObj, OutConfig.Road, Warn))
+
+		if (!bRouteLoaded)
 		{
-			if (OutWarning) { *OutWarning = Warn; }
+			if (OutWarning) { *OutWarning = TEXT("Traffic config has no valid Zufahrt.json or inline 'route' spec."); }
 			return false;
 		}
 
+		if (OutConfig.Route.SpawnIntervalSeconds >= 10.0)
+		{
+			OutConfig.Schedule.CadenceSeconds = OutConfig.Route.SpawnIntervalSeconds;
+		}
+
 		// 2. Load vehicle (jam/welt 668e8f3 format):
-		//    Priority A: explicit vehicleFile (fails with warning if explicitly set and missing!)
-		//    Priority B: World/core.json -> outlook.vehicle (if present on disk after core_install.py)
-		//    Priority C: inline "vehicle" fallback block in traffic.json (exact same outlook.vehicle schema)
+		//    Priority A: explicit vehicleFile
+		//    Priority B: Content/Data/World/core.json -> outlook.vehicle
+		//    Priority C: Zufahrt.json -> route.vehicle
+		//    Priority D: inline "vehicle" fallback in traffic.json
 		bool bVehicleLoaded = false;
 		if (!OutConfig.VehicleFile.IsEmpty())
 		{
@@ -662,9 +716,15 @@ namespace OutpostTrafficRules
 				}
 				else
 				{
-					UE_LOG(LogOutpostTraffic, Warning, TEXT("World/core.json present but outlook.vehicle unreadable (%s); checking inline fallback."), *CoreWarn);
+					UE_LOG(LogOutpostTraffic, Warning, TEXT("World/core.json present but outlook.vehicle unreadable (%s); checking fallbacks."), *CoreWarn);
 				}
 			}
+		}
+
+		if (!bVehicleLoaded && bHasEmbeddedRouteVehicle)
+		{
+			OutConfig.Vehicle = EmbeddedRouteVehicle;
+			bVehicleLoaded = true;
 		}
 
 		if (!bVehicleLoaded)
@@ -687,156 +747,69 @@ namespace OutpostTrafficRules
 			return false;
 		}
 
+		// Sync chassis extents from Zufahrt route.truckCm ([905, 304, 361]) when present
+		if (OutConfig.Route.TruckDimensionsCm.X > 100.f)
+		{
+			OutConfig.Vehicle.ChassisLengthCm = OutConfig.Route.TruckDimensionsCm.X;
+			OutConfig.Vehicle.ChassisWidthCm = OutConfig.Route.TruckDimensionsCm.Y;
+			OutConfig.Vehicle.ChassisHeightCm = OutConfig.Route.TruckDimensionsCm.Z;
+		}
+
 		return true;
 	}
 
 	bool BuildCompiledPath(
-		const FOutpostTrafficRoadDef& Road,
+		const FOutpostTrafficRouteDef& Route,
 		const FOutpostTrafficScheduleConfig& Schedule,
 		FOutpostTrafficCompiledPath& OutPath,
 		FString* OutWarning)
 	{
 		OutPath = FOutpostTrafficCompiledPath();
-		if (Road.CenterLineCm.Num() < 2)
+		const int32 N = Route.Samples.Num();
+		if (N < 2)
 		{
-			if (OutWarning) { *OutWarning = TEXT("Cannot compile traffic road: fewer than 2 centerline points."); }
+			if (OutWarning) { *OutWarning = TEXT("Cannot compile Zufahrt route: fewer than 2 samples."); }
 			return false;
 		}
 
-		const float LaneHalfSpacing = FMath::Clamp(Road.WidthCm * 0.25f, 150.f, 380.f);
-		OutPath.LaneHalfSpacingCm = LaneHalfSpacing;
+		OutPath.Samples = Route.Samples;
+		OutPath.CumulativeDistCm.SetNum(N);
+		OutPath.CumulativeSignedTravelCm.SetNum(N);
+		OutPath.CurvatureRadPerCm.SetNum(N);
+		OutPath.ArriveTimeAtSample.SetNum(N);
+		OutPath.DepartTimeAtSample.SetNum(N);
 
-		TArray<FVector> RawLoop;
-		int32 InboundEndRawIdx = 0;
-		int32 OutboundStartRawIdx = 0;
-
-		if (Road.bOneWayWithTurnaround)
-		{
-			const int32 N = Road.CenterLineCm.Num();
-			TArray<FVector> Tangents;
-			Tangents.SetNum(N);
-			for (int32 i = 0; i < N; ++i)
-			{
-				const FVector Prev = Road.CenterLineCm[FMath::Max(0, i - 1)];
-				const FVector Next = Road.CenterLineCm[FMath::Min(N - 1, i + 1)];
-				Tangents[i] = (Next - Prev).GetSafeNormal2D();
-				if (Tangents[i].IsNearlyZero())
-				{
-					Tangents[i] = FVector(0.f, 1.f, 0.f);
-				}
-			}
-
-			// 1. Inbound right-hand lane
-			for (int32 i = 0; i < N; ++i)
-			{
-				const FVector R = ComputeRightNormal2D(Tangents[i]);
-				RawLoop.Add(Road.CenterLineCm[i] + R * LaneHalfSpacing);
-			}
-			InboundEndRawIdx = RawLoop.Num() - 1;
-
-			// 2. Smooth 180-degree bulb turnaround around Turnaround.CenterCm with RadiusCm
-			const FVector EndTangent = Tangents.Last();
-			const FVector EndRight = ComputeRightNormal2D(EndTangent);
-			const FVector InEnd = RawLoop.Last();
-			const FVector OutStart = Road.CenterLineCm.Last() - EndRight * LaneHalfSpacing;
-			const float Radius = FMath::Max(Road.Turnaround.RadiusCm, LaneHalfSpacing * 1.4f);
-
-			FVector TurnCenter = Road.Turnaround.CenterCm;
-			if (FVector::Dist2D(TurnCenter, Road.CenterLineCm.Last()) < 10.f)
-			{
-				TurnCenter = Road.CenterLineCm.Last() + EndTangent * Radius;
-			}
-			TurnCenter.Z = Road.CenterLineCm.Last().Z;
-
-			const FVector Apex = TurnCenter + EndTangent * Radius;
-			const FVector RightSide = TurnCenter + EndRight * Radius;
-			const FVector LeftSide = TurnCenter - EndRight * Radius;
-
-			const float Handle = Radius * 1.15f;
-			const FVector LoopPts[5] = { InEnd, RightSide, Apex, LeftSide, OutStart };
-			const FVector LoopTans[5] = {
-				EndTangent * Handle,
-				EndTangent * Handle,
-				-EndRight * Handle,
-				-EndTangent * Handle,
-				-EndTangent * Handle
-			};
-			constexpr int32 ArcSubSteps = 5;
-			for (int32 Seg = 0; Seg < 4; ++Seg)
-			{
-				for (int32 s = 1; s <= ArcSubSteps; ++s)
-				{
-					const float T = static_cast<float>(s) / static_cast<float>(ArcSubSteps);
-					FVector P = EvalCubicHermite(LoopPts[Seg], LoopTans[Seg], LoopPts[Seg + 1], LoopTans[Seg + 1], T);
-					P.Z = Road.CenterLineCm.Last().Z;
-					RawLoop.Add(P);
-				}
-			}
-			OutboundStartRawIdx = RawLoop.Num() - 1;
-
-			// 3. Outbound return lane
-			for (int32 i = N - 2; i >= 0; --i)
-			{
-				const FVector R = ComputeRightNormal2D(Tangents[i]);
-				RawLoop.Add(Road.CenterLineCm[i] - R * LaneHalfSpacing);
-			}
-		}
-		else
-		{
-			RawLoop = Road.CenterLineCm;
-			InboundEndRawIdx = RawLoop.Num() / 2;
-			OutboundStartRawIdx = InboundEndRawIdx;
-		}
-
-		const FVector InboundEndPos = RawLoop[FMath::Clamp(InboundEndRawIdx, 0, RawLoop.Num() - 1)];
-		const FVector OutboundStartPos = RawLoop[FMath::Clamp(OutboundStartRawIdx, 0, RawLoop.Num() - 1)];
-		SubdividePolyline(RawLoop, 220.f, OutPath.PointsCm);
-		if (OutPath.PointsCm.Num() < 2)
-		{
-			if (OutWarning) { *OutWarning = TEXT("Compiled traffic path collapsed to fewer than 2 points."); }
-			return false;
-		}
-
-		const int32 M = OutPath.PointsCm.Num();
-		OutPath.CumulativeDistCm.SetNum(M);
-		OutPath.Tangents.SetNum(M);
-		OutPath.CurvatureRadPerCm.SetNum(M);
-		OutPath.ScheduleTimeAtPoint.SetNum(M);
+		OutPath.GatePosCm = Route.Samples[0].PosCm;
+		OutPath.TurnCenterCm = Route.Turn.CenterCm;
 
 		OutPath.CumulativeDistCm[0] = 0.f;
-		for (int32 i = 1; i < M; ++i)
+		OutPath.CumulativeSignedTravelCm[0] = 0.f;
+		for (int32 i = 1; i < N; ++i)
 		{
-			OutPath.CumulativeDistCm[i] = OutPath.CumulativeDistCm[i - 1] + FVector::Dist(OutPath.PointsCm[i - 1], OutPath.PointsCm[i]);
+			const float SegLen = FVector::Dist(Route.Samples[i - 1].PosCm, Route.Samples[i].PosCm);
+			const int32 SegGear = Route.Samples[i].Gear < 0 ? -1 : 1;
+			OutPath.CumulativeDistCm[i] = OutPath.CumulativeDistCm[i - 1] + SegLen;
+			// Per zufahrt.md: reverse gear counts wheel travel NEGATIVE
+			OutPath.CumulativeSignedTravelCm[i] = OutPath.CumulativeSignedTravelCm[i - 1] + SegLen * static_cast<float>(SegGear);
 		}
 		OutPath.TotalLengthCm = OutPath.CumulativeDistCm.Last();
 		if (OutPath.TotalLengthCm < 200.f)
 		{
-			if (OutWarning) { *OutWarning = TEXT("Compiled traffic road is too short (< 2 m)."); }
+			if (OutWarning) { *OutWarning = TEXT("Compiled Zufahrt route is too short (< 2 m)."); }
 			return false;
 		}
 
-		for (int32 i = 0; i < M; ++i)
+		// Compute signed Ackermann curvature per sample: Kappa = dYawRad / (SegLen * Gear)
+		OutPath.CurvatureRadPerCm[0] = 0.f;
+		for (int32 i = 1; i < N; ++i)
 		{
-			const FVector A = OutPath.PointsCm[FMath::Max(0, i - 1)];
-			const FVector B = OutPath.PointsCm[FMath::Min(M - 1, i + 1)];
-			FVector T = (B - A).GetSafeNormal();
-			if (T.IsNearlyZero()) { T = FVector::ForwardVector; }
-			OutPath.Tangents[i] = T;
-		}
-
-		for (int32 i = 0; i < M; ++i)
-		{
-			const int32 PrevI = FMath::Max(0, i - 1);
-			const int32 NextI = FMath::Min(M - 1, i + 1);
-			const float Ds = OutPath.CumulativeDistCm[NextI] - OutPath.CumulativeDistCm[PrevI];
-			if (Ds > 1.f)
+			const float SegLen = OutPath.CumulativeDistCm[i] - OutPath.CumulativeDistCm[i - 1];
+			if (SegLen > 1.f)
 			{
-				const FVector T0 = OutPath.Tangents[PrevI].GetSafeNormal2D();
-				const FVector T1 = OutPath.Tangents[NextI].GetSafeNormal2D();
-				const float CrossZ = T0.X * T1.Y - T0.Y * T1.X;
-				const float Dot = FMath::Clamp(T0.X * T1.X + T0.Y * T1.Y, -1.f, 1.f);
-				const float SignedAngle = FMath::Atan2(CrossZ, Dot);
-				OutPath.CurvatureRadPerCm[i] = SignedAngle / Ds;
+				const float DeltaYawRad = FMath::DegreesToRadians(
+					FMath::FindDeltaAngleDegrees(Route.Samples[i - 1].YawDeg, Route.Samples[i].YawDeg));
+				const float GearSign = Route.Samples[i].Gear < 0 ? -1.f : 1.f;
+				OutPath.CurvatureRadPerCm[i] = DeltaYawRad / (SegLen * GearSign);
 			}
 			else
 			{
@@ -844,88 +817,48 @@ namespace OutpostTrafficRules
 			}
 		}
 
-		auto FindClosestIndexInRange = [&](const FVector& Target, int32 MinIdx, int32 MaxIdx) -> int32
+		// Detect return-leg start (last sample in the turnaround where yaw settles to final return heading)
+		const float FinalYaw = Route.Samples.Last().YawDeg;
+		OutPath.ReturnLegStartIndex = N / 2;
+		for (int32 i = N - 1; i >= 1; --i)
 		{
-			int32 Best = FMath::Clamp(MinIdx, 0, M - 1);
-			float BestDistSq = FLT_MAX;
-			for (int32 i = FMath::Clamp(MinIdx, 0, M - 1); i <= FMath::Clamp(MaxIdx, 0, M - 1); ++i)
+			const float YawDiff = FMath::Abs(FMath::FindDeltaAngleDegrees(Route.Samples[i].YawDeg, FinalYaw));
+			if (YawDiff > 2.0f || Route.Samples[i].Gear < 0)
 			{
-				const float D2 = FVector::DistSquared2D(OutPath.PointsCm[i], Target);
-				if (D2 < BestDistSq)
-				{
-					BestDistSq = D2;
-					Best = i;
-				}
-			}
-			return Best;
-		};
-
-		const int32 InboundIdx = FindClosestIndexInRange(InboundEndPos, 0, M - 1);
-		const int32 OutboundIdx = FindClosestIndexInRange(OutboundStartPos, InboundIdx, M - 1);
-		OutPath.InboundEndDistanceCm = OutPath.CumulativeDistCm[InboundIdx];
-		OutPath.OutboundStartDistanceCm = OutPath.CumulativeDistCm[OutboundIdx];
-
-		OutPath.GateDwellSeconds = Schedule.GateStopDurationSeconds;
-		if (!Road.Stops.IsEmpty())
-		{
-			const int32 StopIdx = FindClosestIndexInRange(Road.Stops[0].PosCm, 0, InboundIdx);
-			OutPath.GateStopDistanceCm = OutPath.CumulativeDistCm[StopIdx];
-			OutPath.GateStopPosCm = OutPath.PointsCm[StopIdx];
-			if (Road.Stops[0].DwellSeconds >= 0.f)
-			{
-				OutPath.GateDwellSeconds = Road.Stops[0].DwellSeconds;
+				OutPath.ReturnLegStartIndex = FMath::Min(N - 1, i + 1);
+				break;
 			}
 		}
-		else
-		{
-			OutPath.GateStopDistanceCm = OutPath.InboundEndDistanceCm;
-			OutPath.GateStopPosCm = OutPath.PointsCm[InboundIdx];
-		}
+		OutPath.ReturnLegStartDistanceCm = OutPath.CumulativeDistCm[OutPath.ReturnLegStartIndex];
 
-		const float CruiseV = FMath::Max(50.f, Schedule.CruiseSpeedCmPerSec);
-		const float GateV = FMath::Clamp(Schedule.GateApproachSpeedCmPerSec, 40.f, CruiseV);
-		constexpr float SlowZoneCm = 1600.f;
+		// Precompute exact arrival/departure times with smooth slowdowns into stops & 5-point turn maneuvers
+		const float CruiseV = FMath::Max(60.f, Schedule.CruiseSpeedCmPerSec);
+		const float ApproachV = FMath::Clamp(Schedule.GateApproachSpeedCmPerSec, 40.f, CruiseV);
+		const float TurnV = FMath::Clamp(Schedule.TurnSpeedCmPerSec, 40.f, ApproachV);
 
-		auto SegmentSpeedAtDist = [&](float DistCm) -> float
-		{
-			if (DistCm >= OutPath.InboundEndDistanceCm - 200.f && DistCm <= OutPath.OutboundStartDistanceCm + 400.f)
-			{
-				return GateV;
-			}
-			const float DistToStop = FMath::Abs(DistCm - OutPath.GateStopDistanceCm);
-			if (DistToStop < SlowZoneCm)
-			{
-				const float Alpha = FMath::Clamp(DistToStop / SlowZoneCm, 0.f, 1.f);
-				return FMath::Lerp(GateV, CruiseV, FMath::SmoothStep(0.f, 1.f, Alpha));
-			}
-			return CruiseV;
-		};
-
-		OutPath.ScheduleTimeAtPoint[0] = 0.0;
-		bool bInsertedDwell = false;
 		double TimeAcc = 0.0;
-		for (int32 i = 1; i < M; ++i)
+		OutPath.ArriveTimeAtSample[0] = 0.0;
+		TimeAcc += static_cast<double>(FMath::Max(0.f, Route.Samples[0].HoldSeconds));
+		OutPath.DepartTimeAtSample[0] = TimeAcc;
+
+		for (int32 i = 1; i < N; ++i)
 		{
-			const float D0 = OutPath.CumulativeDistCm[i - 1];
-			const float D1 = OutPath.CumulativeDistCm[i];
-			const float SegLen = D1 - D0;
-			const float MidD = 0.5f * (D0 + D1);
-			const float V = SegmentSpeedAtDist(MidD);
-			TimeAcc += static_cast<double>(SegLen / FMath::Max(30.f, V));
-			if (!bInsertedDwell && D1 >= OutPath.GateStopDistanceCm - 1.f)
-			{
-				bInsertedDwell = true;
-				OutPath.GateStopArriveTimeSeconds = TimeAcc;
-				TimeAcc += static_cast<double>(OutPath.GateDwellSeconds);
-				OutPath.GateStopDepartTimeSeconds = TimeAcc;
-			}
-			OutPath.ScheduleTimeAtPoint[i] = TimeAcc;
+			const float SegLen = OutPath.CumulativeDistCm[i] - OutPath.CumulativeDistCm[i - 1];
+			const bool bTurning = FMath::Abs(OutPath.CurvatureRadPerCm[i]) > 0.00025f || Route.Samples[i].Gear < 0;
+			const bool bNearEnd = OutPath.CumulativeDistCm[i] < 1200.f
+				|| (OutPath.TotalLengthCm - OutPath.CumulativeDistCm[i]) < 1200.f;
+			const bool bNearStop = Route.Samples[i - 1].HoldSeconds > 0.f || Route.Samples[i].HoldSeconds > 0.f;
+
+			float SegSpeed = CruiseV;
+			if (bTurning) { SegSpeed = TurnV; }
+			else if (bNearEnd || bNearStop) { SegSpeed = ApproachV; }
+
+			TimeAcc += static_cast<double>(SegLen / FMath::Max(30.f, SegSpeed));
+			OutPath.ArriveTimeAtSample[i] = TimeAcc;
+			TimeAcc += static_cast<double>(FMath::Max(0.f, Route.Samples[i].HoldSeconds));
+			OutPath.DepartTimeAtSample[i] = TimeAcc;
 		}
-		if (!bInsertedDwell)
-		{
-			OutPath.GateStopArriveTimeSeconds = TimeAcc;
-			OutPath.GateStopDepartTimeSeconds = TimeAcc;
-		}
+
 		OutPath.TotalTripDurationSeconds = TimeAcc;
 		OutPath.bValid = true;
 		return true;
@@ -944,21 +877,25 @@ namespace OutpostTrafficRules
 		const FOutpostTrafficCompiledPath& Path,
 		float DistanceCm,
 		FVector& OutLocationCm,
-		FVector& OutTangent,
-		float& OutCurvatureRadPerCm)
+		FRotator& OutRotation,
+		float& OutSignedTravelCm,
+		float& OutCurvatureRadPerCm,
+		int32& OutGear)
 	{
-		if (!Path.bValid || Path.PointsCm.Num() < 2)
+		if (!Path.bValid || Path.Samples.Num() < 2)
 		{
 			OutLocationCm = FVector::ZeroVector;
-			OutTangent = FVector::ForwardVector;
+			OutRotation = FRotator::ZeroRotator;
+			OutSignedTravelCm = 0.f;
 			OutCurvatureRadPerCm = 0.f;
+			OutGear = 1;
 			return;
 		}
 
 		const float ClampedDist = FMath::Clamp(DistanceCm, 0.f, Path.TotalLengthCm);
-		const int32 M = Path.PointsCm.Num();
+		const int32 N = Path.Samples.Num();
 		int32 Lo = 0;
-		int32 Hi = M - 1;
+		int32 Hi = N - 1;
 		while (Lo + 1 < Hi)
 		{
 			const int32 Mid = (Lo + Hi) / 2;
@@ -975,13 +912,17 @@ namespace OutpostTrafficRules
 		const float D0 = Path.CumulativeDistCm[Lo];
 		const float D1 = Path.CumulativeDistCm[Hi];
 		const float Alpha = (D1 > D0 + KINDA_SMALL_NUMBER) ? FMath::Clamp((ClampedDist - D0) / (D1 - D0), 0.f, 1.f) : 0.f;
-		OutLocationCm = FMath::Lerp(Path.PointsCm[Lo], Path.PointsCm[Hi], Alpha);
-		OutTangent = FMath::Lerp(Path.Tangents[Lo], Path.Tangents[Hi], Alpha).GetSafeNormal();
-		if (OutTangent.IsNearlyZero())
-		{
-			OutTangent = FVector::ForwardVector;
-		}
-		OutCurvatureRadPerCm = FMath::Lerp(Path.CurvatureRadPerCm[Lo], Path.CurvatureRadPerCm[Hi], Alpha);
+
+		const FOutpostTrafficRouteSampleDef& S0 = Path.Samples[Lo];
+		const FOutpostTrafficRouteSampleDef& S1 = Path.Samples[Hi];
+
+		OutLocationCm = FMath::Lerp(S0.PosCm, S1.PosCm, Alpha);
+		const float InterpYaw = S0.YawDeg + FMath::FindDeltaAngleDegrees(S0.YawDeg, S1.YawDeg) * Alpha;
+		const float InterpPitch = FMath::Lerp(S0.PitchDeg, S1.PitchDeg, Alpha);
+		OutRotation = FRotator(InterpPitch, InterpYaw, 0.f);
+		OutSignedTravelCm = FMath::Lerp(Path.CumulativeSignedTravelCm[Lo], Path.CumulativeSignedTravelCm[Hi], Alpha);
+		OutCurvatureRadPerCm = Path.CurvatureRadPerCm[Hi];
+		OutGear = S1.Gear < 0 ? -1 : 1;
 	}
 
 	void EvaluateUndisturbedSchedule(
@@ -990,50 +931,38 @@ namespace OutpostTrafficRules
 		double EffectiveElapsedSeconds,
 		float& OutDistanceCm,
 		float& OutSpeedCmPerSec,
-		bool& bOutAtGateStop,
+		bool& bOutAtHoldStop,
 		bool& bOutFinished)
 	{
 		OutDistanceCm = 0.f;
 		OutSpeedCmPerSec = 0.f;
-		bOutAtGateStop = false;
+		bOutAtHoldStop = false;
 		bOutFinished = false;
 
-		if (!Path.bValid || Path.PointsCm.Num() < 2)
+		if (!Path.bValid || Path.Samples.Num() < 2)
 		{
 			bOutFinished = true;
 			return;
 		}
 		if (EffectiveElapsedSeconds < 0.0)
 		{
-			OutDistanceCm = 0.f;
-			OutSpeedCmPerSec = 0.f;
 			return;
 		}
 		if (EffectiveElapsedSeconds >= Path.TotalTripDurationSeconds)
 		{
 			OutDistanceCm = Path.TotalLengthCm;
-			OutSpeedCmPerSec = 0.f;
 			bOutFinished = true;
 			return;
 		}
 
-		if (Path.GateDwellSeconds > 0.f
-			&& EffectiveElapsedSeconds >= Path.GateStopArriveTimeSeconds
-			&& EffectiveElapsedSeconds <= Path.GateStopDepartTimeSeconds)
-		{
-			OutDistanceCm = Path.GateStopDistanceCm;
-			OutSpeedCmPerSec = 0.f;
-			bOutAtGateStop = true;
-			return;
-		}
-
-		const int32 M = Path.PointsCm.Num();
+		// Find active sample interval or hold window
+		const int32 N = Path.Samples.Num();
 		int32 Lo = 0;
-		int32 Hi = M - 1;
+		int32 Hi = N - 1;
 		while (Lo + 1 < Hi)
 		{
 			const int32 Mid = (Lo + Hi) / 2;
-			if (Path.ScheduleTimeAtPoint[Mid] <= EffectiveElapsedSeconds)
+			if (Path.ArriveTimeAtSample[Mid] <= EffectiveElapsedSeconds)
 			{
 				Lo = Mid;
 			}
@@ -1043,19 +972,36 @@ namespace OutpostTrafficRules
 			}
 		}
 
-		const double T0 = Path.ScheduleTimeAtPoint[Lo];
-		const double T1 = Path.ScheduleTimeAtPoint[Hi];
+		// Check if inside holdS dwell at sample Lo (complete stop before gear reversal / at gate / at deck!)
+		if (EffectiveElapsedSeconds >= Path.ArriveTimeAtSample[Lo]
+			&& EffectiveElapsedSeconds <= Path.DepartTimeAtSample[Lo]
+			&& Path.DepartTimeAtSample[Lo] > Path.ArriveTimeAtSample[Lo] + 1e-4)
+		{
+			OutDistanceCm = Path.CumulativeDistCm[Lo];
+			OutSpeedCmPerSec = 0.f;
+			bOutAtHoldStop = true;
+			return;
+		}
+
+		// Also check final sample's hold window
+		if (EffectiveElapsedSeconds >= Path.ArriveTimeAtSample[Hi]
+			&& EffectiveElapsedSeconds <= Path.DepartTimeAtSample[Hi]
+			&& Path.DepartTimeAtSample[Hi] > Path.ArriveTimeAtSample[Hi] + 1e-4)
+		{
+			OutDistanceCm = Path.CumulativeDistCm[Hi];
+			OutSpeedCmPerSec = 0.f;
+			bOutAtHoldStop = true;
+			return;
+		}
+
+		const double T0 = Path.DepartTimeAtSample[Lo];
+		const double T1 = Path.ArriveTimeAtSample[Hi];
 		const double Dt = T1 - T0;
 		if (Dt > 1e-5)
 		{
-			const bool bContainsGateDwell = Path.GateDwellSeconds > 0.f
-				&& T0 < Path.GateStopArriveTimeSeconds
-				&& T1 >= Path.GateStopDepartTimeSeconds;
-			const double EffectiveT1 = bContainsGateDwell ? Path.GateStopArriveTimeSeconds : T1;
-			const double EffDt = FMath::Max(1e-4, EffectiveT1 - T0);
-			const float Alpha = static_cast<float>(FMath::Clamp((EffectiveElapsedSeconds - T0) / EffDt, 0.0, 1.0));
+			const float Alpha = static_cast<float>(FMath::Clamp((EffectiveElapsedSeconds - T0) / Dt, 0.0, 1.0));
 			OutDistanceCm = FMath::Lerp(Path.CumulativeDistCm[Lo], Path.CumulativeDistCm[Hi], Alpha);
-			OutSpeedCmPerSec = static_cast<float>((Path.CumulativeDistCm[Hi] - Path.CumulativeDistCm[Lo]) / EffDt);
+			OutSpeedCmPerSec = static_cast<float>((Path.CumulativeDistCm[Hi] - Path.CumulativeDistCm[Lo]) / Dt);
 		}
 		else
 		{
@@ -1068,13 +1014,12 @@ namespace OutpostTrafficRules
 	{
 		const float SafeRadius = FMath::Max(5.f, WheelRadiusCm);
 		const float SafeSign = SpinSign >= 0.f ? 1.f : -1.f;
-		// Exact kern-einbau.md formula: PitchDeg = (SignedTravel / RadiusCm) * (180 / PI) * SpinSign
+		// Exact kern-einbau.md & zufahrt.md formula: PitchDeg = (SignedTravel / RadiusCm) * (180 / PI) * SpinSign
 		return (SignedWheelTravelCm / SafeRadius) * (180.f / PI) * SafeSign;
 	}
 
 	float ComputeWheelCurveArcScale(float CurvatureRadPerCm, float WheelLateralYCm)
 	{
-		// Inner wheel on curve travels shorter distance, outer wheel travels longer distance.
 		return FMath::Clamp(1.f - CurvatureRadPerCm * WheelLateralYCm, 0.35f, 1.65f);
 	}
 
@@ -1100,112 +1045,84 @@ namespace OutpostTrafficRules
 			return Out;
 		}
 
-		// Case 1: Gate-combat turnaround (stop outside gate combat zone -> smooth 180-deg U-turn -> outbound lane)
+		// Case 1: Gate-combat retreat on single-lane road (stop outside gate combat zone -> pause -> back up safely toward deck)
 		if (Truck.bAbortingForGateCombat)
 		{
 			Out.bIsGateCombatTurnaround = true;
 			const double EffectiveNow = Truck.bStoppedForObstacle ? Truck.StopStartedServerTimeSeconds : ServerNow;
 			const double AbortElapsed = FMath::Max(0.0, (EffectiveNow - Truck.AbortStartedServerTimeSeconds) - Truck.AbortPausedSeconds);
 
-			FVector InPos, InTan;
-			float InCurv = 0.f;
-			SamplePathAtDistance(Path, Truck.AbortStartDistanceCm, InPos, InTan, InCurv);
-
-			const float DistFromGateEnd = FMath::Max(0.f, Path.InboundEndDistanceCm - Truck.AbortStartDistanceCm);
-			const float OutboundMirrorDist = FMath::Clamp(Path.OutboundStartDistanceCm + DistFromGateEnd, Path.OutboundStartDistanceCm, Path.TotalLengthCm);
-			FVector OutPos, OutTan;
-			float OutCurv = 0.f;
-			SamplePathAtDistance(Path, OutboundMirrorDist, OutPos, OutTan, OutCurv);
+			FVector StartLoc; FRotator StartRot; float StartSigned = 0.f; float StartCurv = 0.f; int32 StartGear = 1;
+			SamplePathAtDistance(Path, Truck.AbortStartDistanceCm, StartLoc, StartRot, StartSigned, StartCurv, StartGear);
 
 			if (AbortElapsed < static_cast<double>(GateCombatPauseSeconds))
 			{
 				Out.bActive = true;
 				Out.bStopped = true;
-				Out.LocationCm = InPos;
-				Out.ForwardDir = InTan;
-				Out.Rotation = InTan.Rotation();
+				Out.LocationCm = StartLoc;
+				Out.Rotation = StartRot;
+				Out.ForwardDir = StartRot.Vector();
 				Out.PathDistanceCm = Truck.AbortStartDistanceCm;
-				Out.SignedTravelDistanceCm = Truck.AbortStartDistanceCm;
+				Out.SignedTravelDistanceCm = StartSigned;
 				Out.SpeedCmPerSec = 0.f;
-				Out.CurvatureRadPerCm = 0.f;
-				Out.FrontSteerAngleDeg = 0.f;
+				Out.Gear = StartGear;
 				return Out;
 			}
 
-			const double TurnElapsed = AbortElapsed - static_cast<double>(GateCombatPauseSeconds);
-			const float UTurnArcRadius = FMath::Max(160.f, 0.5f * FVector::Dist2D(InPos, OutPos));
-			const float UTurnArcLen = PI * UTurnArcRadius;
-
-			if (TurnElapsed < static_cast<double>(GateCombatUTurnDurationSeconds))
-			{
-				const float Alpha = static_cast<float>(FMath::Clamp(TurnElapsed / static_cast<double>(GateCombatUTurnDurationSeconds), 0.0, 1.0));
-				const float SmoothT = FMath::SmoothStep(0.f, 1.f, Alpha);
-				const float Handle = UTurnArcRadius * 1.35f;
-				const FVector Pos = EvalCubicHermite(InPos, InTan * Handle, OutPos, OutTan * Handle, SmoothT);
-				const FVector Deriv = EvalCubicHermiteDeriv(InPos, InTan * Handle, OutPos, OutTan * Handle, SmoothT);
-				const FVector Fwd = Deriv.IsNearlyZero() ? OutTan : Deriv.GetSafeNormal();
-
-				const float TurnSign = (FVector::CrossProduct(InTan, (OutPos - InPos).GetSafeNormal2D()).Z >= 0.f) ? 1.f : -1.f;
-				const float TurnCurv = TurnSign / UTurnArcRadius;
-
-				Out.bActive = true;
-				Out.bStopped = Truck.bStoppedForObstacle;
-				Out.LocationCm = Pos;
-				Out.ForwardDir = Fwd;
-				Out.Rotation = Fwd.Rotation();
-				Out.PathDistanceCm = FMath::Lerp(Truck.AbortStartDistanceCm, OutboundMirrorDist, SmoothT);
-				Out.SignedTravelDistanceCm = Truck.AbortStartDistanceCm + UTurnArcLen * SmoothT;
-				Out.SpeedCmPerSec = Truck.bStoppedForObstacle ? 0.f : (UTurnArcLen / GateCombatUTurnDurationSeconds);
-				Out.CurvatureRadPerCm = TurnCurv;
-				Out.FrontSteerAngleDeg = ComputeWheelSteerAngleDegrees(TurnCurv, Vehicle.WheelbaseCm, 0.f, Vehicle.MaxSteerDeg);
-				return Out;
-			}
-
-			const double OutDriveSec = TurnElapsed - static_cast<double>(GateCombatUTurnDurationSeconds);
-			const float OutDist = OutboundMirrorDist + static_cast<float>(OutDriveSec) * Schedule.CruiseSpeedCmPerSec;
-			if (OutDist >= Path.TotalLengthCm)
+			const double RetreatSec = AbortElapsed - static_cast<double>(GateCombatPauseSeconds);
+			const float BackedCm = static_cast<float>(RetreatSec) * Schedule.ReverseSpeedCmPerSec;
+			const float Dist = Truck.AbortStartDistanceCm - BackedCm;
+			if (Dist <= Path.ReturnLegStartDistanceCm)
 			{
 				Out.bFinished = true;
 				return Out;
 			}
-			FVector Pos, Tan;
-			float Curv = 0.f;
-			SamplePathAtDistance(Path, OutDist, Pos, Tan, Curv);
+			FVector Loc; FRotator Rot; float PathSigned = 0.f; float Curv = 0.f; int32 PathGear = 1;
+			SamplePathAtDistance(Path, Dist, Loc, Rot, PathSigned, Curv, PathGear);
+
 			Out.bActive = true;
 			Out.bStopped = Truck.bStoppedForObstacle;
-			Out.LocationCm = Pos;
-			Out.ForwardDir = Tan;
-			Out.Rotation = Tan.Rotation();
-			Out.PathDistanceCm = OutDist;
-			Out.SignedTravelDistanceCm = Truck.AbortStartDistanceCm + UTurnArcLen + (OutDist - OutboundMirrorDist);
-			Out.SpeedCmPerSec = Truck.bStoppedForObstacle ? 0.f : Schedule.CruiseSpeedCmPerSec;
+			Out.bIsReversing = true;
+			Out.Gear = -1;
+			Out.LocationCm = Loc;
+			Out.Rotation = Rot;
+			Out.ForwardDir = Rot.Vector();
+			Out.PathDistanceCm = Dist;
+			// Reverse retreat counts wheel travel negative!
+			Out.SignedTravelDistanceCm = StartSigned - BackedCm;
+			Out.SpeedCmPerSec = Truck.bStoppedForObstacle ? 0.f : -Schedule.ReverseSpeedCmPerSec;
 			Out.CurvatureRadPerCm = Curv;
 			Out.FrontSteerAngleDeg = ComputeWheelSteerAngleDegrees(Curv, Vehicle.WheelbaseCm, 0.f, Vehicle.MaxSteerDeg);
 			return Out;
 		}
 
-		// Case 2: Slow reverse out after >= 20 s obstacle block
+		// Case 2: Slow reverse away along single-lane road after >= 20 s obstacle block
 		if (Truck.bReversingOut)
 		{
 			Out.bIsReversing = true;
 			const double EffectiveNow = Truck.bStoppedForObstacle ? Truck.StopStartedServerTimeSeconds : ServerNow;
 			const double RevElapsed = FMath::Max(0.0, (EffectiveNow - Truck.ReverseStartedServerTimeSeconds) - Truck.ReversePausedSeconds);
-			const float Dist = Truck.ReverseStartDistanceCm - static_cast<float>(RevElapsed) * Schedule.ReverseSpeedCmPerSec;
+			const float BackedCm = static_cast<float>(RevElapsed) * Schedule.ReverseSpeedCmPerSec;
+			const float Dist = Truck.ReverseStartDistanceCm - BackedCm;
 			if (Dist <= 0.f)
 			{
 				Out.bFinished = true;
 				return Out;
 			}
-			FVector Pos, Tan;
-			float Curv = 0.f;
-			SamplePathAtDistance(Path, Dist, Pos, Tan, Curv);
+			FVector StartLoc; FRotator StartRot; float StartSigned = 0.f; float StartCurv = 0.f; int32 StartGear = 1;
+			SamplePathAtDistance(Path, Truck.ReverseStartDistanceCm, StartLoc, StartRot, StartSigned, StartCurv, StartGear);
+
+			FVector Loc; FRotator Rot; float PathSigned = 0.f; float Curv = 0.f; int32 PathGear = 1;
+			SamplePathAtDistance(Path, Dist, Loc, Rot, PathSigned, Curv, PathGear);
+
 			Out.bActive = true;
 			Out.bStopped = Truck.bStoppedForObstacle;
-			Out.LocationCm = Pos;
-			Out.ForwardDir = Tan;
-			Out.Rotation = Tan.Rotation();
+			Out.Gear = -1;
+			Out.LocationCm = Loc;
+			Out.Rotation = Rot;
+			Out.ForwardDir = Rot.Vector();
 			Out.PathDistanceCm = Dist;
-			Out.SignedTravelDistanceCm = Dist;
+			Out.SignedTravelDistanceCm = StartSigned - BackedCm;
 			Out.SpeedCmPerSec = Truck.bStoppedForObstacle ? 0.f : -Schedule.ReverseSpeedCmPerSec;
 			Out.CurvatureRadPerCm = Curv;
 			Out.FrontSteerAngleDeg = ComputeWheelSteerAngleDegrees(Curv, Vehicle.WheelbaseCm, 0.f, Vehicle.MaxSteerDeg);
@@ -1215,23 +1132,24 @@ namespace OutpostTrafficRules
 		// Case 3: Stopped for obstacle (hold exact distance, zero speed)
 		if (Truck.bStoppedForObstacle)
 		{
-			FVector Pos, Tan;
-			float Curv = 0.f;
-			SamplePathAtDistance(Path, Truck.StoppedAtDistanceCm, Pos, Tan, Curv);
+			FVector Loc; FRotator Rot; float SignedTravel = 0.f; float Curv = 0.f; int32 Gear = 1;
+			SamplePathAtDistance(Path, Truck.StoppedAtDistanceCm, Loc, Rot, SignedTravel, Curv, Gear);
 			Out.bActive = true;
 			Out.bStopped = true;
-			Out.LocationCm = Pos;
-			Out.ForwardDir = Tan;
-			Out.Rotation = Tan.Rotation();
+			Out.Gear = Gear;
+			Out.bIsReversing = (Gear < 0);
+			Out.LocationCm = Loc;
+			Out.Rotation = Rot;
+			Out.ForwardDir = Rot.Vector();
 			Out.PathDistanceCm = Truck.StoppedAtDistanceCm;
-			Out.SignedTravelDistanceCm = Truck.StoppedAtDistanceCm;
+			Out.SignedTravelDistanceCm = SignedTravel;
 			Out.SpeedCmPerSec = 0.f;
 			Out.CurvatureRadPerCm = Curv;
 			Out.FrontSteerAngleDeg = ComputeWheelSteerAngleDegrees(Curv, Vehicle.WheelbaseCm, 0.f, Vehicle.MaxSteerDeg);
 			return Out;
 		}
 
-		// Case 4: Undisturbed deterministic server-time schedule
+		// Case 4: Undisturbed deterministic server-time schedule along Zufahrt.json samples
 		const double EffectiveElapsed = (ServerNow - Truck.ScheduledStartTimeSeconds) - Truck.AccumulatedDelaySeconds;
 		if (EffectiveElapsed < 0.0)
 		{
@@ -1240,29 +1158,31 @@ namespace OutpostTrafficRules
 		}
 		float Dist = 0.f;
 		float Speed = 0.f;
-		bool bAtGateStop = false;
+		bool bAtHold = false;
 		bool bFinished = false;
-		EvaluateUndisturbedSchedule(Path, Schedule, EffectiveElapsed, Dist, Speed, bAtGateStop, bFinished);
+		EvaluateUndisturbedSchedule(Path, Schedule, EffectiveElapsed, Dist, Speed, bAtHold, bFinished);
 		if (bFinished)
 		{
 			Out.bFinished = true;
 			return Out;
 		}
 
-		FVector Pos, Tan;
-		float Curv = 0.f;
-		SamplePathAtDistance(Path, Dist, Pos, Tan, Curv);
+		FVector Loc; FRotator Rot; float SignedTravel = 0.f; float Curv = 0.f; int32 Gear = 1;
+		SamplePathAtDistance(Path, Dist, Loc, Rot, SignedTravel, Curv, Gear);
+
 		Out.bActive = true;
-		Out.bAtGateStop = bAtGateStop;
-		Out.bStopped = bAtGateStop;
-		Out.LocationCm = Pos;
-		Out.ForwardDir = Tan;
-		Out.Rotation = Tan.Rotation();
+		Out.bAtHoldStop = bAtHold;
+		Out.bStopped = bAtHold;
+		Out.Gear = Gear;
+		Out.bIsReversing = (Gear < 0);
+		Out.LocationCm = Loc;
+		Out.Rotation = Rot;
+		Out.ForwardDir = Rot.Vector();
 		Out.PathDistanceCm = Dist;
-		Out.SignedTravelDistanceCm = Dist;
-		Out.SpeedCmPerSec = Speed;
+		Out.SignedTravelDistanceCm = SignedTravel;
+		Out.SpeedCmPerSec = bAtHold ? 0.f : (Speed * static_cast<float>(Gear));
 		Out.CurvatureRadPerCm = Curv;
-		Out.FrontSteerAngleDeg = ComputeWheelSteerAngleDegrees(Curv, Vehicle.WheelbaseCm, 0.f, Vehicle.MaxSteerDeg);
+		Out.FrontSteerAngleDeg = bAtHold ? 0.f : ComputeWheelSteerAngleDegrees(Curv, Vehicle.WheelbaseCm, 0.f, Vehicle.MaxSteerDeg);
 		return Out;
 	}
 
@@ -1295,7 +1215,6 @@ namespace OutpostTrafficRules
 		float ChassisHalfLengthCm,
 		const FOutpostTrafficVehicleDef& Vehicle)
 	{
-		// Players riding safely on top of the cargo bed never block the truck!
 		if (IsPointOnCargoBed(TruckLocationCm, TruckRotation, ActorLocationCm, Vehicle))
 		{
 			return false;
@@ -1389,7 +1308,6 @@ AOutpostTrafficTruck::AOutpostTrafficTruck()
 	SetCanBeDamaged(false);
 	SetActorEnableCollision(true);
 
-	// Enemies & bosses strictly ignore trucks (RescueDroneTag + TrafficTruckTag).
 	Tags.AddUnique(OutpostEnemyRules::RescueDroneTag);
 	Tags.AddUnique(OutpostTrafficRules::TrafficTruckTag);
 
@@ -1424,7 +1342,6 @@ float AOutpostTrafficTruck::TakeDamage(
 	(void)DamageEvent;
 	(void)EventInstigator;
 	(void)DamageCauser;
-	// Trucks take 0 damage; bullets bounce off ChassisCollider / CargoBedCollider.
 	return 0.f;
 }
 
@@ -1479,7 +1396,7 @@ void AOutpostTrafficTruck::ConfigureTruck(int32 InTruckId, const FOutpostTraffic
 	{
 		const float CabHalfLen = FMath::Max(120.f, InVehicleDef.ChassisLengthCm * 0.24f);
 		const float ChassisHalfWidth = FMath::Max(70.f, InVehicleDef.ChassisWidthCm * 0.48f);
-		const float CabHalfHeight = FMath::Max(70.f, InVehicleDef.ChassisHeightCm * 0.42f);
+		const float CabHalfHeight = FMath::Max(70.f, InVehicleDef.ChassisHeightCm * 0.40f);
 		ChassisCollider->SetBoxExtent(FVector(CabHalfLen, ChassisHalfWidth, CabHalfHeight), false);
 		ChassisCollider->SetRelativeLocation(FVector(InVehicleDef.ChassisLengthCm * 0.23f, 0.f, CabHalfHeight + 45.f));
 		ConfigureColliderResponses(ChassisCollider, false);
@@ -1508,7 +1425,6 @@ void AOutpostTrafficTruck::BuildTruckVisuals(const FOutpostTrafficVehicleDef& De
 			ImportedBodyMesh = NewObject<UStaticMeshComponent>(this);
 			ImportedBodyMesh->SetStaticMesh(BodyMesh);
 			ImportedBodyMesh->SetupAttachment(ChassisTiltRoot);
-			// Body mesh uses its 4 UCX colliders for solid bullet impacts (no physics simulation!)
 			ConfigureColliderResponses(ImportedBodyMesh, true);
 			ImportedBodyMesh->RegisterComponent();
 			bUsingPlaceholderBody = false;
@@ -1538,24 +1454,18 @@ void AOutpostTrafficTruck::BuildPlaceholderChassis(const FOutpostTrafficVehicleD
 		}
 	};
 
-	// Heavy frame rails + front bumper (matched to SM_Outlook_Lastwagen ~9.1 m x 3.04 m)
 	AddPart(OutpostShapes::EShape::Cube, FVector(0.f, 0.f, 108.f), FVector(Def.ChassisLengthCm * 0.96f, Def.ChassisWidthCm * 0.80f, 52.f), DarkSteel);
 	AddPart(OutpostShapes::EShape::Cube, FVector(Def.ChassisLengthCm * 0.49f, 0.f, 104.f), FVector(34.f, Def.ChassisWidthCm * 0.94f, 40.f), DarkSteel);
-
-	// Armored cab + hood + dark opaque windows (no driver figure needed in step 1)
 	AddPart(OutpostShapes::EShape::Cube, FVector(215.f, 0.f, 225.f), FVector(230.f, Def.ChassisWidthCm * 0.86f, 180.f), CabOlive);
 	AddPart(OutpostShapes::EShape::Cube, FVector(375.f, 0.f, 172.f), FVector(125.f, Def.ChassisWidthCm * 0.78f, 96.f), OliveFrame);
 	AddPart(OutpostShapes::EShape::Cube, FVector(332.f, 0.f, 248.f), FVector(12.f, Def.ChassisWidthCm * 0.74f, 68.f), DarkOpaqueGlass);
 
-	// Open military cargo bed floor + side walls (walkable top is CargoBedCollider)
 	const FVector BedC = Def.CargoBedCenterCm;
 	const FVector BedS = Def.CargoBedSizeCm;
 	AddPart(OutpostShapes::EShape::Cube, BedC, BedS, OliveFrame);
 	AddPart(OutpostShapes::EShape::Cube, BedC + FVector(0.f, -(BedS.Y * 0.5f - 8.f), 46.f), FVector(BedS.X, 16.f, 72.f), OliveFrame);
 	AddPart(OutpostShapes::EShape::Cube, BedC + FVector(0.f, (BedS.Y * 0.5f - 8.f), 46.f), FVector(BedS.X, 16.f, 72.f), OliveFrame);
 	AddPart(OutpostShapes::EShape::Cube, BedC + FVector(BedS.X * 0.5f - 8.f, 0.f, 46.f), FVector(16.f, BedS.Y, 72.f), OliveFrame);
-
-	// Supply crates strapped near front of cargo bed (leaving rear clear to ride along)
 	AddPart(OutpostShapes::EShape::Cube, BedC + FVector(BedS.X * 0.24f, -50.f, 52.f), FVector(120.f, 96.f, 78.f), CanvasTarpaulin);
 	AddPart(OutpostShapes::EShape::Cube, BedC + FVector(BedS.X * 0.22f, 56.f, 42.f), FVector(105.f, 88.f, 60.f), DarkSteel);
 }
@@ -1580,7 +1490,6 @@ void AOutpostTrafficTruck::BuildWheels(const FOutpostTrafficVehicleDef& Def)
 	{
 		const FOutpostTrafficWheelDef& W = Def.Wheels[i];
 
-		// Per kern-einbau.md: mount Yaw + steering Yaw on WheelRoot (NO negative scaling!)
 		USceneComponent* SteerNode = NewObject<USceneComponent>(this);
 		SteerNode->SetupAttachment(ChassisTiltRoot);
 		SteerNode->SetRelativeLocation(W.LocalPosCm);
@@ -1588,7 +1497,6 @@ void AOutpostTrafficTruck::BuildWheels(const FOutpostTrafficVehicleDef& Def)
 		SteerNode->RegisterComponent();
 		WheelRoots.Add(SteerNode);
 
-		// Local Y-axis roll (Pitch) on child WheelSpinNode: Pitch = (Travel / radiusCm) * (180/PI) * spinSign
 		USceneComponent* SpinNode = NewObject<USceneComponent>(this);
 		SpinNode->SetupAttachment(SteerNode);
 		SpinNode->RegisterComponent();
@@ -1599,7 +1507,6 @@ void AOutpostTrafficTruck::BuildWheels(const FOutpostTrafficVehicleDef& Def)
 			UStaticMeshComponent* WM = NewObject<UStaticMeshComponent>(this);
 			WM->SetStaticMesh(WheelMesh);
 			WM->SetupAttachment(SpinNode);
-			// Wheels carry NO collision per kern-einbau.md
 			WM->SetSimulatePhysics(false);
 			WM->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 			WM->SetCanEverAffectNavigation(false);
@@ -1647,7 +1554,6 @@ void AOutpostTrafficTruck::BuildLights(const FOutpostTrafficVehicleDef& Def)
 			{
 				continue;
 			}
-			// Real headlight SpotLight (<= 2 per truck, no shadows in the distance)
 			USpotLightComponent* Spot = NewObject<USpotLightComponent>(this);
 			Spot->SetupAttachment(ChassisTiltRoot);
 			Spot->SetRelativeLocation(L.LocalPosCm);
@@ -1659,7 +1565,7 @@ void AOutpostTrafficTruck::BuildLights(const FOutpostTrafficVehicleDef& Def)
 			Spot->SetInnerConeAngle(20.f);
 			Spot->SetOuterConeAngle(46.f);
 			Spot->SetLightColor(L.ColorLinear, false);
-			Spot->SetCastShadows(false); // Enabled dynamically only when near viewer & quality >= High
+			Spot->SetCastShadows(false);
 			Spot->SetMaxDrawDistance(L.MaxDrawCm);
 			Spot->SetMaxDistanceFadeRange(FMath::Min(1500.f, L.MaxDrawCm * 0.25f));
 			Spot->SetVolumetricScatteringIntensity(0.25f);
@@ -1672,7 +1578,6 @@ void AOutpostTrafficTruck::BuildLights(const FOutpostTrafficVehicleDef& Def)
 			{
 				continue;
 			}
-			// Near-only red taillight PointLight (strictly no shadows, hidden beyond maxDrawCm)
 			UPointLightComponent* Tail = NewObject<UPointLightComponent>(this);
 			Tail->SetupAttachment(ChassisTiltRoot);
 			Tail->SetRelativeLocation(L.LocalPosCm);
@@ -1698,6 +1603,8 @@ void AOutpostTrafficTruck::EvaluateGroundPose(
 	FVector& OutConformedLoc,
 	FRotator& OutConformedRot) const
 {
+	// Route samples from Zufahrt.json already carry exact vehicle-origin Z and ramp pitch;
+	// refine smoothly against ECC_WorldStatic ground when present (never snapping across cliffs).
 	OutConformedLoc = TargetLoc;
 	OutConformedRot = TargetRot;
 
@@ -1716,12 +1623,15 @@ void AOutpostTrafficTruck::EvaluateGroundPose(
 	auto TraceGroundZ = [&](const FVector& XYPos, float& OutZ) -> bool
 	{
 		FHitResult Hit;
-		const FVector Start = XYPos + FVector(0.f, 0.f, 260.f);
-		const FVector End = XYPos - FVector(0.f, 0.f, 420.f);
+		const FVector Start = XYPos + FVector(0.f, 0.f, 220.f);
+		const FVector End = XYPos - FVector(0.f, 0.f, 280.f);
 		if (World->LineTraceSingleByChannel(Hit, Start, End, ECC_WorldStatic, Query))
 		{
-			OutZ = Hit.ImpactPoint.Z;
-			return true;
+			if (FMath::Abs(Hit.ImpactPoint.Z - TargetLoc.Z) <= 180.f)
+			{
+				OutZ = Hit.ImpactPoint.Z;
+				return true;
+			}
 		}
 		return false;
 	};
@@ -1735,13 +1645,11 @@ void AOutpostTrafficTruck::EvaluateGroundPose(
 	if (bFront && bRear)
 	{
 		OutConformedLoc.Z = 0.5f * (FrontZ + RearZ);
-		const float PitchDeg = FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(FrontZ - RearZ, HalfWheelbase * 2.f)), -20.f, 20.f);
-		OutConformedRot.Pitch = PitchDeg;
+		OutConformedRot.Pitch = FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(FrontZ - RearZ, HalfWheelbase * 2.f)), -20.f, 20.f);
 	}
 	if (bLeft && bRight)
 	{
-		const float RollDeg = FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(LeftZ - RightZ, HalfTrack * 2.f)), -15.f, 15.f);
-		OutConformedRot.Roll = RollDeg;
+		OutConformedRot.Roll = FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(LeftZ - RightZ, HalfTrack * 2.f)), -15.f, 15.f);
 	}
 }
 
@@ -1779,7 +1687,6 @@ void AOutpostTrafficTruck::KeepPlayersSafeDuringMotion(const FTransform& PrevTra
 				Char->SetActorLocation(TargetWorld, true, &SweepHit, ETeleportType::None);
 				if (SweepHit.bBlockingHit)
 				{
-					// Safe slide-off behind the tailgate without injury
 					const FVector SafeRear = NewTransform.TransformPosition(FVector(-(CachedVehicleDef.ChassisLengthCm * 0.55f + 85.f), 0.f, 100.f));
 					Char->SetActorLocation(SafeRear, false, nullptr, ETeleportType::TeleportPhysics);
 				}
@@ -1787,7 +1694,6 @@ void AOutpostTrafficTruck::KeepPlayersSafeDuringMotion(const FTransform& PrevTra
 			continue;
 		}
 
-		// Extra safety: if a player ever clips sideways into the chassis volume, slide them safely outside without damage.
 		const FVector LocalNew = NewTransform.InverseTransformPosition(CharLoc);
 		const float HalfL = CachedVehicleDef.ChassisLengthCm * 0.5f + 35.f;
 		const float HalfW = CachedVehicleDef.ChassisWidthCm * 0.5f + 42.f;
@@ -1819,12 +1725,10 @@ void AOutpostTrafficTruck::ApplyTrafficSample(
 		KeepPlayersSafeDuringMotion(PreviousActorTransform, NewTransform);
 	}
 
-	// Pure kinematic placement (bSweep = false so the truck NEVER imparts physics impulses or pushes pawns)
 	SetActorLocationAndRotation(ConformedLoc, ConformedRot, false, nullptr, ETeleportType::None);
 	PreviousActorTransform = NewTransform;
 	bHasPreviousTransform = true;
 
-	// Track per-wheel travel distance (individual inner/outer arc on curves per kern-einbau.md)
 	if (PerWheelTravelCm.Num() != CachedVehicleDef.Wheels.Num())
 	{
 		PerWheelTravelCm.Init(Sample.SignedTravelDistanceCm, CachedVehicleDef.Wheels.Num());
@@ -1852,9 +1756,6 @@ void AOutpostTrafficTruck::ApplyTrafficSample(
 		}
 	}
 
-	// Apply exact kern-einbau.md wheel rotation:
-	//   SteerNode Yaw = wheel.yaw + (steerable ? WheelSteerDeg : 0)
-	//   SpinNode Pitch = (WheelTravelCm / radiusCm) * (180 / PI) * spinSign
 	LastAppliedFrontSteerDeg = Sample.FrontSteerAngleDeg;
 	for (int32 i = 0; i < CachedVehicleDef.Wheels.Num() && i < WheelRoots.Num() && i < WheelSpinNodes.Num(); ++i)
 	{
@@ -1874,7 +1775,6 @@ void AOutpostTrafficTruck::ApplyTrafficSample(
 		}
 	}
 
-	// Headlight shadow LOD: strictly OFF in the distance and on Low/Medium quality
 	const bool bAllowShadows = OutpostTrafficRules::ShouldCastHeadlightShadows(
 		ViewerDistanceCm, Schedule.HeadlightShadowMaxDistanceCm, QualityTierIndex);
 	for (USpotLightComponent* Spot : Headlights)
@@ -1885,7 +1785,6 @@ void AOutpostTrafficTruck::ApplyTrafficSample(
 		}
 	}
 
-	// Taillight near-only visibility LOD (strictly OFF beyond maxDrawCm = 2160 cm)
 	for (int32 i = 0; i < Taillights.Num(); ++i)
 	{
 		if (UPointLightComponent* Tail = Taillights[i])
@@ -1989,10 +1888,10 @@ bool UOutpostTrafficSubsystem::LoadTrafficConfig(const FString& ConfigPath)
 		UE_LOG(LogOutpostTraffic, Warning, TEXT("Military road traffic disabled: %s"), *Warn);
 		return false;
 	}
-	if (!OutpostTrafficRules::BuildCompiledPath(Config.Road, Config.Schedule, CompiledPath, &Warn))
+	if (!OutpostTrafficRules::BuildCompiledPath(Config.Route, Config.Schedule, CompiledPath, &Warn))
 	{
 		LastMissingDataWarning = Warn;
-		UE_LOG(LogOutpostTraffic, Warning, TEXT("Military road traffic disabled (road path invalid): %s"), *Warn);
+		UE_LOG(LogOutpostTraffic, Warning, TEXT("Military road traffic disabled (Zufahrt route invalid): %s"), *Warn);
 		return false;
 	}
 
@@ -2085,7 +1984,7 @@ bool UOutpostTrafficSubsystem::ResolveGateCombatOnServer() const
 		}
 	}
 
-	const FVector GatePos = CompiledPath.GateStopPosCm;
+	const FVector GatePos = CompiledPath.GatePosCm;
 	const float GateRadSq = FMath::Square(Config.Schedule.GateCombatCheckRadiusCm);
 
 	for (TActorIterator<AOutpostEnemy> It(const_cast<UWorld*>(World)); It; ++It)
@@ -2209,7 +2108,10 @@ void UOutpostTrafficSubsystem::UpdateServerPlan(double ServerNow, bool bUnlocked
 	}
 	else
 	{
-		const float SafeHoldDist = FMath::Max(0.f, CompiledPath.GateStopDistanceCm - Config.Schedule.GateCombatHoldOffsetCm);
+		// Safe hold threshold on the return leg toward the North Gate (outside gate combat zone)
+		const float ReturnGateHoldDist = FMath::Max(
+			CompiledPath.ReturnLegStartDistanceCm,
+			CompiledPath.TotalLengthCm - Config.Schedule.GateCombatHoldOffsetCm);
 
 		for (int32 i = ServerPlan.ActiveTrucks.Num() - 1; i >= 0; --i)
 		{
@@ -2224,11 +2126,11 @@ void UOutpostTrafficSubsystem::UpdateServerPlan(double ServerNow, bool bUnlocked
 				continue;
 			}
 
-			// Gate combat: inbound truck stops outside the gate combat zone and turns around
+			// Gate combat: truck returning toward North Gate stops outside the gate combat zone and backs out toward the deck
 			if (bGateCombat && !Truck.bAbortingForGateCombat && !Truck.bReversingOut)
 			{
-				const bool bStillInbound = Sample.PathDistanceCm < CompiledPath.OutboundStartDistanceCm;
-				if (bStillInbound && Sample.PathDistanceCm >= SafeHoldDist)
+				const bool bReturningToGate = Sample.PathDistanceCm >= CompiledPath.ReturnLegStartDistanceCm;
+				if (bReturningToGate && Sample.PathDistanceCm >= ReturnGateHoldDist)
 				{
 					Truck.bAbortingForGateCombat = true;
 					Truck.AbortStartedServerTimeSeconds = ServerNow;
@@ -2240,8 +2142,8 @@ void UOutpostTrafficSubsystem::UpdateServerPlan(double ServerNow, bool bUnlocked
 				}
 			}
 
-			// Obstacle safety stop for players, companions and residents (~6 m ahead, or behind while reversing)
-			const bool bCheckBehind = Truck.bReversingOut;
+			// Obstacle safety stop (~6 m in direction of travel: behind when gear == -1 or reversing out, ahead otherwise)
+			const bool bCheckBehind = Truck.bReversingOut || Truck.bAbortingForGateCombat || (Sample.Gear < 0);
 			const bool bBlocked = HasBlockingActorForTruck(Sample, bCheckBehind);
 
 			if (!Truck.bStoppedForObstacle && bBlocked)
@@ -2275,9 +2177,8 @@ void UOutpostTrafficSubsystem::UpdateServerPlan(double ServerNow, bool bUnlocked
 				const double BlockedDur = ServerNow - Truck.StopStartedServerTimeSeconds;
 				if (BlockedDur >= Config.Schedule.BlockedWaitBeforeReverseSeconds)
 				{
-					// After 20 s blocked: reverse slowly if behind is clear, else keep waiting safely
-					const bool bBehindBlocked = HasBlockingActorForTruck(Sample, true);
-					if (!bBehindBlocked)
+					const bool bOppositeBlocked = HasBlockingActorForTruck(Sample, !bCheckBehind);
+					if (!bOppositeBlocked && !bCheckBehind)
 					{
 						Truck.bReversingOut = true;
 						Truck.bStoppedForObstacle = false;
@@ -2290,7 +2191,7 @@ void UOutpostTrafficSubsystem::UpdateServerPlan(double ServerNow, bool bUnlocked
 			}
 		}
 
-		// Schedule new truck strictly from server-time cadence (no spawns during gate combat, max <= 2 concurrent)
+		// Single-lane Zufahrt rule (jam/pflanzen c6d927a): strictly at most 1 truck, departing every 240 s ONLY when route is clear!
 		const int32 MaxTrucks = FMath::Clamp(Config.Schedule.MaxConcurrentTrucks, 1, OutpostTrafficRules::HardMaxConcurrentTrucks);
 		if (!bGateCombat && ServerPlan.ActiveTrucks.Num() < MaxTrucks && Config.Schedule.CadenceSeconds > 1.0)
 		{
@@ -2303,20 +2204,13 @@ void UOutpostTrafficSubsystem::UpdateServerPlan(double ServerNow, bool bUnlocked
 				if (ElapsedInSlot >= 0.0 && ElapsedInSlot < CompiledPath.TotalTripDurationSeconds - 2.0)
 				{
 					const int32 TruckId = OutpostTrafficRules::MakeDeterministicTruckId(Config.MapKey, SlotIdx);
-					const bool bAlreadyActive = ServerPlan.ActiveTrucks.ContainsByPredicate([&](const FOutpostTrafficTruckState& Existing)
-					{
-						return Existing.TruckId == TruckId;
-					});
-					if (!bAlreadyActive)
-					{
-						FOutpostTrafficTruckState NewTruck;
-						NewTruck.TruckId = TruckId;
-						NewTruck.SlotIndex = SlotIdx;
-						NewTruck.VariantId = FName(*Config.Vehicle.BodyMeshName);
-						NewTruck.ScheduledStartTimeSeconds = SlotStart;
-						ServerPlan.ActiveTrucks.Add(MoveTemp(NewTruck));
-						bChanged = true;
-					}
+					FOutpostTrafficTruckState NewTruck;
+					NewTruck.TruckId = TruckId;
+					NewTruck.SlotIndex = SlotIdx;
+					NewTruck.VariantId = FName(*Config.Vehicle.BodyMeshName);
+					NewTruck.ScheduledStartTimeSeconds = SlotStart;
+					ServerPlan.ActiveTrucks.Add(MoveTemp(NewTruck));
+					bChanged = true;
 				}
 			}
 		}
@@ -2364,7 +2258,7 @@ void UOutpostTrafficSubsystem::SyncTruckActors(
 		return;
 	}
 
-	FVector ViewerLoc = CompiledPath.GateStopPosCm;
+	FVector ViewerLoc = CompiledPath.GatePosCm;
 	bool bHasViewer = false;
 	if (const UGameInstance* GI = World->GetGameInstance())
 	{
