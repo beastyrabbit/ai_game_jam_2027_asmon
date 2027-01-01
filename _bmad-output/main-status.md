@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 13:24 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 13:32 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -46,4 +46,4 @@ Stand 2027-01-01 13:24 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 - Werkzeuge mit Kosten, jeweils Freigabe des Users nötig: 3D-Generator (Tripo oder Meshy) nach der Engine-Wahl, Suno für den Militärsong, Videogenerator höchstens für Landung und Marsch.
 - Nicht benutzen, Lizenz schließt die EU aus: MiniMax H3 mit eigenen Modelldateien, Hunyuan3D 2.1.
 - Trailer: Propagandaspots zuerst aus eigenen Plakaten in bewegten Ebenen testen.
-- Bildmodell: GPT Image 2 wird am 2027-02-10 abgeschaltet. Ein Test des Nachfolgers GPT Image 2.6 wartet auf die Freigabe des Users. Gelieferte Bilder sind bisher kleiner als bestellt.
+- Bildmodell: ab jetzt GPT Image 2.6, vom User gewünscht. Ein Testbild mit dem Titelbild-Favoriten läuft. Über unseren Zugang sind höchstens etwa 1,57 Millionen Pixel je Bild möglich, für 4K muss vergrößert oder nachgezeichnet werden.
