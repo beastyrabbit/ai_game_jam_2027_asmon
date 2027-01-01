@@ -1,0 +1,22 @@
+<div class="dch">
+  <form class="dch-wahl">
+    <fieldset><legend>Vorlage</legend><div class="dch-seg">
+      <label><input type="radio" name="vorlage" value="soldat" checked>Am Soldaten</label>
+      <label><input type="radio" name="vorlage" value="feuer">Feuer unten</label>
+      <label><input type="radio" name="vorlage" value="laterne">Laterne unten</label>
+      <label><input type="radio" name="vorlage" value="marken">Zwei Marken</label>
+      <label><input type="radio" name="vorlage" value="kessel">Kessel und Ring</label>
+      <label><input type="radio" name="vorlage" value="band">Bodenlinie</label>
+      <label><input type="radio" name="vorlage" value="eigen">Eigene Mischung</label></div></fieldset>
+    <label class="dch-sel">Leben<select name="hpArt"><option value="zeichen-figur">Zeichen, auf dem Rücken</option><option value="zeichen-ecke">Zeichen, unten links</option><option value="laterne-figur">Laterne, auf dem Rücken</option><option value="laterne-ecke">Laterne, unten links</option><option value="marke">Marke</option><option value="kessel">Kessel</option><option value="band">Band</option></select></label>
+    <label class="dch-sel">Munition<select name="amArt"><option value="kammer-figur">Glutkammer, an der Waffe</option><option value="kammer-ecke">Glutkammer, unten rechts</option><option value="marke">Marke</option><option value="ring">Ring</option><option value="band">Band</option></select></label>
+    <label class="dch-sel">Fähigkeiten<select name="ab"><option value="reihe">Reihe 1 bis 9</option><option value="kompakt">Kompakt</option><option value="block">Block 3 x 3</option></select></label>
+    <label class="dch-sel">Ort<select name="ort"><option value="nest">Nest</option><option value="dschungel">Dschungel</option></select></label>
+    <label class="dch-sel">Lage<select name="lage"><option value="kampf">Kampf</option><option value="ruhe">Ruhe</option></select></label>
+    <label class="dch-sel">Magazin<select name="mag"><option>5</option><option>30</option><option selected>120</option><option>300</option></select></label>
+    <button type="button" id="feuer">Feuern, gedrückt halten</button><button type="button" id="treffer">Treffer einstecken</button>
+    <label class="dch-check"><input type="checkbox" name="lauf" checked>Von selbst abspielen</label>
+    <label class="dch-check"><input type="checkbox" name="num">Genaue Zahlen</label>
+  </form>
+  <div class="buehne"><canvas width="1920" height="1080"></canvas><svg viewBox="0 0 1920 1080" role="img" aria-label="Entwurf des Kampfbildschirms"></svg></div>
+</div>

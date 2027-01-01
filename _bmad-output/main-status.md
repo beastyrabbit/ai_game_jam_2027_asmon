@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 16:36 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 16:42 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -35,6 +35,8 @@ Stand 2027-01-01 16:36 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 - Erste Maschine: Es gibt sie, sie wird angebetet, seit Tausenden von Jahren hat sie niemand gesehen.
 - Engine: Unreal 5.9, erst drei Wochen alt. Der Mac braucht dieselbe Version, bevor er das Projekt öffnet. Ein einziges, eigenständiges ZIP, kein Nachladen.
 - Die Waffe bestimmt die Klasse. Fähigkeiten kommen aus Skillpunkten, Tasten 1 bis 9 frei belegbar, dazu Waffenfähigkeit und Kombos. Ein großer Skilltree für alle, von außen nach innen.
+- Interface: zwei schlichte Entwürfe "Linie" (Voreinstellung) und "Leiste", dazu gemalte Anzeigen zum Mischen. Ein Schuss ist da oder weg, nichts schrumpft. Menüs gemalt. Keine Pause. Controller werden unterstützt.
+- Sprachausgabe Deutsch und Englisch, Untertitel zusätzlich in etwa 17 Sprachen.
 - Berufe im Jam: Bergbau, Engineering, Analyse mit Ausgrabungen.
 - **Reihenfolge:** Fähigkeiten, Skilltree, Berufe und die übrigen Gegner kommen erst nach dem fertigen Kern.
 - Ziel rund 100 Gegner, gebaut in Stufen. Aussehen nah an der Wirkung von Helldivers, aber eigene Entwürfe.
@@ -48,7 +50,7 @@ Stand 2027-01-01 16:36 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Spieldetails | `spieldetails/` | **Fertig**, vom User freigegeben. Zuletzt dazu: Räume der unteren Ebene und des Nests, Karte und Ortsnamen. Werte, Zeiten und Maße müssen durch Probespielen bestätigt werden |
 | Concept Art: Welt | `concept-art-welt/` | Stimmung und Formen vom User bestätigt: `03-innenhof.webp`, `10-dichter-hof.webp`, `14-nest.webp`, `17-sumpfland.webp`. Richtung für den Vorposten: `07-zentrale-stellung.webp`. Prüft gerade freie Modelle. Einzelvorlagen folgen nach der Karte |
 | Karte | `karte/` | Kernkarte (`kern.svg`) und Teileliste für den Kern fertig, Aufteilung noch nicht vom User bestätigt. Ganze Region folgt |
-| Interface-Design | `interface/` | Der User hat vier Anzeigen gewählt, sie werden in den Baukasten eingebaut |
+| Interface-Design | `interface/` | **Vom User bestätigt:** Kampfbildschirm (`clean/`, `baukasten-gemalt/`) und Menüs (`menue/`). Weiter mit Charakter, Tasche und Waffe |
 | Story und Quests | `story/` | **Fertig**, vom User freigegeben: neun Hauptquests, neuer Pflichtteil H2b, 50 Nebenquests, 6 wiederholbare Aufträge, 8 Ereignisse. Gebaut werden zuerst nur die Hauptquests des Kerns und H2b |
 | Concept Art: Figuren und Gegner | `concept-art-figuren/` | Trupp (`trupp-06.png`), Läufer und die Waffen von sechs klugen Völkern vorläufig bestätigt (`volk-waffen-01.webp`, `volk-waffen-02.webp`). Als Nächstes Hirte des Krötenvolks, Brutmutter, Tender Ovid |
 | Concept Art: Titel und Logo | `concept-art-titel/` | **Vorläufig fertig**, vom User bestätigt. Titelbild `relikt-dch.webp`, Schriftzug `titel-marken.png`, Spielsymbol `zeichen-11.png`, Abzeichen `clemency-4.webp`. Reinzeichnung nach den 3D-Modellen |
@@ -76,13 +78,16 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | Schießraum spielen | Unreal ist gebaut | Bau läuft |
 | Gegnerverhalten und Waffen, Aufträge 4 und 6 | Schießraum gefällt dem User | wartet auf den Schießraum |
 | Lebendige Welt: Bulldozer, Arbeitsszenen, Patrouillen | Räume und Schießen stimmen, KI-Begleiter für Patrouillen | geplant in `spieldetails/lebendige-welt.md` |
-| Interface in Unreal | Stil gewählt, Unreal ist gebaut | wartet auf Unreal |
+| Interface in Unreal: zuerst "Linie" und Hauptmenü | Entwurf bestätigt, Engine gebaut | wartet auf die Engine, danach Neon |
+| Texte auf Deutsch, danach weitere Sprachen | Texte des Kerns haben sich im Spiel bewährt | später. 17 Sprachen, Prüfung durch Menschen nötig |
 | Stimmen, Musik, Geräusche | Texte sind fertig. Musik und Stimmen brauchen ein bezahltes Werkzeug | später, Platzhalter reichen |
 | Trailer | spielbarer Kern | später |
 
 ## Offen
 
 - Spielerzahl je Kartenkopie: erstes Ziel 100, keine feste Grenze. Die Testszene misst es, Stichtag 2027-01-07. Scheitert sie, ist Godot der Rückweg.
+- Zielhilfe mit Controller: Main übernimmt den Vorschlag "leicht". Das Fadenkreuz wird über Gegnern nur langsamer, es zielt nie selbst. Abschaltbar.
+- Ton: Zwei Sprachfassungen und die Musik teilen sich geplante 40 MB. Nach bisheriger Schätzung braucht die Sprache doppelt rund 6 MB, das passt.
 - Landschaft: Sumpfwald mit wenig offenem Wasser, gelbe Schirmbäume, rote Segelblätter, türkise und violette Gewächse, zwei Sonnen in Gelb und Pink, die Stadt Forbearance in der Ferne. Kein Schiffswrack, Safe Arrival braucht ein anderes Wahrzeichen. Der bestätigte Blick zeigt Sumpf und Stadt in derselben Richtung, in `welt.md` liegen sie bisher gegenüber. Das löst die Karte.
 - Ankunft: Der User will keinen Krater, sondern einen Militärposten. Annahme von Main: ein altes, verlassenes Landedeck des Cult, auf dem die Kapsel hart aufschlägt. So bleibt die Story gültig.
 - Spielzeit: Der Kern muss früh gemessen werden, auch mit jemandem, der ihn nicht kennt. Mitglieder des Jam-Discords dürfen dafür nicht gefragt werden.

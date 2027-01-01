@@ -1,0 +1,198 @@
+/* Richtung A: Service Plate
+   Geschwärzter, abgegriffener Stahl wie eine Erkennungsmarke. Werte sind
+   Keramikplättchen in Fassungen, Beschriftung ist eingeschlagen, Messing nur dort,
+   wo etwas zu tun ist. Eine Schrift: Martian Mono, schmal gestellt.
+   In Unreal: eine 9-Slice-Platte mit gekappten Ecken, ein kachelbares Rauschen,
+   ein Plättchen, eine Niete, eine Goldnaht. */
+.stage[data-style="a"]{
+  --steel:#191817; --steel-hi:#2a2928; --rim:#5c5955; --rim-lo:#282726;
+  --cream:#ece2c8; --cream-lo:#b9ae93; --oxide:#b3412b; --hot:#e8683f; --brass:#d1a84e; --brass-lo:#8d6c28; --amber:#f2a541;
+  --dw:auto;
+  --seam-dark:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 14'%3E%3Cpath d='M0 8l9-2 6 4 12-5 7 3 7-5 11 6 8-3 11 5 9-6 12 3 7-4 11 5 10-3M27 5l3-4M71 11l4 3M99 4l5-3' fill='none' stroke='%23050504' stroke-width='3.400' stroke-linejoin='bevel'/%3E%3C/svg%3E");
+  --seam-gold:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 14'%3E%3Cpath d='M0 8l9-2 6 4 12-5 7 3 7-5 11 6 8-3 11 5 9-6 12 3 7-4 11 5 10-3M27 5l3-4M71 11l4 3M99 4l5-3' fill='none' stroke='%23efc45a' stroke-width='2.200' stroke-linejoin='bevel'/%3E%3C/svg%3E");
+  --noise:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .94 0 0 0 0 .8 0 0 0 .11 0'/%3E%3C/filter%3E%3Crect width='128' height='128' filter='url(%23n)'/%3E%3C/svg%3E");
+  --cut:polygon(var(--c) 0,calc(100% - var(--c)) 0,100% var(--c),100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,var(--c) 100%,0 calc(100% - var(--c)),0 var(--c));
+  --c:8px;
+  font-family:"Martian Mono",monospace;font-stretch:75%;font-weight:600;color:var(--cream);text-transform:uppercase;letter-spacing:.02em;
+
+  [data-el]{isolation:isolate}
+
+  /* Platte: Rand und Fläche als zwei gekappte Flächen hinter dem Inhalt */
+  .set,.mi,.fxt{position:relative}
+  [data-el="health"]::before,[data-el="dodge"]::before,[data-el="ammo"]::before,[data-el="weapon"]::before,[data-el="target"]::before,
+  [data-el="boss"]::before,[data-el="cast"]::before,[data-el="region"]::before,[data-el="subtitle"]::before,[data-el="loot"]::before,
+  [data-el="chat"]::before,[data-el="xp"]::before,.quest::before,.mate::before,.set::before,.mi::before,.fxt::before,[data-el="marker"] .md::before,[data-el="nametag"] .nt::before{
+    content:"";position:absolute;inset:var(--pad,-6px -10px);z-index:-2;clip-path:var(--cut);
+    background:linear-gradient(180deg,var(--rim),var(--rim-lo))}
+  [data-el="health"]::after,[data-el="dodge"]::after,[data-el="ammo"]::after,[data-el="weapon"]::after,[data-el="target"]::after,
+  [data-el="boss"]::after,[data-el="cast"]::after,[data-el="region"]::after,[data-el="subtitle"]::after,[data-el="loot"]::after,
+  [data-el="chat"]::after,[data-el="xp"]::after,.quest::after,.mate::after,.set::after,.mi::after,.fxt::after,[data-el="marker"] .md::after,[data-el="nametag"] .nt::after{
+    content:"";position:absolute;inset:var(--pad,-6px -10px);margin:2px;z-index:-1;clip-path:var(--cut);
+    background:var(--noise),linear-gradient(180deg,var(--steel-hi),var(--steel) 42%,#131210)}
+
+  /* eingeschlagene Schrift */
+  .hp,.mag,.bn,.tn,.wname,.area,.cname,.quest.active .qt{text-shadow:0 1px 0 rgba(0,0,0,.9),0 -1px 0 rgba(255,244,214,.13)}
+
+  /* Fassung mit Keramikplättchen */
+  .bar{background:#0b0a09;box-shadow:inset 0 2px 0 rgba(0,0,0,.8),0 1px 0 rgba(255,244,214,.12)}
+  .bar .fill{--seg:calc((100% + 3px)/var(--n,12) - 3px);
+    background:linear-gradient(180deg,#f3ead2 0 18%,var(--cream) 18% 72%,var(--oxide) 72% 100%);
+    -webkit-mask:repeating-linear-gradient(90deg,#000 0 var(--w,22px),transparent var(--w,22px) calc(var(--w,22px) + 3px));
+    mask:repeating-linear-gradient(90deg,#000 0 var(--w,22px),transparent var(--w,22px) calc(var(--w,22px) + 3px))}
+  .bar .end{display:none}
+  .bar.thin{height:8px}.bar.thin .fill{--w:10px;background:var(--cream)}
+  .bar.tbar .fill,.bar.bbar .fill,.bar.ntbar .fill{background:linear-gradient(180deg,#e2694a 0 22%,var(--oxide) 22% 100%)}
+  .bar.tbar .fill{--w:26px}.bar.bbar .fill{--w:20px}.bar.ntbar .fill{--w:9px}
+  /* Seele der Waffe: ein Riss im Stahl, mit Gold geflickt. Die Naht wächst mit der Seele. */
+  .bar.soulbar{background:var(--seam-dark) 0 0/120px 14px no-repeat;box-shadow:none}
+  .bar.soulbar .fill{background:var(--seam-gold) 0 0/120px 14px no-repeat;-webkit-mask:none;mask:none;filter:drop-shadow(0 1px 0 rgba(0,0,0,.9))}
+  .bar.xpbar .fill{--w:37px;background:var(--brass)}
+  .bar.castbar .fill{--w:480px;background:linear-gradient(180deg,#ffc56b 0 30%,var(--amber) 30% 100%)}
+
+  /* Tastenmarke: kleines Messingschild */
+  .key{background:#4a4744;color:var(--cream);font-weight:800;clip-path:polygon(0 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%);padding:0 3px}
+
+  /* ---- Zustände ---- */
+  .fx .fxshape{fill:var(--steel);stroke:var(--rim);stroke-width:3;paint-order:stroke;stroke-linejoin:miter;overflow:visible}
+  .fx[data-kind="good"] .fxshape{stroke:var(--brass)}
+  .fx[data-kind="bad"] .fxshape{stroke:var(--hot)}
+  .fx[data-kind="bad"] .fxglyph{color:#ff9a77}
+  .fxt{--pad:0 0;--c:5px;height:24px;line-height:24px;margin-top:6px}
+
+  /* ---- Trupp ---- */
+  .mate{--pad:0 0;--c:6px}
+  .mate.you .mname{color:var(--brass)}
+  .mate.down .mname{color:var(--cream-lo);text-decoration:line-through;text-decoration-thickness:2px}
+  .mate .mdown{color:#ff9a77}
+  .mate.down::after{background:repeating-linear-gradient(135deg,#1c1412 0 6px,#2a1712 6px 12px)}
+
+  /* ---- Chat ---- */
+  [data-el="chat"]{--pad:-8px -12px}
+  [data-el="chat"] p{text-transform:none;font-weight:500;letter-spacing:0;color:#ddd3ba}
+  .ch{color:var(--cream-lo)}.ch::before{content:"["}.ch::after{content:"]"}
+  .who{color:var(--brass)}.who::after{content:":"}
+
+  /* ---- Leben, Ausweichen ---- */
+  [data-el="health"]{--pad:-4px -14px}
+  [data-el="health"] .hp{font-weight:800;min-width:96px;text-align:right}
+  [data-el="health"] .hpmax{color:var(--cream-lo)}
+  [data-el="dodge"]{--pad:-4px -12px}
+  .dglyph{color:var(--cream-lo)}
+  .pip{background:#0b0a09;transform:skewX(-14deg);box-shadow:inset 0 2px 0 rgba(0,0,0,.8)}
+  .pip i{background:linear-gradient(180deg,#f3ead2 0 20%,var(--cream) 20% 74%,var(--oxide) 74%);clip-path:inset(0 calc((1 - var(--v))*100%) 0 0);opacity:.45}
+  .pip[data-on] i{opacity:1}
+
+  /* ---- Fähigkeiten ---- */
+  .slot .pl{--c:7px;clip-path:var(--cut);background:linear-gradient(180deg,var(--rim),var(--rim-lo))}
+  .slot .pl::after{content:"";position:absolute;inset:2px;clip-path:var(--cut);background:var(--noise),linear-gradient(180deg,var(--steel-hi),var(--steel) 45%,#121110)}
+  .slot .glyph{color:var(--cream);filter:drop-shadow(0 1px 0 rgba(0,0,0,.9))}
+  .slot .mark{color:var(--cream-lo)}
+  .slot .cd{font-weight:800}
+  .slot .cd .z,.slot .cd>s{background:#0b0a09;line-height:34px;padding:0 0 0 4px}
+  .slot .cd .z:last-child{padding-right:4px}.slot .cd>s{padding:0 4px 0 0}
+  .slot .cd.pct .z,.slot .cd.pct>s{line-height:26px}
+  .slot .wipe{background:rgba(9,8,7,.8);border-bottom:2px solid var(--cream-lo);left:4px;right:4px}
+  .slot[data-state="cd"] .glyph,.slot[data-state="charging"] .glyph{opacity:.28}
+  .slot[data-state="done"] .glyph{opacity:.34}
+  .slot[data-state="done"] .mark{color:var(--brass)}
+  .slot[data-state="locked"] .glyph{opacity:.22}
+  .slot[data-state="locked"] .mark{width:26px;height:26px;right:19px;bottom:17px;color:var(--cream-lo)}
+  .slot[data-state="locked"] .key,.slot[data-state="empty"] .key{background:#33312f;color:var(--cream-lo)}
+  .slot[data-state="empty"] .pl::after{background:#0b0a09;box-shadow:inset 0 3px 0 #000}
+  .slot[data-state="empty"] .pl{background:#3a362f}
+  .slot[data-state="next"] .pl{background:linear-gradient(180deg,#f0cd75,var(--brass) 40%,var(--brass-lo))}
+  .slot[data-state="next"] .pl::after{inset:4px}
+  .slot[data-state="next"] .glyph{color:#fff6dc}
+  .slot[data-state="next"] .key,[data-el="dodge"] .key{background:linear-gradient(180deg,#e0bb62,var(--brass) 45%,var(--brass-lo));color:#17130a}
+  .slot .pulse{inset:-5px;--c:10px;clip-path:var(--cut);background:var(--brass);z-index:-1}
+  .slot .flag{top:-24px;background:linear-gradient(180deg,#e0bb62,var(--brass));color:#17130a;font-weight:800;padding:1px 8px 0;clip-path:polygon(0 0,100% 0,100% 100%,calc(50% + 6px) 100%,50% calc(100% + 0px),calc(50% - 6px) 100%,0 100%)}
+  /* Kugelkette wie an der Erkennungsmarke: die Kombo hängt zusammen */
+  .link i{background:radial-gradient(circle,#050504 0 2px,#4a4744 2.500px 3.500px,transparent 4px) 0 50%/6px 12px repeat-x}
+  .link[data-state="on"] i{background:radial-gradient(circle at 40% 38%,#ffe9a8 0 1px,var(--brass) 2px 3.500px,transparent 4px) 0 50%/6px 12px repeat-x}
+  /* Ladungen: drei Nieten */
+  .charge{border-radius:50%;background:radial-gradient(circle,#050504 0 3.500px,#5c5955 4px 6px,#191817 7px)}
+  .charge[data-on]{background:radial-gradient(circle at 40% 35%,#ffe9a8 0 2px,var(--brass) 3px 6px,var(--brass-lo) 7.500px)}
+  [data-charges="3"] .wability .slot .pl{background:linear-gradient(180deg,#f0cd75,var(--brass) 40%,var(--brass-lo))}
+
+  [data-el="xp"]{--pad:-2px -10px}
+  [data-el="xp"] .lvl{color:var(--cream-lo)}
+
+  /* ---- Waffe und Munition ---- */
+  [data-el="ammo"]{--pad:-6px -8px -4px -12px;--c:12px}
+  [data-el="weapon"]{--pad:-4px -8px -6px -12px;--c:10px}
+  [data-el="ammo"] .mag{font-weight:800;letter-spacing:-.02em}
+  [data-el="ammo"] .magmax{color:var(--cream-lo)}
+  [data-el="ammo"] .ricon{color:var(--cream-lo)}
+  [data-el="ammo"] .rnum{font-weight:700}
+  &[data-low] [data-el="ammo"] .mag{color:#ff9a77}
+  .wname{font-weight:700}
+  .soul .tier{color:var(--cream)}
+  .soul .tname{color:var(--cream)}
+  .soul .snum{color:var(--cream)}
+  .soul .of{color:var(--cream-lo);padding:0 2px}
+  [data-el="sets"]{gap:10px}
+  .set{--pad:0 0;--c:6px;font-weight:500}
+  .set .sicon{color:var(--cream-lo)}
+  .set .inf{color:var(--cream)}
+  .mi{--pad:0 0;--c:6px;color:var(--cream-lo)}
+  [data-el="loot"]{--pad:-2px -8px -2px -12px;--c:6px}
+  .lk{color:var(--cream-lo)}.lk::after{content:":"}
+
+  /* ---- Ziel, Boss ---- */
+  [data-el="target"]{--pad:-2px -14px -10px}
+  .thead .age{color:var(--brass)}
+  .thead .tn{font-weight:800}
+  .thead .rank{color:#17130a;background:var(--brass);padding:1px 6px;font-weight:800}
+  [data-el="boss"]{--pad:-2px -16px -12px;--c:12px}
+  .bhead .bn{font-weight:800;letter-spacing:.04em}
+  .bhead .phase{color:var(--cream-lo)}
+  .pseg[data-state="later"] .fill{opacity:.42}
+  .pseg[data-state="now"] .bar{box-shadow:inset 0 2px 0 rgba(0,0,0,.8),0 0 0 2px var(--brass)}
+  [data-el="cast"]{--pad:-6px -14px -8px}
+  [data-el="cast"]::before{background:linear-gradient(180deg,#ffc56b,var(--amber))}
+  .cshape{color:var(--amber)}
+  .cname{font-weight:800;color:#ffd894}
+  .chint{text-transform:none;font-weight:500;letter-spacing:0}
+
+  /* ---- Karte ---- */
+  .mframe{--c:34px;clip-path:var(--cut);background:linear-gradient(180deg,var(--rim),var(--rim-lo))}
+  .mclip{inset:4px;--c:32px;clip-path:var(--cut);background:var(--noise),#171614}
+  .m-ground{fill:#34302a}.m-path{fill:none;stroke:#7c725f;stroke-width:5;stroke-dasharray:2 7;stroke-linecap:round}
+  .m-wall{fill:#8c826d}.m-water{fill:#10100f}
+  .m-ally path{fill:var(--cream);stroke:#0b0a09;stroke-width:6;paint-order:stroke}
+  .m-foe path{fill:#ea5a3a;stroke:#0b0a09;stroke-width:6;paint-order:stroke}
+  .m-you path{fill:#fff;stroke:#0b0a09;stroke-width:6;paint-order:stroke}
+  .m-quest path{fill:var(--brass);stroke:#0b0a09;stroke-width:3;paint-order:stroke}.m-quest circle{fill:#0b0a09}
+  .north{background:linear-gradient(180deg,#e0bb62,var(--brass));color:#17130a;font-weight:800;top:-4px;clip-path:polygon(0 0,100% 0,100% 70%,50% 100%,0 70%)}
+  [data-el="region"]{--pad:-2px 0 -4px;--c:7px}
+  .area{font-weight:700}.reg{color:var(--cream-lo);font-weight:500}
+
+  /* ---- Quests ---- */
+  .quest{--pad:0 0;--c:7px;font-weight:500}
+  .quest .qt{text-transform:none;letter-spacing:0;color:#ddd3ba}
+  .quest .qn{color:var(--cream-lo)}
+  .quest .qdot{background:var(--cream-lo);transform:rotate(45deg)}
+  .quest.active .qt{color:var(--cream);font-weight:700}
+  .quest.active .qd{color:var(--brass)}
+  .quest.active::before{background:linear-gradient(180deg,#e0bb62,var(--brass-lo))}
+  .qmark path{fill:var(--brass);stroke:#0b0a09;stroke-width:2;paint-order:stroke}.qmark circle{fill:#0b0a09}
+  .qdir{fill:var(--brass)}
+
+  /* ---- Mitte ---- */
+  [data-el="crosshair"] i{background:var(--cream);box-shadow:0 0 0 1.500px rgba(0,0,0,.85)}
+  .c-t{left:-1.500px;top:-22px;width:3px;height:11px}.c-b{left:-1.500px;top:11px;width:3px;height:11px}
+  .c-l{top:-1.500px;left:-22px;height:3px;width:11px}.c-r{top:-1.500px;left:11px;height:3px;width:11px}
+  .c-d{left:-2px;top:-2px;width:4px;height:4px}
+  [data-el="hitmarker"] i{background:#fff;box-shadow:0 0 0 1.500px rgba(0,0,0,.85)}
+  .hf{fill:#e8683f;stroke:#0b0a09;stroke-width:3;paint-order:stroke}
+
+  /* ---- Welt ---- */
+  [data-el="subtitle"]{--pad:-5px -16px;text-transform:none;letter-spacing:0;font-weight:500}
+  .speaker{color:#17130a;background:linear-gradient(180deg,#e0bb62,var(--brass));font-weight:800;text-transform:uppercase;padding:0 8px;font-size:18px;line-height:26px}
+  [data-el="marker"] .md{--pad:-1px -7px;--c:5px;font-weight:700}
+  [data-el="marker"] .qmark{filter:drop-shadow(0 2px 0 rgba(0,0,0,.6))}
+  [data-el="nametag"] .nt{--pad:-1px -8px;--c:5px;font-weight:600}
+  [data-el="nametag"] .age{color:var(--brass)}
+  [data-el="damage"]{font-weight:800;color:var(--cream);-webkit-text-stroke:5px #0b0a09;paint-order:stroke fill}
+  [data-el="damage"][data-crit]{color:#ffd37a}
+}

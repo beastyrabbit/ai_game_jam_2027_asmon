@@ -30,9 +30,13 @@ Grundlage für die öffentlichen Angaben im Beitrag. Die Fachthreads führen eig
 | 2027-01-01 | OpenAI Codex (gpt-6.3-astra) mit Blender 5.3.1 | Aufzug in den grauen Räumen, danach Baukasten der Welt | ja, als Grundlage |
 | 2027-01-01 | Claude Code (Claude Opus 5.6) mit Blender 5.2.1 | Läufer A1 mit Oberflächen und Bewegungen, erste Grundform der Waffen | ja, Läufer vorläufig |
 | 2027-01-01 | OpenAI Codex (gpt-6.3-astra), Claude Code (Claude Opus 5.6) nur zum Sichten | Karte des Kerns und Teileliste | ja, als Grundlage |
+| 2027-01-01 | Claude Code (Claude Opus 5.6, Claude Fable 5.2), GPT Image 2.6 Sunburst, Council mit GPT 6.3 Astra und Gemini 4 Neon | Entwurf von Kampfbildschirm und Menüs, gemalte Anzeigen und Rahmen, Übersetzung der Menüwörter | ja, als Vorlage |
 
 ## Fremde Assets, Code und Werkzeuge
 
 | Seit | Name | Quelle | Lizenz | Wofür | Im Spiel enthalten |
 | --- | --- | --- | --- | --- | --- |
 | 2026-12-31 | BMad Method 7.3.0 | github.com/bmad-code-org/BMAD-METHOD | MIT | Arbeitsabläufe für Agents | nein |
+| 2027-01-01 | SmallFlame01, Unity Technologies | unity.com/blog/engine-platform/free-vfx-image-sequences-flipbooks | CC0 1.0 | Flamme in den gemalten Anzeigen | geplant |
+| 2027-01-01 | Rokkitt, Libre Franklin, Noto Sans samt Thai, SC, TC, JP, KR | github.com/google/fonts | SIL OFL 1.1, Lizenztext mitliefern | Schriften im Interface | geplant |
+| 2027-01-01 | Martian Mono, Marcellus, Alegreya Sans | github.com/google/fonts | SIL OFL 1.1 | nur verworfene Entwürfe | nein |

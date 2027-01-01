@@ -1,0 +1,23 @@
+<div class="dch">
+  <form class="dch-wahl">
+    <fieldset><legend>Vorlage</legend><div class="dch-seg">
+      <label><input type="radio" name="vorlage" value="marken" checked>1 Zwei Marken</label>
+      <label><input type="radio" name="vorlage" value="soldat">3 Am Soldaten</label>
+      <label><input type="radio" name="vorlage" value="kessel">4 Kessel und Trommel</label>
+      <label><input type="radio" name="vorlage" value="band">5 Bodenlinie</label>
+      <label><input type="radio" name="vorlage" value="eigen">Eigene Mischung</label></div></fieldset>
+    <label class="dch-sel">Leben<select name="hpArt"><option value="marke">Marke</option><option value="soldat">Auf dem Rücken</option><option value="kessel">Kessel</option><option value="band">Band</option></select></label>
+    <label class="dch-sel">Munition<select name="amArt"><option value="marke">Marke</option><option value="soldat">An der Waffe</option><option value="trommel">Trommel</option><option value="band">Band</option></select></label>
+    <label class="dch-sel">Munition zeigen als<select name="art"><option value="zehn">Zehn Zeichen</option><option value="flaeche">Eine Fläche</option></select></label>
+    <label class="dch-sel">Magazin<select name="mag"><option>5</option><option selected>30</option><option>120</option><option>300</option></select></label>
+    <label class="dch-sel">Fähigkeiten<select name="ab"><option value="reihe">Reihe 1 bis 9</option><option value="kompakt">Kompakt</option><option value="block">Block 3 x 3</option></select></label>
+    <label class="dch-sel">Ort<select name="szene"><option value="dschungel">Dschungel</option><option value="nest">Nest</option></select></label>
+    <label class="dch-sel">Lage<select name="lage"><option value="kampf">Kampf</option><option value="ruhe">Ruhe</option></select></label>
+    <label class="dch-check"><input type="checkbox" name="full" checked>Alle neun Fähigkeiten</label>
+    <label class="dch-check"><input type="checkbox" name="num">Genaue Zahlen</label>
+    <label class="dch-check"><input type="checkbox" name="lauf" checked>Abspielen</label>
+    <label class="dch-reg">Leben<input type="range" name="hp" min="0" max="100"></label>
+    <label class="dch-reg">Munition<input type="range" name="ammo" min="0" max="100"></label>
+  </form>
+  <div class="dch-rahmen"><svg viewBox="0 0 1920 1080" role="img" aria-label="Entwurf des Kampfbildschirms"></svg></div>
+</div>
