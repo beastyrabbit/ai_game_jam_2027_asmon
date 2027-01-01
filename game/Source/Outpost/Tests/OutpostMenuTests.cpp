@@ -4,6 +4,8 @@
 #include "Dom/JsonValue.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
+#include "GameFramework/GameModeBase.h"
+#include "GameFramework/PlayerController.h"
 #include "HAL/FileManager.h"
 #include "ImageUtils.h"
 #include "Internationalization/Culture.h"
@@ -17,6 +19,9 @@
 #include "OutpostDeathUi.h"
 #include "OutpostHud.h"
 #include "OutpostMenu.h"
+#include "OutpostQuest.h"
+#include "OutpostSave.h"
+#include "OutpostSession.h"
 #include "OutpostSettings.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -771,6 +776,106 @@ bool FOutpostAllTextFilesAuditTest::RunTest(const FString&)
 	TestEqual(TEXT("German DeathUi shows Biss (not Bite)"),
 		OutpostDeathUiRules::ResolveAttackDisplayName(FName(TEXT("bite")), TEXT("Bite"), TEXT(""), true), FString(TEXT("Biss")));
 
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostSoloMainMenuHaltsSimulationTest,
+	"Outpost.Menu.SoloMainMenuHaltsSimulationAndDefersLoad",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::ServerContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostSoloMainMenuHaltsSimulationTest::RunTest(const FString&)
+{
+	// 1. Pure rules: ONLY Standalone halts in Main Menu (including before first menu tick); multiplayer NEVER pauses!
+	TestTrue(TEXT("Standalone before first tick holds simulation"),
+		OutpostMenuRules::ShouldPauseSimulationInMenu(NM_Standalone, EOutpostMenuScreen::Closed, EOutpostSessionState::Idle, false, true));
+	TestTrue(TEXT("Standalone in MainMenu holds simulation"),
+		OutpostMenuRules::ShouldPauseSimulationInMenu(NM_Standalone, EOutpostMenuScreen::MainMenu, EOutpostSessionState::Idle, true, true));
+	TestFalse(TEXT("Standalone in EscapeMenu does NOT pause (online rule)"),
+		OutpostMenuRules::ShouldPauseSimulationInMenu(NM_Standalone, EOutpostMenuScreen::EscapeMenu, EOutpostSessionState::PlayingOffline, true, true));
+	TestFalse(TEXT("Standalone Closed PlayingOffline does NOT pause"),
+		OutpostMenuRules::ShouldPauseSimulationInMenu(NM_Standalone, EOutpostMenuScreen::Closed, EOutpostSessionState::PlayingOffline, true, true));
+	TestFalse(TEXT("DedicatedServer NEVER pauses"),
+		OutpostMenuRules::ShouldPauseSimulationInMenu(NM_DedicatedServer, EOutpostMenuScreen::MainMenu, EOutpostSessionState::Idle, false, true));
+	TestFalse(TEXT("ListenServer NEVER pauses"),
+		OutpostMenuRules::ShouldPauseSimulationInMenu(NM_ListenServer, EOutpostMenuScreen::MainMenu, EOutpostSessionState::Idle, false, true));
+	TestFalse(TEXT("Client NEVER pauses"),
+		OutpostMenuRules::ShouldPauseSimulationInMenu(NM_Client, EOutpostMenuScreen::MainMenu, EOutpostSessionState::Idle, false, true));
+
+	// 2. Live Standalone world test: pre-first-tick load deferral + MainMenu pause + PlayOffline unpause + QuitToMenu re-pause
+	const FString TempDir = FPaths::ProjectSavedDir() / TEXT("AutomationTemp") / (TEXT("OutpostSoloMenuTest_") + FGuid::NewGuid().ToString(EGuidFormats::DigitsLower));
+	IFileManager::Get().MakeDirectory(*TempDir, true);
+
+	UGameInstance* GI = NewObject<UGameInstance>(GEngine);
+	GI->AddToRoot();
+	GI->Init();
+
+	UWorld* World = UWorld::CreateWorld(EWorldType::Game, false, FName(TEXT("SoloMainMenuPauseTestWorld")));
+	if (TestNotNull(TEXT("Created standalone test world"), World))
+	{
+		World->SetGameInstance(GI);
+		FWorldContext& WC = GEngine->CreateNewWorldContext(EWorldType::Game);
+		WC.SetCurrentWorld(World);
+		World->SetGameMode(FURL());
+		World->InitializeActorsForPlay(FURL());
+
+		FActorSpawnParameters PcParams;
+		PcParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		APlayerController* PC = World->SpawnActor<APlayerController>(APlayerController::StaticClass(), FTransform::Identity, PcParams);
+		if (PC && !PC->PlayerState)
+		{
+			PC->InitPlayerState();
+		}
+
+		UOutpostSaveSubsystem* Save = GI->GetSubsystem<UOutpostSaveSubsystem>();
+		UOutpostSessionSubsystem* Session = GI->GetSubsystem<UOutpostSessionSubsystem>();
+		UOutpostMenuSubsystem* Menu = GI->GetSubsystem<UOutpostMenuSubsystem>();
+		UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World);
+		if (Save)
+		{
+			Save->SetStorageDirectoryOverrideForTests(TempDir);
+			Save->SetActiveProfile(EOutpostProfileMode::Offline);
+		}
+		if (TestNotNull(TEXT("Session exists"), Session) && TestNotNull(TEXT("Menu exists"), Menu) && TestNotNull(TEXT("QuestSys exists"), QuestSys))
+		{
+			Session->ConfigureForTests(TEXT(""), true);
+			Menu->SetForceAutoOpenMainMenuForTests(true);
+
+			// BEFORE first menu tick (CurrentScreen == Closed, bInitialMainMenuChecked == false):
+			TestTrue(TEXT("Finding 1: IsSoloMainMenuSimulationHeld is true BEFORE first menu tick"), Menu->IsSoloMainMenuSimulationHeld(World));
+			TestTrue(TEXT("Finding 1: QuestSubsystem sees solo main menu BEFORE first menu tick"), QuestSys->IsSoloMainMenuActive());
+			QuestSys->RegisterOrRestorePlayer(TEXT("local"));
+			TArray<FOutpostQuestBookEntry> EntriesBeforePlay;
+			QuestSys->GetQuestbookEntries(TEXT("local"), EntriesBeforePlay);
+			TestEqual(TEXT("Finding 1: No quests/save loaded before player chooses Play"), EntriesBeforePlay.Num(), 0);
+
+			// Opening Main Menu pauses the entire standalone world simulation
+			Menu->OpenMainMenu();
+			TestTrue(TEXT("Finding 1: Standalone world is paused while in Main Menu"), World->IsPaused());
+			TestTrue(TEXT("Menu subsystem ticks even while world is paused"), Menu->IsTickableWhenPaused());
+
+			// Choosing PlayOffline closes Main Menu, unpauses world, and flushes deferred player quest startup
+			Session->PlayOffline();
+			TestEqual(TEXT("Menu closed after PlayOffline"), Menu->GetScreen(), EOutpostMenuScreen::Closed);
+			TestFalse(TEXT("Standalone world unpaused during solo gameplay"), World->IsPaused());
+			QuestSys->Tick(0.1f);
+			TArray<FOutpostQuestBookEntry> EntriesAfterPlay;
+			QuestSys->GetQuestbookEntries(TEXT("local"), EntriesAfterPlay);
+			TestTrue(TEXT("Quests start cleanly once player chooses PlayOffline"), EntriesAfterPlay.Num() > 0);
+
+			// Returning from solo gameplay to Main Menu via QuitToMenu immediately re-pauses simulation so enemies cannot kill player!
+			Session->QuitToMenu();
+			TestEqual(TEXT("Main Menu reopened after QuitToMenu"), Menu->GetScreen(), EOutpostMenuScreen::MainMenu);
+			TestTrue(TEXT("Finding 1: Standalone world is paused again after returning from solo game to Main Menu"), World->IsPaused());
+		}
+
+		World->DestroyWorld(false);
+		GEngine->DestroyWorldContext(World);
+	}
+
+	GI->Shutdown();
+	GI->RemoveFromRoot();
+	IFileManager::Get().DeleteDirectory(*TempDir, false, true);
 	return true;
 }
 
