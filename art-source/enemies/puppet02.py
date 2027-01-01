@@ -15,6 +15,17 @@ import blkit as bk
 sides = [(1, "r"), (-1, "l")]
 grip = A([69.0, 48.0, 70.0])
 can = A([-6.0, 38.0, 144.0])
+lamp = dict(
+    bone="capsule",
+    type="point",
+    rest_position_cm=[-23, 33, 138],
+    color_srgb=[255, 153, 49],
+    intensity_lm=375,
+    attenuation_radius_cm=115,
+    source_radius_cm=4,
+    inverse_squared=True,
+    disable_on_break=True,
+)
 socket = grip + unit(A([0.105, 0.085, 1])) * 14 + Y * 9.7
 
 
@@ -353,6 +364,20 @@ def lod(ob, limit):
     ob.data.vertices.foreach_set("co", coords.astype("f").ravel())
     for v in ob.data.vertices:
         k = ob.vertex_groups[max(v.groups, key=lambda a: a.weight).group].name
+        if limit == 9700:
+            x, y, z = v.co
+            if k == "capsule":
+                # Keep the foot of the lantern seated on the original saddle.
+                a = clamp((z - 126) / 9)
+                v.co = (
+                    can
+                    + (A(v.co) - can) * [1 + 0.19 * a, 1 + 0.19 * a, 1]
+                    + Z * (z - 125) * 0.063 * a
+                )
+            elif (k == "head" and x > 18) or (k == "chest" and abs(y) > 18):
+                w = ob.data.color_attributes["Wear"].data[v.index]
+                a = clamp((z - 112) / 9) * (0.44 if k == "head" else 0.62)
+                w.color[:3] = A(w.color[:3]) * (1 - a) + A([0.87, 0.59, 0.31]) * a
         if k.startswith("shin_"):
             v.co.z = max(21.54, v.co.z)
         if k.startswith("foot_"):
@@ -396,7 +421,7 @@ if __name__ == "__main__":
             sk,
             obj,
             seq,
-            dict(capsule=can.tolist(), grip=grip.tolist()),
+            dict(capsule=can.tolist(), grip=grip.tolist(), capsule_light=lamp),
             (19300, 9700),
             reduce=lod,
         )

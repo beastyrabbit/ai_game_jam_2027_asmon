@@ -13,3 +13,5 @@ Die ausgearbeitete Oberfläche zu Hirte 02 entsteht mit Codex und Blender. Die e
 Die Bewegungsfassung nutzt dieselben Werkzeuge. Codex und Blender passen den Griff mit einem Booleschen Schnitt an, bauen Lider, Skelett und Bewegungen und prüfen Kontakte. Für die Fernansicht dienen die projekteigenen Landschaften `16-sumpf.webp` und `17-sumpfland.webp` sowie der eigene Entwurf zum Goldenen Schirmbaum als Referenzen. FFmpeg erstellt den stummen Film.
 
 Die zweite Schützenprobe entsteht in Blender mit Codex. Sie übernimmt vom Hirten die Kopfform, das Hautrelief, Schulterplatten und Schienen. Aus der eigenen angehaltenen Studie stammen Schaft, Lauf und Mündung des Gewehrs. Schloss, Messingzier, Abzug, Arme und Hände folgen der eigenen Vorlage B in `volk-waffen-01.webp`. Der Vergleich zeigt links einen Ausschnitt aus diesem Bogen.
+
+Für den neuen Sichttest nutzt Codex die projekteigene Ansicht `Kernwald-Wald.webp` und die Licht- und Kamerawerte aus `jam/pflanzen` bei `183cb813`. Blender rendert die Fernfigur mit zwei Sonnen und das Kapsellicht. Pillow montiert die unvergrößerten Ausschnitte. Das Waldbild dient allein der Prüfung.

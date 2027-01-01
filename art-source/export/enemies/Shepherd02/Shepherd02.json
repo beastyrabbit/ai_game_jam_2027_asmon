@@ -60,7 +60,7 @@
     "AS_Shepherd02.fbx": 2603116,
     "SK_Shepherd02.fbx": 2954412,
     "SK_Shepherd02_LOD1.fbx": 1098732,
-    "SK_Shepherd02_LOD2.fbx": 633548
+    "SK_Shepherd02_LOD2.fbx": 635516
   },
   "capsule": [
     -6.0,
@@ -71,5 +71,24 @@
     69.0,
     48.0,
     70.0
-  ]
+  ],
+  "capsule_light": {
+    "bone": "capsule",
+    "type": "point",
+    "rest_position_cm": [
+      -23,
+      33,
+      138
+    ],
+    "color_srgb": [
+      255,
+      153,
+      49
+    ],
+    "intensity_lm": 375,
+    "attenuation_radius_cm": 115,
+    "source_radius_cm": 4,
+    "inverse_squared": true,
+    "disable_on_break": true
+  }
 }
