@@ -109,11 +109,11 @@ pod = paint(
 )
 # Small islands share the lower-left quadrant with the luminous fruit.
 moss = paint(
-    [23, 26, 17],
-    [118, 126, 37],
-    [239, 208, 78],
-    1.01
-    + 0.19 * warp
+    [9, 15, 16],
+    [47, 66, 35],
+    [150, 155, 74],
+    0.91
+    + 0.29 * warp
     + cloud * 1.6
     + 0.15 * np.sin(25 * s)
     - 0.55 * line(s - 0.5, 0.04)
@@ -127,10 +127,12 @@ moss = paint(
 )
 teal = paint(
     [9, 29, 39],
-    [25, 137, 139],
+    [34, 96, 91],
     [156, 239, 181],
-    0.86
-    + 0.27 * warp
+    0.48
+    + 0.72 * t
+    + 0.31 * repeat(t * 9 - abs(s - 0.5) * 3, 0.085)
+    + 0.32 * warp
     + cloud
     + 0.31 * line(s - 0.5, 0.04)
     + 0.52 * line(abs(s - 0.5) - 0.47, 0.032),

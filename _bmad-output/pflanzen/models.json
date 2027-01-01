@@ -39,7 +39,7 @@
    550,
    150
   ],
-  "bytes": 1133420,
+  "bytes": 1132396,
   "collision": 1,
   "height_cm": 300
  },
@@ -50,7 +50,7 @@
    550,
    150
   ],
-  "bytes": 1133836,
+  "bytes": 1132860,
   "collision": 1,
   "height_cm": 540
  },
@@ -61,7 +61,7 @@
    550,
    150
   ],
-  "bytes": 1131564,
+  "bytes": 1131468,
   "collision": 1,
   "height_cm": 700
  },
@@ -111,9 +111,9 @@
    428,
    130
   ],
-  "bytes": 292220,
+  "bytes": 291772,
   "collision": 0,
-  "height_cm": 102
+  "height_cm": 99
  },
  "SM_P_Spinne": {
   "triangles": [
@@ -125,26 +125,6 @@
   "collision": 0,
   "height_cm": 20
  },
- "SM_P_Brett": {
-  "triangles": [
-   104,
-   32,
-   20
-  ],
-  "bytes": 26076,
-  "collision": 0,
-  "height_cm": 23
- },
- "SM_P_Bogen": {
-  "triangles": [
-   302,
-   128,
-   60
-  ],
-  "bytes": 59644,
-  "collision": 8,
-  "height_cm": 102
- },
  "SM_P_Glatt": {
   "triangles": [
    2560,
@@ -155,25 +135,25 @@
   "collision": 1,
   "height_cm": 103
  },
- "SM_P_Polster": {
+ "SM_P_Ast": {
   "triangles": [
-   66,
-   36,
-   20
+   32,
+   20,
+   14
   ],
-  "bytes": 25596,
+  "bytes": 23548,
   "collision": 0,
-  "height_cm": 90
+  "height_cm": 103
  },
- "SM_P_Bart": {
+ "SM_P_Mantel": {
   "triangles": [
-   60,
-   24,
-   12
+   4266,
+   742,
+   190
   ],
-  "bytes": 25324,
+  "bytes": 224748,
   "collision": 0,
-  "height_cm": 0
+  "height_cm": 18
  },
  "SM_P_Pilz": {
   "triangles": [
@@ -205,6 +185,16 @@
   "collision": 0,
   "height_cm": 65
  },
+ "SM_P_Brett": {
+  "triangles": [
+   104,
+   32,
+   20
+  ],
+  "bytes": 26076,
+  "collision": 0,
+  "height_cm": 23
+ },
  "SM_P_Rohr": {
   "triangles": [
    97,
@@ -215,15 +205,15 @@
   "collision": 0,
   "height_cm": 101
  },
- "SM_P_Ast": {
+ "SM_P_Bogen": {
   "triangles": [
-   32,
-   20,
-   14
+   302,
+   128,
+   60
   ],
-  "bytes": 23548,
-  "collision": 0,
-  "height_cm": 103
+  "bytes": 59644,
+  "collision": 8,
+  "height_cm": 102
  },
  "SM_P_Blase": {
   "triangles": [
@@ -257,23 +247,23 @@
  },
  "SM_P_Welle": {
   "triangles": [
-   620,
-   72,
-   20
+   1052,
+   112,
+   28
   ],
-  "bytes": 44892,
+  "bytes": 59212,
   "collision": 0,
-  "height_cm": 35
+  "height_cm": 29
  },
  "SM_P_Moos": {
   "triangles": [
-   1684,
-   230,
-   72
+   2820,
+   338,
+   80
   ],
-  "bytes": 98380,
+  "bytes": 149660,
   "collision": 0,
-  "height_cm": 59
+  "height_cm": 62
  },
  "SM_P_Funke": {
   "triangles": [
@@ -291,9 +281,9 @@
    106,
    32
   ],
-  "bytes": 33644,
+  "bytes": 33932,
   "collision": 0,
-  "height_cm": 112
+  "height_cm": 128
  },
  "SM_P_Knolle": {
   "triangles": [
@@ -303,6 +293,16 @@
   ],
   "bytes": 30540,
   "collision": 1,
+  "height_cm": 90
+ },
+ "SM_P_Polster": {
+  "triangles": [
+   66,
+   36,
+   20
+  ],
+  "bytes": 25596,
+  "collision": 0,
   "height_cm": 90
  },
  "SM_P_Schlinge": {
@@ -375,6 +375,16 @@
   "collision": 0,
   "height_cm": 31
  },
+ "SM_P_Bart": {
+  "triangles": [
+   60,
+   24,
+   12
+  ],
+  "bytes": 25324,
+  "collision": 0,
+  "height_cm": 0
+ },
  "SM_P_Loch": {
   "triangles": [
    302,
@@ -397,11 +407,11 @@
  },
  "SM_P_Ried": {
   "triangles": [
-   760,
-   108,
-   32
+   1672,
+   216,
+   48
   ],
-  "bytes": 57132,
+  "bytes": 92028,
   "collision": 0,
   "height_cm": 76
  },
@@ -417,15 +427,15 @@
   "triangles": [
    150
   ],
-  "bytes": 21804,
+  "bytes": 21756,
   "collision": 0,
   "height_cm": 100
  },
  "SM_F_Hohlstamm": {
   "triangles": [
-   510
+   1258
   ],
-  "bytes": 34300,
+  "bytes": 57068,
   "collision": 0,
   "height_cm": 100
  },
@@ -447,9 +457,9 @@
  },
  "SM_F_Netzbogen": {
   "triangles": [
-   330
+   632
   ],
-  "bytes": 27388,
+  "bytes": 36252,
   "collision": 0,
   "height_cm": 100
  },
@@ -457,7 +467,7 @@
   "triangles": [
    242
   ],
-  "bytes": 25388,
+  "bytes": 25420,
   "collision": 0,
   "height_cm": 100
  },
@@ -489,7 +499,7 @@
   "triangles": [
    144
   ],
-  "bytes": 22524,
+  "bytes": 22508,
   "collision": 0,
   "height_cm": 100
  },
@@ -497,7 +507,7 @@
   "triangles": [
    588
   ],
-  "bytes": 35548,
+  "bytes": 35580,
   "collision": 0,
   "height_cm": 100
  },
@@ -505,7 +515,7 @@
   "triangles": [
    160
   ],
-  "bytes": 22108,
+  "bytes": 22156,
   "collision": 0,
   "height_cm": 100
  },
@@ -599,9 +609,9 @@
  },
  "SM_F_Windtreppe": {
   "triangles": [
-   310
+   974
   ],
-  "bytes": 27580,
+  "bytes": 46732,
   "collision": 0,
   "height_cm": 100
  }

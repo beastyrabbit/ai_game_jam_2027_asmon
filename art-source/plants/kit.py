@@ -6,9 +6,12 @@ from mathutils import Matrix
 exec((src / "forms.py").read_text())
 exec((src / "veil.py").read_text())
 exec((src / "ground.py").read_text())
+exec((src / "forest.py").read_text())
 
 
 def library(key, l):
+    if key == "Mantel":
+        return mantle(l)
     if key in ("Welle", "Moos", "Stein", "Kriecher", "Ried", "UferRanke"):
         return ground_part(key, l)
     s = Shape(l)
@@ -250,7 +253,9 @@ def recipe(spec):
             -atan2(hypot(delta.x, delta.y), delta.z),
         )
 
-    if spec["number"] == 5:
+    if spec["number"] in (2, 8, 9):
+        old_tree(spec, put, branch, rng)
+    elif spec["number"] == 5:
         veil(spec, put, branch, rng)
     elif spec["number"] not in (1, 11):
         compose(spec, put, branch, rng)
@@ -340,9 +345,9 @@ def recipe(spec):
                         p,
                         a,
                         (size * width * (1, 1.43, 1.55)[i], size, size),
-                        (-0.17, -0.55, -0.48)[i]
+                        (-0.16, -0.34, -0.28)[i]
                         if form == "Breit"
-                        else (0, -0.43, -0.61)[i],
+                        else (0, -0.29, -0.35)[i],
                     )
             else:
                 levels = 4 if form in ("Turm", "Fahne") else 1
@@ -446,6 +451,8 @@ def tris(s):
 
 
 def distant(spec):
+    if spec["number"] in (2, 8, 9):
+        return far_forest(spec)
     if spec["number"] == 5:
         # Keep the trunk and one strip cluster per scaffold offshoot.
         items = [
@@ -553,7 +560,7 @@ def run():
             models.append(lods[0])
         else:
             models.append(shapes[0].mesh(name + "_source", 100))
-            if spec["number"] in (19, 21, 23, 25):
+            if spec["number"] in (2, 8, 9, 19, 21, 23, 25):
                 for level in (1, 2):
                     preview = shapes[level].mesh(name + "_preview" + str(level), 100)
                     preview.data.use_fake_user = True

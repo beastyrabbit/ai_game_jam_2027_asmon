@@ -155,42 +155,76 @@ def place(name, x, y, scale, lod=0, yaw=None, sink=0, stretch=1):
 
 
 trees = [
-    (-935, -480, 1),
-    (1460, 330, 0),
-    (-1650, 1430, "Schleierbaum_Gabel"),
-    (1240, 1860, 1),
-    (-1120, 1700, 0),
-    (1550, -1350, "Schleierbaum_Bruch"),
+    (-935, -480, 1, 1.1, 0.12),
+    (-1570, 1350, "Hohlstamm", 0.80, -0.53),
+    (1640, 830, "Hohlstamm_1600", 0.85, 0.85),
+    (1360, -1100, "Windtreppe", 0.89, 2.77),
+    (-770, 522, "Windtreppe_700", 0.99, -0.72),
+    (760, 1450, "Windtreppe_1200", 0.71, 2.15),
+    (-1560, -1420, "Netzbogen", 0.95, 0.36),
+    (-904, 1830, "Netzbogen_600", 0.81, 0.34),
+    (1090, -82, "Netzbogen_600", 0.81, -0.45),
 ]
-for j in range(24):
-    y = 2770 + (j // 5) * 1570 + rand(-315, 315)
-    trees.append(
-        ((j % 5 - 2.1) * (y + 2000) * 0.254 + rand(-398, 398), y, rng.randrange(3))
-    )
-for i, (x, y, k) in enumerate(trees):
+forest = [s["id"] for s in specs if s["number"] in (8, 2, 9)]
+for j in range(108):
+    y = 2540 + (j // 12) * 957 + rand(-315, 315)
+    x = (j % 12 - 5.3) * (y + 2000) * 0.145 + rand(-233, 233)
+    k = rng.choice(forest) if j % 19 else 0
+    size = rand(0.41, 0.9)
+    if str(k).startswith("Hohlstamm"):
+        size *= 0.76
+    if y > 5400:
+        size *= 0.81
+    if abs(x) < 1250 and y < 5200:
+        size *= 0.57
+    trees.append((x, y, k, size, rand(0, tau)))
+for i, (x, y, k, size, yaw) in enumerate(trees):
     place(
         k,
         x,
         y,
-        [1.2, 0.92, 0.79, 0.69, 0.65, 1][i] if i < 6 else rand(0.39, 0.75),
-        0 if i < 6 else 1 if y < 6200 else 2,
-        sink=25,
+        size,
+        0 if i < 9 else 1 if y < 4200 else 2,
+        yaw,
+        sink=28,
+        stretch=1 if i < 9 else 0.85 + 0.23 * sin(i * 51),
+    )
+place(0, -1380, -1080, 0.84, yaw=1.73, sink=27)
+place("Schleierbaum_Bruch", 1900, 1350, 0.72, yaw=2.6, sink=20)
+# Separate random stream preserves the original bank and undergrowth.
+distant_rng = Random(76)
+for i in range(105):
+    x = distant_rng.uniform(-6800, 6800)
+    y = distant_rng.uniform(3100, 10900)
+    size = distant_rng.uniform(0.46, 0.79)
+    name = distant_rng.choice(
+        ["Windtreppe", "Windtreppe_1200", "Netzbogen", "Windtreppe_700"]
+    )
+    place(
+        name,
+        x,
+        y,
+        size,
+        2,
+        distant_rng.uniform(0, tau),
+        sink=7,
+        stretch=distant_rng.uniform(0.69, 1.08),
     )
 for i in range(50):
     if i < 4:
         x, y = [(780, -370), (1060, -215), (-645, 425), (720, 975)][i]
     else:
-        px, py, _ = trees[rng.randrange(2, 25)]
+        px, py, *_ = trees[rng.randrange(9, len(trees))]
         x, y = px + rand(-546, 546), py + rand(-422, 422)
     place(
         3 + (i + 1) % 3,
         x,
         y,
-        rand(0.8, 1.08),
+        rand(0.71, 1.03),
         0 if i < 4 else 1 if y < 4300 else 2,
+        yaw=0.23 if i == 0 else None,
         sink=10,
     )
-
 for _ in range(12800):
     x, y = rand(-2000, 2000), rand(-2000, 2000)
     z = elevation(x, y)
@@ -223,40 +257,52 @@ for _ in range(12800):
             level,
             sink=4,
         )
-    elif k < 0.955:
+    elif k < 0.934:
         place("Funkenmoos", x, y, rand(0.86, 1.73), level, sink=3)
-    elif k < 0.99:
+    elif k < 0.98:
+        place("Ried", x, y, rand(0.42, 0.94), level, sink=5)
+    elif k < 0.984 and patch > 1:
         place("Rosette", x, y, rand(0.48, 1.09), level, sink=3)
     else:
         place("Schieferbruch", x, y, rand(0.8, 2.1), level, sink=8)
-for _ in range(63):
-    x, y = rand(-1870, 1870), rand(-1330, 1890)
-    if elevation(x, y) < 34:
+for _ in range(22):
+    x, y = rand(-1800, 1800), rand(-1360, 1800)
+    if elevation(x, y) < 30:
         continue
-    name = rng.choice(["Blasenbusch", "Tuerkisgabel", "Roehrenhorst"])
+    name = rng.choice(["Blasenbusch", "Rosette", "Tuerkisgabel", "Roehrenhorst"])
     for j in range(3):
-        place(name, x + rand(-80, 80), y + rand(-73, 73), rand(0.35, 0.91), sink=9)
-for i in range(315):
-    x, y = rand(-4700, 4700), rand(2100, 5100)
-    place(
-        rng.choice(["Roehrenhorst", "Blasenbusch", "Tuerkisgabel"]),
-        x,
-        y,
-        rand(0.55, 1.52),
-        sink=3,
+        place(name, x + rand(-68, 68), y + rand(-68, 68), rand(0.44, 0.8), sink=7)
+for i in range(440):
+    if i < 235:
+        x, y = rand(-4700, 4700), rand(2100, 5100)
+    else:
+        x, y = rng.choice((-1, 1)) * rand(2001, 3650), rand(40, 2350)
+    name = rng.choice(
+        [
+            "Ried",
+            "Moos",
+            "Schuppenbusch",
+            "Kriechwurzel",
+            "Schlingenbusch",
+            "Stelzknolle",
+            "Ried",
+            "Ried",
+            "Roehrenhorst",
+        ]
     )
-# Extend both sides beyond the square to hide its edge in the roof view.
-for i in range(310):
-    x = rng.choice((-1, 1)) * rand(2001, 3650)
-    y = rand(40, 2350)
     place(
-        rng.choice(["Blasenbusch", "Roehrenhorst", "Rosette"]),
+        name,
         x,
         y,
-        rand(0.84, 1.56),
+        rand(0.34, 0.63) if name == "Stelzknolle" else rand(0.75, 1.78),
+        2 if name in ("Ried", "Moos", "Kriechwurzel") else 0,
         sink=5,
     )
 for name, x, y, scale, yaw in [
+    ("Rosette", -8, -1374, 0.83, 0.26),
+    ("Rosette", -66, -1304, 0.54, 1.63),
+    ("Rosette", -147, -1336, 0.64, 1.1),
+    ("Moos", 35, -1348, 0.76, 1.04),
     ("Schieferbruch", -87, -1350, 1.32, 0.27),
     ("Kriechwurzel", -79, -1407, 1.18, 0.21),
     ("Funkenmoos", -34, -1418, 1.66, 1.5),

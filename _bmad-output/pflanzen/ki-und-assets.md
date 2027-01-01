@@ -24,3 +24,7 @@ Codex und Blender erzeugten Rosette, Kriechwurzel, Funkenmoos, Schieferbruch, Ri
 ## Baumsturz A1
 
 Codex und Blender erstellten den Baumsturz nach der internen Teileliste ohne zusätzliche Bildvorlage. Krone, Stammgelenke, Rinde und Boden verwenden den Pflanzenbaukasten und die bereits genannten Fotos. Keine weiteren Fremdassets.
+
+## Dunkle Baumschicht
+
+Codex entwickelte mit Python und Blender die Familien 08, 02 und 09 anhand des internen Artenblatts und die zweite Bepflanzung der Sumpfprobe. Die drei alten Ansichten stammen aus der ersten dichten Bepflanzung dieses Projekts. Für die Blätter, Wurzeln, Steine und den Waldboden werden dieselbe selbst erzeugte Farbtafel und die oben genannten Fotos genutzt. Keine weiteren Fremdassets oder Bildanfragen.

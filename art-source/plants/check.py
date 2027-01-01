@@ -97,12 +97,20 @@ for name, record in json.loads((out / "plants.json").read_text()).items():
         assert all(
             p["pivot_cm"] == p["cm"] and p["suspension_cm"] > 0 for p in capsules
         )
-    for level in range(3 if name in report else 1):
+    preview = name + "_preview1" in bpy.data.meshes
+    for level in range(3 if name in report or preview else 1):
         suffix = "_LOD" + str(level)
         actual = (
             points[name + suffix]
             if name in report
-            else [v.co for v in bpy.data.objects[name + "_source"].data.vertices]
+            else [
+                v.co
+                for v in (
+                    bpy.data.meshes[name + "_preview" + str(level)]
+                    if level
+                    else bpy.data.objects[name + "_source"].data
+                ).vertices
+            ]
         )
         derived = []
         for part in record["parts"]:

@@ -60,12 +60,12 @@
   "family": "Segelstaude"
  },
  "SM_Hohlstamm": {
-  "parts": 57,
+  "parts": 99,
   "triangles": [
-   13050,
-   2634,
-   1268,
-   510
+   138036,
+   18200,
+   5506,
+   1258
   ],
   "family": "Hohlstamm"
  },
@@ -90,12 +90,12 @@
   "family": "Stufenstamm"
  },
  "SM_Netzbogen": {
-  "parts": 30,
+  "parts": 42,
   "triangles": [
-   2526,
-   1080,
-   626,
-   330
+   56684,
+   7912,
+   2688,
+   632
   ],
   "family": "Netzbogen"
  },
@@ -142,9 +142,9 @@
  "SM_Rosette": {
   "parts": 24,
   "triangles": [
-   14880,
-   1728,
-   480,
+   25248,
+   2688,
+   672,
    144
   ],
   "family": "Rosette"
@@ -152,9 +152,9 @@
  "SM_Funkenmoos": {
   "parts": 45,
   "triangles": [
-   23460,
-   3886,
-   1480,
+   38228,
+   5290,
+   1584,
    588
   ],
   "family": "Funkenmoos"
@@ -280,12 +280,12 @@
   "family": "Schleierbaum"
  },
  "SM_Windtreppe": {
-  "parts": 44,
+  "parts": 61,
   "triangles": [
-   10384,
-   1558,
-   742,
-   310
+   97034,
+   14484,
+   4176,
+   974
   ],
   "family": "Windtreppe"
  },
@@ -318,5 +318,65 @@
    1132
   ],
   "family": "Schleierbaum"
+ },
+ "SM_Hohlstamm_1600": {
+  "parts": 99,
+  "triangles": [
+   138036,
+   18200,
+   5506,
+   1258
+  ],
+  "family": "Hohlstamm"
+ },
+ "SM_Hohlstamm_2400": {
+  "parts": 99,
+  "triangles": [
+   138036,
+   18200,
+   5506,
+   1258
+  ],
+  "family": "Hohlstamm"
+ },
+ "SM_Netzbogen_600": {
+  "parts": 42,
+  "triangles": [
+   56684,
+   7912,
+   2688,
+   632
+  ],
+  "family": "Netzbogen"
+ },
+ "SM_Netzbogen_1000": {
+  "parts": 42,
+  "triangles": [
+   56684,
+   7912,
+   2688,
+   632
+  ],
+  "family": "Netzbogen"
+ },
+ "SM_Windtreppe_700": {
+  "parts": 61,
+  "triangles": [
+   97034,
+   14484,
+   4176,
+   974
+  ],
+  "family": "Windtreppe"
+ },
+ "SM_Windtreppe_1200": {
+  "parts": 61,
+  "triangles": [
+   97034,
+   14484,
+   4176,
+   974
+  ],
+  "family": "Windtreppe"
  }
 }

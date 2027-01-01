@@ -219,7 +219,7 @@ def singles():
         if (
             number in (1, 5, 11)
             or not spec["sheet"]
-            or ("ground" in sys.argv and number not in (19, 21, 23, 25))
+            or ("ground" in sys.argv and number not in (2, 8, 9, 19, 21, 23, 25))
         ):
             continue
         ob.hide_render = False
@@ -237,7 +237,41 @@ def singles():
         ob.hide_render = True
 
 
-if "fall" in sys.argv:
+if "detail" in sys.argv:
+    for ob in scene.objects:
+        if ob.type == "LIGHT" or ob in models:
+            ob.hide_render = True
+    sun((0.6, 0.5, -0.65), 3.7, (1, 0.68, 0.49))
+    sun((0.22, -0.92, -0.27), 8.7, (1, 0.48, 0.145))
+    scene.world.color = (0.52, 0.47, 0.63)
+    scene.render.resolution_x = 960
+    scene.render.resolution_y = 596
+    scene.cycles.samples = 6
+    bpy.ops.mesh.primitive_plane_add(size=900, location=(0, 0, -1))
+    plane = bpy.context.object
+    ground = soil()
+    ground.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.9
+    plane.data.materials.append(ground)
+    for spec, ob in zip(specs, models):
+        if spec["number"] not in (19, 21, 23, 25):
+            continue
+        ob.hide_render = False
+        xs = [v.co.x for v in ob.data.vertices]
+        ys = [v.co.y for v in ob.data.vertices]
+        height = max(v.co.z for v in ob.data.vertices)
+        ob.location = (-(min(xs) + max(xs)) * 0.5, -(min(ys) + max(ys)) * 0.5, 0)
+        width = max(max(xs) - min(xs), max(ys) - min(ys), height * 1.7)
+        camera(
+            (width * 0.31, -width * 1.65, width * 0.96),
+            (0, 0, height * 0.4),
+            width * 1.38,
+        )
+        scene.render.filepath = str(
+            docs / "bilder" / ("%02d-Detail.png" % spec["number"])
+        )
+        bpy.ops.render.render(write_still=True)
+        ob.hide_render = True
+elif "fall" in sys.argv:
     for ob in scene.objects:
         if ob.type == "LIGHT":
             ob.hide_render = True
@@ -268,17 +302,26 @@ elif "study" in sys.argv:
     exec((src / "study.py").read_text())
 elif "land" in sys.argv:
     exec((src / "land.py").read_text())
-elif "veil" in sys.argv:
-    ids = [i for i, spec in enumerate(specs) if spec["number"] == 5]
+elif "veil" in sys.argv or "forest" in sys.argv:
+    number = 5 if "veil" in sys.argv else int(sys.argv[-1])
+    ids = [i for i, spec in enumerate(specs) if spec["number"] == number]
+    if number != 5:
+        ids.sort(key=lambda i: specs[i]["height"])
     bounds = [[v.co.x for v in models[i].data.vertices] for i in ids]
     width = sum(max(xs) - min(xs) + 230 for xs in bounds) + 400
-    cursor = -width / 2 + 285
+    total = width
+    width = max(width, max(specs[i]["height"] for i in ids) * 224)
+    cursor = -total / 2 + 285
     positions = []
     for xs in bounds:
         positions.append(cursor - min(xs))
         cursor += max(xs) - min(xs) + 230
     family(
-        ids, positions, width, "05-Schleierbaum", positions[0] + max(bounds[0]) + 160
+        ids,
+        positions,
+        width,
+        f"{number:02d}-" + specs[ids[0]]["family"],
+        positions[0] + max(bounds[0]) + 160,
     )
 elif "tree" in sys.argv:
     family([0, 1, 2], [-2080, -707, 1150], 6350, "01-Schirmbaum", -1390)

@@ -165,3 +165,50 @@ if (folder / "Sumpf-Dach.webp").exists():
         draw.text((x + 14, y + 6), label, font=font, fill="#fdf1d9")
         panel.paste(view.resize((1396, 785), Image.Resampling.LANCZOS), (x + 2, y + 43))
     panel.save(folder / "Sumpf-Vergleich.webp", quality=94, method=6)
+
+
+# Compare identical viewpoints with the first densely planted marsh.
+def previous_view(name):
+    version = "477f085:_bmad-output/pflanzen/bilder/" + name + ".webp"
+    data = subprocess.run(
+        ["git", "cat-file", "--filters", version], capture_output=True
+    )
+    if data.returncode or not data.stdout.startswith(b"RIFF"):
+        return None
+    return Image.open(BytesIO(data.stdout))
+
+
+pairs = [("Sumpf-Dach", "Dach"), ("Sumpf", "Augenhöhe"), ("Ufer", "Ufer")]
+old = [previous_view(name) for name, _ in pairs]
+if all(old):
+    panel = Image.new("RGB", (2600, 2331), "#191d1b")
+    draw = ImageDraw.Draw(panel)
+    for i, (name, label) in enumerate(pairs):
+        for j, view in enumerate((old[i], Image.open(folder / (name + ".webp")))):
+            x, y = j * 1300, i * 777
+            draw.text(
+                (x + 14, y + 8),
+                label + (" · Erste Bepflanzung" if j == 0 else " · Alter Sumpfwald"),
+                font=font,
+                fill="#fdf1d9",
+            )
+            panel.paste(
+                view.resize((1296, 729), Image.Resampling.LANCZOS), (x + 2, y + 44)
+            )
+    panel.save(folder / "Sumpf-Vorher-Nachher.webp", quality=93, method=6)
+
+if (folder / "25-Detail.webp").exists():
+    panel = Image.new("RGB", (1928, 1284), "#191d1b")
+    draw = ImageDraw.Draw(panel)
+    for i, (num, title) in enumerate(
+        [
+            (19, "Rosette"),
+            (21, "Kriechwurzel"),
+            (23, "Funkenmoos"),
+            (25, "Schieferbruch"),
+        ]
+    ):
+        x, y = i % 2 * 964, i // 2 * 642
+        draw.text((x + 14, y + 8), f"{num}   {title}", font=font, fill="#fdf1d9")
+        panel.paste(Image.open(folder / f"{num}-Detail.webp"), (x + 2, y + 43))
+    panel.save(folder / "Bodenschicht.webp", quality=95, method=6)

@@ -7,14 +7,14 @@ def ground_part(key, l):
     if key == "Welle":
 
         def pos(t, u):
-            w = 0.302 * sin(pi * t**1.58) ** 0.62
-            fringe = (0.045 * sin(t * 24 + u * 3) + 0.024 * sin(t * 38 + u)) * abs(
+            w = 0.346 * sin(pi * t**1.36) ** 0.53
+            fringe = (0.03 * sin(t * 19 + u * 3) + 0.013 * sin(t * 28 + u)) * abs(
                 u
             ) ** 3
             return V(
                 (
                     t + 0.04 * u * t,
-                    u * w * (1 + 0.11 * cos(t * 19)),
+                    u * w * (1 + 0.046 * cos(t * 16)),
                     0.29 * t**3
                     - 0.17 * sin(t * pi)
                     + 0.172 * u * u * sin(t * pi)
@@ -22,7 +22,7 @@ def ground_part(key, l):
                 )
             )
 
-        ts = [0.004 + 0.992 * t for t in grid((17, 9, 5, 3)[l])]
+        ts = [0.004 + 0.992 * t for t in grid((35, 14, 7, 3)[l])]
         s.strip(
             [
                 [
@@ -62,8 +62,8 @@ def ground_part(key, l):
             (0.69, 0.93),
             (0.76, 0.87),
             (0.81, 0.925),
-            (0.97, 0.82),
-            (1, 0.73),
+            (0.94, 0.71),
+            (1, 0.52),
         ]
         corners = [
             (-0.6, -0.19),
@@ -83,9 +83,9 @@ def ground_part(key, l):
             for x, y in corners[:: (1, 1, 2, 2)[l]]:
                 q = V(
                     (
-                        x * r + 0.05 * z,
-                        y * r,
-                        z + 0.11 * x - 0.068 * y + 0.052 * sin(x * 18 + y * 4),
+                        x * r + 0.21 * z - 0.116 * z * z + 0.053 * sin(z * 9 + y * 7),
+                        y * r + 0.089 * z * cos(11 * x),
+                        z + 0.32 * x - 0.19 * y + 0.052 * sin(x * 18 + y * 4),
                     )
                 )
                 row.append(s.point(q, 7, 0.5 + x * 0.66, 0.5 + 0.28 * y + 0.34 * z))
@@ -105,23 +105,25 @@ def ground_part(key, l):
         if moss:
             ts = grid((6, 4, 3, 2)[l])
             s.tube(
-                [Z * (t * 0.52 - 0.065) for t in ts],
-                [0.18 + 0.36 * sin(pi * (0.19 + 0.81 * t)) ** 0.45 for t in ts],
+                [Z * (t * 0.43 - 0.082) for t in ts],
+                [0.13 + 0.32 * sin(pi * (0.19 + 0.81 * t)) ** 0.45 for t in ts],
                 (12, 9, 6, 4)[l],
                 4,
                 bark=True,
             )
-        for i in range(((76, 24, 7, 0) if moss else (38, 18, 8, 4))[l]):
+        for i in range(((166, 42, 9, 0) if moss else (38, 18, 8, 4))[l]):
             a = i * 2.3999
             d = ray(a)
             b = d.cross(Z)
-            r = rng.uniform(0.025, 0.485)
-            p = d * r + Z * ((0.395 - 0.70 * r * r) if moss else -0.042)
+            r = rng.uniform(0.025, 0.418 if moss else 0.485)
+            p = d * r + Z * (
+                (0.31 - 1.03 * r * r + 0.021 * sin(13 * a)) if moss else -0.042
+            )
             reach = rng.uniform(0.095, 0.24) if moss else rng.uniform(0.26, 0.64)
-            h = rng.uniform(0.095, 0.24) if moss else rng.uniform(0.29, 0.92)
-            w = rng.uniform(0.021, 0.055)
+            h = rng.uniform(0.16, 0.342) if moss else rng.uniform(0.29, 0.92)
+            w = rng.uniform(0.013, 0.032) if moss else rng.uniform(0.019, 0.045)
             rows = []
-            for t in grid((5, 3, 2, 1)[l]):
+            for t in grid(((4, 3, 2, 1) if moss else (11, 6, 3, 1))[l]):
                 mid = (
                     p
                     + d * (reach * t * t)

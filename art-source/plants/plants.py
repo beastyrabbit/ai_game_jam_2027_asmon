@@ -304,15 +304,15 @@ class Shape:
                 + 0.016 * abs(u) ** 3 * sin(33 * t)
                 - 0.067 * abs(u) ** 5 / (1 + ((t - 0.604) * 37) ** 2)
             )
-            dx = spread * (0.54 + 3.68 * t - 10.37 * t**3.25)
-            dz = 1.18 + 0.5 * t - 2.85 * t**4
+            dx = spread * (0.58 + 0.38 * t - 3.79 * t**6)
+            dz = 1.04 + 0.18 * t - 1.65 * t**8
             offset = 0.151 * width * u / (dx**2 + dz**2) ** 0.5
-            x = spread * (0.54 * t + 1.84 * t * t - 2.44 * t**4.25) - dz * offset
-            y = 0.25 * t**3 + 0.20 * width * u + 0.095 * width * u * u
+            x = spread * (0.58 * t + 0.19 * t * t - 0.542 * t**7) - dz * offset
+            y = 0.084 * t**3 + 0.17 * width * u + 0.043 * width * u * u
             z = (
-                1.18 * t
-                + 0.25 * t * t
-                - 0.57 * t**5
+                1.04 * t
+                + 0.09 * t * t
+                - 0.183 * t**9
                 + dx * offset
                 + 0.008 * width * sin(3 * pi * u)
             )

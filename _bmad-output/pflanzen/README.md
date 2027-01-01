@@ -12,7 +12,19 @@ Blender 5.3.1 erzeugt die Modelle aus [Arten](../../art-source/plants/species.js
 
 Der Schirmbaum hat jetzt verzweigte Rippen, unregelmäßige Rindenplatten, ausgefranste Ränder und Harz mit einer gerippten Hülle. Die breiteren Rindenplatten und die hochgezogenen Brettwurzeln lassen die beiden großen Durchgänge frei. Die Nebenadern laufen versetzt aus. Beim Schleierbaum tragen verschiedene Astverläufe den langen linken Vorhang, die hohe rechte Krone, zwei ungleiche Arme oder den Seitentrieb am Bruch. Die langen Blätter liegen im Gegenlicht teils dicht übereinander. Die Segelstaude hat geformte Seitenadern und dünne Blattkanten mit 84 Abschnitten in der Nahstufe. Die kleinere hintere Spitze ist aus manchen Winkeln verdeckt. Für diese drei Formen ist eine weitere Arbeit in Blender sinnvoll. Die malerischen Oberflächen und die kleinen Verzweigungen der Vorlage sind noch nicht vollständig erreicht.
 
-Die vier Bodenfamilien 19, 21, 23 und 25 haben neue Nahstufen. Die übrigen 18 Familien sind erste Entwürfe. 02 mit weiteren Öffnungen und der Ausbau auf zusätzliche Arten warten auf die künstlerische Beurteilung dieser drei Familien.
+## Alter Sumpfwald
+
+[Vorher und nachher](bilder/Sumpf-Vorher-Nachher.webp) · [Vergleich mit der Malvorlage](bilder/Sumpf-Vergleich.webp)
+
+| Familie | Höhen | Wuchs |
+|---|---|---|
+| [08 Windtreppe](bilder/08-Windtreppe.webp) | 7, 10 und 12 m | Gebogener Stamm mit drei windschiefen, flachen Kronen |
+| [02 Hohlstamm](bilder/02-Hohlstamm.webp) | 16, 20 und 24 m | Zwei verwachsene Stammhälften mit einer Öffnung über dem Boden und seitlichen Pilzen |
+| [09 Netzbogen](bilder/09-Netzbogen.webp) | 6, 8 und 10 m | Tragender und äußerer Wurzelbogen mit bewachsenen Verbindungen |
+
+Die drei Familien teilen Stelzwurzeln und bewachsene Kronenäste. Der Baustein SM_P_Mantel trägt verzweigte Äste, Blattbüschel und hängende Fäden. Rot steuert den Wind bis 0,39 an Blattspitzen und 0,63 an den Fäden. Die drei Größen je Familie unterscheiden sich auch in Breite, Neigung und Verteilung der Äste. Die Fernform je Familie bildet die mittlere Variante ab. Prüfen, wann ihre Umrisse beim Umschalten auffallen. Die Nahstufe des Hohlstamms hat 138.036 Dreiecke, die Windtreppe 97.034 und der Netzbogen 56.684. In der Landschaftsprobe werden im Hintergrund die mittleren Stufen verwendet. Laufzeit und Schaltabstände in Unreal stehen noch aus.
+
+Die drei Segel der Staude 11 wachsen steiler. Die Krümmung sitzt jetzt hauptsächlich an der Spitze. Die beiden seitlichen Segel können einander aus einzelnen Richtungen überdecken.
 
 ## Test für die Technik
 
@@ -46,18 +58,18 @@ nice -n 15 flock /tmp/jam-blender-render.lock blender -b --factory-startup -t 5 
 nice -n 15 blender -b --factory-startup -t 5 --python-exit-code 1 -P art-source/plants/check.py
 ```
 
-Die Kontrolle lädt die gespeicherte Blender-Datei, liest alle FBX erneut ein und vergleicht jeden Punkt der drei nahen Stufen der fertigen Modelle mit den aus JSON zusammengesetzten Teilen. Für Bauanleitungen ohne Fertigmodell prüft sie die erste Stufe gegen das gespeicherte Blender-Modell. Toleranz 0,002 cm. Die größte Abweichung lag unter 0,00055 cm. Die Kontrolle ersetzt den Importtest in Unreal nicht.
+Die Kontrolle lädt die gespeicherte Blender-Datei, liest alle FBX erneut ein und vergleicht jeden Punkt der drei nahen Stufen der fertigen Modelle mit den aus JSON zusammengesetzten Teilen. Für 02, 08, 09, 19, 21, 23 und 25 prüft sie ebenfalls die drei nahen Stufen gegen die gespeicherten Blender-Modelle. Bei den übrigen Bauanleitungen ohne Fertigmodell prüft sie die erste Stufe. Toleranz 0,002 cm. Die größte Abweichung lag unter 0,00055 cm. Die Kontrolle ersetzt den Importtest in Unreal nicht.
 
 ## Stand der 25 Familien
 
 [Übersicht im Abendlicht](bilder/Arten.webp) · [Messwerte](messwerte.md). Nummern wie auf dem [Artenblatt](../concept-art-welt/3d/arten/README.md). Je Bild ist die Figur 1,80 m hoch. Die Ausschnitte unterscheiden sich im Maßstab. 21 bis 25 werden nach größter Ausdehnung bemessen. In plants.json steht auch dort die wirkliche Höhe ab Boden für die Fernform.
 
 - 01 und 11 haben je drei Formen. Die Fächer sind gerippt, mit eingerissenen Rändern, unterschiedlich langen Fäden und leuchtendem Harz. Schmale Segel erscheinen aus manchen Blickwinkeln fast nur als Linie.
-- 02 bis 04, 06 bis 10, 12 bis 18, 20, 22 und 24 sind erste räumliche Entwürfe. Die Doppelkrone trägt offene Körbe, der Schleier hängt von mehreren Armen und die Windtreppe wächst einseitig. Der Hohlstamm wirkt noch wie ein Tor, beim Lochstein fehlen feinere Brüche. Über die Optik entscheidet der User.
+- 03, 04, 06, 07, 10, 12 bis 18, 20, 22 und 24 sind erste räumliche Entwürfe. Bei 24 fehlen feinere Brüche. Über die Optik entscheidet der User.
 - Die Blattgewichte sind vorbereitet. Wind, Pendeln, Berührung und schwebende Hüllen laufen noch nicht im Spiel. Die Fäden brauchen bei der Bewegung einen gemeinsamen Ansatz mit der jeweiligen Rippe. Die Punktfarbe Alpha ermöglicht einen zunehmenden Ausschlag nach unten.
 - Für den Größenvergleich auf 01 und 11 ersetzt die Figur die Spielfigur. Sie ist kein Spielasset. Die Berge, das Wasser und das Licht sind eigens für die Bildprobe gebaut. Die Probe prüft weder Spielbeleuchtung noch Leistung.
 
-Die Bildläufe lesen nur die gespeicherte Blender-Datei. Jeweils im Projektstamm ausführen. Für die Familien 02 bis 04, 06 bis 10, 12 bis 18, 20, 22 und 24 entfällt das letzte Wort nach evening.
+Die Bildläufe lesen nur die gespeicherte Blender-Datei. Für die drei Waldgruppen hinter evening jeweils forest 08, forest 02 oder forest 09 angeben. Das Vergleichsblatt mit dem früheren Stand setzt den lokal verfügbaren Commit 477f085 samt LFS-Bildern voraus. Jeweils im Projektstamm ausführen. Für die Familien 02 bis 04, 06 bis 10, 12 bis 18, 20, 22 und 24 entfällt das letzte Wort nach evening.
 
 ```sh
 nice -n 15 flock /tmp/jam-blender-render.lock blender -b --factory-startup -t 5 art-source/plants/Pflanzen.blend --python-exit-code 1 -P art-source/plants/preview.py -- evening tree
@@ -85,11 +97,13 @@ nice -n 15 python art-source/plants/report.py
 
 ## Ufer und Bodenschicht
 
+[Detailblatt der Bodenformen](bilder/Bodenschicht.webp). Die vier Nahansichten entstehen mit der Option evening detail. Für den direkten Größenvergleich mit einem Menschen die einzelnen Familienbilder öffnen.
+
 [Direkter Vergleich mit der Vorlage](bilder/Sumpf-Vergleich.webp) · [Augenhöhe](bilder/Sumpf.webp) · [Dach](bilder/Sumpf-Dach.webp) · [Ufer](bilder/Ufer.webp)
 
 Die beiden Standorte zeigen dieselbe 40 × 40 m große Fläche. Die Kamera am Bach steht 1,63 m über dem Ufer, die Dachkamera 12,13 m über dem Wasser. Das Dach ist eine einfache Maßkulisse. Die geschwungene Wasserrinne, der feuchte Schlammsaum, die Böschungen und der niedrige Nebel entstehen in land.py mit Startwert 513. Der Aufruf mit land erzeugt alle drei Bilder. Mit dem Zusatz draft entsteht eine schnelle Vorschau.
 
-Von 30 Bäumen und 50 Stauden stehen 6 Bäume und 10 Stauden im Quadrat. Der Rest bildet mit weiteren Büschen den Hintergrund. Im Quadrat liegen 12.181 Platzierungen. Auf 1.541 von 1.600 Quadratmeterfeldern sitzt mindestens ein Ursprung. Die Zahl misst weder Blattfläche noch Laufzeit. Für die Spielwelt sind die vielen kleinen Teile zu Gruppen zusammenzufassen und in der Ferne auszublenden.
+Von 224 Bäumen und 50 Stauden stehen 11 Bäume und 4 Stauden im Quadrat. Der Rest bildet mit weiteren Büschen den Hintergrund. Im Quadrat liegen 12.070 Platzierungen. Die Rosetten sind von 429 auf 19 zurückgegangen, die Blasenbüsche von 57 auf 15 und die Röhrenhorste von 63 auf 24. Die alten Kamerapositionen, der Himmel und die Nebeleinstellungen bleiben unverändert. Auf 1.541 von 1.600 Quadratmeterfeldern sitzt mindestens ein Ursprung. Die Zahl misst weder Blattfläche noch Laufzeit. Für die Spielwelt sind die vielen kleinen Teile zu Gruppen zusammenzufassen und in der Ferne auszublenden.
 
 - [19 Rosette](bilder/19-Rosette.webp) trägt gefaltete Blätter mit einzeln geformten Rippen.
 - [21 Kriechwurzel](bilder/21-Kriechwurzel.webp) trägt Seitentriebe und eine Uferranke. Der Ansatz liegt am Anfang des Wurzelstrangs.
@@ -112,3 +126,5 @@ Erzeugen und beide Ansichten berechnen, nach dem Erzeugen des gemeinsamen Farbbi
 ```sh
 nice -n 15 flock /tmp/jam-blender-render.lock blender -b --factory-startup -t 5 --python-exit-code 1 -P art-source/plants/plants.py -- fall render evening
 ```
+
+Der Aufbau dient dem ersten Test der Bulldozer-Szene. Für die nächste Fassung sind ein flacher hochgekippter Wurzelteller am Stamm mit passender Erdgrube, längere helle Bruchfasern, eine größere Krone und ein runderer Stammknick vorgesehen.

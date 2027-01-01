@@ -144,40 +144,7 @@ def compose(spec, put, branch, rng):
             r = k * rng.uniform(0.84, 1.13)
             put(leaf, p, a, (r, r, r), pitch + 0.11 * sin(i * 3), 0.19 * sin(i * 5))
 
-    if n in (2, 9):
-        ratio = 0.48 if n == 2 else 1.55
-        for sign in (-1, 1):
-            foot(V((sign * 0.52 * ratio, 0, 0)), 0.85)
-        put("Bogen", zero, 0, (ratio, 1, 0.91))
-        if n == 2:
-            for j in (-1, 1):
-                put(
-                    "Bogen",
-                    V((0.042 * j, 0.024 * j, 0)),
-                    j * 0.19,
-                    (ratio * 1.14, 1.15, 0.84 + j * 0.044),
-                )
-                put("Bogen", V((0, 0.046 * j, 0)), j * 0.23, (ratio * 0.86, 0.68, 0.78))
-            for i, a, d in ring(3):
-                q = Z * (0.97 - 0.07 * i) + d * 0.22
-                branch(Z * 0.79, q, 0.19, "Glatt")
-                pad(q, 0.31, 0.39)
-            for i in range(6):
-                put(
-                    "Pilz",
-                    V(((-1) ** i * (0.287 - 0.014 * i), -0.025, 0.22 + 0.071 * i)),
-                    0,
-                    (0.12, 0.13, 0.057),
-                )
-        else:
-            put("Bogen", zero, 0, (ratio * 0.87, 0.75, 0.66))
-            for i in range(1, 10):
-                a = pi * i / 10
-                p = V((0.52 * ratio * cos(a), 0, 0.91 * sin(a)))
-                q = V((0.45 * ratio * cos(a + 0.12 * (-1) ** i), 0, 0.66 * sin(a)))
-                branch(q, p, 0.103)
-                put("Polster", p, 0, (0.29, 0.29, 0.12))
-    elif n == 3:
+    if n == 3:
         foot(zero)
         for i, a, d in ring(5):
             put("Ranke", zero, a, (0.68, 0.74, rng.uniform(0.85, 1.05)))
@@ -261,10 +228,14 @@ def compose(spec, put, branch, rng):
                     "Stein",
                     d * rng.uniform(0.12, 0.47),
                     a,
-                    (0.52, 0.36, rng.uniform(0.18, 0.43)),
-                    0.11 * i - 0.33,
+                    (
+                        rng.uniform(0.4, 0.78),
+                        rng.uniform(0.23, 0.44),
+                        rng.uniform(0.15, 0.36),
+                    ),
+                    0.15 * i - 0.42,
                 )
-            put("Stein", Z * 0.27, 0.2, (0.66, 0.47, 0.44))
+            put("Stein", Z * 0.115, 0.2, (0.83, 0.62, 0.39), -0.33)
         else:
             for i, a, d in ring(6):
                 put(
@@ -336,16 +307,12 @@ def compose(spec, put, branch, rng):
         for i, a, d in ring(13):
             put("Schuppe", zero, a, (1, 0.83, 0.14))
             put("Bart", d * 0.57, a, (0.4, 0.4, 0.57))
-    elif n in (4, 5, 8):
+    elif n in (4, 5):
         foot(zero)
         p = Z * 0.17
         for i in range(3):
             q = p + Z * 0.153 + V((0.13 * sin(3 * i + 0.71), 0, 0))
             branch(p, q, 0.36 - i * 0.051, "Glatt")
-            if n == 8:
-                h = q + V((0.44 + 0.076 * i, 0, 0.1))
-                branch(q, h, 0.128)
-                pad(h, 0.53, 0.4)
             p = q
         if n == 4:
             for sign in (-1, 1):
