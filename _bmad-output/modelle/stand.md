@@ -2,6 +2,78 @@
 
 Stand 1. Januar 2027. Ob ein Modell gut aussieht, entscheidet der User. Für Spare sind der Grundkörper und drei vollständige Rüstungen und drei weitere Einzelteile zum Mischen bereit.
 
+## Seidenmantis 03 · Kopf und rechter Bildausschnitt mit einer Fangkralle
+
+[Spielerblick](bilder/brutmutter-03-player.webp) · [Kopf und Sichel](bilder/brutmutter-03-both.webp) · [Bewegung aus zwei Winkeln](brutmutter-03.mp4) · [Blender](../../art-source/beetles/brood/Silk03.blend) · [Maße und Gelenke](../../art-source/export/brood03/Silk03.json) · [Kontaktprüfung](../../art-source/export/brood03/contacts.json)
+
+Vorlage ist der obere Teil von `_bmad-output/concept-art-figuren/seidenmantis-03.webp` mit der Entscheidung „Seidenmantis · großer Eileib“ auf `origin/main` bei `e23aff0`. Kopf und ein Fangarm sind getrennte Proben. Der Abstand zwischen ihnen lässt den Platz für die fehlende Brust frei. Es gibt keinen Körper, keine übrigen Gliedmaßen und keine Verankerung. Der Maßstab ist vorläufig. Der Kopf reicht mit Fühlern in Ruhe von 3,17 bis 5,42 m Höhe. Die gesamte angewinkelte Fanggliedmaße misst quer rund 5,95 m. Die Nahkamera steht auf 1,70 m. Die Schlitzpupillen, die feinen Taster und Fühler und der etwas breitere, im Ruhezustand sichtbare Bernsteinschlund sind eigene Vorschläge. Der Kopf wirkt breiter als der gezeichnete. Die Freigabe steht aus.
+
+[sculpt.py](../../art-source/beetles/brood/sculpt.py) erzeugt gebogene, gekielte Platten, eine Sichel mit 15 nach innen gerichteten Zähnen und die getrennten Teile des Gesichts. [surface.py](../../art-source/beetles/brood/surface.py) erzeugt für Panzer, Horn, Gelenkhaut, Bernstein, Augenoberfläche und Pupille jeweils eigene lineare Farbe, DirectX-Normalen und eine Karte mit Verschattung, Rauheit und Leuchtanteil. Die größten Bilder haben 512² Pixel. UV `Stock` steuert die Wiederholung. Die Eckpunktfarben `Wear` steuern Vertiefungen, dünne durchscheinende Ränder und erhabene Kiele. Nur der Bernstein leuchtet. Keine roten Innenteile oder Flüssigkeiten. Shader in der Blender-Datei, Materialplätze im FBX. Die Übertragung der Materialien nach Unreal 5.9 ist offen.
+
+| Umfang | Dreiecke | Byte vor dem Packen |
+| --- | ---: | ---: |
+| Kopf | 102.808 | 2.560.652 |
+| Ein Fangarm mit Sichel | 47.584 | 1.241.404 |
+| 18 gemeinsame Bilder | | 2.192.977 |
+| Testbewegung | | 225.068 |
+| Zusammen | 150.392 | 6.220.101 |
+
+Die zwei FBX teilen sich 21 Knochen einschließlich Wurzel. [motion.py](../../art-source/beetles/brood/motion.py) bewegt Kopf, Ober- und Unterlider, zwei Kieferpaare, zweiteilige Taster und Fühler sowie Oberarm, Unterarm und Sichel. Die zwei Sekunden lange Probe hat 60 Schritte bei 30 Bildern pro Sekunde und ein identisches Schlussbild. Der Film zeigt sie zweimal aus unterschiedlichen Blickwinkeln. Die Bewegung ist eine Passprobe, kein fertiger Angriff.
+
+[check.py](../../art-source/beetles/brood/check.py) importiert Modelle und Bewegung zurück, vergleicht Drehpunkte, prüft die Schleife und untersucht die bewegten Dreiecke zu 121 Zeitpunkten einschließlich halber Bilder. Kontakte mit dem direkt übergeordneten Teil sind nur innerhalb der angegebenen Gelenkbereiche erlaubt. Die Ansätze stecken dort im Nachbarteil. Keine Überschneidungen zwischen getrennt bewegten Teilen außerhalb dieser Ansätze. Auch die Lider bleiben frei. Nicht geprüft sind Überschneidungen innerhalb einer starren Gruppe, Bewegungen zwischen den Messzeitpunkten, spätere Angriffe oder ein vollständiger Körper.
+
+Aus der Projektwurzel mit Blender 5.2.1 neu bauen
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 nice -n 15 blender -b --factory-startup -t 5 --python-exit-code 1 -P art-source/beetles/brood/build.py -- /tmp/dch-silk03
+```
+
+Bewegung und Abstände prüfen
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 nice -n 15 blender -b --factory-startup -t 5 --python-exit-code 1 -P art-source/beetles/brood/check.py -- /tmp/dch-silk03
+```
+
+Beide Standbilder rendern
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 nice -n 15 blender -b --factory-startup -t 5 --python-exit-code 1 -P art-source/beetles/brood/show.py -- /tmp/dch-silk03
+```
+
+Film mit Blender und FFmpeg erzeugen
+
+```sh
+sh art-source/beetles/brood/reel.sh /tmp/dch-silk03
+```
+
+## Planrechnung für die neue Rüstungsqualität
+
+Der Vorschlag nimmt die erste Helmprobe aus `4021e91` als gemessene Grundlage. Die dichte Nahprobe `d31269f` ist eine mögliche Vorlage für die Übertragung von Stichen, Schrauben, Dichtungen und Kanten auf Normalenbilder. Die Schale oben glätten und Filter kürzen, falls die Serie freigegeben wird. Noch keine Umsetzung. Die alten Grenzen von 1,5 MB und 30.000 Dreiecken betreffen die alte Lieferung.
+
+| Zusammen getragene Teile | Dreiecke | Je Normalenbild und Maske | Geschätzte Byte mit Bildern |
+| --- | ---: | ---: | ---: |
+| Helm | 12.916 | 512 × 512 | 862.891 |
+| Brust und Schultern | 18.000 | 1024 × 512 | 1.394.458 |
+| Handschuhe | 7.000 | 512 × 256 | 581.859 |
+| Beine | 13.500 | 1024 × 512 | 1.231.795 |
+| Stiefel | 7.500 | 512 × 256 | 548.916 |
+| Taschen und Holster | 1.036 | gemeinsam | im gemeinsamen Bestand |
+| Gesamt | 59.952 | | 4.619.919 plus gemeinsamer Bestand |
+
+Brust und Beine haben die größte sichtbare Fläche. Der Helm erhält wegen der häufigen Nahansicht die höchste Bilddichte. Eine Nahstufe pro Teil. Aus der Differenz des ursprünglichen Helms und der ersten Helmprobe ergeben sich 26,37 zusätzliche Byte je weiterem Dreieck. Das Skript rechnet diesen Zuwachs auf die gemessenen FBX der fünf Teile und skaliert die komprimierten lokalen Bilder mit der Pixelzahl. Die Schätzung enthält keinen Abschlag für identische Teile. Ein gemeinsamer Bestand aus fünf Grundkörperteilen, Taschen, Holster, alten Grundbildern und den acht neuen Werkstoffen kostet einmal 7.864.541 Byte. Riemen, Beschläge und wiederkehrende Filter lassen sich gegebenenfalls ebenfalls teilen. Zusätzliche Dateien für separat austauschbare Teile können die Kosten erhöhen.
+
+| Rüstungen | Nur Rüstungen | Mit gemeinsamem Bestand |
+| ---: | ---: | ---: |
+| 1 | 4,62 MB | 12,48 MB |
+| 12 | 55,44 MB | 63,30 MB |
+| 36 | 166,32 MB | 174,18 MB |
+
+Die Rechnung beschreibt FBX und PNG vor dem Packen ohne Arbeitsdateien oder Animationen. Unreal kann andere Größen liefern. Anzahl und Budget bleiben bis zur Paketmessung offen.
+
+```sh
+python3 art-source/soldiers/near_budget.py
+```
+
 ## Helm 01 Mittel · Nahprobe aus 50 Zentimetern
 
 [Zeichnung](../concept-art-figuren/3d/spare/vorlage.webp) · [Vorige matte Probe](bilder/spare-close01-before.webp) · [Neue Nahprobe](bilder/spare-close01-hero.webp) · [An der Figur aus 3 m](bilder/spare-close01-body.webp) · [Futter von unten](bilder/spare-close01-under.webp) · [Rückseite](bilder/spare-close01-rear.webp)

@@ -1,0 +1,121 @@
+{
+  "sample_count": 121,
+  "tested_bones": 20,
+  "seat_limits_cm": {
+    "forearm": 32,
+    "sickle": 32,
+    "jaw_L": 25,
+    "inner_L": 8,
+    "palp_L": 25,
+    "palp_tip_L": 5,
+    "antenna_L": 10,
+    "whip_L": 3,
+    "jaw_R": 25,
+    "inner_R": 8,
+    "palp_R": 25,
+    "palp_tip_R": 5,
+    "antenna_R": 10,
+    "whip_R": 3
+  },
+  "contacts": [
+    {
+      "bones": [
+        "skull",
+        "jaw_R"
+      ],
+      "samples": 121
+    },
+    {
+      "bones": [
+        "skull",
+        "inner_R"
+      ],
+      "samples": 121
+    },
+    {
+      "bones": [
+        "skull",
+        "palp_R"
+      ],
+      "samples": 121
+    },
+    {
+      "bones": [
+        "skull",
+        "antenna_R"
+      ],
+      "samples": 121
+    },
+    {
+      "bones": [
+        "skull",
+        "jaw_L"
+      ],
+      "samples": 121
+    },
+    {
+      "bones": [
+        "skull",
+        "inner_L"
+      ],
+      "samples": 121
+    },
+    {
+      "bones": [
+        "skull",
+        "palp_L"
+      ],
+      "samples": 121
+    },
+    {
+      "bones": [
+        "skull",
+        "antenna_L"
+      ],
+      "samples": 121
+    },
+    {
+      "bones": [
+        "palp_R",
+        "palp_tip_R"
+      ],
+      "samples": 121
+    },
+    {
+      "bones": [
+        "antenna_R",
+        "whip_R"
+      ],
+      "samples": 121
+    },
+    {
+      "bones": [
+        "palp_L",
+        "palp_tip_L"
+      ],
+      "samples": 121
+    },
+    {
+      "bones": [
+        "antenna_L",
+        "whip_L"
+      ],
+      "samples": 121
+    },
+    {
+      "bones": [
+        "upper_arm",
+        "forearm"
+      ],
+      "samples": 121
+    },
+    {
+      "bones": [
+        "forearm",
+        "sickle"
+      ],
+      "samples": 121
+    }
+  ],
+  "outside_seats": 0
+}

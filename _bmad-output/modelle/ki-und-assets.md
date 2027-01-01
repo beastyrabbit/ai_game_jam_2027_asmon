@@ -115,3 +115,7 @@ OpenAI Codex (gpt-6.3-astra) für die Verteilung der fünf Einzelteile, die acht
 ## Helm 01 Mittel aus 50 cm · 1. Januar 2027
 
 OpenAI Codex (gpt-6.3-astra) für die neuen Profile von Schale, Platten, Visier und Beschlägen, die Einteilung der Anbauteile, die lokale Abriebmaske, Tests und den Vergleich. Blender 5.2.1 mit Python und NumPy für Modell und Rückimport, Cycles und cwebp für die Ansichten. Wiederverwendet sind die eigene [Vorlage von Spare](../concept-art-figuren/3d/spare/vorlage.webp), Skelett und Halsanschluss, Rüstung 01 Mittel und die acht Grundwerkstoffe aus der matten Probe `14aca53` nach dem Verfahren der Weltprobe `4d97a50`. Keine neuen Bildanfragen oder fremden Assets.
+
+## Seidenmantis 03 und Planrechnung Rüstungen · 1. Januar 2027
+
+OpenAI Codex (gpt-6.3-astra) für die Rechnung mit den eigenen Messwerten, Modellierung von Kopf und einer Fangkralle, sechs Werkstoffen, Skelett, Testbewegung, Kontaktprüfung und Vergleich. Grundlage ist die eigene Seidenmantis 03 aus Concept Art Figuren auf main bei `e23aff0`. Wiederverwendet sind die projektinternen Blender-Hilfen für Geometrie, Skelett, Bildausgabe und Export. Blender 5.2.1 mit Python und NumPy, Cycles für die Vorschau, cwebp für die Standbilder und FFmpeg für den stummen Bewegungsfilm. Keine neuen fremden Modelle, Texturen, Animationen oder Bildanfragen.
