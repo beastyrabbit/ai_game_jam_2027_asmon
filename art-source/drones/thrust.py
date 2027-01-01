@@ -110,7 +110,7 @@ def vectors(s, *, flight=False):
         link("chassis", None)
 
 
-def votives(j, a):
+def votives(j, a, *, flight=False):
     # Tall lanterns are locked into the perimeter of a single, scalloped brass crown.
     v = polar(1, a)
     u = polar(1, a + pi / 2)
@@ -155,6 +155,11 @@ def votives(j, a):
     cap(G, *at(0, 21.5), 3.7, 1.3, n=10)
     cap(I, *at(0, 22.2), 2.3, 0.57, n=10)
     cap(L, *at(0, -27), 1.42, 3.1, n=8)
+    if flight:
+        import forms_drone as geo
+
+        start = len(geo.pieces)
+        link(f"drum_{j}", c, f"Drive_{j}")
     cap(G, *c, 7.53, 23.5, n=16)
     for dz in (-10, -7.8, 7.8, 10):
         cap(I if abs(dz) == 10 else B, *at(0, dz), 8.06, 1.36, n=16)
@@ -174,6 +179,17 @@ def votives(j, a):
             0,
             M.Rotation(angle, 3, "Z"),
         )
+    if flight:
+        # Keep the turning enamel inside the fixed crown, arches and radial arm.
+        for idx in range(start, len(geo.pieces)):
+            key, mat, pts, faces = geo.pieces[idx]
+            geo.pieces[idx] = (
+                key,
+                mat,
+                [tuple(c + (V(p) - c) * V((0.71, 0.71, 0.8))) for p in pts],
+                faces,
+            )
+        link(f"Drive_{j}", None)
     for t in sides:
         pipe(
             B,

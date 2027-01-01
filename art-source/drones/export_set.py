@@ -13,14 +13,19 @@ from mathutils import Vector as V
 here = Path(__file__).resolve().parent
 sys.path[:0] = [str(here), str(here.parent / "lib"), str(here.parent / "drone")]
 sys.dont_write_bytecode = True
-import airframe as plan
 import blkit as bk
 import delivery
+import flight
 import hangar as h
 import rigkit
 from kit import geo, mesh, reset, scene
 from studies import OUT, shot
 
+plan = flight.select(sys.argv)
+pilot = plan is flight.airframe
+prefix = "WB" if pilot else plan.prefix
+title = "Watchbill" if pilot else plan.title
+extent = 181 if pilot else plan.extent
 scene.unit_settings.system = "METRIC"
 scene.unit_settings.scale_length = 0.01
 scene.unit_settings.length_unit = "CENTIMETERS"
@@ -64,9 +69,9 @@ def skin(o, key):
 def group_meshes():
     reset()
     plan.assemble()
-    props = h.weapon(5)
-    pts, _info = mesh("WB", 181, 0, 181)
-    assert abs(pts[:, 2].max() - 112.9) < 1, pts[:, 2].max()
+    props = h.weapon(5) if pilot else []
+    _pts, _info = mesh(prefix, extent, 0, extent)
+    assert abs(bpy.data.objects[prefix + "_chassis"].location.z - plan.datum) < 0.005
     bones = {
         k: ((V(p) + V((0, 0, plan.datum))).to_tuple() if parent else (0, 0, 0), parent)
         for k, (p, parent) in geo.hinges.items()
@@ -87,7 +92,7 @@ def group_meshes():
     for key in bones:
         if key in ("root", "payload"):
             continue
-        obj = bpy.data.objects["WB_" + key]
+        obj = bpy.data.objects[prefix + "_" + key]
         grouped[plan.slot(key)].append(skin(obj, key))
     for obj in props:
         obj.location.z += plan.datum
@@ -107,7 +112,8 @@ def bounds(obj):
 def low_meshes():
     geo.pieces.clear()
     plan.low()
-    mesh("Low", 181, 0, 181)
+    mesh("Low", extent, 0, extent)
+    assert abs(bpy.data.objects["Low_chassis"].location.z - plan.datum) < 0.005
     groups = {slot: [] for slot in plan.parts}
     for key in geo.hinges:
         if key != "root":
@@ -131,7 +137,7 @@ def export(rig, grouped):
                     delivery.decimate(obj, max(16, round(bk.tris(obj) * ratio)))
                     obj.data.validate()
                 objs.append(obj)
-            name = "WB_" + slot
+            name = prefix + "_" + slot
             model = join(objs, name)
             rigkit.bind(model, rig)
             file = f"SK_{name}_LOD{i}.fbx"
@@ -150,12 +156,12 @@ def export(rig, grouped):
     return lods
 
 
-def traffic():
+def traffic(empty=False):
     reset()
-    plan.far()
-    _pts, _ = mesh("Traffic", 181, 0, 181)
+    plan.empty() if empty else plan.far()
+    _pts, _ = mesh("Traffic", extent, 0, extent)
     obj = bpy.data.objects["Traffic_chassis"]
-    obj.data.transform(M.Translation((0, 0, plan.datum + 34)))
+    obj.data.transform(M.Translation((0, 0, plan.datum + (34 if pilot else plan.lift))))
     obj.location = (0, 0, 0)
     # The distant pass uses a single vertex-colour material across the whole craft.
     palette = {
@@ -164,6 +170,12 @@ def traffic():
         h.L: (1, 0.41, 0.035, 1),
         h.D: (0.038, 0.047, 0.061, 0),
         h.S: (0.2, 0.23, 0.26, 0),
+        h.B: (0.54, 0.31, 0.085, 0),
+        h.O: (0.68, 0.32, 0.065, 0),
+        h.I: (0.23, 0.86, 1, 1),
+        h.G: (0.02, 0.06, 0.08, 0),
+        h.R: (0.016, 0.02, 0.022, 0),
+        h.E: (0.37, 0.42, 0.48, 0),
         geo.P: (0.29, 0.033, 0.018, 0),
     }
     colors = obj.data.color_attributes["Wear"]
@@ -174,8 +186,10 @@ def traffic():
         for v in face.vertices:
             colors.data[v].color = palette[key]
     obj.data.materials.clear()
-    obj.data.materials.append(bpy.data.materials.new("M_DCH_Sky"))
-    file = "SM_WB_Sky.fbx"
+    obj.data.materials.append(
+        bpy.data.materials.get("M_DCH_Sky") or bpy.data.materials.new("M_DCH_Sky")
+    )
+    file = f"SM_{prefix}_Sky" + ("_Empty" if empty else "") + ".fbx"
     delivery.fbx(str(OUT / file), [obj], {"MESH"})
     return {"file": file, "triangles": bk.tris(obj), "bounds_cm": bounds(obj)}
 
@@ -249,7 +263,7 @@ def pictures(rig, grouped, actions):
                 for v in o.evaluated_get(graph).data.vertices
             ]
         )
-        h.lights(184, (points.max(0) + points.min(0)) * 0.5)
+        h.lights(extent, (points.max(0) + points.min(0)) * 0.5)
         shot(
             scene,
             points,
@@ -265,8 +279,8 @@ def main():
     actions = {}
     report = {
         "schema": 1,
-        "plan": "D12",
-        "name": "Watchbill",
+        "plan": "D12" if pilot else plan.code,
+        "name": title,
         "units": "cm",
         "forward": "+X",
         "up": "+Z",
@@ -285,8 +299,8 @@ def main():
     }
     if "pictures" not in sys.argv:
         report["lods"] = export(rig, grouped)
-    for name, n in plan.clips.items():
-        key = "WB_" + name
+    for name, n in flight.airframe.clips.items():
+        key = prefix + "_" + name
         act = rigkit.action(
             rig,
             key,
@@ -312,20 +326,26 @@ def main():
         "traffic": "none",
         "boxes": [
             {"bone": k, "center_cm": mid, "size_cm": size}
-            for k, mid, size in [
-                ("chassis", [0, 0, 0], [138, 37, 29]),
-                ("brow", [3, 0, -1], [21, 23, 15]),
-                ("swivel", [0, 0, -9], [21, 19, 17]),
-                ("payload", [31.5, 0, -15], [90, 17, 34]),
-            ]
-            + [(k, [0, 0, -29], [6, 6, 58]) for k in bones if k.startswith("strut")]
-            + [(k, [0, 0, 0], [28, 46, 27]) for k in bones if k.startswith("Drive")]
+            for k, mid, size in (
+                plan.boxes(bones)
+                if not pilot
+                else [
+                    ("chassis", [0, 0, 0], [138, 37, 29]),
+                    ("brow", [3, 0, -1], [21, 23, 15]),
+                    ("swivel", [0, 0, -9], [21, 19, 17]),
+                    ("payload", [31.5, 0, -15], [90, 17, 34]),
+                ]
+                + [(k, [0, 0, -29], [6, 6, 58]) for k in bones if k.startswith("strut")]
+                + [(k, [0, 0, 0], [28, 46, 27]) for k in bones if k.startswith("Drive")]
+            )
         ],
     }
     report["sky"] = traffic()
+    if hasattr(plan, "empty"):
+        report["sky_empty"] = traffic(True)
     report["fbx_bytes"] = {p.name: p.stat().st_size for p in sorted(OUT.glob("*.fbx"))}
     print("FBX", sum(report["fbx_bytes"].values()))
-    (OUT / "Watchbill.json").write_text(json.dumps(report, indent=2) + "\n")
+    (OUT / (title + ".json")).write_text(json.dumps(report, indent=2) + "\n")
 
 
 main()

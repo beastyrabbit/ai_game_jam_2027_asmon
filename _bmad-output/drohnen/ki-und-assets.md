@@ -38,3 +38,7 @@ OpenAI Codex (gpt-6.3-astra) in T3 Code für die Umsetzung der sechs weiteren Vo
 ## Waffenanschluss · 2. Januar 2027
 
 OpenAI Codex (gpt-6.3-astra) in T3 Code für den Maßabgleich und die Übergabe aus den eigenen Quellen forge.py, hangar.py, airframe.py und der Watchbill-Teileliste bei 4471e032. Keine neuen Assets.
+
+## Sextant · 2. Januar 2027
+
+OpenAI Codex (gpt-6.3-astra) in T3 Code für den gemeinsamen Blender-Export, bewegliche Walzen, Füße, Flugbewegungen, Detailstufen, Abfrageboxen, Tests und Dokumentation. Eigene Sextant-Studie bei 96debb6c und Werkzeuge sowie Werkstoffe von Watchbill bei 4471e032. Blender 5.3.1 mit Python, BMesh und NumPy. Keine neuen fremden Assets oder Bildanfragen.

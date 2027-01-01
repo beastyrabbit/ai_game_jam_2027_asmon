@@ -93,6 +93,7 @@ surface(E, S, (2, 2, 2), 0.36, 0.74)
 surface(G, S, (0.065, 0.16, 0.215), 0.134, 0.58)
 surface(O, C, (1.35, 0.565, 0.146), 0.54, 0.34)
 stocks[I] = stocks[L].copy()
+stocks[I].name = "DCH_Ion"
 for key, col, power in [(L, (1, 0.398, 0.033, 1), 5.4), (I, (0.23, 0.86, 1, 1), 3.7)]:
     bs = stocks[key].node_tree.nodes["Principled BSDF"]
     bs.inputs["Base Color"].default_value = col

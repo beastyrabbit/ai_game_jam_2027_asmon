@@ -1,0 +1,30 @@
+# Flugfähige Modelle
+
+[Werkbank](../spieldetails/drohnen.md) · [Watchbill als Vorlage](watchbill.md) · [Antriebe](antriebe.md)
+
+Die Spalte Gesamt zählt alle bisherigen Drohnen dieser Reihe in der Reihenfolge ihrer Lieferung. Alle Größen sind FBX-Bytes vor dem Packen. Geteilte Dateien zählen einmal. Die vorhandenen Texturen, Protokolle, Studienbilder und JSON-Dateien gehören nicht zur FBX-Summe. Ob die gesamte Reihe unter 25 MB gepackt bleibt, ist erst in Unreal messbar.
+
+| Bauplan und Teileliste | L × B × H in cm | Dreiecke nah / mittel / weit | Himmel | FBX-Bytes neu | Gesamt |
+|---|---|---|---|---:|---:|
+| [D12 Watchbill](../../art-source/export/drones/Watchbill/Watchbill.json) | 151,5 × 186 × 113,4 | 34.728 / 13.158 / 1.320 | 380 | 4.567.680 | 4.567.680 |
+| [D07 Sextant](../../art-source/export/drones/Sextant/Sextant.json) | 115,5 × 128,9 × 81,8 | 25.900 / 9.836 / 936 | 464 | 2.621.160 | 7.188.840 |
+
+## Gemeinsamer Aufbau
+
+Wie bei Watchbill führt Frame die Teile aus attachments. Pro Familie gibt es einen Satz Bewegungen für alle Bauteile und Detailstufen. Jedes Bauteil trägt beim FBX-Import die vollständige Referenzpose. Pro Familie nur ein Skelett in Unreal anlegen. Die fünf Clips heißen Takeoff, Hover, Bank, Brake und Land. Die Flugbahn liegt beim Actor. Alle Maße und Versätze stehen in Modellachsen mit +X nach vorn, +Z nach oben. Jede Fernform verwendet M_DCH_Sky und SkyColor. Die übrigen Werkstoffe sind dieselben wie bei Watchbill, ergänzt um DCH_Ion für eisblaues Licht und DCH_Ochre für die getönte Keramik aus hangar.py.
+
+Blender liest jede FBX zurück. Die Prüfung umfasst Maße, Materialplätze, Gewichte, Gelenke, die fünf Bewegungen mit ihren Übergängen, Bodenfreiheit und die beweglichen Teile gegen alle übrigen Oberflächen. Pro Drohne sind das 569 Zeitpunkte je beweglicher Stufe einschließlich Zwischenbildern. Feste Fügeflächen, Schwerpunkt, Spielphysik und Unreal-Import sind separat zu prüfen. Die Boxen sind für Abfragen vorgesehen, der Himmelsverkehr bleibt kollisionsfrei. Die Messwerte liegen jeweils in checks.json neben der Teileliste.
+
+Für die folgenden Modelle den Modellnamen als letztes Argument verwenden und pro Modell einen eigenen leeren Ordner wählen. Für Watchbill gilt die [ursprüngliche Anleitung](watchbill.md).
+
+```sh
+nice -n 16 blender -b --factory-startup -t 4 --python-exit-code 1 -P art-source/drones/export_set.py -- _bmad-output/drohnen/tmp/Sextant Sextant
+```
+
+```sh
+nice -n 16 blender -b --factory-startup -t 4 --python-exit-code 1 -P art-source/drones/verify_set.py -- _bmad-output/drohnen/tmp/Sextant Sextant
+```
+
+## Sextant
+
+Vier Teile mit 16 Knochen und neun Abfrageboxen. Die sechs innenliegenden Walzen laufen abwechselnd links- und rechtsherum in festen Käfigen. Die Krone bleibt über dem Sensor stehen. Drei Füße halten die Spitzen und die Bänder vom Boden fern. Die Schwebepose hebt den Rumpf um 26 cm an. [Studie mit Detailansicht](duesen-und-trommeln.webp)

@@ -12,12 +12,15 @@ from mathutils.bvhtree import BVHTree
 here = Path(__file__).resolve().parent
 sys.dont_write_bytecode = True
 sys.path[:0] = [str(here), str(here.parent / "lib"), str(here.parent / "drone")]
-import airframe
 import blkit as bk
+import flight
 from check_ground import import_fbx
 
 out = Path(sys.argv[sys.argv.index("--") + 1])
-data = json.loads((out / "Watchbill.json").read_text())
+airframe = flight.select(sys.argv)
+pilot = airframe is flight.airframe
+title = "Watchbill" if pilot else airframe.title
+data = json.loads((out / (title + ".json")).read_text())
 bones = data["hinges_cm"]
 samples = {}
 
@@ -42,7 +45,7 @@ def geometry(obj, record):
         record["triangles"],
     )
     assert m.uv_layers.get("Stock") and m.color_attributes.get(
-        "SkyColor" if record == data["sky"] else "Wear"
+        "SkyColor" if record["file"].startswith("SM_") else "Wear"
     ), obj.name
     points = np.array([v.co[:] for v in m.vertices])
     assert np.isfinite(points).all()
@@ -139,7 +142,12 @@ def motions():
 
 def collide(groups, animated):
     fixed = {}
-    moving = {k for k in groups if k.startswith(("flap_", "strut_"))}
+    moving = {
+        k
+        for k in groups
+        if k.startswith(("flap_", "strut_") if pilot else airframe.moving)
+    }
+    assert moving
     pairs = [
         (a, b) for a, b in combinations(sorted(groups), 2) if a in moving or b in moving
     ]
@@ -180,17 +188,20 @@ def collide(groups, animated):
                 if trees[a].overlap(trees[b]):
                     events.setdefault((a, b), (name, i))
             if i == 0 and name == "Takeoff" or i == len(frames) - 1 and name == "Land":
+                assert any(
+                    k.startswith("strut" if pilot else airframe.contact) for k in groups
+                )
                 assert all(
                     abs((xyz @ pose[k][2, :3] + pose[k][2, 3]).min()) < 0.05
                     for k, (xyz, _) in groups.items()
-                    if k.startswith("strut")
+                    if k.startswith("strut" if pilot else airframe.contact)
                 ), name
-        print(name, len(frames), round(floor, 4), round(weapon, 4), flush=True)
-        assert floor >= -0.01 and weapon > 10, (name, floor, weapon)
+        print(name, len(frames), round(floor, 4), flush=True)
+        assert floor >= -0.01 and (not pilot or weapon > 10), (name, floor, weapon)
         samples[name] = {
             "samples": len(frames),
             "floor_cm": round(float(floor), 3),
-            "weapon_cm": round(float(weapon), 3),
+            **({"weapon_cm": round(float(weapon), 3)} if pilot else {}),
         }
     assert not events, events
     return samples.copy()
@@ -210,9 +221,14 @@ for file, size in data["fbx_bytes"].items():
     assert (out / file).stat().st_size == size
 for volume in data["collision"]["boxes"]:
     assert volume["bone"] in bones and min(volume["size_cm"]) > 0
-bk.reset()
-bpy.ops.import_scene.fbx(filepath=str(out / data["sky"]["file"]))
-geometry(next(ob for ob in bpy.context.scene.objects if ob.type == "MESH"), data["sky"])
+for key in ("sky", "sky_empty"):
+    if key not in data:
+        continue
+    bk.reset()
+    bpy.ops.import_scene.fbx(filepath=str(out / data[key]["file"]))
+    sky = next(ob for ob in bpy.context.scene.objects if ob.type == "MESH")
+    assert len(sky.data.materials) == 1 and sky.data.materials[0].name == "M_DCH_Sky"
+    geometry(sky, data[key])
 moves = motions()
 results = {}
 for name, level in data["lods"].items():

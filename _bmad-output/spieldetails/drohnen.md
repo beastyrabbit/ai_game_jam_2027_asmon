@@ -2,7 +2,7 @@
 
 Entwurf vom 1. Januar 2027 für Down Comes Heaven. Die Nummern D01–D30 bezeichnen Baupläne. Nur D12 und D14 haben schon Rezeptnummern. Alle neuen Namen, Werte, Wirkungen und Questzuordnungen sind Vorschläge.
 
-[Neue Antriebe ohne Propeller](../drohnen/antriebe.md) · [Dritte Auswahl und sechs Waffen an der Bauchlafette](../drohnen/hangar.md) · [100 Teile und Tauschplätze](../drohnen/baukasten.md) · [Zwölf Kombinationen](../drohnen/flotte.webp) · [Teiletausch an zwei Bauplänen](../drohnen/tausch.webp) · [Erste Auswahl mit Spare](../drohnen/auswahl.webp)
+[Flugfähige Modelle und Größen](../drohnen/flotte.md) · [Neue Antriebe ohne Propeller](../drohnen/antriebe.md) · [Dritte Auswahl und sechs Waffen an der Bauchlafette](../drohnen/hangar.md) · [100 Teile und Tauschplätze](../drohnen/baukasten.md) · [Zwölf Kombinationen](../drohnen/flotte.webp) · [Teiletausch an zwei Bauplänen](../drohnen/tausch.webp) · [Erste Auswahl mit Spare](../drohnen/auswahl.webp)
 
 **Am Tor von Post Relief** dreht eine Wache ihre Runde. Am Kran wartet ein Schlepper, bis seine Kiste festgezurrt ist. Auf dem Rückweg baumelt nur noch das leere Geschirr. Am nächsten Tag übernimmt ein langer Schlepper mit zwölf Hubkammern die Strecke. Dieselbe Maschine erkennt man später an der Werkbank wieder.
 
