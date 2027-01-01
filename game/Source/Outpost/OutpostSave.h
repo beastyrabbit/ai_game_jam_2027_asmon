@@ -40,6 +40,8 @@ struct FOutpostEquipmentSave
 	UPROPERTY() uint8 EquippedSlot = 0;
 	UPROPERTY() TMap<FName, int32> WeaponSoul;
 	UPROPERTY() TArray<FName> UnlockedItems;
+	/** Serialized full bag, boxes, attachments, pending soul offers and equipment snapshot managed by UOutpostInventoryComponent. */
+	UPROPERTY() FString InventorySnapshotJson;
 };
 
 /** Persistent last known location in the world (Unreal cm). */
