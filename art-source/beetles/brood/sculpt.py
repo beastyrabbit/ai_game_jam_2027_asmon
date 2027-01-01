@@ -6,29 +6,51 @@ from meshkit import interp
 bones = {}
 panels = []
 module = "Head"
-ivory, horn, skin, amber, cornea, pupil = range(6)
+ivory, horn, skin, amber, cornea, pupil, resin = range(7)
 
 
 def norm(p):
     return p / np.maximum(np.linalg.norm(p, axis=-1, keepdims=True), 1e-8)
 
 
+def wedge(p):
+    q = p.copy()
+    z = q[..., 2]
+    q[..., 1] *= np.interp(z, [315, 400, 448, 496, 541], [0.69, 0.61, 0.66, 0.77, 0.78])
+    q[..., 0] += np.interp(z, [315, 389, 439, 498, 541], [31, 22, 10, -10, -37])
+    q[..., 2] = 454 + 1.13 * (z - 454)
+    return q
+
+
 def bone(name, parent, p):
-    bones[name] = (np.array(p, float), parent)
+    p = np.array(p, float)
+    if (
+        module == "Head"
+        and name not in ("root", "skull")
+        and not name.startswith(("antenna", "whip", "palp"))
+    ):
+        p = wedge(p)
+    bones[name] = (p, parent)
     return name
 
 
 def add(owner, mat, p, mask=None):
     if mask is None:
         mask = np.ones((*p.shape[:2], 4))
-    if owner == "skull" and mat in (ivory, horn, skin):
+    if module == "Head" and owner == "skull" and mat in (ivory, horn, skin, cornea):
         # Socket clearance around the complete swept lid, including its buried return.
         for sign in (-1, 1):
             center = np.array([64, sign * 29, 427.0])
             d = p - center
             r = np.linalg.norm(d, axis=-1, keepdims=True)
-            p = center + norm(d) * np.maximum(17.2, r)
-    panels.append((module, owner, mat, p, mask))
+            p = center + norm(d) * np.maximum(17.4, r)
+    if module == "Head" and owner.startswith("inner"):
+        p[..., 0] += 12 * np.clip((400 - p[..., 2]) / 10, 0, 1)
+    if module == "Head" and owner.startswith("jaw"):
+        p[..., 0] += 16 * np.clip((404 - p[..., 2]) / 23, 0, 1)
+    if module == "Head" and not owner.startswith(("antenna", "whip", "palp")):
+        p = wedge(p)
+    panels.append(("Head" if module == "Eye" else module, owner, mat, p, mask))
 
 
 def sweep(owner, mat, rows, normal=(1, 0, 0), n=18, m=16, flute=0.0, fold=0):
@@ -57,9 +79,11 @@ def sweep(owner, mat, rows, normal=(1, 0, 0), n=18, m=16, flute=0.0, fold=0):
     width = a * profile * r[:, :1]
     depth = b * profile * r[:, 1:2]
     ridge = np.exp(-((a / 0.19) ** 2)) * np.maximum(0, b)
+    if mat == ivory and module == "Head":
+        depth *= 0.52
     if mat in (ivory, horn):
         depth += r[:, 1:2] * (
-            0.46 * ridge
+            0.245 * ridge
             + 0.17 * np.exp(-(((abs(a) - 0.76) / 0.065) ** 2)) * np.maximum(0, b)
         )
     p = (
@@ -116,7 +140,7 @@ def eyes(s, label):
             b *= np.sqrt(np.maximum(0.001, 1 - (a / w) ** 2))
         a += az
         b += el
-        p = center + r * (
+        p = center + 0.65 * r * (
             (np.cos(a) * np.cos(b))[..., None] * normal
             + (np.sin(a) * np.cos(b))[..., None] * across
             + np.sin(b)[..., None] * up
@@ -125,17 +149,23 @@ def eyes(s, label):
             p = p[:, ::-1]
         add(owner, mat, p)
 
-    oval("skull", pupil, center, (14, 14, 14))
+    # Generate the spherical eye outside the nonuniform head fit.
+    global module
+    module = "Eye"
+    center = wedge(center)
+    oval("skull", pupil, center, (9.1, 9.1, 9.1))
     # A recessed dark limbus underneath the sliding upper and lower shields.
     patch("skull", pupil, 14.05, 1.42, 1.26)
     patch("skull", cornea, 14.18, 1.35, 0.96, tilt=True)
-    patch("skull", amber, 14.3, 0.557, 0.428, tilt=True)
-    patch("skull", pupil, 14.45, 0.115, 0.47, tilt=True)
+    patch("skull", amber, 14.3, 0.78, 0.20, tilt=True)
+    patch("skull", pupil, 14.45, 0.048, 0.24, tilt=True)
     for sign, tag in [(1, "upper"), (-1, "lower")]:
         key = bone(tag + "_lid_" + label, "skull", center)
         lid_axes[key] = across * s
-        patch(key, horn, 14.97 if sign > 0 else 14.76, 1.36, 0.51, el=sign * 0.845)
-        patch(key, ivory, 15.10 if sign > 0 else 14.86, 1.34, 0.40, el=sign * 0.871)
+        patch(key, horn, 14.97 if sign > 0 else 14.76, 1.36, 0.59, el=sign * 0.746)
+        patch(key, ivory, 15.10 if sign > 0 else 14.86, 1.34, 0.53, el=sign * 0.782)
+
+    module = "Head"
 
 
 lid_axes = {}
@@ -144,63 +174,60 @@ lid_axes = {}
 def face():
     bone("root", None, (0, 0, 0))
     bone("skull", "root", (-31, 0, 454))
-    oval("skull", skin, (1, 0, 447), (64, 74, 57), 0.048)
-    oval("skull", horn, (23, 0, 438), (44, 59, 48))
-    # Receding throat with amber lamellae inside two banks of hooked mouthparts.
-    sweep(
-        "skull",
-        skin,
-        [
-            (29, 0, 433, 42, 18),
-            (43, 0, 401, 36, 26),
-            (51, 0, 371, 22, 17),
-            (58, 0, 349, 4, 4),
-        ],
-        n=34,
-        m=40,
-        fold=0.085,
-    )
-    sweep(
-        "skull",
-        amber,
-        [
-            (68, 0, 408, 4, 3),
-            (72, 0, 393, 12, 7),
-            (72, 0, 370, 10, 7),
-            (69, 0, 347, 4, 4),
-            (67, 0, 339, 0.1, 0.1),
-        ],
-        m=32,
-    )
-    for i in range(6):
-        w = 16 - i * 1.5
-        z = 388 - i * 6.4
-        sweep(
-            "skull",
-            horn,
-            [
-                (57, -w - 3, z + 5, 3, 3),
-                (64, -w * 0.86, z, 2.1, 2.5),
-                (71, 0, z - 2, 1.2, 1.8),
-                (64, w * 0.86, z, 2.1, 2.5),
-                (57, w + 3, z + 5, 3, 3),
-            ],
-            n=24,
-            m=10,
-        )
+    oval("skull", skin, (1, 0, 459), (55, 66, 50), 0.048)
+    oval("skull", horn, (23, 0, 446), (41, 54, 41))
+    # Rolled lips and a hollow funnel. The emitting organ is behind the outer lip.
+    t = np.linspace(2 * np.pi, 0, 73)[None, :]
+    u = np.linspace(0, 1, 39)[:, None]
+    r = 1 - 0.91 * u
+    f = np.sin(13 * np.pi * u + 0.33 * np.cos(t * 7))
+    radius = r * (1 + 0.095 * f + 0.043 * np.cos(9 * t))
+    x = 65 - 32 * u + 1.2 * f
+    y = radius * np.cos(t) * 26 * (1 + 0.31 * np.sin(t))
+    z = 377 + radius * np.sin(t) * 40 + 6 * u
+    cavity = np.stack([x, y, z], -1)
+    add("skull", skin, cavity)
+    oval("skull", amber, (51, 0, 375), (8, 12, 22))
     for side in (-1, 1):
-        # Glossy paired lips cradle the luminous centre rather than covering it.
+        for i in range(6):
+            zz = 397 - i * 9
+            half = (
+                22 * np.sqrt(1 - ((zz - 377) / 40) ** 2) * (1 + 0.31 * (zz - 377) / 40)
+            )
+            spine(
+                "skull",
+                horn,
+                [
+                    (64, side * half, zz, 3, 3),
+                    (61, side * half * 0.72, zz - 2, 2, 2),
+                    (58, side * half * 0.54, zz - 4, 0.06, 0.06),
+                ],
+                9,
+                12,
+            )
         spine(
             "skull",
             cornea,
             [
-                (69, side * 14, 400, 3, 3),
-                (72, side * 14, 385, 4, 4),
-                (72, side * 11, 366, 3, 3),
-                (69, side * 4, 345, 0.05, 0.05),
+                (76, side * 17, 400, 3, 3),
+                (64, side * 22, 392, 4, 3),
+                (62, side * 19, 358, 4, 4),
+                (61, side * 3, 339, 0.08, 0.08),
             ],
-            24,
-            14,
+            27,
+            16,
+        )
+        spine(
+            "skull",
+            horn,
+            [
+                (42, side * 42, 427, 12, 10),
+                (38, side * 38, 404, 16, 10),
+                (47, side * 25, 369, 10, 7),
+                (54, side * 4, 329, 0.07, 0.07),
+            ],
+            26,
+            20,
         )
     # Central forehead blade and overlapping crown leaves.
     spine(
@@ -237,13 +264,13 @@ def face():
                 "skull", mat, [(x, s * y, z, w, h) for x, y, z, w, h in rows], 26, 26
             )
 
-        for i in range(4):
+        for i in range(5):
             leaf(
                 [
                     (51 - 12 * i, 25 + i * 5, 445 + i * 7, 3, 2),
                     (39 - i * 14, 46, 471 + i * 7, 22, 14),
                     (24 - i * 17, 64 - i * 4, 493 + i * 4, 16, 8),
-                    (-12 - i * 21, 96 - i * 5, 522 - i * 2, 0.05, 0.05),
+                    (-12 - i * 21, 96 - i * 5, 522 - i * 3, 0.05, 0.05),
                 ]
             )
         leaf(
@@ -334,6 +361,26 @@ def face():
             ],
             cornea,
         )
+        for i in range(5):
+            # Layered lance-shaped feathers turn aft into the comb.
+            leaf(
+                [
+                    (91 - i * 7, 8 + i * 7, 406 + i * 11, 0.05, 0.05),
+                    (85 - i * 9, 16 + i * 7, 434 + i * 10, 5.9, 3.8),
+                    (71 - i * 12, 32 + i * 8, 465 + i * 8, 9, 4.7),
+                    (38 - i * 15, 55 + i * 7, 498 + i * 4, 6, 3),
+                    (-17 - i * 19, 67 + i * 8, 527 - i * 2, 0.05, 0.05),
+                ]
+            )
+        for i in range(3):
+            leaf(
+                [
+                    (84 - i * 5, 12 + i * 4, 388 + i * 7, 0.1, 0.1),
+                    (71 - i * 4, 36 + i * 4, 405 + i * 4, 5, 3),
+                    (53 - i * 6, 60 + i * 6, 429 + i * 6, 7, 4),
+                    (9 - i * 18, 82 + i * 4, 460 + i * 9, 0.08, 0.08),
+                ]
+            )
         eyes(s, label)
         # Outer jaw, second blade and maxillary feeler have separate hinges.
         key = bone("jaw_" + label, "skull", (47, 43 * s, 404))
@@ -383,7 +430,7 @@ def face():
             key,
             horn,
             [
-                (73, s * 17, 403, 3, 3),
+                (75, s * 17, 401, 3, 3),
                 (84, s * 19, 388, 7, 6),
                 (90, s * 16, 369, 5, 4),
                 (96, s * 5, 339, 0.1, 0.1),
@@ -403,12 +450,13 @@ def face():
                 9,
                 10,
             )
-        key = bone("palp_" + label, "skull", (27, 56 * s, 409))
+        oval("skull", skin, (21, s * 39, 412), (15, 12, 15), 0.08)
+        key = bone("palp_" + label, "skull", (32, 24 * s, 406))
         spine(
             key,
             skin,
             [
-                (27, s * 56, 409, 8, 6),
+                (32, s * 24, 406, 8, 6),
                 (40, s * 64, 396, 7, 6),
                 (57, s * 70, 376, 5, 4),
                 (73, s * 70, 366, 3, 3),
@@ -418,7 +466,7 @@ def face():
             key,
             ivory,
             [
-                (31, s * 59, 406, 4, 3),
+                (41, s * 40, 402, 4, 3),
                 (44, s * 66, 394, 7, 6),
                 (60, s * 71, 378, 4, 4),
                 (73, s * 71, 365, 0.1, 0.1),
@@ -436,13 +484,13 @@ def face():
                 (107, s * 47, 371, 0.08, 0.08),
             ],
         )
-        key = bone("antenna_" + label, "skull", (53, s * 61, 489))
-        oval(key, skin, (53, s * 61, 489), (7, 7, 8), 0.05)
+        key = bone("antenna_" + label, "skull", (41, s * 45, 494))
+        oval(key, skin, (41, s * 45, 494), (7, 7, 8), 0.05)
         spine(
             key,
             horn,
             [
-                (53, s * 61, 489, 4, 3),
+                (41, s * 45, 494, 4, 3),
                 (65, s * 79, 510, 3, 2.4),
                 (62, s * 107, 524, 1.85, 1.65),
                 (56, s * 131, 533, 1.56, 1.3),
@@ -540,7 +588,7 @@ def claw():
         pt = c - up * (0.72 * w)
         spine(
             blade,
-            horn,
+            resin,
             [
                 (*pt, 10, 8),
                 (*(pt - up * length * 0.4), 8, 6),

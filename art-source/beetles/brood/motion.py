@@ -29,10 +29,10 @@ def frame(t):
             rotate(
                 key,
                 V(sc.lid_axes[key]),
-                sign * (0.478 * blink + 0.028 * sin(2 * f) ** 2),
+                sign * (0.265 * blink + 0.028 * sin(2 * f) ** 2),
             )
-        rotate("jaw_" + label, "X", s * (0.225 * (1 - cos(f)) * 0.5 - 0.045))
-        rotate("inner_" + label, "X", s * 0.22 * sin(f) ** 2)
+        rotate("jaw_" + label, "X", s * (0.108 * (1 - cos(f)) * 0.5 - 0.021))
+        rotate("inner_" + label, "X", s * 0.11 * sin(f) ** 2)
         rotate("palp_" + label, "Z", s * 0.137 * sin(2 * f + 0.45 * s))
         rotate("palp_tip_" + label, "X", s * 0.29 * sin(3 * f + 0.8 * s))
         rotate("antenna_" + label, "X", s * 0.109 * sin(f + 0.3 * s))

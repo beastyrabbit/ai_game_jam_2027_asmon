@@ -119,3 +119,7 @@ OpenAI Codex (gpt-6.3-astra) für die neuen Profile von Schale, Platten, Visier 
 ## Seidenmantis 03 und Planrechnung Rüstungen · 1. Januar 2027
 
 OpenAI Codex (gpt-6.3-astra) für die Rechnung mit den eigenen Messwerten, Modellierung von Kopf und einer Fangkralle, sechs Werkstoffen, Skelett, Testbewegung, Kontaktprüfung und Vergleich. Grundlage ist die eigene Seidenmantis 03 aus Concept Art Figuren auf main bei `e23aff0`. Wiederverwendet sind die projektinternen Blender-Hilfen für Geometrie, Skelett, Bildausgabe und Export. Blender 5.2.1 mit Python und NumPy, Cycles für die Vorschau, cwebp für die Standbilder und FFmpeg für den stummen Bewegungsfilm. Keine neuen fremden Modelle, Texturen, Animationen oder Bildanfragen.
+
+## Seidenmantis 03 · Zweite Kopfprobe · 1. Januar 2027
+
+OpenAI Codex (gpt-6.3-astra) überarbeitete die eigene Probe aus `ca53130` anhand derselben Zeichnung. Geändert wurden Keilform, Augen und Lider, Kamm, Schuppen, Kiefer und Schlund, Chitin und Bernstein sowie die Bewegung und Abstände. Blender 5.2.1, Python, NumPy und Cycles für Bau, Rückimport, Kontaktprüfung und Vorschau. cwebp und FFmpeg für Bilder und Film. Keine neuen Bildanfragen oder fremden Assets.

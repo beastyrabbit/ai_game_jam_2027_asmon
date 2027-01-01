@@ -6,17 +6,17 @@ Stand 1. Januar 2027. Ob ein Modell gut aussieht, entscheidet der User. Für Spa
 
 [Spielerblick](bilder/brutmutter-03-player.webp) · [Kopf und Sichel](bilder/brutmutter-03-both.webp) · [Bewegung aus zwei Winkeln](brutmutter-03.mp4) · [Blender](../../art-source/beetles/brood/Silk03.blend) · [Maße und Gelenke](../../art-source/export/brood03/Silk03.json) · [Kontaktprüfung](../../art-source/export/brood03/contacts.json)
 
-Vorlage ist der obere Teil von `_bmad-output/concept-art-figuren/seidenmantis-03.webp` mit der Entscheidung „Seidenmantis · großer Eileib“ auf `origin/main` bei `e23aff0`. Kopf und ein Fangarm sind getrennte Proben. Der Abstand zwischen ihnen lässt den Platz für die fehlende Brust frei. Es gibt keinen Körper, keine übrigen Gliedmaßen und keine Verankerung. Der Maßstab ist vorläufig. Der Kopf reicht mit Fühlern in Ruhe von 3,17 bis 5,42 m Höhe. Die gesamte angewinkelte Fanggliedmaße misst quer rund 5,95 m. Die Nahkamera steht auf 1,70 m. Die Schlitzpupillen, die feinen Taster und Fühler und der etwas breitere, im Ruhezustand sichtbare Bernsteinschlund sind eigene Vorschläge. Der Kopf wirkt breiter als der gezeichnete. Die Freigabe steht aus.
+Vorlage ist der obere Teil von `_bmad-output/concept-art-figuren/seidenmantis-03.webp` mit der Entscheidung „Seidenmantis · großer Eileib“ auf `origin/main` bei `e23aff0`. Kopf und ein Fangarm sind getrennte Proben. Der Abstand zwischen ihnen lässt den Platz für die fehlende Brust frei. Es gibt keinen Körper, keine übrigen Gliedmaßen und keine Verankerung. Der Maßstab ist vorläufig. Der Kopf reicht mit Fühlern in Ruhe von 2,99 bis 5,48 m Höhe. Die gesamte angewinkelte Fanggliedmaße misst quer rund 5,95 m. Die Nahkamera steht auf 1,70 m. Die Schlitzpupillen, die feinen Taster und Fühler und der etwas breitere, im Ruhezustand sichtbare Bernsteinschlund sind eigene Vorschläge. Gegenüber der ersten Probe ist der Kopf schmaler und länger, die Augen sind kleiner und die flachen Schuppen laufen in einen Kamm aus. Die vier getrennten Kieferspitzen stehen etwas weiter auseinander als im Entwurf. Die Kameras sind unverändert. Die Freigabe steht aus.
 
-[sculpt.py](../../art-source/beetles/brood/sculpt.py) erzeugt gebogene, gekielte Platten, eine Sichel mit 15 nach innen gerichteten Zähnen und die getrennten Teile des Gesichts. [surface.py](../../art-source/beetles/brood/surface.py) erzeugt für Panzer, Horn, Gelenkhaut, Bernstein, Augenoberfläche und Pupille jeweils eigene lineare Farbe, DirectX-Normalen und eine Karte mit Verschattung, Rauheit und Leuchtanteil. Die größten Bilder haben 512² Pixel. UV `Stock` steuert die Wiederholung. Die Eckpunktfarben `Wear` steuern Vertiefungen, dünne durchscheinende Ränder und erhabene Kiele. Nur der Bernstein leuchtet. Keine roten Innenteile oder Flüssigkeiten. Shader in der Blender-Datei, Materialplätze im FBX. Die Übertragung der Materialien nach Unreal 5.9 ist offen.
+[sculpt.py](../../art-source/beetles/brood/sculpt.py) erzeugt gebogene, gekielte Platten, eine Sichel mit 15 nach innen gerichteten Zähnen und die getrennten Teile des Gesichts. [surface.py](../../art-source/beetles/brood/surface.py) erzeugt für Panzer, Horn, Gelenkhaut, Bernstein, Augenoberfläche, Pupille und durchscheinende Sichelzähne jeweils eigene lineare Farbe, DirectX-Normalen und eine Karte mit Verschattung, Rauheit und Leuchtanteil. Die größten Bilder haben 512² Pixel. UV `Stock` steuert die Wiederholung. Die Eckpunktfarben `Wear` steuern Vertiefungen, dünne durchscheinende Ränder und erhabene Kiele. Die Zähne werden zur Spitze hin heller. Der Schlund ist eine modellierte Höhle mit Falten und einem Leuchtorgan. Querlinien, Poren und die Kanten der Risse entstehen durch Normalenkarten. Sie ändern die Spiegelung, die Risse brechen die Silhouette nicht auf. Keine roten Innenteile oder Flüssigkeiten. Shader in der Blender-Datei, Materialplätze im FBX. Die Übertragung der Materialien nach Unreal 5.9 ist offen.
 
 | Umfang | Dreiecke | Byte vor dem Packen |
 | --- | ---: | ---: |
-| Kopf | 102.808 | 2.560.652 |
-| Ein Fangarm mit Sichel | 47.584 | 1.241.404 |
-| 18 gemeinsame Bilder | | 2.192.977 |
-| Testbewegung | | 225.068 |
-| Zusammen | 150.392 | 6.220.101 |
+| Kopf | 135.528 | 3.398.988 |
+| Ein Fangarm mit Sichel | 47.584 | 1.245.836 |
+| 21 gemeinsame Bilder | | 2.501.642 |
+| Testbewegung | | 224.860 |
+| Zusammen | 183.112 | 7.371.326 |
 
 Die zwei FBX teilen sich 21 Knochen einschließlich Wurzel. [motion.py](../../art-source/beetles/brood/motion.py) bewegt Kopf, Ober- und Unterlider, zwei Kieferpaare, zweiteilige Taster und Fühler sowie Oberarm, Unterarm und Sichel. Die zwei Sekunden lange Probe hat 60 Schritte bei 30 Bildern pro Sekunde und ein identisches Schlussbild. Der Film zeigt sie zweimal aus unterschiedlichen Blickwinkeln. Die Bewegung ist eine Passprobe, kein fertiger Angriff.
 

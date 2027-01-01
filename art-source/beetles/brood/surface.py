@@ -6,17 +6,18 @@ from coating import save
 
 stocks = [
     ("Ivory", (0.664, 0.505, 0.391), 0.407, 43),
-    ("Horn", (0.208, 0.113, 0.054), 0.395, 36),
-    ("Membrane", (0.096, 0.057, 0.032), 0.52, 25),
+    ("Horn", (0.208, 0.113, 0.054), 0.267, 23),
+    ("Membrane", (0.096, 0.057, 0.032), 0.343, 20),
     ("Amber", (0.94, 0.30, 0.007), 0.21, 17),
     ("Eye", (0.098, 0.047, 0.021), 0.104, 12),
     ("Pupil", (0.009, 0.005, 0.003), 0.13, 18),
+    ("Resin", (0.88, 0.365, 0.035), 0.173, 22),
 ]
 
 
 def sample(i):
     name, color, rough, _ = stocks[i]
-    size = [512, 256, 256, 256, 128, 64][i]
+    size = [512, 256, 256, 256, 128, 64, 256][i]
     rng = np.random.default_rng(5153 + i)
     v, u = np.indices((size, size)) / size
 
@@ -41,27 +42,34 @@ def sample(i):
             0.48 + 0.86 * noise(4, 5), 0, 1
         )
         pits = np.clip((-grain - 1.6) * 0.68, 0, 1)
-        h = 0.021 * stripe - 0.81 * crack - 0.63 * pits + 0.072 * grain
+        split = abs(hair)
+        lip = np.exp(-(((split - 0.126) / 0.064) ** 2)) * np.clip(
+            0.48 + 0.86 * cloud, 0, 1
+        )
+        h = 0.46 * lip - 1.42 * crack - 0.65 * pits + 0.046 * grain
         albedo = (
             1
             + 0.168 * cloud
             + 0.023 * stripe
-            - 0.74 * crack
+            - 0.33 * crack
+            + 0.14 * lip
             - 0.5 * pits
             + 0.069 * grain
         )
     elif i == 1:
-        lines = np.sin(2 * np.pi * (26 * u + 0.184 * cloud + 0.06 * stripe))
-        h = 0.08 * lines + 0.068 * stripe + 0.095 * grain
-        albedo = 1 + 0.185 * cloud + 0.11 * lines + 0.16 * stripe
+        rings = 2 * np.pi * (v * 17 + 0.20 * cloud + 0.038 * noise(17, 21))
+        lines = np.exp(-((np.sin(rings * 0.5) / 0.26) ** 2))
+        pits = np.clip((-grain - 1.27) * 0.62, 0, 1)
+        h = 0.18 * lines + 0.04 * grain - 0.37 * pits
+        albedo = 1 + 0.14 * cloud - 0.13 * lines - 0.36 * pits + 0.056 * grain
     elif i == 2:
         pleat = np.sin(2 * np.pi * (v * 13 + 0.36 * noise(4, 6)))
         h = 0.31 * pleat + 0.115 * grain + 0.08 * cloud
         albedo = 1 + 0.21 * pleat + 0.13 * grain + 0.11 * cloud
-    elif i == 3:
+    elif i in (3, 6):
         veins = np.exp(-np.square((cloud + 0.28 * noise(19, 23)) / 0.17))
         h = 0.032 * veins + 0.006 * grain
-        albedo = 0.71 + 0.27 * veins + 0.19 * cloud + 0.085 * stripe
+        albedo = 0.71 + 0.27 * veins + 0.19 * cloud + 0.058 * grain
     else:
         h = 0.003 * grain + 0.013 * cloud
         albedo = 1 + 0.16 * noise(13, 9) + 0.12 * cloud
@@ -73,7 +81,7 @@ def sample(i):
         (
             np.clip(1 + h * 0.29, 0.38, 1),
             np.clip(rough + 0.19 * h + 0.021 * cloud, 0.075, 0.92),
-            np.clip(albedo if i == 3 else h * 0, 0, 1),
+            np.clip(albedo if i in (3, 6) else h * 0, 0, 1),
         ),
         -1,
     )
@@ -131,6 +139,21 @@ def build(out, i):
         tx.inputs[1].default_value = 0.31
         link(thin, tx.inputs[0])
         link(tx.outputs[0], bs.inputs["Transmission Weight"])
+    if i == 6:
+        tip = attr.outputs["Alpha"]
+        base = mix("MIX", tip, base, (1, 0.68, 0.18, 1), 320, 610)
+        bs.inputs["Transmission Weight"].default_value = 0.55
+        bs.inputs["IOR"].default_value = 1.54
+        link(base, bs.inputs["Emission Color"])
+        mult = node("Math", 430, -440)
+        mult.operation = "MULTIPLY_ADD"
+        mult.inputs[1].default_value = 0.83
+        mult.inputs[2].default_value = 0.034
+        link(tip, mult.inputs[0])
+        link(mult.outputs[0], bs.inputs["Emission Strength"])
+    if i in (1, 2):
+        bs.inputs["Coat Weight"].default_value = 0.37
+        bs.inputs["Coat Roughness"].default_value = 0.175
     if i == 3:
         link(base, bs.inputs["Emission Color"])
         mult = node("Math", 457, -580)
