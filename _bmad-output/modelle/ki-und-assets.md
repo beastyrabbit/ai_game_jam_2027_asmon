@@ -163,3 +163,7 @@ OpenAI Codex (gpt-6.3-astra) für Skripte, Modellierung, Bewegungen, Bildverglei
 ## Brutmutter 04 · Sparsamere Materialien
 
 OpenAI Codex (gpt-6.3-astra), Python, NumPy und Blender 5.2.1 für Materialvarianten, Projektion der Eier auf die Haut, erneutes Einlesen der vier FBX und Dokumentation. Eigene Brutmutter und dieselbe Höhle mit den oben verzeichneten CC0-Texturen aus dem Weltstand 8488550. Cycles, FFmpeg und cwebp für Vergleich und Bildprüfung. Keine neuen fremden Assets oder Bildanfragen.
+
+## Kopf- und Haarprobe 01
+
+OpenAI Codex (gpt-6.3-astra), Blender 5.2.1, Python und NumPy für eigene parametrische Gesichter, Formziele, Haarbüschel, Helmfassungen und Prüfung der FBX. Die vorhandenen eigenen Teile von Spare, Set 01 und Fit01 liefern Skelett, Halsanschluss, Kragen und Helm. Cycles, FFmpeg und cwebp für Ansichten und Sichtprüfung. Keine MetaHuman-Daten, Bildanfragen oder neuen fremden Assets.

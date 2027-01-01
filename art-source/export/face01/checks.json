@@ -1,0 +1,21 @@
+{
+  "variants": 2182,
+  "poses": [
+    "stand",
+    "run",
+    "aim",
+    "crouch"
+  ],
+  "head_body_checks": 17456,
+  "seam_pairs": 20,
+  "max_gap_cm": 0,
+  "helmet": "SK_Spare_A01_Helmet",
+  "min_vertex_clearance_cm": {
+    "Crop_Fit": 2.818481683731079,
+    "Long_Fit": 2.490212917327881
+  },
+  "helmet_triangle_intersections": 0,
+  "replace_first_vertices_in_fit01_source_only": 1269,
+  "skeleton_bones": 70,
+  "bytes": 5910440
+}

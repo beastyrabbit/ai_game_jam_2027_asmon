@@ -1,0 +1,61 @@
+{
+  "files": {
+    "Face_F": {
+      "bytes": 1935564,
+      "triangles": 47688,
+      "vertices": 24554
+    },
+    "Face_M": {
+      "bytes": 1962476,
+      "triangles": 47688,
+      "vertices": 24554
+    },
+    "Crop": {
+      "bytes": 567116,
+      "triangles": 15272,
+      "vertices": 8376
+    },
+    "Crop_Fit": {
+      "bytes": 172908,
+      "triangles": 880,
+      "vertices": 480
+    },
+    "Long": {
+      "bytes": 1091932,
+      "triangles": 37416,
+      "vertices": 20760
+    },
+    "Long_Fit": {
+      "bytes": 180444,
+      "triangles": 1392,
+      "vertices": 768
+    }
+  },
+  "head_replaces": "SK_Spare_Head",
+  "helmet_replaces": "head and loose hair",
+  "color": "Pigment",
+  "face_material": {
+    "base": "Pigment.rgb",
+    "roughness": 0.525
+  },
+  "hair_material": {
+    "base": "Pigment.rgb * Tint",
+    "roughness": 0.575,
+    "default_linear": [
+      0.105,
+      0.044,
+      0.022
+    ]
+  },
+  "morph_range": [
+    0,
+    1
+  ],
+  "hair_multiplier": "Tint",
+  "targets": [
+    "Jaw",
+    "Cheeks",
+    "Nose"
+  ],
+  "base_crown_cm": 190
+}

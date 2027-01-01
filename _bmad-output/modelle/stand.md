@@ -2,6 +2,37 @@
 
 Stand 2. Januar 2027. Ob ein Modell gut aussieht, entscheidet der User. Für Spare sind der Grundkörper und drei vollständige Rüstungen und drei weitere Einzelteile zum Mischen bereit.
 
+## Charakter-Editor · Kopf- und Haarprobe 01
+
+[Blender](../../art-source/soldiers/face01/Face01.blend) · [Größen und Materialwerte](../../art-source/export/face01/Face01.json) · [Prüfung](../../art-source/export/face01/checks.json) · [Profil](bilder/face01-profile.webp) · [Geschlossener Helm A01](bilder/face01-helmet.webp)
+
+| Kopf | Grundform | Kiefer, Wangen und Nase bei 100 % | Dazu Frisur und Farbe getauscht |
+| --- | --- | --- | --- |
+| F | [Lang](bilder/face01-f.webp) | [Lang](bilder/face01-f_shape.webp) | [Kurz](bilder/face01-f_alt.webp) |
+| M | [Kurz](bilder/face01-m.webp) | [Kurz](bilder/face01-m_shape.webp) | [Lang](bilder/face01-m_alt.webp) |
+
+| Teil | Dreiecke | Byte vor dem Packen, einschließlich Skelett |
+| --- | ---: | ---: |
+| [Kopf F](../../art-source/export/face01/SK_Face_F.fbx) | 47.688 | 1.935.564 |
+| [Kopf M](../../art-source/export/face01/SK_Face_M.fbx) | 47.688 | 1.962.476 |
+| [Kurz](../../art-source/export/face01/SK_Crop.fbx) | 15.272 | 567.116 |
+| [Kurz unter Helm](../../art-source/export/face01/SK_Crop_Fit.fbx) | 880 | 172.908 |
+| [Lang](../../art-source/export/face01/SK_Long.fbx) | 37.416 | 1.091.932 |
+| [Lang unter Helm](../../art-source/export/face01/SK_Long_Fit.fbx) | 1.392 | 180.444 |
+| Alle sechs FBX | | 5.910.440 |
+
+**Einbau.** Die Köpfe ersetzen das alte Teil `SK_Spare_Head` vor dem Zusammenfügen in [Fit01](../../art-source/soldiers/fit01/build.py). Beide fertigen Grundkörper enthalten bereits den alten Kopf. In der vorliegenden Quelldatei bilden die ersten 1.269 Punkte sein eigenes, getrenntes Teil. Diese Nummern gelten nur vor einer Neuordnung beim Import. Die Körperformen auf die bisherigen Körperteile anwenden. Auf dem neuen Kopf `Jaw`, `Cheeks` und `Nose` unabhängig von 0 bis 1 wählen. Haare separat über `head` bewegen. Die Farben kommen aus `Pigment`, beim Haar mit `Tint` multiplizieren. Kein zusätzlicher Bildersatz. Bei geschlossenem A01 Kopf und offene Frisur ausblenden, Helm und bei Bedarf die zugehörige flache Fassung laden. Wegen der vollständig geschlossenen Schale kann man diese Haare auch ganz ausblenden.
+
+**Nach dem Export geprüft.** Alle sechs Dateien verwenden dieselben 70 Knochen und die gleichen Ausgangsstellungen wie Spare. Die 20 Punkte der Halsnaht folgen auf beiden Seiten allein `neck_02`. Keine Körper- oder Gesichtsform verschiebt diese Punkte, auch beliebige Mischungen bleiben damit an der Naht deckungsgleich. 2.182 Körpervarianten von 155 bis 205 cm mit beiden Köpfen in Stand, Lauf, Hocke und Zielhaltung ergaben 17.456 Vergleiche mit 0 cm Abstand. Keine Dreiecke der Helmfrisuren schneiden die innere A01-Schale. Der geringste gemessene Abstand ihrer Punkte zur Schale beträgt kurz 2,82 cm und lang 2,49 cm. Schale und Helmfrisuren folgen demselben Knochen.
+
+**Grenzen.** Nur eine technische Nahprobe in Blender. Haut und gebündelte Strähnen wirken noch stilisiert. Der Blick ist fest, die lange Frisur folgt starr dem Kopf. Keine Mimik, Haarbewegung, weiteren Detailstufen oder Prüfung gegen sämtliche Schulterplatten und Helme. Eine Messung in Unreal 5.9 steht aus. Die Größen gelten für die einzelnen FBX vor dem Packen.
+
+Neubau und erneute Prüfung im Projektordner
+
+```sh
+bash art-source/soldiers/face01/probe.sh /tmp/dch-face01
+```
+
 ## Brutmutter 04 · Eileib mit einer oder keiner durchscheinenden Lage
 
 | Blick aus 1,70 m Höhe | Original | Nur Haut | Ganz geschlossen |
