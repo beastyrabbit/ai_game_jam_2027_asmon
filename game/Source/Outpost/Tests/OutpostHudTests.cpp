@@ -10,6 +10,7 @@
 #include "Misc/AutomationTest.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "OutpostCharacter.h"
 #include "OutpostHud.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -193,6 +194,17 @@ bool FOutpostHudRulesTest::RunTest(const FString&)
 	TestEqual(TEXT("ghost settles at current health"), Settled, 60.f);
 	const float AfterRespawn = OutpostHudLayout::StepGhostHealth(20.f, 100.f, 100.f, 0.016f);
 	TestEqual(TEXT("ghost snaps up immediately on heal/respawn"), AfterRespawn, 100.f);
+
+	// Server-reported damage direction relative to player view yaw (0=ahead, +90=right, -90=left, +/-180=behind).
+	const FVector PlayerPos(1000.f, 2000.f, 0.f);
+	TestEqual(TEXT("Damage ahead -> 0 deg"),
+		AOutpostCharacter::ComputeRelativeDamageAngleDegrees(PlayerPos, 0.f, PlayerPos + FVector(300.f, 0.f, 0.f)), 0.f, 0.1f);
+	TestEqual(TEXT("Damage right -> +90 deg"),
+		AOutpostCharacter::ComputeRelativeDamageAngleDegrees(PlayerPos, 0.f, PlayerPos + FVector(0.f, 300.f, 0.f)), 90.f, 0.1f);
+	TestEqual(TEXT("Damage left -> -90 deg"),
+		AOutpostCharacter::ComputeRelativeDamageAngleDegrees(PlayerPos, 0.f, PlayerPos + FVector(0.f, -300.f, 0.f)), -90.f, 0.1f);
+	TestTrue(TEXT("Damage behind -> +/-180 deg"),
+		FMath::IsNearlyEqual(FMath::Abs(AOutpostCharacter::ComputeRelativeDamageAngleDegrees(PlayerPos, 0.f, PlayerPos + FVector(-300.f, 0.f, 0.f))), 180.f, 0.1f));
 	return true;
 }
 

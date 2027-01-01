@@ -1,6 +1,7 @@
 #include "OutpostHud.h"
 
 #include "Brushes/SlateColorBrush.h"
+#include "Engine/Canvas.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/LocalPlayer.h"
@@ -2443,6 +2444,48 @@ void AOutpostHUD::DrawHUD()
 
 	const float DeltaSeconds = GetWorld() ? FMath::Max(0.0001f, GetWorld()->GetDeltaSeconds()) : (1.f / 60.f);
 	UpdateSnapshot(DeltaSeconds);
+
+	// Draw scope / dot sight overlay & short setting toggle notice from AOutpostCharacter (from jam/technik 7361612).
+	if (Canvas)
+	{
+		if (const AOutpostCharacter* Player = Cast<AOutpostCharacter>(GetOwningPawn()))
+		{
+			const float W = Canvas->ClipX, H = Canvas->ClipY, X = W * 0.5f, Y = H * 0.5f, S = H / 1080.f;
+			const float T = 2.f * S;
+			const FLinearColor Amber(1.f, 0.62f, 0.12f), Red(0.9f, 0.16f, 0.1f);
+			if (Player->IsLookingThroughSight())
+			{
+				const FString& Picture = Player->Sight().Picture;
+				if (Picture == TEXT("scope"))
+				{
+					const float R = H * 0.46f, Strip = 3.f * S;
+					for (float Line = 0.f; Line < H; Line += Strip)
+					{
+						const float Dy = FMath::Abs(Line + Strip / 2.f - Y);
+						const float Open = Dy < R ? FMath::Sqrt(R * R - Dy * Dy) : 0.f;
+						DrawRect(FLinearColor::Black, 0.f, Line, X - Open, Strip + 1.f);
+						DrawRect(FLinearColor::Black, X + Open, Line, W - X - Open, Strip + 1.f);
+					}
+					DrawRect(FLinearColor(0, 0, 0, 0.85f), X - R, Y - T * 0.5f, R - 12.f * S, T);
+					DrawRect(FLinearColor(0, 0, 0, 0.85f), X + 12.f * S, Y - T * 0.5f, R - 12.f * S, T);
+					DrawRect(FLinearColor(0, 0, 0, 0.85f), X - T * 0.5f, Y + 12.f * S, T, R - 12.f * S);
+					DrawRect(Red, X - T, Y - T, T * 2.f, T * 2.f);
+				}
+				else if (Picture == TEXT("dot"))
+				{
+					DrawRect(Red, X - 2.5f * S, Y - 2.5f * S, 5.f * S, 5.f * S);
+					DrawRect(FLinearColor(0.9f, 0.16f, 0.1f, 0.3f), X - 5.f * S, Y - 5.f * S, 10.f * S, 10.f * S);
+				}
+			}
+			if (const FString Notice = Player->GetNotice(); !Notice.IsEmpty())
+			{
+				if (UFont* Small = GEngine ? GEngine->GetMediumFont() : nullptr)
+				{
+					DrawText(Notice, Amber, X - 120.f * S, H * 0.3f, Small, 1.6f * S);
+				}
+			}
+		}
+	}
 }
 
 FName AOutpostHUD::ResolveWeaponSilhouette(const FString& WeaponId) const
@@ -2498,13 +2541,22 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 	Snapshot.bValid = true;
 	Snapshot.bAlive = Player->IsAlive();
 	Snapshot.bWorldMapOpen = bWorldMapOpen;
-	Snapshot.Variant = ParseVariant(Config.Variant);
+	FString VariantName = Config.Variant;
+	if (IConsoleVariable* VariantVar = IConsoleManager::Get().FindConsoleVariable(TEXT("outpost.HudVariant")))
+	{
+		const FString OverrideVariant = VariantVar->GetString();
+		if (!OverrideVariant.IsEmpty())
+		{
+			VariantName = OverrideVariant;
+		}
+	}
+	Snapshot.Variant = ParseVariant(VariantName);
 	Snapshot.AmmoMode = ParseAmmoMode(CVarHudAmmoMode.GetValueOnGameThread(), ParseAmmoMode(Config.AmmoDisplay, EOutpostHudAmmoMode::Both));
 	const float ScaleOverride = CVarHudScale.GetValueOnGameThread();
 	Snapshot.ScalePercent = ScaleOverride > 0.f ? ScaleOverride : Config.ScalePercent;
 
-	// Health & red ghost-health trail
-	Snapshot.MaxHealth = 100.f;
+	// Health & red ghost-health trail (real GetMaxHealth from AOutpostCharacter)
+	Snapshot.MaxHealth = FMath::Max(1.f, Player->GetMaxHealth());
 	Snapshot.Health = FMath::Clamp(Player->GetHealth(), 0.f, Snapshot.MaxHealth);
 	GhostHealth = OutpostHudLayout::StepGhostHealth(GhostHealth, Snapshot.Health, Snapshot.MaxHealth, DeltaSeconds);
 	Snapshot.GhostHealth = GhostHealth;
@@ -2524,35 +2576,39 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 		Snapshot.Stance = EOutpostHudStance::Standing;
 	}
 
-	// Dodge bars (read-only approximation until UOutpostMovement exposes GetDodgeCharge after build-PC handback)
-	const UOutpostMovement* MoveComp = Cast<UOutpostMovement>(Player->GetCharacterMovement());
-	const bool bDodgingNow = Player->IsDodging();
-	if (bWasDodging && !bDodgingNow)
-	{
-		DodgeCooldownRemaining = EstimatedDodgeCooldownSeconds;
-	}
-	bWasDodging = bDodgingNow;
-	if (MoveComp && MoveComp->CanDodge())
-	{
-		DodgeCooldownRemaining = 0.f;
-	}
-	else if (DodgeCooldownRemaining > 0.f)
-	{
-		DodgeCooldownRemaining = FMath::Max(0.f, DodgeCooldownRemaining - DeltaSeconds);
-	}
-	const float DodgeReadyFrac = bDodgingNow
-		? 0.f
-		: (DodgeCooldownRemaining > 0.f ? FMath::Clamp(1.f - DodgeCooldownRemaining / EstimatedDodgeCooldownSeconds, 0.f, 0.99f) : 1.f);
-	Snapshot.DodgeCharges[0] = DodgeReadyFrac;
-	Snapshot.DodgeCharges[1] = 1.f;
+	// Real dodge charge from UOutpostMovement via AOutpostCharacter::GetDodgeCharge()
+	const float RealDodgeCharge = FMath::Clamp(Player->GetDodgeCharge(), 0.f, 1.f);
+	Snapshot.DodgeCharges[0] = RealDodgeCharge;
+	Snapshot.DodgeCharges[1] = RealDodgeCharge;
 
-	// Active weapon & sets
+	// Active weapon & sets from real GetWeaponIndex() and loaded weapon table
 	const FOutpostWeaponDef& ActiveWeapon = Player->Weapon();
+	const int32 ActiveWeaponIdx = Player->GetWeaponIndex();
 	Snapshot.ActiveSilhouette = ResolveWeaponSilhouette(ActiveWeapon.Id);
 	Snapshot.SecondSilhouette = (Snapshot.ActiveSilhouette == TEXT("carbine")) ? TEXT("heavy") : TEXT("carbine");
 	Snapshot.PistolSilhouette = TEXT("pistol");
+	if (const UOutpostData* Data = UOutpostData::Find(this))
+	{
+		const TArray<FOutpostWeaponDef>& Weapons = Data->Weapons();
+		if (Weapons.Num() >= 2)
+		{
+			const int32 OtherIdx = (ActiveWeaponIdx == 0) ? 1 : 0;
+			if (Weapons.IsValidIndex(OtherIdx))
+			{
+				Snapshot.SecondSilhouette = ResolveWeaponSilhouette(Weapons[OtherIdx].Id);
+			}
+			for (const FOutpostWeaponDef& Def : Weapons)
+			{
+				if (Def.Id.Contains(TEXT("pistol"), ESearchCase::IgnoreCase))
+				{
+					Snapshot.PistolSilhouette = ResolveWeaponSilhouette(Def.Id);
+					break;
+				}
+			}
+		}
+	}
 	Snapshot.Magazine = FMath::Max(0, Player->GetMagazine());
-	Snapshot.MagazineCapacity = FMath::Max(1, ActiveWeapon.Magazine);
+	Snapshot.MagazineCapacity = FMath::Max(1, Player->GetEffectiveMagazineCapacity(ActiveWeaponIdx));
 	Snapshot.Reserve = Player->GetReserve();
 	Snapshot.SpareMagazines = Snapshot.Reserve >= 0
 		? FMath::CeilToInt(static_cast<float>(Snapshot.Reserve) / static_cast<float>(Snapshot.MagazineCapacity))
@@ -2562,7 +2618,7 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 	Snapshot.ReloadShare = Player->ReloadShare();
 	Snapshot.WeaponName = FText::FromString(ActiveWeapon.Name);
 
-	// Reticle, hit marker & hurt flash (no guessed damage direction; server direction via ClientHurt comes next)
+	// Reticle, hit marker & server-authoritative hurt direction (from ClientHurt)
 	Snapshot.SpreadDegrees = Player->CurrentSpread();
 	Snapshot.FovDegrees = (PlayerOwner && PlayerOwner->PlayerCameraManager) ? PlayerOwner->PlayerCameraManager->GetFOVAngle() : 90.f;
 	float HitAge = 100.f;
@@ -2579,8 +2635,19 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 	else
 	{
 		Snapshot.HurtAge = Player->GetHurtAge();
-		Snapshot.DamageAngleDegrees = 0.f;
-		Snapshot.bHasDamageDirection = false;
+		FVector DamageOrigin = FVector::ZeroVector;
+		if (Player->GetLastDamageOrigin(DamageOrigin) && Snapshot.HurtAge >= 0.f && Snapshot.HurtAge < HurtArcDuration)
+		{
+			const float ViewYaw = PlayerOwner ? PlayerOwner->GetControlRotation().Yaw : Player->GetActorRotation().Yaw;
+			Snapshot.DamageAngleDegrees = AOutpostCharacter::ComputeRelativeDamageAngleDegrees(
+				Player->GetActorLocation(), ViewYaw, DamageOrigin);
+			Snapshot.bHasDamageDirection = true;
+		}
+		else
+		{
+			Snapshot.DamageAngleDegrees = 0.f;
+			Snapshot.bHasDamageDirection = false;
+		}
 	}
 
 	// Automatic map layer detection from local floor support (hold previous layer if uncertain, e.g. jumping).
