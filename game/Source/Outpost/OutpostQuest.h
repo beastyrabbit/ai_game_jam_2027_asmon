@@ -445,6 +445,22 @@ struct FOutpostReplicatedEndingState
 	UPROPERTY() FString TitleDe;
 };
 
+/** Replicated I6c ending horizon beacon state (lit sequentially after H9-11 and before H9-12). */
+USTRUCT()
+struct FOutpostEndingHorizonState
+{
+	GENERATED_BODY()
+
+	UPROPERTY() bool bForbearanceLit = false;
+	UPROPERTY() bool bDeepKindnessLit = false;
+	UPROPERTY() bool bSafeArrivalLit = false;
+	UPROPERTY() int32 LitCount = 0;
+	/** Server world time when h9_safe_arrival lit (drives M_H9_Ring1..3 / Anflugring1..3 stagger offsets). */
+	UPROPERTY() double SafeArrivalStartServerTime = 0.0;
+	/** Stagger offsets in seconds for the 3 approach rings (0.0, 0.38, 0.76). */
+	UPROPERTY() TArray<float> RingOffsetsSeconds;
+};
+
 /** Replicated dialog broadcast for clients & late joiners. */
 USTRUCT()
 struct FOutpostReplicatedDialogState
@@ -507,6 +523,7 @@ struct FOutpostReplicatedQuestSummary
 	UPROPERTY() float PlaytimeSeconds = 0.f;
 	UPROPERTY() TArray<FOutpostTrackedQuestRef> TrackedQuests;
 	UPROPERTY() FOutpostReplicatedDialogState ActiveDialog;
+	UPROPERTY() bool bInSafeConversation = false;
 	UPROPERTY() bool bCampaignEnded = false;
 	UPROPERTY() bool bEndingSeen = false;
 	UPROPERTY() bool bShouldShowEnding = false;
@@ -643,6 +660,8 @@ DECLARE_MULTICAST_DELEGATE_OneParam(FOnOutpostQuestbookChanged, const FString& /
 DECLARE_MULTICAST_DELEGATE(FOnOutpostQuestStateChanged);
 /** Fired for every data-driven K1 core world event (bInstant=true on load or late-join restore, false on live trigger). */
 DECLARE_MULTICAST_DELEGATE_TwoParams(FOnOutpostCoreWorldEvent, FName /*EventName*/, bool /*bInstant*/);
+/** Fired whenever the I6c ending horizon beacons change (after H9-11, before H9-12). */
+DECLARE_MULTICAST_DELEGATE_OneParam(FOnOutpostEndingHorizonChanged, const FOutpostEndingHorizonState& /*HorizonState*/);
 
 /**
  * Replicated world actor holding quest world state, active wave state, lighting, ending and per-player HUD summaries.
@@ -664,6 +683,7 @@ public:
 	void SetWaveState(const FOutpostReplicatedWaveState& InWaveState);
 	void SetLightState(const FOutpostReplicatedLightState& InLightState);
 	void SetEndingState(const FOutpostReplicatedEndingState& InEndingState);
+	void SetEndingHorizonState(const FOutpostEndingHorizonState& InHorizonState);
 	void SetDialogState(const FOutpostReplicatedDialogState& InDialogState);
 	void SetPlayerSummaries(const TArray<FOutpostReplicatedQuestSummary>& InSummaries);
 	void SetAppliedCoreEvents(const TArray<FName>& InEvents, bool bInstantReplay = false);
@@ -672,6 +692,7 @@ public:
 	const FOutpostReplicatedWaveState& GetWaveState() const { return WaveState; }
 	const FOutpostReplicatedLightState& GetLightState() const { return LightState; }
 	const FOutpostReplicatedEndingState& GetEndingState() const { return EndingState; }
+	const FOutpostEndingHorizonState& GetEndingHorizonState() const { return EndingHorizonState; }
 	const FOutpostReplicatedDialogState& GetDialogState() const { return DialogState; }
 	const TArray<FOutpostReplicatedQuestSummary>& GetPlayerSummaries() const { return PlayerSummaries; }
 	const FOutpostReplicatedQuestSummary* FindPlayerSummary(const FString& PlayerKey) const;
@@ -692,6 +713,9 @@ public:
 	 * - Savegame restore and late-join initial replication fire with bInstant=true (apply without playing animation).
 	 */
 	FOnOutpostCoreWorldEvent& OnCoreWorldEvent() { return CoreWorldEventDelegate; }
+
+	/** Fires when the 3 I6c ending horizon beacons light up (h9_forbearance, h9_deep_kindness, h9_safe_arrival). */
+	FOnOutpostEndingHorizonChanged& OnEndingHorizonChanged() { return EndingHorizonChangedEvent; }
 
 protected:
 	virtual void BeginPlay() override;
@@ -714,6 +738,9 @@ private:
 	UFUNCTION()
 	void OnRep_AppliedCoreEvents();
 
+	UFUNCTION()
+	void OnRep_EndingHorizonState();
+
 	UPROPERTY(Replicated)
 	FGameplayTagContainer WorldTags;
 
@@ -725,6 +752,9 @@ private:
 
 	UPROPERTY(Replicated)
 	FOutpostReplicatedEndingState EndingState;
+
+	UPROPERTY(ReplicatedUsing = OnRep_EndingHorizonState)
+	FOutpostEndingHorizonState EndingHorizonState;
 
 	UPROPERTY(ReplicatedUsing = OnRep_DialogState)
 	FOutpostReplicatedDialogState DialogState;
@@ -742,6 +772,7 @@ private:
 	bool bHasReceivedInitialCoreEvents = false;
 	FOnOutpostQuestStateChanged QuestStateChangedEvent;
 	FOnOutpostCoreWorldEvent CoreWorldEventDelegate;
+	FOnOutpostEndingHorizonChanged EndingHorizonChangedEvent;
 };
 
 /** Loads Content/Data/quests.json once per GameInstance and registers GameplayTags. */
@@ -846,6 +877,9 @@ public:
 	void GetAppliedCoreWorldEvents(TArray<FName>& OutEvents) const { OutEvents = AppliedCoreWorldEvents; }
 	FOnOutpostCoreWorldEvent& OnCoreWorldEvent() { return CoreWorldEventDelegate; }
 
+	/** Fires when the 3 I6c ending horizon beacons light up (h9_forbearance, h9_deep_kindness, h9_safe_arrival). */
+	FOnOutpostEndingHorizonChanged& OnEndingHorizonChanged() { return EndingHorizonChangedEvent; }
+
 	/** Data-driven supply crate queries & server-authoritative 2-step interact (1st opens lid, 2nd grants contents once per player). */
 	bool IsSupplyCrateOpen(FName CrateId) const;
 	bool HasPlayerClaimedSupplyCrate(const FString& PlayerKey, FName CrateId) const;
@@ -859,6 +893,10 @@ public:
 
 	/** Updates a single player's personal quest dialog line in their replicated summary (never affects other players). */
 	void BroadcastDialogLineForPlayer(const FString& PlayerKey, const FOutpostDialogActiveSubtitle& Subtitle);
+
+	/** Called by UOutpostDialogSubsystem when a line's timed horizon switch triggers (e.g. H9-11 -> h9_forbearance/deep_kindness/safe_arrival). */
+	void NotifyHorizonBeaconTriggered(FName SwitchName, int32 StepIndex, const TArray<float>& RingOffsets);
+	const FOutpostEndingHorizonState& GetEndingHorizonState() const { return ReplicatedHorizon; }
 
 	/** Resolves a safe respawn transform for the player's current quest section (hand-off for OutpostCharacter::Respawn). */
 	bool ResolveSafeRespawnTransform(const FString& PlayerKey, FTransform& OutTransform) const;
@@ -1106,6 +1144,7 @@ private:
 	FOutpostReplicatedWaveState ReplicatedWave;
 	FOutpostReplicatedLightState ReplicatedLight;
 	FOutpostReplicatedEndingState ReplicatedEnding;
+	FOutpostEndingHorizonState ReplicatedHorizon;
 	TArray<FOutpostTriggeredWorldEvent> TriggeredWorldEvents;
 	TArray<FName> AppliedCoreWorldEvents;
 	FOnOutpostCoreWorldEvent CoreWorldEventDelegate;

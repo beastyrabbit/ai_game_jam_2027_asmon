@@ -2192,4 +2192,187 @@ bool FOutpostQuestK1CoreEventsTest::RunTest(const FString& Parameters)
 	return !HasAnyErrors();
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostDialogI6FlowGesturesAndHorizonTest,
+	"Outpost.Dialog.I6ConversationAutoSkipGesturesAndHorizon",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostDialogI6FlowGesturesAndHorizonTest::RunTest(const FString& Parameters)
+{
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create test Game world for Auftrag I6"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		return false;
+	}
+	UWorld* World = WorldWrapper.GetTestWorld();
+	WorldWrapper.BeginPlayInTestWorld();
+	WorldWrapper.TickTestWorld(0.05f);
+
+	UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World);
+	UOutpostDialogSubsystem* DialogSys = UOutpostDialogSubsystem::Find(World);
+	if (!TestNotNull(TEXT("QuestSys"), QuestSys) || !TestNotNull(TEXT("DialogSys"), DialogSys))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	QuestSys->SetAutoSaveEnabled(false);
+
+	// 1. I6a SafeConversation: Auto (0.5s post-line ring), Log pause, Skip stops at H2-14 gesture choice with summary & log,
+	//    selecting Nod or Shake your head logs Spare's silent gesture and advances cleanly to H2-15 without altering story outcome.
+	const FString PKey = TEXT("I6Tester");
+	QuestSys->RegisterOrRestorePlayer(PKey, 0);
+	DialogSys->ResetDialogState();
+
+	TArray<FName> RecordedGestures;
+	FDelegateHandle GestureHandle = DialogSys->OnPlayerDialogGesture().AddLambda(
+		[&RecordedGestures](const FString&, FName, FName, FName GestureAnim)
+		{
+			RecordedGestures.Add(GestureAnim);
+		});
+
+	const int32 QueuedH2 = DialogSys->TriggerDialogForPlayer(PKey, TEXT("Dialog.H2.LastDoor"));
+	TestEqual(TEXT("Dialog.H2.LastDoor queued all 9 lines (H2-08..H2-16)"), QueuedH2, 9);
+	TestTrue(TEXT("H2.LastDoor marks player in SafeConversation"), DialogSys->IsPlayerInSafeConversation(PKey));
+
+	FOutpostDialogConversationSnapshot Snap;
+	DialogSys->GetConversationSnapshotForPlayer(PKey, Snap);
+	TestTrue(TEXT("Auto defaults ON"), Snap.bAutoAdvance);
+	TestTrue(TEXT("Active line starts at H2-08"), Snap.ActiveLine.LineId == FName(TEXT("H2-08")));
+
+	// Verify Log open freezes timers cleanly.
+	const float RemBeforeLog = Snap.ActiveLine.RemainingSeconds;
+	DialogSys->SetConversationLogOpenForPlayer(PKey, true);
+	DialogSys->Tick(1.5f);
+	DialogSys->GetConversationSnapshotForPlayer(PKey, Snap);
+	TestTrue(TEXT("Log open pauses conversation timer"), FMath::IsNearlyEqual(Snap.ActiveLine.RemainingSeconds, RemBeforeLog, 0.01f));
+	DialogSys->SetConversationLogOpenForPlayer(PKey, false);
+
+	// Let H2-08 finish speaking -> enters 0.5s Auto post-line ring before advancing to H2-09.
+	DialogSys->Tick(Snap.ActiveLine.RemainingSeconds + 0.01f);
+	DialogSys->Tick(0.25f);
+	DialogSys->GetConversationSnapshotForPlayer(PKey, Snap);
+	TestEqual(TEXT("Still on H2-08 during 0.5s Auto pause ring"), Snap.ActiveLine.LineId, FName(TEXT("H2-08")));
+	TestTrue(TEXT("AutoRingProgress advances in (0,1)"), Snap.AutoRingProgress > 0.1f && Snap.AutoRingProgress < 0.95f);
+	DialogSys->Tick(0.30f);
+	DialogSys->GetConversationSnapshotForPlayer(PKey, Snap);
+	TestEqual(TEXT("Advanced to H2-09 after 0.5s Auto pause"), Snap.ActiveLine.LineId, FName(TEXT("H2-09")));
+
+	// Skip (X) jumps directly to H2-14 (the gesture choice), logs skipped lines, and returns 1-sentence summary.
+	FString SkipSumEn, SkipSumDe;
+	TestTrue(TEXT("SkipToNextChoiceOrEnd jumps to H2-14"), DialogSys->SkipToNextChoiceOrEndForPlayer(PKey, &SkipSumEn, &SkipSumDe));
+	DialogSys->GetConversationSnapshotForPlayer(PKey, Snap);
+	TestEqual(TEXT("Skip stopped cleanly at H2-14 gesture choice"), Snap.ActiveLine.LineId, FName(TEXT("H2-14")));
+	TestTrue(TEXT("Waiting for player gesture at H2-14"), Snap.bWaitingForChoice);
+	TestEqual(TEXT("H2-14 offers exact 2 silent gestures (Nod / Shake your head)"), Snap.Choices.Num(), 2);
+	TestFalse(TEXT("Skip produced English 1-sentence summary"), SkipSumEn.IsEmpty());
+	TestFalse(TEXT("Skip produced German 1-sentence summary"), SkipSumDe.IsEmpty());
+
+	// Even ticking further while Auto is ON MUST stay paused at H2-14 until Spare chooses a gesture!
+	DialogSys->Tick(5.0f);
+	DialogSys->GetConversationSnapshotForPlayer(PKey, Snap);
+	TestEqual(TEXT("Auto stays paused at H2-14 gesture choice"), Snap.ActiveLine.LineId, FName(TEXT("H2-14")));
+
+	// Select gesture 0 ("Nod") -> fires OnPlayerDialogGesture, logs Spare's silent gesture, and advances to H2-15!
+	TestTrue(TEXT("Select Nod gesture at H2-14"), DialogSys->SelectDialogChoiceForPlayer(PKey, 0));
+	TestEqual(TEXT("Gesture delegate recorded 'nod'"), RecordedGestures.Num(), 1);
+	TestTrue(TEXT("Gesture anim is 'nod'"), RecordedGestures.Num() == 1 && RecordedGestures[0] == FName(TEXT("nod")));
+	DialogSys->GetConversationSnapshotForPlayer(PKey, Snap);
+	TestEqual(TEXT("After Nod, dialogue continues to H2-15"), Snap.ActiveLine.LineId, FName(TEXT("H2-15")));
+	const bool bLoggedSpareGesture = Snap.LogEntries.ContainsByPredicate([](const FOutpostDialogLogEntry& E)
+	{
+		return E.bIsPlayerGesture && E.Speaker == TEXT("Spare") && E.GestureAnim == FName(TEXT("nod"));
+	});
+	TestTrue(TEXT("Conversation log records Spare's silent gesture"), bLoggedSpareGesture);
+	// Cleanly end remaining lines (H2-15, H2-16)
+	DialogSys->EndConversationCleanlyForPlayer(PKey, FName(TEXT("test_cleanup")));
+	TestFalse(TEXT("Conversation ended cleanly with no hang"), DialogSys->IsPlayerInSafeConversation(PKey));
+
+	// Verify Nest lines (H8) stay SubtitleOnly (never SafeConversation).
+	DialogSys->TriggerDialogForPlayer(PKey, TEXT("Dialog.H8.Shaft"));
+	TestFalse(TEXT("Nest dialog H8 stays SubtitleOnly (not SafeConversation)"), DialogSys->IsPlayerInSafeConversation(PKey));
+	DialogSys->EndConversationCleanlyForPlayer(PKey, FName(TEXT("test_cleanup")));
+
+	// 2. I6c Ending Horizon Beacons (LISTENING): after H9-11 and BEFORE H9-12, trigger h9_forbearance, h9_deep_kindness,
+	//    h9_safe_arrival (with ringOffsets [0, 0.38, 0.76]) in exact order!
+	QuestSys->ResetAllProgress();
+	DialogSys->ResetDialogState();
+	const FString ListenKey = TEXT("HorizonListener");
+	TestTrue(TEXT("Jump to h9_report for horizon listening test"), QuestSys->JumpToQuest(TEXT("h9_report"), ListenKey, false));
+	TestTrue(TEXT("Complete h9_walk_outpost"), QuestSys->CompleteCurrentObjectiveForPlayer(ListenKey));
+
+	TArray<FName> SwitchOrder;
+	TArray<float> CapturedRings;
+	FDelegateHandle SwHandle = DialogSys->OnHorizonBeaconSwitch().AddLambda(
+		[&SwitchOrder, &CapturedRings](FName SwName, int32, const TArray<float>& Rings)
+		{
+			SwitchOrder.Add(SwName);
+			if (!Rings.IsEmpty()) { CapturedRings = Rings; }
+		});
+
+	TestTrue(TEXT("Complete h9_report_foreman (starts H9.RoofEnding)"), QuestSys->CompleteCurrentObjectiveForPlayer(ListenKey));
+	TestTrue(TEXT("H9 ending is pending waiting for H9-14"), QuestSys->HasPlayerPendingEnding(ListenKey));
+
+	// Advance H9-03..H9-11 naturally (fast-forward ticks with Auto ON) until H9-11 finishes and enters the 2.6s horizon beat.
+	bool bSawAllThreeBeforeH912 = false;
+	for (int32 Guard = 0; Guard < 600 && !QuestSys->HasPlayerReachedEnding(ListenKey); ++Guard)
+	{
+		DialogSys->Tick(0.25f);
+		QuestSys->Tick(0.25f);
+		if (SwitchOrder.Num() == 3 && !DialogSys->HasLineFinishedForPlayer(ListenKey, FName(TEXT("H9-12"))))
+		{
+			FOutpostDialogConversationSnapshot BeatSnap;
+			DialogSys->GetConversationSnapshotForPlayer(ListenKey, BeatSnap);
+			if (BeatSnap.bInPostFinishBeat || BeatSnap.ActiveLine.LineId != FName(TEXT("H9-12")))
+			{
+				bSawAllThreeBeforeH912 = true;
+			}
+		}
+	}
+	TestEqual(TEXT("Exact 3 horizon switches fired while listening"), SwitchOrder.Num(), 3);
+	if (SwitchOrder.Num() == 3)
+	{
+		TestEqual(TEXT("1st horizon switch is h9_forbearance"), SwitchOrder[0], FName(TEXT("h9_forbearance")));
+		TestEqual(TEXT("2nd horizon switch is h9_deep_kindness"), SwitchOrder[1], FName(TEXT("h9_deep_kindness")));
+		TestEqual(TEXT("3rd horizon switch is h9_safe_arrival"), SwitchOrder[2], FName(TEXT("h9_safe_arrival")));
+	}
+	TestTrue(TEXT("All 3 horizon beacons lit BEFORE H9-12 began"), bSawAllThreeBeforeH912);
+	TestEqual(TEXT("h9_safe_arrival carries 3 approach ring offsets"), CapturedRings.Num(), 3);
+	if (CapturedRings.Num() == 3)
+	{
+		TestTrue(TEXT("Approach ring offsets match 0.0 / 0.38 / 0.76"),
+			FMath::IsNearlyEqual(CapturedRings[0], 0.0f, 0.01f)
+			&& FMath::IsNearlyEqual(CapturedRings[1], 0.38f, 0.01f)
+			&& FMath::IsNearlyEqual(CapturedRings[2], 0.76f, 0.01f));
+	}
+	TestEqual(TEXT("Replicated EndingHorizonState shows LitCount == 3"), QuestSys->GetEndingHorizonState().LitCount, 3);
+	TestTrue(TEXT("Ending activated cleanly after H9-14 while listening"), QuestSys->HasPlayerReachedEnding(ListenKey));
+
+	// 3. I6c Ending Horizon Beacons (WITH SKIP): SkipToNextChoiceOrEnd MUST fire all 3 horizon switches in exact order
+	//    AND activate the campaign ending identically to listening!
+	SwitchOrder.Reset();
+	QuestSys->ResetAllProgress();
+	DialogSys->ResetDialogState();
+	const FString SkipKey = TEXT("HorizonSkipper");
+	TestTrue(TEXT("Jump to h9_report for horizon skip test"), QuestSys->JumpToQuest(TEXT("h9_report"), SkipKey, false));
+	TestTrue(TEXT("Complete h9_walk_outpost (skip test)"), QuestSys->CompleteCurrentObjectiveForPlayer(SkipKey));
+	TestTrue(TEXT("Complete h9_report_foreman (skip test)"), QuestSys->CompleteCurrentObjectiveForPlayer(SkipKey));
+
+	FString H9SkipEn, H9SkipDe;
+	TestTrue(TEXT("SkipToNextChoiceOrEnd skips H9.RoofEnding cleanly"), DialogSys->SkipToNextChoiceOrEndForPlayer(SkipKey, &H9SkipEn, &H9SkipDe));
+	TestEqual(TEXT("Skip fired all 3 horizon switches identically to listening"), SwitchOrder.Num(), 3);
+	if (SwitchOrder.Num() == 3)
+	{
+		TestEqual(TEXT("Skip 1st switch is h9_forbearance"), SwitchOrder[0], FName(TEXT("h9_forbearance")));
+		TestEqual(TEXT("Skip 2nd switch is h9_deep_kindness"), SwitchOrder[1], FName(TEXT("h9_deep_kindness")));
+		TestEqual(TEXT("Skip 3rd switch is h9_safe_arrival"), SwitchOrder[2], FName(TEXT("h9_safe_arrival")));
+	}
+	TestEqual(TEXT("Replicated EndingHorizonState shows LitCount == 3 after Skip"), QuestSys->GetEndingHorizonState().LitCount, 3);
+	TestTrue(TEXT("Campaign ending activated identically after Skip"), QuestSys->HasPlayerReachedEnding(SkipKey));
+
+	DialogSys->OnHorizonBeaconSwitch().Remove(SwHandle);
+	DialogSys->OnPlayerDialogGesture().Remove(GestureHandle);
+	WorldWrapper.DestroyTestWorld(false);
+	return !HasAnyErrors();
+}
+
 #endif

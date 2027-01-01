@@ -6,6 +6,45 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "OutpostDialog.generated.h"
 
+/** Presentation mode for a dialog line (I6a: safe-place scenes show camera conversation; combat/radio/nest stay subtitle-only). */
+UENUM()
+enum class EOutpostDialogSceneMode : uint8
+{
+	SubtitleOnly = 0,
+	SafeConversation = 1,
+};
+
+/** Choice icon indicator matching interface/entscheidungen.md (Haken, Sprechblase, Tür, Figur/Geste). */
+UENUM()
+enum class EOutpostDialogChoiceIcon : uint8
+{
+	Confirm = 0,
+	Ask = 1,
+	Exit = 2,
+	Gesture = 3,
+};
+
+/** One silent gesture / response option on a dialog line (e.g. H2-14 Nod / Shake your head). */
+USTRUCT()
+struct FOutpostDialogChoiceDef
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FName Id = NAME_None;
+	UPROPERTY() EOutpostDialogChoiceIcon Icon = EOutpostDialogChoiceIcon::Gesture;
+	UPROPERTY() FString LabelEn;
+	UPROPERTY() FString LabelDe;
+	UPROPERTY() FName GestureAnim = NAME_None;
+};
+
+/** One timed world scene-switch cue triggered when a line finishes (e.g. H9-11 -> h9_forbearance, h9_deep_kindness, h9_safe_arrival). */
+struct FOutpostDialogSwitchCueDef
+{
+	FName SwitchName = NAME_None;
+	float DelaySeconds = 0.f;
+	TArray<float> RingOffsetsSeconds;
+};
+
 /** One spoken dialog line loaded from Content/Data/dialog.json. */
 USTRUCT()
 struct FOutpostDialogLineDef
@@ -25,6 +64,14 @@ struct FOutpostDialogLineDef
 	UPROPERTY() bool bRadio = false;
 	UPROPERTY() bool bCallout = false;
 	UPROPERTY() FString Sound;
+	UPROPERTY() EOutpostDialogSceneMode SceneMode = EOutpostDialogSceneMode::SubtitleOnly;
+	UPROPERTY() FString SkipSummaryEn;
+	UPROPERTY() FString SkipSummaryDe;
+	UPROPERTY() float PostFinishHoldSeconds = 0.f;
+	UPROPERTY() TArray<FOutpostDialogChoiceDef> Choices;
+
+	/** Timed world scene switches fired when this line completes (e.g. H9-11 horizon beacons). */
+	TArray<FOutpostDialogSwitchCueDef> OnFinishSwitches;
 
 	/** Registered GameplayTag matching Trigger (populated on load). */
 	FGameplayTag TriggerTag;
@@ -55,11 +102,43 @@ struct FOutpostDialogActiveSubtitle
 	UPROPERTY() bool bRadio = false;
 	UPROPERTY() bool bCallout = false;
 	UPROPERTY() bool bHasAudio = false;
+	UPROPERTY() EOutpostDialogSceneMode SceneMode = EOutpostDialogSceneMode::SubtitleOnly;
 	UPROPERTY() float DurationSeconds = 0.f;
 	UPROPERTY() float RemainingSeconds = 0.f;
 	UPROPERTY() uint32 Serial = 0;
 
 	bool IsActive() const { return !LineId.IsNone() && RemainingSeconds > 0.f; }
+};
+
+/** One chronological entry in the per-player conversation log (includes spoken, skipped lines, and Spare's silent gestures). */
+struct FOutpostDialogLogEntry
+{
+	FName LineId = NAME_None;
+	FString Speaker;
+	FString TextEn;
+	FString TextDe;
+	bool bWasSkipped = false;
+	bool bIsPlayerGesture = false;
+	FName GestureAnim = NAME_None;
+};
+
+/** Read-only conversation state snapshot consumed by the Menu thread's I6a conversation UI. */
+struct FOutpostDialogConversationSnapshot
+{
+	bool bInConversation = false;
+	bool bIsSafeScene = false;
+	bool bAutoAdvance = true;
+	bool bLogOpenPaused = false;
+	bool bWaitingForManualAdvance = false;
+	bool bWaitingForChoice = false;
+	bool bInPostFinishBeat = false;
+	/** 0..1 progress ring for the 0.5-second Auto pause after a line finishes speaking. */
+	float AutoRingProgress = 0.f;
+	FOutpostDialogActiveSubtitle ActiveLine;
+	TArray<FOutpostDialogChoiceDef> Choices;
+	FString LastSkipSummaryEn;
+	FString LastSkipSummaryDe;
+	TArray<FOutpostDialogLogEntry> LogEntries;
 };
 
 /** Pure, unit-testable dialog timing, priority, cooldown and subtitle rules. */
@@ -68,6 +147,8 @@ namespace OutpostDialogRules
 	inline constexpr int32 PriorityCallout = 20;
 	inline constexpr int32 PriorityQuest = 80;
 	inline constexpr int32 PriorityCritical = 100;
+	/** I6a rule: Auto waits until voice/line duration ends, then exactly 0.5 seconds before advancing. */
+	inline constexpr float AutoPostLineDelaySeconds = 0.5f;
 
 	/** Parses dialog.json from disk into OutFile without touching Engine subsystems. */
 	bool ParseDialogFile(const FString& FilePath, FOutpostDialogFile& OutFile, FString* OutError = nullptr);
@@ -95,6 +176,11 @@ namespace OutpostDialogRules
 		double GlobalCalloutCooldownSeconds,
 		double LastSameLineTimeSeconds);
 }
+
+DECLARE_MULTICAST_DELEGATE_TwoParams(FOnOutpostDialogLineFinished, FName /*LineId*/, bool /*bWasSkipped*/);
+DECLARE_MULTICAST_DELEGATE_ThreeParams(FOnOutpostPlayerDialogLineFinished, const FString& /*PlayerKey*/, FName /*LineId*/, bool /*bWasSkipped*/);
+DECLARE_MULTICAST_DELEGATE_FourParams(FOnOutpostPlayerDialogGesture, const FString& /*PlayerKey*/, FName /*LineId*/, FName /*ChoiceId*/, FName /*GestureAnim*/);
+DECLARE_MULTICAST_DELEGATE_ThreeParams(FOnOutpostHorizonBeaconSwitch, FName /*SwitchName*/, int32 /*StepIndex*/, const TArray<float>& /*RingOffsets*/);
 
 /** Loads Content/Data/dialog.json once per GameInstance and registers GameplayTags and EN/DE localization. */
 UCLASS()
@@ -128,13 +214,11 @@ private:
 	TMap<FName, TArray<int32>> TriggerToIndices;
 };
 
-DECLARE_MULTICAST_DELEGATE_TwoParams(FOnOutpostDialogLineFinished, FName /*LineId*/, bool /*bWasSkipped*/);
-DECLARE_MULTICAST_DELEGATE_ThreeParams(FOnOutpostPlayerDialogLineFinished, const FString& /*PlayerKey*/, FName /*LineId*/, bool /*bWasSkipped*/);
-
 /**
- * Non-blocking runtime dialog queue and subtitle controller.
- * Plays per-line WAV files from Content/Sounds/ when present, otherwise sizes subtitle duration by text length.
- * Respects priority, callout suppression during quest lines, and per-line/global cooldowns.
+ * Runtime dialog queue, subtitle controller and I6a/I6c conversation flow engine.
+ * - Safe-place conversations support Auto (0.5 s post-line ring), manual advance, Skip-to-choice/end with
+ *   identical quest/switch consequences, Log pause, silent player gestures (H2-14), and clean abort safety.
+ * - Combat callouts, radio and nest lines stay non-blocking subtitle-only.
  */
 UCLASS()
 class UOutpostDialogSubsystem : public UTickableWorldSubsystem
@@ -154,13 +238,45 @@ public:
 	int32 TriggerDialogByTag(const FGameplayTag& TriggerTag, bool bRadioOverride = false);
 
 	/**
-	 * Per-player dialog trigger: quest/story lines run strictly in PlayerKey's own channel (progress, finish & skip
-	 * isolated per player), while combat callouts remain shared.
+	 * Per-player dialog trigger: quest/story lines run strictly in PlayerKey's own channel (progress, finish,
+	 * Auto/Skip, gestures & log isolated per player), while combat callouts remain shared.
 	 */
 	int32 TriggerDialogForPlayer(const FString& PlayerKey, const FString& TriggerOrLineId, bool bRadioOverride = false);
 
-	/** Skips ONLY PlayerKey's currently playing quest line (never skips other players' dialog). */
+	/** Single-line skip on PlayerKey's channel (advances immediately past current line, firing consequences). */
 	void SkipCurrentLineForPlayer(const FString& PlayerKey);
+
+	// --- Auftrag I6a / I6c conversation flow API (for Menu thread I6a & I6c) ---
+
+	/** Advances current line manually (E / Space / Click / Controller A) when speaking or waiting on manual advance. */
+	bool AdvanceLineForPlayer(const FString& PlayerKey);
+
+	/**
+	 * I6a Skip (X / Controller X): jumps to the next choice (e.g. H2-14) or the end of the sequence,
+	 * firing ALL line-completion & scene-switch consequences identically to listening, recording every skipped
+	 * line in LogEntries, and returning the 1-sentence summary.
+	 */
+	bool SkipToNextChoiceOrEndForPlayer(const FString& PlayerKey, FString* OutSummaryEn = nullptr, FString* OutSummaryDe = nullptr);
+
+	/** Selects one of the active line's silent gestures/choices (e.g. H2-14: 0 = Nod, 1 = Shake your head). */
+	bool SelectDialogChoiceForPlayer(const FString& PlayerKey, int32 ChoiceIndex);
+
+	/** Toggles or sets remembered Auto-advance mode (default ON, waits 0.5 s after voice/line duration; pauses at choices). */
+	void SetAutoAdvanceForPlayer(const FString& PlayerKey, bool bEnabled);
+	bool ToggleAutoAdvanceForPlayer(const FString& PlayerKey);
+	bool IsAutoAdvanceEnabledForPlayer(const FString& PlayerKey) const;
+
+	/** Pauses/resumes conversation playback while the player inspects the conversation Log (L / View). */
+	void SetConversationLogOpenForPlayer(const FString& PlayerKey, bool bOpen);
+
+	/** Cleanly terminates any active conversation on disconnect, speaker death, walking away, reload, or cancel (never loses quest consequences). */
+	void EndConversationCleanlyForPlayer(const FString& PlayerKey, FName Reason = NAME_None);
+
+	/** True when PlayerKey is currently in a safe-place camera conversation (untargetable/invulnerable while active). */
+	bool IsPlayerInSafeConversation(const FString& PlayerKey) const;
+
+	/** Fills complete conversation snapshot (line, Auto ring, choices, skip summary, log entries) for the Menu I6a UI. */
+	void GetConversationSnapshotForPlayer(const FString& PlayerKey, FOutpostDialogConversationSnapshot& OutSnapshot) const;
 
 	/** Returns true when LineId has finished (or been skipped) for PlayerKey specifically. */
 	bool HasLineFinishedForPlayer(const FString& PlayerKey, FName LineId) const;
@@ -170,6 +286,12 @@ public:
 
 	/** Fired when a line finishes naturally or is skipped on a specific player channel. */
 	FOnOutpostPlayerDialogLineFinished& OnPlayerLineFinished() { return PlayerLineFinishedEvent; }
+
+	/** Fired when Spare performs a silent gesture choice (e.g. H2-14 Nod / Shake your head). */
+	FOnOutpostPlayerDialogGesture& OnPlayerDialogGesture() { return PlayerDialogGestureEvent; }
+
+	/** Fired when a line's timed world switch triggers (e.g. H9-11 -> h9_forbearance, h9_deep_kindness, h9_safe_arrival). */
+	FOnOutpostHorizonBeaconSwitch& OnHorizonBeaconSwitch() { return HorizonBeaconSwitchEvent; }
 
 	/** Applies a server-replicated dialog broadcast on clients (discards expired lines for late joiners). */
 	void ApplyReplicatedDialog(
@@ -219,17 +341,42 @@ private:
 		bool bRadioOverride = false;
 	};
 
+	struct FPendingSwitchCue
+	{
+		FOutpostDialogSwitchCueDef Cue;
+		int32 StepIndex = 0;
+		float RemainingDelaySeconds = 0.f;
+	};
+
 	struct FPlayerDialogChannel
 	{
 		FOutpostDialogActiveSubtitle ActiveSubtitle;
+		FOutpostDialogLineDef ActiveLineDef;
+		bool bHasActiveLineDef = false;
+		bool bAutoAdvance = true;
+		bool bLogOpenPaused = false;
+		bool bWaitingForManualAdvance = false;
+		bool bWaitingForChoice = false;
+		bool bWaitingAutoDelay = false;
+		float AutoDelayRemainingSeconds = 0.f;
+		float PostFinishHoldRemainingSeconds = 0.f;
+		TArray<FPendingSwitchCue> PendingSwitches;
 		TArray<FQueuedLine> PendingQueue;
 		TMap<FName, double> LastPlayedTimeByLine;
 		TArray<FName> PlayedHistory;
 		TSet<FName> FinishedHistory;
+		TArray<FOutpostDialogLogEntry> LogEntries;
+		FString LastSkipSummaryEn;
+		FString LastSkipSummaryDe;
 	};
 
 	void StartLine(const FOutpostDialogLineDef& Line, bool bRadioOverride, bool bBroadcastToQuestState);
 	void StartLineForPlayer(const FString& PlayerKey, FPlayerDialogChannel& Channel, const FOutpostDialogLineDef& Line, bool bRadioOverride);
+	void CompleteActiveLineForPlayer(const FString& PlayerKey, FPlayerDialogChannel& Channel, bool bWasSkipped, bool bImmediateSwitches);
+	void DispatchLineFinishSwitches(const FString& PlayerKey, FPlayerDialogChannel& Channel, const FOutpostDialogLineDef& Line, bool bImmediate);
+	void ExecuteSwitchCueNow(const FOutpostDialogSwitchCueDef& Cue, int32 StepIndex);
+	void AdvanceQueueForPlayer(const FString& PlayerKey, FPlayerDialogChannel& Channel);
+	void AppendLogEntry(FPlayerDialogChannel& Channel, const FOutpostDialogLineDef& Line, bool bWasSkipped);
 	void PlayLineAudioAndComputeDuration(const FOutpostDialogLineDef& Line, float& OutDurationSeconds, bool& bOutHasAudio) const;
 	double NowSeconds() const;
 
@@ -244,4 +391,6 @@ private:
 	TSet<FName> FinishedHistory;
 	FOnOutpostDialogLineFinished LineFinishedEvent;
 	FOnOutpostPlayerDialogLineFinished PlayerLineFinishedEvent;
+	FOnOutpostPlayerDialogGesture PlayerDialogGestureEvent;
+	FOnOutpostHorizonBeaconSwitch HorizonBeaconSwitchEvent;
 };

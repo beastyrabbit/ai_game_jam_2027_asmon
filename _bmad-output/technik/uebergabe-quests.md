@@ -4,6 +4,32 @@
 **Branch:** `jam/quests` (enthält den gemeinsamen Stand `origin/jam/spiel` bis Commit `8d7fb00` inkl. Gegner Auftrag 4, Menüs I5, `OutpostInputRouter`, `OutpostLift`, `OutpostSave`, `OutpostSession`, `OutpostInventory` und `OutpostCharacter`-Fix `ExtractMoveAxes`).  
 **Hinweis zu `t3_thread_send`:** Die Umgebung von Main war von hier aus nicht verlinkt, daher liegt der vollständige Bericht zusätzlich hier.
 
+## 15. Auftrag I6: Gesprächsablauf (Auto/Skip), Gesten bei H2-14 & Ende mit drei Fernzielen
+
+**Status:** Geschrieben, nicht kompiliert (kein Zugriff auf den Bau-PC). Grundlage: `origin/main:_bmad-output/interface/auftrag-i6.md` & `story/hauptquests.md`. Alle 141 englischen Story-Zeilen in `dialog.json` unverändert wörtlich erhalten.
+
+### 15.1 Schnittstelle für den Menü-Thread (I6a Gespräch & I6c Ende)
+- **Lesbarer Gesprächszustand (`UOutpostDialogSubsystem::GetConversationSnapshotForPlayer(PlayerKey, FOutpostDialogConversationSnapshot& Out)`):**
+  - `bInConversation`, `bIsSafeScene` (`SafeConversation` vs. `SubtitleOnly` für Kampf/Funk/Nest), `bAutoAdvance` (Standard `true`, gemerkt je Spieler), `bLogOpenPaused`, `bWaitingForManualAdvance`, `bWaitingForChoice`, `bInPostFinishBeat`, `AutoRingProgress` (`0..1` für die exakte **0,5-s-Pause** nach jeder Zeile), `ActiveLine`, `Choices` (`FOutpostDialogChoiceDef` mit `Icon`, `LabelEn/De`, `GestureAnim`), `LastSkipSummaryEn/De` (1-Satz-Zusammenfassung nach Skip), `LogEntries` (gesprochene, übersprungene Zeilen + Spares stille Gesten).
+- **Client/Server-RPCs auf `UOutpostQuestControllerComponent` (serverautoritative Steuerung je Spieler):**
+  - `RequestAdvanceDialog()` (E / Leertaste / Klick / Controller A),
+  - `RequestSkipConversation()` (X / Controller X -> springt bis zur nächsten Antwort oder ans Ende, loggt übersprungene Zeilen, liefert 1-Satz-Zusammenfassung und **löst alle Quest- & Schalterfolgen identisch zum Zuhören aus**),
+  - `RequestSelectDialogChoice(int32 ChoiceIndex)` (bei `H2-14`: `0` = `"Nod"`/`"Nicken"` (`nod`), `1` = `"Shake your head"`/`"Kopf schütteln"` (`shake_head`); Spare spricht nie, der Verlauf bleibt identisch und läuft zu `H2-15` weiter; feuert `UOutpostDialogSubsystem::OnPlayerDialogGesture()`),
+  - `RequestSetDialogAuto(bool)` (Q / Controller Y),
+  - `RequestSetDialogLogOpen(bool)` (L / Controller View -> pausiert alle Gesprächs-Timer solange Log offen),
+  - `RequestEndConversation()` (B / Abbruch -> beendet sauber ohne Hänger).
+- **Unangreifbarkeit & Abbruchsicherheit:**
+  - `FOutpostReplicatedQuestSummary::bInSafeConversation` & `UOutpostDialogSubsystem::IsPlayerInSafeConversation(PlayerKey)` melden dem Spiel/HUD, wann der Spieler in einer sicheren Hauptszenen-Konversation (`Dialog.H2.LastDoor`, `Dialog.H7.PatienceTaken`, `Dialog.H9.RoofEnding`) steht; Kampf-Rufe, Funk und Nest (`H8-*`) bleiben `SubtitleOnly`.
+  - Trennung (`NotifyPlayerDisconnected`), Tod des Spielers (`Tick`), expliziter Abbruch oder Neuladen rufen `EndConversationCleanlyForPlayer` auf — kein Gespräch hängt, keine Questfolge geht verloren.
+- **I6c Fernziele nach `H9-11` und vor `H9-12`:**
+  - Datengetrieben in `dialog.json` auf `H9-11` (`postFinishHoldSeconds: 2.6`, `onFinishSwitches`): löst per `AOutpostScene::SetSceneSwitchOnServer` + `TriggerCoreWorldEvent` + `AOutpostQuestState::EndingHorizonState` in exakter Reihenfolge aus:
+    1. `h9_forbearance` (`+0,0 s`),
+    2. `h9_deep_kindness` (`+0,9 s`),
+    3. `h9_safe_arrival` (`+1,8 s`, `RingOffsetsSeconds = [0.0, 0.38, 0.76]` für `M_H9_Ring1..3` / `Anflugring1..3` + `SafeArrivalStartServerTime`).
+  - Beim Zuhören wartet `H9-12` (`"Spare. Pick one."`) die `2,6 s` ab; beim Skippen (`RequestSkipConversation`) feuern alle drei Schalter sofort in derselben Reihenfolge und aktivieren das Ende identisch zum Zuhören.
+  - Repliziert auf `AOutpostQuestState::GetEndingHorizonState()` / `OnEndingHorizonChanged()` und beim Laden nach H9 wiederhergestellt.
+- **Test:** `Outpost.Dialog.I6ConversationAutoSkipGesturesAndHorizon` prüft 0,5-s-Auto-Ring, Log-Pause, Skip bis `H2-14` inkl. Zusammenfassung & Log, stille Geste `Nod` -> `H2-15`, Nest `SubtitleOnly`, sowie die 3 Fernziele + Ring-Offsets + Spielende sowohl **mit Zuhören** als auch **mit Skip**.
+
 ## 14. Auftrag K1: Kernteile der Welt an die Quests angeschlossen (ohne feste Namensliste)
 
 **Status:** Geschrieben, nicht kompiliert (kein Zugriff auf den Bau-PC). Grundlage: `origin/main:_bmad-output/technik/auftrag-kernteile.md`, `origin/jam/welt` (`ffb8765`, `service/szene.json`), `origin/jam/spiel` (`a387c79`, Leiter).

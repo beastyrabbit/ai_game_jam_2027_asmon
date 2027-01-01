@@ -1489,6 +1489,7 @@ void AOutpostQuestState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& O
 	DOREPLIFETIME(AOutpostQuestState, WaveState);
 	DOREPLIFETIME(AOutpostQuestState, LightState);
 	DOREPLIFETIME(AOutpostQuestState, EndingState);
+	DOREPLIFETIME(AOutpostQuestState, EndingHorizonState);
 	DOREPLIFETIME(AOutpostQuestState, DialogState);
 	DOREPLIFETIME(AOutpostQuestState, PlayerSummaries);
 	DOREPLIFETIME(AOutpostQuestState, AppliedCoreEvents);
@@ -1550,6 +1551,26 @@ void AOutpostQuestState::SetEndingState(const FOutpostReplicatedEndingState& InE
 	if (!HasAuthority()) return;
 	EndingState = InEndingState;
 	ForceNetUpdate();
+}
+
+void AOutpostQuestState::SetEndingHorizonState(const FOutpostEndingHorizonState& InHorizonState)
+{
+	if (!HasAuthority()) return;
+	const bool bChanged = EndingHorizonState.bForbearanceLit != InHorizonState.bForbearanceLit
+		|| EndingHorizonState.bDeepKindnessLit != InHorizonState.bDeepKindnessLit
+		|| EndingHorizonState.bSafeArrivalLit != InHorizonState.bSafeArrivalLit
+		|| EndingHorizonState.LitCount != InHorizonState.LitCount;
+	EndingHorizonState = InHorizonState;
+	ForceNetUpdate();
+	if (bChanged)
+	{
+		EndingHorizonChangedEvent.Broadcast(EndingHorizonState);
+	}
+}
+
+void AOutpostQuestState::OnRep_EndingHorizonState()
+{
+	EndingHorizonChangedEvent.Broadcast(EndingHorizonState);
 }
 
 void AOutpostQuestState::SetDialogState(const FOutpostReplicatedDialogState& InDialogState)
@@ -2227,6 +2248,11 @@ void UOutpostQuestSubsystem::RegisterOrRestorePlayer(const FString& PlayerKey, i
 
 void UOutpostQuestSubsystem::NotifyPlayerDisconnected(const FString& PlayerKey)
 {
+	if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this))
+	{
+		// I6a rule: disconnect cleanly ends any active conversation without hanging or losing quest consequences.
+		Dialog->EndConversationCleanlyForPlayer(PlayerKey, FName(TEXT("disconnect")));
+	}
 	if (FPlayerProgress* Existing = PlayersByKey.Find(PlayerKey))
 	{
 		// Keep full progress stored for seamless reconnect.
@@ -2730,9 +2756,11 @@ void UOutpostQuestSubsystem::ReapplyWorldStateForProgress(const FPlayerProgress&
 	AOutpostGate::ResetGatesToArrival(World);
 	AOutpostScene::SetCourtyardStateOnServer(World, EOutpostCourtyardState::Ruine);
 	AppliedCoreWorldEvents.Reset();
+	ReplicatedHorizon = FOutpostEndingHorizonState();
 	if (AOutpostQuestState* State = QuestStateActor.Get())
 	{
 		State->SetAppliedCoreEvents(AppliedCoreWorldEvents, true);
+		State->SetEndingHorizonState(ReplicatedHorizon);
 	}
 
 	TSet<FName> EventsToRestore;
@@ -2858,6 +2886,31 @@ void UOutpostQuestSubsystem::ReapplyWorldStateForProgress(const FPlayerProgress&
 	for (FName CoreEvName : CoreEventsToRestore)
 	{
 		TriggerCoreWorldEvent(CoreEvName, true);
+	}
+
+	// Restore I6c horizon beacon state if already lit in saved progress / core events (bInstant, without re-animating).
+	if (AppliedCoreWorldEvents.Contains(FName(TEXT("h9_forbearance"))))
+	{
+		AOutpostScene::SetSceneSwitchOnServer(World, FName(TEXT("h9_forbearance")), true);
+		ReplicatedHorizon.bForbearanceLit = true;
+	}
+	if (AppliedCoreWorldEvents.Contains(FName(TEXT("h9_deep_kindness"))))
+	{
+		AOutpostScene::SetSceneSwitchOnServer(World, FName(TEXT("h9_deep_kindness")), true);
+		ReplicatedHorizon.bDeepKindnessLit = true;
+	}
+	if (AppliedCoreWorldEvents.Contains(FName(TEXT("h9_safe_arrival"))))
+	{
+		AOutpostScene::SetSceneSwitchOnServer(World, FName(TEXT("h9_safe_arrival")), true);
+		ReplicatedHorizon.bSafeArrivalLit = true;
+		ReplicatedHorizon.RingOffsetsSeconds = { 0.f, 0.38f, 0.76f };
+	}
+	ReplicatedHorizon.LitCount = (ReplicatedHorizon.bForbearanceLit ? 1 : 0)
+		+ (ReplicatedHorizon.bDeepKindnessLit ? 1 : 0)
+		+ (ReplicatedHorizon.bSafeArrivalLit ? 1 : 0);
+	if (AOutpostQuestState* State = QuestStateActor.Get())
+	{
+		State->SetEndingHorizonState(ReplicatedHorizon);
 	}
 
 	// 5. Restore reached or pending campaign ending cleanly (respect per-player bEndingSeen & saved PendingEndingElapsedSeconds).
@@ -4702,6 +4755,54 @@ void UOutpostQuestSubsystem::BroadcastDialogLineForPlayer(const FString& PlayerK
 	bStateDirty = true;
 }
 
+void UOutpostQuestSubsystem::NotifyHorizonBeaconTriggered(FName SwitchName, int32 /*StepIndex*/, const TArray<float>& RingOffsets)
+{
+	if (!IsServerWorld() || SwitchName.IsNone())
+	{
+		return;
+	}
+	const FString SwStr = SwitchName.ToString();
+	bool bUpdated = false;
+	if (SwStr.Equals(TEXT("h9_forbearance"), ESearchCase::IgnoreCase))
+	{
+		ReplicatedHorizon.bForbearanceLit = true;
+		bUpdated = true;
+	}
+	else if (SwStr.Equals(TEXT("h9_deep_kindness"), ESearchCase::IgnoreCase))
+	{
+		ReplicatedHorizon.bDeepKindnessLit = true;
+		bUpdated = true;
+	}
+	else if (SwStr.Equals(TEXT("h9_safe_arrival"), ESearchCase::IgnoreCase))
+	{
+		if (!ReplicatedHorizon.bSafeArrivalLit)
+		{
+			const AGameStateBase* GS = GetWorld() ? GetWorld()->GetGameState() : nullptr;
+			ReplicatedHorizon.SafeArrivalStartServerTime = GS ? GS->GetServerWorldTimeSeconds() : (GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0);
+		}
+		ReplicatedHorizon.bSafeArrivalLit = true;
+		if (!RingOffsets.IsEmpty())
+		{
+			ReplicatedHorizon.RingOffsetsSeconds = RingOffsets;
+		}
+		bUpdated = true;
+	}
+	if (bUpdated)
+	{
+		ReplicatedHorizon.LitCount = (ReplicatedHorizon.bForbearanceLit ? 1 : 0)
+			+ (ReplicatedHorizon.bDeepKindnessLit ? 1 : 0)
+			+ (ReplicatedHorizon.bSafeArrivalLit ? 1 : 0);
+		// Persist & replicate generically through K1 AppliedCoreWorldEvents as well so late joiners and reloads match immediately.
+		TriggerCoreWorldEvent(SwitchName, false);
+		EnsureQuestStateActor();
+		if (AOutpostQuestState* State = QuestStateActor.Get())
+		{
+			State->SetEndingHorizonState(ReplicatedHorizon);
+		}
+		bStateDirty = true;
+	}
+}
+
 bool UOutpostQuestSubsystem::GetPlayerEndingInfo(const FString& PlayerKey, FOutpostPlayerEndingInfo& OutInfo) const
 {
 	OutInfo = FOutpostPlayerEndingInfo();
@@ -6055,6 +6156,22 @@ void UOutpostQuestSubsystem::Tick(float DeltaTime)
 		}
 	}
 
+	// I6a safety: if any player in a conversation dies, cleanly terminate their conversation so nothing hangs.
+	if (UOutpostDialogSubsystem* DialogSub = UOutpostDialogSubsystem::Find(this))
+	{
+		for (TActorIterator<AOutpostCharacter> It(GetWorld()); It; ++It)
+		{
+			if (const AOutpostCharacter* Char = *It; Char && !Char->IsAlive())
+			{
+				const FString DeadKey = ResolvePlayerKeyForCharacter(Char);
+				if (DialogSub->IsPlayerInSafeConversation(DeadKey))
+				{
+					DialogSub->EndConversationCleanlyForPlayer(DeadKey, FName(TEXT("player_dead")));
+				}
+			}
+		}
+	}
+
 	ProcessPendingItemGrants();
 	TickPlayersProximityAndTimers(Dt);
 	TickEncounterRespawns(Dt);
@@ -6566,6 +6683,10 @@ FOutpostReplicatedQuestSummary UOutpostQuestSubsystem::BuildPlayerSummary(const 
 	Out.CompletedQuestCount = Progress.CompletedQuests.Num();
 	Out.PlaytimeSeconds = Progress.PlaytimeSeconds;
 	Out.ActiveDialog = Progress.ActiveDialog;
+	if (const UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this))
+	{
+		Out.bInSafeConversation = Dialog->IsPlayerInSafeConversation(Progress.PlayerKey);
+	}
 	// Never clear bCampaignEnded while solo Main Menu is open — otherwise HUD resets its local seen-flag!
 	Out.bCampaignEnded = Progress.bCampaignEnded;
 	Out.bEndingSeen = Progress.bEndingSeen;
@@ -6728,6 +6849,7 @@ void UOutpostQuestSubsystem::SyncReplicatedState()
 			EffectiveEnding.bEnded = false;
 		}
 		State->SetEndingState(EffectiveEnding);
+		State->SetEndingHorizonState(ReplicatedHorizon);
 
 		TArray<FOutpostReplicatedQuestSummary> Summaries;
 		Summaries.Reserve(PlayersByKey.Num());
@@ -6836,13 +6958,16 @@ void UOutpostQuestSubsystem::ResetAllProgress()
 	ActiveWave = FWaveRuntime();
 	ReplicatedWave = FOutpostReplicatedWaveState();
 	ReplicatedEnding = FOutpostReplicatedEndingState();
+	ReplicatedHorizon = FOutpostEndingHorizonState();
 	WorldTags.Reset();
 	ExecutedWorldEffectKeys.Reset();
 	TriggeredWorldEvents.Reset();
 	AppliedCoreWorldEvents.Reset();
+	ReplicatedHorizon = FOutpostEndingHorizonState();
 	if (AOutpostQuestState* State = QuestStateActor.Get())
 	{
 		State->SetAppliedCoreEvents(AppliedCoreWorldEvents, true);
+		State->SetEndingHorizonState(ReplicatedHorizon);
 	}
 	EncounterRespawnTimer = 0.f;
 	QuietMomentSeconds = 0.f;
