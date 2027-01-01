@@ -78,6 +78,7 @@ Nach Auftrag 2. Kann warten, wenn der Kern sonst stockt.
 - **Dateien:** `OutpostMovement.*`, `OutpostCharacter.*`, neu `OutpostLadder.*`, Punkte aus `outside.ladder` in `graybox.json`
 - **Inhalt:** Klettern als eigene Bewegungsart in der vorhandenen Vorausberechnung, nach dem Muster von Ausweichen und Rennen. Rauf und runter mit Vor und Zurück, Loslassen mit Springen oder Ausweichen. Oben sicher auf dem Umgang absetzen, von oben sicher einsteigen. Beim Klettern wird nicht geschossen und nicht nachgeladen. Gegner klettern nicht.
 - **Abnahme:** Beide Richtungen allein und als Mitspieler bei 150 ms Verzögerung ohne Zurückspringen. Zwei Spieler auf der Leiter bleiben nicht aneinander hängen. Die Kamera bleibt außerhalb des Turms. Die Kletterzeit steht im Bericht, der Umgang liegt auf 56 m.
+- **Bordmittel-Entscheidung:** Klettern nutzt Unreals eigene Bewegungsart `EMovementMode::MOVE_Custom` (`EOutpostCustomMovement::Ladder`) mit `PhysCustom`, `OnMovementModeChanged` und erweitertem `FCharacterNetworkMoveData`/`FCharacterNetworkMoveDataContainer` über `SetNetworkMoveDataContainer` (`CharacterMovementComponent.h:228-239,1299,2016,2468,2711,2724`, `CharacterMovementReplication.h:96-219`, `CharacterMovementComponent.cpp:1368-1450,1545-1558,3550-3590,6292-6298,9854-9881,9947-10086` auf UE 5.9 `release`), da alle vier `FLAG_Custom_0..3`-Bits bereits belegt sind. Keine Extraprozesse oder separate RPCs für Kletterbewegung; Kletterzeit für 56 m: 16,0 s hoch (350 cm/s), 13,3 s runter (420 cm/s).
 
 ## 3. Laufwege für Gegner
 

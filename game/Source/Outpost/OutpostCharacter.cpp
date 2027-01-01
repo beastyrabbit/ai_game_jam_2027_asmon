@@ -19,6 +19,7 @@
 #include "OutpostGraybox.h"
 #include "OutpostInputRouter.h"
 #include "OutpostInventory.h"
+#include "OutpostLadder.h"
 #include "OutpostLift.h"
 #include "OutpostMovement.h"
 #include "OutpostQuest.h"
@@ -351,9 +352,10 @@ void AOutpostCharacter::BindInputRouter()
 			}
 		});
 		Bind(TEXT("Crouch"), [this](bool b) { bCrouchHeld = b; bProneWanted = false; });
-		BindPressed(TEXT("Jump"), [this]() { IsCrouched() ? StandUp() : Jump(); });
-		BindPressed(TEXT("Prone"), [this]() { bProneWanted = !bProneWanted; });
+		BindPressed(TEXT("Jump"), [this]() { if (IsClimbing()) { Movement()->RequestLadderDismount(); } else if (IsCrouched()) { StandUp(); } else { Jump(); } });
+		BindPressed(TEXT("Prone"), [this]() { if (!IsClimbing()) { bProneWanted = !bProneWanted; } });
 		BindPressed(TEXT("Dodge"), [this]() { Dodge(); });
+		BindPressed(TEXT("Use"), [this]() { TryUseLadder(); });
 		BindPressed(TEXT("Reload"), [this]() { StartReload(); });
 		BindPressed(TEXT("SwapWeapons"), [this]() { SelectWeapon(1 - WeaponIndex); });
 		BindPressed(TEXT("Pistol"), [this]() { SelectWeapon(1); });
@@ -409,6 +411,7 @@ void AOutpostCharacter::ResetHeldInputs()
 		Move->SetAiming(false);
 		Move->SetSprinting(false);
 		Move->SetStance(false, bProneWanted);
+		Move->SetClimbInput(0.f);
 	}
 }
 
@@ -506,6 +509,50 @@ UOutpostMovement* AOutpostCharacter::Movement() const
 bool AOutpostCharacter::IsDodging() const
 {
 	return Movement()->IsDodging();
+}
+
+bool AOutpostCharacter::IsClimbing() const
+{
+	return Movement()->IsClimbing();
+}
+
+bool AOutpostCharacter::CanMountNearbyLadder() const
+{
+	if (!IsAlive() || IsClimbing())
+	{
+		return false;
+	}
+	const UOutpostLadderSubsystem* Sub = UOutpostLadderSubsystem::Find(this);
+	if (!Sub)
+	{
+		return false;
+	}
+	const float HalfHeight = GetCapsuleComponent() ? GetCapsuleComponent()->GetScaledCapsuleHalfHeight() : 92.f;
+	const FVector ViewForward2D = GetControlRotation().Vector().GetSafeNormal2D();
+	EOutpostLadderEntrySide Side = EOutpostLadderEntrySide::None;
+	return Sub->FindBestMountLadder(GetActorLocation(), HalfHeight, ViewForward2D, 0.f, true, false, Side) != nullptr;
+}
+
+void AOutpostCharacter::Jump()
+{
+	if (IsClimbing())
+	{
+		Movement()->RequestLadderDismount();
+		return;
+	}
+	Super::Jump();
+}
+
+void AOutpostCharacter::TryUseLadder()
+{
+	if (!IsAlive())
+	{
+		return;
+	}
+	if (IsClimbing() || CanMountNearbyLadder())
+	{
+		Movement()->RequestLadderUse();
+	}
 }
 
 float AOutpostCharacter::GetMaxHealth() const
@@ -853,20 +900,36 @@ void AOutpostCharacter::Tick(float DeltaSeconds)
 			{
 				ExtractMoveAxes(CombinedMove, ForwardInput, RightInput);
 			}
-			const FRotator Yaw(0, View.Yaw, 0);
-			AddMovementInput(Yaw.Vector(), ForwardInput);
-			AddMovementInput(FRotationMatrix(Yaw).GetUnitAxis(EAxis::Y), RightInput);
-			if (CVarAutopilot.GetValueOnGameThread())
+			Movement()->SetClimbInput(ForwardInput);
+			if (IsClimbing())
 			{
-				Autopilot(DeltaSeconds);
-			}
-			if (Settings && !Settings->GetData().bHoldToSprint && bSprint && (ForwardInput <= 0.05f || bTrigger || bCrouchHeld))
-			{
+				StopFire();
+				CancelReload();
+				bAim = false;
 				bSprint = false;
+				bCrouchHeld = false;
+				bProneWanted = false;
+				Movement()->SetAiming(false);
+				Movement()->SetSprinting(false);
+				Movement()->SetStance(false, false);
 			}
-			Movement()->SetAiming(bAim && !IsReloading());
-			Movement()->SetSprinting(bSprint && ForwardInput > 0.f && !bTrigger && !bCrouchHeld);
-			Movement()->SetStance(bCrouchHeld, bProneWanted);
+			else
+			{
+				const FRotator Yaw(0, View.Yaw, 0);
+				AddMovementInput(Yaw.Vector(), ForwardInput);
+				AddMovementInput(FRotationMatrix(Yaw).GetUnitAxis(EAxis::Y), RightInput);
+				if (CVarAutopilot.GetValueOnGameThread())
+				{
+					Autopilot(DeltaSeconds);
+				}
+				if (Settings && !Settings->GetData().bHoldToSprint && bSprint && (ForwardInput <= 0.05f || bTrigger || bCrouchHeld))
+				{
+					bSprint = false;
+				}
+				Movement()->SetAiming(bAim && !IsReloading());
+				Movement()->SetSprinting(bSprint && ForwardInput > 0.f && !bTrigger && !bCrouchHeld);
+				Movement()->SetStance(bCrouchHeld, bProneWanted);
+			}
 			UpdateSight(DeltaSeconds);
 			UpdateWeapon(DeltaSeconds);
 			UpdateRecoil(DeltaSeconds);
@@ -922,6 +985,11 @@ void AOutpostCharacter::Autopilot(float DeltaSeconds)
 
 void AOutpostCharacter::StartFire()
 {
+	if (IsClimbing())
+	{
+		bTrigger = false;
+		return;
+	}
 	bTrigger = true;
 	if (GetMagazine() == 0 && !IsReloading())
 	{
@@ -934,7 +1002,7 @@ void AOutpostCharacter::StartFire()
 
 bool AOutpostCharacter::CanShoot() const
 {
-	return IsAlive() && !IsReloading() && !IsDodging() && GetMagazine() > 0;
+	return IsAlive() && !IsClimbing() && !IsReloading() && !IsDodging() && GetMagazine() > 0;
 }
 
 void AOutpostCharacter::UpdateWeapon(float DeltaSeconds)
@@ -1077,7 +1145,7 @@ void AOutpostCharacter::MulticastShot_Implementation(FVector_NetQuantize End)
 
 void AOutpostCharacter::ServerShoot_Implementation(uint8 Index, FVector_NetQuantize End, AOutpostEnemy* Enemy, uint8 Part, uint8 EnemyGeneration)
 {
-	if (!Ammo.IsValidIndex(Index) || !IsAlive() || (Index == 0 && !HasEquippedMainWeapon()))
+	if (!Ammo.IsValidIndex(Index) || !IsAlive() || IsClimbing() || (Index == 0 && !HasEquippedMainWeapon()))
 	{
 		return;
 	}
@@ -1186,7 +1254,7 @@ void AOutpostCharacter::StartReload()
 	SyncAmmoWithInventory();
 	const FAmmo& Count = Ammo[WeaponIndex];
 	const int32 MaxMag = GetEffectiveMagazineCapacity(WeaponIndex);
-	if (IsReloading() || !IsAlive() || Count.Magazine >= MaxMag || Count.Reserve == 0)
+	if (IsReloading() || !IsAlive() || IsClimbing() || Count.Magazine >= MaxMag || Count.Reserve == 0)
 	{
 		return;
 	}
@@ -1199,7 +1267,7 @@ void AOutpostCharacter::StartReload()
 void AOutpostCharacter::ServerStartReload_Implementation(uint8 Index)
 {
 	SyncAmmoWithInventory();
-	if (!IsAlive() || !Ammo.IsValidIndex(Index) || Index != WeaponIndex)
+	if (!IsAlive() || IsClimbing() || !Ammo.IsValidIndex(Index) || Index != WeaponIndex || (Index == 0 && !HasEquippedMainWeapon()))
 	{
 		return;
 	}
@@ -1233,7 +1301,7 @@ void AOutpostCharacter::InsertMagazine()
 
 void AOutpostCharacter::ServerInsertMagazine_Implementation(uint8 Index)
 {
-	if (!Ammo.IsValidIndex(Index))
+	if (!Ammo.IsValidIndex(Index) || !IsAlive() || IsClimbing() || (Index == 0 && !HasEquippedMainWeapon()))
 	{
 		return;
 	}
@@ -1304,7 +1372,16 @@ void AOutpostCharacter::ServerSelectWeapon_Implementation(uint8 Index)
 
 void AOutpostCharacter::Dodge()
 {
-	if (IsAlive() && Movement()->CanDodge())
+	if (!IsAlive())
+	{
+		return;
+	}
+	if (IsClimbing())
+	{
+		Movement()->RequestLadderDismount();
+		return;
+	}
+	if (Movement()->CanDodge())
 	{
 		CancelReload();
 		StandUp();
@@ -1418,10 +1495,11 @@ void AOutpostCharacter::UpdateVisuals(float DeltaSeconds)
 		Hand->SetRelativeLocation(FVector((bFlat ? 62.f : 30.f) - Kick * 9.f, bFlat ? 26.f : 42.f, HandHeight - Half - Reload * 10.f));
 		Hand->SetRelativeRotation(FRotator(Pitch + Kick * 3.5f - Reload * 34.f, 0, Reload * 28.f));
 	}
+	const bool bClimbing = IsClimbing();
 	for (int32 i = 0; i < WeaponModels.Num(); ++i)
 	{
-		// A scope fills the view, the weapon would only cover it.
-		WeaponModels[i]->SetVisibility(i == WeaponIndex && !bRoll && !(IsLookingThroughSight() && Sight().Magnification > 1.5f), true);
+		// A scope fills the view, the weapon would only cover it; hide weapon while climbing a ladder.
+		WeaponModels[i]->SetVisibility(i == WeaponIndex && !bRoll && !bClimbing && !(IsLookingThroughSight() && Sight().Magnification > 1.5f), true);
 	}
 	if (IsLocallyControlled())
 	{
@@ -1432,7 +1510,8 @@ void AOutpostCharacter::UpdateVisuals(float DeltaSeconds)
 
 void AOutpostCharacter::UpdateCamera(float DeltaSeconds)
 {
-	const bool bZoom = bAim && !IsReloading() && IsAlive();
+	const bool bClimbing = IsClimbing();
+	const bool bZoom = bAim && !IsReloading() && IsAlive() && !bClimbing;
 	AimBlend = FMath::FInterpConstantTo(AimBlend, bZoom ? 1.f : 0.f, DeltaSeconds, 7.f);
 	float AimedFov = AimFov;
 	if (bSightUp && Sight().Magnification > 1.f)
@@ -1444,9 +1523,25 @@ void AOutpostCharacter::UpdateCamera(float DeltaSeconds)
 	const bool bShoulderAim = bZoom && !bSightUp;
 	ShoulderArm = FMath::FInterpTo(ShoulderArm, bShoulderAim ? AimArm : HipArm, DeltaSeconds, 18.f);
 	const float Smooth = FMath::SmoothStep(0.f, 1.f, EyeBlend);
-	Arm->TargetArmLength = ShoulderArm * (1.f - Smooth);
-	Arm->SocketOffset = ShoulderOffset * (1.f - Smooth);
-	Arm->SetRelativeLocation(FVector(0, 0, EyeHeight - GetCapsuleComponent()->GetScaledCapsuleHalfHeight()));
+	const FVector PivotRelative(0, 0, EyeHeight - GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+	Arm->SetRelativeLocation(PivotRelative);
+
+	float DesiredArmLen = ShoulderArm * (1.f - Smooth);
+	FVector DesiredOffset = ShoulderOffset * (1.f - Smooth);
+	if (bClimbing)
+	{
+		// Center the arm (no lateral shoulder shift into the tower) and clamp length outside the ladder plane.
+		DesiredOffset = FVector(0.f, 0.f, 18.f) * (1.f - Smooth);
+		FOutpostLadderDef ActiveLadder;
+		if (Movement()->GetActiveLadder(ActiveLadder))
+		{
+			const FVector ArmPivotWorld = GetActorLocation() + PivotRelative;
+			const FVector LookDir = Controller ? Controller->GetControlRotation().Vector() : GetActorForwardVector();
+			DesiredArmLen = OutpostLadderRules::ClampCameraArmOutsideTower(ActiveLadder, ArmPivotWorld, -LookDir, DesiredArmLen);
+		}
+	}
+	Arm->TargetArmLength = DesiredArmLen;
+	Arm->SocketOffset = DesiredOffset;
 
 	// Moves only the picture, never the aim: shots follow the control rotation.
 	LandDip = FMath::FInterpTo(LandDip, 0.f, DeltaSeconds, 9.f);
@@ -1517,7 +1612,7 @@ void AOutpostCharacter::UpdateSight(float DeltaSeconds)
 {
 	const int32 View = CVarView.GetValueOnGameThread();
 	const bool bWasUp = bSightUp;
-	bSightUp = View > 0 && bAim && !IsReloading() && !IsDodging();
+	bSightUp = View > 0 && bAim && !IsReloading() && !IsDodging() && !IsClimbing();
 	if (View == 1 && bSightUp && !bWasUp)
 	{
 		KeepTarget(Camera->GetComponentLocation(), EyePlace());
@@ -1539,6 +1634,17 @@ void AOutpostCharacter::UpdateSight(float DeltaSeconds)
 void AOutpostCharacter::UpdateSteps()
 {
 	const FVector Here = GetActorLocation();
+	if (IsClimbing())
+	{
+		StepDistance += FMath::Abs(Here.Z - LastStepPlace.Z);
+		LastStepPlace = Here;
+		if (StepDistance > 55.f)
+		{
+			StepDistance = 0.f;
+			UOutpostAudio::Play(this, TEXT("step"), IsLocallyControlled() ? nullptr : &Here, 0.26f, 0.10f);
+		}
+		return;
+	}
 	if (!GetCharacterMovement()->IsMovingOnGround() || CurrentAction() != EOutpostAction::None || IsCrouched())
 	{
 		LastStepPlace = Here;
@@ -1574,6 +1680,10 @@ float AOutpostCharacter::TakeDamage(float DamageAmount, struct FDamageEvent cons
 	const double Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
 	Health = FMath::Max(0.f, Health - Actual);
 	HurtTime = Now;
+	if (IsClimbing())
+	{
+		Movement()->ForceDismountFromLadder(true);
+	}
 	if (AOutpostPlayerState* PS = AOutpostPlayerState::FromPawn(this))
 	{
 		PS->NotifyCombatActivity();
@@ -1613,6 +1723,10 @@ void AOutpostCharacter::ServerBitten_Implementation(AOutpostEnemy* Enemy)
 	Enemy->LastBiteTime = -100.0;
 	Health = FMath::Max(0.f, Health - Enemy->GetEffectiveAttackDamage());
 	HurtTime = Now;
+	if (IsClimbing())
+	{
+		Movement()->ForceDismountFromLadder(true);
+	}
 	if (AOutpostPlayerState* PS = AOutpostPlayerState::FromPawn(this))
 	{
 		PS->NotifyCombatActivity();
@@ -1639,6 +1753,10 @@ void AOutpostCharacter::ClientHurt_Implementation(FVector_NetQuantize AttackerLo
 
 void AOutpostCharacter::Respawn()
 {
+	if (IsClimbing())
+	{
+		Movement()->ForceDismountFromLadder(false);
+	}
 	Health = MaxHealth;
 	bServerReloadPending = false;
 	ServerLastShot = -100.0;

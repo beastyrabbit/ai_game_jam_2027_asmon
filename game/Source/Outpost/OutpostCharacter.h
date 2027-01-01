@@ -31,6 +31,7 @@ public:
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	virtual void Tick(float DeltaSeconds) override;
 	virtual void SetupPlayerInputComponent(UInputComponent* Input) override;
+	virtual void Jump() override;
 	virtual void PossessedBy(AController* NewController) override;
 	virtual void UnPossessed() override;
 	virtual void OnRep_Controller() override;
@@ -40,6 +41,9 @@ public:
 	bool IsAlive() const { return Health > 0.f; }
 	bool IsDodging() const;
 	bool IsProne() const;
+	bool IsClimbing() const;
+	bool CanMountNearbyLadder() const;
+	bool CanShoot() const;
 	/** How far away enemies notice this player, in cm. Sneaking helps until a shot gives the place away. */
 	float NoticeRadius() const;
 	float GetHealth() const { return Health; }
@@ -139,6 +143,7 @@ private:
 	void CancelReload();
 	void SelectWeapon(int32 Index);
 	void Dodge();
+	void TryUseLadder();
 	void StandUp();
 	float StanceSteadiness() const;
 	void UpdateWeapon(float DeltaSeconds);
@@ -156,7 +161,6 @@ private:
 	void Shoot();
 	void ShowShot(const FVector& End);
 	FVector Muzzle() const;
-	bool CanShoot() const;
 	int32 ResolveWeaponReserve(const FOutpostWeaponDef& Def) const;
 
 	UFUNCTION(Server, Reliable)
