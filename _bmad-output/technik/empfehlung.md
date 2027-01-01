@@ -10,8 +10,8 @@ Kennzeichnung: "Belegt" steht in der verlinkten Quelle. "Einschätzung" ist unse
 | --- | --- |
 | Engine | Godot 4.8 |
 | Zielplattform | Windows-Programm als ZIP auf itch.io |
-| Mehrspieler | Kleine Gruppen. Ein Spieler ist Gastgeber, die Vermittlung läuft über Epic Online Services. Ohne Verbindung läuft dasselbe Spiel allein weiter |
-| Hosting | Kein eigener Spielserver |
+| Mehrspieler | Offene Karten, zum Start für bis zu 8 Spieler. Fremde kommen automatisch dazu. Ein Spieler-PC ist Gastgeber, Epic Online Services vermittelt. Ohne Verbindung läuft dasselbe Spiel allein weiter |
+| Hosting | Zum Start kein eigener Spielserver. Der Code bleibt so getrennt, dass einer später möglich ist |
 | Bauen | Automatisch auf einem Linux-Rechner |
 | Testen | Auf einem Windows-PC mit Nvidia-Karte, zusätzlich auf einem Linux-Rechner mit AMD-Karte |
 | 3D-Modelle | Blender auf dem Mac, Übergabe als GLB-Datei |
@@ -76,29 +76,74 @@ Die Zeilen zu Agents, Bildqualität und vielen Gegnern sind Einschätzungen auf 
 
 ## Mehrspieler und Hosting
 
-### Vorschlag
+Ziel aus dem Brainstorming: "gemeinsam, aber alleine spielen". Fremde sind auf derselben Karte, man kämpft zusammen und findet manchmal eine Gruppe. Feste Gruppen mit Einladung reichen dafür nicht.
 
-- Jede Gruppe spielt beim Gastgeber. Mehr Spieler bedeuten mehr Gruppen und keine zusätzliche Last auf einem Server von uns.
-- Das Spiel läuft immer lokal. Mitspieler kommen nur dazu. Fällt die Vermittlung aus, spielt man allein weiter.
-- Startwert zum Testen: 4 Spieler je Gruppe. Die Grenze von Epic liegt bei [64 je Lobby](https://dev.epicgames.com/docs/epic-online-services/multiplayer/lobbies-and-sessions/lobby-interface/lobby-interface-reference).
+### Was für jede Variante gilt
 
-### Kosten
+- Das Spiel startet immer allein und lokal. Die Suche nach Mitspielern läuft im Hintergrund und hält niemanden auf.
+- Fortschritt, Quests und Ausrüstung speichert jeder bei sich. Gemeinsam sind nur Karte, Gegner und Kämpfe.
+- Gewechselt wird an passenden Stellen, etwa bei der Landung oder am Ausgang eines Gebäudes. Dort darf sich der Zustand der Gegner ändern.
+- Startwert zum Testen: bis zu 8 Spieler auf einer öffentlichen Karte.
+- Ist gerade niemand online, trifft man in keiner Variante Fremde.
 
-| Weg | Kosten | Verhalten bei Andrang |
-| --- | --- | --- |
-| Epic Online Services, Spieler als Gastgeber | 0 € laut [Kostenvergleich](https://accelbyte.io/blog/best-game-backend-for-real-time-multiplayer-matchmaking) | Wächst mit den Spielern |
-| Eigener Mietserver | Ab 5,99 € im Monat ohne MwSt. mit 20 TB Datenmenge ([Hetzner](https://www.hetzner.com/cloud/cost-optimized/)). Beim Abruf waren alle Tarife dieser Reihe als nicht verfügbar markiert | Wir müssen selbst nachlegen |
-| Spawn | 0 € | Spawn kümmert sich darum |
+### Variante A: offene Spielersitzungen
 
-Epic hostet kostenlos keine Spielserver, auch nicht für Unreal-Spiele. Kostenlos sind Vermittlung, Lobbys und die Weiterleitung zwischen Spielern. Das geht auch mit Godot, über die [Erweiterung EOSG](https://github.com/3ddelano/epic-online-services-godot) (MIT-Lizenz, Version 3.1.0 vom 2026-12-17).
+Das Spiel sucht eine offene Karte und tritt bei. Findet es keine, wird der eigene PC zum Gastgeber, und der Nächste kommt dorthin. Die [Godot-Erweiterung EOSG](https://3ddelano.github.io/epic-online-services-godot/docs/topics/multiplayer) hat diesen Ablauf fertig eingebaut (`quick_join_async`). Sie sucht standardmäßig bis zu 15 Sekunden.
 
-### Nachteile
+### Variante B: eigene kleine Server
 
-- Geht der Gastgeber, endet die gemeinsame Runde. Jeder muss dann allein oder in einer neuen Gruppe weiterspielen können.
-- Der Gastgeber könnte schummeln. Für ein Spiel gegen Monster ist das vertretbar.
-- Mitspieler können unter Umständen die IP-Adresse des anderen sehen. Die Weiterleitung über Epic lässt sich erzwingen.
-- Nötig ist ein kostenloses Entwicklerkonto bei Epic. Spieler brauchen laut [Entwicklerbericht](https://github.com/bg9m9r/majik.client/issues/104) kein Konto.
+Auf einem Mietserver laufen mehrere Kopien der Karte. Ein Verteiler schickt jeden Spieler auf eine Karte mit freien Plätzen. Godot kann dafür [ohne Bildschirm als Server laufen](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_dedicated_servers.html).
+
+### Variante C: bezahlte Server, die automatisch mitwachsen
+
+Wie B, aber ein Anbieter startet Karten nach Bedarf. Edgegap verlangt [0,00115 US-Dollar je Prozessorkern und Minute plus 0,10 US-Dollar je GB](https://edgegap.com/resources/pricing).
+
+### Vergleich
+
+| | A: Spielersitzungen | B: eigene Server | C: automatisch wachsend |
+| --- | --- | --- | --- |
+| Kosten | 0 € | Etwa 31 € im Monat für geschätzt 64 bis 128 gleichzeitige Spieler | Geschätzt 2,30 US-Dollar je Stunde bei 100 gleichzeitigen Spielern |
+| Aufwand | Mittel: Beitritt ist fertig, Gastgeberwechsel müssen wir bauen | Hoch: zusätzlich Serverversion, Verteiler, Überwachung und Betrieb bis zum Ende des Jams | Hoch: wie B, dazu Anbindung an den Anbieter |
+| Andrang | Jeder neue Gastgeber bringt eine Karte mit | Ist alles voll, spielen Neue allein | Wächst mit, die Rechnung auch. Eine feste Obergrenze ist auf der Preisseite nicht genannt |
+| Gastgeber oder Karte fällt aus | Betroffene spielen allein weiter und suchen neu | Betroffene spielen allein weiter und suchen neu | Wie B |
+| Vermittlung oder Server fällt aus | Neue Beitritte gehen nicht, allein läuft alles weiter | Alle spielen allein weiter | Alle spielen allein weiter |
+| Flüssigkeit für Mitspieler | Hängt vom PC und Anschluss des Gastgebers ab | Gleichmäßig | Gleichmäßig |
+
+Allein weiterspielen nach einem Ausfall ist keine fertige Funktion. Wir müssen sie bauen und testen.
+
+### So sind die Zahlen entstanden
+
+- **Serverlast:** Ein Godot-Spiel mit 14 Figuren brauchte je Partie [5 % eines Prozessorkerns in der schlanken und 55 % in der vollen Version](https://github.com/bpenwell/CraterBowl/issues/166). Das war ein Sportspiel. Für unsere Karten mit vielen Gegnern rechnen wir vorsichtig mit einem halben bis ganzen Kern.
+- **Variante B:** 8 Kerne tragen damit 8 bis 16 Karten zu je 8 Spielern. Ein [netcup VPS 2000](https://www.netcup.com/en/server/vps) mit 8 Kernen kostet 30,96 € mit MwSt., vermutlich der Preis bei einem Monat Laufzeit. Bei Hetzner kostet der bestellbare Tarif mit 8 Kernen [59,49 € ohne MwSt.](https://www.hetzner.com/cloud/regular-performance/), die günstigere Reihe war [nicht verfügbar](https://www.hetzner.com/cloud/cost-optimized/).
+- **Variante C:** 12,5 Karten mit je einem Kern und 41 KB pro Sekunde je Spieler. Die Datenmenge stammt aus demselben Sportspiel.
+- **Variante A:** Epic verlangt für Vermittlung und Weiterleitung laut [Kostenvergleich](https://accelbyte.io/blog/best-game-backend-for-real-time-multiplayer-matchmaking) nichts.
+
+Alle Angaben zu Kapazität sind Schätzungen. Belastbar werden sie erst mit einem Test unseres Spiels.
+
+### Empfehlung: A, mit offener Tür zu B
+
+Wir bauen A. Die Spielregeln des Gastgebers bleiben von Grafik und Bedienung getrennt. Dann kann derselbe Code später ohne Bildschirm auf einem Server laufen. B kommt nur dazu, wenn Tests zeigen, dass Spieler-PCs oder Anschlüsse nicht reichen.
+
+Nachteile von A:
+
+- Geht der Gastgeber, verschwinden die anderen für einen Moment. Die Erweiterung schaltet den Gastgeberwechsel in ihrer einfachen Variante ab.
+- Der PC des Gastgebers rechnet die Gegner für alle mit. Das muss bei mindestens 60 Bildern pro Sekunde passen.
+- Der Gastgeber könnte schummeln. Für ein Spiel gegen Monster ist das vertretbar, solange Fortschritt lokal bleibt.
+- Fremde könnten die IP-Adresse des Gastgebers sehen. Deshalb leiten wir bei offenen Karten alles über Epic. Die Erweiterung bietet dafür `ForceRelays`.
+- Nötig ist ein kostenloses Entwicklerkonto bei Epic. Spieler melden sich anonym an und brauchen kein Konto.
 - Die Zugangskennung des Spiels darf nicht ins öffentliche Repo.
+
+### Ändert das die Engine?
+
+**Nein, solange etwa 8 und höchstens 16 Spieler auf einer Karte sind.** Variante A geht mit Godot und Unreal. Für Variante B braucht Unreal einen [selbst gebauten Engine-Quellcode](https://dev.epicgames.com/documentation/en-us/unreal-engine/setting-up-dedicated-servers-in-unreal-engine), Godot nicht.
+
+**Ja, wenn 40 oder mehr Spieler auf einer Karte Pflicht werden.** Dann spricht mehr für Unreal:
+
+- Ein Ratgeber hält Godots eingebauten Abgleich für [2 bis 16 Spieler geeignet und ab 32 für problematisch](https://www.strayspark.studio/blog/godot-4-multiplayer-networking-authoritative-server). Messwerte nennt er nicht.
+- In einem [Test eines Spielestudios](https://forum.godotengine.org/t/our-experience-building-an-mmo-tech-demo-with-godot-4-4-1-net-c/134348) brach ein kleiner Godot-Server bei 80 bis 100 Spielern zusammen.
+- Unreal hielt auf ähnlich kleiner Hardware [100 Spieler, aber nur mit 15 bis 20 Bildern pro Sekunde auf dem Server](https://bormor.dev/posts/iris-one-hundred-players/), ohne Gegner und Kampf. Auch dort wäre das viel eigene Arbeit.
+
+Der 40-Spieler-Raid aus der ursprünglichen Idee wäre mit Godot also ein eigenes Risiko für später.
 
 ## 3D-Modelle und Animationen
 
@@ -121,6 +166,8 @@ Zu beachten:
 ## Erster Test nach der Entscheidung
 
 Ein Raum, eine Waffe und 100 gleichzeitig aktive Gegner als Windows-Version. Bestanden ist er, wenn auf dem Windows-PC in 1080p dauerhaft mindestens 60 Bilder pro Sekunde laufen und sich das Schießen für den User gut anfühlt. Fällt er durch, wechseln wir zu Unreal, bevor Inhalte entstehen.
+
+Danach folgt der Mehrspielertest: Fremde treten automatisch bei, der Gastgeber steigt mitten im Kampf aus, und die Verbindung zu Epic wird getrennt. In jedem Fall muss das Spiel allein weiterlaufen. Dafür ist ein Epic-Entwicklerkonto nötig, das der User freigeben muss.
 
 Dafür nötig: Freigabe für Godot 4.8 samt Exportvorlagen auf einem Linux-Rechner und für das Starten der Testversion auf dem Windows-PC.
 
