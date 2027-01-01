@@ -25,6 +25,8 @@ struct FOutpostEnemyState
 	/** Goes up whenever a returning enemy completes its reset/heal so clients restore parts and predicted health. */
 	UPROPERTY() uint8 HealRevision = 0;
 	UPROPERTY() uint8 DefIndex = 0;
+	/** Replicated visual morph/dye variant index (e.g. Runner02: 0=Chalk, 1=Reed, 2=Flint) — identical on all clients! */
+	UPROPERTY() uint8 VisualVariantIndex = 0;
 	UPROPERTY() bool bDead = true;
 	/** True once a fallen body has been dismembered (cannot be revived by a Shepherd). */
 	UPROPERTY() bool bDismembered = false;
@@ -151,6 +153,10 @@ public:
 	uint8 GetGeneration() const { return State.Generation; }
 	uint16 GetBrokenPartsMask() const { return State.BrokenParts; }
 	bool IsUsingRealModel() const { return bUsingRealModel; }
+	uint8 GetVisualVariantIndex() const { return State.VisualVariantIndex; }
+	const FOutpostEnemyMorphVariantDef* GetActiveMorphVariant() const { return Def().Model.FindMorphVariant(State.VisualVariantIndex); }
+	/** Test helper: forces a specific replicated visual variant (0=Chalk, 1=Reed, 2=Flint) without changing stats or hit zones. */
+	void SetVisualVariantForTest(uint8 InVariantIndex);
 	USkeletalMeshComponent* GetRealMesh() const { return RealMesh.Get(); }
 	UOutpostEnemyAnimInstance* GetEnemyAnimInstance() const;
 	/** C9: Resolves the data-driven attack clip (Spit whenever Model.AnimSpit is set, else AttackLunge). */
@@ -210,6 +216,7 @@ private:
 	void ResetParts();
 	void ConfigureVisualSilhouette();
 	void ConfigureRealModelOrFallback();
+	void ApplyVisualMorphVariant();
 	void SetPlaceholderVisualVisible(bool bVisible);
 	void BindBoneHitZones(bool bAttachToRealMesh);
 	void SyncBrokenPartsOnRealModel(uint16 NewlyBrokenMask, const FVector& Direction);

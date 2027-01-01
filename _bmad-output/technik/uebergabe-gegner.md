@@ -1,3 +1,21 @@
+# Basis `origin/jam/spiel` (`28441c8`) & Läufer `SK_Runner02` mit 3 Formzielen (`origin/jam/gegner-3d` `98ad0af`)
+
+**Status:** **Geschrieben, nicht kompiliert** (kein Bau-PC in diesem Thread; Bau und Test laufen über den Thread „Bau und Test“). `OutpostQuest.*` und `OutpostCharacter.*` blieben unberührt.
+
+- **Basis übernommen:** `origin/jam/spiel` (`28441c8`, fünfter gemeinsamer Stand) konfliktfrei in `jam/gegner` zusammengeführt. Dabei wurden die Asset-Pfade in `enemies.json` direkt an `game/tools/import_manifest.json` angeglichen (`porter`: `/Game/Enemies/Porter/SK_Porter_02`, `broodmother`: `/Game/Enemies/Broodmother/SK_Mater_LOD0` mit Rückfall auf `SK_Mater`, `shepherd`: `/Game/Enemies/Shepherd/SK_Shepherd02`).
+- **Läufer `SK_Runner02` in drei gemischten Arten (`98ad0af`, `OutpostData.h`, `OutpostEnemy.*`, `OutpostEnemyAnim.*`, `enemies.json`):**
+  - Gleiche 51 Knochen, gleiche 13 Bewegungen (`AS_Runner02_*`), gleiche Grundmaße; `fallbackSkeletalMeshPath` hält `/Game/Enemies/Beetle/Runner/SK_Beetle_Runner` + `M_Beetle` + `AS_Beetle_Runner_*` aktiv, bis Bau `SK_Runner02` in `import_manifest.json` ergänzt (kein Rückfall auf Klötze).
+  - **Drei Varianten in einem Netz (`FOutpostEnemyMorphVariantDef`):**
+    - **Kalk (`Chalk`, Index 0):** kein Morph, visuelle Größe `1,00`, linearer RGB-Multiplikator `1 / 1 / 1`.
+    - **Schilf (`Reed`, Index 1):** Morph Target `Reed = 1,0`, visuelle Größe `0,93`, linearer RGB-Multiplikator `0,49 / 0,79 / 0,63`.
+    - **Feuerstein (`Flint`, Index 2):** Morph Target `Flint = 1,0`, visuelle Größe `1,07`, linearer RGB-Multiplikator `0,68 / 0,78 / 1,36`.
+  - **Gemischt & auf allen Clients gleich:** Der Server vergibt bei `Activate` über `OutpostEnemyAnimRules::SelectMixedVariantIndex` reihum gemischt `0/1/2` und repliziert `FOutpostEnemyState::VisualVariantIndex` an alle Clients (inkl. Spätbeitritt). `ApplyVisualMorphVariant()` setzt `ClearMorphTargets()` + `SetMorphTarget(...)` und färbt `M_Husk_Carapace`, `M_Husk_Ivory` und `M_Husk_Lining` per `UMaterialInstanceDynamic` (`Dye` / `Tint`).
+  - **Identische Trefferzonen & Kampfwerte für alle drei Arten:** Leben, Tempo, Schaden, Bewegungskapsel und `PartHealth` bleiben unverändert; die an `RealMesh` gebundenen `BoneHitZones` werden mit `1 / VariantScale` gegenskaliert, sodass alle drei Arten identische Trefferzonen-Größen in Weltkoordinaten behalten.
+  - **4 LOD-Stufen:** `lod1DistanceCm: 2500` (25 m), `lod2DistanceCm: 4000` (40 m), `lod3DistanceCm: 8000` (80 m).
+- **Tests:** `Outpost.Model.FallbackWhenAssetsMissing` in `OutpostEnemyModelTests.cpp` prüft alle 3 Varianten (`Chalk 1,0`, `Reed 0,93`, `Flint 1,07`), gemischte Vergabe über 3 Läufer, identische Kampfwerte/Kapseln/Trefferzonen-Größen sowie LOD1/2/3 (25 / 40 / 80 m) und die abgeglichenen `import_manifest.json`-Pfade.
+
+---
+
 # Schütze `SK_Shooter02` & Hirte `SK_Shepherd02` (`origin/jam/gegner-3d` `c361d768`) + Porter `SK_Porter_02` (`f67c998`)
 
 **Status:** **Geschrieben, nicht kompiliert** (kein Bau-PC in diesem Thread; Bau und Test laufen über den Thread „Bau und Test“). `OutpostQuest.*` und `OutpostCharacter.*` blieben unberührt.

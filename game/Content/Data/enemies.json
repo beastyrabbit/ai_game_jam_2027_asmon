@@ -43,8 +43,8 @@
 			"flankWeight": 0.7,
 			"dismemberDamage": 45,
 			"model": {
-				"skeletalMeshPath": "/Game/Enemies/Beetle/Runner/SK_Beetle_Runner.SK_Beetle_Runner",
-				"materialPath": "/Game/Enemies/Beetle/Shared/M_Beetle.M_Beetle",
+				"skeletalMeshPath": "/Game/Enemies/Runner/SK_Runner02.SK_Runner02",
+				"materialPath": "",
 				"meshScale": 1.0,
 				"meshOffsetZ": -60.0,
 				"meshYawOffset": 0.0,
@@ -364,6 +364,184 @@
 						"footSoleHeightCm": 13.0,
 						"gaitPhaseOffset": 0.5
 					}
+				],
+				"fallbackSkeletalMeshPath": "/Game/Enemies/Beetle/Runner/SK_Beetle_Runner.SK_Beetle_Runner",
+				"fallbackMaterialPath": "/Game/Enemies/Beetle/Shared/M_Beetle.M_Beetle",
+				"lod1DistanceCm": 2500.0,
+				"lod2DistanceCm": 4000.0,
+				"lod3DistanceCm": 8000.0,
+				"dyeParameterName": "Dye",
+				"dyeMaterialSlots": [
+					"M_Husk_Carapace",
+					"M_Husk_Ivory",
+					"M_Husk_Lining"
+				],
+				"morphVariants": [
+					{
+						"variantId": "Chalk",
+						"morphTargetName": "",
+						"morphWeight": 0.0,
+						"visualScale": 1.0,
+						"dyeColor": [
+							1.0,
+							1.0,
+							1.0
+						]
+					},
+					{
+						"variantId": "Reed",
+						"morphTargetName": "Reed",
+						"morphWeight": 1.0,
+						"visualScale": 0.93,
+						"dyeColor": [
+							0.49,
+							0.79,
+							0.63
+						]
+					},
+					{
+						"variantId": "Flint",
+						"morphTargetName": "Flint",
+						"morphWeight": 1.0,
+						"visualScale": 1.07,
+						"dyeColor": [
+							0.68,
+							0.78,
+							1.36
+						]
+					}
+				],
+				"namedClips": [
+					{
+						"clipId": "Idle",
+						"assetPath": "/Game/Enemies/Runner/Animations/AS_Runner02_Idle.AS_Runner02_Idle",
+						"lastFrame": 144,
+						"cueFrame": -1,
+						"fps": 30.0,
+						"loop": true,
+						"hanging": false,
+						"speedCmS": 0.0
+					},
+					{
+						"clipId": "Walk",
+						"assetPath": "/Game/Enemies/Runner/Animations/AS_Runner02_Walk.AS_Runner02_Walk",
+						"lastFrame": 28,
+						"cueFrame": -1,
+						"fps": 30.0,
+						"loop": true,
+						"hanging": false,
+						"speedCmS": 107.0
+					},
+					{
+						"clipId": "Run",
+						"assetPath": "/Game/Enemies/Runner/Animations/AS_Runner02_Run.AS_Runner02_Run",
+						"lastFrame": 14,
+						"cueFrame": -1,
+						"fps": 30.0,
+						"loop": true,
+						"hanging": false,
+						"speedCmS": 492.0
+					},
+					{
+						"clipId": "ChargeWarn",
+						"assetPath": "/Game/Enemies/Runner/Animations/AS_Runner02_ChargeWarn.AS_Runner02_ChargeWarn",
+						"lastFrame": 24,
+						"cueFrame": -1,
+						"fps": 30.0,
+						"loop": false,
+						"hanging": false,
+						"speedCmS": 0.0
+					},
+					{
+						"clipId": "ChargeRun",
+						"assetPath": "/Game/Enemies/Runner/Animations/AS_Runner02_ChargeRun.AS_Runner02_ChargeRun",
+						"lastFrame": 12,
+						"cueFrame": -1,
+						"fps": 30.0,
+						"loop": true,
+						"hanging": false,
+						"speedCmS": 656.0
+					},
+					{
+						"clipId": "AttackLunge",
+						"assetPath": "/Game/Enemies/Runner/Animations/AS_Runner02_AttackLunge.AS_Runner02_AttackLunge",
+						"lastFrame": 26,
+						"cueFrame": 12,
+						"fps": 30.0,
+						"loop": false,
+						"hanging": false,
+						"speedCmS": 0.0
+					},
+					{
+						"clipId": "HitFront",
+						"assetPath": "/Game/Enemies/Runner/Animations/AS_Runner02_HitFront.AS_Runner02_HitFront",
+						"lastFrame": 12,
+						"cueFrame": -1,
+						"fps": 30.0,
+						"loop": false,
+						"hanging": false,
+						"speedCmS": 0.0
+					},
+					{
+						"clipId": "HitLeft",
+						"assetPath": "/Game/Enemies/Runner/Animations/AS_Runner02_HitLeft.AS_Runner02_HitLeft",
+						"lastFrame": 12,
+						"cueFrame": -1,
+						"fps": 30.0,
+						"loop": false,
+						"hanging": false,
+						"speedCmS": 0.0
+					},
+					{
+						"clipId": "HitRight",
+						"assetPath": "/Game/Enemies/Runner/Animations/AS_Runner02_HitRight.AS_Runner02_HitRight",
+						"lastFrame": 12,
+						"cueFrame": -1,
+						"fps": 30.0,
+						"loop": false,
+						"hanging": false,
+						"speedCmS": 0.0
+					},
+					{
+						"clipId": "Stagger",
+						"assetPath": "/Game/Enemies/Runner/Animations/AS_Runner02_Stagger.AS_Runner02_Stagger",
+						"lastFrame": 30,
+						"cueFrame": -1,
+						"fps": 30.0,
+						"loop": false,
+						"hanging": false,
+						"speedCmS": 0.0
+					},
+					{
+						"clipId": "Death",
+						"assetPath": "/Game/Enemies/Runner/Animations/AS_Runner02_Death.AS_Runner02_Death",
+						"lastFrame": 45,
+						"cueFrame": -1,
+						"fps": 30.0,
+						"loop": false,
+						"hanging": false,
+						"speedCmS": 0.0
+					},
+					{
+						"clipId": "Snap",
+						"assetPath": "/Game/Enemies/Runner/Animations/AS_Runner02_Snap.AS_Runner02_Snap",
+						"lastFrame": 26,
+						"cueFrame": -1,
+						"fps": 30.0,
+						"loop": false,
+						"hanging": false,
+						"speedCmS": 0.0
+					},
+					{
+						"clipId": "Blink",
+						"assetPath": "/Game/Enemies/Runner/Animations/AS_Runner02_Blink.AS_Runner02_Blink",
+						"lastFrame": 9,
+						"cueFrame": -1,
+						"fps": 30.0,
+						"loop": false,
+						"hanging": false,
+						"speedCmS": 0.0
+					}
 				]
 			}
 		},
@@ -410,8 +588,8 @@
 			"flankWeight": 0.4,
 			"dismemberDamage": 90,
 			"model": {
-				"skeletalMeshPath": "/Game/Enemies/Beetle/Runner/SK_Beetle_Runner.SK_Beetle_Runner",
-				"materialPath": "/Game/Enemies/Beetle/Shared/M_Beetle.M_Beetle",
+				"skeletalMeshPath": "/Game/Enemies/Runner/SK_Runner02.SK_Runner02",
+				"materialPath": "",
 				"meshScale": 1.35,
 				"meshOffsetZ": -87.0,
 				"meshYawOffset": 0.0,
@@ -730,6 +908,184 @@
 						"breakablePart": 12,
 						"footSoleHeightCm": 13.0,
 						"gaitPhaseOffset": 0.5
+					}
+				],
+				"fallbackSkeletalMeshPath": "/Game/Enemies/Beetle/Runner/SK_Beetle_Runner.SK_Beetle_Runner",
+				"fallbackMaterialPath": "/Game/Enemies/Beetle/Shared/M_Beetle.M_Beetle",
+				"lod1DistanceCm": 2500.0,
+				"lod2DistanceCm": 4000.0,
+				"lod3DistanceCm": 8000.0,
+				"dyeParameterName": "Dye",
+				"dyeMaterialSlots": [
+					"M_Husk_Carapace",
+					"M_Husk_Ivory",
+					"M_Husk_Lining"
+				],
+				"morphVariants": [
+					{
+						"variantId": "Chalk",
+						"morphTargetName": "",
+						"morphWeight": 0.0,
+						"visualScale": 1.0,
+						"dyeColor": [
+							1.0,
+							1.0,
+							1.0
+						]
+					},
+					{
+						"variantId": "Reed",
+						"morphTargetName": "Reed",
+						"morphWeight": 1.0,
+						"visualScale": 0.93,
+						"dyeColor": [
+							0.49,
+							0.79,
+							0.63
+						]
+					},
+					{
+						"variantId": "Flint",
+						"morphTargetName": "Flint",
+						"morphWeight": 1.0,
+						"visualScale": 1.07,
+						"dyeColor": [
+							0.68,
+							0.78,
+							1.36
+						]
+					}
+				],
+				"namedClips": [
+					{
+						"clipId": "Idle",
+						"assetPath": "/Game/Enemies/Runner/Animations/AS_Runner02_Idle.AS_Runner02_Idle",
+						"lastFrame": 144,
+						"cueFrame": -1,
+						"fps": 30.0,
+						"loop": true,
+						"hanging": false,
+						"speedCmS": 0.0
+					},
+					{
+						"clipId": "Walk",
+						"assetPath": "/Game/Enemies/Runner/Animations/AS_Runner02_Walk.AS_Runner02_Walk",
+						"lastFrame": 28,
+						"cueFrame": -1,
+						"fps": 30.0,
+						"loop": true,
+						"hanging": false,
+						"speedCmS": 107.0
+					},
+					{
+						"clipId": "Run",
+						"assetPath": "/Game/Enemies/Runner/Animations/AS_Runner02_Run.AS_Runner02_Run",
+						"lastFrame": 14,
+						"cueFrame": -1,
+						"fps": 30.0,
+						"loop": true,
+						"hanging": false,
+						"speedCmS": 492.0
+					},
+					{
+						"clipId": "ChargeWarn",
+						"assetPath": "/Game/Enemies/Runner/Animations/AS_Runner02_ChargeWarn.AS_Runner02_ChargeWarn",
+						"lastFrame": 24,
+						"cueFrame": -1,
+						"fps": 30.0,
+						"loop": false,
+						"hanging": false,
+						"speedCmS": 0.0
+					},
+					{
+						"clipId": "ChargeRun",
+						"assetPath": "/Game/Enemies/Runner/Animations/AS_Runner02_ChargeRun.AS_Runner02_ChargeRun",
+						"lastFrame": 12,
+						"cueFrame": -1,
+						"fps": 30.0,
+						"loop": true,
+						"hanging": false,
+						"speedCmS": 656.0
+					},
+					{
+						"clipId": "AttackLunge",
+						"assetPath": "/Game/Enemies/Runner/Animations/AS_Runner02_AttackLunge.AS_Runner02_AttackLunge",
+						"lastFrame": 26,
+						"cueFrame": 12,
+						"fps": 30.0,
+						"loop": false,
+						"hanging": false,
+						"speedCmS": 0.0
+					},
+					{
+						"clipId": "HitFront",
+						"assetPath": "/Game/Enemies/Runner/Animations/AS_Runner02_HitFront.AS_Runner02_HitFront",
+						"lastFrame": 12,
+						"cueFrame": -1,
+						"fps": 30.0,
+						"loop": false,
+						"hanging": false,
+						"speedCmS": 0.0
+					},
+					{
+						"clipId": "HitLeft",
+						"assetPath": "/Game/Enemies/Runner/Animations/AS_Runner02_HitLeft.AS_Runner02_HitLeft",
+						"lastFrame": 12,
+						"cueFrame": -1,
+						"fps": 30.0,
+						"loop": false,
+						"hanging": false,
+						"speedCmS": 0.0
+					},
+					{
+						"clipId": "HitRight",
+						"assetPath": "/Game/Enemies/Runner/Animations/AS_Runner02_HitRight.AS_Runner02_HitRight",
+						"lastFrame": 12,
+						"cueFrame": -1,
+						"fps": 30.0,
+						"loop": false,
+						"hanging": false,
+						"speedCmS": 0.0
+					},
+					{
+						"clipId": "Stagger",
+						"assetPath": "/Game/Enemies/Runner/Animations/AS_Runner02_Stagger.AS_Runner02_Stagger",
+						"lastFrame": 30,
+						"cueFrame": -1,
+						"fps": 30.0,
+						"loop": false,
+						"hanging": false,
+						"speedCmS": 0.0
+					},
+					{
+						"clipId": "Death",
+						"assetPath": "/Game/Enemies/Runner/Animations/AS_Runner02_Death.AS_Runner02_Death",
+						"lastFrame": 45,
+						"cueFrame": -1,
+						"fps": 30.0,
+						"loop": false,
+						"hanging": false,
+						"speedCmS": 0.0
+					},
+					{
+						"clipId": "Snap",
+						"assetPath": "/Game/Enemies/Runner/Animations/AS_Runner02_Snap.AS_Runner02_Snap",
+						"lastFrame": 26,
+						"cueFrame": -1,
+						"fps": 30.0,
+						"loop": false,
+						"hanging": false,
+						"speedCmS": 0.0
+					},
+					{
+						"clipId": "Blink",
+						"assetPath": "/Game/Enemies/Runner/Animations/AS_Runner02_Blink.AS_Runner02_Blink",
+						"lastFrame": 9,
+						"cueFrame": -1,
+						"fps": 30.0,
+						"loop": false,
+						"hanging": false,
+						"speedCmS": 0.0
 					}
 				]
 			}
@@ -2518,26 +2874,26 @@
 			"flankWeight": 0.0,
 			"dismemberDamage": 9999,
 			"model": {
-				"skeletalMeshPath": "/Game/Enemies/Beetle/Porter/SK_Porter_02.SK_Porter_02",
+				"skeletalMeshPath": "/Game/Enemies/Porter/SK_Porter_02.SK_Porter_02",
 				"materialPath": "",
 				"meshScale": 1.0,
 				"meshOffsetZ": -114.0,
 				"meshYawOffset": 0.0,
-				"animIdle": "/Game/Enemies/Beetle/Porter/Animations/AS_Porter_02_Idle.AS_Porter_02_Idle",
-				"animWalk": "/Game/Enemies/Beetle/Porter/Animations/AS_Porter_02_Walk.AS_Porter_02_Walk",
-				"animRun": "/Game/Enemies/Beetle/Porter/Animations/AS_Porter_02_Run.AS_Porter_02_Run",
-				"animChargeWarn": "/Game/Enemies/Beetle/Porter/Animations/AS_Porter_02_ChargeWarn.AS_Porter_02_ChargeWarn",
-				"animChargeRun": "/Game/Enemies/Beetle/Porter/Animations/AS_Porter_02_ChargeRun.AS_Porter_02_ChargeRun",
+				"animIdle": "/Game/Enemies/Porter/Animations/AS_Porter_02_Idle.AS_Porter_02_Idle",
+				"animWalk": "/Game/Enemies/Porter/Animations/AS_Porter_02_Walk.AS_Porter_02_Walk",
+				"animRun": "/Game/Enemies/Porter/Animations/AS_Porter_02_Run.AS_Porter_02_Run",
+				"animChargeWarn": "/Game/Enemies/Porter/Animations/AS_Porter_02_ChargeWarn.AS_Porter_02_ChargeWarn",
+				"animChargeRun": "/Game/Enemies/Porter/Animations/AS_Porter_02_ChargeRun.AS_Porter_02_ChargeRun",
 				"animAttackLunge": "",
 				"animSpit": "",
-				"animRamStuck": "/Game/Enemies/Beetle/Porter/Animations/AS_Porter_02_RamStuck.AS_Porter_02_RamStuck",
-				"animHitFront": "/Game/Enemies/Beetle/Porter/Animations/AS_Porter_02_HitFront.AS_Porter_02_HitFront",
-				"animHitLeft": "/Game/Enemies/Beetle/Porter/Animations/AS_Porter_02_HitLeft.AS_Porter_02_HitLeft",
-				"animHitRight": "/Game/Enemies/Beetle/Porter/Animations/AS_Porter_02_HitRight.AS_Porter_02_HitRight",
-				"animStagger": "/Game/Enemies/Beetle/Porter/Animations/AS_Porter_02_Stagger.AS_Porter_02_Stagger",
-				"animDeath": "/Game/Enemies/Beetle/Porter/Animations/AS_Porter_02_Death.AS_Porter_02_Death",
-				"animSnap": "/Game/Enemies/Beetle/Porter/Animations/AS_Porter_02_Snap.AS_Porter_02_Snap",
-				"animBlink": "/Game/Enemies/Beetle/Porter/Animations/AS_Porter_02_Blink.AS_Porter_02_Blink",
+				"animRamStuck": "/Game/Enemies/Porter/Animations/AS_Porter_02_RamStuck.AS_Porter_02_RamStuck",
+				"animHitFront": "/Game/Enemies/Porter/Animations/AS_Porter_02_HitFront.AS_Porter_02_HitFront",
+				"animHitLeft": "/Game/Enemies/Porter/Animations/AS_Porter_02_HitLeft.AS_Porter_02_HitLeft",
+				"animHitRight": "/Game/Enemies/Porter/Animations/AS_Porter_02_HitRight.AS_Porter_02_HitRight",
+				"animStagger": "/Game/Enemies/Porter/Animations/AS_Porter_02_Stagger.AS_Porter_02_Stagger",
+				"animDeath": "/Game/Enemies/Porter/Animations/AS_Porter_02_Death.AS_Porter_02_Death",
+				"animSnap": "/Game/Enemies/Porter/Animations/AS_Porter_02_Snap.AS_Porter_02_Snap",
+				"animBlink": "/Game/Enemies/Porter/Animations/AS_Porter_02_Blink.AS_Porter_02_Blink",
 				"walkRefSpeedCmS": 68.57,
 				"runRefSpeedCmS": 314.62,
 				"chargeRefSpeedCmS": 420.0,
@@ -2618,7 +2974,7 @@
 						"weakspot": false,
 						"breakable": true,
 						"partHealth": 140.0,
-						"detachedMeshPath": "/Game/Enemies/Beetle/Porter/Parts/SM_Porter_02_vane_l.SM_Porter_02_vane_l",
+						"detachedMeshPath": "/Game/Enemies/Porter/Parts/SM_Porter_02_vane_l.SM_Porter_02_vane_l",
 						"slowsOnBreak": false
 					},
 					{
@@ -2639,7 +2995,7 @@
 						"weakspot": false,
 						"breakable": true,
 						"partHealth": 140.0,
-						"detachedMeshPath": "/Game/Enemies/Beetle/Porter/Parts/SM_Porter_02_vane_r.SM_Porter_02_vane_r",
+						"detachedMeshPath": "/Game/Enemies/Porter/Parts/SM_Porter_02_vane_r.SM_Porter_02_vane_r",
 						"slowsOnBreak": false
 					},
 					{
@@ -2681,7 +3037,7 @@
 						"weakspot": false,
 						"breakable": true,
 						"partHealth": 180.0,
-						"detachedMeshPath": "/Game/Enemies/Beetle/Porter/Parts/SM_Porter_02_front_leg_l.SM_Porter_02_front_leg_l",
+						"detachedMeshPath": "/Game/Enemies/Porter/Parts/SM_Porter_02_front_leg_l.SM_Porter_02_front_leg_l",
 						"slowsOnBreak": true
 					},
 					{
@@ -2702,7 +3058,7 @@
 						"weakspot": false,
 						"breakable": true,
 						"partHealth": 180.0,
-						"detachedMeshPath": "/Game/Enemies/Beetle/Porter/Parts/SM_Porter_02_front_leg_r.SM_Porter_02_front_leg_r",
+						"detachedMeshPath": "/Game/Enemies/Porter/Parts/SM_Porter_02_front_leg_r.SM_Porter_02_front_leg_r",
 						"slowsOnBreak": true
 					},
 					{
@@ -2723,7 +3079,7 @@
 						"weakspot": false,
 						"breakable": true,
 						"partHealth": 180.0,
-						"detachedMeshPath": "/Game/Enemies/Beetle/Porter/Parts/SM_Porter_02_mid_leg_l.SM_Porter_02_mid_leg_l",
+						"detachedMeshPath": "/Game/Enemies/Porter/Parts/SM_Porter_02_mid_leg_l.SM_Porter_02_mid_leg_l",
 						"slowsOnBreak": true
 					},
 					{
@@ -2744,7 +3100,7 @@
 						"weakspot": false,
 						"breakable": true,
 						"partHealth": 180.0,
-						"detachedMeshPath": "/Game/Enemies/Beetle/Porter/Parts/SM_Porter_02_mid_leg_r.SM_Porter_02_mid_leg_r",
+						"detachedMeshPath": "/Game/Enemies/Porter/Parts/SM_Porter_02_mid_leg_r.SM_Porter_02_mid_leg_r",
 						"slowsOnBreak": true
 					},
 					{
@@ -2765,7 +3121,7 @@
 						"weakspot": false,
 						"breakable": true,
 						"partHealth": 180.0,
-						"detachedMeshPath": "/Game/Enemies/Beetle/Porter/Parts/SM_Porter_02_rear_leg_l.SM_Porter_02_rear_leg_l",
+						"detachedMeshPath": "/Game/Enemies/Porter/Parts/SM_Porter_02_rear_leg_l.SM_Porter_02_rear_leg_l",
 						"slowsOnBreak": true
 					},
 					{
@@ -2786,7 +3142,7 @@
 						"weakspot": false,
 						"breakable": true,
 						"partHealth": 180.0,
-						"detachedMeshPath": "/Game/Enemies/Beetle/Porter/Parts/SM_Porter_02_rear_leg_r.SM_Porter_02_rear_leg_r",
+						"detachedMeshPath": "/Game/Enemies/Porter/Parts/SM_Porter_02_rear_leg_r.SM_Porter_02_rear_leg_r",
 						"slowsOnBreak": true
 					},
 					{
@@ -2885,7 +3241,7 @@
 				"namedClips": [
 					{
 						"clipId": "Idle",
-						"assetPath": "/Game/Enemies/Beetle/Porter/Animations/AS_Porter_02_Idle.AS_Porter_02_Idle",
+						"assetPath": "/Game/Enemies/Porter/Animations/AS_Porter_02_Idle.AS_Porter_02_Idle",
 						"lastFrame": 144,
 						"cueFrame": -1,
 						"fps": 30.0,
@@ -2895,7 +3251,7 @@
 					},
 					{
 						"clipId": "Walk",
-						"assetPath": "/Game/Enemies/Beetle/Porter/Animations/AS_Porter_02_Walk.AS_Porter_02_Walk",
+						"assetPath": "/Game/Enemies/Porter/Animations/AS_Porter_02_Walk.AS_Porter_02_Walk",
 						"lastFrame": 28,
 						"cueFrame": -1,
 						"fps": 30.0,
@@ -2905,7 +3261,7 @@
 					},
 					{
 						"clipId": "Run",
-						"assetPath": "/Game/Enemies/Beetle/Porter/Animations/AS_Porter_02_Run.AS_Porter_02_Run",
+						"assetPath": "/Game/Enemies/Porter/Animations/AS_Porter_02_Run.AS_Porter_02_Run",
 						"lastFrame": 14,
 						"cueFrame": -1,
 						"fps": 30.0,
@@ -2915,7 +3271,7 @@
 					},
 					{
 						"clipId": "ChargeWarn",
-						"assetPath": "/Game/Enemies/Beetle/Porter/Animations/AS_Porter_02_ChargeWarn.AS_Porter_02_ChargeWarn",
+						"assetPath": "/Game/Enemies/Porter/Animations/AS_Porter_02_ChargeWarn.AS_Porter_02_ChargeWarn",
 						"lastFrame": 24,
 						"cueFrame": -1,
 						"fps": 30.0,
@@ -2925,7 +3281,7 @@
 					},
 					{
 						"clipId": "ChargeRun",
-						"assetPath": "/Game/Enemies/Beetle/Porter/Animations/AS_Porter_02_ChargeRun.AS_Porter_02_ChargeRun",
+						"assetPath": "/Game/Enemies/Porter/Animations/AS_Porter_02_ChargeRun.AS_Porter_02_ChargeRun",
 						"lastFrame": 12,
 						"cueFrame": -1,
 						"fps": 30.0,
@@ -2935,7 +3291,7 @@
 					},
 					{
 						"clipId": "RamStuck",
-						"assetPath": "/Game/Enemies/Beetle/Porter/Animations/AS_Porter_02_RamStuck.AS_Porter_02_RamStuck",
+						"assetPath": "/Game/Enemies/Porter/Animations/AS_Porter_02_RamStuck.AS_Porter_02_RamStuck",
 						"lastFrame": 54,
 						"cueFrame": -1,
 						"fps": 30.0,
@@ -2945,7 +3301,7 @@
 					},
 					{
 						"clipId": "HitFront",
-						"assetPath": "/Game/Enemies/Beetle/Porter/Animations/AS_Porter_02_HitFront.AS_Porter_02_HitFront",
+						"assetPath": "/Game/Enemies/Porter/Animations/AS_Porter_02_HitFront.AS_Porter_02_HitFront",
 						"lastFrame": 12,
 						"cueFrame": -1,
 						"fps": 30.0,
@@ -2955,7 +3311,7 @@
 					},
 					{
 						"clipId": "HitLeft",
-						"assetPath": "/Game/Enemies/Beetle/Porter/Animations/AS_Porter_02_HitLeft.AS_Porter_02_HitLeft",
+						"assetPath": "/Game/Enemies/Porter/Animations/AS_Porter_02_HitLeft.AS_Porter_02_HitLeft",
 						"lastFrame": 12,
 						"cueFrame": -1,
 						"fps": 30.0,
@@ -2965,7 +3321,7 @@
 					},
 					{
 						"clipId": "HitRight",
-						"assetPath": "/Game/Enemies/Beetle/Porter/Animations/AS_Porter_02_HitRight.AS_Porter_02_HitRight",
+						"assetPath": "/Game/Enemies/Porter/Animations/AS_Porter_02_HitRight.AS_Porter_02_HitRight",
 						"lastFrame": 12,
 						"cueFrame": -1,
 						"fps": 30.0,
@@ -2975,7 +3331,7 @@
 					},
 					{
 						"clipId": "Stagger",
-						"assetPath": "/Game/Enemies/Beetle/Porter/Animations/AS_Porter_02_Stagger.AS_Porter_02_Stagger",
+						"assetPath": "/Game/Enemies/Porter/Animations/AS_Porter_02_Stagger.AS_Porter_02_Stagger",
 						"lastFrame": 30,
 						"cueFrame": -1,
 						"fps": 30.0,
@@ -2985,7 +3341,7 @@
 					},
 					{
 						"clipId": "Death",
-						"assetPath": "/Game/Enemies/Beetle/Porter/Animations/AS_Porter_02_Death.AS_Porter_02_Death",
+						"assetPath": "/Game/Enemies/Porter/Animations/AS_Porter_02_Death.AS_Porter_02_Death",
 						"lastFrame": 45,
 						"cueFrame": -1,
 						"fps": 30.0,
@@ -2995,7 +3351,7 @@
 					},
 					{
 						"clipId": "Blink",
-						"assetPath": "/Game/Enemies/Beetle/Porter/Animations/AS_Porter_02_Blink.AS_Porter_02_Blink",
+						"assetPath": "/Game/Enemies/Porter/Animations/AS_Porter_02_Blink.AS_Porter_02_Blink",
 						"lastFrame": 9,
 						"cueFrame": -1,
 						"fps": 30.0,
@@ -3005,7 +3361,7 @@
 					},
 					{
 						"clipId": "Snap",
-						"assetPath": "/Game/Enemies/Beetle/Porter/Animations/AS_Porter_02_Snap.AS_Porter_02_Snap",
+						"assetPath": "/Game/Enemies/Porter/Animations/AS_Porter_02_Snap.AS_Porter_02_Snap",
 						"lastFrame": 26,
 						"cueFrame": -1,
 						"fps": 30.0,
@@ -3018,7 +3374,8 @@
 					-219.0,
 					0.0,
 					168.0
-				]
+				],
+				"fallbackSkeletalMeshPath": "/Game/Enemies/Porter/SK_Porter_02.SK_Porter_02"
 			}
 		},
 		{
@@ -3070,25 +3427,25 @@
 			"flankWeight": 0.0,
 			"dismemberDamage": 9999,
 			"model": {
-				"skeletalMeshPath": "/Game/Enemies/BroodMother/SK_Mater.SK_Mater",
+				"skeletalMeshPath": "/Game/Enemies/Broodmother/SK_Mater_LOD0.SK_Mater_LOD0",
 				"materialPath": "",
 				"useWorldMatrixPlacement": true,
 				"meshScale": 1.0,
 				"meshOffsetZ": 0.0,
 				"meshYawOffset": 0.0,
-				"animIdle": "/Game/Enemies/BroodMother/Animations/AS_Mater_Idle.AS_Mater_Idle",
-				"animWalk": "/Game/Enemies/BroodMother/Animations/AS_Mater_Pursue.AS_Mater_Pursue",
-				"animRun": "/Game/Enemies/BroodMother/Animations/AS_Mater_Charge.AS_Mater_Charge",
-				"animChargeWarn": "/Game/Enemies/BroodMother/Animations/AS_Mater_Scream.AS_Mater_Scream",
-				"animChargeRun": "/Game/Enemies/BroodMother/Animations/AS_Mater_Charge.AS_Mater_Charge",
-				"animAttackLunge": "/Game/Enemies/BroodMother/Animations/AS_Mater_Slash.AS_Mater_Slash",
-				"animSpit": "/Game/Enemies/BroodMother/Animations/AS_Mater_Spit.AS_Mater_Spit",
-				"animRamStuck": "/Game/Enemies/BroodMother/Animations/AS_Mater_Pinned.AS_Mater_Pinned",
-				"animHitFront": "/Game/Enemies/BroodMother/Animations/AS_Mater_Hit.AS_Mater_Hit",
-				"animHitLeft": "/Game/Enemies/BroodMother/Animations/AS_Mater_Hit.AS_Mater_Hit",
-				"animHitRight": "/Game/Enemies/BroodMother/Animations/AS_Mater_Hit.AS_Mater_Hit",
-				"animStagger": "/Game/Enemies/BroodMother/Animations/AS_Mater_Pinned.AS_Mater_Pinned",
-				"animDeath": "/Game/Enemies/BroodMother/Animations/AS_Mater_Death.AS_Mater_Death",
+				"animIdle": "/Game/Enemies/Broodmother/Animations/AS_Mater_Idle.AS_Mater_Idle",
+				"animWalk": "/Game/Enemies/Broodmother/Animations/AS_Mater_Pursue.AS_Mater_Pursue",
+				"animRun": "/Game/Enemies/Broodmother/Animations/AS_Mater_Charge.AS_Mater_Charge",
+				"animChargeWarn": "/Game/Enemies/Broodmother/Animations/AS_Mater_Scream.AS_Mater_Scream",
+				"animChargeRun": "/Game/Enemies/Broodmother/Animations/AS_Mater_Charge.AS_Mater_Charge",
+				"animAttackLunge": "/Game/Enemies/Broodmother/Animations/AS_Mater_Slash.AS_Mater_Slash",
+				"animSpit": "/Game/Enemies/Broodmother/Animations/AS_Mater_Spit.AS_Mater_Spit",
+				"animRamStuck": "/Game/Enemies/Broodmother/Animations/AS_Mater_Pinned.AS_Mater_Pinned",
+				"animHitFront": "/Game/Enemies/Broodmother/Animations/AS_Mater_Hit.AS_Mater_Hit",
+				"animHitLeft": "/Game/Enemies/Broodmother/Animations/AS_Mater_Hit.AS_Mater_Hit",
+				"animHitRight": "/Game/Enemies/Broodmother/Animations/AS_Mater_Hit.AS_Mater_Hit",
+				"animStagger": "/Game/Enemies/Broodmother/Animations/AS_Mater_Pinned.AS_Mater_Pinned",
+				"animDeath": "/Game/Enemies/Broodmother/Animations/AS_Mater_Death.AS_Mater_Death",
 				"animSnap": "",
 				"animBlink": "",
 				"walkRefSpeedCmS": 74.0,
@@ -3116,7 +3473,7 @@
 				"namedClips": [
 					{
 						"clipId": "Hang",
-						"assetPath": "/Game/Enemies/BroodMother/Animations/AS_Mater_Hang.AS_Mater_Hang",
+						"assetPath": "/Game/Enemies/Broodmother/Animations/AS_Mater_Hang.AS_Mater_Hang",
 						"lastFrame": 72,
 						"cueFrame": -1,
 						"fps": 30.0,
@@ -3126,7 +3483,7 @@
 					},
 					{
 						"clipId": "Slash",
-						"assetPath": "/Game/Enemies/BroodMother/Animations/AS_Mater_Slash.AS_Mater_Slash",
+						"assetPath": "/Game/Enemies/Broodmother/Animations/AS_Mater_Slash.AS_Mater_Slash",
 						"lastFrame": 57,
 						"cueFrame": 36,
 						"fps": 30.0,
@@ -3136,7 +3493,7 @@
 					},
 					{
 						"clipId": "Arc",
-						"assetPath": "/Game/Enemies/BroodMother/Animations/AS_Mater_Arc.AS_Mater_Arc",
+						"assetPath": "/Game/Enemies/Broodmother/Animations/AS_Mater_Arc.AS_Mater_Arc",
 						"lastFrame": 63,
 						"cueFrame": 38,
 						"fps": 30.0,
@@ -3146,7 +3503,7 @@
 					},
 					{
 						"clipId": "BroodPulse",
-						"assetPath": "/Game/Enemies/BroodMother/Animations/AS_Mater_BroodPulse.AS_Mater_BroodPulse",
+						"assetPath": "/Game/Enemies/Broodmother/Animations/AS_Mater_BroodPulse.AS_Mater_BroodPulse",
 						"lastFrame": 60,
 						"cueFrame": 42,
 						"fps": 30.0,
@@ -3156,7 +3513,7 @@
 					},
 					{
 						"clipId": "Roots",
-						"assetPath": "/Game/Enemies/BroodMother/Animations/AS_Mater_Roots.AS_Mater_Roots",
+						"assetPath": "/Game/Enemies/Broodmother/Animations/AS_Mater_Roots.AS_Mater_Roots",
 						"lastFrame": 60,
 						"cueFrame": 37,
 						"fps": 30.0,
@@ -3166,7 +3523,7 @@
 					},
 					{
 						"clipId": "Drop",
-						"assetPath": "/Game/Enemies/BroodMother/Animations/AS_Mater_Drop.AS_Mater_Drop",
+						"assetPath": "/Game/Enemies/Broodmother/Animations/AS_Mater_Drop.AS_Mater_Drop",
 						"lastFrame": 72,
 						"cueFrame": 58,
 						"fps": 30.0,
@@ -3176,7 +3533,7 @@
 					},
 					{
 						"clipId": "Idle",
-						"assetPath": "/Game/Enemies/BroodMother/Animations/AS_Mater_Idle.AS_Mater_Idle",
+						"assetPath": "/Game/Enemies/Broodmother/Animations/AS_Mater_Idle.AS_Mater_Idle",
 						"lastFrame": 72,
 						"cueFrame": -1,
 						"fps": 30.0,
@@ -3186,7 +3543,7 @@
 					},
 					{
 						"clipId": "Pursue",
-						"assetPath": "/Game/Enemies/BroodMother/Animations/AS_Mater_Pursue.AS_Mater_Pursue",
+						"assetPath": "/Game/Enemies/Broodmother/Animations/AS_Mater_Pursue.AS_Mater_Pursue",
 						"lastFrame": 30,
 						"cueFrame": -1,
 						"fps": 30.0,
@@ -3196,7 +3553,7 @@
 					},
 					{
 						"clipId": "Charge",
-						"assetPath": "/Game/Enemies/BroodMother/Animations/AS_Mater_Charge.AS_Mater_Charge",
+						"assetPath": "/Game/Enemies/Broodmother/Animations/AS_Mater_Charge.AS_Mater_Charge",
 						"lastFrame": 30,
 						"cueFrame": -1,
 						"fps": 30.0,
@@ -3206,7 +3563,7 @@
 					},
 					{
 						"clipId": "Stomp",
-						"assetPath": "/Game/Enemies/BroodMother/Animations/AS_Mater_Stomp.AS_Mater_Stomp",
+						"assetPath": "/Game/Enemies/Broodmother/Animations/AS_Mater_Stomp.AS_Mater_Stomp",
 						"lastFrame": 51,
 						"cueFrame": 34,
 						"fps": 30.0,
@@ -3216,7 +3573,7 @@
 					},
 					{
 						"clipId": "Pinned",
-						"assetPath": "/Game/Enemies/BroodMother/Animations/AS_Mater_Pinned.AS_Mater_Pinned",
+						"assetPath": "/Game/Enemies/Broodmother/Animations/AS_Mater_Pinned.AS_Mater_Pinned",
 						"lastFrame": 57,
 						"cueFrame": 30,
 						"fps": 30.0,
@@ -3226,7 +3583,7 @@
 					},
 					{
 						"clipId": "Spit",
-						"assetPath": "/Game/Enemies/BroodMother/Animations/AS_Mater_Spit.AS_Mater_Spit",
+						"assetPath": "/Game/Enemies/Broodmother/Animations/AS_Mater_Spit.AS_Mater_Spit",
 						"lastFrame": 51,
 						"cueFrame": 33,
 						"fps": 30.0,
@@ -3236,7 +3593,7 @@
 					},
 					{
 						"clipId": "Scream",
-						"assetPath": "/Game/Enemies/BroodMother/Animations/AS_Mater_Scream.AS_Mater_Scream",
+						"assetPath": "/Game/Enemies/Broodmother/Animations/AS_Mater_Scream.AS_Mater_Scream",
 						"lastFrame": 66,
 						"cueFrame": 39,
 						"fps": 30.0,
@@ -3246,7 +3603,7 @@
 					},
 					{
 						"clipId": "Draw",
-						"assetPath": "/Game/Enemies/BroodMother/Animations/AS_Mater_Draw.AS_Mater_Draw",
+						"assetPath": "/Game/Enemies/Broodmother/Animations/AS_Mater_Draw.AS_Mater_Draw",
 						"lastFrame": 60,
 						"cueFrame": 33,
 						"fps": 30.0,
@@ -3256,7 +3613,7 @@
 					},
 					{
 						"clipId": "Guard",
-						"assetPath": "/Game/Enemies/BroodMother/Animations/AS_Mater_Guard.AS_Mater_Guard",
+						"assetPath": "/Game/Enemies/Broodmother/Animations/AS_Mater_Guard.AS_Mater_Guard",
 						"lastFrame": 66,
 						"cueFrame": 40,
 						"fps": 30.0,
@@ -3266,7 +3623,7 @@
 					},
 					{
 						"clipId": "Flood",
-						"assetPath": "/Game/Enemies/BroodMother/Animations/AS_Mater_Flood.AS_Mater_Flood",
+						"assetPath": "/Game/Enemies/Broodmother/Animations/AS_Mater_Flood.AS_Mater_Flood",
 						"lastFrame": 60,
 						"cueFrame": 39,
 						"fps": 30.0,
@@ -3276,7 +3633,7 @@
 					},
 					{
 						"clipId": "LastCall",
-						"assetPath": "/Game/Enemies/BroodMother/Animations/AS_Mater_LastCall.AS_Mater_LastCall",
+						"assetPath": "/Game/Enemies/Broodmother/Animations/AS_Mater_LastCall.AS_Mater_LastCall",
 						"lastFrame": 87,
 						"cueFrame": 63,
 						"fps": 30.0,
@@ -3286,7 +3643,7 @@
 					},
 					{
 						"clipId": "Hit",
-						"assetPath": "/Game/Enemies/BroodMother/Animations/AS_Mater_Hit.AS_Mater_Hit",
+						"assetPath": "/Game/Enemies/Broodmother/Animations/AS_Mater_Hit.AS_Mater_Hit",
 						"lastFrame": 16,
 						"cueFrame": 3,
 						"fps": 30.0,
@@ -3296,7 +3653,7 @@
 					},
 					{
 						"clipId": "Death",
-						"assetPath": "/Game/Enemies/BroodMother/Animations/AS_Mater_Death.AS_Mater_Death",
+						"assetPath": "/Game/Enemies/Broodmother/Animations/AS_Mater_Death.AS_Mater_Death",
 						"lastFrame": 60,
 						"cueFrame": 41,
 						"fps": 30.0,
@@ -3538,7 +3895,8 @@
 						"slowsOnBreak": false
 					}
 				],
-				"footIkLegs": []
+				"footIkLegs": [],
+				"fallbackSkeletalMeshPath": "/Game/Enemies/Broodmother/SK_Mater.SK_Mater"
 			}
 		},
 		{

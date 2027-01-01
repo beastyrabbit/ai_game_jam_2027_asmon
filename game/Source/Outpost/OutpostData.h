@@ -137,6 +137,21 @@ struct FOutpostEnemyNamedClipDef
 	float GetCueSeconds() const { return CueFrame >= 0 && Fps > 0.f ? static_cast<float>(CueFrame) / Fps : -1.f; }
 };
 
+/** Visual morph-target, scale and linear-RGB dye variant inside a shared skeletal mesh (e.g. Runner02 Chalk/Reed/Flint). */
+USTRUCT()
+struct FOutpostEnemyMorphVariantDef
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FString VariantId;
+	UPROPERTY() FString MorphTargetName;
+	UPROPERTY() float MorphWeight = 1.f;
+	/** Visual mesh scale multiplier ONLY; collision capsule, bone hit zones and combat stats stay identical across variants. */
+	UPROPERTY() float VisualScale = 1.f;
+	/** Linear RGB multiplier applied to DyeMaterialSlots (e.g. Carapace, Ivory, Lining). */
+	UPROPERTY() TArray<float> DyeColor;
+};
+
 /** Data-driven real skeletal model, animations, bone hit zones and Foot IK config (falls back to placeholders if absent). */
 USTRUCT()
 struct FOutpostEnemyModelDef
@@ -144,7 +159,10 @@ struct FOutpostEnemyModelDef
 	GENERATED_BODY()
 
 	UPROPERTY() FString SkeletalMeshPath;
+	/** Optional fallback skeletal mesh (e.g. SK_Beetle_Runner while SK_Runner02 is pending import, or SK_Mater vs SK_Mater_LOD0). */
+	UPROPERTY() FString FallbackSkeletalMeshPath;
 	UPROPERTY() FString MaterialPath;
+	UPROPERTY() FString FallbackMaterialPath;
 	/** When true, RealMesh stays at Identity relative to the Actor so authored world matrices (Mater.json) apply strictly ONCE. */
 	UPROPERTY() bool UseWorldMatrixPlacement = false;
 	UPROPERTY() float MeshScale = 1.f;
@@ -188,9 +206,14 @@ struct FOutpostEnemyModelDef
 	UPROPERTY() float CapsuleLightRadiusCm = 115.f;
 	UPROPERTY() float CapsuleLightSourceRadiusCm = 4.f;
 	UPROPERTY() bool CapsuleLightInverseSquared = true;
-	/** Optional distance-driven skeletal LOD switches in cm (e.g. Shepherd02 & Shooter02: LOD1 @ 12 m, LOD2 @ 40 m). */
+	/** Optional distance-driven skeletal LOD switches in cm (e.g. Shepherd02/Shooter02: 12/40 m; Runner02: 25/40/80 m). */
 	UPROPERTY() float Lod1DistanceCm = 0.f;
 	UPROPERTY() float Lod2DistanceCm = 0.f;
+	UPROPERTY() float Lod3DistanceCm = 0.f;
+	/** Optional linear-RGB dye material parameter & slot names for morph variants (Runner02: "Dye" on M_Husk_Carapace/Ivory/Lining). */
+	UPROPERTY() FString DyeParameterName = TEXT("Dye");
+	UPROPERTY() TArray<FString> DyeMaterialSlots;
+	UPROPERTY() TArray<FOutpostEnemyMorphVariantDef> MorphVariants;
 	/** Optional firearm muzzle & single-shot sequence metadata (Shooter02.json: gear bone, muzzle [164.3, -24, 96], shot frame 32, reload 1.8 s). */
 	UPROPERTY() FString MuzzleBone;
 	UPROPERTY() TArray<float> MuzzleBoneOffset;
@@ -214,6 +237,15 @@ struct FOutpostEnemyModelDef
 		{
 			return Entry.ClipId.Equals(Wanted, ESearchCase::IgnoreCase);
 		});
+	}
+
+	const FOutpostEnemyMorphVariantDef* FindMorphVariant(uint8 Index) const
+	{
+		if (MorphVariants.IsEmpty())
+		{
+			return nullptr;
+		}
+		return &MorphVariants[static_cast<int32>(Index) % MorphVariants.Num()];
 	}
 };
 

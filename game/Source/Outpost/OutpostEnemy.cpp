@@ -13,6 +13,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "NavigationPath.h"
 #include "NavigationSystem.h"
@@ -497,9 +498,29 @@ void AOutpostEnemy::ConfigureRealModelOrFallback()
 
 	// A2: Never switch to real model when enemies.json has no valid bone hit zones (would make the enemy invulnerable!).
 	const bool bHasValidZones = OutpostEnemyAnimRules::HasValidBoneHitZones(Model, PartCount);
-	USkeletalMesh* LoadedMesh = (bHasValidZones && !Model.SkeletalMeshPath.IsEmpty() && RealMesh)
-		? OutpostEnemyAnimRules::TryLoadOptionalAsset<USkeletalMesh>(Model.SkeletalMeshPath)
-		: nullptr;
+	FString ResolvedMeshPath;
+	USkeletalMesh* LoadedMesh = nullptr;
+	bool bUsedFallbackMesh = false;
+	if (bHasValidZones && RealMesh)
+	{
+		if (!Model.SkeletalMeshPath.IsEmpty())
+		{
+			LoadedMesh = OutpostEnemyAnimRules::TryLoadOptionalAsset<USkeletalMesh>(Model.SkeletalMeshPath);
+			if (LoadedMesh)
+			{
+				ResolvedMeshPath = Model.SkeletalMeshPath;
+			}
+		}
+		if (!LoadedMesh && !Model.FallbackSkeletalMeshPath.IsEmpty())
+		{
+			LoadedMesh = OutpostEnemyAnimRules::TryLoadOptionalAsset<USkeletalMesh>(Model.FallbackSkeletalMeshPath);
+			if (LoadedMesh)
+			{
+				ResolvedMeshPath = Model.FallbackSkeletalMeshPath;
+				bUsedFallbackMesh = true;
+			}
+		}
+	}
 
 	if (!LoadedMesh || !RealMesh)
 	{
@@ -527,6 +548,7 @@ void AOutpostEnemy::ConfigureRealModelOrFallback()
 			RealMesh->SetComponentTickEnabled(false);
 		}
 		BindBoneHitZones(false);
+		ApplyVisualMorphVariant();
 		UpdateCapsulePointLight();
 		return;
 	}
@@ -535,15 +557,18 @@ void AOutpostEnemy::ConfigureRealModelOrFallback()
 	bSyntheticBoneZonesActive = false;
 	SetPlaceholderVisualVisible(false);
 
-	if (!LoadedRealMeshPath.Equals(Model.SkeletalMeshPath, ESearchCase::CaseSensitive))
+	if (!LoadedRealMeshPath.Equals(ResolvedMeshPath, ESearchCase::CaseSensitive))
 	{
 		RealMesh->SetSkeletalMesh(LoadedMesh, true);
-		LoadedRealMeshPath = Model.SkeletalMeshPath;
+		LoadedRealMeshPath = ResolvedMeshPath;
 	}
 	// Populate rest-pose bone transforms once so bone-bound hit zones (e.g. Shepherd capsule at far LOD or Dedicated Server)
 	// immediately sit at their exact authored positions even when skeletal ticking is disabled.
 	RealMesh->RefreshBoneTransforms();
-	if (UMaterialInterface* Mat = OutpostEnemyAnimRules::TryLoadOptionalAsset<UMaterialInterface>(Model.MaterialPath))
+	const FString& EffectiveMatPath = (bUsedFallbackMesh && !Model.FallbackMaterialPath.IsEmpty())
+		? Model.FallbackMaterialPath
+		: Model.MaterialPath;
+	if (UMaterialInterface* Mat = OutpostEnemyAnimRules::TryLoadOptionalAsset<UMaterialInterface>(EffectiveMatPath))
 	{
 		for (int32 Slot = 0; Slot < RealMesh->GetNumMaterials(); ++Slot)
 		{
@@ -589,7 +614,118 @@ void AOutpostEnemy::ConfigureRealModelOrFallback()
 
 	BindBoneHitZones(true);
 	SyncBrokenPartsOnRealModel(0, FVector::UpVector);
+	ApplyVisualMorphVariant();
 	UpdateCapsulePointLight();
+}
+
+void AOutpostEnemy::SetVisualVariantForTest(uint8 InVariantIndex)
+{
+	const FOutpostEnemyState Old = State;
+	const int32 VariantCount = Def().Model.MorphVariants.Num();
+	State.VisualVariantIndex = VariantCount > 0 ? static_cast<uint8>(InVariantIndex % VariantCount) : 0;
+	ApplyVisualMorphVariant();
+	if (HasAuthority())
+	{
+		ForceNetUpdate();
+	}
+	(void)Old;
+}
+
+void AOutpostEnemy::ApplyVisualMorphVariant()
+{
+	const FOutpostEnemyDef& D = Def();
+	const FOutpostEnemyModelDef& Model = D.Model;
+	const FOutpostEnemyMorphVariantDef* Variant = Model.FindMorphVariant(State.VisualVariantIndex);
+	const float VariantScale = (Variant && Variant->VisualScale > 0.f) ? FMath::Clamp(Variant->VisualScale, 0.5f, 1.5f) : 1.f;
+	const FLinearColor DyeLinear = (Variant && Variant->DyeColor.Num() == 3)
+		? FLinearColor(Variant->DyeColor[0], Variant->DyeColor[1], Variant->DyeColor[2], 1.f)
+		: FLinearColor::White;
+
+	if (bUsingRealModel && RealMesh)
+	{
+		RealMesh->ClearMorphTargets();
+		if (Variant && !Variant->MorphTargetName.IsEmpty() && Variant->MorphWeight > 0.f)
+		{
+			RealMesh->SetMorphTarget(FName(*Variant->MorphTargetName), Variant->MorphWeight, true);
+		}
+
+		// Visual-only scale: counter-scale attached BoneHitZones by 1/VariantScale so hit-zone sizes stay 100% identical across all 3 variants!
+		if (!Model.UseWorldMatrixPlacement)
+		{
+			const float BaseScale = Model.MeshScale > 0.f ? Model.MeshScale : 1.f;
+			const float QuestScaleRatio = (State.ScaleOverride > 0.f && D.Scale > 0.f) ? (State.ScaleOverride / D.Scale) : 1.f;
+			RealMesh->SetRelativeScale3D(FVector(BaseScale * QuestScaleRatio * VariantScale));
+			const float InvVariant = 1.f / FMath::Max(0.1f, VariantScale);
+			for (UCapsuleComponent* Zone : BoneHitZones)
+			{
+				if (Zone && Zone->GetAttachParent() == RealMesh)
+				{
+					Zone->SetRelativeScale3D(FVector(InvVariant));
+				}
+			}
+		}
+
+		// Apply linear RGB dye multiplier to Carapace / Ivory / Lining material slots on clients.
+		if (GetNetMode() != NM_DedicatedServer && Variant && Variant->DyeColor.Num() == 3)
+		{
+			const FName DyeParam = Model.DyeParameterName.IsEmpty() ? FName(TEXT("Dye")) : FName(*Model.DyeParameterName);
+			const int32 NumMats = RealMesh->GetNumMaterials();
+			for (int32 Slot = 0; Slot < NumMats; ++Slot)
+			{
+				UMaterialInterface* SlotMat = RealMesh->GetMaterial(Slot);
+				if (!SlotMat)
+				{
+					continue;
+				}
+				const FString MatName = SlotMat->GetName();
+				bool bShouldDye = Model.DyeMaterialSlots.IsEmpty();
+				for (const FString& Wanted : Model.DyeMaterialSlots)
+				{
+					if (!Wanted.IsEmpty() && MatName.Contains(Wanted, ESearchCase::IgnoreCase))
+					{
+						bShouldDye = true;
+						break;
+					}
+				}
+				if (!bShouldDye)
+				{
+					continue;
+				}
+				if (UMaterialInstanceDynamic* Mid = Cast<UMaterialInstanceDynamic>(SlotMat)
+					? Cast<UMaterialInstanceDynamic>(SlotMat)
+					: RealMesh->CreateDynamicMaterialInstance(Slot, SlotMat))
+				{
+					Mid->SetVectorParameterValue(DyeParam, DyeLinear);
+					if (DyeParam != FName(TEXT("Tint")))
+					{
+						Mid->SetVectorParameterValue(FName(TEXT("Tint")), DyeLinear);
+					}
+				}
+			}
+		}
+		return;
+	}
+
+	// Placeholder mode: reflect visual scale & plate tint while keeping capsule & BoneHitZone sizes strictly identical!
+	if (Visual && (!Boss || !Boss->IsActiveBoss()))
+	{
+		Visual->SetRelativeScale3D(FVector(GetEffectiveScale() * VariantScale));
+	}
+	if (Variant && Variant->DyeColor.Num() == 3 && GetNetMode() != NM_DedicatedServer && (!Boss || !Boss->IsActiveBoss()))
+	{
+		const FLinearColor BasePlate = Color(D.PlateColor);
+		const FLinearColor TintedPlate(
+			FMath::Clamp(BasePlate.R * DyeLinear.R, 0.f, 1.f),
+			FMath::Clamp(BasePlate.G * DyeLinear.G, 0.f, 1.f),
+			FMath::Clamp(BasePlate.B * DyeLinear.B, 0.f, 1.f), 1.f);
+		for (int32 i = FirstPlate; i < FirstLeg && Parts.IsValidIndex(i); ++i)
+		{
+			if (Parts[i].Mesh)
+			{
+				OutpostShapes::SetColor(Parts[i].Mesh, TintedPlate);
+			}
+		}
+	}
 }
 
 void AOutpostEnemy::UpdateCapsulePointLight()
@@ -662,7 +798,7 @@ void AOutpostEnemy::UpdateDistanceBasedSkeletalLod(double Now)
 	LocalPC->GetPlayerViewPoint(ViewLoc, ViewRot);
 	const float DistCm = FVector::Dist(ViewLoc, GetActorLocation());
 	const int32 DesiredLod = OutpostEnemyAnimRules::ComputeDesiredSkeletalLodIndex(
-		DistCm, Model.Lod1DistanceCm, Model.Lod2DistanceCm, RealMesh->GetNumLODs());
+		DistCm, Model.Lod1DistanceCm, Model.Lod2DistanceCm, RealMesh->GetNumLODs(), Model.Lod3DistanceCm);
 	const int32 ForcedArg = DesiredLod >= 0 ? (DesiredLod + 1) : 0;
 	if (ForcedArg != LastForcedLodArg)
 	{
@@ -1281,7 +1417,17 @@ void AOutpostEnemy::Activate(int32 DefIndex, const FVector& Location)
 	State.MaxHealthOverride = 0.f;
 	State.ScaleOverride = 0.f;
 	State.ReviveTarget = nullptr;
-	State.Health = UOutpostData::Get(this).Enemies()[DefIndex].Health;
+	const FOutpostEnemyDef& SpawnDef = UOutpostData::Get(this).Enemies()[DefIndex];
+	State.Health = SpawnDef.Health;
+	if (SpawnDef.Model.MorphVariants.Num() > 0)
+	{
+		static uint32 GVariantSpawnSeq = 0;
+		State.VisualVariantIndex = OutpostEnemyAnimRules::SelectMixedVariantIndex(GVariantSpawnSeq++, SpawnDef.Model.MorphVariants.Num());
+	}
+	else
+	{
+		State.VisualVariantIndex = 0;
+	}
 	CorpseDamageTaken = 0.f;
 	ActiveReviver.Reset();
 	ReviveCount = 0;
@@ -1877,6 +2023,10 @@ void AOutpostEnemy::OnRep_State(const FOutpostEnemyState& Old)
 		{
 			Visual->SetRelativeScale3D(FVector(Scale));
 		}
+	}
+	else if (State.VisualVariantIndex != Old.VisualVariantIndex)
+	{
+		ApplyVisualMorphVariant();
 	}
 
 	if (bRespawned || bHealedReset || State.bInvulnerable || State.Health > Old.Health)

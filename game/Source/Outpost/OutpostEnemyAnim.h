@@ -384,14 +384,36 @@ namespace OutpostEnemyAnimRules
 	}
 
 	/**
-	 * Distance-based skeletal LOD selector (0 = LOD0, 1 = LOD1, 2 = LOD2) honoring authored thresholds
-	 * (e.g. Shepherd02 & Shooter02: LOD0 < 12 m, LOD1 12..40 m, LOD2 >= 40 m). Returns -1 when auto LOD should be used.
+	 * Deterministic balanced variant mixer for multi-morph enemy packs (e.g. Runner02 Chalk / Reed / Flint):
+	 * guarantees every group of N spawns mixes all variants evenly; replicated via FOutpostEnemyState::VisualVariantIndex.
 	 */
-	inline int32 ComputeDesiredSkeletalLodIndex(float DistanceCm, float Lod1DistanceCm, float Lod2DistanceCm, int32 NumLods)
+	inline uint8 SelectMixedVariantIndex(uint32 SpawnSequence, int32 VariantCount)
 	{
-		if (NumLods <= 1 || (Lod1DistanceCm <= 0.f && Lod2DistanceCm <= 0.f))
+		if (VariantCount <= 1)
+		{
+			return 0;
+		}
+		return static_cast<uint8>(SpawnSequence % static_cast<uint32>(VariantCount));
+	}
+
+	/**
+	 * Distance-based skeletal LOD selector (0..3) honoring authored thresholds
+	 * (e.g. Shepherd02/Shooter02: 12/40 m; Runner02: 25/40/80 m). Returns -1 when auto LOD should be used.
+	 */
+	inline int32 ComputeDesiredSkeletalLodIndex(
+		float DistanceCm,
+		float Lod1DistanceCm,
+		float Lod2DistanceCm,
+		int32 NumLods,
+		float Lod3DistanceCm = 0.f)
+	{
+		if (NumLods <= 1 || (Lod1DistanceCm <= 0.f && Lod2DistanceCm <= 0.f && Lod3DistanceCm <= 0.f))
 		{
 			return -1;
+		}
+		if (Lod3DistanceCm > 0.f && DistanceCm >= Lod3DistanceCm)
+		{
+			return FMath::Min(3, NumLods - 1);
 		}
 		if (Lod2DistanceCm > 0.f && DistanceCm >= Lod2DistanceCm)
 		{

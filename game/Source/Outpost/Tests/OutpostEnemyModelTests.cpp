@@ -121,8 +121,8 @@ bool FOutpostEnemyModelFallbackAndDataTest::RunTest(const FString& Parameters)
 	}
 	TestEqual(TEXT("Porter model expects 13 hit zones (C11)"), Data->Enemies()[PorterIdx].Model.ExpectedPartCount, 13);
 	const FOutpostEnemyModelDef& PorterModel = Data->Enemies()[PorterIdx].Model;
-	TestEqual(TEXT("Porter skeletal mesh path prepared for SK_Porter_02"),
-		PorterModel.SkeletalMeshPath, FString(TEXT("/Game/Enemies/Beetle/Porter/SK_Porter_02.SK_Porter_02")));
+	TestEqual(TEXT("Porter skeletal mesh path matches import_manifest SK_Porter_02"),
+		PorterModel.SkeletalMeshPath, FString(TEXT("/Game/Enemies/Porter/SK_Porter_02.SK_Porter_02")));
 	TestTrue(TEXT("Porter Walk reference speed matches Porter_02.json (68.57 cm/s)"),
 		FMath::IsNearlyEqual(PorterModel.WalkRefSpeedCmS, 68.57f, 0.05f));
 	TestTrue(TEXT("Porter Run reference speed matches Porter_02.json (314.62 cm/s)"),
@@ -159,8 +159,8 @@ bool FOutpostEnemyModelFallbackAndDataTest::RunTest(const FString& Parameters)
 	if (TestTrue(TEXT("broodmother defined in enemies.json"), BroodIdx != INDEX_NONE))
 	{
 		const FOutpostEnemyModelDef& MaterModel = Data->Enemies()[BroodIdx].Model;
-		TestEqual(TEXT("BroodMother skeletal mesh path points to SK_Mater"),
-			MaterModel.SkeletalMeshPath, FString(TEXT("/Game/Enemies/BroodMother/SK_Mater.SK_Mater")));
+		TestEqual(TEXT("BroodMother skeletal mesh path matches import_manifest SK_Mater_LOD0"),
+			MaterModel.SkeletalMeshPath, FString(TEXT("/Game/Enemies/Broodmother/SK_Mater_LOD0.SK_Mater_LOD0")));
 		TestTrue(TEXT("BroodMother enables UseWorldMatrixPlacement so ue_world_matrix applies strictly once"),
 			MaterModel.UseWorldMatrixPlacement);
 		TestEqual(TEXT("BroodMother defines all 19 AS_Mater_* clips"), MaterModel.NamedClips.Num(), 19);
@@ -305,10 +305,68 @@ bool FOutpostEnemyModelFallbackAndDataTest::RunTest(const FString& Parameters)
 	}
 
 	const FOutpostEnemyModelDef& RunnerModel = Data->Enemies()[RunnerIdx].Model;
-	TestEqual(TEXT("Runner skeletal mesh path matches import_manifest"),
-		RunnerModel.SkeletalMeshPath, FString(TEXT("/Game/Enemies/Beetle/Runner/SK_Beetle_Runner.SK_Beetle_Runner")));
-	TestEqual(TEXT("Runner material path matches M_Beetle"),
-		RunnerModel.MaterialPath, FString(TEXT("/Game/Enemies/Beetle/Shared/M_Beetle.M_Beetle")));
+	TestEqual(TEXT("Runner primary skeletal mesh points to Runner02 (98ad0af)"),
+		RunnerModel.SkeletalMeshPath, FString(TEXT("/Game/Enemies/Runner/SK_Runner02.SK_Runner02")));
+	TestEqual(TEXT("Runner fallback skeletal mesh preserves SK_Beetle_Runner until SK_Runner02 is imported"),
+		RunnerModel.FallbackSkeletalMeshPath, FString(TEXT("/Game/Enemies/Beetle/Runner/SK_Beetle_Runner.SK_Beetle_Runner")));
+	TestEqual(TEXT("Runner fallback material matches M_Beetle"),
+		RunnerModel.FallbackMaterialPath, FString(TEXT("/Game/Enemies/Beetle/Shared/M_Beetle.M_Beetle")));
+	TestEqual(TEXT("Runner02 defines all 13 AS_Runner02_* clips"), RunnerModel.NamedClips.Num(), 13);
+	TestEqual(TEXT("Runner02 defines 3 morph variants (Chalk, Reed, Flint)"), RunnerModel.MorphVariants.Num(), 3);
+	if (RunnerModel.MorphVariants.Num() == 3)
+	{
+		TestEqual(TEXT("Variant 0 is Chalk (base, no morph, scale 1.0)"), RunnerModel.MorphVariants[0].VariantId, FString(TEXT("Chalk")));
+		TestTrue(TEXT("Chalk scale == 1.0 and empty morph"), FMath::IsNearlyEqual(RunnerModel.MorphVariants[0].VisualScale, 1.0f, 0.005f) && RunnerModel.MorphVariants[0].MorphTargetName.IsEmpty());
+		TestEqual(TEXT("Variant 1 is Reed (morph Reed, scale 0.93)"), RunnerModel.MorphVariants[1].MorphTargetName, FString(TEXT("Reed")));
+		TestTrue(TEXT("Reed scale == 0.93"), FMath::IsNearlyEqual(RunnerModel.MorphVariants[1].VisualScale, 0.93f, 0.005f));
+		TestEqual(TEXT("Variant 2 is Flint (morph Flint, scale 1.07)"), RunnerModel.MorphVariants[2].MorphTargetName, FString(TEXT("Flint")));
+		TestTrue(TEXT("Flint scale == 1.07"), FMath::IsNearlyEqual(RunnerModel.MorphVariants[2].VisualScale, 1.07f, 0.005f));
+	}
+	TestEqual(TEXT("Runner02 LOD1 at 25 m"), OutpostEnemyAnimRules::ComputeDesiredSkeletalLodIndex(2500.f, RunnerModel.Lod1DistanceCm, RunnerModel.Lod2DistanceCm, 4, RunnerModel.Lod3DistanceCm), 1);
+	TestEqual(TEXT("Runner02 LOD2 at 40 m"), OutpostEnemyAnimRules::ComputeDesiredSkeletalLodIndex(4000.f, RunnerModel.Lod1DistanceCm, RunnerModel.Lod2DistanceCm, 4, RunnerModel.Lod3DistanceCm), 2);
+	TestEqual(TEXT("Runner02 LOD3 at 80 m"), OutpostEnemyAnimRules::ComputeDesiredSkeletalLodIndex(8000.f, RunnerModel.Lod1DistanceCm, RunnerModel.Lod2DistanceCm, 4, RunnerModel.Lod3DistanceCm), 3);
+
+	// Spawn 3 Runners and verify mixed Chalk/Reed/Flint assignment with IDENTICAL stats, capsule and hit-zone sizes!
+	{
+		FActorSpawnParameters PackParams;
+		PackParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		TSet<uint8> SeenVariants;
+		TArray<AOutpostEnemy*> Pack;
+		for (int32 i = 0; i < 3; ++i)
+		{
+			AOutpostEnemy* R = Harness.World->SpawnActor<AOutpostEnemy>(FVector(1200.f + i * 250.f, 0.f, 100.f), FRotator::ZeroRotator, PackParams);
+			if (TestNotNull(TEXT("Runner pack member spawned"), R))
+			{
+				R->Activate(RunnerIdx, FVector(1200.f + i * 250.f, 0.f, 0.f));
+				R->ActivateBoneHitZonesForTest();
+				SeenVariants.Add(R->GetVisualVariantIndex());
+				Pack.Add(R);
+			}
+		}
+		TestEqual(TEXT("Pack of 3 Runners mixes all 3 variants (Chalk, Reed, Flint)"), SeenVariants.Num(), 3);
+		if (Pack.Num() == 3)
+		{
+			Pack[0]->SetVisualVariantForTest(0); // Chalk (1.0)
+			Pack[1]->SetVisualVariantForTest(1); // Reed (0.93)
+			Pack[2]->SetVisualVariantForTest(2); // Flint (1.07)
+			for (int32 i = 1; i < 3; ++i)
+			{
+				TestTrue(TEXT("All 3 Runner variants have IDENTICAL max health"),
+					FMath::IsNearlyEqual(Pack[i]->GetMaxHealth(), Pack[0]->GetMaxHealth(), 0.01f));
+				TestTrue(TEXT("All 3 Runner variants have IDENTICAL speed"),
+					FMath::IsNearlyEqual(Pack[i]->GetEffectiveSpeed(), Pack[0]->GetEffectiveSpeed(), 0.01f));
+				TestTrue(TEXT("All 3 Runner variants have IDENTICAL attack damage"),
+					FMath::IsNearlyEqual(Pack[i]->GetEffectiveAttackDamage(), Pack[0]->GetEffectiveAttackDamage(), 0.01f));
+				TestTrue(TEXT("All 3 Runner variants keep IDENTICAL collision capsule radius"),
+					FMath::IsNearlyEqual(Pack[i]->GetCapsuleComponent()->GetScaledCapsuleRadius(),
+						Pack[0]->GetCapsuleComponent()->GetScaledCapsuleRadius(), 0.01f));
+				UCapsuleComponent* Z0 = Pack[0]->GetBoneHitZone(0);
+				UCapsuleComponent* Zi = Pack[i]->GetBoneHitZone(0);
+				TestTrue(TEXT("All 3 Runner variants keep IDENTICAL world-space bone hit-zone radius"),
+					Z0 && Zi && FMath::IsNearlyEqual(Zi->GetScaledCapsuleRadius(), Z0->GetScaledCapsuleRadius(), 0.25f));
+			}
+		}
+	}
 	TestFalse(TEXT("Runner Idle clip configured"), RunnerModel.AnimIdle.IsEmpty());
 	TestFalse(TEXT("Runner Walk clip configured"), RunnerModel.AnimWalk.IsEmpty());
 	TestFalse(TEXT("Runner Run clip configured"), RunnerModel.AnimRun.IsEmpty());

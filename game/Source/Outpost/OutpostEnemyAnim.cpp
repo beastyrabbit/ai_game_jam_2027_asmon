@@ -489,21 +489,38 @@ void UOutpostEnemyAnimInstance::ConfigureFromModelDef(const FOutpostEnemyModelDe
 		return Seq;
 	};
 
-	LoadedClips.Idle = LoadClip(InModelDef.AnimIdle);
-	LoadedClips.Walk = LoadClip(InModelDef.AnimWalk);
-	LoadedClips.Run = LoadClip(InModelDef.AnimRun);
-	LoadedClips.ChargeWarn = LoadClip(InModelDef.AnimChargeWarn);
-	LoadedClips.ChargeRun = LoadClip(InModelDef.AnimChargeRun);
-	LoadedClips.AttackLunge = LoadClip(InModelDef.AnimAttackLunge);
-	LoadedClips.Spit = LoadClip(InModelDef.AnimSpit);
-	LoadedClips.RamStuck = LoadClip(InModelDef.AnimRamStuck);
-	LoadedClips.HitFront = LoadClip(InModelDef.AnimHitFront);
-	LoadedClips.HitLeft = LoadClip(InModelDef.AnimHitLeft);
-	LoadedClips.HitRight = LoadClip(InModelDef.AnimHitRight);
-	LoadedClips.Stagger = LoadClip(InModelDef.AnimStagger);
-	LoadedClips.Death = LoadClip(InModelDef.AnimDeath);
-	LoadedClips.Snap = LoadClip(InModelDef.AnimSnap);
-	LoadedClips.Blink = LoadClip(InModelDef.AnimBlink);
+	auto LoadClipOrNamed = [&](const FString& PrimaryPath, const TCHAR* NamedFallback) -> UAnimSequence*
+	{
+		// Prefer NamedClips entry if its asset exists (e.g. AS_Runner02_* when SK_Runner02 is imported),
+		// falling back seamlessly to the standard clip slot (e.g. AS_Beetle_Runner_* when using SK_Beetle_Runner).
+		if (NamedFallback)
+		{
+			if (const FOutpostEnemyNamedClipDef* NamedDef = InModelDef.FindNamedClip(FName(NamedFallback)))
+			{
+				if (UAnimSequence* NamedSeq = LoadClip(NamedDef->AssetPath))
+				{
+					return NamedSeq;
+				}
+			}
+		}
+		return LoadClip(PrimaryPath);
+	};
+
+	LoadedClips.Idle = LoadClipOrNamed(InModelDef.AnimIdle, TEXT("Idle"));
+	LoadedClips.Walk = LoadClipOrNamed(InModelDef.AnimWalk, TEXT("Walk"));
+	LoadedClips.Run = LoadClipOrNamed(InModelDef.AnimRun, TEXT("Run"));
+	LoadedClips.ChargeWarn = LoadClipOrNamed(InModelDef.AnimChargeWarn, TEXT("ChargeWarn"));
+	LoadedClips.ChargeRun = LoadClipOrNamed(InModelDef.AnimChargeRun, TEXT("ChargeRun"));
+	LoadedClips.AttackLunge = LoadClipOrNamed(InModelDef.AnimAttackLunge, TEXT("AttackLunge"));
+	LoadedClips.Spit = LoadClipOrNamed(InModelDef.AnimSpit, TEXT("Spit"));
+	LoadedClips.RamStuck = LoadClipOrNamed(InModelDef.AnimRamStuck, TEXT("RamStuck"));
+	LoadedClips.HitFront = LoadClipOrNamed(InModelDef.AnimHitFront, TEXT("HitFront"));
+	LoadedClips.HitLeft = LoadClipOrNamed(InModelDef.AnimHitLeft, TEXT("HitLeft"));
+	LoadedClips.HitRight = LoadClipOrNamed(InModelDef.AnimHitRight, TEXT("HitRight"));
+	LoadedClips.Stagger = LoadClipOrNamed(InModelDef.AnimStagger, TEXT("Stagger"));
+	LoadedClips.Death = LoadClipOrNamed(InModelDef.AnimDeath, TEXT("Death"));
+	LoadedClips.Snap = LoadClipOrNamed(InModelDef.AnimSnap, TEXT("Snap"));
+	LoadedClips.Blink = LoadClipOrNamed(InModelDef.AnimBlink, TEXT("Blink"));
 	LoadedClips.NamedClips.Reset();
 	for (const FOutpostEnemyNamedClipDef& Named : InModelDef.NamedClips)
 	{
