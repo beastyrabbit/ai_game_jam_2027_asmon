@@ -15,6 +15,7 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "OutpostAudio.h"
+#include "OutpostMenu.h"
 #include "OutpostQuest.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -900,6 +901,14 @@ FString UOutpostDialogSubsystem::GetActiveSubtitleFormatted() const
 void UOutpostDialogSubsystem::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+	// In solo play, pause all dialog timers and queues while the Main Menu is open (servers keep running).
+	if (const UWorld* World = GetWorld(); World && World->GetNetMode() == NM_Standalone)
+	{
+		if (const UOutpostMenuSubsystem* Menu = UOutpostMenuSubsystem::Get(World); Menu && Menu->GetScreen() == EOutpostMenuScreen::MainMenu)
+		{
+			return;
+		}
+	}
 	const float Dt = FMath::Max(0.f, DeltaTime);
 
 	if (ActiveSubtitle.IsActive())

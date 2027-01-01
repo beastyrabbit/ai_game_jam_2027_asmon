@@ -189,6 +189,14 @@
               "perExtraPlayer": 1,
               "spawnIntervalSeconds": 3.0,
               "tag": "Enemy.Wave.Stage1"
+            },
+            {
+              "frontId": "north",
+              "enemyId": "shooter",
+              "baseCount": 2,
+              "perExtraPlayer": 1,
+              "spawnIntervalSeconds": 2.4,
+              "tag": "Enemy.Wave.Stage1"
             }
           ]
         },
@@ -242,6 +250,14 @@
               "perExtraPlayer": 1,
               "spawnIntervalSeconds": 5.0,
               "tag": "Enemy.Wave.Stage2"
+            },
+            {
+              "frontId": "north",
+              "enemyId": "shepherd",
+              "baseCount": 1,
+              "perExtraPlayer": 0,
+              "spawnIntervalSeconds": 4.0,
+              "tag": "Enemy.Wave.Stage2"
             }
           ]
         },
@@ -292,6 +308,14 @@
               "baseCount": 2,
               "perExtraPlayer": 1,
               "spawnIntervalSeconds": 2.5,
+              "tag": "Enemy.Wave.Stage3"
+            },
+            {
+              "frontId": "south",
+              "enemyId": "shooter",
+              "baseCount": 2,
+              "perExtraPlayer": 1,
+              "spawnIntervalSeconds": 2.2,
               "tag": "Enemy.Wave.Stage3"
             }
           ]
@@ -425,6 +449,13 @@
           ],
           "onComplete": [
             {
+              "type": "grant_item",
+              "target": "karabiner",
+              "intValue": 3,
+              "equip": true,
+              "sight": "visier-eisen"
+            },
+            {
               "type": "add_player_tag",
               "target": "Player.Weapon.StarterRifle"
             },
@@ -524,7 +555,83 @@
             }
           ],
           "targetKind": "point",
-          "mapLayer": "outside"
+          "mapLayer": "outside",
+          "proximityTriggers": [
+            {
+              "id": "h1_prox_lane_upper",
+              "location": [
+                -3800.0,
+                -16200.0,
+                560.0
+              ],
+              "radiusCm": 2600.0,
+              "effects": [
+                {
+                  "type": "spawn_enemies",
+                  "enemyId": "runner",
+                  "enemyTag": "Enemy.H1.AmbientLane1",
+                  "intValue": 3,
+                  "perExtraPlayer": 0,
+                  "location": [
+                    -3800.0,
+                    -15000.0,
+                    480.0
+                  ],
+                  "spreadRadiusCm": 500.0
+                },
+                {
+                  "type": "spawn_enemies",
+                  "enemyId": "spitter",
+                  "enemyTag": "Enemy.H1.AmbientLane1",
+                  "intValue": 1,
+                  "perExtraPlayer": 0,
+                  "location": [
+                    -3600.0,
+                    -14600.0,
+                    450.0
+                  ],
+                  "spreadRadiusCm": 250.0
+                }
+              ]
+            },
+            {
+              "id": "h1_prox_lane_lower",
+              "location": [
+                -3800.0,
+                -12200.0,
+                260.0
+              ],
+              "radiusCm": 2600.0,
+              "effects": [
+                {
+                  "type": "spawn_enemies",
+                  "enemyId": "runner",
+                  "enemyTag": "Enemy.H1.AmbientLane2",
+                  "intValue": 3,
+                  "perExtraPlayer": 0,
+                  "location": [
+                    -3800.0,
+                    -11200.0,
+                    196.0
+                  ],
+                  "spreadRadiusCm": 500.0
+                },
+                {
+                  "type": "spawn_enemies",
+                  "enemyId": "shooter",
+                  "enemyTag": "Enemy.H1.AmbientLane2",
+                  "intValue": 1,
+                  "perExtraPlayer": 0,
+                  "location": [
+                    -4050.0,
+                    -10800.0,
+                    160.0
+                  ],
+                  "spreadRadiusCm": 250.0
+                }
+              ]
+            }
+          ]
         },
         {
           "id": "h1_clear_forecourt",
@@ -714,52 +821,39 @@
               "enemyId": "runner",
               "enemyTag": "Enemy.H2.LowerLevel",
               "intValue": 6,
-              "perExtraPlayer": 1,
+              "perExtraPlayer": 0,
               "location": [
-                -3600.0,
+                -3800.0,
                 -4400.0,
                 0.0
               ],
-              "spreadRadiusCm": 500.0
-            },
-            {
-              "type": "spawn_enemies",
-              "enemyId": "spitter",
-              "enemyTag": "Enemy.H2.LowerLevel",
-              "intValue": 2,
-              "perExtraPlayer": 0,
-              "location": [
-                -1800.0,
-                -4200.0,
-                0.0
-              ],
-              "spreadRadiusCm": 350.0
-            },
-            {
-              "type": "spawn_enemies",
-              "enemyId": "shepherd",
-              "enemyTag": "Enemy.H2.LowerLevel",
-              "intValue": 1,
-              "perExtraPlayer": 0,
-              "location": [
-                -950.0,
-                0.0,
-                0.0
-              ],
-              "spreadRadiusCm": 200.0
+              "spreadRadiusCm": 650.0
             },
             {
               "type": "spawn_enemies",
               "enemyId": "runner",
               "enemyTag": "Enemy.H2.LowerLevel",
-              "intValue": 5,
-              "perExtraPlayer": 1,
+              "intValue": 4,
+              "perExtraPlayer": 0,
               "location": [
-                0.0,
-                -400.0,
+                -1800.0,
+                -4000.0,
                 0.0
               ],
-              "spreadRadiusCm": 600.0
+              "spreadRadiusCm": 550.0
+            },
+            {
+              "type": "spawn_enemies",
+              "enemyId": "spitter",
+              "enemyTag": "Enemy.H2.LowerLevel",
+              "intValue": 1,
+              "perExtraPlayer": 0,
+              "location": [
+                -1800.0,
+                -4400.0,
+                0.0
+              ],
+              "spreadRadiusCm": 250.0
             }
           ],
           "encounterSpawns": [
@@ -817,6 +911,154 @@
                 {
                   "type": "trigger_dialog",
                   "target": "Dialog.H2.LightRoom"
+                }
+              ]
+            },
+            {
+              "id": "h2_prox_corridor_2_3",
+              "location": [
+                -900.0,
+                -3800.0,
+                0.0
+              ],
+              "radiusCm": 1800.0,
+              "effects": [
+                {
+                  "type": "spawn_enemies",
+                  "enemyId": "runner",
+                  "enemyTag": "Enemy.H2.LowerLevel",
+                  "intValue": 2,
+                  "perExtraPlayer": 0,
+                  "location": [
+                    -700.0,
+                    -3900.0,
+                    0.0
+                  ],
+                  "spreadRadiusCm": 350.0
+                }
+              ]
+            },
+            {
+              "id": "h2_prox_narrow_hall",
+              "location": [
+                400.0,
+                -4100.0,
+                0.0
+              ],
+              "radiusCm": 2000.0,
+              "effects": [
+                {
+                  "type": "spawn_enemies",
+                  "enemyId": "runner",
+                  "enemyTag": "Enemy.H2.LowerLevel",
+                  "intValue": 4,
+                  "perExtraPlayer": 0,
+                  "location": [
+                    1200.0,
+                    -4300.0,
+                    0.0
+                  ],
+                  "spreadRadiusCm": 450.0
+                },
+                {
+                  "type": "spawn_enemies",
+                  "enemyId": "runner",
+                  "enemyTag": "Enemy.H2.LowerLevel",
+                  "intValue": 4,
+                  "perExtraPlayer": 0,
+                  "location": [
+                    -400.0,
+                    -4300.0,
+                    0.0
+                  ],
+                  "spreadRadiusCm": 450.0
+                }
+              ]
+            },
+            {
+              "id": "h2_prox_corridor_3_4",
+              "location": [
+                1400.0,
+                -2800.0,
+                0.0
+              ],
+              "radiusCm": 1800.0,
+              "effects": [
+                {
+                  "type": "spawn_enemies",
+                  "enemyId": "runner",
+                  "enemyTag": "Enemy.H2.LowerLevel",
+                  "intValue": 2,
+                  "perExtraPlayer": 0,
+                  "location": [
+                    1500.0,
+                    -2400.0,
+                    0.0
+                  ],
+                  "spreadRadiusCm": 350.0
+                }
+              ]
+            },
+            {
+              "id": "h2_prox_courtyard_fight",
+              "location": [
+                0.0,
+                -600.0,
+                0.0
+              ],
+              "radiusCm": 2800.0,
+              "effects": [
+                {
+                  "type": "spawn_enemies",
+                  "enemyId": "shepherd",
+                  "enemyTag": "Enemy.H2.LowerLevel",
+                  "intValue": 1,
+                  "perExtraPlayer": 0,
+                  "location": [
+                    -950.0,
+                    0.0,
+                    0.0
+                  ],
+                  "spreadRadiusCm": 250.0
+                },
+                {
+                  "type": "spawn_enemies",
+                  "enemyId": "runner",
+                  "enemyTag": "Enemy.H2.LowerLevel",
+                  "intValue": 6,
+                  "perExtraPlayer": 0,
+                  "location": [
+                    0.0,
+                    -200.0,
+                    0.0
+                  ],
+                  "spreadRadiusCm": 900.0
+                },
+                {
+                  "type": "spawn_enemies",
+                  "enemyId": "runner",
+                  "enemyTag": "Enemy.H2.LowerLevel",
+                  "intValue": 4,
+                  "perExtraPlayer": 0,
+                  "location": [
+                    0.0,
+                    -1400.0,
+                    600.0
+                  ],
+                  "spreadRadiusCm": 800.0
+                },
+                {
+                  "type": "spawn_enemies",
+                  "enemyId": "shooter",
+                  "enemyTag": "Enemy.H2.LowerLevel",
+                  "intValue": 2,
+                  "perExtraPlayer": 0,
+                  "location": [
+                    1500.0,
+                    -800.0,
+                    600.0
+                  ],
+                  "spreadRadiusCm": 500.0
                 }
               ]
             }
@@ -905,7 +1147,42 @@
             }
           ],
           "targetKind": "point",
-          "mapLayer": "hall"
+          "mapLayer": "hall",
+          "onStart": [
+            {
+              "type": "spawn_enemies",
+              "enemyId": "runner",
+              "enemyTag": "Enemy.H2.PorterAdds",
+              "intValue": 3,
+              "perExtraPlayer": 0,
+              "location": [
+                -5100.0,
+                350.0,
+                0.0
+              ],
+              "spreadRadiusCm": 550.0
+            }
+          ],
+          "healthTriggers": [
+            {
+              "fraction": 0.5,
+              "effects": [
+                {
+                  "type": "spawn_enemies",
+                  "enemyId": "runner",
+                  "enemyTag": "Enemy.H2.PorterAdds",
+                  "intValue": 3,
+                  "perExtraPlayer": 0,
+                  "location": [
+                    -5100.0,
+                    -350.0,
+                    0.0
+                  ],
+                  "spreadRadiusCm": 550.0
+                }
+              ]
+            }
+          ]
         },
         {
           "id": "h2_open_last_door",
@@ -1199,6 +1476,43 @@
                   "target": "raeumer_schieben"
                 }
               ]
+            },
+            {
+              "id": "h2b_prox_clock_ambush",
+              "location": [
+                -2100.0,
+                -11300.0,
+                196.08
+              ],
+              "radiusCm": 2200.0,
+              "effects": [
+                {
+                  "type": "spawn_enemies",
+                  "enemyId": "runner",
+                  "enemyTag": "Enemy.H2b.Ambient",
+                  "intValue": 2,
+                  "perExtraPlayer": 0,
+                  "location": [
+                    -2300.0,
+                    -10600.0,
+                    160.0
+                  ],
+                  "spreadRadiusCm": 450.0
+                },
+                {
+                  "type": "spawn_enemies",
+                  "enemyId": "spitter",
+                  "enemyTag": "Enemy.H2b.Ambient",
+                  "intValue": 1,
+                  "perExtraPlayer": 0,
+                  "location": [
+                    -1700.0,
+                    -10900.0,
+                    160.0
+                  ],
+                  "spreadRadiusCm": 250.0
+                }
+              ]
             }
           ],
           "targetKind": "point",
@@ -1306,7 +1620,46 @@
           "interactTag": "Interact.H2b.SpeakerSouth",
           "parallelGroup": "speakers",
           "targetKind": "point",
-          "mapLayer": "outside"
+          "mapLayer": "outside",
+          "proximityTriggers": [
+            {
+              "id": "h2b_prox_south_patrol",
+              "location": [
+                -700.0,
+                6500.0,
+                200.0
+              ],
+              "radiusCm": 2400.0,
+              "effects": [
+                {
+                  "type": "spawn_enemies",
+                  "enemyId": "runner",
+                  "enemyTag": "Enemy.H2b.Ambient",
+                  "intValue": 2,
+                  "perExtraPlayer": 0,
+                  "location": [
+                    -400.0,
+                    5900.0,
+                    0.0
+                  ],
+                  "spreadRadiusCm": 450.0
+                },
+                {
+                  "type": "spawn_enemies",
+                  "enemyId": "shooter",
+                  "enemyTag": "Enemy.H2b.Ambient",
+                  "intValue": 1,
+                  "perExtraPlayer": 0,
+                  "location": [
+                    -1100.0,
+                    6200.0,
+                    0.0
+                  ],
+                  "spreadRadiusCm": 250.0
+                }
+              ]
+            }
+          ]
         }
       ],
       "groupId": "h2b_outpost_repairs",
@@ -1425,6 +1778,12 @@
           ],
           "onComplete": [
             {
+              "type": "grant_item",
+              "target": "patience",
+              "intValue": 7,
+              "equip": true
+            },
+            {
               "type": "add_player_tag",
               "target": "Player.Weapon.Patience"
             },
@@ -1445,11 +1804,6 @@
               "type": "resume_wave",
               "target": "great_wave",
               "intValue": 2
-            },
-            {
-              "type": "grant_item",
-              "target": "patience",
-              "intValue": 7
             }
           ],
           "targetKind": "point",
@@ -1680,6 +2034,32 @@
             {
               "type": "trigger_dialog",
               "target": "Dialog.H8.Shaft"
+            },
+            {
+              "type": "spawn_enemies",
+              "enemyId": "runner",
+              "enemyTag": "Enemy.H8.Spiral",
+              "intValue": 4,
+              "perExtraPlayer": 0,
+              "location": [
+                -7600.0,
+                900.0,
+                -950.0
+              ],
+              "spreadRadiusCm": 550.0
+            },
+            {
+              "type": "spawn_enemies",
+              "enemyId": "spitter",
+              "enemyTag": "Enemy.H8.Spiral",
+              "intValue": 1,
+              "perExtraPlayer": 0,
+              "location": [
+                -6648.34,
+                1728.45,
+                -1351.85
+              ],
+              "spreadRadiusCm": 250.0
             }
           ],
           "targetKind": "point",
@@ -1712,6 +2092,80 @@
                 {
                   "type": "trigger_dialog",
                   "target": "Dialog.H8.Mural"
+                }
+              ]
+            },
+            {
+              "id": "h8_prox_spiral_mid",
+              "location": [
+                -6400.0,
+                1100.0,
+                -1550.0
+              ],
+              "radiusCm": 1800.0,
+              "effects": [
+                {
+                  "type": "spawn_enemies",
+                  "enemyId": "runner",
+                  "enemyTag": "Enemy.H8.Spiral",
+                  "intValue": 4,
+                  "perExtraPlayer": 0,
+                  "location": [
+                    -6300.0,
+                    800.0,
+                    -1650.0
+                  ],
+                  "spreadRadiusCm": 550.0
+                },
+                {
+                  "type": "spawn_enemies",
+                  "enemyId": "shepherd",
+                  "enemyTag": "Enemy.H8.Spiral",
+                  "intValue": 1,
+                  "perExtraPlayer": 0,
+                  "location": [
+                    -7109.68,
+                    6.71,
+                    -1959.26
+                  ],
+                  "spreadRadiusCm": 250.0
+                }
+              ]
+            },
+            {
+              "id": "h8_prox_spiral_bot",
+              "location": [
+                -7500.0,
+                800.0,
+                -2200.0
+              ],
+              "radiusCm": 1800.0,
+              "effects": [
+                {
+                  "type": "spawn_enemies",
+                  "enemyId": "runner",
+                  "enemyTag": "Enemy.H8.Spiral",
+                  "intValue": 4,
+                  "perExtraPlayer": 0,
+                  "location": [
+                    -7600.0,
+                    700.0,
+                    -2180.0
+                  ],
+                  "spreadRadiusCm": 550.0
+                },
+                {
+                  "type": "spawn_enemies",
+                  "enemyId": "spitter",
+                  "enemyTag": "Enemy.H8.Spiral",
+                  "intValue": 1,
+                  "perExtraPlayer": 0,
+                  "location": [
+                    -7436.33,
+                    1687.16,
+                    -2492.59
+                  ],
+                  "spreadRadiusCm": 250.0
                 }
               ]
             }

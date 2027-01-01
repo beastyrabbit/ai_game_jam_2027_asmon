@@ -1152,6 +1152,28 @@ bool UOutpostInventoryComponent::PlaceItemIntoBagOrAutoBox(
 	return true;
 }
 
+void UOutpostInventoryComponent::ForcePlaceOverflowInBag(FOutpostItemInstance& Item, const UOutpostItemDatabase& Db)
+{
+	int32 NextFreeRow = 0;
+	for (const FOutpostItemInstance& Existing : BagItems)
+	{
+		if (Existing.ContainerId != BagContainerName)
+		{
+			continue;
+		}
+		const FOutpostItemDef* ExistingDef = Db.FindItem(Existing.DefId);
+		const int32 BaseW = ExistingDef ? FMath::Max(1, ExistingDef->GridWidth) : 1;
+		const int32 BaseH = ExistingDef ? FMath::Max(1, ExistingDef->GridHeight) : 1;
+		const int32 EffH = Existing.bRotated ? BaseW : BaseH;
+		NextFreeRow = FMath::Max(NextFreeRow, Existing.GridY + EffH);
+	}
+	Item.ContainerId = BagContainerName;
+	Item.GridX = 0;
+	Item.GridY = NextFreeRow;
+	Item.bRotated = false;
+	BagItems.Add(Item);
+}
+
 void UOutpostInventoryComponent::RebuildVisibleEquipment()
 {
 	FOutpostVisibleEquipmentNet Net;
@@ -2001,6 +2023,114 @@ int64 UOutpostInventoryComponent::ServerGrantItem(FName DefId, int32 Level, int3
 		return 0;
 	}
 	CommitMutation(false);
+	return PlacedOrMergedId;
+}
+
+int64 UOutpostInventoryComponent::ServerGrantQuestItem(
+	FName DefId,
+	int32 Level,
+	int32 Soul,
+	bool bAutoEquip,
+	FName OptionalSightDefId)
+{
+	if (!HasServerAuthority() || DefId.IsNone())
+	{
+		return 0;
+	}
+	const UOutpostItemDatabase* Db = GetDatabase();
+	const FOutpostItemDef* Def = Db ? Db->FindItem(DefId) : nullptr;
+	if (!Def)
+	{
+		return 0;
+	}
+
+	// If already equipped in the target slot with this exact DefId, return existing instance idempotently.
+	auto ResolveEquipSlot = [this, Def]() -> EOutpostEquipSlot
+	{
+		if (Def->Category == EOutpostItemCategory::MainWeapon)
+		{
+			return (ActiveWeaponSet == 1) ? EOutpostEquipSlot::WeaponSet2Main : EOutpostEquipSlot::WeaponSet1Main;
+		}
+		if (Def->Category == EOutpostItemCategory::Sidearm)
+		{
+			return EOutpostEquipSlot::WeaponSet1Sidearm;
+		}
+		return EOutpostEquipSlot::None;
+	};
+
+	const EOutpostEquipSlot TargetSlot = bAutoEquip ? ResolveEquipSlot() : EOutpostEquipSlot::None;
+	if (TargetSlot != EOutpostEquipSlot::None)
+	{
+		if (const FOutpostItemInstance* AlreadyEquipped = GetEquippedItem(TargetSlot); AlreadyEquipped && AlreadyEquipped->DefId == DefId)
+		{
+			return AlreadyEquipped->InstanceId;
+		}
+	}
+
+	FOutpostItemInstance Inst;
+	Inst.InstanceId = AllocateInstanceId();
+	Inst.DefId = Def->Id;
+	Inst.Level = Level > 0 ? Level : Def->DefaultLevel;
+	Inst.Soul = Soul >= 0 ? Soul : Def->DefaultSoul;
+	Inst.AppliedSoulTier = static_cast<uint8>(Db->GetTierForRawSoul(Inst.Soul));
+	Inst.StackCount = 1;
+	Inst.bIsNewLoot = true;
+	if (!OptionalSightDefId.IsNone() && Db->FindItem(OptionalSightDefId))
+	{
+		FOutpostAttachedPart Sight;
+		Sight.Slot = EOutpostWeaponAttachSlot::Sight;
+		Sight.PartInstanceId = AllocateInstanceId();
+		Sight.PartDefId = OptionalSightDefId;
+		Inst.Attachments.Add(Sight);
+	}
+
+	if (TargetSlot != EOutpostEquipSlot::None)
+	{
+		int32 ExistingEqIdx = INDEX_NONE;
+		for (int32 i = 0; i < EquippedItems.Num(); ++i)
+		{
+			if (EquippedItems[i].Slot == TargetSlot)
+			{
+				ExistingEqIdx = i;
+				break;
+			}
+		}
+
+		if (ExistingEqIdx != INDEX_NONE)
+		{
+			FOutpostItemInstance ReplacedItem = EquippedItems[ExistingEqIdx].Item;
+			ReplacedItem.bIsNewLoot = false;
+			if (!PlaceItemIntoBagOrAutoBox(ReplacedItem, *Db, BagContainerName))
+			{
+				// Bag/boxes full: overflow cleanly so the previously equipped weapon is NEVER lost.
+				ForcePlaceOverflowInBag(ReplacedItem, *Db);
+			}
+			EquippedItems[ExistingEqIdx].Item = Inst;
+			EquippedItems[ExistingEqIdx].Item.ContainerId = NAME_None;
+			EquippedItems[ExistingEqIdx].Item.bIsNewLoot = false;
+		}
+		else
+		{
+			FOutpostEquippedSlotEntry NewEntry;
+			NewEntry.Slot = TargetSlot;
+			NewEntry.Item = Inst;
+			NewEntry.Item.ContainerId = NAME_None;
+			NewEntry.Item.bIsNewLoot = false;
+			EquippedItems.Add(MoveTemp(NewEntry));
+		}
+
+		CommitMutation(true);
+		return Inst.InstanceId;
+	}
+
+	int64 PlacedOrMergedId = 0;
+	if (!PlaceItemIntoBagOrAutoBox(Inst, *Db, BagContainerName, &PlacedOrMergedId))
+	{
+		// Bag/boxes full: overflow cleanly so a quest item is NEVER lost.
+		ForcePlaceOverflowInBag(Inst, *Db);
+		PlacedOrMergedId = Inst.InstanceId;
+	}
+	CommitMutation(true);
 	return PlacedOrMergedId;
 }
 
