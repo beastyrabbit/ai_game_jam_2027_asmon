@@ -1634,26 +1634,84 @@ public:
 		if (Key == EKeys::Right || Key == EKeys::Gamepad_DPad_Right) { MapViewPtr->PanByPixels(FVector2f(-48.f, 0.f), CanvasSize, LayerDef); return FReply::Handled(); }
 		if (Key == EKeys::Up || Key == EKeys::Gamepad_DPad_Up) { MapViewPtr->PanByPixels(FVector2f(0.f, 48.f), CanvasSize, LayerDef); return FReply::Handled(); }
 		if (Key == EKeys::Down || Key == EKeys::Gamepad_DPad_Down) { MapViewPtr->PanByPixels(FVector2f(0.f, -48.f), CanvasSize, LayerDef); return FReply::Handled(); }
+		// Controller & keyboard map shortcuts: Y=center on player, X=cycle zoom preset, LB/RB/A=focus tracked quest
+		if (Key == EKeys::Gamepad_FaceButton_Top || Key == EKeys::Home)
+		{
+			MapViewPtr->JumpToPlayer(SnapshotPtr->PlayerWorldXYCm, CanvasSize, LayerDef);
+			return FReply::Handled();
+		}
+		if (Key == EKeys::Gamepad_FaceButton_Left)
+		{
+			const float SpanM = MapViewPtr->SpanMeters(CanvasSize);
+			if (SpanM < 600.f) { MapViewPtr->JumpToOverview(CanvasSize, LayerDef); }
+			else if (SpanM < 4000.f) { MapViewPtr->JumpToIsland(CanvasSize, LayerDef); }
+			else { MapViewPtr->JumpToPlanet(CanvasSize, LayerDef); }
+			return FReply::Handled();
+		}
+		if ((Key == EKeys::Gamepad_LeftShoulder || Key == EKeys::Gamepad_RightShoulder || Key == EKeys::Gamepad_FaceButton_Bottom)
+			&& !SnapshotPtr->TrackedQuests.IsEmpty())
+		{
+			const int32 N = SnapshotPtr->TrackedQuests.Num();
+			const int32 Step = (Key == EKeys::Gamepad_LeftShoulder) ? (N - 1) : 1;
+			SelectedMapQuestIndex = (SelectedMapQuestIndex + Step) % N;
+			const FOutpostHudTrackedQuestSnapshot& Q = SnapshotPtr->TrackedQuests[SelectedMapQuestIndex];
+			if (Q.bHasTarget)
+			{
+				MapViewPtr->CenterCm = Q.DisplayXYCm;
+				MapViewPtr->bInitialized = true;
+				if (MapViewPtr->SpanMeters(CanvasSize) > 900.f)
+				{
+					MapViewPtr->JumpToOverview(CanvasSize, LayerDef);
+					MapViewPtr->CenterCm = Q.DisplayXYCm;
+				}
+				MapViewPtr->ClampToBounds(CanvasSize, LayerDef);
+			}
+			return FReply::Handled();
+		}
 		return FReply::Unhandled();
 	}
 
 	virtual FReply OnAnalogValueChanged(const FGeometry& MyGeometry, const FAnalogInputEvent& InAnalogInputEvent) override
 	{
-		if (!SnapshotPtr || !SnapshotPtr->bEndingScreenOpen)
+		if (!SnapshotPtr)
 		{
 			return FReply::Unhandled();
 		}
 		const FKey Key = InAnalogInputEvent.GetKey();
-		if (Key == EKeys::Gamepad_LeftX)
+		const float Val = InAnalogInputEvent.GetAnalogValue();
+		if (SnapshotPtr->bEndingScreenOpen)
 		{
-			const float Val = InAnalogInputEvent.GetAnalogValue();
-			if (AOutpostHUD* Hud = OwnerHudPtr.Get())
+			if (Key == EKeys::Gamepad_LeftX)
 			{
-				if (Val < -0.55f) { Hud->SetEndingSelectedButton(0); }
-				else if (Val > 0.55f) { Hud->SetEndingSelectedButton(1); }
+				if (AOutpostHUD* Hud = OwnerHudPtr.Get())
+				{
+					if (Val < -0.55f) { Hud->SetEndingSelectedButton(0); }
+					else if (Val > 0.55f) { Hud->SetEndingSelectedButton(1); }
+				}
+			}
+			return FReply::Handled();
+		}
+		// Controller Left Stick pans the open World Map smoothly (M1 Group 3)
+		if (SnapshotPtr->bWorldMapOpen && MapConfigPtr && MapViewPtr)
+		{
+			if (const UOutpostMenuSubsystem* Menu = UOutpostMenuSubsystem::Get(OwnerHudPtr.Get()); Menu && !Menu->CanUiLayerReceiveInput(EOutpostUiLayer::WorldMap))
+			{
+				return FReply::Unhandled();
+			}
+			if ((Key == EKeys::Gamepad_LeftX || Key == EKeys::Gamepad_LeftY) && FMath::Abs(Val) >= 0.25f)
+			{
+				const FOutpostHudRect CanvasRect = ComputeWorldMapCanvasRect(FVector2f(MyGeometry.GetLocalSize()));
+				const FVector2f CanvasSize(CanvasRect.Width, CanvasRect.Height);
+				const FOutpostMapLayerDef& LayerDef = MapConfigPtr->GetLayer(SnapshotPtr->ActiveMapLayer);
+				const float SpeedPx = 18.f;
+				const FVector2f Delta = (Key == EKeys::Gamepad_LeftX)
+					? FVector2f(-Val * SpeedPx, 0.f)
+					: FVector2f(0.f, Val * SpeedPx);
+				MapViewPtr->PanByPixels(Delta, CanvasSize, LayerDef);
+				return FReply::Handled();
 			}
 		}
-		return FReply::Handled();
+		return FReply::Unhandled();
 	}
 
 	virtual int32 OnPaint(
@@ -1988,7 +2046,8 @@ private:
 
 	FSlateFontInfo MakeFont(float UnscaledSize, float Scale, bool bMonospaced, const FLinearColor& OutlineColor, int32 OutlinePx) const
 	{
-		const float PtSize = FMath::Max(7.f, UnscaledSize * Scale * 0.75f);
+		// Keep 1280x720 legible (>= 10.5 pt minimum) while scaling cleanly to 4K & 21:9
+		const float PtSize = FMath::Max(10.5f, UnscaledSize * Scale * 0.75f);
 		const FFontOutlineSettings Outline(FMath::Max(1, FMath::RoundToInt(OutlinePx * Scale)), OutlineColor);
 		FSlateFontInfo Info = CompositeFont.IsValid()
 			? FSlateFontInfo(CompositeFont, PtSize, FName(TEXT("LibreFranklin")), Outline)
@@ -4186,6 +4245,7 @@ private:
 	FOutpostMapContourMesh IslandContour;
 
 	bool bDraggingMap = false;
+	int32 SelectedMapQuestIndex = 0;
 	FVector2f LastDragLocalPos = FVector2f::ZeroVector;
 	mutable FOutpostHudRect CachedEndContinueRect;
 	mutable FOutpostHudRect CachedEndMenuRect;

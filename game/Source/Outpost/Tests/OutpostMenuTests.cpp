@@ -227,6 +227,7 @@ bool FOutpostMenuLayoutResolutionsTest::RunTest(const FString&)
 	OutpostMenuRules::LoadConfigFromFile(FPaths::ProjectContentDir() / TEXT("Data/menu.json"), Config);
 
 	const FVector2f Resolutions[] = {
+		FVector2f(1280.f, 720.f),  // 720p 16:9 minimum legible target
 		FVector2f(1920.f, 1080.f), // 1080p 16:9
 		FVector2f(2560.f, 1440.f), // 1440p 16:9
 		FVector2f(3840.f, 2160.f), // 4K 16:9

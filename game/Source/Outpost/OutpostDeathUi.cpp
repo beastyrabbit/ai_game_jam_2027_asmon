@@ -404,7 +404,8 @@ private:
 		CachedScale = Q;
 		auto MakeInfo = [&](const TSharedPtr<FStandaloneCompositeFont>& Font, float Pt) -> FSlateFontInfo
 		{
-			FSlateFontInfo Info = Font.IsValid() ? FSlateFontInfo(Font, FMath::Max(9, FMath::RoundToInt(Pt * Q))) : FCoreStyle::GetDefaultFontStyle("Regular", FMath::Max(9, FMath::RoundToInt(Pt * Q)));
+			const int32 SizedPt = FMath::Max(12, FMath::RoundToInt(Pt * Q));
+			FSlateFontInfo Info = Font.IsValid() ? FSlateFontInfo(Font, SizedPt) : FCoreStyle::GetDefaultFontStyle("Regular", SizedPt);
 			Info.OutlineSettings.OutlineSize = 1;
 			Info.OutlineSettings.OutlineColor = FLinearColor(0.03f, 0.025f, 0.02f, 0.85f);
 			return Info;

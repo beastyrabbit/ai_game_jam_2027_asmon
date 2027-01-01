@@ -2709,7 +2709,8 @@ private:
 
 	FSlateFontInfo MakeFont(const TSharedPtr<FStandaloneCompositeFont>& FontAsset, const FName& FaceName, float UnscaledPx, float Scale, int32 OutlinePx, bool bMono = false) const
 	{
-		const float PtSize = FMath::Max(8.f, UnscaledPx * Scale * 0.75f);
+		// Keep 1280x720 legible (>= 10.5 pt minimum)
+		const float PtSize = FMath::Max(10.5f, UnscaledPx * Scale * 0.75f);
 		const FFontOutlineSettings Outline(FMath::Max(1, FMath::RoundToInt(OutlinePx * Scale)), FLinearColor(0.02f, 0.02f, 0.02f, 0.85f));
 		FSlateFontInfo Info = FontAsset.IsValid()
 			? FSlateFontInfo(FontAsset, PtSize, FaceName, Outline)
