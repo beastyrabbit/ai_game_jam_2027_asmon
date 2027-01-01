@@ -60,7 +60,7 @@ Stand 2027-01-01 17:15 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | 3D-Modelle | `modelle/` auf Branch `jam/modelle` | Läufer, Spucker, The Porter, Sturmgewehr, Dienstpistole und erste Fassung von Spare gebaut, Commit 2cd013a. Alles noch ohne Test in Unreal. Jetzt Grundkörper mit wechselbarer Rüstung |
 | 3D-Welt | `welt-modelle/` auf Branch `jam/welt` | Rohbau des Kerns, Innenhof und Cult-Teile in neuer Qualität, Commit 618c8e3. Jetzt Nest, danach drei Zustände des Hofs und der Bulldozer |
 | Unreal-Funktionen nutzen | `technik/unreal-funktionen.md`, `technik/unreal-anleitungen.md` | fertig: Entscheidung je Funktion, Lizenzen, elf Aufträge U1 bis U11, Anleitungen aus 37 Videos |
-| Programmierung | Branch `jam/spiel` | Aufträge 2 und 1 geschrieben, Commit c24f7c7, **nicht kompiliert**. Gegenprüfung fand sieben Fehler, davon einer, der den Bau verhindert hätte. Neon behebt sie, danach Auftrag 3 |
+| Programmierung | Branch `jam/spiel` | Aufträge 2 und 1 geschrieben, Fehler aus der Gegenprüfung behoben, Commit fec8e4e, **nicht kompiliert**. Jetzt Auftrag 3, Laufwege für Gegner |
 
 ## Nächste Schritte
 
@@ -82,7 +82,7 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | U5, U8 bis U11: Käferfüße, Licht, Ton, Masse, Editorhilfe | siehe `technik/unreal-funktionen.md` | danach |
 | 3D: Bulldozer und Baumsturz | keine Bildvorlage nötig | Bulldozer bei 3D-Welt nach dem Nest, Baumsturz bei 3D-Pflanzen aus vorhandenen Bausteinen |
 | 3D: Pflanzenbaukasten | Schirmbaum und Segelstaude gefallen dem User | **läuft**. Wie viele Arten in den Platz passen, wird gemessen |
-| Aufträge 1, 2, 3, 5, 6a: Packen, graue Räume, Laufwege, Lasttest, Importtest | Engine gebaut, Bau-PC frei | 2 und 1 gegengelesen, Korrekturen laufen, danach 3. Kompilieren wartet auf den Bau-PC |
+| Aufträge 1, 2, 3, 5, 6a: Packen, graue Räume, Laufwege, Lasttest, Importtest | Engine gebaut, Bau-PC frei | 2 und 1 gegengelesen und korrigiert, 3 in Arbeit. Kompilieren wartet auf den Bau-PC |
 | Pflanzen in Unreal vergleichen: fertiges Modell gegen Bausteinliste | Auftrag 6a, Testpaket auf `jam/pflanzen`, Commit aba64b1 | wartet auf den Bau-PC |
 | Schießraum spielen | Unreal ist gebaut | läuft, letzte Korrekturen. Technik meldet, wie der User ihn startet |
 | Gegnerverhalten und Waffen, Aufträge 4 und 6 | Schießraum gefällt dem User | wartet auf den Schießraum |
