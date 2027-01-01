@@ -9,10 +9,13 @@
 
 class AOutpostCharacter;
 class AOutpostEnemy;
+class UAnimSequence;
+class UMaterialInstanceDynamic;
 class UOutpostDialogData;
 class UOutpostQuestSubsystem;
 class UPointLightComponent;
 class USceneComponent;
+class USkeletalMeshComponent;
 class UStaticMeshComponent;
 
 /**
@@ -270,6 +273,8 @@ public:
 	FName GetNpcId() const { return NpcId; }
 	FName GetSquadId() const { return SquadId; }
 	EOutpostNpcRole GetRole() const { return Role; }
+	const FOutpostNpcRepState& GetRepState() const { return RepState; }
+	bool IsUsingRealCharacterModel() const { return bUsingRealNpcModel; }
 	bool IsCombatNpc() const { return Role == EOutpostNpcRole::PatrolSoldier; }
 	bool IsAlive() const { return !RepState.bDead; }
 	EOutpostNpcActivity GetActivity() const { return RepState.Activity; }
@@ -293,6 +298,8 @@ protected:
 
 private:
 	void BuildPlaceholderBody();
+	void TryBuildRealNpcCharacter();
+	void ApplyNpcArmorTints();
 	void UpdatePlaceholderVisuals(float DeltaSeconds);
 	void SetActivity(EOutpostNpcActivity NewActivity);
 	bool MoveTowardGoalNavMesh(const FVector& Goal, float DeltaSeconds, float AcceptanceCm, bool bSimplifiedStep, const TArray<FVector>& PlayerLocations, float YieldRadiusCm);
@@ -316,6 +323,12 @@ private:
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> WeaponMesh;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> CrateMesh;
 	UPROPERTY() TObjectPtr<UPointLightComponent> MuzzleFlash;
+	// U1+6b real Spare-based NPC/companion mesh with modular spare/modules armor & tint
+	UPROPERTY() TArray<TObjectPtr<USkeletalMeshComponent>> NpcArmorSlotMeshes;
+	UPROPERTY() TObjectPtr<USkeletalMeshComponent> NpcRealWeaponMesh;
+	UPROPERTY(Transient) TObjectPtr<UAnimSequence> NpcRifleFireAnim;
+	UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> NpcTintMaterials;
+	bool bUsingRealNpcModel = false;
 
 	// Server-only runtime fields
 	FName NpcId = NAME_None;

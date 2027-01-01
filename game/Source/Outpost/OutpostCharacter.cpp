@@ -1,11 +1,14 @@
 #include "OutpostCharacter.h"
 
+#include "Animation/AnimSequence.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/InputComponent.h"
 #include "Components/PointLightComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/DamageEvents.h"
+#include "Engine/SkeletalMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/GameStateBase.h"
@@ -14,10 +17,13 @@
 #include "GameFramework/SpringArmComponent.h"
 #include "HAL/IConsoleManager.h"
 #include "Kismet/KismetSystemLibrary.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Net/UnrealNetwork.h"
 #include "OutpostAudio.h"
+#include "OutpostCharacterAnim.h"
 #include "OutpostDeathUi.h"
 #include "OutpostEnemy.h"
+#include "OutpostEnemyAnim.h"
 #include "OutpostEnemyRules.h"
 #include "OutpostGameMode.h"
 #include "OutpostGraybox.h"
@@ -257,6 +263,14 @@ void AOutpostCharacter::BeginPlay()
 	if (GetNetMode() != NM_DedicatedServer)
 	{
 		BuildBody();
+		TryBuildRealCharacterAndWeapons();
+	}
+	else if (USkeletalMeshComponent* SkelMesh = GetMesh())
+	{
+		// Zero skeletal animation / bone cost on Dedicated Server (point 5 of U1+6b).
+		SkelMesh->SetVisibility(false, true);
+		SkelMesh->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
+		SkelMesh->SetComponentTickEnabled(false);
 	}
 	BindInventoryUpdates();
 	SyncAmmoWithInventory();
@@ -1143,6 +1157,310 @@ void AOutpostCharacter::BuildBody()
 	}
 }
 
+bool AOutpostCharacter::IsFallingForAnim() const
+{
+	const UOutpostMovement* Move = Movement();
+	return Move && Move->IsFalling();
+}
+
+bool AOutpostCharacter::IsSlidingForAnim() const
+{
+	return CurrentAction() == EOutpostAction::Slide;
+}
+
+float AOutpostCharacter::GetActiveRollProgress01() const
+{
+	if (CurrentAction() != EOutpostAction::Roll || !GetWorld())
+	{
+		return 0.f;
+	}
+	return FMath::Clamp(static_cast<float>(GetWorld()->GetTimeSeconds() - ActionStart) / RollSeconds, 0.f, 1.f);
+}
+
+bool AOutpostCharacter::IsUsingRealWeaponModel(int32 SlotIndex) const
+{
+	return RealWeaponMeshes.IsValidIndex(SlotIndex) && RealWeaponMeshes[SlotIndex] != nullptr;
+}
+
+bool AOutpostCharacter::IsWeaponHiddenForSightView() const
+{
+	return IsLookingThroughSight() && Sight().Magnification > 1.5f;
+}
+
+bool AOutpostCharacter::IsServerShotAllowedAfterSwap(
+	uint8 RequestedIndex,
+	uint8 ActiveWeaponIndex,
+	double ServerNow,
+	double SwapReadyTime,
+	double LastSwapTime,
+	double StaleOldWeaponRejectWindowSeconds)
+{
+	if (ServerNow + 0.005 < SwapReadyTime)
+	{
+		return false;
+	}
+	if (RequestedIndex != ActiveWeaponIndex && (ServerNow - LastSwapTime) <= StaleOldWeaponRejectWindowSeconds)
+	{
+		return false;
+	}
+	return true;
+}
+
+void AOutpostCharacter::TryBuildRealCharacterAndWeapons()
+{
+	if (GetNetMode() == NM_DedicatedServer)
+	{
+		return;
+	}
+
+	// 1. Optional real Spare skeletal mesh (graceful placeholder fallback when .uasset is not imported yet).
+	if (USkeletalMesh* SpareMesh = OutpostEnemyAnimRules::TryLoadOptionalAsset<USkeletalMesh>(OutpostCharacterAnimRules::SpareMeshPath))
+	{
+		if (USkeletalMeshComponent* SkelMesh = GetMesh())
+		{
+			const float Half = GetCapsuleComponent() ? GetCapsuleComponent()->GetScaledCapsuleHalfHeight() : 92.f;
+			SkelMesh->SetSkeletalMesh(SpareMesh, true);
+			SkelMesh->SetRelativeLocationAndRotation(FVector(0.f, 0.f, -Half), FRotator::ZeroRotator);
+			SkelMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			SkelMesh->SetGenerateOverlapEvents(false);
+			SkelMesh->SetCanEverAffectNavigation(false);
+			SkelMesh->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
+			SkelMesh->bEnableUpdateRateOptimizations = true;
+			const bool bLocalOwner = IsLocallyControlled();
+			SkelMesh->OnAnimUpdateRateParamsCreated.BindLambda([bLocalOwner](FAnimUpdateRateParameters* Params)
+			{
+				OutpostCharacterAnimRules::ConfigureCharacterUro(Params, bLocalOwner);
+			});
+			SkelMesh->SetAnimInstanceClass(UOutpostCharacterAnimInstance::StaticClass());
+			SkelMesh->SetVisibility(true, true);
+
+			// Bind optional Fit reference clip slot (future authored locomotion clips drop into FOutpostCharacterClipSlots).
+			if (UOutpostCharacterAnimInstance* AnimInst = Cast<UOutpostCharacterAnimInstance>(SkelMesh->GetAnimInstance()))
+			{
+				FOutpostCharacterClipSlots Clips;
+				Clips.FitReference = OutpostEnemyAnimRules::TryLoadOptionalAsset<UAnimSequence>(OutpostCharacterAnimRules::SpareFitAnimPath);
+				AnimInst->ConfigureClips(Clips);
+			}
+
+			// Create separate body + 5 armor slot components on the shared SK_Spare skeleton (space reserved for future body shapes & armor).
+			RefreshCharacterArmorModules(TEXT("A01"));
+
+			// Cache backpack M_Health dynamic material if present on SK_Spare.
+			const int32 MatCount = SkelMesh->GetNumMaterials();
+			for (int32 m = 0; m < MatCount; ++m)
+			{
+				const FName SlotName = SkelMesh->GetMaterialSlotNames().IsValidIndex(m) ? SkelMesh->GetMaterialSlotNames()[m] : NAME_None;
+				if (SlotName.ToString().Contains(TEXT("Health"), ESearchCase::IgnoreCase))
+				{
+					HealthFillMaterial = SkelMesh->CreateAndSetMaterialInstanceDynamic(m);
+					break;
+				}
+			}
+
+			bUsingRealCharacterModel = true;
+			if (Body)
+			{
+				Body->SetVisibility(false, true);
+			}
+		}
+	}
+
+	// 2. Optional real Rifle & Pistol skeletal meshes (each keeps independent placeholder fallback).
+	RealWeaponMeshes.SetNumZeroed(2);
+	RealWeaponFireAnims.SetNumZeroed(2);
+	RealWeaponReloadAnims.SetNumZeroed(2);
+	AmmoFillMaterials.SetNumZeroed(2);
+
+	const TCHAR* MeshPaths[2] = { OutpostCharacterAnimRules::RifleMeshPath, OutpostCharacterAnimRules::PistolMeshPath };
+	const TCHAR* FirePaths[2] = { OutpostCharacterAnimRules::RifleFireAnimPath, OutpostCharacterAnimRules::PistolFireAnimPath };
+	const TCHAR* ReloadPaths[2] = { OutpostCharacterAnimRules::RifleReloadAnimPath, OutpostCharacterAnimRules::PistolReloadAnimPath };
+
+	for (int32 Slot = 0; Slot < 2; ++Slot)
+	{
+		USkeletalMesh* WepMesh = OutpostEnemyAnimRules::TryLoadOptionalAsset<USkeletalMesh>(MeshPaths[Slot]);
+		if (!WepMesh)
+		{
+			continue;
+		}
+		USkeletalMeshComponent* Comp = NewObject<USkeletalMeshComponent>(this);
+		Comp->SetupAttachment(Hand);
+		Comp->SetSkeletalMesh(WepMesh, true);
+		Comp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Comp->SetGenerateOverlapEvents(false);
+		Comp->SetCanEverAffectNavigation(false);
+		Comp->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
+		Comp->RegisterComponent();
+		RealWeaponMeshes[Slot] = Comp;
+
+		RealWeaponFireAnims[Slot] = OutpostEnemyAnimRules::TryLoadOptionalAsset<UAnimSequence>(FirePaths[Slot]);
+		RealWeaponReloadAnims[Slot] = OutpostEnemyAnimRules::TryLoadOptionalAsset<UAnimSequence>(ReloadPaths[Slot]);
+
+		// Wire M_Ammo_Rifle / M_Ammo_Pistol Fill glow parameter when present.
+		const int32 WepMatCount = Comp->GetNumMaterials();
+		for (int32 m = 0; m < WepMatCount; ++m)
+		{
+			const FName SlotName = Comp->GetMaterialSlotNames().IsValidIndex(m) ? Comp->GetMaterialSlotNames()[m] : NAME_None;
+			if (SlotName.ToString().Contains(TEXT("Ammo"), ESearchCase::IgnoreCase))
+			{
+				AmmoFillMaterials[Slot] = Comp->CreateAndSetMaterialInstanceDynamic(m);
+				break;
+			}
+		}
+
+		// Hide placeholder block model for this slot now that the real skeletal weapon mesh is loaded.
+		if (WeaponModels.IsValidIndex(Slot) && WeaponModels[Slot])
+		{
+			WeaponModels[Slot]->SetVisibility(false, true);
+		}
+	}
+}
+
+void AOutpostCharacter::RefreshCharacterArmorModules(const FString& ArmorSetId)
+{
+	USkeletalMeshComponent* Leader = GetMesh();
+	if (!Leader || GetNetMode() == NM_DedicatedServer || ArmorSetId == ActiveArmorVisualSetId)
+	{
+		return;
+	}
+	ActiveArmorVisualSetId = ArmorSetId;
+	const FOutpostCharacterAppearanceConfig Cfg = OutpostCharacterAnimRules::BuildPlayerAppearanceConfig(ArmorSetId);
+	constexpr int32 SlotCount = static_cast<int32>(EOutpostCharacterArmorSlot::Count);
+	if (ArmorSlotMeshes.Num() < SlotCount)
+	{
+		ArmorSlotMeshes.SetNumZeroed(SlotCount);
+	}
+	if (BaseBodySlotMeshes.Num() < SlotCount)
+	{
+		BaseBodySlotMeshes.SetNumZeroed(SlotCount);
+	}
+
+	static const TCHAR* BasePaths[5] = {
+		TEXT("/Game/Characters/Spare/Modules/SK_Spare_Head.SK_Spare_Head"),
+		TEXT("/Game/Characters/Spare/Modules/SK_Spare_Torso.SK_Spare_Torso"),
+		TEXT("/Game/Characters/Spare/Modules/SK_Spare_Hands.SK_Spare_Hands"),
+		TEXT("/Game/Characters/Spare/Modules/SK_Spare_Hips.SK_Spare_Hips"),
+		TEXT("/Game/Characters/Spare/Modules/SK_Spare_Feet.SK_Spare_Feet"),
+	};
+
+	auto EnsureFollowerMesh = [this, Leader](TObjectPtr<USkeletalMeshComponent>& SlotComp, USkeletalMesh* MeshAsset)
+	{
+		if (!MeshAsset)
+		{
+			if (SlotComp)
+			{
+				SlotComp->SetVisibility(false);
+			}
+			return;
+		}
+		if (!SlotComp)
+		{
+			SlotComp = NewObject<USkeletalMeshComponent>(this);
+			SlotComp->SetupAttachment(Leader);
+			SlotComp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			SlotComp->SetGenerateOverlapEvents(false);
+			SlotComp->SetCanEverAffectNavigation(false);
+			SlotComp->RegisterComponent();
+		}
+		SlotComp->SetSkeletalMesh(MeshAsset, true);
+		SlotComp->SetLeaderPoseComponent(Leader);
+		SlotComp->SetVisibility(true);
+	};
+
+	for (int32 i = 0; i < SlotCount; ++i)
+	{
+		const EOutpostCharacterArmorSlot Slot = static_cast<EOutpostCharacterArmorSlot>(i);
+		USkeletalMesh* ArmorAsset = OutpostEnemyAnimRules::TryLoadOptionalAsset<USkeletalMesh>(Cfg.ArmorSlotMeshPaths[i]);
+		EnsureFollowerMesh(ArmorSlotMeshes[i], ArmorAsset);
+
+		const bool bHideBase = ArmorAsset && OutpostCharacterAnimRules::ShouldHideBaseBodyPartForSlot(Slot, Cfg.ArmorSlotMeshPaths[i]);
+		USkeletalMesh* BaseAsset = bHideBase ? nullptr : OutpostEnemyAnimRules::TryLoadOptionalAsset<USkeletalMesh>(BasePaths[i]);
+		EnsureFollowerMesh(BaseBodySlotMeshes[i], BaseAsset);
+	}
+}
+
+void AOutpostCharacter::PlayRealWeaponAnim(int32 SlotIndex, bool bReload)
+{
+	if (GetNetMode() == NM_DedicatedServer || !RealWeaponMeshes.IsValidIndex(SlotIndex) || !RealWeaponMeshes[SlotIndex])
+	{
+		return;
+	}
+	UAnimSequence* Seq = bReload
+		? (RealWeaponReloadAnims.IsValidIndex(SlotIndex) ? RealWeaponReloadAnims[SlotIndex].Get() : nullptr)
+		: (RealWeaponFireAnims.IsValidIndex(SlotIndex) ? RealWeaponFireAnims[SlotIndex].Get() : nullptr);
+	if (Seq)
+	{
+		RealWeaponMeshes[SlotIndex]->PlayAnimation(Seq, false);
+	}
+}
+
+void AOutpostCharacter::UpdateRealCharacterAndWeaponVisuals(bool bOwnEyes, bool bRoll, bool bClimbing)
+{
+	if (bUsingRealCharacterModel)
+	{
+		if (Body)
+		{
+			Body->SetVisibility(false, true);
+		}
+		if (USkeletalMeshComponent* SkelMesh = GetMesh())
+		{
+			const float Half = GetCapsuleComponent() ? GetCapsuleComponent()->GetScaledCapsuleHalfHeight() : 92.f;
+			SkelMesh->SetRelativeLocation(FVector(0.f, 0.f, -Half));
+			SkelMesh->SetVisibility(!bOwnEyes, true);
+		}
+		if (HealthFillMaterial)
+		{
+			const float MaxHp = FMath::Max(1.f, GetMaxHealth());
+			HealthFillMaterial->SetScalarParameterValue(FName(TEXT("Fill")), FMath::Clamp(Health / MaxHp, 0.f, 1.f));
+		}
+	}
+
+	const bool bHideForSight = IsWeaponHiddenForSightView();
+	USkeletalMeshComponent* SkelMesh = bUsingRealCharacterModel ? GetMesh() : nullptr;
+	const UOutpostCharacterAnimInstance* AnimInst = SkelMesh ? Cast<UOutpostCharacterAnimInstance>(SkelMesh->GetAnimInstance()) : nullptr;
+
+	for (int32 i = 0; i < RealWeaponMeshes.Num(); ++i)
+	{
+		USkeletalMeshComponent* Wep = RealWeaponMeshes[i];
+		if (!Wep)
+		{
+			continue;
+		}
+		const bool bShow = (i == WeaponIndex) && !bRoll && !bClimbing && !bHideForSight;
+		Wep->SetVisibility(bShow, true);
+
+		// In 3rd-person with SK_Spare, mount strictly on hand_r via Weapon_R local offset (stand.md);
+		// in first-person / sight view, attach to Hand pivot so nothing blocks the sight picture.
+		if (SkelMesh && !bOwnEyes)
+		{
+			if (Wep->GetAttachParent() != SkelMesh || Wep->GetAttachSocketName() != FName(TEXT("hand_r")))
+			{
+				Wep->AttachToComponent(SkelMesh, FAttachmentTransformRules::SnapToTargetNotIncludingScale, FName(TEXT("hand_r")));
+			}
+			const FTransform Rel = AnimInst
+				? AnimInst->GetWeaponRLocalToHandR()
+				: OutpostCharacterAnimRules::ComputeSocketLocalToBone(
+					OutpostCharacterAnimRules::GetSpareWeaponRRefCS(),
+					OutpostCharacterAnimRules::GetSpareRestHandRCS());
+			Wep->SetRelativeTransform(Rel);
+		}
+		else if (Hand)
+		{
+			if (Wep->GetAttachParent() != Hand)
+			{
+				Wep->AttachToComponent(Hand, FAttachmentTransformRules::KeepRelativeTransform);
+			}
+			Wep->SetRelativeTransform(FTransform::Identity);
+		}
+
+		// Update Glutkammer Fill glow parameter (0..1) from live magazine share.
+		if (AmmoFillMaterials.IsValidIndex(i) && AmmoFillMaterials[i] && Ammo.IsValidIndex(i))
+		{
+			const int32 Cap = FMath::Max(1, GetEffectiveMagazineCapacity(i));
+			AmmoFillMaterials[i]->SetScalarParameterValue(FName(TEXT("Fill")), FMath::Clamp(static_cast<float>(Ammo[i].Magazine) / static_cast<float>(Cap), 0.f, 1.f));
+		}
+	}
+}
+
 UOutpostMovement* AOutpostCharacter::Movement() const
 {
 	return CastChecked<UOutpostMovement>(GetCharacterMovement());
@@ -1815,6 +2133,7 @@ void AOutpostCharacter::ShowShot(const FVector& End)
 	Jolt = 1.f;
 	JoltSide = -JoltSide;
 	Flash->SetIntensity(9000.f);
+	PlayRealWeaponAnim(WeaponIndex, false);
 	OutpostShapes::Tracer(GetWorld(), From, End);
 	UOutpostAudio::Play(this, Weapon().Sound, IsLocallyControlled() ? nullptr : &From, 0.85f, 0.03f);
 }
@@ -1840,6 +2159,14 @@ void AOutpostCharacter::ServerShoot_Implementation(uint8 Index, FVector_NetQuant
 	const double Now = GetWorld()->GetTimeSeconds();
 	FAmmo& Count = Ammo[Index];
 	const bool bCounted = IsLocallyControlled();
+	if (!IsServerShotAllowedAfterSwap(Index, WeaponIndex, Now, ServerWeaponSwapReadyTime, ServerLastWeaponSwapTime))
+	{
+		if (!bCounted)
+		{
+			ClientAmmo(Index, GetActiveWeaponInstanceId(Index), Count.Magazine, Count.Reserve);
+		}
+		return;
+	}
 	const bool bHasAmmo = bCounted || Count.Magazine > 0;
 	if (!bHasAmmo || !ConsumeServerShotCredit(Def, Now, ServerShotCredit, ServerCreditTime, ServerLastShot, ServerBurstShots, ServerLastRequiredInterval, bServerCreditInitialized))
 	{
@@ -1978,6 +2305,7 @@ void AOutpostCharacter::StartReload()
 	}
 	ReloadTime = 0.f;
 	bMagazineIn = false;
+	PlayRealWeaponAnim(WeaponIndex, true);
 	UOutpostAudio::Play(this, TEXT("mag_out"), nullptr, 0.7f);
 	ServerStartReload(WeaponIndex);
 }
@@ -2098,6 +2426,9 @@ void AOutpostCharacter::ServerSelectWeapon_Implementation(uint8 Index)
 	{
 		ResetBurstAndReloadForWeaponSwap();
 		WeaponIndex = Index;
+		const double Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
+		ServerLastWeaponSwapTime = Now;
+		ServerWeaponSwapReadyTime = Now + WeaponSwapCooldownSeconds;
 	}
 }
 
@@ -2229,9 +2560,11 @@ void AOutpostCharacter::UpdateVisuals(float DeltaSeconds)
 	const bool bClimbing = IsClimbing();
 	for (int32 i = 0; i < WeaponModels.Num(); ++i)
 	{
+		const bool bHasReal = IsUsingRealWeaponModel(i);
 		// A scope fills the view, the weapon would only cover it; hide weapon while climbing a ladder.
-		WeaponModels[i]->SetVisibility(i == WeaponIndex && !bRoll && !bClimbing && !(IsLookingThroughSight() && Sight().Magnification > 1.5f), true);
+		WeaponModels[i]->SetVisibility(!bHasReal && i == WeaponIndex && !bRoll && !bClimbing && !IsWeaponHiddenForSightView(), true);
 	}
+	UpdateRealCharacterAndWeaponVisuals(bOwnEyes, bRoll, bClimbing);
 	if (IsLocallyControlled())
 	{
 		UpdateCamera(DeltaSeconds);

@@ -9,10 +9,13 @@
 #include "OutpostCharacter.generated.h"
 
 class AOutpostEnemy;
+class UAnimSequence;
 class UCameraComponent;
+class UMaterialInstanceDynamic;
 class UOutpostInventoryComponent;
 class UOutpostMovement;
 class UPointLightComponent;
+class USkeletalMeshComponent;
 class USpringArmComponent;
 
 /** What the body shows, also on other players' screens. */
@@ -79,6 +82,14 @@ public:
 	bool IsDodging() const;
 	bool IsProne() const;
 	bool IsClimbing() const;
+	bool IsAiming() const { return bAim; }
+	bool IsFallingForAnim() const;
+	bool IsSlidingForAnim() const;
+	float GetVisualRecoilKick() const { return Kick; }
+	float GetActiveRollProgress01() const;
+	bool IsUsingRealCharacterModel() const { return bUsingRealCharacterModel; }
+	bool IsUsingRealWeaponModel(int32 SlotIndex) const;
+	bool IsWeaponHiddenForSightView() const;
 	bool CanMountNearbyLadder() const;
 	bool CanShoot() const;
 	/** How far away enemies notice this player, in cm. Sneaking helps until a shot gives the place away. */
@@ -170,11 +181,23 @@ public:
 	void FireOnceForTest();
 	void StartReloadForTest() { StartReload(); }
 	void SelectWeaponForTest(int32 Index) { SelectWeapon(Index); }
+	void ServerSelectWeaponForTest(uint8 Index) { ServerSelectWeapon_Implementation(Index); }
+	void ServerShootForTest(uint8 Index, const FVector& End) { ServerShoot_Implementation(Index, FVector_NetQuantize(End), nullptr, 0, 0); }
 	void SetAimForTest(bool bNewAim) { bAim = bNewAim; }
 	void UpdateSightAndCameraForTest(float DeltaSeconds);
 	float GetCameraFovForTest() const;
 	float GetEyeBlendForTest() const { return EyeBlend; }
 	bool IsSightUpForTest() const { return bSightUp; }
+
+	/** Server-side weapon-swap cooldown & stale-packet guard (prevents double shot on swap under 150 ms lag). */
+	static constexpr double WeaponSwapCooldownSeconds = 0.12;
+	static bool IsServerShotAllowedAfterSwap(
+		uint8 RequestedIndex,
+		uint8 ActiveWeaponIndex,
+		double ServerNow,
+		double SwapReadyTime,
+		double LastSwapTime,
+		double StaleOldWeaponRejectWindowSeconds = 0.35);
 
 	/** Pure server-side reload insert validator (also directly unit-testable). */
 	static bool IsServerReloadInsertAllowed(
@@ -199,6 +222,10 @@ private:
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 	virtual void Landed(const FHitResult& Hit) override;
 	void BuildBody();
+	void TryBuildRealCharacterAndWeapons();
+	void UpdateRealCharacterAndWeaponVisuals(bool bOwnEyes, bool bRoll, bool bClimbing);
+	void RefreshCharacterArmorModules(const FString& ArmorSetId);
+	void PlayRealWeaponAnim(int32 SlotIndex, bool bReload);
 	void BindInputRouter();
 	void UnbindInputRouter();
 	void BindInventoryUpdates();
@@ -274,6 +301,17 @@ private:
 	UPROPERTY() TObjectPtr<USceneComponent> Hand;
 	UPROPERTY() TObjectPtr<UPointLightComponent> Flash;
 	UPROPERTY() TArray<TObjectPtr<USceneComponent>> WeaponModels;
+	// U1+6b real character (body + 5 separate modular armor slots on shared SK_Spare skeleton) & real weapon meshes.
+	UPROPERTY() TArray<TObjectPtr<USkeletalMeshComponent>> BaseBodySlotMeshes;
+	UPROPERTY() TArray<TObjectPtr<USkeletalMeshComponent>> ArmorSlotMeshes;
+	UPROPERTY() TArray<TObjectPtr<USkeletalMeshComponent>> GearSlotMeshes;
+	UPROPERTY() TArray<TObjectPtr<USkeletalMeshComponent>> RealWeaponMeshes;
+	UPROPERTY(Transient) TArray<TObjectPtr<UAnimSequence>> RealWeaponFireAnims;
+	UPROPERTY(Transient) TArray<TObjectPtr<UAnimSequence>> RealWeaponReloadAnims;
+	UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> AmmoFillMaterials;
+	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> HealthFillMaterial;
+	bool bUsingRealCharacterModel = false;
+	FString ActiveArmorVisualSetId;
 
 	UPROPERTY(ReplicatedUsing = OnRep_Health) float Health = 100.f;
 	UPROPERTY(ReplicatedUsing = OnRep_RescueRepState) FOutpostRescueRepState RescueRepState;
@@ -367,4 +405,6 @@ private:
 	bool bServerReloadPending = false;
 	uint8 ServerReloadWeaponIndex = 0;
 	double ServerReloadStartTime = -100.0;
+	double ServerWeaponSwapReadyTime = -100.0;
+	double ServerLastWeaponSwapTime = -100.0;
 };
