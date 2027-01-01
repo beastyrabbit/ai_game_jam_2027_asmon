@@ -34,3 +34,7 @@ OpenAI Codex (gpt-6.3-astra) in T3 Code für die Umsetzung der sechs weiteren Vo
 - OpenAI Codex (gpt-6.3-astra) in T3 Code für die modulare Fassung, Landebeine, bewegliche Schubklappen, Flugbewegungen, Detailstufen, Fernform, Abfrageboxen, Export, Rückimporttests, Bilder, Flugprobe und Dokumentation.
 - Eigene Watchbill mit Vektordüsen aus 96debb6c und Patience an der Bauchlafette aus 8f4286f0. Werkstoffe der Helmprobe, der Rettungsdrohne und der eigenen Waffenstudien wie oben. Eigene Bibliotheken blkit, rigkit, delivery und der Import aus check_ground. Herkunft der gemeinsamen Quellen im [Modellprotokoll](../modelle/ki-und-assets.md).
 - Blender 5.3.1 mit Python, BMesh, NumPy und Cycles. Pillow, DejaVu Sans und ImageMagick wie bei der ersten Tafel. FFmpeg mit libx264 und ffprobe für den stummen Vorschaufilm und die Prüfung. Keine neuen fremden Assets, Bildanfragen, Live-KI-Tests oder Käufe.
+
+## Waffenanschluss · 2. Januar 2027
+
+OpenAI Codex (gpt-6.3-astra) in T3 Code für den Maßabgleich und die Übergabe aus den eigenen Quellen forge.py, hangar.py, airframe.py und der Watchbill-Teileliste bei 4471e032. Keine neuen Assets.
