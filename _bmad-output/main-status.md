@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 17:22 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 18:02 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -55,12 +55,12 @@ Stand 2027-01-01 17:22 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Concept Art: Figuren und Gegner | `concept-art-figuren/` | Trupp, Läufer und Waffen von sechs klugen Völkern vorläufig bestätigt. Beim User: Wiederbelebungsstab statt Seilwinde für den Hirten. Danach Brutmutter und Tender Ovid |
 | Concept Art: Titel und Logo | `concept-art-titel/` | **Vorläufig fertig**, vom User bestätigt. Titelbild `relikt-dch.webp`, Schriftzug `titel-marken.png`, Spielsymbol `zeichen-11.png`, Abzeichen `clemency-4.webp`. Reinzeichnung nach den 3D-Modellen |
 | Wissen zu Bild- und Videogeneratoren | nur lokal | **Fertig**, Leitfaden an Concept Art gegeben |
-| 3D-Pflanzen | `pflanzen/` auf Branch `jam/pflanzen` | Dichte Sumpflandschaft 40 x 40 m und umgestürzter Baum A1, Commit f949141. Jetzt dunkle Baumschicht (08, 02, 09) und weniger bunte Farben |
-| Technik und Engine | `technik/` auf Branch `jam/technik` | **Unreal 5.9 ist gebaut, der Schießraum läuft**, auch über einen Server mit drei Bots und 150 ms Verzögerung. Jetzt kleine Ruckler und Licht |
-| 3D-Modelle | `modelle/` auf Branch `jam/modelle` | Läufer, Spucker, The Porter, Sturmgewehr, Dienstpistole und erste Fassung von Spare gebaut, Commit 2cd013a. Alles noch ohne Test in Unreal. Jetzt Grundkörper mit wechselbarer Rüstung |
-| 3D-Welt | `welt-modelle/` auf Branch `jam/welt` | Rohbau des Kerns, Innenhof, Cult-Teile und erste Fassung des Nests, Commit 68ab6b8. Nest spielbar aufgebaut, sieht aber noch zu sauber aus. Jetzt zweite Fassung, danach drei Zustände des Hofs und der Bulldozer |
+| 3D-Pflanzen | `pflanzen/` auf Branch `jam/pflanzen` | Alle 25 Arten, drei kleine Schwebewesen und erste Fassung des toten Baums (Spitze +96 m), Commit afb97e8. Jetzt großes Schwebewesen mit Video, toter Baum zweite Fassung, mehr Wuchsformen |
+| Technik und Engine | `technik/` auf Branch `jam/technik` | **Der Schießraum ist spielbar und liegt beim User**, Commit a66c8cd. Gemeinsame Reihenfolge aller Aufträge in `technik/auftraege.md`, Commit 1585faf. Vereinzelte Ruckler noch offen |
+| 3D-Modelle | `modelle/` auf Branch `jam/modelle` | Zweite, wuchtige Fassung von Spare, Commit 530fb8c, liegt beim User. Ebenso zehn Waffenentwürfe. Drei bewegliche Käfer fertig. Jetzt wird Spare in Grundkörper und fünf Rüstungsteile zerlegt |
+| 3D-Welt | `welt-modelle/` auf Branch `jam/welt` | Innenhof in drei Zuständen mit sieben Arbeitsplätzen für NPCs, Cult-Teile, Nest, Bulldozer, Commit f256c6f. Jetzt Soft Landing, danach Post Relief von außen und die Halle des Porters |
 | Unreal-Funktionen nutzen | `technik/unreal-funktionen.md`, `technik/unreal-anleitungen.md` | fertig: Entscheidung je Funktion, Lizenzen, elf Aufträge U1 bis U11, Anleitungen aus 37 Videos |
-| Programmierung | Branch `jam/spiel` | Aufträge 2, 1 und 3 geschrieben, Commit 707832b, **nicht kompiliert**. 3 wird gegengelesen. Jetzt 6a Importtest, danach 5 Lasttest |
+| Programmierung | Branch `jam/spiel` | Aufträge 1, 2 und 3 kompilieren, Commit 4849881. Tests auf dem Bau-PC laufen. Danach 6a und 5 |
 
 ## Nächste Schritte
 
@@ -68,23 +68,24 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 
 | Schritt | Voraussetzung | Stand |
 | --- | --- | --- |
-| 3D: Grundkörper und Spares Startrüstung in fünf Teilen | erste Fassung von Spare | **läuft** |
+| 3D: Grundkörper und Spares Startrüstung in fünf Teilen | zweite Fassung von Spare fertig | **läuft**. Gemeinsame Oberflächen für alle Sets, sonst reicht der Platz nicht |
 | 3D: zweites Rüstungsset als Beweis für den Wechsel, danach acht weitere | Grundkörper, Entwürfe | danach |
 | U1 bis U3: Waffengriff, Oberflächen, Rüstungswechsel | Importtest 6a, Spare mit Grundkörper und zwei Sets | wartet auf Bau-PC und 3D-Modelle, danach Neon |
 | U4: MetaHuman-Kopf testen, zuerst Garrity | U3. Rohdaten der Köpfe nie ins öffentliche Repo und nie an Bildmodelle | wartet |
 | Bewegungen für Spare und NPCs | Generator in Unreal 5.9 (NVIDIA Kimodo, experimentell). Zugang bei Hugging Face zu Meta-Llama-3-8B-Instruct, Bau-PC frei | Lizenz laut Recherche in Ordnung, 12 GB Grafikspeicher reichen voraussichtlich. Wartet auf den Zugang durch den User und auf den Bau-PC. Waffengriff, Nachladen, Treffer und Sterben entstehen in Control Rig |
-| Läufer in Unreal importieren | Unreal ist gebaut, Hinweise in `modelle/stand.md` | wartet auf Unreal |
+| Läufer, Spucker und Porter in Unreal importieren | Auftrag 6a, Stand fce1c47, 51 Knochen | Skript in Arbeit, wartet auf den Bau-PC |
 | 3D: Spare und Trupp | Einzelansichten nach `trupp-06.png` | danach, Ansichten macht der 3D-Thread |
 | 3D: The Porter und Spucker, zweite Fassung | erste Fassung gebaut | nach den Rüstungen. Porter braucht wuchtigere Beine, geschichtete Platten und ein richtiges Gesicht wie auf der Vorlage |
 | 3D: Hirte und Schütze | Entwurf des Hirten | Annahme von Main: Im Kern zuerst das Krötenvolk, der Schütze steht in `volk-waffen-01.webp`. Kommt nach The Porter |
 | 3D: Baukasten für Landedeck, Post Relief und Nest | Bilder bestätigt, Maße aus `raeume.md` | **läuft** |
+| Gespeicherte Karte `TheLenience` anlegen, Räume weiter aus der Textdatei laden | Aufträge 2 und 3 laufen | vor U6, danach Neon. Abgrenzung in `technik/auftraege.md` |
 | U6 und U7: Wald mit PCG, Wind, Durchlaufen, Schwebewesen | graue Räume laufen, Pflanzen in Endqualität, Vorgaben in `concept-art-welt/3d/arten/bewegung.md` | wartet auf den Bau-PC |
 | U5, U8 bis U11: Käferfüße, Licht, Ton, Masse, Editorhilfe | siehe `technik/unreal-funktionen.md` | danach |
-| 3D: Bulldozer und Baumsturz | keine Bildvorlage nötig | Baumsturz gebaut, Bewegung in Unreal offen. Bulldozer bei 3D-Welt nach dem Nest |
-| 3D: Pflanzenbaukasten | Schirmbaum und Segelstaude gefallen dem User | **läuft**. Wie viele Arten in den Platz passen, wird gemessen |
-| Aufträge 1, 2, 3, 5, 6a: Packen, graue Räume, Laufwege, Lasttest, Importtest | Engine gebaut, Bau-PC frei | 1, 2 und 3 geschrieben, 6a in Arbeit. Kompilieren wartet auf den Bau-PC |
+| 3D: Bulldozer und Baumsturz | keine Bildvorlage nötig | beide gebaut, die Szene entsteht in Unreal mit den Aufträgen zur lebendigen Welt |
+| 3D: Pflanzenbaukasten | alle 25 Arten gebaut | **läuft**: auf rund 80 Baumformen und 60 kleinere erweitern. Roh 19,6 MB, notfalls fallen 8,1 MB doppelte Fertigmodelle weg |
+| Aufträge 1, 2, 3, 5, 6a: Packen, graue Räume, Laufwege, Lasttest, Importtest | Engine gebaut, Bau-PC frei | Erster Lauf von 1, 2 und 3 auf dem Bau-PC. Gebaut wird nicht, während der User spielt oder streamt |
 | Pflanzen in Unreal vergleichen: fertiges Modell gegen Bausteinliste | Auftrag 6a, Testpaket auf `jam/pflanzen`, Commit aba64b1 | wartet auf den Bau-PC |
-| Schießraum spielen | Unreal ist gebaut | läuft, letzte Korrekturen. Technik meldet, wie der User ihn startet |
+| Schießraum spielen | Unreal ist gebaut | **wartet auf den User** |
 | Gegnerverhalten und Waffen, Aufträge 4 und 6 | Schießraum gefällt dem User | wartet auf den Schießraum |
 | Lebendige Welt: Bulldozer, Arbeitsszenen, Patrouillen | Räume und Schießen stimmen, KI-Begleiter für Patrouillen | geplant in `spieldetails/lebendige-welt.md` |
 | Interface in Unreal: zuerst "Linie" und Hauptmenü | Entwurf bestätigt, Engine gebaut | wartet auf die Engine, danach Neon |
@@ -98,6 +99,10 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 - Zielhilfe mit Controller: Main übernimmt den Vorschlag "leicht". Das Fadenkreuz wird über Gegnern nur langsamer, es zielt nie selbst. Abschaltbar.
 - Ton: Zwei Sprachfassungen und die Musik teilen sich geplante 40 MB. Nach bisheriger Schätzung braucht die Sprache doppelt rund 6 MB, das passt.
 - Landschaft: Sumpfwald mit wenig offenem Wasser, gelbe Schirmbäume, rote Segelblätter, türkise und violette Gewächse, zwei Sonnen in Gelb und Pink. Der Blick vom Dach geht nach Süden über den Sumpf zum toten Baum und zur Stadt Forbearance im Südsüdwesten. Kein Schiffswrack, Safe Arrival erkennt man an drei Anflugringen. Maßgeblich ist `karte/karte.md`.
+- Waffenstil, User am 2027-01-01: realistischer und weniger stilisiert, Richtung Helldivers, Tabula Rasa, Warhammer und etwas Gears of War. Nur als Richtung, keine erkennbaren Formen daraus.
+- Zehn unterschiedliche Waffenarten, die Waffe aus der Concept Art ist eine davon. [User, 2027-01-01]
+- Gegner brauchen viel Nebenbewegung: Maul auf und zu, Zangen, Augen, einzelne Krallen. Körperteile dürfen sich nie durchdringen. Käfer gefallen dem User grundsätzlich.
+- Hocken gibt es vorerst nicht, dafür das Ausweichen. Annahme von Main, der User kann sie ändern.
 - Innenhof: Raum gefällt dem User. Licht soll klarer werden, die Ringe der Maschine sollen sich langsam drehen. Beides ist beauftragt.
 - Platz: Die Welt braucht nach Schätzung 40 bis 65 MB für Hof, Cult, Nest und Bulldozer, dazu bis zu 20 MB Pflanzen. Geplant sind 120 MB. Echte Werte kommen erst mit dem gepackten Spiel.
 - Große Welle: Übergabe von Patience startet mit der Ankunft am Schrein, das Signal für die Südmauer erst am inneren Südausgang. So kommt niemand zu spät. Annahme bis zum Spieltest.

@@ -47,3 +47,4 @@ Grundlage für die öffentlichen Angaben im Beitrag. Die Fachthreads führen eig
 | 2027-01-01 | Bark Willow (Dimitrios Savva, Dario Barresi), Forest Floor (eye-candy.xyz), Rock Face 03 (Dario Barresi, Rico Cilliers) | polyhaven.com | CC0 1.0 | Oberflächen für Rinde, Boden und Stein, bearbeitet | geplant |
 | 2027-01-01 | Metal 063 (Lennart Demes) | ambientcg.com | CC0 1.0 | Panzerstahl und abgeriebene Kanten, bearbeitet | geplant |
 | 2027-01-01 | Rust Coarse 01, Concrete Floor Worn 001 (Dimitrios Savva, Rico Cilliers), Denim Fabric 04 (colormass, Rico Cilliers), Dry Mud Field 001 (Rob Tuytel, Rico Cilliers) | polyhaven.com | CC0 1.0 | Rost, Stein, Stoff und Schmutz, bearbeitet | geplant |
+| 2027-01-01 | Brown Leather (Rob Tuytel), Denim Fabric 03 (colormass, Rico Cilliers), Concrete Floor Worn 001 (Dimitrios Savva, Rico Cilliers) | polyhaven.com | CC0 1.0 | Leder, Stoff und Kratzer an Spares Rüstung, bearbeitet | geplant |

@@ -53,7 +53,7 @@ Stand 1. Januar 2027 · Windows · [5.9.0-release][ue] · [Videoanleitungen](unr
 
 | Bewegung | Sinnvoller Ausgangspunkt | Was wir selbst festlegen |
 |---|---|---|
-| Gehen, Laufen, Rennen, Hocken | Kimodo für Rhythmus, Start, Halt, Wechsel in die Hocke | Schleife, Fußkontakt, Tempo und Höhe der Kollision. Fortbewegung bleibt beim Spiel |
+| Gehen, Laufen, Rennen | Kimodo für Rhythmus, Start, Halt | Schleife, Fußkontakt, Tempo und Höhe der Kollision. Fortbewegung bleibt beim Spiel |
 | Winken, Beten, Warten | Gute erste Versuche, je eine kurze Geste | Handkontakt, Blick und Anfangs- und Endhaltung |
 | Tragen, Essen, Schweißen | Gewichtsverlagerung und Körperhaltung als Rohfassung | Hände an Kiste, Löffel oder Werkzeug, Mundkontakt, Funken und Takt selbst setzen |
 | Ausweichen, Treffer, Sterben | Nur Varianten für die sichtbare Reaktion | Weg, Trefferzeit und Ende der Bewegung aus den Spielregeln. Sicheren Bodenkontakt und Reaktion am Boden erhalten |
@@ -104,7 +104,7 @@ Die Planung in dezimalen MB umfasst 150 für Programm, 120 Welt, 75 Gegner, 20 B
 
 - **Ziel und Dateien** — `Source/OutpostCharacter.*`, `Content/Core/Animation/`, `Content/Weapons/` und `Content/Data/weapons.json`. Eine gemeinsam verwendete Bewegung je Aktion.
 - **Umsetzung** — Haltepunkte für rechte Hand, Vordergriff, Magazin und Schulter importieren. Grundpose im Control Rig speichern, linke Hand nach der Oberkörperdrehung ausrichten. Beim Nachladen Ziel wechseln. Bewegung aus `OutpostMovement`, Treffer aus bestehender Schusslogik. Einen eigenen Clip erst auf Spare, dann auf einen zweiten Körper übertragen. Kimodo nur als getrennten Versuch für Winken und zwei Schritte einsetzen.
-- **Abnahme** — Vorwärts, rückwärts, quer, in der Hocke, beim Waffenwechsel und mit 150 ms Netzverzögerung prüfen. Kein Gleiten am Griff, keine Schulter im Visier, kein zusätzlicher Schuss oder doppelter Vortrieb. Zielclip funktioniert bei abgeschalteten Erzeugern. Erst bei genügend eigenen Starts, Stopps und Wendungen `PoseSearch` mit gleicher Eingabefolge gegen einfache Übergänge messen.
+- **Abnahme** — Vorwärts, rückwärts, quer, beim Ausweichen, beim Waffenwechsel und mit 150 ms Netzverzögerung prüfen. Kein Gleiten am Griff, keine Schulter im Visier, kein zusätzlicher Schuss oder doppelter Vortrieb. Zielclip funktioniert bei abgeschalteten Erzeugern. Erst bei genügend eigenen Starts, Stopps und Wendungen `PoseSearch` mit gleicher Eingabefolge gegen einfache Übergänge messen.
 
 ### U2 · Schnittstellen und Materialprobe, mit 6b
 
@@ -122,7 +122,7 @@ Die Planung in dezimalen MB umfasst 150 für Programm, 120 Welt, 75 Gegner, 20 B
 
 - **Ziel und Dateien** — `Source/OutpostCharacter.*`, private externe Kopfdateien, eigene Bezugsliste. Helm und Kopf unabhängig wechseln.
 - **Umsetzung** — Eigener einfacher Kopf als Vergleich. Optimierten Kopf mit eigener Halspassung ausprobieren. Körper vor Gesicht auswerten. Nur nahe sichtbare Gesichter aktualisieren. Größenvergleich ohne Kopf, mit Garrity, mit vier Köpfen jeweils bei gleichem Inhalt.
-- **Abnahme** — Wenden, Hocken, Rufen und Zielen ohne Halslücke, Doppelbewegung oder durchscheinende Haare. Fehlende externe Daten ergeben einen funktionierenden Ersatz. Nur übernehmen, wenn Figuren, Waffen und Begleiter zusammen im Budget bleiben.
+- **Abnahme** — Wenden, Ausweichen, Rufen und Zielen ohne Halslücke, Doppelbewegung oder durchscheinende Haare. Fehlende externe Daten ergeben einen funktionierenden Ersatz. Nur übernehmen, wenn Figuren, Waffen und Begleiter zusammen im Budget bleiben.
 
 ### U5 · Käferfüße und Treffer, nach 6a
 
