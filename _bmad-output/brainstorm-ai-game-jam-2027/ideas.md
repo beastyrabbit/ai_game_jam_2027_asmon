@@ -1,0 +1,118 @@
+---
+topic: Grobe Ideen für den Beitrag zu Asmongolds AI Game Jam 2027
+goal: 'Breites Brainstorming vor dem Jam-Start: Genres, Themen, Stimmungen, grobe Ideen'
+mode: facilitator
+created: 2026-12-31T16:09
+---
+
+- (decision by user) Bis 2027-01-01 06:00 UTC nur breites Brainstorming. Zu konkrete Punkte nur als Stichwort für nach dem Start parken. Ideen nicht committen oder pushen, außer auf ausdrückliche Ansage.
+- (technique) started Drunk History Retelling
+- (idea by user) Genre: Third-Person-Shooter mit MMORPG-Gefühl, im Geist von Tabula Rasa
+- (idea by user) Stimmung: Military-Sci-Fi Richtung Helldivers und Warhammer 40k, dazu etwas Avatar. Hochmodern, aber sichtbar heruntergekommen
+- (idea by user) Thema: Militärreligion als Diktatur-Parodie im Ton von Starship Troopers
+- (idea by user) Grobe Idee: Kaputte Planeten reparieren. Die Welt verändert sich sichtbar durch das, was man tut, auf wählbaren Wegen
+- (idea by user) Gegner: Monster und Aliens, eventuell Roboter, keine Menschen
+- (idea by user) Welten: Dschungel, Wüste. Elegante Ruinen einer Hochkultur, von Kreaturen überwuchert und zurückerobert
+- (idea by user) Spielgefühl: Ausrüstung bestimmt die Rolle, jeder kann alles. Bewegung und Bossmechaniken im Vordergrund
+- (note by user) Geparkt bis nach dem Start, nur Stichworte: Klassen und Level, Skilltree, Berufe und Loot, Dungeons und Raid, Questaufbau und Story-Ebenen, erste Mission, Interface, Asset-Pipeline, Engine und Hosting
+- (question by user) Wie passt eine Welt, die sich durch den Einzelnen verändert, zu einem MMO?
+- (technique) started Zombie Apocalypse Planning
+- (decision by user) Die erste Nachricht ist die Grundlage für das Spiel und soll wörtlich abgelegt werden, nicht nur in Stichworten
+- (direction by user) Große Welt denken, für den Jam mit der ersten großen Questreihe anfangen: das Gebäude befreien. Dahinter notfalls eine sichtbare Demo-Grenze
+- (decision by user) Keine Zombieapokalypse als Setting. Landung auf einem fremden Planeten, wie bei Helldivers
+- (technique) started Alien Anthropologist
+- (insight by user) Kerngefühl: Tabula Rasa als Kombination aus World of Warcraft und Counter-Strike. Dazu Setting, Sounddesign und richtig schwere Waffen, die brummen
+- (idea by user) Religion: technikgläubig in Richtung der Techpriester aus Warhammer 40k, aber ohne Magie-Thema
+- (idea by user) Landung: klar strukturiert, jeder hat seine Aufgabe. Als Allererstes wird die Kirche oder ihr Zeichen aufgestellt und ihr gehuldigt
+- (idea by user) Haltung: Aliens sind grundsätzlich Feinde. Erst wird geschossen, dann gefragt
+- (idea by user) Ketzerei: Wer flieht oder beim Schießen auf Aliens zögert, wird selbst erschossen. Zögern gilt als undenkbar böse
+- (idea by user) Sichtbare Rangunterschiede. Das Leben eines 08/15-Menschen zählt kaum
+- (idea by user) Einheimische, die der Religion nicht anhängen, werden aus ihren Häusern geworfen, vielleicht getötet, und die eigenen Leute ziehen ein
+- (direction by user) Ton: extreme Diktatur auf Religionsbasis als Parodie. Wie in den Starship-Troopers-Filmen nie direkt ausgesprochen, aber immer als Unterton da
+- (insight by coach) Das Reparieren bekommt einen doppelten Boden: Was wie Aufbau aussieht, kann auch Eroberung sein
+- (idea by user) Der Soldat glaubt wirklich daran, das Richtige zu tun: tiefes Gefühl von Zuständigkeit und Glauben, wie bei Warhammer
+- (direction by user) Doppelte Wirkung auf den Spieler: Beim ersten Erleben nur Hype. Erst beim genaueren Hinsehen fällt auf, wie übel das ist, was die Kirche tut und wie sie mit Menschen umgeht. Vorbild ist das eigene erste Schauen von Starship Troopers
+- (technique) started Sensory Exploration
+- (direction by user) Trailer-Stimmung: Mischung aus dem Announcement-Trailer von Helldivers 2 und dem Intro von Starship Troopers. Extremer Hype
+- (idea by user) Klang: gemeinsames Singen, Militärsong, Blasmusik und starke Trommeln, die in den Song hineindroppen
+- (idea by user) Stimmung vor der Landung: gemeinsames Vorbereiten und Aufheizen, noch positiv. Ein Techno-Priester schwenkt Weihrauch
+- (idea by user) Einstiegsgefühl: Landekapseln, Aufprall, sofort Action gegen ein Monster, noch bevor irgendetwas erklärt wird
+- (note by user) Geparkt bis nach dem Start, nur Stichworte: Trailer-Ablauf, Spieleinstieg und Tutorial, Song
+- (technique) started Concept Blending
+- (decision by user) Korrektur: Es geht nicht um das Erobern fremder Planeten. Die Planeten gehören der Kirche schon, sind aber vernachlässigt. Der Spieler bringt sie wieder in die richtige Bahn
+- (idea by user) Hintergrund: Die Kirche will ihren Glauben im ganzen Universum verbreiten und nimmt Millionen Planeten gleichzeitig ein, kann sie aber nicht versorgen. Manches wurde schlicht vergessen. Die Kirche selbst bleibt eher im Hintergrund
+- (idea by user) In Technologie steckt eine Seele. Eine Waffe, die lange genug benutzt wird, bekommt eine Seele und wird dadurch besser, auch im Sinne der Kirche
+- (note by user) Geparkt bis nach dem Start, nur Stichwort: Waffenseele als Aufwertung durch Benutzung, samt Zahlen
+- (idea by coach) Vorschlag auf Bitte des Users, noch nicht bestätigt: Niemand wird mit einer Seele geboren, sie entsteht erst durch Dienst. Reparieren rettet Seelen, Verfall ist Sünde. Kehrseite: Ein altes Gewehr zählt mehr als ein frischer Rekrut
+- (decision by user) Glaubenskern bestätigt: Nichts wird mit einer Seele geboren, sie wird durch Dienst verdient. Verfall ist Sünde, Reparieren rettet Seelen. Ein altes Gewehr zählt mehr als ein frischer Rekrut
+- (idea by user) Die Kirche hat 5 oder 10 Gebote, die das Ganze noch krasser machen
+- (idea by user) Was keine Seele hat, darf man einfach wegwerfen oder direkt in den Schredder schmeißen
+- (question by user) Was bedeutet es für den Glauben, wenn man eine Waffe verbessert oder Teile anbaut? Das muss einen Effekt haben
+- (note by user) Geparkt bis nach dem Start, nur Stichworte: Upgrades und Attachments, Schredder als Funktion, Wortlaut der Gebote
+- (technique) started Persona Journey
+- (idea by user) Neues ohne Seele ist erlaubt, muss aber gesegnet werden: Ein Priester weiht die Verbindung von Beseeltem und Unbeseeltem, etwa mit einem Siegel, ähnlich den Reinheitssiegeln aus Warhammer 40k, aber eigenständig
+- (idea by user) Schwarzer Humor: Fehlt Metall oder Schmiermittel für eine Pumpe, nimmt man einfach einen frischen Rekruten. Der hat ja noch keine Seele
+- (idea by user) Zwei alte, beseelte Dinge zu verbinden ist etwas Besonderes: Sie stärken sich gegenseitig, und der Priester ist extra glücklich
+- (idea by user) Weihe durch Taten: Ein neues Teil muss erst etwas geleistet haben, auch auf brutale Weise, etwa gegen Rekruten oder Einheimische
+- (question by coach) Wie offen darf die Brutalität sein, damit der Unterton erhalten bleibt und das Spiel streamtauglich ist?
+- (note by user) Geparkt bis nach dem Start, nur Stichworte: Werte und Boni beim Kombinieren, Ablauf der Weihe
+- (technique) started Time Shifting
+- (decision by user) Ton: Brutalität bleibt implizit. Sie steckt im Unterton dessen, was Priester und Vorgesetzte beiläufig sagen, und muss nicht explizit gezeigt werden
+- (idea by user) Der Priester ist unverzichtbar: Neues darf erst nach seinem Segen benutzt werden
+- (idea by user) Pumpenmoment: Der Vorgesetzte löst das Schmierproblem beiläufig mit einem vorbeilaufenden Rekruten und geht zur Tagesordnung über
+- (idea by user) Bildsprache des Glaubens: Siegel überall, kleine Schreine neben alten Maschinen, abgelegte Marken, brennende Kerzen
+- (idea by user) Auch Heiliges geht kaputt und braucht ständige Pflege. Es wird nie fertig repariert
+- (decision by user) Balance: Uraltes wird verehrt, Alltagskram wie eine Sandbarrikade ist einfach Alltagskram, außer er steht hundert Jahre oder jemand kümmert sich darum. Nicht übertreiben
+- (note by user) Geparkt bis nach dem Start, nur Stichworte: Pumpenszene mit Quick-Time-Event, Priester als Upgrade-Station
+- (question by coach) Wie passen die Ruinen der Elfen, die vergessene Kolonie der Kirche und die Monster auf demselben Planeten zusammen?
+- (technique) started Forced Relationships
+- (idea by user) Vorgeschichte des ersten Planeten: Zuerst lebte dort eine elfenartige High-Tech-Kultur mit dünnen, eleganten, hohen Bauten, teils in die Natur integriert. Dann löschte eine Alien-Rasse sie aus und lebt seitdem dort, vielleicht seit Jahrtausenden. Vor ein paar hundert Jahren landete die Kirche und baute ihre Kolonie auf
+- (idea by user) Zustand der Kolonie: Alles läuft nur so halb, manches kaum noch. Die Spieler landen, um es wieder ganz in Ordnung zu bringen
+- (idea by user) Landschaft: Urwald, Amazonas, Sumpf. Die Kirche hat ihre Straßen und Gebiete hineingequält. In der Mitte eine größere Stadt, drumherum viele Outposts, die die Straßen vor Aliens und Käfern schützen
+- (question by coach) Was, wenn in den Ruinen noch uralte Elfentechnik läuft? Nach der Lehre wäre sie heilig, aber sie stammt von Aliens
+- (technique) started What If Scenarios
+- (idea by user) Alte Elfentechnik: Die Kirche erkennt ihr keine Seele zu, baut sie ab und bringt sie in ein Religionszentrum. Was dort passiert, wird nie ausgesprochen. Im Unterton: Sie wird untersucht und dann für immer getötet
+- (insight by coach) Doppelter Boden: Töten kann man nur, was eine Seele hat. Das Wort verrät, dass die Kirche es besser weiß
+- (technique) started Emotion Orchestra
+- (direction by user) Schlussgefühl: Ich will mehr. Mehr spielen, mehr über das Land und die Geschichte erfahren, mehr Aliens killen, mehr erleben
+- (technique) started Anti-Solution
+- (decision by user) Tabu: Pop-up-Flut, erzwungene Klick-Tutorials, Tutorials ohne Überspringen, Erklären von Selbstverständlichem
+- (decision by user) Tabu: Unklarheit, wohin man muss oder was zu tun ist. Textwände. Unverzichtbare Infos nur im Questtext
+- (decision by user) Tabu: Microtransactions, grelles und starres UI, fehlende Einstellungen wie Blur oder V-Sync
+- (decision by user) Tabu: ruckeliges Spiel mit nur 30 FPS. Mindestens 60, gern bis 300
+- (decision by user) Tabu: billig aussehende Welt, schlechte Monster und Animationen, schwammige Steuerung
+- (direction by user) Jede Mechanik muss klar zeigen, was als Nächstes passiert. Wer getroffen wird, muss verstehen, warum
+- (direction by user) Hauptgeschichte komplett vertont. Nebengeschichten müssen es nicht sein, Vollvertonung wäre das Ideal
+- (note by user) Geparkt bis nach dem Start, nur Stichworte: Vertonung, Questanzeige, Einstellungsmenü, Leistungsziel, Angriffsanzeigen der Gegner
+- (technique) started One Feature Only
+- (decision by user) Oberste Priorität: Das Gameplay muss absolut genial sein, vor allem das Shooting. Alles andere kann man nachziehen. Die Story kommt direkt danach
+- (technique) started Crank the Dial to 11
+- (idea by user) Schwere Waffe als Machtfantasie: Man hält grob in eine Richtung, drückt ab, und alles fällt um. Masse statt Präzision
+- (idea by user) Die Wucht sieht man an den Gegnern: Wer weiter draufhält, zerlegt auch die schon Gefallenen, während die nächste Reihe kommt
+- (decision by user) Keine zerstörbare Umgebung, dafür fehlt die Zeit. Die Welt bleibt fest, die Wirkung zeigt sich nur an den Gegnern
+- (note by user) Geparkt bis nach dem Start, nur Stichworte: Streuung, Schwachstellen und kritische Treffer, Headshots ja oder nein, Zerlegen der Gegner
+- (technique) started Kill the Crown Jewel
+- (direction by user) Drei Hauptspielgefühle für unterschiedliche Spielertypen: Präzision wie in Counter-Strike, Run and Gun wie in Helldivers, Ausweichen und Nahkampf in Richtung Dark Souls und Schurke
+- (idea by user) Dazu ein richtig zäher Tank, der kaum stirbt. MMO-Spieler sollen in der Mischung ebenfalls ihren Platz finden
+- (decision by user) Eigene Waffen, nur angelehnt an heutige, keine echten Modelle
+- (note by user) Geparkt bis nach dem Start, nur Stichworte: konkrete Klassen, Spezialisierungen, Rückenschaden, Schild und Zweitwaffe, Waffenliste
+- (question by coach) Welches der Spielgefühle muss zuerst perfekt sein, wenn das Gameplay oberste Priorität hat?
+- (technique) started Metaphor Mapping
+- (decision by user) Frontmann ist das Schießen: Einstieg mit einem Spielgefühl zwischen Counter-Strike und Run and Gun, das auch ohne perfektes Zielen Spaß macht. Danach der Wechsel zur schweren Waffe als pures Run and Gun
+- (direction by user) Die anderen Spielgefühle sollen zumindest ansatzweise vorkommen, auch wenn sie noch nicht perfekt sind
+- (note by user) Geparkt bis nach dem Start, nur Stichworte: Einstiegsklasse, Übergang zur schweren Waffe, Umfang der übrigen Spielweisen
+- (technique) started Dream Fusion Laboratory
+- (insight by user) MMO-Gefühl heißt: gemeinsam, aber alleine spielen. Man ist zusammen auf der Karte unterwegs, killt zusammen Gegner und wartet zusammen, bis neue Aliens auftauchen. Manchmal findet sich eine Gruppe
+- (direction by user) Ein Dungeon soll auf jeden Fall vorkommen, der Umfang ist offen
+- (question by user) Wie hat Tabula Rasa geregelt, wem ein Gegner gehört und wer Belohnungen bekommt? Nachschauen
+- (question by coach) Wie bleibt das Gefühl erhalten, wenn gerade kaum jemand online ist, etwa bei der Prüfung durch die Organisatoren?
+- (note by user) Geparkt bis nach dem Start, nur Stichworte: Belohnungsregeln, Dungeon, Gruppengröße, Mehrspieler-Technik
+- (technique) started Drunk History Retelling, zweite Runde
+- (direction by user) Beides einplanen: Man muss das Spiel wirklich allein durchspielen können. Gleichzeitig soll man merken, dass man nicht allein ist. Es ist öffentlich spielbar, also ist mit Spielern zu rechnen
+- (note by user) Der Ein-Satz-Pitch ist an den Coach delegiert
+- (idea by coach) Pitch-Entwurf, noch nicht bestätigt: In dieser Armee hat dein Gewehr eine Seele. Du noch nicht.
+- (idea by coach) Pitch-Entwurf, noch nicht bestätigt: Du reparierst Planeten für eine Kirche, die Gewehre heiligspricht und mit Rekruten die Pumpen schmiert.
+- (idea by coach) Pitch-Entwurf, noch nicht bestätigt: Eine Kirche hat Millionen Planeten erobert und die Hälfte davon vergessen. Du räumst jetzt auf, mit einer Waffe, die heiliger ist als du.
+- (decision by user) Alle drei Pitch-Entwürfe des Coachs sind verworfen, sie klingen komisch
+- (note by user) Geparkt bis nach dem Start: Ein Gemini-Modell 30 voneinander unabhängige, einzigartige Pitch-Vorschläge machen lassen, daraus die besten fünf auswählen
+- (decision by user) Arbeitsweise: Dieser Thread ist Main und bleibt dauerhaft offen. Einzelne Themen bekommen eigene Threads, der User klärt sie dort, dann geht das Ergebnis an Main. Die Implementierung steuert Main allein. Start am 2027-01-01 um 07:05 Uhr, danach stündliche Kontrolle

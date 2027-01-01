@@ -10,6 +10,7 @@ Entries close on January 28, 2027 at 11:59 PM US Central, which is **January 29,
 
 These documents paraphrase the jam website as of 2026-12-31. The live site prevails, and its final entry terms were not published yet.
 
+- [Rule changes of 2027-01-01](docs/rule-changes-2027-01-01.md): newer than the documents below
 - [Rules](docs/rules.md): hard constraints, eligibility, AI disclosure, build and trailer requirements
 - [Schedule](docs/schedule.md): every deadline in Central and Berlin time
 - [Submission](docs/submission.md): accounts, form fields, itch.io page, ZIP limits and a checklist
