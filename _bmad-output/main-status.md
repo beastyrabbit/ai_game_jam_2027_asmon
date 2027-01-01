@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 18:18 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 18:22 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -58,9 +58,9 @@ Stand 2027-01-01 18:18 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | 3D-Pflanzen | `pflanzen/` auf Branch `jam/pflanzen` | **80 Baumformen und 60 kleinere fertig**, dazu Schwebewesen, toter Baum, Baumsturz und 572 Platzierungen für den Kern, Commit 3cf786c. Aussehen liegt beim User. Pause bis zum Importtest in Unreal |
 | Technik und Engine | `technik/` auf Branch `jam/technik` | Hocken, Liegen und Schleichen laufen im Selbsttest, Commit 8103070. Packt gerade die Testfassung des Schießraums für den User |
 | 3D-Modelle | `modelle/` auf Branch `jam/modelle` | Zweite, wuchtige Fassung von Spare, Commit 530fb8c, liegt beim User. Ebenso zehn Waffenentwürfe. Drei bewegliche Käfer fertig. Jetzt wird Spare in Grundkörper und fünf Rüstungsteile zerlegt |
-| 3D-Welt | `welt-modelle/` auf Branch `jam/welt` | Soft Landing, Post Relief von außen mit Nordtor und Uhrturm, Innenhof in drei Zuständen, Nest, Bulldozer, Commit d5f64c0. Jetzt Halle des Porters bis zum Schacht, danach Boden und Alterung innerhalb der Mauer |
+| 3D-Welt | `welt-modelle/` auf Branch `jam/welt` | **Alle Räume des Kerns haben eine erste Fassung in 3D**, vom Landedeck bis zum Nest, Commit 51ec8bc. Jetzt Boden und Alterung innerhalb der Mauer |
 | Unreal-Funktionen nutzen | `technik/unreal-funktionen.md`, `technik/unreal-anleitungen.md` | fertig: Entscheidung je Funktion, Lizenzen, elf Aufträge U1 bis U11, Anleitungen aus 37 Videos |
-| Programmierung | Branch `jam/spiel` | Die ganze Kernkarte läuft, alle 8 Tests bestanden (4849881). Lasttest, Importwerkzeug und Schleichen zusammengeführt, Commit 8a0bc07, **nicht kompiliert**. Jetzt das Kampf-Interface "Linie" |
+| Programmierung | Branch `jam/spiel` | Die ganze Kernkarte läuft, alle 8 Tests bestanden (4849881). Lasttest, Importwerkzeug, Schleichen und Kampf-Interface "Linie" geschrieben, Commit 9b5ed2a, **nicht kompiliert**. Jetzt Karte und Minimap |
 
 ## Nächste Schritte
 
@@ -88,7 +88,7 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | Schießraum spielen | Schleichen eingebaut, Windows-Fassung gepackt, läuft mit Proton | Technik arbeitet daran, danach ist der User dran |
 | Gegnerverhalten und Waffen, Aufträge 4 und 6 | Schießraum gefällt dem User | wartet auf den Schießraum |
 | Lebendige Welt: Bulldozer, Arbeitsszenen, Patrouillen | Räume und Schießen stimmen, KI-Begleiter für Patrouillen | geplant in `spieldetails/lebendige-welt.md` |
-| Interface in Unreal: "Linie", danach Karte mit Minimap (Auftrag I2), Tasche und Figur, Hauptmenü | Entwürfe bestätigt, Engine gebaut | **"Linie" läuft** bei der Programmierung, I2 folgt direkt danach. Tasche und Figur nach dem Ende der Runde mit dem User |
+| Interface in Unreal: "Linie", Karte mit Minimap (I2), danach Tasche und Figur, Hauptmenü | Entwürfe bestätigt, Engine gebaut | "Linie" geschrieben, **I2 läuft**. Schadensrichtung und Ausweich-Anzeige brauchen noch echte Werte aus dem Spiel. Tasche und Figur nach dem Ende der Runde mit dem User |
 | Kartenbilder aus der fertigen Welt neu aufnehmen, dazu Galerie und Wendelschacht | Kern in Unreal mit echten Modellen | später, bis dahin gelten die Bilder des Rohbaus |
 | Texte auf Deutsch, danach weitere Sprachen | Texte des Kerns haben sich im Spiel bewährt | später. 17 Sprachen, Prüfung durch Menschen nötig |
 | Stimmen, Musik, Geräusche | Texte sind fertig. Musik und Stimmen brauchen ein bezahltes Werkzeug | später, Platzhalter reichen |
