@@ -2559,4 +2559,161 @@ bool FOutpostQuestSoloDeathAndReloadWalkthroughTest::RunTest(const FString& Para
 	return !HasAnyErrors();
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostQuestReviewRound4Findings1To3Test,
+	"Outpost.Quest.ReviewRound4Findings1To3",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostQuestReviewRound4Findings1To3Test::RunTest(const FString& Parameters)
+{
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create test Game world for Review a736475 Findings 1-3"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		return false;
+	}
+	UWorld* World = WorldWrapper.GetTestWorld();
+	WorldWrapper.BeginPlayInTestWorld();
+	WorldWrapper.TickTestWorld(0.05f);
+
+	UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World);
+	if (!TestNotNull(TEXT("QuestSys"), QuestSys))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	QuestSys->SetAutoSaveEnabled(false);
+
+	// Ensure graybox mode is active so main weapon reserve matches real world rules (8 * Mag: Patience 75/600).
+	if (AOutpostGameState* GS = World->GetGameState<AOutpostGameState>())
+	{
+		GS->SetUseGraybox(true);
+	}
+
+	AOutpostPlayerState* PS = World->SpawnActor<AOutpostPlayerState>(FVector::ZeroVector, FRotator::ZeroRotator);
+	AOutpostCharacter* Char = World->SpawnActor<AOutpostCharacter>(FVector(-3800.f, -4500.f, 100.f), FRotator::ZeroRotator);
+	if (!TestNotNull(TEXT("PlayerState"), PS) || !TestNotNull(TEXT("Character"), Char))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	Char->SetPlayerState(PS);
+	if (UOutpostInventoryComponent* Inv = AOutpostPlayerState::FindInventory(Char))
+	{
+		Inv->InitializeStarterLoadoutIfEmpty();
+	}
+	const FString Key = UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(Char);
+	QuestSys->RegisterOrRestorePlayer(Key, 0);
+
+	// --- Finding 1a: Dying during H7 Patience pause preserves bWaitingForResume and does NOT revert to Stage 0 ---
+	TestTrue(TEXT("Jump to h7_great_wave"), QuestSys->JumpToQuest(TEXT("h7_great_wave"), Key, false));
+	TestTrue(TEXT("Complete h7_hold_gate to enter Patience pause"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	QuestSys->Tick(0.1f);
+	const int32 PauseStageBeforeDeath = QuestSys->GetWaveState().CurrentStageIndex;
+	TestTrue(TEXT("Wave is paused waiting for Patience"), QuestSys->GetWaveState().bActive && QuestSys->GetWaveState().bWaitingForResume);
+
+	Char->TakeDamage(10000.f, FDamageEvent(), nullptr, nullptr);
+	TestFalse(TEXT("Player downed during Patience pause"), Char->IsAlive());
+	for (int32 i = 0; i < 12; ++i)
+	{
+		QuestSys->Tick(0.5f);
+	}
+	TestTrue(TEXT("Finding 1a: Patience pause preserved after death"), QuestSys->GetWaveState().bWaitingForResume);
+	TestFalse(TEXT("Finding 1a: Wave NOT marked failed during Patience pause"), QuestSys->GetWaveState().bFailed);
+	TestEqual(TEXT("Finding 1a: StageIndex unchanged during Patience pause"), QuestSys->GetWaveState().CurrentStageIndex, PauseStageBeforeDeath);
+
+	// Bring player back up.
+	Char->RespawnAtStart();
+	TestTrue(TEXT("Player stood back up"), Char->IsAlive());
+
+	// --- Finding 3: Patience arrives with 75/600 ammo immediately on handover (even when bPatienceUnlocked was false) ---
+	TestFalse(TEXT("Patience starts locked before h7_take_patience"), Char->HasPatienceUnlocked());
+	Char->SetActorLocation(FVector(1400.f, 1400.f, 200.f), false, nullptr, ETeleportType::TeleportPhysics);
+	TestTrue(TEXT("Interact to take Patience at shrine"), QuestSys->NotifyPlayerInteract(Char, NAME_None));
+	TestTrue(TEXT("Finding 3: Patience unlocked after handover"), Char->HasPatienceUnlocked());
+	TestEqual(TEXT("Finding 3: Patience magazine is 75 (not 30 carbine fallback)"), Char->GetMagazine(), 75);
+	if (const AOutpostGameState* GS = World->GetGameState<AOutpostGameState>(); GS && GS->IsUsingGraybox())
+	{
+		TestEqual(TEXT("Finding 3: Patience reserve is 600 (8 * 75, not 240)"), Char->GetReserve(), 600);
+	}
+	if (const UOutpostInventoryComponent* Inv = AOutpostPlayerState::FindInventory(Char))
+	{
+		const FOutpostItemInstance* MainWpn = Inv->ResolveMainWeaponForSet(Inv->GetActiveWeaponSet());
+		TestNotNull(TEXT("Finding 3: Patience equipped in main slot"), MainWpn);
+		if (MainWpn)
+		{
+			TestEqual(TEXT("Finding 3: Main slot DefId is patience"), MainWpn->DefId, FName(TEXT("patience")));
+			int32 InvMag = 0, InvRes = 0;
+			TestTrue(TEXT("Finding 3: Inventory persisted Patience initial ammo"), Inv->GetItemAmmo(MainWpn->InstanceId, InvMag, InvRes));
+			TestEqual(TEXT("Finding 3: Inventory Patience magazine == 75"), InvMag, 75);
+		}
+	}
+
+	// --- Finding 1b: Failed wave waits until player stands back up before restarting ---
+	Char->SetActorLocation(FVector(-3800.f, -4500.f, 100.f), false, nullptr, ETeleportType::TeleportPhysics);
+	// Tick out Stage 2 warning phase.
+	for (int32 i = 0; i < 60 && QuestSys->GetWaveState().bWarningPhase; ++i)
+	{
+		QuestSys->Tick(0.25f);
+	}
+	TestEqual(TEXT("Wave reached Stage 2 after Patience"), QuestSys->GetWaveState().CurrentStageIndex, 2);
+
+	// Down the player in Stage 2 -> wave fails, MUST stay in bFailed while player remains downed!
+	Char->TakeDamage(10000.f, FDamageEvent(), nullptr, nullptr);
+	TestFalse(TEXT("Player downed in Stage 2"), Char->IsAlive());
+	QuestSys->Tick(0.25f);
+	TestTrue(TEXT("Wave entered failed state after wipe"), QuestSys->GetWaveState().bFailed);
+	// Tick 25 seconds (far longer than RetryDelaySeconds) while player is STILL downed -> MUST NOT restart yet!
+	for (int32 i = 0; i < 50; ++i)
+	{
+		QuestSys->Tick(0.5f);
+	}
+	TestTrue(TEXT("Finding 1b: Wave did NOT restart while player is still downed"), QuestSys->GetWaveState().bFailed);
+
+	// Now stand the player back up -> wave restarts cleanly at Stage 2 after retry delay!
+	Char->RespawnAtStart();
+	TestTrue(TEXT("Player stood back up after Stage 2 wipe"), Char->IsAlive());
+	for (int32 i = 0; i < 60 && QuestSys->GetWaveState().bFailed; ++i)
+	{
+		QuestSys->Tick(0.5f);
+	}
+	TestTrue(TEXT("Finding 1b: Wave restarted cleanly once player stood back up"),
+		QuestSys->GetWaveState().bActive && !QuestSys->GetWaveState().bFailed);
+	TestEqual(TEXT("Finding 1b: Restarted at Stage 2 checkpoint"), QuestSys->GetWaveState().CurrentStageIndex, 2);
+
+	// --- Finding 2: Brood Mother hanging 1020 cm on cave ceiling is NEVER yanked to ground marker by Rescue ---
+	QuestSys->ResetAllProgress();
+	TestTrue(TEXT("Jump to h8_down_into_nest"), QuestSys->JumpToQuest(TEXT("h8_down_into_nest"), Key, false));
+	TestTrue(TEXT("Complete h8_enter_nest"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	TestTrue(TEXT("Complete h8_reach_cave (spawns Brood Mother)"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+
+	AOutpostEnemy* Brood = nullptr;
+	for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
+	{
+		if (It->IsAlive() && It->GetQuestEnemyTag() == FName(TEXT("Enemy.Boss.BroodMother")))
+		{
+			Brood = *It;
+			break;
+		}
+	}
+	if (TestNotNull(TEXT("Finding 2: Brood Mother spawned"), Brood))
+	{
+		const FVector CeilingLoc(-2200.f, 1800.f, -2600.f + OutpostBossRules::BroodCeilingHangHeightCm);
+		Brood->SetActorLocation(CeilingLoc, false, nullptr, ETeleportType::TeleportPhysics);
+		// Place player directly below on cave floor within TriggerRadius so TickEncounterRespawns calls RescueUnreachableObjectiveEnemies!
+		Char->SetActorLocation(FVector(-2600.f, 1800.f, -2550.f), false, nullptr, ETeleportType::TeleportPhysics);
+		for (int32 i = 0; i < 10; ++i)
+		{
+			QuestSys->Tick(0.5f);
+		}
+		TestTrue(TEXT("Finding 2: Ceiling-hanging Brood Mother stayed at ceiling height (not yanked down to floor marker)"),
+			Brood->GetActorLocation().Z >= CeilingLoc.Z - 150.f);
+	}
+
+	Char->SetPlayerState(nullptr);
+	Char->Destroy();
+	PS->Destroy();
+	WorldWrapper.DestroyTestWorld(false);
+	return !HasAnyErrors();
+}
+
 #endif

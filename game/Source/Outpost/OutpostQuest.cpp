@@ -3781,9 +3781,21 @@ bool UOutpostQuestSubsystem::GrantQuestItemEffectForPlayer(const FString& Player
 	}
 	const FName ItemDefId(*Effect.Target);
 	const FName SightDefId = Effect.SightDefId.IsEmpty() ? NAME_None : FName(*Effect.SightDefId);
+	// Review a736475 Finding 3: unlock Patience BEFORE ServerGrantQuestItem triggers InventoryChanged -> SyncAmmoWithInventory,
+	// so WeaponForSlot(0) immediately resolves Patience (75/600) instead of falling back to the 30/240 carbine!
+	const bool bIsPatience = (ItemDefId == FName(TEXT("patience")));
+	const bool bWasPatienceUnlocked = bIsPatience ? Char->HasPatienceUnlocked() : false;
+	if (bIsPatience && !bWasPatienceUnlocked)
+	{
+		Char->SetPatienceUnlocked(true);
+	}
 	const int64 GrantedId = Inv->ServerGrantQuestItem(ItemDefId, Effect.IntValue, -1, Effect.bAutoEquip, SightDefId);
 	if (GrantedId <= 0)
 	{
+		if (bIsPatience && !bWasPatienceUnlocked)
+		{
+			Char->SetPatienceUnlocked(false);
+		}
 		return false;
 	}
 	if (Effect.bAutoEquip)
@@ -3794,10 +3806,14 @@ bool UOutpostQuestSubsystem::GrantQuestItemEffectForPlayer(const FString& Player
 			|| (ActiveSide && ActiveSide->DefId == ItemDefId);
 		if (!bEquipped)
 		{
+			if (bIsPatience && !bWasPatienceUnlocked)
+			{
+				Char->SetPatienceUnlocked(false);
+			}
 			return false;
 		}
 	}
-	if (ItemDefId == FName(TEXT("patience")))
+	if (bIsPatience)
 	{
 		Char->SetPatienceUnlocked(true);
 	}
@@ -5470,8 +5486,61 @@ void UOutpostQuestSubsystem::TickWave(float DeltaSeconds)
 		return;
 	}
 
+	// Shared wave-participant counter (within waveAreaRadiusCm or holding an active wave objective).
+	auto CountWaveParticipants = [&](int32& OutInWorld, int32& OutLiving)
+	{
+		OutInWorld = 0;
+		OutLiving = 0;
+		const float AreaSq = FMath::Square(FMath::Max(1000.f, Config->WaveAreaRadiusCm));
+		for (TActorIterator<AOutpostCharacter> It(GetWorld()); It; ++It)
+		{
+			const AOutpostCharacter* Char = *It;
+			if (!Char) continue;
+			bool bParticipates = FVector::DistSquared(Char->GetActorLocation(), Config->BreachPoint) <= AreaSq;
+			if (!bParticipates)
+			{
+				const FString Key = ResolvePlayerKeyForCharacter(Char);
+				if (const FPlayerProgress* Prog = PlayersByKey.Find(Key))
+				{
+					for (const FActiveQuestInstance& Inst : Prog->ActiveQuests)
+					{
+						if (const FOutpostQuestDef* QDef = Data->FindQuest(Inst.QuestId))
+						{
+							for (const FOutpostQuestObjectiveDef& Obj : QDef->Objectives)
+							{
+								if (Obj.WaveId == Config->Id)
+								{
+									bParticipates = true;
+									break;
+								}
+							}
+						}
+						if (bParticipates) break;
+					}
+				}
+			}
+			if (bParticipates)
+			{
+				OutInWorld++;
+				if (Char->IsAlive())
+				{
+					OutLiving++;
+				}
+			}
+		}
+	};
+
 	if (ActiveWave.bFailed)
 	{
+		// Review a736475 Finding 1: do NOT restart a failed wave while all wave participants are still downed/dead.
+		// Wait until at least one wave participant has stood back up (IsAlive()) before counting down and restarting.
+		int32 RetryParticipantsInWorld = 0;
+		int32 RetryLivingParticipants = 0;
+		CountWaveParticipants(RetryParticipantsInWorld, RetryLivingParticipants);
+		if (RetryParticipantsInWorld > 0 && RetryLivingParticipants == 0)
+		{
+			return;
+		}
 		ActiveWave.RetryTimer -= DeltaSeconds;
 		bStateDirty = true;
 		if (ActiveWave.RetryTimer <= 0.f)
@@ -5492,57 +5561,21 @@ void UOutpostQuestSubsystem::TickWave(float DeltaSeconds)
 		return;
 	}
 
-	// Findings 9 & 16: Check wave-participant wipe EVEN during warning and pause phases,
-	// counting ONLY actual wave participants (within waveAreaRadiusCm or holding an active wave objective).
-	int32 WaveParticipantsInWorld = 0;
-	int32 LivingWaveParticipants = 0;
-	const float AreaSq = FMath::Square(FMath::Max(1000.f, Config->WaveAreaRadiusCm));
-	for (TActorIterator<AOutpostCharacter> It(GetWorld()); It; ++It)
+	// Review a736475 Finding 1: preserve the Patience handover pause across player death/respawn —
+	// never fail the wave or fall back to Stage 0 while waiting for h7_take_patience.
+	if (ActiveWave.bWaitingForResume)
 	{
-		const AOutpostCharacter* Char = *It;
-		if (!Char) continue;
-		bool bParticipates = FVector::DistSquared(Char->GetActorLocation(), Config->BreachPoint) <= AreaSq;
-		if (!bParticipates)
-		{
-			const FString Key = ResolvePlayerKeyForCharacter(Char);
-			if (const FPlayerProgress* Prog = PlayersByKey.Find(Key))
-			{
-				for (const FActiveQuestInstance& Inst : Prog->ActiveQuests)
-				{
-					if (const FOutpostQuestDef* QDef = Data->FindQuest(Inst.QuestId))
-					{
-						for (const FOutpostQuestObjectiveDef& Obj : QDef->Objectives)
-						{
-							if (Obj.WaveId == Config->Id)
-							{
-								bParticipates = true;
-								break;
-							}
-						}
-					}
-					if (bParticipates) break;
-				}
-			}
-		}
-		if (bParticipates)
-		{
-			WaveParticipantsInWorld++;
-			if (Char->IsAlive())
-			{
-				LivingWaveParticipants++;
-			}
-		}
-	}
-	// Do NOT fail the wave during the peaceful Patience handover pause (h7_take_patience):
-	// players already passed h7_hold_gate, so a death during pause stays at the Patience checkpoint instead of reverting to Stage 0!
-	if (!ActiveWave.bWaitingForResume && WaveParticipantsInWorld > 0 && LivingWaveParticipants == 0)
-	{
-		FailActiveWave(*Config, TEXT("all wave participants downed"));
 		return;
 	}
 
-	if (ActiveWave.bWaitingForResume)
+	// Findings 9 & 16: Check wave-participant wipe during active/warning phases,
+	// counting ONLY actual wave participants (within waveAreaRadiusCm or holding an active wave objective).
+	int32 WaveParticipantsInWorld = 0;
+	int32 LivingWaveParticipants = 0;
+	CountWaveParticipants(WaveParticipantsInWorld, LivingWaveParticipants);
+	if (WaveParticipantsInWorld > 0 && LivingWaveParticipants == 0)
 	{
+		FailActiveWave(*Config, TEXT("all wave participants downed"));
 		return;
 	}
 
@@ -6003,6 +6036,24 @@ void UOutpostQuestSubsystem::RescueUnreachableObjectiveEnemies(const FOutpostQue
 		const bool bIdMatch = EffectiveTag.IsEmpty()
 			&& (ObjDef.EnemyId.IsEmpty() || Enemy->Def().Id.Equals(ObjDef.EnemyId, ESearchCase::IgnoreCase));
 		if (!bTagMatch && !bIdMatch)
+		{
+			continue;
+		}
+
+		// Review a736475 Finding 2: exclude ceiling-hanging and crashing bosses (e.g. Brood Mother at ~1020 cm ceiling height)
+		// from ground NavMesh rescue so they are never yanked down to the ground target marker.
+		if (const UOutpostBossComponent* BossComp = Enemy->GetBossComponent(); BossComp && BossComp->IsActiveBoss())
+		{
+			const FOutpostBossDef* BossDef = BossComp->GetBossDef();
+			const bool bCeilingBoss = (BossComp->GetBossKind() == EOutpostBossKind::BroodMother)
+				|| (BossDef && BossDef->CeilingAnchorZ > BossDef->FloorZ + 300.f);
+			if (bCeilingBoss || BossComp->IsFallingToDeath() || BossComp->GetBossAction() == EOutpostBossAction::CeilingFall)
+			{
+				continue;
+			}
+		}
+		if (Enemy->GetQuestEnemyTag() == FName(TEXT("Enemy.Boss.BroodMother"))
+			&& Enemy->GetActorLocation().Z > TargetLoc.Z + 300.f)
 		{
 			continue;
 		}
