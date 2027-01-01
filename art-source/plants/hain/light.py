@@ -1,5 +1,7 @@
 sc.view_settings.exposure = 0
 sc.cycles.use_denoising = True
+if roof and not draft:
+    sc.cycles.samples = 32
 world = sc.world.node_tree
 bg = world.nodes.new("ShaderNodeBackground")
 bg.inputs[0].default_value = (0.50, 0.46, 0.54, 1)

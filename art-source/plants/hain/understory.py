@@ -20,6 +20,8 @@ palette = {
 @lru_cache(None)
 def skin(role):
     color = palette[role]
+    if "field" in sys.argv and role in ("Moos", "Laub", "Feder"):
+        color = tuple(c * 0.59 for c in color)
     gloss = role in ("Blase", "Harz", "Koralle", "Segel")
     m = shader(role, color, 0.22 if gloss else 0.51)
     n = turbulence(19)

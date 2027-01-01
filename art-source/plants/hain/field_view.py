@@ -65,12 +65,7 @@ for x, y, i, yaw in data["rows"]:
         ob.rotation_euler.z = -radians(yaw + angle)
         count += 1
 print("Drawn understory", count, "Distant groups", distant, flush=True)
-for x, y, z, rx, ry in [
-    (92, -340, -16, 75, 37),
-    (34, -196, -10.65, 14, 30),
-    (-96, -225, -12.1, 14, 25),
-    (-20, -164, -7.3, 17, 14),
-    (67, -122, -5.7, 12, 12),
-]:
-    ground_fog(x, y, z + 0.9, rx, ry, 2.4)
+for band in read(dest / "Nebel.json"):
+    u, v, z = local(band["cm"]) / 100
+    ground_fog(u, v, z, *(k / 100 for k in band["radiusCm"]), peak=band["peakOpacity"])
 exec((src / "hain/haze.py").read_text())

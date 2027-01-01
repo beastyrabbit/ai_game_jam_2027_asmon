@@ -2,6 +2,7 @@
 
 import sys, json, gzip
 from pathlib import Path
+from copy import deepcopy
 from random import Random
 from math import hypot, sin, cos, pi
 import numpy as np
@@ -230,6 +231,95 @@ for a, b, rx, ry, level, wave in pools:
 wet &= np.array([i < 72 for _, _, i, _ in rows])
 keep = ~(np.logical_or.reduce(list(m.values())) | wet | (g < 0.12))
 rows = [row for row, ok in zip(rows, keep) if ok]
+# Reassign complete patches only where every possible substitution fits.
+# Keep the original close-up and the wet margins intact.
+x, y, r, top = fields(rows)
+candidates = [
+    j for j, (_, _, i, _) in enumerate(rows) if i // 8 in (0, 1, 2, 3, 5, 7, 8)
+]
+templates.extend(deepcopy(templates[56:64]))
+for i in range(56, 64):
+    t = templates[i]
+    for member in t["members"]:
+        if member[0] == "Schuppenbusch":
+            member[3] = round(member[3] * 1.65)
+    t["radius"] = round(
+        max(
+            hypot(dx, dy) / 100 + sizes[k][0] * s / 1000
+            for k, dx, dy, s, _, _ in t["members"]
+        )
+        + 0.01,
+        3,
+    )
+    t["height"] = round(
+        max(sizes[k][1] * s / 1000 for k, _, _, s, _, _ in t["members"]) + 0.01, 3
+    )
+# Retain the original smaller shape where there isn't room for a taller bush.
+for row in rows:
+    if 56 <= row[2] < 64:
+        row[2] += 22
+safe, margin = check(x, y, np.full_like(r, 4.2), top + 3)
+allowed = (
+    ~np.logical_or.reduce(list(safe.values()))
+    & (margin > 0.12)
+    & (np.hypot(x + 32.5, y + 132.6) > 62)
+)
+
+
+def island(j):
+    u, v = x[j], y[j]
+    return (
+        sin(0.115 * u + 0.7 * sin(0.14 * v))
+        + cos(0.145 * v + 0.62 * sin(0.2 * u))
+        + 0.42 * sin(0.24 * u + 0.17 * v)
+        + 0.19 * cos(0.61 * v - 0.27 * u)
+    )
+
+
+order = [5, 3, 0, 8, 2, 1, 7]
+slots = sorted((j for j in candidates if allowed[j]), key=island)
+ids = [rows[j][2] if rows[j][2] < 78 else rows[j][2] - 22 for j in slots]
+ids.sort(key=lambda i: order.index(i // 8))
+for j, i in zip(slots, ids):
+    rows[j][2] = i
+assert all(
+    t["radius"] <= 4.2 and t["height"] <= 3
+    for i, t in enumerate(templates)
+    if i // 8 in order
+)
+assert len(rows) == 44473
+print("Redistributed", len(slots), flush=True)
+fog = []
+for a, b, rx, ry, z, wave in pools:
+    for side in (-0.39, 0.36):
+        fog.append(
+            ([a, b + side * ry, z + 0.87], [rx * 0.93 + 5, ry * 0.44 + 2, 1.9], 0.12)
+        )
+for u, v, rx, ry in [
+    (-78, -158, 31, 9),
+    (31, -160, 25, 8),
+    (94, -206, 48, 11),
+    (-99, -279, 41, 12),
+    (21, -296, 47, 10),
+    (126, -312, 30, 7),
+    (-53, -375, 37, 8),
+    (-86, 168, 24, 7),
+    (34, 192, 31, 6),
+]:
+    heights = [(terrain.height(u + off, v), u + off) for off in range(-9, 10, 3)]
+    level, east = min(heights)
+    fog.append(([east, v, level + 1.1], [rx, ry, 2.4], 0.17))
+bands = [
+    dict(
+        cm=[round(u * 100), round(-v * 100), round(z * 100)],
+        radiusCm=[round(s * 100) for s in size],
+        peakOpacity=alpha,
+        colorLinear=[0.527, 0.357, 0.2465],
+    )
+    for (u, v, z), size, alpha in fog
+]
+(dest / "Nebel.json").write_text(json.dumps(bands, indent=1) + "\n")
+
 x, y, r, top = fields(rows)
 m, g = check(x, y, r, top)
 assert not any(v.any() for v in m.values())

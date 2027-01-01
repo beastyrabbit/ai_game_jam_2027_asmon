@@ -34,7 +34,7 @@ def silt(world_masks=False):
         moss,
         mul(remap(mottling, 0.48, 0.96, 1, 0.28), remap(trail, 0.05, 0.74, 1, 0)),
     )
-    col = mix(moss, earth, green)
+    col = mix(moss, earth, tint(green, (0.63, 0.66, 0.54)) if world_masks else green)
     setin(bs, 0, mix(wetness, col, tint(col, (0.48, 0.55, 0.57))))
     setin(bs, "Roughness", remap(wetness, 0, 1, 0.87, 0.54))
     setin(bs, "Coat Weight", mul(0.18, bankmask))

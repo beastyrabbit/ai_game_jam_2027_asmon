@@ -18,7 +18,7 @@ cache = Path(sys.argv[-1]).resolve()
 
 
 def read(path):
-    return json.loads(path.read_text())
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
 def file_for(key):
@@ -40,7 +40,11 @@ def file_for(key):
 
 
 def models(key):
-    root, _ = parse_fbx.parse(str(file_for(key)))
+    return models_from(file_for(key))
+
+
+def models_from(path):
+    root, _ = parse_fbx.parse(str(path))
     objects = next(e for e in root.elems if e.id == b"Objects").elems
     parents = {
         e.props[1]: e.props[2]

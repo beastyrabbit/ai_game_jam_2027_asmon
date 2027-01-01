@@ -10,11 +10,31 @@ def silhouette(i, tier):
     rnd = Random(87 + i)
     radius = min(t["radius"] * 0.87, 1.86) * 100
     height = t["height"] * 92
+    if i // 8 in (1, 7):
+        # A scalloped dome with separate lobes catches light above the fern layer.
+        sides = (7, 10, 14)[tier]
+        for j in range(sides):
+            a = 2 * pi * j / sides
+            d = V((cos(a), sin(a), 0))
+            for n, (rr, h) in enumerate(
+                ((0.56, -0.1), (0.87, 0.44), (0.66, 0.71), (0.28, 0.86))
+            ):
+                vs.append(
+                    d * radius * rr * rnd.uniform(0.88, 1.04)
+                    + V((0, 0, height * h * rnd.uniform(0.84, 1.04)))
+                )
+            k = j * 4
+            l = (j + 1) % sides * 4
+            for n in range(3):
+                fs.append((k + n, l + n, l + n + 1, k + n + 1))
+                slots.append((n + j) % 3)
+        fs.append(tuple(range(3, sides * 4, 4)))
+        slots.append(2)
     for j in range((9, 15, 21)[tier]):
         a = j * 2.4
         d = V((cos(a), sin(a), 0))
         v = V((-sin(a), cos(a), 0))
-        size = rnd.uniform(0.56, 1)
+        size = rnd.uniform(0.78, 1.04) if i // 8 in (1, 7) else rnd.uniform(0.56, 1)
         w = radius * rnd.uniform(0.12, 0.26)
         k = len(vs)
         z = V((0, 0, height * size))
@@ -30,7 +50,7 @@ def silhouette(i, tier):
                 mid - v * w,
                 mid + V((0, 0, 9)),
                 mid + v * w,
-                tip + z * (0.51 if j % 3 else 0.96),
+                tip + z * (0.73 if j % 3 else 0.96),
             ]
         )
         fs.extend(
