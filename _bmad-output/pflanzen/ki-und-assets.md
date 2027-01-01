@@ -95,3 +95,7 @@ Codex hat in Blender und Python die Holzform, Wurzeln und Pilzkappen überarbeit
 ### Wuchsrichtung und gemeinsame Wurzelansätze
 
 Codex hat mit Python und Blender 5.3.1 die Wurzelansätze, Aststümpfe, Narbe und die zweite UV-Schicht erstellt. Die Rindenbilder verbinden eigene Muster aus NumPy und Pillow mit der bereits dokumentierten CC0-Weidenrinde. Die Bilder des Florida Museum, des National Park Service und von Wild South Florida dienten nur zum Anschauen. Keine Fotos daraus im Projekt, keine Texturen oder Modelle daraus abgeleitet. Context7 und die Dokumentation von Epic dienten der Einschätzung des Pflanzeneditors.
+
+### Krone des Hohlstamms
+
+Codex hat mit Python und Blender 5.3.1 drei Astgabeln, drei Blattbüschel mit jeweils drei Blattformen und drei Anordnungen gebaut. Das Farbbild für Zweige und Blätter entstand mit NumPy und Pillow aus eigenen Mustern. Die Ansichten stammen aus der beschriebenen Uferprobe. Keine weiteren fremden Bilder oder Modelle.

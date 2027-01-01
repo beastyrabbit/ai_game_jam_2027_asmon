@@ -209,31 +209,6 @@ def mantle_growth(s, seed):
     return s
 
 
-def sprays(seed, l):
-    s = mantle(l)
-    rng = Random(seed)
-    for j in range(13):
-        a = j * 2.4 + rng.uniform(-0.22, 0.22)
-        direction = ray(a)
-        end = direction * rng.uniform(0.22, 0.55) + Z * rng.uniform(-0.09, 0.39)
-        mid = end * 0.54 + Z * 0.05
-        s.tube([V(), mid, end], [0.029, 0.017, 0.004], 5, bark=True)
-        for i in range(14 if not l else 5):
-            d = ray(i * 2.4 + a)
-            p = mid.lerp(end, rng.uniform(0.33, 1))
-            leaflet(
-                s,
-                p,
-                d * rng.uniform(0.06, 0.167) + Z * rng.uniform(-0.093, 0.16),
-                Z.cross(d),
-                rng.uniform(0.018, 0.046),
-                4,
-                0.31,
-                4 if not l else 2,
-            )
-    return s
-
-
 material()
 # Break up the uniform cuticle and add pores at physical scale.
 nt = mat.node_tree
@@ -274,14 +249,12 @@ specs = json.loads((src / "species.json").read_text())
 for idx, spec in enumerate(
     specs[:3] + [next(s for s in specs if s["id"] == "Hohlstamm_1600")]
 ):
-    items = recipe(spec)
+    items = [] if spec["number"] == 2 else recipe(spec)
     upgraded = []
     for j, (key, p, r, sc) in enumerate(items):
-        if key in ("Faecher", "Harz", "Wulst", "Mantel"):
+        if key in ("Faecher", "Harz", "Wulst"):
             label = key + str(j)
             parts[label] = list(get(key))
-            if key == "Mantel":
-                parts[label][:2] = [sprays(j, l) for l in range(2)]
             if key == "Faecher":
                 parts[label][:2] = [fan(spec["seed"] + j, l) for l in range(2)]
             if key == "Harz":
@@ -293,22 +266,22 @@ for idx, spec in enumerate(
     if spec["id"] == "Hohlstamm_1600":
         exec((src / "collar.py").read_text())
         exec((src / "hollow.py").read_text())
-        shapes = hollow_tree(upgraded)
+        shapes = hollow_tree()
     else:
         shapes = [assemble(upgraded, l) for l in range(3)]
         distant_shape = deepcopy(distant(spec))
         distant_shape.points = [p * spec["height"] for p in distant_shape.points]
         shapes.append(distant_shape)
-    for shape in shapes if spec["number"] == 2 else shapes[:3]:
-        # Preserve the trunk, roots and collision coordinates.
-        top = max(p.z for p in shape.points)
-        for p in shape.points:
-            if p.z > spec["height"] * 0.72:
-                p.z += (
-                    (spec["height"] - top)
-                    * (p.z - spec["height"] * 0.72)
-                    / (top - spec["height"] * 0.72)
-                )
+        for shape in shapes[:3]:
+            # Preserve the trunk, roots and collision coordinates.
+            top = max(p.z for p in shape.points)
+            for p in shape.points:
+                if p.z > spec["height"] * 0.72:
+                    p.z += (
+                        (spec["height"] - top)
+                        * (p.z - spec["height"] * 0.72)
+                        / (top - spec["height"] * 0.72)
+                    )
     group, lods = export("SM_Nah_" + spec["id"], shapes, dest)
     group.location.x = (idx - 1) * 2500 if idx < 3 else 5200
 exec((src / "attachments.py").read_text())
@@ -327,6 +300,8 @@ for ob in caps:
     ob.data.materials[0] = surface
 bpy.data.materials.remove(mat)
 group.location = (5200, -800, 0)
+exec((src / "crown.py").read_text())
+crown_exports()
 print(report, flush=True)
 (docs / "nahmodelle.json").write_text(json.dumps(report, indent=2) + "\n")
 save_scene("Nahmodelle.blend", (0, 0, 1100), 5600)

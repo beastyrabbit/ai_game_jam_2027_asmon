@@ -65,12 +65,14 @@ def check(path, expected):
             assert min(rgba[::4]) == 0
             if name.startswith("SM_Luft_") and "Spore" not in name:
                 assert max(rgba[::4]) == 1
-        elif name.startswith("SM_Nah_Hohlstamm_1600_LOD"):
-            # Pendant shoots, leaf tips, then the whole distant crown (forest.py).
+        elif name.startswith("SM_Nah_Laub"):
+            assert expected["collision"] == 0
             peak = (0.63, 0.63, 0.39, 0.34)[level]
             assert min(rgba[::4]) == 0 and abs(max(rgba[::4]) - peak) < 0.005
             assert max(rgba[1::4]) == 1
-        elif name.startswith(("SM_Nah_Wurzel_", "SM_Nah_Baumpilz")):
+        elif name.startswith(
+            ("SM_Nah_Wurzel_", "SM_Nah_Baumpilz", "SM_Nah_Hohlstamm_", "SM_Nah_Ast")
+        ):
             assert max(rgba[::4]) == min(rgba[::4]) == 0
         elif len(lods) == 4:
             assert (
@@ -134,6 +136,52 @@ if "detail" in sys.argv:
             "Wurzel_Geflecht",
         ):
             assert seam(name, level) == reference, (name, level)
+    # Reconstruct each crown from the exported centimetre transforms.
+    from math import radians
+    from mathutils import Matrix
+    from mathutils.bvhtree import BVHTree
+
+    layouts = json.loads((src.parent / "export/plants/detail/Krone.json").read_text())
+    assert len(layouts) == 3
+    for level in range(4):
+
+        def surface(name, transform):
+            m = bpy.data.objects[name + "_LOD" + str(level)].data
+            return BVHTree.FromPolygons(
+                [transform @ v.co for v in m.vertices],
+                [p.vertices[:] for p in m.polygons],
+            )
+
+        tree = surface("SM_Nah_Hohlstamm_1600", Matrix.Identity(4))
+        for variant, layout in enumerate(layouts):
+            assert len(layout) == 154
+            height = 0
+            for index, part in enumerate(layout):
+                x, y, z = part["cm"]
+                matrix = (
+                    Matrix.Translation((x, -y, z))
+                    @ Matrix.Rotation(-radians(part["yaw"]), 4, "Z")
+                    @ Matrix.Scale(part["scale"], 4)
+                )
+                name = part["mesh"]
+                height = max(
+                    height,
+                    z
+                    + part["scale"]
+                    * max(p[2] for p in points[name + "_LOD" + str(level)]),
+                )
+                if index % 11 == 0:
+                    assert name.startswith("SM_Nah_Ast")
+                    branch = surface(name, matrix)
+                    assert branch.overlap(tree), (level, variant, index)
+                else:
+                    assert name.startswith("SM_Nah_Laub")
+                    assert branch.overlap(surface(name, matrix)), (
+                        level,
+                        variant,
+                        index,
+                    )
+            print("Crown", level, variant, round(height))
     print("Detail OK")
     raise SystemExit(0)
 blend = src / "Pflanzen.blend"

@@ -1,6 +1,29 @@
 # Uferprobe auf 10 × 10 Metern
 
-[20 Meter](bilder/Holz-20m.webp) · [3 Meter](bilder/Holz-3m.webp) · [50 Zentimeter](bilder/Holz-50cm.webp) · [Blender-Szene](../../art-source/plants/shore/Ufer.blend)
+[Ganzer Baum aus 20 m](bilder/Krone-20m.webp) · [Blätter aus 3 m](bilder/Krone-3m.webp) · [Blick von unten](bilder/Krone-Unten.webp) · [Blender-Szene](../../art-source/plants/shore/Ufer.blend)
+
+## Wechselbare Krone des Hohlstamms
+
+Der Stamm endet jetzt an den großen Astgabeln in 14,63 m Höhe. Für einen vollständigen Baum eine der drei Listen aus [Krone.json](../../art-source/export/plants/detail/Krone.json) hinzufügen. Die fertigen Bäume messen in der Nahstufe 16,02 m, 16,25 m und 15,98 m. Die Uferprobe zeigt die erste Variante mit dem Faktor 0,62. Der Abstand von 20 m bezieht sich auf die Stammachse, die 3 m auf einen Blattpunkt im rechten Teil der Krone.
+
+Jede Liste enthält 14 Äste mit je zehn Blattbüscheln. Auf einen Ast folgen jeweils seine zehn Büschel. **Alle Positionen gelten relativ zum Stamm**, auch die der Büschel. In Unreal die Position cm in Zentimetern, yaw in Grad um Z und scale gleichmäßig auf alle Achsen anwenden. Alle Teile gemeinsam mit dem Stamm drehen und skalieren. Für weitere Varianten erzeugt layout in [crown.py](../../art-source/plants/crown.py) mit einer anderen Startzahl neue Kombinationen. Wenn sich die Form eines Astes ändert, müssen seine zehn Ansatzpunkte mitwandern.
+
+Die drei Astformen und drei Büschel liegen einzeln als SM_Nah_Ast0 bis 2 und SM_Nah_Laub0 bis 2 vor. Die sechs FBX belegen zusammen 850.728 Byte. Dazu kommen 836.966 Byte für das Farbbild und 77.137 Byte für die drei Listen. Die Krone hat keine Kollision. [check.py](../../art-source/plants/check.py) prüft in allen vier Stufen den Kontakt jedes Astes mit dem Stamm und jedes Büschels mit seinem Ast.
+
+| Detailstufe | Dreiecke je Ast | Je Büschel | Ganze Krone |
+|---|---:|---:|---:|
+| 0 | 506 | 4.998 | 706.804 |
+| 1 | 296 | 720 | 104.944 |
+| 2 | 186 | 294 | 43.764 |
+| 3 | 166 | 138 | 21.644 |
+
+Die feinste Stufe ist für den Blick direkt ins Laub gedacht. In Unreal die sechs Formen je Stufe als Instanzen bündeln und die gesamte Krone gemeinsam umschalten. Vor einem Einsatz im Wald die 154 Platzierungen je Baum und die Fernstufe im Spiel messen. Die drei Ansichten stammen aus Blender.
+
+Für M_Krone das Bild T_Krone auf TexCoord 0 als sRGB laden. Die vier Streifen enthalten Zweigrinde sowie altes, mittleres und junges Laub. Drei Blattformen haben gewölbte Flächen, eine Mittelrippe und unterschiedlich stark eingerollte Ränder. Einzelne Löcher sind in der Nahstufe ausgespart. Die Blätter sind beidseitig und deckend. Für durchscheinendes Licht in Unreal Two Sided Foliage mit Grün als Maske verwenden. Die Punktfarben linear übernehmen. Rot steigt vom festen Blattansatz zur Spitze auf 0,63, 0,63, 0,39 und 0,34 je Stufe. Die Zweige bleiben fest.
+
+## Holz aus dem Vergleichsstand 804bb69
+
+[20 Meter](bilder/Holz-20m.webp) · [3 Meter](bilder/Holz-3m.webp) · [50 Zentimeter](bilder/Holz-50cm.webp)
 
 ## Holz und Wurzelansätze
 
@@ -36,7 +59,7 @@ Für die geschlossene Gabel und die austauschbaren Wurzeln bleiben die geprüfte
 
 ## Oberflächen für den Import
 
-Im [Exportordner](../../art-source/export/plants/detail/) liegen fünf Bilder mit insgesamt 5.242.056 Byte. T_Pilz_Farbe und T_Rinde_Farbe als sRGB laden. Bei beiden Relief-Bildern sRGB ausschalten. Rot enthält Höhe, Grün Rauheit und Blau eine aus der Höhe abgeleitete Schattierung. T_Rinde_NormalDX als Normalenkarte verwenden. Grün ist bereits für DirectX umgekehrt. Der Metallanteil beträgt null.
+Im [Exportordner](../../art-source/export/plants/detail/) liegen sechs Bilder mit insgesamt 6.079.022 Byte. T_Pilz_Farbe und T_Rinde_Farbe als sRGB laden. Bei beiden Relief-Bildern sRGB ausschalten. Rot enthält Höhe, Grün Rauheit und Blau eine aus der Höhe abgeleitete Schattierung. T_Rinde_NormalDX als Normalenkarte verwenden. Grün ist bereits für DirectX umgekehrt. Der Metallanteil beträgt null.
 
 Die Rindenbilder mit 1024 × 1024 Pixeln verwenden den zweiten Satz Texturkoordinaten `Grain` (Unreal TexCoord 1). Die V-Richtung folgt Stamm und Wurzeln. Für das feine Relief beide Koordinaten mit fünf multiplizieren. Die ursprüngliche Farbkarte bleibt auf TexCoord 0. Den Holzbereich dort links oben in den Blender-Koordinaten auswählen. Bei den Wurzeln ist die gesamte Oberfläche Holz. Die Pilze verwenden ihr eigenes Bild auf TexCoord 0. Beim Import die zweite UV-Schicht erhalten und für automatisch erzeugte Lichtkarten ein anderes Ziel wählen. Normalen übernehmen. Die Feuchte, Flechten und Moosverteilung aus Blender müssen in Unreal separat eingerichtet werden.
 
@@ -67,18 +90,18 @@ Die Rinde des Schirmbaums verwendet Farbe und Normalen mit 2048 × 2048 Pixeln. 
 
 | Messung in der gespeicherten Szene | Wert |
 |---|---:|
-| Unkomprimierte Blender-Datei mit eingebetteten Bildern | 54.835.686 Byte |
-| Davon 43 eingebettete Bilder | 17.239.935 Byte |
-| Einmal gespeicherte Formen ohne Dunstvolumen | 24 |
-| Dreiecke dieser Formen | 383.134 |
-| Platzierungen einschließlich Gelände und Wasser | 3.048 |
-| Dreiecke aller Platzierungen vor Sichtprüfung | 1.823.702 |
-| Schirmbaum und Hohlstamm ohne aufgesetzten Bewuchs | 99.350 und 177.334 |
+| Unkomprimierte Blender-Datei mit eingebetteten Bildern | 46.856.265 Byte |
+| Davon 44 eingebettete Bilder | 18.076.901 Byte |
+| Einmal gespeicherte Formen ohne Dunstvolumen | 30 |
+| Dreiecke dieser Formen | 286.521 |
+| Platzierungen einschließlich Gelände und Wasser | 3.202 |
+| Dreiecke aller Platzierungen vor Sichtprüfung | 2.417.382 |
+| Schirmbaum und Hohlstamm ohne die modulare Krone | 99.350 und 64.208 |
 | Geflecht und sechs Baumpilze | 17.794 und 35.712 |
 
 Die 80-MB-Grenze bezieht sich auf die gespeicherte Szene einschließlich aller benötigten Bilddaten. Die Rohscans für den Neuaufbau und die Vergleichsbilder gehören nicht zu den Spieldaten. Die Szene ist ein separater Versuch. Die bisherige Platzierungsdatei lädt ihn nicht.
 
-Ein Hektar mit derselben Dichte entspräche 100 solcher Flächen, also 304.800 Platzierungen und 182.370.200 Dreiecken vor der Sichtprüfung. Die 24 Formen und ihre Bilder ließen sich gemeinsam nutzen. Allein für 100 Kopien der Platzierungsliste mit je zwölf 32-Bit-Zahlen pro Objekt wären rechnerisch rund 14,6 MB nötig. Die Rechnung enthält weder Verwaltungsdaten noch Kollisionen. Eine wiederverwendete Gesamtgruppe bräuchte weniger Platz für Positionen, würde aber die Wiederholung im Wald sichtbar machen.
+Ein Hektar mit derselben Dichte entspräche 100 solcher Flächen, also 320.200 Platzierungen und 241.738.200 Dreiecken vor der Sichtprüfung. Die 30 Formen und ihre Bilder ließen sich gemeinsam nutzen. Allein für 100 Kopien der Platzierungsliste mit je zwölf 32-Bit-Zahlen pro Objekt wären rechnerisch rund 15,4 MB nötig. Die Rechnung enthält weder Verwaltungsdaten noch Kollisionen. Eine wiederverwendete Gesamtgruppe bräuchte weniger Platz für Positionen, würde aber die Wiederholung im Wald sichtbar machen.
 
 Für die Übertragung zuerst die Sichtweite der kleinen Pflanzen begrenzen. Allein die 430 Farne ergeben 773.840 Dreiecke auf der Probefläche. Rindenstücke, Farne und Moos außerhalb der direkten Umgebung des Spielers vereinfachen oder ausblenden. Die Darstellung in Unreal, das Umschalten zwischen den Stufen, die Größe im Spiel und die Bildrate wurden nicht gemessen.
 
@@ -87,6 +110,6 @@ Für die Übertragung zuerst die Sichtweite der kleinen Pflanzen begrenzen. Alle
 Die fertige Blender-Datei kann ohne Downloads geöffnet werden. Für den Neuaufbau liegen die Python-Dateien im [Quellordner](../../art-source/plants/shore/).
 
 1. [prepare.py](../../art-source/plants/shore/prepare.py) in einem leeren Arbeitsordner mit Python, NumPy, Pillow und curl ausführen. Die Datei lädt die dokumentierten freien Quellen, prüft die Originale und erzeugt die Oberflächen.
-2. [bark_maps.py](../../art-source/plants/shore/bark_maps.py) im selben Arbeitsordner und [bracket_maps.py](../../art-source/plants/bracket_maps.py) mit Python starten. Dann mit Blender 5.3.1 plants.py mit dem Argument `detail` und anschließend anchors.py starten.
-3. In Blender 5.3.1 [build.py](../../art-source/plants/shore/build.py) mit dem Arbeitsordner als erstem Argument nach dem doppelten Bindestrich starten. Die Option `write` speichert Shore.blend im Arbeitsordner. Die veröffentlichte Kopie heißt Ufer.blend. Die Option `test` rendert beide Ansichten. Mit `test distances` entstehen die drei Ansichten mit 1100 × 890 Pixeln. Mit `test macro` entstehen die beiden Nahaufnahmen für Geflecht und spores=27. Für die historischen Vergleichsbilder den jeweiligen alten Stand verwenden. Für neue Vergleichsbilder zwei weitere Durchläufe mit `test before` und `test clay` starten. Diese Durchläufe ohne `write` ausführen.
+2. [crown_map.py](../../art-source/plants/crown_map.py) mit Python starten. Dann [bark_maps.py](../../art-source/plants/shore/bark_maps.py) im selben Arbeitsordner und [bracket_maps.py](../../art-source/plants/bracket_maps.py) mit Python starten. Dann mit Blender 5.3.1 plants.py mit dem Argument `detail` und anschließend anchors.py starten.
+3. In Blender 5.3.1 [build.py](../../art-source/plants/shore/build.py) mit dem Arbeitsordner als erstem Argument nach dem doppelten Bindestrich starten. Die Option `write` speichert Shore.blend im Arbeitsordner. Die veröffentlichte Kopie heißt Ufer.blend. Die Option `test` rendert beide Ansichten. Mit `test canopy` entstehen die drei Kronenbilder in 1400 × 1080 Pixeln. Mit `crown=1` oder `crown=2` die beiden anderen Kronen wählen. Mit `test distances` entstehen die drei Ansichten mit 1100 × 890 Pixeln. Mit `test macro` entstehen die beiden Nahaufnahmen für Geflecht und spores=27. Für die historischen Vergleichsbilder den jeweiligen alten Stand verwenden. Für neue Vergleichsbilder zwei weitere Durchläufe mit `test before` und `test clay` starten. Diese Durchläufe ohne `write` ausführen.
 4. [verify.py](../../art-source/plants/shore/verify.py) in der neu geöffneten Datei prüft die eingebetteten Bilder, Geometrie und Größe. [panels.py](../../art-source/plants/shore/panels.py) erhält den Arbeitsordner als Argument und setzt die beiden Tafeln zusammen.

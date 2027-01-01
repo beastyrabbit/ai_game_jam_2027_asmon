@@ -38,6 +38,17 @@ def geometry(ob):
 
 tree = next(o for o in objects if o.name.startswith("SM_Nah_Hohlstamm"))
 wood = geometry(tree)
+branches = [o for o in objects if o.name.startswith("SM_Nah_Ast")]
+sprays = [o for o in objects if o.name.startswith("SM_Nah_Laub")]
+assert len(branches) == 14 and len(sprays) == 140
+assert all(o.parent == tree for o in branches + sprays)
+assert len({o.data for o in branches + sprays}) == 6
+atlas = next(i for i in pics if i.filepath.endswith("T_Krone.png"))
+assert tuple(atlas.size) == (1024, 512)
+assert not any(
+    n.type == "BSDF_TRANSPARENT" for n in sprays[0].data.materials[0].node_tree.nodes
+)
+print("Crown", len(branches), len(sprays), atlas.packed_file.size)
 for ob in objects:
     if ob.name.startswith("SM_Nah_Baumpilz"):
         print(ob.name, len(wood.overlap(geometry(ob))))

@@ -20,9 +20,20 @@ for i in [-1, 1]:
 for i in range(65):
     a, b = R(-2400, 2400), R(670, 3750)
     place(gold if i % 3 == 0 else hollow, (a, b, 0), R(0, tau), R(0.11, 0.29))
+if "before" not in sys.argv:
+    distant_parts = modules(3)
+    groves = [bpy.data.collections.new("Krone" + str(i)) for i in range(3)]
+    for i, group in enumerate(groves):
+        canopy(distant_parts, i, collection=group)
 for ob in list(sc.objects):
     if ob.data == hollow and ob != trunk:
         place(stilt, ob.location, ob.rotation_euler.z, ob.scale)
+        if "before" not in sys.argv:
+            instance = bpy.data.objects.new("Krone", None)
+            sc.collection.objects.link(instance)
+            instance.parent = ob
+            instance.instance_type = "COLLECTION"
+            instance.instance_collection = rng.choice(groves)
 if "before" in sys.argv or "clay" in sys.argv:
     sc.render.resolution_x, sc.render.resolution_y = (800, 640)
     sc.cycles.samples = 10
@@ -66,6 +77,30 @@ if "distances" in sys.argv:
     views = ("Fern", "Mittel", "Nah")
     sc.render.resolution_x, sc.render.resolution_y = (
         (630, 510) if "draft" in sys.argv else (1100, 890)
+    )
+if "canopy" in sys.argv:
+    sc.view_layers[0].update()
+    target = trunk.matrix_world @ V((0, 0, 792))
+    camera("Baum", target + V((0, -2000, 0)), target, 43)
+    target = trunk.matrix_world @ V((532, -120, 1400))
+    leaves = [ob for ob in trunk.children if ob.name.startswith("SM_Nah_Laub")]
+    spray = min(leaves, key=lambda ob: (ob.matrix_world.translation - target).length)
+    local = spray.matrix_world.inverted() @ target
+    vertices = spray.data.vertices
+    wind = spray.data.color_attributes["Wind"].data
+    target = (
+        spray.matrix_world
+        @ min(
+            (v for v in vertices if wind[v.index].color[1] > 0.5),
+            key=lambda v: (v.co - local).length,
+        ).co
+    )
+    camera("Laub", target + V((0, -292, -69)).normalized() * 300, target, 58)
+    target = trunk.matrix_world @ V((162, 0, 1380))
+    camera("Himmel", target + V((125, -124, -347)), target, 17)
+    views = ("Baum", "Laub", "Himmel")
+    sc.render.resolution_x, sc.render.resolution_y = (
+        (660, 510) if "draft" in sys.argv else (1400, 1080)
     )
 for view in views:
     if "only" in sys.argv and view not in sys.argv:

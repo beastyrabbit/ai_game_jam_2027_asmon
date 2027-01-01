@@ -5,7 +5,7 @@ import bmesh
 from mathutils import noise
 
 
-def hollow_tree(items):
+def hollow_tree():
     verts, faces, hulls = [], [], []
 
     def grow(profile, phase, collision=False):
@@ -127,8 +127,6 @@ def hollow_tree(items):
     smooth.factor = 0.81
     smooth.iterations = 9
     bpy.ops.object.modifier_apply(modifier=smooth.name)
-    # Only the main limbs reach the shoulder. Keep the existing crown forks.
-    canopy = [it for it in items if it[1].z > 12 and it[0] != "Pilz"]
     result = []
     for level, target in enumerate((68200, 14800, 3900, 1460)):
         copy = ob
@@ -159,21 +157,7 @@ def hollow_tree(items):
         bm.to_mesh(shell)
         print("Trunk", level, len(shell.vertices), len(shell.polygons), flush=True)
         bm.free()
-        if level < 3:
-            shape = assemble(canopy, level)
-        else:
-            shape = Shape(3)
-            for name, p, rot, scale in canopy:
-                if name.startswith("Mantel"):
-                    k = scale.x
-                    shape.tube(
-                        [p, p + Z * 0.09 * k, p + Z * 0.19 * k],
-                        [k * 0.36, k * 0.684, k * 0.475],
-                        6,
-                        4,
-                        wind=[0, 0.17, 0.34],
-                        bark=True,
-                    )
+        shape = Shape(level)
         start = len(shape.points)
         shape.grain = {}
         shape.patches = {}

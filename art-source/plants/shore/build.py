@@ -208,6 +208,7 @@ if "before" not in sys.argv:
     stilt.materials.append(wood)
     exec((base / "fungi.py").read_text())
     exec((base / "bank.py").read_text())
+    exec((base / "canopy.py").read_text())
 else:
     plain = shader("Old earth", (0.08, 0.053, 0.035))
     floor.materials[0] = plain

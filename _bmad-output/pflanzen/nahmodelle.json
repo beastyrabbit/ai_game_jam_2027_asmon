@@ -34,14 +34,14 @@
   },
   "SM_Nah_Hohlstamm_1600": {
     "triangles": [
-      177334,
-      38548,
-      7086,
-      2172
+      64208,
+      14306,
+      4068,
+      1692
     ],
-    "bytes": 10535356,
+    "bytes": 3837324,
     "collision": 24,
-    "height_cm": 1600
+    "height_cm": 1463
   },
   "SM_Nah_Wurzel_Bogen": {
     "triangles": [
@@ -86,5 +86,71 @@
     "bytes": 233500,
     "collision": 0,
     "height_cm": 30
+  },
+  "SM_Nah_Ast0": {
+    "triangles": [
+      506,
+      296,
+      186,
+      166
+    ],
+    "bytes": 60140,
+    "collision": 0,
+    "height_cm": 158
+  },
+  "SM_Nah_Laub0": {
+    "triangles": [
+      4998,
+      720,
+      294,
+      138
+    ],
+    "bytes": 223356,
+    "collision": 0,
+    "height_cm": 66
+  },
+  "SM_Nah_Ast1": {
+    "triangles": [
+      506,
+      296,
+      186,
+      166
+    ],
+    "bytes": 60348,
+    "collision": 0,
+    "height_cm": 161
+  },
+  "SM_Nah_Laub1": {
+    "triangles": [
+      4998,
+      720,
+      294,
+      138
+    ],
+    "bytes": 224076,
+    "collision": 0,
+    "height_cm": 40
+  },
+  "SM_Nah_Ast2": {
+    "triangles": [
+      506,
+      296,
+      186,
+      166
+    ],
+    "bytes": 60412,
+    "collision": 0,
+    "height_cm": 131
+  },
+  "SM_Nah_Laub2": {
+    "triangles": [
+      4998,
+      720,
+      294,
+      138
+    ],
+    "bytes": 222396,
+    "collision": 0,
+    "height_cm": 77
   }
 }
