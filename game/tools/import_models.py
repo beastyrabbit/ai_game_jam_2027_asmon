@@ -871,6 +871,8 @@ def ue_import_world_material_instance(
         )
         if direct_norm_tex is not None:
             normal_strength = 1.0
+        elif norm_tex is None:
+            normal_strength = 0.0
         else:
             bump_m = float(mat_spec.get("bumpM", 0.01))
             bump_str = float(mat_spec.get("bumpStrength", 0.54))
@@ -1422,12 +1424,28 @@ def process_skeletal_character(
             elif actual_b != int(expected_b):
                 mismatches.append(f"Dateigroesse {fname}: Soll={expected_b} Ist={actual_b}")
 
-    # 3. Skeletal Mesh + LODs
+    # 3. Skeletal Mesh + LODs (supports Beetle_Runner.json, Porter_02.json and Rescue.json schemas)
     sk_file = src_dir / entry["skeletalMesh"]
     lod_files = [src_dir / lf for lf in entry.get("lodFiles", [])]
-    expected_bones = int(meta["bones"])
+    if "bones" in meta:
+        expected_bones = int(meta["bones"])
+    elif isinstance(meta.get("hinges_cm"), dict):
+        expected_bones = len(meta["hinges_cm"])
+    else:
+        expected_bones = 0
     expected_root = str(entry.get("expectedRootBone", "root"))
-    expected_lods = {k: int(v["triangles"]) for k, v in meta.get("lods", {}).items()}
+    expected_lods: dict[str, int] = {}
+    if isinstance(meta.get("total"), (int, float)) and "LOD0" not in meta.get("lods", {}):
+        expected_lods["LOD0"] = int(meta["total"])
+    for k, v in meta.get("lods", {}).items():
+        if isinstance(v, dict):
+            tris = v.get("triangles")
+            if isinstance(tris, (int, float)):
+                expected_lods[k] = int(tris)
+            elif isinstance(v.get("total"), (int, float)):
+                expected_lods[k] = int(v["total"])
+            elif isinstance(tris, dict):
+                expected_lods[k] = sum(int(x) for x in tris.values())
 
     sk_mesh = None
     skeleton = None
@@ -1478,7 +1496,7 @@ def process_skeletal_character(
                 mismatches.append(f"Bodenabstand min_z_cm={min_z_cm} (erwartet innerhalb +/-{max_ground_gap_cm} cm)")
             if any(dim < 20.0 or dim > 1500.0 for dim in size_cm):
                 mismatches.append(f"Unplausible Masse size_cm={size_cm} (erwartet 20..1500 cm je Achse)")
-            expected_size = meta.get("size_cm") or entry.get("expectedSizeCm")
+            expected_size = meta.get("size_cm") or meta.get("dimensions_cm") or entry.get("expectedSizeCm")
             if expected_size and len(expected_size) == 3:
                 for axis_name, s_dim, a_dim in zip(("X", "Y", "Z"), expected_size, size_cm):
                     tol = max(10.0, float(s_dim) * 0.10)
@@ -1506,8 +1524,14 @@ def process_skeletal_character(
     anim_rows = []
     for clip_name, cmeta in meta.get("clips", {}).items():
         afile = src_dir / f"{anim_prefix}{clip_name}.fbx"
-        expected_frames = int(cmeta["frames"])
-        speed_cm_s = float(cmeta.get("speed_cm_s", 0))
+        if isinstance(cmeta, dict):
+            expected_frames = int(cmeta["frames"])
+            speed_cm_s = float(cmeta.get("speed_cm_s", 0))
+            is_loop = bool(cmeta.get("loop", False))
+        else:
+            expected_frames = int(cmeta)
+            speed_cm_s = 0.0
+            is_loop = False
         mask_bones = [str(b) for b in additive_masks.get(clip_name, [])]
         is_additive_f0 = clip_name in additive_masks
         arow: dict[str, Any] = {
@@ -1515,7 +1539,7 @@ def process_skeletal_character(
             "frames_soll": expected_frames,
             "fps_soll": expected_fps,
             "speed_cm_s_soll": speed_cm_s,
-            "loop": bool(cmeta.get("loop", False)),
+            "loop": is_loop,
             "additive_mask": mask_bones,
         }
         if not afile.is_file():
@@ -1559,7 +1583,7 @@ def process_skeletal_character(
     part_prefix = str(entry.get("partPrefix", "SM_"))
     part_rows = []
     for part_name, pmeta in meta.get("parts", {}).items():
-        pfile = src_dir / f"{part_prefix}{part_name}.fbx"
+        pfile = src_dir / str(pmeta.get("file") or f"{part_prefix}{part_name}.fbx")
         expected_tris = int(pmeta["triangles"])
         pivot_cm = pmeta.get("pivot_cm", [])
         prow: dict[str, Any] = {
