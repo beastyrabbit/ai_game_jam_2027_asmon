@@ -62,3 +62,13 @@ OpenAI Codex (gpt-6.3-astra) und Blender 5.3.1 für zweite Hofprobe und Nahaufna
 01.01.2027 · OpenAI Codex (gpt-6.3-astra), Python und Blender 5.3.1 für vier fehlende Gegnerpunkte im Schacht und die Prüfung von Typ, Abstand, Boden und freiem Raum. Keine neuen Modelle oder Fremdquellen.
 
 01.01.2027 · Überarbeitung der Außenflächen, Bruchkante, Rammspuren und Schlafplätze mit OpenAI Codex (gpt-6.3-astra), Blender 5.3.1, Python und ImageMagick. Eigene Plattenbrüche, Streben, Schlammspuren, Gras, Mauerfelder, Flicken, Deckungen, Spinde, Matratzen, Stiefel und geschlossenes Geschirr. Interne Wiederverwendung der bisherigen Baukästen, vorhandener CC0-Fotomaterialien und der Pflanzenbibliothek jam/pflanzen 3cf786c samt Baumsturz und fester Grube. Keine neue Fremdquelle. OpenAI Codex und Python auch für die Einbauübersicht und die automatischen Prüfungen der Aufstellungen, Wege und Größen.
+
+## Referenz Landedeck und Brustwehr · 01.01.2027
+
+Nur für die getrennte Vergleichsszene. [Lizenz Poly Haven](https://polyhaven.com/license) und [Lizenz ambientCG](https://docs.ambientcg.com/license/) am 01.01.2027 geprüft. Aus den Assetdateien unter [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) werden folgende Teile bearbeitet.
+
+- [Metal 063](https://ambientcg.com/a/Metal063) von ambientCG, Lennart Demes, sowie [Rust Coarse 01](https://polyhaven.com/a/rust_coarse_01) von Dimitrios Savva und Rico Cilliers und [Dry Mud Field 001](https://polyhaven.com/a/dry_mud_field_001) von Rob Tuytel jetzt in 2K. Eigene Lackierung und Verschleißmasken für Blech, nasse Erde und Korrosion.
+- [Sand Rocks Small 01](https://polyhaven.com/a/sand_rocks_small_01) von Rob Tuytel und Rico Cilliers. Geometrie des gescannten Steinbetts reduziert, verkleinert und mit eigener Oberfläche als Geröll am Fuß der Wände eingesetzt.
+- [Modular Electric Cables](https://polyhaven.com/a/modular_electric_cables) von Kuutti Siitonen. Einzelteile des Leitungssatzes in den Anschluss am Pfosten eingepasst und neu beschichtet.
+- Interne Brustwehr mit zwei 86-cm-Feldern und Leuchte aus jam/pflanzen 92c30bd. OpenAI Codex (gpt-6.3-astra), Blender 5.3.1 und Cycles, Python mit NumPy und Pillow für Konstruktion, Übertragung der Oberflächendetails, Materialbearbeitung, Messung und Vergleich. Keine Bildgenerierungsanfrage.
+- [DejaVu Sans Bold](https://dejavu-fonts.github.io/License.html) aus dem System unter der Bitstream-Vera-Lizenz mit DejaVu-Ergänzungen, nur für gerasterte Bildüberschriften. Keine Schriftdatei im Projekt. Alle Markierungen im Spielmotiv sind selbst gezeichnet. ImageMagick diente der internen Bildkontrolle.

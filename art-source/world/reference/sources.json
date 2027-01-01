@@ -1,0 +1,46 @@
+{
+  "metal.zip": [
+    "https://ambientcg.com/get?file=Metal063_2K-JPG.zip",
+    "4c4a995457002ff5288c337254893d3bd42bdd13cecba3e3dadf84e71ebae4a6"
+  ],
+  "modular_electric_cables.blend": [
+    "https://dl.polyhaven.org/file/ph-assets/Models/blend/1k/modular_electric_cables/modular_electric_cables_1k.blend",
+    "bb55801d281f05407c5932c8ed7b87da41e1fe5b4473f0e9b737f515970ea5b9"
+  ],
+  "sand_rocks_small_01.blend": [
+    "https://dl.polyhaven.org/file/ph-assets/Models/blend/1k/sand_rocks_small_01/sand_rocks_small_01_1k.blend",
+    "db2cb62c4ea513dde5830fcd7b0294e1fa9ae99aca875ec0d88c0b093e63368d"
+  ],
+  "input/rust_Diffuse.jpg": [
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rust_coarse_01/rust_coarse_01_diff_2k.jpg",
+    "5b8801674fa53ff1b6f7853300f50aa7a1b31e69278554803bd957fe9fa7e392"
+  ],
+  "input/rust_Rough.jpg": [
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rust_coarse_01/rust_coarse_01_rough_2k.jpg",
+    "652eaa2e668c4d24b038716e01c460e6614429634f67ddbcd7f9593296a24885"
+  ],
+  "input/rust_AO.jpg": [
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rust_coarse_01/rust_coarse_01_ao_2k.jpg",
+    "4340b7de13e1690b2132234ec631d9b1166c70ae2c8076b2d32cf51808bad7f5"
+  ],
+  "input/rust_nor_gl.jpg": [
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rust_coarse_01/rust_coarse_01_nor_gl_2k.jpg",
+    "495d3c87da059827ffaf49dae59f967cb3e0b187f4426ab0a47088c3fa83e50b"
+  ],
+  "input/mud_Diffuse.jpg": [
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dry_mud_field_001/dry_mud_field_001_diff_2k.jpg",
+    "5e4cf51f8ce858a04e19228dc6e1f4956a47e0ee92efa684bd0079e326715b4c"
+  ],
+  "input/mud_Rough.jpg": [
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dry_mud_field_001/dry_mud_field_001_rough_2k.jpg",
+    "749d475320fa440a16d87a639e2fad41ef1b28cc268cdcd4e41557fb5870d005"
+  ],
+  "input/mud_AO.jpg": [
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dry_mud_field_001/dry_mud_field_001_ao_2k.jpg",
+    "a3fe4239b16fed9bbdfcd15d2f13b2567314fbe68eeaa41ceb1321f2b8e8ecdb"
+  ],
+  "input/mud_nor_gl.jpg": [
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dry_mud_field_001/dry_mud_field_001_nor_gl_2k.jpg",
+    "2aa8f6415e900a1b5c5e0b8b75eed0f51013902d5511220dcc6e9b45e70239a4"
+  ]
+}

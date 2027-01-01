@@ -1,0 +1,172 @@
+{
+ "models": {
+  "7": {
+   "name": "SM_Landing_Schutzwand",
+   "bytes": 2600140,
+   "triangles": [
+    63780,
+    15319,
+    3452
+   ],
+   "hulls": 1,
+   "instances": 1
+  },
+  "8": {
+   "name": "SM_Landing_Schutzwand",
+   "bytes": 2157756,
+   "triangles": [
+    51760,
+    12753,
+    2784
+   ],
+   "hulls": 1,
+   "instances": 1
+  },
+  "9": {
+   "name": "SM_Landing_Schutzwand",
+   "bytes": 2144396,
+   "triangles": [
+    51436,
+    12670,
+    2765
+   ],
+   "hulls": 1,
+   "instances": 1
+  },
+  "SM_Cult_Gelenkfuss": {
+   "name": "SM_Cult_Gelenkfuss",
+   "bytes": 430044,
+   "triangles": [
+    10708,
+    2676,
+    643
+   ],
+   "hulls": 2,
+   "instances": 6
+  },
+  "SM_Cult_Kabel": {
+   "name": "SM_Cult_Kabel",
+   "bytes": 295052,
+   "triangles": [
+    7192,
+    1798,
+    448
+   ],
+   "hulls": 2,
+   "instances": 4
+  },
+  "SM_Cult_Kiste": {
+   "name": "SM_Cult_Kiste",
+   "bytes": 834796,
+   "triangles": [
+    23772,
+    5942,
+    1492
+   ],
+   "hulls": 1,
+   "instances": 1
+  },
+  "SM_Landing_Deck": {
+   "name": "SM_Landing_Deck",
+   "bytes": 648924,
+   "triangles": [
+    17532,
+    4382,
+    986
+   ],
+   "hulls": 1,
+   "instances": 8
+  },
+  "SM_Landing_Bodenlicht": {
+   "name": "SM_Landing_Bodenlicht",
+   "bytes": 244956,
+   "triangles": [
+    5648,
+    1412,
+    360
+   ],
+   "hulls": 1,
+   "instances": 4
+  },
+  "Salt": {
+   "name": "SM_Ref_Salt",
+   "bytes": 526604,
+   "triangles": [
+    15080,
+    3770,
+    926
+   ],
+   "hulls": 0,
+   "instances": 10
+  },
+  "Rust": {
+   "name": "SM_Ref_Rust",
+   "bytes": 526044,
+   "triangles": [
+    15080,
+    3770,
+    923
+   ],
+   "hulls": 0,
+   "instances": 4
+  },
+  "Beacon": {
+   "name": "SM_Ref_Beacon",
+   "bytes": 297372,
+   "triangles": [
+    8280,
+    2070,
+    488
+   ],
+   "hulls": 0,
+   "instances": 4
+  },
+  "Base": {
+   "name": "SM_Ref_Base",
+   "bytes": 154076,
+   "triangles": [
+    3496,
+    874,
+    212
+   ],
+   "hulls": 0,
+   "instances": 14
+  },
+  "Rocks": {
+   "name": "SM_Ref_Rocks",
+   "bytes": 290812,
+   "triangles": [
+    4898,
+    1224,
+    313
+   ],
+   "hulls": 0,
+   "instances": 5
+  }
+ },
+ "unique": 363114,
+ "scene": [
+  764286,
+  190052,
+  44908
+ ],
+ "fbx": 11150972,
+ "png": 63608727,
+ "mask": 3700956,
+ "textures": [
+  40545192,
+  48933840
+ ],
+ "estimatedMB": [
+  50.99,
+  74.41
+ ],
+ "world160SharedMapsMB": [
+  123.26,
+  251.79
+ ],
+ "worldWithCornerMB": [
+  85.08,
+  143.38
+ ]
+}
