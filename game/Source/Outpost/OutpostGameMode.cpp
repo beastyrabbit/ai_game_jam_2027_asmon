@@ -16,6 +16,7 @@
 #include "OutpostCharacter.h"
 #include "OutpostData.h"
 #include "OutpostEnemy.h"
+#include "OutpostEvents.h"
 #include "OutpostGate.h"
 #include "OutpostGraybox.h"
 #include "OutpostHud.h"
@@ -159,6 +160,102 @@ void AOutpostGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
 	DOREPLIFETIME(AOutpostGameState, RoomMode);
 	DOREPLIFETIME(AOutpostGameState, CourtyardState);
 	DOREPLIFETIME(AOutpostGameState, SwitchOverrides);
+	DOREPLIFETIME(AOutpostGameState, WorldEvents);
+}
+
+bool AOutpostGameState::TriggerLukeOeffnen()
+{
+	if (!HasAuthority())
+	{
+		return false;
+	}
+	if (WorldEvents.HatchOpenStartTime < 0.0)
+	{
+		WorldEvents.HatchOpenStartTime = GetServerWorldTimeSeconds();
+		SyncWorldEvents();
+		ForceNetUpdate();
+	}
+	return true;
+}
+
+bool AOutpostGameState::TriggerRaeumerSchieben()
+{
+	if (!HasAuthority())
+	{
+		return false;
+	}
+	if (WorldEvents.RaeumerPushStartTime < 0.0)
+	{
+		WorldEvents.RaeumerPushStartTime = GetServerWorldTimeSeconds();
+		SyncWorldEvents();
+		ForceNetUpdate();
+	}
+	return true;
+}
+
+bool AOutpostGameState::TriggerUhrStarten()
+{
+	if (!HasAuthority())
+	{
+		return false;
+	}
+	if (WorldEvents.ClockStartTime < 0.0)
+	{
+		WorldEvents.ClockStartTime = GetServerWorldTimeSeconds();
+		SetSceneSwitch(TEXT("uhrlicht"), true);
+		SyncWorldEvents();
+		ForceNetUpdate();
+	}
+	return true;
+}
+
+bool AOutpostGameState::TriggerGlockeSchlagen(int32 Strikes)
+{
+	if (!HasAuthority())
+	{
+		return false;
+	}
+	WorldEvents.BellRingStartTime = GetServerWorldTimeSeconds();
+	WorldEvents.BellRingStrikes = static_cast<uint8>(FMath::Clamp(Strikes, 1, 3));
+	WorldEvents.BellRingSeq++;
+	SyncWorldEvents();
+	ForceNetUpdate();
+	return true;
+}
+
+bool AOutpostGameState::TriggerBodenBrechen()
+{
+	if (!HasAuthority())
+	{
+		return false;
+	}
+	if (WorldEvents.FloorBreakStartTime < 0.0)
+	{
+		WorldEvents.FloorBreakStartTime = GetServerWorldTimeSeconds();
+		SetSceneSwitch(TEXT("bruch"), true);
+		SyncWorldEvents();
+		ForceNetUpdate();
+	}
+	return true;
+}
+
+void AOutpostGameState::OnRep_WorldEvents()
+{
+	if (HasActorBegunPlay())
+	{
+		SyncWorldEvents();
+	}
+}
+
+void AOutpostGameState::SyncWorldEvents()
+{
+	if (Arena)
+	{
+		if (AOutpostEvents* Ev = Arena->GetEvents())
+		{
+			Ev->SyncFromReplicatedState(WorldEvents);
+		}
+	}
 }
 
 void AOutpostGameState::SetSceneSwitch(FName SwitchName, bool bVisible)

@@ -5,6 +5,7 @@
 #include "OutpostArena.generated.h"
 
 class ANavMeshBoundsVolume;
+class AOutpostEvents;
 class AOutpostScene;
 class UStaticMeshComponent;
 
@@ -24,6 +25,7 @@ public:
 	bool IsUsingGraybox() const { return bUseGraybox; }
 	int32 GetBuiltBoxCount() const { return BuiltBoxCount; }
 	AOutpostScene* GetScene() const { return Scene; }
+	AOutpostEvents* GetEvents() const { return Events; }
 
 private:
 	virtual void BeginPlay() override;
@@ -37,6 +39,9 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<AOutpostScene> Scene;
+
+	UPROPERTY()
+	TObjectPtr<AOutpostEvents> Events;
 
 	TMap<FName, TArray<TObjectPtr<UStaticMeshComponent>>> GrayboxZoneMeshes;
 

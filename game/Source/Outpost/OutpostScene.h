@@ -46,6 +46,10 @@ struct FOutpostSceneInstance
 	FVector OpenCm = FVector::ZeroVector;
 	int32 MinLOD = 0;
 	int32 ParentIndex = INDEX_NONE;
+	float StartDistanceCm = 0.f;
+	float PhaseRad = 0.f;
+	bool bHasStartDistance = false;
+	bool bHasPhaseRad = false;
 };
 
 struct FOutpostSceneMotionDef
@@ -82,6 +86,13 @@ struct FOutpostSceneLightDef
 	float DiameterCm = 0.f;
 };
 
+struct FOutpostSceneClockFaceDef
+{
+	int32 DialIndex = INDEX_NONE;
+	int32 MinuteIndex = INDEX_NONE;
+	int32 HourIndex = INDEX_NONE;
+};
+
 struct FOutpostSceneFile
 {
 	FString SectionName;
@@ -94,6 +105,7 @@ struct FOutpostSceneFile
 	TArray<FOutpostSceneAssemblyRef> Assemblies;
 	FOutpostSceneA1Fixed A1Fixed;
 	TArray<FOutpostSceneLightDef> Lights;
+	TArray<FOutpostSceneClockFaceDef> ClockFaces;
 };
 
 struct FOutpostPlantPartDef
@@ -195,6 +207,40 @@ public:
 
 	/** Finds the active AOutpostScene in World, if present. */
 	static AOutpostScene* FindScene(UWorld* World);
+
+	/** Event animation handles exposed to AOutpostEvents (W2) so no duplicate meshes are spawned. */
+	struct FClockHandHandle
+	{
+		TObjectPtr<UStaticMeshComponent> Mesh;
+		FQuat BaseQuat = FQuat::Identity;
+		bool bIsMinute = true;
+	};
+
+	struct FRaeumerPartHandle
+	{
+		TObjectPtr<UStaticMeshComponent> Mesh;
+		FName MeshName = NAME_None;
+		FTransform LocalTransform = FTransform::Identity;
+		float StartDistanceCm = 0.f;
+		float PhaseRad = 0.f;
+	};
+
+	struct FA1PartHandle
+	{
+		TObjectPtr<UStaticMeshComponent> Mesh;
+		FTransform BaseWorldTransform = FTransform::Identity;
+	};
+
+	UStaticMeshComponent* GetHatchComponent() const { return HatchComponent; }
+	UStaticMeshComponent* GetClapperComponent() const { return ClapperComponent; }
+	const FQuat& GetClapperBaseQuat() const { return ClapperBaseQuat; }
+	const TArray<FClockHandHandle>& GetClockHands() const { return ClockHandHandles; }
+	const FTransform& GetRaeumerMarkerTransform() const { return RaeumerMarkerTransform; }
+	const TArray<FRaeumerPartHandle>& GetRaeumerParts() const { return RaeumerPartHandles; }
+	const TArray<FA1PartHandle>& GetA1MovableParts() const { return A1MovablePartHandles; }
+
+	/** Hides all scene components belonging to Zone (e.g. bodenplatte_porter on floor collapse) and optionally disables their collision. */
+	void SetZoneSuppressed(FName Zone, bool bSuppressed, bool bDisableCollision);
 
 	/** Synchronizes visible door meshes (and outer gate wings with openCm) to a gate barrier's open/closed state. */
 	void SyncGateVisual(FName GateId, bool bOpen);
@@ -311,6 +357,7 @@ private:
 	struct FSingleComponentEntry
 	{
 		TObjectPtr<UStaticMeshComponent> Mesh;
+		FName Zone = NAME_None;
 		FName SwitchName = NAME_None;
 		bool bUseCollision = false;
 		bool bLogicalVisible = true;
@@ -340,6 +387,15 @@ private:
 
 	TArray<FDynamicDoorEntry> DoorEntries;
 	TArray<FRotatingPartEntry> CourtyardRotatingParts;
+
+	// Event animation handles (W2)
+	TObjectPtr<UStaticMeshComponent> HatchComponent;
+	TObjectPtr<UStaticMeshComponent> ClapperComponent;
+	FQuat ClapperBaseQuat = FQuat::Identity;
+	TArray<FClockHandHandle> ClockHandHandles;
+	FTransform RaeumerMarkerTransform = FTransform::Identity;
+	TArray<FRaeumerPartHandle> RaeumerPartHandles;
+	TArray<FA1PartHandle> A1MovablePartHandles;
 
 	EOutpostCourtyardState ActiveCourtyardState = EOutpostCourtyardState::Ruine;
 	bool bInitialized = false;

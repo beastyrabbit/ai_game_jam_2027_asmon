@@ -145,6 +145,18 @@ namespace
 		{
 			Out.ParentIndex = ParentIdx;
 		}
+		double StartDist = 0.0;
+		if (Obj.TryGetNumberField(TEXT("startDistanceCm"), StartDist))
+		{
+			Out.StartDistanceCm = static_cast<float>(StartDist);
+			Out.bHasStartDistance = true;
+		}
+		double Phase = 0.0;
+		if (Obj.TryGetNumberField(TEXT("phaseRad"), Phase))
+		{
+			Out.PhaseRad = static_cast<float>(Phase);
+			Out.bHasPhaseRad = true;
+		}
 		return true;
 	}
 
@@ -482,6 +494,32 @@ namespace OutpostSceneRules
 			}
 		}
 
+		const TSharedPtr<FJsonObject>* ClockObj = nullptr;
+		if (Root->TryGetObjectField(TEXT("clock"), ClockObj) && ClockObj && ClockObj->IsValid())
+		{
+			const TArray<TSharedPtr<FJsonValue>>* FacesArr = nullptr;
+			if ((*ClockObj)->TryGetArrayField(TEXT("faces"), FacesArr) && FacesArr)
+			{
+				for (const TSharedPtr<FJsonValue>& FaceVal : *FacesArr)
+				{
+					const TArray<TSharedPtr<FJsonValue>>* Triple = nullptr;
+					if (!FaceVal.IsValid() || !FaceVal->TryGetArray(Triple) || !Triple || Triple->Num() != 3)
+					{
+						continue;
+					}
+					int32 D = INDEX_NONE, M = INDEX_NONE, H = INDEX_NONE;
+					if ((*Triple)[0]->TryGetNumber(D) && (*Triple)[1]->TryGetNumber(M) && (*Triple)[2]->TryGetNumber(H))
+					{
+						FOutpostSceneClockFaceDef Face;
+						Face.DialIndex = D;
+						Face.MinuteIndex = M;
+						Face.HourIndex = H;
+						OutFile.ClockFaces.Add(Face);
+					}
+				}
+			}
+		}
+
 		return true;
 	}
 
@@ -694,10 +732,11 @@ void AOutpostScene::BuildBaseWorldSections()
 			const FTransform MarkerTransform(FRotator(0.f, Assembly.Yaw, 0.f), Assembly.PosCm, FVector::OneVector);
 			if (Assembly.Source.Contains(TEXT("raeumer.json"), ESearchCase::IgnoreCase))
 			{
+				RaeumerMarkerTransform = MarkerTransform;
 				FOutpostSceneFile RaeumerFile;
 				if (OutpostSceneRules::ParseSceneFile(WorldDir / TEXT("raeumer/raeumer.json"), true, RaeumerFile))
 				{
-					BuildSectionFromFile(RaeumerFile, false, MarkerTransform, NAME_None, BaseHismComponents, BaseSingleComponents, BaseSingleEntries, BaseLights);
+					BuildSectionFromFile(RaeumerFile, false, MarkerTransform, TEXT("Raeumer"), BaseHismComponents, BaseSingleComponents, BaseSingleEntries, BaseLights);
 				}
 			}
 			else if (Assembly.Source.Contains(TEXT("A1.json"), ESearchCase::IgnoreCase))
@@ -717,7 +756,7 @@ void AOutpostScene::BuildBaseWorldSections()
 						}
 						A1Scene.Instances.Add(Part);
 					}
-					BuildSectionFromFile(A1Scene, false, MarkerTransform, NAME_None, BaseHismComponents, BaseSingleComponents, BaseSingleEntries, BaseLights);
+					BuildSectionFromFile(A1Scene, false, MarkerTransform, TEXT("A1Movable"), BaseHismComponents, BaseSingleComponents, BaseSingleEntries, BaseLights);
 				}
 			}
 		}
@@ -1020,7 +1059,7 @@ void AOutpostScene::BuildSectionFromFile(
 	TMap<int32, UStaticMeshComponent*> SpawnedByIndex;
 	TArray<TPair<int32, int32>> PendingAttachments; // (ChildIndex, ParentIndex)
 
-	// Pre-scan which indices are referenced by parentIndex (e.g. rotating rings carrying 76 vines).
+	// Pre-scan which indices are referenced by parentIndex (e.g. rotating rings carrying 76 vines) or clock hands.
 	TSet<int32> ParentIndices;
 	for (const FOutpostSceneInstance& Inst : File.Instances)
 	{
@@ -1029,6 +1068,15 @@ void AOutpostScene::BuildSectionFromFile(
 			ParentIndices.Add(Inst.ParentIndex);
 		}
 	}
+	TSet<int32> ClockMinuteIndices;
+	TSet<int32> ClockHourIndices;
+	for (const FOutpostSceneClockFaceDef& Face : File.ClockFaces)
+	{
+		if (Face.MinuteIndex != INDEX_NONE) { ClockMinuteIndices.Add(Face.MinuteIndex); }
+		if (Face.HourIndex != INDEX_NONE) { ClockHourIndices.Add(Face.HourIndex); }
+	}
+	const bool bIsRaeumerSection = ForcedDoorPrefixZone == TEXT("Raeumer");
+	const bool bIsA1MovableSection = ForcedDoorPrefixZone == TEXT("A1Movable");
 
 	for (int32 Idx = 0; Idx < File.Instances.Num(); ++Idx)
 	{
@@ -1072,8 +1120,12 @@ void AOutpostScene::BuildSectionFromFile(
 		}
 
 		const FOutpostSceneMotionDef* MotionDef = File.MotionByMesh.Find(Inst.Mesh);
-		const bool bIsAnimated = MotionDef != nullptr || Inst.ParentIndex != INDEX_NONE || ParentIndices.Contains(Idx);
-		const bool bIsDynamic = !DoorGateId.IsNone() || !Inst.SwitchName.IsNone() || Inst.bHasHiddenField || Inst.bHasOpenCm || bIsAnimated;
+		const bool bIsClockHand = ClockMinuteIndices.Contains(Idx) || ClockHourIndices.Contains(Idx);
+		const bool bIsAnimated = MotionDef != nullptr || Inst.ParentIndex != INDEX_NONE || ParentIndices.Contains(Idx)
+			|| bIsClockHand || bIsRaeumerSection || bIsA1MovableSection
+			|| Inst.SwitchName == TEXT("luke") || Inst.SwitchName == TEXT("glocke");
+		const bool bIsDynamic = !DoorGateId.IsNone() || !Inst.SwitchName.IsNone() || Inst.bHasHiddenField || Inst.bHasOpenCm || bIsAnimated
+			|| Inst.Zone == TEXT("bodenplatte_porter");
 
 		UStaticMesh* Mesh = LoadMeshCached(Inst.Mesh);
 		if (!Mesh)
@@ -1145,11 +1197,48 @@ void AOutpostScene::BuildSectionFromFile(
 		OutSingles.Add(Comp);
 		FSingleComponentEntry SingleEntry;
 		SingleEntry.Mesh = Comp;
+		SingleEntry.Zone = Inst.Zone;
 		SingleEntry.SwitchName = Inst.SwitchName;
 		SingleEntry.bUseCollision = bIsBlocking;
 		SingleEntry.bLogicalVisible = !(Inst.bHasHiddenField && Inst.bHidden);
 		OutSingleEntries.Add(SingleEntry);
 		SpawnedByIndex.Add(Idx, Comp);
+
+		// Register event handles for W2 (AOutpostEvents)
+		if (Inst.SwitchName == TEXT("luke"))
+		{
+			HatchComponent = Comp;
+		}
+		else if (Inst.SwitchName == TEXT("glocke"))
+		{
+			ClapperComponent = Comp;
+			ClapperBaseQuat = WorldT.GetRotation();
+		}
+		if (bIsClockHand)
+		{
+			FClockHandHandle Hand;
+			Hand.Mesh = Comp;
+			Hand.BaseQuat = WorldT.GetRotation();
+			Hand.bIsMinute = ClockMinuteIndices.Contains(Idx);
+			ClockHandHandles.Add(Hand);
+		}
+		if (bIsRaeumerSection)
+		{
+			FRaeumerPartHandle Part;
+			Part.Mesh = Comp;
+			Part.MeshName = Inst.Mesh;
+			Part.LocalTransform = LocalT;
+			Part.StartDistanceCm = Inst.StartDistanceCm;
+			Part.PhaseRad = Inst.PhaseRad;
+			RaeumerPartHandles.Add(Part);
+		}
+		else if (bIsA1MovableSection)
+		{
+			FA1PartHandle Part;
+			Part.Mesh = Comp;
+			Part.BaseWorldTransform = WorldT;
+			A1MovablePartHandles.Add(Part);
+		}
 
 		if (Inst.ParentIndex != INDEX_NONE)
 		{
@@ -1358,6 +1447,52 @@ void AOutpostScene::SyncAllGatesFromWorld()
 		if (AOutpostGate* Gate = *It)
 		{
 			SyncGateVisual(Gate->GetGateId(), Gate->IsOpen());
+		}
+	}
+}
+
+void AOutpostScene::SetZoneSuppressed(FName Zone, bool bSuppressed, bool bDisableCollision)
+{
+	if (Zone.IsNone())
+	{
+		return;
+	}
+	const bool bDedicated = IsDedicatedServerMode();
+	const bool bShowReal = !bDedicated && bRealVisualsActive;
+	for (FSingleComponentEntry& Entry : BaseSingleEntries)
+	{
+		if (Entry.Zone == Zone && Entry.Mesh)
+		{
+			Entry.bLogicalVisible = !bSuppressed;
+			Entry.Mesh->SetVisibility(bShowReal && !bSuppressed);
+			if (bDisableCollision && bSuppressed)
+			{
+				Entry.Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			}
+			else if (!bSuppressed && Entry.bUseCollision)
+			{
+				Entry.Mesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+			}
+		}
+	}
+	if (GrayboxZoneMeshesPtr)
+	{
+		if (const TArray<TObjectPtr<UStaticMeshComponent>>* GrayList = GrayboxZoneMeshesPtr->Find(Zone))
+		{
+			for (UStaticMeshComponent* Box : *GrayList)
+			{
+				if (Box)
+				{
+					if (bSuppressed)
+					{
+						Box->SetVisibility(false);
+						if (bDisableCollision)
+						{
+							Box->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+						}
+					}
+				}
+			}
 		}
 	}
 }

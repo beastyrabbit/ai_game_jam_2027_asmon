@@ -10,6 +10,7 @@
 #include "Engine/World.h"
 #include "NavMesh/NavMeshBoundsVolume.h"
 #include "NavigationSystem.h"
+#include "OutpostEvents.h"
 #include "OutpostGameMode.h"
 #include "OutpostGraybox.h"
 #include "OutpostScene.h"
@@ -46,6 +47,11 @@ void AOutpostArena::BeginPlay()
 					const AOutpostGameState* GS = World->GetGameState<AOutpostGameState>();
 					const EOutpostCourtyardState InitialCourtyard = GS ? GS->GetCourtyardState() : EOutpostCourtyardState::Ruine;
 					Scene->InitializeScene(&GrayboxZoneMeshes, InitialCourtyard);
+				}
+				Events = World->SpawnActor<AOutpostEvents>(FVector::ZeroVector, FRotator::ZeroRotator, SceneParams);
+				if (Events)
+				{
+					Events->InitializeEvents(Scene);
 				}
 			}
 			BuildNavigation(ComputeNavigationBounds());
@@ -101,6 +107,11 @@ void AOutpostArena::BeginPlay()
 
 void AOutpostArena::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	if (Events)
+	{
+		Events->Destroy();
+		Events = nullptr;
+	}
 	if (Scene)
 	{
 		Scene->Destroy();

@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/GameStateBase.h"
+#include "OutpostEvents.h"
 #include "OutpostScene.h"
 #include "OutpostGameMode.generated.h"
 
@@ -28,11 +29,19 @@ public:
 	void SetSceneSwitch(FName SwitchName, bool bVisible);
 	const TArray<FOutpostSceneSwitchState>& GetSwitchOverrides() const { return SwitchOverrides; }
 
+	const FOutpostWorldEventsState& GetWorldEventsState() const { return WorldEvents; }
+	bool TriggerLukeOeffnen();
+	bool TriggerRaeumerSchieben();
+	bool TriggerUhrStarten();
+	bool TriggerGlockeSchlagen(int32 Strikes);
+	bool TriggerBodenBrechen();
+
 private:
 	virtual void BeginPlay() override;
 	void SyncArena();
 	void SyncCourtyard();
 	void SyncSwitches();
+	void SyncWorldEvents();
 
 	UFUNCTION()
 	void OnRep_RoomMode();
@@ -42,6 +51,9 @@ private:
 
 	UFUNCTION()
 	void OnRep_SwitchOverrides();
+
+	UFUNCTION()
+	void OnRep_WorldEvents();
 
 	/** 0 = unset, 1 = shooting range, 2 = graybox. */
 	UPROPERTY(ReplicatedUsing = OnRep_RoomMode)
@@ -54,6 +66,10 @@ private:
 	/** Replicated scene switch overrides (e.g. uhrfeder, zeichen, bolzen, uhrlicht, bruch) for late joiners and clients. */
 	UPROPERTY(ReplicatedUsing = OnRep_SwitchOverrides)
 	TArray<FOutpostSceneSwitchState> SwitchOverrides;
+
+	/** Replicated shared server timestamps for W2 scripted events (hatch, raeumer, clock, bell, floor collapse). */
+	UPROPERTY(ReplicatedUsing = OnRep_WorldEvents)
+	FOutpostWorldEventsState WorldEvents;
 
 	UPROPERTY()
 	TObjectPtr<AOutpostArena> Arena;
