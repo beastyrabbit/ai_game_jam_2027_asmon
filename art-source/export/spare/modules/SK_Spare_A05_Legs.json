@@ -1,0 +1,34 @@
+{
+  "slot": "Legs",
+  "hides": [
+    "Hips"
+  ],
+  "files": {
+    "SK_Spare_A05_Legs.fbx": {
+      "bytes": 473548,
+      "triangles": 8360
+    },
+    "SK_Spare_A05_Legs_LOD1.fbx": {
+      "bytes": 299052,
+      "triangles": 3236
+    },
+    "SK_Spare_A05_Legs_LOD2.fbx": {
+      "bytes": 204748,
+      "triangles": 1396
+    },
+    "SK_Spare_A05_Legs_LOD3.fbx": {
+      "bytes": 168396,
+      "triangles": 648
+    }
+  },
+  "materials": [
+    "M_Spare",
+    "M_Ochre"
+  ],
+  "seams": [
+    "waist",
+    "knee"
+  ],
+  "design": "05",
+  "weight": "heavy"
+}

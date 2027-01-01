@@ -71,3 +71,7 @@ OpenAI Codex (gpt-6.3-astra) für die Platzierung der Ansatzpunkte, die Übergab
 ## Wechselbare Rüstung · 1. Januar 2027
 
 OpenAI Codex (gpt-6.3-astra) für die Aufteilung von Spare, den Unteranzug mit austauschbarem Kopf, die schwere Rüstung, Anschlussmaße, Schalter, Prüfhaltungen und Größenvergleich. Blender 5.2.1 für Modellierung per Python, Vorschaubilder, Exporte und Rückimport. Eigene Vorlagen aus dem Projekt sind die Zeichnungen `trupp-04.png`, `trupp-06.png` und `sets-01.webp`. A01 verwendet die vorhandenen Platten von Spare. A05 übernimmt unter anderem Handschuhfinger und Rückenaufbau. Alle Teile teilen den oben dokumentierten Bildersatz von Spare einschließlich der drei CC0-Fotos. Keine neue Bilderzeugung, keine weiteren Fremdassets.
+
+## Kragen und Anschlüsse · 1. Januar 2027
+
+OpenAI Codex (gpt-6.3-astra) und Blender 5.2.1 für den geänderten Kragen mit weichem Halseinsatz, die vorläufigen Höchstmaße je Rüstungsteil, die Einzeldateien für den Import und die strengere Prüfung der Anschlüsse. Die Bilder der wechselbaren Figur sind neu gerendert. Keine neuen fremden Quellen oder Bildanfragen.

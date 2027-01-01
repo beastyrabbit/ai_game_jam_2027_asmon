@@ -1,0 +1,28 @@
+{
+  "slot": "Pouches",
+  "hides": [],
+  "files": {
+    "SK_Spare_Gear_Pouches.fbx": {
+      "bytes": 283356,
+      "triangles": 3984
+    },
+    "SK_Spare_Gear_Pouches_LOD1.fbx": {
+      "bytes": 209964,
+      "triangles": 1474
+    },
+    "SK_Spare_Gear_Pouches_LOD2.fbx": {
+      "bytes": 163612,
+      "triangles": 578
+    },
+    "SK_Spare_Gear_Pouches_LOD3.fbx": {
+      "bytes": 146620,
+      "triangles": 200
+    }
+  },
+  "materials": [
+    "M_Spare"
+  ],
+  "seams": [],
+  "design": null,
+  "weight": null
+}

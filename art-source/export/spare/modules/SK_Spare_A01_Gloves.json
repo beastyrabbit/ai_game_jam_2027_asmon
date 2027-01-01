@@ -1,0 +1,33 @@
+{
+  "slot": "Gloves",
+  "hides": [
+    "Hands"
+  ],
+  "files": {
+    "SK_Spare_A01_Gloves.fbx": {
+      "bytes": 1054956,
+      "triangles": 21792
+    },
+    "SK_Spare_A01_Gloves_LOD1.fbx": {
+      "bytes": 562892,
+      "triangles": 8350
+    },
+    "SK_Spare_A01_Gloves_LOD2.fbx": {
+      "bytes": 314540,
+      "triangles": 3550
+    },
+    "SK_Spare_A01_Gloves_LOD3.fbx": {
+      "bytes": 223148,
+      "triangles": 1620
+    }
+  },
+  "materials": [
+    "M_Spare"
+  ],
+  "seams": [
+    "elbow",
+    "wrist"
+  ],
+  "design": "01",
+  "weight": "medium"
+}

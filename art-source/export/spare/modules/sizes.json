@@ -134,18 +134,27 @@
           "bytes": 153372,
           "triangles": 428
         }
-      }
+      },
+      "materials": [
+        "M_Spare"
+      ],
+      "seams": [
+        "waist",
+        "knee"
+      ],
+      "design": null,
+      "weight": null
     },
     "Torso": {
       "slot": "Chest",
       "hides": [],
       "files": {
         "SK_Spare_Torso.fbx": {
-          "bytes": 371484,
+          "bytes": 371420,
           "triangles": 5816
         },
         "SK_Spare_Torso_LOD1.fbx": {
-          "bytes": 243836,
+          "bytes": 243884,
           "triangles": 2342
         },
         "SK_Spare_Torso_LOD2.fbx": {
@@ -156,7 +165,17 @@
           "bytes": 161580,
           "triangles": 595
         }
-      }
+      },
+      "materials": [
+        "M_Spare"
+      ],
+      "seams": [
+        "neck",
+        "waist",
+        "elbow"
+      ],
+      "design": null,
+      "weight": null
     },
     "Hands": {
       "slot": "Gloves",
@@ -178,7 +197,16 @@
           "bytes": 185100,
           "triangles": 1014
         }
-      }
+      },
+      "materials": [
+        "M_Spare"
+      ],
+      "seams": [
+        "elbow",
+        "wrist"
+      ],
+      "design": null,
+      "weight": null
     },
     "Feet": {
       "slot": "Boots",
@@ -200,7 +228,15 @@
           "bytes": 149564,
           "triangles": 320
         }
-      }
+      },
+      "materials": [
+        "M_Spare"
+      ],
+      "seams": [
+        "knee"
+      ],
+      "design": null,
+      "weight": null
     },
     "Head": {
       "slot": "Helmet",
@@ -222,7 +258,16 @@
           "bytes": 152892,
           "triangles": 329
         }
-      }
+      },
+      "materials": [
+        "M_Spare",
+        "M_Skin"
+      ],
+      "seams": [
+        "neck"
+      ],
+      "design": null,
+      "weight": null
     },
     "A01_Legs": {
       "slot": "Legs",
@@ -246,7 +291,16 @@
           "bytes": 179612,
           "triangles": 863
         }
-      }
+      },
+      "materials": [
+        "M_Spare"
+      ],
+      "seams": [
+        "waist",
+        "knee"
+      ],
+      "design": "01",
+      "weight": "medium"
     },
     "A01_Chest": {
       "slot": "Chest",
@@ -255,22 +309,33 @@
       ],
       "files": {
         "SK_Spare_A01_Chest.fbx": {
-          "bytes": 951868,
-          "triangles": 21096
+          "bytes": 1014604,
+          "triangles": 22704
         },
         "SK_Spare_A01_Chest_LOD1.fbx": {
-          "bytes": 549532,
-          "triangles": 8002
+          "bytes": 576204,
+          "triangles": 8596
         },
         "SK_Spare_A01_Chest_LOD2.fbx": {
-          "bytes": 302524,
-          "triangles": 3316
+          "bytes": 313564,
+          "triangles": 3544
         },
         "SK_Spare_A01_Chest_LOD3.fbx": {
-          "bytes": 208700,
-          "triangles": 1351
+          "bytes": 212844,
+          "triangles": 1441
         }
-      }
+      },
+      "materials": [
+        "M_Spare",
+        "M_Health"
+      ],
+      "seams": [
+        "neck",
+        "waist",
+        "elbow"
+      ],
+      "design": "01",
+      "weight": "medium"
     },
     "A01_Helmet": {
       "slot": "Helmet",
@@ -279,22 +344,30 @@
       ],
       "files": {
         "SK_Spare_A01_Helmet.fbx": {
-          "bytes": 446380,
+          "bytes": 448396,
           "triangles": 8010
         },
         "SK_Spare_A01_Helmet_LOD1.fbx": {
-          "bytes": 282844,
+          "bytes": 281852,
           "triangles": 3012
         },
         "SK_Spare_A01_Helmet_LOD2.fbx": {
-          "bytes": 192716,
-          "triangles": 1222
+          "bytes": 192796,
+          "triangles": 1224
         },
         "SK_Spare_A01_Helmet_LOD3.fbx": {
-          "bytes": 160172,
-          "triangles": 488
+          "bytes": 160396,
+          "triangles": 490
         }
-      }
+      },
+      "materials": [
+        "M_Spare"
+      ],
+      "seams": [
+        "neck"
+      ],
+      "design": "01",
+      "weight": "medium"
     },
     "A01_Gloves": {
       "slot": "Gloves",
@@ -318,7 +391,16 @@
           "bytes": 223148,
           "triangles": 1620
         }
-      }
+      },
+      "materials": [
+        "M_Spare"
+      ],
+      "seams": [
+        "elbow",
+        "wrist"
+      ],
+      "design": "01",
+      "weight": "medium"
     },
     "A01_Boots": {
       "slot": "Boots",
@@ -342,7 +424,15 @@
           "bytes": 175116,
           "triangles": 761
         }
-      }
+      },
+      "materials": [
+        "M_Spare"
+      ],
+      "seams": [
+        "knee"
+      ],
+      "design": "01",
+      "weight": "medium"
     },
     "Gear_Pouches": {
       "slot": "Pouches",
@@ -364,7 +454,13 @@
           "bytes": 146620,
           "triangles": 200
         }
-      }
+      },
+      "materials": [
+        "M_Spare"
+      ],
+      "seams": [],
+      "design": null,
+      "weight": null
     },
     "Gear_Holster": {
       "slot": "Holster",
@@ -386,7 +482,13 @@
           "bytes": 141532,
           "triangles": 120
         }
-      }
+      },
+      "materials": [
+        "M_Spare"
+      ],
+      "seams": [],
+      "design": null,
+      "weight": null
     },
     "A05_Legs": {
       "slot": "Legs",
@@ -410,7 +512,17 @@
           "bytes": 168396,
           "triangles": 648
         }
-      }
+      },
+      "materials": [
+        "M_Spare",
+        "M_Ochre"
+      ],
+      "seams": [
+        "waist",
+        "knee"
+      ],
+      "design": "05",
+      "weight": "heavy"
     },
     "A05_Chest": {
       "slot": "Chest",
@@ -419,22 +531,34 @@
       ],
       "files": {
         "SK_Spare_A05_Chest.fbx": {
-          "bytes": 1057100,
-          "triangles": 23880
+          "bytes": 1120236,
+          "triangles": 25488
         },
         "SK_Spare_A05_Chest_LOD1.fbx": {
-          "bytes": 587212,
-          "triangles": 9032
+          "bytes": 613644,
+          "triangles": 9626
         },
         "SK_Spare_A05_Chest_LOD2.fbx": {
-          "bytes": 322124,
-          "triangles": 3726
+          "bytes": 333612,
+          "triangles": 3960
         },
         "SK_Spare_A05_Chest_LOD3.fbx": {
-          "bytes": 216188,
-          "triangles": 1502
+          "bytes": 220300,
+          "triangles": 1589
         }
-      }
+      },
+      "materials": [
+        "M_Spare",
+        "M_Ochre",
+        "M_Health"
+      ],
+      "seams": [
+        "neck",
+        "waist",
+        "elbow"
+      ],
+      "design": "05",
+      "weight": "heavy"
     },
     "A05_Helmet": {
       "slot": "Helmet",
@@ -443,22 +567,31 @@
       ],
       "files": {
         "SK_Spare_A05_Helmet.fbx": {
-          "bytes": 295452,
+          "bytes": 298108,
           "triangles": 4636
         },
         "SK_Spare_A05_Helmet_LOD1.fbx": {
-          "bytes": 220444,
+          "bytes": 220492,
           "triangles": 1762
         },
         "SK_Spare_A05_Helmet_LOD2.fbx": {
-          "bytes": 170460,
+          "bytes": 170300,
           "triangles": 736
         },
         "SK_Spare_A05_Helmet_LOD3.fbx": {
-          "bytes": 151740,
+          "bytes": 151628,
           "triangles": 316
         }
-      }
+      },
+      "materials": [
+        "M_Spare",
+        "M_Ochre"
+      ],
+      "seams": [
+        "neck"
+      ],
+      "design": "05",
+      "weight": "heavy"
     },
     "A05_Gloves": {
       "slot": "Gloves",
@@ -482,7 +615,17 @@
           "bytes": 222188,
           "triangles": 1588
         }
-      }
+      },
+      "materials": [
+        "M_Spare",
+        "M_Ochre"
+      ],
+      "seams": [
+        "elbow",
+        "wrist"
+      ],
+      "design": "05",
+      "weight": "heavy"
     },
     "A05_Boots": {
       "slot": "Boots",
@@ -506,7 +649,16 @@
           "bytes": 164332,
           "triangles": 560
         }
-      }
+      },
+      "materials": [
+        "M_Spare",
+        "M_Ochre"
+      ],
+      "seams": [
+        "knee"
+      ],
+      "design": "05",
+      "weight": "heavy"
     }
   },
   "slots": [
@@ -675,6 +827,252 @@
           7
         ]
       }
+    }
+  },
+  "envelopes": {
+    "units": "cm",
+    "coordinates": "Rest pose. Each box gives [min X, min abs(Y), min Z] and [max X, max abs(Y), max Z] by dominant bone group.",
+    "neck_chain": [
+      "spine_05",
+      "neck_01",
+      "neck_02",
+      "head"
+    ],
+    "soft_neck_radius": 8.5,
+    "slots": {
+      "Helmet": {
+        "head": [
+          [
+            -16,
+            0,
+            161
+          ],
+          [
+            23,
+            18,
+            197
+          ]
+        ],
+        "neck": [
+          [
+            -8,
+            0,
+            164
+          ],
+          [
+            8,
+            8,
+            170
+          ]
+        ]
+      },
+      "Chest": {
+        "core": [
+          [
+            -28,
+            0,
+            101
+          ],
+          [
+            24,
+            27,
+            163
+          ]
+        ],
+        "neck": [
+          [
+            -9,
+            0,
+            150
+          ],
+          [
+            9,
+            9,
+            166
+          ]
+        ],
+        "clavicle": [
+          [
+            -20,
+            15,
+            139
+          ],
+          [
+            19,
+            50,
+            171
+          ]
+        ],
+        "upperarm": [
+          [
+            -14,
+            12,
+            122
+          ],
+          [
+            14,
+            48,
+            159
+          ]
+        ],
+        "lowerarm": [
+          [
+            -10,
+            31,
+            125
+          ],
+          [
+            5,
+            46,
+            139
+          ]
+        ]
+      },
+      "Gloves": {
+        "lowerarm": [
+          [
+            -13,
+            29,
+            108
+          ],
+          [
+            13,
+            59,
+            137
+          ]
+        ],
+        "hand": [
+          [
+            -5,
+            44,
+            92
+          ],
+          [
+            13,
+            62,
+            119
+          ]
+        ]
+      },
+      "Legs": {
+        "core": [
+          [
+            -17,
+            0,
+            83
+          ],
+          [
+            21,
+            23,
+            111
+          ]
+        ],
+        "thigh": [
+          [
+            -15,
+            0,
+            55
+          ],
+          [
+            21,
+            32,
+            101
+          ]
+        ],
+        "calf": [
+          [
+            -11,
+            5,
+            44
+          ],
+          [
+            19,
+            31,
+            69
+          ]
+        ]
+      },
+      "Boots": {
+        "calf": [
+          [
+            -16,
+            4,
+            10
+          ],
+          [
+            19,
+            36,
+            59
+          ]
+        ],
+        "foot": [
+          [
+            -14,
+            7,
+            0
+          ],
+          [
+            27,
+            35,
+            23
+          ]
+        ]
+      },
+      "Pouches": {
+        "core": [
+          [
+            -20,
+            0,
+            94
+          ],
+          [
+            22,
+            23,
+            111
+          ]
+        ]
+      },
+      "Holster": {
+        "thigh": [
+          [
+            -10,
+            21,
+            70
+          ],
+          [
+            10,
+            33,
+            98
+          ]
+        ]
+      }
+    }
+  },
+  "skeleton": {
+    "bones": 64,
+    "root": "root",
+    "scale": 1,
+    "neck_centers_cm": {
+      "spine_05": [
+        0,
+        0,
+        147
+      ],
+      "neck_01": [
+        0,
+        0,
+        158
+      ],
+      "neck_02": [
+        0,
+        0,
+        162
+      ],
+      "head": [
+        0,
+        0,
+        166
+      ]
     }
   }
 }

@@ -129,13 +129,38 @@ class Part:
         for i, p in enumerate(self.v):
             tree.insert(p, i)
         tree.balance()
+        edges = {tuple(sorted(e.vertices)) for e in mesh.edges}
         for seam, bone, ring, axis, item in kit.seam_rows():
             if slot not in item["parts"]:
                 continue
-            for point in ring:
-                hits = [i for _, i, _ in tree.find_range(point, 0.002) if self.w[i] == [(bone, 1.0)]]
-                assert len(hits) >= item["parts"].count(slot), ("gap", slot, seam, bone, point)
-                self.rings.append((bone, point, hits))
+
+            def matches(point):
+                return [i for _, i, _ in tree.find_range(point, 0.002) if self.w[i] == [(bone, 1.0)]]
+
+            for side, owner in enumerate(item["parts"]):
+                if owner != slot:
+                    continue
+                delta = axis * item["depth"][side] * (2 * side - 1)
+                # Check both ends of each strip and the edges joining them.
+                strip = []
+                for point in ring:
+                    pairs = [
+                        (i, j)
+                        for i in matches(point)
+                        for j in matches(point + delta)
+                        if tuple(sorted((i, j))) in edges
+                    ]
+                    assert len(pairs) == 1, ("gap", slot, seam, bone, point)
+                    i, j = pairs[0]
+                    self.rings.extend([(bone, point, [i]), (bone, point + delta, [j])])
+                    strip.append((i, j))
+                for n, pair in enumerate(strip):
+                    assert all(tuple(sorted(edge)) in edges for edge in zip(pair, strip[n - 1])), (
+                        "open ring",
+                        slot,
+                        seam,
+                        bone,
+                    )
 
     def move(self, pose):
         self.xyz = [sum((pose[k] @ p * w for k, w in groups), V()) for p, groups in zip(self.v, self.w)]
@@ -167,11 +192,34 @@ def check_floor(models, level):
     print("PASS floor", level, len(models) * (frame + 1), round(depth, 5))
 
 
+def reference(arm):
+    # Compare complete transforms including roll, not only joint positions.
+    return {
+        b.name: (b.parent.name if b.parent else None, tuple(map(tuple, b.matrix_local)))
+        for b in arm.data.bones
+    }
+
+
+def check_bounds(name, part):
+    boxes = kit.ENVELOPES["slots"][part.slot]
+    for v, w in zip(part.v, part.w):
+        key = max(w, key=lambda g: g[1])[0].split("_")[0]
+        if key in ("pelvis", "spine"):
+            key = "core"
+        if key in ("thumb", "index", "middle", "ring", "pinky"):
+            key = "hand"
+        low, high = boxes[key]
+        for x, a, b in zip((v.x, abs(v.y), v.z), low, high):
+            if not a - 0.003 <= x <= b + 0.003:
+                raise ValueError((name, key, tuple(v), low, high))
+
+
 def read(root, meta, level):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.scene.unit_settings.scale_length = 0.01
     parts = {}
-    basis = None
+    master, _ = import_fbx(HERE.parent / "export/spare/SK_Spare.fbx")
+    basis = reference(master)
     models = []
     for name, spec in meta["parts"].items():
         path = root / ("SK_Spare_" + name + (f"_LOD{level}" if level else "") + ".fbx")
@@ -179,24 +227,29 @@ def read(root, meta, level):
         assert path.stat().st_size == stats["bytes"]
         arm, (obj,) = import_fbx(path)
         assert set(arm.data.bones.keys()) == set(bones)
-        current = {
-            b.name: (b.parent.name if b.parent else None, tuple(map(tuple, b.matrix_local)))
-            for b in arm.data.bones
-        }
-        if basis is None:
-            basis = current
-        assert current == basis
+        current = reference(arm)
+        assert current == basis, (path.name, "rest pose")
+        for model in (obj, arm):
+            assert max(abs(x) for row in model.matrix_world - M.Identity(4) for x in row) < 0.0001, (
+                path.name,
+                "scale or transform",
+            )
+        materials = [m.name.split(".")[0] for m in obj.data.materials]
+        assert materials == spec["materials"], (name, materials, spec["materials"])
+        assert set(materials) <= {"M_Spare", "M_Ochre", "M_Bronze", "M_Skin", "M_Health"}
         for b in arm.data.bones:
             assert (
                 current[b.name][0] == bones[b.name][3]
                 and (arm.matrix_world @ b.head_local - V(bones[b.name][0])).length < 0.003
             )
         slot = spec["slot"]
-        assert bool(spec["hides"]) == (name.startswith("A0"))
+        assert bool(spec["hides"]) == (slot in kit.SLOTS and name != kit.BASE[slot])
+        assert spec["seams"] == [k for k, v in kit.SPEC["seams"].items() if slot in v["parts"]]
         if spec["hides"]:
             assert spec["hides"] == [kit.BASE[slot]]
         models.append((arm, obj, np.empty((len(obj.data.vertices), 3), "f")))
         part = Part(obj, slot)
+        check_bounds(name, part)
         assert len(part.f) == stats["triangles"], name
         if name.endswith("_Chest"):
             gauge = [
@@ -230,9 +283,7 @@ def overlaps(a, b, pose):
     centers = [
         (pose[k] @ V(bones[k][0]), radius)
         for k, radius in (
-            [("neck_02", 19)]
-            if slots == {"Chest", "Helmet"}
-            else [("spine_01", 23)]
+            [("spine_01", 23)]
             if slots == {"Chest", "Legs"}
             else [(f"lowerarm_{s}", 12) for s in "lr"]
             if slots == {"Chest", "Gloves"}
@@ -246,6 +297,16 @@ def overlaps(a, b, pose):
         tri = [[obj.xyz[t] for t in obj.f[index]] for obj, index in ((a, i), (b, j))]
 
         def outside():
+            if slots == {"Chest", "Helmet"}:
+                # The only acceptable neck overlap involves the cloth insert.
+                for part, idx in ((a, i), (b, j)):
+                    if all(all(k.startswith("neck_") for k, _ in part.w[t]) for t in part.f[idx]):
+                        inv = pose["neck_02"].inverted()
+                        return any(
+                            (inv @ part.xyz[t]).xy.length > kit.ENVELOPES["soft_neck_radius"]
+                            for t in part.f[idx]
+                        )
+                return True
             if not centers:
                 return True
             if any(all((v - c).length < r for v in face) for c, r in centers for face in tri):
@@ -300,7 +361,15 @@ def check_switches(path, meta):
 
 def run(root, output, blend):
     meta = json.loads((root / "sizes.json").read_text())
-    assert meta["interfaces"] == kit.SPEC
+    assert meta["interfaces"] == kit.SPEC and meta["envelopes"] == kit.ENVELOPES
+    chain = kit.ENVELOPES["neck_chain"]
+    assert all(bones[b][3] == a for a, b in zip(chain, chain[1:]))
+    assert meta["skeleton"] == dict(
+        bones=len(bones), root="root", scale=1, neck_centers_cm={k: list(bones[k][0]) for k in chain}
+    )
+    for name, spec in meta["parts"].items():
+        assert json.loads((root / f"SK_Spare_{name}.json").read_text()) == spec, name
+    assert {p.stem[9:] for p in root.glob("SK_Spare_*.json")} == set(meta["parts"])
     check_switches(blend, meta)
     report = {}
     for level in range(4):

@@ -1,0 +1,31 @@
+{
+  "slot": "Legs",
+  "hides": [],
+  "files": {
+    "SK_Spare_Hips.fbx": {
+      "bytes": 291980,
+      "triangles": 3880
+    },
+    "SK_Spare_Hips_LOD1.fbx": {
+      "bytes": 211372,
+      "triangles": 1578
+    },
+    "SK_Spare_Hips_LOD2.fbx": {
+      "bytes": 170524,
+      "triangles": 758
+    },
+    "SK_Spare_Hips_LOD3.fbx": {
+      "bytes": 153372,
+      "triangles": 428
+    }
+  },
+  "materials": [
+    "M_Spare"
+  ],
+  "seams": [
+    "waist",
+    "knee"
+  ],
+  "design": null,
+  "weight": null
+}

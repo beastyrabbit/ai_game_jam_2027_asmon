@@ -1,0 +1,32 @@
+{
+  "slot": "Boots",
+  "hides": [
+    "Feet"
+  ],
+  "files": {
+    "SK_Spare_A01_Boots.fbx": {
+      "bytes": 594668,
+      "triangles": 11724
+    },
+    "SK_Spare_A01_Boots_LOD1.fbx": {
+      "bytes": 356284,
+      "triangles": 4434
+    },
+    "SK_Spare_A01_Boots_LOD2.fbx": {
+      "bytes": 222044,
+      "triangles": 1828
+    },
+    "SK_Spare_A01_Boots_LOD3.fbx": {
+      "bytes": 175116,
+      "triangles": 761
+    }
+  },
+  "materials": [
+    "M_Spare"
+  ],
+  "seams": [
+    "knee"
+  ],
+  "design": "01",
+  "weight": "medium"
+}

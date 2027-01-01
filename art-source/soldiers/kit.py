@@ -7,6 +7,7 @@ from mathutils import Vector as V, Matrix
 from spare import Suit, S, D, C, R, E, L, F, G
 
 SPEC = json.loads(Path(__file__).with_name("interfaces.json").read_text())
+ENVELOPES = json.loads(Path(__file__).with_name("envelopes.json").read_text())
 SLOTS = ("Helmet", "Chest", "Gloves", "Legs", "Boots")
 BASE = dict(zip(SLOTS, ("Head", "Torso", "Hands", "Hips", "Feet")))
 SETS = ("Base", "A01", "A05")
@@ -58,11 +59,19 @@ class Starter(Suit):
     def objects(self):
         # Keep the inner crook of the knee clear when bending. The two guards
         # can slide over the flexible undersuit without locking to one another.
-        for slot in ("Boots", "Legs", "Chest", "Gloves"):
+        for slot in ("Boots", "Legs", "Chest", "Gloves", "Helmet"):
             vs, fs, ms, weights = self.parts[slot]
             for k, indices in weights.items():
                 for i in indices:
                     x, y, z = vs[i]
+                    # Lower the hard collar at the nape and relieve the underside
+                    # of the helmet. Only the soft neck seal can enter that gap.
+                    if slot == "Chest" and k == "spine_05":
+                        z -= max(0, z - 154) * (0.32 + min(1, max(0, (5 - x) / 15)) * 0.38)
+                    if slot == "Chest" and k == "neck_01":
+                        x, y, z = x * 0.72, y * 0.68, 151 + (z - 151) * 0.72
+                    if slot == "Helmet":
+                        z += max(0, 172 - z) * (0.32 + min(1, max(0, -x / 8)) * 0.24)
                     if slot == "Boots" and k.startswith("calf"):
                         z -= max(0, z - 36) * min(0.69, max(0, (6 - x) / 12) * 0.76)
                     if slot == "Legs" and k.startswith("thigh"):
@@ -83,6 +92,14 @@ class Starter(Suit):
 
     def kit(self):
         super().kit()
+        # Raised front lip with a low back for the helmet when aiming prone.
+        self.joint("spine_05")
+        self.shell(S, [(158, 0, 0, 14.4, 15.2), (164, 0, 0, 14.25, 15.1)], 24, 0.34)
+        self.shell(C, [(161, 0, 0, 14.85, 15.42), (163.2, 0, 0, 14.8, 15.37)], 24, 0.22)
+        self.joint("neck_02")
+        self.shell(F, [(158, 0, 0, 7.8, 7.8), (164.8, 0, 0, 7.65, 7.65)], 24, 0.14, 1)
+        for z in (160, 161.6, 163.2):
+            self.shell(D, [(z, 0, 0, 8.35, 8.35), (z + 1, 0, 0, 8.25, 8.25)], 24, 0.18, 1)
         self.side = -1
         self.joint("clavicle")
         # A shoulder stop above the moving biceps. Its inner edge meets the butt pad.
@@ -160,7 +177,7 @@ class Base(Suit):
             24,
             0.24,
         )
-        self.shell(D, [(155, 0, 0, 8.9, 9.3), (163, 0, 0, 7.6, 7.7)], 20)
+        self.shell(D, [(155, 0, 0, 8.9, 9.3), (160, 0, 0, 7.6, 7.7)], 20)
         self.strap(S, [(12.6, 0, 130), (13.28, 0, 143), (11, 0, 151), (7.7, 0, 159)], 1.05, 0.5)
         for self.side in (1, -1):
             self.joint("spine_05", "Chest")

@@ -78,7 +78,20 @@ frames = mounts.spare(*portrait.grasp(spare.skeleton()))
 frames["Shoulder_R"] = ("clavicle_r", kit.PAD)
 frames.update({"Mount_" + k: (bone, Matrix.Translation(p)) for k, (bone, p) in locations.items()})
 report = mounts.attach(arm, frames)
-report.update(parts={}, slots=list(SLOTS), base=BASE, tints_linear=colors, interfaces=kit.SPEC)
+report.update(
+    parts={},
+    slots=list(SLOTS),
+    base=BASE,
+    tints_linear=colors,
+    interfaces=kit.SPEC,
+    envelopes=kit.ENVELOPES,
+    skeleton={
+        "bones": len(skeleton),
+        "root": "root",
+        "scale": 1,
+        "neck_centers_cm": {k: skeleton[k][0] for k in kit.ENVELOPES["neck_chain"]},
+    },
+)
 seals = {o.name: o for o in kit.Seals().build()}
 for slot, o in seals.items():
     o.name = "Lining_" + slot
@@ -97,8 +110,15 @@ for kind, cls in zip(SETS, (kit.Base, kit.Starter, kit.Heavy)):
             continue
         o.name = name
         coat(o, "Head" if name == "Head" else kind)
-        objects[name] = o
-        spec = dict(slot=slot, hides=[BASE[slot]] if slot in SLOTS and kind != "Base" else [], files={})
+        spec = dict(
+            slot=slot,
+            hides=[BASE[slot]] if slot in SLOTS and kind != "Base" else [],
+            files={},
+            materials=[],
+            seams=[k for k, v in kit.SPEC["seams"].items() if slot in v["parts"]],
+            design={"Base": None, "A01": "01", "A05": "05"}[kind] if slot in SLOTS else None,
+            weight={"Base": None, "A01": "medium", "A05": "heavy"}[kind] if slot in SLOTS else None,
+        )
         report["parts"][name] = spec
         for level, ratio in [(0, 1)] if len(args) > 1 else enumerate((1, 0.37, 0.145, 0.055)):
             obj = duplicate(o)
@@ -106,6 +126,13 @@ for kind, cls in zip(SETS, (kit.Base, kit.Starter, kit.Heavy)):
                 delivery.decimate(obj, max(120, round(bk.tris(obj) * ratio)))
                 obj.data.validate()
                 delivery.limit_weights(obj)
+                if slot == "Chest":
+                    # Edge collapse can push a vertex beyond the flexible bellows.
+                    limit = kit.ENVELOPES["soft_neck_radius"] - 0.01
+                    for v in obj.data.vertices:
+                        k = obj.vertex_groups[max(v.groups, key=lambda g: g.weight).group].name
+                        if k.startswith("neck_") and v.co.xy.length > limit:
+                            v.co.xy = v.co.xy.normalized() * limit
                 if slot == "Gloves" and level >= 2:
                     # At a distance simplify away raised fingertip pads.
                     for v in obj.data.vertices:
@@ -119,6 +146,8 @@ for kind, cls in zip(SETS, (kit.Base, kit.Starter, kit.Heavy)):
                 if slot == "Chest" and kind != "Base":
                     extra.append(duplicate(gauge))
                 combine(obj, extra)
+            if level == 0:
+                spec["materials"] = [m.name for m in obj.data.materials]
             rigkit.bind(obj, arm)
             suffix = f"_LOD{level}" if level else ""
             obj.name = name + suffix if level else name + "_Full"
@@ -188,6 +217,8 @@ for m in materials:
         n for n in m.node_tree.nodes if n.type == "TEX_IMAGE" and n.image.name == "T_Spare_D"
     )
 if len(args) == 1:
+    for name, spec in report["parts"].items():
+        (out / f"SK_Spare_{name}.json").write_text(json.dumps(spec, indent=2) + "\n")
     (out / "sizes.json").write_text(json.dumps(report, indent=2) + "\n")
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(

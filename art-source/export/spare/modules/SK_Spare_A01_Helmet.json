@@ -1,0 +1,32 @@
+{
+  "slot": "Helmet",
+  "hides": [
+    "Head"
+  ],
+  "files": {
+    "SK_Spare_A01_Helmet.fbx": {
+      "bytes": 448396,
+      "triangles": 8010
+    },
+    "SK_Spare_A01_Helmet_LOD1.fbx": {
+      "bytes": 281852,
+      "triangles": 3012
+    },
+    "SK_Spare_A01_Helmet_LOD2.fbx": {
+      "bytes": 192796,
+      "triangles": 1224
+    },
+    "SK_Spare_A01_Helmet_LOD3.fbx": {
+      "bytes": 160396,
+      "triangles": 490
+    }
+  },
+  "materials": [
+    "M_Spare"
+  ],
+  "seams": [
+    "neck"
+  ],
+  "design": "01",
+  "weight": "medium"
+}

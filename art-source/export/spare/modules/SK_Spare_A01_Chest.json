@@ -1,0 +1,35 @@
+{
+  "slot": "Chest",
+  "hides": [
+    "Torso"
+  ],
+  "files": {
+    "SK_Spare_A01_Chest.fbx": {
+      "bytes": 1014604,
+      "triangles": 22704
+    },
+    "SK_Spare_A01_Chest_LOD1.fbx": {
+      "bytes": 576204,
+      "triangles": 8596
+    },
+    "SK_Spare_A01_Chest_LOD2.fbx": {
+      "bytes": 313564,
+      "triangles": 3544
+    },
+    "SK_Spare_A01_Chest_LOD3.fbx": {
+      "bytes": 212844,
+      "triangles": 1441
+    }
+  },
+  "materials": [
+    "M_Spare",
+    "M_Health"
+  ],
+  "seams": [
+    "neck",
+    "waist",
+    "elbow"
+  ],
+  "design": "01",
+  "weight": "medium"
+}
