@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 07:08 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 08:08 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -25,13 +25,13 @@ Stand 2027-01-01 07:08 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Namensfindung | `name/` | Sechs Richtungen gezeigt. Wartet auf den User |
 | Spieldetails | `spieldetails/` | Erste Frage gestellt: Schießen mit der Einstiegswaffe. Wartet auf den User |
 | Concept Art: Titel und Logo | `concept-art-titel/` | Vier Stilrichtungen gezeigt. Wartet auf den User |
-| Technik und Engine | `technik/` auf Branch `jam/technik` | Empfehlung Godot 4.8, Alternative Unreal 5.8. Der User entscheidet |
+| Technik und Engine | `technik/` auf Branch `jam/technik` | Empfehlung Godot 4.8 mit offenen Karten für etwa 8 Spieler, Alternative Unreal 5.8. Wartet auf drei Antworten des Users |
 | 3D-Modelle | | wartet auf Engine und Concept Art |
 | Implementierung | | wartet auf Engine und Spieldetails |
 
 ## Offen
 
 - Engine, Mehrspieler und Hosting.
-- Widerspruch: Der Technik-Vorschlag sieht kleine Gruppen mit einem Spieler als Gastgeber vor. Der User will auf der Karte auch fremden Spielern begegnen.
+- Spielerzahl je Karte: Fremde können automatisch dazukommen, empfohlen sind etwa 8, höchstens 16. Der 40-Mann-Raid aus der Vision geht damit nicht.
 - Endgültige Teilnahmebedingungen sind noch nicht veröffentlicht.
 - Wie offen Gewalt gezeigt werden darf, damit das Spiel streamtauglich bleibt.
