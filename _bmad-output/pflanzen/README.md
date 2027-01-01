@@ -2,6 +2,8 @@
 
 ## Stämme und Wurzeln
 
+[Schirmbaum · Nahstudie mit zwei Wurzelstöcken und Vergleich zum Hohlstamm](schirm.md)
+
 [Ansichten und Einbau](holz.md)
 
 ## Baumkronen

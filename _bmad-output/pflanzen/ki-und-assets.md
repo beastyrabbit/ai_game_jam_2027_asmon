@@ -119,3 +119,5 @@ Codex hat den Schirmbaum mit dem vorhandenen Sumpflandbild verglichen, die Honig
 ### Stamm- und Wurzelbauteile
 
 Codex hat ungünstige Stammansätze untersucht, Holzformen und Wurzelverzweigungen mit Python und Blender 5.3.1 modelliert, die vier Stufen für jede Variante zusammengestellt und die FBX geprüft. Die Ansichten verwenden die bereits aufgeführten Texturen aus dem Baumgarten. Pillow kombiniert die beiden Kamerabilder. Keine neuen fremden Daten.
+
+Für die [Schirmbaumstudie](schirm.md) erstellte OpenAI Codex (GPT-6.3-Astra) die verwachsene Holzform, die beiden Varianten, das Rindenmaterial, die Ansatzsuche und die Exportprüfungen mit Python und Blender 5.3.1. Pillow setzte die Vergleichsbilder nebeneinander. Wiederverwendet wurden die vorhandenen Kronen, Harztropfen, Aufsitzer, die Uferszene und deren bereits dokumentierte CC0-Texturen. Keine neuen Drittinhalte.

@@ -643,6 +643,10 @@ report = {}
 if "bank" in sys.argv:
     exec((src / "rail.py").read_text())
     bank_scene()
+elif "sunsites" in sys.argv:
+    exec((src / "schirm/sites.py").read_text())
+elif "sunshade" in sys.argv:
+    exec((src / "schirm/build.py").read_text())
 elif "timber" in sys.argv:
     exec((src / "timber/build.py").read_text())
 elif "canopies" in sys.argv:

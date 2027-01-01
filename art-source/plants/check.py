@@ -85,6 +85,11 @@ def check(path, expected):
             ("SM_Nah_Wurzel_", "SM_Nah_Baumpilz", "SM_Nah_Hohlstamm_", "SM_Nah_Ast")
         ):
             assert max(rgba[::4]) == min(rgba[::4]) == 0
+        elif name.startswith("SM_Schirm_"):
+            assert len(lods) == 4 and min(rgba[::4]) == max(rgba[::4]) == 0
+            uv = [e for e in o.elems if e.id == b"LayerElementUV"]
+            assert len(uv) == 2 and child(uv[1], b"Name").props[0] == b"Grain"
+            assert min(rgba[3::4]) == 0 and max(rgba[3::4]) > 0.6
         elif name.startswith("SM_Holz_"):
             assert len(lods) == 4 and max(rgba[::4]) == 0
         elif len(lods) == 4:
@@ -108,6 +113,22 @@ from mathutils import Vector, Euler
 from math import radians
 
 points = {}
+if "sunshade" in sys.argv:
+    folder = src.parent / "export/plants/schirm"
+    for name, info in json.loads((docs / "schirm.json").read_text()).items():
+        check(folder / (name + ".fbx"), info)
+    for l in range(4):
+
+        def coords(key):
+            return set(points[f"SM_Schirm_{key}_LOD{l}"])
+
+        common = coords("Stamm") & coords("Wurzel")
+        assert len(common) > 12
+        for trunk in ["Stamm", "Bogen"]:
+            for foot in ["Wurzel", "Flut"]:
+                assert coords(trunk) & coords(foot) == common
+        print("Matched", l, len(common))
+    raise SystemExit(0)
 if "timber" in sys.argv:
     folder = src.parent / "export/plants/timber"
     for name, info in json.loads((folder / "Holz.json").read_text()).items():

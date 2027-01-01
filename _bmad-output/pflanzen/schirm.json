@@ -1,0 +1,46 @@
+{
+  "SM_Schirm_Stamm": {
+    "triangles": [
+      64849,
+      17063,
+      5560,
+      1135
+    ],
+    "bytes": 3862892,
+    "collision": 36,
+    "height_cm": 984
+  },
+  "SM_Schirm_Wurzel": {
+    "triangles": [
+      21151,
+      5037,
+      1740,
+      485
+    ],
+    "bytes": 1282476,
+    "collision": 19,
+    "height_cm": 99
+  },
+  "SM_Schirm_Bogen": {
+    "triangles": [
+      64849,
+      17063,
+      5560,
+      1135
+    ],
+    "bytes": 3865132,
+    "collision": 36,
+    "height_cm": 984
+  },
+  "SM_Schirm_Flut": {
+    "triangles": [
+      21151,
+      5037,
+      1740,
+      485
+    ],
+    "bytes": 1283132,
+    "collision": 19,
+    "height_cm": 99
+  }
+}
