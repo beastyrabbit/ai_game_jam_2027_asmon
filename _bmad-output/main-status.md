@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 19:32 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 19:42 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -55,16 +55,16 @@ Stand 2027-01-01 19:32 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Concept Art: Figuren und Gegner | `concept-art-figuren/` | **Brutmutter bestätigt: Seidenmantis, `seidenmantis-03.webp`.** 36 Rüstungen und Hirte ebenfalls. Jetzt Tender Ovid |
 | Concept Art: Titel und Logo | `concept-art-titel/` | **Vorläufig fertig**, vom User bestätigt. Titelbild `relikt-dch.webp`, Schriftzug `titel-marken.png`, Spielsymbol `zeichen-11.png`, Abzeichen `clemency-4.webp`. Reinzeichnung nach den 3D-Modellen |
 | Wissen zu Bild- und Videogeneratoren | nur lokal | **Fertig**, Leitfaden an Concept Art gegeben |
-| 3D-Pflanzen | `pflanzen/ufer.md` auf Branch `jam/pflanzen` | Referenzecke am Ufer: **Gräser, Wildwuchs und Totholz gefallen dem User sehr gut.** Auf seinen Wunsch ist der Hohlstamm jetzt ein Baukasten: Stamm, drei Wurzelformen und Baumpilze einzeln, 18983dc. Liegt beim User. Beim Import immer Stamm mit genau einer Wurzelform am selben Ursprung. Übertragung nach seinem Ja |
+| 3D-Pflanzen | `pflanzen/ufer.md` auf Branch `jam/pflanzen` | Der User findet den Baukasten richtig, **die Qualität von Stamm, Rinde und Pilzen aber noch nicht hoch genug, zu glatt, nicht wie ein echter Baum.** Neue Fassung 740aa93 mit Furchen und strukturierten Pilzen, 47 Pilzpositionen zum automatischen Setzen. Stamm wird weiter verbessert. Noch keine Übertragung |
 | Technik und Engine | `technik/` auf Branch `jam/technik` | **Schießgefühl der Fassung 7f5a804 vom User angenommen: "ist gut denke ich".** Werte bleiben so. Die Fassung mit drei Ansichten und Visieren, 7361612, ist gepackt und kommt auf den Rechner des Users. Danach gehen OutpostCharacter und OutpostMovement an die Programmierung |
-| 3D-Modelle | `modelle/` auf Branch `jam/modelle` | **Härtetest bestanden, e08a672:** Teile aus 01, 03, 07 und 11 lassen sich frei mischen, geprüft in sieben Haltungen. 180 Teile hochgerechnet 57 MB kompakt oder 81 MB nah, roh. In Unreal noch nicht geprüft. **Jetzt Probe am Helm von 01 Mittel mit deutlich besseren Materialien.** Weitere Rüstungen erst nach dem Ja des Users zu dieser Qualität. Zehn Waffenentwürfe liegen beim User |
-| 3D-Welt | `welt-modelle/referenz-deck.md` auf Branch `jam/welt` | **Neue Qualität vom User freigegeben, 4d97a50:** "deutlich, deutlich besser", mindestens halten, eher erhöhen. Alle Weltmodelle werden jetzt überarbeitet, zuerst Esstisch und Interieur, den Tisch findet er noch schlecht. Lieferung bereichsweise mit Bildern und Größe. Platz für die Welt auf höchstens 130 MB angehoben |
+| 3D-Modelle | `modelle/` auf Branch `jam/modelle` | **Härtetest bestanden.** Jetzt eine Nahfassung je Teil, 0798d33, 80 Prozent kleiner: 36 Rüstungen hochgerechnet 60 MB roh. Prüfung in Unreal beauftragt. **Jetzt Probe am Helm von 01 Mittel in deutlich besserer Qualität.** Zehn Waffenentwürfe liegen beim User |
+| 3D-Welt | `welt-modelle/ausbau.md` auf Branch `jam/welt` | **Neue Qualität vom User freigegeben.** Erster Bereich fertig, 720320e: Quartier mit neuem Esstisch, Betten und Spinden. Geschätzt 42 bis 81 MB für die ganze Welt, erlaubt sind 130. Stoffe wirken noch steif. Weiter mit Landedeck und Nordtor, dann Innenhof, Halle, untere Ebene, Nest |
 | Unreal-Funktionen nutzen | `technik/unreal-funktionen.md`, `technik/unreal-anleitungen.md` | fertig: Entscheidung je Funktion, Lizenzen, elf Aufträge U1 bis U11, Anleitungen aus 37 Videos |
-| Quests und Dialoge programmieren | Branch `jam/quests` | Q1 gegengelesen: **noch nicht durchspielbar**, 17 Funde und ein Build-Risiko, sieben davon kritisch. Werden jetzt behoben, danach weiter mit L1 |
+| Quests und Dialoge programmieren | Branch `jam/quests` | 17 Funde bearbeitet, NPCs und Patrouillen (L1) und Daten für das Questbuch geschrieben, 6d45e0e. **Zweite Gegenprüfung läuft: Ist die Demo allein durchspielbar?** |
 | Grok testen | Branch `jam/grok-test`, Commit a250b9c, Bericht `grok-test/README.md` | **fertig.** Code gegenlesen: brauchbar, zwei echte Funde, eine falsche Erstlesart. Monsterbilder: gute Stimmung, aber andere Ansichten derselben Figur stimmen nicht. 3D: deutlich schlechter als unser Stand. Einsatz nur als zusätzlicher Gegenleser, höchstens für erste Ideen zu Monstern. Der Branch wird nicht übernommen |
 | Bau und Test | Branch `jam/bau` | Schießraum 7361612 gepackt und getestet. Materialien im Import korrigiert, b257aea, **voller Import der echten Welt läuft**. Danach Bilder aus dem Spiel und Packversuch mit den Rüstungen |
-| Menüs programmieren | Branch `jam/menue` | I3 korrigiert, d3311b6, zweite Gegenprüfung läuft. I4b geschrieben, 8fe5b08, wird an die neue Inventarlogik 678be57 angepasst und danach gegengelesen |
-| Programmierung | Branch `jam/spiel` | Inventar, Bulldozer und Luke korrigiert, 678be57. Jetzt zweite Runde am Speichern, danach Aufzug (Auftrag 9), Zusammenführen mit `jam/technik`, Anschlüsse in OutpostCharacter. Noch nicht kompiliert |
+| Menüs programmieren | Branch `jam/menue` | I4b an die neue Inventarlogik angepasst, eca4f88. Jetzt elf Punkte aus der zweiten Prüfung, zuerst die Eingabeklasse für Tasten und Controller, danach I5: Questbuch, Karte, Gebietsname |
+| Programmierung | Branch `jam/spiel` | Speichern zweimal korrigiert, c5c17e1. **Jetzt Zusammenführen mit dem Schießraum 7361612, danach erster Bau des ganzen Stands.** Dann elf Punkte aus der zweiten Prüfung des Inventars, Anschlüsse in OutpostCharacter, Aufzug |
 | Gegner programmieren | Branch `jam/gegner` | gestartet: Angriffe als Daten, Spucker, Hirte, Schütze, Gruppenverhalten |
 
 ## Nächste Schritte
@@ -93,7 +93,7 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | Schießraum spielen, dritte Runde | 7361612 gepackt | Der User entscheidet dann über die Perspektive: Schulterblick, Schulterblick mit Visier oder Ich-Perspektive |
 | Auftrag 4: Spucker, Hirte, Schütze, Gruppenverhalten | Schießgefühl angenommen | **läuft** in neuem Thread auf `jam/gegner` |
 | Auftrag 6b mit U1: Modelle und Waffengriff. U9: Schuss und Raumklang | Schießgefühl angenommen, Modelle in Unreal importiert | nach dem Packversuch mit den Rüstungen |
-| Lebendige Welt: Arbeitsszenen und Patrouillen (L1) | Arbeitsplätze im Hof sind festgelegt, Laufwege funktionieren | angefangen mit Platzhalterfiguren, geht nach den Korrekturen an den Quests weiter. Echte Figuren und Bewegungen folgen |
+| Lebendige Welt: Arbeitsszenen und Patrouillen (L1) | Arbeitsplätze im Hof sind festgelegt, Laufwege funktionieren | geschrieben mit Platzhalterfiguren, 0d56e9d, wird gegengelesen. Echte Figuren und Bewegungen folgen |
 | Interface in Unreal: "Linie", Karte, Menüs, danach Figur, Tasche und Ansehen (Auftrag I4) | Entwürfe bestätigt, Engine gebaut | "Linie", Karte und Menüs (I3) geschrieben, Korrekturen an I3 laufen, danach I4b |
 | I5: Questbuch, Kartenfenster, Gebietsname, Brille und Gerät in Unreal | I4b, Questdaten mit Gruppe für H2b und Zielpunkten | bei den Menüs vorgemerkt |
 | Zielen durch das Visier (Auftrag Z1) | `jam/bau` zusammengeführt | bei der Programmierung nach den Anzeigewerten, danach Test im Schießraum |
@@ -105,8 +105,8 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | Auftrag 9: Aufzug aus dem Nest | W2 | nach den Korrekturen am Speichern |
 | Leitern klettern, zuerst am Uhrturm | Technik gibt OutpostMovement frei | offen. Bis dahin löst man die Uhr am Fuß der Leiter aus |
 | Patience und Reparaturbonus an die Waffen anschließen | Korrekturen an den Quests | danach bei der Programmierung |
-| Auftrag 8: Spielen ohne Server, Speichern | Kernkarte läuft | zweite Gegenprüfung von f630d16: noch neun Punkte, darunter ein Fehler, mit dem die fertige Fassung nicht kompiliert. Korrektur nach dem Inventar |
-| I4a: Tasche, Ausrüstung, Umbau, Seele, Beute | Entwurf freigegeben | 13 Funde laut Autor behoben, 678be57, ebenso Bulldozer und Luke. **Zweite Gegenprüfung läuft.** Fenster dazu (I4b) bei den Menüs |
+| Auftrag 8: Spielen ohne Server, Speichern | Kernkarte läuft | alle neun Punkte der zweiten Prüfung laut Autor behoben, c5c17e1. Nächste Prüfung durch Bau und Tests |
+| I4a: Tasche, Ausrüstung, Umbau, Seele, Beute | Entwurf freigegeben | zweite Gegenprüfung von 678be57: noch elf Punkte, einer kritisch. Korrektur nach dem Zusammenführen |
 | 3D: Brutmutter | Entwurf bestätigt: `seidenmantis-03.webp`, Hinweise in `concept-art-figuren/entscheidungen.md` | nach der Probe am Helm, mit demselben Verfahren |
 | Zusammenführen, bauen, importieren, packen, Lasttest | Bau-PC frei | **läuft**. Menüs, Quests und neue Commits der Programmierung erst nach den Korrekturen übernehmen |
 | Kartenbilder aus der fertigen Welt neu aufnehmen, dazu Galerie und Wendelschacht | Kern in Unreal mit echten Modellen | später, bis dahin gelten die Bilder des Rohbaus |
