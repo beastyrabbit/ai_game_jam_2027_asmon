@@ -1,6 +1,6 @@
 # Technik: Vergleich und Empfehlung
 
-Stand 2027-01-01. Status: **Client und fester Server sind vom User vorgegeben. Engine und Serveraufbau sind Vorschläge, die Entscheidung steht aus.**
+Stand 2027-01-01. Status: **MMO mit Server und Client ist vom User vorgegeben. Engine, Serveraufbau und Hosting sind Vorschläge, die Entscheidung steht aus.**
 
 Kennzeichnung: "Belegt" steht in der verlinkten Quelle. "Einschätzung" ist unser Schluss daraus. Im Projekt gemessen wurde bisher nichts.
 
@@ -8,16 +8,35 @@ Kennzeichnung: "Belegt" steht in der verlinkten Quelle. "Einschätzung" ist unse
 
 | Frage | Vorschlag |
 | --- | --- |
-| Engine | Godot 4.8 mit C# |
+| Engine | Unreal Engine 5.8, mit Godot 4.8 als Rückweg nach dem ersten Test |
 | Zielplattform | Windows-Programm als ZIP auf itch.io |
-| Mehrspieler | MMO mit festem Server. Bis zu 100 Spieler je Kartenkopie, Dungeons mit fester Zahl |
-| Server | Eigenes C#-Programm, unabhängig von der Engine. Liegt auch im ZIP, damit man allein und ohne Internet spielen kann |
-| Hosting | Ein Mietserver für etwa 31 bis 47 € im Monat, bei Andrang ein zweiter |
-| Bauen | Automatisch auf einem Linux-Rechner |
-| Testen | Auf einem Windows-PC mit Nvidia-Karte, zusätzlich auf einem Linux-Rechner mit AMD-Karte |
-| 3D-Modelle | Blender auf dem Mac, Übergabe als GLB-Datei |
+| Mehrspieler | MMO mit zentralem Server. Eine Karte für alle, erstes Ziel 300 Spieler, Test bis 1.000 |
+| Server | Eigenes Programm in Rust, unabhängig von der Engine. Liegt auch im ZIP für das Spiel ohne Internet |
+| Hosting | Entwicklung zu Hause, zur Veröffentlichung ein Mietserver für etwa 24 bis 47 € im Monat |
+| Bauen | Spiel auf dem Windows-PC, Server auf Linux |
+| Testen | Auf einem Windows-PC mit Nvidia-Karte |
+| 3D-Modelle | Blender auf dem Mac, Übergabe an Unreal |
 
-Stärkste Alternative: Unreal Engine 5.8. Sie ist die bessere Wahl, wenn das Aussehen wichtiger ist als schnelles, paralleles Arbeiten der Agents.
+Stärkste Alternative: Godot 4.8. Es ist die bessere Wahl, wenn schnelles, paralleles Arbeiten vieler Agents wichtiger ist als das Aussehen.
+
+## Engine: warum jetzt Unreal
+
+Das Council ist uneinig: Zwei Mitglieder wählen Godot, eines Unreal. Alle drei sagen, dass Unreal bei Dschungel, Animation und Trailer vorn liegt. Die beiden Stimmen für Godot begründen sich vor allem mit dem schnelleren Arbeiten der KI-Agents.
+
+Wir empfehlen trotzdem Unreal, weil die Vorgaben des Users dafür sprechen:
+
+- Ausdrücklich verboten sind eine billig aussehende Welt, schlechte Monster und Animationen und schwammige Steuerung. Genau dort hat Unreal den Vorsprung.
+- Die öffentliche Abstimmung läuft nur über den Trailer.
+- Mit [Lyra](https://dev.epicgames.com/documentation/en-us/unreal-engine/lyra-sample-game-in-unreal-engine) gibt es ein fertiges Shooter-Grundgerüst als Ausgangspunkt.
+- Die Spielerzahl hängt am eigenen Server und nicht an der Engine. Er bleibt auch bei einem Wechsel zu Godot erhalten.
+
+Nachteile:
+
+- Karten und Modelle sind Binärdateien. Agents können sie nicht gleichzeitig bearbeiten. Logik kommt deshalb in C++ und Datendateien, und jede Karte hat immer nur einen Bearbeiter.
+- Windows-Versionen entstehen nur auf dem Windows-PC. Das wird zum Engpass.
+- Ein leeres Spiel belegte in Version 5.3 schon 234 MB von 512 MiB. Für 5.8 müssen wir das sofort messen.
+- Spiel und Server teilen keinen Code. Kollision und Laufwege müssen aus Unreal an den Server übergeben werden.
+- Das [Game Animation Sample](https://www.fab.com/listings/880e319a-a59e-4ed2-b268-b32dac7fa016?lang=en) ist mit "Allows usage with AI: No" gekennzeichnet. Was das für unsere Agents heißt, muss vor der Nutzung geklärt sein.
 
 ## Vergleich
 
@@ -77,71 +96,72 @@ Die Zeilen zu Agents, Bildqualität und vielen Gegnern sind Einschätzungen auf 
 
 ## Mehrspieler und Hosting
 
-Vorgabe des Users vom 2027-01-01: ein MMO wie WoW, mit Client und festem Server. Dungeons haben eine feste Spielerzahl, die offene Welt soll deutlich mehr als 40 Spieler tragen. Der frühere Vorschlag mit einem Spieler-PC als Gastgeber ist damit verworfen.
+Vorgabe des Users vom 2027-01-01: ein echtes MMO mit Server und Client, möglichst alle Spieler auf einer Karte, deutlich mehr als 40. Allein muss es trotzdem komplett spielbar sein. Dieser Abschnitt beruht auf eigener Recherche und einem Council aus drei KI-Modellen, die unabhängig voneinander online gesucht haben.
 
-### Aufbau
+### So machen es andere
 
-| Teil | Aufgabe |
-| --- | --- |
-| Client (Godot, C#) | Grafik, Ton, Bedienung. Zeigt die eigene Bewegung sofort an und gleicht sie mit dem Server ab |
-| Weltserver (eigenes C#-Programm ohne Engine) | Entscheidet über Bewegung, Treffer, Gegner, Beute und Quests. Ein Prozess je Kartenkopie |
-| Verteiler | Meldet Spieler an und schickt sie auf eine Karte mit Platz oder in einen Dungeon |
-| Datenbank (PostgreSQL) | Speichert Figuren, Ausrüstung und Fortschritt |
-
-Client und Server benutzen denselben Code für Bewegung und Spielregeln. Das ist der Grund für C# auf beiden Seiten.
-
-### Spielerzahlen als Startwerte
-
-| Ort | Spieler | Verhalten |
+| Spiel | Spieler | Wie |
 | --- | --- | --- |
-| Offene Welt | bis 100 je Kartenkopie | Ist eine Kopie voll, öffnet der Verteiler die nächste. Freunde können in dieselbe Kopie wechseln |
-| Dungeon | fest 3 oder 6 | Eigene Kopie je Gruppe, dazu ein einfacher Modus für einen Spieler |
-| Raid | fest 40 | Technisch kleiner als eine volle Karte. Ob der Inhalt in den Jam passt, ist eine andere Frage |
+| PlanetSide 2 (Shooter) | [1.158 in einer Schlacht](https://www.planetside2.com/news/world-record-breaking-pts-event) | Zur Technik fanden wir keine Quelle vom Entwickler |
+| WoW Classic | [rund 1.500 auf einem Haufen](https://news.blizzard.com/en-gb/world-of-warcraft/23504702/engineer-s-workshop-recreating-the-ahn-qiraj-war-effort) | Weniger und seltenere Bewegungsdaten. Im Alltag trotzdem Kartenkopien |
+| New World | [2.500 je Welt](https://aws.amazon.com/blogs/gametech/the-unique-architecture-behind-amazon-games-seamless-mmo-new-world/) | Mehrere Server teilen sich eine Welt |
+| EVE Online | [6.557](https://www.ccpgames.com/news/2020/eve-online-breaks-two-guinness-world-records-tm-titles-in-one-day-with) | [Die Zeit läuft langsamer](https://www.eveonline.com/news/view/introducing-time-dilation-tidi), für Shooter unbrauchbar |
+| BitCraft | [starke Ruckler bei 500 bis 700 je Region](https://zencastr.com/z/TEsVoQVS), laut Chef des Studios | Viele Regionen ergeben eine Welt |
+| Tabula Rasa | keine belegte Zahl gefunden | [Nummerierte Kartenkopien](https://www.playtabularasaonline.com/index.php?pg=starters-guide_common-questions-faq) |
 
-### Warum 100 je Karte
+Selbst nachgeprüft ist davon nur die Zahl zu PlanetSide 2. Die übrigen Angaben stammen aus der Recherche des Councils. Ein mit KI gebautes MMO mit gemessenen echten Spielerzahlen hat niemand gefunden. Am nächsten kommt ein [Hobbyserver](https://github.com/justynroberts/mmo-world#measured-results): 1.000 kämpfende Bots brauchten nach eigener Messung 52 % eines Kerns und 258 Mbit/s, mit einzelnen Aussetzern.
 
-- Ein anderes Projekt hat seinen eigenen C++-Server mit Bewegung, Kampf, Gegnern und Speichern [mit 25 bis 200 simulierten Spielern gemessen](https://github.com/unemployedcatNZ/Miravelle/blob/f6f76721e08fe95dc1b7354ef6d4ef8b1f6b0e60/docs/LOAD_TEST.md). 100 Spieler auf einem Haufen liefen stabil mit 20 Schritten pro Sekunde und brauchten 0,37 Prozessorkerne und 40 Mbit/s. Bei 150 gab es erste Aussetzer, bei 200 brach es ein. Verteilt über die Karte liefen auch 200. Es war ein kurzer Test auf einem einzelnen PC, und nur etwa 5 % der Figuren kämpften.
-- Teuer ist also nicht die Zahl der Spieler, sondern wie viele sich gegenseitig sehen. Der Server schickt jedem nur, was in seiner Nähe ist.
-- Ein [Rust-Server mit Godot-Client](https://github.com/justynroberts/mmo-world#measured-results) hielt nach eigener Messung 2.000 Bots auf einem Kern, wobei jeder höchstens 64 andere sah. Das ist ein Hobbyprojekt, unabhängig geprüft ist die Zahl nicht.
-- Für einen C#-Server mit 100 Spielern auf einer Karte haben wir keine Messung gefunden. Ein [.NET-Shooter](https://github.com/Mathuverse/netcode-arena/blob/HEAD/docs/perf/README.md) hielt 200 Spieler mit 54 % eines Kerns, aber verteilt auf 25 Räume zu je 8.
+Das gemeinsame Muster: Der Server schickt nicht jedem alles. Nahe Figuren bekommen häufige Updates, ferne seltene, und große Mengen in der Ferne werden zusammengefasst.
 
-### Allein spielen und Serverausfall
+### Ziel
 
-Zwei Vorgaben bleiben: Das Spiel muss allein durchspielbar sein, und die Organisatoren müssen es [aus dem ZIP prüfen können](../../docs/rules.md). Deshalb liegt der Weltserver mit im ZIP. Beim Offline-Spiel startet er auf dem eigenen PC, nur für diesen Spieler. Es bleibt ein einziges Spiel mit denselben Regeln.
+**Eine durchgehende Karte für alle. Erstes Ziel 300 Spieler gleichzeitig, getestet wird bis 1.000.** Alle drei Council-Mitglieder kamen unabhängig auf 300 als realistisch. Beim hohen Ziel nannten sie 500 bis 1.000. Das sind Schätzungen.
 
-- Die Online-Figur liegt auf dem Server, die Offline-Figur auf dem eigenen PC. Sie bleiben getrennt, sonst könnte jeder seine Online-Figur beliebig verändern.
-- Fällt der Server aus, kann man offline spielen, aber nicht mit der Online-Figur.
-- Anmeldung ohne Konto: Das Spiel legt beim ersten Start einen geheimen Schlüssel an. Eine Anmeldung bei Epic oder anderen entfällt damit.
+Eine zweite Kopie der Karte öffnet nur, wenn die im Test gemessene Grenze erreicht ist. Dungeons bleiben eigene Kopien mit 3 oder 6 Spielern.
 
-### Kosten
+Die frühere Grenze von 100 ist verworfen. Sie stammte aus einem einzelnen Projekt, das die Daten nicht nach Entfernung staffelt.
 
-- Ein [netcup VPS 2000](https://www.netcup.com/en/server/vps) mit 8 geteilten Kernen kostet 30,96 € im Monat mit MwSt.
-- Ein Server mit 8 fest zugeteilten Kernen (RS 2000) kostet laut [Drittquelle](https://netcupvoucher.com/blog/netcup-pricing-2026) 39,33 € netto bei einem Monat Laufzeit, also rund 47 € mit MwSt. Für einen Spielserver ist er die bessere Wahl. Den Preis vor der Bestellung beim Anbieter prüfen.
-- Einschätzung: 300 bis 600 gleichzeitige Spieler je Server. Rechnung: 6 Kerne für Karten, 2 für Datenbank und System, je Karte 1 bis 2 Kerne. Das muss ein Lasttest bestätigen.
-- Ab 2 bis 3 TB Datenverkehr in 24 Stunden drosselt netcup laut Drittquelle auf 200 bis 300 Mbit/s. Das reicht dann noch für etwa 5 bis 7 volle Karten, auf denen alle beieinanderstehen.
-- Kommt mehr Andrang, mieten wir einen zweiten Server dazu. Ist alles voll, zeigt das Spiel eine Warteschlange und bietet das Offline-Spiel an.
-
-### Geprüfte Alternativen für den Server
-
-| Lösung | Warum nicht zuerst |
+| Spieler | Datenmenge des Servers (Schätzungen des Councils) |
 | --- | --- |
-| Godot selbst als Server | Ein [Studio](https://forum.godotengine.org/t/our-experience-building-an-mmo-tech-demo-with-godot-4-4-1-net-c/134348) hatte auf 2 Kernen ab 80 bis 100 simulierten Spielern Abstürze der Verbindungen. Mit eigener Netzwerkschicht blieb der Server stabil |
-| Unreal-Server | [100 Spieler ergaben 15 bis 20 Bilder pro Sekunde auf dem Server](https://bormor.dev/posts/iris-one-hundred-players/), auf 2 Kernen und ohne Kampf erwähnt. Die schnellere Technik dahinter (Iris) nennt Epic noch [experimentell](https://dev.epicgames.com/documentation/en-us/unreal-engine/introduction-to-iris-in-unreal-engine). Dazu kommt der selbst gebaute Engine-Quellcode |
-| [SpacetimeDB](https://github.com/clockworklabs/SpacetimeDB) | Datenbank und Server in einem, Grundlage des MMOs BitCraft, mit [Godot-Anbindung](https://github.com/clockworklabs/spacetimedb/blob/master/docs/docs/00100-intro/00300-tutorials/00500-godot-tutorial/index.md). Für Shooter fanden wir keine Messung. Vorausberechnung und faire Treffer müssten wir vermutlich selbst bauen |
+| 300 | 29 bis 42 Mbit/s |
+| 600 | 57 bis 84 Mbit/s |
+| 1.000 | 95 bis 140 Mbit/s |
 
-### Ändert das die Engine?
+Im Gedränge bremst vermutlich zuerst die Grafik beim Spieler. Deshalb werden nur die nächsten Figuren voll animiert, entfernte vereinfacht.
 
-**Nein, Godot bleibt die Empfehlung.** Vorher stand hier, dass ab 40 Spielern mehr für Unreal spricht. Das galt für die eingebauten Server der Engines. Mit einem eigenen Server hängt die Spielerzahl nicht mehr an der Engine, und der Vorteil von Unreal fällt weg. Dafür kann Godot denselben C#-Code wie der Server nutzen, Unreal arbeitet mit C++.
+### Wer macht was
 
-Unreal bleibt die bessere Wahl, wenn das Aussehen am wichtigsten ist.
+| Spiel beim Spieler | Server |
+| --- | --- |
+| Eigene Bewegung, Schüsse und Trefferprüfung, damit sich alles sofort anfühlt | Prüft Tempo, Feuerrate, Munition und Reichweite |
+| Effekte, Ton, umfallende Gegner, Tiere, Schlachten im Hintergrund | Leben und Ziele der Gegner, Schaden, Beute, Quests, Fortschritt, Außenposten |
 
-Der Preis dieser Lösung: Bewegung, Kollision, Wegfindung und Treffer auf dem Server liefert keine Engine mit. Wir bauen sie selbst, mit freien Bibliotheken als Grundlage.
+Zwei der drei Mitglieder empfehlen, Treffer beim Spieler zu prüfen. Das dritte will jeden Treffer auf dem Server nachrechnen. Für ein Spiel ohne Kampf gegen andere Spieler reicht die erste Lösung. Nachteil: Schummeln wird leichter.
+
+### Wenn der Server ausfällt oder niemand online ist
+
+- **Niemand online:** Das Spiel läuft normal auf dem Server. Alle Pflichtaufgaben müssen allein schaffbar sein, Gegner passen sich der Zahl der Spieler an.
+- **Server aus:** Derselbe Server liegt als Programm im ZIP. Erreicht das Spiel den zentralen Server nicht, startet es ihn auf dem eigenen PC, nur für diesen Spieler und ohne Internet. So können auch die Organisatoren alles prüfen.
+- **Ausfall mitten im Spiel:** Das Spiel meldet den Abbruch und bietet erneutes Verbinden oder Offline an.
+- Die Offline-Figur ist von der Online-Figur getrennt. Sonst könnte jeder seine Online-Figur fälschen.
+
+### Hosting
+
+| Ort | Kosten im Monat | Reicht es? | Risiko für das private Netz |
+| --- | --- | --- | --- |
+| Eigener Server zu Hause | 0 € | Für Entwicklung und Tests ja, für 300 Spieler nicht | Hoch: Ein Angriff kann den ganzen Anschluss lahmlegen, und eine Lücke im Server liegt nah am privaten Netz |
+| [Oracle Always Free](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm) | 0 € | Vielleicht: 2 Kerne, 12 GB, 10 TB. Oft ist nichts frei, und ungenutzte Server werden zurückgenommen | Keins |
+| [Railway](https://docs.railway.com/reference/pricing/plans) | Allein für Daten etwa 440 bis 610 € bei dauerhaft 300 Spielern | Nein, [kein UDP von außen](https://station.railway.com/feedback/udp-inboud-connections-9f036ffc) | Keins |
+| [OVH VPS-4](https://www.ovhcloud.com/de/vps/) | ab 23,75 € mit MwSt., Laufzeit dafür ungeklärt | Vermutlich: 8 geteilte Kerne, 3 Gbit/s, Daten ohne Limit, Schutz vor Angriffen | Keins |
+| [netcup RS 2000](https://www.netcup.com/en/server/root-server/rs-2000-g12.5-iv-24m-eu) | 46,81 € mit MwSt. bei einem Monat Laufzeit | Am sichersten: 8 eigene Kerne, 2,5 Gbit/s | Keins |
+
+**Vorschlag:** Zu Hause entwickeln und testen, ohne den Server öffentlich erreichbar zu machen. Zur Veröffentlichung für einen Monat mieten. Der Lasttest entscheidet, ob der kleinere Server reicht.
 
 ## 3D-Modelle und Animationen
 
 1. Bild oder Concept Art wird mit einem Generator zum 3D-Modell.
 2. Blender bereinigt das Modell, verkleinert es und prüft das Skelett.
-3. Godot liest GLB direkt, das empfohlene Format ([Formate](https://docs.godotengine.org/en/stable/tutorials/assets_pipeline/importing_3d_scenes/available_formats.html)). Animationen lassen sich auf andere Skelette übertragen ([Anleitung](https://docs.godotengine.org/en/stable/tutorials/assets_pipeline/retargeting_3d_skeletons.html)).
+3. Unreal importiert das Modell. Animationen werden dort auf das gemeinsame Skelett übertragen.
 
 Zu beachten:
 
@@ -151,25 +171,25 @@ Zu beachten:
 
 ## Größte Risiken der Empfehlung
 
-1. **Aussehen.** Unreal sieht schneller hochwertig aus. Die Abstimmung läuft nur über den Trailer. Mit Godot hängt mehr an Licht, Effekten und einem klaren Stil.
-2. **Viele Gegner.** Darstellung, Verhalten, Treffer und Mehrspieler zusammen sind nicht gemessen.
-3. **Server.** Er ist der größte eigene Baustein. Scheitert er, fehlt der Kern des Spiels. Deshalb testen wir ihn zuerst.
-4. **Schießen über das Internet.** Der Server entscheidet über Treffer, und jede Verzögerung ist spürbar. Der Client muss Schüsse sofort zeigen, der Server muss die Verzögerung fair ausgleichen.
-5. **Öffentlicher Server.** Angriffe, Schummeln, Datensicherung und Ausfälle sind unsere Aufgabe. Der Server speichert Daten von Spielern, das müssen wir auf der Spielseite offenlegen.
-6. **Schussgefühl.** Keine Engine liefert es fertig. Es entsteht durch viele kurze Versuche, und die gehen mit Godot nach unserer Einschätzung am schnellsten.
+1. **Tempo.** Unreal bremst die parallele Arbeit der Agents, und nur ein Rechner baut die Windows-Version.
+2. **Platz im ZIP.** Engine, Modelle, Musik und Sprache müssen zusammen unter 512 MiB bleiben.
+3. **Server.** Er ist der größte eigene Baustein und muss früh unter Last laufen.
+4. **Gedränge.** Viele Spieler und Gegner an einem Ort können die 60 Bilder pro Sekunde kosten.
+5. **Öffentlicher Betrieb.** Angriffe, Schummeln, Datensicherung und Ausfälle sind unsere Aufgabe.
 
 ## Erster Test nach der Entscheidung
 
-Ein Raum, eine Waffe, 100 aktive Gegner und 100 simulierte Spieler. Der Server läuft auf einem eigenen Linux-Rechner, das Spiel auf dem Windows-PC. Es entstehen keine Kosten. Bestanden ist der Test, wenn alles zugleich gilt:
+Eine Dschungellichtung in Unreal mit einer Waffe und animierten Gegnern, dazu ein kleiner Server mit 500 Gegnern und erst 300, dann 1.000 Bots auf einem Haufen. Es entstehen keine Kosten. Bestanden ist der Test bei 300 Bots, wenn alles zugleich gilt:
 
-- Der Server hält 20 Schritte pro Sekunde, auch wenn alle auf einem Haufen stehen.
-- Das Spiel läuft in 1080p dauerhaft mit mindestens 60 Bildern pro Sekunde.
-- Das Schießen fühlt sich für den User gut an, auch mit 100 ms künstlicher Verzögerung.
-- Ohne Server startet das Offline-Spiel.
+- Mindestens 60 Bilder pro Sekunde in 1080p auf dem Windows-PC.
+- Der Server braucht in 99 % der Fälle weniger als 50 ms je Schritt und höchstens 150 kbit/s je Spieler.
+- Schießen und Aussehen überzeugen den User, auch mit 100 ms künstlicher Verzögerung.
+- Das leere Spiel bleibt als ZIP unter 250 MB.
+- Ohne zentralen Server läuft das Spiel allein weiter.
 
-Scheitert der Server, senken wir die Spielerzahl je Karte oder schreiben ihn in Rust. Scheitern Bildrate oder Schussgefühl an Godot, wechseln wir zu Unreal, bevor Inhalte entstehen.
+Scheitern Bildrate, Größe oder Bauen an Unreal, wechseln wir zu Godot, bevor Inhalte entstehen. Der Server bleibt. Wie viele Spieler am Ende auf die Karte passen, bestimmt das Ergebnis mit den Bots.
 
-Dafür nötig: Freigabe für Godot 4.8 (.NET-Version) samt Exportvorlagen und [.NET 10](https://docs.godotengine.org/en/stable/tutorials/scripting/c_sharp/c_sharp_basics.html) auf einem Linux-Rechner und für das Starten der Testversion auf dem Windows-PC.
+Dafür nötig: Freigabe für Unreal 5.8 und Visual Studio auf dem Windows-PC.
 
 ## Offen
 

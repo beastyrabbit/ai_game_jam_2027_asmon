@@ -5,6 +5,7 @@
 | Seit | Werkzeug und Modell | Wofür | Ergebnis im Spiel |
 | --- | --- | --- | --- |
 | 2027-01-01 | Claude Code (Claude Opus 5.6) | Recherche und Vergleich von Engine, Mehrspieler und Hosting | nein |
+| 2027-01-01 | GPT-6.3 Astra, Claude Opus 5.6 und Gemini 4 Neon | Unabhängige Recherche zu Spielerzahl, Engine und Hosting | nein |
 
 ## Fremde Assets, Code und Bibliotheken
 
@@ -14,7 +15,6 @@ Vorgemerkt, falls der User zustimmt:
 
 | Name | Quelle | Lizenz | Wofür |
 | --- | --- | --- | --- |
-| Godot 4.8 (.NET-Version) | godotengine.org | MIT | Engine |
-| LiteNetLib | github.com/RevenantX/LiteNetLib | MIT | Verbindung zwischen Client und Server |
-| BepuPhysics 2 | github.com/bepu/bepuphysics2 | Apache-2.0 | Kollision und Treffer auf dem Server |
-| DotRecast | github.com/ikpil/DotRecast | Zlib | Wegfindung der Gegner auf dem Server |
+| Unreal Engine 5.8 | unrealengine.com | Unreal Engine EULA | Engine |
+| Lyra | Epic Games | Unreal Engine EULA, vor Nutzung prüfen | Shooter-Grundgerüst, muss als Wiederverwendung angegeben werden |
+| Godot 4.8 | godotengine.org | MIT | Engine, falls Unreal den ersten Test nicht besteht |
