@@ -55,9 +55,9 @@ Stand 2027-01-01 16:50 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Concept Art: Figuren und Gegner | `concept-art-figuren/` | Trupp (`trupp-06.png`), Läufer und die Waffen von sechs klugen Völkern vorläufig bestätigt (`volk-waffen-01.webp`, `volk-waffen-02.webp`). Als Nächstes Hirte des Krötenvolks, Brutmutter, Tender Ovid |
 | Concept Art: Titel und Logo | `concept-art-titel/` | **Vorläufig fertig**, vom User bestätigt. Titelbild `relikt-dch.webp`, Schriftzug `titel-marken.png`, Spielsymbol `zeichen-11.png`, Abzeichen `clemency-4.webp`. Reinzeichnung nach den 3D-Modellen |
 | Wissen zu Bild- und Videogeneratoren | nur lokal | **Fertig**, Leitfaden an Concept Art gegeben |
-| 3D-Pflanzen | `pflanzen/` auf Branch `jam/pflanzen` | gestartet mit Schirmbaum und Segelstaude |
+| 3D-Pflanzen | `pflanzen/` auf Branch `jam/pflanzen` | Baukasten, der viele Arten erzeugt. Wunsch des Users: rund 80 Bäume, 40 bis 160 Büsche und Kleinteile, Beurteilung über Übersichtsblätter |
 | Technik und Engine | `technik/` auf Branch `jam/technik` | **Unreal 5.9**. Der Bau läuft verkleinert weiter, um 17:26 Uhr deutscher Zeit noch rund 1.500 Schritte. Schießraum wird gleich mitkompiliert. Neun Einzelaufträge stehen in `technik/auftraege.md` |
-| 3D-Modelle | `modelle/` auf Branch `jam/modelle` | **Läufer spielfertig gebaut**, 11 Bewegungen, abbrechbare Teile, Commit a55f869. Aussehen liegt beim User, Import in Unreal ungetestet. Waffen bekommen eine zweite, schwerere Grundform, danach Spare |
+| 3D-Modelle | `modelle/` auf Branch `jam/modelle` | Läufer, Sturmgewehr und Dienstpistole gebaut, Commit f32135b. Aussehen liegt beim User, Import in Unreal ungetestet. Spare ist in Arbeit |
 | 3D-Welt | `welt-modelle/` auf Branch `jam/welt` | Graue Räume mit Aufzug und erste Ecke des Innenhofs fertig, Commit 8873a4b. Jetzt graues Außengelände, danach Schutt und Alterung im Hof |
 | Implementierung | Aufträge in `technik/auftraege.md` | startet mit Gemini Neon, sobald die Engine gebaut ist |
 
@@ -67,14 +67,15 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 
 | Schritt | Voraussetzung | Stand |
 | --- | --- | --- |
-| 3D: Sturmgewehr, Dienstpistole | Grundform | **läuft**, zweite Fassung |
+| 3D: Spare | Ansichten | **läuft** |
 | Läufer in Unreal importieren | Unreal ist gebaut, Hinweise in `modelle/stand.md` | wartet auf Unreal |
 | 3D: Spare und Trupp | Einzelansichten nach `trupp-06.png` | danach, Ansichten macht der 3D-Thread |
 | 3D: Spucker A4, The Porter aus A3 | Richtung gefällt dem User, Einzelansichten | danach, Ansichten macht der 3D-Thread |
 | 3D: Hirte und Schütze | Entwurf des Hirten | Annahme von Main: Im Kern zuerst das Krötenvolk, der Schütze steht in `volk-waffen-01.webp`. Kommt nach The Porter |
 | 3D: Baukasten für Landedeck, Post Relief und Nest | Bilder bestätigt, Maße aus `raeume.md` | **läuft** |
-| Einzelvorlagen: Bodengruppe, Baumsturz, Bulldozer | Teileliste für den Kern, Freigabe für weitere Bildanfragen | wartet auf den User |
-| 3D: Schirmbaum und Segelstaude | Einzelvorlagen in `concept-art-welt/3d/` | **läuft** im Thread 3D-Pflanzen, Aussehen noch nicht vom User bestätigt |
+| Übersichtsblatt mit 25 Pflanzenarten | vom User bestellt | **läuft** bei Concept Art Welt |
+| Einzelvorlagen: Baumsturz, Bulldozer | Freigabe für weitere Bildanfragen | wartet auf den User |
+| 3D: Pflanzenbaukasten | Schirmbaum und Segelstaude gefallen dem User | **läuft**. Wie viele Arten in den Platz passen, wird gemessen |
 | Aufträge 1, 2, 3, 5: Packen, graue Räume, Laufwege, Lasttest | Engine gebaut, Schießraum kompiliert | wartet auf die Engine, dann sofort an Neon |
 | Schießraum spielen | Unreal ist gebaut | Bau läuft |
 | Gegnerverhalten und Waffen, Aufträge 4 und 6 | Schießraum gefällt dem User | wartet auf den Schießraum |
@@ -90,6 +91,7 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 - Zielhilfe mit Controller: Main übernimmt den Vorschlag "leicht". Das Fadenkreuz wird über Gegnern nur langsamer, es zielt nie selbst. Abschaltbar.
 - Ton: Zwei Sprachfassungen und die Musik teilen sich geplante 40 MB. Nach bisheriger Schätzung braucht die Sprache doppelt rund 6 MB, das passt.
 - Landschaft: Sumpfwald mit wenig offenem Wasser, gelbe Schirmbäume, rote Segelblätter, türkise und violette Gewächse, zwei Sonnen in Gelb und Pink. Der Blick vom Dach geht nach Süden über den Sumpf zum toten Baum und zur Stadt Forbearance im Südsüdwesten. Kein Schiffswrack, Safe Arrival erkennt man an drei Anflugringen. Maßgeblich ist `karte/karte.md`.
+- Innenhof: Raum gefällt dem User. Licht soll klarer werden, die Ringe der Maschine sollen sich langsam drehen. Beides ist beauftragt.
 - Große Welle: Übergabe von Patience startet mit der Ankunft am Schrein, das Signal für die Südmauer erst am inneren Südausgang. So kommt niemand zu spät. Annahme bis zum Spieltest.
 - Ankunft: Der User will keinen Krater, sondern einen Militärposten. Annahme von Main: ein altes, verlassenes Landedeck des Cult, auf dem die Kapsel hart aufschlägt. So bleibt die Story gültig.
 - Spielzeit: Der Kern muss früh gemessen werden, auch mit jemandem, der ihn nicht kennt. Mitglieder des Jam-Discords dürfen dafür nicht gefragt werden.
