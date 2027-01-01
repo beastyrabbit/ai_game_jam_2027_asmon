@@ -144,6 +144,26 @@ namespace OutpostRescueRules
 		return Result;
 	}
 
+	FVector ResolveFixedBossEntrance(const FOutpostBossDef& BossDef)
+	{
+		// Fixed, graybox-verified entrance spots outside each boss arena so dying behind the boss
+		// NEVER places players on the wrong side (e.g. behind locked gates or the shaft).
+		if (BossDef.Id.Equals(TEXT("porter"), ESearchCase::IgnoreCase))
+		{
+			// raum5_porter courtyard entry floor: center=[-2600, 0, -50.25], size=[800, 600, 99.5]
+			// 2000 cm east of arenaCenter (-4600, 0, 0) -> strictly outside 1600 + 240 = 1840 cm arena.
+			return FVector(-2600.f, 0.f, BossDef.FloorZ + 96.f);
+		}
+		if (BossDef.Id.Equals(TEXT("broodmother"), ESearchCase::IgnoreCase))
+		{
+			// nest5_wandbild anteroom floor: center=[-5575, 1800, -2650], size=[2850, 800, 100] (X=-7000..-4150)
+			// 2450 cm west of arenaCenter (-2200, 1800, -2600) -> strictly outside 2000 + 240 = 2240 cm arena.
+			return FVector(-4650.f, 1800.f, BossDef.FloorZ + 96.f);
+		}
+		const FVector Center = BossDef.GetArenaCenter();
+		return FVector(Center.X - (BossDef.ArenaRadiusCm + 260.f), Center.Y, BossDef.FloorZ + 96.f);
+	}
+
 	bool IsBodySpotDirectlyReachable(
 		UWorld* World,
 		const AOutpostCharacter* TargetCharacter,
@@ -944,12 +964,9 @@ bool UOutpostRescueSubsystem::FindActiveBossContainingPoint(const FVector& Point
 			{
 				BestDistSq3D = DistSq3D;
 				OutBossEnemy = Enemy;
-				const FVector ToEdge = (Point - Center).GetSafeNormal2D();
-				const FVector OutDir = ToEdge.IsNearlyZero() ? FVector(-1.f, 0.f, 0.f) : ToEdge;
-				OutEntranceSpot = FVector(
-					Center.X + OutDir.X * (Def->ArenaRadiusCm + 220.f),
-					Center.Y + OutDir.Y * (Def->ArenaRadiusCm + 220.f),
-					Def->FloorZ + 96.f);
+				// Finding 9: Always use the boss's fixed, verified entrance location rather than extrapolating
+				// from the player's death position (prevents landing on the wrong side when dying behind the boss).
+				OutEntranceSpot = OutpostRescueRules::ResolveFixedBossEntrance(*Def);
 			}
 		}
 	}
@@ -1056,14 +1073,14 @@ void UOutpostRescueSubsystem::FlushPendingBossResets()
 			}
 		}
 
-		// A3: Collect every downed player belonging to this boss arena first (A4: never mutate ActiveRescues while iterating),
-		// then stand them up cleanly at the safe boss entrance so full control is immediately restored after reset!
+		// A3 + Finding 9: Collect every downed player belonging to this boss arena first (A4: never mutate ActiveRescues
+		// while iterating), then stand them all up at the boss's single fixed verified entrance location!
 		TArray<TPair<TWeakObjectPtr<AOutpostCharacter>, FVector>> PlayersToStandUp;
 		for (const FActiveRescueRecord& Rec : ActiveRescues)
 		{
 			if ((Rec.bPendingBossWipeRevive || Rec.bInsideActiveBossArena || Rec.bSquadWipedAtBoss) && Rec.Character.IsValid())
 			{
-				const FVector EntranceSpot = !Rec.BossEntranceLocation.IsNearlyZero() ? Rec.BossEntranceLocation : Req.SafeEntranceLocation;
+				const FVector EntranceSpot = !Req.SafeEntranceLocation.IsNearlyZero() ? Req.SafeEntranceLocation : Rec.BossEntranceLocation;
 				PlayersToStandUp.Emplace(Rec.Character, EntranceSpot);
 			}
 		}
