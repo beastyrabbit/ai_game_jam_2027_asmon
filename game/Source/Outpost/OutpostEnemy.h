@@ -22,6 +22,8 @@ struct FOutpostEnemyState
 	UPROPERTY() bool bInvulnerable = false;
 	UPROPERTY() bool bAwake = false;
 	UPROPERTY() float Health = 0.f;
+	/** Optional replicated scale override for placeholder miniboss/boss enemies (<= 0 uses Def().Scale). */
+	UPROPERTY() float ScaleOverride = 0.f;
 	/** One bit per part that has been shot off. */
 	UPROPERTY() uint16 BrokenParts = 0;
 	UPROPERTY() FVector_NetQuantizeNormal LastHitDirection = FVector::ForwardVector;
@@ -42,6 +44,10 @@ public:
 	// Server
 	void Activate(int32 DefIndex, const FVector& Location);
 	void SetHomeLocation(const FVector& InHomeLocation);
+	void SetQuestEnemyTag(FName InTag) { QuestEnemyTag = InTag; }
+	void SetWaveGoal(const FVector& InWaveGoal) { WaveGoal = InWaveGoal; bHasWaveGoal = true; }
+	void ApplyStatOverrides(float InHealth, float InScale, float InSpeed, float InAttackDamage, float InAttackRange);
+	void RecordDamageContributor(AOutpostCharacter* Contributor);
 	/** Returns true when this hit killed it. */
 	bool ApplyHit(int32 Part, float Damage, const FVector& Direction, float Knockback);
 	bool IsReusable() const;
@@ -50,6 +56,13 @@ public:
 	bool IsAlive() const { return !State.bDead; }
 	bool IsAwake() const { return !State.bDead && State.bAwake; }
 	bool IsInvulnerable() const { return State.bInvulnerable; }
+	FName GetQuestEnemyTag() const { return QuestEnemyTag; }
+	float GetHealth() const { return State.Health; }
+	float GetMaxHealth() const { return OverrideMaxHealth > 0.f ? OverrideMaxHealth : Def().Health; }
+	float GetHealthFraction() const { return GetMaxHealth() > 0.f ? FMath::Clamp(State.Health / GetMaxHealth(), 0.f, 1.f) : 0.f; }
+	float GetEffectiveScale() const { return State.ScaleOverride > 0.f ? State.ScaleOverride : Def().Scale; }
+	float GetEffectiveSpeed() const { return OverrideSpeed > 0.f ? OverrideSpeed : Def().Speed; }
+	float GetEffectiveAttackRange() const { return OverrideAttackRange > 0.f ? OverrideAttackRange : Def().AttackRange; }
 	EOutpostEnemyBrainState GetBrainState() const { return BrainState; }
 	const AOutpostCharacter* GetClaimedTarget() const { return ClaimedTarget.Get(); }
 	int32 GetStuckResetCount() const { return StuckResetCount; }
@@ -147,4 +160,14 @@ private:
 	double LastProgressTime = -1.0;
 	int32 ConsecutiveStuckResets = 0;
 	int32 StuckResetCount = 0;
+
+	// Quest & wave hooks (server-authoritative)
+	FName QuestEnemyTag = NAME_None;
+	bool bHasWaveGoal = false;
+	FVector WaveGoal = FVector::ZeroVector;
+	float OverrideMaxHealth = 0.f;
+	float OverrideSpeed = 0.f;
+	float OverrideAttackDamage = 0.f;
+	float OverrideAttackRange = 0.f;
+	TArray<TWeakObjectPtr<AOutpostCharacter>> DamageContributors;
 };

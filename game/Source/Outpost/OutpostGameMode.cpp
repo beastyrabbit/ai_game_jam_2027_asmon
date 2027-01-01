@@ -907,6 +907,7 @@ void AOutpostGameMode::ActivateEnemyAtMarker(AOutpostEnemy* Enemy, const FOutpos
 	}
 	const int32 DefIndex = ResolveEnemyDefIndex(Marker.Name);
 	Enemy->Activate(DefIndex, Marker.Pos);
+	Enemy->SetQuestEnemyTag(FName(*Marker.Name));
 	// Guard against markers slightly intersecting cover boxes until graybox.json is adjusted.
 	FVector SafeLocation = Enemy->GetActorLocation();
 	if (GetWorld()->FindTeleportSpot(Enemy, SafeLocation, Enemy->GetActorRotation()))

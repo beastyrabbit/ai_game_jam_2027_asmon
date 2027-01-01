@@ -1,0 +1,667 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "GameplayTagContainer.h"
+#include "OutpostDialog.h"
+#include "Subsystems/GameInstanceSubsystem.h"
+#include "Subsystems/WorldSubsystem.h"
+#include "OutpostQuest.generated.h"
+
+class AController;
+class AOutpostCharacter;
+class AOutpostEnemy;
+class APlayerController;
+class UOutpostDialogData;
+class UOutpostGrayboxData;
+class UPointLightComponent;
+
+UENUM()
+enum class EOutpostObjectiveType : uint8
+{
+	ReachLocation,
+	Interact,
+	DefeatEnemies,
+	CollectAndInstall,
+	SurviveTime,
+	TalkTo,
+};
+
+UENUM()
+enum class EOutpostEffectType : uint8
+{
+	SetGate,
+	SetCourtyardState,
+	SetSceneSwitch,
+	TriggerEvent,
+	SpawnEnemies,
+	TriggerDialog,
+	TriggerLight,
+	TriggerSound,
+	StartWave,
+	ResumeWave,
+	AddWorldTag,
+	AddPlayerTag,
+	StartQuest,
+	ShowEnding,
+};
+
+/** One data-driven consequence executed on quest/objective/wave events. */
+struct FOutpostQuestEffectDef
+{
+	EOutpostEffectType Type = EOutpostEffectType::TriggerDialog;
+	FString Target;
+	bool bBoolValue = true;
+	int32 IntValue = 0;
+	int32 PerExtraPlayer = 0;
+	float FloatValue = 0.f;
+	FString MarkerName;
+	FVector Location = FVector::ZeroVector;
+	bool bHasLocation = false;
+	FLinearColor Color = FLinearColor::White;
+	bool bHasColor = false;
+	FString LabelEn;
+	FString LabelDe;
+
+	// Enemy spawn & placeholder miniboss/boss override fields
+	FString EnemyId;
+	FString EnemyTag;
+	float SpreadRadiusCm = 200.f;
+	FString OverrideName;
+	float OverrideHealth = 0.f;
+	float OverrideScale = 0.f;
+	float OverrideSpeed = 0.f;
+	float OverrideAttackDamage = 0.f;
+	float OverrideAttackRange = 0.f;
+	FVector GoalLocation = FVector::ZeroVector;
+	bool bHasGoalLocation = false;
+};
+
+struct FOutpostQuestPartDef
+{
+	FName Id = NAME_None;
+	FString LabelEn;
+	FString LabelDe;
+	FString MarkerName;
+	FVector Location = FVector::ZeroVector;
+	float RadiusCm = 350.f;
+};
+
+struct FOutpostProximityTriggerDef
+{
+	FName Id = NAME_None;
+	FString MarkerName;
+	FVector Location = FVector::ZeroVector;
+	float RadiusCm = 600.f;
+	TArray<FOutpostQuestEffectDef> Effects;
+};
+
+struct FOutpostHealthTriggerDef
+{
+	float Fraction = 0.5f;
+	TArray<FOutpostQuestEffectDef> Effects;
+};
+
+struct FOutpostQuestObjectiveDef
+{
+	FName Id = NAME_None;
+	EOutpostObjectiveType Type = EOutpostObjectiveType::ReachLocation;
+	FString LabelEn;
+	FString LabelDe;
+	bool bHideInHud = false;
+	FString MarkerName;
+	FVector Location = FVector::ZeroVector;
+	float RadiusCm = 500.f;
+	FName ParallelGroup = NAME_None;
+
+	FString InteractTag;
+	FString SpeakerName;
+	FString DialogTrigger;
+
+	FString EnemyTag;
+	FString EnemyId;
+	int32 RequiredCount = 1;
+
+	TArray<FOutpostQuestPartDef> Parts;
+	float DurationSeconds = 0.f;
+
+	FName WaveId = NAME_None;
+	int32 WaveStageIndex = INDEX_NONE;
+
+	TArray<FOutpostProximityTriggerDef> ProximityTriggers;
+	TArray<FOutpostHealthTriggerDef> HealthTriggers;
+	TArray<FOutpostQuestEffectDef> OnStart;
+	TArray<FOutpostQuestEffectDef> OnComplete;
+};
+
+struct FOutpostQuestDef
+{
+	FName Id = NAME_None;
+	FString TagString;
+	FGameplayTag QuestTag;
+	FString Category;
+	FString TitleEn;
+	FString TitleDe;
+	bool bAutoStart = true;
+	TArray<FName> AllOfPrerequisites;
+	TArray<FName> AnyOfPrerequisites;
+	TArray<FOutpostQuestEffectDef> OnStart;
+	TArray<FOutpostQuestEffectDef> OnComplete;
+	TArray<FOutpostQuestObjectiveDef> Objectives;
+};
+
+struct FOutpostWaveFrontDef
+{
+	FName Id = NAME_None;
+	FString NameEn;
+	FString NameDe;
+	int32 BellStrokes = 1;
+	FName GateId = NAME_None;
+	TArray<FVector> SpawnPoints;
+	FVector GoalPoint = FVector::ZeroVector;
+};
+
+struct FOutpostWaveSpawnDef
+{
+	FName FrontId = NAME_None;
+	FString EnemyId;
+	int32 BaseCount = 4;
+	int32 PerExtraPlayer = 2;
+	float SpawnIntervalSeconds = 1.5f;
+	FString Tag;
+};
+
+struct FOutpostWaveStageDef
+{
+	int32 StageIndex = 0;
+	FString NameEn;
+	FString NameDe;
+	int32 BellStrokes = 1;
+	bool bPauseAfterStage = false;
+	TArray<FOutpostQuestEffectDef> OnWarningEffects;
+	TArray<FOutpostQuestEffectDef> OnStartEffects;
+	TArray<FOutpostQuestEffectDef> OnCompleteEffects;
+	TArray<FOutpostWaveSpawnDef> Spawns;
+};
+
+struct FOutpostWaveConfigDef
+{
+	FName Id = NAME_None;
+	FString NameEn;
+	FString NameDe;
+	FVector BreachPoint = FVector::ZeroVector;
+	float BreachRadiusCm = 550.f;
+	int32 MaxBreaches = 8;
+	float RetryDelaySeconds = 6.f;
+	float ClockWarningSeconds = 10.f;
+	FString ClockRepairTag;
+	FString EastGunRepairTag;
+	FString SpeakersRepairTag;
+	FName EastGunFrontId = NAME_None;
+	float EastGunKillIntervalSeconds = 2.2f;
+	TArray<FOutpostWaveFrontDef> Fronts;
+	TArray<FOutpostQuestEffectDef> OnFailEffects;
+	TArray<FOutpostQuestEffectDef> OnWinEffects;
+	TArray<FOutpostWaveStageDef> Stages;
+};
+
+struct FOutpostQuestFile
+{
+	int32 Version = 1;
+	TArray<FName> EntryQuestIds;
+	TArray<FOutpostWaveConfigDef> Waves;
+	TArray<FOutpostQuestDef> Quests;
+};
+
+/** Replicated state of the active Great Wave (readable by clients, HUD and late joiners). */
+USTRUCT()
+struct FOutpostReplicatedWaveState
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FName WaveId = NAME_None;
+	UPROPERTY() bool bActive = false;
+	UPROPERTY() bool bWarningPhase = false;
+	UPROPERTY() bool bWaitingForResume = false;
+	UPROPERTY() bool bFailed = false;
+	UPROPERTY() bool bWon = false;
+	UPROPERTY() int32 CurrentStageIndex = 0;
+	UPROPERTY() int32 TotalStages = 0;
+	UPROPERTY() int32 BellStrokes = 0;
+	UPROPERTY() float WarningRemainingSeconds = 0.f;
+	UPROPERTY() int32 BreachCount = 0;
+	UPROPERTY() int32 MaxBreaches = 0;
+	UPROPERTY() int32 RemainingEnemies = 0;
+	UPROPERTY() float RetryRemainingSeconds = 0.f;
+	UPROPERTY() int32 AttemptNumber = 0;
+};
+
+/** Replicated lighting preset triggered by quest/wave effects (applied on clients and late joiners). */
+USTRUCT()
+struct FOutpostReplicatedLightState
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FName PresetName = NAME_None;
+	UPROPERTY() FVector Location = FVector::ZeroVector;
+	UPROPERTY() bool bHasLocation = false;
+	UPROPERTY() FLinearColor Color = FLinearColor::White;
+	UPROPERTY() float Intensity = 7.f;
+	UPROPERTY() uint32 Revision = 0;
+};
+
+/** Replicated campaign ending & credits readout (players keep playing in the finished outpost afterwards). */
+USTRUCT()
+struct FOutpostReplicatedEndingState
+{
+	GENERATED_BODY()
+
+	UPROPERTY() bool bEnded = false;
+	UPROPERTY() FName EndingId = NAME_None;
+	UPROPERTY() FString TitleEn;
+	UPROPERTY() FString TitleDe;
+};
+
+/** Replicated dialog broadcast for clients & late joiners. */
+USTRUCT()
+struct FOutpostReplicatedDialogState
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FName LineId = NAME_None;
+	UPROPERTY() FString Speaker;
+	UPROPERTY() FString TextEn;
+	UPROPERTY() FString TextDe;
+	UPROPERTY() int32 Priority = 0;
+	UPROPERTY() bool bRadio = false;
+	UPROPERTY() float DurationSeconds = 0.f;
+	UPROPERTY() uint32 Serial = 0;
+};
+
+/** Compact per-player active objective summary replicated for HUD & map objective markers. */
+USTRUCT()
+struct FOutpostReplicatedQuestSummary
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FString PlayerKey;
+	UPROPERTY() int32 PartyId = 0;
+	UPROPERTY() FName PrimaryQuestId = NAME_None;
+	UPROPERTY() FName PrimaryObjectiveId = NAME_None;
+	UPROPERTY() FString QuestTitleEn;
+	UPROPERTY() FString QuestTitleDe;
+	UPROPERTY() FString ObjectiveLabelEn;
+	UPROPERTY() FString ObjectiveLabelDe;
+	UPROPERTY() int32 ProgressCurrent = 0;
+	UPROPERTY() int32 ProgressRequired = 0;
+	UPROPERTY() FVector TargetLocation = FVector::ZeroVector;
+	UPROPERTY() bool bHasTargetLocation = false;
+	UPROPERTY() bool bHideInHud = false;
+	UPROPERTY() int32 ActiveQuestCount = 0;
+	UPROPERTY() int32 CompletedQuestCount = 0;
+};
+
+/** Flat, pointer-free serializable save record for a single objective (ready for OutpostSave.*). */
+USTRUCT()
+struct FOutpostQuestObjectiveSaveData
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FName ObjectiveId = NAME_None;
+	UPROPERTY() bool bCompleted = false;
+	UPROPERTY() int32 Count = 0;
+	UPROPERTY() float ElapsedSeconds = 0.f;
+	UPROPERTY() TArray<FName> CollectedParts;
+	UPROPERTY() TArray<FName> FiredProximityTriggers;
+	UPROPERTY() TArray<int32> FiredHealthTriggers;
+};
+
+/** Flat, pointer-free serializable save record for one active quest. */
+USTRUCT()
+struct FOutpostActiveQuestSaveData
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FName QuestId = NAME_None;
+	UPROPERTY() TArray<FOutpostQuestObjectiveSaveData> Objectives;
+};
+
+/** Flat, pointer-free serializable player quest snapshot (compatible with OutpostSave.* JSON/struct persistence). */
+USTRUCT()
+struct FOutpostPlayerQuestSaveData
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FString PlayerKey;
+	UPROPERTY() int32 PartyId = 0;
+	UPROPERTY() TArray<FName> CompletedQuestIds;
+	UPROPERTY() TArray<FOutpostActiveQuestSaveData> ActiveQuests;
+	UPROPERTY() TArray<FString> PlayerTagNames;
+	UPROPERTY() TArray<FString> WorldTagNames;
+};
+
+/** Recorded world event trigger (dispatched to AOutpostEvents on server). */
+struct FOutpostTriggeredWorldEvent
+{
+	FName EventName = NAME_None;
+	int32 Count = 0;
+	double TimeSeconds = 0.0;
+};
+
+/** Result of the headless automatic end-to-end core playthrough. */
+struct FOutpostPlaythroughReport
+{
+	bool bSuccess = false;
+	int32 StepsExecuted = 0;
+	TArray<FName> CompletedQuestOrder;
+	FName StuckQuestId = NAME_None;
+	FName StuckObjectiveId = NAME_None;
+	FString FailureReason;
+};
+
+/** Pure, unit-testable parsing, validation and scaling helpers for quests.json. */
+namespace OutpostQuestRules
+{
+	bool ParseQuestFile(const FString& FilePath, FOutpostQuestFile& OutFile, FString* OutError = nullptr);
+
+	/** Validates DAG acyclicity, prerequisites, wave references, and optional cross-references against graybox/dialog. */
+	bool ValidateQuestFile(
+		const FOutpostQuestFile& File,
+		const UOutpostGrayboxData* GrayboxData,
+		const UOutpostDialogData* DialogData,
+		TArray<FString>& OutErrors);
+
+	/** Computes scaled enemy spawn count for a wave spawn entry given active player count (>= 1). */
+	int32 ComputeScaledWaveCount(int32 BaseCount, int32 PerExtraPlayer, int32 PlayerCount);
+
+	/** Checks whether a quest's prerequisites (allOf and anyOf) are satisfied by CompletedQuests. */
+	bool ArePrerequisitesMet(const FOutpostQuestDef& Quest, const TSet<FName>& CompletedQuests);
+
+	/** Dispatches named animated world events (luke_oeffnen, raeumer_schieben, uhr_starten, glocke_schlagen, boden_brechen). */
+	void DispatchNamedWorldEvent(UWorld* World, FName EventName, int32 Count);
+}
+
+/**
+ * Replicated world actor holding quest world state, active wave state, lighting, ending and per-player HUD summaries.
+ * Always relevant so late joiners receive the exact state immediately.
+ */
+UCLASS(NotBlueprintable)
+class AOutpostQuestState : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	AOutpostQuestState();
+
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+
+	static AOutpostQuestState* Find(const UWorld* World);
+
+	void SetWorldTags(const FGameplayTagContainer& InTags);
+	void SetWaveState(const FOutpostReplicatedWaveState& InWaveState);
+	void SetLightState(const FOutpostReplicatedLightState& InLightState);
+	void SetEndingState(const FOutpostReplicatedEndingState& InEndingState);
+	void SetDialogState(const FOutpostReplicatedDialogState& InDialogState);
+	void SetPlayerSummaries(const TArray<FOutpostReplicatedQuestSummary>& InSummaries);
+
+	const FGameplayTagContainer& GetWorldTags() const { return WorldTags; }
+	const FOutpostReplicatedWaveState& GetWaveState() const { return WaveState; }
+	const FOutpostReplicatedLightState& GetLightState() const { return LightState; }
+	const FOutpostReplicatedEndingState& GetEndingState() const { return EndingState; }
+	const FOutpostReplicatedDialogState& GetDialogState() const { return DialogState; }
+	const TArray<FOutpostReplicatedQuestSummary>& GetPlayerSummaries() const { return PlayerSummaries; }
+	const FOutpostReplicatedQuestSummary* FindPlayerSummary(const FString& PlayerKey) const;
+
+protected:
+	virtual void BeginPlay() override;
+
+private:
+	void ApplyLightStateLocally();
+	void ApplyDialogStateLocally();
+
+	UFUNCTION()
+	void OnRep_LightState();
+
+	UFUNCTION()
+	void OnRep_DialogState();
+
+	UPROPERTY(Replicated)
+	FGameplayTagContainer WorldTags;
+
+	UPROPERTY(Replicated)
+	FOutpostReplicatedWaveState WaveState;
+
+	UPROPERTY(ReplicatedUsing = OnRep_LightState)
+	FOutpostReplicatedLightState LightState;
+
+	UPROPERTY(Replicated)
+	FOutpostReplicatedEndingState EndingState;
+
+	UPROPERTY(ReplicatedUsing = OnRep_DialogState)
+	FOutpostReplicatedDialogState DialogState;
+
+	UPROPERTY(Replicated)
+	TArray<FOutpostReplicatedQuestSummary> PlayerSummaries;
+
+	UPROPERTY()
+	TObjectPtr<UPointLightComponent> DynamicEventLight;
+};
+
+/** Loads Content/Data/quests.json once per GameInstance and registers GameplayTags. */
+UCLASS()
+class UOutpostQuestData : public UGameInstanceSubsystem
+{
+	GENERATED_BODY()
+
+public:
+	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
+
+	static const UOutpostQuestData* Find(const UObject* WorldContext);
+	static const UOutpostQuestData& Get(const UObject* WorldContext);
+
+	bool IsLoaded() const { return bLoaded; }
+	const FOutpostQuestFile& File() const { return QuestFile; }
+	const TArray<FOutpostQuestDef>& Quests() const { return QuestFile.Quests; }
+	const TArray<FOutpostWaveConfigDef>& Waves() const { return QuestFile.Waves; }
+
+	const FOutpostQuestDef* FindQuest(FName QuestId) const;
+	const FOutpostWaveConfigDef* FindWave(FName WaveId) const;
+
+	/** Resolves an optional graybox marker name to world position, falling back to FallbackLocation. */
+	static FVector ResolveLocation(const UObject* WorldContext, const FString& MarkerName, const FVector& FallbackLocation);
+
+private:
+	void RegisterGameplayTags();
+
+	bool bLoaded = false;
+	FOutpostQuestFile QuestFile;
+	TMap<FName, int32> QuestIdToIndex;
+	TMap<FName, int32> WaveIdToIndex;
+};
+
+/**
+ * Server-authoritative, fully data-driven quest, wave and multiplayer progress controller.
+ * Knows no quest by name: all progression, objectives, prerequisites, waves and consequences come from quests.json.
+ */
+UCLASS()
+class UOutpostQuestSubsystem : public UTickableWorldSubsystem
+{
+	GENERATED_BODY()
+
+public:
+	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
+	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
+	virtual void Deinitialize() override;
+	virtual void Tick(float DeltaTime) override;
+	virtual TStatId GetStatId() const override;
+
+	static UOutpostQuestSubsystem* Find(const UObject* WorldContext);
+
+	// --- Player lifecycle & multiplayer ---
+	/** Resolves a stable player key surviving death and reconnect. */
+	static FString ResolvePlayerKey(const AController* Controller);
+	static FString ResolvePlayerKeyForCharacter(const AOutpostCharacter* Character);
+
+	/** Registers or restores a player on the server (called automatically on PostLogin, or directly in tests). */
+	void RegisterOrRestorePlayer(const FString& PlayerKey, int32 DefaultPartyId = 0);
+	void NotifyPlayerDisconnected(const FString& PlayerKey);
+	void SetPlayerParty(const FString& PlayerKey, int32 NewPartyId);
+	int32 GetPlayerParty(const FString& PlayerKey) const;
+
+	// --- Pointer-free save/load bridge for OutpostSave.* ---
+	bool ExportPlayerQuestSave(const FString& PlayerKey, FOutpostPlayerQuestSaveData& OutSave) const;
+	bool ImportPlayerQuestSave(const FOutpostPlayerQuestSaveData& InSave, bool bReapplyWorldState = true);
+
+	// --- Gameplay hooks (server authoritative) ---
+	/** Called by AOutpostEnemy on death with all players who contributed damage. */
+	void NotifyEnemyKilled(AOutpostEnemy* Enemy, const TArray<TWeakObjectPtr<AOutpostCharacter>>& Contributors);
+
+	/** Called when a player presses Interact (or via outpost.Interact console command). Returns true if it progressed an objective. */
+	bool NotifyPlayerInteract(AOutpostCharacter* Player, FName OptionalInteractTag = NAME_None);
+	bool NotifyPlayerInteractByKey(const FString& PlayerKey, const FVector& Location, FName OptionalInteractTag = NAME_None);
+
+	/** Broadcasts an active dialog line through AOutpostQuestState to all clients and late joiners. */
+	void BroadcastDialogLine(const FOutpostDialogActiveSubtitle& Subtitle);
+
+	// --- Queries (for HUD, tests, console) ---
+	bool GetPlayerSummary(const FString& PlayerKey, FOutpostReplicatedQuestSummary& OutSummary) const;
+	bool IsQuestActiveForPlayer(const FString& PlayerKey, FName QuestId) const;
+	bool IsQuestCompletedForPlayer(const FString& PlayerKey, FName QuestId) const;
+	void GetActiveQuestIdsForPlayer(const FString& PlayerKey, TArray<FName>& OutQuestIds) const;
+	void GetCompletedQuestIdsForPlayer(const FString& PlayerKey, TArray<FName>& OutQuestIds) const;
+
+	const FGameplayTagContainer& GetWorldTags() const { return WorldTags; }
+	const FGameplayTagContainer* FindPlayerTags(const FString& PlayerKey) const;
+	const FOutpostReplicatedWaveState& GetWaveState() const { return ReplicatedWave; }
+	const FOutpostReplicatedEndingState& GetEndingState() const { return ReplicatedEnding; }
+	const TArray<FOutpostTriggeredWorldEvent>& GetTriggeredWorldEvents() const { return TriggeredWorldEvents; }
+
+	// --- Debug / Jump / Wave controls (server) ---
+	bool JumpToQuest(FName TargetQuestId, const FString& PlayerKey = FString(), bool bTeleportPlayer = true);
+	bool CompleteCurrentObjectiveForPlayer(const FString& PlayerKey);
+	void ResetAllProgress();
+	bool ForceFailActiveWave();
+
+	/**
+	 * Headless end-to-end automated playthrough of all data-defined quests in quests.json.
+	 * Uses zero hardcoded quest IDs; steps through every active objective using real game actions
+	 * and reports exact quest/objective coordinates if progression stalls.
+	 */
+	FOutpostPlaythroughReport RunAutomatedPlaythrough(
+		const FString& PlayerKey,
+		const TArray<FName>& PreferredChoiceOrder = TArray<FName>(),
+		bool bTestWaveFailureAndRetry = true);
+
+	/** Internal hook used by OutpostQuestRules::DispatchNamedWorldEvent to log into this world. */
+	void RecordWorldEvent(FName EventName, int32 Count);
+
+private:
+	struct FObjectiveProgress
+	{
+		FName ObjectiveId = NAME_None;
+		bool bCompleted = false;
+		int32 Count = 0;
+		float ElapsedSeconds = 0.f;
+		TSet<FName> CollectedParts;
+		TSet<FName> FiredProximityTriggers;
+		TSet<int32> FiredHealthTriggers;
+	};
+
+	struct FActiveQuestInstance
+	{
+		FName QuestId = NAME_None;
+		TArray<FObjectiveProgress> Objectives;
+	};
+
+	struct FPlayerProgress
+	{
+		FString PlayerKey;
+		int32 PartyId = 0;
+		bool bConnected = true;
+		TArray<FActiveQuestInstance> ActiveQuests;
+		TSet<FName> CompletedQuests;
+		FGameplayTagContainer PlayerTags;
+	};
+
+	struct FWaveSpawnRuntime
+	{
+		FOutpostWaveSpawnDef Def;
+		int32 TotalToSpawn = 0;
+		int32 SpawnedSoFar = 0;
+		float NextSpawnTimer = 0.f;
+	};
+
+	struct FWaveEnemyEntry
+	{
+		TWeakObjectPtr<AOutpostEnemy> Enemy;
+		FName FrontId = NAME_None;
+	};
+
+	struct FWaveRuntime
+	{
+		bool bActive = false;
+		FName WaveId = NAME_None;
+		int32 StageIndex = 0;
+		bool bWarningPhase = false;
+		bool bWaitingForResume = false;
+		bool bFailed = false;
+		bool bWon = false;
+		float WarningTimer = 0.f;
+		float RetryTimer = 0.f;
+		float EastGunTimer = 0.f;
+		int32 BreachCount = 0;
+		int32 AttemptNumber = 0;
+		TArray<FWaveSpawnRuntime> StageSpawns;
+		TArray<FWaveEnemyEntry> SpawnedEnemies;
+	};
+
+	bool IsServerWorld() const;
+	void EnsureQuestStateActor();
+	void HandlePostLogin(AGameModeBase* GameMode, APlayerController* NewPlayer);
+	void HandleLogout(AGameModeBase* GameMode, AController* Exiting);
+
+	void EvaluateAutoStartQuests(FPlayerProgress& Progress, bool bExecuteEffects);
+	bool StartQuestForPlayer(FPlayerProgress& Progress, const FOutpostQuestDef& Def, bool bExecuteEffects);
+	void StartEligibleObjectives(FPlayerProgress& Progress, FActiveQuestInstance& Instance, const FOutpostQuestDef& Def, bool bExecuteEffects);
+	void GetCurrentActionableObjectiveIndices(const FActiveQuestInstance& Instance, const FOutpostQuestDef& Def, TArray<int32>& OutIndices) const;
+	bool ArePriorObjectivesComplete(const FActiveQuestInstance& Instance, const FOutpostQuestDef& Def, int32 ObjectiveIndex) const;
+	void CompleteObjective(FPlayerProgress& Progress, FActiveQuestInstance& Instance, const FOutpostQuestDef& Def, int32 ObjIndex, bool bExecuteEffects);
+	void TryCompleteQuest(FPlayerProgress& Progress, int32 ActiveQuestIndex, bool bExecuteEffects);
+	void CollectPartyMembers(const FString& SourcePlayerKey, TArray<FPlayerProgress*>& OutMembers);
+
+	void ExecuteEffects(const TArray<FOutpostQuestEffectDef>& Effects, const FString& ContextPlayerKey);
+	void ExecuteSingleEffect(const FOutpostQuestEffectDef& Effect, const FString& ContextPlayerKey);
+	AOutpostEnemy* SpawnQuestEnemy(const FOutpostQuestEffectDef& Effect, const FVector& SpawnLoc);
+	int32 ResolveEnemyDefIndex(const FString& EnemyId) const;
+	int32 CountActivePlayers() const;
+
+	// Wave runtime
+	void StartWave(FName WaveId, int32 StartStageIndex);
+	void ResumeWave(FName WaveId, int32 NextStageIndex);
+	void BeginWaveStage(const FOutpostWaveConfigDef& Config, int32 StageIdx);
+	void TickWave(float DeltaSeconds);
+	void FailActiveWave(const FOutpostWaveConfigDef& Config, const FString& Reason);
+	void CleanupWaveEnemies();
+	void CompleteWaveStageObjectives(FName WaveId, int32 CompletedStageIndex);
+
+	// Tick checks
+	void TickPlayersProximityAndTimers(float DeltaSeconds);
+	void TickBossHealthTriggers();
+	void SyncReplicatedState();
+	FOutpostReplicatedQuestSummary BuildPlayerSummary(const FPlayerProgress& Progress) const;
+
+	TWeakObjectPtr<AOutpostQuestState> QuestStateActor;
+	FDelegateHandle PostLoginHandle;
+	FDelegateHandle LogoutHandle;
+
+	TMap<FString, FPlayerProgress> PlayersByKey;
+	FGameplayTagContainer WorldTags;
+	TSet<FName> ExecutedWorldEffectKeys;
+	FWaveRuntime ActiveWave;
+	FOutpostReplicatedWaveState ReplicatedWave;
+	FOutpostReplicatedLightState ReplicatedLight;
+	FOutpostReplicatedEndingState ReplicatedEnding;
+	TArray<FOutpostTriggeredWorldEvent> TriggeredWorldEvents;
+	TArray<TWeakObjectPtr<AOutpostEnemy>> ManagedQuestEnemies;
+	bool bStateDirty = true;
+};

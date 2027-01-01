@@ -15,6 +15,7 @@
 #include "OutpostAudio.h"
 #include "OutpostCharacter.h"
 #include "OutpostGraybox.h"
+#include "OutpostQuest.h"
 #include "OutpostShapes.h"
 #include "TimerManager.h"
 
@@ -178,7 +179,7 @@ void AOutpostEnemy::BuildParts()
 void AOutpostEnemy::ResetParts()
 {
 	const FOutpostEnemyDef& D = Def();
-	Visual->SetRelativeScale3D(FVector(D.Scale));
+	Visual->SetRelativeScale3D(FVector(GetEffectiveScale()));
 	Visual->SetRelativeLocationAndRotation(FVector::ZeroVector, FRotator::ZeroRotator);
 	Flinch = FVector::ZeroVector;
 	Windup = 0.f;
@@ -256,7 +257,16 @@ void AOutpostEnemy::Activate(int32 DefIndex, const FVector& Location)
 	State.bInvulnerable = false;
 	State.bAwake = false;
 	State.BrokenParts = 0;
+	State.ScaleOverride = 0.f;
 	State.Health = UOutpostData::Get(this).Enemies()[DefIndex].Health;
+	QuestEnemyTag = NAME_None;
+	bHasWaveGoal = false;
+	WaveGoal = FVector::ZeroVector;
+	OverrideMaxHealth = 0.f;
+	OverrideSpeed = 0.f;
+	OverrideAttackDamage = 0.f;
+	OverrideAttackRange = 0.f;
+	DamageContributors.Reset();
 	for (int32 i = 0; i < PartCount; ++i)
 	{
 		PartHealth[i] = i >= FirstLeg ? 45.f : 20.f;
@@ -286,6 +296,58 @@ void AOutpostEnemy::SetHomeLocation(const FVector& InHomeLocation)
 {
 	HomeLocation = InHomeLocation;
 	ResetProgressTracker();
+}
+
+void AOutpostEnemy::ApplyStatOverrides(float InHealth, float InScale, float InSpeed, float InAttackDamage, float InAttackRange)
+{
+	const FOutpostEnemyState Old = State;
+	if (InHealth > 0.f)
+	{
+		OverrideMaxHealth = InHealth;
+		State.Health = InHealth;
+	}
+	if (InScale > 0.f)
+	{
+		State.ScaleOverride = InScale;
+		GetCapsuleComponent()->SetCapsuleSize(48.f * InScale, 60.f * InScale);
+		GetCharacterMovement()->UpdateNavAgent(*GetCapsuleComponent());
+		if (Visual)
+		{
+			Visual->SetRelativeScale3D(FVector(InScale));
+		}
+	}
+	if (InSpeed > 0.f)
+	{
+		OverrideSpeed = InSpeed;
+		GetCharacterMovement()->MaxWalkSpeed = InSpeed;
+	}
+	if (InAttackDamage > 0.f)
+	{
+		OverrideAttackDamage = InAttackDamage;
+	}
+	if (InAttackRange > 0.f)
+	{
+		OverrideAttackRange = InAttackRange;
+	}
+	PredictedHealth = State.Health;
+	OnRep_State(Old);
+	ForceNetUpdate();
+}
+
+void AOutpostEnemy::RecordDamageContributor(AOutpostCharacter* Contributor)
+{
+	if (!HasAuthority() || !Contributor)
+	{
+		return;
+	}
+	for (const TWeakObjectPtr<AOutpostCharacter>& Existing : DamageContributors)
+	{
+		if (Existing.Get() == Contributor)
+		{
+			return;
+		}
+	}
+	DamageContributors.Add(Contributor);
 }
 
 bool AOutpostEnemy::IsReusable() const
@@ -326,6 +388,13 @@ bool AOutpostEnemy::ApplyHit(int32 Part, float Damage, const FVector& Direction,
 		LastBiteTime = -100.0;
 		SetClaimedTarget(nullptr);
 		PathPoints.Reset();
+		if (HasAuthority())
+		{
+			if (UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this))
+			{
+				QuestSys->NotifyEnemyKilled(this, DamageContributors);
+			}
+		}
 	}
 	OnRep_State(Old);
 	ForceNetUpdate();
@@ -343,7 +412,7 @@ void AOutpostEnemy::OnRep_State(const FOutpostEnemyState& Old)
 
 	if (bRespawned)
 	{
-		const float Scale = Def().Scale;
+		const float Scale = GetEffectiveScale();
 		GetCapsuleComponent()->SetCapsuleSize(48.f * Scale, 60.f * Scale);
 		GetCharacterMovement()->UpdateNavAgent(*GetCapsuleComponent());
 		ResetParts();
@@ -353,6 +422,16 @@ void AOutpostEnemy::OnRep_State(const FOutpostEnemyState& Old)
 	else if (bHealedReset)
 	{
 		ResetParts();
+	}
+	else if (!FMath::IsNearlyEqual(State.ScaleOverride, Old.ScaleOverride))
+	{
+		const float Scale = GetEffectiveScale();
+		GetCapsuleComponent()->SetCapsuleSize(48.f * Scale, 60.f * Scale);
+		GetCharacterMovement()->UpdateNavAgent(*GetCapsuleComponent());
+		if (Visual)
+		{
+			Visual->SetRelativeScale3D(FVector(Scale));
+		}
 	}
 
 	if (bRespawned || bHealedReset || State.bInvulnerable || State.Health > Old.Health)
@@ -440,6 +519,13 @@ bool AOutpostEnemy::ShowHit(int32 Part, const FVector& Point, const FVector& Dir
 
 void AOutpostEnemy::MulticastHit_Implementation(uint8 Part, FVector_NetQuantize Point, FVector_NetQuantizeNormal Direction, APawn* Shooter)
 {
+	if (HasAuthority())
+	{
+		if (AOutpostCharacter* ShooterChar = Cast<AOutpostCharacter>(Shooter))
+		{
+			RecordDamageContributor(ShooterChar);
+		}
+	}
 	// The shooter has already seen this hit.
 	if (GetNetMode() != NM_DedicatedServer && Parts.IsValidIndex(Part) && !(Shooter && Shooter->IsLocallyControlled()))
 	{
@@ -530,7 +616,7 @@ void AOutpostEnemy::EnterReturning(double Now)
 void AOutpostEnemy::FinishReturning()
 {
 	const FOutpostEnemyState Old = State;
-	State.Health = Def().Health;
+	State.Health = GetMaxHealth();
 	State.bInvulnerable = false;
 	State.bAwake = false;
 	State.BrokenParts = 0;
@@ -539,7 +625,7 @@ void AOutpostEnemy::FinishReturning()
 	{
 		PartHealth[i] = i >= FirstLeg ? 45.f : 20.f;
 	}
-	GetCharacterMovement()->MaxWalkSpeed = Def().Speed;
+	GetCharacterMovement()->MaxWalkSpeed = GetEffectiveSpeed();
 	BrainState = EOutpostEnemyBrainState::Chasing;
 	bAlerted = false;
 	ReturnStartedTime = -1.0;
@@ -893,24 +979,40 @@ void AOutpostEnemy::Think(float DeltaSeconds)
 	}
 
 	const float NearestDistance = NearestPlayer ? FMath::Sqrt(NearestDistSq) : TNumericLimits<float>::Max();
-	if (OutpostEnemyRules::ShouldSleep(NearestPlayer != nullptr, NearestDistance))
+	if (bHasWaveGoal)
 	{
-		EnterSleeping(Now);
-		return;
+		// Wave attackers march relentlessly toward the breach point (Porter's hall) unless a player intercepts nearby.
+		const float InterceptRange = GetEffectiveAttackRange() * 4.5f;
+		if (!NoticedPlayer || FMath::Sqrt(NoticedDistSq) > InterceptRange)
+		{
+			SetClaimedTarget(nullptr);
+			BrainState = EOutpostEnemyBrainState::Chasing;
+			SetAwakeReplicated(true);
+			FollowNavPathTo(WaveGoal, Now);
+			return;
+		}
 	}
-
-	if (OutpostEnemyRules::ShouldLeash(CurrentLocation, HomeLocation))
+	else
 	{
-		EnterReturning(Now);
-		return;
-	}
+		if (OutpostEnemyRules::ShouldSleep(NearestPlayer != nullptr, NearestDistance))
+		{
+			EnterSleeping(Now);
+			return;
+		}
 
-	// Sneaking check: players outside NoticeRadius() remain undetected until they shoot or get close.
-	bAlerted = NoticedPlayer != nullptr;
-	if (!NoticedPlayer)
-	{
-		EnterSleeping(Now);
-		return;
+		if (OutpostEnemyRules::ShouldLeash(CurrentLocation, HomeLocation))
+		{
+			EnterReturning(Now);
+			return;
+		}
+
+		// Sneaking check: players outside NoticeRadius() remain undetected until they shoot or get close.
+		bAlerted = NoticedPlayer != nullptr;
+		if (!NoticedPlayer)
+		{
+			EnterSleeping(Now);
+			return;
+		}
 	}
 
 	// Prefer an already-reachable nearby noticed player with a free attack slot; never claim slots from far away or behind walls.
