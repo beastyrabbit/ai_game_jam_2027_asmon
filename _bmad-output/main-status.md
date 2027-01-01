@@ -85,7 +85,7 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | 3D: Pflanzenbaukasten | alle 25 Arten gebaut | **läuft**: auf rund 80 Baumformen und 60 kleinere erweitern. Roh 19,6 MB, notfalls fallen 8,1 MB doppelte Fertigmodelle weg |
 | Aufträge 1, 2, 3, 5, 6a: Packen, graue Räume, Laufwege, Lasttest, Importtest | Engine gebaut, Bau-PC frei | Erster Lauf von 1, 2 und 3 auf dem Bau-PC. Gebaut wird nicht, während der User spielt oder streamt |
 | Pflanzen in Unreal vergleichen: fertiges Modell gegen Bausteinliste | Auftrag 6a, Testpaket auf `jam/pflanzen`, Commit aba64b1 | wartet auf den Bau-PC |
-| Schießraum spielen | Unreal ist gebaut | **wartet auf den User** |
+| Schießraum spielen | Schleichen eingebaut, Windows-Fassung gepackt, läuft mit Proton | Technik arbeitet daran, danach ist der User dran |
 | Gegnerverhalten und Waffen, Aufträge 4 und 6 | Schießraum gefällt dem User | wartet auf den Schießraum |
 | Lebendige Welt: Bulldozer, Arbeitsszenen, Patrouillen | Räume und Schießen stimmen, KI-Begleiter für Patrouillen | geplant in `spieldetails/lebendige-welt.md` |
 | Interface in Unreal: zuerst "Linie" und Hauptmenü | Entwurf bestätigt, Engine gebaut | wartet auf die Engine, danach Neon |
@@ -102,7 +102,8 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 - Waffenstil, User am 2027-01-01: realistischer und weniger stilisiert, Richtung Helldivers, Tabula Rasa, Warhammer und etwas Gears of War. Nur als Richtung, keine erkennbaren Formen daraus.
 - Zehn unterschiedliche Waffenarten, die Waffe aus der Concept Art ist eine davon. [User, 2027-01-01]
 - Gegner brauchen viel Nebenbewegung: Maul auf und zu, Zangen, Augen, einzelne Krallen. Körperteile dürfen sich nie durchdringen. Käfer gefallen dem User grundsätzlich.
-- Hocken gibt es vorerst nicht, dafür das Ausweichen. Annahme von Main, der User kann sie ändern.
+- **Schleichen kommt ins Spiel**: Hocken mit Strg, vielleicht auch Hinlegen. Ausweichen liegt auf Alt. Tasten in `spieldetails/game-design.md`. [User, 2027-01-01]
+- Der User testet künftig auf dem eigenen Linux-Rechner mit Steam und Proton statt auf dem Streaming-PC.
 - Innenhof: Raum gefällt dem User. Licht soll klarer werden, die Ringe der Maschine sollen sich langsam drehen. Beides ist beauftragt.
 - Platz: Die Welt braucht nach Schätzung 40 bis 65 MB für Hof, Cult, Nest und Bulldozer, dazu bis zu 20 MB Pflanzen. Geplant sind 120 MB. Echte Werte kommen erst mit dem gepackten Spiel.
 - Große Welle: Übergabe von Patience startet mit der Ankunft am Schrein, das Signal für die Südmauer erst am inneren Südausgang. So kommt niemand zu spät. Annahme bis zum Spieltest.

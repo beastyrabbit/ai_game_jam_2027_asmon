@@ -560,6 +560,23 @@ Belegung: [Vorschlag]. Jeder Waffensatz hat seine eigene Leiste. Wechselt man de
 - Die Leiste beginnt fast leer. Jede neue Fähigkeit kommt einzeln dazu, das ersetzt ein Tutorial. [Thread]
 - Höhere Ränge ändern, was eine Fähigkeit tut, nicht nur den Schaden. [Thread]
 
+### Schleichen und Tasten
+
+- Man kann in die Hocke gehen und schleichen. [User] Hinlegen soll es ebenfalls geben, wenn es sich gut anfühlt. [User: vielleicht]
+- Wer schleicht, wird von Gegnern erst aus kürzerer Entfernung bemerkt. Schüsse verraten einen. [Technik]
+- Tasten, alles umbelegbar: [Vorschlag]
+
+| Taste | Aktion |
+| --- | --- |
+| WASD, Shift, Leertaste | Laufen, rennen, springen |
+| Strg gehalten | Hocken und schleichen |
+| Z, auf deutscher Tastatur Y | Hinlegen |
+| Alt, Daumentaste der Maus | Ausweichen |
+| R, Q, X | Nachladen, Waffensatz wechseln, Pistole ziehen |
+| B, C, F | Tasche, Figur, Waffe ansehen |
+| G, N | Gerät, Brille |
+| 1 bis 9 | Fähigkeiten |
+
 ### Waffenfähigkeit
 
 [Vorschlag] Drei Ladungen füllen sich nacheinander. Man kann jede einzeln auslösen oder für die volle Wirkung alle drei sparen.
