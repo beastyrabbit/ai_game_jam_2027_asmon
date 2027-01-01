@@ -1,6 +1,14 @@
 # Einzelaufträge für die Umsetzung
 
-Stand 2027-01-01. Reihenfolge einhalten, jeder Auftrag ist ein eigener Commit. Voraussetzung: Der User hat den Schießraum gespielt und das Schießgefühl freigegeben.
+Stand 2027-01-01. Jeder Auftrag ist ein eigener Commit. Auf dem Bau-PC läuft immer nur ein Bau gleichzeitig.
+
+| Wann | Aufträge |
+| --- | --- |
+| Sofort, wenn die Engine gebaut ist und der Schießraum kompiliert | 1, 2, 3, 5 und der Importtest 6a |
+| Nach der Freigabe des Schießgefühls durch den User | 4 und 6b, soweit sie Waffe und Gegnerverhalten festlegen |
+| Danach | 7, 8, 9 |
+
+3 braucht 2. In 3 bleiben Tempo, Schaden und Angriffszeiten des Läufers unverändert. Der Lasttest 5 läuft zuerst im Schießraum und wird in den echten Räumen wiederholt, sobald 2 und 3 fertig sind.
 
 ## Gilt für alle
 
@@ -59,12 +67,19 @@ Abgenommen ist ein Auftrag erst, wenn kompiliert, getestet und das Protokoll ohn
 - **Inhalt:** Eigenständigen Server bauen. Bots sind Spiele ohne Bild (`-nullrhi -nosound`) mit `outpost.Autopilot 1`. Stufen: 10, 50, 100, 150 Bots mit 200 und 300 wachen Gegnern, verteilt und auf einem Haufen. Je Lauf Schrittzeit (Mittel und 99 %), Daten je Spieler, Speicher und Abbrüche festhalten. Danach das Paket Mass Characters gegen die jetzige Lösung messen.
 - **Abnahme:** Tabelle mit Rohdaten in `_bmad-output/technik/lasttest.md`. Ziel: 100 Bots bei 20 Schritten pro Sekunde und höchstens 150 kbit/s je Spieler. Wird es verfehlt, steht dort, was bremst. Zahlen nicht schönen.
 
-## 6. Modelle statt Klötze
+## 6a. Importtest mit dem Läufer
+
+- **Ziel:** Wissen, ob die Modelle aus Blender in Unreal 5.9 stimmen. Noch kein Einbau ins Spiel.
+- **Dateien:** neu `game/tools/import.ps1` und `game/tools/import_models.py`, `game/Content/Enemies/Beetle/Runner/`, Quelle `art-source/export/beetle_runner/` (Branch `jam/modelle`, Stand `a55f869`), Hinweise in `_bmad-output/modelle/stand.md`
+- **Inhalt:** Modell, drei Detailstufen, elf Bewegungen, acht abgebrochene Teile und drei Bilder mit einem Befehl ohne Bildschirm importieren. `T_Beetle_N` als Normal-Bild, sein Grünkanal ist schon umgedreht. `T_Beetle_ORE` ohne sRGB. Die nötigen Import-Pakete der Engine nur für den Editor einschalten, damit sie nicht ins ZIP kommen.
+- **Abnahme:** Bericht mit Soll und Ist: 262 × 242 × 171 cm, Blick nach +X, Nullpunkt am Boden, Skalierung 1, 31 Knochen mit Wurzel `root`, 25.324 Dreiecke, alle elf Bewegungen mit 30 Bildern pro Sekunde, Drehpunkte der Teile am Gelenk. Beim Laufen mit 492 cm/s rutschen die Füße nicht. Ein zweiter Import ändert nichts. Gepackte Größe gemessen. Fehler gehen an den Modell-Thread und werden nicht in Unreal zurechtgebogen.
+
+## 6b. Modelle statt Klötze
 
 - **Ziel:** Läufer, Soldat und Sturmgewehr mit echten Modellen und Animationen.
-- **Dateien:** neu `game/Source/OutpostEditor/`, `game/tools/import.ps1`, `game/Content/Enemies/`, `OutpostShapes.*`
-- **Inhalt:** Import aus `art-source/export` mit einem Befehl, immer gleiches Ergebnis. Schwachstellen und abtrennbare Teile über Namen im Modell. Die Klötze bleiben als Ersatz, wenn ein Modell fehlt.
-- **Abnahme:** Import zweimal hintereinander ohne Unterschied. Treffer, abfallende Teile und Zucken wie bisher. 60 Bilder pro Sekunde in 1080p mit 40 Läufern. Größe im Budget.
+- **Dateien:** `game/tools/import*`, `game/Content/Enemies/`, `game/Content/Weapons/`, `OutpostEnemy.*`, `OutpostCharacter.*`
+- **Inhalt:** Import wie in 6a. Schwachstellen und abtrennbare Teile über Namen im Modell. Die Klötze bleiben als Ersatz, wenn ein Modell fehlt.
+- **Abnahme:** Treffer, abfallende Teile und Zucken wie bisher. 60 Bilder pro Sekunde in 1080p mit 40 Läufern. Größe im Budget.
 
 ## 7. Nest je Gruppe und Phasen
 
