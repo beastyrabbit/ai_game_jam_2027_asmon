@@ -8,7 +8,11 @@
 
 class AOutpostCharacter;
 class AOutpostPlayerState;
+class UCapsuleComponent;
 class UOutpostBossComponent;
+class UOutpostEnemyAnimInstance;
+class USkeletalMesh;
+class USkeletalMeshComponent;
 
 USTRUCT()
 struct FOutpostEnemyState
@@ -26,6 +30,8 @@ struct FOutpostEnemyState
 	UPROPERTY() bool bInvulnerable = false;
 	UPROPERTY() bool bAwake = false;
 	UPROPERTY() float Health = 0.f;
+	/** Replicated max-health override so clients (HUD boss bars, prediction) always match server scaling (Finding 8). */
+	UPROPERTY() float MaxHealthOverride = 0.f;
 	/** Optional replicated scale override for placeholder miniboss/boss enemies (<= 0 uses Def().Scale). */
 	UPROPERTY() float ScaleOverride = 0.f;
 	/** One bit per part that has been shot off. */
@@ -94,7 +100,7 @@ public:
 	FName GetQuestEnemyTag() const { return QuestEnemyTag; }
 	int32 GetSoulValue() const { return SoulValue > 0 ? SoulValue : (25 + static_cast<int32>(State.DefIndex) * 15); }
 	float GetHealth() const { return State.Health; }
-	float GetMaxHealth() const { return OverrideMaxHealth > 0.f ? OverrideMaxHealth : Def().Health; }
+	float GetMaxHealth() const { return State.MaxHealthOverride > 0.f ? State.MaxHealthOverride : (OverrideMaxHealth > 0.f ? OverrideMaxHealth : Def().Health); }
 	float GetHealthFraction() const { return GetMaxHealth() > 0.f ? FMath::Clamp(State.Health / GetMaxHealth(), 0.f, 1.f) : 0.f; }
 	float GetEffectiveScale() const { return State.ScaleOverride > 0.f ? State.ScaleOverride : Def().Scale; }
 	float GetEffectiveSpeed() const { return OverrideSpeed > 0.f ? OverrideSpeed : Def().Speed; }
@@ -119,10 +125,29 @@ public:
 	void BossFollowNavPathTo(const FVector& Goal, double Now);
 	void ApplyBossScaledMaxHealth(float NewMaxHealth, float NewCurrentHealth);
 	void ApplyBossEncounterReset(const FVector& ResetLocation);
+	/** Server: completes deferred Brood Mother death exactly upon ceiling-fall floor impact (Finding 7). */
+	void CompleteDeferredBossDeath();
+	/**
+	 * Server hit-zone plausibility check for Programmierung / OutpostCharacter::ServerShoot (Finding 5):
+	 * verifies ReportedPart is valid & still attached, ImpactPoint lies near that zone, and WorldStatic LOS is clear.
+	 */
+	bool ValidateReportedShotHit(const FVector& ShotOrigin, const FVector& ImpactPoint, int32 ReportedPart, float WeaponRangeCm, float LagSlackCm = 65.f) const;
+	/** Auftrag I6b: true when Player is standing, alive, not a Rescue Drone, not downed, and not dialog-protected. */
+	static bool IsTargetableCombatPlayer(const AOutpostCharacter* Player);
+	/** Auftrag I6b: true when Actor must be completely ignored by all enemies & bosses (e.g. Rescue Drone or non-combat actor). */
+	static bool IsActorIgnoredByEnemies(const AActor* Actor);
 	static constexpr int32 NumParts() { return PartCount; }
 	static constexpr int32 GetAccessoryPartIndex() { return AccessoryPart; }
 	uint32 GetLastTriggeredAttackId() const { return LastTriggeredAttackId; }
 	uint8 GetGeneration() const { return State.Generation; }
+	uint16 GetBrokenPartsMask() const { return State.BrokenParts; }
+	bool IsUsingRealModel() const { return bUsingRealModel; }
+	USkeletalMeshComponent* GetRealMesh() const { return RealMesh.Get(); }
+	UOutpostEnemyAnimInstance* GetEnemyAnimInstance() const;
+	UCapsuleComponent* GetBoneHitZone(int32 Part) const { return BoneHitZones.IsValidIndex(Part) ? BoneHitZones[Part].Get() : nullptr; }
+	bool IsRealPartBrokenOrHidden(int32 Part) const;
+	/** Test helper: enables bone hit-zone colliders without requiring imported .uasset files on disk. */
+	void ActivateBoneHitZonesForTest();
 	/** Immediate reaction on the shooter's screen. Returns true when the shot should count as a kill there. */
 	bool ShowHit(int32 Part, const FVector& Point, const FVector& Direction, float Damage);
 
@@ -139,7 +164,9 @@ public:
 	static constexpr int32 FirstLeg = 5;
 	static constexpr int32 AccessoryPart = 9;
 	static constexpr int32 GearPart = 10;
-	static constexpr int32 PartCount = 11;
+	static constexpr int32 RearLegLeftPart = 11;
+	static constexpr int32 RearLegRightPart = 12;
+	static constexpr int32 PartCount = 13;
 
 	/** Server: when the last bite was due, to check what clients report. */
 	double LastBiteTime = -100.0;
@@ -168,7 +195,15 @@ private:
 	void BuildParts();
 	void ResetParts();
 	void ConfigureVisualSilhouette();
+	void ConfigureRealModelOrFallback();
+	void SetPlaceholderVisualVisible(bool bVisible);
+	void BindBoneHitZones(bool bAttachToRealMesh);
+	void SyncBrokenPartsOnRealModel(uint16 NewlyBrokenMask, const FVector& Direction);
 	void ThrowPart(int32 Part, const FVector& Direction, float Speed);
+	void ThrowRealPart(int32 Part, const FVector& Direction, float Speed);
+	bool IsLegPart(int32 Part) const;
+	bool IsBreakablePart(int32 Part) const;
+	void InitPartHealthFromDef();
 	void SetClaimedTarget(AOutpostCharacter* NewTarget);
 	void ResetProgressTracker();
 	void Think(float DeltaSeconds);
@@ -213,6 +248,17 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<UOutpostBossComponent> Boss;
+
+	UPROPERTY()
+	TObjectPtr<USkeletalMeshComponent> RealMesh;
+
+	UPROPERTY()
+	TArray<TObjectPtr<UCapsuleComponent>> BoneHitZones;
+
+	bool bUsingRealModel = false;
+	bool bSyntheticBoneZonesActive = false;
+	FString LoadedRealMeshPath;
+	uint16 RealHiddenPartsMask = 0;
 
 	TArray<FPart> Parts;
 	float PartHealth[PartCount] = {};

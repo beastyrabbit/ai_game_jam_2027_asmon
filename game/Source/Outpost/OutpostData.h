@@ -84,6 +84,79 @@ struct FOutpostEnemyPartOverride
 	UPROPERTY() bool Visible = true;
 };
 
+/** Bone-attached hit zone and breakable limb mapping for real skeletal enemy models (Auftrag 6b / U5). */
+USTRUCT()
+struct FOutpostEnemyBoneHitZoneDef
+{
+	GENERATED_BODY()
+
+	UPROPERTY() int32 Part = 0;
+	UPROPERTY() FString BoneName;
+	UPROPERTY() float CapsuleRadius = 24.f;
+	UPROPERTY() float CapsuleHalfHeight = 36.f;
+	UPROPERTY() TArray<float> Offset;
+	UPROPERTY() TArray<float> Rotation;
+	UPROPERTY() bool Weakspot = false;
+	UPROPERTY() bool Breakable = false;
+	UPROPERTY() float PartHealth = 0.f;
+	UPROPERTY() FString DetachedMeshPath;
+	UPROPERTY() bool SlowsOnBreak = false;
+};
+
+/** One leg chain for nearby analytical 2-bone Foot IK on uneven terrain (U5). */
+USTRUCT()
+struct FOutpostEnemyFootIkLegDef
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FString HipBone;
+	UPROPERTY() FString KneeBone;
+	UPROPERTY() FString FootBone;
+	/** Part index of this leg (if broken, IK skips this leg cleanly). */
+	UPROPERTY() int32 BreakablePart = -1;
+	UPROPERTY() float FootSoleHeightCm = 14.f;
+	UPROPERTY() float GaitPhaseOffset = 0.f;
+};
+
+/** Data-driven real skeletal model, animations, bone hit zones and Foot IK config (falls back to placeholders if absent). */
+USTRUCT()
+struct FOutpostEnemyModelDef
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FString SkeletalMeshPath;
+	UPROPERTY() FString MaterialPath;
+	UPROPERTY() float MeshScale = 1.f;
+	UPROPERTY() float MeshOffsetZ = -60.f;
+	UPROPERTY() float MeshYawOffset = 0.f;
+	UPROPERTY() FString AnimIdle;
+	UPROPERTY() FString AnimWalk;
+	UPROPERTY() FString AnimRun;
+	UPROPERTY() FString AnimChargeWarn;
+	UPROPERTY() FString AnimChargeRun;
+	UPROPERTY() FString AnimAttackLunge;
+	UPROPERTY() FString AnimSpit;
+	UPROPERTY() FString AnimRamStuck;
+	UPROPERTY() FString AnimHitFront;
+	UPROPERTY() FString AnimHitLeft;
+	UPROPERTY() FString AnimHitRight;
+	UPROPERTY() FString AnimStagger;
+	UPROPERTY() FString AnimDeath;
+	UPROPERTY() FString AnimSnap;
+	UPROPERTY() FString AnimBlink;
+	UPROPERTY() float WalkRefSpeedCmS = 107.f;
+	UPROPERTY() float RunRefSpeedCmS = 492.f;
+	UPROPERTY() float ChargeRefSpeedCmS = 656.f;
+	UPROPERTY() FString JawBone;
+	UPROPERTY() TArray<FString> TuskBones;
+	UPROPERTY() TArray<FString> LidBones;
+	UPROPERTY() TArray<FString> AntennaBones;
+	UPROPERTY() float FootIkFadeStartCm = 1200.f;
+	UPROPERTY() float FootIkMaxDistCm = 1800.f;
+	UPROPERTY() TArray<FOutpostEnemyBoneHitZoneDef> HitZones;
+	UPROPERTY() TArray<FOutpostEnemyFootIkLegDef> FootIkLegs;
+};
+
 USTRUCT()
 struct FOutpostEnemyDef
 {
@@ -101,14 +174,16 @@ struct FOutpostEnemyDef
 	UPROPERTY() TArray<float> PlateColor;
 	UPROPERTY() TArray<float> FleshColor;
 	UPROPERTY() float CorpseSeconds = 6.f;
-	/** Behavior role: "melee", "spitter", "shepherd", "shooter", or "ranged". */
+	/** Behavior role: "melee", "spitter", "shepherd", "shooter", "ranged", "boss", or "boss_egg". */
 	UPROPERTY() FString Role = TEXT("melee");
-	/** Placeholder silhouette preset: "beetle", "spitter", "humanoid_staff", or "humanoid_rifle". */
+	/** Placeholder silhouette preset: "beetle", "spitter", "humanoid_staff", "humanoid_rifle", "porter", "broodmother". */
 	UPROPERTY() FString VisualStyle = TEXT("beetle");
 	/** Secondary RGB accent color for role silhouettes (acid sac, amber capsule, staff/rifle, custom parts). */
 	UPROPERTY() TArray<float> AccentColor;
 	/** Optional data-only part transforms/colors for defining new visual forms purely in enemies.json. */
 	UPROPERTY() TArray<FOutpostEnemyPartOverride> PartOverrides;
+	/** Optional real skeletal model + animations + bone hit zones + U5 Foot IK; absent assets fall back to placeholders. */
+	UPROPERTY() FOutpostEnemyModelDef Model;
 	/** Attack IDs referencing Content/Data/attacks.json. Empty uses classic melee bite. */
 	UPROPERTY() TArray<FString> Attacks;
 	/** Preferred combat standoff distance band in cm (0 = melee close-in). */

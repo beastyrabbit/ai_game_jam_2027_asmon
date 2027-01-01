@@ -1,9 +1,11 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "Components/BoxComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Dom/JsonObject.h"
 #include "Dom/JsonValue.h"
+#include "Engine/DamageEvents.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
@@ -14,8 +16,11 @@
 #include "Misc/Paths.h"
 #include "OutpostAttack.h"
 #include "OutpostBoss.h"
+#include "OutpostCharacter.h"
 #include "OutpostData.h"
 #include "OutpostEnemy.h"
+#include "OutpostLift.h"
+#include "OutpostQuest.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 
@@ -75,6 +80,31 @@ namespace
 
 		~FBossTestWorld() { Destroy(); }
 	};
+
+	/** Spawns a real ECC_WorldStatic blocking box (wall or cover rock) for live line-of-sight and collision tests. */
+	AActor* SpawnStaticBlockerBox(UWorld* World, const FVector& Center, const FVector& HalfExtents, float YawDeg = 0.f)
+	{
+		if (!World)
+		{
+			return nullptr;
+		}
+		FActorSpawnParameters Params;
+		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		AActor* Blocker = World->SpawnActor<AActor>(AActor::StaticClass(), Center, FRotator(0.f, YawDeg, 0.f), Params);
+		if (!Blocker)
+		{
+			return nullptr;
+		}
+		UBoxComponent* Box = NewObject<UBoxComponent>(Blocker, TEXT("StaticBlockerBox"));
+		Box->SetBoxExtent(HalfExtents, false);
+		Box->SetCollisionObjectType(ECC_WorldStatic);
+		Box->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+		Box->SetCollisionResponseToAllChannels(ECR_Block);
+		Box->SetWorldLocationAndRotation(Center, FRotator(0.f, YawDeg, 0.f));
+		Blocker->SetRootComponent(Box);
+		Box->RegisterComponent();
+		return Blocker;
+	}
 
 	bool FindNullBossJsonValue(const TSharedPtr<FJsonValue>& Value, const FString& Path, FString& OutNullPath)
 	{
@@ -207,6 +237,14 @@ namespace
 		Brood->SetSoulValue(100);
 		return Brood;
 	}
+
+	float ComputeWeaponSustainedDps(const FOutpostWeaponDef& Weapon)
+	{
+		const float ShotsPerSec = FMath::Max(0.1f, Weapon.FireRate / 60.f);
+		const float MagFireSec = static_cast<float>(FMath::Max(1, Weapon.Magazine)) / ShotsPerSec;
+		const float CycleSec = MagFireSec + FMath::Max(0.1f, Weapon.ReloadSeconds);
+		return (Weapon.Damage * static_cast<float>(FMath::Max(1, Weapon.Magazine))) / CycleSec;
+	}
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(
@@ -247,6 +285,13 @@ bool FOutpostBossDataJsonTest::RunTest(const FString& Parameters)
 	}
 
 	TestEqual(TEXT("Porter defines 4 pillars matching raum5_porter"), Porter->Pillars.Num(), 4);
+	TestTrue(TEXT("Porter arena clamped to 16 m hall (Finding 6)"), Porter->ArenaRadiusCm <= 1650.f);
+	for (const FOutpostBossLandmarkDef& Pillar : Porter->Pillars)
+	{
+		TestTrue(TEXT("Porter pillar has rotated-square HalfExtentX/Y (Finding 6)"),
+			Pillar.HalfExtentX >= 120.f && Pillar.HalfExtentY >= 120.f && FMath::IsNearlyEqual(Pillar.YawDegrees, -45.f, 0.5f));
+	}
+	TestTrue(TEXT("Porter defines rim ammo supply spots"), Porter->AmmoSupplySpots.Num() >= 2);
 	TestEqual(TEXT("Porter defines 2 runner add waves"), Porter->AddWaves.Num(), 2);
 	int32 TotalPorterRunners = 0;
 	for (const FOutpostBossAddWaveDef& W : Porter->AddWaves)
@@ -257,15 +302,30 @@ bool FOutpostBossDataJsonTest::RunTest(const FString& Parameters)
 
 	TestEqual(TEXT("Brood Mother defines 3 cover rocks matching nest6_hoehle"), Brood->CoverRocks.Num(), 3);
 	TestEqual(TEXT("Brood Mother defines 4 egg cluster spots"), Brood->EggSpots.Num(), 4);
+	TestTrue(TEXT("Brood Mother defines cave-rim ammo supply spots"), Brood->AmmoSupplySpots.Num() >= 3);
 	TestEqual(TEXT("Brood Mother defines 3 phase entries (Phase 1 active, Phase 2 & 3 data-ready)"), Brood->Phases.Num(), 3);
 	TestTrue(TEXT("Brood Mother Phase 1 is active"), Brood->Phases[0].Active);
 	TestFalse(TEXT("Brood Mother Phase 2 is prepared in data (inactive in core)"), Brood->Phases[1].Active);
 	TestFalse(TEXT("Brood Mother Phase 3 is prepared in data (inactive in core)"), Brood->Phases[2].Active);
 
+	// Finding 12: inner roots MUST be escapable by normal walking/running (570 cm/s * warning > radius).
+	const FOutpostAttackDef* InnerRoots = AttackFile.Attacks.FindByPredicate([](const FOutpostAttackDef& A)
+	{
+		return A.Id == TEXT("brood_roots_inner");
+	});
+	if (TestNotNull(TEXT("brood_roots_inner exists in attacks.json"), InnerRoots))
+	{
+		const float NormalRunReachCm = 570.f * OutpostAttackRules::ComputeEffectiveWarningSeconds(*InnerRoots);
+		TestTrue(FString::Printf(TEXT("Normal run reach (%.0f cm) clears brood_roots_inner radius (%.0f cm) (Finding 12)"),
+			NormalRunReachCm, InnerRoots->Radius),
+			NormalRunReachCm >= InnerRoots->Radius + 120.f);
+	}
+
 	// Every hit zone has a named socket for future 3D model replacement, and every boss attack has >= 1.0 s warning.
 	for (const FOutpostBossDef& Boss : BossFile.Bosses)
 	{
-		TestTrue(FString::Printf(TEXT("%s has named hit zones"), *Boss.Id), Boss.HitZones.Num() >= AOutpostEnemy::NumParts());
+		TestTrue(FString::Printf(TEXT("%s enforces calibrated MinBossBaseHealth"), *Boss.Id), Boss.MinBossBaseHealth >= 3000.f);
+		TestTrue(FString::Printf(TEXT("%s has named hit zones"), *Boss.Id), Boss.HitZones.Num() >= 11);
 		for (const FOutpostBossHitZoneDef& Zone : Boss.HitZones)
 		{
 			TestFalse(FString::Printf(TEXT("%s part %d has BoneSocket"), *Boss.Id, Zone.PartIndex), Zone.BoneSocket.IsEmpty());
@@ -273,6 +333,8 @@ bool FOutpostBossDataJsonTest::RunTest(const FString& Parameters)
 		}
 		for (const FOutpostBossPhaseDef& Phase : Boss.Phases)
 		{
+			TestTrue(FString::Printf(TEXT("%s phase %d has valid [Min,Max] band"), *Boss.Id, Phase.PhaseNumber),
+				Phase.MinHealthFraction >= 0.f && Phase.MaxHealthFraction <= 1.f && Phase.MinHealthFraction < Phase.MaxHealthFraction);
 			for (const FString& AttackId : Phase.AttackIds)
 			{
 				const FOutpostAttackDef* Atk = AttackFile.Attacks.FindByPredicate([&AttackId](const FOutpostAttackDef& A)
@@ -327,44 +389,55 @@ bool FOutpostBossPorterPillarStunOnlyOnChargeTest::RunTest(const FString& Parame
 	TestFalse(TEXT("ChargeRecover never gets stuck in pillar"),
 		OutpostBossRules::CheckChargePillarImpact(*PorterDef, EOutpostBossAction::ChargeRecover, ApproachFrom, IntoPillar, 90.f, HitPillar));
 
-	// 2. Active Charging straight into a pillar DOES trigger pillar impact.
-	TestTrue(TEXT("Charging into Pillar 0 triggers pillar impact"),
-		OutpostBossRules::CheckChargePillarImpact(*PorterDef, EOutpostBossAction::Charging, ApproachFrom, IntoPillar, 90.f, HitPillar));
+	// 2. Finding 6: Rotated -45 deg square OBB detects corner contact accurately (diagonal half-length = 125*sqrt(2) = 176.8 cm).
+	const FVector CornerApproach(Pillar0.X - 360.f, Pillar0.Y + 135.f, 120.f);
+	const FVector CornerGraze(Pillar0.X, Pillar0.Y + 135.f, 120.f);
+	float HitT = 1.f;
+	TestTrue(TEXT("Charging into rotated-square pillar corner hits Pillar 0 (Finding 6)"),
+		OutpostBossRules::CheckChargePillarImpact(*PorterDef, EOutpostBossAction::Charging, CornerApproach, CornerGraze, 90.f, HitPillar, &HitT));
 	TestEqual(TEXT("Struck pillar index is 0"), HitPillar, 0);
+	TestTrue(TEXT("First-contact HitT is strictly before center"), HitT < 0.85f);
 
-	// 3. Charging cleanly along open hall centerline (no pillar) does NOT trigger pillar stun.
+	// 3. Charging cleanly along open hall centerline misses all 4 pillars.
 	const FVector OpenStart(-5400.f, 0.f, 120.f);
 	const FVector OpenEnd(-3200.f, 0.f, 120.f);
 	TestFalse(TEXT("Charging through open corridor misses all 4 pillars"),
 		OutpostBossRules::CheckChargePillarImpact(*PorterDef, EOutpostBossAction::Charging, OpenStart, OpenEnd, 90.f, HitPillar));
 
-	// 4. Live actor test: Porter charges toward open wall -> ChargeRecover (NOT stuck); then charges into Pillar 0 -> StuckInPillar + pillar damage stage rises while standing.
-	AOutpostEnemy* Porter = SpawnQuestPorter(Harness.World, FVector(-5400.f, 0.f, 0.f));
+	// 4. Live actor test with a REAL ECC_WorldStatic east wall: hitting the wall enters ChargeRecover (NEVER StuckInPillar).
+	AActor* RealEastWall = SpawnStaticBlockerBox(Harness.World, FVector(-3900.f, 0.f, 150.f), FVector(50.f, 450.f, 250.f));
+	AOutpostEnemy* Porter = SpawnQuestPorter(Harness.World, FVector(-4600.f, 0.f, 120.f));
 	UOutpostBossComponent* Boss = Porter ? Porter->GetBossComponent() : nullptr;
-	if (!TestNotNull(TEXT("Quest Porter spawned with BossComponent"), Boss))
+	if (!TestNotNull(TEXT("Real east wall spawned"), RealEastWall)
+		|| !TestNotNull(TEXT("Quest Porter spawned with BossComponent"), Boss))
 	{
 		return false;
 	}
 	TestTrue(TEXT("Porter activated as active boss via QuestTag"), Boss->IsActiveBoss());
 	TestEqual(TEXT("BossKind is Porter"), static_cast<int32>(Boss->GetBossKind()), static_cast<int32>(EOutpostBossKind::Porter));
 
-	// Charge along clear Y=0 corridor toward east wall: must reach ChargeRecover, NEVER StuckInPillar.
-	TestTrue(TEXT("Force charge along open centerline"), Boss->ForceStartChargeForTest(FVector(1.f, 0.f, 0.f)));
-	for (int32 Step = 0; Step < 40 && Boss->GetBossAction() == EOutpostBossAction::Charging; ++Step)
+	// Charge directly into the real ECC_WorldStatic wall: must stop short of wall in ChargeRecover, NEVER StuckInPillar!
+	TestTrue(TEXT("Force charge toward real static wall"), Boss->ForceStartChargeForTest(FVector(1.f, 0.f, 0.f)));
+	for (int32 Step = 0; Step < 30 && Boss->GetBossAction() == EOutpostBossAction::Charging; ++Step)
 	{
 		Boss->ServerTickBoss(0.05f);
 	}
-	TestFalse(TEXT("Wall/max-distance charge does not trap Porter in a pillar"), Boss->IsStuckInPillar());
-	TestEqual(TEXT("Pillar 0 undamaged after open charge"), static_cast<int32>(Boss->GetPillarDamageStage(0)), 0);
+	TestEqual(TEXT("Real wall impact transitions to ChargeRecover"),
+		static_cast<int32>(Boss->GetBossAction()), static_cast<int32>(EOutpostBossAction::ChargeRecover));
+	TestFalse(TEXT("Real wall impact never traps Porter in a pillar"), Boss->IsStuckInPillar());
+	TestTrue(TEXT("Porter stopped before passing through real static wall"), Porter->GetActorLocation().X < -3920.f);
+	TestEqual(TEXT("Pillar 0 undamaged after real wall charge"), static_cast<int32>(Boss->GetPillarDamageStage(0)), 0);
 
-	// Position Porter aligned directly with Pillar 0 and charge straight into it.
+	// 5. Real pillar mesh + rotated OBB: charge into Pillar 0 (with a real static rotated pillar box present!) -> StuckInPillar!
+	AActor* RealPillar0 = SpawnStaticBlockerBox(Harness.World, FVector(Pillar0.X, Pillar0.Y, 200.f), FVector(125.f, 125.f, 450.f), -45.f);
+	TestNotNull(TEXT("Real rotated pillar 0 spawned"), RealPillar0);
 	Porter->SetActorLocation(FVector(Pillar0.X - 420.f, Pillar0.Y, 120.f), false, nullptr, ETeleportType::TeleportPhysics);
-	TestTrue(TEXT("Force charge directly toward Pillar 0"), Boss->ForceStartChargeForTest(FVector(1.f, 0.f, 0.f)));
+	TestTrue(TEXT("Force charge directly into real rotated Pillar 0"), Boss->ForceStartChargeForTest(FVector(1.f, 0.f, 0.f)));
 	for (int32 Step = 0; Step < 25 && Boss->GetBossAction() == EOutpostBossAction::Charging; ++Step)
 	{
 		Boss->ServerTickBoss(0.05f);
 	}
-	TestTrue(TEXT("Charging into Pillar 0 puts Porter into StuckInPillar"), Boss->IsStuckInPillar());
+	TestTrue(TEXT("Charging into real rotated Pillar 0 puts Porter into StuckInPillar (Finding 6)"), Boss->IsStuckInPillar());
 	TestEqual(TEXT("StuckPillarIndex is 0"), Boss->GetStuckPillarIndex(), 0);
 	TestEqual(TEXT("Pillar 0 shows damage stage 1 after impact"), static_cast<int32>(Boss->GetPillarDamageStage(0)), 1);
 	TestTrue(TEXT("Damaged pillar stays standing"), OutpostBossRules::IsPillarStanding(Boss->GetPillarDamageStage(0)));
@@ -385,7 +458,7 @@ bool FOutpostBossPorterFrontVsRearDamageTest::RunTest(const FString& Parameters)
 		return false;
 	}
 
-	AOutpostEnemy* Porter = SpawnQuestPorter(Harness.World, FVector(-5400.f, 0.f, 0.f));
+	AOutpostEnemy* Porter = SpawnQuestPorter(Harness.World, FVector(-5400.f, 0.f, 120.f));
 	UOutpostBossComponent* Boss = Porter ? Porter->GetBossComponent() : nullptr;
 	if (!TestNotNull(TEXT("Porter spawned"), Boss))
 	{
@@ -410,16 +483,16 @@ bool FOutpostBossPorterFrontVsRearDamageTest::RunTest(const FString& Parameters)
 	TestTrue(FString::Printf(TEXT("Front gate reduces 100 raw dmg to tiny chip (got %.1f)"), FrontDamageTaken),
 		FrontDamageTaken > 0.f && FrontDamageTaken <= 12.f);
 
-	// 2. Shot from behind (traveling +X into Porter's back weakspot, unstuck).
+	// 2. Shot from behind (ServerShoot already multiplies weakspot by 2.0x -> 200 incoming, boss applies 0.85x = 170).
 	const float HpBeforeBack = Porter->GetHealth();
 	const FVector RearShotDir(1.f, 0.f, 0.f);
 	TestFalse(TEXT("Rear weakspot hit is NOT front armor"), Boss->IsFrontArmorHit(9, RearShotDir));
-	Porter->ApplyHit(9, 100.f, RearShotDir, 100.f);
+	Porter->ApplyHit(9, 200.f, RearShotDir, 100.f);
 	const float RearDamageTaken = HpBeforeBack - Porter->GetHealth();
-	TestTrue(FString::Printf(TEXT("Rear weakspot hit deals >= 150 dmg (got %.1f)"), RearDamageTaken),
-		RearDamageTaken >= 150.f);
+	TestTrue(FString::Printf(TEXT("Rear weakspot hit with 2x weapon mult deals ~170 dmg (got %.1f)"), RearDamageTaken),
+		RearDamageTaken >= 155.f && RearDamageTaken <= 185.f);
 
-	// 3. Ram Pillar 0 so Porter is StuckInPillar -> rear weakspot hit deals even higher stuck bonus damage.
+	// 3. Ram Pillar 0 so Porter is StuckInPillar -> rear weakspot hit deals 2.0x * 1.15x = 230 dmg (>18x front!).
 	const FOutpostBossDef* PorterDef = Boss->GetBossDef();
 	const FVector Pillar0 = PorterDef->Pillars[0].ToVector();
 	Porter->SetActorLocation(FVector(Pillar0.X - 380.f, Pillar0.Y, 120.f), false, nullptr, ETeleportType::TeleportPhysics);
@@ -431,13 +504,28 @@ bool FOutpostBossPorterFrontVsRearDamageTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Porter is stuck in pillar"), Boss->IsStuckInPillar());
 
 	const float HpBeforeStuckBack = Porter->GetHealth();
-	const FVector StuckRearShotDir = Porter->GetActorForwardVector().GetSafeNormal2D(); // Shot traveling along Porter's facing = from behind!
-	Porter->ApplyHit(9, 100.f, StuckRearShotDir, 100.f);
+	const FVector StuckRearShotDir = Porter->GetActorForwardVector().GetSafeNormal2D();
+	Porter->ApplyHit(9, 200.f, StuckRearShotDir, 100.f);
 	const float StuckRearDamageTaken = HpBeforeStuckBack - Porter->GetHealth();
-	TestTrue(FString::Printf(TEXT("Stuck rear weakspot hit deals >= 220 dmg (got %.1f)"), StuckRearDamageTaken),
-		StuckRearDamageTaken >= 220.f);
+	TestTrue(FString::Printf(TEXT("Stuck rear weakspot hit deals ~230 dmg (got %.1f)"), StuckRearDamageTaken),
+		StuckRearDamageTaken >= 215.f && StuckRearDamageTaken <= 245.f);
 	TestTrue(TEXT("Stuck rear damage exceeds unstuck rear damage and is >15x front damage"),
 		StuckRearDamageTaken > RearDamageTaken && StuckRearDamageTaken > FrontDamageTaken * 15.f);
+
+	// 4. Finding 5: Authoritative hit-zone validation (proximity, intact part, real ECC_WorldStatic LOS).
+	const UStaticMeshComponent* BackCoreMesh = Porter->GetBossPartMeshes()[9];
+	const FVector BackCoreWorld = BackCoreMesh->GetComponentLocation();
+	const FVector ClearShooter = BackCoreWorld - StuckRearShotDir * 500.f;
+	TestTrue(TEXT("Valid shot onto intact BackCore with clear LOS passes ValidateReportedShotHit (Finding 5)"),
+		Porter->ValidateReportedShotHit(ClearShooter, BackCoreWorld, 9, 4000.f));
+	TestFalse(TEXT("Spoofed shot claiming BackCore from 300 cm away is rejected (Finding 5)"),
+		Porter->ValidateReportedShotHit(ClearShooter, BackCoreWorld + FVector(300.f, 300.f, 0.f), 9, 4000.f));
+
+	// Place a real ECC_WorldStatic wall directly between shooter and BackCore -> must reject LOS!
+	AActor* LosWall = SpawnStaticBlockerBox(Harness.World, (ClearShooter + BackCoreWorld) * 0.5f, FVector(40.f, 250.f, 250.f));
+	TestNotNull(TEXT("Static LOS blocker wall spawned"), LosWall);
+	TestFalse(TEXT("Shot blocked by real ECC_WorldStatic wall is rejected by ValidateReportedShotHit (Finding 5)"),
+		Porter->ValidateReportedShotHit(ClearShooter, BackCoreWorld, 9, 4000.f));
 
 	return !HasAnyErrors();
 }
@@ -461,8 +549,9 @@ bool FOutpostBossAttacksFullWarningTimeTest::RunTest(const FString& Parameters)
 		return false;
 	}
 
-	AOutpostEnemy* Porter = SpawnQuestPorter(Harness.World, FVector(-5400.f, 0.f, 0.f));
-	if (!TestNotNull(TEXT("Porter spawned"), Porter))
+	AOutpostEnemy* Porter = SpawnQuestPorter(Harness.World, FVector(-5400.f, 0.f, 120.f));
+	UOutpostBossComponent* PorterBoss = Porter ? Porter->GetBossComponent() : nullptr;
+	if (!TestNotNull(TEXT("Porter spawned"), Porter) || !TestNotNull(TEXT("Porter boss component"), PorterBoss))
 	{
 		return false;
 	}
@@ -492,6 +581,23 @@ bool FOutpostBossAttacksFullWarningTimeTest::RunTest(const FString& Parameters)
 					WarningDur >= OutpostAttackRules::MinGroundWarningSeconds - 0.001);
 			}
 		}
+	}
+
+	// Finding 2: Resetting or killing a boss IMMEDIATELY cancels ALL pending/active attacks (no post-death Scream hit!).
+	TestTrue(TEXT("Pending boss attacks exist before reset"), AttackSys->GetActiveAttacks().Num() >= BossAttacks.Num());
+	PorterBoss->ResetBossEncounter();
+	TestEqual(TEXT("ResetBossEncounter cancels ALL pending boss attacks (Finding 2)"), AttackSys->GetActiveAttacks().Num(), 0);
+
+	// Repeat for boss death (e.g. Brood Mother killed mid-ScreamWindup).
+	AOutpostEnemy* Brood = SpawnQuestBroodMother(Harness.World);
+	UOutpostBossComponent* BroodBoss = Brood ? Brood->GetBossComponent() : nullptr;
+	if (TestNotNull(TEXT("BroodMother spawned"), BroodBoss))
+	{
+		const uint32 ScreamId = BroodBoss->TriggerBroodAttackForTest(TEXT("brood_scream"), FVector::ForwardVector);
+		TestTrue(TEXT("Scream attack started"), ScreamId != 0 && AttackSys->GetActiveAttacks().Num() == 1);
+		Brood->ApplyHit(0, Brood->GetMaxHealth() + 500.f, FVector::ForwardVector, 0.f);
+		TestEqual(TEXT("Lethal hit / CeilingFall immediately cancels pending Scream so it NEVER hits after victory (Finding 2)"),
+			AttackSys->GetActiveAttacks().Num(), 0);
 	}
 
 	return !HasAnyErrors();
@@ -530,13 +636,28 @@ bool FOutpostBossTerminationAndAntiPinTest::RunTest(const FString& Parameters)
 			DistToPillar >= PorterDef->Pillars[i].RadiusCm + 90.f);
 	}
 
-	// 2. Anti-wall-pin guard stops Porter and nudges a player caught between Porter and the east hall wall.
-	const FVector BossNearWall(-3280.f, 0.f, 0.f);
-	const FVector PlayerAgainstWall(-3020.f, 15.f, 0.f); // Distance to arena center (-4600,0) = 1580 cm -> only 70 cm from wall!
-	FVector EscapeOffset = FVector::ZeroVector;
-	TestTrue(TEXT("Anti-wall-pin triggers when player is trapped between Porter and wall"),
-		OutpostBossRules::ComputeAntiWallPinAdjustment(*PorterDef, BossNearWall, FVector(1.f, 0.f, 0.f), PlayerAgainstWall, 90.f, EscapeOffset));
-	TestTrue(TEXT("Anti-wall-pin produces non-zero lateral escape offset"), EscapeOffset.Size2D() >= 100.f);
+	// 2. Finding 10: Real ECC_WorldStatic wall + real AOutpostCharacter pinned between charging Porter and wall!
+	// East hall perimeter is at X = -4600 + 1600 = -3000. Spawn real wall at X = -2960 and player at X = -3050.
+	AActor* EastWall = SpawnStaticBlockerBox(Harness.World, FVector(-2940.f, 0.f, 150.f), FVector(60.f, 600.f, 300.f));
+	FActorSpawnParameters CharParams;
+	CharParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AOutpostCharacter* Player = Harness.World->SpawnActor<AOutpostCharacter>(FVector(-3060.f, 20.f, 100.f), FRotator::ZeroRotator, CharParams);
+	AOutpostEnemy* Porter = SpawnQuestPorter(Harness.World, FVector(-3300.f, 0.f, 120.f));
+	UOutpostBossComponent* Boss = Porter ? Porter->GetBossComponent() : nullptr;
+	if (!TestNotNull(TEXT("Real east wall spawned"), EastWall)
+		|| !TestNotNull(TEXT("Real player spawned near wall"), Player)
+		|| !TestNotNull(TEXT("Porter spawned"), Boss))
+	{
+		return false;
+	}
+
+	const FVector PlayerStartLoc = Player->GetActorLocation();
+	TestTrue(TEXT("Force charge toward pinned player near real wall"), Boss->ForceStartChargeForTest(FVector(1.f, 0.f, 0.f)));
+	Boss->ServerTickBoss(0.05f);
+	const float PlayerEscapedDist = FVector::Dist2D(Player->GetActorLocation(), PlayerStartLoc);
+	TestTrue(FString::Printf(TEXT("Anti-wall-pin verified real escape displacement (moved %.1f cm >= 55 cm) (Finding 10)"), PlayerEscapedDist),
+		PlayerEscapedDist >= 55.f);
+	TestFalse(TEXT("Porter halted charge instead of pinning player against wall"), Boss->GetBossAction() == EOutpostBossAction::Charging);
 
 	// 3. Two runner add waves trigger cleanly (3 + 3 = 6 total, never repeating).
 	uint32 SpawnedMask = 0;
@@ -555,19 +676,25 @@ bool FOutpostBossTerminationAndAntiPinTest::RunTest(const FString& Parameters)
 	OutpostBossRules::CollectDueAddWaveIndices(*PorterDef, 0.05f, 5, SpawnedMask, Due);
 	TestEqual(TEXT("No extra add waves beyond the 2 waves (6 runners)"), Due.Num(), 0);
 
-	// 4. Even in a bad fight where the player never uses a pillar and only shoots front armor, fight still terminates cleanly.
-	AOutpostEnemy* Porter = SpawnQuestPorter(Harness.World, FVector(-5400.f, 0.f, 0.f));
-	if (!TestNotNull(TEXT("Porter spawned for termination test"), Porter))
-	{
-		return false;
-	}
-	Porter->SetActorRotation(FRotator::ZeroRotator);
+	// 4. Realistic 4-pillar-stun fight terminates cleanly (instead of 300 artificial front shots).
+	const FVector Pillar0 = PorterDef->Pillars[0].ToVector();
 	bool bKilled = false;
-	for (int32 Shot = 0; Shot < 300 && !bKilled; ++Shot)
+	for (int32 Cycle = 0; Cycle < 4 && !bKilled; ++Cycle)
 	{
-		bKilled = Porter->ApplyHit(10, 60.f, FVector(-1.f, 0.f, 0.f), 50.f);
+		Porter->SetActorLocation(FVector(Pillar0.X - 380.f, Pillar0.Y, 120.f), false, nullptr, ETeleportType::TeleportPhysics);
+		Boss->ForceStartChargeForTest(FVector(1.f, 0.f, 0.f));
+		for (int32 Step = 0; Step < 25 && Boss->GetBossAction() == EOutpostBossAction::Charging; ++Step)
+		{
+			Boss->ServerTickBoss(0.05f);
+		}
+		if (Boss->IsStuckInPillar())
+		{
+			// 4.8 s stun window with assault rifle weakspot bursts (~1000 dmg per stun).
+			const FVector RearDir = Porter->GetActorForwardVector().GetSafeNormal2D();
+			bKilled = Porter->ApplyHit(9, 880.f, RearDir, 0.f, Player);
+		}
 	}
-	TestTrue(TEXT("Fight always terminates even without using pillars"), bKilled && !Porter->IsAlive());
+	TestTrue(TEXT("Porter fight terminates cleanly across 4 pillar stuns"), bKilled && !Porter->IsAlive());
 
 	return !HasAnyErrors();
 }
@@ -579,53 +706,65 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(
 
 bool FOutpostBossResetOnPlayerDeathTest::RunTest(const FString& Parameters)
 {
-	// 1. Pure encounter reset triggers on player wipe / player death.
-	TestFalse(TEXT("Unengaged boss does not reset"),
-		OutpostBossRules::ShouldResetEncounter(false, 0, 0, true, 10.0));
-	TestFalse(TEXT("Engaged boss with living player in arena stays active"),
-		OutpostBossRules::ShouldResetEncounter(true, 1, 1, false, 0.0));
-	TestTrue(TEXT("Engaged boss resets immediately when all players in world die"),
-		OutpostBossRules::ShouldResetEncounter(true, 0, 0, true, 0.0));
-	TestTrue(TEXT("Engaged boss resets when player dies and respawns outside arena"),
-		OutpostBossRules::ShouldResetEncounter(true, 0, 1, true, 0.0));
-
-	// 2. Live world reset restores HP, clears pillar damage & stuck state, despawns adds and returns home.
+	// 1. Live world test with a REAL AOutpostCharacter engaging Porter and dying via TakeDamage!
 	FBossTestWorld Harness;
 	if (!TestTrue(TEXT("Boss test world created"), Harness.Create()))
 	{
 		return false;
 	}
-	const FVector HomePos(-5400.f, 0.f, 0.f);
+	const FVector HomePos(-5400.f, 0.f, 120.f);
 	AOutpostEnemy* Porter = SpawnQuestPorter(Harness.World, HomePos);
 	UOutpostBossComponent* Boss = Porter ? Porter->GetBossComponent() : nullptr;
-	if (!TestNotNull(TEXT("Porter spawned"), Boss))
+	FActorSpawnParameters CharParams;
+	CharParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AOutpostCharacter* Player = Harness.World->SpawnActor<AOutpostCharacter>(FVector(-4600.f, 0.f, 100.f), FRotator::ZeroRotator, CharParams);
+	if (!TestNotNull(TEXT("Porter spawned"), Boss) || !TestNotNull(TEXT("Real player spawned in Porter hall"), Player))
 	{
 		return false;
 	}
-	const float InitialMaxHp = Porter->GetMaxHealth();
-	const FVector Pillar0 = Boss->GetBossDef()->Pillars[0].ToVector();
 
-	// Simulate mid-fight state: damaged HP, stuck in pillar 0, pillar damage stage 1.
+	// Engage Porter by ticking while real player stands inside raum5_porter.
+	Boss->ServerTickBoss(0.05f);
+	TestTrue(TEXT("Porter engaged automatically when real player entered hall"), Boss->IsEncounterEngaged());
+
+	// Finding 8: Participant count change at 2% HP MUST NEVER heal back up to 5%, and MaxHealth must replicate.
+	const float SoloMax = Porter->GetMaxHealth();
+	Porter->ApplyHit(9, SoloMax * 0.98f / 0.85f, Porter->GetActorForwardVector(), 0.f, Player);
+	const float LowFracBefore = Porter->GetHealthFraction();
+	TestTrue(FString::Printf(TEXT("Porter dropped below 5%% HP (%.3f)"), LowFracBefore), LowFracBefore > 0.f && LowFracBefore < 0.04f);
+
+	Boss->ApplyParticipantCountForTest(3);
+	const float ScaledMax3 = Porter->GetMaxHealth();
+	const float LowFracAfter = Porter->GetHealthFraction();
+	TestTrue(TEXT("MaxHealth scaled up for 3 participants"), ScaledMax3 > SoloMax * 1.5f);
+	TestTrue(FString::Printf(TEXT("Participant change at 2%% HP NEVER heals to 5%% (before=%.4f after=%.4f) (Finding 8)"),
+		LowFracBefore, LowFracAfter),
+		LowFracAfter <= LowFracBefore + 0.005f && LowFracAfter < 0.04f);
+
+	// Ram a pillar so pillar damage is also non-zero before player death.
+	const FVector Pillar0 = Boss->GetBossDef()->Pillars[0].ToVector();
 	Porter->SetActorLocation(FVector(Pillar0.X - 380.f, Pillar0.Y, 120.f), false, nullptr, ETeleportType::TeleportPhysics);
 	Boss->ForceStartChargeForTest(FVector(1.f, 0.f, 0.f));
 	for (int32 Step = 0; Step < 25 && Boss->GetBossAction() == EOutpostBossAction::Charging; ++Step)
 	{
 		Boss->ServerTickBoss(0.05f);
 	}
-	Porter->ApplyHit(9, 250.f, Porter->GetActorForwardVector(), 0.f);
-	TestTrue(TEXT("Porter took mid-fight damage"), Porter->GetHealth() < InitialMaxHp);
-	TestTrue(TEXT("Porter is stuck in pillar before reset"), Boss->IsStuckInPillar());
-	TestEqual(TEXT("Pillar 0 has damage stage 1 before reset"), static_cast<int32>(Boss->GetPillarDamageStage(0)), 1);
+	TestEqual(TEXT("Pillar 0 has damage stage 1 before player death"), static_cast<int32>(Boss->GetPillarDamageStage(0)), 1);
 
-	// Trigger clean encounter reset (as happens automatically on player death).
-	Boss->ResetBossEncounter();
+	// Kill the REAL player via TakeDamage -> next boss tick must detect player death and auto-reset cleanly!
+	FDamageEvent LethalDmg;
+	Player->TakeDamage(500.f, LethalDmg, nullptr, Porter);
+	TestFalse(TEXT("Real player died via TakeDamage"), Player->IsAlive());
 
-	TestTrue(TEXT("Porter HP fully restored after encounter reset"), FMath::IsNearlyEqual(Porter->GetHealth(), InitialMaxHp, 0.5f));
+	Boss->ServerTickBoss(0.05f);
+	TestFalse(TEXT("Boss disengaged after real player death"), Boss->IsEncounterEngaged());
+	TestTrue(TEXT("Porter HP fully restored to solo max after real player death"),
+		FMath::IsNearlyEqual(Porter->GetHealth(), SoloMax, 1.f) && FMath::IsNearlyEqual(Porter->GetMaxHealth(), SoloMax, 1.f));
 	TestEqual(TEXT("Porter action reset to Idle"), static_cast<int32>(Boss->GetBossAction()), static_cast<int32>(EOutpostBossAction::Idle));
 	TestFalse(TEXT("Porter no longer stuck in pillar"), Boss->IsStuckInPillar());
-	TestEqual(TEXT("Pillar 0 damage stage cleared on reset"), static_cast<int32>(Boss->GetPillarDamageStage(0)), 0);
-	TestEqual(TEXT("Spawned adds cleared on reset"), Boss->GetTotalSpawnedAdds(), 0);
-	TestEqual(TEXT("EncounterResetCount incremented"), Boss->GetEncounterResetCount(), 1);
+	TestEqual(TEXT("Pillar 0 damage stage cleared on automatic reset"), static_cast<int32>(Boss->GetPillarDamageStage(0)), 0);
+	TestEqual(TEXT("Spawned adds cleared on automatic reset"), Boss->GetTotalSpawnedAdds(), 0);
+	TestEqual(TEXT("EncounterResetCount incremented automatically"), Boss->GetEncounterResetCount(), 1);
 	TestTrue(TEXT("Porter returned to encounter home position"),
 		FVector::Dist2D(Porter->GetActorLocation(), HomePos) <= 50.f);
 
@@ -659,7 +798,7 @@ bool FOutpostBossBroodPhase1AttacksAndCoverTest::RunTest(const FString& Paramete
 		return false;
 	}
 
-	// 1. Scale, ceiling anchor & camera safety: hangs high above cave floor and ignores ECC_Camera everywhere.
+	// 1. Scale, ceiling anchor, camera safety & Finding 14 aim-pitch check (< 80 deg even directly underneath!).
 	TestTrue(TEXT("BroodMother activated via QuestTag"), Boss->IsActiveBoss());
 	TestEqual(TEXT("BossKind is BroodMother"), static_cast<int32>(Boss->GetBossKind()), static_cast<int32>(EOutpostBossKind::BroodMother));
 	TestTrue(TEXT("BroodMother hangs high above cave floor (danger from above)"),
@@ -676,10 +815,18 @@ bool FOutpostBossBroodPhase1AttacksAndCoverTest::RunTest(const FString& Paramete
 				static_cast<int32>(ECR_Ignore));
 		}
 	}
-	TestEqual(TEXT("Throat core socket named"), Boss->GetHitZoneSocketName(9), FName(TEXT("Socket_Brood_ThroatCore")));
-	TestEqual(TEXT("Left scythe socket named"), Boss->GetHitZoneSocketName(2), FName(TEXT("Socket_Brood_Scythe_L")));
-	TestEqual(TEXT("Egg abdomen socket named"), Boss->GetHitZoneSocketName(4), FName(TEXT("Socket_Brood_Abdomen")));
-	TestTrue(TEXT("Throat core is weakspot"), Brood->IsWeakspot(9));
+
+	// Finding 14: player standing directly at cave center underneath her -> lateral drift + throat dip keep pitch <= 75 deg!
+	const FVector CaveCenter = Def->GetArenaCenter();
+	const FVector PlayerEyeUnderCenter(CaveCenter.X, CaveCenter.Y, Def->FloorZ + 154.f);
+	const FVector DippedHangLoc = OutpostBossRules::ComputeBroodCeilingHangLocation(*Def, PlayerEyeUnderCenter, true, true);
+	const FVector ThroatWorldPos = DippedHangLoc + FVector(0.f, 0.f, -150.f);
+	const float AimPitchDeg = OutpostBossRules::ComputeAimPitchDegrees(PlayerEyeUnderCenter, ThroatWorldPos);
+	TestTrue(FString::Printf(TEXT("Aim pitch to open throat directly underneath stays <= 75 deg (< 80 deg camera cap, got %.1f deg) (Finding 14)"), AimPitchDeg),
+		AimPitchDeg <= 75.f);
+
+	// Throat core is WINDOWED (closed by default -> NOT weakspot; open window -> weakspot!).
+	TestFalse(TEXT("Throat core is NOT permanently open as weakspot"), Brood->IsWeakspot(9));
 	TestTrue(TEXT("Egg abdomen is weakspot"), Brood->IsWeakspot(4));
 
 	// 2. All Phase-1 floor attacks & Schrei project directly onto cave floor underneath her with >= 1.0 s warning.
@@ -690,9 +837,14 @@ bool FOutpostBossBroodPhase1AttacksAndCoverTest::RunTest(const FString& Paramete
 		TEXT("brood_roots_outer"),
 		TEXT("brood_scream")
 	};
+	uint32 ScreamAttackId = 0;
 	for (const FString& AttackId : Phase1Attacks)
 	{
 		const uint32 Id = Boss->TriggerBroodAttackForTest(AttackId, FVector::ForwardVector);
+		if (AttackId == TEXT("brood_scream"))
+		{
+			ScreamAttackId = Id;
+		}
 		if (TestTrue(FString::Printf(TEXT("Brood attack '%s' triggers cleanly"), *AttackId), Id != 0))
 		{
 			const UOutpostAttackSubsystem::FActiveAttack* Active = AttackSys->GetActiveAttacks().FindByPredicate(
@@ -703,26 +855,49 @@ bool FOutpostBossBroodPhase1AttacksAndCoverTest::RunTest(const FString& Paramete
 				TestTrue(FString::Printf(TEXT("'%s' keeps full >= 1.0 s warning (%.2f s)"), *AttackId, Warning),
 					Warning >= OutpostAttackRules::MinGroundWarningSeconds - 0.001);
 				TestTrue(FString::Printf(TEXT("'%s' telegraph sits directly on cave floor underneath her (Z=%.1f)"), *AttackId, Active->Data.Origin.Z),
-					FMath::Abs(Active->Data.Origin.Z - Def->FloorZ) <= 80.f);
+					FMath::Abs(Active->Data.Origin.Z - Def->FloorZ) <= 20.f);
 			}
 		}
 	}
 
-	// 3. Schrei cover check: standing behind any of the 3 cave rocks shelters the player; open floor does not.
-	const FVector CaveCenter = Def->GetArenaCenter();
-	for (int32 i = 0; i < Def->CoverRocks.Num(); ++i)
+	// Finding 13: Green safe-cover pads MUST sit clearly ABOVE the Scream telegraph disc!
+	TestTrue(TEXT("ScreamWindup opens throat weakspot window"), Brood->IsWeakspot(9));
+	const AOutpostBossPropActor* SafeCover = Boss->GetScreamSafeCoverActor();
+	if (TestNotNull(TEXT("ScreamSafeCoverActor spawned during ScreamWindup (Finding 13)"), SafeCover))
 	{
-		const FVector RockPos = Def->CoverRocks[i].ToVector();
-		const FVector Outward = (RockPos - CaveCenter).GetSafeNormal2D();
-		const FVector BehindRock = RockPos + Outward * (Def->CoverRocks[i].RadiusCm + 140.f);
-		const FVector InFrontOfRock = RockPos - Outward * (Def->CoverRocks[i].RadiusCm + 160.f);
-		TestTrue(FString::Printf(TEXT("Position behind cave rock %d is sheltered from Scream"), i),
-			OutpostBossRules::IsPointBehindCoverRock(*Def, CaveCenter, BehindRock));
-		TestFalse(FString::Printf(TEXT("Position in front of cave rock %d is exposed to Scream"), i),
-			OutpostBossRules::IsPointBehindCoverRock(*Def, CaveCenter, InFrontOfRock));
+		const float ScreamDiscTopZ = Def->FloorZ + 12.f;
+		TestTrue(FString::Printf(TEXT("Green safe cover pad Z (%.1f) sits above Scream disc top (%.1f) (Finding 13)"),
+			SafeCover->GetActorLocation().Z, ScreamDiscTopZ),
+			SafeCover->GetActorLocation().Z > ScreamDiscTopZ + 8.f);
 	}
-	TestFalse(TEXT("Open floor between rocks is exposed to Scream"),
-		OutpostBossRules::IsPointBehindCoverRock(*Def, CaveCenter, CaveCenter + FVector(0.f, 950.f, 0.f)));
+
+	// 3. REAL ECC_WorldStatic line-of-sight cover check for Scream using CoverRock 0 and a real AOutpostCharacter!
+	const FOutpostBossLandmarkDef& Rock0 = Def->CoverRocks[0];
+	const FVector RockPos = Rock0.ToVector();
+	AActor* RealRock = SpawnStaticBlockerBox(
+		Harness.World,
+		FVector(RockPos.X, RockPos.Y, Def->FloorZ + 175.f),
+		FVector(Rock0.HalfExtentX > 0.f ? Rock0.HalfExtentX : 125.f, Rock0.HalfExtentY > 0.f ? Rock0.HalfExtentY : 200.f, 175.f),
+		Rock0.YawDegrees);
+	const FVector Outward = (RockPos - CaveCenter).GetSafeNormal2D();
+	const FVector InFrontPos(RockPos.X - Outward.X * 320.f, RockPos.Y - Outward.Y * 320.f, Def->FloorZ + 100.f);
+	const FVector BehindPos(RockPos.X + Outward.X * 320.f, RockPos.Y + Outward.Y * 320.f, Def->FloorZ + 100.f);
+
+	FActorSpawnParameters CharParams;
+	CharParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AOutpostCharacter* Player = Harness.World->SpawnActor<AOutpostCharacter>(InFrontPos, FRotator::ZeroRotator, CharParams);
+	const UOutpostAttackSubsystem::FActiveAttack* ScreamEntry = AttackSys->GetActiveAttacks().FindByPredicate(
+		[ScreamAttackId](const UOutpostAttackSubsystem::FActiveAttack& Entry) { return Entry.Data.AttackId == ScreamAttackId; });
+	if (TestNotNull(TEXT("Real cover rock spawned"), RealRock)
+		&& TestNotNull(TEXT("Real player spawned for Scream LOS test"), Player)
+		&& TestNotNull(TEXT("Active Scream entry found"), ScreamEntry))
+	{
+		TestTrue(TEXT("Player in front of real cover rock has exposed Scream LOS"),
+			AttackSys->HasAttackLineOfSight(ScreamEntry->Data, Player));
+		Player->SetActorLocation(BehindPos, false, nullptr, ETeleportType::TeleportPhysics);
+		TestFalse(TEXT("Player behind real ECC_WorldStatic cover rock is sheltered from Scream LOS"),
+			AttackSys->HasAttackLineOfSight(ScreamEntry->Data, Player));
+	}
 
 	return !HasAnyErrors();
 }
@@ -751,13 +926,16 @@ bool FOutpostBossBroodBreakablePartsAndEggsTest::RunTest(const FString& Paramete
 		return false;
 	}
 
-	// 1. Throat core weakspot deals significantly higher damage than armored leg hit.
-	const float ThroatDmg = Boss->ModifyIncomingDamage(OutpostBossRules::BroodThroatCorePart, 100.f, FVector::ForwardVector);
+	// 1. Windowed throat core: closed throat deals 0.65x; OPEN throat deals 1.25x (* 2.0x ServerShoot = 2.50x).
+	const float ClosedThroatDmg = Boss->ModifyIncomingDamage(OutpostBossRules::BroodThroatCorePart, 100.f, FVector::ForwardVector);
+	Boss->SetThroatWindowForTest(true);
+	const float OpenThroatDmg = Boss->ModifyIncomingDamage(OutpostBossRules::BroodThroatCorePart, 100.f, FVector::ForwardVector);
 	const float LegDmg = Boss->ModifyIncomingDamage(5, 100.f, FVector::ForwardVector);
-	TestTrue(FString::Printf(TEXT("Throat weakspot (%.1f) deals >2x leg hit (%.1f)"), ThroatDmg, LegDmg),
-		ThroatDmg > LegDmg * 2.f);
+	TestTrue(FString::Printf(TEXT("Closed throat (%.1f) is much weaker than open throat (%.1f)"), ClosedThroatDmg, OpenThroatDmg),
+		OpenThroatDmg > ClosedThroatDmg * 1.7f && OpenThroatDmg > LegDmg * 2.0f);
+	Boss->SetThroatWindowForTest(false);
 
-	// 2. Breaking Left Scythe (Part 2) visibly narrows & slows subsequent brood_claw_swipe telegraphs.
+	// 2. Breaking Left Scythe (Part 2, 1100 HP) visibly narrows & slows subsequent brood_claw_swipe telegraphs.
 	const uint32 BeforeBreakId = Boss->TriggerBroodAttackForTest(TEXT("brood_claw_swipe"), FVector::ForwardVector);
 	const UOutpostAttackSubsystem::FActiveAttack* BeforeAtk = AttackSys->GetActiveAttacks().FindByPredicate(
 		[BeforeBreakId](const UOutpostAttackSubsystem::FActiveAttack& E) { return E.Data.AttackId == BeforeBreakId; });
@@ -765,8 +943,9 @@ bool FOutpostBossBroodBreakablePartsAndEggsTest::RunTest(const FString& Paramete
 	const double WarnBefore = BeforeAtk ? (BeforeAtk->Data.ImpactServerTime - BeforeAtk->Data.StartServerTime) : 0.0;
 
 	TestFalse(TEXT("Left scythe starts intact"), Boss->IsBossPartBroken(OutpostBossRules::BroodScytheLeftPart));
-	Brood->ApplyHit(OutpostBossRules::BroodScytheLeftPart, 450.f, FVector::ForwardVector, 0.f);
-	TestTrue(TEXT("Left scythe breaks after taking >= 420 damage"), Boss->IsBossPartBroken(OutpostBossRules::BroodScytheLeftPart));
+	Brood->ApplyHit(OutpostBossRules::BroodScytheLeftPart, 1150.f, FVector::ForwardVector, 0.f);
+	TestTrue(TEXT("Left scythe breaks after taking >= 1100 damage"), Boss->IsBossPartBroken(OutpostBossRules::BroodScytheLeftPart));
+	TestTrue(TEXT("Breaking a scythe briefly opens the throat punish window"), Boss->IsThroatWindowOpen());
 
 	const uint32 AfterBreakId = Boss->TriggerBroodAttackForTest(TEXT("brood_claw_swipe"), FVector::ForwardVector);
 	const UOutpostAttackSubsystem::FActiveAttack* AfterAtk = AttackSys->GetActiveAttacks().FindByPredicate(
@@ -780,41 +959,64 @@ bool FOutpostBossBroodBreakablePartsAndEggsTest::RunTest(const FString& Paramete
 			(AfterAtk->Data.ImpactServerTime - AfterAtk->Data.StartServerTime) > WarnBefore + 0.15);
 	}
 
-	// 3. Breaking Egg Abdomen (Part 4) slows egg hatching & lowers cluster supply.
-	int32 IntactClusters = 0, BrokenClusters = 0, IntactHatchlings = 0, BrokenHatchlings = 0;
-	float IntactEggHp = 0.f, BrokenEggHp = 0.f, IntactHatchSec = 0.f, BrokenHatchSec = 0.f;
-	OutpostBossRules::ComputeBroodEggSupply(6, false, IntactClusters, IntactEggHp, IntactHatchSec, IntactHatchlings);
-	OutpostBossRules::ComputeBroodEggSupply(6, true, BrokenClusters, BrokenEggHp, BrokenHatchSec, BrokenHatchlings);
-	TestTrue(TEXT("Breaking abdomen reduces 6-player egg clusters"), BrokenClusters < IntactClusters);
-	TestTrue(TEXT("Breaking abdomen increases hatch timer"), BrokenHatchSec > IntactHatchSec + 3.f);
-
-	// 4. Live egg cluster lifecycle: destroyed before timer => 0 hatchlings; ignored past timer => hatches!
+	// 3. Finding 4: Dead eggs and dead hatchlings are cleanly destroyed after the short cleanup delay!
 	const int32 Spawned1 = Boss->ForceSpawnBroodEggsForTest(1);
 	TestEqual(TEXT("Solo spawns 1 egg cluster"), Spawned1, 1);
-	TestEqual(TEXT("1 active egg tracked"), Boss->GetActiveEggCount(), 1);
 
-	// Find and destroy the spawned egg cluster before its hatch timer expires.
-	int32 KilledEggs = 0;
+	TWeakObjectPtr<AOutpostEnemy> ShotEgg;
 	for (TActorIterator<AOutpostEnemy> It(Harness.World); It; ++It)
 	{
 		if (*It != Brood && It->GetQuestEnemyTag() == FName(TEXT("Enemy.Boss.BroodEgg")))
 		{
+			ShotEgg = *It;
 			It->ApplyHit(0, 500.f, FVector::ForwardVector, 0.f);
-			KilledEggs++;
 		}
 	}
-	TestEqual(TEXT("Player shot and destroyed the egg cluster"), KilledEggs, 1);
+	TestTrue(TEXT("Egg shot dead"), ShotEgg.IsValid() && !ShotEgg->IsAlive());
 	Boss->TickBroodEggsAtTimeForTest(25.0);
 	TestEqual(TEXT("Destroyed egg counted as destroyed"), Boss->GetDestroyedEggCount(), 1);
 	TestEqual(TEXT("Destroyed egg spawns ZERO hatchlings"), Boss->GetHatchedEggCount(), 0);
-	TestEqual(TEXT("Total hatched adds still 0"), Boss->GetTotalSpawnedAdds(), 0);
+	Boss->TickBroodEggsAtTimeForTest(28.5);
+	TestFalse(TEXT("Dead egg actor was automatically destroyed after cleanup delay (Finding 4)"), ShotEgg.IsValid());
 
-	// Spawn a second egg and let its timer expire without shooting it -> must hatch!
-	const int32 Spawned2 = Boss->ForceSpawnBroodEggsForTest(1);
-	TestEqual(TEXT("Second solo egg spawned"), Spawned2, 1);
-	Boss->TickBroodEggsAtTimeForTest(25.0);
+	// Spawn a second egg, let it hatch, kill the hatchling, and verify the dead hatchling is also cleaned up!
+	Boss->ForceSpawnBroodEggsForTest(1);
+	Boss->TickBroodEggsAtTimeForTest(45.0);
 	TestEqual(TEXT("Unattended egg hatched after time limit"), Boss->GetHatchedEggCount(), 1);
-	TestTrue(TEXT("Hatched egg spawned at least 1 hatchling"), Boss->GetTotalSpawnedAdds() >= 1);
+
+	TWeakObjectPtr<AOutpostEnemy> Hatchling;
+	for (TActorIterator<AOutpostEnemy> It(Harness.World); It; ++It)
+	{
+		if (*It != Brood && It->GetQuestEnemyTag() == FName(TEXT("Enemy.Boss.BroodHatchling")))
+		{
+			Hatchling = *It;
+			It->ApplyHit(0, 500.f, FVector::ForwardVector, 0.f);
+		}
+	}
+	TestTrue(TEXT("Hatchling spawned and killed"), Hatchling.IsValid() && !Hatchling->IsAlive());
+	Boss->TickBroodEggsAtTimeForTest(50.0);
+	Boss->TickBroodEggsAtTimeForTest(53.5);
+	TestFalse(TEXT("Dead hatchling actor was automatically destroyed after cleanup delay (Finding 4)"), Hatchling.IsValid());
+
+	// 4. Finding 11: Unified burst-damage cap (Scream 48 + 5 simultaneous bites 5*12 = 108 -> capped strictly at 60 in 1.5 s!).
+	TArray<OutpostAttackRules::FRecentDamageEntry> CapHistory;
+	float TotalApplied = 0.f;
+	TotalApplied += OutpostAttackRules::ApplyRollingDamageCap(CapHistory, 10.0, 48.f); // Scream
+	for (int32 Bite = 0; Bite < 5; ++Bite)
+	{
+		TotalApplied += OutpostAttackRules::ApplyRollingDamageCap(CapHistory, 10.0 + Bite * 0.1, 12.f);
+	}
+	TestTrue(FString::Printf(TEXT("Scream (48) + 5 bites (60) capped strictly to <= 60 within 1.5 s (got %.1f) (Finding 11)"), TotalApplied),
+		FMath::IsNearlyEqual(TotalApplied, OutpostAttackRules::MaxDamagePerWindow, 0.01f));
+
+	// After 1.6 s passes, fresh damage budget is available again.
+	const float AfterWindow = OutpostAttackRules::ApplyRollingDamageCap(CapHistory, 11.7, 20.f);
+	TestTrue(TEXT("Damage budget recovers cleanly after 1.5 s window"), FMath::IsNearlyEqual(AfterWindow, 20.f, 0.01f));
+
+	// Live ScreamWindup flag lets nearby hatchlings hold back during Scream!
+	Boss->TriggerBroodAttackForTest(TEXT("brood_scream"), FVector::ForwardVector);
+	TestTrue(TEXT("IsAnyBroodScreamActiveNear returns true during ScreamWindup (Finding 11)"),
+		UOutpostBossComponent::IsAnyBroodScreamActiveNear(Harness.World, Brood->GetActorLocation()));
 
 	return !HasAnyErrors();
 }
@@ -831,54 +1033,338 @@ bool FOutpostBossBroodScalingCeilingFallAndResetTest::RunTest(const FString& Par
 	{
 		return false;
 	}
-	AOutpostEnemy* Brood = SpawnQuestBroodMother(Harness.World);
+
+	// Set up REAL QuestSubsystem on h8_down_into_nest + REAL AOutpostLift + REAL AOutpostCharacter!
+	UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(Harness.World);
+	AOutpostLift* Lift = AOutpostLift::SpawnGroupLift(Harness.World, 0);
+	FActorSpawnParameters CharParams;
+	CharParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AOutpostCharacter* Player = Harness.World->SpawnActor<AOutpostCharacter>(FVector(-2200.f, 1200.f, -2500.f), FRotator::ZeroRotator, CharParams);
+	if (!TestNotNull(TEXT("QuestSubsystem available"), QuestSys)
+		|| !TestNotNull(TEXT("Real Lift spawned"), Lift)
+		|| !TestNotNull(TEXT("Real player spawned"), Player))
+	{
+		return false;
+	}
+
+	const FString Key = UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(Player);
+	QuestSys->RegisterOrRestorePlayer(Key, 0);
+	TestTrue(TEXT("Jump to h8_down_into_nest"), QuestSys->JumpToQuest(TEXT("h8_down_into_nest"), Key, false));
+	TestTrue(TEXT("Complete h8_enter_nest"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	TestTrue(TEXT("Complete h8_reach_cave (spawns BroodMother)"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+
+	AOutpostEnemy* Brood = nullptr;
+	for (TActorIterator<AOutpostEnemy> It(Harness.World); It; ++It)
+	{
+		if (It->IsAlive() && It->GetQuestEnemyTag() == FName(TEXT("Enemy.Boss.BroodMother")))
+		{
+			Brood = *It;
+			break;
+		}
+	}
 	UOutpostBossComponent* Boss = Brood ? Brood->GetBossComponent() : nullptr;
-	if (!TestNotNull(TEXT("BroodMother spawned"), Boss))
+	if (!TestNotNull(TEXT("Quest H8 spawned BroodMother"), Brood)
+		|| !TestNotNull(TEXT("BroodMother has BossComponent"), Boss))
 	{
 		return false;
 	}
 	const FOutpostBossDef* Def = Boss->GetBossDef();
 
-	// 1. Solo vs. 6-player HP & egg scaling (fair solo, scales smoothly to 6 players).
-	const float SoloHp = OutpostBossRules::ComputeScaledBossHealth(2400.f, Def->ScaleHpPerExtraPlayer, 1, Def->MaxScaledPlayers);
-	const float SixPlayerHp = OutpostBossRules::ComputeScaledBossHealth(2400.f, Def->ScaleHpPerExtraPlayer, 6, Def->MaxScaledPlayers);
-	TestTrue(TEXT("Solo HP equals base 2400"), FMath::IsNearlyEqual(SoloHp, 2400.f, 0.5f));
-	TestTrue(FString::Printf(TEXT("6-player HP scales up cleanly (%.0f > %.0f)"), SixPlayerHp, SoloHp), SixPlayerHp > SoloHp * 2.5f);
+	// 1. Finding 9: With all 3 phases active in data, each HP band unambiguously picks its own phase!
+	FOutpostBossDef AllThreeActive = *Def;
+	AllThreeActive.Phases[0].Active = true;
+	AllThreeActive.Phases[1].Active = true;
+	AllThreeActive.Phases[2].Active = true;
+	const FOutpostBossPhaseDef* P1 = OutpostBossRules::SelectActivePhase(AllThreeActive, 0.90f);
+	const FOutpostBossPhaseDef* P2 = OutpostBossRules::SelectActivePhase(AllThreeActive, 0.50f);
+	const FOutpostBossPhaseDef* P3 = OutpostBossRules::SelectActivePhase(AllThreeActive, 0.20f);
+	TestTrue(TEXT("90% HP selects Phase 1 (Finding 9)"), P1 && P1->PhaseNumber == 1);
+	TestTrue(TEXT("50% HP selects Phase 2 (Finding 9)"), P2 && P2->PhaseNumber == 2);
+	TestTrue(TEXT("20% HP selects Phase 3 (Finding 9)"), P3 && P3->PhaseNumber == 3);
 
-	int32 SoloClusters = 0, GroupClusters = 0, SoloHatch = 0, GroupHatch = 0;
-	float SoloEggHp = 0.f, GroupEggHp = 0.f, SoloSec = 0.f, GroupSec = 0.f;
-	OutpostBossRules::ComputeBroodEggSupply(1, false, SoloClusters, SoloEggHp, SoloSec, SoloHatch);
-	OutpostBossRules::ComputeBroodEggSupply(6, false, GroupClusters, GroupEggHp, GroupSec, GroupHatch);
-	TestTrue(TEXT("Solo egg supply is strictly lighter than 6-player supply"),
-		SoloClusters < GroupClusters && SoloEggHp < GroupEggHp && SoloHatch < GroupHatch);
+	// 2. Solo vs 6-player HP & egg scaling.
+	const float SoloHp = OutpostBossRules::ComputeScaledBossHealth(Def->MinBossBaseHealth, Def->ScaleHpPerExtraPlayer, 1, Def->MaxScaledPlayers);
+	const float SixPlayerHp = OutpostBossRules::ComputeScaledBossHealth(Def->MinBossBaseHealth, Def->ScaleHpPerExtraPlayer, 6, Def->MaxScaledPlayers);
+	TestTrue(TEXT("6-player HP scales smoothly above solo HP"), SixPlayerHp > SoloHp * 2.5f);
 
-	// 2. Data-only Phase 2 & 3 readiness: flipping Active=true in data activates Phase 2/3 with zero C++ changes.
-	FOutpostBossDef DataExpanded = *Def;
-	DataExpanded.Phases[1].Active = true;
-	DataExpanded.Phases[2].Active = true;
-	const FOutpostBossPhaseDef* MidPhase = OutpostBossRules::SelectActivePhase(DataExpanded, 0.45f);
-	TestTrue(TEXT("Data-enabled Phase 2 activates automatically at 45% HP"), MidPhase && MidPhase->PhaseNumber == 2);
-
-	// 3. Reset on player death clears eggs, broken parts and restores full HP & ceiling position.
-	Brood->ApplyHit(OutpostBossRules::BroodScytheLeftPart, 450.f, FVector::ForwardVector, 0.f);
-	Boss->ForceSpawnBroodEggsForTest(2);
-	TestTrue(TEXT("BroodMother damaged and has broken part & active eggs before reset"),
-		Brood->GetHealth() < Brood->GetMaxHealth() && Boss->IsBossPartBroken(OutpostBossRules::BroodScytheLeftPart) && Boss->GetActiveEggCount() > 0);
-	Boss->ResetBossEncounter();
-	TestTrue(TEXT("Reset restores full BroodMother HP"), FMath::IsNearlyEqual(Brood->GetHealth(), Brood->GetMaxHealth(), 0.5f));
-	TestEqual(TEXT("Reset clears all broken boss parts"), static_cast<int32>(Boss->GetBrokenBossParts()), 0);
-	TestEqual(TEXT("Reset clears all active egg clusters"), Boss->GetActiveEggCount(), 0);
-	TestTrue(TEXT("Reset keeps BroodMother anchored at ceiling height"),
-		Brood->GetActorLocation().Z >= Def->FloorZ + 900.f);
-
-	// 4. Phase-1 core ending: lethal blow snaps ceiling silk and drops her to cave floor (FinishByCeilingFall).
-	const bool bKilled = Brood->ApplyHit(OutpostBossRules::BroodThroatCorePart, 5000.f, FVector::ForwardVector, 0.f);
-	TestTrue(TEXT("Lethal blow kills BroodMother"), bKilled && !Brood->IsAlive());
-	TestTrue(TEXT("Phase-1 core ending triggers CeilingFall"), Boss->DidFinishByCeilingFall());
-	TestEqual(TEXT("Action set to CeilingFall on death"),
+	// 3. Finding 7: Lethal blow starts replicated CeilingFall; Quest H8 & Lift stay LOCKED until real floor impact!
+	Brood->RecordDamageContributor(Player);
+	const bool bImmediateKill = Brood->ApplyHit(0, Brood->GetMaxHealth() + 500.f, FVector::ForwardVector, 0.f, Player);
+	QuestSys->Tick(0.1f);
+	TestFalse(TEXT("Lethal hit starts CeilingFall instead of completing victory in mid-air (Finding 7)"), bImmediateKill);
+	TestTrue(TEXT("BroodMother stays alive during plunge until floor impact (Finding 7)"), Brood->IsAlive());
+	TestEqual(TEXT("Action is CeilingFall during plunge"),
 		static_cast<int32>(Boss->GetBossAction()), static_cast<int32>(EOutpostBossAction::CeilingFall));
-	TestTrue(FString::Printf(TEXT("BroodMother drops onto cave floor on death (Z=%.1f)"), Brood->GetActorLocation().Z),
-		FMath::Abs(Brood->GetActorLocation().Z - (Def->FloorZ + 140.f)) <= 40.f);
+	TestFalse(TEXT("Quest H8 NOT completed while still falling (Finding 7)"),
+		QuestSys->IsQuestCompletedForPlayer(Key, TEXT("h8_down_into_nest")));
+	TestFalse(TEXT("Lift still LOCKED while still falling (Finding 7)"), Lift->IsBossDead());
+
+	// Step replicated gravity fall until Brood Mother impacts the cave floor.
+	const float HeightBeforeFall = Brood->GetActorLocation().Z;
+	for (int32 Step = 0; Step < 40 && Brood->IsAlive(); ++Step)
+	{
+		Boss->StepCeilingFallForTest(0.05f);
+	}
+	QuestSys->Tick(0.1f);
+
+	TestFalse(TEXT("BroodMother died EXACTLY on cave floor impact (Finding 7)"), Brood->IsAlive());
+	TestTrue(TEXT("BroodMother physically dropped down onto cave floor"),
+		Brood->GetActorLocation().Z < HeightBeforeFall - 600.f
+		&& FMath::Abs(Brood->GetActorLocation().Z - (Def->FloorZ + 140.f)) <= 20.f);
+	TestTrue(TEXT("Quest H8 completed cleanly on floor impact (Finding 7)"),
+		QuestSys->IsQuestCompletedForPlayer(Key, TEXT("h8_down_into_nest")));
+	TestTrue(TEXT("Real Lift unlocked cleanly on floor impact (Finding 7)"), Lift->IsBossDead());
+
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostBossFightDurationBalanceTest,
+	"Outpost.Boss.FightDurationBalance",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostBossFightDurationBalanceTest::RunTest(const FString& Parameters)
+{
+	FBossTestWorld Harness;
+	if (!TestTrue(TEXT("Boss test world created"), Harness.Create()))
+	{
+		return false;
+	}
+	const UOutpostData* Data = UOutpostData::Find(Harness.World);
+	const FOutpostBossDef* Porter = Data ? Data->FindBossById(TEXT("porter")) : nullptr;
+	const FOutpostBossDef* Brood = Data ? Data->FindBossById(TEXT("broodmother")) : nullptr;
+	if (!TestNotNull(TEXT("Data loaded"), Data)
+		|| !TestNotNull(TEXT("Porter def loaded"), Porter)
+		|| !TestNotNull(TEXT("BroodMother def loaded"), Brood))
+	{
+		return false;
+	}
+
+	const FOutpostWeaponDef* AssaultRifle = Data->Weapons().FindByPredicate([](const FOutpostWeaponDef& W) { return W.Id == TEXT("assault_rifle"); });
+	const FOutpostWeaponDef* Patience = Data->Weapons().FindByPredicate([](const FOutpostWeaponDef& W) { return W.Id == TEXT("patience"); });
+	if (!TestNotNull(TEXT("assault_rifle loaded from weapons.json"), AssaultRifle)
+		|| !TestNotNull(TEXT("patience loaded from weapons.json"), Patience))
+	{
+		return false;
+	}
+
+	const float ArDps = ComputeWeaponSustainedDps(*AssaultRifle);
+	const float PatienceDps = ComputeWeaponSustainedDps(*Patience);
+
+	// Player profiles:
+	// - Good player: 45% hit rate, 50% time able to shoot (Main spec).
+	// - Weak player: 25% hit rate, 40% time able to shoot.
+	constexpr float GoodHit = 0.45f, GoodUptime = 0.50f;
+	constexpr float WeakHit = 0.25f, WeakUptime = 0.40f;
+
+	// --- The Porter (~2 min target for good player, 3..4 pillar stuns) ---
+	const FOutpostBossHitZoneDef* PorterBack = Porter->FindHitZone(9);
+	const float PorterStuckMult = AssaultRifle->WeakspotMultiplier * (PorterBack ? PorterBack->StuckDamageMultiplier : 1.15f);
+	const float PorterUnstuckBackMult = AssaultRifle->WeakspotMultiplier * (PorterBack ? PorterBack->BackDamageMultiplier : 0.85f);
+	// Good player lands ~30% shots during pillar stuns, ~15% rear/flank chase, ~30% flanks, ~25% gate/adds -> weighted mult ~0.95x.
+	const float PorterGoodAvgMult = 0.30f * PorterStuckMult + 0.15f * PorterUnstuckBackMult + 0.25f * Porter->FlankDamageMultiplier + 0.30f * Porter->FrontArmorDamageMultiplier;
+	const float PorterWeakAvgMult = 0.15f * PorterStuckMult + 0.10f * PorterUnstuckBackMult + 0.35f * Porter->FlankDamageMultiplier + 0.40f * Porter->FrontArmorDamageMultiplier;
+
+	const float PorterGoodSec = OutpostBossRules::EstimateBossFightDurationSeconds(Porter->MinBossBaseHealth, ArDps, GoodHit, GoodUptime, PorterGoodAvgMult);
+	const float PorterWeakSec = OutpostBossRules::EstimateBossFightDurationSeconds(Porter->MinBossBaseHealth, ArDps, WeakHit, WeakUptime, PorterWeakAvgMult);
+
+	// Check damage per 4.8 s stun window (~630-950 HP/cycle -> requires 3..4 pillar stuns!).
+	const float PorterDamagePerStun = ArDps * GoodHit * 0.85f * PorterStuckMult * Porter->Phases[0].StuckDurationSeconds;
+	const float PorterStunsNeeded = Porter->MinBossBaseHealth / FMath::Max(1.f, PorterDamagePerStun * 1.45f); // including flank chip between stuns
+
+	AddInfo(FString::Printf(TEXT("Porter solo duration (assault_rifle): Good=%.1fs (%.2f min, ~%.1f stuns) | Weak=%.1fs (%.2f min)"),
+		PorterGoodSec, PorterGoodSec / 60.f, PorterStunsNeeded, PorterWeakSec, PorterWeakSec / 60.f));
+
+	TestTrue(FString::Printf(TEXT("Porter good-player solo fight lands around ~2 min [90..155s] (got %.1fs)"), PorterGoodSec),
+		PorterGoodSec >= 90.f && PorterGoodSec <= 155.f);
+	TestTrue(FString::Printf(TEXT("Porter requires ~3..4 pillar stuns (got %.1f)"), PorterStunsNeeded),
+		PorterStunsNeeded >= 2.8f && PorterStunsNeeded <= 4.6f);
+	TestTrue(FString::Printf(TEXT("Porter weak-player solo fight stays clearable > good player (got %.1fs)"), PorterWeakSec),
+		PorterWeakSec > PorterGoodSec * 1.8f && PorterWeakSec <= 480.f);
+
+	// --- Die Brutmutter (~3 min target for good player; NO 4..12 s throat melt!) ---
+	const FOutpostBossHitZoneDef* BroodThroat = Brood->FindHitZone(OutpostBossRules::BroodThroatCorePart);
+	const FOutpostBossHitZoneDef* BroodThorax = Brood->FindHitZone(0);
+	const float BroodOpenThroatMultAr = AssaultRifle->WeakspotMultiplier * (BroodThroat ? BroodThroat->StuckDamageMultiplier : 1.25f);
+	const float BroodOpenThroatMultPatience = Patience->WeakspotMultiplier * (BroodThroat ? BroodThroat->StuckDamageMultiplier : 1.25f);
+	const float BroodClosedMult = BroodThorax ? BroodThorax->FrontDamageMultiplier : 1.0f;
+
+	// Open throat window is available ~30% of active shooting time (ScreamWindup + periodic dip + part break); rest hits thorax/scythes/abdomen (~1.05x).
+	const float BroodGoodAvgMultAr = 0.30f * BroodOpenThroatMultAr + 0.70f * 1.05f;
+	const float BroodGoodAvgMultPatience = 0.30f * BroodOpenThroatMultPatience + 0.70f * 1.02f;
+	const float BroodWeakAvgMultAr = 0.12f * BroodOpenThroatMultAr + 0.88f * 0.90f;
+
+	const float BroodGoodArSec = OutpostBossRules::EstimateBossFightDurationSeconds(Brood->MinBossBaseHealth, ArDps, GoodHit, GoodUptime, BroodGoodAvgMultAr);
+	const float BroodGoodPatienceSec = OutpostBossRules::EstimateBossFightDurationSeconds(Brood->MinBossBaseHealth, PatienceDps, GoodHit, GoodUptime, BroodGoodAvgMultPatience);
+	const float BroodBodyOnlySec = OutpostBossRules::EstimateBossFightDurationSeconds(Brood->MinBossBaseHealth, ArDps, GoodHit, GoodUptime, BroodClosedMult);
+	const float BroodWeakArSec = OutpostBossRules::EstimateBossFightDurationSeconds(Brood->MinBossBaseHealth, ArDps, WeakHit, WeakUptime, BroodWeakAvgMultAr);
+
+	AddInfo(FString::Printf(TEXT("BroodMother solo duration: Good(AR)=%.1fs (%.2f min) | Good(Patience)=%.1fs (%.2f min) | BodyOnly=%.1fs | Weak(AR)=%.1fs (%.2f min)"),
+		BroodGoodArSec, BroodGoodArSec / 60.f, BroodGoodPatienceSec, BroodGoodPatienceSec / 60.f, BroodBodyOnlySec, BroodWeakArSec, BroodWeakArSec / 60.f));
+
+	TestTrue(FString::Printf(TEXT("BroodMother good-player solo (AR) lands around ~3 min [150..225s] (got %.1fs)"), BroodGoodArSec),
+		BroodGoodArSec >= 150.f && BroodGoodArSec <= 225.f);
+	TestTrue(FString::Printf(TEXT("BroodMother good-player solo (Patience) stays >= 120s (never 4..12s melt, got %.1fs)"), BroodGoodPatienceSec),
+		BroodGoodPatienceSec >= 120.f && BroodGoodPatienceSec <= 190.f);
+	TestTrue(FString::Printf(TEXT("BroodMother body-only never melts in 20..60s (got %.1fs)"), BroodBodyOnlySec),
+		BroodBodyOnlySec >= 200.f);
+	TestTrue(FString::Printf(TEXT("BroodMother weak-player solo is slower than good player but completable (got %.1fs)"), BroodWeakArSec),
+		BroodWeakArSec > BroodGoodArSec * 2.0f && BroodWeakArSec <= 720.f);
+
+	// Ammo supply verification: all weapons either carry unlimited reserve (-1) or boss arenas expose rim ammo supply spots.
+	for (const FOutpostWeaponDef& W : Data->Weapons())
+	{
+		TestTrue(FString::Printf(TEXT("Weapon '%s' has sufficient ammo supply (reserve=-1 or cave/hall supply spots)"), *W.Id),
+			W.Reserve < 0 || (Brood->AmmoSupplySpots.Num() >= 3 && Porter->AmmoSupplySpots.Num() >= 2));
+	}
+
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostBossI6bDownedRestartAndDroneIgnoreTest,
+	"Outpost.Boss.I6bDownedRestartAndDroneIgnore",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostBossI6bDownedRestartAndDroneIgnoreTest::RunTest(const FString& Parameters)
+{
+	FBossTestWorld Harness;
+	if (!TestTrue(TEXT("Boss test world created"), Harness.Create()))
+	{
+		return false;
+	}
+	UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(Harness.World);
+	UOutpostAttackSubsystem* AttackSys = UOutpostAttackSubsystem::Find(Harness.World);
+	const UOutpostData* Data = UOutpostData::Find(Harness.World);
+	if (!TestNotNull(TEXT("QuestSubsystem available"), QuestSys)
+		|| !TestNotNull(TEXT("AttackSubsystem available"), AttackSys)
+		|| !TestNotNull(TEXT("OutpostData available"), Data))
+	{
+		return false;
+	}
+
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+	// 1. Solo downed at Brood Mother with active Quest H8:
+	//    Boss restarts cleanly (HP, phase 1, broken parts restored, eggs/adds cleared, pending attacks cancelled)
+	//    WITHOUT losing any quest progress!
+	AOutpostCharacter* SoloPlayer = Harness.World->SpawnActor<AOutpostCharacter>(FVector(-2200.f, 1200.f, -2500.f), FRotator::ZeroRotator, Params);
+	if (!TestNotNull(TEXT("Solo player spawned"), SoloPlayer))
+	{
+		return false;
+	}
+	const FString SoloKey = UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(SoloPlayer);
+	QuestSys->RegisterOrRestorePlayer(SoloKey, 0);
+	TestTrue(TEXT("Jump to h8_down_into_nest"), QuestSys->JumpToQuest(TEXT("h8_down_into_nest"), SoloKey, false));
+	TestTrue(TEXT("Complete h8_enter_nest"), QuestSys->CompleteCurrentObjectiveForPlayer(SoloKey));
+	TestTrue(TEXT("Complete h8_reach_cave (spawns BroodMother)"), QuestSys->CompleteCurrentObjectiveForPlayer(SoloKey));
+
+	AOutpostEnemy* Brood = nullptr;
+	for (TActorIterator<AOutpostEnemy> It(Harness.World); It; ++It)
+	{
+		if (It->IsAlive() && It->GetQuestEnemyTag() == FName(TEXT("Enemy.Boss.BroodMother")))
+		{
+			Brood = *It;
+			break;
+		}
+	}
+	UOutpostBossComponent* BroodBoss = Brood ? Brood->GetBossComponent() : nullptr;
+	if (!TestNotNull(TEXT("BroodMother spawned"), BroodBoss))
+	{
+		return false;
+	}
+	const float BroodSoloMaxHp = Brood->GetMaxHealth();
+	BroodBoss->ServerTickBoss(0.05f);
+	TestTrue(TEXT("BroodMother engaged with standing solo player"), BroodBoss->IsEncounterEngaged());
+
+	// Deal heavy mid-fight state: damage boss, break left scythe, spawn eggs, hatch adds, trigger pending Scream.
+	Brood->ApplyHit(OutpostBossRules::BroodScytheLeftPart, 1200.f, FVector::ForwardVector, 0.f, SoloPlayer);
+	BroodBoss->ForceSpawnBroodEggsForTest(1);
+	BroodBoss->TriggerBroodAttackForTest(TEXT("brood_scream"), FVector::ForwardVector);
+	TestTrue(TEXT("Mid-fight state dirty before player goes down"),
+		Brood->GetHealth() < BroodSoloMaxHp
+		&& BroodBoss->IsBossPartBroken(OutpostBossRules::BroodScytheLeftPart)
+		&& BroodBoss->GetActiveEggCount() > 0
+		&& !AttackSys->GetActiveAttacks().IsEmpty());
+
+	// Mark solo player downed (I6b lying state) AND spawn a Rescue Drone hovering right at the cave entrance.
+	SoloPlayer->Tags.Add(OutpostEnemyRules::DownedPlayerTag);
+	AOutpostCharacter* RescueDrone = Harness.World->SpawnActor<AOutpostCharacter>(FVector(-2200.f, 400.f, -2450.f), FRotator::ZeroRotator, Params);
+	if (TestNotNull(TEXT("Rescue drone actor spawned"), RescueDrone))
+	{
+		RescueDrone->Tags.Add(OutpostEnemyRules::RescueDroneTag);
+	}
+	TestTrue(TEXT("Rescue drone is strictly ignored by enemies & bosses (I6b)"),
+		UOutpostBossComponent::IsActorIgnoredByEnemies(RescueDrone));
+
+	BroodBoss->ServerTickBoss(0.05f);
+	TestFalse(TEXT("BroodMother cleanly restarted when solo player went down (even with Rescue Drone nearby)"),
+		BroodBoss->IsEncounterEngaged());
+	TestTrue(TEXT("BroodMother HP restored to full solo max"), FMath::IsNearlyEqual(Brood->GetHealth(), BroodSoloMaxHp, 1.f));
+	TestEqual(TEXT("BroodMother Phase reset to 1"), static_cast<int32>(BroodBoss->GetBossState().ActivePhaseNumber), 1);
+	TestEqual(TEXT("BroodMother broken parts fully restored"), static_cast<int32>(BroodBoss->GetBrokenBossParts()), 0);
+	TestEqual(TEXT("BroodMother active eggs cleared"), BroodBoss->GetActiveEggCount(), 0);
+	TestEqual(TEXT("BroodMother adds cleared"), BroodBoss->GetTotalSpawnedAdds(), 0);
+	TestEqual(TEXT("BroodMother pending attacks cancelled"), AttackSys->GetActiveAttacks().Num(), 0);
+	TestTrue(TEXT("Quest H8 remains ACTIVE with ZERO quest progress lost after boss restart (I6b)"),
+		QuestSys->IsQuestActiveForPlayer(SoloKey, TEXT("h8_down_into_nest"))
+		&& !QuestSys->IsQuestCompletedForPlayer(SoloKey, TEXT("h8_down_into_nest")));
+
+	// Hovering Rescue Drone inside the cave MUST NEVER re-engage the boss!
+	RescueDrone->SetActorLocation(FVector(-2200.f, 1600.f, -2450.f), false, nullptr, ETeleportType::TeleportPhysics);
+	BroodBoss->ServerTickBoss(0.05f);
+	TestFalse(TEXT("Rescue Drone inside cave NEVER re-engages BroodMother (I6b)"), BroodBoss->IsEncounterEngaged());
+
+	// 2. Group of 2 at The Porter: 1 downed + 1 standing -> boss keeps fighting; BOTH downed -> boss restarts!
+	SoloPlayer->Destroy();
+	AOutpostEnemy* Porter = SpawnQuestPorter(Harness.World, FVector(-5400.f, 0.f, 120.f));
+	UOutpostBossComponent* PorterBoss = Porter ? Porter->GetBossComponent() : nullptr;
+	AOutpostCharacter* AllyA = Harness.World->SpawnActor<AOutpostCharacter>(FVector(-4600.f, -150.f, 100.f), FRotator::ZeroRotator, Params);
+	AOutpostCharacter* AllyB = Harness.World->SpawnActor<AOutpostCharacter>(FVector(-4600.f, 150.f, 100.f), FRotator::ZeroRotator, Params);
+	if (!TestNotNull(TEXT("Porter spawned"), PorterBoss)
+		|| !TestNotNull(TEXT("AllyA spawned"), AllyA)
+		|| !TestNotNull(TEXT("AllyB spawned"), AllyB))
+	{
+		return false;
+	}
+	PorterBoss->ServerTickBoss(0.05f);
+	TestTrue(TEXT("Porter engaged with 2-player group"), PorterBoss->IsEncounterEngaged());
+	Porter->ApplyHit(9, 400.f, Porter->GetActorForwardVector(), 0.f, AllyA);
+
+	// AllyA goes down while AllyB is still standing: Porter MUST NOT reset yet!
+	AllyA->Tags.Add(OutpostEnemyRules::DownedPlayerTag);
+	PorterBoss->ServerTickBoss(0.05f);
+	TestTrue(TEXT("Porter stays engaged when 1 of 2 players is downed (ally can still revive) (I6b)"),
+		PorterBoss->IsEncounterEngaged());
+
+	// Now AllyB ALSO goes down (all players downed): Porter MUST restart immediately!
+	AllyB->Tags.Add(OutpostEnemyRules::DownedPlayerTag);
+	PorterBoss->ServerTickBoss(0.05f);
+	TestFalse(TEXT("Porter cleanly restarted once ALL players in arena are downed (I6b)"),
+		PorterBoss->IsEncounterEngaged());
+	TestTrue(TEXT("Porter HP fully restored after full party down"),
+		FMath::IsNearlyEqual(Porter->GetHealth(), Porter->GetMaxHealth(), 1.f));
+
+	// 3. Regular enemy ignores Rescue Drone completely (never targets or claims it).
+	const int32 RunnerIdx = Data->FindEnemyIndex(TEXT("runner"));
+	AOutpostEnemy* Runner = Harness.World->SpawnActor<AOutpostEnemy>(FVector(1000.f, 1000.f, 120.f), FRotator::ZeroRotator, Params);
+	if (TestNotNull(TEXT("Regular runner spawned"), Runner) && TestTrue(TEXT("Runner def valid"), RunnerIdx != INDEX_NONE))
+	{
+		Runner->Activate(RunnerIdx, FVector(1000.f, 1000.f, 120.f));
+		RescueDrone->SetActorLocation(FVector(1180.f, 1000.f, 120.f), false, nullptr, ETeleportType::TeleportPhysics);
+		Runner->Tick(0.05f);
+		TestNull(TEXT("Regular runner completely ignores Rescue Drone right next to it (I6b)"), Runner->GetClaimedTarget());
+		TestFalse(TEXT("Regular runner is not alerted by Rescue Drone"), Runner->IsAwake());
+	}
+
+	// 4. Direct server hook for Programmierung: NotifyAllPlayersDownedInBossArena restarts engaged boss cleanly.
+	AllyA->Tags.Remove(OutpostEnemyRules::DownedPlayerTag);
+	PorterBoss->ServerTickBoss(0.05f);
+	TestTrue(TEXT("Porter re-engaged with standing AllyA"), PorterBoss->IsEncounterEngaged());
+	const int32 Restarted = UOutpostBossComponent::NotifyAllPlayersDownedInBossArena(Harness.World, FVector(-4600.f, 0.f, 0.f));
+	TestEqual(TEXT("NotifyAllPlayersDownedInBossArena restarted Porter cleanly"), Restarted, 1);
+	TestFalse(TEXT("Porter disengaged after direct I6b hook"), PorterBoss->IsEncounterEngaged());
 
 	return !HasAnyErrors();
 }

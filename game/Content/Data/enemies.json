@@ -1,111 +1,2511 @@
 {
 	"enemies": [
 		{
-			"id": "runner", "name": "Läufer", "health": 100, "scale": 1.0, "speed": 616,
-			"attackDamage": 12, "attackRange": 190, "attackWindup": 0.45, "attackInterval": 1.1,
-			"plateColor": [0.10, 0.13, 0.09], "fleshColor": [0.95, 0.50, 0.05], "corpseSeconds": 6,
-			"role": "melee", "visualStyle": "beetle", "accentColor": [0.95, 0.50, 0.05], "partOverrides": [],
-			"attacks": [], "preferredMinRange": 0, "preferredMaxRange": 0,
-			"usesCover": false, "shotsBeforeReposition": 0,
-			"canRevive": false, "reviveRange": 0, "reviveSeconds": 0, "reviveCooldown": 0,
-			"hasWeakspotAccessory": false, "accessoryHealth": 0, "flankWeight": 0.7, "dismemberDamage": 45
-		},
-		{
-			"id": "runner_old", "name": "Alter Läufer", "health": 260, "scale": 1.45, "speed": 473,
-			"attackDamage": 22, "attackRange": 260, "attackWindup": 0.7, "attackInterval": 1.5,
-			"plateColor": [0.16, 0.10, 0.18], "fleshColor": [0.55, 0.10, 0.95], "corpseSeconds": 8,
-			"role": "melee", "visualStyle": "beetle", "accentColor": [0.55, 0.10, 0.95], "partOverrides": [],
-			"attacks": [], "preferredMinRange": 0, "preferredMaxRange": 0,
-			"usesCover": false, "shotsBeforeReposition": 0,
-			"canRevive": false, "reviveRange": 0, "reviveSeconds": 0, "reviveCooldown": 0,
-			"hasWeakspotAccessory": false, "accessoryHealth": 0, "flankWeight": 0.4, "dismemberDamage": 90
-		},
-		{
-			"id": "spitter", "name": "Spucker", "health": 85, "scale": 0.95, "speed": 470,
-			"attackDamage": 16, "attackRange": 1850, "attackWindup": 1.15, "attackInterval": 2.4,
-			"plateColor": [0.12, 0.18, 0.09], "fleshColor": [0.38, 0.94, 0.16], "corpseSeconds": 7,
-			"role": "spitter", "visualStyle": "spitter", "accentColor": [0.55, 1.0, 0.20], "partOverrides": [],
-			"attacks": ["spitter_acid_pool"], "preferredMinRange": 750, "preferredMaxRange": 1650,
-			"usesCover": false, "shotsBeforeReposition": 0,
-			"canRevive": false, "reviveRange": 0, "reviveSeconds": 0, "reviveCooldown": 0,
-			"hasWeakspotAccessory": true, "accessoryHealth": 40, "flankWeight": 0.55, "dismemberDamage": 40
-		},
-		{
-			"id": "shepherd", "name": "Hirte", "health": 220, "scale": 1.35, "speed": 410,
-			"attackDamage": 14, "attackRange": 650, "attackWindup": 1.05, "attackInterval": 2.6,
-			"plateColor": [0.17, 0.21, 0.18], "fleshColor": [0.24, 0.34, 0.26], "corpseSeconds": 9,
-			"role": "shepherd", "visualStyle": "humanoid_staff", "accentColor": [1.0, 0.72, 0.12], "partOverrides": [],
-			"attacks": ["shepherd_staff_wave"], "preferredMinRange": 340, "preferredMaxRange": 580,
-			"usesCover": false, "shotsBeforeReposition": 0,
-			"canRevive": true, "reviveRange": 1500, "reviveSeconds": 2.8, "reviveCooldown": 5.5,
-			"hasWeakspotAccessory": true, "accessoryHealth": 45, "flankWeight": 0.35, "dismemberDamage": 75
-		},
-		{
-			"id": "shooter", "name": "Schütze", "health": 130, "scale": 1.1, "speed": 440,
-			"attackDamage": 20, "attackRange": 2500, "attackWindup": 1.05, "attackInterval": 1.9,
-			"plateColor": [0.22, 0.20, 0.15], "fleshColor": [0.28, 0.35, 0.24], "corpseSeconds": 7,
-			"role": "shooter", "visualStyle": "humanoid_rifle", "accentColor": [0.82, 0.54, 0.16], "partOverrides": [],
-			"attacks": ["shooter_rifle_shot"], "preferredMinRange": 1100, "preferredMaxRange": 2300,
-			"usesCover": true, "shotsBeforeReposition": 3,
-			"canRevive": false, "reviveRange": 0, "reviveSeconds": 0, "reviveCooldown": 0,
-			"hasWeakspotAccessory": false, "accessoryHealth": 0, "flankWeight": 0.5, "dismemberDamage": 55
-		},
-		{
-			"id": "spitter_caustic", "name": "Ätzspucker", "health": 145, "scale": 1.2, "speed": 450,
-			"attackDamage": 20, "attackRange": 1650, "attackWindup": 1.1, "attackInterval": 2.8,
-			"plateColor": [0.09, 0.17, 0.19], "fleshColor": [0.12, 0.90, 0.72], "corpseSeconds": 8,
-			"role": "ranged", "visualStyle": "beetle", "accentColor": [0.15, 0.98, 0.80],
-			"partOverrides": [
-				{ "part": 0, "location": [0, 0, 6], "rotation": [0, 0, 0], "scale": [1.38, 0.95, 0.74], "color": [], "visible": true },
-				{ "part": 4, "location": [-12, 0, 38], "rotation": [10, 0, 0], "scale": [1.10, 0.86, 0.42], "color": [], "visible": true },
-				{ "part": 9, "location": [-10, 0, 66], "rotation": [0, 0, 0], "scale": [0.68, 0.88, 0.54], "color": [0.15, 0.98, 0.80], "visible": true }
+			"id": "runner",
+			"name": "Läufer",
+			"health": 100,
+			"scale": 1.0,
+			"speed": 616,
+			"attackDamage": 12,
+			"attackRange": 190,
+			"attackWindup": 0.45,
+			"attackInterval": 1.1,
+			"plateColor": [
+				0.1,
+				0.13,
+				0.09
 			],
-			"attacks": ["caustic_ring_burst", "caustic_cone_spray"], "preferredMinRange": 550, "preferredMaxRange": 1500,
-			"usesCover": false, "shotsBeforeReposition": 0,
-			"canRevive": false, "reviveRange": 0, "reviveSeconds": 0, "reviveCooldown": 0,
-			"hasWeakspotAccessory": true, "accessoryHealth": 50, "flankWeight": 0.85, "dismemberDamage": 55
-		},
-		{
-			"id": "porter", "name": "The Porter", "health": 1200, "scale": 1.9, "speed": 360,
-			"attackDamage": 28, "attackRange": 280, "attackWindup": 1.1, "attackInterval": 2.4,
-			"plateColor": [0.18, 0.16, 0.15], "fleshColor": [0.88, 0.42, 0.08], "corpseSeconds": 14,
-			"role": "boss", "visualStyle": "porter", "accentColor": [1.0, 0.62, 0.12], "partOverrides": [],
-			"attacks": ["porter_charge_line", "porter_slam_cone"], "preferredMinRange": 0, "preferredMaxRange": 0,
-			"usesCover": false, "shotsBeforeReposition": 0,
-			"canRevive": false, "reviveRange": 0, "reviveSeconds": 0, "reviveCooldown": 0,
-			"hasWeakspotAccessory": true, "accessoryHealth": 0, "flankWeight": 0.0, "dismemberDamage": 9999
-		},
-		{
-			"id": "broodmother", "name": "Die Brutmutter", "health": 2400, "scale": 3.0, "speed": 320,
-			"attackDamage": 32, "attackRange": 340, "attackWindup": 1.35, "attackInterval": 3.2,
-			"plateColor": [0.14, 0.13, 0.15], "fleshColor": [0.92, 0.56, 0.10], "corpseSeconds": 18,
-			"role": "boss", "visualStyle": "broodmother", "accentColor": [1.0, 0.76, 0.18], "partOverrides": [],
-			"attacks": ["brood_claw_swipe", "brood_acid_arc", "brood_roots_inner", "brood_roots_outer", "brood_scream"], "preferredMinRange": 0, "preferredMaxRange": 0,
-			"usesCover": false, "shotsBeforeReposition": 0,
-			"canRevive": false, "reviveRange": 0, "reviveSeconds": 0, "reviveCooldown": 0,
-			"hasWeakspotAccessory": true, "accessoryHealth": 0, "flankWeight": 0.0, "dismemberDamage": 9999
-		},
-		{
-			"id": "brood_egg", "name": "Eierhaufen", "health": 70, "scale": 1.5, "speed": 10,
-			"attackDamage": 1, "attackRange": 50, "attackWindup": 1.0, "attackInterval": 2.0,
-			"plateColor": [0.36, 0.30, 0.16], "fleshColor": [0.95, 0.72, 0.18], "corpseSeconds": 2,
-			"role": "boss_egg", "visualStyle": "beetle", "accentColor": [0.82, 1.0, 0.28],
-			"partOverrides": [
-				{ "part": 0, "location": [0, 0, -6], "rotation": [0, 0, 0], "scale": [1.35, 1.35, 0.92], "color": [0.88, 0.68, 0.16], "visible": true },
-				{ "part": 1, "location": [32, 26, 22], "rotation": [0, 0, 0], "scale": [0.74, 0.74, 0.74], "color": [0.98, 0.84, 0.24], "visible": true },
-				{ "part": 2, "location": [-34, -24, 20], "rotation": [0, 0, 0], "scale": [0.70, 0.70, 0.70], "color": [0.76, 0.96, 0.24], "visible": true },
-				{ "part": 3, "location": [-20, 32, 18], "rotation": [0, 0, 0], "scale": [0.66, 0.66, 0.66], "color": [0.96, 0.78, 0.20], "visible": true },
-				{ "part": 4, "location": [18, -30, 18], "rotation": [0, 0, 0], "scale": [0.68, 0.68, 0.68], "color": [0.78, 0.94, 0.22], "visible": true },
-				{ "part": 5, "location": [0, 0, 0], "rotation": [0, 0, 0], "scale": [0.1, 0.1, 0.1], "color": [], "visible": false },
-				{ "part": 6, "location": [0, 0, 0], "rotation": [0, 0, 0], "scale": [0.1, 0.1, 0.1], "color": [], "visible": false },
-				{ "part": 7, "location": [0, 0, 0], "rotation": [0, 0, 0], "scale": [0.1, 0.1, 0.1], "color": [], "visible": false },
-				{ "part": 8, "location": [0, 0, 0], "rotation": [0, 0, 0], "scale": [0.1, 0.1, 0.1], "color": [], "visible": false }
+			"fleshColor": [
+				0.95,
+				0.5,
+				0.05
 			],
-			"attacks": [], "preferredMinRange": 0, "preferredMaxRange": 0,
-			"usesCover": false, "shotsBeforeReposition": 0,
-			"canRevive": false, "reviveRange": 0, "reviveSeconds": 0, "reviveCooldown": 0,
-			"hasWeakspotAccessory": false, "accessoryHealth": 0, "flankWeight": 0.0, "dismemberDamage": 9999
+			"corpseSeconds": 6,
+			"role": "melee",
+			"visualStyle": "beetle",
+			"accentColor": [
+				0.95,
+				0.5,
+				0.05
+			],
+			"partOverrides": [],
+			"attacks": [],
+			"preferredMinRange": 0,
+			"preferredMaxRange": 0,
+			"usesCover": false,
+			"shotsBeforeReposition": 0,
+			"canRevive": false,
+			"reviveRange": 0,
+			"reviveSeconds": 0,
+			"reviveCooldown": 0,
+			"hasWeakspotAccessory": false,
+			"accessoryHealth": 0,
+			"flankWeight": 0.7,
+			"dismemberDamage": 45,
+			"model": {
+				"skeletalMeshPath": "/Game/Enemies/Beetle/Runner/SK_Beetle_Runner.SK_Beetle_Runner",
+				"materialPath": "/Game/Enemies/Beetle/Shared/M_Beetle.M_Beetle",
+				"meshScale": 1.0,
+				"meshOffsetZ": -60.0,
+				"meshYawOffset": 0.0,
+				"animIdle": "/Game/Enemies/Beetle/Runner/Animations/AS_Beetle_Runner_Idle.AS_Beetle_Runner_Idle",
+				"animWalk": "/Game/Enemies/Beetle/Runner/Animations/AS_Beetle_Runner_Walk.AS_Beetle_Runner_Walk",
+				"animRun": "/Game/Enemies/Beetle/Runner/Animations/AS_Beetle_Runner_Run.AS_Beetle_Runner_Run",
+				"animChargeWarn": "/Game/Enemies/Beetle/Runner/Animations/AS_Beetle_Runner_ChargeWarn.AS_Beetle_Runner_ChargeWarn",
+				"animChargeRun": "/Game/Enemies/Beetle/Runner/Animations/AS_Beetle_Runner_ChargeRun.AS_Beetle_Runner_ChargeRun",
+				"animAttackLunge": "/Game/Enemies/Beetle/Runner/Animations/AS_Beetle_Runner_AttackLunge.AS_Beetle_Runner_AttackLunge",
+				"animSpit": "",
+				"animRamStuck": "",
+				"animHitFront": "/Game/Enemies/Beetle/Runner/Animations/AS_Beetle_Runner_HitFront.AS_Beetle_Runner_HitFront",
+				"animHitLeft": "/Game/Enemies/Beetle/Runner/Animations/AS_Beetle_Runner_HitLeft.AS_Beetle_Runner_HitLeft",
+				"animHitRight": "/Game/Enemies/Beetle/Runner/Animations/AS_Beetle_Runner_HitRight.AS_Beetle_Runner_HitRight",
+				"animStagger": "/Game/Enemies/Beetle/Runner/Animations/AS_Beetle_Runner_Stagger.AS_Beetle_Runner_Stagger",
+				"animDeath": "/Game/Enemies/Beetle/Runner/Animations/AS_Beetle_Runner_Death.AS_Beetle_Runner_Death",
+				"animSnap": "/Game/Enemies/Beetle/Runner/Animations/AS_Beetle_Runner_Snap.AS_Beetle_Runner_Snap",
+				"animBlink": "/Game/Enemies/Beetle/Runner/Animations/AS_Beetle_Runner_Blink.AS_Beetle_Runner_Blink",
+				"walkRefSpeedCmS": 107.0,
+				"runRefSpeedCmS": 492.0,
+				"chargeRefSpeedCmS": 656.0,
+				"jawBone": "jaw",
+				"tuskBones": [
+					"tusk_l",
+					"tusk_r"
+				],
+				"lidBones": [
+					"lid_l",
+					"lid_r"
+				],
+				"antennaBones": [
+					"fan_l",
+					"fan_r"
+				],
+				"footIkFadeStartCm": 1200.0,
+				"footIkMaxDistCm": 1800.0,
+				"hitZones": [
+					{
+						"part": 0,
+						"boneName": "body",
+						"capsuleRadius": 44.0,
+						"capsuleHalfHeight": 64.0,
+						"offset": [
+							10.0,
+							0.0,
+							0.0
+						],
+						"rotation": [
+							90.0,
+							0.0,
+							0.0
+						],
+						"weakspot": false,
+						"breakable": false,
+						"partHealth": 0.0,
+						"detachedMeshPath": "",
+						"slowsOnBreak": false
+					},
+					{
+						"part": 1,
+						"boneName": "head",
+						"capsuleRadius": 28.0,
+						"capsuleHalfHeight": 36.0,
+						"offset": [
+							20.0,
+							0.0,
+							0.0
+						],
+						"rotation": [
+							90.0,
+							0.0,
+							0.0
+						],
+						"weakspot": true,
+						"breakable": false,
+						"partHealth": 0.0,
+						"detachedMeshPath": "",
+						"slowsOnBreak": false
+					},
+					{
+						"part": 2,
+						"boneName": "vane_l",
+						"capsuleRadius": 24.0,
+						"capsuleHalfHeight": 58.0,
+						"offset": [
+							-40.0,
+							0.0,
+							32.0
+						],
+						"rotation": [
+							52.0,
+							0.0,
+							0.0
+						],
+						"weakspot": false,
+						"breakable": true,
+						"partHealth": 25.0,
+						"detachedMeshPath": "/Game/Enemies/Beetle/Runner/Parts/SM_Beetle_Runner_vane_l.SM_Beetle_Runner_vane_l",
+						"slowsOnBreak": false
+					},
+					{
+						"part": 3,
+						"boneName": "vane_r",
+						"capsuleRadius": 24.0,
+						"capsuleHalfHeight": 58.0,
+						"offset": [
+							-40.0,
+							0.0,
+							32.0
+						],
+						"rotation": [
+							52.0,
+							0.0,
+							0.0
+						],
+						"weakspot": false,
+						"breakable": true,
+						"partHealth": 25.0,
+						"detachedMeshPath": "/Game/Enemies/Beetle/Runner/Parts/SM_Beetle_Runner_vane_r.SM_Beetle_Runner_vane_r",
+						"slowsOnBreak": false
+					},
+					{
+						"part": 4,
+						"boneName": "organ",
+						"capsuleRadius": 26.0,
+						"capsuleHalfHeight": 36.0,
+						"offset": [
+							-10.0,
+							0.0,
+							12.0
+						],
+						"rotation": [
+							70.0,
+							0.0,
+							0.0
+						],
+						"weakspot": true,
+						"breakable": false,
+						"partHealth": 0.0,
+						"detachedMeshPath": "",
+						"slowsOnBreak": false
+					},
+					{
+						"part": 5,
+						"boneName": "front_femur_l",
+						"capsuleRadius": 18.0,
+						"capsuleHalfHeight": 42.0,
+						"offset": [
+							16.0,
+							20.0,
+							-8.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							50.0
+						],
+						"weakspot": false,
+						"breakable": true,
+						"partHealth": 45.0,
+						"detachedMeshPath": "/Game/Enemies/Beetle/Runner/Parts/SM_Beetle_Runner_front_leg_l.SM_Beetle_Runner_front_leg_l",
+						"slowsOnBreak": true
+					},
+					{
+						"part": 6,
+						"boneName": "front_femur_r",
+						"capsuleRadius": 18.0,
+						"capsuleHalfHeight": 42.0,
+						"offset": [
+							16.0,
+							-20.0,
+							-8.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							-50.0
+						],
+						"weakspot": false,
+						"breakable": true,
+						"partHealth": 45.0,
+						"detachedMeshPath": "/Game/Enemies/Beetle/Runner/Parts/SM_Beetle_Runner_front_leg_r.SM_Beetle_Runner_front_leg_r",
+						"slowsOnBreak": true
+					},
+					{
+						"part": 7,
+						"boneName": "mid_femur_l",
+						"capsuleRadius": 16.0,
+						"capsuleHalfHeight": 40.0,
+						"offset": [
+							0.0,
+							22.0,
+							-8.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							55.0
+						],
+						"weakspot": false,
+						"breakable": true,
+						"partHealth": 45.0,
+						"detachedMeshPath": "/Game/Enemies/Beetle/Runner/Parts/SM_Beetle_Runner_mid_leg_l.SM_Beetle_Runner_mid_leg_l",
+						"slowsOnBreak": true
+					},
+					{
+						"part": 8,
+						"boneName": "mid_femur_r",
+						"capsuleRadius": 16.0,
+						"capsuleHalfHeight": 40.0,
+						"offset": [
+							0.0,
+							-22.0,
+							-8.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							-55.0
+						],
+						"weakspot": false,
+						"breakable": true,
+						"partHealth": 45.0,
+						"detachedMeshPath": "/Game/Enemies/Beetle/Runner/Parts/SM_Beetle_Runner_mid_leg_r.SM_Beetle_Runner_mid_leg_r",
+						"slowsOnBreak": true
+					},
+					{
+						"part": 11,
+						"boneName": "rear_femur_l",
+						"capsuleRadius": 17.0,
+						"capsuleHalfHeight": 42.0,
+						"offset": [
+							-16.0,
+							20.0,
+							-8.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							55.0
+						],
+						"weakspot": false,
+						"breakable": true,
+						"partHealth": 45.0,
+						"detachedMeshPath": "/Game/Enemies/Beetle/Runner/Parts/SM_Beetle_Runner_rear_leg_l.SM_Beetle_Runner_rear_leg_l",
+						"slowsOnBreak": true
+					},
+					{
+						"part": 12,
+						"boneName": "rear_femur_r",
+						"capsuleRadius": 17.0,
+						"capsuleHalfHeight": 42.0,
+						"offset": [
+							-16.0,
+							-20.0,
+							-8.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							-55.0
+						],
+						"weakspot": false,
+						"breakable": true,
+						"partHealth": 45.0,
+						"detachedMeshPath": "/Game/Enemies/Beetle/Runner/Parts/SM_Beetle_Runner_rear_leg_r.SM_Beetle_Runner_rear_leg_r",
+						"slowsOnBreak": true
+					}
+				],
+				"footIkLegs": [
+					{
+						"hipBone": "front_femur_l",
+						"kneeBone": "front_tibia_l",
+						"footBone": "front_foot_l",
+						"breakablePart": 5,
+						"footSoleHeightCm": 15.0,
+						"gaitPhaseOffset": 0.0
+					},
+					{
+						"hipBone": "front_femur_r",
+						"kneeBone": "front_tibia_r",
+						"footBone": "front_foot_r",
+						"breakablePart": 6,
+						"footSoleHeightCm": 15.0,
+						"gaitPhaseOffset": 0.5
+					},
+					{
+						"hipBone": "mid_femur_l",
+						"kneeBone": "mid_tibia_l",
+						"footBone": "mid_foot_l",
+						"breakablePart": 7,
+						"footSoleHeightCm": 13.0,
+						"gaitPhaseOffset": 0.5
+					},
+					{
+						"hipBone": "mid_femur_r",
+						"kneeBone": "mid_tibia_r",
+						"footBone": "mid_foot_r",
+						"breakablePart": 8,
+						"footSoleHeightCm": 13.0,
+						"gaitPhaseOffset": 0.0
+					},
+					{
+						"hipBone": "rear_femur_l",
+						"kneeBone": "rear_tibia_l",
+						"footBone": "rear_foot_l",
+						"breakablePart": 11,
+						"footSoleHeightCm": 13.0,
+						"gaitPhaseOffset": 0.0
+					},
+					{
+						"hipBone": "rear_femur_r",
+						"kneeBone": "rear_tibia_r",
+						"footBone": "rear_foot_r",
+						"breakablePart": 12,
+						"footSoleHeightCm": 13.0,
+						"gaitPhaseOffset": 0.5
+					}
+				]
+			}
+		},
+		{
+			"id": "runner_old",
+			"name": "Alter Läufer",
+			"health": 260,
+			"scale": 1.45,
+			"speed": 473,
+			"attackDamage": 22,
+			"attackRange": 260,
+			"attackWindup": 0.7,
+			"attackInterval": 1.5,
+			"plateColor": [
+				0.16,
+				0.1,
+				0.18
+			],
+			"fleshColor": [
+				0.55,
+				0.1,
+				0.95
+			],
+			"corpseSeconds": 8,
+			"role": "melee",
+			"visualStyle": "beetle",
+			"accentColor": [
+				0.55,
+				0.1,
+				0.95
+			],
+			"partOverrides": [],
+			"attacks": [],
+			"preferredMinRange": 0,
+			"preferredMaxRange": 0,
+			"usesCover": false,
+			"shotsBeforeReposition": 0,
+			"canRevive": false,
+			"reviveRange": 0,
+			"reviveSeconds": 0,
+			"reviveCooldown": 0,
+			"hasWeakspotAccessory": false,
+			"accessoryHealth": 0,
+			"flankWeight": 0.4,
+			"dismemberDamage": 90,
+			"model": {
+				"skeletalMeshPath": "/Game/Enemies/Beetle/Runner/SK_Beetle_Runner.SK_Beetle_Runner",
+				"materialPath": "/Game/Enemies/Beetle/Shared/M_Beetle.M_Beetle",
+				"meshScale": 1.35,
+				"meshOffsetZ": -87.0,
+				"meshYawOffset": 0.0,
+				"animIdle": "/Game/Enemies/Beetle/Runner/Animations/AS_Beetle_Runner_Idle.AS_Beetle_Runner_Idle",
+				"animWalk": "/Game/Enemies/Beetle/Runner/Animations/AS_Beetle_Runner_Walk.AS_Beetle_Runner_Walk",
+				"animRun": "/Game/Enemies/Beetle/Runner/Animations/AS_Beetle_Runner_Run.AS_Beetle_Runner_Run",
+				"animChargeWarn": "/Game/Enemies/Beetle/Runner/Animations/AS_Beetle_Runner_ChargeWarn.AS_Beetle_Runner_ChargeWarn",
+				"animChargeRun": "/Game/Enemies/Beetle/Runner/Animations/AS_Beetle_Runner_ChargeRun.AS_Beetle_Runner_ChargeRun",
+				"animAttackLunge": "/Game/Enemies/Beetle/Runner/Animations/AS_Beetle_Runner_AttackLunge.AS_Beetle_Runner_AttackLunge",
+				"animSpit": "",
+				"animRamStuck": "",
+				"animHitFront": "/Game/Enemies/Beetle/Runner/Animations/AS_Beetle_Runner_HitFront.AS_Beetle_Runner_HitFront",
+				"animHitLeft": "/Game/Enemies/Beetle/Runner/Animations/AS_Beetle_Runner_HitLeft.AS_Beetle_Runner_HitLeft",
+				"animHitRight": "/Game/Enemies/Beetle/Runner/Animations/AS_Beetle_Runner_HitRight.AS_Beetle_Runner_HitRight",
+				"animStagger": "/Game/Enemies/Beetle/Runner/Animations/AS_Beetle_Runner_Stagger.AS_Beetle_Runner_Stagger",
+				"animDeath": "/Game/Enemies/Beetle/Runner/Animations/AS_Beetle_Runner_Death.AS_Beetle_Runner_Death",
+				"animSnap": "/Game/Enemies/Beetle/Runner/Animations/AS_Beetle_Runner_Snap.AS_Beetle_Runner_Snap",
+				"animBlink": "/Game/Enemies/Beetle/Runner/Animations/AS_Beetle_Runner_Blink.AS_Beetle_Runner_Blink",
+				"walkRefSpeedCmS": 107.0,
+				"runRefSpeedCmS": 492.0,
+				"chargeRefSpeedCmS": 656.0,
+				"jawBone": "jaw",
+				"tuskBones": [
+					"tusk_l",
+					"tusk_r"
+				],
+				"lidBones": [
+					"lid_l",
+					"lid_r"
+				],
+				"antennaBones": [
+					"fan_l",
+					"fan_r"
+				],
+				"footIkFadeStartCm": 1200.0,
+				"footIkMaxDistCm": 1800.0,
+				"hitZones": [
+					{
+						"part": 0,
+						"boneName": "body",
+						"capsuleRadius": 44.0,
+						"capsuleHalfHeight": 64.0,
+						"offset": [
+							10.0,
+							0.0,
+							0.0
+						],
+						"rotation": [
+							90.0,
+							0.0,
+							0.0
+						],
+						"weakspot": false,
+						"breakable": false,
+						"partHealth": 0.0,
+						"detachedMeshPath": "",
+						"slowsOnBreak": false
+					},
+					{
+						"part": 1,
+						"boneName": "head",
+						"capsuleRadius": 28.0,
+						"capsuleHalfHeight": 36.0,
+						"offset": [
+							20.0,
+							0.0,
+							0.0
+						],
+						"rotation": [
+							90.0,
+							0.0,
+							0.0
+						],
+						"weakspot": true,
+						"breakable": false,
+						"partHealth": 0.0,
+						"detachedMeshPath": "",
+						"slowsOnBreak": false
+					},
+					{
+						"part": 2,
+						"boneName": "vane_l",
+						"capsuleRadius": 24.0,
+						"capsuleHalfHeight": 58.0,
+						"offset": [
+							-40.0,
+							0.0,
+							32.0
+						],
+						"rotation": [
+							52.0,
+							0.0,
+							0.0
+						],
+						"weakspot": false,
+						"breakable": true,
+						"partHealth": 35.0,
+						"detachedMeshPath": "/Game/Enemies/Beetle/Runner/Parts/SM_Beetle_Runner_vane_l.SM_Beetle_Runner_vane_l",
+						"slowsOnBreak": false
+					},
+					{
+						"part": 3,
+						"boneName": "vane_r",
+						"capsuleRadius": 24.0,
+						"capsuleHalfHeight": 58.0,
+						"offset": [
+							-40.0,
+							0.0,
+							32.0
+						],
+						"rotation": [
+							52.0,
+							0.0,
+							0.0
+						],
+						"weakspot": false,
+						"breakable": true,
+						"partHealth": 35.0,
+						"detachedMeshPath": "/Game/Enemies/Beetle/Runner/Parts/SM_Beetle_Runner_vane_r.SM_Beetle_Runner_vane_r",
+						"slowsOnBreak": false
+					},
+					{
+						"part": 4,
+						"boneName": "organ",
+						"capsuleRadius": 26.0,
+						"capsuleHalfHeight": 36.0,
+						"offset": [
+							-10.0,
+							0.0,
+							12.0
+						],
+						"rotation": [
+							70.0,
+							0.0,
+							0.0
+						],
+						"weakspot": true,
+						"breakable": false,
+						"partHealth": 0.0,
+						"detachedMeshPath": "",
+						"slowsOnBreak": false
+					},
+					{
+						"part": 5,
+						"boneName": "front_femur_l",
+						"capsuleRadius": 18.0,
+						"capsuleHalfHeight": 42.0,
+						"offset": [
+							16.0,
+							20.0,
+							-8.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							50.0
+						],
+						"weakspot": false,
+						"breakable": true,
+						"partHealth": 65.0,
+						"detachedMeshPath": "/Game/Enemies/Beetle/Runner/Parts/SM_Beetle_Runner_front_leg_l.SM_Beetle_Runner_front_leg_l",
+						"slowsOnBreak": true
+					},
+					{
+						"part": 6,
+						"boneName": "front_femur_r",
+						"capsuleRadius": 18.0,
+						"capsuleHalfHeight": 42.0,
+						"offset": [
+							16.0,
+							-20.0,
+							-8.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							-50.0
+						],
+						"weakspot": false,
+						"breakable": true,
+						"partHealth": 65.0,
+						"detachedMeshPath": "/Game/Enemies/Beetle/Runner/Parts/SM_Beetle_Runner_front_leg_r.SM_Beetle_Runner_front_leg_r",
+						"slowsOnBreak": true
+					},
+					{
+						"part": 7,
+						"boneName": "mid_femur_l",
+						"capsuleRadius": 16.0,
+						"capsuleHalfHeight": 40.0,
+						"offset": [
+							0.0,
+							22.0,
+							-8.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							55.0
+						],
+						"weakspot": false,
+						"breakable": true,
+						"partHealth": 65.0,
+						"detachedMeshPath": "/Game/Enemies/Beetle/Runner/Parts/SM_Beetle_Runner_mid_leg_l.SM_Beetle_Runner_mid_leg_l",
+						"slowsOnBreak": true
+					},
+					{
+						"part": 8,
+						"boneName": "mid_femur_r",
+						"capsuleRadius": 16.0,
+						"capsuleHalfHeight": 40.0,
+						"offset": [
+							0.0,
+							-22.0,
+							-8.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							-55.0
+						],
+						"weakspot": false,
+						"breakable": true,
+						"partHealth": 65.0,
+						"detachedMeshPath": "/Game/Enemies/Beetle/Runner/Parts/SM_Beetle_Runner_mid_leg_r.SM_Beetle_Runner_mid_leg_r",
+						"slowsOnBreak": true
+					},
+					{
+						"part": 11,
+						"boneName": "rear_femur_l",
+						"capsuleRadius": 17.0,
+						"capsuleHalfHeight": 42.0,
+						"offset": [
+							-16.0,
+							20.0,
+							-8.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							55.0
+						],
+						"weakspot": false,
+						"breakable": true,
+						"partHealth": 65.0,
+						"detachedMeshPath": "/Game/Enemies/Beetle/Runner/Parts/SM_Beetle_Runner_rear_leg_l.SM_Beetle_Runner_rear_leg_l",
+						"slowsOnBreak": true
+					},
+					{
+						"part": 12,
+						"boneName": "rear_femur_r",
+						"capsuleRadius": 17.0,
+						"capsuleHalfHeight": 42.0,
+						"offset": [
+							-16.0,
+							-20.0,
+							-8.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							-55.0
+						],
+						"weakspot": false,
+						"breakable": true,
+						"partHealth": 65.0,
+						"detachedMeshPath": "/Game/Enemies/Beetle/Runner/Parts/SM_Beetle_Runner_rear_leg_r.SM_Beetle_Runner_rear_leg_r",
+						"slowsOnBreak": true
+					}
+				],
+				"footIkLegs": [
+					{
+						"hipBone": "front_femur_l",
+						"kneeBone": "front_tibia_l",
+						"footBone": "front_foot_l",
+						"breakablePart": 5,
+						"footSoleHeightCm": 15.0,
+						"gaitPhaseOffset": 0.0
+					},
+					{
+						"hipBone": "front_femur_r",
+						"kneeBone": "front_tibia_r",
+						"footBone": "front_foot_r",
+						"breakablePart": 6,
+						"footSoleHeightCm": 15.0,
+						"gaitPhaseOffset": 0.5
+					},
+					{
+						"hipBone": "mid_femur_l",
+						"kneeBone": "mid_tibia_l",
+						"footBone": "mid_foot_l",
+						"breakablePart": 7,
+						"footSoleHeightCm": 13.0,
+						"gaitPhaseOffset": 0.5
+					},
+					{
+						"hipBone": "mid_femur_r",
+						"kneeBone": "mid_tibia_r",
+						"footBone": "mid_foot_r",
+						"breakablePart": 8,
+						"footSoleHeightCm": 13.0,
+						"gaitPhaseOffset": 0.0
+					},
+					{
+						"hipBone": "rear_femur_l",
+						"kneeBone": "rear_tibia_l",
+						"footBone": "rear_foot_l",
+						"breakablePart": 11,
+						"footSoleHeightCm": 13.0,
+						"gaitPhaseOffset": 0.0
+					},
+					{
+						"hipBone": "rear_femur_r",
+						"kneeBone": "rear_tibia_r",
+						"footBone": "rear_foot_r",
+						"breakablePart": 12,
+						"footSoleHeightCm": 13.0,
+						"gaitPhaseOffset": 0.5
+					}
+				]
+			}
+		},
+		{
+			"id": "spitter",
+			"name": "Spucker",
+			"health": 85,
+			"scale": 0.95,
+			"speed": 470,
+			"attackDamage": 16,
+			"attackRange": 1850,
+			"attackWindup": 1.15,
+			"attackInterval": 2.4,
+			"plateColor": [
+				0.12,
+				0.18,
+				0.09
+			],
+			"fleshColor": [
+				0.38,
+				0.94,
+				0.16
+			],
+			"corpseSeconds": 7,
+			"role": "spitter",
+			"visualStyle": "spitter",
+			"accentColor": [
+				0.55,
+				1.0,
+				0.2
+			],
+			"partOverrides": [],
+			"attacks": [
+				"spitter_acid_pool"
+			],
+			"preferredMinRange": 750,
+			"preferredMaxRange": 1650,
+			"usesCover": false,
+			"shotsBeforeReposition": 0,
+			"canRevive": false,
+			"reviveRange": 0,
+			"reviveSeconds": 0,
+			"reviveCooldown": 0,
+			"hasWeakspotAccessory": true,
+			"accessoryHealth": 40,
+			"flankWeight": 0.55,
+			"dismemberDamage": 40,
+			"model": {
+				"skeletalMeshPath": "/Game/Enemies/Beetle/Spitter/SK_Beetle_Spitter.SK_Beetle_Spitter",
+				"materialPath": "/Game/Enemies/Beetle/Shared/M_Beetle.M_Beetle",
+				"meshScale": 1.0,
+				"meshOffsetZ": -57.0,
+				"meshYawOffset": 0.0,
+				"animIdle": "/Game/Enemies/Beetle/Spitter/Animations/AS_Beetle_Spitter_Idle.AS_Beetle_Spitter_Idle",
+				"animWalk": "/Game/Enemies/Beetle/Spitter/Animations/AS_Beetle_Spitter_Walk.AS_Beetle_Spitter_Walk",
+				"animRun": "/Game/Enemies/Beetle/Spitter/Animations/AS_Beetle_Spitter_Run.AS_Beetle_Spitter_Run",
+				"animChargeWarn": "",
+				"animChargeRun": "",
+				"animAttackLunge": "",
+				"animSpit": "/Game/Enemies/Beetle/Spitter/Animations/AS_Beetle_Spitter_Spit.AS_Beetle_Spitter_Spit",
+				"animRamStuck": "",
+				"animHitFront": "/Game/Enemies/Beetle/Spitter/Animations/AS_Beetle_Spitter_HitFront.AS_Beetle_Spitter_HitFront",
+				"animHitLeft": "/Game/Enemies/Beetle/Spitter/Animations/AS_Beetle_Spitter_HitLeft.AS_Beetle_Spitter_HitLeft",
+				"animHitRight": "/Game/Enemies/Beetle/Spitter/Animations/AS_Beetle_Spitter_HitRight.AS_Beetle_Spitter_HitRight",
+				"animStagger": "/Game/Enemies/Beetle/Spitter/Animations/AS_Beetle_Spitter_Stagger.AS_Beetle_Spitter_Stagger",
+				"animDeath": "/Game/Enemies/Beetle/Spitter/Animations/AS_Beetle_Spitter_Death.AS_Beetle_Spitter_Death",
+				"animSnap": "/Game/Enemies/Beetle/Spitter/Animations/AS_Beetle_Spitter_Snap.AS_Beetle_Spitter_Snap",
+				"animBlink": "/Game/Enemies/Beetle/Spitter/Animations/AS_Beetle_Spitter_Blink.AS_Beetle_Spitter_Blink",
+				"walkRefSpeedCmS": 116.0,
+				"runRefSpeedCmS": 531.0,
+				"chargeRefSpeedCmS": 531.0,
+				"jawBone": "jaw",
+				"tuskBones": [
+					"tusk_l",
+					"tusk_r"
+				],
+				"lidBones": [
+					"lid_l",
+					"lid_r"
+				],
+				"antennaBones": [
+					"fan_l",
+					"fan_r"
+				],
+				"footIkFadeStartCm": 1200.0,
+				"footIkMaxDistCm": 1800.0,
+				"hitZones": [
+					{
+						"part": 0,
+						"boneName": "body",
+						"capsuleRadius": 44.0,
+						"capsuleHalfHeight": 64.0,
+						"offset": [
+							10.0,
+							0.0,
+							0.0
+						],
+						"rotation": [
+							90.0,
+							0.0,
+							0.0
+						],
+						"weakspot": false,
+						"breakable": false,
+						"partHealth": 0.0,
+						"detachedMeshPath": "",
+						"slowsOnBreak": false
+					},
+					{
+						"part": 1,
+						"boneName": "head",
+						"capsuleRadius": 28.0,
+						"capsuleHalfHeight": 36.0,
+						"offset": [
+							20.0,
+							0.0,
+							0.0
+						],
+						"rotation": [
+							90.0,
+							0.0,
+							0.0
+						],
+						"weakspot": true,
+						"breakable": false,
+						"partHealth": 0.0,
+						"detachedMeshPath": "",
+						"slowsOnBreak": false
+					},
+					{
+						"part": 2,
+						"boneName": "vane_l",
+						"capsuleRadius": 24.0,
+						"capsuleHalfHeight": 58.0,
+						"offset": [
+							-40.0,
+							0.0,
+							32.0
+						],
+						"rotation": [
+							52.0,
+							0.0,
+							0.0
+						],
+						"weakspot": false,
+						"breakable": true,
+						"partHealth": 25.0,
+						"detachedMeshPath": "/Game/Enemies/Beetle/Spitter/Parts/SM_Beetle_Spitter_vane_l.SM_Beetle_Spitter_vane_l",
+						"slowsOnBreak": false
+					},
+					{
+						"part": 3,
+						"boneName": "vane_r",
+						"capsuleRadius": 24.0,
+						"capsuleHalfHeight": 58.0,
+						"offset": [
+							-40.0,
+							0.0,
+							32.0
+						],
+						"rotation": [
+							52.0,
+							0.0,
+							0.0
+						],
+						"weakspot": false,
+						"breakable": true,
+						"partHealth": 25.0,
+						"detachedMeshPath": "/Game/Enemies/Beetle/Spitter/Parts/SM_Beetle_Spitter_vane_r.SM_Beetle_Spitter_vane_r",
+						"slowsOnBreak": false
+					},
+					{
+						"part": 4,
+						"boneName": "organ",
+						"capsuleRadius": 26.0,
+						"capsuleHalfHeight": 36.0,
+						"offset": [
+							-10.0,
+							0.0,
+							12.0
+						],
+						"rotation": [
+							70.0,
+							0.0,
+							0.0
+						],
+						"weakspot": true,
+						"breakable": false,
+						"partHealth": 0.0,
+						"detachedMeshPath": "",
+						"slowsOnBreak": false
+					},
+					{
+						"part": 5,
+						"boneName": "front_femur_l",
+						"capsuleRadius": 18.0,
+						"capsuleHalfHeight": 42.0,
+						"offset": [
+							16.0,
+							20.0,
+							-8.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							50.0
+						],
+						"weakspot": false,
+						"breakable": true,
+						"partHealth": 40.0,
+						"detachedMeshPath": "/Game/Enemies/Beetle/Spitter/Parts/SM_Beetle_Spitter_front_leg_l.SM_Beetle_Spitter_front_leg_l",
+						"slowsOnBreak": true
+					},
+					{
+						"part": 6,
+						"boneName": "front_femur_r",
+						"capsuleRadius": 18.0,
+						"capsuleHalfHeight": 42.0,
+						"offset": [
+							16.0,
+							-20.0,
+							-8.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							-50.0
+						],
+						"weakspot": false,
+						"breakable": true,
+						"partHealth": 40.0,
+						"detachedMeshPath": "/Game/Enemies/Beetle/Spitter/Parts/SM_Beetle_Spitter_front_leg_r.SM_Beetle_Spitter_front_leg_r",
+						"slowsOnBreak": true
+					},
+					{
+						"part": 7,
+						"boneName": "mid_femur_l",
+						"capsuleRadius": 16.0,
+						"capsuleHalfHeight": 40.0,
+						"offset": [
+							0.0,
+							22.0,
+							-8.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							55.0
+						],
+						"weakspot": false,
+						"breakable": true,
+						"partHealth": 40.0,
+						"detachedMeshPath": "/Game/Enemies/Beetle/Spitter/Parts/SM_Beetle_Spitter_mid_leg_l.SM_Beetle_Spitter_mid_leg_l",
+						"slowsOnBreak": true
+					},
+					{
+						"part": 8,
+						"boneName": "mid_femur_r",
+						"capsuleRadius": 16.0,
+						"capsuleHalfHeight": 40.0,
+						"offset": [
+							0.0,
+							-22.0,
+							-8.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							-55.0
+						],
+						"weakspot": false,
+						"breakable": true,
+						"partHealth": 40.0,
+						"detachedMeshPath": "/Game/Enemies/Beetle/Spitter/Parts/SM_Beetle_Spitter_mid_leg_r.SM_Beetle_Spitter_mid_leg_r",
+						"slowsOnBreak": true
+					},
+					{
+						"part": 11,
+						"boneName": "rear_femur_l",
+						"capsuleRadius": 17.0,
+						"capsuleHalfHeight": 42.0,
+						"offset": [
+							-16.0,
+							20.0,
+							-8.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							55.0
+						],
+						"weakspot": false,
+						"breakable": true,
+						"partHealth": 40.0,
+						"detachedMeshPath": "/Game/Enemies/Beetle/Spitter/Parts/SM_Beetle_Spitter_rear_leg_l.SM_Beetle_Spitter_rear_leg_l",
+						"slowsOnBreak": true
+					},
+					{
+						"part": 12,
+						"boneName": "rear_femur_r",
+						"capsuleRadius": 17.0,
+						"capsuleHalfHeight": 42.0,
+						"offset": [
+							-16.0,
+							-20.0,
+							-8.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							-55.0
+						],
+						"weakspot": false,
+						"breakable": true,
+						"partHealth": 40.0,
+						"detachedMeshPath": "/Game/Enemies/Beetle/Spitter/Parts/SM_Beetle_Spitter_rear_leg_r.SM_Beetle_Spitter_rear_leg_r",
+						"slowsOnBreak": true
+					},
+					{
+						"part": 9,
+						"boneName": "organ",
+						"capsuleRadius": 30.0,
+						"capsuleHalfHeight": 38.0,
+						"offset": [
+							-12.0,
+							0.0,
+							14.0
+						],
+						"rotation": [
+							65.0,
+							0.0,
+							0.0
+						],
+						"weakspot": true,
+						"breakable": true,
+						"partHealth": 40.0,
+						"detachedMeshPath": "",
+						"slowsOnBreak": false
+					}
+				],
+				"footIkLegs": [
+					{
+						"hipBone": "front_femur_l",
+						"kneeBone": "front_tibia_l",
+						"footBone": "front_foot_l",
+						"breakablePart": 5,
+						"footSoleHeightCm": 15.0,
+						"gaitPhaseOffset": 0.0
+					},
+					{
+						"hipBone": "front_femur_r",
+						"kneeBone": "front_tibia_r",
+						"footBone": "front_foot_r",
+						"breakablePart": 6,
+						"footSoleHeightCm": 15.0,
+						"gaitPhaseOffset": 0.5
+					},
+					{
+						"hipBone": "mid_femur_l",
+						"kneeBone": "mid_tibia_l",
+						"footBone": "mid_foot_l",
+						"breakablePart": 7,
+						"footSoleHeightCm": 13.0,
+						"gaitPhaseOffset": 0.5
+					},
+					{
+						"hipBone": "mid_femur_r",
+						"kneeBone": "mid_tibia_r",
+						"footBone": "mid_foot_r",
+						"breakablePart": 8,
+						"footSoleHeightCm": 13.0,
+						"gaitPhaseOffset": 0.0
+					},
+					{
+						"hipBone": "rear_femur_l",
+						"kneeBone": "rear_tibia_l",
+						"footBone": "rear_foot_l",
+						"breakablePart": 11,
+						"footSoleHeightCm": 13.0,
+						"gaitPhaseOffset": 0.0
+					},
+					{
+						"hipBone": "rear_femur_r",
+						"kneeBone": "rear_tibia_r",
+						"footBone": "rear_foot_r",
+						"breakablePart": 12,
+						"footSoleHeightCm": 13.0,
+						"gaitPhaseOffset": 0.5
+					}
+				]
+			}
+		},
+		{
+			"id": "shepherd",
+			"name": "Hirte",
+			"health": 220,
+			"scale": 1.35,
+			"speed": 410,
+			"attackDamage": 14,
+			"attackRange": 650,
+			"attackWindup": 1.05,
+			"attackInterval": 2.6,
+			"plateColor": [
+				0.17,
+				0.21,
+				0.18
+			],
+			"fleshColor": [
+				0.24,
+				0.34,
+				0.26
+			],
+			"corpseSeconds": 9,
+			"role": "shepherd",
+			"visualStyle": "humanoid_staff",
+			"accentColor": [
+				1.0,
+				0.72,
+				0.12
+			],
+			"partOverrides": [],
+			"attacks": [
+				"shepherd_staff_wave"
+			],
+			"preferredMinRange": 340,
+			"preferredMaxRange": 580,
+			"usesCover": false,
+			"shotsBeforeReposition": 0,
+			"canRevive": true,
+			"reviveRange": 1500,
+			"reviveSeconds": 2.8,
+			"reviveCooldown": 5.5,
+			"hasWeakspotAccessory": true,
+			"accessoryHealth": 45,
+			"flankWeight": 0.35,
+			"dismemberDamage": 75,
+			"model": {
+				"skeletalMeshPath": "/Game/Enemies/Shepherd/SK_Shepherd.SK_Shepherd",
+				"materialPath": "",
+				"meshScale": 1.0,
+				"meshOffsetZ": -81.0,
+				"meshYawOffset": 0.0,
+				"animIdle": "",
+				"animWalk": "",
+				"animRun": "",
+				"animChargeWarn": "",
+				"animChargeRun": "",
+				"animAttackLunge": "",
+				"animSpit": "",
+				"animRamStuck": "",
+				"animHitFront": "",
+				"animHitLeft": "",
+				"animHitRight": "",
+				"animStagger": "",
+				"animDeath": "",
+				"animSnap": "",
+				"animBlink": "",
+				"walkRefSpeedCmS": 107.0,
+				"runRefSpeedCmS": 492.0,
+				"chargeRefSpeedCmS": 656.0,
+				"jawBone": "",
+				"tuskBones": [],
+				"lidBones": [],
+				"antennaBones": [],
+				"footIkFadeStartCm": 1200.0,
+				"footIkMaxDistCm": 1800.0,
+				"hitZones": [],
+				"footIkLegs": []
+			}
+		},
+		{
+			"id": "shooter",
+			"name": "Schütze",
+			"health": 130,
+			"scale": 1.1,
+			"speed": 440,
+			"attackDamage": 20,
+			"attackRange": 2500,
+			"attackWindup": 1.05,
+			"attackInterval": 1.9,
+			"plateColor": [
+				0.22,
+				0.2,
+				0.15
+			],
+			"fleshColor": [
+				0.28,
+				0.35,
+				0.24
+			],
+			"corpseSeconds": 7,
+			"role": "shooter",
+			"visualStyle": "humanoid_rifle",
+			"accentColor": [
+				0.82,
+				0.54,
+				0.16
+			],
+			"partOverrides": [],
+			"attacks": [
+				"shooter_rifle_shot"
+			],
+			"preferredMinRange": 1100,
+			"preferredMaxRange": 2300,
+			"usesCover": true,
+			"shotsBeforeReposition": 3,
+			"canRevive": false,
+			"reviveRange": 0,
+			"reviveSeconds": 0,
+			"reviveCooldown": 0,
+			"hasWeakspotAccessory": false,
+			"accessoryHealth": 0,
+			"flankWeight": 0.5,
+			"dismemberDamage": 55,
+			"model": {
+				"skeletalMeshPath": "/Game/Enemies/Shooter/SK_Shooter.SK_Shooter",
+				"materialPath": "",
+				"meshScale": 1.0,
+				"meshOffsetZ": -66.0,
+				"meshYawOffset": 0.0,
+				"animIdle": "",
+				"animWalk": "",
+				"animRun": "",
+				"animChargeWarn": "",
+				"animChargeRun": "",
+				"animAttackLunge": "",
+				"animSpit": "",
+				"animRamStuck": "",
+				"animHitFront": "",
+				"animHitLeft": "",
+				"animHitRight": "",
+				"animStagger": "",
+				"animDeath": "",
+				"animSnap": "",
+				"animBlink": "",
+				"walkRefSpeedCmS": 107.0,
+				"runRefSpeedCmS": 492.0,
+				"chargeRefSpeedCmS": 656.0,
+				"jawBone": "",
+				"tuskBones": [],
+				"lidBones": [],
+				"antennaBones": [],
+				"footIkFadeStartCm": 1200.0,
+				"footIkMaxDistCm": 1800.0,
+				"hitZones": [],
+				"footIkLegs": []
+			}
+		},
+		{
+			"id": "spitter_caustic",
+			"name": "Ätzspucker",
+			"health": 145,
+			"scale": 1.2,
+			"speed": 450,
+			"attackDamage": 20,
+			"attackRange": 1650,
+			"attackWindup": 1.1,
+			"attackInterval": 2.8,
+			"plateColor": [
+				0.09,
+				0.17,
+				0.19
+			],
+			"fleshColor": [
+				0.12,
+				0.9,
+				0.72
+			],
+			"corpseSeconds": 8,
+			"role": "ranged",
+			"visualStyle": "beetle",
+			"accentColor": [
+				0.15,
+				0.98,
+				0.8
+			],
+			"partOverrides": [
+				{
+					"part": 0,
+					"location": [
+						0,
+						0,
+						6
+					],
+					"rotation": [
+						0,
+						0,
+						0
+					],
+					"scale": [
+						1.38,
+						0.95,
+						0.74
+					],
+					"color": [],
+					"visible": true
+				},
+				{
+					"part": 4,
+					"location": [
+						-12,
+						0,
+						38
+					],
+					"rotation": [
+						10,
+						0,
+						0
+					],
+					"scale": [
+						1.1,
+						0.86,
+						0.42
+					],
+					"color": [],
+					"visible": true
+				},
+				{
+					"part": 9,
+					"location": [
+						-10,
+						0,
+						66
+					],
+					"rotation": [
+						0,
+						0,
+						0
+					],
+					"scale": [
+						0.68,
+						0.88,
+						0.54
+					],
+					"color": [
+						0.15,
+						0.98,
+						0.8
+					],
+					"visible": true
+				}
+			],
+			"attacks": [
+				"caustic_ring_burst",
+				"caustic_cone_spray"
+			],
+			"preferredMinRange": 550,
+			"preferredMaxRange": 1500,
+			"usesCover": false,
+			"shotsBeforeReposition": 0,
+			"canRevive": false,
+			"reviveRange": 0,
+			"reviveSeconds": 0,
+			"reviveCooldown": 0,
+			"hasWeakspotAccessory": true,
+			"accessoryHealth": 50,
+			"flankWeight": 0.85,
+			"dismemberDamage": 55,
+			"model": {
+				"skeletalMeshPath": "/Game/Enemies/Beetle/Spitter/SK_Beetle_Spitter.SK_Beetle_Spitter",
+				"materialPath": "/Game/Enemies/Beetle/Shared/M_Beetle.M_Beetle",
+				"meshScale": 1.15,
+				"meshOffsetZ": -72.0,
+				"meshYawOffset": 0.0,
+				"animIdle": "/Game/Enemies/Beetle/Spitter/Animations/AS_Beetle_Spitter_Idle.AS_Beetle_Spitter_Idle",
+				"animWalk": "/Game/Enemies/Beetle/Spitter/Animations/AS_Beetle_Spitter_Walk.AS_Beetle_Spitter_Walk",
+				"animRun": "/Game/Enemies/Beetle/Spitter/Animations/AS_Beetle_Spitter_Run.AS_Beetle_Spitter_Run",
+				"animChargeWarn": "",
+				"animChargeRun": "",
+				"animAttackLunge": "",
+				"animSpit": "/Game/Enemies/Beetle/Spitter/Animations/AS_Beetle_Spitter_Spit.AS_Beetle_Spitter_Spit",
+				"animRamStuck": "",
+				"animHitFront": "/Game/Enemies/Beetle/Spitter/Animations/AS_Beetle_Spitter_HitFront.AS_Beetle_Spitter_HitFront",
+				"animHitLeft": "/Game/Enemies/Beetle/Spitter/Animations/AS_Beetle_Spitter_HitLeft.AS_Beetle_Spitter_HitLeft",
+				"animHitRight": "/Game/Enemies/Beetle/Spitter/Animations/AS_Beetle_Spitter_HitRight.AS_Beetle_Spitter_HitRight",
+				"animStagger": "/Game/Enemies/Beetle/Spitter/Animations/AS_Beetle_Spitter_Stagger.AS_Beetle_Spitter_Stagger",
+				"animDeath": "/Game/Enemies/Beetle/Spitter/Animations/AS_Beetle_Spitter_Death.AS_Beetle_Spitter_Death",
+				"animSnap": "/Game/Enemies/Beetle/Spitter/Animations/AS_Beetle_Spitter_Snap.AS_Beetle_Spitter_Snap",
+				"animBlink": "/Game/Enemies/Beetle/Spitter/Animations/AS_Beetle_Spitter_Blink.AS_Beetle_Spitter_Blink",
+				"walkRefSpeedCmS": 116.0,
+				"runRefSpeedCmS": 531.0,
+				"chargeRefSpeedCmS": 531.0,
+				"jawBone": "jaw",
+				"tuskBones": [
+					"tusk_l",
+					"tusk_r"
+				],
+				"lidBones": [
+					"lid_l",
+					"lid_r"
+				],
+				"antennaBones": [
+					"fan_l",
+					"fan_r"
+				],
+				"footIkFadeStartCm": 1200.0,
+				"footIkMaxDistCm": 1800.0,
+				"hitZones": [
+					{
+						"part": 0,
+						"boneName": "body",
+						"capsuleRadius": 44.0,
+						"capsuleHalfHeight": 64.0,
+						"offset": [
+							10.0,
+							0.0,
+							0.0
+						],
+						"rotation": [
+							90.0,
+							0.0,
+							0.0
+						],
+						"weakspot": false,
+						"breakable": false,
+						"partHealth": 0.0,
+						"detachedMeshPath": "",
+						"slowsOnBreak": false
+					},
+					{
+						"part": 1,
+						"boneName": "head",
+						"capsuleRadius": 28.0,
+						"capsuleHalfHeight": 36.0,
+						"offset": [
+							20.0,
+							0.0,
+							0.0
+						],
+						"rotation": [
+							90.0,
+							0.0,
+							0.0
+						],
+						"weakspot": true,
+						"breakable": false,
+						"partHealth": 0.0,
+						"detachedMeshPath": "",
+						"slowsOnBreak": false
+					},
+					{
+						"part": 2,
+						"boneName": "vane_l",
+						"capsuleRadius": 24.0,
+						"capsuleHalfHeight": 58.0,
+						"offset": [
+							-40.0,
+							0.0,
+							32.0
+						],
+						"rotation": [
+							52.0,
+							0.0,
+							0.0
+						],
+						"weakspot": false,
+						"breakable": true,
+						"partHealth": 30.0,
+						"detachedMeshPath": "/Game/Enemies/Beetle/Spitter/Parts/SM_Beetle_Spitter_vane_l.SM_Beetle_Spitter_vane_l",
+						"slowsOnBreak": false
+					},
+					{
+						"part": 3,
+						"boneName": "vane_r",
+						"capsuleRadius": 24.0,
+						"capsuleHalfHeight": 58.0,
+						"offset": [
+							-40.0,
+							0.0,
+							32.0
+						],
+						"rotation": [
+							52.0,
+							0.0,
+							0.0
+						],
+						"weakspot": false,
+						"breakable": true,
+						"partHealth": 30.0,
+						"detachedMeshPath": "/Game/Enemies/Beetle/Spitter/Parts/SM_Beetle_Spitter_vane_r.SM_Beetle_Spitter_vane_r",
+						"slowsOnBreak": false
+					},
+					{
+						"part": 4,
+						"boneName": "organ",
+						"capsuleRadius": 26.0,
+						"capsuleHalfHeight": 36.0,
+						"offset": [
+							-10.0,
+							0.0,
+							12.0
+						],
+						"rotation": [
+							70.0,
+							0.0,
+							0.0
+						],
+						"weakspot": true,
+						"breakable": false,
+						"partHealth": 0.0,
+						"detachedMeshPath": "",
+						"slowsOnBreak": false
+					},
+					{
+						"part": 5,
+						"boneName": "front_femur_l",
+						"capsuleRadius": 18.0,
+						"capsuleHalfHeight": 42.0,
+						"offset": [
+							16.0,
+							20.0,
+							-8.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							50.0
+						],
+						"weakspot": false,
+						"breakable": true,
+						"partHealth": 50.0,
+						"detachedMeshPath": "/Game/Enemies/Beetle/Spitter/Parts/SM_Beetle_Spitter_front_leg_l.SM_Beetle_Spitter_front_leg_l",
+						"slowsOnBreak": true
+					},
+					{
+						"part": 6,
+						"boneName": "front_femur_r",
+						"capsuleRadius": 18.0,
+						"capsuleHalfHeight": 42.0,
+						"offset": [
+							16.0,
+							-20.0,
+							-8.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							-50.0
+						],
+						"weakspot": false,
+						"breakable": true,
+						"partHealth": 50.0,
+						"detachedMeshPath": "/Game/Enemies/Beetle/Spitter/Parts/SM_Beetle_Spitter_front_leg_r.SM_Beetle_Spitter_front_leg_r",
+						"slowsOnBreak": true
+					},
+					{
+						"part": 7,
+						"boneName": "mid_femur_l",
+						"capsuleRadius": 16.0,
+						"capsuleHalfHeight": 40.0,
+						"offset": [
+							0.0,
+							22.0,
+							-8.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							55.0
+						],
+						"weakspot": false,
+						"breakable": true,
+						"partHealth": 50.0,
+						"detachedMeshPath": "/Game/Enemies/Beetle/Spitter/Parts/SM_Beetle_Spitter_mid_leg_l.SM_Beetle_Spitter_mid_leg_l",
+						"slowsOnBreak": true
+					},
+					{
+						"part": 8,
+						"boneName": "mid_femur_r",
+						"capsuleRadius": 16.0,
+						"capsuleHalfHeight": 40.0,
+						"offset": [
+							0.0,
+							-22.0,
+							-8.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							-55.0
+						],
+						"weakspot": false,
+						"breakable": true,
+						"partHealth": 50.0,
+						"detachedMeshPath": "/Game/Enemies/Beetle/Spitter/Parts/SM_Beetle_Spitter_mid_leg_r.SM_Beetle_Spitter_mid_leg_r",
+						"slowsOnBreak": true
+					},
+					{
+						"part": 11,
+						"boneName": "rear_femur_l",
+						"capsuleRadius": 17.0,
+						"capsuleHalfHeight": 42.0,
+						"offset": [
+							-16.0,
+							20.0,
+							-8.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							55.0
+						],
+						"weakspot": false,
+						"breakable": true,
+						"partHealth": 50.0,
+						"detachedMeshPath": "/Game/Enemies/Beetle/Spitter/Parts/SM_Beetle_Spitter_rear_leg_l.SM_Beetle_Spitter_rear_leg_l",
+						"slowsOnBreak": true
+					},
+					{
+						"part": 12,
+						"boneName": "rear_femur_r",
+						"capsuleRadius": 17.0,
+						"capsuleHalfHeight": 42.0,
+						"offset": [
+							-16.0,
+							-20.0,
+							-8.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							-55.0
+						],
+						"weakspot": false,
+						"breakable": true,
+						"partHealth": 50.0,
+						"detachedMeshPath": "/Game/Enemies/Beetle/Spitter/Parts/SM_Beetle_Spitter_rear_leg_r.SM_Beetle_Spitter_rear_leg_r",
+						"slowsOnBreak": true
+					},
+					{
+						"part": 9,
+						"boneName": "organ",
+						"capsuleRadius": 30.0,
+						"capsuleHalfHeight": 38.0,
+						"offset": [
+							-12.0,
+							0.0,
+							14.0
+						],
+						"rotation": [
+							65.0,
+							0.0,
+							0.0
+						],
+						"weakspot": true,
+						"breakable": true,
+						"partHealth": 40.0,
+						"detachedMeshPath": "",
+						"slowsOnBreak": false
+					}
+				],
+				"footIkLegs": [
+					{
+						"hipBone": "front_femur_l",
+						"kneeBone": "front_tibia_l",
+						"footBone": "front_foot_l",
+						"breakablePart": 5,
+						"footSoleHeightCm": 15.0,
+						"gaitPhaseOffset": 0.0
+					},
+					{
+						"hipBone": "front_femur_r",
+						"kneeBone": "front_tibia_r",
+						"footBone": "front_foot_r",
+						"breakablePart": 6,
+						"footSoleHeightCm": 15.0,
+						"gaitPhaseOffset": 0.5
+					},
+					{
+						"hipBone": "mid_femur_l",
+						"kneeBone": "mid_tibia_l",
+						"footBone": "mid_foot_l",
+						"breakablePart": 7,
+						"footSoleHeightCm": 13.0,
+						"gaitPhaseOffset": 0.5
+					},
+					{
+						"hipBone": "mid_femur_r",
+						"kneeBone": "mid_tibia_r",
+						"footBone": "mid_foot_r",
+						"breakablePart": 8,
+						"footSoleHeightCm": 13.0,
+						"gaitPhaseOffset": 0.0
+					},
+					{
+						"hipBone": "rear_femur_l",
+						"kneeBone": "rear_tibia_l",
+						"footBone": "rear_foot_l",
+						"breakablePart": 11,
+						"footSoleHeightCm": 13.0,
+						"gaitPhaseOffset": 0.0
+					},
+					{
+						"hipBone": "rear_femur_r",
+						"kneeBone": "rear_tibia_r",
+						"footBone": "rear_foot_r",
+						"breakablePart": 12,
+						"footSoleHeightCm": 13.0,
+						"gaitPhaseOffset": 0.5
+					}
+				]
+			}
+		},
+		{
+			"id": "porter",
+			"name": "The Porter",
+			"health": 1200,
+			"scale": 1.9,
+			"speed": 360,
+			"attackDamage": 28,
+			"attackRange": 280,
+			"attackWindup": 1.1,
+			"attackInterval": 2.4,
+			"plateColor": [
+				0.18,
+				0.16,
+				0.15
+			],
+			"fleshColor": [
+				0.88,
+				0.42,
+				0.08
+			],
+			"corpseSeconds": 14,
+			"role": "boss",
+			"visualStyle": "porter",
+			"accentColor": [
+				1.0,
+				0.62,
+				0.12
+			],
+			"partOverrides": [],
+			"attacks": [
+				"porter_charge_line",
+				"porter_slam_cone"
+			],
+			"preferredMinRange": 0,
+			"preferredMaxRange": 0,
+			"usesCover": false,
+			"shotsBeforeReposition": 0,
+			"canRevive": false,
+			"reviveRange": 0,
+			"reviveSeconds": 0,
+			"reviveCooldown": 0,
+			"hasWeakspotAccessory": true,
+			"accessoryHealth": 0,
+			"flankWeight": 0.0,
+			"dismemberDamage": 9999,
+			"model": {
+				"skeletalMeshPath": "/Game/Enemies/Beetle/Porter/SK_Beetle_Porter.SK_Beetle_Porter",
+				"materialPath": "/Game/Enemies/Beetle/Shared/M_Beetle.M_Beetle",
+				"meshScale": 1.0,
+				"meshOffsetZ": -114.0,
+				"meshYawOffset": 0.0,
+				"animIdle": "/Game/Enemies/Beetle/Porter/Animations/AS_Beetle_Porter_Idle.AS_Beetle_Porter_Idle",
+				"animWalk": "/Game/Enemies/Beetle/Porter/Animations/AS_Beetle_Porter_Walk.AS_Beetle_Porter_Walk",
+				"animRun": "/Game/Enemies/Beetle/Porter/Animations/AS_Beetle_Porter_Run.AS_Beetle_Porter_Run",
+				"animChargeWarn": "/Game/Enemies/Beetle/Porter/Animations/AS_Beetle_Porter_ChargeWarn.AS_Beetle_Porter_ChargeWarn",
+				"animChargeRun": "/Game/Enemies/Beetle/Porter/Animations/AS_Beetle_Porter_ChargeRun.AS_Beetle_Porter_ChargeRun",
+				"animAttackLunge": "",
+				"animSpit": "",
+				"animRamStuck": "/Game/Enemies/Beetle/Porter/Animations/AS_Beetle_Porter_RamStuck.AS_Beetle_Porter_RamStuck",
+				"animHitFront": "/Game/Enemies/Beetle/Porter/Animations/AS_Beetle_Porter_HitFront.AS_Beetle_Porter_HitFront",
+				"animHitLeft": "/Game/Enemies/Beetle/Porter/Animations/AS_Beetle_Porter_HitLeft.AS_Beetle_Porter_HitLeft",
+				"animHitRight": "/Game/Enemies/Beetle/Porter/Animations/AS_Beetle_Porter_HitRight.AS_Beetle_Porter_HitRight",
+				"animStagger": "/Game/Enemies/Beetle/Porter/Animations/AS_Beetle_Porter_Stagger.AS_Beetle_Porter_Stagger",
+				"animDeath": "/Game/Enemies/Beetle/Porter/Animations/AS_Beetle_Porter_Death.AS_Beetle_Porter_Death",
+				"animSnap": "/Game/Enemies/Beetle/Porter/Animations/AS_Beetle_Porter_Snap.AS_Beetle_Porter_Snap",
+				"animBlink": "/Game/Enemies/Beetle/Porter/Animations/AS_Beetle_Porter_Blink.AS_Beetle_Porter_Blink",
+				"walkRefSpeedCmS": 220.0,
+				"runRefSpeedCmS": 1008.0,
+				"chargeRefSpeedCmS": 1345.0,
+				"jawBone": "jaw",
+				"tuskBones": [
+					"tusk_l",
+					"tusk_r"
+				],
+				"lidBones": [
+					"lid_l",
+					"lid_r"
+				],
+				"antennaBones": [
+					"fan_l",
+					"fan_r"
+				],
+				"footIkFadeStartCm": 1200.0,
+				"footIkMaxDistCm": 1800.0,
+				"hitZones": [
+					{
+						"part": 0,
+						"boneName": "body",
+						"capsuleRadius": 44.0,
+						"capsuleHalfHeight": 64.0,
+						"offset": [
+							10.0,
+							0.0,
+							0.0
+						],
+						"rotation": [
+							90.0,
+							0.0,
+							0.0
+						],
+						"weakspot": false,
+						"breakable": false,
+						"partHealth": 0.0,
+						"detachedMeshPath": "",
+						"slowsOnBreak": false
+					},
+					{
+						"part": 1,
+						"boneName": "head",
+						"capsuleRadius": 28.0,
+						"capsuleHalfHeight": 36.0,
+						"offset": [
+							20.0,
+							0.0,
+							0.0
+						],
+						"rotation": [
+							90.0,
+							0.0,
+							0.0
+						],
+						"weakspot": false,
+						"breakable": false,
+						"partHealth": 0.0,
+						"detachedMeshPath": "",
+						"slowsOnBreak": false
+					},
+					{
+						"part": 2,
+						"boneName": "vane_l",
+						"capsuleRadius": 24.0,
+						"capsuleHalfHeight": 58.0,
+						"offset": [
+							-40.0,
+							0.0,
+							32.0
+						],
+						"rotation": [
+							52.0,
+							0.0,
+							0.0
+						],
+						"weakspot": false,
+						"breakable": true,
+						"partHealth": 140.0,
+						"detachedMeshPath": "/Game/Enemies/Beetle/Porter/Parts/SM_Beetle_Porter_vane_l.SM_Beetle_Porter_vane_l",
+						"slowsOnBreak": false
+					},
+					{
+						"part": 3,
+						"boneName": "vane_r",
+						"capsuleRadius": 24.0,
+						"capsuleHalfHeight": 58.0,
+						"offset": [
+							-40.0,
+							0.0,
+							32.0
+						],
+						"rotation": [
+							52.0,
+							0.0,
+							0.0
+						],
+						"weakspot": false,
+						"breakable": true,
+						"partHealth": 140.0,
+						"detachedMeshPath": "/Game/Enemies/Beetle/Porter/Parts/SM_Beetle_Porter_vane_r.SM_Beetle_Porter_vane_r",
+						"slowsOnBreak": false
+					},
+					{
+						"part": 4,
+						"boneName": "organ",
+						"capsuleRadius": 26.0,
+						"capsuleHalfHeight": 36.0,
+						"offset": [
+							-10.0,
+							0.0,
+							12.0
+						],
+						"rotation": [
+							70.0,
+							0.0,
+							0.0
+						],
+						"weakspot": true,
+						"breakable": false,
+						"partHealth": 0.0,
+						"detachedMeshPath": "",
+						"slowsOnBreak": false
+					},
+					{
+						"part": 5,
+						"boneName": "front_femur_l",
+						"capsuleRadius": 18.0,
+						"capsuleHalfHeight": 42.0,
+						"offset": [
+							16.0,
+							20.0,
+							-8.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							50.0
+						],
+						"weakspot": false,
+						"breakable": true,
+						"partHealth": 180.0,
+						"detachedMeshPath": "/Game/Enemies/Beetle/Porter/Parts/SM_Beetle_Porter_front_leg_l.SM_Beetle_Porter_front_leg_l",
+						"slowsOnBreak": true
+					},
+					{
+						"part": 6,
+						"boneName": "front_femur_r",
+						"capsuleRadius": 18.0,
+						"capsuleHalfHeight": 42.0,
+						"offset": [
+							16.0,
+							-20.0,
+							-8.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							-50.0
+						],
+						"weakspot": false,
+						"breakable": true,
+						"partHealth": 180.0,
+						"detachedMeshPath": "/Game/Enemies/Beetle/Porter/Parts/SM_Beetle_Porter_front_leg_r.SM_Beetle_Porter_front_leg_r",
+						"slowsOnBreak": true
+					},
+					{
+						"part": 7,
+						"boneName": "mid_femur_l",
+						"capsuleRadius": 16.0,
+						"capsuleHalfHeight": 40.0,
+						"offset": [
+							0.0,
+							22.0,
+							-8.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							55.0
+						],
+						"weakspot": false,
+						"breakable": true,
+						"partHealth": 180.0,
+						"detachedMeshPath": "/Game/Enemies/Beetle/Porter/Parts/SM_Beetle_Porter_mid_leg_l.SM_Beetle_Porter_mid_leg_l",
+						"slowsOnBreak": true
+					},
+					{
+						"part": 8,
+						"boneName": "mid_femur_r",
+						"capsuleRadius": 16.0,
+						"capsuleHalfHeight": 40.0,
+						"offset": [
+							0.0,
+							-22.0,
+							-8.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							-55.0
+						],
+						"weakspot": false,
+						"breakable": true,
+						"partHealth": 180.0,
+						"detachedMeshPath": "/Game/Enemies/Beetle/Porter/Parts/SM_Beetle_Porter_mid_leg_r.SM_Beetle_Porter_mid_leg_r",
+						"slowsOnBreak": true
+					},
+					{
+						"part": 11,
+						"boneName": "rear_femur_l",
+						"capsuleRadius": 17.0,
+						"capsuleHalfHeight": 42.0,
+						"offset": [
+							-16.0,
+							20.0,
+							-8.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							55.0
+						],
+						"weakspot": false,
+						"breakable": true,
+						"partHealth": 180.0,
+						"detachedMeshPath": "/Game/Enemies/Beetle/Porter/Parts/SM_Beetle_Porter_rear_leg_l.SM_Beetle_Porter_rear_leg_l",
+						"slowsOnBreak": true
+					},
+					{
+						"part": 12,
+						"boneName": "rear_femur_r",
+						"capsuleRadius": 17.0,
+						"capsuleHalfHeight": 42.0,
+						"offset": [
+							-16.0,
+							-20.0,
+							-8.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							-55.0
+						],
+						"weakspot": false,
+						"breakable": true,
+						"partHealth": 180.0,
+						"detachedMeshPath": "/Game/Enemies/Beetle/Porter/Parts/SM_Beetle_Porter_rear_leg_r.SM_Beetle_Porter_rear_leg_r",
+						"slowsOnBreak": true
+					},
+					{
+						"part": 9,
+						"boneName": "tail",
+						"capsuleRadius": 38.0,
+						"capsuleHalfHeight": 44.0,
+						"offset": [
+							-24.0,
+							0.0,
+							12.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							0.0
+						],
+						"weakspot": true,
+						"breakable": false,
+						"partHealth": 0.0,
+						"detachedMeshPath": "",
+						"slowsOnBreak": false
+					},
+					{
+						"part": 10,
+						"boneName": "chest",
+						"capsuleRadius": 54.0,
+						"capsuleHalfHeight": 64.0,
+						"offset": [
+							42.0,
+							0.0,
+							10.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							0.0
+						],
+						"weakspot": false,
+						"breakable": false,
+						"partHealth": 0.0,
+						"detachedMeshPath": "",
+						"slowsOnBreak": false
+					}
+				],
+				"footIkLegs": [
+					{
+						"hipBone": "front_femur_l",
+						"kneeBone": "front_tibia_l",
+						"footBone": "front_foot_l",
+						"breakablePart": 5,
+						"footSoleHeightCm": 15.0,
+						"gaitPhaseOffset": 0.0
+					},
+					{
+						"hipBone": "front_femur_r",
+						"kneeBone": "front_tibia_r",
+						"footBone": "front_foot_r",
+						"breakablePart": 6,
+						"footSoleHeightCm": 15.0,
+						"gaitPhaseOffset": 0.5
+					},
+					{
+						"hipBone": "mid_femur_l",
+						"kneeBone": "mid_tibia_l",
+						"footBone": "mid_foot_l",
+						"breakablePart": 7,
+						"footSoleHeightCm": 13.0,
+						"gaitPhaseOffset": 0.5
+					},
+					{
+						"hipBone": "mid_femur_r",
+						"kneeBone": "mid_tibia_r",
+						"footBone": "mid_foot_r",
+						"breakablePart": 8,
+						"footSoleHeightCm": 13.0,
+						"gaitPhaseOffset": 0.0
+					},
+					{
+						"hipBone": "rear_femur_l",
+						"kneeBone": "rear_tibia_l",
+						"footBone": "rear_foot_l",
+						"breakablePart": 11,
+						"footSoleHeightCm": 13.0,
+						"gaitPhaseOffset": 0.0
+					},
+					{
+						"hipBone": "rear_femur_r",
+						"kneeBone": "rear_tibia_r",
+						"footBone": "rear_foot_r",
+						"breakablePart": 12,
+						"footSoleHeightCm": 13.0,
+						"gaitPhaseOffset": 0.5
+					}
+				]
+			}
+		},
+		{
+			"id": "broodmother",
+			"name": "Die Brutmutter",
+			"health": 2400,
+			"scale": 3.0,
+			"speed": 320,
+			"attackDamage": 32,
+			"attackRange": 340,
+			"attackWindup": 1.35,
+			"attackInterval": 3.2,
+			"plateColor": [
+				0.14,
+				0.13,
+				0.15
+			],
+			"fleshColor": [
+				0.92,
+				0.56,
+				0.1
+			],
+			"corpseSeconds": 18,
+			"role": "boss",
+			"visualStyle": "broodmother",
+			"accentColor": [
+				1.0,
+				0.76,
+				0.18
+			],
+			"partOverrides": [],
+			"attacks": [
+				"brood_claw_swipe",
+				"brood_acid_arc",
+				"brood_roots_inner",
+				"brood_roots_outer",
+				"brood_scream"
+			],
+			"preferredMinRange": 0,
+			"preferredMaxRange": 0,
+			"usesCover": false,
+			"shotsBeforeReposition": 0,
+			"canRevive": false,
+			"reviveRange": 0,
+			"reviveSeconds": 0,
+			"reviveCooldown": 0,
+			"hasWeakspotAccessory": true,
+			"accessoryHealth": 0,
+			"flankWeight": 0.0,
+			"dismemberDamage": 9999,
+			"model": {
+				"skeletalMeshPath": "/Game/Enemies/BroodMother/SK_BroodMother.SK_BroodMother",
+				"materialPath": "",
+				"meshScale": 1.0,
+				"meshOffsetZ": -180.0,
+				"meshYawOffset": 0.0,
+				"animIdle": "",
+				"animWalk": "",
+				"animRun": "",
+				"animChargeWarn": "",
+				"animChargeRun": "",
+				"animAttackLunge": "",
+				"animSpit": "",
+				"animRamStuck": "",
+				"animHitFront": "",
+				"animHitLeft": "",
+				"animHitRight": "",
+				"animStagger": "",
+				"animDeath": "",
+				"animSnap": "",
+				"animBlink": "",
+				"walkRefSpeedCmS": 107.0,
+				"runRefSpeedCmS": 492.0,
+				"chargeRefSpeedCmS": 656.0,
+				"jawBone": "",
+				"tuskBones": [],
+				"lidBones": [],
+				"antennaBones": [],
+				"footIkFadeStartCm": 1200.0,
+				"footIkMaxDistCm": 1800.0,
+				"hitZones": [],
+				"footIkLegs": []
+			}
+		},
+		{
+			"id": "brood_egg",
+			"name": "Eierhaufen",
+			"health": 70,
+			"scale": 1.5,
+			"speed": 10,
+			"attackDamage": 1,
+			"attackRange": 50,
+			"attackWindup": 1.0,
+			"attackInterval": 2.0,
+			"plateColor": [
+				0.36,
+				0.3,
+				0.16
+			],
+			"fleshColor": [
+				0.95,
+				0.72,
+				0.18
+			],
+			"corpseSeconds": 2,
+			"role": "boss_egg",
+			"visualStyle": "beetle",
+			"accentColor": [
+				0.82,
+				1.0,
+				0.28
+			],
+			"partOverrides": [
+				{
+					"part": 0,
+					"location": [
+						0,
+						0,
+						-6
+					],
+					"rotation": [
+						0,
+						0,
+						0
+					],
+					"scale": [
+						1.35,
+						1.35,
+						0.92
+					],
+					"color": [
+						0.88,
+						0.68,
+						0.16
+					],
+					"visible": true
+				},
+				{
+					"part": 1,
+					"location": [
+						32,
+						26,
+						22
+					],
+					"rotation": [
+						0,
+						0,
+						0
+					],
+					"scale": [
+						0.74,
+						0.74,
+						0.74
+					],
+					"color": [
+						0.98,
+						0.84,
+						0.24
+					],
+					"visible": true
+				},
+				{
+					"part": 2,
+					"location": [
+						-34,
+						-24,
+						20
+					],
+					"rotation": [
+						0,
+						0,
+						0
+					],
+					"scale": [
+						0.7,
+						0.7,
+						0.7
+					],
+					"color": [
+						0.76,
+						0.96,
+						0.24
+					],
+					"visible": true
+				},
+				{
+					"part": 3,
+					"location": [
+						-20,
+						32,
+						18
+					],
+					"rotation": [
+						0,
+						0,
+						0
+					],
+					"scale": [
+						0.66,
+						0.66,
+						0.66
+					],
+					"color": [
+						0.96,
+						0.78,
+						0.2
+					],
+					"visible": true
+				},
+				{
+					"part": 4,
+					"location": [
+						18,
+						-30,
+						18
+					],
+					"rotation": [
+						0,
+						0,
+						0
+					],
+					"scale": [
+						0.68,
+						0.68,
+						0.68
+					],
+					"color": [
+						0.78,
+						0.94,
+						0.22
+					],
+					"visible": true
+				},
+				{
+					"part": 5,
+					"location": [
+						0,
+						0,
+						0
+					],
+					"rotation": [
+						0,
+						0,
+						0
+					],
+					"scale": [
+						0.1,
+						0.1,
+						0.1
+					],
+					"color": [],
+					"visible": false
+				},
+				{
+					"part": 6,
+					"location": [
+						0,
+						0,
+						0
+					],
+					"rotation": [
+						0,
+						0,
+						0
+					],
+					"scale": [
+						0.1,
+						0.1,
+						0.1
+					],
+					"color": [],
+					"visible": false
+				},
+				{
+					"part": 7,
+					"location": [
+						0,
+						0,
+						0
+					],
+					"rotation": [
+						0,
+						0,
+						0
+					],
+					"scale": [
+						0.1,
+						0.1,
+						0.1
+					],
+					"color": [],
+					"visible": false
+				},
+				{
+					"part": 8,
+					"location": [
+						0,
+						0,
+						0
+					],
+					"rotation": [
+						0,
+						0,
+						0
+					],
+					"scale": [
+						0.1,
+						0.1,
+						0.1
+					],
+					"color": [],
+					"visible": false
+				}
+			],
+			"attacks": [],
+			"preferredMinRange": 0,
+			"preferredMaxRange": 0,
+			"usesCover": false,
+			"shotsBeforeReposition": 0,
+			"canRevive": false,
+			"reviveRange": 0,
+			"reviveSeconds": 0,
+			"reviveCooldown": 0,
+			"hasWeakspotAccessory": false,
+			"accessoryHealth": 0,
+			"flankWeight": 0.0,
+			"dismemberDamage": 9999,
+			"model": {
+				"skeletalMeshPath": "",
+				"materialPath": "",
+				"meshScale": 1.0,
+				"meshOffsetZ": -90.0,
+				"meshYawOffset": 0.0,
+				"animIdle": "",
+				"animWalk": "",
+				"animRun": "",
+				"animChargeWarn": "",
+				"animChargeRun": "",
+				"animAttackLunge": "",
+				"animSpit": "",
+				"animRamStuck": "",
+				"animHitFront": "",
+				"animHitLeft": "",
+				"animHitRight": "",
+				"animStagger": "",
+				"animDeath": "",
+				"animSnap": "",
+				"animBlink": "",
+				"walkRefSpeedCmS": 107.0,
+				"runRefSpeedCmS": 492.0,
+				"chargeRefSpeedCmS": 656.0,
+				"jawBone": "",
+				"tuskBones": [],
+				"lidBones": [],
+				"antennaBones": [],
+				"footIkFadeStartCm": 1200.0,
+				"footIkMaxDistCm": 1800.0,
+				"hitZones": [],
+				"footIkLegs": []
+			}
 		}
 	],
-	"wave": { "alive": 14, "respawnSeconds": 1.5, "oldEvery": 7 }
+	"wave": {
+		"alive": 14,
+		"respawnSeconds": 1.5,
+		"oldEvery": 7
+	}
 }
