@@ -25,6 +25,10 @@ enum class EOutpostAction : uint8 { None, Roll, Slide };
 UENUM()
 enum class EOutpostHitMark : uint8 { None, Hit, Weakspot, Kill };
 
+/** Server-side decision for a shot RPC relative to weapon-swap sequence and cooldown. */
+UENUM()
+enum class EOutpostSwapShotDecision : uint8 { AllowNow, BufferUntilReady, Reject };
+
 /** The player: camera, weapon handling and health. Shots are shown at once and checked by the server. */
 UCLASS()
 class AOutpostCharacter : public ACharacter
@@ -82,12 +86,16 @@ public:
 	bool IsDodging() const;
 	bool IsProne() const;
 	bool IsClimbing() const;
-	bool IsAiming() const { return bAim; }
+	bool IsAiming() const;
+	bool IsDodgingForAnim() const;
 	bool IsFallingForAnim() const;
 	bool IsSlidingForAnim() const;
+	bool IsReloadingForAnim() const;
+	float GetReloadShareForAnim() const;
 	float GetVisualRecoilKick() const { return Kick; }
 	float GetActiveRollProgress01() const;
 	bool IsUsingRealCharacterModel() const { return bUsingRealCharacterModel; }
+	bool HasModularArmorMeshes() const { return bHasModularArmorMeshes; }
 	bool IsUsingRealWeaponModel(int32 SlotIndex) const;
 	bool IsWeaponHiddenForSightView() const;
 	bool CanMountNearbyLadder() const;
@@ -181,23 +189,31 @@ public:
 	void FireOnceForTest();
 	void StartReloadForTest() { StartReload(); }
 	void SelectWeaponForTest(int32 Index) { SelectWeapon(Index); }
-	void ServerSelectWeaponForTest(uint8 Index) { ServerSelectWeapon_Implementation(Index); }
-	void ServerShootForTest(uint8 Index, const FVector& End) { ServerShoot_Implementation(Index, FVector_NetQuantize(End), nullptr, 0, 0); }
+	void ServerSelectWeaponForTest(uint8 Index, uint16 SwapSeq = 0) { ServerSelectWeapon_Implementation(Index, SwapSeq); }
+	void ServerShootForTest(uint8 Index, const FVector& End, uint16 SwapSeq = 0) { ServerShoot_Implementation(Index, SwapSeq, FVector_NetQuantize(End), nullptr, 0, 0); }
+	uint16 GetServerWeaponSwapSeqForTest() const { return ServerWeaponSwapSeq; }
+	bool HasPendingSwapShotForTest() const { return bHasPendingSwapShot; }
 	void SetAimForTest(bool bNewAim) { bAim = bNewAim; }
 	void UpdateSightAndCameraForTest(float DeltaSeconds);
 	float GetCameraFovForTest() const;
 	float GetEyeBlendForTest() const { return EyeBlend; }
 	bool IsSightUpForTest() const { return bSightUp; }
 
-	/** Server-side weapon-swap cooldown & stale-packet guard (prevents double shot on swap under 150 ms lag). */
+	/**
+	 * Server-side weapon-swap cooldown, sequence & slot validator (Findings 1 & 2):
+	 * - Wrong weapon slot (RequestedIndex != ActiveWeaponIndex) is ALWAYS rejected (never swaps weapon via shoot RPC).
+	 * - Stale swap sequence (SwapSeq != 0 && SwapSeq != ActiveSwapSeq) is ALWAYS rejected.
+	 * - Valid early shot arriving within swap cooldown due to network jitter is buffered (max 1) until SwapReadyTime.
+	 */
 	static constexpr double WeaponSwapCooldownSeconds = 0.12;
-	static bool IsServerShotAllowedAfterSwap(
+	static EOutpostSwapShotDecision EvaluateServerShotSwapGuard(
 		uint8 RequestedIndex,
 		uint8 ActiveWeaponIndex,
+		uint16 RequestedSwapSeq,
+		uint16 ActiveSwapSeq,
 		double ServerNow,
 		double SwapReadyTime,
-		double LastSwapTime,
-		double StaleOldWeaponRejectWindowSeconds = 0.35);
+		bool bAlreadyHasPendingShot);
 
 	/** Pure server-side reload insert validator (also directly unit-testable). */
 	static bool IsServerReloadInsertAllowed(
@@ -275,14 +291,18 @@ private:
 	void SaveAmmoToInstanceCache(int32 SlotIndex);
 	void ResetBurstAndReloadForWeaponSwap();
 
+	void ApplyAuthoritativeWeaponSwap(uint8 Index, uint16 SwapSeq);
+	void ExecuteValidatedServerShot(uint8 Index, FVector_NetQuantize End, AOutpostEnemy* Enemy, uint8 Part, uint8 EnemyGeneration);
+	void FlushPendingSwapShot();
+
 	UFUNCTION(Server, Reliable)
-	void ServerShoot(uint8 Index, FVector_NetQuantize End, AOutpostEnemy* Enemy, uint8 Part, uint8 EnemyGeneration);
+	void ServerShoot(uint8 Index, uint16 SwapSeq, FVector_NetQuantize End, AOutpostEnemy* Enemy, uint8 Part, uint8 EnemyGeneration);
 	UFUNCTION(Server, Reliable)
 	void ServerStartReload(uint8 Index);
 	UFUNCTION(Server, Reliable)
 	void ServerInsertMagazine(uint8 Index);
 	UFUNCTION(Server, Reliable)
-	void ServerSelectWeapon(uint8 Index);
+	void ServerSelectWeapon(uint8 Index, uint16 SwapSeq);
 	UFUNCTION(NetMulticast, Unreliable)
 	void MulticastShot(FVector_NetQuantize End);
 	/** Puts the client right when the server counted differently (scoped to exact WeaponInstanceId). */
@@ -311,6 +331,7 @@ private:
 	UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> AmmoFillMaterials;
 	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> HealthFillMaterial;
 	bool bUsingRealCharacterModel = false;
+	bool bHasModularArmorMeshes = false;
 	FString ActiveArmorVisualSetId;
 
 	UPROPERTY(ReplicatedUsing = OnRep_Health) float Health = 100.f;
@@ -321,7 +342,11 @@ private:
 	UPROPERTY(Replicated) uint8 WeaponIndex = 0;
 	/** For other players' screens. The owner and the server read it from the movement. */
 	UPROPERTY(Replicated) bool bProneShown = false;
+	UPROPERTY(Replicated) bool bAimShown = false;
+	UPROPERTY(Replicated) bool bReloadShown = false;
+	UPROPERTY(Replicated) double ReplicatedReloadStartServerTime = -100.0;
 	UPROPERTY(Replicated) EOutpostAction ActionShown = EOutpostAction::None;
+	UPROPERTY(Replicated) double ReplicatedActionStartServerTime = -100.0;
 	/** Quest buff reload speed multiplier (e.g. > 1.0 when Outpost.Buff.SpeakersMusic is active). */
 	UPROPERTY(Replicated) float ReloadSpeedMultiplier = 1.f;
 	/** Quest unlock flag for Player.Weapon.Patience. */
@@ -405,6 +430,20 @@ private:
 	bool bServerReloadPending = false;
 	uint8 ServerReloadWeaponIndex = 0;
 	double ServerReloadStartTime = -100.0;
+	uint16 ClientWeaponSwapSeq = 1;
+	uint16 ServerWeaponSwapSeq = 1;
 	double ServerWeaponSwapReadyTime = -100.0;
 	double ServerLastWeaponSwapTime = -100.0;
+
+	struct FPendingSwapShot
+	{
+		uint8 WeaponIndex = 0;
+		uint16 SwapSeq = 0;
+		FVector_NetQuantize End = FVector::ZeroVector;
+		TWeakObjectPtr<AOutpostEnemy> Enemy;
+		uint8 Part = 0;
+		uint8 EnemyGeneration = 0;
+	};
+	bool bHasPendingSwapShot = false;
+	FPendingSwapShot PendingSwapShot;
 };

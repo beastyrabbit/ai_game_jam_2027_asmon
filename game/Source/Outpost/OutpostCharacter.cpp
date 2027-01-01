@@ -111,7 +111,11 @@ void AOutpostCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
 	DOREPLIFETIME(AOutpostCharacter, Kills);
 	DOREPLIFETIME_CONDITION(AOutpostCharacter, WeaponIndex, COND_SkipOwner);
 	DOREPLIFETIME_CONDITION(AOutpostCharacter, bProneShown, COND_SkipOwner);
+	DOREPLIFETIME_CONDITION(AOutpostCharacter, bAimShown, COND_SkipOwner);
+	DOREPLIFETIME_CONDITION(AOutpostCharacter, bReloadShown, COND_SkipOwner);
+	DOREPLIFETIME_CONDITION(AOutpostCharacter, ReplicatedReloadStartServerTime, COND_SkipOwner);
 	DOREPLIFETIME_CONDITION(AOutpostCharacter, ActionShown, COND_SkipOwner);
+	DOREPLIFETIME_CONDITION(AOutpostCharacter, ReplicatedActionStartServerTime, COND_SkipOwner);
 	DOREPLIFETIME_CONDITION(AOutpostCharacter, ReloadSpeedMultiplier, COND_OwnerOnly);
 	DOREPLIFETIME_CONDITION(AOutpostCharacter, bPatienceUnlocked, COND_OwnerOnly);
 	DOREPLIFETIME_CONDITION(AOutpostCharacter, ReplicatedLadderCooldownSeconds, COND_OwnerOnly);
@@ -634,6 +638,8 @@ void AOutpostCharacter::HandleCharacterDownedOnServer()
 		Movement()->ForceDismountFromLadder(false);
 	}
 	bServerReloadPending = false;
+	bReloadShown = false;
+	bHasPendingSwapShot = false;
 	bConversationProtected = false;
 	Tags.Remove(OutpostEnemyRules::DialogProtectedTag);
 	ResetHeldInputs();
@@ -1157,6 +1163,24 @@ void AOutpostCharacter::BuildBody()
 	}
 }
 
+bool AOutpostCharacter::IsAiming() const
+{
+	if (IsLocallyControlled())
+	{
+		return bAim && !IsReloading();
+	}
+	if (HasAuthority())
+	{
+		return Movement()->IsAiming();
+	}
+	return bAimShown;
+}
+
+bool AOutpostCharacter::IsDodgingForAnim() const
+{
+	return CurrentAction() != EOutpostAction::None;
+}
+
 bool AOutpostCharacter::IsFallingForAnim() const
 {
 	const UOutpostMovement* Move = Movement();
@@ -1168,11 +1192,49 @@ bool AOutpostCharacter::IsSlidingForAnim() const
 	return CurrentAction() == EOutpostAction::Slide;
 }
 
+bool AOutpostCharacter::IsReloadingForAnim() const
+{
+	if (IsLocallyControlled())
+	{
+		return IsReloading();
+	}
+	if (bReloadShown)
+	{
+		const UWorld* World = GetWorld();
+		const AGameStateBase* GS = World ? World->GetGameState() : nullptr;
+		const double ServerNow = GS ? GS->GetServerWorldTimeSeconds() : (World ? World->GetTimeSeconds() : 0.0);
+		return (ServerNow - ReplicatedReloadStartServerTime) <= static_cast<double>(GetEffectiveReloadSeconds()) + 0.15;
+	}
+	return false;
+}
+
+float AOutpostCharacter::GetReloadShareForAnim() const
+{
+	if (IsLocallyControlled())
+	{
+		return ReloadShare();
+	}
+	if (!bReloadShown)
+	{
+		return 0.f;
+	}
+	const UWorld* World = GetWorld();
+	const AGameStateBase* GS = World ? World->GetGameState() : nullptr;
+	const double ServerNow = GS ? GS->GetServerWorldTimeSeconds() : (World ? World->GetTimeSeconds() : 0.0);
+	return FMath::Clamp(static_cast<float>(ServerNow - ReplicatedReloadStartServerTime) / FMath::Max(0.1f, GetEffectiveReloadSeconds()), 0.f, 1.f);
+}
+
 float AOutpostCharacter::GetActiveRollProgress01() const
 {
 	if (CurrentAction() != EOutpostAction::Roll || !GetWorld())
 	{
 		return 0.f;
+	}
+	if (!IsLocallyControlled() && ReplicatedActionStartServerTime > -50.0)
+	{
+		const AGameStateBase* GS = GetWorld()->GetGameState();
+		const double ServerNow = GS ? GS->GetServerWorldTimeSeconds() : GetWorld()->GetTimeSeconds();
+		return FMath::Clamp(static_cast<float>(ServerNow - ReplicatedActionStartServerTime) / RollSeconds, 0.f, 1.f);
 	}
 	return FMath::Clamp(static_cast<float>(GetWorld()->GetTimeSeconds() - ActionStart) / RollSeconds, 0.f, 1.f);
 }
@@ -1187,23 +1249,33 @@ bool AOutpostCharacter::IsWeaponHiddenForSightView() const
 	return IsLookingThroughSight() && Sight().Magnification > 1.5f;
 }
 
-bool AOutpostCharacter::IsServerShotAllowedAfterSwap(
+EOutpostSwapShotDecision AOutpostCharacter::EvaluateServerShotSwapGuard(
 	uint8 RequestedIndex,
 	uint8 ActiveWeaponIndex,
+	uint16 RequestedSwapSeq,
+	uint16 ActiveSwapSeq,
 	double ServerNow,
 	double SwapReadyTime,
-	double LastSwapTime,
-	double StaleOldWeaponRejectWindowSeconds)
+	bool bAlreadyHasPendingShot)
 {
+	// Finding 2: Foreign weapon slots are ALWAYS rejected; weapon switching happens exclusively via SelectWeapon / ServerSelectWeapon.
+	if (RequestedIndex != ActiveWeaponIndex)
+	{
+		return EOutpostSwapShotDecision::Reject;
+	}
+	// Reject stale shots tagged with an older weapon-swap sequence number.
+	if (RequestedSwapSeq != 0 && ActiveSwapSeq != 0 && RequestedSwapSeq != ActiveSwapSeq)
+	{
+		return EOutpostSwapShotDecision::Reject;
+	}
+	// Finding 1: Honest early shot arriving alongside a swap under network jitter is buffered (max 1) until SwapReadyTime.
 	if (ServerNow + 0.005 < SwapReadyTime)
 	{
-		return false;
+		return bAlreadyHasPendingShot
+			? EOutpostSwapShotDecision::Reject
+			: EOutpostSwapShotDecision::BufferUntilReady;
 	}
-	if (RequestedIndex != ActiveWeaponIndex && (ServerNow - LastSwapTime) <= StaleOldWeaponRejectWindowSeconds)
-	{
-		return false;
-	}
-	return true;
+	return EOutpostSwapShotDecision::AllowNow;
 }
 
 void AOutpostCharacter::TryBuildRealCharacterAndWeapons()
@@ -1366,16 +1438,35 @@ void AOutpostCharacter::RefreshCharacterArmorModules(const FString& ArmorSetId)
 		SlotComp->SetVisibility(true);
 	};
 
+	int32 LoadedModuleCount = 0;
 	for (int32 i = 0; i < SlotCount; ++i)
 	{
 		const EOutpostCharacterArmorSlot Slot = static_cast<EOutpostCharacterArmorSlot>(i);
 		USkeletalMesh* ArmorAsset = OutpostEnemyAnimRules::TryLoadOptionalAsset<USkeletalMesh>(Cfg.ArmorSlotMeshPaths[i]);
 		EnsureFollowerMesh(ArmorSlotMeshes[i], ArmorAsset);
+		if (ArmorAsset)
+		{
+			++LoadedModuleCount;
+		}
 
 		const bool bHideBase = ArmorAsset && OutpostCharacterAnimRules::ShouldHideBaseBodyPartForSlot(Slot, Cfg.ArmorSlotMeshPaths[i]);
 		USkeletalMesh* BaseAsset = bHideBase ? nullptr : OutpostEnemyAnimRules::TryLoadOptionalAsset<USkeletalMesh>(BasePaths[i]);
 		EnsureFollowerMesh(BaseBodySlotMeshes[i], BaseAsset);
+		if (BaseAsset)
+		{
+			++LoadedModuleCount;
+		}
 	}
+
+	// Finding 3: SK_Spare already carries a full armored suit. When modular armor/body parts are loaded,
+	// keep the leader mesh driving pose/bones invisibly (never render double geometry or double shadows!).
+	bHasModularArmorMeshes = (LoadedModuleCount > 0);
+	Leader->SetRenderInMainPass(!bHasModularArmorMeshes);
+	Leader->SetRenderInDepthPass(!bHasModularArmorMeshes);
+	Leader->SetCastShadow(!bHasModularArmorMeshes);
+	Leader->VisibilityBasedAnimTickOption = bHasModularArmorMeshes
+		? EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones
+		: EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
 }
 
 void AOutpostCharacter::PlayRealWeaponAnim(int32 SlotIndex, bool bReload)
@@ -1405,7 +1496,27 @@ void AOutpostCharacter::UpdateRealCharacterAndWeaponVisuals(bool bOwnEyes, bool 
 		{
 			const float Half = GetCapsuleComponent() ? GetCapsuleComponent()->GetScaledCapsuleHalfHeight() : 92.f;
 			SkelMesh->SetRelativeLocation(FVector(0.f, 0.f, -Half));
-			SkelMesh->SetVisibility(!bOwnEyes, true);
+			if (bHasModularArmorMeshes)
+			{
+				// Keep invisible leader ticking pose/bones; toggle visibility only on the modular follower parts.
+				SkelMesh->SetVisibility(true, false);
+				for (USkeletalMeshComponent* Comp : ArmorSlotMeshes)
+				{
+					if (Comp && Comp->GetSkeletalMeshAsset()) { Comp->SetVisibility(!bOwnEyes); }
+				}
+				for (USkeletalMeshComponent* Comp : BaseBodySlotMeshes)
+				{
+					if (Comp && Comp->GetSkeletalMeshAsset()) { Comp->SetVisibility(!bOwnEyes); }
+				}
+				for (USkeletalMeshComponent* Comp : GearSlotMeshes)
+				{
+					if (Comp && Comp->GetSkeletalMeshAsset()) { Comp->SetVisibility(!bOwnEyes); }
+				}
+			}
+			else
+			{
+				SkelMesh->SetVisibility(!bOwnEyes, true);
+			}
 		}
 		if (HealthFillMaterial)
 		{
@@ -1919,7 +2030,26 @@ void AOutpostCharacter::Tick(float DeltaSeconds)
 	if (HasAuthority())
 	{
 		bProneShown = Movement()->IsProne();
-		ActionShown = Movement()->IsDodging() ? EOutpostAction::Roll : Movement()->IsSliding() ? EOutpostAction::Slide : EOutpostAction::None;
+		bAimShown = Movement()->IsAiming();
+		const EOutpostAction NewAction = Movement()->IsDodging() ? EOutpostAction::Roll : Movement()->IsSliding() ? EOutpostAction::Slide : EOutpostAction::None;
+		if (NewAction != ActionShown)
+		{
+			ActionShown = NewAction;
+			if (NewAction != EOutpostAction::None)
+			{
+				const AGameStateBase* GS = GetWorld() ? GetWorld()->GetGameState() : nullptr;
+				ReplicatedActionStartServerTime = GS ? GS->GetServerWorldTimeSeconds() : (GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0);
+			}
+		}
+		if (bReloadShown && !bServerReloadPending)
+		{
+			const double Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
+			if (Now - ServerReloadStartTime >= static_cast<double>(GetEffectiveReloadSeconds()))
+			{
+				bReloadShown = false;
+			}
+		}
+		FlushPendingSwapShot();
 	}
 	if (GetNetMode() != NM_DedicatedServer)
 	{
@@ -2123,7 +2253,7 @@ void AOutpostCharacter::Shoot()
 	RecoilPending += FVector2D(Pitch, Yaw) * (bAim ? 0.75f : 1.f) * StanceSteadiness();
 	BurstShots++;
 
-	ServerShoot(WeaponIndex, End, Part != INDEX_NONE ? Enemy : nullptr, Part != INDEX_NONE ? Part : 0, Enemy ? Enemy->GetGeneration() : 0);
+	ServerShoot(WeaponIndex, ClientWeaponSwapSeq, End, Part != INDEX_NONE ? Enemy : nullptr, Part != INDEX_NONE ? Part : 0, Enemy ? Enemy->GetGeneration() : 0);
 }
 
 void AOutpostCharacter::ShowShot(const FVector& End)
@@ -2146,9 +2276,65 @@ void AOutpostCharacter::MulticastShot_Implementation(FVector_NetQuantize End)
 	}
 }
 
-void AOutpostCharacter::ServerShoot_Implementation(uint8 Index, FVector_NetQuantize End, AOutpostEnemy* Enemy, uint8 Part, uint8 EnemyGeneration)
+void AOutpostCharacter::ServerShoot_Implementation(uint8 Index, uint16 SwapSeq, FVector_NetQuantize End, AOutpostEnemy* Enemy, uint8 Part, uint8 EnemyGeneration)
 {
 	if (!Ammo.IsValidIndex(Index) || !IsAlive() || IsClimbing() || (Index == 0 && !HasEquippedMainWeapon()))
+	{
+		return;
+	}
+	const double Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
+	const EOutpostSwapShotDecision Decision = EvaluateServerShotSwapGuard(
+		Index, WeaponIndex, SwapSeq, ServerWeaponSwapSeq, Now, ServerWeaponSwapReadyTime, bHasPendingSwapShot);
+
+	if (Decision == EOutpostSwapShotDecision::Reject)
+	{
+		if (!IsLocallyControlled() && Ammo.IsValidIndex(Index))
+		{
+			const FAmmo& Count = Ammo[Index];
+			ClientAmmo(Index, GetActiveWeaponInstanceId(Index), Count.Magazine, Count.Reserve);
+		}
+		return;
+	}
+	if (Decision == EOutpostSwapShotDecision::BufferUntilReady)
+	{
+		// Finding 1: Buffer this single valid early shot until ServerWeaponSwapReadyTime so jitter never drops honest shots.
+		bHasPendingSwapShot = true;
+		PendingSwapShot.WeaponIndex = Index;
+		PendingSwapShot.SwapSeq = SwapSeq;
+		PendingSwapShot.End = End;
+		PendingSwapShot.Enemy = Enemy;
+		PendingSwapShot.Part = Part;
+		PendingSwapShot.EnemyGeneration = EnemyGeneration;
+		return;
+	}
+
+	ExecuteValidatedServerShot(Index, End, Enemy, Part, EnemyGeneration);
+}
+
+void AOutpostCharacter::FlushPendingSwapShot()
+{
+	if (!HasAuthority() || !bHasPendingSwapShot)
+	{
+		return;
+	}
+	const double Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
+	if (Now + 0.005 < ServerWeaponSwapReadyTime)
+	{
+		return;
+	}
+	const FPendingSwapShot Shot = PendingSwapShot;
+	bHasPendingSwapShot = false;
+	if (!IsAlive() || IsClimbing() || Shot.WeaponIndex != WeaponIndex
+		|| (Shot.SwapSeq != 0 && ServerWeaponSwapSeq != 0 && Shot.SwapSeq != ServerWeaponSwapSeq))
+	{
+		return;
+	}
+	ExecuteValidatedServerShot(Shot.WeaponIndex, Shot.End, Shot.Enemy.Get(), Shot.Part, Shot.EnemyGeneration);
+}
+
+void AOutpostCharacter::ExecuteValidatedServerShot(uint8 Index, FVector_NetQuantize End, AOutpostEnemy* Enemy, uint8 Part, uint8 EnemyGeneration)
+{
+	if (!Ammo.IsValidIndex(Index) || Index != WeaponIndex || !IsAlive() || IsClimbing() || (Index == 0 && !HasEquippedMainWeapon()))
 	{
 		return;
 	}
@@ -2159,14 +2345,6 @@ void AOutpostCharacter::ServerShoot_Implementation(uint8 Index, FVector_NetQuant
 	const double Now = GetWorld()->GetTimeSeconds();
 	FAmmo& Count = Ammo[Index];
 	const bool bCounted = IsLocallyControlled();
-	if (!IsServerShotAllowedAfterSwap(Index, WeaponIndex, Now, ServerWeaponSwapReadyTime, ServerLastWeaponSwapTime))
-	{
-		if (!bCounted)
-		{
-			ClientAmmo(Index, GetActiveWeaponInstanceId(Index), Count.Magazine, Count.Reserve);
-		}
-		return;
-	}
 	const bool bHasAmmo = bCounted || Count.Magazine > 0;
 	if (!bHasAmmo || !ConsumeServerShotCredit(Def, Now, ServerShotCredit, ServerCreditTime, ServerLastShot, ServerBurstShots, ServerLastRequiredInterval, bServerCreditInitialized))
 	{
@@ -2178,12 +2356,12 @@ void AOutpostCharacter::ServerShoot_Implementation(uint8 Index, FVector_NetQuant
 	}
 	// Only accepted shots give the player's position away to sneaking detection.
 	bServerReloadPending = false;
+	bReloadShown = false;
 	if (!bCounted)
 	{
 		Count.Magazine--;
 		SaveAmmoToInstanceCache(Index);
 	}
-	WeaponIndex = Index;
 	MulticastShot(End);
 
 	if (!Enemy || Enemy->GetGeneration() != EnemyGeneration || Part >= AOutpostEnemy::NumParts())
@@ -2325,8 +2503,11 @@ void AOutpostCharacter::ServerStartReload_Implementation(uint8 Index)
 		return;
 	}
 	bServerReloadPending = true;
+	bReloadShown = true;
 	ServerReloadWeaponIndex = Index;
 	ServerReloadStartTime = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
+	const AGameStateBase* GS = GetWorld() ? GetWorld()->GetGameState() : nullptr;
+	ReplicatedReloadStartServerTime = GS ? GS->GetServerWorldTimeSeconds() : ServerReloadStartTime;
 }
 
 void AOutpostCharacter::InsertMagazine()
@@ -2397,6 +2578,29 @@ void AOutpostCharacter::CancelReload()
 	ReloadTime = -1.f;
 }
 
+void AOutpostCharacter::ApplyAuthoritativeWeaponSwap(uint8 Index, uint16 SwapSeq)
+{
+	if (!Ammo.IsValidIndex(Index) || (Index == 0 && !HasEquippedMainWeapon()))
+	{
+		return;
+	}
+	ResetBurstAndReloadForWeaponSwap();
+	bReloadShown = false;
+	bHasPendingSwapShot = false;
+	WeaponIndex = Index;
+	if (SwapSeq != 0)
+	{
+		ServerWeaponSwapSeq = SwapSeq;
+	}
+	else
+	{
+		ServerWeaponSwapSeq = (ServerWeaponSwapSeq == 65535) ? 1 : static_cast<uint16>(ServerWeaponSwapSeq + 1);
+	}
+	const double Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
+	ServerLastWeaponSwapTime = Now;
+	ServerWeaponSwapReadyTime = Now + WeaponSwapCooldownSeconds;
+}
+
 void AOutpostCharacter::SelectWeapon(int32 Index)
 {
 	if (Index == 0 && !HasEquippedMainWeapon())
@@ -2406,30 +2610,37 @@ void AOutpostCharacter::SelectWeapon(int32 Index)
 	if (Ammo.IsValidIndex(Index) && Index != WeaponIndex && IsAlive())
 	{
 		CancelReload();
-		WeaponIndex = Index;
 		bTrigger = false;
 		BurstShots = 0;
-		NextShot = GetWorld()->GetTimeSeconds() + 0.12;
+		const double Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
+		NextShot = Now + WeaponSwapCooldownSeconds;
 		Kick = 0.6f;
+		ClientWeaponSwapSeq = (ClientWeaponSwapSeq == 65535) ? 1 : static_cast<uint16>(ClientWeaponSwapSeq + 1);
 		UOutpostAudio::Play(this, TEXT("mag_out"), nullptr, 0.4f);
-		ServerSelectWeapon(Index);
+		if (HasAuthority())
+		{
+			// Finding 2: Host/Standalone must enforce the exact same server swap cooldown & sequence (never bypassed!).
+			ApplyAuthoritativeWeaponSwap(static_cast<uint8>(Index), ClientWeaponSwapSeq);
+		}
+		else
+		{
+			WeaponIndex = static_cast<uint8>(Index);
+			ServerSelectWeapon(static_cast<uint8>(Index), ClientWeaponSwapSeq);
+		}
 	}
 }
 
-void AOutpostCharacter::ServerSelectWeapon_Implementation(uint8 Index)
+void AOutpostCharacter::ServerSelectWeapon_Implementation(uint8 Index, uint16 SwapSeq)
 {
-	if (Index == WeaponIndex || (Index == 0 && !HasEquippedMainWeapon()))
+	if ((Index == 0 && !HasEquippedMainWeapon()) || !Ammo.IsValidIndex(Index))
 	{
 		return;
 	}
-	if (Ammo.IsValidIndex(Index))
+	if (Index == WeaponIndex && (SwapSeq == 0 || SwapSeq == ServerWeaponSwapSeq))
 	{
-		ResetBurstAndReloadForWeaponSwap();
-		WeaponIndex = Index;
-		const double Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
-		ServerLastWeaponSwapTime = Now;
-		ServerWeaponSwapReadyTime = Now + WeaponSwapCooldownSeconds;
+		return;
 	}
+	ApplyAuthoritativeWeaponSwap(Index, SwapSeq);
 }
 
 void AOutpostCharacter::Dodge()

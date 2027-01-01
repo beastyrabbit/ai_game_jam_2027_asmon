@@ -1166,8 +1166,8 @@ void UOutpostCharacterAnimInstance::BuildSnapshotFromCharacter(const AOutpostCha
 	OutSnap.bHasWeapon = !Char->IsClimbing();
 	OutSnap.bUsingSidearm = (Char->GetWeaponIndex() == 1);
 	OutSnap.bAiming = Char->IsAiming();
-	OutSnap.bReloading = Char->IsReloading();
-	OutSnap.ReloadProgress01 = Char->ReloadShare();
+	OutSnap.bReloading = Char->IsReloadingForAnim();
+	OutSnap.ReloadProgress01 = Char->GetReloadShareForAnim();
 	OutSnap.ReloadInsertAt = Char->Weapon().ReloadInsertAt;
 	OutSnap.RecoilKick = Char->GetVisualRecoilKick();
 	OutSnap.CapsuleHalfHeightCm = Char->GetCapsuleComponent() ? Char->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() : 92.f;
@@ -1213,7 +1213,7 @@ void UOutpostCharacterAnimInstance::BuildSnapshotFromCharacter(const AOutpostCha
 	{
 		OutSnap.State = EOutpostCharacterLocomotionState::Climb;
 	}
-	else if (Char->IsDodging())
+	else if (Char->IsDodgingForAnim())
 	{
 		OutSnap.State = Char->IsSlidingForAnim() ? EOutpostCharacterLocomotionState::Slide : EOutpostCharacterLocomotionState::DodgeRoll;
 		OutSnap.RollProgress01 = Char->GetActiveRollProgress01();

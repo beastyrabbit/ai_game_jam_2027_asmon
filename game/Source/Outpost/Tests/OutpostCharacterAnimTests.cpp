@@ -247,21 +247,30 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(
 
 bool FOutpostCharacterAnimWeaponSwapLagTest::RunTest(const FString&)
 {
-	// 1. Pure server swap guard under 150 ms network latency
+	// 1. Pure server swap guard under 150 ms network latency (Findings 1 & 2)
 	const double SwapAt = 10.010;
 	const double ReadyAt = SwapAt + AOutpostCharacter::WeaponSwapCooldownSeconds; // 10.130
 
-	// Immediate new-weapon shot right after swap (before 120 ms swap cooldown) -> MUST be rejected (no double shot!)
-	TestFalse(TEXT("Immediate shot on new weapon during swap cooldown rejected"),
-		AOutpostCharacter::IsServerShotAllowedAfterSwap(1, 1, 10.050, ReadyAt, SwapAt));
+	// Honest early shot on the new weapon arriving within swap cooldown due to jitter -> buffered (max 1), never dropped!
+	TestEqual(TEXT("First honest early shot during swap cooldown is buffered (not dropped)"),
+		AOutpostCharacter::EvaluateServerShotSwapGuard(1, 1, 2, 2, 10.050, ReadyAt, false),
+		EOutpostSwapShotDecision::BufferUntilReady);
+	TestEqual(TEXT("Second early shot while one is already buffered is rejected (no double shot)"),
+		AOutpostCharacter::EvaluateServerShotSwapGuard(1, 1, 2, 2, 10.070, ReadyAt, true),
+		EOutpostSwapShotDecision::Reject);
 
-	// Stale old-weapon shot arriving 150 ms late (at 10.160, after swap to weapon 1) -> MUST be rejected!
-	TestFalse(TEXT("Stale old-weapon shot arriving 150 ms after swap rejected"),
-		AOutpostCharacter::IsServerShotAllowedAfterSwap(0, 1, 10.160, ReadyAt, SwapAt));
+	// Stale old-weapon shot arriving 150 ms late (or ANY foreign slot at ANY time) -> ALWAYS rejected!
+	TestEqual(TEXT("Stale old-weapon shot arriving 150 ms after swap is rejected"),
+		AOutpostCharacter::EvaluateServerShotSwapGuard(0, 1, 1, 2, 10.160, ReadyAt, false),
+		EOutpostSwapShotDecision::Reject);
+	TestEqual(TEXT("Foreign slot shot even long after swap is ALWAYS rejected"),
+		AOutpostCharacter::EvaluateServerShotSwapGuard(0, 1, 2, 2, 12.000, ReadyAt, false),
+		EOutpostSwapShotDecision::Reject);
 
-	// Legitimate new-weapon shot arriving after swap cooldown (10.140) -> accepted!
-	TestTrue(TEXT("Legitimate new-weapon shot after swap cooldown accepted"),
-		AOutpostCharacter::IsServerShotAllowedAfterSwap(1, 1, 10.140, ReadyAt, SwapAt));
+	// Legitimate new-weapon shot arriving after swap cooldown (10.140) -> allowed immediately!
+	TestEqual(TEXT("Legitimate new-weapon shot after swap cooldown allowed immediately"),
+		AOutpostCharacter::EvaluateServerShotSwapGuard(1, 1, 2, 2, 10.140, ReadyAt, false),
+		EOutpostSwapShotDecision::AllowNow);
 
 	// 2. Real AOutpostCharacter world test: shoot slot 0 -> swap to slot 1 -> delayed slot 0 RPC -> premature slot 1 RPC -> valid slot 1 RPC
 	FTestWorldWrapper WorldWrapper;
