@@ -115,6 +115,14 @@ void FOutpostEnemyAnimInstanceProxy::BindAssets(const FOutpostEnemyLoadedClips& 
 	SeqDeath = InClips.Death;
 	SeqSnap = InClips.Snap;
 	SeqBlink = InClips.Blink;
+	SeqNamedClips.Reset();
+	for (const TPair<FName, TObjectPtr<UAnimSequence>>& Pair : InClips.NamedClips)
+	{
+		if (!Pair.Key.IsNone() && Pair.Value)
+		{
+			SeqNamedClips.Add(Pair.Key, Pair.Value);
+		}
+	}
 
 	JawBoneName = ModelDef.JawBone.IsEmpty() ? NAME_None : FName(*ModelDef.JawBone);
 	TuskBoneNames.Reset(ModelDef.TuskBones.Num());
@@ -164,6 +172,19 @@ UAnimSequence* FOutpostEnemyAnimInstanceProxy::ResolveActionSequence(EOutpostEne
 	}
 }
 
+UAnimSequence* FOutpostEnemyAnimInstanceProxy::ResolveNamedSequence(FName ClipId) const
+{
+	if (ClipId.IsNone())
+	{
+		return nullptr;
+	}
+	if (const TWeakObjectPtr<UAnimSequence>* Found = SeqNamedClips.Find(ClipId))
+	{
+		return Found->Get();
+	}
+	return nullptr;
+}
+
 void FOutpostEnemyAnimInstanceProxy::Update(float DeltaSeconds)
 {
 	if (Snapshot.bDead)
@@ -211,6 +232,17 @@ bool FOutpostEnemyAnimInstanceProxy::Evaluate(FPoseContext& Output)
 
 	UAnimSequence* PrimarySeq = ResolveLocomotionSequence(Primary);
 	UAnimSequence* SecondarySeq = ResolveLocomotionSequence(Secondary);
+	if (!Snapshot.BaseIdleOverrideClip.IsNone()
+		&& Primary == EOutpostLocomotionClip::Idle
+		&& Secondary == EOutpostLocomotionClip::Idle)
+	{
+		if (UAnimSequence* OverrideIdle = ResolveNamedSequence(Snapshot.BaseIdleOverrideClip))
+		{
+			PrimarySeq = OverrideIdle;
+			SecondarySeq = OverrideIdle;
+			SecondaryWeight = 0.f;
+		}
+	}
 	if (PrimarySeq)
 	{
 		const float PrimaryLen = FMath::Max(0.05f, PrimarySeq->GetPlayLength());
@@ -234,8 +266,24 @@ bool FOutpostEnemyAnimInstanceProxy::Evaluate(FPoseContext& Output)
 		Output.ResetToRefPose();
 	}
 
-	// 2. Full-body action / reaction / death overlay.
-	if (Snapshot.ActiveAction != EOutpostEnemyActionClip::None && Snapshot.ActionBlendWeight > 0.01f)
+	// 2. Full-body named authored clip (e.g. Mater's 19 clips: Drop, Slash, Arc, Roots, BroodPulse, Scream, etc.).
+	if (!Snapshot.ActiveNamedClipId.IsNone() && Snapshot.NamedClipBlendWeight > 0.01f)
+	{
+		if (UAnimSequence* NamedSeq = ResolveNamedSequence(Snapshot.ActiveNamedClipId))
+		{
+			const float Len = FMath::Max(0.05f, NamedSeq->GetPlayLength());
+			const double Sample = Snapshot.bNamedClipLoop
+				? static_cast<double>(FMath::Fmod(Snapshot.NamedClipTime, Len))
+				: static_cast<double>(FMath::Clamp(Snapshot.NamedClipTime, 0.f, Len));
+			FPoseContext NamedCtx(this);
+			FAnimationPoseData NamedData(NamedCtx);
+			NamedSeq->GetAnimationPose(NamedData, FAnimExtractContext(Sample, false, FDeltaTimeRecord(), Snapshot.bNamedClipLoop));
+			FAnimationPoseData BaseData(Output);
+			FAnimationRuntime::BlendTwoPosesTogetherInPlace(BaseData, NamedData, 1.f - FMath::Clamp(Snapshot.NamedClipBlendWeight, 0.f, 1.f));
+		}
+	}
+	// 2b. Standard full-body action / reaction / death overlay.
+	else if (Snapshot.ActiveAction != EOutpostEnemyActionClip::None && Snapshot.ActionBlendWeight > 0.01f)
 	{
 		if (UAnimSequence* ActionSeq = ResolveActionSequence(Snapshot.ActiveAction))
 		{
@@ -456,6 +504,17 @@ void UOutpostEnemyAnimInstance::ConfigureFromModelDef(const FOutpostEnemyModelDe
 	LoadedClips.Death = LoadClip(InModelDef.AnimDeath);
 	LoadedClips.Snap = LoadClip(InModelDef.AnimSnap);
 	LoadedClips.Blink = LoadClip(InModelDef.AnimBlink);
+	LoadedClips.NamedClips.Reset();
+	for (const FOutpostEnemyNamedClipDef& Named : InModelDef.NamedClips)
+	{
+		if (!Named.ClipId.IsEmpty() && !Named.AssetPath.IsEmpty())
+		{
+			if (UAnimSequence* Seq = LoadClip(Named.AssetPath))
+			{
+				LoadedClips.NamedClips.Add(FName(*Named.ClipId), Seq);
+			}
+		}
+	}
 
 	if (EnemyProxy)
 	{
@@ -468,6 +527,10 @@ void UOutpostEnemyAnimInstance::ResetAnimationState()
 {
 	CurrentAction = EOutpostEnemyActionClip::None;
 	ActionElapsed = 0.f;
+	CurrentNamedClip = NAME_None;
+	NamedClipElapsed = 0.f;
+	LastBaseIdleClip = NAME_None;
+	LastBossClipRevision = 0;
 	bSnapPlaying = false;
 	SnapElapsed = 0.f;
 	bBlinkPlaying = false;
@@ -508,6 +571,52 @@ void UOutpostEnemyAnimInstance::TriggerActionClip(EOutpostEnemyActionClip Action
 	}
 	CurrentAction = Action;
 	ActionElapsed = 0.f;
+}
+
+void UOutpostEnemyAnimInstance::TriggerNamedClip(FName ClipId, bool bForceRestart)
+{
+	if (ClipId.IsNone() || ClipId == FName(TEXT("Hang")) || ClipId == FName(TEXT("Idle")))
+	{
+		CurrentNamedClip = NAME_None;
+		NamedClipElapsed = 0.f;
+		return;
+	}
+	if (CurrentAction == EOutpostEnemyActionClip::Death && ClipId != FName(TEXT("Drop")))
+	{
+		return;
+	}
+	if (!bForceRestart && CurrentNamedClip == ClipId)
+	{
+		return;
+	}
+	CurrentNamedClip = ClipId;
+	NamedClipElapsed = 0.f;
+}
+
+float UOutpostEnemyAnimInstance::GetNamedClipLength(FName ClipId) const
+{
+	if (const TObjectPtr<UAnimSequence>* Found = LoadedClips.NamedClips.Find(ClipId); Found && *Found)
+	{
+		return FMath::Max(0.1f, (*Found)->GetPlayLength());
+	}
+	if (const FOutpostEnemyNamedClipDef* Def = CachedModelDef.FindNamedClip(ClipId))
+	{
+		const float AuthoredLen = Def->GetDurationSeconds();
+		if (AuthoredLen > 0.f)
+		{
+			return AuthoredLen;
+		}
+	}
+	return 1.5f;
+}
+
+bool UOutpostEnemyAnimInstance::IsNamedClipLooping(FName ClipId) const
+{
+	if (const FOutpostEnemyNamedClipDef* Def = CachedModelDef.FindNamedClip(ClipId))
+	{
+		return Def->Loop;
+	}
+	return false;
 }
 
 float UOutpostEnemyAnimInstance::GetActionClipLength(EOutpostEnemyActionClip Action) const
@@ -652,28 +761,88 @@ void UOutpostEnemyAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	Snap.bDead = !Enemy->IsAlive();
 	Snap.BrokenParts = Enemy->GetBrokenPartsMask();
 
-	// Sync Boss actions (Porter ChargeWarn / ChargeRun / RamStuck) automatically when applicable.
+	// Sync Boss actions (Porter ChargeWarn / ChargeRun / RamStuck, Brood Mother Hang / Drop / 19 named clips).
+	bool bFinishingDropSettle = false;
 	if (const UOutpostBossComponent* Boss = Enemy->GetBossComponent(); Boss && Boss->IsActiveBoss())
 	{
 		const EOutpostBossAction BossAct = Boss->GetBossAction();
 		Snap.bCharging = (BossAct == EOutpostBossAction::Charging);
-		if (BossAct == EOutpostBossAction::ChargeWindup)
+		if (Boss->GetBossKind() == EOutpostBossKind::BroodMother)
 		{
-			TriggerActionClip(EOutpostEnemyActionClip::ChargeWarn, false);
+			if (Boss->GetBroodPose() == EOutpostBroodPose::Hanging)
+			{
+				Snap.BaseIdleOverrideClip = FName(TEXT("Hang"));
+			}
+			LastBaseIdleClip = Snap.BaseIdleOverrideClip;
+
+			const uint8 Rev = Boss->GetClipRevision();
+			if (Rev != LastBossClipRevision)
+			{
+				LastBossClipRevision = Rev;
+				TriggerNamedClip(Boss->GetActiveClipId(), true);
+			}
+			if (BossAct == EOutpostBossAction::CeilingFall)
+			{
+				CurrentNamedClip = FName(TEXT("Drop"));
+				NamedClipElapsed = Boss->GetCeilingDropElapsed();
+				bFinishingDropSettle = true;
+			}
+			else if (CurrentNamedClip == FName(TEXT("Drop")))
+			{
+				const float DropLen = GetNamedClipLength(FName(TEXT("Drop")));
+				if (NamedClipElapsed < DropLen)
+				{
+					bFinishingDropSettle = true;
+				}
+			}
 		}
-		else if (BossAct == EOutpostBossAction::StuckInPillar)
+		else
 		{
-			TriggerActionClip(EOutpostEnemyActionClip::RamStuck, false);
-		}
-		else if (CurrentAction == EOutpostEnemyActionClip::RamStuck || CurrentAction == EOutpostEnemyActionClip::ChargeWarn)
-		{
-			CurrentAction = EOutpostEnemyActionClip::None;
+			if (BossAct == EOutpostBossAction::ChargeWindup)
+			{
+				TriggerActionClip(EOutpostEnemyActionClip::ChargeWarn, false);
+			}
+			else if (BossAct == EOutpostBossAction::StuckInPillar)
+			{
+				TriggerActionClip(EOutpostEnemyActionClip::RamStuck, false);
+			}
+			else if (CurrentAction == EOutpostEnemyActionClip::RamStuck || CurrentAction == EOutpostEnemyActionClip::ChargeWarn)
+			{
+				CurrentAction = EOutpostEnemyActionClip::None;
+			}
 		}
 	}
 
-	if (Snap.bDead && CurrentAction != EOutpostEnemyActionClip::Death)
+	// Let AS_Mater_Drop finish its final frames (58..72 = 1.933..2.400 s leg cushion) before blending into AS_Mater_Death.
+	if (Snap.bDead && !bFinishingDropSettle && CurrentAction != EOutpostEnemyActionClip::Death)
 	{
+		CurrentNamedClip = NAME_None;
 		TriggerActionClip(EOutpostEnemyActionClip::Death, true);
+	}
+
+	// Advance active named boss clip (Mater's 19 clips).
+	if (!CurrentNamedClip.IsNone())
+	{
+		if (!bFinishingDropSettle || Snap.bDead)
+		{
+			NamedClipElapsed += FMath::Max(0.f, DeltaSeconds);
+		}
+		const float ClipLen = GetNamedClipLength(CurrentNamedClip);
+		const bool bLoop = IsNamedClipLooping(CurrentNamedClip);
+		if (!bLoop && NamedClipElapsed >= ClipLen)
+		{
+			CurrentNamedClip = NAME_None;
+			NamedClipElapsed = 0.f;
+		}
+		else
+		{
+			Snap.ActiveNamedClipId = CurrentNamedClip;
+			Snap.NamedClipTime = NamedClipElapsed;
+			Snap.bNamedClipLoop = bLoop;
+			const float FadeIn = FMath::Clamp(NamedClipElapsed / 0.08f, 0.f, 1.f);
+			const float FadeOut = bLoop ? 1.f : FMath::Clamp((ClipLen - NamedClipElapsed) / 0.12f, 0.f, 1.f);
+			Snap.NamedClipBlendWeight = (CurrentNamedClip == FName(TEXT("Drop"))) ? 1.f : FMath::Min(FadeIn, FadeOut);
+		}
 	}
 
 	// Advance active full-body one-shot action clip.
@@ -708,8 +877,8 @@ void UOutpostEnemyAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 		}
 	}
 
-	// Suppress extra Snap/Blink/idle secondary motion during attacks, hits, stagger or death (stand.md).
-	Snap.bAllowExtraReactions = !Snap.bDead && CurrentAction == EOutpostEnemyActionClip::None;
+	// Suppress extra Snap/Blink/idle secondary motion during attacks, hits, stagger, named boss clips or death (stand.md).
+	Snap.bAllowExtraReactions = !Snap.bDead && CurrentAction == EOutpostEnemyActionClip::None && CurrentNamedClip.IsNone();
 
 	bool bStartSnap = false, bStartBlink = false;
 	OutpostEnemyAnimRules::UpdateAdditiveTriggerSchedule(

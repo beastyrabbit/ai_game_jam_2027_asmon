@@ -419,6 +419,16 @@ void AOutpostEnemy::ConfigureRealModelOrFallback()
 
 	if (!LoadedMesh || !RealMesh)
 	{
+		if (bHasValidZones && !Model.SkeletalMeshPath.IsEmpty() && RealMesh)
+		{
+			static TSet<FString> WarnedMissingModels;
+			if (!WarnedMissingModels.Contains(Model.SkeletalMeshPath))
+			{
+				WarnedMissingModels.Add(Model.SkeletalMeshPath);
+				UE_LOG(LogTemp, Warning, TEXT("OutpostEnemy: Model '%s' for '%s' is missing; using placeholder fallback."),
+					*Model.SkeletalMeshPath, *D.Id);
+			}
+		}
 		bUsingRealModel = false;
 		bSyntheticBoneZonesActive = false;
 		LoadedRealMeshPath.Reset();
@@ -455,11 +465,20 @@ void AOutpostEnemy::ConfigureRealModelOrFallback()
 
 	const float CapsuleHalfH = GetCapsuleComponent() ? GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight() : 60.f;
 	const float BaseScale = Model.MeshScale > 0.f ? Model.MeshScale : 1.f;
-	const float QuestScaleRatio = (State.ScaleOverride > 0.f && D.Scale > 0.f) ? (State.ScaleOverride / D.Scale) : 1.f;
-	const float EffectiveMeshScale = BaseScale * QuestScaleRatio;
-	const float OffsetZ = Model.MeshOffsetZ != 0.f ? Model.MeshOffsetZ : -CapsuleHalfH;
-	RealMesh->SetRelativeLocationAndRotation(FVector(0.f, 0.f, OffsetZ), FRotator(0.f, Model.MeshYawOffset, 0.f));
-	RealMesh->SetRelativeScale3D(FVector(EffectiveMeshScale));
+	if (Model.UseWorldMatrixPlacement)
+	{
+		// Authoritative world-matrix models (e.g. Mater.json) keep Identity relative transform so ue_world_matrix applies strictly ONCE.
+		RealMesh->SetRelativeLocationAndRotation(FVector::ZeroVector, FRotator::ZeroRotator);
+		RealMesh->SetRelativeScale3D(FVector(BaseScale));
+	}
+	else
+	{
+		const float QuestScaleRatio = (State.ScaleOverride > 0.f && D.Scale > 0.f) ? (State.ScaleOverride / D.Scale) : 1.f;
+		const float EffectiveMeshScale = BaseScale * QuestScaleRatio;
+		const float OffsetZ = Model.MeshOffsetZ != 0.f ? Model.MeshOffsetZ : -CapsuleHalfH;
+		RealMesh->SetRelativeLocationAndRotation(FVector(0.f, 0.f, OffsetZ), FRotator(0.f, Model.MeshYawOffset, 0.f));
+		RealMesh->SetRelativeScale3D(FVector(EffectiveMeshScale));
+	}
 	RealMesh->SetVisibility(GetNetMode() != NM_DedicatedServer);
 	RealMesh->SetComponentTickEnabled(GetNetMode() != NM_DedicatedServer);
 

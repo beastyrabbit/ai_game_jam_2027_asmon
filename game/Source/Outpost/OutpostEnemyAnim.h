@@ -118,9 +118,9 @@ namespace OutpostEnemyAnimRules
 		float& OutSecondaryWeight,
 		float& OutPlayRate)
 	{
-		const float SafeWalk = FMath::Max(40.f, WalkRefSpeedCmS);
-		const float SafeRun = FMath::Max(SafeWalk + 60.f, RunRefSpeedCmS);
-		const float SafeCharge = FMath::Max(SafeRun + 60.f, ChargeRefSpeedCmS);
+		const float SafeWalk = FMath::Max(20.f, WalkRefSpeedCmS);
+		const float SafeRun = FMath::Max(SafeWalk + 1.f, RunRefSpeedCmS);
+		const float SafeCharge = FMath::Max(SafeRun, ChargeRefSpeedCmS);
 		const float Speed = FMath::Max(0.f, GroundSpeedCmS);
 
 		if (Speed < 12.f)
@@ -137,7 +137,8 @@ namespace OutpostEnemyAnimRules
 			OutPrimary = EOutpostLocomotionClip::ChargeRun;
 			OutSecondary = EOutpostLocomotionClip::ChargeRun;
 			OutSecondaryWeight = 0.f;
-			OutPlayRate = FMath::Clamp(Speed / SafeCharge, 0.7f, 1.85f);
+			// Scale playback linearly when a boss moves faster than authored step speed (e.g. Mater Charge 92 cm/s).
+			OutPlayRate = FMath::Clamp(Speed / SafeCharge, 0.7f, 4.5f);
 			return;
 		}
 
@@ -152,19 +153,20 @@ namespace OutpostEnemyAnimRules
 
 		if (Speed < SafeRun)
 		{
-			const float Alpha = FMath::Clamp((Speed - SafeWalk) / (SafeRun - SafeWalk), 0.f, 1.f);
+			const float Alpha = FMath::Clamp((Speed - SafeWalk) / FMath::Max(1.f, SafeRun - SafeWalk), 0.f, 1.f);
 			OutPrimary = EOutpostLocomotionClip::Walk;
 			OutSecondary = EOutpostLocomotionClip::Run;
 			OutSecondaryWeight = Alpha;
 			const float BlendedRefSpeed = FMath::Lerp(SafeWalk, SafeRun, Alpha);
-			OutPlayRate = FMath::Clamp(Speed / FMath::Max(1.f, BlendedRefSpeed), 0.75f, 1.55f);
+			OutPlayRate = FMath::Clamp(Speed / FMath::Max(1.f, BlendedRefSpeed), 0.75f, 2.5f);
 			return;
 		}
 
 		OutPrimary = EOutpostLocomotionClip::Run;
 		OutSecondary = EOutpostLocomotionClip::Run;
 		OutSecondaryWeight = 0.f;
-		OutPlayRate = FMath::Clamp(Speed / SafeRun, 0.85f, 1.65f);
+		// Scale playback linearly when moving faster than RunRefSpeedCmS (e.g. Mater Pursue 74 / Charge 92 cm/s).
+		OutPlayRate = FMath::Clamp(Speed / SafeRun, 0.85f, 4.5f);
 	}
 
 	/** Picks HitFront, HitLeft or HitRight based on incoming shot direction (ShotDirection points from shooter to enemy). */
@@ -401,6 +403,13 @@ struct FOutpostEnemyAnimSnapshot
 	EOutpostEnemyActionClip ActiveAction = EOutpostEnemyActionClip::None;
 	float ActionTime = 0.f;
 	float ActionBlendWeight = 0.f;
+	/** Optional named base idle clip override (e.g. "Hang" while Brood Mother hangs from ceiling roots). */
+	FName BaseIdleOverrideClip = NAME_None;
+	/** Optional named full-body authored clip (e.g. Mater's 19 clips: Drop, Slash, Arc, Roots, BroodPulse, Scream, etc.). */
+	FName ActiveNamedClipId = NAME_None;
+	float NamedClipTime = 0.f;
+	float NamedClipBlendWeight = 0.f;
+	bool bNamedClipLoop = false;
 	bool bSnapActive = false;
 	float SnapTime = 0.f;
 	bool bBlinkActive = false;
@@ -432,6 +441,7 @@ struct FOutpostEnemyLoadedClips
 	TObjectPtr<UAnimSequence> Death = nullptr;
 	TObjectPtr<UAnimSequence> Snap = nullptr;
 	TObjectPtr<UAnimSequence> Blink = nullptr;
+	TMap<FName, TObjectPtr<UAnimSequence>> NamedClips;
 };
 
 /** Native UE 5.9 FAnimInstanceProxy evaluating authored clips, local additives, secondary motion and U5 Foot IK in C++. */
@@ -453,6 +463,7 @@ struct FOutpostEnemyAnimInstanceProxy : public FAnimInstanceProxy
 private:
 	UAnimSequence* ResolveLocomotionSequence(EOutpostLocomotionClip Clip) const;
 	UAnimSequence* ResolveActionSequence(EOutpostEnemyActionClip Clip) const;
+	UAnimSequence* ResolveNamedSequence(FName ClipId) const;
 	void ApplySecondaryBoneMotion(FCompactPose& Pose) const;
 	void ApplyAnalyticalFootIk(FCompactPose& Pose) const;
 
@@ -474,6 +485,7 @@ private:
 	TWeakObjectPtr<UAnimSequence> SeqDeath;
 	TWeakObjectPtr<UAnimSequence> SeqSnap;
 	TWeakObjectPtr<UAnimSequence> SeqBlink;
+	TMap<FName, TWeakObjectPtr<UAnimSequence>> SeqNamedClips;
 
 	FName JawBoneName = NAME_None;
 	TArray<FName> TuskBoneNames;
@@ -507,10 +519,15 @@ public:
 	/** Triggers a one-shot full-body animation (hit direction, attack lunge, spit, charge warn, stagger, death). */
 	void TriggerActionClip(EOutpostEnemyActionClip Action, bool bForceRestart = true);
 
+	/** Triggers a data-driven named clip from ModelDef.NamedClips (e.g. Mater's Hang, Drop, Slash, Arc, Roots, Scream, etc.). */
+	void TriggerNamedClip(FName ClipId, bool bForceRestart = true);
+
 	/** Resets animation state cleanly when an enemy is pooled/reused or healed back to full. */
 	void ResetAnimationState();
 
 	EOutpostEnemyActionClip GetActiveActionClip() const { return CurrentAction; }
+	FName GetActiveNamedClipId() const { return CurrentNamedClip; }
+	FName GetLastBaseIdleClipId() const { return LastBaseIdleClip; }
 	bool IsSnapActive() const { return bSnapPlaying; }
 	bool IsBlinkActive() const { return bBlinkPlaying; }
 	float GetLastFootIkWeight() const { return LastFootIkWeight; }
@@ -521,6 +538,8 @@ protected:
 
 private:
 	float GetActionClipLength(EOutpostEnemyActionClip Action) const;
+	float GetNamedClipLength(FName ClipId) const;
+	bool IsNamedClipLooping(FName ClipId) const;
 	void UpdateNearbyFootIkTraces(const AOutpostEnemy* Enemy, float DeltaSeconds, FOutpostEnemyAnimSnapshot& OutSnapshot);
 
 	FOutpostEnemyAnimInstanceProxy* EnemyProxy = nullptr;
@@ -533,6 +552,10 @@ private:
 	uint32 BeetleSeed = 1;
 	EOutpostEnemyActionClip CurrentAction = EOutpostEnemyActionClip::None;
 	float ActionElapsed = 0.f;
+	FName CurrentNamedClip = NAME_None;
+	float NamedClipElapsed = 0.f;
+	FName LastBaseIdleClip = NAME_None;
+	uint8 LastBossClipRevision = 0;
 	bool bSnapPlaying = false;
 	float SnapElapsed = 0.f;
 	bool bBlinkPlaying = false;

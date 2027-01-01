@@ -2199,37 +2199,474 @@
 			"flankWeight": 0.0,
 			"dismemberDamage": 9999,
 			"model": {
-				"skeletalMeshPath": "/Game/Enemies/BroodMother/SK_BroodMother.SK_BroodMother",
+				"skeletalMeshPath": "/Game/Enemies/BroodMother/SK_Mater.SK_Mater",
 				"materialPath": "",
+				"useWorldMatrixPlacement": true,
 				"meshScale": 1.0,
-				"meshOffsetZ": -180.0,
+				"meshOffsetZ": 0.0,
 				"meshYawOffset": 0.0,
-				"animIdle": "",
-				"animWalk": "",
-				"animRun": "",
-				"animChargeWarn": "",
-				"animChargeRun": "",
-				"animAttackLunge": "",
-				"animSpit": "",
-				"animRamStuck": "",
-				"animHitFront": "",
-				"animHitLeft": "",
-				"animHitRight": "",
-				"animStagger": "",
-				"animDeath": "",
+				"animIdle": "/Game/Enemies/BroodMother/Animations/AS_Mater_Idle.AS_Mater_Idle",
+				"animWalk": "/Game/Enemies/BroodMother/Animations/AS_Mater_Pursue.AS_Mater_Pursue",
+				"animRun": "/Game/Enemies/BroodMother/Animations/AS_Mater_Charge.AS_Mater_Charge",
+				"animChargeWarn": "/Game/Enemies/BroodMother/Animations/AS_Mater_Scream.AS_Mater_Scream",
+				"animChargeRun": "/Game/Enemies/BroodMother/Animations/AS_Mater_Charge.AS_Mater_Charge",
+				"animAttackLunge": "/Game/Enemies/BroodMother/Animations/AS_Mater_Slash.AS_Mater_Slash",
+				"animSpit": "/Game/Enemies/BroodMother/Animations/AS_Mater_Spit.AS_Mater_Spit",
+				"animRamStuck": "/Game/Enemies/BroodMother/Animations/AS_Mater_Pinned.AS_Mater_Pinned",
+				"animHitFront": "/Game/Enemies/BroodMother/Animations/AS_Mater_Hit.AS_Mater_Hit",
+				"animHitLeft": "/Game/Enemies/BroodMother/Animations/AS_Mater_Hit.AS_Mater_Hit",
+				"animHitRight": "/Game/Enemies/BroodMother/Animations/AS_Mater_Hit.AS_Mater_Hit",
+				"animStagger": "/Game/Enemies/BroodMother/Animations/AS_Mater_Pinned.AS_Mater_Pinned",
+				"animDeath": "/Game/Enemies/BroodMother/Animations/AS_Mater_Death.AS_Mater_Death",
 				"animSnap": "",
 				"animBlink": "",
-				"walkRefSpeedCmS": 107.0,
-				"runRefSpeedCmS": 492.0,
-				"chargeRefSpeedCmS": 656.0,
-				"jawBone": "",
-				"tuskBones": [],
-				"lidBones": [],
-				"antennaBones": [],
-				"footIkFadeStartCm": 1200.0,
-				"footIkMaxDistCm": 1800.0,
-				"expectedPartCount": 0,
-				"hitZones": [],
+				"walkRefSpeedCmS": 74.0,
+				"runRefSpeedCmS": 92.0,
+				"chargeRefSpeedCmS": 92.0,
+				"jawBone": "jaw_L",
+				"tuskBones": [
+					"jaw_R",
+					"inner_L",
+					"inner_R"
+				],
+				"lidBones": [
+					"upper_lid_L",
+					"upper_lid_R",
+					"lower_lid_L",
+					"lower_lid_R"
+				],
+				"antennaBones": [
+					"antenna_L",
+					"antenna_R"
+				],
+				"footIkFadeStartCm": 2400.0,
+				"footIkMaxDistCm": 3600.0,
+				"expectedPartCount": 11,
+				"namedClips": [
+					{
+						"clipId": "Hang",
+						"assetPath": "/Game/Enemies/BroodMother/Animations/AS_Mater_Hang.AS_Mater_Hang",
+						"lastFrame": 72,
+						"cueFrame": -1,
+						"fps": 30.0,
+						"loop": true,
+						"hanging": true,
+						"speedCmS": 0.0
+					},
+					{
+						"clipId": "Slash",
+						"assetPath": "/Game/Enemies/BroodMother/Animations/AS_Mater_Slash.AS_Mater_Slash",
+						"lastFrame": 57,
+						"cueFrame": 36,
+						"fps": 30.0,
+						"loop": false,
+						"hanging": true,
+						"speedCmS": 0.0
+					},
+					{
+						"clipId": "Arc",
+						"assetPath": "/Game/Enemies/BroodMother/Animations/AS_Mater_Arc.AS_Mater_Arc",
+						"lastFrame": 63,
+						"cueFrame": 38,
+						"fps": 30.0,
+						"loop": false,
+						"hanging": true,
+						"speedCmS": 0.0
+					},
+					{
+						"clipId": "BroodPulse",
+						"assetPath": "/Game/Enemies/BroodMother/Animations/AS_Mater_BroodPulse.AS_Mater_BroodPulse",
+						"lastFrame": 60,
+						"cueFrame": 42,
+						"fps": 30.0,
+						"loop": false,
+						"hanging": true,
+						"speedCmS": 0.0
+					},
+					{
+						"clipId": "Roots",
+						"assetPath": "/Game/Enemies/BroodMother/Animations/AS_Mater_Roots.AS_Mater_Roots",
+						"lastFrame": 60,
+						"cueFrame": 37,
+						"fps": 30.0,
+						"loop": false,
+						"hanging": true,
+						"speedCmS": 0.0
+					},
+					{
+						"clipId": "Drop",
+						"assetPath": "/Game/Enemies/BroodMother/Animations/AS_Mater_Drop.AS_Mater_Drop",
+						"lastFrame": 72,
+						"cueFrame": 58,
+						"fps": 30.0,
+						"loop": false,
+						"hanging": false,
+						"speedCmS": 0.0
+					},
+					{
+						"clipId": "Idle",
+						"assetPath": "/Game/Enemies/BroodMother/Animations/AS_Mater_Idle.AS_Mater_Idle",
+						"lastFrame": 72,
+						"cueFrame": -1,
+						"fps": 30.0,
+						"loop": true,
+						"hanging": false,
+						"speedCmS": 0.0
+					},
+					{
+						"clipId": "Pursue",
+						"assetPath": "/Game/Enemies/BroodMother/Animations/AS_Mater_Pursue.AS_Mater_Pursue",
+						"lastFrame": 30,
+						"cueFrame": -1,
+						"fps": 30.0,
+						"loop": true,
+						"hanging": false,
+						"speedCmS": 74.0
+					},
+					{
+						"clipId": "Charge",
+						"assetPath": "/Game/Enemies/BroodMother/Animations/AS_Mater_Charge.AS_Mater_Charge",
+						"lastFrame": 30,
+						"cueFrame": -1,
+						"fps": 30.0,
+						"loop": true,
+						"hanging": false,
+						"speedCmS": 92.0
+					},
+					{
+						"clipId": "Stomp",
+						"assetPath": "/Game/Enemies/BroodMother/Animations/AS_Mater_Stomp.AS_Mater_Stomp",
+						"lastFrame": 51,
+						"cueFrame": 34,
+						"fps": 30.0,
+						"loop": false,
+						"hanging": false,
+						"speedCmS": 0.0
+					},
+					{
+						"clipId": "Pinned",
+						"assetPath": "/Game/Enemies/BroodMother/Animations/AS_Mater_Pinned.AS_Mater_Pinned",
+						"lastFrame": 57,
+						"cueFrame": 30,
+						"fps": 30.0,
+						"loop": false,
+						"hanging": false,
+						"speedCmS": 0.0
+					},
+					{
+						"clipId": "Spit",
+						"assetPath": "/Game/Enemies/BroodMother/Animations/AS_Mater_Spit.AS_Mater_Spit",
+						"lastFrame": 51,
+						"cueFrame": 33,
+						"fps": 30.0,
+						"loop": false,
+						"hanging": false,
+						"speedCmS": 0.0
+					},
+					{
+						"clipId": "Scream",
+						"assetPath": "/Game/Enemies/BroodMother/Animations/AS_Mater_Scream.AS_Mater_Scream",
+						"lastFrame": 66,
+						"cueFrame": 39,
+						"fps": 30.0,
+						"loop": false,
+						"hanging": false,
+						"speedCmS": 0.0
+					},
+					{
+						"clipId": "Draw",
+						"assetPath": "/Game/Enemies/BroodMother/Animations/AS_Mater_Draw.AS_Mater_Draw",
+						"lastFrame": 60,
+						"cueFrame": 33,
+						"fps": 30.0,
+						"loop": false,
+						"hanging": false,
+						"speedCmS": 0.0
+					},
+					{
+						"clipId": "Guard",
+						"assetPath": "/Game/Enemies/BroodMother/Animations/AS_Mater_Guard.AS_Mater_Guard",
+						"lastFrame": 66,
+						"cueFrame": 40,
+						"fps": 30.0,
+						"loop": false,
+						"hanging": false,
+						"speedCmS": 0.0
+					},
+					{
+						"clipId": "Flood",
+						"assetPath": "/Game/Enemies/BroodMother/Animations/AS_Mater_Flood.AS_Mater_Flood",
+						"lastFrame": 60,
+						"cueFrame": 39,
+						"fps": 30.0,
+						"loop": false,
+						"hanging": false,
+						"speedCmS": 0.0
+					},
+					{
+						"clipId": "LastCall",
+						"assetPath": "/Game/Enemies/BroodMother/Animations/AS_Mater_LastCall.AS_Mater_LastCall",
+						"lastFrame": 87,
+						"cueFrame": 63,
+						"fps": 30.0,
+						"loop": false,
+						"hanging": false,
+						"speedCmS": 0.0
+					},
+					{
+						"clipId": "Hit",
+						"assetPath": "/Game/Enemies/BroodMother/Animations/AS_Mater_Hit.AS_Mater_Hit",
+						"lastFrame": 16,
+						"cueFrame": 3,
+						"fps": 30.0,
+						"loop": false,
+						"hanging": false,
+						"speedCmS": 0.0
+					},
+					{
+						"clipId": "Death",
+						"assetPath": "/Game/Enemies/BroodMother/Animations/AS_Mater_Death.AS_Mater_Death",
+						"lastFrame": 60,
+						"cueFrame": 41,
+						"fps": 30.0,
+						"loop": false,
+						"hanging": false,
+						"speedCmS": 0.0
+					}
+				],
+				"hitZones": [
+					{
+						"part": 0,
+						"boneName": "chest",
+						"capsuleRadius": 145.0,
+						"capsuleHalfHeight": 230.0,
+						"offset": [
+							120.0,
+							0.0,
+							40.0
+						],
+						"rotation": [
+							90.0,
+							0.0,
+							0.0
+						],
+						"weakspot": false,
+						"breakable": false,
+						"partHealth": 0.0,
+						"detachedMeshPath": "",
+						"slowsOnBreak": false
+					},
+					{
+						"part": 1,
+						"boneName": "skull",
+						"capsuleRadius": 105.0,
+						"capsuleHalfHeight": 135.0,
+						"offset": [
+							20.0,
+							0.0,
+							0.0
+						],
+						"rotation": [
+							90.0,
+							0.0,
+							0.0
+						],
+						"weakspot": false,
+						"breakable": false,
+						"partHealth": 0.0,
+						"detachedMeshPath": "",
+						"slowsOnBreak": false
+					},
+					{
+						"part": 2,
+						"boneName": "sickle_L",
+						"capsuleRadius": 75.0,
+						"capsuleHalfHeight": 240.0,
+						"offset": [
+							0.0,
+							120.0,
+							0.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							90.0
+						],
+						"weakspot": false,
+						"breakable": true,
+						"partHealth": 1750.0,
+						"detachedMeshPath": "",
+						"slowsOnBreak": false
+					},
+					{
+						"part": 3,
+						"boneName": "sickle_R",
+						"capsuleRadius": 75.0,
+						"capsuleHalfHeight": 240.0,
+						"offset": [
+							0.0,
+							-120.0,
+							0.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							90.0
+						],
+						"weakspot": false,
+						"breakable": true,
+						"partHealth": 1750.0,
+						"detachedMeshPath": "",
+						"slowsOnBreak": false
+					},
+					{
+						"part": 4,
+						"boneName": "brood",
+						"capsuleRadius": 290.0,
+						"capsuleHalfHeight": 560.0,
+						"offset": [
+							0.0,
+							0.0,
+							0.0
+						],
+						"rotation": [
+							90.0,
+							0.0,
+							0.0
+						],
+						"weakspot": true,
+						"breakable": false,
+						"partHealth": 2150.0,
+						"detachedMeshPath": "",
+						"slowsOnBreak": false
+					},
+					{
+						"part": 5,
+						"boneName": "thigh_1_L",
+						"capsuleRadius": 65.0,
+						"capsuleHalfHeight": 195.0,
+						"offset": [
+							0.0,
+							95.0,
+							-40.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							90.0
+						],
+						"weakspot": false,
+						"breakable": false,
+						"partHealth": 0.0,
+						"detachedMeshPath": "",
+						"slowsOnBreak": false
+					},
+					{
+						"part": 6,
+						"boneName": "thigh_1_R",
+						"capsuleRadius": 65.0,
+						"capsuleHalfHeight": 195.0,
+						"offset": [
+							0.0,
+							-95.0,
+							-40.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							90.0
+						],
+						"weakspot": false,
+						"breakable": false,
+						"partHealth": 0.0,
+						"detachedMeshPath": "",
+						"slowsOnBreak": false
+					},
+					{
+						"part": 7,
+						"boneName": "nurse_L",
+						"capsuleRadius": 45.0,
+						"capsuleHalfHeight": 115.0,
+						"offset": [
+							60.0,
+							35.0,
+							-50.0
+						],
+						"rotation": [
+							45.0,
+							0.0,
+							0.0
+						],
+						"weakspot": false,
+						"breakable": false,
+						"partHealth": 0.0,
+						"detachedMeshPath": "",
+						"slowsOnBreak": false
+					},
+					{
+						"part": 8,
+						"boneName": "nurse_R",
+						"capsuleRadius": 45.0,
+						"capsuleHalfHeight": 115.0,
+						"offset": [
+							60.0,
+							-35.0,
+							-50.0
+						],
+						"rotation": [
+							45.0,
+							0.0,
+							0.0
+						],
+						"weakspot": false,
+						"breakable": false,
+						"partHealth": 0.0,
+						"detachedMeshPath": "",
+						"slowsOnBreak": false
+					},
+					{
+						"part": 9,
+						"boneName": "offering",
+						"capsuleRadius": 85.0,
+						"capsuleHalfHeight": 105.0,
+						"offset": [
+							0.0,
+							0.0,
+							0.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							0.0
+						],
+						"weakspot": true,
+						"breakable": false,
+						"partHealth": 0.0,
+						"detachedMeshPath": "",
+						"slowsOnBreak": false
+					},
+					{
+						"part": 10,
+						"boneName": "brood",
+						"capsuleRadius": 80.0,
+						"capsuleHalfHeight": 110.0,
+						"offset": [
+							-480.0,
+							0.0,
+							180.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							0.0
+						],
+						"weakspot": false,
+						"breakable": false,
+						"partHealth": 0.0,
+						"detachedMeshPath": "",
+						"slowsOnBreak": false
+					}
+				],
 				"footIkLegs": []
 			}
 		},
