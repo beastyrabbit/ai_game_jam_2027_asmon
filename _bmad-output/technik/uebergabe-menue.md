@@ -292,4 +292,54 @@ Vorab geliefert auf `jam/menue` nach Merge von `origin/jam/quests` (`6d45e0e`, C
 - `Engine/Source/Runtime/Core/Public/Internationalization/TextLocalizationManager.h` (`RegisterPolyglotTextData`, `FindTextInLiveTable_Advanced`)
 - `Engine/Source/Runtime/Engine/Classes/GameFramework/PlayerController.h` (`SetInputMode`, `SetIgnoreMoveInput`, `SetIgnoreLookInput`, `FlushPressedKeys`)
 
+---
+
+## Korrekturen aus Bau-PC-Testbericht (`jam/bau` `2aeb47e`, Commit `db0d553` vor T1)
+
+1. **`Outpost.Menu.ConfigAssetsAndLocalization` & `Outpost.InventoryUi.ConfigAssetsAndBudget` (Deutsch zeigte Englisch):**
+   - Ursache war doppelt: Im Editor-Kontext (`UnrealEditor-Cmd.exe`) schaltet `SetCurrentCulture("de")` allein die `ELocalizedTextSourceCategory::Game`-Polyglot-Tabelle nicht sofort um (`OutpostHudTests` war grün, weil es `EnableGameLocalizationPreview` + `WaitForAsyncTasks()` nutzte); zudem nutzten `OutpostInventoryUi.cpp:280` und `OutpostQuestUi.cpp:159` `RegisterPolyglotTextData(Entries, false)` statt `true`.
+   - Behoben in `OutpostSettings.cpp::ApplyLanguageSettings()` (`EnableGameLocalizationPreview` unter `#if WITH_EDITOR && ENABLE_LOC_TESTING` + `WaitForAsyncTasks()` für sofortigen Sprachwechsel im Spiel und Editor), `OutpostInventoryUi.cpp`/`OutpostQuestUi.cpp` (`true`) sowie `OutpostMenuTests.cpp` & `OutpostInventoryUiTests.cpp`.
+2. **`Outpost.InventoryUi.ControllerGridAndServerRequests` (4 × 2 vs. 2 × 4):**
+   - Kein Produktbug beim Controller-Drehen: `ServerGrantItem` platzierte die 4×2-Maschinenpistole gedreht (`bRotated = true`) in der ersten freien Lücke nach `InitializeLoadout`, sodass `Grab.Begin` korrekt mit 2×4 startete und `ToggleRotate` korrekt auf 4×2 umschaltete. Test prüft nun exakt gegen `Smg->bRotated` und das Invertieren beim Drehen.
+3. **`Outpost.InputRouter.ChordsTapHoldSticksAndReset` (Bonus-Fix, Zeile 107):**
+   - Radiale Deadzone im Produktionscode war korrekt; der Test hatte `Gamepad_LeftX = 0.05f` aus dem vorherigen Deadzone-Schritt nicht auf `0.0f` zurückgesetzt, bevor `MoveStick X stays zero` geprüft wurde. `HandleAnalogAxis(Gamepad_LeftX, 0.0f)` ergänzt.
+
+---
+
+## Auftrag T1: Ton im ganzen Spiel (geschrieben, nicht kompiliert, auf Basis `8d7fb00` + `db0d553`)
+
+### MetaSound-Prüfung (Auftrag U9 in `_bmad-output/technik/unreal-funktionen.md`)
+- **Ergebnis:** Ohne Editor / Bau-PC ist MetaSound (`UMetaSoundSource` / `Metasound`-Plugin) nicht sinnvoll: MetaSound-Graphen verlangen `.uasset`-Dateien bzw. ein zusätzliches Engine-Plugin + Modulabhängigkeit, während unser Projekt ohne binäre Unreal-Assets und ohne neue Pakete baut.
+- **Umsetzung:** Einfacher, vollständig in C++ und JSON laufender Weg auf UE-5.9-Bordmitteln (`USoundWaveProcedural`, `UAudioComponent`, `FSoundAttenuationSettings`, `SetLowPassFilterEnabled`/`SetLowPassFilterFrequency`, Game-Thread-Streaming via `GetAvailableAudioByteCount()`). Keine neuen Pakete oder `.uasset`-Dateien.
+
+### Neue & geänderte eigene Dateien
+- `game/tools/make_sounds.py`: Reine Python-Standardbibliothek (keine fremden Aufnahmen, kein bezahltes Werkzeug). Erzeugt **119 WAV-Dateien** unter `game/Content/Sounds/T1/` (22050 Hz, 16-bit Mono, **3,20 MiB**; gesamt inkl. aller 15 **bytegenau unveränderten** Original-WAVs unter `Content/Sounds/`: **3,46 MiB**, Budget: 12 MB).
+- `game/Content/Data/sounds.json`: Vollständiger Katalog für alle Original-, Gegner-, Treffer-, Welt-, Ambience- und UI-Cues mit Bus (`sfx`/`voices`/`music`/`ui`), Priorität, `neverCut`, Varianten-Pools, Raumklang-Vergleichs-Pool (`spatialCompareFiles` für `rifle`/`pistol`), Falloff, Wand-Dämpfung und EN/DE-Texten für sichtbare Tonzeichen.
+- `game/Source/Outpost/OutpostAudio.h`, `game/Source/Outpost/OutpostAudio.cpp`:
+  - Voll rückwärtskompatibles `UOutpostAudio::Play(...)` plus `PlayCue`, `PlayUi`, `PlayEnemyTelegraph`, `PlayAttackTelegraph`, `PlayAttackImpact`, `PlayHitFeedback`, `PlayReloadStep`, `PlayPlayerHurtFromDirection`, `SetAmbientZone`, `GetActiveVisualCues`.
+  - **Stimmenbegrenzung & Priorität:** `OutpostAudioRules::SelectVoiceToSteal` (Standard 24 Stimmen, CVar `outpost.AudioMaxVoices`), Nahes und Gefährliches geht vor, **eigene Schüsse (`neverCut = true`) werden niemals abgeschnitten**.
+  - **Wand-Dämpfung:** Einfacher Einzel-LineTrace (`ECC_Visibility`) -> Lautstärke × `0,48` + Low-Pass-Filter (`1150 Hz`).
+  - **Einstellungs-Regler:** Live gekoppelt an `UOutpostSettings` (`Master`, `Sfx`, `Voices`, `Music`, `Ui`), aktualisiert laufende Stimmen & Ambience sofort.
+  - **Vorhandene Waffengeräusche unverändert:** `rifle.wav` und `pistol.wav` sind 0 Bytes geändert; optionaler Raumklang-Vergleich per CVar `outpost.AudioSpatialCompare 1` (`T1/rifle_room_01..03.wav`, `T1/pistol_room_01..03.wav`).
+  - **5 nahtlose Gebiets-Grundklänge mit 2,5-s-Crossfade:** `swamp`, `courtyard`, `hall`, `lower`, `nest` (automatische Gebietserkennung im Tick + manuell über `SetAmbientZone`).
+  - **Wenig-Leben-Puls:** Ruhiger Herzschlag (`low_health_pulse`) unterhalb 35 HP; nahe Weltquellen (`world_clock_tick`, `world_candles_loop`, `world_kitchen_loop`) im Tick.
+  - **Sichtbare Tonzeichen (ohne Ton spielbar):** In `OutpostHud.h/.cpp` (links über den Status-Icons, CVar `outpost.AudioVisualCues 1`) mit Richtungs-Pfeil (`^`, `>`, `<`, `v`), Farbband (Rot = Gefahr, Gold = Welt, Weiß = Status) und EN/DE-Text.
+- Leise UI-Klänge in `OutpostMenu.cpp` (`ui_click`, `ui_back`), `OutpostInventoryUi.cpp` (`ui_bag_move`, `ui_bag_reject`), `OutpostQuestUi.cpp` (`ui_quest_update`).
+- Automatisierte Tests: `game/Source/Outpost/Tests/OutpostAudioTests.cpp` (`Outpost.Audio.CatalogFilesAndBudget`, `Outpost.Audio.VoiceLimitingOcclusionAndSettings`, `Outpost.Audio.AmbientZonesEnemyCuesAndDirections`) sowie `Data/sounds.json` im No-„Demo“-Test (`OutpostQuestUiTests.cpp`).
+
+### Kleine Aufrufe in fremden Dateien (vollständige Liste)
+- `game/Source/Outpost/OutpostAttack.cpp`: `ReceiveAttackAnnouncement` ruft `UOutpostAudio::PlayAttackTelegraph(...)` (Spucker gluckst, Schütze lädt durch, Hirte Stabwelle); `PlayImpactFeedback` ruft `UOutpostAudio::PlayAttackImpact(...)`.
+- `game/Source/Outpost/OutpostEnemy.cpp`: `OnRep_State` spielt `enemy_shepherd_capsule_break` beim Zerbrechen von `AccessoryPart`, `enemy_shepherd_revive` beim Starten des Belebens (`ReviveTarget`) und `enemy_death` beim Tod; `MulticastAttack_Implementation` ruft `UOutpostAudio::PlayEnemyTelegraph(...)`.
+- `game/Source/Outpost/OutpostCharacter.cpp`: Waffenschüsse (`ShowShot`) **unverändert**; Nachlade-Abschluss ruft `PlayReloadStep(this, 2)` (`reload_bolt`); `Shoot` nutzt `PlayHitFeedback(Armor/Flesh/Weakspot, bKill)`; `ClientHurt_Implementation` ruft `PlayPlayerHurtFromDirection(this, LastDamageOrigin)` (mit Angreifer-Richtung).
+- `game/Source/Outpost/OutpostEvents.cpp`: `SyncFromReplicatedState` spielt `world_door_open` (Luke), `world_bulldozer` (Räumer) und `world_clock_bell` (Glockenschlag).
+- `game/Source/Outpost/OutpostGate.cpp`: `OnRep_Open` spielt `world_door_open` / `world_door_close`.
+- `game/Source/Outpost/OutpostLift.cpp`: `StartTripUp` spielt `world_elevator_move`, Ankunft oben spielt `world_elevator_stop`.
+
+### Verifizierte UE-5.9-Audio-Header (Tag `5.9.0-release`)
+- `Engine/Source/Runtime/Engine/Classes/Sound/SoundWaveProcedural.h` (`QueueAudio`, `GetAvailableAudioByteCount`, `SetSampleRate`)
+- `Engine/Source/Runtime/Engine/Classes/Sound/SoundAttenuation.h` (`FSoundAttenuationSettings`: `bAttenuate`, `bSpatialize`, `AttenuationShape`, `FalloffDistance`)
+- `Engine/Source/Runtime/Engine/Classes/Components/AudioComponent.h` (`SetVolumeMultiplier`, `SetLowPassFilterEnabled`, `SetLowPassFilterFrequency`, `IsPlaying`, `Stop`)
+- `Engine/Source/Runtime/Core/Public/Internationalization/TextLocalizationManager.h` (`EnableGameLocalizationPreview`, `DisableGameLocalizationPreview`, `WaitForAsyncTasks`, `RegisterPolyglotTextData`)
+
+
 

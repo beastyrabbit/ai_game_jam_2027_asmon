@@ -10,6 +10,7 @@
 #include "HAL/IConsoleManager.h"
 #include "NavigationSystem.h"
 #include "Net/UnrealNetwork.h"
+#include "OutpostAudio.h"
 #include "OutpostCharacter.h"
 #include "OutpostGate.h"
 #include "OutpostGraybox.h"
@@ -549,6 +550,8 @@ void AOutpostLift::ApplyStateAtTime(double ServerTime)
 		UpdateFloorZoneTag(TargetFloorZone);
 		if (NetState.Phase == EOutpostLiftPhase::ArrivedAtTop)
 		{
+			const FVector LiftLoc = GetActorLocation();
+			UOutpostAudio::PlayCue(this, FName(TEXT("world_elevator_stop")), &LiftLoc);
 			ArrivedAtFloorEvent.Broadcast(NetState.GroupId, TargetFloorZone);
 		}
 	}
@@ -613,6 +616,10 @@ bool AOutpostLift::StartTripUp(double ExplicitServerTime)
 	NetState.bBossDead = true;
 	BoardCompanionsIntoCabin();
 	NetState.Phase = EOutpostLiftPhase::MovingUp;
+	{
+		const FVector LiftLoc = GetActorLocation();
+		UOutpostAudio::PlayCue(this, FName(TEXT("world_elevator_move")), &LiftLoc);
+	}
 	NetState.TripStartTime = Now;
 	BoardingWaitElapsed = 0.f;
 	AllBoardedElapsed = 0.f;

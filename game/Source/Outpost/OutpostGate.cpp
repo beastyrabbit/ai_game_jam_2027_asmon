@@ -8,6 +8,7 @@
 #include "HAL/IConsoleManager.h"
 #include "NavigationSystem.h"
 #include "Net/UnrealNetwork.h"
+#include "OutpostAudio.h"
 #include "OutpostGraybox.h"
 #include "OutpostScene.h"
 #include "OutpostShapes.h"
@@ -344,6 +345,8 @@ void AOutpostGate::OnRep_Open()
 {
 	if (HasActorBegunPlay())
 	{
+		const FVector Loc = GetActorLocation();
+		UOutpostAudio::PlayCue(this, bOpen ? FName(TEXT("world_door_open")) : FName(TEXT("world_door_close")), &Loc);
 		RefreshGate(true);
 	}
 }

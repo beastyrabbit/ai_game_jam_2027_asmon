@@ -133,6 +133,14 @@ public:
 	UFUNCTION(NetMulticast, Reliable)
 	void MulticastAttack(AOutpostCharacter* Target);
 
+	static constexpr int32 BodyPart = 0;
+	static constexpr int32 HeadPart = 1;
+	static constexpr int32 FirstPlate = 2;
+	static constexpr int32 FirstLeg = 5;
+	static constexpr int32 AccessoryPart = 9;
+	static constexpr int32 GearPart = 10;
+	static constexpr int32 PartCount = 11;
+
 	/** Server: when the last bite was due, to check what clients report. */
 	double LastBiteTime = -100.0;
 
@@ -141,13 +149,6 @@ protected:
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 private:
-	static constexpr int32 BodyPart = 0;
-	static constexpr int32 HeadPart = 1;
-	static constexpr int32 FirstPlate = 2;
-	static constexpr int32 FirstLeg = 5;
-	static constexpr int32 AccessoryPart = 9;
-	static constexpr int32 GearPart = 10;
-	static constexpr int32 PartCount = 11;
 
 	struct FPart
 	{
