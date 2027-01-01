@@ -15,6 +15,8 @@ Stand 2027-01-01. Was das Design von der Technik braucht. Engine, Mehrspieler un
 
 ## Aus dem Design abgeleitet
 
+- Drei Startwaffen mit eigenem Verhalten, im Outpost wechselbar.
+- Angriffe der Gegner können Bereiche am Boden gefährlich machen. Die Warnung muss rechtzeitig und für alle gleich sichtbar sein.
 - Viele Gegner gleichzeitig für die schwere Waffe. Die Anzahl steht noch nicht fest.
 - Der Outpost hat mehrere sichtbare Ausbaustufen.
 - Belohnungen und Questfortschritt werden pro Spieler gerechnet, auch wenn mehrere denselben Gegner bekämpfen.

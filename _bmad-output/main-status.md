@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 13:10 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 13:17 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -17,6 +17,7 @@ Stand 2027-01-01 13:10 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 - Allein komplett durchspielbar, trotzdem spürt man andere Spieler.
 - Mehrspieler: echtes MMO mit Server und Client wie bei World of Warcraft, möglichst viele Spieler auf einer Karte, mehr als 40. Dungeons haben eine feste Gruppengröße.
 - Die Welt groß denken, für den Jam mit der Befreiung des Gebäudes anfangen.
+- Name des Spiels, **vorläufig**: **Down Comes Heaven**. Im Jam-Portal damit noch nichts festlegen.
 - Slogan: **"Why wait for Heaven? Enlist today."** Die Kirche wirbt ernst gemeint wie auf einem Rekrutierungsplakat.
 - Bildsprache: gezeichneter Propagandaplakat-Stil mit kräftigen Farben für das ganze Spiel, heroisch mit unterschwelligem Unbehagen. Die Vietnamkrieg-Stimmung gilt nur für die Demo auf dem Dschungelplaneten. Keine einäugigen, albern wirkenden Helme.
 
@@ -25,8 +26,8 @@ Stand 2027-01-01 13:10 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Thema | Ordner | Stand |
 | --- | --- | --- |
 | Slogan | `slogan/` | **Fertig, vom User entschieden** |
-| Namensfindung | `name/` | Runden 1 bis 3 haben den User nicht überzeugt. Mehrere Modelle bewerten neue Namen |
-| Spieldetails | `spieldetails/` | Erste Frage gestellt: Schießen mit der Einstiegswaffe. Wartet auf den User |
+| Namensfindung | `name/` | Spielname vorläufig gewählt. Namen für Kirche und ersten Planeten noch offen |
+| Spieldetails | `spieldetails/` | In Bewegung schießen ist der Hauptweg, Startwaffe wählbar. Nächste Frage: wie lange man die schwere Waffe hat |
 | Concept Art: Titel und Logo | `concept-art-titel/` | Bildsprache bestätigt, Favorit fürs Titelbild ist `gesamt-1.webp`. Beim Logo gefallen dem User Hände mit Flamme, Rangabzeichen mit Kirchenfenster und Wappen. Neue Kombinationen laufen |
 | Wissen zu Bild- und Videogeneratoren | nur lokal | Läuft. Hilft Concept Art, 3D-Modellen und Trailer |
 | Technik und Engine | `technik/` auf Branch `jam/technik` | Der User will ein echtes MMO und zweifelt an Godot. Engine, Server und Kosten werden mit mehreren Modellen neu geprüft |
@@ -39,6 +40,7 @@ Stand 2027-01-01 13:10 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 - Was passiert, wenn der Spielserver ausfällt? Das Spiel muss allein spielbar und für die Organisatoren prüfbar bleiben.
 - Endgültige Teilnahmebedingungen sind noch nicht veröffentlicht.
 - Wie offen Gewalt gezeigt werden darf, damit das Spiel streamtauglich bleibt.
+- Name: Markenregister nicht geprüft, TMview lehnt die automatische Abfrage ab. Der User muss ihn vor der Anmeldung endgültig bestätigen.
 - Slogan: keine Markenprüfung, nur kurze Websuche. "Why wait for Heaven" ist der Titel zweier Lieder.
 - Satz für die Spielbeschreibung: nur ein Entwurf, siehe `slogan/ergebnis.md`.
 - Bildmodell: GPT Image 2 wird am 2027-02-10 abgeschaltet. Ein Test des Nachfolgers GPT Image 2.6 wartet auf die Freigabe des Users. Gelieferte Bilder sind bisher kleiner als bestellt.

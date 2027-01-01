@@ -1,6 +1,6 @@
 # Namenskandidaten
 
-Stand 2027-01-01. Noch nichts entschieden. Made to Serve gefiel dem User zuerst. Nach Runde 3 sagt der User: Bisher überzeugt keiner, die Namen sind oft viel zu wörtlich.
+Stand 2027-01-01. Vorläufig gewählt: Down Comes Heaven. Made to Serve gefiel dem User zuerst. Nach Runde 3 sagt der User: Bisher überzeugt keiner, die Namen sind oft viel zu wörtlich.
 
 ## Runde 1: dem User gezeigt
 
@@ -46,7 +46,7 @@ Vorgabe an die Modelle: Bild, Klang und Haltung statt ausgesprochenem Thema.
 | Saint Mud | Gemini Helium | Heilig gesprochen wird eher der Schlamm als der Soldat | offen |
 | Tin Saint | Gemini Helium | Billige Massenware, trotzdem heilig | offen |
 | Long Amen | Gemini Helium | Ein Gehorsam, der nie endet | offen |
-| Down Comes Heaven | GPT Sol | Der Himmel kommt als Besatzungsmacht | offen |
+| Down Comes Heaven | GPT Sol | Der Himmel kommt als Besatzungsmacht | gefällt, vorläufig gewählt |
 | Sing Before Impact | Gemini Neon | Erst singen, dann überleben es viele nicht | offen |
 | Standard Issue | Gemini Neon | Auch der Soldat ist nur Standardausrüstung | offen |
 
@@ -57,6 +57,10 @@ Vorgabe an die Modelle: Bild, Klang und Haltung statt ausgesprochenem Thema.
 - Gemini Neon: Tenth Choir, Chapel Drop, Wild Parish, Calibrant, Hymnlock, Grace Period, Answer the Bell
 - Gemini Hydrogen: Brass Gospel, Oathweld, Unproven, Surplus, Brightwork, Mire & Brass, Wax & Caliber, Wake the Brass, Saints of Silt, Verdigris
 - Gemini Helium: Used Brass, Salt Choir, Antiphon, Bellcast, And Keep Us, Vestry, Second Bell, Compline
+
+## Runde 5: Council
+
+Der User wollte ein Council über alle Namen. Mitglieder: GPT-6.3 Astra, Claude Opus 5.6, Gemini 4 Neon. Bewertungen und neue Namen stehen im Ordner `council/`, die Rangliste in `council/runde-4-ergebnis.md`.
 
 ## Weitere Ideen, noch nicht gezeigt
 

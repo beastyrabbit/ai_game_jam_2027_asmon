@@ -1,7 +1,21 @@
 # Ergebnis Namensfindung
 
-Stand 2027-01-01: noch offen. Die Runden 1 bis 3 haben den User nicht überzeugt, oft zu wörtlich. Runde 4 liegt beim User.
+Stand 2027-01-01.
 
-- Name des Spiels: offen
+- Name des Spiels: **Down Comes Heaven**, vom User vorläufig gewählt ("für den Moment"). Noch nicht endgültig.
 - Name der Kirche: offen, nur wenn der User mag
 - Name des ersten Planeten: offen, nur wenn der User mag
+
+## Warum der Name passt
+
+Erst klingt er nach Landekapseln und großem Auftritt. Später merkt man, dass der Himmel für die Leute am Boden keine Rettung ist. Im Council lag er mit 8,3 auf Platz 2, siehe [Runde 4](council/runde-4-ergebnis.md).
+
+## Bekannte Schwächen
+
+- Die Wortfolge wird leicht als "Heaven Comes Down" gemerkt. So heißt ein [Album von Dokken](https://en.wikipedia.org/wiki/Heaven_Comes_Down), das bei der Suche auftaucht.
+- Opus und Neon sehen im Bild der Landung eine Nähe zu Helldivers. Logo und Trailer sollten sich deshalb klar davon absetzen.
+
+## Offen, bevor der Name endgültig wird
+
+- Markenregister prüfen. Die automatische Abfrage von [TMview](https://www.tmdn.org/tmview/) wurde abgelehnt, es gibt also noch kein Ergebnis.
+- Endgültige Bestätigung durch den User. Name und Teamname lassen sich im Jam-Portal nach dem ersten Team-Code nicht mehr ändern.

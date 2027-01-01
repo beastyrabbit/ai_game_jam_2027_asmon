@@ -13,6 +13,8 @@ Grundlage für die öffentlichen Angaben im Beitrag. Die Fachthreads führen eig
 | 2027-01-01 | OpenAI Codex (GPT 6.3 Astra), Claude Code (Claude Fable 5.2) | weitere Slogan-Vorschläge | nein |
 | 2027-01-01 | OpenAI Codex (gpt-6.3-astra) | Bildideen und Prüfung der Concept Art | noch offen |
 | 2027-01-01 | GPT Image 2 (gpt-image-2) | Vier Concept-Art-Entwürfe für das Titelbild | noch offen |
+| 2027-01-01 | OpenAI Codex (GPT 6.2 Sol) | Namensvorschläge. Der vorläufige Spielname stammt von hier | ja, Name (vorläufig) |
+| 2027-01-01 | OpenAI Codex (GPT 6.3 Astra), Google Antigravity (Gemini Neon, Hydrogen, Helium), Claude Code (Claude Opus 5.6) | weitere Namensvorschläge, Bewertung und Websuche | nein |
 
 ## Fremde Assets, Code und Werkzeuge
 

@@ -4,10 +4,11 @@ Stand 2027-01-01. Reihenfolge nach Wichtigkeit.
 
 ## Als Nächstes
 
-1. Wie stark bremst Zielen die Bewegung?
+1. Trägt man die schwere Waffe dauerhaft oder nur für kurze Momente, und wann bekommt man sie?
 2. Ablauf der ersten 30 Minuten
 3. Gegnerarten für den Jam-Beitrag
-4. Wann und wie kommt die schwere Waffe ins Spiel?
+
+Geklärt: Zielen und Bewegung, siehe [Hauptpfad](game-design.md#hauptpfad).
 
 ## Erkannte Widersprüche und Spannungen
 

@@ -29,7 +29,7 @@ Die Spalte "Jam" ist, soweit nicht anders markiert, ein [Vorschlag] und wird The
 | Wege | Freie Reihenfolge, zum Beispiel Flugfeld, Docks, Mine, Raffinerie, mit spürbaren Folgen | Offen |
 | Outpost | Viele, sichtbar wachsend, danach jeweils rund 20 weitere Quests | Einer, vom ersten Raum bis zum fertigen Outpost [User] |
 | Gegner | Monster und Aliens, Alien-Basen, ein Planet mit Robotern. Keine Menschen als Hauptgegner | Monster und Käfer des Dschungelplaneten, Anzahl offen |
-| Spielgefühle | Präzision, Run and Gun, Ausweichen und Nahkampf, zäher Tank | Einstiegswaffe und schwere Waffe richtig gut, die anderen zumindest ansatzweise [User] |
+| Spielgefühle | Präzision, Run and Gun, Ausweichen und Nahkampf, zäher Tank | Start mit einer von drei Waffen je nach Spielweise, beweglicher Hauptpfad zuerst. Dazu die schwere Waffe. Nahkampf und Tank zumindest ansatzweise [User] |
 | Klassen | Ausrüstung bestimmt Klasse und Unterklasse. Jeder kann alles. Stufe 0 bis 100, bei 20/40/60/80/100 ziehen die anderen Klassen mit Standard-Skillung nach | Offen |
 | Skilltree | Ein einziger riesiger Baum mit vielen kleinen Punkten | Offen |
 | Loot | Materialien, Trash und Items, jeweils in Qualitätsstufen | Offen |
@@ -55,7 +55,30 @@ Fest:
 - Schüsse gehen dorthin, wo das Fadenkreuz steht. Kein automatisches Anvisieren und kein Auswürfeln von Treffern. Knapp daneben zählt bei kleinen Gegnern noch als Treffer. [Thread]
 - Jeder kann rennen und ausweichen, unabhängig von der Ausrüstung. Schwere Ausrüstung macht es langsamer, nimmt es aber nicht weg. [Thread]
 
-Offen: Wie stark bremst Zielen die Bewegung? Davon hängen Arenen, Gegnertempo und Waffenwerte ab.
+### Hauptpfad
+
+- In Bewegung schießen trifft gut. Langsamer werden und zielen macht deutlich mehr Schaden, vor allem an Schwachstellen. [User]
+- An vielen Stellen kann man stehen bleiben und schießen. Zwischendurch zwingen Angriffe der Monster dazu, sich aus einem Bereich herauszubewegen, ähnlich wie bei Tabula Rasa. [User]
+- Arenen brauchen deshalb gute Standplätze und genug freien Platz zum Ausweichen. [Thread]
+
+### Drei Spielweisen zum Start
+
+Am Anfang wird abgefragt, wie jemand spielen will, und danach gibt es die passende Waffe. [User]
+
+| Spielweise | Waffe | Gefühl |
+| --- | --- | --- |
+| A: ruhig und genau [User] | Präzisionsgewehr [Vorschlag] | Wenige, harte Treffer auf Schwachstellen |
+| B: beweglich, Hauptpfad [User] | Sturmgewehr [Vorschlag] | Laufen und schießen, zum Zielen kurz langsamer |
+| C: ständig in Bewegung [User] | Kurze Waffe für die Nähe [Vorschlag] | Nah ran, ausweichen, draufhalten |
+
+- Die Abfrage passiert in der Spielwelt vor der Landung: Man nimmt eine von drei Waffen aus der Halterung, mit je einem kurzen Satz dazu. Kein Fragebogen und kein Pop-up. [Thread]
+- Die Wahl ist nicht endgültig. Im Outpost kann man wechseln, denn jeder kann alles. [Thread]
+- Räume, Gegner und Quests sind für alle drei gleich. Nur die Waffe unterscheidet sich. [Thread]
+- Baureihenfolge: zuerst B, bis es richtig gut ist, dann A, dann C. Ist B nicht überzeugend, helfen auch drei Waffen nicht. [Thread]
+
+### Schwere Waffe
+
+Offen: Trägt man sie dauerhaft oder nur für kurze Momente?
 
 ## 4. Ablauf der ersten 30 Minuten
 

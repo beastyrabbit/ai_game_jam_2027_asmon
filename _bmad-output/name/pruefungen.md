@@ -67,6 +67,13 @@ Weitere Ergebnisse:
 
 Alle anderen Vorschläge der Modelle sind ungeprüft.
 
+## Vertiefte Prüfung: Down Comes Heaven
+
+- Steam-Shopsuche: kein Treffer, auch nicht für "Heaven Comes Down" und "When Heaven Comes Down".
+- itch.io: unter den ersten 20 Treffern kein gleichnamiges Spiel. Ähnlich: [Heaven's Falling Down](https://houndster.itch.io/heavens-falling-down).
+- Websuche: kein Spiel, Lied, Buch, Album und kein Kanal mit genau diesem Namen gefunden. Ähnlich: Album [Heaven Comes Down](https://en.wikipedia.org/wiki/Heaven_Comes_Down) von Dokken.
+- Markenregister: nicht geprüft. TMview hat die automatische Abfrage abgelehnt.
+
 ## Noch nötig vor einer Entscheidung
 
 Für die Favoriten: Markenregister, abweichende Schreibweisen, gleichnamige Kanäle und Nebenbedeutungen gezielt suchen.
