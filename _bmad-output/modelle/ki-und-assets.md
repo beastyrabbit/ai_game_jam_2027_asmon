@@ -23,3 +23,13 @@
 - **KI:** OpenAI Codex (gpt-6.3-astra) für Modellierung, Skelett, Oberflächen, Prüfbewegung und Export über Blender-Python.
 - **Ansichten:** eine Bildanfrage über CLIProxyAPI mit `gpt-image-2.6-sunburst`, ein Bild. Eigener Ausschnitt aus `trupp-06.png` in `3d/spare/vorlage.webp`, Eingabe in `spare-prompt.txt`, Ergebnis in `bilder/spare-vorlage.webp`. Als Zeichenvorlage verwendet.
 - **Weitere Grundlagen:** eigener Waffenbildersatz und die eigenen Interface-Entwürfe. Keine fremden Assets oder Animationen. Die Knochenbezeichnungen orientieren sich an Unreal.
+
+## Spucker A4 und gemeinsamer Bildersatz · 1. Januar 2027
+
+- **KI:** OpenAI Codex (gpt-6.3-astra) für Körper, Angriff, gemeinsamen Bildersatz, technischen Neuaufbau des Läufers und Export. Wiederverwendet werden die eigenen Laufbeine, das Skelett, Bewegungen und Oberflächen aus dem Läufer.
+- **Ansichten:** eine Bildanfrage über CLIProxyAPI mit `gpt-image-2.6-sunburst`, ein Bild. Eigener Ausschnitt aus `arten-02.webp` in `3d/a4/vorlage.webp`, Eingabe in `spucker-prompt.txt`, Ergebnis in `bilder/spucker-vorlage.webp`. Keine fremden Assets.
+
+## The Porter aus A3 · 1. Januar 2027
+
+- **KI:** OpenAI Codex (gpt-6.3-astra) für Körper, eingewachsenes Tor, Bewegungen und Exporte. Die Beine und Teile des Kopfes sind eigene Weiterentwicklungen des Läufers.
+- **Ansichten:** eine Bildanfrage über CLIProxyAPI mit `gpt-image-2.6-sunburst`, ein Bild. Eigener Ausschnitt aus `arten-02.webp` in `3d/porter/vorlage.webp`, Eingabe in `porter-prompt.txt`, Ergebnis in `bilder/porter-vorlage.webp`. Keine fremden Assets.

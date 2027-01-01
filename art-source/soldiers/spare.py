@@ -3,7 +3,6 @@
 from math import sin, cos, pi
 import bpy, bmesh
 from mathutils import Vector
-import blkit as bk
 import hardkit as h
 from hardkit import CREAM as C, STEEL as S, DARK as D, RED as R, EDGE as E, GLASS as G
 
@@ -224,7 +223,7 @@ class Suit:
         self.side = 1
 
     def arm(self):
-        a, b, c = (0, 22, 149), (-2, 40, 130), (2, 51, 112)
+        b, c = (-2, 40, 130), (2, 51, 112)
         self.joint("upperarm")
         self.bar(D, (0, 20, 148), b, 7.8, 7.15, 14)
         self.bar(S, (-1, 30, 140), (-1.7, 36, 134), 9, 8.35, 12)

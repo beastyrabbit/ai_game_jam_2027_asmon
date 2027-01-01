@@ -4,7 +4,7 @@ Stand 1. Januar 2027. Ob ein Modell gut aussieht, entscheidet der User. Die Frei
 
 ## Fertig zum Beurteilen: Läufer A1
 
-Bilder in `bilder/`, alle Bewegungen nacheinander in `laeufer-bewegung.mp4`.
+Bilder in `bilder/`, Auswahl der Bewegungen in `laeufer-bewegung.mp4`.
 
 | Datei in `art-source/export/beetle_runner/` | Inhalt |
 | --- | --- |
@@ -78,33 +78,79 @@ nice -n 15 blender -b --factory-startup --python-exit-code 1 -P art-source/lib/c
 nice -n 15 blender -b --factory-startup --python-exit-code 1 -P art-source/lib/check_fbx.py -- /tmp/dch2/export/spare/modules
 ```
 
+## Spucker A4, The Porter und gemeinsamer Bildersatz
+
+Jedes Tier hat sechs einzeln abtrennbare Beine, zwei abtrennbare Panzerhälften und die gleiche Hierarchie aus 31 Knochen. Für jedes Tier dessen eigene Skalierung und Bewegungen verwenden. Alle 67 FBX wurden in Blender zurückgelesen. Angaben zu den Größen beziehen sich auf die Quellen für den Import, einschließlich JSON. Die Größe des gepackten Spiels ist noch offen.
+
+| Ordner unter `art-source/export` | Dreiecke nah bis fern nach Rückimport | Bewegungen | Größe |
+| --- | --- | --- | --- |
+| `beetle_runner` mit gemeinsamem Bildersatz | 25.324 / 11.000 / 4.500 / 1.365 | 11 | 18.229.403 Byte |
+| `beetle_spitter` | 24.552 / 11.000 / 4.500 / 1.387 | 9 | 4.511.506 Byte |
+| `beetle_porter` | 39.188 / 10.999 / 4.499 / 1.330 | 11 | 5.503.535 Byte |
+
+- **Läufer.** Für die gemeinsame Anordnung wurden die Bildkoordinaten neu berechnet. Die Punkte in allen vier Detailstufen und sämtliche Knochenbewegungen stimmen mit der vorherigen Fassung überein. Die elf Bewegungsdateien blieben unverändert. Durch den gemeinsamen Bildersatz sind die Oberflächen in der Nähe etwas gröber. Die ersten Bilder und das Läufervideo zeigen den früheren Bildersatz.
+- **Bekannter Fehler beim Läufer.** Bei der Prüfung beider Fassungen tauchen Krallenspitzen im Galopp bis 26 cm, beim Sterben bis 30 cm in den Boden. Der Fehler liegt im Abrollen um das Fußgelenk. Die Bewegung bleibt bis zur Rückmeldung unverändert.
+- **Spucker.** Rund 2,85 m lang und 1,60 m hoch. Bei `Spit` schwillt der bernsteinfarbene Kehlsack an. Bild 26 bei 30 Bildern/s löst den Schuss aus. `lip_cm_rest` im JSON mit dem Kopf bewegen. Zielmarkierung und Geschoss erzeugt das Spiel.
+- **The Porter.** Rund 5,48 m lang und 2,92 m hoch. Das eingewachsene Tor sitzt an der Brust. Auf `ChargeWarn` folgt `ChargeRun`. Bei einem Treffer auf eine Säule zu `RamStuck` wechseln. Die Schwachstelle sitzt hinten. Das Spiel steuert Bewegung im Raum, Kollision und Schaden.
+- **Bodenkontakt.** Für Spucker und Porter begrenzen die tatsächlichen Außenpunkte der Klauen und Platten das Abrollen und Zusammensacken. Auf der höchsten Detailstufe wurde jedes Einzelbild aller 20 Bewegungen geprüft. In Ruhe vor dem Abspielen können Krallen im Grundmodell bis 2,7 cm unter dem Ursprung liegen.
+- **Vorschau.** `bilder/spucker-*.webp` und `bilder/porter-*.webp` zeigen die Modelle. `angriffe.mp4` zeigt die Bewegungen auf der Stelle. Die Vorderbeine stehen weiter auseinander als auf den Zeichnungen. Beim Porter wirken die Warnstreifen durch Spiegelung wie ein Keil.
+
 ## Als Nächstes
 
 1. Rückmeldung des Users zum Läufer einarbeiten.
 2. Läufer in Unreal 5.9 importieren lassen und Fehler hier beheben.
 3. Waffen und Anzeigen in Unreal 5.9 testen.
-4. Spucker A4, The Porter aus A3, danach Hirte und Schütze. Die Bildanfrage für Spare ist verbraucht. Für A4 und The Porter ist je eine freigegeben. Für die Waffen sind keine weiteren Anfragen erlaubt.
+4. Für den Hirten und den Schützen die bestätigten Entwürfe prüfen. Die drei freigegebenen Bildanfragen für Spare, A4 und The Porter sind verbraucht. Keine neuen Anfragen für die Waffen.
 
 ## Neu bauen
 
 Aus dem Hauptordner des Repos. Nacheinander starten, `nice` lässt dem Rechner Luft.
 
-Modell, Bilder, Bewegungen und Export:
+Für alle drei Tiere zuerst die beiden Zielordner vorbereiten und dann den gemeinsamen Export starten.
 
 ```sh
-PYTHONDONTWRITEBYTECODE=1 nice -n 15 blender -b --factory-startup -P art-source/beetles/build_runner.py -- /tmp/dch_build/export /tmp/dch_build/beetle_runner.blend
+mkdir -p /tmp/dch2/src /tmp/dch2/export
 ```
 
-Export prüfen, erwartet wird `PROBLEMS 0`:
+```sh
+PYTHONDONTWRITEBYTECODE=1 nice -n 15 blender -b --factory-startup --python-exit-code 1 -P art-source/beetles/build_runner.py -- /tmp/dch2/export/beetle_runner /tmp/dch2/src/beetle_runner.blend --family
+```
+
+Modell- und Bewegungsprüfung. Das zweite Argument dient als Vergleichsmodell für den Läufer.
 
 ```sh
-nice -n 15 blender -b --factory-startup -P art-source/lib/check_fbx.py -- /tmp/dch_build/export
+nice -n 15 blender -b --factory-startup --python-exit-code 1 -P art-source/beetles/check_family.py -- /tmp/dch2/src art-source/beetles/beetle_runner.blend
+```
+
+Rückimport pro Ordner, jeweils mit dem Ergebnis `PROBLEMS 0`
+
+
+```sh
+nice -n 15 blender -b --factory-startup --python-exit-code 1 -P art-source/lib/check_fbx.py -- /tmp/dch2/export/beetle_runner
+```
+
+```sh
+nice -n 15 blender -b --factory-startup --python-exit-code 1 -P art-source/lib/check_fbx.py -- /tmp/dch2/export/beetle_spitter
+```
+
+```sh
+nice -n 15 blender -b --factory-startup --python-exit-code 1 -P art-source/lib/check_fbx.py -- /tmp/dch2/export/beetle_porter
+```
+
+Vorschau und kurze Angriffsfolge
+
+```sh
+nice -n 15 blender -b --factory-startup --python-exit-code 1 -P art-source/beetles/show_family.py -- /tmp/dch2/src /tmp/dch2/family
+```
+
+```sh
+nice -n 15 blender -b --factory-startup --python-exit-code 1 -P art-source/beetles/show_attacks.py -- /tmp/dch2/src /tmp/dch2/attacks
 ```
 
 Ansichten. Statt `stills` gehen auch `broken`, `swarm` und `video`:
 
 ```sh
-nice -n 15 blender -b --factory-startup -P art-source/beetles/show_runner.py -- /tmp/dch_build/beetle_runner.blend /tmp/dch_build/show stills
+nice -n 15 blender -b --factory-startup -P art-source/beetles/show_runner.py -- /tmp/dch2/src/beetle_runner.blend /tmp/dch_build/show stills
 ```
 
 Waffen, gemeinsame Oberflächen, Bewegungen, Exporte und Vorschau
@@ -125,8 +171,6 @@ Graue Grundform
 nice -n 15 blender -b --factory-startup -P art-source/weapons/preview_shape.py -- /tmp/dch_build/weapons grey
 ```
 
-Der Bau des Läufers dauert etwa eine Minute, das Video etwa 20 Minuten.
-
 ## Aufbau der Skripte
 
 | Skript | Aufgabe |
@@ -141,11 +185,11 @@ Der Bau des Läufers dauert etwa eine Minute, das Video etwa 20 Minuten.
 
 ## Worauf man achten muss
 
-- **Bildersatz:** Der Läufer füllt 76 Prozent der 2K-Fläche. Kommen A4 und A3 dazu, müssen alle Körper gemeinsam durch `family.layout`. Dann ändern sich die Bildpositionen, und der Läufer muss neu exportiert werden.
-- **Struktur-Bild:** `T_Beetle_N.png` hat den Grünkanal für Unreal umgedreht. In Blender wirkt es deshalb falsch herum.
+- **Gemeinsame Bilder.** Alle drei Tiere benutzen die drei Dateien unter `beetle_runner`. Der 2K-Bildersatz umfasst 144 Flächen und ist zu 80 Prozent belegt. Bei jeder Änderung der Anordnung alle Modelle und Bruchstücke gemeinsam exportieren. Die frühere Einzelanordnung passt dazu nicht mehr.
+- **Struktur-Bild:** `T_Beetle_N.png` hat den Grünkanal für Unreal umgedreht. Die Blender-Datei enthält die passende Fassung für Blender.
 - **ORE-Bild:** Rot ist Schatten in Fugen, Grün ist Rauheit, Blau ist Leuchten. In Unreal ohne sRGB laden.
 - **Abbrechen:** Beim Körper den Knochen `vane_l` oder zum Beispiel `front_femur_l` ausblenden und das passende `SM_`-Teil am selben Gelenk erzeugen. Die Bruchfläche am Körper liegt schon darunter.
 - **Alle sechs Beine teilen sich dieselben Flächen.** Eine Änderung in `legs()` wirkt überall.
 - **Farbe der Bruchstellen nie rot**, siehe `paint_core` in `texkit.py`.
-- **.blend nur über `build_runner.py` speichern**, nach `/tmp`, dann kopieren. Normales Speichern in Blender schreibt den privaten Benutzerordner in die Datei. Vor dem Push mit `zstd -dc DATEI | strings` prüfen. Vorschaubilder ohne Metadaten ablegen.
+- **Blender-Dateien nur über das jeweilige Bauskript speichern**, nach `/tmp`, dann kopieren. Normales Speichern in Blender schreibt den privaten Benutzerordner in die Datei. Vor dem Push mit `zstd -dc DATEI | strings` prüfen. Vorschaubilder ohne Metadaten ablegen.
 - **Git LFS:** Der Push-Hook ist nicht eingerichtet. Vor `git push` erst `git lfs push origin jam/modelle` ausführen.

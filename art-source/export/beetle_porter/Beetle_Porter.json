@@ -1,0 +1,187 @@
+{
+ "lods": {
+  "LOD0": {
+   "triangles": 39188,
+   "vertices": 20772
+  },
+  "LOD1": {
+   "triangles": 10999,
+   "vertices": 6237
+  },
+  "LOD2": {
+   "triangles": 4499,
+   "vertices": 2876
+  },
+  "LOD3": {
+   "triangles": 1330,
+   "vertices": 1264
+  }
+ },
+ "clips": {
+  "Idle": {
+   "frames": 60,
+   "loop": true,
+   "speed_cm_s": 0,
+   "note": ""
+  },
+  "Walk": {
+   "frames": 28,
+   "loop": true,
+   "speed_cm_s": 220,
+   "note": ""
+  },
+  "Run": {
+   "frames": 14,
+   "loop": true,
+   "speed_cm_s": 1008,
+   "note": ""
+  },
+  "HitFront": {
+   "frames": 12,
+   "loop": false,
+   "speed_cm_s": 0,
+   "note": "Additive use possible"
+  },
+  "HitLeft": {
+   "frames": 12,
+   "loop": false,
+   "speed_cm_s": 0,
+   "note": "Shot comes from the left"
+  },
+  "HitRight": {
+   "frames": 12,
+   "loop": false,
+   "speed_cm_s": 0,
+   "note": "Shot comes from the right"
+  },
+  "Stagger": {
+   "frames": 30,
+   "loop": false,
+   "speed_cm_s": 0,
+   "note": "Plate lost or weak point burst, weak point stays open"
+  },
+  "Death": {
+   "frames": 45,
+   "loop": false,
+   "speed_cm_s": 0,
+   "note": "Last pose stays on the ground"
+  },
+  "ChargeWarn": {
+   "frames": 24,
+   "loop": false,
+   "speed_cm_s": 0,
+   "note": "Readable warning: plates flare, then lock down at frame 13"
+  },
+  "ChargeRun": {
+   "frames": 12,
+   "loop": true,
+   "speed_cm_s": 1345,
+   "note": "Back plates lowered, straight line"
+  },
+  "RamStuck": {
+   "frames": 54,
+   "loop": false,
+   "speed_cm_s": 0,
+   "note": "Gate lodged, expose rear"
+  }
+ },
+ "parts": {
+  "front_leg_l": {
+   "triangles": 1300,
+   "pivot_cm": [
+    77.9,
+    47.1,
+    102.5
+   ]
+  },
+  "front_leg_r": {
+   "triangles": 1300,
+   "pivot_cm": [
+    77.9,
+    -47.1,
+    102.5
+   ]
+  },
+  "mid_leg_l": {
+   "triangles": 1300,
+   "pivot_cm": [
+    -16.4,
+    59.4,
+    100.4
+   ]
+  },
+  "mid_leg_r": {
+   "triangles": 1300,
+   "pivot_cm": [
+    -16.4,
+    -59.4,
+    100.4
+   ]
+  },
+  "rear_leg_l": {
+   "triangles": 1300,
+   "pivot_cm": [
+    -102.5,
+    51.2,
+    104.5
+   ]
+  },
+  "rear_leg_r": {
+   "triangles": 1300,
+   "pivot_cm": [
+    -102.5,
+    -51.2,
+    104.5
+   ]
+  },
+  "vane_l": {
+   "triangles": 4092,
+   "pivot_cm": [
+    69.7,
+    41.0,
+    118.9
+   ]
+  },
+  "vane_r": {
+   "triangles": 4092,
+   "pivot_cm": [
+    69.7,
+    -41.0,
+    118.9
+   ]
+  }
+ },
+ "bones": 31,
+ "texel_per_cm": 3.28,
+ "textures": "../beetle_runner/T_Beetle_{D,N,ORE}.png",
+ "weak_spot_cm_rest": [
+  -174.25,
+  0.0,
+  145.55
+ ],
+ "files_bytes": {
+  "AS_Beetle_Porter_ChargeRun.fbx": 233372,
+  "AS_Beetle_Porter_ChargeWarn.fbx": 263324,
+  "AS_Beetle_Porter_Death.fbx": 302812,
+  "AS_Beetle_Porter_HitFront.fbx": 233372,
+  "AS_Beetle_Porter_HitLeft.fbx": 233372,
+  "AS_Beetle_Porter_HitRight.fbx": 233372,
+  "AS_Beetle_Porter_Idle.fbx": 335164,
+  "AS_Beetle_Porter_RamStuck.fbx": 320716,
+  "AS_Beetle_Porter_Run.fbx": 240284,
+  "AS_Beetle_Porter_Stagger.fbx": 280892,
+  "AS_Beetle_Porter_Walk.fbx": 275132,
+  "SK_Beetle_Porter.fbx": 1073724,
+  "SK_Beetle_Porter_LOD1.fbx": 468284,
+  "SK_Beetle_Porter_LOD2.fbx": 246844,
+  "SK_Beetle_Porter_LOD3.fbx": 141980,
+  "SM_Beetle_Porter_front_leg_l.fbx": 56716,
+  "SM_Beetle_Porter_front_leg_r.fbx": 57100,
+  "SM_Beetle_Porter_mid_leg_l.fbx": 56732,
+  "SM_Beetle_Porter_mid_leg_r.fbx": 57164,
+  "SM_Beetle_Porter_rear_leg_l.fbx": 56476,
+  "SM_Beetle_Porter_rear_leg_r.fbx": 56652,
+  "SM_Beetle_Porter_vane_l.fbx": 138204,
+  "SM_Beetle_Porter_vane_r.fbx": 138412
+ }
+}
