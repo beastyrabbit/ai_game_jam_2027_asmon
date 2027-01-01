@@ -4,7 +4,7 @@ Stand 2027-01-01. Jeder Auftrag ist ein eigener Commit. Auf dem Bau-PC läuft im
 
 | Wann | Aufträge |
 | --- | --- |
-| Sofort, wenn die Engine gebaut ist und der Schießraum kompiliert | 1, 2, 3, 5 und der Importtest 6a |
+| Sofort, wenn die Engine gebaut ist und der Schießraum kompiliert | 1, 2, 2b, 3, 5 und der Importtest 6a |
 | Nach der Freigabe des Schießgefühls durch den User | 4 und 6b, soweit sie Waffe und Gegnerverhalten festlegen |
 | Danach | 7, 8, 9 |
 
@@ -41,10 +41,20 @@ Abgenommen ist ein Auftrag erst, wenn kompiliert, getestet und das Protokoll ohn
 
 ## 2. Graue Räume laden
 
-- **Ziel:** Untere Ebene und Nest aus dem Raumplan statt des Schießraums. Der Schießraum bleibt wählbar.
-- **Dateien:** `OutpostArena.*`, `OutpostGameMode.*`, neu `game/Content/Data/graybox.json`, kopiert aus `art-source/export/world/graybox/graybox.json` (Branch `jam/welt`, Stand `aecf994`)
+- **Ziel:** Außengelände, untere Ebene und Nest aus dem Raumplan statt des Schießraums. Der Schießraum bleibt wählbar.
+- **Dateien:** `OutpostArena.*`, `OutpostGameMode.*`, neu `game/Content/Data/graybox.json`, kopiert aus `art-source/export/world/graybox/graybox.json` (Branch `jam/welt`, Stand `ec5867a`)
 - **Inhalt:** Klötze, Startplätze, Gegner und Lichter aus der Datei lesen. Norden ist -Y, Einheit Zentimeter. Herausnehmbare Teile (`sperre_*`, `bodenplatte_porter`, `letzte_tuer`, `tuer_rueckweg`, `schleusentor_*`, `nest_letzte_eier`, `nest_sperre`, `porter_sperre`, `nest_einstieg`, `nest_ausstieg`) als eigene, vom Server geschaltete Objekte.
-- **Abnahme:** Alle 629 Klötze vorhanden. Man läuft vom Vorplatz über beide Hofwege bis in die Höhle, ohne zu fallen, zu klemmen oder zu laden. Auch als Mitspieler auf dem Server. Kamera geht in keiner Wand verloren.
+- **Sperren außen**, Namen aus `outside`: Zur Ankunft ist `arrivalOpen` offen. Nach Quest H2 öffnen sich alle aus `openAfterH2`. Die Tore aus `outerGates` schaltet das Spiel einzeln. Nach dem Boss öffnet `roofGate`. Bis es die Quests gibt, lösen Konsolenbefehle aus. Wer später dazukommt, sieht sofort den richtigen Zustand.
+- **Abnahme:** So viele Klötze wie Einträge in `boxes`, die Zahl kommt aus der Datei. Jede Sperre lässt sich öffnen und schließen, auch für Mitspieler und nachträglich Verbundene, und klemmt niemanden ein. Man läuft von der Kapsel über Nordtor und Vorplatz, dann über beide Hofwege bis in die Höhle, ohne zu fallen, zu klemmen oder zu laden. Auch als Mitspieler auf dem Server. Kamera geht in keiner Wand verloren.
+
+## 2b. Leiter am Uhrturm
+
+Nach Auftrag 2. Kann warten, wenn der Kern sonst stockt.
+
+- **Ziel:** Man klettert am Uhrturm vom Boden zum Umgang und wieder hinunter.
+- **Dateien:** `OutpostMovement.*`, `OutpostCharacter.*`, neu `OutpostLadder.*`, Punkte aus `outside.ladder` in `graybox.json`
+- **Inhalt:** Klettern als eigene Bewegungsart in der vorhandenen Vorausberechnung, nach dem Muster von Ausweichen und Rennen. Rauf und runter mit Vor und Zurück, Loslassen mit Springen oder Ausweichen. Oben sicher auf dem Umgang absetzen, von oben sicher einsteigen. Beim Klettern wird nicht geschossen und nicht nachgeladen. Gegner klettern nicht.
+- **Abnahme:** Beide Richtungen allein und als Mitspieler bei 150 ms Verzögerung ohne Zurückspringen. Zwei Spieler auf der Leiter bleiben nicht aneinander hängen. Die Kamera bleibt außerhalb des Turms. Die Kletterzeit steht im Bericht, der Umgang liegt auf 56 m.
 
 ## 3. Laufwege für Gegner
 
