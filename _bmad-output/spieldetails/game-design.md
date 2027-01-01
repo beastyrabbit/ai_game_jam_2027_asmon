@@ -242,6 +242,7 @@ Zuordnung und Arbeitsnamen: [Thread].
 
 - **Mehrere kluge Völker** mit eigenen Taktiken statt nur einem. [User, 2027-01-01] Entwürfe, Waffen und Zusammenspiel stehen in [Concept Art](../concept-art-figuren/entscheidungen.md). Der Kern braucht davon zunächst nur ein Volk mit Hirte und Schütze. [Main]
 - Gebiete sind nicht streng getrennt. Hirten und Schützen tauchen auch anderswo auf, weil das kluge Volk den Schwarm führt. [Thread]
+- **So belebt der Hirte wieder:** Er richtet einen Stab auf einen Gefallenen, ein goldener Energiestrom verbindet beide. Der Stab hängt mit einem Schlauch an der einzigen Bernsteinkapsel über seiner Schulter. Wer die Kapsel zerschießt, unterbricht den Vorgang. Er zieht niemanden heran. [User, 2027-01-01]
 - Hirte und Fresser geben dem Weiterschießen auf Gefallene einen Sinn: Was zerlegt ist, kann niemand aufwecken oder fressen. [Thread]
 - Die Kirche nennt alle unterschiedslos Ungeziefer. Dass die Hirten ihre Gefallenen zurückholen, darf beim zweiten Hinsehen auffallen. [Vorschlag]
 

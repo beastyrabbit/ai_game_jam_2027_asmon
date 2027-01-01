@@ -52,7 +52,7 @@ Stand 2027-01-01 18:38 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Karte | `karte/clemency.md`, `karte/ebenen.json` | **Vom User für den ersten Einbau freigegeben.** Echte Draufsichten der gebauten Welt statt gemaltem Atlas, Mausrad vom Planeten bis zur Minimap, automatischer Wechsel nach Raum und Stockwerk. Spielwelt 12 x 10 km inklusive Meer, Demo 1,5 x 1,5 km |
 | Interface-Design | `interface/` | Kampfbildschirm und Menüs bestätigt. Figur und Tasche gefallen dem User zum Großteil: Tasche als Raster wie in Tarkov mit Boxen zum Sortieren. Jetzt Waffen aufwerten, jedes Teil groß in 3D ansehen, fest eingebaute Extras in der Rüstung |
 | Story und Quests | `story/` | **Fertig**, vom User freigegeben: neun Hauptquests, neuer Pflichtteil H2b, 50 Nebenquests, 6 wiederholbare Aufträge, 8 Ereignisse. Gebaut werden zuerst nur die Hauptquests des Kerns und H2b |
-| Concept Art: Figuren und Gegner | `concept-art-figuren/` | 36 Rüstungen vorläufig bestätigt, `varianten/vergleich-v3-1.webp` und `vergleich-v2-2.webp`. 05 Schwer hat jetzt Stiefel statt Ketten. Wiederbelebungsstab für den Hirten noch offen. Danach Brutmutter und Tender Ovid |
+| Concept Art: Figuren und Gegner | `concept-art-figuren/` | 36 Rüstungen vorläufig bestätigt, `varianten/vergleich-v3-1.webp` und `vergleich-v2-2.webp`. 09 Schwer trägt das eigene Heilzeichen "Geflicktes Blatt" statt weißer Kreuze. Hirte mit Wiederbelebungsstab bestätigt. Jetzt Brutmutter, danach Tender Ovid |
 | Concept Art: Titel und Logo | `concept-art-titel/` | **Vorläufig fertig**, vom User bestätigt. Titelbild `relikt-dch.webp`, Schriftzug `titel-marken.png`, Spielsymbol `zeichen-11.png`, Abzeichen `clemency-4.webp`. Reinzeichnung nach den 3D-Modellen |
 | Wissen zu Bild- und Videogeneratoren | nur lokal | **Fertig**, Leitfaden an Concept Art gegeben |
 | 3D-Pflanzen | `pflanzen/` auf Branch `jam/pflanzen` | **80 Baumformen und 60 kleinere fertig**, dazu Schwebewesen, toter Baum, Baumsturz und 572 Platzierungen für den Kern, Commit 3cf786c. Aussehen liegt beim User. Pause bis zum Importtest in Unreal |
@@ -76,7 +76,7 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | Läufer, Spucker und Porter in Unreal importieren | Auftrag 6a, Stand fce1c47, 51 Knochen | Skript in Arbeit, wartet auf den Bau-PC |
 | 3D: Spare und Trupp | Einzelansichten nach `trupp-06.png` | danach, Ansichten macht der 3D-Thread |
 | 3D: The Porter und Spucker, zweite Fassung | erste Fassung gebaut | nach den Rüstungen. Porter braucht wuchtigere Beine, geschichtete Platten und ein richtiges Gesicht wie auf der Vorlage |
-| 3D: Hirte und Schütze | Entwurf des Hirten | Annahme von Main: Im Kern zuerst das Krötenvolk, der Schütze steht in `volk-waffen-01.webp`. Kommt nach The Porter |
+| 3D: Hirte und Schütze | Entwürfe bestätigt: `hirte-b-01.webp` für Körper, Gesicht und Rüstung, Stab laut `concept-art-figuren/entscheidungen.md`, Schütze in `volk-waffen-01.webp` | bereit, kommt nach dem Härtetest der Rüstungen und vor der zweiten Fassung von The Porter |
 | 3D: Nest, dritte Fassung | erstes Bild aus Unreal | wartet, Notizen beim 3D-Welt-Thread |
 | Gespeicherte Karte `TheLenience` anlegen, Räume weiter aus der Textdatei laden | Aufträge 2 und 3 laufen | vor U6, danach Neon. Abgrenzung in `technik/auftraege.md` |
 | U6 und U7: Wald mit PCG, Wind, Durchlaufen, Schwebewesen | graue Räume laufen, Platzierung `kern.json` auf `jam/pflanzen` bereit, Vorgaben in `concept-art-welt/3d/arten/bewegung.md` | wartet auf den Bau-PC und den Importtest |

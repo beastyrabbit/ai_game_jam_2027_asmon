@@ -194,3 +194,9 @@ Dem Nutzer waren die ersten Varianten zu ähnlich. Die mittlere Reihe bleibt als
 Der Nutzer akzeptiert die [Sets 01 bis 06](varianten/vergleich-v3-1.webp) und [07 bis 12](varianten/vergleich-v2-2.webp) vorläufig mit einer Korrektur. [05 Schwer](varianten/05-schwer.webp) hat jetzt gelenkige Panzerstiefel. Alle Figuren sind Menschen und tragen Schuhe. Keine Räder oder Ketten. Bei 04 und 06 sind Krallen und Flossen allenfalls Aufsätze auf menschlichen Stiefeln.
 
 Alle 36 Ausführungen sollen im Spiel verfügbar sein. Teile sind über Design und Gewicht hinweg frei mischbar. Konkrete Testkombination des Nutzers: Glutwerk-Handschuhe, leichte Erbstück-Brust und schwerer Erbstück-Helm. Die sichtbare Passform ist am Modell zu prüfen.
+
+## Krötenhirte · Wiederbelebungsstab bestätigt
+
+Der Nutzer hat den Stab als Ersatz für Seilwinde, lose Leine und Handplatte angenommen. Ein Schlauch verbindet die einzige Bernsteinkapsel über der Schulter mit dem Stab. Der Hirte richtet ihn auf einen Gefallenen. Während der Wiederbelebung zeigt ein goldener Energiestrom von der Stabspitze zum Ziel, wen er zurückholt. Ein Treffer, der die Kapsel zerstört, unterbricht den Vorgang.
+
+Diese Entscheidung ersetzt auch die frühere Idee, Gefallene mit einer Leine ins Wasser zu ziehen. Der erste Bildentwurf bleibt Vorlage für Körper, Gesicht und Rüstung. Das Gewehr des Schützen bleibt unverändert.
