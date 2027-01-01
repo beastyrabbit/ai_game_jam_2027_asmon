@@ -64,7 +64,7 @@ Stand 2027-01-01 19:25 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Grok testen | Branch `jam/grok-test` | gestartet mit Grok 4.7: Monsterbilder, ein 3D-Kopf, eine Code-Prüfung. Danach Entscheidung, wofür wir Grok einsetzen |
 | Bau und Test | Branch `jam/bau` | Zusammengeführter Stand kompiliert, Läufer importiert. Schießraum gepackt mit Visual-C++-Dateien, 308 MB entpackt, Starter läuft unter Windows. **Jetzt Import der echten Welt**, danach Packversuch mit den Rüstungen 01 und 03 |
 | Menüs programmieren | Branch `jam/menue` | I3 gegengelesen, elf Funde, darunter unvollständige Credits. Werden jetzt behoben, danach I4b: Fenster für Figur, Tasche und Ansehen |
-| Programmierung | Branch `jam/spiel` | Inventar mit Tests geschrieben, Commit 87240ba, wird gegengelesen. **Speichern und Spielen ohne Server gegengelesen: zehn Funde, fünf kritisch**, werden jetzt behoben. Danach Auftrag 9: Aufzug aus dem Nest. Alles noch nicht kompiliert |
+| Programmierung | Branch `jam/spiel` | **Speichern, Spielen ohne Server und Inventar gegengelesen: 23 Funde, sieben kritisch**, werden jetzt behoben. Danach Auftrag 9: Aufzug aus dem Nest. Alles noch nicht kompiliert |
 
 ## Nächste Schritte
 
@@ -104,7 +104,7 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | Leitern klettern, zuerst am Uhrturm | Technik gibt OutpostMovement frei | offen. Bis dahin löst man die Uhr am Fuß der Leiter aus |
 | Patience und Reparaturbonus an die Waffen anschließen | Korrekturen an den Quests | danach bei der Programmierung |
 | Auftrag 8: Spielen ohne Server, Speichern | Kernkarte läuft | geschrieben, **Korrekturen laufen**. Danach zweite Gegenprüfung und Bau |
-| I4a: Tasche, Ausrüstung, Umbau, Seele, Beute | Entwurf freigegeben | Logik mit 71 Gegenständen und Tests geschrieben, Commit 87240ba, wird gegengelesen. **Fenster dazu (I4b) laufen** bei den Menüs |
+| I4a: Tasche, Ausrüstung, Umbau, Seele, Beute | Entwurf freigegeben | Logik mit 71 Gegenständen und Tests geschrieben, Commit 87240ba. **Korrekturen folgen nach dem Speichern**, danach zweite Gegenprüfung. Fenster dazu (I4b) bei den Menüs |
 | 3D: Brutmutter | Entwurf bestätigt: `seidenmantis-03.webp`, Hinweise in `concept-art-figuren/entscheidungen.md` | nach der Probe am Helm, mit demselben Verfahren |
 | Zusammenführen, bauen, importieren, packen, Lasttest | Bau-PC frei | **läuft**. Menüs, Quests und neue Commits der Programmierung erst nach den Korrekturen übernehmen |
 | Kartenbilder aus der fertigen Welt neu aufnehmen, dazu Galerie und Wendelschacht | Kern in Unreal mit echten Modellen | später, bis dahin gelten die Bilder des Rohbaus |
