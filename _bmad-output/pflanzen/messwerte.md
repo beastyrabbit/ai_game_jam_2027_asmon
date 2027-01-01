@@ -55,7 +55,7 @@ Dateigrößen in Byte. Die Teilgröße pro Zeile zählt jeden benötigten Bauste
 ## Gesamter Export
 
 - Teile 2752412 Byte
-- Luft 58059 Byte
+- Luft 376223 Byte
 - Wahrzeichen 2040495 Byte
 - Fernformen 973148 Byte
 - Fertigmodelle 8127624 Byte
@@ -63,4 +63,4 @@ Dateigrößen in Byte. Die Teilgröße pro Zeile zählt jeden benötigten Bauste
 - Farbe und Relief 6373517 Byte
 - Bauanleitungen 300614 Byte
 
-Zusammen 21665548 Byte vor dem Unreal-Import. Der Ausbau auf 240 Einträge bei unveränderter Bibliothek und gleichem mittlerem JSON-Verbrauch ergäbe rechnerisch 23.26 MB. Neue Teile, zusätzliche Familien und weitere Fertigmodelle kommen hinzu. Diese Hochrechnung misst weder die Größe des Spiels noch die Bildrate.
+Zusammen 21983712 Byte vor dem Unreal-Import. Der Ausbau auf 240 Einträge bei unveränderter Bibliothek und gleichem mittlerem JSON-Verbrauch ergäbe rechnerisch 23.58 MB. Neue Teile, zusätzliche Familien und weitere Fertigmodelle kommen hinzu. Diese Hochrechnung misst weder die Größe des Spiels noch die Bildrate.

@@ -16,8 +16,8 @@ s = Shape(0)
 for i in range(3):
 
     def shell(t, u):
-        a = (i - 1) * 1.32 + 0.69 * u + 0.42 * t
-        r = 0.043 * (0.08 + sin(pi * t) ** 0.68) + 0.027 * t**4
+        a = (i - 1) * 0.79 + 0.39 * u + 0.82 * t
+        r = 0.052 + 0.033 * sin(t * 4.8 + i * 0.36)
         return V(
             (
                 r * cos(a) - 0.024,
@@ -38,7 +38,7 @@ for i in range(3):
     )
     s.tube(
         [shell(t, 0) for t in ts],
-        [0.0014] * (len(ts)),
+        [0.00055] * (len(ts)),
         3,
         1,
         wind=[abs(2 * t - 1) for t in ts],

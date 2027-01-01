@@ -40,3 +40,7 @@ Codex, Python und Blender 5.3.1 erstellten die drei Flugobjekte und das Standbil
 ## Toter Baum
 
 Codex, Blender und Python entwickelten das südliche Wahrzeichen aus der eigenen Sumpfvorlage und dem Kartenplan. Alle Rindenflächen nutzen die vorhandene Farbtafel. Keine weiteren Fremdassets.
+
+## Schwebesaat
+
+Codex entwarf und animierte mit Python und Blender 5.3.1 eine frei schwebende Pflanze aus den eigenen Fächermembranen. Die Flugprobe verwendet das eigene Sumpfbild und die drei eigenen Kleinteile. OpenCV kombiniert die gerenderten Bilder, FFmpeg erzeugt das stumme Video. Keine neuen Fremdassets.

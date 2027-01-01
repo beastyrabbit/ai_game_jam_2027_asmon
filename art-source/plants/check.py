@@ -94,9 +94,35 @@ report.update(json.loads((docs / "A1.json").read_text()))
 for extra in ("Luft", "Wahrzeichen"):
     if (docs / (extra + ".json")).exists():
         report.update(json.loads((docs / (extra + ".json")).read_text()))
-assert set(report) == {p.stem for p in out.rglob("*.fbx")}
+skin = json.loads((docs / "Saat.json").read_text())
+assert set(report) | set(skin) == {p.stem for p in out.rglob("*.fbx")}
 for path in out.rglob("*.fbx"):
-    check(path, report[path.stem])
+    if path.stem in skin:
+        expected = skin[path.stem]
+        assert expected["bytes"] == path.stat().st_size
+        root, _ = parse_fbx.parse(str(path))
+        elems = child(root, b"Objects").elems
+        mesh = next(o for o in elems if o.id == b"Geometry")
+        assert (
+            len(child(mesh, b"PolygonVertexIndex").props[0])
+            == 3 * expected["triangles"]
+        )
+        clusters = [
+            o for o in elems if o.id == b"Deformer" and o.props[-1] == b"Cluster"
+        ]
+        assert len(clusters) == 7
+        weights = [0.0] * (len(child(mesh, b"Vertices").props[0]) // 3)
+        for cluster in clusters:
+            for i, w in zip(
+                child(cluster, b"Indexes").props[0],
+                child(cluster, b"Weights").props[0],
+                strict=True,
+            ):
+                weights[i] += w
+        assert all(abs(w - 1) < 0.00001 for w in weights)
+        print(path.name, "skin OK")
+    else:
+        check(path, report[path.stem])
 for name, record in json.loads((out / "plants.json").read_text()).items():
     assert record["far"] in report
     if record["number"] == 1:

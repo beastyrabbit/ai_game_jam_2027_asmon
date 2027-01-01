@@ -1,0 +1,20 @@
+{
+ "SK_Schwebesaat_LOD0": {
+  "bytes": 193852,
+  "triangles": 4346,
+  "bones": 7,
+  "height_cm": 339.35
+ },
+ "SK_Schwebesaat_LOD1": {
+  "bytes": 78636,
+  "triangles": 1160,
+  "bones": 7,
+  "height_cm": 339.38
+ },
+ "SK_Schwebesaat_LOD2": {
+  "bytes": 45692,
+  "triangles": 314,
+  "bones": 7,
+  "height_cm": 339.36
+ }
+}

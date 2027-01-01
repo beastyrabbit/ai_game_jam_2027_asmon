@@ -28,7 +28,7 @@ Die drei Segel der Staude 11 wachsen steiler. Die Krümmung sitzt jetzt hauptsä
 
 ## Speicherbedarf
 
-Die 75 FBX, das gemeinsame Farbbild und die drei JSON-Dateien belegen zusammen 19.625.053 Byte vor dem Import. Darin stecken 8.127.624 Byte für sechs Fertigmodelle, die auch als Bauanleitung vorliegen. Falls der Importtest die Teile bestätigt und der Platz knapp wird, diese sechs Vergleichsmodelle beim Packen auslassen. Dann bleiben 11.497.429 Byte Quelldaten. Erst die Messung im gepackten Spiel zeigt die tatsächliche Größe.
+Ohne das Wahrzeichen belegen die 78 FBX, das gemeinsame Farbbild und die drei JSON-Dateien zusammen 19.943.217 Byte vor dem Import. Darin stecken 8.127.624 Byte für sechs Fertigmodelle, die auch als Bauanleitung vorliegen. Falls der Importtest die Teile bestätigt und der Platz knapp wird, diese sechs Vergleichsmodelle beim Packen auslassen. Dann bleiben 11.815.593 Byte Quelldaten. Erst die Messung im gepackten Spiel zeigt die tatsächliche Größe.
 
 ## Test für die Technik
 
@@ -172,4 +172,26 @@ nice -n 15 blender -b --factory-startup -t 5 --python-exit-code 1 -P art-source/
 
 ```sh
 nice -n 15 flock /tmp/jam-blender-render.lock blender -b --factory-startup -t 5 art-source/plants/Wahrzeichen.blend --python-exit-code 1 -P art-source/plants/still.py -- giant
+```
+
+## Schwebesaat
+
+[Zehn Sekunden über dem Sumpf](bilder/Schwebesaat.mp4) · [Dreiecke und Dateigrößen](Saat.json)
+
+Eine harmlose, losgelöste Pflanze mit neun goldenen Fächern, aufgerichteten Trieben und frei nachlaufenden Bändern. 3,39 m hoch in Ruhe, sieben Knochen. Die drei SK_Schwebesaat-Dateien in Luft verwenden dasselbe Skelett. Zuerst LOD0 als Skelettmodell übernehmen, danach LOD1 und LOD2 als weitere Stufen. Kein Ziel, keine Kollision. M_Wetland beidseitig verwenden. Im Gegenlicht lässt die Membran Licht durch. Das Häutchen von 01 ist jetzt offen gewellt. Nur im Film mischt es zusätzlich 40 % klare Durchsicht bei.
+
+Die Blender-Datei enthält drei animierte Pflanzen. Die FBX liefern die gewichteten Modelle in Ruhe. Für die spätere Bewegung in Unreal die Fächer alle 2,34 s um ungefähr 12° anheben und absenken. Den Bändern über vier Gelenke je rund 0,3 s Verzögerung geben. In der Probe steigt die vordere Pflanze bei Annäherung etwa 62 cm auf und weicht rund 1,18 m zur Seite und 1,45 m nach hinten aus. Die Reaktion ist für den Film zeitlich vorgegeben. Die Nähe eines Spielers wird noch nicht im Spiel ermittelt.
+
+Die Nahaufnahme kombiniert bewegte 3D-Modelle mit dem bereits gerenderten Sumpfbild. Der leichte Kameraausschnitt folgt der Annäherung. Der Hintergrund bleibt ein Standbild. Häutchen, Fäden und kurze Sporenschübe sind für diese Probe in Blender animiert. 240 Bilder ohne Ton. Die Standbildansicht der Kleinteile weiterhin mit air erzeugen. Danach im Projektstamm ausführen.
+
+```sh
+nice -n 15 blender -b --factory-startup -t 5 --python-exit-code 1 -P art-source/plants/plants.py -- drift
+```
+
+```sh
+nice -n 15 flock /tmp/jam-blender-render.lock blender -b --factory-startup -t 5 art-source/plants/Schwebesaat.blend --python-exit-code 1 -P art-source/plants/flight.py -- /tmp/dch-flight
+```
+
+```sh
+nice -n 15 python art-source/plants/movie.py /tmp/dch-flight
 ```
