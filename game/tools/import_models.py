@@ -378,7 +378,9 @@ def ue_import_skeletal_mesh(
         ui.set_editor_property("skeleton", shared_skeleton)
     sk_data = ui.get_editor_property("skeletal_mesh_import_data")
     sk_data.set_editor_property("import_uniform_scale", float(options.get("uniformScale", 1.0)))
-    sk_data.set_editor_property("import_mesh_lo_ds", bool(options.get("importMeshLods", True)))
+    sk_data.set_editor_property("import_mesh_lods", bool(options.get("importMeshLods", True)))
+    if "vertexColorImport" in options:
+        ue_configure_vertex_colors(sk_data, str(options["vertexColorImport"]))
 
     task = unreal.AssetImportTask()
     task.filename = str(src_file)
@@ -472,7 +474,7 @@ def ue_import_static_mesh(
 
     sm_data = ui.get_editor_property("static_mesh_import_data")
     sm_data.set_editor_property("import_uniform_scale", float(options.get("uniformScale", 1.0)))
-    sm_data.set_editor_property("import_mesh_lo_ds", bool(options.get("importMeshLods", True)))
+    sm_data.set_editor_property("import_mesh_lods", bool(options.get("importMeshLods", True)))
     sm_data.set_editor_property("auto_generate_collision", bool(options.get("autoGenerateCollision", False)))
     sm_data.set_editor_property("combine_meshes", True)
     if "vertexColorImport" in options:
@@ -1191,6 +1193,256 @@ def ue_ensure_beetle_material(
     return mat, True, errors
 
 
+CHAR_ORM_GRAPH_VERSION = "char-orm-v1"
+
+
+def ue_ensure_pbr_orm_material(
+    dest_path: str,
+    mat_name: str,
+    diffuse_tex: Any,
+    normal_tex: Any,
+    orm_tex: Any,
+    state: dict[str, str],
+    force: bool,
+    tint_linear: tuple[float, float, float] | None = None,
+    spare_finish_mask: bool = False,
+) -> tuple[Any, bool, list[str]]:
+    """Builds a true PBR ORM skeletal material (R=AO, G=Roughness, B=Metallic; NO emissive from B!).
+    When spare_finish_mask=True, applies FinishMask vertex color tints (Ochre/Bronze/Skin/mixed/111 glow)
+    and worn UV offset UV0 + Alpha * (0, -0.5) per art-source/soldiers/finish.py."""
+    obj_path = f"{dest_path}/{mat_name}"
+    sig = hashlib.sha256(
+        json.dumps(
+            {
+                "v": CHAR_ORM_GRAPH_VERSION,
+                "name": mat_name,
+                "tint": list(tint_linear) if tint_linear else None,
+                "spare_finish_mask": spare_finish_mask,
+                "has_d": diffuse_tex is not None,
+                "has_n": normal_tex is not None,
+                "has_orm": orm_tex is not None,
+            },
+            sort_keys=True,
+        ).encode("utf-8")
+    ).hexdigest()
+    mel = unreal.MaterialEditingLibrary
+    errors: list[str] = []
+
+    existed = unreal.EditorAssetLibrary.does_asset_exist(obj_path)
+    if existed and not force and state.get(obj_path) == sig:
+        mat = unreal.EditorAssetLibrary.load_asset(obj_path)
+        if mat is not None:
+            mel.set_base_material_usage(mat, unreal.MaterialUsage.MATUSAGE_SKELETAL_MESH, True)
+            compile_errs = list(mel.recompile_material(mat) or [])
+            if compile_errs:
+                errors.extend([f"{mat_name}: {e}" for e in compile_errs])
+        return mat, False, errors
+
+    if existed:
+        mat = unreal.EditorAssetLibrary.load_asset(obj_path)
+        mel.delete_all_material_expressions(mat)
+    else:
+        asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
+        mat = asset_tools.create_asset(mat_name, dest_path, unreal.Material, unreal.MaterialFactoryNew())
+
+    if mat is None:
+        return None, False, [f"{mat_name}: Material konnte nicht erstellt werden"]
+
+    mat.set_editor_property("blend_mode", unreal.BlendMode.BLEND_OPAQUE)
+    mat.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_DEFAULT_LIT)
+    mel.set_base_material_usage(mat, unreal.MaterialUsage.MATUSAGE_SKELETAL_MESH, True)
+
+    uv_expr = None
+    vcol_expr = None
+    if spare_finish_mask:
+        uv0 = mel.create_material_expression(mat, unreal.MaterialExpressionTextureCoordinate, -1340, -120)
+        vcol_expr = mel.create_material_expression(mat, unreal.MaterialExpressionVertexColor, -1340, -420)
+        uv_wear = mel.create_material_expression(mat, unreal.MaterialExpressionCustom, -1080, -120)
+        uv_wear.set_editor_property("description", "SpareWearUV")
+        uv_wear.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT2)
+        uv_wear.set_editor_property("code", "return UV + float2(0.0, -0.5) * WearA;")
+        ci_u, ci_w = unreal.CustomInput(), unreal.CustomInput()
+        ci_u.set_editor_property("input_name", "UV")
+        ci_w.set_editor_property("input_name", "WearA")
+        uv_wear.set_editor_property("inputs", [ci_u, ci_w])
+        _ue_connect(mel, uv0, "", uv_wear, "UV", errors, f"{mat_name}.WearUV0")
+        _ue_connect(mel, vcol_expr, "A", uv_wear, "WearA", errors, f"{mat_name}.WearA")
+        uv_expr = uv_wear
+
+    d_node = mel.create_material_expression(mat, unreal.MaterialExpressionTextureSampleParameter2D, -760, -260)
+    d_node.set_editor_property("parameter_name", "DiffuseTex")
+    d_node.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_COLOR)
+    if diffuse_tex is not None:
+        d_node.set_editor_property("texture", diffuse_tex)
+    if uv_expr is not None:
+        _ue_connect(mel, uv_expr, "", d_node, "UVs", errors, f"{mat_name}.DiffuseUV")
+
+    if spare_finish_mask and vcol_expr is not None:
+        tint_c = mel.create_material_expression(mat, unreal.MaterialExpressionCustom, -360, -320)
+        tint_c.set_editor_property("description", "SpareFinishMaskTint")
+        tint_c.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+        tint_c.set_editor_property(
+            "code",
+            "float3 c = Raw;"
+            "c = lerp(c, c * float3(0.94, 0.52, 0.085), Mask.r);"
+            "c = lerp(c, c * float3(0.49, 0.32, 0.13), Mask.g);"
+            "c = lerp(c, c * float3(2.54, 2.04, 1.74), Mask.b);"
+            "if (distance(Mask, float3(1, 1, 0)) < 0.25) c = Raw * float3(0.875, 0.218, 0.061);"
+            "if (distance(Mask, float3(1, 0, 1)) < 0.25) c = Raw * float3(0.049, 0.084, 0.183);"
+            "if (distance(Mask, float3(0, 1, 1)) < 0.25) c = Raw * float3(0.114, 0.27, 0.68);"
+            "if (distance(Mask, float3(1, 1, 1)) < 0.25) c = Raw * float3(1.0, 0.21, 0.023);"
+            "return c;",
+        )
+        ci_r, ci_m = unreal.CustomInput(), unreal.CustomInput()
+        ci_r.set_editor_property("input_name", "Raw")
+        ci_m.set_editor_property("input_name", "Mask")
+        tint_c.set_editor_property("inputs", [ci_r, ci_m])
+        _ue_connect(mel, d_node, "RGB", tint_c, "Raw", errors, f"{mat_name}.TintRaw")
+        _ue_connect(mel, vcol_expr, "RGB", tint_c, "Mask", errors, f"{mat_name}.TintMask")
+        _ue_connect_prop(mel, tint_c, "", unreal.MaterialProperty.MP_BASE_COLOR, errors, f"{mat_name}.BaseColor")
+
+        em_c = mel.create_material_expression(mat, unreal.MaterialExpressionCustom, -360, -100)
+        em_c.set_editor_property("description", "SpareFinishMaskEmission")
+        em_c.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+        em_c.set_editor_property(
+            "code",
+            "return (distance(Mask, float3(1, 1, 1)) < 0.25) ? float3(2.05, 0.29, 0.021) : float3(0, 0, 0);",
+        )
+        ci_em = unreal.CustomInput()
+        ci_em.set_editor_property("input_name", "Mask")
+        em_c.set_editor_property("inputs", [ci_em])
+        _ue_connect(mel, vcol_expr, "RGB", em_c, "Mask", errors, f"{mat_name}.EmMask")
+        _ue_connect_prop(mel, em_c, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR, errors, f"{mat_name}.Emissive")
+    elif tint_linear is not None:
+        tint_vec = mel.create_material_expression(mat, unreal.MaterialExpressionVectorParameter, -760, -480)
+        tint_vec.set_editor_property("parameter_name", "TintLinear")
+        tint_vec.set_editor_property(
+            "default_value", unreal.LinearColor(float(tint_linear[0]), float(tint_linear[1]), float(tint_linear[2]), 1.0)
+        )
+        mul = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, -420, -300)
+        _ue_connect(mel, d_node, "RGB", mul, "A", errors, f"{mat_name}.TintA")
+        _ue_connect(mel, tint_vec, "", mul, "B", errors, f"{mat_name}.TintB")
+        _ue_connect_prop(mel, mul, "", unreal.MaterialProperty.MP_BASE_COLOR, errors, f"{mat_name}.BaseColor")
+    else:
+        _ue_connect_prop(mel, d_node, "RGB", unreal.MaterialProperty.MP_BASE_COLOR, errors, f"{mat_name}.BaseColor")
+
+    if normal_tex is not None:
+        n_node = mel.create_material_expression(mat, unreal.MaterialExpressionTextureSampleParameter2D, -760, 40)
+        n_node.set_editor_property("parameter_name", "NormalTex")
+        n_node.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL)
+        n_node.set_editor_property("texture", normal_tex)
+        if uv_expr is not None:
+            _ue_connect(mel, uv_expr, "", n_node, "UVs", errors, f"{mat_name}.NormalUV")
+        _ue_connect_prop(mel, n_node, "RGB", unreal.MaterialProperty.MP_NORMAL, errors, f"{mat_name}.Normal")
+
+    if orm_tex is not None:
+        orm_node = mel.create_material_expression(mat, unreal.MaterialExpressionTextureSampleParameter2D, -760, 320)
+        orm_node.set_editor_property("parameter_name", "ORMTex")
+        orm_node.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_MASKS)
+        orm_node.set_editor_property("texture", orm_tex)
+        if uv_expr is not None:
+            _ue_connect(mel, uv_expr, "", orm_node, "UVs", errors, f"{mat_name}.ORMUV")
+        _ue_connect_prop(mel, orm_node, "R", unreal.MaterialProperty.MP_AMBIENT_OCCLUSION, errors, f"{mat_name}.AO")
+        _ue_connect_prop(mel, orm_node, "G", unreal.MaterialProperty.MP_ROUGHNESS, errors, f"{mat_name}.Roughness")
+        _ue_connect_prop(mel, orm_node, "B", unreal.MaterialProperty.MP_METALLIC, errors, f"{mat_name}.Metallic")
+
+    mel.layout_material_expressions(mat)
+    compile_errs = list(mel.recompile_material(mat) or [])
+    if compile_errs:
+        errors.extend([f"{mat_name}: {e}" for e in compile_errs])
+    unreal.EditorAssetLibrary.save_loaded_asset(mat, only_if_is_dirty=False)
+    if not errors:
+        state[obj_path] = sig
+    return mat, True, errors
+
+
+def ue_ensure_gauge_material(
+    dest_path: str,
+    mat_name: str,
+    glow_rgb: tuple[float, float, float],
+    state: dict[str, str],
+    force: bool,
+) -> tuple[Any, bool, list[str]]:
+    """Builds a diegetic Health/Ammo gauge material with scalar parameter 'Fill' (0..1) per fieldkit.py::gauge."""
+    obj_path = f"{dest_path}/{mat_name}"
+    sig = hashlib.sha256(
+        json.dumps({"v": CHAR_ORM_GRAPH_VERSION, "gauge": mat_name, "glow": list(glow_rgb)}, sort_keys=True).encode("utf-8")
+    ).hexdigest()
+    mel = unreal.MaterialEditingLibrary
+    errors: list[str] = []
+
+    existed = unreal.EditorAssetLibrary.does_asset_exist(obj_path)
+    if existed and not force and state.get(obj_path) == sig:
+        mat = unreal.EditorAssetLibrary.load_asset(obj_path)
+        if mat is not None:
+            mel.set_base_material_usage(mat, unreal.MaterialUsage.MATUSAGE_SKELETAL_MESH, True)
+            compile_errs = list(mel.recompile_material(mat) or [])
+            if compile_errs:
+                errors.extend([f"{mat_name}: {e}" for e in compile_errs])
+        return mat, False, errors
+
+    if existed:
+        mat = unreal.EditorAssetLibrary.load_asset(obj_path)
+        mel.delete_all_material_expressions(mat)
+    else:
+        asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
+        mat = asset_tools.create_asset(mat_name, dest_path, unreal.Material, unreal.MaterialFactoryNew())
+
+    if mat is None:
+        return None, False, [f"{mat_name}: Gauge-Material konnte nicht erstellt werden"]
+
+    mat.set_editor_property("blend_mode", unreal.BlendMode.BLEND_OPAQUE)
+    mat.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_DEFAULT_LIT)
+    mel.set_base_material_usage(mat, unreal.MaterialUsage.MATUSAGE_SKELETAL_MESH, True)
+
+    base_c = mel.create_material_expression(mat, unreal.MaterialExpressionConstant3Vector, -540, -200)
+    base_c.set_editor_property("constant", unreal.LinearColor(0.009, 0.008, 0.009, 1.0))
+    _ue_connect_prop(mel, base_c, "", unreal.MaterialProperty.MP_BASE_COLOR, errors, f"{mat_name}.BaseColor")
+
+    rough_c = mel.create_material_expression(mat, unreal.MaterialExpressionConstant, -540, -40)
+    rough_c.set_editor_property("r", 0.31)
+    _ue_connect_prop(mel, rough_c, "", unreal.MaterialProperty.MP_ROUGHNESS, errors, f"{mat_name}.Roughness")
+
+    uv0 = mel.create_material_expression(mat, unreal.MaterialExpressionTextureCoordinate, -760, 140)
+    fill_p = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -760, 260)
+    fill_p.set_editor_property("parameter_name", "Fill")
+    fill_p.set_editor_property("default_value", 1.0)
+    glow_p = mel.create_material_expression(mat, unreal.MaterialExpressionVectorParameter, -760, 380)
+    glow_p.set_editor_property("parameter_name", "GlowColor")
+    glow_p.set_editor_property(
+        "default_value", unreal.LinearColor(float(glow_rgb[0]), float(glow_rgb[1]), float(glow_rgb[2]), 1.0)
+    )
+
+    em_c = mel.create_material_expression(mat, unreal.MaterialExpressionCustom, -360, 200)
+    em_c.set_editor_property("description", "GaugeFillEmissive")
+    em_c.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+    em_c.set_editor_property(
+        "code",
+        "float lit = (UV.x < saturate(Fill)) ? 1.0 : 0.0;"
+        "float wave = 0.78 + 0.44 * sin(UV.x * 19.0 + UV.y * 11.0);"
+        "return Glow * (2.4 * wave * lit);",
+    )
+    in_g = []
+    for nm in ("UV", "Fill", "Glow"):
+        ci = unreal.CustomInput()
+        ci.set_editor_property("input_name", nm)
+        in_g.append(ci)
+    em_c.set_editor_property("inputs", in_g)
+    _ue_connect(mel, uv0, "", em_c, "UV", errors, f"{mat_name}.UV")
+    _ue_connect(mel, fill_p, "", em_c, "Fill", errors, f"{mat_name}.Fill")
+    _ue_connect(mel, glow_p, "", em_c, "Glow", errors, f"{mat_name}.Glow")
+    _ue_connect_prop(mel, em_c, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR, errors, f"{mat_name}.Emissive")
+
+    mel.layout_material_expressions(mat)
+    compile_errs = list(mel.recompile_material(mat) or [])
+    if compile_errs:
+        errors.extend([f"{mat_name}: {e}" for e in compile_errs])
+    unreal.EditorAssetLibrary.save_loaded_asset(mat, only_if_is_dirty=False)
+    if not errors:
+        state[obj_path] = sig
+    return mat, True, errors
+
+
 def ue_assign_skeletal_materials(sk_mesh: Any, material: Any) -> int:
     if sk_mesh is None or material is None:
         return 0
@@ -1802,6 +2054,7 @@ def process_skeletal_character(
     char_material = None
     slot_materials: dict[str, Any] = {}
     mat_name = str(entry.get("materialName", "M_Beetle"))
+    mat_profile = str(entry.get("materialProfile", "")).strip().lower()
     budget_rel = entry.get("materialBudgetJson")
     if budget_rel:
         budget_path = resolve_staged_file(staging_root, entry_id, budget_rel)
@@ -1825,21 +2078,153 @@ def process_skeletal_character(
                     target_name = str(preset_ov.get(slot_name, slot_name))
                     if target_name in built_mats:
                         slot_materials[slot_name] = built_mats[target_name]
-    elif IN_UNREAL and "diffuse" in tex_by_role:
-        char_material, m_changed, m_errs = ue_ensure_beetle_material(
-            tex_dest_dir,
-            mat_name,
-            tex_by_role.get("diffuse"),
-            tex_by_role.get("normal"),
-            tex_by_role.get("mask_linear"),
-            state,
-            force,
-        )
-        changed_count += int(m_changed)
-        mismatches.extend(m_errs)
+    elif mat_profile == "spare_orm":
+        if IN_UNREAL and "diffuse" in tex_by_role:
+            m_spare, ch1, er1 = ue_ensure_pbr_orm_material(
+                tex_dest_dir,
+                mat_name,
+                tex_by_role.get("diffuse"),
+                tex_by_role.get("normal"),
+                tex_by_role.get("mask_linear"),
+                state,
+                force,
+                spare_finish_mask=True,
+            )
+            m_health, ch2, er2 = ue_ensure_gauge_material(
+                tex_dest_dir, "M_Health", (0.13, 0.74, 0.72), state, force
+            )
+            m_ochre, ch3, er3 = ue_ensure_pbr_orm_material(
+                tex_dest_dir,
+                "M_Spare_Ochre",
+                tex_by_role.get("diffuse"),
+                tex_by_role.get("normal"),
+                tex_by_role.get("mask_linear"),
+                state,
+                force,
+                tint_linear=(0.94, 0.52, 0.085),
+            )
+            m_bronze, ch4, er4 = ue_ensure_pbr_orm_material(
+                tex_dest_dir,
+                "M_Spare_Bronze",
+                tex_by_role.get("diffuse"),
+                tex_by_role.get("normal"),
+                tex_by_role.get("mask_linear"),
+                state,
+                force,
+                tint_linear=(0.49, 0.32, 0.13),
+            )
+            changed_count += int(ch1) + int(ch2) + int(ch3) + int(ch4)
+            mismatches.extend(er1 + er2 + er3 + er4)
+            for k, v in (
+                (mat_name, m_spare),
+                ("Spare", m_spare),
+                ("M_Health", m_health),
+                ("Health", m_health),
+                ("Ochre", m_ochre),
+                ("M_Ochre", m_ochre),
+                ("Bronze", m_bronze),
+                ("M_Bronze", m_bronze),
+            ):
+                if v is not None:
+                    slot_materials[k] = v
+    elif mat_profile == "field_orm":
+        if IN_UNREAL and "diffuse" in tex_by_role:
+            gauge_slot = str(entry.get("gaugeSlot", "M_Ammo_Rifle"))
+            m_field, ch1, er1 = ue_ensure_pbr_orm_material(
+                tex_dest_dir,
+                mat_name,
+                tex_by_role.get("diffuse"),
+                tex_by_role.get("normal"),
+                tex_by_role.get("mask_linear"),
+                state,
+                force,
+            )
+            m_ammo, ch2, er2 = ue_ensure_gauge_material(
+                tex_dest_dir, gauge_slot, (1.0, 0.068, 0.012), state, force
+            )
+            m_ochre, ch3, er3 = ue_ensure_pbr_orm_material(
+                tex_dest_dir,
+                f"{mat_name}_Ochre",
+                tex_by_role.get("diffuse"),
+                tex_by_role.get("normal"),
+                tex_by_role.get("mask_linear"),
+                state,
+                force,
+                tint_linear=(0.94, 0.52, 0.085),
+            )
+            m_bronze, ch4, er4 = ue_ensure_pbr_orm_material(
+                tex_dest_dir,
+                f"{mat_name}_Bronze",
+                tex_by_role.get("diffuse"),
+                tex_by_role.get("normal"),
+                tex_by_role.get("mask_linear"),
+                state,
+                force,
+                tint_linear=(0.49, 0.32, 0.13),
+            )
+            changed_count += int(ch1) + int(ch2) + int(ch3) + int(ch4)
+            mismatches.extend(er1 + er2 + er3 + er4)
+            gauge_short = gauge_slot[2:] if gauge_slot.startswith("M_") else gauge_slot
+            for k, v in (
+                (mat_name, m_field),
+                ("Field", m_field),
+                (gauge_slot, m_ammo),
+                (gauge_short, m_ammo),
+                ("Ochre", m_ochre),
+                ("M_Ochre", m_ochre),
+                ("Bronze", m_bronze),
+                ("M_Bronze", m_bronze),
+            ):
+                if v is not None:
+                    slot_materials[k] = v
+    elif mat_profile == "multi_orm":
+        if IN_UNREAL:
+            # Group shared stock textures by base slot name (e.g. T_Stock_Steel_C/N/ORM -> Steel, T_P2_Amber_C/N/ORM -> Amber).
+            grouped: dict[str, dict[str, Any]] = {}
+            for stem, tex in tex_by_stem.items():
+                parts = stem.rsplit("_", 1)
+                if len(parts) != 2:
+                    continue
+                prefix, chan = parts[0], parts[1].upper()
+                slot_key = prefix.rsplit("_", 1)[-1]
+                grouped.setdefault(slot_key, {})[chan] = tex
+            for slot_key, maps in sorted(grouped.items()):
+                if "C" not in maps:
+                    continue
+                m_slot, ch_s, er_s = ue_ensure_pbr_orm_material(
+                    tex_dest_dir,
+                    f"M_{entry_id}_{slot_key}",
+                    maps.get("C"),
+                    maps.get("N"),
+                    maps.get("ORM"),
+                    state,
+                    force,
+                )
+                changed_count += int(ch_s)
+                mismatches.extend(er_s)
+                if m_slot is not None:
+                    slot_materials[slot_key] = m_slot
+                    slot_materials[f"M_{slot_key}"] = m_slot
+    elif mat_profile == "beetle" or (not mat_profile and mat_name == "M_Beetle"):
+        if IN_UNREAL and "diffuse" in tex_by_role:
+            char_material, m_changed, m_errs = ue_ensure_beetle_material(
+                tex_dest_dir,
+                mat_name,
+                tex_by_role.get("diffuse"),
+                tex_by_role.get("normal"),
+                tex_by_role.get("mask_linear"),
+                state,
+                force,
+            )
+            changed_count += int(m_changed)
+            mismatches.extend(m_errs)
 
-    # 2. Source byte verification from JSON files_bytes
-    files_bytes = meta.get("files_bytes", {})
+    # 2. Source byte verification from JSON files_bytes / fbx_bytes
+    files_bytes: dict[str, Any] = {}
+    if isinstance(meta.get("files_bytes"), dict):
+        files_bytes.update(meta["files_bytes"])
+    if isinstance(meta.get("fbx_bytes"), dict):
+        files_bytes.update(meta["fbx_bytes"])
     for fname, expected_b in sorted(files_bytes.items()):
         fpath = src_dir / fname
         if not fpath.is_file():
@@ -1851,7 +2236,7 @@ def process_skeletal_character(
             elif actual_b != int(expected_b):
                 mismatches.append(f"Dateigroesse {fname}: Soll={expected_b} Ist={actual_b}")
 
-    # 3. Skeletal Mesh + LODs (supports Beetle_Runner.json, Porter_02.json and Rescue.json schemas)
+    # 3. Skeletal Mesh + LODs (unified across Beetle_Runner, Porter_02, Rescue, Spare, Rifle, Pistol, Mater, Shepherd02)
     sk_file = src_dir / entry["skeletalMesh"]
     lod_files = [src_dir / lf for lf in entry.get("lodFiles", [])]
     if "bones" in meta:
@@ -1864,20 +2249,35 @@ def process_skeletal_character(
     expected_lods: dict[str, int] = {}
     if isinstance(meta.get("total"), (int, float)) and "LOD0" not in meta.get("lods", {}):
         expected_lods["LOD0"] = int(meta["total"])
+    elif isinstance(meta.get("triangles"), dict) and "LOD0" not in meta.get("lods", {}):
+        expected_lods["LOD0"] = sum(int(tv) for tv in meta["triangles"].values() if isinstance(tv, (int, float)))
     for k, v in meta.get("lods", {}).items():
         lk = k if str(k).startswith("LOD") else f"LOD{k}"
         if isinstance(v, (int, float)):
             expected_lods[lk] = int(v)
         elif isinstance(v, dict):
-            tris = v.get("triangles")
-            if isinstance(tris, (int, float)):
-                expected_lods[lk] = int(tris)
-            elif isinstance(v.get("total"), (int, float)):
+            if isinstance(v.get("total"), (int, float)):
                 expected_lods[lk] = int(v["total"])
-            elif isinstance(tris, dict):
-                expected_lods[lk] = sum(int(x) for x in tris.values())
+            elif isinstance(v.get("triangles"), (int, float)):
+                expected_lods[lk] = int(v["triangles"])
+            elif isinstance(v.get("triangles"), dict):
+                expected_lods[lk] = sum(int(x) for x in v["triangles"].values() if isinstance(x, (int, float)))
             else:
                 expected_lods[lk] = sum(int(tv) for tv in v.values() if isinstance(tv, (int, float)))
+
+    expected_material_slots: list[str] = []
+    raw_mslots = meta.get("material_slots")
+    if isinstance(raw_mslots, dict):
+        seen_ms: set[str] = set()
+        for slot_vals in raw_mslots.values():
+            if isinstance(slot_vals, list):
+                for s in slot_vals:
+                    ss = str(s)
+                    if ss not in seen_ms:
+                        seen_ms.add(ss)
+                        expected_material_slots.append(ss)
+    elif isinstance(raw_mslots, list):
+        expected_material_slots = [str(s) for s in raw_mslots]
 
     sk_mesh = None
     skeleton = None
@@ -1887,6 +2287,7 @@ def process_skeletal_character(
         "bones_soll": expected_bones,
         "root_bone_soll": expected_root,
         "lods_soll": expected_lods,
+        "material_slots_soll": expected_material_slots,
     }
     if IN_UNREAL:
         sk_mesh, changed = ue_import_skeletal_mesh(sk_file, lod_files, dest, options, state, force)
@@ -1896,9 +2297,20 @@ def process_skeletal_character(
             sk_report["status"] = "FAIL_IMPORT"
         else:
             if slot_materials:
-                changed_count += int(ue_assign_skeletal_materials_by_slot(sk_mesh, slot_materials, char_material) > 0)
+                changed_count += int(ue_assign_skeletal_materials_by_slot(sk_mesh, slot_materials, None) > 0)
             elif char_material is not None:
                 changed_count += int(ue_assign_skeletal_materials(sk_mesh, char_material) > 0)
+            if expected_material_slots:
+                actual_slots = {
+                    str(s.get_editor_property("material_slot_name"))
+                    for s in list(sk_mesh.get_editor_property("materials"))
+                } | {
+                    str(s.get_editor_property("imported_material_slot_name"))
+                    for s in list(sk_mesh.get_editor_property("materials"))
+                }
+                missing_slots = [ms for ms in expected_material_slots if ms not in actual_slots]
+                if missing_slots:
+                    mismatches.append(f"Fehlende Materialplaetze: {missing_slots}")
             skeleton = sk_mesh.get_editor_property("skeleton")
             subsys = unreal.get_editor_subsystem(unreal.SkeletalMeshEditorSubsystem)
             mesh_info = subsys.get_mesh_info(sk_mesh)
@@ -2130,7 +2542,9 @@ def process_skeletal_character(
                 mrow["status"] = "FAIL_IMPORT"
                 mismatches.append(f"Modul Import fehlgeschlagen: {rel_mod}")
             else:
-                if char_material is not None:
+                if slot_materials:
+                    changed_count += int(ue_assign_skeletal_materials_by_slot(mod_mesh, slot_materials, None) > 0)
+                elif char_material is not None:
                     changed_count += int(ue_assign_skeletal_materials(mod_mesh, char_material) > 0)
                 mrow["status"] = "OK"
                 mrow["uasset_bytes"] = uasset_disk_bytes(project_content_dir, module_dest, asset_name_from_file(mfile.name))
@@ -3059,7 +3473,7 @@ def render_markdown_report(results: list[dict[str, Any]], mode: str) -> str:
                 lines.append(f"> Hinweis Quelle: {note}")
             lines.append("")
 
-        if r["type"] == "skeletal_character":
+        if r["type"] == "skeletal_character" and "skeletal" in r:
             sk = r["skeletal"]
             lines.extend([
                 "### Skelett-Modell und Detailstufen",
@@ -3254,33 +3668,66 @@ def main() -> int:
             print(f"FEHLER: Unbekannter Manifest-Eintrag '{args.entry}'", file=sys.stderr)
             return 1
 
+    staging_errors: dict[str, str] = {}
     if args.stage_from_git or args.stage_only:
         total_staged = 0
         for entry in entries:
-            n = stage_entry_from_git(entry, repo_root, staging_root, resolve_lfs=args.resolve_lfs)
-            total_staged += n
-            print(f"Staged {entry['id']}: {n} files (resolve_lfs={args.resolve_lfs})")
+            try:
+                n = stage_entry_from_git(entry, repo_root, staging_root, resolve_lfs=args.resolve_lfs)
+                total_staged += n
+                print(f"Staged {entry['id']}: {n} files (resolve_lfs={args.resolve_lfs})")
+            except Exception as exc:
+                staging_errors[entry["id"]] = f"Staging-Fehler: {exc}"
+                print(f"FEHLER beim Staging von {entry['id']}: {exc}", file=sys.stderr)
         if args.stage_only:
-            print(f"Staging abgeschlossen: {total_staged} Dateien unter {staging_root}")
-            return 0
+            print(f"Staging abgeschlossen: {total_staged} Dateien unter {staging_root} ({len(staging_errors)} Fehler)")
+            return 1 if staging_errors else 0
 
     state = load_state(state_path)
     seen_assets: set[str] = set()
     results: list[dict[str, Any]] = []
     for entry in entries:
-        etype = entry["type"]
-        if etype == "skeletal_character":
-            results.append(process_skeletal_character(entry, staging_root, project_content_dir, state, args.force))
-        elif etype == "static_mesh":
-            results.append(process_static_mesh_entry(entry, staging_root, project_content_dir, state, args.force))
-        elif etype == "modular_kit":
-            results.append(process_modular_kit_entry(entry, staging_root, project_content_dir, state, args.force))
-        elif etype == "world_bundle":
-            results.append(process_world_bundle_entry(entry, staging_root, project_content_dir, state, seen_assets, args.force))
-        elif etype == "plant_library":
-            results.append(process_plant_library_entry(entry, staging_root, project_content_dir, state, seen_assets, args.force))
-        else:
-            results.append({"id": entry["id"], "label": entry.get("label", entry["id"]), "type": etype, "source": "", "changed_assets": 0, "mismatches": [f"Unbekannter Typ: {etype}"], "status": "FAIL"})
+        eid = entry.get("id", "<unbekannt>")
+        etype = entry.get("type", "<unbekannt>")
+        if eid in staging_errors:
+            results.append(
+                {
+                    "id": eid,
+                    "label": entry.get("label", eid),
+                    "type": etype,
+                    "source": f"{entry.get('sourceBranch', '')}@{entry.get('sourceCommit', '')}",
+                    "changed_assets": 0,
+                    "mismatches": [staging_errors[eid]],
+                    "status": "ERROR",
+                }
+            )
+            continue
+        try:
+            if etype == "skeletal_character":
+                results.append(process_skeletal_character(entry, staging_root, project_content_dir, state, args.force))
+            elif etype == "static_mesh":
+                results.append(process_static_mesh_entry(entry, staging_root, project_content_dir, state, args.force))
+            elif etype == "modular_kit":
+                results.append(process_modular_kit_entry(entry, staging_root, project_content_dir, state, args.force))
+            elif etype == "world_bundle":
+                results.append(process_world_bundle_entry(entry, staging_root, project_content_dir, state, seen_assets, args.force))
+            elif etype == "plant_library":
+                results.append(process_plant_library_entry(entry, staging_root, project_content_dir, state, seen_assets, args.force))
+            else:
+                results.append({"id": eid, "label": entry.get("label", eid), "type": etype, "source": "", "changed_assets": 0, "mismatches": [f"Unbekannter Typ: {etype}"], "status": "FAIL"})
+        except Exception as exc:
+            print(f"FEHLER bei Eintrag {eid}: {exc}", file=sys.stderr)
+            results.append(
+                {
+                    "id": eid,
+                    "label": entry.get("label", eid),
+                    "type": etype,
+                    "source": f"{entry.get('sourceBranch', '')}@{entry.get('sourceCommit', '')}",
+                    "changed_assets": 0,
+                    "mismatches": [f"Ausnahme bei {eid}: {type(exc).__name__}: {exc}"],
+                    "status": "ERROR",
+                }
+            )
 
     if IN_UNREAL and not args.dry_run:
         save_state(state_path, state)

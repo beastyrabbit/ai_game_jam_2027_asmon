@@ -6,6 +6,7 @@
 			"id": "beetle_runner",
 			"label": "Laeufer (Beetle Runner)",
 			"type": "skeletal_character",
+			"materialProfile": "beetle",
 			"sourceBranch": "origin/jam/modelle",
 			"sourceCommit": "fce1c47",
 			"sourceDir": "art-source/export/beetle_runner",
@@ -47,10 +48,10 @@
 		},
 		{
 			"id": "world_assets",
-			"label": "Echte Welt + Gelaende + Kernteile (6bbc6b9: 16 Kits inkl. altar, outlook, passage, ringfall, service, horizon/sun & terrain)",
+			"label": "Echte Welt + Gelaende + Kernteile (8c1c2b6: 16 Kits inkl. altar, outlook, passage, ringfall-Fix, service, horizon/sun & terrain)",
 			"type": "world_bundle",
 			"sourceBranch": "origin/jam/welt",
-			"sourceCommit": "6bbc6b9",
+			"sourceCommit": "8c1c2b6",
 			"sourceDir": "art-source/export/world",
 			"metadataDir": "_bmad-output/welt-modelle",
 			"kits": [
@@ -188,6 +189,7 @@
 			"id": "rescue_drone",
 			"label": "Rettungsdrohne (I6b SK_Rescue + 4 Animationen)",
 			"type": "skeletal_character",
+			"materialProfile": "multi_orm",
 			"sourceBranch": "origin/jam/modelle",
 			"sourceCommit": "6401d24",
 			"sourceDir": "art-source/export/drone",
@@ -221,13 +223,15 @@
 			"importOptions": {
 				"uniformScale": 1.0,
 				"importMeshLods": true,
-				"autoGenerateCollision": false
+				"autoGenerateCollision": false,
+				"vertexColorImport": "replace"
 			}
 		},
 		{
 			"id": "porter_02",
 			"label": "The Porter (f67c998: SK_Porter_02 + 3 LODs + 13 Animationen + 8 Bruchstücke + 30 PBR-Karten)",
 			"type": "skeletal_character",
+			"materialProfile": "multi_orm",
 			"sourceBranch": "origin/jam/modelle",
 			"sourceCommit": "f67c998",
 			"sourceDir": "art-source/export/porter02-full",
@@ -378,6 +382,7 @@
 			"id": "spare_character",
 			"label": "Spielfigur Spare (U1+6b: SK_Spare + 4 Stufen + AS_Spare_Fit + Basis-/A01/A03/A05-Module)",
 			"type": "skeletal_character",
+			"materialProfile": "spare_orm",
 			"sourceBranch": "origin/jam/modelle",
 			"sourceCommit": "f38c051",
 			"sourceDir": "art-source/export/spare",
@@ -439,13 +444,16 @@
 			"importOptions": {
 				"uniformScale": 1.0,
 				"importMeshLods": true,
-				"autoGenerateCollision": false
+				"autoGenerateCollision": false,
+				"vertexColorImport": "replace"
 			}
 		},
 		{
 			"id": "weapon_rifle",
 			"label": "Sturmgewehr SK_Rifle (U1+6b: 4 Stufen + Fire + Reload + T_Field)",
 			"type": "skeletal_character",
+			"materialProfile": "field_orm",
+			"gaugeSlot": "M_Ammo_Rifle",
 			"sourceBranch": "origin/jam/modelle",
 			"sourceCommit": "f38c051",
 			"sourceDir": "art-source/export/rifle",
@@ -491,6 +499,8 @@
 			"id": "weapon_pistol",
 			"label": "Dienstpistole SK_Pistol (U1+6b: 4 Stufen + Fire + Reload + T_Field)",
 			"type": "skeletal_character",
+			"materialProfile": "field_orm",
+			"gaugeSlot": "M_Ammo_Pistol",
 			"sourceBranch": "origin/jam/modelle",
 			"sourceCommit": "f38c051",
 			"sourceDir": "art-source/export/pistol",
