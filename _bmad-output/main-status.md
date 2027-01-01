@@ -57,8 +57,8 @@ Stand 2027-01-01 20:22 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Wissen zu Bild- und Videogeneratoren | nur lokal | **Fertig**, Leitfaden an Concept Art gegeben |
 | 3D-Pflanzen | `pflanzen/ufer.md` auf Branch `jam/pflanzen` | **Neuer Hohlstamm 804bb69 mit echter Rinde und verwachsenen Wurzeln liegt beim User.** Jetzt die Krone desselben Baums. Übertragung auf andere Arten nach seinem Ja |
 | Technik und Engine | `technik/` auf Branch `jam/technik` | **Schießgefühl vom User angenommen: "ist gut denke ich".** Die Fassung mit drei Ansichten und Visieren, 7361612, liegt geprüft beim User. OutpostCharacter und OutpostMovement sind an die Programmierung abgegeben |
-| 3D-Modelle | `modelle/` auf Branch `jam/modelle` | **Helm von 01 Mittel in neuer Qualität fertig, 4021e91, liegt beim User.** 863 KB samt Bildern. Nach seinem Ja alle Rüstungen nach diesem Verfahren. Jetzt zweite Probe: Kopf und Fangkralle der Brutmutter. Zehn Waffenentwürfe liegen beim User |
-| 3D-Welt | `welt-modelle/ausbau.md` auf Branch `jam/welt` | **Neue Qualität vom User freigegeben.** Quartier, Landedeck, Nordtor, Halle des Porters e308af7 und Nest 5936a33 fertig, Harz in Honigton. Jetzt Innenhof und untere Ebene gründlich |
+| 3D-Modelle | `modelle/` auf Branch `jam/modelle` | **Beim User: Helm von 01 Mittel in neuer Qualität, 4021e91, und das Referenz-Visier Marksman Prism 4x, e2385e3.** Nach seinem Ja alle Rüstungen und die übrigen Visiere nach diesem Verfahren. Jetzt Probe: Kopf und Fangkralle der Brutmutter. Zehn Waffenentwürfe liegen beim User |
+| 3D-Welt | `welt-modelle/ausbau.md` auf Branch `jam/welt` | **Neue Qualität vom User freigegeben.** Quartier, Landedeck, Nordtor, Halle, Nest und Innenhof fertig, 2235ba9. Jetzt untere Ebene, danach kühles Oberlicht im Nest |
 | Unreal-Funktionen nutzen | `technik/unreal-funktionen.md`, `technik/unreal-anleitungen.md` | fertig: Entscheidung je Funktion, Lizenzen, elf Aufträge U1 bis U11, Anleitungen aus 37 Videos |
 | Quests und Dialoge programmieren | Branch `jam/quests` | **Spiel-Bot geschrieben, f70aaf8**, spielt mit echter Eingabe. Jetzt vier Punkte aus dem Durchspielen: Geschichte startet erst nach "Spielen", Gewehr wirklich in H1 bekommen, fehlende Gegner in Spirale und unterer Ebene |
 | Grok testen | Branch `jam/grok-test`, Commit a250b9c, Bericht `grok-test/README.md` | **fertig.** Code gegenlesen: brauchbar, zwei echte Funde, eine falsche Erstlesart. Monsterbilder: gute Stimmung, aber andere Ansichten derselben Figur stimmen nicht. 3D: deutlich schlechter als unser Stand. Einsatz nur als zusätzlicher Gegenleser, höchstens für erste Ideen zu Monstern. Der Branch wird nicht übernommen |
@@ -101,7 +101,7 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | T1: Ton im ganzen Spiel, eigene erzeugte Geräusche | keine | **läuft** bei den Menüs |
 | Q2: Spiel-Bot, misst Spielzeit und Hänger | gemeinsamer Spielstand | **läuft** bei den Quests |
 | Zielen durch das Visier (Auftrag Z1) | `jam/bau` zusammengeführt | bei der Programmierung nach den Anzeigewerten, danach Test im Schießraum |
-| 3D: Referenz-Visier Marksman Prism auf dem Sturmgewehr | Probe am Helm fertig | bei 3D-Modelle vorgemerkt, erst nach dem Ja des Users die übrigen |
+| 3D: Referenz-Visier Marksman Prism auf dem Sturmgewehr | keine | **fertig, e2385e3, liegt beim User.** Danach die übrigen Visiere |
 | Q1: Quests, Dialoge, große Welle | Story fertig, Kernkarte läuft | geschrieben und gegengelesen, **Korrekturen laufen**. Danach zweite Gegenprüfung. The Porter und Brutmutter vorerst als zäher Ersatzgegner |
 | `jam/quests` und `jam/menue` mit `jam/spiel` zusammenführen und kompilieren | beide fertig, Gegenprüfung | **läuft** bei der Programmierung, danach Gesamtbau |
 | W1: echte Welt und Pflanzen laden | `welt-modelle/einbau.md`, `pflanzen/README.md`, Importwerkzeug | geschrieben, gegengelesen und korrigiert, Commit ec3a02b. Erster Import folgt auf dem Bau-PC |
