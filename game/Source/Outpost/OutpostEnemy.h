@@ -20,12 +20,18 @@ struct FOutpostEnemyState
 	UPROPERTY() uint8 HealRevision = 0;
 	UPROPERTY() uint8 DefIndex = 0;
 	UPROPERTY() bool bDead = true;
+	/** True once a fallen body has been dismembered (cannot be revived by a Shepherd). */
+	UPROPERTY() bool bDismembered = false;
 	UPROPERTY() bool bInvulnerable = false;
 	UPROPERTY() bool bAwake = false;
 	UPROPERTY() float Health = 0.f;
+	/** Optional replicated scale override for placeholder miniboss/boss enemies (<= 0 uses Def().Scale). */
+	UPROPERTY() float ScaleOverride = 0.f;
 	/** One bit per part that has been shot off. */
 	UPROPERTY() uint16 BrokenParts = 0;
 	UPROPERTY() FVector_NetQuantizeNormal LastHitDirection = FVector::ForwardVector;
+	/** Non-null on a Shepherd while channeling a golden revival beam onto a fallen ally. */
+	UPROPERTY() TObjectPtr<AOutpostEnemy> ReviveTarget = nullptr;
 };
 
 /** A creature that runs at the nearest player. Values come from enemies.json. */
@@ -43,28 +49,64 @@ public:
 	// Server
 	void Activate(int32 DefIndex, const FVector& Location);
 	void SetHomeLocation(const FVector& InHomeLocation);
+	void SetQuestEnemyTag(FName InTag) { QuestEnemyTag = InTag; }
+	void SetSoulValue(int32 InSoulValue) { SoulValue = FMath::Max(0, InSoulValue); }
+	void SetWaveGoal(const FVector& InWaveGoal) { WaveGoal = InWaveGoal; bHasWaveGoal = true; }
+	void ApplyStatOverrides(float InHealth, float InScale, float InSpeed, float InAttackDamage, float InAttackRange);
+	void RecordDamageContributor(AOutpostCharacter* Contributor);
 	/** Returns true when this hit killed it. Only accepted damage on non-invulnerable enemies counts for combat/soul/loot. */
 	bool ApplyHit(int32 Part, float Damage, const FVector& Direction, float Knockback, APawn* Attacker = nullptr, int64 WeaponInstanceId = 0);
+	/** Server: hit dealt by a friendly patrol NPC (never steals quest/soul credit if no player contributed). */
+	bool ApplyNpcHit(float Damage, const FVector& Direction, float Knockback);
+	/** Server: applies damage to a fallen corpse (called by ServerShoot); dismembers once DismemberDamage is reached. */
+	bool ApplyCorpseDamage(int32 Part, float Damage, const FVector& Direction);
+	/** Server: convenience overload applying corpse damage to BodyPart. */
+	bool ApplyCorpseDamage(float Damage, const FVector& Direction) { return ApplyCorpseDamage(BodyPart, Damage, Direction); }
+	/** Server: immediately dismembers a fallen body so no Shepherd can ever revive it. */
+	bool DismemberCorpse(const FVector& Direction = FVector::UpVector);
+	/** Server: revives this fallen, non-dismembered enemy when channeled by a Shepherd with an intact capsule. */
+	bool ReviveFromShepherd(AOutpostEnemy* Shepherd, float HealthFraction = OutpostEnemyRules::DefaultReviveHealthFraction);
 	bool IsReusable() const;
 
 	// Everywhere
 	bool IsAlive() const { return !State.bDead; }
+	bool IsDismembered() const { return State.bDismembered; }
+	bool CanBeDismembered() const { return State.bDead && !State.bDismembered; }
+	bool IsReviveCapsuleIntact() const;
+	bool CanReviveNow() const;
+	bool CanBeRevived() const;
+	bool IsChannelingRevive() const { return !State.bDead && State.ReviveTarget != nullptr; }
+	AOutpostEnemy* GetReviveTarget() const { return State.ReviveTarget.Get(); }
+	int32 GetReviveCount() const { return ReviveCount; }
+	bool IsInCover() const { return ShooterPhase == EShooterPhase::InCoverWait; }
+	int32 GetShotsFromCurrentCover() const { return ShotsFromCurrentCover; }
+	int32 GetRepositionCount() const { return RepositionCount; }
+	FVector GetCurrentCoverSpot() const { return CurrentCoverSpot; }
 	bool IsAwake() const { return !State.bDead && State.bAwake; }
 	bool IsInvulnerable() const { return State.bInvulnerable; }
+	bool WasKilledByNpcOnly() const { return bLastHitByNpc && QuestDamageContributors.IsEmpty() && DamageByPlayerAndWeapon.IsEmpty(); }
+	bool IsProtectedQuestEnemy() const;
+	FName GetQuestEnemyTag() const { return QuestEnemyTag; }
+	int32 GetSoulValue() const { return SoulValue > 0 ? SoulValue : (25 + static_cast<int32>(State.DefIndex) * 15); }
+	float GetHealth() const { return State.Health; }
+	float GetMaxHealth() const { return OverrideMaxHealth > 0.f ? OverrideMaxHealth : Def().Health; }
+	float GetHealthFraction() const { return GetMaxHealth() > 0.f ? FMath::Clamp(State.Health / GetMaxHealth(), 0.f, 1.f) : 0.f; }
+	float GetEffectiveScale() const { return State.ScaleOverride > 0.f ? State.ScaleOverride : Def().Scale; }
+	float GetEffectiveSpeed() const { return OverrideSpeed > 0.f ? OverrideSpeed : Def().Speed; }
+	float GetEffectiveAttackDamage() const { return OverrideAttackDamage > 0.f ? OverrideAttackDamage : Def().AttackDamage; }
+	float GetEffectiveAttackRange() const { return OverrideAttackRange > 0.f ? OverrideAttackRange : Def().AttackRange; }
 	EOutpostEnemyBrainState GetBrainState() const { return BrainState; }
 	const AOutpostCharacter* GetClaimedTarget() const { return ClaimedTarget.Get(); }
 	int32 GetStuckResetCount() const { return StuckResetCount; }
 	bool HasAttackLineOfSight(const AOutpostCharacter* Target) const;
 	const FOutpostEnemyDef& Def() const;
-	/** Effective combat values (overridden for quest minibosses/bosses when jam/quests merges). */
-	float GetEffectiveAttackDamage() const { return Def().AttackDamage; }
-	float GetEffectiveAttackRange() const { return Def().AttackRange; }
-	/** Corpse dismemberment hooks (implemented in jam/gegner Part 2 for Shepherd/dismemberment). */
-	bool CanBeDismembered() const { return false; }
-	void ApplyCorpseDamage(int32 /*Part*/, float /*Damage*/, const FVector& /*Direction*/) {}
 	int32 FindPart(const UPrimitiveComponent* Component) const;
-	bool IsWeakspot(int32 Part) const { return Part == HeadPart; }
+	bool IsWeakspot(int32 Part) const;
+	bool IsAccessoryIntact() const;
+	bool HasDataAttacks() const;
 	static constexpr int32 NumParts() { return PartCount; }
+	static constexpr int32 GetAccessoryPartIndex() { return AccessoryPart; }
+	uint32 GetLastTriggeredAttackId() const { return LastTriggeredAttackId; }
 	uint8 GetGeneration() const { return State.Generation; }
 	/** Immediate reaction on the shooter's screen. Returns true when the shot should count as a kill there. */
 	bool ShowHit(int32 Part, const FVector& Point, const FVector& Direction, float Damage);
@@ -88,20 +130,41 @@ private:
 	static constexpr int32 HeadPart = 1;
 	static constexpr int32 FirstPlate = 2;
 	static constexpr int32 FirstLeg = 5;
-	static constexpr int32 PartCount = 9;
+	static constexpr int32 AccessoryPart = 9;
+	static constexpr int32 GearPart = 10;
+	static constexpr int32 PartCount = 11;
 
 	struct FPart
 	{
 		TObjectPtr<UStaticMeshComponent> Mesh;
 		FTransform Home;
+		FTransform CurrentHome;
+	};
+
+	enum class EShooterPhase : uint8
+	{
+		SeekingCover,
+		InCoverWait,
+		PeekingToFire,
+		Repositioning,
 	};
 
 	void BuildParts();
 	void ResetParts();
+	void ConfigureVisualSilhouette();
 	void ThrowPart(int32 Part, const FVector& Direction, float Speed);
 	void SetClaimedTarget(AOutpostCharacter* NewTarget);
 	void ResetProgressTracker();
 	void Think(float DeltaSeconds);
+	const FOutpostAttackDef* SelectReadyDataAttack(float TargetDistance, bool bHasLos) const;
+	uint32 TriggerDataAttack(const FOutpostAttackDef& AttackDef, AOutpostCharacter* Target, double Now);
+	void ThinkDataDrivenRanged(AOutpostCharacter* Target, float Distance, const FVector& Forward, bool bHasLos, bool bHasAttackSlot, double Now, float DeltaSeconds);
+	bool ThinkShepherd(AOutpostCharacter* Target, float Distance, const FVector& Forward, bool bHasLos, bool bHasAttackSlot, double Now, float DeltaSeconds);
+	void CancelReviveChannel();
+	void UpdateShepherdBeamVisual(double Now);
+	void ThinkShooter(AOutpostCharacter* Target, float Distance, const FVector& Forward, bool bHasLos, bool bHasAttackSlot, double Now, float DeltaSeconds);
+	bool FindBestCoverSpot(const AOutpostCharacter* Target, bool bForceRelocate, FVector& OutCoverPos, FVector& OutPeekPos) const;
+	FVector ComputeFlankGoal(const FVector& TargetLocation) const;
 	void EnterSleeping(double Now);
 	void EnterReturning(double Now);
 	void FinishReturning();
@@ -123,6 +186,12 @@ private:
 	UPROPERTY()
 	TArray<TObjectPtr<UStaticMeshComponent>> PartMeshes;
 
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> ReviveBeamMesh;
+
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> ReviveHoseMesh;
+
 	TArray<FPart> Parts;
 	float PartHealth[PartCount] = {};
 	/** Accepted server damage per contributing PlayerState and WeaponInstanceId (cleared on Activate & FinishReturning). */
@@ -135,6 +204,20 @@ private:
 	double DeadSince = -100.0;
 	double NextAttack = 0.0;
 	double StaggeredUntil = 0.0;
+	uint32 LastTriggeredAttackId = 0;
+	float CorpseDamageTaken = 0.f;
+	bool bBeingRevived = false;
+	int32 ReviveCount = 0;
+	double ReviveCompleteTime = -1.0;
+	double NextReviveTime = 0.0;
+	EShooterPhase ShooterPhase = EShooterPhase::SeekingCover;
+	FVector CurrentCoverSpot = FVector::ZeroVector;
+	FVector CurrentPeekSpot = FVector::ZeroVector;
+	FVector LastCoverSpot = FVector::ZeroVector;
+	bool bHasCoverSpot = false;
+	int32 ShotsFromCurrentCover = 0;
+	int32 RepositionCount = 0;
+	double CoverWaitUntil = 0.0;
 	FTimerHandle PendingBiteTimer;
 
 	// Server AI navigation and state
@@ -156,4 +239,16 @@ private:
 	double LastProgressTime = -1.0;
 	int32 ConsecutiveStuckResets = 0;
 	int32 StuckResetCount = 0;
+
+	// Quest & wave hooks (server-authoritative)
+	FName QuestEnemyTag = NAME_None;
+	int32 SoulValue = 0;
+	bool bLastHitByNpc = false;
+	bool bHasWaveGoal = false;
+	FVector WaveGoal = FVector::ZeroVector;
+	float OverrideMaxHealth = 0.f;
+	float OverrideSpeed = 0.f;
+	float OverrideAttackDamage = 0.f;
+	float OverrideAttackRange = 0.f;
+	TArray<TWeakObjectPtr<AOutpostCharacter>> QuestDamageContributors;
 };

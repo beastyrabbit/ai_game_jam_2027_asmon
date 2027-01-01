@@ -23,6 +23,8 @@
 #include "OutpostHud.h"
 #include "OutpostInventory.h"
 #include "OutpostLift.h"
+#include "OutpostQuest.h"
+#include "OutpostQuestController.h"
 #include "OutpostSave.h"
 #include "OutpostScene.h"
 #include "OutpostSession.h"
@@ -468,6 +470,7 @@ AOutpostGameMode::AOutpostGameMode()
 {
 	PrimaryActorTick.bCanEverTick = true;
 	DefaultPawnClass = AOutpostCharacter::StaticClass();
+	PlayerControllerClass = AOutpostPlayerController::StaticClass();
 	GameStateClass = AOutpostGameState::StaticClass();
 	PlayerStateClass = AOutpostPlayerState::StaticClass();
 	HUDClass = AOutpostHUD::StaticClass();
@@ -558,6 +561,10 @@ bool AOutpostGameMode::RegisterAuthenticatedPlayer(APlayerController* PC, const 
 			Inv->InitializeLoadout(IdentityHash, true);
 		}
 	}
+	if (UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this))
+	{
+		QuestSys->RegisterOrRestorePlayer(IdentityHash);
+	}
 
 	// Now that authentication succeeded, allow the player to enter the world and spawn their pawn.
 	if (!PC->GetPawn())
@@ -647,6 +654,10 @@ void AOutpostGameMode::Logout(AController* Exiting)
 				{
 					ActiveControllerByIdentityHash.Remove(ExitingHash);
 				}
+			}
+			if (UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this))
+			{
+				QuestSys->NotifyPlayerDisconnected(ExitingHash);
 			}
 		}
 	}
@@ -1118,6 +1129,7 @@ void AOutpostGameMode::ActivateEnemyAtMarker(AOutpostEnemy* Enemy, const FOutpos
 	}
 	const int32 DefIndex = ResolveEnemyDefIndex(Marker.Name);
 	Enemy->Activate(DefIndex, Marker.Pos);
+	Enemy->SetQuestEnemyTag(FName(*Marker.Name));
 	// Guard against markers slightly intersecting cover boxes until graybox.json is adjusted.
 	FVector SafeLocation = Enemy->GetActorLocation();
 	if (GetWorld()->FindTeleportSpot(Enemy, SafeLocation, Enemy->GetActorRotation()))
