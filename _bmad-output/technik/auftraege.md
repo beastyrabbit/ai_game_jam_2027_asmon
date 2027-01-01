@@ -2,13 +2,36 @@
 
 Stand 2027-01-01. Jeder Auftrag ist ein eigener Commit. Auf dem Bau-PC läuft immer nur ein Bau gleichzeitig.
 
-| Wann | Aufträge |
-| --- | --- |
-| Sofort, wenn die Engine gebaut ist und der Schießraum kompiliert | 1, 2, 2b, 3, 5 und der Importtest 6a |
-| Nach der Freigabe des Schießgefühls durch den User | 4 und 6b, soweit sie Waffe und Gegnerverhalten festlegen |
-| Danach | 7, 8, 9 |
+U1 bis U11 stehen in [Einzelaufträge für Unreal-Funktionen](unreal-funktionen.md#einzelaufträge-für-die-programmierung), Anleitungen dazu in [unreal-anleitungen.md](unreal-anleitungen.md). Hier stehen nur Reihenfolge und Abgrenzung.
 
-3 braucht 2. In 3 bleiben Tempo, Schaden und Angriffszeiten des Läufers unverändert. Der Lasttest 5 läuft zuerst im Schießraum und wird in den echten Räumen wiederholt, sobald 2 und 3 fertig sind.
+| Schritt | Aufträge | Wartet auf |
+| --- | --- | --- |
+| A | 1, 2, 2b, 3, 5, 6a | Engine und Schießraum, beides fertig |
+| B | U11, soweit nur lesend. U10 Teil 1: Mass Characters | 6a für U11, 5 für U10 |
+| C | 6b für den Läufer, danach U5 | 3 und 6a |
+| D | U2, dann 6b für Spare und die Waffen zusammen mit U1 | 6a. Für die Waffen zusätzlich die Freigabe des Schießgefühls |
+| E | 4 und U9 | Freigabe des Schießgefühls, 4 zusätzlich auf 3 |
+| F | U3, danach U4 | U1 und U2 |
+| G | U10 Teil 2: Iris, dann 7, dann 9 | 5 und U10 Teil 1, für 9 auch 2 |
+| H | U6, U7, dann U8 | 2, 3 und die gespeicherte Karte, siehe unten. U8 auch auf U2 und U3 |
+| I | 8 | Jederzeit nach 5, spätestens wenn der Kern durchspielbar ist |
+
+Die Schritte sind keine strenge Folge. Wer nicht aufeinander wartet und verschiedene Dateien anfasst, kann gleichzeitig geschrieben werden.
+
+### Abgleich mit U1 bis U11
+
+| Thema | Problem | Regel |
+| --- | --- | --- |
+| 5 und U10 | Beide messen Mass Characters | 5 misst nur die jetzige Übertragung und liefert den Vergleichswert. Mass Characters gehört ganz zu U10 |
+| 7 und U10 | Der Filter für Phasen hängt davon ab, ob wir Iris nutzen | U10 wird geteilt. Iris wird **vor** 7 entschieden, die Messung mit 1, 4 und 8 Nestgruppen folgt nach 7 |
+| 6b und U5 | U5 braucht den Läufer schon im Spiel, steht dort aber direkt nach 6a | Erst den Läufer aus 6b einbauen, dann U5 |
+| 6b und U1, U2 | Alle drei bauen Figur und Waffe um | 6b baut Modelle und Treffer ein, U1 Griff und Bewegung, U2 Material. Ein Thread macht sie nacheinander |
+| 3, 4, 6b, 7, U5 und U10 | Alle ändern `OutpostEnemy.*` | Immer nur einer davon in Arbeit |
+| 2 und 3 gegen U6 | Gelände und Pflanzen brauchen eine gespeicherte Karte. 2 baut die Räume beim Start aus Text, 3 erzeugt daraus die Laufwege | Vor U6 ein eigener kleiner Schritt: Karte `TheLenience` mit World Partition anlegen, die Räume weiter aus der JSON-Datei laden und prüfen, dass Laufwege über beide Teile gehen |
+| U1 und Bewegung | U1 prüft Hocken. Das gibt es in der Steuerung nicht, und im Spieldesign steht es nur bei den Rüstungen | Main klärt, ob man hocken kann. Bis dahin entfällt die Prüfung |
+| U8 und Schießraum | Dort ist Lumen ausgeschaltet | Gilt nur als Ausgangswert, U8 entscheidet |
+
+In 3 bleiben Tempo, Schaden und Angriffszeiten des Läufers unverändert. Der Lasttest 5 läuft zuerst im Schießraum und wird in den echten Räumen wiederholt, sobald 2 und 3 fertig sind.
 
 ## Gilt für alle
 
@@ -36,7 +59,7 @@ Abgenommen ist ein Auftrag erst, wenn kompiliert, getestet und das Protokoll ohn
 
 - **Ziel:** Ein Ordner, der auf einem frischen Windows ohne Installation startet, und die ersten automatischen Tests.
 - **Dateien:** `game/tools/build.ps1`, `game/Config/DefaultGame.ini`, neu `game/Source/Outpost/Tests/`
-- **Inhalt:** Development und Shipping packen, ZIP erzeugen, Größe je Bereich gegen das [Budget](empfehlung.md#passt-alles-ins-zip) ausgeben. Tests: JSON-Dateien vollständig und plausibel, Zeit bis zum Tod laut `waffen.md`, Feuerrate unabhängig von der Bildrate.
+- **Inhalt:** Vereinzelte Ruckler von 80 bis 250 ms aus dem Schießraum mit Unreal Insights aufklären. Development und Shipping packen, ZIP erzeugen, Größe je Bereich gegen das [Budget](empfehlung.md#passt-alles-ins-zip) ausgeben. Tests: JSON-Dateien vollständig und plausibel, Zeit bis zum Tod laut `waffen.md`, Feuerrate unabhängig von der Bildrate.
 - **Abnahme:** ZIP unter 250 MB. Start ohne Internet und ohne Visual-C++-Installation. Tests grün. Über 480 MB bricht das Skript mit Fehler ab.
 
 ## 2. Graue Räume laden
@@ -74,7 +97,7 @@ Nach Auftrag 2. Kann warten, wenn der Kern sonst stockt.
 
 - **Ziel:** Wissen, wie viele Spieler und Gegner eine Karte trägt.
 - **Dateien:** `OutpostServer.Target.cs`, neu `game/tools/loadtest.ps1`, `OutpostGameMode.*`
-- **Inhalt:** Eigenständigen Server bauen. Bots sind Spiele ohne Bild (`-nullrhi -nosound`) mit `outpost.Autopilot 1`. Stufen: 10, 50, 100, 150 Bots mit 200 und 300 wachen Gegnern, verteilt und auf einem Haufen. Je Lauf Schrittzeit (Mittel und 99 %), Daten je Spieler, Speicher und Abbrüche festhalten. Danach das Paket Mass Characters gegen die jetzige Lösung messen.
+- **Inhalt:** Eigenständigen Server bauen. Bots sind Spiele ohne Bild (`-nullrhi -nosound`) mit `outpost.Autopilot 1`. Stufen: 10, 50, 100, 150 Bots mit 200 und 300 wachen Gegnern, verteilt und auf einem Haufen. Je Lauf Schrittzeit (Mittel und 99 %), Daten je Spieler, Speicher und Abbrüche festhalten. Mass Characters gehört zu U10.
 - **Abnahme:** Tabelle mit Rohdaten in `_bmad-output/technik/lasttest.md`. Ziel: 100 Bots bei 20 Schritten pro Sekunde und höchstens 150 kbit/s je Spieler. Wird es verfehlt, steht dort, was bremst. Zahlen nicht schönen.
 
 ## 6a. Importtest mit dem Läufer
@@ -88,14 +111,14 @@ Nach Auftrag 2. Kann warten, wenn der Kern sonst stockt.
 
 - **Ziel:** Läufer, Soldat und Sturmgewehr mit echten Modellen und Animationen.
 - **Dateien:** `game/tools/import*`, `game/Content/Enemies/`, `game/Content/Weapons/`, `OutpostEnemy.*`, `OutpostCharacter.*`
-- **Inhalt:** Import wie in 6a. Schwachstellen und abtrennbare Teile über Namen im Modell. Die Klötze bleiben als Ersatz, wenn ein Modell fehlt.
+- **Inhalt:** Griff und Bewegung gehören zu U1, Material zu U2, Füße und Bodenkontakt zu U5. Import wie in 6a. Schwachstellen und abtrennbare Teile über Namen im Modell. Die Klötze bleiben als Ersatz, wenn ein Modell fehlt.
 - **Abnahme:** Treffer, abfallende Teile und Zucken wie bisher. 60 Bilder pro Sekunde in 1080p mit 40 Läufern. Größe im Budget.
 
 ## 7. Nest je Gruppe und Phasen
 
 - **Ziel:** Zwei Gruppen sind gleichzeitig im selben Nest und merken nichts voneinander.
 - **Dateien:** neu `OutpostPhase.*`, `OutpostEnemy.*`, `OutpostCharacter.*`
-- **Inhalt:** Jede Figur gehört zu einer Phase. Übertragung, Treffer, Zielwahl und Kollision achten darauf. In der Gruppe gilt die Phase des Gruppenleiters, kein Wechsel im Kampf. Vorher prüfen, ob das Paket [ActorPhasing](https://github.com/Paratus/ActorPhasing_UE5) (MIT, für 5.8) unter 5.9 trägt.
+- **Inhalt:** Erst beginnen, wenn U10 über Iris entschieden hat. Jede Figur gehört zu einer Phase. Übertragung, Treffer, Zielwahl und Kollision achten darauf. In der Gruppe gilt die Phase des Gruppenleiters, kein Wechsel im Kampf. Vorher prüfen, ob das Paket [ActorPhasing](https://github.com/Paratus/ActorPhasing_UE5) (MIT, für 5.8) unter 5.9 trägt.
 - **Abnahme:** Zwei Gruppen im Wurzelschacht sehen, treffen und blockieren sich nicht. Der Gang durch die Schleuse hat keine Ladepause. Messung mit 1, 4 und 8 Gruppen.
 
 ## 8. Spielen ohne Server
@@ -107,7 +130,7 @@ Nach Auftrag 2. Kann warten, wenn der Kern sonst stockt.
 
 ## 9. Aufzug aus dem Nest
 
-Nach Auftrag 7, weil jede Gruppe ihren eigenen Aufzug braucht.
+Nach 2 und 7, weil jede Gruppe ihren eigenen Aufzug braucht.
 
 - **Ziel:** Nach dem Tod der Brutmutter fährt die Gruppe ohne Ladepause von der Höhle in die Halle des Porters.
 - **Dateien:** neu `OutpostLift.*`, `OutpostArena.*`, `OutpostMovement.*`, Daten aus `lift` in `graybox.json`, Beschreibung in `graue-raeume.md`
