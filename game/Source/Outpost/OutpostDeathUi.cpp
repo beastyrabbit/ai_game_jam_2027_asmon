@@ -149,6 +149,39 @@ namespace OutpostDeathUiRules
 		return FString::Printf(TEXT("%d m"), Rounded);
 	}
 
+	FString ResolveAttackerDisplayName(FName AttackerTypeId, const FString& FallbackEn, const FString& FallbackDe, bool bGerman)
+	{
+		const FString Id = AttackerTypeId.ToString();
+		if (Id.Equals(TEXT("runner"), ESearchCase::IgnoreCase)) { return bGerman ? TEXT("Läufer") : TEXT("Runner"); }
+		if (Id.Equals(TEXT("runner_old"), ESearchCase::IgnoreCase)) { return bGerman ? TEXT("Alter Läufer") : TEXT("Old Runner"); }
+		if (Id.Equals(TEXT("spitter"), ESearchCase::IgnoreCase)) { return bGerman ? TEXT("Spucker") : TEXT("Spitter"); }
+		if (Id.Equals(TEXT("spitter_caustic"), ESearchCase::IgnoreCase)) { return bGerman ? TEXT("Ätzspucker") : TEXT("Caustic Spitter"); }
+		if (Id.Equals(TEXT("shepherd"), ESearchCase::IgnoreCase)) { return bGerman ? TEXT("Hirte") : TEXT("Shepherd"); }
+		if (Id.Equals(TEXT("shooter"), ESearchCase::IgnoreCase)) { return bGerman ? TEXT("Schütze") : TEXT("Shooter"); }
+		if (Id.Equals(TEXT("porter"), ESearchCase::IgnoreCase)) { return bGerman ? TEXT("Der Porter") : TEXT("The Porter"); }
+		if (Id.Equals(TEXT("broodmother"), ESearchCase::IgnoreCase)) { return bGerman ? TEXT("Die Brutmutter") : TEXT("Brood Mother"); }
+		if (Id.Equals(TEXT("brood_egg"), ESearchCase::IgnoreCase)) { return bGerman ? TEXT("Eierhaufen") : TEXT("Brood Egg"); }
+		if (bGerman && !FallbackDe.IsEmpty()) { return FallbackDe; }
+		if (!bGerman && !FallbackEn.IsEmpty()) { return FallbackEn; }
+		return !Id.IsEmpty() ? Id : (bGerman ? TEXT("Unbekannt") : TEXT("Unknown"));
+	}
+
+	FString ResolveAttackDisplayName(FName AttackId, const FString& FallbackEn, const FString& FallbackDe, bool bGerman)
+	{
+		const FString Id = AttackId.ToString();
+		if (Id.Contains(TEXT("bite"), ESearchCase::IgnoreCase)) { return bGerman ? TEXT("Biss") : TEXT("Bite"); }
+		if (Id.Contains(TEXT("claw"), ESearchCase::IgnoreCase) || Id.Contains(TEXT("slash"), ESearchCase::IgnoreCase)) { return bGerman ? TEXT("Klaue") : TEXT("Claw"); }
+		if (Id.Contains(TEXT("spit"), ESearchCase::IgnoreCase) || Id.Contains(TEXT("acid"), ESearchCase::IgnoreCase)) { return bGerman ? TEXT("Säurespucke") : TEXT("Acid Spit"); }
+		if (Id.Contains(TEXT("shot"), ESearchCase::IgnoreCase) || Id.Contains(TEXT("rifle"), ESearchCase::IgnoreCase) || Id.Contains(TEXT("bolt"), ESearchCase::IgnoreCase)) { return bGerman ? TEXT("Schuss") : TEXT("Shot"); }
+		if (Id.Contains(TEXT("charge"), ESearchCase::IgnoreCase)) { return bGerman ? TEXT("Ansturm") : TEXT("Charge"); }
+		if (Id.Contains(TEXT("slam"), ESearchCase::IgnoreCase)) { return bGerman ? TEXT("Bodenschlag") : TEXT("Ground Slam"); }
+		if (Id.Contains(TEXT("scream"), ESearchCase::IgnoreCase)) { return bGerman ? TEXT("Brutschrei") : TEXT("Brood Scream"); }
+		if (Id.Contains(TEXT("puddle"), ESearchCase::IgnoreCase) || Id.Contains(TEXT("pool"), ESearchCase::IgnoreCase)) { return bGerman ? TEXT("Säurelache") : TEXT("Acid Pool"); }
+		if (bGerman && !FallbackDe.IsEmpty()) { return FallbackDe; }
+		if (!bGerman && !FallbackEn.IsEmpty()) { return FallbackEn; }
+		return !Id.IsEmpty() ? Id : (bGerman ? TEXT("Treffer") : TEXT("Strike"));
+	}
+
 	bool IsAmberFluidColorSafe(const FLinearColor& Color)
 	{
 		// Amber/gold has strong red AND substantial green (G >= 0.45 * R) and low blue; blood-red has G < 0.35 * R.
@@ -404,7 +437,8 @@ private:
 		CachedScale = Q;
 		auto MakeInfo = [&](const TSharedPtr<FStandaloneCompositeFont>& Font, float Pt) -> FSlateFontInfo
 		{
-			FSlateFontInfo Info = Font.IsValid() ? FSlateFontInfo(Font, FMath::Max(9, FMath::RoundToInt(Pt * Q))) : FCoreStyle::GetDefaultFontStyle("Regular", FMath::Max(9, FMath::RoundToInt(Pt * Q)));
+			const int32 SizedPt = FMath::Max(12, FMath::RoundToInt(Pt * Q));
+			FSlateFontInfo Info = Font.IsValid() ? FSlateFontInfo(Font, SizedPt) : FCoreStyle::GetDefaultFontStyle("Regular", SizedPt);
 			Info.OutlineSettings.OutlineSize = 1;
 			Info.OutlineSettings.OutlineColor = FLinearColor(0.03f, 0.025f, 0.02f, 0.85f);
 			return Info;
@@ -531,16 +565,14 @@ private:
 			FontHeading, FVector2f(X, Y), 0.f, 0.f, InkBright);
 		Y += 50.f * S;
 
-		const FString KillerName = (bGerman && !St.KillingHit.AttackerNameDe.IsEmpty())
-			? St.KillingHit.AttackerNameDe
-			: (!St.KillingHit.AttackerNameEn.IsEmpty() ? St.KillingHit.AttackerNameEn : St.KillingHit.AttackerTypeId.ToString());
-		const FString AttackName = (bGerman && !St.KillingHit.AttackNameDe.IsEmpty())
-			? St.KillingHit.AttackNameDe
-			: (!St.KillingHit.AttackNameEn.IsEmpty() ? St.KillingHit.AttackNameEn : St.KillingHit.AttackId.ToString());
+		const FString KillerName = OutpostDeathUiRules::ResolveAttackerDisplayName(
+			St.KillingHit.AttackerTypeId, St.KillingHit.AttackerNameEn, St.KillingHit.AttackerNameDe, bGerman);
+		const FString AttackName = OutpostDeathUiRules::ResolveAttackDisplayName(
+			St.KillingHit.AttackId, St.KillingHit.AttackNameEn, St.KillingHit.AttackNameDe, bGerman);
 		const FString KilledByLine = FString::Printf(TEXT("%s: %s  —  %s (%.0f)"),
 			*OutpostDeathUiRules::GetLocalizedText(TEXT("DownedByLabel"), TEXT("Taken down by")).ToString(),
-			KillerName.IsEmpty() ? TEXT("Unknown") : *KillerName,
-			AttackName.IsEmpty() ? TEXT("Strike") : *AttackName,
+			*KillerName,
+			*AttackName,
 			St.KillingHit.DamageAmount);
 		DrawText(Geom, Out, LayerId, KilledByLine, FontSub, FVector2f(X, Y), 0.f, 0.f, AmberGlow);
 		Y += 36.f * S;
@@ -561,8 +593,10 @@ private:
 			for (int32 i = 0; i < ShownPriors; ++i)
 			{
 				const FOutpostDamageHitEntry& H = St.PriorHits[i];
-				const FString HName = (bGerman && !H.AttackerNameDe.IsEmpty()) ? H.AttackerNameDe : H.AttackerNameEn;
-				const FString HAtk = (bGerman && !H.AttackNameDe.IsEmpty()) ? H.AttackNameDe : H.AttackNameEn;
+				const FString HName = OutpostDeathUiRules::ResolveAttackerDisplayName(
+					H.AttackerTypeId, H.AttackerNameEn, H.AttackerNameDe, bGerman);
+				const FString HAtk = OutpostDeathUiRules::ResolveAttackDisplayName(
+					H.AttackId, H.AttackNameEn, H.AttackNameDe, bGerman);
 				const FString Line = FString::Printf(TEXT("• %s — %s (-%.0f, %.1fs)"),
 					*HName, *HAtk, H.DamageAmount, H.SecondsBeforeDeath);
 				DrawText(Geom, Out, LayerId, Line, FontSmall, FVector2f(X + 8.f * S, Y), 0.f, 0.f, Dim);
@@ -751,6 +785,27 @@ private:
 				OutpostDeathUiRules::GetLocalizedText(TEXT("HoldSerum"), TEXT("Hold to administer serum")).ToString(),
 				FontBody, FVector2f(CachedSerumBtnRect.Left + 74.f * S, CachedSerumBtnRect.Top + CachedSerumBtnRect.Height * 0.5f),
 				0.f, 0.5f, InkBright);
+		}
+
+		// One-time concise Serum onboarding strip during the player's first drone flight (toggleable, never blocks/pauses)
+		if (const UOutpostDeathUiSubsystem* Owner = OwnerPtr.Get())
+		{
+			if (!bInjecting && Owner->ShouldShowFirstSerumHint())
+			{
+				const FString HintLine = FText::Format(
+					OutpostDeathUiRules::GetLocalizedText(TEXT("SerumFirstHint"), TEXT("Fly to your body and hold {0} to inject serum")),
+					FText::FromString(UseKeyLabel)).ToString();
+				const float StripW = FMath::Min(660.f * S, View.X - 120.f * S);
+				const float StripH = 44.f * S;
+				const float Sx = (View.X - StripW) * 0.5f;
+				const float Sy = 44.f * S;
+				Verts.Reset(); Indices.Reset();
+				AppendRect(T, Sx, Sy, StripW, StripH, PanelBg, 0.90f);
+				AppendRect(T, Sx, Sy, 4.f * S, StripH, AmberGlow);
+				AppendOutline(T, Sx, Sy, StripW, StripH, 1.2f * S, Border);
+				Flush(Out, LayerId++, WhiteHandle);
+				DrawText(Geom, Out, LayerId, HintLine, FontSmall, FVector2f(View.X * 0.5f, Sy + StripH * 0.5f), 0.5f, 0.5f, InkBright);
+			}
 		}
 		return LayerId + 1;
 	}
@@ -1045,6 +1100,43 @@ void UOutpostDeathUiSubsystem::SetSerumHoldInput(bool bHeld)
 
 void UOutpostDeathUiSubsystem::Tick(float DeltaTime)
 {
+	if (State.Phase == EOutpostDeathUiPhase::DroneFlight)
+	{
+		if (UOutpostSettings* Settings = UOutpostSettings::Get(GetGameInstance()))
+		{
+			if (Settings->AreControlHintsEnabled() && !Settings->HasSeenControlHint(TEXT("hint_serum")))
+			{
+				bShowingFirstSerumHint = true;
+				FirstSerumHintElapsed += FMath::Max(0.f, DeltaTime);
+				if (FirstSerumHintElapsed >= 7.0f)
+				{
+					bShowingFirstSerumHint = false;
+					Settings->MarkControlHintSeen(TEXT("hint_serum"));
+				}
+			}
+			else
+			{
+				bShowingFirstSerumHint = false;
+			}
+		}
+	}
+	else if (State.Phase == EOutpostDeathUiPhase::SerumInject)
+	{
+		if (bShowingFirstSerumHint)
+		{
+			bShowingFirstSerumHint = false;
+			if (UOutpostSettings* Settings = UOutpostSettings::Get(GetGameInstance()))
+			{
+				Settings->MarkControlHintSeen(TEXT("hint_serum"));
+			}
+		}
+	}
+	else
+	{
+		bShowingFirstSerumHint = false;
+		FirstSerumHintElapsed = 0.f;
+	}
+
 	if (State.Phase == EOutpostDeathUiPhase::RevivedProtection)
 	{
 		State.ProtectionSecondsRemaining = FMath::Max(0.f, State.ProtectionSecondsRemaining - FMath::Max(0.f, DeltaTime));

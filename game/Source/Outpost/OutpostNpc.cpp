@@ -765,11 +765,78 @@ void AOutpostNpc::TryBuildRealNpcCharacter()
 	SkelMesh->SetAnimInstanceClass(UOutpostCharacterAnimInstance::StaticClass());
 	SkelMesh->SetVisibility(true, true);
 
-	// Attach role-appropriate modular armor pieces from spare/modules (A01, A03, A05, Base) on the shared SK_Spare skeleton.
-	const FOutpostCharacterAppearanceConfig Cfg = OutpostCharacterAnimRules::BuildNpcAppearanceConfig(
-		NpcId, Role, RepState.ArmorColor, RepState.AccentColor);
+	if (USkeletalMesh* RifleMesh = OutpostEnemyAnimRules::TryLoadOptionalAsset<USkeletalMesh>(OutpostCharacterAnimRules::RifleMeshPath))
+	{
+		NpcRealWeaponMesh = NewObject<USkeletalMeshComponent>(this);
+		NpcRealWeaponMesh->SetupAttachment(SkelMesh, FName(TEXT("hand_r")));
+		NpcRealWeaponMesh->SetSkeletalMesh(RifleMesh, true);
+		NpcRealWeaponMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		NpcRealWeaponMesh->SetGenerateOverlapEvents(false);
+		NpcRealWeaponMesh->SetCanEverAffectNavigation(false);
+		NpcRealWeaponMesh->SetRelativeTransform(OutpostCharacterAnimRules::ComputeSocketLocalToBone(
+			OutpostCharacterAnimRules::GetSpareWeaponRRefCS(),
+			OutpostCharacterAnimRules::GetSpareRestHandRCS()));
+		NpcRealWeaponMesh->SetVisibility(RepState.bHasWeapon);
+		NpcRealWeaponMesh->RegisterComponent();
+		NpcRifleFireAnim = OutpostEnemyAnimRules::TryLoadOptionalAsset<UAnimSequence>(OutpostCharacterAnimRules::RifleFireAnimPath);
+	}
+	else if (WeaponMesh)
+	{
+		// Finding 5: If SK_Rifle is not imported yet, keep placeholder WeaponMesh mounted on hand_r instead of hiding it!
+		WeaponMesh->AttachToComponent(SkelMesh, FAttachmentTransformRules::SnapToTargetNotIncludingScale, FName(TEXT("hand_r")));
+		WeaponMesh->SetRelativeTransform(OutpostCharacterAnimRules::ComputeSocketLocalToBone(
+			OutpostCharacterAnimRules::GetSpareWeaponRRefCS(),
+			OutpostCharacterAnimRules::GetSpareRestHandRCS()));
+		WeaponMesh->SetVisibility(RepState.bHasWeapon && !RepState.bDead);
+	}
+
+	bUsingRealNpcModel = true;
+	RebuildNpcModularAppearance();
+	if (BodyRoot)
+	{
+		BodyRoot->SetVisibility(false, true);
+	}
+	if (WeaponMesh && NpcRealWeaponMesh)
+	{
+		WeaponMesh->SetVisibility(false);
+	}
+}
+
+void AOutpostNpc::RebuildNpcModularAppearance()
+{
+	if (!bUsingRealNpcModel || GetNetMode() == NM_DedicatedServer)
+	{
+		return;
+	}
+	USkeletalMeshComponent* SkelMesh = GetMesh();
+	if (!SkelMesh)
+	{
+		return;
+	}
+	const FName EffectiveId = !RepState.NpcId.IsNone() ? RepState.NpcId : NpcId;
+	const EOutpostNpcRole EffectiveRole = !RepState.NpcId.IsNone() ? RepState.Role : Role;
+	if (bHasBuiltNpcModulesOnce && AppliedVisualNpcId == EffectiveId && AppliedVisualNpcRole == EffectiveRole)
+	{
+		ApplyNpcArmorTints();
+		return;
+	}
+	bHasBuiltNpcModulesOnce = true;
+	AppliedVisualNpcId = EffectiveId;
+	AppliedVisualNpcRole = EffectiveRole;
+
+	for (USkeletalMeshComponent* OldComp : NpcArmorSlotMeshes)
+	{
+		if (OldComp)
+		{
+			OldComp->DestroyComponent();
+		}
+	}
 	NpcArmorSlotMeshes.Reset();
 	NpcTintMaterials.Reset();
+
+	// Finding 5: Select role-appropriate spare/modules AFTER RepState.NpcId & RepState.Role are populated (on server AND clients).
+	const FOutpostCharacterAppearanceConfig Cfg = OutpostCharacterAnimRules::BuildNpcAppearanceConfig(
+		EffectiveId, EffectiveRole, RepState.ArmorColor, RepState.AccentColor);
 
 	for (int32 i = 0; i < static_cast<int32>(EOutpostCharacterArmorSlot::Count); ++i)
 	{
@@ -794,40 +861,36 @@ void AOutpostNpc::TryBuildRealNpcCharacter()
 			}
 		}
 	}
-	for (int32 m = 0; m < SkelMesh->GetNumMaterials(); ++m)
+
+	// Finding 3: Never render SK_Spare underneath modular parts; keep leader invisible while ticking pose & bones!
+	bHasNpcModularArmorMeshes = !NpcArmorSlotMeshes.IsEmpty();
+	SkelMesh->SetRenderInMainPass(!bHasNpcModularArmorMeshes);
+	SkelMesh->SetRenderInDepthPass(!bHasNpcModularArmorMeshes);
+	SkelMesh->SetCastShadow(!bHasNpcModularArmorMeshes);
+	SkelMesh->VisibilityBasedAnimTickOption = bHasNpcModularArmorMeshes
+		? EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones
+		: EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
+
+	if (!bHasNpcModularArmorMeshes)
 	{
-		if (UMaterialInstanceDynamic* Mid = SkelMesh->CreateAndSetMaterialInstanceDynamic(m))
+		for (int32 m = 0; m < SkelMesh->GetNumMaterials(); ++m)
 		{
-			NpcTintMaterials.Add(Mid);
+			if (UMaterialInstanceDynamic* Mid = SkelMesh->CreateAndSetMaterialInstanceDynamic(m))
+			{
+				NpcTintMaterials.Add(Mid);
+			}
 		}
 	}
-
-	if (USkeletalMesh* RifleMesh = OutpostEnemyAnimRules::TryLoadOptionalAsset<USkeletalMesh>(OutpostCharacterAnimRules::RifleMeshPath))
-	{
-		NpcRealWeaponMesh = NewObject<USkeletalMeshComponent>(this);
-		NpcRealWeaponMesh->SetupAttachment(SkelMesh, FName(TEXT("hand_r")));
-		NpcRealWeaponMesh->SetSkeletalMesh(RifleMesh, true);
-		NpcRealWeaponMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		NpcRealWeaponMesh->SetGenerateOverlapEvents(false);
-		NpcRealWeaponMesh->SetCanEverAffectNavigation(false);
-		NpcRealWeaponMesh->SetRelativeTransform(OutpostCharacterAnimRules::ComputeSocketLocalToBone(
-			OutpostCharacterAnimRules::GetSpareWeaponRRefCS(),
-			OutpostCharacterAnimRules::GetSpareRestHandRCS()));
-		NpcRealWeaponMesh->SetVisibility(RepState.bHasWeapon);
-		NpcRealWeaponMesh->RegisterComponent();
-		NpcRifleFireAnim = OutpostEnemyAnimRules::TryLoadOptionalAsset<UAnimSequence>(OutpostCharacterAnimRules::RifleFireAnimPath);
-	}
-
-	bUsingRealNpcModel = true;
 	ApplyNpcArmorTints();
-	if (BodyRoot)
+}
+
+bool AOutpostNpc::HasVisibleWeaponVisual() const
+{
+	if (NpcRealWeaponMesh && NpcRealWeaponMesh->IsVisible())
 	{
-		BodyRoot->SetVisibility(false, true);
+		return true;
 	}
-	if (WeaponMesh)
-	{
-		WeaponMesh->SetVisibility(false);
-	}
+	return WeaponMesh && WeaponMesh->IsVisible();
 }
 
 void AOutpostNpc::ApplyNpcArmorTints()
@@ -883,6 +946,8 @@ void AOutpostNpc::InitializeWorker(const FOutpostNpcDef& Def, const FOutpostNpcW
 	WalkSpeedCmPerSec = 260.f;
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeedCmPerSec;
 
+	RepState.NpcId = Def.Id;
+	RepState.Role = Def.Role;
 	RepState.DisplayName = Def.DisplayName;
 	RepState.ArmorColor = Def.ArmorColor;
 	RepState.AccentColor = Def.AccentColor;
@@ -926,6 +991,8 @@ void AOutpostNpc::InitializePatrolSoldier(
 	WalkSpeedCmPerSec = SquadDef.WalkSpeedCmPerSec;
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeedCmPerSec;
 
+	RepState.NpcId = MemberDef.Id;
+	RepState.Role = EOutpostNpcRole::PatrolSoldier;
 	RepState.DisplayName = MemberDef.Callsign;
 	RepState.ArmorColor = FLinearColor(0.20f, 0.22f, 0.18f);
 	RepState.AccentColor = FLinearColor(0.65f, 0.42f, 0.12f);
@@ -1012,17 +1079,17 @@ void AOutpostNpc::MulticastNpcShot_Implementation(FVector_NetQuantize EndPoint)
 
 void AOutpostNpc::OnRep_RepState()
 {
+	if (bUsingRealNpcModel)
+	{
+		RebuildNpcModularAppearance();
+	}
 	if (WeaponMesh)
 	{
-		WeaponMesh->SetVisibility(!bUsingRealNpcModel && RepState.bHasWeapon);
+		WeaponMesh->SetVisibility((!NpcRealWeaponMesh) && RepState.bHasWeapon && !RepState.bDead);
 	}
 	if (NpcRealWeaponMesh)
 	{
 		NpcRealWeaponMesh->SetVisibility(RepState.bHasWeapon && !RepState.bDead);
-	}
-	if (bUsingRealNpcModel)
-	{
-		ApplyNpcArmorTints();
 	}
 	if (CrateMesh)
 	{
@@ -1436,7 +1503,8 @@ void AOutpostNpc::StepWorkerSchedule(float DeltaSeconds, const FOutpostNpcLimits
 		if (MoveTowardGoalNavMesh(Target, DeltaSeconds, 110.f, bSimplified, PlayerLocations, Limits.PlayerYieldRadiusCm))
 		{
 			ScheduleWaypointIndex++;
-			WaypointsReachedCount++;
+			// Review a736475 Finding 10: count crate carrier loop waypoints separately from patrol soldier waypoints.
+			CrateCarrierWaypointsReachedCount++;
 			if (ScheduleWaypointIndex >= Step.Waypoints.Num())
 			{
 				ScheduleWaypointIndex = 0;
@@ -1678,6 +1746,26 @@ void AOutpostNpc::UpdatePlaceholderVisuals(float DeltaSeconds)
 			MuzzleFlash->SetIntensity(0.f);
 		}
 	}
+
+	// Finding 5: Sync mounted weapon relative transform from the real skeleton's Weapon_R bone offset!
+	if (bUsingRealNpcModel)
+	{
+		if (USkeletalMeshComponent* SkelMesh = GetMesh())
+		{
+			if (const UOutpostCharacterAnimInstance* AnimInst = Cast<UOutpostCharacterAnimInstance>(SkelMesh->GetAnimInstance()))
+			{
+				const FTransform WeaponRel = AnimInst->GetWeaponRLocalToHandR();
+				if (NpcRealWeaponMesh)
+				{
+					NpcRealWeaponMesh->SetRelativeTransform(WeaponRel);
+				}
+				else if (WeaponMesh && WeaponMesh->GetAttachParent() == SkelMesh)
+				{
+					WeaponMesh->SetRelativeTransform(WeaponRel);
+				}
+			}
+		}
+	}
 	if (!BodyRoot)
 	{
 		return;
@@ -1812,7 +1900,46 @@ void UOutpostNpcSubsystem::ClearAllNpcs()
 	HandledDeadMemberIds.Reset();
 	SquadDelayTimers.Reset();
 	PendingReplacements.Reset();
+	ResetArchivedMetrics();
 	bHasSyncedOnce = false;
+}
+
+void UOutpostNpcSubsystem::ResetArchivedMetrics()
+{
+	ArchivedUnresolvedStuckCount = 0;
+	ArchivedBlockedMoveCount = 0;
+	ArchivedWallPenetrationCount = 0;
+	ArchivedScheduleTransitions = 0;
+	ArchivedPatrolWaypointsReached = 0;
+	ArchivedCrateCarrierWaypointsReached = 0;
+	ArchivedCollisionDiagnostics.Reset();
+}
+
+void UOutpostNpcSubsystem::ArchiveNpcMetricsBeforeDestroy(const AOutpostNpc* Npc)
+{
+	if (!Npc)
+	{
+		return;
+	}
+	ArchivedUnresolvedStuckCount += Npc->GetUnresolvedStuckCount();
+	ArchivedBlockedMoveCount += Npc->GetBlockedMoveCount();
+	ArchivedWallPenetrationCount += Npc->GetWallPenetrationCount();
+	ArchivedScheduleTransitions += Npc->GetScheduleTransitionCount();
+	if (Npc->IsCombatNpc())
+	{
+		ArchivedPatrolWaypointsReached += Npc->GetWaypointsReachedCount();
+	}
+	else
+	{
+		ArchivedCrateCarrierWaypointsReached += Npc->GetCrateCarrierWaypointsReachedCount();
+	}
+	for (const FString& Diag : Npc->GetCollisionDiagnostics())
+	{
+		if (ArchivedCollisionDiagnostics.Num() < 32)
+		{
+			ArchivedCollisionDiagnostics.Add(Diag);
+		}
+	}
 }
 
 int32 UOutpostNpcSubsystem::GetTotalNpcCount() const
@@ -2187,10 +2314,12 @@ void UOutpostNpcSubsystem::TickPatrolReplacements(float DeltaSeconds, const UOut
 		PendingReplacements.RemoveAtSwap(i);
 
 		// Clean up old corpse actor for this member id before spawning replacement.
+		// Review a736475 Finding 10: preserve the fallen soldier's accumulated metrics BEFORE Destroy()!
 		for (int32 j = SpawnedNpcs.Num() - 1; j >= 0; --j)
 		{
 			if (AOutpostNpc* Old = SpawnedNpcs[j].Get(); Old && Old->GetNpcId() == Repl.MemberId && !Old->IsAlive())
 			{
+				ArchiveNpcMetricsBeforeDestroy(Old);
 				Old->Destroy();
 				SpawnedNpcs.RemoveAtSwap(j);
 			}
@@ -2447,6 +2576,22 @@ FOutpostNpcTimelapseReport UOutpostNpcSubsystem::RunTimelapseSimulation(float Du
 		}
 	}
 
+	// Review a736475 Finding 10: include metrics archived from fallen/replaced patrol soldiers before Destroy(),
+	// and count patrol soldier waypoints strictly separately from crate carrier waypoints.
+	Report.UnresolvedStuckCount = ArchivedUnresolvedStuckCount;
+	Report.BlockedMoveCount = ArchivedBlockedMoveCount;
+	Report.WallPenetrationCount = ArchivedWallPenetrationCount;
+	Report.ScheduleTransitions = ArchivedScheduleTransitions;
+	Report.PatrolWaypointsReached = ArchivedPatrolWaypointsReached;
+	Report.CrateCarrierWaypointsReached = ArchivedCrateCarrierWaypointsReached;
+	for (const FString& Diag : ArchivedCollisionDiagnostics)
+	{
+		if (Report.CollisionDiagnostics.Num() < 32)
+		{
+			Report.CollisionDiagnostics.Add(Diag);
+		}
+	}
+
 	for (const TWeakObjectPtr<AOutpostNpc>& WeakNpc : SpawnedNpcs)
 	{
 		if (const AOutpostNpc* Npc = WeakNpc.Get())
@@ -2455,7 +2600,14 @@ FOutpostNpcTimelapseReport UOutpostNpcSubsystem::RunTimelapseSimulation(float Du
 			Report.BlockedMoveCount += Npc->GetBlockedMoveCount();
 			Report.WallPenetrationCount += Npc->GetWallPenetrationCount();
 			Report.ScheduleTransitions += Npc->GetScheduleTransitionCount();
-			Report.PatrolWaypointsReached += Npc->GetWaypointsReachedCount();
+			if (Npc->IsCombatNpc())
+			{
+				Report.PatrolWaypointsReached += Npc->GetWaypointsReachedCount();
+			}
+			else
+			{
+				Report.CrateCarrierWaypointsReached += Npc->GetCrateCarrierWaypointsReachedCount();
+			}
 			for (const FString& Diag : Npc->GetCollisionDiagnostics())
 			{
 				if (Report.CollisionDiagnostics.Num() < 32)
@@ -2479,20 +2631,32 @@ FOutpostNpcTimelapseReport UOutpostNpcSubsystem::RunTimelapseSimulation(float Du
 		}
 	}
 
-	if (Report.FailureReason.IsEmpty())
-	{
-		if (Report.UnresolvedStuckCount > 0)
-		{
-			Report.FailureReason = FString::Printf(TEXT("%d unresolved stuck NPC event(s)"), Report.UnresolvedStuckCount);
-		}
-		else if (Report.WallPenetrationCount > 0)
-		{
-			Report.FailureReason = FString::Printf(TEXT("%d wall penetration(s) detected"), Report.WallPenetrationCount);
-		}
-		else
-		{
-			Report.bSuccess = true;
-		}
-	}
+	const bool bRequirePatrolProgress = !Data->File().PatrolSquads.IsEmpty();
+	OutpostNpcRules::EvaluateTimelapseReport(Report, bRequirePatrolProgress);
 	return Report;
+}
+
+void OutpostNpcRules::EvaluateTimelapseReport(FOutpostNpcTimelapseReport& InOutReport, bool bRequirePatrolProgress)
+{
+	InOutReport.bSuccess = false;
+	if (!InOutReport.FailureReason.IsEmpty())
+	{
+		return;
+	}
+	if (InOutReport.UnresolvedStuckCount > 0)
+	{
+		InOutReport.FailureReason = FString::Printf(TEXT("%d unresolved stuck NPC event(s)"), InOutReport.UnresolvedStuckCount);
+	}
+	else if (InOutReport.WallPenetrationCount > 0)
+	{
+		InOutReport.FailureReason = FString::Printf(TEXT("%d wall penetration(s) detected"), InOutReport.WallPenetrationCount);
+	}
+	else if (bRequirePatrolProgress && InOutReport.PatrolWaypointsReached <= 0)
+	{
+		InOutReport.FailureReason = TEXT("Patrol soldiers made zero waypoint progress (0 patrol waypoints reached)");
+	}
+	else
+	{
+		InOutReport.bSuccess = true;
+	}
 }

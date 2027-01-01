@@ -559,6 +559,11 @@ public:
 		return Owner.IsValid() ? Owner->HandlePreMouseWheel(InWheelEvent) : false;
 	}
 
+	virtual bool HandleMouseMoveEvent(FSlateApplication&, const FPointerEvent& MouseEvent) override
+	{
+		return Owner.IsValid() ? Owner->HandlePreMouseMove(MouseEvent) : false;
+	}
+
 	virtual const TCHAR* GetDebugName() const override
 	{
 		return TEXT("OutpostInputRouterProcessor");
@@ -737,10 +742,34 @@ void UOutpostInputRouter::OnWorldBeginTearDown(UWorld* World)
 	}
 }
 
+void UOutpostInputRouter::NotifyActiveInputDevice(bool bGamepad)
+{
+	if (UGameInstance* GI = GetGameInstance())
+	{
+		if (UOutpostMenuSubsystem* Menu = GI->GetSubsystem<UOutpostMenuSubsystem>())
+		{
+			Menu->SetLastInputWasGamepad(bGamepad);
+		}
+		if (UOutpostInventoryUiSubsystem* InvUi = GI->GetSubsystem<UOutpostInventoryUiSubsystem>())
+		{
+			InvUi->SetLastInputWasGamepad(bGamepad);
+		}
+		if (UOutpostQuestUiSubsystem* QuestUi = GI->GetSubsystem<UOutpostQuestUiSubsystem>())
+		{
+			QuestUi->SetLastInputWasGamepad(bGamepad);
+		}
+	}
+}
+
 bool UOutpostInputRouter::HandlePreKeyDown(const FKeyEvent& KeyEvent)
 {
+	const FKey Key = KeyEvent.GetKey();
+	if (Key.IsValid())
+	{
+		NotifyActiveInputDevice(Key.IsGamepadKey());
+	}
 	if (IsGameplayInputBlocked()) { return false; }
-	Core.HandleKeyDown(KeyEvent.GetKey(), KeyEvent.IsRepeat());
+	Core.HandleKeyDown(Key, KeyEvent.IsRepeat());
 	// If handling this key just opened an overlay (e.g. M opening the World Map), swallow the same KeyDown event
 	// so Slate does not also forward it to the newly focused widget and immediately close it on the same press.
 	if (IsGameplayInputBlocked())
@@ -758,6 +787,10 @@ bool UOutpostInputRouter::HandlePreKeyUp(const FKeyEvent& KeyEvent)
 
 bool UOutpostInputRouter::HandlePreAnalog(const FAnalogInputEvent& AnalogEvent)
 {
+	if (FMath::Abs(AnalogEvent.GetAnalogValue()) >= 0.25f)
+	{
+		NotifyActiveInputDevice(true);
+	}
 	if (IsGameplayInputBlocked()) { return false; }
 	Core.HandleAnalogAxis(AnalogEvent.GetKey(), AnalogEvent.GetAnalogValue());
 	return false;
@@ -765,6 +798,7 @@ bool UOutpostInputRouter::HandlePreAnalog(const FAnalogInputEvent& AnalogEvent)
 
 bool UOutpostInputRouter::HandlePreMouseDown(const FPointerEvent& MouseEvent)
 {
+	NotifyActiveInputDevice(false);
 	if (IsGameplayInputBlocked()) { return false; }
 	Core.HandleKeyDown(MouseEvent.GetEffectingButton(), false);
 	return false;
@@ -778,10 +812,20 @@ bool UOutpostInputRouter::HandlePreMouseUp(const FPointerEvent& MouseEvent)
 
 bool UOutpostInputRouter::HandlePreMouseWheel(const FPointerEvent& WheelEvent)
 {
+	NotifyActiveInputDevice(false);
 	if (IsGameplayInputBlocked()) { return false; }
 	const FKey WheelKey = WheelEvent.GetWheelDelta() > 0.f ? EKeys::MouseScrollUp : EKeys::MouseScrollDown;
 	Core.HandleKeyDown(WheelKey, false);
 	Core.HandleKeyUp(WheelKey);
+	return false;
+}
+
+bool UOutpostInputRouter::HandlePreMouseMove(const FPointerEvent& MouseEvent)
+{
+	if (MouseEvent.GetCursorDelta().SizeSquared() >= 16.f)
+	{
+		NotifyActiveInputDevice(false);
+	}
 	return false;
 }
 

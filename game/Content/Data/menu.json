@@ -242,6 +242,8 @@
 		{ "key": "SetInterfaceSize", "en": "Interface size", "de": "Interface-Größe" },
 		{ "key": "SetStreamMode", "en": "Stream mode", "de": "Stream-Modus" },
 		{ "key": "HintStreamMode", "en": "Hides the names and chat of other players", "de": "Blendet Namen und Chat anderer Spieler aus" },
+		{ "key": "SetControlHints", "en": "Control hints", "de": "Steuerungshinweise" },
+		{ "key": "HintControlHints", "en": "Shows brief one-time control prompts for new actions.", "de": "Zeigt kurze, einmalige Tastenhinweise bei neuen Aktionen." },
 		{ "key": "SetCameraShake", "en": "Camera shake", "de": "Kamerawackeln" },
 		{ "key": "SetFewerFlashes", "en": "Fewer flashes", "de": "Weniger Blitze und Bewegung" },
 		{ "key": "HintFewerFlashes", "en": "Also stops menu animations and floating sparks", "de": "Hält auch die Marken und Funken im Hauptmenü an" },

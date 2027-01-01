@@ -118,6 +118,25 @@ struct FOutpostEnemyFootIkLegDef
 	UPROPERTY() float GaitPhaseOffset = 0.f;
 };
 
+/** Named authored animation clip with exact frame, cue and locomotion speed metadata (e.g. Mater.json 19 clips @ 30 fps). */
+USTRUCT()
+struct FOutpostEnemyNamedClipDef
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FString ClipId;
+	UPROPERTY() FString AssetPath;
+	UPROPERTY() int32 LastFrame = 0;
+	UPROPERTY() int32 CueFrame = -1;
+	UPROPERTY() float Fps = 30.f;
+	UPROPERTY() bool Loop = false;
+	UPROPERTY() bool Hanging = false;
+	UPROPERTY() float SpeedCmS = 0.f;
+
+	float GetDurationSeconds() const { return LastFrame > 0 && Fps > 0.f ? static_cast<float>(LastFrame) / Fps : 0.f; }
+	float GetCueSeconds() const { return CueFrame >= 0 && Fps > 0.f ? static_cast<float>(CueFrame) / Fps : -1.f; }
+};
+
 /** Data-driven real skeletal model, animations, bone hit zones and Foot IK config (falls back to placeholders if absent). */
 USTRUCT()
 struct FOutpostEnemyModelDef
@@ -126,6 +145,8 @@ struct FOutpostEnemyModelDef
 
 	UPROPERTY() FString SkeletalMeshPath;
 	UPROPERTY() FString MaterialPath;
+	/** When true, RealMesh stays at Identity relative to the Actor so authored world matrices (Mater.json) apply strictly ONCE. */
+	UPROPERTY() bool UseWorldMatrixPlacement = false;
 	UPROPERTY() float MeshScale = 1.f;
 	UPROPERTY() float MeshOffsetZ = -60.f;
 	UPROPERTY() float MeshYawOffset = 0.f;
@@ -153,10 +174,36 @@ struct FOutpostEnemyModelDef
 	UPROPERTY() TArray<FString> AntennaBones;
 	UPROPERTY() float FootIkFadeStartCm = 1200.f;
 	UPROPERTY() float FootIkMaxDistCm = 1800.f;
+	/** Optional rest-pose local cm coordinates of the weakspot capsule (e.g. Shepherd02.json "capsule": [-6, 38, 144]). */
+	UPROPERTY() TArray<float> CapsuleLocalPos;
+	/** Optional bone & local offset for ranged/revive beam emission (e.g. Shepherd02 "gear" tip offset [6.7, 5.4, 63.4]). */
+	UPROPERTY() FString BeamOriginBone;
+	UPROPERTY() TArray<float> BeamOriginOffset;
+	/** Optional point light for glowing weakspot capsules (read from JSON when present; off when capsule breaks or dies). */
+	UPROPERTY() bool HasCapsuleLight = false;
+	UPROPERTY() FString CapsuleLightBone;
+	UPROPERTY() TArray<float> CapsuleLightOffset;
+	UPROPERTY() TArray<float> CapsuleLightColor;
+	UPROPERTY() float CapsuleLightIntensity = 1800.f;
+	UPROPERTY() float CapsuleLightRadiusCm = 280.f;
 	/** C11: Expected number of authored bone hit zones for this model (0 when placeholder-only). */
 	UPROPERTY() int32 ExpectedPartCount = 0;
+	UPROPERTY() TArray<FOutpostEnemyNamedClipDef> NamedClips;
 	UPROPERTY() TArray<FOutpostEnemyBoneHitZoneDef> HitZones;
 	UPROPERTY() TArray<FOutpostEnemyFootIkLegDef> FootIkLegs;
+
+	const FOutpostEnemyNamedClipDef* FindNamedClip(FName ClipId) const
+	{
+		if (ClipId.IsNone())
+		{
+			return nullptr;
+		}
+		const FString Wanted = ClipId.ToString();
+		return NamedClips.FindByPredicate([&Wanted](const FOutpostEnemyNamedClipDef& Entry)
+		{
+			return Entry.ClipId.Equals(Wanted, ESearchCase::IgnoreCase);
+		});
+	}
 };
 
 USTRUCT()

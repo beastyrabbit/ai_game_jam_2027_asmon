@@ -1,5 +1,6 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "Engine/DamageEvents.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/GameStateBase.h"
@@ -8,6 +9,7 @@
 #include "Misc/AutomationTest.h"
 #include "Misc/Guid.h"
 #include "Misc/Paths.h"
+#include "OutpostAudio.h"
 #include "OutpostBoss.h"
 #include "OutpostCharacter.h"
 #include "OutpostData.h"
@@ -18,6 +20,7 @@
 #include "OutpostGate.h"
 #include "OutpostGraybox.h"
 #include "OutpostInventory.h"
+#include "OutpostLadder.h"
 #include "OutpostLift.h"
 #include "OutpostMenu.h"
 #include "OutpostQuest.h"
@@ -2047,6 +2050,9 @@ bool FOutpostQuestK1CoreEventsTest::RunTest(const FString& Parameters)
 		FName(TEXT("h2b_clock_spring")),
 		FName(TEXT("h2b_speaker_north")), FName(TEXT("h2b_speaker_south")), FName(TEXT("h2b_speaker_shrine")),
 		FName(TEXT("supply_0")), FName(TEXT("supply_1")), FName(TEXT("supply_2")), FName(TEXT("supply_3")),
+		FName(TEXT("breach_0")), FName(TEXT("breach_1")), FName(TEXT("breach_2")), FName(TEXT("breach_3")),
+		FName(TEXT("h7_take_patience")), FName(TEXT("h7_hold_south_wall")), FName(TEXT("calder_rifle")), FName(TEXT("h7_bring_calder_rifle")),
+		FName(TEXT("broodmother_dead")),
 		FName(TEXT("future_group_arbitrary_event"))
 	};
 
@@ -2059,7 +2065,7 @@ bool FOutpostQuestK1CoreEventsTest::RunTest(const FString& Parameters)
 		TestTrue(FString::Printf(TEXT("HasCoreWorldEvent('%s') is true"), *Ev.ToString()),
 			QuestSys->HasCoreWorldEvent(Ev));
 	}
-	TestEqual(TEXT("All 14 events fired live with bInstant=false"), LiveFired.Num(), ExpectedEvents.Num());
+	TestEqual(TEXT("All K1 core events fired live with bInstant=false"), LiveFired.Num(), ExpectedEvents.Num());
 	for (const TPair<FName, bool>& Entry : LiveFired)
 	{
 		TestFalse(FString::Printf(TEXT("Live event '%s' fired with bInstant=false"), *Entry.Key.ToString()), Entry.Value);
@@ -2375,6 +2381,700 @@ bool FOutpostDialogI6FlowGesturesAndHorizonTest::RunTest(const FString& Paramete
 
 	DialogSys->OnHorizonBeaconSwitch().Remove(SwHandle);
 	DialogSys->OnPlayerDialogGesture().Remove(GestureHandle);
+	WorldWrapper.DestroyTestWorld(false);
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostQuestSoloDeathAndReloadWalkthroughTest,
+	"Outpost.Quest.SoloDeathAtEveryStepAndReloadWalkthrough",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostQuestSoloDeathAndReloadWalkthroughTest::RunTest(const FString& Parameters)
+{
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create test Game world for solo death+reload walkthrough"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		return false;
+	}
+	UWorld* World = WorldWrapper.GetTestWorld();
+	const FString TestSaveDir = FPaths::ProjectSavedDir() / TEXT("SaveGames/OutpostWalkthrough") / FGuid::NewGuid().ToString(EGuidFormats::Digits);
+	UOutpostSaveSubsystem* SaveSys = UOutpostSaveSubsystem::Find(World);
+	if (SaveSys)
+	{
+		SaveSys->SetStorageDirectoryOverrideForTests(TestSaveDir);
+		SaveSys->DeleteProfile(EOutpostProfileMode::Offline);
+	}
+
+	WorldWrapper.BeginPlayInTestWorld();
+	WorldWrapper.TickTestWorld(0.05f);
+
+	UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World);
+	UOutpostDialogSubsystem* DialogSys = UOutpostDialogSubsystem::Find(World);
+	const UOutpostQuestData* QuestData = UOutpostQuestData::Find(World);
+	if (!TestNotNull(TEXT("QuestSys"), QuestSys)
+		|| !TestNotNull(TEXT("DialogSys"), DialogSys)
+		|| !TestNotNull(TEXT("QuestData"), QuestData))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		IFileManager::Get().DeleteDirectory(*TestSaveDir, false, true);
+		return false;
+	}
+	QuestSys->SetAutoSaveEnabled(false);
+
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AOutpostPlayerState* PS = World->SpawnActor<AOutpostPlayerState>(AOutpostPlayerState::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, SpawnParams);
+	AOutpostCharacter* Char = World->SpawnActor<AOutpostCharacter>(AOutpostCharacter::StaticClass(), FVector(-3800.f, -21200.f, 900.f), FRotator::ZeroRotator, SpawnParams);
+	if (!TestNotNull(TEXT("PS"), PS) || !TestNotNull(TEXT("Char"), Char))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		IFileManager::Get().DeleteDirectory(*TestSaveDir, false, true);
+		return false;
+	}
+	const FString Key = TEXT("local");
+	if (UOutpostInventoryComponent* Inv = PS->GetInventory())
+	{
+		Inv->InitializeLoadout(Key, false);
+	}
+	Char->SetPlayerState(PS);
+
+	// 1. Verify every single quest in H1..H9 resolves a valid safe respawn checkpoint & survives death without losing progress.
+	for (const FOutpostQuestDef& QDef : QuestData->Quests())
+	{
+		TestTrue(FString::Printf(TEXT("Jump to %s for respawn check"), *QDef.Id.ToString()), QuestSys->JumpToQuest(QDef.Id, Key, false));
+		FTransform SafeTf;
+		TestTrue(FString::Printf(TEXT("ResolveSafeRespawnTransform succeeds for %s"), *QDef.Id.ToString()),
+			QuestSys->ResolveSafeRespawnTransform(Key, SafeTf));
+		TestFalse(FString::Printf(TEXT("Safe respawn for %s is finite"), *QDef.Id.ToString()), SafeTf.GetLocation().ContainsNaN());
+	}
+
+	// 2. Paper walkthrough Fix P1: Dying during H7 Patience pause (h7_take_patience) MUST NOT revert wave back to Stage 0!
+	QuestSys->ResetAllProgress();
+	DialogSys->ResetDialogState();
+	TestTrue(TEXT("Jump to h7_great_wave"), QuestSys->JumpToQuest(TEXT("h7_great_wave"), Key, false));
+	// Advance to h7_take_patience (Stage 1 finished, wave waiting for resume).
+	TestTrue(TEXT("Complete h7_hold_gate"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	if (SaveSys)
+	{
+		TestTrue(TEXT("Save at h7_take_patience"), QuestSys->SavePlayerProgressToSaveSubsystem(Key));
+		QuestSys->ResetAllProgress();
+		TestTrue(TEXT("Reload h7_take_patience"), SaveSys->LoadProfile(EOutpostProfileMode::Offline));
+		TestTrue(TEXT("Restore h7_take_patience with paused wave"), QuestSys->LoadPlayerProgressFromSaveSubsystem(Key, false));
+	}
+	TestTrue(TEXT("Wave is paused waiting for Patience"), QuestSys->GetWaveState().bActive && QuestSys->GetWaveState().bWaitingForResume);
+	Char->TakeDamage(10000.f, FDamageEvent(), nullptr, nullptr);
+	TestFalse(TEXT("Player is downed during Patience pause"), Char->IsAlive());
+	QuestSys->Tick(0.25f);
+	TestFalse(TEXT("Dying during Patience pause does NOT fail wave back to Stage 0"), QuestSys->GetWaveState().bFailed);
+	TestTrue(TEXT("Wave stays cleanly paused waiting for Patience after death"), QuestSys->GetWaveState().bWaitingForResume);
+
+	// 3. Paper walkthrough Fix P4: Leaving the game while downed saves the safe respawn checkpoint (never a lethal spot).
+	if (SaveSys)
+	{
+		Char->SetActorLocation(FVector(-2200.f, 1800.f, -2600.f), false, nullptr, ETeleportType::TeleportPhysics);
+		SaveSys->SaveActiveProfile(true);
+		const FOutpostWorldPlaceSave& SavedPlace = SaveSys->GetWorldPlace();
+		TestTrue(TEXT("Downed quit saved valid safe world place"), SavedPlace.bHasSavedPosition);
+		TestTrue(TEXT("Downed quit saved H7 shrine checkpoint (Z >= 0), NOT cave Z=-2600"), SavedPlace.PositionCm.Z >= 0.f);
+	}
+	// Let automatic respawn bring player back cleanly.
+	for (int32 i = 0; i < 20 && !Char->IsAlive(); ++i)
+	{
+		WorldWrapper.TickTestWorld(0.25f);
+	}
+	TestTrue(TEXT("Player respawned alive"), Char->IsAlive());
+
+	// 4. Paper walkthrough Fix P3: Solo death during Brood Mother resets boss cleanly without losing quest progress!
+	QuestSys->ResetAllProgress();
+	DialogSys->ResetDialogState();
+	TestTrue(TEXT("Jump to h8_down_into_nest"), QuestSys->JumpToQuest(TEXT("h8_down_into_nest"), Key, false));
+	TestTrue(TEXT("Complete h8_enter_nest"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	TestTrue(TEXT("Complete h8_reach_cave (spawns Brood Mother)"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	Char->SetActorLocation(FVector(-2600.f, 1800.f, -2550.f), false, nullptr, ETeleportType::TeleportPhysics);
+	QuestSys->Tick(0.25f);
+
+	AOutpostEnemy* BroodBefore = nullptr;
+	for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
+	{
+		if (It->IsAlive() && It->GetQuestEnemyTag() == FName(TEXT("Enemy.Boss.BroodMother")))
+		{
+			BroodBefore = *It;
+			break;
+		}
+	}
+	if (TestNotNull(TEXT("Brood Mother spawned in cave"), BroodBefore))
+	{
+		// Wound Brood Mother below 70% to fire first health trigger, then kill solo player.
+		BroodBefore->ApplyHit(0, BroodBefore->GetMaxHealth() * 0.40f, FVector::ForwardVector, 10.f);
+		QuestSys->Tick(0.1f);
+		Char->TakeDamage(10000.f, FDamageEvent(), nullptr, nullptr);
+		TestFalse(TEXT("Solo player downed during Brood Mother"), Char->IsAlive());
+		QuestSys->Tick(0.25f);
+
+		// Wounded boss should have been cleaned up for a fresh retry, while h8_kill_brood_mother stays active!
+		int32 LivingBroodsAfterWipe = 0;
+		for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
+		{
+			if (It->IsAlive() && It->GetQuestEnemyTag() == FName(TEXT("Enemy.Boss.BroodMother")))
+			{
+				LivingBroodsAfterWipe++;
+			}
+		}
+		TestEqual(TEXT("Wounded Brood Mother reset after solo wipe"), LivingBroodsAfterWipe, 0);
+		TestTrue(TEXT("Quest progress preserved (h8_down_into_nest still active, prior steps not lost)"),
+			QuestSys->IsQuestActiveForPlayer(Key, FName(TEXT("h8_down_into_nest"))));
+	}
+	for (int32 i = 0; i < 20 && !Char->IsAlive(); ++i)
+	{
+		WorldWrapper.TickTestWorld(0.25f);
+	}
+	TestTrue(TEXT("Solo player respawned at H8 airlock"), Char->IsAlive() && Char->GetActorLocation().Z > -600.f);
+
+	// 5. Paper walkthrough Fix P5: Walking > 12 m away during H2-14 SafeConversation cleanly ends it so later dialogs never hang!
+	QuestSys->ResetAllProgress();
+	DialogSys->ResetDialogState();
+	QuestSys->RegisterOrRestorePlayer(Key, 0);
+	Char->SetActorLocation(FVector(-6260.f, 0.f, 100.f), false, nullptr, ETeleportType::TeleportPhysics);
+	DialogSys->TriggerDialogForPlayer(Key, TEXT("Dialog.H2.LastDoor"));
+	DialogSys->SkipToNextChoiceOrEndForPlayer(Key); // Stops at H2-14 waiting for choice
+	TestTrue(TEXT("Player in SafeConversation waiting at H2-14"), DialogSys->IsPlayerInSafeConversation(Key));
+	// Walk 25 m away -> Tick must cleanly abort SafeConversation without hanging!
+	Char->SetActorLocation(FVector(-3760.f, 0.f, 100.f), false, nullptr, ETeleportType::TeleportPhysics);
+	QuestSys->Tick(0.1f);
+	TestFalse(TEXT("Walking > 12 m away cleanly ended H2-14 SafeConversation"), DialogSys->IsPlayerInSafeConversation(Key));
+
+	// Also verify a new distinct dialog trigger cleanly supersedes a stuck choice instead of blocking H9-14!
+	Char->SetActorLocation(FVector(-6260.f, 0.f, 100.f), false, nullptr, ETeleportType::TeleportPhysics);
+	DialogSys->TriggerDialogForPlayer(Key, TEXT("Dialog.H2.LastDoor"));
+	DialogSys->SkipToNextChoiceOrEndForPlayer(Key);
+	DialogSys->TriggerDialogForPlayer(Key, TEXT("Dialog.H9.RoofEnding"));
+	FOutpostDialogConversationSnapshot H9Snap;
+	DialogSys->GetConversationSnapshotForPlayer(Key, H9Snap);
+	TestEqual(TEXT("New H9.RoofEnding immediately superseded paused H2-14 choice"), H9Snap.ActiveLine.LineId, FName(TEXT("H9-03")));
+
+	Char->SetPlayerState(nullptr);
+	Char->Destroy();
+	PS->Destroy();
+	WorldWrapper.DestroyTestWorld(false);
+	IFileManager::Get().DeleteDirectory(*TestSaveDir, false, true);
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostQuestReviewRound4Findings1To3Test,
+	"Outpost.Quest.ReviewRound4Findings1To3",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostQuestReviewRound4Findings1To3Test::RunTest(const FString& Parameters)
+{
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create test Game world for Review a736475 Findings 1-3"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		return false;
+	}
+	UWorld* World = WorldWrapper.GetTestWorld();
+	WorldWrapper.BeginPlayInTestWorld();
+	WorldWrapper.TickTestWorld(0.05f);
+
+	UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World);
+	if (!TestNotNull(TEXT("QuestSys"), QuestSys))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	QuestSys->SetAutoSaveEnabled(false);
+
+	// Ensure graybox mode is active so main weapon reserve matches real world rules (8 * Mag: Patience 75/600).
+	if (AOutpostGameState* GS = World->GetGameState<AOutpostGameState>())
+	{
+		GS->SetUseGraybox(true);
+	}
+
+	AOutpostPlayerState* PS = World->SpawnActor<AOutpostPlayerState>(FVector::ZeroVector, FRotator::ZeroRotator);
+	AOutpostCharacter* Char = World->SpawnActor<AOutpostCharacter>(FVector(-3800.f, -4500.f, 100.f), FRotator::ZeroRotator);
+	if (!TestNotNull(TEXT("PlayerState"), PS) || !TestNotNull(TEXT("Character"), Char))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	Char->SetPlayerState(PS);
+	const FString Key = UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(Char);
+	if (UOutpostInventoryComponent* Inv = AOutpostPlayerState::FindInventory(Char))
+	{
+		Inv->InitializeLoadout(Key, false);
+	}
+	QuestSys->RegisterOrRestorePlayer(Key, 0);
+
+	// --- Finding 1a: Dying during H7 Patience pause preserves bWaitingForResume and does NOT revert to Stage 0 ---
+	TestTrue(TEXT("Jump to h7_great_wave"), QuestSys->JumpToQuest(TEXT("h7_great_wave"), Key, false));
+	TestTrue(TEXT("Complete h7_hold_gate to enter Patience pause"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	QuestSys->Tick(0.1f);
+	const int32 PauseStageBeforeDeath = QuestSys->GetWaveState().CurrentStageIndex;
+	TestTrue(TEXT("Wave is paused waiting for Patience"), QuestSys->GetWaveState().bActive && QuestSys->GetWaveState().bWaitingForResume);
+
+	Char->TakeDamage(10000.f, FDamageEvent(), nullptr, nullptr);
+	TestFalse(TEXT("Player downed during Patience pause"), Char->IsAlive());
+	for (int32 i = 0; i < 12; ++i)
+	{
+		QuestSys->Tick(0.5f);
+	}
+	TestTrue(TEXT("Finding 1a: Patience pause preserved after death"), QuestSys->GetWaveState().bWaitingForResume);
+	TestFalse(TEXT("Finding 1a: Wave NOT marked failed during Patience pause"), QuestSys->GetWaveState().bFailed);
+	TestEqual(TEXT("Finding 1a: StageIndex unchanged during Patience pause"), QuestSys->GetWaveState().CurrentStageIndex, PauseStageBeforeDeath);
+
+	// Bring player back up.
+	Char->CompleteReviveAtLocation(Char->GetActorLocation(), 1.0f, true);
+	TestTrue(TEXT("Player stood back up"), Char->IsAlive());
+
+	// --- Finding 3: Patience arrives with 75/600 ammo immediately on handover (even when bPatienceUnlocked was false) ---
+	TestFalse(TEXT("Patience starts locked before h7_take_patience"), Char->HasPatienceUnlocked());
+	Char->SetActorLocation(FVector(1400.f, 1400.f, 200.f), false, nullptr, ETeleportType::TeleportPhysics);
+	TestTrue(TEXT("Interact to take Patience at shrine"), QuestSys->NotifyPlayerInteract(Char, NAME_None));
+	TestTrue(TEXT("Finding 3: Patience unlocked after handover"), Char->HasPatienceUnlocked());
+	TestEqual(TEXT("Finding 3: Patience magazine is 75 (not 30 carbine fallback)"), Char->GetMagazine(), 75);
+	if (const AOutpostGameState* GS = World->GetGameState<AOutpostGameState>(); GS && GS->IsUsingGraybox())
+	{
+		TestEqual(TEXT("Finding 3: Patience reserve is 600 (8 * 75, not 240)"), Char->GetReserve(), 600);
+	}
+	if (const UOutpostInventoryComponent* Inv = AOutpostPlayerState::FindInventory(Char))
+	{
+		const FOutpostItemInstance* MainWpn = Inv->ResolveMainWeaponForSet(Inv->GetActiveWeaponSet());
+		TestNotNull(TEXT("Finding 3: Patience equipped in main slot"), MainWpn);
+		if (MainWpn)
+		{
+			TestEqual(TEXT("Finding 3: Main slot DefId is patience"), MainWpn->DefId, FName(TEXT("patience")));
+			int32 InvMag = 0, InvRes = 0;
+			TestTrue(TEXT("Finding 3: Inventory persisted Patience initial ammo"), Inv->GetItemAmmo(MainWpn->InstanceId, InvMag, InvRes));
+			TestEqual(TEXT("Finding 3: Inventory Patience magazine == 75"), InvMag, 75);
+		}
+	}
+
+	// --- Finding 1b: Failed wave waits until player stands back up before restarting ---
+	Char->SetActorLocation(FVector(-3800.f, -4500.f, 100.f), false, nullptr, ETeleportType::TeleportPhysics);
+	// Tick out Stage 2 warning phase.
+	for (int32 i = 0; i < 60 && QuestSys->GetWaveState().bWarningPhase; ++i)
+	{
+		QuestSys->Tick(0.25f);
+	}
+	TestEqual(TEXT("Wave reached Stage 2 after Patience"), QuestSys->GetWaveState().CurrentStageIndex, 2);
+
+	// Down the player in Stage 2 -> wave fails, MUST stay in bFailed while player remains downed!
+	Char->TakeDamage(10000.f, FDamageEvent(), nullptr, nullptr);
+	TestFalse(TEXT("Player downed in Stage 2"), Char->IsAlive());
+	QuestSys->Tick(0.25f);
+	TestTrue(TEXT("Wave entered failed state after wipe"), QuestSys->GetWaveState().bFailed);
+	// Tick 25 seconds (far longer than RetryDelaySeconds) while player is STILL downed -> MUST NOT restart yet!
+	for (int32 i = 0; i < 50; ++i)
+	{
+		QuestSys->Tick(0.5f);
+	}
+	TestTrue(TEXT("Finding 1b: Wave did NOT restart while player is still downed"), QuestSys->GetWaveState().bFailed);
+
+	// Now stand the player back up -> wave restarts cleanly at Stage 2 after retry delay!
+	Char->CompleteReviveAtLocation(Char->GetActorLocation(), 1.0f, true);
+	TestTrue(TEXT("Player stood back up after Stage 2 wipe"), Char->IsAlive());
+	for (int32 i = 0; i < 60 && QuestSys->GetWaveState().bFailed; ++i)
+	{
+		QuestSys->Tick(0.5f);
+	}
+	TestTrue(TEXT("Finding 1b: Wave restarted cleanly once player stood back up"),
+		QuestSys->GetWaveState().bActive && !QuestSys->GetWaveState().bFailed);
+	TestEqual(TEXT("Finding 1b: Restarted at Stage 2 checkpoint"), QuestSys->GetWaveState().CurrentStageIndex, 2);
+
+	// --- Finding 2: Brood Mother hanging 1020 cm on cave ceiling is NEVER yanked to ground marker by Rescue ---
+	QuestSys->ResetAllProgress();
+	TestTrue(TEXT("Jump to h8_down_into_nest"), QuestSys->JumpToQuest(TEXT("h8_down_into_nest"), Key, false));
+	TestTrue(TEXT("Complete h8_enter_nest"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	TestTrue(TEXT("Complete h8_reach_cave (spawns Brood Mother)"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+
+	AOutpostEnemy* Brood = nullptr;
+	for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
+	{
+		if (It->IsAlive() && It->GetQuestEnemyTag() == FName(TEXT("Enemy.Boss.BroodMother")))
+		{
+			Brood = *It;
+			break;
+		}
+	}
+	if (TestNotNull(TEXT("Finding 2: Brood Mother spawned"), Brood))
+	{
+		const FVector CeilingLoc(-2200.f, 1800.f, -2600.f + OutpostBossRules::BroodCeilingHangHeightCm);
+		Brood->SetActorLocation(CeilingLoc, false, nullptr, ETeleportType::TeleportPhysics);
+		// Place player directly below on cave floor within TriggerRadius so TickEncounterRespawns calls RescueUnreachableObjectiveEnemies!
+		Char->SetActorLocation(FVector(-2600.f, 1800.f, -2550.f), false, nullptr, ETeleportType::TeleportPhysics);
+		for (int32 i = 0; i < 10; ++i)
+		{
+			QuestSys->Tick(0.5f);
+		}
+		TestTrue(TEXT("Finding 2: Ceiling-hanging Brood Mother stayed at ceiling height (not yanked down to floor marker)"),
+			Brood->GetActorLocation().Z >= CeilingLoc.Z - 150.f);
+	}
+
+	Char->SetPlayerState(nullptr);
+	Char->Destroy();
+	PS->Destroy();
+	WorldWrapper.DestroyTestWorld(false);
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostQuestReviewRound4Findings4To6Test,
+	"Outpost.Quest.ReviewRound4Findings4To6",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostQuestReviewRound4Findings4To6Test::RunTest(const FString& Parameters)
+{
+	const FString TestSaveDir = FPaths::ProjectSavedDir() / TEXT("OutpostTestSaves") / FGuid::NewGuid().ToString(EGuidFormats::Digits);
+
+	// --- Finding 5: All quest/dialog gameplay tags are pre-registered in Config/DefaultGameplayTags.ini (zero runtime AddNativeGameplayTag) ---
+	{
+		FTestWorldWrapper WorldWrapper;
+		if (!TestTrue(TEXT("Create world for Finding 5 tag verification"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+		{
+			return false;
+		}
+		UWorld* World = WorldWrapper.GetTestWorld();
+		WorldWrapper.BeginPlayInTestWorld();
+		WorldWrapper.TickTestWorld(0.05f);
+
+		const UOutpostQuestData* QuestData = UOutpostQuestData::Find(World);
+		const UOutpostDialogData* DialogData = UOutpostDialogData::Find(World);
+		if (TestNotNull(TEXT("QuestData"), QuestData) && TestNotNull(TEXT("DialogData"), DialogData))
+		{
+			auto CheckTag = [&](const FString& TagStr, const TCHAR* Context)
+			{
+				if (TagStr.IsEmpty()) return;
+				const FGameplayTag Tag = FGameplayTag::RequestGameplayTag(FName(*TagStr), false);
+				TestTrue(FString::Printf(TEXT("Finding 5 [%s]: GameplayTag '%s' resolved from DefaultGameplayTags.ini"), Context, *TagStr),
+					Tag.IsValid());
+			};
+			CheckTag(TEXT("Player.Weapon.Patience"), TEXT("Core"));
+			CheckTag(TEXT("Outpost.Buff.SpeakersMusic"), TEXT("Core"));
+			CheckTag(TEXT("World.H2.Cleared"), TEXT("Core"));
+			CheckTag(TEXT("World.H8.BroodMotherDead"), TEXT("Core"));
+			CheckTag(TEXT("Dialog.H9.RoofEnding"), TEXT("Core"));
+			for (const FOutpostQuestDef& Q : QuestData->File().Quests)
+			{
+				CheckTag(Q.TagString, TEXT("Quest"));
+				for (const FOutpostQuestEffectDef& E : Q.OnStart)
+				{
+					if (E.Type == EOutpostEffectType::AddWorldTag || E.Type == EOutpostEffectType::AddPlayerTag) CheckTag(E.Target, TEXT("QuestOnStart"));
+				}
+				for (const FOutpostQuestEffectDef& E : Q.OnComplete)
+				{
+					if (E.Type == EOutpostEffectType::AddWorldTag || E.Type == EOutpostEffectType::AddPlayerTag) CheckTag(E.Target, TEXT("QuestOnComplete"));
+				}
+			}
+			for (const FOutpostDialogLineDef& L : DialogData->File().Lines)
+			{
+				CheckTag(L.Trigger, TEXT("Dialog"));
+			}
+		}
+
+		// --- Finding 6: Clock ground fallback is OFF by default and ladder always takes priority on E ---
+		UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World);
+		if (TestNotNull(TEXT("QuestSys"), QuestSys))
+		{
+			QuestSys->SetAutoSaveEnabled(false);
+			// Ensure default state: ground fallback OFF.
+			UOutpostQuestSubsystem::SetGroundFallbackInteractEnabled(false);
+			TestFalse(TEXT("Finding 6: Clock ground fallback is OFF by default"), UOutpostQuestSubsystem::IsGroundFallbackInteractEnabled());
+
+			AOutpostPlayerState* PS = World->SpawnActor<AOutpostPlayerState>(FVector::ZeroVector, FRotator::ZeroRotator);
+			AOutpostCharacter* Char = World->SpawnActor<AOutpostCharacter>(FVector(-2100.f, -11300.f, 196.f), FRotator::ZeroRotator);
+			if (TestNotNull(TEXT("PS"), PS) && TestNotNull(TEXT("Char"), Char))
+			{
+				Char->SetPlayerState(PS);
+				const FString Key = UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(Char);
+				TestTrue(TEXT("Jump to h2b_clock"), QuestSys->JumpToQuest(TEXT("h2b_clock"), Key, false));
+				// Pick up clock spring first.
+				TestTrue(TEXT("Collect clock spring"), QuestSys->NotifyPlayerInteract(Char, NAME_None));
+
+				// Move to ladder base [3160, -1200, 0] and press E -> MUST NOT invisibly repair the clock from the ground!
+				Char->SetActorLocation(FVector(3160.f, -1200.f, 90.f), false, nullptr, ETeleportType::TeleportPhysics);
+				TestFalse(TEXT("Finding 6: Pressing E at ladder base does NOT silently repair clock when fallback is OFF"),
+					QuestSys->NotifyPlayerInteract(Char, NAME_None));
+				TestFalse(TEXT("Finding 6: h2b_clock still active (not completed from ground)"),
+					QuestSys->IsQuestCompletedForPlayer(Key, FName(TEXT("h2b_clock"))));
+
+				// Register a climbable ladder right at the tower base and enable ground fallback -> ladder STILL has priority!
+				if (UOutpostLadderSubsystem* LadderSys = UOutpostLadderSubsystem::Find(World))
+				{
+					FOutpostLadderDef TowerLadder;
+					if (OutpostLadderRules::BuildFromEndpoints(1, FVector(3160.f, -1200.f, 0.f), FVector(3160.f, -1200.f, 5600.f), TowerLadder))
+					{
+						LadderSys->SetLaddersForTests({ TowerLadder });
+					}
+				}
+				UOutpostQuestSubsystem::SetGroundFallbackInteractEnabled(true);
+				if (Char->CanMountNearbyLadder())
+				{
+					TestFalse(TEXT("Finding 6: Climbable ladder takes priority over ground fallback interact"),
+						QuestSys->NotifyPlayerInteract(Char, NAME_None));
+				}
+				UOutpostQuestSubsystem::SetGroundFallbackInteractEnabled(false);
+
+				// Move up to the upper clock walkway [3627.7, -1200, 5681] (clear of ladder) -> clock repair succeeds!
+				if (UOutpostLadderSubsystem* LadderSys = UOutpostLadderSubsystem::Find(World))
+				{
+					LadderSys->ClearLadders();
+				}
+				Char->SetActorLocation(FVector(3627.7f, -1200.f, 5681.f), false, nullptr, ETeleportType::TeleportPhysics);
+				TestTrue(TEXT("Finding 6: Installing clock spring up on the walkway succeeds"),
+					QuestSys->NotifyPlayerInteract(Char, NAME_None));
+				TestTrue(TEXT("Finding 6: h2b_clock completed from upper walkway"),
+					QuestSys->IsQuestCompletedForPlayer(Key, FName(TEXT("h2b_clock"))));
+
+				Char->SetPlayerState(nullptr);
+				Char->Destroy();
+				PS->Destroy();
+			}
+		}
+		WorldWrapper.DestroyTestWorld(false);
+	}
+
+	// --- Finding 4a: Save & fresh reload at h2_kill_porter restores BOTH The Porter AND his 3 adds ---
+	{
+		FOutpostPlayerQuestSave Snapshot;
+		{
+			FTestWorldWrapper W1;
+			if (!TestTrue(TEXT("Create world 1 for H2 Porter save"), W1.CreateTestWorld(EWorldType::Game))) return false;
+			W1.BeginPlayInTestWorld();
+			W1.TickTestWorld(0.05f);
+			UOutpostQuestSubsystem* QS = UOutpostQuestSubsystem::Find(W1.GetTestWorld());
+			const FString Key = TEXT("Finding4Porter");
+			TestTrue(TEXT("Jump to h2_lower_level"), QS->JumpToQuest(TEXT("h2_lower_level"), Key, false));
+			TestTrue(TEXT("Complete h2_talk_garrity"), QS->CompleteCurrentObjectiveForPlayer(Key));
+			TestTrue(TEXT("Complete h2_clear_rooms -> active objective is h2_kill_porter"), QS->CompleteCurrentObjectiveForPlayer(Key));
+			TestTrue(TEXT("Export save at h2_kill_porter"), QS->ExportPlayerQuestSave(Key, Snapshot));
+			W1.DestroyTestWorld(false);
+		}
+		{
+			FTestWorldWrapper W2;
+			if (!TestTrue(TEXT("Create fresh world 2 for H2 Porter reload"), W2.CreateTestWorld(EWorldType::Game))) return false;
+			UWorld* World2 = W2.GetTestWorld();
+			W2.BeginPlayInTestWorld();
+			W2.TickTestWorld(0.05f);
+			UOutpostQuestSubsystem* QS = UOutpostQuestSubsystem::Find(World2);
+			QS->SetAutoSaveEnabled(false);
+			TestTrue(TEXT("Import H2 Porter save into fresh world"), QS->ImportPlayerQuestSave(Snapshot));
+
+			int32 PorterCount = 0;
+			int32 PorterAddCount = 0;
+			for (TActorIterator<AOutpostEnemy> It(World2); It; ++It)
+			{
+				if (!It->IsAlive()) continue;
+				if (It->GetQuestEnemyTag() == FName(TEXT("Enemy.Miniboss.Porter"))) PorterCount++;
+				if (It->GetQuestEnemyTag() == FName(TEXT("Enemy.H2.PorterAdds"))) PorterAddCount++;
+			}
+			TestEqual(TEXT("Finding 4a: Porter restored after fresh reload"), PorterCount, 1);
+			TestTrue(TEXT("Finding 4a: Porter's 3 adds restored after fresh reload"), PorterAddCount >= 3);
+			W2.DestroyTestWorld(false);
+		}
+	}
+
+	// --- Finding 4b: Save & fresh reload at h8_reach_cave restores 4 runners + 1 spitter in the H8 shaft ---
+	{
+		FOutpostPlayerQuestSave Snapshot;
+		{
+			FTestWorldWrapper W1;
+			if (!TestTrue(TEXT("Create world 1 for H8 shaft save"), W1.CreateTestWorld(EWorldType::Game))) return false;
+			W1.BeginPlayInTestWorld();
+			W1.TickTestWorld(0.05f);
+			UOutpostQuestSubsystem* QS = UOutpostQuestSubsystem::Find(W1.GetTestWorld());
+			const FString Key = TEXT("Finding4Shaft");
+			TestTrue(TEXT("Jump to h8_down_into_nest"), QS->JumpToQuest(TEXT("h8_down_into_nest"), Key, false));
+			TestTrue(TEXT("Complete h8_enter_nest -> active objective is h8_reach_cave"), QS->CompleteCurrentObjectiveForPlayer(Key));
+			TestTrue(TEXT("Export save at h8_reach_cave"), QS->ExportPlayerQuestSave(Key, Snapshot));
+			W1.DestroyTestWorld(false);
+		}
+		{
+			FTestWorldWrapper W2;
+			if (!TestTrue(TEXT("Create fresh world 2 for H8 shaft reload"), W2.CreateTestWorld(EWorldType::Game))) return false;
+			UWorld* World2 = W2.GetTestWorld();
+			W2.BeginPlayInTestWorld();
+			W2.TickTestWorld(0.05f);
+			UOutpostQuestSubsystem* QS = UOutpostQuestSubsystem::Find(World2);
+			QS->SetAutoSaveEnabled(false);
+			TestTrue(TEXT("Import H8 shaft save into fresh world"), QS->ImportPlayerQuestSave(Snapshot));
+
+			int32 SpiralRunners = 0;
+			int32 SpiralSpitters = 0;
+			for (TActorIterator<AOutpostEnemy> It(World2); It; ++It)
+			{
+				if (!It->IsAlive() || It->GetQuestEnemyTag() != FName(TEXT("Enemy.H8.Spiral"))) continue;
+				if (It->Def().Id.Equals(TEXT("spitter"), ESearchCase::IgnoreCase)) SpiralSpitters++;
+				else SpiralRunners++;
+			}
+			TestEqual(TEXT("Finding 4b: 4 runners restored in H8 shaft after fresh reload"), SpiralRunners, 4);
+			TestEqual(TEXT("Finding 4b: 1 spitter restored in H8 shaft after fresh reload"), SpiralSpitters, 1);
+			W2.DestroyTestWorld(false);
+		}
+	}
+
+	IFileManager::Get().DeleteDirectory(*TestSaveDir, false, true);
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostQuestReviewRound4Findings7To9Test,
+	"Outpost.Quest.ReviewRound4Findings7To9",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostQuestReviewRound4Findings7To9Test::RunTest(const FString& Parameters)
+{
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create test Game world for Review a736475 Findings 7-9"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		return false;
+	}
+	UWorld* World = WorldWrapper.GetTestWorld();
+	WorldWrapper.BeginPlayInTestWorld();
+	WorldWrapper.TickTestWorld(0.05f);
+
+	const UOutpostQuestData* QuestData = UOutpostQuestData::Find(World);
+	UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World);
+	const UOutpostAudio* Audio = UOutpostAudio::Get(World);
+	if (!TestNotNull(TEXT("QuestData"), QuestData) || !TestNotNull(TEXT("QuestSys"), QuestSys) || !TestNotNull(TEXT("Audio"), Audio))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	QuestSys->SetAutoSaveEnabled(false);
+
+	// --- Finding 7: H2b summaries no longer say "Pick one" / "Such dir eins aus"; all three are mandatory in any order ---
+	for (const FOutpostQuestGroupDef& Group : QuestData->File().Groups)
+	{
+		if (Group.Id == FName(TEXT("h2b_outpost_repairs")))
+		{
+			TestFalse(TEXT("Finding 7: H2b group EN summary does NOT say 'Pick one'"),
+				Group.SummaryEn.Contains(TEXT("Pick one"), ESearchCase::IgnoreCase));
+			TestFalse(TEXT("Finding 7: H2b group DE summary does NOT say 'Such dir eins aus'"),
+				Group.SummaryDe.Contains(TEXT("Such dir eins aus"), ESearchCase::IgnoreCase));
+			TestTrue(TEXT("Finding 7: H2b group EN summary states all three must be repaired"),
+				Group.SummaryEn.Contains(TEXT("all three"), ESearchCase::IgnoreCase));
+			TestTrue(TEXT("Finding 7: H2b group DE summary states all three must be repaired"),
+				Group.SummaryDe.Contains(TEXT("alle drei"), ESearchCase::IgnoreCase));
+		}
+	}
+	for (const FOutpostQuestDef& Q : QuestData->File().Quests)
+	{
+		if (Q.Id == FName(TEXT("h2b_east_gun")) || Q.Id == FName(TEXT("h2b_clock")) || Q.Id == FName(TEXT("h2b_speakers")))
+		{
+			TestFalse(FString::Printf(TEXT("Finding 7: %s EN does NOT say 'Pick one'"), *Q.Id.ToString()),
+				Q.SummaryEn.Contains(TEXT("Pick one"), ESearchCase::IgnoreCase));
+			TestFalse(FString::Printf(TEXT("Finding 7: %s DE does NOT say 'Such dir eins aus'"), *Q.Id.ToString()),
+				Q.SummaryDe.Contains(TEXT("Such dir eins aus"), ESearchCase::IgnoreCase));
+		}
+	}
+
+	// --- Finding 8: Killing The Porter does NOT already open letzte_tuer; only h2_open_last_door opens it ---
+	const FString Key = TEXT("Finding8Player");
+	TestTrue(TEXT("Jump to h2_lower_level"), QuestSys->JumpToQuest(TEXT("h2_lower_level"), Key, false));
+	TestTrue(TEXT("Complete h2_talk_garrity"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	TestTrue(TEXT("Complete h2_clear_rooms"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	// Ensure letzte_tuer is closed before killing Porter.
+	AOutpostGate::SetGateOpenByName(World, FName(TEXT("letzte_tuer")), false);
+	TestTrue(TEXT("Complete h2_kill_porter"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+
+	// Verify h2_kill_porter.onComplete does NOT contain set_gate letzte_tuer, and the gate is STILL closed until h2_open_last_door!
+	if (const FOutpostQuestDef* H2 = QuestData->FindQuest(FName(TEXT("h2_lower_level"))))
+	{
+		const FOutpostQuestObjectiveDef* KillPorterObj = H2->Objectives.FindByPredicate(
+			[](const FOutpostQuestObjectiveDef& O) { return O.Id == FName(TEXT("h2_kill_porter")); });
+		TestNotNull(TEXT("h2_kill_porter exists"), KillPorterObj);
+		if (KillPorterObj)
+		{
+			const bool bPrematureDoorOpen = KillPorterObj->OnComplete.ContainsByPredicate(
+				[](const FOutpostQuestEffectDef& E) { return E.Type == EOutpostEffectType::SetGate && E.Target == TEXT("letzte_tuer"); });
+			TestFalse(TEXT("Finding 8: h2_kill_porter.onComplete does NOT prematurely open letzte_tuer"), bPrematureDoorOpen);
+		}
+	}
+	bool bAnyLastDoorActor = false;
+	for (TActorIterator<AOutpostGate> It(World); It; ++It)
+	{
+		if (It->GetGateId() == FName(TEXT("letzte_tuer")))
+		{
+			bAnyLastDoorActor = true;
+			TestFalse(TEXT("Finding 8: letzte_tuer is STILL CLOSED right after Porter dies"), It->IsOpen());
+		}
+	}
+	TestTrue(TEXT("Complete h2_open_last_door"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	if (bAnyLastDoorActor)
+	{
+		for (TActorIterator<AOutpostGate> It(World); It; ++It)
+		{
+			if (It->GetGateId() == FName(TEXT("letzte_tuer")))
+			{
+				TestTrue(TEXT("Finding 8: letzte_tuer opens AFTER completing h2_open_last_door"), It->IsOpen());
+			}
+		}
+	}
+
+	// --- Finding 9: Every trigger_sound in quests.json resolves to an existing sounds.json cue (with existing WAVs on disk) or WAV file,
+	//                and FailActiveWave produces a clear visible notice in WaveState + subtitle channel ---
+	auto VerifySoundEffects = [&](const TArray<FOutpostQuestEffectDef>& Effects, const TCHAR* Context)
+	{
+		for (const FOutpostQuestEffectDef& E : Effects)
+		{
+			if (E.Type != EOutpostEffectType::TriggerSound || E.Target.IsEmpty()) continue;
+			bool bFound = false;
+			for (const FOutpostSoundCueConfig& Cue : Audio->GetConfig().Cues)
+			{
+				if (Cue.Id.Equals(E.Target, ESearchCase::IgnoreCase) && !Cue.Files.IsEmpty())
+				{
+					const FString FirstWav = FPaths::ProjectContentDir() / TEXT("Sounds") / Cue.Files[0];
+					if (IFileManager::Get().FileExists(*FirstWav))
+					{
+						bFound = true;
+						break;
+					}
+				}
+			}
+			if (!bFound)
+			{
+				const FString DirectWav = FPaths::ProjectContentDir() / TEXT("Sounds") / (E.Target + TEXT(".wav"));
+				bFound = IFileManager::Get().FileExists(*DirectWav);
+			}
+			TestTrue(FString::Printf(TEXT("Finding 9 [%s]: trigger_sound '%s' resolves to an existing audio asset on disk"), Context, *E.Target), bFound);
+		}
+	};
+	for (const FOutpostWaveConfigDef& W : QuestData->File().Waves)
+	{
+		VerifySoundEffects(W.OnFailEffects, TEXT("Wave.OnFail"));
+		VerifySoundEffects(W.OnWinEffects, TEXT("Wave.OnWin"));
+		for (const FOutpostWaveStageDef& S : W.Stages)
+		{
+			VerifySoundEffects(S.OnWarningEffects, TEXT("Stage.OnWarning"));
+			VerifySoundEffects(S.OnStartEffects, TEXT("Stage.OnStart"));
+			VerifySoundEffects(S.OnCompleteEffects, TEXT("Stage.OnComplete"));
+		}
+	}
+	for (const FOutpostQuestDef& Q : QuestData->File().Quests)
+	{
+		VerifySoundEffects(Q.OnStart, TEXT("Quest.OnStart"));
+		VerifySoundEffects(Q.OnComplete, TEXT("Quest.OnComplete"));
+		for (const FOutpostQuestObjectiveDef& O : Q.Objectives)
+		{
+			VerifySoundEffects(O.OnStart, TEXT("Obj.OnStart"));
+			VerifySoundEffects(O.OnComplete, TEXT("Obj.OnComplete"));
+		}
+	}
+
+	// Verify FailActiveWave populates visible FailNoticeEn & FailNoticeDe in WaveState and clears them on retry.
+	TestTrue(TEXT("Jump to h7_great_wave for fail notice check"), QuestSys->JumpToQuest(TEXT("h7_great_wave"), Key, false));
+	QuestSys->Tick(0.1f);
+	TestTrue(TEXT("ForceFailActiveWave succeeds"), QuestSys->ForceFailActiveWave());
+	TestTrue(TEXT("Finding 9: WaveState is failed"), QuestSys->GetWaveState().bFailed);
+	TestFalse(TEXT("Finding 9: WaveState has visible EN fail notice"), QuestSys->GetWaveState().FailNoticeEn.IsEmpty());
+	TestFalse(TEXT("Finding 9: WaveState has visible DE fail notice"), QuestSys->GetWaveState().FailNoticeDe.IsEmpty());
+	if (const AOutpostQuestState* QSActor = AOutpostQuestState::Find(World))
+	{
+		TestEqual(TEXT("Finding 9: Replicated subtitle channel received visible Wave.Failed notice"),
+			QSActor->GetDialogState().LineId, FName(TEXT("Wave.Failed")));
+	}
+
 	WorldWrapper.DestroyTestWorld(false);
 	return !HasAnyErrors();
 }

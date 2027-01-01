@@ -3,6 +3,7 @@
 #include "Components/InputComponent.h"
 #include "Engine/World.h"
 #include "InputCoreTypes.h"
+#include "OutpostBoss.h"
 #include "OutpostCharacter.h"
 #include "OutpostDialog.h"
 #include "OutpostInputRouter.h"
@@ -89,6 +90,17 @@ void UOutpostQuestControllerComponent::BindDirectInputFallback(UInputComponent* 
 
 void UOutpostQuestControllerComponent::RequestInteract()
 {
+	// Review a736475 Finding 6: climbable ladders always take priority over quest interaction on the shared 'Use' (E) key.
+	if (const APlayerController* PC = Cast<APlayerController>(GetOwner()))
+	{
+		if (const AOutpostCharacter* Pawn = Cast<AOutpostCharacter>(PC->GetPawn()))
+		{
+			if (Pawn->IsClimbing() || Pawn->CanMountNearbyLadder())
+			{
+				return;
+			}
+		}
+	}
 	if (GetOwnerRole() == ROLE_Authority)
 	{
 		ExecuteInteractOnServer();
@@ -318,13 +330,23 @@ bool UOutpostQuestControllerComponent::ExecuteInteractOnServer()
 	{
 		return false;
 	}
+	// Review a736475 Finding 6: ladder mount/climb always has priority over world interact prompts on E.
+	if (Pawn->IsClimbing() || Pawn->CanMountNearbyLadder())
+	{
+		return false;
+	}
 	UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this);
 	if (!QuestSys)
 	{
 		return false;
 	}
 	// Server validates actual pawn position against the active objective radius; clients cannot spoof coordinates.
-	return QuestSys->NotifyPlayerInteract(Pawn, NAME_None);
+	if (QuestSys->NotifyPlayerInteract(Pawn, NAME_None))
+	{
+		return true;
+	}
+	// Fallback on shared Use (E) key: interact with a nearby boss arena ammo supply crate on the server.
+	return UOutpostBossComponent::TryUseNearbyAmmoCrateOnServer(GetWorld(), Pawn);
 }
 
 AOutpostPlayerController::AOutpostPlayerController()

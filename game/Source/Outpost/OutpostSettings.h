@@ -181,6 +181,10 @@ struct FOutpostSettingsData
 	/** 75..150 % (writes outpost.HudScale). */
 	UPROPERTY() int32 InterfaceSizePercent = 100;
 	UPROPERTY() bool bStreamMode = false;
+	/** Shows brief one-time contextual control hints for new players (toggleable in Interface settings). */
+	UPROPERTY() bool bShowControlHints = true;
+	/** Persisted IDs of one-time control hints already shown to this player. */
+	UPROPERTY() TArray<FString> SeenControlHintIds;
 
 	// Comfort
 	UPROPERTY() int32 CameraShake = 60;
@@ -353,6 +357,15 @@ public:
 
 	/** True when either Fewer Flashes / Reduced Motion is enabled in Comfort settings. */
 	bool IsReducedMotionEnabled() const { return Data.bFewerFlashes; }
+
+	/** True when one-time control hints are enabled in Interface settings. */
+	bool AreControlHintsEnabled() const { return Data.bShowControlHints; }
+
+	/** Returns true if a one-time onboarding control hint ID has already been shown to this player. */
+	bool HasSeenControlHint(const FString& HintId) const;
+
+	/** Persists a one-time control hint ID so it is never shown again across restarts. */
+	void MarkControlHintSeen(const FString& HintId);
 
 	/** Quick-toggles camera shake (F4) between 0 and the previous non-zero value, applying and saving immediately. */
 	void ToggleCameraShakeEnabled();

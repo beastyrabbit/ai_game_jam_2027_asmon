@@ -1,3 +1,77 @@
+# Hirte `SK_Shepherd02` (`origin/jam/gegner-3d` `beb2aa1`)
+
+**Status:** **Geschrieben, nicht kompiliert** (kein Bau-PC in diesem Thread; Bau und Test laufen über den Thread „Bau und Test“). `OutpostQuest.*` und `OutpostCharacter.*` unberührt.
+
+- **Modell, 41 Knochen, 9 Clips & 3 LODs (`enemies.json`, `OutpostData.h`, `OutpostEnemyAnim.*`):**
+  - `shepherd.model` auf `SK_Shepherd02` (`/Game/Enemies/Shepherd/SK_Shepherd02.SK_Shepherd02`, `meshScale: 1.35`, `meshOffsetZ: -81.0`, `materialPath: ""` für `M_Fen_*`) und alle **9 Clips** (`Idle`, `Walk`, `Run`, `Cover`, `Attack` Cue Bild 32, `Hit`, `Death`, `Revive` 84 Bilder = `2,800 s`, `Cancel` 22 Bilder = `0,733 s`) umgestellt.
+  - **Lauftempo-Anpassung:** Skaliertes Schritt-Tempo `Walk = 55,69 cm/s` (`41,25 × 1,35`), `Run = 135,0 cm/s` (`100 × 1,35`). Bei Spielgeschwindigkeit `410 cm/s` skaliert `ComputeLocomotionBlend` automatisch auf `3,04x` (kein Gleiten).
+  - **Wiederbelebungs-Clips & Stabstrahl:** `UOutpostEnemyAnimInstance` spielt automatisch `Revive` während `IsChannelingRevive()` und `Cancel` beim Abbruch/Kapselbruch. `UpdateShepherdBeamVisual` setzt den Strahl direkt an den Knochen `gear` mit dem exakten Stabspitzen-Offset `[6,7, 5,4, 63,4]` (`stand.md`: `(75,7, 53,4, 133,4) - (69, 48, 70)`).
+- **Kapsel-Trefferzone (auch Fernform / LOD2 & Server) + optionaler Lichtpunkt (`OutpostEnemy.*`):**
+  - `Part 9` (`AccessoryPart`, Schwachstelle, `45 HP`) hängt am Knochen `capsule` (in allen 3 LODs vorhanden); `RefreshBoneTransforms()` beim Laden stellt sicher, dass Knochen-Sockets auch auf dem Dedicated Server und in der Fernform (`LOD2` @ 50 m) exakt am Modell sitzen. Zusätzlich speichert `capsuleLocalPos: [-6, 38, 144]` die Ruheposition aus `Shepherd02.json` als Rückfall.
+  - Optionales `UPointLightComponent` (`CapsulePointLight`) liest `hasCapsuleLight`, `capsuleLightBone`, `capsuleLightOffset`, `capsuleLightColor`, `capsuleLightIntensity`, `capsuleLightRadiusCm` aus JSON (bereit für den angekündigten Lichtpunkt in `Shepherd02.json`), schaltet sich bei Kapselbruch oder Tod sofort aus und bei Wiederverwendung wieder ein. Bei Kapselbruch wird der Knochen `capsule` ausgeblendet und der goldene Strahl sofort abgeschaltet.
+  - Fehlt das `.uasset`, protokolliert `ConfigureRealModelOrFallback` einmalig eine Warnung und behält den Platzhalter-Ersatz.
+- **Test ergänzt:** `Outpost.Model.FallbackWhenAssetsMissing` in `OutpostEnemyModelTests.cpp` prüft alle 9 Clips, `410 cm/s -> 3,04x` Abspieltempo, exakte Kapsel-Position `[-6, 38, 144]`, Kapselbruch (`NoCollision`, Licht aus, Wiederbelebung gestoppt) sowie den A2-Schutz am noch platzhalterbasierten `shooter`.
+
+---
+
+# Brutmutter `SK_Mater` (`origin/jam/modelle` `d4efeef`) & benutzbare Boss-Munitionskisten (`a736475`)
+
+**Status:** **Geschrieben, nicht kompiliert** (kein Bau-PC in diesem Thread; Bau und Test laufen über den Thread „Bau und Test“). `OutpostQuest.*` und `OutpostCharacter.*` blieben vollständig unberührt.
+
+### 1. Brutmutter-Modell `SK_Mater` + 73 Weltmatrizen + 19 Clips (`086d2cd`, `974df17`, `8caf574`)
+- **Weltbewegung & Haltung (`OutpostBoss.h/.cpp`, `bosses.json`):**
+  - `placement.ue_world_matrix`, `landedWorldMatrix` (`-2905, 1800, -2600`, Blick `-X`) und alle **73 `drop.ue_world_matrices` (30 Hz)** aus `art-source/export/mater/Mater.json` (plus die exakten drei `cover.json`-Deckungsstellen `[-950, 1800]`, `[-2825, 717,468]`, `[-2825, 2882,532]`) in `game/Content/Data/bosses.json` übernommen.
+  - `OutpostBossRules::TransposeColumnMatrixToUnreal` transponiert jede Spaltenvektor-4×4-Matrix exakt einmal in Unreals Zeilenvektor-`FMatrix`; `EvaluateCeilingDropTransform` interpoliert (Lerp + Slerp) über alle 73 Stellungen bei 30 Hz. `bUseWorldMatrixPlacement = true` hält `RealMesh` auf relativer Identität (`0,0,0`), sodass die Weltmatrix **genau einmal** angewendet wird.
+  - Server-Zustände `EOutpostBroodPose` (`Hanging`, `Dropping`, `Grounded`) + repliziertes `ActiveClipId`/`ClipRevision`: Hängen über `placement.ue_world_matrix` (`Hang`), Angriffe (`Slash`, `Arc`, `Roots`, `BroodPulse`, `Scream` sowie Bodenclips `Stomp`, `Spit`, `Draw`, `Guard`, `Flood`, `LastCall`, `Pinned`), Sturz (`Drop`: `0..0,400 s` Rucken -> einmaliges `h8_brood_release` -> `1,933 s` Aufprall + Quest/Lift -> `2,400 s` Abfedern -> `Death` oder `Grounded Idle`).
+  - **Neustart (`ResetBossEncounter`)** setzt Haltung (`Hanging` an `placement.ue_world_matrix`, `MOVE_Flying`, `GravityScale = 0`), Clip (`Hang`) und Ring (`h8_brood_release` intakt) vollständig zurück.
+  - **Kein Herunterziehen an den Boden (`OutpostEnemy.cpp`):** `IsBroodHangingOrDropping()` schützt hängende und stürzende Brutmutter in `Activate()` (kein NavMesh-Bodensnap), `ApplyBossEncounterReset()` und `OnRep_State()` (kein `MOVE_Falling`-Rückfall beim Client-Respawn).
+- **Modell, 19 Clips & Lauftempo (`OutpostData.h`, `OutpostEnemyAnim.h/.cpp`, `OutpostEnemy.cpp`, `enemies.json`):**
+  - `enemies.json` (`broodmother.model`) auf `SK_Mater` (`/Game/Enemies/BroodMother/SK_Mater.SK_Mater`), alle **19 `AS_Mater_*`-Clips** (`/Game/Enemies/BroodMother/Animations/AS_Mater_<Name>.AS_Mater_<Name>`) mit exakten Frame-/Cue-Marken und **11 Knochen-Trefferzonen** (`chest`, `skull`, `sickle_L/R`, `brood`, `thigh_1_L/R`, `nurse_L/R`, `offering`) umgestellt. `brood` bleibt in `enemies.json` nicht-ausblendend (`breakable: false`), damit Kindknochen (Beine 2–4) beim Brechen des Eileibs (`bosses.json`) sichtbar bleiben.
+  - `Pursue` (`74 cm/s`) und `Charge` (`92 cm/s`): `ComputeLocomotionBlend` zieht das Abspieltempo bei schnellerem Boss-Lauf linear mit (bis `4,5x`, keine künstliche `1,65x`-Deckelung).
+  - **Fehlendes Modell:** `ConfigureRealModelOrFallback` protokolliert einmalig eine Warnung (`UE_LOG(LogTemp, Warning, ...)`) und behält den vollständigen Platzhalter-Ersatz.
+- **Hinweis für Bau (`import_manifest.json`):** Erwartete Unreal-Pfade für `art-source/export/mater/` sind `/Game/Enemies/BroodMother/SK_Mater` und `/Game/Enemies/BroodMother/Animations/AS_Mater_*` (über `enemies.json` jederzeit ohne C++ anpassbar).
+
+### 2. Benutzbare Munitionskisten in beiden Boss-Arenen (Gegenprüfung `a736475`)
+- **Replizierter Actor `AOutpostBossAmmoCrate` (`OutpostBoss.h/.cpp`, `bosses.json`):**
+  - Ersetzt die reine Deko in beiden Arenen: **Halle des Porters** (`porter_ammo_east` am Osteingang `[-3350, 320, 0]`, `porter_ammo_north` am Nord-Aufzug `[-4280, 1420, 0]`, `porter_ammo_south`) und **Höhle der Brutmutter** (`cave_ammo_west` direkt am Westeingang `[-3820, 1800, -2600]` westlich vor dem Boss/Aufprallbereich, `cave_ammo_south`, `cave_ammo_north`) — alle direkt vom Eingang erreichbar, ohne durch den Boss zu laufen.
+  - **Server-autoritativ je Spieler:** `TryUseOnServer` / `UOutpostBossComponent::TryUseNearbyAmmoCrateOnServer` füllt die Reserve aller getragenen Waffen mit endlicher Reserve sofort auf, führt je Spieler eine eigene Abklingzeit (`45 s`, über `bosses.json` einstellbar) und setzt alle Abklingzeiten bei `ResetBossEncounter()` sofort zurück. Zusätzlich füllt der Server beim direkten Herantreten (`<= 145 cm`) mit leerer/angebrochener Reserve automatisch nach.
+  - **Anschluss für Programmierung (ohne `OutpostCharacter.*` anzufassen):**
+    1. Per C++20-`requires`-Brücke ruft `OutpostBoss.cpp` automatisch `AOutpostCharacter::RefillCarriedWeaponReservesOnServer()` (und sendet dort `ClientAmmo` für Slot 0/1), sobald Programmierung diese 5-Zeilen-Methode auf `jam/spiel` ergänzt; bis dahin wird `UOutpostInventoryComponent::SetItemAmmo` direkt aktualisiert und `AOutpostBossAmmoCrate::OnAmmoCrateUsedOnServer()` gefeuert.
+    2. Für die `E`-Taste (`Use`): in `AOutpostCharacter` (Server-RPC bei `Use`) `UOutpostBossComponent::TryUseNearbyAmmoCrateOnServer(GetWorld(), this)` aufrufen.
+- **Tests:** `Outpost.Boss.BroodReleaseEventResetReloadAndLateJoin`, `Outpost.Boss.BroodMotherScalingCeilingFallAndReset`, `Outpost.Model.FallbackWhenAssetsMissing` (19 Clips, 74/92 cm/s Tempo-Skalierung, Fallback) und neu `Outpost.Boss.AmmoCratesRefillPerPlayerCooldownResetAndEntranceReach`.
+
+---
+
+# Vorbereitung neues Porter-Modell (`porter02-full`, `origin/jam/modelle` `f67c998`)
+
+**Status:** **Geschrieben, nicht kompiliert.**
+- `game/Content/Data/enemies.json` (`porter.model`) auf `SK_Porter_02`, alle 13 Clips `AS_Porter_02_*`, alle 8 Bruchstücke `SM_Porter_02_*` und die neuen Manifest-Geschwindigkeiten aus `Porter_02.json` umgestellt (`walkRefSpeedCmS: 68.57`, `runRefSpeedCmS: 314.62`, `chargeRefSpeedCmS: 420.0`).
+- `materialPath` auf `""` gesetzt, damit die 10 eigenen `T_P2_*`-Materialslots des importierten `SK_Porter_02` nicht mit `M_Beetle` überschrieben werden. Solange die `.uasset`-Dateien noch nicht importiert sind, greift der Platzhalter-Rückfall automatisch.
+- Geprüft in `Outpost.Model.FallbackWhenAssetsMissing` (`OutpostEnemyModelTests.cpp`).
+
+---
+
+# Brutmutter-Sturz: Weltereignis `h8_brood_release` (4 Höhlenring-Stücke)
+
+**Status:** **Geschrieben, nicht kompiliert** (kein Bau-PC in diesem Thread; Bau und Test laufen über den Thread „Bau und Test“). `OutpostQuest.*` und `OutpostCharacter.*` blieben wie vorgegeben vollständig unberührt.
+
+- **Zeitgekoppelter Sturz an `AS_Mater_Drop` (`bosses.json` `ceilingDrop`, Ersatzwerte falls JSON fehlt):**
+  - Rucken `0..0,400 s` (Bild 0..12 @ 30 FPS, bereits besiegt & unverwundbar), **Loslassen & einmaliges `h8_brood_release` bei `0,400 s`**, zeitgekoppelter Sturz bis zum exakten **Aufprall bei `1,933 s`** (Bild 58 — Bild, Aufprall, Ton, Erschütterung und Quest-/Aufzug-Abschluss fallen zusammen!), Clip-Ende `2,400 s` (Bild 72).
+  - Über den neuen immer-relevanten replizierten Welt-Actor `AOutpostBroodReleaseState`:
+    - K1-kompatible Weiterleitung ohne Änderung an `OutpostQuest.*` per C++20-`requires`-Brücke (`QuestSys->TriggerCoreWorldEvent(TEXT("h8_brood_release"), bInstant)` greift automatisch nach dem Merge von `032a489`, bis dahin `DispatchNamedWorldEvent`).
+    - Öffentlicher Multicast-Delegate `AOutpostBroodReleaseState::OnBroodReleaseEvent()` (für `AOutpostScene` / K1). Fehlt der Szenen-Handler oder das Modell, wird eine Warnung (`UE_LOG(LogTemp, Warning, ...)`) protokolliert und der Sturz läuft reibungslos mit den 4 kollisionsfreien Platzhalter-Ringstücken weiter.
+- **Neustart, Laden nach Sieg & Spätbeitritt:**
+  - `ResetBossEncounter()` nimmt `h8_brood_release` über `ResetReleaseOnServer()` zurück (Ring wieder intakt).
+  - `SyncFromQuestProgressOnServer()` erkennt einen geladenen Spielstand mit abgeschlossenem H8 (`HasPlayerDefeatedBroodmother` / `h8_down_into_nest`) und setzt sofort den Endzustand (`bInstant = true`, keine Animation).
+  - Tritt ein zweiter Spieler nach dem Sieg bei, erzwingt `OnRep_ReleaseState()` beim Erstempfang (`!bHasAppliedInitialRep`) automatisch `bInstant = true` (sofort Endzustand).
+- **Keine Kollision, kein Schaden, sanftes Herausschieben aus dem vollen Aufprallbereich:**
+  - Alle 4 Ringstücke (~10 m Höhe) und wegbrechenden Trümmer haben strikt `ECollisionEnabled::NoCollision` und 0 Schaden.
+  - `IsInsideBroodImpactFootprint` + `ComputeBroodLandingSafePushout` nutzt die exakte Aufprall-Ausdehnung aus Daten (`X -3694,6..-1332,0`, `Y 1149,3..2452,4 cm`, mit Sicheln); Spieler darin werden ab dem Rucken (`t = 0`) sanft nach außen geschoben, sodass bis **`1,900 s`** (vor dem Aufprall bei `1,933 s`) alle frei sind — mit 0 Schaden, ohne Einklemmen und mit Tangenten-Ausweichen um Felsen.
+  - **Sichere Deckungsstellen hinter den drei Felsen (`12,5 m`, `cover.json`-Anschluss):** `FOutpostBossLandmarkDef` trägt nun `safeSpot` + `safeSpotRadiusCm` (Default `1250 cm`), ausgelesen über `OutpostBossRules::GetCoverRockSafeSpot`. Alle drei Stellen (`[-950, 1800]`, `[-2825, 717,47]`, `[-2825, 2882,53]`) liegen >= 3,36 m außerhalb der Aufprallfläche und frei für einen `84 × 84 × 205 cm`-Spieler (OBB-Prüfung `IsPointInsideLandmark2D`). Wer dort steht, wird **nicht verschoben** (`0 cm`); alle drei Stellen stehen gleichzeitig als sichere Ziele beim Herausschieben und für die grünen Schrei-Deckungsmarken bereit. Sobald `cover.json` auf `jam/modelle` liegt, werden nur noch die 3 Koordinaten in `bosses.json` übernommen.
+- **Neuer Test in `OutpostBossTests.cpp`:** `Outpost.Boss.BroodReleaseEventResetReloadAndLateJoin` (Live-Sieg gekoppelt an `0,400 s` / `1,900 s` / `1,933 s`, 12,5 m-Deckungsstellen >= 3,36 m frei & 0 cm Verschiebung für geschützten Spieler, 0-Schaden-Herausschieben & `NoCollision`; Boss-Neustart; Laden nach Sieg; Late-Join eines 2. Spielers).
+
+---
+
 # Gegenprüfung von `27d95ce` — A (Blocker), B (Kampfdauer), C (Verhalten)
 
 **Status:** **Geschrieben, nicht kompiliert** (kein Bau-PC in diesem Thread; Bau und Test laufen über den Thread „Bau und Test“).  

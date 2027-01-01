@@ -4,6 +4,8 @@
 #include "Dom/JsonValue.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
+#include "GameFramework/GameModeBase.h"
+#include "GameFramework/PlayerController.h"
 #include "HAL/FileManager.h"
 #include "ImageUtils.h"
 #include "Internationalization/Culture.h"
@@ -14,7 +16,12 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Guid.h"
 #include "Misc/Paths.h"
+#include "OutpostDeathUi.h"
+#include "OutpostHud.h"
 #include "OutpostMenu.h"
+#include "OutpostQuest.h"
+#include "OutpostSave.h"
+#include "OutpostSession.h"
 #include "OutpostSettings.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -227,6 +234,7 @@ bool FOutpostMenuLayoutResolutionsTest::RunTest(const FString&)
 	OutpostMenuRules::LoadConfigFromFile(FPaths::ProjectContentDir() / TEXT("Data/menu.json"), Config);
 
 	const FVector2f Resolutions[] = {
+		FVector2f(1280.f, 720.f),  // 720p 16:9 minimum legible target
 		FVector2f(1920.f, 1080.f), // 1080p 16:9
 		FVector2f(2560.f, 1440.f), // 1440p 16:9
 		FVector2f(3840.f, 2160.f), // 4K 16:9
@@ -627,6 +635,251 @@ bool FOutpostUiFocusStackTest::RunTest(const FString&)
 	Stack.Remove(EOutpostUiLayer::Inventory);
 	TestEqual(TEXT("None restored when all windows closed"), Stack.Top(), EOutpostUiLayer::None);
 
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostAllTextFilesAuditTest,
+	"Outpost.JamRules.AllTextFilesCleanLocalizationAndNoDemo",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::ServerContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostAllTextFilesAuditTest::RunTest(const FString&)
+{
+	const FString DataDir = FPaths::ProjectContentDir() / TEXT("Data");
+	TArray<FString> FoundFiles;
+	IFileManager::Get().FindFilesRecursive(FoundFiles, *DataDir, TEXT("*.json"), true, false, false);
+	IFileManager::Get().FindFilesRecursive(FoundFiles, *DataDir, TEXT("*.txt"), true, false, false);
+	TestTrue(TEXT("Found Data/*.json and Data/*.txt files to audit"), FoundFiles.Num() >= 10);
+
+	auto HasWholeWordCI = [](const FString& Text, const TCHAR* Word) -> bool
+	{
+		const int32 WordLen = FCString::Strlen(Word);
+		int32 Pos = Text.Find(Word, ESearchCase::IgnoreCase, ESearchDir::FromStart, 0);
+		while (Pos != INDEX_NONE)
+		{
+			const bool bLeftOk = (Pos == 0) || !FChar::IsAlnum(Text[Pos - 1]);
+			const int32 End = Pos + WordLen;
+			const bool bRightOk = (End >= Text.Len()) || !FChar::IsAlnum(Text[End]);
+			if (bLeftOk && bRightOk) { return true; }
+			Pos = Text.Find(Word, ESearchCase::IgnoreCase, ESearchDir::FromStart, Pos + 1);
+		}
+		return false;
+	};
+
+	auto ContainsGermanUmlaut = [](const FString& Text) -> bool
+	{
+		for (TCHAR Ch : Text)
+		{
+			if (Ch == TEXT('ä') || Ch == TEXT('ö') || Ch == TEXT('ü') || Ch == TEXT('ß')
+				|| Ch == TEXT('Ä') || Ch == TEXT('Ö') || Ch == TEXT('Ü'))
+			{
+				return true;
+			}
+		}
+		return false;
+	};
+
+	const TArray<FString> ForbiddenPlaceholders = {
+		TEXT("TODO"), TEXT("TBD"), TEXT("FIXME"), TEXT("PLACEHOLDER"), TEXT("LOREM"), TEXT("IPSUM"), TEXT("XXX")
+	};
+
+	for (const FString& FullPath : FoundFiles)
+	{
+		const FString NameOnly = FPaths::GetCleanFilename(FullPath);
+		TestFalse(FString::Printf(TEXT("Filename contains no forbidden word 'demo': %s"), *NameOnly),
+			HasWholeWordCI(NameOnly, TEXT("demo")));
+
+		FString Raw;
+		if (!TestTrue(FString::Printf(TEXT("Readable text file: %s"), *NameOnly), FFileHelper::LoadFileToString(Raw, *FullPath)))
+		{
+			continue;
+		}
+		TestFalse(FString::Printf(TEXT("No forbidden word 'demo' in %s"), *NameOnly), HasWholeWordCI(Raw, TEXT("demo")));
+		TestFalse(FString::Printf(TEXT("No [Team name] placeholder in %s"), *NameOnly), Raw.Contains(TEXT("[Team name]"), ESearchCase::IgnoreCase));
+		for (const FString& Ph : ForbiddenPlaceholders)
+		{
+			TestFalse(FString::Printf(TEXT("No placeholder '%s' in %s"), *Ph, *NameOnly), HasWholeWordCI(Raw, *Ph));
+		}
+
+		if (!FullPath.EndsWith(TEXT(".json"), ESearchCase::IgnoreCase))
+		{
+			continue;
+		}
+
+		TSharedPtr<FJsonObject> RootObj;
+		const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(Raw);
+		if (!TestTrue(FString::Printf(TEXT("Valid JSON syntax: %s"), *NameOnly), FJsonSerializer::Deserialize(Reader, RootObj) && RootObj.IsValid()))
+		{
+			continue;
+		}
+
+		// Audit every localization array: non-empty EN & DE, no German umlauts in EN, no untranslated English sentences in DE.
+		const TArray<TSharedPtr<FJsonValue>>* LocArr = nullptr;
+		if (RootObj->TryGetArrayField(TEXT("localization"), LocArr) && LocArr)
+		{
+			for (const TSharedPtr<FJsonValue>& EntryVal : *LocArr)
+			{
+				const TSharedPtr<FJsonObject>* Obj = nullptr;
+				if (!EntryVal.IsValid() || !EntryVal->TryGetObject(Obj) || !Obj || !(*Obj).IsValid()) { continue; }
+				FString Key, En, De;
+				(*Obj)->TryGetStringField(TEXT("key"), Key);
+				(*Obj)->TryGetStringField(TEXT("en"), En);
+				(*Obj)->TryGetStringField(TEXT("de"), De);
+				TestFalse(FString::Printf(TEXT("%s loc entry '%s' has non-empty EN"), *NameOnly, *Key), En.TrimStartAndEnd().IsEmpty());
+				TestFalse(FString::Printf(TEXT("%s loc entry '%s' has non-empty DE"), *NameOnly, *Key), De.TrimStartAndEnd().IsEmpty());
+				TestFalse(FString::Printf(TEXT("%s loc EN '%s' contains no German umlaut: %s"), *NameOnly, *Key, *En), ContainsGermanUmlaut(En));
+				// Reject obvious untranslated English multi-word sentences in DE (excluding intentional proper nouns/loanwords).
+				const bool bSuspiciousEnInDe = HasWholeWordCI(De, TEXT("press"))
+					|| HasWholeWordCI(De, TEXT("click"))
+					|| HasWholeWordCI(De, TEXT("continue"))
+					|| HasWholeWordCI(De, TEXT("settings"))
+					|| HasWholeWordCI(De, TEXT("credits"))
+					|| HasWholeWordCI(De, TEXT("weapon"))
+					|| HasWholeWordCI(De, TEXT("health"))
+					|| HasWholeWordCI(De, TEXT("damage"));
+				TestFalse(FString::Printf(TEXT("%s loc DE '%s' has no untranslated English UI words: %s"), *NameOnly, *Key, *De), bSuspiciousEnInDe);
+			}
+		}
+
+		// Audit dialog.json: every line has both EN & DE.
+		const TArray<TSharedPtr<FJsonValue>>* LinesArr = nullptr;
+		if (NameOnly.Equals(TEXT("dialog.json"), ESearchCase::IgnoreCase) && RootObj->TryGetArrayField(TEXT("lines"), LinesArr) && LinesArr)
+		{
+			for (const TSharedPtr<FJsonValue>& Val : *LinesArr)
+			{
+				const TSharedPtr<FJsonObject>* Obj = nullptr;
+				if (!Val.IsValid() || !Val->TryGetObject(Obj) || !Obj || !(*Obj).IsValid()) { continue; }
+				FString Id, En, De;
+				(*Obj)->TryGetStringField(TEXT("id"), Id);
+				(*Obj)->TryGetStringField(TEXT("textEn"), En);
+				(*Obj)->TryGetStringField(TEXT("textDe"), De);
+				TestFalse(FString::Printf(TEXT("dialog.json line '%s' has EN text"), *Id), En.TrimStartAndEnd().IsEmpty());
+				TestFalse(FString::Printf(TEXT("dialog.json line '%s' has DE text"), *Id), De.TrimStartAndEnd().IsEmpty());
+				TestFalse(FString::Printf(TEXT("dialog.json EN '%s' has no German umlaut"), *Id), ContainsGermanUmlaut(En));
+			}
+		}
+	}
+
+	// Verify UI-layer EN/DE name resolvers prevent German weapons.json / enemies.json / bosses.json leaks in English UI!
+	TestEqual(TEXT("English HUD shows Assault Rifle (not Sturmgewehr)"),
+		OutpostHudLayout::ResolveWeaponDisplayName(TEXT("assault_rifle"), TEXT("Sturmgewehr"), false), FString(TEXT("Assault Rifle")));
+	TestEqual(TEXT("German HUD shows Sturmgewehr"),
+		OutpostHudLayout::ResolveWeaponDisplayName(TEXT("assault_rifle"), TEXT("Sturmgewehr"), true), FString(TEXT("Sturmgewehr")));
+	TestEqual(TEXT("English HUD shows Service Pistol (not Dienstpistole)"),
+		OutpostHudLayout::ResolveWeaponDisplayName(TEXT("service_pistol"), TEXT("Dienstpistole"), false), FString(TEXT("Service Pistol")));
+	TestEqual(TEXT("English DeathUi shows Runner (not Läufer)"),
+		OutpostDeathUiRules::ResolveAttackerDisplayName(FName(TEXT("runner")), TEXT("Läufer"), TEXT("Läufer"), false), FString(TEXT("Runner")));
+	TestEqual(TEXT("German DeathUi shows Läufer"),
+		OutpostDeathUiRules::ResolveAttackerDisplayName(FName(TEXT("runner")), TEXT("Runner"), TEXT(""), true), FString(TEXT("Läufer")));
+	TestEqual(TEXT("English DeathUi shows Brood Mother (not Die Brutmutter)"),
+		OutpostDeathUiRules::ResolveAttackerDisplayName(FName(TEXT("broodmother")), TEXT("Die Brutmutter"), TEXT("Die Brutmutter"), false), FString(TEXT("Brood Mother")));
+	TestEqual(TEXT("German DeathUi shows Biss (not Bite)"),
+		OutpostDeathUiRules::ResolveAttackDisplayName(FName(TEXT("bite")), TEXT("Bite"), TEXT(""), true), FString(TEXT("Biss")));
+
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostSoloMainMenuHaltsSimulationTest,
+	"Outpost.Menu.SoloMainMenuHaltsSimulationAndDefersLoad",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::ServerContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostSoloMainMenuHaltsSimulationTest::RunTest(const FString&)
+{
+	// 1. Pure rules: ONLY Standalone halts in Main Menu (including before first menu tick); multiplayer NEVER pauses!
+	TestTrue(TEXT("Standalone before first tick holds simulation"),
+		OutpostMenuRules::ShouldPauseSimulationInMenu(NM_Standalone, EOutpostMenuScreen::Closed, EOutpostSessionState::Idle, false, true));
+	TestTrue(TEXT("Standalone in MainMenu holds simulation"),
+		OutpostMenuRules::ShouldPauseSimulationInMenu(NM_Standalone, EOutpostMenuScreen::MainMenu, EOutpostSessionState::Idle, true, true));
+	TestTrue(TEXT("Standalone in ConnectionOverlay while SearchingServer holds simulation"),
+		OutpostMenuRules::ShouldPauseSimulationInMenu(NM_Standalone, EOutpostMenuScreen::ConnectionOverlay, EOutpostSessionState::SearchingServer, true, true));
+	TestFalse(TEXT("DedicatedServer NEVER pauses during ConnectionOverlay"),
+		OutpostMenuRules::ShouldPauseSimulationInMenu(NM_DedicatedServer, EOutpostMenuScreen::ConnectionOverlay, EOutpostSessionState::SearchingServer, true, true));
+	TestFalse(TEXT("Standalone in EscapeMenu does NOT pause (online rule)"),
+		OutpostMenuRules::ShouldPauseSimulationInMenu(NM_Standalone, EOutpostMenuScreen::EscapeMenu, EOutpostSessionState::PlayingOffline, true, true));
+	TestFalse(TEXT("Standalone Closed PlayingOffline does NOT pause"),
+		OutpostMenuRules::ShouldPauseSimulationInMenu(NM_Standalone, EOutpostMenuScreen::Closed, EOutpostSessionState::PlayingOffline, true, true));
+	TestFalse(TEXT("DedicatedServer NEVER pauses"),
+		OutpostMenuRules::ShouldPauseSimulationInMenu(NM_DedicatedServer, EOutpostMenuScreen::MainMenu, EOutpostSessionState::Idle, false, true));
+	TestFalse(TEXT("ListenServer NEVER pauses"),
+		OutpostMenuRules::ShouldPauseSimulationInMenu(NM_ListenServer, EOutpostMenuScreen::MainMenu, EOutpostSessionState::Idle, false, true));
+	TestFalse(TEXT("Client NEVER pauses"),
+		OutpostMenuRules::ShouldPauseSimulationInMenu(NM_Client, EOutpostMenuScreen::MainMenu, EOutpostSessionState::Idle, false, true));
+
+	// 2. Live Standalone world test: pre-first-tick load deferral + MainMenu pause + PlayOffline unpause + QuitToMenu re-pause
+	const FString TempDir = FPaths::ProjectSavedDir() / TEXT("AutomationTemp") / (TEXT("OutpostSoloMenuTest_") + FGuid::NewGuid().ToString(EGuidFormats::DigitsLower));
+	IFileManager::Get().MakeDirectory(*TempDir, true);
+
+	UGameInstance* GI = NewObject<UGameInstance>(GEngine);
+	GI->AddToRoot();
+	GI->Init();
+
+	UWorld* World = UWorld::CreateWorld(EWorldType::Game, false, FName(TEXT("SoloMainMenuPauseTestWorld")));
+	if (TestNotNull(TEXT("Created standalone test world"), World))
+	{
+		World->SetGameInstance(GI);
+		FWorldContext& WC = GEngine->CreateNewWorldContext(EWorldType::Game);
+		WC.SetCurrentWorld(World);
+		World->SetGameMode(FURL());
+		World->InitializeActorsForPlay(FURL());
+
+		FActorSpawnParameters PcParams;
+		PcParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		APlayerController* PC = World->SpawnActor<APlayerController>(APlayerController::StaticClass(), FTransform::Identity, PcParams);
+		if (PC && !PC->PlayerState)
+		{
+			PC->InitPlayerState();
+		}
+
+		UOutpostSaveSubsystem* Save = GI->GetSubsystem<UOutpostSaveSubsystem>();
+		UOutpostSessionSubsystem* Session = GI->GetSubsystem<UOutpostSessionSubsystem>();
+		UOutpostMenuSubsystem* Menu = GI->GetSubsystem<UOutpostMenuSubsystem>();
+		UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World);
+		if (Save)
+		{
+			Save->SetStorageDirectoryOverrideForTests(TempDir);
+			Save->SetActiveProfile(EOutpostProfileMode::Offline);
+		}
+		if (TestNotNull(TEXT("Session exists"), Session) && TestNotNull(TEXT("Menu exists"), Menu) && TestNotNull(TEXT("QuestSys exists"), QuestSys))
+		{
+			Session->ConfigureForTests(TEXT(""), true);
+			Menu->SetForceAutoOpenMainMenuForTests(true);
+
+			// BEFORE first menu tick (CurrentScreen == Closed, bInitialMainMenuChecked == false):
+			TestTrue(TEXT("Finding 1: IsSoloMainMenuSimulationHeld is true BEFORE first menu tick"), Menu->IsSoloMainMenuSimulationHeld(World));
+			TestTrue(TEXT("Finding 1: QuestSubsystem sees solo main menu BEFORE first menu tick"), QuestSys->IsSoloMainMenuActive());
+			QuestSys->RegisterOrRestorePlayer(TEXT("local"));
+			TArray<FOutpostQuestBookEntry> EntriesBeforePlay;
+			QuestSys->GetQuestbookEntries(TEXT("local"), EntriesBeforePlay);
+			TestEqual(TEXT("Finding 1: No quests/save loaded before player chooses Play"), EntriesBeforePlay.Num(), 0);
+
+			// Opening Main Menu pauses the entire standalone world simulation
+			Menu->OpenMainMenu();
+			TestTrue(TEXT("Finding 1: Standalone world is paused while in Main Menu"), World->IsPaused());
+			TestTrue(TEXT("Menu subsystem ticks even while world is paused"), Menu->IsTickableWhenPaused());
+
+			// Choosing PlayOffline closes Main Menu, unpauses world, and flushes deferred player quest startup
+			Session->PlayOffline();
+			TestEqual(TEXT("Menu closed after PlayOffline"), Menu->GetScreen(), EOutpostMenuScreen::Closed);
+			TestFalse(TEXT("Standalone world unpaused during solo gameplay"), World->IsPaused());
+			QuestSys->Tick(0.1f);
+			TArray<FOutpostQuestBookEntry> EntriesAfterPlay;
+			QuestSys->GetQuestbookEntries(TEXT("local"), EntriesAfterPlay);
+			TestTrue(TEXT("Quests start cleanly once player chooses PlayOffline"), EntriesAfterPlay.Num() > 0);
+
+			// Returning from solo gameplay to Main Menu via QuitToMenu immediately re-pauses simulation so enemies cannot kill player!
+			Session->QuitToMenu();
+			TestEqual(TEXT("Main Menu reopened after QuitToMenu"), Menu->GetScreen(), EOutpostMenuScreen::MainMenu);
+			TestTrue(TEXT("Finding 1: Standalone world is paused again after returning from solo game to Main Menu"), World->IsPaused());
+		}
+
+		World->DestroyWorld(false);
+		GEngine->DestroyWorldContext(World);
+	}
+
+	GI->Shutdown();
+	GI->RemoveFromRoot();
+	IFileManager::Get().DeleteDirectory(*TempDir, false, true);
 	return true;
 }
 

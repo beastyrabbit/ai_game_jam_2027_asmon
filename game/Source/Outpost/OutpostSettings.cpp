@@ -596,6 +596,8 @@ namespace OutpostSettingsRules
 			Data.DamageNumbers = Defaults.DamageNumbers;
 			Data.InterfaceSizePercent = Defaults.InterfaceSizePercent;
 			Data.bStreamMode = Defaults.bStreamMode;
+			Data.bShowControlHints = Defaults.bShowControlHints;
+			Data.SeenControlHintIds.Reset();
 			break;
 		case EOutpostSettingsTab::Comfort:
 			Data.CameraShake = Defaults.CameraShake;
@@ -1289,6 +1291,21 @@ bool UOutpostSettings::IsActionPressed(const APlayerController* PC, const FStrin
 		return !Modifier.IsValid() || PC->IsInputKeyDown(Modifier);
 	};
 	return CheckDevice(EOutpostInputDevice::KeyboardMouse) || CheckDevice(EOutpostInputDevice::Controller);
+}
+
+bool UOutpostSettings::HasSeenControlHint(const FString& HintId) const
+{
+	return !HintId.IsEmpty() && Data.SeenControlHintIds.Contains(HintId);
+}
+
+void UOutpostSettings::MarkControlHintSeen(const FString& HintId)
+{
+	if (HintId.IsEmpty() || Data.SeenControlHintIds.Contains(HintId))
+	{
+		return;
+	}
+	Data.SeenControlHintIds.Add(HintId);
+	SaveConfirmedDataToDisk();
 }
 
 void UOutpostSettings::ToggleCameraShakeEnabled()

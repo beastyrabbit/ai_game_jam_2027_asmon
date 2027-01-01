@@ -302,6 +302,22 @@ void AOutpostGameState::SetSceneSwitch(FName SwitchName, bool bVisible)
 	ForceNetUpdate();
 }
 
+void AOutpostGameState::ClearSceneSwitchesWithPrefix(const FString& Prefix)
+{
+	if (!HasAuthority() || Prefix.IsEmpty())
+	{
+		return;
+	}
+	const int32 Removed = SwitchOverrides.RemoveAll([&Prefix](const FOutpostSceneSwitchState& Entry)
+	{
+		return Entry.SwitchName.ToString().StartsWith(Prefix, ESearchCase::CaseSensitive);
+	});
+	if (Removed > 0)
+	{
+		ForceNetUpdate();
+	}
+}
+
 void AOutpostGameState::OnRep_SwitchOverrides()
 {
 	if (HasActorBegunPlay())

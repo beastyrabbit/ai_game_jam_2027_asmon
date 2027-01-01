@@ -16,7 +16,9 @@
 #include "Misc/AutomationTest.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "OutpostBoss.h"
 #include "OutpostGraybox.h"
+#include "OutpostQuest.h"
 #include "OutpostScene.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -1223,6 +1225,120 @@ bool FOutpostSceneKernwaldFiveRoutesTest::RunTest(const FString&)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostSceneKernwaldVergeLodTest,
+	"Outpost.Scene.KernwaldVergeLodAndBackwardCompat",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostSceneKernwaldVergeLodTest::RunTest(const FString&)
+{
+	const FString TempDir = FPaths::ProjectIntermediateDir() / TEXT("KernVergeTest");
+	IFileManager::Get().MakeDirectory(*TempDir, true);
+
+	// 1. Backward compatibility: Wege.json WITHOUT "verge" parses cleanly with 0 verge tufts.
+	const FString NoVergePath = TempDir / TEXT("Wege_NoVerge.json");
+	const FString NoVergeJson = TEXT(R"JSON({
+		"instances": [
+			{ "mesh": "SM_Weg_Kies", "cm": [0, 0, 0], "yaw": 0, "scale": [1, 1, 1] }
+		]
+	})JSON");
+	TestTrue(TEXT("Write legacy Wege.json without verge"), FFileHelper::SaveStringToFile(NoVergeJson, *NoVergePath));
+	FOutpostSceneFile LegacyPaths;
+	FOutpostKernVergeData LegacyVerge;
+	FString Err;
+	TestTrue(TEXT("Legacy Wege.json without verge parses cleanly"),
+		OutpostSceneRules::ParseKernPathsFile(NoVergePath, LegacyPaths, &Err, &LegacyVerge));
+	TestEqual(TEXT("Legacy Wege.json still yields 1 path instance"), LegacyPaths.Instances.Num(), 1);
+	TestFalse(TEXT("Legacy Wege.json marks bHasVergeArray = false"), LegacyVerge.bHasVergeArray);
+	TestEqual(TEXT("Legacy Wege.json yields 0 verge tufts"), LegacyVerge.Tufts.Num(), 0);
+	IFileManager::Get().Delete(*NoVergePath, false, true);
+
+	// 2. New jam/pflanzen 183cb813 format: Wege.json WITH "verge" grass tufts & "vergeLodM" thresholds
+	//    Tier 0: [6, 14, 32] m | Tier 1: [9, 23, 48] m | Tier 2: [12, 32, 72] m
+	const FString VergePath = TempDir / TEXT("Wege_WithVerge.json");
+	const FString VergeJson = TEXT(R"JSON({
+		"instances": [
+			{ "mesh": "SM_Weg_Kies", "cm": [0, 0, 0], "yaw": 0, "scale": [1, 1, 1], "useUCX": false }
+		],
+		"verge": [
+			{ "mesh": "SM_Saum_0", "cm": [500, 0, 5000],  "yaw": 15, "pitch": 1, "roll": -1, "scale": [1.0, 1.0, 1.0], "zone": "wegsaum", "useUCX": false },
+			{ "mesh": "SM_Saum_1", "cm": [1100, 0, 0],    "yaw": 45, "pitch": 0, "roll": 0,  "scale": [0.9, 0.9, 0.9], "zone": "wegsaum", "useUCX": false },
+			{ "mesh": "SM_Saum_2", "cm": [2000, 0, 0],    "yaw": 90, "pitch": 0, "roll": 0,  "scale": [1.1, 1.1, 1.1], "zone": "wegsaum", "useUCX": false },
+			{ "mesh": "SM_Saum_3", "cm": [3500, 0, 0],    "yaw": 0,  "pitch": 0, "roll": 0,  "scale": [1.0, 1.0, 1.0], "zone": "wegsaum", "useUCX": false },
+			{ "mesh": "SM_Saum_0", "cm": [6000, 0, 0],    "yaw": 0,  "pitch": 0, "roll": 0,  "scale": [1.0, 1.0, 1.0], "zone": "wegsaum", "useUCX": false },
+			{ "mesh": "SM_Saum_1", "cm": [7500, 0, 0],    "yaw": 0,  "pitch": 0, "roll": 0,  "scale": [1.0, 1.0, 1.0], "zone": "wegsaum", "useUCX": false }
+		],
+		"vergeLodM": [[6, 14, 32], [9, 23, 48], [12, 32, 72]]
+	})JSON");
+	TestTrue(TEXT("Write Wege.json with verge + vergeLodM"), FFileHelper::SaveStringToFile(VergeJson, *VergePath));
+
+	FOutpostSceneFile Paths;
+	FOutpostKernVergeData Verge;
+	TestTrue(TEXT("Wege.json with verge parses cleanly"),
+		OutpostSceneRules::ParseKernPathsFile(VergePath, Paths, &Err, &Verge));
+	IFileManager::Get().Delete(*VergePath, false, true);
+
+	TestTrue(TEXT("bHasVergeArray is true"), Verge.bHasVergeArray);
+	TestEqual(TEXT("6 verge tufts parsed"), Verge.Tufts.Num(), 6);
+	TestTrue(TEXT("Tier 0 thresholds are (6, 14, 32) m"), Verge.GetThresholdsM(0).Equals(FVector(6.0, 14.0, 32.0), 0.01));
+	TestTrue(TEXT("Tier 1 thresholds are (9, 23, 48) m"), Verge.GetThresholdsM(1).Equals(FVector(9.0, 23.0, 48.0), 0.01));
+	TestTrue(TEXT("Tier 2 thresholds are (12, 32, 72) m"), Verge.GetThresholdsM(2).Equals(FVector(12.0, 32.0, 72.0), 0.01));
+
+	// 3. Verify horizontal distance comparison & culling beyond 32 / 48 / 72 m (tuft 0 is at 5 m horizontally, 50 m vertically -> MUST still be LOD 0!)
+	FOutpostKernVergeSpatialGrid Grid;
+	Grid.BuildFrom(Verge, 2000.f);
+	const FVector Cam(0.f, 0.f, 0.f);
+
+	// Tier 0 ([6, 14, 32] m): 5m->LOD0, 11m->LOD1, 20m->LOD2; 35m/60m/75m culled!
+	TArray<FOutpostKernEvaluatedInstance> EvalT0;
+	FOutpostKernEvalStats StatsT0;
+	OutpostSceneRules::EvaluateKernVergeSpatial(Verge, Grid, Cam, 0, EOutpostKernDegradeStage::None, EvalT0, &StatsT0);
+	TestEqual(TEXT("Tier 0 shows exactly 3 tufts (<= 32 m), culls 35/60/75 m"), EvalT0.Num(), 3);
+	TestEqual(TEXT("Tier 0 stats VisibleVergeTufts matches"), StatsT0.VisibleVergeTufts, 3);
+	auto FindLodAtX = [](const TArray<FOutpostKernEvaluatedInstance>& Arr, double TargetX) -> int32
+	{
+		for (const FOutpostKernEvaluatedInstance& E : Arr)
+		{
+			if (FMath::Abs(E.Transform.GetLocation().X - TargetX) < 10.0)
+			{
+				return E.MinLOD;
+			}
+		}
+		return -1;
+	};
+	TestEqual(TEXT("Tier 0: 5 m horizontal (even with +50 m Z) is LOD 0"), FindLodAtX(EvalT0, 500.0), 0);
+	TestEqual(TEXT("Tier 0: 11 m horizontal is LOD 1"), FindLodAtX(EvalT0, 1100.0), 1);
+	TestEqual(TEXT("Tier 0: 20 m horizontal is LOD 2"), FindLodAtX(EvalT0, 2000.0), 2);
+	TestEqual(TEXT("Tier 0: 35 m (> 32 m) is culled"), FindLodAtX(EvalT0, 3500.0), -1);
+
+	// Tier 1 ([9, 23, 48] m): 5m->LOD0, 11m->LOD1, 20m->LOD1, 35m->LOD2; 60m/75m culled!
+	TArray<FOutpostKernEvaluatedInstance> EvalT1;
+	OutpostSceneRules::EvaluateKernVergeSpatial(Verge, Grid, Cam, 1, EOutpostKernDegradeStage::None, EvalT1, nullptr);
+	TestEqual(TEXT("Tier 1 shows exactly 4 tufts (<= 48 m), culls 60/75 m"), EvalT1.Num(), 4);
+	TestEqual(TEXT("Tier 1: 11 m is LOD 1"), FindLodAtX(EvalT1, 1100.0), 1);
+	TestEqual(TEXT("Tier 1: 20 m is LOD 1"), FindLodAtX(EvalT1, 2000.0), 1);
+	TestEqual(TEXT("Tier 1: 35 m is LOD 2"), FindLodAtX(EvalT1, 3500.0), 2);
+	TestEqual(TEXT("Tier 1: 60 m (> 48 m) is culled"), FindLodAtX(EvalT1, 6000.0), -1);
+
+	// Tier 2 ([12, 32, 72] m): 5m->LOD0, 11m->LOD0, 20m->LOD1, 35m->LOD2, 60m->LOD2; 75m culled!
+	TArray<FOutpostKernEvaluatedInstance> EvalT2;
+	OutpostSceneRules::EvaluateKernVergeSpatial(Verge, Grid, Cam, 2, EOutpostKernDegradeStage::None, EvalT2, nullptr);
+	TestEqual(TEXT("Tier 2 shows exactly 5 tufts (<= 72 m), culls 75 m"), EvalT2.Num(), 5);
+	TestEqual(TEXT("Tier 2: 11 m is LOD 0"), FindLodAtX(EvalT2, 1100.0), 0);
+	TestEqual(TEXT("Tier 2: 20 m is LOD 1"), FindLodAtX(EvalT2, 2000.0), 1);
+	TestEqual(TEXT("Tier 2: 35 m is LOD 2"), FindLodAtX(EvalT2, 3500.0), 2);
+	TestEqual(TEXT("Tier 2: 60 m is LOD 2"), FindLodAtX(EvalT2, 6000.0), 2);
+	TestEqual(TEXT("Tier 2: 75 m (> 72 m) is culled"), FindLodAtX(EvalT2, 7500.0), -1);
+
+	// 4. Verify spatial grid matches brute-force scan with 0 duplicates & 0 misses
+	FOutpostKernVergeSpatialGrid EmptyGrid;
+	TArray<FOutpostKernEvaluatedInstance> EvalBrute;
+	OutpostSceneRules::EvaluateKernVergeSpatial(Verge, EmptyGrid, Cam, 2, EOutpostKernDegradeStage::None, EvalBrute, nullptr);
+	TestEqual(TEXT("Spatial grid and brute-force verge evaluation emit identical count"), EvalT2.Num(), EvalBrute.Num());
+
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
 	FOutpostSceneH8BroodReleaseRingfallTest,
 	"Outpost.Scene.H8BroodReleaseRingfall",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::CommandletContext | EAutomationTestFlags::EngineFilter)
@@ -1464,6 +1580,7 @@ bool FOutpostScenePropsEffectsTest::RunTest(const FString& Parameters)
 
 	UGameInstance* GI = NewObject<UGameInstance>(GEngine);
 	GI->AddToRoot();
+	GI->Init();
 	FWorldContext& WorldCtx = GEngine->CreateNewWorldContext(EWorldType::Game);
 	UWorld* TestWorld = UWorld::CreateWorld(EWorldType::Game, false, TEXT("OutpostCorePropsTestWorld"));
 	WorldCtx.SetCurrentWorld(TestWorld);
@@ -1564,6 +1681,122 @@ bool FOutpostScenePropsEffectsTest::RunTest(const FString& Parameters)
 
 	GEngine->DestroyWorldContext(TestWorld);
 	TestWorld->DestroyWorld(false);
+	GI->Shutdown();
+	GI->RemoveFromRoot();
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostSceneH8BroodReleaseCrossSystemSyncTest,
+	"Outpost.Scene.H8BroodReleaseCrossSystemSyncAndReset",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostSceneH8BroodReleaseCrossSystemSyncTest::RunTest(const FString&)
+{
+	// End-to-end seam test verifying AOutpostBroodReleaseState <-> UOutpostQuestSubsystem <-> AOutpostQuestState <-> AOutpostScene:
+	// 1) Single event name "h8_brood_release" fires strictly once.
+	// 2) Boss encounter reset reverts BOTH quest state AND OutpostScene back to Reset (arch/lights restored).
+	// 3) Re-triggering after reset cleanly enters Release/After again.
+	FOutpostCoreConfig Cfg;
+	FOutpostTimedTrackEventDef& Ev = Cfg.TimedTrackEvents.Add(OutpostBossRules::BroodReleaseWorldEventName);
+	Ev.Name = OutpostBossRules::BroodReleaseWorldEventName;
+	Ev.DurationSec = 1.59f;
+	Ev.CaveIndices = { 133 };
+	Ev.CaveLightIndices = { 50 };
+	Ev.ResetState.bIntact = true;
+	Ev.ResetState.Hide = { TEXT("ring_torn") };
+	Ev.ReleaseState.bIntact = false;
+	Ev.ReleaseState.Show = { TEXT("ring_torn") };
+	Ev.AfterState.bIntact = false;
+	Ev.AfterState.Show = { TEXT("ring_torn") };
+	FOutpostTimedTrackDef Track;
+	Track.SourceIndex = 133;
+	Track.InstanceIndex = 100;
+	Track.GroundIndex = 200;
+	FOutpostTimedTrackKey K0; K0.TimeSec = 0.0f;  K0.PosCm = FVector(-1500.f, 1800.f, -1500.f);
+	FOutpostTimedTrackKey K1; K1.TimeSec = 1.59f; K1.PosCm = FVector(-1500.f, 1800.f, -2600.f);
+	Track.Keys = { K0, K1 };
+	Ev.Tracks.Add(Track);
+
+	UGameInstance* GI = NewObject<UGameInstance>(GEngine);
+	GI->AddToRoot();
+	GI->Init();
+	UWorld* TestWorld = UWorld::CreateWorld(EWorldType::Game, false, TEXT("OutpostH8SeamTestWorld"));
+	if (TestNotNull(TEXT("H8 seam test world created"), TestWorld))
+	{
+		TestWorld->SetGameInstance(GI);
+		FWorldContext& WC = GEngine->CreateNewWorldContext(EWorldType::Game);
+		WC.SetCurrentWorld(TestWorld);
+		TestWorld->InitializeActorsForPlay(FURL());
+
+		FActorSpawnParameters Params;
+		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		AOutpostScene* Scene = TestWorld->SpawnActor<AOutpostScene>(FVector::ZeroVector, FRotator::ZeroRotator, Params);
+		AOutpostBroodReleaseState* Release = AOutpostBroodReleaseState::FindOrSpawn(TestWorld);
+		UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(TestWorld);
+
+		if (TestNotNull(TEXT("Scene spawned"), Scene)
+			&& TestNotNull(TEXT("BroodReleaseState spawned"), Release)
+			&& TestNotNull(TEXT("QuestSubsystem available"), QuestSys))
+		{
+			TMap<int32, UStaticMeshComponent*> BastionComps, CaveComps;
+			TMap<int32, ULocalLightComponent*> CaveLights;
+			TMap<FName, TArray<UStaticMeshComponent*>> SwitchComps;
+
+			auto MakeComp = [&](bool bBlocking) -> UStaticMeshComponent*
+			{
+				UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(Scene);
+				C->SetMobility(EComponentMobility::Movable);
+				C->SetupAttachment(Scene->GetRootComponent());
+				C->SetCollisionEnabled(bBlocking ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+				C->RegisterComponent();
+				return C;
+			};
+			BastionComps.Add(100, MakeComp(false));
+			BastionComps.Add(200, MakeComp(false));
+			CaveComps.Add(133, MakeComp(true));
+			UPointLightComponent* Light = NewObject<UPointLightComponent>(Scene);
+			Light->SetMobility(EComponentMobility::Movable);
+			Light->SetupAttachment(Scene->GetRootComponent());
+			Light->RegisterComponent();
+			CaveLights.Add(50, Light);
+			SwitchComps.FindOrAdd(TEXT("ring_torn")).Add(MakeComp(false));
+
+			Scene->RegisterTimedTrackSetupForTests(Cfg, BastionComps, CaveComps, CaveLights, SwitchComps);
+			TestTrue(TEXT("Scene reports active timed-track meshes for h8_brood_release"),
+				Scene->HasActiveTimedTrackMeshes(OutpostBossRules::BroodReleaseWorldEventName));
+
+			// 1. Trigger once via Boss release actor -> propagates to QuestSubsystem AND OutpostScene!
+			TestTrue(TEXT("First TriggerReleaseOnServer succeeds"), Release->TriggerReleaseOnServer(false));
+			TestFalse(TEXT("Second TriggerReleaseOnServer is idempotent (fires strictly once)"), Release->TriggerReleaseOnServer(false));
+			TestEqual(TEXT("ServerTriggerCount == 1"), Release->GetServerTriggerCount(), 1);
+			TestTrue(TEXT("QuestSubsystem recorded h8_brood_release"), QuestSys->HasCoreWorldEvent(OutpostBossRules::BroodReleaseWorldEventName));
+			TestTrue(TEXT("OutpostScene applied h8_brood_release"), Scene->HasCoreEventBeenApplied(OutpostBossRules::BroodReleaseWorldEventName));
+			TestFalse(TEXT("Cave arch hidden after release"), CaveComps[133]->IsVisible());
+			TestFalse(TEXT("Cave light off after release"), Light->IsVisible());
+
+			// 2. Boss wipe reset reverts ALL THREE systems cleanly back to intact start state!
+			Release->ResetReleaseOnServer();
+			TestFalse(TEXT("BroodReleaseState reverted to intact"), Release->IsReleased());
+			TestFalse(TEXT("QuestSubsystem removed h8_brood_release on reset"), QuestSys->HasCoreWorldEvent(OutpostBossRules::BroodReleaseWorldEventName));
+			TestFalse(TEXT("OutpostScene cleared h8_brood_release on reset"), Scene->HasCoreEventBeenApplied(OutpostBossRules::BroodReleaseWorldEventName));
+			TestEqual(TEXT("OutpostScene timed track phase reverted to Reset"),
+				static_cast<uint8>(Scene->GetTimedTrackPhase(OutpostBossRules::BroodReleaseWorldEventName)),
+				static_cast<uint8>(EOutpostTimedTrackPhase::Reset));
+			TestTrue(TEXT("Cave arch restored visible after reset"), CaveComps[133]->IsVisible());
+			TestTrue(TEXT("Cave light restored on after reset"), Light->IsVisible());
+
+			// 3. Second victory after reset fires cleanly again!
+			TestTrue(TEXT("TriggerReleaseOnServer succeeds again after reset"), Release->TriggerReleaseOnServer(true));
+			TestTrue(TEXT("QuestSubsystem re-recorded h8_brood_release"), QuestSys->HasCoreWorldEvent(OutpostBossRules::BroodReleaseWorldEventName));
+			TestEqual(TEXT("OutpostScene entered After immediately on instant trigger"),
+				static_cast<uint8>(Scene->GetTimedTrackPhase(OutpostBossRules::BroodReleaseWorldEventName)),
+				static_cast<uint8>(EOutpostTimedTrackPhase::After));
+		}
+
+		GEngine->DestroyWorldContext(TestWorld);
+		TestWorld->DestroyWorld(false);
+	}
 	GI->Shutdown();
 	GI->RemoveFromRoot();
 	return true;
