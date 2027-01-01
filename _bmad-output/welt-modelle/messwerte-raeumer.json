@@ -1,0 +1,83 @@
+{
+ "teile": {
+  "Motor": {
+   "dreiecke": [
+    27836,
+    13588,
+    3376
+   ],
+   "kollision": 3,
+   "bytes": 968236
+  },
+  "Gebet": {
+   "dreiecke": [
+    1620,
+    1176,
+    184
+   ],
+   "kollision": 1,
+   "bytes": 126412
+  },
+  "Laufwerk": {
+   "dreiecke": [
+    15148,
+    7372,
+    2300
+   ],
+   "kollision": 5,
+   "bytes": 406876
+  },
+  "Kettenglied": {
+   "dreiecke": [
+    400,
+    224,
+    144
+   ],
+   "kollision": 1,
+   "bytes": 39820
+  },
+  "Rahmen": {
+   "dreiecke": [
+    17684,
+    6732,
+    1436
+   ],
+   "kollision": 6,
+   "bytes": 504956
+  },
+  "Kabine": {
+   "dreiecke": [
+    12388,
+    4540,
+    1388
+   ],
+   "kollision": 3,
+   "bytes": 409900
+  },
+  "Hubarm": {
+   "dreiecke": [
+    3604,
+    2212,
+    1284
+   ],
+   "kollision": 1,
+   "bytes": 157852
+  },
+  "Schild": {
+   "dreiecke": [
+    25316,
+    6828,
+    1876
+   ],
+   "kollision": 21,
+   "bytes": 724572
+  }
+ },
+ "bytes": 3338624,
+ "instanzen": 100,
+ "hof_dreiecke": [
+  162408,
+  75272,
+  28652
+ ]
+}

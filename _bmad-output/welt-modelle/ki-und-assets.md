@@ -44,3 +44,5 @@ OpenAI Codex (gpt-6.3-astra) und Blender 5.3.1 für zweite Hofprobe und Nahaufna
 01.01.2027 · Zweite Fassung des Nests mit OpenAI Codex (gpt-6.3-astra), Blender 5.3.1 und ImageMagick. Eigene generierte Wurzelformen, Ringbrüche, Trümmer, Boden, Harznetze und Lichtprobe. Dieselben CC0-Fotokarten, keine neuen externen Inhalte.
 
 01.01.2027 · Drei Hofzustände, Feldlicht, Küche, Werkbank, Trage, Karte, Markierungen und Leitungen mit OpenAI Codex (gpt-6.3-astra), Blender 5.3.1 und ImageMagick. Interne Wiederverwendung von Hochkultur, Cult, Nest und den drei Pflanzenmodellen Schirmbaum_1200, Segelstaude_300, Segelstaude_540 samt T_Wetland.png aus jam/pflanzen (59df25d). Die Pflanzendateien bleiben in ihrem eigenen Paket. Bestehende CC0-Oberflächen, keine zusätzlichen externen Quellen.
+
+01.01.2027 · A1 Räumer, eigener Entwurf ohne Bildvorlage. OpenAI Codex (gpt-6.3-astra), Blender 5.3.1 und ImageMagick für Skript, Formen, Bewegungsprobe, Messungen und Bilder. Verwendet die Cult-Oberflächen mit den oben aufgeführten CC0-Fotos. Keine neuen fremden Assets.

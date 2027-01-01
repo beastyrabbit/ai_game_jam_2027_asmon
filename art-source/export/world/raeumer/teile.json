@@ -1,0 +1,1102 @@
+[
+ {
+  "mesh": "SM_Raeumer_Rahmen",
+  "cm": [
+   0,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kabine",
+  "cm": [
+   75.0,
+   0,
+   230.0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Motor",
+  "cm": [
+   -269.0,
+   0,
+   201.0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Gebet",
+  "cm": [
+   -464.5,
+   86.0,
+   358.0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 7.0
+ },
+ {
+  "mesh": "SM_Raeumer_Gebet",
+  "cm": [
+   -464.5,
+   50.0,
+   358.0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": -4.0
+ },
+ {
+  "mesh": "SM_Raeumer_Gebet",
+  "cm": [
+   -464.5,
+   -5.0,
+   358.0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 11.00001
+ },
+ {
+  "mesh": "SM_Raeumer_Gebet",
+  "cm": [
+   -464.5,
+   -73.0,
+   358.0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": -8.0
+ },
+ {
+  "mesh": "SM_Raeumer_Laufwerk",
+  "cm": [
+   0,
+   205.4,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Hubarm",
+  "cm": [
+   12.0,
+   301.0,
+   130.0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   -381.0,
+   205.4,
+   198.8
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   -342.714,
+   205.4,
+   198.8
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   -304.429,
+   205.4,
+   198.8
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   -266.143,
+   205.4,
+   198.8
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   -227.858,
+   205.4,
+   198.8
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   -189.572,
+   205.4,
+   198.8
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   -151.286,
+   205.4,
+   198.8
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   -113.001,
+   205.4,
+   198.8
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   -74.715,
+   205.4,
+   198.8
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   -36.43,
+   205.4,
+   198.8
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   1.856,
+   205.4,
+   198.8
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   40.142,
+   205.4,
+   198.8
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   78.427,
+   205.4,
+   198.8
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   116.713,
+   205.4,
+   198.8
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   154.998,
+   205.4,
+   198.8
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   193.069,
+   205.4,
+   196.126
+  ],
+  "pitch": -13.81794,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   227.324,
+   205.4,
+   179.649
+  ],
+  "pitch": -37.55824,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   252.047,
+   205.4,
+   150.775
+  ],
+  "pitch": -61.29853,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   263.054,
+   205.4,
+   114.391
+  ],
+  "pitch": -85.03882,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   258.481,
+   205.4,
+   76.655
+  ],
+  "pitch": -108.77911,
+  "yaw": 0.0,
+  "roll": -0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   239.103,
+   205.4,
+   43.952
+  ],
+  "pitch": -132.5194,
+  "yaw": 0.0,
+  "roll": -0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   208.199,
+   205.4,
+   21.819
+  ],
+  "pitch": -156.25972,
+  "yaw": 0.0,
+  "roll": -0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   171.0,
+   205.4,
+   14.0
+  ],
+  "pitch": -179.99999,
+  "yaw": 0.0,
+  "roll": -0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   132.714,
+   205.4,
+   14.0
+  ],
+  "pitch": -179.99999,
+  "yaw": 0.0,
+  "roll": -0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   94.429,
+   205.4,
+   14.0
+  ],
+  "pitch": -179.99999,
+  "yaw": 0.0,
+  "roll": -0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   56.143,
+   205.4,
+   14.0
+  ],
+  "pitch": -179.99999,
+  "yaw": 0.0,
+  "roll": -0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   17.858,
+   205.4,
+   14.0
+  ],
+  "pitch": -179.99999,
+  "yaw": 0.0,
+  "roll": -0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   -20.428,
+   205.4,
+   14.0
+  ],
+  "pitch": -179.99999,
+  "yaw": 0.0,
+  "roll": -0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   -58.714,
+   205.4,
+   14.0
+  ],
+  "pitch": -179.99999,
+  "yaw": 0.0,
+  "roll": -0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   -96.999,
+   205.4,
+   14.0
+  ],
+  "pitch": -179.99999,
+  "yaw": 0.0,
+  "roll": -0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   -135.285,
+   205.4,
+   14.0
+  ],
+  "pitch": -179.99999,
+  "yaw": 0.0,
+  "roll": -0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   -173.57,
+   205.4,
+   14.0
+  ],
+  "pitch": -179.99999,
+  "yaw": 0.0,
+  "roll": -0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   -211.856,
+   205.4,
+   14.0
+  ],
+  "pitch": -179.99999,
+  "yaw": 0.0,
+  "roll": -0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   -250.142,
+   205.4,
+   14.0
+  ],
+  "pitch": -179.99999,
+  "yaw": 0.0,
+  "roll": -0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   -288.427,
+   205.4,
+   14.0
+  ],
+  "pitch": -179.99999,
+  "yaw": 0.0,
+  "roll": -0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   -326.713,
+   205.4,
+   14.0
+  ],
+  "pitch": -179.99999,
+  "yaw": 0.0,
+  "roll": -0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   -364.998,
+   205.4,
+   14.0
+  ],
+  "pitch": -179.99999,
+  "yaw": 0.0,
+  "roll": -0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   -403.069,
+   205.4,
+   16.674
+  ],
+  "pitch": 166.18207,
+  "yaw": 0.0,
+  "roll": -0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   -437.324,
+   205.4,
+   33.151
+  ],
+  "pitch": 142.44178,
+  "yaw": 0.0,
+  "roll": -0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   -462.047,
+   205.4,
+   62.025
+  ],
+  "pitch": 118.70149,
+  "yaw": 0.0,
+  "roll": -0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   -473.054,
+   205.4,
+   98.409
+  ],
+  "pitch": 94.96117,
+  "yaw": 0.0,
+  "roll": -0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   -468.481,
+   205.4,
+   136.145
+  ],
+  "pitch": 71.22091,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   -449.103,
+   205.4,
+   168.848
+  ],
+  "pitch": 47.48059,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   -418.199,
+   205.4,
+   190.981
+  ],
+  "pitch": 23.74033,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Laufwerk",
+  "cm": [
+   0,
+   -205.4,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Hubarm",
+  "cm": [
+   12.0,
+   -301.0,
+   130.0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   -381.0,
+   -205.4,
+   198.8
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   -342.714,
+   -205.4,
+   198.8
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   -304.429,
+   -205.4,
+   198.8
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   -266.143,
+   -205.4,
+   198.8
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   -227.858,
+   -205.4,
+   198.8
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   -189.572,
+   -205.4,
+   198.8
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   -151.286,
+   -205.4,
+   198.8
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   -113.001,
+   -205.4,
+   198.8
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   -74.715,
+   -205.4,
+   198.8
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   -36.43,
+   -205.4,
+   198.8
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   1.856,
+   -205.4,
+   198.8
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   40.142,
+   -205.4,
+   198.8
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   78.427,
+   -205.4,
+   198.8
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   116.713,
+   -205.4,
+   198.8
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   154.998,
+   -205.4,
+   198.8
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   193.069,
+   -205.4,
+   196.126
+  ],
+  "pitch": -13.81794,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   227.324,
+   -205.4,
+   179.649
+  ],
+  "pitch": -37.55824,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   252.047,
+   -205.4,
+   150.775
+  ],
+  "pitch": -61.29853,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   263.054,
+   -205.4,
+   114.391
+  ],
+  "pitch": -85.03882,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   258.481,
+   -205.4,
+   76.655
+  ],
+  "pitch": -108.77911,
+  "yaw": 0.0,
+  "roll": -0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   239.103,
+   -205.4,
+   43.952
+  ],
+  "pitch": -132.5194,
+  "yaw": 0.0,
+  "roll": -0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   208.199,
+   -205.4,
+   21.819
+  ],
+  "pitch": -156.25972,
+  "yaw": 0.0,
+  "roll": -0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   171.0,
+   -205.4,
+   14.0
+  ],
+  "pitch": -179.99999,
+  "yaw": 0.0,
+  "roll": -0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   132.714,
+   -205.4,
+   14.0
+  ],
+  "pitch": -179.99999,
+  "yaw": 0.0,
+  "roll": -0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   94.429,
+   -205.4,
+   14.0
+  ],
+  "pitch": -179.99999,
+  "yaw": 0.0,
+  "roll": -0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   56.143,
+   -205.4,
+   14.0
+  ],
+  "pitch": -179.99999,
+  "yaw": 0.0,
+  "roll": -0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   17.858,
+   -205.4,
+   14.0
+  ],
+  "pitch": -179.99999,
+  "yaw": 0.0,
+  "roll": -0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   -20.428,
+   -205.4,
+   14.0
+  ],
+  "pitch": -179.99999,
+  "yaw": 0.0,
+  "roll": -0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   -58.714,
+   -205.4,
+   14.0
+  ],
+  "pitch": -179.99999,
+  "yaw": 0.0,
+  "roll": -0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   -96.999,
+   -205.4,
+   14.0
+  ],
+  "pitch": -179.99999,
+  "yaw": 0.0,
+  "roll": -0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   -135.285,
+   -205.4,
+   14.0
+  ],
+  "pitch": -179.99999,
+  "yaw": 0.0,
+  "roll": -0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   -173.57,
+   -205.4,
+   14.0
+  ],
+  "pitch": -179.99999,
+  "yaw": 0.0,
+  "roll": -0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   -211.856,
+   -205.4,
+   14.0
+  ],
+  "pitch": -179.99999,
+  "yaw": 0.0,
+  "roll": -0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   -250.142,
+   -205.4,
+   14.0
+  ],
+  "pitch": -179.99999,
+  "yaw": 0.0,
+  "roll": -0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   -288.427,
+   -205.4,
+   14.0
+  ],
+  "pitch": -179.99999,
+  "yaw": 0.0,
+  "roll": -0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   -326.713,
+   -205.4,
+   14.0
+  ],
+  "pitch": -179.99999,
+  "yaw": 0.0,
+  "roll": -0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   -364.998,
+   -205.4,
+   14.0
+  ],
+  "pitch": -179.99999,
+  "yaw": 0.0,
+  "roll": -0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   -403.069,
+   -205.4,
+   16.674
+  ],
+  "pitch": 166.18207,
+  "yaw": 0.0,
+  "roll": -0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   -437.324,
+   -205.4,
+   33.151
+  ],
+  "pitch": 142.44178,
+  "yaw": 0.0,
+  "roll": -0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   -462.047,
+   -205.4,
+   62.025
+  ],
+  "pitch": 118.70149,
+  "yaw": 0.0,
+  "roll": -0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   -473.054,
+   -205.4,
+   98.409
+  ],
+  "pitch": 94.96117,
+  "yaw": 0.0,
+  "roll": -0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   -468.481,
+   -205.4,
+   136.145
+  ],
+  "pitch": 71.22091,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   -449.103,
+   -205.4,
+   168.848
+  ],
+  "pitch": 47.48059,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Kettenglied",
+  "cm": [
+   -418.199,
+   -205.4,
+   190.981
+  ],
+  "pitch": 23.74033,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Raeumer_Schild",
+  "cm": [
+   383.0,
+   0,
+   130.0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ }
+]

@@ -1,0 +1,162 @@
+{
+ "M_Blank": {
+  "base": "../fotos/C_Stahl.png",
+  "control": "../fotos/H_Stahl.png",
+  "repeatM": 0.84,
+  "tintLinear": [
+   2.25,
+   2.14,
+   1.94
+  ],
+  "bumpM": 0.019,
+  "bumpStrength": 0.54,
+  "roughness": 0.33,
+  "metallic": 0.81
+ },
+ "M_Oel": {
+  "base": "../fotos/C_Stahl.png",
+  "control": "../fotos/H_Stahl.png",
+  "repeatM": 0.85,
+  "tintLinear": [
+   0.19,
+   0.14,
+   0.12
+  ],
+  "bumpM": 0.019,
+  "bumpStrength": 0.54,
+  "roughness": 0.2,
+  "metallic": 0.51
+ },
+ "M_Rotstoff": {
+  "base": "../fotos/C_Stoff.png",
+  "control": "../fotos/H_Stoff.png",
+  "repeatM": 1.14,
+  "tintLinear": [
+   0.46,
+   0.185,
+   0.24
+  ],
+  "bumpM": 0.012,
+  "bumpStrength": 0.54
+ },
+ "M_Flicken": {
+  "base": "../fotos/C_Stoff.png",
+  "control": "../fotos/H_Stoff.png",
+  "repeatM": 0.72,
+  "tintLinear": [
+   0.52,
+   0.62,
+   0.59
+  ],
+  "bumpM": 0.012,
+  "bumpStrength": 0.54
+ },
+ "M_Panzerstahl": {
+  "base": "../fotos/C_Stahl.png",
+  "control": "../fotos/H_Stahl.png",
+  "repeatM": 1.35,
+  "tintLinear": [
+   0.67,
+   0.73,
+   0.77
+  ],
+  "bumpM": 0.019,
+  "bumpStrength": 0.54
+ },
+ "M_Rostblech": {
+  "base": "../fotos/C_Lack.png",
+  "control": "../fotos/H_Lack.png",
+  "repeatM": 1.2,
+  "tintLinear": [
+   0.75,
+   0.65,
+   0.59
+  ],
+  "bumpM": 0.019,
+  "bumpStrength": 0.54
+ },
+ "M_Segeltuch": {
+  "base": "../fotos/C_Stoff.png",
+  "control": "../fotos/H_Stoff.png",
+  "repeatM": 1.25,
+  "tintLinear": [
+   0.76,
+   0.78,
+   0.85
+  ],
+  "bumpM": 0.012,
+  "bumpStrength": 0.54
+ },
+ "M_Gummi": {
+  "base": "../fotos/C_Stahl.png",
+  "control": "../fotos/H_Stahl.png",
+  "repeatM": 0.75,
+  "tintLinear": [
+   0.19,
+   0.175,
+   0.157
+  ],
+  "bumpM": 0.019,
+  "bumpStrength": 0.54,
+  "roughness": 0.72,
+  "metallic": 0.1
+ },
+ "M_Wachs": {
+  "base": "../fotos/C_Email.png",
+  "control": "../fotos/H_Email.png",
+  "repeatM": 0.84,
+  "tintLinear": [
+   0.6,
+   0.57,
+   0.45
+  ],
+  "bumpM": 0.019,
+  "bumpStrength": 0.54,
+  "roughness": 0.4,
+  "metallic": 0.15
+ },
+ "M_Papier": {
+  "base": "../fotos/C_Email.png",
+  "control": "../fotos/H_Email.png",
+  "repeatM": 1.2,
+  "tintLinear": [
+   1,
+   0.98,
+   0.92
+  ],
+  "bumpM": 0.019,
+  "bumpStrength": 0.54
+ },
+ "M_Erde": {
+  "base": "../fotos/C_Erde.png",
+  "control": "../fotos/H_Erde.png",
+  "repeatM": 2.22,
+  "tintLinear": [
+   0.62,
+   0.55,
+   0.49
+  ],
+  "bumpM": 0.019,
+  "bumpStrength": 0.54
+ },
+ "M_Glas": {
+  "colorLinear": [
+   0.019,
+   0.044,
+   0.058
+  ],
+  "roughness": 0.135,
+  "metallic": 0.66,
+  "emission": 0
+ },
+ "M_Glut": {
+  "colorLinear": [
+   1,
+   0.52,
+   0.157
+  ],
+  "roughness": 0.41,
+  "metallic": 0.03,
+  "emission": 8
+ }
+}

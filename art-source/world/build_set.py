@@ -35,6 +35,8 @@ if __name__ == "__main__":
     name, *args = sys.argv[sys.argv.index("--") + 1 :]
     if name == "brut":
         import brood as module
+    elif name == "raeumer":
+        import raeumer as module
     else:
         raise ValueError(name)
     build(module, args)
