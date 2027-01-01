@@ -47,10 +47,10 @@
 		},
 		{
 			"id": "world_assets",
-			"label": "Echte Welt + Gelaende + Kernteile (8488550: 15 Kits inkl. altar, outlook, passage, service, horizon/sun & terrain)",
+			"label": "Echte Welt + Gelaende + Kernteile (cfee3d0: 15 Kits inkl. altar, outlook, passage, service, horizon/sun & terrain)",
 			"type": "world_bundle",
 			"sourceBranch": "origin/jam/welt",
-			"sourceCommit": "8488550",
+			"sourceCommit": "cfee3d0",
 			"sourceDir": "art-source/export/world",
 			"metadataDir": "_bmad-output/welt-modelle",
 			"kits": [
