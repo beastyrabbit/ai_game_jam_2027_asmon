@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 18:13 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 18:18 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -55,7 +55,7 @@ Stand 2027-01-01 18:13 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Concept Art: Figuren und Gegner | `concept-art-figuren/` | Rüstungssets 1 bis 10 gefallen dem User. An 11 und 12 wird mit ihm gearbeitet: Schultern auf die Hälfte, übrige Rüstung auffälliger. Wiederbelebungsstab für den Hirten noch offen. Danach Brutmutter und Tender Ovid |
 | Concept Art: Titel und Logo | `concept-art-titel/` | **Vorläufig fertig**, vom User bestätigt. Titelbild `relikt-dch.webp`, Schriftzug `titel-marken.png`, Spielsymbol `zeichen-11.png`, Abzeichen `clemency-4.webp`. Reinzeichnung nach den 3D-Modellen |
 | Wissen zu Bild- und Videogeneratoren | nur lokal | **Fertig**, Leitfaden an Concept Art gegeben |
-| 3D-Pflanzen | `pflanzen/` auf Branch `jam/pflanzen` | Alle 25 Arten, Schwebewesen mit Video und toter Baum als Wahrzeichen, Commit e2bfe0d. 102 weitere Formen in der Schlussprüfung. Danach Platzierung für den Kern, dann Pause bis zum Importtest |
+| 3D-Pflanzen | `pflanzen/` auf Branch `jam/pflanzen` | **80 Baumformen und 60 kleinere fertig**, dazu Schwebewesen, toter Baum, Baumsturz und 572 Platzierungen für den Kern, Commit 3cf786c. Aussehen liegt beim User. Pause bis zum Importtest in Unreal |
 | Technik und Engine | `technik/` auf Branch `jam/technik` | Hocken, Liegen und Schleichen laufen im Selbsttest, Commit 8103070. Packt gerade die Testfassung des Schießraums für den User |
 | 3D-Modelle | `modelle/` auf Branch `jam/modelle` | Zweite, wuchtige Fassung von Spare, Commit 530fb8c, liegt beim User. Ebenso zehn Waffenentwürfe. Drei bewegliche Käfer fertig. Jetzt wird Spare in Grundkörper und fünf Rüstungsteile zerlegt |
 | 3D-Welt | `welt-modelle/` auf Branch `jam/welt` | Soft Landing, Post Relief von außen mit Nordtor und Uhrturm, Innenhof in drei Zuständen, Nest, Bulldozer, Commit d5f64c0. Jetzt Halle des Porters bis zum Schacht, danach Boden und Alterung innerhalb der Mauer |
@@ -79,10 +79,10 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | 3D: Hirte und Schütze | Entwurf des Hirten | Annahme von Main: Im Kern zuerst das Krötenvolk, der Schütze steht in `volk-waffen-01.webp`. Kommt nach The Porter |
 | 3D: Baukasten für Landedeck, Post Relief und Nest | Bilder bestätigt, Maße aus `raeume.md` | **läuft** |
 | Gespeicherte Karte `TheLenience` anlegen, Räume weiter aus der Textdatei laden | Aufträge 2 und 3 laufen | vor U6, danach Neon. Abgrenzung in `technik/auftraege.md` |
-| U6 und U7: Wald mit PCG, Wind, Durchlaufen, Schwebewesen | graue Räume laufen, Pflanzen in Endqualität, Vorgaben in `concept-art-welt/3d/arten/bewegung.md` | wartet auf den Bau-PC |
+| U6 und U7: Wald mit PCG, Wind, Durchlaufen, Schwebewesen | graue Räume laufen, Platzierung `kern.json` auf `jam/pflanzen` bereit, Vorgaben in `concept-art-welt/3d/arten/bewegung.md` | wartet auf den Bau-PC und den Importtest |
 | U5, U8 bis U11: Käferfüße, Licht, Ton, Masse, Editorhilfe | siehe `technik/unreal-funktionen.md` | danach |
 | 3D: Bulldozer und Baumsturz | keine Bildvorlage nötig | beide gebaut, die Szene entsteht in Unreal mit den Aufträgen zur lebendigen Welt |
-| 3D: Pflanzenbaukasten | alle 25 Arten gebaut | **läuft**: auf rund 80 Baumformen und 60 kleinere erweitern. Roh 19,6 MB, notfalls fallen 8,1 MB doppelte Fertigmodelle weg |
+| 3D: Pflanzenbaukasten | alle 25 Arten gebaut | fertig, 140 Formen. Offen: Import, Glanz, Stufenwechsel, Größe im Spiel |
 | Aufträge 1, 2, 3, 5, 6a: Packen, graue Räume, Laufwege, Lasttest, Importtest | Engine gebaut, Bau-PC frei | Alles geschrieben, 2 und 3 laufen. Offen auf dem Bau-PC: Packlauf, 300 wache Gegner, Importtest, Lasttest. Der PC gehört gerade der Technik |
 | Pflanzen in Unreal vergleichen: fertiges Modell gegen Bausteinliste | Auftrag 6a, Testpaket auf `jam/pflanzen`, Commit aba64b1 | wartet auf den Bau-PC |
 | Schießraum spielen | Schleichen eingebaut, Windows-Fassung gepackt, läuft mit Proton | Technik arbeitet daran, danach ist der User dran |
