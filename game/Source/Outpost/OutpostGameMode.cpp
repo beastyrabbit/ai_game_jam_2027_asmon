@@ -433,21 +433,47 @@ void AOutpostGameMode::Tick(float DeltaSeconds)
 	}
 
 	WorstTick = FMath::Max(WorstTick, DeltaSeconds);
+	TickSamplesMs.Add(DeltaSeconds * 1000.f);
 	ReportTimer += DeltaSeconds;
 	if (ReportTimer > 10.f)
 	{
-		int32 Kills = 0, Alive = 0;
-		float Lowest = 100.f;
+		int32 Kills = 0, Alive = 0, Awake = 0, PingCount = 0;
+		float Lowest = 100.f, PingSum = 0.f;
 		for (TActorIterator<AOutpostCharacter> It(GetWorld()); It; ++It)
 		{
 			Kills += It->GetKills();
 			Lowest = FMath::Min(Lowest, It->GetHealth());
+			if (const APlayerState* PS = It->GetPlayerState())
+			{
+				PingSum += PS->GetPingInMilliseconds();
+				PingCount++;
+			}
 		}
 		for (const AOutpostEnemy* Enemy : Pool)
 		{
-			Alive += Enemy->IsAlive();
+			if (Enemy && Enemy->IsAlive())
+			{
+				Alive++;
+				if (Enemy->GetBrainState() != EOutpostEnemyBrainState::Sleeping)
+				{
+					Awake++;
+				}
+			}
 		}
-		UE_LOG(LogTemp, Display, TEXT("outpost: players %d, kills %d, lowest health %.0f, enemies %d of %d, worst tick %.1f ms"), GetNumPlayers(), Kills, Lowest, Alive, Pool.Num(), WorstTick * 1000.f);
+		float AvgTickMs = 0.f, P99TickMs = 0.f;
+		if (TickSamplesMs.Num() > 0)
+		{
+			double SumMs = 0.0;
+			for (float S : TickSamplesMs) { SumMs += S; }
+			AvgTickMs = static_cast<float>(SumMs / static_cast<double>(TickSamplesMs.Num()));
+			TickSamplesMs.Sort();
+			const int32 P99Idx = FMath::Clamp(FMath::CeilToInt(TickSamplesMs.Num() * 0.99f) - 1, 0, TickSamplesMs.Num() - 1);
+			P99TickMs = TickSamplesMs[P99Idx];
+		}
+		const float AvgPingMs = PingCount > 0 ? (PingSum / static_cast<float>(PingCount)) : 0.f;
+		UE_LOG(LogTemp, Display, TEXT("outpost: players %d, kills %d, lowest health %.0f, enemies %d of %d (awake %d), avg tick %.1f ms, p99 %.1f ms, worst tick %.1f ms, avg ping %.0f ms"),
+			GetNumPlayers(), Kills, Lowest, Alive, Pool.Num(), Awake, AvgTickMs, P99TickMs, WorstTick * 1000.f, AvgPingMs);
+		TickSamplesMs.Reset();
 		ReportTimer = WorstTick = 0.f;
 	}
 

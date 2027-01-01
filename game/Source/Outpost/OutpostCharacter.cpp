@@ -14,6 +14,7 @@
 #include "Net/UnrealNetwork.h"
 #include "OutpostAudio.h"
 #include "OutpostEnemy.h"
+#include "OutpostGameMode.h"
 #include "OutpostMovement.h"
 #include "OutpostShapes.h"
 #include "TimerManager.h"
@@ -78,12 +79,25 @@ void AOutpostCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
 	DOREPLIFETIME_CONDITION(AOutpostCharacter, WeaponIndex, COND_SkipOwner);
 }
 
+int32 AOutpostCharacter::ResolveWeaponReserve(const FOutpostWeaponDef& Def) const
+{
+	// Shooting range keeps unlimited rifle reserve from weapons.json; real rooms apply finite rifle reserve while pistols stay unlimited.
+	if (Def.Reserve < 0 && !Def.Id.Contains(TEXT("pistol"), ESearchCase::IgnoreCase))
+	{
+		if (const AOutpostGameState* GS = GetWorld() ? GetWorld()->GetGameState<AOutpostGameState>() : nullptr; GS && GS->IsUsingGraybox())
+		{
+			return Def.Magazine * 8;
+		}
+	}
+	return Def.Reserve;
+}
+
 void AOutpostCharacter::BeginPlay()
 {
 	Super::BeginPlay();
 	for (const FOutpostWeaponDef& Def : UOutpostData::Get(this).Weapons())
 	{
-		Ammo.Add({Def.Magazine, Def.Reserve});
+		Ammo.Add({Def.Magazine, ResolveWeaponReserve(Def)});
 	}
 	if (GetNetMode() != NM_DedicatedServer)
 	{
@@ -629,7 +643,8 @@ void AOutpostCharacter::Respawn()
 	for (int32 i = 0; i < Ammo.Num(); ++i)
 	{
 		const FOutpostWeaponDef& Def = UOutpostData::Get(this).Weapons()[i];
-		Ammo[i] = {Def.Magazine, Def.Reserve};
-		ClientAmmo(i, Def.Magazine, Def.Reserve);
+		const int32 Reserve = ResolveWeaponReserve(Def);
+		Ammo[i] = {Def.Magazine, Reserve};
+		ClientAmmo(i, Def.Magazine, Reserve);
 	}
 }

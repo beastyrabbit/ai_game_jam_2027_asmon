@@ -73,6 +73,7 @@ private:
 	float SpawnTimer = 2.f;
 	float ReportTimer = 0.f;
 	float WorstTick = 0.f;
+	TArray<float> TickSamplesMs;
 	int32 Spawned = 0;
 	bool bUseGraybox = true;
 	bool bGrayboxEnemiesSpawned = false;

@@ -127,6 +127,7 @@ foreach ($cfg in $configs) {
         '-iostore',
         '-compressed',
         '-nodebuginfo',
+        '-ubtargs=-MaxParallelActions=14',
         '-archive',
         "-archivedirectory=$cfgOut"
     )

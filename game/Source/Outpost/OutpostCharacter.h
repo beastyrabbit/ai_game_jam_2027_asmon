@@ -73,6 +73,7 @@ private:
 	void ShowShot(const FVector& End);
 	FVector Muzzle() const;
 	bool CanShoot() const;
+	int32 ResolveWeaponReserve(const FOutpostWeaponDef& Def) const;
 
 	UFUNCTION(Server, Reliable)
 	void ServerShoot(uint8 Index, FVector_NetQuantize End, AOutpostEnemy* Enemy, uint8 Part, uint8 EnemyGeneration);

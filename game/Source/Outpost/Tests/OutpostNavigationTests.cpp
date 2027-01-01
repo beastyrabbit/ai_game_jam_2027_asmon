@@ -267,6 +267,25 @@ bool FOutpostGrayboxNavMeshTest::RunTest(const FString& Parameters)
 		TestEqual(TEXT("RunnerOld NavMesh AgentHeight"), OldMesh->AgentHeight, 174.f, 1.f);
 	}
 
+	// Acceptance 0: Continuous traversability from Soft Landing deck all the way down into the Nest cave.
+	struct FRouteLeg { const TCHAR* Name; FVector Start; FVector End; };
+	const FRouteLeg FullJourney[] = {
+		{ TEXT("Landedeck -> Vorplatz"),        FVector(-3800.f, -21200.f, 800.f), FVector(-3800.f, -8400.f, 0.f) },
+		{ TEXT("Vorplatz -> Innenhof"),         FVector(-3800.f, -8400.f, 0.f),    FVector(1100.f, -1700.f, 0.f) },
+		{ TEXT("Innenhof -> Galerie (+6m)"),    FVector(1100.f, -1700.f, 0.f),     FVector(1950.f, 0.f, 600.f) },
+		{ TEXT("Innenhof -> Vor dem Nest"),     FVector(1100.f, -1700.f, 0.f),     FVector(-3200.f, 0.f, 0.f) },
+		{ TEXT("Vor dem Nest -> Schleuse"),     FVector(-3200.f, 0.f, 0.f),        FVector(-6000.f, 0.f, -600.f) },
+		{ TEXT("Schleuse -> Schacht -> Hoehle"),FVector(-6000.f, 0.f, -600.f),     FVector(-4000.f, 1800.f, -2600.f) },
+	};
+	for (const FRouteLeg& Leg : FullJourney)
+	{
+		UNavigationPath* LegPath = UNavigationSystemV1::FindPathToLocationSynchronously(World, Leg.Start, Leg.End);
+		const bool bOk = LegPath && LegPath->IsValid() && !LegPath->IsPartial() && LegPath->PathPoints.Num() >= 2;
+		AddInfo(FString::Printf(TEXT("Route %s: ok=%d len=%.0f cm pts=%d"),
+			Leg.Name, bOk ? 1 : 0, LegPath ? LegPath->GetPathLength() : 0.0, LegPath ? LegPath->PathPoints.Num() : 0));
+		TestTrue(FString::Printf(TEXT("Complete path for %s"), Leg.Name), bOk);
+	}
+
 	// Acceptance 1: 10 real runners in Hof reaching courtyard target without > 5 s stall.
 	const TArray<FVector> HofStarts = {
 		FVector(-1000.f, -800.f, 0.f), FVector(-1000.f, -500.f, 0.f),
