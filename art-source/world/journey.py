@@ -98,7 +98,7 @@ class Site:
     def view(self, key, eye, target, lens=24, **overrides):
         self.shots.append((key, eye, target, lens, overrides))
 
-    def load(self, folder):
+    def load(self, folder, plant_texture=None):
         self.bulbs = fixtures.preview(fixtures.update(self.data))
         if self.rows is not self.data["instances"]:
             context = self.rows[len(self.data["instances"]):]
@@ -129,7 +129,8 @@ class Site:
                 assert set(names.values()) <= set(src.meshes), set(names.values()) - set(src.meshes)
                 dst.meshes = list(names.values())
             image = bpy.data.images["T_Wetland.png"]
-            tex = bpy.data.images.load(str((folder or ROOT.parent / "plants") / "T_Wetland.png"))
+            texture = plant_texture or (folder or ROOT.parent / "plants") / "T_Wetland.png"
+            tex = bpy.data.images.load(str(texture))
             assert tex.size[0]
             image.user_remap(tex)
             for k, mesh in zip(names, dst.meshes, strict=True):

@@ -1,0 +1,34 @@
+{
+ "teile": {
+  "Forbearance": {
+   "bytes": 46956,
+   "dreiecke": [
+    1332
+   ],
+   "kollision": 0
+  },
+  "DeepKindness": {
+   "bytes": 57932,
+   "dreiecke": [
+    2456
+   ],
+   "kollision": 0
+  },
+  "SafeArrival": {
+   "bytes": 50924,
+   "dreiecke": [
+    1536
+   ],
+   "kollision": 0
+  },
+  "Ridge": {
+   "bytes": 82060,
+   "dreiecke": [
+    1920
+   ],
+   "kollision": 0
+  }
+ },
+ "bytes": 237872,
+ "instanzen": 4
+}

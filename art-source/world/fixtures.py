@@ -2,6 +2,8 @@
 
 from math import cos, dist, radians, sin
 
+BEACON = (-14, 33, 256)
+RINGS = ((-266, -172, 173, 87), (0, 0, 211, 96), (273, 187, 247, 107))
 AMBER = (1, 0.40, 0.072)
 FLAME = (1, 0.325, 0.064)
 FIELD = (1, 0.52, 0.157)
@@ -27,7 +29,14 @@ def stair_post(j):
 def sockets(row):
     """Yield source, local centre, linear RGB, candela, diameter, reach and draw distance in cm."""
     mesh = row["mesh"]
-    if mesh == "SM_Quartier_Kerzen":
+    if mesh == "SM_Horizon_Forbearance":
+        yield "Stadtlicht", (-14, 39, 256), (1, 0.55, 0.15), 32000, 640, 3200, 850000
+    elif mesh == "SM_Horizon_DeepKindness":
+        yield "Grubenschein", (0, 2, 148), (1, 0.19, 0.032), 950000, 9000, 32000, 850000
+    elif mesh == "SM_Horizon_SafeArrival":
+        for i, (x, y, z, r) in enumerate(RINGS, 1):
+            yield f"Anflugring{i}", (x, y + 18, z - r), MINT, 82000, 900, 6000, 850000
+    elif mesh == "SM_Quartier_Kerzen":
         reach = 60 if row.get("zone") == "raum6_quartier" else 35
         for i in range(7):
             x, y, h = wick(i)

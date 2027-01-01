@@ -50,12 +50,22 @@ def measure(plants):
         "zustaende/fertig",
         "descent/szene",
         "brut/hoehle",
+        "horizon/ende",
     ):
         manifest = read(ART / (path + ".json"))
         rows = manifest["instances"]
         meshes = {r["mesh"] for r in rows}
         assert meshes <= triangles.keys(), meshes - triangles.keys()
-        costs = [sum(triangles[r["mesh"]][max(lod, r.get("minLOD", 0))] for r in rows) for lod in range(3)]
+        if path == "horizon/ende":
+            assert len(rows) == len(meshes) == 4 and set(manifest["nonBlocking"]) == meshes
+            assert len(set(manifest["order"])) == 3 and manifest["order"] == [r["switch"] for r in rows[:3]]
+            assert all(r["hidden"] for r in rows[:3]) and not any(r["collision"] for r in rows)
+            assert rows[-1]["mesh"] == "SM_Horizon_Ridge" and not rows[-1].get("hidden")
+            assert all(len(triangles[m]) == 1 for m in meshes)
+            assert (ART / "horizon" / manifest["sky"]["image"]).is_file()
+            costs = [sum(triangles[m][0] for m in meshes)] * 3
+        else:
+            costs = [sum(triangles[r["mesh"]][max(lod, r.get("minLOD", 0))] for r in rows) for lod in range(3)]
         sections[path] = {
             "placements": len(rows),
             "uniqueWorldFbxBytes": sum(files.get(m, 0) for m in meshes),
@@ -86,6 +96,12 @@ def measure(plants):
             if name == "landing":
                 assert set(manifest["replaceCollision"]) <= zones
                 assert len(manifest["hatch"]["keys"]) == 39
+        elif path == "horizon/ende":
+            assert len(manifest["lights"]) == 5
+            assert all(
+                lamp["hidden"] and lamp["switch"] == rows[lamp["ownerIndex"]]["switch"]
+                for lamp in manifest["lights"]
+            )
         elif path.startswith("zustaende/"):
             assert costs == read(NOTES / "messwerte-zustaende.json")[path.split("/")[1]]["dreiecke"]
         else:

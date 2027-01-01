@@ -40,7 +40,18 @@ def pair(title, paths, file, right="ENTWURF"):
     canvas.save(out / (file + ".webp"), quality=94, method=6)
 
 
-if sys.argv[3] == "kerzen":
+if sys.argv[3] == "dach":
+    for shot, name in (
+        ("wide", "nacht"),
+        ("shoulder", "gespraech"),
+        ("Forbearance", "stadt"),
+        ("DeepKindness", "mine"),
+        ("SafeArrival", "ringe"),
+    ):
+        im = Image.open(src / (shot + ".png")).convert("RGB")
+        assert im.width * 9 == im.height * 16
+        im.save(out / ("hoch-dach-" + name + ".webp"), quality=95, method=6)
+elif sys.argv[3] == "kerzen":
     views = [Image.open(src / "after" / f"kerzen-{key}.png").convert("RGB") for key in ("aus", "an")]
     assert views[0].size == views[1].size
     w, h = views[0].size

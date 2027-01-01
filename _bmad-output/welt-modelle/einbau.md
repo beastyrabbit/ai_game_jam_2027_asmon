@@ -33,7 +33,7 @@ Die 12 m breite Südbrüstung auf dem Dach bei `aussen_dach`, Mittelpunkt [0, 23
 
 ## Detailstufen und Licht
 
-- Die Weltmodelle enthalten drei Stufen ab 0. Bei `lodDistanceCm` die überschrittenen Entfernungen zählen, mindestens `minLOD` der Instanz verwenden und auf die letzte vorhandene Stufe begrenzen. `minLOD: 1` überspringt also die teuerste Stufe auch aus der Nähe. Das gilt auch für zusammengesetzte Pflanzen. Ohne Entfernungsangaben gelten die normalen Modellwechsel. Wiederholte statische Modelle nach Modell, Material und Detailgrenze zusammenfassen. Schaltbare und bewegte Teile getrennt halten.
+- Die Weltmodelle für den Nahbereich enthalten drei Stufen ab 0. Die Fernkulisse für H9 hat nur eine Stufe. Bei `lodDistanceCm` die überschrittenen Entfernungen zählen, mindestens `minLOD` der Instanz verwenden und auf die letzte vorhandene Stufe begrenzen. `minLOD: 1` überspringt also die teuerste Stufe auch aus der Nähe. Das gilt auch für zusammengesetzte Pflanzen. Ohne Entfernungsangaben gelten die normalen Modellwechsel. Wiederholte statische Modelle nach Modell, Material und Detailgrenze zusammenfassen. Schaltbare und bewegte Teile getrennt halten.
 - Pflanzen über `plants.json` oder als einzelne `SM_P_`-Teile mit T_Wetland.png laden. Die ergänzende Umgebung aus `kern.json` ist ein eigenes Pflanzenpaket. Ihre Südhöhen sind vorläufig. Alle `material.json` verweisen auf gemeinsam verwendete Karten. Das gerichtete Tageslicht nur einmal setzen. Blender-Watt und die Leuchtstärken an die Belichtung des Spiels anpassen.
 
 ## Materialimport · gemeinsamer Stand
@@ -53,9 +53,9 @@ Die trockene Keramik verwendet Rauheit 0,83 und kein Metall. Bei stark gestreckt
 
 ## Kosten
 
-**113.212.120 Bytes** liegen im Weltexport einschließlich grauer Testdateien und JSON. Davon entfallen 45.179.356 Bytes auf 169 Spiel-FBX, 2.541.180 auf graue FBX, 63.324.213 auf PNG und 2.167.371 auf JSON. Die Spielmodelle enthalten über alle drei Stufen zusammen 1.585.852 Dreiecke. Das gepackte Spiel ist für die Welt ohne Pflanzen auf **71,3–130,0 MB** geschätzt. Ziel sind höchstens 130 MB. Bildrate und Paketgröße sind in Unreal zu messen.
+**113.899.347 Bytes** liegen im Weltexport einschließlich grauer Testdateien und JSON. Davon entfallen 45.417.228 Bytes auf 173 Spiel-FBX, 2.541.180 auf graue FBX, 63.767.256 auf PNG und 2.173.683 auf JSON. Die Spielmodelle enthalten über alle drei Stufen zusammen 1.593.096 Dreiecke. Das gepackte Spiel ist für die Welt ohne Pflanzen auf **72,2–131,9 MB** geschätzt. Ziel sind höchstens 130 MB. Bildrate und Paketgröße sind in Unreal zu messen.
 
-Die Tabelle zählt je Bereich die dort benötigten Welt-FBX einmal. Gemeinsame Dateien kommen in mehreren Zeilen vor. Die Dreiecke zählen alle Platzierungen einschließlich der direkt gesetzten Pflanzen und ausgeblendeten Teile, ohne Sichtfilter. Die drei Hofzustände sind Alternativen. Die externen A1-Baumteile und die zusätzliche Umgebung sind separat.
+Die Tabelle zählt je Bereich die dort benötigten Welt-FBX einmal. Gemeinsame Dateien kommen in mehreren Zeilen vor. Die Dreiecke zählen alle Platzierungen einschließlich der direkt gesetzten Pflanzen und ausgeblendeten Teile, ohne Sichtfilter. Die drei Hofzustände sind Alternativen. Die externen A1-Baumteile und die zusätzliche Umgebung sind separat. Die [drei Fernziele für H9](dach.md) verwenden in jedem Abstand dieselbe einzige Stufe.
 
 | Bereich | Platzierungen | Welt-FBX in Bytes | Nah | Mittel | Fern |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -67,6 +67,7 @@ Die Tabelle zählt je Bereich die dort benötigten Welt-FBX einmal. Gemeinsame D
 | Hof fertig | 657 | 13.040.780 | 1.995.044 | 643.070 | 217.806 |
 | Porter bis Schacht | 789 | 7.953.072 | 1.748.492 | 596.624 | 213.084 |
 | Höhle | 442 | 7.281.208 | 1.615.630 | 404.162 | 124.496 |
+| H9 Fernziele | 4 | 237.872 | 7.244 | 7.244 | 7.244 |
 
 [Messwerte je Ordner und Szene](messwerte-einbau.json) mit [check_install.py](../../art-source/world/check_install.py) gegen die tatsächlichen Dateien prüfen. Das Skript liest auch die Pflanzenmesswerte. Bei getrennter Pflanzenbibliothek den Ordner mit models.json und species.json als Argument übergeben. Die Abschätzung stammt aus [budget.py](../../art-source/world/budget.py).
 

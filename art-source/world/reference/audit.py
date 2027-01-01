@@ -9,9 +9,12 @@ import common
 from build_kit import parse_fbx
 
 root = Path(common.EXPORT)
+used_maps = {(root / "quartier/Weg.png").resolve()}
+if (root / "horizon/ende.json").exists():
+    sky = json.loads((root / "horizon/ende.json").read_text())["sky"]
+    used_maps.add((root / "horizon" / sky["image"]).resolve())
 errors = []
 count = 0
-used_maps = {(root / "quartier/Weg.png").resolve()}
 for listing in sorted(root.glob("*/material.json")):
     folder = listing.parent
     recipes = json.loads(listing.read_text())

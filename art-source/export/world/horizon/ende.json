@@ -1,0 +1,359 @@
+{
+ "instances": [
+  {
+   "mesh": "SM_Horizon_Forbearance",
+   "cm": [
+    -110000,
+    300000,
+    0
+   ],
+   "yaw": 20.26861,
+   "roll": 0,
+   "pitch": 0,
+   "hidden": true,
+   "switch": "h9_forbearance",
+   "collision": false
+  },
+  {
+   "mesh": "SM_Horizon_DeepKindness",
+   "cm": [
+    -465000,
+    545000,
+    0
+   ],
+   "yaw": 40.58199,
+   "roll": 0,
+   "pitch": 0,
+   "hidden": true,
+   "switch": "h9_deep_kindness",
+   "collision": false
+  },
+  {
+   "mesh": "SM_Horizon_SafeArrival",
+   "cm": [
+    265000,
+    390000,
+    0
+   ],
+   "yaw": -34.34162,
+   "roll": 0,
+   "pitch": 0,
+   "hidden": true,
+   "switch": "h9_safe_arrival",
+   "collision": false
+  },
+  {
+   "mesh": "SM_Horizon_Ridge",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "collision": false
+  }
+ ],
+ "nonBlocking": [
+  "SM_Horizon_Forbearance",
+  "SM_Horizon_DeepKindness",
+  "SM_Horizon_SafeArrival",
+  "SM_Horizon_Ridge"
+ ],
+ "cast": {
+  "Spare": {
+   "feetCm": [
+    104,
+    1994,
+    2400
+   ],
+   "yaw": 97,
+   "endYaw": 90
+  },
+  "Garrity": {
+   "feetCm": [
+    -220,
+    2297,
+    2400
+   ],
+   "yaw": -44,
+   "endYaw": 90
+  },
+  "Ovid": {
+   "feetCm": [
+    -412,
+    2291,
+    2400
+   ],
+   "yaw": -28,
+   "endYaw": 90
+  },
+  "Wick": {
+   "feetCm": [
+    -333,
+    2074,
+    2400
+   ],
+   "yaw": 28,
+   "endYaw": 90
+  },
+  "Tully": {
+   "feetCm": [
+    207,
+    2297,
+    2400
+   ],
+   "yaw": -122,
+   "endYaw": 90
+  },
+  "Hobday": {
+   "feetCm": [
+    416,
+    2291,
+    2400
+   ],
+   "yaw": -159,
+   "endYaw": 90
+  }
+ },
+ "camera": [
+  {
+   "name": "shoulder",
+   "eyeCm": [
+    0,
+    1862,
+    2574
+   ],
+   "aimCm": [
+    0,
+    2297,
+    2563
+   ],
+   "hfov": 79
+  },
+  {
+   "name": "rail",
+   "eyeCm": [
+    0,
+    2130,
+    2575
+   ],
+   "aimCm": [
+    350,
+    22130,
+    2925
+   ],
+   "hfov": 66
+  },
+  {
+   "name": "Forbearance",
+   "eyeCm": [
+    0,
+    2130,
+    2575
+   ],
+   "aimCm": [
+    -110000,
+    300000,
+    25600
+   ],
+   "hfov": 21,
+   "switch": "h9_forbearance"
+  },
+  {
+   "name": "DeepKindness",
+   "eyeCm": [
+    0,
+    2130,
+    2575
+   ],
+   "aimCm": [
+    -465000,
+    545000,
+    14800
+   ],
+   "hfov": 17,
+   "switch": "h9_deep_kindness"
+  },
+  {
+   "name": "SafeArrival",
+   "eyeCm": [
+    0,
+    2130,
+    2575
+   ],
+   "aimCm": [
+    265000,
+    390000,
+    21100
+   ],
+   "hfov": 20,
+   "switch": "h9_safe_arrival"
+  },
+  {
+   "name": "wide",
+   "eyeCm": [
+    0,
+    2130,
+    2575
+   ],
+   "aimCm": [
+    -1050,
+    22130,
+    2820
+   ],
+   "hfov": 94
+  }
+ ],
+ "cameraPathCm": [
+  [
+   0,
+   1862,
+   2574
+  ],
+  [
+   0,
+   1980,
+   2580
+  ],
+  [
+   0,
+   2130,
+   2575
+  ]
+ ],
+ "afterLine": "H9-11",
+ "order": [
+  "h9_forbearance",
+  "h9_deep_kindness",
+  "h9_safe_arrival"
+ ],
+ "ringDelaySeconds": {
+  "M_H9_Ring1": 0,
+  "M_H9_Ring2": 0.38,
+  "M_H9_Ring3": 0.76
+ },
+ "sky": {
+  "image": "Night_C.png",
+  "bearingZero": "north",
+  "clockwise": true,
+  "topDegrees": 78,
+  "bottomDegrees": -12,
+  "wrapU": true,
+  "clampV": true,
+  "farClipCm": 950000
+ },
+ "terrace": {
+  "scene": "../landing/szene.json",
+  "zone": "aussen_dach",
+  "additionalLights": 0
+ },
+ "lights": [
+  {
+   "source": "Stadtlicht",
+   "kind": "point",
+   "ownerIndex": 0,
+   "cm": [
+    -109962.266,
+    295856.502,
+    25600.0
+   ],
+   "colorLinear": [
+    1,
+    0.55,
+    0.15
+   ],
+   "intensityCd": 32000,
+   "diameterCm": 640,
+   "rangeCm": 3200,
+   "maxDrawCm": 850000,
+   "switch": "h9_forbearance",
+   "hidden": true
+  },
+  {
+   "source": "Grubenschein",
+   "kind": "point",
+   "ownerIndex": 1,
+   "cm": [
+    -464869.893,
+    544848.105,
+    14800.0
+   ],
+   "colorLinear": [
+    1,
+    0.19,
+    0.032
+   ],
+   "intensityCd": 950000,
+   "diameterCm": 9000,
+   "rangeCm": 32000,
+   "maxDrawCm": 850000,
+   "switch": "h9_deep_kindness",
+   "hidden": true
+  },
+  {
+   "source": "Anflugring1",
+   "kind": "point",
+   "ownerIndex": 2,
+   "cm": [
+    251724.22,
+    417721.358,
+    8600.0
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 82000,
+   "diameterCm": 900,
+   "rangeCm": 6000,
+   "maxDrawCm": 850000,
+   "switch": "h9_safe_arrival",
+   "hidden": true
+  },
+  {
+   "source": "Anflugring2",
+   "kind": "point",
+   "ownerIndex": 2,
+   "cm": [
+    263984.573,
+    388513.76,
+    11500.0
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 82000,
+   "diameterCm": 900,
+   "rangeCm": 6000,
+   "maxDrawCm": 850000,
+   "switch": "h9_safe_arrival",
+   "hidden": true
+  },
+  {
+   "source": "Anflugring3",
+   "kind": "point",
+   "ownerIndex": 2,
+   "cm": [
+    275976.72,
+    357672.742,
+    14000.0
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 82000,
+   "diameterCm": 900,
+   "rangeCm": 6000,
+   "maxDrawCm": 850000,
+   "switch": "h9_safe_arrival",
+   "hidden": true
+  }
+ ]
+}

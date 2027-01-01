@@ -1,5 +1,5 @@
 {
-  "exportBytes": 113212120,
+  "exportBytes": 113899347,
   "kits": {
     "bastion": {
       "bytes": 2312006,
@@ -80,6 +80,19 @@
         98458,
         30322,
         11652
+      ]
+    },
+    "horizon": {
+      "bytes": 687227,
+      "files": {
+        ".png": 443043,
+        ".fbx": 237872,
+        ".json": 6312
+      },
+      "triangles": [
+        7244,
+        0,
+        0
       ]
     },
     "lager": {
@@ -209,6 +222,15 @@
         1615630,
         404162,
         124496
+      ]
+    },
+    "horizon/ende": {
+      "placements": 4,
+      "uniqueWorldFbxBytes": 237872,
+      "triangles": [
+        7244,
+        7244,
+        7244
       ]
     }
   }

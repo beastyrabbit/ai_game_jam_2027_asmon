@@ -51,11 +51,11 @@ Die Tabelle zählt die Lichtlisten einschließlich ausgeschalteter Lampen. Die b
 | Welt mit Vorposten | 1281 | 1192 | 10 | 11 |
 | Welt mit fertigem Hof | 1366 | 1277 | 12 | 14 |
 
-Das Maximum im fertigen Hof liegt am Schrein. Die Zahlen sagen nichts über die Anzahl sichtbarer Lichter pro Bild oder die Bildrate aus. In Unreal bei 1920 × 1080 im Hof und am Schrein Bildzeiten von Prozessor und Grafikkarte mit und ohne Einzellichter messen. Ziel sind 60 Bilder pro Sekunde.
+Die separate [Schlusskulisse H9](dach.md) ergänzt bei Aktivierung fünf weitere, weit entfernte Punktlichter. Sie ist in den obigen Zahlen aus dem normalen Spielbetrieb ausgenommen. Das Maximum im fertigen Hof liegt am Schrein. Die Zahlen sagen nichts über die Anzahl sichtbarer Lichter pro Bild oder die Bildrate aus. In Unreal bei 1920 × 1080 im Hof und am Schrein Bildzeiten von Prozessor und Grafikkarte mit und ohne Einzellichter messen. Ziel sind 60 Bilder pro Sekunde.
 
 ## Nachweis
 
-Blender liest die höchste Detailstufe aus den FBX zurück. Der Test prüft die Lage an der leuchtenden Fläche und die Umrechnung von 1.574 Positionen auf 30 Modelltypen über alle Listen einschließlich der Vergleichsaufstellung. Die Mehrfachzählung der drei Hofzustände entfällt in den Weltzeilen.
+Blender liest die höchste Detailstufe aus den FBX zurück. Der Test prüft die Lage an der leuchtenden Fläche und die Umrechnung von 1.579 Positionen auf 33 Modelltypen über alle Listen einschließlich der Vergleichsaufstellung. Die Mehrfachzählung der drei Hofzustände entfällt in den Weltzeilen.
 
 ```sh
 art-source/world/reference/run.sh sockets

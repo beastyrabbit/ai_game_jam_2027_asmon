@@ -15,7 +15,7 @@ from mathutils.bvhtree import BVHTree
 def luminous_surface(path, names):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.fbx(filepath=str(path), use_image_search=False, use_anim=False)
-    obj = bpy.data.objects[path.stem + "_LOD0"]
+    obj = bpy.data.objects.get(path.stem + "_LOD0") or bpy.data.objects[path.stem]
     mesh = obj.data
     slots = {i for i, mat in enumerate(mesh.materials) if mat.name.split(".")[0] in names}
     faces = [list(f.vertices) for f in mesh.polygons if f.material_index in slots]
@@ -64,9 +64,14 @@ def check():
             matrix = Matrix.LocRotScale(Vector((x, -y, z)) / 100, angles, scale)
             for name, pos, *_ in lamps:
                 x, y, z = fixtures.world_cm(row, pos)
-                assert (matrix @ Vector(pos) - Vector((x, -y, z)) / 100).length < 0.0001, name
+                # Blender matrices use float32. At 7 km the next representable step is about 0.5 mm.
+                tolerance = 0.001 if key.startswith("SM_Horizon_") else 0.0001
+                assert (matrix @ Vector(pos) - Vector((x, -y, z)) / 100).length < tolerance, name
                 hit, _, _, distance = tree.find_nearest(pos)
                 limit = {"Kerze": 0.026, "Treppenlicht": 0.07, "Flutlicht": 0.43}.get(name, 0.21)
+                if key.startswith("SM_Horizon_"):
+                    # Giant lanterns in the distant skyline, measured in metres.
+                    limit = {"Stadtlicht": 4.1, "Grubenschein": 14}.get(name, 4.2)
                 assert hit is not None and distance < limit, (key, name, pos, distance)
                 samples += 1
     print("Socket checks OK", samples, "sockets on", sum(bool(t) for t in surfaces.values()), "meshes")

@@ -31,6 +31,8 @@ def report(names):
         folder = export / name
         if name == "quartier":
             tex.add(folder / "Weg.png")
+        if name == "horizon":
+            tex.add(folder / "Night_C.png")
         materials = folder / "material.json"
         if materials.exists():
             for record in json.loads(materials.read_text()).values():
@@ -65,5 +67,5 @@ def report(names):
 if __name__ == "__main__":
     report(
         sys.argv[1:]
-        or ["hochkultur", "cult", "brut", "lager", "raeumer", "quartier", "landing", "bastion", "descent"]
+        or ["hochkultur", "cult", "brut", "lager", "raeumer", "quartier", "landing", "bastion", "descent", "horizon"]
     )

@@ -110,3 +110,5 @@ OpenAI Codex, Blender und Python für die Pfeilerblenden, die matte Schleusendec
 OpenAI Codex, Python und Blender Cycles für die verzweigten Wurzeln an der Deckung, Harzfäden und die Lichtabstimmung nach 14-nest.webp. Alle Karten stammen aus dem bisherigen Stand.
 
 OpenAI Codex (gpt-6.3-astra), Python, NumPy, Blender 5.3.1 mit Cycles und Pillow für Leuchten an Treppe, Kran und Schrein, Lichtpositionen, Prüfung der exportierten Oberflächen, Berechnung der Überlappungen und Bildvergleiche. Keine neuen fremden Modelle, Texturen oder Bilddienste.
+
+OpenAI Codex (gpt-6.3-astra), Python, Blender 5.3.1 mit Cycles, NumPy und Pillow für die drei Fernziele, die Hügelkulisse, den eigenen Sternenhimmel, Standplätze, Kamerafahrt und Sichtprüfung von H9. In den Prüfbildern wiederverwendet sind die projektinterne Brüstung, Spare als Platzhalter aus jam/modelle 548e8d34 sowie die südliche Pflanzengruppe und der tote Baum aus jam/pflanzen e0e3625f. Keine neuen fremden Quellen. Die bisherigen Materialnachweise gelten weiter.
