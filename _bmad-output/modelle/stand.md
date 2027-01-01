@@ -40,14 +40,16 @@ Maße in Ruhehaltung: 262 cm lang mit Krallen, 242 cm breit mit Beinen, 171 cm h
 - Der Kopf sieht stärker nach Vogelschnabel aus als in A1. Von der Seite verdecken die Hauer das offene Maul.
 - Beim Sterben bleibt der Körper bauchwärts liegen, er kippt nicht ganz um.
 
-## Sturmgewehr und Dienstpistole, zweite Fassung
+## Sturmgewehr und Dienstpistole, dritte Fassung
+
+Die Gehäuse sind nach der Rückmeldung neu gebaut. Dunkler Stahl, kleinere helle Schutzbleche, Schienen und ein gemeinsames Herstellerzeichen verbinden beide Waffen mit Spares Rüstung. Das Gewehr trägt ein kurzes Visier, ein gebogenes Magazin und eine offene Stütze. Die Pistole hat einen flacheren Schlitten. Der neue Mündungspunkt der Pistole steht in `Pistol.json`. Aktuelle Bilder sind `*-ansicht.webp` und `*-farbe.webp`. Die grauen Bilder zeigen den ersten Entwurf.
 
 Die Modelle haben je vier Detailstufen, getrennte Teile für Magazin, Verschluss und Abzug sowie die Bewegungen `Fire` und `Reload` bei 30 Bildern/s. Nullpunkt am Griff, +X nach vorn. Die Hände gehören zur Spielfigur. Die Nachladebewegung bildet den Weg des Magazins und des Verschlusses ab. Handkontakt und Wechsel zum nächsten Magazin übernimmt das Spiel.
 
 | Modell | Dreiecke von nah bis fern nach Rückimport | Export mit Bewegungen und JSON |
 | --- | --- | --- |
-| `art-source/export/rifle` | 8.480 / 4.408 / 2.022 / 763 | 944.006 Byte |
-| `art-source/export/pistol` | 4.724 / 2.454 / 1.136 / 424 | 662.661 Byte |
+| `art-source/export/rifle` | 24.800 / 12.896 / 5.930 / 2.290 | 2.107.245 Byte |
+| `art-source/export/pistol` | 11.080 / 5.762 / 2.642 / 996 | 1.135.821 Byte |
 
 Gemeinsamer Bildersatz `art-source/export/field` mit 1.024 × 1.024 Pixeln, 5.216.294 Byte. In Unreal `M_Field` mit D als Farbe, N als DirectX-Normalen und ORM ohne sRGB laden. Rot enthält Umgebungsschatten, Grün Rauheit, Blau Metallanteil. Die Blender-Dateien in `art-source/weapons` enthalten die drei Bilder mit dem für Blender passenden Grünkanal.
 

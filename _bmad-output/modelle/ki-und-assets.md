@@ -33,3 +33,7 @@
 
 - **KI:** OpenAI Codex (gpt-6.3-astra) für Körper, eingewachsenes Tor, Bewegungen und Exporte. Die Beine und Teile des Kopfes sind eigene Weiterentwicklungen des Läufers.
 - **Ansichten:** eine Bildanfrage über CLIProxyAPI mit `gpt-image-2.6-sunburst`, ein Bild. Eigener Ausschnitt aus `arten-02.webp` in `3d/porter/vorlage.webp`, Eingabe in `porter-prompt.txt`, Ergebnis in `bilder/porter-vorlage.webp`. Keine fremden Assets.
+
+## Überarbeitung der Waffen nach der Stilrückmeldung · 1. Januar 2027
+
+OpenAI Codex (gpt-6.3-astra) für die dritte Fassung beider Waffen, Blender-Python, Materialzuordnung, Beleuchtung und Rückimport. Eigene Entwürfe mit den vorhandenen Projektoberflächen. Als Stilrichtung dienten schwere, gebrauchte Ausrüstung und glaubwürdige technische Proportionen. Keine übernommenen Bauteile, Logos, Daten oder Bilder fremder Spiele. Keine neue Bildanfrage.

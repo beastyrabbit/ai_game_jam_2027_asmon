@@ -2,30 +2,30 @@
   "bones": 4,
   "lods": {
     "LOD0": {
-      "Rifle_Body": 7596,
-      "Rifle_Magazine": 352,
-      "Rifle_Bolt": 460,
-      "Rifle_Trigger": 68,
+      "Rifle_Body": 23220,
+      "Rifle_Magazine": 744,
+      "Rifle_Bolt": 628,
+      "Rifle_Trigger": 204,
       "Ammo_Rifle": 4
     },
     "LOD1": {
-      "Rifle_Body_LOD1": 3950,
-      "Rifle_Magazine_LOD1": 182,
-      "Rifle_Bolt_LOD1": 238,
-      "Rifle_Trigger_LOD1": 34,
+      "Rifle_Body_LOD1": 12074,
+      "Rifle_Magazine_LOD1": 386,
+      "Rifle_Bolt_LOD1": 326,
+      "Rifle_Trigger_LOD1": 106,
       "Ammo_Rifle_LOD1": 4
     },
     "LOD2": {
-      "Rifle_Body_LOD2": 1800,
-      "Rifle_Magazine_LOD2": 84,
-      "Rifle_Bolt_LOD2": 110,
-      "Rifle_Trigger_LOD2": 24,
+      "Rifle_Body_LOD2": 5550,
+      "Rifle_Magazine_LOD2": 178,
+      "Rifle_Bolt_LOD2": 150,
+      "Rifle_Trigger_LOD2": 48,
       "Ammo_Rifle_LOD2": 4
     },
     "LOD3": {
-      "Rifle_Body_LOD3": 658,
-      "Rifle_Magazine_LOD3": 31,
-      "Rifle_Bolt_LOD3": 46,
+      "Rifle_Body_LOD3": 2134,
+      "Rifle_Magazine_LOD3": 74,
+      "Rifle_Bolt_LOD3": 54,
       "Rifle_Trigger_LOD3": 24,
       "Ammo_Rifle_LOD3": 4
     }
@@ -47,9 +47,9 @@
   "files_bytes": {
     "AS_Rifle_Fire.fbx": 41116,
     "AS_Rifle_Reload.fbx": 52796,
-    "SK_Rifle.fbx": 334188,
-    "SK_Rifle_LOD1.fbx": 269964,
-    "SK_Rifle_LOD2.fbx": 150172,
-    "SK_Rifle_LOD3.fbx": 94716
+    "SK_Rifle.fbx": 910636,
+    "SK_Rifle_LOD1.fbx": 614652,
+    "SK_Rifle_LOD2.fbx": 321100,
+    "SK_Rifle_LOD3.fbx": 165884
   }
 }

@@ -2,30 +2,30 @@
   "bones": 4,
   "lods": {
     "LOD0": {
-      "Pistol_Body": 3408,
-      "Pistol_Magazine": 272,
-      "Pistol_Slide": 972,
-      "Pistol_Trigger": 68,
+      "Pistol_Body": 8244,
+      "Pistol_Magazine": 336,
+      "Pistol_Slide": 2292,
+      "Pistol_Trigger": 204,
       "Ammo_Pistol": 4
     },
     "LOD1": {
-      "Pistol_Body_LOD1": 1772,
-      "Pistol_Magazine_LOD1": 140,
-      "Pistol_Slide_LOD1": 504,
-      "Pistol_Trigger_LOD1": 34,
+      "Pistol_Body_LOD1": 4286,
+      "Pistol_Magazine_LOD1": 174,
+      "Pistol_Slide_LOD1": 1192,
+      "Pistol_Trigger_LOD1": 106,
       "Ammo_Pistol_LOD1": 4
     },
     "LOD2": {
-      "Pistol_Body_LOD2": 814,
-      "Pistol_Magazine_LOD2": 64,
-      "Pistol_Slide_LOD2": 230,
-      "Pistol_Trigger_LOD2": 24,
+      "Pistol_Body_LOD2": 1960,
+      "Pistol_Magazine_LOD2": 80,
+      "Pistol_Slide_LOD2": 550,
+      "Pistol_Trigger_LOD2": 48,
       "Ammo_Pistol_LOD2": 4
     },
     "LOD3": {
-      "Pistol_Body_LOD3": 291,
-      "Pistol_Magazine_LOD3": 25,
-      "Pistol_Slide_LOD3": 80,
+      "Pistol_Body_LOD3": 736,
+      "Pistol_Magazine_LOD3": 34,
+      "Pistol_Slide_LOD3": 198,
       "Pistol_Trigger_LOD3": 24,
       "Ammo_Pistol_LOD3": 4
     }
@@ -35,9 +35,9 @@
     "Reload": 46
   },
   "muzzle_cm": [
-    21.6,
+    21.04,
     0,
-    5.43
+    5.03
   ],
   "grip_cm": [
     0,
@@ -47,9 +47,9 @@
   "files_bytes": {
     "AS_Pistol_Fire.fbx": 42732,
     "AS_Pistol_Reload.fbx": 52812,
-    "SK_Pistol.fbx": 207564,
-    "SK_Pistol_LOD1.fbx": 172508,
-    "SK_Pistol_LOD2.fbx": 108236,
-    "SK_Pistol_LOD3.fbx": 77724
+    "SK_Pistol.fbx": 442908,
+    "SK_Pistol_LOD1.fbx": 312908,
+    "SK_Pistol_LOD2.fbx": 178812,
+    "SK_Pistol_LOD3.fbx": 104556
   }
 }

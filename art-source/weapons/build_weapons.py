@@ -31,7 +31,10 @@ def motion(keys, rifle):
         f["bolt" if rifle else "slide"][0, 3] = -(4.8 if rifle else 3.6) * pull
         return f
 
-    return {"Fire": [pose(i, False) for i in range(4 if rifle else 7)], "Reload": [pose(i, True) for i in range(46)]}
+    return {
+        "Fire": [pose(i, False) for i in range(4 if rifle else 7)],
+        "Reload": [pose(i, True) for i in range(46)],
+    }
 
 
 for name, fn, de in [("Rifle", sidearms.rifle, "gewehr"), ("Pistol", sidearms.pistol, "pistole")]:
@@ -46,7 +49,7 @@ for name, fn, de in [("Rifle", sidearms.rifle, "gewehr"), ("Pistol", sidearms.pi
         fieldkit.coat(o, mat)
         o.vertex_groups.new(name=k).add(range(len(o.data.vertices)), 1, "REPLACE")
         skel[k] = (a, (a[0] + 2, 0, a[2]), (0, 0, 1), None if k == "root" else "root")
-    x0, x1, d, z0, z1 = (23.58, 38.96, 4.58, 1.94, 4.26) if rifle else (-1.53, 7.66, 2.96, 0.89, 2.44)
+    x0, x1, d, z0, z1 = sidearms.WINDOW[rifle]
     # Opposite winding on the far side. U starts at the muzzle on both.
     window = fieldkit.gauge(
         "Ammo_" + name,
@@ -66,14 +69,28 @@ for name, fn, de in [("Rifle", sidearms.rifle, "gewehr"), ("Pistol", sidearms.pi
         pieces,
         motion(keys, rifle),
         (1, 0.52, 0.24, 0.1),
-        {"muzzle_cm": [59, 0, 4.96] if rifle else [21.6, 0, 5.43], "grip_cm": [0, 0, 0]},
+        {"muzzle_cm": [59, 0, 4.96] if rifle else [21.04, 0, 5.03], "grip_cm": [0, 0, 0]},
     )
     scene.render.filepath = "//"
     bpy.data.libraries.write(
         os.path.join(src, name.lower() + ".blend"), {scene, *bpy.data.actions}, fake_user=True, compress=True
     )
-    bk.studio((1440, 820), samples=16, floor=False, bg=(0.34, 0.33, 0.32), strength=0.84, sun=4.4)
-    c, size = ((15, 0, -3), 101) if rifle else ((6, 0, -1.3), 48)
+    bk.studio((1440, 820), samples=16, floor=False, bg=(0.20, 0.225, 0.26), strength=0.66, sun=3.0)
+    c, size = ((15, 0, -3), 101) if rifle else ((6, 0, -1.8), 42)
+    # Long soft highlights reveal the different finishes and the bevels in a still.
+    from mathutils import Vector
+
+    for pos, power, area, color in [
+        ((12, 49, 58), 43500, 55, (1, 0.87, 0.71)),
+        ((-18, -43, 27), 31500, 42, (0.73, 0.84, 1)),
+    ]:
+        lamp = bpy.data.lights.new("Softbox", "AREA")
+        lamp.energy, lamp.color = power, color
+        lamp.shape, lamp.size, lamp.size_y = "RECTANGLE", area, 14
+        obj = bpy.data.objects.new("Softbox", lamp)
+        scene.collection.objects.link(obj)
+        obj.location = pos
+        obj.rotation_euler = (Vector(c) - obj.location).to_track_quat("-Z", "Y").to_euler()
     ps = []
     for i, (dx, dy, dz) in enumerate([(0, 2, 0.07), (1.3, 1.66, 0.79), (-1.3, -1.55, 1.02), (0, -2, 0)]):
         if i == 1:
@@ -81,8 +98,8 @@ for name, fn, de in [("Rifle", sidearms.rifle, "gewehr"), ("Pistol", sidearms.pi
         if i == 3:
             window.data.materials[0].node_tree.nodes["Fill"].outputs[0].default_value = 0
             scene.frame_set(18)
-            c = (15, 0, -12) if rifle else (5, 0, -11)
-            size = 108 if rifle else 89
+            c = (15, 0, -13) if rifle else (4, 0, -11)
+            size = 108 if rifle else 80
         bk.camera(
             (c[0] + dx * size, dy * size, c[2] + dz * size),
             c,
