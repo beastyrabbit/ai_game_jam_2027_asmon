@@ -10,7 +10,7 @@ Kennzeichnung: "Belegt" steht in der verlinkten Quelle. "Einschätzung" ist unse
 | --- | --- |
 | Engine | Unreal Engine 5.8. Keine eigene Engine |
 | Zielplattform | Windows-Programm als ZIP auf itch.io |
-| Mehrspieler | Offene Karte mit erstem Ziel 100 Spieler je Kopie, danach so viele wie messbar möglich. Bei mehr Andrang öffnen weitere Kopien. Dungeons für 3 und 6 |
+| Mehrspieler | Offene Karte mit erstem Ziel 100 Spieler je Kopie, danach so viele wie messbar möglich. Bei mehr Andrang öffnen weitere Kopien. Dungeon für genau 6, allein mit fünf KI-Begleitern |
 | Server | Der mitgelieferte Server von Unreal. Teile, die im Test bremsen, ersetzen wir durch eigene |
 | Hosting | Entwicklung zu Hause, zur Veröffentlichung ein Mietserver für etwa 24 bis 47 € im Monat |
 | Bauen | Spiel und Server auf dem Windows-PC |
@@ -104,7 +104,7 @@ Nachteile von Unreal:
 
 ## Was alles auf der Karte ist
 
-Ziel: eine durchgehende Karte, etwa 2 × 2 km, mit Siedlung, Außenposten und dem überwucherten Gebäude.
+Ziel: eine durchgehende Karte, etwa 2 × 2 km, mit dem Outpost in der Mitte, Straße, Sumpf, Lager und dem Nest darunter.
 
 | Was | Menge zum Start | Wer rechnet | Was übers Netz geht |
 | --- | --- | --- | --- |
@@ -113,10 +113,10 @@ Ziel: eine durchgehende Karte, etwa 2 × 2 km, mit Siedlung, Außenposten und de
 | Bosse | wenige | Server, feste Abläufe mit Zeitstempel | Start eines Angriffs, der PC zeigt ihn passend an |
 | Feindliche Schüsse | viele | Server entscheidet, der PC zeigt sie | Nur der Abschuss, nicht jede Kugel |
 | Beute | eigene je Spieler | Server | Nur an den Besitzer |
-| Außenposten | 5 bis 10 | Server, Stand gilt für alle | Nur Änderungen |
+| Outpost | Drei Phasen, dazu der eigene optische Ausbau je Spieler | Phase auf dem Server, Optik auf dem PC | Nur Änderungen |
 | Persönlicher Quest-Stand | je Spieler | Server | Nur an den Spieler |
 | Wachen, Lastwagen, Tiere, Schlachten in der Ferne | beliebig | Nur der PC, reine Dekoration | Nichts |
-| Dungeons | 3 oder 6 Spieler | Eigene Kopie | Wie auf der Karte |
+| Nest (Dungeon) | 6 Spieler, freie Plätze füllen KI-Begleiter | Server, je Gruppe getrennt | Wie auf der Karte |
 
 ### So funktionieren die Mobs
 
@@ -143,14 +143,14 @@ Ziel: eine durchgehende Karte, etwa 2 × 2 km, mit Siedlung, Außenposten und de
 | --- | --- |
 | Welt und Dungeons | Server von Unreal, ein Programm je Kartenkopie |
 | Speichern von Figuren, Starten von Kopien | [Open World Server](https://github.com/Dartanlla/OWS), kostenlos (MIT), für Unreal 5 gemacht, zuletzt im Dezember 2026 geändert. Ein großes veröffentlichtes Spiel damit haben wir nicht gefunden. Passt es nicht, reicht ein kleines eigenes Programm mit Datenbank |
-| Anmeldung | Ohne Konto, über einen Schlüssel auf dem PC |
+| Anmeldung | Ohne Konto. Das Spiel legt beim ersten Start selbst einen Schlüssel an, und der Spieler klickt nur auf "Spielen" |
 | Betrieb | Anzeige der Auslastung, tägliche Sicherung, Neustart nach Absturz, Störer entfernen |
 
 ### Was für die Veröffentlichung dazugehört
 
 - Die erste Questreihe hat Anfang und Ende und ist allein schaffbar, mindestens [15 Minuten lang](https://joinaigamejam.com/#/rules).
-- Dungeons sind freiwillig oder passen sich einem einzelnen Spieler an.
-- Außenposten gehören allen. Der Quest-Fortschritt zählt trotzdem für jeden einzeln.
+- Das Nest ist allein mit fünf KI-Begleitern schaffbar.
+- Der Outpost hat drei Phasen. In einer Gruppe gilt die des Gruppenleiters.
 - Gruppen und Freunde landen in derselben Kopie.
 - Kurznachrichten, Emotes und erzeugte Namen statt freiem Chat, weil das Spiel in Streams gezeigt wird.
 - Nach der Abgabe darf sich das ZIP nicht mehr ändern. Schwierigkeit und Mengen lassen sich deshalb auf dem Server einstellen.
@@ -242,25 +242,104 @@ Zu beachten:
 - Meshy kostet laut [Drittquelle](https://martinolszanecki-dot.github.io/ai3dtracker/tools/meshy/) 20 US-Dollar im Monat und liefert Skelett und Animationen mit. Preis und Rechte müssen vor einem Kauf beim Anbieter geprüft werden.
 - Die [Universal Animation Library](https://quaternius.com/packs/universalanimationlibrary.html) ist frei (CC0). Belegt sind nur Pistolen-Animationen. Gute Gewehr-Animationen sind eine offene Lücke.
 
+## Passt das Spieldesign dazu?
+
+Geprüft am 2027-01-01 gegen die Anforderungen aus dem Spieldesign. **Ja, Unreal mit seinem Server trägt alles davon.** Open World Server hilft nur beim Speichern und beim Starten von Kartenkopien. Die große Karte zerteilen wir damit nicht, denn der Wechsel zwischen seinen Servern ist [nicht nahtlos](https://github.com/Dartanlla/OWS/blob/main/docs/faq.md).
+
+| Anforderung | Weg | Schwierigkeit |
+| --- | --- | --- |
+| Große Karte ohne Ladepausen | [World Partition](https://dev.epicgames.com/documentation/unreal-engine/world-partition-in-unreal-engine) lädt beim Spieler nur die Umgebung. Der Server behält die ganze Region im Speicher. Weitere Regionen kommen später in dieselbe Karte | Mittel |
+| Phasen am Outpost, Phase des Gruppenleiters | Der Server schickt jedem nur die Figuren seiner Phase. Dafür gibt es ein freies [Zusatzpaket für 5.8](https://github.com/Paratus/ActorPhasing_UE5) (MIT). Es ist neu und kaum verbreitet, also erst testen | Mittel |
+| Nest je Gruppe getrennt und nahtlos | Siehe unten | **Hoch** |
+| Fünf KI-Begleiter | Laufen auf dem Server. Jeder Bodenangriff meldet ihnen Fläche und Zeitpunkt, sie müssen nichts "sehen" | **Hoch** |
+| Boss mit drei Phasen und zwölf Angriffen, faires Ausweichen | Siehe unten | **Hoch** |
+| 100 Gegnerarten über Daten | 20 Grundkörper als Vorlage, 5 Formen je Körper als Datensatz mit Größe, Zusatzteilen, Werten und Wirkung | Gering, aber Platzfrage |
+| Abschüsse je Waffe | Jede Waffe hat eine feste Nummer. Der Server zählt und speichert gesammelt, im Offline-Spiel auf dem PC | Gering |
+| Truck begleiten | Fährt auf dem Server eine feste Strecke, gehört zur Phase der Gruppe | Gering |
+
+### Die drei schwierigsten Punkte
+
+**1. Das Nest, für jede Gruppe getrennt und ohne Ladepause.**
+
+- **Weg:** Das Nest liegt fest unter dem Gebäude in derselben Karte. Jede Gruppe bekommt dort ihre eigene Phase mit eigenen Gegnern. Man läuft einfach hinunter.
+- **Problem:** Jede Gruppe kostet eigene Gegner und Begleiter. Bei geschätzt 25 KI-Figuren je Gruppe sind acht Gruppen schon 200. Gehen viele allein hinein, wird das der größte Brocken für den Server.
+- **Einfacher:** Eine Obergrenze für gleichzeitige Gruppen auf der Karte. Alle weiteren kommen auf einen eigenen Server. Der Wechsel dorthin braucht kurz Ladezeit, die ein Abstieg hinter einer Schleuse verdeckt.
+
+**2. Faires Ausweichen trotz Verzögerung.**
+
+- **Weg:** Der Server kündigt jeden Angriff mit Fläche und genauem Einschlagzeitpunkt an. Alle sehen die Warnung passend zu dieser Zeit. Ob man getroffen wurde, entscheidet der eigene PC. Der Server prüft nur, ob das plausibel ist.
+- **Folge:** Was auf dem eigenen Bildschirm ausgewichen ist, trifft nicht. Schummeln wird etwas leichter, das ist ohne Kampf gegen Spieler vertretbar.
+- **Einfacher:** Warnzeiten von mindestens einer Sekunde und wenige Grundformen: Kreis, Kegel, Linie, Ring. Zwölf Angriffe entstehen dann aus Daten und nicht aus zwölf Sonderlösungen.
+
+**3. Phasen, wenn sich Wände unterscheiden.**
+
+- **Problem:** Die Laufwege der Figuren gelten für alle Phasen gemeinsam. Steht eine Mauer nur in einer Phase, laufen Figuren dagegen oder hindurch.
+- **Einfacher:** In Phasen stecken nur Figuren, Trucks und Dinge ohne Hindernis. Neue Gebäude stehen dort, wo vorher Schutt lag. Das sieht das Spieldesign schon so vor. Die Phase wechselt nur außerhalb des Kampfes.
+
+### Start ohne Installation und ohne Anmeldung
+
+- Unreal kann die nötigen Windows-Dateien [neben das Spiel legen](https://dev.epicgames.com/documentation/unreal-engine/project-section-of-the-unreal-engine-project-settings), statt einen Installer mitzuliefern. Einstellung: "Include Prerequisites Installer" aus, "Include App-Local Prerequisites" an.
+- In Version 5.7 fehlten diese Dateien [bei einem bestimmten Bauweg](https://forums.unrealengine.com/t/unreal-5-7-not-including-prerequisites/2704561). Deshalb testen wir jedes ZIP auf einem frischen Windows ohne Zusatzprogramme und ohne Internet.
+- Auf den Server kommt man ohne Konto und ohne Eingabe. Ist er nicht erreichbar, startet dasselbe Spiel offline.
+
+### Passt alles ins ZIP?
+
+**Ja, aber nur mit festen Obergrenzen je Bereich.** Eng sind die 512 MiB gepackt. Die 2 GiB entpackt sind unkritisch, weil Unreal seine Inhalte schon gepackt ablegt.
+
+Der größte Brocken sind Oberflächenbilder. Nach [Zahlen von Epic](https://dev.epicgames.com/documentation/unreal-engine/nanite-technical-details) belegen Farbe und Struktur in 4K zusammen 30 MB, ein Modell mit 1,5 Millionen Dreiecken 20 MB. Daraus geschätzt kostet ein Satz aus Farbe, Struktur und Glanz in 2K rund 9,5 MB und in 1K rund 2,4 MB.
+
+| Bereich | Obergrenze |
+| --- | --- |
+| Engine und Programm | 150 MB |
+| Welt: Gelände, Pflanzen, Gebäude | 120 MB |
+| 100 Gegner | 75 MB |
+| Boss und vier Minibosse | 20 MB |
+| Spieler, Waffen, Begleiter | 35 MB |
+| Sprache, Musik, Geräusche | 40 MB |
+| Oberfläche und Effekte | 10 MB |
+| **Summe** | **450 MB**, dazu rund 85 MB Reserve |
+
+Die Obergrenzen sind unsere Planung und keine Messwerte. Daraus folgt:
+
+- **Eigene Bilder für jede der 100 Gegnerarten gehen nicht.** In 2K wären das 950 MB, in 1K noch 240 MB. Jede der fünf Familien teilt sich einen Bildersatz. Die Formen unterscheiden sich durch Größe, Farbe, Zusatzteile und Leuchten. Ähnliche Körper teilen sich Skelett und Animationen.
+- **Die Welt entsteht aus einem Baukasten:** etwa 6 große und 12 kleine Bildersätze, immer wieder neu kombiniert. 4K gibt es höchstens für den Boss.
+- **Das Programm selbst muss schrumpfen.** Ein leeres Spiel lag in Version 5.3 bei 234 MB. Ohne Installer und unnötige Zusatzpakete sind laut [Anleitung](https://collava.app/c/renews/unreal-engine/how-to-reduce-package-size-for-unreal-engine-game-builds) bis zu 175 MB weniger möglich, vor dem Packen gerechnet.
+- **Jeder Bau misst die Größe** und meldet, welcher Bereich über seiner Grenze liegt. Ab 480 MB gilt er als fehlgeschlagen.
+
 ## Größte Risiken
 
 1. **Umfang.** Ein MMO hat sehr viele Teile. Zuerst muss die erste Questreihe allein komplett spielbar sein, alles Weitere kommt danach.
 2. **Menge auf einer Karte.** 100 Spieler mit vielen kämpfenden Mobs sind ein Ziel und noch nicht gemessen. Gemini schätzt nur 40 bis 80.
 3. **Grafik im Gedränge.** Viele animierte Figuren im Dschungel bremsen vermutlich vor dem Server.
 4. **Tempo.** Nur ein Rechner baut die Windows-Version, und Binärdateien bremsen die Agents.
-5. **Platz im ZIP.** Alles zusammen muss unter 512 MiB bleiben.
+5. **Platz im ZIP.** Eine große Welt mit 100 Gegnerarten passt nur mit geteilten Bildern und festen Obergrenzen.
+6. **Nest für viele Gruppen zugleich.** Jede Gruppe kostet den Server eigene Gegner und Begleiter.
 
 ## Erster Test nach der Entscheidung
 
 **Schritt 1:** Ein leeres Unreal-Spiel als ZIP. Es muss unter 250 MB bleiben.
 
-**Schritt 2:** Eine Dschungellichtung mit Treppe, einer Waffe, zwei Mob-Arten und einem angekündigten Boss-Angriff auf dem Server von Unreal. Dazu 50, 100 und 150 Bots mit 200 bis 300 wachen Mobs, erst verteilt, dann auf einem Haufen. Bestanden ist er bei 100 Bots, wenn alles zugleich gilt:
+**Schritt 2:** Ein kleines Stück der echten Karte auf dem Server von Unreal: eine Dschungellichtung und darunter ein Raum des Nests, zu Fuß verbunden. Darin:
+
+- eine Waffe und ein Gegnerkörper mit zwei Formen, die nur aus Daten entstehen
+- ein Bodenangriff mit Ankündigung
+- fünf KI-Begleiter, die mitlaufen und ausweichen
+- zwei Phasen an derselben Stelle, mit einem Truck in nur einer davon
+- 50, 100 und 150 Bots mit 200 bis 300 wachen Gegnern, erst verteilt, dann auf einem Haufen
+- 1, 4 und 8 Gruppen gleichzeitig im Nest
+
+Bestanden ist er bei 100 Bots, wenn alles zugleich gilt:
 
 - Mindestens 60 Bilder pro Sekunde in 1080p auf dem Windows-PC, auch im Gedränge.
-- Der Server hält 20 Schritte pro Sekunde.
-- Mobs laufen sauber, kehren um und stecken nicht fest.
-- Aussehen und Schussgefühl überzeugen den User, auch mit 100 ms Verzögerung.
-- Ohne Server und ohne Internet läuft alles allein weiter.
+- Der Server hält 20 Schritte pro Sekunde, auch mit vier Gruppen im Nest.
+- Der Gang ins Nest hat keine Ladepause und keinen Ruckler.
+- Gruppen im Nest und Spieler in verschiedenen Phasen sehen und behindern sich nicht.
+- Bei 150 ms Verzögerung trifft nichts, dem man sichtbar ausgewichen ist.
+- Die Begleiter kommen ohne Hilfe durch den Raum und weichen aus.
+- Aussehen und Schussgefühl überzeugen den User.
+- Das ZIP startet auf einem frischen Windows ohne Installation, ohne Konto und ohne Internet.
+
+Nicht im Test: Beute, Quests, Skilltree und weitere Bossangriffe. Sie sind Fleißarbeit und kein technisches Risiko.
 
 Das Ergebnis bestimmt, wie viele Spieler eine Kopie aufnimmt. Danach erhöhen wir die Zahl, bis es nicht mehr geht, und ersetzen die Teile, die bremsen. **Stichtag ist der 7. Januar.**
 
