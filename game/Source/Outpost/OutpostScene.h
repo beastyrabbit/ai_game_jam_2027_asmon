@@ -5,8 +5,10 @@
 #include "OutpostScene.generated.h"
 
 class UHierarchicalInstancedStaticMeshComponent;
+class ULocalLightComponent;
 class UPointLightComponent;
 class USceneComponent;
+class USpotLightComponent;
 class UStaticMesh;
 class UStaticMeshComponent;
 struct FOutpostGrayboxBox;
@@ -85,6 +87,21 @@ struct FOutpostSceneLightDef
 	float PowerW = 0.f;
 	float RangeCm = 0.f;
 	float DiameterCm = 0.f;
+
+	// W3 per-lamp point/spot light fields (optional; absent in legacy entries).
+	FName Kind = NAME_None;        // "point", "spot", or empty (legacy powerW)
+	FName Source = NAME_None;      // e.g. "Kerze", "Wandfuge", "Feldlicht", "Fahrlicht"
+	FName SwitchName = NAME_None;  // optional switch name (e.g. "uhrlicht")
+	float IntensityCd = 0.f;       // Candela intensity for kind == "point" (inverse-squared falloff)
+	float MaxDrawCm = 0.f;         // MaxDrawDistance in cm with soft fade
+	int32 OwnerIndex = INDEX_NONE; // 0-based index into File.Instances
+	bool bHasHiddenField = false;
+	bool bHidden = false;
+	float ConeRadians = 0.f;       // Full opening angle in radians for kind == "spot"
+	float Blend = 0.f;             // Spot soft edge blend [0..1]
+
+	bool IsW3PointLight() const { return Kind == TEXT("point") && IntensityCd > 0.f; }
+	bool IsSpotLight() const { return Kind == TEXT("spot"); }
 };
 
 struct FOutpostSceneClockFaceDef
@@ -151,6 +168,12 @@ namespace OutpostSceneRules
 	/** Deterministic local rotation angle in degrees from shared server world time. */
 	float ComputeOrbitAngleDegrees(double ServerWorldTimeSeconds, float DegreesPerSecond);
 
+	/** Deterministic per-candle phase in radians derived from world position (independent even on shared holders). */
+	float ComputeCandlePhaseRad(const FVector& WorldPosCm);
+
+	/** Gentle organic candle flicker multiplier in [0.88, 1.12] (client visual only, zero gameplay/network impact). */
+	float ComputeCandleFlickerFactor(double TimeSeconds, float PhaseRad);
+
 	/** Maps a mesh asset name (SM_*, SM_P_*, SM_F_*, SM_A1_*, SM_Totholz) to its UE /Game/World/... asset path. */
 	FString ResolveMeshAssetPath(FName MeshName);
 
@@ -201,10 +224,11 @@ public:
 
 	virtual void Tick(float DeltaSeconds) override;
 
-	/** Builds the static world sections and initial courtyard state, linking against graybox zone components. */
+	/** Builds the static world sections and initial courtyard state, linking against graybox zone components and placeholder lights. */
 	void InitializeScene(
 		const TMap<FName, TArray<TObjectPtr<UStaticMeshComponent>>>* InGrayboxZoneMeshes,
-		EOutpostCourtyardState InitialCourtyardState);
+		EOutpostCourtyardState InitialCourtyardState,
+		const TArray<TObjectPtr<UPointLightComponent>>* InGrayboxLights = nullptr);
 
 	/** Replaces the active courtyard state (Ruine / Vorposten / Fertig), including its collision, doors, lights and rotating rings. */
 	void SetCourtyardState(EOutpostCourtyardState NewState);
@@ -276,6 +300,16 @@ public:
 	int32 GetMissingMeshCount() const { return MissingMeshNames.Num(); }
 	int32 GetHismBatchCount() const { return BaseHismComponents.Num() + CourtyardHismComponents.Num(); }
 	int32 GetPitCutoutPieceCount() const { return PitCutoutPieces.Num(); }
+	int32 GetTotalSceneLightCount() const { return BaseLights.Num() + CourtyardLights.Num(); }
+	int32 GetVisibleSceneLightCount() const;
+
+	/** Test helpers (used by Outpost.Scene.PointLightsW3 without requiring imported .uassets). */
+	void SpawnSectionLightsForTests(
+		const FOutpostSceneFile& File,
+		const FTransform& SectionTransform,
+		const TMap<int32, UStaticMeshComponent*>& OwnerComponents);
+	void SetGrayboxLightsForTests(const TArray<TObjectPtr<UPointLightComponent>>* InGrayboxLights, int32 FakeLoadedMeshCount);
+	const TArray<TObjectPtr<ULocalLightComponent>>& GetBaseLightsForTests() const { return BaseLights; }
 
 private:
 	struct FSingleComponentEntry
@@ -327,6 +361,22 @@ private:
 		TObjectPtr<UStaticMeshComponent> Mesh;
 		FQuat BaseQuat = FQuat::Identity;
 		float DegreesPerSecond = 0.f;
+	};
+
+	struct FSceneLightEntry
+	{
+		TObjectPtr<ULocalLightComponent> Light;
+		FName SwitchName = NAME_None;
+		FName Source = NAME_None;
+		FName Zone = NAME_None;
+		bool bIsW3Point = false;
+		bool bIsSpot = false;
+		bool bIsCandle = false;
+		bool bIsWallSeam = false;
+		bool bLogicalVisible = true;
+		float BaseIntensity = 0.f;
+		float BaseMaxDrawCm = 0.f;
+		float FlickerPhaseRad = 0.f;
 	};
 
 	struct FBatchGroupKey
@@ -391,7 +441,18 @@ private:
 		TArray<FHismComponentEntry>& OutHismEntries,
 		TArray<TObjectPtr<UStaticMeshComponent>>& OutSingles,
 		TArray<FSingleComponentEntry>& OutSingleEntries,
-		TArray<TObjectPtr<UPointLightComponent>>& OutLights);
+		TArray<TObjectPtr<ULocalLightComponent>>& OutLights,
+		TArray<FSceneLightEntry>& OutLightEntries);
+
+	void SpawnSectionLights(
+		const FOutpostSceneFile& File,
+		const FTransform& SectionTransform,
+		const TMap<int32, UStaticMeshComponent*>& SpawnedByIndex,
+		TArray<TObjectPtr<ULocalLightComponent>>& OutLights,
+		TArray<FSceneLightEntry>& OutLightEntries);
+
+	void UpdateSceneLightStates();
+	void UpdateCandleFlicker();
 
 	void AppendModularPlant(
 		const FOutpostPlantSpeciesDef& Species,
@@ -416,6 +477,7 @@ private:
 	void UpdateDynamicLods(float DeltaSeconds);
 
 	const TMap<FName, TArray<TObjectPtr<UStaticMeshComponent>>>* GrayboxZoneMeshesPtr = nullptr;
+	const TArray<TObjectPtr<UPointLightComponent>>* GrayboxLightsPtr = nullptr;
 
 	FOutpostPlantCatalog PlantCatalog;
 	TMap<FName, int32> PlantCollisionCounts;
@@ -444,7 +506,9 @@ private:
 	TArray<FSingleComponentEntry> BaseSingleEntries;
 
 	UPROPERTY()
-	TArray<TObjectPtr<UPointLightComponent>> BaseLights;
+	TArray<TObjectPtr<ULocalLightComponent>> BaseLights;
+
+	TArray<FSceneLightEntry> BaseLightEntries;
 
 	UPROPERTY()
 	TArray<TObjectPtr<UHierarchicalInstancedStaticMeshComponent>> CourtyardHismComponents;
@@ -457,7 +521,9 @@ private:
 	TArray<FSingleComponentEntry> CourtyardSingleEntries;
 
 	UPROPERTY()
-	TArray<TObjectPtr<UPointLightComponent>> CourtyardLights;
+	TArray<TObjectPtr<ULocalLightComponent>> CourtyardLights;
+
+	TArray<FSceneLightEntry> CourtyardLightEntries;
 
 	// Graybox floor box carved around A1Fixed pit opening (cutRadiusCm) and its 4 seamless replacement pieces.
 	TObjectPtr<UStaticMeshComponent> PitCutoutOriginalBox;
@@ -484,5 +550,10 @@ private:
 	bool bInitialized = false;
 	bool bRealVisualsActive = true;
 	FString LastVisualModeCVar;
+	float LastPointLightScaleCVar = 1.f;
+	float LastLegacyLightScaleCVar = 1.f;
+	float LastMaxDrawScaleCVar = 1.f;
+	int32 LastEnablePointLightsCVar = 1;
+	int32 LastEnableWallSeamLightsCVar = 1;
 	int32 LoadedMeshCount = 0;
 };
