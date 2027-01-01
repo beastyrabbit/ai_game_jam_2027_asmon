@@ -1,0 +1,31 @@
+{
+  "triangles": {
+    "Ovid_Fan": 8056,
+    "Ovid_Circlet": 2940,
+    "Ovid_Ribbon_L": 852,
+    "Ovid_Ribbon_R": 852,
+    "Ovid_Collar": 3376,
+    "Ovid_Hands": 3272,
+    "Ovid_Sleeve_l": 960,
+    "Ovid_Sleeve_r": 960,
+    "Ovid_Tunic": 5304,
+    "Ovid_Stole_L": 4106,
+    "Ovid_Stole_R": 4106,
+    "Ovid_Mantle": 7980,
+    "Ovid_Epaulette": 7540
+  },
+  "total": 50304,
+  "bones": 78,
+  "swing_degrees": [
+    -4,
+    -2,
+    0,
+    2,
+    4
+  ],
+  "sizes": {
+    "SK_Ovid_Probe.fbx": 2527868,
+    "Ovid_Probe.blend": 5859277,
+    "Jacquard.png": 1700636
+  }
+}
