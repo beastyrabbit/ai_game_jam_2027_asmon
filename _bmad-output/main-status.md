@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 18:10 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 18:13 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -49,16 +49,16 @@ Stand 2027-01-01 18:10 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Namensfindung | `name/` | **Fertig**, Kirche und Planet benannt. Der Spielname bleibt vorläufig |
 | Spieldetails | `spieldetails/` | **Fertig**, vom User freigegeben. Zuletzt dazu: Räume der unteren Ebene und des Nests, Karte und Ortsnamen. Werte, Zeiten und Maße müssen durch Probespielen bestätigt werden |
 | Concept Art: Welt | `concept-art-welt/` | Stimmung und Formen vom User bestätigt: `03-innenhof.webp`, `10-dichter-hof.webp`, `14-nest.webp`, `17-sumpfland.webp`. Richtung für den Vorposten: `07-zentrale-stellung.webp`. Prüft gerade freie Modelle. Einzelvorlagen folgen nach der Karte |
-| Karte | `karte/` | Kern, Region und Teileliste fertig. Größe und Aufteilung der Spielwelt gefallen dem User (Insel 12 x 10 km, Demo 1,5 x 1,5 km). Die Spielerkarte und Minimap waren ihm zu hässlich und werden gerade gemalt |
-| Interface-Design | `interface/` | Kampfbildschirm und Menüs bestätigt. Figur und Tasche als einzelne Fenster mit neun Plätzen plus Waffen liegen beim User |
+| Karte | `karte/` | **Spielerkarte und Minimap vom User freigegeben**: gemalt, mit automatischem Wechsel zwischen draußen, Stockwerk und Untergrund. Thread bereitet die Übergabe an die Programmierung vor |
+| Interface-Design | `interface/` | Kampfbildschirm und Menüs bestätigt. Figur und Tasche gefallen dem User zum Großteil: Tasche als Raster wie in Tarkov mit Boxen zum Sortieren. Jetzt Waffen aufwerten, jedes Teil groß in 3D ansehen, fest eingebaute Extras in der Rüstung |
 | Story und Quests | `story/` | **Fertig**, vom User freigegeben: neun Hauptquests, neuer Pflichtteil H2b, 50 Nebenquests, 6 wiederholbare Aufträge, 8 Ereignisse. Gebaut werden zuerst nur die Hauptquests des Kerns und H2b |
-| Concept Art: Figuren und Gegner | `concept-art-figuren/` | Zehn Rüstungssets gefallen dem User, zwei extravagante (11 und 12) auf seinen Wunsch ergänzt und liegen bei ihm, ebenso der Wiederbelebungsstab für den Hirten. Danach Brutmutter und Tender Ovid |
+| Concept Art: Figuren und Gegner | `concept-art-figuren/` | Rüstungssets 1 bis 10 gefallen dem User. An 11 und 12 wird mit ihm gearbeitet: Schultern auf die Hälfte, übrige Rüstung auffälliger. Wiederbelebungsstab für den Hirten noch offen. Danach Brutmutter und Tender Ovid |
 | Concept Art: Titel und Logo | `concept-art-titel/` | **Vorläufig fertig**, vom User bestätigt. Titelbild `relikt-dch.webp`, Schriftzug `titel-marken.png`, Spielsymbol `zeichen-11.png`, Abzeichen `clemency-4.webp`. Reinzeichnung nach den 3D-Modellen |
 | Wissen zu Bild- und Videogeneratoren | nur lokal | **Fertig**, Leitfaden an Concept Art gegeben |
 | 3D-Pflanzen | `pflanzen/` auf Branch `jam/pflanzen` | Alle 25 Arten, Schwebewesen mit Video und toter Baum als Wahrzeichen, Commit e2bfe0d. 102 weitere Formen in der Schlussprüfung. Danach Platzierung für den Kern, dann Pause bis zum Importtest |
-| Technik und Engine | `technik/` auf Branch `jam/technik` | **Der Schießraum ist spielbar und liegt beim User**, Commit a66c8cd. Gemeinsame Reihenfolge aller Aufträge in `technik/auftraege.md`, Commit 1585faf. Vereinzelte Ruckler noch offen |
+| Technik und Engine | `technik/` auf Branch `jam/technik` | Hocken, Liegen und Schleichen laufen im Selbsttest, Commit 8103070. Packt gerade die Testfassung des Schießraums für den User |
 | 3D-Modelle | `modelle/` auf Branch `jam/modelle` | Zweite, wuchtige Fassung von Spare, Commit 530fb8c, liegt beim User. Ebenso zehn Waffenentwürfe. Drei bewegliche Käfer fertig. Jetzt wird Spare in Grundkörper und fünf Rüstungsteile zerlegt |
-| 3D-Welt | `welt-modelle/` auf Branch `jam/welt` | Soft Landing mit Kapsel und Landedeck, Innenhof in drei Zuständen, Nest, Bulldozer, Commit ac50870. Jetzt Außenmauer, Nordtor und Uhrturm, danach Halle des Porters |
+| 3D-Welt | `welt-modelle/` auf Branch `jam/welt` | Soft Landing mit Einschlagspuren, Innenhof in drei Zuständen, Nest, Bulldozer, Commit 4d4564a. Jetzt Außenmauer, Nordtor und Uhrturm, danach Halle des Porters |
 | Unreal-Funktionen nutzen | `technik/unreal-funktionen.md`, `technik/unreal-anleitungen.md` | fertig: Entscheidung je Funktion, Lizenzen, elf Aufträge U1 bis U11, Anleitungen aus 37 Videos |
 | Programmierung | Branch `jam/spiel` | Die ganze Kernkarte läuft, alle 8 Tests bestanden (4849881). Lasttest, Importwerkzeug und Schleichen zusammengeführt, Commit 8a0bc07, **nicht kompiliert**. Jetzt das Kampf-Interface "Linie" |
 
@@ -88,7 +88,7 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | Schießraum spielen | Schleichen eingebaut, Windows-Fassung gepackt, läuft mit Proton | Technik arbeitet daran, danach ist der User dran |
 | Gegnerverhalten und Waffen, Aufträge 4 und 6 | Schießraum gefällt dem User | wartet auf den Schießraum |
 | Lebendige Welt: Bulldozer, Arbeitsszenen, Patrouillen | Räume und Schießen stimmen, KI-Begleiter für Patrouillen | geplant in `spieldetails/lebendige-welt.md` |
-| Interface in Unreal: zuerst "Linie", danach Hauptmenü und Fenster | Entwurf bestätigt, Engine gebaut | **läuft** bei der Programmierung, Auftrag I1 |
+| Interface in Unreal: "Linie", danach Karte mit Minimap, Tasche und Figur, Hauptmenü | Entwürfe bestätigt, Engine gebaut | **"Linie" läuft** bei der Programmierung. Karte folgt nach der Übergabe, Tasche und Figur nach dem Ende der Runde mit dem User |
 | Texte auf Deutsch, danach weitere Sprachen | Texte des Kerns haben sich im Spiel bewährt | später. 17 Sprachen, Prüfung durch Menschen nötig |
 | Stimmen, Musik, Geräusche | Texte sind fertig. Musik und Stimmen brauchen ein bezahltes Werkzeug | später, Platzhalter reichen |
 | Trailer | spielbarer Kern | später |
@@ -105,6 +105,7 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 - **Schleichen kommt ins Spiel**: Hocken mit Strg, vielleicht auch Hinlegen. Ausweichen liegt auf Alt. Tasten in `spieldetails/game-design.md`. [User, 2027-01-01]
 - Der User testet künftig auf dem eigenen Linux-Rechner mit Steam und Proton statt auf dem Streaming-PC.
 - Der Bulldozer schiebt den Stamm nach Westen von der Straße weg. Seine Lage in `graybox.json` wird dafür getauscht, die Programmierung übernimmt danach die neue Datei.
+- Kleine Effekte lassen sich fest in Rüstungsteile einbauen und nicht wieder herausnehmen, zum Beispiel Nachtsicht im Helm oder Sprungfedern gegen Fallschaden in den Stiefeln. Die Geräteplätze bleiben zusätzlich. Jedes Teil kann man groß in 3D ansehen und drehen. [User, 2027-01-01]
 - Innenhof: Raum gefällt dem User. Licht soll klarer werden, die Ringe der Maschine sollen sich langsam drehen. Beides ist beauftragt.
 - Platz: Die Welt braucht nach Schätzung 40 bis 65 MB für Hof, Cult, Nest und Bulldozer, dazu bis zu 20 MB Pflanzen. Geplant sind 120 MB. Echte Werte kommen erst mit dem gepackten Spiel.
 - Große Welle: Übergabe von Patience startet mit der Ankunft am Schrein, das Signal für die Südmauer erst am inneren Südausgang. So kommt niemand zu spät. Annahme bis zum Spieltest.

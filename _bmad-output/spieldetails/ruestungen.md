@@ -7,6 +7,8 @@ Stand 2027-01-01. Kennzeichnung wie im [Game-Design](game-design.md). Ausarbeitu
 - Es gibt einen grundlegenden Körper. Rüstungsteile werden einzeln darübergezogen und lassen sich austauschen, zum Beispiel nur die Schuhe.
 - Zehn Rüstungssets schon in der Demo, jedes mit eigenen Formen und eigenem 3D-Modell, nicht alle weiß und rot. Auch extravagante Formen sind erwünscht.
 - Dazu zwei deutlich extravagantere Sets, an Classic WoW angelehnt, mit extremen Schultern und Helmen. Zusammen also zwölf. Entwürfe: [Sets 1 bis 10](../concept-art-figuren/sets-01.webp), [Sets 11 und 12](../concept-art-figuren/sets-11-12.webp).
+- In Helm, Brust, Handschuhe, Beine und Stiefel kann man kleine, passende Effekte einbauen, zum Beispiel Nachtsicht in den Helm oder Sprungfedern gegen Fallschaden in die Stiefel. Einmal eingebaut, lassen sie sich nicht mehr entfernen.
+- Jedes Teil lässt sich einzeln groß in 3D ansehen und drehen.
 - Neben den Rüstungsteilen gibt es Plätze für Abzeichen, Erkennungsmarken und Geräte wie ein Nachtsichtgerät. Die genaue Zahl klärt der Thread Interface-Design.
 
 ## Aufbau der Figur
