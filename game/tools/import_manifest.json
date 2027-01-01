@@ -47,10 +47,10 @@
 		},
 		{
 			"id": "world_assets",
-			"label": "Echte Welt (160 Spiel-FBX, 42 gemeinsame Materialien, 18 Texturen)",
+			"label": "Echte Welt + Gelaende (26f6962: alle Spiel-FBX inkl. terrain & horizon)",
 			"type": "world_bundle",
 			"sourceBranch": "origin/jam/welt",
-			"sourceCommit": "3a31fdb",
+			"sourceCommit": "26f6962",
 			"sourceDir": "art-source/export/world",
 			"metadataDir": "_bmad-output/welt-modelle",
 			"kits": [
@@ -59,15 +59,21 @@
 				"cult",
 				"descent",
 				"hochkultur",
+				"horizon",
 				"lager",
 				"landing",
 				"quartier",
-				"raeumer"
+				"raeumer",
+				"terrain"
 			],
 			"textureDirs": [
+				"beschlaege",
+				"descent",
 				"fotos",
 				"hochkultur",
-				"quartier"
+				"horizon",
+				"quartier",
+				"terrain"
 			],
 			"destMeshPath": "/Game/World/Meshes",
 			"destTexturePath": "/Game/World/Textures",

@@ -307,10 +307,11 @@ def ue_import_texture(
     green_flipped: bool,
     state: dict[str, str],
     force: bool,
+    clamp_address: bool = False,
 ) -> tuple[Any, bool]:
     name = asset_name_from_file(src_file.name)
     obj_path = f"{dest_path}/{name}"
-    sig = hash_inputs([src_file], {"role": role, "green_flipped": green_flipped, "dest": dest_path})
+    sig = hash_inputs([src_file], {"role": role, "green_flipped": green_flipped, "clamp": clamp_address, "dest": dest_path})
     if not force and state.get(obj_path) == sig and unreal.EditorAssetLibrary.does_asset_exist(obj_path):
         return unreal.EditorAssetLibrary.load_asset(obj_path), False
 
@@ -336,6 +337,9 @@ def ue_import_texture(
         else:
             tex.set_editor_property("srgb", True)
             tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_DEFAULT)
+        if clamp_address:
+            tex.set_editor_property("address_x", unreal.TextureAddress.TA_CLAMP)
+            tex.set_editor_property("address_y", unreal.TextureAddress.TA_CLAMP)
         unreal.EditorAssetLibrary.save_loaded_asset(tex, only_if_is_dirty=False)
         state[obj_path] = sig
     return tex, True
@@ -879,6 +883,209 @@ def ue_import_world_material_instance(
     unreal.EditorAssetLibrary.save_loaded_asset(inst, only_if_is_dirty=False)
     state[obj_path] = sig
     return inst, True
+
+
+def ue_ensure_terrain_ground_material(
+    dest_path: str,
+    mat_name: str,
+    terrain_dir: pathlib.Path,
+    textures_by_rel: dict[str, Any],
+    state: dict[str, str],
+    force: bool,
+) -> tuple[Any, bool, list[str]]:
+    """Builds M_MireGround connecting terrain/cover.hlsl, H_Terrain_cover.png, H_Terrain_bank.png and soil masks."""
+    cover_hlsl_path = terrain_dir / "cover.hlsl"
+    masks_json_path = terrain_dir / "masks.json"
+    if not cover_hlsl_path.is_file():
+        return None, False, [f"{mat_name}: cover.hlsl fehlt unter {terrain_dir}"]
+
+    cover_code = cover_hlsl_path.read_text(encoding="utf-8")
+    masks_meta = load_json(masks_json_path) if masks_json_path.is_file() else {}
+    tints = masks_meta.get("linearTint", {})
+
+    obj_path = f"{dest_path}/{mat_name}"
+    sig = hashlib.sha256(
+        json.dumps({"v": MASTER_GRAPH_VERSION, "kind": "terrain_cover_hlsl", "hlsl": cover_code, "masks": masks_meta}, sort_keys=True).encode("utf-8")
+    ).hexdigest()
+    mel = unreal.MaterialEditingLibrary
+    errors: list[str] = []
+
+    existed = unreal.EditorAssetLibrary.does_asset_exist(obj_path)
+    if existed and not force and state.get(obj_path) == sig:
+        mat = unreal.EditorAssetLibrary.load_asset(obj_path)
+        if mat is not None:
+            mel.set_base_material_usage(mat, unreal.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES, True)
+            compile_errs = list(mel.recompile_material(mat) or [])
+            if compile_errs:
+                errors.extend([f"{mat_name}: {e}" for e in compile_errs])
+        return mat, False, errors
+
+    if existed:
+        mat = unreal.EditorAssetLibrary.load_asset(obj_path)
+        mel.delete_all_material_expressions(mat)
+    else:
+        asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
+        mat = asset_tools.create_asset(mat_name, dest_path, unreal.Material, unreal.MaterialFactoryNew())
+
+    if mat is None:
+        return None, False, [f"{mat_name}: Gelaendematerial konnte nicht erstellt werden"]
+
+    mat.set_editor_property("blend_mode", unreal.BlendMode.BLEND_OPAQUE)
+    mat.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_CLEAR_COAT)
+    mel.set_base_material_usage(mat, unreal.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES, True)
+
+    def _mask_tex(name: str, x: int, y: int) -> Any:
+        node = mel.create_material_expression(mat, unreal.MaterialExpressionTextureSampleParameter2D, x, y)
+        node.set_editor_property("parameter_name", name)
+        node.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_MASKS)
+        tex = textures_by_rel.get(f"terrain/{name}.png")
+        if tex is not None:
+            node.set_editor_property("texture", tex)
+        return node
+
+    # Soil color blend from the 4 linear weight masks (mud, moss, litter, path) + masks.json linearTint.
+    soil_acc = None
+    for idx, (mkey, fallback_rgb) in enumerate((
+        ("mud", [0.42, 0.32, 0.28]),
+        ("moss", [1.05, 1.17, 0.33]),
+        ("litter", [0.84, 0.63, 0.46]),
+        ("path", [0.42, 0.32, 0.28]),
+    )):
+        mnode = _mask_tex(f"H_Terrain_{mkey}", -1480, -680 + idx * 180)
+        rgb = tints.get(mkey, fallback_rgb)
+        cnode = mel.create_material_expression(mat, unreal.MaterialExpressionConstant3Vector, -1240, -680 + idx * 180)
+        cnode.set_editor_property("constant", unreal.LinearColor(float(rgb[0]) * 0.22, float(rgb[1]) * 0.22, float(rgb[2]) * 0.22, 1.0))
+        term = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, -1000, -680 + idx * 180)
+        _ue_connect(mel, mnode, "R", term, "A", errors, f"{mat_name}.{mkey}A")
+        _ue_connect(mel, cnode, "", term, "B", errors, f"{mat_name}.{mkey}B")
+        if soil_acc is None:
+            soil_acc = term
+        else:
+            add_n = mel.create_material_expression(mat, unreal.MaterialExpressionAdd, -760, -680 + idx * 140)
+            _ue_connect(mel, soil_acc, "", add_n, "A", errors, f"{mat_name}.soilAddA{idx}")
+            _ue_connect(mel, term, "", add_n, "B", errors, f"{mat_name}.soilAddB{idx}")
+            soil_acc = add_n
+
+    cover_node = _mask_tex("H_Terrain_cover", -980, 80)
+    bank_node = _mask_tex("H_Terrain_bank", -980, 280)
+
+    # World-space XY UVs for tiled Stone (rockCm = 340 cm) and Moss (mossCm = 72 cm).
+    wpos = mel.create_material_expression(mat, unreal.MaterialExpressionWorldPosition, -1480, 480)
+    wxy = mel.create_material_expression(mat, unreal.MaterialExpressionComponentMask, -1260, 480)
+    wxy.set_editor_property("r", True)
+    wxy.set_editor_property("g", True)
+    wxy.set_editor_property("b", False)
+    wxy.set_editor_property("a", False)
+    _ue_connect(mel, wpos, "", wxy, "", errors, f"{mat_name}.wxy")
+
+    stone_tex_asset = textures_by_rel.get("beschlaege/Stone_C.png") or textures_by_rel.get("fotos/C_Beton.png")
+    if stone_tex_asset is not None:
+        stone_uv = mel.create_material_expression(mat, unreal.MaterialExpressionDivide, -1060, 460)
+        stone_uv.set_editor_property("const_b", float(masks_meta.get("rockCm", 340.0)))
+        _ue_connect(mel, wxy, "", stone_uv, "A", errors, f"{mat_name}.stoneUV")
+        stone_expr = mel.create_material_expression(mat, unreal.MaterialExpressionTextureSampleParameter2D, -820, 460)
+        stone_expr.set_editor_property("parameter_name", "StoneTex")
+        stone_expr.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_COLOR)
+        stone_expr.set_editor_property("texture", stone_tex_asset)
+        _ue_connect(mel, stone_uv, "", stone_expr, "Coordinates", errors, f"{mat_name}.stoneCoords")
+        stone_pin = "RGB"
+    else:
+        stone_expr = mel.create_material_expression(mat, unreal.MaterialExpressionVectorParameter, -820, 460)
+        stone_expr.set_editor_property("parameter_name", "StoneColor")
+        stone_expr.set_editor_property("default_value", unreal.LinearColor(0.32, 0.31, 0.29, 1.0))
+        stone_pin = ""
+
+    moss_expr = mel.create_material_expression(mat, unreal.MaterialExpressionVectorParameter, -820, 680)
+    moss_expr.set_editor_property("parameter_name", "MossColor")
+    moss_expr.set_editor_property("default_value", unreal.LinearColor(0.18, 0.28, 0.08, 1.0))
+
+    # Procedural noise Grain (340 cm) and Blade (39 cm) for cover.hlsl.
+    grain_noise = mel.create_material_expression(mat, unreal.MaterialExpressionNoise, -820, 860)
+    grain_noise.set_editor_property("scale", 1.0 / 340.0)
+    grain_noise.set_editor_property("output_min", 0.0)
+    grain_noise.set_editor_property("output_max", 1.0)
+    _ue_connect(mel, wpos, "", grain_noise, "Position", errors, f"{mat_name}.grainPos")
+
+    blade_noise = mel.create_material_expression(mat, unreal.MaterialExpressionNoise, -820, 1020)
+    blade_noise.set_editor_property("scale", 1.0 / 39.0)
+    blade_noise.set_editor_property("output_min", 0.0)
+    blade_noise.set_editor_property("output_max", 1.0)
+    _ue_connect(mel, wpos, "", blade_noise, "Position", errors, f"{mat_name}.bladePos")
+
+    # Custom HLSL node from terrain/cover.hlsl
+    custom = mel.create_material_expression(mat, unreal.MaterialExpressionCustom, -360, 140)
+    custom.set_editor_property("description", "TerrainCoverHLSL")
+    custom.set_editor_property("code", cover_code)
+    custom.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+
+    in_names = ["Soil", "Cover", "Stone", "Moss", "Grain", "Blade", "Bank"]
+    custom_inputs = []
+    for in_name in in_names:
+        ci = unreal.CustomInput()
+        ci.set_editor_property("input_name", in_name)
+        custom_inputs.append(ci)
+    custom.set_editor_property("inputs", custom_inputs)
+
+    custom_outputs = []
+    for out_name in ("Roughness", "Specular", "Coat"):
+        co = unreal.CustomOutput()
+        co.set_editor_property("output_name", out_name)
+        co.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT1)
+        custom_outputs.append(co)
+    custom.set_editor_property("additional_outputs", custom_outputs)
+
+    _ue_connect(mel, soil_acc, "", custom, "Soil", errors, f"{mat_name}.inSoil")
+    _ue_connect(mel, cover_node, "RGB", custom, "Cover", errors, f"{mat_name}.inCover")
+    _ue_connect(mel, stone_expr, stone_pin, custom, "Stone", errors, f"{mat_name}.inStone")
+    _ue_connect(mel, moss_expr, "", custom, "Moss", errors, f"{mat_name}.inMoss")
+    _ue_connect(mel, grain_noise, "", custom, "Grain", errors, f"{mat_name}.inGrain")
+    _ue_connect(mel, blade_noise, "", custom, "Blade", errors, f"{mat_name}.inBlade")
+    _ue_connect(mel, bank_node, "R", custom, "Bank", errors, f"{mat_name}.inBank")
+
+    _ue_connect_prop(mel, custom, "return", unreal.MaterialProperty.MP_BASE_COLOR, errors, f"{mat_name}.BaseColor")
+    _ue_connect_prop(mel, custom, "Roughness", unreal.MaterialProperty.MP_ROUGHNESS, errors, f"{mat_name}.Roughness")
+    _ue_connect_prop(mel, custom, "Specular", unreal.MaterialProperty.MP_SPECULAR, errors, f"{mat_name}.Specular")
+    _ue_connect_prop(mel, custom, "Coat", unreal.MaterialProperty.MP_CUSTOM_DATA0, errors, f"{mat_name}.Coat")
+
+    compile_errs = list(mel.recompile_material(mat) or [])
+    if compile_errs:
+        errors.extend([f"{mat_name}: {e}" for e in compile_errs])
+    unreal.EditorAssetLibrary.save_loaded_asset(mat, only_if_is_dirty=False)
+    if not errors:
+        state[obj_path] = sig
+    return mat, True, errors
+
+
+def ue_enable_terrain_collision(terrain_scene_json: pathlib.Path, dest_meshes: str) -> tuple[int, list[str]]:
+    """Enables CTF_USE_COMPLEX_AS_SIMPLE on every useUCX terrain ground tile (matching terrain_install.py::enable_collision)."""
+    if not IN_UNREAL or not terrain_scene_json.is_file():
+        return 0, []
+    doc = load_json(terrain_scene_json)
+    enabled = 0
+    errors: list[str] = []
+    flag = unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE
+    for row in doc.get("instances", []):
+        if not row.get("useUCX"):
+            continue
+        mesh_name = str(row.get("mesh", ""))
+        if not mesh_name:
+            continue
+        asset = unreal.EditorAssetLibrary.load_asset(f"{dest_meshes}/{mesh_name}")
+        if asset is None:
+            errors.append(f"Terrain-Kollision: Mesh fehlt ({mesh_name})")
+            continue
+        body = asset.get_editor_property("body_setup")
+        if body is None:
+            errors.append(f"Terrain-Kollision: body_setup fehlt ({mesh_name})")
+            continue
+        if body.get_editor_property("collision_trace_flag") != flag:
+            body.set_editor_property("collision_trace_flag", flag)
+            if body.get_editor_property("collision_trace_flag") != flag:
+                errors.append(f"Terrain-Kollision: CTF_USE_COMPLEX_AS_SIMPLE nicht uebernommen ({mesh_name})")
+                continue
+            unreal.EditorAssetLibrary.save_loaded_asset(asset, only_if_is_dirty=False)
+        enabled += 1
+    return enabled, errors
 
 
 def ue_ensure_beetle_material(
@@ -1827,6 +2034,7 @@ def process_world_bundle_entry(
 
     # 1. Shared world textures (deduplicated) + baked tangent-space TC_NORMALMAPs from height channels (no DDX/DDY).
     # hochkultur.md:21-22: the 5 T_*.png map files are linear (no sRGB), just like fotos/H_*.png control maps.
+    # gelaende.md: terrain/H_Terrain_height.png is 16-bit for Python height sampling only; terrain masks use TA_CLAMP.
     for tdir in tex_dirs:
         full_dir = src_dir / tdir
         if not full_dir.is_dir():
@@ -1834,10 +2042,22 @@ def process_world_bundle_entry(
             continue
         for png in sorted(full_dir.glob("*.png")):
             rel = f"{tdir}/{png.name}"
-            is_direct_normal = png.name.startswith("N_")
-            is_height_control = png.name.startswith("H_")
+            if tdir == "terrain" and png.name == "H_Terrain_height.png":
+                # 16-bit heightmap used only by terrain.py height queries, not imported as a GPU texture.
+                continue
+            is_terrain_mask = tdir == "terrain"
+            is_direct_normal = png.name.startswith("N_") or png.name.endswith("_N.png")
+            is_height_control = (not is_terrain_mask) and png.name.startswith("H_")
             is_hoch_map = tdir == "hochkultur" and png.name.startswith("T_")
-            is_linear_mask = is_height_control or is_hoch_map or png.name.startswith("ORM_") or png.name in ("Seep.png",)
+            is_linear_mask = (
+                is_terrain_mask
+                or is_height_control
+                or is_hoch_map
+                or png.name.startswith("ORM_")
+                or png.name.endswith("_ORM.png")
+                or png.name.startswith("Mark")
+                or png.name in ("Seep.png", "Wear.png")
+            )
             role = "normal" if is_direct_normal else ("mask_linear" if is_linear_mask else "diffuse")
             obj_key = f"{dest_textures}/{asset_name_from_file(png.name)}"
             if obj_key in seen_assets:
@@ -1845,7 +2065,9 @@ def process_world_bundle_entry(
             seen_assets.add(obj_key)
             tex = None
             if IN_UNREAL:
-                tex, changed = ue_import_texture(png, dest_textures, role, is_direct_normal, state, force)
+                tex, changed = ue_import_texture(
+                    png, dest_textures, role, is_direct_normal, state, force, clamp_address=is_terrain_mask
+                )
                 changed_count += int(changed)
                 if tex is not None:
                     textures_by_rel[rel] = tex
@@ -1857,7 +2079,7 @@ def process_world_bundle_entry(
             if tinfo["status"] not in ("OK", "DRY_RUN"):
                 mismatches.append(f"Textur {rel}: {tinfo['status']}")
 
-            # Bake real tangent-space TC_NORMALMAP from height channel (H_*.png R=0, hochkultur/T_*.png B=2).
+            # Bake real tangent-space TC_NORMALMAP from height channel (fotos/H_*.png R=0, hochkultur/T_*.png B=2).
             if is_height_control or is_hoch_map:
                 height_ch = 0 if is_height_control else 2
                 norm_stem = f"N_from_{asset_name_from_file(png.name)}"
@@ -1885,15 +2107,25 @@ def process_world_bundle_entry(
     merged_mats = merge_world_materials(src_dir, kits)
     if IN_UNREAL:
         default_color_tex = next(
-            (t for rel, t in sorted(textures_by_rel.items()) if not (pathlib.Path(rel).name.startswith(("H_", "N_", "ORM_")) or rel.startswith("hochkultur/T_"))),
+            (t for rel, t in sorted(textures_by_rel.items()) if not (
+                rel.startswith("terrain/")
+                or pathlib.Path(rel).name.startswith(("H_", "N_", "ORM_", "Mark"))
+                or pathlib.Path(rel).name.endswith(("_N.png", "_ORM.png"))
+                or pathlib.Path(rel).name in ("Seep.png", "Wear.png")
+                or rel.startswith("hochkultur/T_")
+            )),
             None,
         )
         default_mask_tex = next(
-            (t for rel, t in sorted(textures_by_rel.items()) if pathlib.Path(rel).name.startswith(("H_", "ORM_")) or rel.startswith("hochkultur/T_")),
+            (t for rel, t in sorted(textures_by_rel.items()) if (
+                pathlib.Path(rel).name.startswith(("H_", "ORM_"))
+                or pathlib.Path(rel).name.endswith("_ORM.png")
+                or rel.startswith("hochkultur/T_")
+            )),
             None,
         )
         default_normal_tex = next(iter(baked_normals_by_rel.values()), None) or next(
-            (t for rel, t in sorted(textures_by_rel.items()) if pathlib.Path(rel).name.startswith("N_")),
+            (t for rel, t in sorted(textures_by_rel.items()) if pathlib.Path(rel).name.startswith("N_") or pathlib.Path(rel).name.endswith("_N.png")),
             None,
         )
         default_tex_map = {"color": default_color_tex, "mask": default_mask_tex, "normal": default_normal_tex}
@@ -1907,6 +2139,18 @@ def process_world_bundle_entry(
             if uasset_disk_bytes(project_content_dir, dest_materials, mname) <= 0:
                 mismatches.append(f"Mastermaterial {mname}: keine uasset-Datei geschrieben")
             masters[mkey] = mat_asset
+
+        # Build dedicated M_MireGround from terrain/cover.hlsl + H_Terrain_cover.png if terrain kit is present.
+        terrain_dir = src_dir / "terrain"
+        if "terrain" in kits and (terrain_dir / "cover.hlsl").is_file():
+            tg_mat, tg_changed, tg_errs = ue_ensure_terrain_ground_material(
+                dest_materials, "M_MireGround", terrain_dir, textures_by_rel, state, force
+            )
+            changed_count += int(tg_changed)
+            mismatches.extend(tg_errs)
+            if tg_mat is not None:
+                materials_by_name["M_MireGround"] = tg_mat
+                seen_assets.add(f"{dest_materials}/M_MireGround")
 
         for mname, mspec in sorted(merged_mats.items()):
             obj_key = f"{dest_materials}/{mname}"
@@ -2020,6 +2264,12 @@ def process_world_bundle_entry(
                 mismatches.extend([f"{stem}: {m}" for m in row_mismatches])
             mesh_rows.append(row)
 
+    # 4. Enable CTF_USE_COMPLEX_AS_SIMPLE on all useUCX terrain ground tiles (gelaende.md / terrain_install.py).
+    terrain_coll_count = 0
+    if IN_UNREAL and "terrain" in kits:
+        terrain_coll_count, terrain_coll_errs = ue_enable_terrain_collision(src_dir / "terrain" / "szene.json", dest_meshes)
+        mismatches.extend(terrain_coll_errs)
+
     return {
         "id": entry_id,
         "label": entry["label"],
@@ -2027,6 +2277,7 @@ def process_world_bundle_entry(
         "source": f"{entry['sourceBranch']}@{entry['sourceCommit']}",
         "changed_assets": changed_count,
         "materials_count": len(merged_mats),
+        "terrain_complex_collision_tiles": terrain_coll_count,
         "textures": tex_results,
         "meshes": mesh_rows,
         "mismatches": mismatches,
@@ -2398,7 +2649,7 @@ def stage_entry_from_git(entry: dict[str, Any], repo_root: pathlib.Path, staging
             )
             for line in ls.stdout.splitlines():
                 line = line.strip()
-                if line.endswith(".fbx") or line.endswith("material.json"):
+                if line.endswith((".fbx", "material.json", "cover.hlsl", "masks.json", "szene.json", "water.json")):
                     paths.add(line)
             if meta_dir:
                 paths.add(f"{meta_dir}/messwerte-{kit}.json")
