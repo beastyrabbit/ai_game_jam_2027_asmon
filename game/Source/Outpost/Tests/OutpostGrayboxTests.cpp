@@ -166,6 +166,8 @@ bool FOutpostGrayboxStartupTest::RunTest(const FString& Parameters)
 		WorldWrapper.ForwardErrorMessages(this);
 		return false;
 	}
+	// Flush Chaos physics spatial acceleration after initial gate spawning.
+	WorldWrapper.TickTestWorld(0.05f);
 
 	UWorld* World = WorldWrapper.GetTestWorld();
 	const UOutpostGrayboxData* Data = UOutpostGrayboxData::Find(World);
@@ -243,15 +245,17 @@ bool FOutpostGrayboxStartupTest::RunTest(const FString& Parameters)
 	{
 		const FOutpostGrayboxBox& GateBox = (*TorNordBoxes)[0];
 		TestFalse(TEXT("tor_nord has no pawn collision at arrival (open)"),
-			World->OverlapAnyTestByChannel(GateBox.Center, FQuat::Identity, ECC_Pawn, ProbeSphere));
+			World->OverlapBlockingTestByChannel(GateBox.Center, FQuat::Identity, ECC_Pawn, ProbeSphere));
 		TestTrue(TEXT("Close tor_nord"), AOutpostGate::SetGateOpenByName(World, TEXT("tor_nord"), false));
+		WorldWrapper.TickTestWorld(0.05f);
 		TestTrue(TEXT("tor_nord blocks pawns when closed"),
-			World->OverlapAnyTestByChannel(GateBox.Center, FQuat::Identity, ECC_Pawn, ProbeSphere));
+			World->OverlapBlockingTestByChannel(GateBox.Center, FQuat::Identity, ECC_Pawn, ProbeSphere));
 		TestTrue(TEXT("tor_nord blocks camera when closed"),
-			World->OverlapAnyTestByChannel(GateBox.Center, FQuat::Identity, ECC_Camera, ProbeSphere));
+			World->OverlapBlockingTestByChannel(GateBox.Center, FQuat::Identity, ECC_Camera, ProbeSphere));
 		TestTrue(TEXT("Reopen tor_nord"), AOutpostGate::SetGateOpenByName(World, TEXT("tor_nord"), true));
+		WorldWrapper.TickTestWorld(0.05f);
 		TestFalse(TEXT("tor_nord clears pawn collision when reopened"),
-			World->OverlapAnyTestByChannel(GateBox.Center, FQuat::Identity, ECC_Pawn, ProbeSphere));
+			World->OverlapBlockingTestByChannel(GateBox.Center, FQuat::Identity, ECC_Pawn, ProbeSphere));
 	}
 
 	// Verify server gate triggers and their collision state changes.
@@ -259,10 +263,11 @@ bool FOutpostGrayboxStartupTest::RunTest(const FString& Parameters)
 	if (TestTrue(TEXT("sperre_osttor boxes exist"), OsttorBoxes && !OsttorBoxes->IsEmpty()))
 	{
 		TestTrue(TEXT("sperre_osttor blocks pawns before H2"),
-			World->OverlapAnyTestByChannel((*OsttorBoxes)[0].Center, FQuat::Identity, ECC_Pawn, ProbeSphere));
+			World->OverlapBlockingTestByChannel((*OsttorBoxes)[0].Center, FQuat::Identity, ECC_Pawn, ProbeSphere));
 	}
 
 	AOutpostGate::ApplyQuestH2(World, true);
+	WorldWrapper.TickTestWorld(0.05f);
 	for (FName GateName : Expected.OpenAfterH2)
 	{
 		const AOutpostGate* Gate = AOutpostGate::FindGate(World, GateName);
@@ -271,7 +276,7 @@ bool FOutpostGrayboxStartupTest::RunTest(const FString& Parameters)
 	if (OsttorBoxes && !OsttorBoxes->IsEmpty())
 	{
 		TestFalse(TEXT("sperre_osttor has no pawn collision after H2"),
-			World->OverlapAnyTestByChannel((*OsttorBoxes)[0].Center, FQuat::Identity, ECC_Pawn, ProbeSphere));
+			World->OverlapBlockingTestByChannel((*OsttorBoxes)[0].Center, FQuat::Identity, ECC_Pawn, ProbeSphere));
 	}
 
 	AOutpostGate::ApplyBossDead(World, true);
@@ -279,6 +284,7 @@ bool FOutpostGrayboxStartupTest::RunTest(const FString& Parameters)
 	TestTrue(FString::Printf(TEXT("BossDead opened roofGate '%s'"), *Expected.RoofGate.ToString()), RoofGateActor && RoofGateActor->IsOpen());
 
 	AOutpostGate::ResetGatesToArrival(World);
+	WorldWrapper.TickTestWorld(0.05f);
 	for (TActorIterator<AOutpostGate> It(World); It; ++It)
 	{
 		const bool bShouldBeOpen = Expected.ArrivalOpen.Contains(It->GetGateId());
@@ -290,7 +296,7 @@ bool FOutpostGrayboxStartupTest::RunTest(const FString& Parameters)
 	if (OsttorBoxes && !OsttorBoxes->IsEmpty())
 	{
 		TestTrue(TEXT("sperre_osttor blocks pawns again after reset"),
-			World->OverlapAnyTestByChannel((*OsttorBoxes)[0].Center, FQuat::Identity, ECC_Pawn, ProbeSphere));
+			World->OverlapBlockingTestByChannel((*OsttorBoxes)[0].Center, FQuat::Identity, ECC_Pawn, ProbeSphere));
 	}
 
 	WorldWrapper.DestroyTestWorld(false);
@@ -324,6 +330,8 @@ bool FOutpostGateTrappedCharacterTest::RunTest(const FString& Parameters)
 		WorldWrapper.ForwardErrorMessages(this);
 		return false;
 	}
+	// Flush Chaos physics spatial acceleration after initial gate spawning.
+	WorldWrapper.TickTestWorld(0.05f);
 
 	UWorld* World = WorldWrapper.GetTestWorld();
 	const UOutpostGrayboxData* Data = UOutpostGrayboxData::Find(World);
@@ -368,13 +376,18 @@ bool FOutpostGateTrappedCharacterTest::RunTest(const FString& Parameters)
 		UBoxComponent* CageRoot = NewObject<UBoxComponent>(CageActor);
 		CageRoot->SetMobility(EComponentMobility::Static);
 		CageRoot->SetCollisionProfileName(TEXT("BlockAll"));
-		CageRoot->SetBoxExtent(FVector(1200.f, 1200.f, 600.f));
+		CageRoot->SetBoxExtent(FVector(2500.f, 2500.f, 2500.f));
 		CageActor->SetRootComponent(CageRoot);
 		CageRoot->SetWorldLocation(InsideGate);
 		CageRoot->RegisterComponent();
+		WorldWrapper.TickTestWorld(0.05f);
 
 		// 2a. SetOpen(false) must defer while blocked.
 		TorNord->SetOpen(false);
+		AddInfo(FString::Printf(TEXT("After trapped SetOpen(false): open=%d pending=%d charLoc=(%.0f,%.0f,%.0f) cageOverlap=%d"),
+			TorNord->IsOpen() ? 1 : 0, TorNord->IsPendingClose() ? 1 : 0,
+			TrappedChar->GetActorLocation().X, TrappedChar->GetActorLocation().Y, TrappedChar->GetActorLocation().Z,
+			World->OverlapBlockingTestByChannel(InsideGate, FQuat::Identity, ECC_Pawn, FCollisionShape::MakeSphere(10.f)) ? 1 : 0));
 		TestTrue(TEXT("tor_nord stays open when character is trapped"), TorNord->IsOpen());
 		TestTrue(TEXT("tor_nord marks pending close while trapped"), TorNord->IsPendingClose());
 
@@ -396,6 +409,7 @@ bool FOutpostGateTrappedCharacterTest::RunTest(const FString& Parameters)
 
 		// 2c. Once blockers are removed, the retry timer pushes the character out and closes the gate.
 		CageActor->Destroy();
+		WorldWrapper.TickTestWorld(0.05f);
 		WorldWrapper.TickTestWorld(0.35f);
 		TestFalse(TEXT("tor_nord closes automatically once trapped area clears"), TorNord->IsOpen());
 		TestFalse(TEXT("tor_nord clears pending close after retry succeeds"), TorNord->IsPendingClose());

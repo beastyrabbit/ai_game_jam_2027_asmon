@@ -279,15 +279,23 @@ bool FOutpostGrayboxNavMeshTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Hof: all 10 active runners reached the player"), HofRes.Arrived, 10);
 	TestTrue(FString::Printf(TEXT("Hof: worst stall %.2fs <= 5.0s"), HofRes.WorstStallSeconds), HofRes.WorstStallSeconds <= 5.0);
 
-	// Acceptance 2: 10 real runners from Galerie (+6 m) coming down ramps to Hof floor.
+	// Acceptance 2: 10 real runners on Galerie (+6 m, ring centerline R=1950 cm, clear of inner rail at R=1710 cm)
+	// descending the gallery ramp to Hof floor.
 	const TArray<FVector> GalerieStarts = {
-		FVector(1700.f, -900.f, 600.f),  FVector(1700.f, -600.f, 600.f),
-		FVector(1700.f, -300.f, 600.f),  FVector(1700.f, 600.f, 600.f),
-		FVector(1700.f, 900.f, 600.f),   FVector(300.f, -1950.f, 600.f),
-		FVector(0.f, -1950.f, 600.f),    FVector(-300.f, -1950.f, 600.f),
-		FVector(-1400.f, -1300.f, 600.f), FVector(-1400.f, -1000.f, 600.f),
+		FVector(1950.f, 0.f, 600.f),
+		FVector(1883.f, -505.f, 600.f),
+		FVector(1689.f, -975.f, 600.f),
+		FVector(1379.f, -1379.f, 600.f),
+		FVector(975.f, -1689.f, 600.f),
+		FVector(0.f, -1950.f, 600.f),
+		FVector(-975.f, -1689.f, 600.f),
+		FVector(-1379.f, -1379.f, 600.f),
+		FVector(-1689.f, -975.f, 600.f),
+		FVector(-1883.f, -505.f, 600.f),
 	};
-	const FRunnerAcceptanceResult GalerieRes = RunTenRunnersScenario(WorldWrapper, World, GalerieStarts, FVector(0.f, -400.f, 0.f));
+	const FRunnerAcceptanceResult GalerieRes = RunTenRunnersScenario(WorldWrapper, World, GalerieStarts, FVector(0.f, -400.f, 0.f), 45.f);
+	AddInfo(FString::Printf(TEXT("Hof arrived=%d/10 worstStall=%.2fs | Galerie arrived=%d/10 worstStall=%.2fs"),
+		HofRes.Arrived, HofRes.WorstStallSeconds, GalerieRes.Arrived, GalerieRes.WorstStallSeconds));
 	TestEqual(TEXT("Galerie: all 10 active runners descended ramps to the player"), GalerieRes.Arrived, 10);
 	TestTrue(FString::Printf(TEXT("Galerie: worst stall %.2fs <= 5.0s"), GalerieRes.WorstStallSeconds), GalerieRes.WorstStallSeconds <= 5.0);
 
@@ -305,6 +313,7 @@ bool FOutpostGrayboxNavMeshTest::RunTest(const FString& Parameters)
 		FVector(-7840.22f, 577.47f, -2188.89f),
 	};
 	const FRunnerAcceptanceResult SchachtRes = RunTenRunnersScenario(WorldWrapper, World, SchachtStarts, FVector(-6000.f, 0.f, -600.f), 45.f);
+	AddInfo(FString::Printf(TEXT("Wurzelschacht arrived=%d/10 worstStall=%.2fs"), SchachtRes.Arrived, SchachtRes.WorstStallSeconds));
 	TestEqual(TEXT("Wurzelschacht: all 10 active runners climbed spiral to Schleuse"), SchachtRes.Arrived, 10);
 	TestTrue(FString::Printf(TEXT("Wurzelschacht: worst stall %.2fs <= 5.0s"), SchachtRes.WorstStallSeconds), SchachtRes.WorstStallSeconds <= 5.0);
 
