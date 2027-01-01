@@ -1,0 +1,112 @@
+[
+ {
+  "mesh": "SM_Descent_Deckenkranz",
+  "cm": [
+   0,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Descent_Rammstuetze",
+  "cm": [
+   800,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Descent_Hallenbogen",
+  "cm": [
+   1600,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Descent_Torbogen",
+  "cm": [
+   2400,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Descent_Bodenplatte",
+  "cm": [
+   3200,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Descent_Bruchrand",
+  "cm": [
+   4000,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Descent_Bett",
+  "cm": [
+   4800,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Descent_Gesuche",
+  "cm": [
+   5600,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Descent_Briefstapel",
+  "cm": [
+   6400,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Descent_Schacht",
+  "cm": [
+   7200,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ }
+]

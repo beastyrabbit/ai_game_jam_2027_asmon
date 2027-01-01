@@ -1,0 +1,101 @@
+{
+ "teile": {
+  "Deckenkranz": {
+   "dreiecke": [
+    3860,
+    1940,
+    980
+   ],
+   "kollision": 1,
+   "bytes": 129372
+  },
+  "Rammstuetze": {
+   "dreiecke": [
+    10016,
+    5136,
+    1736
+   ],
+   "kollision": 1,
+   "bytes": 436668
+  },
+  "Hallenbogen": {
+   "dreiecke": [
+    4572,
+    1740,
+    340
+   ],
+   "kollision": 1,
+   "bytes": 205404
+  },
+  "Torbogen": {
+   "dreiecke": [
+    4608,
+    1776,
+    376
+   ],
+   "kollision": 3,
+   "bytes": 210092
+  },
+  "Bodenplatte": {
+   "dreiecke": [
+    4796,
+    2492,
+    956
+   ],
+   "kollision": 1,
+   "bytes": 167356
+  },
+  "Bruchrand": {
+   "dreiecke": [
+    528,
+    264,
+    132
+   ],
+   "kollision": 1,
+   "bytes": 46796
+  },
+  "Bett": {
+   "dreiecke": [
+    892,
+    508,
+    252
+   ],
+   "kollision": 1,
+   "bytes": 74812
+  },
+  "Gesuche": {
+   "dreiecke": [
+    13140,
+    4068,
+    2556
+   ],
+   "kollision": 1,
+   "bytes": 411724
+  },
+  "Briefstapel": {
+   "dreiecke": [
+    168,
+    96,
+    60
+   ],
+   "kollision": 1,
+   "bytes": 33244
+  },
+  "Schacht": {
+   "dreiecke": [
+    2024,
+    1064,
+    584
+   ],
+   "kollision": 4,
+   "bytes": 136236
+  }
+ },
+ "bytes": 1851704,
+ "instanzen": 10,
+ "hof_dreiecke": [
+  44604,
+  19084,
+  7972
+ ]
+}
