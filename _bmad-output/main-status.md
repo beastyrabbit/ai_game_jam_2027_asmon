@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 18:58 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 19:06 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -57,10 +57,11 @@ Stand 2027-01-01 18:58 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Wissen zu Bild- und Videogeneratoren | nur lokal | **Fertig**, Leitfaden an Concept Art gegeben |
 | 3D-Pflanzen | `pflanzen/` auf Branch `jam/pflanzen` | 140 Formen fertig, aber **dem User nicht realistisch genug**. Testmodelle 92c30bd getrennt abgelegt. Jetzt Referenzecke 10 x 10 m mit gescannten Oberflächen |
 | Technik und Engine | `technik/` auf Branch `jam/technik` | **Testfassung des Schießraums mit Schleichen läuft** auf dem Linux-Rechner des Users, im Selbstlauf ohne Absturz und ohne Ruckler, Commit fb921cf. Wartet auf die Rückmeldung des Users |
-| 3D-Modelle | `modelle/` auf Branch `jam/modelle` | **Rüstungsteile lassen sich wechseln**: Grundkörper mit 01 und 05, alle 243 Mischungen geprüft, Gurte und Taschen schwingen nach, Commit c890abe. Viel zu groß für 36 Rüstungen, wird jetzt verkleinert. Danach Härtetest mit Leicht und Schwer. Zehn Waffenentwürfe liegen beim User |
+| 3D-Modelle | `modelle/` auf Branch `jam/modelle` | **Rüstungsteile lassen sich wechseln** und sind jetzt klein genug: roh 1,4 bis 1,5 MB je Rüstung, 36 Rüstungen hochgerechnet 58,6 MB, Commit 548e8d3. Nah noch zu grob. Jetzt Probe in neuer Qualität am Helm von 01 Mittel, danach Härtetest. Zehn Waffenentwürfe liegen beim User |
 | 3D-Welt | `welt-modelle/einbau.md` auf Branch `jam/welt` | Ganzer Kern gebaut, Commit 3a31fdb, aber **dem User nicht realistisch genug**, besonders die Absperrungen. Jetzt Referenzecke am Landedeck und an der Dachbrüstung |
 | Unreal-Funktionen nutzen | `technik/unreal-funktionen.md`, `technik/unreal-anleitungen.md` | fertig: Entscheidung je Funktion, Lizenzen, elf Aufträge U1 bis U11, Anleitungen aus 37 Videos |
 | Quests und Dialoge programmieren | Branch `jam/quests` | gestartet mit Gemini Neon, Auftrag Q1: der Kern von H1 bis H9 mit großer Welle, Dialogen und Ende |
+| Grok testen | Branch `jam/grok-test` | gestartet mit Grok 4.7: Monsterbilder, ein 3D-Kopf, eine Code-Prüfung. Danach Entscheidung, wofür wir Grok einsetzen |
 | Bau und Test | Branch `jam/bau` | Der Bau-PC ist frei, führt jetzt `jam/technik` und `jam/spiel` zusammen und baut. Danach Import der echten Welt, sobald die Importfehler behoben sind |
 | Menüs programmieren | Branch `jam/menue` | gestartet mit Gemini Neon, Auftrag I3: Hauptmenü, Escape-Menü, Einstellungen, Mitwirkende |
 | Programmierung | Branch `jam/spiel` | Die ganze Kernkarte läuft in Grau, alle 8 Tests bestanden (4849881). Kampf-Interface, Karte, Schleichen, echte Welt und bewegte Abläufe geschrieben, Commit 24ce398, **nicht kompiliert**. Jetzt Auftrag 8: Spielen ohne Server und Speichern |
@@ -71,7 +72,7 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 
 | Schritt | Voraussetzung | Stand |
 | --- | --- | --- |
-| 3D: Rüstungen verkleinern | Grundkörper, 01 und 05 fertig | **läuft**. Roh 7,7 MB je Rüstung, Ziel höchstens 1,5 MB |
+| 3D: Rüstungen verkleinern | Grundkörper, 01 und 05 fertig | Größe erreicht. Aussehen in der Nähe wird am Helm verbessert |
 | 3D: Härtetest für den Wechsel mit Teilen aus 03, 07 und 11, danach alle 36 Rüstungen | Grundkörper und 01 Mittel | danach |
 | U1 bis U3: Waffengriff, Oberflächen, Rüstungswechsel | Importtest 6a, Spare mit Grundkörper und zwei Sets | Für U1 liegen die Griffpunkte bereit: `Spare.json` und `Rifle.json` auf `jam/modelle`, Commit ff57276, Anleitung in `modelle/stand.md`. Wartet auf Bau-PC, danach Neon |
 | U4: MetaHuman-Kopf testen, zuerst Garrity | U3. Rohdaten der Köpfe nie ins öffentliche Repo und nie an Bildmodelle | wartet |
@@ -94,7 +95,7 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | Interface in Unreal: "Linie", Karte, Menüs, danach Tasche und Figur | Entwürfe bestätigt, Engine gebaut | "Linie" und Karte geschrieben, Test wartet auf den Bau-PC. **Menüs (I3) laufen** in einem eigenen Thread. Tasche und Figur nach dem Ende der Runde mit dem User |
 | Q1: Quests, Dialoge, große Welle | Story fertig, Kernkarte läuft | **läuft**. The Porter und Brutmutter vorerst als zäher Ersatzgegner |
 | `jam/quests` und `jam/menue` mit `jam/spiel` zusammenführen und kompilieren | Q1 und I3 fertig, Gegenprüfung, Bau-PC frei | danach, bei der Programmierung |
-| W1: echte Welt und Pflanzen laden | `welt-modelle/einbau.md`, `pflanzen/README.md`, Importwerkzeug | geschrieben, wird gegengelesen. Import wartet auf den Bau-PC |
+| W1: echte Welt und Pflanzen laden | `welt-modelle/einbau.md`, `pflanzen/README.md`, Importwerkzeug | geschrieben, gegengelesen und korrigiert, Commit ec3a02b. Erster Import folgt auf dem Bau-PC |
 | W2: Luke, Bulldozer, Uhr mit Glocke, Bodenbruch | W1 | geschrieben, wartet auf den ersten Bau. Aufzug danach als Auftrag 9 |
 | Auftrag 8: Spielen ohne Server, Speichern | Kernkarte läuft | **läuft** |
 | Zusammenführen, bauen, importieren, packen, Lasttest | Bau-PC frei | **läuft**. Im Paket fehlen noch die Visual-C++-Dateien, ohne sie startet das Spiel auf frischem Windows vermutlich nicht |
