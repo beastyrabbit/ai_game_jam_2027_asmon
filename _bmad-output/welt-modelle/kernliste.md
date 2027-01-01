@@ -1,5 +1,11 @@
 # Spielkern · sichtbare Welt
 
+## Nachtrag zum Bestand
+
+- [Reparaturen und Vorräte](kern-einbau.md) sind in service/szene.json vorhanden. Das umfasst H1 Handfunk, H2b Geschütze samt drei Teilen, Uhrfeder oben, drei Lautsprecher und H7 bis H8 Munition, Verbände und Kisten. 18 FBX, 1.116.206 Bytes mit Listen, Welt gesamt 122.829.156 Bytes. Die frühere Bestandsaufnahme folgt unten.
+
+## Ausgangsstand
+
 Bestandsaufnahme vor den Ergänzungen auf jam/welt 26f69627. Grundlage sind auf main 6e10e6ed die Hauptquests einschließlich Regie und stiller Hinweise, Räume, Spielkern und die vier Kernabschnitte der Teileliste. Abgleich mit den acht Aufgaben in game/Content/Data/quests.json auf jam/quests 345eb21d. Die Zeilenbereiche schließen beide Enden ein. **Vorhanden** bezeichnet ausgelieferte Modelle und Aufstellungen. **Alt** bezeichnet graue oder frühere Formen. **Fehlt** gilt auch für fehlende Zustände vorhandener Teile. **Extern** nennt die Zuständigkeit. Spielablauf, Effekte, Ton und Anzeige brauchen jeweils die Anbindung im Spiel.
 
 Dateien relativ zu [art-source/export/world](../../art-source/export/world/). Ein Name wie Landing_Feder steht für landing/SM_Landing_Feder.fbx. Hoch liegt in hochkultur. Die zugehörigen Listen sind [Ankunft](../../art-source/export/world/landing/szene.json), [Mauer](../../art-source/export/world/bastion/szene.json), [Abstieg](../../art-source/export/world/descent/szene.json), [Ruine](../../art-source/export/world/zustaende/ruine.json), [Vorposten](../../art-source/export/world/zustaende/vorposten.json), [fertiger Hof](../../art-source/export/world/zustaende/fertig.json), [Nest](../../art-source/export/world/brut/hoehle.json), [Dach](../../art-source/export/world/horizon/ende.json) und [graue Kollision](../../art-source/export/world/graybox/graybox.json). Orte in Metern Ost, Nord, Höhe. Nord wird im Spiel zu negativem Y.

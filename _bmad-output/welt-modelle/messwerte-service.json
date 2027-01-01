@@ -1,0 +1,259 @@
+{
+ "teile": {
+  "Verschluss": {
+   "dreiecke": [
+    1024,
+    352,
+    168
+   ],
+   "kollision": 1,
+   "bytes": 59580,
+   "cm": [
+    74.8,
+    49.2,
+    45.01
+   ]
+  },
+  "Zufuhr": {
+   "dreiecke": [
+    1252,
+    400,
+    256
+   ],
+   "kollision": 1,
+   "bytes": 82748,
+   "cm": [
+    88.89,
+    79.98,
+    48.36
+   ]
+  },
+  "Zielkopf": {
+   "dreiecke": [
+    1312,
+    416,
+    200
+   ],
+   "kollision": 1,
+   "bytes": 60684,
+   "cm": [
+    69.5,
+    44.82,
+    49.1
+   ]
+  },
+  "Drehkranz": {
+   "dreiecke": [
+    2608,
+    1176,
+    332
+   ],
+   "kollision": 2,
+   "bytes": 122204,
+   "cm": [
+    173.56,
+    171.74,
+    103.49
+   ]
+  },
+  "Wiege": {
+   "dreiecke": [
+    2772,
+    1252,
+    340
+   ],
+   "kollision": 1,
+   "bytes": 102492,
+   "cm": [
+    372.9,
+    91.8,
+    62.65
+   ]
+  },
+  "Siegel": {
+   "dreiecke": [
+    272,
+    136,
+    108
+   ],
+   "kollision": 0,
+   "bytes": 33420,
+   "cm": [
+    3.19,
+    9.48,
+    18.86
+   ]
+  },
+  "Leuchte": {
+   "dreiecke": [
+    240,
+    84,
+    48
+   ],
+   "kollision": 0,
+   "bytes": 30812,
+   "cm": [
+    10.48,
+    23.0,
+    23.0
+   ]
+  },
+  "Federhaus": {
+   "dreiecke": [
+    1400,
+    760,
+    312
+   ],
+   "kollision": 1,
+   "bytes": 71804,
+   "cm": [
+    64.6,
+    100.0,
+    132.0
+   ]
+  },
+  "Trichter": {
+   "dreiecke": [
+    970,
+    538,
+    226
+   ],
+   "kollision": 0,
+   "bytes": 62204,
+   "cm": [
+    158.8,
+    126.0,
+    126.0
+   ]
+  },
+  "Mast": {
+   "dreiecke": [
+    748,
+    284,
+    116
+   ],
+   "kollision": 1,
+   "bytes": 51724,
+   "cm": [
+    54.8,
+    272.0,
+    314.0
+   ]
+  },
+  "Hebel": {
+   "dreiecke": [
+    132,
+    60,
+    48
+   ],
+   "kollision": 0,
+   "bytes": 27740,
+   "cm": [
+    32.49,
+    25.4,
+    9.85
+   ]
+  },
+  "Kabelbruch": {
+   "dreiecke": [
+    160,
+    152,
+    152
+   ],
+   "kollision": 0,
+   "bytes": 38940,
+   "cm": [
+    21.9,
+    37.86,
+    40.8
+   ]
+  },
+  "Fahne": {
+   "dreiecke": [
+    660,
+    340,
+    180
+   ],
+   "kollision": 0,
+   "bytes": 54428,
+   "cm": [
+    16.41,
+    62.0,
+    262.0
+   ]
+  },
+  "Handfunk": {
+   "dreiecke": [
+    464,
+    248,
+    156
+   ],
+   "kollision": 1,
+   "bytes": 44380,
+   "cm": [
+    11.95,
+    19.3,
+    53.78
+   ]
+  },
+  "Munition": {
+   "dreiecke": [
+    918,
+    562,
+    458
+   ],
+   "kollision": 1,
+   "bytes": 68780,
+   "cm": [
+    24.7,
+    40.5,
+    26.81
+   ]
+  },
+  "Verband": {
+   "dreiecke": [
+    568,
+    280,
+    164
+   ],
+   "kollision": 1,
+   "bytes": 48524,
+   "cm": [
+    25.8,
+    40.5,
+    26.81
+   ]
+  },
+  "Nachschub": {
+   "dreiecke": [
+    1524,
+    388,
+    228
+   ],
+   "kollision": 5,
+   "bytes": 71596,
+   "cm": [
+    74.3,
+    100.0,
+    53.35
+   ]
+  },
+  "Deckel": {
+   "dreiecke": [
+    896,
+    440,
+    184
+   ],
+   "kollision": 1,
+   "bytes": 58412,
+   "cm": [
+    76.77,
+    105.3,
+    26.04
+   ]
+  }
+ },
+ "bytes": 1090472,
+ "instanzen": 77,
+ "lichter": 9
+}

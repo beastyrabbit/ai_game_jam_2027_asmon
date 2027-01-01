@@ -1,0 +1,1602 @@
+{
+ "instances": [
+  {
+   "mesh": "SM_Cult_Geschuetzsockel",
+   "cm": [
+    6100,
+    -700,
+    120.0
+   ],
+   "zone": "aussen_hof",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "useUCX": true,
+   "switch": "east_mount",
+   "hidden": false
+  },
+  {
+   "mesh": "SM_Service_Verschluss",
+   "cm": [
+    -2300,
+    -4400,
+    0
+   ],
+   "zone": "raum2_licht",
+   "yaw": 25,
+   "pitch": 0,
+   "roll": 0,
+   "switch": "gun_breech",
+   "hidden": false
+  },
+  {
+   "mesh": "SM_Service_Zufuhr",
+   "cm": [
+    2300,
+    -3300,
+    0
+   ],
+   "zone": "aussen_hof",
+   "yaw": 25,
+   "pitch": 0,
+   "roll": 0,
+   "switch": "gun_feed",
+   "hidden": false
+  },
+  {
+   "mesh": "SM_Service_Zielkopf",
+   "cm": [
+    5500,
+    -3700,
+    0
+   ],
+   "zone": "aussen_hof",
+   "yaw": 25,
+   "pitch": 0,
+   "roll": 0,
+   "switch": "gun_sight",
+   "hidden": false
+  },
+  {
+   "mesh": "SM_Service_Drehkranz",
+   "cm": [
+    6100,
+    -700,
+    242.0
+   ],
+   "zone": "aussen_hof",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Service_Wiege",
+   "cm": [
+    6100.0,
+    -700.0,
+    321.0
+   ],
+   "zone": "aussen_hof",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 4
+  },
+  {
+   "mesh": "SM_Service_Verschluss",
+   "cm": [
+    6006.5,
+    -700.0,
+    309.4
+   ],
+   "zone": "aussen_hof",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 5,
+   "switch": "east_parts",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Service_Zufuhr",
+   "cm": [
+    6023.0,
+    -661.8,
+    310.3
+   ],
+   "zone": "aussen_hof",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 5,
+   "switch": "east_parts",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Service_Zielkopf",
+   "cm": [
+    6120.6,
+    -700.0,
+    354.1
+   ],
+   "zone": "aussen_hof",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 5,
+   "switch": "east_parts",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Service_Siegel",
+   "cm": [
+    6113.0,
+    -772.6,
+    289.6
+   ],
+   "zone": "aussen_hof",
+   "yaw": -90,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 4,
+   "switch": "east_live",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Service_Leuchte",
+   "cm": [
+    6137.5,
+    -647.4,
+    283.4
+   ],
+   "zone": "aussen_hof",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 4,
+   "switch": "east_live",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Service_Drehkranz",
+   "cm": [
+    0,
+    0,
+    122.0
+   ],
+   "zone": "raum4_innenhof",
+   "yaw": -90,
+   "pitch": 0,
+   "roll": 0,
+   "switch": "centre",
+   "hidden": false
+  },
+  {
+   "mesh": "SM_Service_Wiege",
+   "cm": [
+    0.0,
+    0.0,
+    201.0
+   ],
+   "zone": "raum4_innenhof",
+   "yaw": -90,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 11,
+   "switch": "centre",
+   "hidden": false
+  },
+  {
+   "mesh": "SM_Service_Verschluss",
+   "cm": [
+    -0.0,
+    93.5,
+    189.4
+   ],
+   "zone": "raum4_innenhof",
+   "yaw": -90,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 12,
+   "switch": "centre",
+   "hidden": false
+  },
+  {
+   "mesh": "SM_Service_Zufuhr",
+   "cm": [
+    38.2,
+    77.0,
+    190.3
+   ],
+   "zone": "raum4_innenhof",
+   "yaw": -90,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 12,
+   "switch": "centre",
+   "hidden": false
+  },
+  {
+   "mesh": "SM_Service_Zielkopf",
+   "cm": [
+    0.0,
+    -20.6,
+    234.1
+   ],
+   "zone": "raum4_innenhof",
+   "yaw": -90,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 12,
+   "switch": "centre",
+   "hidden": false
+  },
+  {
+   "mesh": "SM_Service_Siegel",
+   "cm": [
+    -72.6,
+    -13.0,
+    169.6
+   ],
+   "zone": "raum4_innenhof",
+   "yaw": -180,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 11,
+   "switch": "centre",
+   "hidden": false
+  },
+  {
+   "mesh": "SM_Service_Leuchte",
+   "cm": [
+    52.6,
+    -37.5,
+    163.4
+   ],
+   "zone": "raum4_innenhof",
+   "yaw": -90,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 11,
+   "switch": "centre",
+   "hidden": false
+  },
+  {
+   "mesh": "SM_Service_Drehkranz",
+   "cm": [
+    -700,
+    6000,
+    122.0
+   ],
+   "zone": "aussen_hof",
+   "yaw": 90,
+   "pitch": 0,
+   "roll": 0,
+   "switch": "south",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Service_Wiege",
+   "cm": [
+    -700.0,
+    6000.0,
+    201.0
+   ],
+   "zone": "aussen_hof",
+   "yaw": 90,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 18,
+   "switch": "south",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Service_Verschluss",
+   "cm": [
+    -700.0,
+    5906.5,
+    189.4
+   ],
+   "zone": "aussen_hof",
+   "yaw": 90,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 19,
+   "switch": "south",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Service_Zufuhr",
+   "cm": [
+    -738.2,
+    5923.0,
+    190.3
+   ],
+   "zone": "aussen_hof",
+   "yaw": 90,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 19,
+   "switch": "south",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Service_Zielkopf",
+   "cm": [
+    -700.0,
+    6020.6,
+    234.1
+   ],
+   "zone": "aussen_hof",
+   "yaw": 90,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 19,
+   "switch": "south",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Service_Siegel",
+   "cm": [
+    -627.4,
+    6013.0,
+    169.6
+   ],
+   "zone": "aussen_hof",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 18,
+   "switch": "south",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Service_Leuchte",
+   "cm": [
+    -752.6,
+    6037.5,
+    163.4
+   ],
+   "zone": "aussen_hof",
+   "yaw": 90,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 18,
+   "switch": "south",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Service_Federhaus",
+   "cm": [
+    3640.0,
+    -1200,
+    5600
+   ],
+   "zone": "aussen_uhrturm",
+   "yaw": -180,
+   "pitch": 0,
+   "roll": 0,
+   "useUCX": true
+  },
+  {
+   "mesh": "SM_Landing_Feder",
+   "cm": [
+    3627.7,
+    -1200,
+    5681.0
+   ],
+   "zone": "aussen_uhrturm",
+   "yaw": -180,
+   "pitch": -90,
+   "roll": 0,
+   "switch": "spring_in",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Service_Mast",
+   "cm": [
+    -4600,
+    -8700,
+    0
+   ],
+   "zone": "aussen_hof",
+   "yaw": -180,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Service_Trichter",
+   "cm": [
+    -4600.0,
+    -8700.0,
+    214.0
+   ],
+   "zone": "aussen_hof",
+   "yaw": -180,
+   "pitch": -26,
+   "roll": 0,
+   "parentIndex": 27,
+   "switch": "h2b_speaker_north_off",
+   "hidden": false
+  },
+  {
+   "mesh": "SM_Service_Hebel",
+   "cm": [
+    -4615.1,
+    -8700.0,
+    121.0
+   ],
+   "zone": "aussen_hof",
+   "yaw": -180,
+   "pitch": -50,
+   "roll": 0,
+   "parentIndex": 27,
+   "switch": "h2b_speaker_north_off",
+   "hidden": false
+  },
+  {
+   "mesh": "SM_Service_Trichter",
+   "cm": [
+    -4600.0,
+    -8700.0,
+    214.0
+   ],
+   "zone": "aussen_hof",
+   "yaw": -180,
+   "pitch": 5,
+   "roll": 0,
+   "parentIndex": 27,
+   "switch": "h2b_speaker_north_on",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Service_Hebel",
+   "cm": [
+    -4615.1,
+    -8700.0,
+    121.0
+   ],
+   "zone": "aussen_hof",
+   "yaw": -180,
+   "pitch": 50,
+   "roll": 0,
+   "parentIndex": 27,
+   "switch": "h2b_speaker_north_on",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Service_Kabelbruch",
+   "cm": [
+    -4600.0,
+    -8700.0,
+    208.0
+   ],
+   "zone": "aussen_hof",
+   "yaw": -180,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 27,
+   "switch": "h2b_speaker_north_off",
+   "hidden": false
+  },
+  {
+   "mesh": "SM_Service_Fahne",
+   "cm": [
+    -4591.8,
+    -8800.0,
+    304.0
+   ],
+   "zone": "aussen_hof",
+   "yaw": -180,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 27,
+   "oscillateRollDeg": 6,
+   "switch": "h2b_speaker_north_on",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Service_Leuchte",
+   "cm": [
+    -4591.8,
+    -8752.0,
+    305.0
+   ],
+   "zone": "aussen_hof",
+   "yaw": -180,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 27,
+   "oscillateRollDeg": 3,
+   "switch": "h2b_speaker_north_on",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Service_Fahne",
+   "cm": [
+    -4591.8,
+    -8600.0,
+    304.0
+   ],
+   "zone": "aussen_hof",
+   "yaw": -180,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 27,
+   "oscillateRollDeg": 6,
+   "switch": "h2b_speaker_north_on",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Service_Leuchte",
+   "cm": [
+    -4591.8,
+    -8648.0,
+    305.0
+   ],
+   "zone": "aussen_hof",
+   "yaw": -180,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 27,
+   "oscillateRollDeg": 3,
+   "switch": "h2b_speaker_north_on",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Service_Mast",
+   "cm": [
+    -700,
+    6500,
+    0
+   ],
+   "zone": "aussen_hof",
+   "yaw": -90,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Service_Trichter",
+   "cm": [
+    -700.0,
+    6500.0,
+    214.0
+   ],
+   "zone": "aussen_hof",
+   "yaw": -90,
+   "pitch": -26,
+   "roll": 0,
+   "parentIndex": 37,
+   "switch": "h2b_speaker_south_off",
+   "hidden": false
+  },
+  {
+   "mesh": "SM_Service_Hebel",
+   "cm": [
+    -700.0,
+    6484.9,
+    121.0
+   ],
+   "zone": "aussen_hof",
+   "yaw": -90,
+   "pitch": -50,
+   "roll": 0,
+   "parentIndex": 37,
+   "switch": "h2b_speaker_south_off",
+   "hidden": false
+  },
+  {
+   "mesh": "SM_Service_Trichter",
+   "cm": [
+    -700.0,
+    6500.0,
+    214.0
+   ],
+   "zone": "aussen_hof",
+   "yaw": -90,
+   "pitch": 5,
+   "roll": 0,
+   "parentIndex": 37,
+   "switch": "h2b_speaker_south_on",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Service_Hebel",
+   "cm": [
+    -700.0,
+    6484.9,
+    121.0
+   ],
+   "zone": "aussen_hof",
+   "yaw": -90,
+   "pitch": 50,
+   "roll": 0,
+   "parentIndex": 37,
+   "switch": "h2b_speaker_south_on",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Service_Kabelbruch",
+   "cm": [
+    -700.0,
+    6500.0,
+    208.0
+   ],
+   "zone": "aussen_hof",
+   "yaw": -90,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 37,
+   "switch": "h2b_speaker_south_off",
+   "hidden": false
+  },
+  {
+   "mesh": "SM_Service_Fahne",
+   "cm": [
+    -600.0,
+    6508.2,
+    304.0
+   ],
+   "zone": "aussen_hof",
+   "yaw": -90,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 37,
+   "oscillateRollDeg": 6,
+   "switch": "h2b_speaker_south_on",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Service_Leuchte",
+   "cm": [
+    -648.0,
+    6508.2,
+    305.0
+   ],
+   "zone": "aussen_hof",
+   "yaw": -90,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 37,
+   "oscillateRollDeg": 3,
+   "switch": "h2b_speaker_south_on",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Service_Fahne",
+   "cm": [
+    -800.0,
+    6508.2,
+    304.0
+   ],
+   "zone": "aussen_hof",
+   "yaw": -90,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 37,
+   "oscillateRollDeg": 6,
+   "switch": "h2b_speaker_south_on",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Service_Leuchte",
+   "cm": [
+    -752.0,
+    6508.2,
+    305.0
+   ],
+   "zone": "aussen_hof",
+   "yaw": -90,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 37,
+   "oscillateRollDeg": 3,
+   "switch": "h2b_speaker_south_on",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Service_Mast",
+   "cm": [
+    1241.0,
+    1559.0,
+    0
+   ],
+   "zone": "raum4_innenhof",
+   "yaw": -135,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Service_Trichter",
+   "cm": [
+    1241.0,
+    1559.0,
+    214.0
+   ],
+   "zone": "raum4_innenhof",
+   "yaw": -135,
+   "pitch": -26,
+   "roll": 0,
+   "parentIndex": 47,
+   "switch": "h2b_speaker_shrine_off",
+   "hidden": false
+  },
+  {
+   "mesh": "SM_Service_Hebel",
+   "cm": [
+    1230.323,
+    1548.323,
+    121.0
+   ],
+   "zone": "raum4_innenhof",
+   "yaw": -135,
+   "pitch": -50,
+   "roll": 0,
+   "parentIndex": 47,
+   "switch": "h2b_speaker_shrine_off",
+   "hidden": false
+  },
+  {
+   "mesh": "SM_Service_Trichter",
+   "cm": [
+    1241.0,
+    1559.0,
+    214.0
+   ],
+   "zone": "raum4_innenhof",
+   "yaw": -135,
+   "pitch": 5,
+   "roll": 0,
+   "parentIndex": 47,
+   "switch": "h2b_speaker_shrine_on",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Service_Hebel",
+   "cm": [
+    1230.323,
+    1548.323,
+    121.0
+   ],
+   "zone": "raum4_innenhof",
+   "yaw": -135,
+   "pitch": 50,
+   "roll": 0,
+   "parentIndex": 47,
+   "switch": "h2b_speaker_shrine_on",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Service_Kabelbruch",
+   "cm": [
+    1241.0,
+    1559.0,
+    208.0
+   ],
+   "zone": "raum4_innenhof",
+   "yaw": -135,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 47,
+   "switch": "h2b_speaker_shrine_off",
+   "hidden": false
+  },
+  {
+   "mesh": "SM_Service_Fahne",
+   "cm": [
+    1317.509,
+    1494.088,
+    304.0
+   ],
+   "zone": "raum4_innenhof",
+   "yaw": -135,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 47,
+   "oscillateRollDeg": 6,
+   "switch": "h2b_speaker_shrine_on",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Service_Leuchte",
+   "cm": [
+    1283.568,
+    1528.029,
+    305.0
+   ],
+   "zone": "raum4_innenhof",
+   "yaw": -135,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 47,
+   "oscillateRollDeg": 3,
+   "switch": "h2b_speaker_shrine_on",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Service_Fahne",
+   "cm": [
+    1176.088,
+    1635.509,
+    304.0
+   ],
+   "zone": "raum4_innenhof",
+   "yaw": -135,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 47,
+   "oscillateRollDeg": 6,
+   "switch": "h2b_speaker_shrine_on",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Service_Leuchte",
+   "cm": [
+    1210.029,
+    1601.568,
+    305.0
+   ],
+   "zone": "raum4_innenhof",
+   "yaw": -135,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 47,
+   "oscillateRollDeg": 3,
+   "switch": "h2b_speaker_shrine_on",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Service_Nachschub",
+   "cm": [
+    -3700,
+    -6500,
+    0
+   ],
+   "zone": "vorplatz",
+   "yaw": 90,
+   "pitch": 0,
+   "roll": 0,
+   "useUCX": true
+  },
+  {
+   "mesh": "SM_Service_Deckel",
+   "cm": [
+    -3700.0,
+    -6533.3,
+    53.5
+   ],
+   "zone": "vorplatz",
+   "yaw": 90,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 57,
+   "switch": "supply_0_closed",
+   "hidden": false
+  },
+  {
+   "mesh": "SM_Service_Deckel",
+   "cm": [
+    -3700.0,
+    -6533.3,
+    53.5
+   ],
+   "zone": "vorplatz",
+   "yaw": 90,
+   "pitch": 110,
+   "roll": 0,
+   "parentIndex": 57,
+   "switch": "supply_0_open",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Service_Munition",
+   "cm": [
+    -3721.3,
+    -6500.0,
+    26.5
+   ],
+   "zone": "vorplatz",
+   "yaw": 90,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 57,
+   "switch": "supply_0_Munition",
+   "hidden": false
+  },
+  {
+   "mesh": "SM_Service_Verband",
+   "cm": [
+    -3678.7,
+    -6500.0,
+    26.5
+   ],
+   "zone": "vorplatz",
+   "yaw": 90,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 57,
+   "switch": "supply_0_Verband",
+   "hidden": false
+  },
+  {
+   "mesh": "SM_Service_Nachschub",
+   "cm": [
+    5600,
+    -1000,
+    0
+   ],
+   "zone": "aussen_hof",
+   "yaw": -180,
+   "pitch": 0,
+   "roll": 0,
+   "useUCX": true
+  },
+  {
+   "mesh": "SM_Service_Deckel",
+   "cm": [
+    5633.3,
+    -1000.0,
+    53.5
+   ],
+   "zone": "aussen_hof",
+   "yaw": -180,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 62,
+   "switch": "supply_1_closed",
+   "hidden": false
+  },
+  {
+   "mesh": "SM_Service_Deckel",
+   "cm": [
+    5633.3,
+    -1000.0,
+    53.5
+   ],
+   "zone": "aussen_hof",
+   "yaw": -180,
+   "pitch": 110,
+   "roll": 0,
+   "parentIndex": 62,
+   "switch": "supply_1_open",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Service_Munition",
+   "cm": [
+    5600.0,
+    -1021.3,
+    26.5
+   ],
+   "zone": "aussen_hof",
+   "yaw": -180,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 62,
+   "switch": "supply_1_Munition",
+   "hidden": false
+  },
+  {
+   "mesh": "SM_Service_Verband",
+   "cm": [
+    5600.0,
+    -978.7,
+    26.5
+   ],
+   "zone": "aussen_hof",
+   "yaw": -180,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 62,
+   "switch": "supply_1_Verband",
+   "hidden": false
+  },
+  {
+   "mesh": "SM_Service_Nachschub",
+   "cm": [
+    -1000,
+    5500,
+    0
+   ],
+   "zone": "aussen_hof",
+   "yaw": -90,
+   "pitch": 0,
+   "roll": 0,
+   "useUCX": true
+  },
+  {
+   "mesh": "SM_Service_Deckel",
+   "cm": [
+    -1000.0,
+    5533.3,
+    53.5
+   ],
+   "zone": "aussen_hof",
+   "yaw": -90,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 67,
+   "switch": "supply_2_closed",
+   "hidden": false
+  },
+  {
+   "mesh": "SM_Service_Deckel",
+   "cm": [
+    -1000.0,
+    5533.3,
+    53.5
+   ],
+   "zone": "aussen_hof",
+   "yaw": -90,
+   "pitch": 110,
+   "roll": 0,
+   "parentIndex": 67,
+   "switch": "supply_2_open",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Service_Munition",
+   "cm": [
+    -978.7,
+    5500.0,
+    26.5
+   ],
+   "zone": "aussen_hof",
+   "yaw": -90,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 67,
+   "switch": "supply_2_Munition",
+   "hidden": false
+  },
+  {
+   "mesh": "SM_Service_Verband",
+   "cm": [
+    -1021.3,
+    5500.0,
+    26.5
+   ],
+   "zone": "aussen_hof",
+   "yaw": -90,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 67,
+   "switch": "supply_2_Verband",
+   "hidden": false
+  },
+  {
+   "mesh": "SM_Service_Nachschub",
+   "cm": [
+    -5000,
+    1551.0,
+    -2600
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": 90,
+   "pitch": 0,
+   "roll": 0,
+   "useUCX": true
+  },
+  {
+   "mesh": "SM_Service_Deckel",
+   "cm": [
+    -5000.0,
+    1517.7,
+    -2546.5
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": 90,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 72,
+   "switch": "supply_3_closed",
+   "hidden": false
+  },
+  {
+   "mesh": "SM_Service_Deckel",
+   "cm": [
+    -5000.0,
+    1517.7,
+    -2546.5
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": 90,
+   "pitch": 110,
+   "roll": 0,
+   "parentIndex": 72,
+   "switch": "supply_3_open",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Service_Munition",
+   "cm": [
+    -5021.3,
+    1551.0,
+    -2573.5
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": 90,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 72,
+   "switch": "supply_3_Munition",
+   "hidden": false
+  },
+  {
+   "mesh": "SM_Service_Verband",
+   "cm": [
+    -4978.7,
+    1551.0,
+    -2573.5
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": 90,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 72,
+   "switch": "supply_3_Verband",
+   "hidden": false
+  }
+ ],
+ "lights": [
+  {
+   "ownerIndex": 10,
+   "cm": [
+    6148.4,
+    -647.4,
+    283.4
+   ],
+   "source": "SM_Service_Leuchte",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.45,
+    0.12
+   ],
+   "intensityCd": 14,
+   "diameterCm": 14,
+   "rangeCm": 215,
+   "maxDrawCm": 1290,
+   "hidden": true,
+   "switch": "east_live"
+  },
+  {
+   "ownerIndex": 17,
+   "cm": [
+    52.6,
+    -48.4,
+    163.4
+   ],
+   "source": "SM_Service_Leuchte",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.45,
+    0.12
+   ],
+   "intensityCd": 14,
+   "diameterCm": 14,
+   "rangeCm": 215,
+   "maxDrawCm": 1290,
+   "hidden": false,
+   "switch": "centre"
+  },
+  {
+   "ownerIndex": 24,
+   "cm": [
+    -752.6,
+    6048.4,
+    163.4
+   ],
+   "source": "SM_Service_Leuchte",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.45,
+    0.12
+   ],
+   "intensityCd": 14,
+   "diameterCm": 14,
+   "rangeCm": 215,
+   "maxDrawCm": 1290,
+   "hidden": true,
+   "switch": "south"
+  },
+  {
+   "ownerIndex": 34,
+   "cm": [
+    -4602.7,
+    -8752.0,
+    305.0
+   ],
+   "source": "SM_Service_Leuchte",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.45,
+    0.12
+   ],
+   "intensityCd": 14,
+   "diameterCm": 14,
+   "rangeCm": 215,
+   "maxDrawCm": 1290,
+   "hidden": true,
+   "switch": "h2b_speaker_north_on"
+  },
+  {
+   "ownerIndex": 36,
+   "cm": [
+    -4602.7,
+    -8648.0,
+    305.0
+   ],
+   "source": "SM_Service_Leuchte",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.45,
+    0.12
+   ],
+   "intensityCd": 14,
+   "diameterCm": 14,
+   "rangeCm": 215,
+   "maxDrawCm": 1290,
+   "hidden": true,
+   "switch": "h2b_speaker_north_on"
+  },
+  {
+   "ownerIndex": 44,
+   "cm": [
+    -648.0,
+    6497.3,
+    305.0
+   ],
+   "source": "SM_Service_Leuchte",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.45,
+    0.12
+   ],
+   "intensityCd": 14,
+   "diameterCm": 14,
+   "rangeCm": 215,
+   "maxDrawCm": 1290,
+   "hidden": true,
+   "switch": "h2b_speaker_south_on"
+  },
+  {
+   "ownerIndex": 46,
+   "cm": [
+    -752.0,
+    6497.3,
+    305.0
+   ],
+   "source": "SM_Service_Leuchte",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.45,
+    0.12
+   ],
+   "intensityCd": 14,
+   "diameterCm": 14,
+   "rangeCm": 215,
+   "maxDrawCm": 1290,
+   "hidden": true,
+   "switch": "h2b_speaker_south_on"
+  },
+  {
+   "ownerIndex": 54,
+   "cm": [
+    1275.861,
+    1520.322,
+    305.0
+   ],
+   "source": "SM_Service_Leuchte",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.45,
+    0.12
+   ],
+   "intensityCd": 14,
+   "diameterCm": 14,
+   "rangeCm": 215,
+   "maxDrawCm": 1290,
+   "hidden": true,
+   "switch": "h2b_speaker_shrine_on"
+  },
+  {
+   "ownerIndex": 56,
+   "cm": [
+    1202.322,
+    1593.861,
+    305.0
+   ],
+   "source": "SM_Service_Leuchte",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.45,
+    0.12
+   ],
+   "intensityCd": 14,
+   "diameterCm": 14,
+   "rangeCm": 215,
+   "maxDrawCm": 1290,
+   "hidden": true,
+   "switch": "h2b_speaker_shrine_on"
+  }
+ ],
+ "events": {
+  "gun_breech": {
+   "hide": [
+    "gun_breech"
+   ],
+   "show": []
+  },
+  "gun_feed": {
+   "hide": [
+    "gun_feed"
+   ],
+   "show": []
+  },
+  "gun_sight": {
+   "hide": [
+    "gun_sight"
+   ],
+   "show": []
+  },
+  "h2b_gun_parts_install": {
+   "show": [
+    "east_parts"
+   ],
+   "hide": []
+  },
+  "h2b_gun_defend": {
+   "show": [
+    "east_live"
+   ],
+   "hide": []
+  },
+  "h2b_clock_spring": {
+   "show": [
+    "spring_in"
+   ],
+   "hide": [],
+   "externalHide": [
+    "uhrfeder"
+   ],
+   "externalShow": [
+    "uhrlicht"
+   ]
+  },
+  "h2b_speaker_north": {
+   "hide": [
+    "h2b_speaker_north_off"
+   ],
+   "show": [
+    "h2b_speaker_north_on"
+   ]
+  },
+  "h2b_speaker_south": {
+   "hide": [
+    "h2b_speaker_south_off"
+   ],
+   "show": [
+    "h2b_speaker_south_on"
+   ]
+  },
+  "h2b_speaker_shrine": {
+   "hide": [
+    "h2b_speaker_shrine_off"
+   ],
+   "show": [
+    "h2b_speaker_shrine_on"
+   ]
+  },
+  "supply_0": {
+   "hide": [
+    "supply_0_closed"
+   ],
+   "show": [
+    "supply_0_open"
+   ]
+  },
+  "supply_0_Munition": {
+   "hide": [
+    "supply_0_Munition"
+   ],
+   "show": []
+  },
+  "supply_0_Verband": {
+   "hide": [
+    "supply_0_Verband"
+   ],
+   "show": []
+  },
+  "supply_1": {
+   "hide": [
+    "supply_1_closed"
+   ],
+   "show": [
+    "supply_1_open"
+   ]
+  },
+  "supply_1_Munition": {
+   "hide": [
+    "supply_1_Munition"
+   ],
+   "show": []
+  },
+  "supply_1_Verband": {
+   "hide": [
+    "supply_1_Verband"
+   ],
+   "show": []
+  },
+  "supply_2": {
+   "hide": [
+    "supply_2_closed"
+   ],
+   "show": [
+    "supply_2_open"
+   ]
+  },
+  "supply_2_Munition": {
+   "hide": [
+    "supply_2_Munition"
+   ],
+   "show": []
+  },
+  "supply_2_Verband": {
+   "hide": [
+    "supply_2_Verband"
+   ],
+   "show": []
+  },
+  "supply_3": {
+   "hide": [
+    "supply_3_closed"
+   ],
+   "show": [
+    "supply_3_open"
+   ]
+  },
+  "supply_3_Munition": {
+   "hide": [
+    "supply_3_Munition"
+   ],
+   "show": []
+  },
+  "supply_3_Verband": {
+   "hide": [
+    "supply_3_Verband"
+   ],
+   "show": []
+  }
+ },
+ "attachments": {
+  "hand_radio": {
+   "mesh": "SM_Service_Handfunk",
+   "gripCm": [
+    0,
+    0,
+    13
+   ],
+   "speakerCm": [
+    6,
+    0,
+    21
+   ],
+   "characters": [
+    "Tully",
+    "Garrity"
+   ]
+  },
+  "drops": [
+   "SM_Service_Munition",
+   "SM_Service_Verband"
+  ]
+ },
+ "replace": [
+  {
+   "mesh": "SM_Cult_Horn",
+   "cm": [
+    -4600,
+    -8700,
+    200
+   ]
+  },
+  {
+   "mesh": "SM_Cult_Horn",
+   "cm": [
+    -700,
+    6500,
+    200
+   ]
+  },
+  {
+   "mesh": "SM_Cult_Horn",
+   "cm": [
+    1439.598,
+    1439.598,
+    315
+   ]
+  }
+ ],
+ "lodDistanceCm": [
+  800,
+  2400
+ ],
+ "phases": {
+  "vorposten": {
+   "show": [
+    "centre",
+    "east_mount"
+   ],
+   "hide": [
+    "south"
+   ]
+  },
+  "fertig": {
+   "hide": [
+    "centre",
+    "east_mount"
+   ],
+   "show": [
+    "south"
+   ]
+  }
+ },
+ "articulation": [
+  {
+   "station": "east",
+   "yawIndex": 4,
+   "pitchIndex": 5,
+   "pitchLimits": [
+    -8,
+    20
+   ],
+   "yawLimits": [
+    -65,
+    65
+   ],
+   "unlock": "h2b_gun_defend"
+  },
+  {
+   "station": "centre",
+   "yawIndex": 11,
+   "pitchIndex": 12,
+   "pitchLimits": [
+    -8,
+    20
+   ],
+   "yawLimits": [
+    -65,
+    65
+   ],
+   "unlock": "centre"
+  },
+  {
+   "station": "south",
+   "yawIndex": 18,
+   "pitchIndex": 19,
+   "pitchLimits": [
+    -8,
+    20
+   ],
+   "yawLimits": [
+    -65,
+    65
+   ],
+   "unlock": "south"
+  }
+ ],
+ "fallbackCm": [
+  3160,
+  -1200,
+  0
+ ]
+}
