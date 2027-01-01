@@ -240,8 +240,7 @@ namespace
 
 	float ComputeWeaponSustainedDps(const FOutpostWeaponDef& Weapon)
 	{
-		const float ShotsPerSec = FMath::Max(0.1f, Weapon.FireRate / 60.f);
-		const float MagFireSec = static_cast<float>(FMath::Max(1, Weapon.Magazine)) / ShotsPerSec;
+		const float MagFireSec = static_cast<float>(FMath::Max(1, Weapon.Magazine)) * Weapon.ShotInterval();
 		const float CycleSec = MagFireSec + FMath::Max(0.1f, Weapon.ReloadSeconds);
 		return (Weapon.Damage * static_cast<float>(FMath::Max(1, Weapon.Magazine))) / CycleSec;
 	}
@@ -415,6 +414,16 @@ bool FOutpostBossPorterPillarStunOnlyOnChargeTest::RunTest(const FString& Parame
 	}
 	TestTrue(TEXT("Porter activated as active boss via QuestTag"), Boss->IsActiveBoss());
 	TestEqual(TEXT("BossKind is Porter"), static_cast<int32>(Boss->GetBossKind()), static_cast<int32>(EOutpostBossKind::Porter));
+	// A3: Switching DefIndex from runner_old -> porter must rebuild capsule scale and never leave runner bone colliders behind.
+	TestEqual(TEXT("Quest Porter switched DefIndex to porter (A3)"), Porter->Def().Id, FString(TEXT("porter")));
+	TestTrue(TEXT("Quest Porter rebuilt capsule radius for boss scale (A3)"),
+		Porter->GetCapsuleComponent()->GetUnscaledCapsuleRadius() >= 48.f * 1.85f);
+	if (!Porter->IsUsingRealModel())
+	{
+		TestTrue(TEXT("Quest Porter fallback keeps placeholder gate visible & no stale runner bone zones active (A3)"),
+			Porter->GetBossPartMeshes()[10]->IsVisible()
+			&& (!Porter->GetBoneHitZone(0) || Porter->GetBoneHitZone(0)->GetCollisionEnabled() == ECollisionEnabled::NoCollision));
+	}
 
 	// Charge directly into the real ECC_WorldStatic wall: must stop short of wall in ChargeRecover, NEVER StuckInPillar!
 	TestTrue(TEXT("Force charge toward real static wall"), Boss->ForceStartChargeForTest(FVector(1.f, 0.f, 0.f)));
@@ -483,9 +492,13 @@ bool FOutpostBossPorterFrontVsRearDamageTest::RunTest(const FString& Parameters)
 	TestTrue(FString::Printf(TEXT("Front gate reduces 100 raw dmg to tiny chip (got %.1f)"), FrontDamageTaken),
 		FrontDamageTaken > 0.f && FrontDamageTaken <= 12.f);
 
-	// 2. Shot from behind (ServerShoot already multiplies weakspot by 2.0x -> 200 incoming, boss applies 0.85x = 170).
+	// 2. Shot from behind (A5: verify ComputePorterDamageMultiplier returns exact 0.85x, NEVER clamped up to 1.0!).
 	const float HpBeforeBack = Porter->GetHealth();
 	const FVector RearShotDir(1.f, 0.f, 0.f);
+	const float ExactUnstuckBackMult = OutpostBossRules::ComputePorterDamageMultiplier(
+		*Boss->GetBossDef(), 9, Porter->GetActorForwardVector(), RearShotDir, false);
+	TestTrue(FString::Printf(TEXT("Unstuck back weakspot multiplier preserves exact 0.85x without Max(1.f) clamp (got %.3f) (A5)"), ExactUnstuckBackMult),
+		FMath::IsNearlyEqual(ExactUnstuckBackMult, Boss->GetBossDef()->FindHitZone(9)->BackDamageMultiplier, 0.005f));
 	TestFalse(TEXT("Rear weakspot hit is NOT front armor"), Boss->IsFrontArmorHit(9, RearShotDir));
 	Porter->ApplyHit(9, 200.f, RearShotDir, 100.f);
 	const float RearDamageTaken = HpBeforeBack - Porter->GetHealth();
@@ -676,12 +689,26 @@ bool FOutpostBossTerminationAndAntiPinTest::RunTest(const FString& Parameters)
 	OutpostBossRules::CollectDueAddWaveIndices(*PorterDef, 0.05f, 5, SpawnedMask, Due);
 	TestEqual(TEXT("No extra add waves beyond the 2 waves (6 runners)"), Due.Num(), 0);
 
-	// 4. Realistic 4-pillar-stun fight terminates cleanly (instead of 300 artificial front shots).
-	const FVector Pillar0 = PorterDef->Pillars[0].ToVector();
-	bool bKilled = false;
-	for (int32 Cycle = 0; Cycle < 4 && !bKilled; ++Cycle)
+	// 4. Even in a bad fight where the player NEVER uses a pillar and only shoots front armor, fight still terminates cleanly!
+	AOutpostEnemy* NoPillarPorter = SpawnQuestPorter(Harness.World, FVector(-5400.f, 0.f, 120.f));
+	if (TestNotNull(TEXT("Second Porter spawned for no-pillar termination test"), NoPillarPorter))
 	{
-		Porter->SetActorLocation(FVector(Pillar0.X - 380.f, Pillar0.Y, 120.f), false, nullptr, ETeleportType::TeleportPhysics);
+		NoPillarPorter->SetActorRotation(FRotator::ZeroRotator);
+		const float FrontPerShot = FMath::Max(1.f, NoPillarPorter->GetMaxHealth() * 0.015f);
+		bool bKilledNoPillar = false;
+		for (int32 Shot = 0; Shot < 2000 && !bKilledNoPillar; ++Shot)
+		{
+			bKilledNoPillar = NoPillarPorter->ApplyHit(10, FrontPerShot / 0.08f, FVector(-1.f, 0.f, 0.f), 50.f, Player);
+		}
+		TestTrue(TEXT("Fight ALWAYS terminates even without ever using a pillar"), bKilledNoPillar && !NoPillarPorter->IsAlive());
+	}
+
+	// 5. Realistic pillar-stun fight terminates cleanly across 4 different pillars (NW, NE, SW, SE).
+	bool bKilledWithPillars = false;
+	for (int32 Cycle = 0; Cycle < 4 && !bKilledWithPillars; ++Cycle)
+	{
+		const FVector PillarLoc = PorterDef->Pillars[Cycle % PorterDef->Pillars.Num()].ToVector();
+		Porter->SetActorLocation(FVector(PillarLoc.X - 380.f, PillarLoc.Y, 120.f), false, nullptr, ETeleportType::TeleportPhysics);
 		Boss->ForceStartChargeForTest(FVector(1.f, 0.f, 0.f));
 		for (int32 Step = 0; Step < 25 && Boss->GetBossAction() == EOutpostBossAction::Charging; ++Step)
 		{
@@ -689,12 +716,11 @@ bool FOutpostBossTerminationAndAntiPinTest::RunTest(const FString& Parameters)
 		}
 		if (Boss->IsStuckInPillar())
 		{
-			// 4.8 s stun window with assault rifle weakspot bursts (~1000 dmg per stun).
 			const FVector RearDir = Porter->GetActorForwardVector().GetSafeNormal2D();
-			bKilled = Porter->ApplyHit(9, 880.f, RearDir, 0.f, Player);
+			bKilledWithPillars = Porter->ApplyHit(9, Porter->GetMaxHealth() * 0.28f, RearDir, 0.f, Player);
 		}
 	}
-	TestTrue(TEXT("Porter fight terminates cleanly across 4 pillar stuns"), bKilled && !Porter->IsAlive());
+	TestTrue(TEXT("Porter fight terminates cleanly across 4 pillar stuns"), bKilledWithPillars && !Porter->IsAlive());
 
 	return !HasAnyErrors();
 }
@@ -798,9 +824,13 @@ bool FOutpostBossBroodPhase1AttacksAndCoverTest::RunTest(const FString& Paramete
 		return false;
 	}
 
-	// 1. Scale, ceiling anchor, camera safety & Finding 14 aim-pitch check (< 80 deg even directly underneath!).
+	// 1. Scale, ceiling anchor, camera safety, A3 DefIndex rebuild & Finding 14 aim-pitch check.
 	TestTrue(TEXT("BroodMother activated via QuestTag"), Boss->IsActiveBoss());
 	TestEqual(TEXT("BossKind is BroodMother"), static_cast<int32>(Boss->GetBossKind()), static_cast<int32>(EOutpostBossKind::BroodMother));
+	TestEqual(TEXT("Quest BroodMother switched DefIndex from runner_old to broodmother (A3)"), Brood->Def().Id, FString(TEXT("broodmother")));
+	TestFalse(TEXT("BroodMother with empty model hitZones never switches to invulnerable real-model mode (A2/A3)"), Brood->IsUsingRealModel());
+	TestTrue(TEXT("BroodMother rebuilt capsule radius for boss scale (A3)"),
+		Brood->GetCapsuleComponent()->GetUnscaledCapsuleRadius() >= 48.f * 2.5f);
 	TestTrue(TEXT("BroodMother hangs high above cave floor (danger from above)"),
 		Brood->GetActorLocation().Z >= Def->FloorZ + 900.f);
 	TestEqual(TEXT("Boss capsule ignores camera channel"),
@@ -958,6 +988,20 @@ bool FOutpostBossBroodBreakablePartsAndEggsTest::RunTest(const FString& Paramete
 			AfterAtk->Data.ImpactServerTime - AfterAtk->Data.StartServerTime, WarnBefore),
 			(AfterAtk->Data.ImpactServerTime - AfterAtk->Data.StartServerTime) > WarnBefore + 0.15);
 	}
+
+	// 2b. Breaking Egg Abdomen (Part 4) slows egg hatching & lowers cluster supply (restored check).
+	int32 IntactClusters = 0, BrokenClusters = 0, IntactHatchlings = 0, BrokenHatchlings = 0;
+	float IntactEggHp = 0.f, BrokenEggHp = 0.f, IntactHatchSec = 0.f, BrokenHatchSec = 0.f;
+	OutpostBossRules::ComputeBroodEggSupply(6, false, IntactClusters, IntactEggHp, IntactHatchSec, IntactHatchlings);
+	OutpostBossRules::ComputeBroodEggSupply(6, true, BrokenClusters, BrokenEggHp, BrokenHatchSec, BrokenHatchlings);
+	TestTrue(TEXT("Breaking abdomen reduces 6-player egg clusters"), BrokenClusters < IntactClusters);
+	TestTrue(TEXT("Breaking abdomen increases hatch timer"), BrokenHatchSec > IntactHatchSec + 3.f);
+
+	int32 SoloClusters = 0, SoloHatch = 0;
+	float SoloEggHp = 0.f, SoloSec = 0.f;
+	OutpostBossRules::ComputeBroodEggSupply(1, false, SoloClusters, SoloEggHp, SoloSec, SoloHatch);
+	TestTrue(TEXT("Solo egg supply is strictly lighter than 6-player supply"),
+		SoloClusters < IntactClusters && SoloEggHp < IntactEggHp && SoloHatch < IntactHatchlings);
 
 	// 3. Finding 4: Dead eggs and dead hatchlings are cleanly destroyed after the short cleanup delay!
 	const int32 Spawned1 = Boss->ForceSpawnBroodEggsForTest(1);
@@ -1358,13 +1402,38 @@ bool FOutpostBossI6bDownedRestartAndDroneIgnoreTest::RunTest(const FString& Para
 		TestFalse(TEXT("Regular runner is not alerted by Rescue Drone"), Runner->IsAwake());
 	}
 
-	// 4. Direct server hook for Programmierung: NotifyAllPlayersDownedInBossArena restarts engaged boss cleanly.
+	// 4. Direct server hook for Programmierung (A6): arena-scoped reset NEVER touches the other boss arena
+	//    and NEVER resets a Brood Mother already in CeilingFall!
 	AllyA->Tags.Remove(OutpostEnemyRules::DownedPlayerTag);
 	PorterBoss->ServerTickBoss(0.05f);
 	TestTrue(TEXT("Porter re-engaged with standing AllyA"), PorterBoss->IsEncounterEngaged());
-	const int32 Restarted = UOutpostBossComponent::NotifyAllPlayersDownedInBossArena(Harness.World, FVector(-4600.f, 0.f, 0.f));
-	TestEqual(TEXT("NotifyAllPlayersDownedInBossArena restarted Porter cleanly"), Restarted, 1);
-	TestFalse(TEXT("Porter disengaged after direct I6b hook"), PorterBoss->IsEncounterEngaged());
+
+	// Also re-engage BroodMother in her cave (Z=-2600, 3000 cm 2D away from Porter at Z=0).
+	AOutpostCharacter* CavePlayer = Harness.World->SpawnActor<AOutpostCharacter>(FVector(-2200.f, 1200.f, -2500.f), FRotator::ZeroRotator, Params);
+	if (TestNotNull(TEXT("CavePlayer spawned for arena-isolation check"), CavePlayer))
+	{
+		BroodBoss->ServerTickBoss(0.05f);
+		TestTrue(TEXT("BroodMother engaged simultaneously with Porter"), BroodBoss->IsEncounterEngaged());
+
+		// Resetting the cave arena MUST restart ONLY BroodMother and MUST leave Porter untouched (A6)!
+		const int32 CaveResets = UOutpostBossComponent::NotifyAllPlayersDownedInBossArena(Harness.World, FVector(-2200.f, 1800.f, -2600.f));
+		TestEqual(TEXT("Cave arena reset hits strictly 1 boss (BroodMother) (A6)"), CaveResets, 1);
+		TestFalse(TEXT("BroodMother disengaged after cave arena reset"), BroodBoss->IsEncounterEngaged());
+		TestTrue(TEXT("Porter in separate hall (Z=0) remains UNTOUCHED by cave reset (A6)"), PorterBoss->IsEncounterEngaged());
+
+		// Re-engage BroodMother and put her into CeilingFall -> NEITHER arena hook NOR global reset may revive her (A6)!
+		BroodBoss->ServerTickBoss(0.05f);
+		Brood->ApplyHit(0, Brood->GetMaxHealth() + 500.f, FVector::ForwardVector, 0.f, CavePlayer);
+		TestTrue(TEXT("BroodMother is now falling to death (CeilingFall)"), BroodBoss->IsFallingToDeath());
+		const int32 FallingArenaResets = UOutpostBossComponent::NotifyAllPlayersDownedInBossArena(Harness.World, FVector(-2200.f, 1800.f, -2600.f));
+		TestEqual(TEXT("NotifyAllPlayersDownedInBossArena ignores falling BroodMother (A6)"), FallingArenaResets, 0);
+		TestTrue(TEXT("Falling BroodMother stays in CeilingFall after arena reset call"), BroodBoss->IsFallingToDeath());
+
+		const int32 GlobalResets = UOutpostBossComponent::ResetAllEngagedBosses(Harness.World);
+		TestEqual(TEXT("ResetAllEngagedBosses resets Porter (1) but skips falling BroodMother (A6)"), GlobalResets, 1);
+		TestFalse(TEXT("Porter disengaged after global reset"), PorterBoss->IsEncounterEngaged());
+		TestTrue(TEXT("Falling BroodMother stays in CeilingFall after global reset (A6)"), BroodBoss->IsFallingToDeath());
+	}
 
 	return !HasAnyErrors();
 }

@@ -390,14 +390,22 @@ void AOutpostEnemy::ConfigureRealModelOrFallback()
 	const FOutpostEnemyModelDef& Model = D.Model;
 	RealHiddenPartsMask = 0;
 
-	USkeletalMesh* LoadedMesh = (!Model.SkeletalMeshPath.IsEmpty() && RealMesh)
+	// A2: Never switch to real model when enemies.json has no valid bone hit zones (would make the enemy invulnerable!).
+	const bool bHasValidZones = OutpostEnemyAnimRules::HasValidBoneHitZones(Model, PartCount);
+	USkeletalMesh* LoadedMesh = (bHasValidZones && !Model.SkeletalMeshPath.IsEmpty() && RealMesh)
 		? OutpostEnemyAnimRules::TryLoadOptionalAsset<USkeletalMesh>(Model.SkeletalMeshPath)
 		: nullptr;
 
 	if (!LoadedMesh || !RealMesh)
 	{
 		bUsingRealModel = false;
+		bSyntheticBoneZonesActive = false;
 		LoadedRealMeshPath.Reset();
+		if (Visual)
+		{
+			// Restore placeholder root visibility (child visibility was already configured by ResetParts / ConfigureBossVisuals).
+			Visual->SetVisibility(true, false);
+		}
 		if (RealMesh)
 		{
 			RealMesh->SetVisibility(false);
@@ -457,6 +465,13 @@ void AOutpostEnemy::ConfigureRealModelOrFallback()
 
 void AOutpostEnemy::ActivateBoneHitZonesForTest()
 {
+	// A2: Refuse synthetic bone-zone mode when the enemy definition has no valid bone hit zones.
+	if (!OutpostEnemyAnimRules::HasValidBoneHitZones(Def().Model, PartCount))
+	{
+		bSyntheticBoneZonesActive = false;
+		BindBoneHitZones(false);
+		return;
+	}
 	bSyntheticBoneZonesActive = true;
 	SetPlaceholderVisualVisible(false);
 	BindBoneHitZones(false);
@@ -790,16 +805,35 @@ void AOutpostEnemy::SetQuestEnemyTag(FName InTag)
 		return;
 	}
 	const FOutpostBossDef& BossDef = Data->Bosses()[BossIndex];
-	// Switch DefIndex to the dedicated boss enemy definition while preserving all quest ApplyStatOverrides values,
-	// so OutpostCharacter::ServerShoot uses the boss's proper Def().Scale slack radius.
+	// A3: Configure boss component and switch DefIndex to the dedicated boss definition, then rebuild
+	// capsule size, part health, visuals and model/hit-zones cleanly on both server and clients.
+	const FOutpostEnemyState Old = State;
 	const int32 BossEnemyDefIdx = Data->FindEnemyIndex(BossDef.EnemyDefId);
-	if (BossEnemyDefIdx != INDEX_NONE && BossEnemyDefIdx != static_cast<int32>(State.DefIndex))
+	const bool bDefSwitched = BossEnemyDefIdx != INDEX_NONE && BossEnemyDefIdx != static_cast<int32>(State.DefIndex);
+	if (bDefSwitched)
 	{
-		const FOutpostEnemyState Old = State;
 		State.DefIndex = static_cast<uint8>(BossEnemyDefIdx);
-		OnRep_State(Old);
+		InitPartHealthFromDef();
 	}
 	Boss->ConfigureForBoss(BossIndex);
+	if (bDefSwitched)
+	{
+		OnRep_State(Old);
+		ForceNetUpdate();
+	}
+}
+
+bool AOutpostEnemy::StepFallingBossIfNeeded(float DeltaSeconds)
+{
+	if (!Boss || !Boss->IsActiveBoss() || !Boss->IsFallingToDeath())
+	{
+		return false;
+	}
+	if (DeltaSeconds <= 0.f)
+	{
+		return true;
+	}
+	return Boss->StepCeilingFallForTest(DeltaSeconds);
 }
 
 bool AOutpostEnemy::IsAccessoryIntact() const
@@ -1582,16 +1616,24 @@ void AOutpostEnemy::OnRep_State(const FOutpostEnemyState& Old)
 		return; // BeginPlay builds the parts from the current state.
 	}
 	const bool bRespawned = State.Generation != Old.Generation;
+	const bool bDefChanged = !bRespawned && State.DefIndex != Old.DefIndex;
 	const bool bHealedReset = !bRespawned && State.HealRevision != Old.HealRevision;
 
-	if (bRespawned)
+	if (bRespawned || bDefChanged)
 	{
 		const float Scale = GetEffectiveScale();
 		GetCapsuleComponent()->SetCapsuleSize(48.f * Scale, 60.f * Scale);
 		GetCharacterMovement()->UpdateNavAgent(*GetCapsuleComponent());
+		if (HasAuthority())
+		{
+			InitPartHealthFromDef();
+		}
 		ResetParts();
-		SetActorHiddenInGame(false);
-		SetActorEnableCollision(true);
+		if (bRespawned)
+		{
+			SetActorHiddenInGame(false);
+			SetActorEnableCollision(true);
+		}
 	}
 	else if (bHealedReset)
 	{

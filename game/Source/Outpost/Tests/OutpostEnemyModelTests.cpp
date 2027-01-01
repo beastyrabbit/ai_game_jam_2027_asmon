@@ -138,7 +138,7 @@ bool FOutpostEnemyModelFallbackAndDataTest::RunTest(const FString& Parameters)
 	}
 	TestEqual(TEXT("Runner defines all 8 breakable parts with detached SM_Beetle_Runner_* meshes"), BreakableWithDetachedMesh, 8);
 
-	// 3. Spawn an enemy whose model file is definitely absent (shepherd): must cleanly fall back to placeholder meshes.
+	// 3. Spawn an enemy whose model hitZones are empty (shepherd): must NEVER switch to invulnerable real-model mode (A2).
 	FActorSpawnParameters Params;
 	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 	AOutpostEnemy* Shepherd = Harness.World->SpawnActor<AOutpostEnemy>(FVector(0.f, 0.f, 100.f), FRotator::ZeroRotator, Params);
@@ -147,7 +147,13 @@ bool FOutpostEnemyModelFallbackAndDataTest::RunTest(const FString& Parameters)
 		return false;
 	}
 	Shepherd->Activate(ShepherdIdx, FVector(0.f, 0.f, 0.f));
-	TestFalse(TEXT("Without imported .uasset, enemy stays on placeholder mode"), Shepherd->IsUsingRealModel());
+	TestFalse(TEXT("Empty model hitZones fail HasValidBoneHitZones guard (A2)"),
+		OutpostEnemyAnimRules::HasValidBoneHitZones(Shepherd->Def().Model));
+	TestFalse(TEXT("Without valid hitZones / .uasset, enemy stays on placeholder mode"), Shepherd->IsUsingRealModel());
+	Shepherd->ActivateBoneHitZonesForTest();
+	TestTrue(TEXT("Even after ActivateBoneHitZonesForTest, enemy with empty hitZones stays hittable on placeholders (A2)"),
+		Shepherd->GetBossPartMeshes()[0]->IsVisible()
+		&& Shepherd->GetBossPartMeshes()[0]->GetCollisionEnabled() == ECollisionEnabled::QueryOnly);
 	const TArray<TObjectPtr<UStaticMeshComponent>>& Placeholders = Shepherd->GetBossPartMeshes();
 	TestTrue(TEXT("Placeholder body mesh remains visible and hittable"),
 		Placeholders.IsValidIndex(0) && Placeholders[0] && Placeholders[0]->IsVisible()

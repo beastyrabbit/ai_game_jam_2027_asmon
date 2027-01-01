@@ -509,8 +509,11 @@ int32 UOutpostBossComponent::NotifyAllPlayersDownedInBossArena(UWorld* World, co
 	{
 		return 0;
 	}
-	int32 ResetCount = 0;
-	const float MaxDistSq = FMath::Square(FMath::Max(500.f, SearchRadiusCm));
+	// A6: Match strictly by 3D arena ownership (vertical FloorZ band + each boss's own arena radius),
+	// never hitting the other boss arena (Porter Z=0 vs. BroodMother Z=-2600, 3000 cm apart in 2D)
+	// and NEVER resetting a boss that is already falling to its death (CeilingFall).
+	UOutpostBossComponent* BestMatch = nullptr;
+	float BestDistSq3D = TNumericLimits<float>::Max();
 	for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
 	{
 		AOutpostEnemy* Enemy = *It;
@@ -519,20 +522,37 @@ int32 UOutpostBossComponent::NotifyAllPlayersDownedInBossArena(UWorld* World, co
 			continue;
 		}
 		UOutpostBossComponent* Boss = Enemy->GetBossComponent();
-		if (!Boss || !Boss->IsActiveBoss() || !Boss->IsEncounterEngaged())
+		if (!Boss || !Boss->IsActiveBoss() || !Boss->IsEncounterEngaged() || Boss->IsFallingToDeath())
 		{
 			continue;
 		}
 		const FOutpostBossDef* Def = Boss->GetBossDef();
-		const FVector CheckCenter = Def ? Def->GetArenaCenter() : Enemy->GetActorLocation();
-		if (FVector::DistSquared2D(CheckCenter, ArenaHint) <= MaxDistSq
-			|| FVector::DistSquared2D(Enemy->GetActorLocation(), ArenaHint) <= MaxDistSq)
+		if (!Def)
 		{
-			Boss->ResetBossEncounter();
-			ResetCount++;
+			continue;
+		}
+		const FVector ArenaCenter = Def->GetArenaCenter();
+		const float ArenaLimit = FMath::Min(
+			FMath::Max(500.f, SearchRadiusCm),
+			Def->ArenaRadiusCm + OutpostBossRules::ArenaResetMarginCm);
+		const bool bVerticalMatch = FMath::Abs(ArenaHint.Z - Def->FloorZ) <= 950.f;
+		const bool bHorizontalMatch = FVector::DistSquared2D(ArenaCenter, ArenaHint) <= ArenaLimit * ArenaLimit;
+		if (bVerticalMatch && bHorizontalMatch)
+		{
+			const float DistSq3D = FVector::DistSquared(ArenaCenter, ArenaHint);
+			if (DistSq3D < BestDistSq3D)
+			{
+				BestDistSq3D = DistSq3D;
+				BestMatch = Boss;
+			}
 		}
 	}
-	return ResetCount;
+	if (!BestMatch)
+	{
+		return 0;
+	}
+	BestMatch->ResetBossEncounter();
+	return 1;
 }
 
 int32 UOutpostBossComponent::ResetAllEngagedBosses(UWorld* World)
@@ -550,7 +570,8 @@ int32 UOutpostBossComponent::ResetAllEngagedBosses(UWorld* World)
 			continue;
 		}
 		UOutpostBossComponent* Boss = Enemy->GetBossComponent();
-		if (Boss && Boss->IsActiveBoss() && Boss->IsEncounterEngaged())
+		// A6: Never reset a boss that is already falling to its death (CeilingFall).
+		if (Boss && Boss->IsActiveBoss() && Boss->IsEncounterEngaged() && !Boss->IsFallingToDeath())
 		{
 			Boss->ResetBossEncounter();
 			ResetCount++;

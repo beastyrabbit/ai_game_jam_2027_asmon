@@ -127,6 +127,8 @@ public:
 	void ApplyBossEncounterReset(const FVector& ResetLocation);
 	/** Server: completes deferred Brood Mother death exactly upon ceiling-fall floor impact (Finding 7). */
 	void CompleteDeferredBossDeath();
+	/** Headless/playthrough helper (A4): advances an active Brood Mother CeilingFall step when world ticks are not driven. */
+	bool StepFallingBossIfNeeded(float DeltaSeconds);
 	/**
 	 * Server hit-zone plausibility check for Programmierung / OutpostCharacter::ServerShoot (Finding 5):
 	 * verifies ReportedPart is valid & still attached, ImpactPoint lies near that zone, and WorldStatic LOS is clear.

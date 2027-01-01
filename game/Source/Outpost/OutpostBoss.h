@@ -365,19 +365,20 @@ namespace OutpostBossRules
 		}
 
 		// Rear hits (behind the gate): exposed back weakspot shines, especially while stuck in a pillar.
+		// A5: Do not clamp weakspot multipliers up to 1.0 since ServerShoot already multiplies by Weapon.WeakspotMultiplier.
 		if (Dot <= BackCos)
 		{
 			if (bIsStuckInPillar)
 			{
 				if (bIsBackWeakspot)
 				{
-					return FMath::Max(1.f, Zone ? Zone->StuckDamageMultiplier : Def.StuckWeakspotDamageMultiplier);
+					return FMath::Max(0.25f, Zone ? Zone->StuckDamageMultiplier : Def.StuckWeakspotDamageMultiplier);
 				}
-				return FMath::Max(1.f, Zone ? Zone->StuckDamageMultiplier : Def.StuckAnyAngleDamageMultiplier);
+				return FMath::Max(0.25f, Zone ? Zone->StuckDamageMultiplier : Def.StuckAnyAngleDamageMultiplier);
 			}
 			if (bIsBackWeakspot)
 			{
-				return FMath::Max(1.f, Zone ? Zone->BackDamageMultiplier : Def.BackWeakspotDamageMultiplier);
+				return FMath::Max(0.25f, Zone ? Zone->BackDamageMultiplier : Def.BackWeakspotDamageMultiplier);
 			}
 			return Zone ? FMath::Max(0.25f, Zone->BackDamageMultiplier) : 1.15f;
 		}
@@ -386,8 +387,8 @@ namespace OutpostBossRules
 		if (bIsBackWeakspot && Dot < 0.15f)
 		{
 			return bIsStuckInPillar
-				? FMath::Max(1.f, Zone->StuckDamageMultiplier)
-				: FMath::Max(1.f, Zone->BackDamageMultiplier);
+				? FMath::Max(0.25f, Zone->StuckDamageMultiplier)
+				: FMath::Max(0.25f, Zone->BackDamageMultiplier);
 		}
 		if (bIsFrontShieldPart)
 		{
@@ -794,7 +795,7 @@ namespace OutpostBossRules
 		if (PartIndex == BroodThroatCorePart)
 		{
 			const bool bOpen = bThroatWindowOpen || Action == EOutpostBossAction::ScreamWindup;
-			return bOpen ? FMath::Max(1.f, Zone->StuckDamageMultiplier) : FMath::Clamp(Zone->FrontDamageMultiplier, 0.25f, 1.f);
+			return bOpen ? FMath::Max(0.25f, Zone->StuckDamageMultiplier) : FMath::Clamp(Zone->FrontDamageMultiplier, 0.25f, 1.f);
 		}
 		const bool bPartBroken = PartIndex >= 0 && PartIndex < 16 && (BrokenBossParts & (1u << PartIndex)) != 0;
 		if (bPartBroken && Zone->Breakable)

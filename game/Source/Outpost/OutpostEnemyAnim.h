@@ -67,6 +67,25 @@ namespace OutpostEnemyAnimRules
 	}
 
 	/**
+	 * A2 guard: real-model mode may ONLY activate when enemies.json defines at least one valid bone hit zone.
+	 * Prevents enemies whose model hitZones are still empty (e.g. shepherd, shooter, broodmother) from becoming invulnerable.
+	 */
+	inline bool HasValidBoneHitZones(const FOutpostEnemyModelDef& Model, int32 MaxPartCount = 13)
+	{
+		for (const FOutpostEnemyBoneHitZoneDef& Zone : Model.HitZones)
+		{
+			if (Zone.Part >= 0 && Zone.Part < MaxPartCount
+				&& !Zone.BoneName.IsEmpty()
+				&& Zone.CapsuleRadius > 0.f
+				&& Zone.CapsuleHalfHeight > 0.f)
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
 	 * Computes locomotion clip pair, blend alpha and ground-matched play rate from current horizontal speed.
 	 * Keeps feet synced to authored Walk (107), Run (492) and ChargeRun (656 cm/s) velocities without foot sliding.
 	 */
