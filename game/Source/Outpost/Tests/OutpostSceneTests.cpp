@@ -1419,4 +1419,154 @@ bool FOutpostSceneH8BroodReleaseRingfallTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostScenePropsEffectsTest,
+	"Outpost.Scene.CorePropsAndEffects",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::CommandletContext | EAutomationTestFlags::EngineFilter)
+
+bool FOutpostScenePropsEffectsTest::RunTest(const FString& Parameters)
+{
+	const FString TempDir = FPaths::ProjectIntermediateDir() / TEXT("CorePropsTest");
+	IFileManager::Get().MakeDirectory(*TempDir, true);
+
+	const FString CorePath = TempDir / TEXT("core.json");
+	const FString CoreJson = TEXT(R"JSON({
+		"props": {
+			"events": {
+				"a2_welded": { "hide": ["a2_gear"], "show": ["a2_plate"] },
+				"egg_group_0": { "show": ["shell_0"], "hide": [] },
+				"overflight": { "show": ["streaks"], "hide": [] }
+			},
+			"phases": {
+				"fertig": { "show": ["stores"], "hide": [] }
+			},
+			"effects": {
+				"smoke": { "baseCm": [38000, -6400, 6866], "topCm": [38000, -6400, 14000], "radiusCm": 200 },
+				"streaks": { "speedCmS": 22000, "durationSec": 2 }
+			}
+		}
+	})JSON");
+	TestTrue(TEXT("Write props core.json"), FFileHelper::SaveStringToFile(CoreJson, *CorePath));
+
+	FOutpostCoreConfig Cfg;
+	FString Err;
+	TestTrue(TEXT("ParseCoreFile parses props dynamically"), OutpostSceneRules::ParseCoreFile(CorePath, Cfg, &Err));
+	TestTrue(TEXT("a2_welded parsed"), Cfg.Events.Contains(TEXT("a2_welded")));
+	TestTrue(TEXT("egg_group_0 parsed"), Cfg.Events.Contains(TEXT("egg_group_0")));
+	TestTrue(TEXT("overflight parsed"), Cfg.Events.Contains(TEXT("overflight")));
+	TestEqual(TEXT("Smoke effect parsed"), Cfg.SmokeEffects.Num(), 1);
+	TestTrue(TEXT("Moving streaks effect parsed"), Cfg.MovingSwitchEffects.Contains(TEXT("streaks")));
+	if (const FOutpostCoreMovingSwitchEffectDef* Mov = Cfg.MovingSwitchEffects.Find(TEXT("streaks")))
+	{
+		TestTrue(TEXT("streaks speedCmS == 22000"), FMath::IsNearlyEqual(Mov->SpeedCmS, 22000.f, 0.1f));
+		TestTrue(TEXT("streaks durationSec == 2"), FMath::IsNearlyEqual(Mov->DurationSec, 2.f, 0.01f));
+	}
+
+	UGameInstance* GI = NewObject<UGameInstance>(GEngine);
+	GI->AddToRoot();
+	FWorldContext& WorldCtx = GEngine->CreateNewWorldContext(EWorldType::Game);
+	UWorld* TestWorld = UWorld::CreateWorld(EWorldType::Game, false, TEXT("OutpostCorePropsTestWorld"));
+	WorldCtx.SetCurrentWorld(TestWorld);
+	WorldCtx.OwningGameInstance = GI;
+	TestWorld->SetGameInstance(GI);
+	TestWorld->InitializeActorsForPlay(FURL());
+
+	AOutpostScene* Scene = TestWorld->SpawnActor<AOutpostScene>();
+	if (TestNotNull(TEXT("Scene spawned"), Scene))
+	{
+		FOutpostSceneFile SceneFile;
+		auto AddInst = [&](FName Sw, bool bHidden, bool bUcx, FVector Pos, float Yaw) -> int32
+		{
+			FOutpostSceneInstance I;
+			I.SwitchName = Sw;
+			I.bHasHiddenField = true;
+			I.bHidden = bHidden;
+			I.bUseUCX = bUcx;
+			I.PosCm = Pos;
+			I.Rotation = FRotator(0.f, Yaw, 0.f);
+			return SceneFile.Instances.Add(I);
+		};
+		const int32 IdxGear = AddInst(TEXT("a2_gear"), false, true, FVector(0.f, 0.f, 0.f), 0.f);
+		const int32 IdxPlate = AddInst(TEXT("a2_plate"), true, false, FVector(0.f, 0.f, 0.f), 0.f);
+		const int32 IdxStores = AddInst(TEXT("stores"), true, true, FVector(100.f, 0.f, 0.f), 0.f);
+		const int32 IdxStreak = AddInst(TEXT("streaks"), true, false, FVector(0.f, 0.f, 1000.f), 0.f);
+
+		FOutpostSceneLightDef StreakLight;
+		StreakLight.Kind = TEXT("point");
+		StreakLight.SwitchName = TEXT("streaks");
+		StreakLight.bHasHiddenField = true;
+		StreakLight.bHidden = true;
+		StreakLight.PosCm = FVector(10.f, 0.f, 1000.f);
+		StreakLight.IntensityCd = 48.f;
+		StreakLight.RangeCm = 239.f;
+		StreakLight.MaxDrawCm = 1434.f;
+		StreakLight.OwnerIndex = IdxStreak;
+		SceneFile.Lights.Add(StreakLight);
+
+		TMap<int32, UStaticMeshComponent*> Comps;
+		for (int32 i = 0; i < SceneFile.Instances.Num(); ++i)
+		{
+			UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(Scene);
+			C->SetMobility(EComponentMobility::Movable);
+			C->SetWorldLocationAndRotation(SceneFile.Instances[i].PosCm, SceneFile.Instances[i].Rotation);
+			C->SetupAttachment(Scene->GetRootComponent());
+			C->RegisterComponent();
+			Comps.Add(i, C);
+		}
+		Scene->RegisterCoreSetupForTests(Cfg, SceneFile, Comps);
+		Scene->SpawnSectionLightsForTests(SceneFile, FTransform::Identity, Comps);
+		TestEqual(TEXT("Smoke plume registered from effects.smoke"), Scene->GetSmokePlumeCountForTest(), 1);
+
+		// 1. a2_welded switches model + collision together.
+		TestTrue(TEXT("a2_gear starts visible"), Comps[IdxGear]->IsVisible());
+		TestEqual(TEXT("a2_gear starts with collision"), Comps[IdxGear]->GetCollisionEnabled(), ECollisionEnabled::QueryAndPhysics);
+		TestTrue(TEXT("ApplyCoreEvent(a2_welded)"), Scene->ApplyCoreEvent(TEXT("a2_welded"), true));
+		TestFalse(TEXT("a2_gear hidden after a2_welded"), Comps[IdxGear]->IsVisible());
+		TestEqual(TEXT("a2_gear collision removed after a2_welded"), Comps[IdxGear]->GetCollisionEnabled(), ECollisionEnabled::NoCollision);
+		TestTrue(TEXT("a2_plate visible after a2_welded"), Comps[IdxPlate]->IsVisible());
+
+		// 2. Phase fertig shows stores (model + collision); returning to ruine hides stores again.
+		Scene->ApplyCoreStateImmediate({}, EOutpostCourtyardState::Fertig);
+		TestTrue(TEXT("stores visible in Fertig"), Comps[IdxStores]->IsVisible());
+		TestEqual(TEXT("stores collision enabled in Fertig"), Comps[IdxStores]->GetCollisionEnabled(), ECollisionEnabled::QueryAndPhysics);
+		Scene->ApplyCoreStateImmediate({}, EOutpostCourtyardState::Ruine);
+		TestFalse(TEXT("stores hidden again in Ruine"), Comps[IdxStores]->IsVisible());
+		TestEqual(TEXT("stores collision disabled in Ruine"), Comps[IdxStores]->GetCollisionEnabled(), ECollisionEnabled::NoCollision);
+
+		// 3. overflight shows streaks + light, moves along local +X at 22000 cm/s, then hides and resets after 2s for replay.
+		TestTrue(TEXT("ApplyCoreEvent(overflight, false) starts flight"), Scene->ApplyCoreEvent(TEXT("overflight"), false));
+		TestTrue(TEXT("streaks active"), Scene->IsMovingSwitchEffectActiveForTest(TEXT("streaks")));
+		TestTrue(TEXT("streak mesh visible"), Comps[IdxStreak]->IsVisible());
+		TestTrue(TEXT("streak light visible"), Scene->GetBaseLightsForTests()[0]->IsVisible());
+
+		Scene->StepMovingSwitchEffectsForTest(1.0f);
+		TestTrue(TEXT("streak moved +22000 cm along local +X at t=1s"),
+			FMath::IsNearlyEqual(Comps[IdxStreak]->GetComponentLocation().X, 22000.f, 5.f));
+		TestTrue(TEXT("streak light moved +22000 cm with streak at t=1s"),
+			FMath::IsNearlyEqual(Scene->GetBaseLightsForTests()[0]->GetComponentLocation().X, 22010.f, 5.f));
+
+		Scene->StepMovingSwitchEffectsForTest(1.1f);
+		TestFalse(TEXT("streaks inactive after 2s"), Scene->IsMovingSwitchEffectActiveForTest(TEXT("streaks")));
+		TestFalse(TEXT("streak mesh hidden after 2s"), Comps[IdxStreak]->IsVisible());
+		TestFalse(TEXT("streak light hidden after 2s"), Scene->GetBaseLightsForTests()[0]->IsVisible());
+		TestTrue(TEXT("streak mesh reset to origin for repeat"),
+			FMath::IsNearlyEqual(Comps[IdxStreak]->GetComponentLocation().X, 0.f, 1.f));
+		TestTrue(TEXT("streak light reset to origin for repeat"),
+			FMath::IsNearlyEqual(Scene->GetBaseLightsForTests()[0]->GetComponentLocation().X, 10.f, 1.f));
+
+		// Repeat overflight works identically from origin.
+		TestTrue(TEXT("Second overflight starts cleanly"), Scene->ApplyCoreEvent(TEXT("overflight"), false));
+		TestTrue(TEXT("streaks active on second flight"), Scene->IsMovingSwitchEffectActiveForTest(TEXT("streaks")));
+		Scene->StepMovingSwitchEffectsForTest(0.5f);
+		TestTrue(TEXT("streak at +11000 cm on repeat at t=0.5s"),
+			FMath::IsNearlyEqual(Comps[IdxStreak]->GetComponentLocation().X, 11000.f, 5.f));
+	}
+
+	GEngine->DestroyWorldContext(TestWorld);
+	TestWorld->DestroyWorld(false);
+	GI->Shutdown();
+	GI->RemoveFromRoot();
+	return true;
+}
+
 #endif

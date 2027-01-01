@@ -620,6 +620,45 @@ namespace OutpostSceneRules
 				}
 			}
 
+			const TSharedPtr<FJsonObject>* EffectsObj = nullptr;
+			if (KitObj.TryGetObjectField(TEXT("effects"), EffectsObj) && EffectsObj && EffectsObj->IsValid())
+			{
+				for (const TPair<FString, TSharedPtr<FJsonValue>>& Pair : (*EffectsObj)->Values)
+				{
+					const TSharedPtr<FJsonObject>* EffObj = nullptr;
+					if (!Pair.Value.IsValid() || !Pair.Value->TryGetObject(EffObj) || !EffObj || !EffObj->IsValid())
+					{
+						continue;
+					}
+					const FName EffName(*Pair.Key);
+					FVector BaseCm = FVector::ZeroVector;
+					FVector TopCm = FVector::ZeroVector;
+					if (SceneReadVec3Field(**EffObj, TEXT("baseCm"), BaseCm) && SceneReadVec3Field(**EffObj, TEXT("topCm"), TopCm))
+					{
+						FOutpostCoreSmokeEffectDef Smoke;
+						Smoke.Name = EffName;
+						Smoke.BaseCm = BaseCm;
+						Smoke.TopCm = TopCm;
+						double Rad = 200.0;
+						(*EffObj)->TryGetNumberField(TEXT("radiusCm"), Rad);
+						Smoke.RadiusCm = FMath::Max(10.f, static_cast<float>(Rad));
+						OutConfig.SmokeEffects.Add(Smoke);
+					}
+					double Speed = 0.0;
+					double Dur = 0.0;
+					if ((*EffObj)->TryGetNumberField(TEXT("speedCmS"), Speed)
+						&& (*EffObj)->TryGetNumberField(TEXT("durationSec"), Dur)
+						&& Speed > 0.0 && Dur > 0.0)
+					{
+						FOutpostCoreMovingSwitchEffectDef Mov;
+						Mov.SwitchName = EffName;
+						Mov.SpeedCmS = static_cast<float>(Speed);
+						Mov.DurationSec = static_cast<float>(Dur);
+						OutConfig.MovingSwitchEffects.Add(Mov.SwitchName, Mov);
+					}
+				}
+			}
+
 			FVector FallbackVec = FVector::ZeroVector;
 			if (SceneReadVec3Field(KitObj, TEXT("fallbackCm"), FallbackVec))
 			{
@@ -2448,8 +2487,10 @@ void AOutpostScene::BuildBaseWorldSections()
 		FString CoreErr;
 		if (OutpostSceneRules::ParseCoreFile(CoreJsonPath, CoreConfig, &CoreErr))
 		{
-			UE_LOG(LogTemp, Display, TEXT("outpost scene K1: loaded core.json (events=%d, phases=%d, articulations=%d)"),
-				CoreConfig.Events.Num(), CoreConfig.Phases.Num(), CoreConfig.Articulations.Num());
+			UE_LOG(LogTemp, Display, TEXT("outpost scene K1: loaded core.json (events=%d, phases=%d, articulations=%d, smoke=%d, movingEffects=%d)"),
+				CoreConfig.Events.Num(), CoreConfig.Phases.Num(), CoreConfig.Articulations.Num(),
+				CoreConfig.SmokeEffects.Num(), CoreConfig.MovingSwitchEffects.Num());
+			RebuildCoreSmokeEffects();
 		}
 		else
 		{
@@ -3951,6 +3992,19 @@ void AOutpostScene::ApplySwitchState(FName SwitchName, bool bVisible)
 	ApplyLights(CourtyardLightEntries);
 	UpdateSceneLightStates();
 	RefreshArticulationUnlocks();
+
+	// Generic data-driven moving switch effects (e.g. props.effects.streaks on overflight):
+	if (CoreConfig.MovingSwitchEffects.Contains(SwitchName))
+	{
+		if (bVisible)
+		{
+			StartMovingSwitchEffect(SwitchName);
+		}
+		else
+		{
+			ResetMovingSwitchEffect(SwitchName, false);
+		}
+	}
 }
 
 bool AOutpostScene::ApplyCoreEvent(FName EventName, bool bImmediate)
@@ -3971,8 +4025,29 @@ bool AOutpostScene::ApplyCoreEvent(FName EventName, bool bImmediate)
 	}
 	for (FName Sw : Def->Hide)         { ApplySwitchState(Sw, false); }
 	for (FName Sw : Def->ExternalHide) { ApplySwitchState(Sw, false); }
-	for (FName Sw : Def->Show)         { ApplySwitchState(Sw, true); }
-	for (FName Sw : Def->ExternalShow) { ApplySwitchState(Sw, true); }
+	for (FName Sw : Def->Show)
+	{
+		// Transient moving switch effects (e.g. 2s streaks) finish immediately on save-load/immediate restore.
+		if (bImmediate && CoreConfig.MovingSwitchEffects.Contains(Sw))
+		{
+			ResetMovingSwitchEffect(Sw, true);
+		}
+		else
+		{
+			ApplySwitchState(Sw, true);
+		}
+	}
+	for (FName Sw : Def->ExternalShow)
+	{
+		if (bImmediate && CoreConfig.MovingSwitchEffects.Contains(Sw))
+		{
+			ResetMovingSwitchEffect(Sw, true);
+		}
+		else
+		{
+			ApplySwitchState(Sw, true);
+		}
+	}
 	AppliedCoreEvents.Add(EventName);
 	RefreshArticulationUnlocks();
 	if (bImmediate)
@@ -4309,12 +4384,284 @@ bool AOutpostScene::TriggerCoreEventOnServer(UWorld* World, FName EventName)
 void AOutpostScene::ApplyCorePhaseForCourtyardState(EOutpostCourtyardState State)
 {
 	const FName PhaseKey = OutpostSceneRules::CourtyardStateToPhaseName(State);
-	if (const FOutpostCorePhaseDef* Phase = CoreConfig.Phases.Find(PhaseKey))
+	const FOutpostCorePhaseDef* TargetPhase = CoreConfig.Phases.Find(PhaseKey);
+	// Hide switches introduced exclusively by other courtyard phases (e.g. stores, convoy) when leaving those phases.
+	for (const TPair<FName, FOutpostCorePhaseDef>& Pair : CoreConfig.Phases)
 	{
-		for (FName Sw : Phase->Hide) { ApplySwitchState(Sw, false); }
-		for (FName Sw : Phase->Show) { ApplySwitchState(Sw, true); }
+		if (Pair.Key == PhaseKey)
+		{
+			continue;
+		}
+		for (FName Sw : Pair.Value.Show)
+		{
+			if (!TargetPhase || !TargetPhase->Show.Contains(Sw))
+			{
+				ApplySwitchState(Sw, false);
+			}
+		}
+	}
+	if (TargetPhase)
+	{
+		for (FName Sw : TargetPhase->Hide) { ApplySwitchState(Sw, false); }
+		for (FName Sw : TargetPhase->Show) { ApplySwitchState(Sw, true); }
 	}
 	RefreshArticulationUnlocks();
+}
+
+bool AOutpostScene::IsMovingSwitchEffectActiveForTest(FName SwitchName) const
+{
+	const FMovingSwitchRuntimeState* St = MovingSwitchStates.Find(SwitchName);
+	return St != nullptr && St->bActive;
+}
+
+void AOutpostScene::StartMovingSwitchEffect(FName SwitchName)
+{
+	const FOutpostCoreMovingSwitchEffectDef* Def = CoreConfig.MovingSwitchEffects.Find(SwitchName);
+	if (!Def || Def->SpeedCmS <= 0.f || Def->DurationSec <= 0.f)
+	{
+		return;
+	}
+	FMovingSwitchRuntimeState& Runtime = MovingSwitchStates.FindOrAdd(SwitchName);
+	Runtime.SpeedCmS = Def->SpeedCmS;
+	Runtime.DurationSec = Def->DurationSec;
+
+	// Capture rest positions and local +X forward axes once so repeated triggers always start from origin.
+	if (Runtime.Comps.IsEmpty() && Runtime.Lights.IsEmpty())
+	{
+		TSet<const USceneComponent*> MovedParents;
+		auto CollectComps = [&](const TArray<FSingleComponentEntry>& Entries)
+		{
+			for (const FSingleComponentEntry& E : Entries)
+			{
+				if (E.SwitchName == SwitchName && E.Mesh)
+				{
+					FMovingSwitchCompAnchor Anchor;
+					Anchor.Comp = E.Mesh;
+					Anchor.BaseLocation = E.Mesh->GetComponentLocation();
+					Anchor.ForwardAxis = E.Mesh->GetComponentTransform().GetUnitAxis(EAxis::X).GetSafeNormal();
+					if (Anchor.ForwardAxis.IsNearlyZero())
+					{
+						Anchor.ForwardAxis = FVector::ForwardVector;
+					}
+					Runtime.Comps.Add(Anchor);
+					MovedParents.Add(E.Mesh);
+				}
+			}
+		};
+		CollectComps(BaseSingleEntries);
+		CollectComps(CourtyardSingleEntries);
+
+		auto CollectLights = [&](const TArray<FSceneLightEntry>& LightEntries)
+		{
+			for (const FSceneLightEntry& LE : LightEntries)
+			{
+				if (LE.SwitchName != SwitchName || !LE.Light)
+				{
+					continue;
+				}
+				// Skip lights already attached to a moved mesh so we never double-translate them.
+				if (MovedParents.Contains(LE.Light->GetAttachParent()))
+				{
+					continue;
+				}
+				FMovingSwitchLightAnchor Anchor;
+				Anchor.Light = LE.Light;
+				Anchor.BaseLocation = LE.Light->GetComponentLocation();
+				Anchor.ForwardAxis = LE.Light->GetComponentTransform().GetUnitAxis(EAxis::X).GetSafeNormal();
+				// Pair standalone point lights with the nearest mesh of the same switch for its exact local +X heading.
+				double BestDistSq = TNumericLimits<double>::Max();
+				for (const FMovingSwitchCompAnchor& C : Runtime.Comps)
+				{
+					const double DistSq = FVector::DistSquared(Anchor.BaseLocation, C.BaseLocation);
+					if (DistSq < BestDistSq)
+					{
+						BestDistSq = DistSq;
+						Anchor.ForwardAxis = C.ForwardAxis;
+					}
+				}
+				if (Anchor.ForwardAxis.IsNearlyZero())
+				{
+					Anchor.ForwardAxis = FVector::ForwardVector;
+				}
+				Runtime.Lights.Add(Anchor);
+			}
+		};
+		CollectLights(BaseLightEntries);
+		CollectLights(CourtyardLightEntries);
+	}
+
+	// Reset to rest positions before starting fresh flight.
+	for (const FMovingSwitchCompAnchor& C : Runtime.Comps)
+	{
+		if (C.Comp)
+		{
+			C.Comp->SetWorldLocation(C.BaseLocation);
+		}
+	}
+	for (const FMovingSwitchLightAnchor& L : Runtime.Lights)
+	{
+		if (L.Light)
+		{
+			L.Light->SetWorldLocation(L.BaseLocation);
+		}
+	}
+	Runtime.ElapsedSec = 0.f;
+	Runtime.bActive = true;
+}
+
+void AOutpostScene::ResetMovingSwitchEffect(FName SwitchName, bool bHideSwitch)
+{
+	if (FMovingSwitchRuntimeState* Runtime = MovingSwitchStates.Find(SwitchName))
+	{
+		Runtime->bActive = false;
+		Runtime->ElapsedSec = 0.f;
+		for (const FMovingSwitchCompAnchor& C : Runtime->Comps)
+		{
+			if (C.Comp)
+			{
+				C.Comp->SetWorldLocation(C.BaseLocation);
+			}
+		}
+		for (const FMovingSwitchLightAnchor& L : Runtime->Lights)
+		{
+			if (L.Light)
+			{
+				L.Light->SetWorldLocation(L.BaseLocation);
+			}
+		}
+	}
+	if (bHideSwitch)
+	{
+		ApplySwitchState(SwitchName, false);
+	}
+}
+
+void AOutpostScene::UpdateMovingSwitchEffects(float DeltaSeconds)
+{
+	if (MovingSwitchStates.IsEmpty() || DeltaSeconds <= 0.f)
+	{
+		return;
+	}
+	TArray<FName> FinishedSwitches;
+	for (TPair<FName, FMovingSwitchRuntimeState>& Pair : MovingSwitchStates)
+	{
+		FMovingSwitchRuntimeState& Runtime = Pair.Value;
+		if (!Runtime.bActive)
+		{
+			continue;
+		}
+		Runtime.ElapsedSec += DeltaSeconds;
+		if (Runtime.ElapsedSec >= Runtime.DurationSec)
+		{
+			FinishedSwitches.Add(Pair.Key);
+			continue;
+		}
+		const float DistCm = Runtime.SpeedCmS * Runtime.ElapsedSec;
+		for (const FMovingSwitchCompAnchor& C : Runtime.Comps)
+		{
+			if (C.Comp)
+			{
+				C.Comp->SetWorldLocation(C.BaseLocation + C.ForwardAxis * DistCm);
+			}
+		}
+		for (const FMovingSwitchLightAnchor& L : Runtime.Lights)
+		{
+			if (L.Light)
+			{
+				L.Light->SetWorldLocation(L.BaseLocation + L.ForwardAxis * DistCm);
+			}
+		}
+	}
+	for (FName Sw : FinishedSwitches)
+	{
+		ResetMovingSwitchEffect(Sw, true);
+	}
+}
+
+void AOutpostScene::RebuildCoreSmokeEffects()
+{
+	for (UStaticMeshComponent* Comp : CoreSmokeComponents)
+	{
+		if (Comp)
+		{
+			Comp->DestroyComponent();
+		}
+	}
+	CoreSmokeComponents.Reset();
+	SmokePlumes.Reset();
+
+	if (CoreConfig.SmokeEffects.IsEmpty())
+	{
+		return;
+	}
+	const bool bDedicated = IsDedicatedServerMode();
+	UStaticMesh* SphereMesh = bDedicated ? nullptr : LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+
+	constexpr int32 PuffsPerPlume = 8;
+	for (const FOutpostCoreSmokeEffectDef& Def : CoreConfig.SmokeEffects)
+	{
+		FSmokePlumeEntry Entry;
+		Entry.Def = Def;
+		if (!bDedicated && SphereMesh && RootComponent)
+		{
+			Entry.Puffs.Reserve(PuffsPerPlume);
+			for (int32 i = 0; i < PuffsPerPlume; ++i)
+			{
+				UStaticMeshComponent* Puff = NewObject<UStaticMeshComponent>(this);
+				Puff->SetStaticMesh(SphereMesh);
+				Puff->SetMobility(EComponentMobility::Movable);
+				Puff->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+				Puff->SetGenerateOverlapEvents(false);
+				Puff->SetCastShadow(false);
+				Puff->SetupAttachment(RootComponent);
+				Puff->RegisterComponent();
+				CoreSmokeComponents.Add(Puff);
+				Entry.Puffs.Add(Puff);
+			}
+		}
+		SmokePlumes.Add(MoveTemp(Entry));
+	}
+	UpdateCoreSmokeEffects(0.f);
+}
+
+void AOutpostScene::UpdateCoreSmokeEffects(float DeltaSeconds)
+{
+	if (SmokePlumes.IsEmpty())
+	{
+		return;
+	}
+	const bool bShow = !IsDedicatedServerMode() && bRealVisualsActive;
+	constexpr float CycleDurationSec = 14.f;
+	for (FSmokePlumeEntry& Plume : SmokePlumes)
+	{
+		Plume.ElapsedSec = FMath::Fmod(Plume.ElapsedSec + FMath::Max(0.f, DeltaSeconds), CycleDurationSec);
+		const int32 N = Plume.Puffs.Num();
+		if (N <= 0)
+		{
+			continue;
+		}
+		const FVector Delta = Plume.Def.TopCm - Plume.Def.BaseCm;
+		for (int32 i = 0; i < N; ++i)
+		{
+			UStaticMeshComponent* Puff = Plume.Puffs[i];
+			if (!Puff)
+			{
+				continue;
+			}
+			Puff->SetVisibility(bShow);
+			if (!bShow)
+			{
+				continue;
+			}
+			const float T = FMath::Frac((Plume.ElapsedSec / CycleDurationSec) + (static_cast<float>(i) / static_cast<float>(N)));
+			const float DriftX = FMath::Sin(T * PI * 2.f + static_cast<float>(i)) * Plume.Def.RadiusCm * (0.25f + 1.1f * T);
+			const float DriftY = FMath::Cos(T * PI * 1.5f + static_cast<float>(i)) * Plume.Def.RadiusCm * (0.20f + 0.9f * T);
+			const FVector Pos = Plume.Def.BaseCm + Delta * T + FVector(DriftX, DriftY, 0.f);
+			const float RadiusScale = (Plume.Def.RadiusCm * (0.75f + 1.85f * T)) / 50.f; // BasicShapes/Sphere radius = 50 cm
+			Puff->SetWorldLocation(Pos);
+			Puff->SetWorldScale3D(FVector(RadiusScale, RadiusScale, RadiusScale * 0.72f));
+		}
+	}
 }
 
 void AOutpostScene::ApplyCoreStateImmediate(const TArray<FName>& CompletedEvents, EOutpostCourtyardState CourtyardState)
@@ -4392,6 +4739,7 @@ void AOutpostScene::BindCoreArticulations(const TMap<int32, UStaticMeshComponent
 		Articulations.Add(Entry);
 	}
 	RefreshArticulationUnlocks();
+	RebuildCoreSmokeEffects();
 }
 
 void AOutpostScene::RefreshArticulationUnlocks()
@@ -4561,6 +4909,7 @@ void AOutpostScene::RegisterCoreSetupForTests(
 		SE.bUseCollision = Inst.bUseUCX;
 		SE.bLogicalVisible = !(Inst.bHasHiddenField && Inst.bHidden);
 		Comp->SetVisibility(SE.bLogicalVisible);
+		Comp->SetCollisionEnabled((SE.bLogicalVisible && SE.bUseCollision) ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
 		BaseSingleEntries.Add(SE);
 
 		if (Inst.OscillateRollDeg > 0.f)
@@ -5159,4 +5508,6 @@ void AOutpostScene::Tick(float DeltaSeconds)
 	UpdateCoreArticulations(DeltaSeconds);
 	UpdateOscillatingParts();
 	UpdateTimedTrackEvents();
+	UpdateMovingSwitchEffects(DeltaSeconds);
+	UpdateCoreSmokeEffects(DeltaSeconds);
 }

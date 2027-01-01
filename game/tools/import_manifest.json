@@ -48,10 +48,10 @@
 		},
 		{
 			"id": "world_assets",
-			"label": "Echte Welt + Gelaende + Kernteile (8c1c2b6: 16 Kits inkl. altar, outlook, passage, ringfall-Fix, service, horizon/sun & terrain)",
+			"label": "Echte Welt + Gelaende + Kernteile (24bbfc8: 17 Kits inkl. altar, outlook, passage, ringfall, props, service, horizon/sun & terrain)",
 			"type": "world_bundle",
 			"sourceBranch": "origin/jam/welt",
-			"sourceCommit": "8c1c2b6",
+			"sourceCommit": "24bbfc8",
 			"sourceDir": "art-source/export/world",
 			"metadataDir": "_bmad-output/welt-modelle",
 			"kits": [
@@ -69,6 +69,7 @@
 				"quartier",
 				"raeumer",
 				"ringfall",
+				"props",
 				"service",
 				"terrain"
 			],
@@ -340,10 +341,10 @@
 		},
 		{
 			"id": "shepherd_02",
-			"label": "Hirte 02 (beb2aa1: SK_Shepherd02 + 2 LODs + 9 Takes in AS_Shepherd02.fbx + 41 Knochen + 13 stock02-Karten)",
+			"label": "Hirte 02 (702bbb2: SK_Shepherd02 + 2 LODs + 9 Takes in AS_Shepherd02.fbx + 41 Knochen + capsule_light + 13 stock02-Karten)",
 			"type": "skeletal_character",
 			"sourceBranch": "origin/jam/gegner-3d",
-			"sourceCommit": "beb2aa1",
+			"sourceCommit": "702bbb2",
 			"sourceDir": "art-source/export/enemies/Shepherd02",
 			"metadataJson": "art-source/export/enemies/Shepherd02/Shepherd02.json",
 			"destContentPath": "/Game/Enemies/Shepherd",
