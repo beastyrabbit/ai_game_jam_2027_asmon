@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 20:10 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 20:22 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -55,17 +55,17 @@ Stand 2027-01-01 20:10 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Concept Art: Figuren und Gegner | `concept-art-figuren/` | **Brutmutter, Rüstungen und Hirte bestätigt. Tender Ovid in weißer Robe mit großem Hut gefällt dem User**, `ovid-04.webp`, ebenso die Richtung der Nebenfiguren, `npc-02.webp`. Nur Ovid trägt Weiß, keine christlichen Zeichen. Neu beim User: sechs gewöhnliche Bewohner, `npc-03.webp` |
 | Concept Art: Titel und Logo | `concept-art-titel/` | **Vorläufig fertig**, vom User bestätigt. Titelbild `relikt-dch.webp`, Schriftzug `titel-marken.png`, Spielsymbol `zeichen-11.png`, Abzeichen `clemency-4.webp`. Reinzeichnung nach den 3D-Modellen |
 | Wissen zu Bild- und Videogeneratoren | nur lokal | **Fertig**, Leitfaden an Concept Art gegeben |
-| 3D-Pflanzen | `pflanzen/ufer.md` auf Branch `jam/pflanzen` | Der User findet den Baukasten richtig, will aber viel mehr Detailtiefe. Der Lauf mit neuer Rinde und verwachsenen Wurzeln war beim Anbieter abgebrochen, **um 21:12 mit leerem Verlauf neu gestartet**, die Änderungen liegen noch im Arbeitsordner. Noch keine Übertragung |
+| 3D-Pflanzen | `pflanzen/ufer.md` auf Branch `jam/pflanzen` | **Neuer Hohlstamm 804bb69 mit echter Rinde und verwachsenen Wurzeln liegt beim User.** Jetzt die Krone desselben Baums. Übertragung auf andere Arten nach seinem Ja |
 | Technik und Engine | `technik/` auf Branch `jam/technik` | **Schießgefühl vom User angenommen: "ist gut denke ich".** Die Fassung mit drei Ansichten und Visieren, 7361612, liegt geprüft beim User. OutpostCharacter und OutpostMovement sind an die Programmierung abgegeben |
 | 3D-Modelle | `modelle/` auf Branch `jam/modelle` | **Helm von 01 Mittel in neuer Qualität fertig, 4021e91, liegt beim User.** 863 KB samt Bildern. Nach seinem Ja alle Rüstungen nach diesem Verfahren. Jetzt zweite Probe: Kopf und Fangkralle der Brutmutter. Zehn Waffenentwürfe liegen beim User |
-| 3D-Welt | `welt-modelle/ausbau.md` auf Branch `jam/welt` | **Neue Qualität vom User freigegeben.** Quartier, Landedeck, Nordtor fertig. Zweiter Durchgang: Halle des Porters, e308af7. Jetzt Nest mit Harz in Honigton, dann Innenhof und untere Ebene |
+| 3D-Welt | `welt-modelle/ausbau.md` auf Branch `jam/welt` | **Neue Qualität vom User freigegeben.** Quartier, Landedeck, Nordtor, Halle des Porters e308af7 und Nest 5936a33 fertig, Harz in Honigton. Jetzt Innenhof und untere Ebene gründlich |
 | Unreal-Funktionen nutzen | `technik/unreal-funktionen.md`, `technik/unreal-anleitungen.md` | fertig: Entscheidung je Funktion, Lizenzen, elf Aufträge U1 bis U11, Anleitungen aus 37 Videos |
-| Quests und Dialoge programmieren | Branch `jam/quests` | Alle 16 Punkte der zweiten Prüfung laut Autor behoben, ebe4cc8. Jetzt Q2: **ein Spiel-Bot, der die Geschichte mit echter Eingabe durchspielt** und Zeit, Tode und Hänger meldet |
+| Quests und Dialoge programmieren | Branch `jam/quests` | **Spiel-Bot geschrieben, f70aaf8**, spielt mit echter Eingabe. Jetzt vier Punkte aus dem Durchspielen: Geschichte startet erst nach "Spielen", Gewehr wirklich in H1 bekommen, fehlende Gegner in Spirale und unterer Ebene |
 | Grok testen | Branch `jam/grok-test`, Commit a250b9c, Bericht `grok-test/README.md` | **fertig.** Code gegenlesen: brauchbar, zwei echte Funde, eine falsche Erstlesart. Monsterbilder: gute Stimmung, aber andere Ansichten derselben Figur stimmen nicht. 3D: deutlich schlechter als unser Stand. Einsatz nur als zusätzlicher Gegenleser, höchstens für erste Ideen zu Monstern. Der Branch wird nicht übernommen |
 | Bau und Test | Branch `jam/bau` | Testbericht zu ca63b4d: 34 von 42 Tests grün, `technik/testbericht.md`. **Der vollständige Spielstand 8d7fb00 ist übernommen, Kompilierfehler behoben, f30e152.** Shipping, Tests und Bilder aus den Menüs laufen. Danach Relief, Licht, neue Welt mit gepackter Größe, Rüstungen |
-| Menüs programmieren | Branch `jam/menue` | I5 geschrieben, f3b3356: Questbuch, Karte, Gebietsname, Brille und Gerät, Questanzeige, Schlussbildschirm. Jetzt T1: Ton im ganzen Spiel. I6 (Gespräche, Tod, Abspann) nach dem Ja des Users |
-| Programmierung | Branch `jam/spiel` | **Vollständiger Spielstand 8d7fb00, Absturz beim Speichern behoben, 45f9120.** Jetzt 14 Punkte an Aufzug und Steuerung und vier rote Tests, darunter ein Läufer, der im Hof an den neuen Modellen hängen bleibt. Danach Leiter |
-| Gegner programmieren | Branch `jam/gegner` | Auftrag 4 fertig geschrieben, alle 14 Punkte der Prüfung behoben, c60adfd. **Jetzt Auftrag 10: The Porter und die Brutmutter als echte Bosse**, vorher nur vergrößerte Läufer |
+| Menüs programmieren | Branch `jam/menue` | **Ton im ganzen Spiel geschrieben, f0e95df**, 134 eigene Geräusche. Jetzt fünf Punkte aus dem Durchspielen: Eingabe bei offenen Fenstern, Karte mit richtigen Übergängen. I6 nach dem Ja des Users |
+| Programmierung | Branch `jam/spiel` | **Prüfer am Code: Das Spiel ist allein vom Start bis zum Schlussbildschirm spielbar.** Aufzug korrigiert, 82eceef. Jetzt zweiter gemeinsamer Stand mit Porter, Spiel-Bot und Ton, dazu vier Punkte aus dem Durchspielen, Rest der Steuerung, Leiter |
+| Gegner programmieren | Branch `jam/gegner` | **The Porter als eigener Bosskampf geschrieben, ceb2c25.** Jetzt die Brutmutter, Phase 1 |
 
 ## Nächste Schritte
 
