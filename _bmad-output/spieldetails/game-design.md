@@ -68,14 +68,14 @@ Am Anfang wird abgefragt, wie jemand spielen will, und danach gibt es die passen
 
 | Spielweise | Waffe | Gefühl |
 | --- | --- | --- |
-| A: ruhig und genau [User] | Präzisionsgewehr [Vorschlag] | Wenige, harte Treffer auf Schwachstellen |
-| B: beweglich, Hauptpfad [User] | Sturmgewehr [Vorschlag] | Laufen und schießen, zum Zielen kurz langsamer |
-| C: ständig in Bewegung [User] | Kurze Waffe für die Nähe [Vorschlag] | Nah ran, ausweichen, draufhalten |
+| A: ruhig und genau [User] | Scharfschützengewehr [User] | Wenige, harte Treffer auf Schwachstellen |
+| B: beweglich, Hauptpfad [User] | Sturmgewehr [User] | Laufen und schießen, zum Zielen kurz langsamer |
+| C: ständig in Bewegung [User] | Maschinenpistole [User] | Nah ran, von hinten, ausweichen, draufhalten |
 
 - Die Abfrage passiert in der Spielwelt vor der Landung: Man nimmt eine von drei Waffen aus der Halterung, mit je einem kurzen Satz dazu. Kein Fragebogen und kein Pop-up. [Thread]
 - Die Wahl ist nicht endgültig. Im Outpost kann man wechseln, denn jeder kann alles. [Thread]
 - Räume, Gegner und Quests sind für alle drei gleich. Nur die Waffe unterscheidet sich. [Thread]
-- Baureihenfolge: zuerst B, bis es richtig gut ist, dann A, dann C. Ist B nicht überzeugend, helfen auch drei Waffen nicht. [Thread]
+- Baureihenfolge: zuerst B, bis es richtig gut ist. Alle Waffen, Startwerte und Reihenfolge stehen in [Waffen](waffen.md). [Thread]
 
 ### Zwei Waffensätze
 
@@ -97,7 +97,7 @@ Ablauf im Jam-Beitrag: Die schwere Waffe bekommt man mitten in der großen Welle
 
 Höhepunkt: erst die große Welle mit Übergabe der schweren Waffe, dann hinunter ins Nest zum Boss. Danach steht der fertige Outpost. [User]
 
-Die Regeln verlangen seit der [Änderung vom 2027-01-01](../../docs/rule-changes-2027-01-01.md) mindestens 15 Minuten mit klarem Anfang und Ende. Der ganze Ablauf zielt auf rund 50 Minuten, der [Kern](#kern-zuerst-bauen) auf rund 25. Die Zeiten sind Planwerte und müssen durch Probespielen bestätigt werden. [Thread]
+Die Regeln verlangen seit der [Änderung vom 2027-01-01](../../docs/rule-changes-2027-01-01.md) mindestens 15 Minuten mit klarem Anfang und Ende. Der ganze Ablauf zielt auf rund 50 Minuten, der [Kern](#kern-zuerst-bauen) auf rund 32. Die Zeiten sind Planwerte und müssen durch Probespielen bestätigt werden. [Thread]
 
 | Nr. | Abschnitt | Ziel | Was passiert | Herkunft |
 | --- | --- | --- | --- | --- |
@@ -112,7 +112,9 @@ Die Regeln verlangen seit der [Änderung vom 2027-01-01](../../docs/rule-changes
 | 9 | Ende | 2 min | Fertiger Outpost, Rückmeldung beim Auftraggeber, Ausblick: Ich will mehr | [User] |
 
 - Die freie Reihenfolge in Abschnitt 5 ist die kleine Fassung der wählbaren Wege aus der Vision. [Thread]
-- Die schwere Waffe ist uralt und hat ihre Seele längst verdient. Sie darf deshalb sofort benutzt werden, ohne dass es der Lehre widerspricht. [Vorschlag]
+- Die schwere Waffe heißt **Patience**. Sie ist uralt, hat aber elf Jahre geschlafen. Sie startet mit kleiner Seele (Gewöhnlich, 100) und wacht durch Abschüsse auf. So bleibt spätere Beute interessant. Weil sie schon eine Seele hat, darf man sie sofort benutzen. [Story, kleine Seele: Main, Startwert: Thread]
+- In der Welle hält Calder die Südmauer, außer Sicht des Spielers. Er fällt dort, ohne dass man es verhindern kann. [Story]
+- Mehrere Spieler können die Welle gemeinsam bestehen: Wer beim Alarm am Vorposten ist und an derselben Stelle der Geschichte steht, kommt zusammen in eine Phase. Jeder bekommt Patience selbst. Ist niemand da, beginnt sie allein. [Thread]
 - Wird die Zeit knapp, wird zuerst die Welle kürzer. Boss und Ende bleiben, weil die Regeln ein klares Ende verlangen. [Thread]
 
 ### Kern: zuerst bauen
@@ -121,23 +123,40 @@ Dieser Teil ist allein schon ein vollständiger Beitrag mit Anfang und Ende. Er 
 
 | Abschnitt | Ziel | Inhalt |
 | --- | --- | --- |
-| Landung | 3 min | Aufprall, sofort ein Monster. Die Waffe nimmt man noch in der Kapsel |
+| Vor der Landung | 2 min | In der Kapsel: Gesang, Waffe nehmen, Blick auf den Planeten |
+| Landung | 3 min | Aufprall, sofort ein Monster |
 | Zeichen des Cult | 2 min | Aufstellen und huldigen |
-| Untere Ebene räumen | 7 min | Mehrere Räume, danach beziehen eigene Leute Stellung |
-| Große Welle | 5 min | Outpost verteidigen, schwere Waffe |
+| Untere Ebene räumen | 7 min | Mehrere Räume, Miniboss The Porter, danach bezieht der Trupp Stellung |
+| Aufbau (H2b) | 5 min | Geschütz, Uhr und Lautsprecher reparieren, Reihenfolge frei |
+| Große Welle | 5 min | Outpost verteidigen, schwere Waffe Patience, Calder fällt |
 | Weg ins Nest | 3 min | Kurzer Abstieg mit einem Kampf |
 | Brutmutter, Phase 1 | 3 min | Vier Angriffe und ein eigenes Ende des Kampfes |
 | Ende | 2 min | Fertiger Outpost, Meldung, Ausblick |
-| **Summe** | **25 min** | |
+| **Summe** | **32 min** | |
 
-- 25 Minuten sind der Plan, damit auch schnelle Spieler über 15 liegen. Das muss mit einem schnellen Durchlauf gemessen werden. Liegt er unter 15 Minuten, wird die untere Ebene länger.
-- Gegner im Kern: Läufer, Spucker, Hirte, Schütze und die Brutmutter. Das ist Stufe 1 der [Baureihenfolge](#baureihenfolge).
-- Der Kern läuft allein und braucht noch keine KI-Begleiter.
+- Quests und Dialoge dazu: H1, H2, H2b, H7, H8 und H9 in den [Hauptquests](../story/hauptquests.md). Sind alle drei Reparaturen fertig, wird es dunkel und die Welle beginnt.
+- 32 Minuten sind der Plan, damit auch schnelle Spieler über 15 liegen. Das muss mit einem schnellen Durchlauf gemessen werden. Liegt er unter 15 Minuten, wird zuerst H2b länger, danach die untere Ebene.
+- Gegner im Kern: Läufer, Spucker, Hirte, Schütze, The Porter und die Brutmutter. Das ist Stufe 1 der [Baureihenfolge](#baureihenfolge).
+- Der Kern läuft allein und braucht noch keine KI-Begleiter. Der Trupp hält so lange den Eingang zum Nest und meldet sich über Funk.
+- Mit nur einer Phase der Brutmutter entfallen die Zeilen H8-11 bis H8-15. Sie kommen mit Phase 2 und 3 dazu.
 - Ein Waffenaufstieg ist im Kern enthalten, spätestens mit dem Sieg über die Brutmutter.
+
+#### Was die Reparaturen in der Welle bewirken
+
+Dass jede sichtbar ist und hilft: [Story, vom User freigegeben]. Wirkung: [Thread]
+
+| Reparatur | Aufgabe | Sichtbar | Hilfe in der Welle |
+| --- | --- | --- | --- |
+| Geschütz | Drei Teile finden, einbauen und dabei verteidigen, etwa 2,5 min | Schwenkt, Lampe brennt, frisches Siegel | Hält die Ostseite fast allein. Der Spieler kann sich auf das Tor konzentrieren |
+| Uhr | Feder finden, hinaufklettern, einsetzen, etwa 1 min | Zeiger laufen, Glocke schlägt | Schlägt zehn Sekunden vor jedem Ansturm, die Zahl der Schläge nennt die Seite |
+| Lautsprecher | Drei Stück reparieren, etwa 1,5 min | Fahnen und Lampen zittern im Takt | Der Militärsong setzt mit Patience ein. Solange er läuft, laden alle schneller nach |
+
+- Im Kern sind alle drei Pflicht. Die Reihenfolge ändert nur, was man zuerst sieht.
+- Sobald H3 bis H6 stehen, sind es freiwillige Nebenquests. Wer sie auslässt, hat es in der Welle schwerer, schafft sie aber trotzdem.
 
 Danach in dieser Reihenfolge:
 
-1. Einstimmung vor der Landung und Brutmutter mit allen drei Phasen
+1. Brutmutter mit allen drei Phasen
 2. Straße, Sumpf und Lager, jeweils einzeln ergänzbar
 3. Nest als voller Dungeon mit KI-Begleitern, dann der Modus für 6 Spieler
 4. Berufe, in der Reihenfolge aus [Berufe](berufe.md#umfang-im-jam). Sie können vorgezogen werden, weil sie von 1 bis 3 nicht abhängen
@@ -199,6 +218,15 @@ Ränge und Zahl der Angriffsmuster bei Normal, Elite und Boss: [User]. Rest: [Th
 
 Minibosse führen je eine Mechanik ein, die später bei der Brutmutter wiederkommt. Wer dort ankommt, hat alles Wichtige schon einmal gesehen. [Thread]
 
+Namen und Aussehen aus der [Story](../story/hauptquests.md), eingeführte Mechanik: [Thread]
+
+| Gebiet | Miniboss | Führt ein |
+| --- | --- | --- |
+| Ruine | The Porter, Brecher mit eingewachsenem Tor | Ansturm ausweichen, dann von hinten treffen |
+| Straße | The Toll, Dickhäuter mit Kühlergrills in der Haut | Stampfen mit wanderndem Ring |
+| Sumpf | The Quiet, riesige Fangpflanze | Sog und Säurekreise |
+| Lager | The Shepherd, alter Hirte | Ziele zerstören, bevor sie wieder aufstehen |
+
 ### Gebiete und Familien
 
 Zuordnung und Arbeitsnamen: [Thread].
@@ -219,7 +247,7 @@ Zuordnung und Arbeitsnamen: [Thread].
 
 100 Gegner sind das Ziel. Das Schießen hat trotzdem Vorrang, deshalb geht es in Stufen. Nach jeder Stufe ist das Spiel vollständig spielbar. [Thread]
 
-1. Läufer, Spucker, Hirte, Schütze und der Boss. Erst wenn diese Kämpfe richtig Spaß machen, geht es weiter.
+1. Läufer, Spucker, Hirte, Schütze, The Porter und der Boss. The Porter bringt den Körper des Brechers schon mit. Erst wenn diese Kämpfe richtig Spaß machen, geht es weiter.
 2. Springer und Brecher, dann für jedes weitere Gebiet die ersten beiden Grundkörper.
 3. Die restlichen Grundkörper, bis alle 20 da sind.
 4. Die Formen: zuerst Jung und Alt, dann Besonders und Elite.
@@ -443,11 +471,11 @@ Vorläufige Vorgabe der Technik: Bodenangriffe bestehen aus Kreis, Kegel, Linie 
 
 - Wer allein hineingeht, bekommt fünf KI-Begleiter. [User]
 - Gemeint sind vom Spiel gesteuerte Figuren mit festen Regeln, kein KI-Dienst im Internet. Es entstehen keine laufenden Kosten. [Thread]
-- Rollen: einer mit Schild, ein Sanitäter, drei Schützen. [Thread]
+- Es ist der eigene Trupp: Dunmore mit Schild, Wick als Sanitäter, dazu Garrity, Tully und der neue Calder als Schützen. [Story, vom User freigegeben]
 - Sie weichen sichtbar und rechtzeitig aus. Wer neu ist, kann sich an ihnen orientieren. [Thread]
 - Der Spieler bleibt der Held: Begleiter machen zusammen deutlich weniger Schaden als er, lösen Mechaniken nicht für ihn und stehen nie im Weg oder in der Schusslinie. [Thread]
-- Es sind die Soldaten, die man vorher aus dem Sumpf gerettet hat. [Vorschlag]
-- Fällt einer, steht beim nächsten Versuch ein neuer Rekrut da und begrüßt den Spieler mit demselben Satz. Niemand erwähnt den alten. [Vorschlag]
+- Fällt ein Begleiter, geht er nur zu Boden und steht im Kampf wieder auf. [Story]
+- Spielt eine echte Gruppe, ist der Trupp nicht dabei und meldet sich über Funk. [Story]
 
 ### Raid
 
@@ -456,7 +484,12 @@ Vorläufige Vorgabe der Technik: Bodenangriffe bestehen aus Kreis, Kegel, Linie 
 
 ## 12. Story und Quests
 
-Eigene Datei: [Story und Quests](story-und-quests.md). Fünf Gruppen geben Aufgaben: der Trupp, der Cult, die Alte Besatzung, die Straße und der Abbau. Neun Hauptquests und zehn Nebenquests, rauer Militärton, eine Entscheidung mit Folgen. Ton und mehrere Auftraggeber: [User]. Gerüst: [Vorschlag].
+Es gilt die ausgearbeitete und vom User freigegebene Fassung in `_bmad-output/story/`: [Geschichte](../story/geschichte.md), [Figuren](../story/figuren.md), [Hauptquests](../story/hauptquests.md), [Nebenquests](../story/nebenquests.md). Das frühere [Gerüst](story-und-quests.md) bleibt nur für die Nebenquests N6 bis N10 wichtig.
+
+- 50 Nebenquests, sechs wiederholbare Aufträge und kleine Ereignisse unterwegs stehen in den [Nebenquests](../story/nebenquests.md). Sie gehören nicht zum Kern.
+- Für den Wiederspielwert: Schießstand N17 und endlose Wellen N36, beide mit Bestenliste. Die Liste ist zuerst nur lokal und braucht weder Server noch Konto. Der Schießstand ist zugleich der Ort, an dem man neue Waffen ausprobiert. [Story, Ort zum Ausprobieren: Thread]
+- Der Spieler heißt für alle **Spare** und spricht nicht. Seinen eigenen Namen sehen nur andere Spieler.
+- Die alte Technik im Outpost benutzen alle, und keiner gibt es zu.
 
 ## 13. Klassen
 
@@ -472,14 +505,15 @@ Zuordnung: [Vorschlag]. Namen außer Light und Heavy Assault sind Arbeitsnamen.
 
 | Klasse | Haupthand | Nebenhand | Aufgabe | Stand im Jam |
 | --- | --- | --- | --- | --- |
-| Light Assault | Sturmgewehr oder kurze Waffe | Pistole | Beweglich, Hauptpfad | Zuerst, vollständig |
+| Light Assault | Sturmgewehr oder Schrotflinte | Pistole | Beweglich, Hauptpfad | Zuerst, vollständig |
 | Heavy Assault | Schweres Maschinengewehr | Pistole | Masse umlegen | Zuerst, vollständig |
-| Scharfschütze | Präzisions- oder Scharfschützengewehr | Pistole | Wichtige Ziele ausschalten | Danach |
-| Tank | Kurze Waffe | Schild | Gegner binden, andere schützen | Ansatzweise |
-| Sanitäter | Leichte oder mittlere Waffe | Heilgerät | Heilen und aufhelfen | Ansatzweise |
+| Schurke | Maschinenpistole | Pistole, am besten zum Betäuben | Viel Bewegung, Schaden von hinten [User] | Danach |
+| Scharfschütze | Scharfschützengewehr | Pistole | Wichtige Ziele ausschalten | Danach |
+| Tank | Schrotflinte | Schild | Gegner binden, andere schützen | Ansatzweise |
+| Sanitäter | Sturmgewehr oder Maschinenpistole | Heilgerät | Heilen und aufhelfen | Ansatzweise |
 
 - Da man zwei Waffensätze trägt, hat man immer zwei Klassen dabei. [Thread]
-- Nahkampf und Ausweichen in Richtung Schurke bleiben als weitere Klasse im Plan. Im Jam steckt das ansatzweise in der kurzen Waffe. [Thread]
+- Die Nebenhand entscheidet mit: Schild macht zum Tank, Heilgerät zum Sanitäter, egal welche dieser Waffen man trägt. [Thread]
 
 ### Unterklasse durch Rüstung
 
@@ -491,7 +525,7 @@ Zuordnung: [Vorschlag]. Namen außer Light und Heavy Assault sind Arbeitsnamen.
 | Mittel | Ausgewogen |
 | Schwer | Langsamer, hält viel aus |
 
-Fünf Klassen mal drei Rüstungen ergeben 15 Unterklassen, ohne dass jede einzeln gebaut werden muss.
+Sechs Klassen mal drei Rüstungen ergeben 18 Unterklassen, ohne dass jede einzeln gebaut werden muss.
 
 ### Fähigkeiten
 
@@ -570,9 +604,9 @@ Zum Vergleich: In Path of Exile 2 teilen sich alle Klassen einen Baum, ihre Star
 | Mitte | Übergänge zu den Nachbarklassen, Mischungen |
 | Herz | Wenige, sehr starke Knoten. Man kann nur einen davon wählen |
 
-- Reihenfolge im Kreis: Light Assault, Heavy Assault, Tank, Sanitäter, Scharfschütze, Schurke (später). Jede Klasse hat so passende Nachbarn. [Thread]
+- Reihenfolge im Kreis: Light Assault, Heavy Assault, Tank, Sanitäter, Scharfschütze, Schurke. Jede Klasse hat so passende Nachbarn. [Thread]
 - Nach innen wird der Platz enger, dadurch könnten am Ende alle gleich aussehen. Dagegen helfen die Wahl im Herz und Wege entlang des Außenrings. [Thread]
-- Aussehen: eine gewaltige Maschine von oben, deren Teile beim Freischalten anlaufen. Passt zum Cult of the First Engine. Ob das Herz die Erste Maschine ist, klärt die Story. [Vorschlag]
+- Aussehen: eine gewaltige Maschine von oben, deren Teile beim Freischalten anlaufen. Passt zum Cult of the First Engine. In der Mitte ist nur Licht zu sehen, denn die Erste Maschine hat seit Tausenden von Jahren niemand gesehen. [Vorschlag]
 
 ### Punkte
 
@@ -605,4 +639,4 @@ Eigene Datei: [Interface](interface.md). Typisches MMORPG-Interface mit dem, was
 
 ## 17. Weitere Themen
 
-Noch nicht besprochen: Waffenliste im Detail, Räume des Nests, Planetenkarte. Die Minibosse beschreibt der Story-Thread.
+Noch nicht besprochen: Räume des Nests, Planetenkarte. Die Minibosse beschreibt der Story-Thread.

@@ -26,9 +26,9 @@ Der Trupp steht in der Kapsel. Gesang, Weihrauch, drei neue Waffen in der Halter
 | H1-03 | Ovid | What is mercy? | |
 | H1-04 | Trupp | Maintenance! | |
 | H1-05 | Ovid | Three new rifles. No soul in any of them. You'll get along. | Spieler tritt an die Halterung |
-| H1-06 | Ovid | This one wants you to hold still. | Blick auf das Präzisionsgewehr |
+| H1-06 | Ovid | This one wants you to hold still. | Blick auf das Scharfschützengewehr |
 | H1-07 | Ovid | This one likes to walk. | Blick auf das Sturmgewehr |
-| H1-08 | Ovid | This one has no manners. Stand close. | Blick auf die kurze Waffe |
+| H1-08 | Ovid | This one has no manners. Stand close. | Blick auf die Maschinenpistole |
 | H1-09 | Calder | Calder. Name came with the rifle. | Waffe genommen |
 | H1-10 | Garrity | Planet's called Clemency. It's ours. It's been ours for centuries. Somebody forgot. | Der Planet kommt ins Bild |
 | H1-11 | Tully | How many are we relieving, Foreman? | |

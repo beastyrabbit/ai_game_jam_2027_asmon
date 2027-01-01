@@ -1,5 +1,7 @@
 # Story und Quests: Gerüst
 
+> **Überholt:** Es gilt die ausgearbeitete Fassung in [_bmad-output/story/](../story/geschichte.md). Dieses Gerüst bleibt als Ausgangspunkt stehen und gilt nur noch für die Nebenquests N6 bis N10.
+
 Stand 2027-01-01. Gerüst für den Jam-Beitrag. Der User hat es gesehen und als Ausgangspunkt für einen Story-Thread an Main gegeben. Mit [Vorschlag] markierte Einzelheiten hat er nicht einzeln bestätigt. Ausgearbeitete Texte und Dialoge entstehen im Story-Thread. Kennzeichnung wie im [Game-Design](game-design.md).
 
 ## Vorgaben des Users

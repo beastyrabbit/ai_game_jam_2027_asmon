@@ -30,7 +30,7 @@ Quellen, nur als Suchauszug gelesen: [Engineering-Rezepte in WoW Classic](https:
 | Woher | Was | Wofür |
 | --- | --- | --- |
 | Bergbau | Eisenerz, Kupfererz, selten Klarerz. Am Ofen im Outpost werden daraus Eisen, Kupfer und Klarstahl | Gehäuse, Draht, hochwertige Teile |
-| Gegner und Schredder | Zahnräder, Federn, Fett, Panzerplatten, Säuredrüsen | Mechanik, Rüstung, Ladungen |
+| Gegner und Schredder | Zahnräder, Federn, Fett, Stoff, Panzerplatten, Säuredrüsen | Mechanik, Rüstung, Ladungen |
 | Analyse | Harz, Leuchtpilz, Heilmoos | Kleber, Licht, Medizin |
 | Ausgrabung | Alte Spulen, altes Glas | Die besten Rezepte |
 | Engineering | Bessere Spitzhacke, bessere Sonde, besserer Spaten | Zurück zu Bergbau und Analyse |
@@ -59,9 +59,9 @@ Quellen, nur als Suchauszug gelesen: [Engineering-Rezepte in WoW Classic](https:
 
 - Gebaut wird an der Werkbank im Outpost.
 - Stufe 1 bis 100. Ein Rezept bringt sicher Fortschritt, solange es schwer ist, später nur noch manchmal, dann gar nicht mehr. Die Farbe zeigt es an.
-- Neue Rezepte kommen beim Mechaniker, aus Quests und aus Beute.
+- Neue Rezepte kommen bei Bodkin, dem Mechaniker, aus Quests und aus Beute.
 - Geräte belegen einen eigenen Platz und brauchen nach Gebrauch eine Pause. Jeder kann sie benutzen, aktive Engineers haben kürzere Pausen.
-- Gebaute Dinge haben noch keine Seele. Der Priester segnet sie an der Werkbank, das gehört zur Herstellung und kostet keinen Weg.
+- Gebaute Dinge haben noch keine Seele. Den ersten Helm bringt man in N46 zu Tender Ovid. Danach segnet sein Helfer Mott alles direkt an der Werkbank, das kostet keinen Weg.
 
 ### 30 Rezepte
 
@@ -74,8 +74,8 @@ Quellen, nur als Suchauszug gelesen: [Engineering-Rezepte in WoW Classic](https:
 | 3 ★ | Splittergranate | 1 | Eisen, Federn | Kleine Explosion |
 | 4 ★ | Munitionspaket | 5 | Eisen, Kupfer | Füllt die Munition auf |
 | 5 ★ | Verband | 5 | Heilmoos, Harz | Heilt über kurze Zeit |
-| 6 ★ | Rekrutenpuppe | 10 | Blechgehäuse, Federn, Spule | Zieht Gegner auf sich. Ruft Gebete, bis sie zerbricht |
-| 7 ★ | Schweißerhelm | 15 | Eisen, altes Glas | Rüstungsteil, schützt vor Feuer |
+| 6 ★ | Rekrutenpuppe | 1 | Zahnräder, Stoff, Kupferspule | Zieht Gegner auf sich. Ruft Gebete, bis sie zerbricht |
+| 7 ★ | Schweißerhelm | 5 | Eisen, Stoff | Rüstungsteil, schützt vor Feuer |
 | 8 ★ | Kleines Geschütz | 20 | 2 Blechgehäuse, Zahnräder, Spule | Schießt 30 Sekunden auf Gegner |
 | 9 ★ | Bessere Spitzhacke | 20 | Eisen, Harz | Mehr Erz |
 | 10 ★ | Laterne | 10 | Leuchtpilz, altes Glas | Licht am Gürtel |
@@ -99,6 +99,22 @@ Quellen, nur als Suchauszug gelesen: [Engineering-Rezepte in WoW Classic](https:
 | 28 | Wandernder Schrein | 70 | Klarstahl, Leuchtpilz, Zahnradsatz | Stärkt alle in der Nähe. Läuft auf kleinen Beinen |
 | 29 | Schweres Geschütz | 80 | Klarstahl, alte Spule, Zahnradsatz | Starkes Geschütz mit langer Pause |
 | 30 | Orisune-Linse | 90 | Klarstahl, altes Glas, alte Spule | Bestes Zusatzteil. Der Priester segnet es, ohne hinzusehen |
+
+## Quests zu den Berufen
+
+Aus den [Nebenquests](../story/nebenquests.md), abgeglichen am 2027-01-01. Angepasst wurden nur die Rezepte hier, die Quests bleiben unverändert.
+
+| Quest | Führt ein | Abgleich |
+| --- | --- | --- |
+| N41 First Ore | Bergbau und Ofen | Passt |
+| N42 Too Good a Hole | Klarerz | Passt. Klarerz gibt es zuerst nur dort |
+| N43 Flora of Clemency | Analyse, Sonde, Verzeichnis | Passt. Die blutstillende Pflanze ist das Heilmoos |
+| N44 Origin Immaterial | Ausgrabung | Passt. "Immaterial" ist der Eintrag "Herkunft: unerheblich" |
+| N45 The Decoy | Engineering, Rekrutenpuppe | Rezept angepasst: ab Stufe 1, mit Zahnrädern, Stoff und Draht (Kupferspule) |
+| N46 Blessed Helmet | Ausrüstung bauen, Segen | Rezept angepasst: ab Stufe 5, ohne altes Glas. Segen angepasst |
+| N49 Shredder Day | Schredder und Material | Passt. Nur graue Gegenstände zählen |
+
+Empfohlene Reihenfolge: N49, N41, N45, N46, später N43, N44 und N42.
 
 ## Umfang im Jam
 

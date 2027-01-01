@@ -82,7 +82,7 @@ Zusätzlich im Spiel selbst: Namen über Figuren, Zeichen über Auftraggebern, M
 | Tod | Was einen getötet hat, neu einsteigen | Ja |
 | Ende | Abschluss, Ausblick, Mitwirkende | Ja |
 
-**Einstellungen:** Auflösung, Vollbild, Bildrate, V-Sync, Unschärfe, Kamerawackeln, Sichtfeld, Qualität, Lautstärken getrennt, Maus, alle Tasten, Interfacegröße, Untertitel, Farben für Farbschwäche, weniger Blitze. Dazu ein Streammodus, der Namen und Chat anderer Spieler ausblendet.
+**Einstellungen:** Auflösung, Vollbild, Bildrate, V-Sync, Unschärfe, Kamerawackeln, Sichtfeld, Qualität, Lautstärken getrennt, Maus, alle Tasten, Interfacegröße, Untertitel, Farben für Farbschwäche, weniger Blitze, Effekte bei Treffern (voll oder reduziert). Dazu ein Streammodus, der Namen und Chat anderer Spieler ausblendet.
 
 ## Anpassen
 

@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 14:38 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 14:41 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -23,6 +23,8 @@ Stand 2027-01-01 14:38 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 - Slogan: **"Why wait for Heaven? Enlist today."** Die Kirche wirbt ernst gemeint wie auf einem Rekrutierungsplakat.
 - Bildsprache: gezeichneter Propagandaplakat-Stil mit kräftigen Farben für das ganze Spiel, heroisch mit unterschwelligem Unbehagen. Die Vietnamkrieg-Stimmung gilt nur für die Demo auf dem Dschungelplaneten. Keine einäugigen, albern wirkenden Helme.
 - Schießen: in Bewegung trifft man gut, Zielen macht mehr Schaden. Zwei Waffensätze, die Pistole hat unendlich Munition, die schwere Waffe gehört einem dauerhaft.
+- Waffen im Jam: Sturmgewehr, Maschinenpistole, Scharfschützengewehr, Schrotflinte, schweres Maschinengewehr und mehrere Pistolen. Die Maschinenpistole gehört zu einer Schurkenklasse.
+- Treffer: wuchtig, Kreaturen platzen auf, Flüssigkeit nie rot, bei Menschen nie Verletzungen. Mehr Blut erst nach dem Jam.
 - Seele ist die Seltenheitsstufe einer Waffe. Abschüsse lassen sie aufsteigen.
 - Höhepunkt: große Welle, dann das Nest mit der Brutmutter. Allein mit fünf KI-Begleitern oder zu sechst.
 - Offene, zusammenhängende Welt. Am Outpost gibt es Phasen, in der Gruppe gilt die des Gruppenleiters.
@@ -40,7 +42,7 @@ Stand 2027-01-01 14:38 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | --- | --- | --- |
 | Slogan | `slogan/` | **Fertig, vom User entschieden** |
 | Namensfindung | `name/` | **Fertig**, Kirche und Planet benannt. Der Spielname bleibt vorläufig |
-| Spieldetails | `spieldetails/` | Zweiter Teilstand gesichert: Klassen, Fähigkeiten, Skilltree, drei Berufe, Interface-Liste. Der Kern von rund 25 Minuten wird zuerst gebaut. Offen: Waffenliste, Räume des Nests, Planetenkarte |
+| Spieldetails | `spieldetails/` | Dritter Teilstand gesichert: Waffen mit Startwerten, Treffer, Kern von rund 32 Minuten mit Reparaturen. Als Nächstes die Räume der unteren Ebene und des Nests, danach die Planetenkarte |
 | Interface-Design | `interface/` | gestartet |
 | Story und Quests | `story/` | **Fertig**, vom User freigegeben: neun Hauptquests, neuer Pflichtteil H2b, 50 Nebenquests, 6 wiederholbare Aufträge, 8 Ereignisse. Gebaut werden zuerst nur die Hauptquests des Kerns und H2b |
 | Concept Art: Figuren und Gegner | `concept-art-figuren/` | gestartet |
@@ -60,7 +62,7 @@ Stand 2027-01-01 14:38 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 - Was passiert, wenn der Spielserver ausfällt? Das Spiel muss allein spielbar und für die Organisatoren prüfbar bleiben.
 - **Regeln am 2027-01-01 geändert**, siehe `docs/rule-changes-2027-01-01.md`: mindestens 15 Minuten Spielzeit, Trailer höchstens 60 Sekunden, spielbar ohne eigenes Konto und ohne Zusatzinstallation.
 - Endgültige Teilnahmebedingungen sind noch nicht veröffentlicht.
-- Wie offen Gewalt gezeigt werden darf, damit das Spiel streamtauglich bleibt.
+- Gewalt: Die Jam-Seite verbietet Blut nicht ausdrücklich, verlangt aber "suitable for livestreaming". Eine Altersgrenze auf YouTube würde dem Trailer schaden.
 - Schwere Waffe "Patience": Main übernimmt den Vorschlag, dass sie mit kleiner Seele startet und durch Abschüsse aufwacht. Der User kann das ändern.
 - Name: Der User hat am 2027-01-01 bei TMview nach "Down Comes Heaven" gesucht und nichts gefunden. Das ist keine Rechtsberatung. Vor der Anmeldung im Jam-Portal fehlt noch seine endgültige Bestätigung.
 - Slogan: keine Markenprüfung, nur kurze Websuche. "Why wait for Heaven" ist der Titel zweier Lieder.

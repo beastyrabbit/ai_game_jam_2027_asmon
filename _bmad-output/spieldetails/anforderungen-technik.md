@@ -38,9 +38,13 @@ Stand 2027-01-01. Was das Design von der Technik braucht. Engine, Mehrspieler un
 - Ein sehr großer Boss mit drei Phasen und zwölf Angriffsmustern, dazu vier Minibosse. Leben und Zahl der Eier hängen am Modus.
 - KI-Begleiter finden ihren Weg durch den ganzen Dungeon, erkennen Bodenangriffe und weichen aus.
 - Ausweichen und Bodenangriffe müssen auch bei Verzögerung im Netz fair wirken: Was auf dem eigenen Bildschirm ausgewichen ist, darf nicht treffen.
+- Kreaturen verlieren bei Treffern Platten und Gliedmaßen. Farbe und Menge der Flüssigkeit sind einstellbar, dazu gibt es eine reduzierte Fassung ohne Flüssigkeit und abgetrennte Teile.
 - Gefallene Gegner bleiben eine Zeit lang liegen und können wieder aufstehen, solange sie nicht zerlegt sind.
 - Kluge Gegner nutzen Deckung und wechseln die Stellung.
-- Große Angriffswelle mit eigenen Leuten an der Seite, danach ein Dungeon mit Boss.
+- Große Angriffswelle mit eigenen Leuten an der Seite, danach ein Dungeon mit Boss. Wer beim Alarm am selben Punkt der Geschichte steht, kommt gemeinsam in eine Phase.
+- Bestenlisten für Schießstand und endlose Wellen, zuerst nur lokal gespeichert, ohne Server und Konto.
+- Reparierbare Gegenstände mit zwei Zuständen, die in der Welle wirken: Geschütz, Uhr, Lautsprecher.
+- Sprechzeilen laufen während des Spielens, überspringbar, im Nest wahlweise von Begleitern oder über Funk.
 - Phasing am Outpost, voraussichtlich drei Phasen. Die Phase des Gruppenleiters gilt für die Gruppe. Kein Wechsel im Kampf. [Phasing und Gruppenleiter: User]
 - Innerhalb einer Phase sieht jeder Spieler seinen eigenen optischen Ausbaustand.
 - Belohnungen und Questfortschritt werden pro Spieler gerechnet, auch wenn mehrere denselben Gegner bekämpfen.
