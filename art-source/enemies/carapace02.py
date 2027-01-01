@@ -104,6 +104,50 @@ def engrave(parts):
     parts.extend(ribs)
 
 
+def throat(pieces, lod):
+    # The folds ride with the inflatable throat so that the lip and the web dilate together.
+    center = np.array([71.0, 0.0, 66.0])
+    radius = np.array([18.0, 19.0, 21.0])
+
+    def rib(key, pts, radii, mat, bone):
+        c = mk.tube(key, pts, radii, len(pts), 6, mat, close=(False, False))
+        pieces.append(mk.Piece(c, c.P, {bone: np.ones(c.P.shape[:2])}))
+
+    def surface(t, a):
+        return center + radius * np.array(
+            [np.sin(t) * np.cos(a), np.sin(t) * np.sin(a), np.cos(t)]
+        )
+
+    for i, angle in enumerate(np.linspace(-np.pi, np.pi, 13)[:-1]):
+        t = np.linspace(0.27, 2.93 if i % 2 else 2.53, 14)
+        a = (
+            angle
+            + 0.112 * np.sin(2.46 * t + 0.94 * i)
+            + 0.071 * np.cos(6.43 * t + 2.17 * i)
+        )
+        line = [surface(u, v) for u, v in zip(t, a)]
+        width = np.interp(
+            t, [0.27, 0.85, 1.51, 2.18, 2.93], [1.6, 1.3, 0.75, 0.49, 0.18]
+        )
+        rib("throatRib", line, width, mk.FLESH, "organ")
+        if not lod and i % 3 != 0:
+            branch = [
+                surface(t[5] + q * 0.72, a[5] + q * 0.32 + 0.024 * np.sin(q * 7))
+                for q in np.linspace(0, 1, 6)
+            ]
+            rib("vein", branch, np.linspace(0.56, 0.13, len(branch)), mk.CORE, "organ")
+    if lod == 0:
+        for i, p in enumerate([p for p in pieces if p.chart.name == "bell"]):
+            for j in range(0, p.P.shape[1] - 1, 4):
+                rib(
+                    "flute",
+                    p.P[:, j],
+                    [0.32, 0.68, 0.96, 0.78, 0.62, 0.51, 0.42, 0.29],
+                    mk.HORN,
+                    "head",
+                )
+
+
 def object_for(kind, lod, name, materials, probe=False):
     a = variants.build(kind, 1 if lod == 0 else 0.55)
     size = variants.SIZES[kind]
@@ -139,6 +183,40 @@ def object_for(kind, lod, name, materials, probe=False):
                         * 8
                     )
                 x -= np.clip((x - 3) / 36, 0, 1) * 26
+            else:
+                x[:] = x * 0.72 - 31
+                y[:] = np.sign(y) * (
+                    0.49 * abs(y) + 6 + np.clip((-x - 20) * 0.074, 0, 6)
+                )
+                outer = np.clip((abs(y) - 17) / 12, 0, 1)
+                z[:] = (
+                    0.69 * z
+                    + 39
+                    + np.clip((-x - 30) * 0.24, 0, 11)
+                    - np.clip((x + 44) * 0.43, 0, 20)
+                    + outer * (11 + np.clip((-x - 33) * 0.15, 0, 7))
+                )
+                z += 5.1 * np.clip((abs(y) - 17) / 7, 0, 1)
+                z += 3.8 * np.exp(-(((x + 15) / 21) ** 2))
+                x -= (
+                    9 * np.clip((18 - abs(y)) / 13, 0, 1) * np.clip((x + 44) / 16, 0, 1)
+                )
+                y -= np.sign(y) * 2.65 * np.clip((24 - abs(y)) / 13, 0, 1)
+        if p.chart.name == "sac_thorax":
+            p.P[:, :, 0] -= 22
+            p.P[:, :, 2] += np.clip((p.P[:, :, 2] - 60) * 0.34, 0, 10)
+            p.P[:, :, 1] *= 0.83
+        if p.chart.name in ("leaf", "leaf_in", "stem"):
+            a = np.clip((abs(p.P[:, :, 1]) - 9) / 30, 0, 1)
+            p.P[:, :, 0] += a * (21 + np.clip((abs(p.P[:, :, 1]) - 35) * 0.56, 0, 18))
+            p.P[:, :, 2] += a * 9
+            p.P[:, :, 1] *= 1 - 0.16 * a
+        if p.chart.name == "sac_hinge":
+            p.P[:, :, 0] -= 36
+            p.P[:, :, 2] += 11
+            p.P[:, :, 1] *= 0.84
+    if kind == "Spitter" and lod <= 1:
+        throat(pieces, lod)
     if lod == 0:
         engrave(pieces)
     seen = set()

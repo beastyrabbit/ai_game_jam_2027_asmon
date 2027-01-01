@@ -208,6 +208,14 @@ def finish(ob, pieces, far):
             shade *= 0.78 + 0.21 * np.sin(x * 0.67 + z * 0.74 + y * 0.22)
             if c.name.startswith("valve"):
                 tone[:] = [0.214, 0.113, 0.034]
+        if c.name == "throatRib":
+            tone[:] = [0.275, 0.114, 0.021]
+            shade *= 0.64 + np.clip((76 - z) / 19, 0, 1)
+        if c.name == "throat":
+            shade *= np.interp(z, [45, 58, 68, 82, 92], [0.46, 1.13, 1.16, 0.65, 0.29])
+            tone[:, :, 1] *= 0.83 + 0.27 * np.sin(0.39 * x + 0.28 * y - 0.11 * z)
+        if c.name == "flute":
+            shade *= 1.33
         if j == mk.MOSS:
             shade *= 0.39 + 1.26 * c.extra
         if j == mk.FAN:

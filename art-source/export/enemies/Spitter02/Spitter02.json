@@ -1,0 +1,117 @@
+{
+  "bones": 51,
+  "clips": {
+    "Idle": {
+      "frames": 144,
+      "loop": true,
+      "speed_cm_s": 0,
+      "note": ""
+    },
+    "Walk": {
+      "frames": 28,
+      "loop": true,
+      "speed_cm_s": 116,
+      "note": ""
+    },
+    "Run": {
+      "frames": 14,
+      "loop": true,
+      "speed_cm_s": 531,
+      "note": ""
+    },
+    "HitFront": {
+      "frames": 12,
+      "loop": false,
+      "speed_cm_s": 0,
+      "note": "Additive use possible"
+    },
+    "HitLeft": {
+      "frames": 12,
+      "loop": false,
+      "speed_cm_s": 0,
+      "note": "Shot comes from the left"
+    },
+    "HitRight": {
+      "frames": 12,
+      "loop": false,
+      "speed_cm_s": 0,
+      "note": "Shot comes from the right"
+    },
+    "Stagger": {
+      "frames": 30,
+      "loop": false,
+      "speed_cm_s": 0,
+      "note": "Plate lost or weak point burst, weak point stays open"
+    },
+    "Death": {
+      "frames": 45,
+      "loop": false,
+      "speed_cm_s": 0,
+      "note": "Last pose stays on the ground"
+    },
+    "Spit": {
+      "frames": 45,
+      "loop": false,
+      "speed_cm_s": 0,
+      "note": "Release at frame 26 from the flared lip"
+    },
+    "Blink": {
+      "frames": 9,
+      "loop": false,
+      "speed_cm_s": 0,
+      "note": "Local additive, frame 0 reference, lids only"
+    },
+    "Snap": {
+      "frames": 26,
+      "loop": false,
+      "speed_cm_s": 0,
+      "note": "Local additive, frame 0 reference, mandibles and jaw only"
+    }
+  },
+  "additive_local_frame_zero": {
+    "Blink": [
+      "lid_l",
+      "lid_r"
+    ],
+    "Snap": [
+      "tusk_l",
+      "tusk_r"
+    ]
+  },
+  "weak_spot_cm_rest": [
+    76.68,
+    0.0,
+    71.28
+  ],
+  "lip_cm_rest": [
+    114.91,
+    0.0,
+    131.54
+  ],
+  "bounds_cm": [
+    [
+      -148.4409942626953,
+      -141.01686096191406,
+      0.2970181107521057
+    ],
+    [
+      146.6125030517578,
+      141.01686096191406,
+      160.380859375
+    ]
+  ],
+  "lods": {
+    "LOD0": 24979,
+    "LOD1": 9699,
+    "LOD2": 4370,
+    "LOD3": 1365
+  },
+  "fps": 30,
+  "fbx_bytes": {
+    "AS_Spitter02.fbx": 1248428,
+    "SK_Spitter02.fbx": 1291356,
+    "SK_Spitter02_LOD1.fbx": 586652,
+    "SK_Spitter02_LOD2.fbx": 341756,
+    "SK_Spitter02_LOD3.fbx": 212732
+  }
+}

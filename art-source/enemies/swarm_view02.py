@@ -69,7 +69,7 @@ else:
     if "quick" in args:
         scene.cycles.samples = 4
     pose("Idle", 0)
-    picture(kind, (0, 0, 84), 382 if runner else 350, out / "base.png")
+    picture(kind, (0, 0, 84), 382 if runner else 386, out / "base.png")
     if runner:
         for key in ["Reed", "Flint"]:
             variation(key)
@@ -81,7 +81,7 @@ else:
     picture(
         kind,
         (0, 0, 84),
-        348 if runner else 369,
+        348 if runner else 385,
         out / "tell.png",
         (680, 346, 146) if runner else (590, 532, 220),
     )

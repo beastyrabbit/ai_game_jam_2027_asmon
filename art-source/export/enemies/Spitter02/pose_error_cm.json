@@ -1,0 +1,13 @@
+{
+  "Idle": 0.000126,
+  "Walk": 0.000107,
+  "Run": 9.3e-05,
+  "HitFront": 7.4e-05,
+  "HitLeft": 6.9e-05,
+  "HitRight": 7e-05,
+  "Stagger": 9.2e-05,
+  "Death": 0.00017,
+  "Spit": 8.6e-05,
+  "Blink": 6.5e-05,
+  "Snap": 4.8e-05
+}

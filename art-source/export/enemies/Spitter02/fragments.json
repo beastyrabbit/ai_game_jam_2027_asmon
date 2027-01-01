@@ -1,0 +1,82 @@
+{
+  "front_leg_l": {
+    "file": "SM_Spitter02_front_leg_l.fbx",
+    "triangles": 758,
+    "pivot_cm": [
+      37.8,
+      47.5,
+      47.5
+    ],
+    "bytes": 58540
+  },
+  "front_leg_r": {
+    "file": "SM_Spitter02_front_leg_r.fbx",
+    "triangles": 758,
+    "pivot_cm": [
+      37.8,
+      -47.5,
+      47.5
+    ],
+    "bytes": 59004
+  },
+  "mid_leg_l": {
+    "file": "SM_Spitter02_mid_leg_l.fbx",
+    "triangles": 706,
+    "pivot_cm": [
+      -10.8,
+      34.6,
+      49.7
+    ],
+    "bytes": 56268
+  },
+  "mid_leg_r": {
+    "file": "SM_Spitter02_mid_leg_r.fbx",
+    "triangles": 706,
+    "pivot_cm": [
+      -10.8,
+      -34.6,
+      49.7
+    ],
+    "bytes": 56636
+  },
+  "rear_leg_l": {
+    "file": "SM_Spitter02_rear_leg_l.fbx",
+    "triangles": 708,
+    "pivot_cm": [
+      -59.4,
+      29.2,
+      52.9
+    ],
+    "bytes": 56204
+  },
+  "rear_leg_r": {
+    "file": "SM_Spitter02_rear_leg_r.fbx",
+    "triangles": 710,
+    "pivot_cm": [
+      -59.4,
+      -29.2,
+      52.9
+    ],
+    "bytes": 56556
+  },
+  "vane_l": {
+    "file": "SM_Spitter02_vane_l.fbx",
+    "triangles": 802,
+    "pivot_cm": [
+      36.7,
+      21.6,
+      62.6
+    ],
+    "bytes": 57884
+  },
+  "vane_r": {
+    "file": "SM_Spitter02_vane_r.fbx",
+    "triangles": 802,
+    "pivot_cm": [
+      36.7,
+      -21.6,
+      62.6
+    ],
+    "bytes": 57804
+  }
+}

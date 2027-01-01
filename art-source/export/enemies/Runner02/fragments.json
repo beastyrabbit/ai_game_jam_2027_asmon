@@ -1,0 +1,82 @@
+{
+  "front_leg_l": {
+    "file": "SM_Runner02_front_leg_l.fbx",
+    "triangles": 877,
+    "pivot_cm": [
+      35.0,
+      44.0,
+      44.0
+    ],
+    "bytes": 63852
+  },
+  "front_leg_r": {
+    "file": "SM_Runner02_front_leg_r.fbx",
+    "triangles": 877,
+    "pivot_cm": [
+      35.0,
+      -44.0,
+      44.0
+    ],
+    "bytes": 64268
+  },
+  "mid_leg_l": {
+    "file": "SM_Runner02_mid_leg_l.fbx",
+    "triangles": 849,
+    "pivot_cm": [
+      -10.0,
+      32.0,
+      46.0
+    ],
+    "bytes": 62732
+  },
+  "mid_leg_r": {
+    "file": "SM_Runner02_mid_leg_r.fbx",
+    "triangles": 849,
+    "pivot_cm": [
+      -10.0,
+      -32.0,
+      46.0
+    ],
+    "bytes": 63180
+  },
+  "rear_leg_l": {
+    "file": "SM_Runner02_rear_leg_l.fbx",
+    "triangles": 865,
+    "pivot_cm": [
+      -55.0,
+      27.0,
+      49.0
+    ],
+    "bytes": 63292
+  },
+  "rear_leg_r": {
+    "file": "SM_Runner02_rear_leg_r.fbx",
+    "triangles": 865,
+    "pivot_cm": [
+      -55.0,
+      -27.0,
+      49.0
+    ],
+    "bytes": 63564
+  },
+  "vane_l": {
+    "file": "SM_Runner02_vane_l.fbx",
+    "triangles": 779,
+    "pivot_cm": [
+      34.0,
+      20.0,
+      58.0
+    ],
+    "bytes": 57788
+  },
+  "vane_r": {
+    "file": "SM_Runner02_vane_r.fbx",
+    "triangles": 779,
+    "pivot_cm": [
+      34.0,
+      -20.0,
+      58.0
+    ],
+    "bytes": 57532
+  }
+}

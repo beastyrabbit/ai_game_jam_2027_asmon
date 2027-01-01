@@ -2,6 +2,43 @@
 
 Die Modelle sind Vorschläge zur Sichtprüfung. Einbau, Trefferzonen, Effekte, Sichtbarkeit im Sumpf und Messung im gepackten Spiel liegen noch vor uns. Stand der Spieldaten auf `jam/gegner` war `8d018020`. Alle Maße hier sind Zentimeter vor Skalierung im Spiel. +X zeigt nach vorn, Z nach oben, der Ursprung liegt am Boden.
 
+## Übergabe der vier Gegner
+
+[Sichtvergleich auf 50 m](kernwald-50m.webp) · [Importordner](../../art-source/export/enemies/) · [Quellen](../../art-source/enemies/) · [Werkzeuge und Herkunft](ki-und-assets.md)
+
+Nur die vier Figurenordner mit Endung `02` und die zwei Bildordner `stock02` und `husk02` übernehmen. Frühere Fassungen sind zum Vergleich erhalten. Zusammen 34 FBX und 23 PNG mit 24.591.505 Byte vor dem Packen. Mit allen Begleitdaten im Export sind es 24.634.404 Byte. Die vier Blender-Quellen und die Bilder und Filme aus der Dokumentation gehören nicht ins Spiel.
+
+| Figur | FBX in Byte | Nah | Mittel | Fern | Sehr fern | Takes |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Hirte | 7.292.416 | 59.855 | 18.322 | 8.306 | | 9 |
+| Schütze | 6.268.288 | 44.391 | 15.590 | 7.112 | | 10 |
+| Läufer | 4.610.540 | 19.980 | 9.699 | 4.370 | 1.348 | 13 |
+| Spucker | 4.139.820 | 24.979 | 9.699 | 4.369 | 1.365 | 11 |
+
+Die Dreieckszahlen gelten pro Tier ohne lose Teile. Die Prüfdaten zählen 18.153 Messungen in Blender nach erneutem FBX-Import. Die jeweiligen Gruppen und Ausnahmen stehen bei der Figur. Es gibt keine Garantie für jede Zwischenstellung und verdeckte Verbindung. Die Waldvergleiche sind Montagen. Eine Prüfung der Unterscheidbarkeit von Verbündeten, der Bewegungsübergänge und der Leistung in Unreal steht aus. Die folgenden Befehle verwenden Blender 5.3.1 und für die Auswertung Python mit Pillow.
+
+```sh
+nice -n 16 python art-source/enemies/audit02.py
+```
+
+## Spucker 02 · A4
+
+[Probe](spucker-02-probe.webp) · [Ruhe und Angriff](spucker-02.webp) · [Kernwald](spucker-02-kernwald.webp) · [Blender](../../art-source/enemies/Spitter02.blend) · [Importdaten](../../art-source/export/enemies/Spitter02/Spitter02.json) · [Kontakte](../../art-source/export/enemies/Spitter02/checks.json) · [Bewegungsvergleich](../../art-source/export/enemies/Spitter02/pose_error_cm.json)
+
+Die trichterförmige Lippe ist von vorn hell umrandet. Der goldene Kehlsack schwillt an. Falten und Adern bewegen sich auf demselben Knochen mit. Die kurzen Rückenplatten lassen den Fühlern und den angewinkelten Hinterbeinen Platz. Die Mündung liegt im Bindestand bei (114,91 / 0 / 131,54) an `head`. Die Schwachstelle sitzt bei (76,68 / 0 / 71,28) an `organ`. Beim Einbau diese Punkte mit den jeweiligen Knochen mitführen. Den Schuss und die Flüssigkeit übernimmt das Spiel.
+
+- Ursprüngliche Größe rund 295,1 × 282,0 × 160,1 cm. 51 Knochen und elf unveränderte Takes. Spit öffnet den Trichter vor dem Schuss an Bild 26 von 45, nach rund 0,87 s. Die ersten 26 Bilder liefern die Ankündigung. Die bisherigen Zeiten im Spiel beibehalten. Walk und Run haben 116 und 531 cm/s vor Skalierung.
+- 3.060 Messungen in allen vier Detailstufen ohne Schnitte zwischen den gleichen Gruppen wie beim Läufer. Tiefster Punkt zwischen 2,34 mm und 2,19 cm über dem Boden, der größte Abstand beim Rennen. Die Abweichung der gemessenen Knochenpunkte der elf Bewegungen beträgt höchstens 0,0017 mm an den ganzen Bildern. Die Innenseite des Trichters, Augen, Kehlsack und die Verbindungen mit dem Rumpf sind keine getrennten Prüfgruppen.
+- 3.680.924 Byte für die vier Netze und eine Bewegungsdatei, dazu 458.896 Byte für acht lose Teile. Der Spucker teilt alle zehn Bilder mit dem Läufer. Für den Nachbau in den Käferbefehlen `Runner` durch `Spitter` und `Runner02` durch `Spitter02` ersetzen.
+
+### Bruchstücke beider Käfer
+
+Die sechs Beine und zwei Flügelplatten je Tier sind als statische Einzelnetze der mittleren Stufe mit den bisherigen Drehpunkten exportiert und noch einmal eingelesen. [Läufer](../../art-source/export/enemies/Runner02/fragments.json) und [Spucker](../../art-source/export/enemies/Spitter02/fragments.json) enthalten Namen, Drehpunkte und Maße in Byte und Dreiecken. Beim Läufer ist die Grundform Kalk exportiert. Bei den Varianten übernimmt das Spiel Größe und Materialfarbe. Die statischen Bruchstücke tragen keine Morphs. Für den Nachbau nach dem Käferexport jeweils den Figurenordner angeben.
+
+```sh
+nice -n 16 blender -b --factory-startup -t 5 --python-exit-code 1 -P art-source/enemies/pieces02.py -- /tmp/mire/Runner02
+```
+
 ## Läufer 02 · A1
 
 [Probe](laeufer-02-probe.webp) · [Drei Varianten und Angriffsankündigung](laeufer-02.webp) · [Sicht im Kernwald](laeufer-02-kernwald.webp) · [Blender](../../art-source/enemies/Runner02.blend) · [Importdaten](../../art-source/export/enemies/Runner02/Runner02.json) · [Kontakte](../../art-source/export/enemies/Runner02/checks.json) · [Bewegungsvergleich](../../art-source/export/enemies/Runner02/pose_error_cm.json)
@@ -14,9 +51,9 @@ Die beiden hohen Rückenplatten und der goldene Rücken bleiben die Erkennungsze
 | Schilf | Reed | 0,93 | 0,49 / 0,79 / 0,63 |
 | Feuerstein | Flint | 1,07 | 0,68 / 0,78 / 1,36 |
 
-- 19.980 / 9.699 / 4.370 / 1.348 Dreiecke. 4.114.332 Byte für fünf FBX und 810.710 Byte für die zehn gemeinsamen Bilder. In Ruhe 273,2 × 261,1 × 170,7 cm. 51 Knochen und die 13 Takes des Läufers mit unveränderten Namen, Laufzeiten und 30 Bildern pro Sekunde. Alle Bewegungen sind in einer AS-Datei. Idle, Walk, Run und ChargeRun sind Schleifen. ChargeWarn kündigt 24 Bilder lang an. AttackLunge trifft bei Bild 12 bis 13. Blink und Snap sind lokale additive Bewegungen mit Bild 0 als Referenz. Die Dateinamen und Importpfade der ersten Fassung gelten nur für diese.
+- 19.980 / 9.699 / 4.370 / 1.348 Dreiecke. 4.114.332 Byte für fünf FBX und 810.710 Byte für die zehn gemeinsamen Bilder. In Ruhe 273,2 × 261,1 × 170,7 cm. 51 Knochen und die 13 Takes des Läufers mit unveränderten Namen, Laufzeiten und 30 Bildern pro Sekunde. Alle Bewegungen sind in einer AS-Datei. Idle, Walk, Run und ChargeRun sind Schleifen. ChargeWarn kündigt 24 Bilder lang an. AttackLunge trifft bei Bild 12 bis 13. Blink und Snap sind lokale additive Bewegungen mit Bild 0 als Referenz. Die neuen FBX haben eigene Dateinamen.
 - Die Bindematrizen und Eltern stimmen in den vier neu eingelesenen Netzen mit dem alten FBX überein. Für die ursprünglichen Anfangs- und Endpunkte jedes Knochens weicht der neue AS-Import in keinem ganzen Bild um mehr als 0,002 mm von der alten Blender-Bewegung ab.
-- Die Prüfung erfasst alle halben Bilder für alle drei Formen auf allen vier Stufen. Die sechs Beine, Kopfgruppe und zwei Rückenplatten werden paarweise geprüft. Bei den Morphs werden nur Paare mit geänderten Platten erneut geprüft. Bei 9.612 Messungen gab es keine Schnitte zwischen den geprüften Paaren. Der Abstand zum Boden reicht von 0,7 mm bis 3,30 cm in der kurzen Flugphase bei ChargeRun. Die Prüfung umfasst keine innenliegenden Gelenke, Organe und Anschlüsse an den Rumpf, keine Teile innerhalb derselben Gruppe und keine Übergänge zwischen Clips. Es gibt keine neuen losen Bruchstücke. Spieltest und Messung im Schwarm stehen aus.
+- Die Prüfung erfasst alle halben Bilder für alle drei Formen auf allen vier Stufen. Die sechs Beine, Kopfgruppe und zwei Rückenplatten werden paarweise geprüft. Bei den Morphs werden nur Paare mit geänderten Platten erneut geprüft. Bei 9.612 Messungen gab es keine Schnitte zwischen den geprüften Paaren. Der Abstand zum Boden reicht von 0,7 mm bis 3,30 cm in der kurzen Flugphase bei ChargeRun. Die Prüfung umfasst keine innenliegenden Gelenke, Organe und Anschlüsse an den Rumpf, keine Teile innerhalb derselben Gruppe und keine Übergänge zwischen Clips. Die acht Bruchstücke ergänzen 496.208 Byte. Spieltest und Messung im Schwarm stehen aus.
 
 ### Gemeinsame Käferwerkstoffe und Nachbau
 
