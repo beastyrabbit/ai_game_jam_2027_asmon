@@ -58,4 +58,4 @@ def report(names):
 
 
 if __name__ == "__main__":
-    report(sys.argv[1:] or ["hochkultur", "cult", "brut", "lager", "raeumer", "quartier"])
+    report(sys.argv[1:] or ["hochkultur", "cult", "brut", "lager", "raeumer", "quartier", "landing"])

@@ -1,0 +1,209 @@
+{
+ "teile": {
+  "Schale": {
+   "dreiecke": [
+    180,
+    108,
+    108
+   ],
+   "kollision": 1,
+   "bytes": 33836
+  },
+  "Feder": {
+   "dreiecke": [
+    2932,
+    1492,
+    772
+   ],
+   "kollision": 1,
+   "bytes": 124492
+  },
+  "Werkzeugkasten": {
+   "dreiecke": [
+    1752,
+    888,
+    168
+   ],
+   "kollision": 1,
+   "bytes": 80092
+  },
+  "Oelkanne": {
+   "dreiecke": [
+    162,
+    114,
+    90
+   ],
+   "kollision": 1,
+   "bytes": 33356
+  },
+  "Kapsel": {
+   "dreiecke": [
+    37692,
+    16464,
+    7328
+   ],
+   "kollision": 18,
+   "bytes": 1256540
+  },
+  "Luke": {
+   "dreiecke": [
+    5920,
+    2344,
+    408
+   ],
+   "kollision": 1,
+   "bytes": 181148
+  },
+  "Halter": {
+   "dreiecke": [
+    1888,
+    784,
+    96
+   ],
+   "kollision": 1,
+   "bytes": 80188
+  },
+  "Rauchfass": {
+   "dreiecke": [
+    1192,
+    832,
+    652
+   ],
+   "kollision": 1,
+   "bytes": 92540
+  },
+  "Deck": {
+   "dreiecke": [
+    476,
+    60,
+    60
+   ],
+   "kollision": 1,
+   "bytes": 34604
+  },
+  "Flicken": {
+   "dreiecke": [
+    1504,
+    344,
+    72
+   ],
+   "kollision": 1,
+   "bytes": 63788
+  },
+  "Schutzwand": {
+   "dreiecke": [
+    3704,
+    248,
+    168
+   ],
+   "kollision": 1,
+   "bytes": 85916
+  },
+  "Unterstand": {
+   "dreiecke": [
+    1968,
+    996,
+    700
+   ],
+   "kollision": 5,
+   "bytes": 112604
+  },
+  "Mast": {
+   "dreiecke": [
+    3304,
+    1960,
+    840
+   ],
+   "kollision": 2,
+   "bytes": 137900
+  },
+  "Strasse": {
+   "dreiecke": [
+    468,
+    468,
+    108
+   ],
+   "kollision": 1,
+   "bytes": 44492
+  },
+  "Rinne": {
+   "dreiecke": [
+    420,
+    180,
+    180
+   ],
+   "kollision": 1,
+   "bytes": 37180
+  },
+  "Bodenlicht": {
+   "dreiecke": [
+    60,
+    60,
+    60
+   ],
+   "kollision": 1,
+   "bytes": 28796
+  },
+  "Blech": {
+   "dreiecke": [
+    12,
+    12,
+    12
+   ],
+   "kollision": 1,
+   "bytes": 23724
+  },
+  "Ufer": {
+   "dreiecke": [
+    12,
+    12,
+    12
+   ],
+   "kollision": 1,
+   "bytes": 23708
+  },
+  "Wasser": {
+   "dreiecke": [
+    12,
+    12,
+    12
+   ],
+   "kollision": 1,
+   "bytes": 23724
+  },
+  "Spitze": {
+   "dreiecke": [
+    132,
+    132,
+    132
+   ],
+   "kollision": 1,
+   "bytes": 35452
+  },
+  "Band": {
+   "dreiecke": [
+    12,
+    12,
+    12
+   ],
+   "kollision": 1,
+   "bytes": 23708
+  },
+  "Kante": {
+   "dreiecke": [
+    12,
+    12,
+    12
+   ],
+   "kollision": 1,
+   "bytes": 23708
+  }
+ },
+ "bytes": 2581496,
+ "instanzen": 22,
+ "hof_dreiecke": [
+  63814,
+  27534,
+  12002
+ ]
+}
