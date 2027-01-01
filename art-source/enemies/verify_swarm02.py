@@ -1,0 +1,140 @@
+"""Audit imported beetle LODs, animation lengths, bind transforms, support and inter-leg contacts."""
+
+from pathlib import Path
+import itertools, json, bpy, sys, numpy as np
+from collections import defaultdict
+from mathutils.bvhtree import BVHTree
+
+here = Path(__file__).resolve().parent
+sys.path[:0] = [str(here), str(here.parent / "lib")]
+from check_ground import import_fbx
+import blkit as bk, rigkit
+
+args = sys.argv[sys.argv.index("--") + 1 :]
+root = Path(args[0]).resolve()
+name = root.name
+kind = name[:-2]
+stride = float(args[1]) if len(args) > 1 else 0.5
+meta = json.loads((root / (name + ".json")).read_text())
+ref = here.parent / "export" / ("beetle_" + kind.lower())
+old = json.loads((ref / ("Beetle_" + kind + ".json")).read_text())
+assert meta["clips"] == old["clips"]
+
+
+def group(k):
+    first = k.split("_")[0]
+    if first in ("front", "mid", "rear"):
+        return first + k[-1]
+    if first in ("head", "jaw", "lid", "iris", "fan", "tusk"):
+        return "face"
+    if first == "vane":
+        return k
+    return "trunk"
+
+
+def test(mesh, rig, takes, check_wings):
+    keys = [group(g.name) for g in mesh.vertex_groups]
+    k = [keys[max(v.groups, key=lambda a: a.weight).group] for v in mesh.data.vertices]
+    faces = defaultdict(list)
+    mesh.data.calc_loop_triangles()
+    for f in mesh.data.loop_triangles:
+        names = {k[i] for i in f.vertices}
+        key = next(iter(names)) if len(names) == 1 else "trunk"
+        if key != "trunk":
+            faces[key].append(tuple(f.vertices))
+    parts = {}
+    for key, tri in faces.items():
+        ids, inv = np.unique(tri, return_inverse=True)
+        parts[key] = (ids, inv.reshape(-1, 3).tolist())
+    assert len(parts) == 9
+    scene = bpy.context.scene
+    pts = np.empty((len(k), 3), "f")
+    report = {}
+    for clip, spec in meta["clips"].items():
+        act = takes[clip]
+        rig.animation_data.action = None
+        for b in rig.pose.bones:
+            b.matrix_basis.identity()
+        rigkit.play(rig, act)
+        start, end = map(round, act.frame_range)
+        assert end - start == spec["frames"], (clip, start, end)
+        samples = np.arange(0, end - start + 1e-5, stride)
+        bottom = []
+        hits = defaultdict(list)
+        for t in samples:
+            scene.frame_set(int(t) + start, subframe=float(t % 1))
+            mesh.evaluated_get(
+                bpy.context.evaluated_depsgraph_get()
+            ).data.vertices.foreach_get("co", pts.ravel())
+            assert np.isfinite(pts).all()
+            bottom.append(float(pts[:, 2].min()))
+            if t == 0:
+                first = pts.copy()
+            if t == end - start and spec["loop"]:
+                assert np.max(abs(pts - first)) < 0.035, clip
+            boxes = {}
+            trees = {}
+            for key, (idx, _) in parts.items():
+                p = pts[idx]
+                boxes[key] = p.min(0), p.max(0)
+            for a, b in itertools.combinations(parts, 2):
+                if check_wings and not (a.startswith("vane") or b.startswith("vane")):
+                    continue
+                if (boxes[a][1] < boxes[b][0]).any() or (
+                    boxes[b][1] < boxes[a][0]
+                ).any():
+                    continue
+                for key in (a, b):
+                    if key not in trees:
+                        idx, polys = parts[key]
+                        trees[key] = BVHTree.FromPolygons(
+                            pts[idx].tolist(), polys, all_triangles=True
+                        )
+                contact = trees[a].overlap(trees[b])
+                if contact:
+                    hits[a + " " + b].append(float(t))
+        report[clip] = dict(
+            samples=len(bottom),
+            min_cm=round(min(bottom), 5),
+            max_cm=round(max(bottom), 5),
+            contacts={k: [min(v), max(v), len(v)] for k, v in hits.items()},
+        )
+        print(clip, report[clip], flush=True)
+    return report
+
+
+result = {}
+for lod, total in meta["lods"].items():
+    bk.reset()
+    path = root / ("SK_" + name + ("" if lod == "LOD0" else "_" + lod) + ".fbx")
+    rig, (mesh,) = import_fbx(path)
+    assert bk.tris(mesh) == total, (lod, bk.tris(mesh), total)
+    assert mesh.data.uv_layers.get("Stock") and mesh.data.color_attributes.get("Wear")
+    assert len(rig.data.bones) == meta["bones"]
+    if lod == "LOD0":
+        xyz = np.array([v.co[:] for v in mesh.data.vertices])
+        assert np.allclose([xyz.min(0), xyz.max(0)], meta["bounds_cm"], atol=0.002)
+    legacy, _ = import_fbx(ref / ("SK_Beetle_" + kind + ".fbx"))
+    motion, _ = import_fbx(root / ("AS_" + name + ".fbx"))
+    for ref_rig in [legacy, motion]:
+        assert set(rig.data.bones.keys()) == set(ref_rig.data.bones.keys())
+        for bone in rig.data.bones:
+            orig = ref_rig.data.bones[bone.name]
+            assert (orig.parent.name if orig.parent else None) == (
+                bone.parent.name if bone.parent else None
+            )
+            assert np.allclose(bone.matrix_local, orig.matrix_local, atol=0.002), (
+                bone.name
+            )
+    rig.animation_data_create()
+    takes = {a.name.split("|")[-1]: a for a in bpy.data.actions}
+    assert set(takes) == set(meta["clips"]), takes.keys()
+    result[lod] = {}
+    for variant in meta.get("variants", {"Base": {}}):
+        print(lod, variant, flush=True)
+        if kind == "Runner":
+            keys = mesh.data.shape_keys.key_blocks
+            for key in ["Reed", "Flint"]:
+                keys[key].value = float(key == variant)
+        result[lod][variant] = test(mesh, rig, takes, variant in ("Reed", "Flint"))
+(root / "checks.json").write_text(json.dumps(result, indent=2) + "\n")

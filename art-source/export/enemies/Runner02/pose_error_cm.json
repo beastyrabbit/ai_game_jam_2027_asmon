@@ -1,0 +1,15 @@
+{
+  "Idle": 0.00012,
+  "Walk": 9.7e-05,
+  "Run": 9.9e-05,
+  "ChargeRun": 0.000113,
+  "ChargeWarn": 9.3e-05,
+  "AttackLunge": 9e-05,
+  "HitFront": 8.6e-05,
+  "HitLeft": 9.2e-05,
+  "HitRight": 8.2e-05,
+  "Stagger": 8.6e-05,
+  "Death": 0.000152,
+  "Snap": 6e-05,
+  "Blink": 6.5e-05
+}

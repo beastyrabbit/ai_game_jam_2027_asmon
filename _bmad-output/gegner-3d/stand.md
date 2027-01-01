@@ -2,6 +2,44 @@
 
 Die Modelle sind Vorschläge zur Sichtprüfung. Einbau, Trefferzonen, Effekte, Sichtbarkeit im Sumpf und Messung im gepackten Spiel liegen noch vor uns. Stand der Spieldaten auf `jam/gegner` war `8d018020`. Alle Maße hier sind Zentimeter vor Skalierung im Spiel. +X zeigt nach vorn, Z nach oben, der Ursprung liegt am Boden.
 
+## Läufer 02 · A1
+
+[Probe](laeufer-02-probe.webp) · [Drei Varianten und Angriffsankündigung](laeufer-02.webp) · [Sicht im Kernwald](laeufer-02-kernwald.webp) · [Blender](../../art-source/enemies/Runner02.blend) · [Importdaten](../../art-source/export/enemies/Runner02/Runner02.json) · [Kontakte](../../art-source/export/enemies/Runner02/checks.json) · [Bewegungsvergleich](../../art-source/export/enemies/Runner02/pose_error_cm.json)
+
+Die beiden hohen Rückenplatten und der goldene Rücken bleiben die Erkennungszeichen. Die angehobene Unterkante lässt den Beinen mehr Platz als die Probe. Für die Gruppe reichen ein Netz je Stufe, zwei Morph Targets und eine Farbe für die äußeren Platten, die Hörner und die Plattenunterseite. Das Spiel wählt pro Tier eine Zeile aus. Die Größen sind Vorschläge für die Instanzen, die Grundmaße des Imports bleiben gleich.
+
+| Variante | Morph auf 1 | Größe | Multiplikator in linearem RGB |
+| --- | --- | --- | --- |
+| Kalk | keiner | 1 | 1 / 1 / 1 |
+| Schilf | Reed | 0,93 | 0,49 / 0,79 / 0,63 |
+| Feuerstein | Flint | 1,07 | 0,68 / 0,78 / 1,36 |
+
+- 19.980 / 9.699 / 4.370 / 1.348 Dreiecke. 4.114.332 Byte für fünf FBX und 810.710 Byte für die zehn gemeinsamen Bilder. In Ruhe 273,2 × 261,1 × 170,7 cm. 51 Knochen und die 13 Takes des Läufers mit unveränderten Namen, Laufzeiten und 30 Bildern pro Sekunde. Alle Bewegungen sind in einer AS-Datei. Idle, Walk, Run und ChargeRun sind Schleifen. ChargeWarn kündigt 24 Bilder lang an. AttackLunge trifft bei Bild 12 bis 13. Blink und Snap sind lokale additive Bewegungen mit Bild 0 als Referenz. Die Dateinamen und Importpfade der ersten Fassung gelten nur für diese.
+- Die Bindematrizen und Eltern stimmen in den vier neu eingelesenen Netzen mit dem alten FBX überein. Für die ursprünglichen Anfangs- und Endpunkte jedes Knochens weicht der neue AS-Import in keinem ganzen Bild um mehr als 0,002 mm von der alten Blender-Bewegung ab.
+- Die Prüfung erfasst alle halben Bilder für alle drei Formen auf allen vier Stufen. Die sechs Beine, Kopfgruppe und zwei Rückenplatten werden paarweise geprüft. Bei den Morphs werden nur Paare mit geänderten Platten erneut geprüft. Bei 9.612 Messungen gab es keine Schnitte zwischen den geprüften Paaren. Der Abstand zum Boden reicht von 0,7 mm bis 3,30 cm in der kurzen Flugphase bei ChargeRun. Die Prüfung umfasst keine innenliegenden Gelenke, Organe und Anschlüsse an den Rumpf, keine Teile innerhalb derselben Gruppe und keine Übergänge zwischen Clips. Es gibt keine neuen losen Bruchstücke. Spieltest und Messung im Schwarm stehen aus.
+
+### Gemeinsame Käferwerkstoffe und Nachbau
+
+Die eigenen Bilder in [husk02](../../art-source/export/enemies/husk02/) sind ohne sRGB zu laden. Für jedes Material `M_Husk_*` das Bild `T_Husk_*` verwenden. X und Y der Tangentennormale liegen in Rot und Grün. Für Unreal Grün invertieren, beide Werte auf −1 bis +1 abbilden, Z auf 1 setzen und normalisieren. Blau multipliziert die lineare Scheitelfarbe `Wear`, Alpha ist die Rauheit. Normalenstärke 1,48 als Blender-Richtwert. Die Tönung der Varianten betrifft Carapace, Ivory und Lining. Facet und Resin haben eine Glanzschicht, Resin leuchtet mit Faktor 1,18. Die Blenden und das innere Gewebe gehören zum Tier.
+
+Die Vergleichsbilder verwenden auf 25 m LOD1, ab 40 m LOD2 und erst über 80 m LOD3 als Startwert für den Test. Freie Sicht im Kernwald mit der gleichen Kamera wie beim Hirten. Die Silhouette ist hier zu sehen. Für den Vergleich mit Verbündeten fehlt die Spielszene.
+
+```sh
+nice -n 16 blender -b --factory-startup -t 5 --python-exit-code 1 -P art-source/enemies/carapace02.py -- Runner /tmp/mire/probeA1
+```
+
+```sh
+nice -n 16 blender -b --factory-startup -t 5 --python-exit-code 1 -P art-source/enemies/swarm02.py -- Runner /tmp/mire/Runner02
+```
+
+```sh
+nice -n 16 blender -b --factory-startup -t 5 --python-exit-code 1 -P art-source/enemies/verify_swarm02.py -- /tmp/mire/Runner02
+```
+
+```sh
+nice -n 16 blender -b --factory-startup -t 5 --python-exit-code 1 -P art-source/enemies/bind_check02.py -- /tmp/mire/Runner02
+```
+
 ## Schütze 02 · Bewegung
 
 [Ruhe, Zielen, Rückstoß und Nachladen](schuetze-02.webp) · [Film](schuetze-02-bewegung.mp4) · [Kernwald](schuetze-02-kernwald.webp) · [Blender](../../art-source/enemies/Shooter02.blend) · [Importdaten](../../art-source/export/enemies/Shooter02/Shooter02.json) · [Prüfung](../../art-source/export/enemies/Shooter02/checks.json)

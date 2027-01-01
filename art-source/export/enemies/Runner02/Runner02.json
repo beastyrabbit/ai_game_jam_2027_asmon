@@ -1,0 +1,146 @@
+{
+  "bones": 51,
+  "clips": {
+    "Idle": {
+      "frames": 144,
+      "loop": true,
+      "speed_cm_s": 0,
+      "note": ""
+    },
+    "Walk": {
+      "frames": 28,
+      "loop": true,
+      "speed_cm_s": 107,
+      "note": ""
+    },
+    "Run": {
+      "frames": 14,
+      "loop": true,
+      "speed_cm_s": 492,
+      "note": ""
+    },
+    "ChargeRun": {
+      "frames": 12,
+      "loop": true,
+      "speed_cm_s": 656,
+      "note": "Back plates lowered, straight line"
+    },
+    "ChargeWarn": {
+      "frames": 24,
+      "loop": false,
+      "speed_cm_s": 0,
+      "note": "Readable warning: plates flare, then lock down at frame 13"
+    },
+    "AttackLunge": {
+      "frames": 26,
+      "loop": false,
+      "speed_cm_s": 0,
+      "note": "Hit frame 12-13"
+    },
+    "HitFront": {
+      "frames": 12,
+      "loop": false,
+      "speed_cm_s": 0,
+      "note": "Additive use possible"
+    },
+    "HitLeft": {
+      "frames": 12,
+      "loop": false,
+      "speed_cm_s": 0,
+      "note": "Shot comes from the left"
+    },
+    "HitRight": {
+      "frames": 12,
+      "loop": false,
+      "speed_cm_s": 0,
+      "note": "Shot comes from the right"
+    },
+    "Stagger": {
+      "frames": 30,
+      "loop": false,
+      "speed_cm_s": 0,
+      "note": "Plate lost or weak point burst, weak point stays open"
+    },
+    "Death": {
+      "frames": 45,
+      "loop": false,
+      "speed_cm_s": 0,
+      "note": "Last pose stays on the ground"
+    },
+    "Snap": {
+      "frames": 26,
+      "loop": false,
+      "speed_cm_s": 0,
+      "note": "Local additive, frame 0 reference, mandibles and jaw only"
+    },
+    "Blink": {
+      "frames": 9,
+      "loop": false,
+      "speed_cm_s": 0,
+      "note": "Local additive, frame 0 reference, lids only"
+    }
+  },
+  "additive_local_frame_zero": {
+    "Blink": [
+      "lid_l",
+      "lid_r"
+    ],
+    "Snap": [
+      "tusk_l",
+      "tusk_r",
+      "jaw"
+    ]
+  },
+  "bounds_cm": [
+    [
+      -137.44537353515625,
+      -130.5711669921875,
+      0.27501678466796875
+    ],
+    [
+      135.7523193359375,
+      130.5711669921875,
+      170.93392944335938
+    ]
+  ],
+  "lods": {
+    "LOD0": 19980,
+    "LOD1": 9699,
+    "LOD2": 4370,
+    "LOD3": 1348
+  },
+  "fps": 30,
+  "variants": {
+    "Chalk": {
+      "scale": 1,
+      "dye": [
+        1,
+        1,
+        1
+      ]
+    },
+    "Reed": {
+      "scale": 0.93,
+      "dye": [
+        0.49,
+        0.79,
+        0.63
+      ]
+    },
+    "Flint": {
+      "scale": 1.07,
+      "dye": [
+        0.68,
+        0.78,
+        1.36
+      ]
+    }
+  },
+  "fbx_bytes": {
+    "AS_Runner02.fbx": 1308908,
+    "SK_Runner02.fbx": 1420092,
+    "SK_Runner02_LOD1.fbx": 733804,
+    "SK_Runner02_LOD2.fbx": 412460,
+    "SK_Runner02_LOD3.fbx": 239068
+  }
+}
