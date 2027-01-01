@@ -160,3 +160,7 @@ OpenAI Codex (GPT-6.3 Astra), Blender 5.3.1 und Python für die 28 Geländekache
 ### Untere Ebene, Nest und Dachweg
 
 OpenAI Codex (GPT-6.3 Astra), Python, NumPy, Pillow und Blender 5.3.1 für Wände, Boden, Beschläge, Aufzug, Dachweg, Lichtquellen und Bilder am Einsatzort. Eigene Küstendaten und das Verfahren aus der internen Karte für den Planeten. Wiederverwendet sind Hochkultur, Bastion, Landedeck, Brut und Versorgung. Keine neuen fremden Daten. 13 FBX mit 1.804.076 Bytes, 44.124 / 20.096 / 4.132 Dreiecke pro Satz. 585 Platzierungen mit 135 Lichtquellen einschließlich Schaltzuständen. Importtest mit jam/bau 37a26524 ohne Unreal.
+
+### Hof nach der Welle und Anflug
+
+OpenAI Codex (GPT-6.3 Astra), Python und Blender 5.3.1 für Sechsradfahrzeuge, Gewehrhalter, Ausgabe, Papierstapel, Absperrung und Planet. Eigene Küste aus passage und Materialtafel aus service wiederverwendet. Eigene Buchstaben aus mill.py in lettering.py für Aufkleber und Hobdays Gesuch. Keine neuen fremden Daten. Sechs FBX mit 2.500.888 Bytes, 89.600 / 33.876 / 6.440 Dreiecke pro Satz. 20 Platzierungen mit 9 Lichtquellen. Importtest mit jam/bau 37a26524 ohne Unreal.

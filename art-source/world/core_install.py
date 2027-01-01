@@ -94,4 +94,6 @@ def install(destination, kits):
 
 
 if __name__ == "__main__":
-    install(Path(sys.argv[1]), sys.argv[2:] or ["service", "altar", "passage"])
+    install(
+        Path(sys.argv[1]), sys.argv[2:] or ["service", "altar", "passage", "outlook"]
+    )

@@ -195,6 +195,45 @@ def check(kits):
             ]
             assert [l["cm"] for l in workshop] == [[-1800, -3320, 170]]
             assert workshop[0]["rangeCm"] >= 1000
+        if "outlook" in rules:
+            court = rules["outlook"]
+            flags = states.copy()
+            assert not flags["convoy"]
+            apply(flags, court["phases"]["fertig"])
+            assert flags["convoy"]
+            rifles = court["attachments"]["rifles"]
+            assert len({tuple(a["stockCm"]) for a in rifles}) == 9
+            assert (
+                len(
+                    [
+                        r
+                        for r in rows
+                        if r.get("switch") == "convoy"
+                        and r["mesh"] == "SM_Service_Siegel"
+                    ]
+                )
+                == 9
+            )
+            assert len([r for r in rows if r["mesh"] == "SM_Outlook_Sperre"]) == 3
+            lights = [l for l in d["lights"] if l.get("switch") == "convoy"]
+            assert len(lights) == 9 and all(l["intensityCd"] > 0 for l in lights)
+            trucks = [
+                i for i, r in enumerate(rows) if r["mesh"] == "SM_Outlook_Lastwagen"
+            ]
+            assert len(trucks) == 2
+            for i in trucks:
+                assert {tuple(l["cm"]) for l in lights if l["ownerIndex"] == i} == {
+                    tuple(world_cm(rows[i], (4.469, s * 0.971, 1.56))) for s in (-1, 1)
+                }
+            globe = court["approach"]
+            assert not any(r["mesh"] == globe["mesh"] for r in rows)
+            assert (
+                WORLD / "outlook" / globe["texture"]
+            ).resolve() == WORLD / "passage/Orisune_C.png"
+            assert (
+                read(WORLD / "outlook/material.json")["Ref_Orisune"]["base"]
+                == globe["texture"]
+            )
         for name in kits:
             metrics = read(
                 WORLD.parents[2]
@@ -208,4 +247,4 @@ def check(kits):
 
 
 if __name__ == "__main__":
-    check(sys.argv[1:] or ["service", "altar", "passage"])
+    check(sys.argv[1:] or ["service", "altar", "passage", "outlook"])

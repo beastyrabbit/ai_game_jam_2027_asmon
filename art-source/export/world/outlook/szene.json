@@ -1,0 +1,602 @@
+{
+ "instances": [
+  {
+   "mesh": "SM_Outlook_Lastwagen",
+   "cm": [
+    3500,
+    -5600,
+    0
+   ],
+   "zone": "aussen_hof",
+   "yaw": 31,
+   "pitch": 0,
+   "roll": 0,
+   "useUCX": true,
+   "switch": "convoy",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Outlook_Lastwagen",
+   "cm": [
+    4700,
+    -6700,
+    0
+   ],
+   "zone": "aussen_hof",
+   "yaw": 54,
+   "pitch": 0,
+   "roll": 0,
+   "useUCX": true,
+   "switch": "convoy",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Outlook_Halter",
+   "cm": [
+    1853.074,
+    -674.464,
+    0
+   ],
+   "zone": "raum4_innenhof",
+   "yaw": -200,
+   "pitch": 0,
+   "roll": 0,
+   "useUCX": true,
+   "switch": "convoy",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Service_Siegel",
+   "cm": [
+    1848.355,
+    -714.036,
+    31.5
+   ],
+   "zone": "raum4_innenhof",
+   "yaw": -200,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 2,
+   "switch": "convoy",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Service_Siegel",
+   "cm": [
+    1861.625,
+    -677.576,
+    31.5
+   ],
+   "zone": "raum4_innenhof",
+   "yaw": -200,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 2,
+   "switch": "convoy",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Service_Siegel",
+   "cm": [
+    1874.896,
+    -641.116,
+    31.5
+   ],
+   "zone": "raum4_innenhof",
+   "yaw": -200,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 2,
+   "switch": "convoy",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Outlook_Halter",
+   "cm": [
+    1787.239,
+    -833.403,
+    0
+   ],
+   "zone": "raum4_innenhof",
+   "yaw": -205,
+   "pitch": 0,
+   "roll": 0,
+   "useUCX": true,
+   "switch": "convoy",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Service_Siegel",
+   "cm": [
+    1779.089,
+    -872.414,
+    31.5
+   ],
+   "zone": "raum4_innenhof",
+   "yaw": -205,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 6,
+   "switch": "convoy",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Service_Siegel",
+   "cm": [
+    1795.486,
+    -837.249,
+    31.5
+   ],
+   "zone": "raum4_innenhof",
+   "yaw": -205,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 6,
+   "switch": "convoy",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Service_Siegel",
+   "cm": [
+    1811.884,
+    -802.084,
+    31.5
+   ],
+   "zone": "raum4_innenhof",
+   "yaw": -205,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 6,
+   "switch": "convoy",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Outlook_Halter",
+   "cm": [
+    1707.802,
+    -986.0,
+    0
+   ],
+   "zone": "raum4_innenhof",
+   "yaw": -210,
+   "pitch": 0,
+   "roll": 0,
+   "useUCX": true,
+   "switch": "convoy",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Service_Siegel",
+   "cm": [
+    1696.283,
+    -1024.152,
+    31.5
+   ],
+   "zone": "raum4_innenhof",
+   "yaw": -210,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 10,
+   "switch": "convoy",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Service_Siegel",
+   "cm": [
+    1715.683,
+    -990.55,
+    31.5
+   ],
+   "zone": "raum4_innenhof",
+   "yaw": -210,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 10,
+   "switch": "convoy",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Service_Siegel",
+   "cm": [
+    1735.083,
+    -956.948,
+    31.5
+   ],
+   "zone": "raum4_innenhof",
+   "yaw": -210,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 10,
+   "switch": "convoy",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Outlook_Gesuch",
+   "cm": [
+    -67.879,
+    -168.006,
+    115.1
+   ],
+   "zone": "raum4_innenhof",
+   "yaw": 159,
+   "pitch": 0,
+   "roll": 0,
+   "switch": "convoy",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Outlook_Ausgabe",
+   "cm": [
+    -1125.0,
+    -1037.6,
+    0
+   ],
+   "zone": "raum4_innenhof",
+   "yaw": -24,
+   "pitch": 0,
+   "roll": 0,
+   "switch": "convoy",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Outlook_Ausgabe",
+   "cm": [
+    -857.0,
+    -476.0,
+    0
+   ],
+   "zone": "raum4_innenhof",
+   "yaw": -35,
+   "pitch": 0,
+   "roll": 0,
+   "switch": "convoy",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Outlook_Sperre",
+   "cm": [
+    -15700,
+    -22500,
+    895.3
+   ],
+   "zone": "aussen_hof",
+   "yaw": 63,
+   "pitch": 0,
+   "roll": 0,
+   "useUCX": true,
+   "switch": "boundary_0",
+   "hidden": false
+  },
+  {
+   "mesh": "SM_Outlook_Sperre",
+   "cm": [
+    -3300,
+    34400,
+    -1386.2
+   ],
+   "zone": "aussen_hof",
+   "yaw": -66,
+   "pitch": 0,
+   "roll": 0,
+   "useUCX": true,
+   "switch": "boundary_1",
+   "hidden": false
+  },
+  {
+   "mesh": "SM_Outlook_Sperre",
+   "cm": [
+    14800,
+    2600,
+    755.3
+   ],
+   "zone": "aussen_hof",
+   "yaw": -162,
+   "pitch": 0,
+   "roll": 0,
+   "useUCX": true,
+   "switch": "boundary_2",
+   "hidden": false
+  }
+ ],
+ "lights": [
+  {
+   "ownerIndex": 0,
+   "cm": [
+    3833.058,
+    -5286.599,
+    156.0
+   ],
+   "source": "SM_Outlook_Lastwagen",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.45,
+    0.12
+   ],
+   "intensityCd": 465,
+   "diameterCm": 29,
+   "rangeCm": 1250,
+   "maxDrawCm": 7500,
+   "hidden": true,
+   "switch": "convoy"
+  },
+  {
+   "ownerIndex": 0,
+   "cm": [
+    3933.078,
+    -5453.06,
+    156.0
+   ],
+   "source": "SM_Outlook_Lastwagen",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.45,
+    0.12
+   ],
+   "intensityCd": 465,
+   "diameterCm": 29,
+   "rangeCm": 1250,
+   "maxDrawCm": 7500,
+   "hidden": true,
+   "switch": "convoy"
+  },
+  {
+   "ownerIndex": 1,
+   "cm": [
+    4884.126,
+    -6281.376,
+    156.0
+   ],
+   "source": "SM_Outlook_Lastwagen",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.45,
+    0.12
+   ],
+   "intensityCd": 465,
+   "diameterCm": 29,
+   "rangeCm": 1250,
+   "maxDrawCm": 7500,
+   "hidden": true,
+   "switch": "convoy"
+  },
+  {
+   "ownerIndex": 1,
+   "cm": [
+    5041.237,
+    -6395.524,
+    156.0
+   ],
+   "source": "SM_Outlook_Lastwagen",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.45,
+    0.12
+   ],
+   "intensityCd": 465,
+   "diameterCm": 29,
+   "rangeCm": 1250,
+   "maxDrawCm": 7500,
+   "hidden": true,
+   "switch": "convoy"
+  },
+  {
+   "ownerIndex": 2,
+   "cm": [
+    1840.2,
+    -669.778,
+    150.3
+   ],
+   "source": "SM_Outlook_Halter",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.45,
+    0.12
+   ],
+   "intensityCd": 91,
+   "diameterCm": 29,
+   "rangeCm": 304,
+   "maxDrawCm": 1824,
+   "hidden": true,
+   "switch": "convoy"
+  },
+  {
+   "ownerIndex": 6,
+   "cm": [
+    1774.823,
+    -827.613,
+    150.3
+   ],
+   "source": "SM_Outlook_Halter",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.45,
+    0.12
+   ],
+   "intensityCd": 91,
+   "diameterCm": 29,
+   "rangeCm": 304,
+   "maxDrawCm": 1824,
+   "hidden": true,
+   "switch": "convoy"
+  },
+  {
+   "ownerIndex": 10,
+   "cm": [
+    1695.937,
+    -979.15,
+    150.3
+   ],
+   "source": "SM_Outlook_Halter",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.45,
+    0.12
+   ],
+   "intensityCd": 91,
+   "diameterCm": 29,
+   "rangeCm": 304,
+   "maxDrawCm": 1824,
+   "hidden": true,
+   "switch": "convoy"
+  },
+  {
+   "ownerIndex": 15,
+   "cm": [
+    -1125.0,
+    -1037.6,
+    176.5
+   ],
+   "source": "SM_Outlook_Ausgabe",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.45,
+    0.12
+   ],
+   "intensityCd": 145,
+   "diameterCm": 47,
+   "rangeCm": 386,
+   "maxDrawCm": 2316,
+   "hidden": true,
+   "switch": "convoy"
+  },
+  {
+   "ownerIndex": 16,
+   "cm": [
+    -857.0,
+    -476.0,
+    176.5
+   ],
+   "source": "SM_Outlook_Ausgabe",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.45,
+    0.12
+   ],
+   "intensityCd": 145,
+   "diameterCm": 47,
+   "rangeCm": 386,
+   "maxDrawCm": 2316,
+   "hidden": true,
+   "switch": "convoy"
+  }
+ ],
+ "events": {},
+ "attachments": {
+  "rifles": [
+   {
+    "stockCm": [
+     1837.924,
+     -710.24,
+     16.2
+    ],
+    "yaw": -200,
+    "pitch": 94
+   },
+   {
+    "stockCm": [
+     1851.195,
+     -673.78,
+     16.2
+    ],
+    "yaw": -200,
+    "pitch": 94
+   },
+   {
+    "stockCm": [
+     1864.465,
+     -637.32,
+     16.2
+    ],
+    "yaw": -200,
+    "pitch": 94
+   },
+   {
+    "stockCm": [
+     1769.029,
+     -867.723,
+     16.2
+    ],
+    "yaw": -205,
+    "pitch": 94
+   },
+   {
+    "stockCm": [
+     1785.426,
+     -832.558,
+     16.2
+    ],
+    "yaw": -205,
+    "pitch": 94
+   },
+   {
+    "stockCm": [
+     1801.824,
+     -797.393,
+     16.2
+    ],
+    "yaw": -205,
+    "pitch": 94
+   },
+   {
+    "stockCm": [
+     1686.67,
+     -1018.602,
+     16.2
+    ],
+    "yaw": -210,
+    "pitch": 94
+   },
+   {
+    "stockCm": [
+     1706.07,
+     -985.0,
+     16.2
+    ],
+    "yaw": -210,
+    "pitch": 94
+   },
+   {
+    "stockCm": [
+     1725.47,
+     -951.398,
+     16.2
+    ],
+    "yaw": -210,
+    "pitch": 94
+   }
+  ]
+ },
+ "replace": [],
+ "lodDistanceCm": [
+  800,
+  2400
+ ],
+ "approach": {
+  "mesh": "SM_Outlook_Planet",
+  "radiusCm": 100,
+  "texture": "../passage/Orisune_C.png",
+  "axis": [
+   0,
+   0,
+   1
+  ],
+  "collision": false
+ },
+ "phases": {
+  "fertig": {
+   "hide": [],
+   "show": [
+    "convoy"
+   ]
+  }
+ }
+}

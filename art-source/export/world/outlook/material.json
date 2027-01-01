@@ -1,0 +1,56 @@
+{
+ "Ref_Mill": {
+  "base": "../service/Mill_C.png",
+  "control": "../service/H_Mill.png",
+  "colorLinear": [
+   1,
+   1,
+   1
+  ],
+  "repeatM": 4,
+  "bumpM": 0.0012,
+  "bumpStrength": 0.45
+ },
+ "Ref_Orisune": {
+  "base": "../passage/Orisune_C.png",
+  "colorLinear": [
+   1,
+   1,
+   1
+  ],
+  "roughness": 0.84,
+  "metallic": 0,
+  "emission": 0
+ },
+ "Ref_SmokeGlass": {
+  "colorLinear": [
+   0.028,
+   0.057,
+   0.063
+  ],
+  "metallic": 0.21,
+  "roughness": 0.29,
+  "emission": 0
+ },
+ "Ref_Sodium": {
+  "emission": 20,
+  "colorLinear": [
+   1,
+   0.4,
+   0.072
+  ],
+  "roughness": 0.2
+ },
+ "Ref_Stone": {
+  "base": "../beschlaege/Stone_C.png",
+  "normal": "../beschlaege/Stone_N.png",
+  "orm": "../beschlaege/Stone_ORM.png",
+  "colorLinear": [
+   1,
+   1,
+   1
+  ],
+  "metalFactor": 0,
+  "roughnessOffset": 0
+ }
+}

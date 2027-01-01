@@ -57,3 +57,15 @@ python art-source/world/reference/orisune.py
 ```sh
 art-source/world/reference/run.sh corekit passage
 ```
+
+## Fertiger Hof und Planet
+
+[Truckbucht](pruefbilder/hoch-park.webp) · [Ladefläche](pruefbilder/hoch-load.webp) · [Halter](pruefbilder/hoch-rack.webp) · [Essenausgabe](pruefbilder/hoch-mess.webp) · [Gesuch](pruefbilder/hoch-desk.webp) · [Anflug](pruefbilder/hoch-orbit.webp)
+
+- outlook bei kits ergänzen. Beim Wechsel zum fertigen Hof convoy einblenden. Die beiden Trucks stehen seitlich der Fahrspuren. Jeder hat drei Achsen, sechs Räder, eine Plane über gesonderten Spriegeln, einen Ladeboden und zwei getrennte Lichtquellen. Die neun Leuchten der Gruppe folgen convoy. Neun Gewehre passen an die Stockpunkte in attachments.rifles. Die Siegel und die drei Arbeitsleuchten gehören zum Gestell. Die Bilder zeigen die Plätze vor dem Auflegen der Waffen.
+- Die beiden zusätzlichen Ausgaben stehen bei der alten Feldküche. Als Garritys Arbeitsplatz ist der zentrale Kartentisch angenommen. Das Gesuch liegt am Nordwestrand neben der Karte. Die drei Sperren sind separat über boundary_0 bis boundary_2 an den Enden der Kernwege schaltbar. Kollision beim Freigeben entfernen.
+- Die Kugel mit einem Meter Radius ist nur im Abschnitt approach angegeben. Sie gehört an die Anflugkamera. Norden ist oben. Den Durchmesser passend zum Bildausschnitt skalieren. Für den Planeten und die Wand genau dieselbe Farbe Orisune_C.png verwenden. Der Anflug ist eine Standprobe mit eigenem Licht für die Kamera. Bewegung und Übergang zur Kapsel bleiben beim Spiel.
+
+```sh
+art-source/world/reference/run.sh corekit outlook
+```
