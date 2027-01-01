@@ -23,3 +23,5 @@ Acht [FBX](../../art-source/export/world/raeumer/) belegen 3.338.624 Bytes, 100 
 ## Westliche Bucht
 
 Die Bucht um (−62, 113) reicht von Ost −75 bis −49 und von Nord 100 bis 126. Der Marker „A1 Räumer“ bei (−55, 113) hat in Unreal yaw 180°, „A1 Hindernis“ bei (−64, 113) hat yaw 90°. Beide liegen auf +1,9608 m. A1 bleibt mindestens 12 m von der Straßenmitte entfernt. Den Räumer bis zum Kontakt heranfahren, dann Stamm und Schild gemeinsam um den Vorschlag aus `a1PushCm` verschieben, 3,50 m nach Westen. Der Stamm endet bei −67,50. Die Äste passen auch bei gemeinsamer Verschiebung östlich der Randsperre. Am Hang die Höhe entlang des Stamms und die Fahrzeugneigung an die Zufahrt anpassen. Die Prüfung umfasst die Grundrisse mit Krone, Teller und Ästen, der bewegte Kontakt bleibt ein Spieltest.
+
+Den Wurzelteller am Stamm mitbewegen. Die Grube bleibt an der Ausgangsstelle. Die vereinbarten lokalen Mittelpunkte liegen bei [−913, −12, 0] und [−1020, −12, 0] cm. Der äußerste Grubenrand bei −1292 cm bleibt nach Drehung auf Nord 125,92 m innerhalb der Bucht.

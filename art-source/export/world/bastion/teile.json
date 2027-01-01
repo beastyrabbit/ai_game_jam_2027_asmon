@@ -1,0 +1,112 @@
+[
+ {
+  "mesh": "SM_Bastion_Zeichen",
+  "cm": [
+   0,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Bastion_Bolzen",
+  "cm": [
+   800,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Bastion_Schrift",
+  "cm": [
+   1600,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Bastion_Turm",
+  "cm": [
+   2400,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Bastion_Leiter",
+  "cm": [
+   3200,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Bastion_Glocke",
+  "cm": [
+   4000,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Bastion_Kloeppel",
+  "cm": [
+   4800,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Bastion_Mauer",
+  "cm": [
+   5600,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Bastion_Fluegel",
+  "cm": [
+   6400,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Bastion_Tragwerk",
+  "cm": [
+   7200,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ }
+]

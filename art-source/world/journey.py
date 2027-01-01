@@ -259,9 +259,19 @@ def main(name, cmd, *args):
         return
     out, samples, plants, *only = args
     module.build(site)
+    if name != "landing":
+        LIB["Landing"] = importlib.import_module("landing").KIT
+    # Surrounding sets are loaded only for inspection and never exported twice.
+    scene_rows = list(site.rows)
+    if name == "bastion":
+        site.data["context"] = ["../landing/szene.json"]
+        scene_rows.extend(json.loads((ROOT / "landing/szene.json").read_text())["instances"])
+    site.rows = scene_rows
     site.load(Path(plants) if plants != "-" else None)
     module.check(site)
+    site.rows = site.data["instances"]
     site.write(Path(plants) if plants != "-" else None)
+    site.rows = scene_rows
     if int(samples):
         site.show(Path(out), int(samples), only)
 

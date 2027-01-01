@@ -1,0 +1,101 @@
+{
+ "teile": {
+  "Zeichen": {
+   "dreiecke": [
+    3184,
+    2092,
+    1484
+   ],
+   "kollision": 1,
+   "bytes": 173868
+  },
+  "Bolzen": {
+   "dreiecke": [
+    272,
+    272,
+    56
+   ],
+   "kollision": 1,
+   "bytes": 35020
+  },
+  "Schrift": {
+   "dreiecke": [
+    668,
+    572,
+    492
+   ],
+   "kollision": 1,
+   "bytes": 61116
+  },
+  "Turm": {
+   "dreiecke": [
+    1200,
+    1200,
+    336
+   ],
+   "kollision": 4,
+   "bytes": 73388
+  },
+  "Leiter": {
+   "dreiecke": [
+    980,
+    548,
+    420
+   ],
+   "kollision": 2,
+   "bytes": 60972
+  },
+  "Glocke": {
+   "dreiecke": [
+    2854,
+    1558,
+    910
+   ],
+   "kollision": 1,
+   "bytes": 132444
+  },
+  "Kloeppel": {
+   "dreiecke": [
+    188,
+    116,
+    80
+   ],
+   "kollision": 1,
+   "bytes": 31676
+  },
+  "Mauer": {
+   "dreiecke": [
+    1276,
+    156,
+    156
+   ],
+   "kollision": 1,
+   "bytes": 50876
+  },
+  "Fluegel": {
+   "dreiecke": [
+    2656,
+    832,
+    240
+   ],
+   "kollision": 1,
+   "bytes": 87196
+  },
+  "Tragwerk": {
+   "dreiecke": [
+    12,
+    12,
+    12
+   ],
+   "kollision": 1,
+   "bytes": 23580
+  }
+ },
+ "bytes": 730136,
+ "instanzen": 10,
+ "hof_dreiecke": [
+  13290,
+  7358,
+  4186
+ ]
+}
