@@ -8,13 +8,14 @@
 | 2027-01-01 | GPT-6.3 Astra, Claude Opus 5.6 und Gemini 4 Neon | Zwei Runden: unabhängige Recherche, danach Prüfung des Plans | nein |
 | 2027-01-01 | Gemini 4 Neon | Recherche zu Communitys, Videos und MMO-Baukästen | nein |
 | 2027-01-01 | Claude Code (Claude Opus 5.6) | Code der Testszene in `game/`, Platzhalter-Töne per eigenem Skript erzeugt (`game/tools/make_sounds.py`) | ja, Platzhalter |
-| 2027-01-01 | Google Antigravity (Gemini 4 Neon) | C++-Umsetzung Auftrag 1 (Packskript, Paket-Einstellungen, Tests), Auftrag 2 (graue Räume, Sperren), Auftrag 3 (NavMesh-Laufwege, Gegner-Regeln, Tests), Auftrag 6a (allgemeiner Headless-Import + Manifest), Auftrag 5 (Server/Lasttest), Auftrag I1 (Kampf-Interface „Linie“ in Slate, Lokalisierung, Tests) und Auftrag I2 (Karte & Minimap mit automatischem Ebenenwechsel, Zoom Planet→Minimap, Tests) sowie Python-Prüfskript für `graybox.json` | ja |
+| 2027-01-01 | Google Antigravity (Gemini 4 Neon) | C++-Umsetzung Auftrag 1 (Packskript, Paket-Einstellungen, Tests), Auftrag 2 (graue Räume, Sperren), Auftrag 3 (NavMesh-Laufwege, Gegner-Regeln, Tests), Auftrag 6a (allgemeiner Headless-Import + Manifest), Auftrag 5 (Server/Lasttest), Auftrag I1 (Kampf-Interface „Linie“ in Slate, Lokalisierung, Tests), Auftrag I2 (Karte & Minimap mit automatischem Ebenenwechsel, Zoom Planet→Minimap, Tests) und Auftrag I3 (Hauptmenü mit Pendelmarken, Escape-Menü, Einstellungen über `UGameUserSettings`, Mitwirkende aus `credits.txt`, Controller/Tastatur/Maus-Steuerung, Unstuck-Serverprüfung, Tests) sowie Python-Prüfskript für `graybox.json` | ja |
 
 ## Fremde Assets, Code und Bibliotheken
 
 | Name | Quelle | Lizenz | Wofür |
 | --- | --- | --- | --- |
-| Libre Franklin (`LibreFranklin[wght].ttf`) | github.com/google/fonts (`ofl/librefranklin`) | SIL Open Font License 1.1 (`game/Content/Fonts/OFL.txt`, © 2020 The Libre Franklin Project Authors) | Schriftart des Kampf-Interfaces „Linie“ (Auftrag I1) |
+| Libre Franklin (`LibreFranklin[wght].ttf`) | github.com/google/fonts (`ofl/librefranklin`) | SIL Open Font License 1.1 (`game/Content/Fonts/OFL.txt`, © 2020 The Libre Franklin Project Authors) | Schriftart des Kampf-Interfaces „Linie“ (Auftrag I1) und Menü-Fließtext (Auftrag I3) |
+| Rokkitt (`Rokkitt[wght].ttf`) | github.com/google/fonts (`ofl/rokkitt`) | SIL Open Font License 1.1 (`game/Content/Fonts/OFL-Rokkitt.txt`, © 2016 The Rokkit Project Authors) | Schriftart für Menü-Überschriften, Listenpunkte und Tastenkappen (Auftrag I3) |
 
 Vorgemerkt, falls der User zustimmt:
 

@@ -1,0 +1,314 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GenericPlatform/GenericWindow.h"
+#include "InputCoreTypes.h"
+#include "Subsystems/GameInstanceSubsystem.h"
+#include "OutpostSettings.generated.h"
+
+UENUM()
+enum class EOutpostSettingsTab : uint8
+{
+	Display = 0,
+	Sound = 1,
+	Language = 2,
+	Controls = 3,
+	Interface = 4,
+	Comfort = 5,
+	Count = 6,
+};
+
+UENUM()
+enum class EOutpostInputDevice : uint8
+{
+	KeyboardMouse = 0,
+	Controller = 1,
+};
+
+UENUM()
+enum class EOutpostButtonLabelStyle : uint8
+{
+	Automatic = 0,
+	Letters = 1,
+	Shapes = 2,
+};
+
+UENUM()
+enum class EOutpostAimAssistMode : uint8
+{
+	Off = 0,
+	Light = 1,
+	Medium = 2,
+};
+
+UENUM()
+enum class EOutpostHudCombatVisibility : uint8
+{
+	Essentials = 0,
+	Everything = 1,
+};
+
+UENUM()
+enum class EOutpostDamageNumberMode : uint8
+{
+	All = 0,
+	CriticalOnly = 1,
+	None = 2,
+};
+
+UENUM()
+enum class EOutpostColorBlindMode : uint8
+{
+	Standard = 0,
+	RedGreen = 1,
+	BlueYellow = 2,
+};
+
+UENUM()
+enum class EOutpostSubtitleSize : uint8
+{
+	Small = 0,
+	Medium = 1,
+	Large = 2,
+};
+
+/** One bindable keyboard/mouse or controller action (supports optional chord modifier like LB + X). */
+USTRUCT()
+struct FOutpostActionBinding
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FString ActionId;
+	UPROPERTY() FString LabelKey;
+	UPROPERTY() FString PrimaryKey;
+	UPROPERTY() FString ModifierKey;
+
+	bool IsBound() const { return !PrimaryKey.IsEmpty(); }
+	FKey GetPrimaryFKey() const { return PrimaryKey.IsEmpty() ? EKeys::Invalid : FKey(FName(*PrimaryKey)); }
+	FKey GetModifierFKey() const { return ModifierKey.IsEmpty() ? EKeys::Invalid : FKey(FName(*ModifierKey)); }
+
+	bool MatchesChord(const FOutpostActionBinding& Other) const
+	{
+		return IsBound()
+			&& Other.IsBound()
+			&& PrimaryKey.Equals(Other.PrimaryKey, ESearchCase::IgnoreCase)
+			&& ModifierKey.Equals(Other.ModifierKey, ESearchCase::IgnoreCase);
+	}
+
+	bool MatchesKeys(const FKey& InPrimary, const FKey& InModifier = EKeys::Invalid) const
+	{
+		if (!IsBound() || !InPrimary.IsValid())
+		{
+			return false;
+		}
+		const FString InPrimaryStr = InPrimary.GetFName().ToString();
+		const FString InModStr = InModifier.IsValid() ? InModifier.GetFName().ToString() : FString();
+		return PrimaryKey.Equals(InPrimaryStr, ESearchCase::IgnoreCase)
+			&& ModifierKey.Equals(InModStr, ESearchCase::IgnoreCase);
+	}
+};
+
+/** Result of rebinding an action when another action already used the same key or button chord. */
+struct FOutpostBindingConflict
+{
+	bool bHadConflict = false;
+	int32 ConflictingIndex = INDEX_NONE;
+	FString ConflictingActionId;
+	FString ConflictingLabelKey;
+};
+
+/** Serializable user settings snapshot saved to Saved/Config/OutpostSettings.json alongside UGameUserSettings. */
+USTRUCT()
+struct FOutpostSettingsData
+{
+	GENERATED_BODY()
+
+	// Display (mirrored to UGameUserSettings + render CVars)
+	/** 0 = Borderless (WindowedFullscreen), 1 = Fullscreen, 2 = Windowed. */
+	UPROPERTY() int32 ScreenMode = 0;
+	UPROPERTY() int32 ResolutionX = 1920;
+	UPROPERTY() int32 ResolutionY = 1080;
+	/** 0 = Low, 1 = Medium, 2 = High, 3 = Very high (UGameUserSettings overall scalability). */
+	UPROPERTY() int32 QualityLevel = 2;
+	/** 30, 60, 120, 144, or 0 for unlimited. */
+	UPROPERTY() int32 FrameRateLimit = 120;
+	UPROPERTY() bool bVSync = false;
+	UPROPERTY() int32 FieldOfView = 90;
+	UPROPERTY() int32 Brightness = 50;
+	UPROPERTY() bool bMotionBlur = false;
+
+	// Sound (0..100)
+	UPROPERTY() int32 MasterVolume = 80;
+	UPROPERTY() int32 SfxVolume = 90;
+	UPROPERTY() int32 VoicesVolume = 100;
+	UPROPERTY() int32 MusicVolume = 70;
+	UPROPERTY() int32 UiVolume = 60;
+	UPROPERTY() bool bMuteInBackground = true;
+
+	// Language
+	UPROPERTY() FString TextLanguage = TEXT("en");
+	UPROPERTY() FString VoiceLanguage = TEXT("en");
+	UPROPERTY() bool bSubtitles = true;
+	UPROPERTY() EOutpostSubtitleSize SubtitleSize = EOutpostSubtitleSize::Medium;
+	UPROPERTY() bool bHasSavedLanguage = false;
+
+	// Controls
+	UPROPERTY() EOutpostInputDevice ActiveDevice = EOutpostInputDevice::KeyboardMouse;
+	UPROPERTY() int32 MouseSensitivity = 45;
+	UPROPERTY() int32 MouseAimSensitivity = 35;
+	UPROPERTY() bool bInvertMouseY = false;
+	UPROPERTY() int32 StickSensitivity = 50;
+	UPROPERTY() int32 StickAimSensitivity = 35;
+	UPROPERTY() EOutpostAimAssistMode AimAssist = EOutpostAimAssistMode::Light;
+	UPROPERTY() bool bVibration = true;
+	UPROPERTY() EOutpostButtonLabelStyle ButtonLabels = EOutpostButtonLabelStyle::Automatic;
+	UPROPERTY() TArray<FOutpostActionBinding> KeyBindings;
+	UPROPERTY() TArray<FOutpostActionBinding> GamepadBindings;
+
+	// Interface (coupled to OutpostHud CVars: outpost.HudVariant, outpost.HudAmmoMode, outpost.HudScale)
+	/** "line" or "bar" (matching AOutpostHUD::ParseVariant). */
+	UPROPERTY() FString HudVariant = TEXT("line");
+	/** "both", "number", or "bars" (matching AOutpostHUD::ParseAmmoMode / outpost.HudAmmoMode). */
+	UPROPERTY() FString HudAmmoMode = TEXT("both");
+	UPROPERTY() EOutpostHudCombatVisibility HudCombatVisibility = EOutpostHudCombatVisibility::Essentials;
+	UPROPERTY() EOutpostDamageNumberMode DamageNumbers = EOutpostDamageNumberMode::CriticalOnly;
+	/** 75..150 % (writes outpost.HudScale). */
+	UPROPERTY() int32 InterfaceSizePercent = 100;
+	UPROPERTY() bool bStreamMode = false;
+
+	// Comfort
+	UPROPERTY() int32 CameraShake = 60;
+	/** Also stops animated menu dog tags and floating sparks. */
+	UPROPERTY() bool bFewerFlashes = false;
+	/** Writes outpost.HitEffects (false -> 1 full, true -> 0 reduced). */
+	UPROPERTY() bool bReducedHitEffects = false;
+	UPROPERTY() EOutpostColorBlindMode ColorBlindMode = EOutpostColorBlindMode::Standard;
+	UPROPERTY() bool bStrongTextOutlines = false;
+	UPROPERTY() bool bHoldToSprint = true;
+};
+
+/** Pure, unit-testable settings helpers (conversion, persistence, conflict detection, language auto-detect). */
+namespace OutpostSettingsRules
+{
+	/** Maps UI slider 1..100 to AOutpostCharacter mouse sensitivity scale (45 -> ~1.0, range 0.1..4.0). */
+	float MouseSliderToScale(int32 SliderValue);
+
+	/** Maps UI brightness slider 0..100 to r.TonemapperGamma (50 -> 2.2, range 1.6..2.8). */
+	float BrightnessSliderToGamma(int32 SliderValue);
+
+	/** Maps ScreenMode index (0 Borderless, 1 Fullscreen, 2 Windowed) to EWindowMode::Type. */
+	EWindowMode::Type ScreenModeIndexToWindowMode(int32 ScreenModeIndex);
+	int32 WindowModeToScreenModeIndex(EWindowMode::Type WindowMode);
+
+	/** Picks matching language code from SupportedCodes based on OS culture (e.g. "de-DE" -> "de"), fallback "en". */
+	FString ResolveInitialLanguage(const FString& SystemCultureName, const TArray<FString>& SupportedCodes);
+
+	/** Builds built-in fallback keyboard/mouse bindings (matches OutpostCharacter + game-design.md). */
+	TArray<FOutpostActionBinding> BuildDefaultKeyBindings();
+
+	/** Builds built-in fallback controller bindings (matches interface/entscheidungen.md). */
+	TArray<FOutpostActionBinding> BuildDefaultGamepadBindings();
+
+	/** Rebinds BindingIndex to PrimaryKey/ModifierKey, clearing any conflicting binding in the same device list. */
+	FOutpostBindingConflict RebindActionInList(
+		TArray<FOutpostActionBinding>& Bindings,
+		int32 BindingIndex,
+		const FString& NewPrimaryKey,
+		const FString& NewModifierKey = FString());
+
+	/** Finds all indices that share a non-empty chord with at least one other binding in the same device list. */
+	TArray<int32> FindDuplicateBindingIndices(const TArray<FOutpostActionBinding>& Bindings);
+
+	/** Formats an Unreal FKey name into a concise human label for keyboard/mouse or controller display. */
+	FString FormatKeyLabel(const FString& KeyName, bool bGamepad, EOutpostButtonLabelStyle Style);
+
+	/** Clamps all numeric fields of Data to safe ranges. */
+	void Sanitize(FOutpostSettingsData& Data);
+
+	/** Merges any missing default actions into Bindings without overwriting existing user bindings. */
+	void EnsureRequiredBindings(TArray<FOutpostActionBinding>& Bindings, const TArray<FOutpostActionBinding>& Defaults);
+
+	/** Resets only the fields belonging to Tab back to defaults. */
+	void ResetTab(
+		FOutpostSettingsData& Data,
+		EOutpostSettingsTab Tab,
+		const TArray<FOutpostActionBinding>& DefaultKeyBindings,
+		const TArray<FOutpostActionBinding>& DefaultGamepadBindings);
+
+	/** Saves/loads FOutpostSettingsData as UTF-8 JSON to/from FilePath. */
+	bool SaveDataToFile(const FOutpostSettingsData& Data, const FString& FilePath, FString* OutError = nullptr);
+	bool LoadDataFromFile(const FString& FilePath, FOutpostSettingsData& OutData, FString* OutError = nullptr);
+
+	/** Default persistence path: Saved/Config/OutpostSettings.json. */
+	FString GetDefaultSettingsFilePath();
+}
+
+DECLARE_MULTICAST_DELEGATE(FOnOutpostSettingsChanged);
+
+/**
+ * Persistent game settings subsystem.
+ * Applies Display & Quality through UGameUserSettings, pushes HUD/Audio/Comfort values to engine systems and CVars,
+ * and saves immediately on every change so settings survive restarts.
+ */
+UCLASS()
+class UOutpostSettings : public UGameInstanceSubsystem
+{
+	GENERATED_BODY()
+
+public:
+	static UOutpostSettings* Get(const UObject* WorldContext);
+
+	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
+	virtual void Deinitialize() override;
+
+	const FOutpostSettingsData& GetData() const { return Data; }
+	FOutpostSettingsData& MutableData() { return Data; }
+
+	/** Provides menu.json defaults for bindings and supported languages before/after loading saved preferences. */
+	void ConfigureDefaults(
+		const TArray<FOutpostActionBinding>& InDefaultKeyBindings,
+		const TArray<FOutpostActionBinding>& InDefaultGamepadBindings,
+		const TArray<FString>& InSupportedLanguageCodes);
+
+	/** Applies all settings immediately and persists them to disk (UGameUserSettings + OutpostSettings.json). */
+	void ApplyAndSave(bool bApplyVideoMode = true);
+
+	/** Applies only non-video settings (CVars, audio, language, color vision, controller vibration) without resizing the window. */
+	void ApplyRuntimeSettings();
+
+	/** Rebinds an action on Device, reports any cleared conflict, applies and saves immediately. */
+	FOutpostBindingConflict RebindAction(
+		EOutpostInputDevice Device,
+		int32 BindingIndex,
+		const FString& NewPrimaryKey,
+		const FString& NewModifierKey = FString());
+
+	/** Clears a single binding (sets it to unbound), applies and saves immediately. */
+	void ClearActionBinding(EOutpostInputDevice Device, int32 BindingIndex);
+
+	/** Resets one settings tab to defaults, applies and saves immediately. */
+	void ResetTabToDefaults(EOutpostSettingsTab Tab);
+
+	/** Queries the currently bound primary/modifier keys for an action ID (e.g. "Fire", "Map", "Dodge"). */
+	bool FindBinding(EOutpostInputDevice Device, const FString& ActionId, FOutpostActionBinding& OutBinding) const;
+
+	/** True when either Fewer Flashes / Reduced Motion is enabled in Comfort settings. */
+	bool IsReducedMotionEnabled() const { return Data.bFewerFlashes; }
+
+	FOnOutpostSettingsChanged OnSettingsChanged;
+
+private:
+	void SyncFromGameUserSettings();
+	void ApplyDisplayToGameUserSettings(bool bApplyVideoMode);
+	void ApplySoundSettings();
+	void ApplyLanguageSettings();
+	void ApplyControlsSettings();
+	void ApplyInterfaceSettings();
+	void ApplyComfortSettings();
+
+	FOutpostSettingsData Data;
+	TArray<FOutpostActionBinding> DefaultKeyBindings;
+	TArray<FOutpostActionBinding> DefaultGamepadBindings;
+	TArray<FString> SupportedLanguageCodes = { TEXT("en"), TEXT("de") };
+	bool bLoadedFromDisk = false;
+};
