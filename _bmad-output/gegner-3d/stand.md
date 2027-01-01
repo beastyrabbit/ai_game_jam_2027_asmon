@@ -13,7 +13,7 @@ Nur die vier Figurenordner mit Endung `02` und die zwei Bildordner `stock02` und
 | Hirte | 7.292.416 | 59.855 | 18.322 | 8.306 | | 9 |
 | Schütze | 6.268.288 | 44.391 | 15.590 | 7.112 | | 10 |
 | Läufer | 4.610.540 | 19.980 | 9.699 | 4.370 | 1.348 | 13 |
-| Spucker | 4.139.820 | 24.979 | 9.699 | 4.369 | 1.365 | 11 |
+| Spucker | 4.139.820 | 24.979 | 9.699 | 4.370 | 1.365 | 11 |
 
 Die Dreieckszahlen gelten pro Tier ohne lose Teile. Die Prüfdaten zählen 18.153 Messungen in Blender nach erneutem FBX-Import. Die jeweiligen Gruppen und Ausnahmen stehen bei der Figur. Es gibt keine Garantie für jede Zwischenstellung und verdeckte Verbindung. Die Waldvergleiche sind Montagen. Eine Prüfung der Unterscheidbarkeit von Verbündeten, der Bewegungsübergänge und der Leistung in Unreal steht aus. Die folgenden Befehle verwenden Blender 5.3.1 und für die Auswertung Python mit Pillow.
 
