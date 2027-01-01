@@ -2247,6 +2247,7 @@ def process_skeletal_character(
         expected_bones = 0
     expected_root = str(entry.get("expectedRootBone", "root"))
     expected_lods: dict[str, int] = {}
+    skeletal_lod_part = str(entry.get("skeletalLodPart") or meta.get("leader") or "").strip()
     if isinstance(meta.get("total"), (int, float)) and "LOD0" not in meta.get("lods", {}):
         expected_lods["LOD0"] = int(meta["total"])
     elif isinstance(meta.get("triangles"), dict) and "LOD0" not in meta.get("lods", {}):
@@ -2256,6 +2257,11 @@ def process_skeletal_character(
         if isinstance(v, (int, float)):
             expected_lods[lk] = int(v)
         elif isinstance(v, dict):
+            if skeletal_lod_part and isinstance(v.get("parts"), dict) and isinstance(v["parts"].get(skeletal_lod_part), dict):
+                part_tris = v["parts"][skeletal_lod_part].get("triangles")
+                if isinstance(part_tris, (int, float)):
+                    expected_lods[lk] = int(part_tris)
+                    continue
             if isinstance(v.get("total"), (int, float)):
                 expected_lods[lk] = int(v["total"])
             elif isinstance(v.get("triangles"), (int, float)):
@@ -2526,17 +2532,27 @@ def process_skeletal_character(
             prow["status"] = "DRY_RUN_OK"
         part_rows.append(prow)
 
-    # 6. Optional modular armor / body meshes sharing the main character skeleton (e.g. Spare modules)
+    # 6. Optional modular armor / drone follower meshes sharing the main character skeleton (supports per-module LODs)
     module_rows: list[dict[str, Any]] = []
     module_dest = str(entry.get("moduleDestContentPath", f"{dest}/Modules"))
-    for rel_mod in entry.get("moduleMeshes", []):
+    for mod_spec in entry.get("moduleMeshes", []):
+        if isinstance(mod_spec, dict):
+            rel_mod = str(mod_spec["file"])
+            mod_lod_files = [src_dir / str(lf) for lf in mod_spec.get("lodFiles", [])]
+        else:
+            rel_mod = str(mod_spec)
+            mod_lod_files = []
         mfile = src_dir / rel_mod
-        mrow: dict[str, Any] = {"asset": asset_name_from_file(mfile.name), "source": rel_mod}
+        mrow: dict[str, Any] = {"asset": asset_name_from_file(mfile.name), "source": rel_mod, "lods": len(mod_lod_files) + 1}
+        missing_mod_lods = [lf.name for lf in mod_lod_files if not lf.is_file()]
         if not mfile.is_file():
             mrow["status"] = "MISSING_FILE"
             mismatches.append(f"Modul fehlt: {rel_mod}")
+        elif missing_mod_lods:
+            mrow["status"] = "MISSING_LOD"
+            mismatches.append(f"Modul-LODs fehlen fuer {rel_mod}: {missing_mod_lods}")
         elif IN_UNREAL and skeleton is not None:
-            mod_mesh, changed = ue_import_skeletal_mesh(mfile, [], module_dest, options, state, force, shared_skeleton=skeleton)
+            mod_mesh, changed = ue_import_skeletal_mesh(mfile, mod_lod_files, module_dest, options, state, force, shared_skeleton=skeleton)
             changed_count += int(changed)
             if mod_mesh is None:
                 mrow["status"] = "FAIL_IMPORT"
@@ -2551,6 +2567,28 @@ def process_skeletal_character(
         else:
             mrow["status"] = "DRY_RUN_OK"
         module_rows.append(mrow)
+
+    # 7. Optional static far-silhouette mesh (e.g. Watchbill SM_WB_Sky.fbx, no collision)
+    far_rel = str(entry.get("staticFarMesh", "")).strip()
+    if far_rel:
+        far_file = src_dir / far_rel
+        frow: dict[str, Any] = {"asset": asset_name_from_file(far_file.name), "source": far_rel, "lods": 1}
+        if not far_file.is_file():
+            frow["status"] = "MISSING_FILE"
+            mismatches.append(f"Fernform fehlt: {far_rel}")
+        elif IN_UNREAL:
+            far_opts = {**options, "autoGenerateCollision": False}
+            far_mesh, changed = ue_import_static_mesh(far_file, dest, far_opts, state, force)
+            changed_count += int(changed)
+            if far_mesh is None:
+                frow["status"] = "FAIL_IMPORT"
+                mismatches.append(f"Fernform Import fehlgeschlagen: {far_rel}")
+            else:
+                frow["status"] = "OK"
+                frow["uasset_bytes"] = uasset_disk_bytes(project_content_dir, dest, asset_name_from_file(far_file.name))
+        else:
+            frow["status"] = "DRY_RUN_OK"
+        module_rows.append(frow)
 
     return {
         "id": entry_id,
