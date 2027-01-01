@@ -59,7 +59,7 @@ sh art-source/beetles/porter/reel.sh /tmp/dch-porter02
 
 [Rotoren und geschlossene Klappe](bilder/drohne-flight.webp) · [Nahansicht der Klappe](bilder/drohne-aid.webp). Die älteren Helmbilder weiter unten zeigen die Form vor der Stahlkorrektur. In den Blender-Dateien sind die korrigierten Bilder eingebettet.
 
-[stock.py](../../art-source/soldiers/helmet01/stock.py) trennt feine parallele Bürstspuren von Öl und Schmauch. Letztere ändern Farbe und Rauheit, nicht die Richtung der Schleifspuren. An der Drohne steuert ausschließlich die Kantengewichtung den Stahlabrieb. Dadurch wird aus dem Relief im Metall kein breiter heller Streifen. Die Rotornaben sind zwölfeckig, die äußeren Schraubköpfe sechseckig. Die vier Bewegungen und Anschlüsse bleiben gleich.
+[stock.py](../../art-source/soldiers/helmet01/stock.py) trennt feine parallele Bürstspuren von Öl und Schmauch. Letztere ändern Farbe und Rauheit, nicht die Richtung der Schleifspuren. An der Drohne steuert ausschließlich die Kantengewichtung den Stahlabrieb. Dadurch wird aus dem Relief im Metall kein breiter heller Streifen. Die Rotornaben haben in der Nahansicht 32 Segmente, die Schrauben auf Nabe und Klappe 18. Die beiden dunklen Flecken am Heck waren durchstehende Ecken der inneren Gummiplatte. Sie liegt jetzt unter der Hülle. Runde Einsätze mit 24 Randsegmenten folgen der Wölbung. Auf fast ebenen Flächen entfallen überflüssige Kanten. Die vier Bewegungen und Anschlüsse bleiben gleich.
 
 Die drei Stahlbilder wurden mit dem unten beschriebenen Bau von Stock01 erzeugt und im gemeinsamen Bilderordner ersetzt. Nur diese drei von 24 Grundbildern haben sich geändert. Beide Helme neu gebaut, erneut importiert und bei identischer Kamera und Beleuchtung mit den vorherigen Fassungen verglichen. Die übrige Spielrüstung liest `T_Spare`, die bisherigen Waffen lesen `T_Field` oder `T_Prism_Surface`. Ihre Blender-Dateien und Bilder bleiben unverändert.
 
@@ -71,13 +71,13 @@ Vorlage ist `_bmad-output/interface/gespraech-drohne/bilder-roh/drohne.png` aus 
 
 | Datei oder Gruppe | Dreiecke | Byte vor dem Packen |
 | --- | ---: | ---: |
-| Nahansicht `SK_Rescue.fbx` | 37.800 | 1.212.140 |
-| Mittlere Entfernung `SK_Rescue_LOD1.fbx` | 14.940 | 547.820 |
-| Große Entfernung `SK_Rescue_LOD2.fbx` | 8.104 | 374.940 |
+| Nahansicht `SK_Rescue.fbx` | 39.200 | 1.217.756 |
+| Mittlere Entfernung `SK_Rescue_LOD1.fbx` | 16.776 | 594.572 |
+| Große Entfernung `SK_Rescue_LOD2.fbx` | 8.500 | 386.348 |
 | Vier Bewegungen | | 516.208 |
-| Alle sieben FBX | | 2.651.108 |
+| Alle sieben FBX | | 2.714.884 |
 | 15 Grundbilder aus der Rüstung, gemeinsam genutzt | | 524.012 |
-| Zusammen mit den Grundbildern | | 3.175.120 |
+| Zusammen mit den Grundbildern | | 3.238.896 |
 
 [Modell](../../art-source/drone/model.py) und [Formen](../../art-source/drone/forms_drone.py) ergeben zehn getrennte Teile an elf Knochen einschließlich `root`. Die vier Rotoren drehen paarweise gegenläufig um ihre eigene Hochachse. Die Schutzringe stehen fest. [Bewegungen](../../art-source/drone/flight.py) laufen mit 30 Bildern pro Sekunde. Alle Clips haben einen zusätzlichen Endpunkt.
 
@@ -88,7 +88,7 @@ Vorlage ist `_bmad-output/interface/gespraech-drohne/bilder-roh/drohne.png` aus 
 | `AS_Rescue_Land` | 1,5 s | Absenken auf beide Kufen und Auslaufen der Rotoren |
 | `AS_Rescue_Serum` | 3 s | Klappe öffnen, Schlitten ausfahren, Greifer abwinkeln, Dosis absenken und alles wieder einziehen |
 
-Für die Landung den Ursprung auf der Zielfläche platzieren. Die eigentliche Flugstrecke steuert das Spiel. Der Kontaktpunkt der Dosis liegt beim tiefsten Stand rund 25,5 cm hinter dem Ursprung, bei X = −25,51, Y = 0 und Z ≈ 0,035 cm. Die Mitte der Serumbewegung bei 1,5 s ist der visuelle Übergabepunkt. Die Länge des Clips legt keine Tastendauer fest. Tod, Steuerung, E halten, Serverentscheidung und Aufstehen gehören zur Programmierung aus I6b. Optische Freigabe und Import in Unreal 5.9 stehen aus.
+Für die Landung den Ursprung auf der Zielfläche platzieren. Die eigentliche Flugstrecke steuert das Spiel. Der Kontaktpunkt der Dosis liegt beim tiefsten Stand rund 25,5 cm hinter dem Ursprung, bei X = −25,51, Y = 0 und Z ≈ 0,035 cm. Die Mitte der Serumbewegung bei 1,5 s ist der visuelle Übergabepunkt. Die Länge des Clips legt keine Tastendauer fest. Tod, Steuerung, E halten, Serverentscheidung und Aufstehen gehören zur Programmierung aus I6b. Die bisherige Drohne ist von der Projektleitung für den Einbau freigegeben. Die abschließende Sichtprüfung durch den Nutzer und der Import in Unreal 5.9 stehen aus.
 
 [Oberflächen](../../art-source/drone/finish.py) verwenden die bereits vorhandenen linearen [Grundbilder von Spare](../../art-source/export/spare/helmet01-stock/) für Ceramic, Paint, Rubber, Steel und Brass. Jeweils `T_Stock_<Name>_C`, `_N` in DirectX-Richtung und `_ORM` für Schatten, Rauheit und Metallanteil. UV-Kanal `Stock` kacheln, Rot aus der Eckpunktfarbe `Wear` steuert den Kantenabrieb. Glas, Serum, Leuchten und kleine Blasen haben eigene Materialplätze. Die Blender-Datei enthält die gepackten Bilder und den Materialaufbau. FBX enthält die Materialplätze. Keine zweite Kopie des Bildersatzes erforderlich.
 

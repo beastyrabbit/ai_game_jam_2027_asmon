@@ -62,18 +62,18 @@
     ]
   },
   "triangles": {
-    "I6_chassis": 26664,
+    "I6_chassis": 25248,
     "I6_ampoule": 6228,
-    "I6_hatch": 652,
+    "I6_hatch": 1164,
     "I6_carriage": 620,
     "I6_gripper": 520,
     "I6_dose": 716,
-    "I6_rotor_back_R": 600,
-    "I6_rotor_back_L": 600,
-    "I6_rotor_front_R": 600,
-    "I6_rotor_front_L": 600
+    "I6_rotor_back_R": 1176,
+    "I6_rotor_back_L": 1176,
+    "I6_rotor_front_R": 1176,
+    "I6_rotor_front_L": 1176
   },
-  "total": 37800,
+  "total": 39200,
   "bounds_cm": [
     [
       -22.469547271728516,
@@ -191,33 +191,33 @@
   "lods": {
     "LOD1": {
       "triangles": {
-        "I6_chassis": 9476,
+        "I6_chassis": 10104,
         "I6_ampoule": 3084,
-        "I6_hatch": 428,
+        "I6_hatch": 556,
         "I6_carriage": 268,
         "I6_gripper": 208,
         "I6_dose": 204,
-        "I6_rotor_back_R": 318,
-        "I6_rotor_back_L": 318,
-        "I6_rotor_front_R": 318,
-        "I6_rotor_front_L": 318
+        "I6_rotor_back_R": 588,
+        "I6_rotor_back_L": 588,
+        "I6_rotor_front_R": 588,
+        "I6_rotor_front_L": 588
       },
-      "total": 14940
+      "total": 16776
     },
     "LOD2": {
       "triangles": {
-        "I6_chassis": 5000,
+        "I6_chassis": 5156,
         "I6_ampoule": 1748,
         "I6_hatch": 108,
         "I6_carriage": 140,
         "I6_gripper": 68,
         "I6_dose": 112,
-        "I6_rotor_back_R": 232,
-        "I6_rotor_back_L": 232,
-        "I6_rotor_front_R": 232,
-        "I6_rotor_front_L": 232
+        "I6_rotor_back_R": 292,
+        "I6_rotor_back_L": 292,
+        "I6_rotor_front_R": 292,
+        "I6_rotor_front_L": 292
       },
-      "total": 8104
+      "total": 8500
     }
   },
   "fbx_bytes": {
@@ -225,9 +225,9 @@
     "AS_Rescue_Hover.fbx": 130124,
     "AS_Rescue_Land.fbx": 116604,
     "AS_Rescue_Serum.fbx": 138604,
-    "SK_Rescue.fbx": 1212140,
-    "SK_Rescue_LOD1.fbx": 547820,
-    "SK_Rescue_LOD2.fbx": 374940
+    "SK_Rescue.fbx": 1217756,
+    "SK_Rescue_LOD1.fbx": 594572,
+    "SK_Rescue_LOD2.fbx": 386348
   },
   "shared_stock_bytes": {
     "T_Stock_Brass_C.png": 21202,
@@ -246,5 +246,5 @@
     "T_Stock_Steel_N.png": 12612,
     "T_Stock_Steel_ORM.png": 17829
   },
-  "total_bytes": 3175120
+  "total_bytes": 3238896
 }

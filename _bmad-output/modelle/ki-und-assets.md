@@ -135,3 +135,7 @@ OpenAI Codex (gpt-6.3-astra), Blender 5.2.1, Python und NumPy für die Korrektur
 ## The Porter 02 · Kopf, Brust und Vorderbein · 1. Januar 2027
 
 OpenAI Codex (gpt-6.3-astra) für die Blender-Skripte, Modellierung, Werkstoffe, Anpassung der Bewegungen, Vergleich und Kontaktprüfung nach dem Export. Grundlage sind A3 aus der eigenen Concept Art und der bereits vorhandene Porter-Bogen. Wiederverwendet sind Skelett und Bewegungsfunktionen der eigenen Käferfamilie, die Grundformen für Metallbeschläge der Drohne, drei Stahlbilder aus der Helmprobe und die Blender-Hilfen des Projekts. Blender 5.2.1 mit Python und NumPy, Cycles, cwebp und FFmpeg für die Vorschau. Keine neuen fremden Assets, Bildanfragen oder bezahlten Dienste.
+
+## Rettungsdrohne · Rundungen · 1. Januar 2027
+
+OpenAI Codex (gpt-6.3-astra) für die Korrektur der Naben, Schrauben und hinteren Einsätze sowie die Prüfung der bestehenden Bewegungen. Blender 5.2.1, Python und NumPy für Geometrie und Rückimport. Cycles, cwebp und FFmpeg für die aktualisierte Vorschau. Keine neuen fremden Assets oder Bildanfragen.

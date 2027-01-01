@@ -79,11 +79,11 @@ def fan(x, y):
             (1.85, 1.4),
             (1.67, 1.55),
         ],
-        n=12,
+        n=32,
     )
-    pin(B, (x, y, 12.59), 1.98, 0.49, n=12)
-    pin(B, (x, y, 13.34), 0.6, 0.145, n=6)
-    pin(R, (x, y, 13.43), 0.36, 0.06, n=6, lip=0)
+    pin(B, (x, y, 12.59), 1.98, 0.49, n=32)
+    pin(B, (x, y, 13.34), 0.6, 0.145, n=18)
+    pin(R, (x, y, 13.43), 0.36, 0.06, n=16, lip=0)
     for blade in range(5):
         rot = M.Rotation(2 * pi * blade / 5, 3, "Z")
         rows = []
@@ -112,15 +112,15 @@ def fan(x, y):
 
 def shell():
     link("chassis", None)
-    block(R, (0, 0, 12.48), (39.4, 16.9, 1.66), 0.51)
+    block(R, (0, 0, 12.48), (38.0, 15.0, 1.66), 0.51)
     block(S, (0, 0, 4.2), (39, 15.2, 1.36), 0.54)
     block(R, (13.5, 0, 8.5), (11.8, 14.7, 7.8), 0.9)
     for s in (-1, 1):
         block(S, (0.1, s * 7.07, 8.29), (37.32, 3.34, 7.36), 0.76)
         block(S, (-19.1, s * 6.92, 8.17), (1.48, 2.77, 6.83), 0.37)
         for z in (5.86, 10.36):
-            pin(B, (-19.92, s * 6.92, z), 0.465, 0.26, "X", 8)
-            pin(R, (-20.09, s * 6.92, z), 0.263, 0.12, "X", 6, 0)
+            pin(B, (-19.92, s * 6.92, z), 0.465, 0.26, "X", 16)
+            pin(R, (-20.09, s * 6.92, z), 0.263, 0.12, "X", 12, 0)
         block(B, (-19.95, s * 6.92, 8.15), (0.18, 1.17, 2.81), 0.06)
         block(R, (0.1, s * 8.43, 9.85), (31.91, 1.83, 3.8), 0.46)
         for i in range(6):
@@ -202,11 +202,45 @@ def shell():
     for a, b in [(-20.15, -12), (-12, 0), (0, 12), (12, 20.15)]:
         for t in (-1, 1):
             panel(a, b, 0, 0.972 * t, R, -0.51)
+    # Seat the inspection plugs on the actual curved panels at each LOD.
+    from mathutils.bvhtree import BVHTree
+
+    for side in (-1, 1):
+        _, _, points, faces = next(
+            v
+            for v in geo.pieces
+            if v[1] == C
+            and max(q[0] for q in v[2]) < -11
+            and min(q[1] * side for q in v[2]) > 4
+        )
+        panel_mesh = BVHTree.FromPolygons(points, faces)
+        normal = V((-0.44, 0.74 * side, 0.56)).normalized()
+        center = V((-18.77, side * 7.85, 13.43))
+        rotation = V((0, 0, 1)).rotation_difference(normal)
+        rings = []
+        n = (24, 14, 9)[geo.lod]
+        for r, h in (
+            (0.46, 0.052),
+            (0.46, 0.13),
+            (0.53, 0.158),
+            (0.61, 0.055),
+            (0.61, -0.075),
+            (0.46, -0.075),
+        ):
+            row = []
+            for phi in np.arange(n) * 2 * pi / n:
+                q = center + rotation @ V((r * cos(phi), r * sin(phi), 0))
+                hit = panel_mesh.ray_cast(q + normal * 2, -normal, 4)[0]
+                assert hit is not None
+                row.append(hit + h * normal)
+            rings.append(row)
+        loft(S, list(zip(*rings)), loop=True)
+        loft(R, [rings[0], [v - normal * 0.11 for v in rings[0]]])
     for x in (-16.8, -13.58, -10.51, -1.34, 1.25, 10.51, 13.58, 16.8):
         for side in (-1, 1):
             y, z = sample(x, 0.68 * side)
-            pin(S, (x, y, z + 0.022), 0.211, 0.165, n=6, lip=0)
-            pin(B, (x, y, z + 0.115), 0.106, 0.054, n=6, lip=0)
+            pin(S, (x, y, z + 0.022), 0.211, 0.165, n=12, lip=0)
+            pin(B, (x, y, z + 0.115), 0.106, 0.054, n=10, lip=0)
     # Forward ranging unit.
     block(S, (19.47, 0, 8.97), (1.36, 13, 6.6), 0.54)
     block(R, (20.22, 0, 9.17), (0.61, 10.6, 4.63), 0.29)
@@ -229,9 +263,9 @@ def tank():
     for s in (-1, 1):
         if s < 0:
             block(S, (-10.53, 0, 19.15), (1.28, 5.03, 2.44), 0.27)
-            pin(S, (-10.62, 0, 20.23), 1.49, 1.21, "X", 20)
-            pin(B, (-11.39, 0, 20.23), 1.11, 0.36, "X", 12)
-            pin(R, (-11.63, 0, 20.23), 0.72, 0.24, "X", 8)
+            pin(S, (-10.62, 0, 20.23), 1.49, 1.21, "X", 32)
+            pin(B, (-11.39, 0, 20.23), 1.11, 0.36, "X", 28)
+            pin(R, (-11.63, 0, 20.23), 0.72, 0.24, "X", 24)
             continue
         block(S, (10.53 * s, 0, 19.15), (1.28, 5.03, 2.44), 0.27)
         pin(S, (10.69 * s, 0, 22.83), 2.28, 1.43, "X", 20)
@@ -324,8 +358,8 @@ def bay():
         block(B, (-21.26, 3.83 * s, 8.28), (0.61, 1.32, 6.2), 0.23)
         block(S, (-21.3, 0, 8.28 + 2.55 * s), (0.62, 7.93, 0.84), 0.21)
         for t in (-1, 1):
-            pin(S, (-21.6, 3.83 * s, 8.28 + 2.36 * t), 0.55, 0.42, "X", 6)
-            pin(R, (-21.84, 3.83 * s, 8.28 + 2.36 * t), 0.27, 0.09, "X", 6, 0)
+            pin(S, (-21.6, 3.83 * s, 8.28 + 2.36 * t), 0.55, 0.42, "X", 18)
+            pin(R, (-21.84, 3.83 * s, 8.28 + 2.36 * t), 0.27, 0.09, "X", 14, 0)
     for z in (7.77, 8.77):
         block(R, (-21.42, 0, z), (0.11, 4.93, 0.36), 0.035)
     link("carriage", (-11.82, 0, 8.21))

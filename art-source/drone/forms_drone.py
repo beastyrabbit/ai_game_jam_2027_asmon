@@ -32,9 +32,11 @@ def solid(mat, points, faces, bevel=0):
         bm.faces.new([vs[j] for j in f])
     bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
     if bevel:
+        bm.normal_update()
         bmesh.ops.bevel(
             bm,
-            geom=list(bm.edges),
+            # Keep the panel lip but skip nearly coplanar grid lines.
+            geom=[e for e in bm.edges if e.calc_face_angle() > 0.48],
             offset=bevel,
             segments=1,
             affect="EDGES",
