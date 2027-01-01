@@ -40,6 +40,9 @@ def append(scene, group):
             for i, r in enumerate(group["instances"])
             if r["zone"] == lift["fixedBottom"]
         ]
+    for track in group["events"].get("h8_brood_release", {}).get("tracks", []):
+        for key in ("instanceIndex", "groundIndex"):
+            track[key] += offset
     for axis in group.get("articulation", []):
         for key in ("yawIndex", "pitchIndex"):
             axis[key] += offset
@@ -82,6 +85,10 @@ def install(destination, kits):
             doc["lights"] = [l for l in doc["lights"] if l.get("ownerIndex") != i]
             trim(doc, {i})
     rules = {name: append(base, g) for name, g in plans.items()}
+    if "ringfall" in rules:
+        # Keep the cave file intact. Original indices address the separate
+        # cave actor list. The twelve moving indices refer to the merged scene.
+        rules["events"] = rules.pop("ringfall")["events"]
     rules["sky"] = read(WORLD / "horizon/sun.json")
     for name, data in [
         ("bastion/szene", base),
@@ -96,5 +103,6 @@ def install(destination, kits):
 
 if __name__ == "__main__":
     install(
-        Path(sys.argv[1]), sys.argv[2:] or ["service", "altar", "passage", "outlook"]
+        Path(sys.argv[1]),
+        sys.argv[2:] or ["service", "altar", "passage", "outlook", "ringfall"],
     )

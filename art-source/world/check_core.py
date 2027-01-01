@@ -2,7 +2,7 @@
 
 import sys
 import tempfile
-from itertools import permutations
+from itertools import pairwise, permutations
 from pathlib import Path
 
 from core_install import WORLD, install, read
@@ -240,6 +240,94 @@ def check(kits):
                 read(WORLD / "outlook/material.json")["Ref_Orisune"]["base"]
                 == globe["texture"]
             )
+        if "ringfall" in kits:
+            from collections import Counter
+            from math import dist
+
+            event = rules["events"]["h8_brood_release"]
+            cave = read(WORLD / "brut/hoehle.json")
+            old = event["caveIndices"]
+            assert old == [133, 134, 135, 136]
+            assert all(cave["instances"][i]["mesh"] == "SM_Brut_Ringbruch" for i in old)
+            lights = [cave["lights"][i] for i in event["caveLightIndices"]]
+            assert Counter(l["ownerIndex"] for l in lights) == {i: 6 for i in old}
+            assert (
+                not event["physics"] and not event["collision"] and not event["damage"]
+            )
+            assert event["durationSec"] <= 1.6 and event["releaseClipSec"] == 0.4
+            assert Counter(t["sourceIndex"] for t in event["tracks"]) == {
+                i: 3 for i in old
+            }
+            assert sum(r["mesh"] == "SM_Ringfall_Rest" for r in rows) == 4
+            assert not any(
+                r.get("useUCX") for r in rows if r["mesh"].startswith("SM_Ringfall_")
+            )
+            rocks = [
+                r["cm"]
+                for r in cave["instances"]
+                if r["mesh"] == "SM_Brut_Deckungsfels"
+            ]
+            eggs = [
+                r["cm"] for r in cave["instances"] if r["mesh"] == "SM_Brut_Eigruppe"
+            ]
+            assert len(rocks) == 3 and len(eggs) == 4
+            targets = []
+            for track in event["tracks"]:
+                falling = rows[track["instanceIndex"]]
+                ground = rows[track["groundIndex"]]
+                assert (
+                    falling["switch"] == "ring_falling"
+                    and ground["switch"] == "ring_ground"
+                )
+                frames = track["keys"]
+                assert all(
+                    a["timeSec"] < b["timeSec"] and a["cm"][2] > b["cm"][2]
+                    for a, b in pairwise(frames)
+                )
+                assert frames[0]["timeSec"] == 0 and frames[0]["cm"] == falling["cm"]
+                assert event["bodyContactClipSec"] < frames[-1]["timeSec"] + 0.4 <= 2
+                assert frames[-1]["cm"][:2] == ground["cm"][:2]
+                x, y, z = ground["cm"]
+                assert z == -2600 and abs(y - 1800) > 520
+                (x0, y0), (x1, y1) = event["bodyBoundsCm"]
+                assert x < x0 - 105 or x > x1 + 105 or y < y0 - 105 or y > y1 + 105
+                assert all(dist((x, y), r[:2]) > 435 for r in rocks)
+                assert all(dist((x, y), r[:2]) > 285 for r in eggs)
+                assert all(dist((x, y), r) > 210 for r in targets)
+                targets.append((x, y))
+            flags = states.copy()
+            for step in (
+                "after",
+                "reset",
+                "release",
+                "reset",
+                "release",
+                "after",
+                "reset",
+            ):
+                apply(flags, event[step])
+                assert flags["ring_falling"] == (step == "release")
+                assert flags["ring_ground"] == (step == "after")
+                assert flags["ring_torn"] == (step != "reset")
+                assert event[step]["intact"] == (step == "reset")
+            from ring_state import sample
+
+            reset = sample(event, -1)
+            assert (
+                not any(reset["visible"].values())
+                and reset["intact"]
+                and not reset["poses"]
+            )
+            assert sample(event, 2) == sample(event, event["durationSec"])
+            for i in range(193):
+                frame = sample(event, i / 120)
+                assert frame["torn"] and not frame["intact"]
+                for track in event["tracks"]:
+                    j = track["instanceIndex"]
+                    assert frame["visible"][j] != frame["visible"][track["groundIndex"]]
+                    assert (j in frame["poses"]) == frame["visible"][j]
+            assert sample(event, -1) == reset
+            assert not sample(event, 1.6)["poses"]
         from daylight import setup
 
         assert rules["sky"] == setup()
@@ -257,4 +345,4 @@ def check(kits):
 
 
 if __name__ == "__main__":
-    check(sys.argv[1:] or ["service", "altar", "passage", "outlook"])
+    check(sys.argv[1:] or ["service", "altar", "passage", "outlook", "ringfall"])

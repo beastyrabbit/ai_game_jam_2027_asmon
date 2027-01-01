@@ -1,5 +1,5 @@
 {
-  "exportBytes": 131289522,
+  "exportBytes": 131691007,
   "kits": {
     "altar": {
       "bytes": 597137,
@@ -179,6 +179,18 @@
         120668,
         42672,
         11988
+      ]
+    },
+    "ringfall": {
+      "bytes": 401485,
+      "files": {
+        ".fbx": 351596,
+        ".json": 49889
+      },
+      "triangles": [
+        4952,
+        2244,
+        1352
       ]
     },
     "service": {

@@ -1,0 +1,71 @@
+{
+ "M_Altmetall": {
+  "base": "../fotos/C_Bronze.png",
+  "control": "../fotos/H_Bronze.png",
+  "repeatM": 0.72,
+  "tintLinear": [
+   1,
+   1,
+   1
+  ],
+  "bumpM": 0.003,
+  "bumpStrength": 0.54
+ },
+ "M_Bruchkern": {
+  "base": "../fotos/C_Beton.png",
+  "control": "../fotos/H_Beton.png",
+  "repeatM": 0.56,
+  "tintLinear": [
+   1.22,
+   1.04,
+   0.83
+  ],
+  "bumpM": 0.019,
+  "bumpStrength": 0.54
+ },
+ "M_Elfenbein": {
+  "base": "../fotos/C_Beton.png",
+  "control": "../fotos/H_Beton.png",
+  "repeatM": 1.32,
+  "tintLinear": [
+   1.59,
+   1.34,
+   1.07
+  ],
+  "bumpM": 0.004,
+  "bumpStrength": 0.54
+ },
+ "M_Harzfaden": {
+  "base": "../fotos/C_Talg.png",
+  "control": "../fotos/H_Talg.png",
+  "repeatM": 0.28,
+  "tintLinear": [
+   1.34,
+   0.729,
+   0.133
+  ],
+  "bumpM": 0.002,
+  "bumpStrength": 0.54,
+  "mask": "../fotos/C_Beton.png",
+  "maskRepeatM": 0.145,
+  "multiplyByLuminanceGain": 2.8,
+  "luminancePivot": 0.16,
+  "transmission": 0.34,
+  "coat": 0.26,
+  "coatRoughness": 0.24,
+  "emission": 0.063,
+  "coreMultiply": [
+   0.47,
+   0.33,
+   0.16
+  ],
+  "edgeMultiply": [
+   2.19,
+   2.38,
+   1.84
+  ],
+  "edgeWeight": "1-abs(dot(normal,view))",
+  "roughness": 0.283,
+  "metallic": 0.0
+ }
+}

@@ -189,6 +189,8 @@ def build(module, preview=None):
     if preview:
         if hasattr(module, "preview_objects"):
             objects.update(module.preview_objects(bank, site, layout))
+        if hasattr(module, "preview_frame"):
+            module.preview_frame(layout, preview[4], site)
         preview_scene(scene, layout, objects, preview, site)
         return
     for r in layout.rows:
@@ -240,7 +242,7 @@ def preview_scene(scene, layout, objects, args, site):
     else:
         zones = [zone]
         distance = max(3.2, (Vector(loc) - Vector(target)).length * 0.55)
-    if layout.prefix in ("SM_Outlook_", "SM_Props_"):
+    if layout.prefix in ("SM_Outlook_", "SM_Props_", "SM_Ringfall_"):
         distance = 2400 if zone == "ferne" else 34
     for i, r in enumerate(layout.rows):
         key = r["mesh"].removeprefix(layout.prefix)

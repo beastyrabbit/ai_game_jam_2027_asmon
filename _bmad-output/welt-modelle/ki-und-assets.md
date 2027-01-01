@@ -172,3 +172,7 @@ OpenAI Codex (GPT-6.3 Astra), Python und Blender 5.3.1 für zwei gerichtete Lich
 ### Zweiter Durchgang von Werkstatt bis Dach
 
 OpenAI Codex (GPT-6.3 Astra), Blender 5.3.1, Python, NumPy und Pillow für die glatte Keramik, das Licht, das Schrankblech, selbst gezeichnete Beschriftung, reparierte Dachplatten und die gemeinsame Küste. Eigene Karte geglättet und eigene Ausstattung aus dem Hof wiederverwendet. Keine neuen fremden Daten. 17 FBX mit 2.208.444 Bytes, 53.652 / 24.368 / 5.052 Dreiecke pro Satz. 612 Platzierungen und 63 einzelne Lichter. Die früheren Wandfelder mit je zwei Lichtschlitzen entfallen. Sichtprüfung in Blender und Importprobe ohne Unreal.
+
+### H8 · Ringbruch
+
+OpenAI Codex (GPT-6.3 Astra), Blender 5.3.1, Python und Pillow für die Teilung der bestehenden Ringbögen, feste Fallbahnen, sichtbare Zustände, Einbau und Prüfung. Teaminterne Zeitwerte und Landefläche der Brutmutter, alte Höhle und bereits aufgeführte CC0-Materialien aus fotos wiederverwendet. Keine neuen fremden Daten. Fünf FBX mit 351.596 Bytes, 4.952 / 2.244 / 1.352 Dreiecke pro Satz. 28 Platzierungen ohne Kollision. Import ohne Unreal geprüft.

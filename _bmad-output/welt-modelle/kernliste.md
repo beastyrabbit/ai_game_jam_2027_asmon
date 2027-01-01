@@ -2,6 +2,8 @@
 
 ## Nachtrag zum Bestand
 
+- [Ringbruch bei H8](kern-einbau.md) ergänzt das Nest um vier ablösbare Bögen mit zwölf Fallbahnen, Wandresten und Trümmern. 401.485 Bytes in ringfall, Welt gesamt 131.691.007 Bytes vor dem Packen.
+
 - [Zweiter Durchgang von Werkstatt bis Dach](kern-einbau.md) ersetzt passage. 3.110.601 Bytes für den Satz, 131.289.522 Bytes für die ungepackte Welt.
 
 - [Sonnen und Nebel](kern-einbau.md) sind über horizon/sun.json und den einmaligen Verweis auf plants/hain/Nebel.json verfügbar. Welt gesamt 130.694.321 Bytes vor dem Packen.

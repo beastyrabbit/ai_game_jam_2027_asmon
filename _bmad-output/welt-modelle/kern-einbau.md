@@ -85,3 +85,19 @@ sky.fog verweist auf die 21 Felder in plants/hain/Nebel.json. Genau einmal laden
 passage vollständig ersetzen. Die Leuchten im Gang und an der Tafel strahlen kühl. Das warme Schrankvisier bleibt auch bei geschlossener Tür an. Nur das Innenlicht schaltet mit locker_open. Die Nummer und die Prüfkarte liegen zusammen mit dem lackierten Blech auf Locker_C.png. Die alten Lichtschlitze und ihre Punkte fallen mit den ausgetauschten Wandfeldern weg. Orisune_C.png beim Planeten und beim Wandbild neu einlesen. Die Anflugküste ist die helle Bucht neben dem zentralen Meer.
 
 Auf der langen Dachrampe liegen fünf aufgebrochene Platten mit Bruchkern, drei Flicken und zwei verklemmte Kabel am Rand. Die Pfützen liegen auf den ebenen Absätzen. Die Kisten, die Funkstation mit zwei Antennen und das Feldlicht ergänzen die obere Stellung. Die Höhendaten und die Kollision bleiben gleich. Die Bilder zeigen die unmittelbare Umgebung ohne die Fernlandschaft.
+
+## H8 · Der Ring bricht
+
+[Vorher](pruefbilder/hoch-arc.webp) · [Fall](pruefbilder/hoch-drop.webp) · [Danach](pruefbilder/hoch-after.webp) · [Trümmer](pruefbilder/hoch-ground.webp)
+
+ringfall unter kits ergänzen. Das Ereignis steht nach core_install.py in World/core.json unter events.h8_brood_release. Die Höhle selbst bleibt unverändert. Die Zeitwerte beziehen sich auf das Loslassen bei 0,400 Sekunden im Clip. Der Körper schlägt bei 1,933 Sekunden auf. Die zwölf Teile landen bei 1,942 bis 1,990 Sekunden im Clip. Der Clip endet bei 2,400 Sekunden.
+
+- reset vor dem Loslassen setzt die vier Bogenstücke 133 bis 136 in brut/hoehle.json und die 24 zugehörigen Lichtquellen aus caveLightIndices sichtbar. Reststücke, bewegte Teile und Bodentrümmer ausblenden. Bei Neustart aus jedem Zustand alle laufenden Bewegungen verwerfen.
+- release schaltet mit intact auch die Ringlichter und die Kollision der vier alten Teile aus. Die vier Reste an der Wand und alle zwölf Teile einblenden. sourceIndex bezieht sich auf die Höhle. instanceIndex und groundIndex sind bereits auf die zusammengeführte bastion/szene.json umgerechnet. Pro Teil die 17 Schlüssel in Weltkoordinaten, Zentimetern und Grad linear abfahren. Keine Physik, Kollision oder Schadensabfrage. Am jeweiligen Bahnende das Teil durch den Haufen am groundIndex ersetzen.
+- after beim Laden oder späten Beitritt direkt anwenden. Reste und Trümmer einblenden. Alte Teile, ihre Lichter und alle fallenden Stücke ausblenden. Für einen Einstieg während der Bewegung bestimmt allein die seit dem Loslassen verstrichene Zeit den Stand. [ring_state.py](../../art-source/world/ring_state.py) berechnet die Pose auch beim Zurückspringen ohne vorherigen Zustand.
+
+Die Haufen messen höchstens 33,1 cm einschließlich der in den Boden eingelassenen Unterseite. Die Prüfung deckt die gemeldete Landefläche von X −3694,6 bis −1332,0 und Y 1149,3 bis 2452,4 cm, die drei Felsen, die vier Gelege und die Ost-West-Passage ab. Die Bilder zeigen die Höhle ohne Gegner. Der gemeinsame Lauf mit dem Clip im Spiel bleibt offen.
+
+```sh
+art-source/world/reference/run.sh corekit ringfall
+```
