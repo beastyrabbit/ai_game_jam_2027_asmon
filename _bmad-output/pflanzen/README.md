@@ -1,5 +1,9 @@
 # Pflanzen für Down Comes Heaven
 
+## Waldtest und Kerngebiet
+
+[Neuer Einbau für fünf Familien](hain.md) · [Wald](bilder/Hain-Wald.webp) · [Südblick vom Dach](bilder/Hain-Dach.webp) · [Rinden aller zehn Familien](bilder/Hain-Rinde.webp)
+
 ## Stämme und Wurzeln
 
 [Spielversionen · alle zehn Baumfamilien](waldholz.md)
@@ -16,7 +20,7 @@
 
 [Sechs Arten am Hohlstamm](bilder/Aufsitzer.webp) · [Rinde](bilder/Borke.webp) · [Die zehn Baumfamilien](bilder/Baumgarten.webp) · [Blender-Dateien und Einbau](aufsitzer.md)
 
-## Waldtest für Unreal
+## Alter Waldtest am Hohlstamm
 
 [Einbau und Messwerte](einbau.md) · [Dichte und vereinfachte Krone von unten](bilder/Wald-Unten.webp) · [Vier Stufen und Fernbild](bilder/Wald-Stufen.webp)
 

@@ -1,0 +1,83 @@
+{
+  "Netzbogen": {
+    "classic": [
+      54060,
+      18234,
+      6146,
+      1914
+    ],
+    "naniteSource": 54060
+  },
+  "NetzbogenB": {
+    "classic": [
+      54060,
+      18234,
+      6146,
+      1914
+    ],
+    "naniteSource": 54060
+  },
+  "Schirm": {
+    "classic": [
+      86378,
+      21210,
+      7560,
+      1640
+    ],
+    "naniteSource": 86378
+  },
+  "SchirmB": {
+    "classic": [
+      86378,
+      21210,
+      7560,
+      1640
+    ],
+    "naniteSource": 86378
+  },
+  "Hohl": {
+    "classic": [
+      93876,
+      32036,
+      9572,
+      1268
+    ],
+    "naniteSource": 762804
+  },
+  "HohlB": {
+    "classic": [
+      93876,
+      32036,
+      9572,
+      1268
+    ],
+    "naniteSource": 762804
+  },
+  "Windtreppe": {
+    "classic": [
+      97272,
+      34930,
+      11654,
+      2900
+    ],
+    "naniteSource": 97272
+  },
+  "WindtreppeB": {
+    "classic": [
+      97272,
+      34930,
+      11654,
+      2900
+    ],
+    "naniteSource": 97272
+  },
+  "Schleierbaum": {
+    "classic": [
+      72144,
+      24414,
+      7584,
+      2308
+    ],
+    "naniteSource": 128016
+  }
+}

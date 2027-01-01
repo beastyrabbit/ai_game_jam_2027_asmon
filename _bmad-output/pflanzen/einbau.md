@@ -1,5 +1,7 @@
 # Hohlstamm in Unreal 5.9
 
+Für Bau und Spieltest gilt jetzt der [Waldtest mit fünf Familien](hain.md).
+
 [Platzierungen](../../art-source/export/plants/benchmark/wald.json) · [Materialien](../../art-source/export/plants/benchmark/material.json) · [FBX-Messungen](wald.json) · [Stamm und Wurzeln](nahmodelle.json)
 
 [Von unten, links die dichte Krone und rechts die Waldkrone](bilder/Wald-Unten.webp) · [Stufen 0 bis 3 und Fernbild von links nach rechts](bilder/Wald-Stufen.webp)

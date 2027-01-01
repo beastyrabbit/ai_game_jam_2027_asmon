@@ -97,12 +97,16 @@ def check(path, expected):
             ("SM_Nah_Wurzel_", "SM_Nah_Baumpilz", "SM_Nah_Hohlstamm_", "SM_Nah_Ast")
         ):
             assert max(rgba[::4]) == min(rgba[::4]) == 0
-        elif name.startswith("SM_Schirm_") or "waldholz" in sys.argv:
+        elif (
+            name.startswith("SM_Schirm_")
+            or "waldholz" in sys.argv
+            or "hain" in sys.argv
+        ):
             assert len(lods) == 4 and min(rgba[::4]) == max(rgba[::4]) == 0
             uv = [e for e in o.elems if e.id == b"LayerElementUV"]
             assert len(uv) == 2 and child(uv[1], b"Name").props[0] == b"Grain"
             assert min(rgba[3::4]) == 0 and (
-                "waldholz" in sys.argv or max(rgba[3::4]) > 0.6
+                "waldholz" in sys.argv or "hain" in sys.argv or max(rgba[3::4]) > 0.6
             )
         elif name.startswith("SM_Holz_"):
             assert len(lods) == 4 and max(rgba[::4]) == 0
@@ -128,6 +132,11 @@ from math import radians
 
 points = {}
 rims = {}
+if "hain" in sys.argv:
+    folder = src.parent / "export/plants/hain"
+    for name, info in json.loads((folder / "Stamm.json").read_text()).items():
+        check(folder / (name + ".fbx"), info)
+    raise SystemExit(0)
 if "waldholz" in sys.argv:
     folder = src.parent / "export/plants/waldholz"
     for path in sorted(folder.glob("*.json")):

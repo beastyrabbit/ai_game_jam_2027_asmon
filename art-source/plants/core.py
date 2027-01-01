@@ -1,6 +1,6 @@
 """Additive outer forest. Work in east/north metres until serialisation."""
 
-import json, subprocess, math
+import json, subprocess, math, sys
 from random import Random
 from pathlib import Path
 import bpy
@@ -140,6 +140,10 @@ def height(n):
     ]
     return float(np.interp(-n, *zip(*knots)))
 
+
+if "hain" in sys.argv:
+    exec((src / "hain/map.py").read_text())
+    raise SystemExit(0)
 
 used = []
 items = []

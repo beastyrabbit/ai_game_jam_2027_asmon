@@ -1,5 +1,7 @@
 # Kompakte Holzformen
 
+Für Bau und Spieltest gilt jetzt der [Waldtest mit fünf Familien](hain.md).
+
 [Zusammenbau](../../art-source/export/plants/waldholz/Baum-Rezepte.json) · [FBX-Auswahl für das Kerngebiet](../../art-source/export/plants/waldholz/Kern-FBX.json)
 
 Oben von links nach rechts Schirmbaum, Hohlstamm, Wickelbaum, Zwillingskrone und Schleierbaum. Unten folgen Stelzknolle, Stufenstamm, Windtreppe, Netzbogen und Segelbaum. Jede Ansicht hat ihren eigenen Maßstab. Die Übersicht zeigt alle Aufsitzer zur Sichtprüfung.
@@ -9,7 +11,7 @@ Oben von links nach rechts Schirmbaum, Hohlstamm, Wickelbaum, Zwillingskrone und
 
 ## Auswahl für das Kerngebiet
 
-Die fünf Baumfamilien in [kern.json](../../art-source/export/plants/kern.json) belegen 354 Standorte. Ihre 31 unterschiedlichen FBX einschließlich Kronen, Ästen, Pilzen und Aufsitzern belegen 18.962.276 Byte. Texturen, andere Pflanzen und das gepackte Unreal-Spiel sind darin nicht enthalten. Ob alle Pflanzen zusammen im Spiel unter 20 MB bleiben, ist offen.
+Die fünf Baumfamilien in [kern.json](../../art-source/export/plants/kern.json) belegen 354 Standorte. Ihre 31 unterschiedlichen FBX einschließlich Kronen, Ästen, Pilzen und Aufsitzern belegen 18.962.276 Byte. Texturen, andere Pflanzen und das gepackte Unreal-Spiel sind darin nicht enthalten. Ob alle Pflanzen zusammen im Spiel unter der vorläufigen Grenze von 40 MB bleiben, ist offen.
 
 | Familie | Standorte | Holz-FBX in Byte | Ansatzpunkte |
 |---|---:|---:|---:|

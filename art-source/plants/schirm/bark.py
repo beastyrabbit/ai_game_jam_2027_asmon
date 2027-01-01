@@ -17,7 +17,24 @@ def vector_op(kind, a, b):
 
 
 p = node("TexCoord").outputs["Object"]
-uv = vector_op("MULTIPLY", p, (0.164, 0.164, 0.038))
+if "profile" in globals():
+    from math import radians
+
+    w, h = profile["plateCm"]
+    rot = node("VectorRotate")
+    rot.rotation_type = "Y_AXIS"
+    setin(rot, "Vector", p)
+    setin(rot, "Angle", radians(profile["angle"]))
+    uv = vector_op("MULTIPLY", rot.outputs[0], (1 / w, 1 / w, 1 / h))
+    col = tint(col, tuple(profile["tint"]))
+    flecks = node("TexNoise", vector_op("MULTIPLY", p, (0.031, 0.031, 0.018)))
+    setin(flecks, "Scale", 1)
+    setin(flecks, "Detail", 6)
+    wet = profile["cover"]
+    amount = remap(flecks.outputs[0], 0.71 - 0.37 * wet, 0.88 - 0.37 * wet)
+    col = mix(mul(amount, 0.72), col, tint(col, tuple(x * 6 for x in profile["moss"])))
+else:
+    uv = vector_op("MULTIPLY", p, (0.164, 0.164, 0.038))
 grain = node("TexNoise", uv)
 setin(grain, "Detail", 5)
 setin(grain, "Scale", 2.4)

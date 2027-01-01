@@ -640,6 +640,9 @@ def save_scene(filename, center, distance):
 
 
 report = {}
+if "grovepack" in sys.argv:
+    exec((src / "hain/pack.py").read_text())
+    raise SystemExit(0)
 if "bank" in sys.argv:
     exec((src / "rail.py").read_text())
     bank_scene()

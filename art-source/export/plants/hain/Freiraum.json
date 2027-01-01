@@ -1,0 +1,24 @@
+{
+  "trees": 354,
+  "forms": {
+    "Hohl": 40,
+    "Schirm": 42,
+    "SchirmB": 42,
+    "HohlB": 39,
+    "Windtreppe": 39,
+    "Netzbogen": 49,
+    "NetzbogenB": 48,
+    "WindtreppeB": 38,
+    "Schleierbaum": 17
+  },
+  "minFootGapM": 1.85,
+  "minPathAxisM": 4.982,
+  "paths": 5,
+  "sights": 10,
+  "reserved": 480,
+  "landing": 1541,
+  "scaleRange": [
+    0.3826,
+    2.137
+  ]
+}

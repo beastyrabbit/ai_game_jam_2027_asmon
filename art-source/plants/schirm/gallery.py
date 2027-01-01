@@ -14,7 +14,8 @@ for ob in sc.objects:
 material = next(
     o for o in sc.objects if o.name.startswith("SM_Nah_Hohlstamm_")
 ).data.materials[0]
-exec((src / "schirm/bark.py").read_text())
+plain = material
+exec((src / "hain/material.py").read_text())
 sc.view_settings.exposure = -3.11
 sc.cycles.samples = 6
 sc.render.resolution_x = 720
@@ -50,6 +51,7 @@ if complete:
         pool["SM_Wald_Krone0"] = read_crown(folder.parent / "benchmark", solid)
         sc.cycles.transparent_max_bounces = 64
 for family in sys.argv[sys.argv.index("--") + 1 + int(complete) : -1]:
+    material = bark(plain, family)
     parts = []
     for name in json.loads((folder / (family + ".json")).read_text()):
         with bpy.data.libraries.load(

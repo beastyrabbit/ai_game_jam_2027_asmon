@@ -1,0 +1,46 @@
+{
+  "SM_Netzbogen_Stamm_B": {
+    "bytes": 1648908,
+    "triangles": [
+      29271,
+      7120,
+      2024,
+      468
+    ],
+    "collision": 32,
+    "height_cm": 853
+  },
+  "SM_Schirm_Stamm_B": {
+    "bytes": 2277084,
+    "triangles": [
+      40683,
+      10502,
+      3117,
+      695
+    ],
+    "collision": 36,
+    "height_cm": 1032
+  },
+  "SM_Hohl_Stamm_B": {
+    "bytes": 2641932,
+    "triangles": [
+      46067,
+      11381,
+      3256,
+      698
+    ],
+    "collision": 81,
+    "height_cm": 1518
+  },
+  "SM_Windtreppe_Stamm_B": {
+    "bytes": 1330636,
+    "triangles": [
+      23205,
+      5803,
+      1661,
+      389
+    ],
+    "collision": 33,
+    "height_cm": 775
+  }
+}
