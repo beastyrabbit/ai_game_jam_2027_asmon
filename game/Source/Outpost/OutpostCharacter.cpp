@@ -18,7 +18,7 @@
 #include "OutpostShapes.h"
 #include "TimerManager.h"
 
-static TAutoConsoleVariable<int32> CVarAutopilot(TEXT("outpost.Autopilot"), 0, TEXT("1: the local player aims and shoots on its own, for tests and load bots"));
+static TAutoConsoleVariable<int32> CVarAutopilot(TEXT("outpost.Autopilot"), 0, TEXT("1: the local player aims and shoots on its own, for tests and load bots. 2: stands still and holds fire"));
 
 static TAutoConsoleVariable<int32> CVarAutopilotStance(TEXT("outpost.AutopilotStance"), 0, TEXT("With the autopilot: 0 standing, 1 crouched, 2 prone"));
 
@@ -280,10 +280,11 @@ void AOutpostCharacter::Autopilot(float DeltaSeconds)
 			Target = *It;
 		}
 	}
-	bTrigger = Target != nullptr;
+	const bool bHoldFire = CVarAutopilot.GetValueOnGameThread() == 2;
+	bTrigger = Target != nullptr && !bHoldFire;
 	bCrouchHeld = CVarAutopilotStance.GetValueOnGameThread() == 1;
 	bProneWanted = CVarAutopilotStance.GetValueOnGameThread() == 2;
-	if (Target)
+	if (Target && !bHoldFire)
 	{
 		Controller->SetControlRotation((Target->GetActorLocation() - Camera->GetComponentLocation()).Rotation());
 		AddMovementInput(GetActorRightVector(), FMath::Sin(GetWorld()->GetTimeSeconds() * 0.7f));
