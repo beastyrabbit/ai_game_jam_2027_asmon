@@ -1,0 +1,606 @@
+{
+  "schema": 1,
+  "plan": "D02",
+  "name": "Telltale",
+  "units": "cm",
+  "forward": "+X",
+  "up": "+Z",
+  "fps": 30,
+  "leader": "Frame",
+  "attachments": [
+    {
+      "slot": "Frame",
+      "id": "wishbone",
+      "bones": [
+        "chassis"
+      ]
+    },
+    {
+      "slot": "Face",
+      "id": "ore_reader",
+      "bones": [
+        "mask"
+      ]
+    },
+    {
+      "slot": "Antenna",
+      "id": "tines",
+      "bones": [
+        "receiver"
+      ]
+    },
+    {
+      "slot": "Drive",
+      "id": "rails",
+      "bones": [
+        "Drive"
+      ]
+    },
+    {
+      "slot": "Tool",
+      "id": "fork",
+      "bones": [
+        "tool"
+      ]
+    }
+  ],
+  "hinges_cm": {
+    "root": [
+      [
+        0,
+        0,
+        0
+      ],
+      null
+    ],
+    "chassis": [
+      [
+        0.0,
+        0.0,
+        9.0
+      ],
+      "root"
+    ],
+    "mask": [
+      [
+        4.0,
+        0.0,
+        9.0
+      ],
+      "chassis"
+    ],
+    "receiver": [
+      [
+        -3.0,
+        0.0,
+        12.0
+      ],
+      "chassis"
+    ],
+    "Drive": [
+      [
+        0.0,
+        0.0,
+        10.0
+      ],
+      "chassis"
+    ],
+    "tool": [
+      [
+        4.5,
+        0.0,
+        5.400000095367432
+      ],
+      "chassis"
+    ]
+  },
+  "clips": {
+    "Hover": {
+      "file": "../Mote/AS_MT_Hover.fbx",
+      "frames": 61,
+      "loop": true
+    },
+    "Bank": {
+      "file": "../Mote/AS_MT_Bank.fbx",
+      "frames": 61,
+      "loop": true
+    },
+    "Brake": {
+      "file": "../Mote/AS_MT_Brake.fbx",
+      "frames": 43,
+      "loop": false
+    },
+    "Takeoff": {
+      "file": "../Mote/AS_MT_Takeoff.fbx",
+      "frames": 61,
+      "loop": false
+    },
+    "Land": {
+      "file": "../Mote/AS_MT_Land.fbx",
+      "frames": 61,
+      "loop": false
+    }
+  },
+  "lods": {
+    "LOD0": {
+      "triangles": 8692,
+      "parts": {
+        "Frame": {
+          "file": "SK_TT_Frame_LOD0.fbx",
+          "triangles": 1424,
+          "bounds_cm": [
+            [
+              -29.5,
+              -27.8984,
+              0.0
+            ],
+            [
+              15.0,
+              27.8984,
+              16.9057
+            ]
+          ],
+          "materials": [
+            "DCH_Graphite",
+            "M_I6_Ceramic",
+            "M_I6_Paint",
+            "M_I6_Brass",
+            "M_I6_Rubber",
+            "M_I6_Steel",
+            "DCH_BlueSteel"
+          ]
+        },
+        "Face": {
+          "file": "SK_TT_Face_LOD0.fbx",
+          "triangles": 416,
+          "bounds_cm": [
+            [
+              3.27,
+              -5.9746,
+              5.55
+            ],
+            [
+              18.68,
+              5.9746,
+              13.7826
+            ]
+          ],
+          "materials": [
+            "DCH_Optics",
+            "M_I6_Ceramic",
+            "DCH_Ion",
+            "M_I6_Brass",
+            "M_I6_Light",
+            "DCH_BlueSteel"
+          ]
+        },
+        "Antenna": {
+          "file": "SK_TT_Antenna_LOD0.fbx",
+          "triangles": 288,
+          "bounds_cm": [
+            [
+              -19.9407,
+              -3.385,
+              14.0177
+            ],
+            [
+              -8.0523,
+              3.385,
+              24.0
+            ]
+          ],
+          "materials": [
+            "DCH_BlueSteel",
+            "M_I6_Brass",
+            "M_I6_Paint"
+          ]
+        },
+        "Drive": {
+          "file": "SK_TT_Drive_LOD0.fbx",
+          "triangles": 5760,
+          "bounds_cm": [
+            [
+              -40.73,
+              -31.93,
+              8.26
+            ],
+            [
+              20.73,
+              31.93,
+              12.5742
+            ]
+          ],
+          "materials": [
+            "DCH_BlueSteel",
+            "M_I6_Ceramic",
+            "M_I6_Steel",
+            "DCH_Ion",
+            "M_I6_Brass",
+            "M_I6_Paint",
+            "M_I6_Light"
+          ]
+        },
+        "Tool": {
+          "file": "SK_TT_Tool_LOD0.fbx",
+          "triangles": 804,
+          "bounds_cm": [
+            [
+              3.5,
+              -6.54,
+              1.39
+            ],
+            [
+              34.74,
+              6.54,
+              5.175
+            ]
+          ],
+          "materials": [
+            "DCH_BlueSteel",
+            "M_I6_Brass",
+            "M_I6_Steel",
+            "M_I6_Ceramic",
+            "M_I6_Light",
+            "DCH_Graphite"
+          ]
+        }
+      }
+    },
+    "LOD1": {
+      "triangles": 3300,
+      "parts": {
+        "Frame": {
+          "file": "SK_TT_Frame_LOD1.fbx",
+          "triangles": 540,
+          "bounds_cm": [
+            [
+              -29.5,
+              -27.85,
+              0.0
+            ],
+            [
+              15.0238,
+              27.8768,
+              16.8559
+            ]
+          ],
+          "materials": [
+            "DCH_Graphite",
+            "M_I6_Ceramic",
+            "M_I6_Paint",
+            "M_I6_Brass",
+            "M_I6_Rubber",
+            "M_I6_Steel",
+            "DCH_BlueSteel"
+          ]
+        },
+        "Face": {
+          "file": "SK_TT_Face_LOD1.fbx",
+          "triangles": 158,
+          "bounds_cm": [
+            [
+              3.3156,
+              -5.9137,
+              5.55
+            ],
+            [
+              18.68,
+              5.9144,
+              13.7245
+            ]
+          ],
+          "materials": [
+            "DCH_Optics",
+            "M_I6_Ceramic",
+            "DCH_Ion",
+            "M_I6_Brass",
+            "M_I6_Light",
+            "DCH_BlueSteel"
+          ]
+        },
+        "Antenna": {
+          "file": "SK_TT_Antenna_LOD1.fbx",
+          "triangles": 108,
+          "bounds_cm": [
+            [
+              -19.9302,
+              -3.35,
+              14.0412
+            ],
+            [
+              -8.068,
+              3.35,
+              23.9616
+            ]
+          ],
+          "materials": [
+            "DCH_BlueSteel",
+            "M_I6_Brass",
+            "M_I6_Paint"
+          ]
+        },
+        "Drive": {
+          "file": "SK_TT_Drive_LOD1.fbx",
+          "triangles": 2188,
+          "bounds_cm": [
+            [
+              -40.7329,
+              -31.8943,
+              8.2666
+            ],
+            [
+              20.7329,
+              31.8943,
+              12.577
+            ]
+          ],
+          "materials": [
+            "DCH_BlueSteel",
+            "M_I6_Ceramic",
+            "M_I6_Steel",
+            "DCH_Ion",
+            "M_I6_Brass",
+            "M_I6_Paint",
+            "M_I6_Light"
+          ]
+        },
+        "Tool": {
+          "file": "SK_TT_Tool_LOD1.fbx",
+          "triangles": 306,
+          "bounds_cm": [
+            [
+              3.5808,
+              -6.5472,
+              1.39
+            ],
+            [
+              34.74,
+              6.54,
+              5.0875
+            ]
+          ],
+          "materials": [
+            "DCH_BlueSteel",
+            "M_I6_Brass",
+            "M_I6_Steel",
+            "M_I6_Ceramic",
+            "M_I6_Light",
+            "DCH_Graphite"
+          ]
+        }
+      }
+    },
+    "LOD2": {
+      "triangles": 636,
+      "parts": {
+        "Frame": {
+          "file": "SK_TT_Frame_LOD2.fbx",
+          "triangles": 228,
+          "bounds_cm": [
+            [
+              -29.5,
+              -28.0,
+              0.0
+            ],
+            [
+              15.0,
+              28.0,
+              16.0
+            ]
+          ],
+          "materials": [
+            "DCH_Graphite",
+            "M_I6_Ceramic",
+            "DCH_BlueSteel",
+            "M_I6_Steel"
+          ]
+        },
+        "Face": {
+          "file": "SK_TT_Face_LOD2.fbx",
+          "triangles": 192,
+          "bounds_cm": [
+            [
+              3.27,
+              -6.0,
+              5.55
+            ],
+            [
+              18.68,
+              6.0,
+              13.7968
+            ]
+          ],
+          "materials": [
+            "DCH_Optics",
+            "M_I6_Ceramic",
+            "DCH_Ion",
+            "M_I6_Brass",
+            "M_I6_Light",
+            "DCH_BlueSteel"
+          ]
+        },
+        "Antenna": {
+          "file": "SK_TT_Antenna_LOD2.fbx",
+          "triangles": 32,
+          "bounds_cm": [
+            [
+              -20.0,
+              -3.2,
+              14.0
+            ],
+            [
+              -8.0,
+              3.2,
+              24.0
+            ]
+          ],
+          "materials": [
+            "DCH_BlueSteel"
+          ]
+        },
+        "Drive": {
+          "file": "SK_TT_Drive_LOD2.fbx",
+          "triangles": 108,
+          "bounds_cm": [
+            [
+              -40.5,
+              -31.6,
+              8.5
+            ],
+            [
+              20.5,
+              31.6,
+              11.5
+            ]
+          ],
+          "materials": [
+            "DCH_BlueSteel",
+            "M_I6_Ceramic"
+          ]
+        },
+        "Tool": {
+          "file": "SK_TT_Tool_LOD2.fbx",
+          "triangles": 76,
+          "bounds_cm": [
+            [
+              3.5,
+              -6.3069,
+              1.725
+            ],
+            [
+              34.74,
+              6.3069,
+              5.175
+            ]
+          ],
+          "materials": [
+            "DCH_BlueSteel",
+            "M_I6_Brass",
+            "M_I6_Steel"
+          ]
+        }
+      }
+    }
+  },
+  "skeleton_from": "../Mote/Mote.json",
+  "collision": {
+    "mode": "query_only",
+    "center_space": "offset_from_joint_in_rest_model_axes",
+    "size_space": "full_extents_in_rest_model_axes",
+    "traffic": "none",
+    "boxes": [
+      {
+        "bone": "chassis",
+        "center_cm": [
+          -3,
+          0,
+          1
+        ],
+        "size_cm": [
+          32,
+          13,
+          9
+        ]
+      },
+      {
+        "bone": "tool",
+        "center_cm": [
+          15,
+          0,
+          -1.7
+        ],
+        "size_cm": [
+          31,
+          10,
+          3
+        ]
+      },
+      {
+        "bone": "mask",
+        "center_cm": [
+          10,
+          0,
+          1
+        ],
+        "size_cm": [
+          10,
+          10,
+          5
+        ]
+      },
+      {
+        "bone": "Drive",
+        "center_cm": [
+          10,
+          -27,
+          0
+        ],
+        "size_cm": [
+          21,
+          10,
+          4
+        ]
+      },
+      {
+        "bone": "Drive",
+        "center_cm": [
+          10,
+          27,
+          0
+        ],
+        "size_cm": [
+          21,
+          10,
+          4
+        ]
+      },
+      {
+        "bone": "Drive",
+        "center_cm": [
+          -30,
+          0,
+          0
+        ],
+        "size_cm": [
+          21,
+          10,
+          4
+        ]
+      }
+    ]
+  },
+  "sky": {
+    "file": "SM_TT_Sky.fbx",
+    "triangles": 232,
+    "bounds_cm": [
+      [
+        -40.5,
+        -31.6,
+        21.0
+      ],
+      [
+        35.0,
+        31.6,
+        44.0
+      ]
+    ]
+  },
+  "fbx_bytes": {
+    "SK_TT_Antenna_LOD0.fbx": 38076,
+    "SK_TT_Antenna_LOD1.fbx": 34940,
+    "SK_TT_Antenna_LOD2.fbx": 28972,
+    "SK_TT_Drive_LOD0.fbx": 188300,
+    "SK_TT_Drive_LOD1.fbx": 126156,
+    "SK_TT_Drive_LOD2.fbx": 30988,
+    "SK_TT_Face_LOD0.fbx": 45180,
+    "SK_TT_Face_LOD1.fbx": 40604,
+    "SK_TT_Face_LOD2.fbx": 38060,
+    "SK_TT_Frame_LOD0.fbx": 74732,
+    "SK_TT_Frame_LOD1.fbx": 59052,
+    "SK_TT_Frame_LOD2.fbx": 37532,
+    "SK_TT_Tool_LOD0.fbx": 56636,
+    "SK_TT_Tool_LOD1.fbx": 47388,
+    "SK_TT_Tool_LOD2.fbx": 31932,
+    "SM_TT_Sky.fbx": 20588
+  }
+}

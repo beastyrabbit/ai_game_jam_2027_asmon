@@ -48,6 +48,40 @@
       "bytes": 20060
     },
     {
+      "id": "D02_Telltale",
+      "mesh": "Telltale/SM_TT_Sky.fbx",
+      "cargo": null,
+      "size_cm": [
+        75.5,
+        63.2,
+        23.0
+      ],
+      "offset_cm": [
+        2.75,
+        -0.0,
+        -32.5
+      ],
+      "paint_rgb_linear": [
+        0.57,
+        0.45,
+        0.32
+      ],
+      "lights_cm": [
+        [
+          33,
+          -5,
+          23
+        ],
+        [
+          33,
+          5,
+          23
+        ]
+      ],
+      "triangles": 232,
+      "bytes": 20588
+    },
+    {
       "id": "D03_Lamplighter",
       "mesh": "Sky/SM_D03_Lamplighter.fbx",
       "cargo": null,

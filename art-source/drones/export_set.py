@@ -306,7 +306,16 @@ def main():
     }
     if "pictures" not in sys.argv:
         report["lods"] = export(rig, grouped)
+    if hasattr(plan, "reuse") and "pictures" not in sys.argv:
+        source = OUT.parent / plan.reuse / (plan.reuse + ".json")
+        shared = json.loads(source.read_text())
+        assert shared["hinges_cm"] == json.loads(json.dumps(bones))
+        report["skeleton_from"] = f"../{plan.reuse}/{plan.reuse}.json"
+        for name, clip in shared["clips"].items():
+            report["clips"][name] = {**clip, "file": f"../{plan.reuse}/" + clip["file"]}
     for name, n in flight.airframe.clips.items():
+        if name in report["clips"]:
+            continue
         key = prefix + "_" + name
         act = rigkit.action(
             rig,

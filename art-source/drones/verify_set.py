@@ -87,7 +87,7 @@ def parts(level):
 
 
 def motions():
-    # One common skeleton across all six meshes and three levels.
+    # One common skeleton across every module and all three levels.
     bk.reset()
     scene = bpy.context.scene
     animated = {}
@@ -207,6 +207,13 @@ def collide(groups, animated):
     return samples.copy()
 
 
+if "skeleton_from" in data:
+    base = json.loads((out / data["skeleton_from"]).read_text())
+    assert base["hinges_cm"] == bones
+    assert {c["file"] for c in data["clips"].values()} == {
+        "../" + base["name"] + "/" + c["file"] for c in base["clips"].values()
+    }
+assert data["clips"].keys() == flight.airframe.clips.keys()
 attachments = {item["slot"]: item for item in data["attachments"]}
 assert data["leader"] in attachments
 assert {slot: item["id"] for slot, item in attachments.items()} == airframe.parts

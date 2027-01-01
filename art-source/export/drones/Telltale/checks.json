@@ -1,0 +1,68 @@
+{
+  "LOD0": {
+    "Hover": {
+      "samples": 121,
+      "floor_cm": 19.596
+    },
+    "Bank": {
+      "samples": 121,
+      "floor_cm": 19.597
+    },
+    "Brake": {
+      "samples": 85,
+      "floor_cm": 19.597
+    },
+    "Takeoff": {
+      "samples": 121,
+      "floor_cm": -0.0
+    },
+    "Land": {
+      "samples": 121,
+      "floor_cm": -0.0
+    }
+  },
+  "LOD1": {
+    "Hover": {
+      "samples": 121,
+      "floor_cm": 19.595
+    },
+    "Bank": {
+      "samples": 121,
+      "floor_cm": 19.597
+    },
+    "Brake": {
+      "samples": 85,
+      "floor_cm": 19.597
+    },
+    "Takeoff": {
+      "samples": 121,
+      "floor_cm": -0.0
+    },
+    "Land": {
+      "samples": 121,
+      "floor_cm": -0.0
+    }
+  },
+  "LOD2": {
+    "Hover": {
+      "samples": 121,
+      "floor_cm": 19.917
+    },
+    "Bank": {
+      "samples": 121,
+      "floor_cm": 19.918
+    },
+    "Brake": {
+      "samples": 85,
+      "floor_cm": 19.918
+    },
+    "Takeoff": {
+      "samples": 121,
+      "floor_cm": -0.0
+    },
+    "Land": {
+      "samples": 121,
+      "floor_cm": -0.0
+    }
+  }
+}

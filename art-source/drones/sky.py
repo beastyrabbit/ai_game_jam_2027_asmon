@@ -107,6 +107,7 @@ extras = {
 }
 # Absolute rest positions in each exported mesh, before applying the centre offset.
 lights = {
+    "Telltale": (33, 5, 23),
     "Mote": (5.1, 8.45, 31.5),
     "Watchbill": (-59, 86, 111),
     "Sextant": (0, 54, 43),

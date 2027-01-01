@@ -12,6 +12,7 @@ Die Spalte Gesamt zählt alle bisherigen Drohnen dieser Reihe in der Reihenfolge
 | [D15 Towline](../../art-source/export/drones/Towline/Towline.json) | 314,0 × 343,0 × 265,2 | 34.292 / 13.026 / 948 | 588 / 480 | 3.307.980 | 13.257.152 |
 | Sechs zusätzliche Verkehrsmodelle | bis 32 m | nur Fernformen | 132 bis 528 | 117.608 | 13.374.760 |
 | [D01 Mote](../../art-source/export/drones/Mote/Mote.json) | 17,4 × 24,1 × 16,4 | 14.584 / 5.537 / 728 | 228 | 1.546.876 | 14.921.636 |
+| [D02 Telltale](../../art-source/export/drones/Telltale/Telltale.json) | 75,5 × 63,9 × 24,0 | 8.692 / 3.300 / 636 | 232 | 899.136 | 15.820.772 |
 
 ## Gemeinsamer Aufbau
 
@@ -58,3 +59,21 @@ nice -n 16 blender -b --factory-startup -t 4 --python-exit-code 1 -P art-source/
 ## Mote
 
 Der kleine Leuchtbegleiter trägt vier offene R05-Spulen. Zwei bernsteinfarbene Schlitze im runden Visier ersetzen das kreisrunde Zielmuster der ersten Probe. Eine schwenkbare Arbeitslampe hängt unter dem Gesicht. Fünf Teile, sechs Knochen, sechs Abfrageboxen. Die Bewegungen der kleinen Helfer liegen einmal bei Mote.
+
+## Telltale
+
+Drei R08-Magnetschienenpaare tragen den Y-Rumpf. Unter der schmalen Stirn schwenken zwei Fühler für die Erzsuche. Die vierteilige Basis aus Rumpf, Gesicht, Antenne und Antrieb nimmt wie bei Mote ein fünftes Teil am Werkzeuganschluss auf. Beide teilen sich die identische Ruhepose mit sechs Knochen und die fünf Clips. Telltale verweist über skeleton_from und clips auf Mote. Daher zuerst Mote im gleichnamigen Nachbarordner exportieren und importieren. Die Austauschbarkeit einzelner Kombinationen bleibt separat zu prüfen.
+
+[Neue Ansicht von Mote und Telltale](kleine-helfer.webp). Die beiden Ansichten sind einzeln eingepasst. Die Maßangaben gelten jeweils für das Nahmodell. Mit beiden Helfern enthält der Himmelskatalog 13 Fernformen mit insgesamt 283.756 Bytes. Diese Dateien sind in der Gesamtsumme bereits enthalten.
+
+```sh
+nice -n 16 blender -b --factory-startup -t 4 --python-exit-code 1 -P art-source/drones/export_set.py -- _bmad-output/drohnen/tmp/Mote Mote pictures portrait
+```
+
+```sh
+nice -n 16 blender -b --factory-startup -t 4 --python-exit-code 1 -P art-source/drones/export_set.py -- _bmad-output/drohnen/tmp/Telltale Telltale pictures portrait
+```
+
+```sh
+OPENBLAS_NUM_THREADS=1 nice -n 16 python art-source/drones/plates.py _bmad-output/drohnen/tmp _bmad-output/drohnen/tmp scouts
+```

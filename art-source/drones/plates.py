@@ -175,6 +175,32 @@ def flight_board():
     board.save(out / "watchbill.webp", quality=94, method=6)
 
 
+def scouts():
+    w, h = 1460, 1000
+    im = Image.new("RGB", (w, 2 * h))
+    for j, (num, name, job, size, label) in enumerate(
+        [
+            ("01", "Mote", "Arbeitslicht", "24 cm breit", "4 Schwebespulen"),
+            ("02", "Telltale", "Erzsuche", "75 cm lang", "3 Magnetschienenpaare"),
+        ]
+    ):
+        tile = studio(w, h, 0.42)
+        draw = ImageDraw.Draw(tile)
+        draw.line((55, 34, w - 55, 34), edge, 2)
+        draw.line((55, 34, 152, 34), gold, 5)
+        text(tile, 54, 104, num, 61, gold, mono)
+        text(tile, 168, 101, name.upper(), 69)
+        text(tile, w - 55, 101, job.upper(), 41, faint, mono, "rm")
+        render(tile, name + "/Flight", w // 2, 530, 1340, 725)
+        text(tile, 55, 944, label, 42, gold)
+        text(tile, w - 55, 944, size, 38, faint, mono, "rm")
+        im.paste(tile, (0, j * h))
+    im.save(out / "kleine-helfer.webp", quality=94, method=6)
+
+
+if "scouts" in sys.argv:
+    scouts()
+    sys.exit(0)
 if "flight" in sys.argv:
     flight_board()
     sys.exit(0)
