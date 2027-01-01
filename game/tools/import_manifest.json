@@ -80,12 +80,22 @@
 		},
 		{
 			"id": "world_plants",
-			"label": "Pflanzen-Bibliothek (Bausteine, Fernformen, A1, Wahrzeichen, T_Wetland)",
+			"label": "Pflanzen-Bibliothek (Bausteine, Fernformen, A1, Wahrzeichen, Species-Meshes, T_Wetland)",
 			"type": "plant_library",
 			"sourceBranch": "origin/jam/pflanzen",
 			"sourceCommit": "3cf786c",
 			"sourceDir": "art-source/export/plants",
 			"metadataJson": "_bmad-output/pflanzen/models.json",
+			"extraMetadataJsons": [
+				"_bmad-output/pflanzen/A1.json",
+				"_bmad-output/pflanzen/Wahrzeichen.json"
+			],
+			"speciesCatalogJsons": [
+				"game/Content/Data/Plants/plants.json",
+				"game/Content/Data/Plants/variants.json"
+			],
+			"combineSpeciesFromWorldData": "game/Content/Data/World",
+			"destSpeciesPath": "/Game/World/Plants/Species",
 			"subfolders": [
 				{ "sourceSubdir": "parts", "destSubdir": "Parts" },
 				{ "sourceSubdir": "far", "destSubdir": "Far" },
