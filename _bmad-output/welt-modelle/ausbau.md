@@ -181,3 +181,13 @@ Die Gruppe `unten2` enthält fünf FBX mit zusammen 760.700 Bytes. Die beiden en
 Links steht der Neststand aus 5936a33. Rechts winden sich verzweigte Wurzeln mit wechselndem Querschnitt und aufliegenden Fasern über die Bruchkanten der drei Deckungen. Kleine Harztropfen sitzen an den Gabelungen. Die Fäden spannen sich von Wurzel zu Wurzel. Grünblaues Oberlicht trifft auf die warmen Gelege. Die Honigfarbe der Eier bleibt unverändert. In der Höhlenliste ändern sich acht der 14 Leuchten. Die Blender-Probe hat zusätzlich einen leicht kühleren Hintergrund.
 
 Die Gruppe `krone` erneuert nur `SM_Brut_Deckungsfels` mit 29.620 / 5.244 / 2.844 Dreiecken bei 1.344.652 Bytes und übernimmt die geprüfte Lichtliste wie bei `nest`. Die Hülle bleibt gleich. Das Modell steht auch 24-mal an der Zufahrt. Die Prüfungen `nest` und `landing` bestätigen Laufwege, freie Sicht und Bewegungen. Alle 169 Spiel-FBX haben passende Materialeinträge. Der Gesamtstand bleibt ohne Pflanzen bei geschätzten 71,3–129,9 MB.
+
+## Licht an den Modellen
+
+[Treppe, Werkstatt und Schrein](pruefbilder/hoch-lichtquellen-neu.webp) · [Nur die Kerzen umschalten](pruefbilder/hoch-kerzenlicht.webp) · [Einbau und Zahlen je Raum](lichtquellen.md)
+
+Links steht bei den drei Raumbildern die Fassung 6042985. Rechts leuchten die 14 Treppenlichter nach innen. Eine Arbeitslampe sitzt unter der festen Kranschiene, eine kleine Leuchte unter dem Schreinrahmen. Die Kerzenprobe schaltet ausschließlich die 28 Punktlichter am Schrein um. Die Flammen, die übrigen Lichtquellen und die Kamera bleiben unverändert. Alle Bilder stammen aus Blender Cycles.
+
+Die Gruppe `lampen` erneuert drei FBX mit zusammen 1.448.596 Bytes, 552 zusätzlichen Dreiecken über alle Stufen und unveränderten Kollisionshüllen. Die neun Szenenlisten wachsen um 408.417 Bytes. Die Schätzung für die Welt ohne Pflanzen liegt bei 71,3–130,0 MB. Die wirkliche Paketgröße einschließlich der Listen in Unreal prüfen.
+
+Für den Nachbau nach der Gruppe `krone` die Gruppe `lampen` mit `rebuild` und `deliver` übernehmen. Die beiden Auswahlen `lampen` und `kerzen` von `proof` erzeugen die Aufnahmen. `compare` setzt sie mit der jeweiligen gleichnamigen Auswahl zusammen. Die bisherigen drei Hofbilder liegen unter `before`, alle neuen unter `after`.

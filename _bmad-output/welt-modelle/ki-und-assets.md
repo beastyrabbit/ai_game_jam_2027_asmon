@@ -108,3 +108,5 @@ OpenAI Codex, Blender und Python für Handläufe, Fensterbögen, Kran, Emaille, 
 OpenAI Codex, Blender und Python für die Pfeilerblenden, die matte Schleusendecke, Schachtprofile, Wurzelfurchen, Freiraumprüfung und Vergleichsbilder. Keine neuen Fremdquellen.
 
 OpenAI Codex, Python und Blender Cycles für die verzweigten Wurzeln an der Deckung, Harzfäden und die Lichtabstimmung nach 14-nest.webp. Alle Karten stammen aus dem bisherigen Stand.
+
+OpenAI Codex (gpt-6.3-astra), Python, NumPy, Blender 5.3.1 mit Cycles und Pillow für Leuchten an Treppe, Kran und Schrein, Lichtpositionen, Prüfung der exportierten Oberflächen, Berechnung der Überlappungen und Bildvergleiche. Keine neuen fremden Modelle, Texturen oder Bilddienste.

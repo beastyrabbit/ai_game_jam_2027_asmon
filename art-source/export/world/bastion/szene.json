@@ -31435,7 +31435,8 @@
     1,
     0.49,
     0.19
-   ]
+   ],
+   "rangeCm": 480
   },
   {
    "cm": [
@@ -31454,7 +31455,8 @@
     0.71,
     0.89,
     1
-   ]
+   ],
+   "rangeCm": 1116
   },
   {
    "cm": [
@@ -31473,7 +31475,8 @@
     1,
     0.57,
     0.29
-   ]
+   ],
+   "rangeCm": 358
   },
   {
    "cm": [
@@ -31492,7 +31495,8 @@
     1,
     0.49,
     0.19
-   ]
+   ],
+   "rangeCm": 868
   },
   {
    "cm": [
@@ -31511,7 +31515,8 @@
     1,
     0.49,
     0.19
-   ]
+   ],
+   "rangeCm": 868
   },
   {
    "cm": [
@@ -31530,7 +31535,8 @@
     0.51,
     0.62,
     0.48
-   ]
+   ],
+   "rangeCm": 886
   },
   {
    "cm": [
@@ -31549,7 +31555,8 @@
     1,
     0.68,
     0.37
-   ]
+   ],
+   "rangeCm": 710
   },
   {
    "cm": [
@@ -31568,7 +31575,784 @@
     1,
     0.58,
     0.29
-   ]
+   ],
+   "rangeCm": 620
+  },
+  {
+   "source": "Bodenlicht",
+   "kind": "point",
+   "ownerIndex": 375,
+   "cm": [
+    -4479.0,
+    -9004.4,
+    214.0
+   ],
+   "colorLinear": [
+    1,
+    0.4,
+    0.072
+   ],
+   "intensityCd": 24,
+   "diameterCm": 16,
+   "rangeCm": 150,
+   "maxDrawCm": 2300
+  },
+  {
+   "source": "Bodenlicht",
+   "kind": "point",
+   "ownerIndex": 376,
+   "cm": [
+    -4479.0,
+    -9004.4,
+    566.0
+   ],
+   "colorLinear": [
+    1,
+    0.4,
+    0.072
+   ],
+   "intensityCd": 24,
+   "diameterCm": 16,
+   "rangeCm": 150,
+   "maxDrawCm": 2300
+  },
+  {
+   "source": "Bodenlicht",
+   "kind": "point",
+   "ownerIndex": 377,
+   "cm": [
+    -4479.0,
+    -9004.4,
+    857.0
+   ],
+   "colorLinear": [
+    1,
+    0.4,
+    0.072
+   ],
+   "intensityCd": 24,
+   "diameterCm": 16,
+   "rangeCm": 150,
+   "maxDrawCm": 2300
+  },
+  {
+   "source": "Bodenlicht",
+   "kind": "point",
+   "ownerIndex": 451,
+   "cm": [
+    -3121.0,
+    -9004.4,
+    214.0
+   ],
+   "colorLinear": [
+    1,
+    0.4,
+    0.072
+   ],
+   "intensityCd": 24,
+   "diameterCm": 16,
+   "rangeCm": 150,
+   "maxDrawCm": 2300
+  },
+  {
+   "source": "Bodenlicht",
+   "kind": "point",
+   "ownerIndex": 452,
+   "cm": [
+    -3121.0,
+    -9004.4,
+    566.0
+   ],
+   "colorLinear": [
+    1,
+    0.4,
+    0.072
+   ],
+   "intensityCd": 24,
+   "diameterCm": 16,
+   "rangeCm": 150,
+   "maxDrawCm": 2300
+  },
+  {
+   "source": "Bodenlicht",
+   "kind": "point",
+   "ownerIndex": 453,
+   "cm": [
+    -3121.0,
+    -9004.4,
+    857.0
+   ],
+   "colorLinear": [
+    1,
+    0.4,
+    0.072
+   ],
+   "intensityCd": 24,
+   "diameterCm": 16,
+   "rangeCm": 150,
+   "maxDrawCm": 2300
+  },
+  {
+   "source": "Feldlicht",
+   "kind": "point",
+   "ownerIndex": 642,
+   "cm": [
+    4761.0,
+    -819.0,
+    5628.0
+   ],
+   "colorLinear": [
+    1,
+    0.52,
+    0.157
+   ],
+   "intensityCd": 84,
+   "diameterCm": 23,
+   "rangeCm": 295,
+   "maxDrawCm": 2450,
+   "switch": "uhrlicht",
+   "hidden": true
+  },
+  {
+   "source": "Feldlicht",
+   "kind": "point",
+   "ownerIndex": 643,
+   "cm": [
+    4761.0,
+    -1581.0,
+    5628.0
+   ],
+   "colorLinear": [
+    1,
+    0.52,
+    0.157
+   ],
+   "intensityCd": 84,
+   "diameterCm": 23,
+   "rangeCm": 295,
+   "maxDrawCm": 2450,
+   "switch": "uhrlicht",
+   "hidden": true
+  },
+  {
+   "source": "Feldlicht",
+   "kind": "point",
+   "ownerIndex": 644,
+   "cm": [
+    4581.0,
+    -1761.0,
+    5628.0
+   ],
+   "colorLinear": [
+    1,
+    0.52,
+    0.157
+   ],
+   "intensityCd": 84,
+   "diameterCm": 23,
+   "rangeCm": 295,
+   "maxDrawCm": 2450,
+   "switch": "uhrlicht",
+   "hidden": true
+  },
+  {
+   "source": "Feldlicht",
+   "kind": "point",
+   "ownerIndex": 645,
+   "cm": [
+    3819.0,
+    -1761.0,
+    5628.0
+   ],
+   "colorLinear": [
+    1,
+    0.52,
+    0.157
+   ],
+   "intensityCd": 84,
+   "diameterCm": 23,
+   "rangeCm": 295,
+   "maxDrawCm": 2450,
+   "switch": "uhrlicht",
+   "hidden": true
+  },
+  {
+   "source": "Feldlicht",
+   "kind": "point",
+   "ownerIndex": 646,
+   "cm": [
+    3639.0,
+    -1581.0,
+    5628.0
+   ],
+   "colorLinear": [
+    1,
+    0.52,
+    0.157
+   ],
+   "intensityCd": 84,
+   "diameterCm": 23,
+   "rangeCm": 295,
+   "maxDrawCm": 2450,
+   "switch": "uhrlicht",
+   "hidden": true
+  },
+  {
+   "source": "Feldlicht",
+   "kind": "point",
+   "ownerIndex": 647,
+   "cm": [
+    3639.0,
+    -819.0,
+    5628.0
+   ],
+   "colorLinear": [
+    1,
+    0.52,
+    0.157
+   ],
+   "intensityCd": 84,
+   "diameterCm": 23,
+   "rangeCm": 295,
+   "maxDrawCm": 2450,
+   "switch": "uhrlicht",
+   "hidden": true
+  },
+  {
+   "source": "Feldlicht",
+   "kind": "point",
+   "ownerIndex": 648,
+   "cm": [
+    3819.0,
+    -639.0,
+    5628.0
+   ],
+   "colorLinear": [
+    1,
+    0.52,
+    0.157
+   ],
+   "intensityCd": 84,
+   "diameterCm": 23,
+   "rangeCm": 295,
+   "maxDrawCm": 2450,
+   "switch": "uhrlicht",
+   "hidden": true
+  },
+  {
+   "source": "Feldlicht",
+   "kind": "point",
+   "ownerIndex": 649,
+   "cm": [
+    4581.0,
+    -639.0,
+    5628.0
+   ],
+   "colorLinear": [
+    1,
+    0.52,
+    0.157
+   ],
+   "intensityCd": 84,
+   "diameterCm": 23,
+   "rangeCm": 295,
+   "maxDrawCm": 2450,
+   "switch": "uhrlicht",
+   "hidden": true
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 650,
+   "cm": [
+    -4313.0,
+    -6299.666,
+    419.832
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 650,
+   "cm": [
+    -4313.0,
+    -6448.334,
+    419.832
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Standleuchte",
+   "kind": "point",
+   "ownerIndex": 655,
+   "cm": [
+    -4370.0,
+    -6451.0,
+    650.0
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 47,
+   "diameterCm": 16,
+   "rangeCm": 185,
+   "maxDrawCm": 1900
+  },
+  {
+   "source": "Standleuchte",
+   "kind": "point",
+   "ownerIndex": 657,
+   "cm": [
+    -3230.0,
+    -6451.0,
+    650.0
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 47,
+   "diameterCm": 16,
+   "rangeCm": 185,
+   "maxDrawCm": 1900
+  },
+  {
+   "source": "Anzeige",
+   "kind": "point",
+   "ownerIndex": 1806,
+   "cm": [
+    -5025.869,
+    -7833.779,
+    85.44
+   ],
+   "colorLinear": [
+    0.043,
+    0.39,
+    0.45
+   ],
+   "intensityCd": 0.16,
+   "diameterCm": 7,
+   "rangeCm": 24,
+   "maxDrawCm": 580
+  },
+  {
+   "source": "Anzeige",
+   "kind": "point",
+   "ownerIndex": 1806,
+   "cm": [
+    -5015.612,
+    -7845.577,
+    85.44
+   ],
+   "colorLinear": [
+    0.043,
+    0.39,
+    0.45
+   ],
+   "intensityCd": 0.16,
+   "diameterCm": 7,
+   "rangeCm": 24,
+   "maxDrawCm": 580
+  },
+  {
+   "source": "Anzeige",
+   "kind": "point",
+   "ownerIndex": 1806,
+   "cm": [
+    -5005.356,
+    -7857.375,
+    85.44
+   ],
+   "colorLinear": [
+    0.043,
+    0.39,
+    0.45
+   ],
+   "intensityCd": 0.16,
+   "diameterCm": 7,
+   "rangeCm": 24,
+   "maxDrawCm": 580
+  },
+  {
+   "source": "Feldlicht",
+   "kind": "point",
+   "ownerIndex": 1807,
+   "cm": [
+    -4965.66,
+    -7757.077,
+    122.9
+   ],
+   "colorLinear": [
+    1,
+    0.52,
+    0.157
+   ],
+   "intensityCd": 84,
+   "diameterCm": 23,
+   "rangeCm": 295,
+   "maxDrawCm": 2450
+  },
+  {
+   "source": "Feldlicht",
+   "kind": "point",
+   "ownerIndex": 1828,
+   "cm": [
+    -6976.092,
+    -2442.178,
+    122.9
+   ],
+   "colorLinear": [
+    1,
+    0.52,
+    0.157
+   ],
+   "intensityCd": 84,
+   "diameterCm": 23,
+   "rangeCm": 295,
+   "maxDrawCm": 2450
+  },
+  {
+   "source": "Anzeige",
+   "kind": "point",
+   "ownerIndex": 1841,
+   "cm": [
+    -6090.325,
+    4347.186,
+    85.44
+   ],
+   "colorLinear": [
+    0.043,
+    0.39,
+    0.45
+   ],
+   "intensityCd": 0.16,
+   "diameterCm": 7,
+   "rangeCm": 24,
+   "maxDrawCm": 580
+  },
+  {
+   "source": "Anzeige",
+   "kind": "point",
+   "ownerIndex": 1841,
+   "cm": [
+    -6078.006,
+    4337.561,
+    85.44
+   ],
+   "colorLinear": [
+    0.043,
+    0.39,
+    0.45
+   ],
+   "intensityCd": 0.16,
+   "diameterCm": 7,
+   "rangeCm": 24,
+   "maxDrawCm": 580
+  },
+  {
+   "source": "Anzeige",
+   "kind": "point",
+   "ownerIndex": 1841,
+   "cm": [
+    -6065.687,
+    4327.937,
+    85.44
+   ],
+   "colorLinear": [
+    0.043,
+    0.39,
+    0.45
+   ],
+   "intensityCd": 0.16,
+   "diameterCm": 7,
+   "rangeCm": 24,
+   "maxDrawCm": 580
+  },
+  {
+   "source": "Feldlicht",
+   "kind": "point",
+   "ownerIndex": 1848,
+   "cm": [
+    -3386.153,
+    4887.892,
+    122.9
+   ],
+   "colorLinear": [
+    1,
+    0.52,
+    0.157
+   ],
+   "intensityCd": 84,
+   "diameterCm": 23,
+   "rangeCm": 295,
+   "maxDrawCm": 2450
+  },
+  {
+   "source": "Feldlicht",
+   "kind": "point",
+   "ownerIndex": 1869,
+   "cm": [
+    1120.522,
+    3735.386,
+    122.9
+   ],
+   "colorLinear": [
+    1,
+    0.52,
+    0.157
+   ],
+   "intensityCd": 84,
+   "diameterCm": 23,
+   "rangeCm": 295,
+   "maxDrawCm": 2450
+  },
+  {
+   "source": "Anzeige",
+   "kind": "point",
+   "ownerIndex": 1875,
+   "cm": [
+    2462.604,
+    5482.017,
+    85.44
+   ],
+   "colorLinear": [
+    0.043,
+    0.39,
+    0.45
+   ],
+   "intensityCd": 0.16,
+   "diameterCm": 7,
+   "rangeCm": 24,
+   "maxDrawCm": 580
+  },
+  {
+   "source": "Anzeige",
+   "kind": "point",
+   "ownerIndex": 1875,
+   "cm": [
+    2477.704,
+    5486.064,
+    85.44
+   ],
+   "colorLinear": [
+    0.043,
+    0.39,
+    0.45
+   ],
+   "intensityCd": 0.16,
+   "diameterCm": 7,
+   "rangeCm": 24,
+   "maxDrawCm": 580
+  },
+  {
+   "source": "Anzeige",
+   "kind": "point",
+   "ownerIndex": 1875,
+   "cm": [
+    2492.805,
+    5490.11,
+    85.44
+   ],
+   "colorLinear": [
+    0.043,
+    0.39,
+    0.45
+   ],
+   "intensityCd": 0.16,
+   "diameterCm": 7,
+   "rangeCm": 24,
+   "maxDrawCm": 580
+  },
+  {
+   "source": "Feldlicht",
+   "kind": "point",
+   "ownerIndex": 1889,
+   "cm": [
+    5615.584,
+    1521.047,
+    122.9
+   ],
+   "colorLinear": [
+    1,
+    0.52,
+    0.157
+   ],
+   "intensityCd": 84,
+   "diameterCm": 23,
+   "rangeCm": 295,
+   "maxDrawCm": 2450
+  },
+  {
+   "source": "Anzeige",
+   "kind": "point",
+   "ownerIndex": 1909,
+   "cm": [
+    4024.136,
+    -3097.381,
+    85.44
+   ],
+   "colorLinear": [
+    0.043,
+    0.39,
+    0.45
+   ],
+   "intensityCd": 0.16,
+   "diameterCm": 7,
+   "rangeCm": 24,
+   "maxDrawCm": 580
+  },
+  {
+   "source": "Anzeige",
+   "kind": "point",
+   "ownerIndex": 1909,
+   "cm": [
+    4031.715,
+    -3083.708,
+    85.44
+   ],
+   "colorLinear": [
+    0.043,
+    0.39,
+    0.45
+   ],
+   "intensityCd": 0.16,
+   "diameterCm": 7,
+   "rangeCm": 24,
+   "maxDrawCm": 580
+  },
+  {
+   "source": "Anzeige",
+   "kind": "point",
+   "ownerIndex": 1909,
+   "cm": [
+    4039.294,
+    -3070.035,
+    85.44
+   ],
+   "colorLinear": [
+    0.043,
+    0.39,
+    0.45
+   ],
+   "intensityCd": 0.16,
+   "diameterCm": 7,
+   "rangeCm": 24,
+   "maxDrawCm": 580
+  },
+  {
+   "source": "Feldlicht",
+   "kind": "point",
+   "ownerIndex": 1910,
+   "cm": [
+    4215.584,
+    -3178.953,
+    122.9
+   ],
+   "colorLinear": [
+    1,
+    0.52,
+    0.157
+   ],
+   "intensityCd": 84,
+   "diameterCm": 23,
+   "rangeCm": 295,
+   "maxDrawCm": 2450
+  },
+  {
+   "source": "Feldlicht",
+   "kind": "point",
+   "ownerIndex": 1930,
+   "cm": [
+    325.426,
+    -5255.192,
+    122.9
+   ],
+   "colorLinear": [
+    1,
+    0.52,
+    0.157
+   ],
+   "intensityCd": 84,
+   "diameterCm": 23,
+   "rangeCm": 295,
+   "maxDrawCm": 2450
+  },
+  {
+   "source": "Anzeige",
+   "kind": "point",
+   "ownerIndex": 1951,
+   "cm": [
+    6104.744,
+    -3915.368,
+    102.0
+   ],
+   "colorLinear": [
+    0.043,
+    0.39,
+    0.45
+   ],
+   "intensityCd": 0.16,
+   "diameterCm": 7,
+   "rangeCm": 24,
+   "maxDrawCm": 580
+  },
+  {
+   "source": "Anzeige",
+   "kind": "point",
+   "ownerIndex": 1951,
+   "cm": [
+    6100.075,
+    -3896.642,
+    102.0
+   ],
+   "colorLinear": [
+    0.043,
+    0.39,
+    0.45
+   ],
+   "intensityCd": 0.16,
+   "diameterCm": 7,
+   "rangeCm": 24,
+   "maxDrawCm": 580
+  },
+  {
+   "source": "Anzeige",
+   "kind": "point",
+   "ownerIndex": 1951,
+   "cm": [
+    6095.406,
+    -3877.915,
+    102.0
+   ],
+   "colorLinear": [
+    0.043,
+    0.39,
+    0.45
+   ],
+   "intensityCd": 0.16,
+   "diameterCm": 7,
+   "rangeCm": 24,
+   "maxDrawCm": 580
   }
  ],
  "outside": {

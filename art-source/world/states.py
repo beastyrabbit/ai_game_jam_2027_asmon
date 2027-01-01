@@ -12,6 +12,7 @@ import brood
 import common
 import cult
 import finish
+import fixtures
 import folds
 import hoch
 import kit
@@ -828,41 +829,7 @@ def build(mode, folder, out, w, n):
     for k, pos, rot in layout:
         if k == "Geschuetzsockel":
             manifest["mountsCm"].append(cm(Vector(pos) + Vector((0, 0, 1.22))))
-        if k == "Feldlicht":
-            direction = Vector((-pos[0], -pos[1], 0)).normalized()
-            src = Vector(pos) + Vector((0, 0, 0.289)) + 0.25 * direction
-            aim = src + direction * 2 - Vector((0, 0, 1.25))
-            light("AREA", src, aim, (1, 0.52, 0.157), 175, 0.39)
-            manifest["lights"].append(
-                {
-                    "source": k,
-                    "cm": cm(src),
-                    "aimCm": cm(aim),
-                    "powerW": 175,
-                    "rangeCm": 500,
-                    "diameterCm": 39,
-                    "colorLinear": [1, 0.52, 0.157],
-                }
-            )
-    if mode == "fertig":
-        # Light reflected from the fabric and the shrine shelf. Confine it to the work area.
-        for a, r in ((29, 14.1), (149, 14.1), (120, 14.1), (315, 19.41), (36, 20.2)):
-            z = 6 if a == 36 else 0
-            src = polar(r - 1.42, a, z + 2.35, 0.61)
-            aim = polar(r, a, z + 1)
-            col = (1, 0.76, 0.54) if a != 29 else (0.81, 0.89, 1)
-            light("AREA", src, aim, col, 209, 1.64)
-            manifest["lights"].append(
-                {
-                    "source": "Arbeitslicht",
-                    "cm": cm(src),
-                    "aimCm": cm(aim),
-                    "powerW": 209,
-                    "rangeCm": 370,
-                    "diameterCm": 164,
-                    "colorLinear": col,
-                }
-            )
+    fixtures.preview(fixtures.update(manifest))
     if mode == "ruine":
         overgrowth(scene, parts, manifest)
     target = ROOT / "zustaende"

@@ -274,6 +274,14 @@ def rail(p, net):
 
 
 def crane(p):
+    # Downlight on the fixed flange, clear of the travelling hoist.
+    p.box(S, (0.15, 0.67, 4.267), (0.45, 1.18, 0.128))
+    p.box("Glut", (0.18, 0.67, 4.164), (0.329, 1.027, 0.088))
+    for sign in (-1, 1):
+        p.box(A, (0.18 + sign * 0.188, 0.67, 4.185), (0.033, 1.116, 0.147))
+    if not p.lod:
+        for dy in (-0.48, -0.24, 0, 0.24, 0.48):
+            p.box(S, (0.18, 0.67 + dy, 4.106), (0.411, 0.015, 0.016))
     for s in (-1, 1):
         box(p, S, (0, 2.61 * s, 0.14), (1.49, 0.57, 0.28), True)
         box(p, "Hubwerk", (0, 2.61 * s, 2.31), (0.326, 0.38, 4.54), True)

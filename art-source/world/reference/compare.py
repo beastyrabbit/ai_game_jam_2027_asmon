@@ -1,4 +1,4 @@
-"""Exactly two comparison plates, without image grading or retouching."""
+"""Comparison plates, without image grading or retouching."""
 
 import sys
 from pathlib import Path
@@ -40,7 +40,42 @@ def pair(title, paths, file, right="ENTWURF"):
     canvas.save(out / (file + ".webp"), quality=94, method=6)
 
 
-if sys.argv[3] == "area":
+if sys.argv[3] == "kerzen":
+    views = [Image.open(src / "after" / f"kerzen-{key}.png").convert("RGB") for key in ("aus", "an")]
+    assert views[0].size == views[1].size
+    w, h = views[0].size
+    canvas = Image.new("RGB", (2 * w + 10, h + 68), "#131819")
+    draw = ImageDraw.Draw(canvas)
+    font = ImageFont.truetype("DejaVuSans-Bold.ttf", 31)
+    for i, im in enumerate(views):
+        x = i * (w + 10)
+        canvas.paste(im, (x, 68))
+        label = ("Nur leuchtende Flammen", "Mit 28 einzelnen Lichtquellen")[i]
+        draw.text((x + 20, 34), label, font=font, fill=("#D4DAD9", "#FFBC75")[i], anchor="lm")
+    canvas.save(out / "hoch-kerzenlicht.webp", quality=94, method=6)
+elif sys.argv[3] == "lampen":
+    width, header, gap = 1200, 68, 10
+    height = width * 9 // 16
+    canvas = Image.new("RGB", (width * 2 + gap, 3 * (height + header)), "#131819")
+    draw = ImageDraw.Draw(canvas)
+    font = ImageFont.truetype("DejaVuSans-Bold.ttf", 31)
+    for row, name in enumerate(("Treppe", "Werkstatt", "Schrein")):
+        y = row * (height + header)
+        for col, mode in enumerate(("before", "after")):
+            x = col * (width + gap)
+            photo = Image.open(src / mode / (name.lower() + ".png")).convert("RGB")
+            assert photo.width * 9 == photo.height * 16
+            canvas.paste(photo.resize((width, height), Image.Resampling.LANCZOS), (x, y + header))
+            draw.text((x + 20, y + header // 2), name, font=font, fill="#D4DAD9", anchor="lm")
+            draw.text(
+                (x + width - 20, y + header // 2),
+                ("BISHER", "NEU")[col],
+                font=font,
+                fill=("#D4DAD9", "#FFBC75")[col],
+                anchor="rm",
+            )
+    canvas.save(out / "hoch-lichtquellen-neu.webp", quality=94, method=6)
+elif sys.argv[3] == "area":
     title, key, *shots = sys.argv[4:]
     pair(
         title,

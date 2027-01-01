@@ -12,6 +12,7 @@ import common
 import cult
 import kit
 import finish
+import fixtures
 from forms import Part, steps, chamfer
 from metal import block, pipe, nut, panel, weld, S, R, U, A, O
 from preview_kit import light, render
@@ -580,6 +581,7 @@ def assemble(scene, parts, layout, mats, folder):
         paper=dict(axis="pitch", amplitudeRad=0.082, biasRad=0.085, periodSeconds=22 / 24),
         anchor="A1 Räumer",
     )
+    fixtures.preview(fixtures.update(data))
     common.write_json(folder / "raeumer.json", data)
     recipe = json.loads((folder / "material.json").read_text())
     for k in ("Glas", "Glut"):

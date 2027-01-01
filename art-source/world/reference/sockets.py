@@ -1,0 +1,75 @@
+"""Read back the actual luminous LOD0 surfaces and test each socket in world space."""
+
+import math
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import bpy
+import fixtures
+from check_states import ART, read
+from mathutils import Euler, Matrix, Vector
+from mathutils.bvhtree import BVHTree
+
+
+def luminous_surface(path, names):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.import_scene.fbx(filepath=str(path), use_image_search=False, use_anim=False)
+    obj = bpy.data.objects[path.stem + "_LOD0"]
+    mesh = obj.data
+    slots = {i for i, mat in enumerate(mesh.materials) if mat.name.split(".")[0] in names}
+    faces = [list(f.vertices) for f in mesh.polygons if f.material_index in slots]
+    if not faces:
+        return None
+    return BVHTree.FromPolygons([obj.matrix_world @ v.co for v in mesh.vertices], faces)
+
+
+def check():
+    surfaces = {}
+    exceptions = {"SM_Hoch_" + name for name in ("Ring", "RingAussen", "Spindel", "Lichtrippe")}
+    exceptions.add("SM_Descent_Deckenkranz")
+    # These are glowing organic materials and road markings, not lamp lenses.
+    excluded = {"M_Blase", "M_Nesthaut", "M_Harzfaden", "M_Eihaut", "M_Markierung"}
+    samples = 0
+    for path in sorted(ART.glob("*/*.json")):
+        data = read(path)
+        if not isinstance(data, dict) or "instances" not in data:
+            continue
+        for row in data["instances"]:
+            key = row["mesh"]
+            if key in exceptions:
+                continue
+            if key not in surfaces:
+                files = list(ART.glob("*/" + key + ".fbx"))
+                if not files or files[0].parent.name == "graybox":
+                    surfaces[key] = None
+                else:
+                    file = files[0]
+                    recipes = read(file.parent / "material.json")
+                    names = {m for m, spec in recipes.items() if spec.get("emission")} - excluded
+                    raw = file.read_bytes()
+                    surfaces[key] = (
+                        luminous_surface(file, names)
+                        if any(m.encode() + b"\0" in raw for m in names)
+                        else None
+                    )
+            tree = surfaces[key]
+            lamps = list(fixtures.sockets(row))
+            assert bool(tree) == bool(lamps), (key, len(lamps))
+            if not lamps:
+                continue
+            angles = Euler(tuple(math.radians(v) for v in (row["roll"], -row["pitch"], -row["yaw"])))
+            x, y, z = row["cm"]
+            scale = Vector(row.get("scale", (1, 1, 1)))
+            matrix = Matrix.LocRotScale(Vector((x, -y, z)) / 100, angles, scale)
+            for name, pos, *_ in lamps:
+                x, y, z = fixtures.world_cm(row, pos)
+                assert (matrix @ Vector(pos) - Vector((x, -y, z)) / 100).length < 0.0001, name
+                hit, _, _, distance = tree.find_nearest(pos)
+                limit = {"Kerze": 0.026, "Treppenlicht": 0.07, "Flutlicht": 0.43}.get(name, 0.21)
+                assert hit is not None and distance < limit, (key, name, pos, distance)
+                samples += 1
+    print("Socket checks OK", samples, "sockets on", sum(bool(t) for t in surfaces.values()), "meshes")
+
+
+check()

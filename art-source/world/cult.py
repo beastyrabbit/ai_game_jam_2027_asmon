@@ -2,6 +2,7 @@
 
 from math import cos, pi, sin
 
+import fixtures
 import mess
 from build_graybox import FACES
 from forms import chamfer, polar, rect, steps
@@ -10,6 +11,7 @@ from metal import block, case, dial, hand, mount, nut, pipe, tarp
 S, R, T, U, W, P = "Panzerstahl", "Rostblech", "Segeltuch", "Gummi", "Wachs", "Papier"
 PALETTE = {
     **mess.COLORS,
+    "Glut": ((1, 0.52, 0.157), 0.41, 0.03, 8),
     "Schreinblech": ((0.64, 0.58, 0.47), 0.81, 0.06, 0),
     "Hubwerk": ((0.68, 0.37, 0.036), 0.68, 0.31, 0),
     "Altweiss": ((0.67, 0.57, 0.44), 0.76, 0.12, 0),
@@ -148,6 +150,9 @@ def shrine(p):
         p.beam(R, (-0.55, s * 1.31, 2.37), (-0.55, s * 0.68, 2.91), 0.22)
         block(p, S, (-0.18, s * 0.74, 1), (0.12, 0.15, 0.41))
     block(p, S, (-0.55, 0, 2.91), (0.25, 1.4, 0.18))
+    p.box(S, (-0.441, 0, 2.793), (0.228, 0.832, 0.084))
+    p.box("Glut", (-0.403, 0, 2.729), (0.116, 0.736, 0.057))
+    p.box(R, (-0.334, 0, 2.724), (0.026, 0.812, 0.114))
     hull(p, (-1.36, -1.42, 0.38), (-0.95, 1.42, 2.77))
     hull(p, (-0.6, -1.41, 0.38), (0.42, 1.41, 0.85))
 
@@ -159,8 +164,7 @@ def candles(p, lit=False):
     for side in (-1, 1):
         p.box(R, (side * 0.166, 0, 0.083), (0.017, 0.99, 0.032))
     for i in range(7):
-        x, y = 0.078 * (-1) ** i, i * 0.136 - 0.4
-        h = 0.08 + 0.117 + (i * 79 % 17) * 0.011
+        x, y, h = fixtures.wick(i)
         w = 0.045 + 0.009 * sin(18 * i)
         n = (22, 12, 7)[p.lod]
 

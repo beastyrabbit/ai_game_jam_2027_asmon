@@ -4,6 +4,7 @@ import math
 import random
 from math import cos, pi, sin
 
+import fixtures
 import ruin
 from build_graybox import FACES
 from forms import chamfer, polar, rect, steps
@@ -221,17 +222,15 @@ def stair(p):
             path = [polar(r, 45 * t, 6 * (1 - t) + offset + 0.271 * (1 - t) ** 9) for t in steps(p.N * 3)]
             pipe(p, mat, path, width, (9, 6, 4)[p.lod])
         for j in range(7):
-            t = (j + 0.21) / 6.45
-            angle = 45 * t
-            z = 6 * (1 - t)
+            t, angle, z = fixtures.stair_post(j)
             p.box(M, polar(r, angle, z + 0.516), (0.147, 0.098, 0.918 + 0.51 * (1 - t) ** 8), angle)
             for h, mat, w in ((0.411, D, 0.244), (0.12, B, 0.27), (0.571, B, 0.313)):
                 p.box(mat, polar(r, angle, z + h), (w, 0.158, 0.057 if h != 0.411 else 0.297), angle)
             if p.lod < 2:
-                p.box(M, polar(r + 0.14 * side, angle, z + 0.267), (0.05, 0.119, 0.436), angle)
-                p.box(L, polar(r + 0.167 * side, angle, z + 0.274), (0.012, 0.036, 0.201), angle)
+                p.box(M, polar(r - 0.14 * side, angle, z + 0.267), (0.05, 0.119, 0.436), angle)
+                p.box(L, polar(r - 0.167 * side, angle, z + 0.274), (0.012, 0.036, 0.201), angle)
                 for h in (0.151, 0.398):
-                    pipe(p, B, [polar(r + side * x, angle, z + h) for x in (0.151, 0.189)], 0.027, 6)
+                    pipe(p, B, [polar(r - side * x, angle, z + h) for x in (0.151, 0.189)], 0.027, 6)
     for i in range(9):
         a = i * 5
         h = 6 - i * 2 / 3

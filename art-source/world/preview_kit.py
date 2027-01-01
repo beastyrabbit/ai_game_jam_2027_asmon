@@ -1,12 +1,15 @@
 """Locked reference camera and lighting for the courtyard states."""
 
+import json
 import os
 import sys
+from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import bpy
 import common
+import fixtures
 import hoch
 import kit
 import machine
@@ -100,6 +103,7 @@ if __name__ == "__main__":
     parts = kit.create(hoch.KIT, mats)
     kit.place(parts, hoch.courtyard())
     lighting(scene, mats)
+    fixtures.preview(json.loads((Path(common.EXPORT) / "hochkultur/hof.json").read_text()))
     cam = common.camera(scene, *CAMERA)
     for name in args[3:] or ["hof"]:
         eye, aim, lens = CAMERA if name == "hof" else DETAILS[name]

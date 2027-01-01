@@ -97,7 +97,7 @@
     2060
    ],
    "kollision": 27,
-   "bytes": 979260
+   "bytes": 979196
   },
   "Ring": {
    "dreiecke": [
@@ -217,7 +217,7 @@
    "bytes": 85964
   }
  },
- "bytes": 4491120,
+ "bytes": 4491056,
  "instanzen": 295,
  "hof_dreiecke": [
   591582,

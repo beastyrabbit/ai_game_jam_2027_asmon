@@ -84,7 +84,7 @@ elif group in ("bastion", "descent", "landing", "halle", "unten"):
             "unten": ["schleuse", "schacht", "rippe", "wandwulst"],
         }[selected],
     )
-elif group in ("hof", "licht", "handwerk", "wege"):
+elif group in ("hof", "licht", "handwerk", "wege", "lampen", "kerzen"):
     import shutil
 
     states.ROOT = scratch
@@ -95,9 +95,21 @@ elif group in ("hof", "licht", "handwerk", "wege"):
     shutil.copy(journey.ROOT / "quartier/Weg.png", scratch / "quartier")
 
     def capture(sc, filename, w, n):
-        if group == "handwerk" and Path(filename).stem == "fertig":
+        if group == "kerzen" and Path(filename).stem == "schrein":
+            from forms import polar
+
+            bulbs = [obj for obj in sc.objects if obj.type == "LIGHT" and obj.name.startswith("Kerze")]
+            assert len(bulbs) == 28 and all(not bulb.hide_render for bulb in bulbs)
+            common.camera(sc, polar(18.47, 315, 1.53, -1.02), polar(19.88, 315, 1.104, -0.5), 36)
+            for hidden, suffix in ((True, "aus"), (False, "an")):
+                for bulb in bulbs:
+                    bulb.hide_render = hidden
+                render(sc, str(out / ("kerzen-" + suffix + ".png")), 1200, 20)
+        elif group in ("handwerk", "lampen") and Path(filename).stem == "fertig":
             common.camera(sc, (-6.48, -12.93, 1.65), (-13.78, -7.95, 3.54), 21)
             render(sc, str(out / "treppe.png"), 1200, n)
+        elif group == "lampen" and Path(filename).stem in ("werkstatt", "schrein"):
+            render(sc, filename, 1200 if Path(filename).stem == "werkstatt" else 1440, n)
         elif group == "handwerk" and Path(filename).stem == "werkstatt":
             render(sc, filename, 1200, n)
         elif group == "licht" and Path(filename).stem == "fertig":

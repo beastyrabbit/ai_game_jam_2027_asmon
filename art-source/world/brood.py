@@ -4,6 +4,7 @@ import math
 import random
 from math import cos, pi, sin
 
+import fixtures
 import kit
 from build_graybox import FACES
 from forms import chamfer, polar, rect, steps
@@ -1238,8 +1239,7 @@ def assemble(scene, parts, layout, mats, folder):
                 "blend": 0.71,
             }
         )
-    common.write_json(
-        folder / "hoehle.json",
+    data = fixtures.update(
         {
             "instances": instances,
             "motion": {
@@ -1250,6 +1250,8 @@ def assemble(scene, parts, layout, mats, folder):
             "nonBlocking": ["SM_Brut_" + k for k in DECOR],
         },
     )
+    fixtures.preview(data)
+    common.write_json(folder / "hoehle.json", data)
     scene.world = bpy.data.worlds.new("Schacht")
     scene.world.color = (0.039, 0.097, 0.119)
     from forms import Part

@@ -1217,5 +1217,197 @@
   "biasRad": 0.085,
   "periodSeconds": 0.9166666666666666
  },
- "anchor": "A1 Räumer"
+ "anchor": "A1 Räumer",
+ "lights": [
+  {
+   "source": "Fahrlicht",
+   "kind": "point",
+   "ownerIndex": 0,
+   "cm": [
+    309.0,
+    152.0,
+    253.0
+   ],
+   "colorLinear": [
+    1,
+    0.52,
+    0.157
+   ],
+   "intensityCd": 68,
+   "diameterCm": 13,
+   "rangeCm": 268,
+   "maxDrawCm": 2200
+  },
+  {
+   "source": "Fahrlicht",
+   "kind": "point",
+   "ownerIndex": 0,
+   "cm": [
+    309.0,
+    152.0,
+    276.0
+   ],
+   "colorLinear": [
+    1,
+    0.52,
+    0.157
+   ],
+   "intensityCd": 68,
+   "diameterCm": 13,
+   "rangeCm": 268,
+   "maxDrawCm": 2200
+  },
+  {
+   "source": "Fahrlicht",
+   "kind": "point",
+   "ownerIndex": 0,
+   "cm": [
+    309.0,
+    -152.0,
+    253.0
+   ],
+   "colorLinear": [
+    1,
+    0.52,
+    0.157
+   ],
+   "intensityCd": 68,
+   "diameterCm": 13,
+   "rangeCm": 268,
+   "maxDrawCm": 2200
+  },
+  {
+   "source": "Fahrlicht",
+   "kind": "point",
+   "ownerIndex": 0,
+   "cm": [
+    309.0,
+    -152.0,
+    276.0
+   ],
+   "colorLinear": [
+    1,
+    0.52,
+    0.157
+   ],
+   "intensityCd": 68,
+   "diameterCm": 13,
+   "rangeCm": 268,
+   "maxDrawCm": 2200
+  },
+  {
+   "source": "Dachscheinwerfer",
+   "kind": "point",
+   "ownerIndex": 1,
+   "cm": [
+    260.0,
+    42.0,
+    467.0
+   ],
+   "colorLinear": [
+    1,
+    0.52,
+    0.157
+   ],
+   "intensityCd": 136,
+   "diameterCm": 17,
+   "rangeCm": 440,
+   "maxDrawCm": 2650
+  },
+  {
+   "source": "Dachscheinwerfer",
+   "kind": "point",
+   "ownerIndex": 1,
+   "cm": [
+    260.0,
+    78.7,
+    467.0
+   ],
+   "colorLinear": [
+    1,
+    0.52,
+    0.157
+   ],
+   "intensityCd": 136,
+   "diameterCm": 17,
+   "rangeCm": 440,
+   "maxDrawCm": 2650
+  },
+  {
+   "source": "Dachscheinwerfer",
+   "kind": "point",
+   "ownerIndex": 1,
+   "cm": [
+    260.0,
+    115.4,
+    467.0
+   ],
+   "colorLinear": [
+    1,
+    0.52,
+    0.157
+   ],
+   "intensityCd": 136,
+   "diameterCm": 17,
+   "rangeCm": 440,
+   "maxDrawCm": 2650
+  },
+  {
+   "source": "Dachscheinwerfer",
+   "kind": "point",
+   "ownerIndex": 1,
+   "cm": [
+    260.0,
+    -42.0,
+    467.0
+   ],
+   "colorLinear": [
+    1,
+    0.52,
+    0.157
+   ],
+   "intensityCd": 136,
+   "diameterCm": 17,
+   "rangeCm": 440,
+   "maxDrawCm": 2650
+  },
+  {
+   "source": "Dachscheinwerfer",
+   "kind": "point",
+   "ownerIndex": 1,
+   "cm": [
+    260.0,
+    -78.7,
+    467.0
+   ],
+   "colorLinear": [
+    1,
+    0.52,
+    0.157
+   ],
+   "intensityCd": 136,
+   "diameterCm": 17,
+   "rangeCm": 440,
+   "maxDrawCm": 2650
+  },
+  {
+   "source": "Dachscheinwerfer",
+   "kind": "point",
+   "ownerIndex": 1,
+   "cm": [
+    260.0,
+    -115.4,
+    467.0
+   ],
+   "colorLinear": [
+    1,
+    0.52,
+    0.157
+   ],
+   "intensityCd": 136,
+   "diameterCm": 17,
+   "rangeCm": 440,
+   "maxDrawCm": 2650
+  }
+ ]
 }

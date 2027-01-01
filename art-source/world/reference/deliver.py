@@ -11,6 +11,7 @@ sys.path.insert(0, str(here.parent))
 import budget
 import check_install
 import fittings
+import fixtures
 from check_states import ART, NOTES, read
 
 
@@ -110,6 +111,15 @@ def update(root, group):
         data = read(manifest)
         fittings.place(data)
         write(manifest, data)
+    if group == "lampen":
+        for scene in ART.glob("*/*.json"):
+            layout = read(scene)
+            if isinstance(layout, dict) and "instances" in layout:
+                write(scene, fixtures.update(layout))
+        file = ART / "cult/material.json"
+        data = read(file)
+        data["M_Glut"] = read(ART / "quartier/material.json")["M_Glut"]
+        write(file, data)
     if group == "hof2":
         for name, slot in (("cult", "M_Schreinblech"), ("quartier", "M_Hubwerk")):
             file = ART / name / "material.json"
@@ -136,7 +146,10 @@ def update(root, group):
                 "diameterCm": 245,
                 "colorLinear": [0.75, 0.92, 1],
             }
-            if lamp not in scene["lights"]:
+            if not any(
+                other["cm"] == lamp["cm"] and other.get("aimCm") == lamp["aimCm"]
+                for other in scene["lights"]
+            ):
                 scene["lights"].append(lamp)
         write(dest / "szene.json", scene)
         write(dest / "material.json", data)
@@ -145,7 +158,7 @@ def update(root, group):
         data = read(manifest)
         fittings.sleeve(data)
         lights = [
-            lamp for lamp in data["lights"] if lamp["powerW"] in (109, 61) and lamp["diameterCm"] == 156
+            lamp for lamp in data["lights"] if lamp.get("powerW") in (109, 61) and lamp["diameterCm"] == 156
         ]
         assert len(lights) == 22
         for lamp in lights:
@@ -173,13 +186,7 @@ def update(root, group):
     if group == "hof":
         manifest = ART / "zustaende/fertig.json"
         data = read(manifest)
-        work = [light for light in data["lights"] if light["source"] == "Arbeitslicht"]
-        assert len(work) == 5
-        for light in work:
-            light.update(powerW=209, diameterCm=164)
-            if light["colorLinear"][0] == 1:
-                light["colorLinear"] = [1, 0.76, 0.54]
-        write(manifest, data)
+        write(manifest, fixtures.update(data))
         for file in ART.glob("*/material.json"):
             data = read(file)
             if "M_Keramik" in data:
@@ -191,6 +198,10 @@ def update(root, group):
         if folder in ("cult", "landing", "bastion", "raeumer", "quartier"):
             data["M_Altweiss"] = recipes["M_Altweiss"]
         write(dest, data)
+    for folder in ("landing", "descent"):
+        if folder in report:
+            file = ART / folder / "szene.json"
+            write(file, fixtures.update(read(file)))
     return report
 
 

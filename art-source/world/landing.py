@@ -611,7 +611,6 @@ def build(w):
     for a in (28, 90, 152):
         w.put("Halter", Vector((-38, 220, 8.126)) + Vector(polar(3.43, a, 0)), a + 180)
     w.put("Rauchfass", (-40.04, 217.92, 8.13))
-    w.area((-38, 219, 11), (-38, 216, 9), 475, 2)
     w.zone = "aussen_deck"
     for i in range(18):
         for j in range(10):
@@ -623,7 +622,6 @@ def build(w):
             w.put(key, (-72 + 4 * i, 192 + 4 * j, 8), 90 * ((i + 3 * j) % 4))
     for s in (-1, 1):
         w.put("Mast", (-38 + 18 * s, 196, 8))
-        w.area((-38 + 18 * s, 196.61, 23), (-38 + s * 8, 211, 8), 6900, 3)
         w.put("Blech", (-38 + s * 35.8, 210, 9.2), scale=(0.4, 40, 1.2))
         for t in (-1, 1):
             w.put("Unterstand", (-38 + s * 30, 210 + t * 11, 8), 180 if s > 0 else 0)

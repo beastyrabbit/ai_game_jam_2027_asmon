@@ -49,11 +49,11 @@ Die Materialnamen im FBX einschließlich Präfix mit dem Schlüssel in der jewei
 
 Die bestehenden `map`-Einträge in Hochkultur behalten ihr bisheriges Format. `C_` bezeichnet Farbe, `H_` eine Steuerkarte. Die Materialdateien werden zwischen den Baukästen geteilt. Die Karten für Holz, Emaille, Papier, Leder, Gummi, Talg, Bronze, Gewebe und Chitin entstehen mit [stock.py](../../art-source/world/stock.py).
 
-Die trockene Keramik verwendet Rauheit 0,83 und kein Metall. Bei stark gestreckten Wandteilen die UV-Skalierung je Flächenachse mit dem Instanzmaßstab ausgleichen. Im Hof die fünf `Arbeitslicht`-Einträge aus der fertigen Liste verwenden. Ihre breitere Ausleuchtung und der geringere Dunst in der Blender-Vorschau lassen die Werkbänke auch im Schatten erkennen. In Unreal Tageslicht, Nebel und Belichtung gemeinsam prüfen.
+Die trockene Keramik verwendet Rauheit 0,83 und kein Metall. Bei stark gestreckten Wandteilen die UV-Skalierung je Flächenachse mit dem Instanzmaßstab ausgleichen. Die Beleuchtung braucht die [Einzellichter und das Einlesen nach W3](lichtquellen.md). Keine zusätzlichen Arbeitslichter im Hof setzen. In Unreal Tageslicht, Nebel und feste Belichtung zusammen prüfen.
 
 ## Kosten
 
-**112.790.813 Bytes** liegen im Weltexport einschließlich grauer Testdateien und JSON. Davon entfallen 45.166.588 Bytes auf 169 Spiel-FBX, 2.541.180 auf graue FBX, 63.324.213 auf PNG und 1.758.832 auf JSON. Die Spielmodelle enthalten über alle drei Stufen zusammen 1.585.300 Dreiecke. Das gepackte Spiel ist für die Welt ohne Pflanzen auf **71,3–129,9 MB** geschätzt. Ziel sind höchstens 130 MB. Bildrate und Paketgröße sind in Unreal zu messen.
+**113.212.120 Bytes** liegen im Weltexport einschließlich grauer Testdateien und JSON. Davon entfallen 45.179.356 Bytes auf 169 Spiel-FBX, 2.541.180 auf graue FBX, 63.324.213 auf PNG und 2.167.371 auf JSON. Die Spielmodelle enthalten über alle drei Stufen zusammen 1.585.852 Dreiecke. Das gepackte Spiel ist für die Welt ohne Pflanzen auf **71,3–130,0 MB** geschätzt. Ziel sind höchstens 130 MB. Bildrate und Paketgröße sind in Unreal zu messen.
 
 Die Tabelle zählt je Bereich die dort benötigten Welt-FBX einmal. Gemeinsame Dateien kommen in mehreren Zeilen vor. Die Dreiecke zählen alle Platzierungen einschließlich der direkt gesetzten Pflanzen und ausgeblendeten Teile, ohne Sichtfilter. Die drei Hofzustände sind Alternativen. Die externen A1-Baumteile und die zusätzliche Umgebung sind separat.
 
@@ -62,9 +62,9 @@ Die Tabelle zählt je Bereich die dort benötigten Welt-FBX einmal. Gemeinsame D
 | Soft Landing | 1.577 | 15.832.820 | 8.507.126 | 3.012.392 | 773.645 |
 | Post Relief außen | 1.958 | 7.761.112 | 5.349.410 | 2.112.854 | 585.248 |
 | Räumer | 100 | 3.588.304 | 200.168 | 75.272 | 28.652 |
-| Hof als Ruine | 1.097 | 4.709.776 | 3.120.048 | 574.814 | 198.132 |
-| Hof als Vorposten | 332 | 7.898.336 | 1.005.576 | 314.548 | 108.952 |
-| Hof fertig | 657 | 13.028.012 | 1.994.660 | 642.986 | 217.722 |
+| Hof als Ruine | 1.097 | 4.709.712 | 3.120.048 | 574.814 | 198.132 |
+| Hof als Vorposten | 332 | 7.898.272 | 1.005.576 | 314.548 | 108.952 |
+| Hof fertig | 657 | 13.040.780 | 1.995.044 | 643.070 | 217.806 |
 | Porter bis Schacht | 789 | 7.953.072 | 1.748.492 | 596.624 | 213.084 |
 | Höhle | 442 | 7.281.208 | 1.615.630 | 404.162 | 124.496 |
 

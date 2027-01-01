@@ -83,12 +83,12 @@
   },
   "Schrein": {
    "dreiecke": [
-    3844,
-    1104,
-    288
+    3976,
+    1140,
+    324
    ],
    "kollision": 3,
-   "bytes": 135292
+   "bytes": 140332
   },
   "Kerzenbrett": {
    "dreiecke": [
@@ -145,11 +145,11 @@
    "bytes": 285996
   }
  },
- "bytes": 7080160,
+ "bytes": 7085200,
  "instanzen": 16,
  "hof_dreiecke": [
-  205864,
-  58268,
-  12374
+  205996,
+  58304,
+  12410
  ]
 }

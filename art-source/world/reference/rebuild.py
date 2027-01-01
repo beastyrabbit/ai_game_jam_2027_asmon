@@ -50,6 +50,7 @@ hall = {
 }
 deck = {"Gelenkfuss", "Kabel", "Kiste"}
 groups = {
+    "lampen": {"hochkultur": {"Treppe"}, "quartier": {"Kran"}, "cult": {"Schrein"}},
     "innen": {"quartier": set(quarters.KIT), "cult": {"Bank"}, "descent": interior},
     "landung": {"landing": set(landing.KIT), "bastion": set(bastion.KIT), "cult": deck},
     "hof": {

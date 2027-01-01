@@ -1,5 +1,6 @@
 """Export kits and verify the actual FBX hierarchy, transforms, UVs and collision."""
 
+import json
 import math
 import os
 import sys
@@ -10,6 +11,7 @@ import addon_utils
 import bpy
 import common
 import finish
+import fixtures
 import hoch
 import kit
 import machine
@@ -124,7 +126,7 @@ def export(prefix, folder, kit_data, mats, layout):
         )
     if prefix == "Hoch":
         machine.check_sweep(levels[0])
-        placements = machine.manifest(placements)
+        placements = fixtures.update(machine.manifest(placements))
     common.write_json(directory / ("hof.json" if prefix == "Hoch" else "teile.json"), placements)
     metrics = {
         "teile": result,
@@ -173,6 +175,7 @@ if __name__ == "__main__":
     directory = Path(common.EXPORT) / "hochkultur"
     finish.write_recipes(directory, mats, surfaces.maps(directory, kit.PALETTE))
     lighting(scene, mats)
+    fixtures.preview(json.loads((Path(common.EXPORT) / "hochkultur/hof.json").read_text()))
     common.camera(scene, *CAMERA)
     save(scene, "hochkultur")
     machine.verify_turns(bpy.context.scene)

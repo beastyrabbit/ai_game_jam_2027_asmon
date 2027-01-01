@@ -1,0 +1,537 @@
+{
+  "aussen_dach": {
+    "total": 4,
+    "points": 4,
+    "hidden": 0,
+    "peakPoints": 2,
+    "peakPointCm": [
+      0.0,
+      2392.0,
+      2597.571
+    ],
+    "peakAll": 2,
+    "peakAllCm": [
+      0.0,
+      2392.0,
+      2597.571
+    ],
+    "sources": {
+      "Brüstung": 4
+    }
+  },
+  "aussen_deck": {
+    "total": 26,
+    "points": 26,
+    "hidden": 0,
+    "peakPoints": 4,
+    "peakPointCm": [
+      -4273.391,
+      -20860.0,
+      896.984
+    ],
+    "peakAll": 4,
+    "peakAllCm": [
+      -4273.391,
+      -20860.0,
+      896.984
+    ],
+    "sources": {
+      "Bodenlicht": 20,
+      "Feldlicht": 1,
+      "Flutlicht": 4,
+      "Schutzwand": 1
+    }
+  },
+  "aussen_hof": {
+    "total": 21,
+    "points": 19,
+    "hidden": 0,
+    "peakPoints": 4,
+    "peakPointCm": [
+      -5029.356,
+      -7857.524,
+      85.44
+    ],
+    "peakAll": 4,
+    "peakAllCm": [
+      -5029.356,
+      -7857.524,
+      85.44
+    ],
+    "sources": {
+      "Anzeige": 12,
+      "Feldlicht": 7
+    }
+  },
+  "aussen_kapsel": {
+    "total": 32,
+    "points": 31,
+    "hidden": 0,
+    "peakPoints": 5,
+    "peakPointCm": [
+      -3800.0,
+      -21715.692,
+      1161.168
+    ],
+    "peakAll": 6,
+    "peakAllCm": [
+      -3800.0,
+      -21715.692,
+      1161.168
+    ],
+    "sources": {
+      "Kabinenlicht": 14,
+      "Lukenlicht": 5,
+      "Rauchfass": 12
+    }
+  },
+  "aussen_mauer": {
+    "total": 11,
+    "points": 9,
+    "hidden": 0,
+    "peakPoints": 3,
+    "peakPointCm": [
+      6113.917,
+      -3893.19,
+      102.0
+    ],
+    "peakAll": 3,
+    "peakAllCm": [
+      -4479.0,
+      -8967.934,
+      711.5
+    ],
+    "sources": {
+      "Anzeige": 3,
+      "Bodenlicht": 6
+    }
+  },
+  "aussen_spitzen": {
+    "total": 2,
+    "points": 2,
+    "hidden": 0,
+    "peakPoints": 1,
+    "peakPointCm": [
+      -4600.0,
+      -6573.0,
+      2000.0
+    ],
+    "peakAll": 1,
+    "peakAllCm": [
+      -4600.0,
+      -6573.0,
+      2000.0
+    ],
+    "sources": {
+      "Spitzenlicht": 2
+    }
+  },
+  "aussen_uhrturm": {
+    "total": 9,
+    "points": 8,
+    "hidden": 8,
+    "peakPoints": 2,
+    "peakPointCm": [
+      4761.0,
+      -819.0,
+      5628.0
+    ],
+    "peakAll": 2,
+    "peakAllCm": [
+      4516.979,
+      -2033.461,
+      5721.228
+    ],
+    "sources": {
+      "Feldlicht": 8
+    }
+  },
+  "fertig": {
+    "total": 198,
+    "points": 184,
+    "hidden": 0,
+    "peakPoints": 12,
+    "peakPointCm": [
+      1375.195,
+      1439.332,
+      118.425
+    ],
+    "peakAll": 14,
+    "peakAllCm": [
+      1375.195,
+      1439.332,
+      118.425
+    ],
+    "sources": {
+      "Anzeige": 6,
+      "Feldlicht": 39,
+      "Fensterlicht": 85,
+      "Feuerloch": 9,
+      "Karte": 1,
+      "Kerze": 28,
+      "Kranlicht": 1,
+      "Tafellicht": 1,
+      "Treppenlicht": 14
+    }
+  },
+  "hoehle": {
+    "total": 74,
+    "points": 60,
+    "hidden": 0,
+    "peakPoints": 2,
+    "peakPointCm": [
+      -1550.329,
+      1796.553,
+      -1574.45
+    ],
+    "peakAll": 10,
+    "peakAllCm": [
+      -2749.516,
+      2136.394,
+      -1639.231
+    ],
+    "sources": {
+      "Gewölbelicht": 36,
+      "Ringrest": 24
+    }
+  },
+  "nest1_schleuse": {
+    "total": 108,
+    "points": 106,
+    "hidden": 0,
+    "peakPoints": 5,
+    "peakPointCm": [
+      -5444.677,
+      235.81,
+      -385.009
+    ],
+    "peakAll": 6,
+    "peakAllCm": [
+      -5444.677,
+      235.81,
+      -385.009
+    ],
+    "sources": {
+      "Pfeilerlicht": 12,
+      "Rippenlicht": 24,
+      "Serviceanzeige": 24,
+      "Standleuchte": 8,
+      "Wandfuge": 38
+    }
+  },
+  "nest2_wurzelschacht": {
+    "total": 249,
+    "points": 216,
+    "hidden": 0,
+    "peakPoints": 2,
+    "peakPointCm": [
+      -7045.284,
+      282.214,
+      -498.474
+    ],
+    "peakAll": 5,
+    "peakAllCm": [
+      -7630.94,
+      836.881,
+      -792.593
+    ],
+    "sources": {
+      "Schachtlicht": 108,
+      "Sockellicht": 108
+    }
+  },
+  "raeumer": {
+    "total": 10,
+    "points": 10,
+    "hidden": 0,
+    "peakPoints": 10,
+    "peakPointCm": [
+      88.574,
+      0.0,
+      264.5
+    ],
+    "peakAll": 10,
+    "peakAllCm": [
+      88.574,
+      0.0,
+      264.5
+    ],
+    "sources": {
+      "Dachscheinwerfer": 6,
+      "Fahrlicht": 4
+    }
+  },
+  "raum1_eingangshalle": {
+    "total": 267,
+    "points": 262,
+    "hidden": 0,
+    "peakPoints": 2,
+    "peakPointCm": [
+      -4282.844,
+      -6289.924,
+      676.143
+    ],
+    "peakAll": 5,
+    "peakAllCm": [
+      -4283.484,
+      -6291.436,
+      318.757
+    ],
+    "sources": {
+      "Standleuchte": 2,
+      "Wandfuge": 260
+    }
+  },
+  "raum5_porter": {
+    "total": 144,
+    "points": 136,
+    "hidden": 0,
+    "peakPoints": 4,
+    "peakPointCm": [
+      -5250.0,
+      570.026,
+      562.15
+    ],
+    "peakAll": 7,
+    "peakAllCm": [
+      -3950.0,
+      570.026,
+      562.15
+    ],
+    "sources": {
+      "Bogenlicht": 48,
+      "Laibung": 52,
+      "Säulenlicht": 32,
+      "Wandfuge": 4
+    }
+  },
+  "raum6_quartier": {
+    "total": 131,
+    "points": 128,
+    "hidden": 0,
+    "peakPoints": 8,
+    "peakPointCm": [
+      -7516.632,
+      -817.4,
+      110.874
+    ],
+    "peakAll": 9,
+    "peakAllCm": [
+      -7516.632,
+      -817.4,
+      110.874
+    ],
+    "sources": {
+      "Feldlicht": 3,
+      "Feuerloch": 9,
+      "Kerze": 28,
+      "Wandfuge": 88
+    }
+  },
+  "rueckweg": {
+    "total": 80,
+    "points": 76,
+    "hidden": 0,
+    "peakPoints": 1,
+    "peakPointCm": [
+      -4436.662,
+      -3085.287,
+      197.27
+    ],
+    "peakAll": 3,
+    "peakAllCm": [
+      -5320.165,
+      -3111.133,
+      432.239
+    ],
+    "sources": {
+      "Wandfuge": 76
+    }
+  },
+  "ruine": {
+    "total": 113,
+    "points": 99,
+    "hidden": 0,
+    "peakPoints": 2,
+    "peakPointCm": [
+      1954.386,
+      -809.533,
+      303.0
+    ],
+    "peakAll": 11,
+    "peakAllCm": [
+      -9.794,
+      16.964,
+      852.0
+    ],
+    "sources": {
+      "Fensterlicht": 85,
+      "Treppenlicht": 14
+    }
+  },
+  "vorposten": {
+    "total": 113,
+    "points": 99,
+    "hidden": 0,
+    "peakPoints": 2,
+    "peakPointCm": [
+      1954.386,
+      -809.533,
+      303.0
+    ],
+    "peakAll": 11,
+    "peakAllCm": [
+      -9.794,
+      16.964,
+      852.0
+    ],
+    "sources": {
+      "Fensterlicht": 85,
+      "Treppenlicht": 14
+    }
+  },
+  "gesamt_ruine": {
+    "total": 1281,
+    "points": 1192,
+    "hidden": 8,
+    "peakPoints": 10,
+    "peakPointCm": [
+      -5809.0,
+      -11184.247,
+      460.58
+    ],
+    "peakAll": 11,
+    "peakAllCm": [
+      -3139.834,
+      562.187,
+      443.11
+    ],
+    "sources": {
+      "Anzeige": 15,
+      "Bodenlicht": 26,
+      "Bogenlicht": 48,
+      "Brüstung": 4,
+      "Dachscheinwerfer": 6,
+      "Fahrlicht": 4,
+      "Feldlicht": 19,
+      "Fensterlicht": 85,
+      "Feuerloch": 9,
+      "Flutlicht": 4,
+      "Gewölbelicht": 36,
+      "Kabinenlicht": 14,
+      "Kerze": 28,
+      "Laibung": 52,
+      "Lukenlicht": 5,
+      "Pfeilerlicht": 12,
+      "Rauchfass": 12,
+      "Ringrest": 24,
+      "Rippenlicht": 24,
+      "Schachtlicht": 108,
+      "Schutzwand": 1,
+      "Serviceanzeige": 24,
+      "Sockellicht": 108,
+      "Spitzenlicht": 2,
+      "Standleuchte": 10,
+      "Säulenlicht": 32,
+      "Treppenlicht": 14,
+      "Wandfuge": 466
+    }
+  },
+  "gesamt_vorposten": {
+    "total": 1281,
+    "points": 1192,
+    "hidden": 8,
+    "peakPoints": 10,
+    "peakPointCm": [
+      -5809.0,
+      -11184.247,
+      460.58
+    ],
+    "peakAll": 11,
+    "peakAllCm": [
+      -3139.834,
+      562.187,
+      443.11
+    ],
+    "sources": {
+      "Anzeige": 15,
+      "Bodenlicht": 26,
+      "Bogenlicht": 48,
+      "Brüstung": 4,
+      "Dachscheinwerfer": 6,
+      "Fahrlicht": 4,
+      "Feldlicht": 19,
+      "Fensterlicht": 85,
+      "Feuerloch": 9,
+      "Flutlicht": 4,
+      "Gewölbelicht": 36,
+      "Kabinenlicht": 14,
+      "Kerze": 28,
+      "Laibung": 52,
+      "Lukenlicht": 5,
+      "Pfeilerlicht": 12,
+      "Rauchfass": 12,
+      "Ringrest": 24,
+      "Rippenlicht": 24,
+      "Schachtlicht": 108,
+      "Schutzwand": 1,
+      "Serviceanzeige": 24,
+      "Sockellicht": 108,
+      "Spitzenlicht": 2,
+      "Standleuchte": 10,
+      "Säulenlicht": 32,
+      "Treppenlicht": 14,
+      "Wandfuge": 466
+    }
+  },
+  "gesamt_fertig": {
+    "total": 1366,
+    "points": 1277,
+    "hidden": 8,
+    "peakPoints": 12,
+    "peakPointCm": [
+      1375.195,
+      1439.332,
+      118.425
+    ],
+    "peakAll": 14,
+    "peakAllCm": [
+      1375.195,
+      1439.332,
+      118.425
+    ],
+    "sources": {
+      "Anzeige": 21,
+      "Bodenlicht": 26,
+      "Bogenlicht": 48,
+      "Brüstung": 4,
+      "Dachscheinwerfer": 6,
+      "Fahrlicht": 4,
+      "Feldlicht": 58,
+      "Fensterlicht": 85,
+      "Feuerloch": 18,
+      "Flutlicht": 4,
+      "Gewölbelicht": 36,
+      "Kabinenlicht": 14,
+      "Karte": 1,
+      "Kerze": 56,
+      "Kranlicht": 1,
+      "Laibung": 52,
+      "Lukenlicht": 5,
+      "Pfeilerlicht": 12,
+      "Rauchfass": 12,
+      "Ringrest": 24,
+      "Rippenlicht": 24,
+      "Schachtlicht": 108,
+      "Schutzwand": 1,
+      "Serviceanzeige": 24,
+      "Sockellicht": 108,
+      "Spitzenlicht": 2,
+      "Standleuchte": 10,
+      "Säulenlicht": 32,
+      "Tafellicht": 1,
+      "Treppenlicht": 14,
+      "Wandfuge": 466
+    }
+  }
+}

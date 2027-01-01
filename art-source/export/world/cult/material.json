@@ -474,5 +474,15 @@
   ],
   "bumpM": 0.0008,
   "bumpStrength": 0.54
+ },
+ "M_Glut": {
+  "colorLinear": [
+   1,
+   0.52,
+   0.157
+  ],
+  "roughness": 0.41,
+  "metallic": 0.03,
+  "emission": 8
  }
 }

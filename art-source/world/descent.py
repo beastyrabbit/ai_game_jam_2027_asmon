@@ -442,13 +442,6 @@ def hall(w):
         )
         if i % 2:
             w.put("Hoch_Harz", Vector((-46, 0, 0)) + Vector(polar(15.33, a, 0.025)), a, (0.51, 0.56, 0.63))
-            w.area(
-                Vector((-46, 0, 0)) + Vector(polar(13.9, a, 6.32)),
-                Vector((-46, 0, 0)) + Vector(polar(16, a, 2.42)),
-                322,
-                2.5,
-                COLD,
-            )
     w.area((-46, 0, 8.51), (-46, 0, 0), 2821, 6, COLD)
     w.area((-59.34, 0.4, 4.36), (-62, 0, 1.1), 826, 2.5, WARM)
     w.zone = PLATE
@@ -564,7 +557,6 @@ def quarters(w):
         w.put("Cult_Bank", (x, y, 0), 90, (1, 0.78, 1))
     w.put("Quartier_Esstisch", (-75.24, 8.39, 0), 0, useUCX=True)
     w.put("Quartier_Kerzen", (-75.21, 8.39, 0.935), 0, (0.56, 0.54, 0.73))
-    w.area((-75.24, 8.39, 1.41), (-75.24, 8.39, 0), 52, 0.6, WARM)
     for i in range(3):
         y = 2.76 + 4.04 * i
         w.put("Gesuche", (-78.93, y, 1.96))
@@ -573,7 +565,6 @@ def quarters(w):
             w.put("Landing_Kante", (-78.4, y + dy, 0.86), 0, (0.092, 0.094, 0.86))
         w.put("Briefstapel", (-78.29, y, 0.942), 14 * i)
         w.put("Quartier_Kerzen", (-78.35, y + 1.01, 0.944))
-        w.area((-78.29, y + 1.01, 1.44), (-78.9, y, 1.94), 48, 0.63, WARM)
         x = -75.38 if i == 0 else -68.56
         yy = -3.68 if i == 0 else 5.35 + (i - 1) * 5.02
         w.put("Quartier_Waesche", (x, yy, 3.29), 0, (1, 5 / 4.32, 1))
@@ -593,7 +584,6 @@ def quarters(w):
     for x, y in ((-73.2, -4.7), (-75.9, 6.36), (-67.4, 8.37)):
         w.put("Lager_Feldlicht", (x, y, 3.49))
         w.put("Landing_Kante", (x, y, 5), 0, (0.025, 0.025, 1.49))
-        w.area((x, y, 3.36), (x, y, 0), 491, 2.52, (1, 0.57, 0.29))
     w.area((-75.26, -1.69, 2.38), (-77.91, -3.47, 0.42), 161, 1.71, (1, 0.59, 0.32))
     w.area((-73.72, 4.1, 3.51), (-78.8, 5.4, 2), 574, 2.92, (1, 0.66, 0.38))
     w.area((-71, 15.2, 3.63), (-71, 12.2, 1.2), 299, 2.73, COLD)
@@ -626,7 +616,6 @@ def airlock(w):
             w.put("Landing_Kante", (x + 0.51, 2.341 * s, -1.4), 0, (0.09, 0.22, 4.6))
             for z in (-5.85, -3.3):
                 w.put("Hoch_Leuchte", (x + 0.55, 2.51 * s, z), 0, (0.5, 0.51, 1.43))
-        w.area((x + 1.73, 0, -1.89), (x, 0, -5.17), 264, 2.17, COLD)
     w.put("Brut_Wurzelbogen", (-65.13, 0, -6), 0, (1, 1.045, 1.06))
     w.put("Brut_Wandwulst", (-64.27, -2.86, -6), 0, (0.74, 1, 1.51))
     w.area((-62.93, -1.21, -4.68), (-65, -2.85, -4.54), 126, 1.28, WARM)

@@ -12,6 +12,7 @@ import brood
 import common
 import cult
 import finish
+import fixtures
 import hoch
 import kit
 import quarters
@@ -98,6 +99,10 @@ class Site:
         self.shots.append((key, eye, target, lens, overrides))
 
     def load(self, folder):
+        self.bulbs = fixtures.preview(fixtures.update(self.data))
+        if self.rows is not self.data["instances"]:
+            context = self.rows[len(self.data["instances"]):]
+            self.bulbs.extend(fixtures.preview(fixtures.update({"instances": context})))
         used = {r["mesh"] for r in self.rows}
         for prefix, group in LIB.items():
             batch = {key: builder for key, builder in group.items() if f"SM_{prefix}_{key}" in used}
@@ -238,7 +243,7 @@ class Site:
         for key, eye, target, lens, overrides in self.shots:
             if only and key not in only:
                 continue
-            for obj, r in zip(self.objects, self.rows, strict=True):
+            for obj, r in [*zip(self.objects, self.rows, strict=True), *self.bulbs]:
                 obj.hide_render = overrides.get(r.get("switch", r["zone"]), r.get("hidden", False))
             cam = common.camera(self.scene, eye, target, lens)
             cam.data.clip_start = 0.035
