@@ -277,4 +277,99 @@ bool FOutpostNpcTimelapse30MinTest::RunTest(const FString& Parameters)
 	return !HasAnyErrors();
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostNpcReviewRound4Finding10MetricsTest,
+	"Outpost.Npc.ReviewRound4Finding10Metrics",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostNpcReviewRound4Finding10MetricsTest::RunTest(const FString& Parameters)
+{
+	// 1. EvaluateTimelapseReport MUST FAIL whenever patrols are active and PatrolWaypointsReached == 0,
+	//    even if CrateCarrierWaypointsReached > 0 and stuck/penetration counts are 0!
+	{
+		FOutpostNpcTimelapseReport ZeroPatrolReport;
+		ZeroPatrolReport.UnresolvedStuckCount = 0;
+		ZeroPatrolReport.WallPenetrationCount = 0;
+		ZeroPatrolReport.CrateCarrierWaypointsReached = 42;
+		ZeroPatrolReport.PatrolWaypointsReached = 0;
+		OutpostNpcRules::EvaluateTimelapseReport(ZeroPatrolReport, true);
+		TestFalse(TEXT("Finding 10: Run with 0 patrol waypoints reached MUST fail (even with 42 crate carrier waypoints)"),
+			ZeroPatrolReport.bSuccess);
+		TestFalse(TEXT("Finding 10: FailureReason explains missing patrol progress"), ZeroPatrolReport.FailureReason.IsEmpty());
+	}
+
+	// 2. EvaluateTimelapseReport passes when PatrolWaypointsReached > 0 and stuck/penetrations are 0.
+	{
+		FOutpostNpcTimelapseReport ValidReport;
+		ValidReport.UnresolvedStuckCount = 0;
+		ValidReport.WallPenetrationCount = 0;
+		ValidReport.PatrolWaypointsReached = 5;
+		OutpostNpcRules::EvaluateTimelapseReport(ValidReport, true);
+		TestTrue(TEXT("Finding 10: Run with real patrol waypoint progress passes"), ValidReport.bSuccess);
+	}
+
+	// 3. Live world check: crate carriers count separately from patrol soldiers, and fallen soldier metrics
+	//    are archived BEFORE Destroy() during patrol replacement!
+	FTestConsoleVariable RoomCVar(TEXT("outpost.Room"));
+	RoomCVar.Set(TEXT("graybox"));
+	FTestConsoleVariable EnemiesCVar(TEXT("outpost.Enemies"));
+	EnemiesCVar.Set(TEXT("-1"));
+
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create test Game world for Finding 10"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		return false;
+	}
+	WorldWrapper.BeginPlayInTestWorld();
+	WorldWrapper.TickTestWorld(0.05f);
+
+	UWorld* World = WorldWrapper.GetTestWorld();
+	UOutpostNpcSubsystem* NpcSys = UOutpostNpcSubsystem::Find(World);
+	if (TestNotNull(TEXT("NpcSys"), NpcSys))
+	{
+		// Short 240s run with lethal ambush enabled -> exercises worker crate carriers, patrols, soldier death + replacement.
+		const FOutpostNpcTimelapseReport ShortReport = NpcSys->RunTimelapseSimulation(240.f, 0.5f, false);
+		TestTrue(TEXT("Finding 10: Patrol waypoints counted separately from crate carriers (> 0)"),
+			ShortReport.PatrolWaypointsReached > 0);
+		TestTrue(TEXT("Finding 10: Crate carrier waypoints tracked in dedicated field"),
+			ShortReport.CrateCarrierWaypointsReached >= 0);
+
+		// Verify live crate carriers NEVER increment GetWaypointsReachedCount() (patrol field).
+		TArray<AOutpostNpc*> LiveNpcs;
+		NpcSys->GetActiveNpcs(LiveNpcs);
+		AOutpostNpc* SoldierWithProgress = nullptr;
+		for (AOutpostNpc* Npc : LiveNpcs)
+		{
+			if (Npc && !Npc->IsCombatNpc())
+			{
+				TestEqual(TEXT("Finding 10: Non-patrol worker/crate carrier keeps patrol WaypointsReachedCount == 0"),
+					Npc->GetWaypointsReachedCount(), 0);
+			}
+			else if (Npc && Npc->IsCombatNpc() && Npc->IsAlive() && Npc->GetWaypointsReachedCount() > 0 && !SoldierWithProgress)
+			{
+				SoldierWithProgress = Npc;
+			}
+		}
+
+		// Kill a patrol soldier who already reached waypoints, let replacement destroy the corpse, and verify
+		// their accumulated waypoint count was archived BEFORE Destroy()!
+		if (TestNotNull(TEXT("Finding 10: Found patrol soldier with real waypoint progress"), SoldierWithProgress))
+		{
+			const int32 SoldierWaypointsBeforeDeath = SoldierWithProgress->GetWaypointsReachedCount();
+			const int32 ArchivedBefore = NpcSys->GetArchivedPatrolWaypointsReached();
+			SoldierWithProgress->ApplyEnemyDamage(500.f);
+			for (int32 s = 0; s < 140; ++s)
+			{
+				NpcSys->Tick(0.5f);
+			}
+			TestTrue(TEXT("Finding 10: Fallen patrol soldier's waypoints were archived before corpse Destroy()"),
+				NpcSys->GetArchivedPatrolWaypointsReached() >= ArchivedBefore + SoldierWaypointsBeforeDeath);
+		}
+	}
+
+	WorldWrapper.DestroyTestWorld(false);
+	WorldWrapper.ForwardErrorMessages(this);
+	return !HasAnyErrors();
+}
+
 #endif

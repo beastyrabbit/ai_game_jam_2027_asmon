@@ -118,7 +118,7 @@
       "onFailEffects": [
         {
           "type": "trigger_sound",
-          "target": "alarm_fail",
+          "target": "world_clock_bell",
           "floatValue": 0.9
         },
         {
@@ -972,6 +972,10 @@
                     0.0
                   ],
                   "spreadRadiusCm": 450.0
+                },
+                {
+                  "type": "core_world_event",
+                  "target": "breach_1"
                 }
               ]
             },
@@ -1061,6 +1065,51 @@
                   "spreadRadiusCm": 500.0
                 }
               ]
+            },
+            {
+              "id": "h2_prox_breach_0",
+              "location": [
+                -400.0,
+                -4050.0,
+                0.0
+              ],
+              "radiusCm": 750.0,
+              "effects": [
+                {
+                  "type": "core_world_event",
+                  "target": "breach_0"
+                }
+              ]
+            },
+            {
+              "id": "h2_prox_breach_2",
+              "location": [
+                1600.0,
+                -4050.0,
+                0.0
+              ],
+              "radiusCm": 750.0,
+              "effects": [
+                {
+                  "type": "core_world_event",
+                  "target": "breach_2"
+                }
+              ]
+            },
+            {
+              "id": "h2_prox_breach_3",
+              "location": [
+                -500.0,
+                -3550.0,
+                0.0
+              ],
+              "radiusCm": 750.0,
+              "effects": [
+                {
+                  "type": "core_world_event",
+                  "target": "breach_3"
+                }
+              ]
             }
           ],
           "onComplete": [
@@ -1128,17 +1177,25 @@
               "overrideAttackDamage": 28.0,
               "overrideAttackRange": 280.0,
               "soulValue": 25
+            },
+            {
+              "type": "spawn_enemies",
+              "enemyId": "runner",
+              "enemyTag": "Enemy.H2.PorterAdds",
+              "intValue": 3,
+              "perExtraPlayer": 0,
+              "location": [
+                -5100.0,
+                350.0,
+                0.0
+              ],
+              "spreadRadiusCm": 550.0
             }
           ],
           "onComplete": [
             {
               "type": "trigger_dialog",
               "target": "Dialog.H2.PorterDead"
-            },
-            {
-              "type": "set_gate",
-              "target": "letzte_tuer",
-              "boolValue": true
             },
             {
               "type": "set_gate",
@@ -1386,8 +1443,8 @@
       "placeNameEn": "Post Relief",
       "placeNameDe": "Post Relief",
       "placeImageId": "mauer",
-      "summaryEn": "Gun, clock, speakers. None of it works. Pick one.",
-      "summaryDe": "Geschütz, Uhr, Lautsprecher. Nichts davon läuft. Such dir eins aus.",
+      "summaryEn": "Gun, clock, speakers. None of it works. Repair all three — the order is up to you.",
+      "summaryDe": "Geschütz, Uhr, Lautsprecher. Nichts davon läuft. Repariere alle drei. Die Reihenfolge bestimmst du.",
       "rewardEn": "East gun defends the east wall during the wave",
       "rewardDe": "Ostgeschütz deckt die Ostmauer während der Welle",
       "repeatable": false,
@@ -1551,8 +1608,8 @@
       "placeNameEn": "Post Relief",
       "placeNameDe": "Post Relief",
       "placeImageId": "halle",
-      "summaryEn": "Gun, clock, speakers. None of it works. Pick one.",
-      "summaryDe": "Geschütz, Uhr, Lautsprecher. Nichts davon läuft. Such dir eins aus.",
+      "summaryEn": "Gun, clock, speakers. None of it works. Repair all three — the order is up to you.",
+      "summaryDe": "Geschütz, Uhr, Lautsprecher. Nichts davon läuft. Repariere alle drei. Die Reihenfolge bestimmst du.",
       "rewardEn": "Tower bell gives early warning for every wave front",
       "rewardDe": "Turmglocke warnt rechtzeitig vor jeder Front",
       "repeatable": false,
@@ -1584,7 +1641,7 @@
         },
         {
           "type": "trigger_sound",
-          "target": "speakers_on",
+          "target": "world_speaker_hum",
           "floatValue": 0.8
         },
         {
@@ -1712,8 +1769,8 @@
       "placeNameEn": "Post Relief",
       "placeNameDe": "Post Relief",
       "placeImageId": "halle",
-      "summaryEn": "Gun, clock, speakers. None of it works. Pick one.",
-      "summaryDe": "Geschütz, Uhr, Lautsprecher. Nichts davon läuft. Such dir eins aus.",
+      "summaryEn": "Gun, clock, speakers. None of it works. Repair all three — the order is up to you.",
+      "summaryDe": "Geschütz, Uhr, Lautsprecher. Nichts davon läuft. Repariere alle drei. Die Reihenfolge bestimmst du.",
       "rewardEn": "Reload bonus in the courtyard during the wave",
       "rewardDe": "Nachladebonus im Hof während der Welle",
       "repeatable": false,
@@ -1840,13 +1897,17 @@
             },
             {
               "type": "trigger_sound",
-              "target": "patience_music",
+              "target": "world_speaker_hum",
               "floatValue": 0.85
             },
             {
               "type": "resume_wave",
               "target": "great_wave",
               "intValue": 2
+            },
+            {
+              "type": "core_world_event",
+              "target": "h7_take_patience"
             }
           ],
           "targetKind": "point",
@@ -1872,7 +1933,13 @@
           "requiredCount": 1,
           "targetKind": "point",
           "mapLayer": "outside",
-          "firstKillRequiredWeaponId": "patience"
+          "firstKillRequiredWeaponId": "patience",
+          "onComplete": [
+            {
+              "type": "core_world_event",
+              "target": "h7_hold_south_wall"
+            }
+          ]
         },
         {
           "id": "h7_bring_calder_rifle",
@@ -1902,13 +1969,18 @@
               "radiusCm": 450.0,
               "targetKind": "search_circle",
               "searchRadiusCm": 900.0,
-              "mapLayer": "outside"
+              "mapLayer": "outside",
+              "coreEvent": "calder_rifle"
             }
           ],
           "onComplete": [
             {
               "type": "trigger_dialog",
               "target": "Dialog.H7.Aftermath"
+            },
+            {
+              "type": "core_world_event",
+              "target": "h7_bring_calder_rifle"
             }
           ],
           "targetKind": "point",
@@ -2240,7 +2312,35 @@
             }
           ],
           "targetKind": "point",
-          "mapLayer": "nest"
+          "mapLayer": "nest",
+          "encounterSpawns": [
+            {
+              "type": "spawn_enemies",
+              "enemyId": "runner",
+              "enemyTag": "Enemy.H8.Spiral",
+              "intValue": 4,
+              "perExtraPlayer": 0,
+              "location": [
+                -7600.0,
+                900.0,
+                -950.0
+              ],
+              "spreadRadiusCm": 550.0
+            },
+            {
+              "type": "spawn_enemies",
+              "enemyId": "spitter",
+              "enemyTag": "Enemy.H8.Spiral",
+              "intValue": 1,
+              "perExtraPlayer": 0,
+              "location": [
+                -6648.34,
+                1728.45,
+                -1351.85
+              ],
+              "spreadRadiusCm": 250.0
+            }
+          ]
         },
         {
           "id": "h8_kill_brood_mother",
@@ -2308,6 +2408,10 @@
             {
               "type": "trigger_event",
               "target": "aufzug_freigeben"
+            },
+            {
+              "type": "core_world_event",
+              "target": "broodmother_dead"
             }
           ],
           "targetKind": "point",
@@ -2353,7 +2457,7 @@
         },
         {
           "type": "trigger_sound",
-          "target": "ending_music",
+          "target": "ui_quest_update",
           "floatValue": 0.9
         },
         {
@@ -2442,8 +2546,8 @@
       "placeNameEn": "Post Relief",
       "placeNameDe": "Post Relief",
       "placeImageId": "halle",
-      "summaryEn": "Gun, clock, speakers. None of it works. Pick one.",
-      "summaryDe": "Geschütz, Uhr, Lautsprecher. Nichts davon läuft. Such dir eins aus.",
+      "summaryEn": "Gun, clock, speakers. None of it works. Repair all three — the order is up to you.",
+      "summaryDe": "Geschütz, Uhr, Lautsprecher. Nichts davon läuft. Repariere alle drei. Die Reihenfolge bestimmst du.",
       "rewardEn": "Each repair changes the outpost",
       "rewardDe": "Jede Reparatur verändert den Außenposten",
       "memberQuestIds": [

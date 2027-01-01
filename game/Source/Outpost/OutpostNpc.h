@@ -200,6 +200,8 @@ struct FOutpostNpcTimelapseReport
 	int32 WallPenetrationCount = 0;
 	int32 ScheduleTransitions = 0;
 	int32 PatrolWaypointsReached = 0;
+	/** Review a736475 Finding 10: tracked separately from PatrolWaypointsReached so crate carriers never mask stalled patrols. */
+	int32 CrateCarrierWaypointsReached = 0;
 	int32 PatrolCombatKills = 0;
 	int32 PatrolDeaths = 0;
 	int32 PatrolReplacements = 0;
@@ -213,6 +215,8 @@ namespace OutpostNpcRules
 {
 	bool ParseNpcFile(const FString& NpcJsonPath, const FString& FallbackFertigJsonPath, FOutpostNpcFile& OutFile, FString* OutError = nullptr);
 	bool ValidateNpcFile(const FOutpostNpcFile& File, const UOutpostDialogData* DialogData, TArray<FString>& OutErrors);
+	/** Review a736475 Finding 10: evaluates timelapse metrics strictly — requires genuine patrol waypoint progress when patrols are active. */
+	void EvaluateTimelapseReport(FOutpostNpcTimelapseReport& InOutReport, bool bRequirePatrolProgress);
 
 	bool ParseActivity(const FString& Value, EOutpostNpcActivity& OutActivity);
 	FName ActivityToStateName(EOutpostNpcActivity Activity);
@@ -290,6 +294,7 @@ public:
 	int32 GetWallPenetrationCount() const { return WallPenetrationCount; }
 	int32 GetScheduleTransitionCount() const { return ScheduleTransitionCount; }
 	int32 GetWaypointsReachedCount() const { return WaypointsReachedCount; }
+	int32 GetCrateCarrierWaypointsReachedCount() const { return CrateCarrierWaypointsReachedCount; }
 	int32 GetCombatKillCount() const { return CombatKillCount; }
 	const TArray<FString>& GetCollisionDiagnostics() const { return CollisionDiagnostics; }
 	const TArray<FName>& GetDialogLineIds() const { return DialogLineIds; }
@@ -378,6 +383,7 @@ private:
 	int32 WallPenetrationCount = 0;
 	int32 ScheduleTransitionCount = 0;
 	int32 WaypointsReachedCount = 0;
+	int32 CrateCarrierWaypointsReachedCount = 0;
 	int32 CombatKillCount = 0;
 	TArray<FString> CollisionDiagnostics;
 	TSet<FString> LoggedCollisionKeys;
@@ -440,6 +446,8 @@ public:
 	int32 GetNpcCountByRole(EOutpostNpcRole Role) const;
 	void GetActiveNpcs(TArray<AOutpostNpc*>& OutNpcs) const;
 	void NotifyPatrolCombatKill() { TotalPatrolCombatKills++; }
+	int32 GetArchivedPatrolWaypointsReached() const { return ArchivedPatrolWaypointsReached; }
+	int32 GetArchivedWallPenetrationCount() const { return ArchivedWallPenetrationCount; }
 
 	/** Runs a headless timelapse simulation (default 1800s = 30 min) verifying no stuck NPCs, no wall penetrations, and strict limits. */
 	FOutpostNpcTimelapseReport RunTimelapseSimulation(float DurationSeconds = 1800.f, float StepSeconds = 0.5f, bool bInjectPatrolCombat = true);
@@ -462,6 +470,9 @@ private:
 	void TickPatrolReplacements(float DeltaSeconds, const UOutpostNpcData& Data, bool bAllowPatrols);
 	void TickAmbientDialog(float DeltaSeconds, const UOutpostNpcData& Data, const TArray<FVector>& PlayerLocations);
 	void HandleFallenPatrolMember(AOutpostNpc* Fallen, const UOutpostNpcData& Data);
+	/** Review a736475 Finding 10: preserves all metrics of a fallen/replaced NPC before Destroy(). */
+	void ArchiveNpcMetricsBeforeDestroy(const AOutpostNpc* Npc);
+	void ResetArchivedMetrics();
 
 	TArray<TWeakObjectPtr<AOutpostNpc>> SpawnedNpcs;
 	TSet<FName> HandledDeadMemberIds;
@@ -476,4 +487,11 @@ private:
 	int32 TotalPatrolDeaths = 0;
 	int32 TotalPatrolReplacements = 0;
 	int32 TotalPatrolCombatKills = 0;
+	int32 ArchivedUnresolvedStuckCount = 0;
+	int32 ArchivedBlockedMoveCount = 0;
+	int32 ArchivedWallPenetrationCount = 0;
+	int32 ArchivedScheduleTransitions = 0;
+	int32 ArchivedPatrolWaypointsReached = 0;
+	int32 ArchivedCrateCarrierWaypointsReached = 0;
+	TArray<FString> ArchivedCollisionDiagnostics;
 };

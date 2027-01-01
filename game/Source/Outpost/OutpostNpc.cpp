@@ -1503,7 +1503,8 @@ void AOutpostNpc::StepWorkerSchedule(float DeltaSeconds, const FOutpostNpcLimits
 		if (MoveTowardGoalNavMesh(Target, DeltaSeconds, 110.f, bSimplified, PlayerLocations, Limits.PlayerYieldRadiusCm))
 		{
 			ScheduleWaypointIndex++;
-			WaypointsReachedCount++;
+			// Review a736475 Finding 10: count crate carrier loop waypoints separately from patrol soldier waypoints.
+			CrateCarrierWaypointsReachedCount++;
 			if (ScheduleWaypointIndex >= Step.Waypoints.Num())
 			{
 				ScheduleWaypointIndex = 0;
@@ -1899,7 +1900,46 @@ void UOutpostNpcSubsystem::ClearAllNpcs()
 	HandledDeadMemberIds.Reset();
 	SquadDelayTimers.Reset();
 	PendingReplacements.Reset();
+	ResetArchivedMetrics();
 	bHasSyncedOnce = false;
+}
+
+void UOutpostNpcSubsystem::ResetArchivedMetrics()
+{
+	ArchivedUnresolvedStuckCount = 0;
+	ArchivedBlockedMoveCount = 0;
+	ArchivedWallPenetrationCount = 0;
+	ArchivedScheduleTransitions = 0;
+	ArchivedPatrolWaypointsReached = 0;
+	ArchivedCrateCarrierWaypointsReached = 0;
+	ArchivedCollisionDiagnostics.Reset();
+}
+
+void UOutpostNpcSubsystem::ArchiveNpcMetricsBeforeDestroy(const AOutpostNpc* Npc)
+{
+	if (!Npc)
+	{
+		return;
+	}
+	ArchivedUnresolvedStuckCount += Npc->GetUnresolvedStuckCount();
+	ArchivedBlockedMoveCount += Npc->GetBlockedMoveCount();
+	ArchivedWallPenetrationCount += Npc->GetWallPenetrationCount();
+	ArchivedScheduleTransitions += Npc->GetScheduleTransitionCount();
+	if (Npc->IsCombatNpc())
+	{
+		ArchivedPatrolWaypointsReached += Npc->GetWaypointsReachedCount();
+	}
+	else
+	{
+		ArchivedCrateCarrierWaypointsReached += Npc->GetCrateCarrierWaypointsReachedCount();
+	}
+	for (const FString& Diag : Npc->GetCollisionDiagnostics())
+	{
+		if (ArchivedCollisionDiagnostics.Num() < 32)
+		{
+			ArchivedCollisionDiagnostics.Add(Diag);
+		}
+	}
 }
 
 int32 UOutpostNpcSubsystem::GetTotalNpcCount() const
@@ -2274,10 +2314,12 @@ void UOutpostNpcSubsystem::TickPatrolReplacements(float DeltaSeconds, const UOut
 		PendingReplacements.RemoveAtSwap(i);
 
 		// Clean up old corpse actor for this member id before spawning replacement.
+		// Review a736475 Finding 10: preserve the fallen soldier's accumulated metrics BEFORE Destroy()!
 		for (int32 j = SpawnedNpcs.Num() - 1; j >= 0; --j)
 		{
 			if (AOutpostNpc* Old = SpawnedNpcs[j].Get(); Old && Old->GetNpcId() == Repl.MemberId && !Old->IsAlive())
 			{
+				ArchiveNpcMetricsBeforeDestroy(Old);
 				Old->Destroy();
 				SpawnedNpcs.RemoveAtSwap(j);
 			}
@@ -2534,6 +2576,22 @@ FOutpostNpcTimelapseReport UOutpostNpcSubsystem::RunTimelapseSimulation(float Du
 		}
 	}
 
+	// Review a736475 Finding 10: include metrics archived from fallen/replaced patrol soldiers before Destroy(),
+	// and count patrol soldier waypoints strictly separately from crate carrier waypoints.
+	Report.UnresolvedStuckCount = ArchivedUnresolvedStuckCount;
+	Report.BlockedMoveCount = ArchivedBlockedMoveCount;
+	Report.WallPenetrationCount = ArchivedWallPenetrationCount;
+	Report.ScheduleTransitions = ArchivedScheduleTransitions;
+	Report.PatrolWaypointsReached = ArchivedPatrolWaypointsReached;
+	Report.CrateCarrierWaypointsReached = ArchivedCrateCarrierWaypointsReached;
+	for (const FString& Diag : ArchivedCollisionDiagnostics)
+	{
+		if (Report.CollisionDiagnostics.Num() < 32)
+		{
+			Report.CollisionDiagnostics.Add(Diag);
+		}
+	}
+
 	for (const TWeakObjectPtr<AOutpostNpc>& WeakNpc : SpawnedNpcs)
 	{
 		if (const AOutpostNpc* Npc = WeakNpc.Get())
@@ -2542,7 +2600,14 @@ FOutpostNpcTimelapseReport UOutpostNpcSubsystem::RunTimelapseSimulation(float Du
 			Report.BlockedMoveCount += Npc->GetBlockedMoveCount();
 			Report.WallPenetrationCount += Npc->GetWallPenetrationCount();
 			Report.ScheduleTransitions += Npc->GetScheduleTransitionCount();
-			Report.PatrolWaypointsReached += Npc->GetWaypointsReachedCount();
+			if (Npc->IsCombatNpc())
+			{
+				Report.PatrolWaypointsReached += Npc->GetWaypointsReachedCount();
+			}
+			else
+			{
+				Report.CrateCarrierWaypointsReached += Npc->GetCrateCarrierWaypointsReachedCount();
+			}
 			for (const FString& Diag : Npc->GetCollisionDiagnostics())
 			{
 				if (Report.CollisionDiagnostics.Num() < 32)
@@ -2566,20 +2631,32 @@ FOutpostNpcTimelapseReport UOutpostNpcSubsystem::RunTimelapseSimulation(float Du
 		}
 	}
 
-	if (Report.FailureReason.IsEmpty())
-	{
-		if (Report.UnresolvedStuckCount > 0)
-		{
-			Report.FailureReason = FString::Printf(TEXT("%d unresolved stuck NPC event(s)"), Report.UnresolvedStuckCount);
-		}
-		else if (Report.WallPenetrationCount > 0)
-		{
-			Report.FailureReason = FString::Printf(TEXT("%d wall penetration(s) detected"), Report.WallPenetrationCount);
-		}
-		else
-		{
-			Report.bSuccess = true;
-		}
-	}
+	const bool bRequirePatrolProgress = !Data->File().PatrolSquads.IsEmpty();
+	OutpostNpcRules::EvaluateTimelapseReport(Report, bRequirePatrolProgress);
 	return Report;
+}
+
+void OutpostNpcRules::EvaluateTimelapseReport(FOutpostNpcTimelapseReport& InOutReport, bool bRequirePatrolProgress)
+{
+	InOutReport.bSuccess = false;
+	if (!InOutReport.FailureReason.IsEmpty())
+	{
+		return;
+	}
+	if (InOutReport.UnresolvedStuckCount > 0)
+	{
+		InOutReport.FailureReason = FString::Printf(TEXT("%d unresolved stuck NPC event(s)"), InOutReport.UnresolvedStuckCount);
+	}
+	else if (InOutReport.WallPenetrationCount > 0)
+	{
+		InOutReport.FailureReason = FString::Printf(TEXT("%d wall penetration(s) detected"), InOutReport.WallPenetrationCount);
+	}
+	else if (bRequirePatrolProgress && InOutReport.PatrolWaypointsReached <= 0)
+	{
+		InOutReport.FailureReason = TEXT("Patrol soldiers made zero waypoint progress (0 patrol waypoints reached)");
+	}
+	else
+	{
+		InOutReport.bSuccess = true;
+	}
 }

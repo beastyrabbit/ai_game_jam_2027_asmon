@@ -275,6 +275,9 @@ public:
 	/** True when PlayerKey is currently in a safe-place camera conversation (untargetable/invulnerable while active). */
 	bool IsPlayerInSafeConversation(const FString& PlayerKey) const;
 
+	/** Returns the world origin where PlayerKey's current SafeConversation began (for walk-away abort check). */
+	bool GetSafeConversationOrigin(const FString& PlayerKey, FVector& OutOriginCm) const;
+
 	/** Fills complete conversation snapshot (line, Auto ring, choices, skip summary, log entries) for the Menu I6a UI. */
 	void GetConversationSnapshotForPlayer(const FString& PlayerKey, FOutpostDialogConversationSnapshot& OutSnapshot) const;
 
@@ -366,6 +369,8 @@ private:
 		bool bWaitingAutoDelay = false;
 		float AutoDelayRemainingSeconds = 0.f;
 		float PostFinishHoldRemainingSeconds = 0.f;
+		FVector ConversationOriginCm = FVector::ZeroVector;
+		bool bHasConversationOrigin = false;
 		TArray<FPendingSwitchCue> PendingSwitches;
 		TArray<FQueuedLine> PendingQueue;
 		TMap<FName, double> LastPlayedTimeByLine;

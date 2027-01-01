@@ -417,6 +417,9 @@ struct FOutpostReplicatedWaveState
 	UPROPERTY() int32 RemainingEnemies = 0;
 	UPROPERTY() float RetryRemainingSeconds = 0.f;
 	UPROPERTY() int32 AttemptNumber = 0;
+	/** Review a736475 Finding 9: visible wave failure notice replicated for HUD/subtitle display. */
+	UPROPERTY() FString FailNoticeEn;
+	UPROPERTY() FString FailNoticeDe;
 };
 
 /** Replicated lighting preset triggered by quest/wave effects (applied on clients and late joiners). */
@@ -870,6 +873,12 @@ public:
 	bool NotifyPlayerInteract(AOutpostCharacter* Player, FName OptionalInteractTag = NAME_None);
 	bool NotifyPlayerInteractByKey(const FString& PlayerKey, const FVector& Location, FName OptionalInteractTag = NAME_None);
 
+	/** Review a736475 Finding 6: ground fallback interact (fallbackCm, e.g. clock ladder base) is OFF by default now that the ladder exists. */
+	static void SetGroundFallbackInteractEnabled(bool bEnabled);
+	static bool IsGroundFallbackInteractEnabled();
+	/** True ONLY when ObjDef defines a fallback location AND ground fallback is explicitly enabled (so HUD & interaction agree). */
+	static bool IsFallbackLocationActiveForHud(const FOutpostQuestObjectiveDef& ObjDef);
+
 	// --- Auftrag K1: Generic core world events & data-driven supply crates (zero hardcoded event names) ---
 	/** Fires any named core.json event on the server, replicates it to all clients & late joiners, and persists it. Never blocks quests. */
 	bool TriggerCoreWorldEvent(FName EventName, bool bInstant = false);
@@ -1047,6 +1056,8 @@ private:
 		float EastGunTimer = 0.f;
 		int32 BreachCount = 0;
 		int32 AttemptNumber = 0;
+		FString FailNoticeEn;
+		FString FailNoticeDe;
 		TArray<FWaveSpawnRuntime> StageSpawns;
 		TArray<FWaveEnemyEntry> SpawnedEnemies;
 	};
@@ -1079,6 +1090,8 @@ private:
 	int32 CountWaveParticipants(const FOutpostWaveConfigDef& Config) const;
 	bool ShouldSkipWavePause(const FOutpostWaveConfigDef& Config) const;
 	int32 CountLivingEnemiesForObjective(const FOutpostQuestObjectiveDef& ObjDef) const;
+	int32 CountLivingEnemiesWithTag(FName EnemyTag) const;
+	void EnsureEncounterSpawnsForObjective(const FOutpostQuestObjectiveDef& ObjDef, const FString& PlayerKey, FName QuestId);
 	void HandleDialogLineFinished(FName LineId, bool bWasSkipped);
 	void HandlePlayerDialogLineFinished(const FString& PlayerKey, FName LineId, bool bWasSkipped);
 	void HandleBeforeSave(UOutpostSaveSubsystem* SaveSubsystem);
@@ -1099,6 +1112,7 @@ private:
 	void TickPlayersProximityAndTimers(float DeltaSeconds);
 	void TickEncounterRespawns(float DeltaSeconds);
 	void RescueUnreachableObjectiveEnemies(const FOutpostQuestObjectiveDef& ObjDef, const FVector& PlayerLoc, const FVector& TargetLoc);
+	void ResetBossEncountersOnWipe();
 	void TickBossHealthTriggers();
 	void TickCleanupDeadQuestEnemies();
 	void TickAmbientCallouts(float DeltaSeconds);
