@@ -190,6 +190,6 @@ void AOutpostHUD::DrawHUD()
 	SmoothedFps = FMath::Lerp(SmoothedFps, 1.f / Delta, 0.05f);
 	const float Ping = PlayerOwner->PlayerState ? PlayerOwner->PlayerState->GetPingInMilliseconds() : 0.f;
 	DrawText(FString::Printf(TEXT("%.0f Bilder/s   %.0f ms   Maus %.2f"), SmoothedFps, Ping, Player->GetSensitivity()), Ink, 50 * S, 36 * S, Small, 1.1f * S);
-	DrawText(TEXT("WASD laufen  Shift rennen  Leertaste springen  Strg hocken  X hinlegen  C oder Alt ausweichen  Links schießen  Rechts zielen  R nachladen  Q Waffe"), Ink, 50 * S, 62 * S, Small, 1.0f * S);
+	DrawText(TEXT("WASD laufen  Shift rennen  Leertaste springen  Strg hocken  Y hinlegen  Alt oder Daumentaste ausweichen  Links schießen  Rechts zielen  R nachladen  Q oder X Waffe"), Ink, 50 * S, 62 * S, Small, 1.0f * S);
 	DrawText(TEXT("Bild auf/ab Maustempo  F1 V-Sync  F2 Unschärfe  F3 Treffereffekte  F10 Ende"), Ink, 50 * S, 86 * S, Small, 1.0f * S);
 }

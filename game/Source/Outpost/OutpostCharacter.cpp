@@ -188,8 +188,10 @@ void AOutpostCharacter::SetupPlayerInputComponent(UInputComponent* Input)
 	Hold(EKeys::LeftMouseButton, [this](bool b) { b ? StartFire() : StopFire(); });
 	Key(EKeys::SpaceBar, IE_Pressed, [this] { IsCrouched() ? StandUp() : Jump(); });
 	Hold(EKeys::LeftControl, [this](bool b) { bCrouchHeld = b; bProneWanted = false; });
-	Key(EKeys::X, IE_Pressed, [this] { bProneWanted = !bProneWanted; });
-	Key(EKeys::C, IE_Pressed, [this] { Dodge(); });
+	// The bottom left letter key is Z on US and Y on German keyboards.
+	Key(EKeys::Z, IE_Pressed, [this] { bProneWanted = !bProneWanted; });
+	Key(EKeys::Y, IE_Pressed, [this] { bProneWanted = !bProneWanted; });
+	Key(EKeys::X, IE_Pressed, [this] { SelectWeapon(1 - WeaponIndex); });
 	Key(EKeys::ThumbMouseButton, IE_Pressed, [this] { Dodge(); });
 	Key(EKeys::LeftAlt, IE_Pressed, [this] { Dodge(); });
 	Key(EKeys::R, IE_Pressed, [this] { StartReload(); });
