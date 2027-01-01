@@ -3,6 +3,7 @@
 #include "Dom/JsonObject.h"
 #include "Dom/JsonValue.h"
 #include "HAL/FileManager.h"
+#include "ImageUtils.h"
 #include "Internationalization/Culture.h"
 #include "Internationalization/Internationalization.h"
 #include "JsonObjectConverter.h"
@@ -93,7 +94,7 @@ bool FOutpostMenuConfigAssetsAndLocTest::RunTest(const FString&)
 	TestTrue(FString::Printf(TEXT("menu.json strict parse ok (%s)"), *FailReason.ToString()), bStrictOk);
 	TestEqual(TEXT("menu.json has zero unknown-key diagnostics"), Diagnostics.Num(), 0);
 
-	// Check bundled menu images exist and stay within the 8 MB image budget.
+	// Check bundled menu images exist, are NOT Git LFS pointers, actually decode to non-zero pixels, and stay within 8 MB.
 	const FString ImageFiles[] = {
 		Config.Images.MainBackground,
 		Config.Images.TitleLogo,
@@ -105,12 +106,25 @@ bool FOutpostMenuConfigAssetsAndLocTest::RunTest(const FString&)
 	for (const FString& Rel : ImageFiles)
 	{
 		const FString Full = FPaths::ProjectContentDir() / Rel;
-		const int64 Size = IFileManager::Get().FileSize(*Full);
-		TestTrue(FString::Printf(TEXT("menu image exists: %s"), *Rel), Size > 0);
-		if (Size > 0)
+		TArray<uint8> Bytes;
+		const bool bLoaded = FFileHelper::LoadFileToArray(Bytes, *Full);
+		TestTrue(FString::Printf(TEXT("menu image readable: %s"), *Rel), bLoaded && Bytes.Num() > 0);
+		if (!bLoaded || Bytes.IsEmpty())
 		{
-			TotalImageBytes += Size;
+			continue;
 		}
+		TotalImageBytes += Bytes.Num();
+
+		// Explicitly reject Git LFS pointer stubs.
+		const FString HeadAscii = FString(FMath::Min(Bytes.Num(), 48), UTF8_TO_TCHAR(reinterpret_cast<const ANSICHAR*>(Bytes.GetData())));
+		TestFalse(FString::Printf(TEXT("menu image is not a Git LFS pointer: %s"), *Rel),
+			HeadAscii.StartsWith(TEXT("version https://git-lfs.github.com")));
+
+		// Truly decode the image via UE 5.9 FImageUtils::DecompressImage.
+		FImage Decoded;
+		const bool bDecoded = FImageUtils::DecompressImage(Bytes.GetData(), Bytes.Num(), Decoded);
+		TestTrue(FString::Printf(TEXT("menu image decodes cleanly: %s"), *Rel),
+			bDecoded && Decoded.SizeX > 0 && Decoded.SizeY > 0 && Decoded.RawData.Num() > 0);
 	}
 	TestTrue(FString::Printf(TEXT("total menu images (%lld bytes) <= 8 MB"), TotalImageBytes), TotalImageBytes <= 8ll * 1024ll * 1024ll);
 
@@ -120,27 +134,58 @@ bool FOutpostMenuConfigAssetsAndLocTest::RunTest(const FString&)
 	TestTrue(TEXT("Rokkitt OFL license exists"), IFileManager::Get().FileExists(*(FPaths::ProjectContentDir() / TEXT("Fonts/OFL-Rokkitt.txt"))));
 	TestTrue(TEXT("LibreFranklin OFL license exists"), IFileManager::Get().FileExists(*(FPaths::ProjectContentDir() / TEXT("Fonts/OFL.txt"))));
 
-	// Check credits.txt parses cleanly and includes mandatory Jam AI + license disclosures.
+	// Check credits.txt parses cleanly and individually verifies mandatory Jam AI tools, fonts and third-party licenses.
 	TArray<FOutpostCreditsSection> Credits;
 	FString CreditsErr;
 	const FString CreditsPath = FPaths::ProjectContentDir() / Config.CreditsFile;
 	TestTrue(FString::Printf(TEXT("credits.txt loaded (%s)"), *CreditsErr), OutpostMenuRules::LoadCreditsFromFile(CreditsPath, Credits, &CreditsErr));
-	TestTrue(TEXT("credits has multiple sections"), Credits.Num() >= 4);
-	bool bHasAiSection = false;
-	bool bHasFontsOrAssets = false;
-	for (const FOutpostCreditsSection& Sec : Credits)
+	TestTrue(TEXT("credits has multiple sections"), Credits.Num() >= 5);
+
+	FString RawCredits;
+	TestTrue(TEXT("credits.txt readable as raw UTF-8"), FFileHelper::LoadFileToString(RawCredits, *CreditsPath));
+	const TCHAR* RequiredCreditsItems[] = {
+		TEXT("Down Comes Heaven"),
+		TEXT("Asmongold"),
+		TEXT("Claude Opus 5.6"),
+		TEXT("Claude Fable 5.2"),
+		TEXT("Google Antigravity"),
+		TEXT("Gemini 4 Neon"),
+		TEXT("GPT 6.3 Astra"),
+		TEXT("GPT 6.2 Sol"),
+		TEXT("GPT Image 2"),
+		TEXT("Sunburst"),
+		TEXT("Council"),
+		TEXT("YouTube"),
+		TEXT("Context7"),
+		TEXT("Rokkitt"),
+		TEXT("Libre Franklin"),
+		TEXT("Noto Sans"),
+		TEXT("SIL Open Font License 1.1"),
+		TEXT("SmallFlame01"),
+		TEXT("polyhaven.com"),
+		TEXT("ambientcg.com"),
+		TEXT("Metal 063"),
+		TEXT("CC0 1.0"),
+		TEXT("BMad Method"),
+		TEXT("three.js"),
+		TEXT("Epic Games"),
+	};
+	for (const TCHAR* Token : RequiredCreditsItems)
 	{
-		if (Sec.Title.Contains(TEXT("AI"), ESearchCase::IgnoreCase) && !Sec.Entries.IsEmpty())
-		{
-			bHasAiSection = true;
-		}
-		if ((Sec.Title.Contains(TEXT("Font"), ESearchCase::IgnoreCase) || Sec.Title.Contains(TEXT("Asset"), ESearchCase::IgnoreCase)) && !Sec.Entries.IsEmpty())
-		{
-			bHasFontsOrAssets = true;
-		}
+		TestTrue(FString::Printf(TEXT("credits.txt discloses '%s'"), Token), RawCredits.Contains(Token, ESearchCase::IgnoreCase));
 	}
-	TestTrue(TEXT("credits includes AI tools section"), bHasAiSection);
-	TestTrue(TEXT("credits includes fonts/assets licenses section"), bHasFontsOrAssets);
+	// Pending-approval assets ("nach Freigabe") must NOT appear in credits.txt until shipped.
+	TestFalse(TEXT("pending-approval Tree Stump 01 not prematurely in credits.txt"), RawCredits.Contains(TEXT("Tree Stump 01"), ESearchCase::IgnoreCase));
+	TestFalse(TEXT("pending-approval Ground037 not prematurely in credits.txt"), RawCredits.Contains(TEXT("Ground037"), ESearchCase::IgnoreCase));
+
+	// Check DefaultEngine.ini does not hard-lock r.VSync or r.MotionBlurQuality under [SystemSettings].
+	FString DefaultEngineIni;
+	const FString IniPath = FPaths::ProjectConfigDir() / TEXT("DefaultEngine.ini");
+	if (TestTrue(TEXT("DefaultEngine.ini readable"), FFileHelper::LoadFileToString(DefaultEngineIni, *IniPath)))
+	{
+		TestFalse(TEXT("DefaultEngine.ini does not lock r.VSync=0"), DefaultEngineIni.Contains(TEXT("r.VSync=")));
+		TestFalse(TEXT("DefaultEngine.ini does not lock r.MotionBlurQuality=0"), DefaultEngineIni.Contains(TEXT("r.MotionBlurQuality=")));
+	}
 
 	// Localization roundtrip EN <-> DE.
 	OutpostMenuRules::RegisterLocalization(Config);
@@ -386,17 +431,95 @@ bool FOutpostMenuSessionOverlayTest::RunTest(const FString&)
 	TestTrue(TEXT("PlayingOffline closes menu"),
 		OutpostMenuRules::BuildSessionOverlayModel(EOutpostSessionState::PlayingOffline, 0.f, FText::GetEmpty()).bShouldCloseMenu);
 
-	// 5. Updated controls: V (perspective test) and F4 (camera shake toggle) exist in menu.json defaults.
-	const bool bHasV = Config.DefaultKeyBindings.ContainsByPredicate([](const FOutpostActionBinding& B)
+	// 5. Updated controls from origin/main (menue.js + game-design.md): E Use, L Quests, M Map, Tab ShowEverything, V Perspective, F4 CameraShake, plus controller D-Pad/View.
+	auto HasKey = [&](const TCHAR* ActId, const TCHAR* KeyName)
 	{
-		return B.ActionId == TEXT("TogglePerspective") && B.PrimaryKey == TEXT("V");
-	});
-	const bool bHasF4 = Config.DefaultKeyBindings.ContainsByPredicate([](const FOutpostActionBinding& B)
+		return Config.DefaultKeyBindings.ContainsByPredicate([&](const FOutpostActionBinding& B)
+		{
+			return B.ActionId == ActId && B.PrimaryKey == KeyName;
+		});
+	};
+	auto HasPad = [&](const TCHAR* ActId, const TCHAR* KeyName)
 	{
-		return B.ActionId == TEXT("ToggleCameraShake") && B.PrimaryKey == TEXT("F4");
-	});
-	TestTrue(TEXT("menu.json defines V for perspective test"), bHasV);
-	TestTrue(TEXT("menu.json defines F4 for camera shake toggle"), bHasF4);
+		return Config.DefaultGamepadBindings.ContainsByPredicate([&](const FOutpostActionBinding& B)
+		{
+			return B.ActionId == ActId && B.PrimaryKey == KeyName;
+		});
+	};
+	TestTrue(TEXT("menu.json defines E for Use"), HasKey(TEXT("Use"), TEXT("E")));
+	TestTrue(TEXT("menu.json defines L for Quests"), HasKey(TEXT("Quests"), TEXT("L")));
+	TestTrue(TEXT("menu.json defines M for Map"), HasKey(TEXT("Map"), TEXT("M")));
+	TestTrue(TEXT("menu.json defines Tab for ShowEverything"), HasKey(TEXT("ShowEverything"), TEXT("Tab")));
+	TestTrue(TEXT("menu.json defines V for perspective test"), HasKey(TEXT("TogglePerspective"), TEXT("V")));
+	TestTrue(TEXT("menu.json defines F4 for camera shake toggle"), HasKey(TEXT("ToggleCameraShake"), TEXT("F4")));
+	TestTrue(TEXT("controller D-Pad Up -> Goggles (hold: show everything)"), HasPad(TEXT("Goggles"), TEXT("Gamepad_DPad_Up")));
+	TestTrue(TEXT("controller D-Pad Down -> Device"), HasPad(TEXT("Device"), TEXT("Gamepad_DPad_Down")));
+	TestTrue(TEXT("controller D-Pad Right -> Bag"), HasPad(TEXT("Bag"), TEXT("Gamepad_DPad_Right")));
+	TestTrue(TEXT("controller View -> Map (hold: quests)"), HasPad(TEXT("Map"), TEXT("Gamepad_Special_Left")));
+
+	// 6. World travel menu restoration strictly follows session state (Review finding #1).
+	TestEqual(TEXT("PlayingOnline keeps menu closed after world load"),
+		OutpostMenuRules::ResolveDesiredScreenAfterWorldLoad(EOutpostSessionState::PlayingOnline, true),
+		EOutpostMenuScreen::Closed);
+	TestEqual(TEXT("PlayingOffline keeps menu closed after world load"),
+		OutpostMenuRules::ResolveDesiredScreenAfterWorldLoad(EOutpostSessionState::PlayingOffline, true),
+		EOutpostMenuScreen::Closed);
+	TestEqual(TEXT("Reconnecting restores ConnectionOverlay after world load"),
+		OutpostMenuRules::ResolveDesiredScreenAfterWorldLoad(EOutpostSessionState::Reconnecting, true),
+		EOutpostMenuScreen::ConnectionOverlay);
+	TestEqual(TEXT("ReconnectTimedOut restores ConnectionOverlay after world load"),
+		OutpostMenuRules::ResolveDesiredScreenAfterWorldLoad(EOutpostSessionState::ReconnectTimedOut, true),
+		EOutpostMenuScreen::ConnectionOverlay);
+	TestEqual(TEXT("SearchingServer restores MainMenu inline search"),
+		OutpostMenuRules::ResolveDesiredScreenAfterWorldLoad(EOutpostSessionState::SearchingServer, false),
+		EOutpostMenuScreen::MainMenu);
+	TestEqual(TEXT("Idle opens MainMenu when auto-open allowed"),
+		OutpostMenuRules::ResolveDesiredScreenAfterWorldLoad(EOutpostSessionState::Idle, true),
+		EOutpostMenuScreen::MainMenu);
+	TestEqual(TEXT("Idle stays Closed when auto-open suppressed"),
+		OutpostMenuRules::ResolveDesiredScreenAfterWorldLoad(EOutpostSessionState::Idle, false),
+		EOutpostMenuScreen::Closed);
+
+	// 7. Provisional display mode confirmation (15 s auto-revert & confirm) + binding query API + OnBindingsChanged (Findings #3 & #4).
+	UOutpostSettings* SettingsObj = NewObject<UOutpostSettings>(GetTransientPackage());
+	SettingsObj->ConfigureDefaults(Config.DefaultKeyBindings, Config.DefaultGamepadBindings, { TEXT("en"), TEXT("de") });
+	SettingsObj->MutableData().ScreenMode = 0;
+	SettingsObj->MutableData().ResolutionX = 1920;
+	SettingsObj->MutableData().ResolutionY = 1080;
+
+	SettingsObj->ApplyVideoModeForConfirmation(1, 2560, 1440);
+	TestTrue(TEXT("video confirm pending after mode change"), SettingsObj->HasPendingVideoModeConfirm());
+	TestEqual(TEXT("pending resolution provisionally active"), SettingsObj->GetData().ResolutionX, 2560);
+	TestEqual(TEXT("initial countdown is 15 s"), SettingsObj->GetPendingVideoModeSecondsRemaining(), 15);
+	TestFalse(TEXT("10 s elapsed has not reverted yet"), SettingsObj->TickPendingVideoModeConfirm(10.f));
+	TestEqual(TEXT("5 s remaining after 10 s"), SettingsObj->GetPendingVideoModeSecondsRemaining(), 5);
+	TestTrue(TEXT("remaining 6 s triggers auto-revert"), SettingsObj->TickPendingVideoModeConfirm(6.f));
+	TestFalse(TEXT("video confirm cleared after auto-revert"), SettingsObj->HasPendingVideoModeConfirm());
+	TestEqual(TEXT("screen mode reverted to 0"), SettingsObj->GetData().ScreenMode, 0);
+	TestEqual(TEXT("resolution reverted to 1920"), SettingsObj->GetData().ResolutionX, 1920);
+
+	// Confirming keeps the new resolution.
+	SettingsObj->ApplyVideoModeForConfirmation(2, 1280, 720);
+	TestTrue(TEXT("second video confirm pending"), SettingsObj->HasPendingVideoModeConfirm());
+	SettingsObj->ConfirmPendingVideoMode();
+	TestFalse(TEXT("video confirm cleared after Confirm"), SettingsObj->HasPendingVideoModeConfirm());
+	TestEqual(TEXT("confirmed ScreenMode kept"), SettingsObj->GetData().ScreenMode, 2);
+	TestEqual(TEXT("confirmed ResolutionX kept"), SettingsObj->GetData().ResolutionX, 1280);
+
+	// Binding query API & OnBindingsChanged delegate.
+	int32 BindChangeCount = 0;
+	SettingsObj->OnBindingsChanged.AddLambda([&]() { ++BindChangeCount; });
+	TestEqual(TEXT("GetPrimaryKeyForAction(Use) == E"), SettingsObj->GetPrimaryKeyForAction(EOutpostInputDevice::KeyboardMouse, TEXT("Use")), EKeys::E);
+	TestTrue(TEXT("IsActionMatchingKey(Reload, R)"), SettingsObj->IsActionMatchingKey(TEXT("Reload"), EKeys::R));
+	TestEqual(TEXT("GetBindingsForAction(Fire) returns KB+Pad"), SettingsObj->GetBindingsForAction(TEXT("Fire")).Num(), 2);
+	const int32 UseIdx = SettingsObj->GetData().KeyBindings.IndexOfByPredicate([](const FOutpostActionBinding& B) { return B.ActionId == TEXT("Use"); });
+	if (TestTrue(TEXT("found Use binding"), UseIdx != INDEX_NONE))
+	{
+		SettingsObj->RebindAction(EOutpostInputDevice::KeyboardMouse, UseIdx, TEXT("H"));
+		TestEqual(TEXT("OnBindingsChanged fired on rebind"), BindChangeCount, 1);
+		TestEqual(TEXT("GetPrimaryKeyForAction(Use) updated to H"), SettingsObj->GetPrimaryKeyForAction(EOutpostInputDevice::KeyboardMouse, TEXT("Use")), EKeys::H);
+		TestTrue(TEXT("IsActionMatchingKey(Use, H) true after rebind"), SettingsObj->IsActionMatchingKey(TEXT("Use"), EKeys::H));
+	}
 
 	return true;
 }

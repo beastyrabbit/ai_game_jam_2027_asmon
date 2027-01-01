@@ -2,6 +2,7 @@
 
 #include "Components/ActorComponent.h"
 #include "CoreMinimal.h"
+#include "Engine/World.h"
 #include "OutpostSession.h"
 #include "OutpostSettings.h"
 #include "Styling/SlateBrush.h"
@@ -9,11 +10,11 @@
 #include "Tickable.h"
 #include "OutpostMenu.generated.h"
 
+class AGameModeBase;
 class APlayerController;
 class FOutpostMenuInputProcessor;
 class SOutpostMenuWidget;
 class UTexture2D;
-class UWorld;
 
 UENUM()
 enum class EOutpostMenuScreen : uint8
@@ -314,6 +315,11 @@ namespace OutpostMenuRules
 		EOutpostSessionState SessionState,
 		float ReconnectSecondsRemaining,
 		const FText& StatusNotice);
+
+	/** Determines which menu screen should be shown after a world load/travel based on the live session state. */
+	EOutpostMenuScreen ResolveDesiredScreenAfterWorldLoad(
+		EOutpostSessionState SessionState,
+		bool bAutoOpenMainMenuAllowed);
 	bool LoadConfigFromFile(const FString& FilePath, FOutpostMenuConfig& OutConfig, FString* OutError = nullptr);
 	bool LoadCreditsFromFile(const FString& FilePath, TArray<FOutpostCreditsSection>& OutSections, FString* OutError = nullptr);
 	void ParseCreditsText(const FString& RawText, TArray<FOutpostCreditsSection>& OutSections);
@@ -413,6 +419,7 @@ public:
 	bool HandlePreProcessKeyUp(const FKeyEvent& KeyEvent);
 	bool HandlePreProcessAnalog(const FAnalogInputEvent& AnalogEvent);
 	bool HandlePreProcessMouseDown(const FPointerEvent& MouseEvent);
+	bool HandlePreProcessMouseUp(const FPointerEvent& MouseEvent);
 	bool HandlePreProcessMouseWheel(const FPointerEvent& WheelEvent);
 
 	bool IsUsingGamepad() const { return bLastInputWasGamepad; }
@@ -423,6 +430,11 @@ private:
 	void EnsureWidgetAttached();
 	void RemoveWidget();
 	void ApplyInputModeForScreen();
+	void ReleaseMenuInputLock();
+	void EnsureUnstuckComponentOnController(APlayerController* PC);
+	void EnsureServerUnstuckComponents(UWorld* World);
+	void OnGameModePostLogin(AGameModeBase* GameMode, APlayerController* NewPlayer);
+	void OnApplicationActivationChanged(bool bIsActive);
 	void OnPostWorldInitialization(UWorld* World, const UWorld::InitializationValues IVS);
 	void OnWorldBeginTearDown(UWorld* World);
 	void HandleSessionStateChanged(EOutpostSessionState NewState, const FText& StatusNotice);
@@ -435,6 +447,8 @@ private:
 	EOutpostMenuSubPage CurrentSubPage = EOutpostMenuSubPage::None;
 	bool bInitialMainMenuChecked = false;
 	bool bLastInputWasGamepad = false;
+	bool bMenuInputLockApplied = false;
+	TWeakObjectPtr<APlayerController> LockedPlayerController;
 	double LastLocalUnstuckTime = -1000.0;
 
 	TSharedPtr<SOutpostMenuWidget> MenuWidget;
@@ -443,6 +457,8 @@ private:
 	FDelegateHandle PostWorldInitHandle;
 	FDelegateHandle WorldTearDownHandle;
 	FDelegateHandle SessionStateHandle;
+	FDelegateHandle PostLoginHandle;
+	FDelegateHandle AppActivationHandle;
 
 	UPROPERTY()
 	TArray<TObjectPtr<UTexture2D>> LoadedTextures;

@@ -247,7 +247,10 @@ namespace OutpostSettingsRules
 	FString GetDefaultSettingsFilePath();
 }
 
+class APlayerController;
+
 DECLARE_MULTICAST_DELEGATE(FOnOutpostSettingsChanged);
+DECLARE_MULTICAST_DELEGATE(FOnOutpostBindingsChanged);
 
 /**
  * Persistent game settings subsystem.
@@ -277,6 +280,25 @@ public:
 	/** Applies all settings immediately and persists them to disk (UGameUserSettings + OutpostSettings.json). */
 	void ApplyAndSave(bool bApplyVideoMode = true);
 
+	/**
+	 * Applies screen mode and resolution provisionally without saving or confirming.
+	 * Starts a 15-second confirmation timer; if not confirmed, RevertPendingVideoMode() restores the last confirmed mode.
+	 */
+	void ApplyVideoModeForConfirmation(int32 NewScreenMode, int32 NewResolutionX, int32 NewResolutionY);
+
+	/** Confirms and persists the provisionally applied video mode (UGameUserSettings + OutpostSettings.json). */
+	void ConfirmPendingVideoMode();
+
+	/** Reverts a provisionally applied video mode back to the last confirmed screen mode and resolution. */
+	void RevertPendingVideoMode();
+
+	/** Advances the 15-second display confirmation countdown; returns true when it expired and auto-reverted. */
+	bool TickPendingVideoModeConfirm(float DeltaSeconds);
+
+	bool HasPendingVideoModeConfirm() const { return bPendingVideoModeConfirm; }
+	int32 GetPendingVideoModeSecondsRemaining() const { return bPendingVideoModeConfirm ? FMath::Max(1, FMath::CeilToInt(PendingVideoConfirmRemainingSec)) : 0; }
+	float GetPendingVideoModeRemainingFloat() const { return bPendingVideoModeConfirm ? PendingVideoConfirmRemainingSec : 0.f; }
+
 	/** Applies only non-video settings (CVars, audio, language, color vision, controller vibration) without resizing the window. */
 	void ApplyRuntimeSettings();
 
@@ -290,11 +312,26 @@ public:
 	/** Clears a single binding (sets it to unbound), applies and saves immediately. */
 	void ClearActionBinding(EOutpostInputDevice Device, int32 BindingIndex);
 
-	/** Resets one settings tab to defaults, applies and saves immediately. */
+	/** Resets one settings tab to defaults, applies and saves immediately (Display mode/res changes use 15 s confirmation). */
 	void ResetTabToDefaults(EOutpostSettingsTab Tab);
 
 	/** Queries the currently bound primary/modifier keys for an action ID (e.g. "Fire", "Map", "Dodge"). */
 	bool FindBinding(EOutpostInputDevice Device, const FString& ActionId, FOutpostActionBinding& OutBinding) const;
+
+	/** Returns the primary FKey bound to ActionId on Device, or EKeys::Invalid if unbound. */
+	FKey GetPrimaryKeyForAction(EOutpostInputDevice Device, const FString& ActionId) const;
+
+	/** Returns the optional modifier FKey bound to ActionId on Device (e.g. LB on controller), or EKeys::Invalid. */
+	FKey GetModifierKeyForAction(EOutpostInputDevice Device, const FString& ActionId) const;
+
+	/** Returns all active bindings (keyboard/mouse and controller) for ActionId so gameplay input can rebuild dynamically. */
+	TArray<FOutpostActionBinding> GetBindingsForAction(const FString& ActionId) const;
+
+	/** True when Key (plus optional HeldModifier) matches either the keyboard/mouse or controller binding for ActionId. */
+	bool IsActionMatchingKey(const FString& ActionId, const FKey& Key, const FKey& HeldModifier = EKeys::Invalid) const;
+
+	/** Live gameplay helper: true if either the keyboard/mouse or controller binding for ActionId is currently held on PC. */
+	bool IsActionPressed(const APlayerController* PC, const FString& ActionId) const;
 
 	/** True when either Fewer Flashes / Reduced Motion is enabled in Comfort settings. */
 	bool IsReducedMotionEnabled() const { return Data.bFewerFlashes; }
@@ -306,10 +343,12 @@ public:
 	void SyncCameraShakeFromCVar();
 
 	FOnOutpostSettingsChanged OnSettingsChanged;
+	FOnOutpostBindingsChanged OnBindingsChanged;
 
 private:
 	void SyncFromGameUserSettings();
-	void ApplyDisplayToGameUserSettings(bool bApplyVideoMode);
+	void ApplyDisplayToGameUserSettings(bool bApplyVideoMode, bool bConfirmAndSaveVideoMode = true);
+	void SaveConfirmedDataToDisk() const;
 	void ApplySoundSettings();
 	void ApplyLanguageSettings();
 	void ApplyControlsSettings();
@@ -321,4 +360,11 @@ private:
 	TArray<FOutpostActionBinding> DefaultGamepadBindings;
 	TArray<FString> SupportedLanguageCodes = { TEXT("en"), TEXT("de") };
 	bool bLoadedFromDisk = false;
+
+	// Provisional display mode / resolution confirmation state (15 s auto-revert)
+	bool bPendingVideoModeConfirm = false;
+	float PendingVideoConfirmRemainingSec = 0.f;
+	int32 ConfirmedScreenMode = 0;
+	int32 ConfirmedResolutionX = 1920;
+	int32 ConfirmedResolutionY = 1080;
 };

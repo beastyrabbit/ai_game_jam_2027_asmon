@@ -276,12 +276,20 @@ namespace OutpostSettingsRules
 			Make(TEXT("MoveRight"), TEXT("ActRight"), TEXT("D")),
 			Make(TEXT("Sprint"), TEXT("ActSprint"), TEXT("LeftShift")),
 			Make(TEXT("Jump"), TEXT("ActJump"), TEXT("SpaceBar")),
+			Make(TEXT("Dodge"), TEXT("ActDodge"), TEXT("LeftAlt")),
 			Make(TEXT("Crouch"), TEXT("ActCrouch"), TEXT("LeftControl")),
 			Make(TEXT("Prone"), TEXT("ActProne"), TEXT("Z")),
-			Make(TEXT("Dodge"), TEXT("ActDodge"), TEXT("LeftAlt")),
 			Make(TEXT("Reload"), TEXT("ActReload"), TEXT("R")),
 			Make(TEXT("SwapWeapons"), TEXT("ActSwapWeapons"), TEXT("Q")),
 			Make(TEXT("Pistol"), TEXT("ActPistol"), TEXT("X")),
+			Make(TEXT("Use"), TEXT("ActUse"), TEXT("E")),
+			Make(TEXT("Goggles"), TEXT("ActGoggles"), TEXT("N")),
+			Make(TEXT("Device"), TEXT("ActDevice"), TEXT("G")),
+			Make(TEXT("ShowEverything"), TEXT("ActShowEverything"), TEXT("Tab")),
+			Make(TEXT("Character"), TEXT("ActCharacter"), TEXT("C")),
+			Make(TEXT("Bag"), TEXT("ActBag"), TEXT("B")),
+			Make(TEXT("Inspect"), TEXT("ActInspect"), TEXT("F")),
+			Make(TEXT("Quests"), TEXT("ActQuests"), TEXT("L")),
 			Make(TEXT("Map"), TEXT("ActMap"), TEXT("M")),
 			Make(TEXT("TogglePerspective"), TEXT("ActPerspective"), TEXT("V")),
 			Make(TEXT("ToggleCameraShake"), TEXT("ActToggleCameraShake"), TEXT("F4")),
@@ -317,15 +325,16 @@ namespace OutpostSettingsRules
 			Make(TEXT("Reload"), TEXT("ActReloadHoldUse"), TEXT("Gamepad_FaceButton_Left")),
 			Make(TEXT("SwapWeapons"), TEXT("ActSwapWeapons"), TEXT("Gamepad_FaceButton_Top")),
 			Make(TEXT("Pistol"), TEXT("ActPistol"), TEXT("Gamepad_DPad_Left")),
-			Make(TEXT("Sprint"), TEXT("ActSprint"), TEXT("Gamepad_LeftThumbstick")),
-			Make(TEXT("Crouch"), TEXT("ActCrouch"), TEXT("Gamepad_RightThumbstick")),
 			Make(TEXT("Ability4"), TEXT("ActAbility4"), TEXT("Gamepad_FaceButton_Left"), TEXT("Gamepad_LeftShoulder")),
 			Make(TEXT("Ability5"), TEXT("ActAbility5"), TEXT("Gamepad_FaceButton_Bottom"), TEXT("Gamepad_LeftShoulder")),
 			Make(TEXT("Ability6"), TEXT("ActAbility6"), TEXT("Gamepad_FaceButton_Right"), TEXT("Gamepad_LeftShoulder")),
 			Make(TEXT("Ability7"), TEXT("ActAbility7"), TEXT("Gamepad_FaceButton_Top"), TEXT("Gamepad_LeftShoulder")),
 			Make(TEXT("Ability8"), TEXT("ActAbility8"), TEXT("Gamepad_RightShoulder"), TEXT("Gamepad_LeftShoulder")),
 			Make(TEXT("Ability9"), TEXT("ActAbility9"), TEXT("Gamepad_RightThumbstick"), TEXT("Gamepad_LeftThumbstick")),
-			Make(TEXT("Map"), TEXT("ActMap"), TEXT("Gamepad_Special_Left")),
+			Make(TEXT("Goggles"), TEXT("ActGogglesHoldAll"), TEXT("Gamepad_DPad_Up")),
+			Make(TEXT("Device"), TEXT("ActDevice"), TEXT("Gamepad_DPad_Down")),
+			Make(TEXT("Bag"), TEXT("ActBag"), TEXT("Gamepad_DPad_Right")),
+			Make(TEXT("Map"), TEXT("ActMapHoldQuests"), TEXT("Gamepad_Special_Left")),
 		};
 	}
 
@@ -683,12 +692,21 @@ void UOutpostSettings::Initialize(FSubsystemCollectionBase& Collection)
 
 	SyncFromGameUserSettings();
 	OutpostSettingsRules::Sanitize(Data);
+	ConfirmedScreenMode = Data.ScreenMode;
+	ConfirmedResolutionX = Data.ResolutionX;
+	ConfirmedResolutionY = Data.ResolutionY;
+	ApplyDisplayToGameUserSettings(false, false);
 	ApplyRuntimeSettings();
 }
 
 void UOutpostSettings::Deinitialize()
 {
+	if (bPendingVideoModeConfirm)
+	{
+		RevertPendingVideoMode();
+	}
 	OnSettingsChanged.Clear();
+	OnBindingsChanged.Clear();
 	Super::Deinitialize();
 }
 
@@ -728,6 +746,7 @@ void UOutpostSettings::ConfigureDefaults(
 	}
 	OutpostSettingsRules::Sanitize(Data);
 	ApplyRuntimeSettings();
+	OnBindingsChanged.Broadcast();
 }
 
 void UOutpostSettings::SyncFromGameUserSettings()
@@ -752,20 +771,132 @@ void UOutpostSettings::SyncFromGameUserSettings()
 	}
 }
 
+void UOutpostSettings::SaveConfirmedDataToDisk() const
+{
+	// Never persist an unconfirmed screen mode / resolution while the 15 s confirmation dialog is pending.
+	FOutpostSettingsData ToSave = Data;
+	if (bPendingVideoModeConfirm)
+	{
+		ToSave.ScreenMode = ConfirmedScreenMode;
+		ToSave.ResolutionX = ConfirmedResolutionX;
+		ToSave.ResolutionY = ConfirmedResolutionY;
+	}
+	FString SaveErr;
+	if (!OutpostSettingsRules::SaveDataToFile(ToSave, OutpostSettingsRules::GetDefaultSettingsFilePath(), &SaveErr))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("outpost settings: %s"), *SaveErr);
+	}
+}
+
 void UOutpostSettings::ApplyAndSave(bool bApplyVideoMode)
 {
 	OutpostSettingsRules::Sanitize(Data);
 	Data.bHasSavedLanguage = true;
 
-	ApplyDisplayToGameUserSettings(bApplyVideoMode);
-	ApplyRuntimeSettings();
-
-	FString SaveErr;
-	if (!OutpostSettingsRules::SaveDataToFile(Data, OutpostSettingsRules::GetDefaultSettingsFilePath(), &SaveErr))
+	if (!bPendingVideoModeConfirm)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("outpost settings: %s"), *SaveErr);
+		ConfirmedScreenMode = Data.ScreenMode;
+		ConfirmedResolutionX = Data.ResolutionX;
+		ConfirmedResolutionY = Data.ResolutionY;
+	}
+
+	ApplyDisplayToGameUserSettings(bApplyVideoMode, !bPendingVideoModeConfirm);
+	ApplyRuntimeSettings();
+	SaveConfirmedDataToDisk();
+	OnSettingsChanged.Broadcast();
+}
+
+void UOutpostSettings::ApplyVideoModeForConfirmation(int32 NewScreenMode, int32 NewResolutionX, int32 NewResolutionY)
+{
+	if (!bPendingVideoModeConfirm)
+	{
+		ConfirmedScreenMode = Data.ScreenMode;
+		ConfirmedResolutionX = Data.ResolutionX;
+		ConfirmedResolutionY = Data.ResolutionY;
+	}
+
+	Data.ScreenMode = FMath::Clamp(NewScreenMode, 0, 2);
+	Data.ResolutionX = FMath::Clamp(NewResolutionX, 640, 7680);
+	Data.ResolutionY = FMath::Clamp(NewResolutionY, 480, 4320);
+
+	// If the player returned to the already-confirmed mode/resolution, cancel the pending prompt cleanly.
+	if (Data.ScreenMode == ConfirmedScreenMode
+		&& Data.ResolutionX == ConfirmedResolutionX
+		&& Data.ResolutionY == ConfirmedResolutionY)
+	{
+		bPendingVideoModeConfirm = false;
+		PendingVideoConfirmRemainingSec = 0.f;
+		ApplyDisplayToGameUserSettings(true, true);
+		OnSettingsChanged.Broadcast();
+		return;
+	}
+
+	bPendingVideoModeConfirm = true;
+	PendingVideoConfirmRemainingSec = 15.f;
+	// Apply resolution/fullscreen mode provisionally WITHOUT ConfirmVideoMode() and WITHOUT saving to disk.
+	ApplyDisplayToGameUserSettings(true, false);
+	OnSettingsChanged.Broadcast();
+}
+
+void UOutpostSettings::ConfirmPendingVideoMode()
+{
+	if (!bPendingVideoModeConfirm)
+	{
+		return;
+	}
+	bPendingVideoModeConfirm = false;
+	PendingVideoConfirmRemainingSec = 0.f;
+	ConfirmedScreenMode = Data.ScreenMode;
+	ConfirmedResolutionX = Data.ResolutionX;
+	ConfirmedResolutionY = Data.ResolutionY;
+
+	if (UGameUserSettings* UserSettings = UGameUserSettings::GetGameUserSettings())
+	{
+		UserSettings->ConfirmVideoMode();
+		UserSettings->SaveSettings();
+	}
+	SaveConfirmedDataToDisk();
+	OnSettingsChanged.Broadcast();
+}
+
+void UOutpostSettings::RevertPendingVideoMode()
+{
+	if (!bPendingVideoModeConfirm)
+	{
+		return;
+	}
+	bPendingVideoModeConfirm = false;
+	PendingVideoConfirmRemainingSec = 0.f;
+	Data.ScreenMode = ConfirmedScreenMode;
+	Data.ResolutionX = ConfirmedResolutionX;
+	Data.ResolutionY = ConfirmedResolutionY;
+
+	if (UGameUserSettings* UserSettings = UGameUserSettings::GetGameUserSettings())
+	{
+		UserSettings->RevertVideoMode();
+		UserSettings->SetFullscreenMode(OutpostSettingsRules::ScreenModeIndexToWindowMode(ConfirmedScreenMode));
+		UserSettings->SetScreenResolution(FIntPoint(ConfirmedResolutionX, ConfirmedResolutionY));
+		if (!IsRunningCommandlet())
+		{
+			UserSettings->ApplyResolutionSettings(false);
+		}
 	}
 	OnSettingsChanged.Broadcast();
+}
+
+bool UOutpostSettings::TickPendingVideoModeConfirm(float DeltaSeconds)
+{
+	if (!bPendingVideoModeConfirm)
+	{
+		return false;
+	}
+	PendingVideoConfirmRemainingSec -= FMath::Max(0.f, DeltaSeconds);
+	if (PendingVideoConfirmRemainingSec <= 0.f)
+	{
+		RevertPendingVideoMode();
+		return true;
+	}
+	return false;
 }
 
 void UOutpostSettings::ApplyRuntimeSettings()
@@ -797,7 +928,7 @@ void UOutpostSettings::ApplyRuntimeSettings()
 	ApplyComfortSettings();
 }
 
-void UOutpostSettings::ApplyDisplayToGameUserSettings(bool bApplyVideoMode)
+void UOutpostSettings::ApplyDisplayToGameUserSettings(bool bApplyVideoMode, bool bConfirmAndSaveVideoMode)
 {
 	UGameUserSettings* UserSettings = UGameUserSettings::GetGameUserSettings();
 	if (!UserSettings)
@@ -812,13 +943,21 @@ void UOutpostSettings::ApplyDisplayToGameUserSettings(bool bApplyVideoMode)
 
 	if (bApplyVideoMode && !IsRunningCommandlet())
 	{
-		UserSettings->ApplySettings(false);
-		UserSettings->ConfirmVideoMode();
+		UserSettings->ApplyNonResolutionSettings();
+		UserSettings->ApplyResolutionSettings(false);
+		if (bConfirmAndSaveVideoMode)
+		{
+			UserSettings->ConfirmVideoMode();
+			UserSettings->SaveSettings();
+		}
 	}
 	else
 	{
 		UserSettings->ApplyNonResolutionSettings();
-		UserSettings->SaveSettings();
+		if (bConfirmAndSaveVideoMode)
+		{
+			UserSettings->SaveSettings();
+		}
 	}
 }
 
@@ -927,6 +1066,7 @@ FOutpostBindingConflict UOutpostSettings::RebindAction(
 	TArray<FOutpostActionBinding>& List = (Device == EOutpostInputDevice::Controller) ? Data.GamepadBindings : Data.KeyBindings;
 	const FOutpostBindingConflict Conflict = OutpostSettingsRules::RebindActionInList(List, BindingIndex, NewPrimaryKey, NewModifierKey);
 	ApplyAndSave(false);
+	OnBindingsChanged.Broadcast();
 	return Conflict;
 }
 
@@ -938,13 +1078,39 @@ void UOutpostSettings::ClearActionBinding(EOutpostInputDevice Device, int32 Bind
 		List[BindingIndex].PrimaryKey.Empty();
 		List[BindingIndex].ModifierKey.Empty();
 		ApplyAndSave(false);
+		OnBindingsChanged.Broadcast();
 	}
 }
 
 void UOutpostSettings::ResetTabToDefaults(EOutpostSettingsTab Tab)
 {
+	const int32 PrevMode = Data.ScreenMode;
+	const int32 PrevResX = Data.ResolutionX;
+	const int32 PrevResY = Data.ResolutionY;
+
 	OutpostSettingsRules::ResetTab(Data, Tab, DefaultKeyBindings, DefaultGamepadBindings);
-	ApplyAndSave(Tab == EOutpostSettingsTab::Display);
+
+	if (Tab == EOutpostSettingsTab::Display
+		&& (Data.ScreenMode != PrevMode || Data.ResolutionX != PrevResX || Data.ResolutionY != PrevResY))
+	{
+		const int32 TargetMode = Data.ScreenMode;
+		const int32 TargetResX = Data.ResolutionX;
+		const int32 TargetResY = Data.ResolutionY;
+		// Keep previous confirmed values until the player confirms the display reset within 15 seconds.
+		Data.ScreenMode = PrevMode;
+		Data.ResolutionX = PrevResX;
+		Data.ResolutionY = PrevResY;
+		ApplyRuntimeSettings();
+		ApplyVideoModeForConfirmation(TargetMode, TargetResX, TargetResY);
+		SaveConfirmedDataToDisk();
+		return;
+	}
+
+	ApplyAndSave(false);
+	if (Tab == EOutpostSettingsTab::Controls)
+	{
+		OnBindingsChanged.Broadcast();
+	}
 }
 
 bool UOutpostSettings::FindBinding(EOutpostInputDevice Device, const FString& ActionId, FOutpostActionBinding& OutBinding) const
@@ -959,6 +1125,75 @@ bool UOutpostSettings::FindBinding(EOutpostInputDevice Device, const FString& Ac
 		}
 	}
 	return false;
+}
+
+FKey UOutpostSettings::GetPrimaryKeyForAction(EOutpostInputDevice Device, const FString& ActionId) const
+{
+	FOutpostActionBinding Found;
+	return FindBinding(Device, ActionId, Found) ? Found.GetPrimaryFKey() : EKeys::Invalid;
+}
+
+FKey UOutpostSettings::GetModifierKeyForAction(EOutpostInputDevice Device, const FString& ActionId) const
+{
+	FOutpostActionBinding Found;
+	return FindBinding(Device, ActionId, Found) ? Found.GetModifierFKey() : EKeys::Invalid;
+}
+
+TArray<FOutpostActionBinding> UOutpostSettings::GetBindingsForAction(const FString& ActionId) const
+{
+	TArray<FOutpostActionBinding> Result;
+	FOutpostActionBinding Found;
+	if (FindBinding(EOutpostInputDevice::KeyboardMouse, ActionId, Found) && Found.IsBound())
+	{
+		Result.Add(Found);
+	}
+	if (FindBinding(EOutpostInputDevice::Controller, ActionId, Found) && Found.IsBound())
+	{
+		Result.Add(Found);
+	}
+	return Result;
+}
+
+bool UOutpostSettings::IsActionMatchingKey(const FString& ActionId, const FKey& Key, const FKey& HeldModifier) const
+{
+	if (!Key.IsValid())
+	{
+		return false;
+	}
+	FOutpostActionBinding Found;
+	if (FindBinding(EOutpostInputDevice::KeyboardMouse, ActionId, Found) && Found.MatchesKeys(Key, HeldModifier))
+	{
+		return true;
+	}
+	if (FindBinding(EOutpostInputDevice::Controller, ActionId, Found) && Found.MatchesKeys(Key, HeldModifier))
+	{
+		return true;
+	}
+	return false;
+}
+
+bool UOutpostSettings::IsActionPressed(const APlayerController* PC, const FString& ActionId) const
+{
+	if (!PC)
+	{
+		return false;
+	}
+	auto CheckDevice = [this, PC, &ActionId](EOutpostInputDevice Dev) -> bool
+	{
+		FOutpostActionBinding Found;
+		if (!FindBinding(Dev, ActionId, Found) || !Found.IsBound())
+		{
+			return false;
+		}
+		const FKey Primary = Found.GetPrimaryFKey();
+		if (!Primary.IsValid() || !PC->IsInputKeyDown(Primary))
+		{
+			return false;
+		}
+		const FKey Modifier = Found.GetModifierFKey();
+		return !Modifier.IsValid() || PC->IsInputKeyDown(Modifier);
+	};
+	return CheckDevice(EOutpostInputDevice::KeyboardMouse) || CheckDevice(EOutpostInputDevice::Controller);
 }
 
 void UOutpostSettings::ToggleCameraShakeEnabled()

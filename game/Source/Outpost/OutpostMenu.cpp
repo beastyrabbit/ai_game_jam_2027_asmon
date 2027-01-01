@@ -334,6 +334,29 @@ namespace OutpostMenuRules
 		return Model;
 	}
 
+	EOutpostMenuScreen ResolveDesiredScreenAfterWorldLoad(
+		EOutpostSessionState SessionState,
+		bool bAutoOpenMainMenuAllowed)
+	{
+		switch (SessionState)
+		{
+		case EOutpostSessionState::PlayingOnline:
+		case EOutpostSessionState::PlayingOffline:
+			return EOutpostMenuScreen::Closed;
+
+		case EOutpostSessionState::Reconnecting:
+		case EOutpostSessionState::ReconnectTimedOut:
+			return EOutpostMenuScreen::ConnectionOverlay;
+
+		case EOutpostSessionState::SearchingServer:
+			return EOutpostMenuScreen::MainMenu;
+
+		case EOutpostSessionState::Idle:
+		default:
+			return bAutoOpenMainMenuAllowed ? EOutpostMenuScreen::MainMenu : EOutpostMenuScreen::Closed;
+		}
+	}
+
 	bool LoadConfigFromFile(const FString& FilePath, FOutpostMenuConfig& OutConfig, FString* OutError)
 	{
 		FString JsonText;
@@ -732,6 +755,11 @@ public:
 		return Owner.IsValid() ? Owner->HandlePreProcessMouseDown(MouseEvent) : false;
 	}
 
+	virtual bool HandleMouseButtonUpEvent(FSlateApplication& SlateApp, const FPointerEvent& MouseEvent) override
+	{
+		return Owner.IsValid() ? Owner->HandlePreProcessMouseUp(MouseEvent) : false;
+	}
+
 	virtual bool HandleMouseWheelOrGestureEvent(FSlateApplication& SlateApp, const FPointerEvent& InWheelEvent, const FPointerEvent* InGestureEvent) override
 	{
 		return Owner.IsValid() ? Owner->HandlePreProcessMouseWheel(InWheelEvent) : false;
@@ -788,6 +816,18 @@ public:
 		ScratchIndices.Reserve(8192);
 	}
 
+	void ResetTransientInputState()
+	{
+		DraggingSliderIndex = INDEX_NONE;
+		HeldAnalogDir = EMenuNavDir::None;
+		StickX = 0.f;
+		StickY = 0.f;
+		RightStickY = 0.f;
+		NextAnalogRepeatTime = 0.0;
+		HeldGamepadModifier = EKeys::Invalid;
+		LastPointerTagX = -1.f;
+	}
+
 	void ResetNavigationForScreen(EOutpostMenuScreen Screen)
 	{
 		SubPage = EOutpostMenuSubPage::None;
@@ -795,13 +835,12 @@ public:
 		SelectedListIndex = 0;
 		ConfirmKind = EMenuConfirmKind::None;
 		ConfirmChoice = 0;
+		VideoConfirmChoice = 0;
 		OverlayButtonChoice = 0;
 		FocusedPanelItem = 0;
 		PanelScrollOffset = 0.f;
 		WaitingBindIndex = INDEX_NONE;
-		DraggingSliderIndex = INDEX_NONE;
-		HeldGamepadModifier = EKeys::Invalid;
-		LastPointerTagX = -1.f;
+		ResetTransientInputState();
 		if (Screen == EOutpostMenuScreen::MainMenu)
 		{
 			SetStatus(FString());
@@ -834,6 +873,12 @@ public:
 			StatusExpireTime = 0.0;
 		}
 
+		// Clear transient drag/stick states immediately if the application lost focus (Alt-Tab safety net).
+		if (FSlateApplication::IsInitialized() && !FSlateApplication::Get().IsActive())
+		{
+			ResetTransientInputState();
+		}
+
 		// Analog stick repeat tick
 		if (HeldAnalogDir != EMenuNavDir::None)
 		{
@@ -843,6 +888,15 @@ public:
 				NextAnalogRepeatTime = Now + AnalogHoldRepeatSec;
 				Navigate(HeldAnalogDir);
 			}
+		}
+
+		// Smooth right-stick scroll for Credits and Settings panels.
+		if ((SubPage == EOutpostMenuSubPage::Credits || SubPage == EOutpostMenuSubPage::Settings)
+			&& FMath::Abs(RightStickY) > 0.22f
+			&& CachedMaxScroll > 0.f)
+		{
+			const float ScrollSpeed = 520.f * FMath::Clamp(DeltaTime, 0.f, 0.06f);
+			PanelScrollOffset = FMath::Clamp(PanelScrollOffset - RightStickY * ScrollSpeed, 0.f, CachedMaxScroll);
 		}
 
 		const UOutpostSettings* Settings = Sub->GetSettings();
@@ -889,8 +943,43 @@ public:
 		}
 
 		const FKey Key = KeyEvent.GetKey();
+		const FKey VirtualAcceptKey = EKeys::Virtual_Gamepad_Accept.GetVirtualKey();
+		const bool bIsAcceptKey = (Key == EKeys::Enter || Key == EKeys::SpaceBar || Key == VirtualAcceptKey || Key == EKeys::Gamepad_FaceButton_Bottom);
 		const bool bGamepad = Key.IsGamepadKey();
 		Sub->SetLastInputWasGamepad(bGamepad);
+
+		// 15-second provisional display mode / resolution confirmation overlay intercepts input first.
+		if (UOutpostSettings* SettingsForConfirm = Sub->GetSettings(); SettingsForConfirm && SettingsForConfirm->HasPendingVideoModeConfirm())
+		{
+			if (Key == EKeys::Left || Key == EKeys::Right || Key == EKeys::Tab
+				|| Key == EKeys::Gamepad_DPad_Left || Key == EKeys::Gamepad_DPad_Right)
+			{
+				VideoConfirmChoice = 1 - VideoConfirmChoice;
+				return true;
+			}
+			if (bIsAcceptKey)
+			{
+				if (VideoConfirmChoice == 1)
+				{
+					SettingsForConfirm->ConfirmPendingVideoMode();
+				}
+				else
+				{
+					SettingsForConfirm->RevertPendingVideoMode();
+					SetStatus(OutpostMenuRules::GetLocalizedText(TEXT("VideoRevertedNotice"), TEXT("Display settings were reverted.")).ToString(), 5.f);
+				}
+				VideoConfirmChoice = 0;
+				return true;
+			}
+			if (Key == EKeys::Escape || Key == EKeys::Gamepad_FaceButton_Right || Key == EKeys::Gamepad_Special_Right)
+			{
+				SettingsForConfirm->RevertPendingVideoMode();
+				VideoConfirmChoice = 0;
+				SetStatus(OutpostMenuRules::GetLocalizedText(TEXT("VideoRevertedNotice"), TEXT("Display settings were reverted.")).ToString(), 5.f);
+				return true;
+			}
+			return true;
+		}
 
 		// Key / button rebinding capture mode
 		if (WaitingBindIndex != INDEX_NONE)
@@ -963,7 +1052,7 @@ public:
 					OverlayButtonChoice = 1 - OverlayButtonChoice;
 					return true;
 				}
-				if (Key == EKeys::Enter || Key == EKeys::SpaceBar || Key == EKeys::Virtual_Accept || Key == EKeys::Gamepad_FaceButton_Bottom)
+				if (bIsAcceptKey)
 				{
 					if (OverlayButtonChoice == 0)
 					{
@@ -983,8 +1072,7 @@ public:
 			}
 			else if (SessionModel.bShowCancelButton)
 			{
-				if (Key == EKeys::Escape || Key == EKeys::Enter || Key == EKeys::SpaceBar || Key == EKeys::Virtual_Accept
-					|| Key == EKeys::Gamepad_FaceButton_Bottom || Key == EKeys::Gamepad_FaceButton_Right)
+				if (Key == EKeys::Escape || bIsAcceptKey || Key == EKeys::Gamepad_FaceButton_Right)
 				{
 					Sub->CancelSessionRequested();
 					return true;
@@ -994,8 +1082,7 @@ public:
 		}
 		if (SessionModel.bShowSearchingInline && Sub->GetScreen() == EOutpostMenuScreen::MainMenu)
 		{
-			if (Key == EKeys::Escape || Key == EKeys::Enter || Key == EKeys::SpaceBar || Key == EKeys::Virtual_Accept
-				|| Key == EKeys::Gamepad_FaceButton_Bottom || Key == EKeys::Gamepad_FaceButton_Right)
+			if (Key == EKeys::Escape || bIsAcceptKey || Key == EKeys::Gamepad_FaceButton_Right)
 			{
 				Sub->CancelSessionRequested();
 				return true;
@@ -1050,6 +1137,29 @@ public:
 			FocusZone = (FocusZone == EMenuFocusZone::RightPanel) ? EMenuFocusZone::LeftList : EMenuFocusZone::RightPanel;
 			return true;
 		}
+		if (SubPage == EOutpostMenuSubPage::Credits)
+		{
+			if (Key == EKeys::PageDown)
+			{
+				PanelScrollOffset = FMath::Clamp(PanelScrollOffset + 280.f, 0.f, CachedMaxScroll);
+				return true;
+			}
+			if (Key == EKeys::PageUp)
+			{
+				PanelScrollOffset = FMath::Clamp(PanelScrollOffset - 280.f, 0.f, CachedMaxScroll);
+				return true;
+			}
+			if (Key == EKeys::Home)
+			{
+				PanelScrollOffset = 0.f;
+				return true;
+			}
+			if (Key == EKeys::End)
+			{
+				PanelScrollOffset = CachedMaxScroll;
+				return true;
+			}
+		}
 		if (SubPage == EOutpostMenuSubPage::Settings && (Key == EKeys::Gamepad_LeftShoulder || Key == EKeys::Gamepad_RightShoulder))
 		{
 			const int32 TabCount = static_cast<int32>(EOutpostSettingsTab::Count);
@@ -1057,7 +1167,7 @@ public:
 			SelectSettingsTab(static_cast<EOutpostSettingsTab>((static_cast<int32>(ActiveSettingsTab) + Delta) % TabCount));
 			return true;
 		}
-		if (Key == EKeys::Enter || Key == EKeys::Virtual_Accept || Key == EKeys::SpaceBar || Key == EKeys::Gamepad_FaceButton_Bottom)
+		if (bIsAcceptKey)
 		{
 			ActivateFocusedItem();
 			return true;
@@ -1086,15 +1196,20 @@ public:
 			HeldGamepadModifier = EKeys::Invalid;
 			return true;
 		}
-		return false;
+		// Consume key-up while menu is open so gameplay input does not desynchronize.
+		return true;
 	}
 
 	bool ProcessPreAnalog(const FAnalogInputEvent& AnalogEvent)
 	{
 		UOutpostMenuSubsystem* Sub = OwnerPtr.Get();
-		if (!Sub || !Sub->IsMenuOpen() || WaitingBindIndex != INDEX_NONE)
+		if (!Sub || !Sub->IsMenuOpen())
 		{
 			return false;
+		}
+		if (WaitingBindIndex != INDEX_NONE)
+		{
+			return true;
 		}
 		const FKey Key = AnalogEvent.GetKey();
 		const float Value = AnalogEvent.GetAnalogValue();
@@ -1106,9 +1221,19 @@ public:
 		{
 			StickY = Value;
 		}
+		else if (Key == EKeys::Gamepad_RightY)
+		{
+			RightStickY = (FMath::Abs(Value) > 0.22f) ? Value : 0.f;
+			if (FMath::Abs(Value) > 0.25f)
+			{
+				Sub->SetLastInputWasGamepad(true);
+			}
+			return true;
+		}
 		else
 		{
-			return false;
+			// Consume all other analog axes (e.g. right stick look, triggers) while menu is open.
+			return true;
 		}
 
 		if (FMath::Abs(StickX) > 0.25f || FMath::Abs(StickY) > 0.25f)
@@ -1155,6 +1280,20 @@ public:
 					return true;
 				}
 			}
+		}
+		return false;
+	}
+
+	bool ProcessPreMouseUp(const FPointerEvent& MouseEvent)
+	{
+		UOutpostMenuSubsystem* Sub = OwnerPtr.Get();
+		if (!Sub || !Sub->IsMenuOpen())
+		{
+			return false;
+		}
+		if (DraggingSliderIndex != INDEX_NONE && MouseEvent.GetEffectingButton() == EKeys::LeftMouseButton)
+		{
+			DraggingSliderIndex = INDEX_NONE;
 		}
 		return false;
 	}
@@ -1262,6 +1401,19 @@ public:
 		LastPointerTagX = -1.f;
 	}
 
+	virtual void OnFocusLost(const FFocusEvent& InFocusEvent) override
+	{
+		ResetTransientInputState();
+		SLeafWidget::OnFocusLost(InFocusEvent);
+	}
+
+	virtual void OnMouseCaptureLost(const FCaptureLostEvent& CaptureLostEvent) override
+	{
+		DraggingSliderIndex = INDEX_NONE;
+		LastPointerTagX = -1.f;
+		SLeafWidget::OnMouseCaptureLost(CaptureLostEvent);
+	}
+
 	virtual FReply OnMouseWheel(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override
 	{
 		UOutpostMenuSubsystem* Sub = OwnerPtr.Get();
@@ -1291,6 +1443,25 @@ public:
 		}
 		Sub->SetLastInputWasGamepad(false);
 		const FVector2f LocalPos(MyGeometry.AbsoluteToLocal(MouseEvent.GetScreenSpacePosition()));
+
+		// 15-second display mode confirmation overlay buttons
+		if (UOutpostSettings* SettingsForConfirm = Sub->GetSettings(); SettingsForConfirm && SettingsForConfirm->HasPendingVideoModeConfirm())
+		{
+			if (CachedVideoConfirmKeepRect.Contains(LocalPos))
+			{
+				SettingsForConfirm->ConfirmPendingVideoMode();
+				VideoConfirmChoice = 0;
+				return FReply::Handled();
+			}
+			if (CachedVideoConfirmRevertRect.Contains(LocalPos))
+			{
+				SettingsForConfirm->RevertPendingVideoMode();
+				VideoConfirmChoice = 0;
+				SetStatus(OutpostMenuRules::GetLocalizedText(TEXT("VideoRevertedNotice"), TEXT("Display settings were reverted.")).ToString(), 5.f);
+				return FReply::Handled();
+			}
+			return FReply::Handled();
+		}
 
 		// Session search cancel & connection overlay buttons
 		const FOutpostSessionOverlayModel SessionModel = Sub->GetSessionOverlayModel();
@@ -1571,6 +1742,12 @@ public:
 		// 6. Footer (Main Menu emblem + version + controller prompt, or Escape Menu controller prompt)
 		LayerId = PaintFooter(AllottedGeometry, Transform, OutDrawElements, LayerId, M, Cfg, Sub, InkBright, Dim, Border, WhiteHandle, Renderer);
 
+		// 7. Provisional display mode / resolution 15-second confirmation modal (above everything else)
+		if (Settings && Settings->HasPendingVideoModeConfirm())
+		{
+			LayerId = PaintVideoConfirmOverlay(AllottedGeometry, Transform, OutDrawElements, LayerId, M, Settings, Ink, InkBright, Gold, Dim, PanelBg, Border, Shadow, WhiteHandle);
+		}
+
 		return LayerId;
 	}
 
@@ -1844,6 +2021,11 @@ private:
 		// Left navigation list
 		if (FocusZone == EMenuFocusZone::LeftList)
 		{
+			if (SubPage == EOutpostMenuSubPage::Credits && (Dir == EMenuNavDir::Up || Dir == EMenuNavDir::Down))
+			{
+				PanelScrollOffset = FMath::Clamp(PanelScrollOffset + (Dir == EMenuNavDir::Down ? 110.f : -110.f), 0.f, CachedMaxScroll);
+				return;
+			}
 			const TArray<FLeftMenuItem> Items = BuildLeftList(Sub);
 			if (Items.IsEmpty())
 			{
@@ -1865,10 +2047,6 @@ private:
 				}
 				FocusZone = EMenuFocusZone::RightPanel;
 				FocusedPanelItem = 0;
-			}
-			else if (SubPage == EOutpostMenuSubPage::Credits && (Dir == EMenuNavDir::Up || Dir == EMenuNavDir::Down))
-			{
-				PanelScrollOffset = FMath::Clamp(PanelScrollOffset + (Dir == EMenuNavDir::Down ? 80.f : -80.f), 0.f, CachedMaxScroll);
 			}
 			return;
 		}
@@ -2213,10 +2391,16 @@ private:
 		}
 		const FName Id = Rows[RowIndex].Id;
 		FOutpostSettingsData& D = Settings->MutableData();
-		bool bVideoModeChanged = false;
 
-		if (Id == TEXT("ScreenMode")) { D.ScreenMode = (D.ScreenMode + Delta + 3) % 3; bVideoModeChanged = true; }
-		else if (Id == TEXT("Resolution") && !ConfigPtr->Resolutions.IsEmpty())
+		// Screen mode and resolution apply provisionally and require 15-second confirmation before persisting.
+		if (Id == TEXT("ScreenMode"))
+		{
+			const int32 NextMode = (D.ScreenMode + Delta + 3) % 3;
+			VideoConfirmChoice = 0;
+			Settings->ApplyVideoModeForConfirmation(NextMode, D.ResolutionX, D.ResolutionY);
+			return;
+		}
+		if (Id == TEXT("Resolution") && !ConfigPtr->Resolutions.IsEmpty())
 		{
 			int32 Cur = 0;
 			for (int32 i = 0; i < ConfigPtr->Resolutions.Num(); ++i)
@@ -2228,20 +2412,20 @@ private:
 				}
 			}
 			const int32 Next = (Cur + Delta + ConfigPtr->Resolutions.Num()) % ConfigPtr->Resolutions.Num();
-			D.ResolutionX = ConfigPtr->Resolutions[Next].Width;
-			D.ResolutionY = ConfigPtr->Resolutions[Next].Height;
-			bVideoModeChanged = true;
+			VideoConfirmChoice = 0;
+			Settings->ApplyVideoModeForConfirmation(D.ScreenMode, ConfigPtr->Resolutions[Next].Width, ConfigPtr->Resolutions[Next].Height);
+			return;
 		}
-		else if (Id == TEXT("Quality")) { D.QualityLevel = (D.QualityLevel + Delta + 4) % 4; bVideoModeChanged = true; }
+
+		if (Id == TEXT("Quality")) { D.QualityLevel = (D.QualityLevel + Delta + 4) % 4; }
 		else if (Id == TEXT("FpsLimit"))
 		{
 			static const int32 Limits[] = { 30, 60, 120, 144, 0 };
 			int32 Cur = 2;
 			for (int32 i = 0; i < 5; ++i) { if (Limits[i] == D.FrameRateLimit) { Cur = i; break; } }
 			D.FrameRateLimit = Limits[(Cur + Delta + 5) % 5];
-			bVideoModeChanged = true;
 		}
-		else if (Id == TEXT("VSync")) { D.bVSync = !D.bVSync; bVideoModeChanged = true; }
+		else if (Id == TEXT("VSync")) { D.bVSync = !D.bVSync; }
 		else if (Id == TEXT("Fov")) { D.FieldOfView = FMath::Clamp(D.FieldOfView + Delta * 2, 70, 110); }
 		else if (Id == TEXT("Brightness")) { D.Brightness = FMath::Clamp(D.Brightness + Delta * 5, 0, 100); }
 		else if (Id == TEXT("MotionBlur")) { D.bMotionBlur = !D.bMotionBlur; }
@@ -2285,7 +2469,7 @@ private:
 		else if (Id == TEXT("StrongOutlines")) { D.bStrongTextOutlines = !D.bStrongTextOutlines; }
 		else if (Id == TEXT("HoldSprint")) { D.bHoldToSprint = !D.bHoldToSprint; }
 
-		Settings->ApplyAndSave(bVideoModeChanged);
+		Settings->ApplyAndSave(false);
 	}
 
 	void ApplySliderAtX(int32 RowIndex, float LocalX)
@@ -3664,6 +3848,78 @@ private:
 		return LayerId + 1;
 	}
 
+	int32 PaintVideoConfirmOverlay(
+		const FGeometry& Geom,
+		const FSlateRenderTransform& Transform,
+		FSlateWindowElementList& OutDrawElements,
+		int32 LayerId,
+		const FOutpostMenuLayoutMetrics& M,
+		const UOutpostSettings* Settings,
+		const FLinearColor& Ink,
+		const FLinearColor& InkBright,
+		const FLinearColor& Gold,
+		const FLinearColor& Dim,
+		const FLinearColor& PanelBg,
+		const FLinearColor& Border,
+		const FLinearColor& Shadow,
+		const FSlateResourceHandle& WhiteHandle) const
+	{
+		const float S = M.Scale;
+		const float CardW = FMath::Min(680.f * S, M.Viewport.X - 64.f * S);
+		const float CardH = 260.f * S;
+		const float CardX = (M.Viewport.X - CardW) * 0.5f;
+		const float CardY = (M.Viewport.Y - CardH) * 0.5f;
+
+		const float BtnW = 220.f * S;
+		const float BtnH = 52.f * S;
+		const float BtnGap = 24.f * S;
+		const float BtnRowW = BtnW * 2.f + BtnGap;
+		const float BtnX = CardX + (CardW - BtnRowW) * 0.5f;
+		const float BtnY = CardY + CardH - BtnH - 32.f * S;
+
+		// Choice 0 = Revert (safe default), Choice 1 = Keep
+		CachedVideoConfirmRevertRect = { BtnX, BtnY, BtnW, BtnH };
+		CachedVideoConfirmKeepRect = { BtnX + BtnW + BtnGap, BtnY, BtnW, BtnH };
+
+		ScratchVerts.Reset();
+		ScratchIndices.Reset();
+		AppendRectVerts(Transform, 0.f, 0.f, M.Viewport.X, M.Viewport.Y, FLinearColor(0.02f, 0.018f, 0.016f, 0.72f));
+		AppendRectVerts(Transform, CardX, CardY, CardW, CardH, PanelBg);
+		AppendRectOutline(Transform, CardX, CardY, CardW, CardH, 2.f * S, Gold, 0.9f);
+
+		const float BarW = CardW - 80.f * S;
+		const float BarH = 8.f * S;
+		const float BarX = CardX + 40.f * S;
+		const float BarY = BtnY - 30.f * S;
+		const float Frac = FMath::Clamp(Settings->GetPendingVideoModeRemainingFloat() / 15.f, 0.f, 1.f);
+		AppendRectVerts(Transform, BarX, BarY, BarW, BarH, FLinearColor(0.09f, 0.082f, 0.075f, 1.f));
+		AppendRectVerts(Transform, BarX, BarY, BarW * Frac, BarH, Gold);
+
+		auto PaintBtn = [&](const FOutpostMenuRect& R, bool bSel)
+		{
+			AppendRectVerts(Transform, R.Left, R.Top, R.Width, R.Height, bSel ? FLinearColor(0.28f, 0.22f, 0.13f, 1.f) : FLinearColor(0.11f, 0.10f, 0.09f, 1.f));
+			AppendRectOutline(Transform, R.Left, R.Top, R.Width, R.Height, 2.f * S, bSel ? Gold : Border);
+		};
+		PaintBtn(CachedVideoConfirmRevertRect, VideoConfirmChoice == 0);
+		PaintBtn(CachedVideoConfirmKeepRect, VideoConfirmChoice == 1);
+		FlushCustomVerts(OutDrawElements, LayerId++, WhiteHandle);
+
+		const FString Title = OutpostMenuRules::GetLocalizedText(TEXT("VideoConfirmTitle"), TEXT("Keep display settings?")).ToString();
+		const FString Body = FText::Format(
+			OutpostMenuRules::GetLocalizedText(TEXT("VideoConfirmBody"), TEXT("Reverting automatically in {0} s.")),
+			FText::AsNumber(Settings->GetPendingVideoModeSecondsRemaining())).ToString();
+		const FString RevertLabel = OutpostMenuRules::GetLocalizedText(TEXT("VideoConfirmRevert"), TEXT("Revert")).ToString();
+		const FString KeepLabel = OutpostMenuRules::GetLocalizedText(TEXT("VideoConfirmKeep"), TEXT("Keep")).ToString();
+
+		DrawTextAligned(Geom, OutDrawElements, LayerId, Title, FontSubHeading, FVector2f(CardX + CardW * 0.5f, CardY + 46.f * S), 0.5f, 0.5f, InkBright);
+		DrawTextAligned(Geom, OutDrawElements, LayerId, Body, FontBody, FVector2f(CardX + CardW * 0.5f, CardY + 104.f * S), 0.5f, 0.5f, Ink);
+		DrawTextAligned(Geom, OutDrawElements, LayerId, RevertLabel, FontBody,
+			FVector2f(CachedVideoConfirmRevertRect.Left + BtnW * 0.5f, BtnY + BtnH * 0.5f), 0.5f, 0.5f, VideoConfirmChoice == 0 ? Gold : Ink);
+		DrawTextAligned(Geom, OutDrawElements, LayerId, KeepLabel, FontBody,
+			FVector2f(CachedVideoConfirmKeepRect.Left + BtnW * 0.5f, BtnY + BtnH * 0.5f), 0.5f, 0.5f, VideoConfirmChoice == 1 ? Gold : Ink);
+		return LayerId + 1;
+	}
+
 	int32 PaintFooter(
 		const FGeometry& Geom,
 		const FSlateRenderTransform& Transform,
@@ -3747,6 +4003,7 @@ private:
 	EMenuFocusZone FocusZone = EMenuFocusZone::LeftList;
 	EMenuConfirmKind ConfirmKind = EMenuConfirmKind::None;
 	int32 ConfirmChoice = 0;
+	int32 VideoConfirmChoice = 0;
 	int32 OverlayButtonChoice = 0;
 	int32 SelectedListIndex = 0;
 	int32 FocusedPanelItem = 0;
@@ -3757,6 +4014,7 @@ private:
 
 	float StickX = 0.f;
 	float StickY = 0.f;
+	float RightStickY = 0.f;
 	EMenuNavDir HeldAnalogDir = EMenuNavDir::None;
 	double NextAnalogRepeatTime = 0.0;
 
@@ -3775,6 +4033,8 @@ private:
 	mutable FOutpostMenuRect CachedResetButtonRect;
 	mutable FOutpostMenuRect CachedConfirmYesRect;
 	mutable FOutpostMenuRect CachedConfirmStayRect;
+	mutable FOutpostMenuRect CachedVideoConfirmKeepRect;
+	mutable FOutpostMenuRect CachedVideoConfirmRevertRect;
 	mutable FOutpostMenuRect CachedSessionPrimaryBtnRect;
 	mutable FOutpostMenuRect CachedSessionSecondaryBtnRect;
 
@@ -3851,10 +4111,13 @@ void UOutpostMenuSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	{
 		InputProcessor = MakeShared<FOutpostMenuInputProcessor>(this);
 		FSlateApplication::Get().RegisterInputPreProcessor(InputProcessor, 0);
+		AppActivationHandle = FSlateApplication::Get().OnApplicationActivationStateChanged().AddUObject(
+			this, &UOutpostMenuSubsystem::OnApplicationActivationChanged);
 	}
 
 	PostWorldInitHandle = FWorldDelegates::OnPostWorldInitialization.AddUObject(this, &UOutpostMenuSubsystem::OnPostWorldInitialization);
 	WorldTearDownHandle = FWorldDelegates::OnWorldBeginTearDown.AddUObject(this, &UOutpostMenuSubsystem::OnWorldBeginTearDown);
+	PostLoginHandle = FGameModeEvents::OnGameModePostLoginEvent().AddUObject(this, &UOutpostMenuSubsystem::OnGameModePostLogin);
 	if (UOutpostSessionSubsystem* Session = GetSession())
 	{
 		SessionStateHandle = Session->OnStateChanged().AddUObject(this, &UOutpostMenuSubsystem::HandleSessionStateChanged);
@@ -3863,6 +4126,7 @@ void UOutpostMenuSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 
 void UOutpostMenuSubsystem::Deinitialize()
 {
+	ReleaseMenuInputLock();
 	if (SessionStateHandle.IsValid())
 	{
 		if (UOutpostSessionSubsystem* Session = GetSession())
@@ -3870,6 +4134,11 @@ void UOutpostMenuSubsystem::Deinitialize()
 			Session->OnStateChanged().Remove(SessionStateHandle);
 		}
 		SessionStateHandle.Reset();
+	}
+	if (PostLoginHandle.IsValid())
+	{
+		FGameModeEvents::OnGameModePostLoginEvent().Remove(PostLoginHandle);
+		PostLoginHandle.Reset();
 	}
 	if (PostWorldInitHandle.IsValid())
 	{
@@ -3880,6 +4149,11 @@ void UOutpostMenuSubsystem::Deinitialize()
 	{
 		FWorldDelegates::OnWorldBeginTearDown.Remove(WorldTearDownHandle);
 		WorldTearDownHandle.Reset();
+	}
+	if (AppActivationHandle.IsValid() && FSlateApplication::IsInitialized())
+	{
+		FSlateApplication::Get().OnApplicationActivationStateChanged().Remove(AppActivationHandle);
+		AppActivationHandle.Reset();
 	}
 	if (InputProcessor.IsValid() && FSlateApplication::IsInitialized())
 	{
@@ -3958,6 +4232,57 @@ bool UOutpostMenuSubsystem::ShouldAutoOpenMainMenu(UWorld* World) const
 	return true;
 }
 
+void UOutpostMenuSubsystem::EnsureUnstuckComponentOnController(APlayerController* PC)
+{
+	if (!PC || !PC->HasAuthority())
+	{
+		return;
+	}
+	if (PC->FindComponentByClass<UOutpostUnstuckComponent>() != nullptr)
+	{
+		return;
+	}
+	UOutpostUnstuckComponent* Comp = NewObject<UOutpostUnstuckComponent>(PC, TEXT("OutpostUnstuckComponent"));
+	if (Comp)
+	{
+		Comp->SetIsReplicated(true);
+		Comp->RegisterComponent();
+		PC->ForceNetUpdate();
+	}
+}
+
+void UOutpostMenuSubsystem::EnsureServerUnstuckComponents(UWorld* World)
+{
+	if (!World || World->GetNetMode() == NM_Client)
+	{
+		return;
+	}
+	for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
+	{
+		EnsureUnstuckComponentOnController(It->Get());
+	}
+}
+
+void UOutpostMenuSubsystem::OnGameModePostLogin(AGameModeBase* GameMode, APlayerController* NewPlayer)
+{
+	if (!NewPlayer)
+	{
+		return;
+	}
+	if (UWorld* World = NewPlayer->GetWorld(); World && World->GetGameInstance() == GetGameInstance())
+	{
+		EnsureUnstuckComponentOnController(NewPlayer);
+	}
+}
+
+void UOutpostMenuSubsystem::OnApplicationActivationChanged(bool bIsActive)
+{
+	if (!bIsActive && MenuWidget.IsValid())
+	{
+		MenuWidget->ResetTransientInputState();
+	}
+}
+
 void UOutpostMenuSubsystem::OnPostWorldInitialization(UWorld* World, const UWorld::InitializationValues IVS)
 {
 	if (!World || World->GetGameInstance() != GetGameInstance())
@@ -3965,6 +4290,7 @@ void UOutpostMenuSubsystem::OnPostWorldInitialization(UWorld* World, const UWorl
 		return;
 	}
 	bInitialMainMenuChecked = false;
+	EnsureServerUnstuckComponents(World);
 }
 
 void UOutpostMenuSubsystem::OnWorldBeginTearDown(UWorld* World)
@@ -3973,6 +4299,7 @@ void UOutpostMenuSubsystem::OnWorldBeginTearDown(UWorld* World)
 	{
 		return;
 	}
+	ReleaseMenuInputLock();
 	RemoveWidget();
 	CurrentScreen = EOutpostMenuScreen::Closed;
 	CurrentSubPage = EOutpostMenuSubPage::None;
@@ -4029,29 +4356,59 @@ void UOutpostMenuSubsystem::RemoveWidget()
 	MenuWidget.Reset();
 }
 
+void UOutpostMenuSubsystem::ReleaseMenuInputLock()
+{
+	if (!bMenuInputLockApplied)
+	{
+		return;
+	}
+	bMenuInputLockApplied = false;
+	if (APlayerController* PC = LockedPlayerController.Get())
+	{
+		PC->SetIgnoreMoveInput(false);
+		PC->SetIgnoreLookInput(false);
+	}
+	LockedPlayerController.Reset();
+}
+
 void UOutpostMenuSubsystem::ApplyInputModeForScreen()
 {
 	UGameInstance* GI = GetGameInstance();
 	APlayerController* PC = GI ? GI->GetFirstLocalPlayerController() : nullptr;
 	if (!PC)
 	{
+		if (CurrentScreen == EOutpostMenuScreen::Closed)
+		{
+			ReleaseMenuInputLock();
+		}
 		return;
 	}
 	if (CurrentScreen == EOutpostMenuScreen::Closed)
 	{
+		ReleaseMenuInputLock();
 		FInputModeGameOnly Mode;
 		PC->SetInputMode(Mode);
 		PC->SetShowMouseCursor(false);
 		return;
 	}
-	// Online game never pauses; use UI/GameAndUI input mode so world ticks underneath without freezing.
-	FInputModeGameAndUI Mode;
+
+	// Online game never pauses; flush held movement/fire keys and lock gameplay movement/look while the menu is open.
+	if (!bMenuInputLockApplied || LockedPlayerController.Get() != PC)
+	{
+		ReleaseMenuInputLock();
+		PC->FlushPressedKeys();
+		PC->SetIgnoreMoveInput(true);
+		PC->SetIgnoreLookInput(true);
+		LockedPlayerController = PC;
+		bMenuInputLockApplied = true;
+	}
+
+	FInputModeUIOnly Mode;
 	if (MenuWidget.IsValid())
 	{
 		Mode.SetWidgetToFocus(MenuWidget);
 	}
 	Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
-	Mode.SetHideCursorDuringCapture(false);
 	PC->SetInputMode(Mode);
 	PC->SetShowMouseCursor(true);
 
@@ -4460,6 +4817,11 @@ bool UOutpostMenuSubsystem::HandlePreProcessMouseDown(const FPointerEvent& Mouse
 	return (IsMenuOpen() && MenuWidget.IsValid()) ? MenuWidget->ProcessPreMouseDown(MouseEvent) : false;
 }
 
+bool UOutpostMenuSubsystem::HandlePreProcessMouseUp(const FPointerEvent& MouseEvent)
+{
+	return (IsMenuOpen() && MenuWidget.IsValid()) ? MenuWidget->ProcessPreMouseUp(MouseEvent) : false;
+}
+
 bool UOutpostMenuSubsystem::HandlePreProcessMouseWheel(const FPointerEvent& WheelEvent)
 {
 	return (IsMenuOpen() && MenuWidget.IsValid()) ? MenuWidget->ProcessPreMouseWheel(WheelEvent) : false;
@@ -4476,11 +4838,39 @@ void UOutpostMenuSubsystem::Tick(float DeltaTime)
 	if (!bInitialMainMenuChecked && GI->GetFirstLocalPlayerController(World) != nullptr && World->GetGameViewport() != nullptr)
 	{
 		bInitialMainMenuChecked = true;
-		if (ShouldAutoOpenMainMenu(World))
+		EnsureServerUnstuckComponents(World);
+
+		const UOutpostSessionSubsystem* Session = GetSession();
+		const EOutpostSessionState SessionState = Session ? Session->GetState() : EOutpostSessionState::Idle;
+		const EOutpostMenuScreen Desired = OutpostMenuRules::ResolveDesiredScreenAfterWorldLoad(
+			SessionState,
+			ShouldAutoOpenMainMenu(World));
+		switch (Desired)
 		{
+		case EOutpostMenuScreen::MainMenu:
 			OpenMainMenu();
+			break;
+		case EOutpostMenuScreen::ConnectionOverlay:
+			OpenConnectionOverlay();
+			break;
+		case EOutpostMenuScreen::Closed:
+		default:
+			if (CurrentScreen != EOutpostMenuScreen::Closed)
+			{
+				CloseMenu();
+			}
+			break;
 		}
 	}
+
+	if (UOutpostSettings* Settings = GetSettings())
+	{
+		if (Settings->TickPendingVideoModeConfirm(DeltaTime) && MenuWidget.IsValid())
+		{
+			MenuWidget->SetStatus(OutpostMenuRules::GetLocalizedText(TEXT("VideoRevertedNotice"), TEXT("Display settings were reverted.")).ToString(), 5.f);
+		}
+	}
+
 	if (MenuWidget.IsValid() && IsMenuOpen())
 	{
 		MenuWidget->StepAnimations(DeltaTime);
