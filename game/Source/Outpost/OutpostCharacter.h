@@ -11,7 +11,6 @@ class UOutpostMovement;
 class UPointLightComponent;
 class USpringArmComponent;
 
-UENUM()
 /** What the body shows, also on other players' screens. */
 UENUM()
 enum class EOutpostAction : uint8 { None, Roll, Slide };
