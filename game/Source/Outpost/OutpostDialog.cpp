@@ -1108,6 +1108,7 @@ void UOutpostDialogSubsystem::EndConversationCleanlyForPlayer(const FString& Pla
 		return;
 	}
 	Channel->bLogOpenPaused = false;
+	Channel->bPausedByConversation = false;
 
 	// Flush ALL remaining switches and lines (even past choices) so disconnect/death/walk-away/reload NEVER hangs or loses quest consequences!
 	if (!Channel->PendingSwitches.IsEmpty())

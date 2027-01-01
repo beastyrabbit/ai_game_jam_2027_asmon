@@ -1364,7 +1364,34 @@ void UOutpostConversationSubsystem::HandleSelectChoice(int32 ChoiceIndex)
 	{
 		if (!LineId.IsNone())
 		{
-			DispatchCompletedLines({ LineId }, false);
+			UWorld* World = BoundWorld.IsValid() ? BoundWorld.Get() : GetTickableGameObjectWorld();
+			bool bHandledByDialogChoice = false;
+			if (bBoundToDialogChannel && World)
+			{
+				if (World->GetNetMode() != NM_Client)
+				{
+					if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(World))
+					{
+						bHandledByDialogChoice = Dialog->SelectDialogChoiceForPlayer(BoundPlayerKey, ChoiceIndex);
+					}
+				}
+				else if (APlayerController* PC = GetGameInstance() ? GetGameInstance()->GetFirstLocalPlayerController(World) : nullptr)
+				{
+					if (UOutpostQuestControllerComponent* QuestCtrl = PC->FindComponentByClass<UOutpostQuestControllerComponent>())
+					{
+						QuestCtrl->RequestSelectDialogChoice(ChoiceIndex);
+						bHandledByDialogChoice = true;
+					}
+				}
+			}
+			if (bHandledByDialogChoice)
+			{
+				OnLineCompleted.Broadcast(LineId, false);
+			}
+			else
+			{
+				DispatchCompletedLines({ LineId }, false);
+			}
 		}
 		OnChoiceSelected.Broadcast(SceneId, LineId, Tag);
 		if (bFinished) { FinishConversationInternal(!bDeclined, Machine.bWasSkipped); }

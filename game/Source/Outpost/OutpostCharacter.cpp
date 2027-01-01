@@ -363,6 +363,14 @@ void AOutpostCharacter::SetConversationProtected(bool bProtected)
 		return;
 	}
 	bConversationProtected = bProtected && IsAlive();
+	if (bConversationProtected)
+	{
+		Tags.AddUnique(OutpostEnemyRules::DialogProtectedTag);
+	}
+	else
+	{
+		Tags.Remove(OutpostEnemyRules::DialogProtectedTag);
+	}
 }
 
 float AOutpostCharacter::GetSpawnProtectionRemaining() const
@@ -514,6 +522,15 @@ void AOutpostCharacter::UpdateRescueCameraAndCollision()
 		Tags.Remove(OutpostEnemyRules::SerumProtectedTag);
 	}
 
+	if (bConversationProtected && !bDown)
+	{
+		Tags.AddUnique(OutpostEnemyRules::DialogProtectedTag);
+	}
+	else
+	{
+		Tags.Remove(OutpostEnemyRules::DialogProtectedTag);
+	}
+
 	if (UCapsuleComponent* Capsule = GetCapsuleComponent())
 	{
 		// Downed body stays visible on the floor without blocking allies, enemies or the rescue drone.
@@ -603,6 +620,8 @@ void AOutpostCharacter::HandleCharacterDownedOnServer()
 		Movement()->ForceDismountFromLadder(false);
 	}
 	bServerReloadPending = false;
+	bConversationProtected = false;
+	Tags.Remove(OutpostEnemyRules::DialogProtectedTag);
 	ResetHeldInputs();
 	bProneWanted = false;
 
