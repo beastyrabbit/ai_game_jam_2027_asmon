@@ -72,6 +72,7 @@ function Resolve-AppLocalPath {
 function Get-CookedAreaKey {
     param([string]$RelativePath)
     $norm = $RelativePath.Replace('\', '/').ToLowerInvariant()
+    if ($norm -like 'world/plants/*' -or $norm -like 'plants/*' -or $norm -like 'data/plants/*') { return 'plants' }
     if ($norm -like 'world/*' -or $norm -like 'data/*') { return 'world' }
     if ($norm -like 'bosses/*' -or $norm -like 'enemies/*boss*' -or $norm -like 'enemies/*broodmother*' -or $norm -like 'enemies/*porter*') { return 'bosses' }
     if ($norm -like 'enemies/*') { return 'enemies' }
@@ -79,6 +80,19 @@ function Get-CookedAreaKey {
     if ($norm -like 'audio/*' -or $norm -like 'sounds/*') { return 'audio' }
     if ($norm -like 'ui/*' -or $norm -like 'fx/*') { return 'ui_fx' }
     return 'engine'
+}
+
+function Get-PlatzSparenBucket {
+    param([string]$CookedAreaKey)
+    switch ($CookedAreaKey) {
+        'world'   { return 'Welt' }
+        'plants'  { return 'Pflanzen' }
+        'enemies' { return 'Figuren' }
+        'bosses'  { return 'Figuren' }
+        'player'  { return 'Figuren' }
+        'audio'   { return 'Ton' }
+        default   { return 'Programm' }
+    }
 }
 
 function Get-ZipBucketKey {
@@ -182,6 +196,63 @@ foreach ($cfg in $configs) {
     }
     $exeDir = $gameExe.DirectoryName
     $requiredVcDlls = @('vcruntime140.dll', 'vcruntime140_1.dll', 'msvcp140.dll')
+    $allVcDlls = @(
+        'vcruntime140.dll',
+        'vcruntime140_1.dll',
+        'msvcp140.dll',
+        'msvcp140_1.dll',
+        'msvcp140_2.dll',
+        'msvcp140_atomic_wait.dll',
+        'concrt140.dll'
+    )
+
+    # Copy Visual C++ CRT runtime DLLs next to both the game EXE and root launcher EXE
+    # if UAT IncludeAppLocalPrerequisites did not bundle them.
+    $needsVcCopy = $false
+    foreach ($dll in $requiredVcDlls) {
+        if (-not (Test-Path (Join-Path $exeDir $dll))) {
+            $needsVcCopy = $true
+            break
+        }
+    }
+    if ($needsVcCopy) {
+        $vcRedistDir = $null
+        $vsBaseRoots = @(
+            "${env:ProgramFiles}\Microsoft Visual Studio",
+            "${env:ProgramFiles(x86)}\Microsoft Visual Studio"
+        )
+        foreach ($vsRoot in $vsBaseRoots) {
+            if (-not $vsRoot -or -not (Test-Path $vsRoot)) { continue }
+            $found = Get-ChildItem -Path $vsRoot -Directory -Recurse -Filter 'Microsoft.VC143.CRT' -ErrorAction SilentlyContinue |
+                Where-Object { $_.FullName -match '\\x64\\Microsoft\.VC143\.CRT$' -and (Test-Path (Join-Path $_.FullName 'vcruntime140.dll')) } |
+                Sort-Object FullName -Descending |
+                Select-Object -First 1
+            if ($found) {
+                $vcRedistDir = $found.FullName
+                break
+            }
+        }
+        if ($vcRedistDir) {
+            foreach ($dll in $allVcDlls) {
+                $srcDll = Join-Path $vcRedistDir $dll
+                if (Test-Path $srcDll) {
+                    Copy-Item -Path $srcDll -Destination (Join-Path $exeDir $dll) -Force
+                }
+            }
+            # Also place core CRT DLLs next to the root Outpost.exe launcher stub if present.
+            $rootLauncher = Join-Path $windowsDir 'Outpost.exe'
+            if (Test-Path $rootLauncher) {
+                foreach ($dll in $requiredVcDlls) {
+                    $srcDll = Join-Path $vcRedistDir $dll
+                    if (Test-Path $srcDll) {
+                        Copy-Item -Path $srcDll -Destination (Join-Path $windowsDir $dll) -Force
+                    }
+                }
+            }
+            Write-Host ("Copied Visual C++ CRT DLLs from '{0}' into package." -f $vcRedistDir)
+        }
+    }
+
     $missingVcDlls = @()
     foreach ($dll in $requiredVcDlls) {
         if (-not (Test-Path (Join-Path $exeDir $dll))) {
@@ -221,6 +292,7 @@ foreach ($cfg in $configs) {
         other  = @{ Comp = [int64]0; Raw = [int64]0 }
     }
 
+    $zipEntriesList = [System.Collections.Generic.List[object]]::new()
     $archive = [System.IO.Compression.ZipFile]::OpenRead($zipPath)
     try {
         foreach ($entry in $archive.Entries) {
@@ -228,6 +300,11 @@ foreach ($cfg in $configs) {
             $raw = [int64]$entry.Length
             $comp = [int64]$entry.CompressedLength
             $unpackedBytes += $raw
+            $zipEntriesList.Add([PSCustomObject]@{
+                Path = $entry.FullName
+                Comp = $comp
+                Raw  = $raw
+            })
             if ($raw -gt $largestFileBytes) {
                 $largestFileBytes = $raw
                 $largestFileName = $entry.FullName
@@ -254,24 +331,47 @@ foreach ($cfg in $configs) {
     # Per-area breakdown: packaged Engine/Binaries + cooked Content folders (Saved\Cooked\Windows\Outpost\Content).
     $areaBytes = @{}
     foreach ($b in $areaBudgets) { $areaBytes[$b.Key] = [int64]0 }
+    $areaBytes['plants'] = [int64]0
     $areaBytes['engine'] = $zipBuckets['engine'].Comp + $zipBuckets['other'].Comp
     $areaBytes['audio'] += $zipBuckets['audio'].Comp
     $areaBytes['world'] += $zipBuckets['data'].Comp
+
+    $platzBuckets = [ordered]@{
+        'Welt'     = [int64]$zipBuckets['data'].Comp
+        'Pflanzen' = [int64]0
+        'Figuren'  = [int64]0
+        'Ton'      = [int64]$zipBuckets['audio'].Comp
+        'Programm' = [int64]($zipBuckets['engine'].Comp + $zipBuckets['other'].Comp)
+    }
+    $cookedAssetsList = [System.Collections.Generic.List[object]]::new()
 
     $cookedContentDir = Join-Path $projectDir 'Saved\Cooked\Windows\Outpost\Content'
     $cookedProjectBytes = [int64]0
     if (Test-Path $cookedContentDir) {
         $prefixLen = $cookedContentDir.Length + 1
         foreach ($cf in (Get-ChildItem -Path $cookedContentDir -Recurse -File)) {
-            $rel = $cf.FullName.Substring($prefixLen)
+            $rel = $cf.FullName.Substring($prefixLen).Replace('\', '/')
             $key = Get-CookedAreaKey -RelativePath $rel
-            $areaBytes[$key] += $cf.Length
+            if ($key -eq 'plants') {
+                $areaBytes['world'] += $cf.Length
+                $areaBytes['plants'] += $cf.Length
+            } else {
+                $areaBytes[$key] += $cf.Length
+            }
+            $pb = Get-PlatzSparenBucket -CookedAreaKey $key
+            $platzBuckets[$pb] += $cf.Length
             $cookedProjectBytes += $cf.Length
+            $cookedAssetsList.Add([PSCustomObject]@{
+                Path   = $rel
+                Area   = $pb
+                Bytes  = [int64]$cf.Length
+            })
         }
     }
     # Attribute remaining pak/iostore bytes (mostly Engine shaders and base shapes) to Engine und Programm.
     $enginePakShare = [Math]::Max([int64]0, $zipBuckets['paks'].Comp - $cookedProjectBytes)
     $areaBytes['engine'] += $enginePakShare
+    $platzBuckets['Programm'] += $enginePakShare
 
     $timer.Stop()
 
@@ -298,6 +398,70 @@ foreach ($cfg in $configs) {
         if ($mb -gt $b.LimitMB) { $overBudgetAreas += $b.Label }
         Write-Host ("  {0,-36} {1,7:N1} MB / {2,5:N0} MB  [{3}]" -f $b.Label, $mb, $b.LimitMB, $status)
     }
+
+    Write-Host ''
+    Write-Host 'Bereiche nach platz-sparen.md (Welt, Pflanzen, Figuren, Ton, Programm):'
+    foreach ($pk in $platzBuckets.Keys) {
+        Write-Host ("  {0,-12} {1,7:N1} MB" -f $pk, ($platzBuckets[$pk] / 1MB))
+    }
+
+    $topZip = $zipEntriesList | Sort-Object -Property Comp -Descending | Select-Object -First 20
+    Write-Host ''
+    Write-Host 'Die 20 groessten Dateien im Paket (ZIP, gepackt / entpackt):'
+    $rank = 1
+    foreach ($z in $topZip) {
+        Write-Host ("  {0,2}. {1,7:N2} MB / {2,7:N2} MB  {3}" -f $rank, ($z.Comp / 1MB), ($z.Raw / 1MB), $z.Path)
+        $rank++
+    }
+
+    $topCooked = $cookedAssetsList | Sort-Object -Property Bytes -Descending | Select-Object -First 20
+    if ($topCooked) {
+        Write-Host ''
+        Write-Host 'Die 20 groessten gekochten Spiel-Assets (Saved/Cooked):'
+        $rank = 1
+        foreach ($c in $topCooked) {
+            Write-Host ("  {0,2}. {1,7:N2} MB  [{2,-8}] {3}" -f $rank, ($c.Bytes / 1MB), $c.Area, $c.Path)
+            $rank++
+        }
+    }
+
+    $reportMdPath = Join-Path $outRoot ("messbericht-{0}.md" -f $cfg)
+    $mdLines = [System.Collections.Generic.List[string]]::new()
+    $mdLines.Add("# Paket-Messbericht ($cfg)")
+    $mdLines.Add("")
+    $mdLines.Add(("- ZIP: **{0:N1} MB** (Entpackt: {1:N1} MB, Dateien: {2})" -f $zipMB, $unpackedMB, $entryCount))
+    $mdLines.Add("")
+    $mdLines.Add("## Groesse je Bereich")
+    $mdLines.Add("")
+    $mdLines.Add("| Bereich | Groesse (MB) |")
+    $mdLines.Add("| --- | ---: |")
+    foreach ($pk in $platzBuckets.Keys) {
+        $mdLines.Add(("| {0} | {1:N2} |" -f $pk, ($platzBuckets[$pk] / 1MB)))
+    }
+    $mdLines.Add("")
+    $mdLines.Add("## Die 20 groessten Dateien im Paket (ZIP)")
+    $mdLines.Add("")
+    $mdLines.Add("| # | Gepackt (MB) | Entpackt (MB) | Datei |")
+    $mdLines.Add("| ---: | ---: | ---: | --- |")
+    $rank = 1
+    foreach ($z in $topZip) {
+        $mdLines.Add(("| {0} | {1:N2} | {2:N2} | ``{3}`` |" -f $rank, ($z.Comp / 1MB), ($z.Raw / 1MB), $z.Path))
+        $rank++
+    }
+    if ($topCooked) {
+        $mdLines.Add("")
+        $mdLines.Add("## Die 20 groessten gekochten Spiel-Assets (Content)")
+        $mdLines.Add("")
+        $mdLines.Add("| # | Groesse (MB) | Bereich | Asset |")
+        $mdLines.Add("| ---: | ---: | --- | --- |")
+        $rank = 1
+        foreach ($c in $topCooked) {
+            $mdLines.Add(("| {0} | {1:N2} | {2} | ``{3}`` |" -f $rank, ($c.Bytes / 1MB), $c.Area, $c.Path))
+            $rank++
+        }
+    }
+    Set-Content -Path $reportMdPath -Value ($mdLines -join "`n") -Encoding UTF8
+    Write-Host ("Messbericht gespeichert: {0}" -f $reportMdPath)
 
     if ($overBudgetAreas.Count -gt 0) {
         Write-Warning ("Bereiche ueber Budget ({0}): {1}" -f $cfg, ($overBudgetAreas -join ', '))

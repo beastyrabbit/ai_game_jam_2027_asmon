@@ -35,13 +35,15 @@ enum class EOutpostUiLayer : uint8
 	WorldMap,
 	Inventory,
 	Questbook,
+	Dialogue,
+	DeathScreen,
 	EndingScreen,
 	MainOrEscapeMenu,
 };
 
 /**
  * Pure, unit-testable modal/floating window stack.
- * Enforces priority tiers: MainOrEscapeMenu > EndingScreen > gameplay windows (Questbook/Inventory/WorldMap).
+ * Enforces priority tiers: MainOrEscapeMenu > EndingScreen > DeathScreen/Dialogue > gameplay windows (Questbook/Inventory/WorldMap).
  * Only the topmost layer owns keyboard/controller focus and mouse cursor; closing restores the next layer below.
  */
 struct FOutpostUiFocusStack
@@ -50,8 +52,10 @@ struct FOutpostUiFocusStack
 	{
 		switch (Layer)
 		{
-		case EOutpostUiLayer::MainOrEscapeMenu: return 3;
-		case EOutpostUiLayer::EndingScreen: return 2;
+		case EOutpostUiLayer::MainOrEscapeMenu: return 4;
+		case EOutpostUiLayer::EndingScreen: return 3;
+		case EOutpostUiLayer::DeathScreen:
+		case EOutpostUiLayer::Dialogue: return 2;
 		case EOutpostUiLayer::WorldMap:
 		case EOutpostUiLayer::Inventory:
 		case EOutpostUiLayer::Questbook: return 1;
@@ -411,6 +415,17 @@ namespace OutpostMenuRules
 	EOutpostMenuScreen ResolveDesiredScreenAfterWorldLoad(
 		EOutpostSessionState SessionState,
 		bool bAutoOpenMainMenuAllowed);
+
+	/**
+	 * Pure rule: true ONLY in Standalone (never Dedicated/Listen Server or Client) while the Main Menu
+	 * is open OR is about to auto-open before the first menu tick. Escape Menu never pauses simulation.
+	 */
+	bool ShouldPauseSimulationInMenu(
+		ENetMode NetMode,
+		EOutpostMenuScreen Screen,
+		EOutpostSessionState SessionState,
+		bool bInitialCheckDone,
+		bool bAutoOpenMainMenuAllowed);
 	bool LoadConfigFromFile(const FString& FilePath, FOutpostMenuConfig& OutConfig, FString* OutError = nullptr);
 	bool LoadCreditsFromFile(const FString& FilePath, TArray<FOutpostCreditsSection>& OutSections, FString* OutError = nullptr);
 	void ParseCreditsText(const FString& RawText, TArray<FOutpostCreditsSection>& OutSections);
@@ -473,12 +488,25 @@ public:
 	// FTickableGameObject
 	virtual void Tick(float DeltaTime) override;
 	virtual bool IsTickable() const override;
+	virtual bool IsTickableWhenPaused() const override { return true; }
 	virtual TStatId GetStatId() const override;
 	virtual UWorld* GetTickableGameObjectWorld() const override;
 
 	EOutpostMenuScreen GetScreen() const { return CurrentScreen; }
 	EOutpostMenuSubPage GetSubPage() const { return CurrentSubPage; }
 	bool IsMenuOpen() const { return CurrentScreen != EOutpostMenuScreen::Closed; }
+
+	/**
+	 * True in Standalone when the Main Menu is currently open OR about to auto-open before the first menu tick.
+	 * Always false on Dedicated Server, Listen Server, or Client so multiplayer simulation never pauses.
+	 */
+	bool IsSoloMainMenuSimulationHeld(const UWorld* World = nullptr) const;
+
+	/** Applies or clears UWorld pause strictly in Standalone according to IsSoloMainMenuSimulationHeld(). */
+	bool SyncSoloMainMenuSimulationPause(UWorld* World);
+
+	/** Test helper: forces ShouldAutoOpenMainMenu() true even in headless automation tests without Slate viewport. */
+	void SetForceAutoOpenMainMenuForTests(bool bForce) { bForceAutoOpenMainMenuForTests = bForce; }
 
 	void OpenMainMenu();
 	void OpenEscapeMenu();
@@ -539,7 +567,7 @@ private:
 	void OnPostWorldInitialization(UWorld* World, const UWorld::InitializationValues IVS);
 	void OnWorldBeginTearDown(UWorld* World);
 	void HandleSessionStateChanged(EOutpostSessionState NewState, const FText& StatusNotice);
-	bool ShouldAutoOpenMainMenu(UWorld* World) const;
+	bool ShouldAutoOpenMainMenu(const UWorld* World) const;
 
 	FOutpostMenuConfig Config;
 	TArray<FOutpostCreditsSection> CreditsSections;
@@ -548,6 +576,7 @@ private:
 	EOutpostMenuSubPage CurrentSubPage = EOutpostMenuSubPage::None;
 	FOutpostUiFocusStack UiFocusStack;
 	bool bInitialMainMenuChecked = false;
+	bool bForceAutoOpenMainMenuForTests = false;
 	bool bLastInputWasGamepad = false;
 	bool bMenuInputLockApplied = false;
 	TWeakObjectPtr<APlayerController> LockedPlayerController;

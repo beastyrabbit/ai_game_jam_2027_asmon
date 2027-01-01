@@ -4,7 +4,9 @@
 #include "Dom/JsonValue.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "GameFramework/GameStateBase.h"
+#include "GameFramework/PlayerController.h"
 #include "GameplayTagsManager.h"
 #include "HAL/FileManager.h"
 #include "HAL/IConsoleManager.h"
@@ -15,8 +17,10 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "OutpostAudio.h"
+#include "OutpostCharacter.h"
 #include "OutpostMenu.h"
 #include "OutpostQuest.h"
+#include "OutpostScene.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 
@@ -170,6 +174,93 @@ bool OutpostDialogRules::ParseDialogFile(const FString& FilePath, FOutpostDialog
 			Def.Sound = FString::Printf(TEXT("Dialog/%s"), *IdStr);
 		}
 
+		FString SceneModeStr;
+		if ((*Obj)->TryGetStringField(TEXT("sceneMode"), SceneModeStr)
+			&& (SceneModeStr.Equals(TEXT("conversation"), ESearchCase::IgnoreCase)
+				|| SceneModeStr.Equals(TEXT("safe_conversation"), ESearchCase::IgnoreCase)))
+		{
+			Def.SceneMode = EOutpostDialogSceneMode::SafeConversation;
+		}
+		(*Obj)->TryGetStringField(TEXT("skipSummaryEn"), Def.SkipSummaryEn);
+		(*Obj)->TryGetStringField(TEXT("skipSummaryDe"), Def.SkipSummaryDe);
+		if ((*Obj)->TryGetNumberField(TEXT("postFinishHoldSeconds"), NumberVal))
+		{
+			Def.PostFinishHoldSeconds = FMath::Max(0.f, static_cast<float>(NumberVal));
+		}
+
+		const TArray<TSharedPtr<FJsonValue>>* ChoicesArr = nullptr;
+		if ((*Obj)->TryGetArrayField(TEXT("choices"), ChoicesArr) && ChoicesArr)
+		{
+			for (const TSharedPtr<FJsonValue>& CVal : *ChoicesArr)
+			{
+				const TSharedPtr<FJsonObject>* CObj = nullptr;
+				if (!CVal.IsValid() || !CVal->TryGetObject(CObj) || !CObj || !CObj->IsValid())
+				{
+					continue;
+				}
+				FOutpostDialogChoiceDef Choice;
+				FString CIdStr, IconStr, AnimStr;
+				if ((*CObj)->TryGetStringField(TEXT("id"), CIdStr) && !CIdStr.IsEmpty())
+				{
+					Choice.Id = FName(*CIdStr);
+				}
+				if ((*CObj)->TryGetStringField(TEXT("icon"), IconStr))
+				{
+					if (IconStr.Equals(TEXT("confirm"), ESearchCase::IgnoreCase)) Choice.Icon = EOutpostDialogChoiceIcon::Confirm;
+					else if (IconStr.Equals(TEXT("ask"), ESearchCase::IgnoreCase)) Choice.Icon = EOutpostDialogChoiceIcon::Ask;
+					else if (IconStr.Equals(TEXT("exit"), ESearchCase::IgnoreCase)) Choice.Icon = EOutpostDialogChoiceIcon::Exit;
+					else Choice.Icon = EOutpostDialogChoiceIcon::Gesture;
+				}
+				(*CObj)->TryGetStringField(TEXT("labelEn"), Choice.LabelEn);
+				(*CObj)->TryGetStringField(TEXT("labelDe"), Choice.LabelDe);
+				if ((*CObj)->TryGetStringField(TEXT("gestureAnim"), AnimStr) && !AnimStr.IsEmpty())
+				{
+					Choice.GestureAnim = FName(*AnimStr);
+				}
+				if (!Choice.Id.IsNone() && !Choice.LabelEn.IsEmpty())
+				{
+					Def.Choices.Add(MoveTemp(Choice));
+				}
+			}
+		}
+
+		const TArray<TSharedPtr<FJsonValue>>* SwitchesArr = nullptr;
+		if ((*Obj)->TryGetArrayField(TEXT("onFinishSwitches"), SwitchesArr) && SwitchesArr)
+		{
+			for (const TSharedPtr<FJsonValue>& SVal : *SwitchesArr)
+			{
+				const TSharedPtr<FJsonObject>* SObj = nullptr;
+				if (!SVal.IsValid() || !SVal->TryGetObject(SObj) || !SObj || !SObj->IsValid())
+				{
+					continue;
+				}
+				FOutpostDialogSwitchCueDef Cue;
+				FString SwName;
+				if (!(*SObj)->TryGetStringField(TEXT("name"), SwName) || SwName.IsEmpty())
+				{
+					continue;
+				}
+				Cue.SwitchName = FName(*SwName);
+				if ((*SObj)->TryGetNumberField(TEXT("delaySeconds"), NumberVal))
+				{
+					Cue.DelaySeconds = FMath::Max(0.f, static_cast<float>(NumberVal));
+				}
+				const TArray<TSharedPtr<FJsonValue>>* OffArr = nullptr;
+				if ((*SObj)->TryGetArrayField(TEXT("ringOffsets"), OffArr) && OffArr)
+				{
+					for (const TSharedPtr<FJsonValue>& OVal : *OffArr)
+					{
+						double OffNum = 0.0;
+						if (OVal.IsValid() && OVal->TryGetNumber(OffNum))
+						{
+							Cue.RingOffsetsSeconds.Add(FMath::Max(0.f, static_cast<float>(OffNum)));
+						}
+					}
+				}
+				Def.OnFinishSwitches.Add(MoveTemp(Cue));
+			}
+		}
+
 		OutFile.Lines.Add(MoveTemp(Def));
 	}
 
@@ -315,7 +406,6 @@ void UOutpostDialogData::Initialize(FSubsystemCollectionBase& Collection)
 
 void UOutpostDialogData::RegisterTagsAndLocalization()
 {
-	UGameplayTagsManager& TagManager = UGameplayTagsManager::Get();
 	TArray<FPolyglotTextData> PolyglotEntries;
 	PolyglotEntries.Reserve(DialogFile.Lines.Num());
 
@@ -323,7 +413,13 @@ void UOutpostDialogData::RegisterTagsAndLocalization()
 	{
 		if (!Line.Trigger.IsEmpty())
 		{
-			Line.TriggerTag = TagManager.AddNativeGameplayTag(FName(*Line.Trigger), TEXT("Outpost dialog trigger"));
+			// Review a736475 Finding 5: resolve pre-registered GameplayTags from DefaultGameplayTags.ini
+			// instead of calling AddNativeGameplayTag() late at subsystem initialization.
+			Line.TriggerTag = FGameplayTag::RequestGameplayTag(FName(*Line.Trigger), false);
+			if (!Line.TriggerTag.IsValid())
+			{
+				UE_LOG(LogTemp, Warning, TEXT("outpost.Dialog: GameplayTag '%s' not registered in Config/DefaultGameplayTags.ini"), *Line.Trigger);
+			}
 		}
 
 		FPolyglotTextData Entry(
@@ -564,6 +660,15 @@ int32 UOutpostDialogSubsystem::TriggerDialogForPlayer(const FString& PlayerKey, 
 	}
 
 	FPlayerDialogChannel& Channel = PlayerChannels.FindOrAdd(PlayerKey);
+	// Walkthrough fix: if a NEW distinct story/quest dialog trigger arrives while an older SafeConversation
+	// is still paused waiting on a choice or manual advance (e.g. player walked past H2-14), cleanly flush the old one
+	// so later story scenes like H9.RoofEnding can NEVER get stuck behind an earlier choice!
+	if ((Channel.bWaitingForChoice || Channel.bWaitingForManualAdvance)
+		&& Channel.bHasActiveLineDef
+		&& !Channel.ActiveLineDef.Trigger.Equals(First.Trigger, ESearchCase::IgnoreCase))
+	{
+		EndConversationCleanlyForPlayer(PlayerKey, FName(TEXT("superseded_by_new_dialog")));
+	}
 	const double Now = NowSeconds();
 	const double GlobalCalloutCooldown = static_cast<double>(Data->File().CalloutGlobalCooldownSeconds);
 	const double* LastFirstPtr = Channel.LastPlayedTimeByLine.Find(First.Id);
@@ -589,7 +694,13 @@ int32 UOutpostDialogSubsystem::TriggerDialogForPlayer(const FString& PlayerKey, 
 		{
 			continue;
 		}
-		if (!Channel.ActiveSubtitle.IsActive() && Channel.PendingQueue.IsEmpty())
+		const bool bChannelIdle = !Channel.ActiveSubtitle.IsActive()
+			&& !Channel.bWaitingForChoice
+			&& !Channel.bWaitingForManualAdvance
+			&& !Channel.bWaitingAutoDelay
+			&& Channel.PostFinishHoldRemainingSeconds <= 0.f
+			&& Channel.PendingQueue.IsEmpty();
+		if (bChannelIdle)
 		{
 			StartLineForPlayer(PlayerKey, Channel, *Line, bRadioOverride);
 		}
@@ -602,6 +713,139 @@ int32 UOutpostDialogSubsystem::TriggerDialogForPlayer(const FString& PlayerKey, 
 	return Accepted;
 }
 
+void UOutpostDialogSubsystem::AppendLogEntry(FPlayerDialogChannel& Channel, const FOutpostDialogLineDef& Line, bool bWasSkipped)
+{
+	FOutpostDialogLogEntry Entry;
+	Entry.LineId = Line.Id;
+	Entry.Speaker = Line.Speaker;
+	Entry.TextEn = Line.TextEn;
+	Entry.TextDe = Line.TextDe;
+	Entry.bWasSkipped = bWasSkipped;
+	Entry.bIsPlayerGesture = false;
+	Channel.LogEntries.Add(MoveTemp(Entry));
+	constexpr int32 MaxLogEntries = 128;
+	if (Channel.LogEntries.Num() > MaxLogEntries)
+	{
+		Channel.LogEntries.RemoveAt(0, Channel.LogEntries.Num() - MaxLogEntries);
+	}
+}
+
+void UOutpostDialogSubsystem::ExecuteSwitchCueNow(const FOutpostDialogSwitchCueDef& Cue, int32 StepIndex)
+{
+	if (Cue.SwitchName.IsNone())
+	{
+		return;
+	}
+	UWorld* World = GetWorld();
+	if (World && World->GetNetMode() != NM_Client)
+	{
+		AOutpostScene::SetSceneSwitchOnServer(World, Cue.SwitchName, true);
+	}
+	if (UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this))
+	{
+		QuestSys->NotifyHorizonBeaconTriggered(Cue.SwitchName, StepIndex, Cue.RingOffsetsSeconds);
+	}
+	HorizonBeaconSwitchEvent.Broadcast(Cue.SwitchName, StepIndex, Cue.RingOffsetsSeconds);
+	UE_LOG(LogTemp, Display, TEXT("OUTPOST_HORIZON_SWITCH name=%s step=%d rings=%d"),
+		*Cue.SwitchName.ToString(), StepIndex, Cue.RingOffsetsSeconds.Num());
+}
+
+void UOutpostDialogSubsystem::DispatchLineFinishSwitches(const FString& /*PlayerKey*/, FPlayerDialogChannel& Channel, const FOutpostDialogLineDef& Line, bool bImmediate)
+{
+	if (Line.OnFinishSwitches.IsEmpty())
+	{
+		return;
+	}
+	for (int32 i = 0; i < Line.OnFinishSwitches.Num(); ++i)
+	{
+		const FOutpostDialogSwitchCueDef& Cue = Line.OnFinishSwitches[i];
+		if (bImmediate || Cue.DelaySeconds <= 0.f)
+		{
+			ExecuteSwitchCueNow(Cue, i);
+		}
+		else
+		{
+			FPendingSwitchCue Pending;
+			Pending.Cue = Cue;
+			Pending.StepIndex = i;
+			Pending.RemainingDelaySeconds = Cue.DelaySeconds;
+			Channel.PendingSwitches.Add(MoveTemp(Pending));
+		}
+	}
+}
+
+void UOutpostDialogSubsystem::AdvanceQueueForPlayer(const FString& PlayerKey, FPlayerDialogChannel& Channel)
+{
+	if (!Channel.PendingQueue.IsEmpty())
+	{
+		const FQueuedLine Next = Channel.PendingQueue[0];
+		Channel.PendingQueue.RemoveAt(0);
+		StartLineForPlayer(PlayerKey, Channel, Next.Line, Next.bRadioOverride);
+	}
+	else
+	{
+		Channel.ActiveSubtitle = FOutpostDialogActiveSubtitle();
+		Channel.ActiveLineDef = FOutpostDialogLineDef();
+		Channel.bHasActiveLineDef = false;
+		Channel.bWaitingForManualAdvance = false;
+		Channel.bWaitingForChoice = false;
+		Channel.bWaitingAutoDelay = false;
+		Channel.AutoDelayRemainingSeconds = 0.f;
+		Channel.bHasConversationOrigin = false;
+		if (UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this))
+		{
+			QuestSys->BroadcastDialogLineForPlayer(PlayerKey, Channel.ActiveSubtitle);
+		}
+	}
+}
+
+void UOutpostDialogSubsystem::CompleteActiveLineForPlayer(const FString& PlayerKey, FPlayerDialogChannel& Channel, bool bWasSkipped, bool bImmediateSwitches)
+{
+	const FName FinishedId = Channel.ActiveSubtitle.LineId;
+	const FOutpostDialogLineDef LineCopy = Channel.ActiveLineDef;
+	const bool bHadLineDef = Channel.bHasActiveLineDef;
+
+	Channel.ActiveSubtitle.RemainingSeconds = 0.f;
+	Channel.ActiveSubtitle.LineId = NAME_None;
+	Channel.bWaitingForManualAdvance = false;
+	Channel.bWaitingForChoice = false;
+	Channel.bWaitingAutoDelay = false;
+	Channel.AutoDelayRemainingSeconds = 0.f;
+
+	if (bHadLineDef && !LineCopy.OnFinishSwitches.IsEmpty())
+	{
+		DispatchLineFinishSwitches(PlayerKey, Channel, LineCopy, bImmediateSwitches);
+	}
+
+	if (!FinishedId.IsNone())
+	{
+		Channel.FinishedHistory.Add(FinishedId);
+		FinishedHistory.Add(FinishedId);
+		PlayerLineFinishedEvent.Broadcast(PlayerKey, FinishedId, bWasSkipped);
+		LineFinishedEvent.Broadcast(FinishedId, bWasSkipped);
+	}
+
+	// Re-lookup channel in case a listener mutated PlayerChannels.
+	FPlayerDialogChannel* LiveChannel = PlayerChannels.Find(PlayerKey);
+	if (!LiveChannel)
+	{
+		return;
+	}
+
+	if (!bWasSkipped && bHadLineDef && LineCopy.PostFinishHoldSeconds > 0.f && !LiveChannel->PendingQueue.IsEmpty())
+	{
+		// Hold next line (e.g. H9-12) for the scenic horizon-beacon reveal beat after H9-11.
+		LiveChannel->PostFinishHoldRemainingSeconds = LineCopy.PostFinishHoldSeconds;
+		if (UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this))
+		{
+			QuestSys->BroadcastDialogLineForPlayer(PlayerKey, LiveChannel->ActiveSubtitle);
+		}
+		return;
+	}
+
+	AdvanceQueueForPlayer(PlayerKey, *LiveChannel);
+}
+
 void UOutpostDialogSubsystem::StartLineForPlayer(const FString& PlayerKey, FPlayerDialogChannel& Channel, const FOutpostDialogLineDef& Line, bool bRadioOverride)
 {
 	float DurationSeconds = 2.f;
@@ -610,6 +854,28 @@ void UOutpostDialogSubsystem::StartLineForPlayer(const FString& PlayerKey, FPlay
 
 	const double Now = NowSeconds();
 	Channel.LastPlayedTimeByLine.Add(Line.Id, Now);
+	Channel.ActiveLineDef = Line;
+	Channel.bHasActiveLineDef = true;
+	Channel.bWaitingForManualAdvance = false;
+	Channel.bWaitingForChoice = false;
+	Channel.bWaitingAutoDelay = false;
+	Channel.AutoDelayRemainingSeconds = 0.f;
+	Channel.PostFinishHoldRemainingSeconds = 0.f;
+	if (Line.SceneMode == EOutpostDialogSceneMode::SafeConversation && !Channel.bHasConversationOrigin)
+	{
+		if (UWorld* World = GetWorld())
+		{
+			for (TActorIterator<AOutpostCharacter> It(World); It; ++It)
+			{
+				if (const AOutpostCharacter* Char = *It; Char && UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(Char).Equals(PlayerKey, ESearchCase::IgnoreCase))
+				{
+					Channel.ConversationOriginCm = Char->GetActorLocation();
+					Channel.bHasConversationOrigin = true;
+					break;
+				}
+			}
+		}
+	}
 
 	Channel.ActiveSubtitle.LineId = Line.Id;
 	Channel.ActiveSubtitle.Speaker = Line.Speaker;
@@ -619,12 +885,14 @@ void UOutpostDialogSubsystem::StartLineForPlayer(const FString& PlayerKey, FPlay
 	Channel.ActiveSubtitle.bRadio = Line.bRadio || bRadioOverride;
 	Channel.ActiveSubtitle.bCallout = Line.bCallout;
 	Channel.ActiveSubtitle.bHasAudio = bHasAudio;
+	Channel.ActiveSubtitle.SceneMode = Line.SceneMode;
 	Channel.ActiveSubtitle.DurationSeconds = DurationSeconds;
 	Channel.ActiveSubtitle.RemainingSeconds = DurationSeconds;
 	Channel.ActiveSubtitle.Serial = NextSerial++;
 
 	Channel.PlayedHistory.Add(Line.Id);
 	PlayedHistory.Add(Line.Id);
+	AppendLogEntry(Channel, Line, false);
 
 	UE_LOG(LogTemp, Display, TEXT("outpost.Dialog [%s][%s] %s%s: %s (%.1fs%s)"),
 		*PlayerKey,
@@ -649,30 +917,337 @@ void UOutpostDialogSubsystem::SkipCurrentLineForPlayer(const FString& PlayerKey)
 		return;
 	}
 	FPlayerDialogChannel* Channel = PlayerChannels.Find(PlayerKey);
-	if (!Channel || !Channel->ActiveSubtitle.IsActive())
+	if (!Channel)
 	{
 		return;
 	}
-	const FName FinishedId = Channel->ActiveSubtitle.LineId;
-	Channel->ActiveSubtitle.RemainingSeconds = 0.f;
-	Channel->ActiveSubtitle.LineId = NAME_None;
-	if (!FinishedId.IsNone())
+	// Drain any pending timed switches immediately in order (e.g. H9-11 beacons).
+	if (!Channel->PendingSwitches.IsEmpty())
 	{
-		Channel->FinishedHistory.Add(FinishedId);
-		FinishedHistory.Add(FinishedId);
-		PlayerLineFinishedEvent.Broadcast(PlayerKey, FinishedId, true);
-		LineFinishedEvent.Broadcast(FinishedId, true);
+		TArray<FPendingSwitchCue> Due = MoveTemp(Channel->PendingSwitches);
+		Channel->PendingSwitches.Reset();
+		for (const FPendingSwitchCue& P : Due)
+		{
+			ExecuteSwitchCueNow(P.Cue, P.StepIndex);
+		}
 	}
-	if (!Channel->PendingQueue.IsEmpty())
+	if (Channel->PostFinishHoldRemainingSeconds > 0.f)
 	{
-		const FQueuedLine Next = Channel->PendingQueue[0];
-		Channel->PendingQueue.RemoveAt(0);
-		StartLineForPlayer(PlayerKey, *Channel, Next.Line, Next.bRadioOverride);
+		Channel->PostFinishHoldRemainingSeconds = 0.f;
+		AdvanceQueueForPlayer(PlayerKey, *Channel);
+		return;
 	}
-	else if (UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this))
+	if (Channel->ActiveSubtitle.LineId.IsNone())
 	{
-		QuestSys->BroadcastDialogLineForPlayer(PlayerKey, Channel->ActiveSubtitle);
+		return;
 	}
+	CompleteActiveLineForPlayer(PlayerKey, *Channel, true, true);
+}
+
+bool UOutpostDialogSubsystem::AdvanceLineForPlayer(const FString& PlayerKey)
+{
+	FPlayerDialogChannel* Channel = PlayerChannels.Find(PlayerKey);
+	if (!Channel)
+	{
+		return false;
+	}
+	if (Channel->bWaitingForChoice)
+	{
+		return false; // Player must pick a gesture/response option explicitly.
+	}
+	if (Channel->PostFinishHoldRemainingSeconds > 0.f)
+	{
+		// Flush remaining horizon/scene switch cues in exact order and move to the next line.
+		TArray<FPendingSwitchCue> Remaining = MoveTemp(Channel->PendingSwitches);
+		Channel->PendingSwitches.Reset();
+		for (const FPendingSwitchCue& P : Remaining)
+		{
+			ExecuteSwitchCueNow(P.Cue, P.StepIndex);
+		}
+		Channel->PostFinishHoldRemainingSeconds = 0.f;
+		AdvanceQueueForPlayer(PlayerKey, *Channel);
+		return true;
+	}
+	if (Channel->ActiveSubtitle.LineId.IsNone())
+	{
+		return false;
+	}
+	// If line has choices and is still speaking, finish speaking and immediately present the choices.
+	if (Channel->bHasActiveLineDef && !Channel->ActiveLineDef.Choices.IsEmpty() && Channel->ActiveSubtitle.RemainingSeconds > 0.f)
+	{
+		Channel->ActiveSubtitle.RemainingSeconds = 0.f;
+		Channel->bWaitingForChoice = true;
+		return true;
+	}
+	CompleteActiveLineForPlayer(PlayerKey, *Channel, false, false);
+	return true;
+}
+
+bool UOutpostDialogSubsystem::SkipToNextChoiceOrEndForPlayer(const FString& PlayerKey, FString* OutSummaryEn, FString* OutSummaryDe)
+{
+	FPlayerDialogChannel* Channel = PlayerChannels.Find(PlayerKey);
+	if (!Channel)
+	{
+		return false;
+	}
+	if (Channel->bWaitingForChoice)
+	{
+		// Already stopped at a choice (e.g. H2-14).
+		if (OutSummaryEn) *OutSummaryEn = Channel->LastSkipSummaryEn;
+		if (OutSummaryDe) *OutSummaryDe = Channel->LastSkipSummaryDe;
+		return false;
+	}
+
+	bool bDidSkipAny = false;
+	FString SummaryEn;
+	FString SummaryDe;
+
+	// Flush any pending timed switches immediately in exact order.
+	if (!Channel->PendingSwitches.IsEmpty())
+	{
+		TArray<FPendingSwitchCue> Due = MoveTemp(Channel->PendingSwitches);
+		Channel->PendingSwitches.Reset();
+		for (const FPendingSwitchCue& P : Due)
+		{
+			ExecuteSwitchCueNow(P.Cue, P.StepIndex);
+		}
+	}
+	if (Channel->PostFinishHoldRemainingSeconds > 0.f)
+	{
+		Channel->PostFinishHoldRemainingSeconds = 0.f;
+		bDidSkipAny = true;
+		AdvanceQueueForPlayer(PlayerKey, *Channel);
+	}
+
+	int32 Safety = 0;
+	while ((Channel = PlayerChannels.Find(PlayerKey)) != nullptr && Safety++ < 128)
+	{
+		if (Channel->ActiveSubtitle.LineId.IsNone())
+		{
+			break;
+		}
+		if (Channel->bHasActiveLineDef)
+		{
+			if (!Channel->ActiveLineDef.SkipSummaryEn.IsEmpty()) SummaryEn = Channel->ActiveLineDef.SkipSummaryEn;
+			if (!Channel->ActiveLineDef.SkipSummaryDe.IsEmpty()) SummaryDe = Channel->ActiveLineDef.SkipSummaryDe;
+
+			// Stop at the first line carrying player choices/gestures (e.g. H2-14) so the player can choose.
+			if (!Channel->ActiveLineDef.Choices.IsEmpty())
+			{
+				Channel->ActiveSubtitle.RemainingSeconds = 0.f;
+				Channel->bWaitingForChoice = true;
+				Channel->bWaitingAutoDelay = false;
+				Channel->bWaitingForManualAdvance = false;
+				break;
+			}
+		}
+
+		// Mark the already-logged active line as skipped and fire ALL line consequences & switches identically to listening.
+		if (!Channel->LogEntries.IsEmpty() && Channel->LogEntries.Last().LineId == Channel->ActiveSubtitle.LineId)
+		{
+			Channel->LogEntries.Last().bWasSkipped = true;
+		}
+		bDidSkipAny = true;
+		CompleteActiveLineForPlayer(PlayerKey, *Channel, true, true);
+	}
+
+	if (FPlayerDialogChannel* FinalChannel = PlayerChannels.Find(PlayerKey))
+	{
+		if (!SummaryEn.IsEmpty()) FinalChannel->LastSkipSummaryEn = SummaryEn;
+		if (!SummaryDe.IsEmpty()) FinalChannel->LastSkipSummaryDe = SummaryDe;
+		if (OutSummaryEn) *OutSummaryEn = FinalChannel->LastSkipSummaryEn;
+		if (OutSummaryDe) *OutSummaryDe = FinalChannel->LastSkipSummaryDe;
+	}
+	return bDidSkipAny;
+}
+
+bool UOutpostDialogSubsystem::SelectDialogChoiceForPlayer(const FString& PlayerKey, int32 ChoiceIndex)
+{
+	FPlayerDialogChannel* Channel = PlayerChannels.Find(PlayerKey);
+	if (!Channel || !Channel->bHasActiveLineDef || !Channel->ActiveLineDef.Choices.IsValidIndex(ChoiceIndex))
+	{
+		return false;
+	}
+	const FName LineId = Channel->ActiveLineDef.Id;
+	const FOutpostDialogChoiceDef Choice = Channel->ActiveLineDef.Choices[ChoiceIndex];
+
+	// Record Spare's silent gesture into the conversation log (Spare never speaks).
+	FOutpostDialogLogEntry GestureLog;
+	GestureLog.LineId = Choice.Id;
+	GestureLog.Speaker = TEXT("Spare");
+	GestureLog.TextEn = Choice.LabelEn;
+	GestureLog.TextDe = Choice.LabelDe;
+	GestureLog.bWasSkipped = false;
+	GestureLog.bIsPlayerGesture = true;
+	GestureLog.GestureAnim = Choice.GestureAnim;
+	Channel->LogEntries.Add(MoveTemp(GestureLog));
+
+	PlayerDialogGestureEvent.Broadcast(PlayerKey, LineId, Choice.Id, Choice.GestureAnim);
+	UE_LOG(LogTemp, Display, TEXT("OUTPOST_DIALOG_GESTURE [%s] line=%s choice=%s anim=%s"),
+		*PlayerKey, *LineId.ToString(), *Choice.Id.ToString(), *Choice.GestureAnim.ToString());
+
+	// Gestures at H2-14 never alter the story outcome: continue smoothly to H2-15.
+	CompleteActiveLineForPlayer(PlayerKey, *Channel, false, false);
+	return true;
+}
+
+void UOutpostDialogSubsystem::SetAutoAdvanceForPlayer(const FString& PlayerKey, bool bEnabled)
+{
+	if (PlayerKey.IsEmpty()) return;
+	FPlayerDialogChannel& Channel = PlayerChannels.FindOrAdd(PlayerKey);
+	Channel.bAutoAdvance = bEnabled;
+	if (bEnabled && Channel.bWaitingForManualAdvance && !Channel.bWaitingForChoice)
+	{
+		Channel.bWaitingForManualAdvance = false;
+		Channel.bWaitingAutoDelay = true;
+		Channel.AutoDelayRemainingSeconds = OutpostDialogRules::AutoPostLineDelaySeconds;
+	}
+	else if (!bEnabled && Channel.bWaitingAutoDelay)
+	{
+		Channel.bWaitingAutoDelay = false;
+		Channel.AutoDelayRemainingSeconds = 0.f;
+		Channel.bWaitingForManualAdvance = true;
+	}
+}
+
+bool UOutpostDialogSubsystem::ToggleAutoAdvanceForPlayer(const FString& PlayerKey)
+{
+	const bool bNewState = !IsAutoAdvanceEnabledForPlayer(PlayerKey);
+	SetAutoAdvanceForPlayer(PlayerKey, bNewState);
+	return bNewState;
+}
+
+bool UOutpostDialogSubsystem::IsAutoAdvanceEnabledForPlayer(const FString& PlayerKey) const
+{
+	if (const FPlayerDialogChannel* Channel = PlayerChannels.Find(PlayerKey))
+	{
+		return Channel->bAutoAdvance;
+	}
+	return true; // Default ON per I6a spec
+}
+
+void UOutpostDialogSubsystem::SetConversationLogOpenForPlayer(const FString& PlayerKey, bool bOpen)
+{
+	if (PlayerKey.IsEmpty()) return;
+	PlayerChannels.FindOrAdd(PlayerKey).bLogOpenPaused = bOpen;
+}
+
+void UOutpostDialogSubsystem::EndConversationCleanlyForPlayer(const FString& PlayerKey, FName Reason)
+{
+	FPlayerDialogChannel* Channel = PlayerChannels.Find(PlayerKey);
+	if (!Channel)
+	{
+		return;
+	}
+	Channel->bLogOpenPaused = false;
+	Channel->bPausedByConversation = false;
+
+	// Flush ALL remaining switches and lines (even past choices) so disconnect/death/walk-away/reload NEVER hangs or loses quest consequences!
+	if (!Channel->PendingSwitches.IsEmpty())
+	{
+		TArray<FPendingSwitchCue> Due = MoveTemp(Channel->PendingSwitches);
+		Channel->PendingSwitches.Reset();
+		for (const FPendingSwitchCue& P : Due)
+		{
+			ExecuteSwitchCueNow(P.Cue, P.StepIndex);
+		}
+	}
+	if (Channel->PostFinishHoldRemainingSeconds > 0.f)
+	{
+		Channel->PostFinishHoldRemainingSeconds = 0.f;
+		AdvanceQueueForPlayer(PlayerKey, *Channel);
+	}
+
+	int32 Safety = 0;
+	while ((Channel = PlayerChannels.Find(PlayerKey)) != nullptr && !Channel->ActiveSubtitle.LineId.IsNone() && Safety++ < 128)
+	{
+		if (!Channel->LogEntries.IsEmpty() && Channel->LogEntries.Last().LineId == Channel->ActiveSubtitle.LineId)
+		{
+			Channel->LogEntries.Last().bWasSkipped = true;
+		}
+		CompleteActiveLineForPlayer(PlayerKey, *Channel, true, true);
+	}
+	if (FPlayerDialogChannel* FinalChan = PlayerChannels.Find(PlayerKey))
+	{
+		FinalChan->PendingQueue.Reset();
+		FinalChan->PendingSwitches.Reset();
+		FinalChan->PostFinishHoldRemainingSeconds = 0.f;
+		FinalChan->bWaitingForChoice = false;
+		FinalChan->bWaitingForManualAdvance = false;
+		FinalChan->bWaitingAutoDelay = false;
+		FinalChan->ActiveSubtitle = FOutpostDialogActiveSubtitle();
+		FinalChan->bHasActiveLineDef = false;
+		FinalChan->bHasConversationOrigin = false;
+		if (UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this))
+		{
+			QuestSys->BroadcastDialogLineForPlayer(PlayerKey, FinalChan->ActiveSubtitle);
+		}
+	}
+	UE_LOG(LogTemp, Display, TEXT("outpost.Dialog [%s]: conversation ended cleanly (reason=%s)"),
+		*PlayerKey, *Reason.ToString());
+}
+
+bool UOutpostDialogSubsystem::IsPlayerInSafeConversation(const FString& PlayerKey) const
+{
+	const FPlayerDialogChannel* Channel = PlayerChannels.Find(PlayerKey);
+	if (!Channel)
+	{
+		return false;
+	}
+	const bool bHasActiveSafe = Channel->bHasActiveLineDef
+		&& Channel->ActiveLineDef.SceneMode == EOutpostDialogSceneMode::SafeConversation
+		&& (!Channel->ActiveSubtitle.LineId.IsNone() || Channel->bWaitingForChoice || Channel->bWaitingForManualAdvance || Channel->bWaitingAutoDelay);
+	const bool bInSafeBeat = Channel->PostFinishHoldRemainingSeconds > 0.f
+		&& !Channel->PendingQueue.IsEmpty()
+		&& Channel->PendingQueue[0].Line.SceneMode == EOutpostDialogSceneMode::SafeConversation;
+	return bHasActiveSafe || bInSafeBeat;
+}
+
+bool UOutpostDialogSubsystem::GetSafeConversationOrigin(const FString& PlayerKey, FVector& OutOriginCm) const
+{
+	if (const FPlayerDialogChannel* Channel = PlayerChannels.Find(PlayerKey);
+		Channel && Channel->bHasConversationOrigin && IsPlayerInSafeConversation(PlayerKey))
+	{
+		OutOriginCm = Channel->ConversationOriginCm;
+		return true;
+	}
+	return false;
+}
+
+void UOutpostDialogSubsystem::GetConversationSnapshotForPlayer(const FString& PlayerKey, FOutpostDialogConversationSnapshot& OutSnapshot) const
+{
+	OutSnapshot = FOutpostDialogConversationSnapshot();
+	const FPlayerDialogChannel* Channel = PlayerChannels.Find(PlayerKey);
+	if (!Channel)
+	{
+		OutSnapshot.bAutoAdvance = true;
+		return;
+	}
+	OutSnapshot.bAutoAdvance = Channel->bAutoAdvance;
+	OutSnapshot.bLogOpenPaused = Channel->bLogOpenPaused;
+	OutSnapshot.bWaitingForManualAdvance = Channel->bWaitingForManualAdvance;
+	OutSnapshot.bWaitingForChoice = Channel->bWaitingForChoice;
+	OutSnapshot.bInPostFinishBeat = Channel->PostFinishHoldRemainingSeconds > 0.f;
+	OutSnapshot.bInConversation = !Channel->ActiveSubtitle.LineId.IsNone()
+		|| Channel->bWaitingForChoice
+		|| Channel->bWaitingForManualAdvance
+		|| Channel->bWaitingAutoDelay
+		|| OutSnapshot.bInPostFinishBeat;
+	OutSnapshot.bIsSafeScene = IsPlayerInSafeConversation(PlayerKey);
+	OutSnapshot.ActiveLine = Channel->ActiveSubtitle;
+	if (Channel->bWaitingAutoDelay && OutpostDialogRules::AutoPostLineDelaySeconds > 0.f)
+	{
+		OutSnapshot.AutoRingProgress = FMath::Clamp(
+			1.f - (Channel->AutoDelayRemainingSeconds / OutpostDialogRules::AutoPostLineDelaySeconds),
+			0.f, 1.f);
+	}
+	if (Channel->bHasActiveLineDef && !Channel->ActiveLineDef.Choices.IsEmpty())
+	{
+		OutSnapshot.Choices = Channel->ActiveLineDef.Choices;
+	}
+	OutSnapshot.LastSkipSummaryEn = Channel->LastSkipSummaryEn;
+	OutSnapshot.LastSkipSummaryDe = Channel->LastSkipSummaryDe;
+	OutSnapshot.LogEntries = Channel->LogEntries;
 }
 
 bool UOutpostDialogSubsystem::HasLineFinishedForPlayer(const FString& PlayerKey, FName LineId) const
@@ -697,6 +1272,27 @@ bool UOutpostDialogSubsystem::GetCurrentSubtitleForPlayer(const FString& PlayerK
 	}
 	// Fall back to shared combat callout / default channel when no personal quest line is playing.
 	return GetCurrentSubtitle(OutSubtitle);
+}
+
+void UOutpostDialogSubsystem::GetPendingQueueForPlayer(const FString& PlayerKey, TArray<FOutpostDialogLineDef>& OutQueue) const
+{
+	OutQueue.Reset();
+	if (const FPlayerDialogChannel* Channel = PlayerChannels.Find(PlayerKey))
+	{
+		OutQueue.Reserve(Channel->PendingQueue.Num());
+		for (const FQueuedLine& Q : Channel->PendingQueue)
+		{
+			OutQueue.Add(Q.Line);
+		}
+	}
+}
+
+void UOutpostDialogSubsystem::SetPlayerConversationPaused(const FString& PlayerKey, bool bPaused)
+{
+	if (FPlayerDialogChannel* Channel = PlayerChannels.Find(PlayerKey))
+	{
+		Channel->bPausedByConversation = bPaused;
+	}
 }
 
 void UOutpostDialogSubsystem::PlayLineAudioAndComputeDuration(const FOutpostDialogLineDef& Line, float& OutDurationSeconds, bool& bOutHasAudio) const
@@ -800,8 +1396,8 @@ void UOutpostDialogSubsystem::ApplyReplicatedDialog(
 		EffectiveDuration = FMath::Min(EffectiveDuration, Remaining);
 	}
 
-	// Server already started this line locally; clients play optional audio and show the replicated subtitle.
-	if (GetWorld() && GetWorld()->GetNetMode() != NM_Client)
+	// Deduplicate if the server already started this exact line locally; otherwise show for clients and late-joiner tests.
+	if (ActiveSubtitle.IsActive() && ActiveSubtitle.LineId == LineId && ActiveSubtitle.Serial == Serial)
 	{
 		return;
 	}
@@ -830,6 +1426,14 @@ void UOutpostDialogSubsystem::ApplyReplicatedDialog(
 	ActiveSubtitle.RemainingSeconds = ActiveSubtitle.DurationSeconds;
 	ActiveSubtitle.Serial = Serial;
 	PlayedHistory.Add(LineId);
+}
+
+void UOutpostDialogSubsystem::ClearReplicatedPersonalDialog()
+{
+	if (ActiveSubtitle.IsActive() && !ActiveSubtitle.bCallout)
+	{
+		ActiveSubtitle = FOutpostDialogActiveSubtitle();
+	}
 }
 
 void UOutpostDialogSubsystem::SkipCurrentLine()
@@ -868,17 +1472,44 @@ void UOutpostDialogSubsystem::ResetDialogState()
 
 bool UOutpostDialogSubsystem::GetCurrentSubtitle(FOutpostDialogActiveSubtitle& OutSubtitle) const
 {
+	// On local-player worlds (solo, listen-server host, client), prefer strictly THIS local player's personal
+	// dialog channel and never leak another player's personal quest dialog into the local HUD.
+	if (const UWorld* World = GetWorld())
+	{
+		if (const APlayerController* LocalPC = World->GetFirstPlayerController(); LocalPC && LocalPC->IsLocalController())
+		{
+			const FString LocalKey = UOutpostQuestSubsystem::ResolvePlayerKey(LocalPC);
+			if (!LocalKey.IsEmpty())
+			{
+				if (const FPlayerDialogChannel* LocalChan = PlayerChannels.Find(LocalKey); LocalChan && LocalChan->ActiveSubtitle.IsActive())
+				{
+					OutSubtitle = LocalChan->ActiveSubtitle;
+					return true;
+				}
+			}
+			if (ActiveSubtitle.IsActive())
+			{
+				OutSubtitle = ActiveSubtitle;
+				return true;
+			}
+			return false;
+		}
+	}
 	if (ActiveSubtitle.IsActive())
 	{
 		OutSubtitle = ActiveSubtitle;
 		return true;
 	}
-	for (const TPair<FString, FPlayerDialogChannel>& Pair : PlayerChannels)
+	// Headless single-channel tests without a local PlayerController: fall back only when unambiguous.
+	if (PlayerChannels.Num() == 1)
 	{
-		if (Pair.Value.ActiveSubtitle.IsActive())
+		for (const TPair<FString, FPlayerDialogChannel>& Pair : PlayerChannels)
 		{
-			OutSubtitle = Pair.Value.ActiveSubtitle;
-			return true;
+			if (Pair.Value.ActiveSubtitle.IsActive())
+			{
+				OutSubtitle = Pair.Value.ActiveSubtitle;
+				return true;
+			}
 		}
 	}
 	return false;
@@ -938,37 +1569,99 @@ void UOutpostDialogSubsystem::Tick(float DeltaTime)
 	for (const FString& Key : ChannelKeys)
 	{
 		FPlayerDialogChannel* Channel = PlayerChannels.Find(Key);
-		if (!Channel || !Channel->ActiveSubtitle.IsActive())
+		if (!Channel || Channel->bLogOpenPaused || Channel->bPausedByConversation)
 		{
 			continue;
 		}
-		Channel->ActiveSubtitle.RemainingSeconds = FMath::Max(0.f, Channel->ActiveSubtitle.RemainingSeconds - Dt);
-		if (Channel->ActiveSubtitle.RemainingSeconds <= 0.f)
+
+		// 1. Advance pending timed world switches (e.g. H9-11 -> h9_forbearance, h9_deep_kindness, h9_safe_arrival).
+		if (!Channel->PendingSwitches.IsEmpty())
 		{
-			const FName FinishedId = Channel->ActiveSubtitle.LineId;
-			Channel->ActiveSubtitle.LineId = NAME_None;
-			if (!FinishedId.IsNone())
+			TArray<FPendingSwitchCue> ReadyCues;
+			for (int32 i = 0; i < Channel->PendingSwitches.Num(); )
 			{
-				Channel->FinishedHistory.Add(FinishedId);
-				FinishedHistory.Add(FinishedId);
-				PlayerLineFinishedEvent.Broadcast(Key, FinishedId, false);
-				LineFinishedEvent.Broadcast(FinishedId, false);
+				Channel->PendingSwitches[i].RemainingDelaySeconds -= Dt;
+				if (Channel->PendingSwitches[i].RemainingDelaySeconds <= 0.f)
+				{
+					ReadyCues.Add(Channel->PendingSwitches[i]);
+					Channel->PendingSwitches.RemoveAt(i);
+				}
+				else
+				{
+					++i;
+				}
 			}
-			// Re-lookup channel pointer in case a listener mutated PlayerChannels.
+			for (const FPendingSwitchCue& Ready : ReadyCues)
+			{
+				ExecuteSwitchCueNow(Ready.Cue, Ready.StepIndex);
+			}
 			Channel = PlayerChannels.Find(Key);
 			if (!Channel)
 			{
 				continue;
 			}
-			if (!Channel->PendingQueue.IsEmpty())
+		}
+
+		// 2. Advance scenic post-finish hold beat (e.g. 2.6s between H9-11 and H9-12 while the 3 horizon beacons light up).
+		if (Channel->PostFinishHoldRemainingSeconds > 0.f)
+		{
+			Channel->PostFinishHoldRemainingSeconds = FMath::Max(0.f, Channel->PostFinishHoldRemainingSeconds - Dt);
+			if (Channel->PostFinishHoldRemainingSeconds <= 0.f)
 			{
-				const FQueuedLine Next = Channel->PendingQueue[0];
-				Channel->PendingQueue.RemoveAt(0);
-				StartLineForPlayer(Key, *Channel, Next.Line, Next.bRadioOverride);
+				AdvanceQueueForPlayer(Key, *Channel);
 			}
-			else if (UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this))
+			continue;
+		}
+
+		// 3. Advance 0.5-second Auto post-line ring delay for SafeConversation lines.
+		if (Channel->bWaitingAutoDelay)
+		{
+			Channel->AutoDelayRemainingSeconds = FMath::Max(0.f, Channel->AutoDelayRemainingSeconds - Dt);
+			if (Channel->AutoDelayRemainingSeconds <= 0.f)
 			{
-				QuestSys->BroadcastDialogLineForPlayer(Key, Channel->ActiveSubtitle);
+				CompleteActiveLineForPlayer(Key, *Channel, false, false);
+			}
+			continue;
+		}
+
+		// 4. Waiting at a choice (e.g. H2-14 Nod / Shake your head) or manual advance (Auto OFF).
+		if (Channel->bWaitingForChoice || Channel->bWaitingForManualAdvance)
+		{
+			continue;
+		}
+
+		if (!Channel->ActiveSubtitle.IsActive())
+		{
+			continue;
+		}
+
+		Channel->ActiveSubtitle.RemainingSeconds = FMath::Max(0.f, Channel->ActiveSubtitle.RemainingSeconds - Dt);
+		if (Channel->ActiveSubtitle.RemainingSeconds <= 0.f)
+		{
+			const bool bHasChoices = Channel->bHasActiveLineDef && !Channel->ActiveLineDef.Choices.IsEmpty();
+			const bool bIsSafeScene = Channel->bHasActiveLineDef && Channel->ActiveLineDef.SceneMode == EOutpostDialogSceneMode::SafeConversation;
+			if (bHasChoices)
+			{
+				// I6a rule: Auto pauses at player choices (H2-14 Nod / Shake your head).
+				Channel->bWaitingForChoice = true;
+			}
+			else if (bIsSafeScene)
+			{
+				if (Channel->bAutoAdvance)
+				{
+					// I6a rule: Auto waits for voice/line duration + exact 0.5 seconds before advancing.
+					Channel->bWaitingAutoDelay = true;
+					Channel->AutoDelayRemainingSeconds = OutpostDialogRules::AutoPostLineDelaySeconds;
+				}
+				else
+				{
+					Channel->bWaitingForManualAdvance = true;
+				}
+			}
+			else
+			{
+				// Non-blocking subtitle-only lines (combat, radio, nest) advance immediately.
+				CompleteActiveLineForPlayer(Key, *Channel, false, false);
 			}
 		}
 	}

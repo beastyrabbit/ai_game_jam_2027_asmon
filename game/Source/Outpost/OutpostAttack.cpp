@@ -527,6 +527,7 @@ uint32 UOutpostAttackSubsystem::StartAttackFromDef(AOutpostEnemy* SourceEnemy, c
 
 	FOutpostAttackAnnouncement Announcement;
 	Announcement.AttackId = NextAttackId++;
+	Announcement.AttackDefId = FName(*Def.Id);
 	Announcement.Shape = ParsedShape;
 	Announcement.Origin = GroundOrigin;
 	Announcement.Direction = SafeDir;
@@ -551,6 +552,21 @@ uint32 UOutpostAttackSubsystem::StartAttackFromDef(AOutpostEnemy* SourceEnemy, c
 }
 
 int32 UOutpostAttackSubsystem::CancelAttacksForSource(const AOutpostEnemy* SourceEnemy)
+{
+	if (!SourceEnemy)
+	{
+		return 0;
+	}
+	// A1: Never mutate ActiveAttacks while UOutpostAttackSubsystem::Tick is iterating over it (e.g. fatal boss hit triggering boss reset).
+	if (bIsTickingAttacks)
+	{
+		DeferredCancelSources.AddUnique(SourceEnemy);
+		return 0;
+	}
+	return CancelAttacksForSourceImmediate(SourceEnemy);
+}
+
+int32 UOutpostAttackSubsystem::CancelAttacksForSourceImmediate(const AOutpostEnemy* SourceEnemy)
 {
 	if (!SourceEnemy)
 	{
@@ -900,6 +916,10 @@ void UOutpostAttackSubsystem::ApplyValidatedDamage(AOutpostCharacter* Victim, co
 		return;
 	}
 
+	// C14: Record exact enemy + attack definition ID before TakeDamage so the I6b death screen names the true attack!
+	const FName AttackerId = Attack.SourceEnemy.IsValid() ? FName(*Attack.SourceEnemy->Def().Id) : NAME_None;
+	Victim->RecordIncomingHit(AttackerId, Attack.AttackDefId, CappedDamage);
+
 	// AOutpostCharacter::TakeDamage deducts Health directly, triggers hurt/combat feedback,
 	// and works even when SourceEnemy has already died.
 	FDamageEvent DamageEvent;
@@ -922,18 +942,23 @@ void UOutpostAttackSubsystem::Tick(float DeltaTime)
 	const bool bIsAuthority = World && World->GetNetMode() != NM_Client;
 	const double ServerNow = GetSyncedServerTime();
 
+	bIsTickingAttacks = true;
 	for (int32 i = ActiveAttacks.Num() - 1; i >= 0; --i)
 	{
-		FActiveAttack& Entry = ActiveAttacks[i];
-		const bool bImpacted = ServerNow >= Entry.Data.ImpactServerTime;
-		const float Progress = OutpostAttackRules::ComputeTelegraphProgress(ServerNow, Entry.Data.StartServerTime, Entry.Data.ImpactServerTime);
-
-		if (AOutpostAttackTelegraphVisual* Visual = Entry.Visual.Get())
+		if (!ActiveAttacks.IsValidIndex(i))
 		{
-			if (ServerNow >= Entry.Data.ImpactServerTime + PostImpactVisualSeconds)
+			continue;
+		}
+		const bool bImpacted = ServerNow >= ActiveAttacks[i].Data.ImpactServerTime;
+		const float Progress = OutpostAttackRules::ComputeTelegraphProgress(
+			ServerNow, ActiveAttacks[i].Data.StartServerTime, ActiveAttacks[i].Data.ImpactServerTime);
+
+		if (AOutpostAttackTelegraphVisual* Visual = ActiveAttacks[i].Visual.Get())
+		{
+			if (ServerNow >= ActiveAttacks[i].Data.ImpactServerTime + PostImpactVisualSeconds)
 			{
 				ReleaseVisual(Visual);
-				Entry.Visual.Reset();
+				ActiveAttacks[i].Visual.Reset();
 			}
 			else
 			{
@@ -941,26 +966,40 @@ void UOutpostAttackSubsystem::Tick(float DeltaTime)
 			}
 		}
 
-		if (bImpacted && !Entry.bClientEvaluated)
+		if (bImpacted && !ActiveAttacks[i].bClientEvaluated)
 		{
-			Entry.bClientEvaluated = true;
-			EvaluateLocalPlayerImpact(Entry);
+			ActiveAttacks[i].bClientEvaluated = true;
+			EvaluateLocalPlayerImpact(ActiveAttacks[i]);
 		}
-		if (bImpacted && !Entry.bImpactEffectsShown)
+		if (ActiveAttacks.IsValidIndex(i) && bImpacted && !ActiveAttacks[i].bImpactEffectsShown)
 		{
-			Entry.bImpactEffectsShown = true;
-			PlayImpactFeedback(Entry.Data);
+			ActiveAttacks[i].bImpactEffectsShown = true;
+			PlayImpactFeedback(ActiveAttacks[i].Data);
 		}
-		if (bIsAuthority && !Entry.bServerFallbackResolved
-			&& ServerNow >= Entry.Data.ImpactServerTime + OutpostAttackRules::ServerAckTimeoutSeconds)
+		if (ActiveAttacks.IsValidIndex(i) && bIsAuthority && !ActiveAttacks[i].bServerFallbackResolved
+			&& ServerNow >= ActiveAttacks[i].Data.ImpactServerTime + OutpostAttackRules::ServerAckTimeoutSeconds)
 		{
-			ResolveSilentClientFallback(Entry);
+			ResolveSilentClientFallback(ActiveAttacks[i]);
 		}
 
-		if (ServerNow >= Entry.ExpireServerTime)
+		if (ActiveAttacks.IsValidIndex(i) && ServerNow >= ActiveAttacks[i].ExpireServerTime)
 		{
-			ReleaseVisual(Entry.Visual.Get());
+			ReleaseVisual(ActiveAttacks[i].Visual.Get());
 			ActiveAttacks.RemoveAtSwap(i);
+		}
+	}
+	bIsTickingAttacks = false;
+
+	if (!DeferredCancelSources.IsEmpty())
+	{
+		TArray<TWeakObjectPtr<const AOutpostEnemy>> PendingCancels = MoveTemp(DeferredCancelSources);
+		DeferredCancelSources.Reset();
+		for (const TWeakObjectPtr<const AOutpostEnemy>& Src : PendingCancels)
+		{
+			if (const AOutpostEnemy* Enemy = Src.Get())
+			{
+				CancelAttacksForSourceImmediate(Enemy);
+			}
 		}
 	}
 }

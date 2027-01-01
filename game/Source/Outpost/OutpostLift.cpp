@@ -590,21 +590,22 @@ void AOutpostLift::CarryUnbasedCabinPawns(const FVector& OldCabinPos, const FVec
 		}
 
 		// Controlled character jumping inside the moving cabin (MOVE_Falling):
-		// UE's GetImpartedMovementBaseVelocity already imparts base velocity on jump when available;
-		// NEVER add Delta.Z on top of a live jump trajectory (prevents double vertical boost).
-		// Only keep horizontal cabin tracking and prevent the fast-rising floor (+414 cm/s Z) from encroaching past feet.
+		// UE 5.9 UCharacterMovementComponent sets bImpartBaseVelocityX/Y/Z = true by default
+		// (CharacterMovementComponent.cpp:799-801, 1219-1230), so DoJump already imparts ALL THREE
+		// cabin velocity axes (vertical AND horizontal traverse). Never add Delta.X, Delta.Y, or Delta.Z
+		// on top of a live jump trajectory; only prevent fast upward floor motion from encroaching past feet.
 		const bool bControlledAirborne = CMC != nullptr
 			&& CMC->IsFalling()
 			&& (Char->GetController() != nullptr || CMC->bRunPhysicsWithNoController);
 		if (bControlledAirborne)
 		{
-			FVector GuardedLoc = PawnLoc + FVector(Delta.X, Delta.Y, 0.f);
 			const float MinFloorZ = NewCabinPos.Z + HalfHeight + 2.f;
-			if (GuardedLoc.Z < MinFloorZ)
+			if (PawnLoc.Z < MinFloorZ)
 			{
+				FVector GuardedLoc = PawnLoc;
 				GuardedLoc.Z = MinFloorZ;
+				Pawn->SetActorLocation(GuardedLoc, false, nullptr, ETeleportType::None);
 			}
-			Pawn->SetActorLocation(GuardedLoc, false, nullptr, ETeleportType::None);
 			continue;
 		}
 
@@ -624,6 +625,27 @@ void AOutpostLift::ApplyStateAtTime(double ServerTime)
 {
 	const FVector OldPos = GetActorLocation();
 	const FVector TargetPos = GetCabinLocationAtServerTime(ServerTime);
+
+	// C15: SetActorLocation does NOT update USceneComponent::ComponentVelocity on a non-physics actor.
+	// Explicitly publish the true cabin velocity to RootComponent & FloorComponent so UE 5.9's
+	// MovementBaseUtility::GetMovementBaseVelocity / GetImpartedMovementBaseVelocity imparts the exact
+	// horizontal and vertical cabin velocity when a player jumps mid-ride (neither trailing nor doubling).
+	const double Dt = (LastAppliedServerTime >= 0.0 && ServerTime > LastAppliedServerTime)
+		? (ServerTime - LastAppliedServerTime)
+		: 0.0;
+	LastAppliedServerTime = ServerTime;
+	const FVector CabinVelocity = (Dt > 1e-4 && Dt < 1.0 && !OldPos.Equals(TargetPos, 0.01f))
+		? ((TargetPos - OldPos) / Dt)
+		: FVector::ZeroVector;
+	if (RootComponent)
+	{
+		RootComponent->ComponentVelocity = CabinVelocity;
+	}
+	if (FloorComponent)
+	{
+		FloorComponent->ComponentVelocity = CabinVelocity;
+	}
+
 	// ETeleportType::None preserves velocity/delta continuity so UE's UpdateBasedMovement carries characters smoothly without jitter.
 	if (!OldPos.Equals(TargetPos, 0.05f))
 	{

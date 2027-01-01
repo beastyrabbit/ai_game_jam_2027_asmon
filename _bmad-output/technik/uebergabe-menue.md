@@ -374,7 +374,127 @@ Vorab geliefert auf `jam/menue` nach Merge von `origin/jam/quests` (`6d45e0e`, C
 6. **Bau-PC-Test `Outpost.QuestUi.RegionBannerAndMapTargets` (`OutpostQuestUiTests.cpp:141`):**
    - Bestätigt: Beim Freigeben von `PendingZone` am Ende von `Banner.Tick(0.1f, false)` startet das weiche Einblenden bei `Elapsed == 0.f` (`GetAlpha() == 0.f`), was im Spiel gewollt ist. Der Test prüft jetzt `GetAlpha() == 0.f` im Auslöse-Moment, tickt `0.2f` weiter und prüft `GetAlpha() > 0.f` während des Einblendens sowie das Verschwinden nach 3 s.
 
+---
+
+## Dringender Fix `sounds.json` (Commit `ff783a4`) + Auftrag P1: Grafikstufen, Hardware-Schutz, Selbstschutz & Messanzeige (geschrieben, nicht kompiliert)
+
+### Dringender Fix `sounds.json` (`ff783a4`)
+- `OutpostAudio.cpp:102` liest `sounds.json` nun mit `bStrictMode = false` (statt `true`), sodass optionale Felder wie `spatialCompareFiles` (nur bei `rifle`/`pistol`) nicht mehr die gesamte Datei verwerfen; Pflichtfelder (`!Cues.IsEmpty()`, `Id`, `Files`) werden explizit geprüft.
+- `Outpost.Audio.CatalogFilesAndBudget` (`OutpostAudioTests.cpp`) lädt die echte `Content/Data/sounds.json` und prüft exakt alle 64 Einträge (inkl. 62 Einträgen ohne `spatialCompareFiles`). Alle anderen JSON-Konfigurationen (`menu.json`, `inventory_ui.json`, `quest_ui.json`, `hud.json`) wurden geprüft und haben keine partiellen Optional-Keys.
+
+### Auftrag P1 — Neue & geänderte Dateien
+- `game/Content/Data/quality.json`: Vier vollständig datengetriebene Stufen (`Low`, `Medium`, `High`, `Very high`) mit Lumen (aus / vereinfacht+SSR / Software-Lumen / voll), Schatten (`r.Shadow.Virtual.Enable`, `r.ShadowQuality`, `r.Shadow.MaxCSMResolution`), Pflanzen/Kleinkram (`foliage.DensityScale`, `grass.DensityScale`, `foliage.LODDistanceScale`), LOD-Entfernungen (`r.ViewDistanceScale`, `r.SkeletalMeshLODBias`, `r.StaticMeshLODDistanceScale`), Effekten (`sg.EffectsQuality`, `r.EmitterSpawnRateScale`), Nebel (`r.VolumetricFog`, `r.Fog`), innerer Auflösung mit TSR (`r.AntiAliasingMethod=4`, `r.ScreenPercentage` 65/75/85/100 %, `r.TSR.*`), Texturpool, Benchmark-Schwellen, Auto-Scale-Regeln und zweisprachigen Hardware-Hinweisen.
+- `game/Source/Outpost/OutpostQuality.h/.cpp` (`UOutpostQualitySubsystem`, `OutpostQualityRules`, `FOutpostAutoScaleController`, `FOutpostPerfMetricsTracker`):
+  1. **Vier Stufen:** wendet alle CVars aus `quality.json` mit `ECVF_SetByCode` an (überschreibt Ini/Scalability, lässt Konsolenbefehle `ECVF_SetByConsole` für Bau/Test frei).
+  2. **Erster Start (`<= 5 s`, kein schwarzer Bildschirm):** startet sofort auf einer sicheren Stufe, damit das Hauptmenü sofort sichtbar rendert; führt auf dem ersten Viewport-Tick `UGameUserSettings::RunHardwareBenchmark(WorkScale=5)` aus, wählt konservativ `Min(CpuTier, GpuTier)` gekappt durch `MaxSafeTier` und speichert `bHasRunHardwareBenchmark = true`.
+  3. **Selbstschutz (`FOutpostAutoScaleController`):** senkt nach 20 s deutlich überschrittener Bildzeit (`> 1,20 × Ziel`) `r.ScreenPercentage` sanft in 5-%-Schritten (bis min. 55 %) und hebt es bei Luft (`< 0,80 × Ziel` für 15 s) schrittweise zurück bis zur Stufen-Basis. **Kampf-Schutz:** Im Kampf wird ein fälliger Schritt vorgemerkt und erst nach Kampfende angewandt (nie sichtbarer Sprung im Gefecht). Abschaltbar über Display → „Dynamische Auflösung“ oder `outpost.AutoScale 0`.
+  4. **DX12/SM6-, 6-GB-VRAM-, No-RT- & iGPU-Schutz (UE 5.9 verifiziert):**
+     - `DefaultEngine.ini` ergänzt unter `[/Script/WindowsTargetPlatform.WindowsTargetSettings]` `+D3D12TargetedShaderFormats=PCD3D_SM6`, `+D3D12TargetedShaderFormats=PCD3D_SM5`, `+D3D11TargetedShaderFormats=PCD3D_SM5`, sodass UE 5.9 (`WindowsDynamicRHI.cpp:1246, 1271`) bei fehlendem SM6/DX12 ohne Absturz auf DX12 SM5 bzw. DX11 SM5 zurückfällt. Die festen `[SystemSettings]`-Einträge für Lumen/Spiegelungen wurden entfernt.
+     - Bei DX11/SM5-Fallback, iGPU (`GRHIDeviceIsIntegrated`), <= 6 GB VRAM (`GRHIGlobals.GpuInfo.DedicatedVideoMemory` / `RHIGetTextureMemoryStats`) oder fehlendem Raytracing (`!GRHISupportsRayTracing`) werden Lumen/VSM/HWRT und `r.Streaming.PoolSize` automatisch sicher begrenzt und ein verständlicher Hinweis (EN/DE) im Hauptmenü & Display-Tab angezeigt.
+  5. **Messanzeige & Datei-Export (in Shipping ohne Anzeige):**
+     - Konsolenbefehle: `outpost.PerfOverlay 0|1` (nur `#if !UE_BUILD_SHIPPING`), `outpost.PerfDump [Ort]`, `outpost.PerfRecord 0|1`, `outpost.QualityTier 0..3`, `outpost.AutoScale 0|1`, `outpost.Benchmark`.
+     - Befehlszeile für Bau & Test: `-OutpostQuality=0..3`, `-OutpostPerfOverlay` (nicht in Shipping), `-OutpostPerfLog`, `-OutpostPerfLocation=<Name>`, `-OutpostNoAutoBench`, `-OutpostNoAutoScale`.
+     - Zeigt/speichert (`Saved/Perf/perf_<ort>_tier<N>.json` + `.csv`): Bildzeit Mittel & schlechtestes Prozent (1 %-Low / P99), Anteil Spiel (`GGameThreadTime`), Zeichnen (`GRenderThreadTime`), Grafikkarte (`RHIGetGPUFrameCycles`), RAM & VRAM, Gegnerzahl, aktuelle Stufe & TSR-%.
+  6. **Einstellungs-Erklärungen & Wirkungsprüfung:**
+     - Jede Einstellungszeile in `menu.json` / `OutpostMenu.cpp` hat jetzt einen klaren 1-Satz-Hinweis (EN + DE), die Qualitätszeile zeigt live den Inhalt der aktiven Stufe.
+     - **Untertitel & Untertitelgröße (`bSubtitles`, `SubtitleSize`):** vorher von `OutpostHud.cpp` ignoriert -> jetzt vollständig angeschlossen (abschaltbar + 3 skalierte Schriftgrößen 15/19/25 pt + `bStrongTextOutlines` für verstärkte Textumrisse/Hinterlegung).
+     - **Kamerawackeln (`CameraShake`):** doppelte `TAutoConsoleVariable`-Registrierung `outpost.CameraShake` in `OutpostSettings.cpp` entfernt; schreibt direkt in `OutpostCharacter.cpp`s `outpost.CameraShake` (wirkt auf Landung & Schuss-Rückstoß).
+     - **Bewegungsunschärfe (`bMotionBlur`):** `ReapplyPostQualityUserOverrides()` setzt `r.MotionBlurQuality` (`0` / `4`) mit `ECVF_SetByCode` immer NACH `UGameUserSettings::ApplyNonResolutionSettings()` und NACH `ApplyQualityTier()`, sodass `BaseScalability.ini` die Nutzerwahl nicht mehr überschreibt.
+     - **Farbsehschwäche (`ColorBlindMode`):** `FSlateRHIRenderer::SetColorVisionDeficiencyType` wirkt in UE 5.9 im finalen `FCompositeShader` auf 3D + UI; wird nun beim Menü-Attach erneut angewandt (`ReapplyColorVisionDeficiency`) und im HUD zusätzlich durch hochkontrastige Akzent-/Gefahrenfarben verstärkt.
+- `game/Source/Outpost/Outpost.Build.cs`: `"RenderCore"`, `"RHI"` zu `PrivateDependencyModuleNames` ergänzt.
+- Tests: `game/Source/Outpost/Tests/OutpostQualityTests.cpp` (5 Tests: 4 Stufen, Hardware-Schutz & Benchmark, Auto-Scale & Kampf-Schutz, Perf-Metriken & Export, Einstellungs-Hinweise & Live-Wiring) + `Data/quality.json` in `Outpost.JamRules.NoForbiddenDemoWording`.
+
+### Verifizierte UE-5.9-Header für P1 (Tag `5.9.0-release`)
+- `Engine/Source/Runtime/RHI/Private/Windows/WindowsDynamicRHI.cpp` (DX12 SM6 → DX12 SM5 → DX11 SM5 Fallback)
+- `Engine/Source/Runtime/RHI/Public/RHIGlobals.h` (`GRHIAdapterName`, `GRHIGlobals.GpuInfo.DedicatedVideoMemory`, `GRHISupportsRayTracing`, `GRHIDeviceIsIntegrated`)
+- `Engine/Source/Runtime/RHI/Public/RHIFeatureLevel.h` (`GMaxRHIFeatureLevel`)
+- `Engine/Source/Runtime/RHI/Public/DynamicRHI.h` (`GDynamicRHI`, `RHIGetInterfaceType`, `RHIGetTextureMemoryStats`, `RHIGetGPUFrameCycles`, `GDynamicRHIFailedToInitializeAdvancedPlatform`)
+- `Engine/Source/Runtime/RHI/Public/RHIStats.h` (`FTextureMemoryStats`)
+- `Engine/Source/Runtime/RenderCore/Public/RenderTimer.h` (`GGameThreadTime`, `GRenderThreadTime`)
+- `Engine/Source/Runtime/Core/Public/HAL/IConsoleManager.h` (`ECVF_SetByCode`, `ECVF_SetByGameSetting`, `ECVF_SetBySystemSettingsIni`, `ECVF_SetByConsole`)
+- `Engine/Source/Runtime/Engine/Classes/GameFramework/GameUserSettings.h` (`RunHardwareBenchmark`, `GetLastCPUBenchmarkResult`, `GetLastGPUBenchmarkResult`)
+- `Engine/Source/Runtime/SlateRHIRenderer/Private/SlateRHIRenderer.cpp` (`SetColorVisionDeficiencyType` im finalen `FCompositeShader`)
+
+---
+
+## Auftrag I6: Tod-Anzeigen (I6b), Gespräch (I6a) und Ende mit Abspann (I6c) (geschrieben, nicht kompiliert)
+
+### I6b — Anzeigen zum Tod (`ebb2ad5`)
+- **Dateien:** `game/Content/Data/death_ui.json`, `game/Source/Outpost/OutpostDeathUi.{h,cpp}`, `game/Source/Outpost/Tests/OutpostDeathUiTests.cpp`.
+- **Schnittstelle für Programmierung (`jam/spiel`):**
+  - Reine Zustandsübergabe über `UOutpostDeathUiSubsystem::Get(WorldContext)->SetState(FOutpostDeathUiState)` / `ClearState()`.
+  - Phasen (`EOutpostDeathUiPhase`): `None`, `Downed`, `DroneFlight`, `SerumInject`, `RevivedProtection`.
+  - Datenfelder: `KillingHit`, `PriorHits` (bis 2 Vortreffer), `CounterTipOverrideEn/De` (sonst automatischer 1-Satz-Gegentipp aus `death_ui.json`), `SafePointNameEn/De`, `DistanceToBodyMeters`, `bDroneInSerumRange`, `bLandingOffsetActive` (bis 10 m daneben), `bAutopilotActive`, `SerumHoldProgress` (`0..1`), `SerumInjectProgress` (`0..1`), `BodyScreenPosNorm`, `bAllyComingToRevive`/`AllyName`/`AllyReviveProgress`, `bWaitingAtBossEntrance`, `bSquadWipedAtBoss`, `ProtectionSecondsRemaining` (`3..0`).
+  - Rückmeldungen (Delegates): `OnRequestSendDrone` (`E` / `A` / Klick), `OnRequestToggleAutopilot` (`T` / `Y` / Klick), `OnSerumHoldChanged(bool)` (`E` / `A` halten).
+- **Farbregel:** Kein Blut, Flüssigkeiten sind nie rot; das Serum ist warmes Bernstein (`IsAmberFluidColorSafe` im Test geprüft).
+- **Neue Controller-Standardtasten (aus `auftrag-i6.md`):** `Sprint = L3` (`Gamepad_LeftThumbstick`), `Crouch = R3` (`Gamepad_RightThumbstick`), `Ability9 = LB + R3` in `menu.json` und `OutpostSettings.cpp`.
+
+### I6a — Gespräch (`7d129d0`)
+- **Dateien:** `game/Content/Data/conversation_ui.json`, `game/Source/Outpost/OutpostConversationUi.{h,cpp}`, `game/Source/Outpost/Tests/OutpostConversationUiTests.cpp`.
+- **Schnittstelle (`UOutpostConversationSubsystem`):**
+  - `StartConversation(FOutpostConversationScene)` für Hauptszenen an sicheren Orten (`OutpostConversationRules::ShouldUseCinematicConversation` schließt Nest, Funk und Kampfrufe aus — diese bleiben HUD-Untertitel).
+  - `IsPlayerProtectedInConversation()` + `OnProtectionChanged(bool)` für Unverwundbarkeit während der Szene; Welt läuft weiter, jeder Spieler sieht die Szene für sich.
+  - Kamera wechselt weich auf den aktiven Sprecher (Oberkörper-Rahmung bis U4-Köpfe vorliegen; harter Schnitt bei reduzierter Bewegung).
+  - **Auto** (Stimmen-/Textdauer + `0,5 s`, hält bei Antworten an), **Skip** (springt bis nächste Wahl/Ende, loggt alle übersprungenen Zeilen und feuert `OnLineCompleted(LineId, true)` für alle Questfolgen), scrollbarer **Log**, Auswahl rechts mit Taste links davor, **H2-14 Spare-Gesten** (`BuildH214SpareGestures`: `Nod` / `Shake your head`).
+  - **Controller:** `A` weiter/bestätigen, `Y` Auto, `X` Skip, `View` Log, `B` schließen/beenden.
+  - **Kein Hängenbleiben:** `AbortConversation` greift automatisch bei Trennung (`UOutpostSessionSubsystem`), Tod des Spielers, Weggehen (`> 750 cm`) und Weltwechsel (`OnWorldBeginTearDown`).
+
+### I6c — Ende mit Live-Dachszene, Titel & Abspann
+- **Dateien:** `game/Content/Data/ending_ui.json`, `game/Source/Outpost/OutpostEndingUi.{h,cpp}`, `game/Source/Outpost/Tests/OutpostEndingUiTests.cpp`; angebunden an `AOutpostHUD::TriggerEndingScreenForLocalPlayer` und `UOutpostMenuSubsystem`.
+- **Daten aus `origin/jam/welt 28cf390` (`ende.json` / `dach.md`):**
+  - `cast`-Aufstellung (6 Figuren auf `Z = 2400`), `cameraPathCm` und alle 6 Kamera-Ansichten (`shoulder`, `rail`, `Forbearance`, `DeepKindness`, `SafeArrival`, `wide` mit exakten `eyeCm`, `aimCm`, `hfov`; bei reduzierter Bewegung direkter Schnitt auf `wide`).
+  - Schalter in fester Reihenfolge nach `H9-11`: `h9_forbearance` → `h9_deep_kindness` → `h9_safe_arrival`; danach die 3 Anflugringe `M_H9_Ring1..3` + Lichter `Anflugring1..3` versetzt um `0,0 s`, `0,38 s`, `0,76 s`. Aktivierte Ziele bleiben sichtbar (`RestoreActivatedHorizonTargets()`).
+  - Delegates für 3D-Welt/Quests: `OnHorizonSwitchActivated(FName)`, `OnApproachRingActivated(int32, FName, FName)`, `OnKeepPlayingChosen()`; zusätzlich automatisches Einblenden passend getaggter/benannter Level-Aktoren & `MID`-Emission auf `M_H9_Ring1..3`.
+- **Ablauf:** Live-Dachszene ab `H9-07` (Fernziele streng nach `H9-11` und vor `H9-12`, Titel erst nach `H9-14` bzw. dem einzigen 90-s-Sicherheitsnetz im Questcode) → Titelkarte (~7 s) mit **„DOWN COMES HEAVEN“**, **„Posts gone quiet“** von `412` auf `411` und **„End of chapter one“** (kein Wort „Demo“) → Abspann (~42 s, links 6 Spielbilder mit echten Fallback-Bildern bis Bau & Test die 6 Aufnahmen unter `Content/Data/Ending/` liefert, rechts live geparst aus `credits.txt` mit Wortumbruch; Leertaste/`A` halten beschleunigt, `Esc`/`B` überspringt, bei reduzierter Bewegung manuelles Scrollen) → Schlussbildschirm **„Thank you for playing.“** mit **Keep playing**, **Credits**, **Main menu**.
+- Alle neuen JSON-Dateien (`quality.json`, `death_ui.json`, `conversation_ui.json`, `ending_ui.json`) sind in `Outpost.JamRules.NoForbiddenDemoWording` aufgenommen.
+
+---
+
+## Gegenprüfung `0f7e151` — Alle 14 Funde behoben (Basis: `origin/jam/spiel 2c38b8b` + `origin/jam/quests 032a489`, geschrieben, nicht kompiliert)
+
+| Nr. | Block | Commit | Status | Umsetzung |
+| --- | --- | --- | --- | --- |
+| 1 | A1 | `835c40b` | **behoben** | `UOutpostConversationSubsystem::TrySyncFromDialogChannel` verbindet I6a live mit dem persönlichen Dialogkanal (`UOutpostDialogSubsystem`) des lokalen Spielers (inkl. Pause/Skip auf dem Server via `SkipCurrentLineForPlayer` / `AOutpostCharacter::ServerSkipDialog`). `ApplyDamageProtectionToLocalPlayer` setzt `AOutpostCharacter::bConversationProtected` (per `ServerSetConversationProtected` RPC) und blockiert Schaden in `TakeDamage` sowie `ServerBitten_Implementation`. Neuer Paritäts- & Schutz-Test in `OutpostConversationUiTests.cpp` vergleicht echten Questfortschritt bei Zuhören vs. Überspringen. |
+| 2 | A2 | `4f494df` | **behoben** | `UOutpostEndingSubsystem::SyncLiveDialogAndQuest` startet die Live-Dachszene bereits bei **`H9-07`** (nicht erst nach `H9-14`), stellt `Spare` und alle 5 NPCs aus `Config.Cast` auf dem Dach (`Z = 2400`, `Yaw` → `EndYaw = 90°` nach `H9-11`) auf, zündet die 3 Fernziele + 3 Ringe streng **nach `H9-11` und vor `H9-12`** (pausiert den Dialogkanal bis alle 3 leuchten), zeigt die Dach-Untertitel im Ending-Widget und wechselt erst nach autoritativem Abschluss (`H9-14` / `bShouldShowEnding`) auf die Titelkarte; beim Schließen wird `MarkEndingSeenForPlayer` gesetzt. Live-Integrationstest in `OutpostEndingUiTests.cpp`. |
+| 3 | A3 | `4f494df` | **behoben** | Konkurrierende 5-s-/23-s-/90-s-Timer aus `FOutpostEndingSequencer::Tick` entfernt; das 90-Sekunden-Sicherheitsnetz in `UOutpostQuestSubsystem::Tick` (`OutpostQuest.cpp:6043`) ist jetzt die einzige maßgebliche Stelle. |
+| 4 | A4 | Merge `2c38b8b` + `7ac11e4` | **behoben / verifiziert** | `OutpostRescue.{h,cpp}` & `OutpostCharacter.cpp` (`2c38b8b`) sind in `jam/menue` zusammengeführt und bedienen `UOutpostDeathUiSubsystem::SetState`, `ClearState`, `OnRequestSendDrone`, `OnRequestToggleAutopilot` und `OnSerumHoldChanged` exakt 1:1 ohne Duplikate; Aufräumen & Schutz-Timer über Punkt 8 abgesichert. |
+| 5 | B | `7ac11e4` | **behoben** | `UOutpostInputRouter::IsGameplayInputBlocked()` und `AOutpostHUD` (`Snapshot.bHideCombatHud`, inkl. Scope-/Visier-Overlay in `DrawHUD`) leiten Eingabesperre und HUD-Ausblendung zentral aus `UOutpostMenuSubsystem::GetTopUiLayer()` ab (`Dialogue`, `EndingScreen`, `DeathScreen`, `MainOrEscapeMenu`). |
+| 6 | B | `7ac11e4` | **behoben** | `AOutpostHUD::UpdateSnapshot` liest Untertitel streng nach `LocalPlayerKey` (`GetCurrentSubtitleForPlayer` + repliziertes `LocalSummary.ActiveDialog`); der globale `QuestState->GetDialogState()`-Fallback greift nur noch für geteilte Kampfrufe (`Priority <= PriorityCallout`). |
+| 7 | B | `835c40b` | **behoben** | Toter oder zerstörter Sprecher/Anker-Aktor beendet ein laufendes Gespräch im `Tick` sofort sauber über `AbortConversation`, hebt die Dialogpause und den Schadensschutz auf und gibt die Eingabe frei. Mit Test in `OutpostConversationUiTests.cpp`. |
+| 8 | B | `7ac11e4` | **behoben** | `UOutpostDeathUiSubsystem` abonniert `FWorldDelegates::OnWorldBeginTearDown` (räumt Todesbild/Widget/Layer bei Weltwechsel ab) und normalisiert `RevivedProtection` mit `<= 0,01 s` sofort auf `None` (kein Hängenbleiben bei „Safe for 1“). Mit Regressionstests in `OutpostDeathUiTests.cpp`. |
+| 9 | B | `7ac11e4` | **behoben** | `FOutpostEndingSequencer::Reset()` und `StartRoofScene()` leeren `ActivatedSwitches`, `ActivatedRings`, `bH911Passed`, `TimeSinceH911` und `SafeArrivalActivatedAt`, sodass Fernlichter und Anflugringe auch beim zweiten Durchlauf vollständig auslösen. Mit Test in `OutpostEndingUiTests.cpp`. |
+| 10 | B | `7ac11e4` | **behoben** | `OutpostEndingUiRules::BuildCreditsRowsFromText` parst `credits.txt` über `OutpostMenuRules::ParseCreditsText` (keine `#`-Kommentare mehr) und bricht jede Zeile über `WrapTextToWidth` + `FSlateFontMeasure` auf `ListW` um (`UpdateMeasuredCreditsHeight` passt die Gesamthöhe an), sodass alle Pflicht-Lizenzhinweise vollständig lesbar bleiben. Mit Test in `OutpostEndingUiTests.cpp`. |
+| 11 | B | `7ac11e4` | **behoben** | Alle 6 `creditSlides` in `game/Content/Data/ending_ui.json` verweisen als Fallback auf real vorhandene Bilder (`Data/QuestUi/b-deck.jpg`, `b-mauer.jpg`, `b-ruine.jpg`, `b-halle.jpg`, `b-ruine.jpg`, `Data/Menu/bg_main.jpg`); `OutpostEndingUiTests.cpp` prüft Existenz und echte Dekodierung per `FImageUtils::DecompressImage`. |
+| 12 | C | `f47b7b1` | **behoben** | `FOutpostSettingsData::bHasUserChosenQuality` + `UOutpostSettings::WasLoadedFromDisk()` + `ApplyBenchmarkChosenQuality()` + `UOutpostQualitySubsystem::MarkUserChosenQuality()`: der Erststart-Benchmark überschreibt weder eine geladene Einstellung noch eine manuelle Spielerwahl (außer bei explizitem `outpost.Benchmark`). Mit Test in `OutpostQualityTests.cpp`. |
+| 13 | C | `f47b7b1` | **behoben** | `UOutpostSettings::ApplyDisplayToGameUserSettings` merkt sich `LastAppliedQualityLevel` und `bLastAppliedAutoScale` und ruft `ApplyQualityTier` / `SetAutoScaleEnabled` nur noch bei tatsächlicher Änderung dieser beiden Felder auf — Lautstärke-, Sprach-, HUD- oder Tastenänderungen lassen den aktiven Ruckelschutz unberührt. Mit Test in `OutpostQualityTests.cpp`. |
+| 14 | C | `f47b7b1` | **behoben** | `FOutpostAutoScaleController::Update` kappt `OverTargetSeconds` auf `SustainOverSeconds`, baut `OverTargetSeconds` bei Erholung (`FrameTimeMs < UnderLimitMs`) auch bei `MaxPct` während des Kampfes ab und löscht einen vorgemerkten `PendingCombatStep` nach Erholung (bzw. bei gegenteiligem Frame-Spike) vollständig. Mit Test in `OutpostQualityTests.cpp`. |
 
 
 
 
+
+
+
+
+---
+
+## Auftrag M1: Lückenprüfung Oberfläche für den Spielkern (Basis: `origin/jam/spiel a736475`, geschrieben, nicht kompiliert)
+
+Vollständige Bestandsaufnahme in `_bmad-output/technik/oberflaeche-kernliste.md` (`23971ce`). Charakter-Editor und „Edit interface“ bleiben als **wartet auf den User** ungebaut. Alle für den Spielkern relevanten Lücken wurden in vier getrennten Gruppen geschlossen:
+
+1. **Gruppe 1 — Spielkern-HUD (`9393d7f`):** Top-Center-Boss-Leiste (H2 The Porter, H8 Brood Mother) mit Phase und heller Papierkarte für angekündigte Boss-Angriffe (`OutpostHud.*`, `hud.json`); H7 Wellen-Anzeige aus `AOutpostQuestState::GetWaveState()`; Live-Benutzen-Hinweise für Leitern (`CanMountNearbyLadder`/`IsClimbing`) und Nachschubkisten (`SupplyCrates`); Live-Gerätewechsel (Tastatur/Maus ↔ Controller) aus `UOutpostInputRouter` an alle UI-Subsysteme inkl. Brille/Gerät-Gamepad-Tasten.
+2. **Gruppe 2 — Erste Minuten eines neuen Spielers (`f2b4efe`):** `FOutpostOnboardingHintController` + abschaltbare Option „Steuerungshinweise“ (`bShowControlHints`, persistierte `SeenControlHintIds` in `OutpostSettings.*` / `menu.json`) für alle 9 Einstiegsmomente (`Move`, `Pickup`, `Aim`, `Dodge`, `SwapWeapon`, `Repair`, `Ladder`, `SupplyCrate`, `Serum` in `OutpostDeathUi.cpp`) — jeweils einmalig, 1 Zeile, mit Taste des gerade benutzten Geräts, ohne Textfenster und ohne Pause.
+3. **Gruppe 3 — Controller & `1280 × 720` (`68aa30d`):** Vollständige Controller-Bedienung inkl. Analog-Sticks für Weltkarte (Linker Stick schwenkt, `Y` zentriert, `X` Zoomstufen, `LB`/`RB`/`A` Questziele), Gespräch (Antworten/Log), Ende/Abspann (Schlussknöpfe & manuelles Scrollen) und Questbuch (`View` schließen + rechter Stick); lesbare 720p-Schrift-Mindestgrößen (`>= 10,5–12 pt`) in allen 7 Slate-Bildschirmen + `1280 × 720` in den Layout-Tests (`OutpostHudTests.cpp`, `OutpostMenuTests.cpp`).
+4. **Gruppe 4 — Sprachreinheit EN ↔ DE & Gesamt-Test (`9e23d8e`):** Zweisprachige UI-Namensauflösung gegen Sprachlecks aus `weapons.json`/`enemies.json`/`bosses.json` (`OutpostHud`, `OutpostDeathUi`, `OutpostInventoryUi`, `OutpostConversationUi`), Entfernen hardcodierter Texte + automatischer Gesamt-Test `Outpost.JamRules.AllTextFilesCleanLocalizationAndNoDemo` über alle `.json`- und `.txt`-Dateien unter `game/Content/Data/`.
+
+---
+
+## Gegenprüfung vierter gemeinsamer Stand (`origin/jam/spiel a736475`, geschrieben, nicht kompiliert)
+
+Alle drei Funde auf `jam/menue` behoben, jeweils mit Test, der gegen `a736475` rot gewesen wäre; `OutpostQuest.cpp` als minimaler eigener 1-Zeilen-Commit abgetrennt:
+
+| Nr. | Commit | Status | Umsetzung & Test |
+| --- | --- | --- | --- |
+| 1 | `fc72d13`, `e67ae83` (`OutpostQuest.cpp` allein), `854d35e` | **behoben** | **Im Hauptmenü allein sterben / vorzeitiges Laden:** `OutpostMenuRules::ShouldPauseSimulationInMenu` + `UOutpostMenuSubsystem::IsSoloMainMenuSimulationHeld` + `SyncSoloMainMenuSimulationPause` + `IsTickableWhenPaused() = true` (RealDt-Fallback für Marken & Videodialog). In `NM_Standalone` wird die Simulation sofort beim Weltstart/Login, im Hauptmenü und in `UOutpostSessionSubsystem::QuitToMenu()` pausiert und erst bei `StartLocalOfflineSession()` / Verlassen des Hauptmenüs wieder freigegeben. Auf Dedicated-/Listen-Server und Clients bleibt die Simulation strikt unpausiert. `UOutpostQuestSubsystem::IsSoloMainMenuActive()` (`OutpostQuest.cpp:2183`, eigener Commit `e67ae83`) fragt `IsSoloMainMenuSimulationHeld(World)` ab, sodass Laden/Gegner schon vor dem ersten Menü-Tick zurückgehalten werden. Test: `Outpost.Menu.SoloMainMenuHaltsSimulationAndDefersLoad` (`OutpostMenuTests.cpp`). Verifizierte UE-5.9-Quellen (`5.9.0-release`): `Engine/Source/Runtime/Engine/Public/Tickable.h:172`, `Engine/Source/Runtime/Engine/Private/GameplayStatics.cpp:572`, `Engine/Source/Runtime/Engine/Private/PlayerController.cpp:1937`. |
+| 2 | `7819a6a` | **behoben** | **Ende abkürzbar (Esc/B ab `H9-07`):** `FOutpostEndingSequencer::SkipCurrentPhase` springt in `RoofScene` nicht mehr vor `bEndingUnlocked` zur `TitleCard`. `UOutpostEndingSubsystem::SkipCurrentPhase` leitet Esc/B während `RoofScene` strikt über das Dialogsystem (`UOutpostQuestControllerComponent::RequestSkipDialog` bzw. `UOutpostDialogSubsystem::SkipCurrentLineForPlayer`) weiter; während der Horizontlicht-Pause nach `H9-11` werden nur die restlichen Lichter/Ringe fertig geschaltet und `H9-12` fortgesetzt. Die Titelkarte beginnt weiterhin ausschließlich nach autoritativem `bShouldShowEnding`. Tests: `Outpost.Ending.RoofHorizonRingsCreditsAndSkip` & `Outpost.Ending.LiveH907CastHorizonBeforeH912` (`OutpostEndingUiTests.cpp`). |
+| 3 | `0bfbd45` | **behoben** | **Untertitel sperren die Steuerung (`SceneMode`):** `OutpostConversationRules::ShouldUseCinematicConversation` und `UOutpostConversationSubsystem::TrySyncFromDialogChannel` prüfen jetzt strikt `SceneMode == EOutpostDialogSceneMode::SafeConversation` (auf `NM_Client` mit Fallback auf `UOutpostDialogData::FindLineById`) sowie beim Nachziehen aus der `Pending`-Warteschlange. Reine Untertitel wie der H1-Gesang (`Dialog.H1.Chant` / `H1-01`) und `H7-04` (`Dialog.H7.Stage1`) bleiben reine HUD-Untertitel und sperren niemals die Steuerung. Test: `Outpost.Conversation.SubtitleOnlyNeverLocksControls` (`OutpostConversationUiTests.cpp`). |

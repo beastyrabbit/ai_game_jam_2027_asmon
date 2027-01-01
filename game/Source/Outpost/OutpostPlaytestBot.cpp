@@ -36,6 +36,7 @@
 #include "OutpostLift.h"
 #include "OutpostMenu.h"
 #include "OutpostQuest.h"
+#include "OutpostRescue.h"
 #include "OutpostSave.h"
 #include "OutpostSession.h"
 #include "OutpostSettings.h"
@@ -327,9 +328,9 @@ bool FOutpostPlaytestBotConfig::ParseFromCommandLine(const TCHAR* CmdLine, FOutp
 	}
 
 	FString VariantStr;
-	const bool bHasBotSwitch = FParse::Param(CmdLine, TEXT("PlaytestBot"))
-		|| FParse::Value(CmdLine, TEXT("BotVariant="), VariantStr);
-	if (!bHasBotSwitch)
+	const bool bHasPlaytestParam = FParse::Param(CmdLine, TEXT("PlaytestBot"));
+	const bool bHasVariantVal = FParse::Value(CmdLine, TEXT("BotVariant="), VariantStr);
+	if (!bHasPlaytestParam && !bHasVariantVal)
 	{
 		return false;
 	}
@@ -1203,12 +1204,6 @@ bool FOutpostPlaytestBot::QueryActiveQuestSummary(UWorld* World, const FString& 
 		if (const FOutpostReplicatedQuestSummary* Rep = State->FindPlayerSummary(PlayerKey))
 		{
 			OutSummary = *Rep;
-			return true;
-		}
-		// Fallback on remote client before PlayerKey matches 1:1 (e.g. single summary present)
-		if (State->GetPlayerSummaries().Num() == 1)
-		{
-			OutSummary = State->GetPlayerSummaries()[0];
 			return true;
 		}
 	}
@@ -2248,11 +2243,28 @@ void FOutpostPlaytestBot::Tick(UWorld* World, float DeltaSeconds)
 		return;
 	}
 
-	// 2. Dead: wait cleanly for real respawn while releasing all inputs
+	// 2. Downed (I6b rescue drone): request the drone, engage autopilot and administer serum once in range
+	//    so the playtest bot returns to the fight cleanly on its own!
 	if (!Char->IsAlive())
 	{
 		bPrimaryKnownDry = false;
 		InputDriver.ReleaseAll(Router->GetCore());
+		if (Char->IsDowned())
+		{
+			FOutpostDeathUiState RescueUi;
+			if (Char->BuildDeathUiState(RescueUi))
+			{
+				if (RescueUi.Phase == EOutpostDeathUiPhase::Downed)
+				{
+					Char->ServerRequestSendDrone();
+				}
+				else if (RescueUi.Phase == EOutpostDeathUiPhase::DroneFlight && !RescueUi.bAutopilotActive)
+				{
+					Char->ServerToggleDroneAutopilot();
+				}
+				Char->ServerSetDroneSerumHold(RescueUi.bDroneInSerumRange);
+			}
+		}
 		return;
 	}
 
@@ -2337,7 +2349,26 @@ void FOutpostPlaytestBot::Tick(UWorld* World, float DeltaSeconds)
 	else if (ObjDef)
 	{
 		const float DistToObj = FVector::Dist(Char->GetActorLocation(), ObjectiveGoal);
-		const float InteractRadius = FMath::Max(250.f, ObjDef->RadiusCm * 0.85f);
+		// Review b69f198 Finding 13: for CollectAndInstall parts (e.g. 350 cm gun parts, 400 cm clock spring),
+		// use the active part's actual server pickup radius instead of the larger install radius!
+		float EffectiveInteractRadiusCm = ObjDef->RadiusCm;
+		if (ObjDef->Type == EOutpostObjectiveType::CollectAndInstall
+			&& !ObjDef->Parts.IsEmpty()
+			&& Summary.ProgressCurrent < ObjDef->Parts.Num())
+		{
+			float BestPartDistSq = TNumericLimits<float>::Max();
+			for (const FOutpostQuestPartDef& Part : ObjDef->Parts)
+			{
+				const FVector PartLoc = UOutpostQuestData::ResolveLocation(World, Part.MarkerName, Part.Location);
+				const float D2 = FVector::DistSquared(ObjectiveGoal, PartLoc);
+				if (D2 < BestPartDistSq)
+				{
+					BestPartDistSq = D2;
+					EffectiveInteractRadiusCm = Part.RadiusCm;
+				}
+			}
+		}
+		const float InteractRadius = FMath::Max(160.f, EffectiveInteractRadiusCm * 0.82f);
 
 		if (ObjDef->Type == EOutpostObjectiveType::DefeatEnemies)
 		{

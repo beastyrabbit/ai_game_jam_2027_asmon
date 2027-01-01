@@ -47,27 +47,40 @@
 		},
 		{
 			"id": "world_assets",
-			"label": "Echte Welt (160 Spiel-FBX, 42 gemeinsame Materialien, 18 Texturen)",
+			"label": "Echte Welt + Gelaende + Kernteile (6bbc6b9: 16 Kits inkl. altar, outlook, passage, ringfall, service, horizon/sun & terrain)",
 			"type": "world_bundle",
 			"sourceBranch": "origin/jam/welt",
-			"sourceCommit": "3a31fdb",
+			"sourceCommit": "6bbc6b9",
 			"sourceDir": "art-source/export/world",
 			"metadataDir": "_bmad-output/welt-modelle",
 			"kits": [
+				"altar",
 				"bastion",
 				"brut",
 				"cult",
 				"descent",
 				"hochkultur",
+				"horizon",
 				"lager",
 				"landing",
+				"outlook",
+				"passage",
 				"quartier",
-				"raeumer"
+				"raeumer",
+				"ringfall",
+				"service",
+				"terrain"
 			],
 			"textureDirs": [
+				"beschlaege",
+				"descent",
 				"fotos",
 				"hochkultur",
-				"quartier"
+				"horizon",
+				"passage",
+				"quartier",
+				"service",
+				"terrain"
 			],
 			"destMeshPath": "/Game/World/Meshes",
 			"destTexturePath": "/Game/World/Textures",
@@ -169,6 +182,354 @@
 				"importMeshLods": true,
 				"autoGenerateCollision": false,
 				"vertexColorImport": "replace"
+			}
+		},
+		{
+			"id": "rescue_drone",
+			"label": "Rettungsdrohne (I6b SK_Rescue + 4 Animationen)",
+			"type": "skeletal_character",
+			"sourceBranch": "origin/jam/modelle",
+			"sourceCommit": "6401d24",
+			"sourceDir": "art-source/export/drone",
+			"metadataJson": "art-source/export/drone/Rescue.json",
+			"destContentPath": "/Game/Drone",
+			"skeletalMesh": "SK_Rescue.fbx",
+			"lodFiles": [
+				"SK_Rescue_LOD1.fbx",
+				"SK_Rescue_LOD2.fbx"
+			],
+			"animPrefix": "AS_Rescue_",
+			"expectedRootBone": "root",
+			"expectedAnimFps": 30,
+			"textures": [
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Brass_C.png", "destContentPath": "/Game/Drone/Shared", "role": "diffuse" },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Brass_N.png", "destContentPath": "/Game/Drone/Shared", "role": "normal", "greenChannelAlreadyFlipped": true },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Brass_ORM.png", "destContentPath": "/Game/Drone/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Ceramic_C.png", "destContentPath": "/Game/Drone/Shared", "role": "diffuse" },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Ceramic_N.png", "destContentPath": "/Game/Drone/Shared", "role": "normal", "greenChannelAlreadyFlipped": true },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Ceramic_ORM.png", "destContentPath": "/Game/Drone/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Paint_C.png", "destContentPath": "/Game/Drone/Shared", "role": "diffuse" },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Paint_N.png", "destContentPath": "/Game/Drone/Shared", "role": "normal", "greenChannelAlreadyFlipped": true },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Paint_ORM.png", "destContentPath": "/Game/Drone/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Rubber_C.png", "destContentPath": "/Game/Drone/Shared", "role": "diffuse" },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Rubber_N.png", "destContentPath": "/Game/Drone/Shared", "role": "normal", "greenChannelAlreadyFlipped": true },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Rubber_ORM.png", "destContentPath": "/Game/Drone/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Steel_C.png", "destContentPath": "/Game/Drone/Shared", "role": "diffuse" },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Steel_N.png", "destContentPath": "/Game/Drone/Shared", "role": "normal", "greenChannelAlreadyFlipped": true },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Steel_ORM.png", "destContentPath": "/Game/Drone/Shared", "role": "mask_linear" }
+			],
+			"importOptions": {
+				"uniformScale": 1.0,
+				"importMeshLods": true,
+				"autoGenerateCollision": false
+			}
+		},
+		{
+			"id": "porter_02",
+			"label": "The Porter (f67c998: SK_Porter_02 + 3 LODs + 13 Animationen + 8 Bruchstücke + 30 PBR-Karten)",
+			"type": "skeletal_character",
+			"sourceBranch": "origin/jam/modelle",
+			"sourceCommit": "f67c998",
+			"sourceDir": "art-source/export/porter02-full",
+			"metadataJson": "art-source/export/porter02-full/Porter_02.json",
+			"destContentPath": "/Game/Enemies/Porter",
+			"skeletalMesh": "SK_Porter_02.fbx",
+			"lodFiles": [
+				"SK_Porter_02_LOD1.fbx",
+				"SK_Porter_02_LOD2.fbx",
+				"SK_Porter_02_LOD3.fbx"
+			],
+			"animPrefix": "AS_Porter_02_",
+			"partPrefix": "SM_Porter_02_",
+			"expectedRootBone": "root",
+			"expectedAnimFps": 30,
+			"textures": [
+				{ "sourceFile": "art-source/export/porter02-full/T_P2_Amber_C.png", "destContentPath": "/Game/Enemies/Porter/Shared", "role": "diffuse" },
+				{ "sourceFile": "art-source/export/porter02-full/T_P2_Amber_N.png", "destContentPath": "/Game/Enemies/Porter/Shared", "role": "normal", "greenChannelAlreadyFlipped": true },
+				{ "sourceFile": "art-source/export/porter02-full/T_P2_Amber_ORM.png", "destContentPath": "/Game/Enemies/Porter/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/porter02-full/T_P2_Calcite_C.png", "destContentPath": "/Game/Enemies/Porter/Shared", "role": "diffuse" },
+				{ "sourceFile": "art-source/export/porter02-full/T_P2_Calcite_N.png", "destContentPath": "/Game/Enemies/Porter/Shared", "role": "normal", "greenChannelAlreadyFlipped": true },
+				{ "sourceFile": "art-source/export/porter02-full/T_P2_Calcite_ORM.png", "destContentPath": "/Game/Enemies/Porter/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/porter02-full/T_P2_Chitin_C.png", "destContentPath": "/Game/Enemies/Porter/Shared", "role": "diffuse" },
+				{ "sourceFile": "art-source/export/porter02-full/T_P2_Chitin_N.png", "destContentPath": "/Game/Enemies/Porter/Shared", "role": "normal", "greenChannelAlreadyFlipped": true },
+				{ "sourceFile": "art-source/export/porter02-full/T_P2_Chitin_ORM.png", "destContentPath": "/Game/Enemies/Porter/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/porter02-full/T_P2_Gate_C.png", "destContentPath": "/Game/Enemies/Porter/Shared", "role": "diffuse" },
+				{ "sourceFile": "art-source/export/porter02-full/T_P2_Gate_N.png", "destContentPath": "/Game/Enemies/Porter/Shared", "role": "normal", "greenChannelAlreadyFlipped": true },
+				{ "sourceFile": "art-source/export/porter02-full/T_P2_Gate_ORM.png", "destContentPath": "/Game/Enemies/Porter/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/porter02-full/T_P2_Lens_C.png", "destContentPath": "/Game/Enemies/Porter/Shared", "role": "diffuse" },
+				{ "sourceFile": "art-source/export/porter02-full/T_P2_Lens_N.png", "destContentPath": "/Game/Enemies/Porter/Shared", "role": "normal", "greenChannelAlreadyFlipped": true },
+				{ "sourceFile": "art-source/export/porter02-full/T_P2_Lens_ORM.png", "destContentPath": "/Game/Enemies/Porter/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/porter02-full/T_P2_Moss_C.png", "destContentPath": "/Game/Enemies/Porter/Shared", "role": "diffuse" },
+				{ "sourceFile": "art-source/export/porter02-full/T_P2_Moss_N.png", "destContentPath": "/Game/Enemies/Porter/Shared", "role": "normal", "greenChannelAlreadyFlipped": true },
+				{ "sourceFile": "art-source/export/porter02-full/T_P2_Moss_ORM.png", "destContentPath": "/Game/Enemies/Porter/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/porter02-full/T_P2_Mouth_C.png", "destContentPath": "/Game/Enemies/Porter/Shared", "role": "diffuse" },
+				{ "sourceFile": "art-source/export/porter02-full/T_P2_Mouth_N.png", "destContentPath": "/Game/Enemies/Porter/Shared", "role": "normal", "greenChannelAlreadyFlipped": true },
+				{ "sourceFile": "art-source/export/porter02-full/T_P2_Mouth_ORM.png", "destContentPath": "/Game/Enemies/Porter/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/porter02-full/T_P2_Oxide_C.png", "destContentPath": "/Game/Enemies/Porter/Shared", "role": "diffuse" },
+				{ "sourceFile": "art-source/export/porter02-full/T_P2_Oxide_N.png", "destContentPath": "/Game/Enemies/Porter/Shared", "role": "normal", "greenChannelAlreadyFlipped": true },
+				{ "sourceFile": "art-source/export/porter02-full/T_P2_Oxide_ORM.png", "destContentPath": "/Game/Enemies/Porter/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/porter02-full/T_P2_Skin_C.png", "destContentPath": "/Game/Enemies/Porter/Shared", "role": "diffuse" },
+				{ "sourceFile": "art-source/export/porter02-full/T_P2_Skin_N.png", "destContentPath": "/Game/Enemies/Porter/Shared", "role": "normal", "greenChannelAlreadyFlipped": true },
+				{ "sourceFile": "art-source/export/porter02-full/T_P2_Skin_ORM.png", "destContentPath": "/Game/Enemies/Porter/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/porter02-full/T_P2_Steel_C.png", "destContentPath": "/Game/Enemies/Porter/Shared", "role": "diffuse" },
+				{ "sourceFile": "art-source/export/porter02-full/T_P2_Steel_N.png", "destContentPath": "/Game/Enemies/Porter/Shared", "role": "normal", "greenChannelAlreadyFlipped": true },
+				{ "sourceFile": "art-source/export/porter02-full/T_P2_Steel_ORM.png", "destContentPath": "/Game/Enemies/Porter/Shared", "role": "mask_linear" }
+			],
+			"importOptions": {
+				"uniformScale": 1.0,
+				"importMeshLods": true,
+				"autoGenerateCollision": false
+			}
+		},
+		{
+			"id": "broodmother_mater",
+			"label": "Brutmutter 04 (3ef47a3: SK_Mater + 4 LODs + 19 Clips + 55 Knochen + 23 Karten + MaterBudget front/baked)",
+			"type": "skeletal_character",
+			"sourceBranch": "origin/jam/modelle",
+			"sourceCommit": "3ef47a3",
+			"sourceDir": "art-source/export/mater",
+			"metadataJson": "art-source/export/mater/Mater.json",
+			"materialBudgetJson": "art-source/export/mater/MaterBudget.json",
+			"materialBudgetPreset": "front",
+			"destContentPath": "/Game/Enemies/Broodmother",
+			"skeletalMesh": "SK_Mater_LOD0.fbx",
+			"lodFiles": [
+				"SK_Mater_LOD1.fbx",
+				"SK_Mater_LOD2.fbx",
+				"SK_Mater_LOD3.fbx"
+			],
+			"animPrefix": "AS_Mater_",
+			"expectedRootBone": "root",
+			"expectedAnimFps": 30,
+			"maxAxisDimCm": 3000.0,
+			"textures": [
+				{ "sourceFile": "art-source/export/mater/T_Mater_Clutch.png", "destContentPath": "/Game/Enemies/Broodmother/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/mater/T_Mater_Lace.png", "destContentPath": "/Game/Enemies/Broodmother/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/mater/T_Silk_Amber_C.png", "destContentPath": "/Game/Enemies/Broodmother/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/mater/T_Silk_Amber_N.png", "destContentPath": "/Game/Enemies/Broodmother/Shared", "role": "normal", "greenChannelAlreadyFlipped": true },
+				{ "sourceFile": "art-source/export/mater/T_Silk_Amber_ORE.png", "destContentPath": "/Game/Enemies/Broodmother/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/mater/T_Silk_Eye_C.png", "destContentPath": "/Game/Enemies/Broodmother/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/mater/T_Silk_Eye_N.png", "destContentPath": "/Game/Enemies/Broodmother/Shared", "role": "normal", "greenChannelAlreadyFlipped": true },
+				{ "sourceFile": "art-source/export/mater/T_Silk_Eye_ORE.png", "destContentPath": "/Game/Enemies/Broodmother/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/mater/T_Silk_Horn_C.png", "destContentPath": "/Game/Enemies/Broodmother/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/mater/T_Silk_Horn_N.png", "destContentPath": "/Game/Enemies/Broodmother/Shared", "role": "normal", "greenChannelAlreadyFlipped": true },
+				{ "sourceFile": "art-source/export/mater/T_Silk_Horn_ORE.png", "destContentPath": "/Game/Enemies/Broodmother/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/mater/T_Silk_Ivory_C.png", "destContentPath": "/Game/Enemies/Broodmother/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/mater/T_Silk_Ivory_N.png", "destContentPath": "/Game/Enemies/Broodmother/Shared", "role": "normal", "greenChannelAlreadyFlipped": true },
+				{ "sourceFile": "art-source/export/mater/T_Silk_Ivory_ORE.png", "destContentPath": "/Game/Enemies/Broodmother/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/mater/T_Silk_Membrane_C.png", "destContentPath": "/Game/Enemies/Broodmother/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/mater/T_Silk_Membrane_N.png", "destContentPath": "/Game/Enemies/Broodmother/Shared", "role": "normal", "greenChannelAlreadyFlipped": true },
+				{ "sourceFile": "art-source/export/mater/T_Silk_Membrane_ORE.png", "destContentPath": "/Game/Enemies/Broodmother/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/mater/T_Silk_Pupil_C.png", "destContentPath": "/Game/Enemies/Broodmother/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/mater/T_Silk_Pupil_N.png", "destContentPath": "/Game/Enemies/Broodmother/Shared", "role": "normal", "greenChannelAlreadyFlipped": true },
+				{ "sourceFile": "art-source/export/mater/T_Silk_Pupil_ORE.png", "destContentPath": "/Game/Enemies/Broodmother/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/mater/T_Silk_Resin_C.png", "destContentPath": "/Game/Enemies/Broodmother/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/mater/T_Silk_Resin_N.png", "destContentPath": "/Game/Enemies/Broodmother/Shared", "role": "normal", "greenChannelAlreadyFlipped": true },
+				{ "sourceFile": "art-source/export/mater/T_Silk_Resin_ORE.png", "destContentPath": "/Game/Enemies/Broodmother/Shared", "role": "mask_linear" }
+			],
+			"importOptions": {
+				"uniformScale": 1.0,
+				"importMeshLods": true,
+				"autoGenerateCollision": false,
+				"vertexColorImport": "replace"
+			}
+		},
+		{
+			"id": "shepherd_02",
+			"label": "Hirte 02 (beb2aa1: SK_Shepherd02 + 2 LODs + 9 Takes in AS_Shepherd02.fbx + 41 Knochen + 13 stock02-Karten)",
+			"type": "skeletal_character",
+			"sourceBranch": "origin/jam/gegner-3d",
+			"sourceCommit": "beb2aa1",
+			"sourceDir": "art-source/export/enemies/Shepherd02",
+			"metadataJson": "art-source/export/enemies/Shepherd02/Shepherd02.json",
+			"destContentPath": "/Game/Enemies/Shepherd",
+			"skeletalMesh": "SK_Shepherd02.fbx",
+			"lodFiles": [
+				"SK_Shepherd02_LOD1.fbx",
+				"SK_Shepherd02_LOD2.fbx"
+			],
+			"animBundleFile": "AS_Shepherd02.fbx",
+			"animPrefix": "AS_Shepherd02_",
+			"expectedRootBone": "root",
+			"expectedAnimFps": 30,
+			"textures": [
+				{ "sourceFile": "art-source/export/enemies/stock02/T_Fen_Amber.png", "destContentPath": "/Game/Enemies/Shepherd/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/enemies/stock02/T_Fen_Bone.png", "destContentPath": "/Game/Enemies/Shepherd/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/enemies/stock02/T_Fen_Brass.png", "destContentPath": "/Game/Enemies/Shepherd/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/enemies/stock02/T_Fen_Copper.png", "destContentPath": "/Game/Enemies/Shepherd/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/enemies/stock02/T_Fen_Cord.png", "destContentPath": "/Game/Enemies/Shepherd/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/enemies/stock02/T_Fen_Eye.png", "destContentPath": "/Game/Enemies/Shepherd/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/enemies/stock02/T_Fen_Fold.png", "destContentPath": "/Game/Enemies/Shepherd/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/enemies/stock02/T_Fen_Glass.png", "destContentPath": "/Game/Enemies/Shepherd/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/enemies/stock02/T_Fen_Hide.png", "destContentPath": "/Game/Enemies/Shepherd/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/enemies/stock02/T_Fen_Plate.png", "destContentPath": "/Game/Enemies/Shepherd/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/enemies/stock02/T_Fen_Rubber.png", "destContentPath": "/Game/Enemies/Shepherd/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/enemies/stock02/T_Fen_Skin.png", "destContentPath": "/Game/Enemies/Shepherd/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/enemies/stock02/T_Fen_Wood.png", "destContentPath": "/Game/Enemies/Shepherd/Shared", "role": "mask_linear" }
+			],
+			"importOptions": {
+				"uniformScale": 1.0,
+				"importMeshLods": true,
+				"autoGenerateCollision": false,
+				"vertexColorImport": "replace"
+			}
+		},
+		{
+			"id": "spare_character",
+			"label": "Spielfigur Spare (U1+6b: SK_Spare + 4 Stufen + AS_Spare_Fit + Basis-/A01/A03/A05-Module)",
+			"type": "skeletal_character",
+			"sourceBranch": "origin/jam/modelle",
+			"sourceCommit": "f38c051",
+			"sourceDir": "art-source/export/spare",
+			"metadataJson": "art-source/export/spare/Spare.json",
+			"destContentPath": "/Game/Characters/Spare",
+			"moduleDestContentPath": "/Game/Characters/Spare/Modules",
+			"materialName": "M_Spare",
+			"skeletalMesh": "SK_Spare.fbx",
+			"lodFiles": [
+				"SK_Spare_LOD1.fbx",
+				"SK_Spare_LOD2.fbx",
+				"SK_Spare_LOD3.fbx"
+			],
+			"animPrefix": "AS_Spare_",
+			"expectedRootBone": "root",
+			"expectedAnimFps": 30,
+			"textures": [
+				{
+					"sourceFile": "art-source/export/spare/T_Spare_D.png",
+					"destContentPath": "/Game/Characters/Spare/Shared",
+					"role": "diffuse"
+				},
+				{
+					"sourceFile": "art-source/export/spare/T_Spare_N.png",
+					"destContentPath": "/Game/Characters/Spare/Shared",
+					"role": "normal",
+					"greenChannelAlreadyFlipped": true
+				},
+				{
+					"sourceFile": "art-source/export/spare/T_Spare_ORM.png",
+					"destContentPath": "/Game/Characters/Spare/Shared",
+					"role": "mask_linear"
+				}
+			],
+			"moduleMeshes": [
+				"modules/SK_Spare_Head.fbx",
+				"modules/SK_Spare_Torso.fbx",
+				"modules/SK_Spare_Hips.fbx",
+				"modules/SK_Spare_Hands.fbx",
+				"modules/SK_Spare_Feet.fbx",
+				"modules/SK_Spare_A01_Helmet.fbx",
+				"modules/SK_Spare_A01_Chest.fbx",
+				"modules/SK_Spare_A01_Gloves.fbx",
+				"modules/SK_Spare_A01_Legs.fbx",
+				"modules/SK_Spare_A01_Boots.fbx",
+				"modules/SK_Spare_A03_Helmet.fbx",
+				"modules/SK_Spare_A03_Chest.fbx",
+				"modules/SK_Spare_A03_Gloves.fbx",
+				"modules/SK_Spare_A03_Legs.fbx",
+				"modules/SK_Spare_A03_Boots.fbx",
+				"modules/SK_Spare_A05_Helmet.fbx",
+				"modules/SK_Spare_A05_Chest.fbx",
+				"modules/SK_Spare_A05_Gloves.fbx",
+				"modules/SK_Spare_A05_Legs.fbx",
+				"modules/SK_Spare_A05_Boots.fbx",
+				"modules/SK_Spare_Gear_Holster.fbx",
+				"modules/SK_Spare_Gear_Pouches.fbx"
+			],
+			"importOptions": {
+				"uniformScale": 1.0,
+				"importMeshLods": true,
+				"autoGenerateCollision": false
+			}
+		},
+		{
+			"id": "weapon_rifle",
+			"label": "Sturmgewehr SK_Rifle (U1+6b: 4 Stufen + Fire + Reload + T_Field)",
+			"type": "skeletal_character",
+			"sourceBranch": "origin/jam/modelle",
+			"sourceCommit": "f38c051",
+			"sourceDir": "art-source/export/rifle",
+			"metadataJson": "art-source/export/rifle/Rifle.json",
+			"destContentPath": "/Game/Weapons/Rifle",
+			"materialName": "M_Field",
+			"skeletalMesh": "SK_Rifle.fbx",
+			"lodFiles": [
+				"SK_Rifle_LOD1.fbx",
+				"SK_Rifle_LOD2.fbx",
+				"SK_Rifle_LOD3.fbx"
+			],
+			"animPrefix": "AS_Rifle_",
+			"expectedRootBone": "root",
+			"expectedAnimFps": 30,
+			"checkGroundContact": false,
+			"minAxisSizeCm": 3.0,
+			"textures": [
+				{
+					"sourceFile": "art-source/export/field/T_Field_D.png",
+					"destContentPath": "/Game/Weapons/Shared",
+					"role": "diffuse"
+				},
+				{
+					"sourceFile": "art-source/export/field/T_Field_N.png",
+					"destContentPath": "/Game/Weapons/Shared",
+					"role": "normal",
+					"greenChannelAlreadyFlipped": true
+				},
+				{
+					"sourceFile": "art-source/export/field/T_Field_ORM.png",
+					"destContentPath": "/Game/Weapons/Shared",
+					"role": "mask_linear"
+				}
+			],
+			"importOptions": {
+				"uniformScale": 1.0,
+				"importMeshLods": true,
+				"autoGenerateCollision": false
+			}
+		},
+		{
+			"id": "weapon_pistol",
+			"label": "Dienstpistole SK_Pistol (U1+6b: 4 Stufen + Fire + Reload + T_Field)",
+			"type": "skeletal_character",
+			"sourceBranch": "origin/jam/modelle",
+			"sourceCommit": "f38c051",
+			"sourceDir": "art-source/export/pistol",
+			"metadataJson": "art-source/export/pistol/Pistol.json",
+			"destContentPath": "/Game/Weapons/Pistol",
+			"materialName": "M_Field",
+			"skeletalMesh": "SK_Pistol.fbx",
+			"lodFiles": [
+				"SK_Pistol_LOD1.fbx",
+				"SK_Pistol_LOD2.fbx",
+				"SK_Pistol_LOD3.fbx"
+			],
+			"animPrefix": "AS_Pistol_",
+			"expectedRootBone": "root",
+			"expectedAnimFps": 30,
+			"checkGroundContact": false,
+			"minAxisSizeCm": 2.0,
+			"textures": [
+				{
+					"sourceFile": "art-source/export/field/T_Field_D.png",
+					"destContentPath": "/Game/Weapons/Shared",
+					"role": "diffuse"
+				},
+				{
+					"sourceFile": "art-source/export/field/T_Field_N.png",
+					"destContentPath": "/Game/Weapons/Shared",
+					"role": "normal",
+					"greenChannelAlreadyFlipped": true
+				},
+				{
+					"sourceFile": "art-source/export/field/T_Field_ORM.png",
+					"destContentPath": "/Game/Weapons/Shared",
+					"role": "mask_linear"
+				}
+			],
+			"importOptions": {
+				"uniformScale": 1.0,
+				"importMeshLods": true,
+				"autoGenerateCollision": false
 			}
 		}
 	]

@@ -75,6 +75,8 @@ struct FOutpostAttackAnnouncement
 	GENERATED_BODY()
 
 	UPROPERTY() uint32 AttackId = 0;
+	/** C14: Attack definition ID from attacks.json (e.g. spitter_acid_pool, porter_gate_charge, brood_scream) for I6b death screen. */
+	UPROPERTY() FName AttackDefId = NAME_None;
 	UPROPERTY() EOutpostAttackShape Shape = EOutpostAttackShape::Circle;
 	UPROPERTY() FVector_NetQuantize Origin = FVector::ZeroVector;
 	UPROPERTY() FVector_NetQuantizeNormal Direction = FVector::ForwardVector;
@@ -584,6 +586,10 @@ private:
 	TMap<TWeakObjectPtr<AOutpostCharacter>, TArray<OutpostAttackRules::FRecentDamageEntry>> RecentDamageByPlayer;
 	TArray<FOutpostAttackAnnouncement> PendingBroadcastBatch;
 	TArray<FActiveAttack> ActiveAttacks;
+	bool bIsTickingAttacks = false;
+	TArray<TWeakObjectPtr<const AOutpostEnemy>> DeferredCancelSources;
+
+	int32 CancelAttacksForSourceImmediate(const AOutpostEnemy* SourceEnemy);
 
 	uint32 NextAttackId = 1;
 	int32 TotalAnnouncedCount = 0;

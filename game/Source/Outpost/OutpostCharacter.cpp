@@ -1,20 +1,30 @@
 #include "OutpostCharacter.h"
 
+#include "Animation/AnimSequence.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/InputComponent.h"
 #include "Components/PointLightComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/DamageEvents.h"
+#include "Engine/SkeletalMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "GameFramework/GameStateBase.h"
 #include "GameFramework/PlayerController.h"
+#include "GameFramework/PlayerState.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "HAL/IConsoleManager.h"
 #include "Kismet/KismetSystemLibrary.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Net/UnrealNetwork.h"
 #include "OutpostAudio.h"
+#include "OutpostCharacterAnim.h"
+#include "OutpostDeathUi.h"
 #include "OutpostEnemy.h"
+#include "OutpostEnemyAnim.h"
+#include "OutpostEnemyRules.h"
 #include "OutpostGameMode.h"
 #include "OutpostGraybox.h"
 #include "OutpostInputRouter.h"
@@ -23,6 +33,7 @@
 #include "OutpostLift.h"
 #include "OutpostMovement.h"
 #include "OutpostQuest.h"
+#include "OutpostRescue.h"
 #include "OutpostSession.h"
 #include "OutpostSettings.h"
 #include "OutpostShapes.h"
@@ -35,6 +46,7 @@ static TAutoConsoleVariable<int32> CVarView(TEXT("outpost.View"), 1, TEXT("0: te
 static TAutoConsoleVariable<int32> CVarSight(TEXT("outpost.Sight"), -1, TEXT("-1: use active weapon's mounted sight from inventory; >=0: test override index in weapons.json"));
 static TAutoConsoleVariable<int32> CVarAutopilotAim(TEXT("outpost.AutopilotAim"), 0, TEXT("With the autopilot: 1 keeps aiming"));
 static TAutoConsoleVariable<int32> CVarAutopilotStance(TEXT("outpost.AutopilotStance"), 0, TEXT("With the autopilot: 0 standing, 1 crouched, 2 prone"));
+static TAutoConsoleVariable<int32> CVarInstantRespawn(TEXT("outpost.InstantRespawn"), 0, TEXT("0 (default): I6b downed body + rescue drone; 1: legacy 2.5s instant respawn fallback for debug"));
 
 namespace
 {
@@ -93,10 +105,17 @@ void AOutpostCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	DOREPLIFETIME(AOutpostCharacter, Health);
+	DOREPLIFETIME(AOutpostCharacter, RescueRepState);
+	DOREPLIFETIME(AOutpostCharacter, SpawnProtectionUntil);
+	DOREPLIFETIME(AOutpostCharacter, bConversationProtected);
 	DOREPLIFETIME(AOutpostCharacter, Kills);
 	DOREPLIFETIME_CONDITION(AOutpostCharacter, WeaponIndex, COND_SkipOwner);
 	DOREPLIFETIME_CONDITION(AOutpostCharacter, bProneShown, COND_SkipOwner);
+	DOREPLIFETIME_CONDITION(AOutpostCharacter, bAimShown, COND_SkipOwner);
+	DOREPLIFETIME_CONDITION(AOutpostCharacter, bReloadShown, COND_SkipOwner);
+	DOREPLIFETIME_CONDITION(AOutpostCharacter, ReplicatedReloadStartServerTime, COND_SkipOwner);
 	DOREPLIFETIME_CONDITION(AOutpostCharacter, ActionShown, COND_SkipOwner);
+	DOREPLIFETIME_CONDITION(AOutpostCharacter, ReplicatedActionStartServerTime, COND_SkipOwner);
 	DOREPLIFETIME_CONDITION(AOutpostCharacter, ReloadSpeedMultiplier, COND_OwnerOnly);
 	DOREPLIFETIME_CONDITION(AOutpostCharacter, bPatienceUnlocked, COND_OwnerOnly);
 	DOREPLIFETIME_CONDITION(AOutpostCharacter, ReplicatedLadderCooldownSeconds, COND_OwnerOnly);
@@ -248,17 +267,34 @@ void AOutpostCharacter::BeginPlay()
 	if (GetNetMode() != NM_DedicatedServer)
 	{
 		BuildBody();
+		TryBuildRealCharacterAndWeapons();
+	}
+	else if (USkeletalMeshComponent* SkelMesh = GetMesh())
+	{
+		// Zero skeletal animation / bone cost on Dedicated Server (point 5 of U1+6b).
+		SkelMesh->SetVisibility(false, true);
+		SkelMesh->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
+		SkelMesh->SetComponentTickEnabled(false);
 	}
 	BindInventoryUpdates();
 	SyncAmmoWithInventory();
 	if (IsLocallyControlled())
 	{
 		BindInputRouter();
+		BindDeathUiDelegates();
 	}
 }
 
 void AOutpostCharacter::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	if (HasAuthority())
+	{
+		if (UOutpostRescueSubsystem* RescueSub = UOutpostRescueSubsystem::Find(this))
+		{
+			RescueSub->CleanupForCharacter(this);
+		}
+	}
+	UnbindDeathUiDelegates();
 	UnbindInputRouter();
 	UnbindInventoryUpdates();
 	Super::EndPlay(EndPlayReason);
@@ -272,11 +308,14 @@ void AOutpostCharacter::PossessedBy(AController* NewController)
 	if (IsLocallyControlled())
 	{
 		BindInputRouter();
+		BindDeathUiDelegates();
+		PushDeathUiState();
 	}
 	else
 	{
 		ResetHeldInputs();
 		bProneWanted = false;
+		UnbindDeathUiDelegates();
 		UnbindInputRouter();
 	}
 }
@@ -288,8 +327,10 @@ void AOutpostCharacter::UnPossessed()
 	{
 		Movement()->ForceDismountFromLadder(false);
 	}
+	bDroneSerumHoldSent = false;
 	ResetHeldInputs();
 	bProneWanted = false;
+	UnbindDeathUiDelegates();
 	UnbindInputRouter();
 	Super::UnPossessed();
 }
@@ -300,11 +341,14 @@ void AOutpostCharacter::OnRep_Controller()
 	if (IsLocallyControlled())
 	{
 		BindInputRouter();
+		BindDeathUiDelegates();
+		PushDeathUiState();
 	}
 	else
 	{
 		ResetHeldInputs();
 		bProneWanted = false;
+		UnbindDeathUiDelegates();
 		UnbindInputRouter();
 	}
 }
@@ -322,6 +366,445 @@ void AOutpostCharacter::OnRep_Health()
 	{
 		ResetHeldInputs();
 		bProneWanted = false;
+	}
+}
+
+bool AOutpostCharacter::IsSpawnProtected() const
+{
+	return GetSpawnProtectionRemaining() > 0.f;
+}
+
+void AOutpostCharacter::SetConversationProtected(bool bProtected)
+{
+	if (!HasAuthority())
+	{
+		return;
+	}
+	bConversationProtected = bProtected && IsAlive();
+	if (bConversationProtected)
+	{
+		Tags.AddUnique(OutpostEnemyRules::DialogProtectedTag);
+	}
+	else
+	{
+		Tags.Remove(OutpostEnemyRules::DialogProtectedTag);
+	}
+}
+
+float AOutpostCharacter::GetSpawnProtectionRemaining() const
+{
+	const UWorld* World = GetWorld();
+	if (!World)
+	{
+		return 0.f;
+	}
+	// C13: Use replicated server world time so protection countdown matches across server, host and late-joining clients.
+	const AGameStateBase* GS = World->GetGameState();
+	const double ServerNow = GS ? GS->GetServerWorldTimeSeconds() : World->GetTimeSeconds();
+	return FMath::Max(0.f, static_cast<float>(SpawnProtectionUntil - ServerNow));
+}
+
+bool AOutpostCharacter::BuildDeathUiState(FOutpostDeathUiState& OutState) const
+{
+	return UOutpostRescueSubsystem::BuildDeathUiStateForPlayer(this, GetController<APlayerController>(), OutState);
+}
+
+void AOutpostCharacter::BindDeathUiDelegates()
+{
+	if (DeathUiSendDroneHandle.IsValid() || DeathUiAutopilotHandle.IsValid() || DeathUiSerumHoldHandle.IsValid())
+	{
+		return;
+	}
+	if (UOutpostDeathUiSubsystem* DeathUi = UOutpostDeathUiSubsystem::Get(this))
+	{
+		DeathUiSendDroneHandle = DeathUi->OnRequestSendDrone.AddWeakLambda(this, [this]()
+		{
+			if (IsDowned())
+			{
+				ServerRequestSendDrone();
+			}
+		});
+		DeathUiAutopilotHandle = DeathUi->OnRequestToggleAutopilot.AddWeakLambda(this, [this]()
+		{
+			if (IsDowned())
+			{
+				ServerToggleDroneAutopilot();
+			}
+		});
+		DeathUiSerumHoldHandle = DeathUi->OnSerumHoldChanged.AddWeakLambda(this, [this](bool bHeld)
+		{
+			if (IsDowned() || bDroneSerumHoldSent)
+			{
+				bDroneSerumHoldSent = bHeld;
+				ServerSetDroneSerumHold(bHeld);
+			}
+		});
+	}
+}
+
+void AOutpostCharacter::UnbindDeathUiDelegates()
+{
+	if (UOutpostDeathUiSubsystem* DeathUi = UOutpostDeathUiSubsystem::Get(this))
+	{
+		if (DeathUiSendDroneHandle.IsValid())
+		{
+			DeathUi->OnRequestSendDrone.Remove(DeathUiSendDroneHandle);
+		}
+		if (DeathUiAutopilotHandle.IsValid())
+		{
+			DeathUi->OnRequestToggleAutopilot.Remove(DeathUiAutopilotHandle);
+		}
+		if (DeathUiSerumHoldHandle.IsValid())
+		{
+			DeathUi->OnSerumHoldChanged.Remove(DeathUiSerumHoldHandle);
+		}
+		if (bPushedActiveDeathUi)
+		{
+			DeathUi->ClearState();
+		}
+	}
+	DeathUiSendDroneHandle.Reset();
+	DeathUiAutopilotHandle.Reset();
+	DeathUiSerumHoldHandle.Reset();
+	bPushedActiveDeathUi = false;
+}
+
+void AOutpostCharacter::PushDeathUiState()
+{
+	if (!IsLocallyControlled())
+	{
+		return;
+	}
+	UOutpostDeathUiSubsystem* DeathUi = UOutpostDeathUiSubsystem::Get(this);
+	if (!DeathUi)
+	{
+		return;
+	}
+	FOutpostDeathUiState UiState;
+	if (!BuildDeathUiState(UiState))
+	{
+		return;
+	}
+	if (UiState.Phase == EOutpostDeathUiPhase::None)
+	{
+		if (bPushedActiveDeathUi)
+		{
+			DeathUi->ClearState();
+			bPushedActiveDeathUi = false;
+		}
+	}
+	else
+	{
+		DeathUi->SetState(UiState);
+		bPushedActiveDeathUi = true;
+	}
+}
+
+void AOutpostCharacter::RecordIncomingHit(FName AttackerTypeId, FName AttackId, float Damage)
+{
+	if (Damage <= 0.f)
+	{
+		return;
+	}
+	const double Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
+	FRecordedHitEntry Entry;
+	Entry.Data.AttackerTypeId = OutpostRescueRules::NormalizeAttackerTypeId(AttackerTypeId);
+	Entry.Data.AttackId = AttackId;
+	Entry.Data.DamageAmount = Damage;
+	Entry.Timestamp = Now;
+	RecentHits.Add(Entry);
+	if (RecentHits.Num() > 3)
+	{
+		RecentHits.RemoveAt(0, RecentHits.Num() - 3);
+	}
+}
+
+void AOutpostCharacter::UpdateRescueCameraAndCollision()
+{
+	const bool bDown = IsDowned();
+	if (bDown)
+	{
+		Tags.AddUnique(OutpostEnemyRules::DownedPlayerTag);
+	}
+	else
+	{
+		Tags.Remove(OutpostEnemyRules::DownedPlayerTag);
+	}
+
+	if (IsSpawnProtected())
+	{
+		Tags.AddUnique(OutpostEnemyRules::SerumProtectedTag);
+	}
+	else
+	{
+		Tags.Remove(OutpostEnemyRules::SerumProtectedTag);
+	}
+
+	if (bConversationProtected && !bDown)
+	{
+		Tags.AddUnique(OutpostEnemyRules::DialogProtectedTag);
+	}
+	else
+	{
+		Tags.Remove(OutpostEnemyRules::DialogProtectedTag);
+	}
+
+	if (UCapsuleComponent* Capsule = GetCapsuleComponent())
+	{
+		// Downed body stays visible on the floor without blocking allies, enemies or the rescue drone.
+		Capsule->SetCollisionResponseToChannel(ECC_Pawn, bDown ? ECR_Ignore : ECR_Block);
+	}
+	if (IsLocallyControlled())
+	{
+		if (APlayerController* PC = GetController<APlayerController>())
+		{
+			if (bDown && RescueRepState.ActiveDrone != nullptr)
+			{
+				if (PC->GetViewTarget() != RescueRepState.ActiveDrone)
+				{
+					PC->SetViewTargetWithBlend(RescueRepState.ActiveDrone, 0.25f);
+				}
+			}
+			else if (!bDown && PC->GetViewTarget() != this)
+			{
+				PC->SetViewTargetWithBlend(this, 0.20f);
+			}
+		}
+		PushDeathUiState();
+	}
+}
+
+void AOutpostCharacter::OnRep_RescueRepState()
+{
+	UpdateRescueCameraAndCollision();
+}
+
+void AOutpostCharacter::ApplyServerRescueState(const FOutpostRescueRepState& NewState)
+{
+	if (!HasAuthority())
+	{
+		return;
+	}
+	RescueRepState = NewState;
+	UpdateRescueCameraAndCollision();
+	ForceNetUpdate();
+}
+
+void AOutpostCharacter::CompleteReviveAtLocation(
+	const FVector& StandUpLocation,
+	float HealthFraction,
+	float ProtectionSeconds,
+	bool bUsedSerum,
+	const FString& RevivedByAllyName)
+{
+	if (!HasAuthority())
+	{
+		return;
+	}
+	if (IsClimbing())
+	{
+		Movement()->ForceDismountFromLadder(false);
+	}
+	const UWorld* World = GetWorld();
+	const AGameStateBase* GS = World ? World->GetGameState() : nullptr;
+	const double ServerNow = GS ? GS->GetServerWorldTimeSeconds() : (World ? World->GetTimeSeconds() : 0.0);
+	const double LocalNow = World ? World->GetTimeSeconds() : 0.0;
+	Health = FMath::Clamp(MaxHealth * HealthFraction, 1.f, MaxHealth);
+	// C13: Spawn protection uses server world time, and HurtTime resets on stand-up so passive regen starts fresh after 4 s!
+	SpawnProtectionUntil = ServerNow + FMath::Max(0.f, ProtectionSeconds);
+	HurtTime = LocalNow;
+	bServerReloadPending = false;
+	bHasLastDamageOrigin = false;
+	bDroneSerumHoldSent = false;
+	RecentHits.Reset();
+	RescueRepState = FOutpostRescueRepState();
+	RescueRepState.Phase = ProtectionSeconds > 0.f ? EOutpostDeathUiPhase::RevivedProtection : EOutpostDeathUiPhase::None;
+	RescueRepState.RevivedByAllyName = bUsedSerum ? FString() : RevivedByAllyName;
+
+	TeleportTo(StandUpLocation, GetActorRotation(), false, true);
+	UpdateRescueCameraAndCollision();
+	ForceNetUpdate();
+}
+
+void AOutpostCharacter::HandleCharacterDownedOnServer()
+{
+	if (!HasAuthority())
+	{
+		return;
+	}
+	// B5: Always dismount from a ladder before entering downed state so the body falls to solid ground.
+	if (IsClimbing())
+	{
+		Movement()->ForceDismountFromLadder(false);
+	}
+	bServerReloadPending = false;
+	bReloadShown = false;
+	bHasPendingSwapShot = false;
+	bConversationProtected = false;
+	Tags.Remove(OutpostEnemyRules::DialogProtectedTag);
+	ResetHeldInputs();
+	bProneWanted = false;
+
+	if (CVarInstantRespawn.GetValueOnGameThread() == 0)
+	{
+		if (UOutpostRescueSubsystem* RescueSub = UOutpostRescueSubsystem::Find(this))
+		{
+			const double Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
+			FOutpostDamageHitEntry KillingHit;
+			TArray<FOutpostDamageHitEntry> PriorHits;
+			if (!RecentHits.IsEmpty())
+			{
+				KillingHit = RecentHits.Last().Data;
+				KillingHit.SecondsBeforeDeath = 0.f;
+				for (int32 i = RecentHits.Num() - 2; i >= 0 && PriorHits.Num() < 2; --i)
+				{
+					FOutpostDamageHitEntry Entry = RecentHits[i].Data;
+					Entry.SecondsBeforeDeath = FMath::Max(0.f, static_cast<float>(Now - RecentHits[i].Timestamp));
+					PriorHits.Insert(MoveTemp(Entry), 0);
+				}
+			}
+			RescueSub->NotifyCharacterDowned(this, KillingHit, PriorHits);
+			return;
+		}
+	}
+
+	// Debug fallback when outpost.InstantRespawn=1.
+	FTimerHandle Handle;
+	GetWorldTimerManager().SetTimer(Handle, this, &AOutpostCharacter::Respawn, RespawnSeconds, false);
+}
+
+void AOutpostCharacter::ServerRequestSendDrone_Implementation()
+{
+	if (!IsDowned())
+	{
+		return;
+	}
+	if (UOutpostRescueSubsystem* RescueSub = UOutpostRescueSubsystem::Find(this))
+	{
+		RescueSub->RequestSendDroneForCharacter(this);
+	}
+}
+
+void AOutpostCharacter::ServerUpdateDroneControl_Implementation(float Forward, float SteerYaw, float Vertical, bool bBoost)
+{
+	if (!IsDowned())
+	{
+		return;
+	}
+	if (AOutpostRescueDrone* Drone = RescueRepState.ActiveDrone.Get())
+	{
+		if (Drone->GetOwningCharacter() == this)
+		{
+			Drone->SetServerFlightInput(Forward, SteerYaw, Vertical, bBoost);
+		}
+	}
+}
+
+void AOutpostCharacter::ServerToggleDroneAutopilot_Implementation()
+{
+	if (!IsDowned())
+	{
+		return;
+	}
+	if (AOutpostRescueDrone* Drone = RescueRepState.ActiveDrone.Get())
+	{
+		if (Drone->GetOwningCharacter() == this)
+		{
+			Drone->SetServerAutopilot(!Drone->IsAutopilotActive());
+		}
+	}
+}
+
+void AOutpostCharacter::ServerSetDroneSerumHold_Implementation(bool bHolding)
+{
+	if (!IsDowned())
+	{
+		return;
+	}
+	if (AOutpostRescueDrone* Drone = RescueRepState.ActiveDrone.Get())
+	{
+		if (Drone->GetOwningCharacter() == this)
+		{
+			Drone->SetServerSerumHold(bHolding);
+		}
+	}
+}
+
+void AOutpostCharacter::ServerAllyReviveStep_Implementation(AOutpostCharacter* DownedTarget, float /*ClientDeltaIgnored*/)
+{
+	if (!IsAlive() || !DownedTarget || !DownedTarget->IsDowned())
+	{
+		return;
+	}
+	if (UOutpostRescueSubsystem* RescueSub = UOutpostRescueSubsystem::Find(this))
+	{
+		const FString HelperName = GetPlayerState() ? GetPlayerState()->GetPlayerName() : TEXT("Ally");
+		// B9: Revive duration is measured strictly by server clock inside ServerTickAllyRevive (never client delta).
+		RescueSub->ServerTickAllyRevive(this, HelperName, DownedTarget);
+	}
+}
+
+void AOutpostCharacter::TickDroneControls(APlayerController* Player, float DeltaSeconds)
+{
+	if (!Player || !IsDowned() || !RescueRepState.ActiveDrone)
+	{
+		if (bDroneSerumHoldSent)
+		{
+			bDroneSerumHoldSent = false;
+			ServerSetDroneSerumHold(false);
+		}
+		return;
+	}
+	// Keyboard (rebindable via OutpostInputRouter): MoveForward/MoveBack fly, MoveLeft/MoveRight or mouse steer,
+	// Sprint boost, Jump/Crouch vertical. Controller: RT fly, left stick steer (Y autopilot & A hold serum via OutpostDeathUi).
+	float Forward = 0.f;
+	float Steer = 0.f;
+	float Vertical = 0.f;
+	bool bBoost = false;
+
+	if (const UOutpostInputRouter* Router = UOutpostInputRouter::Get(this))
+	{
+		const FVector2f CombinedMove = Router->GetCombinedMoveInput();
+		Forward += CombinedMove.X;
+		Steer += CombinedMove.Y;
+		if (Router->GetRightTriggerAxis() > 0.1f) { Forward += Router->GetRightTriggerAxis(); }
+		if (Router->GetLeftTriggerAxis() > 0.1f) { Forward -= Router->GetLeftTriggerAxis(); }
+		bBoost = Router->IsActionActive(FName(TEXT("Sprint")));
+		if (Router->IsActionActive(FName(TEXT("Jump")))) { Vertical += 1.f; }
+		if (Router->IsActionActive(FName(TEXT("Crouch")))) { Vertical -= 1.f; }
+	}
+	if (Player->IsInputKeyDown(EKeys::Gamepad_RightTrigger)) { Forward = FMath::Max(Forward, 1.f); }
+	if (Player->IsInputKeyDown(EKeys::SpaceBar)) { Vertical = FMath::Max(Vertical, 1.f); }
+	if (Player->IsInputKeyDown(EKeys::LeftControl)) { Vertical = FMath::Min(Vertical, -1.f); }
+
+	float MouseX = 0.f, MouseY = 0.f;
+	Player->GetInputMouseDelta(MouseX, MouseY);
+	Steer = FMath::Clamp(Steer + MouseX * 0.45f, -1.f, 1.f);
+
+	ServerUpdateDroneControl(FMath::Clamp(Forward, -1.f, 1.f), Steer, FMath::Clamp(Vertical, -1.f, 1.f), bBoost);
+}
+
+void AOutpostCharacter::TickTeammateReviveAttempt(APlayerController* Player, float DeltaSeconds)
+{
+	if (!Player || !IsAlive() || !GetWorld())
+	{
+		return;
+	}
+	const UOutpostInputRouter* Router = UOutpostInputRouter::Get(this);
+	const bool bHoldUse = (Router && Router->IsActionActive(FName(TEXT("Use")))) || Player->IsInputKeyDown(EKeys::E);
+	if (!bHoldUse)
+	{
+		return;
+	}
+	for (TActorIterator<AOutpostCharacter> It(GetWorld()); It; ++It)
+	{
+		AOutpostCharacter* Other = *It;
+		if (Other && Other != this && Other->IsDowned()
+			&& FVector::Dist(Other->GetActorLocation(), GetActorLocation()) <= OutpostRescueRules::AllyReviveRangeCm)
+		{
+			ServerAllyReviveStep(Other, DeltaSeconds);
+			break;
+		}
 	}
 }
 
@@ -491,6 +974,71 @@ void AOutpostCharacter::SyncAmmoWithInventory()
 	}
 }
 
+int32 AOutpostCharacter::ResolveEffectiveMaxReserveForSlot(int32 SlotIndex) const
+{
+	const bool bIsSidearm = (SlotIndex == 1);
+	const FOutpostWeaponDef& Def = WeaponForSlot(SlotIndex);
+	if (bIsSidearm)
+	{
+		return Def.Reserve;
+	}
+	if (Def.Reserve >= 0)
+	{
+		return Def.Reserve;
+	}
+	const AOutpostGameState* GS = GetWorld() ? GetWorld()->GetGameState<AOutpostGameState>() : nullptr;
+	if (GS && !GS->IsUsingGraybox())
+	{
+		return -1; // Shooting range intentionally keeps unlimited main-weapon reserve.
+	}
+	return FMath::Max(1, GetEffectiveMagazineCapacity(SlotIndex)) * 8;
+}
+
+bool AOutpostCharacter::RefillCarriedWeaponReservesOnServer()
+{
+	if (!HasAuthority())
+	{
+		return false;
+	}
+	SyncAmmoWithInventory();
+	if (Ammo.Num() < 2)
+	{
+		return false;
+	}
+
+	UOutpostInventoryComponent* Inv = AOutpostPlayerState::FindInventory(this);
+	bool bRefilledAnySlot = false;
+	for (int32 Slot = 0; Slot < 2; ++Slot)
+	{
+		if (Slot == 0 && !HasEquippedMainWeapon())
+		{
+			continue;
+		}
+		const int32 TargetReserve = ResolveEffectiveMaxReserveForSlot(Slot);
+		if (TargetReserve < 0)
+		{
+			continue; // Unlimited sidearm / shooting-range reserve never needs refilling.
+		}
+		const int64 InstId = GetActiveWeaponInstanceId(Slot);
+		const int32 NewReserve = FMath::Max(Ammo[Slot].Reserve, TargetReserve);
+		Ammo[Slot].Reserve = NewReserve;
+		bRefilledAnySlot = true;
+		if (InstId > 0)
+		{
+			AmmoByInstanceId.Add(InstId, Ammo[Slot]);
+			if (Inv)
+			{
+				int32 InvMag = Ammo[Slot].Magazine;
+				int32 InvRes = 0;
+				Inv->GetItemAmmo(InstId, InvMag, InvRes);
+				Inv->SetItemAmmo(InstId, Ammo[Slot].Magazine, FMath::Max(InvRes, NewReserve), true);
+			}
+		}
+		ClientAmmo(static_cast<uint8>(Slot), InstId, Ammo[Slot].Magazine, Ammo[Slot].Reserve);
+	}
+	return bRefilledAnySlot;
+}
+
 void AOutpostCharacter::BindInputRouter()
 {
 	if (!RouterActionHandles.IsEmpty() || InputResetHandle.IsValid())
@@ -507,10 +1055,16 @@ void AOutpostCharacter::BindInputRouter()
 		{
 			RouterActionHandles.Emplace(FName(Act), Router->BindActionPressed(FName(Act), MoveTemp(Fn)));
 		};
-		Bind(TEXT("Fire"), [this](bool b) { b ? StartFire() : StopFire(); });
-		Bind(TEXT("Aim"), [this](bool b) { bAim = b; });
+		// C12: Ignore body combat/movement action presses while downed/flying the rescue drone so drone controls never drive the body!
+		Bind(TEXT("Fire"), [this](bool b) { if (!b) { StopFire(); } else if (IsAlive()) { StartFire(); } });
+		Bind(TEXT("Aim"), [this](bool b) { bAim = b && IsAlive(); });
 		Bind(TEXT("Sprint"), [this](bool b)
 		{
+			if (!IsAlive())
+			{
+				bSprint = false;
+				return;
+			}
 			const UOutpostSettings* Settings = UOutpostSettings::Get(this);
 			const bool bHoldToSprint = !Settings || Settings->GetData().bHoldToSprint;
 			if (bHoldToSprint)
@@ -524,14 +1078,14 @@ void AOutpostCharacter::BindInputRouter()
 				if (bSprint) { StandUp(); }
 			}
 		});
-		Bind(TEXT("Crouch"), [this](bool b) { bCrouchHeld = b; bProneWanted = false; });
-		BindPressed(TEXT("Jump"), [this]() { if (IsClimbing()) { Movement()->RequestLadderDismount(); } else if (IsCrouched()) { StandUp(); } else { Jump(); } });
-		BindPressed(TEXT("Prone"), [this]() { if (!IsClimbing()) { bProneWanted = !bProneWanted; } });
-		BindPressed(TEXT("Dodge"), [this]() { Dodge(); });
-		BindPressed(TEXT("Use"), [this]() { TryUseLadder(); });
-		BindPressed(TEXT("Reload"), [this]() { StartReload(); });
-		BindPressed(TEXT("SwapWeapons"), [this]() { SelectWeapon(1 - WeaponIndex); });
-		BindPressed(TEXT("Pistol"), [this]() { SelectWeapon(1); });
+		Bind(TEXT("Crouch"), [this](bool b) { bCrouchHeld = b && IsAlive(); bProneWanted = false; });
+		BindPressed(TEXT("Jump"), [this]() { if (!IsAlive()) { return; } if (IsClimbing()) { Movement()->RequestLadderDismount(); } else if (IsCrouched()) { StandUp(); } else { Jump(); } });
+		BindPressed(TEXT("Prone"), [this]() { if (IsAlive() && !IsClimbing()) { bProneWanted = !bProneWanted; } });
+		BindPressed(TEXT("Dodge"), [this]() { if (IsAlive()) { Dodge(); } });
+		BindPressed(TEXT("Use"), [this]() { if (IsAlive()) { TryUseLadder(); } });
+		BindPressed(TEXT("Reload"), [this]() { if (IsAlive()) { StartReload(); } });
+		BindPressed(TEXT("SwapWeapons"), [this]() { if (IsAlive()) { SelectWeapon(1 - WeaponIndex); } });
+		BindPressed(TEXT("Pistol"), [this]() { if (IsAlive()) { SelectWeapon(1); } });
 		BindPressed(TEXT("TogglePerspective"), [this]() { CyclePerspectiveView(); });
 		BindPressed(TEXT("ToggleCameraShake"), [this]() { ToggleCameraShakeViaSettings(); });
 		InputResetHandle = Router->OnResetGameplayInput().AddUObject(this, &AOutpostCharacter::ResetHeldInputs);
@@ -674,6 +1228,415 @@ void AOutpostCharacter::BuildBody()
 	}
 }
 
+bool AOutpostCharacter::IsAiming() const
+{
+	if (IsLocallyControlled())
+	{
+		return bAim && !IsReloading();
+	}
+	if (HasAuthority())
+	{
+		return Movement()->IsAiming();
+	}
+	return bAimShown;
+}
+
+bool AOutpostCharacter::IsDodgingForAnim() const
+{
+	return CurrentAction() != EOutpostAction::None;
+}
+
+bool AOutpostCharacter::IsFallingForAnim() const
+{
+	const UOutpostMovement* Move = Movement();
+	return Move && Move->IsFalling();
+}
+
+bool AOutpostCharacter::IsSlidingForAnim() const
+{
+	return CurrentAction() == EOutpostAction::Slide;
+}
+
+bool AOutpostCharacter::IsReloadingForAnim() const
+{
+	if (IsLocallyControlled())
+	{
+		return IsReloading();
+	}
+	if (bReloadShown)
+	{
+		const UWorld* World = GetWorld();
+		const AGameStateBase* GS = World ? World->GetGameState() : nullptr;
+		const double ServerNow = GS ? GS->GetServerWorldTimeSeconds() : (World ? World->GetTimeSeconds() : 0.0);
+		return (ServerNow - ReplicatedReloadStartServerTime) <= static_cast<double>(GetEffectiveReloadSeconds()) + 0.15;
+	}
+	return false;
+}
+
+float AOutpostCharacter::GetReloadShareForAnim() const
+{
+	if (IsLocallyControlled())
+	{
+		return ReloadShare();
+	}
+	if (!bReloadShown)
+	{
+		return 0.f;
+	}
+	const UWorld* World = GetWorld();
+	const AGameStateBase* GS = World ? World->GetGameState() : nullptr;
+	const double ServerNow = GS ? GS->GetServerWorldTimeSeconds() : (World ? World->GetTimeSeconds() : 0.0);
+	return FMath::Clamp(static_cast<float>(ServerNow - ReplicatedReloadStartServerTime) / FMath::Max(0.1f, GetEffectiveReloadSeconds()), 0.f, 1.f);
+}
+
+float AOutpostCharacter::GetActiveRollProgress01() const
+{
+	if (CurrentAction() != EOutpostAction::Roll || !GetWorld())
+	{
+		return 0.f;
+	}
+	if (!IsLocallyControlled() && ReplicatedActionStartServerTime > -50.0)
+	{
+		const AGameStateBase* GS = GetWorld()->GetGameState();
+		const double ServerNow = GS ? GS->GetServerWorldTimeSeconds() : GetWorld()->GetTimeSeconds();
+		return FMath::Clamp(static_cast<float>(ServerNow - ReplicatedActionStartServerTime) / RollSeconds, 0.f, 1.f);
+	}
+	return FMath::Clamp(static_cast<float>(GetWorld()->GetTimeSeconds() - ActionStart) / RollSeconds, 0.f, 1.f);
+}
+
+bool AOutpostCharacter::IsUsingRealWeaponModel(int32 SlotIndex) const
+{
+	return RealWeaponMeshes.IsValidIndex(SlotIndex) && RealWeaponMeshes[SlotIndex] != nullptr;
+}
+
+bool AOutpostCharacter::IsWeaponHiddenForSightView() const
+{
+	return IsLookingThroughSight() && Sight().Magnification > 1.5f;
+}
+
+EOutpostSwapShotDecision AOutpostCharacter::EvaluateServerShotSwapGuard(
+	uint8 RequestedIndex,
+	uint8 ActiveWeaponIndex,
+	uint16 RequestedSwapSeq,
+	uint16 ActiveSwapSeq,
+	double ServerNow,
+	double SwapReadyTime,
+	bool bAlreadyHasPendingShot)
+{
+	// Finding 2: Foreign weapon slots are ALWAYS rejected; weapon switching happens exclusively via SelectWeapon / ServerSelectWeapon.
+	if (RequestedIndex != ActiveWeaponIndex)
+	{
+		return EOutpostSwapShotDecision::Reject;
+	}
+	// Reject stale shots tagged with an older weapon-swap sequence number.
+	if (RequestedSwapSeq != 0 && ActiveSwapSeq != 0 && RequestedSwapSeq != ActiveSwapSeq)
+	{
+		return EOutpostSwapShotDecision::Reject;
+	}
+	// Finding 1: Honest early shot arriving alongside a swap under network jitter is buffered (max 1) until SwapReadyTime.
+	if (ServerNow + 0.005 < SwapReadyTime)
+	{
+		return bAlreadyHasPendingShot
+			? EOutpostSwapShotDecision::Reject
+			: EOutpostSwapShotDecision::BufferUntilReady;
+	}
+	return EOutpostSwapShotDecision::AllowNow;
+}
+
+void AOutpostCharacter::TryBuildRealCharacterAndWeapons()
+{
+	if (GetNetMode() == NM_DedicatedServer)
+	{
+		return;
+	}
+
+	// 1. Optional real Spare skeletal mesh (graceful placeholder fallback when .uasset is not imported yet).
+	if (USkeletalMesh* SpareMesh = OutpostEnemyAnimRules::TryLoadOptionalAsset<USkeletalMesh>(OutpostCharacterAnimRules::SpareMeshPath))
+	{
+		if (USkeletalMeshComponent* SkelMesh = GetMesh())
+		{
+			const float Half = GetCapsuleComponent() ? GetCapsuleComponent()->GetScaledCapsuleHalfHeight() : 92.f;
+			SkelMesh->SetSkeletalMesh(SpareMesh, true);
+			SkelMesh->SetRelativeLocationAndRotation(FVector(0.f, 0.f, -Half), FRotator::ZeroRotator);
+			SkelMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			SkelMesh->SetGenerateOverlapEvents(false);
+			SkelMesh->SetCanEverAffectNavigation(false);
+			SkelMesh->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
+			SkelMesh->bEnableUpdateRateOptimizations = true;
+			const bool bLocalOwner = IsLocallyControlled();
+			SkelMesh->OnAnimUpdateRateParamsCreated.BindLambda([bLocalOwner](FAnimUpdateRateParameters* Params)
+			{
+				OutpostCharacterAnimRules::ConfigureCharacterUro(Params, bLocalOwner);
+			});
+			SkelMesh->SetAnimInstanceClass(UOutpostCharacterAnimInstance::StaticClass());
+			SkelMesh->SetVisibility(true, true);
+
+			// Bind optional Fit reference clip slot (future authored locomotion clips drop into FOutpostCharacterClipSlots).
+			if (UOutpostCharacterAnimInstance* AnimInst = Cast<UOutpostCharacterAnimInstance>(SkelMesh->GetAnimInstance()))
+			{
+				FOutpostCharacterClipSlots Clips;
+				Clips.FitReference = OutpostEnemyAnimRules::TryLoadOptionalAsset<UAnimSequence>(OutpostCharacterAnimRules::SpareFitAnimPath);
+				AnimInst->ConfigureClips(Clips);
+			}
+
+			// Create separate body + 5 armor slot components on the shared SK_Spare skeleton (space reserved for future body shapes & armor).
+			RefreshCharacterArmorModules(TEXT("A01"));
+
+			// Cache backpack M_Health dynamic material if present on SK_Spare.
+			const int32 MatCount = SkelMesh->GetNumMaterials();
+			for (int32 m = 0; m < MatCount; ++m)
+			{
+				const FName SlotName = SkelMesh->GetMaterialSlotNames().IsValidIndex(m) ? SkelMesh->GetMaterialSlotNames()[m] : NAME_None;
+				if (SlotName.ToString().Contains(TEXT("Health"), ESearchCase::IgnoreCase))
+				{
+					HealthFillMaterial = SkelMesh->CreateAndSetMaterialInstanceDynamic(m);
+					break;
+				}
+			}
+
+			bUsingRealCharacterModel = true;
+			if (Body)
+			{
+				Body->SetVisibility(false, true);
+			}
+		}
+	}
+
+	// 2. Optional real Rifle & Pistol skeletal meshes (each keeps independent placeholder fallback).
+	RealWeaponMeshes.SetNumZeroed(2);
+	RealWeaponFireAnims.SetNumZeroed(2);
+	RealWeaponReloadAnims.SetNumZeroed(2);
+	AmmoFillMaterials.SetNumZeroed(2);
+
+	const TCHAR* MeshPaths[2] = { OutpostCharacterAnimRules::RifleMeshPath, OutpostCharacterAnimRules::PistolMeshPath };
+	const TCHAR* FirePaths[2] = { OutpostCharacterAnimRules::RifleFireAnimPath, OutpostCharacterAnimRules::PistolFireAnimPath };
+	const TCHAR* ReloadPaths[2] = { OutpostCharacterAnimRules::RifleReloadAnimPath, OutpostCharacterAnimRules::PistolReloadAnimPath };
+
+	for (int32 Slot = 0; Slot < 2; ++Slot)
+	{
+		USkeletalMesh* WepMesh = OutpostEnemyAnimRules::TryLoadOptionalAsset<USkeletalMesh>(MeshPaths[Slot]);
+		if (!WepMesh)
+		{
+			continue;
+		}
+		USkeletalMeshComponent* Comp = NewObject<USkeletalMeshComponent>(this);
+		Comp->SetupAttachment(Hand);
+		Comp->SetSkeletalMesh(WepMesh, true);
+		Comp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Comp->SetGenerateOverlapEvents(false);
+		Comp->SetCanEverAffectNavigation(false);
+		Comp->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
+		Comp->RegisterComponent();
+		RealWeaponMeshes[Slot] = Comp;
+
+		RealWeaponFireAnims[Slot] = OutpostEnemyAnimRules::TryLoadOptionalAsset<UAnimSequence>(FirePaths[Slot]);
+		RealWeaponReloadAnims[Slot] = OutpostEnemyAnimRules::TryLoadOptionalAsset<UAnimSequence>(ReloadPaths[Slot]);
+
+		// Wire M_Ammo_Rifle / M_Ammo_Pistol Fill glow parameter when present.
+		const int32 WepMatCount = Comp->GetNumMaterials();
+		for (int32 m = 0; m < WepMatCount; ++m)
+		{
+			const FName SlotName = Comp->GetMaterialSlotNames().IsValidIndex(m) ? Comp->GetMaterialSlotNames()[m] : NAME_None;
+			if (SlotName.ToString().Contains(TEXT("Ammo"), ESearchCase::IgnoreCase))
+			{
+				AmmoFillMaterials[Slot] = Comp->CreateAndSetMaterialInstanceDynamic(m);
+				break;
+			}
+		}
+
+		// Hide placeholder block model for this slot now that the real skeletal weapon mesh is loaded.
+		if (WeaponModels.IsValidIndex(Slot) && WeaponModels[Slot])
+		{
+			WeaponModels[Slot]->SetVisibility(false, true);
+		}
+	}
+}
+
+void AOutpostCharacter::RefreshCharacterArmorModules(const FString& ArmorSetId)
+{
+	USkeletalMeshComponent* Leader = GetMesh();
+	if (!Leader || GetNetMode() == NM_DedicatedServer || ArmorSetId == ActiveArmorVisualSetId)
+	{
+		return;
+	}
+	ActiveArmorVisualSetId = ArmorSetId;
+	const FOutpostCharacterAppearanceConfig Cfg = OutpostCharacterAnimRules::BuildPlayerAppearanceConfig(ArmorSetId);
+	constexpr int32 SlotCount = static_cast<int32>(EOutpostCharacterArmorSlot::Count);
+	if (ArmorSlotMeshes.Num() < SlotCount)
+	{
+		ArmorSlotMeshes.SetNumZeroed(SlotCount);
+	}
+	if (BaseBodySlotMeshes.Num() < SlotCount)
+	{
+		BaseBodySlotMeshes.SetNumZeroed(SlotCount);
+	}
+
+	static const TCHAR* BasePaths[5] = {
+		TEXT("/Game/Characters/Spare/Modules/SK_Spare_Head.SK_Spare_Head"),
+		TEXT("/Game/Characters/Spare/Modules/SK_Spare_Torso.SK_Spare_Torso"),
+		TEXT("/Game/Characters/Spare/Modules/SK_Spare_Hands.SK_Spare_Hands"),
+		TEXT("/Game/Characters/Spare/Modules/SK_Spare_Hips.SK_Spare_Hips"),
+		TEXT("/Game/Characters/Spare/Modules/SK_Spare_Feet.SK_Spare_Feet"),
+	};
+
+	auto EnsureFollowerMesh = [this, Leader](TObjectPtr<USkeletalMeshComponent>& SlotComp, USkeletalMesh* MeshAsset)
+	{
+		if (!MeshAsset)
+		{
+			if (SlotComp)
+			{
+				SlotComp->SetVisibility(false);
+			}
+			return;
+		}
+		if (!SlotComp)
+		{
+			SlotComp = NewObject<USkeletalMeshComponent>(this);
+			SlotComp->SetupAttachment(Leader);
+			SlotComp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			SlotComp->SetGenerateOverlapEvents(false);
+			SlotComp->SetCanEverAffectNavigation(false);
+			SlotComp->RegisterComponent();
+		}
+		SlotComp->SetSkeletalMesh(MeshAsset, true);
+		SlotComp->SetLeaderPoseComponent(Leader);
+		SlotComp->SetVisibility(true);
+	};
+
+	int32 LoadedModuleCount = 0;
+	for (int32 i = 0; i < SlotCount; ++i)
+	{
+		const EOutpostCharacterArmorSlot Slot = static_cast<EOutpostCharacterArmorSlot>(i);
+		USkeletalMesh* ArmorAsset = OutpostEnemyAnimRules::TryLoadOptionalAsset<USkeletalMesh>(Cfg.ArmorSlotMeshPaths[i]);
+		EnsureFollowerMesh(ArmorSlotMeshes[i], ArmorAsset);
+		if (ArmorAsset)
+		{
+			++LoadedModuleCount;
+		}
+
+		const bool bHideBase = ArmorAsset && OutpostCharacterAnimRules::ShouldHideBaseBodyPartForSlot(Slot, Cfg.ArmorSlotMeshPaths[i]);
+		USkeletalMesh* BaseAsset = bHideBase ? nullptr : OutpostEnemyAnimRules::TryLoadOptionalAsset<USkeletalMesh>(BasePaths[i]);
+		EnsureFollowerMesh(BaseBodySlotMeshes[i], BaseAsset);
+		if (BaseAsset)
+		{
+			++LoadedModuleCount;
+		}
+	}
+
+	// Finding 3: SK_Spare already carries a full armored suit. When modular armor/body parts are loaded,
+	// keep the leader mesh driving pose/bones invisibly (never render double geometry or double shadows!).
+	bHasModularArmorMeshes = (LoadedModuleCount > 0);
+	Leader->SetRenderInMainPass(!bHasModularArmorMeshes);
+	Leader->SetRenderInDepthPass(!bHasModularArmorMeshes);
+	Leader->SetCastShadow(!bHasModularArmorMeshes);
+	Leader->VisibilityBasedAnimTickOption = bHasModularArmorMeshes
+		? EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones
+		: EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
+}
+
+void AOutpostCharacter::PlayRealWeaponAnim(int32 SlotIndex, bool bReload)
+{
+	if (GetNetMode() == NM_DedicatedServer || !RealWeaponMeshes.IsValidIndex(SlotIndex) || !RealWeaponMeshes[SlotIndex])
+	{
+		return;
+	}
+	UAnimSequence* Seq = bReload
+		? (RealWeaponReloadAnims.IsValidIndex(SlotIndex) ? RealWeaponReloadAnims[SlotIndex].Get() : nullptr)
+		: (RealWeaponFireAnims.IsValidIndex(SlotIndex) ? RealWeaponFireAnims[SlotIndex].Get() : nullptr);
+	if (Seq)
+	{
+		RealWeaponMeshes[SlotIndex]->PlayAnimation(Seq, false);
+	}
+}
+
+void AOutpostCharacter::UpdateRealCharacterAndWeaponVisuals(bool bOwnEyes, bool bRoll, bool bClimbing)
+{
+	if (bUsingRealCharacterModel)
+	{
+		if (Body)
+		{
+			Body->SetVisibility(false, true);
+		}
+		if (USkeletalMeshComponent* SkelMesh = GetMesh())
+		{
+			const float Half = GetCapsuleComponent() ? GetCapsuleComponent()->GetScaledCapsuleHalfHeight() : 92.f;
+			SkelMesh->SetRelativeLocation(FVector(0.f, 0.f, -Half));
+			if (bHasModularArmorMeshes)
+			{
+				// Keep invisible leader ticking pose/bones; toggle visibility only on the modular follower parts.
+				SkelMesh->SetVisibility(true, false);
+				for (USkeletalMeshComponent* Comp : ArmorSlotMeshes)
+				{
+					if (Comp && Comp->GetSkeletalMeshAsset()) { Comp->SetVisibility(!bOwnEyes); }
+				}
+				for (USkeletalMeshComponent* Comp : BaseBodySlotMeshes)
+				{
+					if (Comp && Comp->GetSkeletalMeshAsset()) { Comp->SetVisibility(!bOwnEyes); }
+				}
+				for (USkeletalMeshComponent* Comp : GearSlotMeshes)
+				{
+					if (Comp && Comp->GetSkeletalMeshAsset()) { Comp->SetVisibility(!bOwnEyes); }
+				}
+			}
+			else
+			{
+				SkelMesh->SetVisibility(!bOwnEyes, true);
+			}
+		}
+		if (HealthFillMaterial)
+		{
+			const float MaxHp = FMath::Max(1.f, GetMaxHealth());
+			HealthFillMaterial->SetScalarParameterValue(FName(TEXT("Fill")), FMath::Clamp(Health / MaxHp, 0.f, 1.f));
+		}
+	}
+
+	const bool bHideForSight = IsWeaponHiddenForSightView();
+	USkeletalMeshComponent* SkelMesh = bUsingRealCharacterModel ? GetMesh() : nullptr;
+	const UOutpostCharacterAnimInstance* AnimInst = SkelMesh ? Cast<UOutpostCharacterAnimInstance>(SkelMesh->GetAnimInstance()) : nullptr;
+
+	for (int32 i = 0; i < RealWeaponMeshes.Num(); ++i)
+	{
+		USkeletalMeshComponent* Wep = RealWeaponMeshes[i];
+		if (!Wep)
+		{
+			continue;
+		}
+		const bool bShow = (i == WeaponIndex) && !bRoll && !bClimbing && !bHideForSight;
+		Wep->SetVisibility(bShow, true);
+
+		// In 3rd-person with SK_Spare, mount strictly on hand_r via Weapon_R local offset (stand.md);
+		// in first-person / sight view, attach to Hand pivot so nothing blocks the sight picture.
+		if (SkelMesh && !bOwnEyes)
+		{
+			if (Wep->GetAttachParent() != SkelMesh || Wep->GetAttachSocketName() != FName(TEXT("hand_r")))
+			{
+				Wep->AttachToComponent(SkelMesh, FAttachmentTransformRules::SnapToTargetNotIncludingScale, FName(TEXT("hand_r")));
+			}
+			const FTransform Rel = AnimInst
+				? AnimInst->GetWeaponRLocalToHandR()
+				: OutpostCharacterAnimRules::ComputeSocketLocalToBone(
+					OutpostCharacterAnimRules::GetSpareWeaponRRefCS(),
+					OutpostCharacterAnimRules::GetSpareRestHandRCS());
+			Wep->SetRelativeTransform(Rel);
+		}
+		else if (Hand)
+		{
+			if (Wep->GetAttachParent() != Hand)
+			{
+				Wep->AttachToComponent(Hand, FAttachmentTransformRules::KeepRelativeTransform);
+			}
+			Wep->SetRelativeTransform(FTransform::Identity);
+		}
+
+		// Update Glutkammer Fill glow parameter (0..1) from live magazine share.
+		if (AmmoFillMaterials.IsValidIndex(i) && AmmoFillMaterials[i] && Ammo.IsValidIndex(i))
+		{
+			const int32 Cap = FMath::Max(1, GetEffectiveMagazineCapacity(i));
+			AmmoFillMaterials[i]->SetScalarParameterValue(FName(TEXT("Fill")), FMath::Clamp(static_cast<float>(Ammo[i].Magazine) / static_cast<float>(Cap), 0.f, 1.f));
+		}
+	}
+}
+
 UOutpostMovement* AOutpostCharacter::Movement() const
 {
 	return CastChecked<UOutpostMovement>(GetCharacterMovement());
@@ -708,6 +1671,10 @@ bool AOutpostCharacter::CanMountNearbyLadder() const
 
 void AOutpostCharacter::Jump()
 {
+	if (!IsAlive())
+	{
+		return;
+	}
 	if (IsClimbing())
 	{
 		Movement()->RequestLadderDismount();
@@ -1014,11 +1981,26 @@ void AOutpostCharacter::SetupPlayerInputComponent(UInputComponent* Input)
 void AOutpostCharacter::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	// Keep OutpostEnemyRules::SerumProtectedTag strictly synchronized with the 3 s post-revive timer.
+	if (!IsSpawnProtected() && Tags.Contains(OutpostEnemyRules::SerumProtectedTag))
+	{
+		Tags.Remove(OutpostEnemyRules::SerumProtectedTag);
+	}
 	if (IsLocallyControlled())
 	{
 		APlayerController* Player = GetController<APlayerController>();
-		if (Player && IsAlive())
+		if (Player && IsDowned())
 		{
+			TickDroneControls(Player, DeltaSeconds);
+			PushDeathUiState();
+		}
+		else if (Player && IsAlive())
+		{
+			if (IsSpawnProtected() || bPushedActiveDeathUi)
+			{
+				PushDeathUiState();
+			}
+			TickTeammateReviveAttempt(Player, DeltaSeconds);
 			const UOutpostInputRouter* Router = UOutpostInputRouter::Get(this);
 			const UOutpostSettings* Settings = UOutpostSettings::Get(this);
 
@@ -1113,7 +2095,26 @@ void AOutpostCharacter::Tick(float DeltaSeconds)
 	if (HasAuthority())
 	{
 		bProneShown = Movement()->IsProne();
-		ActionShown = Movement()->IsDodging() ? EOutpostAction::Roll : Movement()->IsSliding() ? EOutpostAction::Slide : EOutpostAction::None;
+		bAimShown = Movement()->IsAiming();
+		const EOutpostAction NewAction = Movement()->IsDodging() ? EOutpostAction::Roll : Movement()->IsSliding() ? EOutpostAction::Slide : EOutpostAction::None;
+		if (NewAction != ActionShown)
+		{
+			ActionShown = NewAction;
+			if (NewAction != EOutpostAction::None)
+			{
+				const AGameStateBase* GS = GetWorld() ? GetWorld()->GetGameState() : nullptr;
+				ReplicatedActionStartServerTime = GS ? GS->GetServerWorldTimeSeconds() : (GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0);
+			}
+		}
+		if (bReloadShown && !bServerReloadPending)
+		{
+			const double Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
+			if (Now - ServerReloadStartTime >= static_cast<double>(GetEffectiveReloadSeconds()))
+			{
+				bReloadShown = false;
+			}
+		}
+		FlushPendingSwapShot();
 	}
 	if (GetNetMode() != NM_DedicatedServer)
 	{
@@ -1152,7 +2153,7 @@ void AOutpostCharacter::Autopilot(float DeltaSeconds)
 
 void AOutpostCharacter::StartFire()
 {
-	if (IsClimbing())
+	if (!IsAlive() || IsClimbing())
 	{
 		bTrigger = false;
 		return;
@@ -1250,16 +2251,31 @@ void AOutpostCharacter::UpdateWeapon(float DeltaSeconds)
 float AOutpostCharacter::CurrentSpread() const
 {
 	const FOutpostWeaponDef& Def = Weapon();
-	// Exact accepted 7f5a804 curve: spread follows actual Camera FOV (exponential FInterpTo @ 20), not linear AimBlend.
+	// Exact accepted 7f5a804 formula (OutpostCharacter.cpp:411-413): Aimed is unclamped in Moving
+	// and clamped ONLY inside FMath::Lerp, so 100 deg first-person sprint yields 1.6786x instead of 1.500x.
 	const float CurrentFov = Camera ? Camera->FieldOfView : HipFov;
-	const float Aimed = FMath::Clamp(FMath::GetRangePct(HipFov, AimFov, CurrentFov), 0.f, 1.f);
+	const float Aimed = FMath::GetRangePct(HipFov, AimFov, CurrentFov);
 	const float Moving = 1.f + 0.5f * FMath::Min(1.f, GetVelocity().Size2D() / 572.f) * (1.f - Aimed);
-	return FMath::Lerp(Def.SpreadHipDegrees, Def.SpreadAimDegrees, Aimed) * Moving * StanceSteadiness();
+	return FMath::Lerp(Def.SpreadHipDegrees, Def.SpreadAimDegrees, FMath::Clamp(Aimed, 0.f, 1.f)) * Moving * StanceSteadiness();
 }
 
 FVector AOutpostCharacter::Muzzle() const
 {
 	return Hand->GetComponentTransform().TransformPosition(FVector(WeaponIndex == 0 ? 92.f : 44.f, 0, 7));
+}
+
+FVector AOutpostCharacter::GetVisualMuzzleLocation() const
+{
+	// Finding 8: Visual muzzle flash & tracer originate at the visible skeletal weapon's muzzle_cm,
+	// while ballistic Shoot() / Muzzle() remain bit-for-bit identical to accepted 7f5a804!
+	if (RealWeaponMeshes.IsValidIndex(WeaponIndex))
+	{
+		if (const USkeletalMeshComponent* Wep = RealWeaponMeshes[WeaponIndex]; Wep && Wep->IsVisible())
+		{
+			return Wep->GetComponentTransform().TransformPosition(OutpostCharacterAnimRules::GetWeaponMuzzleLocal(WeaponIndex == 1));
+		}
+	}
+	return Muzzle();
 }
 
 void AOutpostCharacter::Shoot()
@@ -1316,31 +2332,92 @@ void AOutpostCharacter::Shoot()
 	RecoilPending += FVector2D(Pitch, Yaw) * (bAim ? 0.75f : 1.f) * StanceSteadiness();
 	BurstShots++;
 
-	ServerShoot(WeaponIndex, End, Part != INDEX_NONE ? Enemy : nullptr, Part != INDEX_NONE ? Part : 0, Enemy ? Enemy->GetGeneration() : 0);
+	ServerShoot(WeaponIndex, ClientWeaponSwapSeq, End, Part != INDEX_NONE ? Enemy : nullptr, Part != INDEX_NONE ? Part : 0, Enemy ? Enemy->GetGeneration() : 0);
 }
 
 void AOutpostCharacter::ShowShot(const FVector& End)
 {
-	const FVector From = Muzzle();
+	const FVector From = GetVisualMuzzleLocation();
 	Kick = 1.f;
 	Jolt = 1.f;
 	JoltSide = -JoltSide;
-	Flash->SetIntensity(9000.f);
+	if (Flash)
+	{
+		Flash->SetWorldLocation(From);
+		Flash->SetIntensity(9000.f);
+	}
+	PlayRealWeaponAnim(WeaponIndex, false);
 	OutpostShapes::Tracer(GetWorld(), From, End);
 	UOutpostAudio::Play(this, Weapon().Sound, IsLocallyControlled() ? nullptr : &From, 0.85f, 0.03f);
 }
 
 void AOutpostCharacter::MulticastShot_Implementation(FVector_NetQuantize End)
 {
-	if (GetNetMode() != NM_DedicatedServer && !IsLocallyControlled() && WeaponModels.Num() > 0)
+	if (GetNetMode() != NM_DedicatedServer && !IsLocallyControlled() && (WeaponModels.Num() > 0 || RealWeaponMeshes.Num() > 0))
 	{
 		ShowShot(End);
 	}
 }
 
-void AOutpostCharacter::ServerShoot_Implementation(uint8 Index, FVector_NetQuantize End, AOutpostEnemy* Enemy, uint8 Part, uint8 EnemyGeneration)
+void AOutpostCharacter::ServerShoot_Implementation(uint8 Index, uint16 SwapSeq, FVector_NetQuantize End, AOutpostEnemy* Enemy, uint8 Part, uint8 EnemyGeneration)
 {
 	if (!Ammo.IsValidIndex(Index) || !IsAlive() || IsClimbing() || (Index == 0 && !HasEquippedMainWeapon()))
+	{
+		return;
+	}
+	const double Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
+	const EOutpostSwapShotDecision Decision = EvaluateServerShotSwapGuard(
+		Index, WeaponIndex, SwapSeq, ServerWeaponSwapSeq, Now, ServerWeaponSwapReadyTime, bHasPendingSwapShot);
+
+	if (Decision == EOutpostSwapShotDecision::Reject)
+	{
+		if (!IsLocallyControlled() && Ammo.IsValidIndex(Index))
+		{
+			const FAmmo& Count = Ammo[Index];
+			ClientAmmo(Index, GetActiveWeaponInstanceId(Index), Count.Magazine, Count.Reserve);
+		}
+		return;
+	}
+	if (Decision == EOutpostSwapShotDecision::BufferUntilReady)
+	{
+		// Finding 1: Buffer this single valid early shot until ServerWeaponSwapReadyTime so jitter never drops honest shots.
+		bHasPendingSwapShot = true;
+		PendingSwapShot.WeaponIndex = Index;
+		PendingSwapShot.SwapSeq = SwapSeq;
+		PendingSwapShot.End = End;
+		PendingSwapShot.Enemy = Enemy;
+		PendingSwapShot.Part = Part;
+		PendingSwapShot.EnemyGeneration = EnemyGeneration;
+		return;
+	}
+
+	ExecuteValidatedServerShot(Index, End, Enemy, Part, EnemyGeneration);
+}
+
+void AOutpostCharacter::FlushPendingSwapShot()
+{
+	if (!HasAuthority() || !bHasPendingSwapShot)
+	{
+		return;
+	}
+	const double Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
+	if (Now + 0.005 < ServerWeaponSwapReadyTime)
+	{
+		return;
+	}
+	const FPendingSwapShot Shot = PendingSwapShot;
+	bHasPendingSwapShot = false;
+	if (!IsAlive() || IsClimbing() || Shot.WeaponIndex != WeaponIndex
+		|| (Shot.SwapSeq != 0 && ServerWeaponSwapSeq != 0 && Shot.SwapSeq != ServerWeaponSwapSeq))
+	{
+		return;
+	}
+	ExecuteValidatedServerShot(Shot.WeaponIndex, Shot.End, Shot.Enemy.Get(), Shot.Part, Shot.EnemyGeneration);
+}
+
+void AOutpostCharacter::ExecuteValidatedServerShot(uint8 Index, FVector_NetQuantize End, AOutpostEnemy* Enemy, uint8 Part, uint8 EnemyGeneration)
+{
+	if (!Ammo.IsValidIndex(Index) || Index != WeaponIndex || !IsAlive() || IsClimbing() || (Index == 0 && !HasEquippedMainWeapon()))
 	{
 		return;
 	}
@@ -1362,12 +2439,12 @@ void AOutpostCharacter::ServerShoot_Implementation(uint8 Index, FVector_NetQuant
 	}
 	// Only accepted shots give the player's position away to sneaking detection.
 	bServerReloadPending = false;
+	bReloadShown = false;
 	if (!bCounted)
 	{
 		Count.Magazine--;
 		SaveAmmoToInstanceCache(Index);
 	}
-	WeaponIndex = Index;
 	MulticastShot(End);
 
 	if (!Enemy || Enemy->GetGeneration() != EnemyGeneration || Part >= AOutpostEnemy::NumParts())
@@ -1380,7 +2457,8 @@ void AOutpostCharacter::ServerShoot_Implementation(uint8 Index, FVector_NetQuant
 		return;
 	}
 	const FVector From = GetActorLocation() + FVector(0, 0, 60);
-	const float Slack = 250.f * Enemy->Def().Scale;
+	const float EnemyScale = Enemy->GetEffectiveScale();
+	const float Slack = 250.f * EnemyScale;
 	FHitResult Wall;
 	FCollisionQueryParams Query(SCENE_QUERY_STAT(OutpostShotCheck), false, this);
 	Query.AddIgnoredActor(Enemy);
@@ -1392,27 +2470,38 @@ void AOutpostCharacter::ServerShoot_Implementation(uint8 Index, FVector_NetQuant
 		UE_LOG(LogTemp, Verbose, TEXT("Shot rejected"));
 		return;
 	}
-	// Server-side hit-zone verification against the real part meshes: default to BodyPart whenever
-	// the claimed part mesh is missing, hidden, or not plausibly intersected by the shot ray / impact point.
+	// Server-side hit-zone verification: supports both real skeletal BoneHitZones (6b) and placeholder PartMeshes.
 	uint8 ValidatedPart = static_cast<uint8>(AOutpostEnemy::BodyPart);
 	const FVector Direction = (End - From).GetSafeNormal();
-	const TArray<TObjectPtr<UStaticMeshComponent>>& PartMeshes = Enemy->GetBossPartMeshes();
-	if (Part != static_cast<uint8>(AOutpostEnemy::BodyPart) && PartMeshes.IsValidIndex(Part))
+	if (Part != static_cast<uint8>(AOutpostEnemy::BodyPart))
 	{
-		const UStaticMeshComponent* PartComp = PartMeshes[Part].Get();
-		if (PartComp && PartComp->IsVisible())
+		if (Enemy->IsUsingRealModel())
 		{
-			const float EnemyScale = Enemy->Def().Scale;
-			const FBoxSphereBounds PartBounds = PartComp->Bounds;
-			const FVector RayEnd = FVector(End) + Direction * (40.f * EnemyScale);
-			const FVector ClosestOnRay = FMath::ClosestPointOnSegment(PartBounds.Origin, From, RayEnd);
-			const float RayDist = static_cast<float>(FVector::Dist(ClosestOnRay, PartBounds.Origin));
-			const float BoxDist = static_cast<float>(FMath::Sqrt(PartBounds.GetBox().ComputeSquaredDistanceToPoint(FVector(End))));
-			const float SphereTol = static_cast<float>(PartBounds.SphereRadius) + 25.f * EnemyScale;
-			const float BoxTol = 30.f * EnemyScale;
-			if (RayDist <= SphereTol && BoxDist <= BoxTol)
+			if (Enemy->ValidateReportedShotHit(From, FVector(End), Part, Def.RangeMeters * 100.f))
 			{
 				ValidatedPart = Part;
+			}
+		}
+		else
+		{
+			const TArray<TObjectPtr<UStaticMeshComponent>>& PartMeshes = Enemy->GetBossPartMeshes();
+			if (PartMeshes.IsValidIndex(Part))
+			{
+				const UStaticMeshComponent* PartComp = PartMeshes[Part].Get();
+				if (PartComp && PartComp->IsVisible())
+				{
+					const FBoxSphereBounds PartBounds = PartComp->Bounds;
+					const FVector RayEnd = FVector(End) + Direction * (40.f * EnemyScale);
+					const FVector ClosestOnRay = FMath::ClosestPointOnSegment(PartBounds.Origin, From, RayEnd);
+					const float RayDist = static_cast<float>(FVector::Dist(ClosestOnRay, PartBounds.Origin));
+					const float BoxDist = static_cast<float>(FMath::Sqrt(PartBounds.GetBox().ComputeSquaredDistanceToPoint(FVector(End))));
+					const float SphereTol = static_cast<float>(PartBounds.SphereRadius) + 25.f * EnemyScale;
+					const float BoxTol = 30.f * EnemyScale;
+					if (RayDist <= SphereTol && BoxDist <= BoxTol)
+					{
+						ValidatedPart = Part;
+					}
+				}
 			}
 		}
 	}
@@ -1477,6 +2566,7 @@ void AOutpostCharacter::StartReload()
 	}
 	ReloadTime = 0.f;
 	bMagazineIn = false;
+	PlayRealWeaponAnim(WeaponIndex, true);
 	UOutpostAudio::Play(this, TEXT("mag_out"), nullptr, 0.7f);
 	ServerStartReload(WeaponIndex);
 }
@@ -1496,8 +2586,11 @@ void AOutpostCharacter::ServerStartReload_Implementation(uint8 Index)
 		return;
 	}
 	bServerReloadPending = true;
+	bReloadShown = true;
 	ServerReloadWeaponIndex = Index;
 	ServerReloadStartTime = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
+	const AGameStateBase* GS = GetWorld() ? GetWorld()->GetGameState() : nullptr;
+	ReplicatedReloadStartServerTime = GS ? GS->GetServerWorldTimeSeconds() : ServerReloadStartTime;
 }
 
 void AOutpostCharacter::InsertMagazine()
@@ -1568,6 +2661,29 @@ void AOutpostCharacter::CancelReload()
 	ReloadTime = -1.f;
 }
 
+void AOutpostCharacter::ApplyAuthoritativeWeaponSwap(uint8 Index, uint16 SwapSeq)
+{
+	if (!Ammo.IsValidIndex(Index) || (Index == 0 && !HasEquippedMainWeapon()))
+	{
+		return;
+	}
+	ResetBurstAndReloadForWeaponSwap();
+	bReloadShown = false;
+	bHasPendingSwapShot = false;
+	WeaponIndex = Index;
+	if (SwapSeq != 0)
+	{
+		ServerWeaponSwapSeq = SwapSeq;
+	}
+	else
+	{
+		ServerWeaponSwapSeq = (ServerWeaponSwapSeq == 65535) ? 1 : static_cast<uint16>(ServerWeaponSwapSeq + 1);
+	}
+	const double Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
+	ServerLastWeaponSwapTime = Now;
+	ServerWeaponSwapReadyTime = Now + WeaponSwapCooldownSeconds;
+}
+
 void AOutpostCharacter::SelectWeapon(int32 Index)
 {
 	if (Index == 0 && !HasEquippedMainWeapon())
@@ -1577,27 +2693,37 @@ void AOutpostCharacter::SelectWeapon(int32 Index)
 	if (Ammo.IsValidIndex(Index) && Index != WeaponIndex && IsAlive())
 	{
 		CancelReload();
-		WeaponIndex = Index;
 		bTrigger = false;
 		BurstShots = 0;
-		NextShot = GetWorld()->GetTimeSeconds() + 0.12;
+		const double Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
+		NextShot = Now + WeaponSwapCooldownSeconds;
 		Kick = 0.6f;
+		ClientWeaponSwapSeq = (ClientWeaponSwapSeq == 65535) ? 1 : static_cast<uint16>(ClientWeaponSwapSeq + 1);
 		UOutpostAudio::Play(this, TEXT("mag_out"), nullptr, 0.4f);
-		ServerSelectWeapon(Index);
+		if (HasAuthority())
+		{
+			// Finding 2: Host/Standalone must enforce the exact same server swap cooldown & sequence (never bypassed!).
+			ApplyAuthoritativeWeaponSwap(static_cast<uint8>(Index), ClientWeaponSwapSeq);
+		}
+		else
+		{
+			WeaponIndex = static_cast<uint8>(Index);
+			ServerSelectWeapon(static_cast<uint8>(Index), ClientWeaponSwapSeq);
+		}
 	}
 }
 
-void AOutpostCharacter::ServerSelectWeapon_Implementation(uint8 Index)
+void AOutpostCharacter::ServerSelectWeapon_Implementation(uint8 Index, uint16 SwapSeq)
 {
-	if (Index == WeaponIndex || (Index == 0 && !HasEquippedMainWeapon()))
+	if ((Index == 0 && !HasEquippedMainWeapon()) || !Ammo.IsValidIndex(Index))
 	{
 		return;
 	}
-	if (Ammo.IsValidIndex(Index))
+	if (Index == WeaponIndex && (SwapSeq == 0 || SwapSeq == ServerWeaponSwapSeq))
 	{
-		ResetBurstAndReloadForWeaponSwap();
-		WeaponIndex = Index;
+		return;
 	}
+	ApplyAuthoritativeWeaponSwap(Index, SwapSeq);
 }
 
 void AOutpostCharacter::Dodge()
@@ -1728,9 +2854,11 @@ void AOutpostCharacter::UpdateVisuals(float DeltaSeconds)
 	const bool bClimbing = IsClimbing();
 	for (int32 i = 0; i < WeaponModels.Num(); ++i)
 	{
+		const bool bHasReal = IsUsingRealWeaponModel(i);
 		// A scope fills the view, the weapon would only cover it; hide weapon while climbing a ladder.
-		WeaponModels[i]->SetVisibility(i == WeaponIndex && !bRoll && !bClimbing && !(IsLookingThroughSight() && Sight().Magnification > 1.5f), true);
+		WeaponModels[i]->SetVisibility(!bHasReal && i == WeaponIndex && !bRoll && !bClimbing && !IsWeaponHiddenForSightView(), true);
 	}
+	UpdateRealCharacterAndWeaponVisuals(bOwnEyes, bRoll, bClimbing);
 	if (IsLocallyControlled())
 	{
 		UpdateCamera(DeltaSeconds);
@@ -2014,11 +3142,33 @@ float AOutpostCharacter::GetHurtAge() const
 float AOutpostCharacter::TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser)
 {
 	const float Actual = Super::TakeDamage(DamageAmount, DamageEvent, EventInstigator, DamageCauser);
-	if (!HasAuthority() || !IsAlive() || Actual <= 0.f)
+	if (!HasAuthority() || !IsAlive() || IsDamageProtected() || Actual <= 0.f)
 	{
 		return 0.f;
 	}
 	const double Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
+	FName AttackerEnemyId = NAME_None;
+	FName AttackerAttackId = NAME_None;
+	if (const AOutpostEnemy* EnemyCauser = Cast<AOutpostEnemy>(DamageCauser))
+	{
+		AttackerEnemyId = FName(*EnemyCauser->Def().Id);
+	}
+	else if (EventInstigator)
+	{
+		if (const AOutpostEnemy* InstEnemy = Cast<AOutpostEnemy>(EventInstigator->GetPawn()))
+		{
+			AttackerEnemyId = FName(*InstEnemy->Def().Id);
+		}
+	}
+	const bool bAlreadyRecordedThisTick = !RecentHits.IsEmpty()
+		&& FMath::Abs(Now - RecentHits.Last().Timestamp) < 0.05
+		&& (AttackerEnemyId.IsNone()
+			|| (OutpostRescueRules::NormalizeAttackerTypeId(AttackerEnemyId) == RecentHits.Last().Data.AttackerTypeId
+				&& !RecentHits.Last().Data.AttackId.IsNone()));
+	if (!bAlreadyRecordedThisTick)
+	{
+		RecordIncomingHit(AttackerEnemyId, AttackerAttackId, Actual);
+	}
 	Health = FMath::Max(0.f, Health - Actual);
 	HurtTime = Now;
 	if (IsClimbing())
@@ -2041,11 +3191,7 @@ float AOutpostCharacter::TakeDamage(float DamageAmount, struct FDamageEvent cons
 	ClientHurt(Origin);
 	if (!IsAlive())
 	{
-		bServerReloadPending = false;
-		ResetHeldInputs();
-		bProneWanted = false;
-		FTimerHandle Handle;
-		GetWorldTimerManager().SetTimer(Handle, this, &AOutpostCharacter::Respawn, RespawnSeconds, false);
+		HandleCharacterDownedOnServer();
 	}
 	return Actual;
 }

@@ -207,6 +207,7 @@ private:
 	TArray<TWeakObjectPtr<APawn>> GroupCompanions;
 
 	FName CurrentFloorZone = TEXT("nest_aufzug");
+	double LastAppliedServerTime = -1.0;
 	bool bInitialized = false;
 	bool bLastBottomDoorOpen = false;
 	bool bLastTopDoorOpen = false;

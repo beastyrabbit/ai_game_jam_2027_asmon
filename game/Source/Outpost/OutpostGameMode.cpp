@@ -6,6 +6,7 @@
 #include "Engine/NetDriver.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/GameSession.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerState.h"
@@ -25,6 +26,7 @@
 #include "OutpostLift.h"
 #include "OutpostQuest.h"
 #include "OutpostQuestController.h"
+#include "OutpostRescue.h"
 #include "OutpostSave.h"
 #include "OutpostScene.h"
 #include "OutpostSession.h"
@@ -298,6 +300,22 @@ void AOutpostGameState::SetSceneSwitch(FName SwitchName, bool bVisible)
 		SyncSwitches();
 	}
 	ForceNetUpdate();
+}
+
+void AOutpostGameState::ClearSceneSwitchesWithPrefix(const FString& Prefix)
+{
+	if (!HasAuthority() || Prefix.IsEmpty())
+	{
+		return;
+	}
+	const int32 Removed = SwitchOverrides.RemoveAll([&Prefix](const FOutpostSceneSwitchState& Entry)
+	{
+		return Entry.SwitchName.ToString().StartsWith(Prefix, ESearchCase::CaseSensitive);
+	});
+	if (Removed > 0)
+	{
+		ForceNetUpdate();
+	}
 }
 
 void AOutpostGameState::OnRep_SwitchOverrides()
@@ -586,6 +604,25 @@ bool AOutpostGameMode::RegisterAuthenticatedPlayer(APlayerController* PC, const 
 	{
 		Super::HandleStartingNewPlayer_Implementation(PC);
 	}
+	// B11: Restore this specific player's persisted safe world place on multiplayer rejoin (e.g. Airlock after downed quit).
+	if (APawn* SpawnedPawn = PC->GetPawn())
+	{
+		if (UOutpostSaveSubsystem* Save = UOutpostSaveSubsystem::Find(this))
+		{
+			FOutpostWorldPlaceSave SavedPlace;
+			if (Save->LoadServerPlayerWorldPlace(IdentityHash, SavedPlace) && SavedPlace.bHasSavedPosition)
+			{
+				FVector TargetLoc = SavedPlace.PositionCm;
+				const FRotator TargetRot(0.f, SavedPlace.YawDegrees, 0.f);
+				if (UWorld* World = GetWorld())
+				{
+					World->FindTeleportSpot(SpawnedPawn, TargetLoc, TargetRot);
+				}
+				SpawnedPawn->TeleportTo(TargetLoc, TargetRot, false, true);
+				PC->SetControlRotation(TargetRot);
+			}
+		}
+	}
 	return true;
 }
 
@@ -663,6 +700,28 @@ void AOutpostGameMode::Logout(AController* Exiting)
 		FString ExitingHash;
 		if (AuthenticatedPlayersByController.RemoveAndCopyValue(PC, ExitingHash))
 		{
+			// B11: Persist per-player world place on server disconnect; if downed, ALWAYS store the designated safe point (e.g. Airlock)!
+			if (UOutpostSaveSubsystem* Save = UOutpostSaveSubsystem::Find(this))
+			{
+				if (const AOutpostCharacter* OutpostChar = Cast<AOutpostCharacter>(PC->GetPawn()))
+				{
+					if (OutpostChar->IsDowned())
+					{
+						FOutpostSafePointInfo SafePt;
+						if (UOutpostRescueSubsystem::ResolveSafeSaveLocationForDownedPlayer(OutpostChar, SafePt))
+						{
+							Save->SaveServerPlayerWorldPlace(ExitingHash, SafePt.Location, SafePt.Yaw, SafePt.ZoneId);
+						}
+					}
+					else
+					{
+						const FName FloorZone = OutpostChar->GetCharacterMovement()
+							? OutpostGraybox::FindComponentZone(OutpostChar->GetCharacterMovement()->CurrentFloor.HitResult.GetComponent())
+							: NAME_None;
+						Save->SaveServerPlayerWorldPlace(ExitingHash, OutpostChar->GetActorLocation(), PC->GetControlRotation().Yaw, FloorZone);
+					}
+				}
+			}
 			if (const TWeakObjectPtr<APlayerController>* Mapped = ActiveControllerByIdentityHash.Find(ExitingHash))
 			{
 				if (!Mapped->IsValid() || Mapped->Get() == PC)
@@ -961,6 +1020,11 @@ FVector AOutpostGameMode::SpawnPoint() const
 void AOutpostGameMode::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+
+	if (UOutpostRescueSubsystem* RescueSub = UOutpostRescueSubsystem::Find(this))
+	{
+		RescueSub->ServerTickRescues(DeltaSeconds);
+	}
 
 	const FString CurrentRoomCVar = OutpostGraybox::GetRoomCVar();
 	if (CurrentRoomCVar != LastRoomCVar)

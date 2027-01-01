@@ -17,6 +17,7 @@
 #include "OutpostEnemy.h"
 #include "OutpostInventory.h"
 #include "OutpostQuest.h"
+#include "OutpostScene.h"
 #include "OutpostShapes.h"
 
 namespace
@@ -82,10 +83,10 @@ namespace
 				{
 					continue;
 				}
-				const FOutpostWeaponDef& WeaponDef = Player->WeaponForSlot(Slot);
-				if (WeaponDef.Reserve < 0)
+				const int32 MaxReserve = Player->ResolveEffectiveMaxReserveForSlot(Slot);
+				if (MaxReserve < 0)
 				{
-					continue; // Unlimited sidearm reserve never needs refilling.
+					continue; // Unlimited sidearm / shooting-range reserve never needs refilling.
 				}
 				const int64 InstId = Player->GetActiveWeaponInstanceId(Slot);
 				if (InstId > 0)
@@ -93,7 +94,7 @@ namespace
 					int32 CurMag = Player->GetEffectiveMagazineCapacity(Slot);
 					int32 CurRes = 0;
 					Inv->GetItemAmmo(InstId, CurMag, CurRes);
-					const int32 TargetReserve = FMath::Max(CurRes, WeaponDef.Reserve);
+					const int32 TargetReserve = FMath::Max(CurRes, MaxReserve);
 					if (Inv->SetItemAmmo(InstId, CurMag, TargetReserve, true))
 					{
 						bRefilledAny = true;
@@ -111,7 +112,7 @@ namespace
 				{
 					continue;
 				}
-				if (Player->WeaponForSlot(Slot).Reserve >= 0)
+				if (Player->ResolveEffectiveMaxReserveForSlot(Slot) >= 0)
 				{
 					OutRefilledSlots++;
 					bRefilledAny = true;
@@ -135,21 +136,21 @@ namespace
 				{
 					continue;
 				}
-				const FOutpostWeaponDef& Def = Player->WeaponForSlot(Slot);
-				if (Def.Reserve < 0)
+				const int32 MaxReserve = Player->ResolveEffectiveMaxReserveForSlot(Slot);
+				if (MaxReserve < 0)
 				{
 					continue;
 				}
 				const int64 InstId = Player->GetActiveWeaponInstanceId(Slot);
-				int32 CurMag = 0, CurRes = Def.Reserve;
-				if (InstId > 0 && Inv->GetItemAmmo(InstId, CurMag, CurRes) && CurRes < Def.Reserve)
+				int32 CurMag = 0, CurRes = MaxReserve;
+				if (InstId > 0 && Inv->GetItemAmmo(InstId, CurMag, CurRes) && CurRes < MaxReserve)
 				{
 					return true;
 				}
 			}
 		}
-		const FOutpostWeaponDef& ActiveDef = Player->Weapon();
-		return ActiveDef.Reserve >= 0 && Player->GetReserve() < ActiveDef.Reserve;
+		const int32 ActiveMaxReserve = Player->ResolveEffectiveMaxReserveForSlot(Player->GetWeaponIndex());
+		return ActiveMaxReserve >= 0 && Player->GetReserve() < ActiveMaxReserve;
 	}
 }
 
@@ -298,6 +299,29 @@ bool AOutpostBroodReleaseState::TriggerReleaseOnServer(bool bInstant)
 	if (UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World))
 	{
 		TryDispatchK1CoreEvent(QuestSys, OutpostBossRules::BroodReleaseWorldEventName, bInstant);
+		// Ensure AOutpostScene receives the event even if QuestState listener hasn't bound yet (idempotent via AppliedCoreEvents).
+		if (AOutpostScene* Scene = AOutpostScene::FindScene(World); Scene && !Scene->HasCoreEventBeenApplied(OutpostBossRules::BroodReleaseWorldEventName))
+		{
+			if (bInstant)
+			{
+				Scene->ApplyCoreEvent(OutpostBossRules::BroodReleaseWorldEventName, true);
+			}
+			else
+			{
+				AOutpostScene::TriggerTimedTrackEventOnServer(World, OutpostBossRules::BroodReleaseWorldEventName);
+			}
+		}
+	}
+	else if (AOutpostScene* Scene = AOutpostScene::FindScene(World))
+	{
+		if (bInstant)
+		{
+			Scene->ApplyCoreEvent(OutpostBossRules::BroodReleaseWorldEventName, true);
+		}
+		else
+		{
+			AOutpostScene::TriggerTimedTrackEventOnServer(World, OutpostBossRules::BroodReleaseWorldEventName);
+		}
 	}
 	else
 	{
@@ -336,9 +360,16 @@ void AOutpostBroodReleaseState::ResetReleaseOnServer()
 	ReleaseState.Revision++;
 	bHasAppliedInitialRep = true;
 
+	UWorld* World = GetWorld();
+	if (UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World))
+	{
+		QuestSys->ResetCoreWorldEvent(OutpostBossRules::BroodReleaseWorldEventName);
+	}
+	AOutpostScene::ResetTimedTrackEventOnServer(World, OutpostBossRules::BroodReleaseWorldEventName);
+
 	if (OnBroodReleaseEvent().IsBound())
 	{
-		OnBroodReleaseEvent().Broadcast(GetWorld(), OutpostBossRules::BroodReleaseWorldEventName, false, true);
+		OnBroodReleaseEvent().Broadcast(World, OutpostBossRules::BroodReleaseWorldEventName, false, true);
 	}
 	ApplyStateLocally(true);
 	ForceNetUpdate();
@@ -408,6 +439,24 @@ void AOutpostBroodReleaseState::ApplyStateLocally(bool bEffectiveInstant)
 {
 	EnsureRingPiecesBuilt();
 	bLastApplyWasInstant = bEffectiveInstant;
+
+	// When AOutpostScene owns real imported ringfall meshes for h8_brood_release, suppress placeholder cubes so there is never a double ring.
+	const AOutpostScene* Scene = AOutpostScene::FindScene(GetWorld());
+	const bool bSceneOwnsRealRingfall = Scene && Scene->HasActiveTimedTrackMeshes(OutpostBossRules::BroodReleaseWorldEventName);
+	if (bSceneOwnsRealRingfall)
+	{
+		bBreakAnimActive = false;
+		SetActorTickEnabled(false);
+		for (UStaticMeshComponent* Piece : RingPieces)
+		{
+			if (Piece)
+			{
+				Piece->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+				Piece->SetVisibility(false);
+			}
+		}
+		return;
+	}
 
 	if (!ReleaseState.bReleased)
 	{
@@ -1265,6 +1314,17 @@ bool UOutpostBossComponent::IsAnyBroodScreamActiveNear(const UWorld* World, cons
 	return false;
 }
 
+bool UOutpostBossComponent::IsPointInsideBossArena(const FOutpostBossDef& Def, const FVector& Point, float SearchRadiusCm)
+{
+	const FVector ArenaCenter = Def.GetArenaCenter();
+	const float ArenaLimit = FMath::Min(
+		FMath::Max(500.f, SearchRadiusCm),
+		Def.ArenaRadiusCm + OutpostBossRules::ArenaResetMarginCm);
+	const bool bVerticalMatch = FMath::Abs(Point.Z - Def.FloorZ) <= 950.f;
+	const bool bHorizontalMatch = FVector::DistSquared2D(ArenaCenter, Point) <= ArenaLimit * ArenaLimit;
+	return bVerticalMatch && bHorizontalMatch;
+}
+
 int32 UOutpostBossComponent::GetLivingAddCount() const
 {
 	int32 Count = 0;
@@ -1284,9 +1344,8 @@ int32 UOutpostBossComponent::NotifyAllPlayersDownedInBossArena(UWorld* World, co
 	{
 		return 0;
 	}
-	// A6: Match strictly by 3D arena ownership (vertical FloorZ band + each boss's own arena radius),
-	// never hitting the other boss arena (Porter Z=0 vs. BroodMother Z=-2600, 3000 cm apart in 2D)
-	// and NEVER resetting a boss that is already falling to its death (CeilingFall).
+	// A6: Match strictly via single shared 3D arena ownership test (vertical FloorZ band + arena radius),
+	// never cross-matching Porter (Z=0) vs BroodMother (Z=-2600) and never resetting a CeilingFall boss.
 	UOutpostBossComponent* BestMatch = nullptr;
 	float BestDistSq3D = TNumericLimits<float>::Max();
 	for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
@@ -1306,15 +1365,9 @@ int32 UOutpostBossComponent::NotifyAllPlayersDownedInBossArena(UWorld* World, co
 		{
 			continue;
 		}
-		const FVector ArenaCenter = Def->GetArenaCenter();
-		const float ArenaLimit = FMath::Min(
-			FMath::Max(500.f, SearchRadiusCm),
-			Def->ArenaRadiusCm + OutpostBossRules::ArenaResetMarginCm);
-		const bool bVerticalMatch = FMath::Abs(ArenaHint.Z - Def->FloorZ) <= 950.f;
-		const bool bHorizontalMatch = FVector::DistSquared2D(ArenaCenter, ArenaHint) <= ArenaLimit * ArenaLimit;
-		if (bVerticalMatch && bHorizontalMatch)
+		if (IsPointInsideBossArena(*Def, ArenaHint, SearchRadiusCm))
 		{
-			const float DistSq3D = FVector::DistSquared(ArenaCenter, ArenaHint);
+			const float DistSq3D = FVector::DistSquared(Def->GetArenaCenter(), ArenaHint);
 			if (DistSq3D < BestDistSq3D)
 			{
 				BestDistSq3D = DistSq3D;

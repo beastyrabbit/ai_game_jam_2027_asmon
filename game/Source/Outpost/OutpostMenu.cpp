@@ -21,6 +21,7 @@
 #include "Internationalization/PolyglotTextData.h"
 #include "Internationalization/TextLocalizationManager.h"
 #include "JsonObjectConverter.h"
+#include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Layout/Clipping.h"
 #include "Misc/FileHelper.h"
@@ -28,8 +29,12 @@
 #include "OutpostCharacter.h"
 #include "OutpostGraybox.h"
 #include "OutpostAudio.h"
+#include "OutpostConversationUi.h"
+#include "OutpostDeathUi.h"
+#include "OutpostEndingUi.h"
 #include "OutpostHud.h"
 #include "OutpostInventoryUi.h"
+#include "OutpostQuality.h"
 #include "OutpostQuest.h"
 #include "OutpostQuestUi.h"
 #include "Rendering/DrawElements.h"
@@ -359,6 +364,34 @@ namespace OutpostMenuRules
 		default:
 			return bAutoOpenMainMenuAllowed ? EOutpostMenuScreen::MainMenu : EOutpostMenuScreen::Closed;
 		}
+	}
+
+	bool ShouldPauseSimulationInMenu(
+		ENetMode NetMode,
+		EOutpostMenuScreen Screen,
+		EOutpostSessionState SessionState,
+		bool bInitialCheckDone,
+		bool bAutoOpenMainMenuAllowed)
+	{
+		// Multiplayer (dedicated server, listen server, network client) must NEVER pause!
+		if (NetMode != NM_Standalone)
+		{
+			return false;
+		}
+		if (Screen == EOutpostMenuScreen::MainMenu)
+		{
+			return true;
+		}
+		if (Screen == EOutpostMenuScreen::ConnectionOverlay
+			&& SessionState == EOutpostSessionState::SearchingServer)
+		{
+			return true;
+		}
+		if (!bInitialCheckDone)
+		{
+			return ResolveDesiredScreenAfterWorldLoad(SessionState, bAutoOpenMainMenuAllowed) == EOutpostMenuScreen::MainMenu;
+		}
+		return false;
 	}
 
 	bool LoadConfigFromFile(const FString& FilePath, FOutpostMenuConfig& OutConfig, FString* OutError)
@@ -1918,63 +1951,100 @@ private:
 		{
 		case EOutpostSettingsTab::Display:
 		{
+			const bool bGerman = D.TextLanguage.StartsWith(TEXT("de"), ESearchCase::IgnoreCase);
 			const FString ModeText = D.ScreenMode == 1 ? Loc(TEXT("OptFullscreen"), TEXT("Fullscreen"))
 				: (D.ScreenMode == 2 ? Loc(TEXT("OptWindowed"), TEXT("Window")) : Loc(TEXT("OptBorderless"), TEXT("Borderless")));
-			AddChoice(TEXT("ScreenMode"), Loc(TEXT("SetScreenMode"), TEXT("Screen mode")), ModeText);
-			AddChoice(TEXT("Resolution"), Loc(TEXT("SetResolution"), TEXT("Resolution")), FString::Printf(TEXT("%d x %d"), D.ResolutionX, D.ResolutionY));
+			AddChoice(TEXT("ScreenMode"), Loc(TEXT("SetScreenMode"), TEXT("Screen mode")), ModeText,
+				Loc(TEXT("HintScreenMode"), TEXT("Switches between borderless window, exclusive fullscreen and movable window.")));
+			AddChoice(TEXT("Resolution"), Loc(TEXT("SetResolution"), TEXT("Resolution")), FString::Printf(TEXT("%d x %d"), D.ResolutionX, D.ResolutionY),
+				Loc(TEXT("HintResolution"), TEXT("Changes image sharpness and pixel count on your screen.")));
 			const FString QualText = D.QualityLevel == 0 ? Loc(TEXT("OptLow"), TEXT("Low"))
 				: (D.QualityLevel == 1 ? Loc(TEXT("OptMedium"), TEXT("Medium"))
 				: (D.QualityLevel == 2 ? Loc(TEXT("OptHigh"), TEXT("High")) : Loc(TEXT("OptVeryHigh"), TEXT("Very high"))));
-			AddChoice(TEXT("Quality"), Loc(TEXT("SetQuality"), TEXT("Quality")), QualText);
+			FString QualHint = Loc(TEXT("HintQuality"), TEXT("Sets lighting, shadows, foliage, effects, fog and inner resolution together."));
+			if (const UOutpostQualitySubsystem* Quality = UOutpostQualitySubsystem::Get(OwnerPtr.Get() ? OwnerPtr->GetGameInstance() : nullptr))
+			{
+				const FString TierSummary = Quality->GetTierSummaryText(D.QualityLevel, bGerman);
+				if (!TierSummary.IsEmpty())
+				{
+					QualHint = TierSummary;
+				}
+			}
+			AddChoice(TEXT("Quality"), Loc(TEXT("SetQuality"), TEXT("Quality")), QualText, QualHint);
+			AddToggle(TEXT("AutoScale"), Loc(TEXT("SetAutoScale"), TEXT("Dynamic resolution")), D.bAutoResolutionScale,
+				Loc(TEXT("HintAutoScale"), TEXT("Gently lowers inner resolution if frame time stays high for 20 s; never jumps mid-combat.")));
 			const FString FpsText = D.FrameRateLimit <= 0 ? Loc(TEXT("None"), TEXT("None")) : FString::FromInt(D.FrameRateLimit);
-			AddChoice(TEXT("FpsLimit"), Loc(TEXT("SetFpsLimit"), TEXT("Frame rate limit")), FpsText);
-			AddToggle(TEXT("VSync"), Loc(TEXT("SetVSync"), TEXT("V-Sync")), D.bVSync);
-			AddSlider(TEXT("Fov"), Loc(TEXT("SetFov"), TEXT("Field of view")), D.FieldOfView, 70, 110, 2, TEXT("\u00B0"));
-			AddSlider(TEXT("Brightness"), Loc(TEXT("SetBrightness"), TEXT("Brightness")), D.Brightness, 0, 100, 5);
-			AddToggle(TEXT("MotionBlur"), Loc(TEXT("SetMotionBlur"), TEXT("Motion blur")), D.bMotionBlur);
+			AddChoice(TEXT("FpsLimit"), Loc(TEXT("SetFpsLimit"), TEXT("Frame rate limit")), FpsText,
+				Loc(TEXT("HintFpsLimit"), TEXT("Caps maximum frames per second to keep frame pacing steady and GPU cooler.")));
+			AddToggle(TEXT("VSync"), Loc(TEXT("SetVSync"), TEXT("V-Sync")), D.bVSync,
+				Loc(TEXT("HintVSync"), TEXT("Prevents horizontal screen tearing by syncing frames to your monitor.")));
+			AddSlider(TEXT("Fov"), Loc(TEXT("SetFov"), TEXT("Field of view")), D.FieldOfView, 70, 110, 2, TEXT("\u00B0"),
+				Loc(TEXT("HintFov"), TEXT("Widens or narrows how much of the battlefield you see to the sides.")));
+			AddSlider(TEXT("Brightness"), Loc(TEXT("SetBrightness"), TEXT("Brightness")), D.Brightness, 0, 100, 5, FString(),
+				Loc(TEXT("HintBrightness"), TEXT("Lightens or darkens shadows and dark interior halls.")));
+			AddToggle(TEXT("MotionBlur"), Loc(TEXT("SetMotionBlur"), TEXT("Motion blur")), D.bMotionBlur,
+				Loc(TEXT("HintMotionBlur"), TEXT("Softens fast camera turns and sprints with directional blur.")));
 			break;
 		}
 		case EOutpostSettingsTab::Sound:
-			AddSlider(TEXT("MasterVolume"), Loc(TEXT("SetMasterVolume"), TEXT("Master volume")), D.MasterVolume, 0, 100, 5);
-			AddSlider(TEXT("SfxVolume"), Loc(TEXT("SetSfxVolume"), TEXT("Weapons and effects")), D.SfxVolume, 0, 100, 5);
-			AddSlider(TEXT("VoicesVolume"), Loc(TEXT("SetVoicesVolume"), TEXT("Voices")), D.VoicesVolume, 0, 100, 5);
-			AddSlider(TEXT("MusicVolume"), Loc(TEXT("SetMusicVolume"), TEXT("Music")), D.MusicVolume, 0, 100, 5);
-			AddSlider(TEXT("UiVolume"), Loc(TEXT("SetUiVolume"), TEXT("Interface")), D.UiVolume, 0, 100, 5);
-			AddToggle(TEXT("MuteBg"), Loc(TEXT("SetMuteBackground"), TEXT("Mute in background")), D.bMuteInBackground);
+			AddSlider(TEXT("MasterVolume"), Loc(TEXT("SetMasterVolume"), TEXT("Master volume")), D.MasterVolume, 0, 100, 5, FString(),
+				Loc(TEXT("HintMasterVolume"), TEXT("Scales all game sounds together.")));
+			AddSlider(TEXT("SfxVolume"), Loc(TEXT("SetSfxVolume"), TEXT("Weapons and effects")), D.SfxVolume, 0, 100, 5, FString(),
+				Loc(TEXT("HintSfxVolume"), TEXT("Controls shots, footsteps, enemy telegraphs and world sounds.")));
+			AddSlider(TEXT("VoicesVolume"), Loc(TEXT("SetVoicesVolume"), TEXT("Voices")), D.VoicesVolume, 0, 100, 5, FString(),
+				Loc(TEXT("HintVoicesVolume"), TEXT("Controls spoken radio calls and character dialogue.")));
+			AddSlider(TEXT("MusicVolume"), Loc(TEXT("SetMusicVolume"), TEXT("Music")), D.MusicVolume, 0, 100, 5, FString(),
+				Loc(TEXT("HintMusicVolume"), TEXT("Controls ambient zone soundscapes and music.")));
+			AddSlider(TEXT("UiVolume"), Loc(TEXT("SetUiVolume"), TEXT("Interface")), D.UiVolume, 0, 100, 5, FString(),
+				Loc(TEXT("HintUiVolume"), TEXT("Controls subtle clicks for menus, bag and quest updates.")));
+			AddToggle(TEXT("MuteBg"), Loc(TEXT("SetMuteBackground"), TEXT("Mute in background")), D.bMuteInBackground,
+				Loc(TEXT("HintMuteBackground"), TEXT("Silences the game while another window is in front.")));
 			break;
 
 		case EOutpostSettingsTab::Language:
 		{
 			const FString VoiceText = D.VoiceLanguage.Equals(TEXT("de"), ESearchCase::IgnoreCase) ? TEXT("Deutsch") : TEXT("English");
-			AddChoice(TEXT("VoiceLang"), Loc(TEXT("SetVoicesLang"), TEXT("Voices")), VoiceText);
-			AddToggle(TEXT("Subtitles"), Loc(TEXT("SetSubtitles"), TEXT("Subtitles")), D.bSubtitles);
+			AddChoice(TEXT("VoiceLang"), Loc(TEXT("SetVoicesLang"), TEXT("Voices")), VoiceText,
+				Loc(TEXT("HintVoiceLang"), TEXT("Chooses the spoken language for dialogue and radio lines.")));
+			AddToggle(TEXT("Subtitles"), Loc(TEXT("SetSubtitles"), TEXT("Subtitles")), D.bSubtitles,
+				Loc(TEXT("HintSubtitles"), TEXT("Shows spoken lines with speaker name at the bottom of the screen.")));
 			const FString SubSizeText = D.SubtitleSize == EOutpostSubtitleSize::Small ? Loc(TEXT("OptSmall"), TEXT("Small"))
 				: (D.SubtitleSize == EOutpostSubtitleSize::Large ? Loc(TEXT("OptLarge"), TEXT("Large")) : Loc(TEXT("OptMedium"), TEXT("Medium")));
-			AddChoice(TEXT("SubtitleSize"), Loc(TEXT("SetSubtitleSize"), TEXT("Subtitle size")), SubSizeText);
+			AddChoice(TEXT("SubtitleSize"), Loc(TEXT("SetSubtitleSize"), TEXT("Subtitle size")), SubSizeText,
+				Loc(TEXT("HintSubtitleSize"), TEXT("Changes subtitle text size between small, medium and large.")));
 			break;
 		}
 		case EOutpostSettingsTab::Controls:
 		{
 			const bool bPad = (D.ActiveDevice == EOutpostInputDevice::Controller);
 			AddChoice(TEXT("Device"), Loc(TEXT("SetDevice"), TEXT("Device")),
-				bPad ? Loc(TEXT("OptController"), TEXT("Controller")) : Loc(TEXT("OptKeyboardMouse"), TEXT("Keyboard and mouse")));
+				bPad ? Loc(TEXT("OptController"), TEXT("Controller")) : Loc(TEXT("OptKeyboardMouse"), TEXT("Keyboard and mouse")),
+				Loc(TEXT("HintDevice"), TEXT("Switches which input device's sensitivity and bindings are shown below.")));
 			if (!bPad)
 			{
-				AddSlider(TEXT("MouseSens"), Loc(TEXT("SetMouseSens"), TEXT("Mouse sensitivity")), D.MouseSensitivity, 1, 100, 5);
-				AddSlider(TEXT("MouseAimSens"), Loc(TEXT("SetAimSens"), TEXT("Sensitivity while aiming")), D.MouseAimSensitivity, 1, 100, 5);
-				AddToggle(TEXT("InvertMouse"), Loc(TEXT("SetInvertMouse"), TEXT("Invert mouse")), D.bInvertMouseY);
+				AddSlider(TEXT("MouseSens"), Loc(TEXT("SetMouseSens"), TEXT("Mouse sensitivity")), D.MouseSensitivity, 1, 100, 5, FString(),
+					Loc(TEXT("HintMouseSens"), TEXT("Controls how fast the view turns when moving the mouse.")));
+				AddSlider(TEXT("MouseAimSens"), Loc(TEXT("SetAimSens"), TEXT("Sensitivity while aiming")), D.MouseAimSensitivity, 1, 100, 5, FString(),
+					Loc(TEXT("HintAimSens"), TEXT("Controls turning speed while aiming down sights.")));
+				AddToggle(TEXT("InvertMouse"), Loc(TEXT("SetInvertMouse"), TEXT("Invert mouse")), D.bInvertMouseY,
+					Loc(TEXT("HintInvertMouse"), TEXT("Reverses up and down vertical camera movement.")));
 			}
 			else
 			{
-				AddSlider(TEXT("StickSens"), Loc(TEXT("SetStickSens"), TEXT("Stick sensitivity")), D.StickSensitivity, 1, 100, 5);
-				AddSlider(TEXT("StickAimSens"), Loc(TEXT("SetAimSens"), TEXT("Sensitivity while aiming")), D.StickAimSensitivity, 1, 100, 5);
+				AddSlider(TEXT("StickSens"), Loc(TEXT("SetStickSens"), TEXT("Stick sensitivity")), D.StickSensitivity, 1, 100, 5, FString(),
+					Loc(TEXT("HintStickSens"), TEXT("Controls how fast the camera turns with the right stick.")));
+				AddSlider(TEXT("StickAimSens"), Loc(TEXT("SetAimSens"), TEXT("Sensitivity while aiming")), D.StickAimSensitivity, 1, 100, 5, FString(),
+					Loc(TEXT("HintAimSens"), TEXT("Controls turning speed while aiming down sights.")));
 				const FString AssistText = D.AimAssist == EOutpostAimAssistMode::Off ? Loc(TEXT("Off"), TEXT("Off"))
 					: (D.AimAssist == EOutpostAimAssistMode::Medium ? Loc(TEXT("OptMedium"), TEXT("Medium")) : Loc(TEXT("OptLight"), TEXT("Light")));
-				AddChoice(TEXT("AimAssist"), Loc(TEXT("SetAimAssist"), TEXT("Aim assist")), AssistText);
-				AddToggle(TEXT("Vibration"), Loc(TEXT("SetVibration"), TEXT("Vibration")), D.bVibration);
+				AddChoice(TEXT("AimAssist"), Loc(TEXT("SetAimAssist"), TEXT("Aim assist")), AssistText,
+					Loc(TEXT("HintAimAssist"), TEXT("Gently slows controller aim when crossing an enemy.")));
+				AddToggle(TEXT("Vibration"), Loc(TEXT("SetVibration"), TEXT("Vibration")), D.bVibration,
+					Loc(TEXT("HintVibration"), TEXT("Enables controller rumble for shots, hits and landings.")));
 				const FString BtnStyleText = D.ButtonLabels == EOutpostButtonLabelStyle::Letters ? Loc(TEXT("OptLetters"), TEXT("Letters"))
 					: (D.ButtonLabels == EOutpostButtonLabelStyle::Shapes ? Loc(TEXT("OptShapes"), TEXT("Shapes")) : Loc(TEXT("OptAutomatic"), TEXT("Automatic")));
-				AddChoice(TEXT("ButtonLabels"), Loc(TEXT("SetButtonLabels"), TEXT("Button labels")), BtnStyleText);
+				AddChoice(TEXT("ButtonLabels"), Loc(TEXT("SetButtonLabels"), TEXT("Button labels")), BtnStyleText,
+					Loc(TEXT("HintButtonLabels"), TEXT("Chooses letter (A/B/X/Y) or shape symbols on controller prompts.")));
 			}
 			break;
 		}
@@ -1983,22 +2053,28 @@ private:
 			const FString LayoutText = D.HudVariant.Equals(TEXT("bar"), ESearchCase::IgnoreCase)
 				? Loc(TEXT("OptHudStrip"), TEXT("Strip"))
 				: Loc(TEXT("OptHudLine"), TEXT("Line"));
-			AddChoice(TEXT("HudLayout"), Loc(TEXT("SetHudLayout"), TEXT("Layout")), LayoutText);
+			AddChoice(TEXT("HudLayout"), Loc(TEXT("SetHudLayout"), TEXT("Layout")), LayoutText,
+				Loc(TEXT("HintHudLayout"), TEXT("Switches the combat HUD between slim line and classic bar style.")));
 			const FString AmmoText = D.HudAmmoMode.Equals(TEXT("number"), ESearchCase::IgnoreCase)
 				? Loc(TEXT("OptAmmoNumber"), TEXT("Number"))
 				: (D.HudAmmoMode.Equals(TEXT("bars"), ESearchCase::IgnoreCase)
 					? Loc(TEXT("OptAmmoMarks"), TEXT("Marks"))
 					: Loc(TEXT("OptAmmoBoth"), TEXT("Number and marks")));
-			AddChoice(TEXT("HudAmmo"), Loc(TEXT("SetAmmoMode"), TEXT("Ammo")), AmmoText);
+			AddChoice(TEXT("HudAmmo"), Loc(TEXT("SetAmmoMode"), TEXT("Ammo")), AmmoText,
+				Loc(TEXT("HintAmmoMode"), TEXT("Shows magazine count as numbers, marks or both.")));
 			const FString VisText = D.HudCombatVisibility == EOutpostHudCombatVisibility::Everything
 				? Loc(TEXT("OptEverything"), TEXT("Everything"))
 				: Loc(TEXT("OptEssentials"), TEXT("Essentials"));
-			AddChoice(TEXT("HudVisibility"), Loc(TEXT("SetShownInCombat"), TEXT("Shown in combat")), VisText);
+			AddChoice(TEXT("HudVisibility"), Loc(TEXT("SetShownInCombat"), TEXT("Shown in combat")), VisText,
+				Loc(TEXT("HintShownInCombat"), TEXT("Hides secondary HUD elements during fights or keeps everything visible.")));
 			const FString DmgText = D.DamageNumbers == EOutpostDamageNumberMode::All ? Loc(TEXT("OptAll"), TEXT("All"))
 				: (D.DamageNumbers == EOutpostDamageNumberMode::None ? Loc(TEXT("None"), TEXT("None")) : Loc(TEXT("OptCritOnly"), TEXT("Critical only")));
-			AddChoice(TEXT("DamageNumbers"), Loc(TEXT("SetDamageNumbers"), TEXT("Damage numbers")), DmgText);
-			AddSlider(TEXT("HudScale"), Loc(TEXT("SetInterfaceSize"), TEXT("Interface size")), D.InterfaceSizePercent, 75, 150, 5, TEXT("%"));
+			AddChoice(TEXT("DamageNumbers"), Loc(TEXT("SetDamageNumbers"), TEXT("Damage numbers")), DmgText,
+				Loc(TEXT("HintDamageNumbers"), TEXT("Shows all hit damage numbers, critical weakspot hits only, or none.")));
+			AddSlider(TEXT("HudScale"), Loc(TEXT("SetInterfaceSize"), TEXT("Interface size")), D.InterfaceSizePercent, 75, 150, 5, TEXT("%"),
+				Loc(TEXT("HintInterfaceSize"), TEXT("Scales the combat HUD elements larger or smaller on screen.")));
 			AddToggle(TEXT("StreamMode"), Loc(TEXT("SetStreamMode"), TEXT("Stream mode")), D.bStreamMode, Loc(TEXT("HintStreamMode"), TEXT("Hides the names and chat of other players")));
+			AddToggle(TEXT("ControlHints"), Loc(TEXT("SetControlHints"), TEXT("Control hints")), D.bShowControlHints, Loc(TEXT("HintControlHints"), TEXT("Shows brief one-time control prompts for new actions.")));
 			break;
 		}
 		case EOutpostSettingsTab::Comfort:
@@ -2008,12 +2084,16 @@ private:
 			AddToggle(TEXT("FewerFlashes"), Loc(TEXT("SetFewerFlashes"), TEXT("Fewer flashes")), D.bFewerFlashes,
 				Loc(TEXT("HintFewerFlashes"), TEXT("Also stops menu animations and floating sparks")));
 			AddChoice(TEXT("HitEffects"), Loc(TEXT("SetHitEffects"), TEXT("Hit effects")),
-				D.bReducedHitEffects ? Loc(TEXT("OptReduced"), TEXT("Reduced")) : Loc(TEXT("OptFull"), TEXT("Full")));
+				D.bReducedHitEffects ? Loc(TEXT("OptReduced"), TEXT("Reduced")) : Loc(TEXT("OptFull"), TEXT("Full")),
+				Loc(TEXT("HintHitEffects"), TEXT("Reduces bright muzzle and hit flashes during firefights.")));
 			const FString ColText = D.ColorBlindMode == EOutpostColorBlindMode::RedGreen ? Loc(TEXT("OptRedGreen"), TEXT("Red-green"))
 				: (D.ColorBlindMode == EOutpostColorBlindMode::BlueYellow ? Loc(TEXT("OptBlueYellow"), TEXT("Blue-yellow")) : Loc(TEXT("OptStandard"), TEXT("Standard")));
-			AddChoice(TEXT("Colours"), Loc(TEXT("SetColours"), TEXT("Colours")), ColText);
-			AddToggle(TEXT("StrongOutlines"), Loc(TEXT("SetStrongOutlines"), TEXT("Strong text outlines")), D.bStrongTextOutlines);
-			AddToggle(TEXT("HoldSprint"), Loc(TEXT("SetHoldSprint"), TEXT("Hold to sprint")), D.bHoldToSprint);
+			AddChoice(TEXT("Colours"), Loc(TEXT("SetColours"), TEXT("Colours")), ColText,
+				Loc(TEXT("HintColours"), TEXT("Shifts game and HUD colours for red-green or blue-yellow colour vision.")));
+			AddToggle(TEXT("StrongOutlines"), Loc(TEXT("SetStrongOutlines"), TEXT("Strong text outlines")), D.bStrongTextOutlines,
+				Loc(TEXT("HintStrongOutlines"), TEXT("Adds heavier dark outlines and contrast backing behind HUD text.")));
+			AddToggle(TEXT("HoldSprint"), Loc(TEXT("SetHoldSprint"), TEXT("Hold to sprint")), D.bHoldToSprint,
+				Loc(TEXT("HintHoldSprint"), TEXT("Hold the sprint key to run, or press once to toggle sprinting.")));
 			// Reserved slot for camera perspective setting once decided (intentionally hidden until finalized).
 			break;
 		}
@@ -2473,6 +2553,7 @@ private:
 		}
 
 		if (Id == TEXT("Quality")) { D.QualityLevel = (D.QualityLevel + Delta + 4) % 4; }
+		else if (Id == TEXT("AutoScale")) { D.bAutoResolutionScale = !D.bAutoResolutionScale; }
 		else if (Id == TEXT("FpsLimit"))
 		{
 			static const int32 Limits[] = { 30, 60, 120, 144, 0 };
@@ -2517,6 +2598,7 @@ private:
 		else if (Id == TEXT("DamageNumbers")) { D.DamageNumbers = static_cast<EOutpostDamageNumberMode>((static_cast<int32>(D.DamageNumbers) + Delta + 3) % 3); }
 		else if (Id == TEXT("HudScale")) { D.InterfaceSizePercent = FMath::Clamp(D.InterfaceSizePercent + Delta * 5, 75, 150); }
 		else if (Id == TEXT("StreamMode")) { D.bStreamMode = !D.bStreamMode; }
+		else if (Id == TEXT("ControlHints")) { D.bShowControlHints = !D.bShowControlHints; }
 		else if (Id == TEXT("CameraShake")) { D.CameraShake = FMath::Clamp(D.CameraShake + Delta * 5, 0, 100); }
 		else if (Id == TEXT("FewerFlashes")) { D.bFewerFlashes = !D.bFewerFlashes; }
 		else if (Id == TEXT("HitEffects")) { D.bReducedHitEffects = !D.bReducedHitEffects; }
@@ -2656,7 +2738,8 @@ private:
 
 	FSlateFontInfo MakeFont(const TSharedPtr<FStandaloneCompositeFont>& FontAsset, const FName& FaceName, float UnscaledPx, float Scale, int32 OutlinePx, bool bMono = false) const
 	{
-		const float PtSize = FMath::Max(8.f, UnscaledPx * Scale * 0.75f);
+		// Keep 1280x720 legible (>= 10.5 pt minimum)
+		const float PtSize = FMath::Max(10.5f, UnscaledPx * Scale * 0.75f);
 		const FFontOutlineSettings Outline(FMath::Max(1, FMath::RoundToInt(OutlinePx * Scale)), FLinearColor(0.02f, 0.02f, 0.02f, 0.85f));
 		FSlateFontInfo Info = FontAsset.IsValid()
 			? FSlateFontInfo(FontAsset, PtSize, FaceName, Outline)
@@ -3219,11 +3302,24 @@ private:
 			CachedSessionSecondaryBtnRect = {};
 		}
 
-		// Show feedback banner under list (e.g. Unstuck cooldown or connection cancelled)
-		if (SubPage == EOutpostMenuSubPage::None && !StatusMessage.IsEmpty())
+		// Show feedback banner under list (e.g. Unstuck cooldown, connection cancelled, or hardware compatibility notice)
+		if (SubPage == EOutpostMenuSubPage::None)
 		{
-			DrawTextAligned(Geom, OutDrawElements, LayerId, StatusMessage, FontSmall,
-				FVector2f(ListBox.Left + 32.f * S, CursorY + 14.f * S), 0.f, 0.f, Gold);
+			FString Banner = StatusMessage;
+			if (Banner.IsEmpty())
+			{
+				if (const UOutpostQualitySubsystem* Quality = UOutpostQualitySubsystem::Get(Sub->GetGameInstance()))
+				{
+					const UOutpostSettings* Settings = Sub->GetSettings();
+					const bool bGerman = Settings && Settings->GetData().TextLanguage.StartsWith(TEXT("de"), ESearchCase::IgnoreCase);
+					Banner = Quality->GetHardwareNoticeText(bGerman);
+				}
+			}
+			if (!Banner.IsEmpty())
+			{
+				DrawTextAligned(Geom, OutDrawElements, LayerId, Banner, FontSmall,
+					FVector2f(ListBox.Left + 32.f * S, CursorY + 14.f * S), 0.f, 0.f, Gold);
+			}
 		}
 		return LayerId + 1;
 	}
@@ -3430,6 +3526,28 @@ private:
 		{
 			DrawTextAligned(Geom, OutDrawElements, LayerId, StatusMessage, FontSmall,
 				FVector2f(InnerLeft, FooterY + FooterH * 0.5f), 0.f, 0.5f, Gold);
+		}
+		else if (ActiveSettingsTab == EOutpostSettingsTab::Display)
+		{
+			FString HwNotice;
+			if (const UOutpostQualitySubsystem* Quality = UOutpostQualitySubsystem::Get(Sub->GetGameInstance()))
+			{
+				const bool bGerman = Settings->GetData().TextLanguage.StartsWith(TEXT("de"), ESearchCase::IgnoreCase);
+				HwNotice = Quality->GetHardwareNoticeText(bGerman);
+			}
+			if (!HwNotice.IsEmpty())
+			{
+				DrawTextAligned(Geom, OutDrawElements, LayerId, HwNotice, FontSmall,
+					FVector2f(InnerLeft, FooterY + FooterH * 0.5f), 0.f, 0.5f, Gold);
+			}
+			else if (Sub->IsUsingGamepad())
+			{
+				const FString Hint = FString::Printf(TEXT("[A] %s   [B] %s"),
+					*OutpostMenuRules::GetLocalizedText(TEXT("HintSelect"), TEXT("Select")).ToString(),
+					*OutpostMenuRules::GetLocalizedText(TEXT("HintBack"), TEXT("Back")).ToString());
+				DrawTextAligned(Geom, OutDrawElements, LayerId, Hint, FontSmall,
+					FVector2f(InnerLeft, FooterY + FooterH * 0.5f), 0.f, 0.5f, Dim);
+			}
 		}
 		else if (Sub->IsUsingGamepad())
 		{
@@ -4266,11 +4384,15 @@ void UOutpostMenuSubsystem::LoadResources()
 	LoadBrush(Config.Images.PanelFrame, PanelFrameBrush);
 }
 
-bool UOutpostMenuSubsystem::ShouldAutoOpenMainMenu(UWorld* World) const
+bool UOutpostMenuSubsystem::ShouldAutoOpenMainMenu(const UWorld* World) const
 {
 	if (!World || !World->IsGameWorld() || World->GetNetMode() == NM_DedicatedServer)
 	{
 		return false;
+	}
+	if (bForceAutoOpenMainMenuForTests)
+	{
+		return true;
 	}
 	if (IsRunningCommandlet() || !FSlateApplication::IsInitialized())
 	{
@@ -4283,6 +4405,56 @@ bool UOutpostMenuSubsystem::ShouldAutoOpenMainMenu(UWorld* World) const
 	if (const IConsoleVariable* AutoVar = IConsoleManager::Get().FindConsoleVariable(TEXT("outpost.Autopilot")); AutoVar && AutoVar->GetInt() != 0)
 	{
 		return false;
+	}
+	return true;
+}
+
+bool UOutpostMenuSubsystem::IsSoloMainMenuSimulationHeld(const UWorld* World) const
+{
+	const UWorld* TargetWorld = World ? World : (GetGameInstance() ? GetGameInstance()->GetWorld() : nullptr);
+	if (!TargetWorld || !TargetWorld->IsGameWorld())
+	{
+		return false;
+	}
+	const UOutpostSessionSubsystem* Session = GetSession();
+	const EOutpostSessionState SessionState = Session ? Session->GetState() : EOutpostSessionState::Idle;
+	return OutpostMenuRules::ShouldPauseSimulationInMenu(
+		TargetWorld->GetNetMode(),
+		CurrentScreen,
+		SessionState,
+		bInitialMainMenuChecked,
+		ShouldAutoOpenMainMenu(TargetWorld));
+}
+
+bool UOutpostMenuSubsystem::SyncSoloMainMenuSimulationPause(UWorld* World)
+{
+	UWorld* TargetWorld = World ? World : (GetGameInstance() ? GetGameInstance()->GetWorld() : nullptr);
+	if (!TargetWorld || !TargetWorld->IsGameWorld())
+	{
+		return false;
+	}
+	// Never pause multiplayer servers or clients!
+	if (TargetWorld->GetNetMode() != NM_Standalone)
+	{
+		return false;
+	}
+	const bool bShouldPause = IsSoloMainMenuSimulationHeld(TargetWorld);
+	APlayerController* PC = GetGameInstance() ? GetGameInstance()->GetFirstLocalPlayerController(TargetWorld) : nullptr;
+	if (!PC)
+	{
+		PC = TargetWorld->GetFirstPlayerController();
+	}
+	if (!PC)
+	{
+		return false;
+	}
+	if (bShouldPause)
+	{
+		OnResetGameplayInput.Broadcast();
+	}
+	if (TargetWorld->IsPaused() != bShouldPause)
+	{
+		return PC->SetPause(bShouldPause);
 	}
 	return true;
 }
@@ -4327,6 +4499,8 @@ void UOutpostMenuSubsystem::OnGameModePostLogin(AGameModeBase* GameMode, APlayer
 	if (UWorld* World = NewPlayer->GetWorld(); World && World->GetGameInstance() == GetGameInstance())
 	{
 		EnsureUnstuckComponentOnController(NewPlayer);
+		// Immediately pause standalone world simulation at PostLogin when Main Menu will auto-open (finding #1).
+		SyncSoloMainMenuSimulationPause(World);
 	}
 }
 
@@ -4346,6 +4520,7 @@ void UOutpostMenuSubsystem::OnPostWorldInitialization(UWorld* World, const UWorl
 	}
 	bInitialMainMenuChecked = false;
 	EnsureServerUnstuckComponents(World);
+	SyncSoloMainMenuSimulationPause(World);
 }
 
 void UOutpostMenuSubsystem::OnWorldBeginTearDown(UWorld* World)
@@ -4392,6 +4567,10 @@ void UOutpostMenuSubsystem::EnsureWidgetAttached()
 		.PanelFrameBrush(&PanelFrameBrush);
 	// ZOrder 50 places menus cleanly above the combat HUD & map widget (ZOrder 10).
 	ViewportClient->AddViewportWidgetContent(MenuWidget.ToSharedRef(), 50);
+	if (UOutpostSettings* Settings = GetSettings())
+	{
+		Settings->ReapplyColorVisionDeficiency();
+	}
 }
 
 void UOutpostMenuSubsystem::RemoveWidget()
@@ -4473,9 +4652,27 @@ void UOutpostMenuSubsystem::SyncTopmostUiFocus()
 	}
 	else if (Top == EOutpostUiLayer::EndingScreen)
 	{
-		if (AOutpostHUD* Hud = Cast<AOutpostHUD>(PC->GetHUD()))
+		if (UOutpostEndingSubsystem* EndingUi = UOutpostEndingSubsystem::Get(World); EndingUi && EndingUi->IsEndingActive())
+		{
+			TargetWidget = EndingUi->GetFocusWidget();
+		}
+		else if (AOutpostHUD* Hud = Cast<AOutpostHUD>(PC->GetHUD()))
 		{
 			TargetWidget = Hud->GetFocusWidget();
+		}
+	}
+	else if (Top == EOutpostUiLayer::DeathScreen)
+	{
+		if (UOutpostDeathUiSubsystem* DeathUi = UOutpostDeathUiSubsystem::Get(World))
+		{
+			TargetWidget = DeathUi->GetFocusWidget();
+		}
+	}
+	else if (Top == EOutpostUiLayer::Dialogue)
+	{
+		if (UOutpostConversationSubsystem* ConvUi = UOutpostConversationSubsystem::Get(World))
+		{
+			TargetWidget = ConvUi->GetFocusWidget();
 		}
 	}
 	else if (Top == EOutpostUiLayer::Questbook)
@@ -4569,6 +4766,7 @@ void UOutpostMenuSubsystem::OpenMainMenu()
 		MenuWidget->SetVisibility(EVisibility::Visible);
 	}
 	ApplyInputModeForScreen();
+	SyncSoloMainMenuSimulationPause(GetTickableGameObjectWorld());
 }
 
 void UOutpostMenuSubsystem::OpenEscapeMenu()
@@ -4586,6 +4784,7 @@ void UOutpostMenuSubsystem::OpenEscapeMenu()
 		MenuWidget->SetVisibility(EVisibility::Visible);
 	}
 	ApplyInputModeForScreen();
+	SyncSoloMainMenuSimulationPause(GetTickableGameObjectWorld());
 }
 
 void UOutpostMenuSubsystem::OpenConnectionOverlay()
@@ -4599,6 +4798,7 @@ void UOutpostMenuSubsystem::OpenConnectionOverlay()
 		MenuWidget->SetVisibility(EVisibility::Visible);
 	}
 	ApplyInputModeForScreen();
+	SyncSoloMainMenuSimulationPause(GetTickableGameObjectWorld());
 }
 
 void UOutpostMenuSubsystem::PlayRequested()
@@ -4657,6 +4857,7 @@ void UOutpostMenuSubsystem::CloseMenu()
 		MenuWidget->SetVisibility(EVisibility::Collapsed);
 	}
 	ApplyInputModeForScreen();
+	SyncSoloMainMenuSimulationPause(GetTickableGameObjectWorld());
 }
 
 void UOutpostMenuSubsystem::ToggleEscapeMenu()
@@ -4831,9 +5032,13 @@ void UOutpostMenuSubsystem::HandleSessionStateChanged(EOutpostSessionState NewSt
 		break;
 
 	case EOutpostSessionState::Idle:
-		if (CurrentScreen == EOutpostMenuScreen::ConnectionOverlay)
+		if (CurrentScreen != EOutpostMenuScreen::MainMenu)
 		{
 			OpenMainMenu();
+		}
+		else
+		{
+			SyncSoloMainMenuSimulationPause(GetTickableGameObjectWorld());
 		}
 		if (MenuWidget.IsValid() && !StatusNotice.IsEmpty())
 		{
@@ -4923,7 +5128,8 @@ bool UOutpostMenuSubsystem::HandlePreProcessKeyDown(const FKeyEvent& KeyEvent)
 				return false;
 			}
 			// Let any open overlay on the unified UI stack (Ending screen, Questbook, Inventory, World Map) consume Escape first.
-			if (!UiFocusStack.IsEmpty())
+			// Exception: DeathScreen lets Escape open the Escape menu directly!
+			if (!UiFocusStack.IsEmpty() && UiFocusStack.Top() != EOutpostUiLayer::DeathScreen)
 			{
 				return false;
 			}
@@ -5021,11 +5227,20 @@ void UOutpostMenuSubsystem::Tick(float DeltaTime)
 			ApplyInputModeForScreen();
 			break;
 		}
+		SyncSoloMainMenuSimulationPause(World);
 	}
+	else
+	{
+		SyncSoloMainMenuSimulationPause(World);
+	}
+
+	const float RealDt = (DeltaTime > KINDA_SMALL_NUMBER)
+		? DeltaTime
+		: (FSlateApplication::IsInitialized() ? FMath::Clamp(FSlateApplication::Get().GetDeltaTime(), 0.f, 0.1f) : (1.f / 60.f));
 
 	if (UOutpostSettings* Settings = GetSettings())
 	{
-		if (Settings->TickPendingVideoModeConfirm(DeltaTime) && MenuWidget.IsValid())
+		if (Settings->TickPendingVideoModeConfirm(RealDt) && MenuWidget.IsValid())
 		{
 			MenuWidget->SetStatus(OutpostMenuRules::GetLocalizedText(TEXT("VideoRevertedNotice"), TEXT("Display settings were reverted.")).ToString(), 5.f);
 		}
@@ -5033,7 +5248,7 @@ void UOutpostMenuSubsystem::Tick(float DeltaTime)
 
 	if (MenuWidget.IsValid() && IsMenuOpen())
 	{
-		MenuWidget->StepAnimations(DeltaTime);
+		MenuWidget->StepAnimations(RealDt);
 	}
 }
 

@@ -18,6 +18,7 @@
 #include "OutpostHud.h"
 #include "OutpostInventory.h"
 #include "OutpostLift.h"
+#include "OutpostRescue.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 
@@ -416,6 +417,26 @@ void UOutpostSessionSubsystem::HandleBeforeSave(UOutpostSaveSubsystem* SaveSubsy
 		}
 	}
 
+	// B11: Resolve owning AOutpostCharacter even if PC currently views/possesses a rescue drone, and persist
+	// its designated safe point (e.g. Airlock in Nest) whenever saving or quitting while downed.
+	const AOutpostCharacter* OutpostChar = Cast<AOutpostCharacter>(Pawn);
+	if (!OutpostChar)
+	{
+		if (const AOutpostRescueDrone* Drone = Cast<AOutpostRescueDrone>(Pawn))
+		{
+			OutpostChar = Drone->GetOwningCharacter();
+		}
+	}
+	if (OutpostChar && OutpostChar->IsDowned())
+	{
+		FOutpostSafePointInfo SafePt;
+		if (UOutpostRescueSubsystem::ResolveSafeSaveLocationForDownedPlayer(OutpostChar, SafePt))
+		{
+			SaveSubsystem->SetWorldPlaceInMemory(SafePt.Location, SafePt.Yaw, SafePt.ZoneId);
+			return;
+		}
+	}
+
 	// Single authoritative world-place writer: if saving while riding or standing inside the lift/shaft,
 	// substitute a guaranteed safe station spot so reloading never drops the player into the shaft.
 	if (const AOutpostLift* Lift = AOutpostLift::FindLift(World, 0))
@@ -516,6 +537,17 @@ void UOutpostSessionSubsystem::QuitToMenu()
 	{
 		RequestLocalWorldReload(TEXT(""));
 	}
+	else if (UWorld* LocalWorld = GetGameInstance() ? GetGameInstance()->GetWorld() : nullptr)
+	{
+		// Halt the solo simulation immediately on return to Main Menu (never pause multiplayer servers!).
+		if (LocalWorld->IsGameWorld() && LocalWorld->GetNetMode() == NM_Standalone)
+		{
+			if (APlayerController* PC = LocalWorld->GetFirstPlayerController())
+			{
+				PC->SetPause(true);
+			}
+		}
+	}
 }
 
 void UOutpostSessionSubsystem::QuitGame()
@@ -569,6 +601,17 @@ void UOutpostSessionSubsystem::StartLocalOfflineSession(const FText& Notice)
 	if (bWasNetworkActive)
 	{
 		RequestLocalWorldReload(TEXT("room=graybox"));
+	}
+	else if (UWorld* LocalWorld = GetGameInstance() ? GetGameInstance()->GetWorld() : nullptr)
+	{
+		// Unpause standalone solo simulation once Play / PlayOffline starts gameplay.
+		if (LocalWorld->IsGameWorld() && LocalWorld->GetNetMode() == NM_Standalone && LocalWorld->IsPaused())
+		{
+			if (APlayerController* PC = LocalWorld->GetFirstPlayerController())
+			{
+				PC->SetPause(false);
+			}
+		}
 	}
 }
 

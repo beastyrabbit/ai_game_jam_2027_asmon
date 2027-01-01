@@ -565,7 +565,7 @@ public:
 
 		if (!bQuestbookOpen) { return false; }
 
-		if (Key == EKeys::Escape || Key == EKeys::Gamepad_FaceButton_Right)
+		if (Key == EKeys::Escape || Key == EKeys::Gamepad_FaceButton_Right || Key == EKeys::Gamepad_Special_Left)
 		{
 			Sub->CloseQuestbook();
 			return true;
@@ -596,7 +596,7 @@ public:
 		if (!bQuestbookOpen) { return false; }
 		const FKey Key = AnalogEvent.GetKey();
 		const float Val = AnalogEvent.GetAnalogValue();
-		if (Key == EKeys::Gamepad_LeftY)
+		if (Key == EKeys::Gamepad_LeftY || Key == EKeys::Gamepad_RightY)
 		{
 			PadLeftY = Val;
 			const int32 Dir = (PadLeftY > 0.55f) ? -1 : (PadLeftY < -0.55f ? 1 : 0);
@@ -852,7 +852,8 @@ private:
 
 	FSlateFontInfo MakeFont(const TSharedPtr<FStandaloneCompositeFont>& FontAsset, const FName& FaceName, float Px, float Scale) const
 	{
-		const float Pt = FMath::Max(8.f, Px * Scale * 0.75f);
+		// Keep 1280x720 legible (>= 10.5 pt minimum)
+		const float Pt = FMath::Max(10.5f, Px * Scale * 0.75f);
 		const FFontOutlineSettings Out(FMath::Max(1, FMath::RoundToInt(1.3f * Scale)), FLinearColor(0.02f, 0.02f, 0.02f, 0.88f));
 		return FontAsset.IsValid() ? FSlateFontInfo(FontAsset, Pt, FaceName, Out) : FCoreStyle::GetDefaultFontStyle(TEXT("Regular"), Pt, Out);
 	}
@@ -1507,7 +1508,7 @@ void UOutpostQuestUiSubsystem::QueryQuestbookEntries(TArray<FOutpostQuestBookEnt
 	if (const AOutpostQuestState* QuestState = AOutpostQuestState::Find(World))
 	{
 		const FOutpostReplicatedQuestSummary* Summary = !PlayerKey.IsEmpty() ? QuestState->FindPlayerSummary(PlayerKey) : nullptr;
-		if (!Summary && !QuestState->GetPlayerSummaries().IsEmpty())
+		if (!Summary && PlayerKey.IsEmpty() && QuestState->GetPlayerSummaries().Num() == 1)
 		{
 			Summary = &QuestState->GetPlayerSummaries()[0];
 		}

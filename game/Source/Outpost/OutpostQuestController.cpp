@@ -3,6 +3,7 @@
 #include "Components/InputComponent.h"
 #include "Engine/World.h"
 #include "InputCoreTypes.h"
+#include "OutpostBoss.h"
 #include "OutpostCharacter.h"
 #include "OutpostDialog.h"
 #include "OutpostInputRouter.h"
@@ -33,7 +34,9 @@ void UOutpostQuestControllerComponent::BindRouterInput()
 		return;
 	}
 	const APlayerController* PC = Cast<APlayerController>(GetOwner());
-	if (!PC || !PC->IsLocalController())
+	const UWorld* World = PC ? PC->GetWorld() : nullptr;
+	const bool bIsStandalonePrimary = World && World->GetNetMode() == NM_Standalone && World->GetFirstPlayerController() == PC;
+	if (!PC || (!PC->IsLocalController() && !bIsStandalonePrimary))
 	{
 		return;
 	}
@@ -87,6 +90,17 @@ void UOutpostQuestControllerComponent::BindDirectInputFallback(UInputComponent* 
 
 void UOutpostQuestControllerComponent::RequestInteract()
 {
+	// Review a736475 Finding 6: climbable ladders always take priority over quest interaction on the shared 'Use' (E) key.
+	if (const APlayerController* PC = Cast<APlayerController>(GetOwner()))
+	{
+		if (const AOutpostCharacter* Pawn = Cast<AOutpostCharacter>(PC->GetPawn()))
+		{
+			if (Pawn->IsClimbing() || Pawn->CanMountNearbyLadder())
+			{
+				return;
+			}
+		}
+	}
 	if (GetOwnerRole() == ROLE_Authority)
 	{
 		ExecuteInteractOnServer();
@@ -113,6 +127,42 @@ void UOutpostQuestControllerComponent::RequestSkipDialog()
 	}
 }
 
+void UOutpostQuestControllerComponent::RequestAdvanceDialog()
+{
+	if (GetOwnerRole() == ROLE_Authority) { ServerAdvanceDialog_Implementation(); }
+	else { ServerAdvanceDialog(); }
+}
+
+void UOutpostQuestControllerComponent::RequestSkipConversation()
+{
+	if (GetOwnerRole() == ROLE_Authority) { ServerSkipConversation_Implementation(); }
+	else { ServerSkipConversation(); }
+}
+
+void UOutpostQuestControllerComponent::RequestSelectDialogChoice(int32 ChoiceIndex)
+{
+	if (GetOwnerRole() == ROLE_Authority) { ServerSelectDialogChoice_Implementation(ChoiceIndex); }
+	else { ServerSelectDialogChoice(ChoiceIndex); }
+}
+
+void UOutpostQuestControllerComponent::RequestSetDialogAuto(bool bEnabled)
+{
+	if (GetOwnerRole() == ROLE_Authority) { ServerSetDialogAuto_Implementation(bEnabled); }
+	else { ServerSetDialogAuto(bEnabled); }
+}
+
+void UOutpostQuestControllerComponent::RequestSetDialogLogOpen(bool bOpen)
+{
+	if (GetOwnerRole() == ROLE_Authority) { ServerSetDialogLogOpen_Implementation(bOpen); }
+	else { ServerSetDialogLogOpen(bOpen); }
+}
+
+void UOutpostQuestControllerComponent::RequestEndConversation()
+{
+	if (GetOwnerRole() == ROLE_Authority) { ServerEndConversation_Implementation(); }
+	else { ServerEndConversation(); }
+}
+
 void UOutpostQuestControllerComponent::RequestSetQuestTracked(FName EntryId, bool bTrack)
 {
 	if (EntryId.IsNone())
@@ -126,6 +176,30 @@ void UOutpostQuestControllerComponent::RequestSetQuestTracked(FName EntryId, boo
 	else
 	{
 		ServerSetQuestTracked(EntryId, bTrack);
+	}
+}
+
+void UOutpostQuestControllerComponent::RequestAcknowledgeEndingSeen()
+{
+	if (GetOwnerRole() == ROLE_Authority)
+	{
+		ServerAcknowledgeEndingSeen_Implementation();
+	}
+	else
+	{
+		ServerAcknowledgeEndingSeen();
+	}
+}
+
+void UOutpostQuestControllerComponent::RequestSetConversationProtected(bool bProtected)
+{
+	if (GetOwnerRole() == ROLE_Authority)
+	{
+		ServerSetConversationProtected_Implementation(bProtected);
+	}
+	else
+	{
+		ServerSetConversationProtected(bProtected);
 	}
 }
 
@@ -153,6 +227,60 @@ void UOutpostQuestControllerComponent::ServerSkipDialog_Implementation()
 	}
 }
 
+void UOutpostQuestControllerComponent::ServerAdvanceDialog_Implementation()
+{
+	const APlayerController* PC = Cast<APlayerController>(GetOwner());
+	if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this); Dialog && PC)
+	{
+		Dialog->AdvanceLineForPlayer(UOutpostQuestSubsystem::ResolvePlayerKey(PC));
+	}
+}
+
+void UOutpostQuestControllerComponent::ServerSkipConversation_Implementation()
+{
+	const APlayerController* PC = Cast<APlayerController>(GetOwner());
+	if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this); Dialog && PC)
+	{
+		Dialog->SkipToNextChoiceOrEndForPlayer(UOutpostQuestSubsystem::ResolvePlayerKey(PC));
+	}
+}
+
+void UOutpostQuestControllerComponent::ServerSelectDialogChoice_Implementation(int32 ChoiceIndex)
+{
+	const APlayerController* PC = Cast<APlayerController>(GetOwner());
+	if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this); Dialog && PC)
+	{
+		Dialog->SelectDialogChoiceForPlayer(UOutpostQuestSubsystem::ResolvePlayerKey(PC), ChoiceIndex);
+	}
+}
+
+void UOutpostQuestControllerComponent::ServerSetDialogAuto_Implementation(bool bEnabled)
+{
+	const APlayerController* PC = Cast<APlayerController>(GetOwner());
+	if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this); Dialog && PC)
+	{
+		Dialog->SetAutoAdvanceForPlayer(UOutpostQuestSubsystem::ResolvePlayerKey(PC), bEnabled);
+	}
+}
+
+void UOutpostQuestControllerComponent::ServerSetDialogLogOpen_Implementation(bool bOpen)
+{
+	const APlayerController* PC = Cast<APlayerController>(GetOwner());
+	if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this); Dialog && PC)
+	{
+		Dialog->SetConversationLogOpenForPlayer(UOutpostQuestSubsystem::ResolvePlayerKey(PC), bOpen);
+	}
+}
+
+void UOutpostQuestControllerComponent::ServerEndConversation_Implementation()
+{
+	const APlayerController* PC = Cast<APlayerController>(GetOwner());
+	if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this); Dialog && PC)
+	{
+		Dialog->EndConversationCleanlyForPlayer(UOutpostQuestSubsystem::ResolvePlayerKey(PC), FName(TEXT("player_exit")));
+	}
+}
+
 void UOutpostQuestControllerComponent::ServerSetQuestTracked_Implementation(FName EntryId, bool bTrack)
 {
 	const APlayerController* PC = Cast<APlayerController>(GetOwner());
@@ -163,6 +291,31 @@ void UOutpostQuestControllerComponent::ServerSetQuestTracked_Implementation(FNam
 	}
 	const FString PlayerKey = UOutpostQuestSubsystem::ResolvePlayerKey(PC);
 	QuestSys->RequestSetQuestTracked(PlayerKey, EntryId, bTrack);
+}
+
+void UOutpostQuestControllerComponent::ServerAcknowledgeEndingSeen_Implementation()
+{
+	const APlayerController* PC = Cast<APlayerController>(GetOwner());
+	UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this);
+	if (!PC || !QuestSys)
+	{
+		return;
+	}
+	const FString PlayerKey = UOutpostQuestSubsystem::ResolvePlayerKey(PC);
+	QuestSys->MarkEndingSeenForPlayer(PlayerKey);
+}
+
+void UOutpostQuestControllerComponent::ServerSetConversationProtected_Implementation(bool bProtected)
+{
+	const APlayerController* PC = Cast<APlayerController>(GetOwner());
+	AOutpostCharacter* Pawn = PC ? Cast<AOutpostCharacter>(PC->GetPawn()) : nullptr;
+	if (!Pawn)
+	{
+		return;
+	}
+	// Never allow conversation damage immunity inside the Nest (Z <= -150 cm) or while downed.
+	const bool bAllowed = bProtected && Pawn->IsAlive() && Pawn->GetActorLocation().Z > -150.f;
+	Pawn->SetConversationProtected(bAllowed);
 }
 
 bool UOutpostQuestControllerComponent::ExecuteInteractOnServer()
@@ -177,13 +330,23 @@ bool UOutpostQuestControllerComponent::ExecuteInteractOnServer()
 	{
 		return false;
 	}
+	// Review a736475 Finding 6: ladder mount/climb always has priority over world interact prompts on E.
+	if (Pawn->IsClimbing() || Pawn->CanMountNearbyLadder())
+	{
+		return false;
+	}
 	UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this);
 	if (!QuestSys)
 	{
 		return false;
 	}
 	// Server validates actual pawn position against the active objective radius; clients cannot spoof coordinates.
-	return QuestSys->NotifyPlayerInteract(Pawn, NAME_None);
+	if (QuestSys->NotifyPlayerInteract(Pawn, NAME_None))
+	{
+		return true;
+	}
+	// Fallback on shared Use (E) key: interact with a nearby boss arena ammo supply crate on the server.
+	return UOutpostBossComponent::TryUseNearbyAmmoCrateOnServer(GetWorld(), Pawn);
 }
 
 AOutpostPlayerController::AOutpostPlayerController()

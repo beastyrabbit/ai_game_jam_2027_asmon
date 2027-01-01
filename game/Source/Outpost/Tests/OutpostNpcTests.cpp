@@ -197,7 +197,7 @@ bool FOutpostNpcWorldStateAndAntiStealTest::RunTest(const FString& Parameters)
 		if (TestNotNull(TEXT("Spawned enemy for NPC-only kill test"), SoloNpcVictim))
 		{
 			SoloNpcVictim->Activate(0, FVector(0.f, 4000.f, 100.f));
-			SoloNpcVictim->SetQuestEnemyTag(TEXT("runner"));
+			SoloNpcVictim->SetQuestEnemyTag(TEXT("Enemy.H2.LowerLevel"));
 			SoloNpcVictim->ApplyNpcHit(500.f, FVector::ForwardVector, 50.f);
 		}
 		FOutpostReplicatedQuestSummary AfterNpcOnly;
@@ -208,7 +208,7 @@ bool FOutpostNpcWorldStateAndAntiStealTest::RunTest(const FString& Parameters)
 		if (TestNotNull(TEXT("Spawned enemy for shared player+NPC kill test"), SharedVictim))
 		{
 			SharedVictim->Activate(0, FVector(0.f, 4000.f, 100.f));
-			SharedVictim->SetQuestEnemyTag(TEXT("runner"));
+			SharedVictim->SetQuestEnemyTag(TEXT("Enemy.H2.LowerLevel"));
 			SharedVictim->RecordDamageContributor(Player);
 			SharedVictim->ApplyNpcHit(500.f, FVector::ForwardVector, 50.f);
 		}
@@ -253,11 +253,17 @@ bool FOutpostNpcTimelapse30MinTest::RunTest(const FString& Parameters)
 		return false;
 	}
 
-	// Run full 30-minute (1800s) headless timelapse with workers, crate carriers, patrols, real combat, death and replacement.
+	// Run full 30-minute (1800s) headless timelapse with workers, crate carriers, patrols, fixed encounters, death and replacement.
 	const FOutpostNpcTimelapseReport Report = NpcSys->RunTimelapseSimulation(1800.f, 0.5f, true);
+	AddInfo(FString::Printf(TEXT("NPC 30-min timelapse metrics: blockedAttempts=%d, wallPenetrations=%d, patrolKills=%d, deaths=%d, replacements=%d"),
+		Report.BlockedMoveCount, Report.WallPenetrationCount, Report.PatrolCombatKills, Report.PatrolDeaths, Report.PatrolReplacements));
+	for (const FString& Diag : Report.CollisionDiagnostics)
+	{
+		AddInfo(FString::Printf(TEXT("NPC obstacle diagnostic: %s"), *Diag));
+	}
 	TestTrue(FString::Printf(TEXT("30-minute timelapse passed (%s)"), *Report.FailureReason), Report.bSuccess);
 	TestEqual(TEXT("Zero unresolved stuck NPCs in 30 minutes"), Report.UnresolvedStuckCount, 0);
-	TestEqual(TEXT("Zero wall penetrations in 30 minutes"), Report.WallPenetrationCount, 0);
+	TestEqual(TEXT("Zero genuine wall penetrations/overlaps in 30 minutes"), Report.WallPenetrationCount, 0);
 	TestTrue(TEXT("Peak combat NPCs stayed <= 15"), Report.PeakCombatNpcs > 0 && Report.PeakCombatNpcs <= 15);
 	TestTrue(TEXT("Peak total NPCs stayed <= 32"), Report.PeakTotalNpcs > 0 && Report.PeakTotalNpcs <= 32);
 	TestTrue(TEXT("Workers switched between workplaces over 30 minutes"), Report.ScheduleTransitions > 10);
@@ -265,6 +271,101 @@ bool FOutpostNpcTimelapse30MinTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Patrols fought and killed injected enemies"), Report.PatrolCombatKills >= 2);
 	TestTrue(TEXT("Fallen patrol soldier died and was replaced from the outpost"),
 		Report.PatrolDeaths >= 1 && Report.PatrolReplacements >= 1);
+
+	WorldWrapper.DestroyTestWorld(false);
+	WorldWrapper.ForwardErrorMessages(this);
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostNpcReviewRound4Finding10MetricsTest,
+	"Outpost.Npc.ReviewRound4Finding10Metrics",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostNpcReviewRound4Finding10MetricsTest::RunTest(const FString& Parameters)
+{
+	// 1. EvaluateTimelapseReport MUST FAIL whenever patrols are active and PatrolWaypointsReached == 0,
+	//    even if CrateCarrierWaypointsReached > 0 and stuck/penetration counts are 0!
+	{
+		FOutpostNpcTimelapseReport ZeroPatrolReport;
+		ZeroPatrolReport.UnresolvedStuckCount = 0;
+		ZeroPatrolReport.WallPenetrationCount = 0;
+		ZeroPatrolReport.CrateCarrierWaypointsReached = 42;
+		ZeroPatrolReport.PatrolWaypointsReached = 0;
+		OutpostNpcRules::EvaluateTimelapseReport(ZeroPatrolReport, true);
+		TestFalse(TEXT("Finding 10: Run with 0 patrol waypoints reached MUST fail (even with 42 crate carrier waypoints)"),
+			ZeroPatrolReport.bSuccess);
+		TestFalse(TEXT("Finding 10: FailureReason explains missing patrol progress"), ZeroPatrolReport.FailureReason.IsEmpty());
+	}
+
+	// 2. EvaluateTimelapseReport passes when PatrolWaypointsReached > 0 and stuck/penetrations are 0.
+	{
+		FOutpostNpcTimelapseReport ValidReport;
+		ValidReport.UnresolvedStuckCount = 0;
+		ValidReport.WallPenetrationCount = 0;
+		ValidReport.PatrolWaypointsReached = 5;
+		OutpostNpcRules::EvaluateTimelapseReport(ValidReport, true);
+		TestTrue(TEXT("Finding 10: Run with real patrol waypoint progress passes"), ValidReport.bSuccess);
+	}
+
+	// 3. Live world check: crate carriers count separately from patrol soldiers, and fallen soldier metrics
+	//    are archived BEFORE Destroy() during patrol replacement!
+	FTestConsoleVariable RoomCVar(TEXT("outpost.Room"));
+	RoomCVar.Set(TEXT("graybox"));
+	FTestConsoleVariable EnemiesCVar(TEXT("outpost.Enemies"));
+	EnemiesCVar.Set(TEXT("-1"));
+
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create test Game world for Finding 10"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		return false;
+	}
+	WorldWrapper.BeginPlayInTestWorld();
+	WorldWrapper.TickTestWorld(0.05f);
+
+	UWorld* World = WorldWrapper.GetTestWorld();
+	UOutpostNpcSubsystem* NpcSys = UOutpostNpcSubsystem::Find(World);
+	if (TestNotNull(TEXT("NpcSys"), NpcSys))
+	{
+		// Short 240s run with lethal ambush enabled -> exercises worker crate carriers, patrols, soldier death + replacement.
+		const FOutpostNpcTimelapseReport ShortReport = NpcSys->RunTimelapseSimulation(240.f, 0.5f, false);
+		TestTrue(TEXT("Finding 10: Patrol waypoints counted separately from crate carriers (> 0)"),
+			ShortReport.PatrolWaypointsReached > 0);
+		TestTrue(TEXT("Finding 10: Crate carrier waypoints tracked in dedicated field"),
+			ShortReport.CrateCarrierWaypointsReached >= 0);
+
+		// Verify live crate carriers NEVER increment GetWaypointsReachedCount() (patrol field).
+		TArray<AOutpostNpc*> LiveNpcs;
+		NpcSys->GetActiveNpcs(LiveNpcs);
+		AOutpostNpc* SoldierWithProgress = nullptr;
+		for (AOutpostNpc* Npc : LiveNpcs)
+		{
+			if (Npc && !Npc->IsCombatNpc())
+			{
+				TestEqual(TEXT("Finding 10: Non-patrol worker/crate carrier keeps patrol WaypointsReachedCount == 0"),
+					Npc->GetWaypointsReachedCount(), 0);
+			}
+			else if (Npc && Npc->IsCombatNpc() && Npc->IsAlive() && Npc->GetWaypointsReachedCount() > 0 && !SoldierWithProgress)
+			{
+				SoldierWithProgress = Npc;
+			}
+		}
+
+		// Kill a patrol soldier who already reached waypoints, let replacement destroy the corpse, and verify
+		// their accumulated waypoint count was archived BEFORE Destroy()!
+		if (TestNotNull(TEXT("Finding 10: Found patrol soldier with real waypoint progress"), SoldierWithProgress))
+		{
+			const int32 SoldierWaypointsBeforeDeath = SoldierWithProgress->GetWaypointsReachedCount();
+			const int32 ArchivedBefore = NpcSys->GetArchivedPatrolWaypointsReached();
+			SoldierWithProgress->ApplyEnemyDamage(500.f);
+			for (int32 s = 0; s < 140; ++s)
+			{
+				NpcSys->Tick(0.5f);
+			}
+			TestTrue(TEXT("Finding 10: Fallen patrol soldier's waypoints were archived before corpse Destroy()"),
+				NpcSys->GetArchivedPatrolWaypointsReached() >= ArchivedBefore + SoldierWaypointsBeforeDeath);
+		}
+	}
 
 	WorldWrapper.DestroyTestWorld(false);
 	WorldWrapper.ForwardErrorMessages(this);

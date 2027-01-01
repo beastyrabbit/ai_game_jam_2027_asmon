@@ -151,6 +151,9 @@ namespace
 		if (S.Equals(TEXT("dodge"), ESearchCase::IgnoreCase)) return L(TEXT("StatDodge"), TEXT("Dodge"));
 		if (S.Equals(TEXT("range"), ESearchCase::IgnoreCase)) return L(TEXT("StatRange"), TEXT("Range"));
 		if (S.Equals(TEXT("heat"), ESearchCase::IgnoreCase)) return L(TEXT("StatHeat"), TEXT("Heat"));
+		if (S.Equals(TEXT("weak"), ESearchCase::IgnoreCase) || S.Equals(TEXT("weakspot"), ESearchCase::IgnoreCase)) return L(TEXT("StatWeakspot"), TEXT("Weakspot"));
+		if (S.Equals(TEXT("stability"), ESearchCase::IgnoreCase) || S.Equals(TEXT("calm"), ESearchCase::IgnoreCase)) return L(TEXT("StatStability"), TEXT("Stability"));
+		if (S.Equals(TEXT("zoom"), ESearchCase::IgnoreCase)) return L(TEXT("StatZoom"), TEXT("Zoom"));
 		return S;
 	}
 
@@ -2189,7 +2192,8 @@ private:
 
 	FSlateFontInfo MakeFont(const TSharedPtr<FStandaloneCompositeFont>& FontAsset, const FName& FaceName, float Px, float Scale) const
 	{
-		const float Pt = FMath::Max(8.f, Px * Scale * 0.75f);
+		// Keep 1280x720 legible (>= 10.5 pt minimum)
+		const float Pt = FMath::Max(10.5f, Px * Scale * 0.75f);
 		const FFontOutlineSettings Out(FMath::Max(1, FMath::RoundToInt(1.2f * Scale)), FLinearColor(0.02f, 0.02f, 0.02f, 0.85f));
 		return FontAsset.IsValid() ? FSlateFontInfo(FontAsset, Pt, FaceName, Out) : FCoreStyle::GetDefaultFontStyle(TEXT("Regular"), Pt, Out);
 	}

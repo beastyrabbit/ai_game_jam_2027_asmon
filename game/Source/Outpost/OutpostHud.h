@@ -3,8 +3,10 @@
 #include "CoreMinimal.h"
 #include "GameFramework/HUD.h"
 #include "OutpostAudio.h"
+#include "OutpostBoss.h"
 #include "OutpostCharacter.h"
 #include "OutpostMap.h"
+#include "OutpostQuality.h"
 #include "OutpostQuest.h"
 #include "OutpostQuestUi.h"
 #include "Styling/SlateBrush.h"
@@ -31,6 +33,40 @@ enum class EOutpostHudAmmoMode : uint8
 	Both,
 	Number,
 	Bars,
+};
+
+/** Contextual one-time control hints for a player's first minutes (non-blocking, toggleable, active-device key). */
+UENUM()
+enum class EOutpostOnboardingHint : uint8
+{
+	None = 0,
+	Move = 1,
+	Pickup = 2,
+	Aim = 3,
+	Dodge = 4,
+	SwapWeapon = 5,
+	Repair = 6,
+	Ladder = 7,
+	SupplyCrate = 8,
+	Serum = 9,
+};
+
+/** Pure, unit-testable state machine for brief one-time control hints (no popup windows, no pause). */
+struct FOutpostOnboardingHintController
+{
+	EOutpostOnboardingHint ActiveHint = EOutpostOnboardingHint::None;
+	float ElapsedSeconds = 0.f;
+	float DisplayDurationSeconds = 6.0f;
+	float CooldownRemaining = 0.f;
+	TSet<FName> SeenHintIds;
+
+	void Reset();
+	bool HasSeen(EOutpostOnboardingHint Hint, const class UOutpostSettings* OptionalSettings = nullptr) const;
+	bool TryShowHint(EOutpostOnboardingHint Hint, bool bHintsEnabled, const class UOutpostSettings* OptionalSettings = nullptr);
+	void DismissActiveHint(class UOutpostSettings* OptionalSettings = nullptr);
+	void DismissIfMatches(EOutpostOnboardingHint Hint, class UOutpostSettings* OptionalSettings = nullptr);
+	void Tick(float DeltaSeconds, bool bHintsEnabled, class UOutpostSettings* OptionalSettings = nullptr);
+	float GetAlpha() const;
 };
 
 /** Movement posture shown in the HUD. */
@@ -221,6 +257,7 @@ struct FOutpostHudSnapshot
 {
 	bool bValid = false;
 	bool bAlive = true;
+	bool bHideCombatHud = false;
 	bool bUsingGraybox = true;
 	bool bShowPlaceholders = false;
 
@@ -274,6 +311,10 @@ struct FOutpostHudSnapshot
 	bool bHasObjective = false;
 
 	// Active dialog subtitle (from UOutpostDialogSubsystem / AOutpostQuestState)
+	bool bShowSubtitles = true;
+	int32 SubtitleSizeMode = 1; // 0 = Small, 1 = Medium, 2 = Large
+	bool bStrongTextOutlines = false;
+	int32 ColorBlindMode = 0;   // 0 = Standard, 1 = RedGreen, 2 = BlueYellow
 	bool bHasSubtitle = false;
 	FString SubtitleSpeaker;
 	FString SubtitleText;
@@ -284,12 +325,36 @@ struct FOutpostHudSnapshot
 	FString InteractKeyLabel;
 	FString InteractActionText;
 
+	// Top-center Boss bar (H2 The Porter, H8 Brood Mother) + bright paper attack announcement card
+	bool bHasBoss = false;
+	EOutpostBossKind BossKind = EOutpostBossKind::None;
+	FString BossName;
+	float BossHealth = 0.f;
+	float BossMaxHealth = 1.f;
+	int32 BossPhase = 1;
+	bool bBossHasAnnouncement = false;
+	FString BossAnnouncementTitle;
+	FString BossAnnouncementDetail;
+
+	// H7 Wave progress readout (from AOutpostQuestState::GetWaveState)
+	bool bHasWaveBanner = false;
+	bool bWaveWarning = false;
+	bool bWaveFailed = false;
+	FString WaveBannerText;
+	FString WaveSubText;
+
 	// Per-player campaign ending overlay (triggered strictly by local player's Summary->bCampaignEnded)
 	bool bEndingScreenOpen = false;
 	FString EndingTitle;
 	FString EndingPlaytime;
 	int32 EndingCompletedQuests = 0;
 	int32 EndingSelectedButton = 0;
+
+	// One-time contextual control hint strip (toggleable in Interface settings; never blocks or pauses)
+	bool bHasOnboardingHint = false;
+	FString OnboardingKeyLabel;
+	FString OnboardingActionText;
+	float OnboardingAlpha = 0.f;
 
 	// Goggles (N / D-Pad Up) and Device (G / D-Pad Down) indicators in "Linie"
 	FOutpostHudGadgetSnapshot GogglesGadget;
@@ -311,6 +376,12 @@ struct FOutpostHudSnapshot
 	float PingMs = 0.f;
 	float MouseSensitivity = 1.f;
 	int32 Kills = 0;
+
+#if !UE_BUILD_SHIPPING
+	// Performance telemetry overlay (outpost.PerfOverlay / -OutpostPerfOverlay; stripped in Shipping)
+	bool bShowPerfOverlay = false;
+	FOutpostPerfSummary PerfSummary;
+#endif
 };
 
 /** Pure, unit-testable layout metrics computed for any resolution (16:9, 4K, 21:9) and HUD scale %. */
@@ -420,6 +491,49 @@ namespace OutpostHudLayout
 
 	/** Formats a TalkTo/Interact prompt label in EN or DE. */
 	FString FormatInteractObjectiveLabel(const FOutpostQuestObjectiveDef& ObjDef, bool bGerman);
+
+	/** Resolves localized EN/DE display name for an active boss (The Porter / Brood Mother). */
+	FString ResolveBossDisplayName(EOutpostBossKind Kind, bool bGerman);
+
+	/** Resolves localized EN/DE weapon display name so German names in weapons.json never leak into English HUD. */
+	FString ResolveWeaponDisplayName(const FString& WeaponId, const FString& FallbackName, bool bGerman);
+
+	/** Resolves the bright paper boss-announcement title & action hint for telegraphed boss attacks. */
+	bool ResolveBossAnnouncement(
+		EOutpostBossKind Kind,
+		EOutpostBossAction Action,
+		bool bGerman,
+		FString& OutTitle,
+		FString& OutDetail);
+
+	/** Formats the H7 Wave HUD banner from replicated FOutpostReplicatedWaveState. */
+	bool FormatWaveStatusText(
+		const FOutpostReplicatedWaveState& Wave,
+		bool bGerman,
+		FString& OutMainText,
+		FString& OutSubText,
+		bool& bOutWarning,
+		bool& bOutFailed);
+
+	/** Returns the persisted settings key (e.g. "hint_move", "hint_ladder") for a one-time onboarding hint. */
+	FName GetOnboardingHintId(EOutpostOnboardingHint Hint);
+
+	/** Formats the keycap & 1-line text for an onboarding hint using the currently active input device & live bindings. */
+	bool FormatOnboardingHint(
+		EOutpostOnboardingHint Hint,
+		bool bUsingGamepad,
+		bool bGerman,
+		const class UOutpostSettings* OptionalSettings,
+		FString& OutKeyCap,
+		FString& OutActionText);
+
+	/** Checks whether PlayerLocation is in interact range of an unclaimed supply crate from quests.json. */
+	bool FindSupplyCratePromptInRange(
+		const UOutpostQuestData* QuestData,
+		const UOutpostQuestSubsystem* OptionalAuthorityQuestSys,
+		const FVector& PlayerLocation,
+		bool bGerman,
+		FString& OutActionLabel);
 
 	/**
 	 * Finds the nearest actionable quest interaction in range of PlayerLocation using the exact
@@ -531,6 +645,9 @@ private:
 	float GhostHealth = 100.f;
 	bool bWasDodging = false;
 	float DodgeCooldownRemaining = 0.f;
+	int32 LastObservedWeaponIndex = INDEX_NONE;
+	bool bHasObservedInitialMove = false;
+	FOutpostOnboardingHintController OnboardingHints;
 	double NextShotTime = 3.0;
 	FString LastAppliedCulture;
 };

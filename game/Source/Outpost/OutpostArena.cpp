@@ -4,6 +4,7 @@
 #include "Components/BoxComponent.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
+#include "Components/PointLightComponent.h"
 #include "Components/SkyAtmosphereComponent.h"
 #include "Components/SkyLightComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -38,7 +39,7 @@ void AOutpostArena::BeginPlay()
 	Super::BeginPlay();
 	if (bUseGraybox)
 	{
-		if (OutpostGraybox::BuildStaticArena(this, RootComponent, BuiltBoxCount, &GrayboxZoneMeshes))
+		if (OutpostGraybox::BuildStaticArena(this, RootComponent, BuiltBoxCount, &GrayboxZoneMeshes, &GrayboxLights))
 		{
 			if (UWorld* World = GetWorld())
 			{
@@ -49,7 +50,7 @@ void AOutpostArena::BeginPlay()
 				{
 					const AOutpostGameState* GS = World->GetGameState<AOutpostGameState>();
 					const EOutpostCourtyardState InitialCourtyard = GS ? GS->GetCourtyardState() : EOutpostCourtyardState::Ruine;
-					Scene->InitializeScene(&GrayboxZoneMeshes, InitialCourtyard);
+					Scene->InitializeScene(&GrayboxZoneMeshes, InitialCourtyard, &GrayboxLights);
 				}
 				Events = World->SpawnActor<AOutpostEvents>(FVector::ZeroVector, FRotator::ZeroRotator, SceneParams);
 				if (Events)
@@ -167,6 +168,7 @@ void AOutpostArena::EndPlay(const EEndPlayReason::Type EndPlayReason)
 		Scene = nullptr;
 	}
 	GrayboxZoneMeshes.Reset();
+	GrayboxLights.Reset();
 	if (NavBounds)
 	{
 		NavBounds->Destroy();

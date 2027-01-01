@@ -136,6 +136,12 @@ struct FOutpostSettingsData
 	UPROPERTY() int32 FieldOfView = 90;
 	UPROPERTY() int32 Brightness = 50;
 	UPROPERTY() bool bMotionBlur = false;
+	/** Automatic smooth resolution protection when frame time exceeds target for 20 s (never jumps mid-combat). */
+	UPROPERTY() bool bAutoResolutionScale = true;
+	/** True once the <= 5 s first-launch hardware benchmark has selected an initial quality tier. */
+	UPROPERTY() bool bHasRunHardwareBenchmark = false;
+	/** True once the player explicitly chose a quality tier so auto-benchmark never overwrites it (finding #12). */
+	UPROPERTY() bool bHasUserChosenQuality = false;
 
 	// Sound (0..100)
 	UPROPERTY() int32 MasterVolume = 80;
@@ -175,6 +181,10 @@ struct FOutpostSettingsData
 	/** 75..150 % (writes outpost.HudScale). */
 	UPROPERTY() int32 InterfaceSizePercent = 100;
 	UPROPERTY() bool bStreamMode = false;
+	/** Shows brief one-time contextual control hints for new players (toggleable in Interface settings). */
+	UPROPERTY() bool bShowControlHints = true;
+	/** Persisted IDs of one-time control hints already shown to this player. */
+	UPROPERTY() TArray<FString> SeenControlHintIds;
 
 	// Comfort
 	UPROPERTY() int32 CameraShake = 60;
@@ -280,6 +290,12 @@ public:
 	/** Applies all settings immediately and persists them to disk (UGameUserSettings + OutpostSettings.json). */
 	void ApplyAndSave(bool bApplyVideoMode = true);
 
+	/** Applies a quality tier selected by the first-launch hardware benchmark without flagging it as manual override. */
+	void ApplyBenchmarkChosenQuality(int32 ChosenTier);
+
+	/** True when an existing OutpostSettings.json was loaded from disk on startup (finding #12). */
+	bool WasLoadedFromDisk() const { return bLoadedFromDisk; }
+
 	/**
 	 * Applies screen mode and resolution provisionally without saving or confirming.
 	 * Starts a 15-second confirmation timer; if not confirmed, RevertPendingVideoMode() restores the last confirmed mode.
@@ -301,6 +317,12 @@ public:
 
 	/** Applies only non-video settings (CVars, audio, language, color vision, controller vibration) without resizing the window. */
 	void ApplyRuntimeSettings();
+
+	/** Re-applies user overrides (Motion Blur, Brightness, FOV) after quality tier presets are written so scalability never overwrites them. */
+	void ReapplyPostQualityUserOverrides();
+
+	/** Re-applies the active color vision deficiency mode to FSlateRenderer once Slate is initialized. */
+	void ReapplyColorVisionDeficiency();
 
 	/** Rebinds an action on Device, reports any cleared conflict, applies and saves immediately. */
 	FOutpostBindingConflict RebindAction(
@@ -336,6 +358,15 @@ public:
 	/** True when either Fewer Flashes / Reduced Motion is enabled in Comfort settings. */
 	bool IsReducedMotionEnabled() const { return Data.bFewerFlashes; }
 
+	/** True when one-time control hints are enabled in Interface settings. */
+	bool AreControlHintsEnabled() const { return Data.bShowControlHints; }
+
+	/** Returns true if a one-time onboarding control hint ID has already been shown to this player. */
+	bool HasSeenControlHint(const FString& HintId) const;
+
+	/** Persists a one-time control hint ID so it is never shown again across restarts. */
+	void MarkControlHintSeen(const FString& HintId);
+
 	/** Quick-toggles camera shake (F4) between 0 and the previous non-zero value, applying and saving immediately. */
 	void ToggleCameraShakeEnabled();
 
@@ -365,6 +396,10 @@ private:
 	TArray<FString> SupportedLanguageCodes = { TEXT("en"), TEXT("de") };
 	FString TestStorageFileOverride;
 	bool bLoadedFromDisk = false;
+	bool bHasAppliedQualityOnce = false;
+	bool bApplyingBenchmarkQuality = false;
+	int32 LastAppliedQualityLevel = INDEX_NONE;
+	bool bLastAppliedAutoScale = true;
 
 	// Provisional display mode / resolution confirmation state (15 s auto-revert)
 	bool bPendingVideoModeConfirm = false;

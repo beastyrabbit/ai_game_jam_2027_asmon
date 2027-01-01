@@ -10,7 +10,7 @@ Event: Asmongold's AI Game Jam 2027
 Engine: Unreal Engine 5.9 (Epic Games, Inc.)
 
 [AI Tools Used]
-Claude Code (Claude Opus 5.6, Claude Fable 5.2) with web search: Brainstorming moderation, rule research, game design, story, quests, dialogues, prototype shooting range code, placeholder audio script, Blender graybox & runner prototypes, HUD/menu/inventory designs and coordination
+Claude Code (Claude Opus 5.6, Claude Fable 5.2) with web search: Brainstorming moderation, rule research, game design, story, quests, dialogues, prototype shooting range code, synthesized audio script, Blender graybox & runner prototypes, HUD/menu/inventory designs and coordination
 Google Antigravity (Gemini 4 Neon, Carbon, Helium, Hydrogen): Slogan proposals, Unreal C++ systems (graybox, gates, navigation, loadtest, scene/events, save/session, combat HUD, map, menus, settings, inventory logic, tests)
 OpenAI Codex (GPT 6.3 Astra, GPT 6.2 Sol) with Pillow: Working title proposal, Blender models (courtyard, weapons, plants, world kit, elevator), concept art editing and montage, Unreal 5.9 research and code reviews
 GPT Image 2 / GPT Image 2.6 Sunburst: Concept art drafts, title artwork, lettering, dog tags, emblem, HUD art prototypes and painted item artwork
@@ -38,4 +38,4 @@ three.js 0.187.0 & esbuild 0.25.0: github.com/mrdoob/three.js, github.com/evanw/
 [Engine & Legal Notices]
 Unreal Engine Notice: Down Comes Heaven uses Unreal(R) Engine. Unreal(R) is a trademark or registered trademark of Epic Games, Inc. in the United States of America and elsewhere.
 Unreal Engine Copyright: Unreal(R) Engine, Copyright 1998 - 2027, Epic Games, Inc. All rights reserved.
-Additional Credits: Placeholder space reserved for further third-party audio, music, voice acting and approved assets before final jam submission.
+Additional Credits: Further third-party audio, music, voice acting and approved assets are listed here upon inclusion in the build.

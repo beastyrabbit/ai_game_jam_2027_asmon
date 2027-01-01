@@ -137,6 +137,7 @@ bool FOutpostHudLayoutResolutionsTest::RunTest(const FString&)
 	OutpostHudLayout::LoadConfigFromFile(HudJsonPath, Config);
 
 	const FVector2f Resolutions[] = {
+		FVector2f(1280.f, 720.f),  // 720p 16:9 minimum legible target
 		FVector2f(1920.f, 1080.f), // 1080p 16:9
 		FVector2f(2560.f, 1440.f), // 1440p 16:9
 		FVector2f(3840.f, 2160.f), // 4K 16:9
@@ -205,6 +206,75 @@ bool FOutpostHudRulesTest::RunTest(const FString&)
 		AOutpostCharacter::ComputeRelativeDamageAngleDegrees(PlayerPos, 0.f, PlayerPos + FVector(0.f, -300.f, 0.f)), -90.f, 0.1f);
 	TestTrue(TEXT("Damage behind -> +/-180 deg"),
 		FMath::IsNearlyEqual(FMath::Abs(AOutpostCharacter::ComputeRelativeDamageAngleDegrees(PlayerPos, 0.f, PlayerPos + FVector(-300.f, 0.f, 0.f))), 180.f, 0.1f));
+
+	// M1 Group 1: Boss bar names & bright paper attack announcements (H2 Porter, H8 Brood Mother) in EN & DE
+	TestEqual(TEXT("Porter EN name"), OutpostHudLayout::ResolveBossDisplayName(EOutpostBossKind::Porter, false), FString(TEXT("The Porter")));
+	TestEqual(TEXT("Porter DE name"), OutpostHudLayout::ResolveBossDisplayName(EOutpostBossKind::Porter, true), FString(TEXT("Der Porter")));
+	TestEqual(TEXT("Brood Mother EN name"), OutpostHudLayout::ResolveBossDisplayName(EOutpostBossKind::BroodMother, false), FString(TEXT("Brood Mother")));
+	TestEqual(TEXT("Brood Mother DE name"), OutpostHudLayout::ResolveBossDisplayName(EOutpostBossKind::BroodMother, true), FString(TEXT("Die Brutmutter")));
+
+	FString AnnTitle, AnnDetail;
+	TestTrue(TEXT("Brood Mother Scream announces cover card EN"),
+		OutpostHudLayout::ResolveBossAnnouncement(EOutpostBossKind::BroodMother, EOutpostBossAction::ScreamWindup, false, AnnTitle, AnnDetail));
+	TestTrue(TEXT("Brood Mother Scream EN mentions cover"), AnnDetail.Contains(TEXT("cover")));
+	TestTrue(TEXT("Porter StuckInPillar announces back weakspot DE"),
+		OutpostHudLayout::ResolveBossAnnouncement(EOutpostBossKind::Porter, EOutpostBossAction::StuckInPillar, true, AnnTitle, AnnDetail));
+	TestTrue(TEXT("Porter StuckInPillar DE mentions Rücken"), AnnDetail.Contains(TEXT("Rücken")));
+	TestFalse(TEXT("Idle boss produces no announcement card"),
+		OutpostHudLayout::ResolveBossAnnouncement(EOutpostBossKind::Porter, EOutpostBossAction::Idle, false, AnnTitle, AnnDetail));
+
+	// M1 Group 1: H7 Wave HUD formatting (warning, active, breach, retry)
+	FOutpostReplicatedWaveState Wave;
+	FString WaveMain, WaveSub;
+	bool bWarn = false, bFail = false;
+	Wave.bWarningPhase = true;
+	Wave.WarningRemainingSeconds = 7.2f;
+	TestTrue(TEXT("Wave warning formats cleanly EN"), OutpostHudLayout::FormatWaveStatusText(Wave, false, WaveMain, WaveSub, bWarn, bFail));
+	TestTrue(TEXT("Wave warning flag true"), bWarn && WaveMain.Contains(TEXT("8s")));
+
+	Wave = FOutpostReplicatedWaveState();
+	Wave.bActive = true;
+	Wave.CurrentStageIndex = 1;
+	Wave.TotalStages = 3;
+	Wave.RemainingEnemies = 9;
+	Wave.BreachCount = 1;
+	Wave.MaxBreaches = 3;
+	TestTrue(TEXT("Active wave formats cleanly DE"), OutpostHudLayout::FormatWaveStatusText(Wave, true, WaveMain, WaveSub, bWarn, bFail));
+	TestTrue(TEXT("Active wave DE shows stage 2 / 3 and 9 übrig"), WaveMain.Contains(TEXT("2 / 3")) && WaveMain.Contains(TEXT("9")));
+	TestTrue(TEXT("Active wave DE shows breach subline"), WaveSub.Contains(TEXT("1 / 3")));
+
+	// M1 Group 2: All 9 first-minutes onboarding hints (EN + DE, KB/M + Gamepad, one-time, early dismiss, toggleable)
+	const EOutpostOnboardingHint AllNineHints[] = {
+		EOutpostOnboardingHint::Move,
+		EOutpostOnboardingHint::Pickup,
+		EOutpostOnboardingHint::Aim,
+		EOutpostOnboardingHint::Dodge,
+		EOutpostOnboardingHint::SwapWeapon,
+		EOutpostOnboardingHint::Repair,
+		EOutpostOnboardingHint::Ladder,
+		EOutpostOnboardingHint::SupplyCrate,
+		EOutpostOnboardingHint::Serum,
+	};
+	for (EOutpostOnboardingHint Hint : AllNineHints)
+	{
+		FString KeyKb, TextEn, KeyPad, TextDe;
+		TestTrue(TEXT("Hint formats EN KB/M"), OutpostHudLayout::FormatOnboardingHint(Hint, false, false, nullptr, KeyKb, TextEn) && !KeyKb.IsEmpty() && !TextEn.IsEmpty());
+		TestTrue(TEXT("Hint formats DE Controller"), OutpostHudLayout::FormatOnboardingHint(Hint, true, true, nullptr, KeyPad, TextDe) && !KeyPad.IsEmpty() && !TextDe.IsEmpty());
+		TestNotEqual(TEXT("Gamepad key label differs from KB/M key label"), KeyKb, KeyPad);
+	}
+
+	FOutpostOnboardingHintController Hints;
+	TestFalse(TEXT("Disabled hints never show"), Hints.TryShowHint(EOutpostOnboardingHint::Move, false));
+	TestTrue(TEXT("Move hint shows once when enabled"), Hints.TryShowHint(EOutpostOnboardingHint::Move, true));
+	Hints.Tick(0.5f, true);
+	TestTrue(TEXT("Move hint alpha is visible"), Hints.GetAlpha() > 0.9f);
+	Hints.DismissIfMatches(EOutpostOnboardingHint::Move);
+	TestEqual(TEXT("Dismissed Move hint clears active hint"), Hints.ActiveHint, EOutpostOnboardingHint::None);
+	Hints.Tick(2.0f, true); // clear cooldown
+	TestFalse(TEXT("Seen Move hint never repeats"), Hints.TryShowHint(EOutpostOnboardingHint::Move, true));
+	TestTrue(TEXT("Next unseen hint (Aim) shows after cooldown"), Hints.TryShowHint(EOutpostOnboardingHint::Aim, true));
+	Hints.Tick(0.1f, false); // toggle off mid-display
+	TestEqual(TEXT("Toggling hints OFF immediately clears active hint"), Hints.ActiveHint, EOutpostOnboardingHint::None);
 	return true;
 }
 

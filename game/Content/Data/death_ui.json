@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "referenceWidth": 1920,
+  "referenceHeight": 1080,
+  "displayFontFile": "Fonts/Rokkitt[wght].ttf",
+  "bodyFontFile": "Fonts/LibreFranklin[wght].ttf",
+  "colors": {
+    "backdrop": [0.035, 0.031, 0.028, 0.72],
+    "panelBg": [0.062, 0.057, 0.052, 0.94],
+    "border": [0.435, 0.400, 0.345, 1.0],
+    "ink": [0.941, 0.902, 0.808, 1.0],
+    "inkBright": [1.0, 0.965, 0.863, 1.0],
+    "dim": [0.710, 0.667, 0.569, 1.0],
+    "amberSerum": [0.910, 0.659, 0.220, 1.0],
+    "amberGlow": [0.988, 0.788, 0.369, 1.0],
+    "allySafe": [0.447, 0.824, 0.580, 1.0],
+    "alertWarm": [0.890, 0.565, 0.235, 1.0]
+  },
+  "counterTips": [
+    {
+      "attackerType": "runner",
+      "attackId": "bite",
+      "tipEn": "Dodge sideways when the Runner lowers its head, or break its charge with a headshot.",
+      "tipDe": "Weiche seitlich aus, wenn der Läufer den Kopf senkt, oder stoppe ihn mit einem Kopftreffer."
+    },
+    {
+      "attackerType": "spitter",
+      "attackId": "spit",
+      "tipEn": "Listen for the Spitter's gurgle and sidestep before the acid arc lands.",
+      "tipDe": "Achte auf das Glucksen des Spuckers und tritt seitlich aus der Flugbahn."
+    },
+    {
+      "attackerType": "shooter",
+      "attackId": "shot",
+      "tipEn": "Take hard cover when you hear the Shooter chamber a round, then counter-fire.",
+      "tipDe": "Geh in Deckung, sobald der Schütze hörbar durchlädt, und erwidere danach das Feuer."
+    },
+    {
+      "attackerType": "shepherd",
+      "attackId": "staff",
+      "tipEn": "Shatter the Shepherd's amber capsule to interrupt revives and weaken its attacks.",
+      "tipDe": "Zerbrich die Kapsel des Hirten, um das Beleben zu stoppen und ihn zu schwächen."
+    },
+    {
+      "attackerType": "porter",
+      "attackId": "slam",
+      "tipEn": "Keep mid-range distance and dodge away from the Porter's heavy ground slam.",
+      "tipDe": "Halte mittlere Distanz und weiche dem schweren Bodenschlag des Porters früh aus."
+    },
+    {
+      "attackerType": "broodmother",
+      "attackId": "scream",
+      "tipEn": "Move behind one of the cave pillars when the Broodmother prepares her scream.",
+      "tipDe": "Geh hinter einen der Höhlenpfeiler, sobald die Brutmutter ihren Schrei ankündigt."
+    },
+    {
+      "attackerType": "default",
+      "attackId": "",
+      "tipEn": "Use cover, listen for attack telegraphs, and dodge before heavy strikes connect.",
+      "tipDe": "Nutze Deckung, achte auf Angriffs-Ankündigungen und weiche schweren Treffern rechtzeitig aus."
+    }
+  ],
+  "localization": [
+    { "key": "DownedHeading", "en": "Downed", "de": "Am Boden" },
+    { "key": "DownedByLabel", "en": "Taken down by", "de": "Zu Boden gebracht von" },
+    { "key": "PriorHitsHeading", "en": "Previous hits", "de": "Vorherige Treffer" },
+    { "key": "CounterTipHeading", "en": "What helps", "de": "Was hilft" },
+    { "key": "SendDrone", "en": "Send a rescue drone", "de": "Rettungsdrohne schicken" },
+    { "key": "SendDroneSub", "en": "From {0}, {1} m away", "de": "Von {0}, {1} m entfernt" },
+    { "key": "AllyComing", "en": "{0} is coming to help you up", "de": "{0} kommt, um dir aufzuhelfen" },
+    { "key": "BossDroneWaiting", "en": "Rescue drone waiting at the entrance", "de": "Rettungsdrohne wartet am Eingang" },
+    { "key": "BossSquadHint", "en": "Your squad can still pick you up during the fight.", "de": "Deine Gruppe kann dir während des Kampfes aufhelfen." },
+    { "key": "BossResetNotice", "en": "Everyone is down — the encounter resets, quest progress stays saved.", "de": "Alle liegen am Boden — der Bosskampf startet neu, der Questfortschritt bleibt." },
+    { "key": "FlightControlsFly", "en": "Fly", "de": "Fliegen" },
+    { "key": "FlightControlsSteer", "en": "Steer", "de": "Lenken" },
+    { "key": "FlightControlsBoost", "en": "Fast", "de": "Schnell" },
+    { "key": "FlightControlsAutopilot", "en": "Autopilot", "de": "Autopilot" },
+    { "key": "AutopilotOn", "en": "Autopilot active", "de": "Autopilot aktiv" },
+    { "key": "BodyMarkerLabel", "en": "Your body", "de": "Dein Körper" },
+    { "key": "LandingOffsetHint", "en": "Body blocked — landing clear nearby (up to 10 m)", "de": "Stelle blockiert — Landung frei daneben (bis 10 m)" },
+    { "key": "HoldSerum", "en": "Hold to administer serum", "de": "Halten, um Serum zu geben" },
+    { "key": "SerumInjecting", "en": "Administering amber serum...", "de": "Bernstein-Serum wird verabreicht..." },
+    { "key": "BackOnFeet", "en": "Back on your feet", "de": "Wieder auf den Beinen" },
+    { "key": "SafeForSeconds", "en": "Safe for {0}", "de": "Sicher für {0}" },
+    { "key": "NothingLost", "en": "Nothing lost — your gear stays with you.", "de": "Nichts verloren — deine Ausrüstung bleibt erhalten." },
+    { "key": "SerumFirstHint", "en": "Fly to your body and hold {0} to inject serum", "de": "Flieg zum Körper und halte {0} für das Serum" }
+  ]
+}
