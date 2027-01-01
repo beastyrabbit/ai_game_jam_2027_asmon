@@ -58,7 +58,7 @@ Stand 2027-01-01 16:50 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | 3D-Pflanzen | `pflanzen/` auf Branch `jam/pflanzen` | Baukasten, der viele Arten erzeugt. Wunsch des Users: rund 80 Bäume, 40 bis 160 Büsche und Kleinteile, Beurteilung über Übersichtsblätter |
 | Technik und Engine | `technik/` auf Branch `jam/technik` | **Unreal 5.9**. Der Bau läuft verkleinert weiter, um 17:26 Uhr deutscher Zeit noch rund 1.500 Schritte. Schießraum wird gleich mitkompiliert. Neun Einzelaufträge stehen in `technik/auftraege.md` |
 | 3D-Modelle | `modelle/` auf Branch `jam/modelle` | Läufer, Sturmgewehr und Dienstpistole gebaut, Commit f32135b. Aussehen liegt beim User, Import in Unreal ungetestet. Spare ist in Arbeit |
-| 3D-Welt | `welt-modelle/` auf Branch `jam/welt` | Graue Räume mit Aufzug und erste Ecke des Innenhofs fertig, Commit 8873a4b. Jetzt graues Außengelände, danach Schutt und Alterung im Hof |
+| 3D-Welt | `welt-modelle/` auf Branch `jam/welt` | Graue Räume mit Aufzug und ganzem Außengelände des Kerns fertig, Commit ec5867a. Erste Ecke des Innenhofs steht. Jetzt Licht, Alterung und drehende Ringe |
 | Implementierung | Aufträge in `technik/auftraege.md` | startet mit Gemini Neon, sobald die Engine gebaut ist |
 
 ## Nächste Schritte
