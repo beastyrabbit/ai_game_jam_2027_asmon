@@ -99,6 +99,54 @@ def roots(items):
     return result
 
 
+def noise(span, seed):
+    """Irregular catchments, sampled in metres, independent of plant order."""
+    a, b = (X - WEST) / span, (NORTH - Y) / span
+    i, j = a.astype(int), b.astype(int)
+    f = np.random.default_rng(seed).uniform(-1, 1, (j.max() + 2, i.max() + 2))
+    t = smooth(a - i)
+    return mix(
+        mix(f[j, i], f[j, i + 1], t),
+        mix(f[j + 1, i], f[j + 1, i + 1], t),
+        smooth(b - j),
+    )
+
+
+def escarpments(items, x, y, fine):
+    # Offset the drainage divide before cutting the steep faces into it.
+    u = x + 7 * noise(31, 14) + 1.8 * fine
+    v = y + 10 * noise(38, 19) + 1.3 * noise(8, 29)
+    basin = noise(54, 7) + 0.53 * noise(24, 33) + 0.14 * fine
+    z = 2.25 * basin + 3.9 * smooth((basin + 0.14) / 0.49) - 0.95
+    # Strike, half span, rise. Broad shelves alternate with narrow broken
+    # outcrops and low cuts either side of the road to the dead tree.
+    for spine, radius, rise in (
+        ([(-185, 133), (-145, 153), (-103, 148)], 17, 7.5),
+        ([(-129, 188), (-116, 196), (-95, 183)], 12, 5.7),
+        ([(-180, 214), (-160, 202)], 13, -4.7),
+        ([(-121, 251), (-70, 265), (-40, 285)], 29, 6.1),
+        ([(98, 14), (115, 3), (150, -8)], 17, 7.8),
+        ([(94, -43), (123, -35)], 15, -4.9),
+        ([(-162, -102), (-84, -104), (-39, -91)], 22, 7.6),
+        ([(9, -112), (44, -94), (106, -83)], 17, 6.2),
+        ([(-58, -150), (-28, -147), (7, -155)], 13, 7.3),
+        ([(-149, -179), (-91, -198), (-46, -186)], 21, -4.3),
+        ([(79, -175), (110, -158), (175, -171)], 31, 7.9),
+        ([(-27, -229), (-5, -251), (42, -244)], 18, 6.8),
+        ([(-156, -285), (-82, -253), (-61, -236)], 19, 7.4),
+        ([(-35, -272), (-17, -302)], 16, -4.8),
+        ([(-130, -351), (-86, -329), (-67, -343)], 24, 5.9),
+        ([(-12, -363), (15, -398)], 14, 6.5),
+        ([(-76, -427), (7, -454)], 21, 7.4),
+        ([(60, -419), (113, -408), (176, -421)], 14, 5.8),
+    ):
+        d = distance(u, v, spine) / radius
+        z = mix(z, rise + 0.74 * basin, smooth((1.2 - d) / 0.94))
+    # Root collars and short earth banks under the larger stands.
+    collars = roots(items)
+    return np.clip(z + 0.37 * fine + 3.1 * collars, -5.7, 8.6)
+
+
 def build(items):
     x, y = X, Y
     ramp = np.clip((y - 88) * 8 / 102, 0, 8)
@@ -106,22 +154,16 @@ def build(items):
         -y, [82, 132, 214, 275, 350, 420, 460], [-0.025, -5, -11, -13, -14, -13, -12]
     )
     north = np.interp(y, [88, 150.48, 173, 201, 253, 320], [0, 4.9, 6, 8, 10, 13])
-    hill = np.clip((x - 81) / 71, 0, 1.6) * 8 * smooth((115 - abs(y + 20)) / 75)
+    hill = np.clip((x - 82) / 70, 0, 1.6) * 8 * smooth((115 - abs(y + 20)) / 75)
     base = np.where(y > 88, north, mire) + hill
-    # Deep, slow folds across the slope, smaller channels at right angles to them.
-    grain = sin(0.22 * x + 0.12 * y) * cos(0.19 * y - 0.13 * x)
-    wash = sin(0.101 * x + 0.036 * y + 1.6 * cos(0.066 * y))
-    relief = (
-        1.08 * sin(x / 26 + y / 33) * cos(y / 24)
-        + 0.58 * cos(y / 13 - x / 17)
-        + 0.26 * wash
-        + 0.105 * grain
-    )
+    grain = noise(4, 17)
+    wash = noise(19, 21) + 0.24 * grain
+    fine = noise(9, 41)
     channels = smooth((0.31 - abs(wash)) / 0.31) * smooth((-y - 80) / 60)
-    relief += roots(items) - 0.24 * channels
+    relief = escarpments(items, x, y, fine) - 0.24 * channels
     road = np.minimum.reduce([distance(x, y, p) - w / 2 for w, p in ROUTES.values()])
     # Keep one full triangle beyond the walking width on the road grade.
-    z = base + mix(0.035 - 0.012 * grain, relief, smooth((road - 3) / 10))
+    z = base + mix(0.035 - 0.012 * grain, relief, smooth((road - 3) / (9 + 3 * fine)))
     z = mix(z, -12, smooth((43 - hypot(x - 85, y + 460)) / 17))
     bank = np.zeros_like(x)
     for a, b, rx, ry, level, depth, wave in POOLS:
@@ -131,7 +173,18 @@ def build(items):
             d += 1.3 * sin(x * 0.13 + y * 0.22) + 0.72 * cos(y * 0.36 - x * 0.2)
         basin = level + np.clip(d * 0.19, -depth, 0.68)
         z = mix(z, basin, smooth((12 - d) / 10))
+        # Keep dry gullies below water level behind a continuous earth bank.
+        z = mix(z, np.maximum(z, basin), smooth((17 - d) / 9))
         bank = np.maximum(bank, smooth((4 - abs(d)) / 3))
+    # Keep the low view from the terrace through to the far lake. Leave
+    # broken shoulders either side of the sight line instead of a trench.
+    axis = 92 * (-y - 21) / 319
+    limit = 25.65 - 41.65 * (-y - 21) / 319 - 1.4
+    z = mix(
+        z,
+        np.minimum(z, limit + 0.035 * (x - axis) ** 2),
+        smooth((y + 322) / 17) * smooth((-y - 140) / 40),
+    )
     # Existing architecture owns all walking and collision surfaces in these rectangles.
     for dx, dy, target in [
         (np.maximum(-90 - x, x - 66), np.maximum(-66 - y, y - 88), -0.025),
@@ -146,12 +199,14 @@ def build(items):
     z[(y == 88) & (x >= -90) & (x <= 66) & ((x < -74) | (x > -2))] = -0.025
     # Eroded rim. Its steep inner band continues around all four corners.
     edge = np.minimum.reduce([x - WEST, EAST - x, y - SOUTH, NORTH - y])
-    spur = 0.5 + 0.5 * cos(0.063 * x + 0.051 * y + wash * 0.9)
-    ridge = 0.5 + 0.5 * sin(0.15 * x - 0.12 * y + 0.8 * grain)
-    lip = 11.9 + 2.6 * ridge + 1.05 * wash
-    z += lip * smooth((13 - edge + grain * 0.46) / 7)
-    z += smooth((30 - edge - 7 * wash) / 19) * (1 + 5.9 * spur**2 + 1.8 * ridge)
-    z += smooth((11 - edge) / 8) * (0.9 + 2.7 * spur * ridge)
+    # Uneven ridges with broad saddles. Blend the underlying grade
+    # across the steep band to keep gullies inside the boundary.
+    spur = noise(71, 23)
+    lip = 12.6 + 4.9 * spur + 1.4 * wash
+    shoulder = smooth((39 + 14 * wash - edge) / 25)
+    z = mix(z, np.minimum(16, base + 2.7 * fine + 7 * spur), shoulder)
+    crest = np.minimum(z + lip + 3.7 * smooth((fine + 0.6) / 1.3), 39.5)
+    z = mix(z, crest, smooth((13 - edge) / 7))
 
     path = smooth((1.5 - road + 0.28 * grain) / 2.3)
     mud = np.clip(
