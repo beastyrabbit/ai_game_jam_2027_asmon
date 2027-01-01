@@ -106,7 +106,7 @@ Nachteile von Unreal:
 
 ## Was alles auf der Karte ist
 
-Ziel: eine durchgehende Karte, etwa 2 × 2 km, mit dem Outpost in der Mitte, Straße, Sumpf, Lager und dem Nest darunter.
+Ziel: eine durchgehende Karte, etwa 1,5 × 1,5 km, mit dem Outpost in der Mitte, Straße, Sumpf, Lager und dem Nest darunter.
 
 | Was | Menge zum Start | Wer rechnet | Was übers Netz geht |
 | --- | --- | --- | --- |
@@ -333,9 +333,12 @@ Ob ein offen angekündigter, freiwilliger Download erlaubt wäre, steht dort nic
 
 **Schritt 1:** Ein leeres Unreal-Spiel als ZIP. Es muss unter 250 MB bleiben.
 
-**Schritt 2:** Ein kleines Stück der echten Karte auf dem Server von Unreal: eine Dschungellichtung und darunter ein Raum des Nests, zu Fuß verbunden. Darin:
+**Schritt 2:** Ein einfacher Raum mit Sturmgewehr, Dienstpistole und Läufern. Der User spielt ihn, bis sich das Schießen gut anfühlt. Erst dann geht es weiter.
 
-- eine Waffe und ein Gegnerkörper mit zwei Formen, die nur aus Daten entstehen
+**Schritt 3:** Echte Räume aus dem Spieldesign als graue Klötze: der Innenhof der unteren Ebene mit Galerie und Dickicht, dann Schleuse und Wurzelschacht als Weg ins Nest. Gänge sind mindestens 4 × 4 Meter groß. Darin:
+
+- der Hirte mit zehn Läufern, neue Formen entstehen nur aus Daten
+- Laufwege über Treppe und Galerie, auch für die Gegner
 - ein Bodenangriff mit Ankündigung
 - fünf KI-Begleiter, die mitlaufen und ausweichen
 - zwei Phasen an derselben Stelle, mit einem Truck in nur einer davon

@@ -27,7 +27,9 @@ game/
     Weapons/<Waffe>/
     Enemies/<Familie>/<Koerper>/
     World/Kit/          Baukasten für die Karte
-    World/Region01/     Karte, je Objekt eine eigene Datei
+    World/TheLenience/  Karte, je Objekt eine eigene Datei
+      SoftLanding/  PostRelief/  UnderRelief/
+      GratitudeRoad/  RestfulMire/  MountCourtesy/
     UI/  Audio/  FX/
 art-source/             Blender-Dateien der fertigen Modelle
 tools/                  Bau-, Prüf- und Importskripte
@@ -51,7 +53,7 @@ Rohfassungen aus Generatoren, Gebautes und Zwischendateien (`Binaries`, `Interme
 1. Jeder Agent arbeitet im eigenen Worktree und auf eigenem Branch.
 2. Text darf jeder ändern. Git führt das zusammen.
 3. **Binärdateien sind vergeben, bevor jemand sie öffnet.** Eine Liste im Repo nennt je Ordner den zuständigen Thread. Zusätzlich sperrt Git LFS Dateien mit `lockable`, sodass sie ohne Sperre schreibgeschützt sind.
-4. **Karte:** Ein Thread je Gebiet (Ruine, Straße, Sumpf, Lager, Nest). Gelände, Licht und Einstellungen der ganzen Karte gehören nur dem Welt-Thread.
+4. **Karte:** Ein Thread je Gebiet, mit den Namen aus dem Spieldesign. Zuerst Soft Landing, Post Relief und Under Relief, später Gratitude Road, The Restful Mire und Mount Courtesy. Gelände, Licht und Einstellungen der ganzen Karte gehören nur dem Welt-Thread.
 5. Gegner und Quests werden nicht von Hand in die Karte gesetzt. Sie stehen als Orte in `Data/` und erscheinen beim Start.
 6. Bei einem Konflikt in einer Binärdatei gewinnt eine Seite ganz. Die andere wiederholt ihre Änderung, am besten über ihr Skript.
 7. Nur ein Unreal-Editor je Arbeitsordner. Modelle und Karten entstehen nacheinander, Code und Daten parallel.
