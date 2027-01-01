@@ -34,3 +34,22 @@ Geliefert wurden 1536 × 1024 Pixel. Mit GdkPixbuf und libwebp in zwei geprüfte
 - OpenAI Codex (gpt-6.3-astra) in T3 Code für die Kombination der ausgewählten Motive, Bildanweisung und Prüfung.
 - CLIProxyAPI mit gpt-image-2, eine Anfrage für zwei Skizzenblätter auf einem Bogen. [Bildanweisung](prompt-06.txt), n=1, 1536 × 1024 angefordert, Qualität high, PNG. Keine fremden Assets.
 Geliefert wurden 1536 × 1024 Pixel. Mit GdkPixbuf und libwebp in zwei geprüfte WebP-Blätter mit je 760 × 1016 Pixeln und sechs Skizzen aufgeteilt.
+
+## Siebte Runde · Vereinfachung von E3
+
+- OpenAI Codex (gpt-6.3-astra) in T3 Code für Varianten, Bildanweisung und Prüfung.
+- CLIProxyAPI mit gpt-image-2, eine Anfrage für ein Vergleichsblatt mit sechs Varianten. [Bildanweisung](prompt-07.txt), n=1, 1536 × 1024 angefordert, Qualität high, PNG. E3 aus der eigenen sechsten Runde als textlich beschriebene Grundlage. Keine fremden Assets.
+Geliefert wurden 1536 × 1024 Pixel mit Transparenz. GdkPixbuf für die geprüften Ansichten auf Weiß mit 960 und 144 Pixeln Breite. Die kleine Ansicht zeigt je 48 × 48 Pixel pro Feld.
+
+## Achte Runde · Zeichenfamilie
+
+- OpenAI Codex (gpt-6.3-astra) in T3 Code für Recherche, Motivideen, Bildanweisung und Prüfung. Die in den Entscheidungen verlinkten Beschreibungen dienen nur der Recherche.
+- CLIProxyAPI mit gpt-image-2, eine Anfrage für ein Blatt mit sechs Konzepten. [Bildanweisung](prompt-08.txt), n=1, 1536 × 1024 angefordert, Qualität high, PNG. Eigene Variante 3 textlich beschrieben. Keine fremden Assets eingebunden.
+Geliefert wurden 1536 × 1024 Pixel. Vergleichsblatt auf Weiß mit GdkPixbuf verkleinert. uniform-03.png ist ein transparenter Ausschnitt aus dem eigenen Bogen 07, vergleich.png seine Ansicht auf Weiß.
+
+## Neue Logoauswahl · 20 Konzepte
+
+- OpenAI Codex (gpt-6.3-astra) in T3 Code für Entwurfsvarianten, Bildanweisung und Qualitätsvergleich.
+- CLIProxyAPI über cpa_generate_26.py mit gpt-image-2.6-sunburst, eine Anfrage für ein Blatt mit 20 Konzepten, n=1, 1600 × 1280 angefordert, Qualität high, PNG. [Bildanweisung](prompt-10.txt). Keine fremden Assets.
+- Der vorher vorbereitete Titelbildvergleich (prompt-09.txt) war nur eine lokale Konfigurationsprüfung ohne Bildgenerierung.
+Geliefert wurden 1402 × 1122 Pixel als transparentes PNG mit 20 separaten Zeichen. Alle im Raster und auf Weiß geprüft. Vergleich im Chat mit dem Uniformzeichen aus Runde 7.

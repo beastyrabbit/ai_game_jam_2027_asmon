@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 13:36 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 13:47 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -19,6 +19,7 @@ Stand 2027-01-01 13:36 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 - Die Welt groß denken, für den Jam mit der Befreiung des Gebäudes anfangen.
 - Name des Spiels, **vorläufig**: **Down Comes Heaven**. Im Jam-Portal damit noch nichts festlegen.
 - Name der Kirche: **Cult of the First Engine**. Gewänder, Symbole und Sprache klar von Warhammer absetzen.
+- Erster Planet: Der Kult nennt ihn **Clemency** (Gnade). Sein alter Name **Orisune** steht in den Ruinen der Hochkultur.
 - Slogan: **"Why wait for Heaven? Enlist today."** Die Kirche wirbt ernst gemeint wie auf einem Rekrutierungsplakat.
 - Bildsprache: gezeichneter Propagandaplakat-Stil mit kräftigen Farben für das ganze Spiel, heroisch mit unterschwelligem Unbehagen. Die Vietnamkrieg-Stimmung gilt nur für die Demo auf dem Dschungelplaneten. Keine einäugigen, albern wirkenden Helme.
 
@@ -27,9 +28,9 @@ Stand 2027-01-01 13:36 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Thema | Ordner | Stand |
 | --- | --- | --- |
 | Slogan | `slogan/` | **Fertig, vom User entschieden** |
-| Namensfindung | `name/` | Spielname vorläufig, Kirche benannt. Jetzt geht es um den ersten Planeten |
+| Namensfindung | `name/` | **Fertig**, Kirche und Planet benannt. Der Spielname bleibt vorläufig |
 | Spieldetails | `spieldetails/` | In Bewegung schießen ist der Hauptweg, Startwaffe wählbar. Nächste Frage: wie lange man die schwere Waffe hat |
-| Concept Art: Titel und Logo | `concept-art-titel/` | Bildsprache bestätigt, Favorit fürs Titelbild ist `gesamt-1.webp`. Beim Logo gefallen dem User Hände mit Flamme, Rangabzeichen mit Kirchenfenster und Wappen. Neue Kombinationen laufen |
+| Concept Art: Titel und Logo | `concept-art-titel/` | Bildsprache bestätigt, Favorit fürs Titelbild ist `gesamt-1.webp`. Beim Logo gefallen dem User Hände mit Flamme, Rangabzeichen mit Kirchenfenster und Wappen. Neustart mit GPT Image 2.6: 20 Logo-Konzepte liegen beim User |
 | Wissen zu Bild- und Videogeneratoren | nur lokal | Leitfaden fertig und an Concept Art gegeben |
 | Technik und Engine | `technik/` auf Branch `jam/technik` | Der User will ein echtes MMO und zweifelt an Godot. Engine, Server und Kosten werden mit mehreren Modellen neu geprüft |
 | 3D-Modelle | | wartet auf Engine und Concept Art |
@@ -41,13 +42,13 @@ Stand 2027-01-01 13:36 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 - Was passiert, wenn der Spielserver ausfällt? Das Spiel muss allein spielbar und für die Organisatoren prüfbar bleiben.
 - Endgültige Teilnahmebedingungen sind noch nicht veröffentlicht.
 - Wie offen Gewalt gezeigt werden darf, damit das Spiel streamtauglich bleibt.
-- Story: Was ist die Erste Maschine, und gibt es sie noch?
+- Story: Was ist die Erste Maschine, und gibt es sie noch? Wo stößt der Spieler zuerst auf den Namen Orisune?
 - Name: Markenregister nicht geprüft, TMview lehnt die automatische Abfrage ab. Der User muss ihn vor der Anmeldung endgültig bestätigen.
 - Slogan: keine Markenprüfung, nur kurze Websuche. "Why wait for Heaven" ist der Titel zweier Lieder.
 - Satz für die Spielbeschreibung: nur ein Entwurf, siehe `slogan/ergebnis.md`.
 - Nicht benutzen, Lizenz schließt die EU aus: MiniMax H3 mit eigenen Modelldateien, Hunyuan3D 2.1.
 - Trailer: Propagandaspots zuerst aus eigenen Plakaten in bewegten Ebenen testen.
-- Bildmodell: ab jetzt GPT Image 2.6, vom User gewünscht. Ein Testbild mit dem Titelbild-Favoriten läuft. Über unseren Zugang sind höchstens etwa 1,57 Millionen Pixel je Bild möglich, für 4K muss vergrößert oder nachgezeichnet werden.
+- Bildmodell: GPT Image 2.6 Sunburst, fest eingestellt, damit der Stil gleich bleibt. Bis zu fünf Referenzbilder möglich. Ein Bild hat höchstens etwa 1,57 Millionen Pixel, für 4K muss vergrößert oder nachgezeichnet werden. Der Titelbild-Favorit ist damit noch nicht neu erzeugt.
 
 ## Später: Werkzeuge mit Kosten
 

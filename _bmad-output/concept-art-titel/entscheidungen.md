@@ -45,3 +45,25 @@ Gewünscht sind Anklänge an Yin und Yang, militärische Abzeichen und verspielt
 ## Logo-Skizzen · Kombinationen
 
 Besonders gut gefallen D1 (Rangwinkel mit Kirchenfenster) und D6 (V mit Kirchenfenster und Siegel). C6 (Hände mit Flamme) gefällt ebenfalls gut. D4 (Weihrauch) und Wappenformen sollen in weiteren Kombinationen auftauchen. Noch keine endgültige Auswahl.
+
+## Logo · Vereinfachung
+
+Der Nutzer wählt E3 (linke Mitte auf kombi-1.webp) als Ausgangspunkt. Zwei offene Hände unter der Flamme, darüber ein spitzes Kirchenfenster. Für den Einsatz als Logo sollen die Formen deutlich einfacher werden. Vergleich zunächst einfarbig, noch kein SVG.
+
+## Vorläufiger Spielname
+
+Down Comes Heaven ist der Arbeitstitel. Die Wörter sollen groß und in eindeutiger Reihenfolge lesbar sein. Darunter steht „Why wait for Heaven? Enlist today.“ Der Schriftzug bleibt austauschbar. Das Bildzeichen funktioniert eigenständig. Zuerst bleibt die Auswahl aus den sechs E3-Varianten offen. Bei der Schriftwahl die Nutzungsrechte für Spiele und Werbung prüfen und Schriftname sowie Lizenz dokumentieren.
+
+## Zeichenfamilie
+
+Variante 3 oben rechts aus der siebten Runde ist als kleines Uniformzeichen ausgewählt. Erkennungsmerkmale sind die Raute im Spitzbogen, die von unten geöffneten Hände, die Flamme und der abgesetzte Rangwinkel. Der Nutzer sieht in der Kontur auch eine Geschossspitze. Gewünscht sind ein Munitionszeichen und ein aufwendigeres Hauptlogo derselben Familie. Die Ausbaustufen sind Entwürfe, keine festgelegten Dienstgrade.
+
+Gestaltungsprinzipien aus dem [Verdienstorden der Bundesrepublik Deutschland](https://www.bundespraesident.de/DE/amt-und-aufgaben/orden-und-ehrungen/verdienstorden/verdienstorden_node.html) und der [Medal of Honor](https://en.wikipedia.org/wiki/Medal_of_Honor#Appearance) sind zusätzliche Strahlen, Bänder und ein Kranz um ein bleibendes Mittelstück. Keine Originalabzeichen übernommen.
+
+## Neue Erkundung mit GPT Image 2.6
+
+Der Nutzer öffnet die Auswahl für das Logo erneut. Zwanzig Konzepte sollen die bisherigen Vorlieben aufgreifen und neue Formen zeigen. Das bisherige Uniformzeichen bleibt Vergleichsmotiv.
+
+## Name der Kirche
+
+Der Nutzer hat „Cult of the First Engine“ (Kult der Ersten Maschine) gewählt. Das Uniformzeichen und seine Varianten gehören zu dieser Kirche. Das Aussehen der Ersten Maschine bleibt offen. Eine Turbine als abstraktes Motiv ist eine mögliche Variante. Zahnrad mit halbem Totenkopf, rote Kapuzenroben und mechanische Greifarme vermeiden.
