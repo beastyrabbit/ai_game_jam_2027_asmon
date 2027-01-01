@@ -1,0 +1,338 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Animation/AnimInstance.h"
+#include "Animation/AnimInstanceProxy.h"
+#include "OutpostNpc.h"
+#include "OutpostCharacterAnim.generated.h"
+
+class AOutpostCharacter;
+class AOutpostNpc;
+class UAnimSequence;
+class UMaterialInstanceDynamic;
+class UMaterialInterface;
+class USkeletalMesh;
+class USkeletalMeshComponent;
+struct FAnimUpdateRateParameters;
+
+/** High-level locomotion/action state driving procedural C++ animation and optional authored clip overrides. */
+UENUM()
+enum class EOutpostCharacterLocomotionState : uint8
+{
+	Idle = 0,
+	Walk,
+	Run,
+	CrouchIdle,
+	CrouchWalk,
+	Prone,
+	Slide,
+	Jump,
+	Land,
+	DodgeRoll,
+	Climb,
+	Downed,
+	StandUp,
+};
+
+/** Five modular armor slots on the shared SK_Spare skeleton (body + 5 armor slots remain separate components). */
+UENUM()
+enum class EOutpostCharacterArmorSlot : uint8
+{
+	Head = 0,
+	Chest,
+	Hands,
+	Legs,
+	Feet,
+	Count UMETA(Hidden)
+};
+
+/** Distance-based animation compute tier (0 = disabled on Dedicated Server). */
+UENUM()
+enum class EOutpostCharacterAnimDetailTier : uint8
+{
+	None = 0,
+	Far = 1,
+	Mid = 2,
+	Full = 3,
+};
+
+/**
+ * Optional authored clip overrides per movement/action channel.
+ * Any populated clip automatically replaces only its procedural counterpart while preserving IK and aim layers.
+ */
+USTRUCT()
+struct FOutpostCharacterClipSlots
+{
+	GENERATED_BODY()
+
+	UPROPERTY(Transient) TObjectPtr<UAnimSequence> FitReference = nullptr;
+	UPROPERTY(Transient) TObjectPtr<UAnimSequence> Idle = nullptr;
+	UPROPERTY(Transient) TObjectPtr<UAnimSequence> Walk = nullptr;
+	UPROPERTY(Transient) TObjectPtr<UAnimSequence> Run = nullptr;
+	UPROPERTY(Transient) TObjectPtr<UAnimSequence> CrouchIdle = nullptr;
+	UPROPERTY(Transient) TObjectPtr<UAnimSequence> CrouchWalk = nullptr;
+	UPROPERTY(Transient) TObjectPtr<UAnimSequence> Prone = nullptr;
+	UPROPERTY(Transient) TObjectPtr<UAnimSequence> Jump = nullptr;
+	UPROPERTY(Transient) TObjectPtr<UAnimSequence> Land = nullptr;
+	UPROPERTY(Transient) TObjectPtr<UAnimSequence> DodgeRoll = nullptr;
+	UPROPERTY(Transient) TObjectPtr<UAnimSequence> Climb = nullptr;
+	UPROPERTY(Transient) TObjectPtr<UAnimSequence> Downed = nullptr;
+	UPROPERTY(Transient) TObjectPtr<UAnimSequence> StandUp = nullptr;
+	UPROPERTY(Transient) TObjectPtr<UAnimSequence> ReloadRifle = nullptr;
+	UPROPERTY(Transient) TObjectPtr<UAnimSequence> ReloadPistol = nullptr;
+};
+
+/**
+ * Modular appearance description for Spare, companions and NPCs.
+ * Keeps body parts and the 5 armor slots separate on the same SK_Spare skeleton,
+ * and reserves a MorphTargets map for future Character Editor body shapes (not populated yet).
+ */
+struct FOutpostCharacterAppearanceConfig
+{
+	FString BaseSkeletonMeshPath = TEXT("/Game/Characters/Spare/SK_Spare.SK_Spare");
+	FString ArmorSlotMeshPaths[static_cast<int32>(EOutpostCharacterArmorSlot::Count)];
+	bool bAttachHolster = true;
+	bool bAttachPouches = true;
+	FLinearColor PrimaryArmorTint = FLinearColor(0.94f, 0.52f, 0.085f, 1.f);
+	FLinearColor AccentBronzeTint = FLinearColor(0.49f, 0.32f, 0.13f, 1.f);
+	FLinearColor SkinTint = FLinearColor(2.54f, 2.04f, 1.74f, 1.f);
+	/** Reserved for future Character Editor morph targets (thin/heavy/muscular); intentionally empty until approved. */
+	TMap<FName, float> ReservedBodyMorphTargets;
+};
+
+/** Plain POD snapshot copied from game thread to FOutpostCharacterAnimInstanceProxy for thread-safe evaluation. */
+struct FOutpostCharacterAnimSnapshot
+{
+	double WorldTime = 0.0;
+	EOutpostCharacterLocomotionState State = EOutpostCharacterLocomotionState::Idle;
+	EOutpostCharacterAnimDetailTier DetailTier = EOutpostCharacterAnimDetailTier::Full;
+	EOutpostNpcActivity NpcActivity = EOutpostNpcActivity::Idle;
+	bool bIsNpc = false;
+	bool bHasWeapon = true;
+	bool bUsingSidearm = false;
+	bool bAiming = false;
+	bool bReloading = false;
+	float ReloadProgress01 = 0.f;
+	float ReloadInsertAt = 0.55f;
+	float RecoilKick = 0.f;
+	float AimPitchDeg = 0.f;
+	float AimYawDeltaDeg = 0.f;
+	float ForwardSpeedCmS = 0.f;
+	float RightSpeedCmS = 0.f;
+	float GroundSpeedCmS = 0.f;
+	float GaitCycle01 = 0.f;
+	float StrideLengthCm = 135.f;
+	float RollProgress01 = 0.f;
+	float StandUpProgress01 = 1.f;
+	float LandDip01 = 0.f;
+	float ClimbHeightCm = 0.f;
+	float CapsuleHalfHeightCm = 92.f;
+
+	// Ground height offsets in component space (0 = flat floor at capsule bottom).
+	float FootGroundDeltaZ[2] = { 0.f, 0.f };
+	bool bFootGroundValid[2] = { true, true };
+
+	// Optional workplace hand targets for living-world NPCs (e.g. welding, cooking, tending).
+	bool bHasNpcHandTargets = false;
+	FVector NpcLeftHandTargetCS = FVector::ZeroVector;
+	FVector NpcRightHandTargetCS = FVector::ZeroVector;
+};
+
+/** Solved procedural kinematics in component space (also directly unit-testable without needing imported FBX .uassets). */
+struct FOutpostSolvedCharacterPose
+{
+	FVector PelvisPos = FVector::ZeroVector;
+	FRotator PelvisRot = FRotator::ZeroRotator;
+	FRotator SpineRot = FRotator::ZeroRotator;
+	FRotator HeadRot = FRotator::ZeroRotator;
+
+	// Left (0) and right (1) leg joints in component space (sole is 15 cm below ankle).
+	FVector HipPos[2] = {};
+	FVector KneePos[2] = {};
+	FVector FootPos[2] = {};
+	float FootSoleZ[2] = {};
+	float FootStanceWeight[2] = {};
+	float FootGroundTargetZ[2] = {};
+
+	// Left (0) and right (1) arm joints in component space.
+	FVector ShoulderPos[2] = {};
+	FVector ElbowPos[2] = {};
+	FVector HandPos[2] = {};
+	FTransform HandTransformCS[2];
+
+	// Solved weapon transform and socket transforms in component space.
+	FTransform WeaponTransformCS;
+	FTransform WeaponGripRCS;
+	FTransform WeaponForegripLCS;
+	FTransform WeaponMagTargetCS;
+	FTransform PalmLCS;
+
+	float RightHandToGripErrorCm = 0.f;
+	float LeftPalmToForegripErrorCm = 0.f;
+	float LeftPalmToActiveTargetErrorCm = 0.f;
+	float MaxStanceFootGroundErrorCm = 0.f;
+	float LeftHandForegripWeight = 1.f;
+};
+
+/**
+ * Pure, unit-testable reference socket definitions, stand.md left-hand IK formula,
+ * analytical 2-bone limb IK, procedural gait/stance kinematics, modular slot rules and URO configuration.
+ */
+namespace OutpostCharacterAnimRules
+{
+	/** Rest-pose vertical distance from foot/ankle bone to sole bottom on SK_Spare (spare.py: ankle Z=15, sole Z=0). */
+	inline constexpr float AnkleToSoleHeightCm = 15.0f;
+	/** Rest-pose pelvis Z height on SK_Spare (spare.py: pelvis Z=97 cm). */
+	inline constexpr float RestPelvisZCm = 97.0f;
+	/** Upper arm + lower arm reach on SK_Spare (stand.md: 47.72 cm). */
+	inline constexpr float ArmUpperLengthCm = 26.22f;
+	inline constexpr float ArmLowerLengthCm = 21.50f;
+	inline constexpr float ArmTotalReachCm = 47.72f;
+	/** Upper leg + lower leg lengths on SK_Spare (spare.py: hip(0,12,97)->knee(3,17,59)->ankle(0,21,15)). */
+	inline constexpr float LegUpperLengthCm = 38.44f;
+	inline constexpr float LegLowerLengthCm = 44.28f;
+
+	/** Asset content paths imported from origin/jam/modelle@f38c051 via import_manifest.json. */
+	inline const TCHAR* SpareMeshPath = TEXT("/Game/Characters/Spare/SK_Spare.SK_Spare");
+	inline const TCHAR* SpareFitAnimPath = TEXT("/Game/Characters/Spare/Animations/AS_Spare_Fit.AS_Spare_Fit");
+	inline const TCHAR* RifleMeshPath = TEXT("/Game/Weapons/Rifle/SK_Rifle.SK_Rifle");
+	inline const TCHAR* RifleFireAnimPath = TEXT("/Game/Weapons/Rifle/Animations/AS_Rifle_Fire.AS_Rifle_Fire");
+	inline const TCHAR* RifleReloadAnimPath = TEXT("/Game/Weapons/Rifle/Animations/AS_Rifle_Reload.AS_Rifle_Reload");
+	inline const TCHAR* PistolMeshPath = TEXT("/Game/Weapons/Pistol/SK_Pistol.SK_Pistol");
+	inline const TCHAR* PistolFireAnimPath = TEXT("/Game/Weapons/Pistol/Animations/AS_Pistol_Fire.AS_Pistol_Fire");
+	inline const TCHAR* PistolReloadAnimPath = TEXT("/Game/Weapons/Pistol/Animations/AS_Pistol_Reload.AS_Pistol_Reload");
+
+	/** Reference sockets copied verbatim from Spare.json / Rifle.json / Pistol.json (UE space: +X fwd, +Y right, +Z up). */
+	FTransform GetSpareWeaponRRefCS();
+	FTransform GetSparePalmLRefCS();
+	FTransform GetSpareShoulderRRefCS();
+	FTransform GetSpareRestHandRCS();
+	FTransform GetSpareRestHandLCS();
+	FTransform GetWeaponForegripLocal(bool bSidearm);
+	FTransform GetWeaponStockLocal(bool bSidearm);
+	FTransform GetWeaponMagTargetLocal(bool bSidearm);
+	FVector GetWeaponMuzzleLocal(bool bSidearm);
+
+	/**
+	 * stand.md step 2: converts a model-space reference socket into bone-local space via SocketRef.GetRelativeTransform(BoneRef).
+	 */
+	FTransform ComputeSocketLocalToBone(const FTransform& SocketRefCS, const FTransform& BoneRefCS);
+
+	/**
+	 * stand.md step 3 (exact formula):
+	 * Given the final right-hand weapon transform in Spare component space, computes the exact left wrist target:
+	 *   ForegripInSpare = ForegripOnWeapon * WeaponInSpare
+	 *   HandLTarget_CS  = PalmLocal.Inverse() * ForegripInSpare
+	 */
+	FTransform ComputeLeftWristTargetForForegrip(
+		const FTransform& PalmLocalToHandL,
+		const FTransform& ForegripLocalToWeapon,
+		const FTransform& WeaponInSpareCS);
+
+	/** Analytical 2-bone law-of-cosines IK solver with explicit bend-hint direction (knee forward, elbow out-down). */
+	bool SolveAnalyticalLimbIk(
+		const FVector& RootPos,
+		float UpperLen,
+		float LowerLen,
+		const FVector& TargetPos,
+		const FVector& BendHintDir,
+		FVector& OutMidPos,
+		FVector& OutEndPos);
+
+	/**
+	 * Evaluates complete procedural Spare pose (breathing, 360-deg non-sliding gait, crouch, prone, slide,
+	 * jump/land, dodge roll, climb, downed/standup, aim spine distribution, right-hand weapon mount,
+	 * stand.md left-hand foregrip/reload IK, and grounded foot IK).
+	 */
+	FOutpostSolvedCharacterPose SolveProceduralPose(
+		const FOutpostCharacterAnimSnapshot& Snapshot,
+		const FTransform& WeaponRLocalToHandR,
+		const FTransform& PalmLLocalToHandL);
+
+	/** Selects distance-based animation compute tier (0 on Dedicated Server, cheaper on distant players/NPCs). */
+	EOutpostCharacterAnimDetailTier ComputeAnimDetailTier(float DistanceToCameraCm, bool bIsLocalPlayer, bool bIsDedicatedServer);
+
+	/** Configures UE 5.9 Update Rate Optimizations (URO) so distant players and NPCs skip animation frames cheaply. */
+	void ConfigureCharacterUro(FAnimUpdateRateParameters* Params, bool bIsLocalPlayer);
+
+	/** Builds default modular appearance (body + 5 armor slots) for Spare or for a living-world NPC / companion. */
+	FOutpostCharacterAppearanceConfig BuildPlayerAppearanceConfig(const FString& EquippedArmorSetId = TEXT("A01"));
+	FOutpostCharacterAppearanceConfig BuildNpcAppearanceConfig(FName NpcId, EOutpostNpcRole Role, const FLinearColor& ArmorColor, const FLinearColor& AccentColor);
+
+	/** Resolves which base body mesh (Head/Torso/Hands/Hips/Feet) should be hidden when an armor piece occupies a slot. */
+	bool ShouldHideBaseBodyPartForSlot(EOutpostCharacterArmorSlot Slot, const FString& ArmorMeshPath);
+}
+
+/** Native UE 5.9 FAnimInstanceProxy evaluating clip overrides + procedural C++ locomotion, aim, arm IK & foot IK. */
+USTRUCT()
+struct FOutpostCharacterAnimInstanceProxy : public FAnimInstanceProxy
+{
+	GENERATED_BODY()
+
+	FOutpostCharacterAnimInstanceProxy() = default;
+	explicit FOutpostCharacterAnimInstanceProxy(UAnimInstance* Instance) : FAnimInstanceProxy(Instance) {}
+
+	virtual void Initialize(UAnimInstance* InAnimInstance) override;
+	virtual void Update(float DeltaSeconds) override;
+	virtual bool Evaluate(FPoseContext& Output) override;
+
+	void ApplySnapshot(const FOutpostCharacterAnimSnapshot& InSnapshot) { Snapshot = InSnapshot; }
+	void SetClipSlots(const FOutpostCharacterClipSlots& InClips) { Clips = InClips; }
+
+	const FOutpostSolvedCharacterPose& GetLastSolvedPose() const { return LastSolvedPose; }
+	const FTransform& GetWeaponRLocalToHandR() const { return WeaponRLocalToHandR; }
+	const FTransform& GetPalmLLocalToHandL() const { return PalmLLocalToHandL; }
+
+private:
+	void CacheReferenceSocketsFromSkeleton(const FCompactPose& RefPose);
+	UAnimSequence* ResolveOverrideClip(EOutpostCharacterLocomotionState State) const;
+	void ApplySolvedPoseToCompactPose(const FOutpostSolvedCharacterPose& Solved, FCompactPose& Pose) const;
+
+	FOutpostCharacterAnimSnapshot Snapshot;
+	FOutpostCharacterClipSlots Clips;
+	FOutpostSolvedCharacterPose LastSolvedPose;
+	FTransform WeaponRLocalToHandR = FTransform::Identity;
+	FTransform PalmLLocalToHandL = FTransform::Identity;
+	bool bRefSocketsCached = false;
+	float ClipTime = 0.f;
+};
+
+/**
+ * Pure C++ AnimInstance (zero Blueprints) driving SK_Spare on AOutpostCharacter and AOutpostNpc.
+ * Supports seamless future replacement of individual states by authored UAnimSequence clips.
+ */
+UCLASS()
+class UOutpostCharacterAnimInstance : public UAnimInstance
+{
+	GENERATED_BODY()
+
+public:
+	virtual void NativeInitializeAnimation() override;
+	virtual void NativeUpdateAnimation(float DeltaSeconds) override;
+
+	void ConfigureClips(const FOutpostCharacterClipSlots& InClips);
+	void PushManualSnapshot(const FOutpostCharacterAnimSnapshot& InSnapshot);
+
+	const FOutpostCharacterAnimSnapshot& GetLastSnapshot() const { return LastSnapshot; }
+	const FOutpostSolvedCharacterPose& GetLastSolvedPose() const;
+	FTransform GetWeaponRLocalToHandR() const;
+
+protected:
+	virtual FAnimInstanceProxy* CreateAnimInstanceProxy() override;
+	virtual void DestroyAnimInstanceProxy(FAnimInstanceProxy* InProxy) override;
+
+private:
+	void BuildSnapshotFromCharacter(const AOutpostCharacter* Char, float DeltaSeconds, FOutpostCharacterAnimSnapshot& OutSnap);
+	void BuildSnapshotFromNpc(const AOutpostNpc* Npc, float DeltaSeconds, FOutpostCharacterAnimSnapshot& OutSnap);
+	void UpdateFootGroundTraces(const AActor* OwnerActor, float CapsuleHalfHeight, EOutpostCharacterAnimDetailTier Tier, float DeltaSeconds, FOutpostCharacterAnimSnapshot& InOutSnap);
+
+	FOutpostCharacterAnimInstanceProxy* CharProxy = nullptr;
+	FOutpostCharacterAnimSnapshot LastSnapshot;
+	FOutpostCharacterClipSlots ClipSlots;
+
+	float GaitDistanceCm = 0.f;
+	float SmoothedFootDeltaZ[2] = { 0.f, 0.f };
+	float StandUpTimer = 1.f;
+	bool bWasDowned = false;
+	bool bManualSnapshotMode = false;
+};

@@ -1115,9 +1115,10 @@ bool UOutpostSaveSubsystem::LoadServerPlayerWorldPlace(
 	{
 		return false;
 	}
+	uint32 SchemaVersion = 0;
 	TArray<uint8> Payload;
 	bool bRecovered = false;
-	if (!OutpostSaveStorage::ReadFileWithBackup(FilePath, Payload, bRecovered, OutError))
+	if (!OutpostSaveStorage::ReadVerifiedFileWithBackup(FilePath, SchemaVersion, Payload, bRecovered, OutError))
 	{
 		return false;
 	}

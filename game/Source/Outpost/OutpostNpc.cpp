@@ -1,19 +1,23 @@
 #include "OutpostNpc.h"
 
 #include "AI/NavigationSystemBase.h"
+#include "Animation/AnimSequence.h"
 #include "CollisionQueryParams.h"
 #include "CollisionShape.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/PointLightComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Dom/JsonObject.h"
 #include "Dom/JsonValue.h"
 #include "Engine/GameInstance.h"
+#include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "HAL/IConsoleManager.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "NavigationPath.h"
@@ -21,8 +25,10 @@
 #include "Net/UnrealNetwork.h"
 #include "OutpostAudio.h"
 #include "OutpostCharacter.h"
+#include "OutpostCharacterAnim.h"
 #include "OutpostDialog.h"
 #include "OutpostEnemy.h"
+#include "OutpostEnemyAnim.h"
 #include "OutpostGate.h"
 #include "OutpostQuest.h"
 #include "OutpostShapes.h"
@@ -720,8 +726,120 @@ void AOutpostNpc::BeginPlay()
 	if (GetNetMode() != NM_DedicatedServer)
 	{
 		BuildPlaceholderBody();
+		TryBuildRealNpcCharacter();
+	}
+	else if (USkeletalMeshComponent* SkelMesh = GetMesh())
+	{
+		SkelMesh->SetVisibility(false, true);
+		SkelMesh->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
+		SkelMesh->SetComponentTickEnabled(false);
 	}
 	StuckCheckPos = GetActorLocation();
+}
+
+void AOutpostNpc::TryBuildRealNpcCharacter()
+{
+	if (GetNetMode() == NM_DedicatedServer)
+	{
+		return;
+	}
+	USkeletalMesh* SpareMesh = OutpostEnemyAnimRules::TryLoadOptionalAsset<USkeletalMesh>(OutpostCharacterAnimRules::SpareMeshPath);
+	USkeletalMeshComponent* SkelMesh = GetMesh();
+	if (!SpareMesh || !SkelMesh)
+	{
+		return;
+	}
+
+	const float Half = GetCapsuleComponent() ? GetCapsuleComponent()->GetScaledCapsuleHalfHeight() : 90.f;
+	SkelMesh->SetSkeletalMesh(SpareMesh, true);
+	SkelMesh->SetRelativeLocationAndRotation(FVector(0.f, 0.f, -Half), FRotator::ZeroRotator);
+	SkelMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	SkelMesh->SetGenerateOverlapEvents(false);
+	SkelMesh->SetCanEverAffectNavigation(false);
+	SkelMesh->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
+	SkelMesh->bEnableUpdateRateOptimizations = true;
+	SkelMesh->OnAnimUpdateRateParamsCreated.BindLambda([](FAnimUpdateRateParameters* Params)
+	{
+		OutpostCharacterAnimRules::ConfigureCharacterUro(Params, false);
+	});
+	SkelMesh->SetAnimInstanceClass(UOutpostCharacterAnimInstance::StaticClass());
+	SkelMesh->SetVisibility(true, true);
+
+	// Attach role-appropriate modular armor pieces from spare/modules (A01, A03, A05, Base) on the shared SK_Spare skeleton.
+	const FOutpostCharacterAppearanceConfig Cfg = OutpostCharacterAnimRules::BuildNpcAppearanceConfig(
+		NpcId, Role, RepState.ArmorColor, RepState.AccentColor);
+	NpcArmorSlotMeshes.Reset();
+	NpcTintMaterials.Reset();
+
+	for (int32 i = 0; i < static_cast<int32>(EOutpostCharacterArmorSlot::Count); ++i)
+	{
+		if (USkeletalMesh* SlotAsset = OutpostEnemyAnimRules::TryLoadOptionalAsset<USkeletalMesh>(Cfg.ArmorSlotMeshPaths[i]))
+		{
+			USkeletalMeshComponent* Comp = NewObject<USkeletalMeshComponent>(this);
+			Comp->SetupAttachment(SkelMesh);
+			Comp->SetSkeletalMesh(SlotAsset, true);
+			Comp->SetLeaderPoseComponent(SkelMesh);
+			Comp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			Comp->SetGenerateOverlapEvents(false);
+			Comp->SetCanEverAffectNavigation(false);
+			Comp->RegisterComponent();
+			NpcArmorSlotMeshes.Add(Comp);
+
+			for (int32 m = 0; m < Comp->GetNumMaterials(); ++m)
+			{
+				if (UMaterialInstanceDynamic* Mid = Comp->CreateAndSetMaterialInstanceDynamic(m))
+				{
+					NpcTintMaterials.Add(Mid);
+				}
+			}
+		}
+	}
+	for (int32 m = 0; m < SkelMesh->GetNumMaterials(); ++m)
+	{
+		if (UMaterialInstanceDynamic* Mid = SkelMesh->CreateAndSetMaterialInstanceDynamic(m))
+		{
+			NpcTintMaterials.Add(Mid);
+		}
+	}
+
+	if (USkeletalMesh* RifleMesh = OutpostEnemyAnimRules::TryLoadOptionalAsset<USkeletalMesh>(OutpostCharacterAnimRules::RifleMeshPath))
+	{
+		NpcRealWeaponMesh = NewObject<USkeletalMeshComponent>(this);
+		NpcRealWeaponMesh->SetupAttachment(SkelMesh, FName(TEXT("hand_r")));
+		NpcRealWeaponMesh->SetSkeletalMesh(RifleMesh, true);
+		NpcRealWeaponMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		NpcRealWeaponMesh->SetGenerateOverlapEvents(false);
+		NpcRealWeaponMesh->SetCanEverAffectNavigation(false);
+		NpcRealWeaponMesh->SetRelativeTransform(OutpostCharacterAnimRules::ComputeSocketLocalToBone(
+			OutpostCharacterAnimRules::GetSpareWeaponRRefCS(),
+			OutpostCharacterAnimRules::GetSpareRestHandRCS()));
+		NpcRealWeaponMesh->SetVisibility(RepState.bHasWeapon);
+		NpcRealWeaponMesh->RegisterComponent();
+		NpcRifleFireAnim = OutpostEnemyAnimRules::TryLoadOptionalAsset<UAnimSequence>(OutpostCharacterAnimRules::RifleFireAnimPath);
+	}
+
+	bUsingRealNpcModel = true;
+	ApplyNpcArmorTints();
+	if (BodyRoot)
+	{
+		BodyRoot->SetVisibility(false, true);
+	}
+	if (WeaponMesh)
+	{
+		WeaponMesh->SetVisibility(false);
+	}
+}
+
+void AOutpostNpc::ApplyNpcArmorTints()
+{
+	for (UMaterialInstanceDynamic* Mid : NpcTintMaterials)
+	{
+		if (Mid)
+		{
+			Mid->SetVectorParameterValue(FName(TEXT("Ochre")), RepState.ArmorColor);
+			Mid->SetVectorParameterValue(FName(TEXT("Bronze")), RepState.AccentColor);
+		}
+	}
 }
 
 void AOutpostNpc::BuildPlaceholderBody()
@@ -784,6 +902,7 @@ void AOutpostNpc::InitializeWorker(const FOutpostNpcDef& Def, const FOutpostNpcW
 	{
 		SetActivity(Schedule[0].Activity);
 	}
+	OnRep_RepState();
 	ForceNetUpdate();
 }
 
@@ -817,6 +936,7 @@ void AOutpostNpc::InitializePatrolSoldier(
 	RepState.Health = SquadDef.Health;
 	RepState.RifleGeneration = InRifleGeneration;
 	SetActivity(EOutpostNpcActivity::Patrolling);
+	OnRep_RepState();
 	ForceNetUpdate();
 }
 
@@ -881,6 +1001,10 @@ void AOutpostNpc::MulticastNpcShot_Implementation(FVector_NetQuantize EndPoint)
 	{
 		MuzzleFlash->SetIntensity(6500.f);
 	}
+	if (NpcRealWeaponMesh && NpcRifleFireAnim)
+	{
+		NpcRealWeaponMesh->PlayAnimation(NpcRifleFireAnim, false);
+	}
 	const FVector From = RightHandPivot->GetComponentLocation() + GetActorForwardVector() * 65.f;
 	OutpostShapes::Tracer(GetWorld(), From, EndPoint);
 	UOutpostAudio::Play(this, TEXT("rifle"), &From, 0.55f, 0.06f);
@@ -890,7 +1014,15 @@ void AOutpostNpc::OnRep_RepState()
 {
 	if (WeaponMesh)
 	{
-		WeaponMesh->SetVisibility(RepState.bHasWeapon);
+		WeaponMesh->SetVisibility(!bUsingRealNpcModel && RepState.bHasWeapon);
+	}
+	if (NpcRealWeaponMesh)
+	{
+		NpcRealWeaponMesh->SetVisibility(RepState.bHasWeapon && !RepState.bDead);
+	}
+	if (bUsingRealNpcModel)
+	{
+		ApplyNpcArmorTints();
 	}
 	if (CrateMesh)
 	{
@@ -2261,10 +2393,10 @@ FOutpostNpcTimelapseReport UOutpostNpcSubsystem::RunTimelapseSimulation(float Du
 	};
 
 	const FVector FixedNorthEncounter = (!Data->File().PatrolRoutes.IsEmpty() && !Data->File().PatrolRoutes[0].Waypoints.IsEmpty())
-		? Data->File().PatrolRoutes[0].Waypoints[Data->File().PatrolRoutes[0].Waypoints.Num() / 2]
+		? Data->File().PatrolRoutes[0].Waypoints[Data->File().PatrolRoutes[0].Waypoints.Num() / 2].Pos
 		: FVector(-3800.f, -8200.f, 0.f);
 	const FVector FixedSecondEncounter = (Data->File().PatrolRoutes.Num() >= 2 && !Data->File().PatrolRoutes[1].Waypoints.IsEmpty())
-		? Data->File().PatrolRoutes[1].Waypoints[Data->File().PatrolRoutes[1].Waypoints.Num() / 2]
+		? Data->File().PatrolRoutes[1].Waypoints[Data->File().PatrolRoutes[1].Waypoints.Num() / 2].Pos
 		: FVector(3800.f, -1200.f, 0.f);
 
 	for (int32 Step = 0; Step < TotalSteps; ++Step)

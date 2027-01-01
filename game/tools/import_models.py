@@ -359,10 +359,11 @@ def ue_import_skeletal_mesh(
     options: dict[str, Any],
     state: dict[str, str],
     force: bool,
+    shared_skeleton: Any = None,
 ) -> tuple[Any, bool]:
     name = asset_name_from_file(src_file.name)
     obj_path = f"{dest_path}/{name}"
-    sig = hash_inputs([src_file, *lod_files], {"kind": "skeletal", "dest": dest_path, **options})
+    sig = hash_inputs([src_file, *lod_files], {"kind": "skeletal", "dest": dest_path, "shared_skel": shared_skeleton is not None, **options})
     if not force and state.get(obj_path) == sig and unreal.EditorAssetLibrary.does_asset_exist(obj_path):
         return unreal.EditorAssetLibrary.load_asset(obj_path), False
 
@@ -373,6 +374,8 @@ def ue_import_skeletal_mesh(
     ui.set_editor_property("import_materials", False)
     ui.set_editor_property("import_textures", False)
     ui.set_editor_property("mesh_type_to_import", unreal.FBXImportType.FBXIT_SKELETAL_MESH)
+    if shared_skeleton is not None:
+        ui.set_editor_property("skeleton", shared_skeleton)
     sk_data = ui.get_editor_property("skeletal_mesh_import_data")
     sk_data.set_editor_property("import_uniform_scale", float(options.get("uniformScale", 1.0)))
     sk_data.set_editor_property("import_mesh_lo_ds", bool(options.get("importMeshLods", True)))
@@ -1398,10 +1401,11 @@ def process_skeletal_character(
             mismatches.append(f"Textur {tinfo['asset']}: {tinfo['status']}")
 
     char_material = None
+    mat_name = str(entry.get("materialName", "M_Beetle"))
     if IN_UNREAL and "diffuse" in tex_by_role:
         char_material, m_changed, m_errs = ue_ensure_beetle_material(
             tex_dest_dir,
-            "M_Beetle",
+            mat_name,
             tex_by_role.get("diffuse"),
             tex_by_role.get("normal"),
             tex_by_role.get("mask_linear"),
@@ -1449,6 +1453,8 @@ def process_skeletal_character(
                 expected_lods[lk] = int(v["total"])
             elif isinstance(tris, dict):
                 expected_lods[lk] = sum(int(x) for x in tris.values())
+            else:
+                expected_lods[lk] = sum(int(tv) for tv in v.values() if isinstance(tv, (int, float)))
 
     sk_mesh = None
     skeleton = None
@@ -1494,12 +1500,14 @@ def process_skeletal_character(
                     mismatches.append(f"{lk} Dreiecke Soll={s_tris} Ist={a_tris}")
 
             # Fail import check if ground contact (min_z) or overall scale is off.
+            check_ground = bool(entry.get("checkGroundContact", True))
             max_ground_gap_cm = float(entry.get("maxGroundOffsetCm", 5.0))
-            if abs(min_z_cm) > max_ground_gap_cm:
+            if check_ground and abs(min_z_cm) > max_ground_gap_cm:
                 mismatches.append(f"Bodenabstand min_z_cm={min_z_cm} (erwartet innerhalb +/-{max_ground_gap_cm} cm)")
+            min_axis_cm = float(entry.get("minAxisSizeCm", 20.0))
             max_axis_dim_cm = float(entry.get("maxAxisDimCm", 1500.0))
-            if any(dim < 20.0 or dim > max_axis_dim_cm for dim in size_cm):
-                mismatches.append(f"Unplausible Masse size_cm={size_cm} (erwartet 20..{max_axis_dim_cm:.0f} cm je Achse)")
+            if any(dim < min_axis_cm or dim > max_axis_dim_cm for dim in size_cm):
+                mismatches.append(f"Unplausible Masse size_cm={size_cm} (erwartet {min_axis_cm}..{max_axis_dim_cm:.0f} cm je Achse)")
             expected_size = meta.get("size_cm") or meta.get("dimensions_cm") or meta.get("rest_size_cm") or entry.get("expectedSizeCm")
             if expected_size and len(expected_size) == 3:
                 for axis_name, s_dim, a_dim in zip(("X", "Y", "Z"), expected_size, size_cm):
@@ -1681,6 +1689,30 @@ def process_skeletal_character(
             prow["status"] = "DRY_RUN_OK"
         part_rows.append(prow)
 
+    # 6. Optional modular armor / body meshes sharing the main character skeleton (e.g. Spare modules)
+    module_rows: list[dict[str, Any]] = []
+    module_dest = str(entry.get("moduleDestContentPath", f"{dest}/Modules"))
+    for rel_mod in entry.get("moduleMeshes", []):
+        mfile = src_dir / rel_mod
+        mrow: dict[str, Any] = {"asset": asset_name_from_file(mfile.name), "source": rel_mod}
+        if not mfile.is_file():
+            mrow["status"] = "MISSING_FILE"
+            mismatches.append(f"Modul fehlt: {rel_mod}")
+        elif IN_UNREAL and skeleton is not None:
+            mod_mesh, changed = ue_import_skeletal_mesh(mfile, [], module_dest, options, state, force, shared_skeleton=skeleton)
+            changed_count += int(changed)
+            if mod_mesh is None:
+                mrow["status"] = "FAIL_IMPORT"
+                mismatches.append(f"Modul Import fehlgeschlagen: {rel_mod}")
+            else:
+                if char_material is not None:
+                    changed_count += int(ue_assign_skeletal_materials(mod_mesh, char_material) > 0)
+                mrow["status"] = "OK"
+                mrow["uasset_bytes"] = uasset_disk_bytes(project_content_dir, module_dest, asset_name_from_file(mfile.name))
+        else:
+            mrow["status"] = "DRY_RUN_OK"
+        module_rows.append(mrow)
+
     return {
         "id": entry_id,
         "label": entry["label"],
@@ -1691,6 +1723,7 @@ def process_skeletal_character(
         "skeletal": sk_report,
         "animations": anim_rows,
         "parts": part_rows,
+        "modules": module_rows,
         "known_notes": entry.get("knownSourceNotes", []),
         "mismatches": mismatches,
         "status": "DRY_RUN_OK" if (not IN_UNREAL and not mismatches) else ("OK" if not mismatches else "MISMATCH"),

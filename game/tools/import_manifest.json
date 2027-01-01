@@ -370,6 +370,164 @@
 				"autoGenerateCollision": false,
 				"vertexColorImport": "replace"
 			}
+		},
+		{
+			"id": "spare_character",
+			"label": "Spielfigur Spare (U1+6b: SK_Spare + 4 Stufen + AS_Spare_Fit + Basis-/A01/A03/A05-Module)",
+			"type": "skeletal_character",
+			"sourceBranch": "origin/jam/modelle",
+			"sourceCommit": "f38c051",
+			"sourceDir": "art-source/export/spare",
+			"metadataJson": "art-source/export/spare/Spare.json",
+			"destContentPath": "/Game/Characters/Spare",
+			"moduleDestContentPath": "/Game/Characters/Spare/Modules",
+			"materialName": "M_Spare",
+			"skeletalMesh": "SK_Spare.fbx",
+			"lodFiles": [
+				"SK_Spare_LOD1.fbx",
+				"SK_Spare_LOD2.fbx",
+				"SK_Spare_LOD3.fbx"
+			],
+			"animPrefix": "AS_Spare_",
+			"expectedRootBone": "root",
+			"expectedAnimFps": 30,
+			"textures": [
+				{
+					"sourceFile": "art-source/export/spare/T_Spare_D.png",
+					"destContentPath": "/Game/Characters/Spare/Shared",
+					"role": "diffuse"
+				},
+				{
+					"sourceFile": "art-source/export/spare/T_Spare_N.png",
+					"destContentPath": "/Game/Characters/Spare/Shared",
+					"role": "normal",
+					"greenChannelAlreadyFlipped": true
+				},
+				{
+					"sourceFile": "art-source/export/spare/T_Spare_ORM.png",
+					"destContentPath": "/Game/Characters/Spare/Shared",
+					"role": "mask_linear"
+				}
+			],
+			"moduleMeshes": [
+				"modules/SK_Spare_Head.fbx",
+				"modules/SK_Spare_Torso.fbx",
+				"modules/SK_Spare_Hips.fbx",
+				"modules/SK_Spare_Hands.fbx",
+				"modules/SK_Spare_Feet.fbx",
+				"modules/SK_Spare_A01_Helmet.fbx",
+				"modules/SK_Spare_A01_Chest.fbx",
+				"modules/SK_Spare_A01_Gloves.fbx",
+				"modules/SK_Spare_A01_Legs.fbx",
+				"modules/SK_Spare_A01_Boots.fbx",
+				"modules/SK_Spare_A03_Helmet.fbx",
+				"modules/SK_Spare_A03_Chest.fbx",
+				"modules/SK_Spare_A03_Gloves.fbx",
+				"modules/SK_Spare_A03_Legs.fbx",
+				"modules/SK_Spare_A03_Boots.fbx",
+				"modules/SK_Spare_A05_Helmet.fbx",
+				"modules/SK_Spare_A05_Chest.fbx",
+				"modules/SK_Spare_A05_Gloves.fbx",
+				"modules/SK_Spare_A05_Legs.fbx",
+				"modules/SK_Spare_A05_Boots.fbx",
+				"modules/SK_Spare_Gear_Holster.fbx",
+				"modules/SK_Spare_Gear_Pouches.fbx"
+			],
+			"importOptions": {
+				"uniformScale": 1.0,
+				"importMeshLods": true,
+				"autoGenerateCollision": false
+			}
+		},
+		{
+			"id": "weapon_rifle",
+			"label": "Sturmgewehr SK_Rifle (U1+6b: 4 Stufen + Fire + Reload + T_Field)",
+			"type": "skeletal_character",
+			"sourceBranch": "origin/jam/modelle",
+			"sourceCommit": "f38c051",
+			"sourceDir": "art-source/export/rifle",
+			"metadataJson": "art-source/export/rifle/Rifle.json",
+			"destContentPath": "/Game/Weapons/Rifle",
+			"materialName": "M_Field",
+			"skeletalMesh": "SK_Rifle.fbx",
+			"lodFiles": [
+				"SK_Rifle_LOD1.fbx",
+				"SK_Rifle_LOD2.fbx",
+				"SK_Rifle_LOD3.fbx"
+			],
+			"animPrefix": "AS_Rifle_",
+			"expectedRootBone": "root",
+			"expectedAnimFps": 30,
+			"checkGroundContact": false,
+			"minAxisSizeCm": 3.0,
+			"textures": [
+				{
+					"sourceFile": "art-source/export/field/T_Field_D.png",
+					"destContentPath": "/Game/Weapons/Shared",
+					"role": "diffuse"
+				},
+				{
+					"sourceFile": "art-source/export/field/T_Field_N.png",
+					"destContentPath": "/Game/Weapons/Shared",
+					"role": "normal",
+					"greenChannelAlreadyFlipped": true
+				},
+				{
+					"sourceFile": "art-source/export/field/T_Field_ORM.png",
+					"destContentPath": "/Game/Weapons/Shared",
+					"role": "mask_linear"
+				}
+			],
+			"importOptions": {
+				"uniformScale": 1.0,
+				"importMeshLods": true,
+				"autoGenerateCollision": false
+			}
+		},
+		{
+			"id": "weapon_pistol",
+			"label": "Dienstpistole SK_Pistol (U1+6b: 4 Stufen + Fire + Reload + T_Field)",
+			"type": "skeletal_character",
+			"sourceBranch": "origin/jam/modelle",
+			"sourceCommit": "f38c051",
+			"sourceDir": "art-source/export/pistol",
+			"metadataJson": "art-source/export/pistol/Pistol.json",
+			"destContentPath": "/Game/Weapons/Pistol",
+			"materialName": "M_Field",
+			"skeletalMesh": "SK_Pistol.fbx",
+			"lodFiles": [
+				"SK_Pistol_LOD1.fbx",
+				"SK_Pistol_LOD2.fbx",
+				"SK_Pistol_LOD3.fbx"
+			],
+			"animPrefix": "AS_Pistol_",
+			"expectedRootBone": "root",
+			"expectedAnimFps": 30,
+			"checkGroundContact": false,
+			"minAxisSizeCm": 2.0,
+			"textures": [
+				{
+					"sourceFile": "art-source/export/field/T_Field_D.png",
+					"destContentPath": "/Game/Weapons/Shared",
+					"role": "diffuse"
+				},
+				{
+					"sourceFile": "art-source/export/field/T_Field_N.png",
+					"destContentPath": "/Game/Weapons/Shared",
+					"role": "normal",
+					"greenChannelAlreadyFlipped": true
+				},
+				{
+					"sourceFile": "art-source/export/field/T_Field_ORM.png",
+					"destContentPath": "/Game/Weapons/Shared",
+					"role": "mask_linear"
+				}
+			],
+			"importOptions": {
+				"uniformScale": 1.0,
+				"importMeshLods": true,
+				"autoGenerateCollision": false
+			}
 		}
 	]
 }

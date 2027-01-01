@@ -6005,7 +6005,7 @@ void UOutpostQuestSubsystem::RescueUnreachableObjectiveEnemies(const FOutpostQue
 			{
 				bOffNavOrUnreachable = true;
 			}
-			else if (Enemy->GetStuckRecoveries() >= 2)
+			else if (Enemy->GetStuckResetCount() >= 2)
 			{
 				if (UNavigationPath* Path = UNavigationSystemV1::FindPathToLocationSynchronously(World, PlayerLoc, NavProj.Location))
 				{
@@ -6024,7 +6024,7 @@ void UOutpostQuestSubsystem::RescueUnreachableObjectiveEnemies(const FOutpostQue
 			{
 				Enemy->SetActorLocation(SafeSpot, false, nullptr, ETeleportType::TeleportPhysics);
 				Enemy->SetHomeLocation(SafeSpot);
-				Enemy->AcknowledgeStuckRecovery();
+				Enemy->ResetStuckTrackingAfterRelocation();
 				UE_LOG(LogTemp, Warning, TEXT("outpost.Quest: relocated unreachable mandatory enemy '%s' (embedded=%d, offNav=%d) to (%.0f,%.0f,%.0f)"),
 					*Enemy->GetQuestEnemyTag().ToString(), bEmbeddedInWorldStatic ? 1 : 0, bOffNavOrUnreachable ? 1 : 0,
 					SafeSpot.X, SafeSpot.Y, SafeSpot.Z);
