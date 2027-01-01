@@ -255,6 +255,10 @@ bool FOutpostNpcTimelapse30MinTest::RunTest(const FString& Parameters)
 
 	// Run full 30-minute (1800s) headless timelapse with workers, crate carriers, patrols, real combat, death and replacement.
 	const FOutpostNpcTimelapseReport Report = NpcSys->RunTimelapseSimulation(1800.f, 0.5f, true);
+	for (const FString& Diag : Report.CollisionDiagnostics)
+	{
+		AddInfo(FString::Printf(TEXT("NPC obstacle diagnostic: %s"), *Diag));
+	}
 	TestTrue(FString::Printf(TEXT("30-minute timelapse passed (%s)"), *Report.FailureReason), Report.bSuccess);
 	TestEqual(TEXT("Zero unresolved stuck NPCs in 30 minutes"), Report.UnresolvedStuckCount, 0);
 	TestEqual(TEXT("Zero wall penetrations in 30 minutes"), Report.WallPenetrationCount, 0);

@@ -24,6 +24,10 @@
 - **`Dialog.RulesAndSubtitles` (253) — echter Codefehler:** `ApplyReplicatedDialog` verwarf Aufrufe auf `GetNetMode() != NM_Client`. Behoben: durch saubere Duplikatprüfung (`ActiveSubtitle.IsActive() && LineId && Serial`) ersetzt.
 - **`Npc.CourtyardStatesAndAntiSteal` (219) — veraltetes Test-Tag:** Der Test setzte noch `TEXT("runner")` statt `TEXT("Enemy.H2.LowerLevel")` (seit Gegenprüfung 1 Fund 8 auf H2-Tag umgestellt). `AOutpostEnemy::ApplyNpcHit` selbst arbeitete bereits korrekt; Test-Tags auf `TEXT("Enemy.H2.LowerLevel")` aktualisiert.
 
+### Punkt 4: `Npc.Timelapse30Minutes` (10.085 Wanddurchgänge, 0 Patrouillen-Kills)
+- **Ursache (echter Codefehler bei realen 3D-Weltmodellen, Grenze unverändert bei 0):** `MoveTowardGoalNavMesh` schnappte `NextPos.Z` *nach* der Ausweichprüfung bündig auf den Mesh-Boden, scheiterte dann an `SweepTestByChannel(..., +8 cm)` gegen 3D-Bodenkanten/Props, zählte `WallPenetrationCount++` und brach ohne `StuckElapsed`-Fortschritt ab — betroffene NPCs froren 30 Min. lang ein (`~3 × 3.360 = 10.085`), und Patrouillen erreichten die Skirmish-Gegner nicht. Zusätzlich blockierten sich Patrouillen-Kapseln gegenseitig bei `ECC_Visibility`-LOS und die Testgegner spawnten blind auf `(-3800,-8200,0)`.
+- **Umsetzung:** Boden-Snap vor die Wandprüfung gezogen, Torso-Kapsel mit Stufenhöhe (`+28 cm`) und `SweepSingleByChannel` (trennt echte Wände `|Normal.Z| < 0.65` von Bodenkanten), Ausweich-/NavMesh-Rettung greift sauber, **Ort `(X,Y,Z)`, Actor, Component und StaticMesh-Modellname** werden im Log, in `FOutpostNpcTimelapseReport::CollisionDiagnostics` und im Test ausgegeben, `HasLineOfSightToEnemy` nutzt `ECC_WorldStatic`, und die Skirmish-Gegner im Zeitraffer spawnen auf freier Sichtlinie nahe einer lebenden Patrouille.
+
 ## 11. Dritte Gegenprüfung (`8d7fb00`) — 4 Punkte vor Spiel-Bot-Abschluss
 
 **Status:** Geschrieben, nicht kompiliert (kein Zugriff auf den Bau-PC).
