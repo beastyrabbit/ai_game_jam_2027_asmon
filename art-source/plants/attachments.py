@@ -5,6 +5,7 @@ ROOTS = ("Bogen", "Flut", "Geflecht")
 
 def root_fan(kind, level):
     s = Shape(level)
+    s.grain = {}
     rng = Random(572 + kind)
     r = rng.uniform
     # Angle, reach, height on the fork, girth. Keep the centre open.
@@ -53,8 +54,8 @@ def root_fan(kind, level):
                 points[i + 1],
                 points[min(i + 2, len(points) - 1)],
             )
-            for j in range(steps):
-                t = j / steps
+            for sample in range(steps):
+                t = sample / steps
                 path.append(
                     b
                     + 0.5
@@ -72,60 +73,75 @@ def root_fan(kind, level):
             path = path[::2] + [path[-1]]
             widths = widths[::2] + [widths[-1]]
         start = len(s.points)
-        sides = max(3, (14, 8, 5, 3)[level] - order * 3)
-        if level == 0:
-            sides = (22, 11, 6)[order]
-        s.tube(path, widths, sides, bark=True)
-        for i, p in enumerate(s.points[start:]):
-            row, col = divmod(i, sides + 1)
-            u = tau * col / sides
+        if order:
+            sides = max(3, (10, 7, 5, 3)[level] - order * 2)
+            s.tube(path, widths, sides, bark=True)
+            for i in range(len(path)):
+                for col in range(sides + 1):
+                    s.grain[start + i * (sides + 1) + col] = (
+                        col / sides,
+                        -i * 0.18 / steps,
+                    )
+            return
+        # Follow the upper root tangent before bending towards this fan's foot.
+        outward = (path[0] - center(j, CUT + 0.17)) / 0.17
+        for row, p in enumerate(path[1:], 1):
+            drop = CUT - p.z
+            if drop < 0.62:
+                u = drop / 0.62
+                p[:] = (path[0] + outward * drop).lerp(p, u * u * (3 - 2 * u))
+        prev = []
+        dist = 0
+        for row, p in enumerate(path):
+            if row:
+                dist += (p - path[row - 1]).length
             t = row / (len(path) - 1)
-            radial = p - path[row]
-            p += radial * (
-                0.105 * sin(4 * u + 2 * t + j)
-                + 0.056 * cos(7 * u - 4 * t)
-                + 0.038 * sin(11 * u + 7 * t + j)
-            )
-            if order == 0:
-                p += radial * (
-                    0.08 * sin(9 * u + 3 * t + j)
-                    + 0.055 * cos(6 * u - 5 * t + j)
-                    + 0.038 * sin(7 * u + 15 * t)
+            ids = []
+            for col, seat in enumerate(rings[level][j]):
+                a = tau * col / 20
+                radial = seat - path[0]
+                offset = (
+                    radial
+                    * widths[row]
+                    / widths[0]
+                    * (1 + 0.08 * sin(6 * a + 4 * t) * sin(pi * t))
                 )
-            if order == 0 and t < 0.34:
-                p.z += max(0, radial.z) * (0.34 - t) * 2.1
-        if order == 0:
-            for i in (0, 2, 3):
-                s.hulls.append(
-                    (points[i], points[2 if i == 0 else i + 1], radii[i] * 0.85)
-                )
+                v = seat if not row else p + offset
+                idx = s.point(v, 0, col / 20, t)
+                s.grain[idx] = (col / 20 + 0.5, -dist / 2.3)
+                ids.append(idx)
+            if prev:
+                for i in range(20):
+                    s.faces.append((ids[i - 1], ids[i], prev[i], prev[i - 1]))
+            prev = ids
+        s.faces.append(tuple(reversed(prev)))
+        for i in (0, 2, 3):
+            s.hulls.append((points[i], points[2 if i == 0 else i + 1], radii[i] * 0.85))
 
-    for j, (a, length, z, w) in enumerate(families[kind]):
-        sign = 1 if cos(a) > 0 else -1
+    for j, (angle, reach, high, w) in enumerate(SEATS):
+        a, length, _, _ = families[kind][
+            j if kind != 2 or j < 3 else (4, 5, 6, 8)[j - 3]
+        ]
         d = ray(a)
         side = Z.cross(d)
-        top = V((sign * (0.83 + 0.58 * (z - 3.3)), 0.1, z))
-        foot = d * length
-        bow = r(-0.62, 0.62)
+        foot = d * max(length, reach + 0.75)
+        top = center(j, CUT)
+        bend = side * r(-0.34, 0.34)
 
-        def arc(t, h, b):
-            p = top.lerp(foot, t) + side * b
-            p.z = h
+        def arc(t, z):
+            p = top.lerp(foot, t) + bend * sin(t * pi)
+            p.z = z
             return p
 
         path = [
             top,
-            arc(0.23, z * (0.79 + 0.045 * sin(j * 4)), bow * 0.38),
-            arc(
-                (0.68, 0.46, 0.66)[kind] + 0.07 * sin(j * 3.7),
-                z * ((0.51, 0.35, 0.47)[kind] + 0.074 * cos(j * 2.7)),
-                bow,
-            ),
-            arc(0.91, (0.82, 0.33, 0.79)[kind] * (1 + 0.31 * sin(j * 2.3)), bow * 0.52),
+            arc(0.16, 1.63),
+            arc((0.61, 0.39, 0.53)[kind], (1.19, 0.76, 1.12)[kind] + 0.14 * sin(j * 4)),
+            arc(0.87, 0.41),
             foot - Z * 0.24,
             foot + d * 0.28 - Z * 1.07,
         ]
-        limb(path, [w * k for k in (1.48, 1.05, 0.72, 0.48, 0.33, 0.1)], 0)
+        limb(path, [w * k for k in (1, 0.94, 0.79, 0.64, 0.39, 0.15)], 0)
         for k in range((2, 2, 3)[kind]):
             i = 2 if k == 0 else 3
             b = (1 if k % 2 else -1) * r(0.49, 1.54)

@@ -383,6 +383,8 @@ class Shape:
             row.color = c
         for f in m.polygons:
             f.use_smooth = not ("Stein" in name or "Schiefer" in name)
+        if hasattr(self, "grain"):
+            bark_layer(self, m)
         m.materials.append(mat)
         return link(name, m)
 

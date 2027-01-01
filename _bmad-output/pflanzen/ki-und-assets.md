@@ -91,3 +91,7 @@ Codex hat mit Python und Blender 5.3.1 drei eigene Wurzelformen für denselben H
 ### Rinde, Wurzeln und Pilzoberflächen
 
 Codex hat in Blender und Python die Holzform, Wurzeln und Pilzkappen überarbeitet und die Ansatzpunkte geprüft. Die beiden Pilzbilder entstanden mit NumPy und Pillow aus selbst erstellten Mustern. Die drei Rindenbilder sind neue Ableitungen der oben aufgeführten CC0-Weidenrinde von Poly Haven. Keine neuen fremden Modelle oder Bilder. Die Nahaufnahmen stammen aus Blender. Context7 diente zum Nachschlagen der offiziellen Unreal-Dokumentation zur automatischen Platzierung.
+
+### Wuchsrichtung und gemeinsame Wurzelansätze
+
+Codex hat mit Python und Blender 5.3.1 die Wurzelansätze, Aststümpfe, Narbe und die zweite UV-Schicht erstellt. Die Rindenbilder verbinden eigene Muster aus NumPy und Pillow mit der bereits dokumentierten CC0-Weidenrinde. Die Bilder des Florida Museum, des National Park Service und von Wild South Florida dienten nur zum Anschauen. Keine Fotos daraus im Projekt, keine Texturen oder Modelle daraus abgeleitet. Context7 und die Dokumentation von Epic dienten der Einschätzung des Pflanzeneditors.

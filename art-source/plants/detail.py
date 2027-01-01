@@ -291,6 +291,7 @@ for idx, spec in enumerate(
             key = label
         upgraded.append((key, p, r, sc))
     if spec["id"] == "Hohlstamm_1600":
+        exec((src / "collar.py").read_text())
         exec((src / "hollow.py").read_text())
         shapes = hollow_tree(upgraded)
     else:

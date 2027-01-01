@@ -184,14 +184,6 @@ with bpy.data.libraries.load(str(src / "Nahmodelle.blend"), link=False) as (a, b
         "SM_Nah_Baumpilz_LOD0",
     ]
 gold, hollow, stilt, cap = [m.copy() for m in b.meshes]
-if "before" not in sys.argv:
-    temp = place(hollow, (0, 0, 0))
-    bpy.context.view_layer.objects.active = temp
-    reduce = temp.modifiers.new("Branch detail", "DECIMATE")
-    reduce.ratio = 0.4
-    bpy.ops.object.modifier_apply(modifier=reduce.name)
-    hollow = temp.data
-    bpy.data.objects.remove(temp, do_unlink=True)
 for tree, pos, angle, k in [
     (gold, (-245, 153), 2.3, 0.73),
     (hollow, (240, 334), -0.42, 0.62),

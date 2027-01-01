@@ -81,6 +81,9 @@ def check(path, expected):
         if name.startswith("SM_P_Schleier"):
             assert min(rgba[::4]) == 0 and max(rgba[::4]) == 1
         assert child(o, b"LayerElementUV")
+        if name.startswith(("SM_Nah_Hohlstamm_", "SM_Nah_Wurzel_")):
+            uv = [e for e in o.elems if e.id == b"LayerElementUV"]
+            assert len(uv) == 2 and child(uv[1], b"Name").props[0] == b"Grain", name
     assert count == expected["collision"]
     assert expected["bytes"] == path.stat().st_size
     print(path.name, lods, count)
@@ -93,46 +96,44 @@ points = {}
 if "detail" in sys.argv:
     for name, info in json.loads((docs / "nahmodelle.json").read_text()).items():
         check(src.parent / "export/plants/detail" / (name + ".fbx"), info)
-    # Every main root reaches the trunk, even when either mesh is simplified.
-    from mathutils.bvhtree import BVHTree
-
+    # All four levels of all three root sets must fit the same seven sockets.
     bpy.ops.wm.open_mainfile(filepath=str(src / "Nahmodelle.blend"), load_ui=False)
 
-    def surface(mesh):
-        return BVHTree.FromPolygons(
-            [v.co for v in mesh.vertices], [p.vertices[:] for p in mesh.polygons]
-        )
+    def seam(name, level):
+        mesh = bpy.data.objects[f"SM_Nah_{name}_LOD{level}"].data
+        assert mesh.uv_layers[1].name == "Grain"
+        coords = {tuple(v.co) for v in mesh.vertices if abs(v.co.z - 206) < 0.001}
+        uv = mesh.uv_layers["Grain"].data
+        grain = set()
+        for loop in mesh.loops:
+            x, y, z = mesh.vertices[loop.vertex_index].co
+            if (x, y, z) in coords:
+                u, v = uv[loop.index].uv
+                assert abs(v) < 1e-5 and abs(u * 20 - round(u * 20)) < 1e-4
+                # The texture repeats at integer U offsets across the wrapping edge.
+                grain.add(((x, y, z), round(u * 20) % 20))
+        assert len(coords) == 140, (name, level, len(coords))
+        assert len(grain) == len(coords), (name, level, len(grain))
+        edges = {
+            frozenset(tuple(mesh.vertices[i].co) for i in e.vertices)
+            for e in mesh.edges
+            if all(tuple(mesh.vertices[i].co) in coords for i in e.vertices)
+        }
+        assert len(edges) == 140, (name, level, len(edges))
+        assert coords == {
+            p for p in points[f"SM_Nah_{name}_LOD{level}"] if abs(p[2] - 206) < 0.001
+        }
+        return edges, grain
 
+    reference = seam("Hohlstamm_1600", 0)
     for level in range(4):
-
-        def part(name):
-            return bpy.data.objects[f"SM_Nah_{name}_LOD{level}"].data
-
-        trunk = surface(part("Hohlstamm_1600"))
-        for key, count in (("Bogen", 7), ("Flut", 7), ("Geflecht", 9)):
-            roots = part("Wurzel_" + key)
-            hits = {j for _, j in trunk.overlap(surface(roots))}
-            contact = {v for j in hits for v in roots.polygons[j].vertices}
-            links = [set() for _ in roots.vertices]
-            for e in roots.edges:
-                a, b = e.vertices
-                links[a].add(b)
-                links[b].add(a)
-            visited = set()
-            attached = 0
-            for v in roots.vertices:
-                if v.index in visited:
-                    continue
-                group = [v.index]
-                visited.add(v.index)
-                for i in group:
-                    for j in links[i] - visited:
-                        visited.add(j)
-                        group.append(j)
-                if len(group) == (26 * 23, 16 * 9, 6 * 6, 4 * 4)[level]:
-                    assert contact.intersection(group), (key, level)
-                    attached += 1
-            assert attached == count, (key, level, attached)
+        for name in (
+            "Hohlstamm_1600",
+            "Wurzel_Bogen",
+            "Wurzel_Flut",
+            "Wurzel_Geflecht",
+        ):
+            assert seam(name, level) == reference, (name, level)
     print("Detail OK")
     raise SystemExit(0)
 blend = src / "Pflanzen.blend"

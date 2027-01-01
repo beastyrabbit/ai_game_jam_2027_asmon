@@ -114,6 +114,7 @@ def hollow_tree(items):
             ],
             sign,
         )
+    collar(grow)
     m = bpy.data.meshes.new("Heartwood")
     m.from_pydata(verts, [], faces)
     ob = link("Heartwood", m)
@@ -129,7 +130,7 @@ def hollow_tree(items):
     # Only the main limbs reach the shoulder. Keep the existing crown forks.
     canopy = [it for it in items if it[1].z > 12 and it[0] != "Pilz"]
     result = []
-    for level, target in enumerate((42800, 9900, 2350, 670)):
+    for level, target in enumerate((68200, 14800, 3900, 1460)):
         copy = ob
         bpy.context.view_layer.objects.active = copy
         reduce = copy.modifiers.new("Bark detail", "DECIMATE")
@@ -153,6 +154,8 @@ def hollow_tree(items):
             bm, geom=[v for v in bm.verts if v not in keep], context="VERTS"
         )
         assert not any(not e.is_manifold for e in bm.edges)
+        trim(bm, level)
+        shell = bpy.data.meshes.new("Cut")
         bm.to_mesh(shell)
         print("Trunk", level, len(shell.vertices), len(shell.polygons), flush=True)
         bm.free()
@@ -172,6 +175,8 @@ def hollow_tree(items):
                         bark=True,
                     )
         start = len(shape.points)
+        shape.grain = {}
+        shape.patches = {}
         for v in shell.vertices:
             x, y, z = v.co
             grain = V(
@@ -183,8 +188,21 @@ def hollow_tree(items):
                 - 0.032 * max(0, 1 - crack * 6)
                 + 0.016 * noise.noise(grain * 3.5)
             )
+            j = min(
+                range(len(SEATS)), key=lambda i: (center(i, z) - v.co).length_squared
+            )
+            if z >= SEATS[j][2] - 0.15 or (v.co - center(j, z)).length > 1.04:
+                j = -1
+            shape.patches[len(shape.points)] = (
+                j,
+                0 if abs(x) < 0.85 else (1 if x > 0 else -1),
+            )
             shape.point(
-                v.co + v.normal * h * (1, 0.7, 0.25, 0)[level],
+                v.co
+                + v.normal
+                * h
+                * (1, 0.7, 0.25, 0)[level]
+                * min(1, max(0, (z - CUT - 0.17) * 3)),
                 0,
                 (atan2(y, x) + pi) / tau,
                 (z + 0.74) / 16.2,
@@ -192,6 +210,7 @@ def hollow_tree(items):
         shape.faces.extend(tuple(start + i for i in f.vertices) for f in shell.polygons)
         shape.hulls = hulls
         result.append(shape)
+        bpy.data.meshes.remove(shell)
 
     bpy.data.objects.remove(ob, do_unlink=True)
     bpy.data.meshes.remove(m)

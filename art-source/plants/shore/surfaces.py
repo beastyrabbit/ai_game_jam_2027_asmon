@@ -120,31 +120,49 @@ def organic(key, sparse=False):
     if bark:
         normal = relief(tex(name, "disp", tile(26), True), 0.18, normal)
     if sparse:
-        # Furrows run up the bole. Broad channels collect moisture and shade.
-        coord = node("VectorMath", geo.outputs["Position"], (0.049, 0.049, 0.011))
-        coord.operation = "MULTIPLY"
-        grain = node("TexNoise", coord.outputs[0])
-        grain.inputs["Scale"].default_value = 1
-        grain.inputs["Detail"].default_value = 4.5
-        grain.inputs["Distortion"].default_value = 0.31
-        channel = remap(grain.outputs[0], 0.34, 0.59)
-        split = remap(grain.outputs[0], 0.43, 0.485)
-        coarse = tex(name, "disp", uv, True)
-        stain = mul(
-            remap(coarse, 0.19, 0.72, 0.42, 1.42), remap(channel, 0, 1, 0.32, 1.22)
-        )
-        col = mix(stain, tint(col, (0.17, 0.145, 0.12)), tint(col, (1.13, 1.08, 0.97)))
+        grain = node("UVMap")
+        grain.uv_map = "Grain"
+
+        def bark_map(channel, scale=1):
+            filename = "T_Rinde_" + channel + ".png"
+            if filename not in images:
+                os.chdir(src)
+                im = bpy.data.images.load("../export/plants/detail/" + filename)
+                if channel != "Farbe":
+                    im.colorspace_settings.name = "Non-Color"
+                im.pack()
+                im.filepath = "//../../export/plants/detail/" + filename
+                for f in im.packed_files:
+                    f.filepath = im.filepath
+                images[filename] = im
+                os.chdir(cache)
+            coords = node("VectorMath", grain.outputs[0], (scale, scale, scale))
+            coords.operation = "MULTIPLY"
+            image = node("TexImage", coords.outputs[0])
+            image.image = images[filename]
+            return image.outputs[0]
+
+        colour = bark_map("Farbe")
+        detail = node("SeparateColor", bark_map("Relief"))
+        fine = node("SeparateColor", bark_map("Relief", 5))
+        normal = relief(detail.outputs[0], 2.65)
+        normal = relief(fine.outputs[0], 0.23, normal)
+        normal = relief(turbulence(0.86), 0.066, normal)
+        rough = detail.outputs[1]
+        dry = remap(detail.outputs[0], 0.24, 0.68)
         col = mix(
-            remap(turbulence(52), 0.28, 0.73),
-            tint(col, (0.59, 0.48, 0.41)),
-            tint(col, (1.48, 1.55, 1.52)),
+            dry, tint(colour, (0.3, 0.24, 0.21)), tint(colour, (1.08, 1.05, 1.04))
         )
-        normal = relief(plus(mul(split, 0.4), channel), 2.15, normal)
-        normal = relief(tex(name, "disp", tile(43), True), 0.44, normal)
-        rough = remap(
-            plus(mul(channel, 0.53), mul(rough, 0.47)), 0.25, 0.95, 0.91, 0.54
+        col = mix(
+            remap(turbulence(47), 0.3, 0.72),
+            tint(col, (0.49, 0.42, 0.36)),
+            tint(col, (1.14, 1.28, 1.37)),
         )
-        setin(bs, "Specular IOR Level", 0.27)
+        fleck = mul(
+            remap(turbulence(17), 0.53, 0.73), remap(turbulence(2.4), 0.6, 0.68)
+        )
+        col = mix(mul(0.57, fleck), col, (0.32, 0.34, 0.23, 1))
+        setin(bs, "Specular IOR Level", 0.24)
     if leaf:
         age = turbulence(85)
         if key == "pad":
@@ -191,7 +209,18 @@ def organic(key, sparse=False):
             )
             green = mul(green, remap(z, 3, 14))
             if sparse:
-                green = mul(green, mul(0.55, remap(z, 340, 65)))
+                west = remap(
+                    node("SeparateXYZ", geo.outputs["Normal"]).outputs[0], 0.1, -0.82
+                )
+                patch = remap(plus(spots, mul(turbulence(7), 0.38)), 0.64, 0.86)
+                green = mul(
+                    remap(z, 550, 80), op("MAXIMUM", mul(0.58, green), mul(west, patch))
+                )
+                wet = op(
+                    "MAXIMUM",
+                    wet,
+                    mul(0.74, remap(plus(z, mul(spots, 36)), 36, 117, 1, 0)),
+                )
             moss = tile(73)
             col = mix(
                 green, col, tint(tex("moss", "diff", moss, True), (0.48, 0.62, 0.48))

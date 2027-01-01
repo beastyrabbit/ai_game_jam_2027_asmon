@@ -2,7 +2,7 @@ import bpy
 from pathlib import Path
 
 src = Path(bpy.data.filepath)
-assert src.stat().st_size <= 40000000
+assert src.stat().st_size <= 80000000
 assert not bpy.data.libraries
 sc = bpy.context.scene
 pics = [im for im in bpy.data.images if im.type == "IMAGE"]
@@ -39,13 +39,25 @@ def geometry(ob):
 tree = next(o for o in objects if o.name.startswith("SM_Nah_Hohlstamm"))
 wood = geometry(tree)
 for ob in objects:
-    if ob.name.startswith(("SM_Nah_Baumpilz", "SM_Nah_Wurzel")):
+    if ob.name.startswith("SM_Nah_Baumpilz"):
         print(ob.name, len(wood.overlap(geometry(ob))))
         assert ob.parent == tree and wood.overlap(geometry(ob))
 
 # Check the primary roots even where the bank continues beyond the study border.
 exec(Path(__file__).with_name("terrain.py").read_text())
 root = next(o for o in objects if o.name.startswith("SM_Nah_Wurzel"))
+
+
+def edge_points(o):
+    return {
+        tuple(o.matrix_world @ v.co)
+        for v in o.data.vertices
+        if abs(v.co.z - 206) < 0.001
+    }
+
+
+assert root.parent == tree
+assert len(edge_points(root)) == 140 and edge_points(tree) == edge_points(root)
 import bmesh
 
 bm = bmesh.new()
@@ -63,11 +75,11 @@ for v in bm.verts:
             if other not in seen:
                 seen.add(other)
                 group.append(other)
-    if len(group) == 26 * 23:
+    if any(abs(v.co.z - 206) < 0.001 for v in group):
         tip = min((root.matrix_world @ x.co for x in group), key=lambda p: p.z)
         embedded.append(ground(tip.x, tip.y) - tip.z)
 bm.free()
-assert len(embedded) == (9 if "Geflecht" in root.name else 7)
+assert len(embedded) == 7
 assert min(embedded) > 0, embedded
 print("Primary roots in soil", len(embedded), min(embedded))
 

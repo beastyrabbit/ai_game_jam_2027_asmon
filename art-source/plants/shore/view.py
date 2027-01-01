@@ -45,6 +45,28 @@ if "macro" in sys.argv:
     sc.render.resolution_x, sc.render.resolution_y = (
         (760, 530) if "draft" in sys.argv else (1200, 840)
     )
+if "distances" in sys.argv:
+    sc.view_layers[0].update()
+    for x in (-1000, 0, 1000):
+        for y in (-1000, -2000):
+            place(floor, (x, y, 0))
+            place(water, (x, y, 0))
+    target = trunk.matrix_world @ V((0, 0, 753))
+    camera("Fern", target + V((0, -2000, 0)), target, 46)
+    for name, height, distance, lens in [
+        ("Mittel", 336, 300, 29),
+        ("Nah", 430, 50, 40),
+    ]:
+        hit = wood_faces.ray_cast(
+            V((145 if height > 400 else 30, -640, height)), V((0, 1, 0))
+        )[0]
+        assert hit is not None
+        target = trunk.matrix_world @ hit
+        camera(name, target + V((0, -distance, 0)), target, lens)
+    views = ("Fern", "Mittel", "Nah")
+    sc.render.resolution_x, sc.render.resolution_y = (
+        (630, 510) if "draft" in sys.argv else (1100, 890)
+    )
 for view in views:
     if "only" in sys.argv and view not in sys.argv:
         continue
