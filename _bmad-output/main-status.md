@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 17:42 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 17:52 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -55,7 +55,7 @@ Stand 2027-01-01 17:42 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Concept Art: Figuren und Gegner | `concept-art-figuren/` | Trupp, Läufer und Waffen von sechs klugen Völkern vorläufig bestätigt. Beim User: Wiederbelebungsstab statt Seilwinde für den Hirten. Danach Brutmutter und Tender Ovid |
 | Concept Art: Titel und Logo | `concept-art-titel/` | **Vorläufig fertig**, vom User bestätigt. Titelbild `relikt-dch.webp`, Schriftzug `titel-marken.png`, Spielsymbol `zeichen-11.png`, Abzeichen `clemency-4.webp`. Reinzeichnung nach den 3D-Modellen |
 | Wissen zu Bild- und Videogeneratoren | nur lokal | **Fertig**, Leitfaden an Concept Art gegeben |
-| 3D-Pflanzen | `pflanzen/` auf Branch `jam/pflanzen` | Dunkle Baumschicht und gedämpfte Farben, 38 Formen, Commit 5eee28e. Liegt beim User. Jetzt übrige Arten des Artenblatts |
+| 3D-Pflanzen | `pflanzen/` auf Branch `jam/pflanzen` | Alle 25 Arten gebaut, 38 Formen, Commit 8f360c2. Aussehen liegt beim User. Jetzt Schwebewesen, toter Baum als Wahrzeichen, mehr Wuchsformen |
 | Technik und Engine | `technik/` auf Branch `jam/technik` | **Der Schießraum ist spielbar und liegt beim User**, Commit a66c8cd. Gemeinsame Reihenfolge aller Aufträge in `technik/auftraege.md`, Commit 1585faf. Vereinzelte Ruckler noch offen |
 | 3D-Modelle | `modelle/` auf Branch `jam/modelle` | Zehn Waffenentwürfe liegen beim User, Commit d1380c6, Galerie `modelle/waffen.html`. Neu dabei als Vorschlag: Polaritätsgewehr und Flammenwerfer. Drei bewegliche Käfer fertig. Jetzt Grundkörper mit wechselbarer Rüstung |
 | 3D-Welt | `welt-modelle/` auf Branch `jam/welt` | Rohbau des Kerns, Innenhof in drei Zuständen, Cult-Teile, Nest und Bulldozer, Commit e5fc4ca. Jetzt fertiger Hof dichter und vielfältiger, Ruine mit neuen Pflanzen |
@@ -82,7 +82,7 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | U6 und U7: Wald mit PCG, Wind, Durchlaufen, Schwebewesen | graue Räume laufen, Pflanzen in Endqualität, Vorgaben in `concept-art-welt/3d/arten/bewegung.md` | wartet auf den Bau-PC |
 | U5, U8 bis U11: Käferfüße, Licht, Ton, Masse, Editorhilfe | siehe `technik/unreal-funktionen.md` | danach |
 | 3D: Bulldozer und Baumsturz | keine Bildvorlage nötig | beide gebaut, die Szene entsteht in Unreal mit den Aufträgen zur lebendigen Welt |
-| 3D: Pflanzenbaukasten | Schirmbaum und Segelstaude gefallen dem User | **läuft**. Wie viele Arten in den Platz passen, wird gemessen |
+| 3D: Pflanzenbaukasten | alle 25 Arten gebaut | **läuft**: auf rund 80 Baumformen und 60 kleinere erweitern. Roh 19,6 MB, notfalls fallen 8,1 MB doppelte Fertigmodelle weg |
 | Aufträge 1, 2, 3, 5, 6a: Packen, graue Räume, Laufwege, Lasttest, Importtest | Engine gebaut, Bau-PC frei | Erster Lauf von 1, 2 und 3 auf dem Bau-PC. Gebaut wird nicht, während der User spielt oder streamt |
 | Pflanzen in Unreal vergleichen: fertiges Modell gegen Bausteinliste | Auftrag 6a, Testpaket auf `jam/pflanzen`, Commit aba64b1 | wartet auf den Bau-PC |
 | Schießraum spielen | Unreal ist gebaut | **wartet auf den User** |
