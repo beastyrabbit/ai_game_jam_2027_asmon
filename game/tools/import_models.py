@@ -1470,6 +1470,7 @@ def ue_build_combined_plant_species(
                 errors.append(f"Species {species_name}: StaticMeshActor fuer {part_mesh_name} konnte nicht erstellt werden")
                 continue
             comp = actor.static_mesh_component
+            comp.set_mobility(unreal.ComponentMobility.MOVABLE)
             comp.set_static_mesh(part_mesh)
             actor.set_actor_scale3d(sc)
             spawned.append(actor)
@@ -1477,12 +1478,17 @@ def ue_build_combined_plant_species(
         if not spawned:
             return False, 0, errors or [f"Species {species_name}: keine Bausteine gespawnt"]
 
+        # UE 5.9 MergeStaticMeshActors prepends "SM_" to the asset name of base_package_name.
+        # Strip a leading "SM_" so the created asset lands directly at obj_path (/.../SM_<Name>).
+        merge_leaf = species_name[3:] if species_name.startswith("SM_") else species_name
+        merge_base_pkg = f"{dest_species_path}/{merge_leaf}"
+
         merge_opts = unreal.MergeStaticMeshActorsOptions()
         merge_opts.set_editor_property("destroy_source_actors", False)
-        merge_opts.set_editor_property("spawn_merged_actor", False)
-        merge_opts.set_editor_property("base_package_name", obj_path)
+        merge_opts.set_editor_property("spawn_merged_actor", True)
+        merge_opts.set_editor_property("base_package_name", merge_base_pkg)
         settings = merge_opts.get_editor_property("mesh_merging_settings")
-        settings.set_editor_property("lod_selection_type", unreal.MeshLODSelectionType.ALL_LO_DS)
+        settings.set_editor_property("lod_selection_type", unreal.MeshLODSelectionType.ALL_LODS)
         settings.set_editor_property("merge_physics_data", True)
         settings.set_editor_property("merge_materials", False)
         settings.set_editor_property("bake_vertex_data_to_mesh", True)
@@ -1493,16 +1499,23 @@ def ue_build_combined_plant_species(
         if unreal.EditorAssetLibrary.does_asset_exist(obj_path):
             unreal.EditorAssetLibrary.delete_asset(obj_path)
 
-        ok, _merged_actor = sm_subsys.merge_static_mesh_actors(spawned, merge_opts)
-        if not ok:
+        # In UE 5.9 Python, MergeStaticMeshActors returns Optional[StaticMeshActor].
+        # Using spawn_merged_actor=True returns the actor holding the newly created in-memory StaticMesh directly.
+        merged_actor = sm_subsys.merge_static_mesh_actors(spawned, merge_opts)
+        merged_mesh = merged_actor.static_mesh_component.static_mesh if merged_actor is not None else None
+        if merged_actor is not None:
+            actor_subsys.destroy_actor(merged_actor)
+        if merged_mesh is None:
+            merged_mesh = unreal.EditorAssetLibrary.load_asset(obj_path)
+        if merged_mesh is None:
             return False, 0, [f"Species {species_name}: MergeStaticMeshActors fehlgeschlagen"]
+        actual_pkg = merged_mesh.get_outer().get_name()
+        if actual_pkg != obj_path:
+            unreal.EditorAssetLibrary.rename_asset(actual_pkg, obj_path)
+            merged_mesh = unreal.EditorAssetLibrary.load_asset(obj_path)
     finally:
         if spawned:
             actor_subsys.destroy_actors(spawned)
-
-    merged_mesh = unreal.EditorAssetLibrary.load_asset(obj_path)
-    if merged_mesh is None:
-        return False, 0, [f"Species {species_name}: kombiniertes StaticMesh nach Merge nicht ladbar"]
 
     # Attach scaled far mesh (SM_F_*, normalized to 100 cm) as LOD3 so near & far never overlap.
     far_name = str(spec.get("far", ""))
@@ -1518,12 +1531,13 @@ def ue_build_combined_plant_species(
                     unreal.StaticMeshActor, unreal.Vector(0.0, 0.0, 0.0), unreal.Rotator(0.0, 0.0, 0.0), True
                 )
                 if far_actor is not None:
+                    far_actor.static_mesh_component.set_mobility(unreal.ComponentMobility.MOVABLE)
                     far_actor.static_mesh_component.set_static_mesh(far_mesh)
                     far_actor.set_actor_scale3d(unreal.Vector(far_scale, far_scale, far_scale))
                     far_actors.append(far_actor)
                     far_opts = unreal.MergeStaticMeshActorsOptions()
                     far_opts.set_editor_property("destroy_source_actors", False)
-                    far_opts.set_editor_property("spawn_merged_actor", False)
+                    far_opts.set_editor_property("spawn_merged_actor", True)
                     far_opts.set_editor_property("base_package_name", tmp_far_path)
                     fsettings = far_opts.get_editor_property("mesh_merging_settings")
                     fsettings.set_editor_property("lod_selection_type", unreal.MeshLODSelectionType.SPECIFIC_LOD)
@@ -1536,12 +1550,15 @@ def ue_build_combined_plant_species(
                     far_opts.set_editor_property("mesh_merging_settings", fsettings)
                     if unreal.EditorAssetLibrary.does_asset_exist(tmp_far_path):
                         unreal.EditorAssetLibrary.delete_asset(tmp_far_path)
-                    fok, _ = sm_subsys.merge_static_mesh_actors(far_actors, far_opts)
-                    if fok:
+                    merged_far_actor = sm_subsys.merge_static_mesh_actors(far_actors, far_opts)
+                    scaled_far = merged_far_actor.static_mesh_component.static_mesh if merged_far_actor is not None else None
+                    if merged_far_actor is not None:
+                        actor_subsys.destroy_actor(merged_far_actor)
+                    if scaled_far is None:
                         scaled_far = unreal.EditorAssetLibrary.load_asset(tmp_far_path)
-                        if scaled_far is not None:
-                            target_lod_idx = int(sm_subsys.get_lod_count(merged_mesh))
-                            sm_subsys.set_lod_from_static_mesh(merged_mesh, target_lod_idx, scaled_far, 0, True)
+                    if scaled_far is not None:
+                        target_lod_idx = int(sm_subsys.get_lod_count(merged_mesh))
+                        sm_subsys.set_lod_from_static_mesh(merged_mesh, target_lod_idx, scaled_far, 0, True)
             finally:
                 if far_actors:
                     actor_subsys.destroy_actors(far_actors)
