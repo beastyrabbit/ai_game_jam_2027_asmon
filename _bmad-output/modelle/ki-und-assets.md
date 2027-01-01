@@ -17,3 +17,9 @@
 
 - **KI:** OpenAI Codex (gpt-6.3-astra) in T3 Code entwickelt die zweite Form, Oberflächen, Bewegungen und Exporte per Blender-Python und prüft die Ergebnisse.
 - **Grundlage:** die eigenen ersten Waffenmodelle sowie die Projektbilder `trupp-06.png` und `relikt.webp`. Keine weiteren Bildanfragen für Waffen und keine fremden Assets.
+
+## Spare · 1. Januar 2027
+
+- **KI:** OpenAI Codex (gpt-6.3-astra) für Modellierung, Skelett, Oberflächen, Prüfbewegung und Export über Blender-Python.
+- **Ansichten:** eine Bildanfrage über CLIProxyAPI mit `gpt-image-2.6-sunburst`, ein Bild. Eigener Ausschnitt aus `trupp-06.png` in `3d/spare/vorlage.webp`, Eingabe in `spare-prompt.txt`, Ergebnis in `bilder/spare-vorlage.webp`. Als Zeichenvorlage verwendet.
+- **Weitere Grundlagen:** eigener Waffenbildersatz und die eigenen Interface-Entwürfe. Keine fremden Assets oder Animationen. Die Knochenbezeichnungen orientieren sich an Unreal.

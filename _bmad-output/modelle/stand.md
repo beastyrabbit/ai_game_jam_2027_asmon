@@ -55,12 +55,35 @@ Gemeinsamer Bildersatz `art-source/export/field` mit 1.024 × 1.024 Pixeln, 5.21
 
 Beide Blender-Dateien und alle zwölf FBX wurden zurückgelesen. Geprüft sind die eingebetteten Bilder, Skelett, Skalierung, Bewegungen und Füllrichtung in jeder Detailstufe. Der Unreal-Test steht aus.
 
+## Spare
+
+`art-source/soldiers/spare.blend`, Export in `art-source/export/spare`. Die Figur ist mit Helm 192 cm hoch, schaut nach +X und steht am Ursprung. Vier Detailstufen mit 26.774 / 14.726 / 6.966 / 3.177 Dreiecken. 4.912.270 Byte inklusive Prüfbewegung und JSON. Der Bildersatz ist derselbe wie bei den Waffen.
+
+- Die sieben Teile unter `modules/` sind eine alternative Importmöglichkeit für austauschbare Ausrüstung. Zusammen 1.919.630 Byte mit Größenliste. Nur die benötigten Varianten ins Spiel nehmen.
+- 64 Knochen, A-Pose, Wurzel `root`, `pelvis`, fünf Rücken- und zwei Halsknochen, Finger und Drehknochen. Eigene Proportionen. Zum Übertragen von Bewegungen in Unreal die Ketten für Rumpf, Kopf, Arme, Beine und Finger zuordnen und die Grundpose abgleichen. Der Aufbau folgt den Namen der Unreal-Mannequins. Er hat keine zusätzlichen IK- oder Korrekturknochen. Die Drehknochen sind für die Zuordnung vorhanden, die Panzerteile bewegen sich starr mit ihrem jeweiligen Gelenk.
+- Die Lebensanzeige `M_Health` ist am Rucksack befestigt und separat austauschbar. UV0.U steigt von unten nach oben von 0 bis 1. Der gleiche Füllvergleich wie bei der Waffe funktioniert. Die Vorschau ist türkis, der ausgeschaltete Einsatz bleibt dunkel. Die endgültige Farbe und die Zeichen aus dem Interface legt das Spiel fest.
+- Alle zwölf FBX wurden zurückgelesen. `AS_Spare_Fit` ist eine Prüfbewegung für die Gelenke. Übertragung fremder Bewegungen, Waffengriff und Lebenswerte im Spiel sind in Unreal 5.9 noch zu testen. Im Vergleich zur Vorlage sind die Finger schmaler und der Hüftbereich kantiger.
+
+Neu bauen
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 nice -n 15 blender -b --factory-startup --python-exit-code 1 -P art-source/soldiers/build_spare.py -- /tmp/dch2/export /tmp/dch2/src /tmp/dch2
+```
+
+```sh
+nice -n 15 blender -b --factory-startup --python-exit-code 1 -P art-source/lib/check_field.py -- /tmp/dch2/export/spare /tmp/dch2/src/spare.blend
+```
+
+```sh
+nice -n 15 blender -b --factory-startup --python-exit-code 1 -P art-source/lib/check_fbx.py -- /tmp/dch2/export/spare/modules
+```
+
 ## Als Nächstes
 
 1. Rückmeldung des Users zum Läufer einarbeiten.
 2. Läufer in Unreal 5.9 importieren lassen und Fehler hier beheben.
 3. Waffen und Anzeigen in Unreal 5.9 testen.
-4. Spare, Spucker A4, The Porter aus A3, danach Hirte und Schütze. Für Spare, A4 und The Porter ist je **eine** Bildanfrage freigegeben, keine davon ist verbraucht. Für die Waffen sind keine weiteren Anfragen erlaubt.
+4. Spucker A4, The Porter aus A3, danach Hirte und Schütze. Die Bildanfrage für Spare ist verbraucht. Für A4 und The Porter ist je eine freigegeben. Für die Waffen sind keine weiteren Anfragen erlaubt.
 
 ## Neu bauen
 
