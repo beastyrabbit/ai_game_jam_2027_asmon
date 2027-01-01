@@ -18,6 +18,12 @@
   2. Zeilen 1553 & 1566 übergaben falsche explizite Tag-Namen (`h1_rifle_rack` / `h7_patience_shrine`) statt `NAME_None` (wie beim echten E-Druck, passend zu `Interact.H1.RifleRack` / `Interact.H7.Patience`), wodurch `NotifyPlayerInteract` ablehnte.
 - **Umsetzung:** Schleife im Test auf `700` erhöht (füllt die Tasche wirklich bis `600`), echte E-Interaktion (`NAME_None`) mit sauberer Charakter-Position verwendet und `ForcePlaceOverflowInBag` + `VerifyNoOverlaps` in `OutpostInventory.cpp` gehärtet, sodass Überlauf-Gegenstände auch bei `>= MaxRows` gültig und überlappungsfrei bleiben.
 
+### Punkt 3: `ReviewRegressions 926/932`, `QuestbookAndTracking 1138`, `Dialog.RulesAndSubtitles 253`, `Npc.CourtyardStates 219`
+- **`ReviewRegressions` (926, 932) — echter Codefehler:** `ResumeWave` brach ab, wenn `bWaitingForResume == false` (z. B. Abschluss von `h7_take_patience` vor Ende von Stufe 0/1). Behoben: `ResumeWave` schaltet einmal je Versuch vor, sobald `bWaitingForResume` gilt **oder** `StageIndex < NextStageIndex` ist; bei Wiederholung nach Patience (`ShouldSkipWavePause`) startet `TickWave` immer am Kontrollpunkt Stufe 2.
+- **`QuestbookAndTracking` (1138) — echter Codefehler:** `StartQuestForPlayer`/`EvaluateAutoStartQuests` trugen beim Laden automatisch `h2b_outpost_repairs` in `TrackedEntryIds` ein, ohne es bei `Track:Saved` wieder zu leeren. Behoben: `Progress.TrackedEntryIds.Reset()` bei `bSawTrackSavedFlag`.
+- **`Dialog.RulesAndSubtitles` (253) — echter Codefehler:** `ApplyReplicatedDialog` verwarf Aufrufe auf `GetNetMode() != NM_Client`. Behoben: durch saubere Duplikatprüfung (`ActiveSubtitle.IsActive() && LineId && Serial`) ersetzt.
+- **`Npc.CourtyardStatesAndAntiSteal` (219) — veraltetes Test-Tag:** Der Test setzte noch `TEXT("runner")` statt `TEXT("Enemy.H2.LowerLevel")` (seit Gegenprüfung 1 Fund 8 auf H2-Tag umgestellt). `AOutpostEnemy::ApplyNpcHit` selbst arbeitete bereits korrekt; Test-Tags auf `TEXT("Enemy.H2.LowerLevel")` aktualisiert.
+
 ## 11. Dritte Gegenprüfung (`8d7fb00`) — 4 Punkte vor Spiel-Bot-Abschluss
 
 **Status:** Geschrieben, nicht kompiliert (kein Zugriff auf den Bau-PC).

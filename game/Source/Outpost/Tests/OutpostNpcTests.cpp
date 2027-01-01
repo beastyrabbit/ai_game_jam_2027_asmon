@@ -197,7 +197,7 @@ bool FOutpostNpcWorldStateAndAntiStealTest::RunTest(const FString& Parameters)
 		if (TestNotNull(TEXT("Spawned enemy for NPC-only kill test"), SoloNpcVictim))
 		{
 			SoloNpcVictim->Activate(0, FVector(0.f, 4000.f, 100.f));
-			SoloNpcVictim->SetQuestEnemyTag(TEXT("runner"));
+			SoloNpcVictim->SetQuestEnemyTag(TEXT("Enemy.H2.LowerLevel"));
 			SoloNpcVictim->ApplyNpcHit(500.f, FVector::ForwardVector, 50.f);
 		}
 		FOutpostReplicatedQuestSummary AfterNpcOnly;
@@ -208,7 +208,7 @@ bool FOutpostNpcWorldStateAndAntiStealTest::RunTest(const FString& Parameters)
 		if (TestNotNull(TEXT("Spawned enemy for shared player+NPC kill test"), SharedVictim))
 		{
 			SharedVictim->Activate(0, FVector(0.f, 4000.f, 100.f));
-			SharedVictim->SetQuestEnemyTag(TEXT("runner"));
+			SharedVictim->SetQuestEnemyTag(TEXT("Enemy.H2.LowerLevel"));
 			SharedVictim->RecordDamageContributor(Player);
 			SharedVictim->ApplyNpcHit(500.f, FVector::ForwardVector, 50.f);
 		}

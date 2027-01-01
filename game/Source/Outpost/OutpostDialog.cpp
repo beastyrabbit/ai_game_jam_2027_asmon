@@ -800,8 +800,8 @@ void UOutpostDialogSubsystem::ApplyReplicatedDialog(
 		EffectiveDuration = FMath::Min(EffectiveDuration, Remaining);
 	}
 
-	// Server already started this line locally; clients play optional audio and show the replicated subtitle.
-	if (GetWorld() && GetWorld()->GetNetMode() != NM_Client)
+	// Deduplicate if the server already started this exact line locally; otherwise show for clients and late-joiner tests.
+	if (ActiveSubtitle.IsActive() && ActiveSubtitle.LineId == LineId && ActiveSubtitle.Serial == Serial)
 	{
 		return;
 	}

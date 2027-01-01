@@ -2821,6 +2821,10 @@ bool UOutpostQuestSubsystem::LoadPlayerProgressFromSaveSubsystem(const FString& 
 	{
 		Progress.PlaytimeSeconds = static_cast<float>(FMath::Max(0, *SavedPlaytime));
 	}
+	if (bSawTrackSavedFlag)
+	{
+		Progress.TrackedEntryIds.Reset();
+	}
 	SavedTracked.Sort([](const TPair<int32, FName>& A, const TPair<int32, FName>& B) { return A.Key < B.Key; });
 	for (const TPair<int32, FName>& Pair : SavedTracked)
 	{
@@ -4425,8 +4429,12 @@ void UOutpostQuestSubsystem::ResumeWave(FName WaveId, int32 NextStageIndex)
 		StartWave(WaveId, NextStageIndex);
 		return;
 	}
-	// Finding 3: resume_wave triggers once per waiting wave attempt (never consumed globally for later players).
-	if (!ActiveWave.bWaitingForResume || ActiveWave.bResumedInAttempt)
+	// Finding 3: resume_wave triggers once per waiting wave attempt (or advances an earlier stage when Patience is handed over).
+	if (ActiveWave.bResumedInAttempt)
+	{
+		return;
+	}
+	if (!ActiveWave.bWaitingForResume && ActiveWave.StageIndex >= NextStageIndex)
 	{
 		return;
 	}
@@ -4575,8 +4583,9 @@ void UOutpostQuestSubsystem::TickWave(float DeltaSeconds)
 		bStateDirty = true;
 		if (ActiveWave.RetryTimer <= 0.f)
 		{
-			// Retry cleanly: if players already passed the Patience checkpoint (stage 2+), restart at stage 2 without re-waiting on Patience.
-			const int32 RestartStage = (ActiveWave.StageIndex >= 2 && ShouldSkipWavePause(*Config)) ? 2 : 0;
+			// Retry cleanly: if players already passed the Patience checkpoint, restart at Stage 2 without re-waiting on Patience.
+			const int32 Stage2Idx = FMath::Min(2, Config->Stages.Num() - 1);
+			const int32 RestartStage = ((ActiveWave.StageIndex >= 2) || ShouldSkipWavePause(*Config)) ? Stage2Idx : 0;
 			ActiveWave.BreachCount = 0;
 			ActiveWave.bResumedInAttempt = false;
 			ActiveWave.AttemptNumber++;
