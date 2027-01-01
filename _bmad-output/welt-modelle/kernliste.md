@@ -2,6 +2,8 @@
 
 ## Nachtrag zum Bestand
 
+- [Fahrzeug mit getrennten Rädern](kern-einbau.md) ersetzt die starren Trucks aus outlook und props. Welt gesamt 132.733.691 Bytes vor dem Packen.
+
 - [Werkstatt, Sanität, Schalen und Ferne](kern-einbau.md) ergänzen den Hof und das Nest. Die unbegehbare Kulisse reicht bis zur gebrochenen Brücke. 1.457.797 Bytes in props, Welt gesamt 133.148.816 Bytes vor dem Packen. Rauch und Bewegung der Lichtspuren bleiben beim Spiel.
 
 - [Ringbruch bei H8](kern-einbau.md) ergänzt das Nest um vier ablösbare Bögen mit zwölf Fallbahnen, Wandresten und Trümmern. Mit der Brutmutter aus d4efeef1 geprüft. 401.497 Bytes in ringfall, Welt gesamt 131.691.019 Bytes vor dem Packen.

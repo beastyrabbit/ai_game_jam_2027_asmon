@@ -52,5 +52,15 @@
   ],
   "metalFactor": 0,
   "roughnessOffset": 0
+ },
+ "Ref_Tail": {
+  "colorLinear": [
+   1,
+   0.018,
+   0.005
+  ],
+  "roughness": 0.37,
+  "metallic": 0,
+  "emission": 4
  }
 }

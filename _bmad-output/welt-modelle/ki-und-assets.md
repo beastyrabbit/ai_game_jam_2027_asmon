@@ -184,3 +184,7 @@ OpenAI Codex (GPT-6.3 Astra), Blender 5.3.1, Python, NumPy, Pillow und FFmpeg f�
 ### Ausstattung und Ferne
 
 OpenAI Codex (GPT-6.3 Astra), Blender 5.3.1, Python und Pillow für die letzten Modelle im Kern, Lichtquellen, Aufstellung, Prüfungen und Bilder. Wiederverwendet sind die eigenen Feldlampen, Sichtschutzstoffe, Bodenleuchten, Lastwagen und Materialkarten sowie die bereits aufgeführten CC0-Karten der Höhle. Keine neuen fremden Daten. 18 FBX mit 1.393.352 Bytes, 27.888 / 13.666 / 5.004 Dreiecke pro Satz. 278 Platzierungen und 26 Lichter einschließlich schaltbarer Teile. Importprobe ohne Unreal.
+
+### Rumpf und Räder
+
+OpenAI Codex (GPT-6.3 Astra), Blender 5.3.1, Python, NumPy und Pillow für die Trennung des eigenen outlook-Trucks, Lenkausschnitt, Sitzplätze, Rücklichter, Aufstellungen und Freigängigkeitsprüfung. Dieselben Karten aus service. Keine neuen fremden Daten. Rumpf und gemeinsames Rad zusammen 1.284.120 Bytes. Komplett montiert 51.176 / 23.760 / 4.288 Dreiecke pro Truck. Importprobe ohne Unreal.

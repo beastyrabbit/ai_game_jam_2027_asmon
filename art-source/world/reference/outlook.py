@@ -13,15 +13,83 @@ NAME = "outlook"
 MILL = True
 
 
-def wheel(p, x, y, s):
+AXLES = (-3.09, -1.34, 2.88)
+SIDES = (1, -1)
+TRUCK = "SM_Outlook_Lastwagen"
+RIM = "SM_Outlook_Rad"
+HEAD = [((4.469, s * 0.971, 1.56), 465, 1250, 29) for s in SIDES]
+TAIL = [((-4.552, s * 0.974, 1.974), 24, 360, 16) for s in SIDES]
+
+
+def vehicle():
+    return {
+        "body": TRUCK,
+        "wheel": RIM,
+        "forward": "+X",
+        "axle": "Y",
+        "wheels": [
+            {
+                "cm": cm((x, s * 1.177, 0.743)),
+                "radiusCm": 74.3,
+                "yaw": 180 if s > 0 else 0,
+                "spinSign": -s,
+                "steerable": x == AXLES[-1],
+            }
+            for x in AXLES
+            for s in SIDES
+        ],
+        "maxSteerDeg": 35,
+        "seats": {
+            label: {"cm": cm((2.02, s * 0.641, 2.025)), "yaw": 0}
+            for label, s in zip(("driver", "passenger"), SIDES, strict=True)
+        },
+        "lights": [
+            {
+                "cm": cm(pos),
+                "kind": "point",
+                "role": role,
+                "colorLinear": color,
+                "intensityCd": cd,
+                "diameterCm": dia,
+                "rangeCm": reach,
+                "maxDrawCm": reach * 6,
+            }
+            for role, sockets, color in [
+                ("head", HEAD, [1, 0.45, 0.12]),
+                ("tail", TAIL, [1, 0.018, 0.005]),
+            ]
+            for pos, cd, reach, dia in sockets
+        ],
+    }
+
+
+def park(w, pos, yaw, **kw):
+    w.sockets[TRUCK.removeprefix(w.prefix)] = HEAD + TAIL
+    body = w.put(TRUCK, pos, yaw, useUCX=w.zone != "ferne", **kw)
+    for axle in vehicle()["wheels"]:
+        x, y, z = axle["cm"]
+        w.child(body, RIM, (x / 100, -y / 100, z / 100), -axle["yaw"], **kw)
+
+
+def tune(data):
+    sockets = vehicle()["lights"]
+    for i, row in enumerate(data["instances"]):
+        if row["mesh"] != TRUCK:
+            continue
+        fixed = [l for l in data["lights"] if l["ownerIndex"] == i]
+        for lamp, local in zip(fixed, sockets, strict=True):
+            lamp.update(colorLinear=local["colorLinear"], role=local["role"])
+
+
+def wheel(p):
     # Axle Y. Tyre pattern, rim, recessed ventilated drum and locking nuts.
     n = 4 * p.N
 
     def axle(m, a, b, r):
-        pipe(p, m, [(x, y + s * a, 0.743), (x, y + s * b, 0.743)], r, n)
+        pipe(p, m, [(0, -a, 0), (0, -b, 0)], r, n)
 
     axle(U, -0.23, 0.23, 0.704)
-    axle("Boot", -0.194, 0.194, 0.748)
+    axle("Boot", -0.194, 0.194, 0.743 if p.lod == 2 else 0.726)
     axle(A, 0.212, 0.244, 0.49)
     axle("Burnt", 0.239, 0.249, 0.398)
     axle("Locker", 0.243, 0.269, 0.339)
@@ -31,32 +99,57 @@ def wheel(p, x, y, s):
         for i in range(24 >> p.lod):
             a = tau * i / (24 >> p.lod)
             for k in (-1, 1):
-                p.box(
+                p.solid(
+                    [
+                        [
+                            (
+                                r * cos(a + t + 0.07 * k * v),
+                                v,
+                                r * sin(a + t + 0.07 * k * v),
+                            )
+                            for t, v in [
+                                (-0.078, k * 0.121 - 0.104),
+                                (0.078, k * 0.121 - 0.104),
+                                (0.078, k * 0.121 + 0.104),
+                                (-0.078, k * 0.121 + 0.104),
+                            ]
+                        ]
+                        for r in (0.69, 0.743)
+                    ],
                     U,
-                    (x + 0.726 * cos(a), y + k * 0.121, 0.743 + 0.726 * sin(a)),
-                    (0.062, 0.211, 0.119),
-                    yaw=6 * k,
-                    pitch=a * 360 / tau,
                 )
         for i in range(8):
             a = i * tau / 8
             for m, r, b, diam in [(Z, 0.221, 0.29, 0.034), (U, 0.303, 0.276, 0.029)]:
-                u, v = x + r * cos(a), 0.743 + r * sin(a)
-                rod(p, m, (u, y + s * 0.26, v), (u, y + s * b, v), diam, 6)
+                u, v = r * cos(a), r * sin(a)
+                rod(p, m, (u, -0.26, v), (u, -b, v), diam, 6)
 
 
 def truck(p):
-    block(p, A, (-0.03, 0, 0.957), (8.64, 1.77, 0.42), radius=0.092, collision=True)
-    for x in (-3.09, -1.34, 2.88):
-        rod(p, D, (x, -1.26, 0.743), (x, 1.26, 0.743), 0.156)
-        for s in (-1, 1):
-            wheel(p, x, 1.177 * s, s)
-            if p.lod < 2:
+    from build_graybox import FACES, corners
+
+    # Retain all four parking hulls. Moving wheels are cosmetic children.
+    for center, size in [
+        ((-0.03, 0, 0.957), (8.64, 1.77, 0.42)),
+        ((2.43, 0, 1.675), (2.724, 2.671, 0.934)),
+        ((2.217, 0, 2.683), (2.193, 2.657, 1.405)),
+        ((-1.715, 0, 1.616), (5.536, 2.884, 0.147)),
+    ]:
+        p.hulls.append(
+            (corners({"center": center, "size": size, "yaw": 0, "pitch": 0}), FACES)
+        )
+    # The front of the chassis narrows between the steering knuckles.
+    block(p, A, (-1.215, 0, 0.957), (6.27, 1.77, 0.42), radius=0.092)
+    block(p, A, (3.105, 0, 0.957), (2.37, 1.02, 0.42), radius=0.082)
+    for x in AXLES:
+        rod(p, D, (x, -1.177, 0.743), (x, 1.177, 0.743), 0.156)
+        if p.lod < 2:
+            for s in SIDES:
                 for i in range(4):
                     block(
                         p,
                         A,
-                        (x, s * 0.851, 0.547 - 0.037 * i),
+                        (x, s * (0.43 if x > 0 else 0.851), 0.547 - 0.037 * i),
                         (1.58 - 0.18 * i, 0.121, 0.043),
                     )
     # Underfloor tank and step.
@@ -68,23 +161,34 @@ def truck(p):
         block(p, "Plate", (1.503, s * 1.161, 1.037), (0.915, 0.493, 0.076))
         block(p, "Locker", (-2.187, s * 1.186, 1.561), (3.594, 0.568, 0.091))
         block(p, A, (-3.937, s * 1.226, 1.009), (0.094, 0.512, 1.115))
-    # Cab, slanted glazing with divided windscreen, bumper and headlamp housings.
+    # Seats and footwell inside a hollow cab, separate from the simple collision.
     block(
         p,
         "Locker",
-        (2.43, 0, 1.675),
-        (2.724, 2.671, 0.934),
-        radius=0.089,
-        collision=True,
+        (2.43, 0, 1.586),
+        (2.724, 2.671, 0.125),
+        radius=0.04,
     )
     block(
         p,
         "Locker",
-        (2.217, 0, 2.683),
-        (2.193, 2.657, 1.405),
-        radius=0.151,
-        collision=True,
+        (1.184, 0, 2.444),
+        (0.135, 2.657, 1.797),
+        radius=0.044,
     )
+    block(p, "Locker", (3.577, 0, 1.865), (0.43, 2.671, 0.548))
+    block(p, D, (3.193, 0, 2.176), (0.443, 2.61, 0.269))
+    for s in SIDES:
+        block(p, A, (2.021, 0.641 * s, 1.806), (0.576, 0.611, 0.35))
+        block(p, U, (2.021, 0.641 * s, 1.959), (0.664, 0.697, 0.132), radius=0.05)
+        block(
+            p,
+            U,
+            (1.681, 0.641 * s, 2.336),
+            (0.135, 0.697, 0.873),
+            pitch=7,
+            radius=0.056,
+        )
     block(p, D, (2.177, 0, 3.349), (2.366, 2.811, 0.146), radius=0.069)
     block(p, R, (3.753, 0, 1.952), (1.046, 2.493, 0.531), radius=0.096)
     block(p, A, (4.1, 0, 1.417), (0.349, 2.531, 0.812))
@@ -157,8 +261,8 @@ def truck(p):
         block(
             p, "SmokeGlass", (3.384, s * 0.653, 2.783), (0.051, 1.131, 0.806), pitch=-9
         )
-        block(p, "Bone", (2.214, s * 1.335, 2.2), (1.938, 0.039, 1.978))
-        block(p, "Locker", (2.214, s * 1.36, 2.2), (1.878, 0.038, 1.904))
+        block(p, "Bone", (2.214, s * 1.335, 2.36), (1.938, 0.039, 1.658))
+        block(p, "Locker", (2.214, s * 1.36, 2.36), (1.878, 0.038, 1.584))
         block(p, A, (2.214, s * 1.384, 2.786), (1.728, 0.047, 0.813))
         block(p, "SmokeGlass", (2.208, s * 1.409, 2.786), (1.594, 0.026, 0.713))
         block(p, R, (2.217, s * 1.394, 2.192), (1.882, 0.051, 0.172))
@@ -199,7 +303,7 @@ def truck(p):
                     pitch=-15,
                 )
         block(p, "Locker", (3.07, s * 1.21, 1.609), (2.198, 0.534, 0.134))
-    block(p, D, (-1.715, 0, 1.616), (5.536, 2.884, 0.147), collision=True)
+    block(p, D, (-1.715, 0, 1.616), (5.536, 2.884, 0.147))
     for i in range(13):
         p.box("Burnt", (-1.716, 0.214 * (i - 6), 1.703), (5.502, 0.209, 0.041))
     for s in (-1, 1):
@@ -221,6 +325,7 @@ def truck(p):
     for j in range(3):
         block(p, "Locker", (-4.406, 0, 1.818 + j * 0.247), (0.131, 2.773, 0.231))
     for s in (-1, 1):
+        block(p, "Tail", (-4.499, s * 0.974, 1.974), (0.035, 0.289, 0.191))
         block(p, Y, (-4.47, s * 0.974, 1.974), (0.041, 0.35, 0.286))
         block(p, A, (-4.451, s * 0.728, 1.688), (0.086, 0.313, 0.392))
     # Open rear, real ribs and cloth thickness. Slack varies from bay to bay.
@@ -408,6 +513,7 @@ def project(key, mesh):
 
 KIT = {
     "Lastwagen": truck,
+    "Rad": wheel,
     "Halter": rack,
     "Ausgabe": mess,
     "Gesuch": papers,
@@ -418,14 +524,12 @@ KIT = {
 
 def layout():
     w = Layout(NAME)
-    w.sockets = {
-        "Lastwagen": [((4.469, s * 0.971, 1.56), 465, 1250, 29) for s in (-1, 1)]
-    }
+    w.data["vehicle"] = vehicle()
     w.sockets["Halter"] = [((0.137, 0, 1.503), 91, 304, 29)]
     w.sockets["Ausgabe"] = [((0, 0, 1.765), 145, 386, 47)]
     placed = {"state": "convoy", "visible": False}
     for pos, a in [((35, 56, 0), -31), ((47, 67, 0), -54)]:
-        w.put("Lastwagen", pos, a, useUCX=True, **placed)
+        park(w, pos, a, **placed)
     w.zone = "raum4_innenhof"
     arms = []
     for angle in [20, 25, 30]:
@@ -495,6 +599,13 @@ views = {
 def materials(bank, specs, root):
     import common
 
+    bank["Tail"] = common.material("Ref_Tail", (1, 0.018, 0.005), 0.37, 0, 4)
+    specs["Ref_Tail"] = {
+        "colorLinear": [1, 0.018, 0.005],
+        "roughness": 0.37,
+        "metallic": 0,
+        "emission": 4,
+    }
     bank["SmokeGlass"] = common.material(
         "Ref_SmokeGlass", (0.028, 0.057, 0.063), 0.29, 0.21
     )

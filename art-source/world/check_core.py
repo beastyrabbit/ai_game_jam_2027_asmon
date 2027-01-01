@@ -1,5 +1,6 @@
 """Replay visible quest changes against a staged copy and check the exported sockets."""
 
+import math
 import sys
 import tempfile
 from itertools import pairwise, permutations
@@ -222,17 +223,44 @@ def check(kits):
             )
             assert len([r for r in rows if r["mesh"] == "SM_Outlook_Sperre"]) == 3
             lights = [l for l in d["lights"] if l.get("switch") == "convoy"]
-            assert len(lights) == 9 and all(l["intensityCd"] > 0 for l in lights)
+            assert len(lights) == 13 and all(l["intensityCd"] > 0 for l in lights)
             trucks = [
                 i
                 for i, r in enumerate(rows)
                 if r["mesh"] == "SM_Outlook_Lastwagen" and r.get("switch") == "convoy"
             ]
             assert len(trucks) == 2
-            for i in trucks:
-                assert {tuple(l["cm"]) for l in lights if l["ownerIndex"] == i} == {
-                    tuple(world_cm(rows[i], (4.469, s * 0.971, 1.56))) for s in (-1, 1)
-                }
+            rig = court["vehicle"]
+            assert rig["body"] == "SM_Outlook_Lastwagen"
+            assert len(rig["wheels"]) == 6 and len(rig["lights"]) == 4
+            assert set(rig["seats"]) == {"driver", "passenger"}
+            assert (
+                rig["seats"]["driver"]["cm"][1] < 0 < rig["seats"]["passenger"]["cm"][1]
+            )
+            assert len({tuple(w["cm"]) for w in rig["wheels"]}) == 6
+            assert sum(w["steerable"] for w in rig["wheels"]) == 2
+
+            def mounted(body, local):
+                x, y, z = local["cm"]
+                return world_cm(body, (x / 100, -y / 100, z / 100))
+
+            for i, body in enumerate(rows):
+                if body["mesh"] != rig["body"]:
+                    continue
+                children = [r for r in rows if r.get("parentIndex") == i]
+                for child, w in zip(children, rig["wheels"], strict=True):
+                    assert child["mesh"] == rig["wheel"] and not child.get("useUCX")
+                    assert math.dist(child["cm"], mounted(body, w)) < 0.01
+                    assert child["yaw"] == body["yaw"] + w["yaw"]
+                    assert child.get("switch") == body.get("switch")
+                    assert child.get("minLOD") == body.get("minLOD")
+                    assert w["steerable"] == (w["cm"][0] > 0)
+                    assert w["spinSign"] * w["cm"][1] > 0
+                    assert w["radiusCm"] == w["cm"][2]
+                mounted_lights = [l for l in d["lights"] if l.get("ownerIndex") == i]
+                for lamp, socket in zip(mounted_lights, rig["lights"], strict=True):
+                    assert lamp["cm"] == mounted(body, socket)
+                    assert all(lamp[k] == v for k, v in socket.items() if k != "cm")
             globe = court["approach"]
             assert not any(r["mesh"] == globe["mesh"] for r in rows)
             assert (
@@ -390,7 +418,7 @@ def check(kits):
             ]
             assert len(remote) == 2
             owners = Counter(l["ownerIndex"] for l in d["lights"] if "ownerIndex" in l)
-            assert all(rows[i]["minLOD"] == 2 and owners[i] == 2 for i in remote)
+            assert all(rows[i]["minLOD"] == 2 and owners[i] == 4 for i in remote)
             for i, r in enumerate(rows):
                 if r.get("switch") in {"stores", "a2_gear", "streaks"}:
                     assert owners[i] == int(

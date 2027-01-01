@@ -3997,6 +3997,91 @@
    "yaw": -90,
    "pitch": 0,
    "roll": 0,
+   "useUCX": false,
+   "minLOD": 2
+  },
+  {
+   "mesh": "SM_Outlook_Rad",
+   "cm": [
+    -32517.697,
+    -64790.997,
+    2674.3
+   ],
+   "zone": "ferne",
+   "yaw": 90,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 273,
+   "minLOD": 2
+  },
+  {
+   "mesh": "SM_Outlook_Rad",
+   "cm": [
+    -32282.3,
+    -64790.997,
+    2674.3
+   ],
+   "zone": "ferne",
+   "yaw": -90,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 273,
+   "minLOD": 2
+  },
+  {
+   "mesh": "SM_Outlook_Rad",
+   "cm": [
+    -32517.697,
+    -64965.997,
+    2674.3
+   ],
+   "zone": "ferne",
+   "yaw": 90,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 273,
+   "minLOD": 2
+  },
+  {
+   "mesh": "SM_Outlook_Rad",
+   "cm": [
+    -32282.3,
+    -64965.997,
+    2674.3
+   ],
+   "zone": "ferne",
+   "yaw": -90,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 273,
+   "minLOD": 2
+  },
+  {
+   "mesh": "SM_Outlook_Rad",
+   "cm": [
+    -32517.697,
+    -65388.0,
+    2674.3
+   ],
+   "zone": "ferne",
+   "yaw": 90,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 273,
+   "minLOD": 2
+  },
+  {
+   "mesh": "SM_Outlook_Rad",
+   "cm": [
+    -32282.3,
+    -65388.0,
+    2674.3
+   ],
+   "zone": "ferne",
+   "yaw": -90,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 273,
    "minLOD": 2
   },
   {
@@ -4024,6 +4109,91 @@
    "yaw": -90,
    "pitch": 0,
    "roll": 0,
+   "useUCX": false,
+   "minLOD": 2
+  },
+  {
+   "mesh": "SM_Outlook_Rad",
+   "cm": [
+    -31717.697,
+    -65390.997,
+    2674.3
+   ],
+   "zone": "ferne",
+   "yaw": 90,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 281,
+   "minLOD": 2
+  },
+  {
+   "mesh": "SM_Outlook_Rad",
+   "cm": [
+    -31482.3,
+    -65390.997,
+    2674.3
+   ],
+   "zone": "ferne",
+   "yaw": -90,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 281,
+   "minLOD": 2
+  },
+  {
+   "mesh": "SM_Outlook_Rad",
+   "cm": [
+    -31717.697,
+    -65565.997,
+    2674.3
+   ],
+   "zone": "ferne",
+   "yaw": 90,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 281,
+   "minLOD": 2
+  },
+  {
+   "mesh": "SM_Outlook_Rad",
+   "cm": [
+    -31482.3,
+    -65565.997,
+    2674.3
+   ],
+   "zone": "ferne",
+   "yaw": -90,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 281,
+   "minLOD": 2
+  },
+  {
+   "mesh": "SM_Outlook_Rad",
+   "cm": [
+    -31717.697,
+    -65988.0,
+    2674.3
+   ],
+   "zone": "ferne",
+   "yaw": 90,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 281,
+   "minLOD": 2
+  },
+  {
+   "mesh": "SM_Outlook_Rad",
+   "cm": [
+    -31482.3,
+    -65988.0,
+    2674.3
+   ],
+   "zone": "ferne",
+   "yaw": -90,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 281,
    "minLOD": 2
   },
   {
@@ -4477,25 +4647,6 @@
   {
    "ownerIndex": 273,
    "cm": [
-    -32302.9,
-    -65546.9,
-    2756.0
-   ],
-   "source": "SM_Outlook_Lastwagen",
-   "kind": "point",
-   "colorLinear": [
-    1,
-    0.45,
-    0.12
-   ],
-   "intensityCd": 465,
-   "diameterCm": 29,
-   "rangeCm": 1250,
-   "maxDrawCm": 7500
-  },
-  {
-   "ownerIndex": 273,
-   "cm": [
     -32497.1,
     -65546.9,
     2756.0
@@ -4510,10 +4661,71 @@
    "intensityCd": 465,
    "diameterCm": 29,
    "rangeCm": 1250,
-   "maxDrawCm": 7500
+   "maxDrawCm": 7500,
+   "role": "head"
   },
   {
-   "ownerIndex": 274,
+   "ownerIndex": 273,
+   "cm": [
+    -32302.9,
+    -65546.9,
+    2756.0
+   ],
+   "source": "SM_Outlook_Lastwagen",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.45,
+    0.12
+   ],
+   "intensityCd": 465,
+   "diameterCm": 29,
+   "rangeCm": 1250,
+   "maxDrawCm": 7500,
+   "role": "head"
+  },
+  {
+   "ownerIndex": 273,
+   "cm": [
+    -32497.4,
+    -64644.8,
+    2797.4
+   ],
+   "source": "SM_Outlook_Lastwagen",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.018,
+    0.005
+   ],
+   "intensityCd": 24,
+   "diameterCm": 16,
+   "rangeCm": 360,
+   "maxDrawCm": 2160,
+   "role": "tail"
+  },
+  {
+   "ownerIndex": 273,
+   "cm": [
+    -32302.6,
+    -64644.8,
+    2797.4
+   ],
+   "source": "SM_Outlook_Lastwagen",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.018,
+    0.005
+   ],
+   "intensityCd": 24,
+   "diameterCm": 16,
+   "rangeCm": 360,
+   "maxDrawCm": 2160,
+   "role": "tail"
+  },
+  {
+   "ownerIndex": 280,
    "cm": [
     -6396.588,
     -34391.962,
@@ -4534,26 +4746,7 @@
    "switch": "streaks"
   },
   {
-   "ownerIndex": 275,
-   "cm": [
-    -31502.9,
-    -66146.9,
-    2756.0
-   ],
-   "source": "SM_Outlook_Lastwagen",
-   "kind": "point",
-   "colorLinear": [
-    1,
-    0.45,
-    0.12
-   ],
-   "intensityCd": 465,
-   "diameterCm": 29,
-   "rangeCm": 1250,
-   "maxDrawCm": 7500
-  },
-  {
-   "ownerIndex": 275,
+   "ownerIndex": 281,
    "cm": [
     -31697.1,
     -66146.9,
@@ -4569,10 +4762,71 @@
    "intensityCd": 465,
    "diameterCm": 29,
    "rangeCm": 1250,
-   "maxDrawCm": 7500
+   "maxDrawCm": 7500,
+   "role": "head"
   },
   {
-   "ownerIndex": 276,
+   "ownerIndex": 281,
+   "cm": [
+    -31502.9,
+    -66146.9,
+    2756.0
+   ],
+   "source": "SM_Outlook_Lastwagen",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.45,
+    0.12
+   ],
+   "intensityCd": 465,
+   "diameterCm": 29,
+   "rangeCm": 1250,
+   "maxDrawCm": 7500,
+   "role": "head"
+  },
+  {
+   "ownerIndex": 281,
+   "cm": [
+    -31697.4,
+    -65244.8,
+    2797.4
+   ],
+   "source": "SM_Outlook_Lastwagen",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.018,
+    0.005
+   ],
+   "intensityCd": 24,
+   "diameterCm": 16,
+   "rangeCm": 360,
+   "maxDrawCm": 2160,
+   "role": "tail"
+  },
+  {
+   "ownerIndex": 281,
+   "cm": [
+    -31502.6,
+    -65244.8,
+    2797.4
+   ],
+   "source": "SM_Outlook_Lastwagen",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.018,
+    0.005
+   ],
+   "intensityCd": 24,
+   "diameterCm": 16,
+   "rangeCm": 360,
+   "maxDrawCm": 2160,
+   "role": "tail"
+  },
+  {
+   "ownerIndex": 288,
    "cm": [
     5303.412,
     -34391.962,

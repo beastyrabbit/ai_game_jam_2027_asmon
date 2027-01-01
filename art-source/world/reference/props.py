@@ -4,6 +4,7 @@ import random
 from math import cos, pi, sin, tau
 
 import common
+import outlook
 from corekit import Layout, meters, read
 from forms import polar, rect, steps
 from mathutils import Vector
@@ -478,9 +479,6 @@ def layout():
             )
             w.put(key, p, rng.randrange(360))
     w.zone = "ferne"
-    w.sockets["SM_Outlook_Lastwagen"] = [
-        ((4.469, s * 0.971, 1.56), 465, 1250, 29) for s in (-1, 1)
-    ]
     w.put("Rand", (-350, 646, 8), 0, (1.12, 2.4, 1))
     w.put("Pfeiler", (-320, 670, 26))
     w.put("Abriss", (-320, 641, 26))
@@ -506,7 +504,7 @@ def layout():
             x, y, a = 415 - 59 * (j - 24), -606 + 18 * sin(j * 0.53), 90
         w.put("Fluss", (x, y, -22), a, (1, 1.1, 1))
     for j in range(2):
-        w.put("SM_Outlook_Lastwagen", (-324 + j * 8, 651 + j * 6, 26), 90, minLOD=2)
+        outlook.park(w, (-324 + j * 8, 651 + j * 6, 26), 90, minLOD=2)
         w.put(
             "Spur",
             (-64 + j * 117, 344, 135 + j * 36),
@@ -562,17 +560,22 @@ views = {
 }
 
 
+tune = outlook.tune
+
+
 def preview_objects(bank, site, layout):
     import field_stock
-    import outlook
     from corekit import root
     from forms import Part
 
     outlook.materials(bank, {}, root)
-    p = Part(2)
-    field_stock.capture(p)
-    outlook.truck(p)
-    o = p.object("Far", bank)
-    field_stock.project(p, o.data)
-    o.hide_render = True
-    return {"SM_Outlook_Lastwagen": o}
+    objects = {}
+    for key, fn in [(outlook.TRUCK, outlook.truck), (outlook.RIM, outlook.wheel)]:
+        p = Part(2)
+        field_stock.capture(p)
+        fn(p)
+        o = p.object(key, bank)
+        field_stock.project(p, o.data)
+        o.hide_render = True
+        objects[key] = o
+    return objects

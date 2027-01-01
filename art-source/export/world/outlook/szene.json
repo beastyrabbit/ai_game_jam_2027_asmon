@@ -16,6 +16,96 @@
    "hidden": true
   },
   {
+   "mesh": "SM_Outlook_Rad",
+   "cm": [
+    3295.755,
+    -5860.035,
+    74.3
+   ],
+   "zone": "aussen_hof",
+   "yaw": 211,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 0,
+   "switch": "convoy",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Outlook_Rad",
+   "cm": [
+    3174.515,
+    -5658.258,
+    74.3
+   ],
+   "zone": "aussen_hof",
+   "yaw": 31,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 0,
+   "switch": "convoy",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Outlook_Rad",
+   "cm": [
+    3445.76,
+    -5769.904,
+    74.3
+   ],
+   "zone": "aussen_hof",
+   "yaw": 211,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 0,
+   "switch": "convoy",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Outlook_Rad",
+   "cm": [
+    3324.52,
+    -5568.127,
+    74.3
+   ],
+   "zone": "aussen_hof",
+   "yaw": 31,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 0,
+   "switch": "convoy",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Outlook_Rad",
+   "cm": [
+    3807.484,
+    -5552.558,
+    74.3
+   ],
+   "zone": "aussen_hof",
+   "yaw": 211,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 0,
+   "switch": "convoy",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Outlook_Rad",
+   "cm": [
+    3686.244,
+    -5350.78,
+    74.3
+   ],
+   "zone": "aussen_hof",
+   "yaw": 31,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 0,
+   "switch": "convoy",
+   "hidden": true
+  },
+  {
    "mesh": "SM_Outlook_Lastwagen",
    "cm": [
     4700,
@@ -27,6 +117,96 @@
    "pitch": 0,
    "roll": 0,
    "useUCX": true,
+   "switch": "convoy",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Outlook_Rad",
+   "cm": [
+    4613.596,
+    -7019.169,
+    74.3
+   ],
+   "zone": "aussen_hof",
+   "yaw": 234,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 7,
+   "switch": "convoy",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Outlook_Rad",
+   "cm": [
+    4423.153,
+    -6880.804,
+    74.3
+   ],
+   "zone": "aussen_hof",
+   "yaw": 54,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 7,
+   "switch": "convoy",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Outlook_Rad",
+   "cm": [
+    4716.458,
+    -6877.591,
+    74.3
+   ],
+   "zone": "aussen_hof",
+   "yaw": 234,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 7,
+   "switch": "convoy",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Outlook_Rad",
+   "cm": [
+    4526.015,
+    -6739.226,
+    74.3
+   ],
+   "zone": "aussen_hof",
+   "yaw": 54,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 7,
+   "switch": "convoy",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Outlook_Rad",
+   "cm": [
+    4964.503,
+    -6536.185,
+    74.3
+   ],
+   "zone": "aussen_hof",
+   "yaw": 234,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 7,
+   "switch": "convoy",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Outlook_Rad",
+   "cm": [
+    4774.061,
+    -6397.821,
+    74.3
+   ],
+   "zone": "aussen_hof",
+   "yaw": 54,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 7,
    "switch": "convoy",
    "hidden": true
   },
@@ -56,7 +236,7 @@
    "yaw": -200,
    "pitch": 0,
    "roll": 0,
-   "parentIndex": 2,
+   "parentIndex": 14,
    "switch": "convoy",
    "hidden": true
   },
@@ -71,7 +251,7 @@
    "yaw": -200,
    "pitch": 0,
    "roll": 0,
-   "parentIndex": 2,
+   "parentIndex": 14,
    "switch": "convoy",
    "hidden": true
   },
@@ -86,7 +266,7 @@
    "yaw": -200,
    "pitch": 0,
    "roll": 0,
-   "parentIndex": 2,
+   "parentIndex": 14,
    "switch": "convoy",
    "hidden": true
   },
@@ -116,7 +296,7 @@
    "yaw": -205,
    "pitch": 0,
    "roll": 0,
-   "parentIndex": 6,
+   "parentIndex": 18,
    "switch": "convoy",
    "hidden": true
   },
@@ -131,7 +311,7 @@
    "yaw": -205,
    "pitch": 0,
    "roll": 0,
-   "parentIndex": 6,
+   "parentIndex": 18,
    "switch": "convoy",
    "hidden": true
   },
@@ -146,7 +326,7 @@
    "yaw": -205,
    "pitch": 0,
    "roll": 0,
-   "parentIndex": 6,
+   "parentIndex": 18,
    "switch": "convoy",
    "hidden": true
   },
@@ -176,7 +356,7 @@
    "yaw": -210,
    "pitch": 0,
    "roll": 0,
-   "parentIndex": 10,
+   "parentIndex": 22,
    "switch": "convoy",
    "hidden": true
   },
@@ -191,7 +371,7 @@
    "yaw": -210,
    "pitch": 0,
    "roll": 0,
-   "parentIndex": 10,
+   "parentIndex": 22,
    "switch": "convoy",
    "hidden": true
   },
@@ -206,7 +386,7 @@
    "yaw": -210,
    "pitch": 0,
    "roll": 0,
-   "parentIndex": 10,
+   "parentIndex": 22,
    "switch": "convoy",
    "hidden": true
   },
@@ -302,27 +482,6 @@
   {
    "ownerIndex": 0,
    "cm": [
-    3833.058,
-    -5286.599,
-    156.0
-   ],
-   "source": "SM_Outlook_Lastwagen",
-   "kind": "point",
-   "colorLinear": [
-    1,
-    0.45,
-    0.12
-   ],
-   "intensityCd": 465,
-   "diameterCm": 29,
-   "rangeCm": 1250,
-   "maxDrawCm": 7500,
-   "hidden": true,
-   "switch": "convoy"
-  },
-  {
-   "ownerIndex": 0,
-   "cm": [
     3933.078,
     -5453.06,
     156.0
@@ -339,13 +498,14 @@
    "rangeCm": 1250,
    "maxDrawCm": 7500,
    "hidden": true,
-   "switch": "convoy"
+   "switch": "convoy",
+   "role": "head"
   },
   {
-   "ownerIndex": 1,
+   "ownerIndex": 0,
    "cm": [
-    4884.126,
-    -6281.376,
+    3833.058,
+    -5286.599,
     156.0
    ],
    "source": "SM_Outlook_Lastwagen",
@@ -360,10 +520,55 @@
    "rangeCm": 1250,
    "maxDrawCm": 7500,
    "hidden": true,
-   "switch": "convoy"
+   "switch": "convoy",
+   "role": "head"
   },
   {
-   "ownerIndex": 1,
+   "ownerIndex": 0,
+   "cm": [
+    3159.982,
+    -5917.933,
+    197.4
+   ],
+   "source": "SM_Outlook_Lastwagen",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.018,
+    0.005
+   ],
+   "intensityCd": 24,
+   "diameterCm": 16,
+   "rangeCm": 360,
+   "maxDrawCm": 2160,
+   "hidden": true,
+   "switch": "convoy",
+   "role": "tail"
+  },
+  {
+   "ownerIndex": 0,
+   "cm": [
+    3059.653,
+    -5750.957,
+    197.4
+   ],
+   "source": "SM_Outlook_Lastwagen",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.018,
+    0.005
+   ],
+   "intensityCd": 24,
+   "diameterCm": 16,
+   "rangeCm": 360,
+   "maxDrawCm": 2160,
+   "hidden": true,
+   "switch": "convoy",
+   "role": "tail"
+  },
+  {
+   "ownerIndex": 7,
    "cm": [
     5041.237,
     -6395.524,
@@ -381,10 +586,77 @@
    "rangeCm": 1250,
    "maxDrawCm": 7500,
    "hidden": true,
-   "switch": "convoy"
+   "switch": "convoy",
+   "role": "head"
   },
   {
-   "ownerIndex": 2,
+   "ownerIndex": 7,
+   "cm": [
+    4884.126,
+    -6281.376,
+    156.0
+   ],
+   "source": "SM_Outlook_Lastwagen",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.45,
+    0.12
+   ],
+   "intensityCd": 465,
+   "diameterCm": 29,
+   "rangeCm": 1250,
+   "maxDrawCm": 7500,
+   "hidden": true,
+   "switch": "convoy",
+   "role": "head"
+  },
+  {
+   "ownerIndex": 7,
+   "cm": [
+    4511.238,
+    -7125.515,
+    197.4
+   ],
+   "source": "SM_Outlook_Lastwagen",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.018,
+    0.005
+   ],
+   "intensityCd": 24,
+   "diameterCm": 16,
+   "rangeCm": 360,
+   "maxDrawCm": 2160,
+   "hidden": true,
+   "switch": "convoy",
+   "role": "tail"
+  },
+  {
+   "ownerIndex": 7,
+   "cm": [
+    4353.642,
+    -7011.014,
+    197.4
+   ],
+   "source": "SM_Outlook_Lastwagen",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.018,
+    0.005
+   ],
+   "intensityCd": 24,
+   "diameterCm": 16,
+   "rangeCm": 360,
+   "maxDrawCm": 2160,
+   "hidden": true,
+   "switch": "convoy",
+   "role": "tail"
+  },
+  {
+   "ownerIndex": 14,
    "cm": [
     1840.2,
     -669.778,
@@ -405,7 +677,7 @@
    "switch": "convoy"
   },
   {
-   "ownerIndex": 6,
+   "ownerIndex": 18,
    "cm": [
     1774.823,
     -827.613,
@@ -426,7 +698,7 @@
    "switch": "convoy"
   },
   {
-   "ownerIndex": 10,
+   "ownerIndex": 22,
    "cm": [
     1695.937,
     -979.15,
@@ -447,7 +719,7 @@
    "switch": "convoy"
   },
   {
-   "ownerIndex": 15,
+   "ownerIndex": 27,
    "cm": [
     -1125.0,
     -1037.6,
@@ -468,7 +740,7 @@
    "switch": "convoy"
   },
   {
-   "ownerIndex": 16,
+   "ownerIndex": 28,
    "cm": [
     -857.0,
     -476.0,
@@ -580,6 +852,173 @@
   800,
   2400
  ],
+ "vehicle": {
+  "body": "SM_Outlook_Lastwagen",
+  "wheel": "SM_Outlook_Rad",
+  "forward": "+X",
+  "axle": "Y",
+  "wheels": [
+   {
+    "cm": [
+     -309.0,
+     -117.7,
+     74.3
+    ],
+    "radiusCm": 74.3,
+    "yaw": 180,
+    "spinSign": -1,
+    "steerable": false
+   },
+   {
+    "cm": [
+     -309.0,
+     117.7,
+     74.3
+    ],
+    "radiusCm": 74.3,
+    "yaw": 0,
+    "spinSign": 1,
+    "steerable": false
+   },
+   {
+    "cm": [
+     -134.0,
+     -117.7,
+     74.3
+    ],
+    "radiusCm": 74.3,
+    "yaw": 180,
+    "spinSign": -1,
+    "steerable": false
+   },
+   {
+    "cm": [
+     -134.0,
+     117.7,
+     74.3
+    ],
+    "radiusCm": 74.3,
+    "yaw": 0,
+    "spinSign": 1,
+    "steerable": false
+   },
+   {
+    "cm": [
+     288.0,
+     -117.7,
+     74.3
+    ],
+    "radiusCm": 74.3,
+    "yaw": 180,
+    "spinSign": -1,
+    "steerable": true
+   },
+   {
+    "cm": [
+     288.0,
+     117.7,
+     74.3
+    ],
+    "radiusCm": 74.3,
+    "yaw": 0,
+    "spinSign": 1,
+    "steerable": true
+   }
+  ],
+  "maxSteerDeg": 35,
+  "seats": {
+   "driver": {
+    "cm": [
+     202.0,
+     -64.1,
+     202.5
+    ],
+    "yaw": 0
+   },
+   "passenger": {
+    "cm": [
+     202.0,
+     64.1,
+     202.5
+    ],
+    "yaw": 0
+   }
+  },
+  "lights": [
+   {
+    "cm": [
+     446.9,
+     -97.1,
+     156.0
+    ],
+    "kind": "point",
+    "role": "head",
+    "colorLinear": [
+     1,
+     0.45,
+     0.12
+    ],
+    "intensityCd": 465,
+    "diameterCm": 29,
+    "rangeCm": 1250,
+    "maxDrawCm": 7500
+   },
+   {
+    "cm": [
+     446.9,
+     97.1,
+     156.0
+    ],
+    "kind": "point",
+    "role": "head",
+    "colorLinear": [
+     1,
+     0.45,
+     0.12
+    ],
+    "intensityCd": 465,
+    "diameterCm": 29,
+    "rangeCm": 1250,
+    "maxDrawCm": 7500
+   },
+   {
+    "cm": [
+     -455.2,
+     -97.4,
+     197.4
+    ],
+    "kind": "point",
+    "role": "tail",
+    "colorLinear": [
+     1,
+     0.018,
+     0.005
+    ],
+    "intensityCd": 24,
+    "diameterCm": 16,
+    "rangeCm": 360,
+    "maxDrawCm": 2160
+   },
+   {
+    "cm": [
+     -455.2,
+     97.4,
+     197.4
+    ],
+    "kind": "point",
+    "role": "tail",
+    "colorLinear": [
+     1,
+     0.018,
+     0.005
+    ],
+    "intensityCd": 24,
+    "diameterCm": 16,
+    "rangeCm": 360,
+    "maxDrawCm": 2160
+   }
+  ]
+ },
  "approach": {
   "mesh": "SM_Outlook_Planet",
   "radiusCm": 100,
