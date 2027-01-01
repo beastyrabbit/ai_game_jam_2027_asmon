@@ -31,6 +31,13 @@ def skins(w):
             continue
         if zone == ROOF and kind == "rail" and d.x == 12:
             continue
+        # The corridor collision floor overlaps the pocket slabs by a metre.
+        # Trim the visible slab only, leaving the collision uninterrupted.
+        if zone == TUNNEL and kind == "floor" and d.x == 3:
+            c = c.copy()
+            d = d.copy()
+            c.y += 0.5 if c.y > 38 else -0.5
+            d.y -= 1
         w.zone = zone
         m = Matrix.Rotation(radians(a), 3, "Z") @ Matrix.Rotation(-radians(t), 3, "Y")
 
@@ -39,6 +46,34 @@ def skins(w):
 
         if kind in ("floor", "ceiling", "ramp") or (zone == LIFT and d.z < 1):
             nx, ny = ceil(d.x / 4), ceil(d.y / 4)
+            exposed = zone == ROOF and kind == "ramp" and d.x > 25
+            if exposed:
+                for i in range(3):
+                    w.put(
+                        "Leitung",
+                        pos((i - 1) * d.x / 3, -2.16, d.z / 2),
+                        a,
+                        (d.x / 33, 1, 1),
+                        pitch=t,
+                    )
+                for i in (0, 3, 7):
+                    w.put(
+                        "Flicken",
+                        pos(
+                            (i + 0.6) * d.x / nx - d.x / 2,
+                            0.83 if i != 3 else -0.97,
+                            d.z / 2,
+                        ),
+                        a,
+                        pitch=t,
+                    )
+                for i in (1, 5, 8):
+                    w.put(
+                        "SM_Landing_Bodenlicht",
+                        pos((i + 0.2) * d.x / nx - d.x / 2, 2.14, d.z / 2),
+                        a,
+                        pitch=t,
+                    )
             for i in range(nx):
                 for j in range(ny):
                     p = pos(
@@ -47,7 +82,10 @@ def skins(w):
                         d.z * 0.5,
                     )
                     w.put(
-                        "Feld" if zone in (ART, LIFT) else "SM_Hoch_Boden",
+                        "Riss"
+                        if exposed
+                        and (i, j) in {(0, 1), (2, 0), (3, 0), (6, 1), (7, 1)}
+                        else "Feld",
                         p,
                         a,
                         (d.x / nx / 4, d.y / ny / 4, d.z / 0.3),
@@ -84,9 +122,7 @@ def skins(w):
                         )
                     )
                     w.put(
-                        "Dunkel"
-                        if zone in APPROACH or zone == ALCOVE
-                        else "SM_Landing_Schale",
+                        "Dunkel",
                         p,
                         a,
                         (thickness, length / n, d.z / k),
@@ -94,28 +130,104 @@ def skins(w):
 
 
 def dark(p):
-    p.box("Stone", (0, 0, 0), (0.944, 1.001, 1.002))
+    p.box("Slate", (0, 0, 0), (0.944, 1.001, 1.002))
     # The unpowered workshop has a single surviving light on a pedestal.
-    block(p, "Stone", (0, 0, 0), (0.96, 1, 1), radius=0.025)
+    block(p, "Slate", (0, 0, 0), (0.96, 1, 1), radius=0.025)
     for s in (-1, 1):
-        block(p, "Stone", (0.483 * s, 0, 0), (0.032, 0.965, 0.919))
+        block(p, "Ivory", (0.483 * s, 0, 0), (0.032, 0.965, 0.919))
         for t in (-1, 1):
-            p.box("Brass", (0.499 * s, 0.44 * t, 0), (0.002, 0.009, 0.894))
-            p.box("Stone", (0.49 * s, 0, 0.478 * t), (0.019, 0.969, 0.039))
+            p.box("Inlay", (0.499 * s, 0.44 * t, 0), (0.002, 0.004, 0.894))
+            if p.lod < 2:
+                for k in range(3):
+                    h = 0.13 - 0.027 * k
+                    p.box(
+                        "Inlay",
+                        (0.5 * s, (0.416 - 0.016 * k) * t, -0.405 + h / 2),
+                        (0.002, 0.006, h),
+                    )
+            p.box("Ivory", (0.49 * s, 0, 0.478 * t), (0.019, 0.969, 0.039))
 
 
 def smooth_floor(p):
-    block(p, "Stone", (0, 0, -0.15), (4, 4, 0.3), radius=0.031)
+    block(p, "Slate", (0, 0, -0.15), (4, 4, 0.3), radius=0.031)
     for s in (-1, 1):
         p.box("Brass", (0, s * 1.918, -0.006), (3.86, 0.014, 0.013))
         p.box("Brass", (s * 1.918, 0, -0.006), (0.014, 3.83, 0.013))
+
+
+def split(p):
+    # A recessed substrate with two independent, chipped ceramic lips.
+    p.box(U, (0, 0, -0.183), (3.986, 3.988, 0.234))
+    from random import Random
+
+    rng = Random(601)
+    spine = []
+    for j in range(33):
+        t = j / 32
+        x = 0.55 * sin(5 * t) + 0.18 * sin(16 * t) + rng.uniform(-0.135, 0.135)
+        spine.append(
+            (x, 3.986 * (t - 0.5), rng.uniform(0.018, 0.046), rng.uniform(0.009, 0.076))
+        )
+    for sign in (-1, 1):
+        rows = []
+        for x, y, gap, chip in spine[:: 2**p.lod]:
+            edge = x + sign * gap
+            row = [
+                (sign * 1.993, y, -0.086),
+                (edge, y, -0.086),
+                (edge, y, -0.031),
+                (edge + sign * chip, y, -0.006),
+                (edge + sign * (chip + 0.013), y, 0),
+                (sign * 1.993, y, 0),
+            ]
+            rows.append(row if sign == 1 else row[::-1])
+        p.solid(
+            rows,
+            ["Slate", "Slate", "Ivory", "Inlay", "Slate", "Slate"]
+            if sign == 1
+            else ["Slate", "Inlay", "Ivory", "Slate", "Slate", "Slate"],
+        )
+
+
+def patch(p):
+    block(p, A, (0, 0, 0.013), (0.94, 1.68, 0.026), radius=0.011)
+    for s in (-1, 1):
+        block(p, Y, (s * 0.401, 0, 0.026), (0.052, 1.64, 0.005))
+        for j in range(6):
+            y = (j - 2.5) * 0.291
+            rod(p, Z, (s * 0.322, y, 0.021), (s * 0.322, y, 0.041), 0.029, 6)
+    if p.lod < 2:
+        for i in range(13):
+            block(p, D, (0, 0.116 * (i - 6), 0.028), (0.44, 0.033, 0.011))
+
+
+def leads(p):
+    for j in range(2):
+        pipe(
+            p,
+            (U, R)[j],
+            [
+                (
+                    11 * (t - 0.5),
+                    0.107 * j + 0.073 * sin(t * tau * 2),
+                    0.042 + 0.012 * j,
+                )
+                for t in steps(4 * p.N)
+            ],
+            0.035 if not j else 0.023,
+            p.N + 2,
+        )
+    for i in range(4):
+        x = (i - 1.5) * 2.75
+        block(p, D, (x, 0.051, 0.056), (0.112, 0.385, 0.113))
+        block(p, Y, (x, 0.051, 0.109), (0.061, 0.32, 0.014))
 
 
 def debris(p):
     for i in range(7):
         a = i * 2.39
         p.box(
-            "Stone",
+            "Ivory",
             (0.337 * cos(a), 0.219 * sin(a), 0.046),
             (0.19 + 0.067 * sin(i), 0.123, 0.077),
             yaw=i * 77,
@@ -137,11 +249,19 @@ def debris(p):
 
 
 def strip(p):
-    block(p, "Stone", (0, 0, 0), (2.98, 0.37, 0.22))
+    block(p, "Ivory", (0, 0, 0), (2.98, 0.37, 0.22))
     block(p, "Brass", (0, 0, -0.109), (2.85, 0.286, 0.043))
-    block(p, L, (0, 0, -0.146), (2.748, 0.174, 0.059))
+    block(p, "Ice", (0, 0, -0.146), (2.748, 0.174, 0.059))
     for j in (-1, 1):
         block(p, A, (1.406 * j, 0, -0.063), (0.088, 0.388, 0.246))
+
+
+def visor(p):
+    block(p, A, (0.159, 0, 0.03), (0.702, 0.994, 0.089))
+    block(p, D, (0.526, 0, -0.014), (0.055, 0.988, 0.156))
+    block(p, L, (0.422, 0, -0.033), (0.107, 0.77, 0.048))
+    for s in (-1, 1):
+        block(p, Y, (0.498, s * 0.385, -0.014), (0.127, 0.045, 0.157))
 
 
 def locker(p):
@@ -165,17 +285,17 @@ def locker(p):
         if not p.lod:
             for j in range(10):
                 p.box(U, (-0.149, s * 0.353, 0.3 + j * 0.128), (0.011, 0.026, 0.057))
-    block(p, "Badge", (-0.14, 0, 1.411), (0.023, 0.34, 0.15))
+    block(p, "Number", (-0.14, 0, 1.411), (0.023, 0.34, 0.15))
     block(p, A, (0.007, 0, 0.209), (0.273, 0.23, 0.041))
     block(p, U, (0.009, 0, 0.238), (0.236, 0.187, 0.024))
 
 
 def leaf(p):
     # Pivot along the left edge, local front +X.
-    block(p, "Locker", (0, 0.431, 1.1), (0.056, 0.838, 1.966), radius=0.021)
+    block(p, "Case", (0, 0.431, 1.1), (0.056, 0.838, 1.966), radius=0.021)
     for s in (-1, 1):
         block(p, D, (0.024, 0.431 + s * 0.378, 1.1), (0.025, 0.027, 1.92))
-        block(p, "Locker", (0.037, 0.431, 1.1 + s * 0.75), (0.04, 0.699, 0.343))
+        block(p, "Case", (0.037, 0.431, 1.1 + s * 0.75), (0.04, 0.699, 0.343))
         for j in range(4):
             z = 1.1 + s * (0.652 + 0.059 * j)
             block(p, A, (0.061, 0.431, z), (0.034, 0.49, 0.032), pitch=-26)
@@ -184,8 +304,12 @@ def leaf(p):
     for z in (0.38, 1.08, 1.83):
         block(p, A, (0.052, 0.085, z), (0.032, 0.153, 0.102))
         bolts(p, 0.07, 0.092, z, 0.039, 0.028)
-    block(p, "Badge", (0.039, 0.405, 1.307), (0.023, 0.329, 0.173))
-    block(p, "Tag", (0.033, 0.36, 0.867), (0.01, 0.214, 0.214), pitch=0)
+    block(p, "Number", (0.039, 0.405, 1.307), (0.023, 0.329, 0.173))
+    block(p, "Ticket", (0.033, 0.36, 0.867), (0.01, 0.223, 0.087), radius=0.002)
+    for z in (0.867, 1.307):
+        for j in (-1, 1):
+            y = (0.36 + 0.099 * j) if z < 1 else (0.405 + 0.148 * j)
+            rod(p, Z, (0.032, y, z), (0.054, y, z), 0.006, 8)
     block(p, A, (0.057, 0.742, 1.08), (0.072, 0.097, 0.391))
     pipe(
         p,
@@ -206,12 +330,12 @@ def leaf(p):
 def breach(p, closed):
     # A broken outer lip remains at both sides. The opening is 2.26 m clear.
     for s in (-1, 1):
-        block(p, "Stone", (-0.114, s * 1.41, 1.5), (0.34, 0.18, 2.994), radius=0.042)
+        block(p, "Ivory", (-0.114, s * 1.41, 1.5), (0.34, 0.18, 2.994), radius=0.042)
         block(p, "Brass", (0.043, s * 1.478, 1.5), (0.029, 0.023, 2.96))
         for j in range(7):
             z = 0.18 + j * 0.426
             p.box(
-                "Stone",
+                "Ivory",
                 (-0.084, s * (1.297 + 0.059 * sin(j * 6.8 + s)), z),
                 (0.184, 0.227, 0.359),
                 pitch=13 * sin(j + s),
@@ -229,14 +353,14 @@ def breach(p, closed):
                     8 - p.lod * 2,
                 )
     if closed:
-        block(p, "Stone", (-0.203, 0, 1.49), (0.193, 2.7, 2.98), collision=True)
+        block(p, "Ivory", (-0.203, 0, 1.49), (0.193, 2.7, 2.98), collision=True)
         for i in range(5):
             for j in range(4):
                 y = (i - 2) * 0.516
                 z = 0.378 + 0.744 * j
                 block(
                     p,
-                    "Stone",
+                    "Ivory",
                     (-0.063 + 0.04 * cos(i + j * 3), y, z),
                     (0.145, 0.505, 0.732),
                     pitch=3 * sin(i * j + 2),
@@ -261,7 +385,7 @@ def breach(p, closed):
         for i in range(10):
             y = (i - 4.5) * 0.255
             p.box(
-                "Stone",
+                "Ivory",
                 (-0.119, y, 2.962 - 0.103 * abs(sin(i * 2.7))),
                 (0.193, 0.264, 0.204),
                 yaw=i * 8,
@@ -269,7 +393,7 @@ def breach(p, closed):
             )
             if i < 2 or i > 7:
                 p.box(
-                    "Stone",
+                    "Ivory",
                     (0.053, y, 0.076),
                     (0.28, 0.233, 0.107),
                     yaw=i * 13,
@@ -278,8 +402,8 @@ def breach(p, closed):
 
 
 def reliquary(p):
-    block(p, "Stone", (0, 0, 0.4), (0.67, 1.29, 0.8), radius=0.06)
-    block(p, "Stone", (0, 0, 0.826), (0.735, 1.392, 0.083), radius=0.034)
+    block(p, "Ivory", (0, 0, 0.4), (0.67, 1.29, 0.8), radius=0.06)
+    block(p, "Ivory", (0, 0, 0.826), (0.735, 1.392, 0.083), radius=0.034)
     for s in (-1, 1):
         block(p, "Brass", (0.337, s * 0.585, 0.4), (0.014, 0.028, 0.71))
         block(p, "Brass", (0.337, 0, 0.4 + s * 0.336), (0.018, 1.17, 0.022))
@@ -299,7 +423,7 @@ def reliquary(p):
         ]
         pipe(p, "Brass" if i != 1 else W, path, 0.013, p.N + 3)
     p.lathe(
-        "Stone",
+        "Ivory",
         [(0.16, 0.862), (0.206, 0.893), (0.201, 0.92), (0.137, 0.946)],
         0,
         360,
@@ -328,11 +452,11 @@ def rail(p):
 
 
 def gate(p):
-    block(p, "Stone", (0, 0, 0), (0.91, 4.995, 4.596), radius=0.063)
+    block(p, "Ivory", (0, 0, 0), (0.91, 4.995, 4.596), radius=0.063)
     for s in (-1, 1):
         for j in (-1, 1):
             block(
-                p, "Locker", (0.452 * s, 1.22 * j, 0), (0.056, 2.32, 4.28), radius=0.026
+                p, "Slate", (0.452 * s, 1.22 * j, 0), (0.056, 2.32, 4.28), radius=0.026
             )
             block(p, "Brass", (0.479 * s, 0.13 * j, 0), (0.026, 0.054, 4.27))
             block(p, "Brass", (0.479 * s, 2.249 * j, 0), (0.026, 0.054, 4.27))
@@ -341,11 +465,11 @@ def gate(p):
             for k in range(4):
                 block(
                     p,
-                    "Stone",
+                    "Ivory",
                     (0.477 * s, (0.486 + 0.465 * k) * j, 0),
                     (0.041, 0.413, 2.99 - 0.21 * k),
                 )
-        block(p, L, (0.497 * s, 0, 0.74), (0.006, 0.085, 1.088))
+        block(p, "Ice", (0.497 * s, 0, 0.74), (0.006, 0.085, 1.088))
         for z in (-0.337, 1.825):
             block(p, "Brass", (0.478 * s, 0, z), (0.042, 0.56, 0.117))
 
@@ -363,17 +487,48 @@ def panel(p):
 
 
 def mural(p):
-    block(p, "Stone", (0, 0.048, 0), (12.48, 0.135, 4.59), radius=0.066)
+    block(p, "Ivory", (0, 0.048, 0), (12.48, 0.135, 4.59), radius=0.066)
     p.box("Map", (0, -0.021, 0), (12, 0.022, 4.2))
     for s in (-1, 1):
         block(p, "Brass", (0, -0.059, 2.139 * s), (12.22, 0.115, 0.066))
         block(p, "Brass", (6.056 * s, -0.059, 0), (0.068, 0.115, 4.292))
         for i in range(-2, 3):
             block(p, A, (i * 2.7, -0.141, 2.217 * s), (1.976, 0.236, 0.134))
-            p.box(L, (i * 2.7, -0.174, 2.151 * s), (1.817, 0.063, 0.029))
+            p.box("Ice", (i * 2.7, -0.174, 2.151 * s), (1.817, 0.063, 0.029))
 
 
 def materials(bank, specs, root):
+    for key, color, rough, metal, glow in [
+        ("Ivory", (0.58, 0.68, 0.67), 0.72, 0, 0),
+        ("Slate", (0.15, 0.223, 0.261), 0.78, 0, 0),
+        ("Inlay", (0.29, 0.375, 0.348), 0.55, 0.56, 0),
+        ("Ice", (0.51, 0.89, 1), 0.43, 0, 6),
+    ]:
+        name = "Ref_" + key
+        bank[key] = common.material(name, color, rough, metal, glow)
+        specs[name] = {
+            "colorLinear": color,
+            "roughness": rough,
+            "metallic": metal,
+            "emission": glow,
+        }
+    name = "Ref_Case"
+    mat = common.material(name, (0.19, 0.224, 0.24), 0.71, 0.13)
+    for key in ("Case", "Number", "Ticket"):
+        bank[key] = mat
+    tree = mat.node_tree
+    tex = tree.nodes.new("ShaderNodeTexImage")
+    tex.image = bpy.data.images.load(
+        str(root / NAME / "Locker_C.png"), check_existing=True
+    )
+    tree.links.new(tex.outputs[0], tree.nodes["Principled BSDF"].inputs["Base Color"])
+    specs[name] = {
+        "base": "Locker_C.png",
+        "colorLinear": [1, 1, 1],
+        "roughness": 0.71,
+        "metallic": 0.13,
+        "emission": 0,
+    }
     name = "Ref_Orisune"
     m = bank["Map"] = common.material(name, (0.4, 0.4, 0.4), 0.84)
     t = m.node_tree.nodes.new("ShaderNodeTexImage")
@@ -392,6 +547,30 @@ def materials(bank, specs, root):
 
 
 def project(key, mesh):
+    if key in ("Schrank", "Schranktuer"):
+        for face in mesh.polygons:
+            if mesh.materials[face.material_index].name != "Ref_Case":
+                continue
+            for i in face.loop_indices:
+                x, y, z = mesh.vertices[mesh.loops[i].vertex_index].co
+                if key == "Schrank" or (0.0281 < x < 0.055 and 1.21 < z < 1.402):
+                    cy, cz, dy, dz = (
+                        (0, 1.411, 0.34, 0.15)
+                        if key == "Schrank"
+                        else (0.405, 1.307, 0.329, 0.173)
+                    )
+                    uv = (0.5 + 0.99 * (y - cy) / dy, 0.875 + 0.24 * (z - cz) / dz)
+                elif 0.0281 < x < 0.04 and 0.82 < z < 0.915:
+                    uv = (
+                        0.5 + 0.99 * (y - 0.36) / 0.223,
+                        0.625 + 0.24 * (z - 0.867) / 0.087,
+                    )
+                else:
+                    uv = (
+                        0.5 + 0.99 * (y - 0.431) / 0.838,
+                        0.25 + 0.49 * (z - 1.1) / 1.966,
+                    )
+                mesh.uv_layers.active.data[i].uv = uv
     if key == "Wandbild":
         for f in mesh.polygons:
             if mesh.materials[f.material_index].name == "Ref_Orisune":
@@ -401,7 +580,11 @@ def project(key, mesh):
 
 
 KIT = {
+    "Riss": split,
+    "Flicken": patch,
+    "Leitung": leads,
     "Feld": smooth_floor,
+    "Visier": visor,
     "Dunkel": dark,
     "Abfall": debris,
     "Leiste": strip,
@@ -420,7 +603,8 @@ KIT = {
 def layout():
     w = Layout(NAME)
     w.sockets = {
-        "Leiste": [((0, 0, -0.209), 325, 670, 92)],
+        "Visier": [((0.434, 0, -0.097), 36, 290, 29)],
+        "Leiste": [((0, 0, -0.242), 219, 586, 92)],
         "Blatt": [((s * 0.555, 0, 0.74), 38, 280, 14) for s in (-1, 1)],
         "Taster": [((0.159, 0, 0), 9, 95, 9)],
         "Wandbild": [
@@ -488,6 +672,8 @@ def layout():
         w.put("Ausbruch", (x, y, 0), yaw, state=tag + "_open", visible=False)
         w.pair(tag, tag + "_sealed", tag + "_open")
     case = w.put("Schrank", (-0.4, 35.75, 0), 90, useUCX=True)
+    # Shielded work light outside the locker. The inner strip follows the door.
+    w.child(case, "Visier", (0, 0, 2.214))
     for yaw, state in ((0, "locker_shut"), (-168, "locker_open")):
         w.child(
             case, "Schranktuer", (0.26, -0.434, 0), yaw, state=state, visible=not yaw
@@ -541,6 +727,26 @@ def layout():
         fixedBottom="nest_sperre",
     )
     w.zone = ROOF
+    w.put("SM_Quartier_Funk", (4.72, -19.67, 24), 168)
+    w.put("SM_Quartier_Fass", (4.57, -21.55, 24))
+    w.put("SM_Quartier_Fass", (5.14, -22.38, 24))
+    for pos, a in [
+        ((35.18, -16.31, 13), 22),
+        ((0.58, -13.21, 24), 17),
+        ((1.85, -13.46, 24), -7),
+        ((-4.88, -19.05, 24), 90),
+    ]:
+        box = w.put("SM_Service_Nachschub", pos, a)
+        w.child(box, "SM_Service_Deckel", (-0.333, 0, 0.535))
+    for pos, scale, a in [
+        ((34.96, -13.71, 13), 0.44, 4),
+        ((1.48, -16.47, 24), 0.54, 16),
+        ((36.89, -25.5, 13), 0.91, -81),
+    ]:
+        w.put("SM_Bastion_Pfuetze", pos, a, (scale, scale, 1))
+    w.put("SM_Quartier_Fass", (-0.49, -13.22, 24))
+    w.put("SM_Quartier_Fass", (-1.38, -13.37, 24))
+    w.put("SM_Lager_Feldlicht", (0.02, -13.91, 24))
     for x, y, z in (
         (28, -29.89, 13),
         (38, -23, 13),
@@ -553,13 +759,21 @@ def layout():
 
 def tune(data):
     for l in data["lights"]:
+        if l.get("source") in {
+            "SM_Passage_Leiste",
+            "SM_Passage_Wandbild",
+            "SM_Passage_Blatt",
+        }:
+            l.update(colorLinear=[0.54, 0.82, 1])
+        if l.get("source") == "SM_Passage_Visier":
+            l.update(colorLinear=[1, 0.72, 0.44])
         if l.get("source") == "SM_Passage_Leiste":
             if l.get("switch") == "locker_open":
                 l.update(
-                    intensityCd=4.2,
+                    intensityCd=9.7,
                     rangeCm=146,
                     diameterCm=14,
-                    colorLinear=[1, 0.72, 0.36],
+                    colorLinear=[0.64, 0.85, 1],
                 )
             elif l.get("switch", "").startswith("breach_"):
                 l.update(
@@ -577,10 +791,10 @@ def tune(data):
 
 views = {
     "fork": ((4.7, 39.52, 1.65), (10.46, 34.92, 1.94), 20, [], TUNNEL),
-    "locker": ((-1.6, 38.94, 1.49), (-0.39, 35.78, 1.12), 26, [], TUNNEL),
+    "locker": ((-1.6, 39.19, 1.54), (-0.39, 35.78, 1.17), 26, [], TUNNEL),
     "open": (
-        (0.39, 38.79, 1.53),
-        (-0.01, 35.87, 1.13),
+        (0.39, 39.11, 1.53),
+        (-0.01, 35.87, 1.17),
         25,
         ["locker_shut", "locker_open"],
         TUNNEL,
@@ -596,6 +810,8 @@ views = {
     "relic": (polar(22.47, 285, 7.44), polar(24.93, 285, 6.85), 39, [], ALCOVE),
     "mural": ((-64.75, -20.44, -24.25), (-59.58, -15.21, -23.2), 20, [], ART),
     "cabin": ((5.99, -19.91, -24.36), (9.71, -16.39, -24.23), 23, [], LIFT),
+    "ledge": ((5.21, -15.75, 24.73), (-0.17, -14.34, 24.57), 32, [], ROOF),
+    "splice": ((25.33, -16.22, 17.92), (29.98, -14.41, 14.61), 31, [], ROOF),
     "climb": ((32.73, -14.58, 15.2), (9.71, -15.36, 22.26), 27, [], ROOF),
 }
 

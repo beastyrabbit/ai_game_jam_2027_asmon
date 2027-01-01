@@ -23,7 +23,22 @@ def context(site, loc, target, zone, plants, prefix):
         sources = ["brut/hoehle"] if zone in ("nest5_wandbild", "nest6_hoehle") else []
     for file in sources:
         d = json.loads((journey.ROOT / (file + ".json")).read_text())
+        if zone == "nest6_hoehle":
+            for lamp in d["lights"]:
+                if "aimCm" in lamp:
+                    src = light(
+                        "AREA",
+                        journey.metres(lamp["cm"]),
+                        journey.metres(lamp["aimCm"]),
+                        lamp["colorLinear"],
+                        lamp["powerW"],
+                        lamp["diameterCm"] / 100,
+                    )
+                    src.data.use_custom_distance = True
+                    src.data.cutoff_distance = lamp["rangeCm"] / 100
         for r in d["instances"]:
+            if getattr(site, "remove_arcs", False) and r["mesh"] == "SM_Brut_Ringbruch":
+                continue
             if r.get("hidden") or r["mesh"] == "SM_Cult_Horn":
                 continue
             if prefix == "SM_Props_" and zone == "ferne":
@@ -46,10 +61,12 @@ def context(site, loc, target, zone, plants, prefix):
     site.load(Path(plants))
     print("World pieces", len(site.objects), flush=True)
     if enclosed:
-        site.scene.view_settings.exposure = 1.15
+        site.scene.view_settings.exposure = -1.58 if zone == "nest6_hoehle" else 1.15
     elif indoor:
         light("AREA", (0, -3, 19), (11, -13, 1), (1, 0.92, 0.78), 4100, 11)
         light("AREA", (10, -10, 5), target, (0.74, 0.86, 1), 204, 4)
     else:
         setup(site.scene, 16, 1440)
-        site.scene.view_settings.exposure = -1.72 if target[1] < -50 else -0.55
+        site.scene.view_settings.exposure = (
+            -1.72 if target[1] < -50 or zone == "aussen_dach" else -0.55
+        )

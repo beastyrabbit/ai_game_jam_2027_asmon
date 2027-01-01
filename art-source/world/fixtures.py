@@ -185,7 +185,7 @@ def preview(data):
 
     # A flame or illuminated diffuser must not eclipse its own bulb in Cycles.
     for mat in bpy.data.materials:
-        if mat.name.split(".")[0] not in ("M_Funke", "M_Glut", "M_Licht", "Ref_Sodium") or mat.get(
+        if mat.name.split(".")[0] not in ("M_Funke", "M_Glut", "M_Licht", "Ref_Sodium", "Ref_Ice") or mat.get(
             "diffuser"
         ):
             continue

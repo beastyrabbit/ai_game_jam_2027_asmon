@@ -1,7 +1,6 @@
-"""Orisune. The same seed, outline and order of subdivisions as the core map."""
+"""Orisune. Soften the eight original contours for both the globe and gallery."""
 
 from itertools import pairwise
-from math import floor
 from pathlib import Path
 
 import numpy as np
@@ -82,28 +81,123 @@ DEST = Path(__file__).resolve().parents[2] / "export/world/passage"
 
 
 def polygons():
-    seed = 73
-
-    def segment(a, b, n):
-        nonlocal seed
-        if n == 0:
-            yield a
-            return
-        seed = (seed * 1664525 + 1013904223) % 2**32
-        f = (seed / 2**32 - 0.5) * 0.71
-        x, y = a
-        u, v = b
-        m = (
-            floor((x + u) / 2 + (v - y) * f + 0.5),
-            floor((y + v) / 2 - (u - x) * f + 0.5),
-        )
-        yield from segment(a, m, n - 1)
-        yield from segment(m, b, n - 1)
-
     for coast in SHORES:
-        yield [
-            point for a, b in pairwise(coast + coast[:1]) for point in segment(a, b, 3)
-        ]
+        # Keep the landmarks and round the corners at a continental scale.
+        poly = coast
+        for _ in range(3):
+            poly = [
+                ((1 - f) * x + f * u, (1 - f) * y + f * v)
+                for (x, y), (u, v) in pairwise(poly + poly[:1])
+                for f in (0.19, 0.81)
+            ]
+        yield poly
+
+
+def locker_finish():
+    # One 1K sheet. The lower half is a folded steel door. Use the other
+    # half for the number plate and the inspection card, drawn as vectors.
+    rng = np.random.default_rng(413)
+    y, x = np.indices((512, 1024), dtype="f")
+
+    def grain(n):
+        return np.asarray(
+            Image.fromarray(rng.normal(size=(n, n * 2)).astype("f")).resize((1024, 512))
+        )
+
+    medium = grain(42)
+    tiny = grain(310)
+    edge = np.minimum.reduce([x, 1023 - x, y * 2, 1022 - 2 * y])
+    wear = np.clip((12 + 5 * medium + 4 * tiny + 6 * grain(9) - edge) / 6, 0, 1)
+    contact = np.exp(-(((x - 841) / 111) ** 2 + ((y - 260) / 104) ** 2))
+    base = (
+        np.array([62, 86, 94])
+        + (6 * grain(7) + 2.5 * medium + 2 * tiny - 14 * contact)[:, :, None]
+    )
+    rust = np.array([111, 68, 42]) + (19 * tiny + 20 * medium)[:, :, None]
+    metal = np.where((edge < 5 + 3 * tiny)[:, :, None], [161, 161, 146], rust)
+    coat = base * (1 - wear[:, :, None]) + metal * wear[:, :, None]
+    sheet = Image.new("RGB", (1024, 1024))
+    sheet.paste(Image.fromarray(np.uint8(np.clip(coat, 0, 255))), (0, 512))
+    label = Image.new("RGB", (2048, 1024), "#17232b")
+    d = ImageDraw.Draw(label)
+    ivory = "#f7e4b7"
+    d.rounded_rectangle((36, 32, 2012, 475), 28, outline=ivory, width=9)
+    strokes = {
+        "1": [[(0.17, 0.23), (0.53, 0), (0.53, 1)], [(0.12, 1), (0.98, 1)]],
+        "4": [[(0.76, 1), (0.76, 0), (0.05, 0.69), (1, 0.69)]],
+        "2": [
+            [
+                (0.05, 0.2),
+                (0.18, 0.03),
+                (0.8, 0.03),
+                (0.96, 0.18),
+                (0.96, 0.37),
+                (0.06, 0.9),
+                (0.06, 1),
+                (0.99, 1),
+            ]
+        ],
+        "P": [[(0, 1), (0, 0), (0.8, 0), (1, 0.15), (1, 0.39), (0.8, 0.55), (0, 0.55)]],
+        "O": [
+            [
+                (0, 0.16),
+                (0.17, 0),
+                (0.83, 0),
+                (1, 0.16),
+                (1, 0.84),
+                (0.83, 1),
+                (0.17, 1),
+                (0, 0.84),
+                (0, 0.16),
+            ]
+        ],
+        "S": [
+            [
+                (0.98, 0.02),
+                (0.13, 0.02),
+                (0, 0.14),
+                (0, 0.39),
+                (0.16, 0.5),
+                (0.86, 0.5),
+                (1, 0.64),
+                (1, 0.86),
+                (0.84, 1),
+                (0, 1),
+            ]
+        ],
+        "T": [[(0, 0), (1, 0)], [(0.5, 0), (0.5, 1)]],
+        "7": [[(0, 0), (1, 0), (0.34, 1)]],
+    }
+    for txt, x0, y0, height in [
+        ("POST", 137, 116, 132),
+        ("07", 276, 301, 96),
+        ("142", 870, 90, 313),
+    ]:
+        for i, k in enumerate(txt):
+            for path in strokes["O" if k == "0" else k]:
+                d.line(
+                    [
+                        (x0 + height * (i * 0.99 + 0.65 * u), y0 + height * v)
+                        for u, v in path
+                    ],
+                    fill=ivory,
+                    width=int(height * 0.117),
+                    joint="curve",
+                )
+    d.rectangle((0, 512, 2048, 1024), fill="#c4b799")
+    for i in range(9):
+        d.line((54, 554 + 47 * i, 1994, 554 + 47 * i), fill="#463d35", width=4)
+        for j in range(12):
+            xx = 55 + j * 162
+            d.line((xx, 554, xx, 930), fill="#564433", width=4)
+            if i < 8 and rng.random() < 0.78:
+                d.line(
+                    (xx + 15, 574 + i * 47, xx + rng.integers(30, 151), 571 + i * 47),
+                    fill="#373630",
+                    width=10,
+                )
+    sheet.paste(label.resize((1024, 512), Image.Resampling.LANCZOS))
+    sheet.save(DEST / "Locker_C.png", compress_level=9)
 
 
 def build():
@@ -120,7 +214,7 @@ def build():
             Image.fromarray(rng.normal(size=(n, 2 * n)).astype("f")).resize(land.size)
         )
 
-    h = sum(noise(k) * (0.63**i) for i, k in enumerate([8, 24, 52, 94, 180, 422]))
+    h = sum(noise(k) * (0.49**i) for i, k in enumerate([8, 24, 52, 94, 180, 422]))
     shelf = np.asarray(land.filter(ImageFilter.GaussianBlur(10)), dtype="f") / 255
     water = (
         np.array([19, 49, 66])
@@ -135,6 +229,13 @@ def build():
     rock = np.clip(h - 1.6, 0, 1)[:, :, None]
     soil = soil * (1 - rock) + rock * [225, 219, 177]
     color = water * (1 - mask[:, :, None]) + soil * mask[:, :, None]
+    # The long central bay faces the approach. Its pale shelf and ochre
+    # beaches are the common landmark on the two projections.
+    y, x = np.indices(mask.shape)
+    focus = np.exp(-(((x - 508) / 141) ** 2) - ((y - 202) / 88) ** 2)
+    beach = np.clip((0.56 - abs(shelf - 0.5)) * 1.91, 0, 1) * (0.34 + 0.66 * focus)
+    color = color * (1 - beach[:, :, None]) + beach[:, :, None] * [250, 192, 103]
+    color += ((1 - mask) * focus * np.clip(shelf * 3, 0, 1))[:, :, None] * [0, 48, 57]
     seaice = np.clip((np.abs(np.arange(540)[:, None] - 270) - 222 + 6 * h) / 30, 0, 1)[
         :, :, None
     ]
@@ -147,3 +248,4 @@ def build():
 
 if __name__ == "__main__":
     build()
+    locker_finish()

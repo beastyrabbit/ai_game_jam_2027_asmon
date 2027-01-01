@@ -4,6 +4,7 @@ cd "$(dirname "$0")"
 target=$1
 shift
 n=$(($(nproc) / 2))
+[ "$n" -gt 0 ] || n=1
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 lockdir=/tmp
 case "$target" in

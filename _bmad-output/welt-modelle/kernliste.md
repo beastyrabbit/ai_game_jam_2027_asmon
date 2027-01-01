@@ -2,6 +2,8 @@
 
 ## Nachtrag zum Bestand
 
+- [Zweiter Durchgang von Werkstatt bis Dach](kern-einbau.md) ersetzt passage. 3.110.601 Bytes für den Satz, 131.289.522 Bytes für die ungepackte Welt.
+
 - [Sonnen und Nebel](kern-einbau.md) sind über horizon/sun.json und den einmaligen Verweis auf plants/hain/Nebel.json verfügbar. Welt gesamt 130.694.321 Bytes vor dem Packen.
 
 - [Fertiger Hof und Planet](kern-einbau.md) ergänzen H1 und H9. Waffen und Flugbewegung bleiben extern. 2.510.396 Bytes für outlook, Welt gesamt 130.693.453 Bytes vor dem Packen.

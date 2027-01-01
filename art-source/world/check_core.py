@@ -184,7 +184,13 @@ def check(kits):
             lightcount = Counter(
                 l["ownerIndex"] for l in d["lights"] if "ownerIndex" in l
             )
-            expected = {"Blatt": 2, "Taster": 1, "Wandbild": 10, "Leiste": 1}
+            expected = {
+                "Visier": 1,
+                "Blatt": 2,
+                "Taster": 1,
+                "Wandbild": 10,
+                "Leiste": 1,
+            }
             for i, r in enumerate(rows):
                 if r["mesh"].startswith("SM_Passage_"):
                     assert lightcount[i] == expected.get(r["mesh"].split("_")[-1], 0)

@@ -168,3 +168,7 @@ OpenAI Codex (GPT-6.3 Astra), Python und Blender 5.3.1 für Sechsradfahrzeuge, G
 ### Abend über dem Hain
 
 OpenAI Codex (GPT-6.3 Astra), Python und Blender 5.3.1 für zwei gerichtete Lichter und Prüfung der 21 Nebelfelder. Eigene bisherige Dachprobe und teaminterner Wald mit Nebel aus plants/hain wiederverwendet. Keine neuen fremden Daten. 868 Bytes für die zusätzliche Liste, keine neuen Modelle. Import ohne Unreal geprüft.
+
+### Zweiter Durchgang von Werkstatt bis Dach
+
+OpenAI Codex (GPT-6.3 Astra), Blender 5.3.1, Python, NumPy und Pillow für die glatte Keramik, das Licht, das Schrankblech, selbst gezeichnete Beschriftung, reparierte Dachplatten und die gemeinsame Küste. Eigene Karte geglättet und eigene Ausstattung aus dem Hof wiederverwendet. Keine neuen fremden Daten. 17 FBX mit 2.208.444 Bytes, 53.652 / 24.368 / 5.052 Dreiecke pro Satz. 612 Platzierungen und 63 einzelne Lichter. Die früheren Wandfelder mit je zwei Lichtschlitzen entfallen. Sichtprüfung in Blender und Importprobe ohne Unreal.

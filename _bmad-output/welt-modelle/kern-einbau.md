@@ -41,7 +41,7 @@ art-source/world/reference/run.sh corekit altar
 
 [Schrank](pruefbilder/hoch-locker.webp) · [Offen](pruefbilder/hoch-open.webp) · [Weggabelung](pruefbilder/hoch-fork.webp) · [Ausbruch](pruefbilder/hoch-cutwall.webp) · [Lichtpodest](pruefbilder/hoch-lamp.webp) · [Galerienische](pruefbilder/hoch-relic.webp) · [Wandbild](pruefbilder/hoch-mural.webp) · [Kabine](pruefbilder/hoch-cabin.webp) · [Dachweg](pruefbilder/hoch-climb.webp)
 
-Für diese Gruppe passage bei kits und textureDirs ergänzen. Das Wandbild nutzt die eigene Karte Orisune_C.png als Farbe. Die Küste folgt den acht Umrissen, der Unterteilung und dem Startwert 73 der internen Planetenkarte. Die Schrift ist ein eigenes Modell. Die untere Ebene und die Rampen verwenden weiterhin die begehbaren Flächen der grauen Räume. Die sichtbaren Felder folgen auch der Drehung und Neigung der Rampen. Der südliche Abschnitt der Brüstung bleibt in landing.
+Für diese Gruppe passage bei kits und textureDirs ergänzen. Das Wandbild nutzt die eigene Karte Orisune_C.png als Farbe. Die Küste verwendet die acht Grundformen der internen Planetenkarte mit abgerundeten Buchten und hellem Saum an der Anflugküste. Die Schrift ist ein eigenes Modell. Die untere Ebene und die Rampen verwenden weiterhin die begehbaren Flächen der grauen Räume. Die sichtbaren Felder folgen auch der Drehung und Neigung der Rampen. Der südliche Abschnitt der Brüstung bleibt in landing.
 
 - Beim Ausbruch in jeder der vier Nischen unabhängig breach_0 bis breach_3 auslösen. Erst die intakte Platte mit ihrer Kollision entfernen, dann die Bruchränder zeigen. Drei Nischen liegen im Norden von West nach Ost, die vierte gegenüber im Süden.
 - Beim Öffnen des Schranks das vorhandene Blatt um den Punkt pivotCm aus attachments.shotgun drehen. openYawDelta gilt in Unreal-Grad. open_locker schaltet zwischen Start und Ende um, beispielsweise beim Laden eines Spielstands. Die Schrotflinte am Punkt stockCm bis take_shotgun halten. Die kleine Ablage an der Galerie nutzt take_secret_ammo getrennt davon.
@@ -77,3 +77,11 @@ art-source/world/reference/run.sh corekit outlook
 Das Spiel liest World/core.json → sky. Für jede Sonne ein gerichtetes Licht anlegen. rayUE zeigt in Strahlrichtung. pitch, yaw und roll in Grad beschreiben dieselbe Drehung. bearingDeg läuft ab Nord über Ost. Die goldene Sonne steht bei 156° und 4° Höhe mit 2,76° Durchmesser, die rosafarbene bei 163° und 7° mit 1,62°. strengthBlender gibt die Vergleichswerte aus Blender an. Helligkeit und Belichtung in Unreal im Verhältnis 13 zu 3,8 abstimmen. Vor H7 sind beide untergegangen.
 
 sky.fog verweist auf die 21 Felder in plants/hain/Nebel.json. Genau einmal laden. Die Orte und Halbachsen stehen in Zentimetern, peakOpacity ist die Dichte vor dem Rauschen. Die Datei bleibt im Pflanzenpaket. daylight.py prüft die Felder und schreibt horizon/sun.json. Als Argument erwartet es den gemeinsamen Exportordner mit plants darunter.
+
+## Zweiter Durchgang von Werkstatt bis Dach
+
+[Schrank](pruefbilder/hoch-locker.webp) · [Innenlicht](pruefbilder/hoch-open.webp) · [Aufzug](pruefbilder/hoch-cabin.webp) · [Aufstieg](pruefbilder/hoch-climb.webp) · [Fuge und Flicken](pruefbilder/hoch-splice.webp) · [Posten](pruefbilder/hoch-ledge.webp) · [Küste](pruefbilder/hoch-mural.webp) · [Anflug](pruefbilder/hoch-orbit.webp)
+
+passage vollständig ersetzen. Die Leuchten im Gang und an der Tafel strahlen kühl. Das warme Schrankvisier bleibt auch bei geschlossener Tür an. Nur das Innenlicht schaltet mit locker_open. Die Nummer und die Prüfkarte liegen zusammen mit dem lackierten Blech auf Locker_C.png. Die alten Lichtschlitze und ihre Punkte fallen mit den ausgetauschten Wandfeldern weg. Orisune_C.png beim Planeten und beim Wandbild neu einlesen. Die Anflugküste ist die helle Bucht neben dem zentralen Meer.
+
+Auf der langen Dachrampe liegen fünf aufgebrochene Platten mit Bruchkern, drei Flicken und zwei verklemmte Kabel am Rand. Die Pfützen liegen auf den ebenen Absätzen. Die Kisten, die Funkstation mit zwei Antennen und das Feldlicht ergänzen die obere Stellung. Die Höhendaten und die Kollision bleiben gleich. Die Bilder zeigen die unmittelbare Umgebung ohne die Fernlandschaft.

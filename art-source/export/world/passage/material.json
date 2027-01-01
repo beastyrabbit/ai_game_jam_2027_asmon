@@ -1,4 +1,45 @@
 {
+ "Ref_Case": {
+  "base": "Locker_C.png",
+  "colorLinear": [
+   1,
+   1,
+   1
+  ],
+  "roughness": 0.71,
+  "metallic": 0.13,
+  "emission": 0
+ },
+ "Ref_Ice": {
+  "colorLinear": [
+   0.51,
+   0.89,
+   1
+  ],
+  "roughness": 0.43,
+  "metallic": 0,
+  "emission": 6
+ },
+ "Ref_Inlay": {
+  "colorLinear": [
+   0.29,
+   0.375,
+   0.348
+  ],
+  "roughness": 0.55,
+  "metallic": 0.56,
+  "emission": 0
+ },
+ "Ref_Ivory": {
+  "colorLinear": [
+   0.58,
+   0.68,
+   0.67
+  ],
+  "roughness": 0.72,
+  "metallic": 0,
+  "emission": 0
+ },
  "Ref_Mill": {
   "base": "../service/Mill_C.png",
   "control": "../service/H_Mill.png",
@@ -34,6 +75,16 @@
   "metalFactor": 0,
   "roughnessOffset": 0
  },
+ "Ref_Slate": {
+  "colorLinear": [
+   0.15,
+   0.223,
+   0.261
+  ],
+  "roughness": 0.78,
+  "metallic": 0,
+  "emission": 0
+ },
  "Ref_Sodium": {
   "emission": 20,
   "colorLinear": [
@@ -42,17 +93,5 @@
    0.072
   ],
   "roughness": 0.2
- },
- "Ref_Stone": {
-  "base": "../beschlaege/Stone_C.png",
-  "normal": "../beschlaege/Stone_N.png",
-  "orm": "../beschlaege/Stone_ORM.png",
-  "colorLinear": [
-   1,
-   1,
-   1
-  ],
-  "metalFactor": 0,
-  "roughnessOffset": 0
  }
 }

@@ -1,7 +1,7 @@
 {
  "instances": [
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -2520.0,
     -3080.0,
@@ -18,7 +18,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -2520.0,
     -3440.0,
@@ -35,7 +35,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -2520.0,
     -3800.0,
@@ -52,7 +52,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -2520.0,
     -4160.0,
@@ -69,7 +69,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -2520.0,
     -4520.0,
@@ -86,7 +86,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -2160.0,
     -3080.0,
@@ -103,7 +103,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -2160.0,
     -3440.0,
@@ -120,7 +120,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -2160.0,
     -3800.0,
@@ -137,7 +137,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -2160.0,
     -4160.0,
@@ -154,7 +154,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -2160.0,
     -4520.0,
@@ -171,7 +171,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -1800.0,
     -3080.0,
@@ -188,7 +188,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -1800.0,
     -3440.0,
@@ -205,7 +205,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -1800.0,
     -3800.0,
@@ -222,7 +222,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -1800.0,
     -4160.0,
@@ -239,7 +239,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -1800.0,
     -4520.0,
@@ -256,7 +256,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -1440.0,
     -3080.0,
@@ -273,7 +273,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -1440.0,
     -3440.0,
@@ -290,7 +290,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -1440.0,
     -3800.0,
@@ -307,7 +307,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -1440.0,
     -4160.0,
@@ -324,7 +324,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -1440.0,
     -4520.0,
@@ -341,7 +341,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -1080.0,
     -3080.0,
@@ -358,7 +358,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -1080.0,
     -3440.0,
@@ -375,7 +375,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -1080.0,
     -3800.0,
@@ -392,7 +392,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -1080.0,
     -4160.0,
@@ -409,7 +409,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -1080.0,
     -4520.0,
@@ -426,7 +426,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -2520.0,
     -3080.0,
@@ -443,7 +443,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -2520.0,
     -3440.0,
@@ -460,7 +460,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -2520.0,
     -3800.0,
@@ -477,7 +477,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -2520.0,
     -4160.0,
@@ -494,7 +494,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -2520.0,
     -4520.0,
@@ -511,7 +511,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -2160.0,
     -3080.0,
@@ -528,7 +528,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -2160.0,
     -3440.0,
@@ -545,7 +545,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -2160.0,
     -3800.0,
@@ -562,7 +562,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -2160.0,
     -4160.0,
@@ -579,7 +579,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -2160.0,
     -4520.0,
@@ -596,7 +596,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -1800.0,
     -3080.0,
@@ -613,7 +613,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -1800.0,
     -3440.0,
@@ -630,7 +630,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -1800.0,
     -3800.0,
@@ -647,7 +647,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -1800.0,
     -4160.0,
@@ -664,7 +664,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -1800.0,
     -4520.0,
@@ -681,7 +681,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -1440.0,
     -3080.0,
@@ -698,7 +698,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -1440.0,
     -3440.0,
@@ -715,7 +715,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -1440.0,
     -3800.0,
@@ -732,7 +732,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -1440.0,
     -4160.0,
@@ -749,7 +749,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -1440.0,
     -4520.0,
@@ -766,7 +766,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -1080.0,
     -3080.0,
@@ -783,7 +783,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -1080.0,
     -3440.0,
@@ -800,7 +800,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -1080.0,
     -3800.0,
@@ -817,7 +817,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -1080.0,
     -4160.0,
@@ -834,7 +834,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -1080.0,
     -4520.0,
@@ -1599,7 +1599,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -815.0,
     -3625.0,
@@ -1616,7 +1616,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -815.0,
     -3975.0,
@@ -1633,7 +1633,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -445.0,
     -3625.0,
@@ -1650,7 +1650,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -445.0,
     -3975.0,
@@ -1667,7 +1667,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -75.0,
     -3625.0,
@@ -1684,7 +1684,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -75.0,
     -3975.0,
@@ -1701,7 +1701,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     295.0,
     -3625.0,
@@ -1718,7 +1718,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     295.0,
     -3975.0,
@@ -1735,7 +1735,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     665.0,
     -3625.0,
@@ -1752,7 +1752,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     665.0,
     -3975.0,
@@ -1769,7 +1769,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     1035.0,
     -3625.0,
@@ -1786,7 +1786,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     1035.0,
     -3975.0,
@@ -1803,7 +1803,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     1405.0,
     -3625.0,
@@ -1820,7 +1820,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     1405.0,
     -3975.0,
@@ -1837,7 +1837,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     1775.0,
     -3625.0,
@@ -1854,7 +1854,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     1775.0,
     -3975.0,
@@ -1871,7 +1871,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     2145.0,
     -3625.0,
@@ -1888,7 +1888,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     2145.0,
     -3975.0,
@@ -1905,7 +1905,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     2515.0,
     -3625.0,
@@ -1922,7 +1922,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     2515.0,
     -3975.0,
@@ -1939,7 +1939,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -815.0,
     -3625.0,
@@ -1956,7 +1956,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -815.0,
     -3975.0,
@@ -1973,7 +1973,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -445.0,
     -3625.0,
@@ -1990,7 +1990,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -445.0,
     -3975.0,
@@ -2007,7 +2007,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -75.0,
     -3625.0,
@@ -2024,7 +2024,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -75.0,
     -3975.0,
@@ -2041,7 +2041,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     295.0,
     -3625.0,
@@ -2058,7 +2058,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     295.0,
     -3975.0,
@@ -2075,7 +2075,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     665.0,
     -3625.0,
@@ -2092,7 +2092,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     665.0,
     -3975.0,
@@ -2109,7 +2109,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     1035.0,
     -3625.0,
@@ -2126,7 +2126,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     1035.0,
     -3975.0,
@@ -2143,7 +2143,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     1405.0,
     -3625.0,
@@ -2160,7 +2160,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     1405.0,
     -3975.0,
@@ -2177,7 +2177,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     1775.0,
     -3625.0,
@@ -2194,7 +2194,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     1775.0,
     -3975.0,
@@ -2211,7 +2211,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     2145.0,
     -3625.0,
@@ -2228,7 +2228,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     2145.0,
     -3975.0,
@@ -2245,7 +2245,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     2515.0,
     -3625.0,
@@ -2262,7 +2262,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     2515.0,
     -3975.0,
@@ -2993,10 +2993,10 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -400.0,
-    -4225.0,
+    -4275.0,
     0.0
    ],
    "zone": "raum3_gang",
@@ -3005,7 +3005,7 @@
    "roll": 0,
    "scale": [
     0.75,
-    0.875,
+    0.625,
     3.3333333333333335
    ]
   },
@@ -3061,7 +3061,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -400.0,
     -4275.0,
@@ -3078,10 +3078,10 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     400.0,
-    -4225.0,
+    -4275.0,
     0.0
    ],
    "zone": "raum3_gang",
@@ -3090,7 +3090,7 @@
    "roll": 0,
    "scale": [
     0.75,
-    0.875,
+    0.625,
     3.3333333333333335
    ]
   },
@@ -3146,7 +3146,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     400.0,
     -4275.0,
@@ -3163,10 +3163,10 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     1600.0,
-    -4225.0,
+    -4275.0,
     0.0
    ],
    "zone": "raum3_gang",
@@ -3175,7 +3175,7 @@
    "roll": 0,
    "scale": [
     0.75,
-    0.875,
+    0.625,
     3.3333333333333335
    ]
   },
@@ -3231,7 +3231,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     1600.0,
     -4275.0,
@@ -3248,10 +3248,10 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -500.0,
-    -3375.0,
+    -3325.0,
     0.0
    ],
    "zone": "raum3_gang",
@@ -3260,7 +3260,7 @@
    "roll": 0,
    "scale": [
     0.75,
-    0.875,
+    0.625,
     3.3333333333333335
    ]
   },
@@ -3316,7 +3316,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -500.0,
     -3325.0,
@@ -4081,7 +4081,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     1270.483,
     -1950.546,
@@ -4098,7 +4098,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     1053.977,
     -2075.546,
@@ -4115,7 +4115,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     1444.943,
     -2252.719,
@@ -4132,7 +4132,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     1228.437,
     -2377.719,
@@ -4149,7 +4149,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     1619.403,
     -2554.893,
@@ -4166,7 +4166,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     1402.897,
     -2679.893,
@@ -4183,7 +4183,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     1793.863,
     -2857.067,
@@ -4200,7 +4200,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     1577.357,
     -2982.067,
@@ -4217,7 +4217,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     1968.323,
     -3159.24,
@@ -4234,7 +4234,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     1751.817,
     -3284.24,
@@ -4251,7 +4251,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     2142.783,
     -3461.414,
@@ -4268,7 +4268,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     1926.277,
     -3586.414,
@@ -4285,7 +4285,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     1377.08,
     -2085.175,
@@ -4302,7 +4302,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     1117.272,
     -2235.175,
@@ -4319,7 +4319,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     1571.432,
     -2421.802,
@@ -4336,7 +4336,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     1311.624,
     -2571.802,
@@ -4353,7 +4353,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     1765.784,
     -2758.43,
@@ -4370,7 +4370,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     1505.976,
     -2908.43,
@@ -4387,7 +4387,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     1960.136,
     -3095.057,
@@ -4404,7 +4404,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     1700.328,
     -3245.057,
@@ -4421,7 +4421,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     2154.488,
     -3431.685,
@@ -4438,7 +4438,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     1894.68,
     -3581.685,
@@ -4455,7 +4455,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     1069.371,
     -3507.988,
@@ -4472,7 +4472,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     827.889,
     -3572.692,
@@ -4489,7 +4489,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     775.672,
     -3377.803,
@@ -4506,7 +4506,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     1017.153,
     -3313.098,
@@ -4523,7 +4523,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     700.728,
     -3098.108,
@@ -4540,7 +4540,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     942.209,
     -3033.403,
@@ -4557,7 +4557,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     625.783,
     -2818.412,
@@ -4574,7 +4574,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     867.265,
     -2753.708,
@@ -4591,7 +4591,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     550.839,
     -2538.717,
@@ -4608,7 +4608,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     792.321,
     -2474.012,
@@ -4625,7 +4625,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     722.491,
     -2213.428,
@@ -4642,7 +4642,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     481.009,
     -2278.132,
@@ -4659,7 +4659,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     767.513,
     -3443.943,
@@ -4676,7 +4676,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     1057.291,
     -3366.298,
@@ -4693,7 +4693,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     689.334,
     -3152.174,
@@ -4710,7 +4710,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     979.111,
     -3074.528,
@@ -4727,7 +4727,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     611.154,
     -2860.405,
@@ -4744,7 +4744,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     900.932,
     -2782.759,
@@ -4761,7 +4761,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     532.975,
     -2568.636,
@@ -4778,7 +4778,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     822.753,
     -2490.99,
@@ -4795,7 +4795,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     763.469,
     -2269.737,
@@ -4812,7 +4812,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     473.691,
     -2347.383,
@@ -4829,7 +4829,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     621.17,
     2318.22,
@@ -4897,7 +4897,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     634.11,
     2366.52,
@@ -5424,7 +5424,7 @@
    ]
   },
   {
-   "mesh": "SM_Landing_Schale",
+   "mesh": "SM_Passage_Dunkel",
    "cm": [
     -4400.0,
     1450.0,
@@ -5441,7 +5441,7 @@
    ]
   },
   {
-   "mesh": "SM_Landing_Schale",
+   "mesh": "SM_Passage_Dunkel",
    "cm": [
     -4400.0,
     1450.0,
@@ -5458,7 +5458,7 @@
    ]
   },
   {
-   "mesh": "SM_Landing_Schale",
+   "mesh": "SM_Passage_Dunkel",
    "cm": [
     -4800.0,
     1450.0,
@@ -5475,7 +5475,7 @@
    ]
   },
   {
-   "mesh": "SM_Landing_Schale",
+   "mesh": "SM_Passage_Dunkel",
    "cm": [
     -4800.0,
     1450.0,
@@ -5492,7 +5492,7 @@
    ]
   },
   {
-   "mesh": "SM_Landing_Schale",
+   "mesh": "SM_Passage_Dunkel",
    "cm": [
     -5200.0,
     1450.0,
@@ -5509,7 +5509,7 @@
    ]
   },
   {
-   "mesh": "SM_Landing_Schale",
+   "mesh": "SM_Passage_Dunkel",
    "cm": [
     -5200.0,
     1450.0,
@@ -5526,7 +5526,7 @@
    ]
   },
   {
-   "mesh": "SM_Landing_Schale",
+   "mesh": "SM_Passage_Dunkel",
    "cm": [
     -5600.0,
     1450.0,
@@ -5543,7 +5543,7 @@
    ]
   },
   {
-   "mesh": "SM_Landing_Schale",
+   "mesh": "SM_Passage_Dunkel",
    "cm": [
     -5600.0,
     1450.0,
@@ -5560,7 +5560,7 @@
    ]
   },
   {
-   "mesh": "SM_Landing_Schale",
+   "mesh": "SM_Passage_Dunkel",
    "cm": [
     -6000.0,
     1450.0,
@@ -5577,7 +5577,7 @@
    ]
   },
   {
-   "mesh": "SM_Landing_Schale",
+   "mesh": "SM_Passage_Dunkel",
    "cm": [
     -6000.0,
     1450.0,
@@ -5594,7 +5594,7 @@
    ]
   },
   {
-   "mesh": "SM_Landing_Schale",
+   "mesh": "SM_Passage_Dunkel",
    "cm": [
     -6400.0,
     1450.0,
@@ -5611,7 +5611,7 @@
    ]
   },
   {
-   "mesh": "SM_Landing_Schale",
+   "mesh": "SM_Passage_Dunkel",
    "cm": [
     -6400.0,
     1450.0,
@@ -5628,7 +5628,7 @@
    ]
   },
   {
-   "mesh": "SM_Landing_Schale",
+   "mesh": "SM_Passage_Dunkel",
    "cm": [
     -6800.0,
     1450.0,
@@ -5645,7 +5645,7 @@
    ]
   },
   {
-   "mesh": "SM_Landing_Schale",
+   "mesh": "SM_Passage_Dunkel",
    "cm": [
     -6800.0,
     1450.0,
@@ -5662,7 +5662,7 @@
    ]
   },
   {
-   "mesh": "SM_Landing_Schale",
+   "mesh": "SM_Passage_Dunkel",
    "cm": [
     -4400.0,
     2150.0,
@@ -5679,7 +5679,7 @@
    ]
   },
   {
-   "mesh": "SM_Landing_Schale",
+   "mesh": "SM_Passage_Dunkel",
    "cm": [
     -4400.0,
     2150.0,
@@ -5696,7 +5696,7 @@
    ]
   },
   {
-   "mesh": "SM_Landing_Schale",
+   "mesh": "SM_Passage_Dunkel",
    "cm": [
     -4800.0,
     2150.0,
@@ -5713,7 +5713,7 @@
    ]
   },
   {
-   "mesh": "SM_Landing_Schale",
+   "mesh": "SM_Passage_Dunkel",
    "cm": [
     -4800.0,
     2150.0,
@@ -5730,7 +5730,7 @@
    ]
   },
   {
-   "mesh": "SM_Landing_Schale",
+   "mesh": "SM_Passage_Dunkel",
    "cm": [
     -5200.0,
     2150.0,
@@ -5747,7 +5747,7 @@
    ]
   },
   {
-   "mesh": "SM_Landing_Schale",
+   "mesh": "SM_Passage_Dunkel",
    "cm": [
     -5200.0,
     2150.0,
@@ -5764,7 +5764,7 @@
    ]
   },
   {
-   "mesh": "SM_Landing_Schale",
+   "mesh": "SM_Passage_Dunkel",
    "cm": [
     -5600.0,
     2150.0,
@@ -5781,7 +5781,7 @@
    ]
   },
   {
-   "mesh": "SM_Landing_Schale",
+   "mesh": "SM_Passage_Dunkel",
    "cm": [
     -5600.0,
     2150.0,
@@ -5798,7 +5798,7 @@
    ]
   },
   {
-   "mesh": "SM_Landing_Schale",
+   "mesh": "SM_Passage_Dunkel",
    "cm": [
     -6000.0,
     2150.0,
@@ -5815,7 +5815,7 @@
    ]
   },
   {
-   "mesh": "SM_Landing_Schale",
+   "mesh": "SM_Passage_Dunkel",
    "cm": [
     -6000.0,
     2150.0,
@@ -5832,7 +5832,7 @@
    ]
   },
   {
-   "mesh": "SM_Landing_Schale",
+   "mesh": "SM_Passage_Dunkel",
    "cm": [
     -6400.0,
     2150.0,
@@ -5849,7 +5849,7 @@
    ]
   },
   {
-   "mesh": "SM_Landing_Schale",
+   "mesh": "SM_Passage_Dunkel",
    "cm": [
     -6400.0,
     2150.0,
@@ -5866,7 +5866,7 @@
    ]
   },
   {
-   "mesh": "SM_Landing_Schale",
+   "mesh": "SM_Passage_Dunkel",
    "cm": [
     -6800.0,
     2150.0,
@@ -5883,7 +5883,7 @@
    ]
   },
   {
-   "mesh": "SM_Landing_Schale",
+   "mesh": "SM_Passage_Dunkel",
    "cm": [
     -6800.0,
     2150.0,
@@ -5900,7 +5900,7 @@
    ]
   },
   {
-   "mesh": "SM_Landing_Schale",
+   "mesh": "SM_Passage_Dunkel",
    "cm": [
     -7025.0,
     2000.0,
@@ -5917,7 +5917,7 @@
    ]
   },
   {
-   "mesh": "SM_Landing_Schale",
+   "mesh": "SM_Passage_Dunkel",
    "cm": [
     -7025.0,
     1600.0,
@@ -6087,7 +6087,7 @@
    ]
   },
   {
-   "mesh": "SM_Landing_Schale",
+   "mesh": "SM_Passage_Dunkel",
    "cm": [
     1075.0,
     1950.0,
@@ -6104,7 +6104,7 @@
    ]
   },
   {
-   "mesh": "SM_Landing_Schale",
+   "mesh": "SM_Passage_Dunkel",
    "cm": [
     1075.0,
     1950.0,
@@ -6121,7 +6121,7 @@
    ]
   },
   {
-   "mesh": "SM_Landing_Schale",
+   "mesh": "SM_Passage_Dunkel",
    "cm": [
     1075.0,
     1650.0,
@@ -6138,7 +6138,7 @@
    ]
   },
   {
-   "mesh": "SM_Landing_Schale",
+   "mesh": "SM_Passage_Dunkel",
    "cm": [
     1075.0,
     1650.0,
@@ -6155,7 +6155,7 @@
    ]
   },
   {
-   "mesh": "SM_Landing_Schale",
+   "mesh": "SM_Passage_Dunkel",
    "cm": [
     950.0,
     2075.0,
@@ -6172,7 +6172,7 @@
    ]
   },
   {
-   "mesh": "SM_Landing_Schale",
+   "mesh": "SM_Passage_Dunkel",
    "cm": [
     950.0,
     2075.0,
@@ -6189,7 +6189,7 @@
    ]
   },
   {
-   "mesh": "SM_Landing_Schale",
+   "mesh": "SM_Passage_Dunkel",
    "cm": [
     650.0,
     2075.0,
@@ -6206,7 +6206,7 @@
    ]
   },
   {
-   "mesh": "SM_Landing_Schale",
+   "mesh": "SM_Passage_Dunkel",
    "cm": [
     650.0,
     2075.0,
@@ -6223,7 +6223,7 @@
    ]
   },
   {
-   "mesh": "SM_Landing_Schale",
+   "mesh": "SM_Passage_Dunkel",
    "cm": [
     525.0,
     1525.0,
@@ -6240,7 +6240,7 @@
    ]
   },
   {
-   "mesh": "SM_Landing_Schale",
+   "mesh": "SM_Passage_Dunkel",
    "cm": [
     525.0,
     1525.0,
@@ -6291,7 +6291,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     1530.882,
     1707.658,
@@ -6308,7 +6308,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     1707.658,
     1530.882,
@@ -6325,7 +6325,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     1697.058,
     1873.835,
@@ -6342,7 +6342,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     1873.835,
     1697.058,
@@ -6359,7 +6359,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     1873.836,
     2050.612,
@@ -6376,7 +6376,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     2050.612,
     1873.836,
@@ -6393,7 +6393,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     2050.613,
     2227.39,
@@ -6410,7 +6410,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     2227.39,
     2050.613,
@@ -6427,7 +6427,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     2227.39,
     2404.167,
@@ -6444,7 +6444,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     2404.167,
     2227.39,
@@ -6461,7 +6461,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     2439.518,
     2616.295,
@@ -6478,7 +6478,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     2616.295,
     2439.518,
@@ -6495,7 +6495,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     2687.005,
     2863.782,
@@ -6512,7 +6512,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     2863.782,
     2687.005,
@@ -6529,7 +6529,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     2806.25,
     2925.0,
@@ -6546,7 +6546,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     2806.25,
     2575.0,
@@ -6563,7 +6563,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     3118.75,
     2925.0,
@@ -6580,7 +6580,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     3118.75,
     2575.0,
@@ -6597,7 +6597,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     3431.25,
     2925.0,
@@ -6614,7 +6614,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     3431.25,
     2575.0,
@@ -6631,7 +6631,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     3743.75,
     2925.0,
@@ -6648,7 +6648,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     3743.75,
     2575.0,
@@ -6665,7 +6665,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     3525.0,
     2208.333,
@@ -6682,7 +6682,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     3525.0,
     1825.0,
@@ -6699,7 +6699,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     3525.0,
     1441.667,
@@ -6716,7 +6716,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     3775.0,
     2208.333,
@@ -6733,7 +6733,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     3775.0,
     1825.0,
@@ -6750,7 +6750,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     3775.0,
     1441.667,
@@ -6767,7 +6767,130 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Leitung",
+   "cm": [
+    2883.334,
+    1284.0,
+    1483.333
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180.0,
+   "pitch": 19.5367,
+   "roll": 0,
+   "scale": [
+    0.9967817826704546,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Leitung",
+   "cm": [
+    1850.0,
+    1284.0,
+    1850.001
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180.0,
+   "pitch": 19.5367,
+   "roll": 0,
+   "scale": [
+    0.9967817826704546,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Leitung",
+   "cm": [
+    816.666,
+    1284.0,
+    2216.669
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180.0,
+   "pitch": 19.5367,
+   "roll": 0,
+   "scale": [
+    0.9967817826704546,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Flicken",
+   "cm": [
+    3193.335,
+    1583.0,
+    1373.332
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180.0,
+   "pitch": 19.5367,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Passage_Flicken",
+   "cm": [
+    2160.001,
+    1403.0,
+    1740.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180.0,
+   "pitch": 19.5367,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Passage_Flicken",
+   "cm": [
+    782.222,
+    1583.0,
+    2228.891
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180.0,
+   "pitch": 19.5367,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Landing_Bodenlicht",
+   "cm": [
+    2986.668,
+    1714.0,
+    1446.666
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180.0,
+   "pitch": 19.5367,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Landing_Bodenlicht",
+   "cm": [
+    1608.889,
+    1714.0,
+    1935.557
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180.0,
+   "pitch": 19.5367,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Landing_Bodenlicht",
+   "cm": [
+    575.555,
+    1714.0,
+    2302.225
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180.0,
+   "pitch": 19.5367,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Passage_Feld",
    "cm": [
     3227.779,
     1375.0,
@@ -6784,7 +6907,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Riss",
    "cm": [
     3227.779,
     1625.0,
@@ -6801,7 +6924,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     2883.334,
     1375.0,
@@ -6818,7 +6941,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     2883.334,
     1625.0,
@@ -6835,7 +6958,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Riss",
    "cm": [
     2538.89,
     1375.0,
@@ -6852,7 +6975,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     2538.89,
     1625.0,
@@ -6869,7 +6992,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Riss",
    "cm": [
     2194.445,
     1375.0,
@@ -6886,7 +7009,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     2194.445,
     1625.0,
@@ -6903,7 +7026,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     1850.0,
     1375.0,
@@ -6920,7 +7043,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     1850.0,
     1625.0,
@@ -6937,7 +7060,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     1505.556,
     1375.0,
@@ -6954,7 +7077,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     1505.556,
     1625.0,
@@ -6971,7 +7094,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     1161.111,
     1375.0,
@@ -6988,7 +7111,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Riss",
    "cm": [
     1161.111,
     1625.0,
@@ -7005,7 +7128,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     816.666,
     1375.0,
@@ -7022,7 +7145,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Riss",
    "cm": [
     816.666,
     1625.0,
@@ -7039,7 +7162,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     472.222,
     1375.0,
@@ -7056,7 +7179,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     472.222,
     1625.0,
@@ -8144,7 +8267,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -150.0,
     1662.5,
@@ -8161,7 +8284,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -150.0,
     1387.5,
@@ -8178,7 +8301,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     150.0,
     1662.5,
@@ -8195,7 +8318,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     150.0,
     1387.5,
@@ -8297,7 +8420,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -400.0,
     2250.0,
@@ -8314,7 +8437,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     -400.0,
     1950.0,
@@ -8331,7 +8454,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     0.0,
     2250.0,
@@ -8348,7 +8471,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     0.0,
     1950.0,
@@ -8365,7 +8488,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     400.0,
     2250.0,
@@ -8382,7 +8505,7 @@
    ]
   },
   {
-   "mesh": "SM_Hoch_Boden",
+   "mesh": "SM_Passage_Feld",
    "cm": [
     400.0,
     1950.0,
@@ -9332,6 +9455,19 @@
    "useUCX": true
   },
   {
+   "mesh": "SM_Passage_Visier",
+   "cm": [
+    -40.0,
+    -3575.0,
+    221.4
+   ],
+   "zone": "raum3_gang",
+   "yaw": -90,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 564
+  },
+  {
    "mesh": "SM_Passage_Schranktuer",
    "cm": [
     3.4,
@@ -9342,7 +9478,7 @@
    "yaw": -90,
    "pitch": 0,
    "roll": 0,
-   "parentIndex": 555,
+   "parentIndex": 564,
    "switch": "locker_shut",
    "hidden": false
   },
@@ -9357,7 +9493,7 @@
    "yaw": 78,
    "pitch": 0,
    "roll": 0,
-   "parentIndex": 555,
+   "parentIndex": 564,
    "switch": "locker_open",
    "hidden": true
   },
@@ -9372,7 +9508,7 @@
    "yaw": -180,
    "pitch": 0,
    "roll": 0,
-   "parentIndex": 555,
+   "parentIndex": 564,
    "scale": [
     0.24,
     0.39,
@@ -9489,7 +9625,7 @@
    "yaw": -105,
    "pitch": 0,
    "roll": 0,
-   "parentIndex": 564,
+   "parentIndex": 574,
    "scale": [
     0.66,
     0.66,
@@ -9694,6 +9830,229 @@
    ]
   },
   {
+   "mesh": "SM_Quartier_Funk",
+   "cm": [
+    472.0,
+    1967.0,
+    2400
+   ],
+   "zone": "aussen_dach",
+   "yaw": -168,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Quartier_Fass",
+   "cm": [
+    457.0,
+    2155.0,
+    2400
+   ],
+   "zone": "aussen_dach",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Quartier_Fass",
+   "cm": [
+    514.0,
+    2238.0,
+    2400
+   ],
+   "zone": "aussen_dach",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Service_Nachschub",
+   "cm": [
+    3518.0,
+    1631.0,
+    1300
+   ],
+   "zone": "aussen_dach",
+   "yaw": -22,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Service_Deckel",
+   "cm": [
+    3487.125,
+    1643.474,
+    1353.5
+   ],
+   "zone": "aussen_dach",
+   "yaw": -22,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 594
+  },
+  {
+   "mesh": "SM_Service_Nachschub",
+   "cm": [
+    58.0,
+    1321.0,
+    2400
+   ],
+   "zone": "aussen_dach",
+   "yaw": -17,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Service_Deckel",
+   "cm": [
+    26.155,
+    1330.736,
+    2453.5
+   ],
+   "zone": "aussen_dach",
+   "yaw": -17,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 596
+  },
+  {
+   "mesh": "SM_Service_Nachschub",
+   "cm": [
+    185.0,
+    1346.0,
+    2400
+   ],
+   "zone": "aussen_dach",
+   "yaw": 7,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Service_Deckel",
+   "cm": [
+    151.948,
+    1341.942,
+    2453.5
+   ],
+   "zone": "aussen_dach",
+   "yaw": 7,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 598
+  },
+  {
+   "mesh": "SM_Service_Nachschub",
+   "cm": [
+    -488.0,
+    1905.0,
+    2400
+   ],
+   "zone": "aussen_dach",
+   "yaw": -90,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Service_Deckel",
+   "cm": [
+    -488.0,
+    1938.3,
+    2453.5
+   ],
+   "zone": "aussen_dach",
+   "yaw": -90,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 600
+  },
+  {
+   "mesh": "SM_Bastion_Pfuetze",
+   "cm": [
+    3496.0,
+    1371.0,
+    1300
+   ],
+   "zone": "aussen_dach",
+   "yaw": -4,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.44,
+    0.44,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Bastion_Pfuetze",
+   "cm": [
+    148.0,
+    1647.0,
+    2400
+   ],
+   "zone": "aussen_dach",
+   "yaw": -16,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.54,
+    0.54,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Bastion_Pfuetze",
+   "cm": [
+    3689.0,
+    2550.0,
+    1300
+   ],
+   "zone": "aussen_dach",
+   "yaw": 81,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.91,
+    0.91,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Quartier_Fass",
+   "cm": [
+    -49.0,
+    1322.0,
+    2400
+   ],
+   "zone": "aussen_dach",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Quartier_Fass",
+   "cm": [
+    -138.0,
+    1337.0,
+    2400
+   ],
+   "zone": "aussen_dach",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Lager_Feldlicht",
+   "cm": [
+    2.0,
+    1391.0,
+    2400
+   ],
+   "zone": "aussen_dach",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
    "mesh": "SM_Hoch_Leuchte",
    "cm": [
     2800,
@@ -9744,1529 +10103,66 @@
  ],
  "lights": [
   {
-   "source": "Wandfuge",
+   "source": "Bodenlicht",
    "kind": "point",
-   "ownerIndex": 319,
+   "ownerIndex": 404,
    "cm": [
-    -4400.0,
-    1504.6,
-    -2335.4
+    2994.594,
+    1714.0,
+    1469.002
    ],
    "colorLinear": [
-    0.29,
     1,
-    0.76
+    0.4,
+    0.072
    ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
+   "intensityCd": 24,
+   "diameterCm": 16,
+   "rangeCm": 150,
+   "maxDrawCm": 2300
   },
   {
-   "source": "Wandfuge",
+   "source": "Bodenlicht",
    "kind": "point",
-   "ownerIndex": 319,
+   "ownerIndex": 405,
    "cm": [
-    -4400.0,
-    1395.4,
-    -2335.4
+    1616.815,
+    1714.0,
+    1957.893
    ],
    "colorLinear": [
-    0.29,
     1,
-    0.76
+    0.4,
+    0.072
    ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
+   "intensityCd": 24,
+   "diameterCm": 16,
+   "rangeCm": 150,
+   "maxDrawCm": 2300
   },
   {
-   "source": "Wandfuge",
+   "source": "Bodenlicht",
    "kind": "point",
-   "ownerIndex": 320,
+   "ownerIndex": 406,
    "cm": [
-    -4400.0,
-    1504.6,
-    -2035.4
+    583.481,
+    1714.0,
+    2324.561
    ],
    "colorLinear": [
-    0.29,
     1,
-    0.76
+    0.4,
+    0.072
    ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 320,
-   "cm": [
-    -4400.0,
-    1395.4,
-    -2035.4
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 321,
-   "cm": [
-    -4800.0,
-    1504.6,
-    -2335.4
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 321,
-   "cm": [
-    -4800.0,
-    1395.4,
-    -2335.4
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 322,
-   "cm": [
-    -4800.0,
-    1504.6,
-    -2035.4
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 322,
-   "cm": [
-    -4800.0,
-    1395.4,
-    -2035.4
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 323,
-   "cm": [
-    -5200.0,
-    1504.6,
-    -2335.4
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 323,
-   "cm": [
-    -5200.0,
-    1395.4,
-    -2335.4
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 324,
-   "cm": [
-    -5200.0,
-    1504.6,
-    -2035.4
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 324,
-   "cm": [
-    -5200.0,
-    1395.4,
-    -2035.4
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 325,
-   "cm": [
-    -5600.0,
-    1504.6,
-    -2335.4
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 325,
-   "cm": [
-    -5600.0,
-    1395.4,
-    -2335.4
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 326,
-   "cm": [
-    -5600.0,
-    1504.6,
-    -2035.4
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 326,
-   "cm": [
-    -5600.0,
-    1395.4,
-    -2035.4
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 327,
-   "cm": [
-    -6000.0,
-    1504.6,
-    -2335.4
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 327,
-   "cm": [
-    -6000.0,
-    1395.4,
-    -2335.4
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 328,
-   "cm": [
-    -6000.0,
-    1504.6,
-    -2035.4
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 328,
-   "cm": [
-    -6000.0,
-    1395.4,
-    -2035.4
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 329,
-   "cm": [
-    -6400.0,
-    1504.6,
-    -2335.4
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 329,
-   "cm": [
-    -6400.0,
-    1395.4,
-    -2335.4
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 330,
-   "cm": [
-    -6400.0,
-    1504.6,
-    -2035.4
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 330,
-   "cm": [
-    -6400.0,
-    1395.4,
-    -2035.4
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 331,
-   "cm": [
-    -6800.0,
-    1504.6,
-    -2335.4
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 331,
-   "cm": [
-    -6800.0,
-    1395.4,
-    -2335.4
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 332,
-   "cm": [
-    -6800.0,
-    1504.6,
-    -2035.4
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 332,
-   "cm": [
-    -6800.0,
-    1395.4,
-    -2035.4
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 333,
-   "cm": [
-    -4400.0,
-    2204.6,
-    -2335.4
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 333,
-   "cm": [
-    -4400.0,
-    2095.4,
-    -2335.4
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 334,
-   "cm": [
-    -4400.0,
-    2204.6,
-    -2035.4
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 334,
-   "cm": [
-    -4400.0,
-    2095.4,
-    -2035.4
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 335,
-   "cm": [
-    -4800.0,
-    2204.6,
-    -2335.4
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 335,
-   "cm": [
-    -4800.0,
-    2095.4,
-    -2335.4
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 336,
-   "cm": [
-    -4800.0,
-    2204.6,
-    -2035.4
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 336,
-   "cm": [
-    -4800.0,
-    2095.4,
-    -2035.4
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 337,
-   "cm": [
-    -5200.0,
-    2204.6,
-    -2335.4
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 337,
-   "cm": [
-    -5200.0,
-    2095.4,
-    -2335.4
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 338,
-   "cm": [
-    -5200.0,
-    2204.6,
-    -2035.4
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 338,
-   "cm": [
-    -5200.0,
-    2095.4,
-    -2035.4
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 339,
-   "cm": [
-    -5600.0,
-    2204.6,
-    -2335.4
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 339,
-   "cm": [
-    -5600.0,
-    2095.4,
-    -2335.4
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 340,
-   "cm": [
-    -5600.0,
-    2204.6,
-    -2035.4
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 340,
-   "cm": [
-    -5600.0,
-    2095.4,
-    -2035.4
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 341,
-   "cm": [
-    -6000.0,
-    2204.6,
-    -2335.4
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 341,
-   "cm": [
-    -6000.0,
-    2095.4,
-    -2335.4
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 342,
-   "cm": [
-    -6000.0,
-    2204.6,
-    -2035.4
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 342,
-   "cm": [
-    -6000.0,
-    2095.4,
-    -2035.4
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 343,
-   "cm": [
-    -6400.0,
-    2204.6,
-    -2335.4
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 343,
-   "cm": [
-    -6400.0,
-    2095.4,
-    -2335.4
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 344,
-   "cm": [
-    -6400.0,
-    2204.6,
-    -2035.4
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 344,
-   "cm": [
-    -6400.0,
-    2095.4,
-    -2035.4
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 345,
-   "cm": [
-    -6800.0,
-    2204.6,
-    -2335.4
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 345,
-   "cm": [
-    -6800.0,
-    2095.4,
-    -2335.4
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 346,
-   "cm": [
-    -6800.0,
-    2204.6,
-    -2035.4
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 346,
-   "cm": [
-    -6800.0,
-    2095.4,
-    -2035.4
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 347,
-   "cm": [
-    -7054.3,
-    2000.0,
-    -1967.7
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 347,
-   "cm": [
-    -6995.7,
-    2000.0,
-    -1967.7
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 348,
-   "cm": [
-    -7054.3,
-    1600.0,
-    -1967.7
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 348,
-   "cm": [
-    -6995.7,
-    1600.0,
-    -1967.7
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 358,
-   "cm": [
-    1045.7,
-    1950.0,
-    -2397.14
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 358,
-   "cm": [
-    1104.3,
-    1950.0,
-    -2397.14
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 359,
-   "cm": [
-    1045.7,
-    1950.0,
-    -2167.14
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 359,
-   "cm": [
-    1104.3,
-    1950.0,
-    -2167.14
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 360,
-   "cm": [
-    1045.7,
-    1650.0,
-    -2397.14
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 360,
-   "cm": [
-    1104.3,
-    1650.0,
-    -2397.14
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 361,
-   "cm": [
-    1045.7,
-    1650.0,
-    -2167.14
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 361,
-   "cm": [
-    1104.3,
-    1650.0,
-    -2167.14
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 362,
-   "cm": [
-    950.0,
-    2104.3,
-    -2397.14
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 362,
-   "cm": [
-    950.0,
-    2045.7,
-    -2397.14
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 363,
-   "cm": [
-    950.0,
-    2104.3,
-    -2167.14
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 363,
-   "cm": [
-    950.0,
-    2045.7,
-    -2167.14
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 364,
-   "cm": [
-    650.0,
-    2104.3,
-    -2397.14
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 364,
-   "cm": [
-    650.0,
-    2045.7,
-    -2397.14
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 365,
-   "cm": [
-    650.0,
-    2104.3,
-    -2167.14
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 365,
-   "cm": [
-    650.0,
-    2045.7,
-    -2167.14
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 366,
-   "cm": [
-    495.7,
-    1525.0,
-    -2397.14
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 366,
-   "cm": [
-    554.3,
-    1525.0,
-    -2397.14
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 367,
-   "cm": [
-    495.7,
-    1525.0,
-    -2167.14
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
-  },
-  {
-   "source": "Wandfuge",
-   "kind": "point",
-   "ownerIndex": 367,
-   "cm": [
-    554.3,
-    1525.0,
-    -2167.14
-   ],
-   "colorLinear": [
-    0.29,
-    1,
-    0.76
-   ],
-   "intensityCd": 0.36,
-   "diameterCm": 6,
-   "rangeCm": 36,
-   "maxDrawCm": 650
+   "intensityCd": 24,
+   "diameterCm": 16,
+   "rangeCm": 150,
+   "maxDrawCm": 2300
   },
   {
    "source": "Standleuchte",
    "kind": "point",
-   "ownerIndex": 494,
+   "ownerIndex": 503,
    "cm": [
     -1800.0,
     -3320.0,
@@ -11285,7 +10181,7 @@
   {
    "source": "Standleuchte",
    "kind": "point",
-   "ownerIndex": 559,
+   "ownerIndex": 569,
    "cm": [
     -760.0,
     -4013.0,
@@ -11304,7 +10200,7 @@
   {
    "source": "Standleuchte",
    "kind": "point",
-   "ownerIndex": 560,
+   "ownerIndex": 570,
    "cm": [
     130.0,
     -4013.0,
@@ -11323,7 +10219,7 @@
   {
    "source": "Standleuchte",
    "kind": "point",
-   "ownerIndex": 561,
+   "ownerIndex": 571,
    "cm": [
     1270.0,
     -4013.0,
@@ -11342,7 +10238,7 @@
   {
    "source": "Standleuchte",
    "kind": "point",
-   "ownerIndex": 562,
+   "ownerIndex": 572,
    "cm": [
     2391.0,
     -4013.0,
@@ -11361,7 +10257,7 @@
   {
    "source": "Standleuchte",
    "kind": "point",
-   "ownerIndex": 573,
+   "ownerIndex": 583,
    "cm": [
     -6700.0,
     2047.0,
@@ -11380,7 +10276,7 @@
   {
    "source": "Standleuchte",
    "kind": "point",
-   "ownerIndex": 574,
+   "ownerIndex": 584,
    "cm": [
     -6300.0,
     2047.0,
@@ -11399,7 +10295,7 @@
   {
    "source": "Standleuchte",
    "kind": "point",
-   "ownerIndex": 575,
+   "ownerIndex": 585,
    "cm": [
     -4800.0,
     2047.0,
@@ -11418,7 +10314,7 @@
   {
    "source": "Standleuchte",
    "kind": "point",
-   "ownerIndex": 576,
+   "ownerIndex": 586,
    "cm": [
     -4400.0,
     2047.0,
@@ -11437,7 +10333,7 @@
   {
    "source": "Standleuchte",
    "kind": "point",
-   "ownerIndex": 579,
+   "ownerIndex": 589,
    "cm": [
     1012.0,
     1614.0,
@@ -11456,7 +10352,7 @@
   {
    "source": "Standleuchte",
    "kind": "point",
-   "ownerIndex": 580,
+   "ownerIndex": 590,
    "cm": [
     1012.0,
     1994.0,
@@ -11473,9 +10369,85 @@
    "maxDrawCm": 1900
   },
   {
+   "source": "Anzeige",
+   "kind": "point",
+   "ownerIndex": 591,
+   "cm": [
+    456.439,
+    1891.106,
+    2543.6
+   ],
+   "colorLinear": [
+    0.043,
+    0.39,
+    0.45
+   ],
+   "intensityCd": 1.2,
+   "diameterCm": 7,
+   "rangeCm": 53,
+   "maxDrawCm": 580
+  },
+  {
+   "source": "Anzeige",
+   "kind": "point",
+   "ownerIndex": 591,
+   "cm": [
+    441.677,
+    1960.555,
+    2543.6
+   ],
+   "colorLinear": [
+    0.043,
+    0.39,
+    0.45
+   ],
+   "intensityCd": 1.2,
+   "diameterCm": 7,
+   "rangeCm": 53,
+   "maxDrawCm": 580
+  },
+  {
+   "source": "Anzeige",
+   "kind": "point",
+   "ownerIndex": 591,
+   "cm": [
+    426.916,
+    2030.003,
+    2543.6
+   ],
+   "colorLinear": [
+    0.043,
+    0.39,
+    0.45
+   ],
+   "intensityCd": 1.2,
+   "diameterCm": 7,
+   "rangeCm": 53,
+   "maxDrawCm": 580
+  },
+  {
+   "source": "Feldlicht",
+   "kind": "point",
+   "ownerIndex": 607,
+   "cm": [
+    2.0,
+    1391.0,
+    2428.0
+   ],
+   "colorLinear": [
+    1,
+    0.52,
+    0.157
+   ],
+   "intensityCd": 84,
+   "diameterCm": 23,
+   "rangeCm": 295,
+   "maxDrawCm": 2450
+  },
+  {
    "source": "Standleuchte",
    "kind": "point",
-   "ownerIndex": 581,
+   "ownerIndex": 608,
    "cm": [
     2800.0,
     2989.0,
@@ -11494,7 +10466,7 @@
   {
    "source": "Standleuchte",
    "kind": "point",
-   "ownerIndex": 582,
+   "ownerIndex": 609,
    "cm": [
     3800.0,
     2300.0,
@@ -11513,7 +10485,7 @@
   {
    "source": "Standleuchte",
    "kind": "point",
-   "ownerIndex": 583,
+   "ownerIndex": 610,
    "cm": [
     3700.0,
     1334.0,
@@ -11532,7 +10504,7 @@
   {
    "source": "Standleuchte",
    "kind": "point",
-   "ownerIndex": 584,
+   "ownerIndex": 611,
    "cm": [
     -220.0,
     1315.0,
@@ -11558,9 +10530,9 @@
    "source": "SM_Passage_Blatt",
    "kind": "point",
    "colorLinear": [
-    1,
-    0.45,
-    0.12
+    0.54,
+    0.82,
+    1
    ],
    "intensityCd": 38,
    "diameterCm": 14,
@@ -11577,9 +10549,9 @@
    "source": "SM_Passage_Blatt",
    "kind": "point",
    "colorLinear": [
-    1,
-    0.45,
-    0.12
+    0.54,
+    0.82,
+    1
    ],
    "intensityCd": 38,
    "diameterCm": 14,
@@ -11596,9 +10568,9 @@
    "source": "SM_Passage_Blatt",
    "kind": "point",
    "colorLinear": [
-    1,
-    0.45,
-    0.12
+    0.54,
+    0.82,
+    1
    ],
    "intensityCd": 38,
    "diameterCm": 14,
@@ -11615,9 +10587,9 @@
    "source": "SM_Passage_Blatt",
    "kind": "point",
    "colorLinear": [
-    1,
-    0.45,
-    0.12
+    0.54,
+    0.82,
+    1
    ],
    "intensityCd": 38,
    "diameterCm": 14,
@@ -11634,9 +10606,9 @@
    "source": "SM_Passage_Blatt",
    "kind": "point",
    "colorLinear": [
-    1,
-    0.45,
-    0.12
+    0.54,
+    0.82,
+    1
    ],
    "intensityCd": 38,
    "diameterCm": 14,
@@ -11653,9 +10625,9 @@
    "source": "SM_Passage_Blatt",
    "kind": "point",
    "colorLinear": [
-    1,
-    0.45,
-    0.12
+    0.54,
+    0.82,
+    1
    ],
    "intensityCd": 38,
    "diameterCm": 14,
@@ -11663,220 +10635,220 @@
    "maxDrawCm": 1680
   },
   {
-   "ownerIndex": 520,
+   "ownerIndex": 529,
    "cm": [
     -730.0,
     -3800.0,
-    418.0
+    414.7
    ],
    "source": "SM_Passage_Leiste",
    "kind": "point",
    "colorLinear": [
-    1,
-    0.45,
-    0.12
+    0.54,
+    0.82,
+    1
    ],
-   "intensityCd": 325,
+   "intensityCd": 219,
    "diameterCm": 92,
-   "rangeCm": 670,
-   "maxDrawCm": 4020
-  },
-  {
-   "ownerIndex": 521,
-   "cm": [
-    -56.0,
-    -3800.0,
-    418.0
-   ],
-   "source": "SM_Passage_Leiste",
-   "kind": "point",
-   "colorLinear": [
-    1,
-    0.45,
-    0.12
-   ],
-   "intensityCd": 325,
-   "diameterCm": 92,
-   "rangeCm": 670,
-   "maxDrawCm": 4020
-  },
-  {
-   "ownerIndex": 522,
-   "cm": [
-    645.0,
-    -3800.0,
-    418.0
-   ],
-   "source": "SM_Passage_Leiste",
-   "kind": "point",
-   "colorLinear": [
-    1,
-    0.45,
-    0.12
-   ],
-   "intensityCd": 325,
-   "diameterCm": 92,
-   "rangeCm": 670,
-   "maxDrawCm": 4020
-  },
-  {
-   "ownerIndex": 523,
-   "cm": [
-    1423.0,
-    -3800.0,
-    418.0
-   ],
-   "source": "SM_Passage_Leiste",
-   "kind": "point",
-   "colorLinear": [
-    1,
-    0.45,
-    0.12
-   ],
-   "intensityCd": 325,
-   "diameterCm": 92,
-   "rangeCm": 670,
-   "maxDrawCm": 4020
-  },
-  {
-   "ownerIndex": 524,
-   "cm": [
-    2272.0,
-    -3800.0,
-    418.0
-   ],
-   "source": "SM_Passage_Leiste",
-   "kind": "point",
-   "colorLinear": [
-    1,
-    0.45,
-    0.12
-   ],
-   "intensityCd": 325,
-   "diameterCm": 92,
-   "rangeCm": 670,
-   "maxDrawCm": 4020
-  },
-  {
-   "ownerIndex": 525,
-   "cm": [
-    683.282,
-    -2550.044,
-    895.642
-   ],
-   "source": "SM_Passage_Leiste",
-   "kind": "point",
-   "colorLinear": [
-    1,
-    0.45,
-    0.12
-   ],
-   "intensityCd": 325,
-   "diameterCm": 92,
-   "rangeCm": 670,
-   "maxDrawCm": 4020
-  },
-  {
-   "ownerIndex": 526,
-   "cm": [
-    823.045,
-    -3071.644,
-    622.942
-   ],
-   "source": "SM_Passage_Leiste",
-   "kind": "point",
-   "colorLinear": [
-    1,
-    0.45,
-    0.12
-   ],
-   "intensityCd": 325,
-   "diameterCm": 92,
-   "rangeCm": 670,
-   "maxDrawCm": 4020
-  },
-  {
-   "ownerIndex": 527,
-   "cm": [
-    905.867,
-    -3380.74,
-    461.342
-   ],
-   "source": "SM_Passage_Leiste",
-   "kind": "point",
-   "colorLinear": [
-    1,
-    0.45,
-    0.12
-   ],
-   "intensityCd": 325,
-   "diameterCm": 92,
-   "rangeCm": 670,
-   "maxDrawCm": 4020
-  },
-  {
-   "ownerIndex": 528,
-   "cm": [
-    1320.0,
-    -2286.307,
-    416.6
-   ],
-   "source": "SM_Passage_Leiste",
-   "kind": "point",
-   "colorLinear": [
-    1,
-    0.45,
-    0.12
-   ],
-   "intensityCd": 325,
-   "diameterCm": 92,
-   "rangeCm": 670,
-   "maxDrawCm": 4020
-  },
-  {
-   "ownerIndex": 529,
-   "cm": [
-    1590.0,
-    -2753.961,
-    416.6
-   ],
-   "source": "SM_Passage_Leiste",
-   "kind": "point",
-   "colorLinear": [
-    1,
-    0.45,
-    0.12
-   ],
-   "intensityCd": 325,
-   "diameterCm": 92,
-   "rangeCm": 670,
-   "maxDrawCm": 4020
+   "rangeCm": 586,
+   "maxDrawCm": 3516
   },
   {
    "ownerIndex": 530,
    "cm": [
-    1750.0,
-    -3031.089,
-    416.6
+    -56.0,
+    -3800.0,
+    414.7
    ],
    "source": "SM_Passage_Leiste",
    "kind": "point",
    "colorLinear": [
-    1,
-    0.45,
-    0.12
+    0.54,
+    0.82,
+    1
    ],
-   "intensityCd": 325,
+   "intensityCd": 219,
    "diameterCm": 92,
-   "rangeCm": 670,
-   "maxDrawCm": 4020
+   "rangeCm": 586,
+   "maxDrawCm": 3516
+  },
+  {
+   "ownerIndex": 531,
+   "cm": [
+    645.0,
+    -3800.0,
+    414.7
+   ],
+   "source": "SM_Passage_Leiste",
+   "kind": "point",
+   "colorLinear": [
+    0.54,
+    0.82,
+    1
+   ],
+   "intensityCd": 219,
+   "diameterCm": 92,
+   "rangeCm": 586,
+   "maxDrawCm": 3516
+  },
+  {
+   "ownerIndex": 532,
+   "cm": [
+    1423.0,
+    -3800.0,
+    414.7
+   ],
+   "source": "SM_Passage_Leiste",
+   "kind": "point",
+   "colorLinear": [
+    0.54,
+    0.82,
+    1
+   ],
+   "intensityCd": 219,
+   "diameterCm": 92,
+   "rangeCm": 586,
+   "maxDrawCm": 3516
+  },
+  {
+   "ownerIndex": 533,
+   "cm": [
+    2272.0,
+    -3800.0,
+    414.7
+   ],
+   "source": "SM_Passage_Leiste",
+   "kind": "point",
+   "colorLinear": [
+    0.54,
+    0.82,
+    1
+   ],
+   "intensityCd": 219,
+   "diameterCm": 92,
+   "rangeCm": 586,
+   "maxDrawCm": 3516
   },
   {
    "ownerIndex": 534,
    "cm": [
+    683.282,
+    -2550.044,
+    892.342
+   ],
+   "source": "SM_Passage_Leiste",
+   "kind": "point",
+   "colorLinear": [
+    0.54,
+    0.82,
+    1
+   ],
+   "intensityCd": 219,
+   "diameterCm": 92,
+   "rangeCm": 586,
+   "maxDrawCm": 3516
+  },
+  {
+   "ownerIndex": 535,
+   "cm": [
+    823.045,
+    -3071.644,
+    619.642
+   ],
+   "source": "SM_Passage_Leiste",
+   "kind": "point",
+   "colorLinear": [
+    0.54,
+    0.82,
+    1
+   ],
+   "intensityCd": 219,
+   "diameterCm": 92,
+   "rangeCm": 586,
+   "maxDrawCm": 3516
+  },
+  {
+   "ownerIndex": 536,
+   "cm": [
+    905.867,
+    -3380.74,
+    458.042
+   ],
+   "source": "SM_Passage_Leiste",
+   "kind": "point",
+   "colorLinear": [
+    0.54,
+    0.82,
+    1
+   ],
+   "intensityCd": 219,
+   "diameterCm": 92,
+   "rangeCm": 586,
+   "maxDrawCm": 3516
+  },
+  {
+   "ownerIndex": 537,
+   "cm": [
+    1320.0,
+    -2286.307,
+    413.3
+   ],
+   "source": "SM_Passage_Leiste",
+   "kind": "point",
+   "colorLinear": [
+    0.54,
+    0.82,
+    1
+   ],
+   "intensityCd": 219,
+   "diameterCm": 92,
+   "rangeCm": 586,
+   "maxDrawCm": 3516
+  },
+  {
+   "ownerIndex": 538,
+   "cm": [
+    1590.0,
+    -2753.961,
+    413.3
+   ],
+   "source": "SM_Passage_Leiste",
+   "kind": "point",
+   "colorLinear": [
+    0.54,
+    0.82,
+    1
+   ],
+   "intensityCd": 219,
+   "diameterCm": 92,
+   "rangeCm": 586,
+   "maxDrawCm": 3516
+  },
+  {
+   "ownerIndex": 539,
+   "cm": [
+    1750.0,
+    -3031.089,
+    413.3
+   ],
+   "source": "SM_Passage_Leiste",
+   "kind": "point",
+   "colorLinear": [
+    0.54,
+    0.82,
+    1
+   ],
+   "intensityCd": 219,
+   "diameterCm": 92,
+   "rangeCm": 586,
+   "maxDrawCm": 3516
+  },
+  {
+   "ownerIndex": 543,
+   "cm": [
     -400.0,
     -4301.0,
-    276.488
+    274.244
    ],
    "source": "SM_Passage_Leiste",
    "kind": "point",
@@ -11888,16 +10860,16 @@
    "intensityCd": 67,
    "diameterCm": 24,
    "rangeCm": 400,
-   "maxDrawCm": 4020,
+   "maxDrawCm": 3516,
    "hidden": true,
    "switch": "breach_0_open"
   },
   {
-   "ownerIndex": 540,
+   "ownerIndex": 549,
    "cm": [
     400.0,
     -4301.0,
-    276.488
+    274.244
    ],
    "source": "SM_Passage_Leiste",
    "kind": "point",
@@ -11909,16 +10881,16 @@
    "intensityCd": 67,
    "diameterCm": 24,
    "rangeCm": 400,
-   "maxDrawCm": 4020,
+   "maxDrawCm": 3516,
    "hidden": true,
    "switch": "breach_1_open"
   },
   {
-   "ownerIndex": 546,
+   "ownerIndex": 555,
    "cm": [
     1600.0,
     -4301.0,
-    276.488
+    274.244
    ],
    "source": "SM_Passage_Leiste",
    "kind": "point",
@@ -11930,16 +10902,16 @@
    "intensityCd": 67,
    "diameterCm": 24,
    "rangeCm": 400,
-   "maxDrawCm": 4020,
+   "maxDrawCm": 3516,
    "hidden": true,
    "switch": "breach_2_open"
   },
   {
-   "ownerIndex": 552,
+   "ownerIndex": 561,
    "cm": [
     -500.0,
     -3299.0,
-    276.488
+    274.244
    ],
    "source": "SM_Passage_Leiste",
    "kind": "point",
@@ -11951,356 +10923,375 @@
    "intensityCd": 67,
    "diameterCm": 24,
    "rangeCm": 400,
-   "maxDrawCm": 4020,
+   "maxDrawCm": 3516,
    "hidden": true,
    "switch": "breach_3_open"
   },
   {
-   "ownerIndex": 558,
+   "ownerIndex": 565,
    "cm": [
     -40.0,
-    -3582.4,
-    150.849
+    -3618.4,
+    211.7
    ],
-   "source": "SM_Passage_Leiste",
+   "source": "SM_Passage_Visier",
    "kind": "point",
    "colorLinear": [
     1,
     0.72,
-    0.36
+    0.44
    ],
-   "intensityCd": 4.2,
-   "diameterCm": 14,
-   "rangeCm": 146,
-   "maxDrawCm": 4020,
-   "hidden": true,
-   "switch": "locker_open"
-  },
-  {
-   "ownerIndex": 563,
-   "cm": [
-    629.966,
-    2351.063,
-    867.6
-   ],
-   "source": "SM_Passage_Leiste",
-   "kind": "point",
-   "colorLinear": [
-    1,
-    0.45,
-    0.12
-   ],
-   "intensityCd": 325,
-   "diameterCm": 92,
-   "rangeCm": 670,
-   "maxDrawCm": 4020
-  },
-  {
-   "ownerIndex": 566,
-   "cm": [
-    -6600.0,
-    1800.0,
-    -2032.8
-   ],
-   "source": "SM_Passage_Leiste",
-   "kind": "point",
-   "colorLinear": [
-    1,
-    0.45,
-    0.12
-   ],
-   "intensityCd": 325,
-   "diameterCm": 92,
-   "rangeCm": 670,
-   "maxDrawCm": 4020
-  },
-  {
-   "ownerIndex": 567,
-   "cm": [
-    -6100.0,
-    1800.0,
-    -2032.8
-   ],
-   "source": "SM_Passage_Leiste",
-   "kind": "point",
-   "colorLinear": [
-    1,
-    0.45,
-    0.12
-   ],
-   "intensityCd": 325,
-   "diameterCm": 92,
-   "rangeCm": 670,
-   "maxDrawCm": 4020
+   "intensityCd": 36,
+   "diameterCm": 29,
+   "rangeCm": 290,
+   "maxDrawCm": 1740
   },
   {
    "ownerIndex": 568,
    "cm": [
-    -5600.0,
-    1800.0,
-    -2032.8
+    -40.0,
+    -3582.4,
+    149.562
    ],
    "source": "SM_Passage_Leiste",
    "kind": "point",
    "colorLinear": [
-    1,
-    0.45,
-    0.12
+    0.64,
+    0.85,
+    1
    ],
-   "intensityCd": 325,
-   "diameterCm": 92,
-   "rangeCm": 670,
-   "maxDrawCm": 4020
+   "intensityCd": 9.7,
+   "diameterCm": 14,
+   "rangeCm": 146,
+   "maxDrawCm": 3516,
+   "hidden": true,
+   "switch": "locker_open"
   },
   {
-   "ownerIndex": 569,
+   "ownerIndex": 573,
    "cm": [
-    -5100.0,
-    1800.0,
-    -2032.8
+    629.966,
+    2351.063,
+    864.3
    ],
    "source": "SM_Passage_Leiste",
    "kind": "point",
    "colorLinear": [
-    1,
-    0.45,
-    0.12
+    0.54,
+    0.82,
+    1
    ],
-   "intensityCd": 325,
+   "intensityCd": 219,
    "diameterCm": 92,
-   "rangeCm": 670,
-   "maxDrawCm": 4020
+   "rangeCm": 586,
+   "maxDrawCm": 3516
   },
   {
-   "ownerIndex": 570,
+   "ownerIndex": 576,
    "cm": [
-    -4600.0,
+    -6600.0,
     1800.0,
-    -2032.8
+    -2036.1
    ],
    "source": "SM_Passage_Leiste",
    "kind": "point",
    "colorLinear": [
-    1,
-    0.45,
-    0.12
+    0.54,
+    0.82,
+    1
    ],
-   "intensityCd": 325,
+   "intensityCd": 219,
    "diameterCm": 92,
-   "rangeCm": 670,
-   "maxDrawCm": 4020
-  },
-  {
-   "ownerIndex": 571,
-   "cm": [
-    -6280.0,
-    1535.7,
-    -2518.5
-   ],
-   "source": "SM_Passage_Wandbild",
-   "kind": "point",
-   "colorLinear": [
-    1,
-    0.45,
-    0.12
-   ],
-   "intensityCd": 39,
-   "diameterCm": 58,
-   "rangeCm": 342,
-   "maxDrawCm": 2052
-  },
-  {
-   "ownerIndex": 571,
-   "cm": [
-    -6280.0,
-    1535.7,
-    -2101.5
-   ],
-   "source": "SM_Passage_Wandbild",
-   "kind": "point",
-   "colorLinear": [
-    1,
-    0.45,
-    0.12
-   ],
-   "intensityCd": 39,
-   "diameterCm": 58,
-   "rangeCm": 342,
-   "maxDrawCm": 2052
-  },
-  {
-   "ownerIndex": 571,
-   "cm": [
-    -6010.0,
-    1535.7,
-    -2518.5
-   ],
-   "source": "SM_Passage_Wandbild",
-   "kind": "point",
-   "colorLinear": [
-    1,
-    0.45,
-    0.12
-   ],
-   "intensityCd": 39,
-   "diameterCm": 58,
-   "rangeCm": 342,
-   "maxDrawCm": 2052
-  },
-  {
-   "ownerIndex": 571,
-   "cm": [
-    -6010.0,
-    1535.7,
-    -2101.5
-   ],
-   "source": "SM_Passage_Wandbild",
-   "kind": "point",
-   "colorLinear": [
-    1,
-    0.45,
-    0.12
-   ],
-   "intensityCd": 39,
-   "diameterCm": 58,
-   "rangeCm": 342,
-   "maxDrawCm": 2052
-  },
-  {
-   "ownerIndex": 571,
-   "cm": [
-    -5740.0,
-    1535.7,
-    -2518.5
-   ],
-   "source": "SM_Passage_Wandbild",
-   "kind": "point",
-   "colorLinear": [
-    1,
-    0.45,
-    0.12
-   ],
-   "intensityCd": 39,
-   "diameterCm": 58,
-   "rangeCm": 342,
-   "maxDrawCm": 2052
-  },
-  {
-   "ownerIndex": 571,
-   "cm": [
-    -5740.0,
-    1535.7,
-    -2101.5
-   ],
-   "source": "SM_Passage_Wandbild",
-   "kind": "point",
-   "colorLinear": [
-    1,
-    0.45,
-    0.12
-   ],
-   "intensityCd": 39,
-   "diameterCm": 58,
-   "rangeCm": 342,
-   "maxDrawCm": 2052
-  },
-  {
-   "ownerIndex": 571,
-   "cm": [
-    -5470.0,
-    1535.7,
-    -2518.5
-   ],
-   "source": "SM_Passage_Wandbild",
-   "kind": "point",
-   "colorLinear": [
-    1,
-    0.45,
-    0.12
-   ],
-   "intensityCd": 39,
-   "diameterCm": 58,
-   "rangeCm": 342,
-   "maxDrawCm": 2052
-  },
-  {
-   "ownerIndex": 571,
-   "cm": [
-    -5470.0,
-    1535.7,
-    -2101.5
-   ],
-   "source": "SM_Passage_Wandbild",
-   "kind": "point",
-   "colorLinear": [
-    1,
-    0.45,
-    0.12
-   ],
-   "intensityCd": 39,
-   "diameterCm": 58,
-   "rangeCm": 342,
-   "maxDrawCm": 2052
-  },
-  {
-   "ownerIndex": 571,
-   "cm": [
-    -5200.0,
-    1535.7,
-    -2518.5
-   ],
-   "source": "SM_Passage_Wandbild",
-   "kind": "point",
-   "colorLinear": [
-    1,
-    0.45,
-    0.12
-   ],
-   "intensityCd": 39,
-   "diameterCm": 58,
-   "rangeCm": 342,
-   "maxDrawCm": 2052
-  },
-  {
-   "ownerIndex": 571,
-   "cm": [
-    -5200.0,
-    1535.7,
-    -2101.5
-   ],
-   "source": "SM_Passage_Wandbild",
-   "kind": "point",
-   "colorLinear": [
-    1,
-    0.45,
-    0.12
-   ],
-   "intensityCd": 39,
-   "diameterCm": 58,
-   "rangeCm": 342,
-   "maxDrawCm": 2052
+   "rangeCm": 586,
+   "maxDrawCm": 3516
   },
   {
    "ownerIndex": 577,
    "cm": [
-    800.0,
+    -6100.0,
     1800.0,
-    -2172.9
+    -2036.1
    ],
    "source": "SM_Passage_Leiste",
    "kind": "point",
    "colorLinear": [
-    1,
-    0.45,
-    0.12
+    0.54,
+    0.82,
+    1
    ],
-   "intensityCd": 325,
+   "intensityCd": 219,
    "diameterCm": 92,
-   "rangeCm": 670,
-   "maxDrawCm": 4020
+   "rangeCm": 586,
+   "maxDrawCm": 3516
   },
   {
    "ownerIndex": 578,
+   "cm": [
+    -5600.0,
+    1800.0,
+    -2036.1
+   ],
+   "source": "SM_Passage_Leiste",
+   "kind": "point",
+   "colorLinear": [
+    0.54,
+    0.82,
+    1
+   ],
+   "intensityCd": 219,
+   "diameterCm": 92,
+   "rangeCm": 586,
+   "maxDrawCm": 3516
+  },
+  {
+   "ownerIndex": 579,
+   "cm": [
+    -5100.0,
+    1800.0,
+    -2036.1
+   ],
+   "source": "SM_Passage_Leiste",
+   "kind": "point",
+   "colorLinear": [
+    0.54,
+    0.82,
+    1
+   ],
+   "intensityCd": 219,
+   "diameterCm": 92,
+   "rangeCm": 586,
+   "maxDrawCm": 3516
+  },
+  {
+   "ownerIndex": 580,
+   "cm": [
+    -4600.0,
+    1800.0,
+    -2036.1
+   ],
+   "source": "SM_Passage_Leiste",
+   "kind": "point",
+   "colorLinear": [
+    0.54,
+    0.82,
+    1
+   ],
+   "intensityCd": 219,
+   "diameterCm": 92,
+   "rangeCm": 586,
+   "maxDrawCm": 3516
+  },
+  {
+   "ownerIndex": 581,
+   "cm": [
+    -6280.0,
+    1535.7,
+    -2518.5
+   ],
+   "source": "SM_Passage_Wandbild",
+   "kind": "point",
+   "colorLinear": [
+    0.54,
+    0.82,
+    1
+   ],
+   "intensityCd": 39,
+   "diameterCm": 58,
+   "rangeCm": 342,
+   "maxDrawCm": 2052
+  },
+  {
+   "ownerIndex": 581,
+   "cm": [
+    -6280.0,
+    1535.7,
+    -2101.5
+   ],
+   "source": "SM_Passage_Wandbild",
+   "kind": "point",
+   "colorLinear": [
+    0.54,
+    0.82,
+    1
+   ],
+   "intensityCd": 39,
+   "diameterCm": 58,
+   "rangeCm": 342,
+   "maxDrawCm": 2052
+  },
+  {
+   "ownerIndex": 581,
+   "cm": [
+    -6010.0,
+    1535.7,
+    -2518.5
+   ],
+   "source": "SM_Passage_Wandbild",
+   "kind": "point",
+   "colorLinear": [
+    0.54,
+    0.82,
+    1
+   ],
+   "intensityCd": 39,
+   "diameterCm": 58,
+   "rangeCm": 342,
+   "maxDrawCm": 2052
+  },
+  {
+   "ownerIndex": 581,
+   "cm": [
+    -6010.0,
+    1535.7,
+    -2101.5
+   ],
+   "source": "SM_Passage_Wandbild",
+   "kind": "point",
+   "colorLinear": [
+    0.54,
+    0.82,
+    1
+   ],
+   "intensityCd": 39,
+   "diameterCm": 58,
+   "rangeCm": 342,
+   "maxDrawCm": 2052
+  },
+  {
+   "ownerIndex": 581,
+   "cm": [
+    -5740.0,
+    1535.7,
+    -2518.5
+   ],
+   "source": "SM_Passage_Wandbild",
+   "kind": "point",
+   "colorLinear": [
+    0.54,
+    0.82,
+    1
+   ],
+   "intensityCd": 39,
+   "diameterCm": 58,
+   "rangeCm": 342,
+   "maxDrawCm": 2052
+  },
+  {
+   "ownerIndex": 581,
+   "cm": [
+    -5740.0,
+    1535.7,
+    -2101.5
+   ],
+   "source": "SM_Passage_Wandbild",
+   "kind": "point",
+   "colorLinear": [
+    0.54,
+    0.82,
+    1
+   ],
+   "intensityCd": 39,
+   "diameterCm": 58,
+   "rangeCm": 342,
+   "maxDrawCm": 2052
+  },
+  {
+   "ownerIndex": 581,
+   "cm": [
+    -5470.0,
+    1535.7,
+    -2518.5
+   ],
+   "source": "SM_Passage_Wandbild",
+   "kind": "point",
+   "colorLinear": [
+    0.54,
+    0.82,
+    1
+   ],
+   "intensityCd": 39,
+   "diameterCm": 58,
+   "rangeCm": 342,
+   "maxDrawCm": 2052
+  },
+  {
+   "ownerIndex": 581,
+   "cm": [
+    -5470.0,
+    1535.7,
+    -2101.5
+   ],
+   "source": "SM_Passage_Wandbild",
+   "kind": "point",
+   "colorLinear": [
+    0.54,
+    0.82,
+    1
+   ],
+   "intensityCd": 39,
+   "diameterCm": 58,
+   "rangeCm": 342,
+   "maxDrawCm": 2052
+  },
+  {
+   "ownerIndex": 581,
+   "cm": [
+    -5200.0,
+    1535.7,
+    -2518.5
+   ],
+   "source": "SM_Passage_Wandbild",
+   "kind": "point",
+   "colorLinear": [
+    0.54,
+    0.82,
+    1
+   ],
+   "intensityCd": 39,
+   "diameterCm": 58,
+   "rangeCm": 342,
+   "maxDrawCm": 2052
+  },
+  {
+   "ownerIndex": 581,
+   "cm": [
+    -5200.0,
+    1535.7,
+    -2101.5
+   ],
+   "source": "SM_Passage_Wandbild",
+   "kind": "point",
+   "colorLinear": [
+    0.54,
+    0.82,
+    1
+   ],
+   "intensityCd": 39,
+   "diameterCm": 58,
+   "rangeCm": 342,
+   "maxDrawCm": 2052
+  },
+  {
+   "ownerIndex": 587,
+   "cm": [
+    800.0,
+    1800.0,
+    -2176.2
+   ],
+   "source": "SM_Passage_Leiste",
+   "kind": "point",
+   "colorLinear": [
+    0.54,
+    0.82,
+    1
+   ],
+   "intensityCd": 219,
+   "diameterCm": 92,
+   "rangeCm": 586,
+   "maxDrawCm": 3516
+  },
+  {
+   "ownerIndex": 588,
    "cm": [
     1028.1,
     1700.0,
