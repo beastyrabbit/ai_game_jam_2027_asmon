@@ -421,9 +421,9 @@
   "control": "../fotos/H_Gewebe.png",
   "repeatM": 1.18,
   "tintLinear": [
-   0.32,
-   0.24,
-   0.17
+   0.21,
+   0.39,
+   0.39
   ],
   "bumpM": 0.007,
   "bumpStrength": 0.54,
@@ -435,13 +435,13 @@
   "metallic": 0.0
  },
  "M_Eihaut": {
-  "base": "../fotos/C_Chitin.png",
-  "control": "../fotos/H_Chitin.png",
-  "repeatM": 1.33,
+  "base": "../fotos/C_Talg.png",
+  "control": "../fotos/H_Talg.png",
+  "repeatM": 0.86,
   "tintLinear": [
-   1.76,
-   1.22,
-   0.85
+   1.06,
+   1.04,
+   0.46
   ],
   "bumpM": 0.002,
   "bumpStrength": 0.54,
@@ -453,13 +453,13 @@
   "metallic": 0.0
  },
  "M_Nesthaut": {
-  "base": "../fotos/C_Gewebe.png",
-  "control": "../fotos/H_Gewebe.png",
-  "repeatM": 2.12,
+  "base": "../fotos/C_Talg.png",
+  "control": "../fotos/H_Talg.png",
+  "repeatM": 1.14,
   "tintLinear": [
-   0.63,
-   0.32,
-   0.28
+   0.59,
+   0.66,
+   0.27
   ],
   "bumpM": 0.007,
   "bumpStrength": 0.54,
@@ -471,13 +471,13 @@
   "metallic": 0.08
  },
  "M_Harzfaden": {
-  "base": "../fotos/C_Gewebe.png",
-  "control": "../fotos/H_Gewebe.png",
-  "repeatM": 0.54,
+  "base": "../fotos/C_Talg.png",
+  "control": "../fotos/H_Talg.png",
+  "repeatM": 0.39,
   "tintLinear": [
-   1.95,
-   0.49,
-   0.25
+   1.32,
+   1.26,
+   0.43
   ],
   "bumpM": 0.002,
   "bumpStrength": 0.54,
@@ -491,11 +491,11 @@
  "M_Polster": {
   "base": "../fotos/C_Gewebe.png",
   "control": "../fotos/H_Gewebe.png",
-  "repeatM": 0.57,
+  "repeatM": 0.87,
   "tintLinear": [
-   0.39,
-   0.17,
-   0.22
+   0.064,
+   0.72,
+   0.91
   ],
   "bumpM": 0.007,
   "bumpStrength": 0.54,
@@ -509,11 +509,11 @@
  "M_Faser": {
   "base": "../fotos/C_Gewebe.png",
   "control": "../fotos/H_Gewebe.png",
-  "repeatM": 0.46,
+  "repeatM": 0.62,
   "tintLinear": [
-   0.5,
-   0.28,
-   0.29
+   0.52,
+   0.23,
+   1.43
   ],
   "bumpM": 0.007,
   "bumpStrength": 0.54,
@@ -527,11 +527,11 @@
  "M_Kiemen": {
   "base": "../fotos/C_Gewebe.png",
   "control": "../fotos/H_Gewebe.png",
-  "repeatM": 0.56,
+  "repeatM": 0.72,
   "tintLinear": [
-   0.81,
-   0.18,
-   0.13
+   0.15,
+   0.84,
+   0.83
   ],
   "bumpM": 0.007,
   "bumpStrength": 0.54,
@@ -543,13 +543,13 @@
   "metallic": 0.04
  },
  "M_Blase": {
-  "base": "../fotos/C_Gewebe.png",
-  "control": "../fotos/H_Gewebe.png",
-  "repeatM": 0.36,
+  "base": "../fotos/C_Talg.png",
+  "control": "../fotos/H_Talg.png",
+  "repeatM": 0.48,
   "tintLinear": [
-   1.42,
-   0.51,
-   0.21
+   0.94,
+   1.18,
+   0.44
   ],
   "bumpM": 0.002,
   "bumpStrength": 0.54,

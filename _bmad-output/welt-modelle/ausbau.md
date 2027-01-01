@@ -44,6 +44,10 @@ Die fünf Arbeitsleuchten im fertigen Hof strahlen breiter und heller, mit wenig
 
 ## Nest und Höhle
 
+[Farbfassung in der Höhle und am Gelege](pruefbilder/hoch-bernstein-neu.webp)
+
+Die älteren Aufnahmen von Nest und Schacht sind farblich überholt. Eier, Fäden, Blasen und Kapseln verwenden jetzt eine neutrale Grundkarte mit Goldtönen. Bodenpolster und Fasern sind wieder türkis und violett. Die Änderung betrifft acht Materialrezepte und alle vier Materiallisten, in denen sie vorkommen. Geometrie und Karten bleiben gleich.
+
 [Nest und Höhle](pruefbilder/hoch-nest-neu.webp)
 
 26 FBX mit 7.115.800 Bytes. Gesamtstand 70,8–129,0 MB geschätzt. Wurzelholz, Rinde und Eihüllen haben unterschiedliche Oberflächen. Auf trockenen Wurzeln streut das Licht breiter. Feuchte organische Häute und Harz behalten gezielte Reflexe. Die neuen Wurzelstreben sitzen hinter der 20-m-Grenze der Kammer. Der Test prüft die Sicht zur Decke und die beiden Durchgänge anhand der sichtbaren Wurzeln.
