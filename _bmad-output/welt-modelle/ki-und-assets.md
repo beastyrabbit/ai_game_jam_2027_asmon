@@ -8,3 +8,5 @@
 Fremde Modelle, Oberflächen und Bilder: keine. Vorlagen sind die eigenen, mit KI erzeugten Bilder aus [concept-art-welt](../concept-art-welt/ki-und-assets.md).
 
 Ab dem Aufzug am 1. Januar 2027 übernimmt OpenAI Codex (gpt-6.3-astra) die Arbeit. Aufzug, Fahrweg, Prüfungen und Dokumentation der grauen Räume. Keine neuen fremden Assets.
+
+OpenAI Codex (gpt-6.3-astra) und Blender 5.3.1 für den Hochkultur-Baukasten, selbst berechnete Oberflächen, Hofaufbau, Prüfbilder und Export. Grundlage ist die eigene Architekturvorlage 03. Keine externen Modelle oder Texturen.

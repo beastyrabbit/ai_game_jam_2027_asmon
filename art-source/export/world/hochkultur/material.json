@@ -1,0 +1,68 @@
+{
+ "M_Keramik": {
+  "map": "T_Keramik.png",
+  "baseLinear": [
+   0.64,
+   0.52,
+   0.39
+  ],
+  "metallic": 0.12,
+  "emission": 0,
+  "bytes": 1484955
+ },
+ "M_Stein": {
+  "map": "T_Stein.png",
+  "baseLinear": [
+   0.095,
+   0.108,
+   0.12
+  ],
+  "metallic": 0.19,
+  "emission": 0,
+  "bytes": 1456387
+ },
+ "M_Kante": {
+  "map": "T_Kante.png",
+  "baseLinear": [
+   0.52,
+   0.38,
+   0.2
+  ],
+  "metallic": 0.73,
+  "emission": 0,
+  "bytes": 118949
+ },
+ "M_Licht": {
+  "map": "T_Licht.png",
+  "baseLinear": [
+   0.37,
+   1,
+   0.84
+  ],
+  "metallic": 0.25,
+  "emission": 4.0,
+  "bytes": 118215
+ },
+ "M_Glas": {
+  "map": "T_Glas.png",
+  "baseLinear": [
+   0.019,
+   0.044,
+   0.058
+  ],
+  "metallic": 0.66,
+  "emission": 0,
+  "bytes": 117551
+ },
+ "M_Rille": {
+  "map": "T_Rille.png",
+  "baseLinear": [
+   0.063,
+   0.075,
+   0.075
+  ],
+  "metallic": 0.54,
+  "emission": 0,
+  "bytes": 123906
+ }
+}

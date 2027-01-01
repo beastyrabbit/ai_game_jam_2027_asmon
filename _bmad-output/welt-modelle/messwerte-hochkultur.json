@@ -1,0 +1,178 @@
+{
+ "teile": {
+  "Rippe": {
+   "dreiecke": [
+    1576,
+    808,
+    320
+   ],
+   "kollision": 1,
+   "bytes": 88396
+  },
+  "Galerie": {
+   "dreiecke": [
+    854,
+    386,
+    224
+   ],
+   "kollision": 4,
+   "bytes": 61308
+  },
+  "GalerieOffen": {
+   "dreiecke": [
+    630,
+    258,
+    144
+   ],
+   "kollision": 3,
+   "bytes": 51804
+  },
+  "Absatz": {
+   "dreiecke": [
+    914,
+    446,
+    284
+   ],
+   "kollision": 5,
+   "bytes": 67596
+  },
+  "Treppe": {
+   "dreiecke": [
+    7252,
+    3076,
+    1564
+   ],
+   "kollision": 27,
+   "bytes": 422412
+  },
+  "Ring": {
+   "dreiecke": [
+    684,
+    444,
+    144
+   ],
+   "kollision": 1,
+   "bytes": 56204
+  },
+  "RingAussen": {
+   "dreiecke": [
+    684,
+    444,
+    144
+   ],
+   "kollision": 1,
+   "bytes": 55804
+  },
+  "Spindel": {
+   "dreiecke": [
+    9796,
+    3964,
+    2228
+   ],
+   "kollision": 3,
+   "bytes": 389052
+  },
+  "Torhaelfte": {
+   "dreiecke": [
+    112,
+    112,
+    112
+   ],
+   "kollision": 2,
+   "bytes": 34508
+  },
+  "Tuer": {
+   "dreiecke": [
+    228,
+    228,
+    84
+   ],
+   "kollision": 1,
+   "bytes": 34636
+  },
+  "Leuchte": {
+   "dreiecke": [
+    1252,
+    676,
+    388
+   ],
+   "kollision": 1,
+   "bytes": 67260
+  },
+  "Wand": {
+   "dreiecke": [
+    72,
+    72,
+    72
+   ],
+   "kollision": 1,
+   "bytes": 30012
+  },
+  "Boden": {
+   "dreiecke": [
+    268,
+    268,
+    92
+   ],
+   "kollision": 1,
+   "bytes": 37916
+  },
+  "Bogenwand": {
+   "dreiecke": [
+    644,
+    404,
+    188
+   ],
+   "kollision": 1,
+   "bytes": 50428
+  },
+  "Dachschale": {
+   "dreiecke": [
+    200,
+    104,
+    56
+   ],
+   "kollision": 1,
+   "bytes": 31772
+  },
+  "Gewoelbe": {
+   "dreiecke": [
+    828,
+    444,
+    252
+   ],
+   "kollision": 1,
+   "bytes": 51388
+  },
+  "Sturz": {
+   "dreiecke": [
+    224,
+    128,
+    80
+   ],
+   "kollision": 3,
+   "bytes": 37052
+  },
+  "SturzOben": {
+   "dreiecke": [
+    324,
+    180,
+    108
+   ],
+   "kollision": 4,
+   "bytes": 41772
+  }
+ },
+ "bytes": 1609320,
+ "instanzen": 266,
+ "hof_dreiecke": [
+  139742,
+  90674,
+  38688
+ ],
+ "laufwege_m": {
+  "Galerie bis Treppe oben": 36.34,
+  "Treppe oben bis Treppe unten": 17.08,
+  "Treppe unten bis Ausgang Hof": 22.64
+ }
+}

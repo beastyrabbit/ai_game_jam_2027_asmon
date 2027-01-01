@@ -1,3 +1,4 @@
 art-source/**/*.blend filter=lfs diff=lfs merge=lfs -text
 art-source/**/*.fbx filter=lfs diff=lfs merge=lfs -text
 art-source/**/*.png filter=lfs diff=lfs merge=lfs -text
+_bmad-output/welt-modelle/pruefbilder/hoch-*.webp filter=lfs diff=lfs merge=lfs -text
