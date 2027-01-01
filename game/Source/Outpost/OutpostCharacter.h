@@ -80,6 +80,10 @@ public:
 	/** Short message after switching a setting. Empty when there is none. */
 	FString GetNotice() const;
 	const FOutpostSightDef& Sight() const;
+	/** True when aiming in normal view should switch the camera through the mounted sight (Z2 data-driven rule). */
+	bool ShouldLookThroughActiveSight() const;
+	/** Pure Z2 resolver: derives sight picture, exact magnification and look-through flag from an items.json sight def. */
+	static FOutpostSightDef ResolveSightForItemDef(const FOutpostItemDef* SightItemDef, const TArray<FOutpostSightDef>& BaseSights, bool& bOutLookThrough);
 	/** True while the view sits at the sight of the weapon. */
 	bool IsLookingThroughSight() const { return bSightUp && EyeBlend > 0.8f; }
 
@@ -126,6 +130,11 @@ public:
 	void FireOnceForTest();
 	void StartReloadForTest() { StartReload(); }
 	void SelectWeaponForTest(int32 Index) { SelectWeapon(Index); }
+	void SetAimForTest(bool bNewAim) { bAim = bNewAim; }
+	void UpdateSightAndCameraForTest(float DeltaSeconds);
+	float GetCameraFovForTest() const;
+	float GetEyeBlendForTest() const { return EyeBlend; }
+	bool IsSightUpForTest() const { return bSightUp; }
 
 	/** Pure server-side reload insert validator (also directly unit-testable). */
 	static bool IsServerReloadInsertAllowed(
@@ -183,6 +192,7 @@ private:
 	/** Turns the view so that it keeps pointing at the same spot from another eye position. */
 	void KeepTarget(const FVector& OldEye, const FVector& NewEye);
 	FVector EyePlace() const;
+	FVector ComputeShoulderCameraLocation() const;
 	EOutpostAction CurrentAction() const;
 	void Notify(const FString& Text);
 	void Autopilot(float DeltaSeconds);
@@ -251,6 +261,7 @@ private:
 	float AimBlend = 0.f;
 	float ShoulderArm = 310.f;
 	bool bSightUp = false;
+	mutable FOutpostSightDef ResolvedSightCache;
 	FVector2D Sway = FVector2D::ZeroVector;
 	EOutpostAction LastAction = EOutpostAction::None;
 	double ActionStart = -100.0;

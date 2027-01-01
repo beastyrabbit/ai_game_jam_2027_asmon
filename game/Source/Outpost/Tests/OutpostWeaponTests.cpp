@@ -459,7 +459,7 @@ bool FOutpostRealInventoryWeaponsSwapEmptyAndReloadTest::RunTest(const FString&)
 	// Swap to Karabiner B -> cancels reload on A, B has full magazine!
 	TestEqual(TEXT("Equip Karabiner B into WeaponSet1Main"),
 		static_cast<uint8>(Inv->RequestEquipItem(RifleBId, EOutpostEquipSlot::WeaponSet1Main, Inv->GetTransactionSeq())),
-		static_cast<uint8>(EOutpostInventoryOpResult::Ok));
+		static_cast<uint8>(EOutpostInventoryOpResult::Success));
 	Char->SyncAmmoWithInventory();
 	TestEqual(TEXT("Karabiner B active"), Char->GetActiveWeaponInstanceId(0), RifleBId);
 	TestFalse(TEXT("Swapping main weapon cancels active reload"), Char->IsReloading());
@@ -468,7 +468,7 @@ bool FOutpostRealInventoryWeaponsSwapEmptyAndReloadTest::RunTest(const FString&)
 	// Swap back to Karabiner A -> retains exact spent magazine (no free refill on swap)!
 	TestEqual(TEXT("Re-equip Karabiner A into WeaponSet1Main"),
 		static_cast<uint8>(Inv->RequestEquipItem(RifleAId, EOutpostEquipSlot::WeaponSet1Main, Inv->GetTransactionSeq())),
-		static_cast<uint8>(EOutpostInventoryOpResult::Ok));
+		static_cast<uint8>(EOutpostInventoryOpResult::Success));
 	Char->SyncAmmoWithInventory();
 	TestEqual(TEXT("Karabiner A active again"), Char->GetActiveWeaponInstanceId(0), RifleAId);
 	TestEqual(TEXT("Swapping back to Karabiner A does NOT refill magazine"), Char->GetMagazine(), StartMagA - 2);
@@ -482,6 +482,158 @@ bool FOutpostRealInventoryWeaponsSwapEmptyAndReloadTest::RunTest(const FString&)
 	for (const FOutpostItemInstance& It : Inv->GetBagItems()) { if (It.DefId == FName(TEXT("patience"))) { PatienceCountAfter++; } }
 	for (const FOutpostEquippedSlotEntry& Eq : Inv->GetEquippedItems()) { if (Eq.Item.DefId == FName(TEXT("patience"))) { PatienceCountAfter++; } }
 	TestEqual(TEXT("SetPatienceUnlocked does not duplicate Patience in inventory"), PatienceCountAfter, PatienceCountBefore);
+
+	WorldWrapper.DestroyTestWorld(false);
+	WorldWrapper.ForwardErrorMessages(this);
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostSightViewAndAllTwelveSightsTest,
+	"Outpost.Weapons.SightViewAndAllTwelveSights",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostSightViewAndAllTwelveSightsTest::RunTest(const FString&)
+{
+	FTestConsoleVariable RoomCVar(TEXT("outpost.Room"));
+	RoomCVar.Set(TEXT("graybox"));
+	FTestConsoleVariable EnemiesCVar(TEXT("outpost.Enemies"));
+	EnemiesCVar.Set(TEXT("-1"));
+	FTestConsoleVariable ViewCVar(TEXT("outpost.View"));
+	ViewCVar.Set(TEXT("1"));
+	FTestConsoleVariable SightCVar(TEXT("outpost.Sight"));
+	SightCVar.Set(TEXT("-1"));
+
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create world for Z2 sight-view test"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		WorldWrapper.ForwardErrorMessages(this);
+		return false;
+	}
+	if (!TestTrue(TEXT("BeginPlay in Z2 sight-view world"), WorldWrapper.BeginPlayInTestWorld()))
+	{
+		WorldWrapper.ForwardErrorMessages(this);
+		return false;
+	}
+	WorldWrapper.TickTestWorld(0.05f);
+
+	UWorld* World = WorldWrapper.GetTestWorld();
+	const UOutpostItemDatabase* Db = UOutpostItemDatabase::Find(World);
+	if (!TestNotNull(TEXT("ItemDatabase loaded"), Db))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	const TArray<FOutpostSightDef>& BaseSights = UOutpostData::Get(World).Sights();
+
+	// 1. Verify ALL 12 sights in items.json + no sight + missing-field fallback against Z2 decision table.
+	struct FSightExpectation
+	{
+		const TCHAR* Id;
+		bool bLookThrough;
+		float ExpectedZoom;
+		const TCHAR* ExpectedPicture;
+	};
+	static const FSightExpectation ExpectedSights[] = {
+		{ TEXT("visier-eisen"),   false,  1.0f, TEXT("none")  },
+		{ TEXT("visier-ring"),    false,  1.0f, TEXT("none")  },
+		{ TEXT("visier-punkt"),   true,   1.0f, TEXT("dot")   },
+		{ TEXT("visier-rohr"),    true,   1.0f, TEXT("dot")   },
+		{ TEXT("visier-fenster"), true,   1.0f, TEXT("dot")   },
+		{ TEXT("visier-prisma"),  true,   2.0f, TEXT("scope") },
+		{ TEXT("visier-vier"),    true,   4.0f, TEXT("scope") },
+		{ TEXT("visier-nacht"),   true,   3.0f, TEXT("scope") },
+		{ TEXT("visier-alt"),     true,   5.0f, TEXT("scope") },
+		{ TEXT("visier-sechs"),   true,   6.0f, TEXT("scope") },
+		{ TEXT("visier-lang"),    true,   8.0f, TEXT("scope") },
+		{ TEXT("visier-mond"),    true,  12.0f, TEXT("scope") },
+	};
+
+	// No sight mounted -> shoulder view
+	{
+		bool bLook = true;
+		const FOutpostSightDef NoneResolved = AOutpostCharacter::ResolveSightForItemDef(nullptr, BaseSights, bLook);
+		TestFalse(TEXT("No sight: shoulder view (bLookThrough == false)"), bLook);
+		TestEqual(TEXT("No sight: picture == none"), NoneResolved.Picture, FString(TEXT("none")));
+		TestEqual(TEXT("No sight: magnification == 1.0"), NoneResolved.Magnification, 1.f, 0.001f);
+	}
+	// Missing lookThrough field defaults to shoulder view
+	{
+		FOutpostItemDef MissingFieldDef;
+		MissingFieldDef.Id = FName(TEXT("visier-unbekannt"));
+		MissingFieldDef.Zoom = 6.f;
+		MissingFieldDef.bLookThrough = false;
+		MissingFieldDef.bHasLookThroughField = false;
+		bool bLook = true;
+		AOutpostCharacter::ResolveSightForItemDef(&MissingFieldDef, BaseSights, bLook);
+		TestFalse(TEXT("Missing lookThrough field defaults to shoulder view"), bLook);
+	}
+
+	for (const FSightExpectation& Spec : ExpectedSights)
+	{
+		const FOutpostItemDef* Def = Db->FindItem(FName(Spec.Id));
+		if (!TestNotNull(FString::Printf(TEXT("Sight '%s' exists in items.json"), Spec.Id), Def))
+		{
+			continue;
+		}
+		TestTrue(FString::Printf(TEXT("Sight '%s' explicitly defines lookThrough in items.json"), Spec.Id), Def->bHasLookThroughField);
+		bool bLook = !Spec.bLookThrough;
+		const FOutpostSightDef Resolved = AOutpostCharacter::ResolveSightForItemDef(Def, BaseSights, bLook);
+		TestEqual(FString::Printf(TEXT("Sight '%s' lookThrough matches Z2 rule"), Spec.Id), bLook, Spec.bLookThrough);
+		TestEqual(FString::Printf(TEXT("Sight '%s' exact magnification matches items.json"), Spec.Id), Resolved.Magnification, Spec.ExpectedZoom, 0.001f);
+		TestEqual(FString::Printf(TEXT("Sight '%s' picture matches type"), Spec.Id), Resolved.Picture, FString(Spec.ExpectedPicture));
+	}
+
+	// 2. Live switching while aiming: swapping sights and weapons updates camera view & FOV immediately!
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	APlayerController* PC = World->SpawnActor<APlayerController>(FVector::ZeroVector, FRotator::ZeroRotator, Params);
+	AOutpostPlayerState* PS = World->SpawnActor<AOutpostPlayerState>(FVector::ZeroVector, FRotator::ZeroRotator, Params);
+	AOutpostCharacter* Char = World->SpawnActor<AOutpostCharacter>(FVector(0.f, 0.f, 200.f), FRotator::ZeroRotator, Params);
+	if (TestNotNull(TEXT("PC spawned"), PC) && TestNotNull(TEXT("PS spawned"), PS) && TestNotNull(TEXT("Char spawned"), Char))
+	{
+		PC->PlayerState = PS;
+		PC->Possess(Char);
+		UOutpostInventoryComponent* Inv = PS->GetInventory();
+		Inv->InitializeLoadout(TEXT("z2_sight_tester"), false);
+		const int64 SniperId = Inv->ServerGrantQuestItem(FName(TEXT("scharfschuetze")), 8, 0, true, FName(TEXT("visier-eisen")));
+		TestTrue(TEXT("Sniper equipped with visier-eisen"), SniperId > 0);
+		Char->SyncAmmoWithInventory();
+
+		// Aiming with visier-eisen -> stays shoulder view!
+		Char->SetAimForTest(true);
+		for (int32 i = 0; i < 12; ++i) { Char->UpdateSightAndCameraForTest(0.05f); }
+		TestFalse(TEXT("Aiming with visier-eisen stays in shoulder view"), Char->IsSightUpForTest());
+		TestTrue(TEXT("EyeBlend stays 0 on shoulder view"), Char->GetEyeBlendForTest() < 0.05f);
+
+		// Detach visier-eisen and mount visier-mond (12x) while STILL aiming -> switches immediately to sight view with 12x magnification & narrow FOV!
+		TestEqual(TEXT("Detach visier-eisen from Sniper"),
+			static_cast<uint8>(Inv->RequestDetachWeaponPart(SniperId, EOutpostWeaponAttachSlot::Sight, Inv->GetTransactionSeq())),
+			static_cast<uint8>(EOutpostInventoryOpResult::Success));
+		const int64 MoonId = Inv->ServerGrantItem(FName(TEXT("visier-mond")), 8, 0, 1, false);
+		TestEqual(TEXT("Attach visier-mond onto Sniper"),
+			static_cast<uint8>(Inv->RequestAttachWeaponPart(SniperId, MoonId, Inv->GetTransactionSeq())),
+			static_cast<uint8>(EOutpostInventoryOpResult::Success));
+		for (int32 i = 0; i < 15; ++i) { Char->UpdateSightAndCameraForTest(0.05f); }
+		TestTrue(TEXT("Aiming with visier-mond switches immediately to sight view"), Char->IsSightUpForTest());
+		TestTrue(TEXT("IsLookingThroughSight true after blend"), Char->IsLookingThroughSight());
+		TestEqual(TEXT("Active sight magnification is exact 12x"), Char->Sight().Magnification, 12.f, 0.01f);
+		const float Expected12xFov = FMath::RadiansToDegrees(2.f * FMath::Atan(FMath::Tan(FMath::DegreesToRadians(45.f)) / 12.f));
+		TestTrue(FString::Printf(TEXT("Camera FOV converged near 12x FOV (%.2f vs %.2f)"), Char->GetCameraFovForTest(), Expected12xFov),
+			FMath::Abs(Char->GetCameraFovForTest() - Expected12xFov) < 2.0f);
+
+		// Switch to sidearm pistol (which has visier-eisen) while STILL aiming -> returns immediately to shoulder view!
+		Char->SelectWeaponForTest(1);
+		for (int32 i = 0; i < 15; ++i) { Char->UpdateSightAndCameraForTest(0.05f); }
+		TestFalse(TEXT("Switching to pistol with visier-eisen returns immediately to shoulder view"), Char->IsSightUpForTest());
+		TestTrue(TEXT("EyeBlend returned to 0 for shoulder view"), Char->GetEyeBlendForTest() < 0.05f);
+
+		// First-person view (View=2) still works as selectable view: EyeBlend -> 1 even without aiming.
+		Char->SetAimForTest(false);
+		ViewCVar.Set(TEXT("2"));
+		for (int32 i = 0; i < 15; ++i) { Char->UpdateSightAndCameraForTest(0.05f); }
+		TestTrue(TEXT("First-person view keeps EyeBlend at 1.0"), Char->GetEyeBlendForTest() > 0.95f);
+	}
 
 	WorldWrapper.DestroyTestWorld(false);
 	WorldWrapper.ForwardErrorMessages(this);

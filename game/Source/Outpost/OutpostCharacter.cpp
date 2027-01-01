@@ -31,7 +31,7 @@
 static TAutoConsoleVariable<int32> CVarAutopilot(TEXT("outpost.Autopilot"), 0, TEXT("1: the local player aims and shoots on its own, for tests and load bots. 2: stands still and holds fire"));
 
 static TAutoConsoleVariable<float> CVarCameraShake(TEXT("outpost.CameraShake"), 1.f, TEXT("Strength of view movement after landings and shots. 0 turns it off"));
-static TAutoConsoleVariable<int32> CVarView(TEXT("outpost.View"), 0, TEXT("0: over the shoulder, 1: over the shoulder and through the sight when aiming, 2: first person"));
+static TAutoConsoleVariable<int32> CVarView(TEXT("outpost.View"), 1, TEXT("0: test override shoulder-only, 1: normal view (shoulder, optical sights switch to sight on aim), 2: first person"));
 static TAutoConsoleVariable<int32> CVarSight(TEXT("outpost.Sight"), -1, TEXT("-1: use active weapon's mounted sight from inventory; >=0: test override index in weapons.json"));
 static TAutoConsoleVariable<int32> CVarAutopilotAim(TEXT("outpost.AutopilotAim"), 0, TEXT("With the autopilot: 1 keeps aiming"));
 static TAutoConsoleVariable<int32> CVarAutopilotStance(TEXT("outpost.AutopilotStance"), 0, TEXT("With the autopilot: 0 standing, 1 crouched, 2 prone"));
@@ -595,14 +595,14 @@ void AOutpostCharacter::AdjustSensitivityStep(int32 DeltaSlider)
 
 void AOutpostCharacter::CyclePerspectiveView()
 {
-	const TCHAR* Names[] = {
-		TEXT("Ansicht 1: nur Schulterblick"),
-		TEXT("Ansicht 2: Schulterblick, zielen durchs Visier"),
-		TEXT("Ansicht 3: Ich-Perspektive")
-	};
-	const int32 Next = (FMath::Clamp(CVarView.GetValueOnGameThread(), 0, 2) + 1) % 3;
+	// Player-selectable views (Z2): normal view (1 = shoulder + optical sight on aim) and first person (2).
+	// outpost.View 0 remains available as a console test override only.
+	const int32 Cur = CVarView.GetValueOnGameThread();
+	const int32 Next = (Cur == 2) ? 1 : 2;
 	CVarView->Set(Next, ECVF_SetByConsole);
-	Notify(Names[Next]);
+	Notify(Next == 2
+		? TEXT("Ansicht: Ich-Perspektive")
+		: TEXT("Ansicht: Schulterblick (Visier beim Zielen)"));
 }
 
 void AOutpostCharacter::ToggleCameraShakeViaSettings()
@@ -1738,6 +1738,90 @@ void AOutpostCharacter::UpdateCamera(float DeltaSeconds)
 	Camera->SetRelativeRotation(FRotator(0, 0, (Jolt * 0.35f * JoltSide + LandDip * 1.2f) * Shake));
 }
 
+void AOutpostCharacter::UpdateSightAndCameraForTest(float DeltaSeconds)
+{
+	UpdateSight(DeltaSeconds);
+	UpdateCamera(DeltaSeconds);
+}
+
+float AOutpostCharacter::GetCameraFovForTest() const
+{
+	return Camera ? Camera->FieldOfView : HipFov;
+}
+
+FOutpostSightDef AOutpostCharacter::ResolveSightForItemDef(
+	const FOutpostItemDef* SightItemDef,
+	const TArray<FOutpostSightDef>& BaseSights,
+	bool& bOutLookThrough)
+{
+	auto FindBaseByPicture = [&BaseSights](const TCHAR* Pic) -> FOutpostSightDef
+	{
+		for (const FOutpostSightDef& Def : BaseSights)
+		{
+			if (Def.Picture.Equals(Pic, ESearchCase::IgnoreCase))
+			{
+				return Def;
+			}
+		}
+		return BaseSights.IsEmpty() ? FOutpostSightDef() : BaseSights[0];
+	};
+
+	if (!SightItemDef || !SightItemDef->bLookThrough)
+	{
+		bOutLookThrough = false;
+		FOutpostSightDef Result = FindBaseByPicture(TEXT("none"));
+		if (SightItemDef)
+		{
+			Result.Id = SightItemDef->Id.ToString();
+			Result.Name = SightItemDef->Name;
+		}
+		Result.Picture = TEXT("none");
+		Result.Magnification = 1.f;
+		return Result;
+	}
+
+	bOutLookThrough = true;
+	const float ExactMag = FMath::Max(1.f, SightItemDef->Zoom);
+	const bool bIsScope = ExactMag > 1.5f;
+	FOutpostSightDef Result = FindBaseByPicture(bIsScope ? TEXT("scope") : TEXT("dot"));
+	Result.Id = SightItemDef->Id.ToString();
+	Result.Name = SightItemDef->Name;
+	Result.Picture = bIsScope ? TEXT("scope") : TEXT("dot");
+	Result.Magnification = ExactMag;
+	return Result;
+}
+
+bool AOutpostCharacter::ShouldLookThroughActiveSight() const
+{
+	const TArray<FOutpostSightDef>& All = UOutpostData::Get(this).Sights();
+	const int32 TestOverride = CVarSight.GetValueOnGameThread();
+	if (TestOverride >= 0)
+	{
+		const FOutpostSightDef& Def = All[FMath::Clamp(TestOverride, 0, All.Num() - 1)];
+		return !Def.Picture.Equals(TEXT("none"), ESearchCase::IgnoreCase);
+	}
+	if (const UOutpostInventoryComponent* Inv = AOutpostPlayerState::FindInventory(this))
+	{
+		const bool bSidearm = (WeaponIndex == 1);
+		const FOutpostItemInstance* ActiveWeapon = bSidearm
+			? Inv->ResolveSidearmForSet(Inv->GetActiveWeaponSet())
+			: Inv->ResolveMainWeaponForSet(Inv->GetActiveWeaponSet());
+		if (ActiveWeapon)
+		{
+			if (const FOutpostAttachedPart* MountedSight = ActiveWeapon->FindAttachment(EOutpostWeaponAttachSlot::Sight))
+			{
+				if (const UOutpostItemDatabase* Db = UOutpostItemDatabase::Find(this))
+				{
+					bool bLookThrough = false;
+					ResolveSightForItemDef(Db->FindItem(MountedSight->PartDefId), All, bLookThrough);
+					return bLookThrough;
+				}
+			}
+		}
+	}
+	return false;
+}
+
 const FOutpostSightDef& AOutpostCharacter::Sight() const
 {
 	const TArray<FOutpostSightDef>& All = UOutpostData::Get(this).Sights();
@@ -1746,7 +1830,7 @@ const FOutpostSightDef& AOutpostCharacter::Sight() const
 	{
 		return All[FMath::Clamp(TestOverride, 0, All.Num() - 1)];
 	}
-	// Resolve the active weapon's mounted Sight attachment directly from the PlayerState inventory (none / dot / scope).
+	const FOutpostItemDef* SightItemDef = nullptr;
 	if (const UOutpostInventoryComponent* Inv = AOutpostPlayerState::FindInventory(this))
 	{
 		// Sidearm strictly by slot index (1), never by weapon name substring ("maschinenpistole").
@@ -1758,19 +1842,16 @@ const FOutpostSightDef& AOutpostCharacter::Sight() const
 		{
 			if (const FOutpostAttachedPart* MountedSight = ActiveWeapon->FindAttachment(EOutpostWeaponAttachSlot::Sight))
 			{
-				const FOutpostComputedStats Stats = Inv->GetActiveWeaponStats(bSidearm);
-				const FString WantedPicture = Stats.Zoom > 1.5f ? TEXT("scope") : TEXT("dot");
-				for (const FOutpostSightDef& Def : All)
+				if (const UOutpostItemDatabase* Db = UOutpostItemDatabase::Find(this))
 				{
-					if (Def.Picture.Equals(WantedPicture, ESearchCase::IgnoreCase))
-					{
-						return Def;
-					}
+					SightItemDef = Db->FindItem(MountedSight->PartDefId);
 				}
 			}
 		}
 	}
-	return All[0]; // "none" when no sight is mounted on the active weapon
+	bool bUnusedLookThrough = false;
+	ResolvedSightCache = ResolveSightForItemDef(SightItemDef, All, bUnusedLookThrough);
+	return ResolvedSightCache;
 }
 
 FVector AOutpostCharacter::EyePlace() const
@@ -1778,8 +1859,19 @@ FVector AOutpostCharacter::EyePlace() const
 	return GetActorLocation() + FVector(0, 0, EyeHeight - GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
 }
 
+FVector AOutpostCharacter::ComputeShoulderCameraLocation() const
+{
+	const FRotator ViewRot = Controller ? Controller->GetControlRotation() : GetActorRotation();
+	const FVector Pivot = EyePlace();
+	return Pivot - ViewRot.Vector() * AimArm + ViewRot.RotateVector(ShoulderOffset);
+}
+
 void AOutpostCharacter::KeepTarget(const FVector& OldEye, const FVector& NewEye)
 {
+	if (!Controller)
+	{
+		return;
+	}
 	const FVector Direction = Controller->GetControlRotation().Vector();
 	// From the player onwards, so a wall behind the back does not count.
 	const FVector Start = OldEye + Direction * FMath::Max(0.f, FVector::DotProduct(GetActorLocation() - OldEye, Direction));
@@ -1800,14 +1892,32 @@ void AOutpostCharacter::UpdateSight(float DeltaSeconds)
 {
 	const int32 View = CVarView.GetValueOnGameThread();
 	const bool bWasUp = bSightUp;
-	bSightUp = View > 0 && bAim && !IsReloading() && !IsDodging() && !IsClimbing();
-	if (View == 1 && bSightUp && !bWasUp)
+	const bool bLookThrough = ShouldLookThroughActiveSight();
+	// Z2 rule:
+	// - View 0 (test override): never switch to sight camera.
+	// - View 1 (normal view): switch to sight camera ONLY when aiming with an optical sight (lookThrough=true).
+	// - View 2 (first person): always at the eyes; aiming through an optical sight activates its reticle/zoom.
+	const bool bAimActive = bAim && !IsReloading() && !IsDodging() && !IsClimbing();
+	bSightUp = bAimActive && ((View == 1 && bLookThrough) || (View == 2 && bLookThrough));
+
+	if (View == 1 && bSightUp != bWasUp && Controller)
 	{
-		KeepTarget(Camera->GetComponentLocation(), EyePlace());
+		if (bSightUp)
+		{
+			KeepTarget(Camera->GetComponentLocation(), EyePlace());
+		}
+		else
+		{
+			KeepTarget(EyePlace(), ComputeShoulderCameraLocation());
+		}
 	}
 	EyeBlend = FMath::FInterpConstantTo(EyeBlend, View == 2 || (View == 1 && bSightUp) ? 1.f : 0.f, DeltaSeconds, 8.f);
 
 	// The sway moves the real aim, so what you see is where the shot goes.
+	if (!Controller)
+	{
+		return;
+	}
 	const float Time = GetWorld()->GetTimeSeconds();
 	const float Size = bSightUp ? Sight().SwayDegrees * StanceSteadiness() * (1.f + GetVelocity().Size2D() / 400.f) : 0.f;
 	const FVector2D Wanted = FVector2D(FMath::Sin(Time * 1.9f), FMath::Sin(Time * 1.1f + 0.7f)) * Size;

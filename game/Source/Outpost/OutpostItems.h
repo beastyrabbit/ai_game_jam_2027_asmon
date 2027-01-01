@@ -139,6 +139,9 @@ struct FOutpostItemDef
 	TArray<FName> CompatibleWeapons;
 	TArray<EOutpostWeaponAttachSlot> SupportedAttachSlots;
 	float Zoom = 1.f;
+	/** Data-driven Z2 rule: true if aiming switches the camera through this sight (false = keep shoulder view). */
+	bool bLookThrough = false;
+	bool bHasLookThroughField = false;
 	float MagMultiplier = 1.f;
 	int32 SoulDiscountPct = 0;
 	bool bRemovable = true;
