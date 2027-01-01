@@ -43,6 +43,18 @@ if "body" not in args:
     survey = contact.Survey(ob)
     survey.test(survey.raw, "Rest", 0)
     survey.report()
+    from mathutils.bvhtree import BVHTree
+
+    hand = BVHTree.FromPolygons(
+        [v.co[:] for v in body.data.vertices],
+        [t.vertices[:] for t in body.data.loop_triangles],
+        all_triangles=True,
+    )
+    for k in ("gear", "capsule", *[f"hose{i}" for i in range(16)]):
+        prop = BVHTree.FromPolygons(
+            survey.source[k].tolist(), survey.groups[k][1].tolist(), all_triangles=True
+        )
+        assert not hand.overlap(prop), k
     print("SHAPES", [(x.name, bk.tris(x)) for x in (head, body, ob, sight)], flush=True)
     if "dense" not in args:
         assert sum(bk.tris(x) for x in (head, body, ob, sight)) <= 60000
@@ -102,6 +114,8 @@ if "body" not in args:
 
 
 def shoot(name, target, location, width, res):
+    if "mesh-only" in args:
+        return
     bk.camera(np.array(target) + np.array(location) * 5, target, 50, width)
     scene.render.resolution_x, scene.render.resolution_y = res
     bk.shot(out / (name + ".png"))

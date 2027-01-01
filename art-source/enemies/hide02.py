@@ -8,18 +8,18 @@ from workshop import unit
 
 # Tint, starting roughness, metallic, physical tile width and output resolution.
 palette = {
-    "Skin": ((0.296, 0.113, 0.055), 0.518, 0, 39, 448),
+    "Skin": ((0.296, 0.113, 0.055), 0.584, 0, 39, 448),
     "Brass": ((0.52, 0.282, 0.10), 0.38, 0.85, 16, 160),
     "Copper": ((0.387, 0.146, 0.069), 0.42, 0.79, 18, 192),
     "Plate": ((0.145, 0.195, 0.197), 0.46, 0.65, 21, 256),
     "Hide": ((0.108, 0.049, 0.027), 0.64, 0, 15, 192),
     "Fold": ((0.031, 0.016, 0.009), 0.66, 0, 11, 48),
     "Eye": ((0.011, 0.005, 0.002), 0.124, 0, 12, 48),
-    "Amber": ((1, 0.455, 0.004), 0.19, 0, 36, 320),
+    "Amber": ((1, 0.387, 0.002), 0.19, 0, 36, 320),
     "Rubber": ((0.084, 0.062, 0.047), 0.57, 0, 8, 128),
     "Wood": ((0.24, 0.099, 0.039), 0.58, 0, 19, 192),
     "Bone": ((0.58, 0.433, 0.266), 0.51, 0, 22, 160),
-    "Glass": ((0.94, 0.51, 0.064), 0.134, 0, 28, 64),
+    "Glass": ((0.84, 0.335, 0.035), 0.134, 0, 28, 64),
     "Cord": ((0.324, 0.194, 0.1), 0.73, 0, 9, 112),
 }
 
@@ -101,7 +101,7 @@ def tile(name):
             - 0.18 * crater
             + 0.052 * fine
         )
-        rough -= 0.195 * boundary + 0.23 * wrinkle + 0.052 * dome
+        rough -= 0.13 * boundary + 0.19 * wrinkle
     elif name in ("Plate", "Brass", "Copper"):
         peel = np.clip(0.86 * patch + 0.55 * fine + 0.36 * dust - 0.416, 0, 1)
         scoring = noise(6, n) * np.clip(noise(4) - 0.39, 0, 1)
@@ -220,7 +220,7 @@ def finish(name, out):
         link(rough, m.inputs[0])
         link(attr.outputs[1], m.inputs[1])
         rough = m.outputs[0]
-        bs.inputs["Specular IOR Level"].default_value = 0.327
+        bs.inputs["Specular IOR Level"].default_value = 0.215
     link(rough, bs.inputs["Roughness"])
     link(color, bs.inputs["Base Color"])
     if name == "Glass":
@@ -234,6 +234,12 @@ def finish(name, out):
         fire.inputs[0].default_value = 1
         link(color, fire.inputs[1])
         link(sep.outputs[2], fire.inputs[2])
-        link(fire.outputs[0], bs.inputs["Emission Color"])
-        bs.inputs["Emission Strength"].default_value = 2.08
+        facing = node("LayerWeight", -227, 817)
+        edge = node("MixRGB", 291, 717)
+        edge.blend_type = "MULTIPLY"
+        link(facing.outputs["Fresnel"], edge.inputs[0])
+        link(fire.outputs[0], edge.inputs[1])
+        edge.inputs[2].default_value = (0.24, 0.037, 0.006, 1)
+        link(edge.outputs[0], bs.inputs["Emission Color"])
+        bs.inputs["Emission Strength"].default_value = 1.73
     return mat

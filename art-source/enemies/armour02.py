@@ -165,7 +165,7 @@ def jacket():
 
     rows = [
         np.stack([point(z, a, -0.7) for a in np.linspace(0, 2 * pi, 41)])
-        for z in np.linspace(69, 135, 20)
+        for z in np.linspace(69, 130, 20)
     ]
     grid(T, L, A(rows), 0.46)
     open_ends()
@@ -209,9 +209,32 @@ def jacket():
             if j > 5 and abs(sin(mid)) > 0.9:
                 continue
             lamella(T, point, z, z + 7.61, a, a + 2 * pi / n, rivet=cos(mid) > 0.26)
-    for h in (125.1, 129.1, 132):
-        band(h, h + 3.4, L, 1.14)
-        band(h, h + 1.1, C, 1.7)
+    # The two shoulder yokes climb to a shallow saddle behind the head.
+    for sign in (-1, 1):
+        for j in range(3):
+            path = [
+                (18 - j * 5, sign * 26, 121),
+                (15 - j * 5, sign * 21, 128),
+                (13 - j * 5, sign * 15, 131),
+                (9 - j * 5, sign * 8, 132),
+                (6 - j * 5, sign * 1, 130.3),
+            ]
+            strap(T, P, path, 6.8, 1.63, X, 0.86 + 0.13 * j)
+            spline(T, B, A(path) + [2.94, 0, 0.59], 0.41, 12, 6, X)
+            for i in [1, 3]:
+                stud(T, A(path[i]) + Z * 0.98, 0.68)
+        path = [
+            (19, sign * 23, 120),
+            (16, sign * 19, 129),
+            (11, sign * 14, 132.16),
+            (5, sign * 10, 133.7),
+            (-3, sign * 7, 133),
+            (-11, sign * 5, 129),
+            (-17, sign * 6, 124),
+        ]
+        strap(T, L, path, 4.35, 1.78, Y)
+        for q in path[1:-1]:
+            stud(T, A(q) + Z * 1.05, 0.81)
     for s in (-1, 1):
         brace = [
             (24, s * 21, 96),
@@ -416,7 +439,24 @@ def sleeve(k, start, end, r0, r1, steps):
         r = r0 + (r1 - r0) * (z / length)
         return start + z * d + (r + off) * (cos(a) * u + sin(a) * v)
 
-    rim(k, L, start, d, [(0, r0 - 0.3), (length, r1 - 0.3)], 20, 0.53)
+    # Hollow lining with turned lips leaves the joint openings clear.
+    rim(
+        k,
+        L,
+        start,
+        d,
+        [
+            (0.45, r0 - 1.42),
+            (0, r0 - 1.21),
+            (0, r0 - 0.27),
+            (length, r1 - 0.27),
+            (length, r1 - 1.21),
+            (length - 0.41, r1 - 1.42),
+        ],
+        20,
+        0.53,
+    )
+    open_ends()
     for j in range(steps):
         for i in range(13):
             a = (i + 0.25 * (j % 2)) * 2 * pi / 13
@@ -471,22 +511,22 @@ def boot(s):
         lower,
         ankle + unit(knee - ankle) * 0.74,
         knee - unit(knee - ankle) * 9.2,
-        10.36,
-        11.02,
+        10.69,
+        10.06,
         4,
     )
     fit_cuff(
         mark,
         ankle + unit(knee - ankle) * 0.74,
         knee - unit(knee - ankle) * 9.2,
-        ankle + [4, -s * 1.6, 8.92],
+        ankle + [4.1, -s * 1.6, 8.92],
         Z,
         0.42,
     )
     t = s * 0.31
     start = len(parts)
     # Rising leather shaft and welt. Carry the upper edge towards the knee.
-    root = A([1.37, 0, 13])
+    root = A([3.62, -1.11 * s, 13])
     rim(
         k,
         L,
@@ -494,6 +534,16 @@ def boot(s):
         Z,
         [(-6, 11.02), (1, 12.41), (4, 12.13), (6.1, 11.21), (7.2, 10.8)],
         20,
+    )
+    # Flexible boot tongue bridging the ankle seam under the lower cuff.
+    rim(
+        k,
+        L,
+        root + [0.24, 0, 0],
+        Z,
+        [(3, 10.4), (6, 10.82), (7.7, 11.41), (8.28, 11.42)],
+        20,
+        0.76,
     )
     hoop(k, C, root + Z * 5.82, Z, 12.38, 1.97)
     hoop(k, B, root + Z * 6.66, Z, 12.57, 0.79)
@@ -585,6 +635,12 @@ def build():
         )
         boot(s)
     for k, _, p, *_ in parts:
+        if k == "chest":
+            p[:, 2] -= (
+                np.clip((23 - abs(p[:, 1])) * 0.06, 0, 1)
+                * np.maximum(0, p[:, 2] - 124)
+                * 0.53
+            )
         if k == "wrist_l":
             p[:, 1] -= 2.51
         if k.startswith("thigh_"):

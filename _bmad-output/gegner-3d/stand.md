@@ -2,21 +2,48 @@
 
 Die Modelle sind Vorschläge zur Sichtprüfung. Einbau, Trefferzonen, Effekte, Sichtbarkeit im Sumpf und Messung im gepackten Spiel liegen noch vor uns. Stand der Spieldaten auf `jam/gegner` war `8d018020`. Alle Maße hier sind Zentimeter vor Skalierung im Spiel. +X zeigt nach vorn, Z nach oben, der Ursprung liegt am Boden.
 
-## Hirte 02 · Oberfläche in Ruhe
+## Hirte 02 · Bewegungsfassung
 
-[Vorlage links und Modell rechts](hirte-02-oberflaeche.webp) · [Kopf und Kapsel](hirte-02-details.webp) · [Schlauch und Rücken](hirte-02-ruecken.webp) · [Blender](../../art-source/enemies/Shepherd02.blend) · [Nachbau](../../art-source/enemies/surface02.py)
+[Kurzer Film](hirte-02-bewegung.mp4) · [50 m vor Schirmbäumen](hirte-02-50m.webp) · [Blender](../../art-source/enemies/Shepherd02.blend) · [Importdaten](../../art-source/export/enemies/Shepherd02/Shepherd02.json) · [Messungen](../../art-source/export/enemies/Shepherd02/checks.json)
+
+Main hat die Oberfläche aus `83c32489` als Grundlage akzeptiert. Danach kamen der flache Übergang von den Schulterplatten zum Nacken, dunklere Gelenke, weniger Glanz, eine tiefer gefärbte Kapsel sowie die neuen Finger, Stiefel und Schienen hinzu. Der ausgeschnittene Griff folgt der Stabachse. Der Schurz, die Kehle, beide Lider, die freie Hand und die 16 Schlauchglieder bewegen sich mit.
+
+- 41 Knochen und 59.855 / 18.322 / 8.306 Dreiecke. Die vier FBX-Dateien und die 13 Bilder in [stock02](../../art-source/export/enemies/stock02/) belegen gemeinsam 8.759.539 Byte. Nur die jeweils aktuelle Fassung ins Spiel übernehmen.
+- Idle, Walk, Run und Cover sind Schleifen. Ein Schrittzyklus bewegt die Füße bei Walk über 44 cm und bei Run über 60 cm, entsprechend 41,25 und 100 cm/s vor Skalierung. Die Spielgeschwindigkeit von 410 cm/s braucht Anpassung. Attack holt bis Bild 32 aus. Die Spitze senkt sich bei Revive zum Ziel. Die Spielmechanik übernimmt Strahl und Wiederbelebung nach 2,8 Sekunden. Cancel führt aus der Zielhaltung zurück. Hit und Death schließen das Set ab.
+- Die Kapsel samt Beschlägen hängt am Knochen `capsule`. Der Sockel bleibt am Brustkorb. Der Ansatz für den Strahl liegt auf `gear` in Ruhe etwa bei (75,7 / 53,4 / 133,4). Für die Zielrichtung die lokale Stabachse (0,104 / 0,084 / 0,991) mitdrehen. Bei zerstörter Kapsel deren Knochen ausblenden und den Effekt abschalten.
+- Materialien `M_Fen_*` verwenden `T_Fen_*` ohne sRGB. Die Kanäle folgen der Beschreibung zu Fassung 01. Lining teilt das Bild mit Hide. Die Rauheit der Haut wird mit dem Alpha von Wear multipliziert. Metallwerte für Messing, Kupfer und Stahl sind 0,85 / 0,79 / 0,65. Die Blender-Schaltung reduziert sie an Grünspan und Rost. Der Kern leuchtet mit Faktor 1,73 und dunkelt an den Rändern ab. Die Schaltung für Glas, Kern und Metall muss in Unreal nachgebaut werden.
+- Alle drei Netze und die neun Takes wurden in Blender neu eingelesen. In 2.763 Messungen im Abstand von halben Bildern fanden sich keine Schnitte zwischen den geprüften beweglichen Gruppen. Der Griff, der Schlauch und die Kapsel wurden auch gegen den Körper geprüft. Die Sohlen stehen in den aufrechten Clips am Boden. Beim Umfallen reichen die Abweichungen von 0,17 mm unter bis 4,99 mm über dem Boden. Die Prüfung deckt keine Übergänge zwischen Takes ab. Unter Rüstungsteilen und an festen Verbindungen überlappen sich noch Flächen. Blinzeln, die Fassung, der Schurzansatz und benachbarte Schlauchglieder sind keine getrennten Kollisionspaare.
+- Für die Fernansicht steht das erneut geladene fernste Netz mit Spielskalierung 1,35 in einer eigenen Blender-Testszene. Abstand 50 m, horizontales Sichtfeld 90°, 1.920 × 1.080 Pixel. In Unreal fehlen noch Prüfung gegen Verbündete, Bewegung im tatsächlichen Licht, Trefferzonen und Effekte. Die Kapsel bleibt als heller Punkt von rund vier Pixeln Breite erkennbar. Der Körper hebt sich gegen die dunklen Wurzeln nur schwach ab. Der Film zeigt das Modell ohne Partikel.
+
+### Nachbau der Bewegungsfassung
+
+```sh
+nice -n 16 blender -b --factory-startup -t 5 --python-exit-code 1 -P art-source/enemies/surface02.py -- /tmp/mire/rest mesh-only
+```
+
+```sh
+nice -n 16 blender -b --factory-startup -t 5 --python-exit-code 1 -P art-source/enemies/puppet02.py -- /tmp/mire/rest/Shepherd02.blend /tmp/mire/Shepherd02
+```
+
+```sh
+nice -n 16 blender -b --factory-startup -t 5 --python-exit-code 1 -P art-source/enemies/verify02.py -- /tmp/mire/Shepherd02
+```
+
+```sh
+nice -n 16 blender -b --factory-startup -t 5 --python-exit-code 1 -P art-source/enemies/screen02.py -- /tmp/mire/Shepherd02/Shepherd02.blend /tmp/mire/film film
+```
+
+```sh
+nice -n 16 blender -b --factory-startup -t 5 --python-exit-code 1 -P art-source/enemies/fen02.py -- /tmp/mire/Shepherd02 /tmp/mire/test
+```
+
+## Hirte 02 · Frühere Oberflächenprobe aus 83c32489
+
+[Vorlage links und Modell rechts](hirte-02-oberflaeche.webp) · [Kopf und Kapsel](hirte-02-details.webp) · [Schlauch und Rücken](hirte-02-ruecken.webp)
 
 Main hat die gebeugte Haltung aus `e1047d0b` freigegeben. Jetzt liegen die kleinen Augen weiter auseinander und unter kräftigen Brauen. Breite Fingerkuppen, Schwimmhäute, schwere Stiefel und einzelne Schuppen prägen den Umriss. Der Stab aus Wurzelholz, Kupferrohr und Knochen trägt ein Handventil. Der Schlauch verbindet es mit der einzigen Kapsel. Die alte Winde ist nur noch auf der Zeichnung zu sehen.
 
-Die Nahstufe hat 59.900 Dreiecke. Davon entfallen 7.300 auf den Kopf, 2.460 auf Augen und Gesichtslinien, 11.750 auf den Körper und 38.390 auf die Ausrüstung. Die Arbeitsdatei ist 3.902.182 Byte groß und enthält alle 13 Materialbilder. Als einzelne PNG belegen sie zusammen 1.474.207 Byte. Die Größenangabe für den Spielimport folgt mit dem neuen FBX.
-
-Die Haut bekommt erhabene Warzen aus der dichten Körperform. Für die Poren und Falten berechnet das Skript ein höher aufgelöstes Relief und mittelt dessen Normalen auf die Bildgröße. Die Scheitelfarbe steuert die Schattierung und die Feuchtigkeit in Vertiefungen. Messing, Kupfer und Stahl haben eigene Abrieb- und Oxidationsmuster. Glas und leuchtender Kern sitzen gemeinsam in der Gruppe `capsule` bei (−6, 38, 144). Das Gestell bleibt am Rücken. Die Gruppe `gear` enthält den Stab, `hose0` bis `hose15` den Schlauch.
-
-Die Prüfung der Ruhepose misst beide Sohlen bei 0 cm. Bei den Ausrüstungsgruppen liegen Dreiecksschnitte am Schurzansatz, an der Metallfassung und an Schlauchverbindungen. Das Gestell schneidet weder Glas noch Kern. Zwischen Stab und Armschiene gibt es keinen Schnitt. Unter der Kleidung und am Griff schneiden sich Flächen von Körper und Ausrüstung. Feste Verbindungen innerhalb einer Gruppe erfasst die Prüfung nicht. Skelett, Bewegungen, weitere Detailstufen und die Kontrolle in Unreal stehen für diese Fassung aus.
-
-```sh
-nice -n 16 blender -b --factory-startup -t 5 --python-exit-code 1 -P art-source/enemies/surface02.py -- /tmp/mire/Shepherd02 detail side
-```
+Die damalige Probe hatte 59.900 Dreiecke. Die Bilder dokumentieren die Sichtprüfung vor den Änderungen für die Bewegungsfassung.
 
 ## Hirte 02 · Körperstudie
 

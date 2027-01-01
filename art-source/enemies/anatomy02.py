@@ -2,6 +2,7 @@
 
 import numpy as np
 import bpy
+from mathutils import Vector
 import stance as st, folk, workshop as w, hide02 as hide
 from workshop import X, Z, A, unit, parts
 import delivery
@@ -44,21 +45,30 @@ def hands(wrist, d, s):
         st.mass(c + [0.58, -7.36, 6.32], [3.22, 2.68, 2.88])
         return
     c = wrist + [7, 1, -5.3]
-    st.mass(c, [6.81, 10.46, 7.4], 0.83)
+    st.mass(c, [6.43, 10.11, 6.62], 0.83)
     for i in [-1, 0, 1]:
-        a = c + [2, 5.3 * i, -1]
-        b = a + [4, i * 2.52, -5.82]
-        q = b + [2.42, i * 2.98, -5.6 + i * i * 1.28]
-        tip = q + [-1.45, i * 1.86, -4.24]
-        st.arc([(*a, 3.04), (*b, 2.7), (*q, 2.13), (*tip, 2.38)])
-        st.mass(b, [3.17, 2.95, 3.48])
-        st.mass(tip, [2.93, 3.67, 3.25], 0.89)
+        a = c + [2, 5.65 * i, -1]
+        b = a + [5.21, i * 3.12, -5.82]
+        q = b + [1.02, i * 3.04, -6.31 + i * i * 1.28]
+        tip = q + [-2.81, i * 1.86, -4.54]
+        st.arc([(*a, 3.04), (*b, 2.29), (*q, 1.87), (*tip, 2.38)])
+        st.mass(b + [0.56, 0, 0.47], [3.26, 3.09, 2.91])
+        st.mass(q, [2.46, 2.38, 2.14])
+        st.arc(
+            [
+                (*(c + [5.1, i * 3.1, 3.54]), 0.57),
+                (*(a + [4.14, 0.51 * i, 2]), 1.28),
+                (*(b + [1.95, 0, 0.32]), 1.33),
+            ],
+            Z,
+        )
+        st.mass(tip, [2.89, 3.46, 3.19], 0.89)
         if i:
             st.arc(
                 [
                     (*(c + [3, i * 2.86, -2]), 2.3, 4.41),
-                    (*(b + [0, -i * 3.84, 0]), 1.61, 4.62),
-                    (*(q + [-0.42, -i * 5.48, 0.29]), 1.2, 5.4),
+                    (*(b + [0, -i * 4.26, 0]), 1.47, 5.36),
+                    (*(q + [-0.42, -i * 5.93, 1.56]), 1.14, 6.14),
                 ]
             )
     st.arc(
@@ -158,6 +168,18 @@ def features(head):
         w.oval(
             "head", "Fold", [52.51, 1 + s * 4.9, 116.93], [0.39, 0.68, 0.41], 9, 5, 0.34
         )
+        # Small tucked lid rotates over the visible cornea during a blink.
+        phi, lat = np.meshgrid(
+            np.linspace(0, 2 * np.pi, 13), np.linspace(0.025, 1.49, 6)
+        )
+        radius = 3.64 * np.cos(lat)
+        lid = np.stack(
+            [radius * np.cos(phi), radius * np.sin(phi), 3.64 * np.sin(lat)], axis=-1
+        )
+        from mathutils import Matrix
+
+        lid = lid @ np.array(Matrix.Rotation(-1.28, 3, "Y")).T
+        w.grid("lid_r" if s > 0 else "lid_l", "Skin", lid + center, 0.7)
     line = []
     for t in np.linspace(-1, 1, 39):
         y = 1 + 15.2 * t
@@ -168,7 +190,30 @@ def features(head):
     w.sweep("head", "Fold", line, 6, guide=Z, shade=0.15)
 
 
-def finish_skin(obj, out, budget, head):
+def fit_grip(obj, budget):
+    # Cut the shaft seat after the voxel pass, while the surface is still closed.
+    from relic02 import axis
+
+    bpy.ops.mesh.primitive_cylinder_add(
+        calc_uvs=False,
+        vertices=36,
+        radius=2.8,
+        depth=25,
+        location=grip,
+        rotation=Vector(axis).to_track_quat("Z", "Y").to_euler(),
+    )
+    cutter = bpy.context.object
+    mod = obj.modifiers.new("Grip", "BOOLEAN")
+    mod.operation = "DIFFERENCE"
+    mod.solver = "EXACT"
+    mod.object = cutter
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.modifier_apply(modifier=mod.name)
+    bpy.data.objects.remove(cutter, do_unlink=True)
+    delivery.decimate(obj, budget)
+
+
+def finish_skin(obj, out, budget, head, seat=True):
     data = obj.data
 
     def coords(prop):
@@ -200,6 +245,8 @@ def finish_skin(obj, out, budget, head):
     bulb = nodules(4.78, 87)
     wart = nodules(2.63, 428)
     relief = mask * (bulb * 0.94 + wart * 0.51)
+    if not head:
+        relief += mask * 0.75 * nodules(5.61, 702) * np.clip((z - 73) / 11, 0, 1)
     if head:
         t = (y - 1) / 15.2
         relief -= (
@@ -227,7 +274,7 @@ def finish_skin(obj, out, budget, head):
         # Keep the trunk beneath the fitted brigandine. Preserve the exposed arm contour.
         blend = np.clip((30 - abs(y)) * 0.18, 0, 1) * np.clip((z - 76) * 0.1, 0, 1)
         p[:, 0] -= np.maximum(0, p[:, 0] + 4) * 0.26 * blend
-        p[:, 2] -= np.maximum(0, p[:, 2] - 123) * 0.31 * blend
+        p[:, 2] -= np.maximum(0, p[:, 2] - 121) * 0.66 * blend
         p[:, 1] *= 1 - 0.12 * blend
         back = (
             np.clip((6 - x) * 0.12, 0, 1)
@@ -250,12 +297,12 @@ def finish_skin(obj, out, budget, head):
             knee = A([15 if s < 0 else 5, s * 26, 41])
             hip = A([-10, s * 18.5, 64])
             for a, b, radius, m in [
-                (ankle, knee, 8.35, np.clip((38 - z) / 9, 0, 1)),
+                (ankle, knee, 6.63, np.clip((39 - z) / 12, 0, 1)),
                 (
                     knee,
                     hip,
                     12.21,
-                    np.clip((z - 46) / 8, 0, 1)
+                    np.clip((z - 46) / 9, 0, 1)
                     * np.clip((72 - z) / 6, 0, 1)
                     * np.clip((31 - x) / 10, 0, 1),
                 ),
@@ -274,12 +321,12 @@ def finish_skin(obj, out, budget, head):
                 )
         # Follow the inset rear edge of each thigh plate.
         hem = (
-            np.clip((z - 44) / 8, 0, 1)
+            np.clip((z - 46) / 9, 0, 1)
             * np.clip((73 - z) / 7, 0, 1)
             * np.clip((25 - x) / 12, 0, 1)
         )
-        p[:, 0] += np.maximum(0, -p[:, 0] + 0.5) * 0.62 * hem
-        p[:, 1] -= np.sign(y) * np.maximum(0, abs(y) - 17) * 0.41 * hem
+        p[:, 0] += np.maximum(0, -p[:, 0] + 0.5) * 0.55 * hem
+        p[:, 1] -= np.sign(y) * np.maximum(0, abs(y) - 17) * 0.33 * hem
     data.vertices.foreach_set("co", p.astype("f").ravel())
     data.update()
     bpy.context.view_layer.objects.active = obj
@@ -288,6 +335,8 @@ def finish_skin(obj, out, budget, head):
     mod.iterations = 2
     bpy.ops.object.modifier_apply(modifier=mod.name)
     delivery.decimate(obj, budget)
+    if not head and seat:
+        fit_grip(obj, budget)
     data = obj.data
     data.materials.clear()
     data.materials.append(hide.finish("Skin", out))
@@ -321,9 +370,20 @@ def finish_skin(obj, out, budget, head):
         A([0.204, 0.082, 0.046])
         + (A([0.407, 0.184, 0.078]) - A([0.204, 0.082, 0.046])) * light[:, None]
     )
+    if not head:
+        # Chestnut limbs with deeper pigments around the knuckles, elbows and knees.
+        joints = (
+            np.exp(-(((z - 41) / 6.7) ** 2))
+            + np.exp(-(((z - 95) / 6.1) ** 2))
+            + np.exp(-(((z - 73) / 3.1) ** 2))
+        )
+        tint *= A([0.91, 0.756, 0.817]) * (1 - 0.36 * joints[:, None])
+        mottled *= 0.96 + 0.117 * np.sin(0.59 * y + 0.17 * z) * np.cos(
+            0.61 * x + 0.31 * z
+        )
     mask = np.ones((len(p), 4), "f")
     mask[:, :3] = np.clip(tint * (mottled * (1 - 0.64 * crease))[:, None], 0, 1)
-    mask[:, 3] = 1 - 0.58 * crease
+    mask[:, 3] = 1 - 0.43 * crease
     data.color_attributes.new(
         name="Wear", type="FLOAT_COLOR", domain="POINT"
     ).data.foreach_set("color", mask.ravel())
@@ -334,6 +394,7 @@ def finish_skin(obj, out, budget, head):
     if head:
         axis[np.abs(norm[faces].mean(1)[:, 0]) > 0.43] = 0
     uv = np.take_along_axis(p[faces], ((axis[:, None, None] + [1, 2]) % 3), 2) / 39
+    assert not data.uv_layers
     data.uv_layers.new(name="Stock").data.foreach_set("uv", uv.astype("f").ravel())
     if not head:
         # Leather under-suit at the top of each boot and under the tassets.

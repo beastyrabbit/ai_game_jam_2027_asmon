@@ -5,7 +5,7 @@ from mathutils import Vector
 import blkit as bk, rigkit, delivery
 
 
-def export(name, out, sk, obj, seq, metadata=None, limits=(16400, 8600)):
+def export(name, out, sk, obj, seq, metadata=None, limits=(16400, 8600), reduce=None):
     scene = bpy.context.scene
     rig = rigkit.armature(sk)
     rigkit.bind(obj, rig)
@@ -20,7 +20,9 @@ def export(name, out, sk, obj, seq, metadata=None, limits=(16400, 8600)):
             scene.collection.objects.link(ob)
             ob.name = obj.name + "_LOD" + str(i)
             # Keep the blinking shells rigid and the soles on their original support hull.
-            if not name.startswith("Beetle"):
+            if reduce:
+                reduce(ob, limit)
+            elif not name.startswith("Beetle"):
                 import bmesh
 
                 keep = {
@@ -57,7 +59,7 @@ def export(name, out, sk, obj, seq, metadata=None, limits=(16400, 8600)):
                 delivery.decimate(ob, limit)
             soles = pts[pts[:, 2] < 17]
             for v in ob.data.vertices:
-                if v.co.z < 13:
+                if v.co.z < 13 and not reduce:
                     p = np.array(v.co)
                     nearest = soles[np.sum((soles - p) ** 2, axis=1).argmin()]
                     v.co = 0.99 * nearest + 0.01 * p
