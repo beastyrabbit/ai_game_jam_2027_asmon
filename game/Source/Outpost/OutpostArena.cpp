@@ -71,13 +71,14 @@ void AOutpostArena::BeginPlay()
 	};
 	UDirectionalLightComponent* Sun = NewObject<UDirectionalLightComponent>(this);
 	Sun->SetRelativeRotation(FRotator(-38, 35, 0));
-	Sun->SetIntensity(7.f);
+	Sun->SetIntensity(4.2f);
 	Sun->SetLightColor(FLinearColor(1.f, 0.90f, 0.74f));
 	Sun->SetAtmosphereSunLight(true);
 	Register(Sun);
 	Register(NewObject<USkyAtmosphereComponent>(this));
 	USkyLightComponent* Sky = NewObject<USkyLightComponent>(this);
 	Sky->SetRealTimeCapture(true);
+	Sky->SetIntensity(2.5f);
 	Register(Sky);
 	UExponentialHeightFogComponent* Fog = NewObject<UExponentialHeightFogComponent>(this);
 	Fog->SetFogDensity(0.012f);

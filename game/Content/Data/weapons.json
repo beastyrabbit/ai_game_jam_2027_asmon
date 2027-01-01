@@ -2,7 +2,7 @@
 	"weapons": [
 		{
 			"id": "assault_rifle", "name": "Sturmgewehr", "automatic": true,
-			"damage": 25, "roundsPerMinute": 600, "magazine": 30, "reserve": 240,
+			"damage": 25, "roundsPerMinute": 600, "magazine": 30, "reserve": -1,
 			"reloadSeconds": 2.0, "reloadInsertAt": 0.65, "weakspotMultiplier": 2.0,
 			"rangeMeters": 120, "spreadHipDegrees": 0.9, "spreadAimDegrees": 0.12, "knockback": 130,
 			"recoilPitch": [0.42, 0.40, 0.38, 0.34, 0.30, 0.28, 0.26, 0.24],
