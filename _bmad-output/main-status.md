@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 13:17 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 13:24 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -29,7 +29,7 @@ Stand 2027-01-01 13:17 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Namensfindung | `name/` | Spielname vorläufig gewählt. Namen für Kirche und ersten Planeten noch offen |
 | Spieldetails | `spieldetails/` | In Bewegung schießen ist der Hauptweg, Startwaffe wählbar. Nächste Frage: wie lange man die schwere Waffe hat |
 | Concept Art: Titel und Logo | `concept-art-titel/` | Bildsprache bestätigt, Favorit fürs Titelbild ist `gesamt-1.webp`. Beim Logo gefallen dem User Hände mit Flamme, Rangabzeichen mit Kirchenfenster und Wappen. Neue Kombinationen laufen |
-| Wissen zu Bild- und Videogeneratoren | nur lokal | Läuft. Hilft Concept Art, 3D-Modellen und Trailer |
+| Wissen zu Bild- und Videogeneratoren | nur lokal | Leitfaden fertig und an Concept Art gegeben |
 | Technik und Engine | `technik/` auf Branch `jam/technik` | Der User will ein echtes MMO und zweifelt an Godot. Engine, Server und Kosten werden mit mehreren Modellen neu geprüft |
 | 3D-Modelle | | wartet auf Engine und Concept Art |
 | Implementierung | | wartet auf Engine und Spieldetails |
@@ -43,4 +43,7 @@ Stand 2027-01-01 13:17 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 - Name: Markenregister nicht geprüft, TMview lehnt die automatische Abfrage ab. Der User muss ihn vor der Anmeldung endgültig bestätigen.
 - Slogan: keine Markenprüfung, nur kurze Websuche. "Why wait for Heaven" ist der Titel zweier Lieder.
 - Satz für die Spielbeschreibung: nur ein Entwurf, siehe `slogan/ergebnis.md`.
+- Werkzeuge mit Kosten, jeweils Freigabe des Users nötig: 3D-Generator (Tripo oder Meshy) nach der Engine-Wahl, Suno für den Militärsong, Videogenerator höchstens für Landung und Marsch.
+- Nicht benutzen, Lizenz schließt die EU aus: MiniMax H3 mit eigenen Modelldateien, Hunyuan3D 2.1.
+- Trailer: Propagandaspots zuerst aus eigenen Plakaten in bewegten Ebenen testen.
 - Bildmodell: GPT Image 2 wird am 2027-02-10 abgeschaltet. Ein Test des Nachfolgers GPT Image 2.6 wartet auf die Freigabe des Users. Gelieferte Bilder sind bisher kleiner als bestellt.
