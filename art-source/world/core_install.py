@@ -23,6 +23,23 @@ def append(scene, group):
             "switch"
         )
         scene["lights"].append(lamp)
+    if "lift" in group:
+        lift = group["lift"]
+        lift["instanceIndices"] = [
+            offset + i
+            for i, r in enumerate(group["instances"])
+            if r["zone"] in lift["movingZones"]
+        ]
+        lift["lightIndices"] = [
+            i
+            for i, l in enumerate(scene["lights"])
+            if l.get("ownerIndex") in lift["instanceIndices"]
+        ]
+        lift["fixedIndices"] = [
+            offset + i
+            for i, r in enumerate(group["instances"])
+            if r["zone"] == lift["fixedBottom"]
+        ]
     for axis in group.get("articulation", []):
         for key in ("yawIndex", "pitchIndex"):
             axis[key] += offset
@@ -77,4 +94,4 @@ def install(destination, kits):
 
 
 if __name__ == "__main__":
-    install(Path(sys.argv[1]), sys.argv[2:] or ["service", "altar"])
+    install(Path(sys.argv[1]), sys.argv[2:] or ["service", "altar", "passage"])

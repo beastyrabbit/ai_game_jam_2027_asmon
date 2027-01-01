@@ -12,14 +12,29 @@ from preview_kit import light
 from scene import setup
 
 
-def context(site, loc, target, zone, plants):
+def context(site, loc, target, zone, plants, prefix):
     journey.LIB.update(Landing=landing.KIT, Bastion=bastion.KIT, Descent=descent.KIT)
     indoor = zone == "raum4_innenhof"
     sources = ["zustaende/vorposten"] if indoor else ["bastion/szene", "landing/szene"]
+    enclosed = zone.startswith(("raum2", "raum3", "raum4a", "raum4b", "nest"))
+    if prefix in ("SM_Outlook_", "SM_Props_") and indoor:
+        sources = ["zustaende/fertig"]
+    if enclosed:
+        sources = ["brut/hoehle"] if zone in ("nest5_wandbild", "nest6_hoehle") else []
     for file in sources:
         d = json.loads((journey.ROOT / (file + ".json")).read_text())
         for r in d["instances"]:
             if r.get("hidden") or r["mesh"] == "SM_Cult_Horn":
+                continue
+            if prefix == "SM_Props_" and zone == "ferne":
+                continue
+            if (
+                prefix == "SM_Props_"
+                and zone == "nest6_hoehle"
+                and r["mesh"] == "SM_Brut_Eigruppe"
+                and r["cm"][0] > -1500
+                and r["cm"][1] < 1000
+            ):
                 continue
             if (journey.metres(r["cm"]) - Vector(target)).length > 44 and r[
                 "mesh"
@@ -30,7 +45,9 @@ def context(site, loc, target, zone, plants):
         site.put("Cult_Geschuetzsockel", (61, 7, 1.2))
     site.load(Path(plants))
     print("World pieces", len(site.objects), flush=True)
-    if indoor:
+    if enclosed:
+        site.scene.view_settings.exposure = 1.15
+    elif indoor:
         light("AREA", (0, -3, 19), (11, -13, 1), (1, 0.92, 0.78), 4100, 11)
         light("AREA", (10, -10, 5), target, (0.74, 0.86, 1), 204, 4)
     else:

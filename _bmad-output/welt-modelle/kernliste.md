@@ -2,6 +2,8 @@
 
 ## Nachtrag zum Bestand
 
+- [Wege durch die Ruine und das Nest](kern-einbau.md) decken die alten Abschnitte von H2, H8 und H9 samt Aufzug, Wandbild und Nischen ab. Die Schrotflinte, die Gegner und die Bewegung im Spiel bleiben extern. 2.515.400 Bytes für passage, Welt gesamt 128.183.057 Bytes vor dem Packen.
+
 - [Nahfassung der Übergabe](kern-einbau.md) ersetzt die erste Fassung von altar. Der Schrein steht jetzt seitlich der Stütze. 597.137 Bytes mit Listen, Welt gesamt 125.110.045 Bytes vor dem Packen.
 
 - [Nahfassung der Reparaturen](kern-einbau.md) ersetzt die erste Fassung im selben Ordner service. Neu 2.799.958 Bytes einschließlich beider Karten. Welt gesamt 124.855.619 Bytes vor dem Packen.

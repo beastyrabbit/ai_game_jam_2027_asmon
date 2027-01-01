@@ -1,0 +1,12437 @@
+{
+ "instances": [
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -2520.0,
+    -3080.0,
+    0.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9,
+    0.9,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -2520.0,
+    -3440.0,
+    0.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9,
+    0.9,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -2520.0,
+    -3800.0,
+    0.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9,
+    0.9,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -2520.0,
+    -4160.0,
+    0.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9,
+    0.9,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -2520.0,
+    -4520.0,
+    0.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9,
+    0.9,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -2160.0,
+    -3080.0,
+    0.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9,
+    0.9,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -2160.0,
+    -3440.0,
+    0.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9,
+    0.9,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -2160.0,
+    -3800.0,
+    0.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9,
+    0.9,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -2160.0,
+    -4160.0,
+    0.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9,
+    0.9,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -2160.0,
+    -4520.0,
+    0.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9,
+    0.9,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -1800.0,
+    -3080.0,
+    0.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9,
+    0.9,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -1800.0,
+    -3440.0,
+    0.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9,
+    0.9,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -1800.0,
+    -3800.0,
+    0.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9,
+    0.9,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -1800.0,
+    -4160.0,
+    0.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9,
+    0.9,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -1800.0,
+    -4520.0,
+    0.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9,
+    0.9,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -1440.0,
+    -3080.0,
+    0.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9,
+    0.9,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -1440.0,
+    -3440.0,
+    0.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9,
+    0.9,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -1440.0,
+    -3800.0,
+    0.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9,
+    0.9,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -1440.0,
+    -4160.0,
+    0.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9,
+    0.9,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -1440.0,
+    -4520.0,
+    0.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9,
+    0.9,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -1080.0,
+    -3080.0,
+    0.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9,
+    0.9,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -1080.0,
+    -3440.0,
+    0.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9,
+    0.9,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -1080.0,
+    -3800.0,
+    0.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9,
+    0.9,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -1080.0,
+    -4160.0,
+    0.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9,
+    0.9,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -1080.0,
+    -4520.0,
+    0.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9,
+    0.9,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -2520.0,
+    -3080.0,
+    750.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9,
+    0.9,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -2520.0,
+    -3440.0,
+    750.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9,
+    0.9,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -2520.0,
+    -3800.0,
+    750.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9,
+    0.9,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -2520.0,
+    -4160.0,
+    750.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9,
+    0.9,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -2520.0,
+    -4520.0,
+    750.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9,
+    0.9,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -2160.0,
+    -3080.0,
+    750.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9,
+    0.9,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -2160.0,
+    -3440.0,
+    750.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9,
+    0.9,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -2160.0,
+    -3800.0,
+    750.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9,
+    0.9,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -2160.0,
+    -4160.0,
+    750.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9,
+    0.9,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -2160.0,
+    -4520.0,
+    750.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9,
+    0.9,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -1800.0,
+    -3080.0,
+    750.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9,
+    0.9,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -1800.0,
+    -3440.0,
+    750.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9,
+    0.9,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -1800.0,
+    -3800.0,
+    750.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9,
+    0.9,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -1800.0,
+    -4160.0,
+    750.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9,
+    0.9,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -1800.0,
+    -4520.0,
+    750.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9,
+    0.9,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -1440.0,
+    -3080.0,
+    750.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9,
+    0.9,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -1440.0,
+    -3440.0,
+    750.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9,
+    0.9,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -1440.0,
+    -3800.0,
+    750.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9,
+    0.9,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -1440.0,
+    -4160.0,
+    750.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9,
+    0.9,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -1440.0,
+    -4520.0,
+    750.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9,
+    0.9,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -1080.0,
+    -3080.0,
+    750.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9,
+    0.9,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -1080.0,
+    -3440.0,
+    750.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9,
+    0.9,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -1080.0,
+    -3800.0,
+    750.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9,
+    0.9,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -1080.0,
+    -4160.0,
+    750.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9,
+    0.9,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -1080.0,
+    -4520.0,
+    750.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9,
+    0.9,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -1080.0,
+    -4650.0,
+    175.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.6,
+    3.5
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -1080.0,
+    -4650.0,
+    525.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.6,
+    3.5
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -1440.0,
+    -4650.0,
+    175.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.6,
+    3.5
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -1440.0,
+    -4650.0,
+    525.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.6,
+    3.5
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -1800.0,
+    -4650.0,
+    175.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.6,
+    3.5
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -1800.0,
+    -4650.0,
+    525.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.6,
+    3.5
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -2160.0,
+    -4650.0,
+    175.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.6,
+    3.5
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -2160.0,
+    -4650.0,
+    525.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.6,
+    3.5
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -2520.0,
+    -4650.0,
+    175.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.6,
+    3.5
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -2520.0,
+    -4650.0,
+    525.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.6,
+    3.5
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -1080.0,
+    -2950.0,
+    175.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.6,
+    3.5
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -1080.0,
+    -2950.0,
+    525.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.6,
+    3.5
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -1440.0,
+    -2950.0,
+    175.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.6,
+    3.5
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -1440.0,
+    -2950.0,
+    525.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.6,
+    3.5
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -1800.0,
+    -2950.0,
+    175.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.6,
+    3.5
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -1800.0,
+    -2950.0,
+    525.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.6,
+    3.5
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -2160.0,
+    -2950.0,
+    175.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.6,
+    3.5
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -2160.0,
+    -2950.0,
+    525.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.6,
+    3.5
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -2520.0,
+    -2950.0,
+    175.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.6,
+    3.5
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -2520.0,
+    -2950.0,
+    525.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.6,
+    3.5
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -950.0,
+    -3137.5,
+    175.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    2.75,
+    3.5
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -950.0,
+    -3137.5,
+    525.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    2.75,
+    3.5
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -950.0,
+    -3412.5,
+    175.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    2.75,
+    3.5
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -950.0,
+    -3412.5,
+    525.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    2.75,
+    3.5
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -950.0,
+    -3675.0,
+    580.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    2.5,
+    2.3999998569488525
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -950.0,
+    -3925.0,
+    580.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    2.5,
+    2.3999998569488525
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -950.0,
+    -4187.5,
+    175.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    2.75,
+    3.5
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -950.0,
+    -4187.5,
+    525.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    2.75,
+    3.5
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -950.0,
+    -4462.5,
+    175.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    2.75,
+    3.5
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -950.0,
+    -4462.5,
+    525.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    2.75,
+    3.5
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -2650.0,
+    -3137.5,
+    175.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    2.75,
+    3.5
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -2650.0,
+    -3137.5,
+    525.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    2.75,
+    3.5
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -2650.0,
+    -3412.5,
+    175.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    2.75,
+    3.5
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -2650.0,
+    -3412.5,
+    525.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    2.75,
+    3.5
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -2650.0,
+    -3675.0,
+    580.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    2.5,
+    2.3999998569488525
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -2650.0,
+    -3925.0,
+    580.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    2.5,
+    2.3999998569488525
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -2650.0,
+    -4187.5,
+    175.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    2.75,
+    3.5
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -2650.0,
+    -4187.5,
+    525.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    2.75,
+    3.5
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -2650.0,
+    -4462.5,
+    175.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    2.75,
+    3.5
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -2650.0,
+    -4462.5,
+    525.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    2.75,
+    3.5
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -1800.0,
+    -3320.0,
+    50.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.1999999284744263,
+    1.1999999284744263,
+    1.0
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -2050.0,
+    -4210.0,
+    60.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.1999999284744263,
+    3.0,
+    1.1999999284744263
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -1490.0,
+    -4230.0,
+    60.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.1999999284744263,
+    3.0,
+    1.1999999284744263
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -2375.0,
+    -3250.0,
+    125.0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -0.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.5,
+    3.0,
+    2.5
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -815.0,
+    -3625.0,
+    0.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.925,
+    0.875,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -815.0,
+    -3975.0,
+    0.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.925,
+    0.875,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -445.0,
+    -3625.0,
+    0.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.925,
+    0.875,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -445.0,
+    -3975.0,
+    0.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.925,
+    0.875,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -75.0,
+    -3625.0,
+    0.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.925,
+    0.875,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -75.0,
+    -3975.0,
+    0.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.925,
+    0.875,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    295.0,
+    -3625.0,
+    0.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.925,
+    0.875,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    295.0,
+    -3975.0,
+    0.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.925,
+    0.875,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    665.0,
+    -3625.0,
+    0.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.925,
+    0.875,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    665.0,
+    -3975.0,
+    0.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.925,
+    0.875,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    1035.0,
+    -3625.0,
+    0.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.925,
+    0.875,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    1035.0,
+    -3975.0,
+    0.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.925,
+    0.875,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    1405.0,
+    -3625.0,
+    0.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.925,
+    0.875,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    1405.0,
+    -3975.0,
+    0.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.925,
+    0.875,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    1775.0,
+    -3625.0,
+    0.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.925,
+    0.875,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    1775.0,
+    -3975.0,
+    0.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.925,
+    0.875,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    2145.0,
+    -3625.0,
+    0.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.925,
+    0.875,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    2145.0,
+    -3975.0,
+    0.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.925,
+    0.875,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    2515.0,
+    -3625.0,
+    0.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.925,
+    0.875,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    2515.0,
+    -3975.0,
+    0.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.925,
+    0.875,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -815.0,
+    -3625.0,
+    500.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.925,
+    0.875,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -815.0,
+    -3975.0,
+    500.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.925,
+    0.875,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -445.0,
+    -3625.0,
+    500.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.925,
+    0.875,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -445.0,
+    -3975.0,
+    500.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.925,
+    0.875,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -75.0,
+    -3625.0,
+    500.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.925,
+    0.875,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -75.0,
+    -3975.0,
+    500.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.925,
+    0.875,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    295.0,
+    -3625.0,
+    500.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.925,
+    0.875,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    295.0,
+    -3975.0,
+    500.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.925,
+    0.875,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    665.0,
+    -3625.0,
+    500.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.925,
+    0.875,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    665.0,
+    -3975.0,
+    500.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.925,
+    0.875,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    1035.0,
+    -3625.0,
+    500.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.925,
+    0.875,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    1035.0,
+    -3975.0,
+    500.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.925,
+    0.875,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    1405.0,
+    -3625.0,
+    500.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.925,
+    0.875,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    1405.0,
+    -3975.0,
+    500.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.925,
+    0.875,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    1775.0,
+    -3625.0,
+    500.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.925,
+    0.875,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    1775.0,
+    -3975.0,
+    500.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.925,
+    0.875,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    2145.0,
+    -3625.0,
+    500.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.925,
+    0.875,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    2145.0,
+    -3975.0,
+    500.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.925,
+    0.875,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    2515.0,
+    -3625.0,
+    500.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.925,
+    0.875,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    2515.0,
+    -3975.0,
+    500.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.925,
+    0.875,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -662.5,
+    -4100.0,
+    112.5
+   ],
+   "zone": "raum3_gang",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    2.25,
+    2.25
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -662.5,
+    -4100.0,
+    337.5
+   ],
+   "zone": "raum3_gang",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    2.25,
+    2.25
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -887.5,
+    -4100.0,
+    112.5
+   ],
+   "zone": "raum3_gang",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    2.25,
+    2.25
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -887.5,
+    -4100.0,
+    337.5
+   ],
+   "zone": "raum3_gang",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    2.25,
+    2.25
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -400.0,
+    -4100.0,
+    375.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.0,
+    1.5
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    125.0,
+    -4100.0,
+    112.5
+   ],
+   "zone": "raum3_gang",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    2.5,
+    2.25
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    125.0,
+    -4100.0,
+    337.5
+   ],
+   "zone": "raum3_gang",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    2.5,
+    2.25
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -125.0,
+    -4100.0,
+    112.5
+   ],
+   "zone": "raum3_gang",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    2.5,
+    2.25
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -125.0,
+    -4100.0,
+    337.5
+   ],
+   "zone": "raum3_gang",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    2.5,
+    2.25
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    400.0,
+    -4100.0,
+    375.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.0,
+    1.5
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    1300.0,
+    -4100.0,
+    112.5
+   ],
+   "zone": "raum3_gang",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.0,
+    2.25
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    1300.0,
+    -4100.0,
+    337.5
+   ],
+   "zone": "raum3_gang",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.0,
+    2.25
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    1000.0,
+    -4100.0,
+    112.5
+   ],
+   "zone": "raum3_gang",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.0,
+    2.25
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    1000.0,
+    -4100.0,
+    337.5
+   ],
+   "zone": "raum3_gang",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.0,
+    2.25
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    700.0,
+    -4100.0,
+    112.5
+   ],
+   "zone": "raum3_gang",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.0,
+    2.25
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    700.0,
+    -4100.0,
+    337.5
+   ],
+   "zone": "raum3_gang",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.0,
+    2.25
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    1600.0,
+    -4100.0,
+    375.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.0,
+    1.5
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    2541.667,
+    -4100.0,
+    112.5
+   ],
+   "zone": "raum3_gang",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.1666666666666665,
+    2.25
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    2541.667,
+    -4100.0,
+    337.5
+   ],
+   "zone": "raum3_gang",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.1666666666666665,
+    2.25
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    2225.0,
+    -4100.0,
+    112.5
+   ],
+   "zone": "raum3_gang",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.1666666666666665,
+    2.25
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    2225.0,
+    -4100.0,
+    337.5
+   ],
+   "zone": "raum3_gang",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.1666666666666665,
+    2.25
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    1908.333,
+    -4100.0,
+    112.5
+   ],
+   "zone": "raum3_gang",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.1666666666666665,
+    2.25
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    1908.333,
+    -4100.0,
+    337.5
+   ],
+   "zone": "raum3_gang",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.1666666666666665,
+    2.25
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -825.0,
+    -3500.0,
+    112.5
+   ],
+   "zone": "raum3_gang",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.5,
+    2.25
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -825.0,
+    -3500.0,
+    337.5
+   ],
+   "zone": "raum3_gang",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.5,
+    2.25
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -500.0,
+    -3500.0,
+    375.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.0,
+    1.5
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    518.667,
+    -3500.0,
+    112.5
+   ],
+   "zone": "raum3_gang",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.4746665954589844,
+    2.25
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    518.667,
+    -3500.0,
+    337.5
+   ],
+   "zone": "raum3_gang",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.4746665954589844,
+    2.25
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    171.2,
+    -3500.0,
+    112.5
+   ],
+   "zone": "raum3_gang",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.4746665954589844,
+    2.25
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    171.2,
+    -3500.0,
+    337.5
+   ],
+   "zone": "raum3_gang",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.4746665954589844,
+    2.25
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -176.267,
+    -3500.0,
+    112.5
+   ],
+   "zone": "raum3_gang",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.4746665954589844,
+    2.25
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -176.267,
+    -3500.0,
+    337.5
+   ],
+   "zone": "raum3_gang",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.4746665954589844,
+    2.25
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    1623.2,
+    -3500.0,
+    112.5
+   ],
+   "zone": "raum3_gang",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    2.7544000148773193,
+    2.25
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    1623.2,
+    -3500.0,
+    337.5
+   ],
+   "zone": "raum3_gang",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    2.7544000148773193,
+    2.25
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    1347.76,
+    -3500.0,
+    112.5
+   ],
+   "zone": "raum3_gang",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    2.7544000148773193,
+    2.25
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    1347.76,
+    -3500.0,
+    337.5
+   ],
+   "zone": "raum3_gang",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    2.7544000148773193,
+    2.25
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    2519.13,
+    -3500.0,
+    112.5
+   ],
+   "zone": "raum3_gang",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.617300033569336,
+    2.25
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    2519.13,
+    -3500.0,
+    337.5
+   ],
+   "zone": "raum3_gang",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.617300033569336,
+    2.25
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    2650.0,
+    -3675.0,
+    112.5
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    2.5,
+    2.25
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    2650.0,
+    -3675.0,
+    337.5
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    2.5,
+    2.25
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    2650.0,
+    -3925.0,
+    112.5
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    2.5,
+    2.25
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    2650.0,
+    -3925.0,
+    337.5
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    2.5,
+    2.25
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -400.0,
+    -4225.0,
+    0.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.75,
+    0.875,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -400.0,
+    -4425.0,
+    150.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.5,
+    4.0,
+    3.0
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -575.0,
+    -4275.0,
+    150.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.5,
+    2.5,
+    3.0
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -225.0,
+    -4275.0,
+    150.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.5,
+    2.5,
+    3.0
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -400.0,
+    -4275.0,
+    350.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    0.625,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    400.0,
+    -4225.0,
+    0.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.75,
+    0.875,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    400.0,
+    -4425.0,
+    150.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.5,
+    4.0,
+    3.0
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    225.0,
+    -4275.0,
+    150.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.5,
+    2.5,
+    3.0
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    575.0,
+    -4275.0,
+    150.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.5,
+    2.5,
+    3.0
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    400.0,
+    -4275.0,
+    350.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    0.625,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    1600.0,
+    -4225.0,
+    0.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.75,
+    0.875,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    1600.0,
+    -4425.0,
+    150.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.5,
+    4.0,
+    3.0
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    1425.0,
+    -4275.0,
+    150.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.5,
+    2.5,
+    3.0
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    1775.0,
+    -4275.0,
+    150.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.5,
+    2.5,
+    3.0
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    1600.0,
+    -4275.0,
+    350.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    0.625,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -500.0,
+    -3375.0,
+    0.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.75,
+    0.875,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -500.0,
+    -3175.0,
+    150.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.5,
+    4.0,
+    3.0
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -675.0,
+    -3325.0,
+    150.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.5,
+    2.5,
+    3.0
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -325.0,
+    -3325.0,
+    150.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.5,
+    2.5,
+    3.0
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -500.0,
+    -3325.0,
+    350.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    0.625,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    1210.872,
+    -3359.915,
+    175.0
+   ],
+   "zone": "raum4a_aufgang",
+   "yaw": -165,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.6252248287200928,
+    3.6999998092651367
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    1210.872,
+    -3359.915,
+    545.0
+   ],
+   "zone": "raum4a_aufgang",
+   "yaw": -165,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.6252248287200928,
+    3.6999998092651367
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    1210.872,
+    -3359.915,
+    915.0
+   ],
+   "zone": "raum4a_aufgang",
+   "yaw": -165,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.6252248287200928,
+    3.6999998092651367
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    1117.044,
+    -3009.745,
+    175.0
+   ],
+   "zone": "raum4a_aufgang",
+   "yaw": -165,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.6252248287200928,
+    3.6999998092651367
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    1117.044,
+    -3009.745,
+    545.0
+   ],
+   "zone": "raum4a_aufgang",
+   "yaw": -165,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.6252248287200928,
+    3.6999998092651367
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    1117.044,
+    -3009.745,
+    915.0
+   ],
+   "zone": "raum4a_aufgang",
+   "yaw": -165,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.6252248287200928,
+    3.6999998092651367
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    1023.216,
+    -2659.575,
+    175.0
+   ],
+   "zone": "raum4a_aufgang",
+   "yaw": -165,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.6252248287200928,
+    3.6999998092651367
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    1023.216,
+    -2659.575,
+    545.0
+   ],
+   "zone": "raum4a_aufgang",
+   "yaw": -165,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.6252248287200928,
+    3.6999998092651367
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    1023.216,
+    -2659.575,
+    915.0
+   ],
+   "zone": "raum4a_aufgang",
+   "yaw": -165,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.6252248287200928,
+    3.6999998092651367
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    929.388,
+    -2309.405,
+    175.0
+   ],
+   "zone": "raum4a_aufgang",
+   "yaw": -165,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.6252248287200928,
+    3.6999998092651367
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    929.388,
+    -2309.405,
+    545.0
+   ],
+   "zone": "raum4a_aufgang",
+   "yaw": -165,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.6252248287200928,
+    3.6999998092651367
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    929.388,
+    -2309.405,
+    915.0
+   ],
+   "zone": "raum4a_aufgang",
+   "yaw": -165,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.6252248287200928,
+    3.6999998092651367
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    594.908,
+    -3379.33,
+    175.0
+   ],
+   "zone": "raum4a_aufgang",
+   "yaw": -165,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.223299741744995,
+    3.6999998092651367
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    594.908,
+    -3379.33,
+    545.0
+   ],
+   "zone": "raum4a_aufgang",
+   "yaw": -165,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.223299741744995,
+    3.6999998092651367
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    594.908,
+    -3379.33,
+    915.0
+   ],
+   "zone": "raum4a_aufgang",
+   "yaw": -165,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.223299741744995,
+    3.6999998092651367
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    511.483,
+    -3067.983,
+    175.0
+   ],
+   "zone": "raum4a_aufgang",
+   "yaw": -165,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.223299741744995,
+    3.6999998092651367
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    511.483,
+    -3067.983,
+    545.0
+   ],
+   "zone": "raum4a_aufgang",
+   "yaw": -165,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.223299741744995,
+    3.6999998092651367
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    511.483,
+    -3067.983,
+    915.0
+   ],
+   "zone": "raum4a_aufgang",
+   "yaw": -165,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.223299741744995,
+    3.6999998092651367
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    428.057,
+    -2756.637,
+    175.0
+   ],
+   "zone": "raum4a_aufgang",
+   "yaw": -165,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.223299741744995,
+    3.6999998092651367
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    428.057,
+    -2756.637,
+    545.0
+   ],
+   "zone": "raum4a_aufgang",
+   "yaw": -165,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.223299741744995,
+    3.6999998092651367
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    428.057,
+    -2756.637,
+    915.0
+   ],
+   "zone": "raum4a_aufgang",
+   "yaw": -165,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.223299741744995,
+    3.6999998092651367
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    344.632,
+    -2445.29,
+    175.0
+   ],
+   "zone": "raum4a_aufgang",
+   "yaw": -165,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.223299741744995,
+    3.6999998092651367
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    344.632,
+    -2445.29,
+    545.0
+   ],
+   "zone": "raum4a_aufgang",
+   "yaw": -165,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.223299741744995,
+    3.6999998092651367
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    344.632,
+    -2445.29,
+    915.0
+   ],
+   "zone": "raum4a_aufgang",
+   "yaw": -165,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.223299741744995,
+    3.6999998092651367
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    2289.094,
+    -3364.82,
+    105.0
+   ],
+   "zone": "raum4b_durchgang",
+   "yaw": -150,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.930139923095703,
+    2.299999952316284
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    2289.094,
+    -3364.82,
+    335.0
+   ],
+   "zone": "raum4b_durchgang",
+   "yaw": -150,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.930139923095703,
+    2.299999952316284
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    2092.587,
+    -3024.46,
+    105.0
+   ],
+   "zone": "raum4b_durchgang",
+   "yaw": -150,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.930139923095703,
+    2.299999952316284
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    2092.587,
+    -3024.46,
+    335.0
+   ],
+   "zone": "raum4b_durchgang",
+   "yaw": -150,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.930139923095703,
+    2.299999952316284
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    1896.08,
+    -2684.1,
+    105.0
+   ],
+   "zone": "raum4b_durchgang",
+   "yaw": -150,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.930139923095703,
+    2.299999952316284
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    1896.08,
+    -2684.1,
+    335.0
+   ],
+   "zone": "raum4b_durchgang",
+   "yaw": -150,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.930139923095703,
+    2.299999952316284
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    1699.573,
+    -2343.74,
+    105.0
+   ],
+   "zone": "raum4b_durchgang",
+   "yaw": -150,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.930139923095703,
+    2.299999952316284
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    1699.573,
+    -2343.74,
+    335.0
+   ],
+   "zone": "raum4b_durchgang",
+   "yaw": -150,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.930139923095703,
+    2.299999952316284
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    1503.066,
+    -2003.38,
+    105.0
+   ],
+   "zone": "raum4b_durchgang",
+   "yaw": -150,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.930139923095703,
+    2.299999952316284
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    1503.066,
+    -2003.38,
+    335.0
+   ],
+   "zone": "raum4b_durchgang",
+   "yaw": -150,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.930139923095703,
+    2.299999952316284
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    1613.592,
+    -3394.82,
+    105.0
+   ],
+   "zone": "raum4b_durchgang",
+   "yaw": -150,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.2373199462890625,
+    2.299999952316284
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    1613.592,
+    -3394.82,
+    335.0
+   ],
+   "zone": "raum4b_durchgang",
+   "yaw": -150,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.2373199462890625,
+    2.299999952316284
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    1451.726,
+    -3114.46,
+    105.0
+   ],
+   "zone": "raum4b_durchgang",
+   "yaw": -150,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.2373199462890625,
+    2.299999952316284
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    1451.726,
+    -3114.46,
+    335.0
+   ],
+   "zone": "raum4b_durchgang",
+   "yaw": -150,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.2373199462890625,
+    2.299999952316284
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    1289.86,
+    -2834.1,
+    105.0
+   ],
+   "zone": "raum4b_durchgang",
+   "yaw": -150,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.2373199462890625,
+    2.299999952316284
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    1289.86,
+    -2834.1,
+    335.0
+   ],
+   "zone": "raum4b_durchgang",
+   "yaw": -150,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.2373199462890625,
+    2.299999952316284
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    1127.994,
+    -2553.74,
+    105.0
+   ],
+   "zone": "raum4b_durchgang",
+   "yaw": -150,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.2373199462890625,
+    2.299999952316284
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    1127.994,
+    -2553.74,
+    335.0
+   ],
+   "zone": "raum4b_durchgang",
+   "yaw": -150,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.2373199462890625,
+    2.299999952316284
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    966.128,
+    -2273.38,
+    105.0
+   ],
+   "zone": "raum4b_durchgang",
+   "yaw": -150,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.2373199462890625,
+    2.299999952316284
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    966.128,
+    -2273.38,
+    335.0
+   ],
+   "zone": "raum4b_durchgang",
+   "yaw": -150,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    3.2373199462890625,
+    2.299999952316284
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    1270.483,
+    -1950.546,
+    -0.5
+   ],
+   "zone": "raum4b_durchgang",
+   "yaw": -60,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.8722999890645345,
+    0.625,
+    3.3166666825612388
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    1053.977,
+    -2075.546,
+    -0.5
+   ],
+   "zone": "raum4b_durchgang",
+   "yaw": -60,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.8722999890645345,
+    0.625,
+    3.3166666825612388
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    1444.943,
+    -2252.719,
+    -0.5
+   ],
+   "zone": "raum4b_durchgang",
+   "yaw": -60,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.8722999890645345,
+    0.625,
+    3.3166666825612388
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    1228.437,
+    -2377.719,
+    -0.5
+   ],
+   "zone": "raum4b_durchgang",
+   "yaw": -60,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.8722999890645345,
+    0.625,
+    3.3166666825612388
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    1619.403,
+    -2554.893,
+    -0.5
+   ],
+   "zone": "raum4b_durchgang",
+   "yaw": -60,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.8722999890645345,
+    0.625,
+    3.3166666825612388
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    1402.897,
+    -2679.893,
+    -0.5
+   ],
+   "zone": "raum4b_durchgang",
+   "yaw": -60,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.8722999890645345,
+    0.625,
+    3.3166666825612388
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    1793.863,
+    -2857.067,
+    -0.5
+   ],
+   "zone": "raum4b_durchgang",
+   "yaw": -60,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.8722999890645345,
+    0.625,
+    3.3166666825612388
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    1577.357,
+    -2982.067,
+    -0.5
+   ],
+   "zone": "raum4b_durchgang",
+   "yaw": -60,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.8722999890645345,
+    0.625,
+    3.3166666825612388
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    1968.323,
+    -3159.24,
+    -0.5
+   ],
+   "zone": "raum4b_durchgang",
+   "yaw": -60,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.8722999890645345,
+    0.625,
+    3.3166666825612388
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    1751.817,
+    -3284.24,
+    -0.5
+   ],
+   "zone": "raum4b_durchgang",
+   "yaw": -60,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.8722999890645345,
+    0.625,
+    3.3166666825612388
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    2142.783,
+    -3461.414,
+    -0.5
+   ],
+   "zone": "raum4b_durchgang",
+   "yaw": -60,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.8722999890645345,
+    0.625,
+    3.3166666825612388
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    1926.277,
+    -3586.414,
+    -0.5
+   ],
+   "zone": "raum4b_durchgang",
+   "yaw": -60,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.8722999890645345,
+    0.625,
+    3.3166666825612388
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    1377.08,
+    -2085.175,
+    500.0
+   ],
+   "zone": "raum4b_durchgang",
+   "yaw": -60,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9717599868774414,
+    0.75,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    1117.272,
+    -2235.175,
+    500.0
+   ],
+   "zone": "raum4b_durchgang",
+   "yaw": -60,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9717599868774414,
+    0.75,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    1571.432,
+    -2421.802,
+    500.0
+   ],
+   "zone": "raum4b_durchgang",
+   "yaw": -60,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9717599868774414,
+    0.75,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    1311.624,
+    -2571.802,
+    500.0
+   ],
+   "zone": "raum4b_durchgang",
+   "yaw": -60,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9717599868774414,
+    0.75,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    1765.784,
+    -2758.43,
+    500.0
+   ],
+   "zone": "raum4b_durchgang",
+   "yaw": -60,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9717599868774414,
+    0.75,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    1505.976,
+    -2908.43,
+    500.0
+   ],
+   "zone": "raum4b_durchgang",
+   "yaw": -60,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9717599868774414,
+    0.75,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    1960.136,
+    -3095.057,
+    500.0
+   ],
+   "zone": "raum4b_durchgang",
+   "yaw": -60,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9717599868774414,
+    0.75,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    1700.328,
+    -3245.057,
+    500.0
+   ],
+   "zone": "raum4b_durchgang",
+   "yaw": -60,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9717599868774414,
+    0.75,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    2154.488,
+    -3431.685,
+    500.0
+   ],
+   "zone": "raum4b_durchgang",
+   "yaw": -60,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9717599868774414,
+    0.75,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    1894.68,
+    -3581.685,
+    500.0
+   ],
+   "zone": "raum4b_durchgang",
+   "yaw": -60,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.9717599868774414,
+    0.75,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    1069.371,
+    -3507.988,
+    -0.5
+   ],
+   "zone": "raum4a_aufgang",
+   "yaw": -75,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.3849250078201294,
+    0.625,
+    3.3166666825612388
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    827.889,
+    -3572.692,
+    -0.5
+   ],
+   "zone": "raum4a_aufgang",
+   "yaw": -75,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.3849250078201294,
+    0.625,
+    3.3166666825612388
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    775.672,
+    -3377.803,
+    74.998
+   ],
+   "zone": "raum4a_aufgang",
+   "yaw": 105.0,
+   "pitch": 27.3853,
+   "roll": 0,
+   "scale": [
+    0.8152687549591064,
+    0.625,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    1017.153,
+    -3313.098,
+    74.998
+   ],
+   "zone": "raum4a_aufgang",
+   "yaw": 105.0,
+   "pitch": 27.3853,
+   "roll": 0,
+   "scale": [
+    0.8152687549591064,
+    0.625,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    700.728,
+    -3098.108,
+    224.998
+   ],
+   "zone": "raum4a_aufgang",
+   "yaw": 105.0,
+   "pitch": 27.3853,
+   "roll": 0,
+   "scale": [
+    0.8152687549591064,
+    0.625,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    942.209,
+    -3033.403,
+    224.998
+   ],
+   "zone": "raum4a_aufgang",
+   "yaw": 105.0,
+   "pitch": 27.3853,
+   "roll": 0,
+   "scale": [
+    0.8152687549591064,
+    0.625,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    625.783,
+    -2818.412,
+    374.999
+   ],
+   "zone": "raum4a_aufgang",
+   "yaw": 105.0,
+   "pitch": 27.3853,
+   "roll": 0,
+   "scale": [
+    0.8152687549591064,
+    0.625,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    867.265,
+    -2753.708,
+    374.999
+   ],
+   "zone": "raum4a_aufgang",
+   "yaw": 105.0,
+   "pitch": 27.3853,
+   "roll": 0,
+   "scale": [
+    0.8152687549591064,
+    0.625,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    550.839,
+    -2538.717,
+    524.999
+   ],
+   "zone": "raum4a_aufgang",
+   "yaw": 105.0,
+   "pitch": 27.3853,
+   "roll": 0,
+   "scale": [
+    0.8152687549591064,
+    0.625,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    792.321,
+    -2474.012,
+    524.999
+   ],
+   "zone": "raum4a_aufgang",
+   "yaw": 105.0,
+   "pitch": 27.3853,
+   "roll": 0,
+   "scale": [
+    0.8152687549591064,
+    0.625,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    722.491,
+    -2213.428,
+    600.0
+   ],
+   "zone": "raum4a_aufgang",
+   "yaw": -75,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.675000011920929,
+    0.625,
+    1.9999998807907104
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    481.009,
+    -2278.132,
+    600.0
+   ],
+   "zone": "raum4a_aufgang",
+   "yaw": -75,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.675000011920929,
+    0.625,
+    1.9999998807907104
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    767.513,
+    -3443.943,
+    561.953
+   ],
+   "zone": "raum4a_aufgang",
+   "yaw": 105.0,
+   "pitch": 26.7876,
+   "roll": 0,
+   "scale": [
+    0.8459374904632568,
+    0.75,
+    1.3333332538604736
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    1057.291,
+    -3366.298,
+    561.953
+   ],
+   "zone": "raum4a_aufgang",
+   "yaw": 105.0,
+   "pitch": 26.7876,
+   "roll": 0,
+   "scale": [
+    0.8459374904632568,
+    0.75,
+    1.3333332538604736
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    689.334,
+    -3152.174,
+    714.453
+   ],
+   "zone": "raum4a_aufgang",
+   "yaw": 105.0,
+   "pitch": 26.7876,
+   "roll": 0,
+   "scale": [
+    0.8459374904632568,
+    0.75,
+    1.3333332538604736
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    979.111,
+    -3074.528,
+    714.453
+   ],
+   "zone": "raum4a_aufgang",
+   "yaw": 105.0,
+   "pitch": 26.7876,
+   "roll": 0,
+   "scale": [
+    0.8459374904632568,
+    0.75,
+    1.3333332538604736
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    611.154,
+    -2860.405,
+    866.954
+   ],
+   "zone": "raum4a_aufgang",
+   "yaw": 105.0,
+   "pitch": 26.7876,
+   "roll": 0,
+   "scale": [
+    0.8459374904632568,
+    0.75,
+    1.3333332538604736
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    900.932,
+    -2782.759,
+    866.954
+   ],
+   "zone": "raum4a_aufgang",
+   "yaw": 105.0,
+   "pitch": 26.7876,
+   "roll": 0,
+   "scale": [
+    0.8459374904632568,
+    0.75,
+    1.3333332538604736
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    532.975,
+    -2568.636,
+    1019.454
+   ],
+   "zone": "raum4a_aufgang",
+   "yaw": 105.0,
+   "pitch": 26.7876,
+   "roll": 0,
+   "scale": [
+    0.8459374904632568,
+    0.75,
+    1.3333332538604736
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    822.753,
+    -2490.99,
+    1019.454
+   ],
+   "zone": "raum4a_aufgang",
+   "yaw": 105.0,
+   "pitch": 26.7876,
+   "roll": 0,
+   "scale": [
+    0.8459374904632568,
+    0.75,
+    1.3333332538604736
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    763.469,
+    -2269.737,
+    1100.0
+   ],
+   "zone": "raum4a_aufgang",
+   "yaw": -75,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.44999998807907104,
+    0.75,
+    1.3333332538604736
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    473.691,
+    -2347.383,
+    1100.0
+   ],
+   "zone": "raum4a_aufgang",
+   "yaw": -75,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.44999998807907104,
+    0.75,
+    1.3333332538604736
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    621.17,
+    2318.22,
+    600.0
+   ],
+   "zone": "raum4_innenhof",
+   "yaw": -285,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    1.0,
+    1.9999998807907104
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    666.46,
+    2487.26,
+    750.0
+   ],
+   "zone": "raum4_innenhof",
+   "yaw": -285,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.5,
+    4.0,
+    3.0
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    465.07,
+    2411.81,
+    750.0
+   ],
+   "zone": "raum4_innenhof",
+   "yaw": -375,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.5,
+    3.0,
+    3.0
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    803.14,
+    2321.22,
+    750.0
+   ],
+   "zone": "raum4_innenhof",
+   "yaw": -375,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.5,
+    3.0,
+    3.0
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    634.11,
+    2366.52,
+    940.0
+   ],
+   "zone": "raum4_innenhof",
+   "yaw": -285,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.75,
+    1.0,
+    1.3333332538604736
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Feld",
+   "cm": [
+    -6821.875,
+    2000.0,
+    -2600.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.890625,
+    1.0,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Feld",
+   "cm": [
+    -6821.875,
+    1600.0,
+    -2600.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.890625,
+    1.0,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Feld",
+   "cm": [
+    -6465.625,
+    2000.0,
+    -2600.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.890625,
+    1.0,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Feld",
+   "cm": [
+    -6465.625,
+    1600.0,
+    -2600.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.890625,
+    1.0,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Feld",
+   "cm": [
+    -6109.375,
+    2000.0,
+    -2600.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.890625,
+    1.0,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Feld",
+   "cm": [
+    -6109.375,
+    1600.0,
+    -2600.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.890625,
+    1.0,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Feld",
+   "cm": [
+    -5753.125,
+    2000.0,
+    -2600.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.890625,
+    1.0,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Feld",
+   "cm": [
+    -5753.125,
+    1600.0,
+    -2600.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.890625,
+    1.0,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Feld",
+   "cm": [
+    -5396.875,
+    2000.0,
+    -2600.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.890625,
+    1.0,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Feld",
+   "cm": [
+    -5396.875,
+    1600.0,
+    -2600.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.890625,
+    1.0,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Feld",
+   "cm": [
+    -5040.625,
+    2000.0,
+    -2600.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.890625,
+    1.0,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Feld",
+   "cm": [
+    -5040.625,
+    1600.0,
+    -2600.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.890625,
+    1.0,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Feld",
+   "cm": [
+    -4684.375,
+    2000.0,
+    -2600.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.890625,
+    1.0,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Feld",
+   "cm": [
+    -4684.375,
+    1600.0,
+    -2600.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.890625,
+    1.0,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Feld",
+   "cm": [
+    -4328.125,
+    2000.0,
+    -2600.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.890625,
+    1.0,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Feld",
+   "cm": [
+    -4328.125,
+    1600.0,
+    -2600.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.890625,
+    1.0,
+    3.3333333333333335
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Feld",
+   "cm": [
+    -6800.0,
+    2000.0,
+    -1950.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    1.0,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Feld",
+   "cm": [
+    -6800.0,
+    1600.0,
+    -1950.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    1.0,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Feld",
+   "cm": [
+    -6400.0,
+    2000.0,
+    -1950.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    1.0,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Feld",
+   "cm": [
+    -6400.0,
+    1600.0,
+    -1950.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    1.0,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Feld",
+   "cm": [
+    -6000.0,
+    2000.0,
+    -1950.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    1.0,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Feld",
+   "cm": [
+    -6000.0,
+    1600.0,
+    -1950.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    1.0,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Feld",
+   "cm": [
+    -5600.0,
+    2000.0,
+    -1950.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    1.0,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Feld",
+   "cm": [
+    -5600.0,
+    1600.0,
+    -1950.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    1.0,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Feld",
+   "cm": [
+    -5200.0,
+    2000.0,
+    -1950.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    1.0,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Feld",
+   "cm": [
+    -5200.0,
+    1600.0,
+    -1950.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    1.0,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Feld",
+   "cm": [
+    -4800.0,
+    2000.0,
+    -1950.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    1.0,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Feld",
+   "cm": [
+    -4800.0,
+    1600.0,
+    -1950.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    1.0,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Feld",
+   "cm": [
+    -4400.0,
+    2000.0,
+    -1950.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    1.0,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Feld",
+   "cm": [
+    -4400.0,
+    1600.0,
+    -1950.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    1.0,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Landing_Schale",
+   "cm": [
+    -4400.0,
+    1450.0,
+    -2450.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    4.0,
+    3.0
+   ]
+  },
+  {
+   "mesh": "SM_Landing_Schale",
+   "cm": [
+    -4400.0,
+    1450.0,
+    -2150.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    4.0,
+    3.0
+   ]
+  },
+  {
+   "mesh": "SM_Landing_Schale",
+   "cm": [
+    -4800.0,
+    1450.0,
+    -2450.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    4.0,
+    3.0
+   ]
+  },
+  {
+   "mesh": "SM_Landing_Schale",
+   "cm": [
+    -4800.0,
+    1450.0,
+    -2150.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    4.0,
+    3.0
+   ]
+  },
+  {
+   "mesh": "SM_Landing_Schale",
+   "cm": [
+    -5200.0,
+    1450.0,
+    -2450.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    4.0,
+    3.0
+   ]
+  },
+  {
+   "mesh": "SM_Landing_Schale",
+   "cm": [
+    -5200.0,
+    1450.0,
+    -2150.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    4.0,
+    3.0
+   ]
+  },
+  {
+   "mesh": "SM_Landing_Schale",
+   "cm": [
+    -5600.0,
+    1450.0,
+    -2450.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    4.0,
+    3.0
+   ]
+  },
+  {
+   "mesh": "SM_Landing_Schale",
+   "cm": [
+    -5600.0,
+    1450.0,
+    -2150.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    4.0,
+    3.0
+   ]
+  },
+  {
+   "mesh": "SM_Landing_Schale",
+   "cm": [
+    -6000.0,
+    1450.0,
+    -2450.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    4.0,
+    3.0
+   ]
+  },
+  {
+   "mesh": "SM_Landing_Schale",
+   "cm": [
+    -6000.0,
+    1450.0,
+    -2150.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    4.0,
+    3.0
+   ]
+  },
+  {
+   "mesh": "SM_Landing_Schale",
+   "cm": [
+    -6400.0,
+    1450.0,
+    -2450.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    4.0,
+    3.0
+   ]
+  },
+  {
+   "mesh": "SM_Landing_Schale",
+   "cm": [
+    -6400.0,
+    1450.0,
+    -2150.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    4.0,
+    3.0
+   ]
+  },
+  {
+   "mesh": "SM_Landing_Schale",
+   "cm": [
+    -6800.0,
+    1450.0,
+    -2450.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    4.0,
+    3.0
+   ]
+  },
+  {
+   "mesh": "SM_Landing_Schale",
+   "cm": [
+    -6800.0,
+    1450.0,
+    -2150.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    4.0,
+    3.0
+   ]
+  },
+  {
+   "mesh": "SM_Landing_Schale",
+   "cm": [
+    -4400.0,
+    2150.0,
+    -2450.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    4.0,
+    3.0
+   ]
+  },
+  {
+   "mesh": "SM_Landing_Schale",
+   "cm": [
+    -4400.0,
+    2150.0,
+    -2150.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    4.0,
+    3.0
+   ]
+  },
+  {
+   "mesh": "SM_Landing_Schale",
+   "cm": [
+    -4800.0,
+    2150.0,
+    -2450.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    4.0,
+    3.0
+   ]
+  },
+  {
+   "mesh": "SM_Landing_Schale",
+   "cm": [
+    -4800.0,
+    2150.0,
+    -2150.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    4.0,
+    3.0
+   ]
+  },
+  {
+   "mesh": "SM_Landing_Schale",
+   "cm": [
+    -5200.0,
+    2150.0,
+    -2450.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    4.0,
+    3.0
+   ]
+  },
+  {
+   "mesh": "SM_Landing_Schale",
+   "cm": [
+    -5200.0,
+    2150.0,
+    -2150.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    4.0,
+    3.0
+   ]
+  },
+  {
+   "mesh": "SM_Landing_Schale",
+   "cm": [
+    -5600.0,
+    2150.0,
+    -2450.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    4.0,
+    3.0
+   ]
+  },
+  {
+   "mesh": "SM_Landing_Schale",
+   "cm": [
+    -5600.0,
+    2150.0,
+    -2150.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    4.0,
+    3.0
+   ]
+  },
+  {
+   "mesh": "SM_Landing_Schale",
+   "cm": [
+    -6000.0,
+    2150.0,
+    -2450.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    4.0,
+    3.0
+   ]
+  },
+  {
+   "mesh": "SM_Landing_Schale",
+   "cm": [
+    -6000.0,
+    2150.0,
+    -2150.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    4.0,
+    3.0
+   ]
+  },
+  {
+   "mesh": "SM_Landing_Schale",
+   "cm": [
+    -6400.0,
+    2150.0,
+    -2450.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    4.0,
+    3.0
+   ]
+  },
+  {
+   "mesh": "SM_Landing_Schale",
+   "cm": [
+    -6400.0,
+    2150.0,
+    -2150.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    4.0,
+    3.0
+   ]
+  },
+  {
+   "mesh": "SM_Landing_Schale",
+   "cm": [
+    -6800.0,
+    2150.0,
+    -2450.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    4.0,
+    3.0
+   ]
+  },
+  {
+   "mesh": "SM_Landing_Schale",
+   "cm": [
+    -6800.0,
+    2150.0,
+    -2150.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    4.0,
+    3.0
+   ]
+  },
+  {
+   "mesh": "SM_Landing_Schale",
+   "cm": [
+    -7025.0,
+    2000.0,
+    -2025.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -0.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.5,
+    4.0,
+    1.5
+   ]
+  },
+  {
+   "mesh": "SM_Landing_Schale",
+   "cm": [
+    -7025.0,
+    1600.0,
+    -2025.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -0.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.5,
+    4.0,
+    1.5
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Blatt",
+   "cm": [
+    450.0,
+    1800.0,
+    -2350.0
+   ],
+   "zone": "nest_sperre",
+   "yaw": -0.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.3999999761581421,
+    1.2,
+    1.0869565217391306
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Feld",
+   "cm": [
+    650.0,
+    1950.0,
+    -2600.0
+   ],
+   "zone": "nest_aufzug",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.75,
+    0.75,
+    1.3333332538604736
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Feld",
+   "cm": [
+    650.0,
+    1650.0,
+    -2600.0
+   ],
+   "zone": "nest_aufzug",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.75,
+    0.75,
+    1.3333332538604736
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Feld",
+   "cm": [
+    950.0,
+    1950.0,
+    -2600.0
+   ],
+   "zone": "nest_aufzug",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.75,
+    0.75,
+    1.3333332538604736
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Feld",
+   "cm": [
+    950.0,
+    1650.0,
+    -2600.0
+   ],
+   "zone": "nest_aufzug",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.75,
+    0.75,
+    1.3333332538604736
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Feld",
+   "cm": [
+    650.0,
+    1950.0,
+    -2100.0
+   ],
+   "zone": "nest_aufzug",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.75,
+    0.75,
+    1.3333332538604736
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Feld",
+   "cm": [
+    650.0,
+    1650.0,
+    -2100.0
+   ],
+   "zone": "nest_aufzug",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.75,
+    0.75,
+    1.3333332538604736
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Feld",
+   "cm": [
+    950.0,
+    1950.0,
+    -2100.0
+   ],
+   "zone": "nest_aufzug",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.75,
+    0.75,
+    1.3333332538604736
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Feld",
+   "cm": [
+    950.0,
+    1650.0,
+    -2100.0
+   ],
+   "zone": "nest_aufzug",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.75,
+    0.75,
+    1.3333332538604736
+   ]
+  },
+  {
+   "mesh": "SM_Landing_Schale",
+   "cm": [
+    1075.0,
+    1950.0,
+    -2485.0
+   ],
+   "zone": "nest_aufzug",
+   "yaw": -0.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.5,
+    3.0,
+    2.299999952316284
+   ]
+  },
+  {
+   "mesh": "SM_Landing_Schale",
+   "cm": [
+    1075.0,
+    1950.0,
+    -2255.0
+   ],
+   "zone": "nest_aufzug",
+   "yaw": -0.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.5,
+    3.0,
+    2.299999952316284
+   ]
+  },
+  {
+   "mesh": "SM_Landing_Schale",
+   "cm": [
+    1075.0,
+    1650.0,
+    -2485.0
+   ],
+   "zone": "nest_aufzug",
+   "yaw": -0.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.5,
+    3.0,
+    2.299999952316284
+   ]
+  },
+  {
+   "mesh": "SM_Landing_Schale",
+   "cm": [
+    1075.0,
+    1650.0,
+    -2255.0
+   ],
+   "zone": "nest_aufzug",
+   "yaw": -0.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.5,
+    3.0,
+    2.299999952316284
+   ]
+  },
+  {
+   "mesh": "SM_Landing_Schale",
+   "cm": [
+    950.0,
+    2075.0,
+    -2485.0
+   ],
+   "zone": "nest_aufzug",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.5,
+    3.0,
+    2.299999952316284
+   ]
+  },
+  {
+   "mesh": "SM_Landing_Schale",
+   "cm": [
+    950.0,
+    2075.0,
+    -2255.0
+   ],
+   "zone": "nest_aufzug",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.5,
+    3.0,
+    2.299999952316284
+   ]
+  },
+  {
+   "mesh": "SM_Landing_Schale",
+   "cm": [
+    650.0,
+    2075.0,
+    -2485.0
+   ],
+   "zone": "nest_aufzug",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.5,
+    3.0,
+    2.299999952316284
+   ]
+  },
+  {
+   "mesh": "SM_Landing_Schale",
+   "cm": [
+    650.0,
+    2075.0,
+    -2255.0
+   ],
+   "zone": "nest_aufzug",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.5,
+    3.0,
+    2.299999952316284
+   ]
+  },
+  {
+   "mesh": "SM_Landing_Schale",
+   "cm": [
+    525.0,
+    1525.0,
+    -2485.0
+   ],
+   "zone": "nest_aufzug",
+   "yaw": -0.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.5,
+    0.5,
+    2.299999952316284
+   ]
+  },
+  {
+   "mesh": "SM_Landing_Schale",
+   "cm": [
+    525.0,
+    1525.0,
+    -2255.0
+   ],
+   "zone": "nest_aufzug",
+   "yaw": -0.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.5,
+    0.5,
+    2.299999952316284
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Blatt",
+   "cm": [
+    525.0,
+    1800.0,
+    -2370.0
+   ],
+   "zone": "nest_einstieg",
+   "yaw": -0.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.5,
+    1.0,
+    0.9999999792679497
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Blatt",
+   "cm": [
+    800.0,
+    1525.0,
+    -2370.0
+   ],
+   "zone": "nest_ausstieg",
+   "yaw": -90.0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.5,
+    1.0,
+    0.9999999792679497
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    1530.882,
+    1707.658,
+    600.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -315,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.550000011920929,
+    0.625,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    1707.658,
+    1530.882,
+    600.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -315,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.550000011920929,
+    0.625,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    1697.058,
+    1873.835,
+    687.5
+   ],
+   "zone": "aussen_dach",
+   "yaw": 45.0,
+   "pitch": 34.992,
+   "roll": 0,
+   "scale": [
+    0.7629125118255615,
+    0.625,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    1873.835,
+    1697.058,
+    687.5
+   ],
+   "zone": "aussen_dach",
+   "yaw": 45.0,
+   "pitch": 34.992,
+   "roll": 0,
+   "scale": [
+    0.7629125118255615,
+    0.625,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    1873.836,
+    2050.612,
+    862.501
+   ],
+   "zone": "aussen_dach",
+   "yaw": 45.0,
+   "pitch": 34.992,
+   "roll": 0,
+   "scale": [
+    0.7629125118255615,
+    0.625,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    2050.612,
+    1873.836,
+    862.501
+   ],
+   "zone": "aussen_dach",
+   "yaw": 45.0,
+   "pitch": 34.992,
+   "roll": 0,
+   "scale": [
+    0.7629125118255615,
+    0.625,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    2050.613,
+    2227.39,
+    1037.501
+   ],
+   "zone": "aussen_dach",
+   "yaw": 45.0,
+   "pitch": 34.992,
+   "roll": 0,
+   "scale": [
+    0.7629125118255615,
+    0.625,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    2227.39,
+    2050.613,
+    1037.501
+   ],
+   "zone": "aussen_dach",
+   "yaw": 45.0,
+   "pitch": 34.992,
+   "roll": 0,
+   "scale": [
+    0.7629125118255615,
+    0.625,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    2227.39,
+    2404.167,
+    1212.502
+   ],
+   "zone": "aussen_dach",
+   "yaw": 45.0,
+   "pitch": 34.992,
+   "roll": 0,
+   "scale": [
+    0.7629125118255615,
+    0.625,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    2404.167,
+    2227.39,
+    1212.502
+   ],
+   "zone": "aussen_dach",
+   "yaw": 45.0,
+   "pitch": 34.992,
+   "roll": 0,
+   "scale": [
+    0.7629125118255615,
+    0.625,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    2439.518,
+    2616.295,
+    1300.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -315,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.875,
+    0.625,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    2616.295,
+    2439.518,
+    1300.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -315,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.875,
+    0.625,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    2687.005,
+    2863.782,
+    1300.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -315,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.875,
+    0.625,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    2863.782,
+    2687.005,
+    1300.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -315,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.875,
+    0.625,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    2806.25,
+    2925.0,
+    1300.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.78125,
+    0.875,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    2806.25,
+    2575.0,
+    1300.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.78125,
+    0.875,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    3118.75,
+    2925.0,
+    1300.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.78125,
+    0.875,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    3118.75,
+    2575.0,
+    1300.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.78125,
+    0.875,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    3431.25,
+    2925.0,
+    1300.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.78125,
+    0.875,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    3431.25,
+    2575.0,
+    1300.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.78125,
+    0.875,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    3743.75,
+    2925.0,
+    1300.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.78125,
+    0.875,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    3743.75,
+    2575.0,
+    1300.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.78125,
+    0.875,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    3525.0,
+    2208.333,
+    1300.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.625,
+    0.9583333333333334,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    3525.0,
+    1825.0,
+    1300.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.625,
+    0.9583333333333334,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    3525.0,
+    1441.667,
+    1300.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.625,
+    0.9583333333333334,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    3775.0,
+    2208.333,
+    1300.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.625,
+    0.9583333333333334,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    3775.0,
+    1825.0,
+    1300.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.625,
+    0.9583333333333334,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    3775.0,
+    1441.667,
+    1300.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.625,
+    0.9583333333333334,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    3227.779,
+    1375.0,
+    1361.11
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180.0,
+   "pitch": 19.5367,
+   "roll": 0,
+   "scale": [
+    0.9137166341145834,
+    0.625,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    3227.779,
+    1625.0,
+    1361.11
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180.0,
+   "pitch": 19.5367,
+   "roll": 0,
+   "scale": [
+    0.9137166341145834,
+    0.625,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    2883.334,
+    1375.0,
+    1483.333
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180.0,
+   "pitch": 19.5367,
+   "roll": 0,
+   "scale": [
+    0.9137166341145834,
+    0.625,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    2883.334,
+    1625.0,
+    1483.333
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180.0,
+   "pitch": 19.5367,
+   "roll": 0,
+   "scale": [
+    0.9137166341145834,
+    0.625,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    2538.89,
+    1375.0,
+    1605.556
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180.0,
+   "pitch": 19.5367,
+   "roll": 0,
+   "scale": [
+    0.9137166341145834,
+    0.625,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    2538.89,
+    1625.0,
+    1605.556
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180.0,
+   "pitch": 19.5367,
+   "roll": 0,
+   "scale": [
+    0.9137166341145834,
+    0.625,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    2194.445,
+    1375.0,
+    1727.778
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180.0,
+   "pitch": 19.5367,
+   "roll": 0,
+   "scale": [
+    0.9137166341145834,
+    0.625,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    2194.445,
+    1625.0,
+    1727.778
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180.0,
+   "pitch": 19.5367,
+   "roll": 0,
+   "scale": [
+    0.9137166341145834,
+    0.625,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    1850.0,
+    1375.0,
+    1850.001
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180.0,
+   "pitch": 19.5367,
+   "roll": 0,
+   "scale": [
+    0.9137166341145834,
+    0.625,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    1850.0,
+    1625.0,
+    1850.001
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180.0,
+   "pitch": 19.5367,
+   "roll": 0,
+   "scale": [
+    0.9137166341145834,
+    0.625,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    1505.556,
+    1375.0,
+    1972.223
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180.0,
+   "pitch": 19.5367,
+   "roll": 0,
+   "scale": [
+    0.9137166341145834,
+    0.625,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    1505.556,
+    1625.0,
+    1972.223
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180.0,
+   "pitch": 19.5367,
+   "roll": 0,
+   "scale": [
+    0.9137166341145834,
+    0.625,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    1161.111,
+    1375.0,
+    2094.446
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180.0,
+   "pitch": 19.5367,
+   "roll": 0,
+   "scale": [
+    0.9137166341145834,
+    0.625,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    1161.111,
+    1625.0,
+    2094.446
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180.0,
+   "pitch": 19.5367,
+   "roll": 0,
+   "scale": [
+    0.9137166341145834,
+    0.625,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    816.666,
+    1375.0,
+    2216.669
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180.0,
+   "pitch": 19.5367,
+   "roll": 0,
+   "scale": [
+    0.9137166341145834,
+    0.625,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    816.666,
+    1625.0,
+    2216.669
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180.0,
+   "pitch": 19.5367,
+   "roll": 0,
+   "scale": [
+    0.9137166341145834,
+    0.625,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    472.222,
+    1375.0,
+    2338.891
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180.0,
+   "pitch": 19.5367,
+   "roll": 0,
+   "scale": [
+    0.9137166341145834,
+    0.625,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    472.222,
+    1625.0,
+    2338.891
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180.0,
+   "pitch": 19.5367,
+   "roll": 0,
+   "scale": [
+    0.9137166341145834,
+    0.625,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    2775.0,
+    3090.0,
+    1350.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    3025.0,
+    3090.0,
+    1350.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    3275.0,
+    3090.0,
+    1350.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    3525.0,
+    3090.0,
+    1350.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    3775.0,
+    3090.0,
+    1350.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    3890.0,
+    2984.375,
+    1350.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -90.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.925,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    3890.0,
+    2753.125,
+    1350.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -90.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.925,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    3890.0,
+    2521.875,
+    1350.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -90.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.925,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    3890.0,
+    2290.625,
+    1350.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -90.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.925,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    3890.0,
+    2059.375,
+    1350.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -90.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.925,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    3890.0,
+    1828.125,
+    1350.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -90.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.925,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    3890.0,
+    1596.875,
+    1350.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -90.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.925,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    3890.0,
+    1365.625,
+    1350.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -90.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.925,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    3525.0,
+    1260.0,
+    1350.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    3775.0,
+    1260.0,
+    1350.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    1577.786,
+    1917.196,
+    710.959
+   ],
+   "zone": "aussen_dach",
+   "yaw": 45.0,
+   "pitch": 34.992,
+   "roll": 0,
+   "scale": [
+    0.9765280151367188,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    1719.208,
+    2058.618,
+    850.96
+   ],
+   "zone": "aussen_dach",
+   "yaw": 45.0,
+   "pitch": 34.992,
+   "roll": 0,
+   "scale": [
+    0.9765280151367188,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    1860.63,
+    2200.04,
+    990.96
+   ],
+   "zone": "aussen_dach",
+   "yaw": 45.0,
+   "pitch": 34.992,
+   "roll": 0,
+   "scale": [
+    0.9765280151367188,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    2002.052,
+    2341.462,
+    1130.96
+   ],
+   "zone": "aussen_dach",
+   "yaw": 45.0,
+   "pitch": 34.992,
+   "roll": 0,
+   "scale": [
+    0.9765280151367188,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    2143.474,
+    2482.884,
+    1270.961
+   ],
+   "zone": "aussen_dach",
+   "yaw": 45.0,
+   "pitch": 34.992,
+   "roll": 0,
+   "scale": [
+    0.9765280151367188,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    3306.007,
+    1740.0,
+    1386.404
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180.0,
+   "pitch": 19.5367,
+   "roll": 0,
+   "scale": [
+    0.9398228236607142,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    3084.578,
+    1740.0,
+    1464.976
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180.0,
+   "pitch": 19.5367,
+   "roll": 0,
+   "scale": [
+    0.9398228236607142,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    2863.149,
+    1740.0,
+    1543.547
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180.0,
+   "pitch": 19.5367,
+   "roll": 0,
+   "scale": [
+    0.9398228236607142,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    2641.721,
+    1740.0,
+    1622.119
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180.0,
+   "pitch": 19.5367,
+   "roll": 0,
+   "scale": [
+    0.9398228236607142,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    2420.292,
+    1740.0,
+    1700.691
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180.0,
+   "pitch": 19.5367,
+   "roll": 0,
+   "scale": [
+    0.9398228236607142,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    2198.863,
+    1740.0,
+    1779.263
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180.0,
+   "pitch": 19.5367,
+   "roll": 0,
+   "scale": [
+    0.9398228236607142,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    1977.434,
+    1740.0,
+    1857.834
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180.0,
+   "pitch": 19.5367,
+   "roll": 0,
+   "scale": [
+    0.9398228236607142,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    1756.006,
+    1740.0,
+    1936.406
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180.0,
+   "pitch": 19.5367,
+   "roll": 0,
+   "scale": [
+    0.9398228236607142,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    1534.577,
+    1740.0,
+    2014.978
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180.0,
+   "pitch": 19.5367,
+   "roll": 0,
+   "scale": [
+    0.9398228236607142,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    1313.148,
+    1740.0,
+    2093.549
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180.0,
+   "pitch": 19.5367,
+   "roll": 0,
+   "scale": [
+    0.9398228236607142,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    1091.72,
+    1740.0,
+    2172.121
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180.0,
+   "pitch": 19.5367,
+   "roll": 0,
+   "scale": [
+    0.9398228236607142,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    870.291,
+    1740.0,
+    2250.693
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180.0,
+   "pitch": 19.5367,
+   "roll": 0,
+   "scale": [
+    0.9398228236607142,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    648.862,
+    1740.0,
+    2329.264
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180.0,
+   "pitch": 19.5367,
+   "roll": 0,
+   "scale": [
+    0.9398228236607142,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    427.433,
+    1740.0,
+    2407.836
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180.0,
+   "pitch": 19.5367,
+   "roll": 0,
+   "scale": [
+    0.9398228236607142,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    -525.0,
+    1810.0,
+    2450.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.6,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    -375.0,
+    1810.0,
+    2450.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.6,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    -590.0,
+    2300.0,
+    2450.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -90.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.8,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    -590.0,
+    2100.0,
+    2450.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -90.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.8,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    -590.0,
+    1900.0,
+    2450.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -90.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.8,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    1917.196,
+    1577.786,
+    710.959
+   ],
+   "zone": "aussen_dach",
+   "yaw": 45.0,
+   "pitch": 34.992,
+   "roll": 0,
+   "scale": [
+    0.9765280151367188,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    2058.618,
+    1719.208,
+    850.96
+   ],
+   "zone": "aussen_dach",
+   "yaw": 45.0,
+   "pitch": 34.992,
+   "roll": 0,
+   "scale": [
+    0.9765280151367188,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    2200.04,
+    1860.63,
+    990.96
+   ],
+   "zone": "aussen_dach",
+   "yaw": 45.0,
+   "pitch": 34.992,
+   "roll": 0,
+   "scale": [
+    0.9765280151367188,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    2341.462,
+    2002.052,
+    1130.96
+   ],
+   "zone": "aussen_dach",
+   "yaw": 45.0,
+   "pitch": 34.992,
+   "roll": 0,
+   "scale": [
+    0.9765280151367188,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    2482.884,
+    2143.474,
+    1270.961
+   ],
+   "zone": "aussen_dach",
+   "yaw": 45.0,
+   "pitch": 34.992,
+   "roll": 0,
+   "scale": [
+    0.9765280151367188,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    3306.007,
+    1260.0,
+    1386.404
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180.0,
+   "pitch": 19.5367,
+   "roll": 0,
+   "scale": [
+    0.9398228236607142,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    3084.578,
+    1260.0,
+    1464.976
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180.0,
+   "pitch": 19.5367,
+   "roll": 0,
+   "scale": [
+    0.9398228236607142,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    2863.149,
+    1260.0,
+    1543.547
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180.0,
+   "pitch": 19.5367,
+   "roll": 0,
+   "scale": [
+    0.9398228236607142,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    2641.721,
+    1260.0,
+    1622.119
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180.0,
+   "pitch": 19.5367,
+   "roll": 0,
+   "scale": [
+    0.9398228236607142,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    2420.292,
+    1260.0,
+    1700.691
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180.0,
+   "pitch": 19.5367,
+   "roll": 0,
+   "scale": [
+    0.9398228236607142,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    2198.863,
+    1260.0,
+    1779.263
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180.0,
+   "pitch": 19.5367,
+   "roll": 0,
+   "scale": [
+    0.9398228236607142,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    1977.434,
+    1260.0,
+    1857.834
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180.0,
+   "pitch": 19.5367,
+   "roll": 0,
+   "scale": [
+    0.9398228236607142,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    1756.006,
+    1260.0,
+    1936.406
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180.0,
+   "pitch": 19.5367,
+   "roll": 0,
+   "scale": [
+    0.9398228236607142,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    1534.577,
+    1260.0,
+    2014.978
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180.0,
+   "pitch": 19.5367,
+   "roll": 0,
+   "scale": [
+    0.9398228236607142,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    1313.148,
+    1260.0,
+    2093.549
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180.0,
+   "pitch": 19.5367,
+   "roll": 0,
+   "scale": [
+    0.9398228236607142,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    1091.72,
+    1260.0,
+    2172.121
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180.0,
+   "pitch": 19.5367,
+   "roll": 0,
+   "scale": [
+    0.9398228236607142,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    870.291,
+    1260.0,
+    2250.693
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180.0,
+   "pitch": 19.5367,
+   "roll": 0,
+   "scale": [
+    0.9398228236607142,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    648.862,
+    1260.0,
+    2329.264
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180.0,
+   "pitch": 19.5367,
+   "roll": 0,
+   "scale": [
+    0.9398228236607142,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    427.433,
+    1260.0,
+    2407.836
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180.0,
+   "pitch": 19.5367,
+   "roll": 0,
+   "scale": [
+    0.9398228236607142,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    375.0,
+    1810.0,
+    2450.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.6,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    525.0,
+    1810.0,
+    2450.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.6,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    590.0,
+    2300.0,
+    2450.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -90.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.8,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    590.0,
+    2100.0,
+    2450.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -90.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.8,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    590.0,
+    1900.0,
+    2450.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -90.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.8,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -150.0,
+    1662.5,
+    2400.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.75,
+    0.6875,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -150.0,
+    1387.5,
+    2400.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.75,
+    0.6875,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    150.0,
+    1662.5,
+    2400.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.75,
+    0.6875,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    150.0,
+    1387.5,
+    2400.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.75,
+    0.6875,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    -290.0,
+    1625.0,
+    2450.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -90.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    -290.0,
+    1375.0,
+    2450.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -90.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    -200.0,
+    1260.0,
+    2450.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.8,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    0.0,
+    1260.0,
+    2450.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.8,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Holm",
+   "cm": [
+    200.0,
+    1260.0,
+    2450.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    0.8,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -400.0,
+    2250.0,
+    2400.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    0.75,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -400.0,
+    1950.0,
+    2400.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    0.75,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    0.0,
+    2250.0,
+    2400.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    0.75,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    0.0,
+    1950.0,
+    2400.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    0.75,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    400.0,
+    2250.0,
+    2400.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    0.75,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    400.0,
+    1950.0,
+    2400.0
+   ],
+   "zone": "aussen_dach",
+   "yaw": -0.0,
+   "pitch": 0.0,
+   "roll": 0,
+   "scale": [
+    1.0,
+    0.75,
+    1.6666666666666667
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Leuchte",
+   "cm": [
+    -1800,
+    -3320.0,
+    100
+   ],
+   "zone": "raum2_licht",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Passage_Abfall",
+   "cm": [
+    -2300,
+    -3200,
+    0
+   ],
+   "zone": "raum2_licht",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Passage_Abfall",
+   "cm": [
+    -1900,
+    -3300,
+    0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -132,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Passage_Abfall",
+   "cm": [
+    -2100,
+    -3100,
+    0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -264,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Passage_Abfall",
+   "cm": [
+    -1200,
+    -3900,
+    0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -396,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Passage_Abfall",
+   "cm": [
+    -2200,
+    -4100,
+    0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -528,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Passage_Abfall",
+   "cm": [
+    -1900,
+    -4296.0,
+    0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -660,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Passage_Abfall",
+   "cm": [
+    -1400,
+    -4400,
+    0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -792,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Passage_Abfall",
+   "cm": [
+    -1200,
+    -4500,
+    0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -924,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Passage_Abfall",
+   "cm": [
+    -2500,
+    -4086.0,
+    0
+   ],
+   "zone": "raum2_licht",
+   "yaw": -1056,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Passage_Abfall",
+   "cm": [
+    -800.0,
+    -4014.0,
+    0
+   ],
+   "zone": "raum3_gang",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.63,
+    0.67,
+    0.67
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Abfall",
+   "cm": [
+    -588.0,
+    -3586.0,
+    0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -133,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.63,
+    0.67,
+    0.67
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Abfall",
+   "cm": [
+    -376.0,
+    -4014.0,
+    0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -266,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.63,
+    0.67,
+    0.67
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Abfall",
+   "cm": [
+    -164.0,
+    -3586.0,
+    0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -399,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.63,
+    0.67,
+    0.67
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Abfall",
+   "cm": [
+    48.0,
+    -4014.0,
+    0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -532,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.63,
+    0.67,
+    0.67
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Abfall",
+   "cm": [
+    260.0,
+    -3586.0,
+    0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -665,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.63,
+    0.67,
+    0.67
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Abfall",
+   "cm": [
+    472.0,
+    -4014.0,
+    0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -798,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.63,
+    0.67,
+    0.67
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Abfall",
+   "cm": [
+    684.0,
+    -3586.0,
+    0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -931,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.63,
+    0.67,
+    0.67
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Abfall",
+   "cm": [
+    896.0,
+    -4014.0,
+    0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -1064,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.63,
+    0.67,
+    0.67
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Abfall",
+   "cm": [
+    1108.0,
+    -3586.0,
+    0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -1197,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.63,
+    0.67,
+    0.67
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Abfall",
+   "cm": [
+    1320.0,
+    -4014.0,
+    0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -1330,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.63,
+    0.67,
+    0.67
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Abfall",
+   "cm": [
+    1532.0,
+    -3586.0,
+    0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -1463,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.63,
+    0.67,
+    0.67
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Abfall",
+   "cm": [
+    1744.0,
+    -4014.0,
+    0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -1596,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.63,
+    0.67,
+    0.67
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Abfall",
+   "cm": [
+    1956.0,
+    -3586.0,
+    0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -1729,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.63,
+    0.67,
+    0.67
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Abfall",
+   "cm": [
+    2168.0,
+    -4014.0,
+    0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -1862,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.63,
+    0.67,
+    0.67
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Abfall",
+   "cm": [
+    2380.0,
+    -3586.0,
+    0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -1995,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.63,
+    0.67,
+    0.67
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Leiste",
+   "cm": [
+    -730.0,
+    -3800,
+    438.9
+   ],
+   "zone": "raum3_gang",
+   "yaw": -90,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Passage_Leiste",
+   "cm": [
+    -56.0,
+    -3800,
+    438.9
+   ],
+   "zone": "raum3_gang",
+   "yaw": -90,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Passage_Leiste",
+   "cm": [
+    645.0,
+    -3800,
+    438.9
+   ],
+   "zone": "raum3_gang",
+   "yaw": -90,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Passage_Leiste",
+   "cm": [
+    1423.0,
+    -3800,
+    438.9
+   ],
+   "zone": "raum3_gang",
+   "yaw": -90,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Passage_Leiste",
+   "cm": [
+    2272.0,
+    -3800,
+    438.9
+   ],
+   "zone": "raum3_gang",
+   "yaw": -90,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Passage_Leiste",
+   "cm": [
+    683.282,
+    -2550.044,
+    916.542
+   ],
+   "zone": "raum4a_aufgang",
+   "yaw": -165,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Passage_Leiste",
+   "cm": [
+    823.045,
+    -3071.644,
+    643.842
+   ],
+   "zone": "raum4a_aufgang",
+   "yaw": -165,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Passage_Leiste",
+   "cm": [
+    905.867,
+    -3380.74,
+    482.242
+   ],
+   "zone": "raum4a_aufgang",
+   "yaw": -165,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Passage_Leiste",
+   "cm": [
+    1320.0,
+    -2286.307,
+    437.5
+   ],
+   "zone": "raum4b_durchgang",
+   "yaw": -150,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Passage_Leiste",
+   "cm": [
+    1590.0,
+    -2753.961,
+    437.5
+   ],
+   "zone": "raum4b_durchgang",
+   "yaw": -150,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Passage_Leiste",
+   "cm": [
+    1750.0,
+    -3031.089,
+    437.5
+   ],
+   "zone": "raum4b_durchgang",
+   "yaw": -150,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -400,
+    -4401.0,
+    3.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -90,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.177,
+    3.045,
+    0.287
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -548.9,
+    -4271.4,
+    3.3
+   ],
+   "zone": "raum3_gang",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.156,
+    2.619,
+    0.286
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -251.1,
+    -4271.4,
+    3.3
+   ],
+   "zone": "raum3_gang",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.156,
+    2.619,
+    0.286
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Leiste",
+   "cm": [
+    -400,
+    -4301.0,
+    290.7
+   ],
+   "zone": "raum3_gang",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.44,
+    0.47,
+    0.68
+   ],
+   "switch": "breach_0_open",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Passage_Nische",
+   "cm": [
+    -400,
+    -4050.0,
+    0
+   ],
+   "zone": "raum3_gang",
+   "yaw": 90,
+   "pitch": 0,
+   "roll": 0,
+   "useUCX": true,
+   "switch": "breach_0_sealed",
+   "hidden": false
+  },
+  {
+   "mesh": "SM_Passage_Ausbruch",
+   "cm": [
+    -400,
+    -4050.0,
+    0
+   ],
+   "zone": "raum3_gang",
+   "yaw": 90,
+   "pitch": 0,
+   "roll": 0,
+   "switch": "breach_0_open",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    400,
+    -4401.0,
+    3.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -90,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.177,
+    3.045,
+    0.287
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    251.1,
+    -4271.4,
+    3.3
+   ],
+   "zone": "raum3_gang",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.156,
+    2.619,
+    0.286
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    548.9,
+    -4271.4,
+    3.3
+   ],
+   "zone": "raum3_gang",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.156,
+    2.619,
+    0.286
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Leiste",
+   "cm": [
+    400,
+    -4301.0,
+    290.7
+   ],
+   "zone": "raum3_gang",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.44,
+    0.47,
+    0.68
+   ],
+   "switch": "breach_1_open",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Passage_Nische",
+   "cm": [
+    400,
+    -4050.0,
+    0
+   ],
+   "zone": "raum3_gang",
+   "yaw": 90,
+   "pitch": 0,
+   "roll": 0,
+   "useUCX": true,
+   "switch": "breach_1_sealed",
+   "hidden": false
+  },
+  {
+   "mesh": "SM_Passage_Ausbruch",
+   "cm": [
+    400,
+    -4050.0,
+    0
+   ],
+   "zone": "raum3_gang",
+   "yaw": 90,
+   "pitch": 0,
+   "roll": 0,
+   "switch": "breach_1_open",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    1600,
+    -4401.0,
+    3.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -90,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.177,
+    3.045,
+    0.287
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    1451.1,
+    -4271.4,
+    3.3
+   ],
+   "zone": "raum3_gang",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.156,
+    2.619,
+    0.286
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    1748.9,
+    -4271.4,
+    3.3
+   ],
+   "zone": "raum3_gang",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.156,
+    2.619,
+    0.286
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Leiste",
+   "cm": [
+    1600,
+    -4301.0,
+    290.7
+   ],
+   "zone": "raum3_gang",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.44,
+    0.47,
+    0.68
+   ],
+   "switch": "breach_2_open",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Passage_Nische",
+   "cm": [
+    1600,
+    -4050.0,
+    0
+   ],
+   "zone": "raum3_gang",
+   "yaw": 90,
+   "pitch": 0,
+   "roll": 0,
+   "useUCX": true,
+   "switch": "breach_2_sealed",
+   "hidden": false
+  },
+  {
+   "mesh": "SM_Passage_Ausbruch",
+   "cm": [
+    1600,
+    -4050.0,
+    0
+   ],
+   "zone": "raum3_gang",
+   "yaw": 90,
+   "pitch": 0,
+   "roll": 0,
+   "switch": "breach_2_open",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -500,
+    -3199.0,
+    3.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -90,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.177,
+    3.045,
+    0.287
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -648.9,
+    -3328.6,
+    3.3
+   ],
+   "zone": "raum3_gang",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.156,
+    2.619,
+    0.286
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Dunkel",
+   "cm": [
+    -351.1,
+    -3328.6,
+    3.3
+   ],
+   "zone": "raum3_gang",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.156,
+    2.619,
+    0.286
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Leiste",
+   "cm": [
+    -500,
+    -3299.0,
+    290.7
+   ],
+   "zone": "raum3_gang",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.44,
+    0.47,
+    0.68
+   ],
+   "switch": "breach_3_open",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Passage_Nische",
+   "cm": [
+    -500,
+    -3550.0,
+    0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -90,
+   "pitch": 0,
+   "roll": 0,
+   "useUCX": true,
+   "switch": "breach_3_sealed",
+   "hidden": false
+  },
+  {
+   "mesh": "SM_Passage_Ausbruch",
+   "cm": [
+    -500,
+    -3550.0,
+    0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -90,
+   "pitch": 0,
+   "roll": 0,
+   "switch": "breach_3_open",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Passage_Schrank",
+   "cm": [
+    -40.0,
+    -3575.0,
+    0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -90,
+   "pitch": 0,
+   "roll": 0,
+   "useUCX": true
+  },
+  {
+   "mesh": "SM_Passage_Schranktuer",
+   "cm": [
+    3.4,
+    -3601.0,
+    0.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -90,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 555,
+   "switch": "locker_shut",
+   "hidden": false
+  },
+  {
+   "mesh": "SM_Passage_Schranktuer",
+   "cm": [
+    3.4,
+    -3601.0,
+    0.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": 78,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 555,
+   "switch": "locker_open",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Passage_Leiste",
+   "cm": [
+    -40.0,
+    -3582.4,
+    159.0
+   ],
+   "zone": "raum3_gang",
+   "yaw": -180,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 555,
+   "scale": [
+    0.24,
+    0.39,
+    0.39
+   ],
+   "switch": "locker_open",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Hoch_Leuchte",
+   "cm": [
+    -760.0,
+    -4013.0,
+    0
+   ],
+   "zone": "raum3_gang",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.74,
+    0.74,
+    1.15
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Leuchte",
+   "cm": [
+    130.0,
+    -4013.0,
+    0
+   ],
+   "zone": "raum3_gang",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.74,
+    0.74,
+    1.15
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Leuchte",
+   "cm": [
+    1270.0,
+    -4013.0,
+    0
+   ],
+   "zone": "raum3_gang",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.74,
+    0.74,
+    1.15
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Leuchte",
+   "cm": [
+    2391.0,
+    -4013.0,
+    0
+   ],
+   "zone": "raum3_gang",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.74,
+    0.74,
+    1.15
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Leiste",
+   "cm": [
+    629.966,
+    2351.063,
+    888.5
+   ],
+   "zone": "raum4_innenhof",
+   "yaw": -15,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.64,
+    0.78,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Passage_Kleinod",
+   "cm": [
+    646.789,
+    2413.849,
+    600
+   ],
+   "zone": "raum4_innenhof",
+   "yaw": -105,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Service_Munition",
+   "cm": [
+    604.926,
+    2419.89,
+    687.3
+   ],
+   "zone": "raum4_innenhof",
+   "yaw": -105,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 564,
+   "scale": [
+    0.66,
+    0.66,
+    0.66
+   ],
+   "switch": "secret_ammo",
+   "hidden": false
+  },
+  {
+   "mesh": "SM_Passage_Leiste",
+   "cm": [
+    -6600,
+    1800,
+    -2011.9
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -90,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Passage_Leiste",
+   "cm": [
+    -6100,
+    1800,
+    -2011.9
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -90,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Passage_Leiste",
+   "cm": [
+    -5600,
+    1800,
+    -2011.9
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -90,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Passage_Leiste",
+   "cm": [
+    -5100,
+    1800,
+    -2011.9
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -90,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Passage_Leiste",
+   "cm": [
+    -4600,
+    1800,
+    -2011.9
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -90,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Passage_Wandbild",
+   "cm": [
+    -5740.0,
+    1515.5,
+    -2310.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Bastion_Schrift",
+   "cm": [
+    -5740.0,
+    1519.0,
+    -2565.0
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": -180,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.81,
+    0.85,
+    0.66
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Leuchte",
+   "cm": [
+    -6700,
+    2047.0,
+    -2600
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Hoch_Leuchte",
+   "cm": [
+    -6300,
+    2047.0,
+    -2600
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Hoch_Leuchte",
+   "cm": [
+    -4800,
+    2047.0,
+    -2600
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Hoch_Leuchte",
+   "cm": [
+    -4400,
+    2047.0,
+    -2600
+   ],
+   "zone": "nest5_wandbild",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Passage_Leiste",
+   "cm": [
+    800,
+    1800,
+    -2152.0
+   ],
+   "zone": "nest_aufzug",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Passage_Taster",
+   "cm": [
+    1044.0,
+    1700,
+    -2468.0
+   ],
+   "zone": "nest_aufzug",
+   "yaw": -180,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Hoch_Leuchte",
+   "cm": [
+    1012.0,
+    1614.0,
+    -2600
+   ],
+   "zone": "nest_aufzug",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.76,
+    0.76,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Leuchte",
+   "cm": [
+    1012.0,
+    1994.0,
+    -2600
+   ],
+   "zone": "nest_aufzug",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.76,
+    0.76,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Leuchte",
+   "cm": [
+    2800,
+    2989.0,
+    1300
+   ],
+   "zone": "aussen_dach",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Hoch_Leuchte",
+   "cm": [
+    3800,
+    2300,
+    1300
+   ],
+   "zone": "aussen_dach",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Hoch_Leuchte",
+   "cm": [
+    3700,
+    1334.0,
+    1300
+   ],
+   "zone": "aussen_dach",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Hoch_Leuchte",
+   "cm": [
+    -220.0,
+    1315.0,
+    2400
+   ],
+   "zone": "aussen_dach",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0
+  }
+ ],
+ "lights": [
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 319,
+   "cm": [
+    -4400.0,
+    1504.6,
+    -2335.4
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 319,
+   "cm": [
+    -4400.0,
+    1395.4,
+    -2335.4
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 320,
+   "cm": [
+    -4400.0,
+    1504.6,
+    -2035.4
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 320,
+   "cm": [
+    -4400.0,
+    1395.4,
+    -2035.4
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 321,
+   "cm": [
+    -4800.0,
+    1504.6,
+    -2335.4
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 321,
+   "cm": [
+    -4800.0,
+    1395.4,
+    -2335.4
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 322,
+   "cm": [
+    -4800.0,
+    1504.6,
+    -2035.4
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 322,
+   "cm": [
+    -4800.0,
+    1395.4,
+    -2035.4
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 323,
+   "cm": [
+    -5200.0,
+    1504.6,
+    -2335.4
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 323,
+   "cm": [
+    -5200.0,
+    1395.4,
+    -2335.4
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 324,
+   "cm": [
+    -5200.0,
+    1504.6,
+    -2035.4
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 324,
+   "cm": [
+    -5200.0,
+    1395.4,
+    -2035.4
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 325,
+   "cm": [
+    -5600.0,
+    1504.6,
+    -2335.4
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 325,
+   "cm": [
+    -5600.0,
+    1395.4,
+    -2335.4
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 326,
+   "cm": [
+    -5600.0,
+    1504.6,
+    -2035.4
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 326,
+   "cm": [
+    -5600.0,
+    1395.4,
+    -2035.4
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 327,
+   "cm": [
+    -6000.0,
+    1504.6,
+    -2335.4
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 327,
+   "cm": [
+    -6000.0,
+    1395.4,
+    -2335.4
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 328,
+   "cm": [
+    -6000.0,
+    1504.6,
+    -2035.4
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 328,
+   "cm": [
+    -6000.0,
+    1395.4,
+    -2035.4
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 329,
+   "cm": [
+    -6400.0,
+    1504.6,
+    -2335.4
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 329,
+   "cm": [
+    -6400.0,
+    1395.4,
+    -2335.4
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 330,
+   "cm": [
+    -6400.0,
+    1504.6,
+    -2035.4
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 330,
+   "cm": [
+    -6400.0,
+    1395.4,
+    -2035.4
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 331,
+   "cm": [
+    -6800.0,
+    1504.6,
+    -2335.4
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 331,
+   "cm": [
+    -6800.0,
+    1395.4,
+    -2335.4
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 332,
+   "cm": [
+    -6800.0,
+    1504.6,
+    -2035.4
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 332,
+   "cm": [
+    -6800.0,
+    1395.4,
+    -2035.4
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 333,
+   "cm": [
+    -4400.0,
+    2204.6,
+    -2335.4
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 333,
+   "cm": [
+    -4400.0,
+    2095.4,
+    -2335.4
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 334,
+   "cm": [
+    -4400.0,
+    2204.6,
+    -2035.4
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 334,
+   "cm": [
+    -4400.0,
+    2095.4,
+    -2035.4
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 335,
+   "cm": [
+    -4800.0,
+    2204.6,
+    -2335.4
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 335,
+   "cm": [
+    -4800.0,
+    2095.4,
+    -2335.4
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 336,
+   "cm": [
+    -4800.0,
+    2204.6,
+    -2035.4
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 336,
+   "cm": [
+    -4800.0,
+    2095.4,
+    -2035.4
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 337,
+   "cm": [
+    -5200.0,
+    2204.6,
+    -2335.4
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 337,
+   "cm": [
+    -5200.0,
+    2095.4,
+    -2335.4
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 338,
+   "cm": [
+    -5200.0,
+    2204.6,
+    -2035.4
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 338,
+   "cm": [
+    -5200.0,
+    2095.4,
+    -2035.4
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 339,
+   "cm": [
+    -5600.0,
+    2204.6,
+    -2335.4
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 339,
+   "cm": [
+    -5600.0,
+    2095.4,
+    -2335.4
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 340,
+   "cm": [
+    -5600.0,
+    2204.6,
+    -2035.4
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 340,
+   "cm": [
+    -5600.0,
+    2095.4,
+    -2035.4
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 341,
+   "cm": [
+    -6000.0,
+    2204.6,
+    -2335.4
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 341,
+   "cm": [
+    -6000.0,
+    2095.4,
+    -2335.4
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 342,
+   "cm": [
+    -6000.0,
+    2204.6,
+    -2035.4
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 342,
+   "cm": [
+    -6000.0,
+    2095.4,
+    -2035.4
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 343,
+   "cm": [
+    -6400.0,
+    2204.6,
+    -2335.4
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 343,
+   "cm": [
+    -6400.0,
+    2095.4,
+    -2335.4
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 344,
+   "cm": [
+    -6400.0,
+    2204.6,
+    -2035.4
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 344,
+   "cm": [
+    -6400.0,
+    2095.4,
+    -2035.4
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 345,
+   "cm": [
+    -6800.0,
+    2204.6,
+    -2335.4
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 345,
+   "cm": [
+    -6800.0,
+    2095.4,
+    -2335.4
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 346,
+   "cm": [
+    -6800.0,
+    2204.6,
+    -2035.4
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 346,
+   "cm": [
+    -6800.0,
+    2095.4,
+    -2035.4
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 347,
+   "cm": [
+    -7054.3,
+    2000.0,
+    -1967.7
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 347,
+   "cm": [
+    -6995.7,
+    2000.0,
+    -1967.7
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 348,
+   "cm": [
+    -7054.3,
+    1600.0,
+    -1967.7
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 348,
+   "cm": [
+    -6995.7,
+    1600.0,
+    -1967.7
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 358,
+   "cm": [
+    1045.7,
+    1950.0,
+    -2397.14
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 358,
+   "cm": [
+    1104.3,
+    1950.0,
+    -2397.14
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 359,
+   "cm": [
+    1045.7,
+    1950.0,
+    -2167.14
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 359,
+   "cm": [
+    1104.3,
+    1950.0,
+    -2167.14
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 360,
+   "cm": [
+    1045.7,
+    1650.0,
+    -2397.14
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 360,
+   "cm": [
+    1104.3,
+    1650.0,
+    -2397.14
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 361,
+   "cm": [
+    1045.7,
+    1650.0,
+    -2167.14
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 361,
+   "cm": [
+    1104.3,
+    1650.0,
+    -2167.14
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 362,
+   "cm": [
+    950.0,
+    2104.3,
+    -2397.14
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 362,
+   "cm": [
+    950.0,
+    2045.7,
+    -2397.14
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 363,
+   "cm": [
+    950.0,
+    2104.3,
+    -2167.14
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 363,
+   "cm": [
+    950.0,
+    2045.7,
+    -2167.14
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 364,
+   "cm": [
+    650.0,
+    2104.3,
+    -2397.14
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 364,
+   "cm": [
+    650.0,
+    2045.7,
+    -2397.14
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 365,
+   "cm": [
+    650.0,
+    2104.3,
+    -2167.14
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 365,
+   "cm": [
+    650.0,
+    2045.7,
+    -2167.14
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 366,
+   "cm": [
+    495.7,
+    1525.0,
+    -2397.14
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 366,
+   "cm": [
+    554.3,
+    1525.0,
+    -2397.14
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 367,
+   "cm": [
+    495.7,
+    1525.0,
+    -2167.14
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Wandfuge",
+   "kind": "point",
+   "ownerIndex": 367,
+   "cm": [
+    554.3,
+    1525.0,
+    -2167.14
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 0.36,
+   "diameterCm": 6,
+   "rangeCm": 36,
+   "maxDrawCm": 650
+  },
+  {
+   "source": "Standleuchte",
+   "kind": "point",
+   "ownerIndex": 494,
+   "cm": [
+    -1800.0,
+    -3320.0,
+    170.0
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 1150,
+   "diameterCm": 43,
+   "rangeCm": 1050,
+   "maxDrawCm": 3200
+  },
+  {
+   "source": "Standleuchte",
+   "kind": "point",
+   "ownerIndex": 559,
+   "cm": [
+    -760.0,
+    -4013.0,
+    80.5
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 47,
+   "diameterCm": 16,
+   "rangeCm": 185,
+   "maxDrawCm": 1900
+  },
+  {
+   "source": "Standleuchte",
+   "kind": "point",
+   "ownerIndex": 560,
+   "cm": [
+    130.0,
+    -4013.0,
+    80.5
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 47,
+   "diameterCm": 16,
+   "rangeCm": 185,
+   "maxDrawCm": 1900
+  },
+  {
+   "source": "Standleuchte",
+   "kind": "point",
+   "ownerIndex": 561,
+   "cm": [
+    1270.0,
+    -4013.0,
+    80.5
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 47,
+   "diameterCm": 16,
+   "rangeCm": 185,
+   "maxDrawCm": 1900
+  },
+  {
+   "source": "Standleuchte",
+   "kind": "point",
+   "ownerIndex": 562,
+   "cm": [
+    2391.0,
+    -4013.0,
+    80.5
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 47,
+   "diameterCm": 16,
+   "rangeCm": 185,
+   "maxDrawCm": 1900
+  },
+  {
+   "source": "Standleuchte",
+   "kind": "point",
+   "ownerIndex": 573,
+   "cm": [
+    -6700.0,
+    2047.0,
+    -2530.0
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 47,
+   "diameterCm": 16,
+   "rangeCm": 185,
+   "maxDrawCm": 1900
+  },
+  {
+   "source": "Standleuchte",
+   "kind": "point",
+   "ownerIndex": 574,
+   "cm": [
+    -6300.0,
+    2047.0,
+    -2530.0
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 47,
+   "diameterCm": 16,
+   "rangeCm": 185,
+   "maxDrawCm": 1900
+  },
+  {
+   "source": "Standleuchte",
+   "kind": "point",
+   "ownerIndex": 575,
+   "cm": [
+    -4800.0,
+    2047.0,
+    -2530.0
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 47,
+   "diameterCm": 16,
+   "rangeCm": 185,
+   "maxDrawCm": 1900
+  },
+  {
+   "source": "Standleuchte",
+   "kind": "point",
+   "ownerIndex": 576,
+   "cm": [
+    -4400.0,
+    2047.0,
+    -2530.0
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 47,
+   "diameterCm": 16,
+   "rangeCm": 185,
+   "maxDrawCm": 1900
+  },
+  {
+   "source": "Standleuchte",
+   "kind": "point",
+   "ownerIndex": 579,
+   "cm": [
+    1012.0,
+    1614.0,
+    -2530.0
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 47,
+   "diameterCm": 16,
+   "rangeCm": 185,
+   "maxDrawCm": 1900
+  },
+  {
+   "source": "Standleuchte",
+   "kind": "point",
+   "ownerIndex": 580,
+   "cm": [
+    1012.0,
+    1994.0,
+    -2530.0
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 47,
+   "diameterCm": 16,
+   "rangeCm": 185,
+   "maxDrawCm": 1900
+  },
+  {
+   "source": "Standleuchte",
+   "kind": "point",
+   "ownerIndex": 581,
+   "cm": [
+    2800.0,
+    2989.0,
+    1370.0
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 47,
+   "diameterCm": 16,
+   "rangeCm": 185,
+   "maxDrawCm": 1900
+  },
+  {
+   "source": "Standleuchte",
+   "kind": "point",
+   "ownerIndex": 582,
+   "cm": [
+    3800.0,
+    2300.0,
+    1370.0
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 47,
+   "diameterCm": 16,
+   "rangeCm": 185,
+   "maxDrawCm": 1900
+  },
+  {
+   "source": "Standleuchte",
+   "kind": "point",
+   "ownerIndex": 583,
+   "cm": [
+    3700.0,
+    1334.0,
+    1370.0
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 47,
+   "diameterCm": 16,
+   "rangeCm": 185,
+   "maxDrawCm": 1900
+  },
+  {
+   "source": "Standleuchte",
+   "kind": "point",
+   "ownerIndex": 584,
+   "cm": [
+    -220.0,
+    1315.0,
+    2470.0
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "intensityCd": 47,
+   "diameterCm": 16,
+   "rangeCm": 185,
+   "maxDrawCm": 1900
+  },
+  {
+   "ownerIndex": 349,
+   "cm": [
+    427.8,
+    1800.0,
+    -2269.565
+   ],
+   "source": "SM_Passage_Blatt",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.45,
+    0.12
+   ],
+   "intensityCd": 38,
+   "diameterCm": 14,
+   "rangeCm": 280,
+   "maxDrawCm": 1680
+  },
+  {
+   "ownerIndex": 349,
+   "cm": [
+    472.2,
+    1800.0,
+    -2269.565
+   ],
+   "source": "SM_Passage_Blatt",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.45,
+    0.12
+   ],
+   "intensityCd": 38,
+   "diameterCm": 14,
+   "rangeCm": 280,
+   "maxDrawCm": 1680
+  },
+  {
+   "ownerIndex": 368,
+   "cm": [
+    497.25,
+    1800.0,
+    -2296.0
+   ],
+   "source": "SM_Passage_Blatt",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.45,
+    0.12
+   ],
+   "intensityCd": 38,
+   "diameterCm": 14,
+   "rangeCm": 280,
+   "maxDrawCm": 1680
+  },
+  {
+   "ownerIndex": 368,
+   "cm": [
+    552.75,
+    1800.0,
+    -2296.0
+   ],
+   "source": "SM_Passage_Blatt",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.45,
+    0.12
+   ],
+   "intensityCd": 38,
+   "diameterCm": 14,
+   "rangeCm": 280,
+   "maxDrawCm": 1680
+  },
+  {
+   "ownerIndex": 369,
+   "cm": [
+    800.0,
+    1552.75,
+    -2296.0
+   ],
+   "source": "SM_Passage_Blatt",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.45,
+    0.12
+   ],
+   "intensityCd": 38,
+   "diameterCm": 14,
+   "rangeCm": 280,
+   "maxDrawCm": 1680
+  },
+  {
+   "ownerIndex": 369,
+   "cm": [
+    800.0,
+    1497.25,
+    -2296.0
+   ],
+   "source": "SM_Passage_Blatt",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.45,
+    0.12
+   ],
+   "intensityCd": 38,
+   "diameterCm": 14,
+   "rangeCm": 280,
+   "maxDrawCm": 1680
+  },
+  {
+   "ownerIndex": 520,
+   "cm": [
+    -730.0,
+    -3800.0,
+    418.0
+   ],
+   "source": "SM_Passage_Leiste",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.45,
+    0.12
+   ],
+   "intensityCd": 325,
+   "diameterCm": 92,
+   "rangeCm": 670,
+   "maxDrawCm": 4020
+  },
+  {
+   "ownerIndex": 521,
+   "cm": [
+    -56.0,
+    -3800.0,
+    418.0
+   ],
+   "source": "SM_Passage_Leiste",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.45,
+    0.12
+   ],
+   "intensityCd": 325,
+   "diameterCm": 92,
+   "rangeCm": 670,
+   "maxDrawCm": 4020
+  },
+  {
+   "ownerIndex": 522,
+   "cm": [
+    645.0,
+    -3800.0,
+    418.0
+   ],
+   "source": "SM_Passage_Leiste",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.45,
+    0.12
+   ],
+   "intensityCd": 325,
+   "diameterCm": 92,
+   "rangeCm": 670,
+   "maxDrawCm": 4020
+  },
+  {
+   "ownerIndex": 523,
+   "cm": [
+    1423.0,
+    -3800.0,
+    418.0
+   ],
+   "source": "SM_Passage_Leiste",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.45,
+    0.12
+   ],
+   "intensityCd": 325,
+   "diameterCm": 92,
+   "rangeCm": 670,
+   "maxDrawCm": 4020
+  },
+  {
+   "ownerIndex": 524,
+   "cm": [
+    2272.0,
+    -3800.0,
+    418.0
+   ],
+   "source": "SM_Passage_Leiste",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.45,
+    0.12
+   ],
+   "intensityCd": 325,
+   "diameterCm": 92,
+   "rangeCm": 670,
+   "maxDrawCm": 4020
+  },
+  {
+   "ownerIndex": 525,
+   "cm": [
+    683.282,
+    -2550.044,
+    895.642
+   ],
+   "source": "SM_Passage_Leiste",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.45,
+    0.12
+   ],
+   "intensityCd": 325,
+   "diameterCm": 92,
+   "rangeCm": 670,
+   "maxDrawCm": 4020
+  },
+  {
+   "ownerIndex": 526,
+   "cm": [
+    823.045,
+    -3071.644,
+    622.942
+   ],
+   "source": "SM_Passage_Leiste",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.45,
+    0.12
+   ],
+   "intensityCd": 325,
+   "diameterCm": 92,
+   "rangeCm": 670,
+   "maxDrawCm": 4020
+  },
+  {
+   "ownerIndex": 527,
+   "cm": [
+    905.867,
+    -3380.74,
+    461.342
+   ],
+   "source": "SM_Passage_Leiste",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.45,
+    0.12
+   ],
+   "intensityCd": 325,
+   "diameterCm": 92,
+   "rangeCm": 670,
+   "maxDrawCm": 4020
+  },
+  {
+   "ownerIndex": 528,
+   "cm": [
+    1320.0,
+    -2286.307,
+    416.6
+   ],
+   "source": "SM_Passage_Leiste",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.45,
+    0.12
+   ],
+   "intensityCd": 325,
+   "diameterCm": 92,
+   "rangeCm": 670,
+   "maxDrawCm": 4020
+  },
+  {
+   "ownerIndex": 529,
+   "cm": [
+    1590.0,
+    -2753.961,
+    416.6
+   ],
+   "source": "SM_Passage_Leiste",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.45,
+    0.12
+   ],
+   "intensityCd": 325,
+   "diameterCm": 92,
+   "rangeCm": 670,
+   "maxDrawCm": 4020
+  },
+  {
+   "ownerIndex": 530,
+   "cm": [
+    1750.0,
+    -3031.089,
+    416.6
+   ],
+   "source": "SM_Passage_Leiste",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.45,
+    0.12
+   ],
+   "intensityCd": 325,
+   "diameterCm": 92,
+   "rangeCm": 670,
+   "maxDrawCm": 4020
+  },
+  {
+   "ownerIndex": 534,
+   "cm": [
+    -400.0,
+    -4301.0,
+    276.488
+   ],
+   "source": "SM_Passage_Leiste",
+   "kind": "point",
+   "colorLinear": [
+    0.28,
+    0.68,
+    0.64
+   ],
+   "intensityCd": 67,
+   "diameterCm": 24,
+   "rangeCm": 400,
+   "maxDrawCm": 4020,
+   "hidden": true,
+   "switch": "breach_0_open"
+  },
+  {
+   "ownerIndex": 540,
+   "cm": [
+    400.0,
+    -4301.0,
+    276.488
+   ],
+   "source": "SM_Passage_Leiste",
+   "kind": "point",
+   "colorLinear": [
+    0.28,
+    0.68,
+    0.64
+   ],
+   "intensityCd": 67,
+   "diameterCm": 24,
+   "rangeCm": 400,
+   "maxDrawCm": 4020,
+   "hidden": true,
+   "switch": "breach_1_open"
+  },
+  {
+   "ownerIndex": 546,
+   "cm": [
+    1600.0,
+    -4301.0,
+    276.488
+   ],
+   "source": "SM_Passage_Leiste",
+   "kind": "point",
+   "colorLinear": [
+    0.28,
+    0.68,
+    0.64
+   ],
+   "intensityCd": 67,
+   "diameterCm": 24,
+   "rangeCm": 400,
+   "maxDrawCm": 4020,
+   "hidden": true,
+   "switch": "breach_2_open"
+  },
+  {
+   "ownerIndex": 552,
+   "cm": [
+    -500.0,
+    -3299.0,
+    276.488
+   ],
+   "source": "SM_Passage_Leiste",
+   "kind": "point",
+   "colorLinear": [
+    0.28,
+    0.68,
+    0.64
+   ],
+   "intensityCd": 67,
+   "diameterCm": 24,
+   "rangeCm": 400,
+   "maxDrawCm": 4020,
+   "hidden": true,
+   "switch": "breach_3_open"
+  },
+  {
+   "ownerIndex": 558,
+   "cm": [
+    -40.0,
+    -3582.4,
+    150.849
+   ],
+   "source": "SM_Passage_Leiste",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.72,
+    0.36
+   ],
+   "intensityCd": 4.2,
+   "diameterCm": 14,
+   "rangeCm": 146,
+   "maxDrawCm": 4020,
+   "hidden": true,
+   "switch": "locker_open"
+  },
+  {
+   "ownerIndex": 563,
+   "cm": [
+    629.966,
+    2351.063,
+    867.6
+   ],
+   "source": "SM_Passage_Leiste",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.45,
+    0.12
+   ],
+   "intensityCd": 325,
+   "diameterCm": 92,
+   "rangeCm": 670,
+   "maxDrawCm": 4020
+  },
+  {
+   "ownerIndex": 566,
+   "cm": [
+    -6600.0,
+    1800.0,
+    -2032.8
+   ],
+   "source": "SM_Passage_Leiste",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.45,
+    0.12
+   ],
+   "intensityCd": 325,
+   "diameterCm": 92,
+   "rangeCm": 670,
+   "maxDrawCm": 4020
+  },
+  {
+   "ownerIndex": 567,
+   "cm": [
+    -6100.0,
+    1800.0,
+    -2032.8
+   ],
+   "source": "SM_Passage_Leiste",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.45,
+    0.12
+   ],
+   "intensityCd": 325,
+   "diameterCm": 92,
+   "rangeCm": 670,
+   "maxDrawCm": 4020
+  },
+  {
+   "ownerIndex": 568,
+   "cm": [
+    -5600.0,
+    1800.0,
+    -2032.8
+   ],
+   "source": "SM_Passage_Leiste",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.45,
+    0.12
+   ],
+   "intensityCd": 325,
+   "diameterCm": 92,
+   "rangeCm": 670,
+   "maxDrawCm": 4020
+  },
+  {
+   "ownerIndex": 569,
+   "cm": [
+    -5100.0,
+    1800.0,
+    -2032.8
+   ],
+   "source": "SM_Passage_Leiste",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.45,
+    0.12
+   ],
+   "intensityCd": 325,
+   "diameterCm": 92,
+   "rangeCm": 670,
+   "maxDrawCm": 4020
+  },
+  {
+   "ownerIndex": 570,
+   "cm": [
+    -4600.0,
+    1800.0,
+    -2032.8
+   ],
+   "source": "SM_Passage_Leiste",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.45,
+    0.12
+   ],
+   "intensityCd": 325,
+   "diameterCm": 92,
+   "rangeCm": 670,
+   "maxDrawCm": 4020
+  },
+  {
+   "ownerIndex": 571,
+   "cm": [
+    -6280.0,
+    1535.7,
+    -2518.5
+   ],
+   "source": "SM_Passage_Wandbild",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.45,
+    0.12
+   ],
+   "intensityCd": 39,
+   "diameterCm": 58,
+   "rangeCm": 342,
+   "maxDrawCm": 2052
+  },
+  {
+   "ownerIndex": 571,
+   "cm": [
+    -6280.0,
+    1535.7,
+    -2101.5
+   ],
+   "source": "SM_Passage_Wandbild",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.45,
+    0.12
+   ],
+   "intensityCd": 39,
+   "diameterCm": 58,
+   "rangeCm": 342,
+   "maxDrawCm": 2052
+  },
+  {
+   "ownerIndex": 571,
+   "cm": [
+    -6010.0,
+    1535.7,
+    -2518.5
+   ],
+   "source": "SM_Passage_Wandbild",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.45,
+    0.12
+   ],
+   "intensityCd": 39,
+   "diameterCm": 58,
+   "rangeCm": 342,
+   "maxDrawCm": 2052
+  },
+  {
+   "ownerIndex": 571,
+   "cm": [
+    -6010.0,
+    1535.7,
+    -2101.5
+   ],
+   "source": "SM_Passage_Wandbild",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.45,
+    0.12
+   ],
+   "intensityCd": 39,
+   "diameterCm": 58,
+   "rangeCm": 342,
+   "maxDrawCm": 2052
+  },
+  {
+   "ownerIndex": 571,
+   "cm": [
+    -5740.0,
+    1535.7,
+    -2518.5
+   ],
+   "source": "SM_Passage_Wandbild",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.45,
+    0.12
+   ],
+   "intensityCd": 39,
+   "diameterCm": 58,
+   "rangeCm": 342,
+   "maxDrawCm": 2052
+  },
+  {
+   "ownerIndex": 571,
+   "cm": [
+    -5740.0,
+    1535.7,
+    -2101.5
+   ],
+   "source": "SM_Passage_Wandbild",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.45,
+    0.12
+   ],
+   "intensityCd": 39,
+   "diameterCm": 58,
+   "rangeCm": 342,
+   "maxDrawCm": 2052
+  },
+  {
+   "ownerIndex": 571,
+   "cm": [
+    -5470.0,
+    1535.7,
+    -2518.5
+   ],
+   "source": "SM_Passage_Wandbild",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.45,
+    0.12
+   ],
+   "intensityCd": 39,
+   "diameterCm": 58,
+   "rangeCm": 342,
+   "maxDrawCm": 2052
+  },
+  {
+   "ownerIndex": 571,
+   "cm": [
+    -5470.0,
+    1535.7,
+    -2101.5
+   ],
+   "source": "SM_Passage_Wandbild",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.45,
+    0.12
+   ],
+   "intensityCd": 39,
+   "diameterCm": 58,
+   "rangeCm": 342,
+   "maxDrawCm": 2052
+  },
+  {
+   "ownerIndex": 571,
+   "cm": [
+    -5200.0,
+    1535.7,
+    -2518.5
+   ],
+   "source": "SM_Passage_Wandbild",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.45,
+    0.12
+   ],
+   "intensityCd": 39,
+   "diameterCm": 58,
+   "rangeCm": 342,
+   "maxDrawCm": 2052
+  },
+  {
+   "ownerIndex": 571,
+   "cm": [
+    -5200.0,
+    1535.7,
+    -2101.5
+   ],
+   "source": "SM_Passage_Wandbild",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.45,
+    0.12
+   ],
+   "intensityCd": 39,
+   "diameterCm": 58,
+   "rangeCm": 342,
+   "maxDrawCm": 2052
+  },
+  {
+   "ownerIndex": 577,
+   "cm": [
+    800.0,
+    1800.0,
+    -2172.9
+   ],
+   "source": "SM_Passage_Leiste",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.45,
+    0.12
+   ],
+   "intensityCd": 325,
+   "diameterCm": 92,
+   "rangeCm": 670,
+   "maxDrawCm": 4020
+  },
+  {
+   "ownerIndex": 578,
+   "cm": [
+    1028.1,
+    1700.0,
+    -2468.0
+   ],
+   "source": "SM_Passage_Taster",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.45,
+    0.12
+   ],
+   "intensityCd": 9,
+   "diameterCm": 9,
+   "rangeCm": 95,
+   "maxDrawCm": 570
+  }
+ ],
+ "events": {
+  "breach_0": {
+   "hide": [
+    "breach_0_sealed"
+   ],
+   "show": [
+    "breach_0_open"
+   ]
+  },
+  "breach_1": {
+   "hide": [
+    "breach_1_sealed"
+   ],
+   "show": [
+    "breach_1_open"
+   ]
+  },
+  "breach_2": {
+   "hide": [
+    "breach_2_sealed"
+   ],
+   "show": [
+    "breach_2_open"
+   ]
+  },
+  "breach_3": {
+   "hide": [
+    "breach_3_sealed"
+   ],
+   "show": [
+    "breach_3_open"
+   ]
+  },
+  "open_locker": {
+   "hide": [
+    "locker_shut"
+   ],
+   "show": [
+    "locker_open"
+   ]
+  },
+  "take_secret_ammo": {
+   "show": [],
+   "hide": [
+    "secret_ammo"
+   ]
+  }
+ },
+ "attachments": {
+  "shotgun": {
+   "stockCm": [
+    -40.0,
+    -3577.5,
+    25.0
+   ],
+   "pitch": 90,
+   "yaw": -90,
+   "showUntil": "take_shotgun",
+   "pivotCm": [
+    3.4,
+    -3601.0,
+    0.0
+   ],
+   "openYawDelta": 168
+  }
+ },
+ "replace": [],
+ "lodDistanceCm": [
+  800,
+  2400
+ ],
+ "lift": {
+  "activate": "broodmother_dead",
+  "movingZones": [
+   "nest_aufzug",
+   "nest_einstieg",
+   "nest_ausstieg"
+  ],
+  "openAtBottom": [
+   "nest_sperre",
+   "nest_einstieg"
+  ],
+  "openAtTop": [
+   "porter_sperre",
+   "nest_ausstieg"
+  ],
+  "path": [
+   [
+    800,
+    1800,
+    -2600.0
+   ],
+   [
+    800,
+    3500,
+    -600
+   ],
+   [
+    -4600,
+    3500,
+    -600
+   ],
+   [
+    -4600,
+    2000,
+    0
+   ]
+  ],
+  "controlCm": [
+   1031,
+   1700,
+   -2468
+  ],
+  "fixedBottom": "nest_sperre"
+ }
+}

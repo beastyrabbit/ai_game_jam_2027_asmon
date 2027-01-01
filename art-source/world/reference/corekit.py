@@ -142,8 +142,11 @@ def build(module, preview=None):
                     mat.node_tree.nodes.remove(node)
     layout = module.layout()
     data = layout.finish()
+    if hasattr(module, "tune"):
+        module.tune(data)
     folder = root / module.NAME
-    folder.mkdir(exist_ok=True)
+    if not preview:
+        folder.mkdir(exist_ok=True)
     report = {}
     objects = {}
     used = set()
@@ -159,6 +162,8 @@ def build(module, preview=None):
             forge.project(ob.data)
             if mill:
                 field_stock.project(p, ob.data)
+            if hasattr(module, "project"):
+                module.project(key, ob.data)
             if level == 0:
                 hulls = p.hulls
                 objects[key] = ob
@@ -227,18 +232,29 @@ def preview_scene(scene, layout, objects, args, site):
     scene.world = world
     world.color = (0.22, 0.28, 0.36)
     selected = []
+    if layout.prefix == "SM_Passage_":
+        from passage import APPROACH, CABIN
+
+        zones = APPROACH if zone in APPROACH else CABIN if zone in CABIN else [zone]
+        distance = 55
+    else:
+        zones = [zone]
+        distance = max(3.2, (Vector(loc) - Vector(target)).length * 0.55)
+    if layout.prefix in ("SM_Outlook_", "SM_Props_"):
+        distance = 2400 if zone == "ferne" else 34
     for i, r in enumerate(layout.rows):
         key = r["mesh"].removeprefix(layout.prefix)
-        if (
-            key not in objects
-            or (zone and r["zone"] != zone)
-            or (r.get("hidden") != (r.get("switch") in keys) and "switch" in r)
+        if (zone and r["zone"] not in zones) or (
+            "switch" in r and r.get("hidden") != (r["switch"] in keys)
         ):
             continue
         pos = meters(r["cm"])
-        if (pos - Vector(target)).length > max(
-            3.2, (Vector(loc) - Vector(target)).length * 0.55
-        ):
+        if (pos - Vector(target)).length > distance:
+            continue
+        if key not in objects:
+            if site and layout.prefix in ("SM_Passage_", "SM_Props_"):
+                site.rows.append(r)
+                selected.append(i)
             continue
         ob = objects[key].copy()
         scene.collection.objects.link(ob)
@@ -247,6 +263,18 @@ def preview_scene(scene, layout, objects, args, site):
         ob.rotation_euler = tuple(map(radians, (r["roll"], -r["pitch"], -r["yaw"])))
         ob.scale = r.get("scale", (1, 1, 1))
         selected.append(i)
+    if zone == "orbit":
+        world.color = (0.001, 0.003, 0.008)
+        light("SUN", (3, -4, 2), (0, 0, 0), (1, 0.71, 0.39), 7, 0.085)
+        light("SUN", (-1, 4, 0), (0, 0, 0), (0.21, 0.56, 1), 1.8, 0.12)
+    elif site:
+        from in_place import context
+
+        context(site, loc, target, zone, plants[0], layout.prefix)
+        if layout.prefix in ("SM_Passage_", "SM_Props_"):
+            for bulb, owner in site.bulbs:
+                if any(owner is r for r in layout.rows):
+                    bpy.data.objects.remove(bulb, do_unlink=True)
     fixtures.preview(
         {
             "instances": layout.rows,
@@ -257,11 +285,7 @@ def preview_scene(scene, layout, objects, args, site):
             ],
         }
     )
-    if site:
-        from in_place import context
-
-        context(site, loc, target, zone, plants[0])
-    else:
+    if not site:
         t = Vector(target)
         light("AREA", t + Vector((2, -3, 4)), target, (1, 0.82, 0.62), 650, 4)
         light("AREA", t + Vector((-1, 3, 2)), target, (0.54, 0.72, 1), 465, 3)
@@ -274,6 +298,17 @@ if __name__ == "__main__":
 
     args = sys.argv[sys.argv.index("--") + 1 :]
     module = importlib.import_module(args[0])
-    build(
-        module, (args[2], *module.views[args[1]], *args[3:]) if len(args) > 1 else None
-    )
+    if len(args) > 1 and args[1] == "batch":
+        for key in args[4:]:
+            if key == "export":
+                build(module)
+                continue
+            build(
+                module,
+                (str(Path(args[2]) / (key + ".png")), *module.views[key], args[3]),
+            )
+    else:
+        build(
+            module,
+            (args[2], *module.views[args[1]], *args[3:]) if len(args) > 1 else None,
+        )

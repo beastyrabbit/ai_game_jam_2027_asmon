@@ -156,3 +156,7 @@ OpenAI Codex (GPT-6.3 Astra), Python und NumPy für Einschnitte, Dämme, Felsrü
 ### Kollision und Dachblick im gestaffelten Gelände
 
 OpenAI Codex (GPT-6.3 Astra), Blender 5.3.1 und Python für die 28 Geländekacheln, den Uferzuschnitt, unregelmäßige Fernberge und die Kameraprüfungen. Interne Wiederverwendung des bestehenden Waldstands, der Dachbrüstung und der Rüstungen als Stellvertreter. Keine neuen fremden Daten. Die drei Geländestufen mit Wasser und Vorbergen haben 176.204 / 89.538 / 65.582 Dreiecke. Die drei fernen Rücken im eigenen Modell SM_Horizon_Ridge haben zusammen 3.840 Dreiecke.
+
+### Untere Ebene, Nest und Dachweg
+
+OpenAI Codex (GPT-6.3 Astra), Python, NumPy, Pillow und Blender 5.3.1 für Wände, Boden, Beschläge, Aufzug, Dachweg, Lichtquellen und Bilder am Einsatzort. Eigene Küstendaten und das Verfahren aus der internen Karte für den Planeten. Wiederverwendet sind Hochkultur, Bastion, Landedeck, Brut und Versorgung. Keine neuen fremden Daten. 13 FBX mit 1.804.076 Bytes, 44.124 / 20.096 / 4.132 Dreiecke pro Satz. 585 Platzierungen mit 135 Lichtquellen einschließlich Schaltzuständen. Importtest mit jam/bau 37a26524 ohne Unreal.

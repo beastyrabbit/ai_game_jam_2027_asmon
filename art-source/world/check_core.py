@@ -126,6 +126,75 @@ def check(kits):
                 i["mesh"] == "SM_Cult_Horn" and i["cm"][2] == 315
                 for i in final["instances"]
             )
+        if "passage" in rules:
+            hall = rules["passage"]
+            from collections import Counter
+            from math import dist
+
+            lift = hall["lift"]
+            gray = read(staging / "graybox.json")
+            assert all(lift[k] == v for k, v in gray["lift"].items())
+            moving = lift["instanceIndices"]
+            assert {rows[i]["zone"] for i in moving} == set(lift["movingZones"])
+            assert [rows[i]["zone"] for i in lift["fixedIndices"]] == ["nest_sperre"]
+            assert (
+                len([i for i in moving if rows[i]["mesh"] == "SM_Passage_Blatt"]) == 2
+            )
+            assert {
+                i for i, l in enumerate(d["lights"]) if l.get("ownerIndex") in moving
+            } == set(lift["lightIndices"])
+            (button,) = [
+                rows[i] for i in moving if rows[i]["mesh"] == "SM_Passage_Taster"
+            ]
+            assert dist(world_cm(button, (0.132, 0, 0)), lift["controlCm"]) < 1
+            for end in lift["path"]:
+                for i in moving:
+                    corner = [
+                        p - s + q
+                        for p, s, q in zip(
+                            rows[i]["cm"], lift["path"][0], end, strict=True
+                        )
+                    ]
+                    assert all(
+                        abs(a - b) <= 300.01
+                        for a, b in zip(corner[:2], end[:2], strict=True)
+                    )
+                    assert -40.01 <= corner[2] - end[2] <= 500.01
+            flags = states.copy()
+            for i in range(4):
+                tag = f"breach_{i}"
+                assert flags[tag + "_sealed"] and not flags[tag + "_open"]
+                apply(flags, hall["events"][tag])
+                assert not flags[tag + "_sealed"] and flags[tag + "_open"]
+            apply(flags, hall["events"]["open_locker"])
+            assert flags["locker_open"] and not flags["locker_shut"]
+            assert {
+                l["switch"]
+                for l in d["lights"]
+                if l.get("switch", "").startswith(("locker_", "breach_"))
+            } == {"locker_open", *(f"breach_{i}_open" for i in range(4))}
+            leaves = [r for r in rows if r["mesh"] == "SM_Passage_Schranktuer"]
+            socket = hall["attachments"]["shotgun"]
+            assert len(leaves) == 2 and all(
+                r["cm"] == socket["pivotCm"] for r in leaves
+            )
+            assert leaves[1]["yaw"] - leaves[0]["yaw"] == socket["openYawDelta"]
+            apply(flags, hall["events"]["take_secret_ammo"])
+            assert not flags["secret_ammo"]
+            lightcount = Counter(
+                l["ownerIndex"] for l in d["lights"] if "ownerIndex" in l
+            )
+            expected = {"Blatt": 2, "Taster": 1, "Wandbild": 10, "Leiste": 1}
+            for i, r in enumerate(rows):
+                if r["mesh"].startswith("SM_Passage_"):
+                    assert lightcount[i] == expected.get(r["mesh"].split("_")[-1], 0)
+            workshop = [
+                l
+                for l in d["lights"]
+                if "ownerIndex" in l and rows[l["ownerIndex"]]["zone"] == "raum2_licht"
+            ]
+            assert [l["cm"] for l in workshop] == [[-1800, -3320, 170]]
+            assert workshop[0]["rangeCm"] >= 1000
         for name in kits:
             metrics = read(
                 WORLD.parents[2]
@@ -139,4 +208,4 @@ def check(kits):
 
 
 if __name__ == "__main__":
-    check(sys.argv[1:] or ["service", "altar"])
+    check(sys.argv[1:] or ["service", "altar", "passage"])

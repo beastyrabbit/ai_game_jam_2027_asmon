@@ -36,3 +36,24 @@ art-source/world/reference/run.sh corekit service
 ```sh
 art-source/world/reference/run.sh corekit altar
 ```
+
+## Wege durch die Ruine und das Nest
+
+[Schrank](pruefbilder/hoch-locker.webp) · [Offen](pruefbilder/hoch-open.webp) · [Weggabelung](pruefbilder/hoch-fork.webp) · [Ausbruch](pruefbilder/hoch-cutwall.webp) · [Lichtpodest](pruefbilder/hoch-lamp.webp) · [Galerienische](pruefbilder/hoch-relic.webp) · [Wandbild](pruefbilder/hoch-mural.webp) · [Kabine](pruefbilder/hoch-cabin.webp) · [Dachweg](pruefbilder/hoch-climb.webp)
+
+Für diese Gruppe passage bei kits und textureDirs ergänzen. Das Wandbild nutzt die eigene Karte Orisune_C.png als Farbe. Die Küste folgt den acht Umrissen, der Unterteilung und dem Startwert 73 der internen Planetenkarte. Die Schrift ist ein eigenes Modell. Die untere Ebene und die Rampen verwenden weiterhin die begehbaren Flächen der grauen Räume. Die sichtbaren Felder folgen auch der Drehung und Neigung der Rampen. Der südliche Abschnitt der Brüstung bleibt in landing.
+
+- Beim Ausbruch in jeder der vier Nischen unabhängig breach_0 bis breach_3 auslösen. Erst die intakte Platte mit ihrer Kollision entfernen, dann die Bruchränder zeigen. Drei Nischen liegen im Norden von West nach Ost, die vierte gegenüber im Süden.
+- Beim Öffnen des Schranks das vorhandene Blatt um den Punkt pivotCm aus attachments.shotgun drehen. openYawDelta gilt in Unreal-Grad. open_locker schaltet zwischen Start und Ende um, beispielsweise beim Laden eines Spielstands. Die Schrotflinte am Punkt stockCm bis take_shotgun halten. Die kleine Ablage an der Galerie nutzt take_secret_ammo getrennt davon.
+- Im Raum mit dem Licht ist nur die Standleuchte am Podest eingeschaltet. Die Aufnahmen der geschlossenen Räume verwenden die tatsächlich gesetzten Lampen und die Helligkeitsanpassung der Kamera. Auf der Galerie kommt Licht aus der Kuppel hinzu.
+- In passage.lift stehen die Indizes in der eingebauten Bastionsliste. instanceIndices und lightIndices mit demselben Versatz gegenüber path[0] bewegen. Bei angehängten Lichtern den Versatz nur am übergeordneten Modell anwenden. controlCm markiert den Knopf am unteren Halt. fixedIndices bleibt unten. Beim Einsteigen nest_sperre und nest_einstieg öffnen, zur Fahrt schließen. Am oberen Halt nest_ausstieg und die vorhandene porter_sperre öffnen. Die zugehörigen Leuchten und die Kollision mit den Türblättern schalten. Die Fahrsteuerung bleibt beim Spiel.
+
+Die Standproben zeigen keine Schrotflinte und keine Gegner. Die zusätzliche Sichtprüfung der bewegten Teile, die Betätigung und die Beleuchtung in Unreal sind offen.
+
+```sh
+python art-source/world/reference/orisune.py
+```
+
+```sh
+art-source/world/reference/run.sh corekit passage
+```
