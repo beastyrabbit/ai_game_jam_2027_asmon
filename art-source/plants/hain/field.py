@@ -471,7 +471,7 @@ print("patches", len(rows), g.min(), flush=True)
 
 # Bin centres to nearest metre. Expanding each draw circle by sqrt(.5) covers
 # the whole camera cell. Patch anchors themselves remain unrounded.
-far = [[0, 0, 0], [90, 155, 260], [140, 230, 390], [180, 300, 460]]
+far = [[0, 0, 0], [90, 155, 175], [140, 230, 290], [180, 300, 460]]
 
 
 def peak(q, extra, proxies=False):

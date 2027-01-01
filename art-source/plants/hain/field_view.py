@@ -20,9 +20,11 @@ place(land)
 exec((src / "hain/trails.py").read_text())
 for key, center, road_mesh in track_sections():
     place(road_mesh, center * 100)
+tiers = 0 if "low" in sys.argv else 1 if "medium" in sys.argv else 2
+data = json.loads(gzip.decompress((dest / "Kernflecken.json.gz").read_bytes()))
 exec((src / "hain/verge.py").read_text())
 for patch_row in banks():
-    lod = bank_lod(patch_row, (eye.x, -eye.y), 2)
+    lod = bank_lod(patch_row, (eye.x, -eye.y), tiers)
     if lod < 3:
         place(tuft(int(patch_row["mesh"][-1]), lod)).matrix_world = matrix(patch_row)
 from mathutils.geometry import tessellate_polygon
@@ -34,8 +36,6 @@ for pool in read(terrain.ROOT / "water.json"):
         triangles = tessellate_polygon([poly])
         if triangles:
             place(surface_mesh("Backwater", poly, triangles, water))
-tiers = 0 if "low" in sys.argv else 1 if "medium" in sys.argv else 2
-data = json.loads(gzip.decompress((dest / "Kernflecken.json.gz").read_bytes()))
 exec((src / "hain/far_cover.py").read_text())
 count = 0
 distant = 0

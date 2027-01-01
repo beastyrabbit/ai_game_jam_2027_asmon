@@ -78,10 +78,10 @@
         ]
       },
       "cmPeakWithBase": {
-        "count": 62669,
+        "count": 48791,
         "at": [
-          40.13,
-          -196.51
+          40.63,
+          -197.94
         ]
       },
       "gridMax": 18651,
@@ -90,8 +90,8 @@
         -198
       ],
       "upper": 19184,
-      "withBaseUpper": 63102,
-      "withBaseGrid": 62619
+      "withBaseUpper": 49215,
+      "withBaseGrid": 48722
     }
   ],
   "roadMarginM": 0.12,

@@ -42,7 +42,7 @@ def tuft(seed, level):
     return m
 
 
-def banks():
+def grass_sites():
     rng = Random(11994)
     for rid, (route, margin) in enumerate(read(dest / "Wege.json")):
         if not rid:
@@ -54,45 +54,71 @@ def banks():
                 if s < (0, 44, 69, 23, 20)[rid] or s > length - 3:
                     continue
                 p, d = frame(s)
-                reach = rng.uniform(margin + 0.58, margin + 4.5)
-                for k in range(10):
-                    x = 2.24 + 0.64 * k + rng.uniform(-0.33, 0.33)
-                    if x > reach or rng.random() < 0.14:
+                phase = s * 0.24 + side * 2.7 + rid
+                reach = (
+                    margin
+                    + 1.6
+                    + 3.1 * sin(phase)
+                    + 1.62 * cos(phase * 2.38)
+                    + rng.uniform(-1.6, 1.6)
+                )
+                for k in range(15):
+                    x = 2.24 + 0.78 * k + rng.uniform(-0.33, 0.33)
+                    if x > reach or rng.random() < 0.18 + 0.23 * sin(
+                        phase * 1.7 + x * 0.52
+                    ):
                         continue
                     a = p.x - side * x * d.y
                     b = p.y + side * x * d.x
-                    if any(
-                        w - 1 < a < e + 1 and s0 - 1 < b < n + 1
-                        for w, e, s0, n in terrain.PADS
-                    ):
-                        continue
-                    h, weights = terrain.sample(a, b)
-                    if weights["path"] > 0.87 and x < 3:
-                        continue
-                    yaw = rng.randrange(360)
-                    slope = V(
-                        (
-                            terrain.height(a - 0.5, b) - terrain.height(a + 0.5, b),
-                            terrain.height(a, b - 0.5) - terrain.height(a, b + 0.5),
-                            1,
-                        )
-                    ).normalized()
-                    rot = (
-                        V((0, 0, 1)).rotation_difference(slope)
-                        @ Euler((0, 0, -radians(yaw))).to_quaternion()
-                    ).to_euler()
-                    scale = rng.uniform(0.77, 1.26)
-                    seed = rng.randrange(4)
-                    yield dict(
-                        mesh="SM_Saum_" + str(seed),
-                        cm=[round(a * 100), round(-b * 100), round(h * 100, 2)],
-                        yaw=round(-degrees(rot.z), 3),
-                        pitch=round(-degrees(rot.y), 3),
-                        roll=round(degrees(rot.x), 3),
-                        scale=[round(scale, 3)] * 3,
-                        zone="wegsaum",
-                        useUCX=False,
-                    )
+                    yield a, b, 1.0, "wegsaum"
+    # Small colonies around existing understory anchors, scattered along a local axis.
+    for u, v, index, angle in data["rows"]:
+        if rng.random() > 0.032 or "levelCm" in data["templates"][index]:
+            continue
+        d = radians(angle)
+        for _ in range(rng.randint(3, 10)):
+            x = rng.triangular(-3.9, 3.9, 0)
+            y = rng.triangular(-1.6, 1.6, 0)
+            a = u / 100 + x * cos(d) - y * sin(d)
+            b = -v / 100 + x * sin(d) + y * cos(d)
+            if -218 < a < 218 and -518 < b < 318:
+                yield a, b, 1.24, "grasinsel"
+
+
+def banks():
+    rng = Random(70833)
+    for a, b, size, zone in grass_sites():
+        if any(
+            w - 1 < a < e + 1 and s0 - 1 < b < n + 1 for w, e, s0, n in terrain.PADS
+        ):
+            continue
+        h, weights = terrain.sample(a, b)
+        if weights["path"] > 0.87 or weights["bank"] > 0.62:
+            continue
+        yaw = rng.randrange(360)
+        slope = V(
+            (
+                terrain.height(a - 0.5, b) - terrain.height(a + 0.5, b),
+                terrain.height(a, b - 0.5) - terrain.height(a, b + 0.5),
+                1,
+            )
+        ).normalized()
+        rot = (
+            V((0, 0, 1)).rotation_difference(slope)
+            @ Euler((0, 0, -radians(yaw))).to_quaternion()
+        ).to_euler()
+        scale = rng.uniform(0.87, 1.42) * size
+        seed = rng.randrange(4)
+        yield dict(
+            mesh="SM_Saum_" + str(seed),
+            cm=[round(a * 100), round(-b * 100), round(h * 100, 2)],
+            yaw=round(-degrees(rot.z), 3),
+            pitch=round(-degrees(rot.y), 3),
+            roll=round(degrees(rot.x), 3),
+            scale=[round(scale, 3)] * 2 + [round(scale * rng.uniform(0.6, 1.21), 3)],
+            zone=zone,
+            useUCX=False,
+        )
 
 
 def bank_lod(row, point, q):

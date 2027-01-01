@@ -34,6 +34,24 @@ def silt(world_masks=False):
         moss,
         mul(remap(mottling, 0.48, 0.96, 1, 0.28), remap(trail, 0.05, 0.74, 1, 0)),
     )
+    if world_masks:
+        # Broad damp mats broken up by litter and exposed mineral soil.
+        drift = plus(turbulence(840), mul(turbulence(172), 0.29))
+        mat = remap(plus(drift, mul(weight("moss"), 0.11)), 0.61, 0.79)
+        moss = mul(moss, remap(mat, 0, 1, 0.09, 1))
+        leaves = remap(plus(mul(litter, 0.31), turbulence(435)), 0.48, 0.71)
+        earth = mix(
+            leaves,
+            earth,
+            tint(tex("forest_floor", "diff", tile(93)), (0.99, 0.77, 0.47)),
+        )
+        gravel = mul(remap(drift, 0.48, 0.61, 1, 0), remap(trail, 0.06, 0.8, 1, 0))
+        rock = node("TexImage")
+        rock.image = bpy.data.images.load(
+            str(dest / "T_Wegstein.png"), check_existing=True
+        )
+        setin(rock, 0, tile(172))
+        earth = mix(gravel, earth, tint(rock.outputs[0], (0.46, 0.41, 0.35)))
     col = mix(moss, earth, tint(green, (0.63, 0.66, 0.54)) if world_masks else green)
     setin(bs, 0, mix(wetness, col, tint(col, (0.48, 0.55, 0.57))))
     setin(bs, "Roughness", remap(wetness, 0, 1, 0.87, 0.54))
@@ -43,6 +61,8 @@ def silt(world_masks=False):
     reliefmap = mix(
         moss, tex("forest_floor", "disp", tile(164)), tex("moss", "disp", tile(72))
     )
+    if world_masks:
+        reliefmap = mix(gravel, reliefmap, rock.outputs[0])
     setin(bs, "Normal", relief(reliefmap, 0.73, relief(turbulence(7), 0.24)))
     if world_masks:
         diffuse = node(

@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 from PIL import Image
 
-cache, previous = map(Path, sys.argv[1:])
+cache, previous = map(Path, sys.argv[1:3])
 output = Path(__file__).resolve().parents[3] / "_bmad-output/pflanzen/bilder"
 
 
@@ -34,3 +34,16 @@ pair.paste(roof, (1608, 0))
 save(pair, "Dachvergleich")
 save(roof, "Kernwald-Dach")
 save(pixels(cache / "wald.png"), "Kernwald-Wald")
+
+# Compare the verge pass against the same four frames from the previous revision.
+if len(sys.argv) > 3:
+    prior = Path(sys.argv[3])
+    for name, file in (
+        ("Weg-Lehm", "Lehm"),
+        ("Weg-Platten", "Platten"),
+        ("wald", "Wald"),
+        ("dach", "Dach"),
+    ):
+        pair.paste(pixels(prior / (name + ".png")), (0, 0))
+        pair.paste(pixels(cache / (name + ".png")), (1608, 0))
+        save(pair, "Bodenvergleich-" + file)

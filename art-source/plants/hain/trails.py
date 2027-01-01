@@ -418,8 +418,32 @@ def section(key, kind, frame, center, lo, hi, start, finish, margin):
                     )
                 )
     if kind == "Lehm":
-        extra = [0.39, 0.47, 0.51, 0.61, 0.644, 0.714, 0.795, 0.91, 1.04, 1.16]
+        extra = [
+            0.13,
+            0.235,
+            0.39,
+            0.47,
+            0.51,
+            0.61,
+            0.644,
+            0.714,
+            0.795,
+            0.91,
+            1.04,
+            1.16,
+        ]
         cross = sorted(cross + extra + [-v for v in extra])
+
+    def median(s, v):
+        cover = (
+            0.46 + 0.33 * sin(1.33 * s) + 0.26 * cos(0.61 * s) + 0.14 * sin(3.71 * s)
+        )
+        return (
+            max(0, min(1, cover))
+            * exp(-(((v - 0.045 * sin(s)) / 0.18) ** 2))
+            * min(1, (s - start) / 2, (finish - s) / 2)
+        )
+
     for j in range(count + 1):
         s = lo + (hi - lo) * j / count
         w = width(s)
@@ -454,6 +478,9 @@ def section(key, kind, frame, center, lo, hi, start, finish, margin):
             )
             along = s
             if kind == "Lehm":
+                cover = median(s, v)
+                h += cover * (0.068 + noise * 0.016)
+                col = tuple(c * (1 - cover) + m * cover for c, m in zip(col, moss))
                 # Stagger the samples across the tread so the grooves form chevrons.
                 along += (
                     min(1, (s - lo) * 2, (hi - s) * 2) * rut * abs(edge - 0.55) * 1.58
@@ -711,6 +738,30 @@ def section(key, kind, frame, center, lo, hi, start, finish, margin):
                 dark,
                 7,
             )
+    if kind == "Lehm":
+        # Discontinuous grass clumps above the crown, clear of the wheel tracks.
+        for _ in range(round((hi - lo) * 5)):
+            u = rand(lo, hi)
+            v = rand(-0.19, 0.19)
+            cover = median(u, v)
+            if cover < rand(0.18, 0.89):
+                continue
+            for _ in range(rng.randrange(9, 24)):
+                s = u + rand(-0.13, 0.13)
+                x = v * width(s) + rand(-0.091, 0.091)
+                root = pos(s, x, 0.102 + 0.052 * cover)
+                angle = rand(0, 2 * pi)
+                d = V((cos(angle), sin(angle), 0))
+                across = V((-d.y, d.x, 0)) * rand(0.006, 0.019)
+                k = vertex(root - across, tone(moss, 0.31))
+                vertex(root + across, tone(moss, 0.39))
+                vertex(
+                    root
+                    + d * rand(0.03, 0.122)
+                    + V((0, 0, rand(0.072, 0.194) * cover + 0.044)),
+                    tone(moss, rand(1.1, 2.4)),
+                )
+                face((k, k + 1, k + 2))
     m = surface_mesh(key, vs, fs, track_material(False))
     if 1 in slots:
         m.materials.append(

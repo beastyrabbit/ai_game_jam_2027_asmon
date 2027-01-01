@@ -41,10 +41,6 @@ print("Tree components", parts, "Grass patches", len(points))
 for distances, tier in zip(roads["vergeLodM"], stats["tiers"], strict=True):
     radius = distances[-1]
     count = upper_bound(points, radius)
-    print(
-        radius,
-        "m, grass",
-        count,
-        "total",
-        tier["withBaseUpper"] - stats["base"] + fixed + count,
-    )
+    total = tier["withBaseUpper"] - stats["base"] + fixed + count
+    assert total <= 78000, (radius, total)
+    print(radius, "m, grass", count, "total", total)
