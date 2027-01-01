@@ -152,3 +152,7 @@ OpenAI Codex (GPT-6.3 Astra), Blender 5.3.1 und Python für die neuen Auflagen, 
 ### Höhen im Kernwald
 
 OpenAI Codex (GPT-6.3 Astra), Python und NumPy für Einschnitte, Dämme, Felsrücken, Wurzelwälle, gestaffelte Kuppen und Ufer. Die Höhen und Gewichte verwenden weiterhin die eigenen Baumpositionen von jam/pflanzen 026aeb8. Keine neuen fremden Daten. Die sichtbaren Wege entstehen auf jam/pflanzen.
+
+### Kollision und Dachblick im gestaffelten Gelände
+
+OpenAI Codex (GPT-6.3 Astra), Blender 5.3.1 und Python für die 28 Geländekacheln, den Uferzuschnitt, unregelmäßige Fernberge und die Kameraprüfungen. Interne Wiederverwendung des bestehenden Waldstands, der Dachbrüstung und der Rüstungen als Stellvertreter. Keine neuen fremden Daten. Die drei Geländestufen mit Wasser und Vorbergen haben 176.204 / 89.538 / 65.582 Dreiecke. Die drei fernen Rücken im eigenen Modell SM_Horizon_Ridge haben zusammen 3.840 Dreiecke.

@@ -7,25 +7,25 @@
     2284
    ],
    "kollision": 0,
-   "bytes": 285244
+   "bytes": 287932
   },
   "Ground10": {
    "dreiecke": [
     6600,
-    2710,
-    1640
+    2822,
+    1822
    ],
    "kollision": 0,
-   "bytes": 257660
+   "bytes": 267740
   },
   "Ground20": {
    "dreiecke": [
     6720,
-    2810,
-    1622
+    3704,
+    3004
    ],
    "kollision": 0,
-   "bytes": 251532
+   "bytes": 298668
   },
   "Ground30": {
    "dreiecke": [
@@ -34,7 +34,7 @@
     2162
    ],
    "kollision": 0,
-   "bytes": 278748
+   "bytes": 280604
   },
   "Ground01": {
    "dreiecke": [
@@ -43,16 +43,16 @@
     2248
    ],
    "kollision": 0,
-   "bytes": 278140
+   "bytes": 281820
   },
   "Ground11": {
    "dreiecke": [
     6600,
-    3032,
-    2024
+    4150,
+    3652
    ],
    "kollision": 0,
-   "bytes": 266764
+   "bytes": 326844
   },
   "Ground21": {
    "dreiecke": [
@@ -61,7 +61,7 @@
     4710
    ],
    "kollision": 0,
-   "bytes": 345100
+   "bytes": 349260
   },
   "Ground31": {
    "dreiecke": [
@@ -70,7 +70,7 @@
     3996
    ],
    "kollision": 0,
-   "bytes": 333372
+   "bytes": 333628
   },
   "Ground02": {
    "dreiecke": [
@@ -79,16 +79,16 @@
     1728
    ],
    "kollision": 0,
-   "bytes": 261644
+   "bytes": 264316
   },
   "Ground12": {
    "dreiecke": [
     6600,
-    3414,
-    2528
+    4616,
+    4280
    ],
    "kollision": 0,
-   "bytes": 286588
+   "bytes": 352556
   },
   "Ground22": {
    "dreiecke": [
@@ -97,7 +97,7 @@
     3504
    ],
    "kollision": 0,
-   "bytes": 330028
+   "bytes": 334652
   },
   "Ground32": {
    "dreiecke": [
@@ -106,7 +106,7 @@
     1878
    ],
    "kollision": 0,
-   "bytes": 266828
+   "bytes": 270556
   },
   "Ground03": {
    "dreiecke": [
@@ -115,16 +115,16 @@
     1650
    ],
    "kollision": 0,
-   "bytes": 261420
+   "bytes": 264588
   },
   "Ground13": {
    "dreiecke": [
     5334,
-    2284,
-    1380
+    3024,
+    2442
    ],
    "kollision": 0,
-   "bytes": 216188
+   "bytes": 257852
   },
   "Ground23": {
    "dreiecke": [
@@ -133,7 +133,7 @@
     3492
    ],
    "kollision": 0,
-   "bytes": 311916
+   "bytes": 314380
   },
   "Ground33": {
    "dreiecke": [
@@ -142,7 +142,7 @@
     1506
    ],
    "kollision": 0,
-   "bytes": 253244
+   "bytes": 256572
   },
   "Ground04": {
    "dreiecke": [
@@ -151,7 +151,7 @@
     1624
    ],
    "kollision": 0,
-   "bytes": 259740
+   "bytes": 262700
   },
   "Ground14": {
    "dreiecke": [
@@ -160,43 +160,43 @@
     266
    ],
    "kollision": 0,
-   "bytes": 67132
+   "bytes": 67580
   },
   "Ground24": {
    "dreiecke": [
     2600,
-    1076,
-    454
+    1326,
+    856
    ],
    "kollision": 0,
-   "bytes": 112092
+   "bytes": 127788
   },
   "Ground34": {
    "dreiecke": [
     6600,
-    2680,
-    1506
+    3144,
+    2200
    ],
    "kollision": 0,
-   "bytes": 251788
+   "bytes": 279548
   },
   "Ground05": {
    "dreiecke": [
     6600,
-    2756,
-    1602
+    3244,
+    2302
    ],
    "kollision": 0,
-   "bytes": 258236
+   "bytes": 286348
   },
   "Ground15": {
    "dreiecke": [
     2208,
-    926,
-    512
+    1466,
+    1302
    ],
    "kollision": 0,
-   "bytes": 106044
+   "bytes": 135260
   },
   "Ground25": {
    "dreiecke": [
@@ -205,7 +205,7 @@
     830
    ],
    "kollision": 0,
-   "bytes": 224060
+   "bytes": 226764
   },
   "Ground35": {
    "dreiecke": [
@@ -214,25 +214,25 @@
     1484
    ],
    "kollision": 0,
-   "bytes": 251996
+   "bytes": 254172
   },
   "Ground06": {
    "dreiecke": [
     6600,
-    3292,
-    2286
+    4402,
+    3806
    ],
    "kollision": 0,
-   "bytes": 283644
+   "bytes": 340556
   },
   "Ground16": {
    "dreiecke": [
     5520,
-    2470,
-    1586
+    2750,
+    1986
    ],
    "kollision": 0,
-   "bytes": 229708
+   "bytes": 246204
   },
   "Ground26": {
    "dreiecke": [
@@ -241,7 +241,7 @@
     1656
    ],
    "kollision": 0,
-   "bytes": 263068
+   "bytes": 265068
   },
   "Ground36": {
    "dreiecke": [
@@ -250,7 +250,7 @@
     2184
    ],
    "kollision": 0,
-   "bytes": 278188
+   "bytes": 278460
   },
   "Fork": {
    "dreiecke": [
@@ -268,15 +268,15 @@
     512
    ],
    "kollision": 0,
-   "bytes": 103788
+   "bytes": 102620
   },
   "Water": {
    "dreiecke": [
-    5272
+    4856
    ],
    "kollision": 0,
-   "bytes": 67132
+   "bytes": 63324
   }
  },
- "bytes": 7289636
+ "bytes": 7726964
 }

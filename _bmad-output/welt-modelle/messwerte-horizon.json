@@ -22,13 +22,13 @@
    "kollision": 0
   },
   "Ridge": {
-   "bytes": 82060,
+   "bytes": 145612,
    "dreiecke": [
-    1920
+    3840
    ],
    "kollision": 0
   }
  },
- "bytes": 237872,
+ "bytes": 301424,
  "instanzen": 4
 }

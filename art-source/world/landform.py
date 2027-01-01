@@ -3,9 +3,31 @@
 from collections import Counter, defaultdict
 from itertools import pairwise
 from math import cos, hypot, pi, sin
+from random import Random
 
-from ground_map import POOLS
+from ground_map import POOLS, ROUTES
 from terrain import EAST, NORTH, PADS, SOUTH, WEST, height
+
+
+def route_cells():
+    # Keep road bedding exactly on the collision mesh, even in distant tiles.
+    cells = set()
+    for width, path in ROUTES.values():
+        for (x, y), (a, b) in pairwise(path):
+            n = int(hypot(a - x, b - y)) + 1
+            r = int(width / 2) + 3
+            for i in range(n + 1):
+                u = round(x + (a - x) * i / n)
+                v = round(y + (b - y) * i / n)
+                cells.update(
+                    (p, q)
+                    for p in range(u - r, u + r + 1)
+                    for q in range(v - r, v + r + 1)
+                )
+    return cells
+
+
+TRACKS = route_cells()
 
 
 def tiles():
@@ -46,6 +68,11 @@ def tile(bounds, lod):
                 continue
             if lod and (
                 min(a - WEST, EAST - b, c - SOUTH, NORTH - d) < 14
+                or any(
+                    (u, v) in TRACKS
+                    for u in range(a, b + 1, 2)
+                    for v in range(c, d + 1, 2)
+                )
                 or any(
                     abs(
                         hypot((x - u - wave * sin((y - v) * 0.22)) / rx, (y - v) / ry)
@@ -164,15 +191,36 @@ def mountains(lod):
     n = 256 >> lod
     verts = []
     faces = []
+    rng = Random(137)
+    profiles = [[rng.uniform(-1, 1) for _ in range(k)] for k in (11, 23, 57, 91)]
+
+    def fold(index, phase):
+        band = profiles[index]
+        sample = (phase % 1) * len(band)
+        k = int(sample)
+        f = sample - k
+        return band[k] + (band[(k + 1) % len(band)] - band[k]) * f * f * (3 - 2 * f)
+
     for j in range(5):
         for i in range(n):
             t = 2 * pi * i / n
+            phase = i / n + 0.013 * j
             r = (240, 480, 745, 895, 1120)[j] * (
-                1 + 0.07 * sin(8 * t + j) + 0.046 * sin(19 * t)
+                1 + 0.068 * fold(0, phase) + 0.04 * fold(2, phase)
             )
-            peaks = 1 + 0.3 * sin(7 * t) + 0.18 * cos(17 * t) + 0.095 * sin(38 * t)
+            peaks = (
+                1
+                + 0.47 * fold(0, phase)
+                + 0.31 * fold(1, phase)
+                + 0.12 * fold(2, phase)
+                + 0.05 * fold(3, phase)
+            )
             z = (-45, 18, 82, 173, 35)[j] * peaks
-            z *= 0.08 + 0.92 * max(0, min(1, (cos(t) + 0.73) * 1.3))
+            # Keep the southern chain below the three H9 windows, using
+            # the bearing from the terrace after stretching the oval.
+            north = 1.85 * r * cos(t) - 76.7
+            bearing = north / hypot(r * sin(t), north)
+            z *= 0.048 + 0.952 * max(0, min(1, (bearing + 0.54) * 2.4))
             if j == 0:
                 z = -55
             verts.append((r * sin(t), -98 + 1.85 * r * cos(t), z))

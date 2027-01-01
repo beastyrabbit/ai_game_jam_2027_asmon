@@ -1,5 +1,5 @@
 {
-  "exportBytes": 125168004,
+  "exportBytes": 125667657,
   "kits": {
     "altar": {
       "bytes": 597137,
@@ -95,14 +95,14 @@
       ]
     },
     "horizon": {
-      "bytes": 648820,
+      "bytes": 712372,
       "files": {
         ".png": 404636,
-        ".fbx": 237872,
+        ".fbx": 301424,
         ".json": 6312
       },
       "triangles": [
-        7244,
+        9164,
         0,
         0
       ]
@@ -170,17 +170,17 @@
       ]
     },
     "terrain": {
-      "bytes": 7909969,
+      "bytes": 8346070,
       "files": {
-        ".fbx": 7289636,
+        ".fbx": 7726964,
         ".png": 571366,
-        ".json": 48257,
+        ".json": 47030,
         ".hlsl": 710
       },
       "triangles": [
-        176620,
-        82340,
-        55070
+        176204,
+        89538,
+        65582
       ]
     },
     "zustaende": {
@@ -265,20 +265,20 @@
     },
     "horizon/ende": {
       "placements": 4,
-      "uniqueWorldFbxBytes": 237872,
+      "uniqueWorldFbxBytes": 301424,
       "triangles": [
-        7244,
-        7244,
-        7244
+        9164,
+        9164,
+        9164
       ]
     },
     "terrain/szene": {
       "placements": 31,
-      "uniqueWorldFbxBytes": 7289636,
+      "uniqueWorldFbxBytes": 7726964,
       "triangles": [
-        176620,
-        87612,
-        60342
+        176204,
+        94394,
+        70438
       ]
     }
   }

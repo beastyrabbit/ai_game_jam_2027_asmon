@@ -22,8 +22,10 @@ def geometry():
     area = 0
     slope = 100
     rim = 0
+    shared = 0
     for _, bounds in tiles():
         reference = None
+        road_faces = set()
         for level in range(3):
             v, f = tile(bounds, level)
             edges = {(v[a], v[b]) for a, b in outline(f)}
@@ -32,8 +34,24 @@ def geometry():
             assert np.all(vec[:, 2] > 0)
             if level:
                 assert edges == reference
+                assert road_faces <= {tuple(v[i] for i in t) for t in f}, bounds
                 continue
             reference = edges
+            # A change in the visible mesh must not swallow a plank or rut.
+            x, y, _ = pts.mean(axis=1).T
+            near = (
+                np.minimum.reduce(
+                    [
+                        distance(x, y, path) - width / 2
+                        for width, path in ROUTES.values()
+                    ]
+                )
+                < 1.5
+            )
+            road_faces = {
+                tuple(v[i] for i in t) for t, keep in zip(f, near, strict=True) if keep
+            }
+            shared += len(road_faces)
             area += vec[:, 2].sum() / 2
             # A continuous ring: every triangle touching this band must be unwalkable.
             lo = np.minimum.reduce(
@@ -81,6 +99,7 @@ def geometry():
         "outerM": int(length[0]),
         "abutmentM": int(length[1]),
         "rimTriangles": rim,
+        "identicalPathTriangles": shared,
         "minRimDegrees": round(degrees(atan(slope)), 2),
     }
 
@@ -114,7 +133,7 @@ def routes(gray, trees):
                 for (a, b), h in zip(samples, z, strict=True)
             ]
         )
-        assert max(gradient) < 0.25
+        assert max(gradient) <= 0.20, key
         for r in gray["boxes"]:
             if r["kind"] in ("door", "floor", "ramp") or r["zone"] == "aussen_kapsel":
                 continue

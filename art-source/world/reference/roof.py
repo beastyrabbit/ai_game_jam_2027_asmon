@@ -250,7 +250,21 @@ def proof(art, folder, out, width, samples, shots):
     actors = cast(scene, folder, data["cast"])
     targets, bulbs = models(scene, data)
     check(scene, data, targets, actors)
-    if "evening" in shots:
+    if "cut" in shots:
+        import terrain
+
+        def eye(x, y, z):
+            return [100 * x, -100 * y, 100 * (terrain.height(x, y) + z)]
+
+        data["camera"].append(
+            {
+                "name": "cut",
+                "eyeCm": eye(-39, -135, 1.65),
+                "aimCm": eye(-31, -157, 2.45),
+                "hfov": 78,
+            }
+        )
+    if "evening" in shots or "cut" in shots:
         from reference.woodland import evening
 
         evening(scene)
@@ -270,9 +284,9 @@ def proof(art, folder, out, width, samples, shots):
         for actor, row in actors:
             actor.rotation_euler.z = -math.radians(row["yaw" if shoulder else "endYaw"])
         for obj in targets:
-            obj.hide_render = key in ("shoulder", "rail", "evening")
+            obj.hide_render = key in ("shoulder", "rail", "evening", "cut")
         for bulb, _ in bulbs:
-            bulb.hide_render = key in ("shoulder", "rail", "evening")
+            bulb.hide_render = key in ("shoulder", "rail", "evening", "cut")
         cam = common.camera(
             scene,
             journey.metres(shot["eyeCm"]),

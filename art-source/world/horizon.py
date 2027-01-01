@@ -128,17 +128,35 @@ def skyline(p):
     for layer, (mat, distance, level) in enumerate(
         (("Ridge", 2330, 0.62), ("Haze", 1480, -0.02), ("Foothills", 862, -0.61))
     ):
-        for i in range(321):
-            a = 109 + 153 * i / 320
-            ripple = sum(
-                math.sin(a * f + layer * 7.6) * w
-                for f, w in ((0.29, 0.52), (0.66, 0.22), (1.84, 0.116), (4.51, 0.087))
-            )
-            gap = min(1, min(abs(a - center) for center in (146, 200, 221)) / 7) ** 2
-            angle = level + ripple * (0.39 + gap) + 1.24 * gap + rng.uniform(-0.09, 0.09)
-            if abs(a - 221) < 6:
-                angle = min(angle, 0.49 + rng.uniform(-0.13, 0.11))
-            d = distance + 9 * math.cos(0.24 * a + layer)
+        # Unequal runs of tableland, slumped shoulders and long saddles.
+        # The three skyline windows are centred on the actual signal bearings.
+        bands = []
+        for lo, hi, amplitude in ((8, 24, 1.24), (2, 8, 0.48), (0.34, 1.8, 0.105)):
+            edge = 90
+            band = []
+            while edge < 290:
+                band.append((edge, rng.uniform(-amplitude, amplitude)))
+                edge += rng.uniform(lo, hi)
+            bands.append(band)
+
+        def sample(band, a):
+            for (start, h), (q, k) in itertools.pairwise(band):
+                if start <= a <= q:
+                    f = (a - start) / (q - start)
+                    return h + (k - h) * f * f * (3 - 2 * f)
+            raise ValueError(a)
+
+        for i in range(641):
+            a = 109 + 153 * i / 640
+            rise = sum(sample(band, a) for band in bands)
+            angle = level + (1.42, 0.94, 0.75)[layer] + rise
+            for center, span, saddle in ((146, 8, 0.46), (156, 5, 1.2), (200, 10, 0.35), (221, 12, 0.08)):
+                t = min(1, abs(a-center) / span)
+                angle = min(angle, saddle - layer * 0.25 + 3.2*t*t + 0.15*rise)
+            # Shallow gullies stay visible even across the low passes.
+            angle += 0.39 * sample(bands[1], a + 8.3)
+            angle += 1.16 * sample(bands[2], a - 4.1) + rng.uniform(-0.034, 0.034)
+            d = distance + 16 * rise
             x, y = d * math.sin(math.radians(a)), d * math.cos(math.radians(a))
             top = 25.75 + d * math.tan(math.radians(angle))
             n = len(p.v)

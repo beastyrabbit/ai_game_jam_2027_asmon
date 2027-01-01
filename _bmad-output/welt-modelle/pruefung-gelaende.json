@@ -1,5 +1,5 @@
 {
- "bytes": 7852010,
+ "bytes": 8346070,
  "anchors": 572,
  "trees": 354,
  "removedShoulderPieces": 219,
@@ -8,7 +8,8 @@
   "outerM": 2560,
   "abutmentM": 966,
   "rimTriangles": 2490,
-  "minRimDegrees": 56.61
+  "identicalPathTriangles": 3676,
+  "minRimDegrees": 53.35
  },
  "paths": {
   "arrival": {
@@ -26,22 +27,22 @@
   "bridge": {
    "widthM": 6,
    "samples": 18025,
-   "maxGradePercent": 10.71,
+   "maxGradePercent": 10.64,
    "minTreeClearanceFromAxisM": 4.982
   },
   "mire": {
    "widthM": 5,
    "samples": 42126,
-   "maxGradePercent": 16.42,
+   "maxGradePercent": 16.36,
    "minTreeClearanceFromAxisM": 5.231
   },
   "hill": {
    "widthM": 6,
    "samples": 9050,
-   "maxGradePercent": 20.02,
+   "maxGradePercent": 19.6,
    "minTreeClearanceFromAxisM": 40.872
   }
  },
  "sights": 10,
- "waterM2": 8883.7
+ "waterM2": 8125.0
 }
