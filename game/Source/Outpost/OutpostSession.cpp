@@ -4,13 +4,17 @@
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
+#include "EngineLogs.h"
+#include "GameFramework/Character.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/PlatformMisc.h"
+#include "HAL/PlatformTime.h"
 #include "Kismet/GameplayStatics.h"
-#include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
-#include "Misc/Parse.h"
 #include "Misc/Paths.h"
+#include "OutpostGraybox.h"
 #include "OutpostHud.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -21,6 +25,93 @@ namespace
 	{
 		return OutpostHudLayout::GetLocalizedText(Key, Fallback);
 	}
+
+	/** Temporarily restricts LogNet/LogNetLifecycle verbosity while initiating ClientTravel so server addresses do not leak into logs. */
+	struct FScopedSuppressNetTravelLogs
+	{
+		ELogVerbosity::Type PrevNet = ELogVerbosity::Log;
+		ELogVerbosity::Type PrevLifecycle = ELogVerbosity::Warning;
+
+		FScopedSuppressNetTravelLogs()
+		{
+			PrevNet = LogNet.GetVerbosity();
+			PrevLifecycle = LogNetLifecycle.GetVerbosity();
+			LogNet.SetVerbosity(ELogVerbosity::Error);
+			LogNetLifecycle.SetVerbosity(ELogVerbosity::Error);
+		}
+
+		~FScopedSuppressNetTravelLogs()
+		{
+			LogNet.SetVerbosity(PrevNet);
+			LogNetLifecycle.SetVerbosity(PrevLifecycle);
+		}
+	};
+}
+
+AOutpostSessionAuthProxy::AOutpostSessionAuthProxy()
+{
+	PrimaryActorTick.bCanEverTick = false;
+	bReplicates = true;
+	bOnlyRelevantToOwner = true;
+	bAlwaysRelevant = false;
+}
+
+void AOutpostSessionAuthProxy::BeginPlay()
+{
+	Super::BeginPlay();
+	// Owning client submits its accountless key once over a reliable RPC (never in travel URLs or logs).
+	if (!HasAuthority() && !bSubmittedFromClient)
+	{
+		const APlayerController* PC = Cast<APlayerController>(GetOwner());
+		if (PC && PC->IsLocalController())
+		{
+			if (UOutpostSaveSubsystem* Save = UOutpostSaveSubsystem::Find(this))
+			{
+				bSubmittedFromClient = true;
+				ServerAuthenticateKey(Save->GetOrCreateClientKey());
+			}
+		}
+	}
+}
+
+bool AOutpostSessionAuthProxy::ValidateAndAcceptKeyOnServer(const FString& CandidateKey)
+{
+	if (!HasAuthority())
+	{
+		return false;
+	}
+	if (!OutpostSaveStorage::IsValidIdentityKeyFormat(CandidateKey))
+	{
+		bAuthenticated = false;
+		AuthenticatedIdentityHash.Reset();
+		UE_LOG(LogTemp, Warning, TEXT("outpost auth: rejected malformed client identity key"));
+		return false;
+	}
+	// Store ONLY a non-reversible SHA-1 hash; never store or log the raw key.
+	AuthenticatedIdentityHash = OutpostSaveStorage::ComputePublicIdentityHash(CandidateKey);
+	bAuthenticated = true;
+	return true;
+}
+
+void AOutpostSessionAuthProxy::ServerAuthenticateKey_Implementation(const FString& ClientKey)
+{
+	const bool bOk = ValidateAndAcceptKeyOnServer(ClientKey);
+	ClientAuthResult(bOk);
+}
+
+void AOutpostSessionAuthProxy::ClientAuthResult_Implementation(bool bAccepted)
+{
+	if (bAccepted)
+	{
+		if (UOutpostSessionSubsystem* Session = UOutpostSessionSubsystem::Find(this))
+		{
+			Session->NotifyOnlineConnected();
+		}
+	}
+	else
+	{
+		UE_LOG(LogTemp, Warning, TEXT("outpost auth: server rejected client identity"));
+	}
 }
 
 void UOutpostSessionSubsystem::Initialize(FSubsystemCollectionBase& Collection)
@@ -29,6 +120,11 @@ void UOutpostSessionSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	Collection.InitializeDependency<UOutpostSaveSubsystem>();
 
 	LoadServerConfiguration();
+
+	if (UOutpostSaveSubsystem* Save = GetGameInstance() ? GetGameInstance()->GetSubsystem<UOutpostSaveSubsystem>() : nullptr)
+	{
+		BeforeSaveHandle = Save->OnBeforeSave().AddUObject(this, &UOutpostSessionSubsystem::HandleBeforeSave);
+	}
 
 	if (GEngine)
 	{
@@ -45,6 +141,14 @@ void UOutpostSessionSubsystem::Deinitialize()
 	{
 		FTSTicker::GetCoreTicker().RemoveTicker(TickerHandle);
 		TickerHandle.Reset();
+	}
+	if (UOutpostSaveSubsystem* Save = GetGameInstance() ? GetGameInstance()->GetSubsystem<UOutpostSaveSubsystem>() : nullptr)
+	{
+		if (BeforeSaveHandle.IsValid())
+		{
+			Save->OnBeforeSave().Remove(BeforeSaveHandle);
+			BeforeSaveHandle.Reset();
+		}
 	}
 	if (GEngine)
 	{
@@ -71,6 +175,11 @@ UOutpostSessionSubsystem* UOutpostSessionSubsystem::Find(const UObject* WorldCon
 	const UWorld* World = WorldContext->GetWorld();
 	const UGameInstance* GI = World ? World->GetGameInstance() : nullptr;
 	return GI ? GI->GetSubsystem<UOutpostSessionSubsystem>() : nullptr;
+}
+
+double UOutpostSessionSubsystem::GetCurrentWallSeconds() const
+{
+	return FPlatformTime::Seconds() + TestClockOffsetSeconds;
 }
 
 bool UOutpostSessionSubsystem::LoadExternalServerAddress(const FString& ServerJsonPath, FString& OutAddress)
@@ -104,20 +213,8 @@ bool UOutpostSessionSubsystem::LoadExternalServerAddress(const FString& ServerJs
 void UOutpostSessionSubsystem::LoadServerConfiguration()
 {
 	ConfiguredServerAddress.Reset();
-
-	// 1. Optional runtime override from command line (-OutpostServer=host:port) — never logged.
-	FString CliServer;
-	if (FParse::Value(FCommandLine::Get(), TEXT("OutpostServer="), CliServer))
-	{
-		CliServer.TrimStartAndEndInline();
-		if (!CliServer.IsEmpty())
-		{
-			ConfiguredServerAddress = MoveTemp(CliServer);
-			return;
-		}
-	}
-
-	// 2. Optional external file injected only during packaging (ignored by Git).
+	// Server address is loaded strictly from external Content/Data/server.json (gitignored, injected only during packaging)
+	// and NEVER from the command line so UE never prints it in startup command-line logs or crash reports.
 	const FString ExternalConfigPath = FPaths::ProjectContentDir() / TEXT("Data/server.json");
 	LoadExternalServerAddress(ExternalConfigPath, ConfiguredServerAddress);
 }
@@ -126,6 +223,50 @@ void UOutpostSessionSubsystem::ConfigureForTests(const FString& InServerAddress,
 {
 	ConfiguredServerAddress = InServerAddress.TrimStartAndEnd();
 	bSuppressTravelAndExitForTests = bInSuppressActualTravelAndExit;
+	ConnectAttemptCount = 0;
+	TestClockOffsetSeconds = 0.0;
+}
+
+void UOutpostSessionSubsystem::CancelPendingNetworkTravel()
+{
+	if (bSuppressTravelAndExitForTests || !GEngine)
+	{
+		return;
+	}
+	if (UWorld* World = GetWorld())
+	{
+		GEngine->CancelPending(World);
+		if (World->GetNetMode() == NM_Client)
+		{
+			GEngine->ShutdownWorldNetDriver(World);
+		}
+	}
+}
+
+void UOutpostSessionSubsystem::HandleBeforeSave(UOutpostSaveSubsystem* SaveSubsystem)
+{
+	if (!SaveSubsystem)
+	{
+		return;
+	}
+	UWorld* World = GetWorld();
+	const APlayerController* PC = World ? World->GetFirstPlayerController() : nullptr;
+	const APawn* Pawn = PC ? PC->GetPawn() : nullptr;
+	if (!Pawn)
+	{
+		return;
+	}
+
+	FName FloorZone = NAME_None;
+	if (const ACharacter* Char = Cast<ACharacter>(Pawn))
+	{
+		if (const UCharacterMovementComponent* Move = Char->GetCharacterMovement())
+		{
+			FloorZone = OutpostGraybox::FindComponentZone(Move->CurrentFloor.HitResult.GetComponent());
+		}
+	}
+	const float Yaw = PC ? PC->GetControlRotation().Yaw : Pawn->GetActorRotation().Yaw;
+	SaveSubsystem->SetWorldPlaceInMemory(Pawn->GetActorLocation(), Yaw, FloorZone);
 }
 
 void UOutpostSessionSubsystem::Play()
@@ -136,12 +277,14 @@ void UOutpostSessionSubsystem::Play()
 	}
 	if (ConfiguredServerAddress.IsEmpty())
 	{
-		// No external server configured -> seamless solo offline start with a brief notice.
 		StartLocalOfflineSession(SessionText(TEXT("SessionOfflineNotice"), TEXT("Playing solo offline.")));
 		return;
 	}
 
-	SearchElapsedSeconds = 0.f;
+	const double Now = GetCurrentWallSeconds();
+	SearchDeadlineSeconds = Now + static_cast<double>(DefaultSearchTimeoutSeconds);
+	ReconnectDeadlineSeconds = 0.0;
+	NextReconnectAttemptSeconds = 0.0;
 	ReconnectSecondsRemaining = 0.f;
 	TransitionState(EOutpostSessionState::SearchingServer, SessionText(TEXT("SessionSearching"), TEXT("Checking server...")));
 	BeginConnectAttempt();
@@ -158,9 +301,11 @@ void UOutpostSessionSubsystem::Cancel()
 		|| State == EOutpostSessionState::Reconnecting
 		|| State == EOutpostSessionState::ReconnectTimedOut)
 	{
-		SearchElapsedSeconds = 0.f;
+		CancelPendingNetworkTravel();
+		SearchDeadlineSeconds = 0.0;
+		ReconnectDeadlineSeconds = 0.0;
+		NextReconnectAttemptSeconds = 0.0;
 		ReconnectSecondsRemaining = 0.f;
-		ReconnectAttemptCooldown = 0.f;
 		TransitionState(EOutpostSessionState::Idle, SessionText(TEXT("SessionCancelled"), TEXT("Connection cancelled.")));
 	}
 }
@@ -169,11 +314,15 @@ void UOutpostSessionSubsystem::QuitToMenu()
 {
 	if (UOutpostSaveSubsystem* Save = GetGameInstance() ? GetGameInstance()->GetSubsystem<UOutpostSaveSubsystem>() : nullptr)
 	{
-		Save->SaveActiveProfile();
+		Save->SaveActiveProfile(true);
+		// Always return to Offline profile before returning to a local world so Online data can never leak into Offline.
+		Save->SetActiveProfile(EOutpostProfileMode::Offline);
 	}
-	SearchElapsedSeconds = 0.f;
+	CancelPendingNetworkTravel();
+	SearchDeadlineSeconds = 0.0;
+	ReconnectDeadlineSeconds = 0.0;
+	NextReconnectAttemptSeconds = 0.0;
 	ReconnectSecondsRemaining = 0.f;
-	ReconnectAttemptCooldown = 0.f;
 	TransitionState(EOutpostSessionState::Idle, FText::GetEmpty());
 
 	if (!bSuppressTravelAndExitForTests)
@@ -189,8 +338,9 @@ void UOutpostSessionSubsystem::QuitGame()
 {
 	if (UOutpostSaveSubsystem* Save = GetGameInstance() ? GetGameInstance()->GetSubsystem<UOutpostSaveSubsystem>() : nullptr)
 	{
-		Save->SaveActiveProfile();
+		Save->SaveActiveProfile(true);
 	}
+	CancelPendingNetworkTravel();
 	if (!bSuppressTravelAndExitForTests)
 	{
 		FGenericPlatformMisc::RequestExit(false);
@@ -199,15 +349,30 @@ void UOutpostSessionSubsystem::QuitGame()
 
 void UOutpostSessionSubsystem::StartLocalOfflineSession(const FText& Notice)
 {
-	SearchElapsedSeconds = 0.f;
-	ReconnectSecondsRemaining = 0.f;
-	ReconnectAttemptCooldown = 0.f;
+	// Stop any in-flight pending server travel so a slow server can never hijack the player later.
+	CancelPendingNetworkTravel();
 
+	SearchDeadlineSeconds = 0.0;
+	ReconnectDeadlineSeconds = 0.0;
+	NextReconnectAttemptSeconds = 0.0;
+	ReconnectSecondsRemaining = 0.f;
+
+	FText EffectiveNotice = Notice;
 	if (UOutpostSaveSubsystem* Save = GetGameInstance() ? GetGameInstance()->GetSubsystem<UOutpostSaveSubsystem>() : nullptr)
 	{
+		// Switch to Offline profile BEFORE any local world opens so the Online character never enters an Offline world.
+		if (Save->GetActiveProfile() != EOutpostProfileMode::Offline)
+		{
+			Save->SaveActiveProfile(true);
+		}
 		Save->SetActiveProfile(EOutpostProfileMode::Offline);
+		if (Save->IsStorageReadOnly() && !Save->GetStorageWarning().IsEmpty())
+		{
+			EffectiveNotice = Save->GetStorageWarning();
+		}
 	}
-	TransitionState(EOutpostSessionState::PlayingOffline, Notice);
+
+	TransitionState(EOutpostSessionState::PlayingOffline, EffectiveNotice);
 
 	if (!bSuppressTravelAndExitForTests)
 	{
@@ -220,37 +385,61 @@ void UOutpostSessionSubsystem::StartLocalOfflineSession(const FText& Notice)
 
 void UOutpostSessionSubsystem::BeginConnectAttempt()
 {
-	if (ConfiguredServerAddress.IsEmpty() || bSuppressTravelAndExitForTests)
+	if (ConfiguredServerAddress.IsEmpty())
 	{
 		return;
 	}
-	// Ensure the accountless per-installation key exists locally on first online attempt.
-	// SECURITY: Never place the key in the travel URL because UE logs Browse URLs; send it only via RPC after connect.
+	ConnectAttemptCount++;
 	if (UOutpostSaveSubsystem* Save = GetGameInstance() ? GetGameInstance()->GetSubsystem<UOutpostSaveSubsystem>() : nullptr)
 	{
 		(void)Save->GetOrCreateClientKey();
+	}
+	if (bSuppressTravelAndExitForTests)
+	{
+		return;
 	}
 
 	if (UWorld* World = GetWorld())
 	{
 		if (APlayerController* PC = World->GetFirstPlayerController())
 		{
+			// Restrict LogNet while initiating travel so the external server address is not printed to client logs.
+			FScopedSuppressNetTravelLogs LogGuard;
 			PC->ClientTravel(ConfiguredServerAddress, TRAVEL_Absolute);
 		}
 	}
 }
 
-void UOutpostSessionSubsystem::NotifyOnlineConnected()
+bool UOutpostSessionSubsystem::NotifyOnlineConnected()
 {
-	SearchElapsedSeconds = 0.f;
+	// Reject late connections that arrive after Cancel() or after falling back to PlayingOffline.
+	if (State != EOutpostSessionState::SearchingServer
+		&& State != EOutpostSessionState::Reconnecting
+		&& State != EOutpostSessionState::PlayingOnline)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("outpost session: rejecting late online connection while in state %d"), static_cast<int32>(State));
+		CancelPendingNetworkTravel();
+		if (!bSuppressTravelAndExitForTests)
+		{
+			if (UWorld* World = GetWorld(); World && World->GetNetMode() == NM_Client)
+			{
+				UGameplayStatics::OpenLevel(World, TEXT("/Engine/Maps/Entry"), true, TEXT("room=graybox"));
+			}
+		}
+		return false;
+	}
+
+	SearchDeadlineSeconds = 0.0;
+	ReconnectDeadlineSeconds = 0.0;
+	NextReconnectAttemptSeconds = 0.0;
 	ReconnectSecondsRemaining = 0.f;
-	ReconnectAttemptCooldown = 0.f;
 
 	if (UOutpostSaveSubsystem* Save = GetGameInstance() ? GetGameInstance()->GetSubsystem<UOutpostSaveSubsystem>() : nullptr)
 	{
 		Save->SetActiveProfile(EOutpostProfileMode::Online);
 	}
 	TransitionState(EOutpostSessionState::PlayingOnline, FText::GetEmpty());
+	return true;
 }
 
 void UOutpostSessionSubsystem::HandleConnectionFailure(ENetworkFailure::Type FailureType, const FString& RawErrorString)
@@ -264,7 +453,6 @@ void UOutpostSessionSubsystem::HandleConnectionFailure(ENetworkFailure::Type Fai
 
 	if (State == EOutpostSessionState::SearchingServer)
 	{
-		// Initial server check failed -> fall back seamlessly to local offline play.
 		StartLocalOfflineSession(SessionText(TEXT("SessionOfflineNotice"), TEXT("Playing solo offline.")));
 		return;
 	}
@@ -273,14 +461,16 @@ void UOutpostSessionSubsystem::HandleConnectionFailure(ENetworkFailure::Type Fai
 	{
 		if (Save)
 		{
-			Save->SaveActiveProfile();
+			Save->SaveActiveProfile(true);
 		}
+		const double Now = GetCurrentWallSeconds();
+		ReconnectDeadlineSeconds = Now + static_cast<double>(DefaultReconnectWindowSeconds);
+		// Defer the first reconnect attempt until UE finishes tearing down the broken NetDriver (avoids disconnect collision).
+		NextReconnectAttemptSeconds = Now + static_cast<double>(DefaultFirstReconnectDelaySeconds);
 		ReconnectSecondsRemaining = DefaultReconnectWindowSeconds;
-		ReconnectAttemptCooldown = DefaultReconnectAttemptIntervalSeconds;
 		TransitionState(
 			EOutpostSessionState::Reconnecting,
 			SessionText(TEXT("SessionReconnecting"), TEXT("Connection lost. Reconnecting...")));
-		BeginConnectAttempt();
 	}
 }
 
@@ -309,37 +499,53 @@ void UOutpostSessionSubsystem::OnEngineTravelFailure(
 	HandleConnectionFailure(ENetworkFailure::PendingConnectionFailure, ErrorString);
 }
 
-bool UOutpostSessionSubsystem::HandleCoreTick(float DeltaSeconds)
+bool UOutpostSessionSubsystem::HandleCoreTick(float /*DeltaSeconds*/)
 {
-	TickSession(DeltaSeconds);
+	// Ignore FTSTicker's frame-delta parameter; evaluate against real FPlatformTime::Seconds() wall clock!
+	TickSession(0.f);
 	return true;
+}
+
+void UOutpostSessionSubsystem::SimulateCoreTickForTests(float FrameDeltaSeconds, double WallAdvanceSeconds)
+{
+	if (bSuppressTravelAndExitForTests && WallAdvanceSeconds > 0.0)
+	{
+		TestClockOffsetSeconds += WallAdvanceSeconds;
+	}
+	HandleCoreTick(FrameDeltaSeconds);
 }
 
 void UOutpostSessionSubsystem::TickSession(float DeltaSeconds)
 {
-	const float Dt = FMath::Max(0.f, DeltaSeconds);
+	if (DeltaSeconds > 0.f && bSuppressTravelAndExitForTests)
+	{
+		TestClockOffsetSeconds += static_cast<double>(DeltaSeconds);
+	}
+	const double Now = GetCurrentWallSeconds();
+
 	if (State == EOutpostSessionState::SearchingServer)
 	{
-		SearchElapsedSeconds += Dt;
-		if (SearchElapsedSeconds >= DefaultSearchTimeoutSeconds)
+		if (Now >= SearchDeadlineSeconds)
 		{
 			StartLocalOfflineSession(SessionText(TEXT("SessionOfflineNotice"), TEXT("Playing solo offline.")));
 		}
 	}
 	else if (State == EOutpostSessionState::Reconnecting)
 	{
-		ReconnectSecondsRemaining = FMath::Max(0.f, ReconnectSecondsRemaining - Dt);
-		if (ReconnectSecondsRemaining <= 0.f)
+		const double Remaining = ReconnectDeadlineSeconds - Now;
+		ReconnectSecondsRemaining = static_cast<float>(FMath::Max(0.0, Remaining));
+		if (Remaining <= 0.0)
 		{
+			CancelPendingNetworkTravel();
+			NextReconnectAttemptSeconds = 0.0;
 			TransitionState(
 				EOutpostSessionState::ReconnectTimedOut,
 				SessionText(TEXT("SessionReconnectTimedOut"), TEXT("Server unreachable. Continue offline?")));
 			return;
 		}
-		ReconnectAttemptCooldown -= Dt;
-		if (ReconnectAttemptCooldown <= 0.f)
+		if (NextReconnectAttemptSeconds > 0.0 && Now >= NextReconnectAttemptSeconds)
 		{
-			ReconnectAttemptCooldown = DefaultReconnectAttemptIntervalSeconds;
+			NextReconnectAttemptSeconds = Now + static_cast<double>(DefaultReconnectAttemptIntervalSeconds);
 			BeginConnectAttempt();
 		}
 	}

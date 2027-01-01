@@ -2,8 +2,11 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/SaveGame.h"
+#include "GenericPlatform/GenericPlatformFile.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "OutpostSave.generated.h"
+
+class UOutpostSaveSubsystem;
 
 /** Strict separation between local offline character and server-backed online character. */
 UENUM()
@@ -73,6 +76,8 @@ public:
 	UPROPERTY() FDateTime SavedAtUtc;
 };
 
+DECLARE_MULTICAST_DELEGATE_OneParam(FOnOutpostBeforeSave, UOutpostSaveSubsystem* /*SaveSubsystem*/);
+
 /** Pure, unit-testable atomic persistence, SHA-1 integrity envelope, backup recovery, and log redaction helpers. */
 namespace OutpostSaveStorage
 {
@@ -88,8 +93,15 @@ namespace OutpostSaveStorage
 		TArray<uint8>& OutRawPayload,
 		FString* OutError = nullptr);
 
-	/** Writes bytes atomically via temp file + backup rotation so crashes mid-write never corrupt the previous good save. */
-	bool WriteFileAtomicWithBackup(const FString& FilePath, const TArray<uint8>& Bytes, FString* OutError = nullptr);
+	/**
+	 * Writes bytes atomically via PID-scoped temp file + safe backup rotation.
+	 * Never rotates a corrupted main file over a valid .bak; pass bRotateBackup=false when repairing from backup.
+	 */
+	bool WriteFileAtomicWithBackup(
+		const FString& FilePath,
+		const TArray<uint8>& Bytes,
+		FString* OutError = nullptr,
+		bool bRotateBackup = true);
 
 	/** Loads and verifies FilePath; automatically falls back to FilePath + ".bak" if the main file is corrupted or truncated. */
 	bool ReadVerifiedFileWithBackup(
@@ -102,13 +114,20 @@ namespace OutpostSaveStorage
 	/** Generates a fresh 256-bit (64 hex chars) accountless identity key on first launch. */
 	FString GenerateRandomIdentityKey();
 
+	/** Validates that Candidate is a 64-character hexadecimal client identity key. */
+	bool IsValidIdentityKeyFormat(const FString& Candidate);
+
+	/** Computes a non-reversible SHA-1 hex digest of ClientKey suitable for safe server-side player IDs & logs. */
+	FString ComputePublicIdentityHash(const FString& ClientKey);
+
 	/** Redacts secret client key and server address so neither ever leaks into logs or error messages. */
 	FString RedactSensitiveTokens(const FString& Input, const FString& SecretKey, const FString& ServerAddress);
 }
 
 /**
- * Manages separate Offline and Online character saves (quest progress, equipment, weapon soul, world place)
- * and the accountless first-launch client key. Safe against interrupted writes and corrupted files.
+ * Manages separate Offline and Online character saves (quest progress, equipment, weapon soul, world place),
+ * exclusive per-profile file locks, read-only fallback handling, central pre-save state collection,
+ * and the accountless first-launch client key.
  */
 UCLASS()
 class UOutpostSaveSubsystem : public UGameInstanceSubsystem
@@ -117,18 +136,22 @@ class UOutpostSaveSubsystem : public UGameInstanceSubsystem
 
 public:
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
+	virtual void Deinitialize() override;
 
 	static UOutpostSaveSubsystem* Find(const UObject* WorldContext);
 
-	/** Switches between Offline and Online save profiles and loads the selected profile from disk. */
+	/** Switches between Offline and Online save profiles, acquires the exclusive profile lock, and loads from disk. */
 	void SetActiveProfile(EOutpostProfileMode Mode);
 	EOutpostProfileMode GetActiveProfile() const { return ActiveProfileMode; }
 
 	/** Loads the given profile from disk (or initializes a clean default profile if none exists). */
 	bool LoadProfile(EOutpostProfileMode Mode);
 
-	/** Atomically writes the currently active profile to disk with version + checksum + backup. */
-	bool SaveActiveProfile();
+	/**
+	 * Broadcasts OnBeforeSave() so registered systems (inventory, world position, quests) push their latest state,
+	 * then atomically writes the active profile to disk with version + SHA-1 + verified backup rotation.
+	 */
+	bool SaveActiveProfile(bool bCollectLiveState = true);
 
 	/** Returns true when a valid save file (or backup) exists on disk for Mode. */
 	bool HasSavedProfile(EOutpostProfileMode Mode) const;
@@ -136,16 +159,25 @@ public:
 	/** Removes main and backup save files for Mode and resets in-memory state if active. */
 	bool DeleteProfile(EOutpostProfileMode Mode);
 
-	// --- Quest-system & gameplay persistence API (used by jam/quests and OutpostSession) ---
+	/**
+	 * Central pre-save hook: gameplay systems (inventory, position, quests on jam/quests) bind here and push
+	 * their live state via Set*InMemory() before every save (including QuitToMenu, QuitGame, and Deinitialize).
+	 */
+	FOnOutpostBeforeSave& OnBeforeSave() { return BeforeSaveEvent; }
+
+	// --- Quest-system & gameplay persistence API (used by jam/quests, OutpostInventory and OutpostSession) ---
 
 	const FOutpostQuestProgressSave& GetQuestProgress() const;
 	bool SaveQuestProgress(const FOutpostQuestProgressSave& InProgress);
+	void SetQuestProgressInMemory(const FOutpostQuestProgressSave& InProgress);
 
 	const FOutpostEquipmentSave& GetEquipment() const;
 	bool SaveEquipment(const FOutpostEquipmentSave& InEquipment);
+	void SetEquipmentInMemory(const FOutpostEquipmentSave& InEquipment);
 
 	const FOutpostWorldPlaceSave& GetWorldPlace() const;
 	bool SaveWorldPlace(const FVector& PositionCm, float YawDegrees, FName Zone);
+	void SetWorldPlaceInMemory(const FVector& PositionCm, float YawDegrees, FName Zone);
 
 	bool SetFlag(FName FlagName, bool bSaveNow = true);
 	bool HasFlag(FName FlagName) const;
@@ -156,6 +188,12 @@ public:
 	/** Returns the accountless per-installation key (created on first launch). NEVER log or display this value. */
 	FString GetOrCreateClientKey();
 	bool HasClientKey() const;
+
+	/** Read-only / multi-instance storage status so the game always remains playable with a clear notice. */
+	bool IsStorageReadOnly() const { return bStorageReadOnly; }
+	bool IsProfileLockedByOtherInstance() const { return bProfileLockedByOtherInstance; }
+	const FText& GetStorageWarning() const { return StorageWarning; }
+	void SetSimulateReadOnlyForTests(bool bInReadOnly);
 
 	/** Overrides the storage directory (used by automated tests so they never touch user saves). */
 	void SetStorageDirectoryOverrideForTests(const FString& InDirectory);
@@ -169,7 +207,11 @@ public:
 private:
 	FString ResolveSaveDirectory() const;
 	FString GetClientKeyFilePath() const;
+	FString GetProfileLockFilePath(EOutpostProfileMode Mode) const;
+	bool AcquireProfileLock(EOutpostProfileMode Mode);
+	void ReleaseProfileLock();
 	void EnsureActiveSaveObject();
+	bool WriteActiveProfileBytes(bool bRotateBackup);
 
 	UPROPERTY()
 	TObjectPtr<UOutpostSaveGame> ActiveSave;
@@ -178,4 +220,14 @@ private:
 	FString CachedClientKey;
 	FString TestDirectoryOverride;
 	bool bLastLoadRecoveredFromBackup = false;
+	bool bStorageReadOnly = false;
+	bool bProfileLockedByOtherInstance = false;
+	bool bSimulateReadOnlyForTests = false;
+	bool bCollectingLiveState = false;
+	bool bHasLoadedAnyProfile = false;
+	FText StorageWarning;
+
+	TUniquePtr<IFileHandle> ActiveProfileLockHandle;
+	FString ActiveProfileLockPath;
+	FOnOutpostBeforeSave BeforeSaveEvent;
 };

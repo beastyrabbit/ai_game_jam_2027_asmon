@@ -1,0 +1,927 @@
+#include "OutpostLift.h"
+
+#include "Components/PrimitiveComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "GameFramework/Character.h"
+#include "GameFramework/GameStateBase.h"
+#include "GameFramework/Pawn.h"
+#include "HAL/IConsoleManager.h"
+#include "NavigationSystem.h"
+#include "Net/UnrealNetwork.h"
+#include "OutpostGate.h"
+#include "OutpostGraybox.h"
+#include "OutpostSave.h"
+
+namespace
+{
+	const FName LiftZoneCabin(TEXT("nest_aufzug"));
+	const FName LiftZoneBottomDoor(TEXT("nest_einstieg"));
+	const FName LiftZoneTopDoor(TEXT("nest_ausstieg"));
+	const FName LiftZoneBottomBarrier(TEXT("nest_sperre"));
+	const FName LiftZoneTopBarrier(TEXT("porter_sperre"));
+	const FName LiftZoneTopFloor(TEXT("raum5_porter"));
+	const FName LiftFlagBossDead(TEXT("broodmother_dead"));
+	const FName LiftFlagArrivedTop(TEXT("lift_arrived_top"));
+
+	void CmdBroodmotherDead(const TArray<FString>& Args, UWorld* World)
+	{
+		if (!World || World->GetNetMode() == NM_Client)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("outpost.BroodmotherDead must run on server"));
+			return;
+		}
+		const int32 GroupId = (!Args.IsEmpty() && Args[0].IsNumeric()) ? FCString::Atoi(*Args[0]) : 0;
+		const bool bOk = AOutpostLift::TriggerBroodmotherDead(World, GroupId);
+		UE_LOG(LogTemp, Display, TEXT("outpost.BroodmotherDead (group=%d): %s"), GroupId, bOk ? TEXT("activated") : TEXT("no lift found"));
+	}
+
+	void CmdLift(const TArray<FString>& Args, UWorld* World)
+	{
+		if (!World || World->GetNetMode() == NM_Client)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("outpost.Lift must run on server"));
+			return;
+		}
+		const FString Action = Args.IsEmpty() ? TEXT("status") : Args[0];
+		const int32 GroupId = (Args.Num() >= 2 && Args[1].IsNumeric()) ? FCString::Atoi(*Args[1]) : 0;
+		AOutpostLift* Lift = AOutpostLift::FindLift(World, GroupId);
+		if (!Lift)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("outpost.Lift: no lift for group %d"), GroupId);
+			return;
+		}
+		if (Action.Equals(TEXT("activate"), ESearchCase::IgnoreCase))
+		{
+			AOutpostLift::TriggerBroodmotherDead(World, GroupId);
+		}
+		else if (Action.Equals(TEXT("depart"), ESearchCase::IgnoreCase) || Action.Equals(TEXT("up"), ESearchCase::IgnoreCase))
+		{
+			Lift->StartTripUp();
+		}
+		else if (Action.Equals(TEXT("return"), ESearchCase::IgnoreCase) || Action.Equals(TEXT("down"), ESearchCase::IgnoreCase))
+		{
+			Lift->StartReturnDown();
+		}
+		else if (Action.Equals(TEXT("reset"), ESearchCase::IgnoreCase))
+		{
+			Lift->ResetLift();
+		}
+		UE_LOG(LogTemp, Display, TEXT("outpost.Lift [group=%d]: phase=%d pos=(%.0f,%.0f,%.0f) floorZone=%s bottomOpen=%d topOpen=%d"),
+			GroupId, static_cast<int32>(Lift->GetPhase()),
+			Lift->GetActorLocation().X, Lift->GetActorLocation().Y, Lift->GetActorLocation().Z,
+			*Lift->GetCurrentFloorZone().ToString(),
+			Lift->AreBottomDoorsOpen() ? 1 : 0, Lift->AreTopDoorsOpen() ? 1 : 0);
+	}
+
+	FAutoConsoleCommandWithWorldAndArgs CommandBroodmotherDead(
+		TEXT("outpost.BroodmotherDead"),
+		TEXT("Triggers broodmother_dead on the server (opens roofGate, nest_letzte_eier, and activates the nest elevator)"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&CmdBroodmotherDead));
+
+	FAutoConsoleCommandWithWorldAndArgs CommandLift(
+		TEXT("outpost.Lift"),
+		TEXT("Controls the nest elevator on the server: outpost.Lift <status|activate|depart|return|reset> [groupId]"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&CmdLift));
+}
+
+namespace OutpostLiftRules
+{
+	float ComputePathLength(const TArray<FVector>& Path)
+	{
+		float Total = 0.f;
+		for (int32 i = 1; i < Path.Num(); ++i)
+		{
+			Total += static_cast<float>(FVector::Dist(Path[i - 1], Path[i]));
+		}
+		return Total;
+	}
+
+	FVector EvaluatePathPosition(const TArray<FVector>& Path, double ElapsedSeconds, float DurationSeconds, bool bReverse)
+	{
+		if (Path.IsEmpty())
+		{
+			return FVector::ZeroVector;
+		}
+		if (Path.Num() == 1 || DurationSeconds <= KINDA_SMALL_NUMBER)
+		{
+			return bReverse ? Path[0] : Path.Last();
+		}
+
+		const float Alpha = static_cast<float>(FMath::Clamp(ElapsedSeconds / static_cast<double>(DurationSeconds), 0.0, 1.0));
+		const float PathAlpha = bReverse ? (1.f - Alpha) : Alpha;
+		const float TotalLen = ComputePathLength(Path);
+		if (TotalLen <= KINDA_SMALL_NUMBER)
+		{
+			return Path[0];
+		}
+
+		float TargetDist = PathAlpha * TotalLen;
+		for (int32 i = 1; i < Path.Num(); ++i)
+		{
+			const float SegLen = static_cast<float>(FVector::Dist(Path[i - 1], Path[i]));
+			if (TargetDist <= SegLen || i == Path.Num() - 1)
+			{
+				const float SegAlpha = SegLen > KINDA_SMALL_NUMBER ? FMath::Clamp(TargetDist / SegLen, 0.f, 1.f) : 1.f;
+				return FMath::Lerp(Path[i - 1], Path[i], SegAlpha);
+			}
+			TargetDist -= SegLen;
+		}
+		return Path.Last();
+	}
+
+	void ResolveDoorStates(EOutpostLiftPhase Phase, bool& bOutBottomOpen, bool& bOutTopOpen)
+	{
+		// Safety invariant: ALL doors are strictly closed while moving up or returning down.
+		bOutBottomOpen = (Phase == EOutpostLiftPhase::WaitingAtBottom);
+		bOutTopOpen = (Phase == EOutpostLiftPhase::ArrivedAtTop);
+	}
+
+	FName ResolveFloorZoneForPhase(EOutpostLiftPhase Phase)
+	{
+		// clemency.md:68 — hand over the moving cabin floor to the destination floor (Hall / raum5_porter) upon arrival.
+		return (Phase == EOutpostLiftPhase::ArrivedAtTop) ? LiftZoneTopFloor : LiftZoneCabin;
+	}
+
+	bool IsPointInsideCabin(const FVector& CabinOriginCm, const FVector& PointCm)
+	{
+		// Cabin interior is 5x5 m centered on CabinOriginCm (walls at +/-275 cm, half-thickness 25 cm -> clear +/-250 cm).
+		const FVector Rel = PointCm - CabinOriginCm;
+		return FMath::Abs(Rel.X) <= 245.f && FMath::Abs(Rel.Y) <= 245.f && Rel.Z >= -40.f && Rel.Z <= 460.f;
+	}
+
+	bool IsPointInLowerNest(const FVector& PointCm)
+	{
+		return PointCm.Z < -1200.f;
+	}
+
+	bool ShouldCabinBlockGroup(int32 CabinGroupId, int32 PlayerGroupId)
+	{
+		return CabinGroupId == PlayerGroupId;
+	}
+
+	FVector ResolveSafeTopExitPosition(const FVector& TopCabinOriginCm)
+	{
+		// Porter hall opens immediately north (-Y) of TopCabinOriginCm (-4600, 2000, 0) past porter_sperre at Y=1660.
+		return TopCabinOriginCm + FVector(0.f, -580.f, 95.f);
+	}
+}
+
+AOutpostLift::AOutpostLift()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	bReplicates = true;
+	bAlwaysRelevant = true;
+	SetNetUpdateFrequency(10.f);
+
+	// Movable root so UE's UCharacterMovementComponent::UpdateBasedMovement treats cabin floor as a dynamic base.
+	USceneComponent* Root = CreateDefaultSubobject<USceneComponent>(TEXT("LiftRoot"));
+	Root->SetMobility(EComponentMobility::Movable);
+	RootComponent = Root;
+}
+
+void AOutpostLift::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+	DOREPLIFETIME(AOutpostLift, NetState);
+}
+
+double AOutpostLift::ResolveServerTime() const
+{
+	const UWorld* World = GetWorld();
+	const AGameStateBase* GS = World ? World->GetGameState() : nullptr;
+	return GS ? GS->GetServerWorldTimeSeconds() : (World ? World->GetTimeSeconds() : 0.0);
+}
+
+void AOutpostLift::InitializeLift(
+	int32 InGroupId,
+	const TMap<FName, TArray<TObjectPtr<UStaticMeshComponent>>>* GrayboxZoneMeshes)
+{
+	if (bInitialized)
+	{
+		return;
+	}
+	bInitialized = true;
+	NetState.GroupId = InGroupId;
+	NetState.TripDuration = DefaultTravelDurationSeconds;
+
+	if (const UOutpostGrayboxData* Data = UOutpostGrayboxData::Find(this); Data && Data->IsLoaded())
+	{
+		LiftPath = Data->Lift().Path;
+	}
+	if (LiftPath.IsEmpty())
+	{
+		// Fallback matching graybox.json if called in a stripped unit test without loaded graybox.
+		LiftPath = {
+			FVector(800.f, 1800.f, -2600.f),
+			FVector(800.f, 3500.f, -600.f),
+			FVector(-4600.f, 3500.f, -600.f),
+			FVector(-4600.f, 2000.f, 0.f),
+		};
+	}
+
+	SetActorLocation(LiftPath[0], false, nullptr, ETeleportType::TeleportPhysics);
+	BuildCabinGeometry(GrayboxZoneMeshes);
+	UpdateFloorZoneTag(LiftZoneCabin);
+	ApplyStateAtTime(ResolveServerTime());
+}
+
+void AOutpostLift::BuildCabinGeometry(const TMap<FName, TArray<TObjectPtr<UStaticMeshComponent>>>* GrayboxZoneMeshes)
+{
+	// Hide & disable collision on the static graybox cabin boxes for Group 0 so the shaft is completely clear.
+	if (GrayboxZoneMeshes)
+	{
+		if (const TArray<TObjectPtr<UStaticMeshComponent>>* StaticCabin = GrayboxZoneMeshes->Find(LiftZoneCabin))
+		{
+			for (UStaticMeshComponent* Comp : *StaticCabin)
+			{
+				if (Comp)
+				{
+					Comp->SetVisibility(false);
+					Comp->SetHiddenInGame(true);
+					Comp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+					Comp->SetCanEverAffectNavigation(false);
+				}
+			}
+		}
+	}
+
+	// Suppress the static gate clones for the two moving cabin doors (nest_einstieg, nest_ausstieg) without altering their IsOpen() state.
+	if (UWorld* World = GetWorld())
+	{
+		if (AOutpostGate* BottomDoorGate = AOutpostGate::FindGate(World, LiftZoneBottomDoor))
+		{
+			BottomDoorGate->SetSuppressedByLift(true);
+		}
+		if (AOutpostGate* TopDoorGate = AOutpostGate::FindGate(World, LiftZoneTopDoor))
+		{
+			TopDoorGate->SetSuppressedByLift(true);
+		}
+	}
+
+	const UOutpostGrayboxData* Data = UOutpostGrayboxData::Find(this);
+	UStaticMesh* CubeMesh = OutpostGraybox::LoadCubeMesh();
+	if (!Data || !Data->IsLoaded() || !CubeMesh || LiftPath.IsEmpty())
+	{
+		return;
+	}
+
+	const FVector PathStart = LiftPath[0];
+	TMap<FString, UMaterialInterface*> Materials;
+
+	for (const FOutpostGrayboxBox& SrcBox : Data->Boxes())
+	{
+		const bool bIsCabin = (SrcBox.Zone == LiftZoneCabin);
+		const bool bIsBottomDoor = (SrcBox.Zone == LiftZoneBottomDoor);
+		const bool bIsTopDoor = (SrcBox.Zone == LiftZoneTopDoor);
+		if (!bIsCabin && !bIsBottomDoor && !bIsTopDoor)
+		{
+			continue;
+		}
+
+		// Convert world graybox coordinates into cabin-local offset relative to path[0] (zero rotation).
+		FOutpostGrayboxBox LocalBox = SrcBox;
+		LocalBox.Center = SrcBox.Center - PathStart;
+
+		UMaterialInterface* Mat = OutpostGraybox::GetKindMaterial(this, LocalBox.Kind, Materials);
+		UStaticMeshComponent* Comp = OutpostGraybox::AddBoxComponent(this, RootComponent, LocalBox, CubeMesh, Mat);
+		if (!Comp)
+		{
+			continue;
+		}
+		Comp->SetMobility(EComponentMobility::Movable);
+		Comp->SetCanEverAffectNavigation(false);
+		Comp->CanCharacterStepUpOn = ECB_Yes;
+
+		if (bIsCabin)
+		{
+			CabinStructureMeshes.Add(Comp);
+			if (SrcBox.Kind.Equals(TEXT("floor"), ESearchCase::IgnoreCase))
+			{
+				FloorComponent = Comp;
+			}
+		}
+		else if (bIsBottomDoor)
+		{
+			BottomDoorMeshes.Add(Comp);
+		}
+		else if (bIsTopDoor)
+		{
+			TopDoorMeshes.Add(Comp);
+		}
+	}
+}
+
+void AOutpostLift::UpdateFloorZoneTag(FName NewZone)
+{
+	if (CurrentFloorZone == NewZone && FloorComponent)
+	{
+		return;
+	}
+	CurrentFloorZone = NewZone;
+	if (!FloorComponent)
+	{
+		return;
+	}
+	const FString Prefix(TEXT("OutpostZone:"));
+	FloorComponent->ComponentTags.RemoveAll([&Prefix](FName Tag)
+	{
+		return Tag.ToString().StartsWith(Prefix, ESearchCase::IgnoreCase);
+	});
+	const FName Tag = OutpostGraybox::MakeZoneTag(NewZone);
+	if (!Tag.IsNone())
+	{
+		FloorComponent->ComponentTags.Add(Tag);
+	}
+}
+
+bool AOutpostLift::AreBottomDoorsOpen() const
+{
+	bool bBottom = false, bTop = false;
+	OutpostLiftRules::ResolveDoorStates(NetState.Phase, bBottom, bTop);
+	return bBottom;
+}
+
+bool AOutpostLift::AreTopDoorsOpen() const
+{
+	bool bBottom = false, bTop = false;
+	OutpostLiftRules::ResolveDoorStates(NetState.Phase, bBottom, bTop);
+	return bTop;
+}
+
+FVector AOutpostLift::GetCabinLocationAtServerTime(double ServerTime) const
+{
+	if (LiftPath.IsEmpty())
+	{
+		return GetActorLocation();
+	}
+	switch (NetState.Phase)
+	{
+	case EOutpostLiftPhase::Locked:
+	case EOutpostLiftPhase::WaitingAtBottom:
+		return LiftPath[0];
+	case EOutpostLiftPhase::ArrivedAtTop:
+		return LiftPath.Last();
+	case EOutpostLiftPhase::MovingUp:
+		return OutpostLiftRules::EvaluatePathPosition(LiftPath, ServerTime - NetState.TripStartTime, NetState.TripDuration, false);
+	case EOutpostLiftPhase::ReturningDown:
+		return OutpostLiftRules::EvaluatePathPosition(LiftPath, ServerTime - NetState.TripStartTime, NetState.TripDuration, true);
+	default:
+		return LiftPath[0];
+	}
+}
+
+FTransform AOutpostLift::GetSafeTopExitTransform() const
+{
+	const FVector TopOrigin = LiftPath.IsEmpty() ? FVector(-4600.f, 2000.f, 0.f) : LiftPath.Last();
+	const FVector ExitPos = OutpostLiftRules::ResolveSafeTopExitPosition(TopOrigin);
+	return FTransform(FRotator(0.f, -90.f, 0.f), ExitPos);
+}
+
+void AOutpostLift::ApplyDoorStates(bool bBottomOpen, bool bTopOpen)
+{
+	if (bHasAppliedInitialDoors && bBottomOpen == bLastBottomDoorOpen && bTopOpen == bLastTopDoorOpen)
+	{
+		return;
+	}
+	const bool bClosingBottom = bHasAppliedInitialDoors && bLastBottomDoorOpen && !bBottomOpen;
+	const bool bClosingTop = bHasAppliedInitialDoors && bLastTopDoorOpen && !bTopOpen;
+
+	bHasAppliedInitialDoors = true;
+	bLastBottomDoorOpen = bBottomOpen;
+	bLastTopDoorOpen = bTopOpen;
+
+	if (HasAuthority() && (bClosingBottom || bClosingTop))
+	{
+		PushActorsClearOfCabinDoors(bClosingBottom);
+	}
+
+	auto SetDoorMeshList = [](TArray<TObjectPtr<UStaticMeshComponent>>& List, bool bOpen)
+	{
+		for (UStaticMeshComponent* Mesh : List)
+		{
+			if (Mesh)
+			{
+				Mesh->SetCollisionEnabled(bOpen ? ECollisionEnabled::NoCollision : ECollisionEnabled::QueryAndPhysics);
+				Mesh->SetVisibility(!bOpen);
+			}
+		}
+	};
+	SetDoorMeshList(BottomDoorMeshes, bBottomOpen);
+	SetDoorMeshList(TopDoorMeshes, bTopOpen);
+
+	// Only Group 0 controls the shared graybox station barriers; concurrent group lifts keep station barriers open only when safe.
+	if (HasAuthority() && NetState.GroupId == 0)
+	{
+		if (UWorld* World = GetWorld())
+		{
+			AOutpostGate::SetGateOpenByName(World, LiftZoneBottomBarrier, bBottomOpen);
+			AOutpostGate::SetGateOpenByName(World, LiftZoneTopBarrier, bTopOpen);
+		}
+	}
+}
+
+void AOutpostLift::ApplyStateAtTime(double ServerTime)
+{
+	const FVector TargetPos = GetCabinLocationAtServerTime(ServerTime);
+	// ETeleportType::None preserves velocity/delta continuity so UE's UpdateBasedMovement carries characters smoothly without jitter.
+	if (!GetActorLocation().Equals(TargetPos, 0.05f))
+	{
+		SetActorLocation(TargetPos, false, nullptr, ETeleportType::None);
+	}
+
+	bool bBottomOpen = false, bTopOpen = false;
+	OutpostLiftRules::ResolveDoorStates(NetState.Phase, bBottomOpen, bTopOpen);
+	ApplyDoorStates(bBottomOpen, bTopOpen);
+
+	const FName TargetFloorZone = OutpostLiftRules::ResolveFloorZoneForPhase(NetState.Phase);
+	if (TargetFloorZone != CurrentFloorZone)
+	{
+		UpdateFloorZoneTag(TargetFloorZone);
+		if (NetState.Phase == EOutpostLiftPhase::ArrivedAtTop)
+		{
+			ArrivedAtFloorEvent.Broadcast(NetState.GroupId, TargetFloorZone);
+		}
+	}
+}
+
+void AOutpostLift::OnRep_NetState()
+{
+	if (!bInitialized)
+	{
+		InitializeLift(NetState.GroupId, nullptr);
+	}
+	ApplyStateAtTime(ResolveServerTime());
+}
+
+void AOutpostLift::ActivateAfterBossDead(double ExplicitServerTime)
+{
+	if (!HasAuthority())
+	{
+		return;
+	}
+	NetState.bBossDead = true;
+	if (NetState.Phase == EOutpostLiftPhase::Locked)
+	{
+		NetState.Phase = EOutpostLiftPhase::WaitingAtBottom;
+		NetState.TripStartTime = -1.0;
+		BoardingWaitElapsed = 0.f;
+		AllBoardedElapsed = 0.f;
+		ReturnGraceElapsed = 0.f;
+	}
+	if (NetState.GroupId == 0)
+	{
+		if (UWorld* World = GetWorld())
+		{
+			AOutpostGate::ApplyBossDead(World, true);
+			AOutpostGate::SetGateOpenByName(World, TEXT("nest_letzte_eier"), true);
+		}
+		if (UOutpostSaveSubsystem* Save = UOutpostSaveSubsystem::Find(this))
+		{
+			Save->SetFlag(LiftFlagBossDead, true);
+		}
+	}
+	ApplyStateAtTime(ExplicitServerTime >= 0.0 ? ExplicitServerTime : ResolveServerTime());
+	ForceNetUpdate();
+}
+
+bool AOutpostLift::StartTripUp(double ExplicitServerTime)
+{
+	if (!HasAuthority())
+	{
+		return false;
+	}
+	if (NetState.Phase == EOutpostLiftPhase::MovingUp || NetState.Phase == EOutpostLiftPhase::ArrivedAtTop)
+	{
+		return false;
+	}
+	const double Now = ExplicitServerTime >= 0.0 ? ExplicitServerTime : ResolveServerTime();
+	NetState.bBossDead = true;
+	BoardCompanionsIntoCabin();
+	NetState.Phase = EOutpostLiftPhase::MovingUp;
+	NetState.TripStartTime = Now;
+	BoardingWaitElapsed = 0.f;
+	AllBoardedElapsed = 0.f;
+	ReturnGraceElapsed = 0.f;
+	ApplyStateAtTime(Now);
+	ForceNetUpdate();
+	return true;
+}
+
+bool AOutpostLift::StartReturnDown(double ExplicitServerTime)
+{
+	if (!HasAuthority())
+	{
+		return false;
+	}
+	if (NetState.Phase != EOutpostLiftPhase::ArrivedAtTop)
+	{
+		return false;
+	}
+	const double Now = ExplicitServerTime >= 0.0 ? ExplicitServerTime : ResolveServerTime();
+	NetState.Phase = EOutpostLiftPhase::ReturningDown;
+	NetState.TripStartTime = Now;
+	ReturnGraceElapsed = 0.f;
+	ApplyStateAtTime(Now);
+	ForceNetUpdate();
+	return true;
+}
+
+void AOutpostLift::ResetLift()
+{
+	if (!HasAuthority())
+	{
+		return;
+	}
+	NetState.bBossDead = false;
+	NetState.Phase = EOutpostLiftPhase::Locked;
+	NetState.TripStartTime = -1.0;
+	BoardingWaitElapsed = 0.f;
+	AllBoardedElapsed = 0.f;
+	ReturnGraceElapsed = 0.f;
+	bSavedTopArrival = false;
+	ApplyStateAtTime(ResolveServerTime());
+	ForceNetUpdate();
+}
+
+void AOutpostLift::RegisterGroupCompanion(APawn* CompanionPawn)
+{
+	if (CompanionPawn)
+	{
+		GroupCompanions.AddUnique(CompanionPawn);
+	}
+}
+
+void AOutpostLift::RegisterGroupMember(APawn* PlayerPawn)
+{
+	if (PlayerPawn)
+	{
+		ExplicitGroupMembers.AddUnique(PlayerPawn);
+	}
+}
+
+void AOutpostLift::ApplyGroupCollisionFilter(AActor* TargetActor, int32 TargetGroupId)
+{
+	if (!TargetActor)
+	{
+		return;
+	}
+	const bool bShouldBlock = OutpostLiftRules::ShouldCabinBlockGroup(NetState.GroupId, TargetGroupId);
+	auto ApplyOnComponents = [TargetActor, bShouldBlock](TArray<TObjectPtr<UStaticMeshComponent>>& Comps)
+	{
+		for (UStaticMeshComponent* Comp : Comps)
+		{
+			if (Comp)
+			{
+				Comp->IgnoreActorWhenMoving(TargetActor, !bShouldBlock);
+			}
+		}
+	};
+	ApplyOnComponents(CabinStructureMeshes);
+	ApplyOnComponents(BottomDoorMeshes);
+	ApplyOnComponents(TopDoorMeshes);
+
+	if (UPrimitiveComponent* TargetRoot = Cast<UPrimitiveComponent>(TargetActor->GetRootComponent()))
+	{
+		TargetRoot->IgnoreActorWhenMoving(this, !bShouldBlock);
+	}
+
+	// On clients, hide foreign-group cabins completely so they never obstruct vision or movement in the Porter hall.
+	if (GetNetMode() == NM_Client)
+	{
+		if (const APawn* Pawn = Cast<APawn>(TargetActor); Pawn && Pawn->IsLocallyControlled())
+		{
+			SetActorHiddenInGame(!bShouldBlock);
+		}
+	}
+}
+
+void AOutpostLift::CollectGroupPlayers(TArray<APawn*>& OutLivingPlayers) const
+{
+	OutLivingPlayers.Reset();
+	if (!ExplicitGroupMembers.IsEmpty())
+	{
+		for (const TWeakObjectPtr<APawn>& WeakPawn : ExplicitGroupMembers)
+		{
+			if (APawn* P = WeakPawn.Get(); P && !P->IsActorBeingDestroyed())
+			{
+				OutLivingPlayers.Add(P);
+			}
+		}
+		return;
+	}
+	if (NetState.GroupId != 0 || !GetWorld())
+	{
+		return;
+	}
+	for (TActorIterator<ACharacter> It(GetWorld()); It; ++It)
+	{
+		ACharacter* Char = *It;
+		if (Char && Char->IsPlayerControlled() && !Char->IsActorBeingDestroyed())
+		{
+			OutLivingPlayers.Add(Char);
+		}
+	}
+}
+
+bool AOutpostLift::HasAnyRiderInsideCabin(const TArray<APawn*>& Players) const
+{
+	const FVector CabinPos = GetActorLocation();
+	for (const APawn* P : Players)
+	{
+		if (P && OutpostLiftRules::IsPointInsideCabin(CabinPos, P->GetActorLocation()))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+bool AOutpostLift::AreAllPlayersInsideCabin(const TArray<APawn*>& Players) const
+{
+	if (Players.IsEmpty())
+	{
+		return false;
+	}
+	const FVector CabinPos = GetActorLocation();
+	for (const APawn* P : Players)
+	{
+		if (!P || !OutpostLiftRules::IsPointInsideCabin(CabinPos, P->GetActorLocation()))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+bool AOutpostLift::HasStragglersAtBottom(const TArray<APawn*>& Players) const
+{
+	const FVector CabinPos = GetActorLocation();
+	for (const APawn* P : Players)
+	{
+		if (P && OutpostLiftRules::IsPointInLowerNest(P->GetActorLocation())
+			&& !OutpostLiftRules::IsPointInsideCabin(CabinPos, P->GetActorLocation()))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+void AOutpostLift::BoardCompanionsIntoCabin()
+{
+	UWorld* World = GetWorld();
+	if (!World || GroupCompanions.IsEmpty())
+	{
+		return;
+	}
+	const FVector CabinPos = GetActorLocation();
+	int32 SlotIdx = 0;
+	for (const TWeakObjectPtr<APawn>& WeakComp : GroupCompanions)
+	{
+		APawn* Companion = WeakComp.Get();
+		if (!Companion || Companion->IsActorBeingDestroyed())
+		{
+			continue;
+		}
+		if (OutpostLiftRules::IsPointInsideCabin(CabinPos, Companion->GetActorLocation()))
+		{
+			continue;
+		}
+		// Place non-boarding companions inside the cabin grid before doors close so nobody gets left behind.
+		const float OffsetX = ((SlotIdx % 3) - 1) * 95.f;
+		const float OffsetY = ((SlotIdx / 3) - 1) * 95.f;
+		SlotIdx++;
+		FVector Target = CabinPos + FVector(OffsetX, OffsetY, 100.f);
+		World->FindTeleportSpot(Companion, Target, Companion->GetActorRotation());
+		Companion->TeleportTo(Target, Companion->GetActorRotation(), false, true);
+	}
+}
+
+void AOutpostLift::PushActorsClearOfCabinDoors(bool bClosingBottomDoor)
+{
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return;
+	}
+	const FVector CabinPos = GetActorLocation();
+	for (TActorIterator<APawn> It(World); It; ++It)
+	{
+		APawn* Pawn = *It;
+		if (!Pawn || Pawn->IsActorBeingDestroyed())
+		{
+			continue;
+		}
+		const FVector Rel = Pawn->GetActorLocation() - CabinPos;
+		if (bClosingBottomDoor)
+		{
+			// Bottom door sits at local X = -275 cm (Y in [-250..+250]). Push doorway standers safely inside cabin (+X).
+			if (FMath::Abs(Rel.X - (-275.f)) < 85.f && FMath::Abs(Rel.Y) < 280.f && Rel.Z >= -40.f && Rel.Z <= 460.f)
+			{
+				FVector SafeIn = CabinPos + FVector(-120.f, FMath::Clamp(static_cast<float>(Rel.Y), -180.f, 180.f), 95.f);
+				World->FindTeleportSpot(Pawn, SafeIn, Pawn->GetActorRotation());
+				Pawn->TeleportTo(SafeIn, Pawn->GetActorRotation(), false, false);
+			}
+		}
+		else
+		{
+			// Top door sits at local Y = -275 cm (X in [-250..+250]). Push doorway standers safely out into Porter hall (-Y).
+			if (FMath::Abs(Rel.Y - (-275.f)) < 85.f && FMath::Abs(Rel.X) < 280.f && Rel.Z >= -40.f && Rel.Z <= 460.f)
+			{
+				FVector SafeOut = CabinPos + FVector(FMath::Clamp(static_cast<float>(Rel.X), -180.f, 180.f), -440.f, 95.f);
+				World->FindTeleportSpot(Pawn, SafeOut, Pawn->GetActorRotation());
+				Pawn->TeleportTo(SafeOut, Pawn->GetActorRotation(), false, false);
+			}
+		}
+	}
+}
+
+void AOutpostLift::PersistTopArrivalCheckpoint()
+{
+	if (bSavedTopArrival || NetState.GroupId != 0)
+	{
+		return;
+	}
+	bSavedTopArrival = true;
+	if (UOutpostSaveSubsystem* Save = UOutpostSaveSubsystem::Find(this))
+	{
+		const FTransform SafeExit = GetSafeTopExitTransform();
+		Save->SetFlag(LiftFlagBossDead, false);
+		Save->SetFlag(LiftFlagArrivedTop, false);
+		Save->SaveWorldPlace(SafeExit.GetLocation(), SafeExit.GetRotation().Rotator().Yaw, LiftZoneTopFloor);
+	}
+}
+
+void AOutpostLift::StepLift(double ServerTime, float DeltaSeconds)
+{
+	if (!HasAuthority())
+	{
+		ApplyStateAtTime(ServerTime);
+		return;
+	}
+
+	const float Dt = FMath::Max(0.f, DeltaSeconds);
+
+	if (NetState.Phase == EOutpostLiftPhase::WaitingAtBottom)
+	{
+		TArray<APawn*> Players;
+		CollectGroupPlayers(Players);
+		const bool bAnyInside = HasAnyRiderInsideCabin(Players);
+		const bool bAllInside = AreAllPlayersInsideCabin(Players);
+
+		if (bAllInside)
+		{
+			AllBoardedElapsed += Dt;
+			if (AllBoardedElapsed >= DefaultAllBoardedDelaySeconds)
+			{
+				StartTripUp(ServerTime);
+				return;
+			}
+		}
+		else
+		{
+			AllBoardedElapsed = 0.f;
+		}
+
+		if (bAnyInside)
+		{
+			BoardingWaitElapsed += Dt;
+			if (BoardingWaitElapsed >= DefaultBoardingTimeoutSeconds)
+			{
+				// Never wait forever for stragglers; depart now and return automatically once top riders exit.
+				StartTripUp(ServerTime);
+				return;
+			}
+		}
+		else
+		{
+			BoardingWaitElapsed = 0.f;
+		}
+	}
+	else if (NetState.Phase == EOutpostLiftPhase::MovingUp)
+	{
+		if (ServerTime - NetState.TripStartTime >= static_cast<double>(NetState.TripDuration))
+		{
+			NetState.Phase = EOutpostLiftPhase::ArrivedAtTop;
+			ReturnGraceElapsed = 0.f;
+			PersistTopArrivalCheckpoint();
+			ForceNetUpdate();
+		}
+	}
+	else if (NetState.Phase == EOutpostLiftPhase::ArrivedAtTop)
+	{
+		TArray<APawn*> Players;
+		CollectGroupPlayers(Players);
+		const bool bCabinEmpty = !HasAnyRiderInsideCabin(Players);
+		if (bCabinEmpty && HasStragglersAtBottom(Players))
+		{
+			ReturnGraceElapsed += Dt;
+			if (ReturnGraceElapsed >= DefaultReturnGraceSeconds)
+			{
+				StartReturnDown(ServerTime);
+				return;
+			}
+		}
+		else
+		{
+			ReturnGraceElapsed = 0.f;
+		}
+	}
+	else if (NetState.Phase == EOutpostLiftPhase::ReturningDown)
+	{
+		if (ServerTime - NetState.TripStartTime >= static_cast<double>(NetState.TripDuration))
+		{
+			NetState.Phase = EOutpostLiftPhase::WaitingAtBottom;
+			NetState.TripStartTime = -1.0;
+			BoardingWaitElapsed = 0.f;
+			AllBoardedElapsed = 0.f;
+			ForceNetUpdate();
+		}
+	}
+
+	ApplyStateAtTime(ServerTime);
+}
+
+void AOutpostLift::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	if (!bInitialized)
+	{
+		return;
+	}
+	StepLift(ResolveServerTime(), DeltaSeconds);
+}
+
+AOutpostLift* AOutpostLift::FindLift(UWorld* World, int32 GroupId)
+{
+	if (!World)
+	{
+		return nullptr;
+	}
+	for (TActorIterator<AOutpostLift> It(World); It; ++It)
+	{
+		if (AOutpostLift* Lift = *It; Lift && Lift->GetGroupId() == GroupId)
+		{
+			return Lift;
+		}
+	}
+	return nullptr;
+}
+
+AOutpostLift* AOutpostLift::SpawnGroupLift(UWorld* World, int32 GroupId)
+{
+	if (!World)
+	{
+		return nullptr;
+	}
+	if (AOutpostLift* Existing = FindLift(World, GroupId))
+	{
+		return Existing;
+	}
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AOutpostLift* NewLift = World->SpawnActor<AOutpostLift>(FVector::ZeroVector, FRotator::ZeroRotator, Params);
+	if (NewLift)
+	{
+		NewLift->InitializeLift(GroupId, nullptr);
+	}
+	return NewLift;
+}
+
+bool AOutpostLift::TriggerBroodmotherDead(UWorld* World, int32 GroupId)
+{
+	AOutpostLift* Lift = FindLift(World, GroupId);
+	if (!Lift || !Lift->HasAuthority())
+	{
+		return false;
+	}
+	Lift->ActivateAfterBossDead();
+	return true;
+}
+
+bool AOutpostLift::ResolvePostBossSafeSpawn(UWorld* World, FTransform& OutTransform, int32 GroupId)
+{
+	const AOutpostLift* Lift = FindLift(World, GroupId);
+	const UOutpostSaveSubsystem* Save = UOutpostSaveSubsystem::Find(World);
+
+	const bool bSavedBossDead = Save && Save->HasFlag(LiftFlagBossDead);
+	const bool bSavedArrivedTop = Save && Save->HasFlag(LiftFlagArrivedTop);
+	const bool bLiftBossDead = Lift && Lift->IsBossDead();
+
+	if (bSavedArrivedTop || (bLiftBossDead && Lift->GetPhase() != EOutpostLiftPhase::WaitingAtBottom))
+	{
+		OutTransform = Lift
+			? Lift->GetSafeTopExitTransform()
+			: FTransform(FRotator(0.f, -90.f, 0.f), OutpostLiftRules::ResolveSafeTopExitPosition(FVector(-4600.f, 2000.f, 0.f)));
+		return true;
+	}
+	if (bSavedBossDead && Lift)
+	{
+		// Boss was beaten and saved while still below -> ensure the lift is open/reachable or drop player safely at top exit.
+		OutTransform = Lift->GetSafeTopExitTransform();
+		return true;
+	}
+	return false;
+}
