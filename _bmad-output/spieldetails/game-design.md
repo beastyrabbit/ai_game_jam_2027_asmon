@@ -97,7 +97,7 @@ Ablauf im Jam-Beitrag: Die schwere Waffe bekommt man mitten in der großen Welle
 
 Höhepunkt: erst die große Welle mit Übergabe der schweren Waffe, dann hinunter ins Nest zum Boss. Danach steht der fertige Outpost. [User]
 
-Die Regeln verlangen mindestens 30 Minuten. Ziel sind rund 50 Minuten, damit auch schnelle Spieler sicher darüber liegen. Die Zeiten sind Planwerte und müssen durch Probespielen bestätigt werden. [Thread]
+Die Regeln verlangen seit der [Änderung vom 2027-01-01](../../docs/rule-changes-2027-01-01.md) mindestens 15 Minuten mit klarem Anfang und Ende. Der ganze Ablauf zielt auf rund 50 Minuten, der [Kern](#kern-zuerst-bauen) auf rund 25. Die Zeiten sind Planwerte und müssen durch Probespielen bestätigt werden. [Thread]
 
 | Nr. | Abschnitt | Ziel | Was passiert | Herkunft |
 | --- | --- | --- | --- | --- |
@@ -114,6 +114,32 @@ Die Regeln verlangen mindestens 30 Minuten. Ziel sind rund 50 Minuten, damit auc
 - Die freie Reihenfolge in Abschnitt 5 ist die kleine Fassung der wählbaren Wege aus der Vision. [Thread]
 - Die schwere Waffe ist uralt und hat ihre Seele längst verdient. Sie darf deshalb sofort benutzt werden, ohne dass es der Lehre widerspricht. [Vorschlag]
 - Wird die Zeit knapp, wird zuerst die Welle kürzer. Boss und Ende bleiben, weil die Regeln ein klares Ende verlangen. [Thread]
+
+### Kern: zuerst bauen
+
+Dieser Teil ist allein schon ein vollständiger Beitrag mit Anfang und Ende. Er wird zuerst fertig, alles andere kommt darauf. [Thread]
+
+| Abschnitt | Ziel | Inhalt |
+| --- | --- | --- |
+| Landung | 3 min | Aufprall, sofort ein Monster. Die Waffe nimmt man noch in der Kapsel |
+| Zeichen des Cult | 2 min | Aufstellen und huldigen |
+| Untere Ebene räumen | 7 min | Mehrere Räume, danach beziehen eigene Leute Stellung |
+| Große Welle | 5 min | Outpost verteidigen, schwere Waffe |
+| Weg ins Nest | 3 min | Kurzer Abstieg mit einem Kampf |
+| Brutmutter, Phase 1 | 3 min | Vier Angriffe und ein eigenes Ende des Kampfes |
+| Ende | 2 min | Fertiger Outpost, Meldung, Ausblick |
+| **Summe** | **25 min** | |
+
+- 25 Minuten sind der Plan, damit auch schnelle Spieler über 15 liegen. Das muss mit einem schnellen Durchlauf gemessen werden. Liegt er unter 15 Minuten, wird die untere Ebene länger.
+- Gegner im Kern: Läufer, Spucker, Hirte, Schütze und die Brutmutter. Das ist Stufe 1 der [Baureihenfolge](#baureihenfolge).
+- Der Kern läuft allein und braucht noch keine KI-Begleiter.
+- Ein Waffenaufstieg ist im Kern enthalten, spätestens mit dem Sieg über die Brutmutter.
+
+Danach in dieser Reihenfolge:
+
+1. Einstimmung vor der Landung und Brutmutter mit allen drei Phasen
+2. Straße, Sumpf und Lager, jeweils einzeln ergänzbar
+3. Nest als voller Dungeon mit KI-Begleitern, dann der Modus für 6 Spieler
 
 ## 5. Mit anderen spielen
 
@@ -383,7 +409,7 @@ Angriffe und Phasen: [Thread]
 ### Raid
 
 - Ein großer Raid mit bis zu 40 Spielern, der sich dynamisch an die Spielerzahl anpasst. Er muss nicht perfekt ausbalanciert sein, weil sich das mit 40 Leuten nicht testen lässt. [User]
-- Erst nach dem vollständigen Jam-Beitrag, weil er für die Pflicht von 30 Minuten nicht gebraucht wird. [Thread]
+- Erst nach dem vollständigen Jam-Beitrag, weil er für die Pflicht von 15 Minuten nicht gebraucht wird. [Thread]
 
 ## 12. Story und Quests
 

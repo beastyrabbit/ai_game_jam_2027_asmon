@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 14:12 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 14:10 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -34,11 +34,11 @@ Stand 2027-01-01 14:12 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | --- | --- | --- |
 | Slogan | `slogan/` | **Fertig, vom User entschieden** |
 | Namensfindung | `name/` | **Fertig**, Kirche und Planet benannt. Der Spielname bleibt vorläufig |
-| Spieldetails | `spieldetails/` | Großer Teilstand vom User freigegeben: Ablauf, Waffen, Seele und Loot, Gegner, Outpost, Boss, Dungeon. Weiter mit Klassen und Skilltree |
+| Spieldetails | `spieldetails/` | Großer Teilstand vom User freigegeben: Ablauf, Waffen, Seele und Loot, Gegner, Outpost, Boss, Dungeon. Zuerst wird ein Kern von rund 25 Minuten gebaut. Klassen vorgeschlagen, offene Frage: wie viele Fähigkeiten neben dem Schießen |
 | Story und Quests | `story/` | gestartet, Grundlage ist `spieldetails/story-und-quests.md` |
-| Concept Art: Titel und Logo | `concept-art-titel/` | Titelbild: Der User bevorzugt das Ölgemälde mit sichtbaren Lichtstrahlen. Hauptlogo: freie, düstere und militärische Entwürfe ohne Bindung an frühere Runden. Auswahl offen |
-| Wissen zu Bild- und Videogeneratoren | nur lokal | Leitfaden fertig und an Concept Art gegeben |
-| Technik und Engine | `technik/` auf Branch `jam/technik` | Neue Empfehlung: Unreal 5.8 mit dem Server, den Unreal mitbringt, Ziel 100 Spieler je Kartenkopie. Wartet auf drei Antworten des Users |
+| Concept Art: Titel und Logo | `concept-art-titel/` | Titelbild: Der User bevorzugt das Ölgemälde mit sichtbaren Lichtstrahlen. Hauptlogo: freie, düstere und militärische Entwürfe ohne Bindung an frühere Runden. Neues Gemälde und sechs freie Logos liegen beim User |
+| Wissen zu Bild- und Videogeneratoren | nur lokal | **Fertig**, Leitfaden an Concept Art gegeben |
+| Technik und Engine | `technik/` auf Branch `jam/technik` | Neue Empfehlung: Unreal 5.8 mit dem Server, den Unreal mitbringt, Ziel 100 Spieler je Kartenkopie. Der User neigt zu Unreal und lässt noch prüfen, womit aktuelle MMORPGs gebaut sind |
 | 3D-Modelle | | wartet auf Engine und Concept Art |
 | Implementierung | | wartet auf Engine und Spieldetails |
 

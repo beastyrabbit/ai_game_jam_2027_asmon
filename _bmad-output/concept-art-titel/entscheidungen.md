@@ -67,3 +67,33 @@ Der Nutzer öffnet die Auswahl für das Logo erneut. Zwanzig Konzepte sollen die
 ## Name der Kirche
 
 Der Nutzer hat „Cult of the First Engine“ (Kult der Ersten Maschine) gewählt. Das Uniformzeichen und seine Varianten gehören zu dieser Kirche. Das Aussehen der Ersten Maschine bleibt offen. Eine Turbine als abstraktes Motiv ist eine mögliche Variante. Zahnrad mit halbem Totenkopf, rote Kapuzenroben und mechanische Greifarme vermeiden.
+
+## Bezug zur Welt und nächste Bildrunde
+
+Der Kult nennt den ersten Planeten Clemency. In den Ruinen steht der alte Name Orisune. Für die nächste Logo-Runde das ausgewählte Motiv als Bildvorlage verwenden und die Entwürfe auf deckendem Weiß prüfen. Der transparente Bogen mit 20 Konzepten hat an einigen Konturen rote Farbreste. Den Titelbildvergleich nach der Richtungswahl beim Logo wieder aufgreifen.
+
+## Hauptlogo und Einsatzpatch
+
+Der Nutzer mag den Ton der Rekrutierungswerbung und Entwurf 11. Das runde Reklamemotiv bietet sich als Einsatzpatch an. Für das Hauptlogo steht der Spielname im Mittelpunkt. Der Kult soll nur anklingen. Keine Merkmale von Clemency, Orisune oder einer anderen einzelnen Welt im Hauptlogo. Die neue Studie kombiniert die Schrift der Reklame mit den unterschiedlich langen Strahlen aus Entwurf 11. Die Auswahl ist offen.
+
+## Ton des Schriftzugs
+
+Die vorherige Studie wirkt dem Nutzer zu fröhlich. Für das Hauptlogo mehr militärische Härte und düstere Science-Fiction. Die Kirche bleibt im Hintergrund. Die freundliche Anwerbung ist weiterhin eine Idee für Propaganda in der Spielwelt.
+
+## Favorit für den Spieltitel
+
+Der Nutzer bevorzugt Entwurf 1 aus der Stahl-Studie. Die zweizeilige, massive helle Schrift und das tiefer gezogene rote V bilden die Grundlage. Die endgültige Ausarbeitung ist offen.
+
+## Zeichen 11 und Schriftzug 1
+
+Der Nutzer möchte beide gemeinsam und einzeln nutzen können. Sechs Montageentwürfe vergleichen das Zeichen links, oben, teilweise verdeckt, zwischen Down und Comes, im O und am V. Für dunklen Grund sind Hände und Fensterbogen hell. Noch keine Auswahl.
+
+## Ölgemälde und integrierter Schriftzug
+
+Der Nutzer möchte das Zeichen in einem Buchstaben sehen. Die bisherigen getrennten Anordnungen überzeugen ihn nicht. Vier Versuche auf dem gleichen Hintergrund zeigen das ganze Zeichen als A, Hände als Teil des A und das gedrehte oder aufrechte Zeichen im V. Kein Slogan für diesen Vergleich. Wahl offen. Das Waffenmodell ist vorläufig, Abzug und Schulterstütze sind verdeckt.
+
+## Freie Logoentwürfe und Lichtstudie
+
+Der Nutzer verwirft die bisherigen Montagen. Keine Bindung an den alten Schriftzug oder an Zeichen 11. Die neuen Entwürfe sollen die Bildwirkung großer Fantasy-Spieltitel erkunden. Keine fremden Logos übernehmen. Das ganze Spiel bleibt der Bezugspunkt.
+
+Der Nutzer bevorzugt das Ölgemälde und wünscht sichtbare Lichtstrahlen auf dem Soldaten. Die beschriebene Waffe deuten wir als M249 mit 100 Schuss. Für die eigene Welt ein eigenständiges, gurtgespeistes Maschinengewehr entwerfen.

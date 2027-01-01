@@ -17,6 +17,7 @@ Stand 2027-01-01. Was das Design von der Technik braucht. Engine, Mehrspieler un
 - Mehrere Schwierigkeitsgrade für denselben Dungeon. [User]
 - Später ein Raid bis 40 Spieler mit dynamischer Anpassung. [User]
 - Open World mit großer, zusammenhängender Karte. Keine Einzelkarten. [User]
+- Ohne eigenes Konto, ohne zusätzliche Installation und ohne besondere Geräte spielbar. [Jam-Regeln]
 
 ## Aus dem Design abgeleitet
 

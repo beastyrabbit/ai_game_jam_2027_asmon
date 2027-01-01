@@ -20,7 +20,7 @@ Geklärt: Zielen und Bewegung, siehe [Hauptpfad](game-design.md#hauptpfad). Trag
 | Uralte schwere Waffe als Geschenk | Uralt hieße nach der Lehre riesige Seele, also legendär. Das würde die Beute danach entwerten | Offen |
 | Dungeon und allein spielen | Dungeons sind für 3 und 6 Spieler gedacht, das Spiel muss aber allein schaffbar sein | Gelöst: einfacher Modus allein mit fünf KI-Begleitern, normaler Modus mit 6 Spielern |
 | Gebäude und alte Elfentechnik | Der eigene Outpost entsteht in einem Bau, dessen Technik die Kirche ablehnt und abbauen lässt | Offen. Guter Stoff für den Unterton |
-| "20 Monster töten" | Steht so in der Grundlage. Als reiner Zähler trägt es keine 30 Minuten | Offen. Die Quest bleibt, braucht aber Abwechslung in den Räumen |
+| "20 Monster töten" | Steht so in der Grundlage. Als reiner Zähler trägt es keine 15 Minuten | Offen. Die Quest bleibt, braucht aber Abwechslung in den Räumen |
 | Nah an Helldivers und Jam-Regeln | Die Käfer sollen ähnlich wirken, dürfen aber keine Nachbildung sein | Wirkung übernehmen, Gestalt selbst entwerfen, jeden Entwurf mit den Vorbildern vergleichen |
 | 100 Gegner und Vorrang des Schießens | Menge kann vom Wichtigsten ablenken | 20 Grundkörper mal 5 Formen, Bau in Stufen |
 
