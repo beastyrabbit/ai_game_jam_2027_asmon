@@ -60,11 +60,11 @@ Stand 2027-01-01 20:03 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | 3D-Modelle | `modelle/` auf Branch `jam/modelle` | **Härtetest bestanden**, feste Größengrenzen für alle 36 Rüstungen, 2fb8865. Eine Nahfassung je Teil, 60 MB roh für alle. Prüfung in Unreal beauftragt. **Jetzt Probe in neuer Qualität, zuerst der Helm von 01 Mittel.** Zehn Waffenentwürfe liegen beim User |
 | 3D-Welt | `welt-modelle/ausbau.md` auf Branch `jam/welt` | **Neue Qualität vom User freigegeben.** Quartier, Landedeck und Nordtor auf dem Niveau, 05453fc. Innenhof, Halle, untere Ebene und Nest haben einen ersten Durchgang, 249dada, erreichen es aber noch nicht. **Zweiter Durchgang läuft**, zuerst das versehentlich rote Harz zurück zu Bernstein, dann die Halle des Porters |
 | Unreal-Funktionen nutzen | `technik/unreal-funktionen.md`, `technik/unreal-anleitungen.md` | fertig: Entscheidung je Funktion, Lizenzen, elf Aufträge U1 bis U11, Anleitungen aus 37 Videos |
-| Quests und Dialoge programmieren | Branch `jam/quests` | **Zweite Prüfung: Demo allein noch nicht sicher bis zum Ende spielbar.** 16 Punkte, vor allem Laden, Aufzug nach dem Boss und das sichtbare Ende. Werden behoben. Dazu ein Test, der nach jedem Ziel speichert und neu lädt |
+| Quests und Dialoge programmieren | Branch `jam/quests` | Alle 16 Punkte der zweiten Prüfung laut Autor behoben, ebe4cc8. Jetzt Q2: **ein Spiel-Bot, der die Geschichte mit echter Eingabe durchspielt** und Zeit, Tode und Hänger meldet |
 | Grok testen | Branch `jam/grok-test`, Commit a250b9c, Bericht `grok-test/README.md` | **fertig.** Code gegenlesen: brauchbar, zwei echte Funde, eine falsche Erstlesart. Monsterbilder: gute Stimmung, aber andere Ansichten derselben Figur stimmen nicht. 3D: deutlich schlechter als unser Stand. Einsatz nur als zusätzlicher Gegenleser, höchstens für erste Ideen zu Monstern. Der Branch wird nicht übernommen |
 | Bau und Test | Branch `jam/bau` | **Der gemeinsame Stand 3680ad6 kompiliert im Editor ohne Fehler.** Shipping und alle Tests laufen. Danach Relief und Licht, dann a066f78 mit Menüs und Inventarfenstern, neue Welt, Rüstungen |
-| Menüs programmieren | Branch `jam/menue` | I5 Teil 1 geschrieben, 9b4a2c4: echtes Questziel, Untertitel, Hinweis zum Benutzen, Schlussbildschirm. Jetzt Questbuch, Karte, Gebietsname, Brille und Gerät. Danach I6: Gespräche, Tod und Abspann nach dem Entwurf mit dem User |
-| Programmierung | Branch `jam/spiel` | **Gegenprüfung von Aufzug und Steuerung: 17 Punkte, darunter vertauschte Lauftasten und eine Aufzugtür, die zu bleibt.** Drei Blocker sofort, dann Zusammenführen mit den Gegnern 7dc0b43, dann der Rest und die Leiter |
+| Menüs programmieren | Branch `jam/menue` | I5 geschrieben, f3b3356: Questbuch, Karte, Gebietsname, Brille und Gerät, Questanzeige, Schlussbildschirm. Jetzt T1: Ton im ganzen Spiel. I6 (Gespräche, Tod, Abspann) nach dem Ja des Users |
+| Programmierung | Branch `jam/spiel` | Lauftasten und Aufzugtür behoben, Gegner zusammengeführt, 64f9fae. **Jetzt Quests ebe4cc8 und Menüs f3b3356 dazu, das wird der erste vollständige Spielstand.** Danach 14 Punkte an Aufzug und Steuerung, Leiter |
 | Gegner programmieren | Branch `jam/gegner` | Auftrag 4 geschrieben, 7dc0b43. Gegenprüfung: 14 Punkte, zwei behoben. Jetzt faire Trefferflächen, Verhalten und Last |
 
 ## Nächste Schritte
@@ -95,11 +95,14 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | Auftrag 6b mit U1: Modelle und Waffengriff. U9: Schuss und Raumklang | Schießgefühl angenommen, Modelle in Unreal importiert | nach dem Packversuch mit den Rüstungen |
 | Lebendige Welt: Arbeitsszenen und Patrouillen (L1) | Arbeitsplätze im Hof sind festgelegt, Laufwege funktionieren | geschrieben mit Platzhalterfiguren, 0d56e9d, wird gegengelesen. Echte Figuren und Bewegungen folgen |
 | Interface in Unreal: "Linie", Karte, Menüs, danach Figur, Tasche und Ansehen (Auftrag I4) | Entwürfe bestätigt, Engine gebaut | "Linie", Karte und Menüs (I3) geschrieben, Korrekturen an I3 laufen, danach I4b |
-| I5: Questbuch, Kartenfenster, Gebietsname, Brille und Gerät in Unreal | I4b, Questdaten mit Gruppe für H2b und Zielpunkten | bei den Menüs vorgemerkt |
+| I5: Questbuch, Kartenfenster, Gebietsname, Brille und Gerät in Unreal | I4b, Questdaten | geschrieben, f3b3356, wird zusammengeführt |
+| I6: Gespräche, Tod mit Rettungsdrohne, Abspann in Unreal | Ja des Users zum Entwurf im Interface-Thread | wartet |
+| T1: Ton im ganzen Spiel, eigene erzeugte Geräusche | keine | **läuft** bei den Menüs |
+| Q2: Spiel-Bot, misst Spielzeit und Hänger | gemeinsamer Spielstand | **läuft** bei den Quests |
 | Zielen durch das Visier (Auftrag Z1) | `jam/bau` zusammengeführt | bei der Programmierung nach den Anzeigewerten, danach Test im Schießraum |
 | 3D: Referenz-Visier Marksman Prism auf dem Sturmgewehr | Probe am Helm fertig | bei 3D-Modelle vorgemerkt, erst nach dem Ja des Users die übrigen |
 | Q1: Quests, Dialoge, große Welle | Story fertig, Kernkarte läuft | geschrieben und gegengelesen, **Korrekturen laufen**. Danach zweite Gegenprüfung. The Porter und Brutmutter vorerst als zäher Ersatzgegner |
-| `jam/quests` und `jam/menue` mit `jam/spiel` zusammenführen und kompilieren | beide fertig, Gegenprüfung | gewünschte Anschlüsse in `technik/uebergabe-quests.md` und `uebergabe-menue.md` auf den Branches: Interaktionstaste, Untertitel, Questziel, Tastenbelegung, Unstuck. Macht die Programmierung, sobald die Technik OutpostCharacter freigibt |
+| `jam/quests` und `jam/menue` mit `jam/spiel` zusammenführen und kompilieren | beide fertig, Gegenprüfung | **läuft** bei der Programmierung, danach Gesamtbau |
 | W1: echte Welt und Pflanzen laden | `welt-modelle/einbau.md`, `pflanzen/README.md`, Importwerkzeug | geschrieben, gegengelesen und korrigiert, Commit ec3a02b. Erster Import folgt auf dem Bau-PC |
 | W2: Luke, Bulldozer, Uhr mit Glocke, Bodenbruch | W1 | geschrieben, wartet auf den ersten Bau |
 | Auftrag 9: Aufzug aus dem Nest | W2 | geschrieben, d70ebf7, gegengelesen, **Korrekturen laufen**. Vorerst ein gemeinsamer Aufzug für alle |
