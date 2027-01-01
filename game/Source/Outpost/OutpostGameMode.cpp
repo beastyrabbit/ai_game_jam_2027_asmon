@@ -392,8 +392,13 @@ void AOutpostGameState::BeginPlay()
 	}
 	else if (GetNetMode() == NM_Standalone)
 	{
-		if (const UOutpostSaveSubsystem* Save = UOutpostSaveSubsystem::Find(this))
+		if (UOutpostSaveSubsystem* Save = UOutpostSaveSubsystem::Find(this))
 		{
+			// Guarantee the Offline profile is active before any local offline world reads progress.
+			if (Save->GetActiveProfile() != EOutpostProfileMode::Offline)
+			{
+				Save->SetActiveProfile(EOutpostProfileMode::Offline);
+			}
 			const uint8 SavedState = Save->GetQuestProgress().CourtyardState;
 			if (SavedState <= static_cast<uint8>(EOutpostCourtyardState::Fertig))
 			{
@@ -492,6 +497,19 @@ void AOutpostGameMode::InitGameState()
 	}
 }
 
+void AOutpostGameMode::PostLogin(APlayerController* NewPlayer)
+{
+	Super::PostLogin(NewPlayer);
+	// Spawn an owner-only auth proxy on multiplayer servers so clients authenticate via accountless key RPC (never URL/log).
+	if (NewPlayer && GetNetMode() != NM_Standalone && GetWorld())
+	{
+		FActorSpawnParameters Params;
+		Params.Owner = NewPlayer;
+		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		GetWorld()->SpawnActor<AOutpostSessionAuthProxy>(FVector::ZeroVector, FRotator::ZeroRotator, Params);
+	}
+}
+
 void AOutpostGameMode::Logout(AController* Exiting)
 {
 	DisconnectCount++;
@@ -559,11 +577,15 @@ bool AOutpostGameMode::SetActiveSpawnPoint(const FString& Query)
 
 FTransform AOutpostGameMode::GrayboxSpawnTransform(int32 Slot) const
 {
-	// In solo offline play, resume at the saved world place when no explicit spawn marker or loadtest spread is forced.
+	// In solo offline play, resume at the saved world place strictly from the Offline profile.
 	if (Slot == 0 && !bDistributedSpawns && ActivePlayerSpawnIndex == INDEX_NONE && GetNetMode() == NM_Standalone)
 	{
-		if (const UOutpostSaveSubsystem* Save = UOutpostSaveSubsystem::Find(this))
+		if (UOutpostSaveSubsystem* Save = UOutpostSaveSubsystem::Find(this))
 		{
+			if (Save->GetActiveProfile() != EOutpostProfileMode::Offline)
+			{
+				Save->SetActiveProfile(EOutpostProfileMode::Offline);
+			}
 			const FOutpostWorldPlaceSave& SavedPlace = Save->GetWorldPlace();
 			if (SavedPlace.bHasSavedPosition && !SavedPlace.PositionCm.ContainsNaN())
 			{

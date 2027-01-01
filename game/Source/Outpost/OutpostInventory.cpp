@@ -176,6 +176,65 @@ void UOutpostInventoryComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProp
 void UOutpostInventoryComponent::BeginPlay()
 {
 	Super::BeginPlay();
+	BindBeforeSaveHook();
+}
+
+void UOutpostInventoryComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	UnbindBeforeSaveHook();
+	Super::EndPlay(EndPlayReason);
+}
+
+void UOutpostInventoryComponent::BindBeforeSaveHook()
+{
+	if (BeforeSaveHandle.IsValid())
+	{
+		return;
+	}
+	if (UOutpostSaveSubsystem* Save = UOutpostSaveSubsystem::Find(this))
+	{
+		BeforeSaveHandle = Save->OnBeforeSave().AddUObject(this, &UOutpostInventoryComponent::HandleBeforeSave);
+	}
+}
+
+void UOutpostInventoryComponent::UnbindBeforeSaveHook()
+{
+	if (!BeforeSaveHandle.IsValid())
+	{
+		return;
+	}
+	if (UOutpostSaveSubsystem* Save = UOutpostSaveSubsystem::Find(this))
+	{
+		Save->OnBeforeSave().Remove(BeforeSaveHandle);
+	}
+	BeforeSaveHandle.Reset();
+}
+
+void UOutpostInventoryComponent::HandleBeforeSave(UOutpostSaveSubsystem* SaveSubsystem)
+{
+	if (!SaveSubsystem || !bPersistenceEnabled || (BagItems.IsEmpty() && EquippedItems.IsEmpty()))
+	{
+		return;
+	}
+	FOutpostEquipmentSave EqSave = SaveSubsystem->GetEquipment();
+	EqSave.EquippedSlot = ActiveWeaponSet;
+	if (const FOutpostItemInstance* Main1 = GetEquippedItem(EOutpostEquipSlot::WeaponSet1Main))
+	{
+		EqSave.PrimaryWeaponId = Main1->DefId;
+		EqSave.WeaponSoul.Add(Main1->DefId, Main1->Soul);
+	}
+	if (const FOutpostItemInstance* Main2 = GetEquippedItem(EOutpostEquipSlot::WeaponSet2Main))
+	{
+		EqSave.SecondaryWeaponId = Main2->DefId;
+		EqSave.WeaponSoul.Add(Main2->DefId, Main2->Soul);
+	}
+	if (const FOutpostItemInstance* Pistol = GetEquippedItem(EOutpostEquipSlot::WeaponSet1Sidearm))
+	{
+		EqSave.SidearmWeaponId = Pistol->DefId;
+		EqSave.WeaponSoul.Add(Pistol->DefId, Pistol->Soul);
+	}
+	EqSave.InventorySnapshotJson = ExportSnapshotJson();
+	SaveSubsystem->SetEquipmentInMemory(EqSave);
 }
 
 bool UOutpostInventoryComponent::HasServerAuthority() const
@@ -810,6 +869,10 @@ void UOutpostInventoryComponent::InitializeLoadout(const FString& InOwnerPlayerI
 {
 	OwnerPlayerId = InOwnerPlayerId;
 	bPersistenceEnabled = bLoadFromSaveSubsystem;
+	if (bPersistenceEnabled)
+	{
+		BindBeforeSaveHook();
+	}
 	if (!HasServerAuthority())
 	{
 		return;

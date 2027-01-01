@@ -74,6 +74,7 @@ public:
 
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 	// --- Public read-only queries for UI windows (jam/menue) & gameplay ---
 
@@ -178,6 +179,9 @@ private:
 	EOutpostInventoryOpResult ValidateTransactionPreconditions(uint32 ExpectedSeq, bool bCheckCombatLock) const;
 	void CommitMutation();
 	void RebuildVisibleEquipment();
+	void BindBeforeSaveHook();
+	void UnbindBeforeSaveHook();
+	void HandleBeforeSave(class UOutpostSaveSubsystem* SaveSubsystem);
 	bool PlaceItemIntoBagOrAutoBox(FOutpostItemInstance& Item, const UOutpostItemDatabase& Db, FName PreferredContainer = NAME_None);
 	FOutpostItemInstance* FindItemMutable(int64 InstanceId, int32* OutBagIdx = nullptr, int32* OutEquipIdx = nullptr);
 	int32 GetContainerColumns(FName ContainerId, const UOutpostItemDatabase& Db) const;
@@ -219,4 +223,5 @@ private:
 
 	FOnOutpostInventoryChanged InventoryChangedEvent;
 	FOnOutpostSoulReadyChanged SoulReadyChangedEvent;
+	FDelegateHandle BeforeSaveHandle;
 };
