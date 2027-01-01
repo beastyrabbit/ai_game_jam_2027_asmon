@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 19:22 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 19:25 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -50,21 +50,21 @@ Stand 2027-01-01 19:22 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Spieldetails | `spieldetails/` | **Fertig**, vom User freigegeben. Zuletzt dazu: Räume der unteren Ebene und des Nests, Karte und Ortsnamen. Werte, Zeiten und Maße müssen durch Probespielen bestätigt werden |
 | Concept Art: Welt | `concept-art-welt/` | Stimmung und Formen vom User bestätigt: `03-innenhof.webp`, `10-dichter-hof.webp`, `14-nest.webp`, `17-sumpfland.webp`. Richtung für den Vorposten: `07-zentrale-stellung.webp`. Prüft gerade freie Modelle. Einzelvorlagen folgen nach der Karte |
 | Karte | `karte/clemency.md`, `karte/ebenen.json` | **Vom User für den ersten Einbau freigegeben.** Echte Draufsichten der gebauten Welt statt gemaltem Atlas, Mausrad vom Planeten bis zur Minimap, automatischer Wechsel nach Raum und Stockwerk. Spielwelt 12 x 10 km inklusive Meer, Demo 1,5 x 1,5 km |
-| Interface-Design | `interface/ansehen/vorschau.html` | **Figur, Tasche, Ansehen und Waffenumbau vom User freigegeben.** Visiere und Anbauteile darin sind nur Testmodelle und für Spiel, Trailer und Spielseite gesperrt. Der Thread arbeitet jetzt am Questbuch |
+| Interface-Design | `interface/ansehen/vorschau.html` | **Figur, Tasche, Ansehen und Waffenumbau vom User freigegeben.** Visiere und Anbauteile darin sind nur Testmodelle und für Spiel, Trailer und Spielseite gesperrt. Questbuch, Kartenfenster und Anzeige für Brille und Gerät sind Entwürfe und liegen beim User |
 | Story und Quests | `story/` | **Fertig**, vom User freigegeben: neun Hauptquests, neuer Pflichtteil H2b, 50 Nebenquests, 6 wiederholbare Aufträge, 8 Ereignisse. Gebaut werden zuerst nur die Hauptquests des Kerns und H2b |
 | Concept Art: Figuren und Gegner | `concept-art-figuren/` | **Brutmutter bestätigt: Seidenmantis, `seidenmantis-03.webp`.** 36 Rüstungen und Hirte ebenfalls. Jetzt Tender Ovid |
 | Concept Art: Titel und Logo | `concept-art-titel/` | **Vorläufig fertig**, vom User bestätigt. Titelbild `relikt-dch.webp`, Schriftzug `titel-marken.png`, Spielsymbol `zeichen-11.png`, Abzeichen `clemency-4.webp`. Reinzeichnung nach den 3D-Modellen |
 | Wissen zu Bild- und Videogeneratoren | nur lokal | **Fertig**, Leitfaden an Concept Art gegeben |
-| 3D-Pflanzen | `pflanzen/ufer.md` auf Branch `jam/pflanzen` | Referenzecke am Ufer, ff36fed: **Gräser, Wildwuchs und Totholz gefallen dem User sehr gut.** Der Hohlstamm am Ufer sah ihm seltsam aus und wird neu gebaut. Übertragung nach seinem Ja |
+| 3D-Pflanzen | `pflanzen/ufer.md` auf Branch `jam/pflanzen` | Referenzecke am Ufer: **Gräser, Wildwuchs und Totholz gefallen dem User sehr gut.** Der seltsame Hohlstamm ist neu gebaut, bb7f09b, und liegt beim User. Übertragung nach seinem Ja |
 | Technik und Engine | `technik/` auf Branch `jam/technik` | **Der User hat den Schießraum gespielt: "insgesamt nicht schlecht".** Seine Wünsche sind geschrieben, f7e39f0: Rolle, Rutschen, Kameraruck, mehr Effekte, 10 % schneller, Ich-Perspektive zum Testen. Neue Testfassung wird gebaut |
-| 3D-Modelle | `modelle/` auf Branch `jam/modelle` | **Rüstungsteile lassen sich wechseln** und sind jetzt klein genug: roh 1,4 bis 1,5 MB je Rüstung, 36 Rüstungen hochgerechnet 58,6 MB, Commit 548e8d3. Nah noch zu grob. Jetzt Probe in neuer Qualität am Helm von 01 Mittel, danach Härtetest. Zehn Waffenentwürfe liegen beim User |
+| 3D-Modelle | `modelle/` auf Branch `jam/modelle` | **03 Schwer „Leitplanke“ fertig und mit 01 mischbar**, Commit 7067683, auch im Hocken und Liegen geprüft. Roh 1,35 MB je Rüstung, 36 Rüstungen hochgerechnet 57,5 MB. In Unreal noch nicht geprüft, nah noch zu grob. Läuft: Teile aus 07 und 11 für den Härtetest, danach Helm von 01 Mittel in neuer Qualität. Zehn Waffenentwürfe liegen beim User |
 | 3D-Welt | `welt-modelle/referenz-deck.md` auf Branch `jam/welt` | Referenzecke am Landedeck fertig, ce2d144, liegt beim User. Störender Glanz auf Böden, Decken und Lampe ist behoben. In dieser Dichte bräuchte die Welt 123 bis 252 MB statt 90, daher enger teilen. Übertragung nach seinem Ja |
 | Unreal-Funktionen nutzen | `technik/unreal-funktionen.md`, `technik/unreal-anleitungen.md` | fertig: Entscheidung je Funktion, Lizenzen, elf Aufträge U1 bis U11, Anleitungen aus 37 Videos |
-| Quests und Dialoge programmieren | Branch `jam/quests` | Q1 mit Speichern geschrieben, Commit 8ee9703, wird gegengelesen. Jetzt L1: arbeitende NPCs und Patrouillen |
+| Quests und Dialoge programmieren | Branch `jam/quests` | Q1 gegengelesen: **noch nicht durchspielbar**, 17 Funde und ein Build-Risiko, sieben davon kritisch. Werden jetzt behoben, danach weiter mit L1 |
 | Grok testen | Branch `jam/grok-test` | gestartet mit Grok 4.7: Monsterbilder, ein 3D-Kopf, eine Code-Prüfung. Danach Entscheidung, wofür wir Grok einsetzen |
 | Bau und Test | Branch `jam/bau` | **Zusammengeführter Stand kompiliert**, 883c4ad. Läufer erfolgreich in Unreal importiert, alle 51 Knochen. Neue Testfassung des Schießraums kompiliert und wird getestet, danach die echte Welt |
 | Menüs programmieren | Branch `jam/menue` | I3 geschrieben, Commit d3911f4, wird gegengelesen. Jetzt I4b: Fenster für Figur, Tasche und Ansehen |
-| Programmierung | Branch `jam/spiel` | Spielen ohne Server und Speichern geschrieben, Commit 7ca93e4, **nicht kompiliert**. Jetzt I4a: Tasche, Ausrüstung, Umbau, Seele und Beute ohne Fenster |
+| Programmierung | Branch `jam/spiel` | Speichern, Spielen ohne Server und Inventar mit Tests geschrieben, Commit 87240ba, **nicht kompiliert**, wird gegengelesen. Jetzt Auftrag 9: Aufzug aus dem Nest |
 
 ## Nächste Schritte
 
@@ -91,16 +91,19 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | Pflanzen in Unreal vergleichen: fertiges Modell gegen Bausteinliste | Auftrag 6a, Testpaket auf `jam/pflanzen`, Commit aba64b1 | wartet auf den Bau-PC |
 | Schießraum spielen, zweite Runde | f7e39f0 kompiliert und gepackt | läuft auf dem Bau-PC. Offen beim User: Schultersicht, Ich-Perspektive oder Blick durchs Visier, Hinlegen ja oder nein |
 | Gegnerverhalten und Waffen, Aufträge 4 und 6 | Schießraum gefällt dem User | wartet auf den Schießraum |
-| Lebendige Welt: Arbeitsszenen und Patrouillen (L1) | Arbeitsplätze im Hof sind festgelegt, Laufwege funktionieren | **läuft** mit Platzhalterfiguren. Echte Figuren und Bewegungen folgen |
+| Lebendige Welt: Arbeitsszenen und Patrouillen (L1) | Arbeitsplätze im Hof sind festgelegt, Laufwege funktionieren | angefangen mit Platzhalterfiguren, geht nach den Korrekturen an den Quests weiter. Echte Figuren und Bewegungen folgen |
 | Interface in Unreal: "Linie", Karte, Menüs, danach Figur, Tasche und Ansehen (Auftrag I4) | Entwürfe bestätigt, Engine gebaut | "Linie" und Karte geschrieben. **Menüs (I3) laufen**, I4 folgt im selben Thread |
 | Zielen durch das Visier (Auftrag Z1) | `jam/bau` zusammengeführt | bei der Programmierung nach den Anzeigewerten, danach Test im Schießraum |
 | 3D: Referenz-Visier Marksman Prism auf dem Sturmgewehr | Probe am Helm fertig | bei 3D-Modelle vorgemerkt, erst nach dem Ja des Users die übrigen |
-| Q1: Quests, Dialoge, große Welle | Story fertig, Kernkarte läuft | **läuft**. The Porter und Brutmutter vorerst als zäher Ersatzgegner |
+| Q1: Quests, Dialoge, große Welle | Story fertig, Kernkarte läuft | geschrieben und gegengelesen, **Korrekturen laufen**. Danach zweite Gegenprüfung. The Porter und Brutmutter vorerst als zäher Ersatzgegner |
 | `jam/quests` und `jam/menue` mit `jam/spiel` zusammenführen und kompilieren | beide fertig, Gegenprüfung | gewünschte Anschlüsse in `technik/uebergabe-quests.md` und `uebergabe-menue.md` auf den Branches: Interaktionstaste, Untertitel, Questziel, Tastenbelegung, Unstuck. Macht die Programmierung, sobald die Technik OutpostCharacter freigibt |
 | W1: echte Welt und Pflanzen laden | `welt-modelle/einbau.md`, `pflanzen/README.md`, Importwerkzeug | geschrieben, gegengelesen und korrigiert, Commit ec3a02b. Erster Import folgt auf dem Bau-PC |
-| W2: Luke, Bulldozer, Uhr mit Glocke, Bodenbruch | W1 | geschrieben, wartet auf den ersten Bau. Aufzug danach als Auftrag 9 |
+| W2: Luke, Bulldozer, Uhr mit Glocke, Bodenbruch | W1 | geschrieben, wartet auf den ersten Bau |
+| Auftrag 9: Aufzug aus dem Nest | W2 | **läuft** bei der Programmierung |
+| Leitern klettern, zuerst am Uhrturm | Technik gibt OutpostMovement frei | offen. Bis dahin löst man die Uhr am Fuß der Leiter aus |
+| Patience und Reparaturbonus an die Waffen anschließen | Korrekturen an den Quests | danach bei der Programmierung |
 | Auftrag 8: Spielen ohne Server, Speichern | Kernkarte läuft | geschrieben, wartet auf den Bau |
-| I4a: Tasche, Ausrüstung, Umbau, Seele, Beute | Entwurf freigegeben | Logik mit 71 Gegenständen geschrieben, Commit b70aec6, Tests folgen. **Fenster dazu (I4b) laufen** bei den Menüs |
+| I4a: Tasche, Ausrüstung, Umbau, Seele, Beute | Entwurf freigegeben | Logik mit 71 Gegenständen und Tests geschrieben, Commit 87240ba, wird gegengelesen. **Fenster dazu (I4b) laufen** bei den Menüs |
 | 3D: Brutmutter | Entwurf bestätigt: `seidenmantis-03.webp`, Hinweise in `concept-art-figuren/entscheidungen.md` | nach der Probe am Helm, mit demselben Verfahren |
 | Zusammenführen, bauen, importieren, packen, Lasttest | Bau-PC frei | **läuft**. Im Paket fehlen noch die Visual-C++-Dateien, ohne sie startet das Spiel auf frischem Windows vermutlich nicht |
 | Kartenbilder aus der fertigen Welt neu aufnehmen, dazu Galerie und Wendelschacht | Kern in Unreal mit echten Modellen | später, bis dahin gelten die Bilder des Rohbaus |
