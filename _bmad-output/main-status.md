@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 14:58 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 15:00 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -49,7 +49,7 @@ Stand 2027-01-01 14:58 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Concept Art: Welt | `concept-art-welt/` | gestartet |
 | Interface-Design | `interface/` | gestartet |
 | Story und Quests | `story/` | **Fertig**, vom User freigegeben: neun Hauptquests, neuer Pflichtteil H2b, 50 Nebenquests, 6 wiederholbare Aufträge, 8 Ereignisse. Gebaut werden zuerst nur die Hauptquests des Kerns und H2b |
-| Concept Art: Figuren und Gegner | `concept-art-figuren/` | gestartet |
+| Concept Art: Figuren und Gegner | `concept-art-figuren/` | Trupp vom User bestätigt: `trupp-06.png` ist die Grundlage der Startausrüstung. Als Nächstes Läufer, Sturmgewehr und Dienstpistole, danach Einzelvorlagen für 3D, übrige Gegner, Brutmutter, Patience und Tender Ovid |
 | Concept Art: Titel und Logo | `concept-art-titel/` | **Vorläufig fertig**, vom User bestätigt. Titelbild `relikt-dch.webp`, Schriftzug `titel-marken.png`, Spielsymbol `zeichen-11.png`, Abzeichen `clemency-4.webp`. Reinzeichnung nach den 3D-Modellen |
 | Wissen zu Bild- und Videogeneratoren | nur lokal | **Fertig**, Leitfaden an Concept Art gegeben |
 | Technik und Engine | `technik/` auf Branch `jam/technik` | **Unreal 5.9** mit eigenem Server von Unreal. Der Quellcode ist ab 5.9 öffentlich, eine Kontoverknüpfung ist nicht nötig. Die Engine wird auf dem Windows-PC geladen und gebaut, danach folgt die Testszene. Projektaufbau ist geplant |
@@ -62,7 +62,7 @@ Stand 2027-01-01 14:58 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 - Spielzeit: Der Kern muss früh gemessen werden, auch mit jemandem, der ihn nicht kennt. Mitglieder des Jam-Discords dürfen dafür nicht gefragt werden.
 - Hosting: Ein Mietserver für etwa 30 Euro im Monat ist vom User für ein bis zwei Monate genehmigt. Bestellt wird erst, wenn er gebraucht wird. Standort und Laufzeit nach dem Jam sind offen.
 - Abstand zu Warhammer: Die großen Schulterplatten, der hohe Kragen und der Held ohne Helm auf dem Titelbild erinnern an Space Marines. Beim Abgleich mit den 3D-Modellen Umriss und Schultern deutlicher eigenständig machen.
-- Rüstungen: Der User wünscht zehn eigenständige Ausrüstungssets mit eigenen Formen und 3D-Modellen, nicht alle in Weiß und Rot. Weiß-Rot bleibt die Startausrüstung. Im Kern gibt es nur die Startausrüstung. Für Spieler, Waffen und Begleiter sind bisher nur etwa 35 MB geplant, das muss die Technik prüfen.
+- Rüstungen: Der User wünscht zehn eigenständige Ausrüstungssets mit eigenen Formen und 3D-Modellen, nicht alle in Weiß und Rot. Weiß-Rot bleibt die Startausrüstung. Die extravaganten Entwürfe aus `trupp-04.png` bleiben als Ideen für Sets, die als Beute fallen. Im Kern gibt es nur die Startausrüstung. Für Spieler, Waffen und Begleiter sind bisher nur etwa 35 MB geplant, das muss die Technik prüfen.
 - Repo: GitHub gibt 10 GiB LFS-Speicher und 10 GiB Datenverkehr im Monat kostenlos. Nur geprüfte Fassungen einchecken. Kein GitHub-Runner auf privaten Rechnern.
 - Animationen: Eine gute Quelle für Gewehr-Animationen fehlt noch. Das Game Animation Sample von Epic trägt den Hinweis "Allows usage with AI: No" und wird ohne Klärung nicht benutzt.
 - Was passiert, wenn der Spielserver ausfällt? Das Spiel muss allein spielbar und für die Organisatoren prüfbar bleiben.
