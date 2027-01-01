@@ -69,6 +69,8 @@ struct FOutpostQuestEffectDef
 	EOutpostEffectType Type = EOutpostEffectType::TriggerDialog;
 	FString Target;
 	bool bBoolValue = true;
+	/** Optional K1 flag for core_world_event: false = transient backdrop (e.g. overflight), never persisted or replayed on load. */
+	bool bPersist = true;
 	bool bRadioOverride = false;
 	bool bAutoEquip = false;
 	FString SightDefId;
@@ -172,6 +174,8 @@ struct FOutpostQuestObjectiveDef
 	TArray<FOutpostHealthTriggerDef> HealthTriggers;
 	TArray<FOutpostQuestEffectDef> OnStart;
 	TArray<FOutpostQuestEffectDef> OnComplete;
+	/** Optional data-driven K1 core events to reset when this boss encounter restarts/wipes (e.g. egg_group_0..3). */
+	TArray<FName> ResetCoreEventsOnWipe;
 };
 
 struct FOutpostQuestGroupDef
@@ -663,6 +667,8 @@ DECLARE_MULTICAST_DELEGATE_OneParam(FOnOutpostQuestbookChanged, const FString& /
 DECLARE_MULTICAST_DELEGATE(FOnOutpostQuestStateChanged);
 /** Fired for every data-driven K1 core world event (bInstant=true on load or late-join restore, false on live trigger). */
 DECLARE_MULTICAST_DELEGATE_TwoParams(FOnOutpostCoreWorldEvent, FName /*EventName*/, bool /*bInstant*/);
+/** Fired when a previously active K1 core world event is reset (e.g. egg_group_0..3 on Brood Mother restart). */
+DECLARE_MULTICAST_DELEGATE_OneParam(FOnOutpostCoreWorldEventReset, FName /*EventName*/);
 /** Fired whenever the I6c ending horizon beacons change (after H9-11, before H9-12). */
 DECLARE_MULTICAST_DELEGATE_OneParam(FOnOutpostEndingHorizonChanged, const FOutpostEndingHorizonState& /*HorizonState*/);
 
@@ -690,6 +696,9 @@ public:
 	void SetDialogState(const FOutpostReplicatedDialogState& InDialogState);
 	void SetPlayerSummaries(const TArray<FOutpostReplicatedQuestSummary>& InSummaries);
 	void SetAppliedCoreEvents(const TArray<FName>& InEvents, bool bInstantReplay = false);
+	/** Replicates a one-shot, non-persistent K1 backdrop event (e.g. overflight) to currently connected clients without saving it. */
+	UFUNCTION(NetMulticast, Unreliable)
+	void MulticastTransientCoreWorldEvent(FName EventName);
 
 	const FGameplayTagContainer& GetWorldTags() const { return WorldTags; }
 	const FOutpostReplicatedWaveState& GetWaveState() const { return WaveState; }
@@ -716,6 +725,12 @@ public:
 	 * - Savegame restore and late-join initial replication fire with bInstant=true (apply without playing animation).
 	 */
 	FOnOutpostCoreWorldEvent& OnCoreWorldEvent() { return CoreWorldEventDelegate; }
+
+	/**
+	 * Fires on server & clients whenever a previously active K1 core world event is reset
+	 * (e.g. egg_group_0..3 when the Brood Mother encounter restarts so shells hide and egg clusters return).
+	 */
+	FOnOutpostCoreWorldEventReset& OnCoreWorldEventReset() { return CoreWorldEventResetDelegate; }
 
 	/** Fires when the 3 I6c ending horizon beacons light up (h9_forbearance, h9_deep_kindness, h9_safe_arrival). */
 	FOnOutpostEndingHorizonChanged& OnEndingHorizonChanged() { return EndingHorizonChangedEvent; }
@@ -775,6 +790,7 @@ private:
 	bool bHasReceivedInitialCoreEvents = false;
 	FOnOutpostQuestStateChanged QuestStateChangedEvent;
 	FOnOutpostCoreWorldEvent CoreWorldEventDelegate;
+	FOnOutpostCoreWorldEventReset CoreWorldEventResetDelegate;
 	FOnOutpostEndingHorizonChanged EndingHorizonChangedEvent;
 };
 
@@ -882,9 +898,14 @@ public:
 	// --- Auftrag K1: Generic core world events & data-driven supply crates (zero hardcoded event names) ---
 	/** Fires any named core.json event on the server, replicates it to all clients & late joiners, and persists it. Never blocks quests. */
 	bool TriggerCoreWorldEvent(FName EventName, bool bInstant = false);
+	/** Resets a previously triggered persistent K1 event (e.g. egg_group_0..3 on boss restart) and notifies server & clients cleanly. */
+	bool ResetCoreWorldEvent(FName EventName);
+	/** Fires a transient, repeatable K1 backdrop event (e.g. overflight) live without saving it or replaying it to late joiners/reloads. */
+	bool TriggerTransientCoreWorldEvent(FName EventName);
 	bool HasCoreWorldEvent(FName EventName) const;
 	void GetAppliedCoreWorldEvents(TArray<FName>& OutEvents) const { OutEvents = AppliedCoreWorldEvents; }
 	FOnOutpostCoreWorldEvent& OnCoreWorldEvent() { return CoreWorldEventDelegate; }
+	FOnOutpostCoreWorldEventReset& OnCoreWorldEventReset() { return CoreWorldEventResetDelegate; }
 
 	/** Fires when the 3 I6c ending horizon beacons light up (h9_forbearance, h9_deep_kindness, h9_safe_arrival). */
 	FOnOutpostEndingHorizonChanged& OnEndingHorizonChanged() { return EndingHorizonChangedEvent; }
@@ -1162,6 +1183,7 @@ private:
 	TArray<FOutpostTriggeredWorldEvent> TriggeredWorldEvents;
 	TArray<FName> AppliedCoreWorldEvents;
 	FOnOutpostCoreWorldEvent CoreWorldEventDelegate;
+	FOnOutpostCoreWorldEventReset CoreWorldEventResetDelegate;
 	TArray<TWeakObjectPtr<AOutpostEnemy>> ManagedQuestEnemies;
 	FString PrimarySavedPlayerKey;
 	bool bAutoSaveEnabled = true;

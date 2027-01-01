@@ -23,6 +23,7 @@
 #include "OutpostLadder.h"
 #include "OutpostLift.h"
 #include "OutpostMenu.h"
+#include "OutpostNpc.h"
 #include "OutpostQuest.h"
 #include "OutpostQuestController.h"
 #include "OutpostSave.h"
@@ -3075,6 +3076,171 @@ bool FOutpostQuestReviewRound4Findings7To9Test::RunTest(const FString& Parameter
 			QSActor->GetActiveSubtitle().LineId, FName(TEXT("Wave.Failed")));
 	}
 
+	WorldWrapper.DestroyTestWorld(false);
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostQuestK1PropsA2EggsAndOverflightTest,
+	"Outpost.Quest.K1PropsA2WeldedEggsAndOverflight",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostQuestK1PropsA2EggsAndOverflightTest::RunTest(const FString& Parameters)
+{
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create test Game world for K1 props (24bbfc8)"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		return false;
+	}
+	UWorld* World = WorldWrapper.GetTestWorld();
+	WorldWrapper.BeginPlayInTestWorld();
+	WorldWrapper.TickTestWorld(0.05f);
+
+	UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World);
+	UOutpostNpcSubsystem* NpcSys = UOutpostNpcSubsystem::Find(World);
+	if (!TestNotNull(TEXT("QuestSys"), QuestSys) || !TestNotNull(TEXT("NpcSys"), NpcSys))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	QuestSys->SetAutoSaveEnabled(false);
+
+	TArray<FName> LiveCoreEvents;
+	TArray<FName> ResetCoreEvents;
+	FDelegateHandle EvHandle = QuestSys->OnCoreWorldEvent().AddLambda([&LiveCoreEvents](FName Ev, bool)
+	{
+		LiveCoreEvents.Add(Ev);
+	});
+	FDelegateHandle ResetHandle = QuestSys->OnCoreWorldEventReset().AddLambda([&ResetCoreEvents](FName Ev)
+	{
+		ResetCoreEvents.Add(Ev);
+	});
+
+	AOutpostPlayerState* PS = World->SpawnActor<AOutpostPlayerState>(FVector::ZeroVector, FRotator::ZeroRotator);
+	AOutpostCharacter* Char = World->SpawnActor<AOutpostCharacter>(FVector(6200.f, -4500.f, 100.f), FRotator::ZeroRotator);
+	if (!TestNotNull(TEXT("PS"), PS) || !TestNotNull(TEXT("Char"), Char))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	Char->SetPlayerState(PS);
+	const FString Key = UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(Char);
+	QuestSys->RegisterOrRestorePlayer(Key, 0);
+
+	// 1. a2_welded: does NOT fire in Ruine, starts in Vorposten when player approaches welding spot [6227, -4482, 0],
+	//    finishes even after player walks away, and persists into save & fresh reload.
+	AOutpostScene::SetCourtyardStateOnServer(World, EOutpostCourtyardState::Ruine);
+	NpcSys->Tick(0.5f);
+	TestFalse(TEXT("K1 a2_welded does NOT fire while courtyard is Ruine"), QuestSys->HasCoreWorldEvent(FName(TEXT("a2_welded"))));
+
+	AOutpostScene::SetCourtyardStateOnServer(World, EOutpostCourtyardState::Vorposten);
+	NpcSys->Tick(0.5f); // Player near [6227, -4482, 0] -> starts A2 work scene
+	// Walk away far from the welding spot -> A2 must still finish cleanly (lebendige-welt.md)!
+	Char->SetActorLocation(FVector(0.f, 0.f, 100.f), false, nullptr, ETeleportType::TeleportPhysics);
+	for (int32 i = 0; i < 30; ++i)
+	{
+		NpcSys->Tick(0.5f);
+	}
+	TestTrue(TEXT("K1 a2_welded fired after A2 work scene finished"), QuestSys->HasCoreWorldEvent(FName(TEXT("a2_welded"))));
+	TestTrue(TEXT("K1 a2_welded broadcast via OnCoreWorldEvent"), LiveCoreEvents.Contains(FName(TEXT("a2_welded"))));
+
+	// 2. overflight: fires live (e.g. on h2b_clock_spring & h9_report_foreman & repeatable backdrop), NEVER persisted in AppliedCoreWorldEvents or save!
+	LiveCoreEvents.Reset();
+	TestTrue(TEXT("Jump to h2b_clock"), QuestSys->JumpToQuest(TEXT("h2b_clock"), Key, false));
+	TestTrue(TEXT("Collect clock spring"), QuestSys->NotifyPlayerInteractByKey(Key, FVector(-2100.f, -11300.f, 196.f), NAME_None));
+	TestTrue(TEXT("Install clock spring on upper tower -> triggers transient overflight without blocking quest"),
+		QuestSys->NotifyPlayerInteractByKey(Key, FVector(3627.7f, -1200.f, 5681.f), NAME_None));
+	TestTrue(TEXT("h2b_clock completed even without core.json import"), QuestSys->IsQuestCompletedForPlayer(Key, FName(TEXT("h2b_clock"))));
+	TestTrue(TEXT("K1 overflight fired live via OnCoreWorldEvent"), LiveCoreEvents.Contains(FName(TEXT("overflight"))));
+	TestFalse(TEXT("K1 overflight is NOT stored in AppliedCoreWorldEvents"), QuestSys->HasCoreWorldEvent(FName(TEXT("overflight"))));
+
+	// Verify overflight is repeatable (fires a second time cleanly) and absent from exported save!
+	const int32 OverflightBefore = LiveCoreEvents.FilterByPredicate([](FName N) { return N == FName(TEXT("overflight")); }).Num();
+	TestTrue(TEXT("TriggerTransientCoreWorldEvent('overflight') repeatable"), QuestSys->TriggerTransientCoreWorldEvent(FName(TEXT("overflight"))));
+	const int32 OverflightAfter = LiveCoreEvents.FilterByPredicate([](FName N) { return N == FName(TEXT("overflight")); }).Num();
+	TestEqual(TEXT("K1 overflight fired a second time cleanly"), OverflightAfter, OverflightBefore + 1);
+	FOutpostPlayerQuestSave Exported;
+	TestTrue(TEXT("Export save"), QuestSys->ExportPlayerQuestSave(Key, Exported));
+	TestTrue(TEXT("Exported save persists a2_welded"), Exported.AppliedCoreEventNames.Contains(FName(TEXT("a2_welded"))));
+	TestFalse(TEXT("Exported save does NOT persist overflight"), Exported.AppliedCoreEventNames.Contains(FName(TEXT("overflight"))));
+
+	// 3. egg_group_0..egg_group_3: destroying Brood Mother eggs triggers & persists egg_group_<idx>,
+	//    and restarting the boss resets ALL egg_group_0..3 and fires OnCoreWorldEventReset!
+	QuestSys->ResetAllProgress();
+	LiveCoreEvents.Reset();
+	ResetCoreEvents.Reset();
+	TestTrue(TEXT("Jump to h8_down_into_nest"), QuestSys->JumpToQuest(TEXT("h8_down_into_nest"), Key, false));
+	TestTrue(TEXT("Complete h8_enter_nest"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	TestTrue(TEXT("Complete h8_reach_cave (spawns Brood Mother)"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+
+	AOutpostEnemy* Brood = nullptr;
+	for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
+	{
+		if (It->IsAlive() && It->GetQuestEnemyTag() == FName(TEXT("Enemy.Boss.BroodMother")))
+		{
+			Brood = *It;
+			break;
+		}
+	}
+	if (TestNotNull(TEXT("Brood Mother spawned for egg_group test"), Brood))
+	{
+		if (UOutpostBossComponent* BossComp = Brood->GetBossComponent(); TestNotNull(TEXT("BossComp"), BossComp))
+		{
+			const int32 SpawnedEggs = BossComp->ForceSpawnBroodEggsForTest(4);
+			TestTrue(TEXT("Brood Mother spawned egg clusters"), SpawnedEggs > 0);
+			// Kill all spawned brood eggs so TickBroodEggs detects player egg destruction and fires egg_group_0..N!
+			for (TActorIterator<AOutpostEnemy> EIt(World); EIt; ++EIt)
+			{
+				if (EIt->IsAlive() && EIt->GetQuestEnemyTag() == FName(TEXT("Enemy.Boss.BroodEgg")))
+				{
+					EIt->ApplyHit(0, 10000.f, FVector::ForwardVector, 10.f);
+				}
+			}
+			BossComp->TickBroodEggsAtTimeForTest(World->GetTimeSeconds() + 0.5);
+			TestTrue(TEXT("K1 egg_group_0 fired & persisted after destroying egg cluster 0"),
+				QuestSys->HasCoreWorldEvent(FName(TEXT("egg_group_0"))));
+
+			// Also trigger egg_group_3 to verify all 4 are reset on boss restart.
+			QuestSys->TriggerCoreWorldEvent(FName(TEXT("egg_group_3")), false);
+			TestTrue(TEXT("egg_group_3 active before boss restart"), QuestSys->HasCoreWorldEvent(FName(TEXT("egg_group_3"))));
+
+			// Restart boss encounter -> MUST reset egg_group_0..3 and notify listeners via OnCoreWorldEventReset!
+			BossComp->ResetBossEncounter();
+			TestFalse(TEXT("K1 egg_group_0 reset after Brood Mother restart"), QuestSys->HasCoreWorldEvent(FName(TEXT("egg_group_0"))));
+			TestFalse(TEXT("K1 egg_group_3 reset after Brood Mother restart"), QuestSys->HasCoreWorldEvent(FName(TEXT("egg_group_3"))));
+			TestTrue(TEXT("OnCoreWorldEventReset fired for egg_group_0"), ResetCoreEvents.Contains(FName(TEXT("egg_group_0"))));
+			TestTrue(TEXT("OnCoreWorldEventReset fired for egg_group_3"), ResetCoreEvents.Contains(FName(TEXT("egg_group_3"))));
+		}
+	}
+
+	// Verify fresh reload does NOT replay overflight, DOES restore a2_welded.
+	{
+		FTestWorldWrapper FreshWorld;
+		if (TestTrue(TEXT("Create fresh world for K1 props reload check"), FreshWorld.CreateTestWorld(EWorldType::Game)))
+		{
+			FreshWorld.BeginPlayInTestWorld();
+			FreshWorld.TickTestWorld(0.05f);
+			UOutpostQuestSubsystem* FreshQS = UOutpostQuestSubsystem::Find(FreshWorld.GetTestWorld());
+			FreshQS->SetAutoSaveEnabled(false);
+			TArray<FName> RestoredEvents;
+			FDelegateHandle FreshHandle = FreshQS->OnCoreWorldEvent().AddLambda([&RestoredEvents](FName Ev, bool)
+			{
+				RestoredEvents.Add(Ev);
+			});
+			TestTrue(TEXT("Import save into fresh world"), FreshQS->ImportPlayerQuestSave(Exported));
+			TestTrue(TEXT("Fresh reload restored a2_welded"), FreshQS->HasCoreWorldEvent(FName(TEXT("a2_welded"))));
+			TestFalse(TEXT("Fresh reload did NOT restore or replay overflight"),
+				FreshQS->HasCoreWorldEvent(FName(TEXT("overflight"))) || RestoredEvents.Contains(FName(TEXT("overflight"))));
+			FreshQS->OnCoreWorldEvent().Remove(FreshHandle);
+			FreshWorld.DestroyTestWorld(false);
+		}
+	}
+
+	QuestSys->OnCoreWorldEvent().Remove(EvHandle);
+	QuestSys->OnCoreWorldEventReset().Remove(ResetHandle);
+	Char->SetPlayerState(nullptr);
+	Char->Destroy();
+	PS->Destroy();
 	WorldWrapper.DestroyTestWorld(false);
 	return !HasAnyErrors();
 }

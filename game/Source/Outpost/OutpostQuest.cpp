@@ -183,6 +183,7 @@ namespace
 			}
 			(*Obj)->TryGetStringField(TEXT("target"), Eff.Target);
 			(*Obj)->TryGetBoolField(TEXT("boolValue"), Eff.bBoolValue);
+			(*Obj)->TryGetBoolField(TEXT("persist"), Eff.bPersist);
 			(*Obj)->TryGetBoolField(TEXT("radio"), Eff.bRadioOverride);
 			(*Obj)->TryGetBoolField(TEXT("equip"), Eff.bAutoEquip);
 			(*Obj)->TryGetStringField(TEXT("sight"), Eff.SightDefId);
@@ -947,6 +948,7 @@ bool OutpostQuestRules::ParseQuestFile(const FString& FilePath, FOutpostQuestFil
 			{
 				return false;
 			}
+			ReadJsonNameArray(**OObj, TEXT("resetCoreEventsOnWipe"), ObjDef.ResetCoreEventsOnWipe);
 			Quest.Objectives.Add(MoveTemp(ObjDef));
 		}
 
@@ -1617,6 +1619,20 @@ void AOutpostQuestState::SetAppliedCoreEvents(const TArray<FName>& InEvents, boo
 {
 	if (!HasAuthority()) return;
 	AppliedCoreEvents = InEvents;
+	// Notify any removed events (e.g. egg_group_0..3 on boss restart) so AOutpostScene restores them cleanly.
+	TArray<FName> RemovedEvents;
+	for (FName Prev : NotifiedCoreEvents)
+	{
+		if (!AppliedCoreEvents.Contains(Prev))
+		{
+			RemovedEvents.Add(Prev);
+		}
+	}
+	for (FName Rem : RemovedEvents)
+	{
+		NotifiedCoreEvents.Remove(Rem);
+		CoreWorldEventResetDelegate.Broadcast(Rem);
+	}
 	if (AppliedCoreEvents.IsEmpty())
 	{
 		NotifiedCoreEvents.Reset();
@@ -1624,6 +1640,16 @@ void AOutpostQuestState::SetAppliedCoreEvents(const TArray<FName>& InEvents, boo
 	}
 	ForceNetUpdate();
 	DispatchPendingCoreEvents(bInstantReplay);
+}
+
+void AOutpostQuestState::MulticastTransientCoreWorldEvent_Implementation(FName EventName)
+{
+	if (EventName.IsNone())
+	{
+		return;
+	}
+	// Never added to AppliedCoreEvents or NotifiedCoreEvents so it is repeatable, never persisted, and never replayed to late joiners.
+	CoreWorldEventDelegate.Broadcast(EventName, false);
 }
 
 void AOutpostQuestState::DispatchPendingCoreEvents(bool bInstant)
@@ -1644,6 +1670,21 @@ void AOutpostQuestState::OnRep_AppliedCoreEvents()
 	// Late joiners receive all pre-existing events on initial replication with bInstant=true (no replay animation).
 	const bool bIsInitialLateJoinSync = !bHasReceivedInitialCoreEvents;
 	bHasReceivedInitialCoreEvents = true;
+
+	TArray<FName> RemovedEvents;
+	for (FName Prev : NotifiedCoreEvents)
+	{
+		if (!AppliedCoreEvents.Contains(Prev))
+		{
+			RemovedEvents.Add(Prev);
+		}
+	}
+	for (FName Rem : RemovedEvents)
+	{
+		NotifiedCoreEvents.Remove(Rem);
+		CoreWorldEventResetDelegate.Broadcast(Rem);
+	}
+
 	if (AppliedCoreEvents.IsEmpty())
 	{
 		NotifiedCoreEvents.Reset();
@@ -2510,7 +2551,7 @@ bool UOutpostQuestSubsystem::ImportPlayerQuestSave(const FOutpostPlayerQuestSave
 					{
 						ExecuteSingleEffect(E, InSave.PlayerKey, Q.Id, ObjId);
 					}
-					else if (E.Type == EOutpostEffectType::CoreWorldEvent && !E.Target.IsEmpty())
+					else if (E.Type == EOutpostEffectType::CoreWorldEvent && E.bPersist && !E.Target.IsEmpty())
 					{
 						TriggerCoreWorldEvent(FName(*E.Target), true);
 					}
@@ -2808,7 +2849,7 @@ void UOutpostQuestSubsystem::ReapplyWorldStateForProgress(const FPlayerProgress&
 			{
 				EventsToRestore.Add(FName(*E.Target));
 			}
-			else if (E.Type == EOutpostEffectType::CoreWorldEvent && !E.Target.IsEmpty())
+			else if (E.Type == EOutpostEffectType::CoreWorldEvent && E.bPersist && !E.Target.IsEmpty())
 			{
 				CoreEventsToRestore.AddUnique(FName(*E.Target));
 			}
@@ -3962,7 +4003,14 @@ void UOutpostQuestSubsystem::ExecuteSingleEffect(const FOutpostQuestEffectDef& E
 	{
 		if (!Effect.Target.IsEmpty())
 		{
-			TriggerCoreWorldEvent(FName(*Effect.Target), false);
+			if (Effect.bPersist)
+			{
+				TriggerCoreWorldEvent(FName(*Effect.Target), false);
+			}
+			else
+			{
+				TriggerTransientCoreWorldEvent(FName(*Effect.Target));
+			}
 		}
 		break;
 	}
@@ -4550,6 +4598,54 @@ bool UOutpostQuestSubsystem::TriggerCoreWorldEvent(FName EventName, bool bInstan
 		State->SetAppliedCoreEvents(AppliedCoreWorldEvents, bInstant);
 	}
 	bStateDirty = true;
+	return true;
+}
+
+bool UOutpostQuestSubsystem::ResetCoreWorldEvent(FName EventName)
+{
+	if (!IsServerWorld() || EventName.IsNone())
+	{
+		return false;
+	}
+	const int32 Removed = AppliedCoreWorldEvents.Remove(EventName);
+	if (Removed <= 0)
+	{
+		return false;
+	}
+	EnsureQuestStateActor();
+	UE_LOG(LogTemp, Display, TEXT("OUTPOST_CORE_EVENT_RESET name=%s"), *EventName.ToString());
+	CoreWorldEventResetDelegate.Broadcast(EventName);
+	if (AOutpostQuestState* State = QuestStateActor.Get())
+	{
+		State->SetAppliedCoreEvents(AppliedCoreWorldEvents, false);
+	}
+	bStateDirty = true;
+	return true;
+}
+
+bool UOutpostQuestSubsystem::TriggerTransientCoreWorldEvent(FName EventName)
+{
+	if (!IsServerWorld() || EventName.IsNone())
+	{
+		return false;
+	}
+	EnsureQuestStateActor();
+	const bool bHasAnyListener = CoreWorldEventDelegate.IsBound()
+		|| (QuestStateActor.IsValid() && QuestStateActor->OnCoreWorldEvent().IsBound());
+	if (!bHasAnyListener)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("OUTPOST_CORE_EVENT_TRANSIENT name=%s (no OutpostScene listener bound yet; non-blocking)"),
+			*EventName.ToString());
+	}
+	else
+	{
+		UE_LOG(LogTemp, Display, TEXT("OUTPOST_CORE_EVENT_TRANSIENT name=%s"), *EventName.ToString());
+	}
+	CoreWorldEventDelegate.Broadcast(EventName, false);
+	if (AOutpostQuestState* State = QuestStateActor.Get())
+	{
+		State->MulticastTransientCoreWorldEvent(EventName);
+	}
 	return true;
 }
 
@@ -6389,6 +6485,11 @@ void UOutpostQuestSubsystem::ResetBossEncountersOnWipe()
 				{
 					ExecutedWorldEffectKeys.Remove(FName(*FString::Printf(TEXT("HP:%s:%s:%d"),
 						*Def.Id.ToString(), *ObjDef.Id.ToString(), h)));
+				}
+				// K1 props: reset data-driven boss encounter core events (e.g. egg_group_0..3) when the boss restarts!
+				for (FName ResetEv : ObjDef.ResetCoreEventsOnWipe)
+				{
+					ResetCoreWorldEvent(ResetEv);
 				}
 				UE_LOG(LogTemp, Display, TEXT("outpost.Quest: reset boss encounter '%s.%s' after solo/party wipe (quest progress preserved)"),
 					*Def.Id.ToString(), *ObjDef.Id.ToString());

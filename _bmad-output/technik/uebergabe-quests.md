@@ -4,6 +4,26 @@
 **Branch:** `jam/quests` (enthält den 4. gemeinsamen Stand `origin/jam/spiel` bis Commit `a736475` inkl. Gegner Auftrag 4, Menüs I5/I6, `OutpostBoss`, `OutpostRescue`, `OutpostAudio` T1, `OutpostInputRouter`, `OutpostLadder`, `OutpostLift`, `OutpostSave`, `OutpostSession`, `OutpostInventory`).  
 **Hinweis zu `t3_thread_send`:** Die Umgebung von Main war von hier aus nicht verlinkt, daher liegt der vollständige Bericht zusätzlich hier.
 
+## 19. K1-Nachtrag (`origin/jam/welt` `24bbfc8`: `a2_welded`, `egg_group_0..3`, `overflight`)
+
+**Status:** Geschrieben, nicht kompiliert (kein Zugriff auf den Bau-PC).  
+**Story-Zuordnung (geprüft gegen `lebendige-welt.md`, `raeume.md`, `welt.md`, `kern-einbau.md`):**
+- **`a2_welded` (gespeichert & repliziert):**
+  - *Story-Ort (`lebendige-welt.md`):* Arbeitsszene **A2** („Zwei Soldaten schweißen eine Panzerplatte an die Mauer“, startet ab Hofzustand `Vorposten` nach Öffnung der letzten Tür in H2, sobald ein Spieler in die Nähe `[6227, -4482, 0]` kommt; läuft auch beim Weggehen in 12 s fertig und bleibt dauerhaft).
+  - *Umsetzung:* `UOutpostNpcSubsystem::TickLivingWorldCoreEvents` startet A2 im `Vorposten`/`Fertig` bei Annäherung (< 35 m) und feuert nach 12 s `TriggerCoreWorldEvent("a2_welded", false)` (gespeichert in `AppliedCoreWorldEvents` + Spielstand + repliziert). Absicherung auf `h8_down_into_nest.onComplete` in `quests.json` (idempotent), damit die Platte im fertigen Outpost (H9) auch dann hängt, wenn ein Spieler in H2b nicht am Schweißplatz vorbeikam.
+- **`egg_group_0` bis `egg_group_3` (gespeichert, bei Boss-Neustart zurückgesetzt):**
+  - *Story- & Modell-Ort (`raeume.md`, `bosses.json`, `kern-einbau.md`):* Die vier Eierhaufen am Rand der Brutmutter-Höhle (`SpotIndex` `0..3`).
+  - *Umsetzung:* `OutpostBoss.cpp` (`TickBroodEggs`) feuert bei Zerstörung eines Geleges durch den Spieler `TriggerCoreWorldEvent("egg_group_<0..3>", false)` (Gelege + Kollision weg, Schalen da). Bei Neustart der Brutmutter (`UOutpostBossComponent::ResetBossEncounter()` und datengetrieben über `resetCoreEventsOnWipe` in `quests.json` bei `ResetBossEncountersOnWipe()`) werden alle vier über `UOutpostQuestSubsystem::ResetCoreWorldEvent(...)` zurückgesetzt.
+- **`overflight` (flüchtig, wiederholbar, NICHT gespeichert):**
+  - *Story- & Modell-Ort (`lebendige-welt.md`, `welt.md`, `kern-einbau.md`):* Zwei Lichtspuren am Himmel in Zone `ferne` (2 s, 220 m/s), sichtbar vom Uhrturm und Dach, nur Kulisse.
+  - *Umsetzung:* Neues optionales JSON-Feld `"persist": false` auf `core_world_event` + `UOutpostQuestSubsystem::TriggerTransientCoreWorldEvent(FName)` (über `AOutpostQuestState::MulticastTransientCoreWorldEvent`, landet **nie** in `AppliedCoreWorldEvents` oder im Spielstand und wird beim Laden/Spätbeitritt nicht wiederholt). Ausgelöst bei `h2b_clock_spring.onComplete` (Blick vom Uhrturm nach dem Einsetzen der Feder), am Dach-Annäherungspunkt in `h9_report_foreman` (`h9_prox_roof_overflight`) sowie wiederholbar alle 180 s als ruhige Himmels-Kulisse im Freien (`OutpostNpcSubsystem`, nicht während der Großen Welle und nicht im Nest).
+- **Fehlertoleranz:** Fehlt eines der Ereignisse im Import (`core.json`) oder ist kein Listener gebunden, loggen `TriggerCoreWorldEvent` / `TriggerTransientCoreWorldEvent` / `ResetCoreWorldEvent` ohne Fehler und blockieren niemals eine Quest.
+
+### Schnittstellen-Ergänzung für `AOutpostScene` (Bau & Test)
+- **Reset-Hook (`egg_group_0..3`):** `AOutpostQuestState::OnCoreWorldEventReset()` (`FOnOutpostCoreWorldEventReset(FName EventName)`) feuert auf Server **und** Clients synchron, sobald ein zuvor aktives K1-Event per `ResetCoreWorldEvent` entfernt wurde. `AOutpostScene` kann darauf die zugehörigen Schalen (`shell_0..3`) wieder ausblenden und das Gelege samt Kollision (`SM_Brut_Eigruppe`) wieder einblenden.
+- **Flüchtige Kulissen-Events (`overflight`):** Laufen über das bestehende `AOutpostQuestState::OnCoreWorldEvent()` (`bInstant = false`) via `MulticastTransientCoreWorldEvent`, ohne in `AppliedCoreEvents` zu stehen — `AOutpostScene` startet die 2-s-Fahrt der `streaks` und setzt sie danach für Wiederholungen zurück.
+- **Regressionstest:** `Outpost.Quest.K1PropsA2WeldedEggsAndOverflight` in `game/Source/Outpost/Tests/OutpostQuestTests.cpp`.
+
 ## 18. Gegenprüfung 4. gemeinsamer Stand (`a736475`) — alle 10 Funde behoben
 
 **Status:** Geschrieben, nicht kompiliert (kein Zugriff auf den Bau-PC).  

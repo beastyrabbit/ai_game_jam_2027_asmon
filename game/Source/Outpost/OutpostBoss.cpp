@@ -15,6 +15,7 @@
 #include "OutpostCharacter.h"
 #include "OutpostData.h"
 #include "OutpostEnemy.h"
+#include "OutpostQuest.h"
 #include "OutpostShapes.h"
 
 namespace
@@ -1156,6 +1157,14 @@ void UOutpostBossComponent::TickBroodEggs(const FOutpostBossDef& Def, double Now
 			{
 				PendingDeadHelpers.Add({ Egg, Now + DeadHelperCleanupDelaySeconds });
 			}
+			// K1 props (24bbfc8): persist destroyed egg cluster state (egg_group_0..3) so meshes & collision hide and shells show.
+			if (Entry.SpotIndex >= 0 && Entry.SpotIndex < Def.EggSpots.Num())
+			{
+				if (UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World))
+				{
+					QuestSys->TriggerCoreWorldEvent(FName(*FString::Printf(TEXT("egg_group_%d"), Entry.SpotIndex)), false);
+				}
+			}
 			DestroyedEggCount++;
 			ActiveEggs.RemoveAtSwap(i);
 			continue;
@@ -1888,6 +1897,18 @@ void UOutpostBossComponent::ResetBossEncounter()
 	CleanupBroodEggs();
 	CleanupPendingDeadHelpers(0.0, true);
 	RefreshScreamSafeCoverVisuals(false);
+
+	// K1 props (24bbfc8): restarting the Brood Mother restores all 4 egg clusters (egg_group_0..3 -> hide shells, restore eggs + collision).
+	if (BossState.BossKind == EOutpostBossKind::BroodMother)
+	{
+		if (UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(Enemy))
+		{
+			for (int32 SpotIdx = 0; SpotIdx < Def->EggSpots.Num(); ++SpotIdx)
+			{
+				QuestSys->ResetCoreWorldEvent(FName(*FString::Printf(TEXT("egg_group_%d"), SpotIdx)));
+			}
+		}
+	}
 
 	const FOutpostBossState OldState = BossState;
 	BossState.ActivePhaseNumber = 1;
