@@ -355,6 +355,11 @@ void AOutpostGate::BuildGeometry()
 		return;
 	}
 	const UOutpostGrayboxData* Data = UOutpostGrayboxData::Find(this);
+	if (Data && Data->IsLoaded() && Data->Lift().MovingZones.Contains(GateId))
+	{
+		// Moving elevator cabin doors (nest_einstieg, nest_ausstieg) are owned by AOutpostLift; never keep static blocking clones.
+		bSuppressedByLift = true;
+	}
 	const TArray<FOutpostGrayboxBox>* Boxes = Data ? Data->FindGateBoxes(GateId) : nullptr;
 	if (!Boxes)
 	{

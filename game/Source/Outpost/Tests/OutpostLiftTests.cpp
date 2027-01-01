@@ -1,5 +1,6 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "Components/StaticMeshComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
@@ -178,6 +179,11 @@ bool FOutpostLiftSoloStragglersCompanionsAndRecoveryTest::RunTest(const FString&
 	{
 		Rig.Teardown();
 		return false;
+	}
+	TestNotNull(TEXT("Lift floor is a named default subobject"), Lift->GetFloorComponent());
+	if (UStaticMeshComponent* Floor = Lift->GetFloorComponent())
+	{
+		TestTrue(TEXT("Lift floor has stable network identity for FBasedMovementInfo"), Floor->IsNameStableForNetworking());
 	}
 
 	const FVector BottomPos = Lift->GetPath()[0];

@@ -449,6 +449,10 @@ void AOutpostGameState::SyncArena()
 		if (bBuiltGraybox)
 		{
 			const int32 GateBoxes = AOutpostGate::SpawnAllGates(GetWorld());
+			if (AOutpostLift* Lift = Arena ? Arena->GetLift() : nullptr)
+			{
+				Lift->ReapplyDoorAndGateStates();
+			}
 			const int32 StaticBoxes = Arena ? Arena->GetBuiltBoxCount() : 0;
 			UE_LOG(LogTemp, Display, TEXT("outpost: graybox total built boxes = %d (%d static + %d gate)"),
 				StaticBoxes + GateBoxes, StaticBoxes, GateBoxes);

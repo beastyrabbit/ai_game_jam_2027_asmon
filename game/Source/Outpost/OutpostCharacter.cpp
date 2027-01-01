@@ -186,6 +186,22 @@ void AOutpostCharacter::UnbindInputRouter()
 	InputResetHandle.Reset();
 }
 
+void AOutpostCharacter::ExtractMoveAxes(const FVector2f& CombinedMove, float& OutForward, float& OutRight)
+{
+	// FOutpostInputRouterCore::GetCombinedMoveInput() packs X = Forward (+1 forward, -1 back), Y = Right (+1 right, -1 left).
+	OutForward = CombinedMove.X;
+	OutRight = CombinedMove.Y;
+}
+
+FVector AOutpostCharacter::ComputeWorldMoveDirection(const FVector2f& CombinedMove, float ViewYawDegrees)
+{
+	float Forward = 0.f;
+	float Right = 0.f;
+	ExtractMoveAxes(CombinedMove, Forward, Right);
+	const FRotator Yaw(0.f, ViewYawDegrees, 0.f);
+	return Yaw.Vector() * Forward + FRotationMatrix(Yaw).GetUnitAxis(EAxis::Y) * Right;
+}
+
 void AOutpostCharacter::ResetHeldInputs()
 {
 	StopFire();
@@ -548,9 +564,13 @@ void AOutpostCharacter::Tick(float DeltaSeconds)
 				}
 			}
 
-			const FVector2f CombinedMove = Router ? Router->GetCombinedMoveInput() : FVector2f(static_cast<float>(MoveInput.Y), static_cast<float>(MoveInput.X));
-			const float ForwardInput = Player->IsMoveInputIgnored() ? 0.f : CombinedMove.Y;
-			const float RightInput = Player->IsMoveInputIgnored() ? 0.f : CombinedMove.X;
+			const FVector2f CombinedMove = Router ? Router->GetCombinedMoveInput() : FVector2f(static_cast<float>(MoveInput.X), static_cast<float>(MoveInput.Y));
+			float ForwardInput = 0.f;
+			float RightInput = 0.f;
+			if (!Player->IsMoveInputIgnored())
+			{
+				ExtractMoveAxes(CombinedMove, ForwardInput, RightInput);
+			}
 			const FRotator Yaw(0, View.Yaw, 0);
 			AddMovementInput(Yaw.Vector(), ForwardInput);
 			AddMovementInput(FRotationMatrix(Yaw).GetUnitAxis(EAxis::Y), RightInput);

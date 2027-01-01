@@ -179,6 +179,15 @@ AOutpostLift::AOutpostLift()
 	USceneComponent* Root = CreateDefaultSubobject<USceneComponent>(TEXT("LiftRoot"));
 	Root->SetMobility(EComponentMobility::Movable);
 	RootComponent = Root;
+
+	// Named default subobject gives the cabin floor a stable network identity across server and clients
+	// so FBasedMovementInfo replicates cleanly when riding the moving elevator in multiplayer.
+	FloorComponent = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("LiftFloor"));
+	FloorComponent->SetupAttachment(RootComponent);
+	FloorComponent->SetMobility(EComponentMobility::Movable);
+	FloorComponent->SetCollisionProfileName(TEXT("BlockAll"));
+	FloorComponent->SetCanEverAffectNavigation(false);
+	FloorComponent->CanCharacterStepUpOn = ECB_Yes;
 }
 
 void AOutpostLift::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -295,7 +304,28 @@ void AOutpostLift::BuildCabinGeometry(const TMap<FName, TArray<TObjectPtr<UStati
 		LocalBox.Center = SrcBox.Center - PathStart;
 
 		UMaterialInterface* Mat = OutpostGraybox::GetKindMaterial(this, LocalBox.Kind, Materials);
-		UStaticMeshComponent* Comp = OutpostGraybox::AddBoxComponent(this, RootComponent, LocalBox, CubeMesh, Mat);
+		UStaticMeshComponent* Comp = nullptr;
+		if (bIsCabin && SrcBox.Kind.Equals(TEXT("floor"), ESearchCase::IgnoreCase) && FloorComponent && FloorComponent->GetStaticMesh() == nullptr)
+		{
+			// Reuse the named default subobject LiftFloor so its net-stable identity is preserved.
+			Comp = FloorComponent;
+			Comp->SetStaticMesh(CubeMesh);
+			Comp->SetRelativeTransform(FTransform(FRotator(LocalBox.Pitch, LocalBox.Yaw, 0.f), LocalBox.Center, LocalBox.Size / 100.f));
+			Comp->SetCollisionProfileName(TEXT("BlockAll"));
+			const FName ZoneTag = OutpostGraybox::MakeZoneTag(LocalBox.Zone);
+			if (!ZoneTag.IsNone() && !Comp->ComponentTags.Contains(ZoneTag))
+			{
+				Comp->ComponentTags.Add(ZoneTag);
+			}
+			if (Mat)
+			{
+				Comp->SetMaterial(0, Mat);
+			}
+		}
+		else
+		{
+			Comp = OutpostGraybox::AddBoxComponent(this, RootComponent, LocalBox, CubeMesh, Mat);
+		}
 		if (!Comp)
 		{
 			continue;
@@ -307,7 +337,7 @@ void AOutpostLift::BuildCabinGeometry(const TMap<FName, TArray<TObjectPtr<UStati
 		if (bIsCabin)
 		{
 			CabinStructureMeshes.Add(Comp);
-			if (SrcBox.Kind.Equals(TEXT("floor"), ESearchCase::IgnoreCase))
+			if (SrcBox.Kind.Equals(TEXT("floor"), ESearchCase::IgnoreCase) && !FloorComponent)
 			{
 				FloorComponent = Comp;
 			}
@@ -421,13 +451,40 @@ void AOutpostLift::ApplyDoorStates(bool bBottomOpen, bool bTopOpen)
 	SetDoorMeshList(BottomDoorMeshes, bBottomOpen);
 	SetDoorMeshList(TopDoorMeshes, bTopOpen);
 
-	// Only Group 0 controls the shared graybox station barriers; concurrent group lifts keep station barriers open only when safe.
+	// Re-suppress any moving door gates spawned after the lift and re-apply current door/station barrier states.
+	if (UWorld* World = GetWorld())
+	{
+		if (AOutpostGate* BottomDoorGate = AOutpostGate::FindGate(World, LiftZoneBottomDoor))
+		{
+			BottomDoorGate->SetSuppressedByLift(true);
+		}
+		if (AOutpostGate* TopDoorGate = AOutpostGate::FindGate(World, LiftZoneTopDoor))
+		{
+			TopDoorGate->SetSuppressedByLift(true);
+		}
+	}
 	if (HasAuthority() && NetState.GroupId == 0)
 	{
 		if (UWorld* World = GetWorld())
 		{
 			AOutpostGate::SetGateOpenByName(World, LiftZoneBottomBarrier, bBottomOpen);
 			AOutpostGate::SetGateOpenByName(World, LiftZoneTopBarrier, bTopOpen);
+		}
+	}
+}
+
+void AOutpostLift::ReapplyDoorAndGateStates()
+{
+	bHasAppliedInitialDoors = false;
+	bool bBottomOpen = false, bTopOpen = false;
+	OutpostLiftRules::ResolveDoorStates(NetState.Phase, bBottomOpen, bTopOpen);
+	ApplyDoorStates(bBottomOpen, bTopOpen);
+	if (HasAuthority() && NetState.GroupId == 0 && NetState.bBossDead)
+	{
+		if (UWorld* World = GetWorld())
+		{
+			AOutpostGate::ApplyBossDead(World, true);
+			AOutpostGate::SetGateOpenByName(World, TEXT("nest_letzte_eier"), true);
 		}
 	}
 }

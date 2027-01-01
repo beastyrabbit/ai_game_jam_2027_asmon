@@ -104,6 +104,9 @@ public:
 	/** Forces immediate empty return downward (used for stragglers or console testing). */
 	bool StartReturnDown(double ExplicitServerTime = -1.0);
 
+	/** Re-applies moving cabin door and station barrier states after AOutpostGate::SpawnAllGates completes. */
+	void ReapplyDoorAndGateStates();
+
 	/** Resets lift back to Locked at bottom station. */
 	void ResetLift();
 
@@ -165,7 +168,7 @@ private:
 	UPROPERTY(ReplicatedUsing = OnRep_NetState)
 	FOutpostLiftNetState NetState;
 
-	UPROPERTY()
+	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UStaticMeshComponent> FloorComponent;
 
 	UPROPERTY()
