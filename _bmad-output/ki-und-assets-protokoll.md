@@ -55,3 +55,4 @@ Grundlage für die öffentlichen Angaben im Beitrag. Die Fachthreads führen eig
 | 2027-01-01 | three.js 0.187.0, esbuild 0.25.0 | github.com/mrdoob/three.js, github.com/evanw/esbuild | MIT | 3D-Anzeige im HTML-Entwurf des Interface | nein |
 | 2027-01-01 | Tree Stump 01, Root Cluster 01, Single Root, Bark Debris 01, Rock Moss Set 01, Fern 02, Moss 01, Sand Rocks Small 01, Modular Electric Cables, Urheber in `pflanzen/ki-und-assets.md` und `welt-modelle/ki-und-assets.md` auf den Branches | polyhaven.com | CC0 1.0 | gescannte Modelle für die Referenzecken, umgebaut | nach Freigabe |
 | 2027-01-01 | Ground037 (Lennart Demes) | ambientcg.com | CC0 1.0 | Waldboden der Referenzecke | nach Freigabe |
+| 2027-01-01 | Claude Code (Claude Opus 5.6), gpt-image-2.6-sunburst | Entwürfe für Gespräch, Tod mit Rettungsdrohne und Ende mit Abspann, gemalte Szenen, Gesichter und Drohne | Entwurf ja, Bilder nur als Vorlage |

@@ -7,7 +7,7 @@ Stand 2027-01-01. Der User hat Trupp, Erste Maschine und den Tod in der großen 
 - **Kern** wird zuerst gebaut und funktioniert ohne H3 bis H6. H2b verlängert ihn, falls er beim Probespielen zu kurz ist. **Ausbau** kommt danach.
 - "Anzeige" ist der kurze Text in der Questanzeige. Dazu gibt es immer eine Markierung in der Welt. Nichts Wichtiges steht nur im Dialog.
 - Der Spieler spricht nie.
-- Dialoge laufen beim Spielen mit. Sie halten niemanden fest und lassen sich überspringen.
+- Dialoge laufen beim Spielen mit und lassen sich überspringen. Hauptszenen an sicheren Orten zeigen den Sprecher nah und laufen mit Auto von selbst weiter, dort ist man so lange unangreifbar. Im Kampf, über Funk und im Nest halten Dialoge niemanden fest. [User: Auto und Aufbau, Rest Interface-Design]
 - Im Nest müssen alle Zeilen auch über Funk funktionieren. Spielt eine echte Gruppe, sind die Begleiter nicht dabei.
 - Ungesagtes steht unter "Nur zu sehen". Keine Figur weist darauf hin.
 

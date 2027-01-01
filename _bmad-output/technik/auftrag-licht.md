@@ -43,4 +43,8 @@ Kerzen sollen leicht und unabhängig voneinander flackern. Das ist der letzte Sc
 - Automatischer Test: Ein Punktlicht mit 60 cm Reichweite behält 60 cm und seine Candela. Ein alter Eintrag verhält sich wie vorher. Schalter aus heißt Licht aus. Ein Licht am Räumer bewegt sich mit.
 - Bilder aus dem Spiel: Treppe, Werkstatt, Schrein, Quartier und Nest, jeweils vorher und nachher mit gleicher Kamera.
 - Kosten: Bildzeit auf CPU und GPU im Hof und am Schrein mit und ohne die neuen Lichter bei 1920 × 1080, dazu die Zahl der gleichzeitig sichtbaren Lichter. Ziel bleiben 60 Bilder pro Sekunde.
-- Reicht die Leistung nicht, zuerst Schatten, dann `maxDrawCm`, erst danach mehrere Kerzen zu einem Licht zusammenfassen.
+- Reicht die Leistung nicht, zuerst Schatten, dann `maxDrawCm` kürzen, dann die 466 kurzen Wandfugen weglassen, erst danach mehrere Kerzen zu einem Licht zusammenfassen.
+
+## Lieferung
+
+`jam/welt` 69a7811 mit 1.277 neuen Punktlichtern, Erklärung in `_bmad-output/welt-modelle/lichtquellen.md`, Orte der stärksten Überlappung in `messwerte-licht.json`. **Die neuen Listen nur zusammen mit diesem Auftrag laden.** Der alte Leser würde jeder Kerze 20 m Reichweite geben.

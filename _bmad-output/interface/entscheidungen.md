@@ -443,8 +443,130 @@ Auftrag von Main am 2027-01-01. Entwurf: [Thread], vom User für den Moment frei
 - **Nur sichtbar, wenn etwas angelegt ist,** das man einschalten oder benutzen kann. Die Staubbrille wirkt von selbst und erscheint nicht.
 - **Zustände:** bereit weiß. Eingeschaltet gold mit Strich darüber, wie beim nächsten Schritt der Kombo. In der Pause blass, mit Sekunden daneben.
 - Das Symbol des Geräts wechselt mit dem angelegten Ding: Laterne, Puppe, Funkgerät. Gezeichnet ist bisher nur die Laterne.
-- **Controller:** Steuerkreuz hoch für die Brille, runter für das Gerät. Links ist die Pistole, rechts die Tasche. Dafür rücken zwei Belegungen: "Show everything" auf hoch halten, Quests auf die Kartentaste halten. Rennen, Hocken und Hinlegen haben am Controller noch keinen Platz.
+- **Controller:** Steuerkreuz hoch für die Brille, runter für das Gerät. Links ist die Pistole, rechts die Tasche. Dafür rücken zwei Belegungen: "Show everything" auf hoch halten, Quests auf die Kartentaste halten. Rennen liegt auf L3, Hocken auf R3. Fähigkeit 9 rückt dafür von L3 und R3 auf LB und R3. Hinlegen hat am Controller keinen Platz, der User hat es noch nicht entschieden.
 - **Tastenliste im [Einstellungsmenü](menue/vorschau.html)** an die Tabelle im Game-Design angeglichen: Shift rennt, Alt weicht aus, Strg hockt, Z legt hin, dazu F, N und G. "Show everything" lag auf Alt und rückt auf Tab. V fehlt absichtlich, weil die Taste nur zum Testen dient.
 - Geprüft in 384 Zuständen, keine neue Überschneidung. "Leiste" hat die Ergänzung noch nicht.
 
 **Questbuch-Taste:** L, wie in World of Warcraft. In der Tastentabelle ist L frei. Main hatte J als Beispiel genannt.
+
+## Gespräch, Tod und Ende
+
+Maßgeblich: [vorschau.html](szenen-ende/vorschau.html). Bilder: [bilder](szenen-ende/bilder/). Nichts davon hält die Welt an, alles gilt je Spieler.
+
+**Gespräch** [Vorschlag]
+
+- Schmaler Streifen unten, über den Fähigkeiten. Gesicht und Umgebung bleiben frei.
+- Höchstens drei kurze Sätze, sofort lesbar, ohne Schreibmaschineneffekt. Darunter Aufgabe und Belohnung. [Satzlänge: Story]
+- Die Antworten beschreiben, was man tut, denn der Spieler spricht nie: Quest annehmen, nachfragen, jetzt nicht. [Regel: Story]
+- Mausrad, Pfeiltasten oder Steuerkreuz wählen, E bestätigt. So bleibt die Maus zum Umsehen frei. Esc oder Weggehen beendet das Gespräch, ein Treffer ebenfalls.
+- Raute über dem Kopf: dunkel heißt neue Quest, blass läuft noch, hell heißt abgeben. Hauptquests in Gold.
+- Die vertonten Sätze der Hauptgeschichte laufen als Untertitel ohne Streifen.
+
+**Tod** [Vorschlag]. Im Game-Design war dazu nichts festgelegt. Der Code auf jam/spiel setzt nach 2,5 Sekunden in die Mitte zurück.
+
+- "You are down. Your rifle is fine." Name des Gegners, sein Angriff und ein Satz, was dagegen hilft, dazu die zwei Treffer davor.
+- Ist ein Begleiter oder Mitspieler in der Nähe, hilft er in etwa 6 Sekunden auf. Man kann auch sofort am nächsten sicheren Punkt aufstehen. Allein gibt es nur das zweite.
+- Man verliert nichts: keine Seele, keine Beute, keinen Questfortschritt. Es kostet nur den Rückweg.
+- Im Nest ist der sichere Punkt die Schleuse. Die Brutmutter beginnt neu, wenn alle am Boden liegen.
+- Kein Blut, keine Verletzung. [Regel: waffen.md]
+
+**Ende**
+
+- Auf dem Dach laufen die Zeilen H9-07 bis H9-14, die Kampfanzeige ist ausgeblendet. Nach "Four hundred and eleven" gehen die drei Fernziele nacheinander an: Forbearance, Deep Kindness, Safe Arrival. Danach "Spare. Pick one." [Ablauf: Story und Welt]
+- Danach fällt der Titel mit den schwingenden Marken ins Bild. "Posts gone quiet" zählt von 412 auf 411. [Vorschlag]
+- Keep playing, Credits, Main menu. Weiterspielen führt zurück aufs selbe Dach. [Weiterspielen: Story und Jam]
+- Esc springt zum Titel. Dauer der Zeilen bis zum Titel rund 26 Sekunden.
+- "Main menu" ist im Entwurf ohne Funktion.
+
+**Folgen für andere Themen:** Game-Design: Regeln zum Tod festlegen. Technik: letzte Treffer mit Gegner und Angriff merken, sichere Punkte je Gebiet, Aufhelfen. Welt: drei einzeln schaltbare Fernlichter. Jeder Angriff braucht einen kurzen Satz, was dagegen hilft.
+
+**Nicht geprüft:** echter Controller, Unreal, Zusammenspiel mit mehreren Spielern.
+
+**Rückmeldung des Users am 2027-01-01:** [User]
+
+- **Tod:** Es braucht eine richtige Mechanik. Man fällt und bleibt liegen. Vom letzten Gebiet aus fliegt man mit einer Drohne zurück, ähnlich dem Geisterlauf in World of Warcraft. Sie hat ein Wiederbelebungs-Serum dabei. In der Gruppe kann einen jemand aufheben. Ersatz aus Kryokapseln hat er selbst wieder verworfen.
+- **Gespräch:** Es braucht Auto wie in Silver Palace, damit die Hauptgeschichte von selbst weiterläuft. Die Antworten sollen nicht unten kleben, sondern so liegen, wie es heute üblich ist.
+- Zum Ende hat er sich nicht geäußert.
+
+Gespräch und Tod in `szenen-ende/` sind damit überholt. Von dort gilt nur noch das **Ende**.
+
+## Gespräch und Tod, zweite Fassung
+
+Maßgeblich: [vorschau.html](gespraech-drohne/vorschau.html). Bilder: [bilder](gespraech-drohne/bilder/).
+
+**Vorbild:** [Spielbild aus Silver Palace](https://image.thenerdstash.com/2026/12/28200313/Silver-Palace-Red-Rose.jpg) in einer [Besprechung](https://thenerdstash.com/silver-palace-review-an-enthralling-detective-experience/), nur zum Ansehen. Übernommen ist der Aufbau: Kamera nah am Gesicht, kein Kasten, Name farbig vor dem Text, Antworten rechts auf halber Höhe mit der Taste davor, Verlauf oben links, Auto und Skip oben rechts. Symbole, Schriften, Farben und Bilder sind eigene. Spieler klagen dort, dass [Zeilen zu früh weiterspringen](https://dragonchasers.com/2026/12/16/silver-palace-weighed-measured-and-found-wanting/).
+
+**Gespräch** [User: Auto und Lage der Antworten. Rest: Vorschlag]
+
+- Die Kamera wechselt zum Sprecher, die Kampfanzeige ist aus.
+- **Auto (Q)** ist an und bleibt gemerkt. Der Ring um das Zeichen zeigt, wann die nächste Zeile kommt. Im Spiel wartet Auto immer, bis die Stimme fertig ist, danach 0,5 Sekunden.
+- Bei Antworten hält Auto an. Ohne Auto geht es mit E, Leertaste oder Klick weiter.
+- **Skip (X)** springt bis zur nächsten Antwort oder ans Ende und fasst danach in einem Satz zusammen. Alles Übersprungene steht im Log.
+- **Log (L)** zeigt alle Zeilen und die eigenen Antworten. Solange es offen ist, wartet das Gespräch.
+- Antworten: Mausrad, Pfeile, 1 bis 3 oder Maus, E bestätigt. Das Zeichen davor sagt, was passiert: Haken nimmt an, Sprechblase fragt nach, Tür beendet, Figur ist eine Geste.
+- Spare spricht weiterhin nie. In der Hauptgeschichte antwortet er mit Gesten. "Nod" und "Shake your head" bei H2-14 sind eine Ergänzung von mir und ändern den Verlauf nicht.
+- Rufe im Kampf und Funksprüche bleiben Untertitel ohne Kamerafahrt.
+
+**Tod** [User: Ablauf. Einzelheiten: Vorschlag]
+
+1. Man fällt und bleibt liegen: was einen erwischt hat und was dagegen hilft.
+2. **Rettungsdrohne:** startet am letzten sicheren Punkt. Man fliegt sie selbst, W fliegt, Maus oder A und D lenken, Shift schneller. Q schaltet den Autopiloten ein. Gegner beachten sie nicht. Eine goldene Lichtsäule und die Entfernung zeigen den Körper.
+3. **Serum:** E halten. Man steht dort auf, wo man lag, mit halbem Leben und 3 Sekunden Schutz.
+- **In der Gruppe:** Begleiter oder Mitspieler helfen auf, ohne Serum. Die Drohne bleibt als zweiter Weg.
+- Man verliert nichts. Der Preis ist der Flug, je weiter weg man stirbt, desto länger.
+- **Bosskampf:** Die Drohne wartet am Eingang, bis der Kampf vorbei ist. Dort hilft nur die Gruppe. Liegen alle, beginnt der Boss neu. Allein ebenso.
+- Liegt der Körper an einer unerreichbaren oder überrannten Stelle, darf die Drohne bis zu 10 m daneben landen.
+
+**Einheitlich:** Auswahl steht in Gespräch und Tod rechts, die Taste links davor.
+
+**Controller:** Gespräch: A weiter und bestätigen, Y Auto, X Skip, View Log, B beenden. Drohne: RT fliegen, linker Stick lenken, Y Autopilot, A halten für das Serum.
+
+**Folgen für andere Themen**
+
+- **Story:** Die Regel "Dialoge halten niemanden fest" gilt für Hauptszenen an sicheren Orten nicht mehr. Wer im Gespräch ist, kann nicht getroffen werden, die Welt läuft weiter. In der Gruppe sieht jeder die Szene für sich.
+- **3D und Animation:** Gesichter in Nahaufnahme für Garrity, Ovid, Hobday und Lowe, mit Mimik und Lippenbewegung. Das ist viel Arbeit und die höchste Qualitätsstufe im Spiel. Rückfall: Oberkörper statt Gesicht.
+- **3D:** ein Modell der Rettungsdrohne mit Serum und Greifarm.
+- **Technik:** sichere Punkte je Gebiet, Körper bleibt liegen, Drohne als steuerbare Figur je Spieler, letzte Treffer merken.
+- **Game-Design:** diese Todesregeln übernehmen.
+
+**Nicht geprüft:** echter Controller, echte Stimmen, Unreal.
+
+**Freigabe am 2027-01-01:** Gespräch und Tod mit Drohne dürfen so an Main. [User]
+
+## Ende mit Abspann, zweite Fassung
+
+Maßgeblich: [vorschau.html](abspann/vorschau.html). Bilder: [bilder](abspann/bilder/). Das Ende in `szenen-ende/` ist damit überholt.
+
+**Wunsch des Users am 2027-01-01:** Nach dem Boss ein Abspann und ein klarer Hinweis, dass die Demo vorbei ist. Er war sich dabei selbst nicht sicher. [User]
+
+1. Boss tot, Aufzug, kurzer Weg aufs Dach. Dort laufen die Zeilen H9-07 bis H9-14, die Fernlichter gehen an. [Story]
+2. Titel, "Posts gone quiet" von 412 auf 411, darunter **"End of chapter one"**. [Vorschlag]
+3. **Abspann:** links Bilder von der Ankunft bis zum vollen Posten, rechts rollt die Liste. Leertaste halten beschleunigt, Esc überspringt. [Vorschlag]
+4. "Thank you for playing.", dann Keep playing, Credits, Main menu. [Vorschlag]
+
+- **Das Wort "Demo" steht absichtlich nicht im Spiel.** Auf itch.io sind als Demo markierte Uploads nicht zugelassen, und ein Ausschnitt eines Spiels als Demo ebenfalls nicht ([Regeländerungen](../../docs/rule-changes-2027-01-01.md), [Regeln](../../docs/rules.md)). Ob das Wort im Spiel selbst schaden würde, steht dort nicht. "Chapter one" sagt dasselbe ohne das Risiko. [Thread]
+- Der Abspann nennt die Ausrüstung vor den Leuten, wie es der Cult tun würde. Calder steht zweimal darin, weil es zwei waren. [Vorschlag]
+- Dauer ohne Überspringen: Dach 23, Titel 7, Abspann 42 Sekunden. Der Kameraschwenk im Spiel kommt dazu.
+- Bei reduzierter Bewegung rollt nichts von selbst, die Liste lässt sich selbst schieben.
+- "[Team name]" ist ein Platzhalter. Es gehören nur Namen hinein, die das Team öffentlich zeigen will.
+- Die Liste ist ein Entwurf. Vor der Abgabe mit `ki-und-assets-protokoll.md` abgleichen: nur nennen, was wirklich im Spiel ist, Musik und Stimmen ergänzen, Pflichthinweise prüfen, auch den von Unreal.
+
+**Nicht geprüft:** echter Controller, Unreal. "Main menu" ist im Entwurf ohne Funktion.
+
+**Rückmeldung des Users am 2027-01-01:** [User]
+
+- Abspann und Schluss gefallen. Die Dachszene davor muss überarbeitet werden, weil sie nicht das echte Spiel zeigt. Seine Idee: die reale Spielwelt benutzen.
+
+**Daraus:**
+
+- **Im Spiel ist das Ende keine Bild- oder Videoeinlage.** Die Dachszene läuft live in Unreal, mit der eigenen Figur, der angelegten Rüstung und Waffe und den anderen Figuren. Auch Titel und letzter Bildschirm liegen über der laufenden Welt. [Thread, aus der Idee des Users]
+- **Kamera:** beginnt über der Schulter, fährt zur Brüstung und schwenkt nach "Four hundred and eleven" zu Stadt, Mine und Anflugringen. Beim Titel bleibt sie stehen. [Vorschlag]
+- **Abspann:** Aufnahmen aus dem fertigen Spiel an sechs festen Stellen: Ankunft, Nordtor, Ruine, Halle des Porters, Nest, fertiger Posten. Sie entstehen vorab in Unreal, damit nichts geladen werden muss. [Vorschlag]
+- **Der Entwurf zeigt jetzt die echten 3D-Modelle:** Prüfbilder aus Blender, jam/welt 6042985 und jam/pflanzen 59ee1a3. Aus Unreal gibt es noch keine Aufnahmen.
+- **Fehlt im 3D-Modell:** Nachthimmel, Stadt mit dem einen Licht, Mine, Anflugringe, Figuren auf dem Dach. Die Story verlangt Nacht, das Prüfbild zeigt Abend.
+
+Ovid, Hobday und Lowe sind im Gespräch an die Figurenentwürfe angeglichen (`ovid-04.webp`, `npc-02.webp`).
+
+**Freigabe am 2027-01-01:** Das Ende mit der echten Spielwelt darf so an Main. [User]
+
+**Offen:** Welcher Name steht unter "Created by"?

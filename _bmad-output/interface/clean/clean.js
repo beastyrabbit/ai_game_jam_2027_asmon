@@ -42,7 +42,7 @@
     } return g;
   }
   // Controller: Schultertasten als Text, runde Knöpfe als Kreis. Die Kombo liegt auf einem Knopf und steht nur unter dem nächsten Schritt
-  const PAD = { 1: 'RB', 2: 'RB', 3: 'RB', 4: 'LB X', 5: 'LB A', 6: 'LB B', 7: 'LB Y', 8: 'LB RB', 9: 'L3 R3' };
+  const PAD = { 1: 'RB', 2: 'RB', 3: 'RB', 4: 'LB X', 5: 'LB A', 6: 'LB B', 7: 'LB Y', 8: 'LB RB', 9: 'LB R3' };
   const pad = (cx, y, s, o = {}) => { const k = s.split(' '), b = k.map((q) => (q.length > 1 ? 25 : 23)), g = b.reduce((a, c) => a + c, 0) + (k.length - 1) * 3; let X = cx - g / 2; return k.map((q, i) => { const m = X + b[i] / 2; X += b[i] + 3; return q.length > 1 ? t(m, y, q, { s: 17, a: 'middle', w: 700, ...o }) : `<circle cx="${r1(m)}" cy="${y - 6}" r="10.500" fill="${K}" fill-opacity=".55" stroke="${o.f || W}" stroke-width="1.800"/>` + t(m, y - 0.5, q, { s: 16, a: 'middle', w: 700, k: 0, ...o }); }).join(''); };
   const links = (x, y) => `<path d="M${x + 12} ${y - 14}v15l-12-7.500z" fill="${W}" stroke="${K}" stroke-opacity=".5" stroke-width="3" paint-order="stroke"/>`;
   // Brille (N) und Gerät (G), nur wenn angelegt. An: Gold mit Strich darüber. Pause: blass mit Sekunden. Controller: Steuerkreuz hoch und runter

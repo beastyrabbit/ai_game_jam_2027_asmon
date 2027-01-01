@@ -55,6 +55,8 @@ Fest:
 - Eigene Waffen, keine echten Modelle. [User]
 - Beim Zielen bleibt die Kamera ohne Visier und mit eisernem Visier hinter der Schulter. Mit jedem richtigen Visier wechselt sie ans Visier. Die Ich-Perspektive ist eine wählbare Ansicht. [User]
 - Schüsse gehen dorthin, wo das Fadenkreuz steht. Kein automatisches Anvisieren und kein Auswürfeln von Treffern. Mit Controller wird das Fadenkreuz über Gegnern auf Wunsch etwas langsamer, mehr nicht. [Main] Knapp daneben zählt bei kleinen Gegnern noch als Treffer. [Thread]
+- Tod: Man fällt und bleibt liegen. Vom letzten sicheren Punkt fliegt man mit einer Rettungsdrohne zurück, die ein Wiederbelebungs-Serum trägt. In der Gruppe kann einen jemand aufheben. [User]
+- Nach dem Serum steht man am Körper auf, mit halbem Leben und 3 Sekunden Schutz. Man verliert nichts. Beim Boss hilft nur die Gruppe. Liegen alle oder ist man allein, beginnt er neu. Einzelheiten in `interface/auftrag-i6.md`. [Thread, vom User freigegeben]
 - Jeder kann rennen und ausweichen, unabhängig von der Ausrüstung. Schwere Ausrüstung macht es langsamer, nimmt es aber nicht weg. [Thread]
 
 ### Hauptpfad
