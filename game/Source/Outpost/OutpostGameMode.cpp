@@ -180,12 +180,16 @@ void AOutpostHUD::DrawHUD()
 	DrawText(FString::Printf(TEXT("/ %s   %s"), *Reserve, *Player->Weapon().Name), Ink, W - 250 * S, H - 65 * S, Small, 1.3f * S);
 	DrawRect(FLinearColor(0, 0, 0, 0.5f), 50 * S, H - 70 * S, 300 * S, 16 * S);
 	DrawRect(Player->GetHealth() > 30.f ? Amber : Red, 50 * S, H - 70 * S, 3 * S * Player->GetHealth(), 16 * S);
+	if (Player->IsCrouched())
+	{
+		DrawText(Player->IsProne() ? TEXT("liegt") : TEXT("geduckt"), Amber, 370 * S, H - 76 * S, Small, 1.3f * S);
+	}
 	DrawText(FString::Printf(TEXT("Abschüsse: %d"), Player->GetKills()), Ink, 50 * S, H - 110 * S, Small, 1.3f * S);
 
 	const float Delta = FMath::Max(0.0001f, GetWorld()->GetDeltaSeconds());
 	SmoothedFps = FMath::Lerp(SmoothedFps, 1.f / Delta, 0.05f);
 	const float Ping = PlayerOwner->PlayerState ? PlayerOwner->PlayerState->GetPingInMilliseconds() : 0.f;
 	DrawText(FString::Printf(TEXT("%.0f Bilder/s   %.0f ms   Maus %.2f"), SmoothedFps, Ping, Player->GetSensitivity()), Ink, 50 * S, 36 * S, Small, 1.1f * S);
-	DrawText(TEXT("WASD laufen  Shift rennen  Leertaste springen  Strg oder Alt ausweichen  Links schießen  Rechts zielen  R nachladen  Q Waffe"), Ink, 50 * S, 62 * S, Small, 1.0f * S);
+	DrawText(TEXT("WASD laufen  Shift rennen  Leertaste springen  Strg hocken  X hinlegen  C oder Alt ausweichen  Links schießen  Rechts zielen  R nachladen  Q Waffe"), Ink, 50 * S, 62 * S, Small, 1.0f * S);
 	DrawText(TEXT("Bild auf/ab Maustempo  F1 V-Sync  F2 Unschärfe  F3 Treffereffekte  F10 Ende"), Ink, 50 * S, 86 * S, Small, 1.0f * S);
 }

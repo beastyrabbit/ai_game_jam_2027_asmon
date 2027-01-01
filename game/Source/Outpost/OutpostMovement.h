@@ -16,6 +16,9 @@ public:
 	void RequestDodge() { bWantsDodge = true; }
 	void SetSprinting(bool bSprint) { bWantsSprint = bSprint; }
 	void SetAiming(bool bAim) { bWantsAim = bAim; }
+	/** Lying down uses the crouched capsule and is predicted the same way. */
+	void SetStance(bool bCrouch, bool bProne) { bWantsToCrouch = bCrouch || bProne; bWantsProne = bProne; }
+	bool IsProne() const { return bWantsProne && IsCrouching(); }
 	bool IsDodging() const { return DodgeLeft > 0.f; }
 	bool CanDodge() const { return DodgeCooldown <= 0.f && IsMovingOnGround(); }
 	bool IsSprinting() const { return bWantsSprint && !bWantsAim && Velocity.SizeSquared2D() > FMath::Square(300.f); }
@@ -32,6 +35,7 @@ private:
 	uint8 bWantsDodge : 1 = false;
 	uint8 bWantsSprint : 1 = false;
 	uint8 bWantsAim : 1 = false;
+	uint8 bWantsProne : 1 = false;
 	float DodgeLeft = 0.f;
 	float DodgeCooldown = 0.f;
 	FVector DodgeDirection = FVector::ForwardVector;

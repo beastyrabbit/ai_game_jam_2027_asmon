@@ -116,6 +116,7 @@ void AOutpostEnemy::Activate(int32 DefIndex, const FVector& Location)
 {
 	const FOutpostEnemyState Old = State;
 	State.Generation++;
+	bAlerted = false;
 	State.DefIndex = DefIndex;
 	State.bDead = false;
 	State.BrokenParts = 0;
@@ -145,6 +146,7 @@ bool AOutpostEnemy::ApplyHit(int32 Part, float Damage, const FVector& Direction,
 	}
 	const FOutpostEnemyState Old = State;
 	State.LastHitDirection = Direction;
+	bAlerted = true;
 	State.Health -= Damage;
 	if (Part >= FirstPlate && PartHealth[Part] > 0.f)
 	{
@@ -286,12 +288,15 @@ void AOutpostEnemy::Think(float DeltaSeconds)
 	for (TActorIterator<AOutpostCharacter> It(GetWorld()); It; ++It)
 	{
 		const float Distance = FVector::DistSquared(It->GetActorLocation(), GetActorLocation());
-		if (It->IsAlive() && Distance < Best)
+		// An alerted enemy keeps following until the player has sneaked well away.
+		const float Notice = It->NoticeRadius() * (bAlerted ? 3.f : 1.f);
+		if (It->IsAlive() && Distance < Best && Distance < FMath::Square(Notice))
 		{
 			Best = Distance;
 			Target = *It;
 		}
 	}
+	bAlerted = Target != nullptr;
 	if (!Target || Now < StaggeredUntil)
 	{
 		return;

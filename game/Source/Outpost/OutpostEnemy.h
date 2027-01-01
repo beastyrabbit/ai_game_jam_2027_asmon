@@ -102,4 +102,5 @@ private:
 	double DeadSince = -100.0;
 	double NextAttack = 0.0;
 	double StaggeredUntil = 0.0;
+	bool bAlerted = false;
 };

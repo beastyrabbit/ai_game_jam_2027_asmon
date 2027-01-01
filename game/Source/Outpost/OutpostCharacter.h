@@ -29,6 +29,9 @@ public:
 
 	bool IsAlive() const { return Health > 0.f; }
 	bool IsDodging() const;
+	bool IsProne() const;
+	/** How far away enemies notice this player, in cm. Sneaking helps until a shot gives the place away. */
+	float NoticeRadius() const;
 	float GetHealth() const { return Health; }
 	int32 GetKills() const { return Kills; }
 	const FOutpostWeaponDef& Weapon() const;
@@ -62,6 +65,8 @@ private:
 	void CancelReload();
 	void SelectWeapon(int32 Index);
 	void Dodge();
+	void StandUp();
+	float StanceSteadiness() const;
 	void UpdateWeapon(float DeltaSeconds);
 	void UpdateRecoil(float DeltaSeconds);
 	void UpdateVisuals(float DeltaSeconds);
@@ -99,11 +104,18 @@ private:
 	UPROPERTY(Replicated) float Health = 100.f;
 	UPROPERTY(Replicated) int32 Kills = 0;
 	UPROPERTY(Replicated) uint8 WeaponIndex = 0;
+	/** For other players' screens. The owner and the server read it from the movement. */
+	UPROPERTY(Replicated) bool bProneShown = false;
 
 	TArray<FAmmo> Ammo;
 	bool bTrigger = false;
 	bool bAim = false;
 	bool bSprint = false;
+	bool bCrouchHeld = false;
+	bool bProneWanted = false;
+	float EyeHeight = 154.f;
+	float HandHeight = 128.f;
+	float BodyScale = 1.f;
 	double NextShot = 0.0;
 	double LastShot = -100.0;
 	int32 BurstShots = 0;
@@ -121,4 +133,5 @@ private:
 	// Server only
 	double ServerShotCredit = 0.0;
 	double ServerCreditTime = 0.0;
+	double ServerLastShot = -100.0;
 };
