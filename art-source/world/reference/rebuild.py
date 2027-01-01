@@ -85,6 +85,7 @@ groups = {
     },
     "unten": {"descent": set(descent.KIT) - interior - hall},
     "nest": {"brut": set(brood.KIT)},
+    "krone": {"brut": {"Deckungsfels"}},
     "rest": {"raeumer": set(raeumer.KIT)},
     "stoff": {
         "quartier": {"Vorhang", "Waesche"},

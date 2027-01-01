@@ -381,6 +381,7 @@ def web(p):
 
 def crag(p):
     # Shattered, inclined lintel. Preserve the original gameplay hull.
+    p.smooth_angle = 59
     rng = random.Random(854)
 
     def point(u, v, w):
@@ -438,57 +439,116 @@ def crag(p):
                         0.012,
                         4,
                     )
-    if not p.lod:
-        for i in range(34):
-            a = i * 2.399
-            h = 0.51 + 0.47 * abs(cos(i * 1.72))
-            tracks = []
-            for t in steps(9):
-                phase = a + 0.113 * sin(t * 4 + i) + 0.052 * sin(t * 11)
-                u, v = cos(phase), sin(phase)
-                r = 1 / max(abs(u) / 1.16, abs(v) / 1.91)
-                tracks.append(point(u * r * (1.12 - 0.17 * t), v * r * (1.17 - 0.15 * t), h * t))
-            pipe(
-                p,
-                (B, "Wurzelholz", "Polster")[i % 3],
-                tracks,
-                [0.018 + 0.086 * sin(t * pi) ** 0.64 for t in steps(9)],
-                5,
-            )
+
+    # Roots wrap the two long faces and branch out across the capstones.
+    # Sample the same paths at every distance so the outline stays in place.
+    def buttress(side, end, index, across):
+        seed = 8.15 * index + 2.3 * side + 5.85 * end
+        length = 0.9 + 0.16 * sin(seed)
+        spread = 0.52 + 0.23 * cos(3 * seed)
+        size = 0.166 + 0.059 * sin(1.7 * seed)
+        q = steps((14, 7, 4)[p.lod])
+
+        def center(t):
+            along = across + 0.174 * sin(6.6 * t + seed) + 0.081 * sin(10 * t - seed)
+            lift = length * t**1.25
+            run = spread * (1 - t) ** 3 - 0.27 * t**7 + 0.052 * sin(9 * t + seed)
+            if end:
+                return Vector(point(along, side * (1.99 + run - 0.15 * t), lift))
+            return Vector(point(side * (1.21 + run - 0.147 * t), along, lift))
+
+        def radius(t):
+            return size * (1 - 0.75 * t**4) * (1 + 0.209 * cos(13 * t + seed) + 0.084 * sin(21 * t))
+
+        wood = B if index % 3 == 1 else "Wurzelholz"
+        n = (11, 7, 6)[p.lod]
+        rings = []
+        outward = Vector((0, side, 0) if end else (side, 0, 0))
+        for t in q:
+            tangent = (center(t + 0.002) - center(max(0, t - 0.002))).normalized()
+            across_axis = tangent.cross(outward).normalized()
+            front = across_axis.cross(tangent)
+            c = center(t)
+            ring = []
+            for j in range(n):
+                b = 2 * pi * j / n
+                a = b + 0.51 * sin(seed + 5 * t) + 0.64 * t
+                r = radius(t) * (1 + 0.131 * cos(4 * b) + 0.049 * sin(3 * b + 8 * t))
+                ring.append(c + r * (front * cos(a) + across_axis * sin(a)))
+            rings.append(ring)
+        p.solid(rings, wood)
+        if p.lod == 0:
+            # One fork peels away from the stem and sinks into the next seam.
+            k = 1 if index % 2 else -1
+            branch = []
+            for t in steps(8):
+                u = 0.16 + 0.78 * t
+                offset = 0.34 * k * sin(t * pi)
+                lateral = Vector((offset, 0, 0) if end else (0, offset, 0))
+                branch.append(center(u) + lateral + outward * (0.101 - 0.12 * t**3))
+            pipe(p, B if index % 3 else "Faser", branch, [size * (0.48 - 0.43 * t) for t in steps(8)], 7)
+            for k in (0, -2):
+                pipe(
+                    p,
+                    "Polster" if index % 4 == 0 and not k else B,
+                    [row[k] for row in rings],
+                    [radius(t) * (0.128 + 0.067 * sin(t * 17 + k)) for t in q],
+                    5,
+                )
+            if index in (1, 4, 6):
+                # Small amber blisters follow the seam at a fork.
+                for j, r in enumerate((0.042, 0.023, 0.013)):
+                    v = rings[6 + j][0] - Vector((0, 0, r * 0.67))
+                    shell(p, H, v, r, r * 1.53, seed + j)
+
+        return rings
+
+    def sap(left, right, seed):
+        # The threads cling to the exposed flanks instead of passing through the rock.
+        if p.lod == 2:
+            return
+        a, b = left[-3][0], right[-2][0]
+        sag = min(0.26, 0.39 * (b - a).length)
+        q = steps((10, 5)[p.lod])
+        line = [a.lerp(b, t) - Vector((0, 0, sag * sin(pi * t))) for t in q]
+        pipe(p, H, line, [0.008 + 0.028 * (2 * t - 1) ** 4 for t in q], 6)
+        if p.lod == 0:
+            for j in (2, 4, 5, 8):
+                r = 0.031 + 0.149 * sin(seed + 11 * j) ** 2
+                pipe(
+                    p,
+                    H,
+                    [line[j] - Vector((0, 0, r * t)) for t in (0, 0.19, 0.76, 0.95, 1)],
+                    [0.017, 0.006, 0.004, 0.012, 0.003],
+                    6,
+                )
+
     for side in (-1, 1):
-        resin(p, point(-1.07, side * 2.15, 1), point(0.91, side * 2.12, 1), 0.43, 64)
-        resin(p, point(side * 1.39, -1.34, 1), point(side * 1.34, 1.58, 0.98), 0.47, 45)
-        for i in range((9, 4, 0)[p.lod]):
-            q = steps(p.N)
-            pipe(
-                p,
-                ("Wurzelholz", "Polster", B)[i % 3],
-                [
-                    point(side * (1.12 - 0.72 * t**4), -1.42 + 0.39 * i + 0.17 * sin(7 * t + i), 0.016 + t)
-                    for t in q
-                ],
-                [0.017 + 0.046 * sin(t * pi) for t in q],
-                5,
-            )
-        for i in range((14, 6, 3)[p.lod]):
-            u = rng.uniform(-1.04, 1.04)
-            h = rng.uniform(0.36, 1.02)
-            q = steps(p.N)
-            pipe(
-                p,
-                ("Wurzelholz", "Polster", "Faser", B)[i % 4],
-                [
-                    point(
-                        u + 0.13 * sin(i + t * 6),
-                        side * (1.91 + 0.64 * (1 - t) ** 3 + 0.08 * cos(i + t * 5)),
-                        h * t**1.4,
-                    )
-                    for t in q
-                ],
-                [0.022 + 0.077 * sin(t * pi) ** 0.65 for t in q],
-                5,
-            )
-        for i in range((13, 7, 3)[p.lod]):
+        # Branches curl over the exposed lip and taper into cracks in the ceramic.
+        for j in range((3, 2, 1)[p.lod]):
+            q = steps((18, 9, 5)[p.lod])
+            path = []
+            for t in q:
+                curl = 0.41 * t**6
+                x = 1.22 - 0.11 * t - curl + 0.068 * sin(7 * t + j)
+                y = 1.88 - 1.18 * j - 1.28 * t + 0.22 * sin(6 * t + j)
+                h = 0.26 + 0.77 * sin(1.61 * t) + 0.047 * sin(9 * t + j)
+                path.append(Vector(point(side * x, y, h)))
+            pipe(p, B, path, [0.026 + 0.088 * sin(pi * t) ** 0.62 for t in q], (10, 7, 5)[p.lod])
+            if not p.lod:
+                shoot = [
+                    v + Vector((side * 0.081 * sin(pi * t), 0.067 * sin(t * 11), 0.038 * cos(t * 8)))
+                    for t, v in zip(q, path, strict=True)
+                ]
+                pipe(p, "Wurzelholz", shoot, [0.013 + 0.031 * sin(pi * t) for t in q], 6)
+        for end, anchors in (
+            (False, (-1.54, -0.91, -0.39, 0.118, 0.67, 1.17, 1.61)),
+            (True, (-0.92, -0.36, 0.11, 0.54, 0.943)),
+        ):
+            roots = [buttress(side, end, i, v) for i, v in enumerate(anchors)]
+            for j in (0, len(roots) - 2):
+                sap(roots[j], roots[j + 1], side * j + end)
+        for i in range((8, 4, 2)[p.lod]):
             x = rng.uniform(-1.06, 1.06)
             y = side * rng.uniform(1.71, 2.24)
             h = rng.uniform(0.12, 0.95)
@@ -500,25 +560,6 @@ def crag(p):
                 "Wurzelholz",
             )
             p.slots[-1] = "Bruchkern"
-        for i in range((16, 8, 4)[p.lod]):
-            v = rng.uniform(-1.71, 1.71)
-            h = rng.uniform(0.41, 0.98)
-            q = steps(p.N)
-            pipe(
-                p,
-                (B, "Polster", B, "Faser")[i % 4],
-                [
-                    point(
-                        side * (0.99 + 0.94 * (1 - t) ** 4 + 0.1 * sin(t * 7 + i)),
-                        v + 0.19 * sin(6 * t + i),
-                        h * t**1.6,
-                    )
-                    for t in q
-                ],
-                [0.027 + 0.099 * sin(pi * t) ** 0.66 for t in q],
-                6,
-            )
-        resin(p, point(side * 1.17, -1.62, 1), point(side * 1.17, 0.71, 1), 0.59, 12)
         for i in range(3):
             u = side * (0.81 - 0.05 * i)
             pipe(
@@ -528,7 +569,6 @@ def crag(p):
                 0.038,
                 6,
             )
-    resin(p, point(-1, -2.13, 1), point(0.91, -2.12, 1), 0.71, 23)
     p.hulls.append(
         (
             [
@@ -1155,12 +1195,12 @@ def assemble(scene, parts, layout, mats, folder):
             ).driver.expression = f"1+{amp}*sin((frame-1)*{math.tau / 24 / period}+({phase}))"
     lamps = []
     for a, r, h, power, col, size in [
-        (0, 0, 19.72, 4850, (0.68, 0.87, 1), 3),
-        (74, 3, 17.45, 1360, (1, 0.78, 0.58), 2),
+        (0, 0, 19.72, 6400, (0.36, 0.86, 1), 3),
+        (74, 3, 17.45, 1220, (1, 0.83, 0.64), 2),
         (270, 6, 6.35, 310, (1, 0.67, 0.37), 3),
-        (252, 11, 9, 322, (0.57, 0.78, 0.85), 6),
-        (90, 9, 14, 1420, (0.47, 0.84, 0.91), 5),
-        (90, 13, 9.5, 620, (0.44, 0.79, 0.87), 4),
+        (252, 11, 9, 880, (0.46, 0.84, 1), 6),
+        (90, 9, 14, 2440, (0.21, 0.87, 1), 5),
+        (90, 13, 9.5, 970, (0.26, 0.91, 1), 4),
         (0, 23, 4, 920, (1, 0.62, 0.35), 2),
     ] + [(a, 17.16, 1.93, 154, (1, 0.61, 0.26), 1.16) for a in (45, 135, 225, 315)]:
         pos = at(a, r, h)
@@ -1175,11 +1215,12 @@ def assemble(scene, parts, layout, mats, folder):
                 "diameterCm": size * 100,
             }
         )
+    shaft_power, shaft_color = 28400, (0.49, 0.89, 1)
     for angle in (30, 156, 244):
         pos = Vector(at(angle, 1.14, 17.1))
         target = Vector(at(angle + 105, 1.46, 0))
         data = bpy.data.lights.new("Lichtschacht", "SPOT")
-        data.energy, data.color = 26500, (0.88, 0.94, 1)
+        data.energy, data.color = shaft_power, shaft_color
         data.spot_size, data.spot_blend = 0.42, 0.71
         shaft = bpy.data.objects.new("Lichtschacht", data)
         scene.collection.objects.link(shaft)
@@ -1189,9 +1230,9 @@ def assemble(scene, parts, layout, mats, folder):
             {
                 "cm": [round(v * 100, 3) for v in (pos.x, -pos.y, pos.z)],
                 "aimCm": [round(v * 100, 3) for v in (target.x, -target.y, target.z)],
-                "powerW": 26500,
+                "powerW": shaft_power,
                 "diameterCm": 50,
-                "colorLinear": [0.88, 0.94, 1],
+                "colorLinear": shaft_color,
                 "kind": "spot",
                 "coneRadians": 0.42,
                 "blend": 0.71,
@@ -1210,7 +1251,7 @@ def assemble(scene, parts, layout, mats, folder):
         },
     )
     scene.world = bpy.data.worlds.new("Schacht")
-    scene.world.color = (0.055, 0.084, 0.093)
+    scene.world.color = (0.039, 0.097, 0.119)
     from forms import Part
 
     fog = common.material("Feuchte Luft", (0.21, 0.23, 0.27))

@@ -90,7 +90,7 @@ art-source/world/reference/run.sh drape "$WORK/studies"
 art-source/world/reference/run.sh study "$PWD/art-source/world" "$WORK/studies/after"
 ```
 
-Für `GROUP` nacheinander `innen`, `landung`, `hof`, `halle`, `unten`, `nest`, `rest` und `stoff` einsetzen. Teile, die mehrere Räume verwenden, stehen in der späteren Gruppe noch einmal. Jede Gruppe im Arbeitsordner exportieren und zurücklesen.
+Für `GROUP` nacheinander `innen`, `landung`, `hof`, `halle`, `unten`, `nest`, `rest`, `stoff`, `halle2`, `hof2`, `unten2` und `krone` einsetzen. Vor `nest` und `krone` die Lichtliste aus der Nestprüfung übernehmen und vor `halle2` die Feuchtemaske erzeugen. Die zugehörigen Befehle stehen unten bei den Räumen. Teile, die mehrere Räume verwenden, stehen in der späteren Gruppe noch einmal. Jede Gruppe im Arbeitsordner exportieren und zurücklesen.
 
 ```sh
 art-source/world/reference/run.sh rebuild "$WORK/ready" "$GROUP" "$REF"
@@ -108,7 +108,7 @@ Alle Materialplätze in den tatsächlichen FBX und die Bilddateien prüfen. Die 
 art-source/world/reference/run.sh audit
 ```
 
-Bilder in Spielersicht entstehen mit `proof` für `deck`, `bastion`, `hof`, `descent`, `nest`, `rest` und `stoff`. Die Vorherbilder verwenden den damaligen Quellstand und seinen zugehörigen Exportordner als Eingang. Für den Hof bleiben Blickpunkt und Brennweite gleich. Die Beleuchtung ist Teil der Überarbeitung.
+Bilder in Spielersicht entstehen mit `proof` für `deck`, `bastion`, `landing`, `hof`, `licht`, `handwerk`, `descent`, `halle`, `unten`, `nest` und `rest`. Die Stoffproben entstehen mit `study`. Die Vorherbilder verwenden den damaligen Quellstand und seinen zugehörigen Exportordner als Eingang. Für den Hof bleiben Blickpunkt und Brennweite gleich. Die Beleuchtung ist Teil der Überarbeitung.
 
 ```sh
 art-source/world/reference/run.sh proof "$PWD/art-source/world" "$PLANTS" "$WORK/after" hof
@@ -166,10 +166,18 @@ Die Aufnahmen zeigen links den vorherigen Hof. Rechts sitzen unregelmäßige Wac
 
 Zum Nachbau nach der Stoffgruppe zusätzlich `hof2` übernehmen. Für die Vergleichsbilder die Auswahlen `licht` und `handwerk` von `proof` verwenden. Die neuen Materialplätze heißen M_Schreinblech und M_Hubwerk.
 
-## Schleuse und Wurzelschacht
+## Schleuse und Wurzelschacht, zweiter Durchgang
 
 [Schleuse und Pfeiler](pruefbilder/hoch-schleusentor-neu.webp) · [Schacht und Kapsel](pruefbilder/hoch-schachtlicht-neu.webp)
 
 Die vier Pfeiler tragen eigene Blenden mit maßstäblicher Steinstruktur, Metallfassungen und eingelassenem Licht. Rippen und matte Deckenfelder schließen den Gang nach oben ab. Die Leuchten im Schacht sitzen in verschraubten Klemmen. Weniger Licht an den 22 Wandkapseln erhält die Honigfarbe. Das Holz am Wurzelbogen trägt gedrehte Furchen. Die bisherige Kollision bleibt erhalten.
 
 Die Gruppe `unten2` enthält fünf FBX mit zusammen 760.700 Bytes. Die beiden entfernteren Stufen des Deckenkranzes haben weniger Abschnitte. Der Gesamtstand ohne Pflanzen liegt bei geschätzten 71,3–129,9 MB. Die Auswahl `unten` von `proof` erzeugt die vier Aufnahmen und prüft Rückweg, Sperren, Sichtlinien und 15 Gegnerplätze. Die Stichproben auf der Schachtmitte ergeben für die Kollision mindestens 5,97 m Breite und 4,59 m Höhe. Auch die sichtbaren Teile lassen das geprüfte Feld von 4 × 4 m in der Schleuse und auf der Wendel frei. Die vier neuen `SM_Descent_Pfeilerblende` am Ende der Szenenliste erhalten keine Kollision.
+
+## Nest, Wurzeln und Oberlicht
+
+[Gesamtraum und Gelege](pruefbilder/hoch-wurzellicht-neu.webp)
+
+Links steht der Neststand aus 5936a33. Rechts winden sich verzweigte Wurzeln mit wechselndem Querschnitt und aufliegenden Fasern über die Bruchkanten der drei Deckungen. Kleine Harztropfen sitzen an den Gabelungen. Die Fäden spannen sich von Wurzel zu Wurzel. Grünblaues Oberlicht trifft auf die warmen Gelege. Die Honigfarbe der Eier bleibt unverändert. In der Höhlenliste ändern sich acht der 14 Leuchten. Die Blender-Probe hat zusätzlich einen leicht kühleren Hintergrund.
+
+Die Gruppe `krone` erneuert nur `SM_Brut_Deckungsfels` mit 29.620 / 5.244 / 2.844 Dreiecken bei 1.344.652 Bytes und übernimmt die geprüfte Lichtliste wie bei `nest`. Die Hülle bleibt gleich. Das Modell steht auch 24-mal an der Zufahrt. Die Prüfungen `nest` und `landing` bestätigen Laufwege, freie Sicht und Bewegungen. Alle 169 Spiel-FBX haben passende Materialeinträge. Der Gesamtstand bleibt ohne Pflanzen bei geschätzten 71,3–129,9 MB.
