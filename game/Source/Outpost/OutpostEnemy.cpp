@@ -541,7 +541,7 @@ void AOutpostEnemy::TeleportToSafeHome()
 		FinishReturning();
 		return;
 	}
-	const UNavigationSystemV1* NavSys = FNavigationSystem::GetCurrent<UNavigationSystemV1>(World);
+	UNavigationSystemV1* NavSys = FNavigationSystem::GetCurrent<UNavigationSystemV1>(World);
 	const float HalfHeight = GetCapsuleComponent() ? GetCapsuleComponent()->GetScaledCapsuleHalfHeight() : 60.f;
 	const FNavAgentProperties& AgentProps = GetNavAgentPropertiesRef();
 	const FRotator Rot = GetActorRotation();
@@ -743,7 +743,7 @@ void AOutpostEnemy::RecoverFromStuck(const FVector& Goal, double Now)
 	}
 
 	UWorld* World = GetWorld();
-	const UNavigationSystemV1* NavSys = FNavigationSystem::GetCurrent<UNavigationSystemV1>(World);
+	UNavigationSystemV1* NavSys = FNavigationSystem::GetCurrent<UNavigationSystemV1>(World);
 	const UCapsuleComponent* Capsule = GetCapsuleComponent();
 	const float Radius = Capsule ? Capsule->GetScaledCapsuleRadius() : 48.f;
 	const float HalfHeight = Capsule ? Capsule->GetScaledCapsuleHalfHeight() : 60.f;

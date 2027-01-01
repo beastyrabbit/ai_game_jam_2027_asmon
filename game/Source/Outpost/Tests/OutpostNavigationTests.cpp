@@ -224,7 +224,7 @@ bool FOutpostGrayboxNavMeshTest::RunTest(const FString& Parameters)
 	FTestConsoleVariable RoomCVar(TEXT("outpost.Room"));
 	RoomCVar.Set(TEXT("graybox"));
 	FTestConsoleVariable EnemiesCVar(TEXT("outpost.Enemies"));
-	EnemiesCVar.Set(-1);
+	EnemiesCVar.Set(TEXT("-1"));
 
 	FTestWorldWrapper WorldWrapper;
 	if (!TestTrue(TEXT("Create test Game world"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
