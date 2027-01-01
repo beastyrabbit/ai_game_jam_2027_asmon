@@ -1,0 +1,4 @@
+high_triangles 87268
+game_triangles 18000
+old_head_triangles Vergleich ohne Zuschnitt, siehe messwerte-3d.txt
+

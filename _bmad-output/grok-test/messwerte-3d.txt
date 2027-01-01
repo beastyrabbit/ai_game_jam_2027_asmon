@@ -1,0 +1,4 @@
+Arbeitsmodell 87268 Dreiecke
+Spielmodell 18000 Dreiecke
+Spielmodell nach dem Zusammenfügen: alle Flächen auf dem ersten Material.
+Vergleich: beide Köpfe von vorn schräg, gleiches neutrales Licht, Farbe und Grau.
