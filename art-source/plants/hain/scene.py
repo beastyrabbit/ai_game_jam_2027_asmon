@@ -96,6 +96,10 @@ def tree(tag, l):
     return group
 
 
+if "marsh" in sys.argv:
+    exec((src / "hain/marsh.py").read_text())
+    raise SystemExit(0)
+
 with bpy.data.libraries.load(str(src / "Pflanzen.blend"), link=False) as (a, b):
     b.meshes = [
         m
