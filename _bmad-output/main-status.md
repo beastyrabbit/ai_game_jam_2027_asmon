@@ -64,8 +64,8 @@ Stand 2027-01-01 19:50 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Grok testen | Branch `jam/grok-test`, Commit a250b9c, Bericht `grok-test/README.md` | **fertig.** Code gegenlesen: brauchbar, zwei echte Funde, eine falsche Erstlesart. Monsterbilder: gute Stimmung, aber andere Ansichten derselben Figur stimmen nicht. 3D: deutlich schlechter als unser Stand. Einsatz nur als zusätzlicher Gegenleser, höchstens für erste Ideen zu Monstern. Der Branch wird nicht übernommen |
 | Bau und Test | Branch `jam/bau` | **Der gemeinsame Stand 3680ad6 kompiliert im Editor ohne Fehler.** Shipping und alle Tests laufen. Danach Relief und Licht, dann a066f78 mit Menüs und Inventarfenstern, neue Welt, Rüstungen |
 | Menüs programmieren | Branch `jam/menue` | Eingabeklasse für Tasten und Controller, 3fc5253, und alle elf Punkte der zweiten Prüfung, 089b1eb, geschrieben. Jetzt I5: Questbuch, Karte, Gebietsname, Brille und Gerät, Schlussbildschirm |
-| Programmierung | Branch `jam/spiel` | **Menüs, Inventarfenster und Steuerung zusammengeführt und angeschlossen, a066f78.** Jetzt Auftrag 9: Aufzug aus dem Nest |
-| Gegner programmieren | Branch `jam/gegner` | Teil 1 geschrieben, 380270f: Angriffe als Daten, Spucker und als Beleg eine fünfte Gegnerform nur aus Daten. Jetzt Hirte, Schütze und Gruppenverhalten |
+| Programmierung | Branch `jam/spiel` | **Aufzug aus dem Nest geschrieben, d70ebf7**, wird gegengelesen und gebaut. Jetzt Leiter am Uhrturm (2b), danach Gegner und Quests auf `jam/spiel` zusammenführen |
+| Gegner programmieren | Branch `jam/gegner` | Auftrag 4 geschrieben, 0e1c63e: Spucker, Hirte, Schütze, Gruppenverhalten. Wird gegengelesen |
 
 ## Nächste Schritte
 
@@ -102,8 +102,8 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | `jam/quests` und `jam/menue` mit `jam/spiel` zusammenführen und kompilieren | beide fertig, Gegenprüfung | gewünschte Anschlüsse in `technik/uebergabe-quests.md` und `uebergabe-menue.md` auf den Branches: Interaktionstaste, Untertitel, Questziel, Tastenbelegung, Unstuck. Macht die Programmierung, sobald die Technik OutpostCharacter freigibt |
 | W1: echte Welt und Pflanzen laden | `welt-modelle/einbau.md`, `pflanzen/README.md`, Importwerkzeug | geschrieben, gegengelesen und korrigiert, Commit ec3a02b. Erster Import folgt auf dem Bau-PC |
 | W2: Luke, Bulldozer, Uhr mit Glocke, Bodenbruch | W1 | geschrieben, wartet auf den ersten Bau |
-| Auftrag 9: Aufzug aus dem Nest | W2 | nach den Korrekturen am Speichern |
-| Leitern klettern, zuerst am Uhrturm | Technik gibt OutpostMovement frei | offen. Bis dahin löst man die Uhr am Fuß der Leiter aus |
+| Auftrag 9: Aufzug aus dem Nest | W2 | geschrieben, d70ebf7, Gegenprüfung und Bau laufen |
+| Auftrag 2b: Leiter am Uhrturm | OutpostMovement gehört der Programmierung | **läuft**. Bis dahin löst man die Uhr am Fuß der Leiter aus |
 | Patience und Reparaturbonus an die Waffen anschließen | Korrekturen an den Quests | danach bei der Programmierung |
 | Auftrag 8: Spielen ohne Server, Speichern | Kernkarte läuft | alle neun Punkte der zweiten Prüfung laut Autor behoben, c5c17e1. Nächste Prüfung durch Bau und Tests |
 | I4a: Tasche, Ausrüstung, Umbau, Seele, Beute | Entwurf freigegeben | alle elf Punkte der zweiten Prüfung laut Autor behoben, 3680ad6. Nächste Prüfung durch Bau und Tests |
@@ -142,6 +142,7 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 - Animationen: Eine gute Quelle für Gewehr-Animationen fehlt noch. Das Game Animation Sample von Epic trägt den Hinweis "Allows usage with AI: No" und wird ohne Klärung nicht benutzt.
 - Was passiert, wenn der Spielserver ausfällt? Das Spiel muss allein spielbar und für die Organisatoren prüfbar bleiben.
 - **Regeln am 2027-01-01 geändert**, siehe `docs/rule-changes-2027-01-01.md`: mindestens 15 Minuten Spielzeit, Trailer höchstens 60 Sekunden, spielbar ohne eigenes Konto und ohne Zusatzinstallation.
+- **Das Wort "Demo" kommt weder im Spiel noch auf itch.io vor.** Uploads, die als Demo markiert sind, sind vom Jam ausgeschlossen (`docs/rule-changes-2027-01-01.md`). Nach außen ist es ein vollständiges Spiel mit Anfang und Ende, das Ende heißt zum Beispiel "End of chapter one". Intern nennen wir es weiter Demo.
 - Endgültige Teilnahmebedingungen sind noch nicht veröffentlicht.
 - Gewalt: Die Jam-Seite verbietet Blut nicht ausdrücklich, verlangt aber "suitable for livestreaming". Eine Altersgrenze auf YouTube würde dem Trailer schaden.
 - Schwere Waffe "Patience": Main übernimmt den Vorschlag, dass sie mit kleiner Seele startet und durch Abschüsse aufwacht. Der User kann das ändern.
