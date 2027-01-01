@@ -60,10 +60,10 @@ Stand 2027-01-01 19:22 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | 3D-Modelle | `modelle/` auf Branch `jam/modelle` | **Rüstungsteile lassen sich wechseln** und sind jetzt klein genug: roh 1,4 bis 1,5 MB je Rüstung, 36 Rüstungen hochgerechnet 58,6 MB, Commit 548e8d3. Nah noch zu grob. Jetzt Probe in neuer Qualität am Helm von 01 Mittel, danach Härtetest. Zehn Waffenentwürfe liegen beim User |
 | 3D-Welt | `welt-modelle/referenz-deck.md` auf Branch `jam/welt` | Referenzecke am Landedeck fertig, ce2d144, liegt beim User. Störender Glanz auf Böden, Decken und Lampe ist behoben. In dieser Dichte bräuchte die Welt 123 bis 252 MB statt 90, daher enger teilen. Übertragung nach seinem Ja |
 | Unreal-Funktionen nutzen | `technik/unreal-funktionen.md`, `technik/unreal-anleitungen.md` | fertig: Entscheidung je Funktion, Lizenzen, elf Aufträge U1 bis U11, Anleitungen aus 37 Videos |
-| Quests und Dialoge programmieren | Branch `jam/quests` | Q1 geschrieben: ganzer Kern von H1 bis H9, 141 Dialogzeilen, große Welle, Ende, Commit 95c9ccb. Bindet gerade das Speichern an |
+| Quests und Dialoge programmieren | Branch `jam/quests` | Q1 mit Speichern geschrieben, Commit 8ee9703, wird gegengelesen. Jetzt L1: arbeitende NPCs und Patrouillen |
 | Grok testen | Branch `jam/grok-test` | gestartet mit Grok 4.7: Monsterbilder, ein 3D-Kopf, eine Code-Prüfung. Danach Entscheidung, wofür wir Grok einsetzen |
 | Bau und Test | Branch `jam/bau` | **Zusammengeführter Stand kompiliert**, 883c4ad. Läufer erfolgreich in Unreal importiert, alle 51 Knochen. Neue Testfassung des Schießraums kompiliert und wird getestet, danach die echte Welt |
-| Menüs programmieren | Branch `jam/menue` | I3 geschrieben: Hauptmenü mit pendelnden Marken, Escape-Menü, Einstellungen, Mitwirkende, Commit 511d392. Bindet gerade "Spielen" an, danach I4b: Figur, Tasche, Ansehen |
+| Menüs programmieren | Branch `jam/menue` | I3 mit "Spielen", Serversuche und Neuverbinden geschrieben, Commit d3911f4, wird gegengelesen. Danach I4b: Figur, Tasche, Ansehen |
 | Programmierung | Branch `jam/spiel` | Spielen ohne Server und Speichern geschrieben, Commit 7ca93e4, **nicht kompiliert**. Jetzt I4a: Tasche, Ausrüstung, Umbau, Seele und Beute ohne Fenster |
 
 ## Nächste Schritte
@@ -91,7 +91,7 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | Pflanzen in Unreal vergleichen: fertiges Modell gegen Bausteinliste | Auftrag 6a, Testpaket auf `jam/pflanzen`, Commit aba64b1 | wartet auf den Bau-PC |
 | Schießraum spielen, zweite Runde | f7e39f0 kompiliert und gepackt | läuft auf dem Bau-PC. Offen beim User: Schultersicht, Ich-Perspektive oder Blick durchs Visier, Hinlegen ja oder nein |
 | Gegnerverhalten und Waffen, Aufträge 4 und 6 | Schießraum gefällt dem User | wartet auf den Schießraum |
-| Lebendige Welt: Bulldozer, Arbeitsszenen, Patrouillen | Räume und Schießen stimmen, KI-Begleiter für Patrouillen | geplant in `spieldetails/lebendige-welt.md` |
+| Lebendige Welt: Arbeitsszenen und Patrouillen (L1) | Arbeitsplätze im Hof sind festgelegt, Laufwege funktionieren | **läuft** mit Platzhalterfiguren. Echte Figuren und Bewegungen folgen |
 | Interface in Unreal: "Linie", Karte, Menüs, danach Figur, Tasche und Ansehen (Auftrag I4) | Entwürfe bestätigt, Engine gebaut | "Linie" und Karte geschrieben. **Menüs (I3) laufen**, I4 folgt im selben Thread |
 | Zielen durch das Visier (Auftrag Z1) | `jam/bau` zusammengeführt | bei der Programmierung nach den Anzeigewerten, danach Test im Schießraum |
 | 3D: Referenz-Visier Marksman Prism auf dem Sturmgewehr | Probe am Helm fertig | bei 3D-Modelle vorgemerkt, erst nach dem Ja des Users die übrigen |
