@@ -101,12 +101,12 @@
   },
   "Matratze": {
    "dreiecke": [
-    3204,
-    1432,
+    3262,
+    1490,
     356
    ],
    "kollision": 1,
-   "bytes": 167580
+   "bytes": 167964
   },
   "Feuchte": {
    "dreiecke": [
@@ -119,12 +119,12 @@
   },
   "Bett": {
    "dreiecke": [
-    5056,
-    2068,
+    5114,
+    2126,
     440
    ],
    "kollision": 1,
-   "bytes": 216716
+   "bytes": 218956
   },
   "Gesuche": {
    "dreiecke": [
@@ -154,11 +154,11 @@
    "bytes": 136236
   }
  },
- "bytes": 2693660,
+ "bytes": 2696284,
  "instanzen": 17,
  "hof_dreiecke": [
-  61986,
-  27014,
+  62102,
+  27130,
   9968
  ]
 }

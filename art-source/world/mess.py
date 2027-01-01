@@ -2,7 +2,8 @@
 
 from math import cos, sin, tau
 
-from metal import A, O, R, S, U, block, nut, pipe
+from forms import steps
+from metal import A, O, R, S, T, U, block, nut, pipe
 
 WOOD, CUP, BLUE = "Bohle", "Emaille", "Blauemaille"
 
@@ -28,9 +29,9 @@ def vessel(p, x, y, profile, material, n):
 
 
 def setting(p, side, row):
-    t = row * 2 + side
+    t = row * 3 + side
     x = side * (0.291 + 0.018 * cos(7 * t))
-    y = row * 0.714 + 0.023 * sin(3.21 * t)
+    y = row * 0.714 + 0.018 * sin(2.42 * t)
     n = (32, 16, 9)[p.lod]
     if not p.lod:
         plate = [
@@ -51,6 +52,19 @@ def setting(p, side, row):
     else:
         plate = [(0.092, 0.925), (0.175, 0.961), (0.176, 0.973), (0.167, 0.973), (0.098, 0.942)]
     vessel(p, x, y, plate, CUP, n)
+    if not p.lod and t in (-4, -1, 2):
+        for offset in (0, 0.033):
+            theta = t * 1.4 + offset
+            pipe(
+                p,
+                S,
+                [
+                    (x + 0.174 * cos(theta), y + 0.174 * sin(theta), 0.972),
+                    (x + 0.174 * cos(theta), y + 0.174 * sin(theta), 0.9753),
+                ],
+                0.0046 if not offset else 0.0027,
+                6,
+            )
     # A thin fired stripe follows the slope inside the well.
     if not p.lod:
         p.solid(
@@ -63,8 +77,8 @@ def setting(p, side, row):
             ],
             BLUE,
         )
-    cx = 0.137 * side + 0.012 * cos(t)
-    cy = row * 0.714 + side * (0.205 + 0.021 * sin(t))
+    cx = 0.116 * side + 0.009 * cos(t)
+    cy = row * 0.714 + side * (0.208 + 0.011 * sin(t))
     h = 1.09 - 0.008 * (row + 1)
     cup = [
         (0.047, 0.925),
@@ -76,32 +90,44 @@ def setting(p, side, row):
         (0.056, h - 0.008),
         (0.052, 0.943),
     ]
-    vessel(p, cx, cy, cup, BLUE if row == 0 or t == -3 else CUP, n)
+    vessel(p, cx, cy, cup, BLUE if row == 0 or t == -4 else CUP, n)
     if p.lod == 2:
         return
     angle = side * 1.35 + 0.47 * sin(2 * t)
     pipe(
         p,
-        BLUE if row == 0 or t == -3 else CUP,
+        BLUE if row == 0 or t == -4 else CUP,
         [
             (cx + r * cos(angle), cy + r * sin(angle), h - d)
-            for r, d in (
-                (0.058, 0.026),
-                (0.084, 0.024),
-                (0.102, 0.034),
-                (0.108, 0.052),
-                (0.103, 0.082),
-                (0.086, 0.104),
-                (0.054, 0.112),
-            )
+            for theta in [(-0.274 + t * 0.548) * tau for t in steps(18 if not p.lod else 6)]
+            for r, d in [(0.062 + 0.048 * cos(theta), 0.067 + 0.045 * sin(theta))]
         ],
-        0.008,
-        8,
+        0.0085,
+        10 if not p.lod else 6,
     )
-    if t in (-1, 3):
+    if t in (-1, 4):
         pipe(p, O, [(cx, cy, h - 0.038), (cx, cy, h - 0.036)], 0.056, n)
     if p.lod:
         return
+    # Interrupted dry drink rings on the boards, not a generic repeating stain.
+    if t in (-4, 1, 2):
+        sx, sy = cx - 0.072 * side, cy - 0.072 * side
+        for start, end in ((0.04, 0.49), (0.55, 0.79), (0.83, 0.945)):
+            p.solid(
+                [
+                    [
+                        (sx + r * cos(tau * f), sy + r * sin(tau * f), z)
+                        for r, z in ((0.049, 0.924), (0.053, 0.924), (0.053, 0.9254), (0.05, 0.9254))
+                    ]
+                    for f in [start + (end - start) * u for u in steps(9)]
+                ],
+                "Leder",
+            )
+    if t in (-2, 1, 4):
+        for j in range(7):
+            px = x + 0.044 * sin(j * 11 + t)
+            py = y + 0.063 * cos(j * 9 - t)
+            pipe(p, WOOD if j % 3 else T, [(px, py, 0.942), (px + 0.001, py, 0.947)], 0.002 + j * 0.00048, 5)
     # A folded napkin and spoon on the right, with a forged bowl and a tapered neck.
     a = x
     b = y - side * 0.231

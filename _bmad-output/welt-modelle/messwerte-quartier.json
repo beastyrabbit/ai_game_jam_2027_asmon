@@ -56,12 +56,12 @@
   },
   "Waesche": {
    "dreiecke": [
-    3106,
-    1126,
-    586
+    6896,
+    2026,
+    946
    ],
    "kollision": 1,
-   "bytes": 170892
+   "bytes": 309836
   },
   "Netz": {
    "dreiecke": [
@@ -83,12 +83,12 @@
   },
   "Vorhang": {
    "dreiecke": [
-    7952,
-    1864,
-    664
+    16072,
+    4600,
+    1368
    ],
    "kollision": 1,
-   "bytes": 333372
+   "bytes": 674268
   },
   "Funk": {
    "dreiecke": [
@@ -110,12 +110,12 @@
   },
   "Esstisch": {
    "dreiecke": [
-    20448,
-    6768,
+    23072,
+    6540,
     1416
    ],
    "kollision": 1,
-   "bytes": 653772
+   "bytes": 729148
   },
   "Kerzen": {
    "dreiecke": [
@@ -154,11 +154,11 @@
    "bytes": 102364
   }
  },
- "bytes": 2398364,
+ "bytes": 2953580,
  "instanzen": 17,
  "hof_dreiecke": [
-  56834,
-  20382,
-  8582
+  71368,
+  23790,
+  9646
  ]
 }

@@ -1,6 +1,6 @@
 """Soft shells, welt seams and draped hospital blankets, in local bed coordinates."""
 
-from math import cos, sin, tau
+from math import cos, exp, sin, tau
 
 from forms import steps
 from metal import F, T, block, pipe
@@ -39,6 +39,7 @@ def pillow(p, x, z):
 
 
 def blanket(p, base, on_bed):
+    p.smooth_angle = 56
     n = (32, 16, 6)[p.lod]
     width = 0.41 if on_bed else 0.415
     drop = 0.219 if on_bed else 0.104
@@ -55,6 +56,8 @@ def blanket(p, base, on_bed):
             + 0.009 * sin(7 * t + 6 * v)
             + 0.012 * sin(15 * v - 3 * t)
         )
+        z += 0.032 * (1 - exp(-((t - 0.42) ** 2 / 0.092 + (v - 0.52) ** 2 / 0.097)))
+        z += 0.026 * sin(23 * t + 11 * v) * exp(-((v - 0.12) ** 2 / 0.066)) + 0.011 * sin(21 * v + 7 * t)
         if k < 0:
             y = -width - 0.025 - 0.012 * cos(32 * t)
             z = base - drop + 0.027 * cos(11 * t) + 0.014 * sin(21 * t)
@@ -72,7 +75,24 @@ def blanket(p, base, on_bed):
     p.solid(rows, F if on_bed else "Rotstoff")
     if p.lod == 2:
         return
-    for t in (0.037, 0.878, 0.926):
+    # Fold back the head end over the blanket, following the hollow beneath it.
+    turn = []
+    for k in range(11):
+        row = []
+        for t, h in (
+            (0, 0.009),
+            (-0.008, 0.033),
+            (0.004, 0.052),
+            (0.046, 0.054),
+            (0.116, 0.038),
+            (0.119, 0.013),
+            (0.04, 0.009),
+        ):
+            x, y, z = point(t + 0.011 * sin(k * 0.65), k)
+            row.append((x, y, z + h))
+        turn.append(row)
+    p.solid(turn, "Leinen" if on_bed else T)
+    for t in (0.878, 0.926):
         rows = []
         for k in range(-1, 11):
             a, b = [point(t + d, k) for d in (-0.011, 0.011)]

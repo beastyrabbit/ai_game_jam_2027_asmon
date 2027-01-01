@@ -1,5 +1,5 @@
 {
-  "exportBytes": 72131272,
+  "exportBytes": 72689112,
   "kits": {
     "bastion": {
       "bytes": 1961693,
@@ -38,15 +38,15 @@
       ]
     },
     "descent": {
-      "bytes": 6867017,
+      "bytes": 6869641,
       "files": {
         ".png": 3976457,
-        ".fbx": 2693660,
+        ".fbx": 2696284,
         ".json": 196900
       },
       "triangles": [
-        61986,
-        27014,
+        62102,
+        27130,
         9968
       ]
     },
@@ -101,16 +101,16 @@
       ]
     },
     "quartier": {
-      "bytes": 2442042,
+      "bytes": 2997258,
       "files": {
-        ".fbx": 2398364,
+        ".fbx": 2953580,
         ".json": 5923,
         ".png": 37755
       },
       "triangles": [
-        56834,
-        20382,
-        8582
+        71368,
+        23790,
+        9646
       ]
     },
     "raeumer": {
@@ -180,20 +180,20 @@
     },
     "zustaende/fertig": {
       "placements": 657,
-      "uniqueWorldFbxBytes": 12299420,
+      "uniqueWorldFbxBytes": 12854636,
       "triangles": [
-        1709616,
-        659832,
-        187046
+        1779834,
+        675612,
+        193150
       ]
     },
     "descent/szene": {
       "placements": 773,
-      "uniqueWorldFbxBytes": 6141864,
+      "uniqueWorldFbxBytes": 6699704,
       "triangles": [
-        1299992,
-        522512,
-        195286
+        1382266,
+        547340,
+        201998
       ]
     },
     "brut/hoehle": {
