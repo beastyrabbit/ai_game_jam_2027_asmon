@@ -1,0 +1,38 @@
+"""Frame the interaction at its actual position with nearby architecture and working fixtures."""
+
+import json
+from pathlib import Path
+
+import bastion
+import descent
+import journey
+import landing
+from mathutils import Vector
+from preview_kit import light
+from scene import setup
+
+
+def context(site, loc, target, zone, plants):
+    journey.LIB.update(Landing=landing.KIT, Bastion=bastion.KIT, Descent=descent.KIT)
+    indoor = zone == "raum4_innenhof"
+    sources = ["zustaende/vorposten"] if indoor else ["bastion/szene", "landing/szene"]
+    for file in sources:
+        d = json.loads((journey.ROOT / (file + ".json")).read_text())
+        for r in d["instances"]:
+            if r.get("hidden") or r["mesh"] == "SM_Cult_Horn":
+                continue
+            if (journey.metres(r["cm"]) - Vector(target)).length > 44 and r[
+                "mesh"
+            ] != "SM_Landing_Ufer":
+                continue
+            site.rows.append(r)
+    if zone == "aussen_hof" and target[0] > 50:
+        site.put("Cult_Geschuetzsockel", (61, 7, 1.2))
+    site.load(Path(plants))
+    print("World pieces", len(site.objects), flush=True)
+    if indoor:
+        light("AREA", (0, -3, 19), (11, -13, 1), (1, 0.92, 0.78), 4100, 11)
+        light("AREA", (10, -10, 5), target, (0.74, 0.86, 1), 204, 4)
+    else:
+        setup(site.scene, 16, 1440)
+        site.scene.view_settings.exposure = -0.55

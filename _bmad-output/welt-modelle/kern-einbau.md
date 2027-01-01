@@ -8,7 +8,9 @@ Die erzeugte World/core.json enthält die zusätzlichen Ereignisse. Bei events d
 
 ## Reparatur und Vorräte
 
-[Aufstellung](../../art-source/export/world/service/szene.json) · [Maße in cm, Dreiecke und Bytes](messwerte-service.json) · [Geschütz](pruefbilder/hoch-east2.webp) · [Nordhorn](pruefbilder/hoch-horn2.webp) · [Vorräte](pruefbilder/hoch-box2.webp)
+Die neue Oberfläche benötigt service auch in textureDirs. Mill_C ist die Farbkarte in sRGB. H_Mill ist linear mit Höhe, Rauheit und Metallanteil in Rot, Grün und Blau. Die 16 Bereiche teilen ein Material Ref_Mill. Das Raster wird pro Bauteil auf dessen Ränder gelegt. Die beiden Karten sind je 1024 × 1024 Pixel groß. Mit Python und mill.py vor dem Modellbau erzeugen. Für Boden und Gebäude in den Bildproben den Ordner der Pflanzenexporte als letztes Argument nach dem Zielbild angeben.
+
+[Aufstellung](../../art-source/export/world/service/szene.json) · [Maße in cm, Dreiecke und Bytes](messwerte-service.json) · [Geschütz](pruefbilder/hoch-east-field.webp) · [Nordhorn](pruefbilder/hoch-horn-field.webp) · [Vorräte](pruefbilder/hoch-box-field.webp)
 
 - service erst ab Vorposten verwenden. Der Ostunterbau steht bereits in bastion. Der Sockel wechselt bei fertig zur vorhandenen Instanz. Die mittlere Stellung weicht dann dem Kartentisch, die südliche übernimmt. Drehkranz auf dem 1,22 m hohen Lager um Z schwenken. Die Wiege kippt an ihren beiden seitlichen Zapfen. Achsen und Grenzen unter articulation.
 - gun_breech, gun_feed, gun_sight entfernen die Funde. h2b_gun_parts_install setzt dieselben Modelle ein. Erst h2b_gun_defend gibt die Bewegung frei, schaltet die Kontrollleuchte und zeigt das Siegel. Die Schrauben, Kühllamellen und Kabel bleiben Teil der jeweiligen Baugruppe.

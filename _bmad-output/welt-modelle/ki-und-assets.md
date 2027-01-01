@@ -140,3 +140,7 @@ OpenAI Codex (GPT-6.3 Astra) mit Python und Blender 5.3.1 für Modelle, Material
 ### Schrein und Übergabe
 
 OpenAI Codex (GPT-6.3 Astra), Blender 5.3.1 und Python für die Bettung mit schwenkbaren Riegeln, Opfergaben, Siegelablage und Steinsetzung. Wiederverwendet sind Cult-Schrein, Quartierkerzen, Siegel aus service und der Stock-Anschluss aus dem internen Gewehrplan. Keine neuen fremden Daten. 5.754 / 2.414 / 1.048 Dreiecke pro Satz, fünf FBX mit 326.092 Bytes, 22 Platzierungen und 29 Lichtquellen vor dem Endhof. Waffen selbst sind nicht enthalten.
+
+### Nahfassung der Reparaturen
+
+OpenAI Codex (GPT-6.3 Astra) hat mit Python, Pillow, NumPy und Blender 5.3.1 zwei eigene Oberflächenkarten, Buchstaben, Blechkanten, Schweißnähte, Scharniere, Verschlüsse, einzelne Verbandrollen und Patronen sowie die Standproben gebaut. Orientierung am Stahl der eigenen Rettungsdrohne und am Landedeck. Keine neuen fremden Daten. Das Material trennt unter anderem brüniertes Metall, Guss, Messing, Ölränder, Lack, Gummi, Stoff und Ruß. Die 18 FBX belegen 1.732.600 Bytes bei 39.550 / 16.370 / 7.754 Dreiecken je Satz. Die Bilder zeigen die echten Standorte mit umliegenden Bauteilen in Blender. Die Fernlandschaft ist ausgeblendet. Prüfung mit dem Importskript von jam/bau 37a26524 ohne Unreal und ohne Abweichungen.

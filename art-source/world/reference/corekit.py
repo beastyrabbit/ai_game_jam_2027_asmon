@@ -10,6 +10,7 @@ sys.path[:0] = [str(here), str(here.parent)]
 import bpy
 import coating
 import common
+import field_stock
 import fixtures
 import forge
 import measure
@@ -118,15 +119,25 @@ class Layout:
 
 
 def build(module, preview=None):
-    scene = common.reset()
+    site = None
+    if preview and len(preview) == 7:
+        import journey
+
+        site = journey.Site("bastion")
+        scene = site.scene
+    else:
+        scene = common.reset()
+    specs = read("landing/material.json")
     bank = coating.materials(root / "beschlaege")
+    mill = getattr(module, "MILL", False)
+    if mill:
+        bank = field_stock.add(bank, specs, root / "service")
     if not preview:
         # FBX stores absolute image paths even with STRIP. Runtime reads material.json.
         for mat in bank.values():
             for node in list(mat.node_tree.nodes):
                 if node.type == "TEX_IMAGE":
                     mat.node_tree.nodes.remove(node)
-    specs = read("landing/material.json")
     layout = module.layout()
     data = layout.finish()
     folder = root / module.NAME
@@ -139,9 +150,13 @@ def build(module, preview=None):
         lods = []
         for level in range(1 if preview else 3):
             p = Part(level)
+            if mill:
+                field_stock.capture(p)
             fn(p)
             ob = p.object(key + str(level), bank)
             forge.project(ob.data)
+            if mill:
+                field_stock.project(p, ob.data)
             if level == 0:
                 hulls = p.hulls
                 objects[key] = ob
@@ -167,7 +182,7 @@ def build(module, preview=None):
     if preview:
         if hasattr(module, "preview_objects"):
             objects.update(module.preview_objects(bank))
-        preview_scene(scene, layout, objects, preview)
+        preview_scene(scene, layout, objects, preview, site)
         return
     for r in layout.rows:
         mesh = r["mesh"]
@@ -204,8 +219,8 @@ def build(module, preview=None):
     )
 
 
-def preview_scene(scene, layout, objects, args):
-    out, loc, target, lens, keys, zone = args
+def preview_scene(scene, layout, objects, args, site):
+    out, loc, target, lens, keys, zone, *plants = args
     world = bpy.data.worlds.new("sky")
     scene.world = world
     world.color = (0.22, 0.28, 0.36)
@@ -240,9 +255,14 @@ def preview_scene(scene, layout, objects, args):
             ],
         }
     )
-    t = Vector(target)
-    light("AREA", t + Vector((2, -3, 4)), target, (1, 0.82, 0.62), 650, 4)
-    light("AREA", t + Vector((-1, 3, 2)), target, (0.54, 0.72, 1), 465, 3)
+    if site:
+        from in_place import context
+
+        context(site, loc, target, zone, plants[0])
+    else:
+        t = Vector(target)
+        light("AREA", t + Vector((2, -3, 4)), target, (1, 0.82, 0.62), 650, 4)
+        light("AREA", t + Vector((-1, 3, 2)), target, (0.54, 0.72, 1), 465, 3)
     common.camera(scene, loc, target, lens)
     render(scene, out, 1440, 16)
 
@@ -252,4 +272,6 @@ if __name__ == "__main__":
 
     args = sys.argv[sys.argv.index("--") + 1 :]
     module = importlib.import_module(args[0])
-    build(module, (args[2], *module.views[args[1]]) if len(args) > 1 else None)
+    build(
+        module, (args[2], *module.views[args[1]], *args[3:]) if len(args) > 1 else None
+    )

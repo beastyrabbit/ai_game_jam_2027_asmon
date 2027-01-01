@@ -2,6 +2,8 @@
 
 ## Nachtrag zum Bestand
 
+- [Nahfassung der Reparaturen](kern-einbau.md) ersetzt die erste Fassung im selben Ordner service. Neu 2.799.958 Bytes einschließlich beider Karten. Welt gesamt 124.855.619 Bytes vor dem Packen.
+
 - [Schrein und Übergabe](kern-einbau.md) sind in altar/szene.json vorhanden. Früher Schrein mit 29 Einzellichtern, Halter, Siegel, Opfergaben und Ablage. Das Hofhorn kommt aus service. Fünf neue FBX, Paket 342.711 Bytes, Welt gesamt 123.171.867 Bytes. Waffen bleiben extern.
 
 - [Reparaturen und Vorräte](kern-einbau.md) sind in service/szene.json vorhanden. Das umfasst H1 Handfunk, H2b Geschütze samt drei Teilen, Uhrfeder oben, drei Lautsprecher und H7 bis H8 Munition, Verbände und Kisten. 18 FBX, 1.116.206 Bytes mit Listen, Welt gesamt 122.829.156 Bytes. Die frühere Bestandsaufnahme folgt unten.
