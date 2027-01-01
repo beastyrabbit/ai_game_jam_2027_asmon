@@ -26,6 +26,8 @@ struct FOutpostEnemyState
 	UPROPERTY() bool bInvulnerable = false;
 	UPROPERTY() bool bAwake = false;
 	UPROPERTY() float Health = 0.f;
+	/** Replicated max-health override so clients (HUD boss bars, prediction) always match server scaling (Finding 8). */
+	UPROPERTY() float MaxHealthOverride = 0.f;
 	/** Optional replicated scale override for placeholder miniboss/boss enemies (<= 0 uses Def().Scale). */
 	UPROPERTY() float ScaleOverride = 0.f;
 	/** One bit per part that has been shot off. */
@@ -94,7 +96,7 @@ public:
 	FName GetQuestEnemyTag() const { return QuestEnemyTag; }
 	int32 GetSoulValue() const { return SoulValue > 0 ? SoulValue : (25 + static_cast<int32>(State.DefIndex) * 15); }
 	float GetHealth() const { return State.Health; }
-	float GetMaxHealth() const { return OverrideMaxHealth > 0.f ? OverrideMaxHealth : Def().Health; }
+	float GetMaxHealth() const { return State.MaxHealthOverride > 0.f ? State.MaxHealthOverride : (OverrideMaxHealth > 0.f ? OverrideMaxHealth : Def().Health); }
 	float GetHealthFraction() const { return GetMaxHealth() > 0.f ? FMath::Clamp(State.Health / GetMaxHealth(), 0.f, 1.f) : 0.f; }
 	float GetEffectiveScale() const { return State.ScaleOverride > 0.f ? State.ScaleOverride : Def().Scale; }
 	float GetEffectiveSpeed() const { return OverrideSpeed > 0.f ? OverrideSpeed : Def().Speed; }
@@ -119,6 +121,13 @@ public:
 	void BossFollowNavPathTo(const FVector& Goal, double Now);
 	void ApplyBossScaledMaxHealth(float NewMaxHealth, float NewCurrentHealth);
 	void ApplyBossEncounterReset(const FVector& ResetLocation);
+	/** Server: completes deferred Brood Mother death exactly upon ceiling-fall floor impact (Finding 7). */
+	void CompleteDeferredBossDeath();
+	/**
+	 * Server hit-zone plausibility check for Programmierung / OutpostCharacter::ServerShoot (Finding 5):
+	 * verifies ReportedPart is valid & still attached, ImpactPoint lies near that zone, and WorldStatic LOS is clear.
+	 */
+	bool ValidateReportedShotHit(const FVector& ShotOrigin, const FVector& ImpactPoint, int32 ReportedPart, float WeaponRangeCm, float LagSlackCm = 65.f) const;
 	static constexpr int32 NumParts() { return PartCount; }
 	static constexpr int32 GetAccessoryPartIndex() { return AccessoryPart; }
 	uint32 GetLastTriggeredAttackId() const { return LastTriggeredAttackId; }

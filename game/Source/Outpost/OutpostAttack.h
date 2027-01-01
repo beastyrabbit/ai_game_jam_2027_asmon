@@ -131,6 +131,44 @@ namespace OutpostAttackRules
 	/** Base distance around an attack within which players receive the batched announcement. */
 	inline constexpr float AttackRelevanceRadiusCm = 4500.f;
 
+	/** Shared burst-damage protection across boss attacks + helper bites combined (Finding 11). */
+	inline constexpr double DamageCapWindowSeconds = 1.5;
+	inline constexpr float MaxDamagePerWindow = 60.f;
+
+	struct FRecentDamageEntry
+	{
+		double Time = 0.0;
+		float Amount = 0.f;
+	};
+
+	/** Clamps incoming damage so a player never loses more than MaxDamagePerWindow (60) within DamageCapWindowSeconds (1.5 s). */
+	inline float ApplyRollingDamageCap(TArray<FRecentDamageEntry>& InOutHistory, double Now, float IncomingDamage)
+	{
+		if (IncomingDamage <= 0.f)
+		{
+			return 0.f;
+		}
+		float RecentSum = 0.f;
+		for (int32 i = InOutHistory.Num() - 1; i >= 0; --i)
+		{
+			if ((Now - InOutHistory[i].Time) > DamageCapWindowSeconds)
+			{
+				InOutHistory.RemoveAtSwap(i);
+			}
+			else
+			{
+				RecentSum += InOutHistory[i].Amount;
+			}
+		}
+		const float RemainingBudget = FMath::Max(0.f, MaxDamagePerWindow - RecentSum);
+		const float Accepted = FMath::Min(IncomingDamage, RemainingBudget);
+		if (Accepted > 0.f)
+		{
+			InOutHistory.Add({ Now, Accepted });
+		}
+		return Accepted;
+	}
+
 	/** Shared visual dimensions guaranteed to be >= the real hit area (never smaller). */
 	struct FVisualFootprint
 	{
@@ -410,6 +448,9 @@ public:
 	UFUNCTION(Client, Reliable)
 	void ClientAnnounceAttackBatch(const TArray<FOutpostAttackAnnouncement>& Batch);
 
+	UFUNCTION(Client, Reliable)
+	void ClientCancelAttacksFromSource(AOutpostEnemy* SourceEnemy);
+
 	UFUNCTION(Server, Reliable)
 	void ServerReportAttackOutcome(uint32 AttackId, bool bHit, FVector_NetQuantize ReportedLocation);
 };
@@ -493,6 +534,9 @@ public:
 	/** Server: announces an attack directly from a parsed definition (queued for per-tick relevance batching). */
 	uint32 StartAttackFromDef(AOutpostEnemy* SourceEnemy, const FOutpostAttackDef& Def, const FVector& Origin, const FVector& Direction);
 
+	/** Cancels all pending/active attacks & telegraphs belonging to SourceEnemy (called on boss death & encounter reset). */
+	int32 CancelAttacksForSource(const AOutpostEnemy* SourceEnemy);
+
 	/** Called when an attack announcement arrives locally (OptionalReceiveTimeOverride >= 0 is used for latency tests). */
 	void ReceiveAttackAnnouncement(const FOutpostAttackAnnouncement& Announcement, double OptionalReceiveTimeOverride = -1.0);
 
@@ -537,6 +581,7 @@ private:
 	TArray<TObjectPtr<AOutpostAttackTelegraphVisual>> VisualPool;
 
 	TMap<TWeakObjectPtr<APlayerController>, TWeakObjectPtr<AOutpostAttackClientProxy>> ClientProxies;
+	TMap<TWeakObjectPtr<AOutpostCharacter>, TArray<OutpostAttackRules::FRecentDamageEntry>> RecentDamageByPlayer;
 	TArray<FOutpostAttackAnnouncement> PendingBroadcastBatch;
 	TArray<FActiveAttack> ActiveAttacks;
 

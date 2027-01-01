@@ -54,6 +54,18 @@ void AOutpostAttackClientProxy::ClientAnnounceAttackBatch_Implementation(const T
 	}
 }
 
+void AOutpostAttackClientProxy::ClientCancelAttacksFromSource_Implementation(AOutpostEnemy* SourceEnemy)
+{
+	if (HasAuthority())
+	{
+		return;
+	}
+	if (UOutpostAttackSubsystem* Subsystem = UOutpostAttackSubsystem::Find(this))
+	{
+		Subsystem->CancelAttacksForSource(SourceEnemy);
+	}
+}
+
 void AOutpostAttackClientProxy::ServerReportAttackOutcome_Implementation(uint32 AttackId, bool bHit, FVector_NetQuantize ReportedLocation)
 {
 	if (!HasAuthority())
@@ -538,6 +550,56 @@ uint32 UOutpostAttackSubsystem::StartAttackFromDef(AOutpostEnemy* SourceEnemy, c
 	return Announcement.AttackId;
 }
 
+int32 UOutpostAttackSubsystem::CancelAttacksForSource(const AOutpostEnemy* SourceEnemy)
+{
+	if (!SourceEnemy)
+	{
+		return 0;
+	}
+	int32 CancelledCount = 0;
+	for (int32 i = PendingBroadcastBatch.Num() - 1; i >= 0; --i)
+	{
+		if (PendingBroadcastBatch[i].SourceEnemy.Get() == SourceEnemy)
+		{
+			PendingBroadcastBatch.RemoveAtSwap(i);
+			CancelledCount++;
+		}
+	}
+	for (int32 i = ActiveAttacks.Num() - 1; i >= 0; --i)
+	{
+		if (ActiveAttacks[i].Data.SourceEnemy.Get() == SourceEnemy)
+		{
+			if (AOutpostAttackTelegraphVisual* Visual = ActiveAttacks[i].Visual.Get())
+			{
+				ReleaseVisual(Visual);
+			}
+			ActiveAttacks.RemoveAtSwap(i);
+			CancelledCount++;
+		}
+	}
+
+	UWorld* World = GetWorld();
+	if (World && World->GetNetMode() != NM_Client && CancelledCount > 0)
+	{
+		AOutpostEnemy* MutableSource = const_cast<AOutpostEnemy*>(SourceEnemy);
+		for (auto It = ClientProxies.CreateIterator(); It; ++It)
+		{
+			APlayerController* PC = It.Key().Get();
+			AOutpostAttackClientProxy* Proxy = It.Value().Get();
+			if (!PC || !Proxy)
+			{
+				It.RemoveCurrent();
+				continue;
+			}
+			if (!PC->IsLocalController())
+			{
+				Proxy->ClientCancelAttacksFromSource(MutableSource);
+			}
+		}
+	}
+	return CancelledCount;
+}
+
 void UOutpostAttackSubsystem::FlushPendingAttackBatches()
 {
 	if (PendingBroadcastBatch.IsEmpty())
@@ -760,8 +822,9 @@ bool UOutpostAttackSubsystem::ValidateAndApplyClientHit(AOutpostCharacter* Victi
 	Found->AcknowledgedPlayers.Add(Victim);
 	Found->HitPlayers.Add(Victim);
 	TotalConfirmedHitCount++;
-	TotalConfirmedDamage += Found->Data.Damage;
+	const float HealthBefore = Victim->GetHealth();
 	ApplyValidatedDamage(Victim, Found->Data);
+	TotalConfirmedDamage += FMath::Max(0.f, HealthBefore - Victim->GetHealth());
 	return true;
 }
 
@@ -791,8 +854,9 @@ void UOutpostAttackSubsystem::ResolveSilentClientFallback(FActiveAttack& Entry)
 			Entry.HitPlayers.Add(Player);
 			TotalFallbackHitCount++;
 			TotalConfirmedHitCount++;
-			TotalConfirmedDamage += Entry.Data.Damage;
+			const float HealthBefore = Player->GetHealth();
 			ApplyValidatedDamage(Player, Entry.Data);
+			TotalConfirmedDamage += FMath::Max(0.f, HealthBefore - Player->GetHealth());
 		}
 	};
 
@@ -819,10 +883,19 @@ void UOutpostAttackSubsystem::ApplyValidatedDamage(AOutpostCharacter* Victim, co
 		return;
 	}
 
+	// Unified rolling burst-damage cap across all announced boss attacks and enemy bites combined (max 60 in 1.5 s).
+	const double Now = GetSyncedServerTime();
+	TArray<OutpostAttackRules::FRecentDamageEntry>& History = RecentDamageByPlayer.FindOrAdd(Victim);
+	const float CappedDamage = OutpostAttackRules::ApplyRollingDamageCap(History, Now, Attack.Damage);
+	if (CappedDamage <= 0.f)
+	{
+		return;
+	}
+
 	// AOutpostCharacter::TakeDamage deducts Health directly, triggers hurt/combat feedback,
 	// and works even when SourceEnemy has already died.
 	FDamageEvent DamageEvent;
-	Victim->TakeDamage(Attack.Damage, DamageEvent, nullptr, Attack.SourceEnemy.Get());
+	Victim->TakeDamage(CappedDamage, DamageEvent, nullptr, Attack.SourceEnemy.Get());
 }
 
 void UOutpostAttackSubsystem::Tick(float DeltaTime)
