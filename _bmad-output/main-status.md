@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 16:50 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 16:58 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -56,10 +56,10 @@ Stand 2027-01-01 16:50 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Concept Art: Titel und Logo | `concept-art-titel/` | **Vorläufig fertig**, vom User bestätigt. Titelbild `relikt-dch.webp`, Schriftzug `titel-marken.png`, Spielsymbol `zeichen-11.png`, Abzeichen `clemency-4.webp`. Reinzeichnung nach den 3D-Modellen |
 | Wissen zu Bild- und Videogeneratoren | nur lokal | **Fertig**, Leitfaden an Concept Art gegeben |
 | 3D-Pflanzen | `pflanzen/` auf Branch `jam/pflanzen` | Baukasten, der viele Arten erzeugt. Wunsch des Users: rund 80 Bäume, 40 bis 160 Büsche und Kleinteile, Beurteilung über Übersichtsblätter |
-| Technik und Engine | `technik/` auf Branch `jam/technik` | **Unreal 5.9**. Der Bau läuft verkleinert weiter, um 17:26 Uhr deutscher Zeit noch rund 1.500 Schritte. Schießraum wird gleich mitkompiliert. Neun Einzelaufträge stehen in `technik/auftraege.md` |
+| Technik und Engine | `technik/` auf Branch `jam/technik` | **Unreal 5.9 ist gebaut.** Der Schießraum wird gerade lauffähig gemacht |
 | 3D-Modelle | `modelle/` auf Branch `jam/modelle` | Läufer, Sturmgewehr und Dienstpistole gebaut, Commit f32135b. Aussehen liegt beim User, Import in Unreal ungetestet. Spare ist in Arbeit |
 | 3D-Welt | `welt-modelle/` auf Branch `jam/welt` | Graue Räume mit Aufzug und ganzem Außengelände des Kerns fertig, Commit ec5867a. Erste Ecke des Innenhofs steht. Jetzt Licht, Alterung und drehende Ringe |
-| Implementierung | Aufträge in `technik/auftraege.md` | startet mit Gemini Neon, sobald die Engine gebaut ist |
+| Programmierung | Branch `jam/spiel` | gestartet mit Gemini Neon: Code zum Laden der grauen Räume. Kompiliert wird, sobald der Bau-PC frei ist |
 
 ## Nächste Schritte
 
@@ -76,8 +76,8 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | Übersichtsblatt mit 25 Pflanzenarten | vom User bestellt | fertig, `concept-art-welt/3d/arten/arten.webp`, Auswahl liegt beim User |
 | Einzelvorlagen: Baumsturz, Bulldozer | Freigabe für weitere Bildanfragen | wartet auf den User |
 | 3D: Pflanzenbaukasten | Schirmbaum und Segelstaude gefallen dem User | **läuft**. Wie viele Arten in den Platz passen, wird gemessen |
-| Aufträge 1, 2, 3, 5: Packen, graue Räume, Laufwege, Lasttest | Engine gebaut, Schießraum kompiliert | wartet auf die Engine, dann sofort an Neon |
-| Schießraum spielen | Unreal ist gebaut | Bau läuft |
+| Aufträge 1, 2, 3, 5, 6a: Packen, graue Räume, Laufwege, Lasttest, Importtest | Engine gebaut, Bau-PC frei | Auftrag 2 wird geschrieben, der Rest wartet auf den Bau-PC |
+| Schießraum spielen | Unreal ist gebaut | letzte Fehler werden behoben |
 | Gegnerverhalten und Waffen, Aufträge 4 und 6 | Schießraum gefällt dem User | wartet auf den Schießraum |
 | Lebendige Welt: Bulldozer, Arbeitsszenen, Patrouillen | Räume und Schießen stimmen, KI-Begleiter für Patrouillen | geplant in `spieldetails/lebendige-welt.md` |
 | Interface in Unreal: zuerst "Linie" und Hauptmenü | Entwurf bestätigt, Engine gebaut | wartet auf die Engine, danach Neon |
