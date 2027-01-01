@@ -19,6 +19,7 @@
 #include "OutpostGate.h"
 #include "OutpostGraybox.h"
 #include "OutpostInventory.h"
+#include "OutpostLadder.h"
 #include "OutpostLift.h"
 #include "OutpostMenu.h"
 #include "OutpostQuest.h"
@@ -2713,6 +2714,205 @@ bool FOutpostQuestReviewRound4Findings1To3Test::RunTest(const FString& Parameter
 	Char->Destroy();
 	PS->Destroy();
 	WorldWrapper.DestroyTestWorld(false);
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostQuestReviewRound4Findings4To6Test,
+	"Outpost.Quest.ReviewRound4Findings4To6",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostQuestReviewRound4Findings4To6Test::RunTest(const FString& Parameters)
+{
+	const FString TestSaveDir = FPaths::ProjectSavedDir() / TEXT("OutpostTestSaves") / FGuid::NewGuid().ToString(EGuidFormats::Digits);
+
+	// --- Finding 5: All quest/dialog gameplay tags are pre-registered in Config/DefaultGameplayTags.ini (zero runtime AddNativeGameplayTag) ---
+	{
+		FTestWorldWrapper WorldWrapper;
+		if (!TestTrue(TEXT("Create world for Finding 5 tag verification"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+		{
+			return false;
+		}
+		UWorld* World = WorldWrapper.GetTestWorld();
+		WorldWrapper.BeginPlayInTestWorld();
+		WorldWrapper.TickTestWorld(0.05f);
+
+		const UOutpostQuestData* QuestData = UOutpostQuestData::Find(World);
+		const UOutpostDialogData* DialogData = UOutpostDialogData::Find(World);
+		if (TestNotNull(TEXT("QuestData"), QuestData) && TestNotNull(TEXT("DialogData"), DialogData))
+		{
+			auto CheckTag = [&](const FString& TagStr, const TCHAR* Context)
+			{
+				if (TagStr.IsEmpty()) return;
+				const FGameplayTag Tag = FGameplayTag::RequestGameplayTag(FName(*TagStr), false);
+				TestTrue(FString::Printf(TEXT("Finding 5 [%s]: GameplayTag '%s' resolved from DefaultGameplayTags.ini"), Context, *TagStr),
+					Tag.IsValid());
+			};
+			CheckTag(TEXT("Player.Weapon.Patience"), TEXT("Core"));
+			CheckTag(TEXT("Outpost.Buff.SpeakersMusic"), TEXT("Core"));
+			CheckTag(TEXT("World.H2.Cleared"), TEXT("Core"));
+			CheckTag(TEXT("World.H8.BroodMotherDead"), TEXT("Core"));
+			CheckTag(TEXT("Dialog.H9.RoofEnding"), TEXT("Core"));
+			for (const FOutpostQuestDef& Q : QuestData->File().Quests)
+			{
+				CheckTag(Q.TagString, TEXT("Quest"));
+				for (const FOutpostQuestEffectDef& E : Q.OnStart)
+				{
+					if (E.Type == EOutpostEffectType::AddWorldTag || E.Type == EOutpostEffectType::AddPlayerTag) CheckTag(E.Target, TEXT("QuestOnStart"));
+				}
+				for (const FOutpostQuestEffectDef& E : Q.OnComplete)
+				{
+					if (E.Type == EOutpostEffectType::AddWorldTag || E.Type == EOutpostEffectType::AddPlayerTag) CheckTag(E.Target, TEXT("QuestOnComplete"));
+				}
+			}
+			for (const FOutpostDialogLineDef& L : DialogData->File().Lines)
+			{
+				CheckTag(L.Trigger, TEXT("Dialog"));
+			}
+		}
+
+		// --- Finding 6: Clock ground fallback is OFF by default and ladder always takes priority on E ---
+		UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World);
+		if (TestNotNull(TEXT("QuestSys"), QuestSys))
+		{
+			QuestSys->SetAutoSaveEnabled(false);
+			// Ensure default state: ground fallback OFF.
+			UOutpostQuestSubsystem::SetGroundFallbackInteractEnabled(false);
+			TestFalse(TEXT("Finding 6: Clock ground fallback is OFF by default"), UOutpostQuestSubsystem::IsGroundFallbackInteractEnabled());
+
+			AOutpostPlayerState* PS = World->SpawnActor<AOutpostPlayerState>(FVector::ZeroVector, FRotator::ZeroRotator);
+			AOutpostCharacter* Char = World->SpawnActor<AOutpostCharacter>(FVector(-2100.f, -11300.f, 196.f), FRotator::ZeroRotator);
+			if (TestNotNull(TEXT("PS"), PS) && TestNotNull(TEXT("Char"), Char))
+			{
+				Char->SetPlayerState(PS);
+				const FString Key = UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(Char);
+				TestTrue(TEXT("Jump to h2b_clock"), QuestSys->JumpToQuest(TEXT("h2b_clock"), Key, false));
+				// Pick up clock spring first.
+				TestTrue(TEXT("Collect clock spring"), QuestSys->NotifyPlayerInteract(Char, NAME_None));
+
+				// Move to ladder base [3160, -1200, 0] and press E -> MUST NOT invisibly repair the clock from the ground!
+				Char->SetActorLocation(FVector(3160.f, -1200.f, 90.f), false, nullptr, ETeleportType::TeleportPhysics);
+				TestFalse(TEXT("Finding 6: Pressing E at ladder base does NOT silently repair clock when fallback is OFF"),
+					QuestSys->NotifyPlayerInteract(Char, NAME_None));
+				TestFalse(TEXT("Finding 6: h2b_clock still active (not completed from ground)"),
+					QuestSys->IsQuestCompletedForPlayer(Key, FName(TEXT("h2b_clock"))));
+
+				// Register a climbable ladder right at the tower base and enable ground fallback -> ladder STILL has priority!
+				if (UOutpostLadderSubsystem* LadderSys = UOutpostLadderSubsystem::Find(World))
+				{
+					FOutpostLadderDef TowerLadder;
+					if (OutpostLadderRules::BuildFromEndpoints(1, FVector(3160.f, -1200.f, 0.f), FVector(3160.f, -1200.f, 5600.f), TowerLadder))
+					{
+						LadderSys->SetLaddersForTests({ TowerLadder });
+					}
+				}
+				UOutpostQuestSubsystem::SetGroundFallbackInteractEnabled(true);
+				if (Char->CanMountNearbyLadder())
+				{
+					TestFalse(TEXT("Finding 6: Climbable ladder takes priority over ground fallback interact"),
+						QuestSys->NotifyPlayerInteract(Char, NAME_None));
+				}
+				UOutpostQuestSubsystem::SetGroundFallbackInteractEnabled(false);
+
+				// Move up to the upper clock walkway [3627.7, -1200, 5681] (clear of ladder) -> clock repair succeeds!
+				if (UOutpostLadderSubsystem* LadderSys = UOutpostLadderSubsystem::Find(World))
+				{
+					LadderSys->ClearLadders();
+				}
+				Char->SetActorLocation(FVector(3627.7f, -1200.f, 5681.f), false, nullptr, ETeleportType::TeleportPhysics);
+				TestTrue(TEXT("Finding 6: Installing clock spring up on the walkway succeeds"),
+					QuestSys->NotifyPlayerInteract(Char, NAME_None));
+				TestTrue(TEXT("Finding 6: h2b_clock completed from upper walkway"),
+					QuestSys->IsQuestCompletedForPlayer(Key, FName(TEXT("h2b_clock"))));
+
+				Char->SetPlayerState(nullptr);
+				Char->Destroy();
+				PS->Destroy();
+			}
+		}
+		WorldWrapper.DestroyTestWorld(false);
+	}
+
+	// --- Finding 4a: Save & fresh reload at h2_kill_porter restores BOTH The Porter AND his 3 adds ---
+	{
+		FOutpostPlayerQuestSave Snapshot;
+		{
+			FTestWorldWrapper W1;
+			if (!TestTrue(TEXT("Create world 1 for H2 Porter save"), W1.CreateTestWorld(EWorldType::Game))) return false;
+			W1.BeginPlayInTestWorld();
+			W1.TickTestWorld(0.05f);
+			UOutpostQuestSubsystem* QS = UOutpostQuestSubsystem::Find(W1.GetTestWorld());
+			const FString Key = TEXT("Finding4Porter");
+			TestTrue(TEXT("Jump to h2_lower_level"), QS->JumpToQuest(TEXT("h2_lower_level"), Key, false));
+			TestTrue(TEXT("Complete h2_talk_garrity"), QS->CompleteCurrentObjectiveForPlayer(Key));
+			TestTrue(TEXT("Complete h2_clear_rooms -> active objective is h2_kill_porter"), QS->CompleteCurrentObjectiveForPlayer(Key));
+			TestTrue(TEXT("Export save at h2_kill_porter"), QS->ExportPlayerQuestSave(Key, Snapshot));
+			W1.DestroyTestWorld(false);
+		}
+		{
+			FTestWorldWrapper W2;
+			if (!TestTrue(TEXT("Create fresh world 2 for H2 Porter reload"), W2.CreateTestWorld(EWorldType::Game))) return false;
+			UWorld* World2 = W2.GetTestWorld();
+			W2.BeginPlayInTestWorld();
+			W2.TickTestWorld(0.05f);
+			UOutpostQuestSubsystem* QS = UOutpostQuestSubsystem::Find(World2);
+			QS->SetAutoSaveEnabled(false);
+			TestTrue(TEXT("Import H2 Porter save into fresh world"), QS->ImportPlayerQuestSave(Snapshot));
+
+			int32 PorterCount = 0;
+			int32 PorterAddCount = 0;
+			for (TActorIterator<AOutpostEnemy> It(World2); It; ++It)
+			{
+				if (!It->IsAlive()) continue;
+				if (It->GetQuestEnemyTag() == FName(TEXT("Enemy.Miniboss.Porter"))) PorterCount++;
+				if (It->GetQuestEnemyTag() == FName(TEXT("Enemy.H2.PorterAdds"))) PorterAddCount++;
+			}
+			TestEqual(TEXT("Finding 4a: Porter restored after fresh reload"), PorterCount, 1);
+			TestTrue(TEXT("Finding 4a: Porter's 3 adds restored after fresh reload"), PorterAddCount >= 3);
+			W2.DestroyTestWorld(false);
+		}
+	}
+
+	// --- Finding 4b: Save & fresh reload at h8_reach_cave restores 4 runners + 1 spitter in the H8 shaft ---
+	{
+		FOutpostPlayerQuestSave Snapshot;
+		{
+			FTestWorldWrapper W1;
+			if (!TestTrue(TEXT("Create world 1 for H8 shaft save"), W1.CreateTestWorld(EWorldType::Game))) return false;
+			W1.BeginPlayInTestWorld();
+			W1.TickTestWorld(0.05f);
+			UOutpostQuestSubsystem* QS = UOutpostQuestSubsystem::Find(W1.GetTestWorld());
+			const FString Key = TEXT("Finding4Shaft");
+			TestTrue(TEXT("Jump to h8_down_into_nest"), QS->JumpToQuest(TEXT("h8_down_into_nest"), Key, false));
+			TestTrue(TEXT("Complete h8_enter_nest -> active objective is h8_reach_cave"), QS->CompleteCurrentObjectiveForPlayer(Key));
+			TestTrue(TEXT("Export save at h8_reach_cave"), QS->ExportPlayerQuestSave(Key, Snapshot));
+			W1.DestroyTestWorld(false);
+		}
+		{
+			FTestWorldWrapper W2;
+			if (!TestTrue(TEXT("Create fresh world 2 for H8 shaft reload"), W2.CreateTestWorld(EWorldType::Game))) return false;
+			UWorld* World2 = W2.GetTestWorld();
+			W2.BeginPlayInTestWorld();
+			W2.TickTestWorld(0.05f);
+			UOutpostQuestSubsystem* QS = UOutpostQuestSubsystem::Find(World2);
+			QS->SetAutoSaveEnabled(false);
+			TestTrue(TEXT("Import H8 shaft save into fresh world"), QS->ImportPlayerQuestSave(Snapshot));
+
+			int32 SpiralRunners = 0;
+			int32 SpiralSpitters = 0;
+			for (TActorIterator<AOutpostEnemy> It(World2); It; ++It)
+			{
+				if (!It->IsAlive() || It->GetQuestEnemyTag() != FName(TEXT("Enemy.H8.Spiral"))) continue;
+				if (It->Def().Id.Equals(TEXT("spitter"), ESearchCase::IgnoreCase)) SpiralSpitters++;
+				else SpiralRunners++;
+			}
+			TestEqual(TEXT("Finding 4b: 4 runners restored in H8 shaft after fresh reload"), SpiralRunners, 4);
+			TestEqual(TEXT("Finding 4b: 1 spitter restored in H8 shaft after fresh reload"), SpiralSpitters, 1);
+			W2.DestroyTestWorld(false);
+		}
+	}
+
+	IFileManager::Get().DeleteDirectory(*TestSaveDir, false, true);
 	return !HasAnyErrors();
 }
 

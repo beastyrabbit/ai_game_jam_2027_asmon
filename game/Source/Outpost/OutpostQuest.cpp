@@ -41,6 +41,30 @@
 
 namespace
 {
+	static TAutoConsoleVariable<int32> CVarClockGroundFallback(
+		TEXT("outpost.ClockGroundFallback"),
+		0,
+		TEXT("Review a736475 Finding 6: enables ground fallback interact at ladder base (0 = off, ladder & upper walkway required; 1 = fallback active)."),
+		ECVF_Default);
+
+	bool GGroundFallbackInteractOverride = false;
+	bool GHasGroundFallbackInteractOverride = false;
+
+	/** Resolves a pre-registered GameplayTag from Config/DefaultGameplayTags.ini without calling AddNativeGameplayTag at runtime. */
+	FGameplayTag ResolveRegisteredGameplayTag(const FString& TagStr)
+	{
+		if (TagStr.IsEmpty())
+		{
+			return FGameplayTag();
+		}
+		const FGameplayTag Tag = FGameplayTag::RequestGameplayTag(FName(*TagStr), false);
+		if (!Tag.IsValid())
+		{
+			UE_LOG(LogTemp, Warning, TEXT("outpost.Quest: GameplayTag '%s' is not registered in Config/DefaultGameplayTags.ini"), *TagStr);
+		}
+		return Tag;
+	}
+
 	bool ReadJsonVec3(const TArray<TSharedPtr<FJsonValue>>& Arr, FVector& Out)
 	{
 		if (Arr.Num() != 3)
@@ -1820,67 +1844,66 @@ void UOutpostQuestData::Initialize(FSubsystemCollectionBase& Collection)
 
 void UOutpostQuestData::RegisterGameplayTags()
 {
-	UGameplayTagsManager& TagManager = UGameplayTagsManager::Get();
-	auto RegTag = [&TagManager](const FString& TagStr) -> FGameplayTag
+	// Review a736475 Finding 5: GameplayTags are declared in Config/DefaultGameplayTags.ini so we NEVER call
+	// AddNativeGameplayTag() late during gameplay/subsystem init — only resolve existing tags here.
+	auto LookupTag = [](const FString& TagStr) -> FGameplayTag
 	{
-		if (TagStr.IsEmpty())
-		{
-			return FGameplayTag();
-		}
-		return TagManager.AddNativeGameplayTag(FName(*TagStr), TEXT("Outpost quest data tag"));
+		return ResolveRegisteredGameplayTag(TagStr);
 	};
-	auto RegEffects = [&RegTag](const TArray<FOutpostQuestEffectDef>& Effects)
+	auto VerifyEffects = [&LookupTag](const TArray<FOutpostQuestEffectDef>& Effects)
 	{
 		for (const FOutpostQuestEffectDef& E : Effects)
 		{
 			if (E.Type == EOutpostEffectType::AddWorldTag || E.Type == EOutpostEffectType::AddPlayerTag)
 			{
-				RegTag(E.Target);
+				LookupTag(E.Target);
 			}
 			if (!E.EnemyTag.IsEmpty())
 			{
-				RegTag(E.EnemyTag);
+				LookupTag(E.EnemyTag);
 			}
 		}
 	};
 
 	for (const FOutpostWaveConfigDef& W : QuestFile.Waves)
 	{
-		RegTag(W.ClockRepairTag);
-		RegTag(W.EastGunRepairTag);
-		RegTag(W.SpeakersRepairTag);
-		RegEffects(W.OnFailEffects);
-		RegEffects(W.OnWinEffects);
+		LookupTag(W.ClockRepairTag);
+		LookupTag(W.EastGunRepairTag);
+		LookupTag(W.SpeakersRepairTag);
+		LookupTag(W.SkipPausePlayerTag);
+		VerifyEffects(W.OnFailEffects);
+		VerifyEffects(W.OnWinEffects);
 		for (const FOutpostWaveStageDef& S : W.Stages)
 		{
-			RegEffects(S.OnWarningEffects);
-			RegEffects(S.OnStartEffects);
-			RegEffects(S.OnCompleteEffects);
+			VerifyEffects(S.OnWarningEffects);
+			VerifyEffects(S.OnStartEffects);
+			VerifyEffects(S.OnCompleteEffects);
 			for (const FOutpostWaveSpawnDef& Sp : S.Spawns)
 			{
-				RegTag(Sp.Tag);
+				LookupTag(Sp.Tag);
 			}
 		}
 	}
 
 	for (FOutpostQuestDef& Q : QuestFile.Quests)
 	{
-		Q.QuestTag = RegTag(Q.TagString);
-		RegEffects(Q.OnStart);
-		RegEffects(Q.OnComplete);
+		Q.QuestTag = LookupTag(Q.TagString);
+		VerifyEffects(Q.OnStart);
+		VerifyEffects(Q.OnComplete);
 		for (const FOutpostQuestObjectiveDef& O : Q.Objectives)
 		{
-			RegTag(O.InteractTag);
-			RegTag(O.EnemyTag);
-			RegEffects(O.OnStart);
-			RegEffects(O.OnComplete);
+			LookupTag(O.InteractTag);
+			LookupTag(O.EnemyTag);
+			VerifyEffects(O.OnStart);
+			VerifyEffects(O.OnComplete);
+			VerifyEffects(O.EncounterSpawns);
 			for (const FOutpostProximityTriggerDef& P : O.ProximityTriggers)
 			{
-				RegEffects(P.Effects);
+				VerifyEffects(P.Effects);
 			}
 			for (const FOutpostHealthTriggerDef& H : O.HealthTriggers)
 			{
-				RegEffects(H.Effects);
+				VerifyEffects(H.Effects);
 			}
 		}
 	}
@@ -2362,7 +2385,6 @@ bool UOutpostQuestSubsystem::ImportPlayerQuestSave(const FOutpostPlayerQuestSave
 	}
 
 	EnsureQuestStateActor();
-	UGameplayTagsManager& TagManager = UGameplayTagsManager::Get();
 
 	FPlayerProgress& Progress = PlayersByKey.FindOrAdd(InSave.PlayerKey);
 	Progress = FPlayerProgress();
@@ -2411,16 +2433,18 @@ bool UOutpostQuestSubsystem::ImportPlayerQuestSave(const FOutpostPlayerQuestSave
 
 	for (const FString& TagStr : InSave.PlayerTagNames)
 	{
-		if (!TagStr.IsEmpty())
+		const FGameplayTag Tag = ResolveRegisteredGameplayTag(TagStr);
+		if (Tag.IsValid())
 		{
-			Progress.PlayerTags.AddTag(TagManager.AddNativeGameplayTag(FName(*TagStr), TEXT("Restored player tag")));
+			Progress.PlayerTags.AddTag(Tag);
 		}
 	}
 	for (const FString& TagStr : InSave.WorldTagNames)
 	{
-		if (!TagStr.IsEmpty())
+		const FGameplayTag Tag = ResolveRegisteredGameplayTag(TagStr);
+		if (Tag.IsValid())
 		{
-			WorldTags.AddTag(TagManager.AddNativeGameplayTag(FName(*TagStr), TEXT("Restored world tag")));
+			WorldTags.AddTag(Tag);
 		}
 	}
 	Progress.TrackedEntryIds = InSave.TrackedEntryIds;
@@ -2993,9 +3017,11 @@ void UOutpostQuestSubsystem::ReapplyWorldStateForProgress(const FPlayerProgress&
 				const int32 StartStage = (Obj.WaveStageIndex >= 2 || bHasResumeTag) ? 2 : 0;
 				StartWave(Obj.WaveId, StartStage);
 			}
-			else if (!Obj.EncounterSpawns.IsEmpty() && CountLivingEnemiesForObjective(Obj) == 0)
+			else if (!Obj.EncounterSpawns.IsEmpty())
 			{
-				ExecuteEffects(Obj.EncounterSpawns, Progress.PlayerKey, Q->Id);
+				// Review a736475 Finding 4: restore every missing enemy tag group defined in EncounterSpawns
+				// (e.g. Porter + Porter's 3 adds in H2, and the 4 runners + 1 spitter in the H8 shaft).
+				EnsureEncounterSpawnsForObjective(Obj, Progress.PlayerKey, Q->Id);
 			}
 			else
 			{
@@ -3113,7 +3139,6 @@ bool UOutpostQuestSubsystem::LoadPlayerProgressFromSaveSubsystem(const FString& 
 	}
 
 	EnsureQuestStateActor();
-	UGameplayTagsManager& TagManager = UGameplayTagsManager::Get();
 
 	FPlayerProgress& Progress = PlayersByKey.FindOrAdd(PlayerKey);
 	const int32 PreservedParty = Progress.PartyId;
@@ -3136,11 +3161,19 @@ bool UOutpostQuestSubsystem::LoadPlayerProgressFromSaveSubsystem(const FString& 
 		const FString FlagStr = Flag.ToString();
 		if (FlagStr.StartsWith(TEXT("WorldTag:"), ESearchCase::IgnoreCase))
 		{
-			WorldTags.AddTag(TagManager.AddNativeGameplayTag(FName(*FlagStr.RightChop(9)), TEXT("Saved world tag")));
+			const FGameplayTag Tag = ResolveRegisteredGameplayTag(FlagStr.RightChop(9));
+			if (Tag.IsValid())
+			{
+				WorldTags.AddTag(Tag);
+			}
 		}
 		else if (FlagStr.StartsWith(TEXT("PlayerTag:"), ESearchCase::IgnoreCase))
 		{
-			Progress.PlayerTags.AddTag(TagManager.AddNativeGameplayTag(FName(*FlagStr.RightChop(10)), TEXT("Saved player tag")));
+			const FGameplayTag Tag = ResolveRegisteredGameplayTag(FlagStr.RightChop(10));
+			if (Tag.IsValid())
+			{
+				Progress.PlayerTags.AddTag(Tag);
+			}
 		}
 		else if (FlagStr.StartsWith(TEXT("SupplyClaim:"), ESearchCase::IgnoreCase))
 		{
@@ -4005,10 +4038,13 @@ void UOutpostQuestSubsystem::ExecuteSingleEffect(const FOutpostQuestEffectDef& E
 	{
 		if (!Effect.Target.IsEmpty())
 		{
-			const FGameplayTag Tag = UGameplayTagsManager::Get().AddNativeGameplayTag(FName(*Effect.Target), TEXT("World tag"));
-			WorldTags.AddTag(Tag);
-			SyncCharacterQuestBuffs();
-			bStateDirty = true;
+			const FGameplayTag Tag = ResolveRegisteredGameplayTag(Effect.Target);
+			if (Tag.IsValid())
+			{
+				WorldTags.AddTag(Tag);
+				SyncCharacterQuestBuffs();
+				bStateDirty = true;
+			}
 		}
 		break;
 	}
@@ -4016,16 +4052,19 @@ void UOutpostQuestSubsystem::ExecuteSingleEffect(const FOutpostQuestEffectDef& E
 	{
 		if (!Effect.Target.IsEmpty())
 		{
-			const FGameplayTag Tag = UGameplayTagsManager::Get().AddNativeGameplayTag(FName(*Effect.Target), TEXT("Player tag"));
-			// Finding 9 & b69f198 Finding 8: grant player tags (e.g. Player.Weapon.Patience) ONLY to party members who have reached this objective.
-			TArray<FPlayerProgress*> Eligible;
-			CollectEligiblePartyMembers(ContextPlayerKey, ContextQuestId, true, Eligible, ContextObjectiveId);
-			for (FPlayerProgress* Member : Eligible)
+			const FGameplayTag Tag = ResolveRegisteredGameplayTag(Effect.Target);
+			if (Tag.IsValid())
 			{
-				Member->PlayerTags.AddTag(Tag);
+				// Finding 9 & b69f198 Finding 8: grant player tags (e.g. Player.Weapon.Patience) ONLY to party members who have reached this objective.
+				TArray<FPlayerProgress*> Eligible;
+				CollectEligiblePartyMembers(ContextPlayerKey, ContextQuestId, true, Eligible, ContextObjectiveId);
+				for (FPlayerProgress* Member : Eligible)
+				{
+					Member->PlayerTags.AddTag(Tag);
+				}
+				SyncCharacterQuestBuffs();
+				bStateDirty = true;
 			}
-			SyncCharacterQuestBuffs();
-			bStateDirty = true;
 		}
 		break;
 	}
@@ -4601,9 +4640,34 @@ bool UOutpostQuestSubsystem::TryInteractSupplyCrateForPlayer(const FString& Play
 	return true;
 }
 
+void UOutpostQuestSubsystem::SetGroundFallbackInteractEnabled(bool bEnabled)
+{
+	GGroundFallbackInteractOverride = bEnabled;
+	GHasGroundFallbackInteractOverride = true;
+}
+
+bool UOutpostQuestSubsystem::IsGroundFallbackInteractEnabled()
+{
+	if (GHasGroundFallbackInteractOverride)
+	{
+		return GGroundFallbackInteractOverride;
+	}
+	return CVarClockGroundFallback.GetValueOnAnyThread() != 0;
+}
+
+bool UOutpostQuestSubsystem::IsFallbackLocationActiveForHud(const FOutpostQuestObjectiveDef& ObjDef)
+{
+	return ObjDef.bHasFallbackLocation && IsGroundFallbackInteractEnabled();
+}
+
 bool UOutpostQuestSubsystem::NotifyPlayerInteract(AOutpostCharacter* Player, FName OptionalInteractTag)
 {
 	if (!IsServerWorld() || !Player || !Player->IsAlive())
+	{
+		return false;
+	}
+	// Review a736475 Finding 6: climbable ladders always have priority over world interact prompts on the shared 'Use' (E) key.
+	if (OptionalInteractTag.IsNone() && (Player->IsClimbing() || Player->CanMountNearbyLadder()))
 	{
 		return false;
 	}
@@ -4652,7 +4716,8 @@ bool UOutpostQuestSubsystem::NotifyPlayerInteractByKey(const FString& PlayerKey,
 					const bool bTagMatch = !OptionalInteractTag.IsNone() && OptionalInteractTag == FName(*ObjDef.InteractTag);
 					const bool bInPrimaryRange = OptionalInteractTag.IsNone()
 						&& FVector::DistSquared(Location, TargetLoc) <= FMath::Square(ObjDef.RadiusCm);
-					const bool bInFallbackRange = OptionalInteractTag.IsNone() && ObjDef.bHasFallbackLocation
+					const bool bInFallbackRange = OptionalInteractTag.IsNone()
+						&& IsFallbackLocationActiveForHud(ObjDef)
 						&& FVector::DistSquared(Location, ObjDef.FallbackLocation) <= FMath::Square(ObjDef.FallbackRadiusCm);
 					if (bTagMatch || bInPrimaryRange || bInFallbackRange)
 					{
@@ -4693,14 +4758,15 @@ bool UOutpostQuestSubsystem::NotifyPlayerInteractByKey(const FString& PlayerKey,
 						}
 					}
 
-					// Once all parts are collected, check install location (primary upper location or optional fallbackCm).
+					// Once all parts are collected, check install location (primary upper location or explicitly enabled fallbackCm).
 					if (!bCollectedPart && ObjProg.CollectedParts.Num() >= ObjDef.Parts.Num())
 					{
 						const FVector InstallLoc = UOutpostQuestData::ResolveLocation(this, ObjDef.MarkerName, ObjDef.Location);
 						const bool bTagMatch = !OptionalInteractTag.IsNone() && OptionalInteractTag == FName(*ObjDef.InteractTag);
 						const bool bInPrimaryRange = OptionalInteractTag.IsNone()
 							&& FVector::DistSquared(Location, InstallLoc) <= FMath::Square(ObjDef.RadiusCm);
-						const bool bInFallbackRange = OptionalInteractTag.IsNone() && ObjDef.bHasFallbackLocation
+						const bool bInFallbackRange = OptionalInteractTag.IsNone()
+							&& IsFallbackLocationActiveForHud(ObjDef)
 							&& FVector::DistSquared(Location, ObjDef.FallbackLocation) <= FMath::Square(ObjDef.FallbackRadiusCm);
 						if (bTagMatch || bInPrimaryRange || bInFallbackRange)
 						{
@@ -5261,6 +5327,86 @@ int32 UOutpostQuestSubsystem::CountLivingEnemiesForObjective(const FOutpostQuest
 		}
 	}
 	return Count;
+}
+
+int32 UOutpostQuestSubsystem::CountLivingEnemiesWithTag(FName EnemyTag) const
+{
+	if (EnemyTag.IsNone() || !GetWorld())
+	{
+		return 0;
+	}
+	int32 Count = 0;
+	for (TActorIterator<AOutpostEnemy> It(GetWorld()); It; ++It)
+	{
+		if (It->IsAlive() && It->GetQuestEnemyTag() == EnemyTag)
+		{
+			Count++;
+		}
+	}
+	return Count;
+}
+
+void UOutpostQuestSubsystem::EnsureEncounterSpawnsForObjective(const FOutpostQuestObjectiveDef& ObjDef, const FString& PlayerKey, FName QuestId)
+{
+	if (ObjDef.EncounterSpawns.IsEmpty())
+	{
+		return;
+	}
+	// Group encounter spawns by EnemyTag and restore every tag group that currently has 0 living enemies in the world.
+	// This ensures Porter + his 3 adds (H2) and the 4 runners + 1 spitter in the H8 shaft are all restored cleanly on load
+	// without double-spawning any enemy group that is already alive.
+	TArray<FName> CheckedTags;
+	TSet<FName> MissingTags;
+	bool bHasUntaggedSpawns = false;
+
+	for (const FOutpostQuestEffectDef& Eff : ObjDef.EncounterSpawns)
+	{
+		if (Eff.Type != EOutpostEffectType::SpawnEnemies)
+		{
+			continue;
+		}
+		if (Eff.EnemyTag.IsEmpty())
+		{
+			bHasUntaggedSpawns = true;
+			continue;
+		}
+		const FName Tag(*Eff.EnemyTag);
+		if (!CheckedTags.Contains(Tag))
+		{
+			CheckedTags.Add(Tag);
+			if (CountLivingEnemiesWithTag(Tag) == 0)
+			{
+				MissingTags.Add(Tag);
+			}
+		}
+	}
+
+	const bool bNeedUntagged = bHasUntaggedSpawns && (CountLivingEnemiesForObjective(ObjDef) == 0);
+	TArray<FOutpostQuestEffectDef> EffectsToRun;
+	for (const FOutpostQuestEffectDef& Eff : ObjDef.EncounterSpawns)
+	{
+		if (Eff.Type != EOutpostEffectType::SpawnEnemies)
+		{
+			EffectsToRun.Add(Eff);
+			continue;
+		}
+		if (Eff.EnemyTag.IsEmpty())
+		{
+			if (bNeedUntagged)
+			{
+				EffectsToRun.Add(Eff);
+			}
+		}
+		else if (MissingTags.Contains(FName(*Eff.EnemyTag)))
+		{
+			EffectsToRun.Add(Eff);
+		}
+	}
+
+	if (!EffectsToRun.IsEmpty())
+	{
+		ExecuteEffects(EffectsToRun, PlayerKey, QuestId, ObjDef.Id);
+	}
 }
 
 // ============================================================================

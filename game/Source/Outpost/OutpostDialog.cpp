@@ -406,7 +406,6 @@ void UOutpostDialogData::Initialize(FSubsystemCollectionBase& Collection)
 
 void UOutpostDialogData::RegisterTagsAndLocalization()
 {
-	UGameplayTagsManager& TagManager = UGameplayTagsManager::Get();
 	TArray<FPolyglotTextData> PolyglotEntries;
 	PolyglotEntries.Reserve(DialogFile.Lines.Num());
 
@@ -414,7 +413,13 @@ void UOutpostDialogData::RegisterTagsAndLocalization()
 	{
 		if (!Line.Trigger.IsEmpty())
 		{
-			Line.TriggerTag = TagManager.AddNativeGameplayTag(FName(*Line.Trigger), TEXT("Outpost dialog trigger"));
+			// Review a736475 Finding 5: resolve pre-registered GameplayTags from DefaultGameplayTags.ini
+			// instead of calling AddNativeGameplayTag() late at subsystem initialization.
+			Line.TriggerTag = FGameplayTag::RequestGameplayTag(FName(*Line.Trigger), false);
+			if (!Line.TriggerTag.IsValid())
+			{
+				UE_LOG(LogTemp, Warning, TEXT("outpost.Dialog: GameplayTag '%s' not registered in Config/DefaultGameplayTags.ini"), *Line.Trigger);
+			}
 		}
 
 		FPolyglotTextData Entry(

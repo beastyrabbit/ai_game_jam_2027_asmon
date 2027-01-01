@@ -89,6 +89,17 @@ void UOutpostQuestControllerComponent::BindDirectInputFallback(UInputComponent* 
 
 void UOutpostQuestControllerComponent::RequestInteract()
 {
+	// Review a736475 Finding 6: climbable ladders always take priority over quest interaction on the shared 'Use' (E) key.
+	if (const APlayerController* PC = Cast<APlayerController>(GetOwner()))
+	{
+		if (const AOutpostCharacter* Pawn = Cast<AOutpostCharacter>(PC->GetPawn()))
+		{
+			if (Pawn->IsClimbing() || Pawn->CanMountNearbyLadder())
+			{
+				return;
+			}
+		}
+	}
 	if (GetOwnerRole() == ROLE_Authority)
 	{
 		ExecuteInteractOnServer();
@@ -315,6 +326,11 @@ bool UOutpostQuestControllerComponent::ExecuteInteractOnServer()
 	const APlayerController* PC = Cast<APlayerController>(GetOwner());
 	AOutpostCharacter* Pawn = PC ? Cast<AOutpostCharacter>(PC->GetPawn()) : nullptr;
 	if (!Pawn || !Pawn->IsAlive())
+	{
+		return false;
+	}
+	// Review a736475 Finding 6: ladder mount/climb always has priority over world interact prompts on E.
+	if (Pawn->IsClimbing() || Pawn->CanMountNearbyLadder())
 	{
 		return false;
 	}

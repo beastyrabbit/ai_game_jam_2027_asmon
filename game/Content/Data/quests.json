@@ -1177,6 +1177,19 @@
               "overrideAttackDamage": 28.0,
               "overrideAttackRange": 280.0,
               "soulValue": 25
+            },
+            {
+              "type": "spawn_enemies",
+              "enemyId": "runner",
+              "enemyTag": "Enemy.H2.PorterAdds",
+              "intValue": 3,
+              "perExtraPlayer": 0,
+              "location": [
+                -5100.0,
+                350.0,
+                0.0
+              ],
+              "spreadRadiusCm": 550.0
             }
           ],
           "onComplete": [
@@ -2304,7 +2317,35 @@
             }
           ],
           "targetKind": "point",
-          "mapLayer": "nest"
+          "mapLayer": "nest",
+          "encounterSpawns": [
+            {
+              "type": "spawn_enemies",
+              "enemyId": "runner",
+              "enemyTag": "Enemy.H8.Spiral",
+              "intValue": 4,
+              "perExtraPlayer": 0,
+              "location": [
+                -7600.0,
+                900.0,
+                -950.0
+              ],
+              "spreadRadiusCm": 550.0
+            },
+            {
+              "type": "spawn_enemies",
+              "enemyId": "spitter",
+              "enemyTag": "Enemy.H8.Spiral",
+              "intValue": 1,
+              "perExtraPlayer": 0,
+              "location": [
+                -6648.34,
+                1728.45,
+                -1351.85
+              ],
+              "spreadRadiusCm": 250.0
+            }
+          ]
         },
         {
           "id": "h8_kill_brood_mother",
