@@ -36,46 +36,55 @@ def shell_point(x, a, s):
     )
 
 
-def tile(key, s, x0, x1, a0, a1, stagger):
-    t, u = np.meshgrid(np.linspace(0, 1, 7), np.linspace(-1, 1, 11), indexing="ij")
-    a = a0 + (a1 - a0) * (u + 1) * 0.5
-    x = x0 + (x1 - x0) * t
-    x += stagger * np.sin(a * 1.6) + np.sign(x1 - x0) * (1 - abs(u)) * t**3 * 9
-    a += 0.07 * t * np.sin(x0 * 0.67)
-    # A different chip on the exposed skirt of each plate.
-    k = sc.rng.uniform(-0.72, 0.72)
-    nick = np.maximum(0, 1 - abs(u - k) * 6) * t**7
-    x -= np.sign(x1 - x0) * nick * 9
-    a += 0.021 * nick
-    pos = shell_point(x, a, s)
+def tile(key, s, c, w, a0, a1, lean):
+    # A lenticular section swept down the vault. The root and both lateral
+    # wings sit below the next scute, with a raised keel and a rolled lip.
+    t, b = np.meshgrid(np.linspace(0, 1, 13), np.linspace(0, 2 * pi, 29), indexing="ij")
+    u = np.cos(b)
+    v = np.sin(b)
+    k = sc.rng.uniform(-0.75, 0.75)
+    nick = np.exp(-(((u - k) / 0.115) ** 2)) * t**6
+    radius = 0.85 + 0.15 * np.sin(pi * t) - 0.19 * t**5
+    x = c + lean * (t - 0.4) + w * radius * u + 3.1 * np.sin(7 * t + u * 3 + c)
+    a = a0 + (a1 - a0) * t - (0.142 * u**2 + 0.056 * abs(u)) * t**2
+    a += t**6 * (0.021 * np.sin(u * 11 + c) + 0.018 * np.sin(u * 23 + k) - 0.064 * nick)
+    a += 0.048 * u * np.sin(c)
+    a = np.maximum(a, 0.004)
+    base = shell_point(x, a, s)
     normal = sc.norm(
-        np.stack([np.clip(-x / 310, -0.38, 0.73) * -1, s * np.sin(a), np.cos(a)], 2)
+        np.stack([np.clip(x / 460, -0.39, 0.33), s * np.sin(a), np.cos(a)], 2)
     )
-    ridge = np.exp(-((u / 0.20) ** 2))
-    relief = (
-        1
-        + 11 * t
-        + 4.4 * ridge
-        + 2.7 * np.exp(-(((t - 0.85) / 0.09) ** 2))
-        + 1.4 * np.sin(9 * u + 3 * t + x0)
+    edge = np.exp(-(((t - 0.91) / 0.065) ** 2))
+    spine = np.exp(-((u / 0.21) ** 2))
+    h = -8 + 19 * t + 7 * np.sin(t * pi) - 13 * u**2 + 4 * spine + edge * 2.7
+    h += (
+        v * (7 - 4 * t**6)
+        + 1.4 * np.sin(u * 8 + 3 * t + k)
+        + 1.9 * np.sin(t * 7 + c)
+        - 2 * nick
     )
-    outer = pos + normal * relief[..., None]
-    inner = pos + normal * (relief - 6 - t * 1.6)[..., None]
-    wrap = np.concatenate([outer, inner[:, ::-1], outer[:, :1]], 1)
-    color = (
-        0.35
-        + 0.44 * t
-        + 0.19 * ridge
-        + 0.28 * (t > 0.8)
-        - 0.25 * nick
-        + 0.10 * np.sin(u * 4 + x1)
+    if key.startswith("vane"):
+        h -= np.clip((x + 120) / 54, 0, 1) * 37
+    else:
+        h += np.clip((-x - 35) / 38, 0, 1) * 14
+    p = base + normal * h[..., None]
+    if key.startswith("vane"):
+        p[..., 1] = s * np.maximum(
+            abs(p[..., 1]), 24 + 22 * np.clip((-p[..., 0] - 165) / 44, 0, 1)
+        )
+    else:
+        p[..., 0] = np.where(p[..., 0] < -64, -64 + (p[..., 0] + 64) * 0.22, p[..., 0])
+        p[..., 2] += np.maximum(0, 142 - p[..., 2]) * 0.69
+    shade = (
+        0.33
+        + 0.43 * t
+        + 0.11 * spine
+        + 0.25 * edge
+        + 0.08 * v
+        - 0.18 * nick
+        + 0.048 * np.cos(u * 7 + c)
     )
-    sc.panel(
-        key,
-        sc.stone,
-        wrap,
-        np.column_stack([color, color[:, ::-1] * 0.32, color[:, 0]]),
-    )
+    sc.panel(key, sc.stone, p, shade)
 
 
 def carapace():
@@ -101,24 +110,27 @@ def carapace():
     )
     for s, side in [(1, "l"), (-1, "r")]:
         # Scutes fan away from the crown. The rear assembly opens at impact.
-        for i in range(5):
-            a = i * 0.312
-            for j in range(4):
-                x = -30 + j * 43
-                tile("chest", s, x, x + 61, a, a + 0.384, 9 * np.cos(i * 2.7))
-            for j in range(4):
-                x = -54 - j * 45
+        for j, (start, end, panels) in enumerate(
+            [
+                (0.94, 1.654, [(-216, 68), (-139, 72), (-35, 70), (47, 71), (118, 54)]),
+                (0.57, 1.334, [(-201, 74), (-121, 59), (-24, 91), (66, 73), (132, 50)]),
+                (0.18, 1.01, [(-218, 61), (-143, 84), (-37, 72), (44, 89), (115, 56)]),
+                (0.002, 0.64, [(-186, 82), (-108, 56), (-24, 88), (73, 78)]),
+            ]
+        ):
+            for x, width in panels:
+                rear = x < -80
                 tile(
-                    "vane_" + side,
+                    "vane_" + side if rear else "chest",
                     s,
                     x,
-                    x - 62,
-                    a + 0.028,
-                    a + 0.406,
-                    -6 * np.sin(i * 1.64),
+                    width,
+                    start,
+                    end + 0.045 * np.sin(x * 0.078),
+                    (-21 if rear else 23) + 12 * np.cos(x * 0.054),
                 )
         for j in range(4):
-            x = -72 - j * 41
+            x = -119 - j * 32
             sc.leaf(
                 "vane_" + side,
                 [
@@ -131,10 +143,6 @@ def carapace():
                 12,
                 16,
             )
-        # Short overlapping scales conceal the hinge in profile.
-        for j in range(5):
-            a = 0.31 * j
-            tile("chest", s, 9, -42 + 3 * np.cos(j * 2.7), a, a + 0.38, 2 * np.sin(j))
         # Domed backing under each mobile half of the rear shell.
         x, a = np.meshgrid(
             np.linspace(-250, -68, 14), np.linspace(0.026, 1.51, 25), indexing="ij"
@@ -282,11 +290,13 @@ def face():
                 8,
             )
     for key, mat, p, *_ in sc.parts[start:]:
-        p[:] = (p - [165, 0, 99]) * [1.08, 1.21, 1.085] + [169, 0, 98]
+        p[:] = (p - [165, 0, 99]) * [1.14, 1.265, 1.132] + [170, 0, 98]
+        if key == "jaw":
+            p[:, 2] += np.maximum(0, 52 - p[:, 2]) * 0.14
     for k, (eye, axis) in sc.eye_frames.items():
         sc.eye_frames[k] = (
-            (eye - [165, 0, 99]) * [1.08, 1.21, 1.085] + [169, 0, 98],
-            sc.norm(axis * [1.08, 1.21, 1.085]),
+            (eye - [165, 0, 99]) * [1.14, 1.265, 1.132] + [170, 0, 98],
+            sc.norm(axis * [1.14, 1.265, 1.132]),
         )
 
 
@@ -366,7 +376,7 @@ def build():
                 np.clip((abs(y) - 100) / 31, 0, 1) * np.maximum(0, 151 - z) * 0.37
             )
         if mat == sc.cuticle and np.max(np.abs(p[:, 1])) < 109 and p[:, 2].mean() < 110:
-            p[:, 1] *= 1.12
+            p[:, 1] *= 1.12 + 0.08 * np.clip((91 - abs(p[:, 1])) / 23, 0, 1)
         if mat == sc.iron:
             x, y, z = p.T
             p[:, 0] -= 0.75 * np.sin(y * 0.47 + z * 0.37) * np.cos(z * 0.54)
@@ -379,9 +389,51 @@ def build():
     carapace()
     for key, mat, p, *_ in sc.parts:
         if key.startswith("vane_"):
-            p[:, 0] = np.where(p[:, 0] > -65, -65 + (p[:, 0] + 65) * 0.37, p[:, 0])
-        elif mat == sc.stone and key == "chest" and abs(p[:, 1]).max() > 30:
-            p[:, 0] = np.where(p[:, 0] < -44, -44 + (p[:, 0] + 44) * 0.42, p[:, 0])
+            p[:, 0] = np.where(p[:, 0] > -89, -89 + (p[:, 0] + 89) * 0.27, p[:, 0])
+        elif key == "chest" and mat == sc.stone:
+            p[:, 2] += (
+                np.clip((abs(p[:, 1]) - 117) / 25, 0, 1)
+                * np.maximum(0, 139 - p[:, 2])
+                * 0.52
+            )
+    # Tapered free lips extend past the mobile edge. Leave room beneath each
+    # scale for the rear assembly to slide outwards as the back opens.
+    for sign in (-1, 1):
+        for j in range(5):
+            t, b = np.meshgrid(
+                np.linspace(0, 1, 13), np.linspace(0, 2 * pi, 29), indexing="ij"
+            )
+            u, v = np.cos(b), np.sin(b)
+            f = 0.69 + 0.38 * np.sin(pi * t) - 0.61 * t**4
+            x = (
+                (-14 + 5 * np.sin(j))
+                - (92 + 8 * np.sin(j * 3.7)) * t
+                + 12 * u * np.sin(3 * t + j)
+                - 6 * (1 - u * u) * t**3
+            )
+            a = 0.21 + j * 0.297 + 0.226 * u * f - 0.169 * t + 0.172 * np.sin(pi * t)
+            a += 0.02 * np.sin(u * 6 + j * 4) * t**3
+            a = np.maximum(a, 0.011)
+            level = np.clip((t - 0.05) / 0.58, 0, 1)
+            h = (
+                -7
+                + 38 * level
+                + 4 * v * f
+                + (4.2 * np.exp(-((u / 0.22) ** 2)) - 9 * u**2) * f
+            )
+            h += np.sin(6 * u - 3 * t + j) * 1.5 + 3 * np.sin(pi * t)
+            p = (
+                shell_point(x, a, sign)
+                + np.stack([0 * x, sign * np.sin(a), np.cos(a)], axis=-1) * h[..., None]
+            )
+            shade = (
+                0.57
+                + 0.19 * t
+                + 0.12 * v
+                + 0.14 * (abs(u) > 0.76)
+                - 0.12 * np.cos(5 * u + t)
+            )
+            sc.panel("chest", sc.stone, p, shade)
     face()
     leg_set()
     # Sparse velvet along broken lips. Place only on the outward-facing layer.
@@ -394,7 +446,7 @@ def build():
                 (pts[:, 1] * s > 27) & (pts[:, 2] > 211) & (abs(pts[:, 0] + 51) > 37)
             ]
             for j in range(14):
-                x = 42 + 8 * j if bone == "chest" else -96 - 8 * j
+                x = 42 + 8 * j if bone == "chest" else -136 - 6 * j
                 y = s * (54 + 37 * np.sin(j * 0.19) + 7 * np.cos(j * 0.88))
                 t = np.array([x, y, 299 - 0.18 * abs(x)])
                 best = pts[np.sum((pts - t) ** 2, axis=1).argmin()]

@@ -28,9 +28,14 @@ def maps(i):
         else 64
     )
     if sc.compact:
-        n = {sc.stone: 384, sc.paint: 320, sc.iron: 192, sc.moss: 192}.get(
-            i, min(112, n)
-        )
+        n = {
+            sc.stone: 512,
+            sc.fold: 384,
+            sc.cuticle: 192,
+            sc.paint: 320,
+            sc.iron: 192,
+            sc.moss: 192,
+        }.get(i, min(112, n))
     v, u = np.indices((n, n)) / n
     rng = np.random.default_rng(855 + i)
 
@@ -129,6 +134,49 @@ def maps(i):
         )
         h *= 0.035
         rough = 0.15 + 0.036 * cloud if i != sc.shadow else 0.56 + 0.05 * cloud
+    if sc.compact and i in (sc.stone, sc.fold, sc.cuticle):
+        # Integrate the normal field of a twice-resolution height relief.
+        # Deliberately keep micron-scale detail off the animation mesh.
+        v, u = np.indices((2 * n, 2 * n)) / (2 * n)
+        warp = noise(6, 7) + 0.21 * noise(17, 19)
+        pores = np.exp(-((noise(132) / 0.21) ** 2)) * np.maximum(0, noise(65))
+        if i == sc.stone:
+            fine = 0.088 * noise(160) + 0.12 * noise(80) - 0.36 * pores
+            fine += 0.11 * np.sin(2 * np.pi * (31 * v + 0.3 * warp))
+        else:
+            folds = np.sin(
+                2 * np.pi * (4 * v + 0.31 * warp + 0.46 * np.sin(2 * np.pi * u))
+            )
+            grooves = np.exp(-((folds / 0.27) ** 2))
+            sinews = (
+                0.5 + 0.5 * np.cos(2 * np.pi * (11 * u + 0.32 * warp + 1.6 * v))
+            ) ** 3
+            fine = (
+                2.1 * folds
+                - 2.8 * grooves
+                + 0.68 * sinews
+                - 0.55 * pores
+                + 0.06 * noise(150)
+            )
+            relief = (
+                (0.79 - 0.38 * grooves + 0.21 * sinews - 0.19 * pores)
+                .reshape(n, 2, n, 2)
+                .mean((1, 3))
+            )
+            col *= relief[..., None] * (0.62 if i == sc.fold else 0.82)
+            rough = 0.39 + 0.041 * cloud + 0.075 * (1 - relief)
+        high = h.repeat(2, 0).repeat(2, 1) + fine
+        dx, dy = [0.5 * (np.roll(high, -1, a) - np.roll(high, 1, a)) for a in (1, 0)]
+        detail = (
+            sc.norm(np.stack([-dx, dy, np.ones_like(u)], 2))
+            .reshape(n, 2, n, 2, 3)
+            .mean((1, 3))
+        )
+        normal = sc.norm(detail) * 0.5 + 0.5
+        orm = np.stack(
+            [np.clip(1 + h * 0.22, 0.44, 1), np.clip(rough, 0.09, 0.96), metal], 2
+        )
+        return np.clip(col, 0, 1), normal, orm
     dx, dy = [0.5 * (np.roll(h, -1, a) - np.roll(h, 1, a)) for a in (1, 0)]
     normal = sc.norm(np.stack([-dx, dy, np.ones_like(u)], 2)) * 0.5 + 0.5
     orm = np.stack(
@@ -206,7 +254,7 @@ def material(i, out, shared):
         bs.inputs["Emission Strength"].default_value = 1.65
     if i in (sc.cuticle, sc.eye, sc.fold):
         bs.inputs["Coat Weight"].default_value = (
-            0.01 if sc.compact and i == sc.fold else 0.12
+            0.22 if sc.compact and i == sc.fold else 0.12
         )
         bs.inputs["Coat Roughness"].default_value = 0.18
     split = node("SeparateColor", -770, -378)

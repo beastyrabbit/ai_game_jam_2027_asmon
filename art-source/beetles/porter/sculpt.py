@@ -21,8 +21,10 @@ def panel(owner, mat, p, shade=None, cap=True):
     if compact:
         if n > 7 or m > 14:
             res = 0.46 if owner.startswith(("front_", "mid_", "rear_")) else 0.56
-            if n == 7 and m == 23:
-                res = 0.79
+            if "_toe" in owner and mat == stone:
+                res = 0.69
+            if n == 13 and m == 29 and mat == stone:
+                res = 0.89
             if not cap:
                 res = 0.44
             rows = np.linspace(0, n - 1, max(4, round(n * res))).round().astype(int)
@@ -722,6 +724,12 @@ def hoof(key, y, sign):
         - 0.34 * split
         - 0.23 * (t < 0.04)
     )
+    if compact:
+        # Pale burnished edge above the soil band, dark inside the splits.
+        shade = np.clip(
+            shade + 0.39 * edge + 0.34 * ridge - 0.38 * split - 0.16, 0.08, 1.26
+        )
+        shade *= 0.47 + 0.53 * np.clip((t + 0.022 * np.cos(17 * u)) / 0.25, 0, 1)
     panel(key, stone, np.stack((px, py, pz), 2), shade)
     tube(
         key,

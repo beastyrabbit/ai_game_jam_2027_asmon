@@ -147,3 +147,7 @@ OpenAI Codex (gpt-6.3-astra), Blender 5.2.1, Python und NumPy für die Ausarbeit
 ## Charakter-Editor · Passprobe mit Set 01 · 1. Januar 2027
 
 OpenAI Codex (gpt-6.3-astra), Blender 5.2.1, Python und NumPy für die beiden Grundkörper, Formziele, Knochenregler, Griffkorrektur, fest eingerechnete Formen und Rückimport. Cycles und cwebp für die Ansichten. Wiederverwendet sind Spares eigene Module, Skelett, Griffhaltungen, Gewehr und die bestehenden Bilder mit den bereits ausgewiesenen drei CC0-Oberflächen. Keine neuen fremden Assets oder Bildanfragen.
+
+## The Porter 02 · Überarbeitung des Panzers · 1. Januar 2027
+
+OpenAI Codex (gpt-6.3-astra), Blender 5.2.1, Python und NumPy für die gewölbten Schuppen, das Verdecken des beweglichen Übergangs, die Anpassung von Kopf und Krallen und die Berechnung von Normalenbildern aus dichteren Höhenfeldern. Erneute Kontaktprüfung der vier Stufen und acht Bruchstücke. Cycles, cwebp und FFmpeg für die Ansichten. Keine neuen fremden Assets oder Bildanfragen.

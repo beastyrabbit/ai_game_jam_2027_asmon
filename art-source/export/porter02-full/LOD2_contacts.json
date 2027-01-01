@@ -5,68 +5,68 @@
   "per_clip": {
     "Idle": {
       "samples": 289,
-      "min_cm": 0.0005,
-      "max_cm": 0.0006
+      "min_cm": -0.0003,
+      "max_cm": -0.0002
     },
     "Walk": {
       "samples": 57,
-      "min_cm": -0.0004,
-      "max_cm": 0.0012
+      "min_cm": -0.0016,
+      "max_cm": 0.0001
     },
     "Run": {
       "samples": 29,
-      "min_cm": -0.0222,
-      "max_cm": 0.9159
+      "min_cm": -0.0236,
+      "max_cm": 0.9126
     },
     "HitFront": {
       "samples": 25,
-      "min_cm": -0.0014,
-      "max_cm": 0.0006
+      "min_cm": -0.0025,
+      "max_cm": -0.0002
     },
     "HitLeft": {
       "samples": 25,
-      "min_cm": -0.0048,
-      "max_cm": 0.0006
+      "min_cm": -0.0059,
+      "max_cm": -0.0002
     },
     "HitRight": {
       "samples": 25,
-      "min_cm": -0.0048,
-      "max_cm": 0.0006
+      "min_cm": -0.0059,
+      "max_cm": -0.0002
     },
     "Stagger": {
       "samples": 61,
-      "min_cm": -0.0018,
-      "max_cm": 0.0021
+      "min_cm": -0.0031,
+      "max_cm": 0.0013
     },
     "Death": {
       "samples": 91,
-      "min_cm": -0.002,
-      "max_cm": 0.2111
+      "min_cm": -0.0032,
+      "max_cm": 0.207
     },
     "ChargeWarn": {
       "samples": 49,
-      "min_cm": 0.0005,
-      "max_cm": 0.0035
+      "min_cm": -0.0003,
+      "max_cm": 0.0021
     },
     "ChargeRun": {
       "samples": 25,
-      "min_cm": -0.0391,
-      "max_cm": 1.5115
+      "min_cm": -0.0407,
+      "max_cm": 1.5087
     },
     "RamStuck": {
       "samples": 109,
-      "min_cm": -0.0008,
-      "max_cm": 0.0006
+      "min_cm": -0.0018,
+      "max_cm": -0.0002
     },
     "Blink": {
       "samples": 19,
-      "min_cm": 0.0006,
-      "max_cm": 0.0006
+      "min_cm": -0.0003,
+      "max_cm": -0.0003
     },
     "Snap": {
       "samples": 53,
-      "min_cm": 0.0006,
-      "max_cm": 0.0006
+      "min_cm": -0.0003,
+      "max_cm": -0.0003
     }
   },
   "hard_surface_crossings": 0,

@@ -109,6 +109,24 @@ def test(f):
         if not hits:
             continue
         ma, mb = mater[a][np.array(hits)[:, 0]], mater[b][np.array(hits)[:, 1]]
+        hard_indices = ~(np.isin(ma, [2, 9]) | np.isin(mb, [2, 9]))
+        if hard_indices.any() and not any(
+            2 not in pair and 9 not in pair for pair in kinds[a, b]
+        ):
+            for side, group in enumerate((a, b)):
+                vi, faces = groups[group]
+                hard_pts = raw[vi[faces[np.array(hits)[hard_indices, side]]]].reshape(
+                    -1, 3
+                )
+                print(
+                    "CROSS",
+                    name,
+                    f,
+                    group,
+                    np.floor(hard_pts.min(0)).astype(int),
+                    np.ceil(hard_pts.max(0)).astype(int),
+                    flush=True,
+                )
         kinds[a, b].update(zip(ma.tolist(), mb.tolist()))
         ids, fs = groups[b]
         p = raw[ids[fs[np.array(hits)[:, 1]]]].reshape(-1, 3)

@@ -5,68 +5,68 @@
   "per_clip": {
     "Idle": {
       "samples": 289,
-      "min_cm": -0.0006,
-      "max_cm": -0.0005
+      "min_cm": -0.0018,
+      "max_cm": -0.0017
     },
     "Walk": {
       "samples": 57,
-      "min_cm": -0.0006,
-      "max_cm": 0.0013
+      "min_cm": -0.0018,
+      "max_cm": 0.0001
     },
     "Run": {
       "samples": 29,
-      "min_cm": -0.0216,
-      "max_cm": 0.9159
+      "min_cm": -0.021,
+      "max_cm": 0.9126
     },
     "HitFront": {
       "samples": 25,
-      "min_cm": -0.0023,
-      "max_cm": -0.0005
+      "min_cm": -0.003,
+      "max_cm": -0.0017
     },
     "HitLeft": {
       "samples": 25,
-      "min_cm": -0.0044,
-      "max_cm": -0.0003
+      "min_cm": -0.0057,
+      "max_cm": -0.0012
     },
     "HitRight": {
       "samples": 25,
-      "min_cm": -0.0052,
-      "max_cm": -0.0005
+      "min_cm": -0.0063,
+      "max_cm": -0.0017
     },
     "Stagger": {
       "samples": 61,
-      "min_cm": -0.0021,
-      "max_cm": 0.0016
+      "min_cm": -0.0031,
+      "max_cm": 0.001
     },
     "Death": {
       "samples": 91,
-      "min_cm": -0.0019,
-      "max_cm": 0.3127
+      "min_cm": -0.0023,
+      "max_cm": 0.207
     },
     "ChargeWarn": {
       "samples": 49,
-      "min_cm": -0.0006,
-      "max_cm": 0.0029
+      "min_cm": -0.0018,
+      "max_cm": 0.0022
     },
     "ChargeRun": {
       "samples": 25,
-      "min_cm": -0.0356,
-      "max_cm": 1.5115
+      "min_cm": -0.0347,
+      "max_cm": 1.5087
     },
     "RamStuck": {
       "samples": 109,
-      "min_cm": -0.0009,
-      "max_cm": -0.0005
+      "min_cm": -0.0019,
+      "max_cm": -0.0017
     },
     "Blink": {
       "samples": 19,
-      "min_cm": -0.0005,
-      "max_cm": -0.0005
+      "min_cm": -0.0017,
+      "max_cm": -0.0017
     },
     "Snap": {
       "samples": 53,
-      "min_cm": -0.0005,
-      "max_cm": -0.0005
+      "min_cm": -0.0017,
+      "max_cm": -0.0017
     }
   },
   "hard_surface_crossings": 0,
@@ -378,7 +378,7 @@
         "vane_r",
         "organ"
       ],
-      "samples": 162
+      "samples": 438
     }
   ]
 }

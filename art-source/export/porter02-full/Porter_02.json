@@ -1,22 +1,22 @@
 {
   "sample_only": false,
-  "triangles": 109600,
+  "triangles": 124168,
   "lods": {
     "LOD0": {
-      "triangles": 109600,
-      "vertices": 56394
+      "triangles": 124168,
+      "vertices": 63594
     },
     "LOD1": {
       "triangles": 37000,
-      "vertices": 20094
+      "vertices": 20010
     },
     "LOD2": {
-      "triangles": 14364,
-      "vertices": 8894
+      "triangles": 14374,
+      "vertices": 8810
     },
     "LOD3": {
-      "triangles": 7858,
-      "vertices": 5694
+      "triangles": 7852,
+      "vertices": 5610
     }
   },
   "bones": 51,
@@ -70,14 +70,14 @@
   ],
   "bounds_cm": [
     [
-      -274.74819710738825,
-      -213.64233757052287,
+      -291.0339129906914,
+      -227.8056657766985,
       0.0
     ],
     [
-      251.86863305304885,
-      213.64233757052287,
-      295.6437190470271
+      251.71321503608922,
+      227.8056657766985,
+      314.6911136538509
     ]
   ],
   "clips": {
@@ -161,7 +161,7 @@
         118.89999999999999
       ],
       "file": "SM_Porter_02_vane_l.fbx",
-      "triangles": 658
+      "triangles": 648
     },
     "vane_r": {
       "pivot_cm": [
@@ -170,7 +170,7 @@
         118.89999999999999
       ],
       "file": "SM_Porter_02_vane_r.fbx",
-      "triangles": 660
+      "triangles": 654
     },
     "front_femur_l": {
       "pivot_cm": [
@@ -224,37 +224,37 @@
         100.44999999999999
       ],
       "file": "SM_Porter_02_rear_leg_r.fbx",
-      "triangles": 418
+      "triangles": 420
     }
   },
   "fbx_bytes": {
     "AS_Porter_02_Blink.fbx": 355372,
     "AS_Porter_02_ChargeRun.fbx": 372220,
     "AS_Porter_02_ChargeWarn.fbx": 420892,
-    "AS_Porter_02_Death.fbx": 486364,
+    "AS_Porter_02_Death.fbx": 486428,
     "AS_Porter_02_HitFront.fbx": 372220,
     "AS_Porter_02_HitLeft.fbx": 372220,
     "AS_Porter_02_HitRight.fbx": 372220,
-    "AS_Porter_02_Idle.fbx": 795356,
+    "AS_Porter_02_Idle.fbx": 795340,
     "AS_Porter_02_RamStuck.fbx": 509308,
     "AS_Porter_02_Run.fbx": 383452,
     "AS_Porter_02_Snap.fbx": 430716,
     "AS_Porter_02_Stagger.fbx": 449436,
     "AS_Porter_02_Walk.fbx": 440076,
-    "SK_Porter_02.fbx": 3509420,
-    "SK_Porter_02_LOD1.fbx": 1793884,
-    "SK_Porter_02_LOD2.fbx": 821468,
-    "SK_Porter_02_LOD3.fbx": 533820,
-    "SM_Porter_02_vane_l.fbx": 51676,
-    "SM_Porter_02_vane_r.fbx": 51644,
-    "SM_Porter_02_front_leg_l.fbx": 36268,
-    "SM_Porter_02_front_leg_r.fbx": 36412,
-    "SM_Porter_02_mid_leg_l.fbx": 36588,
-    "SM_Porter_02_mid_leg_r.fbx": 36620,
+    "SK_Porter_02.fbx": 3865308,
+    "SK_Porter_02_LOD1.fbx": 1747548,
+    "SK_Porter_02_LOD2.fbx": 810716,
+    "SK_Porter_02_LOD3.fbx": 526908,
+    "SM_Porter_02_vane_l.fbx": 49340,
+    "SM_Porter_02_vane_r.fbx": 49692,
+    "SM_Porter_02_front_leg_l.fbx": 36252,
+    "SM_Porter_02_front_leg_r.fbx": 36476,
+    "SM_Porter_02_mid_leg_l.fbx": 36492,
+    "SM_Porter_02_mid_leg_r.fbx": 36364,
     "SM_Porter_02_rear_leg_l.fbx": 36364,
-    "SM_Porter_02_rear_leg_r.fbx": 36156
+    "SM_Porter_02_rear_leg_r.fbx": 36316
   },
-  "textures_bytes": 2072680,
+  "textures_bytes": 3168290,
   "shared_steel_bytes": 0,
-  "total_bytes": 14812852
+  "total_bytes": 16195966
 }

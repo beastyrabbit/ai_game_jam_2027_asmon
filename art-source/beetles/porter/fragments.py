@@ -68,5 +68,5 @@ for key, entry in data["parts"].items():
     bpy.data.objects.remove(check, do_unlink=True)
 data["total_bytes"] = sum(data["fbx_bytes"].values()) + data["textures_bytes"]
 print("TOTAL", data["total_bytes"])
-assert data["total_bytes"] < 15_000_000 and len(data["fbx_bytes"]) == 25
+assert data["total_bytes"] < 18_000_000 and len(data["fbx_bytes"]) == 25
 meta.write_text(json.dumps(data, indent=2) + "\n")

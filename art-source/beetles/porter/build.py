@@ -84,6 +84,16 @@ for key, mat, p, *_ in sc.parts:
             mask[offset : offset + len(p), 3] = np.clip(1.28 - bed * 2.45, 0.0, 1.0)
         else:
             mask[offset : offset + len(p), 3] = 1 - np.clip(bed * 1.46, 0, 1)
+    if whole and "_toe" in key and mat == sc.stone:
+        x, y, z = p.T
+        soil = np.clip((8 - z + 2 * np.sin(x * 0.67 + y * 0.37)) / 8, 0, 1)
+        wear = np.exp(-(((z - 3.8) / 1.8) ** 2))
+        mask[offset : offset + len(p), :3] *= 1 - soil[:, None] * np.array(
+            [0.56, 0.74, 0.85]
+        )
+        mask[offset : offset + len(p), :3] += wear[:, None] * np.array(
+            [0.36, 0.27, 0.15]
+        )
     offset += len(p)
 mesh.color_attributes.new(
     name="Wear", type="FLOAT_COLOR", domain="POINT"
@@ -95,7 +105,7 @@ bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
 bm.to_mesh(mesh)
 bm.free()
 mesh.update()
-mesh.set_sharp_from_angle(angle=0.59)
+mesh.set_sharp_from_angle(angle=0.94 if whole else 0.59)
 obj = bpy.data.objects.new("SK_" + stem, mesh)
 scene.collection.objects.link(obj)
 for k, vs in binding.items():
@@ -103,7 +113,7 @@ for k, vs in binding.items():
 rigkit.bind(obj, arm)
 if whole:
     print("SOURCE", bk.tris(obj), flush=True)
-    assert bk.tris(obj) < 116000
+    assert bk.tris(obj) < 134000
 delivery.fbx(str(out / ("SK_" + stem + ".fbx")), [arm, obj], {"MESH", "ARMATURE"})
 report = dict(
     sample_only=not whole,

@@ -36,11 +36,11 @@
     "Stagger": {
       "samples": 61,
       "min_cm": -0.0033,
-      "max_cm": 0.0009
+      "max_cm": 0.0008
     },
     "Death": {
       "samples": 91,
-      "min_cm": -0.0029,
+      "min_cm": -0.003,
       "max_cm": 0.2068
     },
     "ChargeWarn": {
@@ -55,7 +55,7 @@
     },
     "RamStuck": {
       "samples": 109,
-      "min_cm": -0.0015,
+      "min_cm": -0.0016,
       "max_cm": 0.0
     },
     "Blink": {
