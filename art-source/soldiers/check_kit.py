@@ -254,6 +254,11 @@ def read(root, meta, level, gear=False):
                 and (arm.matrix_world @ b.head_local - V(bones[b.name][0])).length < 0.003
             )
         slot = spec["slot"]
+        assert spec["spread_deg"] == {"arms": 0, "legs": 0}, (name, "test non-neutral limb spread separately")
+        if slot in kit.SLOTS:
+            kind = name.split("_")[0] if spec["hides"] else "Base"
+            assert kind in kit.OPTIONS[slot] and spec["weight"] == kit.WEIGHT[kind]
+            assert spec["design"] == (kind[1:3] if kind != "Base" else None)
         assert bool(spec["hides"]) == (slot in kit.SLOTS and name != kit.BASE[slot])
         assert spec["seams"] == [k for k, v in kit.SPEC["seams"].items() if slot in v["parts"]]
         if spec["hides"]:
@@ -279,7 +284,7 @@ def read(root, meta, level, gear=False):
             )
         if slot in kit.SLOTS or gear:
             parts[name] = part
-    assert len(parts) == len(kit.SETS) * len(kit.SLOTS) + (2 if gear else 0)
+    assert len(parts) == sum(map(len, kit.OPTIONS.values())) + (2 if gear else 0)
     check_floor(models, level)
     return parts
 
@@ -356,12 +361,14 @@ def check_switches(path, meta):
         x, y, z = marker.matrix_world.translation
         assert (V((x, -y, z)) - V(socket["position_cm"])).length < 0.001
     assert meta["choices"] == list(kit.SETS)
-    assert meta["mixed_tints_linear"] == {"110": list(finish.RUST)}
-    for code in itertools.product(range(len(kit.SETS)), repeat=len(kit.SLOTS)):
+    assert meta["slot_choices"] == {s: list(v) for s, v in kit.OPTIONS.items()}
+    assert meta["mixed_tints_linear"] == {s: list(v) for s, v in finish.MIXED.items()}
+    assert meta["emission_linear"] == {s: list(v) for s, v in finish.EMISSION.items()}
+    for code in itertools.product(*(range(len(kit.OPTIONS[s])) for s in kit.SLOTS)):
         expected = set()
         for state, slot in zip(code, kit.SLOTS):
             arm[slot] = state
-            expected.add(kit.BASE[slot] if not state else kit.SETS[state] + "_" + slot)
+            expected.add(kit.BASE[slot] if not state else kit.OPTIONS[slot][state] + "_" + slot)
         arm.update_tag()
         bpy.context.view_layer.update()
         for attr in ("hide_render", "hide_viewport"):
@@ -372,7 +379,26 @@ def check_switches(path, meta):
         arm.update_tag()
         bpy.context.view_layer.update()
         assert not scene.objects["Gear_" + slot].hide_render
-    print("PASS", len(kit.SETS) ** len(kit.SLOTS), "outfits and both gear switches")
+    print("PASS", math.prod(map(len, kit.OPTIONS.values())), "outfits and both gear switches")
+
+
+def check_mixed_levels(levels):
+    # The five parts of the trial outfit and the five parts of the starter suit
+    # can change detail independently. Include both directions of every switch.
+    pairs = [
+        (x, y) for x, y in itertools.combinations(levels[0], 2) if levels[0][x].slot != levels[0][y].slot
+    ]
+    tested = 0
+    for name, pose, _ in samples():
+        for level in levels:
+            for part in level.values():
+                part.move(pose)
+        for i, j in itertools.permutations(range(len(levels)), 2):
+            for x, y in pairs:
+                _, alerts = overlaps(levels[i][x], levels[j][y], pose)
+                assert not alerts, (name, x, i, y, j, alerts)
+                tested += 1
+    print("PASS mixed detail levels", tested, flush=True)
 
 
 def run(root, output, blend):
@@ -388,8 +414,12 @@ def run(root, output, blend):
     assert {p.stem[9:] for p in root.glob("SK_Spare_*.json")} == set(meta["parts"])
     check_switches(blend, meta)
     report = {}
+    trial = set(kit.outfit(kit.TRIAL)) | set(kit.outfit("11111"))
+    assert len(trial) == 2 * len(kit.SLOTS)
+    levels = []
     for level in range(4):
         parts = read(root, meta, level)
+        levels.append({k: parts[k] for k in sorted(trial)})
         for name, pose, gun in samples():
             for part in parts.values():
                 part.move(pose)
@@ -420,6 +450,7 @@ def run(root, output, blend):
     failures = [(case, k) for case, row in report.items() for k, v in row.items() if v["outside"]]
     if failures:
         raise ValueError(f"Overlaps outside joint zones: {failures}")
+    check_mixed_levels(levels)
     print("PASS rings, weights and skeleton. No contacts outside joint zones.")
 
 

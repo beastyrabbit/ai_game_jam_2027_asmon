@@ -16,10 +16,13 @@ bpy.ops.wm.open_mainfile(filepath=str(Path(source).resolve()))
 for ob in list(bpy.context.scene.objects):
     bpy.data.objects.remove(ob, do_unlink=True)
 portrait.studio((760, 1152), 16)
-for kind in kit.SETS[1:]:
-    for slot in kit.SLOTS:
+for kind, parts in [
+    ("trial", kit.outfit(kit.TRIAL)),
+    *((k, [k + "_" + s for s in kit.SLOTS]) for k in kit.SETS[1:]),
+]:
+    for name in parts:
         suffix = "_LOD" + level if level != "0" else ""
-        arm, (part,) = import_fbx(root / f"SK_Spare_{kind}_{slot}{suffix}.fbx")
+        arm, (part,) = import_fbx(root / f"SK_Spare_{name}{suffix}.fbx")
         for m in part.material_slots:
             m.material = bpy.data.materials[m.material.name.split(".")[0]]
     bk.camera((515, -179, 119), (0, 0, 97), ortho=213)

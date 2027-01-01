@@ -87,3 +87,7 @@ OpenAI Codex (gpt-6.3-astra) für die kachelbaren Oberflächen, die in den Fläc
 ## Leitplanke und Mischproben · 1. Januar 2027
 
 OpenAI Codex (gpt-6.3-astra) für die fünf Teile von 03 Schwer, die orange Farbwahl, die zweite Liegehaltung, den Vergleich der Mischungen und die Hochrechnung. Blender 5.2.1 für Bau, Export, Rückimport, Kontaktprüfung und Ansichten. Grundlage sind die eigenen Entwürfe aus `sets-01.webp` und `varianten/vergleich-v3-1.webp` sowie Spares vorhandene Oberflächen. Keine neuen fremden Assets oder Bildanfragen.
+
+## Härtetest mit Erbstück, Glutwerk und Leitplanke · 1. Januar 2027
+
+OpenAI Codex (gpt-6.3-astra) für die leichte Brust und den schweren Helm von Erbstück, die schweren Handschuhe von Glutwerk, die gemeinsame Farbmaske mit Glutschlitzen, die Prüfung unterschiedlicher Detailstufen und die Hochrechnung für 180 Teile. Blender 5.2.1 für Modellierung per Skript, Export, Rückimport und Prüfansichten einschließlich des eigenen Gewehrs. Vorlage ist der eigene Bogen `varianten/vergleich-v2-2.webp`. Beine und Stiefel kommen aus der vorhandenen Leitplanke. Keine zusätzlichen Fremdassets, Bildanfragen oder Texturen.

@@ -28,5 +28,9 @@
     "neck"
   ],
   "design": "03",
-  "weight": "heavy"
+  "weight": "heavy",
+  "spread_deg": {
+    "arms": 0,
+    "legs": 0
+  }
 }

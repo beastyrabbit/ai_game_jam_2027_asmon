@@ -29,5 +29,9 @@
     "knee"
   ],
   "design": "05",
-  "weight": "heavy"
+  "weight": "heavy",
+  "spread_deg": {
+    "arms": 0,
+    "legs": 0
+  }
 }

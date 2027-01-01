@@ -143,7 +143,11 @@
         "knee"
       ],
       "design": null,
-      "weight": null
+      "weight": null,
+      "spread_deg": {
+        "arms": 0,
+        "legs": 0
+      }
     },
     "Torso": {
       "slot": "Chest",
@@ -175,7 +179,11 @@
         "elbow"
       ],
       "design": null,
-      "weight": null
+      "weight": null,
+      "spread_deg": {
+        "arms": 0,
+        "legs": 0
+      }
     },
     "Hands": {
       "slot": "Gloves",
@@ -206,7 +214,11 @@
         "wrist"
       ],
       "design": null,
-      "weight": null
+      "weight": null,
+      "spread_deg": {
+        "arms": 0,
+        "legs": 0
+      }
     },
     "Feet": {
       "slot": "Boots",
@@ -236,7 +248,11 @@
         "knee"
       ],
       "design": null,
-      "weight": null
+      "weight": null,
+      "spread_deg": {
+        "arms": 0,
+        "legs": 0
+      }
     },
     "Head": {
       "slot": "Helmet",
@@ -266,7 +282,11 @@
         "neck"
       ],
       "design": null,
-      "weight": null
+      "weight": null,
+      "spread_deg": {
+        "arms": 0,
+        "legs": 0
+      }
     },
     "A01_Legs": {
       "slot": "Legs",
@@ -299,7 +319,11 @@
         "knee"
       ],
       "design": "01",
-      "weight": "medium"
+      "weight": "medium",
+      "spread_deg": {
+        "arms": 0,
+        "legs": 0
+      }
     },
     "A01_Chest": {
       "slot": "Chest",
@@ -334,7 +358,11 @@
         "elbow"
       ],
       "design": "01",
-      "weight": "medium"
+      "weight": "medium",
+      "spread_deg": {
+        "arms": 0,
+        "legs": 0
+      }
     },
     "A01_Helmet": {
       "slot": "Helmet",
@@ -366,7 +394,11 @@
         "neck"
       ],
       "design": "01",
-      "weight": "medium"
+      "weight": "medium",
+      "spread_deg": {
+        "arms": 0,
+        "legs": 0
+      }
     },
     "A01_Gloves": {
       "slot": "Gloves",
@@ -399,7 +431,11 @@
         "wrist"
       ],
       "design": "01",
-      "weight": "medium"
+      "weight": "medium",
+      "spread_deg": {
+        "arms": 0,
+        "legs": 0
+      }
     },
     "A01_Boots": {
       "slot": "Boots",
@@ -431,7 +467,11 @@
         "knee"
       ],
       "design": "01",
-      "weight": "medium"
+      "weight": "medium",
+      "spread_deg": {
+        "arms": 0,
+        "legs": 0
+      }
     },
     "Gear_Pouches": {
       "slot": "Pouches",
@@ -459,7 +499,11 @@
       ],
       "seams": [],
       "design": null,
-      "weight": null
+      "weight": null,
+      "spread_deg": {
+        "arms": 0,
+        "legs": 0
+      }
     },
     "Gear_Holster": {
       "slot": "Holster",
@@ -487,7 +531,11 @@
       ],
       "seams": [],
       "design": null,
-      "weight": null
+      "weight": null,
+      "spread_deg": {
+        "arms": 0,
+        "legs": 0
+      }
     },
     "A05_Legs": {
       "slot": "Legs",
@@ -520,7 +568,11 @@
         "knee"
       ],
       "design": "05",
-      "weight": "heavy"
+      "weight": "heavy",
+      "spread_deg": {
+        "arms": 0,
+        "legs": 0
+      }
     },
     "A05_Chest": {
       "slot": "Chest",
@@ -555,7 +607,11 @@
         "elbow"
       ],
       "design": "05",
-      "weight": "heavy"
+      "weight": "heavy",
+      "spread_deg": {
+        "arms": 0,
+        "legs": 0
+      }
     },
     "A05_Helmet": {
       "slot": "Helmet",
@@ -587,7 +643,11 @@
         "neck"
       ],
       "design": "05",
-      "weight": "heavy"
+      "weight": "heavy",
+      "spread_deg": {
+        "arms": 0,
+        "legs": 0
+      }
     },
     "A05_Gloves": {
       "slot": "Gloves",
@@ -620,7 +680,11 @@
         "wrist"
       ],
       "design": "05",
-      "weight": "heavy"
+      "weight": "heavy",
+      "spread_deg": {
+        "arms": 0,
+        "legs": 0
+      }
     },
     "A05_Boots": {
       "slot": "Boots",
@@ -652,7 +716,11 @@
         "knee"
       ],
       "design": "05",
-      "weight": "heavy"
+      "weight": "heavy",
+      "spread_deg": {
+        "arms": 0,
+        "legs": 0
+      }
     },
     "A03_Legs": {
       "slot": "Legs",
@@ -685,7 +753,11 @@
         "knee"
       ],
       "design": "03",
-      "weight": "heavy"
+      "weight": "heavy",
+      "spread_deg": {
+        "arms": 0,
+        "legs": 0
+      }
     },
     "A03_Chest": {
       "slot": "Chest",
@@ -720,7 +792,11 @@
         "elbow"
       ],
       "design": "03",
-      "weight": "heavy"
+      "weight": "heavy",
+      "spread_deg": {
+        "arms": 0,
+        "legs": 0
+      }
     },
     "A03_Helmet": {
       "slot": "Helmet",
@@ -752,7 +828,11 @@
         "neck"
       ],
       "design": "03",
-      "weight": "heavy"
+      "weight": "heavy",
+      "spread_deg": {
+        "arms": 0,
+        "legs": 0
+      }
     },
     "A03_Gloves": {
       "slot": "Gloves",
@@ -785,7 +865,11 @@
         "wrist"
       ],
       "design": "03",
-      "weight": "heavy"
+      "weight": "heavy",
+      "spread_deg": {
+        "arms": 0,
+        "legs": 0
+      }
     },
     "A03_Boots": {
       "slot": "Boots",
@@ -817,7 +901,123 @@
         "knee"
       ],
       "design": "03",
-      "weight": "heavy"
+      "weight": "heavy",
+      "spread_deg": {
+        "arms": 0,
+        "legs": 0
+      }
+    },
+    "A07L_Chest": {
+      "slot": "Chest",
+      "hides": [
+        "Torso"
+      ],
+      "files": {
+        "SK_Spare_A07L_Chest.fbx": {
+          "bytes": 903996,
+          "triangles": 18956
+        },
+        "SK_Spare_A07L_Chest_LOD1.fbx": {
+          "bytes": 505916,
+          "triangles": 7210
+        },
+        "SK_Spare_A07L_Chest_LOD2.fbx": {
+          "bytes": 326284,
+          "triangles": 3574
+        },
+        "SK_Spare_A07L_Chest_LOD3.fbx": {
+          "bytes": 215276,
+          "triangles": 1268
+        }
+      },
+      "materials": [
+        "M_Spare",
+        "M_Health"
+      ],
+      "seams": [
+        "neck",
+        "waist",
+        "elbow"
+      ],
+      "design": "07",
+      "weight": "light",
+      "spread_deg": {
+        "arms": 0,
+        "legs": 0
+      }
+    },
+    "A07H_Helmet": {
+      "slot": "Helmet",
+      "hides": [
+        "Head"
+      ],
+      "files": {
+        "SK_Spare_A07H_Helmet.fbx": {
+          "bytes": 364828,
+          "triangles": 5324
+        },
+        "SK_Spare_A07H_Helmet_LOD1.fbx": {
+          "bytes": 251900,
+          "triangles": 2018
+        },
+        "SK_Spare_A07H_Helmet_LOD2.fbx": {
+          "bytes": 194284,
+          "triangles": 994
+        },
+        "SK_Spare_A07H_Helmet_LOD3.fbx": {
+          "bytes": 164476,
+          "triangles": 338
+        }
+      },
+      "materials": [
+        "M_Spare"
+      ],
+      "seams": [
+        "neck"
+      ],
+      "design": "07",
+      "weight": "heavy",
+      "spread_deg": {
+        "arms": 0,
+        "legs": 0
+      }
+    },
+    "A11H_Gloves": {
+      "slot": "Gloves",
+      "hides": [
+        "Hands"
+      ],
+      "files": {
+        "SK_Spare_A11H_Gloves.fbx": {
+          "bytes": 1148300,
+          "triangles": 23580
+        },
+        "SK_Spare_A11H_Gloves_LOD1.fbx": {
+          "bytes": 571948,
+          "triangles": 8318
+        },
+        "SK_Spare_A11H_Gloves_LOD2.fbx": {
+          "bytes": 394812,
+          "triangles": 4850
+        },
+        "SK_Spare_A11H_Gloves_LOD3.fbx": {
+          "bytes": 240572,
+          "triangles": 1708
+        }
+      },
+      "materials": [
+        "M_Spare"
+      ],
+      "seams": [
+        "elbow",
+        "wrist"
+      ],
+      "design": "11",
+      "weight": "heavy",
+      "spread_deg": {
+        "arms": 0,
+        "legs": 0
+      }
     }
   },
   "choices": [
@@ -826,11 +1026,68 @@
     "A05",
     "A03"
   ],
+  "slot_choices": {
+    "Helmet": [
+      "Base",
+      "A01",
+      "A05",
+      "A03",
+      "A07H"
+    ],
+    "Chest": [
+      "Base",
+      "A01",
+      "A05",
+      "A03",
+      "A07L"
+    ],
+    "Gloves": [
+      "Base",
+      "A01",
+      "A05",
+      "A03",
+      "A11H"
+    ],
+    "Legs": [
+      "Base",
+      "A01",
+      "A05",
+      "A03"
+    ],
+    "Boots": [
+      "Base",
+      "A01",
+      "A05",
+      "A03"
+    ]
+  },
   "mixed_tints_linear": {
     "110": [
       0.875,
       0.218,
       0.061
+    ],
+    "101": [
+      0.049,
+      0.084,
+      0.183
+    ],
+    "011": [
+      0.114,
+      0.27,
+      0.68
+    ],
+    "111": [
+      1,
+      0.21,
+      0.023
+    ]
+  },
+  "emission_linear": {
+    "111": [
+      2.05,
+      0.29,
+      0.021
     ]
   },
   "sway": {

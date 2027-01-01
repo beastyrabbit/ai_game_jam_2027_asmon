@@ -26,5 +26,9 @@
     "neck"
   ],
   "design": null,
-  "weight": null
+  "weight": null,
+  "spread_deg": {
+    "arms": 0,
+    "legs": 0
+  }
 }

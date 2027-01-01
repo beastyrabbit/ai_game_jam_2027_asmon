@@ -10,6 +10,15 @@ SIZE = 256
 TINTS = {"Ochre": (0.94, 0.52, 0.085), "Bronze": (0.49, 0.32, 0.13), "Skin": (2.54, 2.04, 1.74)}
 MASK = "FinishMask"
 RUST = (0.875, 0.218, 0.061)
+MIXED = {"110": RUST, "101": (0.049, 0.084, 0.183), "011": (0.114, 0.27, 0.68), "111": (1, 0.21, 0.023)}
+EMISSION = {"111": (2.05, 0.29, 0.021)}
+# Original material -> (tile, RGB palette bits). Alpha always chooses wear.
+PALETTE = {
+    "A03": {3: (0, "110")},
+    "A07H": {0: (0, "101"), 4: (4, "100")},
+    "A07L": {0: (0, "101"), 4: (4, "100"), 3: (0, "011")},
+    "A11H": {0: (4, "110"), 3: (0, "111")},
+}
 LAYOUT = {
     "pixels": SIZE * 4,
     "tile_pixels": SIZE,
@@ -151,32 +160,44 @@ def surface(out, modular=False):
         link(color, mix.inputs[1])
         color = mix.outputs[0]
     if modular:
-        color = road_paint(tree, channels, raw, color)
+        color = mixed_paint(tree, mask, raw, color)
     link(color, base)
     return mat
 
 
-def road_paint(tree, rgb, raw, color):
-    # RGB 110 selects the orange multiplier instead of stacking ochre and bronze.
+def mixed_paint(tree, mask, raw, color):
+    # The mask is constant on each triangle. A palette hit overrides single flags.
     new, link = tree.nodes.new, tree.links.new
-    pair = new("ShaderNodeMath")
-    pair.operation = "MULTIPLY"
-    pair.location = (-1020, 970)
-    link(rgb.outputs[0], pair.inputs[0])
-    link(rgb.outputs[1], pair.inputs[1])
-    rust = new("ShaderNodeMixRGB")
-    rust.label = "Road orange"
-    rust.location = (-500, 970)
-    rust.blend_type = "MULTIPLY"
-    rust.inputs[0].default_value = 1
-    rust.inputs[2].default_value = (*RUST, 1)
-    link(raw, rust.inputs[1])
-    choice = new("ShaderNodeMixRGB")
-    choice.location = (-40, 770)
-    link(pair.outputs[0], choice.inputs[0])
-    link(color, choice.inputs[1])
-    link(rust.outputs[0], choice.inputs[2])
-    return choice.outputs[0]
+    bs = tree.nodes["Principled BSDF"]
+    for i, (bits, tint) in enumerate(MIXED.items()):
+        x = -1150 + 245 * i
+        distance = new("ShaderNodeVectorMath")
+        distance.operation = "DISTANCE"
+        distance.location = (x, 1580)
+        link(mask.outputs["Color"], distance.inputs[0])
+        distance.inputs[1].default_value = tuple(map(float, bits))
+        active = new("ShaderNodeMath")
+        active.operation = "LESS_THAN"
+        active.location = (x, 1350)
+        link(distance.outputs["Value"], active.inputs[0])
+        active.inputs[1].default_value = 0.5
+        paint = new("ShaderNodeMixRGB")
+        paint.blend_type = "MULTIPLY"
+        paint.location = (x, 1120)
+        paint.inputs[0].default_value = 1
+        paint.inputs[2].default_value = (*tint, 1)
+        link(raw, paint.inputs[1])
+        choice = new("ShaderNodeMixRGB")
+        choice.label = "RGB " + bits
+        choice.location = (x, 870)
+        link(active.outputs[0], choice.inputs[0])
+        link(color, choice.inputs[1])
+        link(paint.outputs[0], choice.inputs[2])
+        color = choice.outputs[0]
+        if bits in EMISSION:
+            bs.inputs["Emission Color"].default_value = (*EMISSION[bits], 1)
+            link(active.outputs[0], bs.inputs["Emission Strength"])
+    return color
 
 
 def abrasion(center, width, material):
@@ -200,6 +221,7 @@ def coat(ob, mat, kind=None):
     rgba = np.zeros((len(mesh.loops), 4), "f")
     uv = mesh.uv_layers["UVMap"]
     tint = {"A05": {0: 0, 3: 1}, "Head": {LEATHER: 2}}.get(kind, {})
+    palette = PALETTE.get(kind, {})
     for f in mesh.polygons:
         k = f.material_index
         p = coords[list(f.vertices)]
@@ -209,9 +231,9 @@ def coat(ob, mat, kind=None):
         delta = np.ptp(plane, axis=0)
         width = f.area / max(np.linalg.norm(delta), 0.001)
         ids = list(f.loop_indices)
-        if kind == "A03" and k == 3:
-            rgba[ids, :2] = 1
-            k = 0
+        if k in palette:
+            k, bits = palette[k]
+            rgba[ids, :3] = tuple(map(int, bits))
         if k in tint:
             rgba[ids, tint[k]] = 1
         rgba[ids, 3] = abrasion(f.center, width, k)

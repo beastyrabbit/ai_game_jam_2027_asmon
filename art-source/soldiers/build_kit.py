@@ -5,7 +5,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "lib")]
-import bpy, sway, road
+import bpy, sway, road, trial
 import blkit as bk, delivery, rigkit, finish, mounts, portrait, spare, kit
 from mathutils import Matrix
 from kit import SLOTS, SETS, BASE
@@ -54,7 +54,9 @@ report = mounts.attach(arm, frames)
 report.update(
     parts={},
     choices=SETS,
-    mixed_tints_linear={"110": finish.RUST},
+    slot_choices=kit.OPTIONS,
+    mixed_tints_linear=finish.MIXED,
+    emission_linear=finish.EMISSION,
     sway=sway.spec(),
     slots=list(SLOTS),
     base=BASE,
@@ -76,9 +78,16 @@ for slot, o in seals.items():
 gauge = finish.health_display()
 objects = {}
 choices = {}
-for kind, cls in zip(SETS, (kit.Base, kit.Starter, kit.Heavy, road.Barricade), strict=True):
+for family, cls in [
+    ("Base", kit.Base),
+    ("A01", kit.Starter),
+    ("A05", kit.Heavy),
+    ("A03", road.Barricade),
+    (None, trial.Trial),
+]:
     for o in cls().meshes():
         slot = o.name
+        kind = family or kit.EXTRA.get(slot)
         if slot in SLOTS:
             name = part_name(kind, slot)
         elif kind == "A01":
@@ -86,7 +95,7 @@ for kind, cls in zip(SETS, (kit.Base, kit.Starter, kit.Heavy, road.Barricade), s
         else:
             bpy.data.objects.remove(o, do_unlink=True)
             continue
-        choices[name] = SETS.index(kind) if slot in SLOTS else 1
+        choices[name] = kit.OPTIONS[slot].index(kind) if slot in SLOTS else 1
         o.name = name
         # Keep the location of scuffs and colour boundaries stable across LODs.
         finish.coat(o, mat, "Head" if name == "Head" else kind)
@@ -96,15 +105,15 @@ for kind, cls in zip(SETS, (kit.Base, kit.Starter, kit.Heavy, road.Barricade), s
             files={},
             materials=[],
             seams=[k for k, v in kit.SPEC["seams"].items() if slot in v["parts"]],
-            design=kind[1:] if slot in SLOTS and kind != "Base" else None,
-            weight={"Base": None, "A01": "medium", "A05": "heavy", "A03": "heavy"}[kind]
-            if slot in SLOTS
-            else None,
+            design=kind[1:3] if slot in SLOTS and kind != "Base" else None,
+            weight=kit.WEIGHT[kind] if slot in SLOTS else None,
+            spread_deg={"arms": 0, "legs": 0},
         )
         report["parts"][name] = spec
         # Protect the thin gauntlet over the sleeve when simplifying the kit.
         compact = 0.2 if slot == "Gloves" else 0.175
-        for level, ratio in [(0, 1)] if len(args) > 1 else enumerate((1, 0.37, compact, 0.055)):
+        ratios = (1, 0.34, 0.19, 0.055) if kind == "A11H" else (1, 0.37, compact, 0.055)
+        for level, ratio in enumerate(ratios[:1] if len(args) > 1 else ratios):
             obj = duplicate(o)
             if level:
                 delivery.decimate(obj, max(120, round(bk.tris(obj) * ratio)))
@@ -153,8 +162,13 @@ for slot in (*SLOTS, "Pouches", "Holster"):
     arm[slot] = 1 if slot in SLOTS else 0
     arm.id_properties_ui(slot).update(
         min=0,
-        max=len(SETS) - 1 if slot in SLOTS else 1,
+        max=len(kit.OPTIONS[slot]) - 1 if slot in SLOTS else 1,
         description="0 = Unteranzug, 1 = Spare, 2 = Schachtwache, 3 = Leitplanke"
+        + {
+            "Helmet": ", 4 = Erbstück schwer",
+            "Chest": ", 4 = Erbstück leicht",
+            "Gloves": ", 4 = Glutwerk schwer",
+        }.get(slot, "")
         if slot in SLOTS
         else "0 = aus, 1 = an",
     )
@@ -211,10 +225,32 @@ if len(args) == 1:
         filepath=str(root / "wardrobe.blend"), compress=True, relative_remap=False, copy=True
     )
 portrait.studio((760, 1152), 16)
-for code in ("33333", "31313", "13131", "11333", "00000", "11111", "22222", "12121", "21212", "02112"):
+for code in (
+    kit.TRIAL,
+    "41111",
+    "14111",
+    "11411",
+    "44411",
+    "33333",
+    "31313",
+    "13131",
+    "11333",
+    "00000",
+    "11111",
+    "22222",
+    "12121",
+    "21212",
+    "02112",
+):
     equip(code)
     bk.camera((515, -179, 119), (0, 0, 97), ortho=213)
     bk.shot(str(root / (code + ".png")))
 bpy.data.materials["M_Health"].node_tree.nodes["Fill"].outputs[0].default_value = 0.67
 bk.camera((-425, 245, 135), (0, 0, 97), ortho=213)
 bk.shot(str(root / "rear.png"))
+
+equip(kit.TRIAL)
+bk.camera((-425, 245, 135), (0, 0, 97), ortho=213)
+bk.shot(str(root / "trial-rear.png"))
+bk.camera((460, -195, 172), (0, 0, 155), ortho=112)
+bk.shot(str(root / "trial-close.png"))
