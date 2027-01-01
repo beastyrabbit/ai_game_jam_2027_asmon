@@ -9,6 +9,7 @@
 #include "NavigationSystem.h"
 #include "Net/UnrealNetwork.h"
 #include "OutpostGraybox.h"
+#include "OutpostScene.h"
 #include "OutpostShapes.h"
 #include "TimerManager.h"
 
@@ -371,6 +372,23 @@ void AOutpostGate::BuildGeometry()
 	}
 }
 
+void AOutpostGate::SetVisualsSuppressedByScene(bool bSuppressed)
+{
+	if (bVisualsSuppressedByScene == bSuppressed)
+	{
+		return;
+	}
+	bVisualsSuppressedByScene = bSuppressed;
+	const bool bShowClosed = !bOpen;
+	for (UStaticMeshComponent* BoxMesh : Meshes)
+	{
+		if (BoxMesh)
+		{
+			BoxMesh->SetVisibility(bShowClosed && !bVisualsSuppressedByScene);
+		}
+	}
+}
+
 void AOutpostGate::ApplyMeshState(bool bShowClosed)
 {
 	const ECollisionEnabled::Type CollisionMode = bShowClosed ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision;
@@ -379,9 +397,10 @@ void AOutpostGate::ApplyMeshState(bool bShowClosed)
 		if (BoxMesh)
 		{
 			BoxMesh->SetCollisionEnabled(CollisionMode);
-			BoxMesh->SetVisibility(bShowClosed);
+			BoxMesh->SetVisibility(bShowClosed && !bVisualsSuppressedByScene);
 		}
 	}
+	AOutpostScene::NotifyGateStateChanged(GetWorld(), GateId, !bShowClosed);
 	if (HasAuthority())
 	{
 		UNavigationSystemV1::UpdateActorAndComponentsInNavOctree(*this);

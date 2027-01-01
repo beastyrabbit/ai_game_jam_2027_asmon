@@ -909,8 +909,7 @@ void AOutpostEnemy::Think(float DeltaSeconds)
 	bAlerted = NoticedPlayer != nullptr;
 	if (!NoticedPlayer)
 	{
-		SetClaimedTarget(nullptr);
-		ResetProgressTracker();
+		EnterSleeping(Now);
 		return;
 	}
 

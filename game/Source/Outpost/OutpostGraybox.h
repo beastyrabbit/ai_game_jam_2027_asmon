@@ -113,8 +113,12 @@ namespace OutpostGraybox
 	/** Extracts Box.Zone from a graybox component's tags, or NAME_None if not tagged. */
 	FName FindComponentZone(const UPrimitiveComponent* Component);
 
-	/** Builds all non-gate boxes, outdoor atmosphere and room lights onto Owner/Root. Returns false if graybox data is unavailable. */
-	bool BuildStaticArena(AActor* Owner, USceneComponent* Root, int32& OutStaticBoxCount);
+	/** Builds all non-gate boxes, outdoor atmosphere and room lights onto Owner/Root. Optionally indexes box meshes by zone. */
+	bool BuildStaticArena(
+		AActor* Owner,
+		USceneComponent* Root,
+		int32& OutStaticBoxCount,
+		TMap<FName, TArray<TObjectPtr<UStaticMeshComponent>>>* OutZoneMeshes = nullptr);
 
 	/** Resolves whether to load the graybox (true) or the shooting range (false) from URL options and outpost.Room. */
 	bool ResolveUseGraybox(const FString& OptionsString);

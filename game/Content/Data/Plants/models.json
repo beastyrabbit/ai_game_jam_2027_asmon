@@ -1,0 +1,704 @@
+{
+  "SM_A1_Ast": {
+    "bytes": 112988,
+    "collision": 3,
+    "height_cm": 80,
+    "triangles": [
+      1884,
+      316,
+      104,
+      46
+    ]
+  },
+  "SM_A1_Grube": {
+    "bytes": 43340,
+    "collision": 0,
+    "height_cm": 22,
+    "triangles": [
+      322,
+      196,
+      106,
+      70
+    ]
+  },
+  "SM_A1_Krone": {
+    "bytes": 127852,
+    "collision": 0,
+    "height_cm": 115,
+    "triangles": [
+      2112,
+      686,
+      220,
+      152
+    ]
+  },
+  "SM_A1_Stamm": {
+    "bytes": 517436,
+    "collision": 7,
+    "height_cm": 284,
+    "triangles": [
+      12092,
+      1818,
+      450,
+      146
+    ]
+  },
+  "SM_A1_Teller": {
+    "bytes": 120284,
+    "collision": 1,
+    "height_cm": 460,
+    "triangles": [
+      1964,
+      566,
+      288,
+      172
+    ]
+  },
+  "SM_F_Blasenbusch": {
+    "bytes": 54684,
+    "collision": 0,
+    "height_cm": 100,
+    "triangles": [
+      1106
+    ]
+  },
+  "SM_F_Funkenmoos": {
+    "bytes": 35580,
+    "collision": 0,
+    "height_cm": 100,
+    "triangles": [
+      588
+    ]
+  },
+  "SM_F_Haengekelch": {
+    "bytes": 41932,
+    "collision": 0,
+    "height_cm": 100,
+    "triangles": [
+      704
+    ]
+  },
+  "SM_F_Hohlstamm": {
+    "bytes": 57068,
+    "collision": 0,
+    "height_cm": 100,
+    "triangles": [
+      1258
+    ]
+  },
+  "SM_F_Kriechwurzel": {
+    "bytes": 21884,
+    "collision": 0,
+    "height_cm": 100,
+    "triangles": [
+      142
+    ]
+  },
+  "SM_F_Lochstein": {
+    "bytes": 26876,
+    "collision": 0,
+    "height_cm": 100,
+    "triangles": [
+      344
+    ]
+  },
+  "SM_F_Netzbogen": {
+    "bytes": 36252,
+    "collision": 0,
+    "height_cm": 100,
+    "triangles": [
+      632
+    ]
+  },
+  "SM_F_Roehrenhorst": {
+    "bytes": 47068,
+    "collision": 0,
+    "height_cm": 100,
+    "triangles": [
+      866
+    ]
+  },
+  "SM_F_Rosette": {
+    "bytes": 22508,
+    "collision": 0,
+    "height_cm": 100,
+    "triangles": [
+      144
+    ]
+  },
+  "SM_F_Rostkonsole": {
+    "bytes": 40924,
+    "collision": 0,
+    "height_cm": 100,
+    "triangles": [
+      764
+    ]
+  },
+  "SM_F_Saegefaecher": {
+    "bytes": 21100,
+    "collision": 0,
+    "height_cm": 100,
+    "triangles": [
+      96
+    ]
+  },
+  "SM_F_Schieferbruch": {
+    "bytes": 22156,
+    "collision": 0,
+    "height_cm": 100,
+    "triangles": [
+      160
+    ]
+  },
+  "SM_F_Schirmbaum": {
+    "bytes": 24060,
+    "collision": 0,
+    "height_cm": 100,
+    "triangles": [
+      210
+    ]
+  },
+  "SM_F_Schleierbaum": {
+    "bytes": 61836,
+    "collision": 0,
+    "height_cm": 100,
+    "triangles": [
+      1132
+    ]
+  },
+  "SM_F_Schlingenbusch": {
+    "bytes": 59068,
+    "collision": 0,
+    "height_cm": 100,
+    "triangles": [
+      1326
+    ]
+  },
+  "SM_F_Schuppenbusch": {
+    "bytes": 26156,
+    "collision": 0,
+    "height_cm": 100,
+    "triangles": [
+      230
+    ]
+  },
+  "SM_F_Schwimmteller": {
+    "bytes": 28844,
+    "collision": 0,
+    "height_cm": 100,
+    "triangles": [
+      322
+    ]
+  },
+  "SM_F_Segelbaum": {
+    "bytes": 29196,
+    "collision": 0,
+    "height_cm": 100,
+    "triangles": [
+      326
+    ]
+  },
+  "SM_F_Segelstaude": {
+    "bytes": 21756,
+    "collision": 0,
+    "height_cm": 100,
+    "triangles": [
+      150
+    ]
+  },
+  "SM_F_Stelzknolle": {
+    "bytes": 40764,
+    "collision": 0,
+    "height_cm": 100,
+    "triangles": [
+      672
+    ]
+  },
+  "SM_F_Stufenstamm": {
+    "bytes": 48380,
+    "collision": 0,
+    "height_cm": 100,
+    "triangles": [
+      936
+    ]
+  },
+  "SM_F_Tuerkisgabel": {
+    "bytes": 55452,
+    "collision": 0,
+    "height_cm": 100,
+    "triangles": [
+      1134
+    ]
+  },
+  "SM_F_Wickelbaum": {
+    "bytes": 34348,
+    "collision": 0,
+    "height_cm": 100,
+    "triangles": [
+      534
+    ]
+  },
+  "SM_F_Windtreppe": {
+    "bytes": 50764,
+    "collision": 0,
+    "height_cm": 100,
+    "triangles": [
+      1112
+    ]
+  },
+  "SM_F_Zwillingskrone": {
+    "bytes": 64332,
+    "collision": 0,
+    "height_cm": 100,
+    "triangles": [
+      1272
+    ]
+  },
+  "SM_P_Ast": {
+    "bytes": 23548,
+    "collision": 0,
+    "height_cm": 103,
+    "triangles": [
+      32,
+      20,
+      14
+    ]
+  },
+  "SM_P_Bart": {
+    "bytes": 25324,
+    "collision": 0,
+    "height_cm": 0,
+    "triangles": [
+      60,
+      24,
+      12
+    ]
+  },
+  "SM_P_Blase": {
+    "bytes": 96172,
+    "collision": 0,
+    "height_cm": 95,
+    "triangles": [
+      1724,
+      460,
+      80
+    ]
+  },
+  "SM_P_Bogen": {
+    "bytes": 59644,
+    "collision": 8,
+    "height_cm": 102,
+    "triangles": [
+      302,
+      128,
+      60
+    ]
+  },
+  "SM_P_Brett": {
+    "bytes": 26076,
+    "collision": 0,
+    "height_cm": 23,
+    "triangles": [
+      104,
+      32,
+      20
+    ]
+  },
+  "SM_P_Faecher": {
+    "bytes": 120060,
+    "collision": 0,
+    "height_cm": 16,
+    "triangles": [
+      2890,
+      220,
+      72
+    ]
+  },
+  "SM_P_Feder": {
+    "bytes": 40124,
+    "collision": 0,
+    "height_cm": 83,
+    "triangles": [
+      532,
+      56,
+      28
+    ]
+  },
+  "SM_P_Funke": {
+    "bytes": 25612,
+    "collision": 0,
+    "height_cm": 90,
+    "triangles": [
+      66,
+      36,
+      20
+    ]
+  },
+  "SM_P_Glatt": {
+    "bytes": 116652,
+    "collision": 1,
+    "height_cm": 103,
+    "triangles": [
+      2560,
+      110,
+      20
+    ]
+  },
+  "SM_P_Haken": {
+    "bytes": 44636,
+    "collision": 0,
+    "height_cm": 102,
+    "triangles": [
+      590,
+      176,
+      60
+    ]
+  },
+  "SM_P_Harz": {
+    "bytes": 41372,
+    "collision": 0,
+    "height_cm": 0,
+    "triangles": [
+      636,
+      54,
+      36
+    ]
+  },
+  "SM_P_Kelch": {
+    "bytes": 27980,
+    "collision": 0,
+    "height_cm": 64,
+    "triangles": [
+      152,
+      36,
+      20
+    ]
+  },
+  "SM_P_Knolle": {
+    "bytes": 57084,
+    "collision": 1,
+    "height_cm": 89,
+    "triangles": [
+      1112,
+      284,
+      76
+    ]
+  },
+  "SM_P_Knospe": {
+    "bytes": 25580,
+    "collision": 0,
+    "height_cm": 90,
+    "triangles": [
+      66,
+      36,
+      20
+    ]
+  },
+  "SM_P_Kriecher": {
+    "bytes": 63388,
+    "collision": 0,
+    "height_cm": 24,
+    "triangles": [
+      950,
+      356,
+      108
+    ]
+  },
+  "SM_P_Lanze": {
+    "bytes": 25980,
+    "collision": 0,
+    "height_cm": 64,
+    "triangles": [
+      104,
+      24,
+      16
+    ]
+  },
+  "SM_P_Loch": {
+    "bytes": 117660,
+    "collision": 0,
+    "height_cm": 82,
+    "triangles": [
+      1780,
+      1068,
+      328
+    ]
+  },
+  "SM_P_Mantel": {
+    "bytes": 224748,
+    "collision": 0,
+    "height_cm": 18,
+    "triangles": [
+      4266,
+      742,
+      190
+    ]
+  },
+  "SM_P_Moos": {
+    "bytes": 149660,
+    "collision": 0,
+    "height_cm": 62,
+    "triangles": [
+      2820,
+      338,
+      80
+    ]
+  },
+  "SM_P_Pilz": {
+    "bytes": 115340,
+    "collision": 0,
+    "height_cm": 108,
+    "triangles": [
+      2368,
+      688,
+      86
+    ]
+  },
+  "SM_P_Polster": {
+    "bytes": 25596,
+    "collision": 0,
+    "height_cm": 90,
+    "triangles": [
+      66,
+      36,
+      20
+    ]
+  },
+  "SM_P_Ranke": {
+    "bytes": 91260,
+    "collision": 6,
+    "height_cm": 102,
+    "triangles": [
+      1538,
+      188,
+      68
+    ]
+  },
+  "SM_P_Ried": {
+    "bytes": 92028,
+    "collision": 0,
+    "height_cm": 76,
+    "triangles": [
+      1672,
+      216,
+      48
+    ]
+  },
+  "SM_P_Rohr": {
+    "bytes": 56540,
+    "collision": 0,
+    "height_cm": 102,
+    "triangles": [
+      873,
+      229,
+      75
+    ]
+  },
+  "SM_P_Saum": {
+    "bytes": 37916,
+    "collision": 0,
+    "height_cm": 26,
+    "triangles": [
+      270,
+      80,
+      24
+    ]
+  },
+  "SM_P_Schleier": {
+    "bytes": 123772,
+    "collision": 0,
+    "height_cm": 3,
+    "triangles": [
+      2508,
+      360,
+      60
+    ]
+  },
+  "SM_P_Schlinge": {
+    "bytes": 47580,
+    "collision": 0,
+    "height_cm": 95,
+    "triangles": [
+      662,
+      188,
+      68
+    ]
+  },
+  "SM_P_Schuppe": {
+    "bytes": 40460,
+    "collision": 0,
+    "height_cm": 63,
+    "triangles": [
+      500,
+      64,
+      16
+    ]
+  },
+  "SM_P_Segel": {
+    "bytes": 291772,
+    "collision": 0,
+    "height_cm": 99,
+    "triangles": [
+      8520,
+      428,
+      130
+    ]
+  },
+  "SM_P_Spinne": {
+    "bytes": 53276,
+    "collision": 0,
+    "height_cm": 20,
+    "triangles": [
+      1032,
+      46,
+      28
+    ]
+  },
+  "SM_P_Stein": {
+    "bytes": 33932,
+    "collision": 0,
+    "height_cm": 128,
+    "triangles": [
+      194,
+      106,
+      32
+    ]
+  },
+  "SM_P_Stelze": {
+    "bytes": 87052,
+    "collision": 3,
+    "height_cm": 31,
+    "triangles": [
+      1776,
+      110,
+      64
+    ]
+  },
+  "SM_P_Tellerblatt": {
+    "bytes": 52124,
+    "collision": 0,
+    "height_cm": 10,
+    "triangles": [
+      776,
+      132,
+      42
+    ]
+  },
+  "SM_P_UferRanke": {
+    "bytes": 55916,
+    "collision": 0,
+    "height_cm": 31,
+    "triangles": [
+      788,
+      284,
+      116
+    ]
+  },
+  "SM_P_Welle": {
+    "bytes": 59212,
+    "collision": 0,
+    "height_cm": 29,
+    "triangles": [
+      1052,
+      112,
+      28
+    ]
+  },
+  "SM_P_Wulst": {
+    "bytes": 167292,
+    "collision": 1,
+    "height_cm": 103,
+    "triangles": [
+      4262,
+      80,
+      20
+    ]
+  },
+  "SM_P_Zweig": {
+    "bytes": 36604,
+    "collision": 0,
+    "height_cm": 105,
+    "triangles": [
+      404,
+      80,
+      28
+    ]
+  },
+  "SM_Schirmbaum_1200": {
+    "bytes": 1578012,
+    "collision": 18,
+    "height_cm": 1200,
+    "triangles": [
+      45656,
+      2700,
+      1280,
+      210
+    ]
+  },
+  "SM_Schirmbaum_1800": {
+    "bytes": 1575484,
+    "collision": 18,
+    "height_cm": 1800,
+    "triangles": [
+      45656,
+      2700,
+      1280,
+      210
+    ]
+  },
+  "SM_Schirmbaum_2600": {
+    "bytes": 1577404,
+    "collision": 18,
+    "height_cm": 2600,
+    "triangles": [
+      45656,
+      2700,
+      1280,
+      210
+    ]
+  },
+  "SM_Segelstaude_300": {
+    "bytes": 1132396,
+    "collision": 1,
+    "height_cm": 300,
+    "triangles": [
+      34982,
+      1594,
+      550,
+      150
+    ]
+  },
+  "SM_Segelstaude_540": {
+    "bytes": 1132860,
+    "collision": 1,
+    "height_cm": 540,
+    "triangles": [
+      34982,
+      1594,
+      550,
+      150
+    ]
+  },
+  "SM_Segelstaude_700": {
+    "bytes": 1131468,
+    "collision": 1,
+    "height_cm": 700,
+    "triangles": [
+      34982,
+      1594,
+      550,
+      150
+    ]
+  },
+  "SM_Totholz": {
+    "bytes": 2808924,
+    "collision": 104,
+    "height_cm": 10800,
+    "triangles": [
+      53599,
+      22091,
+      7041,
+      1894
+    ]
+  }
+}

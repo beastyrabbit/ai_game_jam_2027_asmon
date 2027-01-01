@@ -70,43 +70,75 @@ if (-not $SkipBuild) {
     }
 }
 
-function Find-Executable {
-    param([string]$Root, [string[]]$Patterns)
-    foreach ($pat in $Patterns) {
-        $found = Get-ChildItem -Path $Root -Recurse -Filter $pat -File -ErrorAction SilentlyContinue | Select-Object -First 1
-        if ($found) { return $found.FullName }
+function Resolve-DirectBinary {
+    param([string]$Root, [string[]]$RelativeCandidates)
+    foreach ($rel in $RelativeCandidates) {
+        $candidate = Join-Path $Root $rel
+        if (Test-Path -LiteralPath $candidate -PathType Leaf) {
+            return (Resolve-Path -LiteralPath $candidate).Path
+        }
     }
     return $null
 }
 
-$serverExe = Find-Executable -Root (Join-Path $loadRoot 'WindowsServer') -Patterns @('OutpostServer.exe', '*Server*.exe')
-$clientExe = Find-Executable -Root (Join-Path $loadRoot 'Windows') -Patterns @('Outpost.exe')
-if (-not $serverExe) { throw "Dedicated server executable not found under $loadRoot\WindowsServer" }
-if (-not $clientExe) { throw "Client executable not found under $loadRoot\Windows" }
+# Start the real Win64 binaries under Outpost\Binaries\Win64 directly (never the root stub launcher),
+# so tracked Process handles own the actual server/client processes and clean termination never leaves stragglers.
+$serverExe = Resolve-DirectBinary -Root (Join-Path $loadRoot 'WindowsServer') -RelativeCandidates @(
+    'Outpost\Binaries\Win64\OutpostServer.exe',
+    'Outpost\Binaries\Win64\OutpostServer-Win64-Development.exe'
+)
+$clientExe = Resolve-DirectBinary -Root (Join-Path $loadRoot 'Windows') -RelativeCandidates @(
+    'Outpost\Binaries\Win64\Outpost.exe',
+    'Outpost\Binaries\Win64\Outpost-Win64-Development.exe'
+)
+if (-not $serverExe) { throw "Dedicated server Win64 binary not found under $loadRoot\WindowsServer\Outpost\Binaries\Win64" }
+if (-not $clientExe) { throw "Client Win64 binary not found under $loadRoot\Windows\Outpost\Binaries\Win64" }
 
 Write-Host "Server: $serverExe"
 Write-Host "Client: $clientExe"
 
-function Stop-ProcessSafe {
-    param($Proc)
-    if ($null -eq $Proc) { return }
-    try {
-        if (-not $Proc.HasExited) {
-            $Proc.Kill()
-            $Proc.WaitForExit(5000) | Out-Null
+function Stop-OwnedProcesses {
+    param([System.Diagnostics.Process[]]$Procs)
+    $ownedIds = @()
+    foreach ($p in $Procs) {
+        if ($null -eq $p) { continue }
+        $ownedIds += $p.Id
+        try {
+            if (-not $p.HasExited) {
+                $p.Kill()
+                $p.WaitForExit(5000) | Out-Null
+            }
+        } catch {
+            # Process already exited.
         }
-    } catch {
-        # Process already exited.
+    }
+    # Verify only our own launched PIDs exited cleanly; never touch unrelated processes on the machine.
+    foreach ($id in $ownedIds) {
+        $still = Get-Process -Id $id -ErrorAction SilentlyContinue
+        if ($null -ne $still) {
+            try { Stop-Process -Id $id -Force -ErrorAction SilentlyContinue } catch {}
+        }
     }
 }
 
 function Parse-LoadStats {
     param([string]$LogPath)
     $samples = @()
-    if (-not (Test-Path $LogPath)) { return $samples }
-    $regex = 'OUTPOST_LOAD_STAT players=(\d+) peak=(\d+) conns=(\d+) disconnects=(\d+) alive=(\d+) awake=(\d+) tick_avg_ms=([0-9.]+) tick_p99_ms=([0-9.]+) tick_max_ms=([0-9.]+) out_kbits=([0-9.]+) in_kbits=([0-9.]+) mem_mb=([0-9.]+) ping_avg_ms=([0-9.]+)'
+    $tickBuckets = @()
+    $currentTicks = [System.Collections.Generic.List[double]]::new()
+    if (-not (Test-Path $LogPath)) {
+        return [PSCustomObject]@{ Samples = $samples; TickBuckets = $tickBuckets }
+    }
+    $statRegex = 'OUTPOST_LOAD_STAT players=(\d+) peak=(\d+) conns=(\d+) disconnects=(\d+) alive=(\d+) awake=(\d+) tick_avg_ms=([0-9.]+) tick_p99_ms=([0-9.]+) tick_max_ms=([0-9.]+) out_kbits=([0-9.]+) in_kbits=([0-9.]+) mem_mb=([0-9.]+) ping_avg_ms=([0-9.]+)'
+    $tickRegex = 'OUTPOST_LOAD_TICK_MS\s+([0-9.\s]+)$'
     foreach ($line in (Get-Content -Path $LogPath -ErrorAction SilentlyContinue)) {
-        if ($line -match $regex) {
+        if ($line -match $tickRegex) {
+            foreach ($tok in ($Matches[1].Trim() -split '\s+')) {
+                if ($tok -match '^[0-9.]+$') {
+                    $currentTicks.Add([double]$tok)
+                }
+            }
+        } elseif ($line -match $statRegex) {
             $samples += [PSCustomObject]@{
                 Players     = [int]$Matches[1]
                 PeakPlayers = [int]$Matches[2]
@@ -122,9 +154,11 @@ function Parse-LoadStats {
                 MemMB       = [double]$Matches[12]
                 PingAvgMs   = [double]$Matches[13]
             }
+            $tickBuckets += ,($currentTicks.ToArray())
+            $currentTicks = [System.Collections.Generic.List[double]]::new()
         }
     }
-    return $samples
+    return [PSCustomObject]@{ Samples = $samples; TickBuckets = $tickBuckets }
 }
 
 $results = @()
@@ -139,7 +173,8 @@ foreach ($layout in $Layouts) {
             Write-Host ''
             Write-Host ("=== Lauf {0}: {1} Bots, {2} Gegner, Raum={3}, Verteilung={4} ===" -f $Label, $bots, $enemies, $Room, $layout)
 
-            $serverArgLine = "/Engine/Maps/Entry?room=$Room?spread=$layout -port=$Port -MULTIHOME=127.0.0.1 -log -abslog=`"$serverLog`" -ExecCmds=`"outpost.Enemies $enemies, outpost.FastSpawn 1, outpost.LoadReportSeconds 5`""
+            $maxPlayersArg = [Math]::Max(16, $bots)
+            $serverArgLine = "/Engine/Maps/Entry?room=${Room}?spread=${layout}?MaxPlayers=${maxPlayersArg} -port=${Port} -MULTIHOME=127.0.0.1 -log -abslog=`"${serverLog}`" -ExecCmds=`"outpost.Enemies ${enemies}, outpost.FastSpawn 1, outpost.LoadReportSeconds 5`""
 
             $serverProc = Start-Process -FilePath $serverExe -ArgumentList $serverArgLine -PassThru -WindowStyle Hidden
             try { $serverProc.PriorityClass = 'BelowNormal' } catch {}
@@ -200,39 +235,65 @@ foreach ($layout in $Layouts) {
                     if ($bp.HasExited) { $botCrashes++ }
                 }
             } finally {
-                foreach ($bp in $botProcs) { Stop-ProcessSafe -Proc $bp }
-                Stop-ProcessSafe -Proc $serverProc
+                $owned = @()
+                $owned += $botProcs
+                if ($null -ne $serverProc) { $owned += $serverProc }
+                Stop-OwnedProcesses -Procs $owned
                 Start-Sleep -Seconds 2
             }
 
-            $allSamples = Parse-LoadStats -LogPath $serverLog
+            $parsed = Parse-LoadStats -LogPath $serverLog
+            $allSamples = $parsed.Samples
+            $allTickBuckets = $parsed.TickBuckets
             # Discard warmup samples (first floor(WarmupSeconds/5) entries) when enough steady-state samples exist.
             $skipSamples = [Math]::Floor($WarmupSeconds / 5)
-            $measureSamples = if ($allSamples.Count -gt $skipSamples) { $allSamples[$skipSamples..($allSamples.Count - 1)] } else { $allSamples }
+            $hasSteadyWindow = $allSamples.Count -gt $skipSamples
+            $measureSamples = if ($hasSteadyWindow) { $allSamples[$skipSamples..($allSamples.Count - 1)] } else { @() }
+            $measureTicks = [System.Collections.Generic.List[double]]::new()
+            if ($hasSteadyWindow) {
+                for ($bi = $skipSamples; $bi -lt $allTickBuckets.Count; $bi++) {
+                    foreach ($tval in $allTickBuckets[$bi]) { $measureTicks.Add($tval) }
+                }
+            }
 
             if ($measureSamples.Count -gt 0) {
-                $avgTick = ($measureSamples | Measure-Object -Property TickAvgMs -Average).Average
-                $p99Tick = ($measureSamples | Measure-Object -Property TickP99Ms -Maximum).Maximum
-                $maxTick = ($measureSamples | Measure-Object -Property TickMaxMs -Maximum).Maximum
+                $avgTick = if ($measureTicks.Count -gt 0) {
+                    ($measureTicks | Measure-Object -Average).Average
+                } else {
+                    ($measureSamples | Measure-Object -Property TickAvgMs -Average).Average
+                }
+                if ($measureTicks.Count -gt 0) {
+                    $sortedTicks = $measureTicks.ToArray()
+                    [Array]::Sort($sortedTicks)
+                    $p99Idx = [Math]::Min($sortedTicks.Length - 1, [Math]::Max(0, [int][Math]::Ceiling($sortedTicks.Length * 0.99) - 1))
+                    $p99Tick = $sortedTicks[$p99Idx]
+                    $maxTick = $sortedTicks[$sortedTicks.Length - 1]
+                } else {
+                    $p99Tick = ($measureSamples | Measure-Object -Property TickP99Ms -Maximum).Maximum
+                    $maxTick = ($measureSamples | Measure-Object -Property TickMaxMs -Maximum).Maximum
+                }
                 $avgOut = ($measureSamples | Measure-Object -Property OutKbits -Average).Average
                 $avgIn = ($measureSamples | Measure-Object -Property InKbits -Average).Average
                 $totKbits = $avgOut + $avgIn
                 $peakMem = ($measureSamples | Measure-Object -Property MemMB -Maximum).Maximum
                 $avgPing = ($measureSamples | Measure-Object -Property PingAvgMs -Average).Average
                 $peakPlayers = ($measureSamples | Measure-Object -Property PeakPlayers -Maximum).Maximum
+                $minPlayers = ($measureSamples | Measure-Object -Property Players -Minimum).Minimum
                 $avgAwake = ($measureSamples | Measure-Object -Property Awake -Average).Average
+                $minAwake = ($measureSamples | Measure-Object -Property Awake -Minimum).Minimum
                 $disconnects = ($measureSamples | Measure-Object -Property Disconnects -Maximum).Maximum
             } else {
                 $avgTick = -1.0; $p99Tick = -1.0; $maxTick = -1.0
                 $avgOut = -1.0; $avgIn = -1.0; $totKbits = -1.0
-                $peakMem = -1.0; $avgPing = -1.0; $peakPlayers = 0; $avgAwake = 0.0; $disconnects = 0
+                $peakMem = -1.0; $avgPing = -1.0; $peakPlayers = 0; $minPlayers = 0; $avgAwake = 0.0; $minAwake = 0; $disconnects = 0
             }
 
             $hz = if ($avgTick -gt 0.0) { 1000.0 / $avgTick } else { 0.0 }
             $reasons = @()
             if ($serverCrashed) { $reasons += 'Server-Absturz' }
-            if ($measureSamples.Count -eq 0) { $reasons += 'Keine Messwerte' }
-            if ($peakPlayers -lt $bots) { $reasons += ("Nur {0}/{1} Bots verbunden" -f $peakPlayers, $bots) }
+            if ($measureSamples.Count -eq 0) { $reasons += 'Keine Messwerte nach Aufwaermphase' }
+            if ($minPlayers -lt $bots) { $reasons += ("Nur min {0}/{1} Bots im Messfenster" -f $minPlayers, $bots) }
+            if ($enemies -gt 0 -and $minAwake -lt $enemies) { $reasons += ("Nur min {0}/{1} wache Gegner im Messfenster" -f $minAwake, $enemies) }
             if ($avgTick -gt 50.0) { $reasons += ("Schrittzeit > 50 ms ({0:N1} ms)" -f $avgTick) }
             if ($totKbits -gt 150.0) { $reasons += ("Bandbreite > 150 kbit/s ({0:N1})" -f $totKbits) }
             if ($botCrashes -gt 0) { $reasons += ("{0} Bot-Abbrueche" -f $botCrashes) }

@@ -1,0 +1,488 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "OutpostScene.generated.h"
+
+class UHierarchicalInstancedStaticMeshComponent;
+class UPointLightComponent;
+class USceneComponent;
+class UStaticMesh;
+class UStaticMeshComponent;
+struct FOutpostGrayboxBox;
+
+/** Replicated state of the central courtyard (only one of the three lists is loaded at a time). */
+UENUM()
+enum class EOutpostCourtyardState : uint8
+{
+	Ruine = 0,
+	Vorposten = 1,
+	Fertig = 2,
+};
+
+/** Replicated visibility override for a named scene switch (e.g. uhrfeder, zeichen, bolzen, uhrlicht, bruch). */
+USTRUCT()
+struct FOutpostSceneSwitchState
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FName SwitchName = NAME_None;
+	UPROPERTY() bool bVisible = true;
+};
+
+/** One placement entry parsed from szene.json, hoehle.json, raeumer.json, zustaende/*.json or A1.json. */
+struct FOutpostSceneInstance
+{
+	FName Mesh = NAME_None;
+	FVector PosCm = FVector::ZeroVector;
+	FRotator Rotation = FRotator::ZeroRotator; // Pitch, Yaw, Roll in degrees (Unreal order)
+	FVector Scale = FVector::OneVector;
+	FName Zone = NAME_None;
+	FName SwitchName = NAME_None;
+	FName MaterialOverride = NAME_None;
+	bool bUseUCX = false;
+	bool bHasHiddenField = false;
+	bool bHidden = false;
+	bool bHasOpenCm = false;
+	FVector OpenCm = FVector::ZeroVector;
+	int32 MinLOD = 0;
+	int32 ParentIndex = INDEX_NONE;
+	float StartDistanceCm = 0.f;
+	float PhaseRad = 0.f;
+	bool bHasStartDistance = false;
+	bool bHasPhaseRad = false;
+};
+
+struct FOutpostSceneMotionDef
+{
+	FName Mesh = NAME_None;
+	FVector PivotCm = FVector::ZeroVector;
+	float DegreesPerSecond = 0.f;
+	float PeriodSeconds = 0.f;
+};
+
+struct FOutpostSceneAssemblyRef
+{
+	FString Source;
+	FVector PosCm = FVector::ZeroVector;
+	float Yaw = 0.f;
+};
+
+struct FOutpostSceneA1Fixed
+{
+	bool bValid = false;
+	FName Mesh = NAME_None;
+	FVector PosCm = FVector::ZeroVector;
+	float Roll = 0.f;
+	float CutRadiusCm = 0.f;
+};
+
+struct FOutpostSceneLightDef
+{
+	FVector PosCm = FVector::ZeroVector;
+	FVector AimCm = FVector::ZeroVector;
+	FLinearColor ColorLinear = FLinearColor::White;
+	float PowerW = 0.f;
+	float RangeCm = 0.f;
+	float DiameterCm = 0.f;
+};
+
+struct FOutpostSceneClockFaceDef
+{
+	int32 DialIndex = INDEX_NONE;
+	int32 MinuteIndex = INDEX_NONE;
+	int32 HourIndex = INDEX_NONE;
+};
+
+struct FOutpostSceneFile
+{
+	FString SectionName;
+	bool bUseFbxCollisionByDefault = false;
+	TArray<FOutpostSceneInstance> Instances;
+	TArray<FName> ReplaceCollisionZones;
+	TSet<FName> NonBlockingMeshes;
+	TMap<FName, TArray<float>> LodDistanceCm;
+	TMap<FName, FOutpostSceneMotionDef> MotionByMesh;
+	TArray<FOutpostSceneAssemblyRef> Assemblies;
+	FOutpostSceneA1Fixed A1Fixed;
+	TArray<FOutpostSceneLightDef> Lights;
+	TArray<FOutpostSceneClockFaceDef> ClockFaces;
+};
+
+struct FOutpostPlantPartDef
+{
+	FName Mesh = NAME_None;
+	FVector PosCm = FVector::ZeroVector;
+	FRotator Rotation = FRotator::ZeroRotator;
+	FVector Scale = FVector::OneVector;
+};
+
+struct FOutpostPlantSpeciesDef
+{
+	FName SpeciesName = NAME_None;
+	float HeightCm = 100.f;
+	FName FarMesh = NAME_None;
+	TArray<FOutpostPlantPartDef> Parts;
+};
+
+struct FOutpostPlantCatalog
+{
+	TMap<FName, FOutpostPlantSpeciesDef> Species;
+};
+
+/** Pure, unit-testable scene parsing, transform, LOD and door-mapping helpers. */
+namespace OutpostSceneRules
+{
+	/** Builds an Unreal transform applying local Scale first, then Pitch/Yaw/Roll rotation, then PosCm. */
+	FTransform ComputeInstanceTransform(const FVector& PosCm, const FRotator& Rotation, const FVector& Scale);
+
+	/** Composes a local assembly part transform relative to its parent assembly marker transform. */
+	FTransform ComposeAssemblyTransform(const FTransform& MarkerWorldTransform, const FTransform& LocalPartTransform);
+
+	/** Counts exceeded lodDistanceCm thresholds, clamps to [MinLOD, MaxAvailableLod]. */
+	int32 ComputeEffectiveLod(float DistanceCm, const TArray<float>& LodDistancesCm, int32 MinLOD, int32 MaxAvailableLod = 2);
+
+	/** Maps a courtyard SM_Hoch_Tuer world position to its gate barrier id (sperre_osttor, sperre_suedtor, sperre_dach). */
+	FName ResolveCourtyardDoorGateId(const FVector& DoorPosCm);
+
+	/** Maps any scene instance (courtyard doors, cave SM_Brut_Ei eggs, or gate-zoned doors) to its AOutpostGate id. */
+	FName ResolveSceneDoorGateId(FName MeshName, FName Zone, const FVector& WorldPosCm, bool bIsCourtyard, bool bZoneIsGate);
+
+	/** Deterministic local rotation angle in degrees from shared server world time. */
+	float ComputeOrbitAngleDegrees(double ServerWorldTimeSeconds, float DegreesPerSecond);
+
+	/** Maps a mesh asset name (SM_*, SM_P_*, SM_F_*, SM_A1_*, SM_Totholz) to its UE /Game/World/... asset path. */
+	FString ResolveMeshAssetPath(FName MeshName);
+
+	/** Maps a combined modular plant species name (e.g. SM_Schirmbaum_1800) to /Game/World/Plants/Species/<Name>. */
+	FString ResolveSpeciesAssetPath(FName SpeciesName);
+
+	/** Reads model collision hull counts (mesh -> hull count) from a models.json / meshes.json metadata file. */
+	bool ParseCollisionCounts(const FString& MetadataJsonPath, TMap<FName, int32>& OutCounts);
+
+	/**
+	 * Splits a tilted/axis-aligned floor box into up to 4 seamless surrounding pieces leaving a square
+	 * cutout of half-extent CutRadiusCm around CutoutWorldPos. Returns false if the cutout does not intersect Box.
+	 */
+	bool SplitBoxAroundCutout(
+		const FOutpostGrayboxBox& Box,
+		const FVector& CutoutWorldPos,
+		float CutRadiusCm,
+		TArray<FOutpostGrayboxBox>& OutPieces);
+
+	/** Parses a scene JSON file (landing/bastion/descent szene.json, zustaende/*.json, brut/hoehle.json, raeumer.json, kern.json). */
+	bool ParseSceneFile(const FString& FilePath, bool bUseFbxCollisionByDefault, FOutpostSceneFile& OutFile, FString* OutError = nullptr);
+
+	/** Parses A1/A1.json (array of 8 local tree part placements). */
+	bool ParseA1File(const FString& FilePath, TArray<FOutpostSceneInstance>& OutInstances, FString* OutError = nullptr);
+
+	/** Parses plants.json and optional variants.json into a combined catalog of all 140 modular plant species. */
+	bool ParsePlantCatalog(const FString& PlantsJsonPath, const FString& VariantsJsonPath, FOutpostPlantCatalog& OutCatalog, FString* OutError = nullptr);
+
+	/** Parses a courtyard state string ("ruine", "vorposten", "fertig"). */
+	bool ParseCourtyardState(const FString& Value, EOutpostCourtyardState& OutState);
+
+	/** Returns the relative path under Content/Data/World/ for a courtyard state. */
+	FString CourtyardStateJsonPath(EOutpostCourtyardState State);
+}
+
+/**
+ * Loads the real modular world scenes (landing, bastion, descent, active courtyard state, cave, raeumer, A1, plants).
+ * Instantiates repeated static parts via HISM batches, keeps graybox collision where required by einbau.md,
+ * falls back visibly to graybox blocks when an imported mesh asset is missing, and runs collision-only on dedicated servers.
+ */
+UCLASS(NotBlueprintable)
+class AOutpostScene : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	AOutpostScene();
+
+	virtual void Tick(float DeltaSeconds) override;
+
+	/** Builds the static world sections and initial courtyard state, linking against graybox zone components. */
+	void InitializeScene(
+		const TMap<FName, TArray<TObjectPtr<UStaticMeshComponent>>>* InGrayboxZoneMeshes,
+		EOutpostCourtyardState InitialCourtyardState);
+
+	/** Replaces the active courtyard state (Ruine / Vorposten / Fertig), including its collision, doors, lights and rotating rings. */
+	void SetCourtyardState(EOutpostCourtyardState NewState);
+	EOutpostCourtyardState GetCourtyardState() const { return ActiveCourtyardState; }
+
+	/** Locally applies visibility/collision for all scene parts tagged with SwitchName (called from GameState replication). */
+	void ApplySwitchState(FName SwitchName, bool bVisible);
+
+	/** Server API for quest/world scripts: switches the replicated courtyard state for all clients (including late joiners). */
+	static bool SetCourtyardStateOnServer(UWorld* World, EOutpostCourtyardState NewState);
+
+	/** Returns the current replicated courtyard state for World. */
+	static EOutpostCourtyardState GetCourtyardState(const UWorld* World);
+
+	/** Server API for quest/world scripts: toggles a named scene switch (uhrfeder, zeichen, bolzen, uhrlicht, bruch, ...) with replication. */
+	static bool SetSceneSwitchOnServer(UWorld* World, FName SwitchName, bool bVisible);
+
+	/** Returns whether a named scene switch is currently overridden to visible (defaults to false if unknown). */
+	static bool IsSceneSwitchActive(const UWorld* World, FName SwitchName);
+
+	/** Finds the active AOutpostScene in World, if present. */
+	static AOutpostScene* FindScene(UWorld* World);
+
+	/** Event animation handles exposed to AOutpostEvents (W2) so no duplicate meshes are spawned. */
+	struct FClockHandHandle
+	{
+		TObjectPtr<UStaticMeshComponent> Mesh;
+		FQuat BaseQuat = FQuat::Identity;
+		bool bIsMinute = true;
+	};
+
+	struct FRaeumerPartHandle
+	{
+		TObjectPtr<UStaticMeshComponent> Mesh;
+		FName MeshName = NAME_None;
+		FTransform LocalTransform = FTransform::Identity;
+		float StartDistanceCm = 0.f;
+		float PhaseRad = 0.f;
+	};
+
+	struct FA1PartHandle
+	{
+		TObjectPtr<UStaticMeshComponent> Mesh;
+		FTransform BaseWorldTransform = FTransform::Identity;
+	};
+
+	UStaticMeshComponent* GetHatchComponent() const { return HatchComponent; }
+	UStaticMeshComponent* GetClapperComponent() const { return ClapperComponent; }
+	const FQuat& GetClapperBaseQuat() const { return ClapperBaseQuat; }
+	const TArray<FClockHandHandle>& GetClockHands() const { return ClockHandHandles; }
+	const FTransform& GetRaeumerMarkerTransform() const { return RaeumerMarkerTransform; }
+	const TArray<FRaeumerPartHandle>& GetRaeumerParts() const { return RaeumerPartHandles; }
+	const TArray<FA1PartHandle>& GetA1MovableParts() const { return A1MovablePartHandles; }
+
+	/** Hides all scene components belonging to Zone (e.g. bodenplatte_porter on floor collapse) and optionally disables their collision. */
+	void SetZoneSuppressed(FName Zone, bool bSuppressed, bool bDisableCollision);
+
+	/** Synchronizes visible door meshes (and outer gate wings with openCm) to a gate barrier's open/closed state. */
+	void SyncGateVisual(FName GateId, bool bOpen);
+
+	/** Broadcast helper invoked by AOutpostGate whenever a barrier opens or closes. */
+	static void NotifyGateStateChanged(UWorld* World, FName GateId, bool bOpen);
+
+	/** Applies current visual mode (real vs. graybox comparison CVar). */
+	void RefreshVisualMode();
+
+	bool IsUsingRealVisuals() const { return bRealVisualsActive; }
+	int32 GetLoadedMeshCount() const { return LoadedMeshCount; }
+	int32 GetMissingMeshCount() const { return MissingMeshNames.Num(); }
+	int32 GetHismBatchCount() const { return BaseHismComponents.Num() + CourtyardHismComponents.Num(); }
+	int32 GetPitCutoutPieceCount() const { return PitCutoutPieces.Num(); }
+
+private:
+	struct FSingleComponentEntry
+	{
+		TObjectPtr<UStaticMeshComponent> Mesh;
+		FName Zone = NAME_None;
+		FName SwitchName = NAME_None;
+		bool bUseCollision = false;
+		bool bLogicalVisible = true;
+		bool bIsDoorVisual = false;
+		int32 MinLOD = 0;
+		TArray<float> LodDistances;
+		int32 LastForcedLod = 0;
+	};
+
+	struct FHismComponentEntry
+	{
+		TObjectPtr<UHierarchicalInstancedStaticMeshComponent> Mesh;
+		FName Zone = NAME_None;
+		bool bUseCollision = false;
+	};
+
+	struct FPlantLodEntry
+	{
+		FVector WorldPos = FVector::ZeroVector;
+		FName Zone = NAME_None;
+		int32 MinLOD = 0;
+		TArray<float> LodDistances;
+		TArray<TObjectPtr<UStaticMeshComponent>> NearVisuals;
+		TArray<bool> NearHasCollision;
+		TObjectPtr<UStaticMeshComponent> FarVisual;
+		bool bShowingFar = false;
+		bool bHasInitializedLod = false;
+	};
+
+	struct FDynamicDoorEntry
+	{
+		FName GateId = NAME_None;
+		TObjectPtr<UStaticMeshComponent> Mesh;
+		FVector ClosedPosCm = FVector::ZeroVector;
+		FVector OpenPosCm = FVector::ZeroVector;
+		bool bHasOpenPos = false;
+		bool bUseCollision = false;
+		bool bIsCourtyard = false;
+	};
+
+	struct FRotatingPartEntry
+	{
+		TObjectPtr<UStaticMeshComponent> Mesh;
+		FQuat BaseQuat = FQuat::Identity;
+		float DegreesPerSecond = 0.f;
+	};
+
+	struct FBatchGroupKey
+	{
+		FName Mesh = NAME_None;
+		FName MaterialOverride = NAME_None;
+		FName Zone = NAME_None;
+		int32 MinLOD = 0;
+		int32 CullStartCm = 0;
+		int32 CullEndCm = 0;
+		bool bBlockingCollision = false;
+		bool bCastShadow = true;
+		bool bIsSpeciesMesh = false;
+
+		bool operator==(const FBatchGroupKey& Other) const
+		{
+			return Mesh == Other.Mesh
+				&& MaterialOverride == Other.MaterialOverride
+				&& Zone == Other.Zone
+				&& MinLOD == Other.MinLOD
+				&& CullStartCm == Other.CullStartCm
+				&& CullEndCm == Other.CullEndCm
+				&& bBlockingCollision == Other.bBlockingCollision
+				&& bCastShadow == Other.bCastShadow
+				&& bIsSpeciesMesh == Other.bIsSpeciesMesh;
+		}
+	};
+
+	friend uint32 GetTypeHash(const FBatchGroupKey& K)
+	{
+		uint32 H = GetTypeHash(K.Mesh);
+		H = HashCombine(H, GetTypeHash(K.MaterialOverride));
+		H = HashCombine(H, GetTypeHash(K.Zone));
+		H = HashCombine(H, ::GetTypeHash(K.MinLOD));
+		H = HashCombine(H, ::GetTypeHash(K.CullStartCm));
+		H = HashCombine(H, ::GetTypeHash(K.CullEndCm));
+		H = HashCombine(H, ::GetTypeHash(K.bBlockingCollision));
+		H = HashCombine(H, ::GetTypeHash(K.bCastShadow));
+		H = HashCombine(H, ::GetTypeHash(K.bIsSpeciesMesh));
+		return H;
+	}
+
+	UStaticMesh* LoadMeshCached(FName MeshName);
+	UStaticMesh* LoadSpeciesMeshCached(FName SpeciesName);
+	bool HasMetadataCollision(FName MeshName) const;
+	bool SpeciesHasCollision(const FOutpostPlantSpeciesDef& Species) const;
+	bool IsDedicatedServerMode() const;
+	bool IsGateDoorZone(FName Zone) const;
+	bool ShouldRealCollisionBeActive(FName Zone, bool bUseCollision) const;
+
+	void BuildBaseWorldSections();
+	void BuildCourtyardSection(EOutpostCourtyardState State);
+	void ClearCourtyardSection();
+	void CarvePitOpeningInGraybox(const FOutpostSceneA1Fixed& A1Fixed);
+
+	void BuildSectionFromFile(
+		const FOutpostSceneFile& File,
+		bool bIsCourtyard,
+		const FTransform& SectionTransform,
+		FName ForcedDoorPrefixZone,
+		TArray<TObjectPtr<UHierarchicalInstancedStaticMeshComponent>>& OutHisms,
+		TArray<FHismComponentEntry>& OutHismEntries,
+		TArray<TObjectPtr<UStaticMeshComponent>>& OutSingles,
+		TArray<FSingleComponentEntry>& OutSingleEntries,
+		TArray<TObjectPtr<UPointLightComponent>>& OutLights);
+
+	void AppendModularPlant(
+		const FOutpostPlantSpeciesDef& Species,
+		const FTransform& PlantWorldTransform,
+		const FOutpostSceneInstance& SourceInstance,
+		const TArray<float>* LodDistances,
+		bool bIsDedicatedServer,
+		TMap<FBatchGroupKey, TArray<FTransform>>& InOutBatches,
+		TArray<TObjectPtr<UStaticMeshComponent>>& OutSingles,
+		bool& bOutAnyLoaded,
+		bool& bOutAnyMissing);
+
+	void FlushHismBatches(
+		const TMap<FBatchGroupKey, TArray<FTransform>>& Batches,
+		bool bIsDedicatedServer,
+		TArray<TObjectPtr<UHierarchicalInstancedStaticMeshComponent>>& OutHisms,
+		TArray<FHismComponentEntry>& OutHismEntries);
+
+	void ApplyGrayboxVisibilityAndCollision();
+	void SyncAllGatesFromWorld();
+	void UpdateOrbitingParts();
+	void UpdateDynamicLods(float DeltaSeconds);
+
+	const TMap<FName, TArray<TObjectPtr<UStaticMeshComponent>>>* GrayboxZoneMeshesPtr = nullptr;
+
+	FOutpostPlantCatalog PlantCatalog;
+	TMap<FName, int32> PlantCollisionCounts;
+
+	UPROPERTY(Transient)
+	TMap<FName, TObjectPtr<UStaticMesh>> MeshCache;
+
+	UPROPERTY(Transient)
+	TMap<FName, TObjectPtr<UStaticMesh>> SpeciesMeshCache;
+
+	TSet<FName> MissingMeshNames;
+
+	// Zones covered by loaded real meshes (only hidden/replaced when all their meshes resolved cleanly).
+	TSet<FName> CoveredKeepCollisionZones;
+	TSet<FName> ReplacedCollisionZones;
+	TSet<FName> ZonesWithMissingMeshes;
+
+	UPROPERTY()
+	TArray<TObjectPtr<UHierarchicalInstancedStaticMeshComponent>> BaseHismComponents;
+
+	TArray<FHismComponentEntry> BaseHismEntries;
+
+	UPROPERTY()
+	TArray<TObjectPtr<UStaticMeshComponent>> BaseSingleComponents;
+
+	TArray<FSingleComponentEntry> BaseSingleEntries;
+
+	UPROPERTY()
+	TArray<TObjectPtr<UPointLightComponent>> BaseLights;
+
+	UPROPERTY()
+	TArray<TObjectPtr<UHierarchicalInstancedStaticMeshComponent>> CourtyardHismComponents;
+
+	TArray<FHismComponentEntry> CourtyardHismEntries;
+
+	UPROPERTY()
+	TArray<TObjectPtr<UStaticMeshComponent>> CourtyardSingleComponents;
+
+	TArray<FSingleComponentEntry> CourtyardSingleEntries;
+
+	UPROPERTY()
+	TArray<TObjectPtr<UPointLightComponent>> CourtyardLights;
+
+	// Graybox floor box carved around A1Fixed pit opening (cutRadiusCm) and its 4 seamless replacement pieces.
+	TObjectPtr<UStaticMeshComponent> PitCutoutOriginalBox;
+
+	UPROPERTY()
+	TArray<TObjectPtr<UStaticMeshComponent>> PitCutoutPieces;
+
+	TArray<FPlantLodEntry> ModularPlantLods;
+	float LodUpdateAccumulator = 0.f;
+
+	TArray<FDynamicDoorEntry> DoorEntries;
+	TArray<FRotatingPartEntry> CourtyardRotatingParts;
+
+	// Event animation handles (W2)
+	TObjectPtr<UStaticMeshComponent> HatchComponent;
+	TObjectPtr<UStaticMeshComponent> ClapperComponent;
+	FQuat ClapperBaseQuat = FQuat::Identity;
+	TArray<FClockHandHandle> ClockHandHandles;
+	FTransform RaeumerMarkerTransform = FTransform::Identity;
+	TArray<FRaeumerPartHandle> RaeumerPartHandles;
+	TArray<FA1PartHandle> A1MovablePartHandles;
+
+	EOutpostCourtyardState ActiveCourtyardState = EOutpostCourtyardState::Ruine;
+	bool bInitialized = false;
+	bool bRealVisualsActive = true;
+	FString LastVisualModeCVar;
+	int32 LoadedMeshCount = 0;
+};

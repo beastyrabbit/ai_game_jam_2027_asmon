@@ -10,7 +10,10 @@
 #include "Engine/World.h"
 #include "NavMesh/NavMeshBoundsVolume.h"
 #include "NavigationSystem.h"
+#include "OutpostEvents.h"
+#include "OutpostGameMode.h"
 #include "OutpostGraybox.h"
+#include "OutpostScene.h"
 #include "OutpostShapes.h"
 
 AOutpostArena::AOutpostArena()
@@ -32,8 +35,25 @@ void AOutpostArena::BeginPlay()
 	Super::BeginPlay();
 	if (bUseGraybox)
 	{
-		if (OutpostGraybox::BuildStaticArena(this, RootComponent, BuiltBoxCount))
+		if (OutpostGraybox::BuildStaticArena(this, RootComponent, BuiltBoxCount, &GrayboxZoneMeshes))
 		{
+			if (UWorld* World = GetWorld())
+			{
+				FActorSpawnParameters SceneParams;
+				SceneParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+				Scene = World->SpawnActor<AOutpostScene>(FVector::ZeroVector, FRotator::ZeroRotator, SceneParams);
+				if (Scene)
+				{
+					const AOutpostGameState* GS = World->GetGameState<AOutpostGameState>();
+					const EOutpostCourtyardState InitialCourtyard = GS ? GS->GetCourtyardState() : EOutpostCourtyardState::Ruine;
+					Scene->InitializeScene(&GrayboxZoneMeshes, InitialCourtyard);
+				}
+				Events = World->SpawnActor<AOutpostEvents>(FVector::ZeroVector, FRotator::ZeroRotator, SceneParams);
+				if (Events)
+				{
+					Events->InitializeEvents(Scene);
+				}
+			}
 			BuildNavigation(ComputeNavigationBounds());
 			return;
 		}
@@ -87,6 +107,17 @@ void AOutpostArena::BeginPlay()
 
 void AOutpostArena::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	if (Events)
+	{
+		Events->Destroy();
+		Events = nullptr;
+	}
+	if (Scene)
+	{
+		Scene->Destroy();
+		Scene = nullptr;
+	}
+	GrayboxZoneMeshes.Reset();
 	if (NavBounds)
 	{
 		NavBounds->Destroy();

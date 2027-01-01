@@ -23,6 +23,9 @@ public:
 	/** Server: opens or closes this barrier and pushes overlapping characters out on close. */
 	void SetOpen(bool bNewOpen);
 
+	/** Called by AOutpostScene when real door visuals replace the graybox gate blocks (keeps collision intact). */
+	void SetVisualsSuppressedByScene(bool bSuppressed);
+
 	FName GetGateId() const { return GateId; }
 	bool IsOpen() const { return bOpen; }
 	bool IsPendingClose() const { return bPendingClose; }
@@ -65,5 +68,6 @@ private:
 	TArray<TObjectPtr<UStaticMeshComponent>> Meshes;
 
 	bool bPendingClose = false;
+	bool bVisualsSuppressedByScene = false;
 	FTimerHandle RetryCloseTimer;
 };

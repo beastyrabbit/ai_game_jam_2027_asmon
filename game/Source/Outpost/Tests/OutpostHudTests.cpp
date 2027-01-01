@@ -5,6 +5,7 @@
 #include "HAL/FileManager.h"
 #include "Internationalization/Culture.h"
 #include "Internationalization/Internationalization.h"
+#include "Internationalization/TextLocalizationManager.h"
 #include "JsonObjectConverter.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/FileHelper.h"
@@ -103,20 +104,23 @@ bool FOutpostHudConfigAndLocTest::RunTest(const FString&)
 	TestTrue(FString::Printf(TEXT("Libre Franklin font exists at %s"), *FontPath), IFileManager::Get().FileExists(*FontPath));
 	TestTrue(FString::Printf(TEXT("OFL license exists at %s"), *LicensePath), IFileManager::Get().FileExists(*LicensePath));
 
-	// Localization roundtrip: register EN + DE and verify switching cultures resolves both languages.
+	// Localization roundtrip using UE's game localization preview + async wait (editor-safe).
 	OutpostHudLayout::RegisterLocalization(Config);
-	const FString SavedCulture = FInternationalization::Get().GetCurrentCulture()->GetName();
+	FTextLocalizationManager& LocMgr = FTextLocalizationManager::Get();
 
-	FInternationalization::Get().SetCurrentCulture(TEXT("en"));
+	LocMgr.EnableGameLocalizationPreview(TEXT("en"));
+	LocMgr.WaitForAsyncTasks();
 	TestEqual(TEXT("EN Reload"), OutpostHudLayout::GetLocalizedText(TEXT("Reload"), TEXT("?")).ToString(), FString(TEXT("Reload")));
 	TestEqual(TEXT("EN StanceCrouch"), OutpostHudLayout::GetLocalizedText(TEXT("StanceCrouch"), TEXT("?")).ToString(), FString(TEXT("Crouch")));
 
-	FInternationalization::Get().SetCurrentCulture(TEXT("de"));
+	LocMgr.EnableGameLocalizationPreview(TEXT("de"));
+	LocMgr.WaitForAsyncTasks();
 	TestEqual(TEXT("DE Reload"), OutpostHudLayout::GetLocalizedText(TEXT("Reload"), TEXT("?")).ToString(), FString(TEXT("Nachladen")));
 	TestEqual(TEXT("DE StanceCrouch"), OutpostHudLayout::GetLocalizedText(TEXT("StanceCrouch"), TEXT("?")).ToString(), FString(TEXT("Hocken")));
 	TestEqual(TEXT("DE StanceProne"), OutpostHudLayout::GetLocalizedText(TEXT("StanceProne"), TEXT("?")).ToString(), FString(TEXT("Liegen")));
 
-	FInternationalization::Get().SetCurrentCulture(SavedCulture);
+	LocMgr.DisableGameLocalizationPreview();
+	LocMgr.WaitForAsyncTasks();
 	return true;
 }
 

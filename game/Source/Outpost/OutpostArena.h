@@ -5,6 +5,9 @@
 #include "OutpostArena.generated.h"
 
 class ANavMeshBoundsVolume;
+class AOutpostEvents;
+class AOutpostScene;
+class UStaticMeshComponent;
 
 /** The first test room. Built from code on server and client alike, so it needs no map file. */
 UCLASS(NotBlueprintable)
@@ -21,6 +24,8 @@ public:
 	void SetUseGraybox(bool bInUseGraybox) { bUseGraybox = bInUseGraybox; }
 	bool IsUsingGraybox() const { return bUseGraybox; }
 	int32 GetBuiltBoxCount() const { return BuiltBoxCount; }
+	AOutpostScene* GetScene() const { return Scene; }
+	AOutpostEvents* GetEvents() const { return Events; }
 
 private:
 	virtual void BeginPlay() override;
@@ -31,6 +36,14 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<ANavMeshBoundsVolume> NavBounds;
+
+	UPROPERTY()
+	TObjectPtr<AOutpostScene> Scene;
+
+	UPROPERTY()
+	TObjectPtr<AOutpostEvents> Events;
+
+	TMap<FName, TArray<TObjectPtr<UStaticMeshComponent>>> GrayboxZoneMeshes;
 
 	bool bUseGraybox = true;
 	int32 BuiltBoxCount = 0;

@@ -16,9 +16,13 @@
 #include "OutpostCharacter.h"
 #include "OutpostData.h"
 #include "OutpostEnemy.h"
+#include "OutpostEvents.h"
 #include "OutpostGate.h"
 #include "OutpostGraybox.h"
 #include "OutpostHud.h"
+#include "OutpostSave.h"
+#include "OutpostScene.h"
+#include "OutpostSession.h"
 
 static TAutoConsoleVariable<int32> CVarEnemies(TEXT("outpost.Enemies"), 0, TEXT("Overrides the number of living enemies. 0 uses data defaults, <0 disables spawning"));
 static TAutoConsoleVariable<FString> CVarBotSpread(TEXT("outpost.BotSpread"), FString(TEXT("clustered")), TEXT("Spawn distribution for loadtests: clustered or distributed"));
@@ -90,10 +94,61 @@ namespace
 		}
 	}
 
+	void CmdSetCourtyard(const TArray<FString>& Args, UWorld* World)
+	{
+		if (!World)
+		{
+			return;
+		}
+		AOutpostGameState* State = World->GetGameState<AOutpostGameState>();
+		if (!State || !State->HasAuthority())
+		{
+			UE_LOG(LogTemp, Warning, TEXT("outpost.SetCourtyard must be executed on the server"));
+			return;
+		}
+		if (Args.IsEmpty())
+		{
+			UE_LOG(LogTemp, Display, TEXT("outpost.SetCourtyard: current state is %d (use ruine, vorposten, or fertig)"),
+				static_cast<int32>(State->GetCourtyardState()));
+			return;
+		}
+		EOutpostCourtyardState NewState = EOutpostCourtyardState::Ruine;
+		if (!OutpostSceneRules::ParseCourtyardState(Args[0], NewState))
+		{
+			UE_LOG(LogTemp, Warning, TEXT("outpost.SetCourtyard: expected ruine, vorposten, or fertig, got '%s'"), *Args[0]);
+			return;
+		}
+		State->SetCourtyardState(NewState);
+	}
+
 	FAutoConsoleCommandWithWorldAndArgs CommandSetRoom(
 		TEXT("outpost.SetRoom"),
 		TEXT("Switches between graybox and shooting range on the server: outpost.SetRoom <graybox|range>"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&CmdSetRoom));
+
+	void CmdSetSwitch(const TArray<FString>& Args, UWorld* World)
+	{
+		if (!World || Args.Num() < 2)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("outpost.SetSwitch: usage outpost.SetSwitch <name> <0|1>"));
+			return;
+		}
+		const bool bVisible = Args[1].Equals(TEXT("1")) || Args[1].Equals(TEXT("true"), ESearchCase::IgnoreCase) || Args[1].Equals(TEXT("on"), ESearchCase::IgnoreCase);
+		if (!AOutpostScene::SetSceneSwitchOnServer(World, FName(*Args[0]), bVisible))
+		{
+			UE_LOG(LogTemp, Warning, TEXT("outpost.SetSwitch must be executed on the server"));
+		}
+	}
+
+	FAutoConsoleCommandWithWorldAndArgs CommandSetCourtyard(
+		TEXT("outpost.SetCourtyard"),
+		TEXT("Switches the replicated courtyard state on the server: outpost.SetCourtyard <ruine|vorposten|fertig>"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&CmdSetCourtyard));
+
+	FAutoConsoleCommandWithWorldAndArgs CommandSetSwitch(
+		TEXT("outpost.SetSwitch"),
+		TEXT("Toggles a replicated scene switch on the server: outpost.SetSwitch <name> <0|1>"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&CmdSetSwitch));
 
 	FAutoConsoleCommandWithWorldAndArgs CommandSpawn(
 		TEXT("outpost.Spawn"),
@@ -105,6 +160,197 @@ void AOutpostGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	DOREPLIFETIME(AOutpostGameState, RoomMode);
+	DOREPLIFETIME(AOutpostGameState, CourtyardState);
+	DOREPLIFETIME(AOutpostGameState, SwitchOverrides);
+	DOREPLIFETIME(AOutpostGameState, WorldEvents);
+}
+
+bool AOutpostGameState::TriggerLukeOeffnen()
+{
+	if (!HasAuthority())
+	{
+		return false;
+	}
+	if (WorldEvents.HatchOpenStartTime < 0.0)
+	{
+		WorldEvents.HatchOpenStartTime = GetServerWorldTimeSeconds();
+		SyncWorldEvents();
+		ForceNetUpdate();
+	}
+	return true;
+}
+
+bool AOutpostGameState::TriggerRaeumerSchieben()
+{
+	if (!HasAuthority())
+	{
+		return false;
+	}
+	if (WorldEvents.RaeumerPushStartTime < 0.0)
+	{
+		WorldEvents.RaeumerPushStartTime = GetServerWorldTimeSeconds();
+		SyncWorldEvents();
+		ForceNetUpdate();
+	}
+	return true;
+}
+
+bool AOutpostGameState::TriggerUhrStarten()
+{
+	if (!HasAuthority())
+	{
+		return false;
+	}
+	if (WorldEvents.ClockStartTime < 0.0)
+	{
+		WorldEvents.ClockStartTime = GetServerWorldTimeSeconds();
+		SetSceneSwitch(TEXT("uhrlicht"), true);
+		SyncWorldEvents();
+		ForceNetUpdate();
+	}
+	return true;
+}
+
+bool AOutpostGameState::TriggerGlockeSchlagen(int32 Strikes)
+{
+	if (!HasAuthority())
+	{
+		return false;
+	}
+	WorldEvents.BellRingStartTime = GetServerWorldTimeSeconds();
+	WorldEvents.BellRingStrikes = static_cast<uint8>(FMath::Clamp(Strikes, 1, 3));
+	WorldEvents.BellRingSeq++;
+	SyncWorldEvents();
+	ForceNetUpdate();
+	return true;
+}
+
+bool AOutpostGameState::TriggerBodenBrechen()
+{
+	if (!HasAuthority())
+	{
+		return false;
+	}
+	if (WorldEvents.FloorBreakStartTime < 0.0)
+	{
+		WorldEvents.FloorBreakStartTime = GetServerWorldTimeSeconds();
+		SetSceneSwitch(TEXT("bruch"), true);
+		SyncWorldEvents();
+		ForceNetUpdate();
+	}
+	return true;
+}
+
+void AOutpostGameState::OnRep_WorldEvents()
+{
+	if (HasActorBegunPlay())
+	{
+		SyncWorldEvents();
+	}
+}
+
+void AOutpostGameState::SyncWorldEvents()
+{
+	if (Arena)
+	{
+		if (AOutpostEvents* Ev = Arena->GetEvents())
+		{
+			Ev->SyncFromReplicatedState(WorldEvents);
+		}
+	}
+}
+
+void AOutpostGameState::SetSceneSwitch(FName SwitchName, bool bVisible)
+{
+	if (!HasAuthority() || SwitchName.IsNone())
+	{
+		return;
+	}
+	bool bUpdated = false;
+	for (FOutpostSceneSwitchState& Entry : SwitchOverrides)
+	{
+		if (Entry.SwitchName == SwitchName)
+		{
+			if (Entry.bVisible == bVisible)
+			{
+				return;
+			}
+			Entry.bVisible = bVisible;
+			bUpdated = true;
+			break;
+		}
+	}
+	if (!bUpdated)
+	{
+		FOutpostSceneSwitchState NewEntry;
+		NewEntry.SwitchName = SwitchName;
+		NewEntry.bVisible = bVisible;
+		SwitchOverrides.Add(NewEntry);
+	}
+	if (HasActorBegunPlay())
+	{
+		SyncSwitches();
+	}
+	ForceNetUpdate();
+}
+
+void AOutpostGameState::OnRep_SwitchOverrides()
+{
+	if (HasActorBegunPlay())
+	{
+		SyncSwitches();
+	}
+}
+
+void AOutpostGameState::SyncSwitches()
+{
+	if (Arena)
+	{
+		if (AOutpostScene* Scene = Arena->GetScene())
+		{
+			for (const FOutpostSceneSwitchState& Entry : SwitchOverrides)
+			{
+				Scene->ApplySwitchState(Entry.SwitchName, Entry.bVisible);
+			}
+		}
+	}
+}
+
+void AOutpostGameState::SetCourtyardState(EOutpostCourtyardState NewState)
+{
+	if (!HasAuthority())
+	{
+		return;
+	}
+	if (CourtyardState == NewState)
+	{
+		return;
+	}
+	CourtyardState = NewState;
+	if (HasActorBegunPlay())
+	{
+		SyncCourtyard();
+	}
+	ForceNetUpdate();
+}
+
+void AOutpostGameState::OnRep_CourtyardState()
+{
+	if (HasActorBegunPlay())
+	{
+		SyncCourtyard();
+	}
+}
+
+void AOutpostGameState::SyncCourtyard()
+{
+	if (Arena)
+	{
+		if (AOutpostScene* Scene = Arena->GetScene())
+		{
+			Scene->SetCourtyardState(CourtyardState);
+		}
+	}
 }
 
 void AOutpostGameState::SetUseGraybox(bool bInUseGraybox)
@@ -137,6 +383,24 @@ void AOutpostGameState::OnRep_RoomMode()
 void AOutpostGameState::BeginPlay()
 {
 	Super::BeginPlay();
+	if (GetNetMode() == NM_Client)
+	{
+		if (UOutpostSessionSubsystem* Session = UOutpostSessionSubsystem::Find(this))
+		{
+			Session->NotifyOnlineConnected();
+		}
+	}
+	else if (GetNetMode() == NM_Standalone)
+	{
+		if (const UOutpostSaveSubsystem* Save = UOutpostSaveSubsystem::Find(this))
+		{
+			const uint8 SavedState = Save->GetQuestProgress().CourtyardState;
+			if (SavedState <= static_cast<uint8>(EOutpostCourtyardState::Fertig))
+			{
+				CourtyardState = static_cast<EOutpostCourtyardState>(SavedState);
+			}
+		}
+	}
 	if (HasAuthority() && RoomMode == 0)
 	{
 		const UOutpostGrayboxData* Data = UOutpostGrayboxData::Find(this);
@@ -295,6 +559,19 @@ bool AOutpostGameMode::SetActiveSpawnPoint(const FString& Query)
 
 FTransform AOutpostGameMode::GrayboxSpawnTransform(int32 Slot) const
 {
+	// In solo offline play, resume at the saved world place when no explicit spawn marker or loadtest spread is forced.
+	if (Slot == 0 && !bDistributedSpawns && ActivePlayerSpawnIndex == INDEX_NONE && GetNetMode() == NM_Standalone)
+	{
+		if (const UOutpostSaveSubsystem* Save = UOutpostSaveSubsystem::Find(this))
+		{
+			const FOutpostWorldPlaceSave& SavedPlace = Save->GetWorldPlace();
+			if (SavedPlace.bHasSavedPosition && !SavedPlace.PositionCm.ContainsNaN())
+			{
+				return FTransform(FRotator(0.f, SavedPlace.YawDegrees, 0.f), SavedPlace.PositionCm);
+			}
+		}
+	}
+
 	const UOutpostGrayboxData* Data = UOutpostGrayboxData::Find(this);
 	const FOutpostGrayboxMarker* Marker = nullptr;
 	int32 LocalSlot = Slot;
@@ -497,7 +774,7 @@ void AOutpostGameMode::Tick(float DeltaSeconds)
 			if (Enemy && Enemy->IsAlive())
 			{
 				Alive++;
-				if (Enemy->GetBrainState() != EOutpostEnemyBrainState::Sleeping)
+				if (Enemy->IsAwake())
 				{
 					Awake++;
 				}
@@ -509,9 +786,23 @@ void AOutpostGameMode::Tick(float DeltaSeconds)
 		if (TickSamplesMs.Num() > 0)
 		{
 			double SumMs = 0.0;
-			for (float SampleMs : TickSamplesMs)
+			// Emit raw per-tick samples in compact chunks so loadtest.ps1 can compute true steady-state p99 across the full window.
+			FString TickLine;
+			TickLine.Reserve(512);
+			for (int32 i = 0; i < TickSamplesMs.Num(); ++i)
 			{
+				const float SampleMs = TickSamplesMs[i];
 				SumMs += SampleMs;
+				if (!TickLine.IsEmpty())
+				{
+					TickLine.AppendChar(TEXT(' '));
+				}
+				TickLine.Append(FString::Printf(TEXT("%.2f"), SampleMs));
+				if ((i + 1) % 64 == 0 || i + 1 == TickSamplesMs.Num())
+				{
+					UE_LOG(LogTemp, Display, TEXT("OUTPOST_LOAD_TICK_MS %s"), *TickLine);
+					TickLine.Reset();
+				}
 			}
 			AvgTickMs = static_cast<float>(SumMs / static_cast<double>(TickSamplesMs.Num()));
 			TickSamplesMs.Sort();

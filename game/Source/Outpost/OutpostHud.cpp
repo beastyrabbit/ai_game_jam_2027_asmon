@@ -173,7 +173,7 @@ namespace
 		TArray<uint16> CutoutIndices;
 	};
 
-	float SignedPolygonArea(const TArray<FVector2f>& Pts)
+	float HudSignedPolygonArea(const TArray<FVector2f>& Pts)
 	{
 		float Area = 0.f;
 		const int32 N = Pts.Num();
@@ -186,14 +186,14 @@ namespace
 		return Area * 0.5f;
 	}
 
-	float Cross2D(const FVector2f& O, const FVector2f& A, const FVector2f& B)
+	float HudCross2D(const FVector2f& O, const FVector2f& A, const FVector2f& B)
 	{
 		return (A.X - O.X) * (B.Y - O.Y) - (A.Y - O.Y) * (B.X - O.X);
 	}
 
-	bool PointInTriangle2D(const FVector2f& P, const FVector2f& A, const FVector2f& B, const FVector2f& C)
+	bool HudPointInTriangle2D(const FVector2f& P, const FVector2f& A, const FVector2f& B, const FVector2f& C)
 	{
-		return Cross2D(A, B, P) >= -1e-4f && Cross2D(B, C, P) >= -1e-4f && Cross2D(C, A, P) >= -1e-4f;
+		return HudCross2D(A, B, P) >= -1e-4f && HudCross2D(B, C, P) >= -1e-4f && HudCross2D(C, A, P) >= -1e-4f;
 	}
 
 	void AppendPolygonTriangulated(TArray<FVector2f>& OutVerts, TArray<uint16>& OutIndices, TArray<FVector2f> Polygon)
@@ -202,7 +202,7 @@ namespace
 		{
 			return;
 		}
-		if (SignedPolygonArea(Polygon) < 0.f)
+		if (HudSignedPolygonArea(Polygon) < 0.f)
 		{
 			Algo::Reverse(Polygon);
 		}
@@ -226,7 +226,7 @@ namespace
 				const int32 PrevIdx = Remaining[(i + Count - 1) % Count];
 				const int32 CurrIdx = Remaining[i];
 				const int32 NextIdx = Remaining[(i + 1) % Count];
-				if (Cross2D(Polygon[PrevIdx], Polygon[CurrIdx], Polygon[NextIdx]) <= 1e-4f)
+				if (HudCross2D(Polygon[PrevIdx], Polygon[CurrIdx], Polygon[NextIdx]) <= 1e-4f)
 				{
 					continue;
 				}
@@ -238,7 +238,7 @@ namespace
 					{
 						continue;
 					}
-					if (PointInTriangle2D(Polygon[TestIdx], Polygon[PrevIdx], Polygon[CurrIdx], Polygon[NextIdx]))
+					if (HudPointInTriangle2D(Polygon[TestIdx], Polygon[PrevIdx], Polygon[CurrIdx], Polygon[NextIdx]))
 					{
 						bContainsAny = true;
 						break;
@@ -1755,7 +1755,9 @@ private:
 		const float R = Cfg.Sizes.MinimapRadius * S;
 		const FVector2f Center(M.MinimapBlock.Left + R, M.MinimapBlock.Top + R);
 		const float HalfWorldCm = FMath::Max(100.f, Snap.MinimapDiameterCm * 0.5f);
-		const float InnerR = R * 0.88f;
+		// Use the exact same pixel radius as AppendClippedTexturedDisc so markers match map features pixel-for-pixel.
+		const float MapRadiusPx = R - 1.5f * S;
+		const float ObjectiveClampPx = FMath::Max(8.f * S, MapRadiusPx - 4.f * S);
 
 		// Outer ring & fixed North tick at top (North stays up, player arrow rotates — matches clemency.md).
 		AppendArcVerts(Transform, Center, R + 1.f * S, 4.f * S, 0.f, 360.f, 36, Shadow, 0.65f);
@@ -1772,11 +1774,15 @@ private:
 			{
 				continue;
 			}
-			if (LenSq > 1.f)
+			FVector2f Pos;
+			if (Marker.Kind == EOutpostMapMarkerKind::Objective && LenSq > 1.f)
 			{
-				Norm /= FMath::Sqrt(LenSq);
+				Pos = Center + (Norm / FMath::Sqrt(LenSq)) * ObjectiveClampPx;
 			}
-			const FVector2f Pos = Center + Norm * InnerR;
+			else
+			{
+				Pos = Center + Norm * MapRadiusPx;
+			}
 			if (Marker.Kind == EOutpostMapMarkerKind::Objective)
 			{
 				const float Alpha = Marker.bSameLayer ? 1.f : 0.6f;
@@ -2305,6 +2311,11 @@ void AOutpostHUD::PopulatePlaceholderSlots()
 	}
 }
 
+bool AOutpostHUD::IsWorldMapInputActive() const
+{
+	return bWorldMapOpen && (!HudWidget.IsValid() || (HudWidget->SupportsKeyboardFocus() && HudWidget->GetVisibility() == EVisibility::Visible));
+}
+
 void AOutpostHUD::SetWorldMapOpen(bool bOpen)
 {
 	if (bWorldMapOpen == bOpen)
@@ -2369,6 +2380,8 @@ void AOutpostHUD::EnsureSlateHudAttached()
 		.MapView(&WorldMapView)
 		.OwnerHud(this);
 	ViewportClient->AddViewportWidgetForPlayer(LocalPlayer, HudWidget.ToSharedRef(), 10);
+	AttachedViewport = ViewportClient;
+	AttachedLocalPlayer = LocalPlayer;
 }
 
 void AOutpostHUD::RemoveSlateHud()
@@ -2377,16 +2390,25 @@ void AOutpostHUD::RemoveSlateHud()
 	{
 		return;
 	}
-	if (UWorld* World = GetWorld())
+	UGameViewportClient* ViewportClient = AttachedViewport.Get();
+	ULocalPlayer* LocalPlayer = AttachedLocalPlayer.Get();
+	if (!ViewportClient)
 	{
-		if (UGameViewportClient* ViewportClient = World->GetGameViewport())
+		if (UWorld* World = GetWorld())
 		{
-			if (ULocalPlayer* LocalPlayer = PlayerOwner ? PlayerOwner->GetLocalPlayer() : nullptr)
-			{
-				ViewportClient->RemoveViewportWidgetForPlayer(LocalPlayer, HudWidget.ToSharedRef());
-			}
+			ViewportClient = World->GetGameViewport();
 		}
 	}
+	if (!LocalPlayer && PlayerOwner)
+	{
+		LocalPlayer = PlayerOwner->GetLocalPlayer();
+	}
+	if (ViewportClient && LocalPlayer)
+	{
+		ViewportClient->RemoveViewportWidgetForPlayer(LocalPlayer, HudWidget.ToSharedRef());
+	}
+	AttachedViewport.Reset();
+	AttachedLocalPlayer.Reset();
 	HudWidget.Reset();
 }
 
@@ -2558,7 +2580,7 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 
 	// Automatic map layer detection from local floor support (hold previous layer if uncertain, e.g. jumping).
 	const AOutpostGameState* GameState = GetWorld() ? GetWorld()->GetGameState<AOutpostGameState>() : nullptr;
-	Snapshot.bUsingGraybox = !GameState || GameState->bUsingGraybox;
+	Snapshot.bUsingGraybox = !GameState || GameState->IsUsingGraybox();
 
 	EOutpostMapLayer DetectedLayer = ActiveMapLayer;
 	if (OutpostMap::DetectCharacterLayer(Player, MapConfig, DetectedLayer))
