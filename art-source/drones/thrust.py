@@ -288,7 +288,7 @@ def sails(s, *, flight=False):
     link("chassis", None)
 
 
-def pistons(s):
+def pistons(s, *, flight=False):
     # Vertical freight presses carried in an open truss with a common return pipe.
     hull(
         T,
@@ -349,11 +349,19 @@ def pistons(s):
         for j in range(3):
             z = -7 - 11 * j
             chamber(L, octagon(28, 27, 12), z, 7, 0.54)
-            chamber(S, octagon(33 - j, 31 - j, 14), z - 5.3, 5.6)
+            chamber(
+                S,
+                octagon(33 - j, 31 - j, 14),
+                z - (4 if flight and j == 2 else 5.3),
+                4 if flight and j == 2 else 5.6,
+            )
+        if flight:
+            link(f"press_{s}_{index}", (x, y, -43), f"Drive_{s}_{index}")
         chamber(T, octagon(28, 25, 12), -39, 7)
         chamber(O, octagon(24, 22, 10), -44, 5)
         chamber(R, octagon(19, 16, 7), -47, 3)
         chamber(L, octagon(15, 13, 6), -49, 1.5)
+        link(f"Drive_{s}_{index}", None)
         for side in sides:
             for dy in (-14, 14):
                 cap(E, x + side * 32, y + dy, 0, 3.8, 56, n=8)

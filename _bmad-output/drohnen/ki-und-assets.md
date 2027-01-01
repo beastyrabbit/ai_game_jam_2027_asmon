@@ -46,3 +46,7 @@ OpenAI Codex (gpt-6.3-astra) in T3 Code für den gemeinsamen Blender-Export, bew
 ## Skim · 2. Januar 2027
 
 OpenAI Codex (gpt-6.3-astra) in T3 Code für die beweglichen Feldsegel und ihre Halter, Landekufen, Bewegung, Fernformen, Abfragen und Prüfung auf Grundlage der eigenen Skim-Studie bei 96debb6c. Gemeinsame Werkzeuge aus Watchbill und Sextant, Blender 5.3.1 mit Python, BMesh und NumPy. Keine neuen fremden Assets oder Bildanfragen.
+
+## Towline · 2. Januar 2027
+
+OpenAI Codex (gpt-6.3-astra) in T3 Code für die beweglichen Hubkammern, Stützen, Fracht, beide Fernformen, Abfragen und Prüfungen auf Grundlage der eigenen Towline-Studie bei 96debb6c. Gemeinsame Werkzeuge aus Watchbill und Sextant, Blender 5.3.1 mit Python, BMesh und NumPy. Keine neuen fremden Assets oder Bildanfragen.

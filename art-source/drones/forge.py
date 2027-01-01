@@ -906,7 +906,7 @@ def stencil(value, x, y, z, k, mat):
                 )
 
 
-def towline(drive=None):
+def towline(drive=None, *, flight=False):
     link("chassis", (0, 0, 0), "root")
     # Two long side girders with an open centre for the lift drum.
     for s in sides:
@@ -1006,7 +1006,10 @@ def towline(drive=None):
             [(-96, s * 33, 3), (-78, s * 33, 17), (-53, s * 34, 17), (-23, s * 36, 49)],
             3,
         )
+        if flight:
+            link(f"antenna_{s}", (-112, 49 * s, 23), "chassis")
         blade_fin(-112, 49 * s, 23, 37, s)
+        link("chassis", None)
         hull(
             C,
             [

@@ -1,0 +1,921 @@
+{
+  "schema": 1,
+  "plan": "D15",
+  "name": "Towline",
+  "units": "cm",
+  "forward": "+X",
+  "up": "+Z",
+  "fps": 30,
+  "leader": "Frame",
+  "attachments": [
+    {
+      "slot": "Frame",
+      "id": "portal",
+      "bones": [
+        "chassis"
+      ]
+    },
+    {
+      "slot": "Face",
+      "id": "grille",
+      "bones": [
+        "tug_head"
+      ]
+    },
+    {
+      "slot": "Antenna",
+      "id": "short_fins",
+      "bones": [
+        "antenna_-1",
+        "antenna_1"
+      ]
+    },
+    {
+      "slot": "Drive",
+      "id": "piston",
+      "bones": [
+        "Drive_-1_0",
+        "press_-1_0",
+        "Drive_-1_1",
+        "press_-1_1",
+        "Drive_-1_2",
+        "press_-1_2",
+        "Drive_1_0",
+        "press_1_0",
+        "Drive_1_1",
+        "press_1_1",
+        "Drive_1_2",
+        "press_1_2"
+      ]
+    },
+    {
+      "slot": "Rigging",
+      "id": "sling",
+      "bones": [
+        "sling"
+      ]
+    },
+    {
+      "slot": "Cargo",
+      "id": "ore_skip",
+      "bones": [
+        "cargo"
+      ]
+    }
+  ],
+  "hinges_cm": {
+    "root": [
+      [
+        0,
+        0,
+        0
+      ],
+      null
+    ],
+    "chassis": [
+      [
+        0.0,
+        0.0,
+        191.0
+      ],
+      "root"
+    ],
+    "Drive_-1_0": [
+      [
+        -103.0,
+        -131.0,
+        196.0
+      ],
+      "chassis"
+    ],
+    "press_-1_0": [
+      [
+        -103.0,
+        -131.0,
+        148.0
+      ],
+      "Drive_-1_0"
+    ],
+    "Drive_-1_1": [
+      [
+        0.0,
+        -131.0,
+        196.0
+      ],
+      "chassis"
+    ],
+    "press_-1_1": [
+      [
+        0.0,
+        -131.0,
+        148.0
+      ],
+      "Drive_-1_1"
+    ],
+    "Drive_-1_2": [
+      [
+        103.0,
+        -131.0,
+        196.0
+      ],
+      "chassis"
+    ],
+    "press_-1_2": [
+      [
+        103.0,
+        -131.0,
+        148.0
+      ],
+      "Drive_-1_2"
+    ],
+    "antenna_-1": [
+      [
+        -112.0,
+        -49.0,
+        214.0
+      ],
+      "chassis"
+    ],
+    "Drive_1_0": [
+      [
+        -103.0,
+        131.0,
+        196.0
+      ],
+      "chassis"
+    ],
+    "press_1_0": [
+      [
+        -103.0,
+        131.0,
+        148.0
+      ],
+      "Drive_1_0"
+    ],
+    "Drive_1_1": [
+      [
+        0.0,
+        131.0,
+        196.0
+      ],
+      "chassis"
+    ],
+    "press_1_1": [
+      [
+        0.0,
+        131.0,
+        148.0
+      ],
+      "Drive_1_1"
+    ],
+    "Drive_1_2": [
+      [
+        103.0,
+        131.0,
+        196.0
+      ],
+      "chassis"
+    ],
+    "press_1_2": [
+      [
+        103.0,
+        131.0,
+        148.0
+      ],
+      "Drive_1_2"
+    ],
+    "antenna_1": [
+      [
+        -112.0,
+        49.0,
+        214.0
+      ],
+      "chassis"
+    ],
+    "tug_head": [
+      [
+        116.0,
+        0.0,
+        193.0
+      ],
+      "chassis"
+    ],
+    "sling": [
+      [
+        0.0,
+        0.0,
+        227.0
+      ],
+      "chassis"
+    ],
+    "cargo": [
+      [
+        0.0,
+        0.0,
+        91.0
+      ],
+      "sling"
+    ]
+  },
+  "clips": {
+    "Hover": {
+      "file": "AS_TW_Hover.fbx",
+      "frames": 61,
+      "loop": true
+    },
+    "Bank": {
+      "file": "AS_TW_Bank.fbx",
+      "frames": 61,
+      "loop": true
+    },
+    "Brake": {
+      "file": "AS_TW_Brake.fbx",
+      "frames": 43,
+      "loop": false
+    },
+    "Takeoff": {
+      "file": "AS_TW_Takeoff.fbx",
+      "frames": 61,
+      "loop": false
+    },
+    "Land": {
+      "file": "AS_TW_Land.fbx",
+      "frames": 61,
+      "loop": false
+    }
+  },
+  "lods": {
+    "LOD0": {
+      "triangles": 34292,
+      "parts": {
+        "Frame": {
+          "file": "SK_TW_Frame_LOD0.fbx",
+          "triangles": 9876,
+          "bounds_cm": [
+            [
+              -147.0,
+              -139.0,
+              0.0
+            ],
+            [
+              153.0,
+              139.0,
+              265.16
+            ]
+          ],
+          "materials": [
+            "DCH_Graphite",
+            "M_I6_Ceramic",
+            "M_I6_Rubber",
+            "M_I6_Steel",
+            "M_I6_Paint",
+            "DCH_BlueSteel",
+            "DCH_Rim",
+            "M_I6_Brass",
+            "M_I6_Light",
+            "DCH_Ochre"
+          ]
+        },
+        "Face": {
+          "file": "SK_TW_Face_LOD0.fbx",
+          "triangles": 972,
+          "bounds_cm": [
+            [
+              69.0,
+              -33.9577,
+              172.0
+            ],
+            [
+              167.0,
+              33.9577,
+              219.7698
+            ]
+          ],
+          "materials": [
+            "DCH_BlueSteel",
+            "M_I6_Ceramic",
+            "M_I6_Rubber",
+            "M_I6_Light",
+            "M_I6_Brass",
+            "M_I6_Steel"
+          ]
+        },
+        "Antenna": {
+          "file": "SK_TW_Antenna_LOD0.fbx",
+          "triangles": 368,
+          "bounds_cm": [
+            [
+              -138.02,
+              -52.44,
+              213.9182
+            ],
+            [
+              -107.1376,
+              52.44,
+              251.4
+            ]
+          ],
+          "materials": [
+            "DCH_BlueSteel",
+            "M_I6_Brass",
+            "M_I6_Paint"
+          ]
+        },
+        "Drive": {
+          "file": "SK_TW_Drive_LOD0.fbx",
+          "triangles": 18072,
+          "bounds_cm": [
+            [
+              -145.0,
+              -171.5,
+              141.25
+            ],
+            [
+              145.0,
+              171.5,
+              242.8
+            ]
+          ],
+          "materials": [
+            "DCH_Graphite",
+            "DCH_Ochre",
+            "DCH_BlueSteel",
+            "M_I6_Ceramic",
+            "M_I6_Brass",
+            "DCH_Rim",
+            "M_I6_Rubber",
+            "M_I6_Steel",
+            "M_I6_Light"
+          ]
+        },
+        "Rigging": {
+          "file": "SK_TW_Rigging_LOD0.fbx",
+          "triangles": 536,
+          "bounds_cm": [
+            [
+              -73.0,
+              -56.0,
+              88.0
+            ],
+            [
+              73.0,
+              56.0,
+              219.5561
+            ]
+          ],
+          "materials": [
+            "DCH_Rim",
+            "M_I6_Brass",
+            "M_I6_Steel",
+            "DCH_BlueSteel"
+          ]
+        },
+        "Cargo": {
+          "file": "SK_TW_Cargo_LOD0.fbx",
+          "triangles": 4468,
+          "bounds_cm": [
+            [
+              -91.0,
+              -61.5,
+              0.5
+            ],
+            [
+              91.0,
+              61.5,
+              93.5
+            ]
+          ],
+          "materials": [
+            "DCH_Graphite",
+            "DCH_BlueSteel",
+            "DCH_Ochre",
+            "M_I6_Rubber",
+            "M_I6_Steel",
+            "DCH_Rim",
+            "M_I6_Brass",
+            "M_I6_Ceramic"
+          ]
+        }
+      }
+    },
+    "LOD1": {
+      "triangles": 13026,
+      "parts": {
+        "Frame": {
+          "file": "SK_TW_Frame_LOD1.fbx",
+          "triangles": 3752,
+          "bounds_cm": [
+            [
+              -146.6765,
+              -138.6154,
+              0.0
+            ],
+            [
+              152.8242,
+              138.6154,
+              265.02
+            ]
+          ],
+          "materials": [
+            "DCH_Graphite",
+            "M_I6_Ceramic",
+            "M_I6_Rubber",
+            "M_I6_Steel",
+            "M_I6_Paint",
+            "DCH_BlueSteel",
+            "DCH_Rim",
+            "M_I6_Brass",
+            "M_I6_Light",
+            "DCH_Ochre"
+          ]
+        },
+        "Face": {
+          "file": "SK_TW_Face_LOD1.fbx",
+          "triangles": 368,
+          "bounds_cm": [
+            [
+              69.0,
+              -33.8054,
+              172.0551
+            ],
+            [
+              166.8769,
+              33.8054,
+              219.6833
+            ]
+          ],
+          "materials": [
+            "DCH_BlueSteel",
+            "M_I6_Ceramic",
+            "M_I6_Rubber",
+            "M_I6_Light",
+            "M_I6_Brass",
+            "M_I6_Steel"
+          ]
+        },
+        "Antenna": {
+          "file": "SK_TW_Antenna_LOD1.fbx",
+          "triangles": 140,
+          "bounds_cm": [
+            [
+              -138.02,
+              -52.44,
+              213.9351
+            ],
+            [
+              -107.1253,
+              52.396,
+              251.3693
+            ]
+          ],
+          "materials": [
+            "DCH_BlueSteel",
+            "M_I6_Brass",
+            "M_I6_Paint"
+          ]
+        },
+        "Drive": {
+          "file": "SK_TW_Drive_LOD1.fbx",
+          "triangles": 6864,
+          "bounds_cm": [
+            [
+              -144.6539,
+              -171.5,
+              141.25
+            ],
+            [
+              144.6539,
+              171.5,
+              242.8
+            ]
+          ],
+          "materials": [
+            "DCH_Graphite",
+            "DCH_Ochre",
+            "DCH_BlueSteel",
+            "M_I6_Ceramic",
+            "M_I6_Brass",
+            "DCH_Rim",
+            "M_I6_Rubber",
+            "M_I6_Steel",
+            "M_I6_Light"
+          ]
+        },
+        "Rigging": {
+          "file": "SK_TW_Rigging_LOD1.fbx",
+          "triangles": 204,
+          "bounds_cm": [
+            [
+              -73.0,
+              -55.6154,
+              88.4167
+            ],
+            [
+              73.0,
+              55.6154,
+              219.5561
+            ]
+          ],
+          "materials": [
+            "DCH_Rim",
+            "M_I6_Brass",
+            "M_I6_Steel",
+            "DCH_BlueSteel"
+          ]
+        },
+        "Cargo": {
+          "file": "SK_TW_Cargo_LOD1.fbx",
+          "triangles": 1698,
+          "bounds_cm": [
+            [
+              -91.02,
+              -61.4077,
+              0.7679
+            ],
+            [
+              91.02,
+              61.4077,
+              93.2321
+            ]
+          ],
+          "materials": [
+            "DCH_Graphite",
+            "DCH_BlueSteel",
+            "DCH_Ochre",
+            "M_I6_Rubber",
+            "M_I6_Steel",
+            "DCH_Rim",
+            "M_I6_Brass",
+            "M_I6_Ceramic"
+          ]
+        }
+      }
+    },
+    "LOD2": {
+      "triangles": 948,
+      "parts": {
+        "Frame": {
+          "file": "SK_TW_Frame_LOD2.fbx",
+          "triangles": 228,
+          "bounds_cm": [
+            [
+              -146.0,
+              -110.0,
+              0.0
+            ],
+            [
+              146.0,
+              110.0,
+              263.0
+            ]
+          ],
+          "materials": [
+            "DCH_Ochre",
+            "DCH_BlueSteel",
+            "M_I6_Steel",
+            "DCH_Graphite",
+            "M_I6_Ceramic"
+          ]
+        },
+        "Face": {
+          "file": "SK_TW_Face_LOD2.fbx",
+          "triangles": 68,
+          "bounds_cm": [
+            [
+              72.0,
+              -33.0,
+              174.0
+            ],
+            [
+              166.5,
+              33.0,
+              217.0
+            ]
+          ],
+          "materials": [
+            "DCH_Graphite",
+            "M_I6_Light"
+          ]
+        },
+        "Antenna": {
+          "file": "SK_TW_Antenna_LOD2.fbx",
+          "triangles": 16,
+          "bounds_cm": [
+            [
+              -134.0,
+              -52.5,
+              210.0
+            ],
+            [
+              -110.0,
+              52.5,
+              249.0
+            ]
+          ],
+          "materials": [
+            "DCH_Graphite"
+          ]
+        },
+        "Drive": {
+          "file": "SK_TW_Drive_LOD2.fbx",
+          "triangles": 504,
+          "bounds_cm": [
+            [
+              -142.5,
+              -167.0,
+              141.0
+            ],
+            [
+              142.5,
+              167.0,
+              235.0
+            ]
+          ],
+          "materials": [
+            "DCH_Ochre",
+            "DCH_BlueSteel",
+            "M_I6_Ceramic",
+            "M_I6_Light"
+          ]
+        },
+        "Rigging": {
+          "file": "SK_TW_Rigging_LOD2.fbx",
+          "triangles": 72,
+          "bounds_cm": [
+            [
+              -70.5,
+              -55.0,
+              87.5
+            ],
+            [
+              70.5,
+              55.0,
+              219.6716
+            ]
+          ],
+          "materials": [
+            "M_I6_Steel",
+            "DCH_BlueSteel"
+          ]
+        },
+        "Cargo": {
+          "file": "SK_TW_Cargo_LOD2.fbx",
+          "triangles": 60,
+          "bounds_cm": [
+            [
+              -89.5,
+              -56.5,
+              1.0
+            ],
+            [
+              89.5,
+              56.5,
+              93.0
+            ]
+          ],
+          "materials": [
+            "DCH_Ochre",
+            "DCH_BlueSteel",
+            "DCH_Graphite"
+          ]
+        }
+      }
+    }
+  },
+  "collision": {
+    "mode": "query_only",
+    "center_space": "offset_from_joint_in_rest_model_axes",
+    "size_space": "full_extents_in_rest_model_axes",
+    "traffic": "none",
+    "boxes": [
+      {
+        "bone": "chassis",
+        "center_cm": [
+          0,
+          0,
+          0
+        ],
+        "size_cm": [
+          285,
+          128,
+          40
+        ]
+      },
+      {
+        "bone": "tug_head",
+        "center_cm": [
+          18,
+          0,
+          0
+        ],
+        "size_cm": [
+          61,
+          62,
+          38
+        ]
+      },
+      {
+        "bone": "cargo",
+        "center_cm": [
+          0,
+          0,
+          -44
+        ],
+        "size_cm": [
+          179,
+          110,
+          92
+        ]
+      },
+      {
+        "bone": "Drive_-1_0",
+        "center_cm": [
+          0,
+          0,
+          0
+        ],
+        "size_cm": [
+          75,
+          68,
+          103
+        ]
+      },
+      {
+        "bone": "Drive_-1_1",
+        "center_cm": [
+          0,
+          0,
+          0
+        ],
+        "size_cm": [
+          75,
+          68,
+          103
+        ]
+      },
+      {
+        "bone": "Drive_-1_2",
+        "center_cm": [
+          0,
+          0,
+          0
+        ],
+        "size_cm": [
+          75,
+          68,
+          103
+        ]
+      },
+      {
+        "bone": "Drive_1_0",
+        "center_cm": [
+          0,
+          0,
+          0
+        ],
+        "size_cm": [
+          75,
+          68,
+          103
+        ]
+      },
+      {
+        "bone": "Drive_1_1",
+        "center_cm": [
+          0,
+          0,
+          0
+        ],
+        "size_cm": [
+          75,
+          68,
+          103
+        ]
+      },
+      {
+        "bone": "Drive_1_2",
+        "center_cm": [
+          0,
+          0,
+          0
+        ],
+        "size_cm": [
+          75,
+          68,
+          103
+        ]
+      },
+      {
+        "bone": "chassis",
+        "center_cm": [
+          -108,
+          -56,
+          -100
+        ],
+        "size_cm": [
+          20,
+          23,
+          182
+        ]
+      },
+      {
+        "bone": "chassis",
+        "center_cm": [
+          -108,
+          56,
+          -100
+        ],
+        "size_cm": [
+          20,
+          23,
+          182
+        ]
+      },
+      {
+        "bone": "chassis",
+        "center_cm": [
+          103,
+          -56,
+          -100
+        ],
+        "size_cm": [
+          20,
+          23,
+          182
+        ]
+      },
+      {
+        "bone": "chassis",
+        "center_cm": [
+          103,
+          56,
+          -100
+        ],
+        "size_cm": [
+          20,
+          23,
+          182
+        ]
+      }
+    ]
+  },
+  "sky": {
+    "file": "SM_TW_Sky.fbx",
+    "triangles": 612,
+    "bounds_cm": [
+      [
+        -146.0,
+        -167.0,
+        62.5
+      ],
+      [
+        166.5,
+        167.0,
+        325.0
+      ]
+    ]
+  },
+  "sky_empty": {
+    "file": "SM_TW_Sky_Empty.fbx",
+    "triangles": 480,
+    "bounds_cm": [
+      [
+        -146.0,
+        -167.0,
+        62.5
+      ],
+      [
+        166.5,
+        167.0,
+        325.0
+      ]
+    ]
+  },
+  "fbx_bytes": {
+    "AS_TW_Bank.fbx": 211180,
+    "AS_TW_Brake.fbx": 185180,
+    "AS_TW_Hover.fbx": 205900,
+    "AS_TW_Land.fbx": 194828,
+    "AS_TW_Takeoff.fbx": 194812,
+    "SK_TW_Antenna_LOD0.fbx": 65868,
+    "SK_TW_Antenna_LOD1.fbx": 60668,
+    "SK_TW_Antenna_LOD2.fbx": 52124,
+    "SK_TW_Cargo_LOD0.fbx": 145628,
+    "SK_TW_Cargo_LOD1.fbx": 124124,
+    "SK_TW_Cargo_LOD2.fbx": 54748,
+    "SK_TW_Drive_LOD0.fbx": 429948,
+    "SK_TW_Drive_LOD1.fbx": 306332,
+    "SK_TW_Drive_LOD2.fbx": 63148,
+    "SK_TW_Face_LOD0.fbx": 87036,
+    "SK_TW_Face_LOD1.fbx": 73644,
+    "SK_TW_Face_LOD2.fbx": 54540,
+    "SK_TW_Frame_LOD0.fbx": 290444,
+    "SK_TW_Frame_LOD1.fbx": 210732,
+    "SK_TW_Frame_LOD2.fbx": 59500,
+    "SK_TW_Rigging_LOD0.fbx": 68860,
+    "SK_TW_Rigging_LOD1.fbx": 64300,
+    "SK_TW_Rigging_LOD2.fbx": 54508,
+    "SM_TW_Sky.fbx": 26588,
+    "SM_TW_Sky_Empty.fbx": 23756
+  }
+}
