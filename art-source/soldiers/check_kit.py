@@ -1,0 +1,342 @@
+"""Re-import every part and examine all interchangeable pairs, without keying animations."""
+
+import sys, json, itertools, math
+from pathlib import Path
+from collections import Counter
+import bpy
+import numpy as np
+from mathutils import Vector as V, Matrix as M
+from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
+from mathutils.geometry import intersect_ray_tri
+
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE), str(HERE.parent / "lib")]
+import spare, portrait, kit, mounts
+from check_ground import import_fbx, lowest_z, MAX_DEPTH_CM
+
+bones = spare.skeleton()
+
+
+def posture(turns):
+    pose = {}
+    for k, (p, _, _, parent) in bones.items():
+        local = M.Identity(4)
+        for axis, deg in turns.get(k, {}).items():
+            pivot = M.Translation(p)
+            local = local @ pivot @ M.Rotation(math.radians(deg), 4, axis) @ pivot.inverted()
+        pose[k] = pose.get(parent, M.Identity(4)) @ local
+    return pose
+
+
+def aim():
+    # Carry the original finger curl into the paired socket frames. Solve both
+    # elbows without stretching, in a single static test of the actual rifle.
+    pose = posture({"head": {"Z": 35}})
+    tr, prop = portrait.grasp(bones)
+    gun = kit.PAD @ mounts.BUTT.inverted()
+    for side, drop in (("l", -1.5), ("r", 0)):
+        suffix = "_" + side
+        upper, lower, hand = ["upperarm" + suffix, "lowerarm" + suffix, "hand" + suffix]
+        a, b, c = [V(bones[k][0]) for k in (upper, lower, hand)]
+        change = gun @ M.Translation((0, 0, drop)) @ prop.inverted()
+        for k in tr:
+            if k.endswith(suffix) and k.startswith(("hand", "thumb", "index", "middle", "ring", "pinky")):
+                pose[k] = change @ tr[k]
+        wrist = pose[hand] @ c
+        d = wrist - a
+        u, v = (b - a).length, (c - b).length
+        assert abs(u - v) < d.length < u + v
+        pole = V((0, 23, -35) if side == "l" else (0, -0.92, -0.39))
+        along = (d.length**2 + u * u - v * v) / (2 * d.length)
+        elbow = (
+            a
+            + d.normalized() * along
+            + (pole - pole.project(d)).normalized() * math.sqrt(u * u - along * along)
+        )
+        for k, x, y, p, q in ((upper, a, b, a, elbow), (lower, b, c, elbow, wrist)):
+            rot = (y - x).rotation_difference(q - p).to_matrix().to_4x4()
+            pose[k] = M.Translation(p) @ rot @ M.Translation(-x)
+    return pose, gun
+
+
+def samples():
+    yield "stand", posture({}), None
+    yield (
+        "run",
+        posture(
+            {
+                "spine_01": {"Y": 9},
+                "thigh_r": {"Y": -40},
+                "calf_r": {"Y": 55},
+                "thigh_l": {"Y": 23},
+                "calf_l": {"Y": 34},
+                "upperarm_l": {"Y": -37},
+                "lowerarm_l": {"Y": -43},
+                "upperarm_r": {"Y": 30},
+                "lowerarm_r": {"Y": -48},
+            }
+        ),
+        None,
+    )
+    yield (
+        "dodge",
+        posture(
+            {
+                "spine_02": {"X": 18},
+                "head": {"X": -13},
+                "thigh_l": {"X": 20, "Y": -25},
+                "thigh_r": {"Y": -17},
+                "calf_l": {"Y": 34},
+                "calf_r": {"Y": 29},
+                "upperarm_l": {"X": 20},
+                "upperarm_r": {"X": -19},
+            }
+        ),
+        None,
+    )
+    yield "aim", *aim()
+    for name, pitch, hip, knee, arm in [("crouch", 22, -62, 91, -57), ("prone", 80, -8, 15, -127)]:
+        turns = {
+            "spine_01": {"Y": pitch if name == "crouch" else 9},
+            "head": {"Y": -20 if name == "crouch" else -28},
+        }
+        if name == "prone":
+            turns["pelvis"] = {"Y": 90}
+        for side in ("_l", "_r"):
+            turns["thigh" + side] = {"Y": hip, "X": 10 if side == "_l" else -10}
+            turns["calf" + side] = {"Y": knee}
+            turns["foot" + side] = {"Y": -hip - knee}
+            turns["upperarm" + side] = {"Y": arm}
+            turns["lowerarm" + side] = {"Y": -37}
+        yield name, posture(turns), None
+
+
+class Part:
+    def __init__(self, obj, slot):
+        self.slot = slot
+        mesh = obj.data
+        mesh.calc_loop_triangles()
+        self.v = [obj.matrix_world @ v.co for v in mesh.vertices]
+        self.f = [tuple(t.vertices) for t in mesh.loop_triangles]
+        self.w = [
+            [(obj.vertex_groups[g.group].name, g.weight) for g in v.groups if g.weight > 0]
+            for v in mesh.vertices
+        ]
+        assert all(0 < len(w) <= 4 for w in self.w)
+        self.rings = []
+        tree = KDTree(len(self.v))
+        for i, p in enumerate(self.v):
+            tree.insert(p, i)
+        tree.balance()
+        for seam, bone, ring, axis, item in kit.seam_rows():
+            if slot not in item["parts"]:
+                continue
+            for point in ring:
+                hits = [i for _, i, _ in tree.find_range(point, 0.002) if self.w[i] == [(bone, 1.0)]]
+                assert len(hits) >= item["parts"].count(slot), ("gap", slot, seam, bone, point)
+                self.rings.append((bone, point, hits))
+
+    def move(self, pose):
+        self.xyz = [sum((pose[k] @ p * w for k, w in groups), V()) for p, groups in zip(self.v, self.w)]
+        for bone, p, hits in self.rings:
+            assert all((self.xyz[i] - pose[bone] @ p).length < 0.003 for i in hits), ("gap", bone, p)
+        self.tree = BVHTree.FromPolygons(self.xyz, self.f, all_triangles=True)
+
+
+def check_floor(models, level):
+    # Reuse the published joint test and ground limit for all modular meshes.
+    scene = bpy.context.scene
+    scene.render.fps = 30
+    source, _ = import_fbx(HERE.parent / "export/spare/AS_Spare_Fit.fbx")
+    clip = source.animation_data.action
+    start, end = map(round, clip.frame_range)
+    assert end - start == 30
+    for arm, obj, buffer in models:
+        anim = arm.animation_data_create()
+        anim.action = clip
+        anim.action_slot = source.animation_data.action_slot
+    depth = float("inf")
+    for frame in range(2 * (end - start) + 1):
+        scene.frame_set(start + frame // 2, subframe=(frame % 2) * 0.5)
+        graph = bpy.context.evaluated_depsgraph_get()
+        for arm, obj, buffer in models:
+            z = lowest_z(obj, graph, buffer)
+            assert math.isfinite(z) and z >= -MAX_DEPTH_CM, (level, obj.name, frame / 2, z)
+            depth = min(depth, z)
+    print("PASS floor", level, len(models) * (frame + 1), round(depth, 5))
+
+
+def read(root, meta, level):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.context.scene.unit_settings.scale_length = 0.01
+    parts = {}
+    basis = None
+    models = []
+    for name, spec in meta["parts"].items():
+        path = root / ("SK_Spare_" + name + (f"_LOD{level}" if level else "") + ".fbx")
+        stats = spec["files"][path.name]
+        assert path.stat().st_size == stats["bytes"]
+        arm, (obj,) = import_fbx(path)
+        assert set(arm.data.bones.keys()) == set(bones)
+        current = {
+            b.name: (b.parent.name if b.parent else None, tuple(map(tuple, b.matrix_local)))
+            for b in arm.data.bones
+        }
+        if basis is None:
+            basis = current
+        assert current == basis
+        for b in arm.data.bones:
+            assert (
+                current[b.name][0] == bones[b.name][3]
+                and (arm.matrix_world @ b.head_local - V(bones[b.name][0])).length < 0.003
+            )
+        slot = spec["slot"]
+        assert bool(spec["hides"]) == (name.startswith("A0"))
+        if spec["hides"]:
+            assert spec["hides"] == [kit.BASE[slot]]
+        models.append((arm, obj, np.empty((len(obj.data.vertices), 3), "f")))
+        part = Part(obj, slot)
+        assert len(part.f) == stats["triangles"], name
+        if name.endswith("_Chest"):
+            gauge = [
+                p
+                for p in obj.data.polygons
+                if obj.data.materials[p.material_index].name.split(".")[0] == "M_Health"
+            ]
+            assert gauge and all(
+                abs(
+                    (part.v[obj.data.loops[i].vertex_index].z - 127) / 16
+                    - obj.data.uv_layers.active.data[i].uv.x
+                )
+                < 0.001
+                for p in gauge
+                for i in p.loop_indices
+            )
+        if slot in kit.SLOTS:
+            parts[name] = part
+    assert len(parts) == 15
+    check_floor(models, level)
+    return parts
+
+
+def overlaps(a, b, pose):
+    # There is designed overlap between the lining and outer joint guards.
+    # Check the actual line of intersection, not the triangle centres.
+    hits = a.tree.overlap(b.tree)
+    if not hits:
+        return 0, Counter()
+    slots = {a.slot, b.slot}
+    centers = [
+        (pose[k] @ V(bones[k][0]), radius)
+        for k, radius in (
+            [("neck_02", 19)]
+            if slots == {"Chest", "Helmet"}
+            else [("spine_01", 23)]
+            if slots == {"Chest", "Legs"}
+            else [(f"lowerarm_{s}", 12) for s in "lr"]
+            if slots == {"Chest", "Gloves"}
+            else [(f"calf_{s}", 16) for s in "lr"]
+            if slots == {"Boots", "Legs"}
+            else []
+        )
+    ]
+    alerts = Counter()
+    for i, j in hits:
+        tri = [[obj.xyz[t] for t in obj.f[index]] for obj, index in ((a, i), (b, j))]
+
+        def outside():
+            if not centers:
+                return True
+            if any(all((v - c).length < r for v in face) for c, r in centers for face in tri):
+                return False
+            for face, edges in (tri, tri[::-1]):
+                for h in range(3):
+                    d = edges[h] - edges[h - 1]
+                    hit = intersect_ray_tri(*face, d, edges[h - 1], True)
+                    if hit is None or (hit - edges[h - 1]).length > d.length + 0.001:
+                        continue
+                    if not any((hit - c).length < r for c, r in centers):
+                        return True
+            return False
+
+        if outside():
+
+            def label(obj, idx):
+                return max(obj.w[obj.f[idx][0]], key=lambda t: t[1])[0]
+
+            alerts[(label(a, i), label(b, j))] += 1
+    return len(hits), alerts
+
+
+def check_switches(path, meta):
+    bpy.ops.wm.open_mainfile(filepath=str(path))
+    scene = bpy.context.scene
+    arm = scene.objects["Armature"]
+    assert set(arm.data.bones.keys()) == set(bones)
+    assert len([img for img in bpy.data.images if img.packed_file]) == 3
+    for name, socket in meta["ue_reference_sockets"].items():
+        marker = scene.objects[name]
+        assert marker.parent == arm and marker.parent_bone == socket["bone"]
+        x, y, z = marker.matrix_world.translation
+        assert (V((x, -y, z)) - V(socket["position_cm"])).length < 0.001
+    for code in itertools.product(range(3), repeat=5):
+        expected = set()
+        for state, slot in zip(code, kit.SLOTS):
+            arm[slot] = state
+            expected.add(kit.BASE[slot] if not state else kit.SETS[state] + "_" + slot)
+        arm.update_tag()
+        bpy.context.view_layer.update()
+        for attr in ("hide_render", "hide_viewport"):
+            actual = {obj.name for obj in scene.objects if obj.type == "MESH" and not getattr(obj, attr)}
+            assert actual == expected, (code, attr, actual)
+    for slot in ("Pouches", "Holster"):
+        arm[slot] = 1
+        arm.update_tag()
+        bpy.context.view_layer.update()
+        assert not scene.objects["Gear_" + slot].hide_render
+    print("PASS 243 outfits and both gear switches")
+
+
+def run(root, output, blend):
+    meta = json.loads((root / "sizes.json").read_text())
+    assert meta["interfaces"] == kit.SPEC
+    check_switches(blend, meta)
+    report = {}
+    for level in range(4):
+        parts = read(root, meta, level)
+        for name, pose, gun in samples():
+            for part in parts.values():
+                part.move(pose)
+            if gun:
+                _, objects = import_fbx(HERE.parent / "export/rifle/SK_Rifle.fbx")
+                for obj in objects:
+                    obj.matrix_world = gun @ obj.matrix_world
+                    rifle = Part(obj, "Rifle")
+                    rifle.move({k: M.Identity(4) for groups in rifle.w for k, _ in groups})
+                    parts[obj.name.split(".")[0]] = rifle
+            row = {}
+            for (x, a), (y, b) in itertools.combinations(parts.items(), 2):
+                if a.slot == b.slot:
+                    continue
+                total, alerts = overlaps(a, b, pose)
+                if total:
+                    row[x + "/" + y] = {"hits": total, "outside": {"/".join(k): v for k, v in alerts.items()}}
+            report[f"{level}/{name}"] = row
+            print(
+                "CONTACT",
+                level,
+                name,
+                [(k, v["outside"]) for k, v in row.items() if v["outside"]],
+                flush=True,
+            )
+            parts = {k: v for k, v in parts.items() if v.slot != "Rifle"}
+    output.write_text(json.dumps(report, indent=2) + "\n")
+    failures = [(case, k) for case, row in report.items() for k, v in row.items() if v["outside"]]
+    if failures:
+        raise ValueError(f"Overlaps outside joint zones: {failures}")
+    print("PASS rings, weights and skeleton. No contacts outside joint zones.")
+
+
+if __name__ == "__main__":
+    run(*[Path(s).resolve() for s in sys.argv[sys.argv.index("--") + 1 :]])

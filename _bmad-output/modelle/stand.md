@@ -1,6 +1,6 @@
 # 3D-Modelle: Stand und Übergabe
 
-Stand 1. Januar 2027. Ob ein Modell gut aussieht, entscheidet der User. Die aktuelle Fassung setzt die Rückmeldung zu den Waffen und zu den Bewegungen der Käfer um.
+Stand 1. Januar 2027. Ob ein Modell gut aussieht, entscheidet der User. Für Spare sind der Grundkörper und die beiden ersten mischbaren Rüstungen bereit.
 
 ## Fertig zum Beurteilen: Läufer A1
 
@@ -88,7 +88,85 @@ Gemeinsamer Bildersatz `art-source/export/field` mit 1.024 × 1.024 Pixeln, 5.21
 
 Beide Blender-Dateien und alle zwölf FBX wurden zurückgelesen. Geprüft sind die eingebetteten Bilder, Skelett, Skalierung, Bewegungen und Füllrichtung in jeder Detailstufe. Der Unreal-Test steht aus.
 
-## Spare, zweite Fassung
+## Spare mit wechselbarer Rüstung
+
+Aktuell ist [wardrobe.blend](../../art-source/soldiers/wardrobe.blend) mit 28.052.725 Byte. Die Figur trägt zunächst die Startrüstung. Am ausgewählten Objekt `Armature` unter „Benutzerdefinierte Eigenschaften“ jeden der fünf Werte einzeln ändern. In der Materialvorschau sind auch die Farbtöne sichtbar.
+
+| Wert | Auswahl | Bilder |
+| --- | --- | --- |
+| 0 | Grundkörper im Unteranzug | [Mit austauschbarem Kopf](bilder/spare-kit-00000.webp) |
+| 1 | A01, mittel | [Startrüstung](bilder/spare-kit-11111.webp) |
+| 2 | A05, schwer | [Ocker mit Schulterwalzen](bilder/spare-kit-22222.webp) |
+
+[Gemischt mit schwerer Brust](bilder/spare-kit-12121.webp) · [Gemischt mit schwerem Helm](bilder/spare-kit-21212.webp) · [Ohne Helm](bilder/spare-kit-02112.webp) · [Lebensanzeige](bilder/spare-kit-rear.webp)
+
+A05 übernimmt die runden Schultern und breiten Beinschienen der vierten Figur aus `trupp-04.png` und die Farbe von Set 05 aus `sets-01.webp`. Der Kopf ist ein einfacher eigener Platzhalter ohne Gesichtsmimik. Der Unteranzug endet in dünnen Innenhandschuhen und weichen Innenschuhen. Für jede Stelle ist immer genau eine Variante sichtbar. Die beiden Schalter `Pouches` und `Holster` steuern zusätzliche Ausrüstung unabhängig davon mit 0 oder 1.
+
+### Übergabe an Unreal 5.9
+
+Die alten sieben Ausrüstungsdateien unter `art-source/export/spare/modules/` sind ersetzt. [sizes.json](../../art-source/export/spare/modules/sizes.json) enthält je Teil den Platz, die verdeckten Körperbereiche in `hides`, alle vier Detailstufen, Dreiecke und Byte. `Helmet` ersetzt `Head`, `Chest` ersetzt `Torso` einschließlich Schultern und Oberarmen, `Gloves` ersetzt `Hands` samt Unterarmen, `Legs` ersetzt `Hips` samt Hüfte, Oberschenkeln und Knien, `Boots` ersetzt `Feet` samt Unterschenkeln. Die Teile folgen dem gleichen Skelett mit 64 Knochen. Für Leader Pose die Grundfigur als Quelle behalten und die verdeckten Abschnitte ausblenden. Bei ausgeblendeter Quelle müssen deren Knochen weiter aktualisiert werden.
+
+Für die wechselbare Figur gelten die `ue_reference_sockets` aus **modules/sizes.json**. Der Schaft liegt auf einer erhöhten Stütze, damit er beim Zielen den Oberarm freilässt. Daher weicht `Shoulder_R` vom älteren Vergleichsmodell ab. Die Umrechnung steht weiter unten. `Mount_Tags`, `Mount_Badge`, `Mount_NightVision`, `Mount_Pouches` und `Mount_Holster` sind für Anbauteile vorgesehen. Die letzten beiden haben bereits eigene Modelle mit Knochengewichten. Diese folgen direkt dem Skelett und brauchen keine zweite Befestigung. Die drei anderen sind zunächst Ansatzpunkte.
+
+Die beiden Brustteile enthalten die Lebensanzeige an derselben Stelle mit demselben Material und Füllverlauf. Alle Teile verwenden die drei vorhandenen 2K-Bilder von Spare. In Unreal die Farbtöne `tints_linear` für die entsprechenden Materialplätze als Multiplikator auf die lineare Grundfarbe von `M_Spare` anwenden. `M_Health` bleibt separat. Für ein einzelnes Teil im Inventar den Mittelpunkt seiner sichtbaren Geometrie als Drehpunkt nutzen. Die FBX selbst behalten den gemeinsamen Ursprung am Boden.
+
+### Prüfung
+
+[interfaces.json](../../art-source/soldiers/interfaces.json) gibt für alle Sets Lage, Achse, Umfang, Radien, Überdeckung und Knochen in Blender-Koordinaten vor. Die 20 Punkte jedes Rings bleiben in allen Detailstufen erhalten. Unter den Außenplatten laufen die Stoffeinsätze weiter. Die Naht am Ellenbogen verbindet Brust und Handschuh. Die Handgelenknaht liegt innerhalb des Handschuhteils.
+
+- Die gespeicherte Blender-Datei schaltet alle 243 Kombinationen der fünf Plätze einschließlich Unteranzug. Darunter sind 32 Kombinationen aus den zwei Rüstungen ohne freie Stelle.
+- Alle 68 FBX wurden zurückgelesen. In jeder der vier Detailstufen prüft das Skript die 90 möglichen Paare unterschiedlicher Plätze in sechs statischen Haltungen. Stehen, Rennen, Ausweichen, Zielen, Hocken und Liegen ergeben 2.160 Paarprüfungen. Beim Zielen kommt das Spielgewehr in höchster Detailstufe hinzu.
+- Die Bodenprüfung mit der vorhandenen Bewegung `Fit` umfasst 4.148 Messungen an den 17 Teilen in vier Stufen. Die Grenze von 2 cm wurde eingehalten.
+- Keine Lücke an den vorgeschriebenen Nahtpunkten und keine gemeldete Durchdringung außerhalb der Gelenkbereiche. Der Prüfbericht zählt auch die Überdeckungen innerhalb dieser Bereiche. Für Hals, Taille, Ellenbogen und Knie gelten Prüfradien von 19, 23, 12 und 16 cm um die jeweiligen Knochenanfänge. Eine absichtlich um 2 mm verschobene Naht und ein in die Brust versetzter Stiefel wurden erkannt.
+- Die Prüfung erfasst keine Überschneidungen innerhalb desselben Teils, keine Bewegungsübergänge und keine freie Kombination verschiedener Detailstufen. Taschen und Holster werden auf Umschaltung und Import geprüft. Die Passform der Zusatzgeräte und die gemischte Figur in Unreal 5.9 sind noch offen. Weitere Sets folgen erst nach dem Mischtest in Unreal.
+
+### Speicherbedarf
+
+Die Tabelle zeigt die gemessenen Quelldateien in Byte. Die letzte Spalte enthält die höchste Stufe bereits.
+
+| Teil | Dreiecke nah | FBX nah | Vier FBX |
+| --- | ---: | ---: | ---: |
+| A01_Boots | 11.724 | 594.668 | 1.348.112 |
+| A01_Chest | 21.096 | 951.868 | 2.012.624 |
+| A01_Gloves | 21.792 | 1.054.956 | 2.155.536 |
+| A01_Helmet | 8.010 | 446.380 | 1.082.112 |
+| A01_Legs | 12.308 | 635.404 | 1.421.472 |
+| A05_Boots | 7.952 | 435.260 | 1.078.336 |
+| A05_Chest | 23.880 | 1.057.100 | 2.182.624 |
+| A05_Gloves | 21.156 | 1.022.252 | 2.109.056 |
+| A05_Helmet | 4.636 | 295.452 | 838.096 |
+| A05_Legs | 8.360 | 473.548 | 1.145.744 |
+| Feet | 3.204 | 261.900 | 771.408 |
+| Gear_Holster | 364 | 150.620 | 576.112 |
+| Gear_Pouches | 3.984 | 283.356 | 803.552 |
+| Hands | 10.628 | 590.236 | 1.354.928 |
+| Head | 4.916 | 325.740 | 878.112 |
+| Hips | 3.880 | 291.980 | 827.248 |
+| Torso | 5.816 | 371.484 | 963.392 |
+
+Die 68 FBX wiegen 21.548.464 Byte. Dazu kommen 13.309 Byte für die Liste und 22.513.640 Byte für den gemeinsamen Bildersatz. Ein weiteres Set ist mit dem Mittelwert beider Sets veranschlagt. Grundkörper, Kopf, Taschen und Holster zählen einmal. Bei eigenen Bildern je Set teilt der Grundkörper den ersten Satz. Dezimale MB, ohne Blender-Datei, Waffen, Begleiter und Größenliste.
+
+| Sets | Nur nahe FBX und gemeinsame Bilder | Vier Stufen und gemeinsame Bilder | Vier Stufen und eigene Bilder je Set |
+| --- | ---: | ---: | ---: |
+| 2 | 31,76 MB | 44,06 MB | 66,58 MB |
+| 10 | 59,62 MB | 105,56 MB | 308,18 MB |
+| 12 | 66,59 MB | 120,93 MB | 368,58 MB |
+
+Die bisherigen 35 MB für Spieler, Waffen und Begleiter sind damit gefährdet. Jede FBX enthält das Skelett erneut. Unreal kann es teilen und Bilder anders komprimieren. Maßgeblich ist eine Messung des gepackten Spiels. Zuerst gemeinsame Bilder und die Erzeugung ferner Stufen in Unreal gegen den Import aller vier Stufen messen.
+
+### Wechselbare Teile neu bauen
+
+Aus dem Repo-Hauptordner. Der Bau schreibt auch eine Kopie des gemeinsamen Bildersatzes in `atlas/`. Diese ist mit den drei vorhandenen Exportbildern bytegleich und wird im Repo nur einmal gespeichert.
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 nice -n 15 blender -t 5 -b --factory-startup --python-exit-code 1 -P art-source/soldiers/build_kit.py -- /tmp/dchkit
+```
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 nice -n 15 blender -t 5 -b --factory-startup --python-exit-code 1 -P art-source/soldiers/check_kit.py -- /tmp/dchkit/modules /tmp/dchkit/contacts.json /tmp/dchkit/wardrobe.blend
+```
+
+## Spare, zweite Fassung als festes Vergleichsmodell
 
 [Vergleichsbild mit Gewehr](bilder/spare-pose.webp) · [Nahansicht](bilder/spare-detail.webp) · [Vier Ansichten](bilder/spare-grid.webp) · [Rücken](bilder/spare-2.webp) · [Vorlage](../concept-art-figuren/3d/spare/vorlage.webp)
 
@@ -96,11 +174,11 @@ Die erste Figur links in `trupp-06.png` dient als Vorlage. Die Haltung und die K
 
 `art-source/soldiers/spare.blend` umfasst 26.974.290 Byte. Die Figur ist mit Helm rund 192 cm hoch, schaut nach +X und steht am Ursprung. Der Export in `art-source/export/spare` enthält vier Detailstufen mit 77.442 / 28.656 / 11.206 / 4.055 Dreiecken. 30.572.196 Byte mit Prüfbewegung, JSON und den drei eigenen Bildern. Das ist die Größe der Quelldateien vor dem Packen für Unreal.
 
-- Die sieben Teile unter `modules/` sind eine alternative Importmöglichkeit für austauschbare Ausrüstung. Zusammen 4.057.919 Byte mit Größenliste. Nur die benötigten Varianten ins Spiel nehmen.
+- Die wechselbaren Teile stehen oben. Das feste Vergleichsmodell wird für den Bildvergleich und die bisherigen Bewegungsprüfungen aufbewahrt.
 - **Materialwechsel.** Spare hat jetzt das eigene Material `M_Spare` mit drei 2K-Bildern im Exportordner, zusammen 22.513.640 Byte. `T_Spare_D` ist die Farbe mit sRGB, `T_Spare_N` die Struktur mit dem Grünkanal für Unreal und `T_Spare_ORM` enthält Schatten, Rauheit und Metallanteil ohne sRGB. Die Waffen behalten `M_Field` und ihre bisherigen 1K-Bilder. Für die Texturen von Spare verwendet `finish.py` drei CC0-Fotos. Quellen und Bearbeitung stehen in [KI und Assets](ki-und-assets.md).
 - 64 Knochen, A-Pose, Wurzel `root`, `pelvis`, fünf Rücken- und zwei Halsknochen, Finger und Drehknochen. Eigene Proportionen. Zum Übertragen von Bewegungen in Unreal die Ketten für Rumpf, Kopf, Arme, Beine und Finger zuordnen und die Grundpose abgleichen. Der Aufbau folgt den Namen der Unreal-Mannequins. Er hat keine zusätzlichen IK- oder Korrekturknochen. Die Drehknochen sind für die Zuordnung vorhanden, die Panzerteile bewegen sich starr mit ihrem jeweiligen Gelenk.
 - Die Lebensanzeige `M_Health` ist am Rucksack befestigt und separat austauschbar. UV0.U steigt von unten nach oben von 0 bis 1. Der gleiche Füllvergleich wie bei der Waffe funktioniert. Die Vorschau ist türkis, der ausgeschaltete Einsatz bleibt dunkel. Die endgültige Farbe und die Zeichen aus dem Interface legt das Spiel fest.
-- Alle zwölf FBX wurden zurückgelesen. Die 64 Knochen, ihre Hierarchie und Grundstellung, die Namen der 28 Objekte in vier Stufen sowie Form und Bildkoordinaten der Lebensanzeige stimmen mit der ersten Fassung überein. `AS_Spare_Fit` ist weiterhin eine Prüfbewegung für die Gelenke. Keine neue Laufbewegung.
+- Die fünf FBX des festen Modells wurden zurückgelesen. Die 64 Knochen, ihre Hierarchie und Grundstellung, die Namen der 28 Objekte in vier Stufen sowie Form und Bildkoordinaten der Lebensanzeige stimmen mit der ersten Fassung überein. `AS_Spare_Fit` ist weiterhin eine Prüfbewegung für die Gelenke. Keine neue Laufbewegung.
 - Die Haltung mit Gewehr dient ausschließlich dem Vergleich. `portrait.py` lädt Entwurf 01 aus `art-source/weapons/arsenal.blend` nach dem Export. Die Prüfung vergleicht die Dreiecke aller sieben Teile der Figur mit den fünf Teilen des Gewehrs. In dieser einzelnen Haltung wurden keine Überschneidungen zwischen Figur und Waffe gefunden. Beim Schießen, Nachladen und Laufen muss der Griff in Unreal 5.9 separat abgestimmt werden. Auch die Übertragung von Bewegungen und die Anzeige im Spiel sind noch offen.
 
 ### Gewehr anlegen
@@ -135,9 +213,6 @@ PYTHONDONTWRITEBYTECODE=1 nice -n 15 blender -b --factory-startup --python-exit-
 nice -n 15 blender -b --factory-startup --python-exit-code 1 -P art-source/lib/check_field.py -- /tmp/dch2/export/spare /tmp/dch2/src/spare.blend
 ```
 
-```sh
-nice -n 15 blender -b --factory-startup --python-exit-code 1 -P art-source/lib/check_fbx.py -- /tmp/dch2/export/spare/modules
-```
 
 ## Spucker A4, The Porter und gemeinsamer Bildersatz
 
@@ -195,7 +270,7 @@ PYTHONDONTWRITEBYTECODE=1 nice -n 15 blender -t 5 -b --factory-startup --python-
 
 ## Als Nächstes
 
-1. Neue Fassung beurteilen lassen.
+1. A01 und A05 in Unreal 5.9 mischen, auf die endgültigen Bewegungen übertragen und die Paketgröße messen. Die Zeichnungen sehen insgesamt zwölf Sets vor.
 2. In Unreal 5.9 die Übergänge der Bewegungen, den Bodenkontakt auf Schrägen und die Kosten bei 100 Gegnern prüfen.
 3. Waffen und Anzeigen in Unreal 5.9 testen.
 4. Für den Hirten und den Schützen die bestätigten Entwürfe prüfen. Die drei freigegebenen Bildanfragen für Spare, A4 und The Porter sind verbraucht. Keine neuen Anfragen für die Waffen.

@@ -505,6 +505,9 @@ class Suit:
             (0, 1, 0),
         )
         self.strap(E, [(8.4, 45.46, 121.55), (9.9, 48, 123.2), (9.3, 50.2, 125.5)], 1.2, 1.4)
+        self.glove()
+
+    def glove(self):
         self.joint("hand")
         self.shell(
             L, [(102, 3.8, 55, 6.23, 3.63), (106, 3.5, 54, 7.1, 4.41), (113, 2, 51, 5.95, 4.6)], 14, 0.45, 0.56
@@ -587,7 +590,7 @@ class Suit:
         self.panel(C, [(6, 26, 88), (-7, 26, 90), (-7, 27, 73), (7, 27, 74)], 4, 2.2, 0.53, (0, 1, 0))
         self.joint("calf")
         self.folds((3, 17, 64), (1.6, 18.6, 47), 9.72, 9.53)
-        self.bar(D, (2.3, 17.7, 57), (0, 21, 12), 9.06, 7.24, 16)
+        self.shin_liner()
         self.bar(L, (2.8, 17.2, 62), (2.6, 17.6, 56), 10.44, 10.31, 16, 0.41)
         self.panel(
             S,
@@ -605,6 +608,12 @@ class Suit:
         )
         self.pin(15.92, 13.7, 62.4, 0.59)
         self.pin(15.92, 21.5, 62.4, 0.59)
+        self.shin()
+
+    def shin_liner(self):
+        self.bar(D, (2.3, 17.7, 57), (0, 21, 12), 9.06, 7.24, 16)
+
+    def shin(self):
         self.shell(C, [(23, 0, 20, 8.44, 7.94), (41, -2, 19, 10.75, 10.63), (48, 0, 18, 9.56, 10.45)], 16, 0.57)
         self.panel(
             S,
@@ -677,9 +686,15 @@ class Suit:
                 0.2,
             )
 
+        self.shin_trim()
+        self.ankle()
+
+    def shin_trim(self):
         self.strap(E, [(13.5, 18.4, 45), (13.3, 18.76, 39), (11.26, 20, 23)], 0.69, 1.17)
         self.pin(11.9, 11.66, 47, 0.56)
         self.pin(11.9, 25.86, 47, 0.56)
+
+    def ankle(self):
         self.bar(S, (0, 26, 15), (0, 31, 15), 5.42, n=14, bev=0.51)
         self.bar(E, (0, 30, 15), (0, 31.6, 15), 3.49, n=14, bev=0.26)
         self.bar(D, (0, 31, 15), (0, 31.98, 15), 1.69, n=10)
@@ -818,6 +833,9 @@ class Suit:
             self.leg()
         self.side = 1
         self.kit()
+        return self.objects()
+
+    def objects(self):
         mats = h.materials() + [bpy.data.materials.new("part6"), bpy.data.materials.new("part7")]
         obs = []
         for slot, (vs, fs, ms, weights) in self.parts.items():

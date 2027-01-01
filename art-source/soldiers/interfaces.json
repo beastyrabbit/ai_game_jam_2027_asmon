@@ -1,0 +1,12 @@
+{
+  "units": "cm",
+  "axes": "Blender +X forward, +Y left, +Z up. Mirror paired rows about Y=0 for right.",
+  "segments": 20,
+  "seams": {
+    "neck":  {"parts":["Chest","Helmet"], "bone":"neck_02", "perimeter":45.0531, "center":[0,0,165], "axis":[0,0,1], "radii":[7.2,7.2], "depth":[8,4]},
+    "waist": {"parts":["Legs","Chest"], "bone":"pelvis", "perimeter":88.0508, "center":[0,0,106], "axis":[0,0,1], "radii":[12,16], "depth":[6,7]},
+    "elbow": {"parts":["Chest","Gloves"], "bone":"lowerarm_l", "perimeter":38.7957, "center":[-2,40,130], "axis":[4,11,-18], "radii":[6.2,6.2], "depth":[5,5]},
+    "wrist": {"parts":["Gloves","Gloves"], "bone":"hand_l", "perimeter":25.0295, "center":[2,51,112], "axis":[4,11,-18], "radii":[4,4], "depth":[4,4]},
+    "knee": {"parts":["Legs","Boots"], "bone":"calf_l", "perimeter":48.1818, "center":[2.4,17.8,50], "axis":[-3,4,-44], "radii":[7.7,7.7], "depth":[8,7]}
+  }
+}

@@ -1,9 +1,680 @@
 {
-  "SK_Spare_Suit.fbx": 2498524,
-  "SK_Spare_Helmet.fbx": 444188,
-  "SK_Spare_Pauldrons.fbx": 233260,
-  "SK_Spare_Pack.fbx": 312620,
-  "SK_Spare_Pouches.fbx": 283180,
-  "SK_Spare_Holster.fbx": 150428,
-  "SK_Spare_Health.fbx": 135484
+  "ue_reference_sockets": {
+    "Weapon_R": {
+      "bone": "hand_r",
+      "position_cm": [
+        10.86566,
+        51.59061,
+        98.39449
+      ],
+      "rotation_xyzw": [
+        0.19079104,
+        0.73010182,
+        0.22614557,
+        0.61596131
+      ]
+    },
+    "Palm_L": {
+      "bone": "hand_l",
+      "position_cm": [
+        3.72,
+        -49.64511,
+        104.32877
+      ],
+      "rotation_xyzw": [
+        -0.88476777,
+        1e-08,
+        1e-08,
+        0.46603224
+      ]
+    },
+    "Shoulder_R": {
+      "bone": "clavicle_r",
+      "position_cm": [
+        16.0,
+        26.0,
+        166.0
+      ],
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        -0.46174869,
+        0.88701081
+      ]
+    },
+    "Mount_Tags": {
+      "bone": "spine_05",
+      "position_cm": [
+        21.6,
+        0.0,
+        151.0
+      ],
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "Mount_Badge": {
+      "bone": "spine_05",
+      "position_cm": [
+        20.6,
+        -10.0,
+        145.0
+      ],
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "Mount_NightVision": {
+      "bone": "head",
+      "position_cm": [
+        19.0,
+        0.0,
+        184.0
+      ],
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "Mount_Pouches": {
+      "bone": "pelvis",
+      "position_cm": [
+        15.0,
+        0.0,
+        104.0
+      ],
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "Mount_Holster": {
+      "bone": "thigh_r",
+      "position_cm": [
+        0.0,
+        27.0,
+        86.0
+      ],
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    }
+  },
+  "parts": {
+    "Hips": {
+      "slot": "Legs",
+      "hides": [],
+      "files": {
+        "SK_Spare_Hips.fbx": {
+          "bytes": 291980,
+          "triangles": 3880
+        },
+        "SK_Spare_Hips_LOD1.fbx": {
+          "bytes": 211372,
+          "triangles": 1578
+        },
+        "SK_Spare_Hips_LOD2.fbx": {
+          "bytes": 170524,
+          "triangles": 758
+        },
+        "SK_Spare_Hips_LOD3.fbx": {
+          "bytes": 153372,
+          "triangles": 428
+        }
+      }
+    },
+    "Torso": {
+      "slot": "Chest",
+      "hides": [],
+      "files": {
+        "SK_Spare_Torso.fbx": {
+          "bytes": 371484,
+          "triangles": 5816
+        },
+        "SK_Spare_Torso_LOD1.fbx": {
+          "bytes": 243836,
+          "triangles": 2342
+        },
+        "SK_Spare_Torso_LOD2.fbx": {
+          "bytes": 186492,
+          "triangles": 1100
+        },
+        "SK_Spare_Torso_LOD3.fbx": {
+          "bytes": 161580,
+          "triangles": 595
+        }
+      }
+    },
+    "Hands": {
+      "slot": "Gloves",
+      "hides": [],
+      "files": {
+        "SK_Spare_Hands.fbx": {
+          "bytes": 590236,
+          "triangles": 10628
+        },
+        "SK_Spare_Hands_LOD1.fbx": {
+          "bytes": 346620,
+          "triangles": 4220
+        },
+        "SK_Spare_Hands_LOD2.fbx": {
+          "bytes": 232972,
+          "triangles": 1930
+        },
+        "SK_Spare_Hands_LOD3.fbx": {
+          "bytes": 185100,
+          "triangles": 1014
+        }
+      }
+    },
+    "Feet": {
+      "slot": "Boots",
+      "hides": [],
+      "files": {
+        "SK_Spare_Feet.fbx": {
+          "bytes": 261900,
+          "triangles": 3204
+        },
+        "SK_Spare_Feet_LOD1.fbx": {
+          "bytes": 196588,
+          "triangles": 1280
+        },
+        "SK_Spare_Feet_LOD2.fbx": {
+          "bytes": 163356,
+          "triangles": 594
+        },
+        "SK_Spare_Feet_LOD3.fbx": {
+          "bytes": 149564,
+          "triangles": 320
+        }
+      }
+    },
+    "Head": {
+      "slot": "Helmet",
+      "hides": [],
+      "files": {
+        "SK_Spare_Head.fbx": {
+          "bytes": 325740,
+          "triangles": 4916
+        },
+        "SK_Spare_Head_LOD1.fbx": {
+          "bytes": 225068,
+          "triangles": 1866
+        },
+        "SK_Spare_Head_LOD2.fbx": {
+          "bytes": 174412,
+          "triangles": 778
+        },
+        "SK_Spare_Head_LOD3.fbx": {
+          "bytes": 152892,
+          "triangles": 329
+        }
+      }
+    },
+    "A01_Legs": {
+      "slot": "Legs",
+      "hides": [
+        "Hips"
+      ],
+      "files": {
+        "SK_Spare_A01_Legs.fbx": {
+          "bytes": 635404,
+          "triangles": 12308
+        },
+        "SK_Spare_A01_Legs_LOD1.fbx": {
+          "bytes": 374348,
+          "triangles": 4698
+        },
+        "SK_Spare_A01_Legs_LOD2.fbx": {
+          "bytes": 232108,
+          "triangles": 1959
+        },
+        "SK_Spare_A01_Legs_LOD3.fbx": {
+          "bytes": 179612,
+          "triangles": 863
+        }
+      }
+    },
+    "A01_Chest": {
+      "slot": "Chest",
+      "hides": [
+        "Torso"
+      ],
+      "files": {
+        "SK_Spare_A01_Chest.fbx": {
+          "bytes": 951868,
+          "triangles": 21096
+        },
+        "SK_Spare_A01_Chest_LOD1.fbx": {
+          "bytes": 549532,
+          "triangles": 8002
+        },
+        "SK_Spare_A01_Chest_LOD2.fbx": {
+          "bytes": 302524,
+          "triangles": 3316
+        },
+        "SK_Spare_A01_Chest_LOD3.fbx": {
+          "bytes": 208700,
+          "triangles": 1351
+        }
+      }
+    },
+    "A01_Helmet": {
+      "slot": "Helmet",
+      "hides": [
+        "Head"
+      ],
+      "files": {
+        "SK_Spare_A01_Helmet.fbx": {
+          "bytes": 446380,
+          "triangles": 8010
+        },
+        "SK_Spare_A01_Helmet_LOD1.fbx": {
+          "bytes": 282844,
+          "triangles": 3012
+        },
+        "SK_Spare_A01_Helmet_LOD2.fbx": {
+          "bytes": 192716,
+          "triangles": 1222
+        },
+        "SK_Spare_A01_Helmet_LOD3.fbx": {
+          "bytes": 160172,
+          "triangles": 488
+        }
+      }
+    },
+    "A01_Gloves": {
+      "slot": "Gloves",
+      "hides": [
+        "Hands"
+      ],
+      "files": {
+        "SK_Spare_A01_Gloves.fbx": {
+          "bytes": 1054956,
+          "triangles": 21792
+        },
+        "SK_Spare_A01_Gloves_LOD1.fbx": {
+          "bytes": 562892,
+          "triangles": 8350
+        },
+        "SK_Spare_A01_Gloves_LOD2.fbx": {
+          "bytes": 314540,
+          "triangles": 3550
+        },
+        "SK_Spare_A01_Gloves_LOD3.fbx": {
+          "bytes": 223148,
+          "triangles": 1620
+        }
+      }
+    },
+    "A01_Boots": {
+      "slot": "Boots",
+      "hides": [
+        "Feet"
+      ],
+      "files": {
+        "SK_Spare_A01_Boots.fbx": {
+          "bytes": 594668,
+          "triangles": 11724
+        },
+        "SK_Spare_A01_Boots_LOD1.fbx": {
+          "bytes": 356284,
+          "triangles": 4434
+        },
+        "SK_Spare_A01_Boots_LOD2.fbx": {
+          "bytes": 222044,
+          "triangles": 1828
+        },
+        "SK_Spare_A01_Boots_LOD3.fbx": {
+          "bytes": 175116,
+          "triangles": 761
+        }
+      }
+    },
+    "Gear_Pouches": {
+      "slot": "Pouches",
+      "hides": [],
+      "files": {
+        "SK_Spare_Gear_Pouches.fbx": {
+          "bytes": 283356,
+          "triangles": 3984
+        },
+        "SK_Spare_Gear_Pouches_LOD1.fbx": {
+          "bytes": 209964,
+          "triangles": 1474
+        },
+        "SK_Spare_Gear_Pouches_LOD2.fbx": {
+          "bytes": 163612,
+          "triangles": 578
+        },
+        "SK_Spare_Gear_Pouches_LOD3.fbx": {
+          "bytes": 146620,
+          "triangles": 200
+        }
+      }
+    },
+    "Gear_Holster": {
+      "slot": "Holster",
+      "hides": [],
+      "files": {
+        "SK_Spare_Gear_Holster.fbx": {
+          "bytes": 150620,
+          "triangles": 364
+        },
+        "SK_Spare_Gear_Holster_LOD1.fbx": {
+          "bytes": 142428,
+          "triangles": 134
+        },
+        "SK_Spare_Gear_Holster_LOD2.fbx": {
+          "bytes": 141532,
+          "triangles": 120
+        },
+        "SK_Spare_Gear_Holster_LOD3.fbx": {
+          "bytes": 141532,
+          "triangles": 120
+        }
+      }
+    },
+    "A05_Legs": {
+      "slot": "Legs",
+      "hides": [
+        "Hips"
+      ],
+      "files": {
+        "SK_Spare_A05_Legs.fbx": {
+          "bytes": 473548,
+          "triangles": 8360
+        },
+        "SK_Spare_A05_Legs_LOD1.fbx": {
+          "bytes": 299052,
+          "triangles": 3236
+        },
+        "SK_Spare_A05_Legs_LOD2.fbx": {
+          "bytes": 204748,
+          "triangles": 1396
+        },
+        "SK_Spare_A05_Legs_LOD3.fbx": {
+          "bytes": 168396,
+          "triangles": 648
+        }
+      }
+    },
+    "A05_Chest": {
+      "slot": "Chest",
+      "hides": [
+        "Torso"
+      ],
+      "files": {
+        "SK_Spare_A05_Chest.fbx": {
+          "bytes": 1057100,
+          "triangles": 23880
+        },
+        "SK_Spare_A05_Chest_LOD1.fbx": {
+          "bytes": 587212,
+          "triangles": 9032
+        },
+        "SK_Spare_A05_Chest_LOD2.fbx": {
+          "bytes": 322124,
+          "triangles": 3726
+        },
+        "SK_Spare_A05_Chest_LOD3.fbx": {
+          "bytes": 216188,
+          "triangles": 1502
+        }
+      }
+    },
+    "A05_Helmet": {
+      "slot": "Helmet",
+      "hides": [
+        "Head"
+      ],
+      "files": {
+        "SK_Spare_A05_Helmet.fbx": {
+          "bytes": 295452,
+          "triangles": 4636
+        },
+        "SK_Spare_A05_Helmet_LOD1.fbx": {
+          "bytes": 220444,
+          "triangles": 1762
+        },
+        "SK_Spare_A05_Helmet_LOD2.fbx": {
+          "bytes": 170460,
+          "triangles": 736
+        },
+        "SK_Spare_A05_Helmet_LOD3.fbx": {
+          "bytes": 151740,
+          "triangles": 316
+        }
+      }
+    },
+    "A05_Gloves": {
+      "slot": "Gloves",
+      "hides": [
+        "Hands"
+      ],
+      "files": {
+        "SK_Spare_A05_Gloves.fbx": {
+          "bytes": 1022252,
+          "triangles": 21156
+        },
+        "SK_Spare_A05_Gloves_LOD1.fbx": {
+          "bytes": 552124,
+          "triangles": 8114
+        },
+        "SK_Spare_A05_Gloves_LOD2.fbx": {
+          "bytes": 312492,
+          "triangles": 3458
+        },
+        "SK_Spare_A05_Gloves_LOD3.fbx": {
+          "bytes": 222188,
+          "triangles": 1588
+        }
+      }
+    },
+    "A05_Boots": {
+      "slot": "Boots",
+      "hides": [
+        "Feet"
+      ],
+      "files": {
+        "SK_Spare_A05_Boots.fbx": {
+          "bytes": 435260,
+          "triangles": 7952
+        },
+        "SK_Spare_A05_Boots_LOD1.fbx": {
+          "bytes": 283628,
+          "triangles": 3038
+        },
+        "SK_Spare_A05_Boots_LOD2.fbx": {
+          "bytes": 195116,
+          "triangles": 1282
+        },
+        "SK_Spare_A05_Boots_LOD3.fbx": {
+          "bytes": 164332,
+          "triangles": 560
+        }
+      }
+    }
+  },
+  "slots": [
+    "Helmet",
+    "Chest",
+    "Gloves",
+    "Legs",
+    "Boots"
+  ],
+  "base": {
+    "Helmet": "Head",
+    "Chest": "Torso",
+    "Gloves": "Hands",
+    "Legs": "Hips",
+    "Boots": "Feet"
+  },
+  "tints_linear": {
+    "Ochre": [
+      0.94,
+      0.52,
+      0.085
+    ],
+    "Bronze": [
+      0.49,
+      0.32,
+      0.13
+    ],
+    "Skin": [
+      2.54,
+      2.04,
+      1.74
+    ]
+  },
+  "interfaces": {
+    "units": "cm",
+    "axes": "Blender +X forward, +Y left, +Z up. Mirror paired rows about Y=0 for right.",
+    "segments": 20,
+    "seams": {
+      "neck": {
+        "parts": [
+          "Chest",
+          "Helmet"
+        ],
+        "bone": "neck_02",
+        "perimeter": 45.0531,
+        "center": [
+          0,
+          0,
+          165
+        ],
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "radii": [
+          7.2,
+          7.2
+        ],
+        "depth": [
+          8,
+          4
+        ]
+      },
+      "waist": {
+        "parts": [
+          "Legs",
+          "Chest"
+        ],
+        "bone": "pelvis",
+        "perimeter": 88.0508,
+        "center": [
+          0,
+          0,
+          106
+        ],
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "radii": [
+          12,
+          16
+        ],
+        "depth": [
+          6,
+          7
+        ]
+      },
+      "elbow": {
+        "parts": [
+          "Chest",
+          "Gloves"
+        ],
+        "bone": "lowerarm_l",
+        "perimeter": 38.7957,
+        "center": [
+          -2,
+          40,
+          130
+        ],
+        "axis": [
+          4,
+          11,
+          -18
+        ],
+        "radii": [
+          6.2,
+          6.2
+        ],
+        "depth": [
+          5,
+          5
+        ]
+      },
+      "wrist": {
+        "parts": [
+          "Gloves",
+          "Gloves"
+        ],
+        "bone": "hand_l",
+        "perimeter": 25.0295,
+        "center": [
+          2,
+          51,
+          112
+        ],
+        "axis": [
+          4,
+          11,
+          -18
+        ],
+        "radii": [
+          4,
+          4
+        ],
+        "depth": [
+          4,
+          4
+        ]
+      },
+      "knee": {
+        "parts": [
+          "Legs",
+          "Boots"
+        ],
+        "bone": "calf_l",
+        "perimeter": 48.1818,
+        "center": [
+          2.4,
+          17.8,
+          50
+        ],
+        "axis": [
+          -3,
+          4,
+          -44
+        ],
+        "radii": [
+          7.7,
+          7.7
+        ],
+        "depth": [
+          8,
+          7
+        ]
+      }
+    }
+  }
 }

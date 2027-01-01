@@ -1,6 +1,6 @@
 """Build Spare, equipment, fit check and views. Args: export_root source_root preview_root."""
 
-import os, sys, math, json
+import os, sys, math
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.join(HERE, "..", "lib"), HERE]
@@ -8,7 +8,7 @@ import bpy
 import numpy as np
 from mathutils import Matrix
 from check_ground import check_export
-import blkit as bk, fieldkit, rigkit, delivery, spare, finish, portrait, mounts
+import blkit as bk, rigkit, delivery, spare, finish, portrait, mounts
 
 
 def pose(bones, t):
@@ -43,16 +43,7 @@ obs = suit.meshes()
 mat = finish.surface(os.path.join(out, "spare"))
 for o in obs:
     finish.coat(o, mat)
-# U along world Z, face normal -X.
-rows = [(127, 0.19), (132, 6.4), (137, 6.4), (141, 3.8), (143, 0.24)]
-corners = [
-    [(-25.58, -w, z), (-25.58, -r, h), (-25.58, r, h), (-25.58, w, z)] for (z, w), (h, r) in zip(rows, rows[1:])
-]
-health = fieldkit.gauge("Health", corners, (0.13, 0.74, 0.72))
-for loop in health.data.loops:
-    _, y, z = health.data.vertices[loop.vertex_index].co
-    health.data.uv_layers.active.data[loop.index].uv = ((z - 127) / 16, (y + 6.4) / 12.8)
-health.vertex_groups.new(name="spine_04").add(range(len(health.data.vertices)), 1, "REPLACE")
+health = finish.health_display()
 obs.append(health)
 arm = rigkit.armature(suit.bones)
 frames = [pose(suit.bones, 0.5 - 0.5 * math.cos(math.pi * i / 15)) for i in range(31)]
@@ -60,17 +51,7 @@ sockets = mounts.attach(arm, mounts.spare(*portrait.grasp(suit.bones)))
 delivery.export_set(
     os.path.join(out, "spare"), "Spare", arm, obs, {"Fit": frames}, (1, 0.37, 0.145, 0.055), sockets
 )
-# Separate module files let Unreal swap parts even if the importer combines meshes.
-modules = os.path.join(out, "spare", "modules")
-os.makedirs(modules, exist_ok=True)
-report = {}
-for ob in obs:
-    filename = "SK_Spare_" + ob.name + ".fbx"
-    path = os.path.join(modules, filename)
-    delivery.fbx(path, [arm, ob], {"ARMATURE", "MESH"})
-    report[filename] = os.path.getsize(path)
-with open(os.path.join(modules, "sizes.json"), "w") as f:
-    json.dump(report, f, indent=2)
+# The interchangeable kit has its own build in build_kit.py.
 scene.render.filepath = "//"
 # Save an ordinary editable project with a clean file browser and framed model.
 bpy.ops.object.select_all(action="DESELECT")

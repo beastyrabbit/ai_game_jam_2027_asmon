@@ -72,7 +72,9 @@ def patch(idx, photos):
         height = 0.22 * photo + 0.11 * cloud
         worn *= 0
     base = np.array(rgb) * value[:, :, None]
-    exposed = np.array([151, 134, 115] if edge else [74, 62, 54]) * (1 + 0.14 * pits + 0.14 * photo)[:, :, None]
+    exposed = (
+        np.array([151, 134, 115] if edge else [74, 62, 54]) * (1 + 0.14 * pits + 0.14 * photo)[:, :, None]
+    )
     color = (base * (1 - worn[:, :, None]) + exposed * worn[:, :, None]) / 255
     v, u = np.gradient(height)
     n = np.stack((-u, -v, np.ones_like(u)), -1)
@@ -132,3 +134,18 @@ def coat(ob, mat):
     m.weight = 36
     bpy.context.view_layer.objects.active = ob
     bpy.ops.object.modifier_apply(modifier=m.name)
+
+
+def health_display():
+    # U along world Z, face normal -X.
+    rows = [(127, 0.19), (132, 6.4), (137, 6.4), (141, 3.8), (143, 0.24)]
+    corners = [
+        [(-25.58, -w, z), (-25.58, -r, h), (-25.58, r, h), (-25.58, w, z)]
+        for (z, w), (h, r) in zip(rows, rows[1:])
+    ]
+    health = fieldkit.gauge("Health", corners, (0.13, 0.74, 0.72))
+    for loop in health.data.loops:
+        _, y, z = health.data.vertices[loop.vertex_index].co
+        health.data.uv_layers.active.data[loop.index].uv = ((z - 127) / 16, (y + 6.4) / 12.8)
+    health.vertex_groups.new(name="spine_04").add(range(len(health.data.vertices)), 1, "REPLACE")
+    return health
