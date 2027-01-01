@@ -52,7 +52,7 @@ struct FOutpostBossHitZoneDef
 	UPROPERTY() float StuckDamageMultiplier = 1.f;
 };
 
-/** One arena landmark (pillar in Porter's hall, cover rock or egg cluster spot in Brood Mother's cave). */
+/** One arena landmark (pillar in Porter's hall, cover rock, egg cluster or ammo supply spot). */
 USTRUCT()
 struct FOutpostBossLandmarkDef
 {
@@ -61,6 +61,10 @@ struct FOutpostBossLandmarkDef
 	UPROPERTY() FString Id;
 	UPROPERTY() TArray<float> Location;
 	UPROPERTY() float RadiusCm = 150.f;
+	/** Exact rotated 2D half-extents & yaw (e.g. Porter's 250x250 cm pillars at -45 deg; 0 falls back to RadiusCm). */
+	UPROPERTY() float HalfExtentX = 0.f;
+	UPROPERTY() float HalfExtentY = 0.f;
+	UPROPERTY() float YawDegrees = 0.f;
 	UPROPERTY() float HeightCm = 400.f;
 
 	FVector ToVector() const
@@ -95,6 +99,7 @@ struct FOutpostBossPhaseDef
 	UPROPERTY() int32 PhaseNumber = 1;
 	UPROPERTY() bool Active = true;
 	UPROPERTY() float MinHealthFraction = 0.f;
+	UPROPERTY() float MaxHealthFraction = 1.f;
 	UPROPERTY() TArray<FString> AttackIds;
 	UPROPERTY() float ChargeSpeed = 1480.f;
 	UPROPERTY() float ChargeWarningSeconds = 1.25f;
@@ -122,6 +127,8 @@ struct FOutpostBossDef
 	UPROPERTY() FString EnemyDefId;
 	/** "porter" or "broodmother". */
 	UPROPERTY() FString BossKind;
+	/** Minimum solo base HP (ensures ~2 min Porter / ~3 min Brood Mother regardless of older quest overrides). */
+	UPROPERTY() float MinBossBaseHealth = 0.f;
 	UPROPERTY() TArray<float> ArenaCenter;
 	UPROPERTY() float ArenaRadiusCm = 1650.f;
 	UPROPERTY() float FloorZ = 0.f;
@@ -140,6 +147,7 @@ struct FOutpostBossDef
 	UPROPERTY() TArray<FOutpostBossLandmarkDef> Pillars;
 	UPROPERTY() TArray<FOutpostBossLandmarkDef> CoverRocks;
 	UPROPERTY() TArray<FOutpostBossLandmarkDef> EggSpots;
+	UPROPERTY() TArray<FOutpostBossLandmarkDef> AmmoSupplySpots;
 	UPROPERTY() TArray<FOutpostBossAddWaveDef> AddWaves;
 	UPROPERTY() TArray<FOutpostBossPhaseDef> Phases;
 
@@ -185,6 +193,8 @@ struct FOutpostBossState
 	UPROPERTY() uint8 PillarDamage3 = 0;
 	UPROPERTY() uint8 EncounterResetRevision = 0;
 	UPROPERTY() bool bEncounterEngaged = false;
+	/** True while Brood Mother's throat core weakspot is open & dipped down (ScreamWindup, exhaust window or part break). */
+	UPROPERTY() bool bThroatWindowOpen = false;
 	UPROPERTY() FVector_NetQuantizeNormal ChargeDirection = FVector::ForwardVector;
 
 	uint8 GetPillarDamageStage(int32 PillarIndex) const
@@ -216,13 +226,19 @@ struct FOutpostBossState
 namespace OutpostBossRules
 {
 	inline constexpr uint8 MaxPillarDamageStage = 3;
-	inline constexpr float ArenaEngageMarginCm = 550.f;
-	inline constexpr float ArenaResetMarginCm = 900.f;
+	/** Porter stays strictly inside raum5_porter (16 m hall radius); engage margin is small at the doorway. */
+	inline constexpr float ArenaEngageMarginCm = 120.f;
+	inline constexpr float ArenaResetMarginCm = 240.f;
 	inline constexpr double EmptyArenaResetSeconds = 2.5;
 	inline constexpr float BossStallMinMoveCm = 45.f;
 	inline constexpr float AntiPinTriggerDistanceCm = 240.f;
 	inline constexpr float WallInnerMarginCm = 145.f;
-	inline constexpr float BroodCeilingHangHeightCm = 1150.f;
+	inline constexpr float BroodCeilingHangHeightCm = 1020.f;
+	inline constexpr float BroodThroatDipOffsetCm = 260.f;
+	inline constexpr float BroodUnderPlayerMinOffsetCm = 460.f;
+	inline constexpr float BroodMaxLateralShiftCm = 380.f;
+	inline constexpr float BroodCeilingFallGravityCmS2 = 1960.f;
+	inline constexpr float BroodScreamHatchlingHoldDistCm = 460.f;
 	inline constexpr int32 BroodScytheLeftPart = 2;
 	inline constexpr int32 BroodScytheRightPart = 3;
 	inline constexpr int32 BroodAbdomenPart = 4;
@@ -254,36 +270,56 @@ namespace OutpostBossRules
 		return FMath::Max(1.f, BaseHealth * (1.f + ExtraFactor));
 	}
 
-	/** Selects the active phase definition from bosses.json (supports data-only Phase 2/3 expansion). */
+	/**
+	 * Selects the unambiguous active phase for HealthFraction from bosses.json.
+	 * Each phase owns a non-overlapping [MinHealthFraction, MaxHealthFraction] band (e.g. P1 [0.65..1], P2 [0.30..0.65], P3 [0..0.30]).
+	 * When only Phase 1 is active in core and HP drops below 0.65, Phase 1 cleanly remains active.
+	 */
 	inline const FOutpostBossPhaseDef* SelectActivePhase(const FOutpostBossDef& Def, float HealthFraction)
 	{
-		const FOutpostBossPhaseDef* Best = nullptr;
+		const float ClampedHp = FMath::Clamp(HealthFraction, 0.f, 1.f);
+		const FOutpostBossPhaseDef* ExactMatch = nullptr;
+		const FOutpostBossPhaseDef* LowestMinActive = nullptr;
+		const FOutpostBossPhaseDef* HighestMaxActive = nullptr;
+
 		for (const FOutpostBossPhaseDef& Phase : Def.Phases)
 		{
 			if (!Phase.Active)
 			{
 				continue;
 			}
-			if (HealthFraction >= Phase.MinHealthFraction - KINDA_SMALL_NUMBER)
+			if (!LowestMinActive || Phase.MinHealthFraction < LowestMinActive->MinHealthFraction
+				|| (FMath::IsNearlyEqual(Phase.MinHealthFraction, LowestMinActive->MinHealthFraction) && Phase.PhaseNumber > LowestMinActive->PhaseNumber))
 			{
-				if (!Best || Phase.PhaseNumber > Best->PhaseNumber)
+				LowestMinActive = &Phase;
+			}
+			if (!HighestMaxActive || Phase.MaxHealthFraction > HighestMaxActive->MaxHealthFraction)
+			{
+				HighestMaxActive = &Phase;
+			}
+
+			const bool bInsideBand = ClampedHp >= Phase.MinHealthFraction - KINDA_SMALL_NUMBER
+				&& ClampedHp <= Phase.MaxHealthFraction + KINDA_SMALL_NUMBER;
+			if (bInsideBand)
+			{
+				// At shared boundaries (e.g. 0.65 between P1 and P2), prefer the lower-HP / higher-numbered phase only if HP <= Max,
+				// except at 1.0 where Phase 1 always wins.
+				if (!ExactMatch || (ClampedHp < 0.999f && Phase.PhaseNumber > ExactMatch->PhaseNumber))
 				{
-					Best = &Phase;
+					ExactMatch = &Phase;
 				}
 			}
 		}
-		if (!Best)
+		if (ExactMatch)
 		{
-			for (const FOutpostBossPhaseDef& Phase : Def.Phases)
-			{
-				if (Phase.Active)
-				{
-					Best = &Phase;
-					break;
-				}
-			}
+			return ExactMatch;
 		}
-		return Best;
+		// Below all active phases (e.g. Phase 1 only in core at 20% HP) -> hold the lowest-min active phase.
+		if (LowestMinActive && ClampedHp < LowestMinActive->MinHealthFraction)
+		{
+			return LowestMinActive;
+		}
+		return HighestMaxActive;
 	}
 
 	/**
@@ -385,10 +421,77 @@ namespace OutpostBossRules
 		return FVector2D::DistSquared(Point, Closest);
 	}
 
+	/** Exact 2D slab-intersection of segment [SegA, SegB] against a rotated box (OBB) expanded by ExpandCm. */
+	inline bool SegmentIntersectsRotatedBox2D(
+		const FVector2D& SegA,
+		const FVector2D& SegB,
+		const FVector2D& BoxCenter,
+		float HalfX,
+		float HalfY,
+		float YawDegrees,
+		float ExpandCm,
+		float& OutHitT)
+	{
+		OutHitT = 1.f;
+		const float Rad = FMath::DegreesToRadians(-YawDegrees);
+		const float C = FMath::Cos(Rad);
+		const float S = FMath::Sin(Rad);
+		auto ToLocal = [&](const FVector2D& P) -> FVector2D
+		{
+			const FVector2D D = P - BoxCenter;
+			return FVector2D(D.X * C - D.Y * S, D.X * S + D.Y * C);
+		};
+		const FVector2D A = ToLocal(SegA);
+		const FVector2D B = ToLocal(SegB);
+		const FVector2D Dir = B - A;
+		const float ExtX = FMath::Max(10.f, HalfX) + FMath::Max(0.f, ExpandCm);
+		const float ExtY = FMath::Max(10.f, HalfY) + FMath::Max(0.f, ExpandCm);
+
+		float TMin = 0.f;
+		float TMax = 1.f;
+		auto CheckAxis = [&](float Start, float Delta, float Limit) -> bool
+		{
+			if (FMath::Abs(Delta) <= KINDA_SMALL_NUMBER)
+			{
+				return FMath::Abs(Start) <= Limit;
+			}
+			float T1 = (-Limit - Start) / Delta;
+			float T2 = (Limit - Start) / Delta;
+			if (T1 > T2) { Swap(T1, T2); }
+			TMin = FMath::Max(TMin, T1);
+			TMax = FMath::Min(TMax, T2);
+			return TMin <= TMax;
+		};
+		if (!CheckAxis(A.X, Dir.X, ExtX) || !CheckAxis(A.Y, Dir.Y, ExtY))
+		{
+			return false;
+		}
+		OutHitT = FMath::Clamp(TMin, 0.f, 1.f);
+		return true;
+	}
+
+	/** Checks whether a world 2D point lies on or within MarginCm of any rotated pillar OBB (Finding 6). */
+	inline int32 FindPillarAtPoint(const FOutpostBossDef& Def, const FVector& Point, float MarginCm)
+	{
+		const FVector2D P(Point.X, Point.Y);
+		for (int32 i = 0; i < Def.Pillars.Num(); ++i)
+		{
+			const FOutpostBossLandmarkDef& Pillar = Def.Pillars[i];
+			const FVector Center = Pillar.ToVector();
+			const float HX = Pillar.HalfExtentX > 0.f ? Pillar.HalfExtentX : Pillar.RadiusCm;
+			const float HY = Pillar.HalfExtentY > 0.f ? Pillar.HalfExtentY : Pillar.RadiusCm;
+			float UnusedT = 0.f;
+			if (SegmentIntersectsRotatedBox2D(P, P, FVector2D(Center.X, Center.Y), HX, HY, Pillar.YawDegrees, MarginCm, UnusedT))
+			{
+				return i;
+			}
+		}
+		return INDEX_NONE;
+	}
+
 	/**
-	 * Swept 2D pillar collision check for The Porter.
+	 * Swept 2D rotated-square (OBB) pillar collision check for The Porter (Finding 6).
 	 * CRITICAL INVARIANT: Returns false (OutPillarIndex = INDEX_NONE) unless CurrentAction == Charging.
-	 * Walking past or bumping a pillar during normal movement NEVER traps Porter.
 	 */
 	inline bool CheckChargePillarImpact(
 		const FOutpostBossDef& Def,
@@ -396,31 +499,37 @@ namespace OutpostBossRules
 		const FVector& PrevLocation,
 		const FVector& NewLocation,
 		float BossRadiusCm,
-		int32& OutPillarIndex)
+		int32& OutPillarIndex,
+		float* OutHitT = nullptr)
 	{
 		OutPillarIndex = INDEX_NONE;
+		if (OutHitT) { *OutHitT = 1.f; }
 		if (CurrentAction != EOutpostBossAction::Charging)
 		{
 			return false;
 		}
 		const FVector2D SegA(PrevLocation.X, PrevLocation.Y);
 		const FVector2D SegB(NewLocation.X, NewLocation.Y);
-		float BestHitDistSq = TNumericLimits<float>::Max();
+		float BestHitT = 2.f;
 		for (int32 i = 0; i < Def.Pillars.Num(); ++i)
 		{
-			const FVector PillarLoc = Def.Pillars[i].ToVector();
-			const FVector2D Pillar2D(PillarLoc.X, PillarLoc.Y);
-			const float CombinedRadius = FMath::Max(40.f, Def.Pillars[i].RadiusCm) + FMath::Max(40.f, BossRadiusCm);
-			const float DistSq = PointToSegmentDistSq2D(Pillar2D, SegA, SegB);
-			if (DistSq <= CombinedRadius * CombinedRadius)
+			const FOutpostBossLandmarkDef& Pillar = Def.Pillars[i];
+			const FVector PillarLoc = Pillar.ToVector();
+			const float HX = Pillar.HalfExtentX > 0.f ? Pillar.HalfExtentX : Pillar.RadiusCm;
+			const float HY = Pillar.HalfExtentY > 0.f ? Pillar.HalfExtentY : Pillar.RadiusCm;
+			float HitT = 1.f;
+			if (SegmentIntersectsRotatedBox2D(SegA, SegB, FVector2D(PillarLoc.X, PillarLoc.Y), HX, HY, Pillar.YawDegrees, FMath::Max(40.f, BossRadiusCm), HitT))
 			{
-				const float FromStartSq = FVector2D::DistSquared(SegA, Pillar2D);
-				if (FromStartSq < BestHitDistSq)
+				if (HitT < BestHitT)
 				{
-					BestHitDistSq = FromStartSq;
+					BestHitT = HitT;
 					OutPillarIndex = i;
 				}
 			}
+		}
+		if (OutHitT && OutPillarIndex != INDEX_NONE)
+		{
+			*OutHitT = BestHitT;
 		}
 		return OutPillarIndex != INDEX_NONE;
 	}
@@ -580,14 +689,16 @@ namespace OutpostBossRules
 	}
 
 	/**
-	 * Determines when an engaged boss encounter must reset cleanly (on player death/wipe or vacated arena).
+	 * Determines when an engaged boss encounter must reset cleanly (Auftrag I6b: solo downed OR all players in arena downed,
+	 * or arena vacated — NEVER losing quest progress, and Rescue Drones never count as living players).
 	 */
 	inline bool ShouldResetEncounter(
 		bool bEncounterEngaged,
 		int32 LivingPlayersInArena,
 		int32 TotalLivingPlayersInWorld,
 		bool bSawPlayerDeathSinceEngage,
-		double EmptyArenaSeconds)
+		double EmptyArenaSeconds,
+		int32 DownedPlayersInArena = 0)
 	{
 		if (!bEncounterEngaged)
 		{
@@ -597,11 +708,7 @@ namespace OutpostBossRules
 		{
 			return false;
 		}
-		if (TotalLivingPlayersInWorld == 0)
-		{
-			return true;
-		}
-		if (bSawPlayerDeathSinceEngage)
+		if (DownedPlayersInArena > 0 || TotalLivingPlayersInWorld == 0 || bSawPlayerDeathSinceEngage)
 		{
 			return true;
 		}
@@ -667,31 +774,106 @@ namespace OutpostBossRules
 
 	/**
 	 * Computes Brood Mother hit-zone damage multiplier:
-	 * - Glowing amber throat core (Part 9) takes heavy weakspot damage (even higher during ScreamWindup).
-	 * - Intact egg abdomen (Part 4) is a secondary weakspot until broken.
-	 * - Breakable scythes (Parts 2 & 3) take slightly boosted damage while intact.
+	 * - Glowing amber throat core (Part 9) is ONLY vulnerable during clearly shown open windows (bThroatWindowOpen),
+	 *   preventing 4..12 s instant kills and keeping solo fights around ~3 minutes.
+	 * - Note: OutpostCharacter::ServerShoot already applies Weapon.WeakspotMultiplier when IsWeakspot() is true,
+	 *   so StuckDamageMultiplier stays calibrated without double-stacking.
 	 */
 	inline float ComputeBroodMotherDamageMultiplier(
 		const FOutpostBossDef& Def,
 		int32 PartIndex,
 		uint16 BrokenBossParts,
-		EOutpostBossAction Action)
+		EOutpostBossAction Action,
+		bool bThroatWindowOpen)
 	{
 		const FOutpostBossHitZoneDef* Zone = Def.FindHitZone(PartIndex);
 		if (!Zone)
 		{
 			return 1.f;
 		}
-		if (PartIndex == BroodThroatCorePart && Action == EOutpostBossAction::ScreamWindup)
+		if (PartIndex == BroodThroatCorePart)
 		{
-			return FMath::Max(1.f, Zone->StuckDamageMultiplier);
+			const bool bOpen = bThroatWindowOpen || Action == EOutpostBossAction::ScreamWindup;
+			return bOpen ? FMath::Max(1.f, Zone->StuckDamageMultiplier) : FMath::Clamp(Zone->FrontDamageMultiplier, 0.25f, 1.f);
 		}
 		const bool bPartBroken = PartIndex >= 0 && PartIndex < 16 && (BrokenBossParts & (1u << PartIndex)) != 0;
 		if (bPartBroken && Zone->Breakable)
 		{
-			return FMath::Max(0.75f, Zone->FrontDamageMultiplier * 0.72f);
+			return FMath::Max(0.45f, Zone->FrontDamageMultiplier * 0.72f);
 		}
 		return FMath::Max(0.25f, Zone->FrontDamageMultiplier);
+	}
+
+	/**
+	 * Computes Brood Mother's ceiling anchor position (Finding 14):
+	 * - Drifts laterally away if a player stands directly underneath her (< 460 cm) so camera pitch never exceeds 80 deg.
+	 * - Dips her body/throat lower during open throat windows & ScreamWindup so the weakspot is comfortable to aim at.
+	 */
+	inline FVector ComputeBroodCeilingHangLocation(
+		const FOutpostBossDef& Def,
+		const FVector& NearestPlayerLocation,
+		bool bHasPlayer,
+		bool bThroatWindowOpen)
+	{
+		const FVector Center = Def.GetArenaCenter();
+		FVector2D Offset2D = FVector2D::ZeroVector;
+		if (bHasPlayer)
+		{
+			const FVector2D PlayerFromCenter(NearestPlayerLocation.X - Center.X, NearestPlayerLocation.Y - Center.Y);
+			const float Dist2D = PlayerFromCenter.Size();
+			if (Dist2D < BroodUnderPlayerMinOffsetCm)
+			{
+				FVector2D AwayDir = Dist2D > 5.f ? (-PlayerFromCenter / Dist2D) : FVector2D(1.f, 0.f);
+				const float ShiftAmount = FMath::Lerp(BroodMaxLateralShiftCm, 0.f, FMath::Clamp(Dist2D / BroodUnderPlayerMinOffsetCm, 0.f, 1.f));
+				Offset2D = AwayDir * ShiftAmount;
+			}
+		}
+		const float DipZ = bThroatWindowOpen ? BroodThroatDipOffsetCm : 0.f;
+		return FVector(Center.X + Offset2D.X, Center.Y + Offset2D.Y, Def.FloorZ + BroodCeilingHangHeightCm - DipZ);
+	}
+
+	/** Pure camera pitch angle in degrees from PlayerEye to TargetPoint (used to verify Finding 14 <= 80 deg). */
+	inline float ComputeAimPitchDegrees(const FVector& PlayerEye, const FVector& TargetPoint)
+	{
+		const FVector Delta = TargetPoint - PlayerEye;
+		const float Horiz = FMath::Max(1.f, Delta.Size2D());
+		return FMath::RadiansToDegrees(FMath::Atan2(Delta.Z, Horiz));
+	}
+
+	/**
+	 * Pure server-side hit-zone proximity validation helper (Finding 5):
+	 * verifies the reported impact point actually sits within the zone's world bounds + lag slack.
+	 */
+	inline bool ValidateHitZoneLocation(
+		const FVector& ImpactPoint,
+		const FVector& ZoneCenter,
+		float ZoneBoundingRadiusCm,
+		bool bZoneIntact,
+		bool bLineOfSightClear,
+		float LagSlackCm = 65.f)
+	{
+		if (!bZoneIntact || !bLineOfSightClear)
+		{
+			return false;
+		}
+		const float MaxDist = FMath::Max(25.f, ZoneBoundingRadiusCm) + FMath::Max(0.f, LagSlackCm);
+		return FVector::DistSquared(ImpactPoint, ZoneCenter) <= MaxDist * MaxDist;
+	}
+
+	/**
+	 * Deterministic fight-duration model (Main's Kampfdauer test):
+	 * computes expected solo time-to-kill in seconds given sustained weapon DPS, weapon weakspot multiplier,
+	 * player hit rate, shooting uptime, and boss effective average multiplier.
+	 */
+	inline float EstimateBossFightDurationSeconds(
+		float BossMaxHealth,
+		float WeaponSustainedDps,
+		float HitRate01,
+		float ShootingUptime01,
+		float EffectiveDamageMultiplier)
+	{
+		const float EffDps = FMath::Max(0.1f, WeaponSustainedDps * HitRate01 * ShootingUptime01 * EffectiveDamageMultiplier);
+		return BossMaxHealth / EffDps;
 	}
 
 	/**
@@ -830,6 +1012,9 @@ public:
 	void ClearBossState();
 
 	bool IsActiveBoss() const { return BossState.BossKind != EOutpostBossKind::None && BossState.BossDefIndex != INDEX_NONE; }
+	bool IsEncounterEngaged() const { return BossState.bEncounterEngaged; }
+	bool IsThroatWindowOpen() const { return BossState.bThroatWindowOpen || BossState.Action == EOutpostBossAction::ScreamWindup; }
+	bool IsFallingToDeath() const { return BossState.Action == EOutpostBossAction::CeilingFall; }
 	EOutpostBossKind GetBossKind() const { return BossState.BossKind; }
 	EOutpostBossAction GetBossAction() const { return BossState.Action; }
 	const FOutpostBossState& GetBossState() const { return BossState; }
@@ -864,8 +1049,38 @@ public:
 	/** Server: main per-tick boss brain (called from AOutpostEnemy::Think when IsActiveBoss()). */
 	void ServerTickBoss(float DeltaSeconds);
 
-	/** Server: called when the boss dies (cleans up adds/eggs, executes Phase-1 ceiling fall if configured). */
+	/** Server: intercepts lethal damage when Brood Mother finishes by CeilingFall so quest victory waits for real floor impact. */
+	bool TryBeginDeferredCeilingFall();
+
+	/** Server: called when the boss dies (cancels all active attacks, cleans up adds/eggs). */
 	void OnBossDeath();
+
+	/** True when any Brood Mother in World is currently winding up her Scream near Location (hatchlings hold back). */
+	static bool IsAnyBroodScreamActiveNear(const UWorld* World, const FVector& Location);
+
+	/**
+	 * Auftrag I6b (Programmierung death/drone hook): cleanly restarts any engaged boss near ArenaHint when
+	 * a solo player goes down or all group members in the boss arena are downed. Preserves all quest progress!
+	 */
+	static int32 NotifyAllPlayersDownedInBossArena(UWorld* World, const FVector& ArenaHint, float SearchRadiusCm = 3500.f);
+
+	/** Auftrag I6b: cleanly restarts every engaged boss in World without losing quest progress. */
+	static int32 ResetAllEngagedBosses(UWorld* World);
+
+	/** Auftrag I6b: true when Actor must be ignored by all enemies & bosses (e.g. Rescue Drone). */
+	static bool IsActorIgnoredByEnemies(const AActor* Actor);
+
+	/** Test helper: forces Brood Mother's throat weakspot window open or closed. */
+	void SetThroatWindowForTest(bool bOpen);
+
+	/** Test helper: steps Brood Mother's replicated ceiling-fall physics tick cleanly. */
+	bool StepCeilingFallForTest(float DeltaSeconds);
+
+	/** Test helper: exercises live participant health scaling without needing multiple PlayerControllers. */
+	void ApplyParticipantCountForTest(int32 ParticipantCount);
+
+	/** Exposes SafeCoverActor Z for elevation verification tests (Finding 13). */
+	const AOutpostBossPropActor* GetScreamSafeCoverActor() const { return ScreamSafeCoverActor.Get(); }
 
 	/** Server: cleanly resets the entire boss encounter (health, position, adds, eggs, pillar damage, phase). */
 	void ResetBossEncounter();
@@ -913,6 +1128,10 @@ private:
 	int32 SpawnBroodEggClusters(const FOutpostBossDef& Def, double Now, int32 ParticipantCount);
 	uint32 TriggerBroodAttack(const FOutpostBossDef& Def, const FString& AttackId, const FVector& AimDir, double Now);
 	void CleanupBroodEggs();
+	void TickBroodCeilingFall(const FOutpostBossDef& Def, float DeltaSeconds);
+	void CleanupPendingDeadHelpers(double Now, bool bForceImmediate);
+	void RefreshAmmoSupplyVisuals();
+	void ClearAmmoSupplyVisuals();
 	void RefreshBroodSilkVisuals();
 	void ClearBroodSilkVisuals();
 	void RefreshScreamSafeCoverVisuals(bool bVisible);
@@ -926,7 +1145,12 @@ private:
 	void PerformBossSelfUnstick(const FOutpostBossDef& Def, double Now);
 	void RefreshPillarDamageVisuals();
 	void ClearPillarDamageVisuals();
-	AOutpostCharacter* FindNearestLivingPlayerInArena(const FOutpostBossDef& Def, int32& OutArenaCount, int32& OutWorldLivingCount, bool& OutAnyDeadPlayerInWorld) const;
+	AOutpostCharacter* FindNearestLivingPlayerInArena(
+		const FOutpostBossDef& Def,
+		int32& OutArenaCount,
+		int32& OutWorldLivingCount,
+		bool& OutAnyDeadPlayerInWorld,
+		int32* OutArenaDownedCount = nullptr) const;
 	void ApplyParticipantHealthScaling(const FOutpostBossDef& Def, int32 ParticipantCount);
 
 	UPROPERTY(ReplicatedUsing = OnRep_BossState)
@@ -941,7 +1165,17 @@ private:
 	UPROPERTY()
 	TObjectPtr<AOutpostBossPropActor> ScreamSafeCoverActor;
 
+	UPROPERTY()
+	TObjectPtr<AOutpostBossPropActor> AmmoSupplyVisualActor;
+
+	struct FPendingDeadHelper
+	{
+		TWeakObjectPtr<AOutpostEnemy> Actor;
+		double DestroyAtTime = 0.0;
+	};
+
 	TArray<TWeakObjectPtr<AOutpostEnemy>> SpawnedAdds;
+	TArray<FPendingDeadHelper> PendingDeadHelpers;
 	TArray<FActiveBroodEgg> ActiveEggs;
 	float BossPartHealth[11] = {};
 	FVector EncounterHomeLocation = FVector::ZeroVector;
@@ -953,7 +1187,9 @@ private:
 	double NextBroodAttackTime = 0.0;
 	double NextBroodScreamTime = 0.0;
 	double NextBroodEggTime = 0.0;
+	double ThroatWindowUntilTime = 0.0;
 	int32 BroodRotationStep = 0;
+	float CeilingFallSpeedCmS = 0.f;
 	double StuckUntilTime = 0.0;
 	double RecoverUntilTime = 0.0;
 	FVector ChargeStartLocation = FVector::ZeroVector;
