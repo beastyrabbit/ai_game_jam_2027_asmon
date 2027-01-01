@@ -524,6 +524,12 @@ bool FOutpostInventoryTwoPlayersPersistenceReplicationAndSafetyTest::RunTest(con
 			static_cast<uint8>(ReloadInvA->RequestClaimPersonalLoot(OpenLootA, HashA, ReloadInvA->GetTransactionSeq())),
 			static_cast<uint8>(EOutpostInventoryOpResult::Success));
 
+		// Spare starts pistol-only until H1 weapon rack; grant & equip karabiner for weapon-specific kill-soul verification.
+		if (ReloadInvA->ResolveMainWeaponForSet(ReloadInvA->GetActiveWeaponSet()) == nullptr)
+		{
+			ReloadInvA->ServerGrantQuestItem(TEXT("karabiner"), 3, 0, true, TEXT("visier-eisen"));
+		}
+
 		// Weapon-specific kill soul: deal 30 dmg with Pistol and 80 dmg with Main Carbine -> Carbine gets FULL soul, Pistol gets 0!
 		const FOutpostItemInstance* MainGun = ReloadInvA->ResolveMainWeaponForSet(ReloadInvA->GetActiveWeaponSet());
 		const FOutpostItemInstance* Sidearm = ReloadInvA->ResolveSidearmForSet(ReloadInvA->GetActiveWeaponSet());
@@ -624,6 +630,10 @@ bool FOutpostInventorySoulLootAntiCheatTest::RunTest(const FString&)
 
 	UOutpostInventoryComponent* Inv = Rig.Inv;
 	Inv->InitializeLoadout(TEXT("PlayerA"), true);
+	TestNull(TEXT("Fresh starter loadout begins pistol-only without a main rifle"), Inv->GetEquippedItem(EOutpostEquipSlot::WeaponSet1Main));
+	TestNotNull(TEXT("Fresh starter loadout equips starter pistol"), Inv->GetEquippedItem(EOutpostEquipSlot::WeaponSet1Sidearm));
+	TestTrue(TEXT("H1 quest rack grants and equips karabiner cleanly"),
+		Inv->ServerGrantQuestItem(TEXT("karabiner"), 3, 0, true, TEXT("visier-eisen")) > 0);
 
 	// 1. Soul accumulation does NOT auto-level; "Raise soul" rolls 3 choices and persists them across restart (no reroll exploit!).
 	const FOutpostItemInstance* Carbine = Inv->GetEquippedItem(EOutpostEquipSlot::WeaponSet1Main);
