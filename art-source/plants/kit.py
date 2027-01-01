@@ -643,6 +643,12 @@ report = {}
 if "bank" in sys.argv:
     exec((src / "rail.py").read_text())
     bank_scene()
+elif "grove" in sys.argv:
+    exec((src / "living/grove.py").read_text())
+elif "living" in sys.argv:
+    exec((src / "living/export.py").read_text())
+elif "hosts" in sys.argv:
+    exec((src / "living/hosts.py").read_text())
 elif "benchmark" in sys.argv:
     exec((src / "benchmark/export.py").read_text())
 elif "detail" in sys.argv:

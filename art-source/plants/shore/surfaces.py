@@ -163,6 +163,31 @@ def organic(key, sparse=False):
         )
         col = mix(mul(0.57, fleck), col, (0.32, 0.34, 0.23, 1))
         setin(bs, "Specular IOR Level", 0.24)
+    if bark:
+        if "Borke" not in images:
+            os.chdir(src)
+            im = bpy.data.images.load("../export/plants/living/T_Borke.png")
+            im.colorspace_settings.name = "Non-Color"
+            im.pack()
+            os.chdir(cache)
+            im.filepath_raw = "//../../export/plants/living/T_Borke.png"
+            for pack in im.packed_files:
+                pack.filepath = im.filepath
+            images["Borke"] = im
+        if sparse:
+            fine_uv = node("VectorMath", grain.outputs[0], (3.7, 3.7, 3.7))
+            fine_uv.operation = "MULTIPLY"
+            tex_node = node("TexImage", fine_uv.outputs[0])
+        else:
+            tex_node = node("TexImage", tile(62))
+            tex_node.projection = "BOX"
+            tex_node.projection_blend = 0.23
+        tex_node.image = images["Borke"]
+        micro = node("SeparateColor", tex_node.outputs[0])
+        normal = relief(micro.outputs[0], 0.83, normal)
+        shadow = remap(micro.outputs[1], 0.13, 0.97)
+        col = mix(shadow, tint(col, (0.19, 0.13, 0.115)), tint(col, (1.27, 1.22, 1.14)))
+        rough = mix(0.36, rough, micro.outputs[2])
     if leaf:
         age = turbulence(85)
         if key == "pad":

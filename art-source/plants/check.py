@@ -58,7 +58,12 @@ def check(path, expected):
             == 3 * expected["triangles"][level]
         )
         rgba = child(child(o, b"LayerElementColor"), b"Colors").props[0]
-        if woods:
+        if name.startswith("SM_Auf_"):
+            assert len(lods) == 4 and expected["collision"] == 0
+            assert min(rgba[::4]) == 0 and max(rgba[::4]) <= 0.41
+            if level == 0:
+                assert max(rgba[2::4]) == 1 or max(rgba[1::4]) == 1
+        elif woods:
             slots = child(child(o, b"LayerElementMaterial"), b"Materials").props[0]
             assert set(slots) == {0, 1} and len(slots) == expected["triangles"][level]
             assert min(rgba[::4]) == 0 and 0.3 < max(rgba[::4]) < 0.65
@@ -101,6 +106,12 @@ from mathutils import Vector, Euler
 from math import radians
 
 points = {}
+if "living" in sys.argv:
+    for name, info in json.loads((docs / "aufsitzer.json").read_text()).items():
+        check(src.parent / "export/plants/living" / (name + ".fbx"), info)
+        assert all(a > b for a, b in zip(info["triangles"], info["triangles"][1:]))
+    print("Growth OK")
+    raise SystemExit(0)
 if "benchmark" in sys.argv:
     exec((src / "benchmark/check.py").read_text())
     raise SystemExit(0)

@@ -103,3 +103,7 @@ Codex hat mit Python und Blender 5.3.1 drei Astgabeln, drei Blattbüschel mit je
 ### Hohlstamm im Waldtest
 
 Codex hat mit Python und Blender 5.3.1 die Wurzeln für große Entfernungen angepasst, die Waldkronen exportiert und die Sicht von unten verglichen. Ein eigener Rasterisierer in C mit NumPy und Pillow erzeugt die Blattgruppen, Rundumansichten und den Vergleich der Detailstufen aus den vorhandenen Modellen. Codex hat die Platzierung und das HLSL-Beispiel für die Bildwahl erstellt. glslangValidator prüfte das Beispiel außerhalb von Unreal. Das Farbbild der Äste verwendet die oben dokumentierte CC0-Weidenrinde von Poly Haven in verkleinerter Form. Keine neuen fremden Daten.
+
+### Drei Pilze und drei Aufsitzer der Alienwelt
+
+Codex hat mit Python und Blender 5.3.1 die sechs Organismen geformt, ihre vier Detailstufen erzeugt, Ansatzstellen für die Baumfamilien berechnet und die Modelle in Blender geprüft und gerendert. T_Aufsitzer und T_Borke sind eigene Muster aus NumPy und Pillow. Der Baumgarten verwendet die vorhandenen Bauteile sowie T_Wetland und die bereits dokumentierten Ableitungen der CC0-Weidenrinde von Poly Haven. Die Uferbilder nutzen die zuvor aufgeführten Uferquellen weiter. Keine zusätzlichen Fremddaten.

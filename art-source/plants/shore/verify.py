@@ -49,6 +49,15 @@ assert not any(
     n.type == "BSDF_TRANSPARENT" for n in sprays[0].data.materials[0].node_tree.nodes
 )
 print("Crown", len(branches), len(sprays), atlas.packed_file.size)
+gold_tree = next(o for o in objects if o.name.startswith("SM_Nah_Schirmbaum"))
+gold_wood = geometry(gold_tree)
+residents = [o for o in objects if o.name.startswith("SM_Auf_")]
+if residents:
+    assert len({o.data for o in residents}) == 6
+    for ob in residents:
+        assert ob.parent in (tree, gold_tree)
+        assert (wood if ob.parent == tree else gold_wood).overlap(geometry(ob)), ob.name
+    print("Living", len(residents))
 for ob in objects:
     if ob.name.startswith("SM_Nah_Baumpilz"):
         print(ob.name, len(wood.overlap(geometry(ob))))

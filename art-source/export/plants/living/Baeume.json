@@ -1,0 +1,95 @@
+{
+  "wood": [
+    "SM_P_Glatt",
+    "SM_P_Wulst",
+    "SM_P_Ast",
+    "SM_P_Stelze",
+    "SM_P_Bogen",
+    "SM_P_Brett"
+  ],
+  "omit": [
+    "SM_P_Pilz"
+  ],
+  "families": {
+    "1": {
+      "tintLinear": [
+        1.11,
+        0.86,
+        0.54
+      ],
+      "frequency": 0.91
+    },
+    "2": {
+      "tintLinear": [
+        0.72,
+        0.76,
+        0.67
+      ],
+      "frequency": 1.08
+    },
+    "3": {
+      "tintLinear": [
+        0.91,
+        0.67,
+        0.51
+      ],
+      "frequency": 1.31
+    },
+    "7": {
+      "tintLinear": [
+        1.24,
+        0.81,
+        0.56
+      ],
+      "frequency": 0.72
+    },
+    "9": {
+      "tintLinear": [
+        0.77,
+        0.61,
+        0.52
+      ],
+      "frequency": 1.1
+    },
+    "10": {
+      "tintLinear": [
+        0.93,
+        0.69,
+        0.63
+      ],
+      "frequency": 1.26
+    },
+    "6": {
+      "tintLinear": [
+        0.91,
+        0.79,
+        0.51
+      ],
+      "frequency": 1.24
+    },
+    "4": {
+      "tintLinear": [
+        0.77,
+        0.74,
+        0.66
+      ],
+      "frequency": 0.88
+    },
+    "5": {
+      "tintLinear": [
+        0.61,
+        0.74,
+        0.72
+      ],
+      "frequency": 1.37
+    },
+    "8": {
+      "tintLinear": [
+        0.61,
+        0.68,
+        0.5
+      ],
+      "frequency": 0.95
+    }
+  }
+}

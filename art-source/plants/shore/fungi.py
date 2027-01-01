@@ -44,4 +44,5 @@ def add_fungi(tree, seed):
             ob.parent = tree
 
 
-add_fungi(trunk, seed)
+if "legacy" in sys.argv:
+    add_fungi(trunk, seed)

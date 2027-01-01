@@ -189,6 +189,8 @@ for tree, pos, angle, k in [
     (hollow, (240, 334), -0.42, 0.62),
 ]:
     ob = place(tree, (*pos, ground(*pos) - (26 if tree == hollow else 4)), angle, k)
+    if tree == gold:
+        gold_tree = ob
     if tree == hollow:
         trunk = ob
         root_object = place(stilt, (0, 0, 0))
@@ -207,6 +209,8 @@ if "before" not in sys.argv:
     stilt.materials.clear()
     stilt.materials.append(wood)
     exec((base / "fungi.py").read_text())
+    if seed and "legacy" not in sys.argv:
+        exec((base / "residents.py").read_text())
     exec((base / "bank.py").read_text())
     exec((base / "canopy.py").read_text())
 else:

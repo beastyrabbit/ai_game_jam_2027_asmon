@@ -1,0 +1,68 @@
+{
+  "SM_Auf_Sonnenkieme": {
+    "triangles": [
+      21456,
+      3854,
+      996,
+      226
+    ],
+    "bytes": 776588,
+    "collision": 0,
+    "height_cm": 72
+  },
+  "SM_Auf_Flutkelch": {
+    "triangles": [
+      16784,
+      3596,
+      788,
+      206
+    ],
+    "bytes": 642828,
+    "collision": 0,
+    "height_cm": 43
+  },
+  "SM_Auf_Sporenlicht": {
+    "triangles": [
+      18016,
+      4268,
+      1352,
+      170
+    ],
+    "bytes": 666796,
+    "collision": 0,
+    "height_cm": 24
+  },
+  "SM_Auf_Sichelfarn": {
+    "triangles": [
+      9348,
+      2382,
+      912,
+      176
+    ],
+    "bytes": 427612,
+    "collision": 0,
+    "height_cm": 63
+  },
+  "SM_Auf_Trichterstern": {
+    "triangles": [
+      6066,
+      1132,
+      300,
+      112
+    ],
+    "bytes": 253196,
+    "collision": 0,
+    "height_cm": 66
+  },
+  "SM_Auf_Perlenbart": {
+    "triangles": [
+      16502,
+      4108,
+      1208,
+      260
+    ],
+    "bytes": 622444,
+    "collision": 0,
+    "height_cm": 12
+  }
+}

@@ -2,6 +2,10 @@
 
 [Ganzer Baum aus 20 m](bilder/Krone-20m.webp) · [Blätter aus 3 m](bilder/Krone-3m.webp) · [Blick von unten](bilder/Krone-Unten.webp) · [Blender-Szene](../../art-source/plants/shore/Ufer.blend)
 
+## Bewuchs und Rinde
+
+Die gespeicherte Probe trägt am Hohlstamm und am Schirmbaum jeweils sechs [Pilze und Pflanzen](aufsitzer.md). Eine zusätzliche Schicht zeichnet feine Rindenplatten und Spalten. [Nahaufnahme](bilder/Borke.webp).
+
 ## Wechselbare Krone des Hohlstamms
 
 Der Stamm endet jetzt an den großen Astgabeln in 14,63 m Höhe. Für einen vollständigen Baum eine der drei Listen aus [Krone.json](../../art-source/export/plants/detail/Krone.json) hinzufügen. Die fertigen Bäume messen in der Nahstufe 16,02 m, 16,25 m und 15,98 m. Die Uferprobe zeigt die erste Variante mit dem Faktor 0,62. Der Abstand von 20 m bezieht sich auf die Stammachse, die 3 m auf einen Blattpunkt im rechten Teil der Krone.
@@ -33,7 +37,7 @@ Die oberen Wurzelbögen sind mit dem Stamm verwachsen. Sieben gemeinsame Anschlu
 
 Alle Hauptwurzeln erreichen die berechnete Bodenhöhe, auch außerhalb der gespeicherten Fläche. Die geringste Tiefe beträgt bei Bogen 25 cm, bei Flut 26 cm und bei Geflecht 17 cm. Einige feine Spitzen hängen frei unter Wasser.
 
-Die Pilze haben gewellte Ränder und flache Rippen auf der Unterseite. Zwei eigene Bilder mit je 768 × 384 Pixeln geben ihnen Wachstumsringe, Poren und unterschiedlich matte Stellen. Die Probe enthält sechs Kappen. Die drei Ansichten verwenden dasselbe Tageslicht. Aus 50 cm sind die längs verlaufenden Furchen zu erkennen. Einzelne Flächen zwischen den Rissen wirken noch weich, besonders links oben im Bild.
+Die Pilze haben gewellte Ränder und flache Rippen auf der Unterseite. Zwei eigene Bilder mit je 768 × 384 Pixeln geben ihnen Wachstumsringe, Poren und unterschiedlich matte Stellen. Die frühere Probe enthielt sechs Kappen. Die drei Ansichten verwenden dasselbe Tageslicht. Aus 50 cm sind die längs verlaufenden Furchen zu erkennen. Einzelne Flächen zwischen den Rissen wirken noch weich, besonders links oben im Bild.
 
 ## Austauschbare Teile
 
@@ -41,11 +45,11 @@ Der Hohlstamm steht auf einem von drei Wurzelstöcken. Bogen lässt viel Platz z
 
 Für das 16-m-Nahmodell aus dem [Exportordner](../../art-source/export/plants/detail/) immer SM_Nah_Hohlstamm_1600 und genau eine SM_Nah_Wurzel am selben Ursprung mit gleicher Drehung und Größe platzieren. Die drei Wurzelstöcke sind jeweils ein eigenes Modell mit Kollision an den dicken Wurzeln. Der Stamm allein endet oberhalb des Bodens. Der Windwert Rot bleibt an Wurzeln und Pilzen null. Der Pflanzenbestand der Spielkarte bleibt unverändert.
 
-SM_Nah_Baumpilz hat seinen Ursprung am Ansatz und wächst in Blender entlang der lokalen X-Achse nach außen. Der Pilz hat keine Kollision. [fungi.py](../../art-source/plants/shore/fungi.py) sucht für jede Kappe einen Punkt auf dem Holz und setzt sie fünf Zentimeter in die Oberfläche. Die Kappen sind einzeln beweglich und folgen dem Stamm. Das Material M_Baumpilz verwendet eigene Bilder im Exportordner. Die automatische Platzierung läuft bisher nur in Blender.
+Das frühere Modell SM_Nah_Baumpilz hat seinen Ursprung am Ansatz und wächst in Blender entlang der lokalen X-Achse nach außen. Der Pilz hat keine Kollision. [fungi.py](../../art-source/plants/shore/fungi.py) sucht für jede Kappe einen Punkt auf dem Holz und setzt sie fünf Zentimeter in die Oberfläche. Die Kappen sind einzeln beweglich und folgen dem Stamm. Das Material M_Baumpilz verwendet eigene Bilder im Exportordner. Die automatische Platzierung läuft bisher nur in Blender.
 
-Beim [Neuaufbau](../../art-source/plants/shore/build.py) sind die Argumente für Wurzeln und Pilze unabhängig. Die gespeicherte Probe verwendet `Geflecht spores=27`. Die beiden anderen Varianten der älteren Tafel verwenden `Bogen spores=0` und `Flut spores=91`. Null lässt alle Pilze weg. Andere ganze Zahlen bestimmen die Verteilung. Mit `test only Ufer crop` entsteht der Bildausschnitt. Die entfernten Bäume sind eine Kulisse mit derselben Wurzelform und ohne Pilze.
+Beim [Neuaufbau](../../art-source/plants/shore/build.py) sind die Argumente für Wurzeln und Pilze unabhängig. Die gespeicherte Probe verwendet `Geflecht` mit der neuen Aufsitzerliste. Mit `legacy` gilt wieder die frühere Pilzverteilung. Die beiden anderen Varianten der älteren Tafel verwenden `Bogen spores=0` und `Flut legacy spores=91`. Mit `spores=0` entfallen alle Aufsitzer. Im Modus `legacy` bestimmen andere ganze Zahlen die Verteilung. Mit `test only Ufer crop` entsteht der Bildausschnitt. Die entfernten Bäume sind eine Kulisse mit derselben Wurzelform und ohne Pilze.
 
-## Automatische Platzierung in Unreal
+## Frühere Pilzgruppen in Unreal
 
 [Hohlstamm.json](../../art-source/export/plants/detail/Hohlstamm.json) enthält 16 Gruppen mit insgesamt 47 Ansätzen in lokalen Unreal-Zentimetern. Das Feld cm enthält X, Y, Z. Die Winkel yaw, pitch und roll sind in Grad angegeben. scale gilt vor der Drehung. Die Gruppen sind Alternativen. [anchors.py](../../art-source/plants/anchors.py) prüft den Kontakt jeder Kappe mit dem Stamm in allen vier Detailstufen.
 
@@ -90,18 +94,18 @@ Die Rinde des Schirmbaums verwendet Farbe und Normalen mit 2048 × 2048 Pixeln. 
 
 | Messung in der gespeicherten Szene | Wert |
 |---|---:|
-| Unkomprimierte Blender-Datei mit eingebetteten Bildern | 46.810.288 Byte |
-| Davon 44 eingebettete Bilder | 18.030.924 Byte |
-| Einmal gespeicherte Formen ohne Dunstvolumen | 30 |
-| Dreiecke dieser Formen | 286.521 |
-| Platzierungen einschließlich Gelände und Wasser | 3.202 |
-| Dreiecke aller Platzierungen vor Sichtprüfung | 2.417.382 |
+| Unkomprimierte Blender-Datei mit eingebetteten Bildern | 54.987.604 Byte |
+| Davon 44 eingebettete Bilder | 21.430.265 Byte |
+| Einmal gespeicherte Formen ohne Dunstvolumen | 35 |
+| Dreiecke dieser Formen | 368.741 |
+| Platzierungen einschließlich Gelände und Wasser | 3.208 |
+| Dreiecke aller Platzierungen vor Sichtprüfung | 2.562.528 |
 | Schirmbaum und Hohlstamm ohne die modulare Krone | 99.350 und 64.208 |
-| Geflecht und sechs Baumpilze | 17.794 und 35.712 |
+| Geflecht und zwölf Aufsitzer | 17.794 und 180.858 |
 
 Die 80-MB-Grenze bezieht sich auf die gespeicherte Szene einschließlich aller benötigten Bilddaten. Die Rohscans für den Neuaufbau und die Vergleichsbilder gehören nicht zu den Spieldaten. Die Szene ist ein separater Versuch. Die bisherige Platzierungsdatei lädt ihn nicht.
 
-Ein Hektar mit derselben Dichte entspräche 100 solcher Flächen, also 320.200 Platzierungen und 241.738.200 Dreiecken vor der Sichtprüfung. Die 30 Formen und ihre Bilder ließen sich gemeinsam nutzen. Allein für 100 Kopien der Platzierungsliste mit je zwölf 32-Bit-Zahlen pro Objekt wären rechnerisch rund 15,4 MB nötig. Die Rechnung enthält weder Verwaltungsdaten noch Kollisionen. Eine wiederverwendete Gesamtgruppe bräuchte weniger Platz für Positionen, würde aber die Wiederholung im Wald sichtbar machen.
+Ein Hektar mit derselben Dichte entspräche 100 solcher Flächen, also 320.800 Platzierungen und 256.252.800 Dreiecken vor der Sichtprüfung. Die 35 Formen und ihre Bilder ließen sich gemeinsam nutzen. Allein für 100 Kopien der Platzierungsliste mit je zwölf 32-Bit-Zahlen pro Objekt wären rechnerisch rund 15,4 MB nötig. Die Rechnung enthält weder Verwaltungsdaten noch Kollisionen. Eine wiederverwendete Gesamtgruppe bräuchte weniger Platz für Positionen, würde aber die Wiederholung im Wald sichtbar machen.
 
 Für die Übertragung zuerst die Sichtweite der kleinen Pflanzen begrenzen. Allein die 430 Farne ergeben 773.840 Dreiecke auf der Probefläche. Rindenstücke, Farne und Moos außerhalb der direkten Umgebung des Spielers vereinfachen oder ausblenden. Die Darstellung in Unreal, das Umschalten zwischen den Stufen, die Größe im Spiel und die Bildrate wurden nicht gemessen.
 
@@ -111,5 +115,5 @@ Die fertige Blender-Datei kann ohne Downloads geöffnet werden. Für den Neuaufb
 
 1. [prepare.py](../../art-source/plants/shore/prepare.py) in einem leeren Arbeitsordner mit Python, NumPy, Pillow und curl ausführen. Die Datei lädt die dokumentierten freien Quellen, prüft die Originale und erzeugt die Oberflächen.
 2. [bark_maps.py](../../art-source/plants/shore/bark_maps.py) im selben Arbeitsordner ausführen. Anschließend [crown_map.py](../../art-source/plants/crown_map.py) und [bracket_maps.py](../../art-source/plants/bracket_maps.py) mit Python starten. Dann mit Blender 5.3.1 plants.py mit dem Argument `detail` und anschließend anchors.py starten.
-3. In Blender 5.3.1 [build.py](../../art-source/plants/shore/build.py) mit dem Arbeitsordner als erstem Argument nach dem doppelten Bindestrich starten. Die Option `write` speichert Shore.blend im Arbeitsordner. Die veröffentlichte Kopie heißt Ufer.blend. Die Option `test` rendert beide Ansichten. Mit `test canopy` entstehen die drei Kronenbilder in 1400 × 1080 Pixeln. Mit `crown=1` oder `crown=2` die beiden anderen Kronen wählen. Mit `test distances` entstehen die drei Ansichten mit 1100 × 890 Pixeln. Mit `test macro` entstehen die beiden Nahaufnahmen für Geflecht und spores=27. Für die historischen Vergleichsbilder den jeweiligen alten Stand verwenden. Für neue Vergleichsbilder zwei weitere Durchläufe mit `test before` und `test clay` starten. Diese Durchläufe ohne `write` ausführen.
+3. Die [Aufsitzer](aufsitzer.md) erzeugen. In Blender 5.3.1 [build.py](../../art-source/plants/shore/build.py) mit dem Arbeitsordner als erstem Argument nach dem doppelten Bindestrich starten. Die Option `write` speichert Shore.blend im Arbeitsordner. Die veröffentlichte Kopie heißt Ufer.blend. Die Option `test` rendert beide Ansichten. Mit `test canopy` entstehen die drei Kronenbilder in 1400 × 1080 Pixeln. Mit `crown=1` oder `crown=2` die beiden anderen Kronen wählen. Mit `test distances` entstehen die drei Ansichten mit 1100 × 890 Pixeln. Mit `legacy test macro` entstehen die beiden Nahaufnahmen für Geflecht und spores=27. Für die historischen Vergleichsbilder den jeweiligen alten Stand verwenden. Für neue Vergleichsbilder zwei weitere Durchläufe mit `test before` und `test clay` starten. Diese Durchläufe ohne `write` ausführen.
 4. [verify.py](../../art-source/plants/shore/verify.py) in der neu geöffneten Datei prüft die eingebetteten Bilder, Geometrie und Größe. [panels.py](../../art-source/plants/shore/panels.py) erhält den Arbeitsordner als Argument und setzt die beiden Tafeln zusammen.

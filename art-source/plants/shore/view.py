@@ -102,6 +102,30 @@ if "canopy" in sys.argv:
     sc.render.resolution_x, sc.render.resolution_y = (
         (660, 510) if "draft" in sys.argv else (1400, 1080)
     )
+if "residents" in sys.argv:
+    sc.view_layers[0].update()
+    views = []
+    sc.view_settings.exposure = -3.11
+    for label, local, size, angle in [
+        ("Sonnenkieme", (27, 0, 24), 1.68, (1, -0.38, 0.26)),
+        ("Flutkelch", (31, 0, 10), 1.31, (1, -0.49, 0.53)),
+        ("Sporenlicht", (30, 0, -8), 1.27, (1, -0.49, 0.05)),
+        ("Sichelfarn", (32, 0, 17), 1.79, (1, -0.38, 0.58)),
+        ("Trichterstern", (32, 0, 18), 1.69, (1, 0.48, 0.42)),
+        ("Perlenbart", (40, 0, -42), 1.57, (1, -0.38, 0.03)),
+    ]:
+        ob = examples["SM_Auf_" + label]
+        target = ob.matrix_world @ V(local)
+        eye = ob.matrix_world @ V(angle) - ob.matrix_world.translation
+        camera(label, target + eye.normalized() * 100 * size, target, 56)
+        views.append(label)
+    hit = wood_faces.ray_cast(V((270, -640, 506)), V((0, 1, 0)))[0]
+    target = trunk.matrix_world @ hit
+    camera("Borke", target + V((0, -50, 0)), target, 40)
+    views.append("Borke")
+    sc.render.resolution_x, sc.render.resolution_y = (
+        (530, 430) if "draft" in sys.argv else (1120, 910)
+    )
 for view in views:
     if "only" in sys.argv and view not in sys.argv:
         continue
