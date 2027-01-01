@@ -1,0 +1,45 @@
+{
+  "triangles": {
+    "Lowe_FieldPouch": 4352,
+    "Lowe_Coat": 5520,
+    "Lowe_LooseCollar": 2904,
+    "Lowe_Breastplate": 5228,
+    "Lowe_SamBrowne": 3176,
+    "Lowe_Sleeve_r": 9208,
+    "Lowe_Guard_r": 4160,
+    "Lowe_Harness_-1": 1320,
+    "Lowe_Glove_r": 1968,
+    "Lowe_Sleeve_l": 9208,
+    "Lowe_Guard_l": 4160,
+    "Lowe_Harness_1": 1320,
+    "Lowe_Glove_l": 1968,
+    "Lowe_HeldHelmet": 8368
+  },
+  "total": 62860,
+  "bones": 70,
+  "sizes": {
+    "SK_Lowe_Probe.fbx": 2819868,
+    "Lowe_Probe.blend": 7511654,
+    "Service.png": 2640178
+  },
+  "materials": [
+    "Brass",
+    "Canvas",
+    "Fatigue twill",
+    "Field twill",
+    "Gunmetal",
+    "Oxide red",
+    "Saddle",
+    "Sand enamel",
+    "Smoked glass",
+    "Strap edge",
+    "Waxed linen"
+  ],
+  "fitting_checks": [
+    "sleeves clear of guards and belt",
+    "helmet clear of gloves, sleeves, coat, breastplate and belt",
+    "coat clear of breastplate"
+  ],
+  "pose": "Fitting pose in Blender only. FBX uses Spare bind pose.",
+  "verified": "Blender FBX import, scale, bones, triangle counts, vertex colours and weights"
+}

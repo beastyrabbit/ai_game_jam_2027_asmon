@@ -1,0 +1,41 @@
+{
+  "triangles": {
+    "Hobday_Coat": 7520,
+    "Hobday_Front": 13680,
+    "Hobday_Stand": 3252,
+    "Hobday_Repaired": 7816,
+    "Hobday_SamBrowne": 3176,
+    "Hobday_Sleeve_r": 6248,
+    "Hobday_Guard_r": 4160,
+    "Hobday_Rank_-1": 1496,
+    "Hobday_Sleeve_l": 6248,
+    "Hobday_Guard_l": 4160,
+    "Hobday_Rank_1": 1496
+  },
+  "total": 59252,
+  "bones": 70,
+  "sizes": {
+    "SK_Hobday_Probe.fbx": 2602236,
+    "Hobday_Probe.blend": 7401059,
+    "Service.png": 2640178
+  },
+  "materials": [
+    "Brass",
+    "Broadcloth",
+    "Canvas",
+    "Field twill",
+    "Gimp",
+    "Gunmetal",
+    "Oxide red",
+    "Saddle",
+    "Sand enamel",
+    "Strap edge",
+    "Waxed linen",
+    "Wine facing"
+  ],
+  "fitting_checks": [
+    "sleeves clear of guards and belt"
+  ],
+  "pose": "Fitting pose in Blender only. FBX uses Spare bind pose.",
+  "verified": "Blender FBX import, scale, bones, triangle counts, vertex colours and weights"
+}
