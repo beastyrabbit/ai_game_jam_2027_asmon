@@ -188,3 +188,7 @@ OpenAI Codex (GPT-6.3 Astra), Blender 5.3.1, Python und Pillow für die letzten 
 ### Rumpf und Räder
 
 OpenAI Codex (GPT-6.3 Astra), Blender 5.3.1, Python, NumPy und Pillow für die Trennung des eigenen outlook-Trucks, Lenkausschnitt, Sitzplätze, Rücklichter, Aufstellungen und Freigängigkeitsprüfung. Dieselben Karten aus service. Keine neuen fremden Daten. Rumpf und gemeinsames Rad zusammen 1.284.120 Bytes. Komplett montiert 51.176 / 23.760 / 4.288 Dreiecke pro Truck. Importprobe ohne Unreal.
+
+### Bodenprobe mit Wegstein
+
+OpenAI Codex (GPT-6.3 Astra), Blender 5.3.1 und Python für die Anbindung der internen Bodenmischung aus f7165081. Die vorhandene T_Wegstein.png bleibt im Pflanzenpaket. Keine neue Fremdquelle und keine zusätzlichen Spielbytes.

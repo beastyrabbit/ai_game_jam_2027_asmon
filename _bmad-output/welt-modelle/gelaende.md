@@ -85,3 +85,5 @@ art-source/world/reference/run.sh roof "$PLANT_ART" "$SPARE" "$OUT" 1440 18 terr
 ```sh
 art-source/world/reference/run.sh roof "$PLANT_ART" "$SPARE" "$OUT" 1440 18 terrain cut
 ```
+
+Für neue Bodenproben mit dem Pflanzenstand f7165081 setzt woodland.py den Texturordner auf art-source/export/plants/hain. T_Wegstein.png wird dort gemeinsam mit der aktuellen silt.py genutzt. Die Welt mischt ihre Deckschicht vor beiden Ausgängen für trockenen und feuchten Boden ein. Der Nachbau der älteren Aufnahmen oben behält den damaligen Stand.

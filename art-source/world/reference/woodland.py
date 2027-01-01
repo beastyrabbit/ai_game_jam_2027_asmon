@@ -57,7 +57,8 @@ def cover(env):
     )
     moss = tint(env["tex"]("moss", "diff", env["tile"](72)), (0.57, 0.74, 0.19))
     crag = mix(remap(blade, 0.46, 0.74, 0, 0.72), crag, moss)
-    setin(bs, 0, mix(rock, base, crag))
+    colour = mix(rock, base, crag)
+    setin(bs, 0, colour)
     original = bs.inputs["Normal"].links[0].from_socket
     setin(
         bs,
@@ -67,17 +68,17 @@ def cover(env):
         ),
     )
 
+    # Newer plant mixes also use a diffuse branch for dry soil.
+    for node in env["nt"].nodes:
+        if node.type == "BSDF_DIFFUSE":
+            setin(node, 0, colour)
+            setin(node, "Normal", bs.inputs["Normal"].links[0].from_socket)
 
-def materials(src):
-    with bpy.data.libraries.load(str(src / "shore/Ufer.blend"), link=False) as (a, b):
-        b.objects = [
-            next(n for n in a.objects if n.startswith(k))
-            for k in ("SM_Nah_Hohlstamm", "SM_Nah_Laub")
-        ]
-        b.images = [n for n in a.images if n.startswith(("forest_floor", "moss_"))]
-    trunk, leaf = b.objects
+
+def ground_material(src, images):
     ns = runpy.run_path(str(src / "shore/surfaces.py"), init_globals={"bpy": bpy})
-    ns["images"].update({im.name: im for im in b.images})
+    ns["images"].update({im.name: im for im in images})
+
     # The plant shader expects centimetres. The world scene uses metres.
     scaled = ns["tile"]
     bump = ns["relief"]
@@ -89,12 +90,25 @@ def materials(src):
         return bump(h, d / 100, normal)
 
     env = ns["shader"].__globals__
+    env["dest"] = src.parent / "export/plants/hain"
     env["tile"] = tile
     env["relief"] = relief
     # Plant scripts share the shader nodes created at call time in one namespace.
     exec((src / "hain/silt.py").read_text(), env)  # noqa: S102
     ground = env["silt"](world_masks=True)
-    cover(ns["shader"].__globals__)
+    cover(env)
+    return ground
+
+
+def materials(src):
+    with bpy.data.libraries.load(str(src / "shore/Ufer.blend"), link=False) as (a, b):
+        b.objects = [
+            next(n for n in a.objects if n.startswith(k))
+            for k in ("SM_Nah_Hohlstamm", "SM_Nah_Laub")
+        ]
+        b.images = [n for n in a.images if n.startswith(("forest_floor", "moss_"))]
+    trunk, leaf = b.objects
+    ground = ground_material(src, b.images)
     env = runpy.run_path(
         str(src / "hain/material.py"),
         init_globals={"bpy": bpy, "src": src, "json": json},
