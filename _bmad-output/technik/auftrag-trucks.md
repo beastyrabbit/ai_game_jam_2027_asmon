@@ -25,3 +25,8 @@ Wunsch des Users vom 2. Januar 2027: eine große, befestigte Straße mit Lampen 
 ## Abnahme
 
 Tests: gleicher Ort bei gleicher Serverzeit auf zwei Clients, späterer Beitritt, Spieler steht im Weg, kein Verkehr vor der Phase "fertig", Kampf am Tor, fehlende Dateien. Später im Spiel: Bildzeit mit zwei Trucks und Bilder bei Tag und Nacht.
+
+## Lieferungen
+
+- **Truck, `jam/welt` 668e8f3:** `art-source/export/world/outlook/szene.json` unter `vehicle`, nach `core_install.py` in `World/core.json` unter `outlook.vehicle`. `SM_Outlook_Lastwagen` ist der Rumpf, `SM_Outlook_Rad` wird sechsmal verwendet. Radpunkte in lokalen Zentimetern, +X ist vorn, Radius 74,3 cm, Vorderachse bis ±35°. Drehung des Rads in Grad: Weg / `radiusCm` × 180 / π × `spinSign`, nach dem Lenkwinkel lokal anwenden. Zwei Scheinwerfer und zwei Rücklichter unter `lights`, Plätze unter `seats`. Anleitung `_bmad-output/welt-modelle/kern-einbau.md`.
+- **Straße und Fahrspur:** folgt von `jam/pflanzen`.
