@@ -157,8 +157,9 @@ Für ein einzelnes Teil im Inventar den Mittelpunkt seiner sichtbaren Geometrie 
 
 [interfaces.json](../../art-source/soldiers/interfaces.json) gibt für alle Sets Lage, Achse, Umfang, Radien, Überdeckung und Knochen in Blender-Koordinaten vor. An beiden Enden jedes Einsatzes werden alle 20 Punkte, die verbindenden Kanten und das Gewicht von 100 Prozent am festgelegten Knochen in der gelieferten Stufe geprüft. Unter den Außenplatten laufen die Stoffeinsätze weiter. Die Naht am Ellenbogen verbindet Brust und Handschuh. Die Handgelenknaht liegt innerhalb des Handschuhteils.
 
-[envelopes.json](../../art-source/soldiers/envelopes.json) legt vorläufige Höchstmaße in der Grundhaltung fest. Pro Platz und Körperabschnitt gibt es einen unteren und oberen Grenzwert für X, den Betrag von Y und Z in Zentimetern. Ausschlaggebend ist der Knochen mit dem stärksten Einfluss auf den jeweiligen Punkt. Die Maße beruhen auf den ersten beiden Rüstungen und gelten unverändert auch für 03, 07 und die Handschuhe von 11. Bei ausladenden Entwürfen wie 11 und 12 die Grenzen anhand der Bewegungen neu prüfen. Der Raum für Griff und Schaft wird mit der tatsächlichen Gewehrform getestet.
+[envelopes.json](../../art-source/soldiers/envelopes.json) legt die festen Höchstmaße nach dem [Vergleich der 36 Entwürfe](platz-ruestungen.md) fest. Alle Werte beziehen sich auf die Grundhaltung und auf den Knochen mit dem stärksten Einfluss. Die harte Helmkante beginnt bei 164 cm Höhe. Bis 174 cm reicht der Helm höchstens 18 cm pro Seite nach außen, darüber steigt die Grenze bis 26 cm bei 190 cm Höhe. Oben endet der Helm spätestens bei 210 cm. Die Schulter beginnt auf Kinnhöhe mindestens 20 cm neben der Mitte. In 190 cm Höhe sind es 31 cm. Die Schulter darf höchstens 62 cm zur Seite und 196 cm nach oben reichen. Die übrigen Grenzen bleiben bestehen.
 
+- Beim Profiltest der Blender-Quelle und des Nah-Exports werden auch die Kanten zwischen den Eckpunkten geprüft. Die 16 vorhandenen Helm-Brust-Paare bestanden 240 zusätzliche Prüfungen bei Drehungen von −35° bis +35° in Fünferschritten.
 - Die gespeicherte Blender-Datei schaltet alle 2.000 Kombinationen der fünf Plätze einschließlich Unteranzug. Darunter sind 576 Kombinationen ohne freie Stelle.
 - Alle 25 FBX wurden zurückgelesen. Knochenhierarchie und vollständige Grundhaltung stimmen mit `SK_Spare.fbx` überein. Modell und Skelett haben Skalierung 1. Alle Teile verwenden zusammen zwei Materialnamen einschließlich der Lebensanzeige. Das Skript prüft die 211 möglichen Paare unterschiedlicher Plätze in sieben statischen Haltungen. Stehen, Rennen, Ausweichen, Zielen, Hocken, Liegen mit ausgestreckten Armen und Liegen mit aufgestützter Brust ergeben 1.477 Paarprüfungen. Beim Zielen kommt das Spielgewehr in höchster Detailstufe hinzu.
 - Die geprüften Paare decken auch alle 32 Auswahlen aus 01 und 44433 in der gelieferten Stufe ab. Die Prüfung der gemischten Detailstufen im früheren Stand `e08a672` gilt nur für die damaligen Blender-Exporte.
@@ -190,6 +191,31 @@ Die Vergleichsbilder zeigen mittige Ausschnitte aus 1920 × 1080 Pixeln mit 80 G
 
 [kit_budget.py](../../art-source/soldiers/kit_budget.py) prüft alle 576 vollständigen Kombinationen. Die Höchstwerte betragen 1.489.916 Byte und 18.894 Dreiecke, jeweils getrennt ermittelt. Es gibt bisher keine vollständige leichte Rüstung. Die Brust 07 Leicht hat 4.464 Dreiecke. Für einen vollständigen leichten Satz bleiben beim Richtwert von 15.000 damit 10.536 Dreiecke für die vier übrigen Plätze.
 
+### Nahfassungen im Ausrüstungsfenster
+
+Für den direkten Vergleich stammen die früheren FBX mit der Endung `_LOD1` aus `6f23a2a` und die neuen FBX ohne Endung aus `0798d33`. Beide sind aus den Exporten mit dem jeweils zugehörigen Bildersatz zurückgelesen. Beleuchtung, Drehpunkt und Kamera bleiben pro Motiv gleich. Die 3-m-Bilder zeigen die ganze Rüstung. Die 640 × 640 Pixel großen Einzelansichten stehen in vier Spalten und drei Zeilen mit jeweils 30° Drehung. Handschuh und Stiefel sind rechts einzeln gezeigt. Die Dateigrößen gelten für das Paar. Die Bilder sind Blender-Vorschauen für die große Einzelansicht. Eine Anbindung im Spiel steht noch aus.
+
+| Rüstung | Frühere Nähe | Jetzt | Dreiecke vorher → jetzt | Vergleich aus 3 m |
+| --- | ---: | ---: | ---: | --- |
+| 01 Mittel | 2.151.580 Byte | 1.483.548 Byte | 29.090 → 18.882 | [Vorher](bilder/spare-3m-A01-old.webp) · [Jetzt](bilder/spare-3m-A01-near.webp) |
+| 05 Mittel | 1.968.940 Byte | 1.466.604 Byte | 25.776 → 18.674 | [Vorher](bilder/spare-3m-A05-old.webp) · [Jetzt](bilder/spare-3m-A05-near.webp) |
+
+Aus drei Metern bleiben die großen Formen gut erkennbar. In der Einzelansicht sind die Nieten auf der Stirnplatte von 01 teilweise entfallen, die verbleibenden Köpfe flacher und die Finger kantiger. Der Helm von 05 ist einzeln rund 15 kB größer. Die zusätzlichen Flächen dort halten die Rundung des Gehäuses. Die Brust und die Handschuhe bringen den größten Teil der Einsparung.
+
+| Teil | 01 Landungstrupp | 05 Schachtwache |
+| --- | --- | --- |
+| Helm | [Vorher](bilder/spare-turn-A01_Helmet-old.webp) · [Jetzt](bilder/spare-turn-A01_Helmet-near.webp) | [Vorher](bilder/spare-turn-A05_Helmet-old.webp) · [Jetzt](bilder/spare-turn-A05_Helmet-near.webp) |
+| Brust | [Vorher](bilder/spare-turn-A01_Chest-old.webp) · [Jetzt](bilder/spare-turn-A01_Chest-near.webp) | [Vorher](bilder/spare-turn-A05_Chest-old.webp) · [Jetzt](bilder/spare-turn-A05_Chest-near.webp) |
+| Handschuh | [Vorher](bilder/spare-turn-A01_Gloves-old.webp) · [Jetzt](bilder/spare-turn-A01_Gloves-near.webp) | [Vorher](bilder/spare-turn-A05_Gloves-old.webp) · [Jetzt](bilder/spare-turn-A05_Gloves-near.webp) |
+| Beine | [Vorher](bilder/spare-turn-A01_Legs-old.webp) · [Jetzt](bilder/spare-turn-A01_Legs-near.webp) | [Vorher](bilder/spare-turn-A05_Legs-old.webp) · [Jetzt](bilder/spare-turn-A05_Legs-near.webp) |
+| Stiefel | [Vorher](bilder/spare-turn-A01_Boots-old.webp) · [Jetzt](bilder/spare-turn-A01_Boots-near.webp) | [Vorher](bilder/spare-turn-A05_Boots-old.webp) · [Jetzt](bilder/spare-turn-A05_Boots-near.webp) |
+
+[compare_near.sh](../../art-source/soldiers/compare_near.sh) liest die frühere Fassung aus Git LFS und verwendet die aktuell ausgecheckten Spielmodelle für die Gegenseite. Die Bilder landen im Unterordner `images`.
+
+```sh
+nice -n 15 bash art-source/soldiers/compare_near.sh /tmp/dch-vergleich
+```
+
 ### Hochrechnung für 180 Teile
 
 Der Mittelwert je Platz beruht auf vier Helmen, vier Brustteilen, vier Handschuhpaaren, drei Beinteilen und drei Stiefelpaaren. Zusammen ergeben sie **1.462.255 Byte pro Rüstung** ohne gemeinsame Dateien. Für 36 Sätze wird mit den ungerundeten Werten gerechnet.
@@ -201,7 +227,7 @@ Der Mittelwert je Platz beruht auf vier Helmen, vier Brustteilen, vier Handschuh
 | Gemeinsame Bilder, einmalig | 5.423.605 |
 | Gesamt für 36 Sätze mit Grundkörper, Zubehör und Bildern | 59.806.649 |
 
-Vor der Umstellung ergab dieselbe Rechnung 299.034.039 Byte. Der Bewegungsclip mit 602.348 Byte und die aktuell 26 JSON-Dateien mit 29.749 Byte sind separat. Die FBX enthalten je Teil das vollständige Skelett. Die Größe des gepackten Spiels ist offen. Die vorgesehenen 35 MB schließen auch Waffen und Begleiter ein. Vor weiteren Rüstungen in Unreal 5.9 die Mischung 44433, die drei dort erzeugten Detailstufen und die Größe im Paket prüfen.
+Vor der Umstellung ergab dieselbe Rechnung 299.034.039 Byte. Der Bewegungsclip mit 602.348 Byte und die aktuell 26 JSON-Dateien mit 30.529 Byte sind separat. Die FBX enthalten je Teil das vollständige Skelett. Die Größe des gepackten Spiels ist offen. Die vorgesehenen 35 MB schließen auch Waffen und Begleiter ein. Vor weiteren Rüstungen in Unreal 5.9 die Mischung 44433, die drei dort erzeugten Detailstufen und die Größe im Paket prüfen.
 
 ```sh
 python3 art-source/soldiers/kit_budget.py

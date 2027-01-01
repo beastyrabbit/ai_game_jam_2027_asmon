@@ -3,15 +3,21 @@
   "coordinates": "Rest pose. Each box gives [min X, min abs(Y), min Z] and [max X, max abs(Y), max Z] by dominant bone group.",
   "neck_chain": ["spine_05", "neck_01", "neck_02", "head"],
   "soft_neck_radius": 8.5,
+  "head_clearance": {
+    "columns": ["z", "helmet_max_abs_y", "shoulder_min_abs_y"],
+    "linear_cm": [[139,18,15],[154,18,15],[162,18,17],[164,18,20],[170,18,22],[174,18,24],[190,26,31],[196,26,31],[210,26,31]],
+    "hard_helmet_min_z": 164,
+    "minimum_gap": 2
+  },
   "slots": {
     "Helmet": {
-      "head": [[-16,0,161],[23,18,197]],
+      "head": [[-16,0,161],[23,26,210]],
       "neck": [[-8,0,164],[8,8,170]]
     },
     "Chest": {
       "core": [[-28,0,101],[24,27,163]],
       "neck": [[-9,0,150],[9,9,166]],
-      "clavicle": [[-20,15,139],[19,50,171]],
+      "clavicle": [[-20,15,139],[19,62,196]],
       "upperarm": [[-14,12,122],[14,48,159]],
       "lowerarm": [[-10,31,125],[5,46,139]]
     },

@@ -12,7 +12,7 @@ from mathutils.geometry import intersect_ray_tri
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "lib")]
-import spare, portrait, kit, mounts, finish
+import spare, portrait, kit, mounts, finish, clearance
 from check_finish import check_finish
 from check_ground import import_fbx, lowest_z, MAX_DEPTH_CM
 
@@ -211,6 +211,7 @@ def reference(arm):
 
 
 def check_bounds(name, part):
+    clearance.check_mesh(name, part)
     boxes = kit.ENVELOPES["slots"][part.slot]
     for v, w in zip(part.v, part.w):
         key = max(w, key=lambda g: g[1])[0].split("_")[0]
@@ -363,6 +364,9 @@ def check_switches(path, meta):
         assert marker.parent == arm and marker.parent_bone == socket["bone"]
         x, y, z = marker.matrix_world.translation
         assert (V((x, -y, z)) - V(socket["position_cm"])).length < 0.001
+    for key, spec in meta["parts"].items():
+        if spec["design"] and spec["slot"] in ("Helmet", "Chest"):
+            check_bounds(key, Part(scene.objects[key], spec["slot"]))
     assert meta["choices"] == list(kit.SETS)
     assert meta["slot_choices"] == {s: list(v) for s, v in kit.OPTIONS.items()}
     assert meta["mixed_tints_linear"] == {s: list(v) for s, v in finish.MIXED.items()}
@@ -385,6 +389,22 @@ def check_switches(path, meta):
     print("PASS", math.prod(map(len, kit.OPTIONS.values())), "outfits and both gear switches")
 
 
+def head_turns(parts):
+    helmets = [part for key, part in parts.items() if key.startswith("A") and part.slot == "Helmet"]
+    chests = [part for key, part in parts.items() if key.startswith("A") and part.slot == "Chest"]
+    assert helmets and chests
+    total = 0
+    for yaw in range(-35, 36, 5):
+        pose = posture({"head": {"Z": yaw}})
+        for ob in helmets + chests:
+            ob.move(pose)
+        for a, b in itertools.product(helmets, chests):
+            _, alerts = overlaps(a, b, pose)
+            assert not alerts, (yaw, alerts)
+            total += 1
+    print("PASS head turns", total)
+
+
 def run(root, output, blend):
     meta = json.loads((root / "sizes.json").read_text())
     assert meta["interfaces"] == kit.SPEC and meta["envelopes"] == kit.ENVELOPES
@@ -402,6 +422,7 @@ def run(root, output, blend):
     assert len(trial) == 2 * len(kit.SLOTS)
     parts = read(root, meta)
     assert trial <= parts.keys()
+    head_turns(parts)
     for name, pose, gun in samples():
         for part in parts.values():
             part.move(pose)
