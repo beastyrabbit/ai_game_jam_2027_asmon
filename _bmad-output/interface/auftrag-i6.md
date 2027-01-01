@@ -41,6 +41,7 @@ Reihenfolge: zuerst I6b, weil der Tod jeden Spieler trifft. Dann I6a, dann I6c. 
 ## I6c Ende
 
 - Die Dachszene läuft live mit der eigenen Figur, Rüstung und Waffe. Nach "Four hundred and eleven" gehen die drei Fernziele nacheinander an.
+- Daten dafür liefert 3D-Welt in `art-source/export/world/horizon/ende.json` auf `jam/welt`, noch in Arbeit. Schalter in dieser Reihenfolge: `h9_forbearance`, `h9_deep_kindness`, `h9_safe_arrival`. Alle beginnen mit `hidden: true`, eigene Fernmodelle ohne Kollision. Der letzte Schalter startet drei versetzte Ringe über die Materialplätze `M_H9_Ring1` bis `M_H9_Ring3`. Standplätze der Figuren stehen unter `cast`, die Kamerafahrt unter `camera`. Der Nachthimmel kommt als `Night_C.png` mit Anleitung.
 - Titel, "Posts gone quiet" von 412 auf 411, "End of chapter one", Abspann, "Thank you for playing.", dann Keep playing, Credits, Main menu.
 - **Das Wort "Demo" steht nirgends im Spiel.**
 - Der Abspann liest `credits.txt`. Vor der Abgabe gleicht Main die Liste mit `ki-und-assets-protokoll.md` ab. Der Name unter "Created by" fehlt noch, er kommt vom User.
