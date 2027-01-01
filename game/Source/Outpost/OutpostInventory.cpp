@@ -1527,6 +1527,44 @@ bool UOutpostInventoryComponent::ImportSnapshotJson(const FString& JsonText)
 		if (!Def || Def->Category != EOutpostItemCategory::Box) { OrderedBag.Add(Inst); }
 	}
 
+	// Preserve legitimate quest-item overflow rows (GridY >= MaxRows or count slightly above MaxTotalItems) on load.
+	constexpr int32 MaxOverflowAllowance = 32;
+	auto PlaceOverflowIntoParsedBag = [&ParsedBag, &GetBaseSize, Db](FOutpostItemInstance& Item) -> bool
+	{
+		if (ParsedBag.Num() >= Db->GridConfig().MaxTotalItems + MaxOverflowAllowance)
+		{
+			return false;
+		}
+		const FOutpostItemDef* Def = Db->FindItem(Item.DefId);
+		if (!Def)
+		{
+			return false;
+		}
+		const int32 BagCols = Db->GridConfig().BagColumns;
+		const int32 ItemW = FMath::Max(1, Def->GridWidth);
+		const int32 ItemH = FMath::Max(1, Def->GridHeight);
+		int32 MaxUsedRow = Db->GridConfig().MaxRows;
+		for (const FOutpostItemInstance& Existing : ParsedBag)
+		{
+			if (Existing.ContainerId == BagContainerName)
+			{
+				const FIntPoint Sz = GetBaseSize(Existing.DefId);
+				const FIntPoint ExistingFoot = OutpostGridRules::GetFootprint(Sz.X, Sz.Y, Existing.bRotated);
+				MaxUsedRow = FMath::Max(MaxUsedRow, Existing.GridY + ExistingFoot.Y);
+			}
+		}
+		Item.ContainerId = BagContainerName;
+		Item.GridX = 0;
+		Item.GridY = MaxUsedRow;
+		Item.bRotated = false;
+		if (ItemW > BagCols && ItemH <= BagCols)
+		{
+			Item.bRotated = true;
+		}
+		ParsedBag.Add(MoveTemp(Item));
+		return true;
+	};
+
 	for (FOutpostItemInstance& Inst : OrderedBag)
 	{
 		const FOutpostItemDef* Def = Db->FindItem(Inst.DefId);
@@ -1534,11 +1572,19 @@ bool UOutpostInventoryComponent::ImportSnapshotJson(const FString& JsonText)
 		const bool bContainerOk = ContainerAcceptsItemInArray(ParsedBag, Inst.ContainerId, *Def, Inst, *Db);
 		const int32 Cols = bContainerOk ? GetContainerColumns(Inst.ContainerId, *Db) : 0;
 		const FIntPoint Foot = OutpostGridRules::GetFootprint(Def->GridWidth, Def->GridHeight, Inst.bRotated);
+		const bool bIsBagOverflow = (Inst.ContainerId == BagContainerName)
+			&& (Inst.GridY >= Db->GridConfig().MaxRows || ParsedBag.Num() >= Db->GridConfig().MaxTotalItems);
+		const int32 EffectiveMaxRows = bIsBagOverflow
+			? FMath::Max(Db->GridConfig().MaxRows, Inst.GridY + Foot.Y)
+			: Db->GridConfig().MaxRows;
+		const int32 EffectiveMaxItems = bIsBagOverflow
+			? (Db->GridConfig().MaxTotalItems + MaxOverflowAllowance)
+			: Db->GridConfig().MaxTotalItems;
 		const bool bSpotOk = bContainerOk && OutpostGridRules::CanPlaceInContainer(
-			ParsedBag, GetBaseSize, Inst.ContainerId, Cols, Db->GridConfig().MaxRows,
+			ParsedBag, GetBaseSize, Inst.ContainerId, Cols, EffectiveMaxRows,
 			Inst.InstanceId, Inst.GridX, Inst.GridY, Foot.X, Foot.Y);
 
-		if (bSpotOk && ParsedBag.Num() < Db->GridConfig().MaxTotalItems)
+		if (bSpotOk && ParsedBag.Num() < EffectiveMaxItems)
 		{
 			ParsedBag.Add(MoveTemp(Inst));
 		}
@@ -1593,7 +1639,7 @@ bool UOutpostInventoryComponent::ImportSnapshotJson(const FString& JsonText)
 		ParsedEq.Add(MoveTemp(Entry));
 	}
 
-	// Relocate rescued items into free spots of "bag" (quarantine only an item that genuinely cannot fit).
+	// Relocate rescued items into free spots of "bag", falling back to bag overflow rows so displaced quest weapons are never lost on load.
 	for (FOutpostItemInstance& Rescued : ItemsToRelocateToBag)
 	{
 		const FOutpostItemDef* Def = Db->FindItem(Rescued.DefId);
@@ -1609,6 +1655,10 @@ bool UOutpostInventoryComponent::ImportSnapshotJson(const FString& JsonText)
 			Rescued.GridY = FreeY;
 			Rescued.bRotated = bFreeRot;
 			ParsedBag.Add(MoveTemp(Rescued));
+		}
+		else if (Def && PlaceOverflowIntoParsedBag(Rescued))
+		{
+			// Preserved in non-overlapping bag overflow row with original InstanceId, soul and attachments intact.
 		}
 		else
 		{

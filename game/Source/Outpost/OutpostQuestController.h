@@ -52,6 +52,9 @@ public:
 	/** Local/Client entry point for the Questbook window to track or untrack a quest/group (max 3, persisted). */
 	void RequestSetQuestTracked(FName EntryId, bool bTrack);
 
+	/** Local/Client entry point for HUD/Menu to persist that this player saw/dismissed the campaign ending. */
+	void RequestAcknowledgeEndingSeen();
+
 	/** Authoritative server RPC: checks living pawn & server-side distance before advancing quest interaction. */
 	UFUNCTION(Server, Reliable)
 	void ServerRequestInteract();
@@ -63,6 +66,10 @@ public:
 	/** Authoritative server RPC for tracking/untracking a quest entry from the Questbook UI. */
 	UFUNCTION(Server, Reliable)
 	void ServerSetQuestTracked(FName EntryId, bool bTrack);
+
+	/** Authoritative server RPC persisting that the calling player has seen the campaign ending. */
+	UFUNCTION(Server, Reliable)
+	void ServerAcknowledgeEndingSeen();
 
 	/** Direct server-side helper callable by tests without needing a live net connection. */
 	bool ExecuteInteractOnServer();
