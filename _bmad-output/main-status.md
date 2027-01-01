@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 18:50 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 18:53 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -61,6 +61,7 @@ Stand 2027-01-01 18:50 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | 3D-Welt | `welt-modelle/einbau.md` auf Branch `jam/welt` | Ganzer Kern gebaut, Commit 3a31fdb, aber **dem User nicht realistisch genug**, besonders die Absperrungen. Jetzt Referenzecke am Landedeck und an der Dachbrüstung |
 | Unreal-Funktionen nutzen | `technik/unreal-funktionen.md`, `technik/unreal-anleitungen.md` | fertig: Entscheidung je Funktion, Lizenzen, elf Aufträge U1 bis U11, Anleitungen aus 37 Videos |
 | Quests und Dialoge programmieren | Branch `jam/quests` | gestartet mit Gemini Neon, Auftrag Q1: der Kern von H1 bis H9 mit großer Welle, Dialogen und Ende |
+| Bau und Test | Branch `jam/bau` | gestartet mit Gemini Neon direkt auf dem Bau-PC. Nur dieser Thread baut, importiert und packt |
 | Menüs programmieren | Branch `jam/menue` | gestartet mit Gemini Neon, Auftrag I3: Hauptmenü, Escape-Menü, Einstellungen, Mitwirkende |
 | Programmierung | Branch `jam/spiel` | Die ganze Kernkarte läuft in Grau, alle 8 Tests bestanden (4849881). Kampf-Interface, Karte, Schleichen und Laden der echten Welt geschrieben, Commit c4bbc70, **nicht kompiliert**. Jetzt W2: bewegte Abläufe |
 
@@ -95,7 +96,7 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | `jam/quests` und `jam/menue` mit `jam/spiel` zusammenführen und kompilieren | Q1 und I3 fertig, Gegenprüfung, Bau-PC frei | danach, bei der Programmierung |
 | W1: echte Welt und Pflanzen laden | `welt-modelle/einbau.md`, `pflanzen/README.md`, Importwerkzeug | geschrieben, wird gegengelesen. Import wartet auf den Bau-PC |
 | W2: Luke, Bulldozer, Uhr mit Glocke, Bodenbruch | W1 | **läuft** ohne Bau-PC. Aufzug danach als Auftrag 9 |
-| Eigener Thread für Bau und Test direkt auf dem Bau-PC | Verknüpfung durch den User, Packen der Technik beendet | wartet |
+| Zusammenführen, bauen, importieren, packen, Lasttest | Technik hat die Testfassung gepackt | Thread "Bau und Test" bereitet vor und wartet auf den freien PC |
 | Kartenbilder aus der fertigen Welt neu aufnehmen, dazu Galerie und Wendelschacht | Kern in Unreal mit echten Modellen | später, bis dahin gelten die Bilder des Rohbaus |
 | Texte auf Deutsch, danach weitere Sprachen | Texte des Kerns haben sich im Spiel bewährt | später. 17 Sprachen, Prüfung durch Menschen nötig |
 | Stimmen, Musik, Geräusche | Texte sind fertig. Musik und Stimmen brauchen ein bezahltes Werkzeug | später, Platzhalter reichen |
