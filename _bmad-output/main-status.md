@@ -58,7 +58,7 @@ Stand 2027-01-01 17:35 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | 3D-Pflanzen | `pflanzen/` auf Branch `jam/pflanzen` | Dunkle Baumschicht und gedämpfte Farben, 38 Formen, Commit 5eee28e. Liegt beim User. Jetzt übrige Arten des Artenblatts |
 | Technik und Engine | `technik/` auf Branch `jam/technik` | **Der Schießraum ist spielbar und liegt beim User**, Commit a66c8cd. Gemeinsame Reihenfolge aller Aufträge in `technik/auftraege.md`, Commit 1585faf. Vereinzelte Ruckler noch offen |
 | 3D-Modelle | `modelle/` auf Branch `jam/modelle` | Commit fce1c47: Gewehr und Pistole nach Kritik des Users realistischer, drei Käfer mit beweglichen Augen, Zangen, Maul und Krallen. Liegt beim User. Jetzt Grundkörper mit wechselbarer Rüstung |
-| 3D-Welt | `welt-modelle/` auf Branch `jam/welt` | Rohbau des Kerns, Innenhof, Cult-Teile und zweite Fassung des Nests, Commit f4f777c. Jetzt drei Zustände des Hofs, danach der Bulldozer |
+| 3D-Welt | `welt-modelle/` auf Branch `jam/welt` | Rohbau des Kerns, Innenhof in drei Zuständen, Cult-Teile und Nest, Commit f696a92. Jetzt Bulldozer, danach fertiger Hof dichter und vielfältiger |
 | Unreal-Funktionen nutzen | `technik/unreal-funktionen.md`, `technik/unreal-anleitungen.md` | fertig: Entscheidung je Funktion, Lizenzen, elf Aufträge U1 bis U11, Anleitungen aus 37 Videos |
 | Programmierung | Branch `jam/spiel` | Aufträge 1, 2 und 3 geschrieben, **nicht kompiliert**. Zweite Gegenprüfung fand weitere Fehler, Neon behebt sie. Danach erster Lauf auf dem Bau-PC, dann 6a und 5 |
 
