@@ -1784,29 +1784,29 @@
 			"flankWeight": 0.0,
 			"dismemberDamage": 9999,
 			"model": {
-				"skeletalMeshPath": "/Game/Enemies/Beetle/Porter/SK_Beetle_Porter.SK_Beetle_Porter",
-				"materialPath": "/Game/Enemies/Beetle/Shared/M_Beetle.M_Beetle",
+				"skeletalMeshPath": "/Game/Enemies/Beetle/Porter/SK_Porter_02.SK_Porter_02",
+				"materialPath": "",
 				"meshScale": 1.0,
 				"meshOffsetZ": -114.0,
 				"meshYawOffset": 0.0,
-				"animIdle": "/Game/Enemies/Beetle/Porter/Animations/AS_Beetle_Porter_Idle.AS_Beetle_Porter_Idle",
-				"animWalk": "/Game/Enemies/Beetle/Porter/Animations/AS_Beetle_Porter_Walk.AS_Beetle_Porter_Walk",
-				"animRun": "/Game/Enemies/Beetle/Porter/Animations/AS_Beetle_Porter_Run.AS_Beetle_Porter_Run",
-				"animChargeWarn": "/Game/Enemies/Beetle/Porter/Animations/AS_Beetle_Porter_ChargeWarn.AS_Beetle_Porter_ChargeWarn",
-				"animChargeRun": "/Game/Enemies/Beetle/Porter/Animations/AS_Beetle_Porter_ChargeRun.AS_Beetle_Porter_ChargeRun",
+				"animIdle": "/Game/Enemies/Beetle/Porter/Animations/AS_Porter_02_Idle.AS_Porter_02_Idle",
+				"animWalk": "/Game/Enemies/Beetle/Porter/Animations/AS_Porter_02_Walk.AS_Porter_02_Walk",
+				"animRun": "/Game/Enemies/Beetle/Porter/Animations/AS_Porter_02_Run.AS_Porter_02_Run",
+				"animChargeWarn": "/Game/Enemies/Beetle/Porter/Animations/AS_Porter_02_ChargeWarn.AS_Porter_02_ChargeWarn",
+				"animChargeRun": "/Game/Enemies/Beetle/Porter/Animations/AS_Porter_02_ChargeRun.AS_Porter_02_ChargeRun",
 				"animAttackLunge": "",
 				"animSpit": "",
-				"animRamStuck": "/Game/Enemies/Beetle/Porter/Animations/AS_Beetle_Porter_RamStuck.AS_Beetle_Porter_RamStuck",
-				"animHitFront": "/Game/Enemies/Beetle/Porter/Animations/AS_Beetle_Porter_HitFront.AS_Beetle_Porter_HitFront",
-				"animHitLeft": "/Game/Enemies/Beetle/Porter/Animations/AS_Beetle_Porter_HitLeft.AS_Beetle_Porter_HitLeft",
-				"animHitRight": "/Game/Enemies/Beetle/Porter/Animations/AS_Beetle_Porter_HitRight.AS_Beetle_Porter_HitRight",
-				"animStagger": "/Game/Enemies/Beetle/Porter/Animations/AS_Beetle_Porter_Stagger.AS_Beetle_Porter_Stagger",
-				"animDeath": "/Game/Enemies/Beetle/Porter/Animations/AS_Beetle_Porter_Death.AS_Beetle_Porter_Death",
-				"animSnap": "/Game/Enemies/Beetle/Porter/Animations/AS_Beetle_Porter_Snap.AS_Beetle_Porter_Snap",
-				"animBlink": "/Game/Enemies/Beetle/Porter/Animations/AS_Beetle_Porter_Blink.AS_Beetle_Porter_Blink",
-				"walkRefSpeedCmS": 220.0,
-				"runRefSpeedCmS": 1008.0,
-				"chargeRefSpeedCmS": 1345.0,
+				"animRamStuck": "/Game/Enemies/Beetle/Porter/Animations/AS_Porter_02_RamStuck.AS_Porter_02_RamStuck",
+				"animHitFront": "/Game/Enemies/Beetle/Porter/Animations/AS_Porter_02_HitFront.AS_Porter_02_HitFront",
+				"animHitLeft": "/Game/Enemies/Beetle/Porter/Animations/AS_Porter_02_HitLeft.AS_Porter_02_HitLeft",
+				"animHitRight": "/Game/Enemies/Beetle/Porter/Animations/AS_Porter_02_HitRight.AS_Porter_02_HitRight",
+				"animStagger": "/Game/Enemies/Beetle/Porter/Animations/AS_Porter_02_Stagger.AS_Porter_02_Stagger",
+				"animDeath": "/Game/Enemies/Beetle/Porter/Animations/AS_Porter_02_Death.AS_Porter_02_Death",
+				"animSnap": "/Game/Enemies/Beetle/Porter/Animations/AS_Porter_02_Snap.AS_Porter_02_Snap",
+				"animBlink": "/Game/Enemies/Beetle/Porter/Animations/AS_Porter_02_Blink.AS_Porter_02_Blink",
+				"walkRefSpeedCmS": 68.57,
+				"runRefSpeedCmS": 314.62,
+				"chargeRefSpeedCmS": 420.0,
 				"jawBone": "jaw",
 				"tuskBones": [
 					"tusk_l",
@@ -1884,7 +1884,7 @@
 						"weakspot": false,
 						"breakable": true,
 						"partHealth": 140.0,
-						"detachedMeshPath": "/Game/Enemies/Beetle/Porter/Parts/SM_Beetle_Porter_vane_l.SM_Beetle_Porter_vane_l",
+						"detachedMeshPath": "/Game/Enemies/Beetle/Porter/Parts/SM_Porter_02_vane_l.SM_Porter_02_vane_l",
 						"slowsOnBreak": false
 					},
 					{
@@ -1905,7 +1905,7 @@
 						"weakspot": false,
 						"breakable": true,
 						"partHealth": 140.0,
-						"detachedMeshPath": "/Game/Enemies/Beetle/Porter/Parts/SM_Beetle_Porter_vane_r.SM_Beetle_Porter_vane_r",
+						"detachedMeshPath": "/Game/Enemies/Beetle/Porter/Parts/SM_Porter_02_vane_r.SM_Porter_02_vane_r",
 						"slowsOnBreak": false
 					},
 					{
@@ -1947,7 +1947,7 @@
 						"weakspot": false,
 						"breakable": true,
 						"partHealth": 180.0,
-						"detachedMeshPath": "/Game/Enemies/Beetle/Porter/Parts/SM_Beetle_Porter_front_leg_l.SM_Beetle_Porter_front_leg_l",
+						"detachedMeshPath": "/Game/Enemies/Beetle/Porter/Parts/SM_Porter_02_front_leg_l.SM_Porter_02_front_leg_l",
 						"slowsOnBreak": true
 					},
 					{
@@ -1968,7 +1968,7 @@
 						"weakspot": false,
 						"breakable": true,
 						"partHealth": 180.0,
-						"detachedMeshPath": "/Game/Enemies/Beetle/Porter/Parts/SM_Beetle_Porter_front_leg_r.SM_Beetle_Porter_front_leg_r",
+						"detachedMeshPath": "/Game/Enemies/Beetle/Porter/Parts/SM_Porter_02_front_leg_r.SM_Porter_02_front_leg_r",
 						"slowsOnBreak": true
 					},
 					{
@@ -1989,7 +1989,7 @@
 						"weakspot": false,
 						"breakable": true,
 						"partHealth": 180.0,
-						"detachedMeshPath": "/Game/Enemies/Beetle/Porter/Parts/SM_Beetle_Porter_mid_leg_l.SM_Beetle_Porter_mid_leg_l",
+						"detachedMeshPath": "/Game/Enemies/Beetle/Porter/Parts/SM_Porter_02_mid_leg_l.SM_Porter_02_mid_leg_l",
 						"slowsOnBreak": true
 					},
 					{
@@ -2010,7 +2010,7 @@
 						"weakspot": false,
 						"breakable": true,
 						"partHealth": 180.0,
-						"detachedMeshPath": "/Game/Enemies/Beetle/Porter/Parts/SM_Beetle_Porter_mid_leg_r.SM_Beetle_Porter_mid_leg_r",
+						"detachedMeshPath": "/Game/Enemies/Beetle/Porter/Parts/SM_Porter_02_mid_leg_r.SM_Porter_02_mid_leg_r",
 						"slowsOnBreak": true
 					},
 					{
@@ -2031,7 +2031,7 @@
 						"weakspot": false,
 						"breakable": true,
 						"partHealth": 180.0,
-						"detachedMeshPath": "/Game/Enemies/Beetle/Porter/Parts/SM_Beetle_Porter_rear_leg_l.SM_Beetle_Porter_rear_leg_l",
+						"detachedMeshPath": "/Game/Enemies/Beetle/Porter/Parts/SM_Porter_02_rear_leg_l.SM_Porter_02_rear_leg_l",
 						"slowsOnBreak": true
 					},
 					{
@@ -2052,7 +2052,7 @@
 						"weakspot": false,
 						"breakable": true,
 						"partHealth": 180.0,
-						"detachedMeshPath": "/Game/Enemies/Beetle/Porter/Parts/SM_Beetle_Porter_rear_leg_r.SM_Beetle_Porter_rear_leg_r",
+						"detachedMeshPath": "/Game/Enemies/Beetle/Porter/Parts/SM_Porter_02_rear_leg_r.SM_Porter_02_rear_leg_r",
 						"slowsOnBreak": true
 					},
 					{

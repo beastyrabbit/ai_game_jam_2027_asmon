@@ -1,3 +1,12 @@
+# Vorbereitung neues Porter-Modell (`porter02-full`, `origin/jam/modelle` `f67c998`)
+
+**Status:** **Geschrieben, nicht kompiliert.**
+- `game/Content/Data/enemies.json` (`porter.model`) auf `SK_Porter_02`, alle 13 Clips `AS_Porter_02_*`, alle 8 Bruchstücke `SM_Porter_02_*` und die neuen Manifest-Geschwindigkeiten aus `Porter_02.json` umgestellt (`walkRefSpeedCmS: 68.57`, `runRefSpeedCmS: 314.62`, `chargeRefSpeedCmS: 420.0`).
+- `materialPath` auf `""` gesetzt, damit die 10 eigenen `T_P2_*`-Materialslots des importierten `SK_Porter_02` nicht mit `M_Beetle` überschrieben werden. Solange die `.uasset`-Dateien noch nicht importiert sind, greift der Platzhalter-Rückfall automatisch.
+- Geprüft in `Outpost.Model.FallbackWhenAssetsMissing` (`OutpostEnemyModelTests.cpp`).
+
+---
+
 # Brutmutter-Sturz: Weltereignis `h8_brood_release` (4 Höhlenring-Stücke)
 
 **Status:** **Geschrieben, nicht kompiliert** (kein Bau-PC in diesem Thread; Bau und Test laufen über den Thread „Bau und Test“). `OutpostQuest.*` und `OutpostCharacter.*` blieben wie vorgegeben vollständig unberührt.

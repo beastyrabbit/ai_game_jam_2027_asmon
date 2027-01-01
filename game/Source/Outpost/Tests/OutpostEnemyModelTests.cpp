@@ -117,6 +117,24 @@ bool FOutpostEnemyModelFallbackAndDataTest::RunTest(const FString& Parameters)
 			EnemyDef.Model.HitZones.Num(), EnemyDef.Model.ExpectedPartCount);
 	}
 	TestEqual(TEXT("Porter model expects 13 hit zones (C11)"), Data->Enemies()[PorterIdx].Model.ExpectedPartCount, 13);
+	const FOutpostEnemyModelDef& PorterModel = Data->Enemies()[PorterIdx].Model;
+	TestEqual(TEXT("Porter skeletal mesh path prepared for SK_Porter_02"),
+		PorterModel.SkeletalMeshPath, FString(TEXT("/Game/Enemies/Beetle/Porter/SK_Porter_02.SK_Porter_02")));
+	TestTrue(TEXT("Porter Walk reference speed matches Porter_02.json (68.57 cm/s)"),
+		FMath::IsNearlyEqual(PorterModel.WalkRefSpeedCmS, 68.57f, 0.05f));
+	TestTrue(TEXT("Porter Run reference speed matches Porter_02.json (314.62 cm/s)"),
+		FMath::IsNearlyEqual(PorterModel.RunRefSpeedCmS, 314.62f, 0.05f));
+	TestTrue(TEXT("Porter ChargeRun reference speed matches Porter_02.json (420.0 cm/s)"),
+		FMath::IsNearlyEqual(PorterModel.ChargeRefSpeedCmS, 420.0f, 0.05f));
+	int32 PorterBreakableParts = 0;
+	for (const FOutpostEnemyBoneHitZoneDef& Z : PorterModel.HitZones)
+	{
+		if (Z.Breakable && Z.DetachedMeshPath.Contains(TEXT("SM_Porter_02_")))
+		{
+			PorterBreakableParts++;
+		}
+	}
+	TestEqual(TEXT("Porter defines all 8 SM_Porter_02_* breakable part meshes"), PorterBreakableParts, 8);
 	TestEqual(TEXT("Runner model expects 11 hit zones (C11)"), Data->Enemies()[RunnerIdx].Model.ExpectedPartCount, 11);
 	TestEqual(TEXT("Spitter model expects 12 hit zones (C11)"), Data->Enemies()[SpitterIdx].Model.ExpectedPartCount, 12);
 	TestEqual(TEXT("Caustic Spitter model expects 12 hit zones (C11)"), Data->Enemies()[CausticIdx].Model.ExpectedPartCount, 12);
