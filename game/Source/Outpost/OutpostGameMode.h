@@ -83,7 +83,6 @@ private:
 	int32 NextGrayboxEnemyMarker = 0;
 	int32 PeakPlayers = 0;
 	int32 DisconnectCount = 0;
-	TArray<float> TickSamplesMs;
 	FString LastRoomCVar;
 	TSet<FString> WarnedMissingEnemyDefs;
 };

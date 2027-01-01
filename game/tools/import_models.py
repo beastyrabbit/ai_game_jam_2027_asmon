@@ -656,6 +656,19 @@ def process_skeletal_character(
                 if a_tris != s_tris:
                     mismatches.append(f"{lk} Dreiecke Soll={s_tris} Ist={a_tris}")
 
+            # Fail import check if ground contact (min_z) or overall scale is off.
+            max_ground_gap_cm = float(entry.get("maxGroundOffsetCm", 5.0))
+            if abs(min_z_cm) > max_ground_gap_cm:
+                mismatches.append(f"Bodenabstand min_z_cm={min_z_cm} (erwartet innerhalb +/-{max_ground_gap_cm} cm)")
+            if any(dim < 20.0 or dim > 1500.0 for dim in size_cm):
+                mismatches.append(f"Unplausible Masse size_cm={size_cm} (erwartet 20..1500 cm je Achse)")
+            expected_size = meta.get("size_cm") or entry.get("expectedSizeCm")
+            if expected_size and len(expected_size) == 3:
+                for axis_name, s_dim, a_dim in zip(("X", "Y", "Z"), expected_size, size_cm):
+                    tol = max(10.0, float(s_dim) * 0.10)
+                    if abs(a_dim - float(s_dim)) > tol:
+                        mismatches.append(f"Mass {axis_name} Soll={s_dim} cm Ist={a_dim} cm")
+
             sk_report.update(
                 {
                     "bones_ist": actual_bones,
@@ -701,7 +714,7 @@ def process_skeletal_character(
                 arow["status"] = "FAIL_IMPORT"
                 mismatches.append(f"Animation Import fehlgeschlagen: {afile.name}")
             else:
-                dm = anim.get_data_model()
+                dm = anim.get_editor_property("data_model_interface")
                 actual_frames = int(dm.get_number_of_frames()) if dm else 0
                 fr = dm.get_frame_rate() if dm else None
                 actual_fps = round(float(fr.numerator) / max(1.0, float(fr.denominator)), 2) if fr else 0.0
@@ -750,21 +763,44 @@ def process_skeletal_character(
             else:
                 actual_tris = int(pmesh.get_num_triangles(0))
                 bbox = pmesh.get_bounding_box()
-                # Part mesh pivot is at local (0,0,0) = joint; verify bounding box spans near origin.
-                min_dist_origin = min(
-                    abs(float(bbox.min.x)), abs(float(bbox.max.x)),
-                    abs(float(bbox.min.y)), abs(float(bbox.max.y)),
-                    abs(float(bbox.min.z)), abs(float(bbox.max.z)),
+                # Part mesh pivot is at local (0,0,0) = joint; verify bounding box spans near origin and has valid scale.
+                def _axis_dist_to_zero(lo: float, hi: float) -> float:
+                    if lo <= 0.0 <= hi:
+                        return 0.0
+                    return min(abs(lo), abs(hi))
+                origin_gap_cm = round(
+                    max(
+                        _axis_dist_to_zero(float(bbox.min.x), float(bbox.max.x)),
+                        _axis_dist_to_zero(float(bbox.min.y), float(bbox.max.y)),
+                        _axis_dist_to_zero(float(bbox.min.z), float(bbox.max.z)),
+                    ),
+                    1,
                 )
-                ok = actual_tris == expected_tris
+                part_size_cm = [
+                    round(float(bbox.max.x - bbox.min.x), 1),
+                    round(float(bbox.max.y - bbox.min.y), 1),
+                    round(float(bbox.max.z - bbox.min.z), 1),
+                ]
+                max_pivot_gap = float(entry.get("maxPartPivotGapCm", 15.0))
+                part_issues: list[str] = []
+                if actual_tris != expected_tris:
+                    part_issues.append(f"Dreiecke Soll={expected_tris} Ist={actual_tris}")
+                if not isinstance(pivot_cm, list) or len(pivot_cm) != 3:
+                    part_issues.append(f"pivot_cm im JSON ungueltig: {pivot_cm}")
+                if origin_gap_cm > max_pivot_gap:
+                    part_issues.append(f"Drehpunkt-Abstand zum Ursprung {origin_gap_cm} cm > {max_pivot_gap} cm")
+                if max(part_size_cm) < 1.0 or max(part_size_cm) > 500.0:
+                    part_issues.append(f"Unplausible Bruchstueck-Masse {part_size_cm} cm")
+                ok = not part_issues
                 if not ok:
-                    mismatches.append(f"Bruchstueck {part_name}: Dreiecke Soll={expected_tris} Ist={actual_tris}")
+                    mismatches.append(f"Bruchstueck {part_name}: " + "; ".join(part_issues))
                 prow.update(
                     {
                         "triangles_ist": actual_tris,
+                        "size_cm_ist": part_size_cm,
                         "bbox_min_cm_ist": [round(float(bbox.min.x), 1), round(float(bbox.min.y), 1), round(float(bbox.min.z), 1)],
                         "bbox_max_cm_ist": [round(float(bbox.max.x), 1), round(float(bbox.max.y), 1), round(float(bbox.max.z), 1)],
-                        "origin_gap_cm_ist": round(min_dist_origin, 1),
+                        "origin_gap_cm_ist": origin_gap_cm,
                         "uasset_bytes": uasset_disk_bytes(project_content_dir, f"{dest}/Parts", asset_name_from_file(pfile.name)),
                         "status": "OK" if ok else "MISMATCH",
                     }

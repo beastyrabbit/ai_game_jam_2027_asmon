@@ -126,7 +126,7 @@ namespace
 		return Result;
 	}
 
-	float SignedArea2D(const TArray<FVector2f>& Pts)
+	float MapSignedArea2D(const TArray<FVector2f>& Pts)
 	{
 		float Area = 0.f;
 		const int32 N = Pts.Num();
@@ -139,14 +139,14 @@ namespace
 		return Area * 0.5f;
 	}
 
-	float Cross2D(const FVector2f& O, const FVector2f& A, const FVector2f& B)
+	float MapCross2D(const FVector2f& O, const FVector2f& A, const FVector2f& B)
 	{
 		return (A.X - O.X) * (B.Y - O.Y) - (A.Y - O.Y) * (B.X - O.X);
 	}
 
-	bool PointInTri2D(const FVector2f& P, const FVector2f& A, const FVector2f& B, const FVector2f& C)
+	bool MapPointInTri2D(const FVector2f& P, const FVector2f& A, const FVector2f& B, const FVector2f& C)
 	{
-		return Cross2D(A, B, P) >= -1e-4f && Cross2D(B, C, P) >= -1e-4f && Cross2D(C, A, P) >= -1e-4f;
+		return MapCross2D(A, B, P) >= -1e-4f && MapCross2D(B, C, P) >= -1e-4f && MapCross2D(C, A, P) >= -1e-4f;
 	}
 
 	void TriangulateContourPolygon(TArray<FVector2f>& OutVerts, TArray<uint16>& OutIndices, TArray<FVector2f> Poly)
@@ -155,7 +155,7 @@ namespace
 		{
 			return;
 		}
-		if (SignedArea2D(Poly) < 0.f)
+		if (MapSignedArea2D(Poly) < 0.f)
 		{
 			Algo::Reverse(Poly);
 		}
@@ -179,7 +179,7 @@ namespace
 				const int32 P = Rem[(i + N - 1) % N];
 				const int32 C = Rem[i];
 				const int32 Q = Rem[(i + 1) % N];
-				if (Cross2D(Poly[P], Poly[C], Poly[Q]) <= 1e-4f)
+				if (MapCross2D(Poly[P], Poly[C], Poly[Q]) <= 1e-4f)
 				{
 					continue;
 				}
@@ -191,7 +191,7 @@ namespace
 					{
 						continue;
 					}
-					if (PointInTri2D(Poly[T], Poly[P], Poly[C], Poly[Q]))
+					if (MapPointInTri2D(Poly[T], Poly[P], Poly[C], Poly[Q]))
 					{
 						bInside = true;
 						break;

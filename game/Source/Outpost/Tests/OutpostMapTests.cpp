@@ -4,10 +4,14 @@
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
+#include "GameFramework/Character.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/PlayerController.h"
 #include "HAL/FileManager.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/Paths.h"
 #include "OutpostGraybox.h"
+#include "OutpostHud.h"
 #include "OutpostMap.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(
@@ -173,6 +177,58 @@ bool FOutpostMapGrayboxFloorTransitionsTest::RunTest(const FString&)
 	TestFalse(TEXT("Mid-air contact returns false"),
 		OutpostMap::DetectSupportLayerAtLocation(TestWorld, FVector(-200.f, 1500.f, 5000.f), MapConfig, AirborneLayer));
 	TestEqual(TEXT("Mid-air preserves previous layer"), static_cast<uint8>(AirborneLayer), static_cast<uint8>(PreviousLayer));
+
+	// Lift cabin (nest_aufzug) -> Nest, stepping out at top (raum4_innenhof) -> Hall, at bottom (nest6_hoehle) -> Nest.
+	TestTrue(TEXT("Lift cabin floor detected"),
+		OutpostMap::DetectSupportLayerAtLocation(TestWorld, FVector(800.f, 1800.f, -2590.f), MapConfig, Layer));
+	TestEqual(TEXT("Lift cabin resolves to Nest"), static_cast<uint8>(Layer), static_cast<uint8>(EOutpostMapLayer::Nest));
+	TestTrue(TEXT("Lift exit into courtyard hall detected"),
+		OutpostMap::DetectSupportLayerAtLocation(TestWorld, FVector(-200.f, 1500.f, 0.f), MapConfig, Layer));
+	TestEqual(TEXT("Lift top exit switches to Hall"), static_cast<uint8>(Layer), static_cast<uint8>(EOutpostMapLayer::Hall));
+	TestTrue(TEXT("Lift bottom exit into cave detected"),
+		OutpostMap::DetectSupportLayerAtLocation(TestWorld, FVector(-200.f, 1500.f, -2600.f), MapConfig, Layer));
+	TestEqual(TEXT("Lift bottom exit switches to Nest"), static_cast<uint8>(Layer), static_cast<uint8>(EOutpostMapLayer::Nest));
+
+	// Ramps / stairs across all three layers.
+	TestTrue(TEXT("Exterior ramp (aussen_zufahrt) detected"),
+		OutpostMap::DetectSupportLayerAtLocation(TestWorld, FVector(-3800.f, -13900.f, 410.f), MapConfig, Layer));
+	TestEqual(TEXT("Exterior ramp resolves to Outside"), static_cast<uint8>(Layer), static_cast<uint8>(EOutpostMapLayer::Outside));
+
+	TestTrue(TEXT("Hall stairs/ramp (raum4a_aufgang) detected"),
+		OutpostMap::DetectSupportLayerAtLocation(TestWorld, FVector(781.f, -2915.f, 320.f), MapConfig, Layer));
+	TestEqual(TEXT("Hall ramp resolves to Hall"), static_cast<uint8>(Layer), static_cast<uint8>(EOutpostMapLayer::Hall));
+
+	TestTrue(TEXT("Root shaft ramp (nest2_wurzelschacht) detected"),
+		OutpostMap::DetectSupportLayerAtLocation(TestWorld, FVector(-7072.f, 9.f, -610.f), MapConfig, Layer));
+	TestEqual(TEXT("Root shaft ramp resolves to Nest"), static_cast<uint8>(Layer), static_cast<uint8>(EOutpostMapLayer::Nest));
+
+	// Jumping character (MOVE_Falling) must NOT change layer; DetectCharacterLayer returns false and preserves previous layer.
+	ACharacter* JumpChar = TestWorld->SpawnActor<ACharacter>(FVector(-200.f, 1500.f, 200.f), FRotator::ZeroRotator, SpawnParams);
+	if (TestNotNull(TEXT("Jump test character spawned"), JumpChar) && JumpChar->GetCharacterMovement())
+	{
+		JumpChar->GetCharacterMovement()->SetMovementMode(MOVE_Falling);
+		EOutpostMapLayer JumpLayer = EOutpostMapLayer::Hall;
+		TestFalse(TEXT("Jumping character yields uncertain support"), OutpostMap::DetectCharacterLayer(JumpChar, MapConfig, JumpLayer));
+		TestEqual(TEXT("Jumping preserves current layer"), static_cast<uint8>(JumpLayer), static_cast<uint8>(EOutpostMapLayer::Hall));
+	}
+
+	// Full map input focus toggle (M): shows cursor & activates input without pausing the world; closing restores game-only mode.
+	APlayerController* TestPC = TestWorld->SpawnActor<APlayerController>(FVector::ZeroVector, FRotator::ZeroRotator, SpawnParams);
+	AOutpostHUD* TestHud = TestWorld->SpawnActor<AOutpostHUD>(FVector::ZeroVector, FRotator::ZeroRotator, SpawnParams);
+	if (TestNotNull(TEXT("Map input test PC"), TestPC) && TestNotNull(TEXT("Map input test HUD"), TestHud))
+	{
+		TestHud->PlayerOwner = TestPC;
+		TestFalse(TEXT("World map starts closed"), TestHud->IsWorldMapOpen());
+		TestHud->SetWorldMapOpen(true);
+		TestTrue(TEXT("World map opens"), TestHud->IsWorldMapOpen());
+		TestTrue(TEXT("World map input is active"), TestHud->IsWorldMapInputActive());
+		TestTrue(TEXT("Mouse cursor shown while world map open"), TestPC->bShowMouseCursor);
+		TestFalse(TEXT("Game stays unpaused while world map open"), TestWorld->IsPaused());
+
+		TestHud->SetWorldMapOpen(false);
+		TestFalse(TEXT("World map closes cleanly"), TestHud->IsWorldMapOpen());
+		TestFalse(TEXT("Mouse cursor hidden after closing map"), TestPC->bShowMouseCursor);
+	}
 
 	GEngine->DestroyWorldContext(TestWorld);
 	TestWorld->DestroyWorld(false);

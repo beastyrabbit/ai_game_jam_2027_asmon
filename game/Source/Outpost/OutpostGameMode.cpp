@@ -497,7 +497,7 @@ void AOutpostGameMode::Tick(float DeltaSeconds)
 			if (Enemy && Enemy->IsAlive())
 			{
 				Alive++;
-				if (Enemy->GetBrainState() != EOutpostEnemyBrainState::Sleeping)
+				if (Enemy->IsAwake())
 				{
 					Awake++;
 				}
@@ -509,9 +509,23 @@ void AOutpostGameMode::Tick(float DeltaSeconds)
 		if (TickSamplesMs.Num() > 0)
 		{
 			double SumMs = 0.0;
-			for (float SampleMs : TickSamplesMs)
+			// Emit raw per-tick samples in compact chunks so loadtest.ps1 can compute true steady-state p99 across the full window.
+			FString TickLine;
+			TickLine.Reserve(512);
+			for (int32 i = 0; i < TickSamplesMs.Num(); ++i)
 			{
+				const float SampleMs = TickSamplesMs[i];
 				SumMs += SampleMs;
+				if (!TickLine.IsEmpty())
+				{
+					TickLine.AppendChar(TEXT(' '));
+				}
+				TickLine.Append(FString::Printf(TEXT("%.2f"), SampleMs));
+				if ((i + 1) % 64 == 0 || i + 1 == TickSamplesMs.Num())
+				{
+					UE_LOG(LogTemp, Display, TEXT("OUTPOST_LOAD_TICK_MS %s"), *TickLine);
+					TickLine.Reset();
+				}
 			}
 			AvgTickMs = static_cast<float>(SumMs / static_cast<double>(TickSamplesMs.Num()));
 			TickSamplesMs.Sort();

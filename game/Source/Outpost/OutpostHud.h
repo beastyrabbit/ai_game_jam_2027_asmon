@@ -8,6 +8,8 @@
 #include "OutpostHud.generated.h"
 
 class SOutpostHudWidget;
+class UGameViewportClient;
+class ULocalPlayer;
 class UTexture2D;
 
 /** Combat HUD presentation style. Additional styles ("Bar", painted) bind to the same FOutpostHudSnapshot. */
@@ -344,6 +346,7 @@ public:
 	const FOutpostHudConfig& GetConfig() const { return Config; }
 	const FOutpostMapConfig& GetMapConfig() const { return MapConfig; }
 	bool IsWorldMapOpen() const { return bWorldMapOpen; }
+	bool IsWorldMapInputActive() const;
 	void SetWorldMapOpen(bool bOpen);
 
 private:
@@ -360,6 +363,8 @@ private:
 	FOutpostHudSnapshot Snapshot;
 	FOutpostMapViewState WorldMapView;
 	TSharedPtr<SOutpostHudWidget> HudWidget;
+	TWeakObjectPtr<UGameViewportClient> AttachedViewport;
+	TWeakObjectPtr<ULocalPlayer> AttachedLocalPlayer;
 
 	UPROPERTY()
 	TArray<TObjectPtr<UTexture2D>> LoadedMapTextures;
