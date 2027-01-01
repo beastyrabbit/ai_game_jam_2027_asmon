@@ -254,3 +254,5 @@ Der Nutzer bevorzugt 02 aus Runde 3 und wünscht einen deutlich größeren, extr
 ## Außenposten · Alltag 03
 
 Die Richtung von Bogen 02 gefällt dem Nutzer. [Sechs Alltagsrollen](npc-03.webp) als offene Vorschläge ohne feste Namen. Geflickte Hosen, Stiefel und Taschen verbinden die Zivilkleidung mit der Truppausrüstung. Beim Frontsoldaten für eine spätere Umsetzung die Tasse in die freie Hand geben.
+
+Die Richtung des Alltagsbogens 03 gefällt dem Nutzer. Die sechs Rollen können als Grundlage für weitere Bewohner dienen. Varianten und Anzahl bleiben offen.
