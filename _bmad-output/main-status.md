@@ -56,15 +56,15 @@ Stand 2027-01-01 19:25 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Concept Art: Titel und Logo | `concept-art-titel/` | **Vorläufig fertig**, vom User bestätigt. Titelbild `relikt-dch.webp`, Schriftzug `titel-marken.png`, Spielsymbol `zeichen-11.png`, Abzeichen `clemency-4.webp`. Reinzeichnung nach den 3D-Modellen |
 | Wissen zu Bild- und Videogeneratoren | nur lokal | **Fertig**, Leitfaden an Concept Art gegeben |
 | 3D-Pflanzen | `pflanzen/ufer.md` auf Branch `jam/pflanzen` | Referenzecke am Ufer: **Gräser, Wildwuchs und Totholz gefallen dem User sehr gut.** Der seltsame Hohlstamm ist neu gebaut, bb7f09b, und liegt beim User. Übertragung nach seinem Ja |
-| Technik und Engine | `technik/` auf Branch `jam/technik` | **Der User hat den Schießraum gespielt: "insgesamt nicht schlecht".** Seine Wünsche sind geschrieben, f7e39f0: Rolle, Rutschen, Kameraruck, mehr Effekte, 10 % schneller, Ich-Perspektive zum Testen. Neue Testfassung wird gebaut |
+| Technik und Engine | `technik/` auf Branch `jam/technik` | **Der User hat den Schießraum gespielt: "insgesamt nicht schlecht".** Neue Testfassung 7f5a804 mit Rolle, Rutschen, Kameraruck, Effekten, 10 % mehr Tempo und Ich-Perspektive ist gepackt, wird auf den Rechner des Users gebracht. Danach Fassung mit drei Ansichten und Visieren zum Vergleichen |
 | 3D-Modelle | `modelle/` auf Branch `jam/modelle` | **03 Schwer „Leitplanke“ fertig und mit 01 mischbar**, Commit 7067683, auch im Hocken und Liegen geprüft. Roh 1,35 MB je Rüstung, 36 Rüstungen hochgerechnet 57,5 MB. In Unreal noch nicht geprüft, nah noch zu grob. Läuft: Teile aus 07 und 11 für den Härtetest, danach Helm von 01 Mittel in neuer Qualität. Zehn Waffenentwürfe liegen beim User |
 | 3D-Welt | `welt-modelle/referenz-deck.md` auf Branch `jam/welt` | Referenzecke am Landedeck fertig, ce2d144, liegt beim User. Störender Glanz auf Böden, Decken und Lampe ist behoben. In dieser Dichte bräuchte die Welt 123 bis 252 MB statt 90, daher enger teilen. Übertragung nach seinem Ja |
 | Unreal-Funktionen nutzen | `technik/unreal-funktionen.md`, `technik/unreal-anleitungen.md` | fertig: Entscheidung je Funktion, Lizenzen, elf Aufträge U1 bis U11, Anleitungen aus 37 Videos |
 | Quests und Dialoge programmieren | Branch `jam/quests` | Q1 gegengelesen: **noch nicht durchspielbar**, 17 Funde und ein Build-Risiko, sieben davon kritisch. Werden jetzt behoben, danach weiter mit L1 |
 | Grok testen | Branch `jam/grok-test` | gestartet mit Grok 4.7: Monsterbilder, ein 3D-Kopf, eine Code-Prüfung. Danach Entscheidung, wofür wir Grok einsetzen |
-| Bau und Test | Branch `jam/bau` | **Zusammengeführter Stand kompiliert**, 883c4ad. Läufer erfolgreich in Unreal importiert, alle 51 Knochen. Neue Testfassung des Schießraums kompiliert und wird getestet, danach die echte Welt |
-| Menüs programmieren | Branch `jam/menue` | I3 geschrieben, Commit d3911f4, wird gegengelesen. Jetzt I4b: Fenster für Figur, Tasche und Ansehen |
-| Programmierung | Branch `jam/spiel` | Speichern, Spielen ohne Server und Inventar mit Tests geschrieben, Commit 87240ba, **nicht kompiliert**, wird gegengelesen. Jetzt Auftrag 9: Aufzug aus dem Nest |
+| Bau und Test | Branch `jam/bau` | Zusammengeführter Stand kompiliert, Läufer importiert. Schießraum gepackt mit Visual-C++-Dateien, 308 MB entpackt, Starter läuft unter Windows. **Jetzt Import der echten Welt**, danach Packversuch mit den Rüstungen 01 und 03 |
+| Menüs programmieren | Branch `jam/menue` | I3 gegengelesen, elf Funde, darunter unvollständige Credits. Werden jetzt behoben, danach I4b: Fenster für Figur, Tasche und Ansehen |
+| Programmierung | Branch `jam/spiel` | Inventar mit Tests geschrieben, Commit 87240ba, wird gegengelesen. **Speichern und Spielen ohne Server gegengelesen: zehn Funde, fünf kritisch**, werden jetzt behoben. Danach Auftrag 9: Aufzug aus dem Nest. Alles noch nicht kompiliert |
 
 ## Nächste Schritte
 
@@ -89,23 +89,23 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | 3D: Pflanzenbaukasten | alle 25 Arten gebaut | fertig, 140 Formen. Offen: Import, Glanz, Stufenwechsel, Größe im Spiel |
 | Aufträge 1, 2, 3, 5, 6a: Packen, graue Räume, Laufwege, Lasttest, Importtest | Engine gebaut, Bau-PC frei | Alles geschrieben, 2 und 3 laufen. Offen auf dem Bau-PC: Packlauf, 300 wache Gegner, Importtest, Lasttest. Der PC gehört gerade der Technik |
 | Pflanzen in Unreal vergleichen: fertiges Modell gegen Bausteinliste | Auftrag 6a, Testpaket auf `jam/pflanzen`, Commit aba64b1 | wartet auf den Bau-PC |
-| Schießraum spielen, zweite Runde | f7e39f0 kompiliert und gepackt | läuft auf dem Bau-PC. Offen beim User: Schultersicht, Ich-Perspektive oder Blick durchs Visier, Hinlegen ja oder nein |
+| Schießraum spielen, zweite Runde | gepackt, 7f5a804 | wird auf den Rechner des Users kopiert und dort geprüft. Offen beim User: Schultersicht, Ich-Perspektive oder Blick durchs Visier, Hinlegen ja oder nein |
 | Gegnerverhalten und Waffen, Aufträge 4 und 6 | Schießraum gefällt dem User | wartet auf den Schießraum |
 | Lebendige Welt: Arbeitsszenen und Patrouillen (L1) | Arbeitsplätze im Hof sind festgelegt, Laufwege funktionieren | angefangen mit Platzhalterfiguren, geht nach den Korrekturen an den Quests weiter. Echte Figuren und Bewegungen folgen |
-| Interface in Unreal: "Linie", Karte, Menüs, danach Figur, Tasche und Ansehen (Auftrag I4) | Entwürfe bestätigt, Engine gebaut | "Linie" und Karte geschrieben. **Menüs (I3) laufen**, I4 folgt im selben Thread |
+| Interface in Unreal: "Linie", Karte, Menüs, danach Figur, Tasche und Ansehen (Auftrag I4) | Entwürfe bestätigt, Engine gebaut | "Linie", Karte und Menüs (I3) geschrieben, Korrekturen an I3 laufen, danach I4b |
 | Zielen durch das Visier (Auftrag Z1) | `jam/bau` zusammengeführt | bei der Programmierung nach den Anzeigewerten, danach Test im Schießraum |
 | 3D: Referenz-Visier Marksman Prism auf dem Sturmgewehr | Probe am Helm fertig | bei 3D-Modelle vorgemerkt, erst nach dem Ja des Users die übrigen |
 | Q1: Quests, Dialoge, große Welle | Story fertig, Kernkarte läuft | geschrieben und gegengelesen, **Korrekturen laufen**. Danach zweite Gegenprüfung. The Porter und Brutmutter vorerst als zäher Ersatzgegner |
 | `jam/quests` und `jam/menue` mit `jam/spiel` zusammenführen und kompilieren | beide fertig, Gegenprüfung | gewünschte Anschlüsse in `technik/uebergabe-quests.md` und `uebergabe-menue.md` auf den Branches: Interaktionstaste, Untertitel, Questziel, Tastenbelegung, Unstuck. Macht die Programmierung, sobald die Technik OutpostCharacter freigibt |
 | W1: echte Welt und Pflanzen laden | `welt-modelle/einbau.md`, `pflanzen/README.md`, Importwerkzeug | geschrieben, gegengelesen und korrigiert, Commit ec3a02b. Erster Import folgt auf dem Bau-PC |
 | W2: Luke, Bulldozer, Uhr mit Glocke, Bodenbruch | W1 | geschrieben, wartet auf den ersten Bau |
-| Auftrag 9: Aufzug aus dem Nest | W2 | **läuft** bei der Programmierung |
+| Auftrag 9: Aufzug aus dem Nest | W2 | nach den Korrekturen am Speichern |
 | Leitern klettern, zuerst am Uhrturm | Technik gibt OutpostMovement frei | offen. Bis dahin löst man die Uhr am Fuß der Leiter aus |
 | Patience und Reparaturbonus an die Waffen anschließen | Korrekturen an den Quests | danach bei der Programmierung |
-| Auftrag 8: Spielen ohne Server, Speichern | Kernkarte läuft | geschrieben, wartet auf den Bau |
+| Auftrag 8: Spielen ohne Server, Speichern | Kernkarte läuft | geschrieben, **Korrekturen laufen**. Danach zweite Gegenprüfung und Bau |
 | I4a: Tasche, Ausrüstung, Umbau, Seele, Beute | Entwurf freigegeben | Logik mit 71 Gegenständen und Tests geschrieben, Commit 87240ba, wird gegengelesen. **Fenster dazu (I4b) laufen** bei den Menüs |
 | 3D: Brutmutter | Entwurf bestätigt: `seidenmantis-03.webp`, Hinweise in `concept-art-figuren/entscheidungen.md` | nach der Probe am Helm, mit demselben Verfahren |
-| Zusammenführen, bauen, importieren, packen, Lasttest | Bau-PC frei | **läuft**. Im Paket fehlen noch die Visual-C++-Dateien, ohne sie startet das Spiel auf frischem Windows vermutlich nicht |
+| Zusammenführen, bauen, importieren, packen, Lasttest | Bau-PC frei | **läuft**. Menüs, Quests und neue Commits der Programmierung erst nach den Korrekturen übernehmen |
 | Kartenbilder aus der fertigen Welt neu aufnehmen, dazu Galerie und Wendelschacht | Kern in Unreal mit echten Modellen | später, bis dahin gelten die Bilder des Rohbaus |
 | Texte auf Deutsch, danach weitere Sprachen | Texte des Kerns haben sich im Spiel bewährt | später. 17 Sprachen, Prüfung durch Menschen nötig |
 | Stimmen, Musik, Geräusche | Texte sind fertig. Musik und Stimmen brauchen ein bezahltes Werkzeug | später, Platzhalter reichen |
