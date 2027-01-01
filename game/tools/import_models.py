@@ -1206,6 +1206,403 @@ def ue_assign_skeletal_materials(sk_mesh: Any, material: Any) -> int:
     return assigned
 
 
+def ue_assign_skeletal_materials_by_slot(
+    sk_mesh: Any,
+    materials_by_slot: dict[str, Any],
+    default_material: Any = None,
+) -> int:
+    if sk_mesh is None:
+        return 0
+    slots = list(sk_mesh.get_editor_property("materials"))
+    assigned = 0
+    for slot in slots:
+        slot_name = str(slot.get_editor_property("material_slot_name"))
+        imported_name = str(slot.get_editor_property("imported_material_slot_name"))
+        target = materials_by_slot.get(slot_name) or materials_by_slot.get(imported_name) or default_material
+        if target is not None and slot.get_editor_property("material_interface") != target:
+            slot.set_editor_property("material_interface", target)
+            assigned += 1
+    if assigned > 0:
+        sk_mesh.set_editor_property("materials", slots)
+        unreal.EditorAssetLibrary.save_loaded_asset(sk_mesh, only_if_is_dirty=False)
+    return assigned
+
+
+MATER_BUDGET_GRAPH_VERSION = "mater-budget-v1"
+
+
+def _ue_make_mater_rim_expr(mel: Any, mat: Any, x: int, y: int, errors: list[str], label: str) -> Any:
+    """Computes rim = 1 - pow(saturate(abs(dot(N, V))), 0.72) from MaterBudget.json."""
+    n_ws = mel.create_material_expression(mat, unreal.MaterialExpressionVertexNormalWS, x - 260, y - 40)
+    v_ws = mel.create_material_expression(mat, unreal.MaterialExpressionCameraVector, x - 260, y + 60)
+    custom = mel.create_material_expression(mat, unreal.MaterialExpressionCustom, x, y)
+    custom.set_editor_property("description", "MaterRim")
+    custom.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT1)
+    custom.set_editor_property(
+        "code",
+        "return 1.0 - pow(saturate(abs(dot(normalize(N), normalize(V)))), 0.72);",
+    )
+    in_n = unreal.CustomInput()
+    in_n.set_editor_property("input_name", "N")
+    in_v = unreal.CustomInput()
+    in_v.set_editor_property("input_name", "V")
+    custom.set_editor_property("inputs", [in_n, in_v])
+    _ue_connect(mel, n_ws, "", custom, "N", errors, f"{label}.rimN")
+    _ue_connect(mel, v_ws, "", custom, "V", errors, f"{label}.rimV")
+    return custom
+
+
+def ue_ensure_mater_budget_materials(
+    dest_path: str,
+    budget_spec: dict[str, Any],
+    textures_by_stem: dict[str, Any],
+    state: dict[str, str],
+    force: bool,
+) -> tuple[dict[str, Any], int, list[str]]:
+    """Builds the two economical Broodmother material sets (front + baked) from MaterBudget.json.
+    Never builds the multi-layer translucent original set."""
+    mel = unreal.MaterialEditingLibrary
+    asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
+    errors: list[str] = []
+    changed_count = 0
+    built: dict[str, Any] = {}
+
+    def open_or_create(mat_name: str, sig_payload: dict[str, Any]) -> tuple[Any, str, bool]:
+        obj_path = f"{dest_path}/{mat_name}"
+        sig = hashlib.sha256(
+            json.dumps({"v": MATER_BUDGET_GRAPH_VERSION, "name": mat_name, **sig_payload}, sort_keys=True).encode("utf-8")
+        ).hexdigest()
+        existed = unreal.EditorAssetLibrary.does_asset_exist(obj_path)
+        if existed and not force and state.get(obj_path) == sig:
+            mat = unreal.EditorAssetLibrary.load_asset(obj_path)
+            if mat is not None:
+                mel.set_base_material_usage(mat, unreal.MaterialUsage.MATUSAGE_SKELETAL_MESH, True)
+            return mat, sig, False
+        if existed:
+            mat = unreal.EditorAssetLibrary.load_asset(obj_path)
+            mel.delete_all_material_expressions(mat)
+        else:
+            mat = asset_tools.create_asset(mat_name, dest_path, unreal.Material, unreal.MaterialFactoryNew())
+        return mat, sig, True
+
+    def finalize(mat: Any, mat_name: str, sig: str) -> None:
+        nonlocal changed_count
+        mel.set_base_material_usage(mat, unreal.MaterialUsage.MATUSAGE_SKELETAL_MESH, True)
+        mel.layout_material_expressions(mat)
+        compile_errs = list(mel.recompile_material(mat) or [])
+        if compile_errs:
+            errors.extend([f"{mat_name}: {e}" for e in compile_errs])
+        else:
+            unreal.EditorAssetLibrary.save_loaded_asset(mat, only_if_is_dirty=False)
+            state[f"{dest_path}/{mat_name}"] = sig
+        changed_count += 1
+
+    # 1. Seven opaque tiled organic silk materials (Ivory/Horn/Resin use _Solid names per MaterBudget overrides).
+    silk_specs = [
+        ("M_Silk_Ivory_Solid", "Ivory", "plate"),
+        ("M_Silk_Horn_Solid", "Horn", "plate"),
+        ("M_Silk_Membrane", "Membrane", "basic"),
+        ("M_Silk_Amber", "Amber", "amber"),
+        ("M_Silk_Eye", "Eye", "basic"),
+        ("M_Silk_Pupil", "Pupil", "basic"),
+        ("M_Silk_Resin_Solid", "Resin", "resin"),
+    ]
+    for mat_name, stock, mode in silk_specs:
+        c_tex = textures_by_stem.get(f"T_Silk_{stock}_C")
+        n_tex = textures_by_stem.get(f"T_Silk_{stock}_N")
+        ore_tex = textures_by_stem.get(f"T_Silk_{stock}_ORE")
+        mat, sig, dirty = open_or_create(mat_name, {"stock": stock, "mode": mode})
+        if mat is None:
+            errors.append(f"{mat_name}: Material konnte nicht erstellt werden")
+            continue
+        if dirty:
+            mat.set_editor_property("blend_mode", unreal.BlendMode.BLEND_OPAQUE)
+            mat.set_editor_property("two_sided", False)
+            mat.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_DEFAULT_LIT)
+            if c_tex is not None and ore_tex is not None:
+                c_smp = mel.create_material_expression(mat, unreal.MaterialExpressionTextureSample, -960, -240)
+                c_smp.set_editor_property("texture", c_tex)
+                c_smp.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
+                ore_smp = mel.create_material_expression(mat, unreal.MaterialExpressionTextureSample, -960, 120)
+                ore_smp.set_editor_property("texture", ore_tex)
+                ore_smp.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_MASKS)
+                vcol = mel.create_material_expression(mat, unreal.MaterialExpressionVertexColor, -960, -520)
+
+                base_hlsl = mel.create_material_expression(mat, unreal.MaterialExpressionCustom, -420, -260)
+                base_hlsl.set_editor_property("description", f"Silk_{stock}_Base")
+                base_hlsl.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+                if mode == "plate":
+                    code = (
+                        "float3 b = C * WearRGB.r * AO;"
+                        "b = lerp(b, b * float3(1.33, 1.40, 1.58), WearRGB.b);"
+                        "b = lerp(b, b * float3(1.38, 1.21, 0.94), WearRGB.g);"
+                        "b = lerp(b, b * float3(1.04, 0.79, 0.53), WearRGB.g);"
+                        "return b;"
+                    )
+                elif mode == "resin":
+                    code = (
+                        "float3 b = C * WearRGB.r * AO;"
+                        "return lerp(b, float3(1.0, 0.68, 0.18), WearA);"
+                    )
+                else:
+                    code = "return C * WearRGB.r * AO;"
+                base_hlsl.set_editor_property("code", code)
+                in_specs = ["C", "WearRGB", "AO"] + (["WearA"] if mode == "resin" else [])
+                cin_list = []
+                for nm in in_specs:
+                    ci = unreal.CustomInput()
+                    ci.set_editor_property("input_name", nm)
+                    cin_list.append(ci)
+                base_hlsl.set_editor_property("inputs", cin_list)
+                _ue_connect(mel, c_smp, "RGB", base_hlsl, "C", errors, f"{mat_name}.C")
+                _ue_connect(mel, vcol, "RGB", base_hlsl, "WearRGB", errors, f"{mat_name}.WearRGB")
+                _ue_connect(mel, ore_smp, "R", base_hlsl, "AO", errors, f"{mat_name}.AO")
+                if mode == "resin":
+                    _ue_connect(mel, vcol, "A", base_hlsl, "WearA", errors, f"{mat_name}.WearA")
+
+                _ue_connect_prop(mel, base_hlsl, "", unreal.MaterialProperty.MP_BASE_COLOR, errors, f"{mat_name}.BaseColor")
+                _ue_connect_prop(mel, ore_smp, "G", unreal.MaterialProperty.MP_ROUGHNESS, errors, f"{mat_name}.Roughness")
+                _ue_connect_prop(mel, ore_smp, "R", unreal.MaterialProperty.MP_AMBIENT_OCCLUSION, errors, f"{mat_name}.AOOut")
+                if mode == "amber":
+                    em = mel.create_material_expression(mat, unreal.MaterialExpressionCustom, -140, 140)
+                    em.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+                    em.set_editor_property("code", "return B * Glow * 0.84;")
+                    ci_b, ci_g = unreal.CustomInput(), unreal.CustomInput()
+                    ci_b.set_editor_property("input_name", "B")
+                    ci_g.set_editor_property("input_name", "Glow")
+                    em.set_editor_property("inputs", [ci_b, ci_g])
+                    _ue_connect(mel, base_hlsl, "", em, "B", errors, f"{mat_name}.EmB")
+                    _ue_connect(mel, ore_smp, "B", em, "Glow", errors, f"{mat_name}.EmG")
+                    _ue_connect_prop(mel, em, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR, errors, f"{mat_name}.Emissive")
+                elif mode == "resin":
+                    em = mel.create_material_expression(mat, unreal.MaterialExpressionCustom, -140, 140)
+                    em.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+                    em.set_editor_property("code", "return B * (0.034 + 0.83 * WearA);")
+                    ci_b, ci_a = unreal.CustomInput(), unreal.CustomInput()
+                    ci_b.set_editor_property("input_name", "B")
+                    ci_a.set_editor_property("input_name", "WearA")
+                    em.set_editor_property("inputs", [ci_b, ci_a])
+                    _ue_connect(mel, base_hlsl, "", em, "B", errors, f"{mat_name}.EmB")
+                    _ue_connect(mel, vcol, "A", em, "WearA", errors, f"{mat_name}.EmA")
+                    _ue_connect_prop(mel, em, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR, errors, f"{mat_name}.Emissive")
+            if n_tex is not None:
+                n_smp = mel.create_material_expression(mat, unreal.MaterialExpressionTextureSample, -640, 420)
+                n_smp.set_editor_property("texture", n_tex)
+                n_smp.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL)
+                _ue_connect_prop(mel, n_smp, "RGB", unreal.MaterialProperty.MP_NORMAL, errors, f"{mat_name}.Normal")
+            finalize(mat, mat_name, sig)
+        built[mat_name] = mat
+
+    lace_tex = textures_by_stem.get("T_Mater_Lace")
+    clutch_tex = textures_by_stem.get("T_Mater_Clutch")
+
+    # 2. M_Mater_Capsule_Solid (Opaque, glowing egg capsules driven by Wear.a + rim)
+    cap_mat, cap_sig, cap_dirty = open_or_create("M_Mater_Capsule_Solid", {"spec": budget_spec.get("M_Mater_Capsule_Solid", {})})
+    if cap_mat is not None:
+        if cap_dirty:
+            cap_mat.set_editor_property("blend_mode", unreal.BlendMode.BLEND_OPAQUE)
+            cap_mat.set_editor_property("two_sided", False)
+            vcol = mel.create_material_expression(cap_mat, unreal.MaterialExpressionVertexColor, -920, -240)
+            rim = _ue_make_mater_rim_expr(mel, cap_mat, -600, 60, errors, "M_Mater_Capsule_Solid")
+            base_c = mel.create_material_expression(cap_mat, unreal.MaterialExpressionCustom, -280, -180)
+            base_c.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+            base_c.set_editor_property(
+                "code",
+                "float3 body = lerp(float3(0.054, 0.014, 0.004), float3(1.0, 0.39, 0.009), WearA);"
+                "return lerp(body, float3(0.52, 0.22, 0.053), Rim);",
+            )
+            ci_a, ci_r = unreal.CustomInput(), unreal.CustomInput()
+            ci_a.set_editor_property("input_name", "WearA")
+            ci_r.set_editor_property("input_name", "Rim")
+            base_c.set_editor_property("inputs", [ci_a, ci_r])
+            _ue_connect(mel, vcol, "A", base_c, "WearA", errors, "Capsule.WearA")
+            _ue_connect(mel, rim, "", base_c, "Rim", errors, "Capsule.Rim")
+            _ue_connect_prop(mel, base_c, "", unreal.MaterialProperty.MP_BASE_COLOR, errors, "Capsule.BaseColor")
+
+            em_c = mel.create_material_expression(cap_mat, unreal.MaterialExpressionCustom, -20, 40)
+            em_c.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+            em_c.set_editor_property("code", "return Base * (0.42 + 1.21 * WearA);")
+            ci_b, ci_a2 = unreal.CustomInput(), unreal.CustomInput()
+            ci_b.set_editor_property("input_name", "Base")
+            ci_a2.set_editor_property("input_name", "WearA")
+            em_c.set_editor_property("inputs", [ci_b, ci_a2])
+            _ue_connect(mel, base_c, "", em_c, "Base", errors, "Capsule.EmBase")
+            _ue_connect(mel, vcol, "A", em_c, "WearA", errors, "Capsule.EmWearA")
+            _ue_connect_prop(mel, em_c, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR, errors, "Capsule.Emissive")
+
+            if lace_tex is not None:
+                l_smp = mel.create_material_expression(cap_mat, unreal.MaterialExpressionTextureSample, -620, 280)
+                l_smp.set_editor_property("texture", lace_tex)
+                l_smp.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_MASKS)
+                r_c = mel.create_material_expression(cap_mat, unreal.MaterialExpressionCustom, -240, 280)
+                r_c.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT1)
+                r_c.set_editor_property("code", "return 0.108 + 0.19 * LaceG;")
+                ci_lg = unreal.CustomInput()
+                ci_lg.set_editor_property("input_name", "LaceG")
+                r_c.set_editor_property("inputs", [ci_lg])
+                _ue_connect(mel, l_smp, "G", r_c, "LaceG", errors, "Capsule.LaceG")
+                _ue_connect_prop(mel, r_c, "", unreal.MaterialProperty.MP_ROUGHNESS, errors, "Capsule.Roughness")
+            finalize(cap_mat, "M_Mater_Capsule_Solid", cap_sig)
+        built["M_Mater_Capsule_Solid"] = cap_mat
+
+    # 3. M_Mater_Veil_Front (Default preset: single-sided Translucent skin only)
+    vf_mat, vf_sig, vf_dirty = open_or_create("M_Mater_Veil_Front", {"spec": budget_spec.get("M_Mater_Veil_Front", {})})
+    if vf_mat is not None:
+        if vf_dirty:
+            vf_mat.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+            vf_mat.set_editor_property("two_sided", False)
+            vf_mat.set_editor_property("translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_SURFACE)
+            rim = _ue_make_mater_rim_expr(mel, vf_mat, -560, 140, errors, "M_Mater_Veil_Front")
+            if lace_tex is not None:
+                l_smp = mel.create_material_expression(vf_mat, unreal.MaterialExpressionTextureSample, -920, -140)
+                l_smp.set_editor_property("texture", lace_tex)
+                l_smp.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_MASKS)
+
+                base_c = mel.create_material_expression(vf_mat, unreal.MaterialExpressionCustom, -260, -200)
+                base_c.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+                base_c.set_editor_property("code", "return lerp(float3(0.118, 0.075, 0.043), float3(0.85, 0.77, 0.57), LaceR);")
+                ci_lr = unreal.CustomInput()
+                ci_lr.set_editor_property("input_name", "LaceR")
+                base_c.set_editor_property("inputs", [ci_lr])
+                _ue_connect(mel, l_smp, "R", base_c, "LaceR", errors, "VeilFront.BaseLaceR")
+                _ue_connect_prop(mel, base_c, "", unreal.MaterialProperty.MP_BASE_COLOR, errors, "VeilFront.BaseColor")
+
+                r_c = mel.create_material_expression(vf_mat, unreal.MaterialExpressionCustom, -260, -40)
+                r_c.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT1)
+                r_c.set_editor_property("code", "return 0.108 + 0.19 * LaceG;")
+                ci_lg = unreal.CustomInput()
+                ci_lg.set_editor_property("input_name", "LaceG")
+                r_c.set_editor_property("inputs", [ci_lg])
+                _ue_connect(mel, l_smp, "G", r_c, "LaceG", errors, "VeilFront.RoughLaceG")
+                _ue_connect_prop(mel, r_c, "", unreal.MaterialProperty.MP_ROUGHNESS, errors, "VeilFront.Roughness")
+
+                op_c = mel.create_material_expression(vf_mat, unreal.MaterialExpressionCustom, -260, 140)
+                op_c.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT1)
+                op_c.set_editor_property("code", "return saturate(0.27 + 0.285 * LaceG + 0.59 * LaceR + 0.59 * Rim);")
+                ci_r1, ci_g1, ci_rm = unreal.CustomInput(), unreal.CustomInput(), unreal.CustomInput()
+                ci_r1.set_editor_property("input_name", "LaceR")
+                ci_g1.set_editor_property("input_name", "LaceG")
+                ci_rm.set_editor_property("input_name", "Rim")
+                op_c.set_editor_property("inputs", [ci_r1, ci_g1, ci_rm])
+                _ue_connect(mel, l_smp, "R", op_c, "LaceR", errors, "VeilFront.OpLaceR")
+                _ue_connect(mel, l_smp, "G", op_c, "LaceG", errors, "VeilFront.OpLaceG")
+                _ue_connect(mel, rim, "", op_c, "Rim", errors, "VeilFront.OpRim")
+                _ue_connect_prop(mel, op_c, "", unreal.MaterialProperty.MP_OPACITY, errors, "VeilFront.Opacity")
+            finalize(vf_mat, "M_Mater_Veil_Front", vf_sig)
+        built["M_Mater_Veil_Front"] = vf_mat
+
+    # 4. M_Mater_Veil_Baked (Opaque preset for low graphics / distance using T_Mater_Clutch.png)
+    vb_spec = budget_spec.get("M_Mater_Veil_Baked", {})
+    vb_mat, vb_sig, vb_dirty = open_or_create("M_Mater_Veil_Baked", {"spec": vb_spec})
+    if vb_mat is not None:
+        if vb_dirty:
+            vb_mat.set_editor_property("blend_mode", unreal.BlendMode.BLEND_OPAQUE)
+            vb_mat.set_editor_property("two_sided", False)
+            rim = _ue_make_mater_rim_expr(mel, vb_mat, -640, 240, errors, "M_Mater_Veil_Baked")
+            if lace_tex is not None and clutch_tex is not None:
+                l_smp = mel.create_material_expression(vb_mat, unreal.MaterialExpressionTextureSample, -980, -180)
+                l_smp.set_editor_property("texture", lace_tex)
+                l_smp.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_MASKS)
+
+                uv0 = mel.create_material_expression(vb_mat, unreal.MaterialExpressionTextureCoordinate, -1380, 120)
+                uv_scale = float(vb_spec.get("ue_uv0_scale", 0.5))
+                uv_add = vb_spec.get("ue_uv0_add", [-0.2012, 0.976])
+                uv_xform = mel.create_material_expression(vb_mat, unreal.MaterialExpressionCustom, -1180, 120)
+                uv_xform.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT2)
+                uv_xform.set_editor_property(
+                    "code",
+                    f"return UV * {uv_scale:.9f} + float2({float(uv_add[0]):.9f}, {float(uv_add[1]):.9f});",
+                )
+                ci_uv = unreal.CustomInput()
+                ci_uv.set_editor_property("input_name", "UV")
+                uv_xform.set_editor_property("inputs", [ci_uv])
+                _ue_connect(mel, uv0, "", uv_xform, "UV", errors, "VeilBaked.UV")
+
+                cl_smp = mel.create_material_expression(vb_mat, unreal.MaterialExpressionTextureSample, -940, 120)
+                cl_smp.set_editor_property("texture", clutch_tex)
+                cl_smp.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_MASKS)
+                _ue_connect(mel, uv_xform, "", cl_smp, "UVs", errors, "VeilBaked.ClutchUV")
+
+                base_c = mel.create_material_expression(vb_mat, unreal.MaterialExpressionCustom, -260, -160)
+                base_c.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+                base_c.set_editor_property(
+                    "code",
+                    "float op = saturate(0.27 + 0.285 * LaceG + 0.59 * LaceR + 0.59 * Rim);"
+                    "float3 veilBase = lerp(float3(0.118, 0.075, 0.043), float3(0.85, 0.77, 0.57), LaceR);"
+                    "float3 clutchCol = lerp(float3(0.038, 0.015, 0.008), float3(0.73, 0.21, 0.028), ClutchR);"
+                    "return lerp(clutchCol, veilBase, op);",
+                )
+                in_b = []
+                for nm in ("LaceR", "LaceG", "ClutchR", "Rim"):
+                    ci = unreal.CustomInput()
+                    ci.set_editor_property("input_name", nm)
+                    in_b.append(ci)
+                base_c.set_editor_property("inputs", in_b)
+                _ue_connect(mel, l_smp, "R", base_c, "LaceR", errors, "VeilBaked.BLaceR")
+                _ue_connect(mel, l_smp, "G", base_c, "LaceG", errors, "VeilBaked.BLaceG")
+                _ue_connect(mel, cl_smp, "R", base_c, "ClutchR", errors, "VeilBaked.BClutchR")
+                _ue_connect(mel, rim, "", base_c, "Rim", errors, "VeilBaked.BRim")
+                _ue_connect_prop(mel, base_c, "", unreal.MaterialProperty.MP_BASE_COLOR, errors, "VeilBaked.BaseColor")
+
+                em_c = mel.create_material_expression(vb_mat, unreal.MaterialExpressionCustom, -260, 80)
+                em_c.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+                em_c.set_editor_property(
+                    "code",
+                    "float op = saturate(0.27 + 0.285 * LaceG + 0.59 * LaceR + 0.59 * Rim);"
+                    "return float3(2.1, 0.71, 0.06) * ClutchR * (1.0 - op);",
+                )
+                in_e = []
+                for nm in ("LaceR", "LaceG", "ClutchR", "Rim"):
+                    ci = unreal.CustomInput()
+                    ci.set_editor_property("input_name", nm)
+                    in_e.append(ci)
+                em_c.set_editor_property("inputs", in_e)
+                _ue_connect(mel, l_smp, "R", em_c, "LaceR", errors, "VeilBaked.ELaceR")
+                _ue_connect(mel, l_smp, "G", em_c, "LaceG", errors, "VeilBaked.ELaceG")
+                _ue_connect(mel, cl_smp, "R", em_c, "ClutchR", errors, "VeilBaked.EClutchR")
+                _ue_connect(mel, rim, "", em_c, "Rim", errors, "VeilBaked.ERim")
+                _ue_connect_prop(mel, em_c, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR, errors, "VeilBaked.Emissive")
+
+                r_c = mel.create_material_expression(vb_mat, unreal.MaterialExpressionCustom, -260, 300)
+                r_c.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT1)
+                r_c.set_editor_property("code", "return 0.108 + 0.19 * LaceG;")
+                ci_lg = unreal.CustomInput()
+                ci_lg.set_editor_property("input_name", "LaceG")
+                r_c.set_editor_property("inputs", [ci_lg])
+                _ue_connect(mel, l_smp, "G", r_c, "LaceG", errors, "VeilBaked.RLaceG")
+                _ue_connect_prop(mel, r_c, "", unreal.MaterialProperty.MP_ROUGHNESS, errors, "VeilBaked.Roughness")
+            finalize(vb_mat, "M_Mater_Veil_Baked", vb_sig)
+        built["M_Mater_Veil_Baked"] = vb_mat
+
+    # 5. Three opaque interior materials (Larva, Filament, Heart) per glaze.py
+    simple_specs = [
+        ("M_Mater_Larva", (0.047, 0.012, 0.004), 0.37, None),
+        ("M_Mater_Filament", (0.79, 0.707, 0.524), 0.31, None),
+        ("M_Mater_Heart", (0.74, 0.152, 0.004), 0.29, (1.82, 0.5824, 0.00364)),
+    ]
+    for mat_name, base_rgb, rough_val, em_rgb in simple_specs:
+        mat, sig, dirty = open_or_create(mat_name, {"base": base_rgb, "rough": rough_val, "em": em_rgb})
+        if mat is None:
+            continue
+        if dirty:
+            mat.set_editor_property("blend_mode", unreal.BlendMode.BLEND_OPAQUE)
+            mat.set_editor_property("two_sided", False)
+            c3 = mel.create_material_expression(mat, unreal.MaterialExpressionConstant3Vector, -360, -120)
+            c3.set_editor_property("constant", unreal.LinearColor(base_rgb[0], base_rgb[1], base_rgb[2], 1.0))
+            _ue_connect_prop(mel, c3, "", unreal.MaterialProperty.MP_BASE_COLOR, errors, f"{mat_name}.BaseColor")
+            rc = mel.create_material_expression(mat, unreal.MaterialExpressionConstant, -360, 40)
+            rc.set_editor_property("r", rough_val)
+            _ue_connect_prop(mel, rc, "", unreal.MaterialProperty.MP_ROUGHNESS, errors, f"{mat_name}.Roughness")
+            if em_rgb is not None:
+                ec = mel.create_material_expression(mat, unreal.MaterialExpressionConstant3Vector, -360, 160)
+                ec.set_editor_property("constant", unreal.LinearColor(em_rgb[0], em_rgb[1], em_rgb[2], 1.0))
+                _ue_connect_prop(mel, ec, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR, errors, f"{mat_name}.Emissive")
+            finalize(mat, mat_name, sig)
+        built[mat_name] = mat
+
+    return built, changed_count, errors
+
+
 def ue_count_unassigned_material_slots(mesh: Any) -> int:
     if mesh is None:
         return 0
@@ -1374,6 +1771,7 @@ def process_skeletal_character(
     # 1. Shared textures
     tex_results = []
     tex_by_role: dict[str, Any] = {}
+    tex_by_stem: dict[str, Any] = {}
     tex_dest_dir = dest
     for tspec in entry.get("textures", []):
         tfile = resolve_staged_file(staging_root, entry_id, tspec["sourceFile"])
@@ -1393,6 +1791,7 @@ def process_skeletal_character(
             changed_count += int(changed)
             if tex is not None:
                 tex_by_role[tspec["role"]] = tex
+                tex_by_stem[asset_name_from_file(tfile.name)] = tex
                 tex_dest_dir = tspec["destContentPath"]
         t_bytes = uasset_disk_bytes(project_content_dir, tspec["destContentPath"], asset_name_from_file(tfile.name)) if IN_UNREAL else 0
         tinfo = inspect_texture(tex, tspec, tfile, t_bytes)
@@ -1401,8 +1800,32 @@ def process_skeletal_character(
             mismatches.append(f"Textur {tinfo['asset']}: {tinfo['status']}")
 
     char_material = None
+    slot_materials: dict[str, Any] = {}
     mat_name = str(entry.get("materialName", "M_Beetle"))
-    if IN_UNREAL and "diffuse" in tex_by_role:
+    budget_rel = entry.get("materialBudgetJson")
+    if budget_rel:
+        budget_path = resolve_staged_file(staging_root, entry_id, budget_rel)
+        if not budget_path.is_file():
+            mismatches.append(f"Material-Budget fehlt: {budget_rel}")
+        else:
+            budget_spec = load_json(budget_path)
+            preset = str(entry.get("materialBudgetPreset", "front"))
+            overrides_map = budget_spec.get("overrides", {})
+            for req_preset in ("front", "baked"):
+                if req_preset not in overrides_map:
+                    mismatches.append(f"Material-Budget {budget_rel} fehlt Preset '{req_preset}'")
+            if IN_UNREAL and preset in overrides_map:
+                built_mats, m_changed, m_errs = ue_ensure_mater_budget_materials(
+                    tex_dest_dir, budget_spec, tex_by_stem, state, force
+                )
+                changed_count += int(m_changed)
+                mismatches.extend(m_errs)
+                preset_ov = overrides_map[preset]
+                for slot_name in budget_spec.get("slots", []):
+                    target_name = str(preset_ov.get(slot_name, slot_name))
+                    if target_name in built_mats:
+                        slot_materials[slot_name] = built_mats[target_name]
+    elif IN_UNREAL and "diffuse" in tex_by_role:
         char_material, m_changed, m_errs = ue_ensure_beetle_material(
             tex_dest_dir,
             mat_name,
@@ -1472,7 +1895,9 @@ def process_skeletal_character(
             mismatches.append(f"SkeletalMesh Import fehlgeschlagen: {sk_file.name}")
             sk_report["status"] = "FAIL_IMPORT"
         else:
-            if char_material is not None:
+            if slot_materials:
+                changed_count += int(ue_assign_skeletal_materials_by_slot(sk_mesh, slot_materials, char_material) > 0)
+            elif char_material is not None:
                 changed_count += int(ue_assign_skeletal_materials(sk_mesh, char_material) > 0)
             skeleton = sk_mesh.get_editor_property("skeleton")
             subsys = unreal.get_editor_subsystem(unreal.SkeletalMeshEditorSubsystem)

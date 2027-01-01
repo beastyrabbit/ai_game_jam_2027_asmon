@@ -283,12 +283,14 @@
 		},
 		{
 			"id": "broodmother_mater",
-			"label": "Brutmutter 04 (d4efeef: SK_Mater + 4 LODs + 19 Clips + 55 Knochen + 22 Karten, Eileib-Vergleich)",
+			"label": "Brutmutter 04 (3ef47a3: SK_Mater + 4 LODs + 19 Clips + 55 Knochen + 23 Karten + MaterBudget front/baked)",
 			"type": "skeletal_character",
 			"sourceBranch": "origin/jam/modelle",
-			"sourceCommit": "d4efeef",
+			"sourceCommit": "3ef47a3",
 			"sourceDir": "art-source/export/mater",
 			"metadataJson": "art-source/export/mater/Mater.json",
+			"materialBudgetJson": "art-source/export/mater/MaterBudget.json",
+			"materialBudgetPreset": "front",
 			"destContentPath": "/Game/Enemies/Broodmother",
 			"skeletalMesh": "SK_Mater_LOD0.fbx",
 			"lodFiles": [
@@ -301,6 +303,7 @@
 			"expectedAnimFps": 30,
 			"maxAxisDimCm": 3000.0,
 			"textures": [
+				{ "sourceFile": "art-source/export/mater/T_Mater_Clutch.png", "destContentPath": "/Game/Enemies/Broodmother/Shared", "role": "mask_linear" },
 				{ "sourceFile": "art-source/export/mater/T_Mater_Lace.png", "destContentPath": "/Game/Enemies/Broodmother/Shared", "role": "mask_linear" },
 				{ "sourceFile": "art-source/export/mater/T_Silk_Amber_C.png", "destContentPath": "/Game/Enemies/Broodmother/Shared", "role": "mask_linear" },
 				{ "sourceFile": "art-source/export/mater/T_Silk_Amber_N.png", "destContentPath": "/Game/Enemies/Broodmother/Shared", "role": "normal", "greenChannelAlreadyFlipped": true },
