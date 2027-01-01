@@ -121,3 +121,21 @@ art-source/world/reference/run.sh check_drop "$MATER_EXPORT"
 ```sh
 art-source/world/reference/run.sh drop_view "$MATER_PROBE" "$BILDER"
 ```
+
+## Schweißplatz, Vorräte, Höhle und Ferne
+
+[Aufstellung](../../art-source/export/world/props/szene.json) · [Maße und Dreiecke](messwerte-props.json) · [Schweißplatz](pruefbilder/hoch-weld.webp) · [Blech danach](pruefbilder/hoch-welded.webp) · [Werkzeug](pruefbilder/hoch-bench.webp) · [Sanität](pruefbilder/hoch-stock.webp) · [Gelege danach](pruefbilder/hoch-shell.webp) · [Brücke](pruefbilder/hoch-span.webp)
+
+props nach ringfall unter kits ergänzen. Die Materialien nutzen die vorhandenen Karten in service, fotos und beschlaege. Die Übergänge stehen in World/core.json unter props. Modell, zugeordnete Lichtquelle und gegebenenfalls Kollision gemeinsam schalten.
+
+- Am Schweißplatz liegen zwei Masken auf dem Wagen. Schlauch, Lampe und Gerät mit a2_gear ausblenden, sobald events.a2_welded die geflickte Platte a2_plate zeigt.
+- phases.fertig blendet stores mit Werkzeugbrett, sechs Verbandskästen, zwei Sichtschutzwänden und 17 Bodenleuchten ein. Die Lampe an den Kästen und das Licht unter der Werkzeughaube sind getrennte Quellen. Für die enge Galerie bleibt es beim Funkplatz mit zwei Antennen. Für die Werkstatt ist ein Brett über der vorderen Bank vorgesehen. Die 17 Bodenlichter sparen die Ausgänge aus.
+- Bei Zerstörung eines Geleges muss das Spiel das betreffende SM_Brut_Eigruppe aus brut/hoehle.json ausblenden und dessen Kollision entfernen. events.egg_group_0 bis egg_group_3 zeigen in der Reihenfolge der vier Gruppen fünf, fünf, vier und vier Schalen. Beim Zurücksetzen die Schalen ausblenden und das Gelege wiederherstellen. Am Rand liegen 28 Panzertier-Fossilien, 54 Polster und 35 Faserbüschel.
+- Die Zone ferne bleibt vom Turm aus sichtbar und ist unbegehbar. Fluss, Steilwand, Schluchtrand, der 84 m hohe Pfeiler, zwei Abrisse und zwei Lastwagen in der kleinsten Stufe bilden die Kulisse. Die Brückenprobe zeigt den Blick vom Turm ohne Wald und Gelände. Die Fahrzeuge verwenden minLOD 2 und je zwei Lichtquellen.
+- Den Rauch zwischen baseCm und topCm aus effects.smoke im Spiel erzeugen. events.overflight zeigt zwei Spuren mit eigenem Licht. Über die in effects.streaks angegebene Dauer von zwei Sekunden mit 220 m/s entlang der jeweiligen lokalen X-Achse bewegen. Dann samt Licht ausblenden und für die Wiederholung zurücksetzen. Die Bilder zeigen nur die ruhenden Teile. Effekte, Spielereignisse und Prüfung in Unreal bleiben offen.
+
+check_core.py prüft für den Einbau alle drei Hofzustände einschließlich der aktiven Leuchten. Die kombinierte Liste aus Bastion und jeweils einem Hof enthält beim reinen Wechsel ohne die zusätzliche Sperre für service und altar vor dem Vorposten 224, 224 und 308 aktive Punktlichter. Keine zwei teilen sich eine Position. Die Zahlen enthalten auch weit entfernte und verdeckte Quellen und berücksichtigen keine Ausblendung nach Entfernung. Sie geben keine Bildrate an.
+
+```sh
+art-source/world/reference/run.sh corekit props
+```

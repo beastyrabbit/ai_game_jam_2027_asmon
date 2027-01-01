@@ -180,3 +180,7 @@ OpenAI Codex (GPT-6.3 Astra), Blender 5.3.1, Python und Pillow für die Teilung 
 ### Gemeinsame Fallprobe
 
 OpenAI Codex (GPT-6.3 Astra), Blender 5.3.1, Python, NumPy, Pillow und FFmpeg für die Korrektur einer Fallbahn, die Prüfung der exportierten Dreiecke und den stummen Film. Teaminterne Brutmutter aus d4efeef1 mit Körper, Drop, Texturen, Posen, Kontaktzeiten und Deckungsplätzen für die Prüfung verwendet. Blick vom Eingang und Kameraschwenk nach der internen Filmprobe. Der Ring folgt den endgültigen Weltbahnen. Kein neuer Fremdinhalt und keine Kopie des Gegners im Weltpaket.
+
+### Ausstattung und Ferne
+
+OpenAI Codex (GPT-6.3 Astra), Blender 5.3.1, Python und Pillow für die letzten Modelle im Kern, Lichtquellen, Aufstellung, Prüfungen und Bilder. Wiederverwendet sind die eigenen Feldlampen, Sichtschutzstoffe, Bodenleuchten, Lastwagen und Materialkarten sowie die bereits aufgeführten CC0-Karten der Höhle. Keine neuen fremden Daten. 18 FBX mit 1.393.352 Bytes, 27.888 / 13.666 / 5.004 Dreiecke pro Satz. 278 Platzierungen und 26 Lichter einschließlich schaltbarer Teile. Importprobe ohne Unreal.

@@ -224,7 +224,9 @@ def check(kits):
             lights = [l for l in d["lights"] if l.get("switch") == "convoy"]
             assert len(lights) == 9 and all(l["intensityCd"] > 0 for l in lights)
             trucks = [
-                i for i, r in enumerate(rows) if r["mesh"] == "SM_Outlook_Lastwagen"
+                i
+                for i, r in enumerate(rows)
+                if r["mesh"] == "SM_Outlook_Lastwagen" and r.get("switch") == "convoy"
             ]
             assert len(trucks) == 2
             for i in trucks:
@@ -328,6 +330,105 @@ def check(kits):
                     assert (j in frame["poses"]) == frame["visible"][j]
             assert sample(event, -1) == reset
             assert not sample(event, 1.6)["poses"]
+        if "props" in kits:
+            from collections import Counter
+            from math import dist
+
+            props = rules["props"]
+            flags = states.copy()
+            assert flags["a2_gear"] and not flags["a2_plate"]
+            apply(flags, props["events"]["a2_welded"])
+            assert flags["a2_plate"] and not flags["a2_gear"]
+            assert not flags["stores"]
+            apply(flags, props["phases"]["fertig"])
+            assert flags["stores"]
+            assert not flags["streaks"]
+            apply(flags, props["events"]["overflight"])
+            assert flags["streaks"] and props["effects"]["streaks"]["durationSec"] == 2
+            assert props["effects"]["smoke"]["topCm"] == [38000, -6400, 14000]
+            counts = Counter(
+                r["mesh"] for r in rows if r["mesh"].startswith("SM_Props_")
+            )
+            for key, number in {
+                "Maske": 2,
+                "Reparatur": 1,
+                "Sanitaet": 6,
+                "Brett": 1,
+                "Stange": 2,
+                "Bruchschale": 18,
+                "Panzertier": 28,
+                "Polster": 54,
+                "Fasern": 35,
+                "Spur": 2,
+                "Fluss": 38,
+                "Pfeiler": 1,
+                "Abriss": 2,
+                "Steilwand": 30,
+            }.items():
+                assert counts["SM_Props_" + key] == number
+            nests = [
+                r
+                for r in read(WORLD / "brut/hoehle.json")["instances"]
+                if r["mesh"] == "SM_Brut_Eigruppe"
+            ]
+            assert len(nests) == 4
+            for j, nest in enumerate(nests):
+                tag = f"shell_{j}"
+                assert not flags[tag]
+                apply(flags, props["events"][f"egg_group_{j}"])
+                assert flags[tag]
+                shards = [r for r in rows if r.get("switch") == tag]
+                assert len(shards) == (5 if j < 2 else 4)
+                assert all(
+                    dist(r["cm"], nest["cm"]) < 100 and not r.get("useUCX")
+                    for r in shards
+                )
+            remote = [
+                i
+                for i, r in enumerate(rows)
+                if r["zone"] == "ferne" and r["mesh"] == "SM_Outlook_Lastwagen"
+            ]
+            assert len(remote) == 2
+            owners = Counter(l["ownerIndex"] for l in d["lights"] if "ownerIndex" in l)
+            assert all(rows[i]["minLOD"] == 2 and owners[i] == 2 for i in remote)
+            for i, r in enumerate(rows):
+                if r.get("switch") in {"stores", "a2_gear", "streaks"}:
+                    assert owners[i] == int(
+                        r["mesh"]
+                        in {
+                            "SM_Landing_Bodenlicht",
+                            "SM_Lager_Feldlicht",
+                            "SM_Props_Brett",
+                            "SM_Props_Spur",
+                        }
+                    )
+            # The same candle sockets exist in the early and final shrine.
+            # Check only active lamps, including the phase-dependent field gear.
+            phase_flags = states.copy()
+            for phase in ("ruine", "vorposten", "fertig"):
+                for name in kits:
+                    change = rules.get(name, {}).get("phases", {}).get(phase)
+                    if change:
+                        apply(phase_flags, change)
+                court = read(
+                    (world if phase == "fertig" else WORLD) / f"zustaende/{phase}.json"
+                )
+                active = [
+                    lamp
+                    for lamp in d["lights"] + court["lights"]
+                    if lamp.get("kind") == "point"
+                    and phase_flags.get(lamp.get("switch"), not lamp.get("hidden"))
+                ]
+                sockets = Counter(tuple(lamp["cm"]) for lamp in active)
+                assert len(sockets) == len(active), (phase, sockets.most_common(1))
+                sources = Counter(lamp["source"] for lamp in active)
+                assert sources["Treppenlicht"] == 14
+                if phase != "ruine" and "altar" in kits:
+                    assert sources["Kerze"] == 28
+                assert sources["SM_Props_Brett"] == int(phase == "fertig")
+                assert sum(lamp.get("switch") == "stores" for lamp in active) == (
+                    19 if phase == "fertig" else 0
+                )
         from daylight import setup
 
         assert rules["sky"] == setup()
@@ -345,4 +446,6 @@ def check(kits):
 
 
 if __name__ == "__main__":
-    check(sys.argv[1:] or ["service", "altar", "passage", "outlook", "ringfall"])
+    check(
+        sys.argv[1:] or ["service", "altar", "passage", "outlook", "ringfall", "props"]
+    )

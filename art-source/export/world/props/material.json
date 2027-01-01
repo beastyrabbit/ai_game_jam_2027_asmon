@@ -1,0 +1,125 @@
+{
+ "M_Elfenbein": {
+  "base": "../fotos/C_Beton.png",
+  "control": "../fotos/H_Beton.png",
+  "repeatM": 1.32,
+  "tintLinear": [
+   1.59,
+   1.34,
+   1.07
+  ],
+  "bumpM": 0.004,
+  "bumpStrength": 0.54
+ },
+ "M_Faser": {
+  "base": "../fotos/C_Gewebe.png",
+  "control": "../fotos/H_Gewebe.png",
+  "repeatM": 0.67,
+  "tintLinear": [
+   0.29,
+   0.17,
+   0.723
+  ],
+  "bumpM": 0.007,
+  "bumpStrength": 0.54,
+  "transmission": 0,
+  "coat": 0.06,
+  "coatRoughness": 0.38,
+  "emission": 0.0,
+  "roughness": 0.57,
+  "metallic": 0.02
+ },
+ "M_Polster": {
+  "base": "../fotos/C_Gewebe.png",
+  "control": "../fotos/H_Gewebe.png",
+  "repeatM": 0.57,
+  "tintLinear": [
+   0.061,
+   0.446,
+   0.519
+  ],
+  "bumpM": 0.007,
+  "bumpStrength": 0.54,
+  "transmission": 0,
+  "coat": 0.06,
+  "coatRoughness": 0.38,
+  "emission": 0.0,
+  "roughness": 0.59,
+  "metallic": 0.02
+ },
+ "M_Rinde": {
+  "base": "../fotos/C_Chitin.png",
+  "control": "../fotos/H_Chitin.png",
+  "repeatM": 0.68,
+  "tintLinear": [
+   0.324,
+   0.31,
+   0.272
+  ],
+  "bumpM": 0.007,
+  "bumpStrength": 0.54,
+  "mask": "../fotos/C_Beton.png",
+  "maskRepeatM": 0.314,
+  "multiplyByLuminanceGain": 6.7,
+  "luminancePivot": 0.16,
+  "transmission": 0,
+  "coat": 0.06,
+  "coatRoughness": 0.38,
+  "emission": 0.0,
+  "roughness": 0.697,
+  "metallic": 0.0
+ },
+ "Ref_Foam": {
+  "colorLinear": [
+   0.181,
+   0.271,
+   0.306
+  ],
+  "roughness": 0.79,
+  "metallic": 0,
+  "emission": 0
+ },
+ "Ref_Mill": {
+  "base": "../service/Mill_C.png",
+  "control": "../service/H_Mill.png",
+  "colorLinear": [
+   1,
+   1,
+   1
+  ],
+  "repeatM": 4,
+  "bumpM": 0.0012,
+  "bumpStrength": 0.45
+ },
+ "Ref_Sodium": {
+  "emission": 20,
+  "colorLinear": [
+   1,
+   0.4,
+   0.072
+  ],
+  "roughness": 0.2
+ },
+ "Ref_Stone": {
+  "base": "../beschlaege/Stone_C.png",
+  "normal": "../beschlaege/Stone_N.png",
+  "orm": "../beschlaege/Stone_ORM.png",
+  "colorLinear": [
+   1,
+   1,
+   1
+  ],
+  "metalFactor": 0,
+  "roughnessOffset": 0
+ },
+ "Ref_Water": {
+  "colorLinear": [
+   0.038,
+   0.081,
+   0.099
+  ],
+  "roughness": 0.41,
+  "metallic": 0,
+  "emission": 0
+ }
+}
