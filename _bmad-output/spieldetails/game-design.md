@@ -53,6 +53,7 @@ Fest:
 - Die Umgebung geht nicht kaputt, die Wucht sieht man an den Gegnern. [User]
 - Jeder Angriff ist vorher erkennbar. Wer getroffen wird, versteht warum. [User]
 - Eigene Waffen, keine echten Modelle. [User]
+- Beim Zielen bleibt die Kamera ohne Visier und mit eisernem Visier hinter der Schulter. Mit jedem richtigen Visier wechselt sie ans Visier. Die Ich-Perspektive ist eine wählbare Ansicht. [User]
 - Schüsse gehen dorthin, wo das Fadenkreuz steht. Kein automatisches Anvisieren und kein Auswürfeln von Treffern. Mit Controller wird das Fadenkreuz über Gegnern auf Wunsch etwas langsamer, mehr nicht. [Main] Knapp daneben zählt bei kleinen Gegnern noch als Treffer. [Thread]
 - Jeder kann rennen und ausweichen, unabhängig von der Ausrüstung. Schwere Ausrüstung macht es langsamer, nimmt es aber nicht weg. [Thread]
 
