@@ -584,6 +584,10 @@ private:
 	TMap<TWeakObjectPtr<AOutpostCharacter>, TArray<OutpostAttackRules::FRecentDamageEntry>> RecentDamageByPlayer;
 	TArray<FOutpostAttackAnnouncement> PendingBroadcastBatch;
 	TArray<FActiveAttack> ActiveAttacks;
+	bool bIsTickingAttacks = false;
+	TArray<TWeakObjectPtr<const AOutpostEnemy>> DeferredCancelSources;
+
+	int32 CancelAttacksForSourceImmediate(const AOutpostEnemy* SourceEnemy);
 
 	uint32 NextAttackId = 1;
 	int32 TotalAnnouncedCount = 0;

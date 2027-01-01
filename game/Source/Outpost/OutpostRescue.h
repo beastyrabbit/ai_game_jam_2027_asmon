@@ -256,8 +256,10 @@ private:
 		FOutpostSafePointInfo SafePoint;
 		FVector BodyLocation = FVector::ZeroVector;
 		FVector BossEntranceLocation = FVector::ZeroVector;
+		FVector BossArenaCenter = FVector::ZeroVector;
 		bool bInsideActiveBossArena = false;
 		bool bSquadWipedAtBoss = false;
+		bool bPendingBossWipeRevive = false;
 		double DownedAtTime = 0.0;
 		bool bDroneSpawned = false;
 		float AllyReviveSeconds = 0.f;
@@ -265,12 +267,21 @@ private:
 		double LastAllyTickTime = -100.0;
 	};
 
+	struct FPendingBossReset
+	{
+		TWeakObjectPtr<AOutpostEnemy> BossEnemy;
+		FVector ArenaCenter = FVector::ZeroVector;
+		FVector SafeEntranceLocation = FVector::ZeroVector;
+	};
+
 	FActiveRescueRecord* FindRecord(const AOutpostCharacter* Character);
 	void SpawnDroneForRecord(FActiveRescueRecord& Rec);
+	void FlushPendingBossResets();
 	void TickCompanionAutoRevives(float DeltaSeconds);
 	void SyncRepStateToCharacter(const FActiveRescueRecord& Rec);
 	bool FindActiveBossContainingPoint(const FVector& Point, AOutpostEnemy*& OutBossEnemy, FVector& OutEntranceSpot) const;
 
 	TArray<FActiveRescueRecord> ActiveRescues;
+	TArray<FPendingBossReset> PendingBossResets;
 	FOnOutpostRescuePhaseChanged RescuePhaseChangedEvent;
 };

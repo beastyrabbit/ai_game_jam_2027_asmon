@@ -909,21 +909,28 @@ bool UOutpostRescueSubsystem::EvaluateBossEncounterWipe(
 		}
 	}
 
-	// Solo or everyone in the boss arena is downed -> call jam/gegner's shared I6b boss-restart hook!
+	// Solo or everyone in the boss arena is downed -> defer the boss reset until ServerTickRescues (A1: never mutate
+	// ActiveAttacks mid-evaluation) and stand everyone cleanly back up at the safe boss entrance (A3: never permanently downed)!
 	if (LivingInArena == 0)
 	{
-		const int32 ResetCount = UOutpostBossComponent::NotifyAllPlayersDownedInBossArena(World, BossDef->GetArenaCenter());
-		if (ResetCount == 0)
+		const bool bAlreadyQueued = PendingBossResets.ContainsByPredicate([BossEnemy](const FPendingBossReset& Item)
 		{
-			// Fallback if the boss was configured directly in an isolated test before engaging.
-			BossComp->ResetBossEncounter();
+			return Item.BossEnemy.Get() == BossEnemy;
+		});
+		if (!bAlreadyQueued)
+		{
+			FPendingBossReset ResetReq;
+			ResetReq.BossEnemy = BossEnemy;
+			ResetReq.ArenaCenter = BossDef->GetArenaCenter();
+			ResetReq.SafeEntranceLocation = OutBossEntrance;
+			PendingBossResets.Add(ResetReq);
 		}
 		for (FActiveRescueRecord& Rec : ActiveRescues)
 		{
 			if (Rec.bInsideActiveBossArena)
 			{
-				Rec.bInsideActiveBossArena = false;
 				Rec.bSquadWipedAtBoss = true;
+				Rec.bPendingBossWipeRevive = true;
 				if (AOutpostRescueDrone* Drone = Rec.Drone.Get())
 				{
 					Drone->SetWaitingAtBossEntrance(false, Rec.BossEntranceLocation);
@@ -934,6 +941,63 @@ bool UOutpostRescueSubsystem::EvaluateBossEncounterWipe(
 		return true;
 	}
 	return false;
+}
+
+void UOutpostRescueSubsystem::FlushPendingBossResets()
+{
+	UWorld* World = GetWorld();
+	if (!World || PendingBossResets.IsEmpty())
+	{
+		return;
+	}
+	TArray<FPendingBossReset> ResetsToRun = MoveTemp(PendingBossResets);
+	PendingBossResets.Reset();
+
+	for (const FPendingBossReset& Req : ResetsToRun)
+	{
+		const int32 ResetCount = UOutpostBossComponent::NotifyAllPlayersDownedInBossArena(World, Req.ArenaCenter);
+		if (ResetCount == 0)
+		{
+			if (AOutpostEnemy* BossEnemy = Req.BossEnemy.Get())
+			{
+				if (UOutpostBossComponent* BossComp = BossEnemy->GetBossComponent())
+				{
+					BossComp->ResetBossEncounter();
+				}
+			}
+		}
+
+		// A3: Collect every downed player belonging to this boss arena first (A4: never mutate ActiveRescues while iterating),
+		// then stand them up cleanly at the safe boss entrance so full control is immediately restored after reset!
+		TArray<TPair<TWeakObjectPtr<AOutpostCharacter>, FVector>> PlayersToStandUp;
+		for (const FActiveRescueRecord& Rec : ActiveRescues)
+		{
+			if ((Rec.bPendingBossWipeRevive || Rec.bInsideActiveBossArena || Rec.bSquadWipedAtBoss) && Rec.Character.IsValid())
+			{
+				const FVector EntranceSpot = !Rec.BossEntranceLocation.IsNearlyZero() ? Rec.BossEntranceLocation : Req.SafeEntranceLocation;
+				PlayersToStandUp.Emplace(Rec.Character, EntranceSpot);
+			}
+		}
+
+		for (const TPair<TWeakObjectPtr<AOutpostCharacter>, FVector>& Pair : PlayersToStandUp)
+		{
+			AOutpostCharacter* Char = Pair.Key.Get();
+			if (!Char || !Char->IsDowned())
+			{
+				continue;
+			}
+			FVector SafeStandSpot = Pair.Value;
+			bool bUnusedFallback = false;
+			if (!OutpostRescueRules::ResolveSafeStandUpLocation(World, Char, Pair.Value, Pair.Value, SafeStandSpot, bUnusedFallback))
+			{
+				if (const FActiveRescueRecord* Rec = FindRecord(Char))
+				{
+					SafeStandSpot = Rec->SafePoint.Location;
+				}
+			}
+			CompleteReviveOnServer(Char, SafeStandSpot, /*bUsedSerum=*/false, FString());
+		}
+	}
 }
 
 void UOutpostRescueSubsystem::NotifyCharacterDowned(
@@ -970,6 +1034,7 @@ void UOutpostRescueSubsystem::NotifyCharacterDowned(
 	const bool bBossReset = EvaluateBossEncounterWipe(Character, bInBossArena, BossEntrance);
 	Rec.bInsideActiveBossArena = bInBossArena && !bBossReset;
 	Rec.bSquadWipedAtBoss = bBossReset;
+	Rec.bPendingBossWipeRevive = bBossReset;
 	Rec.BossEntranceLocation = BossEntrance;
 
 	FOutpostRescueRepState RepState;
@@ -1045,7 +1110,15 @@ void UOutpostRescueSubsystem::TickCompanionAutoRevives(float DeltaSeconds)
 	{
 		return;
 	}
-	for (FActiveRescueRecord& Rec : ActiveRescues)
+	// A4: Snapshot helper->target pairs BEFORE invoking ServerTickAllyRevive (which can complete a revive and remove from ActiveRescues).
+	struct FCompanionReviveStep
+	{
+		TWeakObjectPtr<AOutpostNpc> Npc;
+		FString NpcName;
+		TWeakObjectPtr<AOutpostCharacter> Downed;
+	};
+	TArray<FCompanionReviveStep> Steps;
+	for (const FActiveRescueRecord& Rec : ActiveRescues)
 	{
 		AOutpostCharacter* Downed = Rec.Character.Get();
 		if (!Downed || !Downed->IsDowned())
@@ -1061,8 +1134,19 @@ void UOutpostRescueSubsystem::TickCompanionAutoRevives(float DeltaSeconds)
 			}
 			if (FVector::Dist(Npc->GetActorLocation(), Downed->GetActorLocation()) <= OutpostRescueRules::AllyReviveRangeCm)
 			{
-				ServerTickAllyRevive(Npc, Npc->GetNpcId().ToString(), Downed, DeltaSeconds);
+				Steps.Add({ Npc, Npc->GetNpcId().ToString(), Downed });
 				break;
+			}
+		}
+	}
+
+	for (const FCompanionReviveStep& Step : Steps)
+	{
+		if (AOutpostNpc* Npc = Step.Npc.Get())
+		{
+			if (AOutpostCharacter* Downed = Step.Downed.Get(); Downed && Downed->IsDowned())
+			{
+				ServerTickAllyRevive(Npc, Step.NpcName, Downed, DeltaSeconds);
 			}
 		}
 	}
@@ -1227,7 +1311,15 @@ void UOutpostRescueSubsystem::SyncRepStateToCharacter(const FActiveRescueRecord&
 void UOutpostRescueSubsystem::ServerTickRescues(float DeltaSeconds)
 {
 	UWorld* World = GetWorld();
-	if (!World || ActiveRescues.IsEmpty())
+	if (!World)
+	{
+		return;
+	}
+
+	// A1 & A3: Execute deferred boss encounter resets and safe-entrance stand-ups outside any attack evaluation loop.
+	FlushPendingBossResets();
+
+	if (ActiveRescues.IsEmpty())
 	{
 		return;
 	}
@@ -1238,42 +1330,53 @@ void UOutpostRescueSubsystem::ServerTickRescues(float DeltaSeconds)
 		return !Rec.Character.IsValid() || !Rec.Character->IsDowned();
 	});
 
-	for (int32 i = ActiveRescues.Num() - 1; i >= 0; --i)
+	// A4: Iterate over a snapshot of downed characters so record removal can NEVER invalidate iterators or references.
+	TArray<TWeakObjectPtr<AOutpostCharacter>> DownedSnapshot;
+	DownedSnapshot.Reserve(ActiveRescues.Num());
+	for (const FActiveRescueRecord& Rec : ActiveRescues)
 	{
-		FActiveRescueRecord& Rec = ActiveRescues[i];
-		AOutpostCharacter* Char = Rec.Character.Get();
-		if (!Char)
+		DownedSnapshot.Add(Rec.Character);
+	}
+
+	for (const TWeakObjectPtr<AOutpostCharacter>& WeakChar : DownedSnapshot)
+	{
+		AOutpostCharacter* Char = WeakChar.Get();
+		FActiveRescueRecord* Rec = FindRecord(Char);
+		if (!Char || !Rec)
 		{
 			continue;
 		}
 
 		// If waiting at a boss entrance, check if the boss died OR all remaining players dropped (wipe reset).
-		if (Rec.bInsideActiveBossArena)
+		if (Rec->bInsideActiveBossArena)
 		{
 			AOutpostEnemy* BossEnemy = nullptr;
 			FVector UnusedEntrance;
-			if (!FindActiveBossContainingPoint(Rec.BodyLocation, BossEnemy, UnusedEntrance))
+			if (!FindActiveBossContainingPoint(Rec->BodyLocation, BossEnemy, UnusedEntrance))
 			{
-				Rec.bInsideActiveBossArena = false;
-				if (AOutpostRescueDrone* Drone = Rec.Drone.Get())
+				Rec->bInsideActiveBossArena = false;
+				if (AOutpostRescueDrone* Drone = Rec->Drone.Get())
 				{
-					Drone->SetWaitingAtBossEntrance(false, Rec.BossEntranceLocation);
+					Drone->SetWaitingAtBossEntrance(false, Rec->BossEntranceLocation);
 				}
 			}
 			else
 			{
 				bool bStillInArena = false;
-				EvaluateBossEncounterWipe(Char, bStillInArena, Rec.BossEntranceLocation);
+				EvaluateBossEncounterWipe(Char, bStillInArena, Rec->BossEntranceLocation);
 			}
 		}
 
-		if (Rec.AllyReviveSeconds > 0.f && (Now - Rec.LastAllyTickTime) > 0.35)
+		if (Rec->AllyReviveSeconds > 0.f && (Now - Rec->LastAllyTickTime) > 0.35)
 		{
-			Rec.AllyReviveSeconds = FMath::Max(0.f, Rec.AllyReviveSeconds - DeltaSeconds * 2.f);
+			Rec->AllyReviveSeconds = FMath::Max(0.f, Rec->AllyReviveSeconds - DeltaSeconds * 2.f);
 		}
 
-		SyncRepStateToCharacter(Rec);
+		SyncRepStateToCharacter(*Rec);
 	}
+
+	// Flush any boss wipes triggered during the boss-entrance check above.
+	FlushPendingBossResets();
 
 	TickCompanionAutoRevives(DeltaSeconds);
 }

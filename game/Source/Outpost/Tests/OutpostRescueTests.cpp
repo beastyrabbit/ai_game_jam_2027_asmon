@@ -328,12 +328,15 @@ bool FOutpostRescueUnreachableBodyAndAllyBossSaveTest::RunTest(const FString&)
 			TestTrue(TEXT("Drone waits at boss entrance while teammate still fights"), BossUiState.bWaitingAtBossEntrance);
 			TestEqual(TEXT("Boss NOT reset while Player2 still alive"), BossComp->GetEncounterResetCount(), 0);
 
-			// Now Player2 also goes down -> ALL players in boss arena are downed -> boss resets cleanly!
+			// Now Player2 also goes down -> ALL players in boss arena are downed ->
+			// deferred boss reset runs cleanly on next tick (A1), boss resets, and BOTH players stand back up at the safe boss entrance with full control restored (A3)!
 			OutpostRescueTestHelpers::ApplyFatalDamageWithHistory(Player2);
+			WorldWrapper.TickTestWorld(0.05f);
 			TestTrue(TEXT("Boss encounter reset when all players in arena are downed"), BossComp->GetEncounterResetCount() >= 1);
-			Player1->BuildDeathUiState(BossUiState);
-			TestFalse(TEXT("Entrance wait lifted after boss reset"), BossUiState.bWaitingAtBossEntrance);
-			TestTrue(TEXT("Squad-wiped boss reset notice surfaced in FOutpostDeathUiState"), BossUiState.bSquadWipedAtBoss);
+			TestFalse(TEXT("Player1 stood back up after boss reset (never permanently downed)"), Player1->IsDowned());
+			TestTrue(TEXT("Player1 regained alive/controllable state at boss entrance"), Player1->IsAlive());
+			TestFalse(TEXT("Player2 stood back up after boss reset (never permanently downed)"), Player2->IsDowned());
+			TestTrue(TEXT("Player2 regained alive/controllable state at boss entrance"), Player2->IsAlive());
 		}
 		Porter->Destroy();
 	}
