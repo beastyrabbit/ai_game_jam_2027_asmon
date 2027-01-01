@@ -20,7 +20,9 @@
 #include "OutpostGate.h"
 #include "OutpostGraybox.h"
 #include "OutpostHud.h"
+#include "OutpostSave.h"
 #include "OutpostScene.h"
+#include "OutpostSession.h"
 
 static TAutoConsoleVariable<int32> CVarEnemies(TEXT("outpost.Enemies"), 0, TEXT("Overrides the number of living enemies. 0 uses data defaults, <0 disables spawning"));
 static TAutoConsoleVariable<FString> CVarBotSpread(TEXT("outpost.BotSpread"), FString(TEXT("clustered")), TEXT("Spawn distribution for loadtests: clustered or distributed"));
@@ -381,6 +383,24 @@ void AOutpostGameState::OnRep_RoomMode()
 void AOutpostGameState::BeginPlay()
 {
 	Super::BeginPlay();
+	if (GetNetMode() == NM_Client)
+	{
+		if (UOutpostSessionSubsystem* Session = UOutpostSessionSubsystem::Find(this))
+		{
+			Session->NotifyOnlineConnected();
+		}
+	}
+	else if (GetNetMode() == NM_Standalone)
+	{
+		if (const UOutpostSaveSubsystem* Save = UOutpostSaveSubsystem::Find(this))
+		{
+			const uint8 SavedState = Save->GetQuestProgress().CourtyardState;
+			if (SavedState <= static_cast<uint8>(EOutpostCourtyardState::Fertig))
+			{
+				CourtyardState = static_cast<EOutpostCourtyardState>(SavedState);
+			}
+		}
+	}
 	if (HasAuthority() && RoomMode == 0)
 	{
 		const UOutpostGrayboxData* Data = UOutpostGrayboxData::Find(this);
@@ -539,6 +559,19 @@ bool AOutpostGameMode::SetActiveSpawnPoint(const FString& Query)
 
 FTransform AOutpostGameMode::GrayboxSpawnTransform(int32 Slot) const
 {
+	// In solo offline play, resume at the saved world place when no explicit spawn marker or loadtest spread is forced.
+	if (Slot == 0 && !bDistributedSpawns && ActivePlayerSpawnIndex == INDEX_NONE && GetNetMode() == NM_Standalone)
+	{
+		if (const UOutpostSaveSubsystem* Save = UOutpostSaveSubsystem::Find(this))
+		{
+			const FOutpostWorldPlaceSave& SavedPlace = Save->GetWorldPlace();
+			if (SavedPlace.bHasSavedPosition && !SavedPlace.PositionCm.ContainsNaN())
+			{
+				return FTransform(FRotator(0.f, SavedPlace.YawDegrees, 0.f), SavedPlace.PositionCm);
+			}
+		}
+	}
+
 	const UOutpostGrayboxData* Data = UOutpostGrayboxData::Find(this);
 	const FOutpostGrayboxMarker* Marker = nullptr;
 	int32 LocalSlot = Slot;

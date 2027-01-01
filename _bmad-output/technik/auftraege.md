@@ -128,6 +128,7 @@ Nach Auftrag 2. Kann warten, wenn der Kern sonst stockt.
 - **Dateien:** `OutpostGameMode.*`, neu `OutpostSession.*`, `OutpostSave.*`
 - **Inhalt:** Beim Klick auf "Spielen" kurz den Server suchen, sonst allein starten. Bei Abbruch 30 Sekunden neu verbinden, dann offline anbieten. Online- und Offline-Figur getrennt speichern. Anmeldung ohne Konto über einen beim ersten Start erzeugten Schlüssel, der nie im Protokoll erscheint.
 - **Abnahme:** Kern ohne Internet von Anfang bis Ende spielbar. Server mitten im Spiel beenden führt zu einer verständlichen Meldung. Die Serveradresse steht nicht im Repo.
+- **Bordmittel-Entscheidung:** `USaveGame` (`SaveGameToMemory`/`LoadGameFromMemory`) mit 36-Byte-Hülle (Version + `FSHA1`) und atomarem `.bak`-Wechsel sowie `GEngine->OnNetworkFailure()`/`OnTravelFailure()` werden genutzt; `AOnlineBeaconClient`-Beacons werden nicht eingesetzt, weil ein 4-s-Verbindungsversuch über `ClientTravel` ohne zusätzlichen Beacon-Port auskommt und ohne externe Serveradresse sofort lokal offline startet.
 
 ## 9. Aufzug aus dem Nest
 
