@@ -7,6 +7,7 @@
 #include "OutpostHud.h"
 #include "OutpostInventoryUi.h"
 #include "OutpostMenu.h"
+#include "OutpostQuestUi.h"
 #include "Stats/Stats.h"
 
 namespace
@@ -540,6 +541,7 @@ void UOutpostInputRouter::Initialize(FSubsystemCollectionBase& Collection)
 	Collection.InitializeDependency<UOutpostSettings>();
 	Collection.InitializeDependency<UOutpostMenuSubsystem>();
 	Collection.InitializeDependency<UOutpostInventoryUiSubsystem>();
+	Collection.InitializeDependency<UOutpostQuestUiSubsystem>();
 
 	SyncBindingsFromSettings();
 
@@ -556,6 +558,10 @@ void UOutpostInputRouter::Initialize(FSubsystemCollectionBase& Collection)
 		if (UOutpostInventoryUiSubsystem* InvUi = GI->GetSubsystem<UOutpostInventoryUiSubsystem>())
 		{
 			InvResetHandle = InvUi->OnResetGameplayInput.AddUObject(this, &UOutpostInputRouter::ResetAllGameplayInputs);
+		}
+		if (UOutpostQuestUiSubsystem* QuestUi = GI->GetSubsystem<UOutpostQuestUiSubsystem>())
+		{
+			QuestUiResetHandle = QuestUi->OnResetGameplayInput.AddUObject(this, &UOutpostInputRouter::ResetAllGameplayInputs);
 		}
 	}
 
@@ -599,6 +605,14 @@ void UOutpostInputRouter::Deinitialize()
 				InvUi->OnResetGameplayInput.Remove(InvResetHandle);
 			}
 			InvResetHandle.Reset();
+		}
+		if (QuestUiResetHandle.IsValid())
+		{
+			if (UOutpostQuestUiSubsystem* QuestUi = GI->GetSubsystem<UOutpostQuestUiSubsystem>())
+			{
+				QuestUi->OnResetGameplayInput.Remove(QuestUiResetHandle);
+			}
+			QuestUiResetHandle.Reset();
 		}
 	}
 	if (WorldTearDownHandle.IsValid())
@@ -644,9 +658,13 @@ bool UOutpostInputRouter::IsGameplayInputBlocked() const
 	{
 		return true;
 	}
+	if (const UOutpostQuestUiSubsystem* QuestUi = GI->GetSubsystem<UOutpostQuestUiSubsystem>(); QuestUi && QuestUi->IsQuestbookOpen())
+	{
+		return true;
+	}
 	if (APlayerController* PC = GI->GetFirstLocalPlayerController(World))
 	{
-		if (const AOutpostHUD* Hud = Cast<AOutpostHUD>(PC->GetHUD()); Hud && Hud->IsWorldMapInputActive())
+		if (const AOutpostHUD* Hud = Cast<AOutpostHUD>(PC->GetHUD()); Hud && Hud->IsBlockingOverlayOpen())
 		{
 			return true;
 		}

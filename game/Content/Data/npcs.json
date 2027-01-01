@@ -22,7 +22,9 @@
     { "name": "A2_Schweisser_2", "standCm": [6000.0, -4750.0, 0.0], "yaw": 15.0 },
     { "name": "Hof_Rast", "standCm": [-450.0, -650.0, 0.0], "yaw": 45.0 },
     { "name": "Lager_Ost", "standCm": [2800.0, 0.0, 0.0], "yaw": 180.0 },
-    { "name": "Osttor_Depot", "standCm": [5600.0, 0.0, 0.0], "yaw": -90.0 }
+    { "name": "Osttor_Depot", "standCm": [5600.0, 0.0, 0.0], "yaw": -90.0 },
+    { "name": "Uhrturm_Archiv", "standCm": [2700.0, -1350.0, 0.0], "yaw": 90.0 },
+    { "name": "Lager_Nord", "standCm": [-1200.0, -1600.0, 0.0], "yaw": 0.0 }
   ],
   "patrolRoutes": [
     {
@@ -82,6 +84,12 @@
       "armorColor": [0.22, 0.23, 0.20],
       "accentColor": [0.68, 0.44, 0.12],
       "dialogLineIds": ["R-03"],
+      "questPositions": [
+        { "questId": "h1_impact", "pos": [-3800.0, -6200.0, 0.0], "yaw": -90.0, "activity": "wache" },
+        { "questId": "h2_lower_level", "pos": [-3800.0, -6200.0, 0.0], "yaw": -90.0, "activity": "wache" },
+        { "questId": "h7_great_wave", "pos": [1400.0, 1400.0, 200.0], "yaw": 180.0, "activity": "wache" },
+        { "questId": "h9_report", "pos": [0.0, 2100.0, 2400.0], "yaw": 180.0, "activity": "rasten" }
+      ],
       "schedule": [
         { "workplace": "Karte", "activity": "karte_pruefen", "durationSeconds": 45.0 },
         { "workplace": "Hof_Rast", "activity": "rasten", "durationSeconds": 20.0 }
@@ -223,8 +231,8 @@
       "accentColor": [0.60, 0.46, 0.16],
       "dialogLineIds": ["H2b-03"],
       "schedule": [
-        { "workplace": "Karte", "activity": "karte_pruefen", "durationSeconds": 40.0 },
-        { "workplace": "Schrein", "activity": "am_schrein", "durationSeconds": 25.0 }
+        { "workplace": "Uhrturm_Archiv", "activity": "karte_pruefen", "durationSeconds": 40.0 },
+        { "workplace": "Lager_Nord", "activity": "rasten", "durationSeconds": 25.0 }
       ]
     },
     {

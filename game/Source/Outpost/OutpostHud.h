@@ -4,6 +4,7 @@
 #include "GameFramework/HUD.h"
 #include "OutpostCharacter.h"
 #include "OutpostMap.h"
+#include "OutpostQuest.h"
 #include "Styling/SlateBrush.h"
 #include "OutpostHud.generated.h"
 
@@ -184,6 +185,34 @@ struct FOutpostHudStatusSnapshot
 	float RemainingSeconds = 0.f;
 };
 
+/** One tracked quest (slots 1..3) shared by combat HUD, Minimap and World Map ("M"). */
+struct FOutpostHudTrackedQuestSnapshot
+{
+	int32 TrackSlot = 0;
+	FName EntryId = NAME_None;
+	bool bIsMain = true;
+	FText Title;
+	FText ActiveStep;
+	int32 ProgressCurrent = 0;
+	int32 ProgressRequired = 0;
+	bool bHasTarget = false;
+	FVector2f DisplayXYCm = FVector2f::ZeroVector;
+	float DisplaySearchRadiusCm = 0.f;
+	bool bIsSearchCircle = false;
+	bool bOnOtherLayer = false;
+	float DistanceMeters = 0.f;
+};
+
+/** Active/toggleable goggles (N) or device (G) readout below the health line in "Linie". */
+struct FOutpostHudGadgetSnapshot
+{
+	bool bVisible = false;
+	bool bActive = false;
+	float CooldownSeconds = 0.f;
+	FName IconName = NAME_None;
+	FString KeyLabel;
+};
+
 /** Complete, variant-independent per-frame HUD and map data snapshot. */
 struct FOutpostHudSnapshot
 {
@@ -234,11 +263,36 @@ struct FOutpostHudSnapshot
 	bool bWorldMapOpen = false;
 	TArray<FOutpostMapEntityMarker> MapMarkers;
 
-	// Quest readout (hidden in Shipping when no live quest exists)
+	// Quest readout & tracked quests (1..3) from AOutpostQuestState (live in both Dev & Shipping)
+	TArray<FOutpostHudTrackedQuestSnapshot> TrackedQuests;
 	FText QuestMain;
 	FText QuestSub;
 	float ObjectiveDistanceMeters = 0.f;
 	bool bHasObjective = false;
+
+	// Active dialog subtitle (from UOutpostDialogSubsystem / AOutpostQuestState)
+	bool bHasSubtitle = false;
+	FString SubtitleSpeaker;
+	FString SubtitleText;
+	bool bSubtitleRadio = false;
+
+	// Nearby interact prompt ("E  Take a rifle", reflecting live UOutpostSettings key binding)
+	bool bHasInteractPrompt = false;
+	FString InteractKeyLabel;
+	FString InteractActionText;
+
+	// Per-player campaign ending overlay (triggered strictly by local player's Summary->bCampaignEnded)
+	bool bEndingScreenOpen = false;
+	FString EndingTitle;
+	FString EndingPlaytime;
+	int32 EndingCompletedQuests = 0;
+	int32 EndingSelectedButton = 0;
+
+	// Goggles (N / D-Pad Up) and Device (G / D-Pad Down) indicators in "Linie"
+	FOutpostHudGadgetSnapshot GogglesGadget;
+	FOutpostHudGadgetSnapshot DeviceGadget;
+	bool bUsingGamepad = false;
+	bool bShowEverythingHeld = false;
 
 	// Presentation controls
 	EOutpostHudVariant Variant = EOutpostHudVariant::Line;
@@ -326,6 +380,54 @@ namespace OutpostHudLayout
 
 	/** Parses hud.json into OutConfig; returns false on missing/invalid JSON. */
 	bool LoadConfigFromFile(const FString& FilePath, FOutpostHudConfig& OutConfig, FString* OutError = nullptr);
+
+	/**
+	 * True only for active/toggleable goggles & devices shown below the health line in "Linie"
+	 * (nachtsicht, laterne, puppe, funk). Passive spore goggles ("staubbrille") stay hidden.
+	 */
+	inline bool ShouldShowGadgetInHud(FName DefId)
+	{
+		return DefId == FName(TEXT("nachtsicht"))
+			|| DefId == FName(TEXT("laterne"))
+			|| DefId == FName(TEXT("puppe"))
+			|| DefId == FName(TEXT("funk"));
+	}
+
+	/** Maps an equipped gadget DefId to its HUD vector icon name. */
+	inline FName ResolveGadgetIconName(FName DefId)
+	{
+		if (DefId == FName(TEXT("nachtsicht"))) { return FName(TEXT("gadget_goggles")); }
+		if (DefId == FName(TEXT("laterne"))) { return FName(TEXT("gadget_lantern")); }
+		if (DefId == FName(TEXT("puppe"))) { return FName(TEXT("gadget_doll")); }
+		if (DefId == FName(TEXT("funk"))) { return FName(TEXT("gadget_radio")); }
+		return NAME_None;
+	}
+
+	/** Formats total elapsed playtime in seconds as HH:MM:SS (or MM:SS under 1 hour). */
+	FString FormatPlaytime(double Seconds);
+
+	/** Formats a subtitle speaker header, adding localized radio prefix when bRadio is true. */
+	FString FormatSubtitleSpeakerHeader(const FString& Speaker, bool bRadio, bool bGerman);
+
+	/** Formats an actionable objective label (with optional progress counter "2/3"). */
+	FString FormatObjectiveStepText(const FString& BaseLabel, int32 ProgressCurrent, int32 ProgressRequired);
+
+	/** Formats a TalkTo/Interact prompt label in EN or DE. */
+	FString FormatInteractObjectiveLabel(const FOutpostQuestObjectiveDef& ObjDef, bool bGerman);
+
+	/**
+	 * Finds the nearest actionable quest interaction in range of PlayerLocation using the exact
+	 * radii from quests.json (matching UOutpostQuestSubsystem::NotifyPlayerInteractByKey).
+	 * Works on authority/solo via Questbook entries and on remote clients via Summary + QuestData.
+	 */
+	bool FindInteractPromptInRange(
+		const UObject* WorldContext,
+		const UOutpostQuestData* QuestData,
+		const FVector& PlayerLocation,
+		const TArray<FOutpostQuestBookEntry>* OptionalAuthorityEntries,
+		const FOutpostReplicatedQuestSummary* OptionalSummary,
+		bool bGerman,
+		FString& OutActionLabel);
 }
 
 /**
@@ -347,12 +449,28 @@ public:
 	const FOutpostMapConfig& GetMapConfig() const { return MapConfig; }
 	bool IsWorldMapOpen() const { return bWorldMapOpen; }
 	bool IsWorldMapInputActive() const;
+	bool IsEndingScreenOpen() const { return bEndingScreenOpen; }
+	bool IsBlockingOverlayOpen() const { return IsWorldMapInputActive() || bEndingScreenOpen; }
 	void SetWorldMapOpen(bool bOpen);
+	/** Opens the World Map ("M") centered on a specific world position (e.g. from Questbook "Show on map"). */
+	void OpenWorldMapAtLocation(const FVector2f& WorldXYCm);
+	/** Triggers the per-player campaign ending overlay when the local player's Summary->bCampaignEnded becomes true. */
+	void TriggerEndingScreenForLocalPlayer(const FString& TitleEn, const FString& TitleDe, int32 CompletedQuests);
+	void DismissEndingContinuePlaying();
+	void EndingReturnToMainMenu();
+	void SetEndingSelectedButton(int32 ButtonIndex);
+	/** Handles clicks on the Minimap (opens World Map) or HUD tracked quests when the cursor is visible. */
+	bool TryHandleHudClick(const FVector2f& LocalPos, const FVector2f& ViewSize);
+	void ToggleGoggles();
+	void TriggerDevice();
 
 private:
 	void LoadMapResources();
 	void EnsureSlateHudAttached();
 	void RemoveSlateHud();
+	void BindInputRouterActions();
+	void UnbindInputRouterActions();
+	void ApplyEndingInputLock(bool bLock);
 	void PopulatePlaceholderSlots();
 	void UpdateSnapshot(float DeltaSeconds);
 	FName ResolveWeaponSilhouette(const FString& WeaponId) const;
@@ -374,7 +492,29 @@ private:
 	EOutpostMapLayer ActiveMapLayer = EOutpostMapLayer::Outside;
 	bool bHasInitialLayer = false;
 	bool bWorldMapOpen = false;
+	bool bHasPendingMapFocus = false;
+	FVector2f PendingMapFocusXYCm = FVector2f::ZeroVector;
 	bool bPlaceholdersPopulated = false;
+
+	// Per-player campaign ending overlay state
+	bool bEndingScreenOpen = false;
+	bool bEndingSeenForLocalPlayer = false;
+	bool bEndingInputLockApplied = false;
+	FString EndingTitleEn;
+	FString EndingTitleDe;
+	int32 EndingCompletedQuests = 0;
+	int32 EndingSelectedButton = 0;
+	double ActivePlaySeconds = 0.0;
+
+	bool bGogglesActive = false;
+	bool bDeviceActive = false;
+	float DeviceCooldownSeconds = 0.f;
+	FName LastGogglesDefId = NAME_None;
+	FName LastDeviceDefId = NAME_None;
+
+	FDelegateHandle RouterGogglesHandle;
+	FDelegateHandle RouterDeviceHandle;
+	FDelegateHandle RouterMapHandle;
 
 	float SmoothedFps = 60.f;
 	float GhostHealth = 100.f;

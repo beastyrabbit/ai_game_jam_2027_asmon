@@ -29,6 +29,7 @@
 #include "OutpostGraybox.h"
 #include "OutpostHud.h"
 #include "OutpostInventoryUi.h"
+#include "OutpostQuestUi.h"
 #include "Rendering/DrawElements.h"
 #include "Rendering/SlateRenderer.h"
 #include "Stats/Stats.h"
@@ -2904,11 +2905,11 @@ private:
 
 		for (int32 t = 0; t < 2; ++t)
 		{
-			const FOutpostDogTagState& Tag = Pendulum.Tags[t];
-			const FVector2f Hinge = Tag.HingeLocalPos();
-			const float CosB = FMath::Cos(Tag.TagAngle);
-			const float SinB = FMath::Sin(Tag.TagAngle);
-			const float SpinScaleX = FMath::Cos(Tag.SpinAngle * 0.9f);
+			const FOutpostDogTagState& TagState = Pendulum.Tags[t];
+			const FVector2f Hinge = TagState.HingeLocalPos();
+			const float CosB = FMath::Cos(TagState.TagAngle);
+			const float SinB = FMath::Sin(TagState.TagAngle);
+			const float SpinScaleX = FMath::Cos(TagState.SpinAngle * 0.9f);
 
 			const FSlateBrush* Brush = Brushes[t];
 			const FVector2f ImgSize = (Brush && Brush->GetResourceObject()) ? FVector2f(Brush->GetImageSize()) : FVector2f(520.f, 339.f);
@@ -2964,9 +2965,9 @@ private:
 			// Beaded brass ball chain (quadratic Bezier from anchor to hinge)
 			ScratchVerts.Reset();
 			ScratchIndices.Reset();
-			const float Qx = (Tag.AnchorX + Hinge.X) * 0.5f + (Tag.TagAngle - Tag.ChainAngle) * 9.f + Tag.ChainVel * 3.f;
-			const float Qy = (Tag.AnchorY + Hinge.Y) * 0.5f;
-			const int32 Beads = FMath::Max(4, FMath::RoundToInt(Tag.ChainLength / 6.2f));
+			const float Qx = (TagState.AnchorX + Hinge.X) * 0.5f + (TagState.TagAngle - TagState.ChainAngle) * 9.f + TagState.ChainVel * 3.f;
+			const float Qy = (TagState.AnchorY + Hinge.Y) * 0.5f;
+			const int32 Beads = FMath::Max(4, FMath::RoundToInt(TagState.ChainLength / 6.2f));
 			const FLinearColor BeadDark(0.169f, 0.125f, 0.075f, 1.f);
 			const FLinearColor BeadBrass(0.788f, 0.678f, 0.471f, 1.f);
 			const FLinearColor BeadSpec(1.f, 0.953f, 0.839f, 1.f);
@@ -2975,8 +2976,8 @@ private:
 			{
 				const float U = static_cast<float>(i) / static_cast<float>(Beads);
 				const float V = 1.f - U;
-				const float Bx = V * V * Tag.AnchorX + 2.f * V * U * Qx + U * U * Hinge.X;
-				const float By = V * V * Tag.AnchorY + 2.f * V * U * Qy + U * U * Hinge.Y;
+				const float Bx = V * V * TagState.AnchorX + 2.f * V * U * Qx + U * U * Hinge.X;
+				const float By = V * V * TagState.AnchorY + 2.f * V * U * Qy + U * U * Hinge.Y;
 				const FVector2f Pos = Origin + FVector2f(Bx * Sx, By * Sy);
 				AppendDiscVerts(Transform, Pos, 3.7f * Sx, 10, BeadDark, 1.f);
 				AppendDiscVerts(Transform, Pos, 2.8f * Sx, 10, BeadBrass, 1.f);
@@ -4819,15 +4820,19 @@ bool UOutpostMenuSubsystem::HandlePreProcessKeyDown(const FKeyEvent& KeyEvent)
 			{
 				return false;
 			}
-			// Let an open World Map ("M") or floating Inventory windows (C/B/F) consume Escape first before opening the Escape Menu.
+			// Let an open World Map ("M"), Ending screen or floating Inventory windows (C/B/F) consume Escape first before opening the Escape Menu.
 			if (APlayerController* PC = GI->GetFirstLocalPlayerController(World))
 			{
-				if (const AOutpostHUD* Hud = Cast<AOutpostHUD>(PC->GetHUD()); Hud && Hud->IsWorldMapInputActive())
+				if (const AOutpostHUD* Hud = Cast<AOutpostHUD>(PC->GetHUD()); Hud && Hud->IsBlockingOverlayOpen())
 				{
 					return false;
 				}
 			}
 			if (const UOutpostInventoryUiSubsystem* InvUi = UOutpostInventoryUiSubsystem::Get(World); InvUi && InvUi->IsAnyWindowOpen())
+			{
+				return false;
+			}
+			if (const UOutpostQuestUiSubsystem* QuestUi = UOutpostQuestUiSubsystem::Get(World); QuestUi && QuestUi->IsQuestbookOpen())
 			{
 				return false;
 			}
