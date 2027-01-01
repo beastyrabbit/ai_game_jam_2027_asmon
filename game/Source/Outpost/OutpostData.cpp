@@ -26,7 +26,7 @@ void UOutpostData::Initialize(FSubsystemCollectionBase& Collection)
 	Super::Initialize(Collection);
 	LoadFile(TEXT("weapons.json"), WeaponFile);
 	LoadFile(TEXT("enemies.json"), EnemyFile);
-	checkf(WeaponFile.Weapons.Num() > 0 && EnemyFile.Enemies.Num() > 0, TEXT("weapons.json or enemies.json is empty"));
+	checkf(WeaponFile.Weapons.Num() > 0 && WeaponFile.Sights.Num() > 0 && EnemyFile.Enemies.Num() > 0, TEXT("weapons.json or enemies.json is empty"));
 }
 
 const UOutpostData* UOutpostData::Find(const UObject* WorldContext)

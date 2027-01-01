@@ -4,9 +4,11 @@
 
 namespace
 {
-	constexpr float DodgeSeconds = 0.32f;
+	constexpr float DodgeSeconds = 0.42f;
 	constexpr float DodgeCooldownSeconds = 0.75f;
-	constexpr float DodgeSpeed = 1350.f;
+	constexpr float DodgeSpeed = 1280.f;
+	constexpr float SlideSeconds = 0.8f;
+	constexpr float SlideSpeed = 1180.f;
 }
 
 class FOutpostSavedMove : public FSavedMove_Character
@@ -18,7 +20,8 @@ public:
 	{
 		Super::Clear();
 		bDodge = bSprint = bAim = bProne = false;
-		DodgeLeft = DodgeCooldown = 0.f;
+		DodgeLeft = DodgeCooldown = SlideLeft = 0.f;
+		bSprintedLastMove = false;
 	}
 
 	virtual uint8 GetCompressedFlags() const override
@@ -30,7 +33,8 @@ public:
 	{
 		const FOutpostSavedMove* Other = static_cast<const FOutpostSavedMove*>(NewMove.Get());
 		return bDodge == Other->bDodge && bSprint == Other->bSprint && bAim == Other->bAim && bProne == Other->bProne
-			&& DodgeLeft <= 0.f && Other->DodgeLeft <= 0.f && Super::CanCombineWith(NewMove, Character, MaxDelta);
+			&& bSprintedLastMove == Other->bSprintedLastMove
+			&& DodgeLeft <= 0.f && Other->DodgeLeft <= 0.f && SlideLeft <= 0.f && Other->SlideLeft <= 0.f && Super::CanCombineWith(NewMove, Character, MaxDelta);
 	}
 
 	virtual void SetMoveFor(ACharacter* Character, float InDeltaTime, const FVector& NewAccel, FNetworkPredictionData_Client_Character& Data) override
@@ -44,6 +48,9 @@ public:
 		DodgeLeft = Move->DodgeLeft;
 		DodgeCooldown = Move->DodgeCooldown;
 		DodgeDirection = Move->DodgeDirection;
+		bSprintedLastMove = Move->bSprintedLastMove;
+		SlideLeft = Move->SlideLeft;
+		SlideDirection = Move->SlideDirection;
 	}
 
 	virtual void PrepMoveFor(ACharacter* Character) override
@@ -53,6 +60,9 @@ public:
 		Move->DodgeLeft = DodgeLeft;
 		Move->DodgeCooldown = DodgeCooldown;
 		Move->DodgeDirection = DodgeDirection;
+		Move->bSprintedLastMove = bSprintedLastMove;
+		Move->SlideLeft = SlideLeft;
+		Move->SlideDirection = SlideDirection;
 	}
 
 private:
@@ -63,6 +73,9 @@ private:
 	float DodgeLeft = 0.f;
 	float DodgeCooldown = 0.f;
 	FVector DodgeDirection = FVector::ForwardVector;
+	bool bSprintedLastMove = false;
+	float SlideLeft = 0.f;
+	FVector SlideDirection = FVector::ForwardVector;
 };
 
 class FOutpostPredictionData : public FNetworkPredictionData_Client_Character
@@ -75,7 +88,7 @@ public:
 UOutpostMovement::UOutpostMovement()
 {
 	// Starts and stops almost at once. Slow acceleration is what makes shooters feel mushy.
-	MaxWalkSpeed = 520.f;
+	MaxWalkSpeed = 572.f;
 	MaxAcceleration = 6000.f;
 	BrakingDecelerationWalking = 5000.f;
 	GroundFriction = 10.f;
@@ -84,7 +97,7 @@ UOutpostMovement::UOutpostMovement()
 	AirControl = 0.45f;
 	bOrientRotationToMovement = false;
 	GetNavAgentPropertiesRef().bCanCrouch = true;
-	MaxWalkSpeedCrouched = 240.f;
+	MaxWalkSpeedCrouched = 264.f;
 	SetCrouchedHalfHeight(60.f);
 }
 
@@ -93,6 +106,10 @@ float UOutpostMovement::GetMaxSpeed() const
 	if (DodgeLeft > 0.f)
 	{
 		return DodgeSpeed;
+	}
+	if (SlideLeft > 0.f)
+	{
+		return SlideSpeed;
 	}
 	const float Base = Super::GetMaxSpeed();
 	if (IsCrouching())
@@ -136,6 +153,14 @@ void UOutpostMovement::UpdateCharacterStateBeforeMovement(float DeltaSeconds)
 		DodgeCooldown = DodgeCooldownSeconds;
 	}
 	bWantsDodge = false;
+
+	SlideLeft = bWantsToCrouch && IsMovingOnGround() && DodgeLeft <= 0.f ? FMath::Max(0.f, SlideLeft - DeltaSeconds) : 0.f;
+	if (bSprintedLastMove && bWantsToCrouch && !bWantsProne && IsMovingOnGround() && DodgeLeft <= 0.f && Velocity.SizeSquared2D() > FMath::Square(MaxWalkSpeed))
+	{
+		SlideLeft = SlideSeconds;
+		SlideDirection = Velocity.GetSafeNormal2D();
+	}
+	bSprintedLastMove = bWantsSprint && !bWantsToCrouch;
 }
 
 void UOutpostMovement::CalcVelocity(float DeltaTime, float Friction, bool bFluid, float BrakingDeceleration)
@@ -144,6 +169,13 @@ void UOutpostMovement::CalcVelocity(float DeltaTime, float Friction, bool bFluid
 	{
 		const float Speed = FMath::Lerp(MaxWalkSpeed, DodgeSpeed, DodgeLeft / DodgeSeconds);
 		Velocity = FVector(DodgeDirection.X * Speed, DodgeDirection.Y * Speed, Velocity.Z);
+		return;
+	}
+	if (SlideLeft > 0.f)
+	{
+		// Fast at first, then it runs out into the crouched walk.
+		const float Speed = FMath::Lerp(MaxWalkSpeedCrouched, SlideSpeed, FMath::Sqrt(SlideLeft / SlideSeconds));
+		Velocity = FVector(SlideDirection.X * Speed, SlideDirection.Y * Speed, Velocity.Z);
 		return;
 	}
 	Super::CalcVelocity(DeltaTime, Friction, bFluid, BrakingDeceleration);

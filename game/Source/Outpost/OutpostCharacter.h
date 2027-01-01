@@ -11,6 +11,10 @@ class UOutpostMovement;
 class UPointLightComponent;
 class USpringArmComponent;
 
+/** What the body shows, also on other players' screens. */
+UENUM()
+enum class EOutpostAction : uint8 { None, Roll, Slide };
+
 UENUM()
 enum class EOutpostHitMark : uint8 { None, Hit, Weakspot, Kill };
 
@@ -46,6 +50,11 @@ public:
 	int32 GetAttackerCount() const { return ActiveAttackerCount; }
 	void AddAttacker() { ActiveAttackerCount++; }
 	void RemoveAttacker() { ActiveAttackerCount = FMath::Max(0, ActiveAttackerCount - 1); }
+	/** Short message after switching a setting. Empty when there is none. */
+	FString GetNotice() const;
+	const FOutpostSightDef& Sight() const;
+	/** True while the view sits at the sight of the weapon. */
+	bool IsLookingThroughSight() const { return bSightUp && EyeBlend > 0.8f; }
 
 	/** Sent by the attacked player after their own screen showed the bite landing. */
 	UFUNCTION(Server, Reliable)
@@ -59,6 +68,7 @@ private:
 	};
 
 	virtual void BeginPlay() override;
+	virtual void Landed(const FHitResult& Hit) override;
 	void BuildBody();
 
 	void StartFire();
@@ -73,6 +83,14 @@ private:
 	void UpdateWeapon(float DeltaSeconds);
 	void UpdateRecoil(float DeltaSeconds);
 	void UpdateVisuals(float DeltaSeconds);
+	void UpdateCamera(float DeltaSeconds);
+	void UpdateSteps();
+	void UpdateSight(float DeltaSeconds);
+	/** Turns the view so that it keeps pointing at the same spot from another eye position. */
+	void KeepTarget(const FVector& OldEye, const FVector& NewEye);
+	FVector EyePlace() const;
+	EOutpostAction CurrentAction() const;
+	void Notify(const FString& Text);
 	void Autopilot(float DeltaSeconds);
 	void Shoot();
 	void ShowShot(const FVector& End);
@@ -110,6 +128,7 @@ private:
 	UPROPERTY(Replicated) uint8 WeaponIndex = 0;
 	/** For other players' screens. The owner and the server read it from the movement. */
 	UPROPERTY(Replicated) bool bProneShown = false;
+	UPROPERTY(Replicated) EOutpostAction ActionShown = EOutpostAction::None;
 
 	TArray<FAmmo> Ammo;
 	bool bTrigger = false;
@@ -120,6 +139,22 @@ private:
 	float EyeHeight = 154.f;
 	float HandHeight = 128.f;
 	float BodyScale = 1.f;
+	/** 0 over the shoulder, 1 at the eyes. */
+	float EyeBlend = 0.f;
+	float AimBlend = 0.f;
+	float ShoulderArm = 310.f;
+	bool bSightUp = false;
+	FVector2D Sway = FVector2D::ZeroVector;
+	EOutpostAction LastAction = EOutpostAction::None;
+	double ActionStart = -100.0;
+	/** Dip of the view after a landing, and the jolt of a shot. Both fade out on their own. */
+	float LandDip = 0.f;
+	float Jolt = 0.f;
+	float JoltSide = 1.f;
+	float StepDistance = 0.f;
+	FVector LastStepPlace = FVector::ZeroVector;
+	FString Notice;
+	double NoticeTime = -100.0;
 	double NextShot = 0.0;
 	double LastShot = -100.0;
 	int32 BurstShots = 0;
