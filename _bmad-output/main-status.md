@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 17:22 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 17:28 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -57,7 +57,7 @@ Stand 2027-01-01 17:22 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Wissen zu Bild- und Videogeneratoren | nur lokal | **Fertig**, Leitfaden an Concept Art gegeben |
 | 3D-Pflanzen | `pflanzen/` auf Branch `jam/pflanzen` | Dichte Sumpflandschaft 40 x 40 m und umgestürzter Baum A1, Commit f949141. Jetzt dunkle Baumschicht (08, 02, 09) und weniger bunte Farben |
 | Technik und Engine | `technik/` auf Branch `jam/technik` | **Unreal 5.9 ist gebaut, der Schießraum läuft**, auch über einen Server mit drei Bots und 150 ms Verzögerung. Jetzt kleine Ruckler und Licht |
-| 3D-Modelle | `modelle/` auf Branch `jam/modelle` | Läufer, Spucker, The Porter, Sturmgewehr, Dienstpistole und erste Fassung von Spare gebaut, Commit 2cd013a. Alles noch ohne Test in Unreal. Jetzt Grundkörper mit wechselbarer Rüstung |
+| 3D-Modelle | `modelle/` auf Branch `jam/modelle` | Commit fce1c47: Gewehr und Pistole nach Kritik des Users realistischer, drei Käfer mit beweglichen Augen, Zangen, Maul und Krallen. Liegt beim User. Jetzt Grundkörper mit wechselbarer Rüstung |
 | 3D-Welt | `welt-modelle/` auf Branch `jam/welt` | Rohbau des Kerns, Innenhof, Cult-Teile und erste Fassung des Nests, Commit 68ab6b8. Nest spielbar aufgebaut, sieht aber noch zu sauber aus. Jetzt zweite Fassung, danach drei Zustände des Hofs und der Bulldozer |
 | Unreal-Funktionen nutzen | `technik/unreal-funktionen.md`, `technik/unreal-anleitungen.md` | fertig: Entscheidung je Funktion, Lizenzen, elf Aufträge U1 bis U11, Anleitungen aus 37 Videos |
 | Programmierung | Branch `jam/spiel` | Aufträge 2, 1 und 3 geschrieben, Commit 707832b, **nicht kompiliert**. 3 wird gegengelesen. Jetzt 6a Importtest, danach 5 Lasttest |
@@ -73,7 +73,7 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | U1 bis U3: Waffengriff, Oberflächen, Rüstungswechsel | Importtest 6a, Spare mit Grundkörper und zwei Sets | wartet auf Bau-PC und 3D-Modelle, danach Neon |
 | U4: MetaHuman-Kopf testen, zuerst Garrity | U3. Rohdaten der Köpfe nie ins öffentliche Repo und nie an Bildmodelle | wartet |
 | Bewegungen für Spare und NPCs | Generator in Unreal 5.9 (NVIDIA Kimodo, experimentell). Zugang bei Hugging Face zu Meta-Llama-3-8B-Instruct, Bau-PC frei | Lizenz laut Recherche in Ordnung, 12 GB Grafikspeicher reichen voraussichtlich. Wartet auf den Zugang durch den User und auf den Bau-PC. Waffengriff, Nachladen, Treffer und Sterben entstehen in Control Rig |
-| Läufer in Unreal importieren | Unreal ist gebaut, Hinweise in `modelle/stand.md` | wartet auf Unreal |
+| Läufer, Spucker und Porter in Unreal importieren | Auftrag 6a, Stand fce1c47, 51 Knochen | Skript in Arbeit, wartet auf den Bau-PC |
 | 3D: Spare und Trupp | Einzelansichten nach `trupp-06.png` | danach, Ansichten macht der 3D-Thread |
 | 3D: The Porter und Spucker, zweite Fassung | erste Fassung gebaut | nach den Rüstungen. Porter braucht wuchtigere Beine, geschichtete Platten und ein richtiges Gesicht wie auf der Vorlage |
 | 3D: Hirte und Schütze | Entwurf des Hirten | Annahme von Main: Im Kern zuerst das Krötenvolk, der Schütze steht in `volk-waffen-01.webp`. Kommt nach The Porter |
@@ -98,6 +98,8 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 - Zielhilfe mit Controller: Main übernimmt den Vorschlag "leicht". Das Fadenkreuz wird über Gegnern nur langsamer, es zielt nie selbst. Abschaltbar.
 - Ton: Zwei Sprachfassungen und die Musik teilen sich geplante 40 MB. Nach bisheriger Schätzung braucht die Sprache doppelt rund 6 MB, das passt.
 - Landschaft: Sumpfwald mit wenig offenem Wasser, gelbe Schirmbäume, rote Segelblätter, türkise und violette Gewächse, zwei Sonnen in Gelb und Pink. Der Blick vom Dach geht nach Süden über den Sumpf zum toten Baum und zur Stadt Forbearance im Südsüdwesten. Kein Schiffswrack, Safe Arrival erkennt man an drei Anflugringen. Maßgeblich ist `karte/karte.md`.
+- Waffenstil, User am 2027-01-01: realistischer und weniger stilisiert, Richtung Helldivers, Tabula Rasa, Warhammer und etwas Gears of War. Nur als Richtung, keine erkennbaren Formen daraus.
+- Gegner brauchen viel Nebenbewegung: Maul auf und zu, Zangen, Augen, einzelne Krallen. Körperteile dürfen sich nie durchdringen. Käfer gefallen dem User grundsätzlich.
 - Innenhof: Raum gefällt dem User. Licht soll klarer werden, die Ringe der Maschine sollen sich langsam drehen. Beides ist beauftragt.
 - Platz: Die Welt braucht nach Schätzung 40 bis 65 MB für Hof, Cult, Nest und Bulldozer, dazu bis zu 20 MB Pflanzen. Geplant sind 120 MB. Echte Werte kommen erst mit dem gepackten Spiel.
 - Große Welle: Übergabe von Patience startet mit der Ankunft am Schrein, das Signal für die Südmauer erst am inneren Südausgang. So kommt niemand zu spät. Annahme bis zum Spieltest.
