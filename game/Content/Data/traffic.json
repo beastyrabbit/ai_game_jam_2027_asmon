@@ -1,0 +1,130 @@
+{
+  "version": 1,
+  "mapKey": "clemency_post_relief",
+  "roadFile": "",
+  "vehicleFile": "",
+  "schedule": {
+    "maxConcurrentTrucks": 2,
+    "cadenceSeconds": 240.0,
+    "gateStopDurationSeconds": 22.0,
+    "cruiseSpeedCmPerSec": 580.0,
+    "gateApproachSpeedCmPerSec": 240.0,
+    "reverseSpeedCmPerSec": 150.0,
+    "obstacleStopDistanceCm": 600.0,
+    "obstacleCheckCorridorHalfWidthCm": 210.0,
+    "blockedWaitBeforeReverseSeconds": 20.0,
+    "gateCombatCheckRadiusCm": 3500.0,
+    "gateCombatHoldOffsetCm": 1800.0,
+    "headlightShadowMaxDistanceCm": 3200.0,
+    "hornCueId": "world_bulldozer"
+  },
+  "road": {
+    "id": "military_road_north",
+    "widthCm": 720.0,
+    "oneWayWithTurnaround": true,
+    "centerLineCm": [
+      [-3800.0, -22000.0, 0.0],
+      [-3800.0, -19000.0, 0.0],
+      [-3800.0, -16000.0, 0.0],
+      [-3800.0, -13200.0, 0.0],
+      [-3800.0, -11200.0, 0.0],
+      [-3800.0, -10400.0, 0.0]
+    ],
+    "stops": [
+      {
+        "id": "north_gate_unload",
+        "label": "North Gate",
+        "posCm": [-3800.0, -10400.0, 0.0],
+        "dwellSeconds": 22.0
+      }
+    ],
+    "turnaround": {
+      "centerCm": [-3800.0, -9650.0, 0.0],
+      "radiusCm": 750.0
+    }
+  },
+  "vehicle": {
+    "id": "military_supply_truck_6x6",
+    "bodyMeshAsset": "",
+    "wheelMeshAsset": "",
+    "chassisLengthCm": 680.0,
+    "chassisWidthCm": 250.0,
+    "chassisHeightCm": 275.0,
+    "wheelbaseCm": 390.0,
+    "maxSteerAngleDeg": 32.0,
+    "cargoBedCenterCm": [-120.0, 0.0, 145.0],
+    "cargoBedSizeCm": [360.0, 225.0, 24.0],
+    "driverSeatsCm": [
+      [145.0, -55.0, 155.0],
+      [145.0, 55.0, 155.0]
+    ],
+    "headlights": [
+      {
+        "id": "HL_Left",
+        "localPosCm": [335.0, -86.0, 112.0],
+        "localPitchDeg": -6.0,
+        "localYawDeg": -2.0,
+        "intensity": 16000.0,
+        "attenuationRadiusCm": 2800.0,
+        "innerConeDeg": 18.0,
+        "outerConeDeg": 42.0,
+        "colorRgb": [1.0, 0.90, 0.72]
+      },
+      {
+        "id": "HL_Right",
+        "localPosCm": [335.0, 86.0, 112.0],
+        "localPitchDeg": -6.0,
+        "localYawDeg": 2.0,
+        "intensity": 16000.0,
+        "attenuationRadiusCm": 2800.0,
+        "innerConeDeg": 18.0,
+        "outerConeDeg": 42.0,
+        "colorRgb": [1.0, 0.90, 0.72]
+      }
+    ],
+    "wheels": [
+      {
+        "id": "FL",
+        "localPosCm": [210.0, -112.0, 56.0],
+        "radiusCm": 56.0,
+        "steers": true,
+        "rightSide": false
+      },
+      {
+        "id": "FR",
+        "localPosCm": [210.0, 112.0, 56.0],
+        "radiusCm": 56.0,
+        "steers": true,
+        "rightSide": true
+      },
+      {
+        "id": "ML",
+        "localPosCm": [-80.0, -112.0, 56.0],
+        "radiusCm": 56.0,
+        "steers": false,
+        "rightSide": false
+      },
+      {
+        "id": "MR",
+        "localPosCm": [-80.0, 112.0, 56.0],
+        "radiusCm": 56.0,
+        "steers": false,
+        "rightSide": true
+      },
+      {
+        "id": "RL",
+        "localPosCm": [-210.0, -112.0, 56.0],
+        "radiusCm": 56.0,
+        "steers": false,
+        "rightSide": false
+      },
+      {
+        "id": "RR",
+        "localPosCm": [-210.0, 112.0, 56.0],
+        "radiusCm": 56.0,
+        "steers": false,
+        "rightSide": true
+      }
+    ]
+  }
+}
