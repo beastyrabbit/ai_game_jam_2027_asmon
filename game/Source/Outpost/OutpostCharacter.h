@@ -8,6 +8,7 @@
 
 class AOutpostEnemy;
 class UCameraComponent;
+class UOutpostInventoryComponent;
 class UOutpostMovement;
 class UPointLightComponent;
 class USpringArmComponent;

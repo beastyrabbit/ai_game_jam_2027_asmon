@@ -698,7 +698,7 @@ void AOutpostEvents::SyncFromReplicatedState(const FOutpostWorldEventsState& Sta
 			const FVector HatchLoc = HatchKeys.IsEmpty() ? GetActorLocation() : HatchKeys[0].PosCm;
 			UOutpostAudio::PlayCue(this, FName(TEXT("world_door_open")), &HatchLoc);
 		}
-		if (Prev.RaeumerStartTime < 0.0 && State.RaeumerStartTime >= 0.0)
+		if (Prev.RaeumerPushStartTime < 0.0 && State.RaeumerPushStartTime >= 0.0)
 		{
 			const FVector BulldozerLoc = GetActorLocation();
 			UOutpostAudio::PlayCue(this, FName(TEXT("world_bulldozer")), &BulldozerLoc);

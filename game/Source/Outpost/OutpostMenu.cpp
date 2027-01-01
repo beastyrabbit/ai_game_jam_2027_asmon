@@ -2254,7 +2254,7 @@ private:
 
 	void ActivateFocusedItem()
 	{
-		UOutpostAudio::PlayUi(OwnerSubsystem.Get(), FName(TEXT("ui_click")));
+		UOutpostAudio::PlayUi(OwnerPtr.Get(), FName(TEXT("ui_click")));
 		if (FocusZone == EMenuFocusZone::ConfirmInline && ConfirmKind != EMenuConfirmKind::None)
 		{
 			if (ConfirmChoice == 1)
