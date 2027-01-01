@@ -139,7 +139,8 @@ Dieser Teil ist allein schon ein vollständiger Beitrag mit Anfang und Ende. Er 
 - Gegner im Kern: Läufer, Spucker, Hirte, Schütze, The Porter und die Brutmutter. Das ist Stufe 1 der [Baureihenfolge](#baureihenfolge).
 - Der Kern läuft allein und braucht noch keine KI-Begleiter. Der Trupp hält so lange den Eingang zum Nest und meldet sich über Funk.
 - Mit nur einer Phase der Brutmutter entfallen die Zeilen H8-11 bis H8-15. Sie kommen mit Phase 2 und 3 dazu.
-- Ein Waffenaufstieg ist im Kern enthalten, spätestens mit dem Sieg über die Brutmutter.
+- Ein Waffenaufstieg ist im Kern enthalten, nach der [Planrechnung](raeume.md#abschüsse-im-kern) in der großen Welle, spätestens mit dem Sieg über die Brutmutter.
+- Alle Räume, der Aufbau der Welle und die Höhle der Brutmutter stehen in [Räume](raeume.md).
 
 #### Was die Reparaturen in der Welle bewirken
 
@@ -262,6 +263,7 @@ Der Boss beginnt mit Phase 1. Die weiteren Phasen und die Minibosse kommen dazu,
 
 ## 7. Die Welt
 
+- Karte, Gebiete, Namen und alle Regionen des Planeten stehen in [Welt](welt.md). Der User hat diese Einzelheiten an diesen Thread abgegeben.
 - Der erste Planet heißt beim Cult **Clemency** (Gnade). So nennen ihn Soldaten, Priester, Karten und Quests. [User, über Main]
 - Die verschwundene Hochkultur nannte ihn **Orisune**. Der Name steht in den Ruinen. Der Spieler soll nebenbei merken, dass der Planet vorher jemandem gehörte. [User, über Main]
 - Niemand vom Cult spricht den Namen Orisune aus oder erklärt ihn. Auch Questtexte und Karte weisen nicht darauf hin. [Thread]
@@ -637,6 +639,6 @@ Eigene Datei: [Berufe](berufe.md). Drei Berufe greifen ineinander: Bergbau, Anal
 
 Eigene Datei: [Interface](interface.md). Typisches MMORPG-Interface mit dem, was World of Warcraft, Guild Wars und Final Fantasy standardmäßig haben, in eigenem Design und frei anpassbar. [User] Das Aussehen klärt ein eigener Thread. [User]
 
-## 17. Weitere Themen
+## 17. Stand
 
-Noch nicht besprochen: Räume des Nests, Planetenkarte. Die Minibosse beschreibt der Story-Thread.
+Alle Themen aus dem Auftrag sind besprochen. Einzelheiten stehen in [Waffen](waffen.md), [Räume](raeume.md), [Welt](welt.md), [Berufe](berufe.md), [Interface](interface.md) und in der [Story](../story/geschichte.md). Was noch offen ist, steht in [Offene Punkte](offene-punkte.md). Zeiten, Mengen und Werte sind bis zum Probespielen Annahmen.

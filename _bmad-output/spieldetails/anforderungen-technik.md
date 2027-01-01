@@ -31,6 +31,7 @@ Stand 2027-01-01. Was das Design von der Technik braucht. Engine, Mehrspieler un
 - Viele Gegner gleichzeitig für die schwere Waffe. Die Anzahl steht noch nicht fest.
 - Ziel rund 100 Gegner: 20 Grundkörper mit je 5 Formen, dazu ein Boss. Neue Formen müssen sich über Größe, Zusatzteile, Werte und Wirkungen anlegen lassen, ohne jedes Mal neu zu programmieren.
 - Keine Ladepausen zwischen den Gebieten, möglichst auch nicht beim Gang ins Nest.
+- Demo-Region etwa 1,5 mal 1,5 Kilometer, Grenzen durch Fluss, Steilwand und zerstörte Brücke. Karte und Gebiete in welt.md.
 - Weitere Regionen müssen sich später nahtlos anschließen lassen.
 - Weite Sicht bis zum Horizont bei mindestens 60 Bildern pro Sekunde.
 - Mehrere Gebiete mit eigener Gegnerauswahl: Ruine, Straße im Urwald, Sumpf, Lager, Nest.

@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 14:41 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 14:46 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -27,6 +27,7 @@ Stand 2027-01-01 14:41 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 - Treffer: wuchtig, Kreaturen platzen auf, Flüssigkeit nie rot, bei Menschen nie Verletzungen. Mehr Blut erst nach dem Jam.
 - Seele ist die Seltenheitsstufe einer Waffe. Abschüsse lassen sie aufsteigen.
 - Höhepunkt: große Welle, dann das Nest mit der Brutmutter. Allein mit fünf KI-Begleitern oder zu sechst.
+- Demo-Region **The Lenience**, etwa 1,5 mal 1,5 Kilometer: Soft Landing, Post Relief (Outpost), Gratitude Road, The Restful Mire, Mount Courtesy, Under Relief (Nest). In der Ferne die Stadt Forbearance. Der Cult gibt schlimmen Orten freundliche Namen, die Soldaten sagen nur road, swamp und hill.
 - Offene, zusammenhängende Welt. Am Outpost gibt es Phasen, in der Gruppe gilt die des Gruppenleiters.
 - Story: Der Trupp ist sechs Leute Verstärkung für einen ganzen Planeten. Der Spieler heißt Spare und spricht nicht. In der großen Welle fällt Calder, sein Gewehr und sein Name gehen an den Nächsten. Im Nest begleitet einen der eigene Trupp.
 - Erste Maschine: Es gibt sie, sie wird angebetet, seit Tausenden von Jahren hat sie niemand gesehen.
@@ -42,7 +43,8 @@ Stand 2027-01-01 14:41 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | --- | --- | --- |
 | Slogan | `slogan/` | **Fertig, vom User entschieden** |
 | Namensfindung | `name/` | **Fertig**, Kirche und Planet benannt. Der Spielname bleibt vorläufig |
-| Spieldetails | `spieldetails/` | Dritter Teilstand gesichert: Waffen mit Startwerten, Treffer, Kern von rund 32 Minuten mit Reparaturen. Als Nächstes die Räume der unteren Ebene und des Nests, danach die Planetenkarte |
+| Spieldetails | `spieldetails/` | **Fertig**, vom User freigegeben. Zuletzt dazu: Räume der unteren Ebene und des Nests, Karte und Ortsnamen. Werte, Zeiten und Maße müssen durch Probespielen bestätigt werden |
+| Concept Art: Welt | `concept-art-welt/` | gestartet |
 | Interface-Design | `interface/` | gestartet |
 | Story und Quests | `story/` | **Fertig**, vom User freigegeben: neun Hauptquests, neuer Pflichtteil H2b, 50 Nebenquests, 6 wiederholbare Aufträge, 8 Ereignisse. Gebaut werden zuerst nur die Hauptquests des Kerns und H2b |
 | Concept Art: Figuren und Gegner | `concept-art-figuren/` | gestartet |
