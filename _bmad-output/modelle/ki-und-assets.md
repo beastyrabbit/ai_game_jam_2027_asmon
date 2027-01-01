@@ -99,3 +99,7 @@ OpenAI Codex (gpt-6.3-astra) für die gemeinsame Bibliothek der Anbauteile, die 
 ## Höchstmaße und drehbarer Vergleich · 1. Januar 2027
 
 OpenAI Codex (gpt-6.3-astra) für die Auswertung der 36 eigenen Vorderansichten, das gemeinsame Profil für Helme und Schultern, die Prüfung der Kopfdrehung und den Vergleich der beiden Nahfassungen. Blender 5.2.1 für Rückimport, Prüfungen und Ansichten der zehn Teile aus 01 und 05. FFmpeg und cwebp für die Bildbögen. Verwendet wurden die eigenen Modelle aus `6f23a2a` und `0798d33` mit ihren bisherigen Oberflächen. Keine neuen fremden Assets oder Bildanfragen.
+
+## Einzelprobe Helm 01 Mittel · 1. Januar 2027
+
+OpenAI Codex (gpt-6.3-astra) für die neue Helmform, das feine Arbeitsmodell, die Übertragung von Normalen, Verschattung und Krümmung, die Materialschichten, die rote 01, Prüfungen und den Bildvergleich. Blender 5.2.1 mit Python und NumPy für Modellierung, Export, Rückimport und Cycles-Ansichten. cwebp für die Vergleichsbilder. Grundlage sind Spares eigene Vorlage und der bisherige Helm aus 01 Mittel. Die gemeinsamen Oberflächen verwenden weiterhin die drei oben genannten CC0-Fotos. Keine neuen fremden Assets oder Bildanfragen.

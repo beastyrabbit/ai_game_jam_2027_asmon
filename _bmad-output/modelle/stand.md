@@ -2,6 +2,50 @@
 
 Stand 1. Januar 2027. Ob ein Modell gut aussieht, entscheidet der User. Für Spare sind der Grundkörper und drei vollständige Rüstungen und drei weitere Einzelteile zum Mischen bereit.
 
+## Helm 01 Mittel als Einzelprobe
+
+Die neue Fassung liegt [getrennt vom bisherigen Export](../../art-source/export/spare/helmet01-study/). Die 25 vorhandenen Teile und der gemeinsame Bildersatz bleiben unverändert. Die Freigabe der Optik steht aus. Erst danach folgen Härtetest und weitere Teile.
+
+| Ansicht | Farbe | Einheitlich grau |
+| --- | --- | --- |
+| Schräg | [Alt](bilder/spare-helm01-old-hero-paint.webp) · [Neu](bilder/spare-helm01-new-hero-paint.webp) | [Alt](bilder/spare-helm01-old-hero-gray.webp) · [Neu](bilder/spare-helm01-new-hero-gray.webp) |
+| Vorn | [Alt](bilder/spare-helm01-old-face-paint.webp) · [Neu](bilder/spare-helm01-new-face-paint.webp) | [Alt](bilder/spare-helm01-old-face-gray.webp) · [Neu](bilder/spare-helm01-new-face-gray.webp) |
+| Seite | [Alt](bilder/spare-helm01-old-side-paint.webp) · [Neu](bilder/spare-helm01-new-side-paint.webp) | [Alt](bilder/spare-helm01-old-side-gray.webp) · [Neu](bilder/spare-helm01-new-side-gray.webp) |
+| Hinten | [Alt](bilder/spare-helm01-old-rear-paint.webp) · [Neu](bilder/spare-helm01-new-rear-paint.webp) | [Alt](bilder/spare-helm01-old-rear-gray.webp) · [Neu](bilder/spare-helm01-new-rear-gray.webp) |
+
+Alle Bilder zeigen neu eingelesene FBX bei gleichem neutralem Licht in Cycles mit 40 Abtastungen je Bildpunkt. Grau behält die Normalen beider Modelle bei. Die schmale Stahlkante, der vorgezogene Kinnschutz und die rote 01 links am Hinterkopf sind Gestaltungsvorschläge. An der Seitenfuge und an den Schlitzen der Filter wirkt die Oberfläche in sehr großer Ansicht noch etwas weich. Stofffalten und die genähte Lederkante liegen innen am Hals und sind von außen kaum zu sehen.
+
+| Umfang | Dreiecke | Byte vor dem Packen |
+| --- | ---: | ---: |
+| Bisheriger Helm | 2.450 | 240.108 |
+| Neuer Helm als FBX | 12.916 | 516.140 |
+| Normalen und Maske mit jeweils 512 × 512 Pixeln | — | 155.390 + 191.361 |
+| Neuer Helm samt beiden Bildern | 12.916 | 862.891 |
+| Neuer Helm samt Bildern und vier bisherige Teile | 29.348 | 2.106.331 |
+| Dasselbe einschließlich der drei gemeinsamen Oberflächen | 29.348 | 7.529.936 |
+
+Die [Messwerte](../../art-source/export/spare/helmet01-study/study.json) enthalten die 5.423.605 Byte gemeinsamer Bilder nur einmal. Zum früheren Ziel von 1,5 MB fehlen ohne diese gemeinsamen Bilder 606.331 Byte Einsparung. Von 30.000 Dreiecken bleiben 652 frei. Weitere eigene Bilder für die anderen vier Teile sind hier noch nicht eingerechnet. Die tatsächliche Größe in Unreal 5.9 ist offen.
+
+### Aufbau und Nachbau
+
+[Helmet01.blend](../../art-source/soldiers/helmet01/Helmet01.blend) enthält das ausgeblendete Arbeitsmodell `Workshop_High` mit 1.604.926 Dreiecken und die Spielfassung. Das Arbeitsmodell bleibt in der Quelle. Die beiden Fassungen benutzen übereinstimmende Flächenkoordinaten. [bake.py](../../art-source/soldiers/helmet01/bake.py) rechnet die feinen Normalen in die angenäherte lokale Basis der Spielfassung um, berechnet Krümmung aus den Änderungen der Normalen und prüft Verschattung mit 24 Strahlen je Messpunkt am feinen Modell. Schrauben und Filterstreben behalten ihre Form auch in der Spielfassung.
+
+- UV0 `Bake` liest die beiden eigenen Bilder ohne sRGB. `T_H01_N` hat DirectX-Normalen. Bei `T_H01_ACW` enthält Rot die Umgebungsverschattung, Grün die Krümmung mit neutralem Wert 0,5, Blau Fugen und freiliegendes Metall und Alpha die Kennzeichnung. Alpha getrennt lesen.
+- UV1 `Surface` wählt die Kachel in den vorhandenen drei 1K-Bildern `T_Spare_D`, `T_Spare_N` und `T_Spare_ORM`. [coating.py](../../art-source/soldiers/helmet01/coating.py) kombiniert zwei Größen derselben Oberflächen. Glas, lackierte Keramik und geöltes Leder haben unterschiedliche Deckschichten. Stahl, Gummi und grobes Gewebe nutzen ihre eigene Rauheit ohne Lack.
+- Blender prüft die gespeicherten Bildkanäle, das zurückgelesene Skelett, die Halsnaht, Gewichte, Kopfgrenzen, UV-Lagen und die Dreieckszahl. Das Material `M_Spare_HelmStudy` liegt in Blender vor. Umsetzung und Prüfung in Unreal 5.9 stehen aus.
+
+Aus der Projektwurzel mit Blender 5.2.1 neu bauen und prüfen
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 nice -n 15 blender -t 5 -b --factory-startup --python-exit-code 1 -P art-source/soldiers/helmet01/build.py -- /tmp/dch-helm01 24
+```
+
+Alle 16 Ansichten erzeugen
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 nice -n 15 blender -t 5 -b --factory-startup --python-exit-code 1 -P art-source/soldiers/helmet01/show.py -- /tmp/dch-helm01 /tmp/dch-helm01/view full
+```
+
 ## Fertig zum Beurteilen: Läufer A1
 
 Die neue Vorschau `kaefer-details.mp4` zeigt alle drei Käfer. Die älteren Käferbilder, `laeufer-bewegung.mp4` und `angriffe.mp4` zeigen den Stand vor der Überarbeitung.

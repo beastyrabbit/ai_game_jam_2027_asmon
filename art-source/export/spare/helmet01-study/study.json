@@ -1,0 +1,34 @@
+{
+  "high": 1604926,
+  "low": 12916,
+  "ao_rays": 24,
+  "files": {
+    "SK_Spare_A01_Helmet.fbx": 516140,
+    "T_H01_N.png": 155390,
+    "T_H01_ACW.png": 191361
+  },
+  "helmet_bytes": 862891,
+  "other_parts": {
+    "SK_Spare_A01_Legs.fbx": {
+      "bytes": 254876,
+      "triangles": 2754
+    },
+    "SK_Spare_A01_Chest.fbx": {
+      "bytes": 382092,
+      "triangles": 5910
+    },
+    "SK_Spare_A01_Gloves.fbx": {
+      "bytes": 361484,
+      "triangles": 5218
+    },
+    "SK_Spare_A01_Boots.fbx": {
+      "bytes": 244988,
+      "triangles": 2550
+    }
+  },
+  "combined_bytes": 2106331,
+  "combined_triangles": 29348,
+  "local_images_bytes": 346751,
+  "shared_images_bytes": 5423605,
+  "including_shared_bytes": 7529936
+}
