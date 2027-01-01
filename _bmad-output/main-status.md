@@ -64,7 +64,7 @@ Stand 2027-01-01 19:32 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Grok testen | Branch `jam/grok-test`, Commit a250b9c, Bericht `grok-test/README.md` | **fertig.** Code gegenlesen: brauchbar, zwei echte Funde, eine falsche Erstlesart. Monsterbilder: gute Stimmung, aber andere Ansichten derselben Figur stimmen nicht. 3D: deutlich schlechter als unser Stand. Einsatz nur als zusätzlicher Gegenleser, höchstens für erste Ideen zu Monstern. Der Branch wird nicht übernommen |
 | Bau und Test | Branch `jam/bau` | Zusammengeführter Stand kompiliert, Läufer importiert. Schießraum gepackt mit Visual-C++-Dateien, 308 MB entpackt, Starter läuft unter Windows. **Jetzt Import der echten Welt**, danach Packversuch mit den Rüstungen 01 und 03 |
 | Menüs programmieren | Branch `jam/menue` | elf Funde laut Autor behoben, d3311b6, zweite Gegenprüfung läuft. Jetzt I4b: Fenster für Figur, Tasche und Ansehen |
-| Programmierung | Branch `jam/spiel` | Reihenfolge: Inventar samt Bulldozer und Luke, zweite Runde am Speichern, Aufzug (Auftrag 9), Zusammenführen mit `jam/technik`, Anschlüsse in OutpostCharacter. Noch nicht kompiliert |
+| Programmierung | Branch `jam/spiel` | Inventar, Bulldozer und Luke korrigiert, 678be57. Jetzt zweite Runde am Speichern, danach Aufzug (Auftrag 9), Zusammenführen mit `jam/technik`, Anschlüsse in OutpostCharacter. Noch nicht kompiliert |
 | Gegner programmieren | Branch `jam/gegner` | gestartet: Angriffe als Daten, Spucker, Hirte, Schütze, Gruppenverhalten |
 
 ## Nächste Schritte
@@ -106,7 +106,7 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | Leitern klettern, zuerst am Uhrturm | Technik gibt OutpostMovement frei | offen. Bis dahin löst man die Uhr am Fuß der Leiter aus |
 | Patience und Reparaturbonus an die Waffen anschließen | Korrekturen an den Quests | danach bei der Programmierung |
 | Auftrag 8: Spielen ohne Server, Speichern | Kernkarte läuft | zweite Gegenprüfung von f630d16: noch neun Punkte, darunter ein Fehler, mit dem die fertige Fassung nicht kompiliert. Korrektur nach dem Inventar |
-| I4a: Tasche, Ausrüstung, Umbau, Seele, Beute | Entwurf freigegeben | Logik mit 71 Gegenständen und Tests geschrieben, Commit 87240ba. **Korrekturen folgen nach dem Speichern**, danach zweite Gegenprüfung. Fenster dazu (I4b) bei den Menüs |
+| I4a: Tasche, Ausrüstung, Umbau, Seele, Beute | Entwurf freigegeben | 13 Funde laut Autor behoben, 678be57, ebenso Bulldozer und Luke. **Zweite Gegenprüfung läuft.** Fenster dazu (I4b) bei den Menüs |
 | 3D: Brutmutter | Entwurf bestätigt: `seidenmantis-03.webp`, Hinweise in `concept-art-figuren/entscheidungen.md` | nach der Probe am Helm, mit demselben Verfahren |
 | Zusammenführen, bauen, importieren, packen, Lasttest | Bau-PC frei | **läuft**. Menüs, Quests und neue Commits der Programmierung erst nach den Korrekturen übernehmen |
 | Kartenbilder aus der fertigen Welt neu aufnehmen, dazu Galerie und Wendelschacht | Kern in Unreal mit echten Modellen | später, bis dahin gelten die Bilder des Rohbaus |
