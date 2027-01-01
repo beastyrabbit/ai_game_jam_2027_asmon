@@ -19,6 +19,7 @@ import hashlib
 import json
 import os
 import pathlib
+import subprocess
 import sys
 from typing import Any
 
@@ -889,6 +890,68 @@ def render_markdown_report(results: list[dict[str, Any]], mode: str) -> str:
     return "\n".join(lines) + "\n"
 
 
+def _export_git_file(repo_root: pathlib.Path, commit: str, repo_rel: str, dest: pathlib.Path, resolve_lfs: bool) -> None:
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    res = subprocess.run(
+        ["git", "-C", str(repo_root), "show", f"{commit}:{repo_rel}"],
+        capture_output=True,
+        check=True,
+    )
+    data = res.stdout
+    is_lfs_pointer = 0 < len(data) < 512 and data.startswith(b"version https://git-lfs.github.com/spec/v1")
+    if is_lfs_pointer and resolve_lfs:
+        smudge = subprocess.run(
+            ["git", "-C", str(repo_root), "lfs", "smudge"],
+            input=data,
+            capture_output=True,
+            check=True,
+        )
+        dest.write_bytes(smudge.stdout)
+    else:
+        dest.write_bytes(data)
+
+
+def stage_entry_from_git(entry: dict[str, Any], repo_root: pathlib.Path, staging_root: pathlib.Path, resolve_lfs: bool) -> int:
+    commit = entry["sourceCommit"]
+    entry_dir = staging_root / entry["id"]
+    paths: set[str] = set()
+    if entry.get("metadataJson"):
+        paths.add(entry["metadataJson"])
+    if entry.get("kitJson"):
+        paths.add(entry["kitJson"])
+    for tex in entry.get("textures", []):
+        paths.add(tex["sourceFile"])
+
+    etype = entry["type"]
+    if etype == "skeletal_character":
+        ls = subprocess.run(
+            ["git", "-C", str(repo_root), "ls-tree", "-r", "--name-only", commit, entry["sourceDir"]],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        for line in ls.stdout.splitlines():
+            line = line.strip()
+            if line:
+                paths.add(line)
+    elif etype == "static_mesh":
+        paths.add(f"{entry['sourceDir']}/{entry['staticMesh']}")
+    elif etype == "modular_kit":
+        kit_dest = entry_dir / entry["kitJson"]
+        _export_git_file(repo_root, commit, entry["kitJson"], kit_dest, resolve_lfs=False)
+        kit_data = load_json(kit_dest)
+        kit_spec = kit_data[entry["kitEntry"]]
+        parts_sub = entry.get("partsSubdir", "parts")
+        for part in kit_spec.get("parts", []):
+            paths.add(f"{entry['sourceDir']}/{parts_sub}/{part['mesh']}.fbx")
+        if entry.get("farMesh"):
+            paths.add(f"{entry['sourceDir']}/{entry['farMesh']}")
+
+    for rel in sorted(paths):
+        _export_git_file(repo_root, commit, rel, entry_dir / rel, resolve_lfs=resolve_lfs)
+    return len(paths)
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Outpost headless model importer and Soll/Ist checker")
     parser.add_argument("--manifest", default=os.environ.get("OUTPOST_IMPORT_MANIFEST", ""))
@@ -897,6 +960,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--entry", default=os.environ.get("OUTPOST_IMPORT_ENTRY", "all"))
     parser.add_argument("--force", action="store_true", default=os.environ.get("OUTPOST_IMPORT_FORCE", "0") == "1")
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--stage-from-git", action="store_true", help="Stage source files from Git commits before running")
+    parser.add_argument("--stage-only", action="store_true", help="Only stage source files from Git (for copying to a build PC without Git)")
+    parser.add_argument("--resolve-lfs", action="store_true", help="Run 'git lfs smudge' on LFS pointer files during staging")
     return parser.parse_args()
 
 
@@ -904,11 +970,12 @@ def main() -> int:
     args = parse_args()
     script_dir = pathlib.Path(__file__).resolve().parent
     project_dir = script_dir.parent
+    repo_root = project_dir.parent
     project_content_dir = project_dir / "Content"
 
     manifest_path = pathlib.Path(args.manifest) if args.manifest else (script_dir / "import_manifest.json")
     staging_root = pathlib.Path(args.staging) if args.staging else (project_dir / "Intermediate" / "ImportStaging")
-    report_path = pathlib.Path(args.report) if args.report else (project_dir.parent / "_bmad-output" / "technik" / "importtest.md")
+    report_path = pathlib.Path(args.report) if args.report else (repo_root / "_bmad-output" / "technik" / "importtest.md")
     state_path = staging_root / "import_state.json"
 
     manifest = load_json(manifest_path)
@@ -918,6 +985,16 @@ def main() -> int:
         if not entries:
             print(f"FEHLER: Unbekannter Manifest-Eintrag '{args.entry}'", file=sys.stderr)
             return 1
+
+    if args.stage_from_git or args.stage_only:
+        total_staged = 0
+        for entry in entries:
+            n = stage_entry_from_git(entry, repo_root, staging_root, resolve_lfs=args.resolve_lfs)
+            total_staged += n
+            print(f"Staged {entry['id']}: {n} files (resolve_lfs={args.resolve_lfs})")
+        if args.stage_only:
+            print(f"Staging abgeschlossen: {total_staged} Dateien unter {staging_root}")
+            return 0
 
     state = load_state(state_path)
     results: list[dict[str, Any]] = []

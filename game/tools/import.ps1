@@ -1,17 +1,20 @@
 # Headless asset import and Soll/Ist verification for Unreal Engine 5.9 (Order 6a).
 # Stages source exports from Git commits listed in import_manifest.json into game\Intermediate\ImportStaging,
 # runs import_models.py inside UnrealEditor-Cmd.exe without UI, and optionally checks idempotency on a second run.
-# Usage: import.ps1 [-Engine C:\UE\UE_5.9] [-Entry all|beetle_runner|schirmbaum_1800_whole|schirmbaum_1800_kit] [-Force] [-SkipIdempotencyCheck]
+# Usage: import.ps1 [-Engine C:\UE\UE_5.9] [-Entry all|beetle_runner|schirmbaum_1800_whole|schirmbaum_1800_kit] [-StagingDir <path>] [-SkipStage] [-Force] [-SkipIdempotencyCheck]
 param(
     [string]$Engine = 'C:\UE\UE_5.9',
     [string]$Manifest = '',
     [string]$Entry = 'all',
     [string]$Report = '',
+    [string]$StagingDir = '',
+    [switch]$SkipStage,
     [switch]$Force,
     [switch]$SkipIdempotencyCheck
 )
 
 $ErrorActionPreference = 'Stop'
+try { (Get-Process -Id $PID).PriorityClass = 'BelowNormal' } catch {}
 
 $scriptDir = $PSScriptRoot
 $project = (Resolve-Path (Join-Path $scriptDir '..\Outpost.uproject')).Path
@@ -19,7 +22,7 @@ $projectDir = Split-Path $project -Parent
 $repoRoot = Split-Path $projectDir -Parent
 $manifestPath = if ([string]::IsNullOrWhiteSpace($Manifest)) { Join-Path $scriptDir 'import_manifest.json' } else { (Resolve-Path $Manifest).Path }
 $reportPath = if ([string]::IsNullOrWhiteSpace($Report)) { Join-Path $repoRoot '_bmad-output\technik\importtest.md' } else { $Report }
-$stagingRoot = Join-Path $projectDir 'Intermediate\ImportStaging'
+$stagingRoot = if ([string]::IsNullOrWhiteSpace($StagingDir)) { Join-Path $projectDir 'Intermediate\ImportStaging' } else { $StagingDir }
 $pyScript = Join-Path $scriptDir 'import_models.py'
 $editorCmd = Join-Path $Engine 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe'
 
@@ -149,8 +152,12 @@ function Stage-EntryFiles {
     }
 }
 
-foreach ($item in $entries) {
-    Stage-EntryFiles -Item $item
+if (-not $SkipStage) {
+    foreach ($item in $entries) {
+        Stage-EntryFiles -Item $item
+    }
+} else {
+    Write-Host ("Using pre-staged assets from {0}" -f $stagingRoot)
 }
 
 function Invoke-UnrealImport {
@@ -161,9 +168,12 @@ function Invoke-UnrealImport {
     $env:OUTPOST_IMPORT_ENTRY = $Entry
     $env:OUTPOST_IMPORT_FORCE = if ($ForceRun) { '1' } else { '0' }
 
-    & $editorCmd $project "-ExecutePythonScript=$pyScript" '-unattended' '-nullrhi' '-nop4' '-nosplash' '-log'
-    if ($LASTEXITCODE -ne 0) {
-        throw "UnrealEditor-Cmd headless import failed with exit code $LASTEXITCODE"
+    $argLine = "`"$project`" -ExecutePythonScript=`"$pyScript`" -unattended -nullrhi -nosound -nop4 -nosplash -log"
+    $proc = Start-Process -FilePath $editorCmd -ArgumentList $argLine -PassThru -WindowStyle Hidden
+    try { $proc.PriorityClass = 'BelowNormal' } catch {}
+    $proc.WaitForExit()
+    if ($proc.ExitCode -ne 0) {
+        throw "UnrealEditor-Cmd headless import failed with exit code $($proc.ExitCode)"
     }
 }
 
