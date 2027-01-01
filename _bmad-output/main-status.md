@@ -58,7 +58,7 @@ Stand 2027-01-01 18:08 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | 3D-Pflanzen | `pflanzen/` auf Branch `jam/pflanzen` | Alle 25 Arten, Schwebewesen mit Video und erste Fassung des toten Baums, Commit 57b2029. Jetzt toter Baum zweite Fassung, mehr Wuchsformen |
 | Technik und Engine | `technik/` auf Branch `jam/technik` | **Der Schießraum ist spielbar und liegt beim User**, Commit a66c8cd. Gemeinsame Reihenfolge aller Aufträge in `technik/auftraege.md`, Commit 1585faf. Vereinzelte Ruckler noch offen |
 | 3D-Modelle | `modelle/` auf Branch `jam/modelle` | Zweite, wuchtige Fassung von Spare, Commit 530fb8c, liegt beim User. Ebenso zehn Waffenentwürfe. Drei bewegliche Käfer fertig. Jetzt wird Spare in Grundkörper und fünf Rüstungsteile zerlegt |
-| 3D-Welt | `welt-modelle/` auf Branch `jam/welt` | Innenhof in drei Zuständen mit sieben Arbeitsplätzen für NPCs, Cult-Teile, Nest, Bulldozer, Commit f256c6f. Jetzt Soft Landing, danach Post Relief von außen und die Halle des Porters |
+| 3D-Welt | `welt-modelle/` auf Branch `jam/welt` | Soft Landing mit Kapsel und Landedeck, Innenhof in drei Zuständen, Nest, Bulldozer, Commit ac50870. Jetzt Außenmauer, Nordtor und Uhrturm, danach Halle des Porters |
 | Unreal-Funktionen nutzen | `technik/unreal-funktionen.md`, `technik/unreal-anleitungen.md` | fertig: Entscheidung je Funktion, Lizenzen, elf Aufträge U1 bis U11, Anleitungen aus 37 Videos |
 | Programmierung | Branch `jam/spiel` | **Die ganze Kernkarte läuft**, Commit 4849881: alle 8 Tests bestanden, Weg vom Landedeck bis ins Nest bestätigt, rund 70 Bilder pro Sekunde im Kampf, Server mit drei Bots stabil. Noch nicht gepackt, noch kein Lasttest mit 300 wachen Gegnern. Jetzt 5 und 6a ohne Bau-PC |
 
@@ -104,6 +104,7 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 - Gegner brauchen viel Nebenbewegung: Maul auf und zu, Zangen, Augen, einzelne Krallen. Körperteile dürfen sich nie durchdringen. Käfer gefallen dem User grundsätzlich.
 - **Schleichen kommt ins Spiel**: Hocken mit Strg, vielleicht auch Hinlegen. Ausweichen liegt auf Alt. Tasten in `spieldetails/game-design.md`. [User, 2027-01-01]
 - Der User testet künftig auf dem eigenen Linux-Rechner mit Steam und Proton statt auf dem Streaming-PC.
+- Der Bulldozer schiebt den Stamm nach Westen von der Straße weg. Seine Lage in `graybox.json` wird dafür getauscht, die Programmierung übernimmt danach die neue Datei.
 - Innenhof: Raum gefällt dem User. Licht soll klarer werden, die Ringe der Maschine sollen sich langsam drehen. Beides ist beauftragt.
 - Platz: Die Welt braucht nach Schätzung 40 bis 65 MB für Hof, Cult, Nest und Bulldozer, dazu bis zu 20 MB Pflanzen. Geplant sind 120 MB. Echte Werte kommen erst mit dem gepackten Spiel.
 - Große Welle: Übergabe von Patience startet mit der Ankunft am Schrein, das Signal für die Südmauer erst am inneren Südausgang. So kommt niemand zu spät. Annahme bis zum Spieltest.
