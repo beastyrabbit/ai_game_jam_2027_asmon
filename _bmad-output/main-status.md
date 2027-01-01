@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 20:22 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 20:30 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -64,7 +64,7 @@ Stand 2027-01-01 20:22 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Grok testen | Branch `jam/grok-test`, Commit a250b9c, Bericht `grok-test/README.md` | **fertig.** Code gegenlesen: brauchbar, zwei echte Funde, eine falsche Erstlesart. Monsterbilder: gute Stimmung, aber andere Ansichten derselben Figur stimmen nicht. 3D: deutlich schlechter als unser Stand. Einsatz nur als zusätzlicher Gegenleser, höchstens für erste Ideen zu Monstern. Der Branch wird nicht übernommen |
 | Bau und Test | Branch `jam/bau` | **Vollständiger Spielstand 8d7fb00 gebaut, auch Shipping: 52 von 67 Tests grün**, ed4d009, darunter Speichern und Neuladen nach jedem Questziel. Von den 15 roten sind acht schon korrigiert. Jetzt Selbstlauf und Bilder aus den Menüs, danach Relief, Licht, neue Welt mit gepackter Größe, Rüstungen |
 | Menüs programmieren | Branch `jam/menue` | **Ton im ganzen Spiel geschrieben, f0e95df**, 134 eigene Geräusche. Jetzt fünf Punkte aus dem Durchspielen: Eingabe bei offenen Fenstern, Karte mit richtigen Übergängen. I6 nach dem Ja des Users |
-| Programmierung | Branch `jam/spiel` | **Prüfer am Code: Das Spiel ist allein vom Start bis zum Schlussbildschirm spielbar.** Aufzug korrigiert, 82eceef. Jetzt zweiter gemeinsamer Stand mit Porter, Spiel-Bot und Ton, dazu vier Punkte aus dem Durchspielen, Rest der Steuerung, Leiter |
+| Programmierung | Branch `jam/spiel` | **Zweiter gemeinsamer Stand, 9568a57:** beide Bosskämpfe, Ton, Spiel-Bot, Waffen aus dem Inventar, Aufzug und Steuerung korrigiert. Wird gebaut, dann spielt der Bot. Jetzt Quests 345eb21 dazu, danach Leiter |
 | Gegner programmieren | Branch `jam/gegner` | **Beide Bosskämpfe geschrieben, a91166a: The Porter und Brutmutter Phase 1.** Jetzt Auftrag 6b: der echte Käfer mit Bewegungen statt der Platzhalter |
 
 ## Nächste Schritte
