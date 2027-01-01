@@ -14,3 +14,4 @@ Die vier rechten Spalten geben je Stufe die größte Dreieckszahl eines ganzen B
 |---|---|---:|---:|---:|---:|---:|---:|
 | [Schirmbaum](bilder/Holz-Schirmbaum.webp) | [Liste](../../art-source/export/plants/timber/Schirmbaum.json) | 10 | 695928 | 77446 | 31232 | 6978 | 2322 |
 | [Netzbogen](bilder/Holz-Netzbogen.webp) | [Liste](../../art-source/export/plants/timber/Netzbogen.json) | 9 | 615212 | 107208 | 33432 | 11448 | 4032 |
+| [Windtreppe](bilder/Holz-Windtreppe.webp) | [Liste](../../art-source/export/plants/timber/Windtreppe.json) | 9 | 785724 | 88166 | 32092 | 10474 | 3132 |

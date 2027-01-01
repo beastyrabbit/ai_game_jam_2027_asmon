@@ -42,5 +42,16 @@
     "bytes": 159612,
     "collision": 8,
     "height_cm": 103
+  },
+  "SM_Holz_Glatt": {
+    "triangles": [
+      2006,
+      412,
+      66,
+      20
+    ],
+    "bytes": 97244,
+    "collision": 1,
+    "height_cm": 102
   }
 }
