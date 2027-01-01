@@ -2927,6 +2927,61 @@
    "roll": 5.93457
   },
   {
+   "mesh": "SM_Quartier_Esstisch",
+   "cm": [
+    -1410.0,
+    -392.0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Cult_Bank",
+   "cm": [
+    -1410.0,
+    -291.0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Cult_Bank",
+   "cm": [
+    -1410.0,
+    -493.0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Vorrat",
+   "cm": [
+    -1578.0,
+    -386.0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Lager_Feldlicht",
+   "cm": [
+    -1578.0,
+    -386.0,
+    75.1
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
    "mesh": "SM_Cult_Kartentisch",
    "cm": [
     0,
@@ -2949,55 +3004,66 @@
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Energieblock",
+   "mesh": "SM_Quartier_Aggregat",
    "cm": [
-    317.0,
-    0,
+    355.0,
+    19.0,
     0
    ],
    "pitch": 0.0,
-   "yaw": -0.0,
+   "yaw": 12.0,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Bettrolle",
    "cm": [
-    301.995,
-    -147.293,
+    299.995,
+    -166.29,
     0
    ],
    "pitch": 0.0,
-   "yaw": -26.0,
+   "yaw": -29.0,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Koffer",
    "cm": [
-    -125.868,
-    -311.534,
+    206.423,
+    -273.932,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -52.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Buendel",
+   "cm": [
+    -128.49,
+    -318.024,
     0
    ],
    "pitch": 0.0,
    "yaw": -112.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Cult_Kiste",
+   "cm": [
+    -320.218,
+    -122.92,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -158.99999,
    "roll": 0.0
   },
   {
    "mesh": "SM_Lager_Feldlicht",
    "cm": [
-    -125.868,
-    -311.534,
+    -320.218,
+    -122.92,
     86.0
-   ],
-   "pitch": 0.0,
-   "yaw": -112.00001,
-   "roll": 0.0
-  },
-  {
-   "mesh": "SM_Cult_Kiste",
-   "cm": [
-    -313.683,
-    -120.412,
-    0
    ],
    "pitch": 0.0,
    "yaw": -158.99999,
@@ -3006,8 +3072,8 @@
   {
    "mesh": "SM_Cult_Kiste",
    "cm": [
-    -333.496,
-    40.948,
+    -340.443,
+    41.801,
     0
    ],
    "pitch": 0.0,
@@ -3015,21 +3081,10 @@
    "roll": 0.0
   },
   {
-   "mesh": "SM_Lager_Feldlicht",
+   "mesh": "SM_Quartier_Fass",
    "cm": [
-    -333.496,
-    40.948,
-    86.0
-   ],
-   "pitch": 0.0,
-   "yaw": 173.00002,
-   "roll": 0.0
-  },
-  {
-   "mesh": "SM_Cult_Kiste",
-   "cm": [
-    -233.405,
-    241.698,
+    -238.268,
+    246.734,
     0
    ],
    "pitch": 0.0,
@@ -3037,10 +3092,10 @@
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Sack",
    "cm": [
-    182.999,
-    281.793,
+    186.811,
+    287.664,
     0
    ],
    "pitch": 0.0,
@@ -3048,220 +3103,220 @@
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Vorrat",
    "cm": [
-    299.378,
-    152.541,
+    287.664,
+    186.811,
     0
    ],
    "pitch": 0.0,
-   "yaw": 27.00002,
-   "roll": 0.0
-  },
-  {
-   "mesh": "SM_Lager_Feldlicht",
-   "cm": [
-    299.378,
-    152.541,
-    86.0
-   ],
-   "pitch": 0.0,
-   "yaw": 27.00002,
+   "yaw": 32.99999,
    "roll": 0.0
   },
   {
    "mesh": "SM_Cult_Bank",
    "cm": [
-    135.85,
-    -305.124,
+    0,
+    339.0,
     0
    ],
    "pitch": 0.0,
-   "yaw": -66.0,
+   "yaw": -90.0,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Bank",
+   "mesh": "SM_Quartier_Fass",
    "cm": [
-    -23.299,
-    333.186,
+    483.154,
+    -42.271,
     0
    ],
    "pitch": 0.0,
-   "yaw": 94.00003,
+   "yaw": -5.0,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Buendel",
    "cm": [
-    460.468,
-    -158.552,
-    0.0
-   ],
-   "pitch": 0.0,
-   "yaw": -27.0,
-   "roll": 0.0
-  },
-  {
-   "mesh": "SM_Cult_Kiste",
-   "cm": [
-    460.468,
-    -158.552,
+    -340.443,
+    41.801,
     86.0
    ],
    "pitch": 0.0,
-   "yaw": -27.0,
+   "yaw": 173.00002,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Koffer",
    "cm": [
-    361.912,
-    -325.867,
-    0.0
+    287.664,
+    186.811,
+    75.1
    ],
    "pitch": 0.0,
-   "yaw": -50.0,
+   "yaw": 32.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Sack",
+   "cm": [
+    106.716,
+    -349.051,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -73.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Vorrat",
+   "cm": [
+    -239.462,
+    -275.469,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -130.99998,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Koffer",
+   "cm": [
+    -239.462,
+    -275.469,
+    75.1
+   ],
+   "pitch": 0.0,
+   "yaw": -130.99998,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Buendel",
+   "cm": [
+    476.541,
+    -164.086,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -19.0,
    "roll": 0.0
   },
   {
    "mesh": "SM_Lager_Feldlicht",
    "cm": [
-    361.912,
-    -325.867,
-    86.0
+    476.541,
+    -164.086,
+    65.0
+   ],
+   "pitch": 0.0,
+   "yaw": -19.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Vorrat",
+   "cm": [
+    374.545,
+    -337.242,
+    0
    ],
    "pitch": 0.0,
    "yaw": -42.0,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
-   "cm": [
-    -228.633,
-    -429.995,
-    0.0
-   ],
-   "pitch": 0.0,
-   "yaw": -126.00001,
-   "roll": 0.0
-  },
-  {
-   "mesh": "SM_Cult_Kiste",
-   "cm": [
-    -350.318,
-    -338.299,
-    0.0
-   ],
-   "pitch": 0.0,
-   "yaw": -144.00002,
-   "roll": 0.0
-  },
-  {
    "mesh": "SM_Lager_Feldlicht",
    "cm": [
-    -350.318,
-    -338.299,
-    86.0
+    374.545,
+    -337.242,
+    75.1
+   ],
+   "pitch": 0.0,
+   "yaw": -42.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Sack",
+   "cm": [
+    -236.614,
+    -445.006,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -118.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Fass",
+   "cm": [
+    -362.547,
+    -350.108,
+    0
    ],
    "pitch": 0.0,
    "yaw": -136.00001,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Depot",
    "cm": [
-    -448.286,
-    -190.286,
-    0.0
+    -463.934,
+    -196.928,
+    0
    ],
    "pitch": 0.0,
-   "yaw": -165.00001,
+   "yaw": -157.0,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Bettrolle",
    "cm": [
-    -448.286,
-    -190.286,
-    86.0
+    -463.934,
+    -196.928,
+    129.0
    ],
    "pitch": 0.0,
-   "yaw": -165.00001,
+   "yaw": -157.0,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Koffer",
    "cm": [
-    -486.926,
-    -8.499,
-    0.0
+    -503.923,
+    -8.796,
+    0
    ],
    "pitch": 0.0,
-   "yaw": 173.00002,
+   "yaw": -178.99998,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Sack",
    "cm": [
-    -486.926,
-    -8.499,
-    86.0
+    -476.541,
+    164.086,
+    0
    ],
    "pitch": 0.0,
-   "yaw": 173.00002,
+   "yaw": 161.0,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Buendel",
    "cm": [
-    -460.468,
-    158.552,
-    0.0
+    -412.853,
+    289.083,
+    0
    ],
    "pitch": 0.0,
-   "yaw": 153.00002,
-   "roll": 0.0
-  },
-  {
-   "mesh": "SM_Cult_Kiste",
-   "cm": [
-    -460.468,
-    158.552,
-    86.0
-   ],
-   "pitch": 0.0,
-   "yaw": 153.00002,
-   "roll": 0.0
-  },
-  {
-   "mesh": "SM_Cult_Kiste",
-   "cm": [
-    -398.927,
-    279.332,
-    0.0
-   ],
-   "pitch": 0.0,
-   "yaw": 137.0,
-   "roll": 0.0
-  },
-  {
-   "mesh": "SM_Cult_Kiste",
-   "cm": [
-    -398.927,
-    279.332,
-    86.0
-   ],
-   "pitch": 0.0,
-   "yaw": 137.0,
+   "yaw": 145.00001,
    "roll": 0.0
   },
   {
    "mesh": "SM_Lager_Feldlicht",
    "cm": [
-    -398.927,
-    279.332,
-    172.0
+    -412.853,
+    289.083,
+    65.0
    ],
    "pitch": 0.0,
    "yaw": 145.00001,
@@ -3270,254 +3325,34 @@
   {
    "mesh": "SM_Cult_Kiste",
    "cm": [
-    398.927,
-    279.332,
-    0.0
-   ],
-   "pitch": 0.0,
-   "yaw": 27.00002,
-   "roll": 0.0
-  },
-  {
-   "mesh": "SM_Cult_Kiste",
-   "cm": [
-    398.927,
-    279.332,
-    86.0
-   ],
-   "pitch": 0.0,
-   "yaw": 27.00002,
-   "roll": 0.0
-  },
-  {
-   "mesh": "SM_Lager_Feldlicht",
-   "cm": [
-    398.927,
-    279.332,
-    172.0
+    412.853,
+    289.083,
+    0
    ],
    "pitch": 0.0,
    "yaw": 35.00003,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Lager_Feldlicht",
    "cm": [
-    463.165,
-    150.491,
-    0.0
+    412.853,
+    289.083,
+    86.0
    ],
    "pitch": 0.0,
-   "yaw": 10.00001,
+   "yaw": 35.00003,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Lager_Spur",
+   "mesh": "SM_Quartier_Fass",
    "cm": [
-    0,
-    0,
+    479.332,
+    155.745,
     0
    ],
    "pitch": 0.0,
-   "yaw": -15.0,
-   "roll": 0.0
-  },
-  {
-   "mesh": "SM_Lager_Spur",
-   "cm": [
-    0,
-    0,
-    0
-   ],
-   "pitch": 0.0,
-   "yaw": -30.00001,
-   "roll": 0.0
-  },
-  {
-   "mesh": "SM_Lager_Spur",
-   "cm": [
-    0,
-    0,
-    0
-   ],
-   "pitch": 0.0,
-   "yaw": -45.0,
-   "roll": 0.0
-  },
-  {
-   "mesh": "SM_Lager_Spur",
-   "cm": [
-    0,
-    0,
-    0
-   ],
-   "pitch": 0.0,
-   "yaw": -75.0,
-   "roll": 0.0
-  },
-  {
-   "mesh": "SM_Lager_Spur",
-   "cm": [
-    0,
-    0,
-    0
-   ],
-   "pitch": 0.0,
-   "yaw": -90.0,
-   "roll": 0.0
-  },
-  {
-   "mesh": "SM_Lager_Spur",
-   "cm": [
-    0,
-    0,
-    0
-   ],
-   "pitch": 0.0,
-   "yaw": -104.99999,
-   "roll": 0.0
-  },
-  {
-   "mesh": "SM_Lager_Spur",
-   "cm": [
-    0,
-    0,
-    0
-   ],
-   "pitch": 0.0,
-   "yaw": -119.99999,
-   "roll": 0.0
-  },
-  {
-   "mesh": "SM_Lager_Spur",
-   "cm": [
-    0,
-    0,
-    0
-   ],
-   "pitch": 0.0,
-   "yaw": -135.00001,
-   "roll": 0.0
-  },
-  {
-   "mesh": "SM_Lager_Spur",
-   "cm": [
-    0,
-    0,
-    0
-   ],
-   "pitch": 0.0,
-   "yaw": -149.99998,
-   "roll": 0.0
-  },
-  {
-   "mesh": "SM_Lager_Spur",
-   "cm": [
-    0,
-    0,
-    0
-   ],
-   "pitch": 0.0,
-   "yaw": -165.00001,
-   "roll": 0.0
-  },
-  {
-   "mesh": "SM_Lager_Spur",
-   "cm": [
-    0,
-    0,
-    0
-   ],
-   "pitch": 0.0,
-   "yaw": 165.00001,
-   "roll": 0.0
-  },
-  {
-   "mesh": "SM_Lager_Spur",
-   "cm": [
-    0,
-    0,
-    0
-   ],
-   "pitch": 0.0,
-   "yaw": 150.00001,
-   "roll": 0.0
-  },
-  {
-   "mesh": "SM_Lager_Spur",
-   "cm": [
-    0,
-    0,
-    0
-   ],
-   "pitch": 0.0,
-   "yaw": 119.99999,
-   "roll": 0.0
-  },
-  {
-   "mesh": "SM_Lager_Spur",
-   "cm": [
-    0,
-    0,
-    0
-   ],
-   "pitch": 0.0,
-   "yaw": 105.00002,
-   "roll": 0.0
-  },
-  {
-   "mesh": "SM_Lager_Spur",
-   "cm": [
-    0,
-    0,
-    0
-   ],
-   "pitch": 0.0,
-   "yaw": 75.00003,
-   "roll": 0.0
-  },
-  {
-   "mesh": "SM_Lager_Spur",
-   "cm": [
-    0,
-    0,
-    0
-   ],
-   "pitch": 0.0,
-   "yaw": 60.0,
-   "roll": 0.0
-  },
-  {
-   "mesh": "SM_Lager_Spur",
-   "cm": [
-    0,
-    0,
-    0
-   ],
-   "pitch": 0.0,
-   "yaw": 45.00003,
-   "roll": 0.0
-  },
-  {
-   "mesh": "SM_Lager_Spur",
-   "cm": [
-    0,
-    0,
-    0
-   ],
-   "pitch": 0.0,
-   "yaw": 30.00001,
-   "roll": 0.0
-  },
-  {
-   "mesh": "SM_Lager_Spur",
-   "cm": [
-    0,
-    0,
-    0
-   ],
-   "pitch": 0.0,
-   "yaw": 14.99999,
+   "yaw": 18.00002,
    "roll": 0.0
   },
   {
@@ -3532,21 +3367,10 @@
    "roll": 0.0
   },
   {
-   "mesh": "SM_Lager_Trage",
+   "mesh": "SM_Quartier_Vorhang",
    "cm": [
-    1128.292,
-    -761.482,
-    0.0
-   ],
-   "pitch": 0.0,
-   "yaw": 61.0,
-   "roll": 0.0
-  },
-  {
-   "mesh": "SM_Cult_Kiste",
-   "cm": [
-    1290.097,
-    -851.171,
+    1057.415,
+    -586.135,
     0.0
    ],
    "pitch": 0.0,
@@ -3556,8 +3380,8 @@
   {
    "mesh": "SM_Lager_Trage",
    "cm": [
-    1243.677,
-    -553.322,
+    1143.36,
+    -775.551,
     0.0
    ],
    "pitch": 0.0,
@@ -3565,11 +3389,55 @@
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Koffer",
    "cm": [
-    1405.481,
-    -643.012,
+    1287.673,
+    -855.544,
     0.0
+   ],
+   "pitch": 0.0,
+   "yaw": 151.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Buendel",
+   "cm": [
+    1287.673,
+    -855.544,
+    42.0
+   ],
+   "pitch": 0.0,
+   "yaw": 151.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Lager_Trage",
+   "cm": [
+    1263.593,
+    -558.645,
+    0.0
+   ],
+   "pitch": 0.0,
+   "yaw": 61.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Koffer",
+   "cm": [
+    1407.905,
+    -638.639,
+    0.0
+   ],
+   "pitch": 0.0,
+   "yaw": 151.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Buendel",
+   "cm": [
+    1407.905,
+    -638.639,
+    42.0
    ],
    "pitch": 0.0,
    "yaw": 151.00001,
@@ -3578,12 +3446,23 @@
   {
    "mesh": "SM_Lager_Feldlicht",
    "cm": [
-    1405.481,
-    -643.012,
-    86.0
+    1407.905,
+    -638.639,
+    107.0
    ],
    "pitch": 0.0,
    "yaw": 151.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Bettrolle",
+   "cm": [
+    1117.99,
+    -856.386,
+    0.0
+   ],
+   "pitch": 0.0,
+   "yaw": 61.0,
    "roll": 0.0
   },
   {
@@ -3592,6 +3471,17 @@
     1436.126,
     -796.057,
     0
+   ],
+   "pitch": 0.0,
+   "yaw": 151.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Waesche",
+   "cm": [
+    1430.003,
+    -792.664,
+    394.0
    ],
    "pitch": 0.0,
    "yaw": 151.00001,
@@ -3631,44 +3521,88 @@
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Depot",
    "cm": [
-    -145.0,
-    -1540.0,
+    -118.0,
+    -1532.0,
     0.0
    ],
    "pitch": 0.0,
-   "yaw": 93.00003,
+   "yaw": 90.0,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Buendel",
    "cm": [
-    -4.0,
-    -1540.0,
+    -118.0,
+    -1532.0,
+    129.0
+   ],
+   "pitch": 0.0,
+   "yaw": 90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Buendel",
+   "cm": [
+    -118.0,
+    -1532.0,
+    194.0
+   ],
+   "pitch": 0.0,
+   "yaw": 90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Fass",
+   "cm": [
+    -168.0,
+    -1397.0,
     0.0
    ],
    "pitch": 0.0,
-   "yaw": 90.99999,
+   "yaw": 90.0,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Fass",
    "cm": [
-    137.0,
-    -1540.0,
+    -148.0,
+    -1303.0,
     0.0
    ],
    "pitch": 0.0,
-   "yaw": 89.0,
+   "yaw": 90.0,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Schubkarre",
    "cm": [
-    -139.0,
-    -1540.0,
-    86.0
+    5.0,
+    -1356.0,
+    0.0
+   ],
+   "pitch": 0.0,
+   "yaw": 73.00004,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Sack",
+   "cm": [
+    105.0,
+    -1494.0,
+    0.0
+   ],
+   "pitch": 0.0,
+   "yaw": 90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Sack",
+   "cm": [
+    183.0,
+    -1481.0,
+    0.0
    ],
    "pitch": 0.0,
    "yaw": 90.0,
@@ -3677,67 +3611,23 @@
   {
    "mesh": "SM_Cult_Kiste",
    "cm": [
-    4.0,
-    -1540.0,
-    86.0
-   ],
-   "pitch": 0.0,
-   "yaw": 87.00001,
-   "roll": 0.0
-  },
-  {
-   "mesh": "SM_Cult_Energieblock",
-   "cm": [
-    142.0,
-    -1540.0,
-    86.0
-   ],
-   "pitch": 0.0,
-   "yaw": 91.99998,
-   "roll": 0.0
-  },
-  {
-   "mesh": "SM_Cult_Bank",
-   "cm": [
-    87.0,
-    -1329.0,
+    146.0,
+    -1357.0,
     0.0
    ],
    "pitch": 0.0,
    "yaw": 90.0,
-   "roll": 0.0
-  },
-  {
-   "mesh": "SM_Cult_Kerzenbrett",
-   "cm": [
-    6.0,
-    -1540.0,
-    172.0
-   ],
-   "pitch": 0.0,
-   "yaw": 90.0,
-   "roll": 0.0
-  },
-  {
-   "mesh": "SM_Cult_Kiste",
-   "cm": [
-    -129.0,
-    -1364.0,
-    0.0
-   ],
-   "pitch": 0.0,
-   "yaw": 114.00002,
    "roll": 0.0
   },
   {
    "mesh": "SM_Lager_Feldlicht",
    "cm": [
-    -134.0,
-    -1532.0,
-    172.0
+    146.0,
+    -1357.0,
+    86.0
    ],
    "pitch": 0.0,
-   "yaw": 76.00002,
+   "yaw": 90.0,
    "roll": 0.0
   },
   {
@@ -3746,6 +3636,17 @@
     0.0,
     -1642.0,
     0
+   ],
+   "pitch": 0.0,
+   "yaw": 90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Waesche",
+   "cm": [
+    0.0,
+    -1635.0,
+    394.0
    ],
    "pitch": 0.0,
    "yaw": 90.0,
@@ -3774,21 +3675,21 @@
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Plane",
+   "mesh": "SM_Lager_Werkbank",
    "cm": [
-    -701.5,
-    -1215.034,
-    300.0
+    -722.536,
+    -1259.469,
+    0.0
    ],
    "pitch": 0.0,
    "yaw": 60.0,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Lager_Werkbank",
+   "mesh": "SM_Quartier_Kran",
    "cm": [
-    -705.833,
-    -1324.538,
+    -643.0,
+    -1113.709,
     0.0
    ],
    "pitch": 0.0,
@@ -3798,8 +3699,8 @@
   {
    "mesh": "SM_Lager_Feldlicht",
    "cm": [
-    -617.694,
-    -1363.878,
+    -631.933,
+    -1302.541,
     106.0
    ],
    "pitch": 0.0,
@@ -3807,10 +3708,10 @@
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Energieblock",
+   "mesh": "SM_Quartier_Fass",
    "cm": [
-    -902.162,
-    -1236.591,
+    -940.277,
+    -1244.607,
     0.0
    ],
    "pitch": 0.0,
@@ -3818,21 +3719,32 @@
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Vorrat",
    "cm": [
-    -823.832,
-    -1110.919,
+    -837.916,
+    -1293.313,
     0.0
    ],
    "pitch": 0.0,
-   "yaw": 71.99999,
+   "yaw": 60.0,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Bank",
+   "mesh": "SM_Quartier_Koffer",
    "cm": [
-    -593.914,
-    -1176.689,
+    -837.916,
+    -1293.313,
+    75.1
+   ],
+   "pitch": 0.0,
+   "yaw": 60.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Schubkarre",
+   "cm": [
+    -547.259,
+    -1339.88,
     0.0
    ],
    "pitch": 0.0,
@@ -3845,6 +3757,17 @@
     -821.0,
     -1422.014,
     0
+   ],
+   "pitch": 0.0,
+   "yaw": 60.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Netz",
+   "cm": [
+    -817.5,
+    -1415.952,
+    394.0
    ],
    "pitch": 0.0,
    "yaw": 60.0,
@@ -3886,8 +3809,8 @@
   {
    "mesh": "SM_Lager_Feldherd",
    "cm": [
-    -1281.086,
-    -826.919,
+    -1269.921,
+    -855.209,
     0.0
    ],
    "pitch": 0.0,
@@ -3895,10 +3818,10 @@
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Kessel",
    "cm": [
-    -1394.214,
-    -652.234,
+    -1206.987,
+    -573.569,
     0.0
    ],
    "pitch": 0.0,
@@ -3906,11 +3829,22 @@
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Sack",
    "cm": [
-    -1394.214,
-    -652.234,
-    86.0
+    -1415.842,
+    -622.064,
+    0.0
+   ],
+   "pitch": 0.0,
+   "yaw": 31.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Vorrat",
+   "cm": [
+    -1354.737,
+    -704.344,
+    0.0
    ],
    "pitch": 0.0,
    "yaw": 31.0,
@@ -3919,19 +3853,19 @@
   {
    "mesh": "SM_Lager_Feldlicht",
    "cm": [
-    -1394.214,
-    -652.234,
-    172.0
+    -1354.737,
+    -704.344,
+    75.1
    ],
    "pitch": 0.0,
    "yaw": 31.0,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Bank",
+   "mesh": "SM_Quartier_Esstisch",
    "cm": [
-    -1124.033,
-    -764.051,
+    -1082.33,
+    -810.158,
     0.0
    ],
    "pitch": 0.0,
@@ -3941,30 +3875,8 @@
   {
    "mesh": "SM_Cult_Bank",
    "cm": [
-    -1234.251,
-    -580.618,
-    0.0
-   ],
-   "pitch": 0.0,
-   "yaw": 31.0,
-   "roll": 0.0
-  },
-  {
-   "mesh": "SM_Cult_Bank",
-   "cm": [
-    -1028.888,
-    -706.882,
-    0.0
-   ],
-   "pitch": 0.0,
-   "yaw": 31.0,
-   "roll": 0.0
-  },
-  {
-   "mesh": "SM_Cult_Bank",
-   "cm": [
-    -1139.106,
-    -523.448,
+    -998.846,
+    -752.996,
     0.0
    ],
    "pitch": 0.0,
@@ -3977,6 +3889,17 @@
     -1407.469,
     -845.693,
     0
+   ],
+   "pitch": 0.0,
+   "yaw": 31.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Netz",
+   "cm": [
+    -1401.469,
+    -842.087,
+    394.0
    ],
    "pitch": 0.0,
    "yaw": 31.0,
@@ -4016,33 +3939,44 @@
    "roll": 0.0
   },
   {
-   "mesh": "SM_Lager_Werkbank",
+   "mesh": "SM_Cult_Kiste",
    "cm": [
-    774.186,
-    1285.782,
+    960.351,
+    1212.58,
     0.0
    ],
    "pitch": 0.0,
-   "yaw": -123.0,
+   "yaw": -120.00002,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Lager_Feldlicht",
+   "mesh": "SM_Cult_Kiste",
    "cm": [
-    688.228,
-    1329.681,
-    106.0
+    842.099,
+    1289.374,
+    0.0
    ],
    "pitch": 0.0,
-   "yaw": -123.0,
+   "yaw": -122.00001,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Energieblock",
+   "mesh": "SM_Cult_Kiste",
    "cm": [
-    965.644,
-    1187.68,
+    723.846,
+    1366.168,
     0.0
+   ],
+   "pitch": 0.0,
+   "yaw": -123.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Cult_Kiste",
+   "cm": [
+    955.319,
+    1215.848,
+    86.0
    ],
    "pitch": 0.0,
    "yaw": -123.0,
@@ -4051,23 +3985,67 @@
   {
    "mesh": "SM_Cult_Kiste",
    "cm": [
-    880.844,
-    1066.28,
-    0.0
+    835.389,
+    1293.731,
+    86.0
    ],
    "pitch": 0.0,
-   "yaw": -111.00001,
+   "yaw": -125.99998,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Cult_Energieblock",
+   "cm": [
+    719.653,
+    1368.891,
+    86.0
+   ],
+   "pitch": 0.0,
+   "yaw": -121.00001,
    "roll": 0.0
   },
   {
    "mesh": "SM_Cult_Bank",
    "cm": [
-    654.683,
-    1143.994,
+    650.861,
+    1161.977,
     0.0
    ],
    "pitch": 0.0,
    "yaw": -123.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Cult_Kerzenbrett",
+   "cm": [
+    833.712,
+    1294.82,
+    172.0
+   ],
+   "pitch": 0.0,
+   "yaw": -123.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Cult_Kiste",
+   "cm": [
+    851.076,
+    1073.688,
+    0.0
+   ],
+   "pitch": 0.0,
+   "yaw": -99.00003,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Lager_Feldlicht",
+   "cm": [
+    946.769,
+    1211.862,
+    172.0
+   ],
+   "pitch": 0.0,
+   "yaw": -137.00003,
    "roll": 0.0
   },
   {
@@ -4076,6 +4054,17 @@
     894.297,
     1377.097,
     0
+   ],
+   "pitch": 0.0,
+   "yaw": -123.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Waesche",
+   "cm": [
+    890.485,
+    1371.226,
+    394.0
    ],
    "pitch": 0.0,
    "yaw": -123.0,
@@ -4115,43 +4104,10 @@
    "roll": 0.0
   },
   {
-   "mesh": "SM_Lager_Trage",
+   "mesh": "SM_Lager_Werkbank",
    "cm": [
-    1253.144,
-    531.533,
-    0.0
-   ],
-   "pitch": 0.0,
-   "yaw": 118.00003,
-   "roll": 0.0
-  },
-  {
-   "mesh": "SM_Cult_Kiste",
-   "cm": [
-    1416.489,
-    618.385,
-    0.0
-   ],
-   "pitch": 0.0,
-   "yaw": -152.0,
-   "roll": 0.0
-  },
-  {
-   "mesh": "SM_Lager_Trage",
-   "cm": [
-    1141.41,
-    741.674,
-    0.0
-   ],
-   "pitch": 0.0,
-   "yaw": 118.00003,
-   "roll": 0.0
-  },
-  {
-   "mesh": "SM_Cult_Kiste",
-   "cm": [
-    1304.755,
-    828.526,
+    1300.478,
+    749.238,
     0.0
    ],
    "pitch": 0.0,
@@ -4161,9 +4117,42 @@
   {
    "mesh": "SM_Lager_Feldlicht",
    "cm": [
-    1304.755,
-    828.526,
-    86.0
+    1246.58,
+    829.306,
+    106.0
+   ],
+   "pitch": 0.0,
+   "yaw": -152.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Cult_Energieblock",
+   "cm": [
+    1420.37,
+    570.615,
+    0.0
+   ],
+   "pitch": 0.0,
+   "yaw": -152.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Cult_Kiste",
+   "cm": [
+    1287.346,
+    505.548,
+    0.0
+   ],
+   "pitch": 0.0,
+   "yaw": -140.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Cult_Bank",
+   "cm": [
+    1127.218,
+    683.163,
+    0.0
    ],
    "pitch": 0.0,
    "yaw": -152.0,
@@ -4175,6 +4164,17 @@
     1449.8,
     770.872,
     0
+   ],
+   "pitch": 0.0,
+   "yaw": -152.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Netz",
+   "cm": [
+    1443.619,
+    767.586,
+    394.0
    ],
    "pitch": 0.0,
    "yaw": -152.0,
@@ -4205,9 +4205,9 @@
   {
    "mesh": "SM_Cult_Schrein",
    "cm": [
-    1400,
-    1400,
-    0
+    1400.0,
+    1400.0,
+    0.0
    ],
    "pitch": 0.0,
    "yaw": -135.00001,
@@ -4216,8 +4216,8 @@
   {
    "mesh": "SM_Cult_Horn",
    "cm": [
-    1429.0,
-    1429.0,
+    1439.598,
+    1439.598,
     315.0
    ],
    "pitch": 0.0,
@@ -4225,344 +4225,421 @@
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Kerzen",
    "cm": [
-    297.311,
-    -1102.35,
+    1434.153,
+    1346.472,
+    84.0
+   ],
+   "pitch": 0.0,
+   "yaw": -135.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Kerzen",
+   "cm": [
+    1466.468,
+    1378.787,
+    84.0
+   ],
+   "pitch": 0.0,
+   "yaw": -135.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Lager_Feldlicht",
+   "cm": [
+    1548.987,
+    1299.096,
     0.0
    ],
    "pitch": 0.0,
-   "yaw": 102.00004,
+   "yaw": -135.00001,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Kerzen",
    "cm": [
-    297.311,
-    -1102.35,
-    86.0
+    1346.472,
+    1434.153,
+    84.0
    ],
    "pitch": 0.0,
-   "yaw": 102.00004,
+   "yaw": -135.00001,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Kerzen",
    "cm": [
-    157.683,
-    -1121.974,
+    1378.787,
+    1466.468,
+    84.0
+   ],
+   "pitch": 0.0,
+   "yaw": -135.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Lager_Feldlicht",
+   "cm": [
+    1299.096,
+    1548.987,
     0.0
    ],
    "pitch": 0.0,
-   "yaw": 98.00001,
+   "yaw": -135.00001,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Vorrat",
    "cm": [
-    18.055,
-    -1141.597,
-    0.0
+    1099.713,
+    -315.967,
+    0
    ],
    "pitch": 0.0,
-   "yaw": 94.00003,
+   "yaw": 157.99999,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Koffer",
    "cm": [
-    18.055,
-    -1141.597,
-    86.0
+    1099.713,
+    -315.967,
+    75.1
    ],
    "pitch": 0.0,
-   "yaw": 94.00003,
+   "yaw": 162.00002,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Buendel",
    "cm": [
-    -117.483,
-    -1135.679,
-    0.0
+    1055.135,
+    -426.302,
+    0
    ],
    "pitch": 0.0,
-   "yaw": 80.99999,
+   "yaw": 157.99999,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Buendel",
    "cm": [
-    -254.87,
-    -1103.961,
-    0.0
+    896.756,
+    -700.623,
+    0
    ],
    "pitch": 0.0,
-   "yaw": 77.00001,
+   "yaw": 142.00003,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Sack",
    "cm": [
-    -254.87,
-    -1103.961,
-    86.0
+    823.493,
+    -794.396,
+    0
    ],
    "pitch": 0.0,
-   "yaw": 77.00001,
+   "yaw": 142.00003,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Buendel",
    "cm": [
-    -392.256,
-    -1072.243,
-    0.0
+    256.8,
+    -1115.015,
+    0
    ],
    "pitch": 0.0,
-   "yaw": 73.00004,
+   "yaw": 97.00001,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Sack",
    "cm": [
-    -701.45,
-    -900.854,
-    0.0
+    138.687,
+    -1129.518,
+    0
    ],
    "pitch": 0.0,
-   "yaw": 49.00001,
+   "yaw": 97.00001,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Fass",
    "cm": [
-    -801.152,
-    -801.152,
-    0.0
+    20.574,
+    -1144.02,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 97.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Sack",
+   "cm": [
+    -159.842,
+    -1132.985,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 76.00002,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Fass",
+   "cm": [
+    -275.307,
+    -1104.197,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 76.00002,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Vorrat",
+   "cm": [
+    -390.772,
+    -1075.408,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 76.00002,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Koffer",
+   "cm": [
+    -390.772,
+    -1075.408,
+    75.1
+   ],
+   "pitch": 0.0,
+   "yaw": 80.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Buendel",
+   "cm": [
+    -720.542,
+    -888.833,
+    0
    ],
    "pitch": 0.0,
    "yaw": 45.00003,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Sack",
    "cm": [
-    -801.152,
-    -801.152,
-    86.0
+    -804.688,
+    -804.688,
+    0
    ],
    "pitch": 0.0,
    "yaw": 45.00003,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Sack",
    "cm": [
-    -900.854,
-    -701.45,
-    0.0
-   ],
-   "pitch": 0.0,
-   "yaw": 41.0,
-   "roll": 0.0
-  },
-  {
-   "mesh": "SM_Cult_Kiste",
-   "cm": [
-    -1007.217,
-    -537.666,
-    0.0
-   ],
-   "pitch": 0.0,
-   "yaw": 25.00004,
-   "roll": 0.0
-  },
-  {
-   "mesh": "SM_Cult_Kiste",
-   "cm": [
-    -1057.747,
-    -406.031,
-    0.0
+    -1062.415,
+    -407.823,
+    0
    ],
    "pitch": 0.0,
    "yaw": 21.0,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Fass",
    "cm": [
-    -1057.747,
-    -406.031,
-    86.0
+    -1105.06,
+    -296.727,
+    0
    ],
    "pitch": 0.0,
    "yaw": 21.0,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Fass",
    "cm": [
-    -1108.277,
-    -274.396,
-    0.0
+    335.112,
+    1094.032,
+    0
    ],
    "pitch": 0.0,
-   "yaw": 17.00003,
+   "yaw": -113.0,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Vorrat",
    "cm": [
-    332.023,
-    1092.397,
-    0.0
+    444.652,
+    1047.535,
+    0
    ],
    "pitch": 0.0,
-   "yaw": -110.00002,
+   "yaw": -113.0,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Koffer",
    "cm": [
-    332.023,
-    1092.397,
-    86.0
+    444.652,
+    1047.535,
+    75.1
    ],
    "pitch": 0.0,
-   "yaw": -110.00002,
+   "yaw": -109.00002,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Buendel",
    "cm": [
-    460.833,
-    1035.047,
-    0.0
+    554.192,
+    1001.038,
+    0
    ],
    "pitch": 0.0,
-   "yaw": -114.0,
+   "yaw": -113.0,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Sack",
    "cm": [
-    589.643,
-    977.697,
-    0.0
+    735.944,
+    876.123,
+    0
    ],
    "pitch": 0.0,
-   "yaw": -118.00003,
+   "yaw": -135.99998,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Fass",
    "cm": [
-    589.643,
-    977.697,
-    86.0
+    818.609,
+    790.521,
+    0
    ],
    "pitch": 0.0,
-   "yaw": -118.00003,
+   "yaw": -135.99998,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Vorrat",
    "cm": [
-    701.45,
-    900.854,
-    0.0
+    901.273,
+    704.92,
+    0
    ],
    "pitch": 0.0,
-   "yaw": -131.00001,
+   "yaw": -135.99998,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Koffer",
    "cm": [
-    801.152,
-    801.152,
-    0.0
+    901.273,
+    704.92,
+    75.1
    ],
    "pitch": 0.0,
-   "yaw": -134.99999,
+   "yaw": -132.0,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Fass",
    "cm": [
-    801.152,
-    801.152,
-    86.0
+    1001.038,
+    554.192,
+    0
    ],
    "pitch": 0.0,
-   "yaw": -134.99999,
+   "yaw": -157.00003,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Vorrat",
    "cm": [
-    900.854,
-    701.45,
-    0.0
+    1047.535,
+    444.652,
+    0
    ],
    "pitch": 0.0,
-   "yaw": -139.00002,
+   "yaw": -157.00003,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Koffer",
    "cm": [
-    997.68,
-    555.162,
-    0.0
+    1047.535,
+    444.652,
+    75.1
    ],
    "pitch": 0.0,
-   "yaw": -153.99999,
+   "yaw": -152.99999,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Buendel",
    "cm": [
-    997.68,
-    555.162,
-    86.0
+    1094.032,
+    335.112,
+    0
    ],
    "pitch": 0.0,
-   "yaw": -153.99999,
+   "yaw": -157.00003,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Lager_Leitungen",
    "cm": [
-    1050.499,
-    424.429,
-    0.0
+    1701.844,
+    -119.005,
+    600
    ],
    "pitch": 0.0,
-   "yaw": -158.00002,
+   "yaw": 176.0,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Vorrat",
    "cm": [
-    1103.319,
-    293.696,
-    0.0
+    1783.645,
+    -124.725,
+    600
    ],
    "pitch": 0.0,
-   "yaw": -162.0,
+   "yaw": 176.0,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Koffer",
    "cm": [
-    1103.319,
-    293.696,
-    86.0
+    1783.645,
+    -124.725,
+    675.1
    ],
    "pitch": 0.0,
-   "yaw": -162.0,
+   "yaw": 176.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Sack",
+   "cm": [
+    1776.181,
+    -231.464,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": 155.00001,
    "roll": 0.0
   },
   {
@@ -4574,6 +4651,39 @@
    ],
    "pitch": 0.0,
    "yaw": 162.00002,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Vorrat",
+   "cm": [
+    1700.489,
+    -552.522,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": 162.00002,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Koffer",
+   "cm": [
+    1700.489,
+    -552.522,
+    675.1
+   ],
+   "pitch": 0.0,
+   "yaw": 162.00002,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Sack",
+   "cm": [
+    1667.424,
+    -654.285,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": 141.00001,
    "roll": 0.0
   },
   {
@@ -4599,11 +4709,77 @@
    "roll": 0.0
   },
   {
+   "mesh": "SM_Quartier_Vorrat",
+   "cm": [
+    1125.225,
+    -1389.537,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": 128.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Buendel",
+   "cm": [
+    1125.225,
+    -1389.537,
+    675.1
+   ],
+   "pitch": 0.0,
+   "yaw": 128.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Bettrolle",
+   "cm": [
+    1125.225,
+    -1389.537,
+    740.1
+   ],
+   "pitch": 0.0,
+   "yaw": 128.99999,
+   "roll": 0.0
+  },
+  {
    "mesh": "SM_Lager_Leitungen",
    "cm": [
     207.909,
     -1693.284,
     600
+   ],
+   "pitch": 0.0,
+   "yaw": 97.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Vorrat",
+   "cm": [
+    217.902,
+    -1774.673,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": 97.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Buendel",
+   "cm": [
+    217.902,
+    -1774.673,
+    675.1
+   ],
+   "pitch": 0.0,
+   "yaw": 97.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Bettrolle",
+   "cm": [
+    217.902,
+    -1774.673,
+    740.1
    ],
    "pitch": 0.0,
    "yaw": 97.00001,
@@ -4621,6 +4797,83 @@
    "roll": 0.0
   },
   {
+   "mesh": "SM_Quartier_Vorrat",
+   "cm": [
+    -248.842,
+    -1770.599,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": 81.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Koffer",
+   "cm": [
+    -248.842,
+    -1770.599,
+    675.1
+   ],
+   "pitch": 0.0,
+   "yaw": 81.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Sack",
+   "cm": [
+    -354.8,
+    -1755.708,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": 61.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Lager_Leitungen",
+   "cm": [
+    -639.079,
+    -1581.776,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": 68.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Vorrat",
+   "cm": [
+    -669.797,
+    -1657.805,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": 68.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Koffer",
+   "cm": [
+    -669.797,
+    -1657.805,
+    675.1
+   ],
+   "pitch": 0.0,
+   "yaw": 68.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Sack",
+   "cm": [
+    -769.005,
+    -1617.722,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": 47.00002,
+   "roll": 0.0
+  },
+  {
    "mesh": "SM_Lager_Leitungen",
    "cm": [
     -1050.318,
@@ -4629,6 +4882,39 @@
    ],
    "pitch": 0.0,
    "yaw": 52.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Vorrat",
+   "cm": [
+    -1100.803,
+    -1408.963,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": 52.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Koffer",
+   "cm": [
+    -1100.803,
+    -1408.963,
+    675.1
+   ],
+   "pitch": 0.0,
+   "yaw": 52.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Sack",
+   "cm": [
+    -1185.12,
+    -1343.087,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": 31.0,
    "roll": 0.0
   },
   {
@@ -4643,6 +4929,39 @@
    "roll": 0.0
   },
   {
+   "mesh": "SM_Quartier_Vorrat",
+   "cm": [
+    -1446.522,
+    -1050.96,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": 36.00003,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Koffer",
+   "cm": [
+    -1446.522,
+    -1050.96,
+    675.1
+   ],
+   "pitch": 0.0,
+   "yaw": 36.00003,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Sack",
+   "cm": [
+    -1509.415,
+    -964.395,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": 14.99999,
+   "roll": 0.0
+  },
+  {
    "mesh": "SM_Lager_Leitungen",
    "cm": [
     -1570.381,
@@ -4654,14 +4973,69 @@
    "roll": 0.0
   },
   {
-   "mesh": "SM_Lager_Leitungen",
+   "mesh": "SM_Quartier_Vorrat",
    "cm": [
-    -1546.161,
-    720.987,
+    -1645.863,
+    -698.627,
     600
    ],
    "pitch": 0.0,
-   "yaw": -25.00001,
+   "yaw": 22.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Buendel",
+   "cm": [
+    -1645.863,
+    -698.627,
+    675.1
+   ],
+   "pitch": 0.0,
+   "yaw": 22.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Bettrolle",
+   "cm": [
+    -1645.863,
+    -698.627,
+    740.1
+   ],
+   "pitch": 0.0,
+   "yaw": 22.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Lager_Leitungen",
+   "cm": [
+    -1639.912,
+    470.237,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -16.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Lager_Leitungen",
+   "cm": [
+    -1462.327,
+    878.655,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -30.99997,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Lager_Leitungen",
+   "cm": [
+    -1141.537,
+    1267.805,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -47.99999,
    "roll": 0.0
   },
   {
@@ -4676,14 +5050,124 @@
    "roll": 0.0
   },
   {
-   "mesh": "SM_Lager_Leitungen",
+   "mesh": "SM_Quartier_Vorrat",
    "cm": [
-    953.983,
-    1414.338,
+    -552.522,
+    1700.489,
     600
    ],
    "pitch": 0.0,
-   "yaw": -123.99999,
+   "yaw": -72.00002,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Koffer",
+   "cm": [
+    -552.522,
+    1700.489,
+    675.1
+   ],
+   "pitch": 0.0,
+   "yaw": -72.00002,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Sack",
+   "cm": [
+    -450.759,
+    1733.554,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -93.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Lager_Leitungen",
+   "cm": [
+    -59.539,
+    1704.961,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -87.99998,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Vorrat",
+   "cm": [
+    -62.4,
+    1786.911,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -87.99998,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Koffer",
+   "cm": [
+    -62.4,
+    1786.911,
+    675.1
+   ],
+   "pitch": 0.0,
+   "yaw": -87.99998,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Sack",
+   "cm": [
+    44.535,
+    1790.645,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -109.00002,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Lager_Leitungen",
+   "cm": [
+    853.0,
+    1477.439,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -120.00002,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Vorrat",
+   "cm": [
+    894.0,
+    1548.453,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -120.00002,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Koffer",
+   "cm": [
+    894.0,
+    1548.453,
+    675.1
+   ],
+   "pitch": 0.0,
+   "yaw": -120.00002,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Sack",
+   "cm": [
+    986.665,
+    1494.953,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -141.00001,
    "roll": 0.0
   },
   {
@@ -4698,6 +5182,83 @@
    "roll": 0.0
   },
   {
+   "mesh": "SM_Quartier_Vorrat",
+   "cm": [
+    1548.453,
+    894.0,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -150.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Koffer",
+   "cm": [
+    1548.453,
+    894.0,
+    675.1
+   ],
+   "pitch": 0.0,
+   "yaw": -150.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Sack",
+   "cm": [
+    1601.953,
+    801.335,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -171.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Lager_Leitungen",
+   "cm": [
+    1655.325,
+    412.719,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -166.00003,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Vorrat",
+   "cm": [
+    1734.889,
+    432.556,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -166.00003,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Koffer",
+   "cm": [
+    1734.889,
+    432.556,
+    675.1
+   ],
+   "pitch": 0.0,
+   "yaw": -166.00003,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Sack",
+   "cm": [
+    1760.774,
+    328.735,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": 172.99999,
+   "roll": 0.0
+  },
+  {
    "mesh": "SM_Cult_Geruest",
    "cm": [
     2154.0,
@@ -4709,66 +5270,66 @@
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Netz",
    "cm": [
-    2064.0,
-    139.0,
-    600.0
-   ],
-   "pitch": 0.0,
-   "yaw": -179.99999,
-   "roll": 0.0
-  },
-  {
-   "mesh": "SM_Cult_Kiste",
-   "cm": [
-    2064.0,
-    139.0,
-    686.0
-   ],
-   "pitch": 0.0,
-   "yaw": -179.99999,
-   "roll": 0.0
-  },
-  {
-   "mesh": "SM_Cult_Kiste",
-   "cm": [
-    2064.0,
-    139.0,
-    772.0
-   ],
-   "pitch": 0.0,
-   "yaw": -179.99999,
-   "roll": 0.0
-  },
-  {
-   "mesh": "SM_Cult_Kiste",
-   "cm": [
-    2064.0,
+    2138.0,
     -0.0,
-    600.0
+    991.0
    ],
    "pitch": 0.0,
    "yaw": -179.99999,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Depot",
    "cm": [
-    2064.0,
-    -139.0,
-    600.0
+    2045.0,
+    139.0,
+    600
    ],
    "pitch": 0.0,
    "yaw": -179.99999,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Buendel",
    "cm": [
-    2064.0,
+    2045.0,
+    139.0,
+    729.0
+   ],
+   "pitch": 0.0,
+   "yaw": -179.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Bettrolle",
+   "cm": [
+    2045.0,
+    139.0,
+    794.0
+   ],
+   "pitch": 0.0,
+   "yaw": -179.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Fass",
+   "cm": [
+    2045.0,
+    -0.0,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -179.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Sack",
+   "cm": [
+    2045.0,
     -139.0,
-    686.0
+    600
    ],
    "pitch": 0.0,
    "yaw": -179.99999,
@@ -4786,861 +5347,1664 @@
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Horn",
-   "cm": [
-    2135.0,
-    191.0,
-    981.0
-   ],
-   "pitch": 0.0,
-   "yaw": -179.99999,
-   "roll": 0.0
-  },
-  {
-   "mesh": "SM_Cult_Energieblock",
-   "cm": [
-    1943.0,
-    -0.0,
-    600
-   ],
-   "pitch": 0.0,
-   "yaw": -179.99999,
-   "roll": 0.0
-  },
-  {
    "mesh": "SM_Cult_Geruest",
    "cm": [
-    1919.228,
-    -977.896,
+    2090.017,
+    -521.1,
     600
    ],
    "pitch": 0.0,
-   "yaw": 153.00002,
+   "yaw": 166.0,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Waesche",
    "cm": [
-    1902.142,
-    -813.186,
-    600.0
+    2074.492,
+    -517.229,
+    991.0
    ],
    "pitch": 0.0,
-   "yaw": 153.00002,
+   "yaw": 166.0,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Sack",
    "cm": [
-    1902.142,
-    -813.186,
-    686.0
+    2017.882,
+    -359.859,
+    600
    ],
    "pitch": 0.0,
-   "yaw": 153.00002,
+   "yaw": 166.0,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Depot",
    "cm": [
-    1902.142,
-    -813.186,
-    772.0
+    1984.255,
+    -494.73,
+    600
    ],
    "pitch": 0.0,
-   "yaw": 153.00002,
+   "yaw": 166.0,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Buendel",
    "cm": [
-    1839.037,
-    -937.036,
-    600.0
+    1984.255,
+    -494.73,
+    729.0
    ],
    "pitch": 0.0,
-   "yaw": 153.00002,
+   "yaw": 166.0,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Bettrolle",
    "cm": [
-    1775.933,
-    -1060.886,
-    600.0
+    1984.255,
+    -494.73,
+    794.0
    ],
    "pitch": 0.0,
-   "yaw": 153.00002,
+   "yaw": 166.0,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Fass",
    "cm": [
-    1775.933,
-    -1060.886,
-    686.0
+    1950.628,
+    -629.601,
+    600
    ],
    "pitch": 0.0,
-   "yaw": 153.00002,
+   "yaw": 166.0,
    "roll": 0.0
   },
   {
    "mesh": "SM_Lager_Feldlicht",
    "cm": [
-    1832.062,
-    -1148.969,
+    2043.568,
+    -707.397,
     1000
    ],
    "pitch": 0.0,
-   "yaw": -27.0,
-   "roll": 0.0
-  },
-  {
-   "mesh": "SM_Cult_Horn",
-   "cm": [
-    1989.011,
-    -799.087,
-    981.0
-   ],
-   "pitch": 0.0,
-   "yaw": 153.00002,
-   "roll": 0.0
-  },
-  {
-   "mesh": "SM_Cult_Energieblock",
-   "cm": [
-    1731.226,
-    -882.104,
-    600
-   ],
-   "pitch": 0.0,
-   "yaw": 153.00002,
+   "yaw": -14.0,
    "roll": 0.0
   },
   {
    "mesh": "SM_Cult_Geruest",
    "cm": [
-    1355.556,
-    -1673.972,
+    1952.187,
+    -910.32,
     600
    ],
    "pitch": 0.0,
-   "yaw": 128.99999,
+   "yaw": 155.00001,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Waesche",
    "cm": [
-    1406.941,
-    -1516.554,
-    600.0
+    1937.686,
+    -903.558,
+    991.0
    ],
    "pitch": 0.0,
-   "yaw": 128.99999,
+   "yaw": 155.00001,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Fass",
    "cm": [
-    1406.941,
-    -1516.554,
-    686.0
+    1912.143,
+    -738.278,
+    600
    ],
    "pitch": 0.0,
-   "yaw": 128.99999,
+   "yaw": 155.00001,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Sack",
    "cm": [
-    1406.941,
-    -1516.554,
-    772.0
+    1853.399,
+    -864.254,
+    600
    ],
    "pitch": 0.0,
-   "yaw": 128.99999,
+   "yaw": 155.00001,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Depot",
    "cm": [
-    1298.917,
-    -1604.029,
-    600.0
+    1794.655,
+    -990.231,
+    600
    ],
    "pitch": 0.0,
-   "yaw": 128.99999,
+   "yaw": 155.00001,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Buendel",
    "cm": [
-    1190.894,
-    -1691.505,
-    600.0
+    1794.655,
+    -990.231,
+    729.0
    ],
    "pitch": 0.0,
-   "yaw": 128.99999,
+   "yaw": 155.00001,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Bettrolle",
    "cm": [
-    1190.894,
-    -1691.505,
-    686.0
+    1794.655,
+    -990.231,
+    794.0
    ],
    "pitch": 0.0,
-   "yaw": 128.99999,
-   "roll": 0.0
-  },
-  {
-   "mesh": "SM_Lager_Feldlicht",
-   "cm": [
-    1206.344,
-    -1794.802,
-    1000
-   ],
-   "pitch": 0.0,
-   "yaw": -50.99999,
+   "yaw": 155.00001,
    "roll": 0.0
   },
   {
    "mesh": "SM_Cult_Horn",
    "cm": [
-    1492.034,
-    -1539.006,
+    2015.687,
+    -729.185,
     981.0
    ],
    "pitch": 0.0,
-   "yaw": 128.99999,
-   "roll": 0.0
-  },
-  {
-   "mesh": "SM_Cult_Energieblock",
-   "cm": [
-    1222.77,
-    -1509.995,
-    600
-   ],
-   "pitch": 0.0,
-   "yaw": 128.99999,
+   "yaw": 155.00001,
    "roll": 0.0
   },
   {
    "mesh": "SM_Cult_Geruest",
    "cm": [
-    -187.733,
-    -2145.803,
+    1742.623,
+    -1266.089,
     600
    ],
    "pitch": 0.0,
-   "yaw": 85.00002,
+   "yaw": 144.00002,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Netz",
    "cm": [
-    -41.418,
-    -2068.261,
-    600.0
+    1729.678,
+    -1256.685,
+    991.0
    ],
    "pitch": 0.0,
-   "yaw": 85.00002,
+   "yaw": 144.00002,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Funk",
    "cm": [
-    -41.418,
-    -2068.261,
-    686.0
+    1637.45,
+    -1189.677,
+    600
    ],
    "pitch": 0.0,
-   "yaw": 85.00002,
-   "roll": 0.0
-  },
-  {
-   "mesh": "SM_Cult_Kiste",
-   "cm": [
-    -179.889,
-    -2056.146,
-    600.0
-   ],
-   "pitch": 0.0,
-   "yaw": 85.00002,
-   "roll": 0.0
-  },
-  {
-   "mesh": "SM_Cult_Kiste",
-   "cm": [
-    -179.889,
-    -2056.146,
-    686.0
-   ],
-   "pitch": 0.0,
-   "yaw": 85.00002,
-   "roll": 0.0
-  },
-  {
-   "mesh": "SM_Cult_Kiste",
-   "cm": [
-    -179.889,
-    -2056.146,
-    772.0
-   ],
-   "pitch": 0.0,
-   "yaw": 85.00002,
-   "roll": 0.0
-  },
-  {
-   "mesh": "SM_Cult_Kiste",
-   "cm": [
-    -318.361,
-    -2044.031,
-    600.0
-   ],
-   "pitch": 0.0,
-   "yaw": 85.00002,
+   "yaw": 144.00002,
    "roll": 0.0
   },
   {
    "mesh": "SM_Lager_Feldlicht",
    "cm": [
-    -379.003,
-    -2129.069,
+    1629.768,
+    -1421.421,
     1000
    ],
    "pitch": 0.0,
-   "yaw": -94.99999,
+   "yaw": -36.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Cult_Horn",
+   "cm": [
+    1839.518,
+    -1100.399,
+    981.0
+   ],
+   "pitch": 0.0,
+   "yaw": 144.00002,
    "roll": 0.0
   },
   {
    "mesh": "SM_Cult_Geruest",
    "cm": [
-    -1044.28,
-    -1883.931,
+    1384.565,
+    -1650.06,
     600
    ],
    "pitch": 0.0,
-   "yaw": 61.0,
+   "yaw": 129.99999,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Waesche",
    "cm": [
-    -879.075,
-    -1872.604,
-    600.0
+    1374.28,
+    -1637.803,
+    991.0
    ],
    "pitch": 0.0,
-   "yaw": 61.0,
+   "yaw": 129.99999,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Sack",
    "cm": [
-    -879.075,
-    -1872.604,
-    686.0
+    1420.981,
+    -1477.213,
+    600
    ],
    "pitch": 0.0,
-   "yaw": 61.0,
+   "yaw": 129.99999,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Depot",
    "cm": [
-    -1000.647,
-    -1805.215,
-    600.0
+    1314.501,
+    -1566.561,
+    600
    ],
    "pitch": 0.0,
-   "yaw": 61.0,
+   "yaw": 129.99999,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Buendel",
    "cm": [
-    -1000.647,
-    -1805.215,
-    686.0
+    1314.501,
+    -1566.561,
+    729.0
    ],
    "pitch": 0.0,
-   "yaw": 61.0,
+   "yaw": 129.99999,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Bettrolle",
    "cm": [
-    -1000.647,
-    -1805.215,
-    772.0
+    1314.501,
+    -1566.561,
+    794.0
    ],
    "pitch": 0.0,
-   "yaw": 61.0,
+   "yaw": 129.99999,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Fass",
    "cm": [
-    -1122.219,
-    -1737.827,
-    600.0
+    1208.02,
+    -1655.908,
+    600
    ],
    "pitch": 0.0,
-   "yaw": 61.0,
+   "yaw": 129.99999,
    "roll": 0.0
   },
   {
    "mesh": "SM_Lager_Feldlicht",
    "cm": [
-    -1212.207,
-    -1790.847,
+    1237.484,
+    -1773.475,
     1000
    ],
    "pitch": 0.0,
-   "yaw": -119.0,
+   "yaw": -50.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Cult_Horn",
+   "cm": [
+    1518.666,
+    -1512.732,
+    981.0
+   ],
+   "pitch": 0.0,
+   "yaw": 129.99999,
    "roll": 0.0
   },
   {
    "mesh": "SM_Cult_Geruest",
    "cm": [
-    -1764.454,
-    -1235.484,
+    1011.242,
+    -1901.869,
     600
    ],
    "pitch": 0.0,
-   "yaw": 35.00003,
+   "yaw": 118.0,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Waesche",
    "cm": [
-    -1611.003,
-    -1297.724,
-    600.0
+    1003.73,
+    -1887.742,
+    991.0
    ],
    "pitch": 0.0,
-   "yaw": 35.00003,
+   "yaw": 118.0,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Sack",
    "cm": [
-    -1690.73,
-    -1183.862,
-    600.0
+    1082.799,
+    -1740.371,
+    600
    ],
    "pitch": 0.0,
-   "yaw": 35.00003,
+   "yaw": 118.0,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Depot",
    "cm": [
-    -1690.73,
-    -1183.862,
-    686.0
+    960.069,
+    -1805.628,
+    600
    ],
    "pitch": 0.0,
-   "yaw": 35.00003,
+   "yaw": 118.0,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Buendel",
    "cm": [
-    -1770.457,
-    -1070.0,
-    600.0
+    960.069,
+    -1805.628,
+    729.0
    ],
    "pitch": 0.0,
-   "yaw": 35.00003,
+   "yaw": 118.0,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Bettrolle",
    "cm": [
-    -1770.457,
-    -1070.0,
-    686.0
+    960.069,
+    -1805.628,
+    794.0
    ],
    "pitch": 0.0,
-   "yaw": 35.00003,
+   "yaw": 118.0,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Fass",
    "cm": [
-    -1770.457,
-    -1070.0,
-    772.0
+    837.34,
+    -1870.884,
+    600
    ],
    "pitch": 0.0,
-   "yaw": 35.00003,
+   "yaw": 118.0,
    "roll": 0.0
   },
   {
    "mesh": "SM_Lager_Feldlicht",
    "cm": [
-    -1874.58,
-    -1078.206,
+    841.716,
+    -1992.008,
     1000
    ],
    "pitch": 0.0,
-   "yaw": -145.00001,
+   "yaw": -61.99999,
    "roll": 0.0
   },
   {
    "mesh": "SM_Cult_Geruest",
    "cm": [
-    -1967.777,
-    876.111,
+    75.174,
+    -2152.688,
     600
    ],
    "pitch": 0.0,
-   "yaw": -24.00001,
+   "yaw": 91.99998,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Waesche",
    "cm": [
-    -1942.094,
-    712.522,
-    600.0
+    74.615,
+    -2136.698,
+    991.0
    ],
    "pitch": 0.0,
-   "yaw": -24.00001,
+   "yaw": 91.99998,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Fass",
    "cm": [
-    -1942.094,
-    712.522,
-    686.0
+    210.285,
+    -2038.903,
+    600
    ],
    "pitch": 0.0,
-   "yaw": -24.00001,
+   "yaw": 91.99998,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Sack",
    "cm": [
-    -1942.094,
-    712.522,
-    772.0
+    71.369,
+    -2043.754,
+    600
    ],
    "pitch": 0.0,
-   "yaw": -24.00001,
+   "yaw": 91.99998,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Depot",
    "cm": [
-    -1885.558,
-    839.504,
-    600.0
+    -67.546,
+    -2048.605,
+    600
    ],
    "pitch": 0.0,
-   "yaw": -24.00001,
+   "yaw": 91.99998,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Buendel",
    "cm": [
-    -1829.021,
-    966.487,
-    600.0
+    -67.546,
+    -2048.605,
+    729.0
    ],
    "pitch": 0.0,
-   "yaw": -24.00001,
+   "yaw": 91.99998,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Bettrolle",
    "cm": [
-    -1829.021,
-    966.487,
-    686.0
+    -67.546,
+    -2048.605,
+    794.0
    ],
    "pitch": 0.0,
-   "yaw": -24.00001,
+   "yaw": 91.99998,
    "roll": 0.0
   },
   {
    "mesh": "SM_Lager_Feldlicht",
    "cm": [
-    -1889.683,
-    1051.511,
+    -116.71,
+    -2159.389,
     1000
    ],
    "pitch": 0.0,
-   "yaw": 156.0,
+   "yaw": -88.00001,
    "roll": 0.0
   },
   {
    "mesh": "SM_Cult_Geruest",
    "cm": [
-    -1141.446,
-    1826.696,
+    -484.545,
+    -2098.793,
     600
    ],
    "pitch": 0.0,
-   "yaw": -57.99999,
+   "yaw": 77.00001,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Waesche",
    "cm": [
-    -1211.632,
-    1676.712,
-    600.0
+    -480.945,
+    -2083.203,
+    991.0
    ],
    "pitch": 0.0,
-   "yaw": -57.99999,
+   "yaw": 77.00001,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Fass",
    "cm": [
-    -1093.753,
-    1750.371,
-    600.0
+    -324.587,
+    -2023.855,
+    600
    ],
    "pitch": 0.0,
-   "yaw": -57.99999,
+   "yaw": 77.00001,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Sack",
    "cm": [
-    -1093.753,
-    1750.371,
-    686.0
+    -460.025,
+    -1992.587,
+    600
    ],
    "pitch": 0.0,
-   "yaw": -57.99999,
+   "yaw": 77.00001,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Depot",
    "cm": [
-    -975.875,
-    1824.03,
-    600.0
+    -595.462,
+    -1961.319,
+    600
    ],
    "pitch": 0.0,
-   "yaw": -57.99999,
+   "yaw": 77.00001,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Buendel",
    "cm": [
-    -975.875,
-    1824.03,
-    686.0
+    -595.462,
+    -1961.319,
+    729.0
    ],
    "pitch": 0.0,
-   "yaw": -57.99999,
+   "yaw": 77.00001,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Bettrolle",
    "cm": [
-    -975.875,
-    1824.03,
-    772.0
+    -595.462,
+    -1961.319,
+    794.0
    ],
    "pitch": 0.0,
-   "yaw": -57.99999,
+   "yaw": 77.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Cult_Geruest",
+   "cm": [
+    -944.251,
+    -1936.002,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": 64.00003,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Waesche",
+   "cm": [
+    -937.238,
+    -1921.622,
+    991.0
+   ],
+   "pitch": 0.0,
+   "yaw": 64.00003,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Sack",
+   "cm": [
+    -771.537,
+    -1898.967,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": 64.00003,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Depot",
+   "cm": [
+    -896.469,
+    -1838.034,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": 64.00003,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Buendel",
+   "cm": [
+    -896.469,
+    -1838.034,
+    729.0
+   ],
+   "pitch": 0.0,
+   "yaw": 64.00003,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Bettrolle",
+   "cm": [
+    -896.469,
+    -1838.034,
+    794.0
+   ],
+   "pitch": 0.0,
+   "yaw": 64.00003,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Fass",
+   "cm": [
+    -1021.401,
+    -1777.1,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": 64.00003,
    "roll": 0.0
   },
   {
    "mesh": "SM_Lager_Feldlicht",
    "cm": [
-    -978.621,
-    1928.44,
+    -1116.82,
+    -1851.835,
     1000
    ],
    "pitch": 0.0,
-   "yaw": 122.00003,
+   "yaw": -116.00001,
    "roll": 0.0
   },
   {
    "mesh": "SM_Cult_Geruest",
    "cm": [
-    -187.733,
-    2145.803,
+    -1441.307,
+    -1600.734,
     600
    ],
    "pitch": 0.0,
-   "yaw": -85.0,
+   "yaw": 48.00001,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Netz",
    "cm": [
-    -318.361,
-    2044.031,
-    600.0
+    -1430.601,
+    -1588.844,
+    991.0
    ],
    "pitch": 0.0,
-   "yaw": -85.0,
+   "yaw": 48.00001,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Depot",
    "cm": [
-    -179.889,
-    2056.146,
-    600.0
+    -1265.075,
+    -1612.74,
+    600
    ],
    "pitch": 0.0,
-   "yaw": -85.0,
+   "yaw": 48.00001,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Buendel",
    "cm": [
-    -179.889,
-    2056.146,
-    686.0
+    -1265.075,
+    -1612.74,
+    729.0
    ],
    "pitch": 0.0,
-   "yaw": -85.0,
+   "yaw": 48.00001,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Bettrolle",
    "cm": [
-    -41.418,
-    2068.261,
-    600.0
+    -1265.075,
+    -1612.74,
+    794.0
    ],
    "pitch": 0.0,
-   "yaw": -85.0,
+   "yaw": 48.00001,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Fass",
    "cm": [
-    -41.418,
-    2068.261,
-    686.0
+    -1368.372,
+    -1519.731,
+    600
    ],
    "pitch": 0.0,
-   "yaw": -85.0,
+   "yaw": 48.00001,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Sack",
    "cm": [
-    -41.418,
-    2068.261,
-    772.0
+    -1471.669,
+    -1426.722,
+    600
    ],
    "pitch": 0.0,
-   "yaw": -85.0,
+   "yaw": 48.00001,
    "roll": 0.0
   },
   {
    "mesh": "SM_Lager_Feldlicht",
    "cm": [
-    3.536,
-    2162.537,
+    -1583.991,
+    -1472.261,
     1000
    ],
    "pitch": 0.0,
-   "yaw": 95.00002,
+   "yaw": -132.0,
    "roll": 0.0
   },
   {
    "mesh": "SM_Cult_Geruest",
    "cm": [
-    2036.647,
+    -1806.496,
+    -1173.152,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": 32.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Netz",
+   "cm": [
+    -1793.078,
+    -1164.438,
+    991.0
+   ],
+   "pitch": 0.0,
+   "yaw": 32.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Depot",
+   "cm": [
+    -1639.376,
+    -1230.362,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": 32.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Buendel",
+   "cm": [
+    -1639.376,
+    -1230.362,
+    729.0
+   ],
+   "pitch": 0.0,
+   "yaw": 32.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Bettrolle",
+   "cm": [
+    -1639.376,
+    -1230.362,
+    794.0
+   ],
+   "pitch": 0.0,
+   "yaw": 32.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Fass",
+   "cm": [
+    -1715.081,
+    -1113.787,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": 32.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Sack",
+   "cm": [
+    -1790.786,
+    -997.212,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": 32.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Cult_Geruest",
+   "cm": [
+    -2036.647,
+    -701.274,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": 19.00002,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Waesche",
+   "cm": [
+    -2021.519,
+    -696.065,
+    991.0
+   ],
+   "pitch": 0.0,
+   "yaw": 19.00002,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Sack",
+   "cm": [
+    -1888.332,
+    -797.214,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": 19.00002,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Depot",
+   "cm": [
+    -1933.585,
+    -665.787,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": 19.00002,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Buendel",
+   "cm": [
+    -1933.585,
+    -665.787,
+    729.0
+   ],
+   "pitch": 0.0,
+   "yaw": 19.00002,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Bettrolle",
+   "cm": [
+    -1933.585,
+    -665.787,
+    794.0
+   ],
+   "pitch": 0.0,
+   "yaw": 19.00002,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Fass",
+   "cm": [
+    -1978.839,
+    -534.36,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": 19.00002,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Cult_Geruest",
+   "cm": [
+    -2036.647,
     701.274,
     600
    ],
    "pitch": 0.0,
-   "yaw": -161.0,
+   "yaw": -18.99999,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Waesche",
    "cm": [
-    1906.296,
-    803.4,
-    600.0
+    -2021.519,
+    696.065,
+    991.0
    ],
    "pitch": 0.0,
-   "yaw": -161.0,
+   "yaw": -18.99999,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Fass",
    "cm": [
-    1906.296,
-    803.4,
-    686.0
+    -1978.839,
+    534.36,
+    600
    ],
    "pitch": 0.0,
-   "yaw": -161.0,
+   "yaw": -18.99999,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Sack",
    "cm": [
-    1951.55,
-    671.973,
-    600.0
+    -1933.585,
+    665.787,
+    600
    ],
    "pitch": 0.0,
-   "yaw": -161.0,
+   "yaw": -18.99999,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Depot",
    "cm": [
-    1951.55,
-    671.973,
-    686.0
+    -1888.332,
+    797.214,
+    600
    ],
    "pitch": 0.0,
-   "yaw": -161.0,
+   "yaw": -18.99999,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Buendel",
    "cm": [
-    1951.55,
-    671.973,
-    772.0
+    -1888.332,
+    797.214,
+    729.0
    ],
    "pitch": 0.0,
-   "yaw": -161.0,
+   "yaw": -18.99999,
    "roll": 0.0
   },
   {
-   "mesh": "SM_Cult_Kiste",
+   "mesh": "SM_Quartier_Bettrolle",
    "cm": [
-    1996.804,
-    540.546,
-    600.0
+    -1888.332,
+    797.214,
+    794.0
    ],
    "pitch": 0.0,
-   "yaw": -161.0,
+   "yaw": -18.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Cult_Geruest",
+   "cm": [
+    -1785.747,
+    1204.502,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -34.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Waesche",
+   "cm": [
+    -1772.482,
+    1195.554,
+    991.0
+   ],
+   "pitch": 0.0,
+   "yaw": -34.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Fass",
+   "cm": [
+    -1773.11,
+    1028.313,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -34.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Sack",
+   "cm": [
+    -1695.382,
+    1143.549,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -34.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Depot",
+   "cm": [
+    -1617.654,
+    1258.786,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -34.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Buendel",
+   "cm": [
+    -1617.654,
+    1258.786,
+    729.0
+   ],
+   "pitch": 0.0,
+   "yaw": -34.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Bettrolle",
+   "cm": [
+    -1617.654,
+    1258.786,
+    794.0
+   ],
+   "pitch": 0.0,
+   "yaw": -34.00001,
    "roll": 0.0
   },
   {
    "mesh": "SM_Lager_Feldlicht",
    "cm": [
-    2099.156,
-    519.734,
+    -1678.382,
+    1363.677,
     1000
    ],
    "pitch": 0.0,
-   "yaw": 19.00002,
+   "yaw": 146.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Cult_Geruest",
+   "cm": [
+    -1441.307,
+    1600.734,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -47.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Netz",
+   "cm": [
+    -1430.601,
+    1588.844,
+    991.0
+   ],
+   "pitch": 0.0,
+   "yaw": -47.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Depot",
+   "cm": [
+    -1471.669,
+    1426.722,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -47.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Buendel",
+   "cm": [
+    -1471.669,
+    1426.722,
+    729.0
+   ],
+   "pitch": 0.0,
+   "yaw": -47.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Bettrolle",
+   "cm": [
+    -1471.669,
+    1426.722,
+    794.0
+   ],
+   "pitch": 0.0,
+   "yaw": -47.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Fass",
+   "cm": [
+    -1368.372,
+    1519.731,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -47.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Sack",
+   "cm": [
+    -1265.075,
+    1612.74,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -47.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Lager_Feldlicht",
+   "cm": [
+    -1298.624,
+    1729.207,
+    1000
+   ],
+   "pitch": 0.0,
+   "yaw": 132.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Cult_Geruest",
+   "cm": [
+    -977.896,
+    1919.228,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -63.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Netz",
+   "cm": [
+    -970.632,
+    1904.972,
+    991.0
+   ],
+   "pitch": 0.0,
+   "yaw": -63.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Depot",
+   "cm": [
+    -1052.26,
+    1759.004,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -63.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Buendel",
+   "cm": [
+    -1052.26,
+    1759.004,
+    729.0
+   ],
+   "pitch": 0.0,
+   "yaw": -63.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Bettrolle",
+   "cm": [
+    -1052.26,
+    1759.004,
+    794.0
+   ],
+   "pitch": 0.0,
+   "yaw": -63.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Fass",
+   "cm": [
+    -928.411,
+    1822.108,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -63.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Sack",
+   "cm": [
+    -804.561,
+    1885.213,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -63.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Cult_Geruest",
+   "cm": [
+    -521.1,
+    2090.017,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -75.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Waesche",
+   "cm": [
+    -517.229,
+    2074.492,
+    991.0
+   ],
+   "pitch": 0.0,
+   "yaw": -75.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Fass",
+   "cm": [
+    -629.601,
+    1950.628,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -75.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Sack",
+   "cm": [
+    -494.73,
+    1984.255,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -75.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Depot",
+   "cm": [
+    -359.859,
+    2017.882,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -75.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Buendel",
+   "cm": [
+    -359.859,
+    2017.882,
+    729.0
+   ],
+   "pitch": 0.0,
+   "yaw": -75.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Bettrolle",
+   "cm": [
+    -359.859,
+    2017.882,
+    794.0
+   ],
+   "pitch": 0.0,
+   "yaw": -75.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Lager_Feldlicht",
+   "cm": [
+    -334.803,
+    2136.466,
+    1000
+   ],
+   "pitch": 0.0,
+   "yaw": 104.00003,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Cult_Geruest",
+   "cm": [
+    -37.592,
+    2153.672,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -88.99997,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Waesche",
+   "cm": [
+    -37.313,
+    2137.674,
+    991.0
+   ],
+   "pitch": 0.0,
+   "yaw": -88.99997,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Sack",
+   "cm": [
+    -174.669,
+    2042.263,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -88.99997,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Depot",
+   "cm": [
+    -35.69,
+    2044.689,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -88.99997,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Buendel",
+   "cm": [
+    -35.69,
+    2044.689,
+    729.0
+   ],
+   "pitch": 0.0,
+   "yaw": -88.99997,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Bettrolle",
+   "cm": [
+    -35.69,
+    2044.689,
+    794.0
+   ],
+   "pitch": 0.0,
+   "yaw": -88.99997,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Fass",
+   "cm": [
+    103.289,
+    2047.114,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -88.99997,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Cult_Geruest",
+   "cm": [
+    1077.0,
+    1865.419,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -120.00002,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Netz",
+   "cm": [
+    1069.0,
+    1851.562,
+    991.0
+   ],
+   "pitch": 0.0,
+   "yaw": -120.00002,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Depot",
+   "cm": [
+    902.122,
+    1840.522,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -120.00002,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Buendel",
+   "cm": [
+    902.122,
+    1840.522,
+    729.0
+   ],
+   "pitch": 0.0,
+   "yaw": -120.00002,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Bettrolle",
+   "cm": [
+    902.122,
+    1840.522,
+    794.0
+   ],
+   "pitch": 0.0,
+   "yaw": -120.00002,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Fass",
+   "cm": [
+    1022.5,
+    1771.022,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -120.00002,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Sack",
+   "cm": [
+    1142.878,
+    1701.522,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -120.00002,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Lager_Feldlicht",
+   "cm": [
+    1243.277,
+    1769.419,
+    1000
+   ],
+   "pitch": 0.0,
+   "yaw": 60.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Cult_Geruest",
+   "cm": [
+    1865.419,
+    1077.0,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -150.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Netz",
+   "cm": [
+    1851.562,
+    1069.0,
+    991.0
+   ],
+   "pitch": 0.0,
+   "yaw": -150.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Depot",
+   "cm": [
+    1701.522,
+    1142.878,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -150.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Buendel",
+   "cm": [
+    1701.522,
+    1142.878,
+    729.0
+   ],
+   "pitch": 0.0,
+   "yaw": -150.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Bettrolle",
+   "cm": [
+    1701.522,
+    1142.878,
+    794.0
+   ],
+   "pitch": 0.0,
+   "yaw": -150.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Fass",
+   "cm": [
+    1771.022,
+    1022.5,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -150.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Sack",
+   "cm": [
+    1840.522,
+    902.122,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -150.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Lager_Feldlicht",
+   "cm": [
+    1961.419,
+    910.723,
+    1000
+   ],
+   "pitch": 0.0,
+   "yaw": 30.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Cult_Geruest",
+   "cm": [
+    2080.604,
+    557.496,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -164.99998,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Netz",
+   "cm": [
+    2065.149,
+    553.355,
+    991.0
+   ],
+   "pitch": 0.0,
+   "yaw": -164.99998,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Depot",
+   "cm": [
+    1939.342,
+    663.549,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -164.99998,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Buendel",
+   "cm": [
+    1939.342,
+    663.549,
+    729.0
+   ],
+   "pitch": 0.0,
+   "yaw": -164.99998,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Bettrolle",
+   "cm": [
+    1939.342,
+    663.549,
+    794.0
+   ],
+   "pitch": 0.0,
+   "yaw": -164.99998,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Fass",
+   "cm": [
+    1975.318,
+    529.285,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -164.99998,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Quartier_Sack",
+   "cm": [
+    2011.294,
+    395.021,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -164.99998,
    "roll": 0.0
   },
   {
@@ -6208,13 +7572,34 @@
   {
    "source": "Feldlicht",
    "cm": [
-    -116.503,
-    -288.354,
+    -1553.716,
+    -380.06,
+    104.0
+   ],
+   "aimCm": [
+    -1359.444,
+    -332.538,
+    -21.0
+   ],
+   "powerW": 175,
+   "rangeCm": 500,
+   "diameterCm": 39,
+   "colorLinear": [
+    1,
+    0.52,
+    0.157
+   ]
+  },
+  {
+   "source": "Feldlicht",
+   "cm": [
+    -296.879,
+    -113.961,
     114.9
    ],
    "aimCm": [
-    -41.581,
-    -102.917,
+    -110.162,
+    -42.287,
     -10.1
    ],
    "powerW": 175,
@@ -6229,13 +7614,76 @@
   {
    "source": "Feldlicht",
    "cm": [
-    -308.682,
-    37.901,
+    452.903,
+    -155.947,
+    93.9
+   ],
+   "aimCm": [
+    263.8,
+    -90.834,
+    -31.1
+   ],
+   "powerW": 175,
+   "rangeCm": 500,
+   "diameterCm": 39,
+   "colorLinear": [
+    1,
+    0.52,
+    0.157
+   ]
+  },
+  {
+   "source": "Feldlicht",
+   "cm": [
+    355.966,
+    -320.514,
+    104.0
+   ],
+   "aimCm": [
+    207.337,
+    -186.687,
+    -21.0
+   ],
+   "powerW": 175,
+   "rangeCm": 500,
+   "diameterCm": 39,
+   "colorLinear": [
+    1,
+    0.52,
+    0.157
+   ]
+  },
+  {
+   "source": "Feldlicht",
+   "cm": [
+    -392.374,
+    274.743,
+    93.9
+   ],
+   "aimCm": [
+    -228.543,
+    160.028,
+    -31.1
+   ],
+   "powerW": 175,
+   "rangeCm": 500,
+   "diameterCm": 39,
+   "colorLinear": [
+    1,
+    0.52,
+    0.157
+   ]
+  },
+  {
+   "source": "Feldlicht",
+   "cm": [
+    392.374,
+    274.743,
     114.9
    ],
    "aimCm": [
-    -110.173,
-    13.527,
+    228.543,
+    160.028,
     -10.1
    ],
    "powerW": 175,
@@ -6250,119 +7698,14 @@
   {
    "source": "Feldlicht",
    "cm": [
-    277.103,
-    141.191,
-    114.9
+    1385.138,
+    -628.311,
+    135.9
    ],
    "aimCm": [
-    98.902,
-    50.393,
-    -10.1
-   ],
-   "powerW": 175,
-   "rangeCm": 500,
-   "diameterCm": 39,
-   "colorLinear": [
-    1,
-    0.52,
-    0.157
-   ]
-  },
-  {
-   "source": "Feldlicht",
-   "cm": [
-    343.333,
-    -309.138,
-    114.9
-   ],
-   "aimCm": [
-    194.704,
-    -175.312,
-    -10.1
-   ],
-   "powerW": 175,
-   "rangeCm": 500,
-   "diameterCm": 39,
-   "colorLinear": [
-    1,
-    0.52,
-    0.157
-   ]
-  },
-  {
-   "source": "Feldlicht",
-   "cm": [
-    -332.335,
-    -320.932,
-    114.9
-   ],
-   "aimCm": [
-    -188.467,
-    -182.0,
-    -10.1
-   ],
-   "powerW": 175,
-   "rangeCm": 500,
-   "diameterCm": 39,
-   "colorLinear": [
-    1,
-    0.52,
-    0.157
-   ]
-  },
-  {
-   "source": "Feldlicht",
-   "cm": [
-    -378.448,
-    264.992,
-    200.9
-   ],
-   "aimCm": [
-    -214.618,
-    150.277,
-    75.9
-   ],
-   "powerW": 175,
-   "rangeCm": 500,
-   "diameterCm": 39,
-   "colorLinear": [
-    1,
-    0.52,
-    0.157
-   ]
-  },
-  {
-   "source": "Feldlicht",
-   "cm": [
-    378.448,
-    264.992,
-    200.9
-   ],
-   "aimCm": [
-    214.618,
-    150.277,
-    75.9
-   ],
-   "powerW": 175,
-   "rangeCm": 500,
-   "diameterCm": 39,
-   "colorLinear": [
-    1,
-    0.52,
-    0.157
-   ]
-  },
-  {
-   "source": "Feldlicht",
-   "cm": [
-    1382.747,
-    -632.611,
-    114.9
-   ],
-   "aimCm": [
-    1200.877,
-    -549.405,
-    -10.1
+    1203.001,
+    -545.692,
+    10.9
    ],
    "powerW": 175,
    "rangeCm": 500,
@@ -6418,14 +7761,14 @@
   {
    "source": "Feldlicht",
    "cm": [
-    -131.822,
-    -1507.095,
-    200.9
+    143.326,
+    -1332.143,
+    114.9
    ],
    "aimCm": [
-    -114.395,
-    -1307.856,
-    75.9
+    121.931,
+    -1133.291,
+    -10.1
    ],
    "powerW": 175,
    "rangeCm": 500,
@@ -6481,13 +7824,13 @@
   {
    "source": "Feldlicht",
    "cm": [
-    -607.38,
-    -1341.105,
+    -621.021,
+    -1280.048,
     134.9
    ],
    "aimCm": [
-    -524.869,
-    -1158.918,
+    -533.722,
+    -1100.107,
     9.9
    ],
    "powerW": 175,
@@ -6544,14 +7887,14 @@
   {
    "source": "Feldlicht",
    "cm": [
-    -1371.57,
-    -641.64,
-    200.9
+    -1332.555,
+    -692.812,
+    104.0
    ],
    "aimCm": [
-    -1190.413,
-    -556.892,
-    75.9
+    -1155.106,
+    -600.554,
+    -21.0
    ],
    "powerW": 175,
    "rangeCm": 500,
@@ -6607,14 +7950,14 @@
   {
    "source": "Feldlicht",
    "cm": [
-    676.736,
-    1307.479,
-    134.9
+    931.378,
+    1192.161,
+    200.9
    ],
    "aimCm": [
-    584.803,
-    1129.86,
-    9.9
+    808.249,
+    1034.556,
+    75.9
    ],
    "powerW": 175,
    "rangeCm": 500,
@@ -6670,14 +8013,14 @@
   {
    "source": "Feldlicht",
    "cm": [
-    1283.651,
-    815.125,
-    114.9
+    1225.765,
+    815.459,
+    134.9
    ],
    "aimCm": [
-    1114.814,
-    707.913,
-    -10.1
+    1059.247,
+    704.68,
+    9.9
    ],
    "powerW": 175,
    "rangeCm": 500,
@@ -6733,6 +8076,48 @@
   {
    "source": "Feldlicht",
    "cm": [
+    1529.832,
+    1283.031,
+    28.9
+   ],
+   "aimCm": [
+    1376.591,
+    1154.512,
+    -96.1
+   ],
+   "powerW": 175,
+   "rangeCm": 500,
+   "diameterCm": 39,
+   "colorLinear": [
+    1,
+    0.52,
+    0.157
+   ]
+  },
+  {
+   "source": "Feldlicht",
+   "cm": [
+    1283.031,
+    1529.832,
+    28.9
+   ],
+   "aimCm": [
+    1154.512,
+    1376.591,
+    -96.1
+   ],
+   "powerW": 175,
+   "rangeCm": 500,
+   "diameterCm": 39,
+   "colorLinear": [
+    1,
+    0.52,
+    0.157
+   ]
+  },
+  {
+   "source": "Feldlicht",
+   "cm": [
     2129.099,
     -189.78,
     1028.9
@@ -6754,13 +8139,13 @@
   {
    "source": "Feldlicht",
    "cm": [
-    1810.882,
-    -1135.686,
+    2019.943,
+    -699.219,
     1028.9
    ],
    "aimCm": [
-    1641.446,
-    -1029.425,
+    1830.946,
+    -633.796,
     903.9
    ],
    "powerW": 175,
@@ -6775,13 +8160,13 @@
   {
    "source": "Feldlicht",
    "cm": [
-    1192.398,
-    -1774.053,
+    1610.927,
+    -1404.988,
     1028.9
    ],
    "aimCm": [
-    1080.831,
-    -1608.063,
+    1460.2,
+    -1273.53,
     903.9
    ],
    "powerW": 175,
@@ -6796,13 +8181,13 @@
   {
    "source": "Feldlicht",
    "cm": [
-    -374.621,
-    -2104.457,
+    1223.178,
+    -1752.973,
     1028.9
    ],
    "aimCm": [
-    -339.57,
-    -1907.552,
+    1108.731,
+    -1588.955,
     903.9
    ],
    "powerW": 175,
@@ -6817,13 +8202,13 @@
   {
    "source": "Feldlicht",
    "cm": [
-    -1198.193,
-    -1770.144,
+    831.985,
+    -1968.979,
     1028.9
    ],
    "aimCm": [
-    -1086.084,
-    -1604.52,
+    754.14,
+    -1784.751,
     903.9
    ],
    "powerW": 175,
@@ -6838,13 +8223,13 @@
   {
    "source": "Feldlicht",
    "cm": [
-    -1852.909,
-    -1065.742,
+    -115.36,
+    -2134.425,
     1028.9
    ],
    "aimCm": [
-    -1679.541,
-    -966.025,
+    -104.567,
+    -1934.716,
     903.9
    ],
    "powerW": 175,
@@ -6859,13 +8244,13 @@
   {
    "source": "Feldlicht",
    "cm": [
-    -1867.838,
-    1039.355,
+    -1103.909,
+    -1830.427,
     1028.9
    ],
    "aimCm": [
-    -1693.073,
-    942.108,
+    -1000.621,
+    -1659.162,
     903.9
    ],
    "powerW": 175,
@@ -6880,13 +8265,13 @@
   {
    "source": "Feldlicht",
    "cm": [
-    -967.307,
-    1906.146,
+    -1565.679,
+    -1455.241,
     1028.9
    ],
    "aimCm": [
-    -876.801,
-    1727.797,
+    -1419.186,
+    -1319.081,
     903.9
    ],
    "powerW": 175,
@@ -6901,13 +8286,13 @@
   {
    "source": "Feldlicht",
    "cm": [
-    3.495,
-    2137.537,
+    -1658.979,
+    1347.912,
     1028.9
    ],
    "aimCm": [
-    3.168,
-    1937.537,
+    -1503.756,
+    1221.794,
     903.9
    ],
    "powerW": 175,
@@ -6922,13 +8307,13 @@
   {
    "source": "Feldlicht",
    "cm": [
-    2074.889,
-    513.726,
+    -1283.611,
+    1709.216,
     1028.9
    ],
    "aimCm": [
-    1880.751,
-    465.659,
+    -1163.509,
+    1549.293,
     903.9
    ],
    "powerW": 175,
@@ -6938,11 +8323,178 @@
     1,
     0.52,
     0.157
+   ]
+  },
+  {
+   "source": "Feldlicht",
+   "cm": [
+    -330.932,
+    2111.767,
+    1028.9
+   ],
+   "aimCm": [
+    -299.969,
+    1914.179,
+    903.9
+   ],
+   "powerW": 175,
+   "rangeCm": 500,
+   "diameterCm": 39,
+   "colorLinear": [
+    1,
+    0.52,
+    0.157
+   ]
+  },
+  {
+   "source": "Feldlicht",
+   "cm": [
+    1228.904,
+    1748.963,
+    1028.9
+   ],
+   "aimCm": [
+    1113.921,
+    1585.321,
+    903.9
+   ],
+   "powerW": 175,
+   "rangeCm": 500,
+   "diameterCm": 39,
+   "colorLinear": [
+    1,
+    0.52,
+    0.157
+   ]
+  },
+  {
+   "source": "Feldlicht",
+   "cm": [
+    1938.744,
+    900.195,
+    1028.9
+   ],
+   "aimCm": [
+    1757.344,
+    815.968,
+    903.9
+   ],
+   "powerW": 175,
+   "rangeCm": 500,
+   "diameterCm": 39,
+   "colorLinear": [
+    1,
+    0.52,
+    0.157
+   ]
+  },
+  {
+   "source": "Arbeitslicht",
+   "cm": [
+    1079.444,
+    -668.09,
+    235.0
+   ],
+   "aimCm": [
+    1233.214,
+    -683.582,
+    100
+   ],
+   "powerW": 126,
+   "rangeCm": 370,
+   "diameterCm": 131,
+   "colorLinear": [
+    0.81,
+    0.89,
+    1
+   ]
+  },
+  {
+   "source": "Arbeitslicht",
+   "cm": [
+    -1118.305,
+    -600.781,
+    235.0
+   ],
+   "aimCm": [
+    -1208.606,
+    -726.204,
+    100
+   ],
+   "powerW": 126,
+   "rangeCm": 370,
+   "diameterCm": 131,
+   "colorLinear": [
+    1,
+    0.62,
+    0.34
+   ]
+  },
+  {
+   "source": "Arbeitslicht",
+   "cm": [
+    -686.828,
+    -1067.62,
+    235.0
+   ],
+   "aimCm": [
+    -705.0,
+    -1221.096,
+    100
+   ],
+   "powerW": 126,
+   "rangeCm": 370,
+   "diameterCm": 131,
+   "colorLinear": [
+    1,
+    0.62,
+    0.34
+   ]
+  },
+  {
+   "source": "Arbeitslicht",
+   "cm": [
+    1315.219,
+    1228.952,
+    235.0
+   ],
+   "aimCm": [
+    1372.494,
+    1372.494,
+    100
+   ],
+   "powerW": 126,
+   "rangeCm": 370,
+   "diameterCm": 131,
+   "colorLinear": [
+    1,
+    0.62,
+    0.34
+   ]
+  },
+  {
+   "source": "Arbeitslicht",
+   "cm": [
+    1483.479,
+    -1153.211,
+    835.0
+   ],
+   "aimCm": [
+    1634.214,
+    -1187.326,
+    700
+   ],
+   "powerW": 126,
+   "rangeCm": 370,
+   "diameterCm": 131,
+   "colorLinear": [
+    1,
+    0.62,
+    0.34
    ]
   }
  ],
  "nonBlocking": [
-  "SM_Lager_Spur",
   "SM_Lager_Leitungen",
   "SM_Brut_Brutbelag",
   "SM_Brut_Harzfaeden"
@@ -6958,5 +8510,165 @@
    6000.0,
    122.0
   ]
+ ],
+ "floorPaint": {
+  "map": "../quartier/Weg.png",
+  "centerCm": [
+   0,
+   0,
+   0
+  ],
+  "widthCm": 3200,
+  "colorLinear": [
+   0.94,
+   0.468,
+   0.036
+  ],
+  "srgb": false
+ },
+ "lodDistanceCm": {
+  "SM_Cult_Kiste": [
+   300,
+   700
+  ],
+  "SM_Cult_Plane": [
+   600,
+   1600
+  ]
+ },
+ "workplaces": [
+  {
+   "name": "Kueche",
+   "standCm": [
+    -1145.963,
+    -663.481,
+    0.0
+   ],
+   "yaw": 119.069,
+   "leftHandCm": [
+    -1153.453,
+    -616.067,
+    122.0
+   ],
+   "rightHandCm": [
+    -1181.74,
+    -633.063,
+    123.0
+   ]
+  },
+  {
+   "name": "Lazarett",
+   "standCm": [
+    1192.971,
+    -650.985,
+    0.0
+   ],
+   "yaw": 61.455,
+   "leftHandCm": [
+    1243.631,
+    -607.034,
+    86.7
+   ],
+   "rightHandCm": [
+    1202.524,
+    -584.248,
+    87.0
+   ]
+  },
+  {
+   "name": "Werkstatt",
+   "standCm": [
+    -717.265,
+    -1134.34,
+    0.0
+   ],
+   "yaw": -121.507,
+   "leftHandCm": [
+    -764.818,
+    -1172.703,
+    116.0
+   ],
+   "rightHandCm": [
+    -729.311,
+    -1193.204,
+    115.0
+   ]
+  },
+  {
+   "name": "Mott",
+   "standCm": [
+    -615.94,
+    -1192.84,
+    0.0
+   ],
+   "yaw": -118.977,
+   "leftHandCm": [
+    -657.797,
+    -1233.337,
+    113.0
+   ],
+   "rightHandCm": [
+    -628.352,
+    -1250.338,
+    112.0
+   ]
+  },
+  {
+   "name": "Funk",
+   "standCm": [
+    1546.031,
+    -1123.258,
+    600.0
+   ],
+   "yaw": -37.941,
+   "leftHandCm": [
+    1580.832,
+    -1175.735,
+    707.0
+   ],
+   "rightHandCm": [
+    1604.344,
+    -1143.375,
+    708.0
+   ]
+  },
+  {
+   "name": "Schrein",
+   "standCm": [
+    1326.461,
+    1326.461,
+    0.0
+   ],
+   "yaw": 45.0,
+   "leftHandCm": [
+    1387.979,
+    1362.523,
+    107.0
+   ],
+   "rightHandCm": [
+    1362.523,
+    1387.979,
+    107.0
+   ]
+  },
+  {
+   "name": "Karte",
+   "standCm": [
+    6.3,
+    -296.0,
+    0.0
+   ],
+   "yaw": 90.282,
+   "leftHandCm": [
+    24.0,
+    -235.0,
+    131.0
+   ],
+   "rightHandCm": [
+    -12.0,
+    -235.0,
+    131.0
+   ]
+  }
  ]
 }

@@ -1,0 +1,38 @@
+{
+  "ruine": {
+    "instanzen": 1097,
+    "modelle": 30,
+    "dreiecke": [
+      2800166,
+      511984,
+      173180
+    ],
+    "kisten": 0,
+    "ringbewuchs": 76,
+    "lampen": 0
+  },
+  "vorposten": {
+    "instanzen": 332,
+    "modelle": 28,
+    "dreiecke": [
+      675980,
+      240144,
+      78292
+    ],
+    "kisten": 4,
+    "ringbewuchs": 0,
+    "lampen": 0
+  },
+  "fertig": {
+    "instanzen": 657,
+    "modelle": 53,
+    "dreiecke": [
+      1366360,
+      574984,
+      184574
+    ],
+    "kisten": 11,
+    "ringbewuchs": 0,
+    "lampen": 39
+  }
+}

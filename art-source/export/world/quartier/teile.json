@@ -1,0 +1,189 @@
+[
+ {
+  "mesh": "SM_Quartier_Sack",
+  "cm": [
+   0,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Quartier_Bettrolle",
+  "cm": [
+   500,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Quartier_Buendel",
+  "cm": [
+   1000,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Quartier_Fass",
+  "cm": [
+   1500,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Quartier_Schubkarre",
+  "cm": [
+   2000,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Quartier_Aggregat",
+  "cm": [
+   2500,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Quartier_Waesche",
+  "cm": [
+   3000,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Quartier_Netz",
+  "cm": [
+   3500,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Quartier_Kran",
+  "cm": [
+   4000,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Quartier_Vorhang",
+  "cm": [
+   4500,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Quartier_Funk",
+  "cm": [
+   5000,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Quartier_Kessel",
+  "cm": [
+   5500,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Quartier_Esstisch",
+  "cm": [
+   6000,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Quartier_Kerzen",
+  "cm": [
+   6500,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Quartier_Depot",
+  "cm": [
+   7000,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Quartier_Koffer",
+  "cm": [
+   7500,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Quartier_Vorrat",
+  "cm": [
+   8000,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ }
+]

@@ -1,9 +1,9 @@
 """Estimate unique runtime payloads, excluding editor assets. System Python, no engine required."""
 
-from pathlib import Path
 import json
 import struct
 import sys
+from pathlib import Path
 
 root = Path(__file__).resolve().parents[2]
 notes = root / "_bmad-output/welt-modelle"
@@ -29,6 +29,8 @@ def report(names):
     fbx = 0
     for name in names:
         folder = export / name
+        if name == "quartier":
+            tex.add(folder / "Weg.png")
         materials = folder / "material.json"
         if materials.exists():
             for record in json.loads(materials.read_text()).values():
@@ -41,19 +43,19 @@ def report(names):
         for item in metrics["teile"].values():
             tris += sum(item["dreiecke"])
     # BC1 for colour and BC7 for packed data, or BC7 for everything.
-    lo = sum(mip_bytes(p, 8 if p.name.startswith("C_") else 16) for p in tex)
+    lo = sum(mip_bytes(p, 8 if p.name.startswith("C_") or p.name == "Weg.png" else 16) for p in tex)
     hi = sum(mip_bytes(p, 16) for p in tex)
     print(
-        dict(
-            kits=names,
-            triangles=tris,
-            fbx=fbx,
-            png=sum(p.stat().st_size for p in tex),
-            textureBlocks=[lo, hi],
-            estimateMB=[round((lo + tris * 16) * 1.1 / 1e6, 1), round((hi + tris * 36) * 1.2 / 1e6, 1)],
-        )
+        {
+            "kits": names,
+            "triangles": tris,
+            "fbx": fbx,
+            "png": sum(p.stat().st_size for p in tex),
+            "textureBlocks": [lo, hi],
+            "estimateMB": [round((lo + tris * 16) * 1.1 / 1e6, 1), round((hi + tris * 36) * 1.2 / 1e6, 1)],
+        }
     )
 
 
 if __name__ == "__main__":
-    report(sys.argv[1:] or ["hochkultur", "cult", "brut"])
+    report(sys.argv[1:] or ["hochkultur", "cult", "brut", "lager", "raeumer", "quartier"])

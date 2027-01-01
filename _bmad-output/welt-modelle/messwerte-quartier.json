@@ -1,0 +1,164 @@
+{
+ "teile": {
+  "Sack": {
+   "dreiecke": [
+    220,
+    148,
+    112
+   ],
+   "kollision": 1,
+   "bytes": 40188
+  },
+  "Bettrolle": {
+   "dreiecke": [
+    1084,
+    196,
+    148
+   ],
+   "kollision": 1,
+   "bytes": 67580
+  },
+  "Buendel": {
+   "dreiecke": [
+    268,
+    172,
+    172
+   ],
+   "kollision": 1,
+   "bytes": 42444
+  },
+  "Fass": {
+   "dreiecke": [
+    732,
+    396,
+    228
+   ],
+   "kollision": 1,
+   "bytes": 47772
+  },
+  "Schubkarre": {
+   "dreiecke": [
+    436,
+    388,
+    364
+   ],
+   "kollision": 1,
+   "bytes": 61996
+  },
+  "Aggregat": {
+   "dreiecke": [
+    1544,
+    900,
+    804
+   ],
+   "kollision": 3,
+   "bytes": 102028
+  },
+  "Waesche": {
+   "dreiecke": [
+    2626,
+    1126,
+    586
+   ],
+   "kollision": 1,
+   "bytes": 161980
+  },
+  "Netz": {
+   "dreiecke": [
+    1714,
+    1714,
+    1714
+   ],
+   "kollision": 1,
+   "bytes": 174588
+  },
+  "Kran": {
+   "dreiecke": [
+    878,
+    590,
+    590
+   ],
+   "kollision": 4,
+   "bytes": 79372
+  },
+  "Vorhang": {
+   "dreiecke": [
+    4744,
+    1528,
+    568
+   ],
+   "kollision": 1,
+   "bytes": 212156
+  },
+  "Funk": {
+   "dreiecke": [
+    2208,
+    688,
+    304
+   ],
+   "kollision": 1,
+   "bytes": 83052
+  },
+  "Kessel": {
+   "dreiecke": [
+    1056,
+    720,
+    552
+   ],
+   "kollision": 1,
+   "bytes": 82604
+  },
+  "Esstisch": {
+   "dreiecke": [
+    1004,
+    684,
+    540
+   ],
+   "kollision": 1,
+   "bytes": 63164
+  },
+  "Kerzen": {
+   "dreiecke": [
+    2120,
+    1184,
+    376
+   ],
+   "kollision": 1,
+   "bytes": 106220
+  },
+  "Depot": {
+   "dreiecke": [
+    308,
+    184,
+    184
+   ],
+   "kollision": 1,
+   "bytes": 38156
+  },
+  "Koffer": {
+   "dreiecke": [
+    308,
+    184,
+    184
+   ],
+   "kollision": 1,
+   "bytes": 39180
+  },
+  "Vorrat": {
+   "dreiecke": [
+    308,
+    184,
+    184
+   ],
+   "kollision": 1,
+   "bytes": 39260
+  }
+ },
+ "bytes": 1441740,
+ "instanzen": 17,
+ "hof_dreiecke": [
+  21558,
+  10986,
+  7610
+ ]
+}
