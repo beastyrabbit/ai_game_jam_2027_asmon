@@ -114,19 +114,40 @@ bool FOutpostAutoScaleController::Update(
 	const int32 Step = FMath::Clamp(Config.StepPercent, 1, 25);
 	const int32 MinPct = FMath::Clamp(Config.MinScreenPercentage, 40, BaseScreenPercentage);
 	const int32 MaxPct = FMath::Clamp(FMath::Min(Config.MaxScreenPercentage, BaseScreenPercentage), MinPct, 100);
+	const float OverLimitMs = TargetFrameMs * FMath::Max(1.05f, Config.OverTargetRatio);
+	const float UnderLimitMs = TargetFrameMs * FMath::Clamp(Config.RecoverRatio, 0.4f, 0.95f);
+	const float SustainOver = FMath::Max(1.f, Config.SustainOverSeconds);
+	const float SustainRecover = FMath::Max(1.f, Config.SustainRecoverSeconds);
 
-	// Apply any step that was deferred while in combat as soon as combat ends cleanly.
+	// Finding #14: Cancel stale combat-deferred steps if frame times have already shifted in the opposite direction.
+	if (PendingCombatStep < 0 && FrameTimeMs < UnderLimitMs && OverTargetSeconds <= 0.f)
+	{
+		PendingCombatStep = 0;
+	}
+	else if (PendingCombatStep > 0 && FrameTimeMs > OverLimitMs)
+	{
+		PendingCombatStep = 0;
+	}
+
+	// Apply any still-valid step that was deferred while in combat as soon as combat ends cleanly.
 	if (PendingCombatStep != 0 && !bInCombat && !bInMenuOrOverlay)
 	{
-		const int32 Desired = FMath::Clamp(CurrentScreenPercentage + PendingCombatStep * Step, MinPct, MaxPct);
+		const bool bStillValid = (PendingCombatStep < 0)
+			? (OverTargetSeconds > 0.f && FrameTimeMs >= UnderLimitMs)
+			: (UnderTargetSeconds > 0.f && FrameTimeMs <= OverLimitMs);
+		const int32 StepDir = PendingCombatStep;
 		PendingCombatStep = 0;
-		if (Desired != CurrentScreenPercentage)
+		if (bStillValid)
 		{
-			CurrentScreenPercentage = Desired;
-			OverTargetSeconds = 0.f;
-			UnderTargetSeconds = 0.f;
-			CooldownRemaining = FMath::Max(0.f, Config.CooldownSeconds);
-			return true;
+			const int32 Desired = FMath::Clamp(CurrentScreenPercentage + StepDir * Step, MinPct, MaxPct);
+			if (Desired != CurrentScreenPercentage)
+			{
+				CurrentScreenPercentage = Desired;
+				OverTargetSeconds = 0.f;
+				UnderTargetSeconds = 0.f;
+				CooldownRemaining = FMath::Max(0.f, Config.CooldownSeconds);
+				return true;
+			}
 		}
 	}
 
@@ -136,14 +157,15 @@ bool FOutpostAutoScaleController::Update(
 		return false;
 	}
 
-	const float OverLimitMs = TargetFrameMs * FMath::Max(1.05f, Config.OverTargetRatio);
-	const float UnderLimitMs = TargetFrameMs * FMath::Clamp(Config.RecoverRatio, 0.4f, 0.95f);
-
 	if (FrameTimeMs > OverLimitMs)
 	{
-		OverTargetSeconds += Dt;
+		OverTargetSeconds = FMath::Min(SustainOver, OverTargetSeconds + Dt);
 		UnderTargetSeconds = FMath::Max(0.f, UnderTargetSeconds - Dt * 2.f);
-		if (OverTargetSeconds >= FMath::Max(1.f, Config.SustainOverSeconds) && CurrentScreenPercentage > MinPct)
+		if (PendingCombatStep > 0)
+		{
+			PendingCombatStep = 0;
+		}
+		if (OverTargetSeconds >= SustainOver && CurrentScreenPercentage > MinPct)
 		{
 			if (bInCombat)
 			{
@@ -158,29 +180,45 @@ bool FOutpostAutoScaleController::Update(
 			return true;
 		}
 	}
-	else if (FrameTimeMs < UnderLimitMs && CurrentScreenPercentage < MaxPct)
+	else if (FrameTimeMs < UnderLimitMs)
 	{
-		UnderTargetSeconds += Dt;
+		// Always decay OverTargetSeconds during recovery (even at MaxPct during combat!) and cancel stale step-down (finding #14).
 		OverTargetSeconds = FMath::Max(0.f, OverTargetSeconds - Dt * 2.f);
-		if (UnderTargetSeconds >= FMath::Max(1.f, Config.SustainRecoverSeconds))
+		if (PendingCombatStep < 0 && OverTargetSeconds <= 0.f)
 		{
-			if (bInCombat)
+			PendingCombatStep = 0;
+		}
+		if (CurrentScreenPercentage < MaxPct)
+		{
+			UnderTargetSeconds = FMath::Min(SustainRecover, UnderTargetSeconds + Dt);
+			if (UnderTargetSeconds >= SustainRecover)
 			{
-				PendingCombatStep = 1;
-				return false;
+				if (bInCombat)
+				{
+					PendingCombatStep = 1;
+					return false;
+				}
+				CurrentScreenPercentage = FMath::Min(MaxPct, CurrentScreenPercentage + Step);
+				OverTargetSeconds = 0.f;
+				UnderTargetSeconds = 0.f;
+				CooldownRemaining = FMath::Max(0.f, Config.CooldownSeconds);
+				return true;
 			}
-			CurrentScreenPercentage = FMath::Min(MaxPct, CurrentScreenPercentage + Step);
-			OverTargetSeconds = 0.f;
-			UnderTargetSeconds = 0.f;
-			CooldownRemaining = FMath::Max(0.f, Config.CooldownSeconds);
-			return true;
 		}
 	}
 	else
 	{
-		// In the healthy hysteresis band: decay timers gently so brief single-frame spikes never accumulate.
+		// In the healthy hysteresis band: decay timers gently and drop any stale combat-deferred step once decayed.
 		OverTargetSeconds = FMath::Max(0.f, OverTargetSeconds - Dt * 0.5f);
 		UnderTargetSeconds = FMath::Max(0.f, UnderTargetSeconds - Dt * 0.5f);
+		if (PendingCombatStep < 0 && OverTargetSeconds <= 0.f)
+		{
+			PendingCombatStep = 0;
+		}
+		if (PendingCombatStep > 0 && UnderTargetSeconds <= 0.f)
+		{
+			PendingCombatStep = 0;
+		}
 	}
 
 	return false;
@@ -620,6 +658,10 @@ void UOutpostQualitySubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	UOutpostSettings* Settings = GetGameInstance() ? GetGameInstance()->GetSubsystem<UOutpostSettings>() : nullptr;
 	const bool bAutoScaleEnabled = !bCliDisableAutoScale && (Settings ? Settings->GetData().bAutoResolutionScale : Config.AutoScale.EnabledByDefault);
 
+	const bool bHasPriorUserChoice = Settings && (Settings->WasLoadedFromDisk()
+		|| Settings->GetData().bHasUserChosenQuality
+		|| Settings->GetData().bHasRunHardwareBenchmark);
+
 	if (CliForcedQualityTier != INDEX_NONE)
 	{
 		ActiveTierIndex = FMath::Clamp(CliForcedQualityTier, 0, QualityTierCount - 1);
@@ -632,7 +674,7 @@ void UOutpostQualitySubsystem::Initialize(FSubsystemCollectionBase& Collection)
 		bInitialBenchmarkDone = true;
 		bInitialBenchmarkPending = false;
 	}
-	else if (Settings && !Settings->GetData().bHasRunHardwareBenchmark && !bCliDisableAutoBench && !IsRunningCommandlet())
+	else if (Settings && !bHasPriorUserChoice && !bCliDisableAutoBench && !IsRunningCommandlet())
 	{
 		// Start on a guaranteed-safe tier right away so the first frame & menu render immediately (never a black screen),
 		// then complete the <= 5 s hardware benchmark on the first game tick.
@@ -648,6 +690,7 @@ void UOutpostQualitySubsystem::Initialize(FSubsystemCollectionBase& Collection)
 		ApplyQualityTier(ActiveTierIndex, true);
 		SetAutoScaleEnabled(bAutoScaleEnabled);
 		bInitialBenchmarkDone = true;
+		bInitialBenchmarkPending = false;
 	}
 }
 
@@ -938,11 +981,37 @@ void UOutpostQualitySubsystem::SetAutoScaleEnabled(bool bEnabled)
 	}
 }
 
+void UOutpostQualitySubsystem::MarkUserChosenQuality()
+{
+	bInitialBenchmarkPending = false;
+	bInitialBenchmarkDone = true;
+}
+
+bool UOutpostQualitySubsystem::StepAutoScale(float DeltaSeconds, float FrameTimeMs, float TargetFrameMs, bool bInCombat, bool bInMenuOrOverlay)
+{
+	if (AutoScale.Update(DeltaSeconds, FrameTimeMs, TargetFrameMs, bInCombat, bInMenuOrOverlay, Config.AutoScale))
+	{
+		ApplyScreenPercentageOnly(AutoScale.CurrentScreenPercentage);
+		return true;
+	}
+	return false;
+}
+
 int32 UOutpostQualitySubsystem::RunFirstLaunchBenchmarkNow(bool bForceRerun)
 {
-	if (bInitialBenchmarkDone && !bForceRerun)
+	UOutpostSettings* Settings = GetGameInstance() ? GetGameInstance()->GetSubsystem<UOutpostSettings>() : nullptr;
+	// Finding #12: Never overwrite an existing player-chosen or previously saved quality tier unless explicitly forced!
+	if (!bForceRerun)
 	{
-		return ActiveTierIndex;
+		const bool bHasPriorUserChoice = Settings && (Settings->WasLoadedFromDisk()
+			|| Settings->GetData().bHasUserChosenQuality
+			|| Settings->GetData().bHasRunHardwareBenchmark);
+		if (bInitialBenchmarkDone || bHasPriorUserChoice)
+		{
+			bInitialBenchmarkPending = false;
+			bInitialBenchmarkDone = true;
+			return ActiveTierIndex;
+		}
 	}
 	bInitialBenchmarkPending = false;
 	bInitialBenchmarkDone = true;
@@ -968,11 +1037,9 @@ int32 UOutpostQualitySubsystem::RunFirstLaunchBenchmarkNow(bool bForceRerun)
 	UE_LOG(LogTemp, Display, TEXT("outpost quality: first-launch benchmark finished in %.2fs (CPU=%.1f, GPU=%.1f -> tier %d, cap=%d)"),
 		ElapsedSec, CpuScore, GpuScore, ChosenTier, SafetyDecision.MaxSafeTier);
 
-	if (UOutpostSettings* Settings = GetGameInstance() ? GetGameInstance()->GetSubsystem<UOutpostSettings>() : nullptr)
+	if (Settings)
 	{
-		Settings->MutableData().QualityLevel = ChosenTier;
-		Settings->MutableData().bHasRunHardwareBenchmark = true;
-		Settings->ApplyAndSave(false);
+		Settings->ApplyBenchmarkChosenQuality(ChosenTier);
 	}
 	else
 	{
