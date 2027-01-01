@@ -6,7 +6,7 @@ import numpy as np
 from PIL import Image
 
 src = Path(sys.argv[1])
-out = Path(__file__).resolve().parents[1] / "export/world/fotos"
+out = Path(sys.argv[2]) if len(sys.argv) > 2 else Path(__file__).resolve().parents[1] / "export/world/fotos"
 out.mkdir(exist_ok=True, parents=True)
 rng = np.random.default_rng(59)
 N = 1024
@@ -89,8 +89,9 @@ for key, tone, exposure in (
         key,
         col,
         clamp(0.24 + 0.48 * relief + 0.26 * rust_h - 0.21 * chips),
-        clamp(0.17 + rough * 0.5 + 0.26 * loss - 0.28 * oil),
-        clamp((0.83 if key == "Stahl" else 0.13) + chips * 0.19 - loss * 0.22),
+        # Rust, dust and old runs leave a dry surface. Only exposed steel conducts.
+        clamp((0.61 if key == "Stahl" else 0.64) + rough * 0.31 + 0.16 * loss + 0.09 * dust - 0.045 * oil),
+        clamp((0.84 if key == "Stahl" else 0.0) * (1 - loss) * (1 - 0.55 * dust)),
     )
 save(
     "Stoff",

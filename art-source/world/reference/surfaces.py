@@ -59,7 +59,8 @@ film = clip(0.38 - cloud * 0.47 + noise(17) * 0.13)
 aged = tone * (1 - 0.48 * film)
 save("Steel_C", aged, aged * (1 - 0.125 * film), aged * (1 - 0.21 * film))
 save("Steel_N", normal(nx, ny))
-save("Steel_ORM", ao, rough + 0.135 * film, photo(steel + "Metalness") * (1 - 0.36 * film))
+# Worn, passivated stock. Preserve the grain without reproducing polished raw sheet.
+save("Steel_ORM", ao, 0.41 + 0.56 * (rough + 0.135 * film), photo(steel + "Metalness") * (1 - 0.36 * film))
 u = np.arange(n, dtype="f") / n
 x = (u[None, :] - 0.5) * 1.70
 z = (1 - u[:, None]) * 2.42
@@ -169,7 +170,7 @@ for f, key in ((rust, "rust"), (mud, "mud")):
 save(
     "Panel_ORM",
     ao * (1 - 0.34 * clip(1 - d * 114)),
-    rough + 0.055 - 0.22 * water,
+    0.47 + 0.52 * rough - 0.085 * edge - 0.065 * water,
     edge * (1 - rust) * (1 - mud),
 )
 save(

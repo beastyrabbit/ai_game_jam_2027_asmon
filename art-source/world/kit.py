@@ -10,13 +10,13 @@ from forms import Part
 from mathutils import Matrix
 
 PALETTE = {
-    "Keramik": ((0.82, 0.75, 0.61), 0.63, 0.035, 0),
-    "Stein": ((0.095, 0.108, 0.12), 0.26, 0.19, 0),
-    "Kante": ((0.52, 0.38, 0.20), 0.26, 0.73, 0),
+    "Keramik": ((0.82, 0.75, 0.61), 0.74, 0.0, 0),
+    "Stein": ((0.095, 0.108, 0.12), 0.84, 0.0, 0),
+    "Kante": ((0.52, 0.38, 0.20), 0.59, 0.68, 0),
     "Licht": ((0.29, 1, 0.76), 0.2, 0.25, 6.0),
     "Harz": ((0.40, 0.147, 0.024), 0.19, 0.38, 0),
     "Glas": ((0.019, 0.044, 0.058), 0.135, 0.66, 0),
-    "Rille": ((0.063, 0.075, 0.075), 0.42, 0.54, 0),
+    "Rille": ((0.063, 0.075, 0.075), 0.81, 0.0, 0),
     "Erde": ((0.09, 0.07, 0.04), 0.84, 0, 0),
     "Altmetall": ((0.23, 0.14, 0.065), 0.42, 0.65, 0),
     "Splitterglas": ((0.04, 0.085, 0.12), 0.29, 0.53, 0),
@@ -56,7 +56,9 @@ def materials(palette=PALETTE):
         link(noise.outputs["Fac"], bump.inputs["Height"])
         link(bump.outputs[0], bs.inputs["Normal"])
         gloss = node("MapRange")
-        for i, v in enumerate((0.34, 0.7, rough * 0.55, rough * 1.25)):
+        # The underside of the floor module is also the ceiling in the living quarters.
+        low, high = (0.90, 1.10) if key in ("Kante", "Rille") else (0.55, 1.25)
+        for i, v in enumerate((0.34, 0.7, rough * low, rough * high)):
             gloss.inputs[i + 1].default_value = v
         link(noise.outputs["Fac"], gloss.inputs[0])
         link(gloss.outputs[0], bs.inputs["Roughness"])

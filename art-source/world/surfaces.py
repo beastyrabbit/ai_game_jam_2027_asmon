@@ -33,6 +33,8 @@ def maps(directory, palette):
         wear = np.maximum(0, streaks + grain * 0.25 - 0.36)
         face = np.clip(0.64 + grain * 0.14 - wear * 0.3, 0.13, 0.98)
         rough = np.clip(roughness * (1 + grain * 0.31 + 0.35 * wear), 0, 1)
+        if name in ("Kante", "Rille"):
+            rough = np.clip(rough, 0.90 * roughness, 1.10 * roughness)
         height = np.clip(0.5 + grain * 0.085 + noise(size // 2, size // 2) * 0.06, 0.08, 0.92)
         image = bpy.data.images.new("T_" + name, size, size, alpha=False)
         image.colorspace_settings.name = "Non-Color"

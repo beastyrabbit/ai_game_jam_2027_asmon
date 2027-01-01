@@ -1,5 +1,34 @@
 # Schutzwand und Dachkante · Sichtprobe
 
+## Zweite Sichtprobe · trockene Oberflächen
+
+[Schutzkorb und Deck](pruefbilder/nah-material-lampe.webp) · [Quartier und Hof](pruefbilder/hoch-material-quartier.webp)
+
+Links steht die bisherige Fassung aus ce2d144, rechts die gleiche Szene mit überarbeiteten Materialien. Geometrie, Kamera, Lichtquellen und Belichtung sind je Paar identisch. Am Deck gilt weiterhin der neutrale Himmel der ersten Probe. In den Räumen gilt die ursprüngliche Beleuchtung mit 14 Abtastungen und der bisherigen Farbkurve. Die Änderungen stecken in den Skripten. Die Spielmodelle, die gespeicherten Blender-Dateien und der bestehende Export bleiben bis zur Freigabe unverändert.
+
+- Stein hatte 19 Prozent Metallanteil und eine Rauheit von 0,26. Jetzt sind es null Prozent und 0,84. Auch die Unterseite derselben Platte an der Quartierdecke ist matt. Das betrifft ebenfalls die Halle, die Schleuse und den Hof.
+- Der Zinkrand an der Lampe hatte die Glätte polierten Metalls. Die mittlere Rauheit (Median) steigt von 0,37 auf 0,71. Das Zink ist dunkler, Lichtfarbe und Leuchtstärke bleiben gleich. Lack, Gummi und Rost an den neuen Wänden haben keinen Metallanteil. Die freiliegenden Kanten des gepressten Blechs behalten ihren eigenen Glanz.
+- Bei den bisherigen Stahl-, Lack- und Emailleflächen fiel die Rauheit stellenweise bis auf null. Die drei Karten liegen jetzt überall über 0,61. Farb- und Reliefbilder bleiben erhalten. Glas, Wasser, Öl und die feuchten Oberflächen im Nest behalten ihre eigenen Werte.
+- Zur Kontrolle dient der freie Gang im Quartier. Im Bildausschnitt von (710, 515) bis ausschließlich (1210, 775) bei 1440 × 810 Pixeln fällt das 95. Perzentil der Grauwerte von 172 auf 78, der Median steigt von 53 auf 58. Die hellen Streifen sind schwächer, während der Boden insgesamt lesbar bleibt. Die Messung gilt für das Blender-Bild. Ein Test im Spiel ist noch offen.
+
+Für den Nachbau zuerst die unten beschriebenen Deckbilder erzeugen. Die ursprünglichen Aufnahmen von ce2d144 vor dem neuen Lauf unter `before/` sichern. Die 1K-Fotos sind in [KI und Assets](ki-und-assets.md#oberflächen-neu-berechnen) beschrieben. `FOTOS` bezeichnet den Ordner mit den ursprünglichen 1K-Fotos, `REF` den separaten Arbeitsordner. Die Raumprobe schreibt die Materialien für alle neun Baukästen und Kontrollbilder nach `after/`. Für die Vergleichstafeln liegen auch die alten Raumaufnahmen unter `before/`.
+
+```sh
+python3 art-source/world/photos.py "$FOTOS" "$REF/after/fotos"
+```
+
+```sh
+art-source/world/reference/run.sh rooms "$REF/after" "$REF"
+```
+
+```sh
+art-source/world/reference/run.sh compare "$REF" "$REF" matt
+```
+
+Die neue Arbeitsfassung belegt 62.699.093 Bytes für die PNG-Dateien der Deckprobe einschließlich Arbeitsmaske. Die elf im Spiel benötigten Karten haben dieselben Auflösungen und Kanalzahlen wie zuvor. Der geschätzte Speicherbedarf bleibt gleich.
+
+## Erste Sichtprobe · Konstruktion
+
 Die beiden Bilder vergleichen den Stand 3a31fdb links mit dem Entwurf rechts. Oben liegt der vordere Rand von Soft Landing, unten die zwölf Meter lange Südbrüstung auf dem Dach. Beide Ansichten sind Ausschnitte. Das umliegende Gelände ist nur teilweise geladen. Die Freigabe für die Übertragung ins Spiel steht aus.
 
 [Spielersicht](pruefbilder/hoch-vergleich-deck.webp) · [Nahaufnahme](pruefbilder/nah-vergleich-deck.webp) · [Messwerte](messwerte-referenz-deck.json) · [Quellen](ki-und-assets.md#referenz-landedeck-und-brustwehr--01012027)

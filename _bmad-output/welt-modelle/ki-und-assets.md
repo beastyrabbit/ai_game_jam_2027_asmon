@@ -72,3 +72,5 @@ Nur für die getrennte Vergleichsszene. [Lizenz Poly Haven](https://polyhaven.co
 - [Modular Electric Cables](https://polyhaven.com/a/modular_electric_cables) von Kuutti Siitonen. Einzelteile des Leitungssatzes in den Anschluss am Pfosten eingepasst und neu beschichtet.
 - Interne Brustwehr mit zwei 86-cm-Feldern und Leuchte aus jam/pflanzen 92c30bd. OpenAI Codex (gpt-6.3-astra), Blender 5.3.1 und Cycles, Python mit NumPy und Pillow für Konstruktion, Übertragung der Oberflächendetails, Materialbearbeitung, Messung und Vergleich. Keine Bildgenerierungsanfrage.
 - [DejaVu Sans Bold](https://dejavu-fonts.github.io/License.html) aus dem System unter der Bitstream-Vera-Lizenz mit DejaVu-Ergänzungen, nur für gerasterte Bildüberschriften. Keine Schriftdatei im Projekt. Alle Markierungen im Spielmotiv sind selbst gezeichnet. ImageMagick diente der internen Bildkontrolle.
+
+01.01.2027 · OpenAI Codex (gpt-6.3-astra), Blender 5.3.1 mit Cycles, Python, Pillow, NumPy und ImageMagick für den zweiten Materialvergleich an Lampe, Landedeck, Quartier, Halle und Hof. Vorhandene CC0-Fotos und Modelle wie oben, keine neue Fremdquelle und keine Bildgenerierungsanfrage.
