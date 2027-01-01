@@ -222,6 +222,7 @@ struct FOutpostHudSnapshot
 {
 	bool bValid = false;
 	bool bAlive = true;
+	bool bHideCombatHud = false;
 	bool bUsingGraybox = true;
 	bool bShowPlaceholders = false;
 

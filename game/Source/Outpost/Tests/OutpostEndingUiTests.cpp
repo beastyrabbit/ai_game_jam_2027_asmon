@@ -1,9 +1,13 @@
 #include "CoreMinimal.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
+#include "HAL/FileManager.h"
+#include "ImageUtils.h"
 #include "Misc/AutomationTest.h"
+#include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "OutpostEndingUi.h"
+#include "OutpostMenu.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -101,11 +105,79 @@ bool FOutpostEndingRoofHorizonAndSkipTest::RunTest(const FString&)
 	SkipSeq.SkipCurrentPhase(Cfg, SkipSw, SkipRings);
 	TestEqual(TEXT("Skip 3 -> FinalScreen"), SkipSeq.Phase, EOutpostEndingPhase::FinalScreen);
 
-	// 3. Credits file loads real credits.txt with no forbidden word "demo"
-	TArray<FString> CreditLines;
-	TestTrue(TEXT("Real credits.txt loads for ending credits"),
-		OutpostEndingUiRules::LoadCreditsLines(FPaths::ProjectContentDir() / Cfg.CreditsFile, CreditLines));
-	TestTrue(TEXT("credits.txt has content"), CreditLines.Num() >= 10);
+	// 2b. Finding #9: Second ending playthrough on the same sequencer must fire all 3 horizon lights & rings again
+	Seq.StartRoofScene(false, Cfg);
+	Seq.NotifyH911Completed();
+	TArray<FName> SecondSwitches;
+	TArray<int32> SecondRings;
+	for (int32 i = 0; i < 200; ++i)
+	{
+		TArray<FName> Sw; TArray<int32> R;
+		Seq.Tick(0.1f, false, Cfg, Sw, R);
+		SecondSwitches.Append(Sw);
+		SecondRings.Append(R);
+	}
+	TestEqual(TEXT("Second playthrough triggers all 3 horizon switches again"), SecondSwitches.Num(), 3);
+	TestEqual(TEXT("Second playthrough triggers all 3 approach rings again"), SecondRings.Num(), 3);
+
+	// 3. Finding #10: Credits parsed via OutpostMenuRules::ParseCreditsText — no '#' comments, mandatory notices intact, wrapping never truncates
+	TArray<FOutpostEndingCreditRow> CreditRows;
+	TestTrue(TEXT("Real credits.txt parses cleanly into ending credit rows"),
+		OutpostEndingUiRules::LoadCreditsRows(FPaths::ProjectContentDir() / Cfg.CreditsFile, CreditRows));
+	TestTrue(TEXT("credits.txt yields >= 15 parsed rows"), CreditRows.Num() >= 15);
+	bool bHasUnrealNotice = false;
+	bool bHasPolyHaven = false;
+	bool bHasCC0 = false;
+	bool bHasCommentLeak = false;
+	for (const FOutpostEndingCreditRow& Row : CreditRows)
+	{
+		if (Row.Text.TrimStart().StartsWith(TEXT("#"))) { bHasCommentLeak = true; }
+		if (Row.Text.Contains(TEXT("Unreal")) && Row.Text.Contains(TEXT("Epic Games"))) { bHasUnrealNotice = true; }
+		if (Row.Text.Contains(TEXT("polyhaven.com"))) { bHasPolyHaven = true; }
+		if (Row.Text.Contains(TEXT("CC0"))) { bHasCC0 = true; }
+	}
+	TestFalse(TEXT("Ending credits strip all '#' comment lines"), bHasCommentLeak);
+	TestTrue(TEXT("Ending credits include mandatory Unreal Engine notice"), bHasUnrealNotice);
+	TestTrue(TEXT("Ending credits include Poly Haven attribution"), bHasPolyHaven);
+	TestTrue(TEXT("Ending credits include CC0 license reference"), bHasCC0);
+
+	// Word-wrap test: long license line wraps cleanly to narrow width without dropping any words
+	const FString LongLicense = TEXT("Down Comes Heaven uses Unreal(R) Engine. Unreal(R) is a trademark or registered trademark of Epic Games, Inc.");
+	TArray<FString> Wrapped;
+	OutpostEndingUiRules::WrapTextToWidth(LongLicense, 240.f,
+		[](const FString& S) -> float { return static_cast<float>(S.Len()) * 9.f; },
+		Wrapped);
+	TestTrue(TEXT("Long license line wraps across multiple lines"), Wrapped.Num() >= 3);
+	FString Rejoined;
+	for (const FString& W : Wrapped)
+	{
+		TestTrue(TEXT("Every wrapped line fits MaxWidthPx"), static_cast<float>(W.Len()) * 9.f <= 240.01f);
+		if (!Rejoined.IsEmpty()) { Rejoined += TEXT(" "); }
+		Rejoined += W;
+	}
+	TestEqual(TEXT("Wrapped license text preserves all words without truncation"), Rejoined, LongLicense);
+
+	// 4. Finding #11: Every configured credit slide resolves to an existing, decodable image file on disk
+	TestEqual(TEXT("6 credit slides configured"), Cfg.CreditSlides.Num(), 6);
+	for (int32 i = 0; i < Cfg.CreditSlides.Num(); ++i)
+	{
+		const FOutpostEndingSlideDef& Sl = Cfg.CreditSlides[i];
+		FString Resolved = FPaths::ProjectContentDir() / Sl.ImagePath;
+		if (!IFileManager::Get().FileExists(*Resolved) && !Sl.FallbackPath.IsEmpty())
+		{
+			Resolved = FPaths::ProjectContentDir() / Sl.FallbackPath;
+		}
+		TestTrue(FString::Printf(TEXT("Credit slide %d resolves to existing file: %s"), i, *Resolved),
+			IFileManager::Get().FileExists(*Resolved));
+		TArray<uint8> Bytes;
+		if (TestTrue(FString::Printf(TEXT("Credit slide %d reads bytes"), i), FFileHelper::LoadFileToArray(Bytes, *Resolved)))
+		{
+			FImage Decoded;
+			const bool bOk = FImageUtils::DecompressImage(Bytes.GetData(), Bytes.Num(), Decoded);
+			TestTrue(FString::Printf(TEXT("Credit slide %d decodes cleanly"), i),
+				bOk && Decoded.SizeX > 0 && Decoded.SizeY > 0 && Decoded.RawData.Num() > 0);
+		}
+	}
 
 	return true;
 }

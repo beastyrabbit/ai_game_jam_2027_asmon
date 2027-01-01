@@ -182,12 +182,23 @@ struct FOutpostEndingSequencer
 		float& OutHfov) const;
 };
 
+struct FOutpostEndingCreditRow
+{
+	FString Text;
+	bool bIsHeading = false;
+	bool bIsLabel = false;
+	bool bIsSpacer = false;
+};
+
 namespace OutpostEndingUiRules
 {
 	bool LoadConfigFromFile(const FString& FilePath, FOutpostEndingUiConfig& OutConfig, FString* OutError = nullptr);
 	void RegisterLocalization(const FOutpostEndingUiConfig& Config);
 	FText GetLocalizedText(const FString& Key, const FString& FallbackEnglish);
+	void BuildCreditsRowsFromText(const FString& RawText, TArray<FOutpostEndingCreditRow>& OutRows);
+	bool LoadCreditsRows(const FString& FilePath, TArray<FOutpostEndingCreditRow>& OutRows);
 	bool LoadCreditsLines(const FString& FilePath, TArray<FString>& OutLines);
+	void WrapTextToWidth(const FString& Text, float MaxWidthPx, TFunctionRef<float(const FString&)> MeasureFn, TArray<FString>& OutWrapped);
 }
 
 /**
@@ -228,6 +239,8 @@ public:
 	const FOutpostEndingUiConfig& GetConfig() const { return Config; }
 	const FOutpostEndingSequencer& GetSequencer() const { return Sequencer; }
 	const TArray<FString>& GetCreditsLines() const { return CreditsLines; }
+	const TArray<FOutpostEndingCreditRow>& GetCreditsRows() const { return CreditsRows; }
+	void UpdateMeasuredCreditsHeight(float MeasuredHeightPx) const;
 	const FSlateBrush* GetSlideBrush(int32 SlideIndex) const;
 	FString GetFormattedPlaytime() const;
 	int32 GetCompletedQuests() const { return SavedCompletedQuests; }
@@ -260,8 +273,9 @@ private:
 	void OnWorldBeginTearDown(UWorld* World);
 
 	FOutpostEndingUiConfig Config;
-	FOutpostEndingSequencer Sequencer;
+	mutable FOutpostEndingSequencer Sequencer;
 	TArray<FString> CreditsLines;
+	TArray<FOutpostEndingCreditRow> CreditsRows;
 
 	UPROPERTY()
 	TArray<TObjectPtr<UTexture2D>> LoadedSlideTextures;

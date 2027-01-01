@@ -122,17 +122,138 @@ namespace OutpostEndingUiRules
 		return FText::FromString(FallbackEnglish);
 	}
 
-	bool LoadCreditsLines(const FString& FilePath, TArray<FString>& OutLines)
+	void BuildCreditsRowsFromText(const FString& RawText, TArray<FOutpostEndingCreditRow>& OutRows)
 	{
-		OutLines.Reset();
+		OutRows.Reset();
+		TArray<FOutpostCreditsSection> Sections;
+		OutpostMenuRules::ParseCreditsText(RawText, Sections);
+		for (int32 s = 0; s < Sections.Num(); ++s)
+		{
+			const FOutpostCreditsSection& Sec = Sections[s];
+			if (s > 0)
+			{
+				FOutpostEndingCreditRow Spacer;
+				Spacer.bIsSpacer = true;
+				OutRows.Add(Spacer);
+			}
+			if (!Sec.Title.IsEmpty())
+			{
+				FOutpostEndingCreditRow Head;
+				Head.Text = Sec.Title;
+				Head.bIsHeading = true;
+				OutRows.Add(MoveTemp(Head));
+			}
+			for (const FOutpostCreditsEntry& E : Sec.Entries)
+			{
+				if (!E.Label.IsEmpty() && !E.Value.IsEmpty())
+				{
+					FOutpostEndingCreditRow LabelRow;
+					LabelRow.Text = E.Label;
+					LabelRow.bIsLabel = true;
+					OutRows.Add(MoveTemp(LabelRow));
+
+					FOutpostEndingCreditRow ValueRow;
+					ValueRow.Text = E.Value;
+					OutRows.Add(MoveTemp(ValueRow));
+				}
+				else
+				{
+					const FString Only = !E.Label.IsEmpty() ? E.Label : E.Value;
+					if (!Only.IsEmpty())
+					{
+						FOutpostEndingCreditRow LineRow;
+						LineRow.Text = Only;
+						OutRows.Add(MoveTemp(LineRow));
+					}
+				}
+			}
+		}
+	}
+
+	bool LoadCreditsRows(const FString& FilePath, TArray<FOutpostEndingCreditRow>& OutRows)
+	{
+		OutRows.Reset();
 		FString Raw;
 		if (!FFileHelper::LoadFileToString(Raw, *FilePath))
 		{
 			return false;
 		}
-		Raw.ReplaceInline(TEXT("\r\n"), TEXT("\n"));
-		Raw.ParseIntoArrayLines(OutLines, false);
+		BuildCreditsRowsFromText(Raw, OutRows);
+		return !OutRows.IsEmpty();
+	}
+
+	bool LoadCreditsLines(const FString& FilePath, TArray<FString>& OutLines)
+	{
+		OutLines.Reset();
+		TArray<FOutpostEndingCreditRow> Rows;
+		if (!LoadCreditsRows(FilePath, Rows))
+		{
+			return false;
+		}
+		for (const FOutpostEndingCreditRow& R : Rows)
+		{
+			OutLines.Add(R.bIsSpacer ? FString() : R.Text);
+		}
 		return !OutLines.IsEmpty();
+	}
+
+	void WrapTextToWidth(const FString& Text, float MaxWidthPx, TFunctionRef<float(const FString&)> MeasureFn, TArray<FString>& OutWrapped)
+	{
+		OutWrapped.Reset();
+		const FString Trimmed = Text.TrimStartAndEnd();
+		if (Trimmed.IsEmpty())
+		{
+			return;
+		}
+		const float SafeMaxW = FMath::Max(40.f, MaxWidthPx);
+		if (MeasureFn(Trimmed) <= SafeMaxW)
+		{
+			OutWrapped.Add(Trimmed);
+			return;
+		}
+
+		TArray<FString> Words;
+		Trimmed.ParseIntoArrayWS(Words);
+		FString Current;
+		for (const FString& Word : Words)
+		{
+			const FString Candidate = Current.IsEmpty() ? Word : (Current + TEXT(" ") + Word);
+			if (MeasureFn(Candidate) <= SafeMaxW)
+			{
+				Current = Candidate;
+				continue;
+			}
+			if (!Current.IsEmpty())
+			{
+				OutWrapped.Add(Current);
+				Current.Reset();
+			}
+			if (MeasureFn(Word) <= SafeMaxW)
+			{
+				Current = Word;
+			}
+			else
+			{
+				// Break long unspaced tokens (such as URLs) safely so they never clip horizontally.
+				FString Chunk;
+				for (int32 i = 0; i < Word.Len(); ++i)
+				{
+					FString Next = Chunk;
+					Next.AppendChar(Word[i]);
+					if (!Chunk.IsEmpty() && MeasureFn(Next) > SafeMaxW)
+					{
+						OutWrapped.Add(Chunk);
+						Chunk.Reset();
+					}
+					Chunk.AppendChar(Word[i]);
+				}
+				Current = Chunk;
+			}
+		}
+		if (!Current.IsEmpty())
+		{
+			OutWrapped.Add(Current);
+		}
 	}
 }
 
@@ -148,6 +269,8 @@ void FOutpostEndingSequencer::Reset()
 	DisplayedPostsCount = 412;
 	bH911Passed = false;
 	TimeSinceH911 = 0.f;
+	ActivatedSwitches.Reset();
+	ActivatedRings.Reset();
 	SafeArrivalActivatedAt = -1.f;
 	CreditsScrollPx = 0.f;
 	bFastForwardHeld = false;
@@ -160,6 +283,11 @@ void FOutpostEndingSequencer::StartRoofScene(bool bReducedMotion, const FOutpost
 	PhaseElapsedSeconds = 0.f;
 	TotalRoofSeconds = 0.f;
 	DisplayedPostsCount = Config.PostsStartCount;
+	bH911Passed = false;
+	TimeSinceH911 = 0.f;
+	ActivatedSwitches.Reset();
+	ActivatedRings.Reset();
+	SafeArrivalActivatedAt = -1.f;
 	bFastForwardHeld = false;
 	(void)bReducedMotion;
 }
@@ -651,24 +779,58 @@ public:
 				DrawText(AllottedGeometry, OutDrawElements, LayerId, Cap, FontSmall, FVector2f(SafeX, ImgY + ImgH + 16.f * S), 0.f, 0.f, Gold);
 			}
 
-			// Right: scrolling credits loaded live from credits.txt
+			// Right: scrolling credits parsed via OutpostMenuRules::ParseCreditsText and wrapped to ListW
 			OutDrawElements.PushClip(FSlateClippingZone(AllottedGeometry.ToPaintGeometry(
 				FVector2f(ListW, ListH), FSlateLayoutTransform(FVector2f(ListX, ListTop)))));
-			const TArray<FString>& Lines = Owner->GetCreditsLines();
-			const float LineStep = 28.f * S;
-			float Y = ListTop + (bReducedMotion ? 16.f * S : (ListH * 0.65f)) - Seq.CreditsScrollPx;
-			for (const FString& RawLine : Lines)
+			const TSharedRef<FSlateFontMeasure> MeasureSvc = FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
+			const TArray<FOutpostEndingCreditRow>& Rows = Owner->GetCreditsRows();
+			const float WrapWidth = FMath::Max(120.f * S, ListW - 16.f * S);
+			const float HeadingStep = 34.f * S;
+			const float LabelStep = 25.f * S;
+			const float BodyStep = 24.f * S;
+			const float SpacerStep = 18.f * S;
+			const float StartOffset = bReducedMotion ? 16.f * S : (ListH * 0.65f);
+			float ContentHeight = 0.f;
+			float Y = ListTop + StartOffset - Seq.CreditsScrollPx;
+			TArray<FString> Wrapped;
+			for (const FOutpostEndingCreditRow& Row : Rows)
 			{
-				if (Y + LineStep >= ListTop - 20.f * S && Y <= ListTop + ListH + 20.f * S)
+				if (Row.bIsSpacer)
 				{
-					const bool bHeading = RawLine.StartsWith(TEXT("##")) || RawLine.StartsWith(TEXT("==="));
-					const FString Clean = RawLine.Replace(TEXT("## "), TEXT("")).Replace(TEXT("# "), TEXT(""));
-					DrawText(AllottedGeometry, OutDrawElements, LayerId, Clean, bHeading ? FontSub : FontSmall,
-						FVector2f(ListX, Y), 0.f, 0.f, bHeading ? Gold : Ink);
+					Y += SpacerStep;
+					ContentHeight += SpacerStep;
+					continue;
 				}
-				Y += LineStep;
+				const FSlateFontInfo& RowFont = Row.bIsHeading ? FontSub : FontSmall;
+				const float RowStep = Row.bIsHeading ? HeadingStep : (Row.bIsLabel ? LabelStep : BodyStep);
+				const FLinearColor RowCol = Row.bIsHeading ? Gold : (Row.bIsLabel ? InkBright : Ink);
+				OutpostEndingUiRules::WrapTextToWidth(Row.Text, WrapWidth,
+					[&](const FString& Candidate) -> float
+					{
+						return static_cast<float>(MeasureSvc->Measure(Candidate, RowFont).X);
+					},
+					Wrapped);
+				for (const FString& Line : Wrapped)
+				{
+					if (Y + RowStep >= ListTop - 24.f * S && Y <= ListTop + ListH + 24.f * S)
+					{
+						DrawText(AllottedGeometry, OutDrawElements, LayerId, Line, RowFont,
+							FVector2f(ListX, Y), 0.f, 0.f, RowCol);
+					}
+					Y += RowStep;
+					ContentHeight += RowStep;
+				}
+				if (!Row.bIsHeading && !Row.bIsLabel)
+				{
+					Y += 6.f * S;
+					ContentHeight += 6.f * S;
+				}
 			}
 			OutDrawElements.PopClip();
+			const float TotalScrollNeeded = bReducedMotion
+				? FMath::Max(0.f, ContentHeight - ListH + 48.f * S)
+				: (StartOffset + ContentHeight + 80.f * S);
+			Owner->UpdateMeasuredCreditsHeight(TotalScrollNeeded);
 
 			const FString Hint = bReducedMotion
 				? OutpostEndingUiRules::GetLocalizedText(TEXT("ReducedMotionScroll"), TEXT("Scroll manually (Wheel / Arrows / Stick)   Esc / B: Continue")).ToString()
@@ -906,8 +1068,13 @@ void UOutpostEndingSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 		UE_LOG(LogTemp, Warning, TEXT("outpost ending ui: %s (using defaults)"), *Err);
 	}
 	OutpostEndingUiRules::RegisterLocalization(Config);
-	OutpostEndingUiRules::LoadCreditsLines(FPaths::ProjectContentDir() / Config.CreditsFile, CreditsLines);
-	Sequencer.CreditsTotalHeightPx = FMath::Max(1200.f, static_cast<float>(CreditsLines.Num()) * 28.f + 420.f);
+	OutpostEndingUiRules::LoadCreditsRows(FPaths::ProjectContentDir() / Config.CreditsFile, CreditsRows);
+	CreditsLines.Reset();
+	for (const FOutpostEndingCreditRow& Row : CreditsRows)
+	{
+		CreditsLines.Add(Row.bIsSpacer ? FString() : Row.Text);
+	}
+	Sequencer.CreditsTotalHeightPx = FMath::Max(1600.f, static_cast<float>(CreditsRows.Num()) * 40.f + 560.f);
 
 	WorldTearDownHandle = FWorldDelegates::OnWorldBeginTearDown.AddUObject(this, &UOutpostEndingSubsystem::OnWorldBeginTearDown);
 	if (FSlateApplication::IsInitialized())
@@ -969,6 +1136,11 @@ TSharedPtr<SWidget> UOutpostEndingSubsystem::GetFocusWidget() const
 FString UOutpostEndingSubsystem::GetFormattedPlaytime() const
 {
 	return OutpostQuestUiRules::FormatPlaytime(SavedPlaytimeSeconds);
+}
+
+void UOutpostEndingSubsystem::UpdateMeasuredCreditsHeight(float MeasuredHeightPx) const
+{
+	Sequencer.CreditsTotalHeightPx = FMath::Max(120.f, MeasuredHeightPx);
 }
 
 const FSlateBrush* UOutpostEndingSubsystem::GetSlideBrush(int32 SlideIndex) const
