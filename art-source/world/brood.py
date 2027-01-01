@@ -12,20 +12,20 @@ import kit
 
 D, B, E, F, H = "Erde", "Rinde", "Eihaut", "Nesthaut", "Harzfaden"
 PALETTE = {
-    "Wurzelholz": ((0.03, 0.024, 0.021), 0.45, 0.09, 0),
+    "Wurzelholz": ((0.03, 0.024, 0.021), 0.71, 0, 0),
     "Elfenbein": ((0.54, 0.43, 0.32), 0.58, 0.08, 0),
     "Restlicht": ((0.63, 0.74, 0.62), 0.4, 0.09, 0.49),
     "Nassstein": ((0.14, 0.11, 0.08), 0.345, 0.09, 0),
     "Schiefer": ((0.12, 0.09, 0.07), 0.46, 0.06, 0),
     D: ((0.08, 0.063, 0.052), 0.48, 0.21, 0),
-    B: ((0.165, 0.078, 0.055), 0.37, 0.18, 0),
-    E: ((1, 0.33, 0.076), 0.31, 0.03, 0.058),
+    B: ((0.165, 0.078, 0.055), 0.64, 0, 0),
+    E: ((1, 0.33, 0.076), 0.415, 0, 0.058),
     F: ((0.217, 0.043, 0.039), 0.21, 0.08, 0),
     H: ((0.46, 0.21, 0.048), 0.17, 0.09, 0),
     "Polster": ((0.019, 0.066, 0.079), 0.59, 0.02, 0),
     "Faser": ((0.15, 0.031, 0.12), 0.57, 0.02, 0),
     "Kiemen": ((0.17, 0.16, 0.11), 0.46, 0.04, 0),
-    "Blase": ((0.43, 0.39, 0.24), 0.146, 0.035, 0),
+    "Blase": ((0.43, 0.39, 0.24), 0.34, 0, 0),
     **{k: kit.PALETTE[k] for k in ("Keramik", "Stein", "Bruchkern", "Altmetall")},
 }
 
@@ -532,8 +532,22 @@ def wall(p, gate=False):
     if gate:
         for y in (-3.28, 3.28):
             p.box("Stein", (20.21, y, 3), (0.91, 0.56, 6), collision=True)
-    p.arc("Wurzelholz", 20, 20.65, base, 12.16, -10, 10)
-    p.lathe("Wurzelholz", [(20, 12), (8.44, 20), (8.44, 20.49), (20.65, 12.21)], -10, 10)
+    p.arc("Wurzelholz", 20.14, 20.65, base, 12.16, -10, 10)
+    p.lathe("Wurzelholz", [(20.14, 12), (8.44, 20), (8.44, 20.49), (20.65, 12.21)], -10, 10)
+    if p.lod < 2:
+        # Buttresses stay behind the walkable inner radius of the egg chamber.
+        for j in range(5):
+            a = -8 + j * 4
+            pipe(
+                p,
+                "Rinde",
+                [
+                    polar(20.13 + 0.025 * cos(8 * t + j), a + 0.74 * sin(7 * t + j), base + (12 - base) * t)
+                    for t in steps(p.N * 2)
+                ],
+                0.069 if j % 2 else 0.094,
+                6,
+            )
     p.wedge(20, 20.65, base, 12, -10, 10)
     p.hulls.append(
         (

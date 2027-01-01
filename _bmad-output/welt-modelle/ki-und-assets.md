@@ -90,3 +90,5 @@ Innenhof und Zeichen mit denselben Werkzeugen. Eigene Ergänzungen an den Beschl
 Halle mit neuen Metallklammern, Glas und Bogenprofilen, Geometrie und Vergleichsbilder von Codex mit Python und Blender. Gleiche Werkzeuge und bereits verzeichnete Quellen.
 
 Schleusenrippen, Leitungen, Schachtleuchten und Sichtprüfung mit Blender und Python. Gleiche Werkzeuge und bereits verzeichnete Quellen.
+
+Höhlenwand, Wurzelstreben, Chitin und Feuchteverteilung mit Python und Blender. Gleiche Werkzeuge und bereits verzeichnete Quellen.

@@ -489,33 +489,33 @@
   "bumpStrength": 0.54
  },
  "M_Wurzelholz": {
-  "base": "../fotos/C_Chitin.png",
-  "control": "../fotos/H_Chitin.png",
-  "repeatM": 1.24,
+  "base": "../fotos/C_Erde.png",
+  "control": "../fotos/H_Erde.png",
+  "repeatM": 2.63,
   "tintLinear": [
-   0.38,
+   0.33,
    0.29,
-   0.26
+   0.28
   ],
   "bumpM": 0.035,
   "bumpStrength": 0.54,
   "transmission": 0,
-  "coat": 0.09,
-  "coatRoughness": 0.18,
+  "coat": 0.06,
+  "coatRoughness": 0.38,
   "emission": 0.0,
-  "roughness": 0.45,
-  "metallic": 0.09
+  "roughness": 0.71,
+  "metallic": 0.0
  },
  "M_Elfenbein": {
   "base": "../fotos/C_Chitin.png",
   "control": "../fotos/H_Chitin.png",
-  "repeatM": 1.74,
+  "repeatM": 2.37,
   "tintLinear": [
-   1.85,
-   1.97,
-   1.97
+   1.02,
+   1.09,
+   1.22
   ],
-  "bumpM": 0.035,
+  "bumpM": 0.004,
   "bumpStrength": 0.54
  },
  "M_Nassstein": {
@@ -530,8 +530,8 @@
   "bumpM": 0.035,
   "bumpStrength": 0.54,
   "transmission": 0,
-  "coat": 0.09,
-  "coatRoughness": 0.18,
+  "coat": 0.06,
+  "coatRoughness": 0.38,
   "emission": 0.0,
   "roughness": 0.345,
   "metallic": 0.09
@@ -548,29 +548,29 @@
   "bumpM": 0.035,
   "bumpStrength": 0.54,
   "transmission": 0,
-  "coat": 0.09,
-  "coatRoughness": 0.18,
+  "coat": 0.06,
+  "coatRoughness": 0.38,
   "emission": 0.0,
   "roughness": 0.46,
   "metallic": 0.06
  },
  "M_Rinde": {
-  "base": "../fotos/C_Chitin.png",
-  "control": "../fotos/H_Chitin.png",
-  "repeatM": 0.58,
+  "base": "../fotos/C_Gewebe.png",
+  "control": "../fotos/H_Gewebe.png",
+  "repeatM": 1.18,
   "tintLinear": [
-   0.33,
+   0.32,
    0.24,
-   0.14
+   0.17
   ],
   "bumpM": 0.007,
   "bumpStrength": 0.54,
   "transmission": 0,
-  "coat": 0.32,
-  "coatRoughness": 0.18,
+  "coat": 0.06,
+  "coatRoughness": 0.38,
   "emission": 0.0,
-  "roughness": 0.37,
-  "metallic": 0.18
+  "roughness": 0.64,
+  "metallic": 0.0
  },
  "M_Eihaut": {
   "base": "../fotos/C_Chitin.png",
@@ -584,11 +584,11 @@
   "bumpM": 0.002,
   "bumpStrength": 0.54,
   "transmission": 0.37,
-  "coat": 0.32,
-  "coatRoughness": 0.18,
+  "coat": 0.26,
+  "coatRoughness": 0.24,
   "emission": 0.058,
-  "roughness": 0.31,
-  "metallic": 0.03
+  "roughness": 0.415,
+  "metallic": 0.0
  },
  "M_Nesthaut": {
   "base": "../fotos/C_Gewebe.png",
@@ -602,8 +602,8 @@
   "bumpM": 0.007,
   "bumpStrength": 0.54,
   "transmission": 0.06,
-  "coat": 0.32,
-  "coatRoughness": 0.18,
+  "coat": 0.26,
+  "coatRoughness": 0.24,
   "emission": 0.0,
   "roughness": 0.21,
   "metallic": 0.08
@@ -620,8 +620,8 @@
   "bumpM": 0.002,
   "bumpStrength": 0.54,
   "transmission": 0.34,
-  "coat": 0.32,
-  "coatRoughness": 0.18,
+  "coat": 0.26,
+  "coatRoughness": 0.24,
   "emission": 0.0,
   "roughness": 0.17,
   "metallic": 0.09
@@ -638,8 +638,8 @@
   "bumpM": 0.007,
   "bumpStrength": 0.54,
   "transmission": 0,
-  "coat": 0.09,
-  "coatRoughness": 0.18,
+  "coat": 0.06,
+  "coatRoughness": 0.38,
   "emission": 0.0,
   "roughness": 0.59,
   "metallic": 0.02
@@ -656,8 +656,8 @@
   "bumpM": 0.007,
   "bumpStrength": 0.54,
   "transmission": 0,
-  "coat": 0.09,
-  "coatRoughness": 0.18,
+  "coat": 0.06,
+  "coatRoughness": 0.38,
   "emission": 0.0,
   "roughness": 0.57,
   "metallic": 0.02
@@ -674,8 +674,8 @@
   "bumpM": 0.007,
   "bumpStrength": 0.54,
   "transmission": 0,
-  "coat": 0.32,
-  "coatRoughness": 0.18,
+  "coat": 0.26,
+  "coatRoughness": 0.38,
   "emission": 0.0,
   "roughness": 0.46,
   "metallic": 0.04
@@ -692,11 +692,11 @@
   "bumpM": 0.002,
   "bumpStrength": 0.54,
   "transmission": 0.27,
-  "coat": 0.32,
-  "coatRoughness": 0.18,
+  "coat": 0.26,
+  "coatRoughness": 0.24,
   "emission": 0.0,
-  "roughness": 0.146,
-  "metallic": 0.035
+  "roughness": 0.34,
+  "metallic": 0.0
  },
  "M_Bohle": {
   "base": "../fotos/C_Bohle.png",

@@ -13,8 +13,8 @@ RECIPES = {
     "Blauemaille": ("Emaille", 0.48, (0.039, 0.176, 0.236)),
     "Leinen": ("Stoff", 0.57, (1.64, 1.57, 1.27)),
     "Leder": ("Leder", 0.37, (1, 1, 1)),
-    "Wurzelholz": ("Chitin", 1.24, (0.38, 0.29, 0.26)),
-    "Elfenbein": ("Chitin", 1.74, (1.85, 1.97, 1.97)),
+    "Wurzelholz": ("Erde", 2.63, (0.33, 0.29, 0.28)),
+    "Elfenbein": ("Chitin", 2.37, (1.02, 1.09, 1.22)),
     "Nassstein": ("Erde", 2.86, (0.72, 0.61, 0.53)),
     "Schiefer": ("Beton", 1.19, (0.44, 0.38, 0.31)),
     "Panzerstahl": ("Stahl", 1.35, (0.67, 0.73, 0.77)),
@@ -34,7 +34,7 @@ RECIPES = {
     "Bruchkern": ("Beton", 0.56, (1.22, 1.04, 0.83)),
     "Eihaut": ("Chitin", 1.33, (1.76, 1.22, 0.85)),
     "Nesthaut": ("Gewebe", 2.12, (0.63, 0.32, 0.28)),
-    "Rinde": ("Chitin", 0.58, (0.33, 0.24, 0.14)),
+    "Rinde": ("Gewebe", 1.18, (0.32, 0.24, 0.17)),
     "Blase": ("Gewebe", 0.36, (1.42, 0.51, 0.21)),
     "Faser": ("Gewebe", 0.46, (0.5, 0.28, 0.29)),
     "Polster": ("Gewebe", 0.57, (0.39, 0.17, 0.22)),
@@ -64,7 +64,9 @@ def bump_distance(key):
         return 0.0008
     if key in ("Gummi", "Leinen", "Bohle", "Leder", "Altmetall", "Blank"):
         return 0.003
-    if key in ("Wurzelholz", "Elfenbein", "Nassstein", "Schiefer"):
+    if key == "Elfenbein":
+        return 0.004
+    if key in ("Wurzelholz", "Nassstein", "Schiefer"):
         return 0.035
     if key in WET:
         return 0.002 if key in ("Eihaut", "Blase", "Harzfaden") else 0.007
@@ -124,9 +126,9 @@ def apply(mats):
         if key in WET:
             bs.inputs["Transmission Weight"].default_value = WET[key]
             bs.inputs["Coat Weight"].default_value = (
-                0.09 if key in ("Wurzelholz", "Nassstein", "Schiefer", "Faser", "Polster") else 0.32
+                0.06 if key in ("Wurzelholz", "Nassstein", "Schiefer", "Faser", "Polster", "Rinde") else 0.26
             )
-            bs.inputs["Coat Roughness"].default_value = 0.18
+            bs.inputs["Coat Roughness"].default_value = 0.38 if not WET[key] else 0.24
             if key == "Eihaut":
                 link(mul.outputs[0], bs.inputs["Emission Color"])
         elif key not in ("Gummi", "Blank", "Wachs", "Oel", "Keramik", "Stein", "Splitterglas"):
@@ -160,7 +162,7 @@ def write_recipes(folder, mats, data=None):
             data["M_" + key].update(
                 transmission=WET[key],
                 coat=round(bs.inputs["Coat Weight"].default_value, 3),
-                coatRoughness=0.18,
+                coatRoughness=round(bs.inputs["Coat Roughness"].default_value, 3),
                 emission=round(bs.inputs["Emission Strength"].default_value, 4),
             )
         for channel in ("Roughness", "Metallic"):

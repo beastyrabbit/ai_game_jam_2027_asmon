@@ -41,3 +41,9 @@ Die fünf Arbeitsleuchten im fertigen Hof strahlen breiter und heller, mit wenig
 [Schleuse und Wurzelschacht](pruefbilder/hoch-unten-neu.webp)
 
 3 FBX mit 367.412 Bytes. Gesamtstand 70,7–128,8 MB geschätzt. Zwölf schmale Wandrippen mit Luftschlitzen und eingefasstem Führungslicht sitzen vor den alten Wänden. Ihre Einträge stehen am Ende der Liste. Sie erhalten keine neue Spielkollision. Im Schacht folgen zwei Kanäle mit Haltern der Steigung. Die Wegeprüfung, die Durchgangshöhe und die Sicht durch den Schacht bestehen weiterhin.
+
+## Nest und Höhle
+
+[Nest und Höhle](pruefbilder/hoch-nest-neu.webp)
+
+26 FBX mit 7.115.800 Bytes. Gesamtstand 70,8–129,0 MB geschätzt. Wurzelholz, Rinde und Eihüllen haben unterschiedliche Oberflächen. Auf trockenen Wurzeln streut das Licht breiter. Feuchte organische Häute und Harz behalten gezielte Reflexe. Die neuen Wurzelstreben sitzen hinter der 20-m-Grenze der Kammer. Der Test prüft die Sicht zur Decke und die beiden Durchgänge anhand der sichtbaren Wurzeln.

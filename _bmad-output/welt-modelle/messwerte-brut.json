@@ -119,48 +119,48 @@
   },
   "Haut": {
    "dreiecke": [
-    1532,
+    1580,
     376,
     152
    ],
    "kollision": 1,
-   "bytes": 79468
+   "bytes": 80556
   },
   "Blasen": {
    "dreiecke": [
-    1000,
+    1048,
     320,
     144
    ],
    "kollision": 1,
-   "bytes": 64828
+   "bytes": 64268
   },
   "Harzfaeden": {
    "dreiecke": [
-    2548,
+    2596,
     892,
     476
    ],
    "kollision": 1,
-   "bytes": 163196
+   "bytes": 164316
   },
   "Hoehlenwand": {
    "dreiecke": [
-    200,
-    104,
+    1680,
+    864,
     56
    ],
    "kollision": 2,
-   "bytes": 32300
+   "bytes": 108092
   },
   "Durchlass": {
    "dreiecke": [
-    224,
-    128,
+    1800,
+    888,
     80
    ],
    "kollision": 4,
-   "bytes": 38620
+   "bytes": 118988
   },
   "Gewoelberippe": {
    "dreiecke": [
@@ -227,19 +227,19 @@
   },
   "Nische": {
    "dreiecke": [
-    48,
+    240,
     48,
     48
    ],
    "kollision": 4,
-   "bytes": 32444
+   "bytes": 35228
   }
  },
- "bytes": 6955208,
+ "bytes": 7115800,
  "instanzen": 442,
  "hof_dreiecke": [
-  1125140,
-  348170,
+  1154228,
+  361850,
   120360
  ]
 }
