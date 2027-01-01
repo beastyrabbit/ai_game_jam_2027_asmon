@@ -94,3 +94,7 @@ Codex (gpt-6.3-astra) für [Bildanweisung](varianten/prompt.txt), Zusammenstellu
 ## Eigenständige leichte und schwere Rüstungen
 
 Codex (gpt-6.3-astra) für die 24 Varianten, [Bildanweisung](varianten/prompt-v2.txt) und Sichtprüfung. Eine Anfrage über CLIProxyAPI mit gpt-image-2.6-sunburst, high, ein [Rohbogen](varianten/roh-v2.webp), 1536 × 1024. Eigene Referenz varianten/vorlagen.webp. Pillow für WebP, Montage mit der bisherigen mittleren Reihe und Beschriftung mit FreeSans Bold, GPL mit Schriftausnahme.
+
+## Schachtwache schwer · Stiefel
+
+Codex (gpt-6.3-astra) und Pillow für die Montage aus den eigenen Bögen varianten/roh.webp und varianten/roh-v2.webp. Keine Bildanfrage, keine fremden Assets.

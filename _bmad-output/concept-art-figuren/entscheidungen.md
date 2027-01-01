@@ -188,3 +188,9 @@ Die Nummer bezeichnet die Gestaltung, unabhängig vom Gewicht. Alle zwölf Desig
 ## Eigenständige Gewichtsklassen
 
 Dem Nutzer waren die ersten Varianten zu ähnlich. Die mittlere Reihe bleibt als Bezug erhalten. Für jede Familie wurden Leicht und Schwer neu gestaltet. [01 bis 06](varianten/vergleich-v2-1.webp) und [07 bis 12](varianten/vergleich-v2-2.webp). Auswahl offen. Die Ketten von 05 Schwer sind als Profil für bewegliche Stiefel gedacht. Flügel, Flossen und Krallen sind zunächst reine Formideen ohne zusätzliche Fähigkeiten.
+
+## Vorläufige Auswahl und Schuhe
+
+Der Nutzer akzeptiert die [Sets 01 bis 06](varianten/vergleich-v3-1.webp) und [07 bis 12](varianten/vergleich-v2-2.webp) vorläufig mit einer Korrektur. [05 Schwer](varianten/05-schwer.webp) hat jetzt gelenkige Panzerstiefel. Alle Figuren sind Menschen und tragen Schuhe. Keine Räder oder Ketten. Bei 04 und 06 sind Krallen und Flossen allenfalls Aufsätze auf menschlichen Stiefeln.
+
+Alle 36 Ausführungen sollen im Spiel verfügbar sein. Teile sind über Design und Gewicht hinweg frei mischbar. Konkrete Testkombination des Nutzers: Glutwerk-Handschuhe, leichte Erbstück-Brust und schwerer Erbstück-Helm. Die sichtbare Passform ist am Modell zu prüfen.

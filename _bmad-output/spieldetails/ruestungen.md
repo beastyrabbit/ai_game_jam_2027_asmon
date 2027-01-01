@@ -7,8 +7,8 @@ Stand 2027-01-01. Kennzeichnung wie im [Game-Design](game-design.md). Ausarbeitu
 - Es gibt einen grundlegenden Körper. Rüstungsteile werden einzeln darübergezogen und lassen sich austauschen, zum Beispiel nur die Schuhe.
 - **Zwölf Designs, jedes in Leicht, Mittel und Schwer**, alle in der Demo verfügbar. Das sind 36 Rüstungen und 180 Teile. Die drei Gewichte eines Designs teilen das Thema, haben aber jeweils eigene Formen und sind keine größeren oder kleineren Kopien.
 - **Alles ist frei mischbar**, über Designs und Gewichte hinweg. Beispiel des Users: Handschuhe von Glutwerk, leichte Brust von Erbstück, schwerer Helm von Erbstück.
-- Jede Figur hat menschliche Füße in Schuhen oder Stiefeln. Keine Räder oder Ketten, 05 Schwer wird geändert.
-- Vorläufig bestätigte Entwürfe: [Designs 1 bis 6](../concept-art-figuren/varianten/vergleich-v2-1.webp), [Designs 7 bis 12](../concept-art-figuren/varianten/vergleich-v2-2.webp).
+- Jede Figur hat menschliche Füße in Schuhen oder Stiefeln. Keine Räder oder Ketten, 05 Schwer ist im Bild schon geändert.
+- Vorläufig bestätigte Entwürfe: [Designs 1 bis 6](../concept-art-figuren/varianten/vergleich-v3-1.webp), [Designs 7 bis 12](../concept-art-figuren/varianten/vergleich-v2-2.webp).
 - Glutwerk (11) und Gezeitenkrone (12) sind die auffälligsten, angelehnt an Classic WoW.
 - In Helm, Brust, Handschuhe, Beine und Stiefel kann man kleine, passende Effekte einbauen, zum Beispiel Nachtsicht in den Helm oder Sprungfedern gegen Fallschaden in die Stiefel. Einmal eingebaut, lassen sie sich nicht mehr entfernen.
 - Jedes Teil lässt sich einzeln groß in 3D ansehen und drehen.
