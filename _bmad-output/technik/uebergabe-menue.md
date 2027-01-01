@@ -341,5 +341,40 @@ Vorab geliefert auf `jam/menue` nach Merge von `origin/jam/quests` (`6d45e0e`, C
 - `Engine/Source/Runtime/Engine/Classes/Components/AudioComponent.h` (`SetVolumeMultiplier`, `SetLowPassFilterEnabled`, `SetLowPassFilterFrequency`, `IsPlaying`, `Stop`)
 - `Engine/Source/Runtime/Core/Public/Internationalization/TextLocalizationManager.h` (`EnableGameLocalizationPreview`, `DisableGameLocalizationPreview`, `WaitForAsyncTasks`, `RegisterPolyglotTextData`)
 
+---
+
+## Korrekturen aus Gesamtstand-Prüfung (`8d7fb00`, 5 Funde — eigener isolierter Commit nach `f0e95df`)
+
+*(Hinweis zur Reihenfolge: Auftrag T1 `f0e95df` war bereits gepusht, als die 5 Funde eintrafen; wegen der Regel zur intakten Commit-Historie stehen die 5 Korrekturen als eigener, sauber isolierter Commit direkt auf `f0e95df` und lassen sich ohne Konflikte auch einzeln per `cherry-pick` vor T1 übernehmen.)*
+
+1. **Schlussbildschirm & Tasche (zentraler Fenster-Stapel für Eingabe & Mauszeiger):**
+   - `EOutpostUiLayer` + `FOutpostUiFocusStack` (Prioritätsstufen: `MainOrEscapeMenu [3] > EndingScreen [2] > Questbook / Inventory / WorldMap [1]`) in `OutpostMenu.h/.cpp` ergänzt; `UOutpostMenuSubsystem::PushUiLayer`, `PopUiLayer`, `CanUiLayerReceiveInput` und `SyncTopmostUiFocus()` sind alleiniger Besitzer von `SetInputMode`, `SetShowMouseCursor`, `SetIgnoreMoveInput/LookInput` und `SetKeyboardFocus`.
+   - `OutpostInventoryUi.cpp` (`ProcessPreKeyDown` + `UpdateInputMode`), `OutpostQuestUi.cpp` (`ProcessPreKeyDown` + `BindRouterQuestsHoldIfNeeded` + `UpdateInputMode`) und `OutpostHud.cpp` (`ApplyEndingInputLock`, `TriggerEndingScreenForLocalPlayer`, `SetWorldMapOpen`, `BindInputRouterActions`, `OnKeyDown`) sind vollständig angeschlossen.
+   - Bei offenem Schlussbildschirm sind `B`, `C`, `F`, `L`, `M` und `Gamepad_DPad_Right` gesperrt; beim Öffnen schließt der Schlussbildschirm offene Gameplay-Fenster; beim Schließen des obersten Fensters erhält das nächste Fenster auf dem Stapel Eingabe und Mauszeiger sauber zurück.
+   - Neuer Test: `Outpost.Menu.UiFocusStackPriorityAndRestore` (`OutpostMenuTests.cpp`).
+2. **Gespeichertes Ende & Hauptmenü:**
+   - Durch den Prioritäts-Stapel (`MainOrEscapeMenu > EndingScreen`) behält das Hauptmenü immer Fokus und Mauszeiger; beim Schließen des Hauptmenüs übernimmt ein darunterliegender Schlussbildschirm Fokus und Zeiger.
+   - Zusätzlich prüft `AOutpostHUD::UpdateSnapshot` nun `if (!bEndingSeenForLocalPlayer && !bInMainMenu)`, sodass ein gespeichertes Ende erst nach „Spielen“ eingeblendet wird.
+3. **Karten-Übergänge aus echten `graybox.json`-Markern & -Boxen nach Ziel, Ebene und Richtung:**
+   - Hardcoded `(-300, -200)` / `(-1800, 1200)` in `OutpostQuestUi.cpp` entfernt.
+   - `OutpostQuestUiRules::BuildTransitionsFromGraybox(const UOutpostGrayboxData*, TArray<FOutpostLayerTransition>&)` liest die realen Übergänge aus `graybox.json`:
+     - `Outside <-> Hall`: Marker `"Nordtor"` `(-3800, -6200)` sowie die echten Hof-Übergangstore `sperre_osttor` `(2250, 0)` und `sperre_suedtor` `(0, 2250)` (entsprechend der Ebenen-Zuordnung in `ebenen.json`).
+     - `Hall -> Outside` (hohes Dachziel `Z >= 1200` wie `H9 Dach`): `Outside().RoofGate` = `sperre_dach` `(1569.78, 1569.78)`.
+     - `Hall -> Nest` (Abstieg): Box `bodenplatte_porter` `(-4600, 0)` → Marker `"Schleuse"` `(-5400, 0)`.
+     - `Nest -> Hall` / `Nest -> Outside` (Aufzug): `Lift().Path[0]` / `"Aufzug hinter den Eiern"` `(800, 1800)` → `Lift().Path.Last()` / `"Ankunft beim Porter"` `(-4600, 2000)`.
+   - `OutpostHud.cpp` cached diese Übergänge einmalig in `CachedLayerTransitions` und übergibt sie an `ResolveTargetForLayer(...)` (inkl. 2-Hop-Routing `Nest -> Outside` über den Aufzug und `Outside -> Nest` über das nächste Hallen-Tor zum Einstieg).
+   - Tests in `OutpostQuestUiTests.cpp` auf alle 5 realen Übergangsrichtungen erweitert.
+4. **Reentrancy-Crash bei `View` halten (`PendingTapHolds`-Mutation während Iteration):**
+   - `FOutpostInputRouterCore::Tick` sammelt fällige `HoldActionId`s zunächst in `TArray<FName, TInlineAllocator<4>> ActionsToFire` und löst sie erst nach der `PendingTapHolds`-Schleife aus; ein `ResetGeneration`-Zähler bricht die Dispatch-Schleife sauber ab, sobald ein Callback `ResetAllInputs()` ausführt.
+   - Reentrancy-Test in `OutpostInputRouterTests.cpp` ergänzt.
+5. **`M` schließt Karte nicht mehr im selben Tastendruck:**
+   - `UOutpostInputRouter::HandlePreKeyDown` liefert `true` zurück (schluckt das `KeyDown`-Event), sobald der Tastendruck gerade ein Overlay geöffnet hat (`IsGameplayInputBlocked()` wurde `true`).
+   - `AOutpostHUD::SetWorldMapOpen` speichert `WorldMapToggleFrame = GFrameCounter`, `SOutpostHudWidget::OnKeyDown` ignoriert `InKeyEvent.IsRepeat()` und `GFrameCounter == Hud->GetLastWorldMapToggleFrame()`.
+   - Das doppelte `WasInputKeyJustPressed(MapKey)`-Polling in `AOutpostHUD::DrawHUD()` wurde entfernt.
+6. **Bau-PC-Test `Outpost.QuestUi.RegionBannerAndMapTargets` (`OutpostQuestUiTests.cpp:141`):**
+   - Bestätigt: Beim Freigeben von `PendingZone` am Ende von `Banner.Tick(0.1f, false)` startet das weiche Einblenden bei `Elapsed == 0.f` (`GetAlpha() == 0.f`), was im Spiel gewollt ist. Der Test prüft jetzt `GetAlpha() == 0.f` im Auslöse-Moment, tickt `0.2f` weiter und prüft `GetAlpha() > 0.f` während des Einblendens sowie das Verschwinden nach 3 s.
+
+
+
 
 
