@@ -12,6 +12,7 @@
 #include "NavigationPath.h"
 #include "NavigationSystem.h"
 #include "Net/UnrealNetwork.h"
+#include "OutpostAttack.h"
 #include "OutpostAudio.h"
 #include "OutpostCharacter.h"
 #include "OutpostGraybox.h"
@@ -163,7 +164,8 @@ void AOutpostEnemy::BuildParts()
 	{
 		UStaticMeshComponent* PartMesh = Add(this, Visual, Shape, Location, Size, Grey, Rotation);
 		PartMeshes.Add(PartMesh);
-		Parts.Add({PartMesh, PartMesh->GetRelativeTransform()});
+		const FTransform Rel = PartMesh->GetRelativeTransform();
+		Parts.Add({PartMesh, Rel, Rel});
 	};
 	Make(EShape::Sphere, FVector(0, 0, 0), FVector(130, 75, 62));
 	Make(EShape::Sphere, FVector(72, 0, 14), FVector(52, 46, 42));
@@ -174,7 +176,107 @@ void AOutpostEnemy::BuildParts()
 	Make(EShape::Cone, FVector(36, 42, -30), FVector(20, 20, 66), FRotator(0, 0, -160));
 	Make(EShape::Cone, FVector(-36, -42, -30), FVector(20, 20, 66), FRotator(0, 0, 160));
 	Make(EShape::Cone, FVector(-36, 42, -30), FVector(20, 20, 66), FRotator(0, 0, -160));
+	// Role-specific weakspot accessory (acid sac, amber capsule, spore pods) and gear (staff, rifle).
+	Make(EShape::Sphere, FVector(-20, 0, 44), FVector(64, 54, 48));
+	Make(EShape::Cylinder, FVector(34, 34, 30), FVector(12, 12, 130));
 	check(Parts.Num() == PartCount);
+}
+
+bool AOutpostEnemy::IsWeakspot(int32 Part) const
+{
+	if (Part == HeadPart)
+	{
+		return true;
+	}
+	return Part == AccessoryPart && Def().HasWeakspotAccessory && IsAccessoryIntact();
+}
+
+bool AOutpostEnemy::IsAccessoryIntact() const
+{
+	return Def().HasWeakspotAccessory && (State.BrokenParts & (1 << AccessoryPart)) == 0;
+}
+
+bool AOutpostEnemy::HasDataAttacks() const
+{
+	return !Def().Attacks.IsEmpty();
+}
+
+void AOutpostEnemy::ConfigureVisualSilhouette()
+{
+	const FOutpostEnemyDef& D = Def();
+	const FLinearColor Accent = D.AccentColor.Num() == 3 ? Color(D.AccentColor) : Color(D.FleshColor);
+	const FLinearColor Plate = Color(D.PlateColor);
+	const FLinearColor Flesh = Color(D.FleshColor);
+
+	auto SetPart = [this](int32 Index, const FTransform& Transform, bool bVisible, bool bHittable)
+	{
+		Parts[Index].CurrentHome = Transform;
+		Parts[Index].Mesh->SetRelativeTransform(Transform);
+		Parts[Index].Mesh->SetVisibility(bVisible);
+		Parts[Index].Mesh->SetCollisionEnabled(bHittable ? ECollisionEnabled::QueryOnly : ECollisionEnabled::NoCollision);
+	};
+
+	// Default beetle layout: hide optional accessory and gear parts.
+	Parts[AccessoryPart].Mesh->SetVisibility(false);
+	Parts[AccessoryPart].Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Parts[GearPart].Mesh->SetVisibility(false);
+	Parts[GearPart].Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
+	if (D.VisualStyle.Equals(TEXT("spitter"), ESearchCase::IgnoreCase))
+	{
+		// Low wide acid bug with large glowing dorsal acid sac weakspot.
+		SetPart(BodyPart, FTransform(FRotator::ZeroRotator, FVector(0.f, 0.f, -6.f), FVector(1.15f, 0.90f, 0.56f)), true, true);
+		SetPart(HeadPart, FTransform(FRotator::ZeroRotator, FVector(68.f, 0.f, 6.f), FVector(0.56f, 0.58f, 0.36f)), true, true);
+		SetPart(AccessoryPart, FTransform(FRotator(-12.f, 0.f, 0.f), FVector(-26.f, 0.f, 44.f), FVector(0.86f, 0.72f, 0.62f)), true, true);
+		OutpostShapes::SetColor(Parts[AccessoryPart].Mesh, Accent);
+	}
+	else if (D.VisualStyle.Equals(TEXT("beetle_spores"), ESearchCase::IgnoreCase))
+	{
+		// Distinct data-only 5th form: elevated armored carapace with broad glowing spore cluster.
+		SetPart(BodyPart, FTransform(FRotator::ZeroRotator, FVector(0.f, 0.f, 6.f), FVector(1.38f, 0.95f, 0.74f)), true, true);
+		SetPart(FirstPlate + 2, FTransform(FRotator(10.f, 0.f, 0.f), FVector(-12.f, 0.f, 38.f), FVector(1.10f, 0.86f, 0.42f)), true, true);
+		SetPart(AccessoryPart, FTransform(FRotator::ZeroRotator, FVector(-10.f, 0.f, 66.f), FVector(0.68f, 0.88f, 0.54f)), true, true);
+		OutpostShapes::SetColor(Parts[AccessoryPart].Mesh, Accent);
+	}
+	else if (D.VisualStyle.Equals(TEXT("humanoid_staff"), ESearchCase::IgnoreCase))
+	{
+		// Upright Shepherd silhouette: broad torso/head, single shoulder Amber Capsule weakspot and tall Revival Staff.
+		SetPart(BodyPart, FTransform(FRotator::ZeroRotator, FVector(0.f, 0.f, 16.f), FVector(0.56f, 0.68f, 0.96f)), true, true);
+		SetPart(HeadPart, FTransform(FRotator::ZeroRotator, FVector(10.f, 0.f, 70.f), FVector(0.46f, 0.54f, 0.42f)), true, true);
+		SetPart(FirstPlate, FTransform(FRotator::ZeroRotator, FVector(0.f, -38.f, 38.f), FVector(0.36f, 0.34f, 0.44f)), true, true);
+		SetPart(FirstPlate + 1, FTransform(FRotator::ZeroRotator, FVector(0.f, 38.f, 38.f), FVector(0.36f, 0.34f, 0.44f)), true, true);
+		SetPart(FirstPlate + 2, FTransform(FRotator::ZeroRotator, FVector(-24.f, 0.f, 30.f), FVector(0.30f, 0.48f, 0.62f)), true, true);
+		SetPart(FirstLeg, FTransform(FRotator(0.f, 0.f, 180.f), FVector(0.f, -18.f, -34.f), FVector(0.24f, 0.24f, 0.68f)), true, true);
+		SetPart(FirstLeg + 1, FTransform(FRotator(0.f, 0.f, 180.f), FVector(0.f, 18.f, -34.f), FVector(0.24f, 0.24f, 0.68f)), true, true);
+		SetPart(FirstLeg + 2, Parts[FirstLeg + 2].Home, false, false);
+		SetPart(FirstLeg + 3, Parts[FirstLeg + 3].Home, false, false);
+		// Single glowing Amber Capsule over the right shoulder (destructible weakspot).
+		SetPart(AccessoryPart, FTransform(FRotator::ZeroRotator, FVector(-8.f, 40.f, 74.f), FVector(0.34f, 0.34f, 0.46f)), true, true);
+		OutpostShapes::SetColor(Parts[AccessoryPart].Mesh, Accent);
+		// Tall revival staff held forward-right.
+		SetPart(GearPart, FTransform(FRotator(14.f, 0.f, 0.f), FVector(34.f, 34.f, 34.f), FVector(0.11f, 0.11f, 1.55f)), true, true);
+		OutpostShapes::SetColor(Parts[GearPart].Mesh, FMath::Lerp(Plate, Accent, 0.45f));
+	}
+	else if (D.VisualStyle.Equals(TEXT("humanoid_rifle"), ESearchCase::IgnoreCase))
+	{
+		// Upright Shooter silhouette: wide shoulder armor, bipedal legs and long forward-pointed rifle.
+		SetPart(BodyPart, FTransform(FRotator::ZeroRotator, FVector(0.f, 0.f, 14.f), FVector(0.48f, 0.60f, 0.88f)), true, true);
+		SetPart(HeadPart, FTransform(FRotator::ZeroRotator, FVector(8.f, 0.f, 66.f), FVector(0.42f, 0.46f, 0.38f)), true, true);
+		SetPart(FirstPlate, FTransform(FRotator::ZeroRotator, FVector(0.f, -34.f, 36.f), FVector(0.32f, 0.30f, 0.36f)), true, true);
+		SetPart(FirstPlate + 1, FTransform(FRotator::ZeroRotator, FVector(0.f, 34.f, 36.f), FVector(0.32f, 0.30f, 0.36f)), true, true);
+		SetPart(FirstPlate + 2, FTransform(FRotator::ZeroRotator, FVector(-20.f, 0.f, 26.f), FVector(0.24f, 0.44f, 0.52f)), true, true);
+		SetPart(FirstLeg, FTransform(FRotator(0.f, 0.f, 180.f), FVector(0.f, -16.f, -34.f), FVector(0.22f, 0.22f, 0.66f)), true, true);
+		SetPart(FirstLeg + 1, FTransform(FRotator(0.f, 0.f, 180.f), FVector(0.f, 16.f, -34.f), FVector(0.22f, 0.22f, 0.66f)), true, true);
+		SetPart(FirstLeg + 2, Parts[FirstLeg + 2].Home, false, false);
+		SetPart(FirstLeg + 3, Parts[FirstLeg + 3].Home, false, false);
+		// Long rifle barrel pointed forward.
+		SetPart(GearPart, FTransform(FRotator(90.f, 0.f, 0.f), FVector(56.f, 22.f, 28.f), FVector(0.10f, 0.10f, 1.32f)), true, true);
+		OutpostShapes::SetColor(Parts[GearPart].Mesh, Accent);
+	}
+	else
+	{
+		OutpostShapes::SetColor(Parts[HeadPart].Mesh, Flesh);
+	}
 }
 
 void AOutpostEnemy::ResetParts()
@@ -190,6 +292,7 @@ void AOutpostEnemy::ResetParts()
 		UStaticMeshComponent* PartMesh = Parts[i].Mesh;
 		PartMesh->SetSimulatePhysics(false);
 		PartMesh->AttachToComponent(Visual, FAttachmentTransformRules::KeepRelativeTransform);
+		Parts[i].CurrentHome = Parts[i].Home;
 		PartMesh->SetRelativeTransform(Parts[i].Home);
 		PartMesh->SetCollisionResponseToAllChannels(ECR_Ignore);
 		PartMesh->SetCollisionResponseToChannel(OUTPOST_WEAPON_TRACE, ECR_Block);
@@ -198,6 +301,7 @@ void AOutpostEnemy::ResetParts()
 		const bool bFlesh = i == HeadPart || i == BodyPart;
 		OutpostShapes::SetColor(PartMesh, i == HeadPart ? Color(D.FleshColor) : bFlesh ? Color(D.FleshColor) * 0.35f : Color(D.PlateColor));
 	}
+	ConfigureVisualSilhouette();
 }
 
 int32 AOutpostEnemy::FindPart(const UPrimitiveComponent* Component) const
@@ -273,8 +377,11 @@ void AOutpostEnemy::Activate(int32 DefIndex, const FVector& Location)
 	DamageContributors.Reset();
 	for (int32 i = 0; i < PartCount; ++i)
 	{
-		PartHealth[i] = i >= FirstLeg ? 45.f : 20.f;
+		PartHealth[i] = (i >= FirstLeg && i < AccessoryPart) ? 45.f : 20.f;
 	}
+	PartHealth[AccessoryPart] = Def().HasWeakspotAccessory ? FMath::Max(10.f, Def().AccessoryHealth) : 0.f;
+	PartHealth[GearPart] = 0.f;
+	LastTriggeredAttackId = 0;
 	const float Scale = Def().Scale;
 	GetCapsuleComponent()->SetCapsuleSize(48.f * Scale, 60.f * Scale);
 	GetCharacterMovement()->UpdateNavAgent(*GetCapsuleComponent());
@@ -378,7 +485,9 @@ bool AOutpostEnemy::IsProtectedQuestEnemy() const
 	return !TagStr.Equals(TEXT("runner"), ESearchCase::IgnoreCase)
 		&& !TagStr.Equals(TEXT("runner_old"), ESearchCase::IgnoreCase)
 		&& !TagStr.Equals(TEXT("spitter"), ESearchCase::IgnoreCase)
-		&& !TagStr.Equals(TEXT("shepherd"), ESearchCase::IgnoreCase);
+		&& !TagStr.Equals(TEXT("shepherd"), ESearchCase::IgnoreCase)
+		&& !TagStr.Equals(TEXT("shooter"), ESearchCase::IgnoreCase)
+		&& !TagStr.Equals(TEXT("spitter_caustic"), ESearchCase::IgnoreCase);
 }
 
 bool AOutpostEnemy::IsReusable() const
@@ -396,13 +505,13 @@ bool AOutpostEnemy::ApplyHit(int32 Part, float Damage, const FVector& Direction,
 	State.LastHitDirection = Direction;
 	bAlerted = true;
 	State.Health -= Damage;
-	if (Part >= FirstPlate && PartHealth[Part] > 0.f)
+	if (Part >= FirstPlate && Part < PartCount && PartHealth[Part] > 0.f)
 	{
 		PartHealth[Part] -= Damage;
 		if (PartHealth[Part] <= 0.f)
 		{
 			State.BrokenParts |= 1 << Part;
-			if (Part >= FirstLeg)
+			if (Part >= FirstLeg && Part < AccessoryPart)
 			{
 				GetCharacterMovement()->MaxWalkSpeed *= 0.8f;
 			}
@@ -537,7 +646,7 @@ void AOutpostEnemy::OnRep_State(const FOutpostEnemyState& Old)
 void AOutpostEnemy::ThrowPart(int32 Part, const FVector& Direction, float Speed)
 {
 	UStaticMeshComponent* PartMesh = Parts[Part].Mesh;
-	if (PartMesh->IsSimulatingPhysics() || GetNetMode() == NM_DedicatedServer)
+	if (!PartMesh->IsVisible() || PartMesh->IsSimulatingPhysics() || GetNetMode() == NM_DedicatedServer)
 	{
 		return;
 	}
@@ -695,8 +804,10 @@ void AOutpostEnemy::FinishReturning()
 	State.HealRevision++;
 	for (int32 i = 0; i < PartCount; ++i)
 	{
-		PartHealth[i] = i >= FirstLeg ? 45.f : 20.f;
+		PartHealth[i] = (i >= FirstLeg && i < AccessoryPart) ? 45.f : 20.f;
 	}
+	PartHealth[AccessoryPart] = Def().HasWeakspotAccessory ? FMath::Max(10.f, Def().AccessoryHealth) : 0.f;
+	PartHealth[GearPart] = 0.f;
 	GetCharacterMovement()->MaxWalkSpeed = GetEffectiveSpeed();
 	BrainState = EOutpostEnemyBrainState::Chasing;
 	bAlerted = false;
@@ -1165,6 +1276,12 @@ void AOutpostEnemy::Think(float DeltaSeconds)
 		SetClaimedTarget(nullptr);
 	}
 
+	if (HasDataAttacks())
+	{
+		ThinkDataDrivenRanged(Target, Distance, Forward, bHasLos, bHasAttackSlot, Now, DeltaSeconds);
+		return;
+	}
+
 	if (bHasAttackSlot && bHasLos && Distance < EffectiveAttackRange * 0.85f)
 	{
 		BrainState = EOutpostEnemyBrainState::Attacking;
@@ -1226,6 +1343,113 @@ void AOutpostEnemy::Think(float DeltaSeconds)
 	}
 }
 
+const FOutpostAttackDef* AOutpostEnemy::SelectReadyDataAttack(float TargetDistance, bool bHasLos) const
+{
+	const UOutpostData* Data = UOutpostData::Find(this);
+	if (!Data)
+	{
+		return nullptr;
+	}
+	for (const FString& AttackId : Def().Attacks)
+	{
+		const FOutpostAttackDef* AttackDef = Data->FindAttack(AttackId);
+		if (!AttackDef)
+		{
+			continue;
+		}
+		if (OutpostEnemyRules::CanUseDataAttack(TargetDistance, AttackDef->MinRange, AttackDef->MaxRange, AttackDef->RequireLineOfSight, bHasLos))
+		{
+			return AttackDef;
+		}
+	}
+	return nullptr;
+}
+
+uint32 AOutpostEnemy::TriggerDataAttack(const FOutpostAttackDef& AttackDef, AOutpostCharacter* Target, double Now)
+{
+	if (!Target)
+	{
+		return 0;
+	}
+	UOutpostAttackSubsystem* AttackSys = UOutpostAttackSubsystem::Find(this);
+	if (!AttackSys)
+	{
+		return 0;
+	}
+	const FVector Origin = AttackDef.TargetAtPlayer ? Target->GetActorLocation() : GetActorLocation();
+	const FVector Dir = (Target->GetActorLocation() - GetActorLocation()).GetSafeNormal2D();
+	const uint32 AttackId = AttackSys->StartAttackFromDef(this, AttackDef, Origin, Dir.IsNearlyZero() ? GetActorForwardVector() : Dir);
+	if (AttackId != 0)
+	{
+		LastTriggeredAttackId = AttackId;
+		if (AOutpostPlayerState* TargetPS = AOutpostPlayerState::FromPawn(Target))
+		{
+			TargetPS->NotifyCombatActivity();
+		}
+		const float EffectiveWarning = OutpostAttackRules::ComputeEffectiveWarningSeconds(AttackDef);
+		WindupLength = Windup = EffectiveWarning;
+		NextAttack = Now + static_cast<double>(FMath::Max(AttackDef.CooldownSeconds, EffectiveWarning));
+	}
+	return AttackId;
+}
+
+void AOutpostEnemy::ThinkDataDrivenRanged(
+	AOutpostCharacter* Target,
+	float Distance,
+	const FVector& Forward,
+	bool bHasLos,
+	bool bHasAttackSlot,
+	double Now,
+	float DeltaSeconds)
+{
+	const FVector CurrentLocation = GetActorLocation();
+	const FOutpostEnemyDef& D = Def();
+	SetAwakeReplicated(true);
+	SetActorRotation(FMath::RInterpTo(GetActorRotation(), Forward.Rotation(), DeltaSeconds, 9.f));
+
+	if (bHasAttackSlot && Now >= NextAttack)
+	{
+		if (const FOutpostAttackDef* AttackDef = SelectReadyDataAttack(Distance, bHasLos))
+		{
+			if (TriggerDataAttack(*AttackDef, Target, Now) != 0)
+			{
+				BrainState = EOutpostEnemyBrainState::Attacking;
+				ResetProgressTracker();
+				ConsecutiveStuckResets = 0;
+				return;
+			}
+		}
+	}
+
+	const OutpostEnemyRules::EStandoffMove MoveDirective =
+		OutpostEnemyRules::EvaluateStandoffMove(Distance, D.PreferredMinRange, D.PreferredMaxRange, bHasLos);
+	if (MoveDirective == OutpostEnemyRules::EStandoffMove::Retreat)
+	{
+		BrainState = EOutpostEnemyBrainState::Chasing;
+		ResetProgressTracker();
+		const FVector Tangent = FVector::CrossProduct(FVector::UpVector, Forward) * (GetUniqueID() % 2 ? 1.f : -1.f);
+		const FVector RetreatDir = (-Forward + Tangent * 0.35f).GetSafeNormal2D();
+		AddMovementInput(RetreatDir);
+		return;
+	}
+	if (MoveDirective == OutpostEnemyRules::EStandoffMove::HoldAndStrafe)
+	{
+		BrainState = EOutpostEnemyBrainState::Chasing;
+		ResetProgressTracker();
+		const FVector Tangent = FVector::CrossProduct(FVector::UpVector, Forward) * (GetUniqueID() % 2 ? 1.f : -1.f);
+		AddMovementInput(Tangent * 0.5f);
+		return;
+	}
+
+	BrainState = EOutpostEnemyBrainState::Chasing;
+	FollowNavPathTo(Target->GetActorLocation(), Now);
+	const float RemainingDist = OutpostEnemyRules::ComputeRemainingPathDistance(CurrentLocation, PathPoints, PathIndex, Target->GetActorLocation());
+	if (OutpostEnemyRules::UpdateProgressTracker(Target->GetActorLocation(), RemainingDist, Now, ProgressTrackedGoal, ProgressBestRemainingCm, LastProgressTime))
+	{
+		RecoverFromStuck(Target->GetActorLocation(), Now);
+	}
+}
+
 void AOutpostEnemy::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
@@ -1251,12 +1475,12 @@ void AOutpostEnemy::Tick(float DeltaSeconds)
 	const float Bob = FMath::Abs(FMath::Sin(RunPhase)) * FMath::Min(Speed / 100.f, 5.f);
 	Visual->SetRelativeLocation(FMath::VInterpTo(Visual->GetRelativeLocation(), Flinch + FVector(Pull, 0, Bob), DeltaSeconds, 30.f));
 	Visual->SetRelativeRotation(FRotator(Flinch.X * 0.9f, 0, Flinch.Y * 1.2f));
-	for (int32 i = FirstLeg; i < PartCount; ++i)
+	for (int32 i = FirstLeg; i < AccessoryPart; ++i)
 	{
-		if (!Parts[i].Mesh->IsSimulatingPhysics())
+		if (Parts[i].Mesh->IsVisible() && !Parts[i].Mesh->IsSimulatingPhysics())
 		{
 			const float Swing = FMath::Sin(RunPhase * 2.f + (i % 2 ? 0.f : PI) + (i > FirstLeg + 1 ? HALF_PI : 0.f)) * FMath::Min(Speed / 14.f, 34.f);
-			Parts[i].Mesh->SetRelativeRotation(FQuat(FRotator(Swing, 0, 0)) * Parts[i].Home.GetRotation());
+			Parts[i].Mesh->SetRelativeRotation(FQuat(FRotator(Swing, 0, 0)) * Parts[i].CurrentHome.GetRotation());
 		}
 	}
 }

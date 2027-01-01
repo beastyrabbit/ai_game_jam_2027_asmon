@@ -166,4 +166,39 @@ namespace OutpostEnemyRules
 		}
 		return (Now - InOutLastProgressTime) >= StuckTimeoutSeconds;
 	}
+
+	/** Standoff spacing directive for ranged enemies (Spitter, Shooter, data-driven ranged forms). */
+	enum class EStandoffMove : uint8
+	{
+		Retreat,
+		HoldAndStrafe,
+		Advance,
+	};
+
+	inline EStandoffMove EvaluateStandoffMove(float DistanceCm, float PreferredMinRangeCm, float PreferredMaxRangeCm, bool bHasLineOfSight)
+	{
+		if (!bHasLineOfSight)
+		{
+			return EStandoffMove::Advance;
+		}
+		if (PreferredMinRangeCm > 0.f && DistanceCm < PreferredMinRangeCm)
+		{
+			return EStandoffMove::Retreat;
+		}
+		if (PreferredMaxRangeCm > 0.f && DistanceCm > PreferredMaxRangeCm)
+		{
+			return EStandoffMove::Advance;
+		}
+		return EStandoffMove::HoldAndStrafe;
+	}
+
+	/** True when a data-driven attack can fire at TargetDistanceCm given its range and LOS requirement. */
+	inline bool CanUseDataAttack(float TargetDistanceCm, float AttackMinRangeCm, float AttackMaxRangeCm, bool bRequireLos, bool bHasLos)
+	{
+		if (bRequireLos && !bHasLos)
+		{
+			return false;
+		}
+		return TargetDistanceCm >= AttackMinRangeCm && TargetDistanceCm <= AttackMaxRangeCm;
+	}
 }

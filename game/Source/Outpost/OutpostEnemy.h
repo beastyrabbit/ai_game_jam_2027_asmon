@@ -77,8 +77,12 @@ public:
 	bool HasAttackLineOfSight(const AOutpostCharacter* Target) const;
 	const FOutpostEnemyDef& Def() const;
 	int32 FindPart(const UPrimitiveComponent* Component) const;
-	bool IsWeakspot(int32 Part) const { return Part == HeadPart; }
+	bool IsWeakspot(int32 Part) const;
+	bool IsAccessoryIntact() const;
+	bool HasDataAttacks() const;
 	static constexpr int32 NumParts() { return PartCount; }
+	static constexpr int32 GetAccessoryPartIndex() { return AccessoryPart; }
+	uint32 GetLastTriggeredAttackId() const { return LastTriggeredAttackId; }
 	uint8 GetGeneration() const { return State.Generation; }
 	/** Immediate reaction on the shooter's screen. Returns true when the shot should count as a kill there. */
 	bool ShowHit(int32 Part, const FVector& Point, const FVector& Direction, float Damage);
@@ -102,20 +106,27 @@ private:
 	static constexpr int32 HeadPart = 1;
 	static constexpr int32 FirstPlate = 2;
 	static constexpr int32 FirstLeg = 5;
-	static constexpr int32 PartCount = 9;
+	static constexpr int32 AccessoryPart = 9;
+	static constexpr int32 GearPart = 10;
+	static constexpr int32 PartCount = 11;
 
 	struct FPart
 	{
 		TObjectPtr<UStaticMeshComponent> Mesh;
 		FTransform Home;
+		FTransform CurrentHome;
 	};
 
 	void BuildParts();
 	void ResetParts();
+	void ConfigureVisualSilhouette();
 	void ThrowPart(int32 Part, const FVector& Direction, float Speed);
 	void SetClaimedTarget(AOutpostCharacter* NewTarget);
 	void ResetProgressTracker();
 	void Think(float DeltaSeconds);
+	const FOutpostAttackDef* SelectReadyDataAttack(float TargetDistance, bool bHasLos) const;
+	uint32 TriggerDataAttack(const FOutpostAttackDef& AttackDef, AOutpostCharacter* Target, double Now);
+	void ThinkDataDrivenRanged(AOutpostCharacter* Target, float Distance, const FVector& Forward, bool bHasLos, bool bHasAttackSlot, double Now, float DeltaSeconds);
 	void EnterSleeping(double Now);
 	void EnterReturning(double Now);
 	void FinishReturning();
@@ -148,6 +159,7 @@ private:
 	double DeadSince = -100.0;
 	double NextAttack = 0.0;
 	double StaggeredUntil = 0.0;
+	uint32 LastTriggeredAttackId = 0;
 	FTimerHandle PendingBiteTimer;
 
 	// Server AI navigation and state
