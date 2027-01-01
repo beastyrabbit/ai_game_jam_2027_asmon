@@ -12,11 +12,85 @@ from graybox_layout import GALLERY, GALLERY_R, STAIR_R, YARD_R
 C, D, B, L, G, M = "Keramik", "Stein", "Kante", "Licht", "Glas", "Rille"
 
 
+def chipped_tread(p, i, a, b, h, step):
+    """Sweep the stair nose across its width. Chips cut into both exposed faces."""
+    rng = random.Random(i * 418 + 33)
+    scars = [
+        (rng.uniform(12.32, 16.75), rng.uniform(0.026, 0.171), rng.uniform(0.013, 0.084))
+        for _ in range(rng.randint(1, 3))
+    ]
+    samples = {12.11, 16.89}
+    for c, w, _ in scars:
+        for t in (-1, -0.82, -0.51, -0.22, 0.05, 0.33, 0.41, 0.58, 0.91, 1):
+            if 12.12 < c + t * w < 16.88:
+                samples.add(round(c + t * w, 4))
+    rows = []
+    for r in sorted(samples):
+        loss = max(d * max(0, 1 - abs(r - c) / w) ** (0.24 + 0.24 * (i % 5)) for c, w, d in scars) * rng.uniform(
+            0.34, 1.16
+        )
+        retreat = math.degrees((0.012 + loss * (1.1 + 0.21 * (i % 4))) / r)
+        rows.append(
+            [
+                polar(r, angle, z)
+                for angle, z in (
+                    (a, h - step - 0.38),
+                    (b, h - step - 0.38),
+                    (b, h - 0.018 - loss),
+                    (b - retreat * 0.34, h - 0.008 - loss * 0.41),
+                    (b - retreat, h),
+                    (a, h),
+                )
+            ]
+        )
+    p.solid(rows, C)
+    # A strip of exposed coarse aggregate beneath a broken metal nosing.
+    first = len(p.slots) - 2 - (len(rows) - 1) * 6
+    for j in range(len(rows) - 1):
+        for face in (2, 3):
+            p.slots[first + 6 * j + face] = (
+                "Bruchkern" if min(row[2][2] for row in rows[j : j + 2]) < h - 0.025 else B
+            )
+    if i % 4 == 0:
+        for c, w, d in scars:
+            for j in range(4):
+                x = c + rng.uniform(-w, w)
+                z = h - step - 0.001
+                width = rng.uniform(0.012, 0.036)
+                p.solid(
+                    [
+                        [
+                            polar(x + dx, b + 0.11 + dy, z + dz)
+                            for dx, dy in ((-k, -0.045), (k, -0.04), (0.38 * k, 0.053), (-0.91 * k, 0.019))
+                        ]
+                        for k, dz in ((width, 0), (0.54 * width, width * 0.52))
+                    ],
+                    "Bruchkern",
+                )
+
+
+def worn_rib(p, rows, sign):
+    """Notch the two front arrises without cutting into the light socket."""
+    rng = random.Random(631 + sign)
+    scars = [(0.105, 0.029), (0.233, 0.019), (0.517, 0.012), (0.731, 0.029), (0.899, 0.02)]
+    for j, row in enumerate(rows):
+        t = j / (len(rows) - 1)
+        for k in (6, 7):
+            size = max(max(0, 1 - abs(t - c) / w) for c, w in scars)
+            x, y, z = row[k]
+            row[k] = (x + size * rng.uniform(0.014, 0.063), y - sign * size * rng.uniform(-0.021, 0.021), z)
+    start = len(p.slots)
+    p.solid(rows, C)
+    for i in range(len(rows) - 1):
+        if any(abs((i + 0.5) / (len(rows) - 1) - c) < w * 0.78 for c, w in scars):
+            p.slots[start + i * 8 + rng.choice((5, 7))] = "Bruchkern"
+
+
 def rib(p, live=False):
     # A bent, fluted blade splits into two long leaves under the balcony.
     for sign in (-1, 1):
         rows, seam, lip = [], [], []
-        for t in steps(2 * p.N):
+        for t in steps(144 if not p.lod else 2 * p.N):
             theta = t * pi / 2
             z = 5.57 * sin(theta)
             spread = (1 - cos(theta)) ** 3
@@ -27,7 +101,10 @@ def rib(p, live=False):
             rows.append([(x + a, sign * (y + b), z) for a, b in chamfer(w, h, min(w, h) * 0.45)])
             seam.append([(x - w + a, sign * (y + b), z) for a, b in rect(-0.018, 0.014, -0.027, 0.027)])
             lip.append([(x - w + a, sign * (y + b), z) for a, b in rect(-0.01, 0.018, 0.04, 0.075)])
-        p.solid(rows, C)
+        if not p.lod:
+            worn_rib(p, rows, sign)
+        else:
+            p.solid(rows, C)
         p.solid(seam, L if live and sign == 1 else M)
         if p.lod < 2:
             p.solid(lip, B)
@@ -77,9 +154,10 @@ def stair(p):
     for i in range(n):
         a, b = i * 45 / n, (i + 1) * 45 / n
         h = GALLERY - i * step
-        p.arc(C, 12.11, 16.89, h - step - 0.38, h, a, b, 2 if not p.lod else 1)
         if not p.lod:
-            p.arc(B, 12.11, 16.89, h - 0.036, h + 0.005, b - 0.066, b, 1)
+            chipped_tread(p, i, a, b, h, step)
+        else:
+            p.arc(C, 12.11, 16.89, h - step - 0.38, h, a, b, 1)
     p.arc(M, 12.06, 16.94, 5.41, 5.68, 0, 45, 4 * p.N, -6)
     for side in (-1, 1):
         r = 14.5 + side * 2.39

@@ -2,16 +2,25 @@
 
 ![Treppe, Galerie, Maschine und Durchgang](pruefbilder/hoch-hof.webp)
 
-[Bewegungsprobe in Blender, 12 Sekunden ohne Ton](pruefbilder/hoch-maschine.mp4). Die Kamera bleibt stehen, damit sich der Gegenlauf der Ringöffnungen und die langsame Drehung der Glasspitze erkennen lassen. Die [Vorlage](../concept-art-welt/03-innenhof.webp) bestimmt Silhouette, Farben und Licht. Die 36 sichtbaren Stufen liegen auf neun glatten Rampenteilen. Zwölf Keramikstützen fächern sich unter der Galerie auf. Risse, Rostspuren, gebrochene Bodenplatten, abgestürzte Schalen und Harzfäden zeigen die lange Fremdnutzung.
+[Bewegungsprobe vor der Materialänderung, 12 Sekunden ohne Ton](pruefbilder/hoch-maschine.mp4). Die Kamera bleibt stehen, damit sich der Gegenlauf der Ringöffnungen und die langsame Drehung der Glasspitze erkennen lassen. Die [Vorlage](../concept-art-welt/03-innenhof.webp) bestimmt Silhouette, Farben und Licht. Die 36 sichtbaren Stufen liegen auf neun glatten Rampenteilen. Zwölf Keramikstützen fächern sich unter der Galerie auf. Ausgebrochene Stufen und Stützen, gebrochene Bodenplatten, abgestürzte Schalen und Harzfäden zeigen die lange Fremdnutzung.
 
 Der Raumplan hat Vorrang. Die Spitze bleibt auf 4,6 m, die Galerie auf 6 m. Vom Kamerapunkt aus erscheint die Spitze höher als im Bild. Die Galerie bleibt begehbar, auch rechts. Der helle Durchgang rechts führt in der Testansicht zum Gang. Die Kamera blickt vom Südrand in den Hof. Die Öffnung ins Freie, Lichtflächen und Staub gehören zur Lichtprobe. Die durchbrochene Dachschale besteht aus schmalen Segmenten. Über dem neuen Dachzugang bleibt sie offen. Pflanzen und Einrichtung folgen gesondert. Die Architekturprobe ersetzt die grauen Räume noch nicht.
+
+## Nahaufnahmen nach der Überarbeitung
+
+- [Treppe](pruefbilder/hoch-treppe.webp) mit abgebrochenen Vorderkanten, unterbrochenem Metallabschluss und kleinen Splittern auf den Stufen darunter.
+- [Stütze an der Treppe](pruefbilder/hoch-stuetze.webp) mit Kerben an der Außenseite. Die Fassung der leuchtenden Fuge bleibt durchgängig.
+- [Schutt vorne rechts](pruefbilder/hoch-schutt.webp) mit geborstenen Schalen, herausragenden Streben und unregelmäßigen Bruchflächen. Die größeren Brocken haben eine Deckschicht und einen rauen Kern. Feine Splitter tragen keine eigene Kollision.
+
+Die regelmäßige Risszeichnung entfällt. Der alte Film zeigt die weiterhin gültige Bewegung. Lichtquellen, Aufstellung und Bewegung in `hof.json` sind unverändert. Für die neuen Ansichten mit `preview_kit.py` als Ausgabename `hoch-{name}.png` und danach `1440 24 schutt hof treppe stuetze` übergeben.
 
 ## Dateien
 
 - [Blender-Szene](../../art-source/world/hochkultur.blend) mit Kamera und Licht. Neu erzeugen mit `art-source/world/run.sh build_kit.py`. Bild mit `art-source/world/run.sh preview_kit.py /gewünschte/Ausgabe.png 1440 32`. Der Film verwendet `movie.py` mit einem eigenen Bildordner und den Werten 1280, 32, 288 für Breite, Abtastungen und Bildzahl. Die Filmkamera blickt etwas höher. 24 Bilder pro Sekunde, H.264, 1280 × 720.
 - [Bauteile](../../art-source/export/world/hochkultur/). Pro Form ein FBX, drei Detailstufen in einer LodGroup und einfache konvexe Kollisionskörper. Sehr kleine Teile behalten teils dieselbe Form. Maßstab 1, Zentimeter, Z oben. Die Flächen liegen auf einem 4-m-Raster, Rundteile auf 15° bzw. 22,5°. Bei ihnen liegt der Drehpunkt in der Hofmitte. Die Treppe beginnt bei 187,5° in Blender.
-- [material.json](../../art-source/export/world/hochkultur/material.json) enthält die linearen Farben, Metallanteile und Leuchtstärken. Die selbst berechneten, kachelbaren PNGs als Daten ohne sRGB lesen. Rot moduliert die Grundfarbe (Faktor Rot / 0,64), Grün ist Rauheit und Blau die Höhe für feine Unebenheiten. Leuchtfarbe mit dem Leuchtwert multiplizieren. Vier Meter pro Wiederholung. Keramik und Stein je 1024², die übrigen 256². Das Harz ist die erste kleine Nestoberfläche. Blender berechnet die Maserung und die Risse räumlich. Die Spieltexturen nähern die Maserung an.
-- [Messwerte](messwerte-hochkultur.json). 24 FBX mit 2.178.336 Bytes, sieben Texturen mit 3.597.340 Bytes. 295 gesetzte Teile mit 203.430, 117.582 oder 60.780 Dreiecken je nach Entfernung. Das sind Quelldaten, keine Messung des gepackten Spiels.
+- [material.json](../../art-source/export/world/hochkultur/material.json) enthält zwei Arten von Einträgen. Die fünf kleinen Dateien unter `map` weiterhin ohne sRGB lesen. Rot moduliert die Grundfarbe mit Rot / 0,64, Grün ist Rauheit und Blau die Höhe. Leuchtfarbe mit dem Leuchtwert multiplizieren. Vier Meter pro Wiederholung.
+- Bei Einträgen mit `base` und `control` gelten die [Fotokanäle von Cult](cult.md#materialien-und-platzbedarf). Bei der hellen Keramik nach dem Multiplizieren der Farbe noch `addLinear` addieren. Beton liefert die Grundlage für Stein, Keramik und den Bruchkern, verwittertes Metall für Glas und verbogene Bänder. Die alten Dateien T_Keramik und T_Stein entfallen. [Quellen und Rechte](ki-und-assets.md).
+- [Messwerte](messwerte-hochkultur.json). 24 FBX mit 3.964.720 Bytes. 295 gesetzte Teile mit 471.910, 166.014 oder 65.204 Dreiecken je nach Entfernung. Elf Texturen belegen 10.246.406 Bytes. Zusammen mit Cult sind es 17 Texturen mit 23.029.632 Bytes, doppelt verwendete nur einmal gerechnet. Das sind Quelldaten. Die Größe des gepackten Spiels ist offen.
 
 ## Licht und Bewegung
 

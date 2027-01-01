@@ -36,3 +36,5 @@ OpenAI Codex (gpt-6.3-astra) für Auswahl, Anpassung, Modellierung, Skripte und 
 ### Oberflächen neu berechnen
 
 Die gebauten Dateien sind direkt nutzbar. Für eine Neuberechnung das [1K-JPG-Archiv](https://ambientcg.com/get?file=Metal063_1K-JPG.zip) entpacken. Dazu für die vier in der Tabelle verlinkten Poly-Haven-Kennungen jeweils über `https://api.polyhaven.com/files/{Kennung}` die Einträge `Diffuse`, `Displacement` und `Rough` unter `1k → jpg → url` abrufen und als `{Kennung}_{Eintrag}.jpg` danebenlegen. [photos.py](../../art-source/world/photos.py) mit Python, Pillow und NumPy auf diesen Eingabeordner anwenden. Die Mischung verwendet fest gesetzte Zufallswerte. Keine Rohfotos im Archiv des Spiels.
+
+OpenAI Codex (gpt-6.3-astra) und Blender 5.3.1 für zweite Hofprobe und Nahaufnahmen. Die gebrochenen Stufen, Stützen und Schalen sind eigene Geometrie. Sie verwenden die oben genannten bearbeiteten CC0-Fotomaterialien. ImageMagick für die Umwandlung der Prüfbilder in WebP.

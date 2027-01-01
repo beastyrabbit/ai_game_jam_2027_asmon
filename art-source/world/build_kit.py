@@ -9,6 +9,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import addon_utils
 import bpy
 import common
+import finish
 import hoch
 import kit
 import machine
@@ -150,10 +151,16 @@ def save(scene, name):
                     # Clear the unused tail of the fixed-size field, too.
                     space.params.directory = b"/" * 512
                     space.params.directory = b"//"
+    finish.prepare_save()
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(filepath=str(path), compress=False)
     assert os.fsencode(Path.home()) not in path.read_bytes()
     bpy.ops.wm.open_mainfile(filepath=str(path), load_ui=False)
+    for img in bpy.data.images:
+        if img.source == "FILE" and img.filepath:
+            assert img.filepath.startswith("//../export/world/fotos/") and tuple(img.size) == (1024, 1024), (
+                img.filepath
+            )
     assert bpy.context.scene.camera and len(bpy.context.scene.objects) > 1
 
 
@@ -163,7 +170,8 @@ if __name__ == "__main__":
     layout = list(hoch.courtyard())
     parts = export("Hoch", "hochkultur", hoch.KIT, mats, layout)
     kit.place(parts, layout)
-    surfaces.maps(Path(common.EXPORT) / "hochkultur", kit.PALETTE)
+    directory = Path(common.EXPORT) / "hochkultur"
+    finish.write_recipes(directory, mats, surfaces.maps(directory, kit.PALETTE))
     lighting(scene, mats)
     common.camera(scene, *CAMERA)
     save(scene, "hochkultur")

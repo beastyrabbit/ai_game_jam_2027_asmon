@@ -1,14 +1,16 @@
 """Tileable channel maps for the Unreal world materials. No image inputs."""
 
 import bpy
-import common
+import finish
 import numpy as np
 
 
 def maps(directory, palette):
     result = {}
     for i, (name, (color, roughness, metal, glow)) in enumerate(palette.items()):
-        size = 1024 if i < 2 else 256
+        if name in finish.RECIPES:
+            continue
+        size = 256
         rng = np.random.default_rng(i + 105)
 
         def noise(nx, ny):
@@ -29,8 +31,6 @@ def maps(directory, palette):
         grain = sum(noise(n, n) * 0.76**j for j, n in enumerate((4, 8, 16, 32, 64, 128, 256)))
         streaks = noise(48, 4)
         wear = np.maximum(0, streaks + grain * 0.25 - 0.36)
-        if name == "Stein":
-            wear = np.maximum(0, noise(7, 7) + grain * 0.19)
         face = np.clip(0.64 + grain * 0.14 - wear * 0.3, 0.13, 0.98)
         rough = np.clip(roughness * (1 + grain * 0.31 + 0.35 * wear), 0, 1)
         height = np.clip(0.5 + grain * 0.085 + noise(size // 2, size // 2) * 0.06, 0.08, 0.92)
@@ -51,4 +51,4 @@ def maps(directory, palette):
             "emission": glow,
             "bytes": file.stat().st_size,
         }
-    common.write_json(directory / "material.json", result)
+    return result

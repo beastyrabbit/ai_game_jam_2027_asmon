@@ -2,48 +2,48 @@
  "teile": {
   "Rippe": {
    "dreiecke": [
-    1576,
+    9256,
     808,
     320
    ],
    "kollision": 1,
-   "bytes": 88716
+   "bytes": 282700
   },
   "Lichtrippe": {
    "dreiecke": [
-    1576,
+    9256,
     808,
     320
    ],
    "kollision": 1,
-   "bytes": 89932
+   "bytes": 283916
   },
   "Absturz": {
    "dreiecke": [
-    1436,
-    764,
-    428
+    9692,
+    4164,
+    1256
    ],
    "kollision": 1,
-   "bytes": 83084
+   "bytes": 580124
   },
   "Bruch": {
    "dreiecke": [
-    2196,
-    916,
-    404
+    9256,
+    2624,
+    352
    ],
    "kollision": 1,
-   "bytes": 150220
+   "bytes": 457100
   },
   "Schale": {
    "dreiecke": [
-    2196,
-    916,
-    404
+    9760,
+    2712,
+    388
    ],
    "kollision": 1,
-   "bytes": 150412
+   "bytes": 476812
   },
   "Harz": {
    "dreiecke": [
@@ -92,12 +92,12 @@
   },
   "Treppe": {
    "dreiecke": [
-    6388,
+    16180,
     3076,
     1564
    ],
    "kollision": 27,
-   "bytes": 397868
+   "bytes": 665964
   },
   "Ring": {
    "dreiecke": [
@@ -217,12 +217,12 @@
    "bytes": 41772
   }
  },
- "bytes": 2178336,
+ "bytes": 3964720,
  "instanzen": 295,
  "hof_dreiecke": [
-  203430,
-  117582,
-  60780
+  471910,
+  166014,
+  65204
  ],
  "laufwege_m": {
   "Galerie bis Treppe oben": 36.34,

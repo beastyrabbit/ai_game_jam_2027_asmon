@@ -60,11 +60,5 @@ if __name__ == "__main__":
     studio(scene)
     finish.apply(mats)
     finish.write_recipes(Path(common.EXPORT) / name, mats)
-    finish.prepare_save()
     save(scene, name)
-    for img in bpy.data.images:
-        if img.source == "FILE" and img.filepath:
-            assert img.filepath.startswith("//../export/world/fotos/") and tuple(img.size) == (1024, 1024), (
-                img.filepath
-            )
     render(bpy.context.scene, sys.argv[-1], 1600, 12)

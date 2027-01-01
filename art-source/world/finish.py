@@ -16,10 +16,19 @@ RECIPES = {
     "Oel": ("Stahl", 0.85, (0.19, 0.14, 0.12)),
     "Rotstoff": ("Stoff", 1.14, (0.46, 0.185, 0.24)),
     "Flicken": ("Stoff", 0.72, (0.52, 0.62, 0.59)),
-    "Keramik": ("Beton", 2.5, (3.48, 3.37, 3.04)),
-    "Stein": ("Beton", 2.4, (0.64, 0.72, 0.81)),
+    "Keramik": ("Beton", 3.2, (2.31, 2.17, 1.95)),
+    "Stein": ("Beton", 2.9, (0.38, 0.39, 0.44)),
+    "Altmetall": ("Stahl", 1.24, (3.66, 1.93, 0.75)),
+    "Splitterglas": ("Stahl", 1.7, (0.78, 1.13, 1.66)),
+    "Bruchkern": ("Beton", 0.56, (1.22, 1.04, 0.83)),
     "Erde": ("Erde", 2.22, (0.62, 0.55, 0.49)),
 }
+
+
+def bump_distance(key):
+    if key in ("Keramik", "Stein", "Splitterglas"):
+        return 0.004
+    return 0.012 if RECIPES[key][0] == "Stoff" else 0.019
 
 
 def apply(mats):
@@ -53,15 +62,24 @@ def apply(mats):
         mul.inputs[0].default_value = 1
         mul.inputs[2].default_value = (*tint, 1)
         link(textures[0].outputs[0], mul.inputs[1])
-        link(mul.outputs[0], bs.inputs["Base Color"])
+        color = mul
+        if key == "Keramik":
+            chalk = add("ShaderNodeMixRGB")
+            chalk.blend_type = "ADD"
+            chalk.inputs[0].default_value = 1
+            chalk.inputs[2].default_value = (0.102, 0.088, 0.075, 1)
+            chalk.location = (-242, 250)
+            link(mul.outputs[0], chalk.inputs[1])
+            color = chalk
+        link(color.outputs[0], bs.inputs["Base Color"])
         split = add("ShaderNodeSeparateColor")
         link(textures[1].outputs[0], split.inputs[0])
         bump = add("ShaderNodeBump")
         bump.inputs["Strength"].default_value = 0.54
-        bump.inputs["Distance"].default_value = 0.012 if file == "Stoff" else 0.019
+        bump.inputs["Distance"].default_value = bump_distance(key)
         link(split.outputs[0], bump.inputs["Height"])
         link(bump.outputs[0], bs.inputs["Normal"])
-        if key not in ("Gummi", "Blank", "Wachs", "Oel", "Keramik", "Stein"):
+        if key not in ("Gummi", "Blank", "Wachs", "Oel", "Keramik", "Stein", "Splitterglas"):
             link(split.outputs[1], bs.inputs["Roughness"])
             link(split.outputs[2], bs.inputs["Metallic"])
         for i, node in enumerate((uv, scale, *textures, mul, split, bump, bs)):
@@ -79,9 +97,11 @@ def write_recipes(folder, mats, data=None):
             "control": "../fotos/H_" + file + ".png",
             "repeatM": repeat,
             "tintLinear": tint,
-            "bumpM": 0.012 if file == "Stoff" else 0.019,
+            "bumpM": bump_distance(key),
             "bumpStrength": 0.54,
         }
+        if key == "Keramik":
+            data["M_" + key]["addLinear"] = [0.102, 0.088, 0.075]
         bs = next(n for n in mats[key].node_tree.nodes if n.type == "BSDF_PRINCIPLED")
         for channel in ("Roughness", "Metallic"):
             if not bs.inputs[channel].is_linked:

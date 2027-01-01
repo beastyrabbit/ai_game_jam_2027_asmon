@@ -4,6 +4,7 @@ import math
 
 import bpy
 import common
+import finish
 import machine
 from forms import Part
 from mathutils import Matrix
@@ -16,6 +17,10 @@ PALETTE = {
     "Harz": ((0.40, 0.147, 0.024), 0.19, 0.38, 0),
     "Glas": ((0.019, 0.044, 0.058), 0.135, 0.66, 0),
     "Rille": ((0.063, 0.075, 0.075), 0.42, 0.54, 0),
+    "Erde": ((0.09, 0.07, 0.04), 0.84, 0, 0),
+    "Altmetall": ((0.23, 0.14, 0.065), 0.42, 0.65, 0),
+    "Splitterglas": ((0.04, 0.085, 0.12), 0.29, 0.53, 0),
+    "Bruchkern": ((0.25, 0.19, 0.13), 0.89, 0, 0),
 }
 
 
@@ -24,7 +29,7 @@ def materials(palette=PALETTE):
     for key, (color, rough, metal, glow) in palette.items():
         m = common.material("M_" + key, color, rough, metal, glow)
         result[key] = m
-        if glow:
+        if glow or key in finish.RECIPES:
             continue
         tree = m.node_tree
         bs = next(n for n in tree.nodes if n.type == "BSDF_PRINCIPLED")
@@ -45,43 +50,6 @@ def materials(palette=PALETTE):
         a.color, b.color = (*[v * 0.46 for v in color], 1), (*[v * 1.29 for v in color], 1)
         link(noise.outputs["Fac"], ramp.inputs[0])
         link(ramp.outputs[0], bs.inputs["Base Color"])
-        if key == "Keramik":
-            stretch = node("VectorMath")
-            stretch.operation = "MULTIPLY"
-            stretch.inputs[1].default_value = (12, 12, 0.54)
-            link(coord.outputs["Object"], stretch.inputs[0])
-            stains = node("TexNoise")
-            stains.inputs["Scale"].default_value = 1.5
-            stains.inputs["Detail"].default_value = 4
-            link(stretch.outputs[0], stains.inputs[0])
-            vein = node("TexVoronoi")
-            vein.feature = "DISTANCE_TO_EDGE"
-            vein.inputs["Scale"].default_value = 0.91
-            warp = node("VectorMath")
-            warp.operation = "SCALE"
-            warp.inputs["Scale"].default_value = 0.21
-            link(noise.outputs["Color"], warp.inputs[0])
-            distorted = node("VectorMath")
-            distorted.operation = "ADD"
-            link(coord.outputs["Object"], distorted.inputs[0])
-            link(warp.outputs[0], distorted.inputs[1])
-            link(distorted.outputs[0], vein.inputs[0])
-            for output, low, hi, tint in [
-                (stains.outputs["Fac"], 0.545, 0.686, (0.27, 0.078, 0.013, 1)),
-                (vein.outputs[0], 0.001, 0.006, (0.085, 0.057, 0.032, 1)),
-            ]:
-                mask = node("MapRange")
-                mask.inputs[1].default_value = low
-                mask.inputs[2].default_value = hi
-                if low < 0.01:
-                    mask.inputs[3].default_value = 1
-                    mask.inputs[4].default_value = 0
-                link(output, mask.inputs[0])
-                mix = node("MixRGB")
-                link(mask.outputs[0], mix.inputs[0])
-                link(bs.inputs["Base Color"].links[0].from_socket, mix.inputs[1])
-                mix.inputs[2].default_value = tint
-                link(mix.outputs[0], bs.inputs["Base Color"])
         bump = node("Bump")
         bump.inputs["Strength"].default_value = 0.32
         bump.inputs["Distance"].default_value = 0.016 if key == "Stein" else 0.005
@@ -92,6 +60,8 @@ def materials(palette=PALETTE):
             gloss.inputs[i + 1].default_value = v
         link(noise.outputs["Fac"], gloss.inputs[0])
         link(gloss.outputs[0], bs.inputs["Roughness"])
+    if palette is PALETTE:
+        finish.apply(result)
     return result
 
 

@@ -16,6 +16,13 @@ from mathutils import Vector
 CAMERA = ((-6.86, -18.36, 1.65), (-6.25, 0, 5.1), 18.6)
 
 
+DETAILS = {
+    "treppe": ((-6.64, -13.29, 1.37), (-8.57, -10.7, 0.76), 34),
+    "stuetze": ((-9.24, -11.89, 1.52), (-12.49, -12.58, 2.2), 27),
+    "schutt": ((-6.33, -16.71, 2.32), (-2.44, -14, 0.61), 29),
+}
+
+
 def light(kind, loc, target, color, power, size):
     data = bpy.data.lights.new(kind, kind)
     data.energy, data.color = power, color
@@ -93,5 +100,10 @@ if __name__ == "__main__":
     parts = kit.create(hoch.KIT, mats)
     kit.place(parts, hoch.courtyard())
     lighting(scene, mats)
-    common.camera(scene, *CAMERA)
-    render(scene, args[0], int(args[1]), int(args[2]))
+    cam = common.camera(scene, *CAMERA)
+    for name in args[3:] or ["hof"]:
+        eye, aim, lens = CAMERA if name == "hof" else DETAILS[name]
+        cam.location = eye
+        cam.rotation_euler = (Vector(aim) - Vector(eye)).to_track_quat("-Z", "Y").to_euler()
+        cam.data.lens = lens
+        render(scene, args[0].replace("{name}", name), int(args[1]), int(args[2]))
