@@ -86,72 +86,7 @@ cam.rotation_euler = (
     .to_euler()
 )
 cam.data.lens = 23 if over else 24
-sc.view_settings.exposure = 0
-world = sc.world.node_tree
-bg = world.nodes.new("ShaderNodeBackground")
-bg.inputs[0].default_value = (0.50, 0.46, 0.54, 1)
-
-world.links.new(
-    bg.outputs[0], next(n for n in world.nodes if n.type == "OUTPUT_WORLD").inputs[0]
-)
-
-
-def sun(az, el, rgb, power):
-    a, e = radians(az), radians(el)
-    d = V((sin(a) * cos(e), cos(a) * cos(e), sin(e)))
-    light = bpy.data.lights.new("Sun " + str(az), "SUN")
-    light.energy = power
-    light.angle = 0.085
-    light.color = rgb
-    ob = bpy.data.objects.new(light.name, light)
-    sc.collection.objects.link(ob)
-    ob.rotation_euler = (-d).to_track_quat("-Z", "Y").to_euler()
-    return (-d.x / -d.y, d.z / -d.y)
-
-
-a = sun(156, 4, (1, 0.56, 0.19), 10)
-b = sun(163, 7, (1, 0.18, 0.26), 1.25)
-
-
-def surface_mesh(name, vs, fs, m):
-    data = bpy.data.meshes.new(name)
-    data.from_pydata(vs, [], fs)
-    data.materials.append(m)
-    data.polygons.foreach_set("use_smooth", np.ones(len(fs), bool))
-    return data
-
-
-quad = [(0, 1, 2, 3)]
-if not over:
-    exec((src / "sunset.py").read_text())
-    mat = shader("Evening")
-    texsky = node("TexImage")
-    texsky.image = sunset(draft, 0.54, a, b, 1.42)
-    split = node("SeparateXYZ", node("TexCoord").outputs["Generated"])
-    setin(
-        texsky, 0, node("CombineXYZ", split.outputs[0], split.outputs[2], 0).outputs[0]
-    )
-    nt.links.new(
-        node("Emission", texsky.outputs[0], 1.13).outputs[0],
-        nt.nodes["Material Output"].inputs[0],
-    )
-    plate = place(
-        surface_mesh(
-            "Sky",
-            [
-                (x * 10000, -10000, z * 10000)
-                for x, z in [(1, -0.28), (-1, -0.28), (-1, 0.54), (1, 0.54)]
-            ],
-            quad,
-            mat,
-        ),
-        eye,
-    )
-    plate.visible_shadow = plate.visible_diffuse = plate.visible_glossy = False
-    plate.scale.x = -1.42
-    plate.scale *= 0.7
-    # Flip texture coordinates with the plane, keep the sun in the east.
-exec((src / "hain/silt.py").read_text())
+exec((src / "hain/light.py").read_text())
 N = 320
 vs = []
 fs = []
@@ -170,11 +105,7 @@ field.color_attributes.new(
     name="Masks", type="FLOAT_COLOR", domain="POINT"
 ).data.foreach_set("color", np.array(masks, "f").ravel())
 place(field)
-water = stream()
-setin(bs, 0, (0.022, 0.115, 0.116, 1))
-setin(bs, "Emission Color", (0.009, 0.039, 0.043, 1))
-setin(bs, "Emission Strength", 0.7)
-setin(bs, "Transmission Weight", 0.16)
+water = backwater()
 place(
     surface_mesh(
         "Pools",
@@ -186,34 +117,12 @@ place(
         water,
     )
 )
+exec((src / "hain/traces.py").read_text())
 exec((src / "hain/thicket.py").read_text())
 exec((src / "hain/bridges.py").read_text())
+exec((src / "hain/hollow_mist.py").read_text())
+ground_fog(-3, 4, 0.32, 5, 10, 1.3)
+ground_fog(3, -11, 0.53, 15, 7, 1.8)
 if "check" in sys.argv:
     raise SystemExit(0)
-sc.view_layers[0].use_pass_mist = True
-mist = sc.world.mist_settings
-mist.start = 5350 if over else 360
-mist.depth = 19500 if over else 8400
-mist.falloff = "LINEAR"
-nt = bpy.data.node_groups.new("Amber haze", "CompositorNodeTree")
-sc.compositing_node_group = nt
-nt.interface.new_socket(name="Image", in_out="OUTPUT", socket_type="NodeSocketColor")
-layers = nt.nodes.new("CompositorNodeRLayers")
-blend = nt.nodes.new("ShaderNodeMix")
-blend.data_type = "RGBA"
-blend.inputs[7].default_value = (0.62, 0.28, 0.165, 1)
-fade = nt.nodes.new("ShaderNodeMath")
-fade.operation = "LESS_THAN"
-fade.inputs[1].default_value = 0.55
-nt.links.new(layers.outputs["Mist"], fade.inputs[0])
-weight = nt.nodes.new("ShaderNodeMath")
-weight.operation = "MULTIPLY"
-nt.links.new(layers.outputs["Mist"], weight.inputs[0])
-nt.links.new(fade.outputs[0], weight.inputs[1])
-nt.links.new(weight.outputs[0], blend.inputs[0])
-nt.links.new(layers.outputs["Image"], blend.inputs[6])
-nt.links.new(blend.outputs[2], nt.nodes.new("NodeGroupOutput").inputs[0])
-sc.render.filepath = str(
-    cache / (("over" if over else "eye") + ("-draft" if draft else "") + ".png")
-)
-bpy.ops.render.render(write_still=True)
+exec((src / "hain/haze.py").read_text())

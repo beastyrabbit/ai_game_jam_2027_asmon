@@ -9,6 +9,7 @@ def instance(group, x, y, z, s, angle):
     return ob
 
 
+rng = Random(5501)
 for tag, x, y, s in trees:
     ob = instance(tree(tag, 1), x, y, height(x, y) - 0.12, s, rng.random() * 6.28)
 
@@ -19,141 +20,7 @@ for tag, x, y, s in trees:
             place(mesh(socket["mesh"], 1)).matrix_world = ob.matrix_world @ matrix(
                 socket
             )
-palette = {
-    "Segel": (0.66, 0.021, 0.036),
-    "Blase": (0.33, 0.041, 0.46),
-    "Koralle": (0.035, 0.39, 0.33),
-    "Knospe": (0.39, 0.75, 0.54),
-    "Kelch": (0.52, 0.095, 0.075),
-    "Harz": (0.9, 0.35, 0.025),
-    "Funke": (0.78, 0.48, 0.06),
-    "Pilz": (0.42, 0.075, 0.031),
-    "Stein": (0.095, 0.076, 0.085),
-    "Rinde": (0.082, 0.045, 0.027),
-    "Moos": (0.114, 0.129, 0.027),
-    "Laub": (0.165, 0.193, 0.041),
-    "Feder": (0.093, 0.14, 0.036),
-    "Welle": (0.25, 0.125, 0.043),
-    "Rohr": (0.245, 0.159, 0.05),
-}
-
-
-@lru_cache(None)
-def skin(role):
-    color = palette[role]
-    gloss = role in ("Blase", "Harz", "Koralle", "Segel")
-    m = shader(role, color, 0.22 if gloss else 0.51)
-    n = turbulence(19)
-    cells = node("TexVoronoi", tile(8))
-    cells.feature = "DISTANCE_TO_EDGE"
-    setin(cells, "Scale", 1)
-    line = remap(cells.outputs["Distance"], 0.004, 0.04)
-    basecol = mix(
-        remap(n, 0.29, 0.69),
-        (*(v * 0.37 for v in color), 1),
-        (*(v * 1.35 for v in color), 1),
-    )
-    rim = node("LayerWeight", 0.32).outputs["Facing"]
-    col = mix(line, tint(basecol, (0.52, 0.46, 0.39)), basecol)
-    if gloss:
-        col = mix(mul(0.48, rim), col, (*(v * 2 + 0.09 for v in color), 1))
-        setin(bs, "Coat Weight", 0.45)
-    if role == "Segel":
-        col = mix(
-            node("LightPath").outputs["Is Glossy Ray"], col, (0.045, 0.065, 0.055, 1)
-        )
-    if role in ("Blase", "Harz", "Funke", "Segel", "Knospe"):
-        setin(bs, "Emission Color", col)
-        setin(bs, "Emission Strength", 0.24 if role != "Funke" else 1.1)
-    if role == "Blase":
-        setin(bs, "Transmission Weight", 0.27)
-    setin(bs, 0, col)
-    setin(
-        bs,
-        "Normal",
-        relief(line, 0.043 if gloss else 0.13, relief(turbulence(2), 0.034)),
-    )
-    return m
-
-
-@lru_cache(None)
-def part(key, lod):
-    if key == "SM_P_Segel":
-        key = "SM_Dach_Segel_0"
-    data = models(key)[key + "_LOD" + str(lod)]
-    vs = coords(data)
-    fs = np.array(val(data, b"PolygonVertexIndex"), "i").reshape(-1, 3)
-    fs[:, 2] = ~fs[:, 2]
-    return vs, fs
-
-
-@lru_cache(None)
-def plant(name, lod):
-    vs = []
-    fs = []
-    slots = []
-    roles = []
-    offset = 0
-    for row in catalog["SM_" + name]["parts"]:
-        key = row["mesh"]
-        role = key[5:]
-        if name == "Tuerkisgabel" and role == "Zweig":
-            role = "Koralle"
-        if role not in palette:
-            role = (
-                "Laub"
-                if role in ("Lanze", "Schuppe", "Tellerblatt", "Ried", "Polster")
-                else "Rinde"
-            )
-        if role not in roles:
-            roles.append(role)
-        v, f = part(key, lod)
-        t = np.array(matrix(row))
-        vs.append(v @ t[:3, :3].T + t[:3, 3])
-        fs.append(f + offset)
-        slots.extend([roles.index(role)] * len(f))
-        offset += len(v)
-    v = np.vstack(vs)
-    data = surface_mesh(
-        name + str(lod), v.tolist(), np.vstack(fs).tolist(), skin(roles[0])
-    )
-    for r in roles[1:]:
-        data.materials.append(skin(r))
-    data.polygons.foreach_set("material_index", np.array(slots, "i"))
-    return data, np.hypot(v[:, 0], v[:, 1]).max() / 100, v[:, 2].max() / 100
-
-
-@lru_cache(None)
-def cushion():
-    # Prostrate spiral of overlapping folded leaves.
-    vs = []
-    fs = []
-    for j in range(53):
-        a = j * 2.39996
-        u = V((cos(a), sin(a), 0))
-        v = V((-sin(a), cos(a), 0))
-        p = u * (j * 0.38) - V((0, 0, 1.6))
-        k = len(vs)
-        for i, w in enumerate((0.3, 2.4, 2.7, 0.1)):
-            c = p + u * (2.9 * i) + V((0, 0, (0, 3.8, 5.1, 4.2)[i] + 1.6 * sin(j)))
-            vs.extend([c - v * w, c + V((0, 0, w * 0.45)), c + v * w])
-            if i:
-                l = k + 3 * i
-                fs.extend([(l - 3, l, l + 1, l - 2), (l - 2, l + 1, l + 2, l - 1)])
-    return surface_mesh("Kissen", vs, fs, skin("Moos")), 0.30, 0.065
-
-
-@lru_cache(None)
-def species(name, lod):
-    if name == "Kissen":
-        return cushion()
-    if name.startswith(("fern", "moss", "bark", "single", "rock")):
-        data = bpy.data.meshes[name]
-        v = np.array([p.co[:] for p in data.vertices])
-        return data, np.hypot(v[:, 0], v[:, 1]).max() / 100, v[:, 2].max() / 100
-    return plant(name, lod)
-
-
+exec((src / "hain/understory.py").read_text())
 # Make the lower tiers strict subsets by consuming all draws before filtering.
 counts = Counter()
 records = []
@@ -162,6 +29,10 @@ stages = [0, 0, 0]
 
 
 def sow(name, x, y, s, angle, rank):
+    if name in ("Blasenbusch", "Tuerkisgabel") and angle > 3.7:
+        name = "fern_020"
+    if name in ("Rosette", "Rostkonsole", "Schieferbruch"):
+        s *= 0.61
     if name.startswith("Segel") and not (
         x > 9
         and int(y) % 4 == 0
@@ -203,7 +74,7 @@ def sow(name, x, y, s, angle, rank):
     elif z < 0.012:
         return
     dist = hypot(x - eye.x / 100, y - eye.y / 100)
-    lod = 0 if dist < 9 else 1 if dist < 21 else 2
+    lod = 0 if dist < (24 if name.startswith("Segel") else 9) else 1 if dist < 21 else 2
     data, r, h = species(name, 0)
     data = species(name, lod)[0]
     if h * s > 0.085 and clear(x, y) < r * s:
@@ -244,19 +115,6 @@ def sow(name, x, y, s, angle, rank):
     ob.scale = (s,) * 3
     ob.rotation_euler.z = angle
     counts[name] += 1
-
-
-patches = [
-    ("fern_020 fern_021 fern_022 Saegefaecher Rosette", 0.8, 11, 1.3),
-    ("Schuppenbusch Schlingenbusch Haengekelch Roehrenhorst", 0.87, 5, 1.74),
-    ("Tuerkisgabel Tuerkisgabel Blasenbusch", 0.94, 5, 1.3),
-    ("Kriechwurzel Funkenmoos Schieferbruch Lochstein Rostkonsole", 0.83, 6, 1.18),
-    ("Segelstaude_300 Segelstaude_540 Segelstaude_700", 0.91, 3, 1.78),
-    ("moss_010 moss_011 moss_012", 3.3, 17, 0.4),
-    ("bark_debris_010 bark_debris_011 bark_debris_012", 0.85, 5, 0.65),
-    ("Schwimmteller", 0.67, 2, 0.8),
-    ("Kissen", 0.95, 6, 0.86),
-]
 
 
 def patch_at(idx, x, y, priority=0):
@@ -309,8 +167,21 @@ for x, y, s in [
     (-5.7, -2.5, 0.76),
 ]:
     sow("Segelstaude_540", x, y, s, rng.random() * 6.28, 0)
+for i in range(580):
+    y = rng.uniform(-20, 20)
+    x = path(y) - 4.5 + 0.95 * sin(y * 0.59) + rng.uniform(-1.9, 1.9)
+    z = height(x, y)
+    if -0.074 < z < 0.14 and clear(x, y) > 0.36:
+        tuft = place(reeds(), (x * 100, y * 100, z * 100 - 3))
+        tuft.scale = (rng.uniform(0.5, 1.1),) * 3
+        tuft.rotation_euler.z = i
 print(counts, stages, flush=True)
 if "audit" in sys.argv:
+    ext = {}
+    for key in sorted({record[0] for record in records}):
+        ext[key] = [float(max(species(key, l)[i] for l in range(3))) for i in [1, 2]]
+    ext["Rush"] = [0.28, 0.6]
+    (cache / "sizes.json").write_text(json.dumps(ext))
     import gzip
 
     assert {

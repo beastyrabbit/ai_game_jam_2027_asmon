@@ -141,6 +141,13 @@ def height(n):
     return float(np.interp(-n, *zip(*knots)))
 
 
+if "zones" in sys.argv:
+    data = dict(
+        paths=paths, sights=sights, reserved=reserved, existing=existing, bounds=bounds
+    )
+    (Path(sys.argv[-1]) / "zones.json").write_text(json.dumps(data))
+    raise SystemExit(0)
+
 if "hain" in sys.argv:
     exec((src / "hain/map.py").read_text())
     raise SystemExit(0)

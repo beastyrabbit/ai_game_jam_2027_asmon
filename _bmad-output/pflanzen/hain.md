@@ -1,5 +1,7 @@
 # Kernwald · fünf Familien und neun Wuchsformen
 
+[Neuer Kernwald mit Unterholz, Sichtweiten und Gelände](kernwald.md)
+
 [Neue Karte](../../art-source/export/plants/kern-hain.json) · [Formen](../../art-source/export/plants/hain/Formen.json) · [Importauswahl](../../art-source/export/plants/hain/Import.json) · [Waldtest](../../art-source/export/plants/hain/Waldtest.json) · [Messwerte](hain.json)
 
 Diese Fassung ersetzt für Bau und Test die Hohlstamm-Probe aus 59ee1a3. Das alte Verzeichnis benchmark liefert weiter Einzelteile. Die [alte Karte](../../art-source/export/plants/kern.json) bleibt als Vergleich erhalten. Nur eine der beiden Karten zur Landung laden.

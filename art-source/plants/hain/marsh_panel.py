@@ -19,3 +19,10 @@ for i, x in enumerate([1380, 460]):
     swatch = bark.crop((x, 500, x + 456, 996))
     sheet.paste(ImageOps.fit(swatch, (596, 675)), (1208 + 604 * i, 683))
 sheet.save(dest / "Sumpf-Probe.webp", quality=96)
+
+for name, label in [("wald", "Wald"), ("dach", "Dach")]:
+    path = cache / (name + ".png")
+    if path.exists():
+        im = Image.open(path).convert("RGB")
+        assert im.size == (1600, 900)
+        im.save(dest / ("Kernwald-" + label + ".webp"), quality=96)

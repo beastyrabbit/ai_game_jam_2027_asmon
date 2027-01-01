@@ -96,9 +96,41 @@ def tree(tag, l):
     return group
 
 
+def patch(name, x0, y0, step, n, m, f, mat):
+    data = bpy.data.meshes.new(name)
+    pts = [(x0 + i * step, y0 + j * step) for j in range(m) for i in range(n)]
+    data.from_pydata(
+        [(x, y, f(x, y)) for x, y in pts],
+        [],
+        [(i, i + 1, i + 1 + n, i + n) for i in range(n * (m - 1)) if (i + 1) % n],
+    )
+    data.materials.append(mat)
+    layer = data.uv_layers.new()
+    for loop in data.loops:
+        layer.data[loop.index].uv = V(pts[loop.vertex_index]) / 230
+    data.polygons.foreach_set("use_smooth", np.ones(len(data.polygons), bool))
+    return place(data)
+
+
 if "marsh" in sys.argv:
     exec((src / "hain/marsh.py").read_text())
     raise SystemExit(0)
+
+field_view = "field" in sys.argv
+if field_view:
+    import gzip
+    from math import pi
+
+    sys.path.insert(0, str(cache / "art-source/world"))
+    import terrain
+
+    over = False
+    draft = "draft" in sys.argv
+    catalog = read(base / "plants.json")
+    exec((src / "shore/surfaces.py").read_text())
+    images.update({im.name: im for im in bpy.data.images})
+    exec((src / "hain/light.py").read_text())
+    exec((src / "hain/understory.py").read_text())
 
 with bpy.data.libraries.load(str(src / "Pflanzen.blend"), link=False) as (a, b):
     b.meshes = [
@@ -110,6 +142,8 @@ with bpy.data.libraries.load(str(src / "Pflanzen.blend"), link=False) as (a, b):
     ]
 small = {m.name: m for m in b.meshes}
 for row in layout["instances"]:
+    if field_view:
+        row["cm"][2] = 100 * terrain.height(row["cm"][0] / 100, -row["cm"][1] / 100)
     pos = local(row["cm"])
     distance = (pos - eye).length
     tag = row["mesh"]
@@ -122,7 +156,7 @@ for row in layout["instances"]:
             if l
             else "_source"
         )
-        ob = place(small[k], pos)
+        ob = place(species(tag[3:], l)[0] if field_view else small[k], pos)
         ob.rotation_euler.z = -radians(row["yaw"])
         continue
     l = sum(distance / row["scale"][2] > d for d in (1500, 3300, 6500))
@@ -141,6 +175,10 @@ for row in layout["instances"]:
             if sl >= 0:
                 place(mesh(r["mesh"], sl)).matrix_world = matrix(row) @ matrix(r)
 print("Placed", len(layout["instances"]), flush=True)
+if field_view:
+    exec((src / "hain/landmarks.py").read_text())
+    exec((src / "hain/field_view.py").read_text())
+    raise SystemExit(0)
 terrain = read(cache / "terrain.json")
 
 
@@ -153,22 +191,6 @@ def ground(x, y):
         + 3 * sin(x / 94) * sin(y / 106)
         - max(0, min(1, (1 - r) * 9)) * 450
     )
-
-
-def patch(name, x0, y0, step, n, m, f, mat):
-    data = bpy.data.meshes.new(name)
-    pts = [(x0 + i * step, y0 + j * step) for j in range(m) for i in range(n)]
-    data.from_pydata(
-        [(x, y, f(x, y)) for x, y in pts],
-        [],
-        [(i, i + 1, i + 1 + n, i + n) for i in range(n * (m - 1)) if (i + 1) % n],
-    )
-    data.materials.append(mat)
-    layer = data.uv_layers.new()
-    for loop in data.loops:
-        layer.data[loop.index].uv = V(pts[loop.vertex_index]) / 230
-    data.polygons.foreach_set("use_smooth", np.ones(len(data.polygons), bool))
-    return place(data)
 
 
 soil = bpy.data.materials["forest_floor"]
@@ -249,18 +271,8 @@ patch(
     lambda x, y: -1575,
     bpy.data.materials["Blackwater"],
 )
-with bpy.data.libraries.load(str(src / "Wahrzeichen.blend"), link=False) as (a, b):
-    b.meshes = ["SM_Totholz_LOD1"]
-site = read(base / "Wahrzeichen/Standort.json")
-place(b.meshes[0], local(site["cm"])).rotation_euler.z = -radians(site["yaw"])
-if roof:
-    with bpy.data.libraries.load(str(src / "Brustwehr.blend"), link=False) as (a, b):
-        b.meshes = ["Bank_Salt", "Bank_Rust", "Bank_Beacon"]
-    for i in range(-5, 6):
-        rail = place(b.meshes[i % 2], (i * 86, -2375, 2400))
-        if i == -1:
-            place(b.meshes[2], (i * 86, -2371, 2465))
-else:
+exec((src / "hain/landmarks.py").read_text())
+if not roof:
     for j in range(2200):
         x, y = eye.x + rng.uniform(-1180, 1180), eye.y + rng.uniform(-1550, 120)
         k = rng.choice(
@@ -271,24 +283,6 @@ else:
         )
         ob.rotation_euler.z = rng.random() * 6.28
         ob.scale = (rng.uniform(0.66, 1.5),) * 3
-ridge = bpy.data.materials.new("Cliffs")
-ridge.use_nodes = True
-ridge.node_tree.nodes["Principled BSDF"].inputs[0].default_value = (
-    0.064,
-    0.102,
-    0.129,
-    1,
-)
-
-
-def cliffs(x, y):
-    v = noise.fractal(V((x / 12600, y / 17100, 0.74)), 1, 2.1, 5)
-    return -2900 + min(1, max(0, (-y - 52000) / 24000)) * (
-        8500 + v * 7800 - 5200 * max(0, 1 - abs(x + 0.19 * y) / 23600)
-    )
-
-
-patch("Ridge", -160000, -155000, 900, 360, 120, cliffs, ridge)
 sc.view_layers[0].use_pass_mist = True
 mist = sc.world.mist_settings
 mist.start = 1250

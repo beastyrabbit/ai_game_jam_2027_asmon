@@ -1,0 +1,120 @@
+{
+  "patches": 44473,
+  "reserved": 480,
+  "landing": 1541,
+  "baseViolations": {
+    "reserved": 0,
+    "combat": 0,
+    "landing": 0,
+    "road": 0,
+    "sight": 0
+  },
+  "base": 572,
+  "tiers": [
+    {
+      "total": 153644,
+      "cmPeak": {
+        "count": 1065,
+        "at": [
+          35.09,
+          -213.26
+        ]
+      },
+      "cmPeakWithBase": {
+        "count": 6795,
+        "at": [
+          75.24,
+          -178.9
+        ]
+      },
+      "gridMax": 1059,
+      "at": [
+        35,
+        -213
+      ],
+      "upper": 1119,
+      "withBaseUpper": 6879,
+      "withBaseGrid": 6785
+    },
+    {
+      "total": 301305,
+      "cmPeak": {
+        "count": 3957,
+        "at": [
+          42.8,
+          -187.65
+        ]
+      },
+      "cmPeakWithBase": {
+        "count": 16896,
+        "at": [
+          27.32,
+          -226.95
+        ]
+      },
+      "gridMax": 3938,
+      "at": [
+        47,
+        -184
+      ],
+      "upper": 4115,
+      "withBaseUpper": 17088,
+      "withBaseGrid": 16866
+    },
+    {
+      "total": 440222,
+      "cmPeak": {
+        "count": 10553,
+        "at": [
+          40.61,
+          -197.5
+        ]
+      },
+      "cmPeakWithBase": {
+        "count": 34623,
+        "at": [
+          36.45,
+          -194.74
+        ]
+      },
+      "gridMax": 10523,
+      "at": [
+        39,
+        -197
+      ],
+      "upper": 10840,
+      "withBaseUpper": 34899,
+      "withBaseGrid": 34598
+    }
+  ],
+  "roadMarginM": 0.133,
+  "combatBoxes": [
+    [
+      -58,
+      -18,
+      62,
+      107
+    ],
+    [
+      61,
+      85,
+      -13,
+      15
+    ],
+    [
+      -13,
+      13,
+      -84,
+      -50
+    ]
+  ],
+  "paths": 5,
+  "sights": 10,
+  "violations": {
+    "reserved": 0,
+    "combat": 0,
+    "landing": 0,
+    "road": 0,
+    "sight": 0
+  }
+}
