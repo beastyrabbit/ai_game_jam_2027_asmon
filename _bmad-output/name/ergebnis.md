@@ -17,5 +17,5 @@ Erst klingt er nach Landekapseln und großem Auftritt. Später merkt man, dass d
 
 ## Offen, bevor der Name endgültig wird
 
-- Markenregister prüfen. Die automatische Abfrage von [TMview](https://www.tmdn.org/tmview/) wurde abgelehnt, es gibt also noch kein Ergebnis.
+- Markenregister: Der User hat am 2027-01-01 selbst bei [TMview](https://www.tmdn.org/tmview/) nach "Down Comes Heaven" gesucht und nichts gefunden. Keine Rechtsberatung, ähnliche Namen wurden nicht systematisch geprüft.
 - Endgültige Bestätigung durch den User. Name und Teamname lassen sich im Jam-Portal nach dem ersten Team-Code nicht mehr ändern.

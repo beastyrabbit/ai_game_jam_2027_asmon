@@ -43,7 +43,7 @@ Stand 2027-01-01 13:47 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 - Endgültige Teilnahmebedingungen sind noch nicht veröffentlicht.
 - Wie offen Gewalt gezeigt werden darf, damit das Spiel streamtauglich bleibt.
 - Story: Was ist die Erste Maschine, und gibt es sie noch? Wo stößt der Spieler zuerst auf den Namen Orisune?
-- Name: Markenregister nicht geprüft, TMview lehnt die automatische Abfrage ab. Der User muss ihn vor der Anmeldung endgültig bestätigen.
+- Name: Der User hat am 2027-01-01 bei TMview nach "Down Comes Heaven" gesucht und nichts gefunden. Das ist keine Rechtsberatung. Vor der Anmeldung im Jam-Portal fehlt noch seine endgültige Bestätigung.
 - Slogan: keine Markenprüfung, nur kurze Websuche. "Why wait for Heaven" ist der Titel zweier Lieder.
 - Satz für die Spielbeschreibung: nur ein Entwurf, siehe `slogan/ergebnis.md`.
 - Nicht benutzen, Lizenz schließt die EU aus: MiniMax H3 mit eigenen Modelldateien, Hunyuan3D 2.1.
