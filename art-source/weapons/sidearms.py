@@ -1,105 +1,321 @@
-"""Assault rifle and service pistol: original game props, outside shape only.
+"""Exterior game props. Grip origin, X forward, Z up, centimetres."""
 
-Origin is the top of the grip, +X is the muzzle, units are centimetres.
-Moving parts (magazine, bolt or slide, trigger) are separate objects.
-"""
+from mathutils import Matrix
 import hardkit as h
-from hardkit import CREAM, DARK, GOLD, RED, RUST, STEEL
+from hardkit import CREAM as C, DARK as D, STEEL as S, RED as R, EDGE as E
 
 b = h.bevel
+p = h.prism
+box = h.box
+bar = h.bar
 
 
-def chunky(parts, width, stock=1.0, front=1.0):
-    """Widen the whole weapon and shorten stock and fore-end without touching grip or trigger."""
-    for o in parts:
-        for v in o.data.vertices:
-            v.co.y *= width
-            if v.co.x < -9:
-                v.co.x = -9 + (v.co.x + 9) * stock
-            elif v.co.x > 22:
-                v.co.x = 22 + (v.co.x - 22) * front
-        o.data.update()
-    return parts
+def bolts(parts, points, sides=(-1, 1)):
+    for x, z, d, r in points:
+        for s in sides:
+            for a, l, m, t in [(1.28, 0.09, D, -0.045), (1, 0.19, E, 0.016), (0.48, 0.205, D, 0.028)]:
+                o = bar("rivet", d + t, d + l, 0, r * a, m, 6 if a == 0.48 else 10)
+                o.data.transform(Matrix(((0, -s, 0, x), (s, 0, 0, 0), (0, 0, 1, z), (0, 0, 0, 1))))
+                parts.append(o)
+
+
+def grip(P, rifle):
+    P.append(b(p("grip", [(-5.4, 1), (1.6, 1), (1, -3), (-1.9, -11.7), (-8.1, -11.7), (-7, -6)], 3.7, D), 0.54, 2))
+    for s in (-1, 1):
+        P.append(b(p("inlay", [(-4.9, -0.3), (0.48, -0.3), (-2.4, -10.65), (-7.23, -10.65)], 0.57, S, s * 1.79), 0.24))
+        for i in range(7):
+            x = -4.06 - 0.286 * i
+            z = -2 - i * 1.06
+            P.append(
+                b(
+                    p(
+                        "wrap",
+                        [(x, z), (x + 3.4, z + 0.51), (x + 3.22, z - 0.08), (x - 0.18, z - 0.59)],
+                        0.37,
+                        D,
+                        s * 2.08,
+                    ),
+                    0.09,
+                )
+            )
+    bolts(P, [(-5.22, -9.6, 2.06, 0.38), (-1.13, -1, 2.06, 0.32)])
+    if rifle:
+        P.append(b(box("heel", -8.5, -1.55, -12.5, -11.1, 4.35, S, cut=0.39), 0.19))
+    guard = p("bridge", [(0.5, 1), (10, 1), (9.5, -3.3), (7.7, -5.7), (0.6, -5.7), (-1, -4)], 2.3, S)
+    h.cut(guard, p("tool", [(1.7, 1.3), (8.7, 1.3), (8.2, -3), (7.1, -4.65), (1.68, -4.65), (0.93, -3.8)], 12, D))
+    P.append(b(guard, 0.23))
+    return [b(p("trigger", [(3.2, 1), (5, 1), (4.33, -1.7), (5.38, -3.3), (4.5, -3.45), (3.1, -1.78)], 1.08, E), 0.14)]
 
 
 def rifle(mats):
-    P = []
-    # cream lower body, as on Spare's weapon in trupp-06
-    P.append(b(h.prism("lower", [(-5, 0.2), (4, 0.2), (6, -1.6), (22, -1.6), (25, 1), (28, 1), (28, 6.2), (-3, 6.2), (-5, 4.6)], 5.4, CREAM), .35))
-    P.append(b(h.prism("upper", [(-11, 5.6), (30, 5.6), (30, 9.2), (9, 9.2), (7, 10.2), (-7, 10.2), (-11, 8.2)], 4.3, STEEL), .3))
-    # long shroud with an open side window and the rust-coloured guide inside
-    sh = h.prism("shroud", [(9, 8.6), (50, 8.6), (53, 10), (53, 13.2), (50.5, 14.6), (15, 14.6), (9, 12.2)], 5.6, CREAM, taper=0.72)
-    h.cut(sh, h.box("w", 16, 43, 9.9, 12.7, 20, DARK, cut=.8), h.box("t", 20, 40, 13.6, 16, 1.6, DARK), h.bar("fb", 51, 56, 11.6, 1.05, DARK, 12))
-    P.append(b(sh, .32))
-    P.append(h.box("window_core", 15, 44, 9.4, 13.1, 2.4, DARK))
-    P += [b(h.box(f"guide{i}", x, x + 5.2, 10.0, 12.4, 3.1, RUST), .2) for i, x in enumerate((20, 28, 36))]
-    # lower fore-end: cream blocks with painted bands between them
-    P.append(h.box("fore_core", 27, 50, 1.4, 7.4, 4.0, DARK))
-    for i, (x0, x1, m) in enumerate([(28.4, 33.4, RUST), (33.9, 43.4, CREAM), (43.9, 47, RED), (47.5, 52.5, CREAM)]):
-        P.append(b(h.prism(f"fore{i}", [(x0, 1.9), (x0 + .5, .6), (x1 - .5, .6), (x1, 1.9), (x1, 7.9), (x0, 7.9)], 5.5, m), .28))
-    # heavy square muzzle
-    P.append(h.bar("barrel", 50, 60, 5.2, 1.75, STEEL, 8))
-    P.append(b(h.bar("collar", 53, 55.2, 5.2, 2.5, DARK, 8), .2))
-    mz = h.box("muzzle", 58, 69.5, 2.5, 7.9, 5.0, STEEL, cut=.9)
-    h.cut(mz, h.box("vent", 60.5, 66, 3.9, 6.5, 20, DARK, cut=.5), h.bar("bore", 66.6, 72, 5.2, 1.3, DARK, 12))
-    P.append(b(mz, .28))
-    P.append(h.bar("muzzle_core", 59, 66.7, 5.2, 1.35, DARK, 12))
-    # open stock: cream cheek bar, dark strut, broad butt plate
-    P.append(b(h.prism("cheek", [(-33, 5.4), (-9, 5.8), (-9, 9.6), (-12, 10.6), (-30, 10.6), (-33, 9.8)], 4.8, CREAM, taper=.8), .32))
-    P.append(b(h.prism("strut", [(-33, -4.4), (-30, -4.4), (-9, .6), (-4, .6), (-4, 3.2), (-10, 3.2), (-33, -1.6)], 3.0, STEEL), .25))
-    P.append(b(h.prism("butt", [(-38, -7.6), (-33.6, -7), (-32.4, -5), (-32.4, 10.6), (-33.6, 11.8), (-37, 11.8), (-38.6, 9)], 5.0, STEEL), .35))
-    P += [h.box(f"rib{i}", -39.0, -37.2, z, z + 1.5, 4.0, DARK) for i, z in enumerate((-5.4, -2.2, 1.0, 4.2, 7.4))]
-    P.append(b(h.box("stock_band", -29, -26.4, 5.1, 10.9, 5.1, RED), .2))
-    # grip, guard, magazine collar
-    P.append(b(h.prism("grip", [(-4.4, .6), (1.9, .6), (.9, -4), (-1.2, -11.2), (-7.4, -11.2), (-5.6, -4)], 3.6, DARK), .5, 2))
-    P.append(b(h.box("grip_cap", -7.9, -.8, -12.3, -11, 3.9, STEEL), .25))
-    gd = h.prism("guard", [(.6, .4), (9.6, .4), (9.6, -3.6), (8.2, -4.9), (1.6, -4.9), (.2, -3.8)], 2.0, STEEL)
-    h.cut(gd, h.prism("gh", [(1.5, .9), (8.8, .9), (8.8, -3.2), (7.8, -4.1), (2, -4.1), (1.2, -3.4)], 10, DARK))
-    P.append(b(gd, .12))
-    P.append(b(h.box("well", 9.2, 20.4, -3.6, -.6, 5.8, STEEL, cut=.5), .25))
-    # sights and small hardware, a gold stud is the only ornament
-    P.append(b(h.prism("rear_sight", [(10, 11.5), (15, 14), (15, 16.4), (13, 16.4), (10, 13)], 2.6, STEEL), .15))
-    P.append(b(h.prism("front_sight", [(45, 14), (50, 14), (48.8, 16.6), (47.4, 16.6)], 1.2, STEEL), .12))
-    for x, z in ((-1.5, 4.6), (8, 4.6), (24.5, 3.2)):
-        for s in (1, -1):
-            o = h.bar("stud", 0, .5, 0, .62, GOLD if x == 24.5 else STEEL, 10)
-            o.data.transform(__import__("mathutils").Matrix(((0, -1, 0, x), (s, 0, 0, s * 2.55), (0, 0, 1, z), (0, 0, 0, 1))))
-            P.append(o)
-    body = h.finish("Rifle_Body", P, mats)
-    M = [b(h.prism("mag", [(10.4, -1), (19.2, -1), (20.6, -15.4), (11.8, -16.2)], 3.7, STEEL), .3)]
-    for i, (x, m) in enumerate(((11.0, CREAM), (13.9, RUST), (16.8, CREAM))):
-        M.append(b(h.prism(f"mr{i}", [(x, -4.2), (x + 1.9, -4.2), (x + 3.1, -14.7), (x + 1.2, -14.9)], 4.4, m), .18))
-    M.append(b(h.prism("mag_base", [(11.1, -15.2), (21.2, -14.3), (21.3, -16.6), (11.3, -17.5)], 4.9, STEEL), .3))
-    mag = h.finish("Rifle_Magazine", M, mats)
-    K = [b(h.box("bolt_cover", -3.4, 7.2, 6.5, 9.1, 1.0, CREAM, y=-2.3), .18), b(h.box("bolt_knob", 3.4, 5.4, 7.1, 8.6, 3.0, STEEL, y=-3.9), .3)]
-    bolt = h.finish("Rifle_Bolt", K, mats)
-    T = [b(h.prism("trig", [(3.6, .6), (5.4, .6), (5, -1.4), (5.8, -3.3), (4.9, -3.6), (3.8, -1.6)], .9, RED), .12)]
-    return chunky([body, mag, bolt, h.finish("Rifle_Trigger", T, mats)], 1.38, 0.66, 0.86)
+    P = [
+        b(
+            p(
+                "keel",
+                [
+                    (-25, -4),
+                    (-21, -4),
+                    (-10, 0.2),
+                    (4, 0.2),
+                    (7, -2.8),
+                    (21, -2.8),
+                    (23, -0.5),
+                    (40, -0.5),
+                    (43, 2),
+                    (43, 9),
+                    (-24, 9),
+                ],
+                6.9,
+                D,
+            ),
+            0.63,
+        ),
+        b(p("butt", [(-27, -5.5), (-23.6, -5.5), (-22, 8.5), (-23, 10), (-27.8, 10), (-28.5, 7.8)], 6.5, S), 0.49),
+        b(p("pad", [(-28.8, -5.7), (-26.6, -5.7), (-27.8, 9.9), (-29.7, 9.3)], 6.1, D), 0.41),
+        b(
+            p(
+                "comb",
+                [(-25, 5.2), (-10, 5.2), (-6, 8), (-4, 8), (-4, 10.5), (-22, 10.5), (-25, 9.5)],
+                7.34,
+                C,
+                taper=0.8,
+            ),
+            0.4,
+        ),
+        b(p("spine", [(-8, 8), (42, 8), (43, 10), (40, 11.1), (-6, 11.1)], 5.4, S, taper=0.73), 0.3),
+        b(box("top", -4, 39, 10.9, 11.67, 3.54, D, cut=0.32), 0.15),
+        b(box("socket", 8.6, 21.5, -4, -1.56, 7.38, S, cut=0.76), 0.34),
+    ]
+    for s in (-1, 1):
+        P.extend(
+            [
+                b(
+                    p(
+                        "haunch",
+                        [(-24, -3.1), (-21, -3.1), (-10, 1.2), (-6, 1.2), (-4.2, 3.4), (-8, 6.1), (-23.5, 6.1)],
+                        0.95,
+                        S,
+                        3.54 * s,
+                    ),
+                    0.27,
+                ),
+                b(p("recess", [(-22, -1.42), (-12, 2.6), (-10.6, 4.32), (-21.75, 4.32)], 0.21, D, 4 * s), 0.1),
+                b(
+                    p(
+                        "breech",
+                        [
+                            (-9, 2.66),
+                            (-6, 0.48),
+                            (3.4, 0.48),
+                            (7, -2.05),
+                            (21, -2.05),
+                            (23.4, 0.35),
+                            (19.45, 4.8),
+                            (1.15, 4.8),
+                            (-1.9, 7.6),
+                            (-5.9, 7.6),
+                        ],
+                        1.36,
+                        S,
+                        s * 3.54,
+                    ),
+                    0.31,
+                ),
+                b(
+                    p(
+                        "lap",
+                        [(0.6, 1.46), (4.6, 1.46), (7.78, -1.19), (19.51, -1.19), (17.16, 3.7), (-0.7, 3.7)],
+                        0.54,
+                        C,
+                        s * 4.22,
+                    ),
+                    0.19,
+                ),
+            ]
+        )
+        plate = p(
+            "mantle",
+            [
+                (16.4, 7.9),
+                (22.78, 0.57),
+                (34.5, 0.57),
+                (36.8, -0.81),
+                (41.73, -0.81),
+                (44, 1.34),
+                (44, 8.87),
+                (41, 10.64),
+                (12.32, 10.64),
+                (10, 8.0),
+            ],
+            1.36,
+            C,
+            s * 3.54,
+        )
+        for i in range(4):
+            x = 24.6 + i * 4.2
+            h.cut(plate, p("slot", [(x, 8.58), (x + 2.7, 8.58), (x + 5, 5.66), (x + 2.3, 5.66)], 15, D))
+        P.append(b(plate, 0.21))
+        P.append(b(box("channel", 22.62, 39.86, 1.37, 4.85, 0.56, D, s * 4.29, cut=0.45), 0.17))
+        for x in (22.49, 39.04):
+            P.append(b(box("staple", x, x + 1.01, 1.22, 5, 0.88, S, s * 4.36, cut=0.2), 0.12))
+        P.append(b(p("stripe", [(24, 9.12), (29, 9.12), (28, 10.36), (23, 10.36)], 0.28, R, s * 4.23), 0.09))
+        for x in (-19, -17.65, -16.3):
+            P.append(
+                b(p("mend", [(x, 5.08), (x + 0.48, 5.08), (x - 0.25, 7.49), (x - 0.73, 7.49)], 0.76, E, s * 3.75), 0.11)
+            )
+    for i in range(4):
+        P.append(b(box("rib", 23 + i * 2.93, 25.15 + i * 2.93, -1.67, 0.67, 7.7, D, cut=0.38), 0.25))
+    bolts(
+        P,
+        [
+            (-22, 5.3, 4, 0.46),
+            (-22, -2.3, 4, 0.42),
+            (-12, 2, 4, 0.35),
+            (-5.2, 4.21, 4.24, 1.35),
+            (1.86, 2.6, 4.49, 0.47),
+            (8, 0.16, 4.49, 0.5),
+            (16.66, 0.35, 4.49, 0.51),
+            (14.8, 9.25, 4.22, 0.46),
+            (23.4, 6.41, 4.22, 0.42),
+            (41.4, 8.6, 4.22, 0.53),
+            (41.4, 1.23, 4.22, 0.56),
+        ],
+    )
+    P.extend(
+        [
+            b(bar("neck", 41.5, 51, 4.96, 2.9, S, 12), 0.16),
+            b(bar("yoke", 43, 46, 4.96, 3.74, D, 10), 0.28),
+            b(bar("ferrule", 46.6, 47.78, 4.96, 3.18, E, 12), 0.17),
+        ]
+    )
+    nose = box("nose", 49, 59, 1.53, 8.39, 6.72, S, cut=1.3)
+    h.cut(
+        nose,
+        bar("mouth", 54, 61, 4.96, 2, D, 16),
+        *[box("vent", x, x + 1.62, 3.08, 6.84, 16, D, cut=0.43) for x in (50.32, 53.35)],
+    )
+    P.extend([b(nose, 0.22), bar("inner", 49, 55.8, 4.96, 2.17, D, 16)])
+    for x in (-3, 37):
+        P.append(b(p("crest", [(x - 1, 11.21), (x + 4, 11.21), (x + 2.17, 13.21), (x, 13.21)], 4, S), 0.22))
+    K = [b(box("runner", -1, 18, 5.12, 8.02, 7.83, S, cut=0.6), 0.25)]
+    for s in (-1, 1):
+        K.extend(
+            [
+                b(box("rail", 0.1, 15, 5.8, 7.21, 0.43, D, 4 * s, cut=0.43), 0.14),
+                b(box("catch", 1.3, 5.3, 5.18, 7.87, 2.1, E, 4.47 * s, cut=0.54), 0.25),
+            ]
+        )
+    M = [
+        b(p("box", [(10, -1.9), (19.76, -1.9), (22.14, -16.88), (12.23, -18.31)], 4.85, S), 0.52),
+        b(p("shoe", [(11.3, -16.65), (22.89, -15.08), (23.39, -17.63), (11.74, -19.35)], 5.87, D), 0.32),
+    ]
+    for s in (-1, 1):
+        for x in (11, 14, 17):
+            M.append(
+                b(p("flute", [(x, -5), (x + 1.74, -5), (x + 3.21, -15.15), (x + 1.5, -15.54)], 0.58, D, 2.39 * s), 0.2)
+            )
+    T = grip(P, True)
+    return [h.finish("Rifle_" + k, g, mats) for k, g in zip(("Body", "Magazine", "Bolt", "Trigger"), (P, M, K, T))]
 
 
 def pistol(mats):
-    P = []
-    P.append(b(h.prism("frame", [(-5, .4), (5, .4), (6, -.6), (17.4, -.6), (18.4, .6), (18.4, 3.2), (-5, 3.2)], 3.3, STEEL), .25))
-    P.append(b(h.prism("grip", [(-5.6, 1.2), (1.6, 1.2), (1.0, -3), (-1.6, -11), (-8.4, -11), (-6.4, -3)], 2.9, DARK), .45, 2))
-    for s in (1, -1):
-        P.append(b(h.prism("panel", [(-4.9, -1.2), (.0, -1.2), (-.6, -4), (-2.6, -10), (-7.2, -10), (-5.6, -4)], .7, CREAM, y=1.55 * s), .25))
-        P.append(b(h.box("paint", 11.4, 14.2, .1, 2.6, .5, RED, y=1.6 * s), .1))
-    gd = h.prism("guard", [(.6, .6), (10, .6), (10, -3.8), (9, -4.8), (1, -4.8), (-.4, -3.6)], 1.7, STEEL)
-    h.cut(gd, h.prism("gh", [(1.5, 1), (9, 1), (9, -3.4), (8.4, -4.0), (1.6, -4.0), (.9, -3.2)], 10, DARK))
-    P.append(b(gd, .12))
-    P.append(h.bar("barrel", 4, 19.6, 5.3, 1.05, DARK, 12))
-    body = h.finish("Pistol_Body", P, mats)
-    sl = h.prism("slide", [(-6, 3.4), (19, 3.4), (20.4, 4.6), (20.4, 7.4), (19, 8.5), (-4.4, 8.5), (-6.6, 6.8)], 3.7, CREAM, taper=.78)
-    h.cut(sl, h.box("port", 4.5, 9.3, 6.2, 9.4, 3, DARK, y=-1.4), h.box("win", 11.6, 16.6, 5.0, 6.7, 20, DARK, cut=.4), h.bar("bore", 18.6, 23, 5.3, .85, DARK, 12),
-          *[h.box(f"s{i}", -4.3 + i * 1.3, -3.7 + i * 1.3, 4, 7.9, .7, DARK, y=s * 1.85) for i in range(4) for s in (1, -1)])
-    S = [b(sl, .2), h.box("slide_core", 2, 18, 4.4, 7.2, 2.2, DARK)]
-    S.append(b(h.box("muzzle_band", 17.2, 18.6, 3.2, 8.7, 3.9, STEEL), .15))
-    S.append(b(h.prism("rs", [(-4.6, 8.3), (-2, 8.3), (-2.4, 9.5), (-4.6, 9.5)], 2.2, STEEL), .12))
-    S.append(b(h.prism("fs", [(15.2, 8.3), (17, 8.3), (16.6, 9.5), (16, 9.5)], .7, STEEL), .08))
-    slide = h.finish("Pistol_Slide", S, mats)
-    M = [b(h.prism("mag", [(-4.9, 0), (-.4, 0), (-2.9, -11), (-7.6, -11)], 1.9, STEEL), .15),
-         b(h.prism("mag_base", [(-8.9, -10.9), (-1.2, -10.9), (-1.6, -12.4), (-9.1, -12.4)], 3.3, STEEL), .25),
-         b(h.box("mag_tab", -4.6, -2.6, -12.1, -11.2, 3.5, RUST), .1)]
-    mag = h.finish("Pistol_Magazine", M, mats)
-    T = [b(h.prism("trig", [(3.4, .9), (5, .9), (4.7, -1.2), (5.4, -3), (4.6, -3.3), (3.5, -1.4)], .8, RED), .1)]
-    return chunky([body, mag, slide, h.finish("Pistol_Trigger", T, mats)], 1.22)
+    P = [
+        b(
+            p(
+                "chassis",
+                [(-6.5, 0.31), (5, 0.31), (8, -1.32), (14, -1.32), (19, 2), (19, 5.13), (-4.55, 5.13), (-7.7, 2.2)],
+                4.68,
+                S,
+            ),
+            0.38,
+        ),
+        b(p("chin", [(9, -1.44), (14.21, -1.44), (19.21, 1.76), (19.21, 3.98), (12, 3.98)], 5.18, D), 0.42),
+        b(box("spine", -6, 16.7, 3.22, 7.66, 4, D, cut=0.66), 0.25),
+    ]
+    T = grip(P, False)
+    Sld = [
+        b(
+            p(
+                "arch",
+                [(-8, 4.4), (4.55, 4.4), (8.7, 7.12), (14, 7.12), (14, 8.88), (3.6, 10.24), (-4.85, 10.24), (-8, 7.66)],
+                5.2,
+                S,
+                taper=0.73,
+            ),
+            0.31,
+        )
+    ]
+    for s in (-1, 1):
+        Sld.append(
+            b(
+                p(
+                    "wing",
+                    [(-7.6, 4.19), (-1.44, 4.19), (1.83, 6.98), (9.7, 6.98), (7.12, 9.8), (-4.66, 10.39), (-7.6, 7.61)],
+                    0.99,
+                    C,
+                    s * 2.34,
+                ),
+                0.28,
+            )
+        )
+        Sld.append(b(p("gash", [(-6.66, 4.85), (-3.3, 4.85), (-0.78, 7.56), (-4.14, 7.56)], 0.3, R, s * 2.84), 0.13))
+        P.append(b(box("channel", -1.92, 8.29, 0.5, 2.85, 0.77, D, s * 2.56, cut=0.31), 0.13))
+        P.append(
+            b(
+                p(
+                    "cheek",
+                    [(-6, 0.67), (-0.32, 0.67), (4.17, 2.81), (7.4, 2.81), (5.84, 3.88), (-6, 3.88)],
+                    0.76,
+                    D,
+                    s * 2.25,
+                ),
+                0.25,
+            )
+        )
+        P.append(
+            b(
+                p(
+                    "shield",
+                    [
+                        (7.9, 0.18),
+                        (13.8, 0.18),
+                        (18.32, 2.91),
+                        (18.32, 7.96),
+                        (16, 9.17),
+                        (9.26, 9.17),
+                        (11.7, 6.31),
+                        (7.9, 3.41),
+                    ],
+                    1.52,
+                    C,
+                    s * 2.26,
+                ),
+                0.32,
+            )
+        )
+        for i in range(3):
+            x = 10.4 + i * 1.8
+            P.append(
+                b(p("slit", [(x, 1.54), (x + 0.95, 1.54), (x + 2.46, 4.46), (x + 1.5, 4.46)], 0.24, D, 3 * s), 0.1)
+            )
+        P.append(b(box("collar", 5.5, 7.87, 3.47, 6.49, 1.12, E, s * 2.57, cut=0.53), 0.19))
+    bolts(P, [(-3.47, 2.12, 2.66, 0.94), (15.83, 7.11, 3.02, 0.57), (9.34, 2, 3.02, 0.36)])
+    bolts(Sld, [(-3.9, 9, 2.84, 0.39), (3.92, 8.33, 2.84, 0.38)])
+    tip = bar("crown", 15.6, 21.6, 5.43, 3.02, S, 8)
+    h.cut(tip, bar("mouth", 18, 22, 5.43, 1.64, D, 14))
+    P.extend(
+        [b(tip, 0.18), bar("cap", 17, 18.31, 5.43, 1.77, D, 14), b(bar("band", 18.46, 19.5, 5.43, 3.31, D, 8), 0.14)]
+    )
+    for s in (-1, 1):
+        for x in (1.11, 2.17):
+            Sld.append(
+                b(p("clamp", [(x, 7.15), (x + 0.44, 7.15), (x + 1, 9.97), (x + 0.55, 9.97)], 0.44, E, s * 2.85), 0.09)
+            )
+    Sld.append(b(box("crest", -5, -2, 9.4, 11.21, 3.25, D, cut=0.44), 0.17))
+    M = [
+        b(p("cell", [(-4.9, 0), (-0.4, 0), (-3, -11.6), (-7.5, -11.6)], 2.78, S), 0.22),
+        b(p("heel", [(-8.77, -11), (-1.7, -11), (-1.1, -13), (-8.77, -13.7)], 4.41, S), 0.32),
+    ]
+    for s in (-1, 1):
+        M.append(b(box("latch", -7.35, -3.35, -12.7, -11.65, 0.43, D, s * 2.15, cut=0.32), 0.08))
+    return [h.finish("Pistol_" + k, g, mats) for k, g in zip(("Body", "Magazine", "Slide", "Trigger"), (P, M, Sld, T))]

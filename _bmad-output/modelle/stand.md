@@ -40,17 +40,26 @@ Maße in Ruhehaltung: 262 cm lang mit Krallen, 242 cm breit mit Beinen, 171 cm h
 - Der Kopf sieht stärker nach Vogelschnabel aus als in A1. Von der Seite verdecken die Hauer das offene Maul.
 - Beim Sterben bleibt der Körper bauchwärts liegen, er kippt nicht ganz um.
 
-## Gesichert, nicht ausgearbeitet: Waffen
+## Sturmgewehr und Dienstpistole, zweite Fassung
 
-`art-source/weapons/sidearms.py` baut Sturmgewehr und Dienstpistole als Grundform. Magazin, Verschluss oder Schlitten und Abzug sind eigene Teile. Bilder in `bilder/gewehr-*.webp` und `bilder/pistole-*.webp`.
+Die Modelle haben je vier Detailstufen, getrennte Teile für Magazin, Verschluss und Abzug sowie die Bewegungen `Fire` und `Reload` bei 30 Bildern/s. Nullpunkt am Griff, +X nach vorn. Die Hände gehören zur Spielfigur. Die Nachladebewegung bildet den Weg des Magazins und des Verschlusses ab. Handkontakt und Wechsel zum nächsten Magazin übernimmt das Spiel.
 
-Es fehlen: Zustimmung des Users zur Form, Oberflächen, Abnutzung, Detailstufen, Skelett, Nachladebewegung und Export. Auf dem Pistolenbogen ist das herausgezogene Magazin unten angeschnitten.
+| Modell | Dreiecke von nah bis fern nach Rückimport | Export mit Bewegungen und JSON |
+| --- | --- | --- |
+| `art-source/export/rifle` | 8.480 / 4.408 / 2.022 / 763 | 944.006 Byte |
+| `art-source/export/pistol` | 4.724 / 2.454 / 1.136 / 424 | 662.661 Byte |
+
+Gemeinsamer Bildersatz `art-source/export/field` mit 1.024 × 1.024 Pixeln, 5.216.294 Byte. In Unreal `M_Field` mit D als Farbe, N als DirectX-Normalen und ORM ohne sRGB laden. Rot enthält Umgebungsschatten, Grün Rauheit, Blau Metallanteil. Die Blender-Dateien in `art-source/weapons` enthalten die drei Bilder mit dem für Blender passenden Grünkanal.
+
+**Glutkammer.** Die Materialplätze `M_Ammo_Rifle` und `M_Ammo_Pistol` sind von der Waffe unabhängig. Auf beiden Seiten füllt sich UV0 entlang U von der Mündung zum Griff. Unterhalb von `Fill` leuchtet die Fläche. Bei 0 bleibt sie dunkel. Im Blender-Material lässt sich der Wert von 0 bis 1 einstellen. Das Spiel muss das Material und die Anbindung an die Munition in Unreal herstellen. Ein FBX enthält nur die Materialplätze. Die Vorschau zeigt eine rötliche Glut zur Unterscheidung vom Bernstein der Gegner.
+
+Beide Blender-Dateien und alle zwölf FBX wurden zurückgelesen. Geprüft sind die eingebetteten Bilder, Skelett, Skalierung, Bewegungen und Füllrichtung in jeder Detailstufe. Der Unreal-Test steht aus.
 
 ## Als Nächstes
 
 1. Rückmeldung des Users zum Läufer einarbeiten.
 2. Läufer in Unreal 5.9 importieren lassen und Fehler hier beheben.
-3. Grundform der Waffen zeigen, danach ausarbeiten.
+3. Waffen und Anzeigen in Unreal 5.9 testen.
 4. Spare, Spucker A4, The Porter aus A3, danach Hirte und Schütze. Für Spare, A4 und The Porter ist je **eine** Bildanfrage freigegeben, keine davon ist verbraucht. Für die Waffen sind keine weiteren Anfragen erlaubt.
 
 ## Neu bauen
@@ -75,7 +84,19 @@ Ansichten. Statt `stills` gehen auch `broken`, `swarm` und `video`:
 nice -n 15 blender -b --factory-startup -P art-source/beetles/show_runner.py -- /tmp/dch_build/beetle_runner.blend /tmp/dch_build/show stills
 ```
 
-Waffen, `grey` oder `color`:
+Waffen, gemeinsame Oberflächen, Bewegungen, Exporte und Vorschau
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 nice -n 15 blender -b --factory-startup --python-exit-code 1 -P art-source/weapons/build_weapons.py -- /tmp/dch2/export /tmp/dch2/src /tmp/dch2
+```
+
+Prüfung für Gewehr, für Pistole beide Vorkommen von `rifle` durch `pistol` ersetzen
+
+```sh
+nice -n 15 blender -b --factory-startup --python-exit-code 1 -P art-source/lib/check_field.py -- /tmp/dch2/export/rifle /tmp/dch2/src/rifle.blend
+```
+
+Graue Grundform
 
 ```sh
 nice -n 15 blender -b --factory-startup -P art-source/weapons/preview_shape.py -- /tmp/dch_build/weapons grey

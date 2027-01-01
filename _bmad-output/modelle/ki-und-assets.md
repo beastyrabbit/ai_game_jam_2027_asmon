@@ -12,3 +12,8 @@
 
 - **KI:** Claude Code (Claude Opus 5.6) schrieb die Skripte und prüfte die Vorschaubilder.
 - **Vorlagen:** eigene Concept Art `trupp-06.png` und die Beschreibungen in `3d/sturmgewehr/` und `3d/dienstpistole/`. Keine echten Waffen als Vorlage, keine fremden Assets.
+
+## Sturmgewehr und Dienstpistole, zweite Fassung · 1. Januar 2027
+
+- **KI:** OpenAI Codex (gpt-6.3-astra) in T3 Code entwickelt die zweite Form, Oberflächen, Bewegungen und Exporte per Blender-Python und prüft die Ergebnisse.
+- **Grundlage:** die eigenen ersten Waffenmodelle sowie die Projektbilder `trupp-06.png` und `relikt.webp`. Keine weiteren Bildanfragen für Waffen und keine fremden Assets.

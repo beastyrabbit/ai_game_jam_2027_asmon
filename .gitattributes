@@ -2,3 +2,8 @@ art-source/**/*.blend filter=lfs diff=lfs merge=lfs -text
 art-source/**/*.fbx filter=lfs diff=lfs merge=lfs -text
 art-source/**/*.png filter=lfs diff=lfs merge=lfs -text
 _bmad-output/modelle/**/*.mp4 filter=lfs diff=lfs merge=lfs -text
+_bmad-output/modelle/bilder/gewehr-*.webp filter=lfs diff=lfs merge=lfs -text
+_bmad-output/modelle/bilder/pistole-*.webp filter=lfs diff=lfs merge=lfs -text
+_bmad-output/modelle/bilder/spare-*.webp filter=lfs diff=lfs merge=lfs -text
+_bmad-output/modelle/bilder/spucker-*.webp filter=lfs diff=lfs merge=lfs -text
+_bmad-output/modelle/bilder/porter-*.webp filter=lfs diff=lfs merge=lfs -text
