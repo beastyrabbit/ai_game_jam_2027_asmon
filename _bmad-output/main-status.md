@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 17:35 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 17:42 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -57,8 +57,8 @@ Stand 2027-01-01 17:35 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Wissen zu Bild- und Videogeneratoren | nur lokal | **Fertig**, Leitfaden an Concept Art gegeben |
 | 3D-Pflanzen | `pflanzen/` auf Branch `jam/pflanzen` | Dunkle Baumschicht und gedämpfte Farben, 38 Formen, Commit 5eee28e. Liegt beim User. Jetzt übrige Arten des Artenblatts |
 | Technik und Engine | `technik/` auf Branch `jam/technik` | **Der Schießraum ist spielbar und liegt beim User**, Commit a66c8cd. Gemeinsame Reihenfolge aller Aufträge in `technik/auftraege.md`, Commit 1585faf. Vereinzelte Ruckler noch offen |
-| 3D-Modelle | `modelle/` auf Branch `jam/modelle` | Commit fce1c47: Gewehr und Pistole nach Kritik des Users realistischer, drei Käfer mit beweglichen Augen, Zangen, Maul und Krallen. Liegt beim User. Jetzt Grundkörper mit wechselbarer Rüstung |
-| 3D-Welt | `welt-modelle/` auf Branch `jam/welt` | Rohbau des Kerns, Innenhof in drei Zuständen, Cult-Teile und Nest, Commit f696a92. Jetzt Bulldozer, danach fertiger Hof dichter und vielfältiger |
+| 3D-Modelle | `modelle/` auf Branch `jam/modelle` | Zehn Waffenentwürfe liegen beim User, Commit d1380c6, Galerie `modelle/waffen.html`. Neu dabei als Vorschlag: Polaritätsgewehr und Flammenwerfer. Drei bewegliche Käfer fertig. Jetzt Grundkörper mit wechselbarer Rüstung |
+| 3D-Welt | `welt-modelle/` auf Branch `jam/welt` | Rohbau des Kerns, Innenhof in drei Zuständen, Cult-Teile, Nest und Bulldozer, Commit e5fc4ca. Jetzt fertiger Hof dichter und vielfältiger, Ruine mit neuen Pflanzen |
 | Unreal-Funktionen nutzen | `technik/unreal-funktionen.md`, `technik/unreal-anleitungen.md` | fertig: Entscheidung je Funktion, Lizenzen, elf Aufträge U1 bis U11, Anleitungen aus 37 Videos |
 | Programmierung | Branch `jam/spiel` | Aufträge 1, 2 und 3 geschrieben und zweimal gegengelesen, alle Funde behoben, Commit 7254862. **Erster Lauf auf dem Bau-PC läuft.** Danach 6a und 5 |
 
@@ -81,7 +81,7 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | Gespeicherte Karte `TheLenience` anlegen, Räume weiter aus der Textdatei laden | Aufträge 2 und 3 laufen | vor U6, danach Neon. Abgrenzung in `technik/auftraege.md` |
 | U6 und U7: Wald mit PCG, Wind, Durchlaufen, Schwebewesen | graue Räume laufen, Pflanzen in Endqualität, Vorgaben in `concept-art-welt/3d/arten/bewegung.md` | wartet auf den Bau-PC |
 | U5, U8 bis U11: Käferfüße, Licht, Ton, Masse, Editorhilfe | siehe `technik/unreal-funktionen.md` | danach |
-| 3D: Bulldozer und Baumsturz | keine Bildvorlage nötig | Baumsturz gebaut, Bewegung in Unreal offen. Bulldozer bei 3D-Welt nach dem Nest |
+| 3D: Bulldozer und Baumsturz | keine Bildvorlage nötig | beide gebaut, die Szene entsteht in Unreal mit den Aufträgen zur lebendigen Welt |
 | 3D: Pflanzenbaukasten | Schirmbaum und Segelstaude gefallen dem User | **läuft**. Wie viele Arten in den Platz passen, wird gemessen |
 | Aufträge 1, 2, 3, 5, 6a: Packen, graue Räume, Laufwege, Lasttest, Importtest | Engine gebaut, Bau-PC frei | Erster Lauf von 1, 2 und 3 auf dem Bau-PC. Gebaut wird nicht, während der User spielt oder streamt |
 | Pflanzen in Unreal vergleichen: fertiges Modell gegen Bausteinliste | Auftrag 6a, Testpaket auf `jam/pflanzen`, Commit aba64b1 | wartet auf den Bau-PC |
@@ -100,6 +100,7 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 - Ton: Zwei Sprachfassungen und die Musik teilen sich geplante 40 MB. Nach bisheriger Schätzung braucht die Sprache doppelt rund 6 MB, das passt.
 - Landschaft: Sumpfwald mit wenig offenem Wasser, gelbe Schirmbäume, rote Segelblätter, türkise und violette Gewächse, zwei Sonnen in Gelb und Pink. Der Blick vom Dach geht nach Süden über den Sumpf zum toten Baum und zur Stadt Forbearance im Südsüdwesten. Kein Schiffswrack, Safe Arrival erkennt man an drei Anflugringen. Maßgeblich ist `karte/karte.md`.
 - Waffenstil, User am 2027-01-01: realistischer und weniger stilisiert, Richtung Helldivers, Tabula Rasa, Warhammer und etwas Gears of War. Nur als Richtung, keine erkennbaren Formen daraus.
+- Zehn unterschiedliche Waffenarten, die Waffe aus der Concept Art ist eine davon. [User, 2027-01-01]
 - Gegner brauchen viel Nebenbewegung: Maul auf und zu, Zangen, Augen, einzelne Krallen. Körperteile dürfen sich nie durchdringen. Käfer gefallen dem User grundsätzlich.
 - Hocken gibt es vorerst nicht, dafür das Ausweichen. Annahme von Main, der User kann sie ändern.
 - Innenhof: Raum gefällt dem User. Licht soll klarer werden, die Ringe der Maschine sollen sich langsam drehen. Beides ist beauftragt.
