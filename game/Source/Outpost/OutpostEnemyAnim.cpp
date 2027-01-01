@@ -532,6 +532,7 @@ void UOutpostEnemyAnimInstance::ResetAnimationState()
 	LastBaseIdleClip = NAME_None;
 	LastBossClipRevision = 0;
 	bWasChannelingRevive = false;
+	ShooterSeqStage = 0;
 	bSnapPlaying = false;
 	SnapElapsed = 0.f;
 	bBlinkPlaying = false;
@@ -576,7 +577,7 @@ void UOutpostEnemyAnimInstance::TriggerActionClip(EOutpostEnemyActionClip Action
 
 void UOutpostEnemyAnimInstance::TriggerNamedClip(FName ClipId, bool bForceRestart)
 {
-	if (ClipId.IsNone() || ClipId == FName(TEXT("Hang")) || ClipId == FName(TEXT("Idle")))
+	if (ClipId.IsNone() || ClipId == FName(TEXT("Hang")) || ClipId == FName(TEXT("Idle")) || ClipId == FName(TEXT("Cover")))
 	{
 		CurrentNamedClip = NAME_None;
 		NamedClipElapsed = 0.f;
@@ -592,6 +593,26 @@ void UOutpostEnemyAnimInstance::TriggerNamedClip(FName ClipId, bool bForceRestar
 	}
 	CurrentNamedClip = ClipId;
 	NamedClipElapsed = 0.f;
+}
+
+void UOutpostEnemyAnimInstance::TriggerShooterShotSequence()
+{
+	if (CurrentAction == EOutpostEnemyActionClip::Death)
+	{
+		return;
+	}
+	if (CachedModelDef.FindNamedClip(FName(TEXT("Aim")))
+		&& CachedModelDef.FindNamedClip(FName(TEXT("Shot")))
+		&& CachedModelDef.FindNamedClip(FName(TEXT("Reload"))))
+	{
+		ShooterSeqStage = 1; // Aim (32 frames @ 30 fps = 1.067 s) -> Shot (12f) -> Reload (54f = 1.8 s)
+		CurrentNamedClip = FName(TEXT("Aim"));
+		NamedClipElapsed = 0.f;
+	}
+	else
+	{
+		TriggerActionClip(EOutpostEnemyActionClip::AttackLunge, true);
+	}
 }
 
 float UOutpostEnemyAnimInstance::GetNamedClipLength(FName ClipId) const
@@ -826,16 +847,28 @@ void UOutpostEnemyAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 			TriggerNamedClip(FName(TEXT("Cancel")), true);
 		}
 		bWasChannelingRevive = bChanneling;
+
+		// Shooter02 Cover base idle override while waiting in cover (AS_Shooter02_Cover loop).
+		if (Enemy->IsInCover() && CachedModelDef.FindNamedClip(FName(TEXT("Cover"))))
+		{
+			Snap.BaseIdleOverrideClip = FName(TEXT("Cover"));
+			LastBaseIdleClip = Snap.BaseIdleOverrideClip;
+		}
+		else
+		{
+			LastBaseIdleClip = NAME_None;
+		}
 	}
 
 	// Let AS_Mater_Drop finish its final frames (58..72 = 1.933..2.400 s leg cushion) before blending into AS_Mater_Death.
 	if (Snap.bDead && !bFinishingDropSettle && CurrentAction != EOutpostEnemyActionClip::Death)
 	{
 		CurrentNamedClip = NAME_None;
+		ShooterSeqStage = 0;
 		TriggerActionClip(EOutpostEnemyActionClip::Death, true);
 	}
 
-	// Advance active named boss clip (Mater's 19 clips).
+	// Advance active named clip (Mater's 19 clips, Shepherd's Revive/Cancel, Shooter02's Aim -> Shot -> Reload chain).
 	if (!CurrentNamedClip.IsNone())
 	{
 		if (!bFinishingDropSettle || Snap.bDead)
@@ -846,17 +879,37 @@ void UOutpostEnemyAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 		const bool bLoop = IsNamedClipLooping(CurrentNamedClip);
 		if (!bLoop && NamedClipElapsed >= ClipLen)
 		{
-			CurrentNamedClip = NAME_None;
-			NamedClipElapsed = 0.f;
+			if (ShooterSeqStage == 1)
+			{
+				// Frame 32 reached: transition directly from Aim -> Shot (12 frames = 0.400 s).
+				ShooterSeqStage = 2;
+				CurrentNamedClip = FName(TEXT("Shot"));
+				NamedClipElapsed = 0.f;
+			}
+			else if (ShooterSeqStage == 2)
+			{
+				// Shot finished: chain directly into 1.8 s Reload (54 frames @ 30 fps).
+				ShooterSeqStage = 3;
+				CurrentNamedClip = FName(TEXT("Reload"));
+				NamedClipElapsed = 0.f;
+			}
+			else
+			{
+				ShooterSeqStage = 0;
+				CurrentNamedClip = NAME_None;
+				NamedClipElapsed = 0.f;
+			}
 		}
-		else
+		if (!CurrentNamedClip.IsNone())
 		{
+			const float ActiveLen = GetNamedClipLength(CurrentNamedClip);
+			const bool bActiveLoop = IsNamedClipLooping(CurrentNamedClip);
 			Snap.ActiveNamedClipId = CurrentNamedClip;
 			Snap.NamedClipTime = NamedClipElapsed;
-			Snap.bNamedClipLoop = bLoop;
+			Snap.bNamedClipLoop = bActiveLoop;
 			const float FadeIn = FMath::Clamp(NamedClipElapsed / 0.08f, 0.f, 1.f);
-			const float FadeOut = bLoop ? 1.f : FMath::Clamp((ClipLen - NamedClipElapsed) / 0.12f, 0.f, 1.f);
-			Snap.NamedClipBlendWeight = (CurrentNamedClip == FName(TEXT("Drop"))) ? 1.f : FMath::Min(FadeIn, FadeOut);
+			const float FadeOut = bActiveLoop ? 1.f : FMath::Clamp((ActiveLen - NamedClipElapsed) / 0.12f, 0.f, 1.f);
+			Snap.NamedClipBlendWeight = (CurrentNamedClip == FName(TEXT("Drop")) || ShooterSeqStage > 0) ? 1.f : FMath::Min(FadeIn, FadeOut);
 		}
 	}
 

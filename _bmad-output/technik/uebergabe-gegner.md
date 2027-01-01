@@ -1,3 +1,20 @@
+# Schütze `SK_Shooter02` & Hirte `SK_Shepherd02` (`origin/jam/gegner-3d` `c361d768`) + Porter `SK_Porter_02` (`f67c998`)
+
+**Status:** **Geschrieben, nicht kompiliert** (kein Bau-PC in diesem Thread; Bau und Test laufen über den Thread „Bau und Test“). `OutpostQuest.*` und `OutpostCharacter.*` blieben unberührt.
+
+- **The Porter `SK_Porter_02` (`268f884`, `porter02-full` `f67c998`):** Alle 13 `AS_Porter_02_*`-Clips (`namedClips` mit exakten Bildzahlen & Tempi `68,57 / 314,62 / 420,0 cm/s`) und `weak_spot_cm_rest: [-219, 0, 168]` in `enemies.json` vervollständigt; `ChargeRun`-Skalierung bei `1480 cm/s` (`3,52x`) getestet.
+- **Schütze `SK_Shooter02` (`c361d768`, gemeinsames 41-Knochen-Skelett mit dem Hirten):**
+  - `enemies.json` (`shooter.model`): `/Game/Enemies/Shooter/SK_Shooter02.SK_Shooter02` (`meshScale: 1.1`, `meshOffsetZ: -66.0`, `materialPath: ""` für `M_Fen_*`), alle **10 Clips** (`Idle`, `Walk`, `Run`, `Cover`, `Attack`, `Hit`, `Death`, `Aim` 32 Bilder = `1,067 s`, `Shot` 12 Bilder = `0,400 s`, `Reload` 54 Bilder = `1,800 s`), **10 Knochen-Trefferzonen** (identische 41 Knochen wie Hirte, ohne `capsule`) und 2-Bein-Fuß-IK (`thigh/shin/foot_l/r`).
+  - **Sichtbares Zielen -> Schuss (Bild 32) -> 1,8 s Nachladen:** `shooter_rifle_shot` in `attacks.json` warnt `1,07 s` (Bild 32 @ 30 FPS); `UOutpostEnemyAnimInstance::TriggerShooterShotSequence` verkettet `Aim` (32 Bilder, Schütze hebt Gewehr mit hellem Trichter sichtbar an die Schulter) -> `Shot` (12 Bilder) -> `Reload` (`1,8 s`). `TriggerDataAttack` hält `NextAttack` mindestens über `Warning + 0,4 + 1,8 s`, damit der Schütze nie vor Ende des Nachladens erneut schießt. In Deckung repliziert `State.bInCover` die `AS_Shooter02_Cover`-Schleife.
+  - **Schussknall & Rauch an `gear` / Mündung `(164,3 / −24 / 96)` cm:** `ComputeMuzzleWorldLocation()` wertet `gear` + `[95,3, -72,0, 26,0]` (bzw. `muzzleLocalPos` im Ersatz) aus; `PlayShooterMuzzleEffects()` löst exakt bei Bild 32 (`1,067 s`) Schussknall (`rifle`), Mündungsblitz und Rauchwolke an der Mündung aus.
+  - **Lauftempo:** `Walk = 45,38 cm/s`, `Run = 110,0 cm/s` (`× 1,1`); bei `440 cm/s` zieht `ComputeLocomotionBlend` automatisch auf `4,0x` mit.
+- **Hirte `SK_Shepherd02` auf `c361d768` gehoben + gemeinsame Fernstufe ab 40 m:**
+  - `capsule_light` aus `Shepherd02.json` exakt übernommen: Knochen `capsule`, Offset `[-17, -5, -6]`, Farbe sRGB `(255, 153, 49)`, **`375 lm`** (`ELightUnits::Lumens`), `115 cm` Radius, `4 cm` Quellradius, `bUseInverseSquaredFalloff = true`, schaltet bei Kapselbruch sofort ab.
+  - **Fernstufe (LOD2) ab 40 m:** `lod1DistanceCm: 1200.0` (12 m), `lod2DistanceCm: 4000.0` (40 m) auf `shepherd` und `shooter`; `UpdateDistanceBasedSkeletalLod` schaltet auf dem Client ab 40 m per `SetForcedLOD` sauber auf die ruhigere Fernstufe `LOD2`.
+- **Tests:** `Outpost.Model.FallbackWhenAssetsMissing` prüft Porter 02 (13 Clips, `3,52x`), Shepherd 02 `c361d768` (`375 lm`, `115 cm`, `4 cm`, LOD2 ab 40 m), Shooter 02 `c361d768` (10 Clips, `Aim 32 / Shot 12 / Reload 1,8 s`, Mündung `[164,3, -24, 96]`, `4,0x` bei `440 cm/s`, LOD2 ab 40 m, Platzhalter-Rückfall) sowie den A2-Schutz an `brood_egg`.
+
+---
+
 # Hirte `SK_Shepherd02` (`origin/jam/gegner-3d` `beb2aa1`)
 
 **Status:** **Geschrieben, nicht kompiliert** (kein Bau-PC in diesem Thread; Bau und Test laufen über den Thread „Bau und Test“). `OutpostQuest.*` und `OutpostCharacter.*` unberührt.

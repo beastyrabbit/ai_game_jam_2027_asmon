@@ -383,6 +383,27 @@ namespace OutpostEnemyAnimRules
 		return true;
 	}
 
+	/**
+	 * Distance-based skeletal LOD selector (0 = LOD0, 1 = LOD1, 2 = LOD2) honoring authored thresholds
+	 * (e.g. Shepherd02 & Shooter02: LOD0 < 12 m, LOD1 12..40 m, LOD2 >= 40 m). Returns -1 when auto LOD should be used.
+	 */
+	inline int32 ComputeDesiredSkeletalLodIndex(float DistanceCm, float Lod1DistanceCm, float Lod2DistanceCm, int32 NumLods)
+	{
+		if (NumLods <= 1 || (Lod1DistanceCm <= 0.f && Lod2DistanceCm <= 0.f))
+		{
+			return -1;
+		}
+		if (Lod2DistanceCm > 0.f && DistanceCm >= Lod2DistanceCm)
+		{
+			return FMath::Min(2, NumLods - 1);
+		}
+		if (Lod1DistanceCm > 0.f && DistanceCm >= Lod1DistanceCm)
+		{
+			return FMath::Min(1, NumLods - 1);
+		}
+		return 0;
+	}
+
 	/** Configures UE 5.9 built-in Update Rate Optimizations (URO) LOD frame-skip table for 40+ runners at 60 FPS. */
 	void ConfigureAnimUpdateRateParams(FAnimUpdateRateParameters* Params);
 }
@@ -522,12 +543,16 @@ public:
 	/** Triggers a data-driven named clip from ModelDef.NamedClips (e.g. Mater's Hang, Drop, Slash, Arc, Roots, Scream, etc.). */
 	void TriggerNamedClip(FName ClipId, bool bForceRestart = true);
 
+	/** Starts Shooter02's chained Aim (32 frames) -> Shot (12 frames) -> Reload (54 frames = 1.8 s) sequence. */
+	void TriggerShooterShotSequence();
+
 	/** Resets animation state cleanly when an enemy is pooled/reused or healed back to full. */
 	void ResetAnimationState();
 
 	EOutpostEnemyActionClip GetActiveActionClip() const { return CurrentAction; }
 	FName GetActiveNamedClipId() const { return CurrentNamedClip; }
 	FName GetLastBaseIdleClipId() const { return LastBaseIdleClip; }
+	uint8 GetShooterSeqStage() const { return ShooterSeqStage; }
 	bool IsSnapActive() const { return bSnapPlaying; }
 	bool IsBlinkActive() const { return bBlinkPlaying; }
 	float GetLastFootIkWeight() const { return LastFootIkWeight; }
@@ -557,6 +582,8 @@ private:
 	FName LastBaseIdleClip = NAME_None;
 	uint8 LastBossClipRevision = 0;
 	bool bWasChannelingRevive = false;
+	/** 0 = idle, 1 = Aim (32f), 2 = Shot (12f), 3 = Reload (54f = 1.8 s) for Shooter02. */
+	uint8 ShooterSeqStage = 0;
 	bool bSnapPlaying = false;
 	float SnapElapsed = 0.f;
 	bool bBlinkPlaying = false;

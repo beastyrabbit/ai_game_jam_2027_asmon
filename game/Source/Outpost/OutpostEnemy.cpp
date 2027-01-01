@@ -312,13 +312,80 @@ uint8 AOutpostEnemy::ResolveDataAttackActionClipRaw() const
 
 void AOutpostEnemy::NotifyClientDataAttackStarted()
 {
-	if (State.bDead || GetNetMode() == NM_DedicatedServer || !bUsingRealModel)
+	if (State.bDead || GetNetMode() == NM_DedicatedServer)
+	{
+		return;
+	}
+	const FOutpostEnemyModelDef& Model = Def().Model;
+	const bool bIsShooterShot = Model.ShotFrame > 0 && !Model.MuzzleBone.IsEmpty();
+	if (bIsShooterShot)
+	{
+		if (const UWorld* World = GetWorld())
+		{
+			const float AimDelay = static_cast<float>(Model.ShotFrame) / 30.f; // Frame 32 @ 30 fps = 1.067 s
+			PendingMuzzleShotTime = World->GetTimeSeconds() + static_cast<double>(AimDelay);
+		}
+	}
+	if (!bUsingRealModel)
 	{
 		return;
 	}
 	if (UOutpostEnemyAnimInstance* AnimInst = GetEnemyAnimInstance())
 	{
-		AnimInst->TriggerActionClip(static_cast<EOutpostEnemyActionClip>(ResolveDataAttackActionClipRaw()), true);
+		if (bIsShooterShot)
+		{
+			AnimInst->TriggerShooterShotSequence();
+		}
+		else
+		{
+			AnimInst->TriggerActionClip(static_cast<EOutpostEnemyActionClip>(ResolveDataAttackActionClipRaw()), true);
+		}
+	}
+}
+
+FVector AOutpostEnemy::ComputeMuzzleWorldLocation() const
+{
+	const FOutpostEnemyModelDef& Model = Def().Model;
+	if (bUsingRealModel && RealMesh && !Model.MuzzleBone.IsEmpty())
+	{
+		const FName BoneName(*Model.MuzzleBone);
+		if (RealMesh->GetBoneIndex(BoneName) != INDEX_NONE)
+		{
+			const FVector LocalOff = Model.MuzzleBoneOffset.Num() == 3
+				? FVector(Model.MuzzleBoneOffset[0], Model.MuzzleBoneOffset[1], Model.MuzzleBoneOffset[2])
+				: FVector::ZeroVector;
+			return RealMesh->GetSocketTransform(BoneName, RTS_World).TransformPosition(LocalOff);
+		}
+	}
+	if (Model.MuzzleLocalPos.Num() == 3)
+	{
+		const float Scale = Model.MeshScale > 0.f ? Model.MeshScale : GetEffectiveScale();
+		const float CapsuleHalfH = GetCapsuleComponent() ? GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight() : 60.f;
+		const float OffsetZ = Model.MeshOffsetZ != 0.f ? Model.MeshOffsetZ : -CapsuleHalfH;
+		const FVector LocalMuzzle = FVector(Model.MuzzleLocalPos[0], Model.MuzzleLocalPos[1], Model.MuzzleLocalPos[2]) * Scale + FVector(0.f, 0.f, OffsetZ);
+		return GetActorTransform().TransformPosition(LocalMuzzle);
+	}
+	if (Parts.IsValidIndex(GearPart) && Parts[GearPart].Mesh)
+	{
+		return Parts[GearPart].Mesh->GetComponentLocation() + GetActorForwardVector() * (75.f * GetEffectiveScale());
+	}
+	return GetActorLocation() + GetActorForwardVector() * 90.f;
+}
+
+void AOutpostEnemy::PlayShooterMuzzleEffects()
+{
+	if (GetNetMode() == NM_DedicatedServer || State.bDead)
+	{
+		return;
+	}
+	const FVector MuzzleLoc = ComputeMuzzleWorldLocation();
+	const FVector Forward = GetActorForwardVector().GetSafeNormal();
+	// Loud rifle bang + bright muzzle flash + smoke puff at gear muzzle (Shooter02.json: [164.3, -24, 96]).
+	UOutpostAudio::Play(this, TEXT("rifle"), &MuzzleLoc, 0.95f, 0.06f);
+	if (!OutpostShapes::ReducedEffects())
+	{
+		OutpostShapes::Splash(GetWorld(), MuzzleLoc, Forward, FLinearColor(1.0f, 0.78f, 0.28f), 7, 14.f);
+		OutpostShapes::Splash(GetWorld(), MuzzleLoc + Forward * 18.f, Forward + FVector(0.f, 0.f, 0.45f), FLinearColor(0.58f, 0.56f, 0.52f), 5, 22.f);
 	}
 }
 
@@ -563,10 +630,45 @@ void AOutpostEnemy::UpdateCapsulePointLight()
 	const FLinearColor GlowColor = Model.CapsuleLightColor.Num() == 3
 		? Color(Model.CapsuleLightColor)
 		: Color(Def().AccentColor);
+	CapsulePointLight->SetIntensityUnits(ELightUnits::Lumens);
 	CapsulePointLight->SetLightColor(GlowColor);
-	CapsulePointLight->SetIntensity(FMath::Max(100.f, Model.CapsuleLightIntensity));
-	CapsulePointLight->SetAttenuationRadius(FMath::Max(80.f, Model.CapsuleLightRadiusCm));
+	CapsulePointLight->SetIntensity(FMath::Max(10.f, Model.CapsuleLightIntensity));
+	CapsulePointLight->SetAttenuationRadius(FMath::Max(60.f, Model.CapsuleLightRadiusCm));
+	CapsulePointLight->SetSourceRadius(FMath::Max(0.f, Model.CapsuleLightSourceRadiusCm));
+	CapsulePointLight->SetUseInverseSquaredFalloff(Model.CapsuleLightInverseSquared);
 	CapsulePointLight->SetVisibility(true);
+}
+
+void AOutpostEnemy::UpdateDistanceBasedSkeletalLod(double Now)
+{
+	if (!bUsingRealModel || !RealMesh || GetNetMode() == NM_DedicatedServer || Now < NextLodCheckTime)
+	{
+		return;
+	}
+	const FOutpostEnemyModelDef& Model = Def().Model;
+	if (Model.Lod1DistanceCm <= 0.f && Model.Lod2DistanceCm <= 0.f)
+	{
+		return;
+	}
+	NextLodCheckTime = Now + 0.25;
+	const UWorld* World = GetWorld();
+	const APlayerController* LocalPC = World ? World->GetFirstPlayerController() : nullptr;
+	if (!LocalPC)
+	{
+		return;
+	}
+	FVector ViewLoc = FVector::ZeroVector;
+	FRotator ViewRot = FRotator::ZeroRotator;
+	LocalPC->GetPlayerViewPoint(ViewLoc, ViewRot);
+	const float DistCm = FVector::Dist(ViewLoc, GetActorLocation());
+	const int32 DesiredLod = OutpostEnemyAnimRules::ComputeDesiredSkeletalLodIndex(
+		DistCm, Model.Lod1DistanceCm, Model.Lod2DistanceCm, RealMesh->GetNumLODs());
+	const int32 ForcedArg = DesiredLod >= 0 ? (DesiredLod + 1) : 0;
+	if (ForcedArg != LastForcedLodArg)
+	{
+		LastForcedLodArg = ForcedArg;
+		RealMesh->SetForcedLOD(ForcedArg);
+	}
 }
 
 void AOutpostEnemy::ActivateBoneHitZonesForTest()
@@ -2906,6 +3008,12 @@ void AOutpostEnemy::SetShooterPhase(EShooterPhase NewPhase, double Now)
 	{
 		ShooterPhase = NewPhase;
 		ShooterPhaseEnteredTime = Now;
+		const bool bNowInCover = (NewPhase == EShooterPhase::InCoverWait);
+		if (HasAuthority() && State.bInCover != bNowInCover)
+		{
+			State.bInCover = bNowInCover;
+			ForceNetUpdate();
+		}
 	}
 }
 
@@ -3253,7 +3361,8 @@ uint32 AOutpostEnemy::TriggerDataAttack(const FOutpostAttackDef& AttackDef, AOut
 		}
 		const float EffectiveWarning = OutpostAttackRules::ComputeEffectiveWarningSeconds(AttackDef);
 		WindupLength = Windup = EffectiveWarning;
-		NextAttack = Now + static_cast<double>(FMath::Max(AttackDef.CooldownSeconds, EffectiveWarning));
+		const float MinCycleWithReload = EffectiveWarning + (Def().Model.ReloadSeconds > 0.f ? (0.4f + Def().Model.ReloadSeconds) : 0.f);
+		NextAttack = Now + static_cast<double>(FMath::Max(AttackDef.CooldownSeconds, MinCycleWithReload));
 		// C9: Client & ListenServer spit/attack animations are triggered in UOutpostAttackSubsystem::ReceiveAttackAnnouncement
 		// when the batched attack announcement arrives (works across dedicated server + clients with zero extra RPCs).
 	}
@@ -3345,7 +3454,14 @@ void AOutpostEnemy::Tick(float DeltaSeconds)
 		Boss->UpdateBossVisuals(DeltaSeconds);
 		return;
 	}
-	UpdateShepherdBeamVisual(GetWorld()->GetTimeSeconds());
+	const double Now = GetWorld()->GetTimeSeconds();
+	UpdateShepherdBeamVisual(Now);
+	UpdateDistanceBasedSkeletalLod(Now);
+	if (PendingMuzzleShotTime > 0.0 && Now >= PendingMuzzleShotTime)
+	{
+		PendingMuzzleShotTime = -1.0;
+		PlayShooterMuzzleEffects();
+	}
 	if (bUsingRealModel)
 	{
 		return;

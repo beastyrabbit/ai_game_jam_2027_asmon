@@ -30,6 +30,8 @@ struct FOutpostEnemyState
 	UPROPERTY() bool bDismembered = false;
 	UPROPERTY() bool bInvulnerable = false;
 	UPROPERTY() bool bAwake = false;
+	/** True while a cover-using Shooter is crouched/waiting in cover (replicated so clients play AS_Shooter02_Cover). */
+	UPROPERTY() bool bInCover = false;
 	UPROPERTY() float Health = 0.f;
 	/** Replicated max-health override so clients (HUD boss bars, prediction) always match server scaling (Finding 8). */
 	UPROPERTY() float MaxHealthOverride = 0.f;
@@ -90,7 +92,9 @@ public:
 	bool IsChannelingRevive() const { return !State.bDead && State.ReviveTarget != nullptr; }
 	AOutpostEnemy* GetReviveTarget() const { return State.ReviveTarget.Get(); }
 	int32 GetReviveCount() const { return ReviveCount; }
-	bool IsInCover() const { return ShooterPhase == EShooterPhase::InCoverWait; }
+	bool IsInCover() const { return State.bInCover || ShooterPhase == EShooterPhase::InCoverWait; }
+	FVector ComputeMuzzleWorldLocation() const;
+	void PlayShooterMuzzleEffects();
 	int32 GetShotsFromCurrentCover() const { return ShotsFromCurrentCover; }
 	int32 GetRepositionCount() const { return RepositionCount; }
 	FVector GetCurrentCoverSpot() const { return CurrentCoverSpot; }
@@ -223,6 +227,7 @@ private:
 	bool IsActivelyBeingRevived() const;
 	void UpdateShepherdBeamVisual(double Now);
 	void UpdateCapsulePointLight();
+	void UpdateDistanceBasedSkeletalLod(double Now);
 	void SetShooterPhase(EShooterPhase NewPhase, double Now);
 	void GetAttackRangeBounds(float& OutMinRange, float& OutMaxRange) const;
 	void ThinkShooter(AOutpostCharacter* Target, float Distance, const FVector& Forward, bool bHasLos, bool bHasAttackSlot, double Now, float DeltaSeconds);
@@ -292,6 +297,9 @@ private:
 	double NextReviveTime = 0.0;
 	EShooterPhase ShooterPhase = EShooterPhase::SeekingCover;
 	double ShooterPhaseEnteredTime = 0.0;
+	double PendingMuzzleShotTime = -1.0;
+	double NextLodCheckTime = 0.0;
+	int32 LastForcedLodArg = -1;
 	double NextCoverSearchTime = 0.0;
 	FVector CurrentCoverSpot = FVector::ZeroVector;
 	FVector CurrentPeekSpot = FVector::ZeroVector;

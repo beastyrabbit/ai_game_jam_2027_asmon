@@ -240,12 +240,67 @@ bool FOutpostEnemyModelFallbackAndDataTest::RunTest(const FString& Parameters)
 			}
 			TestTrue(TEXT("Optional Shepherd capsule point light is lit while capsule intact"),
 				Shep->GetCapsulePointLight() && Shep->GetCapsulePointLight()->IsVisible());
+			TestTrue(TEXT("Shepherd02 c361d768 capsule light matches 375 lm / 115 cm / 4 cm source radius"),
+				FMath::IsNearlyEqual(ShepModel.CapsuleLightIntensity, 375.f, 1.f)
+				&& FMath::IsNearlyEqual(ShepModel.CapsuleLightRadiusCm, 115.f, 1.f)
+				&& FMath::IsNearlyEqual(ShepModel.CapsuleLightSourceRadiusCm, 4.f, 0.5f)
+				&& ShepModel.CapsuleLightInverseSquared);
+			TestEqual(TEXT("Shepherd02 LOD0 < 12 m"), OutpostEnemyAnimRules::ComputeDesiredSkeletalLodIndex(800.f, ShepModel.Lod1DistanceCm, ShepModel.Lod2DistanceCm, 3), 0);
+			TestEqual(TEXT("Shepherd02 LOD1 at 25 m"), OutpostEnemyAnimRules::ComputeDesiredSkeletalLodIndex(2500.f, ShepModel.Lod1DistanceCm, ShepModel.Lod2DistanceCm, 3), 1);
+			TestEqual(TEXT("Shepherd02 far LOD2 at >= 40 m"), OutpostEnemyAnimRules::ComputeDesiredSkeletalLodIndex(4000.f, ShepModel.Lod1DistanceCm, ShepModel.Lod2DistanceCm, 3), 2);
 			Shep->ApplyHit(AOutpostEnemy::GetAccessoryPartIndex(), 60.f, FVector::ForwardVector, 0.f);
 			TestFalse(TEXT("Capsule shattered after >= 45 damage"), Shep->IsReviveCapsuleIntact());
 			TestFalse(TEXT("Shattered capsule extinguishes optional point light"),
 				Shep->GetCapsulePointLight() && Shep->GetCapsulePointLight()->IsVisible());
 			TestTrue(TEXT("Shattered capsule hit zone turns NoCollision"),
 				CapZone && CapZone->GetCollisionEnabled() == ECollisionEnabled::NoCollision);
+		}
+	}
+
+	// Verify Shooter02 (c361d768) integration: SK_Shooter02, 10 clips (Aim 32f, Shot 12f, Reload 54f = 1.8 s),
+	// shared 41-bone marsh-folk rig (10 hit zones), muzzle (164.3, -24, 96) on gear, 440 cm/s -> 4.0x Run, far LOD2 @ 40 m!
+	{
+		const FOutpostEnemyModelDef& ShootModel = Data->Enemies()[ShooterIdx].Model;
+		TestEqual(TEXT("Shooter skeletal mesh path points to SK_Shooter02"),
+			ShootModel.SkeletalMeshPath, FString(TEXT("/Game/Enemies/Shooter/SK_Shooter02.SK_Shooter02")));
+		TestEqual(TEXT("Shooter02 defines all 10 authored clips"), ShootModel.NamedClips.Num(), 10);
+		TestEqual(TEXT("Shooter02 defines 10 bone-bound hit zones reusing Shepherd02 rig"), ShootModel.HitZones.Num(), 10);
+		TestEqual(TEXT("Shooter02 shot_frame == 32"), ShootModel.ShotFrame, 32);
+		TestEqual(TEXT("Shooter02 shot_bone == gear"), ShootModel.MuzzleBone, FString(TEXT("gear")));
+		TestTrue(TEXT("Shooter02 reloadSeconds == 1.8 s"), FMath::IsNearlyEqual(ShootModel.ReloadSeconds, 1.8f, 0.01f));
+		TestTrue(TEXT("Shooter02 muzzle_rest_cm loaded as (164.3, -24, 96)"),
+			ShootModel.MuzzleLocalPos.Num() == 3
+			&& FMath::IsNearlyEqual(ShootModel.MuzzleLocalPos[0], 164.3f, 0.2f)
+			&& FMath::IsNearlyEqual(ShootModel.MuzzleLocalPos[1], -24.f, 0.2f)
+			&& FMath::IsNearlyEqual(ShootModel.MuzzleLocalPos[2], 96.f, 0.2f));
+		TestEqual(TEXT("Shooter02 far LOD2 activates at 40 m"),
+			OutpostEnemyAnimRules::ComputeDesiredSkeletalLodIndex(4000.f, ShootModel.Lod1DistanceCm, ShootModel.Lod2DistanceCm, 3), 2);
+		const FOutpostEnemyNamedClipDef* AimClip = ShootModel.FindNamedClip(FName(TEXT("Aim")));
+		const FOutpostEnemyNamedClipDef* ShotClip = ShootModel.FindNamedClip(FName(TEXT("Shot")));
+		const FOutpostEnemyNamedClipDef* ReloadClip = ShootModel.FindNamedClip(FName(TEXT("Reload")));
+		TestTrue(TEXT("Shooter02 Aim (32f) / Shot (12f) / Reload (54f = 1.8 s) clip timings exact"),
+			AimClip && AimClip->LastFrame == 32
+			&& ShotClip && ShotClip->LastFrame == 12
+			&& ReloadClip && ReloadClip->LastFrame == 54 && FMath::IsNearlyEqual(ReloadClip->GetDurationSeconds(), 1.8f, 0.01f));
+
+		// At game speed 440 cm/s, Run (110 cm/s) scales playRate cleanly to 4.0x.
+		EOutpostLocomotionClip SPrim = EOutpostLocomotionClip::Idle, SSec = EOutpostLocomotionClip::Idle;
+		float SSecW = 0.f, SRate = 0.f;
+		OutpostEnemyAnimRules::ComputeLocomotionBlend(440.f, false, ShootModel.WalkRefSpeedCmS, ShootModel.RunRefSpeedCmS, ShootModel.ChargeRefSpeedCmS, SPrim, SSec, SSecW, SRate);
+		TestTrue(FString::Printf(TEXT("Shooter02 at 440 cm/s scales Run playRate to 4.0x (got %.2f)"), SRate),
+			SPrim == EOutpostLocomotionClip::Run && FMath::IsNearlyEqual(SRate, 4.0f, 0.05f));
+
+		FActorSpawnParameters ShootParams;
+		ShootParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		AOutpostEnemy* ShooterActor = Harness.World->SpawnActor<AOutpostEnemy>(FVector(800.f, 0.f, 100.f), FRotator::ZeroRotator, ShootParams);
+		if (TestNotNull(TEXT("Shooter spawned for muzzle & placeholder fallback test"), ShooterActor))
+		{
+			ShooterActor->Activate(ShooterIdx, FVector(800.f, 0.f, 0.f));
+			const FVector ExpectedLocalMuzzle = FVector(164.3f, -24.f, 96.f) * 1.1f + FVector(0.f, 0.f, -66.f);
+			const FVector ExpectedWorldMuzzle = ShooterActor->GetActorTransform().TransformPosition(ExpectedLocalMuzzle);
+			TestTrue(TEXT("Shooter02 ComputeMuzzleWorldLocation matches authored (164.3, -24, 96) muzzle"),
+				FVector::Dist(ShooterActor->ComputeMuzzleWorldLocation(), ExpectedWorldMuzzle) <= 2.f);
+			TestFalse(TEXT("Without imported .uasset, Shooter02 cleanly keeps placeholder mode"), ShooterActor->IsUsingRealModel());
 		}
 	}
 
@@ -279,29 +334,30 @@ bool FOutpostEnemyModelFallbackAndDataTest::RunTest(const FString& Parameters)
 	}
 	TestEqual(TEXT("Runner defines all 8 breakable parts with detached SM_Beetle_Runner_* meshes"), BreakableWithDetachedMesh, 8);
 
-	// 3. Spawn an enemy whose model hitZones are empty (shooter): must NEVER switch to invulnerable real-model mode (A2).
+	// 3. Spawn an enemy whose model hitZones are empty (brood_egg): must NEVER switch to invulnerable real-model mode (A2).
+	const int32 EggIdx = Data->FindEnemyIndex(TEXT("brood_egg"));
 	FActorSpawnParameters Params;
 	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-	AOutpostEnemy* Shooter = Harness.World->SpawnActor<AOutpostEnemy>(FVector(0.f, 0.f, 100.f), FRotator::ZeroRotator, Params);
-	if (!TestNotNull(TEXT("Shooter spawned"), Shooter))
+	AOutpostEnemy* EmptyZoneEnemy = Harness.World->SpawnActor<AOutpostEnemy>(FVector(0.f, 0.f, 100.f), FRotator::ZeroRotator, Params);
+	if (!TestTrue(TEXT("brood_egg defined"), EggIdx != INDEX_NONE) || !TestNotNull(TEXT("EmptyZoneEnemy spawned"), EmptyZoneEnemy))
 	{
 		return false;
 	}
-	Shooter->Activate(ShooterIdx, FVector(0.f, 0.f, 0.f));
+	EmptyZoneEnemy->Activate(EggIdx, FVector(0.f, 0.f, 0.f));
 	TestFalse(TEXT("Empty model hitZones fail HasValidBoneHitZones guard (A2)"),
-		OutpostEnemyAnimRules::HasValidBoneHitZones(Shooter->Def().Model));
-	TestFalse(TEXT("Without valid hitZones / .uasset, enemy stays on placeholder mode"), Shooter->IsUsingRealModel());
-	Shooter->ActivateBoneHitZonesForTest();
+		OutpostEnemyAnimRules::HasValidBoneHitZones(EmptyZoneEnemy->Def().Model));
+	TestFalse(TEXT("Without valid hitZones / .uasset, enemy stays on placeholder mode"), EmptyZoneEnemy->IsUsingRealModel());
+	EmptyZoneEnemy->ActivateBoneHitZonesForTest();
 	TestTrue(TEXT("Even after ActivateBoneHitZonesForTest, enemy with empty hitZones stays hittable on placeholders (A2)"),
-		Shooter->GetBossPartMeshes()[0]->IsVisible()
-		&& Shooter->GetBossPartMeshes()[0]->GetCollisionEnabled() == ECollisionEnabled::QueryOnly);
-	const TArray<TObjectPtr<UStaticMeshComponent>>& Placeholders = Shooter->GetBossPartMeshes();
+		EmptyZoneEnemy->GetBossPartMeshes()[0]->IsVisible()
+		&& EmptyZoneEnemy->GetBossPartMeshes()[0]->GetCollisionEnabled() == ECollisionEnabled::QueryOnly);
+	const TArray<TObjectPtr<UStaticMeshComponent>>& Placeholders = EmptyZoneEnemy->GetBossPartMeshes();
 	TestTrue(TEXT("Placeholder body mesh remains visible and hittable"),
 		Placeholders.IsValidIndex(0) && Placeholders[0] && Placeholders[0]->IsVisible()
-		&& Shooter->FindPart(Placeholders[0]) == 0);
+		&& EmptyZoneEnemy->FindPart(Placeholders[0]) == 0);
 
 	// 4. Verify real-mesh performance settings (URO + OnlyTickPoseWhenRendered).
-	USkeletalMeshComponent* RealMesh = Shooter->GetRealMesh();
+	USkeletalMeshComponent* RealMesh = EmptyZoneEnemy->GetRealMesh();
 	if (TestNotNull(TEXT("RealMesh component exists"), RealMesh))
 	{
 		TestEqual(TEXT("RealMesh ticks pose only when rendered (0 server cost)"),

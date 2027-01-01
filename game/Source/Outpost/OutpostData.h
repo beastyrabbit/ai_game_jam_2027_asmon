@@ -184,8 +184,19 @@ struct FOutpostEnemyModelDef
 	UPROPERTY() FString CapsuleLightBone;
 	UPROPERTY() TArray<float> CapsuleLightOffset;
 	UPROPERTY() TArray<float> CapsuleLightColor;
-	UPROPERTY() float CapsuleLightIntensity = 1800.f;
-	UPROPERTY() float CapsuleLightRadiusCm = 280.f;
+	UPROPERTY() float CapsuleLightIntensity = 375.f;
+	UPROPERTY() float CapsuleLightRadiusCm = 115.f;
+	UPROPERTY() float CapsuleLightSourceRadiusCm = 4.f;
+	UPROPERTY() bool CapsuleLightInverseSquared = true;
+	/** Optional distance-driven skeletal LOD switches in cm (e.g. Shepherd02 & Shooter02: LOD1 @ 12 m, LOD2 @ 40 m). */
+	UPROPERTY() float Lod1DistanceCm = 0.f;
+	UPROPERTY() float Lod2DistanceCm = 0.f;
+	/** Optional firearm muzzle & single-shot sequence metadata (Shooter02.json: gear bone, muzzle [164.3, -24, 96], shot frame 32, reload 1.8 s). */
+	UPROPERTY() FString MuzzleBone;
+	UPROPERTY() TArray<float> MuzzleBoneOffset;
+	UPROPERTY() TArray<float> MuzzleLocalPos;
+	UPROPERTY() int32 ShotFrame = 0;
+	UPROPERTY() float ReloadSeconds = 0.f;
 	/** C11: Expected number of authored bone hit zones for this model (0 when placeholder-only). */
 	UPROPERTY() int32 ExpectedPartCount = 0;
 	UPROPERTY() TArray<FOutpostEnemyNamedClipDef> NamedClips;

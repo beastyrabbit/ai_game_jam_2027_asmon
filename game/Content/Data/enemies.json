@@ -1216,17 +1216,17 @@
 				"hasCapsuleLight": true,
 				"capsuleLightBone": "capsule",
 				"capsuleLightOffset": [
-					0.0,
-					0.0,
-					0.0
+					-17.0,
+					-5.0,
+					-6.0
 				],
 				"capsuleLightColor": [
 					1.0,
-					0.72,
-					0.12
+					0.6,
+					0.1922
 				],
-				"capsuleLightIntensity": 1800.0,
-				"capsuleLightRadiusCm": 280.0,
+				"capsuleLightIntensity": 375.0,
+				"capsuleLightRadiusCm": 115.0,
 				"expectedPartCount": 11,
 				"namedClips": [
 					{
@@ -1570,7 +1570,11 @@
 						"footSoleHeightCm": 13.0,
 						"gaitPhaseOffset": 0.5
 					}
-				]
+				],
+				"capsuleLightSourceRadiusCm": 4.0,
+				"capsuleLightInverseSquared": true,
+				"lod1DistanceCm": 1200.0,
+				"lod2DistanceCm": 4000.0
 			}
 		},
 		{
@@ -1618,38 +1622,398 @@
 			"flankWeight": 0.5,
 			"dismemberDamage": 55,
 			"model": {
-				"skeletalMeshPath": "/Game/Enemies/Shooter/SK_Shooter.SK_Shooter",
+				"skeletalMeshPath": "/Game/Enemies/Shooter/SK_Shooter02.SK_Shooter02",
 				"materialPath": "",
-				"meshScale": 1.0,
+				"useWorldMatrixPlacement": false,
+				"meshScale": 1.1,
 				"meshOffsetZ": -66.0,
 				"meshYawOffset": 0.0,
-				"animIdle": "",
-				"animWalk": "",
-				"animRun": "",
-				"animChargeWarn": "",
-				"animChargeRun": "",
-				"animAttackLunge": "",
+				"animIdle": "/Game/Enemies/Shooter/Animations/AS_Shooter02_Idle.AS_Shooter02_Idle",
+				"animWalk": "/Game/Enemies/Shooter/Animations/AS_Shooter02_Walk.AS_Shooter02_Walk",
+				"animRun": "/Game/Enemies/Shooter/Animations/AS_Shooter02_Run.AS_Shooter02_Run",
+				"animChargeWarn": "/Game/Enemies/Shooter/Animations/AS_Shooter02_Aim.AS_Shooter02_Aim",
+				"animChargeRun": "/Game/Enemies/Shooter/Animations/AS_Shooter02_Run.AS_Shooter02_Run",
+				"animAttackLunge": "/Game/Enemies/Shooter/Animations/AS_Shooter02_Attack.AS_Shooter02_Attack",
 				"animSpit": "",
 				"animRamStuck": "",
-				"animHitFront": "",
-				"animHitLeft": "",
-				"animHitRight": "",
-				"animStagger": "",
-				"animDeath": "",
+				"animHitFront": "/Game/Enemies/Shooter/Animations/AS_Shooter02_Hit.AS_Shooter02_Hit",
+				"animHitLeft": "/Game/Enemies/Shooter/Animations/AS_Shooter02_Hit.AS_Shooter02_Hit",
+				"animHitRight": "/Game/Enemies/Shooter/Animations/AS_Shooter02_Hit.AS_Shooter02_Hit",
+				"animStagger": "/Game/Enemies/Shooter/Animations/AS_Shooter02_Hit.AS_Shooter02_Hit",
+				"animDeath": "/Game/Enemies/Shooter/Animations/AS_Shooter02_Death.AS_Shooter02_Death",
 				"animSnap": "",
 				"animBlink": "",
-				"walkRefSpeedCmS": 107.0,
-				"runRefSpeedCmS": 492.0,
-				"chargeRefSpeedCmS": 656.0,
-				"jawBone": "",
+				"walkRefSpeedCmS": 45.38,
+				"runRefSpeedCmS": 110.0,
+				"chargeRefSpeedCmS": 110.0,
+				"jawBone": "throat",
 				"tuskBones": [],
-				"lidBones": [],
+				"lidBones": [
+					"lid_l",
+					"lid_r"
+				],
 				"antennaBones": [],
 				"footIkFadeStartCm": 1200.0,
 				"footIkMaxDistCm": 1800.0,
-				"expectedPartCount": 0,
-				"hitZones": [],
-				"footIkLegs": []
+				"capsuleLocalPos": [],
+				"beamOriginBone": "",
+				"beamOriginOffset": [],
+				"hasCapsuleLight": false,
+				"capsuleLightBone": "",
+				"capsuleLightOffset": [],
+				"capsuleLightColor": [],
+				"capsuleLightIntensity": 0.0,
+				"capsuleLightRadiusCm": 0.0,
+				"capsuleLightSourceRadiusCm": 0.0,
+				"capsuleLightInverseSquared": true,
+				"lod1DistanceCm": 1200.0,
+				"lod2DistanceCm": 4000.0,
+				"muzzleBone": "gear",
+				"muzzleBoneOffset": [
+					95.3,
+					-72.0,
+					26.0
+				],
+				"muzzleLocalPos": [
+					164.3,
+					-24.0,
+					96.0
+				],
+				"shotFrame": 32,
+				"reloadSeconds": 1.8,
+				"expectedPartCount": 10,
+				"namedClips": [
+					{
+						"clipId": "Idle",
+						"assetPath": "/Game/Enemies/Shooter/Animations/AS_Shooter02_Idle.AS_Shooter02_Idle",
+						"lastFrame": 120,
+						"cueFrame": -1,
+						"fps": 30.0,
+						"loop": true,
+						"hanging": false,
+						"speedCmS": 0.0
+					},
+					{
+						"clipId": "Walk",
+						"assetPath": "/Game/Enemies/Shooter/Animations/AS_Shooter02_Walk.AS_Shooter02_Walk",
+						"lastFrame": 32,
+						"cueFrame": -1,
+						"fps": 30.0,
+						"loop": true,
+						"hanging": false,
+						"speedCmS": 45.38
+					},
+					{
+						"clipId": "Run",
+						"assetPath": "/Game/Enemies/Shooter/Animations/AS_Shooter02_Run.AS_Shooter02_Run",
+						"lastFrame": 18,
+						"cueFrame": -1,
+						"fps": 30.0,
+						"loop": true,
+						"hanging": false,
+						"speedCmS": 110.0
+					},
+					{
+						"clipId": "Cover",
+						"assetPath": "/Game/Enemies/Shooter/Animations/AS_Shooter02_Cover.AS_Shooter02_Cover",
+						"lastFrame": 60,
+						"cueFrame": -1,
+						"fps": 30.0,
+						"loop": true,
+						"hanging": false,
+						"speedCmS": 0.0
+					},
+					{
+						"clipId": "Attack",
+						"assetPath": "/Game/Enemies/Shooter/Animations/AS_Shooter02_Attack.AS_Shooter02_Attack",
+						"lastFrame": 56,
+						"cueFrame": 32,
+						"fps": 30.0,
+						"loop": false,
+						"hanging": false,
+						"speedCmS": 0.0
+					},
+					{
+						"clipId": "Hit",
+						"assetPath": "/Game/Enemies/Shooter/Animations/AS_Shooter02_Hit.AS_Shooter02_Hit",
+						"lastFrame": 16,
+						"cueFrame": -1,
+						"fps": 30.0,
+						"loop": false,
+						"hanging": false,
+						"speedCmS": 0.0
+					},
+					{
+						"clipId": "Death",
+						"assetPath": "/Game/Enemies/Shooter/Animations/AS_Shooter02_Death.AS_Shooter02_Death",
+						"lastFrame": 48,
+						"cueFrame": -1,
+						"fps": 30.0,
+						"loop": false,
+						"hanging": false,
+						"speedCmS": 0.0
+					},
+					{
+						"clipId": "Aim",
+						"assetPath": "/Game/Enemies/Shooter/Animations/AS_Shooter02_Aim.AS_Shooter02_Aim",
+						"lastFrame": 32,
+						"cueFrame": 32,
+						"fps": 30.0,
+						"loop": false,
+						"hanging": false,
+						"speedCmS": 0.0
+					},
+					{
+						"clipId": "Shot",
+						"assetPath": "/Game/Enemies/Shooter/Animations/AS_Shooter02_Shot.AS_Shooter02_Shot",
+						"lastFrame": 12,
+						"cueFrame": 0,
+						"fps": 30.0,
+						"loop": false,
+						"hanging": false,
+						"speedCmS": 0.0
+					},
+					{
+						"clipId": "Reload",
+						"assetPath": "/Game/Enemies/Shooter/Animations/AS_Shooter02_Reload.AS_Shooter02_Reload",
+						"lastFrame": 54,
+						"cueFrame": 54,
+						"fps": 30.0,
+						"loop": false,
+						"hanging": false,
+						"speedCmS": 0.0
+					}
+				],
+				"hitZones": [
+					{
+						"part": 0,
+						"boneName": "chest",
+						"capsuleRadius": 26.0,
+						"capsuleHalfHeight": 34.0,
+						"offset": [
+							4.0,
+							0.0,
+							14.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							0.0
+						],
+						"weakspot": false,
+						"breakable": false,
+						"partHealth": 0.0,
+						"detachedMeshPath": "",
+						"slowsOnBreak": false
+					},
+					{
+						"part": 1,
+						"boneName": "head",
+						"capsuleRadius": 17.0,
+						"capsuleHalfHeight": 20.0,
+						"offset": [
+							4.0,
+							0.0,
+							6.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							0.0
+						],
+						"weakspot": true,
+						"breakable": false,
+						"partHealth": 0.0,
+						"detachedMeshPath": "",
+						"slowsOnBreak": false
+					},
+					{
+						"part": 2,
+						"boneName": "arm_l",
+						"capsuleRadius": 14.0,
+						"capsuleHalfHeight": 24.0,
+						"offset": [
+							0.0,
+							-8.0,
+							-10.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							0.0
+						],
+						"weakspot": false,
+						"breakable": false,
+						"partHealth": 0.0,
+						"detachedMeshPath": "",
+						"slowsOnBreak": false
+					},
+					{
+						"part": 3,
+						"boneName": "arm_r",
+						"capsuleRadius": 14.0,
+						"capsuleHalfHeight": 24.0,
+						"offset": [
+							0.0,
+							8.0,
+							-10.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							0.0
+						],
+						"weakspot": false,
+						"breakable": false,
+						"partHealth": 0.0,
+						"detachedMeshPath": "",
+						"slowsOnBreak": false
+					},
+					{
+						"part": 4,
+						"boneName": "pelvis",
+						"capsuleRadius": 22.0,
+						"capsuleHalfHeight": 22.0,
+						"offset": [
+							0.0,
+							0.0,
+							0.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							0.0
+						],
+						"weakspot": false,
+						"breakable": false,
+						"partHealth": 0.0,
+						"detachedMeshPath": "",
+						"slowsOnBreak": false
+					},
+					{
+						"part": 5,
+						"boneName": "thigh_l",
+						"capsuleRadius": 14.0,
+						"capsuleHalfHeight": 22.0,
+						"offset": [
+							0.0,
+							0.0,
+							-12.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							0.0
+						],
+						"weakspot": false,
+						"breakable": false,
+						"partHealth": 0.0,
+						"detachedMeshPath": "",
+						"slowsOnBreak": false
+					},
+					{
+						"part": 6,
+						"boneName": "thigh_r",
+						"capsuleRadius": 14.0,
+						"capsuleHalfHeight": 22.0,
+						"offset": [
+							0.0,
+							0.0,
+							-12.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							0.0
+						],
+						"weakspot": false,
+						"breakable": false,
+						"partHealth": 0.0,
+						"detachedMeshPath": "",
+						"slowsOnBreak": false
+					},
+					{
+						"part": 7,
+						"boneName": "shin_l",
+						"capsuleRadius": 12.0,
+						"capsuleHalfHeight": 22.0,
+						"offset": [
+							0.0,
+							0.0,
+							-14.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							0.0
+						],
+						"weakspot": false,
+						"breakable": false,
+						"partHealth": 0.0,
+						"detachedMeshPath": "",
+						"slowsOnBreak": false
+					},
+					{
+						"part": 8,
+						"boneName": "shin_r",
+						"capsuleRadius": 12.0,
+						"capsuleHalfHeight": 22.0,
+						"offset": [
+							0.0,
+							0.0,
+							-14.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							0.0
+						],
+						"weakspot": false,
+						"breakable": false,
+						"partHealth": 0.0,
+						"detachedMeshPath": "",
+						"slowsOnBreak": false
+					},
+					{
+						"part": 10,
+						"boneName": "gear",
+						"capsuleRadius": 11.0,
+						"capsuleHalfHeight": 68.0,
+						"offset": [
+							45.0,
+							-72.0,
+							26.0
+						],
+						"rotation": [
+							90.0,
+							0.0,
+							0.0
+						],
+						"weakspot": false,
+						"breakable": false,
+						"partHealth": 0.0,
+						"detachedMeshPath": "",
+						"slowsOnBreak": false
+					}
+				],
+				"footIkLegs": [
+					{
+						"hipBone": "thigh_l",
+						"kneeBone": "shin_l",
+						"footBone": "foot_l",
+						"breakablePart": -1,
+						"footSoleHeightCm": 13.0,
+						"gaitPhaseOffset": 0.0
+					},
+					{
+						"hipBone": "thigh_r",
+						"kneeBone": "shin_r",
+						"footBone": "foot_r",
+						"breakablePart": -1,
+						"footSoleHeightCm": 13.0,
+						"gaitPhaseOffset": 0.5
+					}
+				]
 			}
 		},
 		{
