@@ -3,19 +3,19 @@
   "hides": [],
   "files": {
     "SK_Spare_Torso.fbx": {
-      "bytes": 371420,
+      "bytes": 382076,
       "triangles": 5816
     },
     "SK_Spare_Torso_LOD1.fbx": {
-      "bytes": 243884,
+      "bytes": 254540,
       "triangles": 2342
     },
     "SK_Spare_Torso_LOD2.fbx": {
-      "bytes": 186492,
+      "bytes": 197148,
       "triangles": 1100
     },
     "SK_Spare_Torso_LOD3.fbx": {
-      "bytes": 161580,
+      "bytes": 172236,
       "triangles": 595
     }
   },

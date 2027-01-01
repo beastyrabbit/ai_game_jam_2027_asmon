@@ -88,10 +88,100 @@ class Starter(Suit):
                         z -= max(0, z - 120) * 0.19
                         x = 1 + (x - 1) * 0.92
                     vs[i] = (x, y, z)
-        return super().objects()
+        objects = super().objects()
+        chest = next(o for o in objects if o.name == "Chest")
+        top = chest.vertex_groups["cloth_top"]
+        hem = chest.vertex_groups.new(name="cloth_hem")
+        for i in self.parts["Chest"][3]["cloth_top"]:
+            t = min(1.0, max(0.0, (117.5 - chest.data.vertices[i].co.z) / 5))
+            if t:
+                hem.add([i], t, "REPLACE")
+                if t == 1:
+                    top.remove([i])
+                else:
+                    top.add([i], 1 - t, "REPLACE")
+        return objects
+
+    def pouches(self):
+        # The belt rail stays put. Buckle, flap and contents move as one.
+        self.joint("pelvis", "Pouches")
+        self.strap(L, [(-17.25, 6, 106), (-17.25, 6, 104.15)], 7.7, 8.0, (-1, 0, 0))
+        self.bar(S, (-17.5, 1.3, 105), (-17.5, 10.7, 105), 1.04, n=10, bev=0.11)
+        self.bone = "pouch_l" if self.side > 0 else "pouch_r"
+        self.shell(
+            L,
+            [
+                (94.7, -19.8, 6, 2.1, 3.8),
+                (96, -20, 6, 3, 4.7),
+                (102, -19.8, 6, 3.2, 4.9),
+                (105, -19.6, 6, 2.34, 4.48),
+            ],
+            12,
+            0.39,
+            0.44,
+        )
+        self.panel(
+            F,
+            [
+                (-23.3, 1.4, 104.7),
+                (-23.3, 10.6, 104.7),
+                (-23.46, 10.4, 100.5),
+                (-23.58, 6, 99),
+                (-23.46, 1.6, 100.5),
+            ],
+            3,
+            0.36,
+            0.25,
+            (-1, 0, 0),
+        )
+        self.strap(
+            L, [(-22, 6, 105.5), (-23.99, 6, 104), (-24.13, 6, 100), (-23.57, 6, 96.8)], 2.3, 0.65, (-1, 0, 0)
+        )
+        self.strap(E, [(-24.34, 6, 101.4), (-24.34, 6, 99.4)], 3.3, 0.5, (-1, 0, 0))
+        self.pin(-24.39, 6, 100.4, 0.68, -1)
+
+    def loose(self):
+        for self.side in (1, -1):
+            self.joint("spine_04")
+            self.strap(L, [(-20.9, 14.5, 141), (-21.3, 14.5, 137)], 4.3, 4, (-1, 0, 0))
+            self.bar(S, (-21.5, 12, 137), (-21.5, 17, 137), 0.87, n=10, bev=0.1)
+            self.bone = "strap_l" if self.side > 0 else "strap_r"
+            h = 124 if self.side > 0 else 122
+            self.strap(
+                L,
+                [(-21.9, 14.5, 137.42), (-22, 14.5, 133), (-22.8, 14.8, h + 3), (-23.6, 15, h)],
+                3.12,
+                0.56,
+                (-1, 0, 0),
+            )
+            self.strap(R, [(-23.02, 14.8, h + 3), (-23.27, 14.9, h + 2)], 3.15, 0.36, (-1, 0, 0))
+            self.strap(E, [(-23.53, 15, h + 1), (-23.77, 15, h)], 3.32, 0.81, (-1, 0, 0))
+        self.side = 1
+        self.joint("spine_04")
+        self.strap(S, [(-24.4, 0, 121.15), (-24.4, 0, 119.18)], 10.2, 5.7, (-1, 0, 0))
+        for y in (-4, 4):
+            self.pin(-24.44, y, 120.36, 0.55, -1)
+        # One continuous, creased fabric panel. Weights taper across its fold.
+        self.bone = "cloth_top"
+        rows = []
+        for j in range(7):
+            line = []
+            for i in range(-5, 6):
+                u, t = i / 5, j / 6
+                x = -23.64 - 1.6 * t * t - (0.18 + 0.38 * t) * sin(9 * u + 1.6 * t)
+                y = u * (4.55 + 0.55 * t)
+                z = 120.5 - 10.5 * t + t * t * (0.68 * u + 0.24 * sin(5 * u))
+                line.append((x, y, z))
+            rows.append(line + [(x + 0.34, y, z) for x, y, z in reversed(line)])
+        self.add(rows, F)
+        points, faces, materials, _ = self.parts[self.slot]
+        for i in range(len(faces) - len(rows[0]), len(faces)):
+            if max(points[j][2] for j in faces[i]) < 113:
+                materials[i] = R
 
     def kit(self):
         super().kit()
+        self.loose()
         # Raised front lip with a low back for the helmet when aiming prone.
         self.joint("spine_05")
         self.shell(S, [(158, 0, 0, 14.4, 15.2), (164, 0, 0, 14.25, 15.1)], 24, 0.34)

@@ -5,19 +5,19 @@
   ],
   "files": {
     "SK_Spare_A01_Helmet.fbx": {
-      "bytes": 448396,
+      "bytes": 459052,
       "triangles": 8010
     },
     "SK_Spare_A01_Helmet_LOD1.fbx": {
-      "bytes": 281852,
+      "bytes": 292508,
       "triangles": 3012
     },
     "SK_Spare_A01_Helmet_LOD2.fbx": {
-      "bytes": 192796,
+      "bytes": 203452,
       "triangles": 1224
     },
     "SK_Spare_A01_Helmet_LOD3.fbx": {
-      "bytes": 160396,
+      "bytes": 171052,
       "triangles": 490
     }
   },

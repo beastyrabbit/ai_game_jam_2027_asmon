@@ -5,7 +5,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "lib")]
-import bpy
+import bpy, sway
 import blkit as bk, delivery, rigkit, finish, mounts, portrait, spare, kit
 from mathutils import Matrix
 from kit import SLOTS, SETS, BASE
@@ -71,7 +71,7 @@ locations = {
     "Tags": ("spine_05", (21.6, 0, 151)),
     "Badge": ("spine_05", (20.6, 10, 145)),
     "NightVision": ("head", (19, 0, 184)),
-    "Pouches": ("pelvis", (15, 0, 104)),
+    "Pouches": ("pelvis", (-17.5, 0, 105)),
     "Holster": ("thigh_r", (0, -27, 86)),
 }
 frames = mounts.spare(*portrait.grasp(spare.skeleton()))
@@ -80,6 +80,7 @@ frames.update({"Mount_" + k: (bone, Matrix.Translation(p)) for k, (bone, p) in l
 report = mounts.attach(arm, frames)
 report.update(
     parts={},
+    sway=sway.spec(),
     slots=list(SLOTS),
     base=BASE,
     tints_linear=colors,
@@ -217,6 +218,7 @@ for m in materials:
         n for n in m.node_tree.nodes if n.type == "TEX_IMAGE" and n.image.name == "T_Spare_D"
     )
 if len(args) == 1:
+    sway.bake(arm, root)
     for name, spec in report["parts"].items():
         (out / f"SK_Spare_{name}.json").write_text(json.dumps(spec, indent=2) + "\n")
     (out / "sizes.json").write_text(json.dumps(report, indent=2) + "\n")

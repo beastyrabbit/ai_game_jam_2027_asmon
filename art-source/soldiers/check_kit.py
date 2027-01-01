@@ -204,7 +204,7 @@ def check_bounds(name, part):
     boxes = kit.ENVELOPES["slots"][part.slot]
     for v, w in zip(part.v, part.w):
         key = max(w, key=lambda g: g[1])[0].split("_")[0]
-        if key in ("pelvis", "spine"):
+        if key in ("pelvis", "spine", "pouch", "strap", "cloth"):
             key = "core"
         if key in ("thumb", "index", "middle", "ring", "pinky"):
             key = "hand"
@@ -214,7 +214,7 @@ def check_bounds(name, part):
                 raise ValueError((name, key, tuple(v), low, high))
 
 
-def read(root, meta, level):
+def read(root, meta, level, gear=False):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.scene.unit_settings.scale_length = 0.01
     parts = {}
@@ -266,9 +266,9 @@ def read(root, meta, level):
                 for p in gauge
                 for i in p.loop_indices
             )
-        if slot in kit.SLOTS:
+        if slot in kit.SLOTS or gear:
             parts[name] = part
-    assert len(parts) == 15
+    assert len(parts) == (17 if gear else 15)
     check_floor(models, level)
     return parts
 

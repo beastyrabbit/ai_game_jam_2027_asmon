@@ -5,20 +5,20 @@
   ],
   "files": {
     "SK_Spare_A01_Chest.fbx": {
-      "bytes": 1014604,
-      "triangles": 22704
+      "bytes": 1078716,
+      "triangles": 24068
     },
     "SK_Spare_A01_Chest_LOD1.fbx": {
-      "bytes": 576204,
-      "triangles": 8596
+      "bytes": 614476,
+      "triangles": 9102
     },
     "SK_Spare_A01_Chest_LOD2.fbx": {
-      "bytes": 313564,
-      "triangles": 3544
+      "bytes": 335692,
+      "triangles": 3745
     },
     "SK_Spare_A01_Chest_LOD3.fbx": {
-      "bytes": 212844,
-      "triangles": 1441
+      "bytes": 228444,
+      "triangles": 1506
     }
   },
   "materials": [

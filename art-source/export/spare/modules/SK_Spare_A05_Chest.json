@@ -5,25 +5,26 @@
   ],
   "files": {
     "SK_Spare_A05_Chest.fbx": {
-      "bytes": 1120236,
-      "triangles": 25488
+      "bytes": 1186716,
+      "triangles": 26852
     },
     "SK_Spare_A05_Chest_LOD1.fbx": {
-      "bytes": 613644,
-      "triangles": 9626
+      "bytes": 654284,
+      "triangles": 10132
     },
     "SK_Spare_A05_Chest_LOD2.fbx": {
-      "bytes": 333612,
-      "triangles": 3960
+      "bytes": 356348,
+      "triangles": 4154
     },
     "SK_Spare_A05_Chest_LOD3.fbx": {
-      "bytes": 220300,
-      "triangles": 1589
+      "bytes": 237084,
+      "triangles": 1655
     }
   },
   "materials": [
     "M_Spare",
     "M_Ochre",
+    "M_Bronze",
     "M_Health"
   ],
   "seams": [

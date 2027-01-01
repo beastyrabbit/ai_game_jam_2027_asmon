@@ -5,19 +5,19 @@
   ],
   "files": {
     "SK_Spare_A05_Legs.fbx": {
-      "bytes": 473548,
+      "bytes": 484188,
       "triangles": 8360
     },
     "SK_Spare_A05_Legs_LOD1.fbx": {
-      "bytes": 299052,
+      "bytes": 309708,
       "triangles": 3236
     },
     "SK_Spare_A05_Legs_LOD2.fbx": {
-      "bytes": 204748,
+      "bytes": 215404,
       "triangles": 1396
     },
     "SK_Spare_A05_Legs_LOD3.fbx": {
-      "bytes": 168396,
+      "bytes": 179052,
       "triangles": 648
     }
   },

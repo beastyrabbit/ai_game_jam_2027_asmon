@@ -4,6 +4,7 @@ from math import sin, cos, pi
 import bpy, bmesh
 from mathutils import Vector
 import hardkit as h
+import sway
 from finish import CLOTH as F, LEATHER as L
 from hardkit import CREAM as C, STEEL as S, DARK as D, RED as R, EDGE as E, GLASS as G
 
@@ -71,6 +72,7 @@ def skeleton():
                 limb(name, a, a + v, parent)
                 a = a + v
                 parent = name
+    sway.extend(add)
     return b
 
 
@@ -711,6 +713,51 @@ class Suit:
             self.strap(D, [(18, 11, z), (10, 10.48, z), (-4, 10.75, z)], 0.66, 1, (0, -1, 0))
             self.strap(D, [(18, 31, z), (10, 31.52, z), (-4, 31.25, z)], 0.66, 1, (0, 1, 0))
 
+    def pouches(self):
+        self.joint("pelvis", "Pouches")
+        self.shell(S, [(97, -12, 6, 5, 5), (109, -12, 6, 5, 5)], 8, 0.47, 0.54)
+        self.panel(
+            C,
+            [(-17.4, 1.4, 108), (-17.4, 10.5, 108), (-17.4, 10.1, 102), (-17.4, 2, 102)],
+            2,
+            0.34,
+            0.19,
+            (-1, 0, 0),
+        )
+        self.pin(-17.75, 6, 104, 0.76, -1)
+        self.shell(S, [(96, 6, 17, 5.6, 4.7), (108, 6, 17, 5.6, 4.7)], 8, 0.53, 0.49)
+        self.panel(C, [(12, 12.9, 108), (12, 21.5, 108), (12, 21, 103), (12, 13.5, 103)], 3, 0.32)
+        self.pin(12.37, 17.1, 104.78)
+        for i in range(2):
+            y = 8.52 + 7.13 * i
+            x = 15.3 - i * 2.7
+            self.shell(
+                L,
+                [
+                    (97.7, x, y, 3.4, 3.45),
+                    (99, x + 0.35, y, 3.9, 3.49),
+                    (106.8, x + 0.35, y, 3.7, 3.52),
+                    (108.9, x, y, 3.44, 3.38),
+                ],
+                10,
+                0.38,
+                0.39,
+            )
+            self.panel(
+                C,
+                [
+                    (x + 4.47, y - 3.21, 108.7),
+                    (x + 4.47, y + 3.21, 108.7),
+                    (x + 4.47, y + 2.9, 103),
+                    (x + 4.47, y - 2.9, 103),
+                ],
+                3,
+                0.46,
+                0.39,
+            )
+            self.strap(S, [(x + 4.94, y, 108.7), (x + 5, y, 104), (x + 4.46, y, 100)], 1.84, 0.93)
+            self.pin(x + 4.98, y, 104.1, 0.71)
+
     def kit(self):
         self.joint("spine_04", "Pack")
         self.shell(
@@ -753,49 +800,7 @@ class Suit:
                 (-1, 0, 0),
             )
         for self.side in (1, -1):
-            self.joint("pelvis", "Pouches")
-            self.shell(S, [(97, -12, 6, 5, 5), (109, -12, 6, 5, 5)], 8, 0.47, 0.54)
-            self.panel(
-                C,
-                [(-17.4, 1.4, 108), (-17.4, 10.5, 108), (-17.4, 10.1, 102), (-17.4, 2, 102)],
-                2,
-                0.34,
-                0.19,
-                (-1, 0, 0),
-            )
-            self.pin(-17.75, 6, 104, 0.76, -1)
-            self.shell(S, [(96, 6, 17, 5.6, 4.7), (108, 6, 17, 5.6, 4.7)], 8, 0.53, 0.49)
-            self.panel(C, [(12, 12.9, 108), (12, 21.5, 108), (12, 21, 103), (12, 13.5, 103)], 3, 0.32)
-            self.pin(12.37, 17.1, 104.78)
-            for i in range(2):
-                y = 8.52 + 7.13 * i
-                x = 15.3 - i * 2.7
-                self.shell(
-                    L,
-                    [
-                        (97.7, x, y, 3.4, 3.45),
-                        (99, x + 0.35, y, 3.9, 3.49),
-                        (106.8, x + 0.35, y, 3.7, 3.52),
-                        (108.9, x, y, 3.44, 3.38),
-                    ],
-                    10,
-                    0.38,
-                    0.39,
-                )
-                self.panel(
-                    C,
-                    [
-                        (x + 4.47, y - 3.21, 108.7),
-                        (x + 4.47, y + 3.21, 108.7),
-                        (x + 4.47, y + 2.9, 103),
-                        (x + 4.47, y - 2.9, 103),
-                    ],
-                    3,
-                    0.46,
-                    0.39,
-                )
-                self.strap(S, [(x + 4.94, y, 108.7), (x + 5, y, 104), (x + 4.46, y, 100)], 1.84, 0.93)
-                self.pin(x + 4.98, y, 104.1, 0.71)
+            self.pouches()
             self.joint("spine_04", "Pack")
             self.shell(
                 L,

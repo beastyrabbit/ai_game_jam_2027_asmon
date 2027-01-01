@@ -75,3 +75,7 @@ OpenAI Codex (gpt-6.3-astra) für die Aufteilung von Spare, den Unteranzug mit a
 ## Kragen und Anschlüsse · 1. Januar 2027
 
 OpenAI Codex (gpt-6.3-astra) und Blender 5.2.1 für den geänderten Kragen mit weichem Halseinsatz, die vorläufigen Höchstmaße je Rüstungsteil, die Einzeldateien für den Import und die strengere Prüfung der Anschlüsse. Die Bilder der wechselbaren Figur sind neu gerendert. Keine neuen fremden Quellen oder Bildanfragen.
+
+## Spares bewegliche Ausrüstung · 1. Januar 2027
+
+OpenAI Codex (gpt-6.3-astra) für die beweglichen Rucksackgurte, die zweigeteilte Bewegung des Stoffes, die hinteren Gürteltaschen, die Berechnung des Nachschwingens sowie die Kontakt- und Befestigungsprüfung. Blender 5.2.1 für Bau, Animation, Export, Rückimport und Nahansichten. FFmpeg für die Vorschau in Echtzeit und Zeitlupe. Verwendet wurden die eigenen Rüstungen und der bestehende Bildersatz von Spare. Keine neuen fremden Assets oder Bildanfragen.

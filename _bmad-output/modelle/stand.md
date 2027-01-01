@@ -90,7 +90,7 @@ Beide Blender-Dateien und alle zwölf FBX wurden zurückgelesen. Geprüft sind d
 
 ## Spare mit wechselbarer Rüstung
 
-Aktuell ist [wardrobe.blend](../../art-source/soldiers/wardrobe.blend) mit 28.162.030 Byte. Die Figur trägt zunächst die Startrüstung. Am ausgewählten Objekt `Armature` unter „Benutzerdefinierte Eigenschaften“ jeden der fünf Werte einzeln ändern. In der Materialvorschau sind auch die Farbtöne sichtbar.
+Aktuell ist [wardrobe.blend](../../art-source/soldiers/wardrobe.blend) mit 28.208.566 Byte. Die Figur trägt zunächst die Startrüstung. Am ausgewählten Objekt `Armature` unter „Benutzerdefinierte Eigenschaften“ jeden der fünf Werte einzeln ändern. In der Materialvorschau sind auch die Farbtöne sichtbar.
 
 | Wert | Auswahl | Bilder |
 | --- | --- | --- |
@@ -102,9 +102,19 @@ Aktuell ist [wardrobe.blend](../../art-source/soldiers/wardrobe.blend) mit 28.16
 
 A05 übernimmt die runden Schultern und breiten Beinschienen der vierten Figur aus `trupp-04.png` und die Farbe von Set 05 aus `sets-01.webp`. Der Kopf ist ein einfacher eigener Platzhalter ohne Gesichtsmimik. Der Unteranzug endet in dünnen Innenhandschuhen und weichen Innenschuhen. Für jede Stelle ist immer genau eine Variante sichtbar. Die beiden Schalter `Pouches` und `Holster` steuern zusätzliche Ausrüstung unabhängig davon mit 0 oder 1.
 
+### Gurte, Taschen und Stoff
+
+[Video in Echtzeit und Zeitlupe](spare-gurte.mp4) · [Rücken](bilder/spare-rear-00.webp) · [Ruhe](bilder/spare-side-00.webp) · [Ausschlag](bilder/spare-side-03.webp) · [Rückweg](bilder/spare-side-08.webp)
+
+In der wechselbaren Figur trägt jede der beiden Brustvarianten zwei freie Riemen am Rucksack. Die Stofflasche unter der Lebensanzeige biegt sich bis zum Saum. Der Taschenaufsatz besteht jetzt aus zwei Taschen hinten am Gürtel. Er ersetzt die starren Taschen rund um die Hüfte. Die neue Position von `Mount_Pouches` ist in Zentimetern (−17,5 / 0 / 105). In Blender `Pouches` auf 1 setzen und Bild 0 bis 45 abspielen. Die Anzeige und die harten Platten bleiben am Rücken. Beim festen Vergleichsmodell bleibt die frühere Ausrüstung starr.
+
+Der [Bewegungsexport](../../art-source/export/spare/motion/AS_Spare_Sway.fbx) enthält einen einzelnen Antritt mit 46 Bildern bei 30 Bildern pro Sekunde, 602.348 Byte zusätzlich zu den Tabellen. Der Körper steht für die Beurteilung still. Die beiden Riemen schwingen unterschiedlich schnell nach. Die Taschen beruhigen sich früher, der Saum folgt der oberen Stoffhälfte. [sway.py](../../art-source/soldiers/sway.py) berechnet die Bewegung in 240 Schritten je Sekunde. Die Werte für Befestigung, Länge, Frequenz, Dämpfung und Winkel stehen unter `sway` in [sizes.json](../../art-source/export/spare/modules/sizes.json). Die Winkel beziehen sich auf die seitliche Achse der Grundhaltung. Bei positivem Ausschlag bewegt sich das freie Ende nach hinten.
+
+Für Unreal 5.9 das gemeinsame Skelett samt allen Teilen zusammen aktualisieren. Die ursprünglichen 64 Knochen bleiben in ihrer Grundhaltung. `strap_l`, `strap_r` und `cloth_top` hängen an `spine_04`, `cloth_hem` an `cloth_top`, `pouch_l` und `pouch_r` an `pelvis`. Die sechs Knochen auch bei verdeckter Hauptfigur auswerten. Den Clip auf der Hauptfigur bei einem Antritt einmal lokal additiv über die Körperbewegung legen. Als Basis dient die Referenzhaltung. Die erste und letzte Pose sind neutral. Den Einfluss auf die sechs genannten Knochen begrenzen und beim Wiederholen keine Ausschläge addieren. Die Teile folgen der Hauptfigur. Auslösung im Spiel, Übergänge beim Laufen und eine laufende Simulation in Unreal sind offen.
+
 ### Übergabe an Unreal 5.9
 
-Die alten sieben Ausrüstungsdateien unter `art-source/export/spare/modules/` sind ersetzt. [sizes.json](../../art-source/export/spare/modules/sizes.json) enthält je Teil den Platz, die verdeckten Körperbereiche in `hides`, alle vier Detailstufen, Dreiecke und Byte. `Helmet` ersetzt `Head`, `Chest` ersetzt `Torso` einschließlich Schultern und Oberarmen, `Gloves` ersetzt `Hands` samt Unterarmen, `Legs` ersetzt `Hips` samt Hüfte, Oberschenkeln und Knien, `Boots` ersetzt `Feet` samt Unterschenkeln. Die Teile folgen dem gleichen Skelett mit 64 Knochen. Für Leader Pose die Grundfigur als Quelle behalten und die verdeckten Abschnitte ausblenden. Bei ausgeblendeter Quelle müssen deren Knochen weiter aktualisiert werden.
+Die alten sieben Ausrüstungsdateien unter `art-source/export/spare/modules/` sind ersetzt. [sizes.json](../../art-source/export/spare/modules/sizes.json) enthält je Teil den Platz, die verdeckten Körperbereiche in `hides`, alle vier Detailstufen, Dreiecke und Byte. `Helmet` ersetzt `Head`, `Chest` ersetzt `Torso` einschließlich Schultern und Oberarmen, `Gloves` ersetzt `Hands` samt Unterarmen, `Legs` ersetzt `Hips` samt Hüfte, Oberschenkeln und Knien, `Boots` ersetzt `Feet` samt Unterschenkeln. Die Teile folgen dem gleichen Skelett mit 70 Knochen. Für Leader Pose die Grundfigur als Quelle behalten und die verdeckten Abschnitte ausblenden. Bei ausgeblendeter Quelle müssen deren Knochen weiter aktualisiert werden.
 
 Jedes der 17 Teile hat auch eine eigene JSON-Datei mit demselben Namen wie seine nahe FBX. Beispiel [A01-Brust](../../art-source/export/spare/modules/SK_Spare_A01_Chest.json). Das Feld `hides` nennt den zu ersetzenden Bereich. Ein leeres Feld lässt alle anderen Teile sichtbar. `materials` nennt die Materialplätze, `seams` die Anschlüsse. `design` und `weight` sind beim Unteranzug und bei Zubehör leer. Beide geschlossenen Helme ersetzen das ganze Teil `Head` einschließlich Gesicht.
 
@@ -124,7 +134,8 @@ Die beiden Brustteile enthalten die Lebensanzeige an derselben Stelle mit demsel
 - Alle 68 FBX wurden zurückgelesen. Knochenhierarchie und vollständige Grundhaltung stimmen mit `SK_Spare.fbx` überein. Modell und Skelett haben Skalierung 1. Alle Teile verwenden zusammen vier Materialnamen einschließlich der Lebensanzeige und des Gesichts. In jeder der vier Detailstufen prüft das Skript die 90 möglichen Paare unterschiedlicher Plätze in sechs statischen Haltungen. Stehen, Rennen, Ausweichen, Zielen, Hocken und Liegen ergeben 2.160 Paarprüfungen. Beim Zielen kommt das Spielgewehr in höchster Detailstufe hinzu.
 - Die Bodenprüfung mit der vorhandenen Bewegung `Fit` umfasst 4.148 Messungen an den 17 Teilen in vier Stufen. Die Grenze von 2 cm wurde eingehalten.
 - Keine Lücke an den vorgeschriebenen Nahtpunkten und keine gemeldete Durchdringung außerhalb der Gelenkbereiche. Der Prüfbericht zählt auch die Überdeckungen innerhalb dieser Bereiche. Am Hals ist nur Überdeckung mit dem weichen Einsatz bis 8,5 cm Radius zulässig. Die alte feste Kragenkante von A01 löst bei der Gegenprobe einen Fehler aus. Für Taille, Ellenbogen und Knie gelten Prüfradien von 23, 12 und 16 cm um die jeweiligen Knochenanfänge. Eine absichtlich um 2 mm verschobene Naht und ein in die Brust versetzter Stiefel wurden erkannt.
-- Die Prüfung erfasst keine Überschneidungen innerhalb desselben Teils, keine Bewegungsübergänge und keine freie Kombination verschiedener Detailstufen. Taschen und Holster werden auf Umschaltung und Import geprüft. Die Passform der Zusatzgeräte und die gemischte Figur in Unreal 5.9 sind noch offen. Weitere Sets folgen erst nach dem Mischtest in Unreal.
+- Die zusätzliche Prüfung [check_sway.py](../../art-source/soldiers/check_sway.py) liest die Bewegung zurück. Die 64 Körperknochen bleiben in Ruhe. 91 Zeitpunkte einschließlich halber Bilder in sechs Haltungen und vier Stufen ergeben 2.184 Prüfsituationen. Geprüft werden beide Brustvarianten und die Taschen gegen die übrige Figur einschließlich Holster, gegen ihre eigenen festen Teile und gegeneinander. An der eigenen Befestigung muss Kontakt bestehen. Nur dort sind Überschneidungen innerhalb von 1,55 cm Radius um die Achse bei höchstens 5,2 cm Abstand zur Mitte entlang der Achse erlaubt. Alle vier Stufen bestanden. Eine absichtlich gelöste Tasche und eine in die Hüfte versetzte Tasche lösten die erwarteten Fehler aus.
+- Die Prüfung deckt keine beliebigen Übergänge, keine gemischten Detailstufen und keine sonstigen Überschneidungen innerhalb eines Teils ab. Die vollständige Passform des starren Holsters und die gemischte Figur in Unreal 5.9 sind offen. Weitere Sets folgen erst nach dem Mischtest in Unreal.
 
 ### Speicherbedarf
 
@@ -132,40 +143,40 @@ Die Tabelle zeigt die gemessenen Quelldateien in Byte. Die letzte Spalte enthäl
 
 | Teil | Dreiecke nah | FBX nah | Vier FBX |
 | --- | ---: | ---: | ---: |
-| A01_Boots | 11.724 | 594.668 | 1.348.112 |
-| A01_Chest | 22.704 | 1.014.604 | 2.117.216 |
-| A01_Gloves | 21.792 | 1.054.956 | 2.155.536 |
-| A01_Helmet | 8.010 | 448.396 | 1.083.440 |
-| A01_Legs | 12.308 | 635.404 | 1.421.472 |
-| A05_Boots | 7.952 | 435.260 | 1.078.336 |
-| A05_Chest | 25.488 | 1.120.236 | 2.287.792 |
-| A05_Gloves | 21.156 | 1.022.252 | 2.109.056 |
-| A05_Helmet | 4.636 | 298.108 | 840.528 |
-| A05_Legs | 8.360 | 473.548 | 1.145.744 |
-| Feet | 3.204 | 261.900 | 771.408 |
-| Gear_Holster | 364 | 150.620 | 576.112 |
-| Gear_Pouches | 3.984 | 283.356 | 803.552 |
-| Hands | 10.628 | 590.236 | 1.354.928 |
-| Head | 4.916 | 325.740 | 878.112 |
-| Hips | 3.880 | 291.980 | 827.248 |
-| Torso | 5.816 | 371.420 | 963.376 |
+| A01_Boots | 11.724 | 605.324 | 1.390.736 |
+| A01_Chest | 24.068 | 1.078.716 | 2.257.328 |
+| A01_Gloves | 21.792 | 1.065.596 | 2.198.144 |
+| A01_Helmet | 8.010 | 459.052 | 1.126.064 |
+| A01_Legs | 12.308 | 646.060 | 1.464.096 |
+| A05_Boots | 7.952 | 445.916 | 1.120.960 |
+| A05_Chest | 26.852 | 1.186.716 | 2.434.432 |
+| A05_Gloves | 21.156 | 1.032.908 | 2.151.680 |
+| A05_Helmet | 4.636 | 308.764 | 883.152 |
+| A05_Legs | 8.360 | 484.188 | 1.188.352 |
+| Feet | 3.204 | 272.540 | 814.016 |
+| Gear_Holster | 364 | 161.276 | 618.736 |
+| Gear_Pouches | 1.876 | 217.788 | 711.216 |
+| Hands | 10.628 | 600.876 | 1.397.536 |
+| Head | 4.916 | 336.396 | 920.736 |
+| Hips | 3.880 | 302.636 | 869.856 |
+| Torso | 5.816 | 382.076 | 1.006.000 |
 
-Die 68 FBX wiegen 21.761.968 Byte. Dazu kommen 28.658 Byte für die 18 JSON-Dateien und 22.513.640 Byte für den gemeinsamen Bildersatz. Ein weiteres Set ist mit dem Mittelwert beider Sets veranschlagt. Grundkörper, Kopf, Taschen und Holster zählen einmal. Bei eigenen Bildern je Set teilt der Grundkörper den ersten Satz. Dezimale MB, ohne Blender-Datei, Waffen, Begleiter und Größenliste.
+Die 68 FBX wiegen 22.553.040 Byte. Dazu kommen 30.538 Byte für die 18 JSON-Dateien und 22.513.640 Byte für den gemeinsamen Bildersatz. Ein weiteres Set ist mit dem Mittelwert beider Sets veranschlagt. Grundkörper, Kopf, Taschen und Holster zählen einmal. Bei eigenen Bildern je Set teilt der Grundkörper den ersten Satz. Dezimale MB, ohne Blender-Datei, Waffen, Begleiter und Größenliste.
 
 | Sets | Nur nahe FBX und gemeinsame Bilder | Vier Stufen und gemeinsame Bilder | Vier Stufen und eigene Bilder je Set |
 | --- | ---: | ---: | ---: |
-| 2 | 31,89 MB | 44,28 MB | 66,79 MB |
-| 10 | 60,28 MB | 106,62 MB | 309,25 MB |
-| 12 | 67,37 MB | 122,21 MB | 369,86 MB |
-| 36 | 152,54 MB | 309,26 MB | 1097,24 MB |
+| 2 | 32,10 MB | 45,07 MB | 67,58 MB |
+| 10 | 61,35 MB | 109,93 MB | 312,55 MB |
+| 12 | 68,67 MB | 126,14 MB | 373,79 MB |
+| 36 | 156,43 MB | 320,72 MB | 1108,70 MB |
 
 Die bisherigen 35 MB für Spieler, Waffen und Begleiter sind damit gefährdet. Jede FBX enthält das Skelett erneut. Unreal kann es teilen und Bilder anders komprimieren. Maßgeblich ist eine Messung des gepackten Spiels. Zuerst gemeinsame Bilder und die Erzeugung ferner Stufen in Unreal gegen den Import aller vier Stufen messen.
 
-Die aktuelle Planung nennt zwölf Designs in je drei Gewichten, also 36 Rüstungen mit 180 Teilen. Die erste Detailstufe unter der höchsten liegt mit 29.090 Dreiecken für A01 und 25.776 für A05 nahe dem Ziel von 30.000. Die höchsten Stufen haben 76.538 und 67.592 Dreiecke. Alle Werte beziehen sich auf fünf Rüstungsteile ohne zusätzliches Zubehör. Die vorhandenen Vorschaubilder zeigen die höchste Stufe.
+Die aktuelle Planung nennt zwölf Designs in je drei Gewichten, also 36 Rüstungen mit 180 Teilen. Die erste Detailstufe unter der höchsten liegt mit 29.596 Dreiecken für A01 und 26.282 für A05 nahe dem Ziel von 30.000. Die höchsten Stufen haben 77.902 und 68.956 Dreiecke. Alle Werte beziehen sich auf fünf Rüstungsteile ohne zusätzliches Zubehör. Die vorhandenen Vorschaubilder zeigen die höchste Stufe.
 
 ### Wechselbare Teile neu bauen
 
-Aus dem Repo-Hauptordner. Der Bau schreibt auch eine Kopie des gemeinsamen Bildersatzes in `atlas/`. Diese ist mit den drei vorhandenen Exportbildern bytegleich und wird im Repo nur einmal gespeichert.
+Aus dem Repo-Hauptordner. Die Prüfungen verwenden das feste Vergleichsmodell mit 70 Knochen und dessen Prüfbewegung aus dem Exportordner. Der Bau schreibt auch eine Kopie des gemeinsamen Bildersatzes in `atlas/`. Diese ist mit den drei vorhandenen Exportbildern bytegleich und wird im Repo nur einmal gespeichert.
 
 ```sh
 PYTHONDONTWRITEBYTECODE=1 nice -n 15 blender -t 5 -b --factory-startup --python-exit-code 1 -P art-source/soldiers/build_kit.py -- /tmp/dchkit
@@ -175,19 +186,31 @@ PYTHONDONTWRITEBYTECODE=1 nice -n 15 blender -t 5 -b --factory-startup --python-
 PYTHONDONTWRITEBYTECODE=1 nice -n 15 blender -t 5 -b --factory-startup --python-exit-code 1 -P art-source/soldiers/check_kit.py -- /tmp/dchkit/modules /tmp/dchkit/contacts.json /tmp/dchkit/wardrobe.blend
 ```
 
+```sh
+PYTHONDONTWRITEBYTECODE=1 nice -n 15 blender -t 5 -b --factory-startup --python-exit-code 1 -P art-source/soldiers/check_sway.py -- /tmp/dchkit/modules /tmp/dchkit/AS_Spare_Sway.fbx
+```
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 nice -n 15 blender -t 5 -b --factory-startup --python-exit-code 1 -P art-source/soldiers/show_sway.py -- /tmp/dchkit/wardrobe.blend /tmp/dchkit/frames
+```
+
+```sh
+nice -n 15 ffmpeg -loglevel error -y -framerate 30 -i /tmp/dchkit/frames/side-%02d.png -filter_complex "[0:v]split=2[a][b];[a]tpad=start_mode=clone:start_duration=0.35,setpts=PTS-STARTPTS[fast];[b]setpts=3*(PTS-STARTPTS),fps=30,tpad=start_mode=clone:start_duration=0.35[slow];[fast][slow]concat=n=2:v=1:a=0,format=yuv420p[out]" -map '[out]' -threads 4 -movflags +faststart -vcodec libx264 -crf 16 /tmp/dchkit/spare-gurte.mp4
+```
+
 ## Spare, zweite Fassung als festes Vergleichsmodell
 
 [Vergleichsbild mit Gewehr](bilder/spare-pose.webp) · [Nahansicht](bilder/spare-detail.webp) · [Vier Ansichten](bilder/spare-grid.webp) · [Rücken](bilder/spare-2.webp) · [Vorlage](../concept-art-figuren/3d/spare/vorlage.webp)
 
 Die erste Figur links in `trupp-06.png` dient als Vorlage. Die Haltung und die Kamera sind nach Augenmaß angenähert. Der Helm sitzt tiefer im Kragen. Der Oberkörper hat einen breiteren Brustschutz, drei überlappende Bauchplatten und Ledergurte. Die Ärmel und Hosenbeine haben Falten, die Handschuhe einzelne Knöchelpolster. Die Oberschenkel sind vorn, seitlich und hinten gepanzert. Einige Kanten haben eingedrückte Stellen. Der Stoff liegt an den Ellenbogen noch regelmäßiger als in der Zeichnung. Auch die Gebrauchsspuren sind gleichmäßiger verteilt.
 
-`art-source/soldiers/spare.blend` umfasst 26.974.290 Byte. Die Figur ist mit Helm rund 192 cm hoch, schaut nach +X und steht am Ursprung. Der Export in `art-source/export/spare` enthält vier Detailstufen mit 77.442 / 28.656 / 11.206 / 4.055 Dreiecken. 30.572.196 Byte mit Prüfbewegung, JSON und den drei eigenen Bildern. Das ist die Größe der Quelldateien vor dem Packen für Unreal.
+`art-source/soldiers/spare.blend` umfasst 26.977.785 Byte. Die Figur ist mit Helm rund 192 cm hoch, schaut nach +X und steht am Ursprung. Der Export in `art-source/export/spare` enthält vier Detailstufen mit 77.442 / 28.656 / 11.206 / 4.055 Dreiecken. 30.800.964 Byte mit Prüfbewegung, JSON und den drei eigenen Bildern. Das ist die Größe der Quelldateien vor dem Packen für Unreal.
 
 - Die wechselbaren Teile stehen oben. Das feste Vergleichsmodell wird für den Bildvergleich und die bisherigen Bewegungsprüfungen aufbewahrt.
 - **Materialwechsel.** Spare hat jetzt das eigene Material `M_Spare` mit drei 2K-Bildern im Exportordner, zusammen 22.513.640 Byte. `T_Spare_D` ist die Farbe mit sRGB, `T_Spare_N` die Struktur mit dem Grünkanal für Unreal und `T_Spare_ORM` enthält Schatten, Rauheit und Metallanteil ohne sRGB. Die Waffen behalten `M_Field` und ihre bisherigen 1K-Bilder. Für die Texturen von Spare verwendet `finish.py` drei CC0-Fotos. Quellen und Bearbeitung stehen in [KI und Assets](ki-und-assets.md).
-- 64 Knochen, A-Pose, Wurzel `root`, `pelvis`, fünf Rücken- und zwei Halsknochen, Finger und Drehknochen. Eigene Proportionen. Zum Übertragen von Bewegungen in Unreal die Ketten für Rumpf, Kopf, Arme, Beine und Finger zuordnen und die Grundpose abgleichen. Der Aufbau folgt den Namen der Unreal-Mannequins. Er hat keine zusätzlichen IK- oder Korrekturknochen. Die Drehknochen sind für die Zuordnung vorhanden, die Panzerteile bewegen sich starr mit ihrem jeweiligen Gelenk.
+- 70 Knochen, A-Pose, Wurzel `root`, `pelvis`, fünf Rücken- und zwei Halsknochen, Finger und Drehknochen. Eigene Proportionen. Zum Übertragen von Bewegungen in Unreal die Ketten für Rumpf, Kopf, Arme, Beine und Finger zuordnen und die Grundpose abgleichen. Der Aufbau folgt den Namen der Unreal-Mannequins. Er hat keine zusätzlichen IK- oder Korrekturknochen. Die Drehknochen sind für die Zuordnung vorhanden, die Panzerteile bewegen sich starr mit ihrem jeweiligen Gelenk.
 - Die Lebensanzeige `M_Health` ist am Rucksack befestigt und separat austauschbar. UV0.U steigt von unten nach oben von 0 bis 1. Der gleiche Füllvergleich wie bei der Waffe funktioniert. Die Vorschau ist türkis, der ausgeschaltete Einsatz bleibt dunkel. Die endgültige Farbe und die Zeichen aus dem Interface legt das Spiel fest.
-- Die fünf FBX des festen Modells wurden zurückgelesen. Die 64 Knochen, ihre Hierarchie und Grundstellung, die Namen der 28 Objekte in vier Stufen sowie Form und Bildkoordinaten der Lebensanzeige stimmen mit der ersten Fassung überein. `AS_Spare_Fit` ist weiterhin eine Prüfbewegung für die Gelenke. Keine neue Laufbewegung.
+- Die fünf FBX des festen Modells wurden zurückgelesen. Die ursprünglichen 64 Knochen, ihre Hierarchie und Grundstellung, die Namen der 28 Objekte in vier Stufen sowie Form und Bildkoordinaten der Lebensanzeige stimmen mit der ersten Fassung überein. `AS_Spare_Fit` ist weiterhin eine Prüfbewegung für die Gelenke. Keine neue Laufbewegung.
 - Die Haltung mit Gewehr dient ausschließlich dem Vergleich. `portrait.py` lädt Entwurf 01 aus `art-source/weapons/arsenal.blend` nach dem Export. Die Prüfung vergleicht die Dreiecke aller sieben Teile der Figur mit den fünf Teilen des Gewehrs. In dieser einzelnen Haltung wurden keine Überschneidungen zwischen Figur und Waffe gefunden. Beim Schießen, Nachladen und Laufen muss der Griff in Unreal 5.9 separat abgestimmt werden. Auch die Übertragung von Bewegungen und die Anzeige im Spiel sind noch offen.
 
 ### Gewehr anlegen
@@ -200,7 +223,7 @@ Die sechs Ansatzpunkte gehören zum Spielgewehr der dritten Fassung (`SK_Rifle`)
 | `Palm_L` an `hand_l` | `Foregrip_L` | Die Handfläche am Vordergriff ausrichten. Beim Nachladen den Einfluss lösen. |
 | `Shoulder_R` an `clavicle_r` | `Stock` | Beim Anlegen den rechten Arm so führen, dass der Schaft die Schulterplatte trifft. Die Schulter bleibt ein Ziel ohne zweite Befestigung. |
 
-In `spare.blend` und `rifle.blend` sind die Punkte als Pfeile an den Knochen befestigt. In Blender die Einblendungen aktivieren. Die FBX bleiben unverändert. Unreal muss die Punkte aus `ue_reference_sockets` in [Spare.json](../../art-source/export/spare/Spare.json) und [Rifle.json](../../art-source/export/rifle/Rifle.json) übernehmen. Die Dateien ergänzen den Import, sie erzeugen keine automatischen Sockets.
+In `spare.blend` und `rifle.blend` sind die Punkte als Pfeile an den Knochen befestigt. In Blender die Einblendungen aktivieren. Unreal muss die Punkte aus `ue_reference_sockets` in [Spare.json](../../art-source/export/spare/Spare.json) und [Rifle.json](../../art-source/export/rifle/Rifle.json) übernehmen. Die Dateien ergänzen den Import, sie erzeugen keine automatischen Sockets.
 
 1. Beim Import Zentimeter, +X nach vorn, +Y nach rechts und +Z nach oben prüfen. Die JSON-Werte liegen schon in diesen Achsen vor. `position_cm` und `rotation_xyzw` beschreiben den Punkt im Raum des ganzen Modells in der Grundhaltung. Skalierung 1.
 2. In Unreal die Grundhaltung des jeweiligen Knochens im selben Modellraum lesen. Mit `SocketRef.GetRelativeTransform(BoneRef)` in den lokalen Versatz umrechnen. Diesen Versatz am angegebenen Knochen als Socket oder als Hilfspunkt im Control Rig anlegen. So bleibt die tatsächliche Ausrichtung der importierten Knochen erhalten.

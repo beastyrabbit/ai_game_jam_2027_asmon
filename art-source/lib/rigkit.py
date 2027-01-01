@@ -30,7 +30,7 @@ def bind(ob, arm):
     m.object = arm
 
 
-def action(arm, name, frames, loop, complete=False):
+def action(arm, name, frames, loop, complete=False, subset=None):
     """frames: list of {bone: 4x4 rest-to-pose}."""
     act = bpy.data.actions.new(name)
     act.use_fake_user = True
@@ -38,6 +38,8 @@ def action(arm, name, frames, loop, complete=False):
     arm.animation_data.action = act
     n = len(frames)
     for b in arm.data.bones:
+        if subset is not None and b.name not in subset:
+            continue
         rest = np.array(b.matrix_local)
         rel = np.linalg.inv(np.array(b.parent.matrix_local)) @ rest if b.parent else rest
         vals = np.zeros((n, 10))
