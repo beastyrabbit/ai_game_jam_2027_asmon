@@ -251,7 +251,7 @@ def rod(k, mat, a, b, r, m=10, **kw):
     sweep(k, mat, [(*a, r), (*b, r)], m, guide=Y if abs(d[1]) < 0.9 else Z, **kw)
 
 
-def mesh(name, output):
+def mesh(name, output, finish=material):
     verts = []
     faces = []
     uv = []
@@ -270,7 +270,7 @@ def mesh(name, output):
     me = bpy.data.meshes.new(name)
     me.from_pydata(verts, [], faces)
     for mat in mats:
-        me.materials.append(material(mat, output))
+        me.materials.append(finish(mat, output))
     me.polygons.foreach_set("material_index", np.array(idx, "i"))
     me.polygons.foreach_set("use_smooth", np.ones(len(faces), bool))
     me.uv_layers.new(name="Stock").data.foreach_set("uv", np.array(uv, "f").ravel())

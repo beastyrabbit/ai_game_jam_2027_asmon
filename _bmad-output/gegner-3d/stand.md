@@ -2,13 +2,29 @@
 
 Die Modelle sind Vorschläge zur Sichtprüfung. Einbau, Trefferzonen, Effekte, Sichtbarkeit im Sumpf und Messung im gepackten Spiel liegen noch vor uns. Stand der Spieldaten auf `jam/gegner` war `8d018020`. Alle Maße hier sind Zentimeter vor Skalierung im Spiel. +X zeigt nach vorn, Z nach oben, der Ursprung liegt am Boden.
 
+## Hirte 02 · Oberfläche in Ruhe
+
+[Vorlage links und Modell rechts](hirte-02-oberflaeche.webp) · [Kopf und Kapsel](hirte-02-details.webp) · [Schlauch und Rücken](hirte-02-ruecken.webp) · [Blender](../../art-source/enemies/Shepherd02.blend) · [Nachbau](../../art-source/enemies/surface02.py)
+
+Main hat die gebeugte Haltung aus `e1047d0b` freigegeben. Jetzt liegen die kleinen Augen weiter auseinander und unter kräftigen Brauen. Breite Fingerkuppen, Schwimmhäute, schwere Stiefel und einzelne Schuppen prägen den Umriss. Der Stab aus Wurzelholz, Kupferrohr und Knochen trägt ein Handventil. Der Schlauch verbindet es mit der einzigen Kapsel. Die alte Winde ist nur noch auf der Zeichnung zu sehen.
+
+Die Nahstufe hat 59.900 Dreiecke. Davon entfallen 7.300 auf den Kopf, 2.460 auf Augen und Gesichtslinien, 11.750 auf den Körper und 38.390 auf die Ausrüstung. Die Arbeitsdatei ist 3.902.182 Byte groß und enthält alle 13 Materialbilder. Als einzelne PNG belegen sie zusammen 1.474.207 Byte. Die Größenangabe für den Spielimport folgt mit dem neuen FBX.
+
+Die Haut bekommt erhabene Warzen aus der dichten Körperform. Für die Poren und Falten berechnet das Skript ein höher aufgelöstes Relief und mittelt dessen Normalen auf die Bildgröße. Die Scheitelfarbe steuert die Schattierung und die Feuchtigkeit in Vertiefungen. Messing, Kupfer und Stahl haben eigene Abrieb- und Oxidationsmuster. Glas und leuchtender Kern sitzen gemeinsam in der Gruppe `capsule` bei (−6, 38, 144). Das Gestell bleibt am Rücken. Die Gruppe `gear` enthält den Stab, `hose0` bis `hose15` den Schlauch.
+
+Die Prüfung der Ruhepose misst beide Sohlen bei 0 cm. Bei den Ausrüstungsgruppen liegen Dreiecksschnitte am Schurzansatz, an der Metallfassung und an Schlauchverbindungen. Das Gestell schneidet weder Glas noch Kern. Zwischen Stab und Armschiene gibt es keinen Schnitt. Unter der Kleidung und am Griff schneiden sich Flächen von Körper und Ausrüstung. Feste Verbindungen innerhalb einer Gruppe erfasst die Prüfung nicht. Skelett, Bewegungen, weitere Detailstufen und die Kontrolle in Unreal stehen für diese Fassung aus.
+
+```sh
+nice -n 16 blender -b --factory-startup -t 5 --python-exit-code 1 -P art-source/enemies/surface02.py -- /tmp/mire/Shepherd02 detail side
+```
+
 ## Hirte 02 · Körperstudie
 
 [Zeichnung, Vorderansicht und Seite](hirte-02-form.webp) · [Blender-Skript](../../art-source/enemies/stance.py)
 
 Die erste Fassung steht zu aufrecht. Für die zweite Fassung sitzt der Kopf zwischen den vorgezogenen Schultern. Der Rücken wölbt sich über die Hüfte, die Knie sind gebeugt und die Füße versetzt. Der vorgestreckte Arm zeigt die Reichweite und die offene Hand die Spreizung der Finger. Die grauen Flächen markieren die Größe der späteren Rüstung. Sie sind noch keine beweglichen Teile.
 
-Die Form ist ein dichter, statischer Entwurf zur Beurteilung. Die Figur trägt in dieser Ansicht noch keinen Stab und keine Kapsel. Die alte Winde bleibt entfallen. Die Prüfung der ersten Fassung gilt nur für den alten Export. Für die Überarbeitung sind bis zu 60.000 Dreiecke nah und 10 MB Importdateien als Grenze gesetzt. Der Schütze pausiert, bis die gemeinsame Körperform geklärt ist.
+Die Form ist ein dichter, statischer Entwurf zur Beurteilung. Die Figur trägt in dieser Ansicht noch keinen Stab und keine Kapsel. Die Prüfung der ersten Fassung gilt nur für den alten Export. Für die Überarbeitung sind bis zu 60.000 Dreiecke nah und 10 MB Importdateien als Grenze gesetzt.
 
 Die folgende Anweisung erzeugt die Arbeitsdatei `ShepherdForm.blend` und die Ansichten direkt aus den Quelldaten.
 

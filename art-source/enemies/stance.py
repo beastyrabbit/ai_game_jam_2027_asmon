@@ -119,7 +119,7 @@ def foot(s, ankle):
         p[:, 2] = np.maximum(0.05, p[:, 2])
 
 
-def leg(s):
+def leg(s, boots=False):
     hip = np.array([-10, 14 * s, 63])
     knee = np.array([15 if s < 0 else 5, s * 26, 41])
     ankle = np.array([-4 if s < 0 else -17, s * 33, 13])
@@ -146,10 +146,11 @@ def leg(s):
         ]
     )
     muscle(knee - X * 6, ankle - X * 4, 7, 8)
-    foot(s, ankle)
+    if not boots:
+        foot(s, ankle)
 
 
-def arm(s):
+def arm(s, girth=1):
     # Near arm reaches towards the fallen. Opposite elbow bends out to balance it.
     if s > 0:
         shoulder = np.array([13, 30, 109])
@@ -169,10 +170,10 @@ def arm(s):
     arc(
         [
             (*(elbow - d * 5), 7.9, 8.3),
-            (*(elbow + d * 4), 10.02, 10.8),
-            (*(elbow + d * 12), 10.73, 10.4),
-            (*(wrist - 7 * d), 8.56, 8.5),
-            (*wrist, 7.26, 7.72),
+            (*(elbow + d * 4), 10.02 * girth, 10.8 * girth),
+            (*(elbow + d * 12), 10.73 * girth, 10.4 * girth),
+            (*(wrist - 7 * d), 8.56 * girth, 8.5 * girth),
+            (*wrist, 7.26 * girth, 7.72 * girth),
             (*(wrist + 5 * d), 6.2, 7.08),
         ]
     )
@@ -236,7 +237,7 @@ def reach(wrist, d):
     mass(palm + [7, 15, 8.22], [2.98, 2.85, 2.47])
 
 
-def torso():
+def torso(hands=None):
     # Pelvis sits behind the knees. Continuous curve through the scapulae to the skull.
     arc(
         [
@@ -258,12 +259,25 @@ def torso():
         muscle([-6, 6 * s, 125], [12, 32 * s, 112], 12.2, 11.48, X)
         muscle([18, 0, 100], [13, s * 29, 111], 12.9, 11.9, Z)
         mass([14, 10 * s, 106], [12, 17.1, 13.5], 0.96)
-        leg(s)
-        wrist, d = arm(s)
-        (reach if s > 0 else fist)(wrist, d)
+        leg(s, boots=bool(hands))
+        wrist, d = arm(s, 1.22 if hands else 1)
+        if hands:
+            hands(wrist, d, s)
+        else:
+            (reach if s > 0 else fist)(wrist, d)
     mass([19, 0, 110], [16, 20, 15])
     mass([-9, 0, 105], [15.4, 23.5, 23.86])
-    cast("Crouch", voxel=0.49, smooth=6)
+    if hands:
+        mass([4, 0, 92], [18.6, 22.94, 15.2], 0.85)
+        for i in range(3):
+            arc(
+                [
+                    (14 - 9 * t * t, 23 * t, 81 + i * 3.6 + 3 * t * t, 2.38)
+                    for t in np.linspace(-1, 1, 7)
+                ],
+                Z,
+            )
+    return cast("Crouch", voxel=0.39 if hands else 0.49, smooth=6)
 
 
 def skull():
@@ -368,61 +382,62 @@ def landmarks():
         cast("Haunch", gear, voxel=0.52, smooth=3)
 
 
-torso()
-skull()
-landmarks()
-scene.render.filepath = "//"
-for screen in bpy.data.screens:
-    for area in screen.areas:
-        s = area.spaces.active
-        if area.type == "FILE_BROWSER" and s.params:
-            s.params.directory = b"/" * 1023
-            s.params.directory = b"//"
-        if area.type == "VIEW_3D":
-            s.overlay.show_overlays = False
-            s.region_3d.view_distance = 238
-            s.region_3d.view_location = (14, 0, 68)
-            s.region_3d.view_rotation = Vector((-1, 0.19, -0.08)).to_track_quat(
-                "-Z", "Y"
-            )
-bpy.context.preferences.filepaths.save_version = 0
-bpy.ops.object.select_all(action="DESELECT")
-bpy.ops.wm.save_as_mainfile(
-    filepath=str(out / "ShepherdForm.blend"),
-    compress=True,
-    copy=True,
-    relative_remap=False,
-)
-bk.studio(
-    (650, 730) if fast else (1040, 1150),
-    5 if fast else 14,
-    (0.77, 0.724, 0.677),
-    True,
-    sun=0,
-    strength=0.5,
-)
-scene.cycles.device = "CPU"
-scene.cycles.max_bounces = 3
-for pos, power, width, height in [
-    ((128, -128, 230), 561000, 125, 94),
-    ((-104, 130, 178), 351000, 101, 93),
-    ((109, 140, 126), 115000, 56, 110),
-]:
-    area = bpy.data.lights.new("Softbox", "AREA")
-    area.shape = "RECTANGLE"
-    area.energy = power
-    area.size = width
-    area.size_y = height
-    ob = bpy.data.objects.new("Box", area)
-    scene.collection.objects.link(ob)
-    ob.location = pos
-    ob.rotation_euler = (
-        (Vector((14, 0, 74)) - Vector(pos)).to_track_quat("-Z", "Y").to_euler()
+if __name__ == "__main__":
+    torso()
+    skull()
+    landmarks()
+    scene.render.filepath = "//"
+    for screen in bpy.data.screens:
+        for area in screen.areas:
+            s = area.spaces.active
+            if area.type == "FILE_BROWSER" and s.params:
+                s.params.directory = b"/" * 1023
+                s.params.directory = b"//"
+            if area.type == "VIEW_3D":
+                s.overlay.show_overlays = False
+                s.region_3d.view_distance = 238
+                s.region_3d.view_location = (14, 0, 68)
+                s.region_3d.view_rotation = Vector((-1, 0.19, -0.08)).to_track_quat(
+                    "-Z", "Y"
+                )
+    bpy.context.preferences.filepaths.save_version = 0
+    bpy.ops.object.select_all(action="DESELECT")
+    bpy.ops.wm.save_as_mainfile(
+        filepath=str(out / "ShepherdForm.blend"),
+        compress=True,
+        copy=True,
+        relative_remap=False,
     )
-for label, center, dir in [
-    ("front", [6, 1, 68], [1, 0, 0.077]),
-    ("side", [27, 0, 68], [0, 1, 0.035]),
-    ("oblique", [12, 6, 68], [1, -0.19, 0.13]),
-]:
-    bk.camera(np.array(center) + np.array(dir) * 400, center, 50, 162)
-    bk.shot(out / (label + ".png"))
+    bk.studio(
+        (650, 730) if fast else (1040, 1150),
+        5 if fast else 14,
+        (0.77, 0.724, 0.677),
+        True,
+        sun=0,
+        strength=0.5,
+    )
+    scene.cycles.device = "CPU"
+    scene.cycles.max_bounces = 3
+    for pos, power, width, height in [
+        ((128, -128, 230), 561000, 125, 94),
+        ((-104, 130, 178), 351000, 101, 93),
+        ((109, 140, 126), 115000, 56, 110),
+    ]:
+        area = bpy.data.lights.new("Softbox", "AREA")
+        area.shape = "RECTANGLE"
+        area.energy = power
+        area.size = width
+        area.size_y = height
+        ob = bpy.data.objects.new("Box", area)
+        scene.collection.objects.link(ob)
+        ob.location = pos
+        ob.rotation_euler = (
+            (Vector((14, 0, 74)) - Vector(pos)).to_track_quat("-Z", "Y").to_euler()
+        )
+    for label, center, dir in [
+        ("front", [6, 1, 68], [1, 0, 0.077]),
+        ("side", [27, 0, 68], [0, 1, 0.035]),
+        ("oblique", [12, 6, 68], [1, -0.19, 0.13]),
+    ]:
+        bk.camera(np.array(center) + np.array(dir) * 400, center, 50, 162)
+        bk.shot(out / (label + ".png"))
