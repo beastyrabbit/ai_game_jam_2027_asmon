@@ -3,7 +3,7 @@
 Stand 2027-01-01.
 
 - Name des Spiels: **Down Comes Heaven**, vom User vorläufig gewählt ("für den Moment"). Noch nicht endgültig.
-- Name der Kirche: offen, nur wenn der User mag
+- Name der Kirche: **Cult of the First Engine**, vom User gewählt, siehe [kirche.md](kirche.md). Noch nicht an Main übergeben.
 - Name des ersten Planeten: offen, nur wenn der User mag
 
 ## Warum der Name passt

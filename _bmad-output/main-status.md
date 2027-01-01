@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 13:34 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 13:36 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -18,6 +18,7 @@ Stand 2027-01-01 13:34 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 - Mehrspieler: echtes MMO mit Server und Client wie bei World of Warcraft, möglichst viele Spieler auf einer Karte, mehr als 40. Dungeons haben eine feste Gruppengröße.
 - Die Welt groß denken, für den Jam mit der Befreiung des Gebäudes anfangen.
 - Name des Spiels, **vorläufig**: **Down Comes Heaven**. Im Jam-Portal damit noch nichts festlegen.
+- Name der Kirche: **Cult of the First Engine**. Gewänder, Symbole und Sprache klar von Warhammer absetzen.
 - Slogan: **"Why wait for Heaven? Enlist today."** Die Kirche wirbt ernst gemeint wie auf einem Rekrutierungsplakat.
 - Bildsprache: gezeichneter Propagandaplakat-Stil mit kräftigen Farben für das ganze Spiel, heroisch mit unterschwelligem Unbehagen. Die Vietnamkrieg-Stimmung gilt nur für die Demo auf dem Dschungelplaneten. Keine einäugigen, albern wirkenden Helme.
 
@@ -26,7 +27,7 @@ Stand 2027-01-01 13:34 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Thema | Ordner | Stand |
 | --- | --- | --- |
 | Slogan | `slogan/` | **Fertig, vom User entschieden** |
-| Namensfindung | `name/` | Spielname vorläufig gewählt. Namen für Kirche und ersten Planeten noch offen |
+| Namensfindung | `name/` | Spielname vorläufig, Kirche benannt. Jetzt geht es um den ersten Planeten |
 | Spieldetails | `spieldetails/` | In Bewegung schießen ist der Hauptweg, Startwaffe wählbar. Nächste Frage: wie lange man die schwere Waffe hat |
 | Concept Art: Titel und Logo | `concept-art-titel/` | Bildsprache bestätigt, Favorit fürs Titelbild ist `gesamt-1.webp`. Beim Logo gefallen dem User Hände mit Flamme, Rangabzeichen mit Kirchenfenster und Wappen. Neue Kombinationen laufen |
 | Wissen zu Bild- und Videogeneratoren | nur lokal | Leitfaden fertig und an Concept Art gegeben |
@@ -40,6 +41,7 @@ Stand 2027-01-01 13:34 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 - Was passiert, wenn der Spielserver ausfällt? Das Spiel muss allein spielbar und für die Organisatoren prüfbar bleiben.
 - Endgültige Teilnahmebedingungen sind noch nicht veröffentlicht.
 - Wie offen Gewalt gezeigt werden darf, damit das Spiel streamtauglich bleibt.
+- Story: Was ist die Erste Maschine, und gibt es sie noch?
 - Name: Markenregister nicht geprüft, TMview lehnt die automatische Abfrage ab. Der User muss ihn vor der Anmeldung endgültig bestätigen.
 - Slogan: keine Markenprüfung, nur kurze Websuche. "Why wait for Heaven" ist der Titel zweier Lieder.
 - Satz für die Spielbeschreibung: nur ein Entwurf, siehe `slogan/ergebnis.md`.

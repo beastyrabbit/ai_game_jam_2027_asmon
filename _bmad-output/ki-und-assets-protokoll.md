@@ -16,6 +16,7 @@ Grundlage für die öffentlichen Angaben im Beitrag. Die Fachthreads führen eig
 | 2027-01-01 | OpenAI Codex (GPT 6.2 Sol) | Namensvorschläge. Der vorläufige Spielname stammt von hier | ja, Name (vorläufig) |
 | 2027-01-01 | OpenAI Codex (GPT 6.3 Astra), Google Antigravity (Gemini Neon, Hydrogen, Helium), Claude Code (Claude Opus 5.6) | weitere Namensvorschläge, Bewertung und Websuche | nein |
 | 2027-01-01 | Claude Code (Claude Opus 5.6) | Recherche zu Bild-, 3D-, Video- und Tonwerkzeugen | nein |
+| 2027-01-01 | Claude Code (Claude Opus 5.6) | Name der Kirche | ja, Name der Kirche |
 
 ## Fremde Assets, Code und Werkzeuge
 
