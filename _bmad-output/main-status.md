@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 13:32 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 13:34 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -43,7 +43,18 @@ Stand 2027-01-01 13:32 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 - Name: Markenregister nicht geprüft, TMview lehnt die automatische Abfrage ab. Der User muss ihn vor der Anmeldung endgültig bestätigen.
 - Slogan: keine Markenprüfung, nur kurze Websuche. "Why wait for Heaven" ist der Titel zweier Lieder.
 - Satz für die Spielbeschreibung: nur ein Entwurf, siehe `slogan/ergebnis.md`.
-- Werkzeuge mit Kosten, jeweils Freigabe des Users nötig: 3D-Generator (Tripo oder Meshy) nach der Engine-Wahl, Suno für den Militärsong, Videogenerator höchstens für Landung und Marsch.
 - Nicht benutzen, Lizenz schließt die EU aus: MiniMax H3 mit eigenen Modelldateien, Hunyuan3D 2.1.
 - Trailer: Propagandaspots zuerst aus eigenen Plakaten in bewegten Ebenen testen.
 - Bildmodell: ab jetzt GPT Image 2.6, vom User gewünscht. Ein Testbild mit dem Titelbild-Favoriten läuft. Über unseren Zugang sind höchstens etwa 1,57 Millionen Pixel je Bild möglich, für 4K muss vergrößert oder nachgezeichnet werden.
+
+## Später: Werkzeuge mit Kosten
+
+Vorgabe des Users: erst mit einfachen Mitteln möglichst weit kommen. Main fragt erst, wenn es ohne eine Lizenz wirklich nicht weitergeht, dann mit Grund und Preis. Gekauft wird nur nach seiner Freigabe.
+
+| To-do | Auslöser | Bis dahin |
+| --- | --- | --- |
+| Suno, bezahlter Plan | Militärsong und weitere Songs werden gebaut. Der User rechnet fest damit | Eigene oder frei lizenzierte Platzhalter. Keine Gratis-Songs von Suno, die sind nur privat erlaubt |
+| Videomodell | Landung oder Marsch im Trailer gehen mit Plakaten und Spielaufnahmen nicht gut genug | Plakate in bewegten Ebenen, Aufnahmen aus dem Spiel |
+| 3D-Generator (Tripo oder Meshy) | Engine steht fest und einfache Wege reichen nicht | Blender mit Agent, einfache Modelle |
+| Stimmen | Texte der Hauptgeschichte sind fertig | Untertitel |
+| Direkter OpenAI-Zugang | Bilder sind auch nach dem Vergrößern zu klein | vorhandener Zugang |
