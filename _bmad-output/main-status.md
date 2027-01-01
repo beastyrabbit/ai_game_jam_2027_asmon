@@ -65,7 +65,7 @@ Stand 2027-01-01 20:22 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Bau und Test | Branch `jam/bau` | Testbericht zu ca63b4d: 34 von 42 Tests grün, `technik/testbericht.md`. **Der vollständige Spielstand 8d7fb00 ist übernommen, Kompilierfehler behoben, f30e152.** Shipping, Tests und Bilder aus den Menüs laufen. Danach Relief, Licht, neue Welt mit gepackter Größe, Rüstungen |
 | Menüs programmieren | Branch `jam/menue` | **Ton im ganzen Spiel geschrieben, f0e95df**, 134 eigene Geräusche. Jetzt fünf Punkte aus dem Durchspielen: Eingabe bei offenen Fenstern, Karte mit richtigen Übergängen. I6 nach dem Ja des Users |
 | Programmierung | Branch `jam/spiel` | **Prüfer am Code: Das Spiel ist allein vom Start bis zum Schlussbildschirm spielbar.** Aufzug korrigiert, 82eceef. Jetzt zweiter gemeinsamer Stand mit Porter, Spiel-Bot und Ton, dazu vier Punkte aus dem Durchspielen, Rest der Steuerung, Leiter |
-| Gegner programmieren | Branch `jam/gegner` | **The Porter als eigener Bosskampf geschrieben, ceb2c25.** Jetzt die Brutmutter, Phase 1 |
+| Gegner programmieren | Branch `jam/gegner` | **Beide Bosskämpfe geschrieben, a91166a: The Porter und Brutmutter Phase 1.** Jetzt Auftrag 6b: der echte Käfer mit Bewegungen statt der Platzhalter |
 
 ## Nächste Schritte
 
@@ -92,7 +92,8 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | Pflanzen in Unreal vergleichen: fertiges Modell gegen Bausteinliste | Auftrag 6a, Testpaket auf `jam/pflanzen`, Commit aba64b1 | wartet auf den Bau-PC |
 | Schießraum spielen, dritte Runde | 7361612 geprüft | **liegt beim User.** Er entscheidet über die Perspektive: Schulterblick, Schulterblick mit Visier oder Ich-Perspektive |
 | Auftrag 4: Spucker, Hirte, Schütze, Gruppenverhalten | Schießgefühl angenommen | **läuft** in neuem Thread auf `jam/gegner` |
-| Auftrag 6b mit U1: Modelle und Waffengriff. U9: Schuss und Raumklang | Schießgefühl angenommen, Modelle in Unreal importiert | nach dem Packversuch mit den Rüstungen |
+| Auftrag 6b, Gegner: echtes Modell für den Läufer | importiert | **läuft** bei den Gegnern |
+| Auftrag 6b mit U1: Spielfigur, Waffe und Waffengriff. U9: Raumklang der Schüsse | Packversuch mit den Rüstungen, Ja zum Helm | wartet |
 | Lebendige Welt: Arbeitsszenen und Patrouillen (L1) | Arbeitsplätze im Hof sind festgelegt, Laufwege funktionieren | geschrieben mit Platzhalterfiguren, 0d56e9d, wird gegengelesen. Echte Figuren und Bewegungen folgen |
 | Interface in Unreal: "Linie", Karte, Menüs, danach Figur, Tasche und Ansehen (Auftrag I4) | Entwürfe bestätigt, Engine gebaut | "Linie", Karte und Menüs (I3) geschrieben, Korrekturen an I3 laufen, danach I4b |
 | I5: Questbuch, Kartenfenster, Gebietsname, Brille und Gerät in Unreal | I4b, Questdaten | geschrieben, f3b3356, wird zusammengeführt |
