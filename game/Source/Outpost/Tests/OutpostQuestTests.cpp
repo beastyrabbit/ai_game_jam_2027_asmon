@@ -1654,6 +1654,23 @@ bool FOutpostQuestReviewRound3Test::RunTest(const FString&)
 	}
 	TestTrue(TEXT("H2 lower level defines around 40 normal enemies + Porter (>= 40)"), H2LowerTotal >= 40);
 
+	// 5. Production 90s safety net: if H9 closing dialog stalls or never starts, ending activates cleanly without hanging forever.
+	QuestSys->ResetAllProgress();
+	DialogSys->ResetDialogState();
+	const FString SafetyKey = TEXT("EndingSafetyNetTester");
+	TestTrue(TEXT("Jump to h9_report for safety-net test"), QuestSys->JumpToQuest(TEXT("h9_report"), SafetyKey, false));
+	TestTrue(TEXT("Complete h9_walk_outpost"), QuestSys->CompleteCurrentObjectiveForPlayer(SafetyKey));
+	TestTrue(TEXT("Complete h9_report_foreman"), QuestSys->CompleteCurrentObjectiveForPlayer(SafetyKey));
+	TestTrue(TEXT("Ending is pending after H9 report"), QuestSys->HasPlayerPendingEnding(SafetyKey));
+	// Wipe dialog state to simulate a closing dialog that failed to start/finish -> safety net MUST activate the ending!
+	DialogSys->ResetDialogState();
+	for (int32 i = 0; i < 30 && !QuestSys->HasPlayerReachedEnding(SafetyKey); ++i)
+	{
+		QuestSys->Tick(0.25f);
+	}
+	TestTrue(TEXT("Safety net activated campaign ending cleanly when closing dialog was absent"),
+		QuestSys->HasPlayerReachedEnding(SafetyKey));
+
 	WorldWrapper.DestroyTestWorld(false);
 	IFileManager::Get().DeleteDirectory(*TestSaveDir, false, true);
 	return !HasAnyErrors();

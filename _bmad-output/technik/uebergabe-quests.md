@@ -4,6 +4,14 @@
 **Branch:** `jam/quests` (enthält den gemeinsamen Stand `origin/jam/spiel` bis Commit `8d7fb00` inkl. Gegner Auftrag 4, Menüs I5, `OutpostInputRouter`, `OutpostLift`, `OutpostSave`, `OutpostSession`, `OutpostInventory` und `OutpostCharacter`-Fix `ExtractMoveAxes`).  
 **Hinweis zu `t3_thread_send`:** Die Umgebung von Main war von hier aus nicht verlinkt, daher liegt der vollständige Bericht zusätzlich hier.
 
+## 12. Testlauf-Auswertung (`74fdce4` / `origin/jam/bau` `37a2652`)
+
+`origin/jam/bau` (`37a2652`) wurde konfliktfrei (Fast-Forward) in `jam/quests` übernommen. Alle Punkte der Reihe nach behoben (**geschrieben, nicht kompiliert**):
+
+### Punkt 1: `Quest.CoreEndToEnd` (`H9-14`) & 90-Sekunden-Sicherheitsnetz
+- **Ursache (Test):** `RunAutomatedPlaythrough` löste über H1–H9 rund 80–100 Dialogzeilen aus, ohne die Dialogzeit voranzubringen, und brach die Skip-Schleife am Ende nach `LineGuard < 32` ab, bevor `H9-14` in `PendingQueue` erreicht war.
+- **Umsetzung:** Schleifengrenze in `RunAutomatedPlaythrough` auf `256` erhöht **und** echtes Produktions-Sicherheitsnetz in `UOutpostQuestSubsystem::Tick`: bleibt `bPendingEnding` **90 Sekunden** lang aktiv (oder 5 Sekunden bei leerem/nicht gestartetem Spieler-Dialogkanal), wird das Ende automatisch ausgelöst und gespeichert (mit Regressionstest im Anschluss an `ReviewRound3`).
+
 ## 11. Dritte Gegenprüfung (`8d7fb00`) — 4 Punkte vor Spiel-Bot-Abschluss
 
 **Status:** Geschrieben, nicht kompiliert (kein Zugriff auf den Bau-PC).

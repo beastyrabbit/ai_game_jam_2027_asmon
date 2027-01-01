@@ -877,6 +877,7 @@ private:
 		TMap<FName, int32> EarlyKillsByTag;
 		FOutpostReplicatedDialogState ActiveDialog;
 		float PlaytimeSeconds = 0.f;
+		float PendingEndingElapsedSeconds = 0.f;
 		bool bCampaignEnded = false;
 		bool bPendingEnding = false;
 		FName PendingEndingId = NAME_None;

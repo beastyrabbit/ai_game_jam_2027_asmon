@@ -2537,6 +2537,7 @@ void UOutpostQuestSubsystem::ReapplyWorldStateForProgress(const FPlayerProgress&
 				{
 					// Restart the closing TalkTo dialog for this player so H9-14 finishes and activates the ending cleanly.
 					MutableProg->bPendingEnding = true;
+					MutableProg->PendingEndingElapsedSeconds = 0.f;
 					MutableProg->PendingEndingId = FName(*E.Target);
 					MutableProg->PendingEndingWaitLineId = E.WaitForDialogLineId;
 					MutableProg->EndingTitleEn = E.LabelEn;
@@ -2810,6 +2811,7 @@ bool UOutpostQuestSubsystem::LoadPlayerProgressFromSaveSubsystem(const FString& 
 			if (Rest.FindChar(TEXT(':'), ColonIdx) && ColonIdx > 0)
 			{
 				Progress.bPendingEnding = true;
+				Progress.PendingEndingElapsedSeconds = 0.f;
 				Progress.PendingEndingId = FName(*Rest.Left(ColonIdx));
 				Progress.PendingEndingWaitLineId = FName(*Rest.Mid(ColonIdx + 1));
 			}
@@ -3467,6 +3469,7 @@ void UOutpostQuestSubsystem::ExecuteSingleEffect(const FOutpostQuestEffectDef& E
 			if (bWaitForLine)
 			{
 				Member->bPendingEnding = true;
+				Member->PendingEndingElapsedSeconds = 0.f;
 				Member->PendingEndingId = FName(*Effect.Target);
 				Member->PendingEndingWaitLineId = Effect.WaitForDialogLineId;
 				Member->EndingTitleEn = Effect.LabelEn;
@@ -5148,12 +5151,36 @@ void UOutpostQuestSubsystem::Tick(float DeltaTime)
 		OnArenaGatesReady();
 	}
 
-	// Finding 5: track per-player playtime until campaign ending is reached.
+	// Finding 5: track per-player playtime until campaign ending is reached,
+	// plus 90-second safety net so a stalled or unstarted closing dialog can NEVER prevent the ending.
+	const UOutpostDialogSubsystem* DialogSub = UOutpostDialogSubsystem::Find(this);
 	for (TPair<FString, FPlayerProgress>& Pair : PlayersByKey)
 	{
-		if (Pair.Value.bConnected && !Pair.Value.bCampaignEnded)
+		FPlayerProgress& Prog = Pair.Value;
+		if (!Prog.bConnected || Prog.bCampaignEnded)
 		{
-			Pair.Value.PlaytimeSeconds += Dt;
+			continue;
+		}
+		Prog.PlaytimeSeconds += Dt;
+		if (Prog.bPendingEnding)
+		{
+			Prog.PendingEndingElapsedSeconds += Dt;
+			FOutpostDialogActiveSubtitle ActiveSub;
+			const bool bDialogIdle = !DialogSub || !DialogSub->GetCurrentSubtitleForPlayer(Prog.PlayerKey, ActiveSub);
+			constexpr float ClosingDialogSafetyTimeoutSeconds = 90.0f;
+			constexpr float ClosingDialogNotStartedGraceSeconds = 5.0f;
+			if (Prog.PendingEndingElapsedSeconds >= ClosingDialogSafetyTimeoutSeconds
+				|| (bDialogIdle && Prog.PendingEndingElapsedSeconds >= ClosingDialogNotStartedGraceSeconds))
+			{
+				UE_LOG(LogTemp, Warning, TEXT("outpost.Quest: [%s] pending ending safety net activated after %.1fs (waitLine='%s', dialogIdle=%d)"),
+					*Prog.PlayerKey, Prog.PendingEndingElapsedSeconds, *Prog.PendingEndingWaitLineId.ToString(), bDialogIdle ? 1 : 0);
+				ActivateEndingForPlayer(Prog, Prog.PendingEndingId, Prog.EndingTitleEn, Prog.EndingTitleDe);
+				bStateDirty = true;
+				if (ShouldAutoPersistForPlayer(Prog.PlayerKey))
+				{
+					SavePlayerProgressToSaveSubsystem(Prog.PlayerKey);
+				}
+			}
 		}
 	}
 
@@ -6151,7 +6178,7 @@ FOutpostPlaythroughReport UOutpostQuestSubsystem::RunAutomatedPlaythrough(
 				if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this))
 				{
 					FOutpostDialogActiveSubtitle PersonalSub;
-					for (int32 LineGuard = 0; LineGuard < 32 && Progress->bPendingEnding && Dialog->GetCurrentSubtitleForPlayer(EffectiveKey, PersonalSub); ++LineGuard)
+					for (int32 LineGuard = 0; LineGuard < 256 && Progress->bPendingEnding && Dialog->GetCurrentSubtitleForPlayer(EffectiveKey, PersonalSub); ++LineGuard)
 					{
 						Dialog->SkipCurrentLineForPlayer(EffectiveKey);
 					}
