@@ -70,7 +70,7 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | --- | --- | --- |
 | 3D: Grundkörper und Spares Startrüstung in fünf Teilen | zweite Fassung von Spare fertig | **läuft**. Gemeinsame Oberflächen für alle Sets, sonst reicht der Platz nicht |
 | 3D: zweites Rüstungsset als Beweis für den Wechsel, danach zehn weitere | Grundkörper, Entwürfe in `concept-art-figuren/sets-01.webp` und `sets-11-12.webp` | Set 03 als Beweis, danach die übrigen |
-| U1 bis U3: Waffengriff, Oberflächen, Rüstungswechsel | Importtest 6a, Spare mit Grundkörper und zwei Sets | wartet auf Bau-PC und 3D-Modelle, danach Neon |
+| U1 bis U3: Waffengriff, Oberflächen, Rüstungswechsel | Importtest 6a, Spare mit Grundkörper und zwei Sets | Für U1 liegen die Griffpunkte bereit: `Spare.json` und `Rifle.json` auf `jam/modelle`, Commit ff57276, Anleitung in `modelle/stand.md`. Wartet auf Bau-PC, danach Neon |
 | U4: MetaHuman-Kopf testen, zuerst Garrity | U3. Rohdaten der Köpfe nie ins öffentliche Repo und nie an Bildmodelle | wartet |
 | Bewegungen für Spare und NPCs | Generator in Unreal 5.9 (NVIDIA Kimodo, experimentell). Zugang bei Hugging Face zu Meta-Llama-3-8B-Instruct, Bau-PC frei | Lizenz laut Recherche in Ordnung, 12 GB Grafikspeicher reichen voraussichtlich. Wartet auf den Zugang durch den User und auf den Bau-PC. Waffengriff, Nachladen, Treffer und Sterben entstehen in Control Rig |
 | Läufer, Spucker und Porter in Unreal importieren | Auftrag 6a, Stand fce1c47, 51 Knochen | Skript in Arbeit, wartet auf den Bau-PC |
