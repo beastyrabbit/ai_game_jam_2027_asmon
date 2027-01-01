@@ -84,7 +84,48 @@ def veil(spec, put, branch, rng):
             p = q
         return p
 
-    if habit == "Ufer":
+    if spec.get("variant"):
+        j = spec["variant"] - 1
+        # The arms originate on one of three different forks.
+        fork = limb(
+            root,
+            [
+                (0.074 * cos(j), 0, 0.29),
+                (0.12 * sin(j * 2.7), 0.02, 0.37 + 0.085 * (j % 3)),
+            ],
+            0.38,
+            0.29,
+        )
+        heads = []
+        spans = [
+            (-0.72, 0.21),
+            (-0.28, 0.6),
+            (-0.42, 0.24, 0.63),
+            (-0.66,),
+            (0.55,),
+            (-0.25, 0.04, 0.39),
+            (-0.7, 0.58),
+            (-0.51, 0.19),
+            (-0.29, 0.69),
+        ]
+        for i, x in enumerate(spans[j]):
+            z = (0.94, 0.76, 1.04)[(j + i) % 3]
+            q = limb(
+                fork,
+                [
+                    (x * 0.48, 0.055 * cos(j + i), z * 0.7),
+                    (x * 0.84, 0.08 * sin(i), z + 0.06 * sin(j)),
+                    (x, 0.025, z + 0.125 * cos(i + 2 * j)),
+                ],
+                0.25,
+                0.146,
+            )
+            heads.append(
+                (q, 0.19 + 0.071 * ((i + j) % 3), 0.28 + 0.245 * ((i + 2 * j) % 3))
+            )
+        if j in (3, 4, 7):
+            heads.append((fork, 0.27, 0.39))
+    elif habit == "Ufer":
         tip = limb(
             root,
             [

@@ -1,25 +1,36 @@
 {
  "SM_A1_Stamm": {
   "triangles": [
-   12384,
-   2010,
-   534,
-   266
+   12092,
+   1818,
+   450,
+   146
   ],
-  "bytes": 509932,
+  "bytes": 517436,
   "collision": 7,
-  "height_cm": 266
+  "height_cm": 284
  },
  "SM_A1_Teller": {
   "triangles": [
-   5764,
-   2344,
-   610,
-   206
+   1964,
+   566,
+   288,
+   172
   ],
-  "bytes": 283452,
+  "bytes": 120284,
   "collision": 1,
-  "height_cm": 478
+  "height_cm": 460
+ },
+ "SM_A1_Grube": {
+  "triangles": [
+   322,
+   196,
+   106,
+   70
+  ],
+  "bytes": 43340,
+  "collision": 0,
+  "height_cm": 22
  },
  "SM_A1_Krone": {
   "triangles": [
@@ -28,18 +39,18 @@
    220,
    152
   ],
-  "bytes": 128076,
+  "bytes": 127852,
   "collision": 0,
-  "height_cm": 103
+  "height_cm": 115
  },
  "SM_A1_Ast": {
   "triangles": [
-   2136,
-   412,
-   146,
-   76
+   1884,
+   316,
+   104,
+   46
   ],
-  "bytes": 117660,
+  "bytes": 112988,
   "collision": 3,
   "height_cm": 80
  }

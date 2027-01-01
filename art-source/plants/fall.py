@@ -1,4 +1,4 @@
-"""A1. Four independent meshes, seven placements. Local X follows the fallen trunk."""
+"""A1. Five independent meshes, eight placements. Local X follows the fallen trunk."""
 
 X = V((1, 0, 0))
 Y = V((0, 1, 0))
@@ -8,18 +8,32 @@ def splinter(s, p, d, r, seed):
     rng = Random(seed)
     side = d.orthogonal().normalized()
     up = d.cross(side)
-    for i in range((38, 15, 7, 3)[s.lod]):
+    for i in range((46, 17, 7, 3)[s.lod]):
         a = i * 2.4
         v = side * cos(a) + up * sin(a)
-        q = p + v * r * rng.uniform(0.31, 0.91)
-        reach = rng.uniform(0.32, 1.52) * r
-        w = r * rng.uniform(0.035, 0.145)
-        s.tube(
-            [q - d * 0.26 * r, q + d * 0.17 * r, q + d * reach + v * 0.14 * r],
-            [w, w * 0.83, w * 0.055],
-            (5, 4, 3, 3)[s.lod],
-            8 if i % 4 else 0,
-        )
+        q = p + v * r * rng.uniform(0.09, 0.94)
+        reach = rng.uniform(0.51, 2.4) * r
+        w = r * rng.uniform(0.025, 0.083)
+        tangent = v.cross(d)
+        rows = []
+        for t in grid((4, 3, 2, 1)[s.lod]):
+            mid = (
+                q
+                + d * r * (-0.27 + t * (reach / r + 0.27))
+                + v * r * (0.31 * t * t + 0.06 * sin(5 * t + i))
+            )
+            rows.append(
+                [
+                    s.point(
+                        mid + tangent * u * w * (1 - 0.98 * t) + v * w * 0.43 * abs(u),
+                        1,
+                        0.902 + 0.004 * u,
+                        0.877 + 0.011 * t,
+                    )
+                    for u in (-1, 0, 1)
+                ]
+            )
+        s.strip(rows)
 
 
 def limb(s, points, radii, n):
@@ -55,11 +69,22 @@ def log(l):
     ):
         pts = list(map(V, path))
         first = len(s.points)
-        limb(s, pts, rs, n)
+        coarse = pts
+        s.hulls.extend((a, b, r * 0.9) for a, b, r in zip(pts, pts[1:], rs))
+        samples = grid((15, 9, 6, 3)[l])
+        pts = [
+            coarse[0] * (1 - t) ** 3
+            + coarse[1] * 3 * t * (1 - t) ** 2
+            + coarse[2] * 3 * t * t * (1 - t)
+            + coarse[3] * t**3
+            for t in samples
+        ]
+        rs = [rs[0] * (1 - t) + rs[-1] * t for t in samples]
+        s.tube(pts, rs, n, bark=True)
         # Split the outer bark at different depths around the trunk.
         for k in range(n + 1):
             t = tau * k / n
-            q = s.points[first + (0 if i else 3 * (n + 1)) + k]
+            q = s.points[first + (0 if i else (len(pts) - 1) * (n + 1)) + k]
             q.x += 0.22 * sin(5 * t) + 0.16 * cos(7 * t) + 0.13 * sin(3 * t)
         if l < 2:
             for j in range(17 if not l else 7):
@@ -79,17 +104,19 @@ def log(l):
                     ],
                     [0.122, 0.096, 0.014],
                     5,
-                    0 if j % 3 else 8,
+                    0,
                     bark=True,
                 )
         for j, (a, b) in enumerate(zip(pts, pts[1:])):
+            if j not in (len(pts) // 3, 2 * len(pts) // 3):
+                continue
             s.joint(
                 a.lerp(b, 0.52 if j != 1 else 0.27), (b - a).normalized(), rs[j] * 0.93
             )
         splinter(s, pts[0], (pts[0] - pts[1]).normalized(), rs[0], 41 + i)
         splinter(s, pts[-1], (pts[-1] - pts[-2]).normalized(), rs[-1], 63 + i)
         if l == 0:
-            for j in range(19):
+            for j in range(11):
                 a = j * 2.4
                 v = Y * cos(a) + Z * sin(a)
                 s.tube(
@@ -97,7 +124,7 @@ def log(l):
                         p + v * r * (0.98 + 0.06 * sin(j + k))
                         for k, (p, r) in enumerate(zip(pts, rs))
                     ],
-                    [0.064, 0.088, 0.059, 0.028],
+                    [0.058 * (1 + 0.29 * sin(k + j)) for k in range(len(pts))],
                     4,
                     bark=True,
                 )
@@ -115,75 +142,81 @@ def log(l):
 def plate(l):
     s = Shape(l)
     rng = Random(76)
-    center = Z * 2.13
+    center = Z * 2.08
     s.tube(
-        [center + X * i for i in (-0.6, -0.3, 0.22, 0.59)],
-        [1.3, 1.93, 1.84, 1.13],
-        (21, 12, 8, 6)[l],
-        0,
+        [center + X * i for i in (-0.38, -0.16, 0.11, 0.29)],
+        [1.84, 2.27, 2.21, 1.92],
+        (28, 16, 10, 7)[l],
+        7,
         bark=True,
     )
-    s.hulls.append((center - X * 0.51, center + X * 0.54, 1.86))
-    for i in range((18, 13, 9, 6)[l]):
-        a = 2.4 * i
+    for i, p in enumerate(s.points):
+        s.uv[i] = (0.438 + p.y * 0.021, 0.187 + (p.z - 2.08) * 0.021)
+    s.hulls.append((center - X * 0.27, center + X * 0.22, 2.1))
+    s.tube(
+        [center - X * 0.4, center + X * 0.21 - Z * 0.4, center + X * 1.1 - Z * 1.03],
+        [0.46, 1.03, 0.82],
+        (14, 9, 6, 4)[l],
+        bark=True,
+    )
+    for i in range((26, 14, 9, 5)[l]):
+        a = i * 2.4
         v = Y * cos(a) + Z * sin(a)
-        tangent = v.cross(X)
-        end = center + v * rng.uniform(1.97, 2.77) - X * rng.uniform(0.15, 1.11)
-        p = center + v * 1.49 + X * 0.24
+        q = center + v * rng.uniform(2.07, 2.65)
+        face = 1 if i % 2 else -1
+        mid = center + v * 1.36 + X * 0.61 * face + v.cross(X) * 0.27
         s.tube(
-            [center + X * 0.51, p, end + X * 0.21, end],
-            [0.32, 0.24, 0.14, 0.026],
-            (8, 5, 4, 3)[l],
+            [
+                center + X * 0.44 * face,
+                mid,
+                q + X * 0.31 * face,
+                q - Z * rng.uniform(0.15, 0.55),
+            ],
+            [0.25, 0.134, 0.068, 0.011],
+            (6, 4, 3, 3)[l],
             bark=True,
         )
-        if l < 2:
-            q = p.lerp(end, 0.53)
+        if not l:
             s.tube(
-                [q, q + tangent * 0.29, end + tangent * 0.64 - X * 0.25],
-                [0.095, 0.071, 0.008],
-                5,
-                bark=True,
-            )
-            q = center + v * rng.uniform(0.9, 1.54)
-            s.tube(
-                [q - X * 0.82, q - X * 0.34, q + X * 0.43],
-                [0.19, 0.66, 0.36],
-                7,
-                7 if i % 4 == 0 else 0,
-                bark=True,
-            )
-    for j in range((38, 14, 6, 0)[l]):
-        a = j * 2.4
-        v = Y * cos(a) + Z * sin(a)
-        q = center + v * rng.uniform(0.25, 1.88) - X * rng.uniform(0.46, 0.79)
-        r = rng.uniform(0.19, 0.52)
-        s.tube(
-            [q - X * r * 0.69, q, q + X * r * 1.35],
-            [0.46 * r, r, 0.81 * r],
-            (7, 5, 4, 3)[l],
-            0 if j % 4 else 7,
-            bark=True,
-        )
-    # Torn radial roots over the exposed earth, with trailing strands.
-    for j in range((13, 8, 4, 0)[l]):
-        a = 2.4 * j
-        v = Y * cos(a) + Z * sin(a)
-        end = center + v * rng.uniform(1.82, 2.52) - X * rng.uniform(0.9, 1.56)
-        mid = center + v * 1.25 - X * 1.02 + v.cross(X) * 0.19
-        s.tube(
-            [center - X * 0.36 + v * 0.39, mid, end, end - Z * rng.uniform(0.23, 0.75)],
-            [0.18, 0.107, 0.041, 0.009],
-            (7, 5, 3)[l],
-            bark=True,
-        )
-        if l == 0:
-            s.tube(
-                [mid, mid + v * 0.32 - X * 0.29, end + v.cross(X) * 0.28 - Z * 0.31],
-                [0.045, 0.025, 0.006],
+                [mid, mid.lerp(q, 0.51) + X * face * 0.32, q + v.cross(X) * 0.28],
+                [0.09, 0.053, 0.008],
                 4,
                 bark=True,
             )
-    splinter(s, center + X * 0.51 - Z * 0.52, X, 0.81, 33)
+    for q in s.points:
+        q.x += 0.22 * (q.z - 2.08)
+    return s
+
+
+def pit(l):
+    s = Shape(l)
+    rows = []
+    for r, h in (
+        (0.01, -0.72),
+        (0.72, -0.51),
+        (0.96, 0.04),
+        (1.04, 0.135),
+        (1.18, -0.045),
+    ):
+        rows.append(
+            [
+                s.point(
+                    V(
+                        (
+                            2.3 * r * cos(t * tau),
+                            2.5 * r * sin(t * tau),
+                            h + 0.08 * r * sin(13 * t * tau),
+                        )
+                    ),
+                    7,
+                    0.5 + 0.41 * r * cos(t * tau),
+                    0.5 + 0.41 * r * sin(t * tau),
+                )
+                for t in reversed(grid((36, 22, 12, 8)[l]))
+            ]
+        )
+    s.strip(rows)
+    s.faces.append(tuple(rows[0][:-1]))
     return s
 
 
@@ -216,7 +249,7 @@ def crown(l):
     rng = Random(525)
     for i in range((8, 7, 5, 4)[l]):
         d = ray(i * 2.4)
-        width = rng.uniform(3.4, 6.1)
+        width = rng.uniform(6.6, 9.9)
         p = Z * 0.55 + d * 0.38
         end = d * width * 0.3 + Z * rng.uniform(0.21, 0.89)
         s.tube(
@@ -231,8 +264,8 @@ def crown(l):
             x, y, z = q * width
             h = (
                 end.z
-                + z * 0.39
-                - 0.37 * x
+                + z * 0.42
+                - 0.27 * x
                 + 0.19 * sin(4 * y + i)
                 + 0.09 * sin(8 * x + y)
             )
@@ -262,7 +295,8 @@ def build_fall():
     layout = []
     for key, fn, axis, length, locations in [
         ("Stamm", log, 0, 18, [(0, 0, 0)]),
-        ("Teller", plate, 1, 5, [(-1030, 15, 37)]),
+        ("Teller", plate, 1, 5, [(-913, 12, 0)]),
+        ("Grube", pit, 0, None, [(-1020, 12, 0)]),
         ("Krone", crown, 0, None, [(815, 130, 0)]),
         (
             "Ast",

@@ -1,6 +1,8 @@
 """Static studies of the particle meshes and southern landmark."""
 
 import bpy, sys
+from math import sin, cos, tau, pi
+from random import Random
 from pathlib import Path
 from mathutils import Vector as V
 
@@ -43,5 +45,8 @@ if "air" in sys.argv:
         o.scale = (2.6,) * 3
     camera((0, -140, 17), (0, 0, 0), 100)
     shot("Luft")
+elif "fall" in sys.argv:
+    models = []
+    exec((src / "evening.py").read_text())
 else:
     exec((src / "landmark_view.py").read_text())

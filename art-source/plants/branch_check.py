@@ -80,6 +80,11 @@ def connected(name, record, level):
 
 if __name__ == "__main__":
     records = json.loads((folder / "plants.json").read_text())
+    import gzip
+
+    records.update(
+        json.loads(gzip.decompress((folder / "variants.json.gz").read_bytes()))
+    )
     misses = [
         e
         for k, r in records.items()

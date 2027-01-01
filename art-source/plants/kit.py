@@ -412,6 +412,8 @@ def recipe(spec):
                                 a,
                                 (k, k, k * 1.63),
                             )
+    if spec.get("variant"):
+        items = reshape(spec, items)
     pts = assemble(items, 0).points
     if spec["number"] >= 21:
         extent = max(max(p[i] for p in pts) - min(p[i] for p in pts) for i in range(3))
@@ -638,7 +640,9 @@ def save_scene(filename, center, distance):
 
 
 report = {}
-if "drift" in sys.argv:
+if "variety" in sys.argv:
+    exec((src / "variety.py").read_text())
+elif "drift" in sys.argv:
     exec((src / "drift.py").read_text())
 elif "giant" in sys.argv:
     exec((src / "giant.py").read_text())

@@ -292,6 +292,14 @@ elif "fall" in sys.argv:
 
     bpy.ops.mesh.primitive_plane_add(size=14000, location=(0, 0, -1))
     plane = bpy.context.object
+    bpy.ops.mesh.primitive_cylinder_add(
+        vertices=48, radius=220, depth=440, location=(-1020, 12, 0)
+    )
+    cutter = bpy.context.object
+    cutter.hide_render = True
+    cut = plane.modifiers.new("Root cavity", "BOOLEAN")
+    cut.operation = "DIFFERENCE"
+    cut.object = cutter
     ground = soil()
     next(n for n in ground.node_tree.nodes if n.type == "VECT_MATH").inputs[
         "Scale"
@@ -300,8 +308,9 @@ elif "fall" in sys.argv:
     plane.data.materials.append(ground)
     human(V((-814, -336, 0)))
     for label, pos, target, width in [
-        ("A1-Baumsturz", (-822, -3650, 1980), (0, 0, 85), 2800),
+        ("A1-Baumsturz", (-822, -3650, 1980), (68, 0, 85), 3150),
         ("A1-Bruch", (256, -850, 470), (0, 0, 126), 691),
+        ("A1-Grube", (-1720, -697, 560), (-978, 0, 168), 1320),
     ]:
         camera(pos, target, width)
         scene.render.filepath = str(docs / "bilder" / (label + ".png"))

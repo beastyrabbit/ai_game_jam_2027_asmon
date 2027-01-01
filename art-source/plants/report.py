@@ -15,7 +15,18 @@ def read(p):
 
 stats = read(docs / "models.json")
 counts = read(docs / "species.json")
-data = read(out / "plants.json")
+from catalog import catalog
+
+data = catalog(out)
+for name, r in data.items():
+    if name not in counts:
+        counts[name] = {
+            "triangles": [
+                sum(stats[p["mesh"]]["triangles"][l] for p in r["parts"])
+                for l in range(3)
+            ]
+            + stats[r["far"]]["triangles"]
+        }
 rows = [
     "# Messwerte der Pflanzen",
     "",
@@ -54,6 +65,8 @@ sizes = {
         ("Baumsturz mit Platzierungen", "A1/*"),
         ("Farbe und Relief", "*.png"),
         ("Bauanleitungen", "plants.json"),
+        ("Zusätzliche Formen", "variants.json.gz"),
+        ("Waldplatzierung", "kern.json"),
     ]
 }
 rows += (
@@ -61,7 +74,7 @@ rows += (
     + [f"- {k} {v} Byte" for k, v in sizes.items()]
     + [
         "",
-        f"Zusammen {sum(sizes.values())} Byte vor dem Unreal-Import. Der Ausbau auf 240 Einträge bei unveränderter Bibliothek und gleichem mittlerem JSON-Verbrauch ergäbe rechnerisch {round((sum(sizes.values()) + sizes['Bauanleitungen'] * (240 / len(data) - 1)) / 1e6, 2)} MB. Neue Teile, zusätzliche Familien und weitere Fertigmodelle kommen hinzu. Diese Hochrechnung misst weder die Größe des Spiels noch die Bildrate.",
+        f"Zusammen {sum(sizes.values())} Byte vor dem Unreal-Import. Davon entfallen {sum(sizes.values()) - sizes['Wahrzeichen']} Byte auf Pflanzen und Baumsturz und {sizes['Wahrzeichen']} Byte auf den toten Baum. Die Angaben umfassen 140 Formen, darunter 102 im komprimierten Zusatzkatalog. Sie messen weder die Größe des Spiels noch die Bildrate.",
     ]
 )
 (docs / "messwerte.md").write_text("\n".join(rows) + "\n")

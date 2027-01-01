@@ -4,3 +4,4 @@ art-source/**/*.png filter=lfs diff=lfs merge=lfs -text
 _bmad-output/pflanzen/*.png filter=lfs diff=lfs merge=lfs -text
 _bmad-output/pflanzen/bilder/*.webp filter=lfs diff=lfs merge=lfs -text
 _bmad-output/pflanzen/bilder/*.mp4 filter=lfs diff=lfs merge=lfs -text
+art-source/export/plants/*.json.gz filter=lfs diff=lfs merge=lfs -text

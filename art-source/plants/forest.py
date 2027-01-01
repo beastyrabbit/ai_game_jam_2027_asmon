@@ -152,6 +152,9 @@ def old_tree(spec, put, branch, rng):
                 thicket(end, (0.62, 0.68, 0.78)[j - 2], a)
             p = q
     elif n == 2:
+        variant = spec.get("variant", 0)
+        gap = (1, 1.63, 0.43, 1.9, 0.65, 1.34, 0.74, 1.6, 0.91, 1.27)[variant]
+        split = variant in (3, 6, 8)
         for sign in (-1, 1):
             foot = V((sign * 0.152 * width, 0, 0))
             roots(foot, 0.91)
@@ -163,6 +166,17 @@ def old_tree(spec, put, branch, rng):
             for j, (x, z) in enumerate(
                 [(0.078, 0.26), (0.155, 0.47), (0.11, 0.651), (0.014, 0.799)]
             ):
+                if variant:
+                    if split and sign < 0 and j == 3:
+                        break
+                    if j in (1, 2):
+                        x *= gap
+                    if split and j == 3:
+                        x = 0.12
+                    if j == 2:
+                        z += 0.065 * sin(variant + sign)
+                    if j == 3 and split:
+                        z += 0.092
                 q = V((x * sign * width, r(-0.035, 0.035), z))
                 braid(p, q, 0.38 - 0.042 * j, j)
                 branch(
@@ -180,11 +194,18 @@ def old_tree(spec, put, branch, rng):
                             0.13 * sign,
                         )
                 p = q
+            if split and sign < 0:
+                branch(p, p + V((-0.13, 0.014, 0.088)), 0.14)
+                continue
             q = p + V((sign * 0.24 * width, r(-0.09, 0.09), r(0.014, 0.106)))
             branch(p - Z * 0.044, q, 0.165)
             shelf(q, 0.308)
-        branch(Z * 0.779, Z * 0.969, 0.227, "Glatt")
-        shelf(Z * 0.955, 0.477)
+        if split:
+            branch(p, p + Z * 0.153, 0.224, "Glatt")
+            shelf(p + Z * 0.153, 0.49)
+        else:
+            branch(Z * 0.779, Z * 0.969, 0.227, "Glatt")
+            shelf(Z * 0.955, 0.477)
     else:
         for sign in (-1, 1):
             roots(V((sign * 0.584 * width, 0, 0)), 0.98)

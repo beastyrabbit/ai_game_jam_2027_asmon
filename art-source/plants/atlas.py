@@ -210,3 +210,7 @@ islands = np.vstack(
 )
 atlas = np.vstack([np.hstack([bark, leaf(True)]), np.hstack([islands, leaf(False)])])
 Image.fromarray((atlas.astype("uint8") // 4) * 4).save(dest / "T_Wetland.png")
+
+from pack import pack
+
+pack(dest / "T_Wetland.png")

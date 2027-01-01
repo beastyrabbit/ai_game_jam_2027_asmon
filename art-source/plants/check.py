@@ -201,7 +201,7 @@ tree = src / "Baumsturz.blend"
 assert os.fsencode(Path.home()) not in tree.read_bytes()
 bpy.ops.wm.open_mainfile(filepath=str(tree), load_ui=False)
 layout = json.loads((out / "A1/A1.json").read_text())
-assert len(layout) == 7 and sum(item["mesh"] == "SM_A1_Ast" for item in layout) == 4
+assert len(layout) == 8 and sum(item["mesh"] == "SM_A1_Ast" for item in layout) == 4
 for item in layout:
     name = item["mesh"]
     x, y, z = item["cm"]
@@ -220,7 +220,7 @@ for item in layout:
             max((Vector(a) - b.co).length for a, b in zip(actual, saved, strict=True))
             < 0.002
         )
-        if name.endswith("Krone"):
+        if name.endswith(("Krone", "Grube")):
             continue
         axis = 1 if name.endswith("Teller") else 0
         extent = {"SM_A1_Stamm": 1800, "SM_A1_Teller": 500, "SM_A1_Ast": 300}[name]
@@ -274,3 +274,28 @@ if "SM_Totholz" in report:
         hits = [i for i, t in enumerate(surfaces) if t.overlap(box)]
         print("Tunnel", x, y, hits)
         assert not hits
+
+# Reconstruct the extra entries from the actual FBX vertex arrays.
+import gzip
+import numpy as np
+
+variants = json.loads(gzip.decompress((out / "variants.json.gz").read_bytes()))
+assert len(variants) == 102
+vertices = {k: np.asarray(v) for k, v in points.items() if k.startswith("SM_P_")}
+for name, record in variants.items():
+    assert record["far"] in report
+    for level in range(3):
+        high = -float("inf")
+        for part in record["parts"]:
+            x, y, z = part["cm"]
+            m = Euler(
+                tuple(map(radians, (part["roll"], -part["pitch"], -part["yaw"])))
+            ).to_matrix()
+            coords = vertices[part["mesh"] + "_LOD" + str(level)] * part[
+                "scale"
+            ] @ np.array(m).T + [x, -y, z]
+            assert np.isfinite(coords).all()
+            high = max(high, coords[:, 2].max())
+        if not level:
+            assert abs(high - record["height_cm"]) < 0.003, (name, high)
+print("Additional entries OK", len(variants))

@@ -28,7 +28,7 @@ Die drei Segel der Staude 11 wachsen steiler. Die Krümmung sitzt jetzt hauptsä
 
 ## Speicherbedarf
 
-Ohne das Wahrzeichen belegen die 78 FBX, das gemeinsame Farbbild und die drei JSON-Dateien zusammen 19.969.637 Byte vor dem Import. Darin stecken 8.127.624 Byte für sechs Fertigmodelle, die auch als Bauanleitung vorliegen. Falls der Importtest die Teile bestätigt und der Platz knapp wird, diese sechs Vergleichsmodelle beim Packen auslassen. Dann bleiben 11.842.013 Byte Quelldaten. Erst die Messung im gepackten Spiel zeigt die tatsächliche Größe.
+Ohne das Wahrzeichen belegen die 79 FBX, das gemeinsame Farbbild, die vier JSON-Dateien und der komprimierte Zusatzkatalog zusammen 19.984.918 Byte vor dem Import. Darin stecken 8.127.624 Byte für sechs Fertigmodelle, die auch als Bauanleitung vorliegen. Falls der Importtest die Teile bestätigt und der Platz knapp wird, diese sechs Vergleichsmodelle beim Packen auslassen. Dann bleiben 11.857.294 Byte Quelldaten. Erst die Messung im gepackten Spiel zeigt die tatsächliche Größe.
 
 ## Test für die Technik
 
@@ -130,17 +130,17 @@ Der Vordergrund zeigt jetzt dichten Bewuchs und Lichtspiegelungen im Wasser. Die
 
 [Gesamtbild](bilder/A1-Baumsturz.webp) · [Bruchstelle](bilder/A1-Bruch.webp) · [Blender](../../art-source/plants/Baumsturz.blend) · [Platzierungen](../../art-source/export/plants/A1/A1.json)
 
-Der Stamm verläuft entlang X von −900 bis +900 cm. Sein eigener Drehpunkt sitzt mittig am Boden. Das dicke Ende hat rund 2 m Durchmesser mit unregelmäßiger Rinde. Die Krone liegt zerdrückt am dünnen Ende. Der abgerissene Wurzelteller ist 5 m breit. Vier lose Äste nutzen dasselbe 3 m lange Modell. Die Maße gelten für die einzelnen Teile. Der gesamte Aufbau braucht zusätzlich Platz für Teller, Krone und Äste.
+Der Stamm verläuft entlang X von −900 bis +900 cm. Sein eigener Drehpunkt sitzt mittig am Boden. Das dicke Ende hat rund 2 m Durchmesser mit unregelmäßiger Rinde. Die Krone liegt zerdrückt am dünnen Ende. Der hochgekippte Wurzelteller am Stamm ist 5 m breit. Vier lose Äste nutzen dasselbe 3 m lange Modell. Die Maße gelten für die einzelnen Teile. Der gesamte Aufbau braucht zusätzlich Platz für Teller, Krone und Äste.
 
-Die vier FBX in A1 nutzen M_Wetland und vier Stufen. Die Platzierungsliste enthält sieben Einträge in Unreal-Zentimetern mit Drehung um Z in Grad. Den Stamm als bewegliches Einzelteil anlegen. Der Teller, die vier Äste und die Krone sind unabhängig. Die Krone hat keine Kollision. Der Kontakt zum Schubschild und die Bewegung müssen noch in Unreal eingerichtet und geprüft werden.
+Die fünf FBX in A1 nutzen M_Wetland und vier Stufen. Die Platzierungsliste enthält acht Einträge in Unreal-Zentimetern mit Drehung um Z in Grad. Den Stamm als bewegliches Einzelteil anlegen. Den Teller beim Schieben mitnehmen. Die vier Äste und die Krone sind unabhängig. Grube und Krone haben keine eigene Kollision. Die Grube bleibt stehen. In der Bodenfläche an ihrer Mitte einen Ausschnitt mit 220 cm Radius vorsehen, den Untergrund entsprechend absenken. Der Kontakt zum Schubschild und die Bewegung müssen noch in Unreal eingerichtet und geprüft werden.
 
-Erzeugen und beide Ansichten berechnen, nach dem Erzeugen des gemeinsamen Farbbilds und vor der Prüfung mit check.py.
+Erzeugen und alle drei Ansichten berechnen, nach dem Erzeugen des gemeinsamen Farbbilds und vor der Prüfung mit check.py.
 
 ```sh
 nice -n 15 flock /tmp/jam-blender-render.lock blender -b --factory-startup -t 5 --python-exit-code 1 -P art-source/plants/plants.py -- fall render evening
 ```
 
-Der Aufbau dient dem ersten Test der Bulldozer-Szene. Für die nächste Fassung sind ein flacher hochgekippter Wurzelteller am Stamm mit passender Erdgrube, längere helle Bruchfasern, eine größere Krone und ein runderer Stammknick vorgesehen.
+[Grube und Teller](bilder/A1-Grube.webp). Der Teller sitzt bei lokal −913 cm, die Grube bei −1020 cm entlang X. Bei 90° Drehung und Nord 113 m bleibt der Rand innerhalb der Bucht bis Nord 126 m. Der Stamm ist weich gebogen. Die Bruchflächen tragen lange Fasern, die Krone reicht weiter über den Boden.
 
 ## Leben in der Luft
 
@@ -209,3 +209,35 @@ nice -n 15 blender -b --factory-startup -t 5 --python-exit-code 1 -P art-source/
 ```sh
 nice -n 15 flock /tmp/jam-blender-render.lock blender -b --factory-startup -t 5 art-source/plants/Pflanzen.blend --python-exit-code 1 -P art-source/plants/preview.py -- land roof
 ```
+
+## 140 Formen
+
+[Schwarze Umrisse](bilder/Umrisse.webp) der ersten vereinfachten Stufe. Die linke Zahl bezeichnet die Familie. A zählt ihre bisherigen Formen in der Reihenfolge des Grundkatalogs, V die neuen Formen. Die 80 Bäume und 60 kleineren Formen nutzen dieselben Bauteile und Fernformen. Bei 02 haben V01 und V02 ein großes und ein schmales Loch. V03 wächst offen. Bei 05 wechseln Höhe und Verlauf der tragenden Äste. Auch junge Seitentriebe und Gruppen sind eigene Einträge. Nur der gezeigte Blick wurde auf Ähnlichkeit gemessen. Die geteilte Fernform kann bei abweichenden Kronen sichtbar umspringen.
+
+Die 38 ursprünglichen Einträge bleiben in plants.json. Die 102 neuen stehen im gleichen Format in variants.json.gz. Beide Wörterbücher nach dem Entpacken vereinigen. Der folgende Aufruf liefert die gesamte Liste zum Import. Die gepackte JSON-Datei enthält keine zusätzlichen Modelle. Der PNG-Filter der gemeinsamen Farbtafel wurde verlustfrei geändert. Alle Farb- und Reliefwerte blieben gleich.
+
+```sh
+python art-source/plants/catalog.py > /tmp/alle-pflanzen.json
+```
+
+```sh
+nice -n 15 blender -b --factory-startup -t 5 --python-exit-code 1 -P art-source/plants/plants.py -- variety /tmp/pvar
+```
+
+```sh
+nice -n 15 python art-source/plants/outlines.py /tmp/pvar
+```
+
+## Kern und Südblick
+
+[kern.json](../../art-source/export/plants/kern.json) ergänzt die bestehende Landung aus 4d4564a um 572 Platzierungen. Die Einträge nutzen das Format von landing/szene.json und ausschließlich den Grundkatalog. 90 stehen um das Deck, 102 neben der Zufahrt und 380 im Süden. 354 sind Bäume. Die Kamera dach_sued steht 25,65 m hoch. Das Wahrzeichen aus Standort.json einmal separat einsetzen. Den Baumsturz lädt bereits die Landung.
+
+Die Grundflächen aus graybox.json von 15b7825, die Mauern, der Hof und die gesamte schon belegte Landung bleiben frei. core.py prüft die Ausdehnung der drei nahen Stufen, Straßen, Stege, See, den Platz um das Wahrzeichen und die Sicht von Deck und Luke zu den beiden Spitzen, zur Fassadenmitte und zur Uhr. Vom Dach aus bleiben die Sichtachsen zu Baum und See frei. Die Prüfung betrifft nur zusätzliche Pflanzen. Der südliche Boden ist aus den Höhen der Wegpunkte interpoliert. Nach dem Geländebau dort auf den Boden setzen und die Sicht in Unreal prüfen. Der Dachrender ist eine eigene Bildprobe und stammt nicht aus der Platzierungsdatei.
+
+```sh
+nice -n 15 blender -b --factory-startup -t 5 --python-exit-code 1 -P art-source/plants/core.py
+```
+
+## Helle Baumkronen im Dachbild
+
+Der frühere helle Streifen links verschwand, als nur die Glanzreflexion des starken Gegenlichts abgeschaltet wurde. Die Sonnenscheiben allein aus Reflexionen auszunehmen reichte nicht. Nebel, Kamera und Modellstufen blieben beim entscheidenden Vergleich gleich. Die Dachprobe verwendet bei Pflanzen nur Stufe 0 bis 2. Die eigene Fernform der moosigen Kronen von 02, 08 und 09 verwendet dieselbe Farbfläche 4 wie das Laub. Den Übergang auf Stufe 3 und den Blattglanz bei flachem Licht in Unreal getrennt prüfen.

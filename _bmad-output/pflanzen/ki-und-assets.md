@@ -45,3 +45,7 @@ Codex, Blender und Python entwickelten das südliche Wahrzeichen aus der eigenen
 
 Codex entwarf und animierte mit Python und Blender 5.3.1 eine frei schwebende Pflanze aus den eigenen Fächermembranen. Die Flugprobe verwendet das eigene Sumpfbild und die drei eigenen Kleinteile. OpenCV kombiniert die gerenderten Bilder, FFmpeg erzeugt das stumme Video. Keine neuen Fremdassets.
 Die zweite Fassung des Wahrzeichens, die Prüfungen der Astansätze und der Blick vom Dach entstanden mit Codex, Python und Blender. Alle Oberflächen und Kulissen stammen aus dem bisherigen Projekt.
+
+## Wuchsformen, A1 und Kern
+
+Codex, Python und Blender 5.3.1 erzeugten die zusätzlichen Bauanleitungen, die zweite Fassung des Baumsturzes und die Platzierungen. Die Umrisse beruhen auf den projizierten Dreiecken der eigenen Modelle. OpenCV und Pillow zeichnen das Blatt mit der bereits genannten Schrift. Die Freiräume stammen aus den internen Weltständen 15b7825 und 4d4564a sowie dem Kartenplan. Keine neuen Fremdassets.

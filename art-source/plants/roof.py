@@ -29,6 +29,10 @@ for ob in list(scene.objects):
             ob.scale.z *= 0.54
         if y > 2200 and x / y > 0.06:
             ob.scale.z *= 0.8
+# This low sun otherwise produces a pale specular band on the dark canopy.
+for light in scene.objects:
+    if light.type == "LIGHT" and light.data.energy > 9:
+        light.visible_glossy = False
 disk.location = eye + V((-23900, 71400, 5500))
 moon.location = eye + V((-16200, 71400, 9260))
 with bpy.data.libraries.load(str(src / "Wahrzeichen.blend"), link=False) as (a, b):
