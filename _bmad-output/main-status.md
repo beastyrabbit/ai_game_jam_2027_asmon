@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 16:27 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 16:32 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -54,7 +54,7 @@ Stand 2027-01-01 16:27 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Concept Art: Titel und Logo | `concept-art-titel/` | **Vorläufig fertig**, vom User bestätigt. Titelbild `relikt-dch.webp`, Schriftzug `titel-marken.png`, Spielsymbol `zeichen-11.png`, Abzeichen `clemency-4.webp`. Reinzeichnung nach den 3D-Modellen |
 | Wissen zu Bild- und Videogeneratoren | nur lokal | **Fertig**, Leitfaden an Concept Art gegeben |
 | Technik und Engine | `technik/` auf Branch `jam/technik` | **Unreal 5.9** mit eigenem Server von Unreal. Der Quellcode ist ab 5.9 öffentlich, eine Kontoverknüpfung ist nicht nötig. Die Engine wird auf dem Windows-PC gebaut. Der Code für den ersten Schießraum liegt in `game/` auf dem Branch, noch nicht kompiliert. Danach folgen Innenhof, Schleuse und Wurzelschacht |
-| 3D-Modelle | `modelle/` auf Branch `jam/modelle` | Läufer ist gebaut und wird für die Vorschau gerendert, Waffen als graue Grundform in Arbeit |
+| 3D-Modelle | `modelle/` auf Branch `jam/modelle` | **Läufer spielfertig gebaut**, 11 Bewegungen, abbrechbare Teile, Commit a55f869. Aussehen liegt beim User, Import in Unreal ungetestet. Waffen bekommen eine zweite, schwerere Grundform, danach Spare |
 | 3D-Welt | `welt-modelle/` auf Branch `jam/welt` | Graue Räume des Kerns mit Aufzug fertig und begehbar, Commit aecf994. Jetzt Baukasten Hochkultur |
 | Implementierung | | wartet auf das Ergebnis der Testszene |
 
@@ -64,7 +64,8 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 
 | Schritt | Voraussetzung | Stand |
 | --- | --- | --- |
-| 3D: Läufer A1, Sturmgewehr, Dienstpistole | Läufer vom User gewählt, Blender vorhanden | **läuft** |
+| 3D: Sturmgewehr, Dienstpistole | Grundform | **läuft**, zweite Fassung |
+| Läufer in Unreal importieren | Unreal ist gebaut, Hinweise in `modelle/stand.md` | wartet auf Unreal |
 | 3D: Spare und Trupp | Einzelansichten nach `trupp-06.png` | danach, Ansichten macht der 3D-Thread |
 | 3D: Spucker A4, The Porter aus A3 | Richtung gefällt dem User, Einzelansichten | danach, Ansichten macht der 3D-Thread |
 | 3D: Hirte und Schütze | Entwurf des Hirten | Annahme von Main: Im Kern zuerst das Krötenvolk, der Schütze steht in `volk-waffen-01.webp`. Kommt nach The Porter |
