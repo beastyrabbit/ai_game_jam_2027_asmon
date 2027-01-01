@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 07:08 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -21,16 +21,17 @@ Stand 2027-01-01, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 | Thema | Ordner | Stand |
 | --- | --- | --- |
-| Slogan | `slogan/` | gestartet |
-| Namensfindung | `name/` | gestartet |
-| Spieldetails | `spieldetails/` | gestartet |
-| Concept Art: Titel und Logo | `concept-art-titel/` | gestartet |
-| Technik und Engine | `technik/` | gestartet |
+| Slogan | `slogan/` | 30 Vorschläge, fünf ausgewählt. Wartet auf den User |
+| Namensfindung | `name/` | Sechs Richtungen gezeigt. Wartet auf den User |
+| Spieldetails | `spieldetails/` | Erste Frage gestellt: Schießen mit der Einstiegswaffe. Wartet auf den User |
+| Concept Art: Titel und Logo | `concept-art-titel/` | Vier Stilrichtungen gezeigt. Wartet auf den User |
+| Technik und Engine | `technik/` auf Branch `jam/technik` | Empfehlung Godot 4.8, Alternative Unreal 5.8. Der User entscheidet |
 | 3D-Modelle | | wartet auf Engine und Concept Art |
 | Implementierung | | wartet auf Engine und Spieldetails |
 
 ## Offen
 
-- Engine, Mehrspieler und Hosting. Neu erlaubt ist auch ein auf Spawn gehostetes Spiel.
+- Engine, Mehrspieler und Hosting.
+- Widerspruch: Der Technik-Vorschlag sieht kleine Gruppen mit einem Spieler als Gastgeber vor. Der User will auf der Karte auch fremden Spielern begegnen.
 - Endgültige Teilnahmebedingungen sind noch nicht veröffentlicht.
 - Wie offen Gewalt gezeigt werden darf, damit das Spiel streamtauglich bleibt.
