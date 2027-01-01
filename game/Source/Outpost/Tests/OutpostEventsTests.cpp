@@ -1,9 +1,11 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "Components/BoxComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
+#include "GameFramework/Character.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/Paths.h"
 #include "OutpostEvents.h"
@@ -227,6 +229,142 @@ bool FOutpostEventsBodenBrechenTest::RunTest(const FString&)
 		if (PlateGate)
 		{
 			TestTrue(TEXT("bodenplatte_porter gate opened (collision disabled)"), PlateGate->IsOpen());
+		}
+	}
+
+	GEngine->DestroyWorldContext(TestWorld);
+	TestWorld->DestroyWorld(false);
+	GI->Shutdown();
+	GI->RemoveFromRoot();
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostEventsRaeumerWallAndFinalStepSafetyTest,
+	"Outpost.Events.RaeumerDoesNotTrapBetweenWallAndBlade",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostEventsRaeumerWallAndFinalStepSafetyTest::RunTest(const FString&)
+{
+	UGameInstance* GI = NewObject<UGameInstance>(GEngine);
+	GI->AddToRoot();
+	GI->Init();
+
+	UWorld* TestWorld = UWorld::CreateWorld(EWorldType::Game, false, TEXT("OutpostEventsRaeumerTrapWorld"));
+	if (!TestWorld)
+	{
+		GI->Shutdown();
+		GI->RemoveFromRoot();
+		AddError(TEXT("Failed to create raeumer safety test world"));
+		return false;
+	}
+	TestWorld->SetGameInstance(GI);
+	FWorldContext& WorldContext = GEngine->CreateNewWorldContext(EWorldType::Game);
+	WorldContext.SetCurrentWorld(TestWorld);
+	TestWorld->InitializeActorsForPlay(FURL());
+
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AOutpostScene* Scene = TestWorld->SpawnActor<AOutpostScene>(FVector::ZeroVector, FRotator::ZeroRotator, Params);
+	AOutpostEvents* Events = TestWorld->SpawnActor<AOutpostEvents>(FVector::ZeroVector, FRotator::ZeroRotator, Params);
+	if (TestNotNull(TEXT("Scene spawned"), Scene) && TestNotNull(TEXT("Events spawned"), Events))
+	{
+		Scene->InitializeScene(nullptr, EOutpostCourtyardState::Ruine);
+		Events->InitializeEvents(Scene);
+
+		const FVector BaseMarkerPos = Scene->GetRaeumerMarkerTransform().GetLocation();
+		const FVector FinalOffset = Events->GetA1PushCm();
+		const FBox FinalHazard = OutpostEventRules::ComputeRaeumerHazardBox(BaseMarkerPos, FinalOffset);
+
+		// Place a blocking wall right next to the character on the preferred +Y escape side (between wall and blade).
+		const FVector TrapPos = BaseMarkerPos + FinalOffset + FVector(-200.f, 50.f, 100.f);
+		AActor* BlockingWall = TestWorld->SpawnActor<AActor>(TrapPos + FVector(0.f, 140.f, 0.f), FRotator::ZeroRotator, Params);
+		if (BlockingWall)
+		{
+			UBoxComponent* WallBox = NewObject<UBoxComponent>(BlockingWall, TEXT("WallCollider"));
+			WallBox->SetBoxExtent(FVector(500.f, 110.f, 300.f));
+			WallBox->SetCollisionProfileName(TEXT("BlockAll"));
+			WallBox->SetWorldLocation(TrapPos + FVector(0.f, 140.f, 0.f));
+			BlockingWall->SetRootComponent(WallBox);
+			WallBox->RegisterComponent();
+		}
+
+		ACharacter* TrappedChar = TestWorld->SpawnActor<ACharacter>(TrapPos, FRotator::ZeroRotator, Params);
+		if (TestNotNull(TEXT("Character spawned in blade path"), TrappedChar))
+		{
+			TestTrue(TEXT("Character starts inside bulldozer final hazard box"), FinalHazard.IsInside(TrappedChar->GetActorLocation()));
+
+			// Trigger bulldozer already at Progress = 1.0 (final step): must STILL evacuate character clear of blade & wall!
+			FOutpostWorldEventsState Triggered;
+			Triggered.RaeumerPushStartTime = -100.0;
+			Events->SyncFromReplicatedState(Triggered);
+
+			const FVector AfterPos = TrappedChar->GetActorLocation();
+			TestFalse(TEXT("Character evacuated completely outside bulldozer hazard box even when wall blocks near side and Progress == 1"),
+				FinalHazard.IsInside(AfterPos));
+			TestTrue(TEXT("Character was relocated away from pinned trap position"),
+				FVector::Dist(TrapPos, AfterPos) > 100.f);
+		}
+	}
+
+	GEngine->DestroyWorldContext(TestWorld);
+	TestWorld->DestroyWorld(false);
+	GI->Shutdown();
+	GI->RemoveFromRoot();
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostEventsHatchRestCollisionEvacuationTest,
+	"Outpost.Events.HatchClearsCharacterBeforeCollision",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostEventsHatchRestCollisionEvacuationTest::RunTest(const FString&)
+{
+	UGameInstance* GI = NewObject<UGameInstance>(GEngine);
+	GI->AddToRoot();
+	GI->Init();
+
+	UWorld* TestWorld = UWorld::CreateWorld(EWorldType::Game, false, TEXT("OutpostEventsHatchClearWorld"));
+	if (!TestWorld)
+	{
+		GI->Shutdown();
+		GI->RemoveFromRoot();
+		AddError(TEXT("Failed to create hatch safety test world"));
+		return false;
+	}
+	TestWorld->SetGameInstance(GI);
+	FWorldContext& WorldContext = GEngine->CreateNewWorldContext(EWorldType::Game);
+	WorldContext.SetCurrentWorld(TestWorld);
+	TestWorld->InitializeActorsForPlay(FURL());
+
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AOutpostScene* Scene = TestWorld->SpawnActor<AOutpostScene>(FVector::ZeroVector, FRotator::ZeroRotator, Params);
+	AOutpostEvents* Events = TestWorld->SpawnActor<AOutpostEvents>(FVector::ZeroVector, FRotator::ZeroRotator, Params);
+	if (TestNotNull(TEXT("Scene spawned"), Scene) && TestNotNull(TEXT("Events spawned"), Events))
+	{
+		Scene->InitializeScene(nullptr, EOutpostCourtyardState::Ruine);
+		Events->InitializeEvents(Scene);
+		TestTrue(TEXT("Hatch keys loaded"), !Events->GetHatchKeys().IsEmpty());
+
+		const FVector HatchRestPos = Events->GetHatchKeys().Last().PosCm;
+		const FBox HatchHazard = OutpostEventRules::ComputeHatchRestHazardBox(HatchRestPos);
+
+		// Spawn character directly inside the hatch final rest volume before collision turns on.
+		ACharacter* StandingChar = TestWorld->SpawnActor<ACharacter>(HatchRestPos, FRotator::ZeroRotator, Params);
+		if (TestNotNull(TEXT("Character spawned in hatch rest pose"), StandingChar))
+		{
+			TestTrue(TEXT("Character starts inside hatch rest volume"), HatchHazard.IsInside(StandingChar->GetActorLocation()));
+			TestFalse(TEXT("Hatch collision is initially off"), Events->IsHatchAtRestCollision());
+
+			FOutpostWorldEventsState Triggered;
+			Triggered.HatchOpenStartTime = -100.0;
+			Events->SyncFromReplicatedState(Triggered);
+
+			TestTrue(TEXT("Hatch reached final rest collision state"), Events->IsHatchAtRestCollision());
+			TestFalse(TEXT("Character was moved safely outside hatch rest volume before collision enabled"),
+				HatchHazard.IsInside(StandingChar->GetActorLocation()));
 		}
 	}
 

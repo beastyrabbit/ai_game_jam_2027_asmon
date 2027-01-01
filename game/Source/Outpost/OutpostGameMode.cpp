@@ -20,6 +20,7 @@
 #include "OutpostGate.h"
 #include "OutpostGraybox.h"
 #include "OutpostHud.h"
+#include "OutpostInventory.h"
 #include "OutpostSave.h"
 #include "OutpostScene.h"
 #include "OutpostSession.h"
@@ -468,6 +469,7 @@ AOutpostGameMode::AOutpostGameMode()
 	PrimaryActorTick.bCanEverTick = true;
 	DefaultPawnClass = AOutpostCharacter::StaticClass();
 	GameStateClass = AOutpostGameState::StaticClass();
+	PlayerStateClass = AOutpostPlayerState::StaticClass();
 	HUDClass = AOutpostHUD::StaticClass();
 }
 
@@ -500,8 +502,25 @@ void AOutpostGameMode::InitGameState()
 void AOutpostGameMode::PostLogin(APlayerController* NewPlayer)
 {
 	Super::PostLogin(NewPlayer);
+	if (!NewPlayer)
+	{
+		return;
+	}
+	if (GetNetMode() == NM_Standalone)
+	{
+		// Solo offline play initializes the PlayerState inventory directly from the Offline save profile.
+		if (AOutpostPlayerState* PS = AOutpostPlayerState::FromController(NewPlayer))
+		{
+			if (UOutpostInventoryComponent* Inv = PS->GetInventory())
+			{
+				Inv->InitializeLoadout(TEXT("local"), true);
+			}
+		}
+		return;
+	}
 	// Spawn an owner-only auth proxy on multiplayer servers so clients authenticate via accountless key RPC (never URL/log).
-	if (NewPlayer && GetNetMode() != NM_Standalone && GetWorld())
+	// Once authenticated, the proxy initializes the player's isolated per-player inventory profile on AOutpostPlayerState.
+	if (GetWorld())
 	{
 		FActorSpawnParameters Params;
 		Params.Owner = NewPlayer;
@@ -512,6 +531,13 @@ void AOutpostGameMode::PostLogin(APlayerController* NewPlayer)
 
 void AOutpostGameMode::Logout(AController* Exiting)
 {
+	if (AOutpostPlayerState* PS = AOutpostPlayerState::FromController(Exiting))
+	{
+		if (UOutpostInventoryComponent* Inv = PS->GetInventory())
+		{
+			Inv->FlushPendingSave();
+		}
+	}
 	DisconnectCount++;
 	Super::Logout(Exiting);
 }

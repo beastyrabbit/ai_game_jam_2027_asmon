@@ -15,6 +15,7 @@
 #include "OutpostAudio.h"
 #include "OutpostCharacter.h"
 #include "OutpostGraybox.h"
+#include "OutpostInventory.h"
 #include "OutpostShapes.h"
 #include "TimerManager.h"
 
@@ -246,6 +247,7 @@ bool AOutpostEnemy::HasAttackLineOfSight(const AOutpostCharacter* Target) const
 void AOutpostEnemy::Activate(int32 DefIndex, const FVector& Location)
 {
 	SetClaimedTarget(nullptr);
+	DamageContributors.Reset();
 	LastBiteTime = -100.0;
 	const FOutpostEnemyState Old = State;
 	State.Generation++;
@@ -320,12 +322,37 @@ bool AOutpostEnemy::ApplyHit(int32 Part, float Damage, const FVector& Direction,
 	StaggeredUntil = Now + (IsWeakspot(Part) ? 0.25 : 0.08);
 	if (State.Health <= 0.f)
 	{
+		AOutpostCharacter* PreviousTarget = ClaimedTarget.Get();
 		State.bDead = true;
 		State.bInvulnerable = false;
 		DeadSince = Now;
 		LastBiteTime = -100.0;
 		SetClaimedTarget(nullptr);
 		PathPoints.Reset();
+
+		// Grant kill soul and personal loot to every participating player's PlayerState inventory on the server.
+		if (HasAuthority())
+		{
+			if (DamageContributors.IsEmpty() && PreviousTarget)
+			{
+				if (AOutpostPlayerState* TargetPS = AOutpostPlayerState::FromPawn(PreviousTarget))
+				{
+					DamageContributors.AddUnique(TargetPS);
+				}
+			}
+			const int32 EnemyLevel = 1 + static_cast<int32>(State.DefIndex) * 2;
+			const float RarityBonus = State.DefIndex > 0 ? 1.0f : 0.f;
+			const int32 SoulGrant = 25 + static_cast<int32>(State.DefIndex) * 15;
+			const FVector DropPos = GetActorLocation();
+			for (const TWeakObjectPtr<AOutpostPlayerState>& WeakPS : DamageContributors)
+			{
+				if (AOutpostPlayerState* PS = WeakPS.Get())
+				{
+					PS->NotifyEnemyKilled(EnemyLevel, RarityBonus, DropPos, SoulGrant);
+				}
+			}
+			DamageContributors.Reset();
+		}
 	}
 	OnRep_State(Old);
 	ForceNetUpdate();
@@ -440,6 +467,14 @@ bool AOutpostEnemy::ShowHit(int32 Part, const FVector& Point, const FVector& Dir
 
 void AOutpostEnemy::MulticastHit_Implementation(uint8 Part, FVector_NetQuantize Point, FVector_NetQuantizeNormal Direction, APawn* Shooter)
 {
+	if (HasAuthority() && Shooter)
+	{
+		if (AOutpostPlayerState* PS = AOutpostPlayerState::FromPawn(Shooter))
+		{
+			DamageContributors.AddUnique(PS);
+			PS->NotifyCombatActivity();
+		}
+	}
 	// The shooter has already seen this hit.
 	if (GetNetMode() != NM_DedicatedServer && Parts.IsValidIndex(Part) && !(Shooter && Shooter->IsLocallyControlled()))
 	{
@@ -974,6 +1009,10 @@ void AOutpostEnemy::Think(float DeltaSeconds)
 		{
 			NextAttack = Now + Def().AttackInterval;
 			LastBiteTime = Now + Def().AttackWindup;
+			if (AOutpostPlayerState* TargetPS = AOutpostPlayerState::FromPawn(Target))
+			{
+				TargetPS->NotifyCombatActivity();
+			}
 			MulticastAttack(Target);
 		}
 		return;

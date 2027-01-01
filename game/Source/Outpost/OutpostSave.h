@@ -201,6 +201,18 @@ public:
 	/** Returns the save file path for Mode (Offline and Online always use distinct files). */
 	FString GetProfileFilePath(EOutpostProfileMode Mode) const;
 
+	/**
+	 * Server-side per-player persistence (strictly isolated per authenticated player identity hash).
+	 * Derives a safe SHA-1 storage ID so a raw client key or unsafe string NEVER enters file names or logs.
+	 */
+	static FString DeriveSafePlayerStorageId(const FString& RawPlayerIdentity);
+	FString GetServerPlayerProfileFilePath(const FString& PlayerIdentity) const;
+	bool SaveServerPlayerInventorySnapshot(const FString& PlayerIdentity, const FString& SnapshotJson, FString* OutError = nullptr);
+	bool LoadServerPlayerInventorySnapshot(const FString& PlayerIdentity, FString& OutSnapshotJson, bool& bOutFileExistedButCorrupt, FString* OutError = nullptr);
+
+	/** Moves a corrupted save file to <FilePath>.corrupt.<timestamp> instead of silently overwriting it with defaults. */
+	bool QuarantineCorruptFile(const FString& FilePath, FString* OutQuarantinePath = nullptr) const;
+
 	/** Returns true if the last load had to recover from the .bak file due to corruption. */
 	bool WasLastLoadRecoveredFromBackup() const { return bLastLoadRecoveredFromBackup; }
 

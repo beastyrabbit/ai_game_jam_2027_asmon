@@ -791,3 +791,144 @@ FString UOutpostSaveSubsystem::GetOrCreateClientKey()
 	}
 	return CachedClientKey;
 }
+
+FString UOutpostSaveSubsystem::DeriveSafePlayerStorageId(const FString& RawPlayerIdentity)
+{
+	FString Trimmed = RawPlayerIdentity.TrimStartAndEnd();
+	if (Trimmed.IsEmpty())
+	{
+		return FString();
+	}
+	// If already a 40-char lowercase SHA-1 public identity hash (never a 64-char secret key!), keep it directly.
+	if (Trimmed.Len() == 40)
+	{
+		bool bAllHex = true;
+		for (TCHAR Ch : Trimmed)
+		{
+			const bool bHex = (Ch >= TEXT('0') && Ch <= TEXT('9'))
+				|| (Ch >= TEXT('a') && Ch <= TEXT('f'))
+				|| (Ch >= TEXT('A') && Ch <= TEXT('F'));
+			if (!bHex)
+			{
+				bAllHex = false;
+				break;
+			}
+		}
+		if (bAllHex)
+		{
+			return Trimmed.ToLower();
+		}
+	}
+	// Hash any other input (including accidental raw keys or arbitrary test IDs) so raw secrets never appear in file names or logs.
+	return OutpostSaveStorage::ComputePublicIdentityHash(Trimmed);
+}
+
+FString UOutpostSaveSubsystem::GetServerPlayerProfileFilePath(const FString& PlayerIdentity) const
+{
+	const FString SafeId = DeriveSafePlayerStorageId(PlayerIdentity);
+	if (SafeId.IsEmpty())
+	{
+		return FString();
+	}
+	return ResolveSaveDirectory() / TEXT("Players") / FString::Printf(TEXT("Outpost_Player_%s.sav"), *SafeId);
+}
+
+bool UOutpostSaveSubsystem::SaveServerPlayerInventorySnapshot(const FString& PlayerIdentity, const FString& SnapshotJson, FString* OutError)
+{
+	const FString FilePath = GetServerPlayerProfileFilePath(PlayerIdentity);
+	if (FilePath.IsEmpty() || SnapshotJson.IsEmpty())
+	{
+		if (OutError) { *OutError = TEXT("Invalid player identity or empty inventory snapshot"); }
+		return false;
+	}
+	if (bSimulateReadOnlyForTests)
+	{
+		bStorageReadOnly = true;
+		StorageWarning = OutpostHudLayout::GetLocalizedText(
+			TEXT("SaveReadOnlyNotice"),
+			TEXT("Save folder is read-only; playing offline without saving."));
+		if (OutError) { *OutError = TEXT("Storage is read-only"); }
+		return false;
+	}
+
+	const FTCHARToUTF8 Utf8(*SnapshotJson);
+	TArray<uint8> Payload;
+	Payload.Append(reinterpret_cast<const uint8*>(Utf8.Get()), Utf8.Length());
+	TArray<uint8> Envelope;
+	OutpostSaveStorage::WrapPayload(UOutpostSaveGame::CurrentSchemaVersion, Payload, Envelope);
+
+	FString WriteErr;
+	if (!OutpostSaveStorage::WriteFileAtomicWithBackup(FilePath, Envelope, &WriteErr, true))
+	{
+		bStorageReadOnly = true;
+		StorageWarning = OutpostHudLayout::GetLocalizedText(
+			TEXT("SaveReadOnlyNotice"),
+			TEXT("Save folder is read-only; playing offline without saving."));
+		if (OutError) { *OutError = WriteErr; }
+		return false;
+	}
+	return true;
+}
+
+bool UOutpostSaveSubsystem::LoadServerPlayerInventorySnapshot(
+	const FString& PlayerIdentity,
+	FString& OutSnapshotJson,
+	bool& bOutFileExistedButCorrupt,
+	FString* OutError)
+{
+	OutSnapshotJson.Reset();
+	bOutFileExistedButCorrupt = false;
+	const FString FilePath = GetServerPlayerProfileFilePath(PlayerIdentity);
+	if (FilePath.IsEmpty())
+	{
+		if (OutError) { *OutError = TEXT("Invalid player identity"); }
+		return false;
+	}
+
+	IFileManager& FM = IFileManager::Get();
+	const bool bAnyFileExists = FM.FileExists(*FilePath) || FM.FileExists(*(FilePath + TEXT(".bak")));
+	uint32 SchemaVersion = 0;
+	TArray<uint8> RawPayload;
+	bool bRecovered = false;
+	FString ReadErr;
+	if (!OutpostSaveStorage::ReadVerifiedFileWithBackup(FilePath, SchemaVersion, RawPayload, bRecovered, &ReadErr))
+	{
+		bOutFileExistedButCorrupt = bAnyFileExists;
+		if (OutError) { *OutError = ReadErr; }
+		return false;
+	}
+
+	const FUTF8ToTCHAR Conv(reinterpret_cast<const ANSICHAR*>(RawPayload.GetData()), RawPayload.Num());
+	OutSnapshotJson = FString(Conv.Length(), Conv.Get());
+	if (bRecovered)
+	{
+		TArray<uint8> RepairedEnvelope;
+		OutpostSaveStorage::WrapPayload(SchemaVersion, RawPayload, RepairedEnvelope);
+		OutpostSaveStorage::WriteFileAtomicWithBackup(FilePath, RepairedEnvelope, nullptr, /*bRotateBackup=*/false);
+	}
+	return !OutSnapshotJson.IsEmpty();
+}
+
+bool UOutpostSaveSubsystem::QuarantineCorruptFile(const FString& FilePath, FString* OutQuarantinePath) const
+{
+	if (FilePath.IsEmpty() || bSimulateReadOnlyForTests)
+	{
+		return false;
+	}
+	IFileManager& FM = IFileManager::Get();
+	if (!FM.FileExists(*FilePath))
+	{
+		return false;
+	}
+	const FString Stamp = FDateTime::UtcNow().ToString(TEXT("%Y%m%d_%H%M%S"));
+	const FString QuarantinePath = FString::Printf(TEXT("%s.corrupt.%s"), *FilePath, *Stamp);
+	if (!FM.Move(*QuarantinePath, *FilePath, true, true, false, false))
+	{
+		return false;
+	}
+	if (OutQuarantinePath)
+	{
+		*OutQuarantinePath = QuarantinePath;
+	}
+	return true;
+}

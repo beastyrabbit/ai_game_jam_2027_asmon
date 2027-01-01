@@ -16,6 +16,7 @@
 #include "Misc/Paths.h"
 #include "OutpostGraybox.h"
 #include "OutpostHud.h"
+#include "OutpostInventory.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 
@@ -96,6 +97,20 @@ bool AOutpostSessionAuthProxy::ValidateAndAcceptKeyOnServer(const FString& Candi
 void AOutpostSessionAuthProxy::ServerAuthenticateKey_Implementation(const FString& ClientKey)
 {
 	const bool bOk = ValidateAndAcceptKeyOnServer(ClientKey);
+	if (bOk)
+	{
+		if (APlayerController* PC = Cast<APlayerController>(GetOwner()))
+		{
+			if (AOutpostPlayerState* PS = AOutpostPlayerState::FromController(PC))
+			{
+				if (UOutpostInventoryComponent* Inv = PS->GetInventory())
+				{
+					// Initialize this player's isolated server profile strictly from the non-reversible SHA-1 identity hash.
+					Inv->InitializeLoadout(AuthenticatedIdentityHash, true);
+				}
+			}
+		}
+	}
 	ClientAuthResult(bOk);
 }
 
