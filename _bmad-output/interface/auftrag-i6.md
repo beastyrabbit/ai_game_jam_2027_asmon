@@ -10,7 +10,7 @@ Vom User am 2027-01-01 freigegeben. Maßgeblich sind die Entwürfe [Gespräch un
 | I6b Tod | Programmierung | liegender Körper, Drohne, Serum, Aufhelfen, sichere Punkte, Boss |
 | I6b Anzeigen | Menüs | Todesbild, Flughilfe, Entfernung, Serum |
 | I6c Ende | Menüs, Auslöser bei Quests | Dachszene live, Titel, Abspann, letzter Bildschirm |
-| Modell der Drohne | 3D-Modelle | fertig, `jam/modelle` 6c50385, `art-source/export/drone/` |
+| Modell der Drohne | 3D-Modelle | fertig, `jam/modelle` ab1e637, `art-source/export/drone/` |
 | Fernziele und Nachthimmel | 3D-Welt | Stadt mit einem Licht, Mine, drei Anflugringe |
 | Köpfe für Nahaufnahmen | U4 | bis dahin zeigt die Kamera den Oberkörper |
 | Bilder für den Abspann | Bau und Test | sechs Aufnahmen aus dem fertigen Spiel |
