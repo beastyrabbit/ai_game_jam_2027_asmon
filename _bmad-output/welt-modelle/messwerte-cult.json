@@ -1,0 +1,155 @@
+{
+ "teile": {
+  "Panzerplatte": {
+   "dreiecke": [
+    408,
+    336,
+    240
+   ],
+   "kollision": 1,
+   "bytes": 49276
+  },
+  "Gelenkfuss": {
+   "dreiecke": [
+    108,
+    108,
+    108
+   ],
+   "kollision": 2,
+   "bytes": 35324
+  },
+  "Geruest": {
+   "dreiecke": [
+    168,
+    168,
+    96
+   ],
+   "kollision": 3,
+   "bytes": 35932
+  },
+  "Plane": {
+   "dreiecke": [
+    4008,
+    1200,
+    372
+   ],
+   "kollision": 4,
+   "bytes": 153996
+  },
+  "Zifferblatt": {
+   "dreiecke": [
+    3140,
+    1940,
+    764
+   ],
+   "kollision": 1,
+   "bytes": 131356
+  },
+  "Minute": {
+   "dreiecke": [
+    28,
+    28,
+    28
+   ],
+   "kollision": 1,
+   "bytes": 24700
+  },
+  "Stunde": {
+   "dreiecke": [
+    28,
+    28,
+    28
+   ],
+   "kollision": 1,
+   "bytes": 24732
+  },
+  "Horn": {
+   "dreiecke": [
+    760,
+    400,
+    220
+   ],
+   "kollision": 1,
+   "bytes": 54092
+  },
+  "Geschuetzsockel": {
+   "dreiecke": [
+    2616,
+    1464,
+    816
+   ],
+   "kollision": 2,
+   "bytes": 117004
+  },
+  "Schrein": {
+   "dreiecke": [
+    288,
+    288,
+    288
+   ],
+   "kollision": 3,
+   "bytes": 47036
+  },
+  "Kerzenbrett": {
+   "dreiecke": [
+    488,
+    320,
+    152
+   ],
+   "kollision": 1,
+   "bytes": 41996
+  },
+  "Energieblock": {
+   "dreiecke": [
+    336,
+    336,
+    288
+   ],
+   "kollision": 1,
+   "bytes": 43468
+  },
+  "Kartentisch": {
+   "dreiecke": [
+    1744,
+    976,
+    592
+   ],
+   "kollision": 1,
+   "bytes": 82316
+  },
+  "Bank": {
+   "dreiecke": [
+    36,
+    36,
+    36
+   ],
+   "kollision": 3,
+   "bytes": 29884
+  },
+  "Kiste": {
+   "dreiecke": [
+    276,
+    276,
+    228
+   ],
+   "kollision": 1,
+   "bytes": 39420
+  },
+  "Kabel": {
+   "dreiecke": [
+    608,
+    320,
+    176
+   ],
+   "kollision": 2,
+   "bytes": 45148
+  }
+ },
+ "bytes": 955680,
+ "instanzen": 16,
+ "hof_dreiecke": [
+  15040,
+  8224,
+  4432
+ ]
+}

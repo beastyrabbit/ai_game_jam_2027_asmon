@@ -1,0 +1,68 @@
+{
+ "M_Panzerstahl": {
+  "map": "T_Panzerstahl.png",
+  "baseLinear": [
+   0.082,
+   0.106,
+   0.12
+  ],
+  "metallic": 0.67,
+  "emission": 0,
+  "bytes": 1500290
+ },
+ "M_Rostblech": {
+  "map": "T_Rostblech.png",
+  "baseLinear": [
+   0.44,
+   0.115,
+   0.049
+  ],
+  "metallic": 0.51,
+  "emission": 0,
+  "bytes": 1520919
+ },
+ "M_Segeltuch": {
+  "map": "T_Segeltuch.png",
+  "baseLinear": [
+   0.255,
+   0.185,
+   0.115
+  ],
+  "metallic": 0.01,
+  "emission": 0,
+  "bytes": 129326
+ },
+ "M_Gummi": {
+  "map": "T_Gummi.png",
+  "baseLinear": [
+   0.025,
+   0.027,
+   0.025
+  ],
+  "metallic": 0.1,
+  "emission": 0,
+  "bytes": 128435
+ },
+ "M_Wachs": {
+  "map": "T_Wachs.png",
+  "baseLinear": [
+   0.88,
+   0.5,
+   0.122
+  ],
+  "metallic": 0.15,
+  "emission": 0,
+  "bytes": 122782
+ },
+ "M_Papier": {
+  "map": "T_Papier.png",
+  "baseLinear": [
+   0.68,
+   0.56,
+   0.4
+  ],
+  "metallic": 0.12,
+  "emission": 0,
+  "bytes": 129943
+ }
+}

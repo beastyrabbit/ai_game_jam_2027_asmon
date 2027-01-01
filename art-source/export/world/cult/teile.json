@@ -1,0 +1,178 @@
+[
+ {
+  "mesh": "SM_Cult_Panzerplatte",
+  "cm": [
+   200,
+   -400,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": 64.00001,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Cult_Gelenkfuss",
+  "cm": [
+   -300,
+   -400,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": 35.00001,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Cult_Geruest",
+  "cm": [
+   350.0,
+   -900.0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": 56.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Cult_Plane",
+  "cm": [
+   1050.0,
+   -900.0,
+   300
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Cult_Zifferblatt",
+  "cm": [
+   -1050.0,
+   -635.0,
+   355.0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 90.0
+ },
+ {
+  "mesh": "SM_Cult_Minute",
+  "cm": [
+   -1050.0,
+   -607.0,
+   355.0
+  ],
+  "pitch": 40.00001,
+  "yaw": -0.0,
+  "roll": 90.0
+ },
+ {
+  "mesh": "SM_Cult_Stunde",
+  "cm": [
+   -1050.0,
+   -597.0,
+   355.0
+  ],
+  "pitch": 152.0,
+  "yaw": 0.0,
+  "roll": 90.0
+ },
+ {
+  "mesh": "SM_Cult_Horn",
+  "cm": [
+   1050.0,
+   -300.0,
+   67.0
+  ],
+  "pitch": 0.0,
+  "yaw": 55.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Cult_Geschuetzsockel",
+  "cm": [
+   -1050.0,
+   300.0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": 56.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Cult_Schrein",
+  "cm": [
+   -350.0,
+   300.0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": 56.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Cult_Kerzenbrett",
+  "cm": [
+   350.0,
+   300.0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": 56.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Cult_Energieblock",
+  "cm": [
+   1050.0,
+   300.0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": 56.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Cult_Kartentisch",
+  "cm": [
+   -1050.0,
+   900.0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": 56.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Cult_Bank",
+  "cm": [
+   -350.0,
+   900.0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": 56.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Cult_Kiste",
+  "cm": [
+   350.0,
+   900.0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": 56.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Cult_Kabel",
+  "cm": [
+   850.0,
+   900.0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ }
+]
