@@ -2199,6 +2199,20 @@ FVector AOutpostCharacter::Muzzle() const
 	return Hand->GetComponentTransform().TransformPosition(FVector(WeaponIndex == 0 ? 92.f : 44.f, 0, 7));
 }
 
+FVector AOutpostCharacter::GetVisualMuzzleLocation() const
+{
+	// Finding 8: Visual muzzle flash & tracer originate at the visible skeletal weapon's muzzle_cm,
+	// while ballistic Shoot() / Muzzle() remain bit-for-bit identical to accepted 7f5a804!
+	if (RealWeaponMeshes.IsValidIndex(WeaponIndex))
+	{
+		if (const USkeletalMeshComponent* Wep = RealWeaponMeshes[WeaponIndex]; Wep && Wep->IsVisible())
+		{
+			return Wep->GetComponentTransform().TransformPosition(OutpostCharacterAnimRules::GetWeaponMuzzleLocal(WeaponIndex == 1));
+		}
+	}
+	return Muzzle();
+}
+
 void AOutpostCharacter::Shoot()
 {
 	const FOutpostWeaponDef& Def = Weapon();
@@ -2258,11 +2272,15 @@ void AOutpostCharacter::Shoot()
 
 void AOutpostCharacter::ShowShot(const FVector& End)
 {
-	const FVector From = Muzzle();
+	const FVector From = GetVisualMuzzleLocation();
 	Kick = 1.f;
 	Jolt = 1.f;
 	JoltSide = -JoltSide;
-	Flash->SetIntensity(9000.f);
+	if (Flash)
+	{
+		Flash->SetWorldLocation(From);
+		Flash->SetIntensity(9000.f);
+	}
 	PlayRealWeaponAnim(WeaponIndex, false);
 	OutpostShapes::Tracer(GetWorld(), From, End);
 	UOutpostAudio::Play(this, Weapon().Sound, IsLocallyControlled() ? nullptr : &From, 0.85f, 0.03f);
@@ -2270,7 +2288,7 @@ void AOutpostCharacter::ShowShot(const FVector& End)
 
 void AOutpostCharacter::MulticastShot_Implementation(FVector_NetQuantize End)
 {
-	if (GetNetMode() != NM_DedicatedServer && !IsLocallyControlled() && WeaponModels.Num() > 0)
+	if (GetNetMode() != NM_DedicatedServer && !IsLocallyControlled() && (WeaponModels.Num() > 0 || RealWeaponMeshes.Num() > 0))
 	{
 		ShowShot(End);
 	}

@@ -287,6 +287,8 @@ private:
 	void Shoot();
 	void ShowShot(const FVector& End);
 	FVector Muzzle() const;
+	/** Visual-only muzzle position from the active skeletal weapon mesh (never alters Shoot() / Muzzle() ballistics!). */
+	FVector GetVisualMuzzleLocation() const;
 	int32 ResolveWeaponReserve(const FOutpostWeaponDef& Def, bool bIsSidearm) const;
 	void SaveAmmoToInstanceCache(int32 SlotIndex);
 	void ResetBurstAndReloadForWeaponSwap();
