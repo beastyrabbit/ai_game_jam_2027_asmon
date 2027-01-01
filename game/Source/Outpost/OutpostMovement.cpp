@@ -41,6 +41,7 @@ public:
 		Super::Clear();
 		bDodge = bSprint = bAim = bProne = false;
 		bLadderUse = bLadderDismount = false;
+		bWaitForNeutralClimb = false;
 		QuantizedClimbInput = 0;
 		SavedLadderId = INDEX_NONE;
 		SavedLadderRemountCooldown = 0.f;
@@ -58,6 +59,7 @@ public:
 		const FOutpostSavedMove* Other = static_cast<const FOutpostSavedMove*>(NewMove.Get());
 		return bDodge == Other->bDodge && bSprint == Other->bSprint && bAim == Other->bAim && bProne == Other->bProne
 			&& !bLadderUse && !Other->bLadderUse && !bLadderDismount && !Other->bLadderDismount
+			&& bWaitForNeutralClimb == Other->bWaitForNeutralClimb
 			&& QuantizedClimbInput == Other->QuantizedClimbInput
 			&& SavedLadderId == Other->SavedLadderId
 			&& SavedLadderRemountCooldown <= 0.f && Other->SavedLadderRemountCooldown <= 0.f
@@ -76,6 +78,7 @@ public:
 		bProne = Move->bWantsProne;
 		bLadderUse = Move->bWantsLadderUse;
 		bLadderDismount = Move->bWantsLadderDismount;
+		bWaitForNeutralClimb = Move->bWaitForNeutralClimbInput;
 		QuantizedClimbInput = QuantizeClimbInputValue(Move->ClimbInput);
 		SavedLadderId = Move->ActiveLadderId;
 		SavedLadderRemountCooldown = Move->LadderRemountCooldown;
@@ -93,6 +96,7 @@ public:
 		UOutpostMovement* Move = CastChecked<UOutpostMovement>(Character->GetCharacterMovement());
 		Move->bWantsLadderUse = bLadderUse;
 		Move->bWantsLadderDismount = bLadderDismount;
+		Move->bWaitForNeutralClimbInput = bWaitForNeutralClimb;
 		Move->ClimbInput = static_cast<float>(QuantizedClimbInput) / 100.f;
 		Move->DodgeLeft = DodgeLeft;
 		Move->DodgeCooldown = DodgeCooldown;
@@ -116,6 +120,7 @@ private:
 	bool bProne = false;
 	bool bLadderUse = false;
 	bool bLadderDismount = false;
+	bool bWaitForNeutralClimb = false;
 	int8 QuantizedClimbInput = 0;
 	int32 SavedLadderId = INDEX_NONE;
 	float SavedLadderRemountCooldown = 0.f;
@@ -339,12 +344,18 @@ void UOutpostMovement::OnMovementModeChanged(EMovementMode PreviousMovementMode,
 	else if (bWasClimbing && !bNowClimbing)
 	{
 		ApplyLadderCollisionOverlap(false);
+		bWaitForNeutralClimbInput = false;
+		float CooldownSec = OutpostLadderRules::DefaultRemountCooldownSeconds;
 		if (CharacterOwner)
 		{
 			CharacterOwner->bUseControllerRotationYaw = true;
+			if (const AOutpostCharacter* OutpostChar = Cast<AOutpostCharacter>(CharacterOwner))
+			{
+				CooldownSec = OutpostChar->GetReplicatedLadderCooldownSeconds();
+			}
 		}
 		ActiveLadderId = INDEX_NONE;
-		LadderRemountCooldown = FMath::Max(LadderRemountCooldown, OutpostLadderRules::DefaultRemountCooldownSeconds);
+		LadderRemountCooldown = FMath::Max(LadderRemountCooldown, CooldownSec);
 	}
 }
 
@@ -370,6 +381,13 @@ bool UOutpostMovement::EnterLadder(const FOutpostLadderDef& Def, EOutpostLadderE
 	const FVector EntryLocation = OutpostLadderRules::ComputeClimbLocationForFeetZ(Def, EntryFeetZ, StandingHalfHeight);
 
 	ActiveLadderId = Def.LadderId;
+	// If mounting from the top walkway while holding Forward (W), treat forward input as neutral until released
+	// so the player does not immediately climb right back out at the top!
+	bWaitForNeutralClimbInput = (Side == EOutpostLadderEntrySide::Top && ClimbInput > 0.05f);
+	if (AOutpostCharacter* OutpostChar = Cast<AOutpostCharacter>(CharacterOwner))
+	{
+		OutpostChar->SetReplicatedLadderCooldownSeconds(OutpostLadderRules::DefaultRemountCooldownSeconds);
+	}
 	SetMovementMode(MOVE_Custom, static_cast<uint8>(EOutpostCustomMovement::Ladder));
 	UpdatedComponent->SetWorldLocationAndRotation(EntryLocation, Def.ClimbForward.Rotation(), false, nullptr, ETeleportType::TeleportPhysics);
 	Velocity = FVector::ZeroVector;
@@ -478,15 +496,20 @@ bool UOutpostMovement::TryExitLadderBottom(const FOutpostLadderDef& Def)
 
 void UOutpostMovement::DismountJumpOff(const FOutpostLadderDef& Def, bool bFromDamage)
 {
+	const float CooldownSec = bFromDamage
+		? OutpostLadderRules::DamageRemountCooldownSeconds
+		: OutpostLadderRules::DefaultRemountCooldownSeconds;
+	if (AOutpostCharacter* OutpostChar = Cast<AOutpostCharacter>(CharacterOwner))
+	{
+		OutpostChar->SetReplicatedLadderCooldownSeconds(CooldownSec);
+	}
 	const FVector LaunchVel = Def.IsValid()
 		? OutpostLadderRules::ComputeJumpOffVelocity(Def, bFromDamage)
 		: FVector(0.f, 0.f, OutpostLadderRules::JumpOffUpSpeedCmPerSec);
 	SetMovementMode(MOVE_Falling);
 	Velocity = LaunchVel;
 	Acceleration = FVector::ZeroVector;
-	LadderRemountCooldown = FMath::Max(
-		LadderRemountCooldown,
-		bFromDamage ? OutpostLadderRules::DamageRemountCooldownSeconds : OutpostLadderRules::DefaultRemountCooldownSeconds);
+	LadderRemountCooldown = FMath::Max(LadderRemountCooldown, CooldownSec);
 	bForceNextFloorCheck = true;
 }
 
@@ -672,7 +695,20 @@ void UOutpostMovement::PhysLadder(float DeltaTime, int32 Iterations)
 	const FVector CurrentLoc = UpdatedComponent->GetComponentLocation();
 	const float CurrentFeetZ = CurrentLoc.Z - HalfHeight;
 
-	const FOutpostClimbStepResult Step = OutpostLadderRules::EvaluateClimbStep(Def, CurrentFeetZ, ClimbInput, DeltaTime);
+	float EffectiveClimbInput = ClimbInput;
+	if (bWaitForNeutralClimbInput)
+	{
+		if (ClimbInput <= 0.05f)
+		{
+			bWaitForNeutralClimbInput = false;
+		}
+		else
+		{
+			EffectiveClimbInput = 0.f;
+		}
+	}
+
+	const FOutpostClimbStepResult Step = OutpostLadderRules::EvaluateClimbStep(Def, CurrentFeetZ, EffectiveClimbInput, DeltaTime);
 	if (Step.Outcome == EOutpostClimbStepOutcome::ExitTop)
 	{
 		if (TryExitLadderTop(Def))

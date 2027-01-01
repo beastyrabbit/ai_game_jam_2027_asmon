@@ -257,6 +257,9 @@ struct FOutpostItemInstance
 	UPROPERTY() bool bAutoCollect = false;
 	/** Gold diamond indicator for newly looted items until inspected. */
 	UPROPERTY() bool bIsNewLoot = false;
+	/** Persisted weapon ammo per item InstanceId (-2 = uninitialized; Reserve -1 = unlimited). */
+	UPROPERTY() int32 SavedMagazine = -2;
+	UPROPERTY() int32 SavedReserve = -2;
 
 	const FOutpostAttachedPart* FindAttachment(EOutpostWeaponAttachSlot Slot) const
 	{
@@ -288,7 +291,9 @@ struct FOutpostItemInstance
 			&& GridY == Other.GridY
 			&& bRotated == Other.bRotated
 			&& bAutoCollect == Other.bAutoCollect
-			&& bIsNewLoot == Other.bIsNewLoot;
+			&& bIsNewLoot == Other.bIsNewLoot
+			&& SavedMagazine == Other.SavedMagazine
+			&& SavedReserve == Other.SavedReserve;
 	}
 
 	bool operator!=(const FOutpostItemInstance& Other) const { return !(*this == Other); }

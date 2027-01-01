@@ -90,8 +90,12 @@ public:
 	/** Quest/buff hooks (for Outpost.Buff.SpeakersMusic reload bonus & Player.Weapon.Patience unlock). */
 	void SetReloadSpeedMultiplier(float InMultiplier);
 	float GetReloadSpeedMultiplier() const { return ReloadSpeedMultiplier; }
+	/** Quest unlock flag for Player.Weapon.Patience. */
 	void SetPatienceUnlocked(bool bUnlocked);
 	bool HasPatienceUnlocked() const { return bPatienceUnlocked; }
+	/** Replicated ladder remount cooldown duration so client & server match (0.45s normal, 0.65s after hit). */
+	void SetReplicatedLadderCooldownSeconds(float Seconds);
+	float GetReplicatedLadderCooldownSeconds() const { return ReplicatedLadderCooldownSeconds; }
 
 	/** Resolves Forward (+1/-1) and Right (+1/-1) movement axes from UOutpostInputRouter::GetCombinedMoveInput() (X=Forward, Y=Right). */
 	static void ExtractMoveAxes(const FVector2f& CombinedMove, float& OutForward, float& OutRight);
@@ -213,9 +217,9 @@ private:
 	void ServerSelectWeapon(uint8 Index);
 	UFUNCTION(NetMulticast, Unreliable)
 	void MulticastShot(FVector_NetQuantize End);
-	/** Puts the client right when the server counted differently. */
+	/** Puts the client right when the server counted differently (scoped to exact WeaponInstanceId). */
 	UFUNCTION(Client, Reliable)
-	void ClientAmmo(uint8 Index, int32 Magazine, int32 Reserve);
+	void ClientAmmo(uint8 Index, int64 WeaponInstanceId, int32 Magazine, int32 Reserve);
 	UFUNCTION(Client, Reliable)
 	void ClientHurt(FVector_NetQuantize AttackerLocation);
 
@@ -240,6 +244,8 @@ private:
 	UPROPERTY(Replicated) float ReloadSpeedMultiplier = 1.f;
 	/** Quest unlock flag for Player.Weapon.Patience. */
 	UPROPERTY(Replicated) bool bPatienceUnlocked = false;
+	/** Replicated ladder remount cooldown duration (0.45s normal, 0.65s damage knock-off) so client & server stay identical. */
+	UPROPERTY(Replicated) float ReplicatedLadderCooldownSeconds = 0.45f;
 
 	TArray<FAmmo> Ammo;
 	/** Per-inventory-item ammo persistence so swapping weapons never refills magazines and two identical guns keep separate ammo. */

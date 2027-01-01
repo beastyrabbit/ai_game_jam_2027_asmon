@@ -253,6 +253,10 @@ bool FOutpostLiftSoloStragglersCompanionsAndRecoveryTest::RunTest(const FString&
 	TestFalse(TEXT("Bottom doors closed on arrival"), Lift->AreBottomDoorsOpen());
 	TestEqual(TEXT("Floor zone switched to raum5_porter (Hall)"), Lift->GetCurrentFloorZone(), FName(TEXT("raum5_porter")));
 	TestEqual(TEXT("OnArrivedAtFloor reported raum5_porter"), ArrivedZone, FName(TEXT("raum5_porter")));
+	TestFalse(TEXT("Companion disembarked safely out of cabin upon top arrival"),
+		OutpostLiftRules::IsPointInsideCabin(Lift->GetActorLocation(), Companion->GetActorLocation()));
+	TestFalse(TEXT("Disembarked companion is safely outside lower nest"),
+		OutpostLiftRules::IsPointInLowerNest(Companion->GetActorLocation()));
 
 	// 5. Player1 exits cabin into Porter hall -> empty cabin sees Straggler2 still in lower nest -> automatically returns down!
 	Player1->SetActorLocation(OutpostLiftRules::ResolveSafeTopExitPosition(TopPos));
@@ -266,12 +270,14 @@ bool FOutpostLiftSoloStragglersCompanionsAndRecoveryTest::RunTest(const FString&
 	TestFalse(TEXT("Bottom doors closed during ReturningDown"), Lift->AreBottomDoorsOpen());
 	TestFalse(TEXT("Top doors closed during ReturningDown"), Lift->AreTopDoorsOpen());
 
-	// Finish return trip down -> opens at bottom for Straggler2!
+	// Finish return trip down -> opens at bottom for Straggler2 while Companion STAYS safely up in Porter hall!
 	T += 16.5;
 	Lift->StepLift(T, 16.5f);
 	TestEqual(TEXT("Returned to WaitingAtBottom for straggler"),
 		static_cast<uint8>(Lift->GetPhase()), static_cast<uint8>(EOutpostLiftPhase::WaitingAtBottom));
 	TestTrue(TEXT("Bottom doors open again for straggler"), Lift->AreBottomDoorsOpen());
+	TestFalse(TEXT("Companion stayed up in Porter hall and did NOT ride back down to lower nest"),
+		OutpostLiftRules::IsPointInLowerNest(Companion->GetActorLocation()));
 
 	// 6. Post-boss death/reload recovery: ResolvePostBossSafeSpawn places player safely in raum5_porter (outside lower nest)!
 	FTransform SafePostBoss;

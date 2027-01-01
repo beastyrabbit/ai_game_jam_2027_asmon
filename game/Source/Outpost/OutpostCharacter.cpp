@@ -99,6 +99,7 @@ void AOutpostCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
 	DOREPLIFETIME_CONDITION(AOutpostCharacter, ActionShown, COND_SkipOwner);
 	DOREPLIFETIME_CONDITION(AOutpostCharacter, ReloadSpeedMultiplier, COND_OwnerOnly);
 	DOREPLIFETIME_CONDITION(AOutpostCharacter, bPatienceUnlocked, COND_OwnerOnly);
+	DOREPLIFETIME_CONDITION(AOutpostCharacter, ReplicatedLadderCooldownSeconds, COND_OwnerOnly);
 }
 
 int32 AOutpostCharacter::ResolveWeaponReserve(const FOutpostWeaponDef& Def, bool bIsSidearm) const
@@ -140,6 +141,13 @@ void AOutpostCharacter::SaveAmmoToInstanceCache(int32 SlotIndex)
 	if (InstanceId > 0)
 	{
 		AmmoByInstanceId.Add(InstanceId, Ammo[SlotIndex]);
+		if (HasAuthority())
+		{
+			if (UOutpostInventoryComponent* Inv = AOutpostPlayerState::FindInventory(this))
+			{
+				Inv->SetItemAmmo(InstanceId, Ammo[SlotIndex].Magazine, Ammo[SlotIndex].Reserve, true);
+			}
+		}
 	}
 }
 
@@ -279,6 +287,11 @@ void AOutpostCharacter::PossessedBy(AController* NewController)
 
 void AOutpostCharacter::UnPossessed()
 {
+	// Dismount from any ladder BEFORE Super::UnPossessed() so disconnecting mid-climb never leaves the pawn stuck in MOVE_Custom.
+	if (IsClimbing())
+	{
+		Movement()->ForceDismountFromLadder(false);
+	}
 	ResetHeldInputs();
 	bProneWanted = false;
 	UnbindInputRouter();
@@ -368,7 +381,32 @@ void AOutpostCharacter::SyncAmmoWithInventory()
 	{
 		return;
 	}
-	// Persist the current sidearm ammo per InstanceId and restore if the sidearm instance itself changed.
+	// Persist the current sidearm ammo per InstanceId and restore from inventory/cache if the sidearm instance changed.
+	const UOutpostInventoryComponent* InvForRead = AOutpostPlayerState::FindInventory(this);
+	auto ResolvePersistedOrFreshAmmo = [this, InvForRead](int64 InstanceId, int32 SlotIndex, const FOutpostWeaponDef& Def) -> FAmmo
+	{
+		if (InstanceId > 0)
+		{
+			int32 InvMag = 0, InvRes = 0;
+			if (InvForRead && InvForRead->GetItemAmmo(InstanceId, InvMag, InvRes))
+			{
+				const FAmmo Loaded{ InvMag, InvRes };
+				AmmoByInstanceId.Add(InstanceId, Loaded);
+				return Loaded;
+			}
+			if (const FAmmo* Cached = AmmoByInstanceId.Find(InstanceId))
+			{
+				return *Cached;
+			}
+		}
+		const FAmmo Fresh{ GetEffectiveMagazineCapacity(SlotIndex), ResolveWeaponReserve(Def, SlotIndex == 1) };
+		if (InstanceId > 0)
+		{
+			AmmoByInstanceId.Add(InstanceId, Fresh);
+		}
+		return Fresh;
+	};
+
 	const int64 NewSidearmInstanceId = GetActiveWeaponInstanceId(1);
 	if (CachedSidearmInstanceId != NewSidearmInstanceId)
 	{
@@ -376,16 +414,7 @@ void AOutpostCharacter::SyncAmmoWithInventory()
 		CachedSidearmInstanceId = NewSidearmInstanceId;
 		if (NewSidearmInstanceId > 0)
 		{
-			if (const FAmmo* SavedSidearm = AmmoByInstanceId.Find(NewSidearmInstanceId))
-			{
-				Ammo[1] = *SavedSidearm;
-			}
-			else
-			{
-				const FOutpostWeaponDef& SidearmDef = WeaponForSlot(1);
-				Ammo[1] = {GetEffectiveMagazineCapacity(1), ResolveWeaponReserve(SidearmDef, true)};
-				AmmoByInstanceId.Add(NewSidearmInstanceId, Ammo[1]);
-			}
+			Ammo[1] = ResolvePersistedOrFreshAmmo(NewSidearmInstanceId, 1, WeaponForSlot(1));
 		}
 	}
 
@@ -425,25 +454,11 @@ void AOutpostCharacter::SyncAmmoWithInventory()
 			CachedMainWeaponInstanceId = NewMainInstanceId;
 			ResetBurstAndReloadForWeaponSwap();
 
-			if (NewMainInstanceId > 0)
-			{
-				if (const FAmmo* SavedMain = AmmoByInstanceId.Find(NewMainInstanceId))
-				{
-					Ammo[0] = *SavedMain;
-				}
-				else
-				{
-					Ammo[0] = {GetEffectiveMagazineCapacity(0), ResolveWeaponReserve(MainDef, false)};
-					AmmoByInstanceId.Add(NewMainInstanceId, Ammo[0]);
-				}
-			}
-			else
-			{
-				Ammo[0] = {GetEffectiveMagazineCapacity(0), ResolveWeaponReserve(MainDef, false)};
-			}
+			Ammo[0] = ResolvePersistedOrFreshAmmo(NewMainInstanceId, 0, MainDef);
+			SaveAmmoToInstanceCache(0);
 			if (HasAuthority())
 			{
-				ClientAmmo(0, Ammo[0].Magazine, Ammo[0].Reserve);
+				ClientAmmo(0, NewMainInstanceId, Ammo[0].Magazine, Ammo[0].Reserve);
 			}
 			if (bNewlyEquippedMain && WeaponIndex == 1)
 			{
@@ -455,6 +470,7 @@ void AOutpostCharacter::SyncAmmoWithInventory()
 			bHadEquippedMainWeapon = true;
 			CachedMainWeaponDefId = CurrentMainId;
 			CachedMainWeaponInstanceId = NewMainInstanceId;
+			Ammo[0] = ResolvePersistedOrFreshAmmo(NewMainInstanceId, 0, MainDef);
 			SaveAmmoToInstanceCache(0);
 		}
 	}
@@ -473,7 +489,7 @@ void AOutpostCharacter::SyncAmmoWithInventory()
 			SaveAmmoToInstanceCache(i);
 			if (HasAuthority())
 			{
-				ClientAmmo(static_cast<uint8>(i), Ammo[i].Magazine, Ammo[i].Reserve);
+				ClientAmmo(static_cast<uint8>(i), GetActiveWeaponInstanceId(i), Ammo[i].Magazine, Ammo[i].Reserve);
 			}
 		}
 	}
@@ -772,6 +788,20 @@ void AOutpostCharacter::SetPatienceUnlocked(bool bUnlocked)
 		// never grant a second duplicate copy here.
 		bPatienceUnlocked = bUnlocked;
 		SyncAmmoWithInventory();
+	}
+}
+
+void AOutpostCharacter::SetReplicatedLadderCooldownSeconds(float Seconds)
+{
+	const float Clamped = FMath::Clamp(Seconds, 0.1f, 3.f);
+	if (HasAuthority())
+	{
+		ReplicatedLadderCooldownSeconds = Clamped;
+		ForceNetUpdate();
+	}
+	else
+	{
+		ReplicatedLadderCooldownSeconds = Clamped;
 	}
 }
 
@@ -1330,7 +1360,7 @@ void AOutpostCharacter::ServerShoot_Implementation(uint8 Index, FVector_NetQuant
 	{
 		if (!bCounted)
 		{
-			ClientAmmo(Index, Count.Magazine, Count.Reserve);
+			ClientAmmo(Index, GetActiveWeaponInstanceId(Index), Count.Magazine, Count.Reserve);
 		}
 		return;
 	}
@@ -1462,7 +1492,7 @@ void AOutpostCharacter::ServerStartReload_Implementation(uint8 Index)
 	const int32 MaxMag = GetEffectiveMagazineCapacity(Index);
 	if (Count.Magazine >= MaxMag || Count.Reserve == 0)
 	{
-		ClientAmmo(Index, Count.Magazine, Count.Reserve);
+		ClientAmmo(Index, GetActiveWeaponInstanceId(Index), Count.Magazine, Count.Reserve);
 		return;
 	}
 	bServerReloadPending = true;
@@ -1501,7 +1531,7 @@ void AOutpostCharacter::ServerInsertMagazine_Implementation(uint8 Index)
 	FAmmo& Count = Ammo[Index];
 	if (!IsServerReloadInsertAllowed(IsAlive(), bServerReloadPending, ServerReloadWeaponIndex, Index, WeaponIndex, Now, ServerReloadStartTime, EffectiveReload, InsertAt))
 	{
-		ClientAmmo(Index, Count.Magazine, Count.Reserve);
+		ClientAmmo(Index, GetActiveWeaponInstanceId(Index), Count.Magazine, Count.Reserve);
 		return;
 	}
 	bServerReloadPending = false;
@@ -1513,9 +1543,20 @@ void AOutpostCharacter::ServerInsertMagazine_Implementation(uint8 Index)
 	SaveAmmoToInstanceCache(Index);
 }
 
-void AOutpostCharacter::ClientAmmo_Implementation(uint8 Index, int32 Magazine, int32 Reserve)
+void AOutpostCharacter::ClientAmmo_Implementation(uint8 Index, int64 WeaponInstanceId, int32 Magazine, int32 Reserve)
 {
-	if (Ammo.IsValidIndex(Index))
+	if (WeaponInstanceId > 0)
+	{
+		AmmoByInstanceId.Add(WeaponInstanceId, {Magazine, Reserve});
+	}
+	if (!Ammo.IsValidIndex(Index))
+	{
+		return;
+	}
+	// Apply directly to the active slot ONLY if the correction matches the currently equipped InstanceId
+	// (prevents a delayed server ammo correction from overwriting a newly swapped weapon!).
+	const int64 ActiveId = GetActiveWeaponInstanceId(Index);
+	if (WeaponInstanceId == 0 || ActiveId == 0 || ActiveId == WeaponInstanceId)
 	{
 		Ammo[Index] = {Magazine, Reserve};
 		SaveAmmoToInstanceCache(Index);
@@ -2095,6 +2136,6 @@ void AOutpostCharacter::Respawn()
 		const int32 Reserve = ResolveWeaponReserve(Def, i == 1);
 		Ammo[i] = {MagCap, Reserve};
 		SaveAmmoToInstanceCache(i);
-		ClientAmmo(i, MagCap, Reserve);
+		ClientAmmo(i, GetActiveWeaponInstanceId(i), MagCap, Reserve);
 	}
 }
