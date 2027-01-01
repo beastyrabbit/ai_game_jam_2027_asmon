@@ -240,14 +240,14 @@ void AOutpostCharacter::Autopilot(float DeltaSeconds)
 	for (TActorIterator<AOutpostEnemy> It(GetWorld()); It; ++It)
 	{
 		const float Distance = FVector::DistSquared(It->GetActorLocation(), GetActorLocation());
-		if (It->IsAlive() && Distance < Best)
+		if (It->IsAlive() && !It->IsInvulnerable() && Distance < Best)
 		{
 			Best = Distance;
 			Target = *It;
 		}
 	}
 	bTrigger = Target != nullptr;
-	if (Target)
+	if (Target && Controller)
 	{
 		Controller->SetControlRotation((Target->GetActorLocation() - Camera->GetComponentLocation()).Rotation());
 		AddMovementInput(GetActorRightVector(), FMath::Sin(GetWorld()->GetTimeSeconds() * 0.7f));
@@ -596,9 +596,11 @@ float AOutpostCharacter::GetHurtAge() const
 void AOutpostCharacter::ServerBitten_Implementation(AOutpostEnemy* Enemy)
 {
 	const double Now = GetWorld()->GetTimeSeconds();
-	// Only a bite that the server itself announced counts, once, and from nearby.
-	if (!Enemy || !IsAlive() || FMath::Abs(Now - Enemy->LastBiteTime) > 0.6
-		|| FVector::Dist(Enemy->GetActorLocation(), GetActorLocation()) > Enemy->Def().AttackRange + 350.f)
+	// Only a bite that the server itself announced counts, once, from nearby, with clear line of sight.
+	if (!Enemy || !Enemy->IsAlive() || Enemy->IsInvulnerable() || !IsAlive()
+		|| FMath::Abs(Now - Enemy->LastBiteTime) > 0.6
+		|| FVector::Dist(Enemy->GetActorLocation(), GetActorLocation()) > Enemy->Def().AttackRange + 350.f
+		|| !Enemy->HasAttackLineOfSight(this))
 	{
 		return;
 	}

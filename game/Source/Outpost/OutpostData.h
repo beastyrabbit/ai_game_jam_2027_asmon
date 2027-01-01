@@ -107,6 +107,7 @@ class UOutpostData : public UGameInstanceSubsystem
 public:
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
 
+	static const UOutpostData* Find(const UObject* WorldContext);
 	static const UOutpostData& Get(const UObject* WorldContext);
 
 	const TArray<FOutpostWeaponDef>& Weapons() const { return WeaponFile.Weapons; }

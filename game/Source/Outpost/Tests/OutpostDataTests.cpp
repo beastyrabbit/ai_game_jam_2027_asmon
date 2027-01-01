@@ -35,6 +35,86 @@ namespace
 		return true;
 	}
 
+	bool FindNullJsonValue(const TSharedPtr<FJsonValue>& Value, const FString& Path, FString& OutNullPath)
+	{
+		if (!Value.IsValid() || Value->IsNull())
+		{
+			OutNullPath = Path;
+			return true;
+		}
+		if (Value->Type == EJson::Object)
+		{
+			const TSharedPtr<FJsonObject> Obj = Value->AsObject();
+			if (Obj.IsValid())
+			{
+				for (const TPair<FString, TSharedPtr<FJsonValue>>& Pair : Obj->Values)
+				{
+					const FString ChildPath = Path.IsEmpty() ? Pair.Key : (Path + TEXT(".") + Pair.Key);
+					if (FindNullJsonValue(Pair.Value, ChildPath, OutNullPath))
+					{
+						return true;
+					}
+				}
+			}
+		}
+		else if (Value->Type == EJson::Array)
+		{
+			const TArray<TSharedPtr<FJsonValue>>& Arr = Value->AsArray();
+			for (int32 i = 0; i < Arr.Num(); ++i)
+			{
+				const FString ChildPath = FString::Printf(TEXT("%s[%d]"), *Path, i);
+				if (FindNullJsonValue(Arr[i], ChildPath, OutNullPath))
+				{
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	template <typename TStruct>
+	bool StrictParseRejectingNullAndUnknown(const FString& JsonText, TStruct& OutStruct, FString& OutError)
+	{
+		TSharedPtr<FJsonObject> Root;
+		const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(JsonText);
+		if (!FJsonSerializer::Deserialize(Reader, Root) || !Root.IsValid())
+		{
+			OutError = TEXT("invalid JSON syntax");
+			return false;
+		}
+		FString NullPath;
+		if (FindNullJsonValue(MakeShared<FJsonValueObject>(Root), FString(), NullPath))
+		{
+			OutError = FString::Printf(TEXT("null value at '%s'"), *NullPath);
+			return false;
+		}
+		FText FailReason;
+		TArray<FJsonImportDiagnostic> Diagnostics;
+		const bool bOk = FJsonObjectConverter::JsonObjectToUStruct(
+			Root.ToSharedRef(),
+			&OutStruct,
+			0,
+			0,
+			true,
+			&FailReason,
+			nullptr,
+			&Diagnostics,
+			EJsonObjectImportFlags::StrictForImmutableStructs | EJsonObjectImportFlags::EnforceDeclaredBounds);
+		if (!bOk)
+		{
+			OutError = FailReason.ToString();
+			return false;
+		}
+		if (!Diagnostics.IsEmpty())
+		{
+			const FJsonImportDiagnostic& First = Diagnostics[0];
+			OutError = FString::Printf(TEXT("diagnostic kind=%d path='%s' key='%s'"),
+				static_cast<int32>(First.Kind), *First.Path, *First.JsonKey);
+			return false;
+		}
+		return true;
+	}
+
 	bool CheckJsonVec3(const TSharedPtr<FJsonObject>& Obj, const TCHAR* Field, bool bRequirePositive)
 	{
 		const TArray<TSharedPtr<FJsonValue>>* Arr = nullptr;
@@ -72,10 +152,10 @@ bool FOutpostWeaponsAndEnemiesJsonTest::RunTest(const FString& Parameters)
 	}
 
 	FOutpostWeaponFile WeaponFile;
-	FText WeaponsFailReason;
-	const bool bWeaponsParsed = FJsonObjectConverter::JsonObjectStringToUStruct(WeaponsText, &WeaponFile, 0, 0, true, &WeaponsFailReason);
+	FString WeaponsError;
+	const bool bWeaponsParsed = StrictParseRejectingNullAndUnknown(WeaponsText, WeaponFile, WeaponsError);
 	if (!TestTrue(
-		FString::Printf(TEXT("weapons.json strictly parses into FOutpostWeaponFile (%s)"), *WeaponsFailReason.ToString()),
+		FString::Printf(TEXT("weapons.json strictly parses with no nulls or unknown keys (%s)"), *WeaponsError),
 		bWeaponsParsed))
 	{
 		return false;
@@ -122,10 +202,10 @@ bool FOutpostWeaponsAndEnemiesJsonTest::RunTest(const FString& Parameters)
 	}
 
 	FOutpostEnemyFile EnemyFile;
-	FText EnemiesFailReason;
-	const bool bEnemiesParsed = FJsonObjectConverter::JsonObjectStringToUStruct(EnemiesText, &EnemyFile, 0, 0, true, &EnemiesFailReason);
+	FString EnemiesError;
+	const bool bEnemiesParsed = StrictParseRejectingNullAndUnknown(EnemiesText, EnemyFile, EnemiesError);
 	if (!TestTrue(
-		FString::Printf(TEXT("enemies.json strictly parses into FOutpostEnemyFile (%s)"), *EnemiesFailReason.ToString()),
+		FString::Printf(TEXT("enemies.json strictly parses with no nulls or unknown keys (%s)"), *EnemiesError),
 		bEnemiesParsed))
 	{
 		return false;
@@ -157,6 +237,16 @@ bool FOutpostWeaponsAndEnemiesJsonTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("wave.alive > 0"), EnemyFile.Wave.Alive > 0);
 	TestTrue(TEXT("wave.respawnSeconds > 0"), EnemyFile.Wave.RespawnSeconds > 0.f);
 	TestTrue(TEXT("wave.oldEvery >= 0"), EnemyFile.Wave.OldEvery >= 0);
+
+	// Negative checks: strict parser must explicitly reject null fields and unknown keys.
+	{
+		FOutpostWaveDef BadWave;
+		FString BadErr;
+		TestFalse(TEXT("Strict parser rejects null value"),
+			StrictParseRejectingNullAndUnknown(TEXT("{\"alive\": null, \"respawnSeconds\": 1.5, \"oldEvery\": 7}"), BadWave, BadErr));
+		TestFalse(TEXT("Strict parser rejects unknown key"),
+			StrictParseRejectingNullAndUnknown(TEXT("{\"alive\": 10, \"respawnSeconds\": 1.5, \"oldEvery\": 7, \"typoKey\": 1}"), BadWave, BadErr));
+	}
 
 	return !HasAnyErrors();
 }

@@ -2,14 +2,19 @@
 
 #include "CollisionQueryParams.h"
 #include "CollisionShape.h"
+#include "Components/BoxComponent.h"
+#include "Components/CapsuleComponent.h"
 #include "Dom/JsonObject.h"
 #include "Dom/JsonValue.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "GameFramework/Character.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "OutpostArena.h"
+#include "OutpostCharacter.h"
+#include "OutpostData.h"
 #include "OutpostGameMode.h"
 #include "OutpostGate.h"
 #include "OutpostGraybox.h"
@@ -286,6 +291,116 @@ bool FOutpostGrayboxStartupTest::RunTest(const FString& Parameters)
 	{
 		TestTrue(TEXT("sperre_osttor blocks pawns again after reset"),
 			World->OverlapAnyTestByChannel((*OsttorBoxes)[0].Center, FQuat::Identity, ECC_Pawn, ProbeSphere));
+	}
+
+	WorldWrapper.DestroyTestWorld(false);
+	WorldWrapper.ForwardErrorMessages(this);
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostGateTrappedCharacterTest,
+	"Outpost.Graybox.GateTrappedCharacter",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostGateTrappedCharacterTest::RunTest(const FString& Parameters)
+{
+	// Verify UOutpostData::Find safely returns nullptr on invalid contexts.
+	TestNull(TEXT("UOutpostData::Find returns nullptr for null context"), UOutpostData::Find(nullptr));
+
+	FTestConsoleVariable RoomCVar(TEXT("outpost.Room"));
+	RoomCVar.Set(TEXT("graybox"));
+	FTestConsoleVariable EnemiesCVar(TEXT("outpost.Enemies"));
+	EnemiesCVar.Set(-1);
+
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create test Game world"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		WorldWrapper.ForwardErrorMessages(this);
+		return false;
+	}
+	if (!TestTrue(TEXT("BeginPlay in test Game world"), WorldWrapper.BeginPlayInTestWorld()))
+	{
+		WorldWrapper.ForwardErrorMessages(this);
+		return false;
+	}
+
+	UWorld* World = WorldWrapper.GetTestWorld();
+	const UOutpostGrayboxData* Data = UOutpostGrayboxData::Find(World);
+	const TArray<FOutpostGrayboxBox>* TorNordBoxes = Data ? Data->FindGateBoxes(TEXT("tor_nord")) : nullptr;
+	AOutpostGate* TorNord = AOutpostGate::FindGate(World, TEXT("tor_nord"));
+	if (!TestNotNull(TEXT("tor_nord gate spawned"), TorNord)
+		|| !TestTrue(TEXT("tor_nord boxes loaded"), TorNordBoxes && !TorNordBoxes->IsEmpty()))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+
+	const FOutpostGrayboxBox& GateBox = (*TorNordBoxes)[0];
+	const FTransform BoxTransform(FRotator(GateBox.Pitch, GateBox.Yaw, 0.f), GateBox.Center);
+	const FVector InsideGate = FVector(GateBox.Center.X, GateBox.Center.Y, GateBox.Center.Z - GateBox.Size.Z * 0.5f + 100.f);
+
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+	// 1. Unobstructed close: character inside open gate is pushed out cleanly and gate closes.
+	TorNord->SetOpen(true);
+	AOutpostCharacter* FreeChar = World->SpawnActor<AOutpostCharacter>(InsideGate, FRotator::ZeroRotator, SpawnParams);
+	if (TestNotNull(TEXT("Spawned character inside tor_nord"), FreeChar))
+	{
+		TorNord->SetOpen(false);
+		TestFalse(TEXT("tor_nord closes when character has a free push-out spot"), TorNord->IsOpen());
+		TestFalse(TEXT("tor_nord is not pending close after clean push-out"), TorNord->IsPendingClose());
+		const FVector LocalAfter = BoxTransform.InverseTransformPosition(FreeChar->GetActorLocation());
+		const float Radius = FreeChar->GetCapsuleComponent()->GetScaledCapsuleRadius();
+		const bool bStillInside = FMath::Abs(LocalAfter.X) < GateBox.Size.X * 0.5f + Radius
+			&& FMath::Abs(LocalAfter.Y) < GateBox.Size.Y * 0.5f + Radius;
+		TestFalse(TEXT("Character was pushed clear of closed tor_nord"), bStillInside);
+		FreeChar->Destroy();
+	}
+
+	// 2. Trapped close: surrounding solid blockers deny every push-out spot -> gate stays open & retries until clear.
+	TorNord->SetOpen(true);
+	AOutpostCharacter* TrappedChar = World->SpawnActor<AOutpostCharacter>(InsideGate, FRotator::ZeroRotator, SpawnParams);
+	AActor* CageActor = World->SpawnActor<AActor>(InsideGate, FRotator::ZeroRotator, SpawnParams);
+	if (TestNotNull(TEXT("Spawned trapped character"), TrappedChar) && TestNotNull(TEXT("Spawned blocker cage"), CageActor))
+	{
+		UBoxComponent* CageRoot = NewObject<UBoxComponent>(CageActor);
+		CageRoot->SetMobility(EComponentMobility::Static);
+		CageRoot->SetCollisionProfileName(TEXT("BlockAll"));
+		CageRoot->SetBoxExtent(FVector(1200.f, 1200.f, 600.f));
+		CageActor->SetRootComponent(CageRoot);
+		CageRoot->SetWorldLocation(InsideGate);
+		CageRoot->RegisterComponent();
+
+		// 2a. SetOpen(false) must defer while blocked.
+		TorNord->SetOpen(false);
+		TestTrue(TEXT("tor_nord stays open when character is trapped"), TorNord->IsOpen());
+		TestTrue(TEXT("tor_nord marks pending close while trapped"), TorNord->IsPendingClose());
+
+		// 2b. Initial BeginPlay/RefreshGate on a newly spawned closed gate must use the same defer logic.
+		AOutpostGate* FreshGate = World->SpawnActorDeferred<AOutpostGate>(
+			AOutpostGate::StaticClass(),
+			FTransform::Identity,
+			nullptr,
+			nullptr,
+			ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+		if (TestNotNull(TEXT("Spawned fresh gate to test RefreshGate fallback"), FreshGate))
+		{
+			FreshGate->InitializeGate(TEXT("tor_nord"), false);
+			FreshGate->FinishSpawning(FTransform::Identity);
+			TestTrue(TEXT("Initial RefreshGate keeps gate open when character is trapped"), FreshGate->IsOpen());
+			TestTrue(TEXT("Initial RefreshGate marks pending close when trapped"), FreshGate->IsPendingClose());
+			FreshGate->Destroy();
+		}
+
+		// 2c. Once blockers are removed, the retry timer pushes the character out and closes the gate.
+		CageActor->Destroy();
+		WorldWrapper.TickTestWorld(0.35f);
+		TestFalse(TEXT("tor_nord closes automatically once trapped area clears"), TorNord->IsOpen());
+		TestFalse(TEXT("tor_nord clears pending close after retry succeeds"), TorNord->IsPendingClose());
+
+		TrappedChar->Destroy();
 	}
 
 	WorldWrapper.DestroyTestWorld(false);

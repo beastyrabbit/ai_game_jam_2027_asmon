@@ -136,7 +136,11 @@ void AOutpostArena::BuildNavigation(const FBox& WorldBounds)
 		return;
 	}
 
-	NavSys->GetDefaultNavDataInstance(FNavigationSystem::Create);
+	NavSys->SpawnMissingNavigationData();
+	if (NavSys->NavDataSet.IsEmpty())
+	{
+		NavSys->GetDefaultNavDataInstance(FNavigationSystem::Create);
+	}
 
 	if (NavBounds)
 	{

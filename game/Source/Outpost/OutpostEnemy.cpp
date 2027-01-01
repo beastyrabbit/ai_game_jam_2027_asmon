@@ -1,6 +1,8 @@
 #include "OutpostEnemy.h"
 
 #include "AI/NavigationSystemBase.h"
+#include "CollisionQueryParams.h"
+#include "CollisionShape.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "EngineUtils.h"
@@ -12,6 +14,7 @@
 #include "Net/UnrealNetwork.h"
 #include "OutpostAudio.h"
 #include "OutpostCharacter.h"
+#include "OutpostGraybox.h"
 #include "OutpostShapes.h"
 #include "TimerManager.h"
 
@@ -19,6 +22,74 @@ static TAutoConsoleVariable<int32> CVarMaxAttackers(
 	TEXT("outpost.MaxAttackersPerPlayer"),
 	OutpostEnemyRules::DefaultMaxAttackersPerPlayer,
 	TEXT("Maximum number of enemies actively attacking the same player at once"));
+
+static TAutoConsoleVariable<int32> CVarMaxRepathsPerTick(
+	TEXT("outpost.MaxRepathsPerTick"),
+	16,
+	TEXT("Maximum synchronous NavMesh path queries issued per server tick across all enemies"));
+
+namespace
+{
+	constexpr float SpatialGridCellSizeCm = 300.f;
+
+	FIntPoint ToGridCell(const FVector& Location)
+	{
+		return FIntPoint(
+			FMath::FloorToInt(Location.X / SpatialGridCellSizeCm),
+			FMath::FloorToInt(Location.Y / SpatialGridCellSizeCm));
+	}
+
+	struct FOutpostEnemyFrameCache
+	{
+		TWeakObjectPtr<UWorld> World;
+		uint64 Frame = MAX_uint64;
+		double WorldTime = -1.0;
+		TArray<AOutpostCharacter*> LivingPlayers;
+		TMap<FIntPoint, TArray<AOutpostEnemy*>> EnemyGrid;
+		int32 RepathsThisTick = 0;
+
+		void RefreshIfNeeded(UWorld* InWorld)
+		{
+			if (!InWorld)
+			{
+				return;
+			}
+			const double Now = InWorld->GetTimeSeconds();
+			if (World.Get() == InWorld && Frame == GFrameCounter && FMath::IsNearlyEqual(WorldTime, Now))
+			{
+				return;
+			}
+			World = InWorld;
+			Frame = GFrameCounter;
+			WorldTime = Now;
+			RepathsThisTick = 0;
+			LivingPlayers.Reset();
+			EnemyGrid.Reset();
+
+			for (TActorIterator<AOutpostCharacter> It(InWorld); It; ++It)
+			{
+				if (It->IsAlive())
+				{
+					LivingPlayers.Add(*It);
+				}
+			}
+			for (TActorIterator<AOutpostEnemy> It(InWorld); It; ++It)
+			{
+				if (It->IsAlive())
+				{
+					EnemyGrid.FindOrAdd(ToGridCell(It->GetActorLocation())).Add(*It);
+				}
+			}
+		}
+	};
+
+	FOutpostEnemyFrameCache& GetEnemyFrameCache(UWorld* World)
+	{
+		static FOutpostEnemyFrameCache Cache;
+		Cache.RefreshIfNeeded(World);
+		return Cache;
+	}
+}
 
 AOutpostEnemy::AOutpostEnemy()
 {
@@ -38,6 +109,7 @@ AOutpostEnemy::AOutpostEnemy()
 	Move->bOrientRotationToMovement = true;
 	Move->RotationRate = FRotator(0, 600, 0);
 	Move->MaxAcceleration = 3200.f;
+	Move->UpdateNavAgent(*GetCapsuleComponent());
 
 	Visual = CreateDefaultSubobject<USceneComponent>(TEXT("Visual"));
 	Visual->SetupAttachment(GetCapsuleComponent());
@@ -69,6 +141,16 @@ void AOutpostEnemy::BeginPlay()
 		SetActorHiddenInGame(true);
 		SetActorEnableCollision(false);
 	}
+}
+
+void AOutpostEnemy::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	SetClaimedTarget(nullptr);
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(PendingBiteTimer);
+	}
+	Super::EndPlay(EndPlayReason);
 }
 
 void AOutpostEnemy::BuildParts()
@@ -121,10 +203,53 @@ int32 AOutpostEnemy::FindPart(const UPrimitiveComponent* Component) const
 	return Parts.IndexOfByPredicate([Component](const FPart& P) { return P.Mesh == Component; });
 }
 
+void AOutpostEnemy::SetClaimedTarget(AOutpostCharacter* NewTarget)
+{
+	AOutpostCharacter* OldTarget = ClaimedTarget.Get();
+	if (OldTarget == NewTarget)
+	{
+		return;
+	}
+	if (OldTarget)
+	{
+		OldTarget->RemoveAttacker();
+	}
+	ClaimedTarget = NewTarget;
+	if (NewTarget)
+	{
+		NewTarget->AddAttacker();
+	}
+}
+
+void AOutpostEnemy::ResetProgressTracker()
+{
+	ProgressTrackedGoal = FVector::ZeroVector;
+	ProgressBestRemainingCm = TNumericLimits<float>::Max();
+	LastProgressTime = -1.0;
+}
+
+bool AOutpostEnemy::HasAttackLineOfSight(const AOutpostCharacter* Target) const
+{
+	const UWorld* World = GetWorld();
+	if (!World || !Target)
+	{
+		return false;
+	}
+	const float Scale = Def().Scale;
+	const FVector Start = GetActorLocation() + FVector(0.f, 0.f, 35.f * Scale);
+	const FVector End = Target->GetActorLocation() + FVector(0.f, 0.f, 40.f);
+	FCollisionQueryParams Query(SCENE_QUERY_STAT(OutpostEnemyLOS), false, this);
+	Query.AddIgnoredActor(Target);
+	return !World->LineTraceTestByChannel(Start, End, ECC_WorldStatic, Query);
+}
+
 void AOutpostEnemy::Activate(int32 DefIndex, const FVector& Location)
 {
+	SetClaimedTarget(nullptr);
+	LastBiteTime = -100.0;
 	const FOutpostEnemyState Old = State;
 	State.Generation++;
+	State.HealRevision = 0;
 	State.DefIndex = DefIndex;
 	State.bDead = false;
 	State.bInvulnerable = false;
@@ -136,17 +261,20 @@ void AOutpostEnemy::Activate(int32 DefIndex, const FVector& Location)
 	}
 	const float Scale = Def().Scale;
 	GetCapsuleComponent()->SetCapsuleSize(48.f * Scale, 60.f * Scale);
+	GetCharacterMovement()->UpdateNavAgent(*GetCapsuleComponent());
 	GetCharacterMovement()->MaxWalkSpeed = Def().Speed;
 	SetActorLocation(Location + FVector(0, 0, 60.f * Scale + 5.f), false, nullptr, ETeleportType::TeleportPhysics);
 	BrainState = EOutpostEnemyBrainState::Chasing;
 	HomeLocation = GetActorLocation();
-	ClaimedTarget = nullptr;
 	PathPoints.Reset();
 	PathIndex = 0;
+	LastPathAttemptTime = -1.0;
 	NextPathUpdateTime = 0.0;
+	bLastPathFailed = false;
+	ConsecutivePathFailures = 0;
 	NextWakeCheckTime = 0.0;
-	StuckAnchor = HomeLocation;
-	StuckSinceTime = -1.0;
+	ReturnStartedTime = -1.0;
+	ResetProgressTracker();
 	ConsecutiveStuckResets = 0;
 	OnRep_State(Old);
 	ForceNetUpdate();
@@ -155,8 +283,7 @@ void AOutpostEnemy::Activate(int32 DefIndex, const FVector& Location)
 void AOutpostEnemy::SetHomeLocation(const FVector& InHomeLocation)
 {
 	HomeLocation = InHomeLocation;
-	StuckAnchor = InHomeLocation;
-	StuckSinceTime = -1.0;
+	ResetProgressTracker();
 }
 
 bool AOutpostEnemy::IsReusable() const
@@ -193,7 +320,8 @@ bool AOutpostEnemy::ApplyHit(int32 Part, float Damage, const FVector& Direction,
 		State.bDead = true;
 		State.bInvulnerable = false;
 		DeadSince = Now;
-		ClaimedTarget = nullptr;
+		LastBiteTime = -100.0;
+		SetClaimedTarget(nullptr);
 		PathPoints.Reset();
 	}
 	OnRep_State(Old);
@@ -207,18 +335,43 @@ void AOutpostEnemy::OnRep_State(const FOutpostEnemyState& Old)
 	{
 		return; // BeginPlay builds the parts from the current state.
 	}
-	if (State.Generation != Old.Generation)
+	const bool bRespawned = State.Generation != Old.Generation;
+	const bool bHealedReset = !bRespawned && State.HealRevision != Old.HealRevision;
+
+	if (bRespawned)
 	{
 		const float Scale = Def().Scale;
 		GetCapsuleComponent()->SetCapsuleSize(48.f * Scale, 60.f * Scale);
+		GetCharacterMovement()->UpdateNavAgent(*GetCapsuleComponent());
 		ResetParts();
 		SetActorHiddenInGame(false);
 		SetActorEnableCollision(true);
 	}
-	PredictedHealth = FMath::Min(PredictedHealth, State.Health);
+	else if (bHealedReset)
+	{
+		ResetParts();
+	}
+
+	if (bRespawned || bHealedReset || State.bInvulnerable || State.Health > Old.Health)
+	{
+		PredictedHealth = State.Health;
+	}
+	else
+	{
+		PredictedHealth = FMath::Min(PredictedHealth, State.Health);
+	}
+
+	if (bRespawned || bHealedReset || State.bInvulnerable || State.bDead)
+	{
+		Windup = 0.f;
+		if (UWorld* World = GetWorld())
+		{
+			World->GetTimerManager().ClearTimer(PendingBiteTimer);
+		}
+	}
 
 	const FVector Direction = State.LastHitDirection;
-	const uint16 NewlyBroken = State.BrokenParts & ~(State.Generation == Old.Generation ? Old.BrokenParts : 0);
+	const uint16 NewlyBroken = State.BrokenParts & ~((bRespawned || bHealedReset) ? 0 : Old.BrokenParts);
 	for (int32 i = 0; i < PartCount; ++i)
 	{
 		if (NewlyBroken & (1 << i))
@@ -229,7 +382,7 @@ void AOutpostEnemy::OnRep_State(const FOutpostEnemyState& Old)
 			UOutpostAudio::Play(this, TEXT("crack"), &Location, 0.7f, 0.15f);
 		}
 	}
-	if (State.bDead && (!Old.bDead || State.Generation != Old.Generation))
+	if (State.bDead && (!Old.bDead || bRespawned))
 	{
 		GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		GetCharacterMovement()->DisableMovement();
@@ -239,7 +392,7 @@ void AOutpostEnemy::OnRep_State(const FOutpostEnemyState& Old)
 		}
 		OutpostShapes::Splash(GetWorld(), GetActorLocation(), Direction, Color(Def().FleshColor), 16, 13.f);
 	}
-	else if (!State.bDead && State.Generation != Old.Generation)
+	else if (!State.bDead && bRespawned)
 	{
 		GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 		GetCharacterMovement()->SetMovementMode(MOVE_Falling);
@@ -293,6 +446,10 @@ void AOutpostEnemy::MulticastHit_Implementation(uint8 Part, FVector_NetQuantize 
 
 void AOutpostEnemy::MulticastAttack_Implementation(AOutpostCharacter* Target)
 {
+	if (State.bDead || State.bInvulnerable)
+	{
+		return;
+	}
 	WindupLength = Windup = Def().AttackWindup;
 	if (!Target || !Target->IsLocallyControlled())
 	{
@@ -300,12 +457,16 @@ void AOutpostEnemy::MulticastAttack_Implementation(AOutpostCharacter* Target)
 	}
 	TWeakObjectPtr<AOutpostCharacter> WeakTarget = Target;
 	const uint8 Generation = State.Generation;
-	FTimerHandle Handle;
-	GetWorldTimerManager().SetTimer(Handle, FTimerDelegate::CreateWeakLambda(this, [this, WeakTarget, Generation]
+	const uint8 HealRev = State.HealRevision;
+	GetWorldTimerManager().ClearTimer(PendingBiteTimer);
+	GetWorldTimerManager().SetTimer(PendingBiteTimer, FTimerDelegate::CreateWeakLambda(this, [this, WeakTarget, Generation, HealRev]
 	{
 		AOutpostCharacter* Player = WeakTarget.Get();
-		if (Player && IsAlive() && State.Generation == Generation && !Player->IsDodging()
-			&& FVector::Dist(Player->GetActorLocation(), GetActorLocation()) <= Def().AttackRange)
+		if (Player && IsAlive() && !IsInvulnerable()
+			&& State.Generation == Generation && State.HealRevision == HealRev
+			&& !Player->IsDodging()
+			&& FVector::Dist(Player->GetActorLocation(), GetActorLocation()) <= Def().AttackRange
+			&& HasAttackLineOfSight(Player))
 		{
 			Player->ServerBitten(this);
 		}
@@ -315,79 +476,197 @@ void AOutpostEnemy::MulticastAttack_Implementation(AOutpostCharacter* Target)
 void AOutpostEnemy::EnterSleeping(double Now)
 {
 	BrainState = EOutpostEnemyBrainState::Sleeping;
-	ClaimedTarget = nullptr;
+	SetClaimedTarget(nullptr);
+	LastBiteTime = -100.0;
 	PathPoints.Reset();
 	PathIndex = 0;
-	StuckSinceTime = -1.0;
+	bLastPathFailed = false;
+	ConsecutivePathFailures = 0;
+	ResetProgressTracker();
 	NextWakeCheckTime = Now + 0.5;
 }
 
-void AOutpostEnemy::EnterReturning()
+void AOutpostEnemy::EnterReturning(double Now)
 {
 	BrainState = EOutpostEnemyBrainState::Returning;
-	ClaimedTarget = nullptr;
+	SetClaimedTarget(nullptr);
+	LastBiteTime = -100.0;
 	PathPoints.Reset();
 	PathIndex = 0;
+	LastPathAttemptTime = -1.0;
 	NextPathUpdateTime = 0.0;
-	StuckAnchor = GetActorLocation();
-	StuckSinceTime = GetWorld()->GetTimeSeconds();
+	bLastPathFailed = false;
+	ConsecutivePathFailures = 0;
+	ConsecutiveStuckResets = 0;
+	ReturnStartedTime = Now;
+	ResetProgressTracker();
 	if (!State.bInvulnerable)
 	{
+		const FOutpostEnemyState Old = State;
 		State.bInvulnerable = true;
+		OnRep_State(Old);
 		ForceNetUpdate();
 	}
 }
 
 void AOutpostEnemy::FinishReturning()
 {
+	const FOutpostEnemyState Old = State;
 	State.Health = Def().Health;
 	State.bInvulnerable = false;
+	State.BrokenParts = 0;
+	State.HealRevision++;
+	for (int32 i = 0; i < PartCount; ++i)
+	{
+		PartHealth[i] = i >= FirstLeg ? 45.f : 20.f;
+	}
+	GetCharacterMovement()->MaxWalkSpeed = Def().Speed;
 	BrainState = EOutpostEnemyBrainState::Chasing;
+	ReturnStartedTime = -1.0;
 	PathPoints.Reset();
 	PathIndex = 0;
-	StuckAnchor = GetActorLocation();
-	StuckSinceTime = -1.0;
+	bLastPathFailed = false;
+	ConsecutivePathFailures = 0;
+	ResetProgressTracker();
 	ConsecutiveStuckResets = 0;
+	OnRep_State(Old);
 	ForceNetUpdate();
 }
 
-int32 AOutpostEnemy::CountAttackersFor(const AOutpostCharacter* Candidate) const
+void AOutpostEnemy::TeleportToSafeHome()
 {
-	if (!Candidate)
+	UWorld* World = GetWorld();
+	if (!World)
 	{
-		return 0;
+		FinishReturning();
+		return;
 	}
-	int32 Count = 0;
-	for (TActorIterator<AOutpostEnemy> It(GetWorld()); It; ++It)
+	const UNavigationSystemV1* NavSys = FNavigationSystem::GetCurrent<UNavigationSystemV1>(World);
+	const float HalfHeight = GetCapsuleComponent() ? GetCapsuleComponent()->GetScaledCapsuleHalfHeight() : 60.f;
+	const FNavAgentProperties& AgentProps = GetNavAgentPropertiesRef();
+	const FRotator Rot = GetActorRotation();
+
+	auto TryPlace = [this, World, NavSys, HalfHeight, &AgentProps, Rot](const FVector& Point, bool bProject) -> bool
 	{
-		if (*It != this && It->IsAlive() && It->GetClaimedTarget() == Candidate)
+		FVector Candidate = Point;
+		if (bProject && NavSys)
 		{
-			Count++;
+			FNavLocation Projected;
+			if (!NavSys->ProjectPointToNavigation(Point, Projected, FVector(220.f, 220.f, 260.f), &AgentProps))
+			{
+				return false;
+			}
+			Candidate = Projected.Location + FVector(0.f, 0.f, HalfHeight + 5.f);
+		}
+		if (World->FindTeleportSpot(this, Candidate, Rot))
+		{
+			return TeleportTo(Candidate, Rot, false, false);
+		}
+		return false;
+	};
+
+	bool bPlaced = TryPlace(HomeLocation, true) || TryPlace(HomeLocation, false);
+
+	// Search concentric rings around HomeLocation for a valid navigable fallback spot.
+	if (!bPlaced)
+	{
+		for (int32 Ring = 1; Ring <= 4 && !bPlaced; ++Ring)
+		{
+			const float Radius = Ring * 140.f;
+			for (int32 Dir = 0; Dir < 8 && !bPlaced; ++Dir)
+			{
+				const float AngleRad = FMath::DegreesToRadians(Dir * 45.f);
+				const FVector Probe = HomeLocation + FVector(FMath::Cos(AngleRad) * Radius, FMath::Sin(AngleRad) * Radius, 0.f);
+				bPlaced = TryPlace(Probe, true);
+			}
 		}
 	}
-	return Count;
+
+	// Fallback to any other clear enemy spawn marker in graybox.json.
+	if (!bPlaced)
+	{
+		if (const UOutpostGrayboxData* Data = UOutpostGrayboxData::Find(this); Data && Data->IsLoaded())
+		{
+			for (const FOutpostGrayboxMarker& Marker : Data->EnemySpawns())
+			{
+				if (TryPlace(Marker.Pos + FVector(0.f, 0.f, HalfHeight + 5.f), true))
+				{
+					HomeLocation = GetActorLocation();
+					bPlaced = true;
+					break;
+				}
+			}
+		}
+	}
+
+	// Final guaranteed fallback so a returning enemy can never remain stuck and permanently invulnerable.
+	if (!bPlaced)
+	{
+		SetActorLocation(HomeLocation + FVector(0.f, 0.f, HalfHeight + 10.f), false, nullptr, ETeleportType::TeleportPhysics);
+	}
+
+	FinishReturning();
 }
 
 void AOutpostEnemy::FollowNavPathTo(const FVector& Goal, double Now)
 {
-	const bool bNeedRepath = PathPoints.IsEmpty()
-		|| !PathPoints.IsValidIndex(PathIndex)
-		|| Now >= NextPathUpdateTime
-		|| FVector::DistSquared(Goal, LastPathGoal) > FMath::Square(150.f);
-	if (bNeedRepath)
+	UWorld* World = GetWorld();
+	FOutpostEnemyFrameCache& Cache = GetEnemyFrameCache(World);
+	const double Stagger = static_cast<double>(GetUniqueID() % 11) * 0.03;
+	const bool bGoalMoved = FVector::DistSquared(Goal, LastPathGoal) > FMath::Square(180.f);
+
+	bool bWantRepath = false;
+	if (bLastPathFailed)
 	{
-		NextPathUpdateTime = Now + 0.25 + static_cast<double>(GetUniqueID() % 7) * 0.03;
+		// After a failed pathfinding attempt, always wait out the failure cooldown before retrying.
+		bWantRepath = Now >= NextPathUpdateTime;
+	}
+	else if (LastPathAttemptTime < 0.0)
+	{
+		bWantRepath = true;
+	}
+	else if (Now >= NextPathUpdateTime)
+	{
+		bWantRepath = true;
+	}
+	else if ((PathPoints.IsEmpty() || !PathPoints.IsValidIndex(PathIndex) || bGoalMoved)
+		&& (Now - LastPathAttemptTime) >= 0.25)
+	{
+		bWantRepath = true;
+	}
+
+	const int32 MaxRepaths = FMath::Max(1, CVarMaxRepathsPerTick.GetValueOnGameThread());
+	if (bWantRepath && Cache.RepathsThisTick < MaxRepaths)
+	{
+		Cache.RepathsThisTick++;
+		LastPathAttemptTime = Now;
 		LastPathGoal = Goal;
-		UNavigationPath* NavPath = UNavigationSystemV1::FindPathToLocationSynchronously(GetWorld(), GetActorLocation(), Goal, this);
-		if (NavPath && NavPath->IsValid() && NavPath->PathPoints.Num() >= 2)
+		UNavigationPath* NavPath = UNavigationSystemV1::FindPathToLocationSynchronously(World, GetActorLocation(), Goal, this);
+		if (NavPath && NavPath->IsValid() && !NavPath->IsPartial() && NavPath->PathPoints.Num() >= 2)
 		{
 			PathPoints = NavPath->PathPoints;
 			PathIndex = 1;
+			bLastPathFailed = false;
+			ConsecutivePathFailures = 0;
+			NextPathUpdateTime = Now + 0.35 + Stagger;
+		}
+		else if (NavPath && NavPath->IsValid() && NavPath->PathPoints.Num() >= 2)
+		{
+			// Partial path (for example blocked by a closed gate): still walk toward the closest reachable edge,
+			// but mark the path as incomplete and apply the failure cooldown to avoid spamming queries.
+			PathPoints = NavPath->PathPoints;
+			PathIndex = 1;
+			bLastPathFailed = true;
+			ConsecutivePathFailures++;
+			NextPathUpdateTime = Now + OutpostEnemyRules::ComputePathFailureCooldown(ConsecutivePathFailures, Stagger);
 		}
 		else
 		{
 			PathPoints.Reset();
 			PathIndex = 0;
+			bLastPathFailed = true;
+			ConsecutivePathFailures++;
+			NextPathUpdateTime = Now + OutpostEnemyRules::ComputePathFailureCooldown(ConsecutivePathFailures, Stagger);
 		}
 	}
 
@@ -406,25 +685,40 @@ void AOutpostEnemy::FollowNavPathTo(const FVector& Goal, double Now)
 		}
 	}
 
-	const FVector SteerTarget = PathPoints.IsValidIndex(PathIndex) ? PathPoints[PathIndex] : Goal;
-	FVector Move = (SteerTarget - CurrentLocation).GetSafeNormal2D();
-	if (Move.IsNearlyZero())
+	FVector Move = FVector::ZeroVector;
+	if (PathPoints.IsValidIndex(PathIndex))
+	{
+		Move = (PathPoints[PathIndex] - CurrentLocation).GetSafeNormal2D();
+	}
+	else if (!bLastPathFailed)
 	{
 		Move = (Goal - CurrentLocation).GetSafeNormal2D();
 	}
 
-	// Keep neighboring runners from stacking into a single point without pushing them off narrow ramps.
-	for (TActorIterator<AOutpostEnemy> It(GetWorld()); It; ++It)
+	// Local spatial-grid separation: checks only the 3x3 neighborhood cells instead of all enemies.
+	const FIntPoint MyCell = ToGridCell(CurrentLocation);
+	for (int32 Dx = -1; Dx <= 1; ++Dx)
 	{
-		if (*It == this || !It->IsAlive())
+		for (int32 Dy = -1; Dy <= 1; ++Dy)
 		{
-			continue;
-		}
-		const FVector Away = CurrentLocation - It->GetActorLocation();
-		const float Distance = Away.Size2D();
-		if (Distance > 1.f && Distance < 140.f && FMath::Abs(Away.Z) < 120.f)
-		{
-			Move += Away.GetSafeNormal2D() * (1.f - Distance / 140.f) * 0.9f;
+			const TArray<AOutpostEnemy*>* Bucket = Cache.EnemyGrid.Find(FIntPoint(MyCell.X + Dx, MyCell.Y + Dy));
+			if (!Bucket)
+			{
+				continue;
+			}
+			for (const AOutpostEnemy* Other : *Bucket)
+			{
+				if (!Other || Other == this)
+				{
+					continue;
+				}
+				const FVector Away = CurrentLocation - Other->GetActorLocation();
+				const float Distance = Away.Size2D();
+				if (Distance > 1.f && Distance < 140.f && FMath::Abs(Away.Z) < 120.f)
+				{
+					Move += Away.GetSafeNormal2D() * (1.f - Distance / 140.f) * 0.9f;
+				}
+			}
 		}
 	}
 
@@ -440,58 +734,87 @@ void AOutpostEnemy::RecoverFromStuck(const FVector& Goal, double Now)
 	ConsecutiveStuckResets++;
 	PathPoints.Reset();
 	PathIndex = 0;
-	NextPathUpdateTime = 0.0;
+	NextPathUpdateTime = Now + 0.15;
+
+	if (BrainState == EOutpostEnemyBrainState::Returning)
+	{
+		TeleportToSafeHome();
+		return;
+	}
 
 	UWorld* World = GetWorld();
 	const UNavigationSystemV1* NavSys = FNavigationSystem::GetCurrent<UNavigationSystemV1>(World);
-	const float HalfHeight = GetCapsuleComponent() ? GetCapsuleComponent()->GetScaledCapsuleHalfHeight() : 60.f;
+	const UCapsuleComponent* Capsule = GetCapsuleComponent();
+	const float Radius = Capsule ? Capsule->GetScaledCapsuleRadius() : 48.f;
+	const float HalfHeight = Capsule ? Capsule->GetScaledCapsuleHalfHeight() : 60.f;
+	const FNavAgentProperties& AgentProps = GetNavAgentPropertiesRef();
+	const FVector CurrentLocation = GetActorLocation();
+	const FRotator Rot = GetActorRotation();
 
-	auto TryTeleportToProjected = [this, World, NavSys, HalfHeight](const FVector& DesiredPoint) -> bool
+	bool bRecovered = false;
+	if (ConsecutiveStuckResets < 2 && NavSys && World)
 	{
-		FVector Candidate = DesiredPoint;
-		if (NavSys)
+		const FVector Forward = (Goal - CurrentLocation).GetSafeNormal2D();
+		const FVector BaseDir = Forward.IsNearlyZero() ? GetActorForwardVector().GetSafeNormal2D() : Forward;
+		const FCollisionShape CapsuleShape = FCollisionShape::MakeCapsule(Radius, HalfHeight);
+		FCollisionQueryParams SweepParams(SCENE_QUERY_STAT(OutpostEnemyStuckSweep), false, this);
+
+		static constexpr float CandidateAngles[] = { 0.f, 45.f, -45.f, 90.f, -90.f };
+		for (float AngleDeg : CandidateAngles)
 		{
+			const FVector Dir = BaseDir.RotateAngleAxis(AngleDeg, FVector::UpVector);
+			const FVector Desired = CurrentLocation + Dir * 140.f;
+
+			// 1. Must project onto the matching NavMesh; never accept an unprojected fallback point.
 			FNavLocation Projected;
-			if (NavSys->ProjectPointToNavigation(DesiredPoint, Projected, FVector(300.f, 300.f, 300.f)))
+			if (!NavSys->ProjectPointToNavigation(Desired, Projected, FVector(150.f, 150.f, 180.f), &AgentProps))
 			{
-				Candidate = Projected.Location + FVector(0.f, 0.f, HalfHeight + 5.f);
+				continue;
+			}
+			FVector Candidate = Projected.Location + FVector(0.f, 0.f, HalfHeight + 5.f);
+
+			// 2. Capsule sweep must be completely unobstructed (blocks closed doors and walls).
+			if (World->SweepTestByChannel(CurrentLocation, Candidate, FQuat::Identity, ECC_Pawn, CapsuleShape, SweepParams))
+			{
+				continue;
+			}
+
+			// 3. Target must be reachable by a short, complete NavMesh path from CurrentLocation.
+			UNavigationPath* ReachPath = UNavigationSystemV1::FindPathToLocationSynchronously(World, CurrentLocation, Projected.Location, this);
+			if (!ReachPath || !ReachPath->IsValid() || ReachPath->IsPartial() || ReachPath->GetPathLength() > 400.f)
+			{
+				continue;
+			}
+
+			if (World->FindTeleportSpot(this, Candidate, Rot) && TeleportTo(Candidate, Rot, false, false))
+			{
+				bRecovered = true;
+				break;
 			}
 		}
-		if (World->FindTeleportSpot(this, Candidate, GetActorRotation()))
-		{
-			return TeleportTo(Candidate, GetActorRotation(), false, false);
-		}
-		return false;
-	};
-
-	const bool bReturnHome = BrainState == EOutpostEnemyBrainState::Returning || ConsecutiveStuckResets >= 2;
-	bool bRecovered = false;
-	if (!bReturnHome)
-	{
-		const FVector Nudge = GetActorLocation() + (Goal - GetActorLocation()).GetSafeNormal2D() * 180.f;
-		bRecovered = TryTeleportToProjected(Nudge);
 	}
+
 	if (!bRecovered)
 	{
-		bRecovered = TryTeleportToProjected(HomeLocation);
-		if (bRecovered && BrainState == EOutpostEnemyBrainState::Returning)
-		{
-			FinishReturning();
-		}
+		// No unobstructed local recovery spot: return home instead of teleporting through geometry.
+		EnterReturning(Now);
+	}
+	else
+	{
+		ResetProgressTracker();
 	}
 
-	StuckAnchor = GetActorLocation();
-	StuckSinceTime = Now;
-	UE_LOG(LogTemp, Verbose, TEXT("outpost: reset stuck enemy '%s' (count=%d, recovered=%d)"),
+	UE_LOG(LogTemp, Verbose, TEXT("outpost: stuck recovery for '%s' (count=%d, local=%d)"),
 		*GetName(), StuckResetCount, bRecovered ? 1 : 0);
 }
 
 void AOutpostEnemy::Think(float DeltaSeconds)
 {
-	const double Now = GetWorld()->GetTimeSeconds();
+	UWorld* World = GetWorld();
+	const double Now = World->GetTimeSeconds();
 	if (Now < StaggeredUntil)
 	{
-		StuckSinceTime = -1.0;
+		ResetProgressTracker();
 		return;
 	}
 	if (BrainState == EOutpostEnemyBrainState::Sleeping && Now < NextWakeCheckTime)
@@ -499,33 +822,19 @@ void AOutpostEnemy::Think(float DeltaSeconds)
 		return;
 	}
 
+	const FOutpostEnemyFrameCache& Cache = GetEnemyFrameCache(World);
 	const int32 MaxAttackers = FMath::Max(1, CVarMaxAttackers.GetValueOnGameThread());
+	const FVector CurrentLocation = GetActorLocation();
+
 	AOutpostCharacter* NearestPlayer = nullptr;
 	float NearestDistSq = TNumericLimits<float>::Max();
-	AOutpostCharacter* BestSlotPlayer = nullptr;
-	float BestSlotDistSq = TNumericLimits<float>::Max();
-
-	const FVector CurrentLocation = GetActorLocation();
-	for (TActorIterator<AOutpostCharacter> It(GetWorld()); It; ++It)
+	for (AOutpostCharacter* Player : Cache.LivingPlayers)
 	{
-		if (!It->IsAlive())
-		{
-			continue;
-		}
-		const float DistSq = FVector::DistSquared(It->GetActorLocation(), CurrentLocation);
+		const float DistSq = FVector::DistSquared(Player->GetActorLocation(), CurrentLocation);
 		if (DistSq < NearestDistSq)
 		{
 			NearestDistSq = DistSq;
-			NearestPlayer = *It;
-		}
-		if (DistSq <= FMath::Square(OutpostEnemyRules::SleepDistanceCm))
-		{
-			const bool bAlreadyClaimed = ClaimedTarget.Get() == *It;
-			if (OutpostEnemyRules::CanClaimAttackSlot(CountAttackersFor(*It), MaxAttackers, bAlreadyClaimed) && DistSq < BestSlotDistSq)
-			{
-				BestSlotDistSq = DistSq;
-				BestSlotPlayer = *It;
-			}
+			NearestPlayer = Player;
 		}
 	}
 
@@ -541,8 +850,14 @@ void AOutpostEnemy::Think(float DeltaSeconds)
 			}
 			return;
 		}
+		if (OutpostEnemyRules::HasReturnTimedOut(Now, ReturnStartedTime))
+		{
+			TeleportToSafeHome();
+			return;
+		}
 		FollowNavPathTo(HomeLocation, Now);
-		if (OutpostEnemyRules::UpdateStuckTracker(CurrentLocation, Now, StuckAnchor, StuckSinceTime))
+		const float RemainingHome = OutpostEnemyRules::ComputeRemainingPathDistance(CurrentLocation, PathPoints, PathIndex, HomeLocation);
+		if (OutpostEnemyRules::UpdateProgressTracker(HomeLocation, RemainingHome, Now, ProgressTrackedGoal, ProgressBestRemainingCm, LastProgressTime))
 		{
 			RecoverFromStuck(HomeLocation, Now);
 		}
@@ -558,23 +873,60 @@ void AOutpostEnemy::Think(float DeltaSeconds)
 
 	if (OutpostEnemyRules::ShouldLeash(CurrentLocation, HomeLocation))
 	{
-		EnterReturning();
+		EnterReturning(Now);
 		return;
 	}
 
-	AOutpostCharacter* Target = BestSlotPlayer ? BestSlotPlayer : NearestPlayer;
-	const bool bAlreadyClaimed = ClaimedTarget.Get() == Target;
-	const bool bHasAttackSlot = OutpostEnemyRules::CanClaimAttackSlot(CountAttackersFor(Target), MaxAttackers, bAlreadyClaimed);
-	ClaimedTarget = bHasAttackSlot ? Target : nullptr;
+	// Prefer an already-reachable nearby player with a free attack slot; never claim slots from far away or behind walls.
+	AOutpostCharacter* Target = NearestPlayer;
+	const float AcquireRadiusSq = FMath::Square(Def().AttackRange * OutpostEnemyRules::AttackSlotAcquireMultiplier);
+	if (NearestPlayer && NearestDistSq <= AcquireRadiusSq)
+	{
+		float BestNearDistSq = TNumericLimits<float>::Max();
+		for (AOutpostCharacter* Player : Cache.LivingPlayers)
+		{
+			const float DistSq = FVector::DistSquared(Player->GetActorLocation(), CurrentLocation);
+			if (DistSq > AcquireRadiusSq || DistSq >= BestNearDistSq)
+			{
+				continue;
+			}
+			const bool bAlreadyClaimed = ClaimedTarget.Get() == Player;
+			if (OutpostEnemyRules::CanClaimAttackSlot(Player->GetAttackerCount(), MaxAttackers, bAlreadyClaimed)
+				&& HasAttackLineOfSight(Player))
+			{
+				BestNearDistSq = DistSq;
+				Target = Player;
+			}
+		}
+	}
 
 	const FVector ToTarget = Target->GetActorLocation() - CurrentLocation;
 	const FVector Forward = ToTarget.GetSafeNormal2D();
 	const float Distance = ToTarget.Size();
 
-	if (bHasAttackSlot && Distance < Def().AttackRange * 0.85f)
+	const bool bAlreadyClaimed = ClaimedTarget.Get() == Target;
+	const bool bWithinSlotRange = Distance <= Def().AttackRange * (bAlreadyClaimed
+		? OutpostEnemyRules::AttackSlotReleaseMultiplier
+		: OutpostEnemyRules::AttackSlotAcquireMultiplier);
+	const bool bHasLos = bWithinSlotRange ? HasAttackLineOfSight(Target) : false;
+	const bool bHasReachablePath = !bLastPathFailed || bHasLos;
+
+	bool bHasAttackSlot = false;
+	if (OutpostEnemyRules::ShouldHoldAttackSlot(Distance, Def().AttackRange, bHasLos, bHasReachablePath, bAlreadyClaimed)
+		&& OutpostEnemyRules::CanClaimAttackSlot(Target->GetAttackerCount(), MaxAttackers, bAlreadyClaimed))
+	{
+		SetClaimedTarget(Target);
+		bHasAttackSlot = true;
+	}
+	else
+	{
+		SetClaimedTarget(nullptr);
+	}
+
+	if (bHasAttackSlot && bHasLos && Distance < Def().AttackRange * 0.85f)
 	{
 		BrainState = EOutpostEnemyBrainState::Attacking;
-		StuckSinceTime = -1.0;
+		ResetProgressTracker();
 		ConsecutiveStuckResets = 0;
 		SetActorRotation(FMath::RInterpTo(GetActorRotation(), Forward.Rotation(), DeltaSeconds, 10.f));
 		if (Now >= NextAttack)
@@ -587,15 +939,22 @@ void AOutpostEnemy::Think(float DeltaSeconds)
 	}
 	if (Now < LastBiteTime)
 	{
-		StuckSinceTime = -1.0;
-		return;
+		if (!bHasLos || !bHasAttackSlot)
+		{
+			LastBiteTime = -100.0;
+		}
+		else
+		{
+			ResetProgressTracker();
+			return;
+		}
 	}
 
-	// Waiting enemies without an attack slot hold at a short standoff radius instead of crowding the target.
-	if (!bHasAttackSlot && Distance <= Def().AttackRange * 2.1f)
+	// Waiting enemies with clear sight hold at a short standoff radius instead of crowding the target.
+	if (!bHasAttackSlot && bHasLos && Distance <= Def().AttackRange * 2.1f)
 	{
 		BrainState = EOutpostEnemyBrainState::Chasing;
-		StuckSinceTime = -1.0;
+		ResetProgressTracker();
 		SetActorRotation(FMath::RInterpTo(GetActorRotation(), Forward.Rotation(), DeltaSeconds, 8.f));
 		if (Distance < Def().AttackRange * 1.4f)
 		{
@@ -611,7 +970,8 @@ void AOutpostEnemy::Think(float DeltaSeconds)
 
 	BrainState = EOutpostEnemyBrainState::Chasing;
 	FollowNavPathTo(Target->GetActorLocation(), Now);
-	if (OutpostEnemyRules::UpdateStuckTracker(CurrentLocation, Now, StuckAnchor, StuckSinceTime))
+	const float RemainingDist = OutpostEnemyRules::ComputeRemainingPathDistance(CurrentLocation, PathPoints, PathIndex, Target->GetActorLocation());
+	if (OutpostEnemyRules::UpdateProgressTracker(Target->GetActorLocation(), RemainingDist, Now, ProgressTrackedGoal, ProgressBestRemainingCm, LastProgressTime))
 	{
 		RecoverFromStuck(Target->GetActorLocation(), Now);
 	}

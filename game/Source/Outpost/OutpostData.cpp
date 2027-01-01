@@ -29,7 +29,16 @@ void UOutpostData::Initialize(FSubsystemCollectionBase& Collection)
 	checkf(WeaponFile.Weapons.Num() > 0 && EnemyFile.Enemies.Num() > 0, TEXT("weapons.json or enemies.json is empty"));
 }
 
+const UOutpostData* UOutpostData::Find(const UObject* WorldContext)
+{
+	const UWorld* World = WorldContext ? WorldContext->GetWorld() : nullptr;
+	const UGameInstance* GameInstance = World ? World->GetGameInstance() : nullptr;
+	return GameInstance ? GameInstance->GetSubsystem<UOutpostData>() : nullptr;
+}
+
 const UOutpostData& UOutpostData::Get(const UObject* WorldContext)
 {
-	return *WorldContext->GetWorld()->GetGameInstance()->GetSubsystem<UOutpostData>();
+	const UOutpostData* Data = Find(WorldContext);
+	checkf(Data != nullptr, TEXT("UOutpostData::Get requires a valid WorldContext with an initialized GameInstance"));
+	return *Data;
 }

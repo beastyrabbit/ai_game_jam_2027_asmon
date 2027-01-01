@@ -31,13 +31,13 @@ if ($RunTests) {
     if (-not (Test-Path $buildBat)) {
         throw "Build.bat not found under Engine path: $buildBat"
     }
-    if (-not (Test-Path $editorCmd)) {
-        throw "UnrealEditor-Cmd.exe not found under Engine path: $editorCmd"
-    }
     Write-Host '=== Building OutpostEditor Win64 Development for tests ==='
     & $buildBat 'OutpostEditor' 'Win64' 'Development' "-Project=$project" '-WaitMutex' '-MaxParallelActions=14'
     if ($LASTEXITCODE -ne 0) {
         throw "OutpostEditor build failed with exit code $LASTEXITCODE"
+    }
+    if (-not (Test-Path $editorCmd)) {
+        throw "UnrealEditor-Cmd.exe not found under Engine path after build: $editorCmd"
     }
     Write-Host '=== Running Outpost automation tests ==='
     & $editorCmd $project '-ExecCmds=Automation RunTests Outpost; Quit' '-unattended' '-nullrhi' '-log'
@@ -172,12 +172,26 @@ foreach ($cfg in $configs) {
         }
     }
 
-    $hasVcRuntime = ($allFiles | Where-Object { $_.Name -like 'vcruntime140*.dll' }).Count -gt 0
-    $hasMsvcp = ($allFiles | Where-Object { $_.Name -like 'msvcp140*.dll' }).Count -gt 0
-    if ($hasVcRuntime -and $hasMsvcp) {
-        Write-Host 'App-local Visual C++ runtime DLLs: present'
+    $gameBinDir = Join-Path $windowsDir 'Outpost\Binaries\Win64'
+    $gameExe = if (Test-Path $gameBinDir) {
+        Get-ChildItem -Path $gameBinDir -Filter 'Outpost*.exe' -File -ErrorAction SilentlyContinue | Select-Object -First 1
+    } else { $null }
+    if (-not $gameExe) {
+        throw "FEHLER: Spiel-EXE fehlt im Paketordner '$gameBinDir'."
+    }
+    $exeDir = $gameExe.DirectoryName
+    $requiredVcDlls = @('vcruntime140.dll', 'vcruntime140_1.dll', 'msvcp140.dll')
+    $missingVcDlls = @()
+    foreach ($dll in $requiredVcDlls) {
+        if (-not (Test-Path (Join-Path $exeDir $dll))) {
+            $missingVcDlls += $dll
+        }
+    }
+    $hasRequiredVcRuntime = ($missingVcDlls.Count -eq 0)
+    if ($hasRequiredVcRuntime) {
+        Write-Host ("App-local Visual C++ runtime DLLs next to {0}: present ({1})" -f $gameExe.Name, ($requiredVcDlls -join ', '))
     } else {
-        throw "FEHLER: App-local Visual C++ runtime DLLs (vcruntime140*.dll / msvcp140*.dll) fehlen im Paketordner '$windowsDir'. Ein Start auf frischem Windows ohne VC++-Installation ist nicht gesichert."
+        throw ("FEHLER: Erforderliche Visual C++ Laufzeit-DLLs neben '{0}' fehlen: {1}. Ein Start auf frischem Windows ohne VC++-Installation ist nicht gesichert." -f $gameExe.FullName, ($missingVcDlls -join ', '))
     }
 
     # Create standalone Deflate ZIP (no password).
@@ -316,7 +330,7 @@ foreach ($cfg in $configs) {
         ZipMB       = [Math]::Round($zipMB, 1)
         UnpackedMB  = [Math]::Round($unpackedMB, 1)
         Entries     = $entryCount
-        VcRuntime   = ($hasVcRuntime -and $hasMsvcp)
+        VcRuntime   = $hasRequiredVcRuntime
         Duration    = $timer.Elapsed.ToString('hh\:mm\:ss')
     }
 }

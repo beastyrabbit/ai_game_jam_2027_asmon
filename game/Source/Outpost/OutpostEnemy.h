@@ -15,6 +15,8 @@ struct FOutpostEnemyState
 
 	/** Goes up with every respawn, so clients can tell a new enemy from the old body. */
 	UPROPERTY() uint8 Generation = 0;
+	/** Goes up whenever a returning enemy completes its reset/heal so clients restore parts and predicted health. */
+	UPROPERTY() uint8 HealRevision = 0;
 	UPROPERTY() uint8 DefIndex = 0;
 	UPROPERTY() bool bDead = true;
 	UPROPERTY() bool bInvulnerable = false;
@@ -49,6 +51,7 @@ public:
 	EOutpostEnemyBrainState GetBrainState() const { return BrainState; }
 	const AOutpostCharacter* GetClaimedTarget() const { return ClaimedTarget.Get(); }
 	int32 GetStuckResetCount() const { return StuckResetCount; }
+	bool HasAttackLineOfSight(const AOutpostCharacter* Target) const;
 	const FOutpostEnemyDef& Def() const;
 	int32 FindPart(const UPrimitiveComponent* Component) const;
 	bool IsWeakspot(int32 Part) const { return Part == HeadPart; }
@@ -67,6 +70,10 @@ public:
 	/** Server: when the last bite was due, to check what clients report. */
 	double LastBiteTime = -100.0;
 
+protected:
+	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
 private:
 	static constexpr int32 BodyPart = 0;
 	static constexpr int32 HeadPart = 1;
@@ -80,17 +87,18 @@ private:
 		FTransform Home;
 	};
 
-	virtual void BeginPlay() override;
 	void BuildParts();
 	void ResetParts();
 	void ThrowPart(int32 Part, const FVector& Direction, float Speed);
+	void SetClaimedTarget(AOutpostCharacter* NewTarget);
+	void ResetProgressTracker();
 	void Think(float DeltaSeconds);
 	void EnterSleeping(double Now);
-	void EnterReturning();
+	void EnterReturning(double Now);
 	void FinishReturning();
+	void TeleportToSafeHome();
 	void FollowNavPathTo(const FVector& Goal, double Now);
 	void RecoverFromStuck(const FVector& Goal, double Now);
-	int32 CountAttackersFor(const AOutpostCharacter* Candidate) const;
 	FLinearColor Color(const TArray<float>& Rgb) const;
 
 	UFUNCTION()
@@ -115,6 +123,7 @@ private:
 	double DeadSince = -100.0;
 	double NextAttack = 0.0;
 	double StaggeredUntil = 0.0;
+	FTimerHandle PendingBiteTimer;
 
 	// Server AI navigation and state
 	EOutpostEnemyBrainState BrainState = EOutpostEnemyBrainState::Chasing;
@@ -123,10 +132,15 @@ private:
 	TArray<FVector> PathPoints;
 	int32 PathIndex = 0;
 	FVector LastPathGoal = FVector::ZeroVector;
+	double LastPathAttemptTime = -1.0;
 	double NextPathUpdateTime = 0.0;
+	bool bLastPathFailed = false;
+	int32 ConsecutivePathFailures = 0;
 	double NextWakeCheckTime = 0.0;
-	FVector StuckAnchor = FVector::ZeroVector;
-	double StuckSinceTime = -1.0;
+	double ReturnStartedTime = -1.0;
+	FVector ProgressTrackedGoal = FVector::ZeroVector;
+	float ProgressBestRemainingCm = TNumericLimits<float>::Max();
+	double LastProgressTime = -1.0;
 	int32 ConsecutiveStuckResets = 0;
 	int32 StuckResetCount = 0;
 };

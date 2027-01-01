@@ -45,6 +45,7 @@ private:
 	void BuildGeometry();
 	void ApplyMeshState(bool bShowClosed);
 	void RefreshGate(bool bAllowPushOut);
+	void DeferCloseUntilClear();
 	bool TryPushCharactersOut();
 	void RetryPendingClose();
 

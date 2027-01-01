@@ -40,6 +40,9 @@ public:
 	EOutpostHitMark GetHitMark(float& Age) const;
 	float GetHurtAge() const;
 	float GetSensitivity() const { return Sensitivity; }
+	int32 GetAttackerCount() const { return ActiveAttackerCount; }
+	void AddAttacker() { ActiveAttackerCount++; }
+	void RemoveAttacker() { ActiveAttackerCount = FMath::Max(0, ActiveAttackerCount - 1); }
 
 	/** Sent by the attacked player after their own screen showed the bite landing. */
 	UFUNCTION(Server, Reliable)
@@ -121,4 +124,5 @@ private:
 	// Server only
 	double ServerShotCredit = 0.0;
 	double ServerCreditTime = 0.0;
+	int32 ActiveAttackerCount = 0;
 };

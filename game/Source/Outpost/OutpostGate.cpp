@@ -296,15 +296,7 @@ void AOutpostGate::SetOpen(bool bNewOpen)
 	ApplyMeshState(true);
 	if (!TryPushCharactersOut())
 	{
-		// Keep gate open until overlapping characters can be moved to a valid free spot.
-		ApplyMeshState(false);
-		bOpen = true;
-		bPendingClose = true;
-		if (UWorld* World = GetWorld())
-		{
-			World->GetTimerManager().SetTimer(RetryCloseTimer, this, &AOutpostGate::RetryPendingClose, 0.25f, false);
-		}
-		UE_LOG(LogTemp, Warning, TEXT("AOutpostGate '%s': closing deferred because an overlapping character had no free teleport spot"), *GateId.ToString());
+		DeferCloseUntilClear();
 		return;
 	}
 
@@ -315,6 +307,20 @@ void AOutpostGate::SetOpen(bool bNewOpen)
 	}
 	bOpen = false;
 	ForceNetUpdate();
+}
+
+void AOutpostGate::DeferCloseUntilClear()
+{
+	// Keep gate open until overlapping characters can be moved to a valid free spot.
+	ApplyMeshState(false);
+	bOpen = true;
+	bPendingClose = true;
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().SetTimer(RetryCloseTimer, this, &AOutpostGate::RetryPendingClose, 0.25f, false);
+	}
+	ForceNetUpdate();
+	UE_LOG(LogTemp, Warning, TEXT("AOutpostGate '%s': closing deferred because an overlapping character had no free teleport spot"), *GateId.ToString());
 }
 
 void AOutpostGate::RetryPendingClose()
@@ -388,7 +394,10 @@ void AOutpostGate::RefreshGate(bool bAllowPushOut)
 	ApplyMeshState(!bOpen);
 	if (!bOpen && bAllowPushOut)
 	{
-		TryPushCharactersOut();
+		if (!TryPushCharactersOut() && HasAuthority())
+		{
+			DeferCloseUntilClear();
+		}
 	}
 }
 
