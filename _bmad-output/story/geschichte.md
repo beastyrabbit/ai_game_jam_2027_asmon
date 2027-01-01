@@ -84,5 +84,5 @@ Das erste und das dritte Mal liegen auf dem Hauptweg. Niemand spricht darüber.
 ## 5. Quests
 
 - [Hauptquests mit allen Dialogen](hauptquests.md)
-- [Die ersten fünf Nebenquests](nebenquests.md)
+- [50 Nebenquests, wiederholbare Aufträge und Ereignisse](nebenquests.md)
 - [Liste der gesprochenen Zeilen](sprechzeilen.md)

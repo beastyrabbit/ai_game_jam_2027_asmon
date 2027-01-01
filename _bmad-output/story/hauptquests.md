@@ -4,7 +4,7 @@ Stand 2027-01-01. Der User hat Trupp, Erste Maschine und den Tod in der großen 
 
 ## Regeln
 
-- **Kern** wird zuerst gebaut und funktioniert ohne H3 bis H6. **Ausbau** kommt danach.
+- **Kern** wird zuerst gebaut und funktioniert ohne H3 bis H6. H2b verlängert ihn, falls er beim Probespielen zu kurz ist. **Ausbau** kommt danach.
 - "Anzeige" ist der kurze Text in der Questanzeige. Dazu gibt es immer eine Markierung in der Welt. Nichts Wichtiges steht nur im Dialog.
 - Der Spieler spricht nie.
 - Dialoge laufen beim Spielen mit. Sie halten niemanden fest und lassen sich überspringen.
@@ -104,7 +104,22 @@ Hinter dem Miniboss liegt die Tür, hinter der die Alte Besatzung sitzt. Sie wir
 
 **Nur zu sehen:** An der Wand hinter Hobday hängen Durchschläge von Hunderten gleicher Gesuche. Lowe trägt eine Uniform, die zwei Nummern zu groß ist und ein fremdes Namensschild hat.
 
-**Übergang im Kern:** Ohne H3 bis H6 folgt ein kurzer Aufbau am Outpost mit Tageswechsel. Danach startet H7.
+**Übergang im Kern:** Ohne H3 bis H6 folgt H2b, danach startet H7.
+
+## H2b Aufbau (Verlängerung des Kerns)
+
+Pflichtteil zwischen der unteren Ebene und der großen Welle, solange H3 bis H6 fehlen. Drei Aufgaben in freier Reihenfolge. Jede verändert den Outpost sichtbar und hilft in der Welle. Stehen H3 bis H6, werden daraus die normalen Nebenquests [N8, N12 und N15](nebenquests.md).
+
+**Gibt:** Garrity. **Anzeige:** Repair the east gun, Restart the clock, Fix the speakers
+
+| Kennung | Figur | Zeile | Wann |
+| --- | --- | --- | --- |
+| H2b-01 | Garrity | Gun, clock, speakers. None of it works. Pick one. | Auftrag |
+| H2b-02 | Ovid | There she is. She says thank you. Not to you, to the parts. | Geschütz läuft |
+| H2b-03 | Hobday | It's been ten past four for eleven years. | Uhr läuft wieder |
+| H2b-04 | Dunmore | No music for eleven years! Turn it up! | Lautsprecher laufen |
+| H2b-05 | Garrity | It looks like somebody lives here. Get some rest. | Alle drei fertig, es wird dunkel |
+| H2b-06 | Tully | Foreman? The jungle's gone quiet. | Direkt vor dem Alarm |
 
 ## H3 Wer hier schon ist (Ausbau)
 

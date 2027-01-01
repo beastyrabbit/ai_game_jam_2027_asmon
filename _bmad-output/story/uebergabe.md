@@ -29,9 +29,18 @@
 ## Offen
 
 - Der User hat die Übergabe am 2027-01-01 freigegeben. Einzelne Dialogzeilen hat er nicht kommentiert.
-- Nebenquests N6 bis N10 sind nicht ausgeschrieben.
 - Die Namen sind nur kurz per Websuche geprüft, Lowe, Marl und Ennis gar nicht.
 
 ## KI-Werkzeuge und fremde Assets
 
 Siehe ki-und-assets.md. Keine fremden Assets.
+
+## Nachtrag: mehr Inhalt (vom User am 2027-01-01 freigegeben)
+
+- Wunsch des Users: deutlich mehr vorbereiten, auch wenn nicht alles gebraucht wird.
+- nebenquests.md enthält jetzt 50 Nebenquests in drei Baustufen, 6 wiederholbare Aufträge und 8 kleine Ereignisse. 20 Nebenquests brauchen nur Ruine, Outpost und die ersten Gegner.
+- Neu in hauptquests.md: **H2b**, ein Pflichtteil zwischen unterer Ebene und großer Welle (Geschütz, Uhr, Lautsprecher). Er verlängert den Kern, denn Nebenquests überspringt ein schneller Spieler. Bitte mit Spieldetails in den Ablauf aufnehmen.
+- Gesprochener Text mit H2b: 850 Wörter, geschätzt 2,7 MB. Ersetzt die Zahlen oben.
+- N41 bis N46 und N49 führen Berufe und Schredder ein und müssen zu berufe.md passen.
+- Neue Figuren: Finch, Sorrel, Mott, Lyle und Brannick, siehe figuren.md. Lyle und Brannick sind noch nicht auf Ähnlichkeit geprüft.
+- Spielzeiten sind nicht gemessen.

@@ -1,6 +1,6 @@
 # Gesprochene Zeilen
 
-Stand 2027-01-01. Zeilen vom Thread geschrieben, vom User am 2027-01-01 zur Übergabe freigegeben, nicht einzeln kommentiert. Kennzeichnung wie in [geschichte.md](geschichte.md).
+Stand 2027-01-01. Zeilen vom Thread geschrieben, vom User am 2027-01-01 zur Übergabe freigegeben, nicht einzeln kommentiert. H2b kam danach dazu. Kennzeichnung wie in [geschichte.md](geschichte.md).
 
 ## Vorgaben
 
@@ -23,26 +23,27 @@ Gezählt aus [hauptquests.md](hauptquests.md). Bei Änderungen dort muss diese L
 | Teil | Zeilen | Wörter | Geschätzter Platz |
 | --- | --- | --- | --- |
 | Kern (H1, H2, H7, H8, H9, kurze Rufe) | 107 | 577 | 1,8 MB |
+| Verlängerung (H2b) | 6 | 52 | 0,2 MB |
 | Ausbau (H3 bis H6) | 28 | 221 | 0,7 MB |
-| Zusammen | 135 | 798 | 2,6 MB |
+| Zusammen | 141 | 850 | 2,7 MB |
 
 Pausen, Atmen und mehrere Fassungen einer Zeile kommen dazu.
 
 ## Nach Figur
 
-| Figur | Zeilen | Wörter Kern | Wörter Ausbau |
-| --- | --- | --- | --- |
-| Garrity | 41 | 182 | 50 |
-| Ovid | 20 | 112 | 10 |
-| Hobday | 12 | 65 | 49 |
-| Tully | 18 | 86 | 14 |
-| Dunmore | 10 | 45 | 9 |
-| Oakes | 6 | 0 | 47 |
-| Lowe | 8 | 33 | 9 |
-| Marl | 4 | 0 | 28 |
-| Wick | 7 | 21 | 5 |
-| Calder | 5 | 25 | 0 |
-| Trupp | 4 | 8 | 0 |
+| Figur | Zeilen | Wörter |
+| --- | --- | --- |
+| Garrity | 43 | 250 |
+| Ovid | 21 | 135 |
+| Hobday | 13 | 122 |
+| Tully | 19 | 105 |
+| Dunmore | 11 | 62 |
+| Oakes | 6 | 47 |
+| Lowe | 8 | 42 |
+| Marl | 4 | 28 |
+| Wick | 7 | 26 |
+| Calder | 5 | 25 |
+| Trupp | 4 | 8 |
 
 "Trupp" sind mehrere Stimmen gemeinsam.
 
@@ -92,6 +93,12 @@ Pausen, Atmen und mehrere Fassungen einer Zeile kommen dazu.
 | H2-14 | Kern | Lowe | Lowe, sir. Gate watch. Are you my relief? | 8 |
 | H2-15 | Kern | Garrity | No. Back on the gate. | 5 |
 | H2-16 | Kern | Garrity | Five of us hold this floor now. Spare, you don't get to stand still. | 14 |
+| H2b-01 | Verlängerung | Garrity | Gun, clock, speakers. None of it works. Pick one. | 9 |
+| H2b-02 | Verlängerung | Ovid | There she is. She says thank you. Not to you, to the parts. | 13 |
+| H2b-03 | Verlängerung | Hobday | It's been ten past four for eleven years. | 8 |
+| H2b-04 | Verlängerung | Dunmore | No music for eleven years! Turn it up! | 8 |
+| H2b-05 | Verlängerung | Garrity | It looks like somebody lives here. Get some rest. | 9 |
+| H2b-06 | Verlängerung | Tully | Foreman? The jungle's gone quiet. | 5 |
 | H3-01 | Ausbau | Hobday | Gate's dead. Follow the cable and fix what's broken. Don't ask what it's plugged into. | 15 |
 | H3-02 | Ausbau | Hobday | That's it. Found it running when we got here. Never once gone out. | 13 |
 | H3-03 | Ausbau | Ovid | I see a cable. I don't see where it goes. | 10 |

@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 14:35 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 14:36 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -42,7 +42,7 @@ Stand 2027-01-01 14:35 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Namensfindung | `name/` | **Fertig**, Kirche und Planet benannt. Der Spielname bleibt vorläufig |
 | Spieldetails | `spieldetails/` | Zweiter Teilstand gesichert: Klassen, Fähigkeiten, Skilltree, drei Berufe, Interface-Liste. Der Kern von rund 25 Minuten wird zuerst gebaut. Offen: Waffenliste, Räume des Nests, Planetenkarte |
 | Interface-Design | `interface/` | gestartet |
-| Story und Quests | `story/` | **Fertig für den Kern und die Hauptquests**, vom User freigegeben. Nebenquests N6 bis N10 folgen später |
+| Story und Quests | `story/` | **Fertig**, vom User freigegeben: neun Hauptquests, neuer Pflichtteil H2b, 50 Nebenquests, 6 wiederholbare Aufträge, 8 Ereignisse. Gebaut werden zuerst nur die Hauptquests des Kerns und H2b |
 | Concept Art: Figuren und Gegner | `concept-art-figuren/` | gestartet |
 | Concept Art: Titel und Logo | `concept-art-titel/` | Titelbild: Der User bevorzugt das Ölgemälde mit sichtbaren Lichtstrahlen. Hauptlogo: freie, düstere und militärische Entwürfe ohne Bindung an frühere Runden. Neues Gemälde und sechs freie Logos liegen beim User |
 | Wissen zu Bild- und Videogeneratoren | nur lokal | **Fertig**, Leitfaden an Concept Art gegeben |
@@ -53,6 +53,7 @@ Stand 2027-01-01 14:35 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 ## Offen
 
 - Spielerzahl je Kartenkopie: erstes Ziel 100, keine feste Grenze. Die Testszene misst es, Stichtag 2027-01-07. Scheitert sie, ist Godot der Rückweg.
+- Spielzeit: Der Kern muss früh gemessen werden, auch mit jemandem, der ihn nicht kennt. Mitglieder des Jam-Discords dürfen dafür nicht gefragt werden.
 - Hosting: Ein Mietserver für etwa 30 Euro im Monat ist vom User für ein bis zwei Monate genehmigt. Bestellt wird erst, wenn er gebraucht wird. Standort und Laufzeit nach dem Jam sind offen.
 - Animationen: Eine gute Quelle für Gewehr-Animationen fehlt noch. Das Game Animation Sample von Epic trägt den Hinweis "Allows usage with AI: No" und wird ohne Klärung nicht benutzt.
 - Was passiert, wenn der Spielserver ausfällt? Das Spiel muss allein spielbar und für die Organisatoren prüfbar bleiben.

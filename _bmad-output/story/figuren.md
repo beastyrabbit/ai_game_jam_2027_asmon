@@ -53,6 +53,16 @@ Ab hier alles [Thread].
 | **Marl** | Sanitäterin, führt die vermisste Patrouille | Schlamm bis zu den Schultern, Verbandszeug über Kopf getragen | Ihre Leute | Direkt, wundert sich noch über Dinge |
 | **Ennis** | Soldat, der gezögert hat | Ohne Gewehr, sitzt mit dem Rücken zur Wand | Dass es nur eine Sekunde war | Leise. Nur Text |
 | **Bodkin** | Mechaniker | Öl bis zu den Ellbogen, Schraubenschlüssel am Halsband | Die Pumpe, die er "she" nennt | Herzlich zu Maschinen. Nur Text |
+| **Finch** | Köchin | Riesige Schürze, Kelle am Gürtel wie eine Waffe | Dass alle vierzig satt werden | Warm, geschäftig. Nur Text |
+| **Sorrel** | Wache auf der Mauer | Steht so lange, dass Moos am Stiefel wächst | Die Ablösung | Höflich, hoffnungsvoll. Nur Text |
+| **Brannick** | Kundschafter, gefangen im Lager | Sauber, ausgeschlafen, gut genährt | Dass ihn jemand fragt, wie es ihm geht | Nachdenklich. Nur Text |
+
+## Weitere vom Cult
+
+| Figur | Aufgabe | Aussehen | Anliegen | Sprechweise |
+| --- | --- | --- | --- | --- |
+| **Mott** | Ovids Helfer | Jung, zu viele Werkzeuge, Ruß im Gesicht | Alles richtig machen, aber die Neugier ist größer | Eilig, flüstert oft. Nur Text |
+| **Lyle** | Bildoffizier, macht die Plakate | Tadellose Uniform, Kamera mit Siegel | Das perfekte Heldenbild | Begeistert, schaut nie am Sucher vorbei. Nur Text |
 
 ## Die Straße und der Abbau
 
@@ -80,4 +90,5 @@ Kurze Websuche am 2027-01-01, keine vollständige Prüfung. [Thread]
 | Garrity | Keine Spielfigur gefunden. Im Film Galaxina gibt es einen Commander Garrity, in der Serie The Expanse eine kleine Nebenfigur |
 | Hobday, Oakes, Bodkin, Pell | Nur grob gesucht, nichts Ähnliches gefunden |
 | Patience | In Fallout: New Vegas gibt es ein Jagdgewehr namens Paciencia. Andere Sprache, andere Waffe |
-| Lowe, Marl, Ennis | Nicht gesucht |
+| Lowe, Marl, Ennis, Finch, Sorrel, Mott, Jessop | Nur grob gesucht, nichts Ähnliches gefunden |
+| Lyle, Brannick | Nicht gesucht |
