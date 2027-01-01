@@ -31,6 +31,23 @@ Vorgabe des Users vom 2027-01-01: Ist etwas fertig, beginnt der nächste Schritt
 - Nach jeder Übergabe und bei jeder Kontrolle geht Main die Tabelle "Nächste Schritte" in `main-status.md` durch, startet alles Freie und trägt den Grund ein, wenn etwas wartet.
 - **Gespräche haben Vorrang.** Spricht der User in einem Fachthread, bekommt dieser keine Umsetzungsarbeit dazwischen. Die geht in einen eigenen Arbeitsthread, und der Fachthread bleibt offen.
 
+## Wer macht was
+
+Vorgabe des Users vom 2027-01-01: Claude sparsam einsetzen und die Arbeit auf mehrere Modelle verteilen.
+
+| Arbeit | Modell | Stufe |
+| --- | --- | --- |
+| 3D-Modelle, Welt, Bäume, Gegner | GPT 6.3 Astra | High, für einfache Teile Medium |
+| Concept Art, Karte, Teilelisten | GPT 6.3 Astra | Medium bis High |
+| Programmieren nach klarem Auftrag | Gemini 4 Neon | High |
+| Gegenprüfung von Code | GPT 6.3 Astra | High |
+| Main, schwierige Technik, Gespräche zu Gestaltung und Story | Claude Opus | so wenig wie möglich |
+
+- Neue Threads starten nach dieser Tabelle. Claude ist nicht mehr die Voreinstellung.
+- Laufende Claude-Threads stellt Main an einem sauberen Haltepunkt um, der Thread selbst bleibt derselbe.
+- Main liest bei Kontrollen nur Threads, in denen sich etwas geändert hat, und nur die letzten Nachrichten.
+- Reicht ein Modell für eine Aufgabe nicht, wechselt Main es und notiert den Grund.
+
 ## Nichts geht verloren
 
 - Jede Antwort an einen Thread schickt Main als eigene Nachricht, nicht nur als Text im Main-Thread.

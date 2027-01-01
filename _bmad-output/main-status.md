@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 16:23 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 16:27 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -55,7 +55,7 @@ Stand 2027-01-01 16:23 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Wissen zu Bild- und Videogeneratoren | nur lokal | **Fertig**, Leitfaden an Concept Art gegeben |
 | Technik und Engine | `technik/` auf Branch `jam/technik` | **Unreal 5.9** mit eigenem Server von Unreal. Der Quellcode ist ab 5.9 öffentlich, eine Kontoverknüpfung ist nicht nötig. Die Engine wird auf dem Windows-PC gebaut. Der Code für den ersten Schießraum liegt in `game/` auf dem Branch, noch nicht kompiliert. Danach folgen Innenhof, Schleuse und Wurzelschacht |
 | 3D-Modelle | `modelle/` auf Branch `jam/modelle` | Läufer ist gebaut und wird für die Vorschau gerendert, Waffen als graue Grundform in Arbeit |
-| 3D-Welt | `welt-modelle/` auf Branch `jam/welt` | gestartet: Baukasten für den Kern |
+| 3D-Welt | `welt-modelle/` auf Branch `jam/welt` | Graue Räume des Kerns fertig und begehbar, Commit e807d78. Jetzt Baukasten Hochkultur |
 | Implementierung | | wartet auf das Ergebnis der Testszene |
 
 ## Nächste Schritte
@@ -71,6 +71,7 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | 3D: Baukasten für Landedeck, Post Relief und Nest | Bilder bestätigt, Maße aus `raeume.md` | **läuft** |
 | Einzelvorlagen für Bäume, Pflanzen und Requisiten | Karte steht, Teileliste je Gebiet, freie Modelle geprüft | wartet auf die Karte. Dann sofort Concept Art Welt Bescheid geben |
 | 3D: Pflanzen und Bäume | Einzelvorlagen | danach |
+| Testszene mit echten Räumen | Graue Räume (`graybox.json` auf `jam/welt`), Unreal ist gebaut | Räume fertig, wartet auf Unreal |
 | Schießraum spielen | Unreal ist gebaut | Bau läuft |
 | Implementierung des Kerns | Schießraum gefällt dem User, Testszene besteht | wartet auf den Schießraum |
 | Interface in Unreal | Stil gewählt, Unreal ist gebaut | wartet auf Unreal |
