@@ -742,7 +742,7 @@ bool AOutpostLift::HasPlayerLiftAccess(const APawn* Pawn) const
 		const FString PlayerKey = OutpostChar
 			? UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(OutpostChar)
 			: UOutpostQuestSubsystem::ResolvePlayerKey(Pawn->GetController());
-		if (!PlayerKey.IsEmpty() && QuestSys->GetPlayerProgressForTests(PlayerKey) != nullptr)
+		if (!PlayerKey.IsEmpty() && QuestSys->FindPlayerTags(PlayerKey) != nullptr)
 		{
 			return false;
 		}
@@ -1160,7 +1160,7 @@ bool AOutpostLift::HasPlayerDefeatedBroodmotherByKey(const UWorld* World, const 
 				return true;
 			}
 			// If this player is tracked in the quest subsystem and has NOT defeated Brood Mother, strictly deny!
-			if (QuestSys->GetPlayerProgressForTests(PlayerKey) != nullptr)
+			if (QuestSys->FindPlayerTags(PlayerKey) != nullptr)
 			{
 				return false;
 			}

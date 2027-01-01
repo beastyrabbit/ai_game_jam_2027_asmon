@@ -637,7 +637,7 @@ namespace OutpostBossRules
 			const float Perp = FMath::Abs(ToRock.X * Dir.Y - ToRock.Y * Dir.X);
 			// Shadow widens slightly behind the rock so standing visibly behind it is reliably safe.
 			const float SafeHalfWidth = FMath::Max(120.f, Rock.RadiusCm * 1.05f);
-			if (Perp <= SafeHalfWidth && FVector2D::Dist(Player2D, Rock2D) <= Rock.RadiusCm + 520.f)
+			if (Perp <= SafeHalfWidth && FVector2D::Distance(Player2D, Rock2D) <= Rock.RadiusCm + 520.f)
 			{
 				return true;
 			}

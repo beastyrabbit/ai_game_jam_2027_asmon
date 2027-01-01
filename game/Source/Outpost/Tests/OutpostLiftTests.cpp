@@ -388,7 +388,8 @@ bool FOutpostLiftRealWorldRideShaftRecoveryEvictAndPerPlayerTest::RunTest(const 
 	TestNotNull(TEXT("LiftFloor component exists"), Floor);
 	if (Floor)
 	{
-		TestNotNull(TEXT("LiftFloor has StaticMesh assigned"), Floor->GetStaticMesh());
+		UStaticMesh* FloorMesh = Floor->GetStaticMesh();
+		TestNotNull(TEXT("LiftFloor has StaticMesh assigned"), FloorMesh);
 		TestTrue(TEXT("LiftFloor is name-stable for networking"), Floor->IsNameStableForNetworking());
 		TestEqual(TEXT("LiftFloor is Movable"), static_cast<uint8>(Floor->Mobility.GetValue()), static_cast<uint8>(EComponentMobility::Movable));
 	}
