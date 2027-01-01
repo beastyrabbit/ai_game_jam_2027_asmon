@@ -35,7 +35,7 @@ Eine zusammenhängende Karte, etwa 1,5 mal 1,5 Kilometer. Zu Fuß braucht man ru
 
 | Gebiet | Soldaten sagen | Was es ist | Gegner | Quest |
 | --- | --- | --- | --- | --- |
-| **Soft Landing** | the crater | Landeplatz vor der Ruine. Krater, qualmende Kapsel, umgeknickte Bäume | Käfer | H1 |
+| **Soft Landing** | the deck | Altes Landedeck eines Militärpostens des Cult, verlassen und halb überwachsen. Die Kapsel schlägt hart auf dem Deck auf, **kein Krater** [User]. Freier Blick auf die Ruine als Ziel. Verlassen: Annahme [Main], passend zur Story | Käfer | H1 |
 | **Post Relief** | home | Die Ruine und der Outpost. "Relief" heißt Erleichterung und Ablösung, und auf die wartet Hobday seit elf Jahren | Käfer, bis geräumt ist | H2, H2b, H3, H7, H9 |
 | **Gratitude Road** | the road | Alte Straße durch den Urwald, tiefe Sonne, überwachsene Truckwracks, ein verlassenes Dorf hinter der Kurve | Raubtiere | H4 |
 | **The Restful Mire** | the swamp | Nebel, flaches Wasser, versunkene Gärten der Hochkultur | Sumpfwesen | H5 |

@@ -50,3 +50,19 @@ Codex (gpt-6.3-astra) für die Dokumentation der Gegnerzahl, drei Gestaltungsvor
 ## Läufer A1 und Waffen
 
 Codex (gpt-6.3-astra), Pillow für Ausschnitte, Trennung, WebP und Korrektur der verdeckten Füße vorn und hinten. CLIProxyAPI mit gpt-image-2.6-sunburst, high. Eine Anfrage für A1, ein Bogen aus eigener Vorlage arten-02.webp. Je eine Anfrage für Sturmgewehr und Dienstpistole mit eigenem Ausschnitt aus trupp-06.png, beide HTTP 400, keine Waffenbilder. Prompts im jeweiligen Unterordner von 3d. Keine fremden Assets. Spare, A4 und Porter hier nur vorbereitet, keine Anfrage.
+
+## Intelligente Völker
+
+Codex (gpt-6.3-astra) für drei Vorschläge zum Zusammenspiel von Hirten und Schützen. Keine weiteren Bilder oder fremden Assets.
+
+## Intelligente Völker 02
+
+OpenAI Codex (gpt-6.3-astra) für die drei weiteren Völker, Taktiken, [Bildanweisung](volk-02.txt) und Sichtprüfung. Eine Anfrage über CLIProxyAPI mit gpt-image-2.6-sunburst, high. Ein [Bogen](volk-02.webp), 1536 × 1024, eigene Vorlage volk-01.webp. Pillow für WebP. Keine fremden Assets.
+
+## Waffen der Völker 01
+
+OpenAI Codex (gpt-6.3-astra) für Zuordnung, Angriffsideen, [Bildanweisung](volk-waffen-01.txt) und Sichtprüfung. Eine Anfrage über CLIProxyAPI mit gpt-image-2.6-sunburst, high. Ein [Vergleichsbogen](volk-waffen-01.webp), 1672 × 941. Pillow für WebP und Ausschnitte der eigenen Schützen aus volk-01.webp und volk-02.webp. Keine fremden Assets.
+
+## Waffen der Völker 02
+
+OpenAI Codex (gpt-6.3-astra) für die zwei Waffenkonzepte, [Bildanweisung](volk-waffen-02.txt) und Sichtprüfung. Eine Anfrage über CLIProxyAPI mit gpt-image-2.6-sunburst, high. Ein [Vergleichsbogen](volk-waffen-02.webp), 1774 × 887. Pillow für WebP und Ausschnitte aus den eigenen Bögen volk-01.webp und volk-02.webp. Keine fremden Assets.

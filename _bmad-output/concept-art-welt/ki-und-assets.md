@@ -74,3 +74,15 @@
 - OpenAI Codex (GPT-6.3-Astra), ein Arbeitsdurchgang für Beschreibung des Bewuchses, Prompt und Bildprüfung.
 - GPT Image über CLIProxyAPI, gpt-image-2.6-sunburst, eine Anfrage für das überwachsene Nest. [Prompt](12-alienbewuchs.txt) und [eigene Raumvorlage](11-under-relief.webp). Keine fremden Assets.
 - Ergebnis eine Einzelansicht, mit Pillow als WebP gespeichert, 1672 × 941 Pixel.
+
+## Runde 13
+
+- OpenAI Codex (GPT-6.3-Astra), ein Arbeitsdurchgang für Abgleich mit dem Kampfentwurf, Bildplanung und Prüfung.
+- GPT Image über CLIProxyAPI, gpt-image-2.6-sunburst, eine Anfrage für eine Studie zum Schrei. [Prompt](13-schrei.txt) und eigene Vorlagen für [Raum](11-under-relief.webp) und [Bewuchs](12-alienbewuchs.webp). Keine fremden Assets.
+- Ergebnis eine Einzelansicht, mit Pillow als WebP gespeichert, 1672 × 941 Pixel.
+
+## Runde 14
+
+- OpenAI Codex (GPT-6.3-Astra), ein Arbeitsdurchgang für Abstimmung des Befalls, Prompt und Bildprüfung.
+- GPT Image über CLIProxyAPI, gpt-image-2.6-sunburst, eine Anfrage für eine Einzelansicht mit stellenweisem Bewuchs. [Prompt](14-nest.txt) und eigene Vorlagen für [Kampfszene](13-schrei.webp) und [fremde Lebensformen](12-alienbewuchs.webp). Keine fremden Assets.
+- Ergebnis eine Einzelansicht, mit Pillow als WebP gespeichert, 1672 × 941 Pixel.

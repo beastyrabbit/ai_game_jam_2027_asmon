@@ -111,4 +111,48 @@ Beide Vorschläge sind noch nicht vom Nutzer bestätigt.
 
 ## Rückmeldung zum klugen Volk
 
-Die Waffen gefallen dem Nutzer. A, B und C waren Alternativen für ein Volk. Die Zahl der intelligenten Völker bleibt offen. Vorschlag für alle Hirten: genau eine leuchtende Kapsel als verwundbare Energiequelle für die Wiederbelebung. B ist eher krötenartig und soll weiter ausgearbeitet werden.
+Die Waffen gefallen dem Nutzer. A, B und C waren Alternativen für ein Volk. Der Nutzer hat anschließend mehrere intelligente Völker mit jeweils eigener Taktik gewählt. Die genaue Anzahl bleibt offen. Vorschlag für alle Hirten: genau eine leuchtende Kapsel als verwundbare Energiequelle für die Wiederbelebung. B ist eher krötenartig und soll weiter ausgearbeitet werden.
+
+## Intelligente Völker · Vorschläge für das Zusammenspiel
+
+Die drei Paare auf dem [Vergleichsbogen](volk-01.webp) sind mögliche Völker. Ihre Namen und Taktiken sind Vorschläge. Der Hirte trägt bei allen genau eine sichtbare, verwundbare Bernsteinkapsel und streckt beim Wiederbeleben die Hand aus. Beim Krötenvolk entfallen daher zwei der drei Kapseln aus dem ersten Bild. Schützen tragen die Waffe mit beiden Händen und nutzen Deckung.
+
+| Volk | Zusammenspiel | Gegenmittel |
+| --- | --- | --- |
+| A · Insektenvolk | Der Schütze wechselt hinter den Flügelschilden die Flanke. Der Hirte belebt zuerst den Schildkäfer wieder, um die Deckung zurückzugewinnen. | Sobald die Flügel aufklappen, auf die Kapsel des Hirten zielen. |
+| B · Krötenvolk | Der Schütze hält einen schmalen Uferweg mit kurzen Salven unter Beschuss. Der Hirte zieht Gefallene mit einer Leine ins flache Wasser und belebt sie dort wieder. | In den Feuerpausen die Leine verfolgen und den Hirten unterbrechen. |
+| C · Wurzelvolk | Der Schütze wechselt nach jedem Schuss das Versteck. Der Hirte lässt eine sichtbare Wurzel bis zu einem Gefallenen wachsen und belebt ihn aus der Distanz wieder. | Die Wurzel durchtrennen oder ihr zum Hirten folgen. |
+
+## Intelligente Völker · zweiter Vergleich
+
+[D bis F](volk-02.webp) sind weitere Vorschläge. Oben trägt jeder Hirte genau eine leuchtende Kapsel, unten tragen die Schützen keine. Die Lebensräume sind Ideen für Begegnungen, keine Festlegung zusätzlicher Gebiete.
+
+- D · Klippenvolk. Der Schütze wechselt nach zwei Harpunenschüssen den Vorsprung. Der Hirte zieht Gefallene mit einem Kletterseil zu sich. Das Seil verrät seine Position.
+- E · Bergvolk. Der Schütze hält einen engen Stollen mit schweren Bolzen unter Beschuss. In der Nachladepause schiebt sich der gepanzerte Hirte vor den Schützen. Seine Kapsel bleibt über der Schulter sichtbar.
+- F · Küstenvolk. Der Schütze versprüht Nebel aus dem Drucktank. Der Hirte nutzt die Deckung zum Wiederbeleben. Das Licht der Kapsel scheint durch den Nebel.
+
+E und B haben beide eine gedrungene Gestalt. Bei gemeinsamer Verwendung die breiten Kiemenfalten und nasse Haut von B betonen und E stärker durch kantige Schutzplatten und das Bergbaugerät unterscheiden.
+
+## Waffen der Völker · erster Vergleich
+
+Der Nutzer wünscht eine Armbrust mit zwei Geschossen, einen Bogen, eine Waffe im Stil des 19. Jahrhunderts und einen explodierenden Speer. [Bogen](volk-waffen-01.webp). Zuordnung und Spielverhalten sind Vorschläge.
+
+- Klippenvolk D trägt eine Doppelarmbrust. Zwei Bolzen fliegen kurz nacheinander. Danach wechselt der Schütze den Standort.
+- Wurzelvolk C zieht einen lebenden Langbogen auf. Der Schütze hält den Pfeil gespannt, bis der Spieler aus der Deckung kommt.
+- Krötenvolk B trägt ein langes Einzelschussgewehr mit Messing und dunklem Holz. Ein lauter Knall und eine Rauchwolke verraten den Standort. Längere Nachladepause.
+- Bergvolk E wirft einen Speer. Die Spitze bleibt am Einschlagort stecken und explodiert verzögert. Eine pulsierende Bodenmarkierung und ein Ton sollen die Warnung vom Leuchten einer Schwachstelle unterscheiden.
+
+Für die Einzelentwürfe Kopf von E stärker von B absetzen. Die Mündung von B wirkt wie eine historische Donnerbüchse. Bei D ist die getrennte Schussfolge am Bild allein nicht ablesbar.
+
+## Waffen der Völker · zweiter Vergleich
+
+Der erste Waffenbogen gefällt dem Nutzer grundsätzlich. Der [zweite Bogen](volk-waffen-02.webp) ergänzt die beiden übrigen Völker. Vorschläge für den Kampf, noch offen:
+
+- A · Der lebende Stachelwerfer verschießt eine kurze Salve. Die fünf sichtbaren Rückenstacheln legen sich dabei nacheinander an. Erst wenn sie sich wieder aufrichten, kann der Schütze erneut feuern.
+- F · Die Druckwaffe zieht Flüssigkeit aus dem Rückentank. Blasen und ein Zischen kündigen einen breiten Säurestrahl an, der über den Boden schwenkt. Während die Kammer nachfüllt, kann der Spieler vorrücken.
+
+## Sechs Waffenrichtungen vorläufig bestätigt
+
+Der Nutzer akzeptiert die beiden Waffenbögen als vorläufige Grundlage für die Schützen. [Erster Bogen](volk-waffen-01.webp) mit D Klippenvolk und Doppelarmbrust, C Wurzelvolk und Langbogen, B Krötenvolk und Schwarzpulvergewehr sowie E Bergvolk und explodierendem Wurfspeer. [Zweiter Bogen](volk-waffen-02.webp) mit A Insektenvolk und biologischem Stachelwerfer sowie F Küstenvolk und Säuredruckkanone.
+
+Die genaue Angriffswirkung und die Auswahl für die erste Testszene bleiben offen. Die Waffenfreigabe betrifft die Schützen. Die Entwürfe der Hirten sind getrennt zu beurteilen.

@@ -87,3 +87,21 @@ Der User bestätigt [Runde 10](10-dichter-hof.webp) als Leitbild für den fertig
 Dem User gefällt, wie die Brutmutter von oben in die Mitte des Raums kommt. Der Raum wirkt noch zu sauber. Fremdartiges Moos und dichter Befall sollen auch den Boden und die Deckung überwachsen. Die Brutmutter bleibt in dieser Raumstudie ein Platzhalter.
 
 [Überwachsenes Nest](12-alienbewuchs.webp), zur Abstimmung. Blaugrünes Moos und violette Fasern verbinden Felsen und Boden. Vier Eiergruppen und die hellen Ringe bleiben erkennbar. Die Brutmutter ist als Platzhalter stark verschattet. Im Kampf ihre Bewegung gegen die Decke abheben.
+
+# Runde 13 · Weniger Bewuchs, mehr Befall
+
+Runde 12 wirkt dem User zu schön und stellenweise zu dicht. Die Brut soll abstoßend fremd wirken. Der User möchte, dass Felsen eine erkennbare Aufgabe im Kampf haben, etwa Schutz beim Schrei.
+
+[Spielentwurf, Abschnitt 10](../spieldetails/game-design.md) sieht beim Schrei feste Schutzflächen hinter Felsen vor. Angriff 8 gehört zu Phase 2 nach dem Absturz. Der kurze Kern endet nach Phase 1. Die Bildstudie probiert den Schrei von oben als mögliche Variante für den Kern. Keine Änderung am Spielentwurf. Falls der Schrei erst später kommt, für den Kern die drei großen Felsen weglassen oder absenken und erst beim Absturz aus dem Boden brechen lassen.
+
+[Studie zum Schrei](13-schrei.webp), zur Abstimmung. Die drei Deckungen tragen Reste des Bodenbelags. Staub zeigt die Welle, die geschützten Bereiche bleiben im Standbild undeutlich. Schleimfäden, trübe Blasen und Häutungsreste sitzen vor allem an den Bruchstellen. Im Bild sind nur zwei Eiergruppen klar sichtbar.
+
+# Runde 14 · Nestboden
+
+Der User möchte die Mitte zwischen dem dichten Bewuchs aus Runde 12 und dem kahlen Boden aus Runde 13. Die Schrei-Szene bleibt die Grundlage. Fremdes Leben soll vor allem an den aufgebrochenen Platten und in Bodenrissen sichtbar sein. Die Freigabe der Raumstimmung entscheidet weder über das Aussehen der Brutmutter noch über die Phase des Schreis.
+
+[Raumvorlage](14-nest.webp). Kleine Panzertiere sitzen zwischen trüben Blasen, gedämpft blaugrünen Polstern und violetten Fasern. Die Mitte bleibt offen. Die Tiere sind Umgebungsdetails, keine neue Gegnerklasse. Für den Kampf vier erreichbare Eiergruppen am Boden vorsehen, auch wenn im Bild weitere Eier auf der Galerie liegen.
+
+## Freigabe durch den User
+
+[Das Nest aus Runde 14](14-nest.webp) ist als Raumvorlage für die Höhle der Brutmutter in Under Relief bestätigt. Maßgeblich sind der stellenweise Befall an den Bruchkanten, die kleinen Panzertiere, die offene Mitte und der Blick nach oben durch die gebrochenen Ringe. Die Freigabe betrifft die Umgebung. Das endgültige Kreaturendesign und der Zeitpunkt des Schreis bleiben davon unabhängig.

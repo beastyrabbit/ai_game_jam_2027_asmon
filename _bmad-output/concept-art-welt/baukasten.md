@@ -37,4 +37,6 @@
 
 ## Nestbewuchs
 
-Flache Polster aus kurzen Fasern entlang aufgebrochener Bodenfugen verteilen. An Felsfüßen, Eiablagen und gebrochenen Ringen wachsen dieselben Formen dichter. Für die feuchten Becher die durchscheinende Eihaut wiederverwenden. Zwischen den Deckungen nur flachen Bewuchs einsetzen, damit Bodenmarkierungen im Kampf sichtbar bleiben.
+Nur einzelne Fugen, Eiablagen und undichte Wandteile mit klebrigen Fäden, trüben Blasen und leeren Hüllen besetzen. Für die Häutungsreste die durchscheinende Eihaut wiederverwenden. Zwischen den Deckungen nur flachen Bewuchs einsetzen, damit Bodenmarkierungen im Kampf sichtbar bleiben.
+
+[Freigegebene Raumvorlage für die Höhle der Brutmutter](14-nest.webp). Kleine Panzertiere und matte blaugrüne Polster an den Bruchkanten konzentrieren. Die Mitte der Arena bleibt frei.

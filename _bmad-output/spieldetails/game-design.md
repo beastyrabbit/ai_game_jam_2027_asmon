@@ -130,7 +130,7 @@ Dieser Teil ist allein schon ein vollständiger Beitrag mit Anfang und Ende. Er 
 | Aufbau (H2b) | 5 min | Geschütz, Uhr und Lautsprecher reparieren, Reihenfolge frei |
 | Große Welle | 5 min | Outpost verteidigen, schwere Waffe Patience, Calder fällt |
 | Weg ins Nest | 3 min | Kurzer Abstieg mit einem Kampf |
-| Brutmutter, Phase 1 | 3 min | Vier Angriffe und ein eigenes Ende des Kampfes |
+| Brutmutter, Phase 1 | 3 min | Vier Angriffe, dazu der Schrei, und ein eigenes Ende des Kampfes |
 | Ende | 2 min | Fertiger Outpost, Meldung, Ausblick |
 | **Summe** | **32 min** | |
 
@@ -240,6 +240,7 @@ Zuordnung und Arbeitsnamen: [Thread].
 | Lager | Kluges Volk | **Schütze:** schießt aus Deckung. **Hirte:** holt gefallene Kreaturen zurück. **Techniker:** stellt Geschütze auf, die mit ihm ausfallen. **Werfer:** treibt Spieler aus der Deckung |
 | Nest | Brut | **Fresser:** frisst Gefallene und wird stärker. **Träger:** platzt und setzt Junge frei. **Wächter:** schützt andere mit einem Schild. **Verwachsener:** aus mehreren Kreaturen zusammengewachsen, greift nah und fern an |
 
+- **Mehrere kluge Völker** mit eigenen Taktiken statt nur einem. [User, 2027-01-01] Entwürfe, Waffen und Zusammenspiel stehen in [Concept Art](../concept-art-figuren/entscheidungen.md). Der Kern braucht davon zunächst nur ein Volk mit Hirte und Schütze. [Main]
 - Gebiete sind nicht streng getrennt. Hirten und Schützen tauchen auch anderswo auf, weil das kluge Volk den Schwarm führt. [Thread]
 - Hirte und Fresser geben dem Weiterschießen auf Gefallene einen Sinn: Was zerlegt ist, kann niemand aufwecken oder fressen. [Thread]
 - Die Kirche nennt alle unterschiedslos Ungeziefer. Dass die Hirten ihre Gefallenen zurückholen, darf beim zweiten Hinsehen auffallen. [Vorschlag]
@@ -447,6 +448,7 @@ Vorläufige Vorgabe der Technik: Bodenangriffe bestehen aus Kreis, Kegel, Linie 
 - **Der Schrei bleibt, aber vereinfacht:** Vorher geht sie immer an dieselbe Stelle. So stehen die sicheren Flächen fest, und niemand muss Sichtlinien berechnen.
 - **Der Sog ist den Sonderaufwand wert:** Er ist der einzige Moment, in dem man gleichzeitig gegen sie anläuft und in die Schwachstelle schießt. Er kommt als letzter Angriff dazu. Fühlt er sich bei Verzögerung schlecht an, wird daraus ein Kegel vor dem Maul, die Schwachstelle im Schlund bleibt.
 - Der Kern mit Phase 1 braucht keinen Sonderfall.
+- **Schrei schon im Kern:** Der User möchte, dass die Felsen im Nest eine Aufgabe im Kampf haben. Angriff 8 kommt deshalb auch in Phase 1 vor, von der Decke aus: Sie schlägt die Klauen in den Boden, drei Platten brechen heraus, dann folgt der Schrei. [Idee: Concept Art, Festlegung: Main, vom User änderbar]
 
 ### Wirkung
 
