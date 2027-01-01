@@ -589,7 +589,27 @@ void AOutpostLift::CarryUnbasedCabinPawns(const FVector& OldCabinPos, const FVec
 			continue;
 		}
 
-		// Carry jumping riders, temporarily unpossessed players, and non-controller companions smoothly with the cabin
+		// Controlled character jumping inside the moving cabin (MOVE_Falling):
+		// UE 5.9 UCharacterMovementComponent sets bImpartBaseVelocityX/Y/Z = true by default
+		// (CharacterMovementComponent.cpp:799-801, 1219-1230), so DoJump already imparts ALL THREE
+		// cabin velocity axes (vertical AND horizontal traverse). Never add Delta.X, Delta.Y, or Delta.Z
+		// on top of a live jump trajectory; only prevent fast upward floor motion from encroaching past feet.
+		const bool bControlledAirborne = CMC != nullptr
+			&& CMC->IsFalling()
+			&& (Char->GetController() != nullptr || CMC->bRunPhysicsWithNoController);
+		if (bControlledAirborne)
+		{
+			const float MinFloorZ = NewCabinPos.Z + HalfHeight + 2.f;
+			if (PawnLoc.Z < MinFloorZ)
+			{
+				FVector GuardedLoc = PawnLoc;
+				GuardedLoc.Z = MinFloorZ;
+				Pawn->SetActorLocation(GuardedLoc, false, nullptr, ETeleportType::None);
+			}
+			continue;
+		}
+
+		// Carry unpossessed players and non-controller companions smoothly with the cabin
 		// so fast upward travel (+414 cm/s Z) never passes through their feet or drops them into the shaft.
 		FVector CarriedLoc = PawnLoc + Delta;
 		const float MinFloorZ = NewCabinPos.Z + HalfHeight + 2.f;
@@ -956,6 +976,44 @@ void AOutpostLift::BoardCompanionsIntoCabin()
 	}
 }
 
+void AOutpostLift::DisembarkCompanionsIntoPorterHall()
+{
+	UWorld* World = GetWorld();
+	if (!World || GroupCompanions.IsEmpty())
+	{
+		return;
+	}
+	const FVector CabinPos = GetActorLocation();
+	const FTransform BaseExit = GetSafeTopExitTransform();
+	int32 Slot = 0;
+	for (const TWeakObjectPtr<APawn>& WeakComp : GroupCompanions)
+	{
+		APawn* Companion = WeakComp.Get();
+		if (!Companion || Companion->IsActorBeingDestroyed())
+		{
+			continue;
+		}
+		if (!OutpostLiftRules::IsPointInsideCabin(CabinPos, Companion->GetActorLocation()))
+		{
+			continue;
+		}
+		const int32 LateralStep = (Slot + 1) / 2;
+		const float LateralSign = (Slot % 2 == 1) ? 1.f : -1.f;
+		const FVector Desired = BaseExit.GetLocation() + FVector(Slot > 0 ? LateralSign * LateralStep * 90.f : 0.f, -90.f, 0.f);
+		Slot++;
+		FVector SafeSpot = Desired;
+		const FRotator Rot = Companion->GetActorRotation();
+		if (!World->FindTeleportSpot(Companion, SafeSpot, Rot) || OutpostLiftRules::IsPointInsideCabin(CabinPos, SafeSpot))
+		{
+			SafeSpot = Desired;
+		}
+		if (!Companion->TeleportTo(SafeSpot, Rot, false, true))
+		{
+			Companion->SetActorLocation(SafeSpot, false, nullptr, ETeleportType::TeleportPhysics);
+		}
+	}
+}
+
 bool AOutpostLift::PushActorsClearOfCabinDoors(bool bClosingBottomDoor)
 {
 	UWorld* World = GetWorld();
@@ -1113,8 +1171,12 @@ void AOutpostLift::StepLift(double ServerTime, float DeltaSeconds)
 		{
 			NetState.Phase = EOutpostLiftPhase::ArrivedAtTop;
 			ReturnGraceElapsed = 0.f;
+			// Move cabin to final top transform BEFORE disembarking companions so Porter-hall exit is computed at top.
+			ApplyStateAtTime(ServerTime);
+			DisembarkCompanionsIntoPorterHall();
 			PersistTopArrivalCheckpoint();
 			ForceNetUpdate();
+			return;
 		}
 	}
 	else if (NetState.Phase == EOutpostLiftPhase::ArrivedAtTop)

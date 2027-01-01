@@ -38,6 +38,8 @@ namespace
 		Obj->SetBoolField(TEXT("rot"), Item.bRotated);
 		Obj->SetBoolField(TEXT("auto"), Item.bAutoCollect);
 		Obj->SetBoolField(TEXT("new"), Item.bIsNewLoot);
+		if (Item.SavedMagazine >= -1) { Obj->SetNumberField(TEXT("mag"), Item.SavedMagazine); }
+		if (Item.SavedReserve >= -1) { Obj->SetNumberField(TEXT("res"), Item.SavedReserve); }
 
 		auto SerializeRolls = [](const TArray<FOutpostItemStatRoll>& Rolls)
 		{
@@ -120,6 +122,9 @@ namespace
 		Obj.TryGetBoolField(TEXT("rot"), Out.bRotated);
 		Obj.TryGetBoolField(TEXT("auto"), Out.bAutoCollect);
 		Obj.TryGetBoolField(TEXT("new"), Out.bIsNewLoot);
+		int32 MagInt = -2, ResInt = -2;
+		if (Obj.TryGetNumberField(TEXT("mag"), MagInt) && MagInt >= 0) { Out.SavedMagazine = MagInt; }
+		if (Obj.TryGetNumberField(TEXT("res"), ResInt) && ResInt >= -1) { Out.SavedReserve = ResInt; }
 
 		auto ReadRolls = [&Obj](const TCHAR* Field, TArray<FOutpostItemStatRoll>& Target) -> bool
 		{
@@ -785,6 +790,40 @@ FOutpostComputedStats UOutpostInventoryComponent::GetActiveWeaponStats(bool bSid
 	const UOutpostItemDatabase* Db = GetDatabase();
 	const FOutpostItemInstance* Weapon = bSidearm ? ResolveSidearmForSet(ActiveWeaponSet) : ResolveMainWeaponForSet(ActiveWeaponSet);
 	return (Db && Weapon) ? Db->ComputeItemStats(*Weapon) : FOutpostComputedStats();
+}
+
+bool UOutpostInventoryComponent::GetItemAmmo(int64 InstanceId, int32& OutMagazine, int32& OutReserve) const
+{
+	const FOutpostItemInstance* Inst = FindItemById(InstanceId);
+	if (!Inst || Inst->SavedMagazine < 0 || Inst->SavedReserve < -1)
+	{
+		return false;
+	}
+	OutMagazine = Inst->SavedMagazine;
+	OutReserve = Inst->SavedReserve;
+	return true;
+}
+
+bool UOutpostInventoryComponent::SetItemAmmo(int64 InstanceId, int32 Magazine, int32 Reserve, bool bScheduleSave)
+{
+	FOutpostItemInstance* Inst = FindItemMutable(InstanceId);
+	if (!Inst)
+	{
+		return false;
+	}
+	const int32 ClampedMag = FMath::Max(0, Magazine);
+	const int32 ClampedRes = FMath::Max(-1, Reserve);
+	if (Inst->SavedMagazine == ClampedMag && Inst->SavedReserve == ClampedRes)
+	{
+		return true;
+	}
+	Inst->SavedMagazine = ClampedMag;
+	Inst->SavedReserve = ClampedRes;
+	if (bScheduleSave && HasServerAuthority())
+	{
+		ScheduleDeferredSave();
+	}
+	return true;
 }
 
 EOutpostWeightClass UOutpostInventoryComponent::GetWeightClass(int32* OutPoints) const

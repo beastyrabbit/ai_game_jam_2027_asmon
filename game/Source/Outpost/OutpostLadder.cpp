@@ -63,24 +63,29 @@ namespace OutpostLadderRules
 		OutCandidates.Reset(6);
 		const FVector Center = ComputeTopExitLocation(Def, CapsuleHalfHeight);
 		const FVector Right = FVector::CrossProduct(FVector::UpVector, Def.ClimbForward).GetSafeNormal();
+		const float SideStep = MinSideBySideExitSpacingCm; // 90 cm >= 72 cm capsule diameter + 18 cm reserve
+		const float ForwardStep = MinSideBySideExitSpacingCm;
 		OutCandidates.Add(Center);
-		OutCandidates.Add(Center + Right * 55.f);
-		OutCandidates.Add(Center - Right * 55.f);
-		OutCandidates.Add(Center + Def.ClimbForward * 60.f);
-		OutCandidates.Add(Center + Def.ClimbForward * 60.f + Right * 55.f);
-		OutCandidates.Add(Center + Def.ClimbForward * 60.f - Right * 55.f);
+		OutCandidates.Add(Center + Right * SideStep);
+		OutCandidates.Add(Center - Right * SideStep);
+		OutCandidates.Add(Center + Def.ClimbForward * ForwardStep);
+		OutCandidates.Add(Center + Def.ClimbForward * ForwardStep + Right * SideStep);
+		OutCandidates.Add(Center + Def.ClimbForward * ForwardStep - Right * SideStep);
 	}
 
 	void BuildBottomExitCandidates(const FOutpostLadderDef& Def, float CapsuleHalfHeight, TArray<FVector>& OutCandidates)
 	{
-		OutCandidates.Reset(5);
+		OutCandidates.Reset(6);
 		const FVector Center = ComputeBottomExitLocation(Def, CapsuleHalfHeight);
 		const FVector Right = FVector::CrossProduct(FVector::UpVector, Def.ClimbForward).GetSafeNormal();
+		const float SideStep = MinSideBySideExitSpacingCm; // 90 cm >= 72 cm capsule diameter + 18 cm reserve
+		const float BackStep = MinSideBySideExitSpacingCm;
 		OutCandidates.Add(Center);
-		OutCandidates.Add(Center + Def.ClimbOutNormal * 45.f);
-		OutCandidates.Add(Center + Right * 55.f);
-		OutCandidates.Add(Center - Right * 55.f);
-		OutCandidates.Add(Center + Def.ClimbOutNormal * 45.f + Right * 55.f);
+		OutCandidates.Add(Center + Right * SideStep);
+		OutCandidates.Add(Center - Right * SideStep);
+		OutCandidates.Add(Center + Def.ClimbOutNormal * BackStep);
+		OutCandidates.Add(Center + Def.ClimbOutNormal * BackStep + Right * SideStep);
+		OutCandidates.Add(Center + Def.ClimbOutNormal * BackStep - Right * SideStep);
 	}
 
 	bool EvaluateMountCandidate(

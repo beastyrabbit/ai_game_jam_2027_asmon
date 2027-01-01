@@ -253,6 +253,10 @@ bool FOutpostLiftSoloStragglersCompanionsAndRecoveryTest::RunTest(const FString&
 	TestFalse(TEXT("Bottom doors closed on arrival"), Lift->AreBottomDoorsOpen());
 	TestEqual(TEXT("Floor zone switched to raum5_porter (Hall)"), Lift->GetCurrentFloorZone(), FName(TEXT("raum5_porter")));
 	TestEqual(TEXT("OnArrivedAtFloor reported raum5_porter"), ArrivedZone, FName(TEXT("raum5_porter")));
+	TestFalse(TEXT("Companion disembarked safely out of cabin upon top arrival"),
+		OutpostLiftRules::IsPointInsideCabin(Lift->GetActorLocation(), Companion->GetActorLocation()));
+	TestFalse(TEXT("Disembarked companion is safely outside lower nest"),
+		OutpostLiftRules::IsPointInLowerNest(Companion->GetActorLocation()));
 
 	// 5. Player1 exits cabin into Porter hall -> empty cabin sees Straggler2 still in lower nest -> automatically returns down!
 	Player1->SetActorLocation(OutpostLiftRules::ResolveSafeTopExitPosition(TopPos));
@@ -266,12 +270,14 @@ bool FOutpostLiftSoloStragglersCompanionsAndRecoveryTest::RunTest(const FString&
 	TestFalse(TEXT("Bottom doors closed during ReturningDown"), Lift->AreBottomDoorsOpen());
 	TestFalse(TEXT("Top doors closed during ReturningDown"), Lift->AreTopDoorsOpen());
 
-	// Finish return trip down -> opens at bottom for Straggler2!
+	// Finish return trip down -> opens at bottom for Straggler2 while Companion STAYS safely up in Porter hall!
 	T += 16.5;
 	Lift->StepLift(T, 16.5f);
 	TestEqual(TEXT("Returned to WaitingAtBottom for straggler"),
 		static_cast<uint8>(Lift->GetPhase()), static_cast<uint8>(EOutpostLiftPhase::WaitingAtBottom));
 	TestTrue(TEXT("Bottom doors open again for straggler"), Lift->AreBottomDoorsOpen());
+	TestFalse(TEXT("Companion stayed up in Porter hall and did NOT ride back down to lower nest"),
+		OutpostLiftRules::IsPointInLowerNest(Companion->GetActorLocation()));
 
 	// 6. Post-boss death/reload recovery: ResolvePostBossSafeSpawn places player safely in raum5_porter (outside lower nest)!
 	FTransform SafePostBoss;
@@ -483,6 +489,43 @@ bool FOutpostLiftRealWorldRideShaftRecoveryEvictAndPerPlayerTest::RunTest(const 
 			TestTrue(
 				FString::Printf(TEXT("Unpossessed companion also rode upward without falling through floor (MidCompZ=%.0f MidCabinZ=%.0f)"), MidCompZ, MidCabinZ),
 				MidCompZ >= MidCabinZ - 40.f);
+		}
+
+		// Advance into the horizontal traverse segment (Path[1] -> Path[2], X moving west from +800 to -4600)
+		// and jump mid-traverse: UE's bImpartBaseVelocityX/Y/Z imparts horizontal cabin speed, so
+		// CarryUnbasedCabinPawns must NOT double-apply Delta.X/Y/Z and throw the rider into the front wall!
+		bool bReachedHorizontalSegment = false;
+		for (int32 i = 0; i < 120 && Lift->GetPhase() == EOutpostLiftPhase::MovingUp; ++i)
+		{
+			WorldWrapper.TickTestWorld(0.05f);
+			if (Path.Num() >= 3
+				&& Lift->GetActorLocation().X < Path[1].X - 150.f
+				&& Lift->GetActorLocation().X > Path[2].X + 1200.f)
+			{
+				bReachedHorizontalSegment = true;
+				break;
+			}
+		}
+		if (TestTrue(TEXT("Lift reached horizontal traverse segment (Path[1]->Path[2])"), bReachedHorizontalSegment))
+		{
+			const float PreJumpOffsetX = static_cast<float>(Rider->GetActorLocation().X - Lift->GetActorLocation().X);
+			Rider->Jump();
+			bool bObservedFalling = false;
+			for (int32 i = 0; i < 18; ++i) // 0.9 s full jump arc during horizontal traverse
+			{
+				WorldWrapper.TickTestWorld(0.05f);
+				if (Rider->GetCharacterMovement()->IsFalling())
+				{
+					bObservedFalling = true;
+				}
+			}
+			const float PostJumpOffsetX = static_cast<float>(Rider->GetActorLocation().X - Lift->GetActorLocation().X);
+			TestTrue(TEXT("Rider jumped during horizontal cabin traverse"), bObservedFalling);
+			TestTrue(
+				FString::Printf(TEXT("No double horizontal traverse velocity on jump (PreOffsetX=%.1f PostOffsetX=%.1f)"), PreJumpOffsetX, PostJumpOffsetX),
+				FMath::Abs(PostJumpOffsetX - PreJumpOffsetX) < 160.f);
+			TestTrue(TEXT("Rider stayed cleanly inside cabin after horizontal-traverse jump"),
+				OutpostLiftRules::IsPointInsideCabin(Lift->GetActorLocation(), Rider->GetActorLocation()));
 		}
 
 		// Finish trip to top and verify 8-second AFK idle eviction + automatic return down!

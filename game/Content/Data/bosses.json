@@ -6,19 +6,20 @@
 			"questTag": "Enemy.Miniboss.Porter",
 			"enemyDefId": "porter",
 			"bossKind": "porter",
+			"minBossBaseHealth": 3800.0,
 			"arenaCenter": [-4600.0, 0.0, 0.0],
-			"arenaRadiusCm": 1650.0,
+			"arenaRadiusCm": 1600.0,
 			"floorZ": 0.0,
 			"ceilingAnchorZ": 0.0,
 			"frontArmorAngleDegrees": 68.0,
 			"frontArmorDamageMultiplier": 0.08,
-			"flankDamageMultiplier": 0.55,
+			"flankDamageMultiplier": 0.45,
 			"backWeakspotAngleDegrees": 62.0,
-			"backWeakspotDamageMultiplier": 1.75,
-			"stuckWeakspotDamageMultiplier": 2.40,
-			"stuckAnyAngleDamageMultiplier": 1.35,
+			"backWeakspotDamageMultiplier": 0.85,
+			"stuckWeakspotDamageMultiplier": 1.15,
+			"stuckAnyAngleDamageMultiplier": 1.10,
 			"playerWallPinClearanceCm": 185.0,
-			"scaleHpPerExtraPlayer": 0.25,
+			"scaleHpPerExtraPlayer": 0.35,
 			"maxScaledPlayers": 6,
 			"hitZones": [
 				{
@@ -28,9 +29,9 @@
 					"weakspot": false,
 					"breakable": false,
 					"partHealth": 0.0,
-					"frontDamageMultiplier": 0.10,
-					"backDamageMultiplier": 1.30,
-					"stuckDamageMultiplier": 1.50
+					"frontDamageMultiplier": 0.08,
+					"backDamageMultiplier": 1.00,
+					"stuckDamageMultiplier": 1.25
 				},
 				{
 					"partIndex": 1,
@@ -39,9 +40,9 @@
 					"weakspot": false,
 					"breakable": false,
 					"partHealth": 0.0,
-					"frontDamageMultiplier": 0.10,
-					"backDamageMultiplier": 1.40,
-					"stuckDamageMultiplier": 1.65
+					"frontDamageMultiplier": 0.08,
+					"backDamageMultiplier": 1.05,
+					"stuckDamageMultiplier": 1.30
 				},
 				{
 					"partIndex": 2,
@@ -51,8 +52,8 @@
 					"breakable": false,
 					"partHealth": 0.0,
 					"frontDamageMultiplier": 0.08,
-					"backDamageMultiplier": 0.45,
-					"stuckDamageMultiplier": 0.45
+					"backDamageMultiplier": 0.40,
+					"stuckDamageMultiplier": 0.40
 				},
 				{
 					"partIndex": 3,
@@ -62,8 +63,8 @@
 					"breakable": false,
 					"partHealth": 0.0,
 					"frontDamageMultiplier": 0.08,
-					"backDamageMultiplier": 0.45,
-					"stuckDamageMultiplier": 0.45
+					"backDamageMultiplier": 0.40,
+					"stuckDamageMultiplier": 0.40
 				},
 				{
 					"partIndex": 4,
@@ -73,8 +74,8 @@
 					"breakable": false,
 					"partHealth": 0.0,
 					"frontDamageMultiplier": 0.08,
-					"backDamageMultiplier": 0.60,
-					"stuckDamageMultiplier": 0.60
+					"backDamageMultiplier": 0.50,
+					"stuckDamageMultiplier": 0.50
 				},
 				{
 					"partIndex": 5,
@@ -83,9 +84,9 @@
 					"weakspot": false,
 					"breakable": false,
 					"partHealth": 0.0,
-					"frontDamageMultiplier": 0.18,
-					"backDamageMultiplier": 0.90,
-					"stuckDamageMultiplier": 1.05
+					"frontDamageMultiplier": 0.16,
+					"backDamageMultiplier": 0.80,
+					"stuckDamageMultiplier": 0.95
 				},
 				{
 					"partIndex": 6,
@@ -94,9 +95,9 @@
 					"weakspot": false,
 					"breakable": false,
 					"partHealth": 0.0,
-					"frontDamageMultiplier": 0.18,
-					"backDamageMultiplier": 0.90,
-					"stuckDamageMultiplier": 1.05
+					"frontDamageMultiplier": 0.16,
+					"backDamageMultiplier": 0.80,
+					"stuckDamageMultiplier": 0.95
 				},
 				{
 					"partIndex": 7,
@@ -105,9 +106,9 @@
 					"weakspot": false,
 					"breakable": false,
 					"partHealth": 0.0,
-					"frontDamageMultiplier": 0.25,
-					"backDamageMultiplier": 1.00,
-					"stuckDamageMultiplier": 1.15
+					"frontDamageMultiplier": 0.20,
+					"backDamageMultiplier": 0.85,
+					"stuckDamageMultiplier": 1.00
 				},
 				{
 					"partIndex": 8,
@@ -116,9 +117,9 @@
 					"weakspot": false,
 					"breakable": false,
 					"partHealth": 0.0,
-					"frontDamageMultiplier": 0.25,
-					"backDamageMultiplier": 1.00,
-					"stuckDamageMultiplier": 1.15
+					"frontDamageMultiplier": 0.20,
+					"backDamageMultiplier": 0.85,
+					"stuckDamageMultiplier": 1.00
 				},
 				{
 					"partIndex": 9,
@@ -127,9 +128,9 @@
 					"weakspot": true,
 					"breakable": false,
 					"partHealth": 0.0,
-					"frontDamageMultiplier": 0.30,
-					"backDamageMultiplier": 1.75,
-					"stuckDamageMultiplier": 2.40
+					"frontDamageMultiplier": 0.20,
+					"backDamageMultiplier": 0.85,
+					"stuckDamageMultiplier": 1.15
 				},
 				{
 					"partIndex": 10,
@@ -139,18 +140,22 @@
 					"breakable": false,
 					"partHealth": 0.0,
 					"frontDamageMultiplier": 0.08,
-					"backDamageMultiplier": 0.25,
-					"stuckDamageMultiplier": 0.25
+					"backDamageMultiplier": 0.20,
+					"stuckDamageMultiplier": 0.20
 				}
 			],
 			"pillars": [
-				{ "id": "porter_pillar_nw", "location": [-5250.0, 650.0, 450.0], "radiusCm": 155.0, "heightCm": 900.0 },
-				{ "id": "porter_pillar_sw", "location": [-5250.0, -650.0, 450.0], "radiusCm": 155.0, "heightCm": 900.0 },
-				{ "id": "porter_pillar_ne", "location": [-3950.0, 650.0, 450.0], "radiusCm": 155.0, "heightCm": 900.0 },
-				{ "id": "porter_pillar_se", "location": [-3950.0, -650.0, 450.0], "radiusCm": 155.0, "heightCm": 900.0 }
+				{ "id": "porter_pillar_nw", "location": [-5250.0, 650.0, 450.0], "radiusCm": 177.0, "halfExtentX": 125.0, "halfExtentY": 125.0, "yawDegrees": -45.0, "heightCm": 900.0 },
+				{ "id": "porter_pillar_sw", "location": [-5250.0, -650.0, 450.0], "radiusCm": 177.0, "halfExtentX": 125.0, "halfExtentY": 125.0, "yawDegrees": -45.0, "heightCm": 900.0 },
+				{ "id": "porter_pillar_ne", "location": [-3950.0, 650.0, 450.0], "radiusCm": 177.0, "halfExtentX": 125.0, "halfExtentY": 125.0, "yawDegrees": -45.0, "heightCm": 900.0 },
+				{ "id": "porter_pillar_se", "location": [-3950.0, -650.0, 450.0], "radiusCm": 177.0, "halfExtentX": 125.0, "halfExtentY": 125.0, "yawDegrees": -45.0, "heightCm": 900.0 }
 			],
 			"coverRocks": [],
 			"eggSpots": [],
+			"ammoSupplySpots": [
+				{ "id": "porter_ammo_east", "location": [-3350.0, 320.0, 0.0], "radiusCm": 90.0, "halfExtentX": 60.0, "halfExtentY": 40.0, "yawDegrees": 0.0, "heightCm": 70.0 },
+				{ "id": "porter_ammo_south", "location": [-4600.0, -1380.0, 0.0], "radiusCm": 90.0, "halfExtentX": 60.0, "halfExtentY": 40.0, "yawDegrees": 0.0, "heightCm": 70.0 }
+			],
 			"addWaves": [
 				{
 					"healthFractionTrigger": 0.75,
@@ -174,10 +179,11 @@
 					"phaseNumber": 1,
 					"active": true,
 					"minHealthFraction": 0.0,
+					"maxHealthFraction": 1.0,
 					"attackIds": ["porter_charge_line", "porter_slam_cone"],
 					"chargeSpeed": 1480.0,
 					"chargeWarningSeconds": 1.25,
-					"chargeCooldownSeconds": 4.8,
+					"chargeCooldownSeconds": 6.5,
 					"chargeMaxDistanceCm": 1550.0,
 					"chargeStopBufferCm": 185.0,
 					"stuckDurationSeconds": 4.8,
@@ -194,6 +200,7 @@
 			"questTag": "Enemy.Boss.BroodMother",
 			"enemyDefId": "broodmother",
 			"bossKind": "broodmother",
+			"minBossBaseHealth": 9800.0,
 			"arenaCenter": [-2200.0, 1800.0, -2600.0],
 			"arenaRadiusCm": 2000.0,
 			"floorZ": -2600.0,
@@ -216,9 +223,9 @@
 					"weakspot": false,
 					"breakable": false,
 					"partHealth": 0.0,
-					"frontDamageMultiplier": 0.85,
-					"backDamageMultiplier": 0.85,
-					"stuckDamageMultiplier": 0.85
+					"frontDamageMultiplier": 1.00,
+					"backDamageMultiplier": 1.00,
+					"stuckDamageMultiplier": 1.00
 				},
 				{
 					"partIndex": 1,
@@ -227,9 +234,9 @@
 					"weakspot": false,
 					"breakable": false,
 					"partHealth": 0.0,
-					"frontDamageMultiplier": 1.0,
-					"backDamageMultiplier": 1.0,
-					"stuckDamageMultiplier": 1.0
+					"frontDamageMultiplier": 0.85,
+					"backDamageMultiplier": 0.85,
+					"stuckDamageMultiplier": 0.85
 				},
 				{
 					"partIndex": 2,
@@ -237,10 +244,10 @@
 					"boneSocket": "Socket_Brood_Scythe_L",
 					"weakspot": false,
 					"breakable": true,
-					"partHealth": 420.0,
-					"frontDamageMultiplier": 1.05,
-					"backDamageMultiplier": 1.05,
-					"stuckDamageMultiplier": 1.05
+					"partHealth": 1100.0,
+					"frontDamageMultiplier": 1.00,
+					"backDamageMultiplier": 1.00,
+					"stuckDamageMultiplier": 1.00
 				},
 				{
 					"partIndex": 3,
@@ -248,10 +255,10 @@
 					"boneSocket": "Socket_Brood_Scythe_R",
 					"weakspot": false,
 					"breakable": true,
-					"partHealth": 420.0,
-					"frontDamageMultiplier": 1.05,
-					"backDamageMultiplier": 1.05,
-					"stuckDamageMultiplier": 1.05
+					"partHealth": 1100.0,
+					"frontDamageMultiplier": 1.00,
+					"backDamageMultiplier": 1.00,
+					"stuckDamageMultiplier": 1.00
 				},
 				{
 					"partIndex": 4,
@@ -259,10 +266,10 @@
 					"boneSocket": "Socket_Brood_Abdomen",
 					"weakspot": true,
 					"breakable": true,
-					"partHealth": 480.0,
-					"frontDamageMultiplier": 1.35,
-					"backDamageMultiplier": 1.35,
-					"stuckDamageMultiplier": 1.35
+					"partHealth": 1350.0,
+					"frontDamageMultiplier": 0.65,
+					"backDamageMultiplier": 0.65,
+					"stuckDamageMultiplier": 0.65
 				},
 				{
 					"partIndex": 5,
@@ -271,9 +278,9 @@
 					"weakspot": false,
 					"breakable": false,
 					"partHealth": 0.0,
-					"frontDamageMultiplier": 0.65,
-					"backDamageMultiplier": 0.65,
-					"stuckDamageMultiplier": 0.65
+					"frontDamageMultiplier": 0.55,
+					"backDamageMultiplier": 0.55,
+					"stuckDamageMultiplier": 0.55
 				},
 				{
 					"partIndex": 6,
@@ -282,9 +289,9 @@
 					"weakspot": false,
 					"breakable": false,
 					"partHealth": 0.0,
-					"frontDamageMultiplier": 0.65,
-					"backDamageMultiplier": 0.65,
-					"stuckDamageMultiplier": 0.65
+					"frontDamageMultiplier": 0.55,
+					"backDamageMultiplier": 0.55,
+					"stuckDamageMultiplier": 0.55
 				},
 				{
 					"partIndex": 7,
@@ -293,9 +300,9 @@
 					"weakspot": false,
 					"breakable": false,
 					"partHealth": 0.0,
-					"frontDamageMultiplier": 0.80,
-					"backDamageMultiplier": 0.80,
-					"stuckDamageMultiplier": 0.80
+					"frontDamageMultiplier": 0.65,
+					"backDamageMultiplier": 0.65,
+					"stuckDamageMultiplier": 0.65
 				},
 				{
 					"partIndex": 8,
@@ -304,9 +311,9 @@
 					"weakspot": false,
 					"breakable": false,
 					"partHealth": 0.0,
-					"frontDamageMultiplier": 0.80,
-					"backDamageMultiplier": 0.80,
-					"stuckDamageMultiplier": 0.80
+					"frontDamageMultiplier": 0.65,
+					"backDamageMultiplier": 0.65,
+					"stuckDamageMultiplier": 0.65
 				},
 				{
 					"partIndex": 9,
@@ -315,9 +322,9 @@
 					"weakspot": true,
 					"breakable": false,
 					"partHealth": 0.0,
-					"frontDamageMultiplier": 1.85,
-					"backDamageMultiplier": 1.85,
-					"stuckDamageMultiplier": 2.25
+					"frontDamageMultiplier": 0.65,
+					"backDamageMultiplier": 0.65,
+					"stuckDamageMultiplier": 1.25
 				},
 				{
 					"partIndex": 10,
@@ -326,29 +333,35 @@
 					"weakspot": false,
 					"breakable": false,
 					"partHealth": 0.0,
-					"frontDamageMultiplier": 0.60,
-					"backDamageMultiplier": 0.60,
-					"stuckDamageMultiplier": 0.60
+					"frontDamageMultiplier": 0.50,
+					"backDamageMultiplier": 0.50,
+					"stuckDamageMultiplier": 0.50
 				}
 			],
 			"pillars": [],
 			"coverRocks": [
-				{ "id": "cave_rock_east", "location": [-1225.0, 1800.0, -2425.0], "radiusCm": 220.0, "heightCm": 350.0 },
-				{ "id": "cave_rock_sw", "location": [-2687.5, 955.63, -2425.0], "radiusCm": 220.0, "heightCm": 350.0 },
-				{ "id": "cave_rock_nw", "location": [-2687.5, 2644.37, -2425.0], "radiusCm": 220.0, "heightCm": 350.0 }
+				{ "id": "cave_rock_east", "location": [-1225.0, 1800.0, -2425.0], "radiusCm": 220.0, "halfExtentX": 125.0, "halfExtentY": 200.0, "yawDegrees": 0.0, "heightCm": 350.0 },
+				{ "id": "cave_rock_sw", "location": [-2687.5, 955.63, -2425.0], "radiusCm": 220.0, "halfExtentX": 125.0, "halfExtentY": 200.0, "yawDegrees": -120.0, "heightCm": 350.0 },
+				{ "id": "cave_rock_nw", "location": [-2687.5, 2644.37, -2425.0], "radiusCm": 220.0, "halfExtentX": 125.0, "halfExtentY": 200.0, "yawDegrees": -240.0, "heightCm": 350.0 }
 			],
 			"eggSpots": [
-				{ "id": "egg_se", "location": [-1015.6, 615.6, -2530.0], "radiusCm": 150.0, "heightCm": 140.0 },
-				{ "id": "egg_sw", "location": [-3384.4, 615.6, -2530.0], "radiusCm": 150.0, "heightCm": 140.0 },
-				{ "id": "egg_nw", "location": [-3384.4, 2984.4, -2530.0], "radiusCm": 150.0, "heightCm": 140.0 },
-				{ "id": "egg_ne", "location": [-1015.6, 2984.4, -2530.0], "radiusCm": 150.0, "heightCm": 140.0 }
+				{ "id": "egg_se", "location": [-1015.6, 615.6, -2530.0], "radiusCm": 150.0, "halfExtentX": 125.0, "halfExtentY": 150.0, "yawDegrees": -45.0, "heightCm": 140.0 },
+				{ "id": "egg_sw", "location": [-3384.4, 615.6, -2530.0], "radiusCm": 150.0, "halfExtentX": 125.0, "halfExtentY": 150.0, "yawDegrees": -135.0, "heightCm": 140.0 },
+				{ "id": "egg_nw", "location": [-3384.4, 2984.4, -2530.0], "radiusCm": 150.0, "halfExtentX": 125.0, "halfExtentY": 150.0, "yawDegrees": -225.0, "heightCm": 140.0 },
+				{ "id": "egg_ne", "location": [-1015.6, 2984.4, -2530.0], "radiusCm": 150.0, "halfExtentX": 125.0, "halfExtentY": 150.0, "yawDegrees": -315.0, "heightCm": 140.0 }
+			],
+			"ammoSupplySpots": [
+				{ "id": "cave_ammo_west", "location": [-3820.0, 1800.0, -2600.0], "radiusCm": 110.0, "halfExtentX": 70.0, "halfExtentY": 45.0, "yawDegrees": 0.0, "heightCm": 75.0 },
+				{ "id": "cave_ammo_south", "location": [-2200.0, 220.0, -2600.0], "radiusCm": 110.0, "halfExtentX": 70.0, "halfExtentY": 45.0, "yawDegrees": 90.0, "heightCm": 75.0 },
+				{ "id": "cave_ammo_north", "location": [-2200.0, 3380.0, -2600.0], "radiusCm": 110.0, "halfExtentX": 70.0, "halfExtentY": 45.0, "yawDegrees": 90.0, "heightCm": 75.0 }
 			],
 			"addWaves": [],
 			"phases": [
 				{
 					"phaseNumber": 1,
 					"active": true,
-					"minHealthFraction": 0.0,
+					"minHealthFraction": 0.65,
+					"maxHealthFraction": 1.0,
 					"attackIds": ["brood_claw_swipe", "brood_acid_arc", "brood_roots_inner", "brood_roots_outer", "brood_scream"],
 					"chargeSpeed": 0.0,
 					"chargeWarningSeconds": 1.35,
@@ -357,14 +370,15 @@
 					"chargeStopBufferCm": 0.0,
 					"stuckDurationSeconds": 0.0,
 					"selfUnstickSeconds": 0.0,
-					"screamCooldownSeconds": 18.0,
-					"eggCooldownSeconds": 15.0,
+					"screamCooldownSeconds": 20.0,
+					"eggCooldownSeconds": 17.0,
 					"finishByCeilingFall": true
 				},
 				{
 					"phaseNumber": 2,
 					"active": false,
 					"minHealthFraction": 0.30,
+					"maxHealthFraction": 0.65,
 					"attackIds": ["brood_claw_swipe", "brood_acid_arc", "brood_roots_inner", "brood_roots_outer", "brood_scream"],
 					"chargeSpeed": 0.0,
 					"chargeWarningSeconds": 1.25,
@@ -373,14 +387,15 @@
 					"chargeStopBufferCm": 0.0,
 					"stuckDurationSeconds": 0.0,
 					"selfUnstickSeconds": 0.0,
-					"screamCooldownSeconds": 14.0,
-					"eggCooldownSeconds": 12.0,
+					"screamCooldownSeconds": 15.0,
+					"eggCooldownSeconds": 13.0,
 					"finishByCeilingFall": false
 				},
 				{
 					"phaseNumber": 3,
 					"active": false,
 					"minHealthFraction": 0.0,
+					"maxHealthFraction": 0.30,
 					"attackIds": ["brood_claw_swipe", "brood_acid_arc", "brood_roots_inner", "brood_roots_outer", "brood_scream"],
 					"chargeSpeed": 0.0,
 					"chargeWarningSeconds": 1.15,
@@ -389,7 +404,7 @@
 					"chargeStopBufferCm": 0.0,
 					"stuckDurationSeconds": 0.0,
 					"selfUnstickSeconds": 0.0,
-					"screamCooldownSeconds": 11.0,
+					"screamCooldownSeconds": 12.0,
 					"eggCooldownSeconds": 10.0,
 					"finishByCeilingFall": false
 				}

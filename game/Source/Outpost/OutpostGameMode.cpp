@@ -25,6 +25,7 @@
 #include "OutpostLift.h"
 #include "OutpostQuest.h"
 #include "OutpostQuestController.h"
+#include "OutpostRescue.h"
 #include "OutpostSave.h"
 #include "OutpostScene.h"
 #include "OutpostSession.h"
@@ -961,6 +962,11 @@ FVector AOutpostGameMode::SpawnPoint() const
 void AOutpostGameMode::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+
+	if (UOutpostRescueSubsystem* RescueSub = UOutpostRescueSubsystem::Find(this))
+	{
+		RescueSub->ServerTickRescues(DeltaSeconds);
+	}
 
 	const FString CurrentRoomCVar = OutpostGraybox::GetRoomCVar();
 	if (CurrentRoomCVar != LastRoomCVar)

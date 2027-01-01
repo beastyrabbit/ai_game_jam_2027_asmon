@@ -174,6 +174,8 @@ private:
 	void ApplyDoorStates(bool bBottomOpen, bool bTopOpen);
 	void UpdateFloorZoneTag(FName NewZone);
 	void BoardCompanionsIntoCabin();
+	/** Safely disembarks any companions still inside the cabin into Porter hall upon top arrival so they never ride back down. */
+	void DisembarkCompanionsIntoPorterHall();
 	/** Attempts to clear pawns out of the closing doorway; returns false if any pawn could not be safely moved. */
 	bool PushActorsClearOfCabinDoors(bool bClosingBottomDoor);
 	void EvictIdleRidersIntoPorterHall(const TArray<APawn*>& Players);

@@ -95,7 +95,7 @@ namespace
 
 			for (TActorIterator<AOutpostCharacter> It(InWorld); It; ++It)
 			{
-				if (It->IsAlive())
+				if (AOutpostEnemy::IsTargetableCombatPlayer(*It))
 				{
 					LivingPlayers.Add(*It);
 				}
@@ -263,10 +263,131 @@ void AOutpostEnemy::ApplyBossScaledMaxHealth(float NewMaxHealth, float NewCurren
 	}
 	const FOutpostEnemyState Old = State;
 	OverrideMaxHealth = NewMaxHealth;
-	State.Health = FMath::Clamp(NewCurrentHealth, 1.f, NewMaxHealth);
+	State.MaxHealthOverride = NewMaxHealth;
+	State.Health = FMath::Clamp(NewCurrentHealth, 0.5f, NewMaxHealth);
 	PredictedHealth = State.Health;
 	OnRep_State(Old);
 	ForceNetUpdate();
+}
+
+void AOutpostEnemy::CompleteDeferredBossDeath()
+{
+	if (!HasAuthority() || State.bDead)
+	{
+		return;
+	}
+	const FOutpostEnemyState Old = State;
+	const double Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
+	CancelReviveChannel();
+	if (Boss && Boss->IsActiveBoss())
+	{
+		Boss->OnBossDeath();
+	}
+	State.Health = 0.f;
+	State.bDead = true;
+	State.bInvulnerable = false;
+	DeadSince = Now;
+	LastBiteTime = -100.0;
+	SetClaimedTarget(nullptr);
+	PathPoints.Reset();
+	if (ReviveCount == 0)
+	{
+		if (UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this))
+		{
+			QuestSys->NotifyEnemyKilled(this, QuestDamageContributors);
+		}
+		if (!WasKilledByNpcOnly())
+		{
+			const int32 EnemyLevel = 1 + static_cast<int32>(State.DefIndex) * 2;
+			const float RarityBonus = State.DefIndex > 0 ? 1.0f : 0.f;
+			const int32 SoulGrant = GetSoulValue();
+			const FVector DropPos = GetActorLocation();
+			for (const TPair<TWeakObjectPtr<AOutpostPlayerState>, TMap<int64, float>>& PlayerEntry : DamageByPlayerAndWeapon)
+			{
+				if (AOutpostPlayerState* PS = PlayerEntry.Key.Get())
+				{
+					int64 BestWeaponId = 0;
+					float BestDamage = -1.f;
+					for (const TPair<int64, float>& WeapEntry : PlayerEntry.Value)
+					{
+						if (WeapEntry.Value > BestDamage)
+						{
+							BestDamage = WeapEntry.Value;
+							BestWeaponId = WeapEntry.Key;
+						}
+					}
+					PS->NotifyEnemyKilledWithWeapon(BestWeaponId, EnemyLevel, RarityBonus, DropPos, SoulGrant);
+				}
+			}
+		}
+		DamageByPlayerAndWeapon.Reset();
+		QuestDamageContributors.Reset();
+	}
+	OnRep_State(Old);
+	ForceNetUpdate();
+}
+
+bool AOutpostEnemy::ValidateReportedShotHit(
+	const FVector& ShotOrigin,
+	const FVector& ImpactPoint,
+	int32 ReportedPart,
+	float WeaponRangeCm,
+	float LagSlackCm) const
+{
+	if (ReportedPart < 0 || ReportedPart >= PartCount)
+	{
+		return false;
+	}
+	if (FVector::Dist(ShotOrigin, ImpactPoint) > FMath::Max(100.f, WeaponRangeCm) + 300.f)
+	{
+		return false;
+	}
+
+	// 1. Verify the reported part is still attached/intact (cannot farm broken parts or hidden boss claws).
+	bool bZoneIntact = (State.BrokenParts & (1u << ReportedPart)) == 0;
+	if (bZoneIntact && Boss && Boss->IsActiveBoss())
+	{
+		if (Boss->IsBossPartBroken(ReportedPart))
+		{
+			// Only intact breakable parts keep full mesh collision; broken scythe claws are hidden.
+			if (const FOutpostBossDef* BDef = Boss->GetBossDef())
+			{
+				if (const FOutpostBossHitZoneDef* Zone = BDef->FindHitZone(ReportedPart); Zone && Zone->Breakable)
+				{
+					if (Parts.IsValidIndex(ReportedPart) && Parts[ReportedPart].Mesh && !Parts[ReportedPart].Mesh->IsVisible())
+					{
+						bZoneIntact = false;
+					}
+				}
+			}
+		}
+	}
+
+	// 2. Verify ImpactPoint actually lies near the reported part's bounds/center.
+	FVector ZoneCenter = GetActorLocation();
+	float ZoneRadius = 90.f * GetEffectiveScale();
+	if (Parts.IsValidIndex(ReportedPart) && Parts[ReportedPart].Mesh)
+	{
+		const UStaticMeshComponent* Mesh = Parts[ReportedPart].Mesh;
+		if (!Mesh->IsVisible() || Mesh->GetCollisionEnabled() == ECollisionEnabled::NoCollision)
+		{
+			bZoneIntact = false;
+		}
+		ZoneCenter = Mesh->Bounds.Origin;
+		ZoneRadius = FMath::Max(30.f, static_cast<float>(Mesh->Bounds.SphereRadius));
+	}
+
+	// 3. Verify static world line of sight from shooter to ImpactPoint (WorldStatic only).
+	bool bLosClear = true;
+	if (const UWorld* World = GetWorld())
+	{
+		FHitResult WallHit;
+		FCollisionObjectQueryParams StaticObjects(ECC_WorldStatic);
+		FCollisionQueryParams Query(SCENE_QUERY_STAT(OutpostShotZoneLOS), false, this);
+		bLosClear = !World->LineTraceSingleByObjectType(WallHit, ShotOrigin, ImpactPoint, StaticObjects, Query);
+	}
+
+	return OutpostBossRules::ValidateHitZoneLocation(ImpactPoint, ZoneCenter, ZoneRadius, bZoneIntact, bLosClear, LagSlackCm);
 }
 
 void AOutpostEnemy::ApplyBossEncounterReset(const FVector& ResetLocation)
@@ -275,8 +396,23 @@ void AOutpostEnemy::ApplyBossEncounterReset(const FVector& ResetLocation)
 	QuestDamageContributors.Reset();
 	LastKillingWeaponDefId = NAME_None;
 	SetClaimedTarget(nullptr);
+	CachedNearestPlayer.Reset();
+	CachedNoticedTarget.Reset();
+	NextTargetScanTime = 0.0;
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(PendingBiteTimer);
+	}
+	for (int32 i = 0; i < PartCount; ++i)
+	{
+		PartHealth[i] = (i >= FirstLeg && i < AccessoryPart) ? 45.f : 20.f;
+	}
+	PartHealth[AccessoryPart] = Def().HasWeakspotAccessory ? FMath::Max(10.f, Def().AccessoryHealth) : 0.f;
+	PartHealth[GearPart] = 0.f;
 	const FOutpostEnemyState Old = State;
 	State.Health = GetMaxHealth();
+	State.bDead = false;
+	State.bDismembered = false;
 	State.bInvulnerable = false;
 	State.bAwake = false;
 	State.BrokenParts = 0;
@@ -291,6 +427,34 @@ void AOutpostEnemy::ApplyBossEncounterReset(const FVector& ResetLocation)
 	SetActorLocation(ResetLocation, false, nullptr, ETeleportType::TeleportPhysics);
 	OnRep_State(Old);
 	ForceNetUpdate();
+}
+
+bool AOutpostEnemy::IsTargetableCombatPlayer(const AOutpostCharacter* Player)
+{
+	if (!Player)
+	{
+		return false;
+	}
+	return OutpostEnemyRules::IsStandingCombatTarget(Player->IsAlive(), Player->Tags);
+}
+
+bool AOutpostEnemy::IsActorIgnoredByEnemies(const AActor* Actor)
+{
+	if (!Actor)
+	{
+		return true;
+	}
+	if (OutpostEnemyRules::HasRescueDroneTag(Actor->Tags))
+	{
+		return true;
+	}
+	const AOutpostCharacter* Player = Cast<AOutpostCharacter>(Actor);
+	if (!Player)
+	{
+		// Any non-AOutpostCharacter pawn/actor (including a dedicated Rescue Drone pawn class) is ignored by enemies.
+		return true;
+	}
+	return !IsTargetableCombatPlayer(Player);
 }
 
 void AOutpostEnemy::SetQuestEnemyTag(FName InTag)
@@ -527,6 +691,7 @@ void AOutpostEnemy::Activate(int32 DefIndex, const FVector& Location)
 	State.bInvulnerable = false;
 	State.bAwake = false;
 	State.BrokenParts = 0;
+	State.MaxHealthOverride = 0.f;
 	State.ScaleOverride = 0.f;
 	State.ReviveTarget = nullptr;
 	State.Health = UOutpostData::Get(this).Enemies()[DefIndex].Health;
@@ -669,6 +834,7 @@ void AOutpostEnemy::ApplyStatOverrides(float InHealth, float InScale, float InSp
 	if (InHealth > 0.f)
 	{
 		OverrideMaxHealth = InHealth;
+		State.MaxHealthOverride = InHealth;
 		State.Health = InHealth;
 	}
 	if (InScale > 0.f)
@@ -1019,6 +1185,16 @@ bool AOutpostEnemy::ApplyHit(int32 Part, float Damage, const FVector& Direction,
 	}
 	if (State.Health <= 0.f)
 	{
+		// Finding 7: When Brood Mother finishes Phase 1 by CeilingFall, start the replicated ceiling fall now
+		// and defer NotifyEnemyKilled/loot until exact floor impact (CompleteDeferredBossDeath).
+		if (bActiveBoss && Boss->TryBeginDeferredCeilingFall())
+		{
+			State.Health = 0.01f;
+			State.bInvulnerable = true;
+			OnRep_State(Old);
+			ForceNetUpdate();
+			return false;
+		}
 		CancelReviveChannel();
 		if (bActiveBoss)
 		{
@@ -1864,6 +2040,21 @@ void AOutpostEnemy::Think(float DeltaSeconds)
 	const FVector ToTarget = Target->GetActorLocation() - CurrentLocation;
 	const FVector Forward = ToTarget.GetSafeNormal2D();
 	const float Distance = ToTarget.Size();
+
+	// Finding 11: During Brood Mother's Scream windup, cave hatchlings hold back at safe distance instead of stacking bites.
+	if ((QuestEnemyTag == FName(TEXT("Enemy.Boss.BroodHatchling")) || QuestEnemyTag == FName(TEXT("Enemy.Boss.Broodlings")))
+		&& UOutpostBossComponent::IsAnyBroodScreamActiveNear(World, CurrentLocation))
+	{
+		SetClaimedTarget(nullptr);
+		BrainState = EOutpostEnemyBrainState::Chasing;
+		SetAwakeReplicated(true);
+		ResetProgressTracker();
+		if (Distance < OutpostBossRules::BroodScreamHatchlingHoldDistCm && !Forward.IsNearlyZero())
+		{
+			AddMovementInput(-Forward);
+		}
+		return;
+	}
 
 	const bool bAlreadyClaimed = ClaimedTarget.Get() == Target;
 	const float SlotCheckRange = bIsRanged

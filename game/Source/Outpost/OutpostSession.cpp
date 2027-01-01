@@ -18,6 +18,7 @@
 #include "OutpostHud.h"
 #include "OutpostInventory.h"
 #include "OutpostLift.h"
+#include "OutpostRescue.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 
@@ -413,6 +414,17 @@ void UOutpostSessionSubsystem::HandleBeforeSave(UOutpostSaveSubsystem* SaveSubsy
 		if (const UCharacterMovementComponent* Move = Char->GetCharacterMovement())
 		{
 			FloorZone = OutpostGraybox::FindComponentZone(Move->CurrentFloor.HitResult.GetComponent());
+		}
+	}
+
+	// I6b rule: quitting/saving while downed persists the designated safe point (e.g. Airlock in Nest), never the downed body spot.
+	if (const AOutpostCharacter* OutpostChar = Cast<AOutpostCharacter>(Pawn); OutpostChar && OutpostChar->IsDowned())
+	{
+		FOutpostSafePointInfo SafePt;
+		if (UOutpostRescueSubsystem::ResolveSafeSaveLocationForDownedPlayer(OutpostChar, SafePt))
+		{
+			SaveSubsystem->SetWorldPlaceInMemory(SafePt.Location, SafePt.Yaw, SafePt.ZoneId);
+			return;
 		}
 	}
 

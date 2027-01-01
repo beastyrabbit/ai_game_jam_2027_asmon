@@ -170,6 +170,46 @@
 				"autoGenerateCollision": false,
 				"vertexColorImport": "replace"
 			}
+		},
+		{
+			"id": "rescue_drone",
+			"label": "Rettungsdrohne (I6b SK_Rescue + 4 Animationen)",
+			"type": "skeletal_character",
+			"sourceBranch": "origin/jam/modelle",
+			"sourceCommit": "6401d24",
+			"sourceDir": "art-source/export/drone",
+			"metadataJson": "art-source/export/drone/Rescue.json",
+			"destContentPath": "/Game/Drone",
+			"skeletalMesh": "SK_Rescue.fbx",
+			"lodFiles": [
+				"SK_Rescue_LOD1.fbx",
+				"SK_Rescue_LOD2.fbx"
+			],
+			"animPrefix": "AS_Rescue_",
+			"expectedRootBone": "root",
+			"expectedAnimFps": 30,
+			"textures": [
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Brass_C.png", "destContentPath": "/Game/Drone/Shared", "role": "diffuse" },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Brass_N.png", "destContentPath": "/Game/Drone/Shared", "role": "normal", "greenChannelAlreadyFlipped": true },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Brass_ORM.png", "destContentPath": "/Game/Drone/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Ceramic_C.png", "destContentPath": "/Game/Drone/Shared", "role": "diffuse" },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Ceramic_N.png", "destContentPath": "/Game/Drone/Shared", "role": "normal", "greenChannelAlreadyFlipped": true },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Ceramic_ORM.png", "destContentPath": "/Game/Drone/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Paint_C.png", "destContentPath": "/Game/Drone/Shared", "role": "diffuse" },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Paint_N.png", "destContentPath": "/Game/Drone/Shared", "role": "normal", "greenChannelAlreadyFlipped": true },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Paint_ORM.png", "destContentPath": "/Game/Drone/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Rubber_C.png", "destContentPath": "/Game/Drone/Shared", "role": "diffuse" },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Rubber_N.png", "destContentPath": "/Game/Drone/Shared", "role": "normal", "greenChannelAlreadyFlipped": true },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Rubber_ORM.png", "destContentPath": "/Game/Drone/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Steel_C.png", "destContentPath": "/Game/Drone/Shared", "role": "diffuse" },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Steel_N.png", "destContentPath": "/Game/Drone/Shared", "role": "normal", "greenChannelAlreadyFlipped": true },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Steel_ORM.png", "destContentPath": "/Game/Drone/Shared", "role": "mask_linear" }
+			],
+			"importOptions": {
+				"uniformScale": 1.0,
+				"importMeshLods": true,
+				"autoGenerateCollision": false
+			}
 		}
 	]
 }

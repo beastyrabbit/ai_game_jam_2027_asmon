@@ -80,6 +80,10 @@ namespace OutpostLadderRules
 	constexpr float BottomEntryOffsetAboveBottomCm = 15.f;
 	constexpr float LadderPlaneForwardOffsetCm = 50.f;
 	constexpr float CameraOutsideClearanceCm = 25.f;
+	/** Capsule diameter (2 * 36 cm = 72 cm) plus safety margin so two players always stand side-by-side cleanly. */
+	constexpr float DefaultCapsuleRadiusCm = 36.f;
+	constexpr float ExitSideBySideClearanceCm = 18.f;
+	constexpr float MinSideBySideExitSpacingCm = DefaultCapsuleRadiusCm * 2.f + ExitSideBySideClearanceCm; // 90 cm >= 72 cm
 
 	/** Builds a ladder definition from the two [Bottom, Top] foot coordinates in graybox.json. */
 	bool BuildFromEndpoints(int32 LadderId, const FVector& BottomPoint, const FVector& TopPoint, FOutpostLadderDef& OutDef);

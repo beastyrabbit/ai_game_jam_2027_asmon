@@ -1,3 +1,106 @@
+# Übergabe Auftrag I6b (Teil Gegner): Neustart der Bosskämpfe & Rettungsdrohne ignorieren
+
+**Status:** **Geschrieben, nicht kompiliert** (kein Bau-PC in diesem Thread; Bau und Test laufen über den Thread „Bau und Test“).  
+**Branch:** `jam/gegner` — aufgebaut auf `8d01802` (alle 14 Boss-Gegenprüfungs-Punkte).
+
+- **Gegner & Bosse beachten die Rettungsdrohne nicht (`OutpostEnemyRules.h`, `OutpostEnemy.*`, `OutpostBoss.*`, `OutpostAttack.cpp`):**
+  - Jeder Nicht-`AOutpostCharacter`-Pawn/Actor (z. B. eigene `SK_Rescue`-Drohnenklasse) sowie jeder Actor mit Tag `Outpost.RescueDrone` (oder `RescueDrone`) wird in `AOutpostEnemy::IsTargetableCombatPlayer`, `AOutpostEnemy::IsActorIgnoredByEnemies`, `FOutpostEnemyFrameCache::RefreshIfNeeded`, `UOutpostBossComponent::FindNearestLivingPlayerInArena` und `UOutpostAttackSubsystem` vollständig ignoriert: kein Aufwecken, keine Zielwahl, kein Boss-Start, kein Schaden.
+  - Zusätzlich respektieren Zielwahl und `UOutpostAttackSubsystem` die Tags `Outpost.Player.Downed` (liegend), `Outpost.Player.InDialog` (I6a-Gesprächsschutz) und `Outpost.Player.SerumProtected` (3 s Schutz nach Serum-Aufstehen).
+- **Sauberer Boss-Neustart ohne Questverlust (`OutpostBoss.*`, `OutpostEnemy::ApplyBossEncounterReset`):**
+  - **Allein liegend oder alle in der Arena liegend** (`StandingInArena == 0` bei `DownedInArena > 0` oder tot) startet `ServerTickBoss` automatisch sofort `ResetBossEncounter()`. In Gruppen mit `>= 1` noch stehendem Spieler läuft der Boss weiter, damit Mitspieler/Begleiter aufhelfen können.
+  - `ResetBossEncounter()` + `ApplyBossEncounterReset()` setzen sauber zurück: **volle Solo-HP** (inkl. repliziertem `MaxHealthOverride`), **Phase 1**, **alle abgetrennten Teile** (`BrokenBossParts = 0`, `BossPartHealth` + `PartHealth` + `State.BrokenParts = 0` + `HealRevision++`), **Säulenschäden = 0**, **alle Eier, Jungtiere, Läufer und Legacy-Broodlings entfernt**, **alle ausstehenden Angriffe/Warnflächen abgebrochen**, **Start-/Deckenposition wiederhergestellt** — **ohne `UOutpostQuestSubsystem` anzutasten** (kein Questfortschritt geht verloren).
+- **Direkte Schnittstelle für Programmierung (I6b-Todessystem, ohne gesperrte Dateien anzufassen):**
+  - **Actor-Tags (optional, zusätzlich zu `!IsAlive()`):** `OutpostEnemyRules::RescueDroneTag` (`"Outpost.RescueDrone"`), `DownedPlayerTag` (`"Outpost.Player.Downed"`), `DialogProtectedTag` (`"Outpost.Player.InDialog"`), `SerumProtectedTag` (`"Outpost.Player.SerumProtected"`).
+  - **Server-Hooks:**
+    - `UOutpostBossComponent::NotifyAllPlayersDownedInBossArena(UWorld* World, const FVector& ArenaHint, float SearchRadiusCm = 3500.f)` — startet den/die aktiven Boss(e) in dieser Arena sofort sauber neu.
+    - `UOutpostBossComponent::ResetAllEngagedBosses(UWorld* World)` — startet alle aktiven Bosse der Welt sauber neu.
+    - `UOutpostBossComponent::IsActorIgnoredByEnemies(const AActor* Actor)` — gemeinsame Abfrage.
+- **Neuer Test in `OutpostBossTests.cpp`:** `Outpost.Boss.I6bDownedRestartAndDroneIgnore` (Solo liegend an der Brutmutter mit aktiver H8-Quest ohne Fortschrittsverlust, 2-Spieler-Gruppe am Porter 1/2 vs. 2/2 liegend, Rettungsdrohne ignoriert von Läufer & Bossen, direkter I6b-Hook).
+
+---
+
+# Übergabe Auftrag 10 — Gegenprüfung (14 Punkte), Kampfdauer & Munition
+
+**Status:** **Geschrieben, nicht kompiliert** (kein Bau-PC in diesem Thread; Bau und Test laufen über den Thread „Bau und Test“).  
+**Branch:** `jam/gegner` — aufgebaut auf `origin/jam/bau` (`37a2652`, inkl. `FVector2D::Distance`-Fix, Audio-Anbindung und vereinheitlichtem Nahkampf-Biss über `UOutpostAttackSubsystem`).
+
+---
+
+## Status der 14 Gegenprüfungs-Punkte (Stand `9568a57`)
+
+| Nr. | Fund | Status | Umsetzung |
+| --- | --- | --- | --- |
+| **1** | `FVector2D::Dist` existiert nicht (`OutpostBoss.h:640`) | **bereits in `37a2652` behoben** | Über Merge von `origin/jam/bau` (`37a2652`) als `FVector2D::Distance` übernommen. |
+| **2** | Angekündigte Angriffe überleben Tod & Rücksetzen (Schrei trifft nach Sieg mit 48) | **behoben** | Neues `UOutpostAttackSubsystem::CancelAttacksForSource(const AOutpostEnemy*)` inkl. `ClientCancelAttacksFromSource`-RPC; wird sofort bei `TryBeginDeferredCeilingFall()`, `OnBossDeath()` und `ResetBossEncounter()` aufgerufen. |
+| **3** | Quest H8 erzeugt zusätzlich 8 Läufer (`Enemy.Boss.Broodlings`) an der Jungtier-Grenze vorbei | **defensiv abgesichert + Übergabe an Quests** | `UOutpostBossComponent::TickBroodEggs` zählt bestehende `Enemy.Boss.Broodlings` in der Höhle voll gegen `MaxActiveBroodHatchlings = 8` mit, und `CleanupSpawnedAdds()` räumt sie bei Tod/Rücksetzen sauber ab. **Bitte an Quests-Thread (siehe unten):** Die beiden `Enemy.Boss.Broodlings`-Spawns aus `quests.json` entfernen — der Boss verwaltet alle Helfer allein. |
+| **4** | Tote Eier und Jungtiere werden nie entfernt | **behoben** | `PendingDeadHelpers` zerstört tote Eier und Jungtiere nach kurzer Todesverzögerung (`2,5 s`) automatisch und bei Tod/Rücksetzen sofort (`CleanupPendingDeadHelpers`). |
+| **5** | Gemeldete Trefferzone wird nicht geprüft (`OutpostCharacter.cpp` gehört Programmierung) | **Prüffunktion geliefert + Übergabe an Programmierung** | Neue serverseitige Prüffunktion `AOutpostEnemy::ValidateReportedShotHit(ShotOrigin, ImpactPoint, ReportedPart, WeaponRangeCm, LagSlackCm)` (plus reine Regel `OutpostBossRules::ValidateHitZoneLocation`): prüft gültiges & noch intaktes/angehängtes Teil, räumliche Nähe zum getroffenen Mesh/Zone und freie `ECC_WorldStatic`-Sichtlinie. |
+| **6** | Porter verfolgt bis 25,5 m (Halle = 16 m); gedrehte Quadrat-Säulen werden teils als Wand erkannt | **behoben** | `bosses.json` begrenzt `arenaRadiusCm` auf `1600 cm` (`ArenaEngageMarginCm = 120 cm`, Verfolgung streng innerhalb `raum5_porter`) und führt exakte gedrehte OBB-Daten (`halfExtentX/Y = 125 cm`, `yawDegrees = -45°`). `SegmentIntersectsRotatedBox2D` / `FindPillarAtPoint` erkennt Säulen am echten ersten Kontakt; Wandkontakt landet immer in `ChargeRecover`, nie `StuckInPillar`. |
+| **7** | Sieg zählt beim letzten Treffer, Sturz nur als Bild | **behoben** | Tödlicher Treffer in Phase 1 startet `TryBeginDeferredCeilingFall()` (bricht Angriffe ab, reißt Seidenfäden, replizierter Gravitationssturz in `TickBroodCeilingFall`). Erst genau beim Aufprall auf dem Höhlenboden (`FloorZ + 140 cm`) ruft `AOutpostEnemy::CompleteDeferredBossDeath()` `NotifyEnemyKilled` (Quest H8 + Aufzug), Abschussseele und Beute auf. |
+| **8** | Teilnehmerwechsel heilt unter 5 % wieder hoch; Maximalleben fehlt im Netz | **behoben** | 5-%-Untergrenze aus `ApplyParticipantHealthScaling` entfernt (exakter Lebensanteil bleibt erhalten); `FOutpostEnemyState::MaxHealthOverride` wird jetzt repliziert, sodass Clients/HUD immer das echte skalierte Maximalleben sehen. |
+| **9** | Bei allen Phasen aktiv gewinnt immer Phase 3 | **behoben** | Jede Phase in `bosses.json` besitzt eindeutige `[minHealthFraction, maxHealthFraction]`-Bereiche (`P1 [0.65..1.0]`, `P2 [0.30..0.65]`, `P3 [0.0..0.30]`); `SelectActivePhase` wählt eindeutig das passende Band (und hält im Kernmodus Phase 1 auch unter 65 % sauber aktiv). |
+| **10** | Herausschieben an der Wand prüft nicht, ob es geklappt hat | **behoben** | `EnforceAntiWallPin` prüft bis zu 3 Flucht-Kandidaten (seitlich, gegenseitig+einwärts, rein einwärts) innerhalb der Halle, verifiziert echte Verschiebung `>= 55 cm` nach Sweep und zieht den Porter im Notfall `75 cm` zurück. |
+| **11** | Schrei (48) + 5 Bisse (60) = 108 Schaden bei 100 Leben | **behoben** | Einheitliche gleitende Schadens-Obergrenze in `UOutpostAttackSubsystem` (`OutpostAttackRules::ApplyRollingDamageCap`: **höchstens 60 Schaden innerhalb von 1,5 s** über alle angekündigten Boss-Angriffe und Nahkampf-Bisse zusammen). Zudem halten Jungtiere während `IsAnyBroodScreamActiveNear` `>= 460 cm` Abstand. |
+| **12** | Innere Wurzeln (9,2 m in 1,3 s) nicht durch normales Laufen schaffbar (7,4 m) | **behoben** | `brood_roots_inner` auf `radius: 640 cm`, `warningSeconds: 1.55 s` (`5,7 m/s * 1,55 s = 8,84 m` Laufweg — bequem durch normales Laufen schaffbar); `brood_roots_outer.innerRadius` passend auf `650 cm` (`warningSeconds: 1.55 s`). |
+| **13** | Grüne Deckungsflächen liegen unter der Schrei-Warnfläche | **behoben** | `TriggerBroodAttack` projiziert auf `FloorZ` (Warnscheibe bis `FloorZ + 11,5 cm`), während `ScreamSafeCoverActor` auf **`FloorZ + 24 cm`** samt `64 cm` hohen Leucht-Baken sitzt — sichere Deckungszonen liegen immer klar sichtbar obenauf. |
+| **14** | Direkt unter ihr liegt der Hals bei 82° (Kamera schafft 80°) | **behoben** | `ComputeBroodCeilingHangLocation` driftet bei Spielern direkt unter ihr (`< 460 cm`) bis `380 cm` seitlich weg und senkt den Körper in offenen Halskern-Fenstern um `260 cm` ab (`ComputeAimPitchDegrees <= 75°`, deutlich unter 80°). |
+
+---
+
+## Kampfdauer-Rechnung & Munition (**Werte als Vorschlag**)
+
+**Wichtiges Ursachendetail:** `AOutpostCharacter::ServerShoot` (`OutpostCharacter.cpp:1132`) multipliziert bei `Enemy->IsWeakspot(Part)` bereits mit `Weapon.WeakspotMultiplier` (`2,0x` Sturmgewehr, `1,85x` Geduld). Die bisherigen Boss-Multiplikatoren hatten doppelt gestapelt, und der Halskern der Brutmutter war dauerhaft offen.
+
+**Neue Vorschlagswerte (`bosses.json`):**
+- **The Porter:** `minBossBaseHealth = 3800 HP`, Rückenkern (`Part 9`, `weakspot: true`) `backDamageMultiplier: 0.85` (eff. `1,70x` mit Sturmgewehr), während Säulen-Feststecken `stuckDamageMultiplier: 1.15` (eff. **`2,30x`** mit Sturmgewehr), Fronttor `0,08x`, Flanke `0,45x`.
+- **Die Brutmutter:** `minBossBaseHealth = 9800 HP`, Rumpf `1,00x`, Scheren `1,00x` (`1100 HP` Abbruch), Eier-Hinterleib `0,65x` (`weakspot: true`, eff. `1,30x`, `1350 HP` Abbruch), **Halskern (`Part 9`) nur noch in deutlich leuchtenden, abgesenkten Fenstern offen** (`bThroatWindowOpen`: `3,0 s` beim Schrei, `4,5 s` nach jedem 2. Kernangriff, `3,5 s` bei Scheren-/Hinterleibsabbruch -> offen `1,25x * 2,0x = 2,50x`, geschlossen `0,65x` ohne Schwachstellen-Multiplikator).
+
+**Rechengrundlage (`weapons.json`, gemessen über `Outpost.Boss.FightDurationBalance`):**
+- **Sturmgewehr (`assault_rifle`):** `25` Schaden, `600 RPM`, `30` Magazin, `2,0 s` Nachladen = **`150,0` Roh-Dauer-DPS** (`Weakspot 2,0x`).
+- **Geduld (`patience`):** `34` Schaden, `520 RPM`, `75` Magazin, `2,9 s` Nachladen = **`220,7` Roh-Dauer-DPS** (`Weakspot 1,85x`).
+- **Guter Spieler:** `45 %` Trefferquote, `50 %` Zeit am Abzug (`0,225` Wirkfaktor).
+- **Schwacher Spieler:** `25 %` Trefferquote, `40 %` Zeit am Abzug (`0,10` Wirkfaktor).
+
+| Boss (Solo, Vorschlag) | Basis-HP | Waffe | Profil | Effektiver Boss-Faktor | Eff. DPS | Erwartete Dauer | Ziel / Bemerkung |
+| --- | ---: | --- | --- | ---: | ---: | ---: | --- |
+| **The Porter** | 3.800 | Sturmgewehr | **Guter Spieler** (45 % / 50 %) | 1,08x (Säulen + Flanken + Tor) | 36,5 | **~104 s (1:44 min)** | Ziel ~2 min, **~3–4 Säulenstuns** (~633 HP/Stun + Flankenschaden) |
+| **The Porter** | 3.800 | Sturmgewehr | **Schwacher Spieler** (25 % / 40 %) | 0,70x | 10,6 | **~360 s (6:00 min)** | Deutlich langsamer, aber sicher schaffbar |
+| **Die Brutmutter** | 9.800 | Sturmgewehr | **Guter Spieler** (45 % / 50 %, nutzt Fenster ~30 %) | 1,49x | 50,1 | **~196 s (3:16 min)** | Ziel ~3 min, kein 4–12-s-Soforttod mehr |
+| **Die Brutmutter** | 9.800 | Geduld | **Guter Spieler** (45 % / 50 %, nutzt Fenster ~30 %) | 1,41x | 69,9 | **~140 s (2:20 min)** | Belohnungswaffe schneller, aber nie Soforttod |
+| **Die Brutmutter** | 9.800 | Sturmgewehr | **Guter Spieler nur Rumpf** (ohne Halsfenster) | 1,00x | 33,8 | **~290 s (4:50 min)** | Nie 20–60 s |
+| **Die Brutmutter** | 9.800 | Sturmgewehr | **Schwacher Spieler** (25 % / 40 %) | 1,09x | 16,4 | **~598 s (9:58 min)** | Klar länger, überlebbar dank 60-Schaden-Kappe |
+
+- **Munition:** Alle 6 Waffen in `weapons.json` haben derzeit `reserve: -1` (unbegrenzte Reserve — bei ~920 Schuss für 3 min Brutmutter geht niemandem die Munition aus). Zusätzlich stehen in `bosses.json` (`ammoSupplySpots`, sichtbar gerendert über `AmmoSupplyVisualActor`) **3 Munitionskisten am Rand der Höhle** (`nest6_hoehle`) und **2 am Rand der Porter-Halle** (`raum5_porter`) bereit, falls später endliche Reserven aktiviert werden.
+
+---
+
+## Offene Punkte für andere Threads (keine gesperrten Dateien geändert)
+
+1. **An Quests-Thread (`quests.json` & `OutpostQuestTests.cpp`):**
+   - **Fund 3:** In `game/Content/Data/quests.json` (Zeilen 1744–1756 und 1798–1832) bitte die beiden `Enemy.Boss.Broodlings`-Spawns aus H8 entfernen — die Brutmutter verwaltet alle Eier und Jungtiere selbst innerhalb ihrer Obergrenze (`MaxActiveBroodHatchlings = 8`).
+   - **Fund 7:** In `game/Source/Outpost/Tests/OutpostQuestTests.cpp:985` erwartet der bestehende H8-Test aktuell nach `BroodMother->ApplyHit(...)` + `QuestSys->Tick(0.1f)` sofort `Lift->IsBossDead()`. Durch Fund 7 (Abschluss **genau beim Aufprall** nach dem Deckensturz) muss der Test nach dem tödlichen Treffer den Sturz ablaufen lassen (z. B. `while (BroodMother->IsAlive()) { BroodBoss->StepCeilingFallForTest(0.05f); }` bzw. `~1,2 s` Welt-Ticks), bevor `Lift->IsBossDead()` geprüft wird.
+2. **An Programmierung (`OutpostCharacter.cpp:1071–1094`):**
+   - **Fund 5:** In `AOutpostCharacter::ServerShoot` vor `Enemy->ApplyHit(...)` bitte `if (!Enemy->ValidateReportedShotHit(From, FVector(End), Part, Def.RangeMeters * 100.f)) { return; }` aufrufen, damit gemeldete Trefferzonen, abgetrennte Teile und `ECC_WorldStatic`-Sichtlinie serverseitig geprüft werden.
+   - **Munition (optional):** Falls Waffen künftig endliche `reserve >= 0` bekommen, können die `FOutpostBossDef::AmmoSupplySpots` am Rand von Halle & Höhle per Interaktion zum Nachfüllen angebunden werden.
+
+---
+
+## Tests (`game/Source/Outpost/Tests/OutpostBossTests.cpp`, 10 Tests)
+
+Alle Tests wurden auf reale Weltgeometrie (`ECC_WorldStatic`-Wand- und Felsenboxen), echten `AOutpostCharacter`-Tod (`TakeDamage`), echte `ECC_WorldStatic`-Sichtlinie beim Schrei, echte `UOutpostQuestSubsystem` + `AOutpostLift`-Zählung beim Aufprall sowie den neuen Kampfdauer-Test umgestellt:
+- `Outpost.Boss.DataJsonStrict` (inkl. OBB, `MinBossBaseHealth`, `AmmoSupplySpots`, Fund 12 Laufweg bei inneren Wurzeln)
+- `Outpost.Boss.PorterPillarStunOnlyOnCharge` (inkl. echter statischer Wand, gedrehter `-45°`-Säule, 16-m-Halle)
+- `Outpost.Boss.PorterFrontVsRearDamage` (inkl. Fund 5 `ValidateReportedShotHit` mit echter Wand)
+- `Outpost.Boss.AttacksFullWarningTime` (inkl. Fund 2 sofortiger Abbruch nach Tod & Reset)
+- `Outpost.Boss.PorterAlwaysTerminatesAndAntiPin` (inkl. Fund 10 echter Wand + `AOutpostCharacter` & 4-Stun-Kampf statt 300 Dummy-Treffern)
+- `Outpost.Boss.PorterResetOnPlayerDeath` (inkl. echtem Spielertod via `TakeDamage` + Fund 8 Skalierung bei 2 % Leben ohne Heilung)
+- `Outpost.Boss.BroodMotherPhase1AttacksAndScreamCover` (inkl. Fund 13 erhöhte grüne Deckung, Fund 14 Kamera-Neigung `<= 75°`, echter statischer Felsen-LOS)
+- `Outpost.Boss.BroodMotherBreakablePartsAndEggs` (inkl. gefenstertem Halskern, Fund 4 Aufräumen toter Eier/Jungtiere, Fund 11 60-Schaden/1,5-s-Kappe)
+- `Outpost.Boss.BroodMotherScalingCeilingFallAndReset` (inkl. Fund 9 eindeutige 3 Phasen, Fund 7 echte Quest-H8- & `AOutpostLift`-Auslösung exakt beim Bodenaufprall)
+- `Outpost.Boss.FightDurationBalance` (NEU: Kampfdauer guter vs. schwacher Spieler für Porter & Brutmutter + Munitionsprüfung)
+
+---
+
 # Übergabe Auftrag 10: Die beiden Bosse (The Porter & Brutmutter)
 
 **Status (Teil 1 + Teil 2 vollständig):** **Geschrieben, nicht kompiliert** (kein Bau-PC in diesem Thread; Bau und Test laufen über den Thread „Bau und Test“).  
