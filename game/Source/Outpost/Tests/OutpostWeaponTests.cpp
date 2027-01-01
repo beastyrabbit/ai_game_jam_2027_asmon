@@ -1,5 +1,6 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "Engine/GameInstance.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
@@ -209,7 +210,8 @@ bool FOutpostCharacterReloadAmmoSensitivityAndMeleeRulesTest::RunTest(const FStr
 		AOutpostCharacter::IsServerReloadInsertAllowed(true, true, 0, 0, 0, 11.10, 10.0, 2.0f, 0.65f));
 
 	// 2. Pistol magazine consistency: items.json pistole MUST have 12 rounds (matching weapons.json service_pistol).
-	UOutpostItemDatabase* ItemDb = NewObject<UOutpostItemDatabase>();
+	UGameInstance* TestGI = NewObject<UGameInstance>();
+	UOutpostItemDatabase* ItemDb = TestGI ? NewObject<UOutpostItemDatabase>(TestGI) : nullptr;
 	FString DbErr;
 	const FString ItemsPath = FPaths::ProjectContentDir() / TEXT("Data") / TEXT("items.json");
 	if (TestTrue(TEXT("items.json loads cleanly"), ItemDb && ItemDb->LoadFromFile(ItemsPath, &DbErr)))

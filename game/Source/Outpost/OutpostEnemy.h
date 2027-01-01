@@ -8,7 +8,11 @@
 
 class AOutpostCharacter;
 class AOutpostPlayerState;
+class UCapsuleComponent;
 class UOutpostBossComponent;
+class UOutpostEnemyAnimInstance;
+class USkeletalMesh;
+class USkeletalMeshComponent;
 
 USTRUCT()
 struct FOutpostEnemyState
@@ -136,6 +140,14 @@ public:
 	static constexpr int32 GetAccessoryPartIndex() { return AccessoryPart; }
 	uint32 GetLastTriggeredAttackId() const { return LastTriggeredAttackId; }
 	uint8 GetGeneration() const { return State.Generation; }
+	uint16 GetBrokenPartsMask() const { return State.BrokenParts; }
+	bool IsUsingRealModel() const { return bUsingRealModel; }
+	USkeletalMeshComponent* GetRealMesh() const { return RealMesh.Get(); }
+	UOutpostEnemyAnimInstance* GetEnemyAnimInstance() const;
+	UCapsuleComponent* GetBoneHitZone(int32 Part) const { return BoneHitZones.IsValidIndex(Part) ? BoneHitZones[Part].Get() : nullptr; }
+	bool IsRealPartBrokenOrHidden(int32 Part) const;
+	/** Test helper: enables bone hit-zone colliders without requiring imported .uasset files on disk. */
+	void ActivateBoneHitZonesForTest();
 	/** Immediate reaction on the shooter's screen. Returns true when the shot should count as a kill there. */
 	bool ShowHit(int32 Part, const FVector& Point, const FVector& Direction, float Damage);
 
@@ -152,7 +164,9 @@ public:
 	static constexpr int32 FirstLeg = 5;
 	static constexpr int32 AccessoryPart = 9;
 	static constexpr int32 GearPart = 10;
-	static constexpr int32 PartCount = 11;
+	static constexpr int32 RearLegLeftPart = 11;
+	static constexpr int32 RearLegRightPart = 12;
+	static constexpr int32 PartCount = 13;
 
 	/** Server: when the last bite was due, to check what clients report. */
 	double LastBiteTime = -100.0;
@@ -181,7 +195,15 @@ private:
 	void BuildParts();
 	void ResetParts();
 	void ConfigureVisualSilhouette();
+	void ConfigureRealModelOrFallback();
+	void SetPlaceholderVisualVisible(bool bVisible);
+	void BindBoneHitZones(bool bAttachToRealMesh);
+	void SyncBrokenPartsOnRealModel(uint16 NewlyBrokenMask, const FVector& Direction);
 	void ThrowPart(int32 Part, const FVector& Direction, float Speed);
+	void ThrowRealPart(int32 Part, const FVector& Direction, float Speed);
+	bool IsLegPart(int32 Part) const;
+	bool IsBreakablePart(int32 Part) const;
+	void InitPartHealthFromDef();
 	void SetClaimedTarget(AOutpostCharacter* NewTarget);
 	void ResetProgressTracker();
 	void Think(float DeltaSeconds);
@@ -226,6 +248,17 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<UOutpostBossComponent> Boss;
+
+	UPROPERTY()
+	TObjectPtr<USkeletalMeshComponent> RealMesh;
+
+	UPROPERTY()
+	TArray<TObjectPtr<UCapsuleComponent>> BoneHitZones;
+
+	bool bUsingRealModel = false;
+	bool bSyntheticBoneZonesActive = false;
+	FString LoadedRealMeshPath;
+	uint16 RealHiddenPartsMask = 0;
 
 	TArray<FPart> Parts;
 	float PartHealth[PartCount] = {};

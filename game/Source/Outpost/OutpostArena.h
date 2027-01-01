@@ -8,6 +8,7 @@ class ANavMeshBoundsVolume;
 class AOutpostEvents;
 class AOutpostLift;
 class AOutpostScene;
+class UPointLightComponent;
 class UStaticMeshComponent;
 
 /** The first test room. Built from code on server and client alike, so it needs no map file. */
@@ -49,6 +50,7 @@ private:
 	TObjectPtr<AOutpostLift> Lift;
 
 	TMap<FName, TArray<TObjectPtr<UStaticMeshComponent>>> GrayboxZoneMeshes;
+	TArray<TObjectPtr<UPointLightComponent>> GrayboxLights;
 
 	bool bUseGraybox = true;
 	int32 BuiltBoxCount = 0;

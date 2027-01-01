@@ -1,3 +1,32 @@
+# Übergabe Auftrag 6b (Teil Gegner) + U5: Echter Käfer statt Klötze
+
+**Status:** **Geschrieben, nicht kompiliert** (kein Bau-PC in diesem Thread; Bau und Test laufen über den Thread „Bau und Test“).  
+**Branch:** `jam/gegner` (aufgebaut auf `ee92261` inkl. aller 14 Boss-Gegenprüfungs-Punkte & I6b-Boss-Neustart).
+
+- **Datengetriebenes Modell-Schema (`enemies.json` & `OutpostData.h`):**
+  - Neuer `FOutpostEnemyModelDef`-Block (`model`) für alle Gegner (`runner`, `runner_old`, `spitter`, `spitter_caustic`, `porter`, `shepherd`, `shooter`, `broodmother`, `brood_egg`) mit Skelett-Pfad, Material (`M_Beetle`), Skalierung, sämtlichen Clip-Pfaden, Referenzgeschwindigkeiten (`Walk = 107`, `Run = 492`, `ChargeRun = 656 cm/s` für Läufer), Nebenbewegungs-Knochen (`jaw`, `tusk_l/r`, `lid_l/r`, `fan_l/r`), knochengebundenen Trefferzonen (`hitZones`) und 6 Fuß-IK-Beinen (`footIkLegs`).
+  - **Sicherer Rückfall ohne `.uasset`:** `OutpostEnemyAnimRules::TryLoadOptionalAsset` prüft zuerst `FPackageName::DoesPackageExist(ObjectPathToPackageName(...))`. Fehlt die importierte Datei (wie im sauberen Repo oder bei noch ausstehenden Modellen für Hirte/Schütze/Brutmutter), bleibt der Gegner fehlerfrei bei den Platzhalterformen.
+- **Reine C++-Animation ohne Blueprints (`OutpostEnemyAnim.h` / `OutpostEnemyAnim.cpp`):**
+  - `UOutpostEnemyAnimInstance` + `FOutpostEnemyAnimInstanceProxy` werten alle 13 Läufer-Clips aus: `Idle`, `Walk`, `Run`, `ChargeRun` (bodensynchrone Abspielrate), `ChargeWarn`, `AttackLunge`, `HitFront`/`HitLeft`/`HitRight` (richtungsabhängig aus Trefferrichtung), `Stagger`, `Death` (hält Endpose am Boden), sowie `Spit` (Spucker) und `RamStuck` (Porter).
+  - **Viel individuelle Nebenbewegung:** Lokale Additiv-Clips `Snap` (`tusk_l/r`, `jaw`) und `Blink` (`lid_l/r`) über `AccumulateLocalSpaceAdditivePose` plus prozedurale, unregelmäßige Kiefer-, Hauer-, Lid- und Fühlerbewegung (`ComputeSecondaryMotionOffsets`), eindeutig pro Käfer über `GetUniqueID()` phasenversetzt — auch im Stand, und bei Angriff/Treffer/Stagger/Tod sauber ausgeblendet.
+- **Knochen-Trefferzonen & 8 echte Bruchstücke (`OutpostEnemy.h` / `OutpostEnemy.cpp`):**
+  - `PartCount = 13` (Parts `0..10` kompatibel, `11`/`12` für Hinterbeine links/rechts; `ValidateReportedShotHit` unterstützt sowohl Platzhalter-Meshes als auch `BoneHitZones`).
+  - `BoneHitZones` (`UCapsuleComponent` direkt an `body`, `head`, `organ`, `vane_l/r`, `front/mid/rear_femur_l/r` gebunden, `OUTPOST_WEAPON_TRACE = ECR_Block`, `ECC_Camera = ECR_Ignore`) — `OutpostCharacter::Shoot()` -> `Enemy->FindPart(Hit.GetComponent())` trifft jede Knochenzone ohne Änderungen an `OutpostCharacter.*`.
+  - Bricht eines der **8 Teile** (`vane_l/r`, 6 Beine), blendet `RealMesh->HideBoneByName(BoneName, PBO_None)` den ganzen Zweig (inkl. Schienbein, Fuß und aller 3 Zehen) aus, deaktiviert die jeweilige Trefferzonen-Kapsel und wirft auf dem Client das echte Bruchstück (`SM_Beetle_Runner_*` mit `M_Beetle`) als kurzlebigen, nicht-replizierten `AOutpostDetachedPartActor` weg (respektiert `ReducedEffects()`, 0 Netz-Physikdaten pro Bild, auch nach Spätbeitritt dauerhaft weg). Bei Wiederverwendung/Respawn (`ResetParts`) stellt `UnHideBoneByName` alle Teile und Kapseln wieder her.
+- **U5 Fuß-IK auf unebenem Boden (nur in der Nähe):**
+  - Analytische 2-Knochen-IK (`SolveAnalyticalTwoBoneIk` + `FCSPose<FCompactPose>`) für alle 6 intakten Beine mit `ECC_WorldStatic`-Bodenspuren, versetztem Dreibein-Standzyklus (`ComputeFootStanceWeight`: im Stand auf dem Boden, beim Abheben gelöst) und weicher Kubik-Ausblendung zwischen `1200..1800 cm` (`ComputeFootIkDistanceWeight`).
+- **Last & Bordmittel-Beleg (auch in `auftraege.md` 6b):**
+  - **40 Läufer @ 60 FPS (Client):** 4 importierte LODs + UE-5.9-URO (`bEnableUpdateRateOptimizations`, `LODToFrameSkipMap = {0:0, 1:1, 2:2, 3:4}` mit Interpolation) + Fuß-IK nur im Nahbereich.
+  - **300 Läufer (Server):** `OnlyTickPoseWhenRendered` + `RealMesh->SetComponentTickEnabled(false)` auf `NM_DedicatedServer` = **0 Knochenberechnungen auf dem Server**; Trefferprüfung stimmt weiter über die identischen Part-Indizes in `ServerShoot`/`ApplyHit`.
+  - **`Locomotor` verworfen:** experimentelles Beta-Plugin mit `ControlRig`-Abhängigkeit (`Locomotor.uplugin`).
+- **Neue Tests in `game/Source/Outpost/Tests/OutpostEnemyModelTests.cpp`:**
+  - `Outpost.Model.FallbackWhenAssetsMissing`
+  - `Outpost.Model.EveryBoneHitZoneAndBreakRestoreOnReuse`
+  - `Outpost.Model.AnimBlendSecondaryMotionFootIkAndUro`
+- **Geprüfte UE-5.9.0-Quellen (`github.com/UnrealEngine/UnrealEngine`, Tag `5.9.0-release`):** `AnimInstance.h`, `AnimInstanceProxy.h`, `AnimNodeBase.h`, `AnimNode_SequencePlayer.cpp`, `AnimSequence.h`, `AnimSequenceBase.h`, `AnimationAsset.h`, `AnimationRuntime.h`, `BoneContainer.h`, `BonePose.h`, `EngineTypes.h` (`FAnimUpdateRateParameters`), `SkinnedMeshComponent.h`, `SkeletalMeshComponent.h`, `SkeletalMesh.h`, `PackageName.h`, `Locomotor.uplugin`.
+
+---
+
 # Übergabe Auftrag I6b (Teil Gegner): Neustart der Bosskämpfe & Rettungsdrohne ignorieren
 
 **Status:** **Geschrieben, nicht kompiliert** (kein Bau-PC in diesem Thread; Bau und Test laufen über den Thread „Bau und Test“).  
@@ -85,9 +114,9 @@
 
 ---
 
-## Tests (`game/Source/Outpost/Tests/OutpostBossTests.cpp`, 10 Tests)
+## Tests (`game/Source/Outpost/Tests/OutpostBossTests.cpp`, 11 Tests)
 
-Alle Tests wurden auf reale Weltgeometrie (`ECC_WorldStatic`-Wand- und Felsenboxen), echten `AOutpostCharacter`-Tod (`TakeDamage`), echte `ECC_WorldStatic`-Sichtlinie beim Schrei, echte `UOutpostQuestSubsystem` + `AOutpostLift`-Zählung beim Aufprall sowie den neuen Kampfdauer-Test umgestellt:
+Alle Tests wurden auf reale Weltgeometrie (`ECC_WorldStatic`-Wand- und Felsenboxen), echten `AOutpostCharacter`-Tod (`TakeDamage`), echte `ECC_WorldStatic`-Sichtlinie beim Schrei, echte `UOutpostQuestSubsystem` + `AOutpostLift`-Zählung beim Aufprall, den neuen Kampfdauer-Test sowie I6b-Neustart & Drohne umgestellt:
 - `Outpost.Boss.DataJsonStrict` (inkl. OBB, `MinBossBaseHealth`, `AmmoSupplySpots`, Fund 12 Laufweg bei inneren Wurzeln)
 - `Outpost.Boss.PorterPillarStunOnlyOnCharge` (inkl. echter statischer Wand, gedrehter `-45°`-Säule, 16-m-Halle)
 - `Outpost.Boss.PorterFrontVsRearDamage` (inkl. Fund 5 `ValidateReportedShotHit` mit echter Wand)
@@ -98,6 +127,7 @@ Alle Tests wurden auf reale Weltgeometrie (`ECC_WorldStatic`-Wand- und Felsenbox
 - `Outpost.Boss.BroodMotherBreakablePartsAndEggs` (inkl. gefenstertem Halskern, Fund 4 Aufräumen toter Eier/Jungtiere, Fund 11 60-Schaden/1,5-s-Kappe)
 - `Outpost.Boss.BroodMotherScalingCeilingFallAndReset` (inkl. Fund 9 eindeutige 3 Phasen, Fund 7 echte Quest-H8- & `AOutpostLift`-Auslösung exakt beim Bodenaufprall)
 - `Outpost.Boss.FightDurationBalance` (NEU: Kampfdauer guter vs. schwacher Spieler für Porter & Brutmutter + Munitionsprüfung)
+- `Outpost.Boss.I6bDownedRestartAndDroneIgnore` (NEU: I6b Solo/Gruppe liegend -> sauberer Neustart ohne Questverlust + Rettungsdrohne ignoriert)
 
 ---
 

@@ -180,13 +180,13 @@ bool UOutpostBossComponent::ConfigureForBoss(int32 InBossDefIndex)
 
 void UOutpostBossComponent::InitializeBreakablePartHealth(const FOutpostBossDef& Def)
 {
-	for (int32 i = 0; i < 11; ++i)
+	for (int32 i = 0; i < UE_ARRAY_COUNT(BossPartHealth); ++i)
 	{
 		BossPartHealth[i] = 0.f;
 	}
 	for (const FOutpostBossHitZoneDef& Zone : Def.HitZones)
 	{
-		if (Zone.Breakable && Zone.PartIndex >= 0 && Zone.PartIndex < 11)
+		if (Zone.Breakable && Zone.PartIndex >= 0 && Zone.PartIndex < UE_ARRAY_COUNT(BossPartHealth))
 		{
 			BossPartHealth[Zone.PartIndex] = FMath::Max(0.f, Zone.PartHealth);
 		}
@@ -341,7 +341,7 @@ bool UOutpostBossComponent::NotifyBossHit(int32 PartIndex, float AdjustedDamage,
 	}
 	const FOutpostBossState OldState = BossState;
 	const bool bBroke = OutpostBossRules::ApplyBreakableZoneDamage(
-		*Def, PartIndex, AdjustedDamage, BossPartHealth, 11, BossState.BrokenBossParts);
+		*Def, PartIndex, AdjustedDamage, BossPartHealth, UE_ARRAY_COUNT(BossPartHealth), BossState.BrokenBossParts);
 	if (bBroke)
 	{
 		// Reward breaking a scythe or abdomen with a clearly telegraphed 3.5 s open throat weakspot window.
@@ -1917,6 +1917,9 @@ void UOutpostBossComponent::ConfigureBossVisuals()
 		SetupPart(9, FVector(-64.f, 0.f, 34.f), FRotator(-14.f, 0.f, 0.f), FVector(0.76f, 0.72f, 0.64f), BackWeakspotGlow);
 		// Part 10: central overgrown rusted iron door shield across his entire front
 		SetupPart(10, FVector(78.f, 0.f, 18.f), FRotator(6.f, 0.f, 0.f), FVector(0.30f, 1.32f, 1.18f), RustedGate * 1.15f);
+		// Parts 11..12: extra rear-leg slots reserved for real 6-legged beetle models (hidden on placeholder Porter)
+		SetupPart(11, FVector(-54.f, -36.f, -30.f), FRotator::ZeroRotator, FVector(0.01f), DarkChitin, false);
+		SetupPart(12, FVector(-54.f, 36.f, -30.f), FRotator::ZeroRotator, FVector(0.01f), DarkChitin, false);
 	}
 	else if (BossState.BossKind == EOutpostBossKind::BroodMother)
 	{
@@ -1954,6 +1957,9 @@ void UOutpostBossComponent::ConfigureBossVisuals()
 		SetupPart(9, FVector(46.f, 0.f, -62.f), FRotator(12.f, 0.f, 0.f), FVector(0.68f, 0.64f, 0.60f), ThroatGlow);
 		// Part 10: dorsal silk spinneret connecting to ceiling silk strands
 		SetupPart(10, FVector(-40.f, 0.f, 108.f), FRotator(0.f, 0.f, 0.f), FVector(0.42f, 0.42f, 0.68f), PaleSilk);
+		// Parts 11..12: extra rear-leg slots reserved for real 6-legged beetle models (hidden on placeholder BroodMother)
+		SetupPart(11, FVector(-54.f, -36.f, -30.f), FRotator::ZeroRotator, FVector(0.01f), ObsidianChitin, false);
+		SetupPart(12, FVector(-54.f, 36.f, -30.f), FRotator::ZeroRotator, FVector(0.01f), ObsidianChitin, false);
 
 		RefreshBroodSilkVisuals();
 	}

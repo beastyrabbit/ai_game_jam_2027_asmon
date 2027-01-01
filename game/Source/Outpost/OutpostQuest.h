@@ -442,6 +442,7 @@ struct FOutpostPlayerEndingInfo
 	GENERATED_BODY()
 
 	UPROPERTY() bool bEndingReached = false;
+	UPROPERTY() bool bEndingSeen = false;
 	UPROPERTY() FName EndingId = NAME_None;
 	UPROPERTY() FString TitleEn;
 	UPROPERTY() FString TitleDe;
@@ -480,6 +481,8 @@ struct FOutpostReplicatedQuestSummary
 	UPROPERTY() TArray<FOutpostTrackedQuestRef> TrackedQuests;
 	UPROPERTY() FOutpostReplicatedDialogState ActiveDialog;
 	UPROPERTY() bool bCampaignEnded = false;
+	UPROPERTY() bool bEndingSeen = false;
+	UPROPERTY() bool bShouldShowEnding = false;
 	UPROPERTY() FName EndingId = NAME_None;
 	UPROPERTY() FString EndingTitleEn;
 	UPROPERTY() FString EndingTitleDe;
@@ -523,7 +526,9 @@ struct FOutpostPlayerQuestSaveData
 	UPROPERTY() TArray<FName> TrackedEntryIds;
 	UPROPERTY() bool bHasSavedTrackState = false;
 	UPROPERTY() bool bCampaignEnded = false;
+	UPROPERTY() bool bEndingSeen = false;
 	UPROPERTY() bool bPendingEnding = false;
+	UPROPERTY() float PendingEndingElapsedSeconds = 0.f;
 	UPROPERTY() FName EndingId = NAME_None;
 	UPROPERTY() FName PendingEndingWaitLineId = NAME_None;
 	UPROPERTY() FString EndingTitleEn;
@@ -531,6 +536,8 @@ struct FOutpostPlayerQuestSaveData
 	UPROPERTY() float PlaytimeSeconds = 0.f;
 	UPROPERTY() TArray<FString> PlayerTagNames;
 	UPROPERTY() TArray<FString> WorldTagNames;
+	UPROPERTY() TArray<FName> GrantedItemKeys;
+	UPROPERTY() TArray<FName> PendingGrantKeys;
 };
 
 /** Recorded world event trigger (dispatched to AOutpostEvents on server). */
@@ -640,12 +647,16 @@ public:
 	/** Fires on server updates and client OnRep_PlayerSummaries so HUD/Questbook/Minimap/Map refresh immediately. */
 	FOnOutpostQuestStateChanged& OnQuestStateChanged() { return QuestStateChangedEvent; }
 
+	/** Re-applies local player's personal quest dialog & notifies UI listeners (called on OnRep_PlayerSummaries and OnRep_OwnerPlayerId). */
+	void RefreshLocalClientState();
+
 protected:
 	virtual void BeginPlay() override;
 
 private:
 	void ApplyLightStateLocally();
 	void ApplyDialogStateLocally();
+	void ApplyLocalPlayerDialogFromSummaries();
 
 	UFUNCTION()
 	void OnRep_LightState();
@@ -824,6 +835,11 @@ public:
 
 	bool HasPlayerReachedEnding(const FString& PlayerKey) const;
 	bool HasPlayerPendingEnding(const FString& PlayerKey) const;
+	bool HasPlayerSeenEnding(const FString& PlayerKey) const;
+	/** Persists that PlayerKey has viewed/dismissed the campaign ending so loading or opening the menu never re-shows it. */
+	void MarkEndingSeenForPlayer(const FString& PlayerKey);
+	int32 GetPendingItemGrantCount(const FString& PlayerKey) const;
+	bool HasGrantedItemKey(const FString& PlayerKey, FName GrantKey) const;
 	const TArray<FOutpostTriggeredWorldEvent>& GetTriggeredWorldEvents() const { return TriggeredWorldEvents; }
 
 	// --- Debug / Jump / Wave controls (server) ---
@@ -864,6 +880,12 @@ private:
 		TArray<FObjectiveProgress> Objectives;
 	};
 
+	struct FPendingQuestItemGrant
+	{
+		FName GrantKey = NAME_None;
+		FOutpostQuestEffectDef Effect;
+	};
+
 	struct FPlayerProgress
 	{
 		FString PlayerKey;
@@ -875,9 +897,13 @@ private:
 		bool bHasExplicitTrackState = false;
 		FGameplayTagContainer PlayerTags;
 		TMap<FName, int32> EarlyKillsByTag;
+		TSet<FName> GrantedItemKeys;
+		TArray<FPendingQuestItemGrant> PendingItemGrants;
 		FOutpostReplicatedDialogState ActiveDialog;
 		float PlaytimeSeconds = 0.f;
+		float PendingEndingElapsedSeconds = 0.f;
 		bool bCampaignEnded = false;
+		bool bEndingSeen = false;
 		bool bPendingEnding = false;
 		FName PendingEndingId = NAME_None;
 		FName PendingEndingWaitLineId = NAME_None;
@@ -932,11 +958,13 @@ private:
 	void CompleteObjective(FPlayerProgress& Progress, FActiveQuestInstance& Instance, const FOutpostQuestDef& Def, int32 ObjIndex, bool bExecuteEffects);
 	void TryCompleteQuest(FPlayerProgress& Progress, int32 ActiveQuestIndex, bool bExecuteEffects);
 	void CollectPartyMembers(const FString& SourcePlayerKey, TArray<FPlayerProgress*>& OutMembers);
-	void CollectEligiblePartyMembers(const FString& SourcePlayerKey, FName RequiredQuestId, bool bAllowCompleted, TArray<FPlayerProgress*>& OutMembers);
+	void CollectEligiblePartyMembers(const FString& SourcePlayerKey, FName RequiredQuestId, bool bAllowCompleted, TArray<FPlayerProgress*>& OutMembers, FName RequiredObjectiveId = NAME_None);
 
-	void ExecuteEffects(const TArray<FOutpostQuestEffectDef>& Effects, const FString& ContextPlayerKey, FName ContextQuestId = NAME_None);
-	void ExecuteSingleEffect(const FOutpostQuestEffectDef& Effect, const FString& ContextPlayerKey, FName ContextQuestId = NAME_None);
-	bool GrantQuestItemEffectForPlayer(const FString& PlayerKey, const FOutpostQuestEffectDef& Effect);
+	void ExecuteEffects(const TArray<FOutpostQuestEffectDef>& Effects, const FString& ContextPlayerKey, FName ContextQuestId = NAME_None, FName ContextObjectiveId = NAME_None);
+	void ExecuteSingleEffect(const FOutpostQuestEffectDef& Effect, const FString& ContextPlayerKey, FName ContextQuestId = NAME_None, FName ContextObjectiveId = NAME_None);
+	bool GrantQuestItemEffectForPlayer(const FString& PlayerKey, const FOutpostQuestEffectDef& Effect, FName GrantKey = NAME_None, bool* bOutDeferredMissingInventory = nullptr);
+	void ProcessPendingItemGrants();
+	static FName MakeGrantItemKey(FName QuestId, FName ObjectiveId, const FOutpostQuestEffectDef& Effect);
 	FVector FindFreeSpawnPoint(const FVector& BaseLoc, float SpreadRadiusCm, int32 SpawnIndex) const;
 	AOutpostEnemy* SpawnQuestEnemy(const FOutpostQuestEffectDef& Effect, const FVector& SpawnLoc);
 	int32 ResolveEnemyDefIndex(const FString& EnemyId) const;

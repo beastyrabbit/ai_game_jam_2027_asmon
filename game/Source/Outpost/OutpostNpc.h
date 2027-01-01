@@ -198,6 +198,7 @@ struct FOutpostNpcTimelapseReport
 	int32 PatrolDeaths = 0;
 	int32 PatrolReplacements = 0;
 	int32 AmbientDialogLines = 0;
+	TArray<FString> CollisionDiagnostics;
 	FString FailureReason;
 };
 
@@ -279,6 +280,7 @@ public:
 	int32 GetScheduleTransitionCount() const { return ScheduleTransitionCount; }
 	int32 GetWaypointsReachedCount() const { return WaypointsReachedCount; }
 	int32 GetCombatKillCount() const { return CombatKillCount; }
+	const TArray<FString>& GetCollisionDiagnostics() const { return CollisionDiagnostics; }
 	const TArray<FName>& GetDialogLineIds() const { return DialogLineIds; }
 
 	UFUNCTION(NetMulticast, Unreliable)
@@ -351,6 +353,8 @@ private:
 	int32 ScheduleTransitionCount = 0;
 	int32 WaypointsReachedCount = 0;
 	int32 CombatKillCount = 0;
+	TArray<FString> CollisionDiagnostics;
+	TSet<FString> LoggedCollisionKeys;
 
 	// Client visual timers
 	float AnimPhase = 0.f;

@@ -1,0 +1,1356 @@
+#include "OutpostEndingUi.h"
+
+#include "Brushes/SlateColorBrush.h"
+#include "Camera/CameraActor.h"
+#include "Camera/CameraComponent.h"
+#include "Components/LightComponent.h"
+#include "Components/MeshComponent.h"
+#include "Engine/Engine.h"
+#include "Engine/GameInstance.h"
+#include "Engine/GameViewportClient.h"
+#include "Engine/Texture2D.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "Fonts/CompositeFont.h"
+#include "Fonts/FontMeasure.h"
+#include "Fonts/SlateFontInfo.h"
+#include "Framework/Application/IInputProcessor.h"
+#include "Framework/Application/SlateApplication.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
+#include "HAL/FileManager.h"
+#include "ImageUtils.h"
+#include "Internationalization/PolyglotTextData.h"
+#include "Internationalization/TextLocalizationManager.h"
+#include "JsonObjectConverter.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "OutpostAudio.h"
+#include "OutpostDialog.h"
+#include "OutpostHud.h"
+#include "OutpostInventoryUi.h"
+#include "OutpostMenu.h"
+#include "OutpostQuestController.h"
+#include "OutpostQuestUi.h"
+#include "OutpostScene.h"
+#include "OutpostSettings.h"
+#include "Rendering/DrawElements.h"
+#include "Rendering/SlateRenderer.h"
+#include "Stats/Stats.h"
+#include "Styling/CoreStyle.h"
+#include "Widgets/SLeafWidget.h"
+
+namespace
+{
+	const FString EndingLocNamespace = TEXT("Outpost.EndingUi");
+
+	struct FEndRect
+	{
+		float Left = 0.f;
+		float Top = 0.f;
+		float Width = 0.f;
+		float Height = 0.f;
+		float Right() const { return Left + Width; }
+		float Bottom() const { return Top + Height; }
+		bool Contains(const FVector2f& P) const
+		{
+			return P.X >= Left && P.X <= Right() && P.Y >= Top && P.Y <= Bottom();
+		}
+	};
+
+	const FOutpostEndingCameraDef* FindCamByName(const FOutpostEndingUiConfig& Config, const TCHAR* Name)
+	{
+		for (const FOutpostEndingCameraDef& C : Config.Cameras)
+		{
+			if (C.Name.Equals(Name, ESearchCase::IgnoreCase))
+			{
+				return &C;
+			}
+		}
+		return Config.Cameras.IsEmpty() ? nullptr : &Config.Cameras[0];
+	}
+}
+
+// ---------------------------------------------------------------------------
+// OutpostEndingUiRules
+// ---------------------------------------------------------------------------
+
+namespace OutpostEndingUiRules
+{
+	bool LoadConfigFromFile(const FString& FilePath, FOutpostEndingUiConfig& OutConfig, FString* OutError)
+	{
+		FString JsonText;
+		if (!FFileHelper::LoadFileToString(JsonText, *FilePath))
+		{
+			if (OutError) { *OutError = FString::Printf(TEXT("Cannot read '%s'"), *FilePath); }
+			return false;
+		}
+		FOutpostEndingUiConfig Parsed;
+		FText Reason;
+		if (!FJsonObjectConverter::JsonObjectStringToUStruct(JsonText, &Parsed, 0, 0, false, &Reason))
+		{
+			if (OutError) { *OutError = FString::Printf(TEXT("Invalid ending_ui.json: %s"), *Reason.ToString()); }
+			return false;
+		}
+		OutConfig = MoveTemp(Parsed);
+		return true;
+	}
+
+	void RegisterLocalization(const FOutpostEndingUiConfig& Config)
+	{
+		TArray<FPolyglotTextData> Entries;
+		Entries.Reserve(Config.Localization.Num());
+		for (const FOutpostEndingLocEntry& E : Config.Localization)
+		{
+			if (E.Key.IsEmpty() || E.En.IsEmpty()) { continue; }
+			FPolyglotTextData Poly(ELocalizedTextSourceCategory::Game, EndingLocNamespace, E.Key, E.En, TEXT("en"));
+			if (!E.De.IsEmpty()) { Poly.AddLocalizedString(TEXT("de"), E.De); }
+			Entries.Add(MoveTemp(Poly));
+		}
+		if (!Entries.IsEmpty())
+		{
+			FTextLocalizationManager::Get().RegisterPolyglotTextData(Entries, true);
+		}
+	}
+
+	FText GetLocalizedText(const FString& Key, const FString& FallbackEnglish)
+	{
+		FText OutText;
+		if (FText::FindTextInLiveTable_Advanced(EndingLocNamespace, Key, OutText))
+		{
+			return OutText;
+		}
+		return FText::FromString(FallbackEnglish);
+	}
+
+	bool LoadCreditsLines(const FString& FilePath, TArray<FString>& OutLines)
+	{
+		OutLines.Reset();
+		FString Raw;
+		if (!FFileHelper::LoadFileToString(Raw, *FilePath))
+		{
+			return false;
+		}
+		Raw.ReplaceInline(TEXT("\r\n"), TEXT("\n"));
+		Raw.ParseIntoArrayLines(OutLines, false);
+		return !OutLines.IsEmpty();
+	}
+}
+
+// ---------------------------------------------------------------------------
+// FOutpostEndingSequencer
+// ---------------------------------------------------------------------------
+
+void FOutpostEndingSequencer::Reset()
+{
+	Phase = EOutpostEndingPhase::None;
+	PhaseElapsedSeconds = 0.f;
+	TotalRoofSeconds = 0.f;
+	DisplayedPostsCount = 412;
+	bH911Passed = false;
+	TimeSinceH911 = 0.f;
+	SafeArrivalActivatedAt = -1.f;
+	CreditsScrollPx = 0.f;
+	bFastForwardHeld = false;
+	SelectedFinalButton = 0;
+}
+
+void FOutpostEndingSequencer::StartRoofScene(bool bReducedMotion, const FOutpostEndingUiConfig& Config)
+{
+	Phase = EOutpostEndingPhase::RoofScene;
+	PhaseElapsedSeconds = 0.f;
+	TotalRoofSeconds = 0.f;
+	DisplayedPostsCount = Config.PostsStartCount;
+	bFastForwardHeld = false;
+	(void)bReducedMotion;
+}
+
+void FOutpostEndingSequencer::StartTitleCard(const FOutpostEndingUiConfig& Config)
+{
+	Phase = EOutpostEndingPhase::TitleCard;
+	PhaseElapsedSeconds = 0.f;
+	DisplayedPostsCount = Config.PostsStartCount;
+	bFastForwardHeld = false;
+}
+
+void FOutpostEndingSequencer::StartCredits(const FOutpostEndingUiConfig& Config)
+{
+	Phase = EOutpostEndingPhase::Credits;
+	PhaseElapsedSeconds = 0.f;
+	DisplayedPostsCount = Config.PostsEndCount;
+	CreditsScrollPx = 0.f;
+	bFastForwardHeld = false;
+}
+
+void FOutpostEndingSequencer::StartFinalScreen(const FOutpostEndingUiConfig& Config)
+{
+	Phase = EOutpostEndingPhase::FinalScreen;
+	PhaseElapsedSeconds = 0.f;
+	DisplayedPostsCount = Config.PostsEndCount;
+	SelectedFinalButton = 0;
+	bFastForwardHeld = false;
+}
+
+void FOutpostEndingSequencer::NotifyH911Completed()
+{
+	if (!bH911Passed)
+	{
+		bH911Passed = true;
+		TimeSinceH911 = 0.f;
+	}
+}
+
+void FOutpostEndingSequencer::SkipCurrentPhase(
+	const FOutpostEndingUiConfig& Config,
+	TArray<FName>& OutNewSwitches,
+	TArray<int32>& OutNewRings)
+{
+	if (Phase == EOutpostEndingPhase::RoofScene)
+	{
+		// Ensure all three horizon targets and rings are switched ON even if skipped!
+		for (const FString& SwStr : Config.SwitchOrder)
+		{
+			const FName Sw(*SwStr);
+			if (!Sw.IsNone() && !ActivatedSwitches.Contains(Sw))
+			{
+				ActivatedSwitches.Add(Sw);
+				OutNewSwitches.Add(Sw);
+			}
+		}
+		for (const FOutpostEndingRingDelayDef& R : Config.RingDelays)
+		{
+			if (!ActivatedRings.Contains(R.RingIndex))
+			{
+				ActivatedRings.Add(R.RingIndex);
+				OutNewRings.Add(R.RingIndex);
+			}
+		}
+		StartTitleCard(Config);
+	}
+	else if (Phase == EOutpostEndingPhase::TitleCard)
+	{
+		StartCredits(Config);
+	}
+	else if (Phase == EOutpostEndingPhase::Credits)
+	{
+		StartFinalScreen(Config);
+	}
+}
+
+void FOutpostEndingSequencer::Tick(
+	float DeltaSeconds,
+	bool bReducedMotion,
+	const FOutpostEndingUiConfig& Config,
+	TArray<FName>& OutNewSwitches,
+	TArray<int32>& OutNewRings)
+{
+	const float Dt = FMath::Max(0.f, DeltaSeconds);
+	if (Phase == EOutpostEndingPhase::None)
+	{
+		return;
+	}
+	PhaseElapsedSeconds += Dt;
+
+	if (Phase == EOutpostEndingPhase::RoofScene)
+	{
+		TotalRoofSeconds += Dt;
+		// Trigger H9-11 automatically if roof timeline reaches 5 s (or via 90 s failsafe)
+		if (!bH911Passed && (PhaseElapsedSeconds >= 5.0f || TotalRoofSeconds >= Config.FailsafeTimeoutSeconds))
+		{
+			NotifyH911Completed();
+		}
+		if (bH911Passed)
+		{
+			TimeSinceH911 += Dt;
+			// Switch on h9_forbearance (0.5 s), h9_deep_kindness (4.5 s), h9_safe_arrival (8.5 s) in strict order
+			const float SwitchTimes[3] = { 0.5f, 4.5f, 8.5f };
+			for (int32 i = 0; i < Config.SwitchOrder.Num() && i < 3; ++i)
+			{
+				if (TimeSinceH911 >= SwitchTimes[i])
+				{
+					const FName Sw(*Config.SwitchOrder[i]);
+					if (!Sw.IsNone() && !ActivatedSwitches.Contains(Sw))
+					{
+						ActivatedSwitches.Add(Sw);
+						OutNewSwitches.Add(Sw);
+						if (Sw == FName(TEXT("h9_safe_arrival")))
+						{
+							SafeArrivalActivatedAt = TimeSinceH911;
+						}
+					}
+				}
+			}
+
+			// Stagger M_H9_Ring1..3 and Anflugring1..3 by 0.0 s, 0.38 s, 0.76 s
+			if (SafeArrivalActivatedAt >= 0.f)
+			{
+				const float SinceSafe = TimeSinceH911 - SafeArrivalActivatedAt;
+				for (const FOutpostEndingRingDelayDef& R : Config.RingDelays)
+				{
+					if (SinceSafe >= R.DelaySeconds && !ActivatedRings.Contains(R.RingIndex))
+					{
+						ActivatedRings.Add(R.RingIndex);
+						OutNewRings.Add(R.RingIndex);
+					}
+				}
+			}
+		}
+
+		if (PhaseElapsedSeconds >= FMath::Max(6.f, Config.RoofDurationSeconds) || TotalRoofSeconds >= Config.FailsafeTimeoutSeconds)
+		{
+			StartTitleCard(Config);
+		}
+	}
+	else if (Phase == EOutpostEndingPhase::TitleCard)
+	{
+		// Count "Posts gone quiet" from 412 down to 411 halfway through the 7 s title card
+		DisplayedPostsCount = (PhaseElapsedSeconds >= 2.6f) ? Config.PostsEndCount : Config.PostsStartCount;
+		if (PhaseElapsedSeconds >= FMath::Max(2.f, Config.TitleDurationSeconds))
+		{
+			StartCredits(Config);
+		}
+	}
+	else if (Phase == EOutpostEndingPhase::Credits)
+	{
+		if (!bReducedMotion)
+		{
+			const float BaseSpeed = FMath::Max(20.f, CreditsTotalHeightPx / FMath::Max(10.f, Config.CreditsDurationSeconds));
+			const float Mult = bFastForwardHeld ? 3.5f : 1.0f;
+			CreditsScrollPx += BaseSpeed * Mult * Dt;
+			if (CreditsScrollPx >= CreditsTotalHeightPx)
+			{
+				StartFinalScreen(Config);
+			}
+		}
+	}
+}
+
+void FOutpostEndingSequencer::EvaluateRoofCamera(
+	bool bReducedMotion,
+	const FOutpostEndingUiConfig& Config,
+	FVector& OutEyeCm,
+	FVector& OutAimCm,
+	float& OutHfov) const
+{
+	const FOutpostEndingCameraDef* Wide = FindCamByName(Config, TEXT("wide"));
+	if (bReducedMotion || Phase != EOutpostEndingPhase::RoofScene)
+	{
+		if (Wide)
+		{
+			OutEyeCm = Wide->Eye();
+			OutAimCm = Wide->Aim();
+			OutHfov = Wide->Hfov;
+		}
+		return;
+	}
+
+	const FOutpostEndingCameraDef* Shoulder = FindCamByName(Config, TEXT("shoulder"));
+	const FOutpostEndingCameraDef* Rail = FindCamByName(Config, TEXT("rail"));
+	const FOutpostEndingCameraDef* Forb = FindCamByName(Config, TEXT("Forbearance"));
+	const FOutpostEndingCameraDef* Kind = FindCamByName(Config, TEXT("DeepKindness"));
+	const FOutpostEndingCameraDef* Safe = FindCamByName(Config, TEXT("SafeArrival"));
+
+	auto SmoothBlend = [&](const FOutpostEndingCameraDef* A, const FOutpostEndingCameraDef* B, float Alpha)
+	{
+		if (!A || !B) { return; }
+		const float T = FMath::SmoothStep(0.f, 1.f, FMath::Clamp(Alpha, 0.f, 1.f));
+		OutEyeCm = FMath::Lerp(A->Eye(), B->Eye(), T);
+		OutAimCm = FMath::Lerp(A->Aim(), B->Aim(), T);
+		OutHfov = FMath::Lerp(A->Hfov, B->Hfov, T);
+	};
+
+	if (!bH911Passed)
+	{
+		// Move smoothly from shoulder along cameraPathCm to rail
+		const float T = FMath::SmoothStep(0.f, 1.f, FMath::Clamp(PhaseElapsedSeconds / 4.5f, 0.f, 1.f));
+		if (Config.CameraPathCm.Num() >= 3)
+		{
+			const FVector P0 = Config.CameraPathCm[0].ToVector();
+			const FVector P1 = Config.CameraPathCm[1].ToVector();
+			const FVector P2 = Config.CameraPathCm[2].ToVector();
+			const float Inv = 1.f - T;
+			OutEyeCm = Inv * Inv * P0 + 2.f * Inv * T * P1 + T * T * P2;
+		}
+		else if (Shoulder && Rail)
+		{
+			OutEyeCm = FMath::Lerp(Shoulder->Eye(), Rail->Eye(), T);
+		}
+		if (Shoulder && Rail)
+		{
+			OutAimCm = FMath::Lerp(Shoulder->Aim(), Rail->Aim(), T);
+			OutHfov = FMath::Lerp(Shoulder->Hfov, Rail->Hfov, T);
+		}
+		return;
+	}
+
+	// Pan smoothly across the 3 distant landmarks in order, finishing on wide
+	if (TimeSinceH911 < 4.5f) { SmoothBlend(Rail, Forb, TimeSinceH911 / 1.8f); }
+	else if (TimeSinceH911 < 8.5f) { SmoothBlend(Forb, Kind, (TimeSinceH911 - 4.5f) / 1.8f); }
+	else if (TimeSinceH911 < 13.0f) { SmoothBlend(Kind, Safe, (TimeSinceH911 - 8.5f) / 1.8f); }
+	else { SmoothBlend(Safe, Wide, (TimeSinceH911 - 13.0f) / 2.5f); }
+}
+
+// ---------------------------------------------------------------------------
+// SOutpostEndingWidget (pure Slate)
+// ---------------------------------------------------------------------------
+
+class SOutpostEndingWidget : public SLeafWidget
+{
+public:
+	SLATE_BEGIN_ARGS(SOutpostEndingWidget)
+		: _Owner(nullptr)
+	{}
+		SLATE_ARGUMENT(UOutpostEndingSubsystem*, Owner)
+	SLATE_END_ARGS()
+
+	void Construct(const FArguments& InArgs)
+	{
+		OwnerPtr = InArgs._Owner;
+		LoadFonts();
+		SetVisibility(EVisibility::Collapsed);
+	}
+
+	virtual bool SupportsKeyboardFocus() const override { return true; }
+	virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D(1920.0, 1080.0); }
+
+	bool HandleKeyDown(const FKeyEvent& KeyEvent)
+	{
+		UOutpostEndingSubsystem* Owner = OwnerPtr.Get();
+		if (!Owner || !Owner->IsEndingActive()) { return false; }
+		if (const UOutpostMenuSubsystem* Menu = UOutpostMenuSubsystem::Get(Owner->GetGameInstance()); Menu && Menu->IsMenuOpen())
+		{
+			return false;
+		}
+		const FKey Key = KeyEvent.GetKey();
+		const EOutpostEndingPhase Phase = Owner->GetPhase();
+
+		if (Phase == EOutpostEndingPhase::Credits)
+		{
+			if (Key == EKeys::SpaceBar || Key == EKeys::E || Key == EKeys::Gamepad_FaceButton_Bottom)
+			{
+				Owner->SetFastForwardHeld(true);
+				return true;
+			}
+			if (Key == EKeys::Down || Key == EKeys::S || Key == EKeys::Gamepad_DPad_Down)
+			{
+				Owner->ScrollCreditsManual(52.f);
+				return true;
+			}
+			if (Key == EKeys::Up || Key == EKeys::W || Key == EKeys::Gamepad_DPad_Up)
+			{
+				Owner->ScrollCreditsManual(-52.f);
+				return true;
+			}
+		}
+
+		if (KeyEvent.IsRepeat()) { return true; }
+
+		if (Phase != EOutpostEndingPhase::FinalScreen)
+		{
+			if (Key == EKeys::Escape || Key == EKeys::Gamepad_FaceButton_Right)
+			{
+				Owner->SkipCurrentPhase();
+				return true;
+			}
+			return true;
+		}
+
+		// FinalScreen: 0 = Keep playing, 1 = Credits, 2 = Main menu
+		const int32 Cur = Owner->GetSequencer().SelectedFinalButton;
+		if (Key == EKeys::Left || Key == EKeys::A || Key == EKeys::Gamepad_DPad_Left)
+		{
+			Owner->SelectFinalButton((Cur + 2) % 3);
+			return true;
+		}
+		if (Key == EKeys::Right || Key == EKeys::D || Key == EKeys::Gamepad_DPad_Right || Key == EKeys::Tab)
+		{
+			Owner->SelectFinalButton((Cur + 1) % 3);
+			return true;
+		}
+		if (Key == EKeys::Enter || Key == EKeys::SpaceBar || Key == EKeys::Gamepad_FaceButton_Bottom)
+		{
+			Owner->ActivateSelectedFinalButton();
+			return true;
+		}
+		if (Key == EKeys::Escape || Key == EKeys::Gamepad_FaceButton_Right)
+		{
+			Owner->KeepPlaying();
+			return true;
+		}
+		return true;
+	}
+
+	bool HandleKeyUp(const FKeyEvent& KeyEvent)
+	{
+		UOutpostEndingSubsystem* Owner = OwnerPtr.Get();
+		if (Owner && Owner->GetPhase() == EOutpostEndingPhase::Credits)
+		{
+			const FKey Key = KeyEvent.GetKey();
+			if (Key == EKeys::SpaceBar || Key == EKeys::E || Key == EKeys::Gamepad_FaceButton_Bottom)
+			{
+				Owner->SetFastForwardHeld(false);
+			}
+		}
+		return false;
+	}
+
+	virtual FReply OnMouseButtonDown(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override
+	{
+		UOutpostEndingSubsystem* Owner = OwnerPtr.Get();
+		if (!Owner || !Owner->IsEndingActive() || MouseEvent.GetEffectingButton() != EKeys::LeftMouseButton)
+		{
+			return FReply::Unhandled();
+		}
+		const FVector2f Pos(MyGeometry.AbsoluteToLocal(MouseEvent.GetScreenSpacePosition()));
+		if (Owner->GetPhase() == EOutpostEndingPhase::Credits)
+		{
+			Owner->SetFastForwardHeld(true);
+			return FReply::Handled();
+		}
+		if (Owner->GetPhase() == EOutpostEndingPhase::FinalScreen)
+		{
+			for (int32 i = 0; i < 3; ++i)
+			{
+				if (CachedFinalButtons[i].Contains(Pos))
+				{
+					Owner->SelectFinalButton(i);
+					Owner->ActivateSelectedFinalButton();
+					return FReply::Handled();
+				}
+			}
+		}
+		return FReply::Handled();
+	}
+
+	virtual FReply OnMouseButtonUp(const FGeometry&, const FPointerEvent&) override
+	{
+		if (UOutpostEndingSubsystem* Owner = OwnerPtr.Get())
+		{
+			Owner->SetFastForwardHeld(false);
+		}
+		return FReply::Handled();
+	}
+
+	virtual FReply OnMouseWheel(const FGeometry&, const FPointerEvent& MouseEvent) override
+	{
+		if (UOutpostEndingSubsystem* Owner = OwnerPtr.Get(); Owner && Owner->GetPhase() == EOutpostEndingPhase::Credits)
+		{
+			Owner->ScrollCreditsManual(-MouseEvent.GetWheelDelta() * 64.f);
+			return FReply::Handled();
+		}
+		return FReply::Unhandled();
+	}
+
+	virtual int32 OnPaint(
+		const FPaintArgs& Args,
+		const FGeometry& AllottedGeometry,
+		const FSlateRect& MyCullingRect,
+		FSlateWindowElementList& OutDrawElements,
+		int32 LayerId,
+		const FWidgetStyle& InWidgetStyle,
+		bool bParentEnabled) const override
+	{
+		const UOutpostEndingSubsystem* Owner = OwnerPtr.Get();
+		if (!Owner || !Owner->IsEndingActive() || !FSlateApplication::IsInitialized() || !FSlateApplication::Get().GetRenderer())
+		{
+			return LayerId;
+		}
+		const FVector2f View(AllottedGeometry.GetLocalSize());
+		if (View.X < 64.f || View.Y < 64.f) { return LayerId; }
+
+		const FOutpostEndingUiConfig& Cfg = Owner->GetConfig();
+		const FOutpostEndingSequencer& Seq = Owner->GetSequencer();
+		const float S = FMath::Min(View.X / FMath::Max(1.f, Cfg.ReferenceWidth), View.Y / FMath::Max(1.f, Cfg.ReferenceHeight));
+		EnsureFonts(S);
+
+		const FSlateRenderTransform& T = AllottedGeometry.GetAccumulatedRenderTransform();
+		const FSlateResourceHandle WhiteHandle = FSlateApplication::Get().GetRenderer()->GetResourceHandle(WhiteBrush);
+		const bool bGerman = UOutpostDialogSubsystem::GetActiveLanguageCode().StartsWith(TEXT("de"));
+		const UOutpostSettings* Settings = UOutpostSettings::Get(Owner->GetGameInstance());
+		const bool bReducedMotion = Settings && Settings->IsReducedMotionEnabled();
+
+		const FLinearColor PanelBg(0.045f, 0.040f, 0.036f, 0.88f);
+		const FLinearColor Border(0.435f, 0.400f, 0.345f, 1.f);
+		const FLinearColor Ink(0.941f, 0.902f, 0.808f, 1.f);
+		const FLinearColor InkBright(1.f, 0.965f, 0.863f, 1.f);
+		const FLinearColor Dim(0.710f, 0.667f, 0.569f, 1.f);
+		const FLinearColor Gold(1.f, 0.776f, 0.361f, 1.f);
+
+		if (Seq.Phase == EOutpostEndingPhase::RoofScene)
+		{
+			// Clean live roof view with only a subtle skip hint bottom-right
+			DrawText(AllottedGeometry, OutDrawElements, LayerId,
+				OutpostEndingUiRules::GetLocalizedText(TEXT("SkipHint"), TEXT("Esc / B: Skip")).ToString(),
+				FontSmall, FVector2f(View.X - 48.f * S, View.Y - 36.f * S), 1.f, 1.f, Dim);
+			return LayerId + 1;
+		}
+
+		if (Seq.Phase == EOutpostEndingPhase::TitleCard)
+		{
+			Verts.Reset(); Indices.Reset();
+			AppendRect(T, 0.f, 0.f, View.X, View.Y, FLinearColor(0.02f, 0.018f, 0.016f, 0.56f));
+			Flush(OutDrawElements, LayerId++, WhiteHandle);
+
+			const float Cx = View.X * 0.5f;
+			const float Cy = View.Y * 0.42f;
+			DrawText(AllottedGeometry, OutDrawElements, LayerId,
+				OutpostEndingUiRules::GetLocalizedText(TEXT("GameTitle"), TEXT("DOWN COMES HEAVEN")).ToString(),
+				FontTitle, FVector2f(Cx, Cy - 42.f * S), 0.5f, 0.5f, InkBright);
+
+			const FString CounterLine = FString::Printf(TEXT("%s:  %d"),
+				*OutpostEndingUiRules::GetLocalizedText(TEXT("PostsGoneQuiet"), TEXT("Posts gone quiet")).ToString(),
+				Seq.DisplayedPostsCount);
+			DrawText(AllottedGeometry, OutDrawElements, LayerId, CounterLine, FontCounter, FVector2f(Cx, Cy + 44.f * S), 0.5f, 0.5f, Gold);
+
+			DrawText(AllottedGeometry, OutDrawElements, LayerId,
+				OutpostEndingUiRules::GetLocalizedText(TEXT("EndOfChapterOne"), TEXT("End of chapter one")).ToString(),
+				FontSub, FVector2f(Cx, Cy + 104.f * S), 0.5f, 0.5f, Ink);
+
+			DrawText(AllottedGeometry, OutDrawElements, LayerId,
+				OutpostEndingUiRules::GetLocalizedText(TEXT("SkipHint"), TEXT("Esc / B: Skip")).ToString(),
+				FontSmall, FVector2f(View.X - 48.f * S, View.Y - 36.f * S), 1.f, 1.f, Dim);
+			return LayerId + 1;
+		}
+
+		if (Seq.Phase == EOutpostEndingPhase::Credits)
+		{
+			const float SafeX = FMath::Max(64.f * S, (View.X - 1920.f * S) * 0.5f + 64.f * S);
+			const float SafeR = View.X - SafeX;
+			const float ImgW = FMath::Min(760.f * S, (SafeR - SafeX) * 0.45f);
+			const float ImgH = ImgW * 0.5625f;
+			const float ImgY = (View.Y - ImgH) * 0.5f;
+
+			const float ListX = SafeX + ImgW + 56.f * S;
+			const float ListW = FMath::Max(320.f * S, SafeR - ListX);
+			const float ListTop = 76.f * S;
+			const float ListH = View.Y - 156.f * S;
+
+			Verts.Reset(); Indices.Reset();
+			AppendRect(T, 0.f, 0.f, View.X, View.Y, FLinearColor(0.025f, 0.022f, 0.020f, 0.90f));
+			AppendRect(T, SafeX, ImgY, ImgW, ImgH, PanelBg);
+			AppendOutline(T, SafeX, ImgY, ImgW, ImgH, 2.f * S, Border);
+			Flush(OutDrawElements, LayerId++, WhiteHandle);
+
+			// Left: active journey screenshot (6 fixed spots from arrival to Post Relief)
+			const int32 SlideCount = FMath::Max(1, Cfg.CreditSlides.Num());
+			const float Frac = FMath::Clamp(Seq.CreditsScrollPx / FMath::Max(1.f, Seq.CreditsTotalHeightPx), 0.f, 0.999f);
+			const int32 SlideIdx = FMath::Clamp(FMath::FloorToInt(Frac * SlideCount), 0, SlideCount - 1);
+			if (const FSlateBrush* SlideBrush = Owner->GetSlideBrush(SlideIdx))
+			{
+				FSlateDrawElement::MakeBox(
+					OutDrawElements,
+					LayerId++,
+					AllottedGeometry.ToPaintGeometry(FVector2f(ImgW - 4.f * S, ImgH - 4.f * S), FSlateLayoutTransform(FVector2f(SafeX + 2.f * S, ImgY + 2.f * S))),
+					SlideBrush,
+					ESlateDrawEffect::None,
+					FLinearColor::White);
+			}
+			if (Cfg.CreditSlides.IsValidIndex(SlideIdx))
+			{
+				const FOutpostEndingSlideDef& Sl = Cfg.CreditSlides[SlideIdx];
+				const FString Cap = (bGerman && !Sl.CaptionDe.IsEmpty()) ? Sl.CaptionDe : Sl.CaptionEn;
+				DrawText(AllottedGeometry, OutDrawElements, LayerId, Cap, FontSmall, FVector2f(SafeX, ImgY + ImgH + 16.f * S), 0.f, 0.f, Gold);
+			}
+
+			// Right: scrolling credits loaded live from credits.txt
+			OutDrawElements.PushClip(FSlateClippingZone(AllottedGeometry.ToPaintGeometry(
+				FVector2f(ListW, ListH), FSlateLayoutTransform(FVector2f(ListX, ListTop)))));
+			const TArray<FString>& Lines = Owner->GetCreditsLines();
+			const float LineStep = 28.f * S;
+			float Y = ListTop + (bReducedMotion ? 16.f * S : (ListH * 0.65f)) - Seq.CreditsScrollPx;
+			for (const FString& RawLine : Lines)
+			{
+				if (Y + LineStep >= ListTop - 20.f * S && Y <= ListTop + ListH + 20.f * S)
+				{
+					const bool bHeading = RawLine.StartsWith(TEXT("##")) || RawLine.StartsWith(TEXT("==="));
+					const FString Clean = RawLine.Replace(TEXT("## "), TEXT("")).Replace(TEXT("# "), TEXT(""));
+					DrawText(AllottedGeometry, OutDrawElements, LayerId, Clean, bHeading ? FontSub : FontSmall,
+						FVector2f(ListX, Y), 0.f, 0.f, bHeading ? Gold : Ink);
+				}
+				Y += LineStep;
+			}
+			OutDrawElements.PopClip();
+
+			const FString Hint = bReducedMotion
+				? OutpostEndingUiRules::GetLocalizedText(TEXT("ReducedMotionScroll"), TEXT("Scroll manually (Wheel / Arrows / Stick)   Esc / B: Continue")).ToString()
+				: OutpostEndingUiRules::GetLocalizedText(TEXT("HoldToSpeed"), TEXT("Hold Space / A: Faster   Esc / B: Skip")).ToString();
+			DrawText(AllottedGeometry, OutDrawElements, LayerId, Hint, FontSmall, FVector2f(View.X - 48.f * S, View.Y - 36.f * S), 1.f, 1.f, Dim);
+			return LayerId + 1;
+		}
+
+		// FinalScreen: "Thank you for playing." + Keep playing / Credits / Main menu over live world
+		const float CardW = FMath::Min(820.f * S, View.X - 96.f * S);
+		const float CardH = 380.f * S;
+		const float Cx = View.X * 0.5f;
+		const float CardX = Cx - CardW * 0.5f;
+		const float CardY = (View.Y - CardH) * 0.5f;
+
+		const float BtnW = 224.f * S;
+		const float BtnH = 56.f * S;
+		const float BtnGap = 20.f * S;
+		const float TotalBtnW = BtnW * 3.f + BtnGap * 2.f;
+		const float BtnStartX = Cx - TotalBtnW * 0.5f;
+		const float BtnY = CardY + CardH - 86.f * S;
+
+		Verts.Reset(); Indices.Reset();
+		AppendRect(T, 0.f, 0.f, View.X, View.Y, FLinearColor(0.02f, 0.018f, 0.016f, 0.52f));
+		AppendRect(T, CardX, CardY, CardW, CardH, PanelBg);
+		AppendOutline(T, CardX, CardY, CardW, CardH, 2.f * S, Border);
+		AppendRect(T, CardX, CardY, CardW, 3.f * S, Gold);
+
+		for (int32 i = 0; i < 3; ++i)
+		{
+			CachedFinalButtons[i] = { BtnStartX + i * (BtnW + BtnGap), BtnY, BtnW, BtnH };
+			const bool bSel = (i == Seq.SelectedFinalButton);
+			AppendRect(T, CachedFinalButtons[i].Left, CachedFinalButtons[i].Top, BtnW, BtnH,
+				bSel ? FLinearColor(0.22f, 0.17f, 0.09f, 0.98f) : FLinearColor(0.10f, 0.09f, 0.08f, 0.94f));
+			AppendOutline(T, CachedFinalButtons[i].Left, CachedFinalButtons[i].Top, BtnW, BtnH,
+				bSel ? 2.5f * S : 1.5f * S, bSel ? Gold : Border);
+		}
+		Flush(OutDrawElements, LayerId++, WhiteHandle);
+
+		DrawText(AllottedGeometry, OutDrawElements, LayerId,
+			OutpostEndingUiRules::GetLocalizedText(TEXT("ThankYou"), TEXT("Thank you for playing.")).ToString(),
+			FontTitle, FVector2f(Cx, CardY + 62.f * S), 0.5f, 0.5f, InkBright);
+
+		const FString SubLine = FString::Printf(TEXT("%s: %d   ·   %s"),
+			*OutpostEndingUiRules::GetLocalizedText(TEXT("PostsGoneQuiet"), TEXT("Posts gone quiet")).ToString(),
+			Cfg.PostsEndCount,
+			*OutpostEndingUiRules::GetLocalizedText(TEXT("EndOfChapterOne"), TEXT("End of chapter one")).ToString());
+		DrawText(AllottedGeometry, OutDrawElements, LayerId, SubLine, FontSub, FVector2f(Cx, CardY + 132.f * S), 0.5f, 0.5f, Gold);
+
+		const FString StatsLine = FString::Printf(TEXT("%s: %s   ·   %s: %d"),
+			*OutpostEndingUiRules::GetLocalizedText(TEXT("PlaytimeLabel"), TEXT("Playtime")).ToString(),
+			*Owner->GetFormattedPlaytime(),
+			*OutpostEndingUiRules::GetLocalizedText(TEXT("QuestsDoneLabel"), TEXT("Quests completed")).ToString(),
+			Owner->GetCompletedQuests());
+		DrawText(AllottedGeometry, OutDrawElements, LayerId, StatsLine, FontBody, FVector2f(Cx, CardY + 190.f * S), 0.5f, 0.5f, Ink);
+
+		const FString BtnLabels[3] = {
+			OutpostEndingUiRules::GetLocalizedText(TEXT("KeepPlaying"), TEXT("Keep playing")).ToString(),
+			OutpostEndingUiRules::GetLocalizedText(TEXT("Credits"), TEXT("Credits")).ToString(),
+			OutpostEndingUiRules::GetLocalizedText(TEXT("MainMenu"), TEXT("Main menu")).ToString()
+		};
+		for (int32 i = 0; i < 3; ++i)
+		{
+			DrawText(AllottedGeometry, OutDrawElements, LayerId, BtnLabels[i], FontBody,
+				FVector2f(CachedFinalButtons[i].Left + BtnW * 0.5f, CachedFinalButtons[i].Top + BtnH * 0.5f),
+				0.5f, 0.5f, i == Seq.SelectedFinalButton ? InkBright : Ink);
+		}
+		return LayerId + 1;
+	}
+
+private:
+	void LoadFonts()
+	{
+		const UOutpostEndingSubsystem* Owner = OwnerPtr.Get();
+		const FString DisplayRel = Owner ? Owner->GetConfig().DisplayFontFile : TEXT("Fonts/Rokkitt[wght].ttf");
+		const FString BodyRel = Owner ? Owner->GetConfig().BodyFontFile : TEXT("Fonts/LibreFranklin[wght].ttf");
+		auto MakeComp = [](const FString& Rel) -> TSharedPtr<FStandaloneCompositeFont>
+		{
+			const FString Full = FPaths::ProjectContentDir() / Rel;
+			if (!IFileManager::Get().FileExists(*Full)) { return nullptr; }
+			TSharedPtr<FStandaloneCompositeFont> F = MakeShared<FStandaloneCompositeFont>();
+			FTypefaceEntry& Entry = F->DefaultTypeface.Fonts.AddDefaulted_GetRef();
+			Entry.Name = FName(TEXT("Regular"));
+			Entry.Font = FFontData(Full, EFontHinting::Default, EFontLoadingPolicy::LazyLoad);
+			return F;
+		};
+		DisplayFont = MakeComp(DisplayRel);
+		BodyFont = MakeComp(BodyRel);
+	}
+
+	void EnsureFonts(float S) const
+	{
+		const float Q = FMath::RoundToFloat(S * 50.f) / 50.f;
+		if (FMath::IsNearlyEqual(CachedScale, Q)) { return; }
+		CachedScale = Q;
+		auto MakeInfo = [&](const TSharedPtr<FStandaloneCompositeFont>& Font, float Pt) -> FSlateFontInfo
+		{
+			FSlateFontInfo Info = Font.IsValid() ? FSlateFontInfo(Font, FMath::Max(10, FMath::RoundToInt(Pt * Q))) : FCoreStyle::GetDefaultFontStyle("Regular", FMath::Max(10, FMath::RoundToInt(Pt * Q)));
+			Info.OutlineSettings.OutlineSize = 1;
+			Info.OutlineSettings.OutlineColor = FLinearColor(0.02f, 0.02f, 0.02f, 0.85f);
+			return Info;
+		};
+		FontTitle = MakeInfo(DisplayFont, 54.f);
+		FontCounter = MakeInfo(DisplayFont, 34.f);
+		FontSub = MakeInfo(DisplayFont, 24.f);
+		FontBody = MakeInfo(BodyFont, 20.f);
+		FontSmall = MakeInfo(BodyFont, 16.f);
+	}
+
+	static FColor ToVertCol(const FLinearColor& C, float Alpha = 1.f)
+	{
+		FLinearColor R = C;
+		R.A = FMath::Clamp(C.A * Alpha, 0.f, 1.f);
+		return R.ToFColor(true);
+	}
+
+	void AppendRect(const FSlateRenderTransform& T, float X, float Y, float W, float H, const FLinearColor& C, float Alpha = 1.f) const
+	{
+		if (W <= 0.5f || H <= 0.5f) { return; }
+		const FColor VC = ToVertCol(C, Alpha);
+		const SlateIndex Base = static_cast<SlateIndex>(Verts.Num());
+		Verts.Add(FSlateVertex::Make<ESlateVertexRounding::Disabled>(T, FVector2f(X, Y), FVector2f::ZeroVector, VC));
+		Verts.Add(FSlateVertex::Make<ESlateVertexRounding::Disabled>(T, FVector2f(X + W, Y), FVector2f::ZeroVector, VC));
+		Verts.Add(FSlateVertex::Make<ESlateVertexRounding::Disabled>(T, FVector2f(X + W, Y + H), FVector2f::ZeroVector, VC));
+		Verts.Add(FSlateVertex::Make<ESlateVertexRounding::Disabled>(T, FVector2f(X, Y + H), FVector2f::ZeroVector, VC));
+		Indices.Add(Base + 0); Indices.Add(Base + 1); Indices.Add(Base + 2);
+		Indices.Add(Base + 0); Indices.Add(Base + 2); Indices.Add(Base + 3);
+	}
+
+	void AppendOutline(const FSlateRenderTransform& T, float X, float Y, float W, float H, float Thick, const FLinearColor& C) const
+	{
+		AppendRect(T, X, Y, W, Thick, C);
+		AppendRect(T, X, Y + H - Thick, W, Thick, C);
+		AppendRect(T, X, Y + Thick, Thick, H - 2.f * Thick, C);
+		AppendRect(T, X + W - Thick, Y + Thick, Thick, H - 2.f * Thick, C);
+	}
+
+	void Flush(FSlateWindowElementList& Out, int32 LayerId, const FSlateResourceHandle& Handle) const
+	{
+		if (Verts.IsEmpty() || Indices.IsEmpty()) { return; }
+		FSlateDrawElement::MakeCustomVerts(Out, LayerId, Handle, Verts, Indices, nullptr, 0, 0, ESlateDrawEffect::None);
+	}
+
+	void DrawText(const FGeometry& Geom, FSlateWindowElementList& Out, int32 LayerId, const FString& Text, const FSlateFontInfo& Font,
+		FVector2f Pos, float AlignX, float AlignY, const FLinearColor& Col) const
+	{
+		if (Text.IsEmpty()) { return; }
+		const TSharedRef<FSlateFontMeasure> M = FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
+		const FVector2f Sz(M->Measure(Text, Font));
+		const FVector2f TL(Pos.X - Sz.X * AlignX, Pos.Y - Sz.Y * AlignY);
+		FSlateDrawElement::MakeText(Out, LayerId, Geom.ToPaintGeometry(Sz, FSlateLayoutTransform(TL)), Text, Font, ESlateDrawEffect::None, Col);
+	}
+
+	TWeakObjectPtr<UOutpostEndingSubsystem> OwnerPtr;
+	TSharedPtr<FStandaloneCompositeFont> DisplayFont;
+	TSharedPtr<FStandaloneCompositeFont> BodyFont;
+	FSlateColorBrush WhiteBrush = FSlateColorBrush(FLinearColor::White);
+
+	mutable float CachedScale = -1.f;
+	mutable FSlateFontInfo FontTitle;
+	mutable FSlateFontInfo FontCounter;
+	mutable FSlateFontInfo FontSub;
+	mutable FSlateFontInfo FontBody;
+	mutable FSlateFontInfo FontSmall;
+
+	mutable FEndRect CachedFinalButtons[3];
+	mutable TArray<FSlateVertex> Verts;
+	mutable TArray<SlateIndex> Indices;
+};
+
+// ---------------------------------------------------------------------------
+// Input processor for I6c
+// ---------------------------------------------------------------------------
+
+class FOutpostEndingInputProcessor : public IInputProcessor
+{
+public:
+	explicit FOutpostEndingInputProcessor(UOutpostEndingSubsystem* InOwner) : OwnerPtr(InOwner) {}
+
+	virtual void Tick(const float, FSlateApplication&, TSharedRef<ICursor>) override {}
+	virtual bool HandleKeyDownEvent(FSlateApplication&, const FKeyEvent& InKeyEvent) override
+	{
+		if (UOutpostEndingSubsystem* Owner = OwnerPtr.Get())
+		{
+			if (TSharedPtr<SWidget> W = Owner->GetFocusWidget())
+			{
+				return StaticCastSharedPtr<SOutpostEndingWidget>(W)->HandleKeyDown(InKeyEvent);
+			}
+		}
+		return false;
+	}
+	virtual bool HandleKeyUpEvent(FSlateApplication&, const FKeyEvent& InKeyEvent) override
+	{
+		if (UOutpostEndingSubsystem* Owner = OwnerPtr.Get())
+		{
+			if (TSharedPtr<SWidget> W = Owner->GetFocusWidget())
+			{
+				return StaticCastSharedPtr<SOutpostEndingWidget>(W)->HandleKeyUp(InKeyEvent);
+			}
+		}
+		return false;
+	}
+
+private:
+	TWeakObjectPtr<UOutpostEndingSubsystem> OwnerPtr;
+};
+
+// ---------------------------------------------------------------------------
+// UOutpostEndingSubsystem
+// ---------------------------------------------------------------------------
+
+UOutpostEndingSubsystem* UOutpostEndingSubsystem::Get(const UObject* WorldContext)
+{
+	if (!WorldContext) { return nullptr; }
+	if (const UGameInstance* GI = Cast<UGameInstance>(WorldContext))
+	{
+		return GI->GetSubsystem<UOutpostEndingSubsystem>();
+	}
+	if (const UWorld* World = WorldContext->GetWorld())
+	{
+		if (UGameInstance* GI = World->GetGameInstance())
+		{
+			return GI->GetSubsystem<UOutpostEndingSubsystem>();
+		}
+	}
+	return nullptr;
+}
+
+void UOutpostEndingSubsystem::Initialize(FSubsystemCollectionBase& Collection)
+{
+	Super::Initialize(Collection);
+	FString Err;
+	if (!OutpostEndingUiRules::LoadConfigFromFile(FPaths::ProjectContentDir() / TEXT("Data/ending_ui.json"), Config, &Err))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("outpost ending ui: %s (using defaults)"), *Err);
+	}
+	OutpostEndingUiRules::RegisterLocalization(Config);
+	OutpostEndingUiRules::LoadCreditsLines(FPaths::ProjectContentDir() / Config.CreditsFile, CreditsLines);
+	Sequencer.CreditsTotalHeightPx = FMath::Max(1200.f, static_cast<float>(CreditsLines.Num()) * 28.f + 420.f);
+
+	WorldTearDownHandle = FWorldDelegates::OnWorldBeginTearDown.AddUObject(this, &UOutpostEndingSubsystem::OnWorldBeginTearDown);
+	if (FSlateApplication::IsInitialized())
+	{
+		InputProcessor = MakeShared<FOutpostEndingInputProcessor>(this);
+		FSlateApplication::Get().RegisterInputPreProcessor(InputProcessor, 1);
+	}
+}
+
+void UOutpostEndingSubsystem::Deinitialize()
+{
+	RestorePlayerCamera();
+	RemoveWidget();
+	if (WorldTearDownHandle.IsValid())
+	{
+		FWorldDelegates::OnWorldBeginTearDown.Remove(WorldTearDownHandle);
+		WorldTearDownHandle.Reset();
+	}
+	if (InputProcessor.IsValid() && FSlateApplication::IsInitialized())
+	{
+		FSlateApplication::Get().UnregisterInputPreProcessor(InputProcessor);
+	}
+	InputProcessor.Reset();
+	LoadedSlideTextures.Reset();
+	SlideBrushes.Reset();
+	Super::Deinitialize();
+}
+
+void UOutpostEndingSubsystem::OnWorldBeginTearDown(UWorld* World)
+{
+	if (World && World->GetGameInstance() == GetGameInstance())
+	{
+		Sequencer.Reset();
+		RestorePlayerCamera();
+		RemoveWidget();
+	}
+}
+
+bool UOutpostEndingSubsystem::IsTickable() const
+{
+	return !IsTemplate() && GetGameInstance() != nullptr;
+}
+
+TStatId UOutpostEndingSubsystem::GetStatId() const
+{
+	RETURN_QUICK_DECLARE_CYCLE_STAT(UOutpostEndingSubsystem, STATGROUP_Tickables);
+}
+
+UWorld* UOutpostEndingSubsystem::GetTickableGameObjectWorld() const
+{
+	return GetGameInstance() ? GetGameInstance()->GetWorld() : nullptr;
+}
+
+TSharedPtr<SWidget> UOutpostEndingSubsystem::GetFocusWidget() const
+{
+	return Widget;
+}
+
+FString UOutpostEndingSubsystem::GetFormattedPlaytime() const
+{
+	return OutpostQuestUiRules::FormatPlaytime(SavedPlaytimeSeconds);
+}
+
+const FSlateBrush* UOutpostEndingSubsystem::GetSlideBrush(int32 SlideIndex) const
+{
+	if (SlideBrushes.IsValidIndex(SlideIndex) && SlideBrushes[SlideIndex].GetResourceObject())
+	{
+		return &SlideBrushes[SlideIndex];
+	}
+	return nullptr;
+}
+
+void UOutpostEndingSubsystem::LoadSlideTextures()
+{
+	if (!SlideBrushes.IsEmpty()) { return; }
+	UWorld* World = GetTickableGameObjectWorld();
+	if (World && World->GetNetMode() == NM_DedicatedServer) { return; }
+
+	SlideBrushes.SetNum(Config.CreditSlides.Num());
+	for (int32 i = 0; i < Config.CreditSlides.Num(); ++i)
+	{
+		const FOutpostEndingSlideDef& Sl = Config.CreditSlides[i];
+		FString FullPath = FPaths::ProjectContentDir() / Sl.ImagePath;
+		if (!IFileManager::Get().FileExists(*FullPath) && !Sl.FallbackPath.IsEmpty())
+		{
+			FullPath = FPaths::ProjectContentDir() / Sl.FallbackPath;
+		}
+		if (IFileManager::Get().FileExists(*FullPath))
+		{
+			if (UTexture2D* Tex = FImageUtils::ImportFileAsTexture2D(FullPath))
+			{
+				Tex->SRGB = true;
+				Tex->UpdateResource();
+				LoadedSlideTextures.Add(Tex);
+				SlideBrushes[i].DrawAs = ESlateBrushDrawType::Image;
+				SlideBrushes[i].SetResourceObject(Tex);
+				SlideBrushes[i].SetImageSize(FVector2f(static_cast<float>(Tex->GetSizeX()), static_cast<float>(Tex->GetSizeY())));
+			}
+		}
+	}
+}
+
+void UOutpostEndingSubsystem::EnsureWidgetAttached()
+{
+	if (Widget.IsValid() || !FSlateApplication::IsInitialized()) { return; }
+	UWorld* World = GetTickableGameObjectWorld();
+	if (!World || World->GetNetMode() == NM_DedicatedServer) { return; }
+	UGameViewportClient* VP = World->GetGameViewport();
+	if (!VP) { return; }
+	LoadSlideTextures();
+	Widget = SNew(SOutpostEndingWidget).Owner(this);
+	VP->AddViewportWidgetContent(Widget.ToSharedRef(), 42);
+	AttachedViewport = VP;
+}
+
+void UOutpostEndingSubsystem::RemoveWidget()
+{
+	if (!Widget.IsValid()) { return; }
+	if (UGameViewportClient* VP = AttachedViewport.Get())
+	{
+		VP->RemoveViewportWidgetContent(Widget.ToSharedRef());
+	}
+	AttachedViewport.Reset();
+	Widget.Reset();
+}
+
+void UOutpostEndingSubsystem::BeginRoofEnding(double PlaytimeSeconds, int32 CompletedQuests)
+{
+	SavedPlaytimeSeconds = PlaytimeSeconds;
+	SavedCompletedQuests = FMath::Max(0, CompletedQuests);
+
+	if (UOutpostInventoryUiSubsystem* Inv = UOutpostInventoryUiSubsystem::Get(GetGameInstance())) { Inv->CloseAllWindows(); }
+	if (UOutpostQuestUiSubsystem* Q = UOutpostQuestUiSubsystem::Get(GetGameInstance())) { Q->CloseQuestbook(); }
+
+	const UOutpostSettings* Settings = UOutpostSettings::Get(GetGameInstance());
+	const bool bStill = Settings && Settings->IsReducedMotionEnabled();
+	Sequencer.StartRoofScene(bStill, Config);
+
+	EnsureWidgetAttached();
+	if (Widget.IsValid()) { Widget->SetVisibility(EVisibility::Visible); }
+	if (UOutpostMenuSubsystem* Menu = UOutpostMenuSubsystem::Get(GetGameInstance()))
+	{
+		Menu->PushUiLayer(EOutpostUiLayer::EndingScreen);
+	}
+	UpdateEndingCamera(true);
+}
+
+void UOutpostEndingSubsystem::BeginEndingFromCampaignComplete(double PlaytimeSeconds, int32 CompletedQuests)
+{
+	SavedPlaytimeSeconds = PlaytimeSeconds;
+	SavedCompletedQuests = FMath::Max(0, CompletedQuests);
+
+	if (UOutpostInventoryUiSubsystem* Inv = UOutpostInventoryUiSubsystem::Get(GetGameInstance())) { Inv->CloseAllWindows(); }
+	if (UOutpostQuestUiSubsystem* Q = UOutpostQuestUiSubsystem::Get(GetGameInstance())) { Q->CloseQuestbook(); }
+
+	// If roof scene has not yet played, start from roof scene (with H9-11 already triggered) so all 3 lights illuminate live!
+	if (Sequencer.Phase == EOutpostEndingPhase::None)
+	{
+		const UOutpostSettings* Settings = UOutpostSettings::Get(GetGameInstance());
+		const bool bStill = Settings && Settings->IsReducedMotionEnabled();
+		Sequencer.StartRoofScene(bStill, Config);
+		Sequencer.NotifyH911Completed();
+	}
+
+	EnsureWidgetAttached();
+	if (Widget.IsValid()) { Widget->SetVisibility(EVisibility::Visible); }
+	if (UOutpostMenuSubsystem* Menu = UOutpostMenuSubsystem::Get(GetGameInstance()))
+	{
+		Menu->PushUiLayer(EOutpostUiLayer::EndingScreen);
+	}
+	UpdateEndingCamera(true);
+}
+
+void UOutpostEndingSubsystem::NotifyH911Completed()
+{
+	Sequencer.NotifyH911Completed();
+}
+
+void UOutpostEndingSubsystem::ApplyHorizonSwitchToWorld(FName SwitchName)
+{
+	UWorld* World = GetTickableGameObjectWorld();
+	if (World && World->IsGameWorld())
+	{
+		if (AOutpostScene* Scene = AOutpostScene::FindScene(World))
+		{
+			Scene->ApplySwitchState(SwitchName, true);
+		}
+		const FString SwStr = SwitchName.ToString();
+		for (TActorIterator<AActor> It(World); It; ++It)
+		{
+			AActor* Actor = *It;
+			if (!Actor) { continue; }
+			if (Actor->ActorHasTag(SwitchName) || Actor->GetName().Contains(SwStr, ESearchCase::IgnoreCase))
+			{
+				Actor->SetActorHiddenInGame(false);
+				Actor->SetActorTickEnabled(true);
+				TArray<ULightComponent*> Lights;
+				Actor->GetComponents<ULightComponent>(Lights);
+				for (ULightComponent* L : Lights)
+				{
+					if (L) { L->SetVisibility(true); }
+				}
+			}
+		}
+	}
+	OnHorizonSwitchActivated.Broadcast(SwitchName);
+}
+
+void UOutpostEndingSubsystem::ApplyApproachRingToWorld(int32 RingIndex)
+{
+	FName MatSlot = FName(*FString::Printf(TEXT("M_H9_Ring%d"), RingIndex + 1));
+	FName LightName = FName(*FString::Printf(TEXT("Anflugring%d"), RingIndex + 1));
+	for (const FOutpostEndingRingDelayDef& R : Config.RingDelays)
+	{
+		if (R.RingIndex == RingIndex)
+		{
+			if (!R.MaterialSlot.IsEmpty()) { MatSlot = FName(*R.MaterialSlot); }
+			if (!R.LightName.IsEmpty()) { LightName = FName(*R.LightName); }
+			break;
+		}
+	}
+
+	if (UWorld* World = GetTickableGameObjectWorld(); World && World->IsGameWorld())
+	{
+		const FString LightStr = LightName.ToString();
+		for (TActorIterator<AActor> It(World); It; ++It)
+		{
+			AActor* Actor = *It;
+			if (!Actor) { continue; }
+			if (Actor->ActorHasTag(LightName) || Actor->GetName().Contains(LightStr, ESearchCase::IgnoreCase))
+			{
+				Actor->SetActorHiddenInGame(false);
+				TArray<ULightComponent*> Lights;
+				Actor->GetComponents<ULightComponent>(Lights);
+				for (ULightComponent* L : Lights)
+				{
+					if (L) { L->SetVisibility(true); }
+				}
+			}
+			TArray<UMeshComponent*> Meshes;
+			Actor->GetComponents<UMeshComponent>(Meshes);
+			for (UMeshComponent* M : Meshes)
+			{
+				if (!M) { continue; }
+				const int32 SlotIdx = M->GetMaterialIndex(MatSlot);
+				if (SlotIdx != INDEX_NONE)
+				{
+					if (UMaterialInstanceDynamic* MID = M->CreateAndSetMaterialInstanceDynamic(SlotIdx))
+					{
+						MID->SetScalarParameterValue(FName(TEXT("Emission")), 1.f);
+						MID->SetScalarParameterValue(FName(TEXT("EmissiveStrength")), 1.f);
+					}
+				}
+			}
+		}
+	}
+	OnApproachRingActivated.Broadcast(RingIndex, MatSlot, LightName);
+}
+
+void UOutpostEndingSubsystem::RestoreActivatedHorizonTargets()
+{
+	for (const FName Sw : Sequencer.ActivatedSwitches)
+	{
+		ApplyHorizonSwitchToWorld(Sw);
+	}
+	for (const int32 RingIdx : Sequencer.ActivatedRings)
+	{
+		ApplyApproachRingToWorld(RingIdx);
+	}
+}
+
+void UOutpostEndingSubsystem::ProcessTriggeredEvents(const TArray<FName>& NewSwitches, const TArray<int32>& NewRings)
+{
+	for (const FName Sw : NewSwitches)
+	{
+		ApplyHorizonSwitchToWorld(Sw);
+	}
+	for (const int32 RingIdx : NewRings)
+	{
+		ApplyApproachRingToWorld(RingIdx);
+	}
+}
+
+void UOutpostEndingSubsystem::UpdateEndingCamera(bool bInstant)
+{
+	UWorld* World = GetTickableGameObjectWorld();
+	if (!World || !World->IsGameWorld()) { return; }
+	APlayerController* PC = GetGameInstance() ? GetGameInstance()->GetFirstLocalPlayerController(World) : nullptr;
+	if (!PC) { return; }
+
+	if (!PreviousViewTarget.IsValid())
+	{
+		PreviousViewTarget = PC->GetViewTarget();
+	}
+	if (!EndingCamera.IsValid())
+	{
+		FActorSpawnParameters Params;
+		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		ACameraActor* Cam = World->SpawnActor<ACameraActor>(ACameraActor::StaticClass(), FTransform::Identity, Params);
+		if (Cam && Cam->GetCameraComponent())
+		{
+			Cam->GetCameraComponent()->bConstrainAspectRatio = false;
+		}
+		EndingCamera = Cam;
+	}
+	if (ACameraActor* Cam = EndingCamera.Get())
+	{
+		const UOutpostSettings* Settings = UOutpostSettings::Get(GetGameInstance());
+		const bool bStill = Settings && Settings->IsReducedMotionEnabled();
+		FVector Eye = FVector(0.f, 2130.f, 2575.f);
+		FVector Aim = FVector(-1050.f, 22130.f, 2820.f);
+		float Hfov = 94.f;
+		Sequencer.EvaluateRoofCamera(bStill, Config, Eye, Aim, Hfov);
+		Cam->SetActorLocationAndRotation(Eye, (Aim - Eye).Rotation());
+		if (UCameraComponent* Comp = Cam->GetCameraComponent())
+		{
+			Comp->SetFieldOfView(Hfov);
+		}
+		if (bInstant || PC->GetViewTarget() != Cam)
+		{
+			PC->SetViewTargetWithBlend(Cam, (bInstant || bStill) ? 0.f : 0.4f, VTBlend_Cubic);
+		}
+	}
+}
+
+void UOutpostEndingSubsystem::RestorePlayerCamera()
+{
+	UWorld* World = GetTickableGameObjectWorld();
+	if (World && World->IsGameWorld())
+	{
+		if (APlayerController* PC = GetGameInstance() ? GetGameInstance()->GetFirstLocalPlayerController(World) : nullptr)
+		{
+			AActor* Target = PreviousViewTarget.IsValid() ? PreviousViewTarget.Get() : PC->GetPawn();
+			if (Target)
+			{
+				PC->SetViewTargetWithBlend(Target, 0.25f, VTBlend_Cubic);
+			}
+		}
+	}
+	if (ACameraActor* Cam = EndingCamera.Get())
+	{
+		Cam->Destroy();
+	}
+	EndingCamera.Reset();
+	PreviousViewTarget.Reset();
+}
+
+void UOutpostEndingSubsystem::SkipCurrentPhase()
+{
+	UOutpostAudio::PlayUi(this, FName(TEXT("ui_click")));
+	TArray<FName> NewSw;
+	TArray<int32> NewRings;
+	Sequencer.SkipCurrentPhase(Config, NewSw, NewRings);
+	ProcessTriggeredEvents(NewSw, NewRings);
+}
+
+void UOutpostEndingSubsystem::ScrollCreditsManual(float DeltaPx)
+{
+	if (Sequencer.Phase != EOutpostEndingPhase::Credits) { return; }
+	Sequencer.CreditsScrollPx = FMath::Clamp(Sequencer.CreditsScrollPx + DeltaPx, 0.f, Sequencer.CreditsTotalHeightPx);
+}
+
+void UOutpostEndingSubsystem::SelectFinalButton(int32 Index)
+{
+	Sequencer.SelectedFinalButton = FMath::Clamp(Index, 0, 2);
+}
+
+void UOutpostEndingSubsystem::ActivateSelectedFinalButton()
+{
+	UOutpostAudio::PlayUi(this, FName(TEXT("ui_click")));
+	if (Sequencer.SelectedFinalButton == 0) { KeepPlaying(); }
+	else if (Sequencer.SelectedFinalButton == 1) { ReplayCredits(); }
+	else { ReturnToMainMenu(); }
+}
+
+void UOutpostEndingSubsystem::KeepPlaying()
+{
+	Sequencer.Phase = EOutpostEndingPhase::None;
+	RestorePlayerCamera();
+	if (Widget.IsValid()) { Widget->SetVisibility(EVisibility::Collapsed); }
+	if (UWorld* World = GetTickableGameObjectWorld())
+	{
+		if (AOutpostPlayerController* OPC = Cast<AOutpostPlayerController>(GetGameInstance() ? GetGameInstance()->GetFirstLocalPlayerController(World) : nullptr))
+		{
+			if (UOutpostQuestControllerComponent* QC = OPC->GetQuestControllerComponent())
+			{
+				QC->RequestAcknowledgeEndingSeen();
+			}
+		}
+	}
+	if (UOutpostMenuSubsystem* Menu = UOutpostMenuSubsystem::Get(GetGameInstance()))
+	{
+		Menu->PopUiLayer(EOutpostUiLayer::EndingScreen);
+	}
+	RestoreActivatedHorizonTargets();
+	OnKeepPlayingChosen.Broadcast();
+}
+
+void UOutpostEndingSubsystem::ReplayCredits()
+{
+	Sequencer.StartCredits(Config);
+}
+
+void UOutpostEndingSubsystem::ReturnToMainMenu()
+{
+	Sequencer.Phase = EOutpostEndingPhase::None;
+	RestorePlayerCamera();
+	if (Widget.IsValid()) { Widget->SetVisibility(EVisibility::Collapsed); }
+	if (UWorld* World = GetTickableGameObjectWorld())
+	{
+		if (AOutpostPlayerController* OPC = Cast<AOutpostPlayerController>(GetGameInstance() ? GetGameInstance()->GetFirstLocalPlayerController(World) : nullptr))
+		{
+			if (UOutpostQuestControllerComponent* QC = OPC->GetQuestControllerComponent())
+			{
+				QC->RequestAcknowledgeEndingSeen();
+			}
+		}
+	}
+	if (UOutpostMenuSubsystem* Menu = UOutpostMenuSubsystem::Get(GetGameInstance()))
+	{
+		Menu->PopUiLayer(EOutpostUiLayer::EndingScreen);
+		Menu->ReturnToMainMenuRequested();
+	}
+}
+
+void UOutpostEndingSubsystem::Tick(float DeltaTime)
+{
+	if (Sequencer.Phase == EOutpostEndingPhase::None)
+	{
+		return;
+	}
+	const UOutpostSettings* Settings = UOutpostSettings::Get(GetGameInstance());
+	const bool bStill = Settings && Settings->IsReducedMotionEnabled();
+
+	TArray<FName> NewSw;
+	TArray<int32> NewRings;
+	Sequencer.Tick(DeltaTime, bStill, Config, NewSw, NewRings);
+	ProcessTriggeredEvents(NewSw, NewRings);
+
+	if (Sequencer.Phase == EOutpostEndingPhase::RoofScene)
+	{
+		UpdateEndingCamera(false);
+	}
+}

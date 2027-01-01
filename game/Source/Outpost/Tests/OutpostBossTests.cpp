@@ -325,7 +325,7 @@ bool FOutpostBossDataJsonTest::RunTest(const FString& Parameters)
 	for (const FOutpostBossDef& Boss : BossFile.Bosses)
 	{
 		TestTrue(FString::Printf(TEXT("%s enforces calibrated MinBossBaseHealth"), *Boss.Id), Boss.MinBossBaseHealth >= 3000.f);
-		TestTrue(FString::Printf(TEXT("%s has named hit zones"), *Boss.Id), Boss.HitZones.Num() >= AOutpostEnemy::NumParts());
+		TestTrue(FString::Printf(TEXT("%s has named hit zones"), *Boss.Id), Boss.HitZones.Num() >= 11);
 		for (const FOutpostBossHitZoneDef& Zone : Boss.HitZones)
 		{
 			TestFalse(FString::Printf(TEXT("%s part %d has BoneSocket"), *Boss.Id, Zone.PartIndex), Zone.BoneSocket.IsEmpty());

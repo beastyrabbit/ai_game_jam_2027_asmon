@@ -12,6 +12,7 @@
 #include "Net/UnrealNetwork.h"
 #include "OutpostCharacter.h"
 #include "OutpostHud.h"
+#include "OutpostQuest.h"
 #include "OutpostSave.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -325,6 +326,7 @@ void UOutpostInventoryComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProp
 	DOREPLIFETIME_CONDITION(UOutpostInventoryComponent, ReplicatedLoot, COND_OwnerOnly);
 	DOREPLIFETIME_CONDITION(UOutpostInventoryComponent, bInCombat, COND_OwnerOnly);
 	DOREPLIFETIME_CONDITION(UOutpostInventoryComponent, TransactionSeq, COND_OwnerOnly);
+	DOREPLIFETIME_CONDITION(UOutpostInventoryComponent, OwnerPlayerId, COND_OwnerOnly);
 }
 
 void UOutpostInventoryComponent::BeginPlay()
@@ -472,6 +474,18 @@ void UOutpostInventoryComponent::OnRep_TransactionSeq()
 	else if (!HasServerAuthority())
 	{
 		InventoryChangedEvent.Broadcast(TransactionSeq);
+	}
+}
+
+void UOutpostInventoryComponent::OnRep_OwnerPlayerId()
+{
+	if (!HasServerAuthority())
+	{
+		InventoryChangedEvent.Broadcast(TransactionSeq);
+		if (AOutpostQuestState* QuestState = AOutpostQuestState::Find(GetWorld()))
+		{
+			QuestState->RefreshLocalClientState();
+		}
 	}
 }
 
@@ -672,11 +686,13 @@ void UOutpostInventoryComponent::SyncClientMirrorFromServerForTests(const UOutpo
 	ActiveWeaponSet = ServerSource.ActiveWeaponSet;
 	bInCombat = ServerSource.bInCombat;
 	TransactionSeq = ServerSource.TransactionSeq;
+	OwnerPlayerId = ServerSource.OwnerPlayerId;
 	ReplicatedBag.Items = ServerSource.ReplicatedBag.Items;
 	ReplicatedEquip.Items = ServerSource.ReplicatedEquip.Items;
 	ReplicatedLoot.Items = ServerSource.ReplicatedLoot.Items;
 	OnFastArrayReplicated();
 	OnRep_TransactionSeq();
+	OnRep_OwnerPlayerId();
 }
 
 const FOutpostItemInstance* UOutpostInventoryComponent::FindItemById(int64 InstanceId, EOutpostEquipSlot* OutEquipSlot) const
@@ -1004,8 +1020,11 @@ bool UOutpostInventoryComponent::VerifyNoOverlaps(FString* OutError) const
 		}
 		const int32 Cols = GetContainerColumns(Item.ContainerId, *Db);
 		const FIntPoint Foot = OutpostGridRules::GetFootprint(Def->GridWidth, Def->GridHeight, Item.bRotated);
+		const int32 EffectiveMaxRows = (Item.ContainerId == BagContainerName)
+			? FMath::Max(Db->GridConfig().MaxRows, Item.GridY + Foot.Y)
+			: Db->GridConfig().MaxRows;
 		if (!OutpostGridRules::CanPlaceInContainer(
-			BagItems, GetBaseSize, Item.ContainerId, Cols, Db->GridConfig().MaxRows,
+			BagItems, GetBaseSize, Item.ContainerId, Cols, EffectiveMaxRows,
 			Item.InstanceId, Item.GridX, Item.GridY, Foot.X, Foot.Y))
 		{
 			if (OutError)
@@ -1193,6 +1212,32 @@ bool UOutpostInventoryComponent::PlaceItemIntoBagOrAutoBox(
 
 void UOutpostInventoryComponent::ForcePlaceOverflowInBag(FOutpostItemInstance& Item, const UOutpostItemDatabase& Db)
 {
+	const FOutpostItemDef* ItemDef = Db.FindItem(Item.DefId);
+	const int32 ItemW = ItemDef ? FMath::Max(1, ItemDef->GridWidth) : 1;
+	const int32 ItemH = ItemDef ? FMath::Max(1, ItemDef->GridHeight) : 1;
+	auto GetBaseSize = [&Db](FName DefId) -> FIntPoint
+	{
+		const FOutpostItemDef* D = Db.FindItem(DefId);
+		return D ? FIntPoint(D->GridWidth, D->GridHeight) : FIntPoint(1, 1);
+	};
+
+	// First try finding a free grid cell inside the bag ignoring MaxTotalItems.
+	int32 FreeX = 0, FreeY = 0;
+	bool bFreeRot = false;
+	const int32 BagCols = GetContainerColumns(BagContainerName, Db);
+	if (OutpostGridRules::FindFirstFreeSpot(
+		BagItems, GetBaseSize, BagContainerName, BagCols, Db.GridConfig().MaxRows,
+		Item.InstanceId, ItemW, ItemH, true, FreeX, FreeY, bFreeRot))
+	{
+		Item.ContainerId = BagContainerName;
+		Item.GridX = FreeX;
+		Item.GridY = FreeY;
+		Item.bRotated = bFreeRot;
+		BagItems.Add(Item);
+		return;
+	}
+
+	// If every normal bag row is physically occupied, append cleanly on an overflow row below MaxUsedRow.
 	int32 NextFreeRow = 0;
 	for (const FOutpostItemInstance& Existing : BagItems)
 	{
@@ -1537,6 +1582,44 @@ bool UOutpostInventoryComponent::ImportSnapshotJson(const FString& JsonText)
 		if (!Def || Def->Category != EOutpostItemCategory::Box) { OrderedBag.Add(Inst); }
 	}
 
+	// Preserve legitimate quest-item overflow rows (GridY >= MaxRows or count slightly above MaxTotalItems) on load.
+	constexpr int32 MaxOverflowAllowance = 32;
+	auto PlaceOverflowIntoParsedBag = [&ParsedBag, &GetBaseSize, Db](FOutpostItemInstance& Item) -> bool
+	{
+		if (ParsedBag.Num() >= Db->GridConfig().MaxTotalItems + MaxOverflowAllowance)
+		{
+			return false;
+		}
+		const FOutpostItemDef* Def = Db->FindItem(Item.DefId);
+		if (!Def)
+		{
+			return false;
+		}
+		const int32 BagCols = Db->GridConfig().BagColumns;
+		const int32 ItemW = FMath::Max(1, Def->GridWidth);
+		const int32 ItemH = FMath::Max(1, Def->GridHeight);
+		int32 MaxUsedRow = Db->GridConfig().MaxRows;
+		for (const FOutpostItemInstance& Existing : ParsedBag)
+		{
+			if (Existing.ContainerId == BagContainerName)
+			{
+				const FIntPoint Sz = GetBaseSize(Existing.DefId);
+				const FIntPoint ExistingFoot = OutpostGridRules::GetFootprint(Sz.X, Sz.Y, Existing.bRotated);
+				MaxUsedRow = FMath::Max(MaxUsedRow, Existing.GridY + ExistingFoot.Y);
+			}
+		}
+		Item.ContainerId = BagContainerName;
+		Item.GridX = 0;
+		Item.GridY = MaxUsedRow;
+		Item.bRotated = false;
+		if (ItemW > BagCols && ItemH <= BagCols)
+		{
+			Item.bRotated = true;
+		}
+		ParsedBag.Add(MoveTemp(Item));
+		return true;
+	};
+
 	for (FOutpostItemInstance& Inst : OrderedBag)
 	{
 		const FOutpostItemDef* Def = Db->FindItem(Inst.DefId);
@@ -1544,11 +1627,19 @@ bool UOutpostInventoryComponent::ImportSnapshotJson(const FString& JsonText)
 		const bool bContainerOk = ContainerAcceptsItemInArray(ParsedBag, Inst.ContainerId, *Def, Inst, *Db);
 		const int32 Cols = bContainerOk ? GetContainerColumns(Inst.ContainerId, *Db) : 0;
 		const FIntPoint Foot = OutpostGridRules::GetFootprint(Def->GridWidth, Def->GridHeight, Inst.bRotated);
+		const bool bIsBagOverflow = (Inst.ContainerId == BagContainerName)
+			&& (Inst.GridY >= Db->GridConfig().MaxRows || ParsedBag.Num() >= Db->GridConfig().MaxTotalItems);
+		const int32 EffectiveMaxRows = bIsBagOverflow
+			? FMath::Max(Db->GridConfig().MaxRows, Inst.GridY + Foot.Y)
+			: Db->GridConfig().MaxRows;
+		const int32 EffectiveMaxItems = bIsBagOverflow
+			? (Db->GridConfig().MaxTotalItems + MaxOverflowAllowance)
+			: Db->GridConfig().MaxTotalItems;
 		const bool bSpotOk = bContainerOk && OutpostGridRules::CanPlaceInContainer(
-			ParsedBag, GetBaseSize, Inst.ContainerId, Cols, Db->GridConfig().MaxRows,
+			ParsedBag, GetBaseSize, Inst.ContainerId, Cols, EffectiveMaxRows,
 			Inst.InstanceId, Inst.GridX, Inst.GridY, Foot.X, Foot.Y);
 
-		if (bSpotOk && ParsedBag.Num() < Db->GridConfig().MaxTotalItems)
+		if (bSpotOk && ParsedBag.Num() < EffectiveMaxItems)
 		{
 			ParsedBag.Add(MoveTemp(Inst));
 		}
@@ -1603,7 +1694,7 @@ bool UOutpostInventoryComponent::ImportSnapshotJson(const FString& JsonText)
 		ParsedEq.Add(MoveTemp(Entry));
 	}
 
-	// Relocate rescued items into free spots of "bag" (quarantine only an item that genuinely cannot fit).
+	// Relocate rescued items into free spots of "bag", falling back to bag overflow rows so displaced quest weapons are never lost on load.
 	for (FOutpostItemInstance& Rescued : ItemsToRelocateToBag)
 	{
 		const FOutpostItemDef* Def = Db->FindItem(Rescued.DefId);
@@ -1619,6 +1710,10 @@ bool UOutpostInventoryComponent::ImportSnapshotJson(const FString& JsonText)
 			Rescued.GridY = FreeY;
 			Rescued.bRotated = bFreeRot;
 			ParsedBag.Add(MoveTemp(Rescued));
+		}
+		else if (Def && PlaceOverflowIntoParsedBag(Rescued))
+		{
+			// Preserved in non-overlapping bag overflow row with original InstanceId, soul and attachments intact.
 		}
 		else
 		{
@@ -1932,6 +2027,10 @@ bool UOutpostInventoryComponent::LoadFromProfile()
 void UOutpostInventoryComponent::InitializeLoadout(const FString& InOwnerPlayerId, bool bLoadFromSaveSubsystem)
 {
 	OwnerPlayerId = InOwnerPlayerId;
+	if (AActor* OwnerActor = GetOwner(); OwnerActor && HasServerAuthority())
+	{
+		OwnerActor->ForceNetUpdate();
+	}
 	// Enable disk persistence ONLY when explicitly bound to either NM_Standalone or a unique authenticated server player hash!
 	const bool bIsPerPlayerServer = UsePerPlayerServerStorage();
 	bPersistenceEnabled = bLoadFromSaveSubsystem && (!bIsPerPlayerServer || HasUniqueServerIdentity());

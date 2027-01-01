@@ -29,6 +29,7 @@
 #include "OutpostCharacter.h"
 #include "OutpostData.h"
 #include "OutpostDialog.h"
+#include "OutpostEndingUi.h"
 #include "OutpostEnemy.h"
 #include "OutpostGameMode.h"
 #include "OutpostGraybox.h"
@@ -38,6 +39,7 @@
 #include "OutpostMenu.h"
 #include "OutpostMovement.h"
 #include "OutpostQuest.h"
+#include "OutpostQuestController.h"
 #include "OutpostQuestUi.h"
 #include "OutpostSettings.h"
 #include "Rendering/DrawElements.h"
@@ -3819,6 +3821,14 @@ void AOutpostHUD::TriggerEndingScreenForLocalPlayer(const FString& TitleEn, cons
 	{
 		QuestUi->CloseQuestbook();
 	}
+
+	// Prefer the full live I6c ending sequence (live roof -> 412->411 title -> scrolling credits -> final screen).
+	if (UOutpostEndingSubsystem* EndingSub = UOutpostEndingSubsystem::Get(this))
+	{
+		EndingSub->BeginEndingFromCampaignComplete(ActivePlaySeconds, EndingCompletedQuests);
+		return;
+	}
+
 	bEndingScreenOpen = true;
 	Snapshot.bEndingScreenOpen = true;
 	Snapshot.EndingCompletedQuests = EndingCompletedQuests;
@@ -3844,6 +3854,13 @@ void AOutpostHUD::DismissEndingContinuePlaying()
 	bEndingScreenOpen = false;
 	Snapshot.bEndingScreenOpen = false;
 	ApplyEndingInputLock(false);
+	if (AOutpostPlayerController* OPC = Cast<AOutpostPlayerController>(PlayerOwner))
+	{
+		if (UOutpostQuestControllerComponent* QC = OPC->GetQuestControllerComponent())
+		{
+			QC->RequestAcknowledgeEndingSeen();
+		}
+	}
 }
 
 void AOutpostHUD::EndingReturnToMainMenu()
@@ -3851,6 +3868,13 @@ void AOutpostHUD::EndingReturnToMainMenu()
 	bEndingScreenOpen = false;
 	Snapshot.bEndingScreenOpen = false;
 	ApplyEndingInputLock(false);
+	if (AOutpostPlayerController* OPC = Cast<AOutpostPlayerController>(PlayerOwner))
+	{
+		if (UOutpostQuestControllerComponent* QC = OPC->GetQuestControllerComponent())
+		{
+			QC->RequestAcknowledgeEndingSeen();
+		}
+	}
 	if (UOutpostMenuSubsystem* Menu = UOutpostMenuSubsystem::Get(this))
 	{
 		Menu->ReturnToMainMenuRequested();
@@ -4600,11 +4624,11 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 			}
 		}
 
-		// 4. Per-player campaign ending overlay (strictly keyed to this player's Summary->bCampaignEnded!)
+		// 4. Per-player campaign ending overlay (strictly keyed to this player's Summary->bCampaignEnded & bShouldShowEnding!)
 		//    Do not pop the ending screen behind the Main Menu on a saved completed run; wait until Play closes Main Menu.
 		if (LocalSummary.bCampaignEnded)
 		{
-			if (!bEndingSeenForLocalPlayer && !bInMainMenu)
+			if (LocalSummary.bShouldShowEnding && !bEndingSeenForLocalPlayer && !bInMainMenu)
 			{
 				TriggerEndingScreenForLocalPlayer(LocalSummary.EndingTitleEn, LocalSummary.EndingTitleDe, LocalSummary.CompletedQuestCount);
 			}

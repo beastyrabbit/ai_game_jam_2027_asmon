@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "referenceWidth": 1920,
+  "referenceHeight": 1080,
+  "displayFontFile": "Fonts/Rokkitt[wght].ttf",
+  "bodyFontFile": "Fonts/LibreFranklin[wght].ttf",
+  "creditsFile": "Data/credits.txt",
+  "roofDurationSeconds": 23.0,
+  "titleDurationSeconds": 7.0,
+  "creditsDurationSeconds": 42.0,
+  "failsafeTimeoutSeconds": 90.0,
+  "postsStartCount": 412,
+  "postsEndCount": 411,
+  "afterLine": "H9-11",
+  "switchOrder": [
+    "h9_forbearance",
+    "h9_deep_kindness",
+    "h9_safe_arrival"
+  ],
+  "ringDelays": [
+    { "ringIndex": 0, "materialSlot": "M_H9_Ring1", "lightName": "Anflugring1", "delaySeconds": 0.0 },
+    { "ringIndex": 1, "materialSlot": "M_H9_Ring2", "lightName": "Anflugring2", "delaySeconds": 0.38 },
+    { "ringIndex": 2, "materialSlot": "M_H9_Ring3", "lightName": "Anflugring3", "delaySeconds": 0.76 }
+  ],
+  "cameraPathCm": [
+    { "x": 0.0, "y": 1862.0, "z": 2574.0 },
+    { "x": 0.0, "y": 1980.0, "z": 2580.0 },
+    { "x": 0.0, "y": 2130.0, "z": 2575.0 }
+  ],
+  "cameras": [
+    { "name": "shoulder", "eyeX": 0.0, "eyeY": 1862.0, "eyeZ": 2574.0, "aimX": 0.0, "aimY": 2297.0, "aimZ": 2563.0, "hfov": 79.0, "switchName": "" },
+    { "name": "rail", "eyeX": 0.0, "eyeY": 2130.0, "eyeZ": 2575.0, "aimX": 350.0, "aimY": 22130.0, "aimZ": 2925.0, "hfov": 66.0, "switchName": "" },
+    { "name": "Forbearance", "eyeX": 0.0, "eyeY": 2130.0, "eyeZ": 2575.0, "aimX": -110000.0, "aimY": 300000.0, "aimZ": 25600.0, "hfov": 21.0, "switchName": "h9_forbearance" },
+    { "name": "DeepKindness", "eyeX": 0.0, "eyeY": 2130.0, "eyeZ": 2575.0, "aimX": -465000.0, "aimY": 545000.0, "aimZ": 14800.0, "hfov": 17.0, "switchName": "h9_deep_kindness" },
+    { "name": "SafeArrival", "eyeX": 0.0, "eyeY": 2130.0, "eyeZ": 2575.0, "aimX": 265000.0, "aimY": 390000.0, "aimZ": 21100.0, "hfov": 20.0, "switchName": "h9_safe_arrival" },
+    { "name": "wide", "eyeX": 0.0, "eyeY": 2130.0, "eyeZ": 2575.0, "aimX": -1050.0, "aimY": 22130.0, "aimZ": 2820.0, "hfov": 94.0, "switchName": "" }
+  ],
+  "cast": [
+    { "name": "Spare", "x": 104.0, "y": 1994.0, "z": 2400.0, "yaw": 97.0, "endYaw": 90.0 },
+    { "name": "Garrity", "x": -220.0, "y": 2297.0, "z": 2400.0, "yaw": -44.0, "endYaw": 90.0 },
+    { "name": "Ovid", "x": -412.0, "y": 2291.0, "z": 2400.0, "yaw": -28.0, "endYaw": 90.0 },
+    { "name": "Wick", "x": -333.0, "y": 2074.0, "z": 2400.0, "yaw": 28.0, "endYaw": 90.0 },
+    { "name": "Tully", "x": 207.0, "y": 2297.0, "z": 2400.0, "yaw": -122.0, "endYaw": 90.0 },
+    { "name": "Hobday", "x": 416.0, "y": 2291.0, "z": 2400.0, "yaw": -159.0, "endYaw": 90.0 }
+  ],
+  "creditSlides": [
+    { "captionEn": "Soft Landing — Arrival", "captionDe": "Soft Landing — Ankunft", "imagePath": "Data/Ending/ankunft.jpg", "fallbackPath": "Data/QuestUi/posten.jpg" },
+    { "captionEn": "The North Gate", "captionDe": "Das Nordtor", "imagePath": "Data/Ending/tor.jpg", "fallbackPath": "Data/QuestUi/posten.jpg" },
+    { "captionEn": "Post Relief — Courtyard", "captionDe": "Post Relief — Innenhof", "imagePath": "Data/Ending/ruine.jpg", "fallbackPath": "Data/QuestUi/halle.jpg" },
+    { "captionEn": "Hall of the Porter", "captionDe": "Halle des Porters", "imagePath": "Data/Ending/porter.jpg", "fallbackPath": "Data/QuestUi/halle.jpg" },
+    { "captionEn": "Under Relief — The Nest", "captionDe": "Under Relief — Das Nest", "imagePath": "Data/Ending/nest.jpg", "fallbackPath": "Data/QuestUi/nest.jpg" },
+    { "captionEn": "Post Relief Stands", "captionDe": "Post Relief steht", "imagePath": "Data/Ending/posten.jpg", "fallbackPath": "Data/QuestUi/posten.jpg" }
+  ],
+  "localization": [
+    { "key": "GameTitle", "en": "DOWN COMES HEAVEN", "de": "DOWN COMES HEAVEN" },
+    { "key": "PostsGoneQuiet", "en": "Posts gone quiet", "de": "Verstummte Posten" },
+    { "key": "EndOfChapterOne", "en": "End of chapter one", "de": "Ende von Kapitel eins" },
+    { "key": "ThankYou", "en": "Thank you for playing.", "de": "Danke fürs Spielen." },
+    { "key": "KeepPlaying", "en": "Keep playing", "de": "Weiterspielen" },
+    { "key": "Credits", "en": "Credits", "de": "Abspann" },
+    { "key": "MainMenu", "en": "Main menu", "de": "Hauptmenü" },
+    { "key": "HoldToSpeed", "en": "Hold Space / A: Faster   Esc / B: Skip", "de": "Leertaste / A halten: Schneller   Esc / B: Überspringen" },
+    { "key": "ReducedMotionScroll", "en": "Scroll manually (Wheel / Arrows / Stick)   Esc / B: Continue", "de": "Selbst scrollen (Rad / Pfeile / Stick)   Esc / B: Weiter" },
+    { "key": "SkipHint", "en": "Esc / B: Skip", "de": "Esc / B: Überspringen" },
+    { "key": "PlaytimeLabel", "en": "Playtime", "de": "Spielzeit" },
+    { "key": "QuestsDoneLabel", "en": "Quests completed", "de": "Erledigte Quests" }
+  ]
+}

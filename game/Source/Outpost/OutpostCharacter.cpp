@@ -1814,7 +1814,8 @@ void AOutpostCharacter::ServerShoot_Implementation(uint8 Index, FVector_NetQuant
 		return;
 	}
 	const FVector From = GetActorLocation() + FVector(0, 0, 60);
-	const float Slack = 250.f * Enemy->Def().Scale;
+	const float EnemyScale = Enemy->GetEffectiveScale();
+	const float Slack = 250.f * EnemyScale;
 	FHitResult Wall;
 	FCollisionQueryParams Query(SCENE_QUERY_STAT(OutpostShotCheck), false, this);
 	Query.AddIgnoredActor(Enemy);
@@ -1826,27 +1827,38 @@ void AOutpostCharacter::ServerShoot_Implementation(uint8 Index, FVector_NetQuant
 		UE_LOG(LogTemp, Verbose, TEXT("Shot rejected"));
 		return;
 	}
-	// Server-side hit-zone verification against the real part meshes: default to BodyPart whenever
-	// the claimed part mesh is missing, hidden, or not plausibly intersected by the shot ray / impact point.
+	// Server-side hit-zone verification: supports both real skeletal BoneHitZones (6b) and placeholder PartMeshes.
 	uint8 ValidatedPart = static_cast<uint8>(AOutpostEnemy::BodyPart);
 	const FVector Direction = (End - From).GetSafeNormal();
-	const TArray<TObjectPtr<UStaticMeshComponent>>& PartMeshes = Enemy->GetBossPartMeshes();
-	if (Part != static_cast<uint8>(AOutpostEnemy::BodyPart) && PartMeshes.IsValidIndex(Part))
+	if (Part != static_cast<uint8>(AOutpostEnemy::BodyPart))
 	{
-		const UStaticMeshComponent* PartComp = PartMeshes[Part].Get();
-		if (PartComp && PartComp->IsVisible())
+		if (Enemy->IsUsingRealModel())
 		{
-			const float EnemyScale = Enemy->Def().Scale;
-			const FBoxSphereBounds PartBounds = PartComp->Bounds;
-			const FVector RayEnd = FVector(End) + Direction * (40.f * EnemyScale);
-			const FVector ClosestOnRay = FMath::ClosestPointOnSegment(PartBounds.Origin, From, RayEnd);
-			const float RayDist = static_cast<float>(FVector::Dist(ClosestOnRay, PartBounds.Origin));
-			const float BoxDist = static_cast<float>(FMath::Sqrt(PartBounds.GetBox().ComputeSquaredDistanceToPoint(FVector(End))));
-			const float SphereTol = static_cast<float>(PartBounds.SphereRadius) + 25.f * EnemyScale;
-			const float BoxTol = 30.f * EnemyScale;
-			if (RayDist <= SphereTol && BoxDist <= BoxTol)
+			if (Enemy->ValidateReportedShotHit(From, FVector(End), Part, Def.RangeMeters * 100.f))
 			{
 				ValidatedPart = Part;
+			}
+		}
+		else
+		{
+			const TArray<TObjectPtr<UStaticMeshComponent>>& PartMeshes = Enemy->GetBossPartMeshes();
+			if (PartMeshes.IsValidIndex(Part))
+			{
+				const UStaticMeshComponent* PartComp = PartMeshes[Part].Get();
+				if (PartComp && PartComp->IsVisible())
+				{
+					const FBoxSphereBounds PartBounds = PartComp->Bounds;
+					const FVector RayEnd = FVector(End) + Direction * (40.f * EnemyScale);
+					const FVector ClosestOnRay = FMath::ClosestPointOnSegment(PartBounds.Origin, From, RayEnd);
+					const float RayDist = static_cast<float>(FVector::Dist(ClosestOnRay, PartBounds.Origin));
+					const float BoxDist = static_cast<float>(FMath::Sqrt(PartBounds.GetBox().ComputeSquaredDistanceToPoint(FVector(End))));
+					const float SphereTol = static_cast<float>(PartBounds.SphereRadius) + 25.f * EnemyScale;
+					const float BoxTol = 30.f * EnemyScale;
+					if (RayDist <= SphereTol && BoxDist <= BoxTol)
+					{
+						ValidatedPart = Part;
+					}
+				}
 			}
 		}
 	}

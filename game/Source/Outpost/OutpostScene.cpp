@@ -1,7 +1,11 @@
 #include "OutpostScene.h"
 
+#include "Algo/Sort.h"
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
+#include "Components/LocalFogVolumeComponent.h"
+#include "Components/LocalLightComponent.h"
 #include "Components/PointLightComponent.h"
+#include "Components/SpotLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Dom/JsonObject.h"
 #include "Dom/JsonValue.h"
@@ -29,7 +33,62 @@ static TAutoConsoleVariable<FString> CVarVisualMode(
 static TAutoConsoleVariable<int32> CVarLoadKernPlants(
 	TEXT("outpost.LoadKernPlants"),
 	0,
-	TEXT("0 (default): skip supplementary kern.json background foliage until distant LOD merging is active; 1: load kern.json + Wahrzeichen"));
+	TEXT("0 (default): skip supplementary kern forest & Wahrzeichen; 1: load dynamic Baumgruppen+Kernflecken (or fixed kern.json) + Wahrzeichen + Nebel.json"));
+
+static TAutoConsoleVariable<int32> CVarKernForestDynamic(
+	TEXT("outpost.KernForestDynamic"),
+	1,
+	TEXT("1 (default): when Baumgruppen.json and Kernflecken.json exist, stream trees & ground patches dynamically by camera and quality tier instead of fixed kern.json; 0: force fixed kern.json"));
+
+static TAutoConsoleVariable<int32> CVarKernQualityTier(
+	TEXT("outpost.KernQualityTier"),
+	1,
+	TEXT("Kernwald ground patch density/range tier: 0 = Niedrig, 1 = Mittel (default), 2 = Hoch"));
+
+static TAutoConsoleVariable<int32> CVarKernFogEnabled(
+	TEXT("outpost.KernFogEnabled"),
+	1,
+	TEXT("1 (default): show soft ground mist bands from Plants/Nebel.json; 0: hide"));
+
+static TAutoConsoleVariable<float> CVarKernFogDensityScale(
+	TEXT("outpost.KernFogDensityScale"),
+	1.0f,
+	TEXT("Global density multiplier for Plants/Nebel.json local fog volume bands for visual matching against Blender"));
+
+static TAutoConsoleVariable<float> CVarPointLightScale(
+	TEXT("outpost.PointLightScale"),
+	1.0f,
+	TEXT("Shared Candela multiplier for all W3 kind='point' lights (auftrag-licht.md: single factor for all point lights)"));
+
+static TAutoConsoleVariable<float> CVarLegacyLightScale(
+	TEXT("outpost.LegacyLightScale"),
+	1.0f,
+	TEXT("Shared intensity multiplier for legacy powerW scene lights"));
+
+static TAutoConsoleVariable<int32> CVarEnablePointLights(
+	TEXT("outpost.EnablePointLights"),
+	1,
+	TEXT("1 (default): enable W3 kind='point' per-lamp lights; 0: disable for before/after visual and performance comparison"));
+
+static TAutoConsoleVariable<int32> CVarEnableWallSeamLights(
+	TEXT("outpost.EnableWallSeamLights"),
+	1,
+	TEXT("1 (default): enable short Wandfuge wall-seam lights; 0: hide them to measure/reclaim GPU budget"));
+
+static TAutoConsoleVariable<float> CVarPointLightMaxDrawScale(
+	TEXT("outpost.PointLightMaxDrawScale"),
+	1.0f,
+	TEXT("Global multiplier applied to W3 point light maxDrawCm draw distances"));
+
+static TAutoConsoleVariable<int32> CVarCandleFlicker(
+	TEXT("outpost.CandleFlicker"),
+	1,
+	TEXT("1 (default): gentle independent client-side flicker on Kerze point lights; 0: steady"));
+
+static TAutoConsoleVariable<int32> CVarCoreOscillation(
+	TEXT("outpost.CoreOscillation"),
+	0,
+	TEXT("1: enable K1 oscillateRollDeg swinging on speaker flags and lamps; 0: rest pose"));
 
 namespace
 {
@@ -159,6 +218,11 @@ namespace
 			Out.PhaseRad = static_cast<float>(Phase);
 			Out.bHasPhaseRad = true;
 		}
+		double OscRoll = 0.0;
+		if (Obj.TryGetNumberField(TEXT("oscillateRollDeg"), OscRoll))
+		{
+			Out.OscillateRollDeg = FMath::Max(0.f, static_cast<float>(OscRoll));
+		}
 		return true;
 	}
 
@@ -287,6 +351,189 @@ namespace OutpostSceneRules
 	float ComputeOrbitAngleDegrees(double ServerWorldTimeSeconds, float DegreesPerSecond)
 	{
 		return static_cast<float>(FMath::Fmod(ServerWorldTimeSeconds * static_cast<double>(DegreesPerSecond), 360.0));
+	}
+
+	float ComputeCandlePhaseRad(const FVector& WorldPosCm)
+	{
+		// Hash world coordinates so multiple candles sharing one holder still flicker independently.
+		const double Raw = FMath::Sin(WorldPosCm.X * 0.0371 + WorldPosCm.Y * 0.0713 + WorldPosCm.Z * 0.1197) * 43758.5453;
+		const double Frac = Raw - FMath::FloorToDouble(Raw);
+		return static_cast<float>(Frac * (2.0 * PI));
+	}
+
+	float ComputeCandleFlickerFactor(double TimeSeconds, float PhaseRad)
+	{
+		const double P = static_cast<double>(PhaseRad);
+		const double Wave = 0.065 * FMath::Sin(TimeSeconds * 7.3 + P)
+			+ 0.035 * FMath::Sin(TimeSeconds * 13.1 + P * 1.7)
+			+ 0.020 * FMath::Sin(TimeSeconds * 21.7 + P * 2.9);
+		return FMath::Clamp(static_cast<float>(1.0 + Wave), 0.88f, 1.12f);
+	}
+
+	float ComputeOscillateRollDegrees(double TimeSeconds, float AmplitudeDeg, float PhaseRad)
+	{
+		if (AmplitudeDeg <= 0.f)
+		{
+			return 0.f;
+		}
+		return AmplitudeDeg * static_cast<float>(FMath::Sin(TimeSeconds * 3.2 + static_cast<double>(PhaseRad)));
+	}
+
+	FName CourtyardStateToPhaseName(EOutpostCourtyardState State)
+	{
+		switch (State)
+		{
+		case EOutpostCourtyardState::Vorposten: return FName(TEXT("vorposten"));
+		case EOutpostCourtyardState::Fertig:    return FName(TEXT("fertig"));
+		default:                                return FName(TEXT("ruine"));
+		}
+	}
+
+	bool ParseCoreFile(const FString& FilePath, FOutpostCoreConfig& OutConfig, FString* OutError)
+	{
+		OutConfig = FOutpostCoreConfig();
+		FString JsonText;
+		if (!FFileHelper::LoadFileToString(JsonText, *FilePath))
+		{
+			if (OutError) { *OutError = FString::Printf(TEXT("Could not read core file: %s"), *FilePath); }
+			return false;
+		}
+		TSharedPtr<FJsonObject> Root;
+		const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(JsonText);
+		if (!FJsonSerializer::Deserialize(Reader, Root) || !Root.IsValid())
+		{
+			if (OutError) { *OutError = FString::Printf(TEXT("Invalid JSON in core file: %s"), *FilePath); }
+			return false;
+		}
+
+		auto ReadNameArray = [](const FJsonObject& Obj, const TCHAR* Field, TArray<FName>& Out)
+		{
+			const TArray<TSharedPtr<FJsonValue>>* Arr = nullptr;
+			if (!Obj.TryGetArrayField(Field, Arr) || !Arr) { return; }
+			for (const TSharedPtr<FJsonValue>& Val : *Arr)
+			{
+				FString S;
+				if (Val.IsValid() && Val->TryGetString(S) && !S.IsEmpty())
+				{
+					Out.AddUnique(FName(*S));
+				}
+			}
+		};
+
+		auto ParseKitObject = [&](const FJsonObject& KitObj)
+		{
+			const TSharedPtr<FJsonObject>* EventsObj = nullptr;
+			if (KitObj.TryGetObjectField(TEXT("events"), EventsObj) && EventsObj && EventsObj->IsValid())
+			{
+				for (const TPair<FString, TSharedPtr<FJsonValue>>& Pair : (*EventsObj)->Values)
+				{
+					const TSharedPtr<FJsonObject>* EvObj = nullptr;
+					if (!Pair.Value.IsValid() || !Pair.Value->TryGetObject(EvObj) || !EvObj || !EvObj->IsValid())
+					{
+						continue;
+					}
+					const FName EvName(*Pair.Key);
+					FOutpostCoreEventDef& Def = OutConfig.Events.FindOrAdd(EvName);
+					Def.Name = EvName;
+					ReadNameArray(**EvObj, TEXT("hide"), Def.Hide);
+					ReadNameArray(**EvObj, TEXT("show"), Def.Show);
+					ReadNameArray(**EvObj, TEXT("externalHide"), Def.ExternalHide);
+					ReadNameArray(**EvObj, TEXT("externalShow"), Def.ExternalShow);
+				}
+			}
+
+			const TSharedPtr<FJsonObject>* PhasesObj = nullptr;
+			if (KitObj.TryGetObjectField(TEXT("phases"), PhasesObj) && PhasesObj && PhasesObj->IsValid())
+			{
+				for (const TPair<FString, TSharedPtr<FJsonValue>>& Pair : (*PhasesObj)->Values)
+				{
+					const TSharedPtr<FJsonObject>* PhObj = nullptr;
+					if (!Pair.Value.IsValid() || !Pair.Value->TryGetObject(PhObj) || !PhObj || !PhObj->IsValid())
+					{
+						continue;
+					}
+					const FName PhName(*Pair.Key.ToLower());
+					FOutpostCorePhaseDef& Def = OutConfig.Phases.FindOrAdd(PhName);
+					Def.PhaseName = PhName;
+					ReadNameArray(**PhObj, TEXT("hide"), Def.Hide);
+					ReadNameArray(**PhObj, TEXT("show"), Def.Show);
+				}
+			}
+
+			const TArray<TSharedPtr<FJsonValue>>* ArtArr = nullptr;
+			if (KitObj.TryGetArrayField(TEXT("articulation"), ArtArr) && ArtArr)
+			{
+				for (const TSharedPtr<FJsonValue>& Val : *ArtArr)
+				{
+					const TSharedPtr<FJsonObject>* AObj = nullptr;
+					if (!Val.IsValid() || !Val->TryGetObject(AObj) || !AObj || !AObj->IsValid())
+					{
+						continue;
+					}
+					FOutpostCoreArticulationDef Art;
+					FString StationStr, UnlockStr;
+					if ((*AObj)->TryGetStringField(TEXT("station"), StationStr) && !StationStr.IsEmpty())
+					{
+						Art.Station = FName(*StationStr);
+					}
+					if ((*AObj)->TryGetStringField(TEXT("unlock"), UnlockStr) && !UnlockStr.IsEmpty())
+					{
+						Art.Unlock = FName(*UnlockStr);
+					}
+					(*AObj)->TryGetNumberField(TEXT("yawIndex"), Art.YawIndex);
+					(*AObj)->TryGetNumberField(TEXT("pitchIndex"), Art.PitchIndex);
+
+					const TArray<TSharedPtr<FJsonValue>>* LimArr = nullptr;
+					if ((*AObj)->TryGetArrayField(TEXT("yawLimits"), LimArr) && LimArr && LimArr->Num() == 2)
+					{
+						double Lo = -65.0, Hi = 65.0;
+						if ((*LimArr)[0]->TryGetNumber(Lo) && (*LimArr)[1]->TryGetNumber(Hi))
+						{
+							Art.YawLimitsDeg = FVector2D(FMath::Min(Lo, Hi), FMath::Max(Lo, Hi));
+						}
+					}
+					LimArr = nullptr;
+					if ((*AObj)->TryGetArrayField(TEXT("pitchLimits"), LimArr) && LimArr && LimArr->Num() == 2)
+					{
+						double Lo = -8.0, Hi = 20.0;
+						if ((*LimArr)[0]->TryGetNumber(Lo) && (*LimArr)[1]->TryGetNumber(Hi))
+						{
+							Art.PitchLimitsDeg = FVector2D(FMath::Min(Lo, Hi), FMath::Max(Lo, Hi));
+						}
+					}
+					if (!Art.Station.IsNone())
+					{
+						OutConfig.Articulations.Add(Art);
+					}
+				}
+			}
+
+			FVector FallbackVec = FVector::ZeroVector;
+			if (SceneReadVec3Field(KitObj, TEXT("fallbackCm"), FallbackVec))
+			{
+				OutConfig.bHasFallbackCm = true;
+				OutConfig.FallbackCm = FallbackVec;
+			}
+		};
+
+		// Support both multi-kit root { "service": { "events": ... }, ... } (core_install.py output)
+		// and a flat root { "events": ... }.
+		if (Root->HasField(TEXT("events")) || Root->HasField(TEXT("phases")) || Root->HasField(TEXT("articulation")))
+		{
+			ParseKitObject(*Root);
+		}
+		else
+		{
+			for (const TPair<FString, TSharedPtr<FJsonValue>>& Pair : Root->Values)
+			{
+				const TSharedPtr<FJsonObject>* KitObj = nullptr;
+				if (Pair.Value.IsValid() && Pair.Value->TryGetObject(KitObj) && KitObj && KitObj->IsValid())
+				{
+					ParseKitObject(**KitObj);
+				}
+			}
+		}
+		return true;
 	}
 
 	FString ResolveMeshAssetPath(FName MeshName)
@@ -599,6 +846,49 @@ namespace OutpostSceneRules
 				L.PowerW = static_cast<float>(Power);
 				L.RangeCm = static_cast<float>(Range);
 				L.DiameterCm = static_cast<float>(Diam);
+
+				// Optional W3 per-lamp point/spot light fields (missing fields never invalidate the file).
+				FString KindStr, SourceStr, SwitchStr;
+				if ((*LObj)->TryGetStringField(TEXT("kind"), KindStr) && !KindStr.IsEmpty())
+				{
+					L.Kind = FName(*KindStr);
+				}
+				if ((*LObj)->TryGetStringField(TEXT("source"), SourceStr) && !SourceStr.IsEmpty())
+				{
+					L.Source = FName(*SourceStr);
+				}
+				if ((*LObj)->TryGetStringField(TEXT("switch"), SwitchStr) && !SwitchStr.IsEmpty())
+				{
+					L.SwitchName = FName(*SwitchStr);
+				}
+				double IntensityCd = 0.0, MaxDrawCm = 0.0, ConeRad = 0.0, BlendVal = 0.0;
+				if ((*LObj)->TryGetNumberField(TEXT("intensityCd"), IntensityCd))
+				{
+					L.IntensityCd = static_cast<float>(IntensityCd);
+				}
+				if ((*LObj)->TryGetNumberField(TEXT("maxDrawCm"), MaxDrawCm))
+				{
+					L.MaxDrawCm = static_cast<float>(MaxDrawCm);
+				}
+				int32 OwnerIdx = INDEX_NONE;
+				if ((*LObj)->TryGetNumberField(TEXT("ownerIndex"), OwnerIdx))
+				{
+					L.OwnerIndex = OwnerIdx;
+				}
+				bool bHiddenVal = false;
+				if ((*LObj)->TryGetBoolField(TEXT("hidden"), bHiddenVal))
+				{
+					L.bHasHiddenField = true;
+					L.bHidden = bHiddenVal;
+				}
+				if ((*LObj)->TryGetNumberField(TEXT("coneRadians"), ConeRad))
+				{
+					L.ConeRadians = static_cast<float>(ConeRad);
+				}
+				if ((*LObj)->TryGetNumberField(TEXT("blend"), BlendVal))
+				{
+					L.Blend = static_cast<float>(BlendVal);
+				}
 				OutFile.Lights.Add(L);
 			}
 		}
@@ -718,6 +1008,742 @@ namespace OutpostSceneRules
 		case EOutpostCourtyardState::Vorposten: return TEXT("zustaende/vorposten.json");
 		case EOutpostCourtyardState::Fertig: return TEXT("zustaende/fertig.json");
 		default: return TEXT("zustaende/ruine.json");
+		}
+	}
+
+	static bool ParseTierMetersTable(const TArray<TSharedPtr<FJsonValue>>& Arr, TArray<FVector>& OutTable)
+	{
+		OutTable.Reset(Arr.Num());
+		for (const TSharedPtr<FJsonValue>& RowVal : Arr)
+		{
+			const TArray<TSharedPtr<FJsonValue>>* Row = nullptr;
+			if (!RowVal.IsValid() || !RowVal->TryGetArray(Row) || !Row || Row->Num() < 3)
+			{
+				return false;
+			}
+			double T0 = 0.0, T1 = 0.0, T2 = 0.0;
+			if (!(*Row)[0]->TryGetNumber(T0) || !(*Row)[1]->TryGetNumber(T1) || !(*Row)[2]->TryGetNumber(T2))
+			{
+				return false;
+			}
+			OutTable.Add(FVector(T0, T1, T2));
+		}
+		return true;
+	}
+
+	static bool ParseKernTreePartObject(const FJsonObject& Obj, FOutpostKernTreePart& OutPart)
+	{
+		FString MeshStr;
+		if (!Obj.TryGetStringField(TEXT("mesh"), MeshStr) || MeshStr.IsEmpty())
+		{
+			return false;
+		}
+		OutPart = FOutpostKernTreePart();
+		OutPart.Mesh = FName(*MeshStr);
+		if (!SceneReadVec3Field(Obj, TEXT("cm"), OutPart.PosCm))
+		{
+			return false;
+		}
+		double Yaw = 0.0, Pitch = 0.0, Roll = 0.0;
+		Obj.TryGetNumberField(TEXT("yaw"), Yaw);
+		Obj.TryGetNumberField(TEXT("pitch"), Pitch);
+		Obj.TryGetNumberField(TEXT("roll"), Roll);
+		OutPart.Yaw = static_cast<float>(Yaw);
+		OutPart.Pitch = static_cast<float>(Pitch);
+		OutPart.Roll = static_cast<float>(Roll);
+		FVector ScaleVec = FVector::OneVector;
+		if (SceneReadVec3Field(Obj, TEXT("scale"), ScaleVec))
+		{
+			OutPart.Scale = ScaleVec;
+		}
+		return true;
+	}
+
+	bool ParseKernPatchesFile(const FString& FilePath, FOutpostKernPatchesFile& OutFile, FString* OutError)
+	{
+		OutFile = FOutpostKernPatchesFile();
+		FString JsonText;
+		if (!FFileHelper::LoadFileToString(JsonText, *FilePath))
+		{
+			if (OutError) { *OutError = FString::Printf(TEXT("Cannot read Kernflecken file '%s'"), *FilePath); }
+			return false;
+		}
+		TSharedPtr<FJsonObject> Root;
+		const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(JsonText);
+		if (!FJsonSerializer::Deserialize(Reader, Root) || !Root.IsValid())
+		{
+			if (OutError) { *OutError = FString::Printf(TEXT("Invalid JSON in Kernflecken file '%s'"), *FilePath); }
+			return false;
+		}
+
+		const TArray<TSharedPtr<FJsonValue>>* RangeArr = nullptr;
+		const TArray<TSharedPtr<FJsonValue>>* FarArr = nullptr;
+		const TArray<TSharedPtr<FJsonValue>>* TplArr = nullptr;
+		const TArray<TSharedPtr<FJsonValue>>* RowsArr = nullptr;
+		if (!Root->TryGetArrayField(TEXT("rangeM"), RangeArr) || !RangeArr || !ParseTierMetersTable(*RangeArr, OutFile.RangeM)
+			|| !Root->TryGetArrayField(TEXT("farM"), FarArr) || !FarArr || !ParseTierMetersTable(*FarArr, OutFile.FarM)
+			|| !Root->TryGetArrayField(TEXT("templates"), TplArr) || !TplArr
+			|| !Root->TryGetArrayField(TEXT("rows"), RowsArr) || !RowsArr)
+		{
+			if (OutError) { *OutError = FString::Printf(TEXT("Kernflecken '%s' missing rangeM/farM/templates/rows"), *FilePath); }
+			return false;
+		}
+
+		OutFile.Templates.Reserve(TplArr->Num());
+		for (int32 Ti = 0; Ti < TplArr->Num(); ++Ti)
+		{
+			const TSharedPtr<FJsonObject>* TObj = nullptr;
+			if (!(*TplArr)[Ti].IsValid() || !(*TplArr)[Ti]->TryGetObject(TObj) || !TObj || !TObj->IsValid())
+			{
+				continue;
+			}
+			FOutpostKernPatchTemplate Tpl;
+			(*TObj)->TryGetNumberField(TEXT("rangeIndex"), Tpl.RangeIndex);
+			FString FarMeshStr;
+			if ((*TObj)->TryGetStringField(TEXT("farMesh"), FarMeshStr) && !FarMeshStr.IsEmpty())
+			{
+				Tpl.FarMesh = FName(*FarMeshStr);
+			}
+			else if (OutFile.FarM.IsValidIndex(Tpl.RangeIndex)
+				&& (OutFile.FarM[Tpl.RangeIndex].X > 0.0 || OutFile.FarM[Tpl.RangeIndex].Y > 0.0 || OutFile.FarM[Tpl.RangeIndex].Z > 0.0))
+			{
+				Tpl.FarMesh = FName(*FString::Printf(TEXT("SM_Insel_%d"), Ti));
+			}
+
+			const TArray<TSharedPtr<FJsonValue>>* MembersArr = nullptr;
+			if ((*TObj)->TryGetArrayField(TEXT("members"), MembersArr) && MembersArr)
+			{
+				Tpl.Members.Reserve(MembersArr->Num());
+				for (const TSharedPtr<FJsonValue>& MVal : *MembersArr)
+				{
+					const TArray<TSharedPtr<FJsonValue>>* MArr = nullptr;
+					if (!MVal.IsValid() || !MVal->TryGetArray(MArr) || !MArr || MArr->Num() < 6)
+					{
+						continue;
+					}
+					FString NameStr;
+					double East = 0.0, South = 0.0, ScalePm = 1000.0, Yaw = 0.0, Tier = 0.0;
+					if (!(*MArr)[0]->TryGetString(NameStr) || NameStr.IsEmpty()
+						|| !(*MArr)[1]->TryGetNumber(East)
+						|| !(*MArr)[2]->TryGetNumber(South)
+						|| !(*MArr)[3]->TryGetNumber(ScalePm)
+						|| !(*MArr)[4]->TryGetNumber(Yaw)
+						|| !(*MArr)[5]->TryGetNumber(Tier))
+					{
+						continue;
+					}
+					if (!NameStr.StartsWith(TEXT("SM_")))
+					{
+						NameStr = FString(TEXT("SM_Fleck_")) + NameStr;
+					}
+					FOutpostKernPatchMember M;
+					M.Mesh = FName(*NameStr);
+					M.EastCm = static_cast<float>(East);
+					M.SouthCm = static_cast<float>(South);
+					M.ScalePermille = FMath::RoundToInt(ScalePm);
+					M.YawDeg = static_cast<float>(Yaw);
+					M.MinTier = FMath::Clamp(FMath::RoundToInt(Tier), 0, 2);
+					Tpl.Members.Add(M);
+				}
+			}
+			OutFile.Templates.Add(MoveTemp(Tpl));
+		}
+
+		OutFile.Rows.Reserve(RowsArr->Num());
+		for (const TSharedPtr<FJsonValue>& RVal : *RowsArr)
+		{
+			const TArray<TSharedPtr<FJsonValue>>* RArr = nullptr;
+			if (!RVal.IsValid() || !RVal->TryGetArray(RArr) || !RArr || RArr->Num() < 4)
+			{
+				continue;
+			}
+			double East = 0.0, South = 0.0, TplIdx = -1.0, Yaw = 0.0;
+			if (!(*RArr)[0]->TryGetNumber(East) || !(*RArr)[1]->TryGetNumber(South)
+				|| !(*RArr)[2]->TryGetNumber(TplIdx) || !(*RArr)[3]->TryGetNumber(Yaw))
+			{
+				continue;
+			}
+			FOutpostKernPatchRow Row;
+			Row.EastCm = static_cast<float>(East);
+			Row.SouthCm = static_cast<float>(South);
+			Row.TemplateIndex = FMath::RoundToInt(TplIdx);
+			Row.YawDeg = static_cast<float>(Yaw);
+			if (RArr->Num() >= 5)
+			{
+				double Ground = 0.0;
+				if ((*RArr)[4]->TryGetNumber(Ground))
+				{
+					Row.GroundCm = static_cast<float>(Ground);
+				}
+			}
+			if (RArr->Num() >= 6)
+			{
+				const TArray<TSharedPtr<FJsonValue>>* DeltaArr = nullptr;
+				if ((*RArr)[5].IsValid() && (*RArr)[5]->TryGetArray(DeltaArr) && DeltaArr)
+				{
+					Row.MemberDeltaCm.Reserve(DeltaArr->Num());
+					for (const TSharedPtr<FJsonValue>& DVal : *DeltaArr)
+					{
+						double D = 0.0;
+						DVal->TryGetNumber(D);
+						Row.MemberDeltaCm.Add(static_cast<float>(D));
+					}
+				}
+			}
+			OutFile.Rows.Add(MoveTemp(Row));
+		}
+		return true;
+	}
+
+	bool ParseKernTreesFile(const FString& FilePath, FOutpostKernTreesFile& OutFile, FString* OutError)
+	{
+		OutFile = FOutpostKernTreesFile();
+		OutFile.LodDistanceCm = { 1500.f, 3300.f, 6500.f, 9500.f };
+
+		FString JsonText;
+		if (!FFileHelper::LoadFileToString(JsonText, *FilePath))
+		{
+			if (OutError) { *OutError = FString::Printf(TEXT("Cannot read Baumgruppen file '%s'"), *FilePath); }
+			return false;
+		}
+		TSharedPtr<FJsonObject> Root;
+		const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(JsonText);
+		if (!FJsonSerializer::Deserialize(Reader, Root) || !Root.IsValid())
+		{
+			if (OutError) { *OutError = FString::Printf(TEXT("Invalid JSON in Baumgruppen file '%s'"), *FilePath); }
+			return false;
+		}
+
+		const TArray<TSharedPtr<FJsonValue>>* LodArr = nullptr;
+		if (Root->TryGetArrayField(TEXT("lodDistanceCm"), LodArr) && LodArr && !LodArr->IsEmpty())
+		{
+			OutFile.LodDistanceCm.Reset(LodArr->Num());
+			for (const TSharedPtr<FJsonValue>& V : *LodArr)
+			{
+				double D = 0.0;
+				if (V.IsValid() && V->TryGetNumber(D) && D > 0.0)
+				{
+					OutFile.LodDistanceCm.Add(static_cast<float>(D));
+				}
+			}
+		}
+
+		const TSharedPtr<FJsonObject>* FormsObj = nullptr;
+		if (Root->TryGetObjectField(TEXT("forms"), FormsObj) && FormsObj && FormsObj->IsValid())
+		{
+			for (const TPair<FString, TSharedPtr<FJsonValue>>& Pair : (*FormsObj)->Values)
+			{
+				const TSharedPtr<FJsonObject>* FObj = nullptr;
+				if (!Pair.Value.IsValid() || !Pair.Value->TryGetObject(FObj) || !FObj || !FObj->IsValid())
+				{
+					continue;
+				}
+				FOutpostKernTreeForm Form;
+				TArray<FString> WoodNames;
+				if ((*FObj)->TryGetStringArrayField(TEXT("wood"), WoodNames))
+				{
+					for (const FString& W : WoodNames)
+					{
+						if (!W.IsEmpty()) { Form.Wood.Add(FName(*W)); }
+					}
+				}
+				const TArray<TSharedPtr<FJsonValue>>* CanopyArr = nullptr;
+				if ((*FObj)->TryGetArrayField(TEXT("canopy"), CanopyArr) && CanopyArr)
+				{
+					for (const TSharedPtr<FJsonValue>& CVal : *CanopyArr)
+					{
+						const TSharedPtr<FJsonObject>* CObj = nullptr;
+						FOutpostKernTreePart Part;
+						if (CVal.IsValid() && CVal->TryGetObject(CObj) && CObj && CObj->IsValid() && ParseKernTreePartObject(**CObj, Part))
+						{
+							Form.Canopy.Add(MoveTemp(Part));
+						}
+					}
+				}
+				const TArray<TSharedPtr<FJsonValue>>* LevelsArr = nullptr;
+				if ((*FObj)->TryGetArrayField(TEXT("levels"), LevelsArr) && LevelsArr)
+				{
+					for (const TSharedPtr<FJsonValue>& LVal : *LevelsArr)
+					{
+						const TSharedPtr<FJsonObject>* LObj = nullptr;
+						if (!LVal.IsValid() || !LVal->TryGetObject(LObj) || !LObj || !LObj->IsValid())
+						{
+							continue;
+						}
+						FOutpostKernTreeLevel Lvl;
+						const TSharedPtr<FJsonObject>* CanopyMap = nullptr;
+						if ((*LObj)->TryGetObjectField(TEXT("canopy"), CanopyMap) && CanopyMap && CanopyMap->IsValid())
+						{
+							for (const TPair<FString, TSharedPtr<FJsonValue>>& CP : (*CanopyMap)->Values)
+							{
+								double Detail = -1.0;
+								if (CP.Value.IsValid() && CP.Value->TryGetNumber(Detail))
+								{
+									Lvl.CanopyLodByMesh.Add(FName(*CP.Key), FMath::RoundToInt(Detail));
+								}
+							}
+						}
+						const TArray<TSharedPtr<FJsonValue>>* OmitArr = nullptr;
+						if ((*LObj)->TryGetArrayField(TEXT("omit"), OmitArr) && OmitArr)
+						{
+							for (const TSharedPtr<FJsonValue>& OVal : *OmitArr)
+							{
+								double Idx = -1.0;
+								if (OVal.IsValid() && OVal->TryGetNumber(Idx))
+								{
+									Lvl.OmitIndices.Add(FMath::RoundToInt(Idx));
+								}
+							}
+						}
+						(*LObj)->TryGetNumberField(TEXT("attachmentBudget"), Lvl.AttachmentBudget);
+						Form.Levels.Add(MoveTemp(Lvl));
+					}
+				}
+				const TSharedPtr<FJsonObject>* GrowthObj = nullptr;
+				if ((*FObj)->TryGetObjectField(TEXT("growth"), GrowthObj) && GrowthObj && GrowthObj->IsValid())
+				{
+					SceneReadVec3Field(**GrowthObj, TEXT("distance_cm"), Form.Growth.DistanceCm);
+					(*GrowthObj)->TryGetNumberField(TEXT("max_lod0"), Form.Growth.MaxLod0);
+					(*GrowthObj)->TryGetNumberField(TEXT("triangle_limit"), Form.Growth.TriangleLimit);
+
+					const TArray<TSharedPtr<FJsonValue>>* SockArr = nullptr;
+					if ((*GrowthObj)->TryGetArrayField(TEXT("sockets"), SockArr) && SockArr)
+					{
+						for (const TSharedPtr<FJsonValue>& SVal : *SockArr)
+						{
+							const TSharedPtr<FJsonObject>* SObj = nullptr;
+							FOutpostKernTreePart Sock;
+							if (SVal.IsValid() && SVal->TryGetObject(SObj) && SObj && SObj->IsValid() && ParseKernTreePartObject(**SObj, Sock))
+							{
+								Form.Growth.Sockets.Add(MoveTemp(Sock));
+							}
+						}
+					}
+					const TSharedPtr<FJsonObject>* CostsObj = nullptr;
+					if ((*GrowthObj)->TryGetObjectField(TEXT("costs"), CostsObj) && CostsObj && CostsObj->IsValid())
+					{
+						for (const TPair<FString, TSharedPtr<FJsonValue>>& CostPair : (*CostsObj)->Values)
+						{
+							const TArray<TSharedPtr<FJsonValue>>* CostArr = nullptr;
+							if (!CostPair.Value.IsValid() || !CostPair.Value->TryGetArray(CostArr) || !CostArr)
+							{
+								continue;
+							}
+							TArray<int32> CostList;
+							CostList.Reserve(CostArr->Num());
+							for (const TSharedPtr<FJsonValue>& CVal : *CostArr)
+							{
+								double Tris = 0.0;
+								CVal->TryGetNumber(Tris);
+								CostList.Add(FMath::Max(0, FMath::RoundToInt(Tris)));
+							}
+							Form.Growth.Costs.Add(FName(*CostPair.Key), MoveTemp(CostList));
+						}
+					}
+				}
+				OutFile.Forms.Add(FName(*Pair.Key), MoveTemp(Form));
+			}
+		}
+
+		const TArray<TSharedPtr<FJsonValue>>* InstArr = nullptr;
+		if (!Root->TryGetArrayField(TEXT("instances"), InstArr) || !InstArr)
+		{
+			if (OutError) { *OutError = FString::Printf(TEXT("Baumgruppen '%s' missing 'instances'"), *FilePath); }
+			return false;
+		}
+		OutFile.Instances.Reserve(InstArr->Num());
+		for (const TSharedPtr<FJsonValue>& IVal : *InstArr)
+		{
+			const TSharedPtr<FJsonObject>* IObj = nullptr;
+			if (!IVal.IsValid() || !IVal->TryGetObject(IObj) || !IObj || !IObj->IsValid())
+			{
+				continue;
+			}
+			FString MeshStr;
+			FVector PosCm = FVector::ZeroVector;
+			if (!(*IObj)->TryGetStringField(TEXT("mesh"), MeshStr) || MeshStr.IsEmpty() || !SceneReadVec3Field(**IObj, TEXT("cm"), PosCm))
+			{
+				continue;
+			}
+			FOutpostKernTreeInstance Inst;
+			Inst.Mesh = FName(*MeshStr);
+			Inst.PosCm = PosCm;
+			double Yaw = 0.0, Pitch = 0.0, Roll = 0.0;
+			(*IObj)->TryGetNumberField(TEXT("yaw"), Yaw);
+			(*IObj)->TryGetNumberField(TEXT("pitch"), Pitch);
+			(*IObj)->TryGetNumberField(TEXT("roll"), Roll);
+			Inst.Yaw = static_cast<float>(Yaw);
+			Inst.Pitch = static_cast<float>(Pitch);
+			Inst.Roll = static_cast<float>(Roll);
+			FVector ScaleVec = FVector::OneVector;
+			if (SceneReadVec3Field(**IObj, TEXT("scale"), ScaleVec))
+			{
+				Inst.Scale = ScaleVec;
+			}
+			FString ZoneStr;
+			if ((*IObj)->TryGetStringField(TEXT("zone"), ZoneStr) && !ZoneStr.IsEmpty())
+			{
+				Inst.Zone = FName(*ZoneStr);
+			}
+			const TArray<TSharedPtr<FJsonValue>>* SocksArr = nullptr;
+			if ((*IObj)->TryGetArrayField(TEXT("sockets"), SocksArr) && SocksArr)
+			{
+				Inst.SocketIndices.Reserve(SocksArr->Num());
+				for (const TSharedPtr<FJsonValue>& SV : *SocksArr)
+				{
+					double Idx = -1.0;
+					if (SV.IsValid() && SV->TryGetNumber(Idx))
+					{
+						Inst.SocketIndices.Add(FMath::RoundToInt(Idx));
+					}
+				}
+			}
+			OutFile.Instances.Add(MoveTemp(Inst));
+		}
+		return true;
+	}
+
+	bool ParseFogBandsFile(const FString& FilePath, TArray<FOutpostFogBandDef>& OutBands, FString* OutError)
+	{
+		OutBands.Reset();
+		FString JsonText;
+		if (!FFileHelper::LoadFileToString(JsonText, *FilePath))
+		{
+			if (OutError) { *OutError = FString::Printf(TEXT("Cannot read Nebel file '%s'"), *FilePath); }
+			return false;
+		}
+		TArray<TSharedPtr<FJsonValue>> Arr;
+		const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(JsonText);
+		if (!FJsonSerializer::Deserialize(Reader, Arr))
+		{
+			if (OutError) { *OutError = FString::Printf(TEXT("Invalid JSON array in Nebel file '%s'"), *FilePath); }
+			return false;
+		}
+		OutBands.Reserve(Arr.Num());
+		for (const TSharedPtr<FJsonValue>& Val : Arr)
+		{
+			const TSharedPtr<FJsonObject>* Obj = nullptr;
+			if (!Val.IsValid() || !Val->TryGetObject(Obj) || !Obj || !Obj->IsValid())
+			{
+				continue;
+			}
+			FOutpostFogBandDef Band;
+			double Peak = 0.0;
+			if (!SceneReadVec3Field(**Obj, TEXT("cm"), Band.PosCm)
+				|| !SceneReadVec3Field(**Obj, TEXT("radiusCm"), Band.RadiusCm)
+				|| !SceneReadColorField(**Obj, TEXT("colorLinear"), Band.ColorLinear)
+				|| !(*Obj)->TryGetNumberField(TEXT("peakOpacity"), Peak))
+			{
+				continue;
+			}
+			if (Band.RadiusCm.GetMin() <= 0.0 || Peak <= 0.0)
+			{
+				continue;
+			}
+			Band.PeakOpacity = FMath::Clamp(static_cast<float>(Peak), 0.0001f, 1.0f);
+			OutBands.Add(Band);
+		}
+		return !OutBands.IsEmpty();
+	}
+
+	FTransform ComposeKernTreeChild(const FOutpostKernTreeInstance& Tree, const FOutpostKernTreePart& Child)
+	{
+		// Exact mirror-aware composition from art-source/plants/hain/stage_scene.py::compose.
+		const float Mirror = Tree.Scale.X < 0.f ? -1.f : 1.f;
+		const double X = Child.PosCm.X * Tree.Scale.X;
+		const double Y = Child.PosCm.Y * Tree.Scale.Y;
+		const double Z = Child.PosCm.Z * Tree.Scale.Z;
+		const double Rad = FMath::DegreesToRadians(static_cast<double>(Tree.Yaw));
+		const double C = FMath::Cos(Rad);
+		const double S = FMath::Sin(Rad);
+		const FVector WorldPos(
+			Tree.PosCm.X + X * C - Y * S,
+			Tree.PosCm.Y + X * S + Y * C,
+			Tree.PosCm.Z + Z);
+		const FRotator WorldRot(
+			Mirror * Child.Pitch,
+			Tree.Yaw + Mirror * Child.Yaw,
+			Child.Roll);
+		const FVector WorldScale(
+			Tree.Scale.X * Child.Scale.X,
+			Tree.Scale.Y * Child.Scale.Y,
+			Tree.Scale.Z * Child.Scale.Z);
+		return ComputeInstanceTransform(WorldPos, WorldRot, WorldScale);
+	}
+
+	FVector WorldToKernTreeLocal(const FOutpostKernTreeInstance& Tree, const FVector& WorldPosCm)
+	{
+		const double Dx = WorldPosCm.X - Tree.PosCm.X;
+		const double Dy = WorldPosCm.Y - Tree.PosCm.Y;
+		const double Dz = WorldPosCm.Z - Tree.PosCm.Z;
+		const double Rad = FMath::DegreesToRadians(static_cast<double>(Tree.Yaw));
+		const double C = FMath::Cos(Rad);
+		const double S = FMath::Sin(Rad);
+		const double Rx = Dx * C + Dy * S;
+		const double Ry = -Dx * S + Dy * C;
+		const double Sx = FMath::IsNearlyZero(Tree.Scale.X) ? 1.0 : Tree.Scale.X;
+		const double Sy = FMath::IsNearlyZero(Tree.Scale.Y) ? 1.0 : Tree.Scale.Y;
+		const double Sz = FMath::IsNearlyZero(Tree.Scale.Z) ? 1.0 : Tree.Scale.Z;
+		return FVector(Rx / Sx, Ry / Sy, Dz / Sz);
+	}
+
+	void ChooseKernAttachments(
+		const FOutpostKernTreeGrowth& Growth,
+		const TArray<int32>& SocketIndices,
+		const FVector& LocalCameraCm,
+		int32 WoodLod,
+		int32 AttachmentBudget,
+		TArray<int32>& OutLevels)
+	{
+		const int32 Count = SocketIndices.Num();
+		OutLevels.Init(-1, Count);
+		if (Count == 0 || WoodLod >= 3)
+		{
+			return;
+		}
+		int32 Left = AttachmentBudget >= 0 ? AttachmentBudget : Growth.TriangleLimit;
+		if (Left <= 0)
+		{
+			return;
+		}
+
+		TArray<double> Distances;
+		Distances.SetNumUninitialized(Count);
+		TArray<int32> Order;
+		Order.SetNumUninitialized(Count);
+		for (int32 k = 0; k < Count; ++k)
+		{
+			Order[k] = k;
+			const int32 SockIdx = SocketIndices[k];
+			Distances[k] = Growth.Sockets.IsValidIndex(SockIdx)
+				? FVector::Dist(LocalCameraCm, Growth.Sockets[SockIdx].PosCm)
+				: TNumericLimits<double>::Max();
+		}
+		Algo::StableSort(Order, [&Distances](int32 A, int32 B) { return Distances[A] < Distances[B]; });
+
+		const double Near = Growth.DistanceCm.X;
+		const double Middle = Growth.DistanceCm.Y;
+		const double Far = Growth.DistanceCm.Z;
+
+		for (int32 Rank = 0; Rank < Count; ++Rank)
+		{
+			const int32 k = Order[Rank];
+			const int32 SockIdx = SocketIndices[k];
+			if (!Growth.Sockets.IsValidIndex(SockIdx))
+			{
+				continue;
+			}
+			const double D = Distances[k];
+			int32 Wanted = -1;
+			if (D < Near && Rank < Growth.MaxLod0 && WoodLod == 0)
+			{
+				Wanted = 0;
+			}
+			else if (D < Middle)
+			{
+				Wanted = FMath::Max(1, WoodLod);
+			}
+			else if (D < Far)
+			{
+				Wanted = 2;
+			}
+			if (Wanted < 0)
+			{
+				continue;
+			}
+			const TArray<int32>* Costs = Growth.Costs.Find(Growth.Sockets[SockIdx].Mesh);
+			if (!Costs)
+			{
+				continue;
+			}
+			int32 Chosen = -1;
+			for (int32 L = Wanted; L <= 2 && Costs->IsValidIndex(L); ++L)
+			{
+				if ((*Costs)[L] <= Left)
+				{
+					Chosen = L;
+					break;
+				}
+			}
+			if (Chosen >= 0)
+			{
+				OutLevels[k] = Chosen;
+				Left -= (*Costs)[Chosen];
+			}
+		}
+	}
+
+	void EvaluateKernTrees(
+		const FOutpostKernTreesFile& File,
+		const FVector& CameraPosCm,
+		TArray<FOutpostKernEvaluatedInstance>& OutInstances)
+	{
+		TArray<int32> AttachmentLods;
+		for (const FOutpostKernTreeInstance& Tree : File.Instances)
+		{
+			const FOutpostKernTreeForm* Form = File.Forms.Find(Tree.Mesh);
+			if (!Form)
+			{
+				FString MeshStr = Tree.Mesh.ToString();
+				if (!MeshStr.StartsWith(TEXT("SM_")))
+				{
+					MeshStr = FString(TEXT("SM_Fleck_")) + MeshStr;
+				}
+				FOutpostKernEvaluatedInstance Eval;
+				Eval.Mesh = FName(*MeshStr);
+				Eval.Transform = ComputeInstanceTransform(Tree.PosCm, FRotator(Tree.Pitch, Tree.Yaw, Tree.Roll), Tree.Scale);
+				Eval.MinLOD = 0;
+				Eval.bCastShadow = false;
+				OutInstances.Add(Eval);
+				continue;
+			}
+
+			if (Form->Levels.IsEmpty())
+			{
+				continue;
+			}
+			const int32 MaxLevel = Form->Levels.Num() - 1;
+			const int32 ThresholdCount = FMath::Min(MaxLevel, File.LodDistanceCm.Num());
+			const double CamDistCm = FVector::Dist(CameraPosCm, Tree.PosCm);
+			const double ScaleZ = FMath::Abs(Tree.Scale.Z);
+			int32 WoodLod = 0;
+			for (int32 i = 0; i < ThresholdCount; ++i)
+			{
+				if (CamDistCm > ScaleZ * static_cast<double>(File.LodDistanceCm[i]))
+				{
+					WoodLod++;
+				}
+			}
+			const FOutpostKernTreeLevel& Level = Form->Levels[WoodLod];
+			const FTransform TreeTransform = ComputeInstanceTransform(Tree.PosCm, FRotator(Tree.Pitch, Tree.Yaw, Tree.Roll), Tree.Scale);
+			const bool bTreeShadow = WoodLod < 3;
+
+			for (FName WoodMesh : Form->Wood)
+			{
+				FOutpostKernEvaluatedInstance Eval;
+				Eval.Mesh = WoodMesh;
+				Eval.Transform = TreeTransform;
+				Eval.MinLOD = WoodLod;
+				Eval.bCastShadow = bTreeShadow;
+				OutInstances.Add(Eval);
+			}
+
+			for (int32 Ci = 0; Ci < Form->Canopy.Num(); ++Ci)
+			{
+				if (Level.OmitIndices.Contains(Ci))
+				{
+					continue;
+				}
+				const FOutpostKernTreePart& Child = Form->Canopy[Ci];
+				const int32* DetailPtr = Level.CanopyLodByMesh.Find(Child.Mesh);
+				if (!DetailPtr || *DetailPtr < 0)
+				{
+					continue;
+				}
+				FOutpostKernEvaluatedInstance Eval;
+				Eval.Mesh = Child.Mesh;
+				Eval.Transform = ComposeKernTreeChild(Tree, Child);
+				Eval.MinLOD = *DetailPtr;
+				Eval.bCastShadow = bTreeShadow;
+				OutInstances.Add(Eval);
+			}
+
+			if (!Tree.SocketIndices.IsEmpty() && Level.AttachmentBudget > 0 && WoodLod < 3)
+			{
+				const FVector LocalCam = WorldToKernTreeLocal(Tree, CameraPosCm);
+				ChooseKernAttachments(Form->Growth, Tree.SocketIndices, LocalCam, WoodLod, Level.AttachmentBudget, AttachmentLods);
+				for (int32 k = 0; k < Tree.SocketIndices.Num(); ++k)
+				{
+					const int32 Detail = AttachmentLods[k];
+					const int32 SockIdx = Tree.SocketIndices[k];
+					if (Detail < 0 || !Form->Growth.Sockets.IsValidIndex(SockIdx))
+					{
+						continue;
+					}
+					const FOutpostKernTreePart& Sock = Form->Growth.Sockets[SockIdx];
+					FOutpostKernEvaluatedInstance Eval;
+					Eval.Mesh = Sock.Mesh;
+					Eval.Transform = ComposeKernTreeChild(Tree, Sock);
+					Eval.MinLOD = Detail;
+					Eval.bCastShadow = false;
+					OutInstances.Add(Eval);
+				}
+			}
+		}
+	}
+
+	void EvaluateKernPatches(
+		const FOutpostKernPatchesFile& File,
+		const FVector& CameraPosCm,
+		int32 QualityTier,
+		TArray<FOutpostKernEvaluatedInstance>& OutInstances)
+	{
+		const int32 Tier = FMath::Clamp(QualityTier, 0, 2);
+		const int32 FarLod = 2 - Tier;
+		const double CamX = CameraPosCm.X;
+		const double CamY = CameraPosCm.Y;
+
+		for (const FOutpostKernPatchRow& Row : File.Rows)
+		{
+			if (!File.Templates.IsValidIndex(Row.TemplateIndex))
+			{
+				continue;
+			}
+			const FOutpostKernPatchTemplate& Tpl = File.Templates[Row.TemplateIndex];
+			if (!File.RangeM.IsValidIndex(Tpl.RangeIndex) || !File.FarM.IsValidIndex(Tpl.RangeIndex))
+			{
+				continue;
+			}
+			const double RangeM = static_cast<double>(FOutpostKernPatchesFile::GetTierMeters(File.RangeM[Tpl.RangeIndex], Tier));
+			const double FarM = static_cast<double>(FOutpostKernPatchesFile::GetTierMeters(File.FarM[Tpl.RangeIndex], Tier));
+			const double MaxDistCm = FMath::Max(RangeM, FarM) * 100.0;
+			const double Dx = static_cast<double>(Row.EastCm) - CamX;
+			const double Dy = static_cast<double>(Row.SouthCm) - CamY;
+			if (FMath::Abs(Dx) > MaxDistCm || FMath::Abs(Dy) > MaxDistCm)
+			{
+				continue;
+			}
+			const double DistM = FMath::Sqrt(Dx * Dx + Dy * Dy) * 0.01;
+			if (DistM <= RangeM)
+			{
+				const double Rad = FMath::DegreesToRadians(static_cast<double>(Row.YawDeg));
+				const double C = FMath::Cos(Rad);
+				const double S = FMath::Sin(Rad);
+				for (int32 Mi = 0; Mi < Tpl.Members.Num(); ++Mi)
+				{
+					const FOutpostKernPatchMember& M = Tpl.Members[Mi];
+					if (M.MinTier > Tier)
+					{
+						continue;
+					}
+					const double WorldX = static_cast<double>(Row.EastCm) + C * M.EastCm - S * M.SouthCm;
+					const double WorldY = static_cast<double>(Row.SouthCm) + S * M.EastCm + C * M.SouthCm;
+					const double WorldZ = static_cast<double>(Row.GroundCm) + (Row.MemberDeltaCm.IsValidIndex(Mi) ? Row.MemberDeltaCm[Mi] : 0.0);
+					const float UniformScale = static_cast<float>(M.ScalePermille) * 0.001f;
+
+					FOutpostKernEvaluatedInstance Eval;
+					Eval.Mesh = M.Mesh;
+					Eval.Transform = ComputeInstanceTransform(
+						FVector(WorldX, WorldY, WorldZ),
+						FRotator(0.f, Row.YawDeg + M.YawDeg, 0.f),
+						FVector(UniformScale));
+					Eval.MinLOD = 0;
+					Eval.bCastShadow = false;
+					OutInstances.Add(Eval);
+				}
+			}
+			else if (FarM > 0.0 && DistM <= FarM && !Tpl.FarMesh.IsNone())
+			{
+				FOutpostKernEvaluatedInstance Eval;
+				Eval.Mesh = Tpl.FarMesh;
+				Eval.Transform = ComputeInstanceTransform(
+					FVector(Row.EastCm, Row.SouthCm, Row.GroundCm),
+					FRotator(0.f, Row.YawDeg, 0.f),
+					FVector::OneVector);
+				Eval.MinLOD = FarLod;
+				Eval.bCastShadow = false;
+				OutInstances.Add(Eval);
+			}
 		}
 	}
 }
@@ -846,7 +1872,8 @@ bool AOutpostScene::ShouldRealCollisionBeActive(FName Zone, bool bUseCollision) 
 
 void AOutpostScene::InitializeScene(
 	const TMap<FName, TArray<TObjectPtr<UStaticMeshComponent>>>* InGrayboxZoneMeshes,
-	EOutpostCourtyardState InitialCourtyardState)
+	EOutpostCourtyardState InitialCourtyardState,
+	const TArray<TObjectPtr<UPointLightComponent>>* InGrayboxLights)
 {
 	if (bInitialized)
 	{
@@ -854,6 +1881,7 @@ void AOutpostScene::InitializeScene(
 	}
 	bInitialized = true;
 	GrayboxZoneMeshesPtr = InGrayboxZoneMeshes;
+	GrayboxLightsPtr = InGrayboxLights;
 	ActiveCourtyardState = InitialCourtyardState;
 
 	// Load modular plant catalog (38 base + 102 variants = 140 species) and UCX collision metadata (plants + A1 + Wahrzeichen).
@@ -870,6 +1898,7 @@ void AOutpostScene::InitializeScene(
 
 	BuildBaseWorldSections();
 	BuildCourtyardSection(ActiveCourtyardState);
+	ApplyCorePhaseForCourtyardState(ActiveCourtyardState);
 	if (const AOutpostGameState* GS = GetWorld() ? GetWorld()->GetGameState<AOutpostGameState>() : nullptr)
 	{
 		for (const FOutpostSceneSwitchState& Sw : GS->GetSwitchOverrides())
@@ -884,9 +1913,10 @@ void AOutpostScene::InitializeScene(
 	// and cave meshes carve into the initial NavMesh right away rather than waiting for a later courtyard state switch.
 	UNavigationSystemV1::UpdateActorAndComponentsInNavOctree(*this);
 
-	UE_LOG(LogTemp, Display, TEXT("outpost scene: initialized (%s, loaded=%d unique meshes, missing=%d, HISM batches=%d, doors=%d, orbiting=%d, pitPieces=%d)"),
+	UE_LOG(LogTemp, Display, TEXT("outpost scene: initialized (%s, loaded=%d unique meshes, missing=%d, HISM batches=%d, doors=%d, orbiting=%d, pitPieces=%d, lights=%d visible=%d)"),
 		IsDedicatedServerMode() ? TEXT("dedicated-server collision-only") : TEXT("client/listen"),
-		LoadedMeshCount, MissingMeshNames.Num(), GetHismBatchCount(), DoorEntries.Num(), CourtyardRotatingParts.Num(), PitCutoutPieces.Num());
+		LoadedMeshCount, MissingMeshNames.Num(), GetHismBatchCount(), DoorEntries.Num(), CourtyardRotatingParts.Num(), PitCutoutPieces.Num(),
+		GetTotalSceneLightCount(), GetVisibleSceneLightCount());
 }
 
 void AOutpostScene::CarvePitOpeningInGraybox(const FOutpostSceneA1Fixed& A1Fixed)
@@ -952,6 +1982,22 @@ void AOutpostScene::BuildBaseWorldSections()
 	const FString WorldDir = FPaths::ProjectContentDir() / TEXT("Data/World");
 	const FString PlantsDir = FPaths::ProjectContentDir() / TEXT("Data/Plants");
 
+	// 0. K1 data-driven core rules (World/core.json if installed by core_install.py; optional for older Data/World)
+	const FString CoreJsonPath = WorldDir / TEXT("core.json");
+	if (FPaths::FileExists(CoreJsonPath))
+	{
+		FString CoreErr;
+		if (OutpostSceneRules::ParseCoreFile(CoreJsonPath, CoreConfig, &CoreErr))
+		{
+			UE_LOG(LogTemp, Display, TEXT("outpost scene K1: loaded core.json (events=%d, phases=%d, articulations=%d)"),
+				CoreConfig.Events.Num(), CoreConfig.Phases.Num(), CoreConfig.Articulations.Num());
+		}
+		else
+		{
+			UE_LOG(LogTemp, Warning, TEXT("outpost scene K1: %s"), *CoreErr);
+		}
+	}
+
 	// 1. Start: landing/szene.json + assemblies (raeumer & A1) + a1Fixed
 	FOutpostSceneFile LandingFile;
 	FString Err;
@@ -961,7 +2007,7 @@ void AOutpostScene::BuildBaseWorldSections()
 		{
 			ReplacedCollisionZones.Add(RepZone);
 		}
-		BuildSectionFromFile(LandingFile, false, FTransform::Identity, NAME_None, BaseHismComponents, BaseHismEntries, BaseSingleComponents, BaseSingleEntries, BaseLights);
+		BuildSectionFromFile(LandingFile, false, FTransform::Identity, NAME_None, BaseHismComponents, BaseHismEntries, BaseSingleComponents, BaseSingleEntries, BaseLights, BaseLightEntries);
 
 		// Assemblies relative to their landing markers (raeumer.json and A1/A1.json)
 		for (const FOutpostSceneAssemblyRef& Assembly : LandingFile.Assemblies)
@@ -973,7 +2019,7 @@ void AOutpostScene::BuildBaseWorldSections()
 				FOutpostSceneFile RaeumerFile;
 				if (OutpostSceneRules::ParseSceneFile(WorldDir / TEXT("raeumer/raeumer.json"), true, RaeumerFile))
 				{
-					BuildSectionFromFile(RaeumerFile, false, MarkerTransform, TEXT("Raeumer"), BaseHismComponents, BaseHismEntries, BaseSingleComponents, BaseSingleEntries, BaseLights);
+					BuildSectionFromFile(RaeumerFile, false, MarkerTransform, TEXT("Raeumer"), BaseHismComponents, BaseHismEntries, BaseSingleComponents, BaseSingleEntries, BaseLights, BaseLightEntries);
 				}
 			}
 			else if (Assembly.Source.Contains(TEXT("A1.json"), ESearchCase::IgnoreCase))
@@ -1002,7 +2048,7 @@ void AOutpostScene::BuildBaseWorldSections()
 							|| Part.Mesh == TEXT("SM_A1_Ast");
 						A1Scene.Instances.Add(MoveTemp(Part));
 					}
-					BuildSectionFromFile(A1Scene, false, MarkerTransform, TEXT("A1Movable"), BaseHismComponents, BaseHismEntries, BaseSingleComponents, BaseSingleEntries, BaseLights);
+					BuildSectionFromFile(A1Scene, false, MarkerTransform, TEXT("A1Movable"), BaseHismComponents, BaseHismEntries, BaseSingleComponents, BaseSingleEntries, BaseLights, BaseLightEntries);
 				}
 			}
 		}
@@ -1021,7 +2067,7 @@ void AOutpostScene::BuildBaseWorldSections()
 			Pit.Zone = TEXT("aussen_zufahrt");
 			Pit.bUseUCX = HasMetadataCollision(Pit.Mesh);
 			FixedPitScene.Instances.Add(Pit);
-			BuildSectionFromFile(FixedPitScene, false, FTransform::Identity, NAME_None, BaseHismComponents, BaseHismEntries, BaseSingleComponents, BaseSingleEntries, BaseLights);
+			BuildSectionFromFile(FixedPitScene, false, FTransform::Identity, NAME_None, BaseHismComponents, BaseHismEntries, BaseSingleComponents, BaseSingleEntries, BaseLights, BaseLightEntries);
 		}
 	}
 	else
@@ -1029,11 +2075,11 @@ void AOutpostScene::BuildBaseWorldSections()
 		UE_LOG(LogTemp, Warning, TEXT("outpost scene: %s"), *Err);
 	}
 
-	// 2. Bastion (context references already-loaded landing; never re-load landing)
+	// 2. Bastion (context references already-loaded landing; never re-load landing; carries K1 core_install.py parts & articulations)
 	FOutpostSceneFile BastionFile;
 	if (OutpostSceneRules::ParseSceneFile(WorldDir / TEXT("bastion/szene.json"), false, BastionFile, &Err))
 	{
-		BuildSectionFromFile(BastionFile, false, FTransform::Identity, NAME_None, BaseHismComponents, BaseHismEntries, BaseSingleComponents, BaseSingleEntries, BaseLights);
+		BuildSectionFromFile(BastionFile, false, FTransform::Identity, TEXT("Bastion"), BaseHismComponents, BaseHismEntries, BaseSingleComponents, BaseSingleEntries, BaseLights, BaseLightEntries);
 	}
 	else
 	{
@@ -1044,7 +2090,7 @@ void AOutpostScene::BuildBaseWorldSections()
 	FOutpostSceneFile DescentFile;
 	if (OutpostSceneRules::ParseSceneFile(WorldDir / TEXT("descent/szene.json"), false, DescentFile, &Err))
 	{
-		BuildSectionFromFile(DescentFile, false, FTransform::Identity, NAME_None, BaseHismComponents, BaseHismEntries, BaseSingleComponents, BaseSingleEntries, BaseLights);
+		BuildSectionFromFile(DescentFile, false, FTransform::Identity, NAME_None, BaseHismComponents, BaseHismEntries, BaseSingleComponents, BaseSingleEntries, BaseLights, BaseLightEntries);
 	}
 	else
 	{
@@ -1063,21 +2109,50 @@ void AOutpostScene::BuildBaseWorldSections()
 			}
 		}
 		ReplacedCollisionZones.Add(TEXT("nest6_hoehle"));
-		BuildSectionFromFile(CaveFile, false, FTransform::Identity, NAME_None, BaseHismComponents, BaseHismEntries, BaseSingleComponents, BaseSingleEntries, BaseLights);
+		BuildSectionFromFile(CaveFile, false, FTransform::Identity, NAME_None, BaseHismComponents, BaseHismEntries, BaseSingleComponents, BaseSingleEntries, BaseLights, BaseLightEntries);
 	}
 	else
 	{
 		UE_LOG(LogTemp, Warning, TEXT("outpost scene: %s"), *Err);
 	}
 
-	// 5. Optional supplementary surrounding plants (kern.json + Wahrzeichen) — off by default until distant foliage LOD merging is verified
+	// 5. Optional Kernwald forest (dynamic Baumgruppen+Kernflecken OR fixed kern.json) + Wahrzeichen once + Nebel.json once
 	if (!IsDedicatedServerMode() && CVarLoadKernPlants.GetValueOnGameThread() != 0)
 	{
-		FOutpostSceneFile KernFile;
-		if (OutpostSceneRules::ParseSceneFile(PlantsDir / TEXT("kern.json"), false, KernFile))
+		const bool bWantDynamic = CVarKernForestDynamic.GetValueOnGameThread() != 0;
+		const FString TreesPath = PlantsDir / TEXT("Baumgruppen.json");
+		const FString PatchesPath = PlantsDir / TEXT("Kernflecken.json");
+		bool bLoadedDynamic = false;
+		if (bWantDynamic && FPaths::FileExists(TreesPath) && FPaths::FileExists(PatchesPath))
 		{
-			BuildSectionFromFile(KernFile, false, FTransform::Identity, NAME_None, BaseHismComponents, BaseHismEntries, BaseSingleComponents, BaseSingleEntries, BaseLights);
+			FString TreesErr, PatchesErr;
+			const bool bTreesOk = OutpostSceneRules::ParseKernTreesFile(TreesPath, KernTreesData, &TreesErr);
+			const bool bPatchesOk = OutpostSceneRules::ParseKernPatchesFile(PatchesPath, KernPatchesData, &PatchesErr);
+			if (bTreesOk && bPatchesOk)
+			{
+				bKernForestDynamicActive = true;
+				bKernForestDirty = true;
+				bLoadedDynamic = true;
+				UE_LOG(LogTemp, Display, TEXT("outpost scene: dynamic Kernwald loaded (%d trees, %d forms, %d patch templates, %d patch rows)"),
+					KernTreesData.Instances.Num(), KernTreesData.Forms.Num(), KernPatchesData.Templates.Num(), KernPatchesData.Rows.Num());
+				UpdateDynamicKernForest(1.0f, true);
+			}
+			else
+			{
+				UE_LOG(LogTemp, Warning, TEXT("outpost scene: dynamic Kernwald parse failed (trees='%s', patches='%s'), falling back to kern.json"), *TreesErr, *PatchesErr);
+			}
 		}
+
+		if (!bLoadedDynamic)
+		{
+			FOutpostSceneFile KernFile;
+			if (OutpostSceneRules::ParseSceneFile(PlantsDir / TEXT("kern.json"), false, KernFile))
+			{
+				BuildSectionFromFile(KernFile, false, FTransform::Identity, NAME_None, BaseHismComponents, BaseHismEntries, BaseSingleComponents, BaseSingleEntries, BaseLights, BaseLightEntries);
+			}
+		}
+
+		// Load Wahrzeichen landmark exactly once (shared between fixed and dynamic modes).
 		FString LandmarkText;
 		if (FFileHelper::LoadFileToString(LandmarkText, *(PlantsDir / TEXT("Wahrzeichen/Standort.json"))))
 		{
@@ -1091,8 +2166,24 @@ void AOutpostScene::BuildBaseWorldSections()
 					FOutpostSceneFile LandmarkScene;
 					LandmarkScene.SectionName = TEXT("Wahrzeichen");
 					LandmarkScene.Instances.Add(Landmark);
-					BuildSectionFromFile(LandmarkScene, false, FTransform::Identity, NAME_None, BaseHismComponents, BaseHismEntries, BaseSingleComponents, BaseSingleEntries, BaseLights);
+					BuildSectionFromFile(LandmarkScene, false, FTransform::Identity, NAME_None, BaseHismComponents, BaseHismEntries, BaseSingleComponents, BaseSingleEntries, BaseLights, BaseLightEntries);
 				}
+			}
+		}
+
+		// Load central ground mist bands (Nebel.json) exactly once (no double loading).
+		const FString FogPath = PlantsDir / TEXT("Nebel.json");
+		if (!bKernFogLoaded && FPaths::FileExists(FogPath))
+		{
+			TArray<FOutpostFogBandDef> FogBands;
+			FString FogErr;
+			if (OutpostSceneRules::ParseFogBandsFile(FogPath, FogBands, &FogErr))
+			{
+				BuildKernFogBands(FogBands);
+			}
+			else
+			{
+				UE_LOG(LogTemp, Warning, TEXT("outpost scene: %s"), *FogErr);
 			}
 		}
 	}
@@ -1120,7 +2211,7 @@ void AOutpostScene::ClearCourtyardSection()
 	CourtyardSingleComponents.Reset();
 	CourtyardSingleEntries.Reset();
 
-	for (UPointLightComponent* Light : CourtyardLights)
+	for (ULocalLightComponent* Light : CourtyardLights)
 	{
 		if (Light)
 		{
@@ -1128,6 +2219,7 @@ void AOutpostScene::ClearCourtyardSection()
 		}
 	}
 	CourtyardLights.Reset();
+	CourtyardLightEntries.Reset();
 	CourtyardRotatingParts.Reset();
 
 	DoorEntries.RemoveAll([](const FDynamicDoorEntry& Entry) { return Entry.bIsCourtyard; });
@@ -1155,7 +2247,7 @@ void AOutpostScene::BuildCourtyardSection(EOutpostCourtyardState State)
 		}
 	}
 	ReplacedCollisionZones.Add(TEXT("raum4_innenhof"));
-	BuildSectionFromFile(CourtyardFile, true, FTransform::Identity, NAME_None, CourtyardHismComponents, CourtyardHismEntries, CourtyardSingleComponents, CourtyardSingleEntries, CourtyardLights);
+	BuildSectionFromFile(CourtyardFile, true, FTransform::Identity, NAME_None, CourtyardHismComponents, CourtyardHismEntries, CourtyardSingleComponents, CourtyardSingleEntries, CourtyardLights, CourtyardLightEntries);
 	UpdateOrbitingParts();
 }
 
@@ -1171,6 +2263,7 @@ void AOutpostScene::SetCourtyardState(EOutpostCourtyardState NewState)
 		return;
 	}
 	BuildCourtyardSection(NewState);
+	ApplyCorePhaseForCourtyardState(NewState);
 	RefreshVisualMode();
 	SyncAllGatesFromWorld();
 
@@ -1404,7 +2497,8 @@ void AOutpostScene::BuildSectionFromFile(
 	TArray<FHismComponentEntry>& OutHismEntries,
 	TArray<TObjectPtr<UStaticMeshComponent>>& OutSingles,
 	TArray<FSingleComponentEntry>& OutSingleEntries,
-	TArray<TObjectPtr<UPointLightComponent>>& OutLights)
+	TArray<TObjectPtr<ULocalLightComponent>>& OutLights,
+	TArray<FSceneLightEntry>& OutLightEntries)
 {
 	const bool bDedicated = IsDedicatedServerMode();
 	TMap<FBatchGroupKey, TArray<FTransform>> StaticBatches;
@@ -1429,6 +2523,18 @@ void AOutpostScene::BuildSectionFromFile(
 	}
 	const bool bIsRaeumerSection = ForcedDoorPrefixZone == TEXT("Raeumer");
 	const bool bIsA1MovableSection = ForcedDoorPrefixZone == TEXT("A1Movable");
+	const bool bIsBastionSection = ForcedDoorPrefixZone == TEXT("Bastion");
+
+	TSet<int32> ArticulationIndices;
+	if (bIsBastionSection)
+	{
+		for (const FOutpostCoreArticulationDef& Art : CoreConfig.Articulations)
+		{
+			if (Art.YawIndex != INDEX_NONE) { ArticulationIndices.Add(Art.YawIndex); }
+			if (Art.PitchIndex != INDEX_NONE) { ArticulationIndices.Add(Art.PitchIndex); }
+		}
+	}
+	TArray<int32> OscillatingIndices;
 
 	for (int32 Idx = 0; Idx < File.Instances.Num(); ++Idx)
 	{
@@ -1470,8 +2576,10 @@ void AOutpostScene::BuildSectionFromFile(
 
 		const FOutpostSceneMotionDef* MotionDef = File.MotionByMesh.Find(Inst.Mesh);
 		const bool bIsClockHand = ClockMinuteIndices.Contains(Idx) || ClockHourIndices.Contains(Idx);
+		const bool bIsOscillating = Inst.OscillateRollDeg > 0.f;
+		const bool bIsArticulated = ArticulationIndices.Contains(Idx);
 		const bool bIsAnimated = MotionDef != nullptr || Inst.ParentIndex != INDEX_NONE || ParentIndices.Contains(Idx)
-			|| bIsClockHand || bIsRaeumerSection || bIsA1MovableSection
+			|| bIsClockHand || bIsRaeumerSection || bIsA1MovableSection || bIsOscillating || bIsArticulated
 			|| Inst.SwitchName == TEXT("luke") || Inst.SwitchName == TEXT("glocke");
 		const bool bIsDynamic = !DoorGateId.IsNone() || !Inst.SwitchName.IsNone() || Inst.bHasHiddenField || Inst.bHasOpenCm || bIsAnimated
 			|| Inst.Zone == TEXT("bodenplatte_porter");
@@ -1601,6 +2709,10 @@ void AOutpostScene::BuildSectionFromFile(
 		{
 			PendingAttachments.Emplace(Idx, Inst.ParentIndex);
 		}
+		if (bIsOscillating && !bDedicated)
+		{
+			OscillatingIndices.Add(Idx);
+		}
 
 		if (!DoorGateId.IsNone())
 		{
@@ -1626,7 +2738,7 @@ void AOutpostScene::BuildSectionFromFile(
 		}
 	}
 
-	// Attach child parts (e.g. 76 vines on rotating courtyard rings) keeping their world placement.
+	// Attach child parts (e.g. 76 vines on rotating courtyard rings, K1 turret cradles/flags/lids) keeping their world placement.
 	for (const TPair<int32, int32>& Pair : PendingAttachments)
 	{
 		UStaticMeshComponent* Child = SpawnedByIndex.FindRef(Pair.Key);
@@ -1637,29 +2749,266 @@ void AOutpostScene::BuildSectionFromFile(
 		}
 	}
 
+	// Capture post-attachment local base rotations for K1 oscillating parts (oscillateRollDeg) and articulations.
+	for (int32 OscIdx : OscillatingIndices)
+	{
+		if (UStaticMeshComponent* OscComp = SpawnedByIndex.FindRef(OscIdx))
+		{
+			const FOutpostSceneInstance& OscInst = File.Instances[OscIdx];
+			FOscillatingPartEntry OscEntry;
+			OscEntry.Mesh = OscComp;
+			OscEntry.BaseLocalQuat = OscComp->GetRelativeRotation().Quaternion();
+			OscEntry.AmplitudeDeg = OscInst.OscillateRollDeg;
+			OscEntry.PhaseRad = OutpostSceneRules::ComputeCandlePhaseRad(OscComp->GetComponentLocation());
+			OscEntry.SwitchName = OscInst.SwitchName;
+			OscillatingParts.Add(OscEntry);
+		}
+	}
+	if (bIsBastionSection)
+	{
+		BindCoreArticulations(SpawnedByIndex);
+	}
+
 	FlushHismBatches(StaticBatches, bDedicated, OutHisms, OutHismEntries);
 
 	// Section lights (client/listen only; never spawned on dedicated servers)
 	if (!bDedicated)
 	{
-		for (const FOutpostSceneLightDef& L : File.Lights)
-		{
-			UPointLightComponent* Light = NewObject<UPointLightComponent>(this);
-			Light->SetMobility(EComponentMobility::Movable);
-			Light->SetupAttachment(RootComponent);
-			Light->SetWorldLocation(SectionTransform.TransformPosition(L.PosCm));
-			Light->SetLightColor(L.ColorLinear);
-			Light->SetUseInverseSquaredFalloff(false);
-			Light->SetLightFalloffExponent(2.0f);
-			// Scale Blender Watt values conservatively to match the existing arena exposure.
-			const float Intensity = FMath::Clamp(L.PowerW * 0.008f, 2.f, 25.f);
-			Light->SetIntensity(Intensity);
-			Light->SetAttenuationRadius(L.RangeCm > 100.f ? L.RangeCm : 2000.f);
-			Light->SetCastShadows(false);
-			Light->RegisterComponent();
-			OutLights.Add(Light);
-		}
+		SpawnSectionLights(File, SectionTransform, SpawnedByIndex, OutLights, OutLightEntries);
 	}
+}
+
+void AOutpostScene::SpawnSectionLights(
+	const FOutpostSceneFile& File,
+	const FTransform& SectionTransform,
+	const TMap<int32, UStaticMeshComponent*>& SpawnedByIndex,
+	TArray<TObjectPtr<ULocalLightComponent>>& OutLights,
+	TArray<FSceneLightEntry>& OutLightEntries)
+{
+	const float PointScale = FMath::Max(0.f, CVarPointLightScale.GetValueOnGameThread());
+	const float LegacyScale = FMath::Max(0.f, CVarLegacyLightScale.GetValueOnGameThread());
+	const float MaxDrawScale = FMath::Max(0.f, CVarPointLightMaxDrawScale.GetValueOnGameThread());
+	const bool bEnableW3Point = CVarEnablePointLights.GetValueOnGameThread() != 0;
+	const bool bEnableWallSeams = CVarEnableWallSeamLights.GetValueOnGameThread() != 0;
+	const bool bShowReal = !IsDedicatedServerMode() && bRealVisualsActive;
+
+	for (const FOutpostSceneLightDef& L : File.Lights)
+	{
+		const FOutpostSceneInstance* OwnerInst = File.Instances.IsValidIndex(L.OwnerIndex) ? &File.Instances[L.OwnerIndex] : nullptr;
+		const FVector WorldLightPos = SectionTransform.TransformPosition(L.PosCm);
+
+		FSceneLightEntry Entry;
+		Entry.Source = L.Source;
+		Entry.SwitchName = !L.SwitchName.IsNone() ? L.SwitchName : (OwnerInst ? OwnerInst->SwitchName : NAME_None);
+		Entry.Zone = OwnerInst ? OwnerInst->Zone : NAME_None;
+		const bool bHiddenByDef = L.bHasHiddenField ? L.bHidden : (OwnerInst && OwnerInst->bHasHiddenField && OwnerInst->bHidden);
+		Entry.bLogicalVisible = !bHiddenByDef;
+		Entry.bIsCandle = L.Source.ToString().Equals(TEXT("Kerze"), ESearchCase::IgnoreCase);
+		Entry.bIsWallSeam = L.Source.ToString().Equals(TEXT("Wandfuge"), ESearchCase::IgnoreCase);
+		Entry.BaseMaxDrawCm = FMath::Max(0.f, L.MaxDrawCm);
+		if (Entry.bIsCandle)
+		{
+			Entry.FlickerPhaseRad = OutpostSceneRules::ComputeCandlePhaseRad(WorldLightPos);
+		}
+
+		ULocalLightComponent* LocalLight = nullptr;
+		if (L.IsW3PointLight())
+		{
+			// W3 per-lamp point light: exact Candela intensity, inverse-squared falloff, exact RangeCm (even < 100 cm),
+			// SourceRadius = diameterCm / 2, MaxDrawDistance = maxDrawCm with soft fade. No realtime shadows on candles/seams.
+			UPointLightComponent* PointLight = NewObject<UPointLightComponent>(this);
+			PointLight->SetMobility(EComponentMobility::Movable);
+			PointLight->SetupAttachment(RootComponent);
+			PointLight->SetWorldLocation(WorldLightPos);
+			PointLight->SetLightColor(L.ColorLinear);
+			PointLight->SetIntensityUnits(ELightUnits::Candelas);
+			PointLight->SetUseInverseSquaredFalloff(true);
+			Entry.bIsW3Point = true;
+			Entry.BaseIntensity = L.IntensityCd;
+			PointLight->SetIntensity(Entry.BaseIntensity * PointScale);
+			PointLight->SetSourceRadius(FMath::Max(0.f, L.DiameterCm * 0.5f));
+			PointLight->SetAttenuationRadius(FMath::Max(1.f, L.RangeCm));
+			if (Entry.BaseMaxDrawCm > 0.f)
+			{
+				const float ScaledDraw = Entry.BaseMaxDrawCm * MaxDrawScale;
+				PointLight->MaxDrawDistance = ScaledDraw;
+				PointLight->MaxDistanceFadeRange = FMath::Clamp(ScaledDraw * 0.25f, 50.f, 500.f);
+			}
+			PointLight->SetCastShadows(false);
+			LocalLight = PointLight;
+		}
+		else if (L.IsSpotLight())
+		{
+			// Directional light cone (e.g. brut/hoehle.json nest light shaft with full coneRadians opening angle).
+			USpotLightComponent* SpotLight = NewObject<USpotLightComponent>(this);
+			SpotLight->SetMobility(EComponentMobility::Movable);
+			SpotLight->SetupAttachment(RootComponent);
+			const FVector WorldAimPos = SectionTransform.TransformPosition(L.AimCm);
+			const FVector AimDir = (WorldAimPos - WorldLightPos).GetSafeNormal();
+			SpotLight->SetWorldLocationAndRotation(WorldLightPos, AimDir.IsNearlyZero() ? FRotator(-90.f, 0.f, 0.f) : AimDir.Rotation());
+			SpotLight->SetLightColor(L.ColorLinear);
+			const float HalfConeDeg = FMath::Clamp(FMath::RadiansToDegrees(L.ConeRadians) * 0.5f, 1.f, 89.f);
+			SpotLight->SetOuterConeAngle(HalfConeDeg);
+			SpotLight->SetInnerConeAngle(HalfConeDeg * (1.f - FMath::Clamp(L.Blend, 0.f, 0.95f)));
+			SpotLight->SetSourceRadius(FMath::Max(0.f, L.DiameterCm * 0.5f));
+			SpotLight->SetAttenuationRadius(L.RangeCm > 0.f ? L.RangeCm : 2400.f);
+			SpotLight->SetUseInverseSquaredFalloff(false);
+			SpotLight->SetLightFalloffExponent(2.0f);
+			Entry.bIsSpot = true;
+			Entry.BaseIntensity = FMath::Clamp(L.PowerW * 0.008f, 2.f, 25.f);
+			SpotLight->SetIntensity(Entry.BaseIntensity * LegacyScale);
+			if (Entry.BaseMaxDrawCm > 0.f)
+			{
+				const float ScaledDraw = Entry.BaseMaxDrawCm * MaxDrawScale;
+				SpotLight->MaxDrawDistance = ScaledDraw;
+				SpotLight->MaxDistanceFadeRange = FMath::Clamp(ScaledDraw * 0.25f, 50.f, 500.f);
+			}
+			SpotLight->SetCastShadows(false);
+			LocalLight = SpotLight;
+		}
+		else
+		{
+			// Legacy powerW entry: keep exact original behavior.
+			UPointLightComponent* PointLight = NewObject<UPointLightComponent>(this);
+			PointLight->SetMobility(EComponentMobility::Movable);
+			PointLight->SetupAttachment(RootComponent);
+			PointLight->SetWorldLocation(WorldLightPos);
+			PointLight->SetLightColor(L.ColorLinear);
+			PointLight->SetUseInverseSquaredFalloff(false);
+			PointLight->SetLightFalloffExponent(2.0f);
+			Entry.BaseIntensity = FMath::Clamp(L.PowerW * 0.008f, 2.f, 25.f);
+			PointLight->SetIntensity(Entry.BaseIntensity * LegacyScale);
+			PointLight->SetAttenuationRadius(L.RangeCm > 100.f ? L.RangeCm : 2000.f);
+			PointLight->SetCastShadows(false);
+			LocalLight = PointLight;
+		}
+
+		if (!LocalLight)
+		{
+			continue;
+		}
+
+		const bool bAllowedByCVar = !Entry.bIsW3Point || (bEnableW3Point && (!Entry.bIsWallSeam || bEnableWallSeams));
+		LocalLight->SetVisibility(bShowReal && Entry.bLogicalVisible && bAllowedByCVar);
+		LocalLight->RegisterComponent();
+
+		// Attach to movable owner component (e.g. Raeumer vehicle parts) while preserving world position.
+		if (L.OwnerIndex != INDEX_NONE)
+		{
+			if (UStaticMeshComponent* OwnerComp = SpawnedByIndex.FindRef(L.OwnerIndex))
+			{
+				if (OwnerComp->Mobility == EComponentMobility::Movable)
+				{
+					LocalLight->AttachToComponent(OwnerComp, FAttachmentTransformRules::KeepWorldTransform);
+				}
+			}
+		}
+
+		Entry.Light = LocalLight;
+		OutLights.Add(LocalLight);
+		OutLightEntries.Add(MoveTemp(Entry));
+	}
+}
+
+void AOutpostScene::SpawnSectionLightsForTests(
+	const FOutpostSceneFile& File,
+	const FTransform& SectionTransform,
+	const TMap<int32, UStaticMeshComponent*>& OwnerComponents)
+{
+	SpawnSectionLights(File, SectionTransform, OwnerComponents, BaseLights, BaseLightEntries);
+}
+
+void AOutpostScene::SetGrayboxLightsForTests(
+	const TArray<TObjectPtr<UPointLightComponent>>* InGrayboxLights,
+	int32 FakeLoadedMeshCount)
+{
+	GrayboxLightsPtr = InGrayboxLights;
+	LoadedMeshCount = FakeLoadedMeshCount;
+	RefreshVisualMode();
+}
+
+int32 AOutpostScene::GetVisibleSceneLightCount() const
+{
+	int32 Count = 0;
+	for (const ULocalLightComponent* Light : BaseLights)
+	{
+		if (Light && Light->IsVisible()) { Count++; }
+	}
+	for (const ULocalLightComponent* Light : CourtyardLights)
+	{
+		if (Light && Light->IsVisible()) { Count++; }
+	}
+	return Count;
+}
+
+void AOutpostScene::UpdateSceneLightStates()
+{
+	const bool bDedicated = IsDedicatedServerMode();
+	const bool bShowReal = !bDedicated && bRealVisualsActive;
+	const float PointScale = FMath::Max(0.f, CVarPointLightScale.GetValueOnGameThread());
+	const float LegacyScale = FMath::Max(0.f, CVarLegacyLightScale.GetValueOnGameThread());
+	const float MaxDrawScale = FMath::Max(0.f, CVarPointLightMaxDrawScale.GetValueOnGameThread());
+	const bool bEnableW3Point = CVarEnablePointLights.GetValueOnGameThread() != 0;
+	const bool bEnableWallSeams = CVarEnableWallSeamLights.GetValueOnGameThread() != 0;
+
+	LastPointLightScaleCVar = PointScale;
+	LastLegacyLightScaleCVar = LegacyScale;
+	LastMaxDrawScaleCVar = MaxDrawScale;
+	LastEnablePointLightsCVar = bEnableW3Point ? 1 : 0;
+	LastEnableWallSeamLightsCVar = bEnableWallSeams ? 1 : 0;
+
+	auto SyncList = [&](TArray<FSceneLightEntry>& Entries)
+	{
+		for (FSceneLightEntry& Entry : Entries)
+		{
+			if (!Entry.Light)
+			{
+				continue;
+			}
+			const bool bAllowedByCVar = !Entry.bIsW3Point || (bEnableW3Point && (!Entry.bIsWallSeam || bEnableWallSeams));
+			const bool bVis = bShowReal && Entry.bLogicalVisible && bAllowedByCVar;
+			Entry.Light->SetVisibility(bVis);
+			const float Scale = Entry.bIsW3Point ? PointScale : LegacyScale;
+			if (!Entry.bIsCandle || CVarCandleFlicker.GetValueOnGameThread() == 0)
+			{
+				Entry.Light->SetIntensity(Entry.BaseIntensity * Scale);
+			}
+			if (Entry.BaseMaxDrawCm > 0.f)
+			{
+				const float ScaledDraw = Entry.BaseMaxDrawCm * MaxDrawScale;
+				Entry.Light->MaxDrawDistance = ScaledDraw;
+				Entry.Light->MaxDistanceFadeRange = FMath::Clamp(ScaledDraw * 0.25f, 50.f, 500.f);
+			}
+		}
+	};
+	SyncList(BaseLightEntries);
+	SyncList(CourtyardLightEntries);
+}
+
+void AOutpostScene::UpdateCandleFlicker()
+{
+	if (IsDedicatedServerMode() || !bRealVisualsActive || CVarCandleFlicker.GetValueOnGameThread() == 0)
+	{
+		return;
+	}
+	const UWorld* World = GetWorld();
+	const double TimeSec = World ? World->GetTimeSeconds() : 0.0;
+	const float PointScale = FMath::Max(0.f, CVarPointLightScale.GetValueOnGameThread());
+
+	auto FlickerList = [TimeSec, PointScale](TArray<FSceneLightEntry>& Entries)
+	{
+		for (FSceneLightEntry& Entry : Entries)
+		{
+			if (!Entry.bIsCandle || !Entry.Light || !Entry.Light->IsVisible())
+			{
+				continue;
+			}
+			const float Mod = OutpostSceneRules::ComputeCandleFlickerFactor(TimeSec, Entry.FlickerPhaseRad);
+			Entry.Light->SetIntensity(Entry.BaseIntensity * PointScale * Mod);
+		}
+	};
+	FlickerList(BaseLightEntries);
+	FlickerList(CourtyardLightEntries);
 }
 
 void AOutpostScene::ApplyGrayboxVisibilityAndCollision()
@@ -1723,6 +3072,15 @@ void AOutpostScene::ApplyGrayboxVisibilityAndCollision()
 				{
 					BoxComp->SetCollisionEnabled(bUseRealCollision ? ECollisionEnabled::NoCollision : ECollisionEnabled::QueryAndPhysics);
 					BoxComp->SetVisibility(!bShowReal && !bDedicated);
+					continue;
+				}
+
+				// 12 m south roof parapet at aussen_dach [0, 2390, 2450]: hide visually when real world is shown, keep collision (einbau.md).
+				if (Zone == TEXT("aussen_dach") && bShowReal && LoadedMeshCount > 0
+					&& BoxComp->GetRelativeLocation().Equals(FVector(0.f, 2390.f, 2450.f), 25.f))
+				{
+					BoxComp->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+					BoxComp->SetVisibility(false);
 					continue;
 				}
 
@@ -1810,6 +3168,29 @@ void AOutpostScene::ApplyGrayboxVisibilityAndCollision()
 	};
 	SyncSingleEntries(BaseSingleEntries);
 	SyncSingleEntries(CourtyardSingleEntries);
+
+	// 4. Disable graybox placeholder room lights whenever real world visuals are active (auftrag-licht.md #7).
+	const bool bShowGrayboxLights = !bDedicated && (!bShowReal || LoadedMeshCount == 0);
+	if (GrayboxLightsPtr)
+	{
+		for (UPointLightComponent* GrayLight : *GrayboxLightsPtr)
+		{
+			if (GrayLight)
+			{
+				GrayLight->SetVisibility(bShowGrayboxLights);
+			}
+		}
+	}
+
+	// 5. Sync dynamic Kernwald HISM & Nebel.json mist band visibility with real vs. graybox mode.
+	for (TPair<FKernHismKey, TObjectPtr<UHierarchicalInstancedStaticMeshComponent>>& Pair : KernDynamicHisms)
+	{
+		if (Pair.Value)
+		{
+			Pair.Value->SetVisibility(bShowReal);
+		}
+	}
+	UpdateKernFogBands();
 }
 
 void AOutpostScene::RefreshVisualMode()
@@ -1823,14 +3204,7 @@ void AOutpostScene::RefreshVisualMode()
 	const bool bDedicated = IsDedicatedServerMode();
 	const bool bShowReal = !bDedicated && bRealVisualsActive;
 
-	for (UPointLightComponent* Light : BaseLights)
-	{
-		if (Light) { Light->SetVisibility(bShowReal); }
-	}
-	for (UPointLightComponent* Light : CourtyardLights)
-	{
-		if (Light) { Light->SetVisibility(bShowReal); }
-	}
+	UpdateSceneLightStates();
 	for (FPlantLodEntry& Plant : ModularPlantLods)
 	{
 		Plant.bHasInitializedLod = false;
@@ -1937,6 +3311,19 @@ void AOutpostScene::SetZoneSuppressed(FName Zone, bool bSuppressed, bool bDisabl
 			}
 		}
 	}
+	bool bAnyLightChanged = false;
+	for (FSceneLightEntry& LEntry : BaseLightEntries)
+	{
+		if (LEntry.Zone == Zone)
+		{
+			LEntry.bLogicalVisible = !bSuppressed;
+			bAnyLightChanged = true;
+		}
+	}
+	if (bAnyLightChanged)
+	{
+		UpdateSceneLightStates();
+	}
 	if (GrayboxZoneMeshesPtr)
 	{
 		if (const TArray<TObjectPtr<UStaticMeshComponent>>* GrayList = GrayboxZoneMeshesPtr->Find(Zone))
@@ -1965,6 +3352,19 @@ void AOutpostScene::ApplySwitchState(FName SwitchName, bool bVisible)
 	{
 		return;
 	}
+	SwitchVisibilityState.Add(SwitchName, bVisible);
+
+	// Replicated K1 core event marker switches ("CoreEvent:<EventName>") restore AppliedCoreEvents for late joiners.
+	const FString SwStr = SwitchName.ToString();
+	if (bVisible && SwStr.StartsWith(TEXT("CoreEvent:")))
+	{
+		const FName EvName(*SwStr.RightChop(10));
+		if (!EvName.IsNone())
+		{
+			AppliedCoreEvents.Add(EvName);
+		}
+	}
+
 	const bool bDedicated = IsDedicatedServerMode();
 	const bool bShowReal = !bDedicated && bRealVisualsActive;
 	auto ApplyTo = [&](TArray<FSingleComponentEntry>& Entries)
@@ -1981,6 +3381,310 @@ void AOutpostScene::ApplySwitchState(FName SwitchName, bool bVisible)
 	};
 	ApplyTo(BaseSingleEntries);
 	ApplyTo(CourtyardSingleEntries);
+
+	auto ApplyLights = [&](TArray<FSceneLightEntry>& LightEntries)
+	{
+		for (FSceneLightEntry& Entry : LightEntries)
+		{
+			if (Entry.SwitchName == SwitchName)
+			{
+				Entry.bLogicalVisible = bVisible;
+			}
+		}
+	};
+	ApplyLights(BaseLightEntries);
+	ApplyLights(CourtyardLightEntries);
+	UpdateSceneLightStates();
+	RefreshArticulationUnlocks();
+}
+
+bool AOutpostScene::ApplyCoreEvent(FName EventName, bool bImmediate)
+{
+	if (EventName.IsNone())
+	{
+		return false;
+	}
+	const FOutpostCoreEventDef* Def = CoreConfig.Events.Find(EventName);
+	if (!Def)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("outpost scene K1: unknown core event '%s' (non-blocking)"), *EventName.ToString());
+		return false;
+	}
+	for (FName Sw : Def->Hide)         { ApplySwitchState(Sw, false); }
+	for (FName Sw : Def->ExternalHide) { ApplySwitchState(Sw, false); }
+	for (FName Sw : Def->Show)         { ApplySwitchState(Sw, true); }
+	for (FName Sw : Def->ExternalShow) { ApplySwitchState(Sw, true); }
+	AppliedCoreEvents.Add(EventName);
+	RefreshArticulationUnlocks();
+	if (bImmediate)
+	{
+		UpdateCoreArticulations(0.f);
+	}
+	return true;
+}
+
+bool AOutpostScene::TriggerCoreEventOnServer(UWorld* World, FName EventName)
+{
+	if (!World || EventName.IsNone())
+	{
+		return false;
+	}
+	AOutpostScene* Scene = FindScene(World);
+	if (!Scene)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("outpost scene K1: no active AOutpostScene for event '%s' (non-blocking)"), *EventName.ToString());
+		return false;
+	}
+	const FOutpostCoreEventDef* Def = Scene->GetCoreConfig().Events.Find(EventName);
+	if (!Def)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("outpost scene K1: unknown core event '%s' (non-blocking)"), *EventName.ToString());
+		return false;
+	}
+
+	// Server replicates all resulting switches + CoreEvent marker so connected clients and late joiners get the exact state immediately.
+	if (AOutpostGameState* GS = World->GetGameState<AOutpostGameState>(); GS && GS->HasAuthority())
+	{
+		for (FName Sw : Def->Hide)         { GS->SetSceneSwitch(Sw, false); }
+		for (FName Sw : Def->ExternalHide) { GS->SetSceneSwitch(Sw, false); }
+		for (FName Sw : Def->Show)         { GS->SetSceneSwitch(Sw, true); }
+		for (FName Sw : Def->ExternalShow) { GS->SetSceneSwitch(Sw, true); }
+		GS->SetSceneSwitch(FName(*(FString(TEXT("CoreEvent:")) + EventName.ToString())), true);
+		return true;
+	}
+
+	// Standalone/test fallback without GameState.
+	return Scene->ApplyCoreEvent(EventName, true);
+}
+
+void AOutpostScene::ApplyCorePhaseForCourtyardState(EOutpostCourtyardState State)
+{
+	const FName PhaseKey = OutpostSceneRules::CourtyardStateToPhaseName(State);
+	if (const FOutpostCorePhaseDef* Phase = CoreConfig.Phases.Find(PhaseKey))
+	{
+		for (FName Sw : Phase->Hide) { ApplySwitchState(Sw, false); }
+		for (FName Sw : Phase->Show) { ApplySwitchState(Sw, true); }
+	}
+	RefreshArticulationUnlocks();
+}
+
+void AOutpostScene::ApplyCoreStateImmediate(const TArray<FName>& CompletedEvents, EOutpostCourtyardState CourtyardState)
+{
+	SetCourtyardState(CourtyardState);
+	ApplyCorePhaseForCourtyardState(CourtyardState);
+	for (FName Ev : CompletedEvents)
+	{
+		ApplyCoreEvent(Ev, true);
+	}
+	UpdateSceneLightStates();
+	RefreshArticulationUnlocks();
+	UpdateCoreArticulations(0.f);
+}
+
+void AOutpostScene::BindCoreArticulations(const TMap<int32, UStaticMeshComponent*>& SpawnedByIndex)
+{
+	Articulations.Reset();
+	for (const FOutpostCoreArticulationDef& Def : CoreConfig.Articulations)
+	{
+		UStaticMeshComponent* YawComp = SpawnedByIndex.FindRef(Def.YawIndex);
+		UStaticMeshComponent* PitchComp = SpawnedByIndex.FindRef(Def.PitchIndex);
+		if (!YawComp && !PitchComp)
+		{
+			continue;
+		}
+		FArticulationRuntimeEntry Entry;
+		Entry.Def = Def;
+		Entry.YawMesh = YawComp;
+		Entry.PitchMesh = PitchComp;
+		Entry.BaseYawLocalQuat = YawComp ? YawComp->GetRelativeRotation().Quaternion() : FQuat::Identity;
+		Entry.BasePitchLocalQuat = PitchComp ? PitchComp->GetRelativeRotation().Quaternion() : FQuat::Identity;
+		Articulations.Add(Entry);
+	}
+	RefreshArticulationUnlocks();
+}
+
+void AOutpostScene::RefreshArticulationUnlocks()
+{
+	for (FArticulationRuntimeEntry& Entry : Articulations)
+	{
+		if (Entry.Def.Unlock.IsNone())
+		{
+			Entry.bUnlocked = true;
+			continue;
+		}
+		const bool bEventApplied = AppliedCoreEvents.Contains(Entry.Def.Unlock);
+		const bool* SwPtr = SwitchVisibilityState.Find(Entry.Def.Unlock);
+		const bool bSwitchOn = SwPtr && *SwPtr;
+		Entry.bUnlocked = bEventApplied || bSwitchOn;
+	}
+}
+
+bool AOutpostScene::IsArticulationUnlocked(FName Station) const
+{
+	for (const FArticulationRuntimeEntry& Entry : Articulations)
+	{
+		if (Entry.Def.Station == Station)
+		{
+			return Entry.bUnlocked;
+		}
+	}
+	return false;
+}
+
+bool AOutpostScene::SetArticulationAngles(FName Station, float YawDeg, float PitchDeg, bool bImmediate)
+{
+	for (FArticulationRuntimeEntry& Entry : Articulations)
+	{
+		if (Entry.Def.Station != Station)
+		{
+			continue;
+		}
+		if (!Entry.bUnlocked)
+		{
+			return false;
+		}
+		Entry.TargetYawDeg = FMath::Clamp(YawDeg, static_cast<float>(Entry.Def.YawLimitsDeg.X), static_cast<float>(Entry.Def.YawLimitsDeg.Y));
+		Entry.TargetPitchDeg = FMath::Clamp(PitchDeg, static_cast<float>(Entry.Def.PitchLimitsDeg.X), static_cast<float>(Entry.Def.PitchLimitsDeg.Y));
+		if (bImmediate)
+		{
+			Entry.CurrentYawDeg = Entry.TargetYawDeg;
+			Entry.CurrentPitchDeg = Entry.TargetPitchDeg;
+			if (Entry.YawMesh)
+			{
+				const FQuat DeltaYaw(FVector::UpVector, FMath::DegreesToRadians(Entry.CurrentYawDeg));
+				Entry.YawMesh->SetRelativeRotation(Entry.BaseYawLocalQuat * DeltaYaw);
+			}
+			if (Entry.PitchMesh)
+			{
+				const FQuat DeltaPitch = FRotator(Entry.CurrentPitchDeg, 0.f, 0.f).Quaternion();
+				Entry.PitchMesh->SetRelativeRotation(Entry.BasePitchLocalQuat * DeltaPitch);
+			}
+		}
+		return true;
+	}
+	return false;
+}
+
+void AOutpostScene::UpdateCoreArticulations(float DeltaSeconds)
+{
+	if (Articulations.IsEmpty())
+	{
+		return;
+	}
+	const float MaxStep = FMath::Max(0.f, DeltaSeconds) * 90.f;
+	for (FArticulationRuntimeEntry& Entry : Articulations)
+	{
+		if (!Entry.bUnlocked)
+		{
+			continue;
+		}
+		const float NewYaw = MaxStep > 0.f ? FMath::FInterpConstantTo(Entry.CurrentYawDeg, Entry.TargetYawDeg, DeltaSeconds, 90.f) : Entry.CurrentYawDeg;
+		const float NewPitch = MaxStep > 0.f ? FMath::FInterpConstantTo(Entry.CurrentPitchDeg, Entry.TargetPitchDeg, DeltaSeconds, 60.f) : Entry.CurrentPitchDeg;
+		if (!FMath::IsNearlyEqual(NewYaw, Entry.CurrentYawDeg) || MaxStep == 0.f)
+		{
+			Entry.CurrentYawDeg = NewYaw;
+			if (Entry.YawMesh)
+			{
+				const FQuat DeltaYaw(FVector::UpVector, FMath::DegreesToRadians(Entry.CurrentYawDeg));
+				Entry.YawMesh->SetRelativeRotation(Entry.BaseYawLocalQuat * DeltaYaw);
+			}
+		}
+		if (!FMath::IsNearlyEqual(NewPitch, Entry.CurrentPitchDeg) || MaxStep == 0.f)
+		{
+			Entry.CurrentPitchDeg = NewPitch;
+			if (Entry.PitchMesh)
+			{
+				const FQuat DeltaPitch = FRotator(Entry.CurrentPitchDeg, 0.f, 0.f).Quaternion();
+				Entry.PitchMesh->SetRelativeRotation(Entry.BasePitchLocalQuat * DeltaPitch);
+			}
+		}
+	}
+}
+
+void AOutpostScene::SetCoreOscillationActive(bool bActive)
+{
+	if (bCoreOscillationActive == bActive)
+	{
+		return;
+	}
+	bCoreOscillationActive = bActive;
+	if (!bCoreOscillationActive && CVarCoreOscillation.GetValueOnGameThread() == 0)
+	{
+		for (const FOscillatingPartEntry& Entry : OscillatingParts)
+		{
+			if (Entry.Mesh)
+			{
+				Entry.Mesh->SetRelativeRotation(Entry.BaseLocalQuat);
+			}
+		}
+	}
+}
+
+void AOutpostScene::UpdateOscillatingParts()
+{
+	if (IsDedicatedServerMode() || !bRealVisualsActive || OscillatingParts.IsEmpty())
+	{
+		return;
+	}
+	const bool bActive = bCoreOscillationActive || (CVarCoreOscillation.GetValueOnGameThread() != 0);
+	if (!bActive)
+	{
+		return;
+	}
+	const UWorld* World = GetWorld();
+	const double TimeSec = World ? World->GetTimeSeconds() : 0.0;
+	for (const FOscillatingPartEntry& Entry : OscillatingParts)
+	{
+		if (!Entry.Mesh || !Entry.Mesh->IsVisible())
+		{
+			continue;
+		}
+		const float RollDeg = OutpostSceneRules::ComputeOscillateRollDegrees(TimeSec, Entry.AmplitudeDeg, Entry.PhaseRad);
+		const FQuat RollQuat = FRotator(0.f, 0.f, RollDeg).Quaternion();
+		Entry.Mesh->SetRelativeRotation(Entry.BaseLocalQuat * RollQuat);
+	}
+}
+
+void AOutpostScene::RegisterCoreSetupForTests(
+	const FOutpostCoreConfig& InConfig,
+	const FOutpostSceneFile& File,
+	const TMap<int32, UStaticMeshComponent*>& SpawnedComps)
+{
+	CoreConfig = InConfig;
+	for (int32 Idx = 0; Idx < File.Instances.Num(); ++Idx)
+	{
+		UStaticMeshComponent* Comp = SpawnedComps.FindRef(Idx);
+		if (!Comp) { continue; }
+		const FOutpostSceneInstance& Inst = File.Instances[Idx];
+		if (Inst.ParentIndex != INDEX_NONE)
+		{
+			if (UStaticMeshComponent* Parent = SpawnedComps.FindRef(Inst.ParentIndex))
+			{
+				Comp->AttachToComponent(Parent, FAttachmentTransformRules::KeepWorldTransform);
+			}
+		}
+		FSingleComponentEntry SE;
+		SE.Mesh = Comp;
+		SE.Zone = Inst.Zone;
+		SE.SwitchName = Inst.SwitchName;
+		SE.bUseCollision = Inst.bUseUCX;
+		SE.bLogicalVisible = !(Inst.bHasHiddenField && Inst.bHidden);
+		Comp->SetVisibility(SE.bLogicalVisible);
+		BaseSingleEntries.Add(SE);
+
+		if (Inst.OscillateRollDeg > 0.f)
+		{
+			FOscillatingPartEntry Osc;
+			Osc.Mesh = Comp;
+			Osc.BaseLocalQuat = Comp->GetRelativeRotation().Quaternion();
+			Osc.AmplitudeDeg = Inst.OscillateRollDeg;
+			Osc.PhaseRad = OutpostSceneRules::ComputeCandlePhaseRad(Comp->GetComponentLocation());
+			Osc.SwitchName = Inst.SwitchName;
+			OscillatingParts.Add(Osc);
+		}
+	}
+	BindCoreArticulations(SpawnedComps);
+	SpawnSectionLights(File, FTransform::Identity, SpawnedComps, BaseLights, BaseLightEntries);
 }
 
 AOutpostScene* AOutpostScene::FindScene(UWorld* World)
@@ -2166,6 +3870,185 @@ void AOutpostScene::UpdateDynamicLods(float DeltaSeconds)
 	ApplySingleLods(CourtyardSingleEntries);
 }
 
+void AOutpostScene::BuildKernFogBands(const TArray<FOutpostFogBandDef>& Bands)
+{
+	if (IsDedicatedServerMode() || bKernFogLoaded || Bands.IsEmpty())
+	{
+		return;
+	}
+	bKernFogLoaded = true;
+	const bool bShowReal = bRealVisualsActive;
+	const bool bEnabled = CVarKernFogEnabled.GetValueOnGameThread() != 0;
+	const float DensityScale = FMath::Max(0.f, CVarKernFogDensityScale.GetValueOnGameThread());
+	const float BaseVolRadius = FMath::Max(1.f, ULocalFogVolumeComponent::GetBaseVolumeSize());
+
+	for (const FOutpostFogBandDef& Band : Bands)
+	{
+		ULocalFogVolumeComponent* FogComp = NewObject<ULocalFogVolumeComponent>(this);
+		FogComp->SetMobility(EComponentMobility::Movable);
+		FogComp->SetupAttachment(RootComponent);
+		FogComp->SetWorldLocation(Band.PosCm);
+		FogComp->SetWorldScale3D(Band.RadiusCm / BaseVolRadius);
+		FogComp->SetFogAlbedo(Band.ColorLinear);
+		FogComp->SetFogEmissive(FLinearColor::Black);
+		FogComp->SetHeightFogExtinction(0.0f);
+		FogComp->SetRadialFogExtinction(Band.PeakOpacity * DensityScale);
+		FogComp->SetVisibility(bShowReal && bEnabled);
+		FogComp->RegisterComponent();
+
+		KernFogComponents.Add(FogComp);
+		FKernFogEntry Entry;
+		Entry.Fog = FogComp;
+		Entry.BasePeakOpacity = Band.PeakOpacity;
+		KernFogEntries.Add(Entry);
+	}
+	LastKernFogEnabledCVar = bEnabled ? 1 : 0;
+	LastKernFogDensityScaleCVar = DensityScale;
+	UE_LOG(LogTemp, Display, TEXT("outpost scene: spawned %d local mist bands from Nebel.json"), KernFogEntries.Num());
+}
+
+void AOutpostScene::BuildKernFogBandsForTests(const TArray<FOutpostFogBandDef>& Bands)
+{
+	BuildKernFogBands(Bands);
+}
+
+void AOutpostScene::UpdateKernFogBands()
+{
+	const bool bEnabled = CVarKernFogEnabled.GetValueOnGameThread() != 0;
+	const float DensityScale = FMath::Max(0.f, CVarKernFogDensityScale.GetValueOnGameThread());
+	const bool bVis = !IsDedicatedServerMode() && bRealVisualsActive && bEnabled;
+
+	LastKernFogEnabledCVar = bEnabled ? 1 : 0;
+	LastKernFogDensityScaleCVar = DensityScale;
+
+	for (const FKernFogEntry& Entry : KernFogEntries)
+	{
+		if (!Entry.Fog)
+		{
+			continue;
+		}
+		Entry.Fog->SetRadialFogExtinction(Entry.BasePeakOpacity * DensityScale);
+		Entry.Fog->SetVisibility(bVis);
+	}
+}
+
+void AOutpostScene::UpdateDynamicKernForest(float DeltaSeconds, bool bForceUpdate)
+{
+	if (!bKernForestDynamicActive || IsDedicatedServerMode())
+	{
+		return;
+	}
+	const int32 QualityTier = FMath::Clamp(CVarKernQualityTier.GetValueOnGameThread(), 0, 2);
+	const bool bTierChanged = QualityTier != LastKernQualityTier;
+
+	KernForestUpdateAccumulator += DeltaSeconds;
+	if (!bForceUpdate && !bKernForestDirty && !bTierChanged && KernForestUpdateAccumulator < 0.25f)
+	{
+		return;
+	}
+
+	FVector ViewLoc = FVector::ZeroVector;
+	if (const UWorld* World = GetWorld())
+	{
+		if (const APlayerController* PC = World->GetFirstPlayerController())
+		{
+			FRotator ViewRot = FRotator::ZeroRotator;
+			PC->GetPlayerViewPoint(ViewLoc, ViewRot);
+		}
+	}
+
+	const bool bCameraMoved = FVector::DistSquared(ViewLoc, LastKernCameraPos) >= (250.0 * 250.0);
+	if (!bForceUpdate && !bKernForestDirty && !bTierChanged && !bCameraMoved)
+	{
+		KernForestUpdateAccumulator = 0.f;
+		return;
+	}
+
+	KernForestUpdateAccumulator = 0.f;
+	bKernForestDirty = false;
+	LastKernQualityTier = QualityTier;
+	LastKernCameraPos = ViewLoc;
+
+	TArray<FOutpostKernEvaluatedInstance> Evaluated;
+	Evaluated.Reserve(4096);
+	OutpostSceneRules::EvaluateKernTrees(KernTreesData, ViewLoc, Evaluated);
+	OutpostSceneRules::EvaluateKernPatches(KernPatchesData, ViewLoc, QualityTier, Evaluated);
+
+	TMap<FKernHismKey, TArray<FTransform>> Buckets;
+	for (const FOutpostKernEvaluatedInstance& Ev : Evaluated)
+	{
+		if (Ev.Mesh.IsNone())
+		{
+			continue;
+		}
+		FKernHismKey Key;
+		Key.Mesh = Ev.Mesh;
+		Key.MinLOD = Ev.MinLOD;
+		Key.bCastShadow = Ev.bCastShadow;
+		Buckets.FindOrAdd(Key).Add(Ev.Transform);
+	}
+
+	const bool bShowReal = bRealVisualsActive;
+	// Clear any existing HISM whose bucket is now empty.
+	for (TPair<FKernHismKey, TObjectPtr<UHierarchicalInstancedStaticMeshComponent>>& Pair : KernDynamicHisms)
+	{
+		UHierarchicalInstancedStaticMeshComponent* Hism = Pair.Value;
+		if (!Hism)
+		{
+			continue;
+		}
+		if (!Buckets.Contains(Pair.Key))
+		{
+			if (Hism->GetInstanceCount() > 0)
+			{
+				Hism->ClearInstances();
+			}
+			Hism->SetVisibility(false);
+		}
+	}
+
+	// Populate active buckets, reusing persistent HISM components per (Mesh, MinLOD, bCastShadow).
+	for (const TPair<FKernHismKey, TArray<FTransform>>& Pair : Buckets)
+	{
+		const FKernHismKey& Key = Pair.Key;
+		const TArray<FTransform>& Transforms = Pair.Value;
+		if (Transforms.IsEmpty())
+		{
+			continue;
+		}
+		TObjectPtr<UHierarchicalInstancedStaticMeshComponent>* ExistingPtr = KernDynamicHisms.Find(Key);
+		UHierarchicalInstancedStaticMeshComponent* Hism = ExistingPtr ? ExistingPtr->Get() : nullptr;
+		if (!Hism)
+		{
+			UStaticMesh* Mesh = LoadMeshCached(Key.Mesh);
+			if (!Mesh)
+			{
+				continue;
+			}
+			Hism = NewObject<UHierarchicalInstancedStaticMeshComponent>(this);
+			Hism->SetStaticMesh(Mesh);
+			Hism->SetMobility(EComponentMobility::Static);
+			Hism->SetupAttachment(RootComponent);
+			Hism->SetCollisionProfileName(TEXT("NoCollision"));
+			Hism->SetCanEverAffectNavigation(false);
+			Hism->SetCastShadow(Key.bCastShadow);
+			if (Key.MinLOD > 0)
+			{
+				Hism->bOverrideMinLOD = true;
+				Hism->MinLOD = Key.MinLOD;
+			}
+			Hism->SetVisibility(bShowReal);
+			Hism->RegisterComponent();
+			KernDynamicHismComponents.Add(Hism);
+			KernDynamicHisms.Add(Key, Hism);
+		}
+
+		Hism->ClearInstances();
+		Hism->AddInstances(Transforms, false, true, false);
+		Hism->SetVisibility(bShowReal);
+	}
+}
+
 void AOutpostScene::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
@@ -2175,7 +4058,25 @@ void AOutpostScene::Tick(float DeltaSeconds)
 	{
 		RefreshVisualMode();
 	}
+	else if (!FMath::IsNearlyEqual(CVarPointLightScale.GetValueOnGameThread(), LastPointLightScaleCVar)
+		|| !FMath::IsNearlyEqual(CVarLegacyLightScale.GetValueOnGameThread(), LastLegacyLightScaleCVar)
+		|| !FMath::IsNearlyEqual(CVarPointLightMaxDrawScale.GetValueOnGameThread(), LastMaxDrawScaleCVar)
+		|| (CVarEnablePointLights.GetValueOnGameThread() != 0 ? 1 : 0) != LastEnablePointLightsCVar
+		|| (CVarEnableWallSeamLights.GetValueOnGameThread() != 0 ? 1 : 0) != LastEnableWallSeamLightsCVar)
+	{
+		UpdateSceneLightStates();
+	}
+
+	if ((CVarKernFogEnabled.GetValueOnGameThread() != 0 ? 1 : 0) != LastKernFogEnabledCVar
+		|| !FMath::IsNearlyEqual(CVarKernFogDensityScale.GetValueOnGameThread(), LastKernFogDensityScaleCVar))
+	{
+		UpdateKernFogBands();
+	}
 
 	UpdateOrbitingParts();
 	UpdateDynamicLods(DeltaSeconds);
+	UpdateDynamicKernForest(DeltaSeconds);
+	UpdateCandleFlicker();
+	UpdateCoreArticulations(DeltaSeconds);
+	UpdateOscillatingParts();
 }
