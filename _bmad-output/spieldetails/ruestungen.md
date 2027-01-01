@@ -6,6 +6,7 @@ Stand 2027-01-01. Kennzeichnung wie im [Game-Design](game-design.md). Ausarbeitu
 
 - Es gibt einen grundlegenden Körper. Rüstungsteile werden einzeln darübergezogen und lassen sich austauschen, zum Beispiel nur die Schuhe.
 - Zehn Rüstungssets schon in der Demo, jedes mit eigenen Formen und eigenem 3D-Modell, nicht alle weiß und rot. Auch extravagante Formen sind erwünscht.
+- Dazu zwei deutlich extravagantere Sets, an Classic WoW angelehnt, mit extremen Schultern und Helmen. Zusammen also zwölf. Entwürfe: [Sets 1 bis 10](../concept-art-figuren/sets-01.webp), [Sets 11 und 12](../concept-art-figuren/sets-11-12.webp).
 - Neben den Rüstungsteilen gibt es Plätze für Abzeichen, Erkennungsmarken und Geräte wie ein Nachtsichtgerät. Die genaue Zahl klärt der Thread Interface-Design.
 
 ## Aufbau der Figur
@@ -26,6 +27,7 @@ Stand 2027-01-01. Kennzeichnung wie im [Game-Design](game-design.md). Ausarbeitu
 - Alle Teile nutzen dasselbe Skelett und dieselben Bewegungen.
 - Jedes Teil nennt, welche Bereiche des Grundkörpers es verdeckt. Diese werden ausgeblendet, damit nichts durchschaut.
 - Große Schultern, Kragen und Platten dürfen beim Zielen, Ausweichen, Hocken und Liegen nicht durch Kopf, Arme oder Waffe gehen.
+- Sehr große Schultern und Helme dürfen dem Spieler beim Zielen nicht die Sicht nehmen. Kamera und Durchsichtigkeit werden mit Set 11 und 12 geprüft.
 - Die Lebensanzeige auf dem Rücken sitzt bei jedem Set an derselben Stelle.
 - Leicht, mittel und schwer müssen am Umriss erkennbar sein, weil die Rüstung die Unterklasse bestimmt.
 - Der Trupp wird aus denselben Teilen gebaut. Seine Startrüstungen können damit später auch Spieler tragen.

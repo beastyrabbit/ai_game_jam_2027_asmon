@@ -164,3 +164,11 @@ Main schlägt vor, mit dem Krötenvolk B zu beginnen. Knall und Rauch verraten d
 Für das Küstenvolk F vor der Modellierung eine eigenständigere Kopfform entwickeln. Die bisherige Kombination aus Tintenfischkopf und Gesichtstentakeln erinnert an bekannte Figuren.
 
 [Hirte B, Entwurf 1](hirte-b-01.webp) trägt eine einzelne Bernsteinkapsel über der Schulter. Ein Schlauch führt zur Handfläche. Mit der Seilwinde könnte er Gefallene in Deckung ziehen. Die Kapsel soll als Schwachstelle die Wiederbelebung unterbrechen. Vor der Modellierung das lose Seil am Gürtel sichern, damit die Knie frei bleiben. Auswahl offen.
+
+## Zehn Sets in der Demo
+
+Die neue Vorgabe ersetzt die frühere Planung für später. Spares Startausrüstung zählt als Set 1. Alle zehn Sets sollen bereits in der Demo frei mischbar sein. [Nummerierter Bogen](sets-01.webp) und [Vorschläge zu Gewicht, Farben und Herkunft](sets-01.md). Auswahl offen.
+
+## Zusätzliche Rüstungen 11 und 12
+
+Der Nutzer wünscht zwei weitere, deutlich extravagantere Sets mit besonders großen Schulterstücken oder Helmen. [Glutwerk und Gezeitenkrone](sets-11-12.webp) sind Vorschläge. Der erste Bogen bleibt unverändert. [Herkunft und Hinweise zum Mischen](sets-01.md#zwei-zusätzliche-entwürfe).

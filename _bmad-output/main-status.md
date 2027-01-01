@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 18:02 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 18:08 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -52,15 +52,15 @@ Stand 2027-01-01 18:02 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Karte | `karte/` | Kern, Region und Teileliste fertig. Größe und Aufteilung der Spielwelt gefallen dem User (Insel 12 x 10 km, Demo 1,5 x 1,5 km). Die Spielerkarte und Minimap waren ihm zu hässlich und werden gerade gemalt |
 | Interface-Design | `interface/` | Kampfbildschirm und Menüs bestätigt. Figur und Tasche als einzelne Fenster mit neun Plätzen plus Waffen liegen beim User |
 | Story und Quests | `story/` | **Fertig**, vom User freigegeben: neun Hauptquests, neuer Pflichtteil H2b, 50 Nebenquests, 6 wiederholbare Aufträge, 8 Ereignisse. Gebaut werden zuerst nur die Hauptquests des Kerns und H2b |
-| Concept Art: Figuren und Gegner | `concept-art-figuren/` | Trupp, Läufer und Waffen von sechs klugen Völkern vorläufig bestätigt. Beim User: Wiederbelebungsstab statt Seilwinde für den Hirten. Danach Brutmutter und Tender Ovid |
+| Concept Art: Figuren und Gegner | `concept-art-figuren/` | Zehn Rüstungssets gefallen dem User, zwei extravagante (11 und 12) auf seinen Wunsch ergänzt und liegen bei ihm, ebenso der Wiederbelebungsstab für den Hirten. Danach Brutmutter und Tender Ovid |
 | Concept Art: Titel und Logo | `concept-art-titel/` | **Vorläufig fertig**, vom User bestätigt. Titelbild `relikt-dch.webp`, Schriftzug `titel-marken.png`, Spielsymbol `zeichen-11.png`, Abzeichen `clemency-4.webp`. Reinzeichnung nach den 3D-Modellen |
 | Wissen zu Bild- und Videogeneratoren | nur lokal | **Fertig**, Leitfaden an Concept Art gegeben |
-| 3D-Pflanzen | `pflanzen/` auf Branch `jam/pflanzen` | Alle 25 Arten, drei kleine Schwebewesen und erste Fassung des toten Baums (Spitze +96 m), Commit afb97e8. Jetzt großes Schwebewesen mit Video, toter Baum zweite Fassung, mehr Wuchsformen |
+| 3D-Pflanzen | `pflanzen/` auf Branch `jam/pflanzen` | Alle 25 Arten, Schwebewesen mit Video und erste Fassung des toten Baums, Commit 57b2029. Jetzt toter Baum zweite Fassung, mehr Wuchsformen |
 | Technik und Engine | `technik/` auf Branch `jam/technik` | **Der Schießraum ist spielbar und liegt beim User**, Commit a66c8cd. Gemeinsame Reihenfolge aller Aufträge in `technik/auftraege.md`, Commit 1585faf. Vereinzelte Ruckler noch offen |
 | 3D-Modelle | `modelle/` auf Branch `jam/modelle` | Zweite, wuchtige Fassung von Spare, Commit 530fb8c, liegt beim User. Ebenso zehn Waffenentwürfe. Drei bewegliche Käfer fertig. Jetzt wird Spare in Grundkörper und fünf Rüstungsteile zerlegt |
 | 3D-Welt | `welt-modelle/` auf Branch `jam/welt` | Innenhof in drei Zuständen mit sieben Arbeitsplätzen für NPCs, Cult-Teile, Nest, Bulldozer, Commit f256c6f. Jetzt Soft Landing, danach Post Relief von außen und die Halle des Porters |
 | Unreal-Funktionen nutzen | `technik/unreal-funktionen.md`, `technik/unreal-anleitungen.md` | fertig: Entscheidung je Funktion, Lizenzen, elf Aufträge U1 bis U11, Anleitungen aus 37 Videos |
-| Programmierung | Branch `jam/spiel` | Aufträge 1, 2 und 3 kompilieren, Commit 4849881. Tests auf dem Bau-PC laufen. Danach 6a und 5 |
+| Programmierung | Branch `jam/spiel` | **Die ganze Kernkarte läuft**, Commit 4849881: alle 8 Tests bestanden, Weg vom Landedeck bis ins Nest bestätigt, rund 70 Bilder pro Sekunde im Kampf, Server mit drei Bots stabil. Noch nicht gepackt, noch kein Lasttest mit 300 wachen Gegnern. Jetzt 5 und 6a ohne Bau-PC |
 
 ## Nächste Schritte
 
@@ -69,7 +69,7 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | Schritt | Voraussetzung | Stand |
 | --- | --- | --- |
 | 3D: Grundkörper und Spares Startrüstung in fünf Teilen | zweite Fassung von Spare fertig | **läuft**. Gemeinsame Oberflächen für alle Sets, sonst reicht der Platz nicht |
-| 3D: zweites Rüstungsset als Beweis für den Wechsel, danach acht weitere | Grundkörper, Entwürfe | danach |
+| 3D: zweites Rüstungsset als Beweis für den Wechsel, danach zehn weitere | Grundkörper, Entwürfe in `concept-art-figuren/sets-01.webp` und `sets-11-12.webp` | Set 03 als Beweis, danach die übrigen |
 | U1 bis U3: Waffengriff, Oberflächen, Rüstungswechsel | Importtest 6a, Spare mit Grundkörper und zwei Sets | wartet auf Bau-PC und 3D-Modelle, danach Neon |
 | U4: MetaHuman-Kopf testen, zuerst Garrity | U3. Rohdaten der Köpfe nie ins öffentliche Repo und nie an Bildmodelle | wartet |
 | Bewegungen für Spare und NPCs | Generator in Unreal 5.9 (NVIDIA Kimodo, experimentell). Zugang bei Hugging Face zu Meta-Llama-3-8B-Instruct, Bau-PC frei | Lizenz laut Recherche in Ordnung, 12 GB Grafikspeicher reichen voraussichtlich. Wartet auf den Zugang durch den User und auf den Bau-PC. Waffengriff, Nachladen, Treffer und Sterben entstehen in Control Rig |
@@ -83,7 +83,7 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | U5, U8 bis U11: Käferfüße, Licht, Ton, Masse, Editorhilfe | siehe `technik/unreal-funktionen.md` | danach |
 | 3D: Bulldozer und Baumsturz | keine Bildvorlage nötig | beide gebaut, die Szene entsteht in Unreal mit den Aufträgen zur lebendigen Welt |
 | 3D: Pflanzenbaukasten | alle 25 Arten gebaut | **läuft**: auf rund 80 Baumformen und 60 kleinere erweitern. Roh 19,6 MB, notfalls fallen 8,1 MB doppelte Fertigmodelle weg |
-| Aufträge 1, 2, 3, 5, 6a: Packen, graue Räume, Laufwege, Lasttest, Importtest | Engine gebaut, Bau-PC frei | Erster Lauf von 1, 2 und 3 auf dem Bau-PC. Gebaut wird nicht, während der User spielt oder streamt |
+| Aufträge 1, 2, 3, 5, 6a: Packen, graue Räume, Laufwege, Lasttest, Importtest | Engine gebaut, Bau-PC frei | 2 und 3 laufen. Offen: Packlauf, 300 wache Gegner, 5, 6a. Der Bau-PC gehört gerade der Technik für die Testfassung des Users |
 | Pflanzen in Unreal vergleichen: fertiges Modell gegen Bausteinliste | Auftrag 6a, Testpaket auf `jam/pflanzen`, Commit aba64b1 | wartet auf den Bau-PC |
 | Schießraum spielen | Schleichen eingebaut, Windows-Fassung gepackt, läuft mit Proton | Technik arbeitet daran, danach ist der User dran |
 | Gegnerverhalten und Waffen, Aufträge 4 und 6 | Schießraum gefällt dem User | wartet auf den Schießraum |
@@ -111,7 +111,7 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 - Spielzeit: Der Kern muss früh gemessen werden, auch mit jemandem, der ihn nicht kennt. Mitglieder des Jam-Discords dürfen dafür nicht gefragt werden.
 - Hosting: Ein Mietserver für etwa 30 Euro im Monat ist vom User für ein bis zwei Monate genehmigt. Bestellt wird erst, wenn er gebraucht wird. Standort und Laufzeit nach dem Jam sind offen.
 - Abstand zu Warhammer: Die großen Schulterplatten, der hohe Kragen und der Held ohne Helm auf dem Titelbild erinnern an Space Marines. Beim Abgleich mit den 3D-Modellen Umriss und Schultern deutlicher eigenständig machen.
-- Rüstungen: Grundkörper mit einzeln wechselbaren Teilen, zehn eigenständige Sets **schon in der Demo**, nicht alle in Weiß und Rot. Aufbau in `spieldetails/ruestungen.md`. Ideen in `trupp-04.png`. Die geplanten 35 MB für Spieler, Waffen und Begleiter reichen dafür voraussichtlich nicht, gemessen wird am ersten Set.
+- Rüstungen: Grundkörper mit einzeln wechselbaren Teilen, zwölf eigenständige Sets **schon in der Demo**, zwei davon extrem extravagant wie in Classic WoW, nicht alle in Weiß und Rot. Aufbau in `spieldetails/ruestungen.md`. Ideen in `trupp-04.png`. Die geplanten 35 MB für Spieler, Waffen und Begleiter reichen dafür voraussichtlich nicht, gemessen wird am ersten Set.
 - Repo: GitHub gibt 10 GiB LFS-Speicher und 10 GiB Datenverkehr im Monat kostenlos. Nur geprüfte Fassungen einchecken. Kein GitHub-Runner auf privaten Rechnern.
 - Animationen: Eine gute Quelle für Gewehr-Animationen fehlt noch. Das Game Animation Sample von Epic trägt den Hinweis "Allows usage with AI: No" und wird ohne Klärung nicht benutzt.
 - Was passiert, wenn der Spielserver ausfällt? Das Spiel muss allein spielbar und für die Organisatoren prüfbar bleiben.

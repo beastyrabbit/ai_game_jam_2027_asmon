@@ -1,0 +1,33 @@
+# Zehn Rüstungen für die Demo
+
+[Vergleich](sets-01.webp) · [Regeln für den Wechsel](../spieldetails/ruestungen.md)
+
+Die Nummern gelten für dieses Blatt. Namen, Gewicht und Herkunft sind Vorschläge. Set 1 übernimmt Spares bestätigte Startausrüstung.
+
+| Nr. | Arbeitsname | Gewicht | Herkunft | Farben |
+|---|---|---|---|---|
+| 1 | Landungstrupp | Mittel | Spares reguläre Ausrüstung | Cremeweiß und Oxidrot |
+| 2 | Pfadfinder | Leicht | Späher der Urwaldstraße | Moosgrün und Senfgelb |
+| 3 | Leitplanke | Schwer | Aus Wracks und Straßenschildern geborgen | Rostorange, Stahl und Weiß |
+| 4 | Häutung | Mittel | Aus Platten erlegter Käfer gefertigt | Blauschwarz und Sand |
+| 5 | Schachtwache | Schwer | Schutzanzug der Bohrmannschaften | Ockergelb und Anthrazit |
+| 6 | Tiefwasser | Leicht | Bergungstrupps im Sumpf | Petrol und Kupfer |
+| 7 | Erbstück | Mittel | Aus Bauteilen der alten Hochkultur | Lapislazuli und Messing |
+| 8 | Hochamt | Schwer | Festrüstung des Cult | Burgunderrot und Altgold |
+| 9 | Ersthelfer | Leicht | Feldlazarett des Außenpostens | Aschgrau und Orange |
+| 10 | Blitzfänger | Mittel | Wartungstrupps der Stromversorgung | Violett und Titan |
+
+## Freier Wechsel
+
+Jedes Set liefert Helm, Brust mit Schultern und Oberarmen, Handschuhe mit Unterarmen, Beine bis zum Knie und Stiefel mit Schienbeinschutz. Grundkörper, Skelett, Übergänge und Position der Lebensanzeige am Rücken bleiben gleich. Das Blatt zeigt die Formensprache. Passform, Bewegungsfreiheit und verdeckte Körperflächen müssen am 3D-Modell geprüft werden.
+
+## Zwei zusätzliche Entwürfe
+
+[Vergleich 11 und 12](sets-11-12.webp). Die ersten zehn bleiben erhalten.
+
+| Nr. | Arbeitsname | Gewicht | Herkunft | Farben |
+|---|---|---|---|---|
+| 11 | Glutwerk | Schwer | Ausgemusterte Schmelzöfen der Gießerei | Eisen, Kupfer, Dunkelrot und Glutorange |
+| 12 | Gezeitenkrone | Mittel | Zeremonielle Rüstung einer versunkenen Küstenstadt | Türkis, Perlmutt und Gold |
+
+Beim Glutwerk gehören die Ofenaufsätze zur Brust, bei der Gezeitenkrone alle fünf Fächer zum Helm. Für die Kombination beider Teile die Ofenaufsätze hinter den Fächer versetzen. Sicht beim Zielen, Kopfdrehung und freie Waffenführung am Modell testen.

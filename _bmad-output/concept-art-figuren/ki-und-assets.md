@@ -70,3 +70,11 @@ OpenAI Codex (gpt-6.3-astra) für die zwei Waffenkonzepte, [Bildanweisung](volk-
 ## Hirte B 01
 
 OpenAI Codex (gpt-6.3-astra) für Entwurf, [Bildanweisung](hirte-b-01.txt) und Sichtprüfung. Eine Anfrage über CLIProxyAPI mit gpt-image-2.6-sunburst, high. Ein [Bild](hirte-b-01.webp), 1024 × 1536. Pillow für WebP und den [eigenen Schützenausschnitt](hirte-b-ref.webp) aus volk-waffen-01.webp. Keine fremden Assets.
+
+## Rüstungssets 01
+
+OpenAI Codex (gpt-6.3-astra) für die neun weiteren Ausrüstungen, Namen, [Bildanweisung](sets-01.txt) und Prüfung. Eine Anfrage über CLIProxyAPI mit gpt-image-2.6-sunburst, high. Ein [Rohbogen](sets-01-roh.webp) mit zehn Sets, 1536 × 1024. Eigene Vorlagen trupp-04.png und Ausschnitt aus trupp-06.png. Pillow für WebP, Größenabgleich und [Nummerierung](sets-01.webp). GNU FreeSans Bold, GPL mit Schriftausnahme, keine Schriftdatei eingebunden.
+
+## Rüstungssets 11 und 12
+
+OpenAI Codex (gpt-6.3-astra) für Entwürfe, [Bildanweisung](sets-11-12.txt) und Sichtprüfung. Eine Anfrage über CLIProxyAPI mit gpt-image-2.6-sunburst, high. Ein [Rohbogen](sets-11-12-roh.webp), 1536 × 1024, eigene Vorlage sets-01-roh.webp. Pillow für WebP, Rand und [Beschriftung](sets-11-12.webp). GNU FreeSans Bold, GPL mit Schriftausnahme, keine Schriftdatei eingebunden.
