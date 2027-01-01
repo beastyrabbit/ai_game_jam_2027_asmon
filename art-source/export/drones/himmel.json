@@ -14,6 +14,40 @@
   "collision": "none",
   "meshes": [
     {
+      "id": "D01_Mote",
+      "mesh": "Mote/SM_MT_Sky.fbx",
+      "cargo": null,
+      "size_cm": [
+        17.3,
+        24.0,
+        9.0
+      ],
+      "offset_cm": [
+        -0.0,
+        -0.0,
+        -27.5
+      ],
+      "paint_rgb_linear": [
+        0.57,
+        0.45,
+        0.32
+      ],
+      "lights_cm": [
+        [
+          5.1,
+          -8.45,
+          31.5
+        ],
+        [
+          5.1,
+          8.45,
+          31.5
+        ]
+      ],
+      "triangles": 228,
+      "bytes": 20060
+    },
+    {
       "id": "D03_Lamplighter",
       "mesh": "Sky/SM_D03_Lamplighter.fbx",
       "cargo": null,

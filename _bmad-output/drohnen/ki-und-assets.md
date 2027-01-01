@@ -54,3 +54,7 @@ OpenAI Codex (gpt-6.3-astra) in T3 Code für die beweglichen Hubkammern, Stütze
 ## Himmelskatalog · 2. Januar 2027
 
 OpenAI Codex (gpt-6.3-astra) in T3 Code für sechs neue Fernformen, die vereinfachte beladene Towline, die Zuordnung der eigenen Fernformen, Rückimport und Dokumentation. Eigene Pläne aus spieldetails/drohnen.md, vorhandene Modelle bis c3b5acdd und die Lichtfarbe sowie Verkehrsanforderungen aus OutpostAmbientDrones bei 87f8216c. Nummern gemäß Bauplan. Blender 5.3.1 mit Python, BMesh und NumPy. Keine neuen fremden Assets oder Bildanfragen.
+
+## Mote · 2. Januar 2027
+
+OpenAI Codex (gpt-6.3-astra) in T3 Code für die neue Mote mit vier verkleinerten R05-Spulen, Visier, wechselbarer Lampe, gemeinsamer Aufhängung, Flugbewegung, Fernformen, Abfragen und Prüfungen. Eigene Entwürfe der ersten Tafel aus 9dd0ebb5 und Antriebe bei 5be39ab5. Gemeinsame Werkzeuge aus Watchbill und Sextant, Blender 5.3.1 mit Python, BMesh und NumPy. Keine neuen fremden Assets oder Bildanfragen.

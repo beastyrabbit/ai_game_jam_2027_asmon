@@ -255,6 +255,10 @@ def pictures(rig, grouped, actions):
         ("Brake", "Brake", 21, 36, -11),
         ("Bank", "Bank", 30, 131, 12),
     ]:
+        if "portrait" in sys.argv:
+            if label != "Flight":
+                continue
+            az, el = plan.angle
         rigkit.play(rig, actions[clip])
         scene.frame_set(idx)
         graph = bpy.context.evaluated_depsgraph_get()
