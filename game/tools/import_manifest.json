@@ -330,6 +330,46 @@
 				"autoGenerateCollision": false,
 				"vertexColorImport": "replace"
 			}
+		},
+		{
+			"id": "shepherd_02",
+			"label": "Hirte 02 (beb2aa1: SK_Shepherd02 + 2 LODs + 9 Takes in AS_Shepherd02.fbx + 41 Knochen + 13 stock02-Karten)",
+			"type": "skeletal_character",
+			"sourceBranch": "origin/jam/gegner-3d",
+			"sourceCommit": "beb2aa1",
+			"sourceDir": "art-source/export/enemies/Shepherd02",
+			"metadataJson": "art-source/export/enemies/Shepherd02/Shepherd02.json",
+			"destContentPath": "/Game/Enemies/Shepherd",
+			"skeletalMesh": "SK_Shepherd02.fbx",
+			"lodFiles": [
+				"SK_Shepherd02_LOD1.fbx",
+				"SK_Shepherd02_LOD2.fbx"
+			],
+			"animBundleFile": "AS_Shepherd02.fbx",
+			"animPrefix": "AS_Shepherd02_",
+			"expectedRootBone": "root",
+			"expectedAnimFps": 30,
+			"textures": [
+				{ "sourceFile": "art-source/export/enemies/stock02/T_Fen_Amber.png", "destContentPath": "/Game/Enemies/Shepherd/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/enemies/stock02/T_Fen_Bone.png", "destContentPath": "/Game/Enemies/Shepherd/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/enemies/stock02/T_Fen_Brass.png", "destContentPath": "/Game/Enemies/Shepherd/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/enemies/stock02/T_Fen_Copper.png", "destContentPath": "/Game/Enemies/Shepherd/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/enemies/stock02/T_Fen_Cord.png", "destContentPath": "/Game/Enemies/Shepherd/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/enemies/stock02/T_Fen_Eye.png", "destContentPath": "/Game/Enemies/Shepherd/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/enemies/stock02/T_Fen_Fold.png", "destContentPath": "/Game/Enemies/Shepherd/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/enemies/stock02/T_Fen_Glass.png", "destContentPath": "/Game/Enemies/Shepherd/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/enemies/stock02/T_Fen_Hide.png", "destContentPath": "/Game/Enemies/Shepherd/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/enemies/stock02/T_Fen_Plate.png", "destContentPath": "/Game/Enemies/Shepherd/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/enemies/stock02/T_Fen_Rubber.png", "destContentPath": "/Game/Enemies/Shepherd/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/enemies/stock02/T_Fen_Skin.png", "destContentPath": "/Game/Enemies/Shepherd/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/enemies/stock02/T_Fen_Wood.png", "destContentPath": "/Game/Enemies/Shepherd/Shared", "role": "mask_linear" }
+			],
+			"importOptions": {
+				"uniformScale": 1.0,
+				"importMeshLods": true,
+				"autoGenerateCollision": false,
+				"vertexColorImport": "replace"
+			}
 		}
 	]
 }

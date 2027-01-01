@@ -1439,7 +1439,9 @@ def process_skeletal_character(
         expected_lods["LOD0"] = int(meta["total"])
     for k, v in meta.get("lods", {}).items():
         lk = k if str(k).startswith("LOD") else f"LOD{k}"
-        if isinstance(v, dict):
+        if isinstance(v, (int, float)):
+            expected_lods[lk] = int(v)
+        elif isinstance(v, dict):
             tris = v.get("triangles")
             if isinstance(tris, (int, float)):
                 expected_lods[lk] = int(tris)
@@ -1519,13 +1521,25 @@ def process_skeletal_character(
     else:
         sk_report["status"] = "DRY_RUN_OK"
 
-    # 4. Animations (including optional additive_local_frame_zero clips and bone masks from JSON)
+    # 4. Animations (supports per-clip FBX OR single multi-take animBundleFile like AS_Shepherd02.fbx)
     anim_prefix = str(entry.get("animPrefix", "AS_"))
+    anim_bundle_name = str(entry.get("animBundleFile", ""))
+    anim_bundle_file = (src_dir / anim_bundle_name) if anim_bundle_name else None
     expected_fps = int(entry.get("expectedAnimFps", 30))
     additive_masks: dict[str, list[str]] = meta.get("additive_local_frame_zero", {})
     anim_rows = []
+    bundle_imported = False
+    if anim_bundle_file is not None and not anim_bundle_file.is_file():
+        mismatches.append(f"Animations-Buendel fehlt: {anim_bundle_file.name}")
+    elif anim_bundle_file is not None and IN_UNREAL and skeleton is not None:
+        _, changed = ue_import_animation(
+            anim_bundle_file, skeleton, f"{dest}/Animations", options, state, force, additive_local_frame_zero=False
+        )
+        changed_count += int(changed)
+        bundle_imported = True
+
     for clip_name, cmeta in meta.get("clips", {}).items():
-        afile = src_dir / f"{anim_prefix}{clip_name}.fbx"
+        afile = anim_bundle_file if anim_bundle_file is not None else (src_dir / f"{anim_prefix}{clip_name}.fbx")
         if isinstance(cmeta, dict):
             if "frames" in cmeta:
                 expected_frames = int(cmeta["frames"])
@@ -1553,10 +1567,19 @@ def process_skeletal_character(
             arow["status"] = "MISSING_FILE"
             mismatches.append(f"Animation fehlt: {afile.name}")
         elif IN_UNREAL and skeleton is not None:
-            anim, changed = ue_import_animation(
-                afile, skeleton, f"{dest}/Animations", options, state, force, additive_local_frame_zero=is_additive_f0
-            )
-            changed_count += int(changed)
+            if bundle_imported:
+                # Multi-take FBX imports takes under dest/Animations/<TakeName> or <Stem>_Anim_<TakeName>.
+                cand_paths = [
+                    f"{dest}/Animations/{clip_name}",
+                    f"{dest}/Animations/{asset_name_from_file(anim_bundle_file.name)}_{clip_name}",
+                    f"{dest}/Animations/{anim_prefix}{clip_name}",
+                ]
+                anim = next((unreal.EditorAssetLibrary.load_asset(p) for p in cand_paths if unreal.EditorAssetLibrary.does_asset_exist(p)), None)
+            else:
+                anim, changed = ue_import_animation(
+                    afile, skeleton, f"{dest}/Animations", options, state, force, additive_local_frame_zero=is_additive_f0
+                )
+                changed_count += int(changed)
             if anim is None:
                 arow["status"] = "FAIL_IMPORT"
                 mismatches.append(f"Animation Import fehlgeschlagen: {afile.name}")
