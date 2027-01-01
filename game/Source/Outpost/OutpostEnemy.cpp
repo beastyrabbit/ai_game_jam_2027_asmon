@@ -794,6 +794,12 @@ void AOutpostEnemy::ApplyBossEncounterReset(const FVector& ResetLocation)
 	ResetProgressTracker();
 	GetCharacterMovement()->StopMovementImmediately();
 	GetCharacterMovement()->MaxWalkSpeed = GetEffectiveSpeed();
+	if (Boss && Boss->IsBroodHangingOrDropping())
+	{
+		GetCharacterMovement()->GravityScale = 0.f;
+		GetCharacterMovement()->bOrientRotationToMovement = false;
+		GetCharacterMovement()->SetMovementMode(MOVE_Flying);
+	}
 	SetActorLocation(ResetLocation, false, nullptr, ETeleportType::TeleportPhysics);
 	OnRep_State(Old);
 	ForceNetUpdate();
@@ -1147,7 +1153,9 @@ void AOutpostEnemy::Activate(int32 DefIndex, const FVector& Location)
 	// Never spawn an enemy embedded inside blocking world debris (e.g. SM_Hoch_Bruch) or off the NavMesh:
 	// project to NavMesh and resolve an unobstructed capsule spot so both spawn and HomeLocation are guaranteed clear.
 	FVector SpawnLoc = Location + FVector(0.f, 0.f, CapsuleHalfHeight + 5.f);
-	if (UWorld* World = GetWorld())
+	const bool bKeepAirborneBoss = (Boss && Boss->IsBroodHangingOrDropping())
+		|| Def().Id.Equals(TEXT("broodmother"), ESearchCase::IgnoreCase);
+	if (UWorld* World = GetWorld(); World && !bKeepAirborneBoss)
 	{
 		const FCollisionShape CapsuleShape = FCollisionShape::MakeCapsule(CapsuleRadius, CapsuleHalfHeight);
 		FCollisionQueryParams OverlapParams(SCENE_QUERY_STAT(OutpostEnemySpawnCheck), false, this);
@@ -1822,7 +1830,16 @@ void AOutpostEnemy::OnRep_State(const FOutpostEnemyState& Old)
 	else if (!State.bDead && bRespawned)
 	{
 		GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
-		GetCharacterMovement()->SetMovementMode(MOVE_Falling);
+		if (Boss && Boss->IsBroodHangingOrDropping())
+		{
+			GetCharacterMovement()->GravityScale = 0.f;
+			GetCharacterMovement()->bOrientRotationToMovement = false;
+			GetCharacterMovement()->SetMovementMode(MOVE_Flying);
+		}
+		else
+		{
+			GetCharacterMovement()->SetMovementMode(MOVE_Falling);
+		}
 	}
 }
 

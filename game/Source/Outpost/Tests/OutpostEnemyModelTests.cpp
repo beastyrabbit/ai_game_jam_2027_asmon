@@ -139,6 +139,38 @@ bool FOutpostEnemyModelFallbackAndDataTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Spitter model expects 12 hit zones (C11)"), Data->Enemies()[SpitterIdx].Model.ExpectedPartCount, 12);
 	TestEqual(TEXT("Caustic Spitter model expects 12 hit zones (C11)"), Data->Enemies()[CausticIdx].Model.ExpectedPartCount, 12);
 
+	// Verify Brood Mother Mater.json (d4efeef) integration: SK_Mater, all 19 clips with cues & speeds, 11 bone hit zones, world-matrix flag!
+	const int32 BroodIdx = Data->FindEnemyIndex(TEXT("broodmother"));
+	if (TestTrue(TEXT("broodmother defined in enemies.json"), BroodIdx != INDEX_NONE))
+	{
+		const FOutpostEnemyModelDef& MaterModel = Data->Enemies()[BroodIdx].Model;
+		TestEqual(TEXT("BroodMother skeletal mesh path points to SK_Mater"),
+			MaterModel.SkeletalMeshPath, FString(TEXT("/Game/Enemies/BroodMother/SK_Mater.SK_Mater")));
+		TestTrue(TEXT("BroodMother enables UseWorldMatrixPlacement so ue_world_matrix applies strictly once"),
+			MaterModel.UseWorldMatrixPlacement);
+		TestEqual(TEXT("BroodMother defines all 19 AS_Mater_* clips"), MaterModel.NamedClips.Num(), 19);
+		TestEqual(TEXT("BroodMother defines all 11 bone-bound hit zones"), MaterModel.HitZones.Num(), 11);
+		TestTrue(TEXT("Mater Pursue reference speed == 74 cm/s"), FMath::IsNearlyEqual(MaterModel.WalkRefSpeedCmS, 74.f, 0.1f));
+		TestTrue(TEXT("Mater Charge reference speed == 92 cm/s"), FMath::IsNearlyEqual(MaterModel.RunRefSpeedCmS, 92.f, 0.1f));
+		TestTrue(TEXT("Mater ChargeRun reference speed == 92 cm/s"), FMath::IsNearlyEqual(MaterModel.ChargeRefSpeedCmS, 92.f, 0.1f));
+		const FOutpostEnemyNamedClipDef* DropClip = MaterModel.FindNamedClip(FName(TEXT("Drop")));
+		TestTrue(TEXT("Drop clip metadata matches 72 frames / cue 58 @ 30 fps (1.933 s impact, 2.400 s end)"),
+			DropClip && DropClip->LastFrame == 72 && DropClip->CueFrame == 58
+			&& FMath::IsNearlyEqual(DropClip->GetCueSeconds(), 1.9333f, 0.005f)
+			&& FMath::IsNearlyEqual(DropClip->GetDurationSeconds(), 2.400f, 0.005f));
+
+		// Verify speed-scaled locomotion playback for Mater (Pursue 74 cm/s, Charge 92 cm/s -> playRate scales linearly when faster!).
+		EOutpostLocomotionClip Prim = EOutpostLocomotionClip::Idle, Sec = EOutpostLocomotionClip::Idle;
+		float SecW = 0.f, Rate = 0.f;
+		OutpostEnemyAnimRules::ComputeLocomotionBlend(74.f, false, 74.f, 92.f, 92.f, Prim, Sec, SecW, Rate);
+		TestTrue(TEXT("Mater at 74 cm/s plays Pursue at 1.0x"), Prim == EOutpostLocomotionClip::Walk && FMath::IsNearlyEqual(Rate, 1.0f, 0.05f));
+		OutpostEnemyAnimRules::ComputeLocomotionBlend(92.f, true, 74.f, 92.f, 92.f, Prim, Sec, SecW, Rate);
+		TestTrue(TEXT("Mater charging at 92 cm/s plays Charge at 1.0x"), Prim == EOutpostLocomotionClip::ChargeRun && FMath::IsNearlyEqual(Rate, 1.0f, 0.05f));
+		OutpostEnemyAnimRules::ComputeLocomotionBlend(276.f, true, 74.f, 92.f, 92.f, Prim, Sec, SecW, Rate);
+		TestTrue(FString::Printf(TEXT("Mater charging 3x faster (276 cm/s) scales Charge playRate to 3.0x (got %.2f)"), Rate),
+			Prim == EOutpostLocomotionClip::ChargeRun && FMath::IsNearlyEqual(Rate, 3.0f, 0.05f));
+	}
+
 	const FOutpostEnemyModelDef& RunnerModel = Data->Enemies()[RunnerIdx].Model;
 	TestEqual(TEXT("Runner skeletal mesh path matches import_manifest"),
 		RunnerModel.SkeletalMeshPath, FString(TEXT("/Game/Enemies/Beetle/Runner/SK_Beetle_Runner.SK_Beetle_Runner")));

@@ -1576,6 +1576,14 @@ public:
 	bool IsEncounterEngaged() const { return BossState.bEncounterEngaged; }
 	bool IsThroatWindowOpen() const { return BossState.bThroatWindowOpen || BossState.Action == EOutpostBossAction::ScreamWindup; }
 	bool IsFallingToDeath() const { return BossState.Action == EOutpostBossAction::CeilingFall; }
+	/** True while Brood Mother is hanging from cave ceiling roots or executing her drop trajectory (must never be pulled to floor). */
+	bool IsBroodHangingOrDropping() const
+	{
+		return BossState.BossKind == EOutpostBossKind::BroodMother
+			&& (BossState.BroodPose == EOutpostBroodPose::Hanging
+				|| BossState.BroodPose == EOutpostBroodPose::Dropping
+				|| BossState.Action == EOutpostBossAction::CeilingFall);
+	}
 	EOutpostBossKind GetBossKind() const { return BossState.BossKind; }
 	EOutpostBossAction GetBossAction() const { return BossState.Action; }
 	EOutpostBroodPose GetBroodPose() const { return BossState.BroodPose; }

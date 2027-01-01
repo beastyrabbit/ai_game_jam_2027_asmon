@@ -1163,9 +1163,11 @@ bool FOutpostBossBroodScalingCeilingFallAndResetTest::RunTest(const FString& Par
 	QuestSys->Tick(0.1f);
 
 	TestFalse(TEXT("BroodMother died EXACTLY on cave floor impact (Finding 7)"), Brood->IsAlive());
-	TestTrue(TEXT("BroodMother physically dropped down onto cave floor"),
+	const FTransform ExpectedLanded = OutpostBossRules::GetBroodLandedWorldTransform(*Def);
+	TestTrue(TEXT("BroodMother physically dropped along Mater.json world matrices onto (-2905, 1800, -2600) facing -X"),
 		Brood->GetActorLocation().Z < HeightBeforeFall - 600.f
-		&& FMath::Abs(Brood->GetActorLocation().Z - (Def->FloorZ + 140.f)) <= 20.f);
+		&& FVector::Dist(Brood->GetActorLocation(), ExpectedLanded.GetLocation()) <= 15.f
+		&& FVector::DotProduct(Brood->GetActorForwardVector().GetSafeNormal2D(), FVector(-1.f, 0.f, 0.f)) >= 0.99f);
 	TestTrue(TEXT("Quest H8 completed cleanly on floor impact (Finding 7)"),
 		QuestSys->IsQuestCompletedForPlayer(Key, TEXT("h8_down_into_nest")));
 	TestTrue(TEXT("Real Lift unlocked cleanly on floor impact (Finding 7)"), Lift->IsBossDead());
@@ -1727,8 +1729,43 @@ bool FOutpostBossBroodReleaseEventResetReloadLateJoinTest::RunTest(const FString
 		TestNotNull(TEXT("Second player spawned behind cave_rock_sw at 12.5 m safe spot"), CoverPlayer);
 		const float CoverPlayerHealthBefore = CoverPlayer ? CoverPlayer->GetHealth() : 0.f;
 
+		// Verify Mater.json world matrices (placement.ue_world_matrix + 73 drop.ue_world_matrices @ 30 Hz, transposed once):
+		TestTrue(TEXT("Mater placement.ue_world_matrix loaded into bosses.json"), BroodDef->CeilingDrop.HasHangWorldMatrix());
+		TestTrue(TEXT("Mater landed world matrix loaded into bosses.json"), BroodDef->CeilingDrop.HasLandedWorldMatrix());
+		TestEqual(TEXT("All 73 Mater drop.ue_world_matrices loaded at 30 Hz"), BroodDef->CeilingDrop.DropWorldMatrices.Num(), 73);
+		const FTransform HangXform = OutpostBossRules::GetBroodHangWorldTransform(*BroodDef);
+		const FTransform LandedXform = OutpostBossRules::GetBroodLandedWorldTransform(*BroodDef);
+		TestTrue(TEXT("Hanging origin matches placement.ue_world_matrix (-2884.79, 1800, -1647.58)"),
+			FVector::Dist(HangXform.GetLocation(), FVector(-2884.793f, 1800.f, -1647.580f)) <= 1.f);
+		TestTrue(TEXT("Landed origin matches Mater.json (-2905, 1800, -2600)"),
+			FVector::Dist(LandedXform.GetLocation(), FVector(-2905.f, 1800.f, -2600.f)) <= 0.5f);
+		TestTrue(TEXT("Landed facing points strictly toward -X"),
+			FVector::DotProduct(LandedXform.GetUnitAxis(EAxis::X), FVector(-1.f, 0.f, 0.f)) >= 0.999f);
+		TestTrue(TEXT("Spawned BroodMother starts in Hanging pose at placement.ue_world_matrix (not pulled to floor)"),
+			Boss->GetBroodPose() == EOutpostBroodPose::Hanging
+			&& Boss->IsBroodHangingOrDropping()
+			&& Brood->GetCharacterMovement()->MovementMode == MOVE_Flying
+			&& FVector::Dist(Brood->GetActorLocation(), HangXform.GetLocation()) <= 2.f);
+
+		// Verify attack-to-Mater-clip mapping while hanging (Slash, Arc, Roots, Scream, BroodPulse).
+		TestTrue(TEXT("brood_claw_swipe maps to Slash clip"),
+			Boss->TriggerBroodAttackForTest(TEXT("brood_claw_swipe"), FVector(-1.f, 0.f, 0.f)) != 0
+			&& Boss->GetActiveClipId() == FName(TEXT("Slash")));
+		TestTrue(TEXT("brood_acid_arc maps to Arc clip"),
+			Boss->TriggerBroodAttackForTest(TEXT("brood_acid_arc"), FVector(-1.f, 0.f, 0.f)) != 0
+			&& Boss->GetActiveClipId() == FName(TEXT("Arc")));
+		TestTrue(TEXT("brood_roots_inner maps to Roots clip"),
+			Boss->TriggerBroodAttackForTest(TEXT("brood_roots_inner"), FVector(-1.f, 0.f, 0.f)) != 0
+			&& Boss->GetActiveClipId() == FName(TEXT("Roots")));
+		TestTrue(TEXT("brood_scream maps to Scream clip"),
+			Boss->TriggerBroodAttackForTest(TEXT("brood_scream"), FVector(-1.f, 0.f, 0.f)) != 0
+			&& Boss->GetActiveClipId() == FName(TEXT("Scream")));
+
 		Brood->RecordDamageContributor(Player);
 		Brood->ApplyHit(0, Brood->GetMaxHealth() + 500.f, FVector::ForwardVector, 0.f, Player);
+		TestEqual(TEXT("CeilingFall switches replicated clip to Drop"), Boss->GetActiveClipId(), FName(TEXT("Drop")));
+		TestEqual(TEXT("CeilingFall sets BroodPose to Dropping"),
+			static_cast<int32>(Boss->GetBroodPose()), static_cast<int32>(EOutpostBroodPose::Dropping));
 
 		// 1a. During the 0.400 s shudder (0..0.35 s): defeated & invulnerable, NOT released, NOT falling yet, player already nudging gently outward.
 		TestTrue(TEXT("BroodMother immediately invulnerable during 0.4 s shudder (Requirement 1)"), Brood->IsInvulnerable());
@@ -1783,10 +1820,31 @@ bool FOutpostBossBroodReleaseEventResetReloadLateJoinTest::RunTest(const FString
 		// Snapshot server replicated state for Late-Join check below!
 		SavedVictoryNetState = ReleaseState->GetReleaseState();
 
-		// 2. Boss reset reverts h8_brood_release back to intact state!
+		// 2. Boss reset reverts h8_brood_release back to intact state AND restores Hanging pose at placement.ue_world_matrix!
 		Boss->ResetBossEncounter();
 		TestFalse(TEXT("ResetBossEncounter reverts h8_brood_release back to intact (Requirement 2)"), ReleaseState->IsReleased());
+		TestEqual(TEXT("ResetBossEncounter restores BroodPose to Hanging"),
+			static_cast<int32>(Boss->GetBroodPose()), static_cast<int32>(EOutpostBroodPose::Hanging));
+		TestEqual(TEXT("ResetBossEncounter restores ActiveClipId to Hang"), Boss->GetActiveClipId(), FName(TEXT("Hang")));
+		TestTrue(TEXT("ResetBossEncounter restores placement.ue_world_matrix and MOVE_Flying (not pulled to floor)"),
+			Brood->GetCharacterMovement()->MovementMode == MOVE_Flying
+			&& FMath::IsNearlyZero(Brood->GetCharacterMovement()->GravityScale)
+			&& FVector::Dist(Brood->GetActorLocation(), HangXform.GetLocation()) <= 2.f);
 		TestEqual(TEXT("Reset broadcast fired cleanly"), DelegateResetCalls, 1);
+
+		// 2b. Verify grounded post-landing stance (-2905, 1800, -2600 facing -X) and clean reset back to Hanging!
+		Boss->ForceEnterGroundedPoseForTest();
+		TestEqual(TEXT("Grounded stance sets BroodPose to Grounded"),
+			static_cast<int32>(Boss->GetBroodPose()), static_cast<int32>(EOutpostBroodPose::Grounded));
+		TestEqual(TEXT("Grounded stance sets ActiveClipId to Idle"), Boss->GetActiveClipId(), FName(TEXT("Idle")));
+		TestTrue(TEXT("Grounded stance places origin at (-2905, 1800, -2600) facing -X"),
+			FVector::Dist(Brood->GetActorLocation(), LandedXform.GetLocation()) <= 2.f
+			&& FVector::DotProduct(Brood->GetActorForwardVector().GetSafeNormal2D(), FVector(-1.f, 0.f, 0.f)) >= 0.99f);
+		Boss->ResetBossEncounter();
+		TestEqual(TEXT("Reset from Grounded returns cleanly to Hanging pose"),
+			static_cast<int32>(Boss->GetBroodPose()), static_cast<int32>(EOutpostBroodPose::Hanging));
+		TestTrue(TEXT("Reset from Grounded returns to placement.ue_world_matrix"),
+			FVector::Dist(Brood->GetActorLocation(), HangXform.GetLocation()) <= 2.f);
 		for (const TObjectPtr<UStaticMeshComponent>& Piece : ReleaseState->GetRingPieceMeshes())
 		{
 			TestTrue(TEXT("Ring piece visible & intact again after boss reset"), Piece && Piece->IsVisible());
