@@ -12,13 +12,21 @@ Rot sind Personen in Spielergröße und herausnehmbare Teile, Gelb sind Rampen.
 
 Es gibt zwei gleichwertige Wege:
 
-1. **Textliste** `art-source/export/world/graybox/graybox.json`: 619 Klötze mit Mitte, Größe und Drehung in Unreal-Zentimetern. Passt direkt auf `AOutpostArena::Block`. Dazu Startplätze, Gegner, Lichter und sichere Flächen als `markers`.
+1. **Textliste** `art-source/export/world/graybox/graybox.json`: 629 Klötze mit Mitte, Größe und Drehung in Unreal-Zentimetern. Passt direkt auf `AOutpostArena::Block`. Dazu Startplätze, Gegner, Lichter und sichere Flächen als `markers`.
 2. **Modelle** `art-source/export/world/graybox/*.fbx`: je Raum eine Datei. Alle an die Stelle (0, 0, 0) setzen, dann passt alles zusammen. Maßstab 1, keine Drehung, Kollision liegt als `UCX_` bei.
 
 - Norden ist in Unreal -Y. Der Ursprung liegt in der Mitte des Innenhofs am Boden.
 - Decken sind eigene Dateien mit `_decke`.
 - Herausnehmbar: `sperre_osttor`, `sperre_suedtor`, `bodenplatte_porter`, `letzte_tuer`, `tuer_rueckweg`, `schleusentor_oben`, `schleusentor_unten`. Das Spiel öffnet oder entfernt sie. `wandbild` bleibt stehen.
 - `tuer_rueckweg` geht nur von innen auf, sonst überspringt man die ganze Ebene.
+
+## Rückfahrt nach dem Boss
+
+Die letzten drei Eier bleiben vor dem Aufzug und sind als Gruppe `nest_letzte_eier` entfernbar. Hinter ihnen wartet eine geschlossene Kabine mit 5 × 5 m Innenfläche. Die Skizzen oben zeigen den Stand vor dem Aufzug.
+
+Das Spiel liest `lift` aus der JSON-Datei. Beim Tod der Brutmutter (`broodmother_dead`) automatisch einschalten und die beiden Türen aus `openAtBottom` öffnen. Nach dem Einsteigen beide schließen. Die drei Teile aus `movingZones` samt Insassen gemeinsam verschieben, ohne Drehung. `path` enthält die Bodenmitte in Weltkoordinaten. Für die Modelle am Weltursprung jeweils die Differenz zum ersten Punkt verwenden. Den geraden Teilstrecken folgen. Oben nur `openAtTop` öffnen. Die beiden festen Sperren bleiben an ihren Haltestellen. Die Spiellogik für Auslösung, Mitfahrt und Nachzügler liegt bei der Technik.
+
+Der südliche Umweg hält die Kabine vom Gewölbe frei. Die Prüfung umfasst das gesamte Volumen auf allen drei Teilstrecken sowie Fußwege nach Entfernen der Eier und bei geöffneter Zieltür. Beide Türen haben 5 × 4,6 m frei. Das spätere Gelände muss den Fahrweg berücksichtigen.
 
 ## Maße
 
@@ -44,7 +52,7 @@ Es gibt zwei gleichwertige Wege:
 - Von jedem geprüften Eingang sieht man den nächsten Ausgang. Im Hof sieht man vom unteren Eingang Ausgang und Treppenfuß, in der Höhle von der Schwelle die Deckenmitte.
 - Keine offenen Stellen in Wänden und Böden an 36 Prüfpunkten.
 - Reine Laufzeit bei 5,2 m/s: untere Ebene unten herum 42 Sekunden ab Vorplatz, Rückweg 10 Sekunden, von der Halle des Porters bis zur Höhle 26 Sekunden.
-- 7.428 Dreiecke, 619 Kollisionsformen, 35 Modelldateien mit 1,9 MB.
+- 7.548 Dreiecke, 629 Kollisionsformen, 41 Modelldateien mit 2,0 MB.
 
 Nicht geprüft: Kampf, Kamera im Spiel, Import in Unreal.
 
@@ -63,5 +71,4 @@ Nicht geprüft: Kampf, Kamera im Spiel, Import in Unreal.
 
 ## Offen
 
-- Rückweg aus der Höhle nach dem Boss: Im Raumplan steht keiner. Bis zur Klärung führt nur der Schacht zurück.
 - Ob 44 m für elf Gegner zu weit sind, zeigt erst das Probespielen. Der Durchmesser steht als eine Zahl im Skript.

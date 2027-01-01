@@ -163,8 +163,8 @@
    "sekunden": 4.4,
    "kleinste_hoehe": 5.4,
    "stelle_hoehe": [
-    -21.8,
-    -0.5,
+    -20.0,
+    -2.5,
     0.0
    ]
   },
@@ -236,6 +236,34 @@
     -2.0,
     -19.0,
     -26.0
+   ]
+  },
+  {
+   "weg": "Einstieg",
+   "von": "Letzte Eier",
+   "nach": "Kabine",
+   "begehbar": true,
+   "meter": 7.0,
+   "sekunden": 1.3,
+   "kleinste_hoehe": 4.6,
+   "stelle_hoehe": [
+    5.0,
+    -18.0,
+    -26.0
+   ]
+  },
+  {
+   "weg": "Ausstieg",
+   "von": "Kabine",
+   "nach": "Halle",
+   "begehbar": true,
+   "meter": 10.0,
+   "sekunden": 1.9,
+   "kleinste_hoehe": 4.6,
+   "stelle_hoehe": [
+    -46.0,
+    -20.0,
+    -0.0
    ]
   }
  ],
@@ -388,6 +416,18 @@
    "ort": "Wandbild",
    "breite": 5.85,
    "hoehe": 6.0,
+   "ok": true
+  },
+  {
+   "ort": "Einstieg",
+   "breite": 5.0,
+   "hoehe": 4.6,
+   "ok": true
+  },
+  {
+   "ort": "Ausstieg",
+   "breite": 5.0,
+   "hoehe": 4.6,
    "ok": true
   }
  ],

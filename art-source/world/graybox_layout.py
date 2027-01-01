@@ -18,6 +18,10 @@ SHAFT = (-70.0, -9.0)
 CAVE = (-22.0, -18.0)
 CAVE_R, CAVE_H = 20.0, 20.0
 
+# Car floor centre. Move without rotation, outside the cave and above its southern rim.
+LIFT_PATH = [(8, -18, NEST_Z), (8, -35, -6), (-46, -35, -6), (-46, -20, 0)]
+CAR = ("nest_aufzug", "nest_einstieg", "nest_ausstieg")
+
 boxes = []
 markers = []
 
@@ -230,7 +234,7 @@ def build():
     for s in (-1, 1):
         span(z5, WALL, -29, -23, *sorted((s * 2.5, s * 3)), 0, DOOR_H)
     span(z5, CEIL, -29, -23, -3, 3, DOOR_H, DOOR_H + 0.5)
-    round_wall(z5, PORTER, PORTER_R, 16, 0, 9, {0: [door], 180: [door]})
+    round_wall(z5, PORTER, PORTER_R, 16, 0, 9, {0: [door], 180: [door], 270: [door]})
     hx0, hx1, hy = px - 6, px + 6, 2.5
     span(z5, FLOOR, px - 17, px + 17, hy, 17, -1, 0)
     span(z5, FLOOR, px - 17, px + 17, -17, -hy, -1, 0)
@@ -323,16 +327,28 @@ def build():
     box(zh, CEIL, (cx, cyy, z + 20.25), (17.5, 17.5, 0.5))
     span(zh, FLOOR, cx + 20, cx + 27, cyy - 4, cyy + 4, z - 1, z - 0.005)
     span(zh, CEIL, cx + 21, cx + 27, cyy - 4, cyy + 4, z + 5, z + 5.5)
-    span(zh, WALL, cx + 26, cx + 27, cyy - 4, cyy + 4, z, z + 5)
+    # Fixed landing gates close the world even when the cabin is away.
+    span("nest_sperre", DOOR, 4.3, 4.7, -21, -15, z, z + 5)
+    span("porter_sperre", DOOR, -48.5, -43.5, -16.8, -16.4, 0, DOOR_H)
+    cabin, entry, exit_gate = CAR
+    span(cabin, FLOOR, 5, 11, -21, -15, z - 0.4, z)
+    span(cabin, WALL, 5, 11, -21, -15, z + 4.6, z + 5)
+    span(cabin, WALL, 10.5, 11, -21, -15, z, z + 4.6)
+    span(cabin, WALL, 5, 11, -21, -20.5, z, z + 4.6)
+    span(cabin, WALL, 5, 5.5, -15.5, -15, z, z + 4.6)
+    span(entry, DOOR, 5, 5.5, -20.5, -15.5, z, z + 4.6)
+    span(exit_gate, DOOR, 5.5, 10.5, -15.5, -15, z, z + 4.6)
+    marker("lift", "Aufzug hinter den Eiern", *LIFT_PATH[0])
+    marker("lift", "Ankunft beim Porter", *LIFT_PATH[-1])
     for s in (-1, 1):
-        span(zh, WALL, cx + 21, cx + 26, *sorted((cyy + s * 3, cyy + s * 4)), z, z + 5)
+        span(zh, WALL, cx + 21, cx + 27, *sorted((cyy + s * 3, cyy + s * 4)), z, z + 5)
     for a in (0, 120, 240):
         radial(zh, COVER, CAVE, a, 8.5, 11, -2, 2, z, z + 3.5)
         marker("safe", "Schutz beim Schrei", cx + 12.5 * math.cos(math.radians(a)), cyy + 12.5 * math.sin(math.radians(a)), z)
     for a in (45, 135, 225, 315):
         radial(zh, EGG, CAVE, a, 15.5, 18, -1.5, 1.5, z, z + 1.4)
     for s in (-1, 0, 1):
-        span(zh, EGG, cx + 23.5, cx + 24.7, cyy + s * 1.8 - 0.6, cyy + s * 1.8 + 0.6, z, z + 1.5)
+        span("nest_letzte_eier", EGG, cx + 23.5, cx + 24.7, cyy + s * 1.8 - 0.6, cyy + s * 1.8 + 0.6, z, z + 1.5)
     marker("boss", "Brutmutter, Phase 1 an der Decke", cx, cyy, z + 18)
 
     # Gameplay markers.

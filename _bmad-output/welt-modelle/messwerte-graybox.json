@@ -1,9 +1,9 @@
 {
  "summe": {
-  "dateien": 35,
-  "dreiecke": 7428,
-  "kollisionsformen": 619,
-  "bytes": 1877572
+  "dateien": 41,
+  "dreiecke": 7548,
+  "kollisionsformen": 629,
+  "bytes": 1990268
  },
  "teile": {
   "SM_Grau_vorplatz": {
@@ -82,9 +82,9 @@
    "bytes": 17276
   },
   "SM_Grau_raum5_porter": {
-   "dreiecke": 372,
-   "kollisionsformen": 31,
-   "bytes": 81100
+   "dreiecke": 396,
+   "kollisionsformen": 33,
+   "bytes": 85100
   },
   "SM_Grau_raum5_porter_decke": {
    "dreiecke": 24,
@@ -172,14 +172,44 @@
    "bytes": 17260
   },
   "SM_Grau_nest6_hoehle": {
-   "dreiecke": 444,
-   "kollisionsformen": 37,
-   "bytes": 95532
+   "dreiecke": 396,
+   "kollisionsformen": 33,
+   "bytes": 87388
   },
   "SM_Grau_nest6_hoehle_decke": {
    "dreiecke": 240,
    "kollisionsformen": 20,
    "bytes": 59852
+  },
+  "SM_Grau_nest_sperre": {
+   "dreiecke": 12,
+   "kollisionsformen": 1,
+   "bytes": 17276
+  },
+  "SM_Grau_porter_sperre": {
+   "dreiecke": 12,
+   "kollisionsformen": 1,
+   "bytes": 17276
+  },
+  "SM_Grau_nest_aufzug": {
+   "dreiecke": 60,
+   "kollisionsformen": 5,
+   "bytes": 26460
+  },
+  "SM_Grau_nest_einstieg": {
+   "dreiecke": 12,
+   "kollisionsformen": 1,
+   "bytes": 17292
+  },
+  "SM_Grau_nest_ausstieg": {
+   "dreiecke": 12,
+   "kollisionsformen": 1,
+   "bytes": 17292
+  },
+  "SM_Grau_nest_letzte_eier": {
+   "dreiecke": 36,
+   "kollisionsformen": 3,
+   "bytes": 21244
   }
  }
 }

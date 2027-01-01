@@ -1,5 +1,43 @@
 {
  "units": "Unreal centimetres, Z up, FRotator degrees",
+ "lift": {
+  "activate": "broodmother_dead",
+  "movingZones": [
+   "nest_aufzug",
+   "nest_einstieg",
+   "nest_ausstieg"
+  ],
+  "openAtBottom": [
+   "nest_sperre",
+   "nest_einstieg"
+  ],
+  "openAtTop": [
+   "porter_sperre",
+   "nest_ausstieg"
+  ],
+  "path": [
+   [
+    800,
+    1800,
+    -2600.0
+   ],
+   [
+    800,
+    3500,
+    -600
+   ],
+   [
+    -4600,
+    3500,
+    -600
+   ],
+   [
+    -4600,
+    2000,
+    0
+   ]
+  ]
+ },
  "boxes": [
   {
    "zone": "vorplatz",
@@ -4677,14 +4715,46 @@
    "zone": "raum5_porter",
    "kind": "wall",
    "center": [
+    -4894.08,
+    1650.0,
+    230.0
+   ],
+   "size": [
+    100.0,
+    88.15,
+    460.0
+   ],
+   "yaw": -270.0,
+   "pitch": 0.0
+  },
+  {
+   "zone": "raum5_porter",
+   "kind": "wall",
+   "center": [
+    -4305.92,
+    1650.0,
+    230.0
+   ],
+   "size": [
+    100.0,
+    88.15,
+    460.0
+   ],
+   "yaw": -270.0,
+   "pitch": 0.0
+  },
+  {
+   "zone": "raum5_porter",
+   "kind": "wall",
+   "center": [
     -4600.0,
     1650.0,
-    450.0
+    680.0
    ],
    "size": [
     100.0,
     676.3,
-    900
+    440.0
    ],
    "yaw": -270.0,
    "pitch": 0.0
@@ -9698,17 +9768,145 @@
    "pitch": 0.0
   },
   {
-   "zone": "nest6_hoehle",
-   "kind": "wall",
+   "zone": "nest_sperre",
+   "kind": "door",
    "center": [
     450.0,
     1800.0,
     -2350.0
    ],
    "size": [
-    100.0,
-    800.0,
+    40.0,
+    600,
     500.0
+   ],
+   "yaw": -0.0,
+   "pitch": 0.0
+  },
+  {
+   "zone": "porter_sperre",
+   "kind": "door",
+   "center": [
+    -4600.0,
+    1660.0,
+    230.0
+   ],
+   "size": [
+    500.0,
+    40.0,
+    460.0
+   ],
+   "yaw": -0.0,
+   "pitch": 0.0
+  },
+  {
+   "zone": "nest_aufzug",
+   "kind": "floor",
+   "center": [
+    800.0,
+    1800.0,
+    -2620.0
+   ],
+   "size": [
+    600,
+    600,
+    40.0
+   ],
+   "yaw": -0.0,
+   "pitch": 0.0
+  },
+  {
+   "zone": "nest_aufzug",
+   "kind": "wall",
+   "center": [
+    800.0,
+    1800.0,
+    -2120.0
+   ],
+   "size": [
+    600,
+    600,
+    40.0
+   ],
+   "yaw": -0.0,
+   "pitch": 0.0
+  },
+  {
+   "zone": "nest_aufzug",
+   "kind": "wall",
+   "center": [
+    1075.0,
+    1800.0,
+    -2370.0
+   ],
+   "size": [
+    50.0,
+    600,
+    460.0
+   ],
+   "yaw": -0.0,
+   "pitch": 0.0
+  },
+  {
+   "zone": "nest_aufzug",
+   "kind": "wall",
+   "center": [
+    800.0,
+    2075.0,
+    -2370.0
+   ],
+   "size": [
+    600,
+    50.0,
+    460.0
+   ],
+   "yaw": -0.0,
+   "pitch": 0.0
+  },
+  {
+   "zone": "nest_aufzug",
+   "kind": "wall",
+   "center": [
+    525.0,
+    1525.0,
+    -2370.0
+   ],
+   "size": [
+    50.0,
+    50.0,
+    460.0
+   ],
+   "yaw": -0.0,
+   "pitch": 0.0
+  },
+  {
+   "zone": "nest_einstieg",
+   "kind": "door",
+   "center": [
+    525.0,
+    1800.0,
+    -2370.0
+   ],
+   "size": [
+    50.0,
+    500.0,
+    460.0
+   ],
+   "yaw": -0.0,
+   "pitch": 0.0
+  },
+  {
+   "zone": "nest_ausstieg",
+   "kind": "door",
+   "center": [
+    800.0,
+    1525.0,
+    -2370.0
+   ],
+   "size": [
+    500.0,
+    50.0,
+    460.0
    ],
    "yaw": -0.0,
    "pitch": 0.0
@@ -9717,12 +9915,12 @@
    "zone": "nest6_hoehle",
    "kind": "wall",
    "center": [
-    150.0,
+    200.0,
     2150.0,
     -2350.0
    ],
    "size": [
-    500.0,
+    600.0,
     100.0,
     500.0
    ],
@@ -9733,12 +9931,12 @@
    "zone": "nest6_hoehle",
    "kind": "wall",
    "center": [
-    150.0,
+    200.0,
     1450.0,
     -2350.0
    ],
    "size": [
-    500.0,
+    600.0,
     100.0,
     500.0
    ],
@@ -9858,7 +10056,7 @@
    "pitch": 0.0
   },
   {
-   "zone": "nest6_hoehle",
+   "zone": "nest_letzte_eier",
    "kind": "egg",
    "center": [
     210.0,
@@ -9874,7 +10072,7 @@
    "pitch": 0.0
   },
   {
-   "zone": "nest6_hoehle",
+   "zone": "nest_letzte_eier",
    "kind": "egg",
    "center": [
     210.0,
@@ -9890,7 +10088,7 @@
    "pitch": 0.0
   },
   {
-   "zone": "nest6_hoehle",
+   "zone": "nest_letzte_eier",
    "kind": "egg",
    "center": [
     210.0,
@@ -9907,6 +10105,24 @@
   }
  ],
  "markers": [
+  {
+   "kind": "lift",
+   "name": "Aufzug hinter den Eiern",
+   "pos": [
+    800,
+    1800,
+    -2600.0
+   ]
+  },
+  {
+   "kind": "lift",
+   "name": "Ankunft beim Porter",
+   "pos": [
+    -4600,
+    2000,
+    0
+   ]
+  },
   {
    "kind": "safe",
    "name": "Schutz beim Schrei",

@@ -123,14 +123,58 @@ class Walker:
         return hit[0] is None
 
 
+def check_lift(boxes):
+    """Continuous separating-axis test of the whole closed cabin against each fixed box."""
+    axes = [Vector(axis) for axis in ((1, 0, 0), (0, 1, 0), (0, 0, 1))]
+    half = Vector((3, 3, 2.7))
+    for b in boxes:
+        if b["zone"] in layout.CAR:
+            continue
+        v = build_graybox.corners(b)
+        edges = [(v[i] - v[0]).normalized() for i in (1, 3, 4)]
+        tests = axes + edges + [a.cross(e) for a in axes for e in edges]
+        for start, end in zip(layout.LIFT_PATH, layout.LIFT_PATH[1:]):
+            lo, hi = 0, 1
+            for n in tests:
+                if n.length < 1e-5:
+                    continue
+                n.normalize()
+                radius = sum(abs(a) * h for a, h in zip(n, half)) - 0.001
+                proj = [n.dot(p) for p in v]
+                pos = n.dot(Vector(start) + Vector((0, 0, 2.3)))
+                speed = n.dot(Vector(end) - Vector(start))
+                low, high = min(proj) - radius - pos, max(proj) + radius - pos
+                if abs(speed) < 1e-6:
+                    if low > 0 or high < 0:
+                        break
+                else:
+                    t0, t1 = sorted((low / speed, high / speed))
+                    lo, hi = max(lo, t0), min(hi, t1)
+                    if lo > hi:
+                        break
+            else:
+                raise ValueError(f"Aufzug kollidiert ab {start} mit {b}")
+
+
+def dock(boxes, top):
+    opened = ("porter_sperre", "nest_ausstieg") if top else ("nest_sperre", "nest_einstieg")
+    shift = Vector(layout.LIFT_PATH[-1]) - Vector(layout.LIFT_PATH[0])
+    return Walker([dict(b, center=Vector(b["center"]) + shift) if top and b["zone"] in layout.CAR else b
+                   for b in boxes if b["zone"] not in (*opened, "nest_letzte_eier", "bodenplatte_porter")])
+
+
 def main():
     boxes, _ = layout.build()
-    play = [b for b in boxes if b["kind"] not in PLUGS or b["zone"] in ("bodenplatte_porter", "wandbild")]
-    nest = [b for b in boxes if b["kind"] not in PLUGS or b["zone"] == "wandbild"]
+    check_lift(boxes)
+    bottom, top = dock(boxes, False), dock(boxes, True)
+    play = [b for b in boxes if b["kind"] not in PLUGS or b["zone"] in ("bodenplatte_porter", "wandbild", "porter_sperre")]
+    nest = [b for b in boxes if b["kind"] not in PLUGS or b["zone"] in ("wandbild", "nest_sperre", "porter_sperre")]
     upper, lower = Walker(play), Walker(nest)
     report, ok = {"wege": [], "sicht": [], "tore": []}, True
     for title, walker, route in (("unten", upper, layout.ROUTE_LOW), ("oben", upper, layout.ROUTE_HIGH),
-                                 ("nest", lower, layout.ROUTE_NEST)):
+                                 ("nest", lower, layout.ROUTE_NEST),
+                                 ("Einstieg", bottom, [layout.ROUTE_NEST[-1], ("Kabine", layout.LIFT_PATH[0])]),
+                                 ("Ausstieg", top, [("Kabine", layout.LIFT_PATH[-1]), ("Halle", (-46, -10, 0))])):
         for (na, a), (nb, b) in zip(route, route[1:]):
             found = walker.path(a, b)
             entry = dict(weg=title, von=na, nach=nb, begehbar=bool(found))
@@ -149,8 +193,9 @@ def main():
              "Galerie Ost": u(7, 19.6, 6), "Galerie Nord": u(97, 19.6, 6), "Treppe": u(205, 14.5, 3.7), "Hof zum Porter": (-26, 0, 0),
              "Letzte Tür": (-63.5, 0, 0), "Rückweg": (-57, 25.25, 0), "Schleuse oben": (-54, 0, -6),
              "Schleuse unten": (-66, 0, -6), "Schacht": (-79, -9, -9.33), "Wandbild": (-56, -18, -26)}
+    spots.update({"Einstieg": (5.25, -18, -26), "Ausstieg": (-46, -17.25, 0)})
     for name, p in spots.items():
-        walker = lower if p[2] < -1 else upper
+        walker = {"Einstieg": bottom, "Ausstieg": top}.get(name, lower if p[2] < -1 else upper)
         w, h = walker.clearance(Vector(p))
         good = w >= 4 and h >= 4
         ok &= good
@@ -197,7 +242,9 @@ def main():
     print("Löcher:", len(leaks), leaks[:12])
     report["alles_ok"] = ok
     common.write_json(os.path.join(common.NOTES, "pruefung-graybox.json"), report)
-    print("ALLES OK" if ok else "FEHLER")
+    if not ok:
+        raise ValueError("Raumprüfung fehlgeschlagen")
+    print("ALLES OK")
 
 
 if __name__ == "__main__":

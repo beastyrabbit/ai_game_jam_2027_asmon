@@ -70,6 +70,10 @@ def main():
     ue = lambda p: [round(100 * p[0], 2), round(-100 * p[1], 2), round(100 * p[2], 2)]
     common.write_json(os.path.join(common.EXPORT, "graybox", "graybox.json"), {
         "units": "Unreal centimetres, Z up, FRotator degrees",
+        "lift": {"activate": "broodmother_dead", "movingZones": layout.CAR,
+                 "openAtBottom": ["nest_sperre", "nest_einstieg"],
+                 "openAtTop": ["porter_sperre", "nest_ausstieg"],
+                 "path": [ue(point) for point in layout.LIFT_PATH]},
         "boxes": [dict(zone=b["zone"], kind=b["kind"], center=ue(b["center"]),
                        size=[round(100 * s, 2) for s in b["size"]],
                        yaw=round(-b["yaw"], 4), pitch=round(b["pitch"], 4)) for b in boxes],
