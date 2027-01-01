@@ -352,7 +352,7 @@ bool AOutpostEnemy::HasAttackLineOfSight(const AOutpostCharacter* Target) const
 void AOutpostEnemy::Activate(int32 DefIndex, const FVector& Location)
 {
 	SetClaimedTarget(nullptr);
-	InventoryDamageContributors.Reset();
+	DamageContributors.Reset();
 	LastBiteTime = -100.0;
 	const FOutpostEnemyState Old = State;
 	State.Generation++;
@@ -366,7 +366,7 @@ void AOutpostEnemy::Activate(int32 DefIndex, const FVector& Location)
 	State.ScaleOverride = 0.f;
 	State.Health = UOutpostData::Get(this).Enemies()[DefIndex].Health;
 	QuestEnemyTag = NAME_None;
-	SoulValue = 1;
+	SoulValue = 0;
 	bLastHitByNpc = false;
 	bHasWaveGoal = false;
 	WaveGoal = FVector::ZeroVector;
@@ -374,7 +374,7 @@ void AOutpostEnemy::Activate(int32 DefIndex, const FVector& Location)
 	OverrideSpeed = 0.f;
 	OverrideAttackDamage = 0.f;
 	OverrideAttackRange = 0.f;
-	DamageContributors.Reset();
+	QuestDamageContributors.Reset();
 	for (int32 i = 0; i < PartCount; ++i)
 	{
 		PartHealth[i] = (i >= FirstLeg && i < AccessoryPart) ? 45.f : 20.f;
@@ -452,14 +452,12 @@ void AOutpostEnemy::RecordDamageContributor(AOutpostCharacter* Contributor)
 		return;
 	}
 	bLastHitByNpc = false;
-	for (const TWeakObjectPtr<AOutpostCharacter>& Existing : DamageContributors)
+	QuestDamageContributors.AddUnique(Contributor);
+	if (AOutpostPlayerState* PS = AOutpostPlayerState::FromPawn(Contributor))
 	{
-		if (Existing.Get() == Contributor)
-		{
-			return;
-		}
+		DamageContributors.AddUnique(PS);
+		PS->NotifyCombatActivity();
 	}
-	DamageContributors.Add(Contributor);
 }
 
 bool AOutpostEnemy::ApplyNpcHit(float Damage, const FVector& Direction, float Knockback)
@@ -468,7 +466,7 @@ bool AOutpostEnemy::ApplyNpcHit(float Damage, const FVector& Direction, float Kn
 	{
 		return false;
 	}
-	if (DamageContributors.IsEmpty())
+	if (QuestDamageContributors.IsEmpty() && DamageContributors.IsEmpty())
 	{
 		bLastHitByNpc = true;
 	}
@@ -533,29 +531,33 @@ bool AOutpostEnemy::ApplyHit(int32 Part, float Damage, const FVector& Direction,
 		{
 			if (UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this))
 			{
-				QuestSys->NotifyEnemyKilled(this, DamageContributors);
+				QuestSys->NotifyEnemyKilled(this, QuestDamageContributors);
 			}
 
-			// Grant kill soul and personal loot to every participating player's PlayerState inventory on the server.
-			if (InventoryDamageContributors.IsEmpty() && PreviousTarget)
+			// Grant kill soul (single source of truth via inventory, using quests.json soulValue when set) and personal loot.
+			if (!WasKilledByNpcOnly())
 			{
-				if (AOutpostPlayerState* TargetPS = AOutpostPlayerState::FromPawn(PreviousTarget))
+				if (DamageContributors.IsEmpty() && PreviousTarget)
 				{
-					InventoryDamageContributors.AddUnique(TargetPS);
+					if (AOutpostPlayerState* TargetPS = AOutpostPlayerState::FromPawn(PreviousTarget))
+					{
+						DamageContributors.AddUnique(TargetPS);
+					}
+				}
+				const int32 EnemyLevel = 1 + static_cast<int32>(State.DefIndex) * 2;
+				const float RarityBonus = State.DefIndex > 0 ? 1.0f : 0.f;
+				const int32 SoulGrant = GetSoulValue();
+				const FVector DropPos = GetActorLocation();
+				for (const TWeakObjectPtr<AOutpostPlayerState>& WeakPS : DamageContributors)
+				{
+					if (AOutpostPlayerState* PS = WeakPS.Get())
+					{
+						PS->NotifyEnemyKilled(EnemyLevel, RarityBonus, DropPos, SoulGrant);
+					}
 				}
 			}
-			const int32 EnemyLevel = 1 + static_cast<int32>(State.DefIndex) * 2;
-			const float RarityBonus = State.DefIndex > 0 ? 1.0f : 0.f;
-			const int32 SoulGrant = 25 + static_cast<int32>(State.DefIndex) * 15;
-			const FVector DropPos = GetActorLocation();
-			for (const TWeakObjectPtr<AOutpostPlayerState>& WeakPS : InventoryDamageContributors)
-			{
-				if (AOutpostPlayerState* PS = WeakPS.Get())
-				{
-					PS->NotifyEnemyKilled(EnemyLevel, RarityBonus, DropPos, SoulGrant);
-				}
-			}
-			InventoryDamageContributors.Reset();
+			DamageContributors.Reset();
+			QuestDamageContributors.Reset();
 		}
 	}
 	OnRep_State(Old);
@@ -701,9 +703,10 @@ void AOutpostEnemy::MulticastHit_Implementation(uint8 Part, FVector_NetQuantize 
 		{
 			RecordDamageContributor(ShooterChar);
 		}
-		if (AOutpostPlayerState* PS = AOutpostPlayerState::FromPawn(Shooter))
+		else if (AOutpostPlayerState* PS = AOutpostPlayerState::FromPawn(Shooter))
 		{
-			InventoryDamageContributors.AddUnique(PS);
+			bLastHitByNpc = false;
+			DamageContributors.AddUnique(PS);
 			PS->NotifyCombatActivity();
 		}
 	}

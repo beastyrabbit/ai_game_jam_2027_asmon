@@ -13,8 +13,10 @@
 #include "OutpostDialog.h"
 #include "OutpostEnemy.h"
 #include "OutpostEvents.h"
+#include "OutpostGameMode.h"
 #include "OutpostGate.h"
 #include "OutpostGraybox.h"
+#include "OutpostInventory.h"
 #include "OutpostQuest.h"
 #include "OutpostQuestController.h"
 #include "OutpostSave.h"
@@ -646,7 +648,66 @@ bool FOutpostQuestSaveAndRestoreTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Summary exists after lower-level kills"), QuestSys->GetPlayerSummary(PlayerKey, SumAfterLower));
 	TestEqual(TEXT("Tagged lower-level enemies counted toward h2_clear_rooms"), SumAfterLower.ProgressCurrent, 3);
 	TestEqual(TEXT("No disk save triggered by partial enemy kills"), QuestSys->GetDiskSaveCount(), SavesBeforeKills);
-	TestEqual(TEXT("Weapon soul incremented by 4 kills (no automatic level-up)"), SaveSys->GetWeaponSoul(ActiveWeaponId), SoulBeforeKills + 4);
+	TestEqual(TEXT("OutpostQuest does NOT double-count weapon soul directly into OutpostSave"),
+		SaveSys->GetWeaponSoul(ActiveWeaponId), SoulBeforeKills);
+
+	// 1b. Verify kill soul goes strictly once via AOutpostPlayerState::NotifyEnemyKilled -> UOutpostInventoryComponent
+	//     and forwards quests.json soulValue overrides (25 for The Porter, 100 for Brood Mother).
+	AOutpostPlayerState* TestPS = World->SpawnActor<AOutpostPlayerState>(AOutpostPlayerState::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, SpawnParams);
+	if (TestNotNull(TEXT("Spawned AOutpostPlayerState for single-source soul check"), TestPS))
+	{
+		UOutpostInventoryComponent* Inv = TestPS->GetInventory();
+		if (TestNotNull(TEXT("PlayerState has UOutpostInventoryComponent"), Inv))
+		{
+			Inv->InitializeLoadout(TEXT("local"), false);
+			PlayerChar->SetPlayerState(TestPS);
+
+			// Verify unified identity: PlayerKey matches PlayerState inventory owner ("local" in solo offline).
+			TestEqual(TEXT("Solo offline PlayerKey matches PlayerState inventory owner 'local'"),
+				UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(PlayerChar), FString(TEXT("local")));
+
+			const FOutpostItemInstance* MainWep = Inv->ResolveMainWeaponForSet(Inv->GetActiveWeaponSet());
+			if (TestNotNull(TEXT("Active main weapon exists in inventory"), MainWep))
+			{
+				const int32 InvSoulBefore = MainWep->Soul;
+
+				// Kill Porter (quests.json soulValue = 25) -> inventory weapon soul increases by exact 25 once.
+				AOutpostEnemy* Porter = World->SpawnActor<AOutpostEnemy>(AOutpostEnemy::StaticClass(), FVector(-5400.f, 0.f, 100.f), FRotator::ZeroRotator, SpawnParams);
+				if (TestNotNull(TEXT("Spawned Porter for soul check"), Porter))
+				{
+					Porter->Activate(1, FVector(-5400.f, 0.f, 100.f));
+					Porter->SetSoulValue(25);
+					Porter->RecordDamageContributor(PlayerChar);
+					Porter->ApplyHit(0, Porter->GetMaxHealth() + 100.f, FVector::ForwardVector, 10.f);
+				}
+				const FOutpostItemInstance* AfterPorter = Inv->ResolveMainWeaponForSet(Inv->GetActiveWeaponSet());
+				TestEqual(TEXT("Porter kill granted exact 25 soul once through inventory"),
+					AfterPorter ? AfterPorter->Soul : -1, InvSoulBefore + 25);
+
+				// Kill Brood Mother (quests.json soulValue = 100) -> inventory weapon soul increases by exact 100 once.
+				AOutpostEnemy* Brood = World->SpawnActor<AOutpostEnemy>(AOutpostEnemy::StaticClass(), FVector(-2200.f, 1800.f, -2500.f), FRotator::ZeroRotator, SpawnParams);
+				if (TestNotNull(TEXT("Spawned Brood Mother for soul check"), Brood))
+				{
+					Brood->Activate(1, FVector(-2200.f, 1800.f, -2500.f));
+					Brood->SetSoulValue(100);
+					Brood->RecordDamageContributor(PlayerChar);
+					Brood->ApplyHit(0, Brood->GetMaxHealth() + 100.f, FVector::ForwardVector, 10.f);
+				}
+				const FOutpostItemInstance* AfterBrood = Inv->ResolveMainWeaponForSet(Inv->GetActiveWeaponSet());
+				TestEqual(TEXT("Brood Mother kill granted exact 100 soul once through inventory"),
+					AfterBrood ? AfterBrood->Soul : -1, InvSoulBefore + 125);
+			}
+
+			// Verify online identity unification: when inventory owner is an authenticated 40-char session hash, ResolvePlayerKey returns it verbatim.
+			const FString FakeOnlineHash = TEXT("0123456789abcdef0123456789abcdef01234567");
+			Inv->InitializeLoadout(FakeOnlineHash, false);
+			TestEqual(TEXT("Online authenticated PlayerKey matches session IdentityHash"),
+				UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(PlayerChar), FakeOnlineHash);
+
+			PlayerChar->SetPlayerState(nullptr);
+		}
+		TestPS->Destroy();
+	}
 
 	// 2. Verify one-time world events use UOutpostSaveSubsystem::SetFlag/HasFlag.
 	TestFalse(TEXT("raeumer_schieben flag initially unset"), SaveSys->HasFlag(TEXT("Event:raeumer_schieben")));

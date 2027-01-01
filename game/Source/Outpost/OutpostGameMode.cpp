@@ -22,6 +22,7 @@
 #include "OutpostGraybox.h"
 #include "OutpostHud.h"
 #include "OutpostInventory.h"
+#include "OutpostQuest.h"
 #include "OutpostQuestController.h"
 #include "OutpostSave.h"
 #include "OutpostScene.h"
@@ -555,6 +556,10 @@ bool AOutpostGameMode::RegisterAuthenticatedPlayer(APlayerController* PC, const 
 			Inv->InitializeLoadout(IdentityHash, true);
 		}
 	}
+	if (UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this))
+	{
+		QuestSys->RegisterOrRestorePlayer(IdentityHash);
+	}
 
 	// Now that authentication succeeded, allow the player to enter the world and spawn their pawn.
 	if (!PC->GetPawn())
@@ -644,6 +649,10 @@ void AOutpostGameMode::Logout(AController* Exiting)
 				{
 					ActiveControllerByIdentityHash.Remove(ExitingHash);
 				}
+			}
+			if (UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this))
+			{
+				QuestSys->NotifyPlayerDisconnected(ExitingHash);
 			}
 		}
 	}
