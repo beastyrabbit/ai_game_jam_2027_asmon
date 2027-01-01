@@ -14,6 +14,7 @@
 #include "HAL/IConsoleManager.h"
 #include "Internationalization/Culture.h"
 #include "Internationalization/Internationalization.h"
+#include "Internationalization/TextLocalizationManager.h"
 #include "JsonObjectConverter.h"
 #include "Misc/App.h"
 #include "Misc/FileHelper.h"
@@ -1009,6 +1010,13 @@ void UOutpostSettings::ApplyLanguageSettings()
 	if (!Data.TextLanguage.IsEmpty())
 	{
 		FInternationalization::Get().SetCurrentCulture(Data.TextLanguage);
+#if WITH_EDITOR && ENABLE_LOC_TESTING
+		if (GIsEditor)
+		{
+			FTextLocalizationManager::Get().EnableGameLocalizationPreview(Data.TextLanguage);
+		}
+#endif
+		FTextLocalizationManager::Get().WaitForAsyncTasks();
 		// Synchronizes existing combat HUD localization (OutpostHud.cpp CVarHudLang).
 		SetCVarString(TEXT("outpost.HudLang"), Data.TextLanguage);
 	}
