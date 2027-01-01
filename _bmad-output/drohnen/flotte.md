@@ -9,7 +9,8 @@ Die Spalte Gesamt zählt alle bisherigen Drohnen dieser Reihe in der Reihenfolge
 | [D12 Watchbill](../../art-source/export/drones/Watchbill/Watchbill.json) | 151,5 × 186 × 113,4 | 34.728 / 13.158 / 1.320 | 380 | 4.567.680 | 4.567.680 |
 | [D07 Sextant](../../art-source/export/drones/Sextant/Sextant.json) | 115,5 × 128,9 × 81,8 | 25.900 / 9.836 / 936 | 464 | 2.621.160 | 7.188.840 |
 | [D10 Skim](../../art-source/export/drones/Skim/Skim.json) | 299,6 × 381,7 × 99,0 | 19.540 / 7.415 / 772 | 460 | 2.760.332 | 9.949.172 |
-| [D15 Towline](../../art-source/export/drones/Towline/Towline.json) | 314,0 × 343,0 × 265,2 | 34.292 / 13.026 / 948 | 612 / 480 | 3.308.396 | 13.257.568 |
+| [D15 Towline](../../art-source/export/drones/Towline/Towline.json) | 314,0 × 343,0 × 265,2 | 34.292 / 13.026 / 948 | 588 / 480 | 3.307.980 | 13.257.152 |
+| Sechs zusätzliche Verkehrsmodelle | bis 32 m | nur Fernformen | 132 bis 528 | 117.608 | 13.374.760 |
 
 ## Gemeinsamer Aufbau
 
@@ -38,3 +39,17 @@ Fünf Teile mit 17 Knochen und sechs Abfrageboxen. Zwei Kufen schützen die eing
 ## Towline
 
 Sechs Teile mit 19 Knochen und 13 Abfrageboxen. Die sechs Kolben arbeiten paarweise, die mittleren gegen die äußeren. Vier verlängerte Stützen tragen die Drohne auch ohne Ladung. Die Kiste hängt im Stand 0,5 cm über dem Boden. Die Schwebepose hebt den Rahmen um 62 cm. Für Leerflüge Cargo und Rigging samt Abfragen weglassen. In der Ferne wechselt das gesamte Modell von sky mit Erzbehälter zu sky_empty ohne Behälter und Seile. Beide verwenden denselben Ursprung. [Studie mit Detailansicht](segel-und-kolben.webp)
+
+## Flugverkehr
+
+[Himmelskatalog](../../art-source/export/drones/himmel.json) mit relativen Pfaden ab dem Ordner der JSON-Datei. D03 Lamplighter, D04 Penny Post, D09 Longhand und D23 Loom sind eigenständige Fernformen. Das Lastportal H01 mit Brückenteil ist 18 m breit und hat 132 Dreiecke. Der 32 m breite Flügel H02 trägt drei Container und hat 136 Dreiecke. Die bereits gelieferten Fernformen der Begleiter werden direkt referenziert. Zwei verdeckte Gurte entfielen an der beladenen Towline, damit sie unter 600 Dreiecken bleibt.
+
+- **Schlüssel** sind id und cargo zusammen. Ausschließlich D15_Towline hat zwei Zustände. Für den Hinflug cargo_ore_pod, für den Rückflug empty laden. Die Kiste ist bereits im beladenen Modell enthalten. Andere Lastvarianten brauchen noch eine eigene Form. Beim Wechsel die Position beibehalten. D14 bleibt Gleaner und D24 Warden.
+- **Ausrichtung** wie beim Nahmodell. Mit offset_cm wird die Mitte des Modells auf die Flugbahn gesetzt. size_cm ist die volle Ausdehnung des jeweiligen Fernmodells. Die beiden lights_cm sind relativ zum Mesh-Ursprung. Bei direkter Befestigung am Actor auch dort offset_cm addieren. Die Himmelsmodelle brauchen weder ein Skelett noch Abfragen oder Kollision.
+- **Farbe** kommt aus SkyColor. paint_rgb_linear gibt die Grundtönung für den Lack an. light_rgb_linear entspricht dem vorhandenen Bernstein aus der Flugsteuerung. Zwei ruhige Lichtpunkte ohne Schatten je Modell, die vorhandenen Sichtgrenzen bleiben bestehen.
+
+Nach den Modellen die sechs eigenen Verkehrsformen mit dem Argument build erzeugen. Ohne build liest der Aufruf alle vorhandenen Fernformen zurück, prüft Dreiecke, Farbkanal, Material, Ursprung und Lichtpositionen und aktualisiert nur den Katalog.
+
+```sh
+nice -n 16 blender -b --factory-startup -t 4 --python-exit-code 1 -P art-source/drones/sky.py -- art-source/export/drones build
+```

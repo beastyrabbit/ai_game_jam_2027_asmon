@@ -163,6 +163,10 @@ def traffic(empty=False):
     obj = bpy.data.objects["Traffic_chassis"]
     obj.data.transform(M.Translation((0, 0, plan.datum + (34 if pilot else plan.lift))))
     obj.location = (0, 0, 0)
+    return write_sky(obj, f"SM_{prefix}_Sky" + ("_Empty" if empty else "") + ".fbx")
+
+
+def write_sky(obj, file):
     # The distant pass uses a single vertex-colour material across the whole craft.
     palette = {
         h.T: (0.08, 0.12, 0.15, 0),
@@ -189,7 +193,6 @@ def traffic(empty=False):
     obj.data.materials.append(
         bpy.data.materials.get("M_DCH_Sky") or bpy.data.materials.new("M_DCH_Sky")
     )
-    file = f"SM_{prefix}_Sky" + ("_Empty" if empty else "") + ".fbx"
     delivery.fbx(str(OUT / file), [obj], {"MESH"})
     return {"file": file, "triangles": bk.tris(obj), "bounds_cm": bounds(obj)}
 
@@ -348,4 +351,5 @@ def main():
     (OUT / (title + ".json")).write_text(json.dumps(report, indent=2) + "\n")
 
 
-main()
+if __name__ == "__main__":
+    main()

@@ -50,3 +50,7 @@ OpenAI Codex (gpt-6.3-astra) in T3 Code für die beweglichen Feldsegel und ihre 
 ## Towline · 2. Januar 2027
 
 OpenAI Codex (gpt-6.3-astra) in T3 Code für die beweglichen Hubkammern, Stützen, Fracht, beide Fernformen, Abfragen und Prüfungen auf Grundlage der eigenen Towline-Studie bei 96debb6c. Gemeinsame Werkzeuge aus Watchbill und Sextant, Blender 5.3.1 mit Python, BMesh und NumPy. Keine neuen fremden Assets oder Bildanfragen.
+
+## Himmelskatalog · 2. Januar 2027
+
+OpenAI Codex (gpt-6.3-astra) in T3 Code für sechs neue Fernformen, die vereinfachte beladene Towline, die Zuordnung der eigenen Fernformen, Rückimport und Dokumentation. Eigene Pläne aus spieldetails/drohnen.md, vorhandene Modelle bis c3b5acdd und die Lichtfarbe sowie Verkehrsanforderungen aus OutpostAmbientDrones bei 87f8216c. Nummern gemäß Bauplan. Blender 5.3.1 mit Python, BMesh und NumPy. Keine neuen fremden Assets oder Bildanfragen.

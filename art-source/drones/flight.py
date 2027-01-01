@@ -13,7 +13,7 @@ def select(args):
     return (
         import_module(args[args.index("--") + 2].lower())
         if len(args) > args.index("--") + 2
-        and args[args.index("--") + 2] not in ("pictures", "quick")
+        and args[args.index("--") + 2] not in ("pictures", "quick", "build")
         else airframe
     )
 

@@ -1,0 +1,391 @@
+{
+  "schema": 1,
+  "units": "cm",
+  "forward": "+X",
+  "up": "+Z",
+  "material": "M_DCH_Sky",
+  "color_attribute": "SkyColor",
+  "light_rgb_linear": [
+    0.91,
+    0.659,
+    0.22
+  ],
+  "cast_shadows": false,
+  "collision": "none",
+  "meshes": [
+    {
+      "id": "D03_Lamplighter",
+      "mesh": "Sky/SM_D03_Lamplighter.fbx",
+      "cargo": null,
+      "size_cm": [
+        47.0,
+        50.229,
+        37.5
+      ],
+      "offset_cm": [
+        -5.5,
+        -0.0,
+        4.75
+      ],
+      "paint_rgb_linear": [
+        0.57,
+        0.45,
+        0.32
+      ],
+      "lights_cm": [
+        [
+          0,
+          -12,
+          -9
+        ],
+        [
+          0,
+          12,
+          -9
+        ]
+      ],
+      "triangles": 240,
+      "bytes": 20268
+    },
+    {
+      "id": "D04_PennyPost",
+      "mesh": "Sky/SM_D04_PennyPost.fbx",
+      "cargo": null,
+      "size_cm": [
+        44.0,
+        70.0,
+        42.0
+      ],
+      "offset_cm": [
+        -0.0,
+        -0.0,
+        -0.0
+      ],
+      "paint_rgb_linear": [
+        0.57,
+        0.45,
+        0.32
+      ],
+      "lights_cm": [
+        [
+          13,
+          -28,
+          18
+        ],
+        [
+          13,
+          28,
+          18
+        ]
+      ],
+      "triangles": 168,
+      "bytes": 18444
+    },
+    {
+      "id": "D07_Sextant",
+      "mesh": "Sextant/SM_SX_Sky.fbx",
+      "cargo": null,
+      "size_cm": [
+        115.531,
+        127.053,
+        59.062
+      ],
+      "offset_cm": [
+        -0.0,
+        -0.0,
+        -63.969
+      ],
+      "paint_rgb_linear": [
+        0.57,
+        0.45,
+        0.32
+      ],
+      "lights_cm": [
+        [
+          0,
+          -54,
+          43
+        ],
+        [
+          0,
+          54,
+          43
+        ]
+      ],
+      "triangles": 464,
+      "bytes": 24524
+    },
+    {
+      "id": "D09_Longhand",
+      "mesh": "Sky/SM_D09_Longhand.fbx",
+      "cargo": null,
+      "size_cm": [
+        241.0,
+        126.0,
+        18.0
+      ],
+      "offset_cm": [
+        -0.5,
+        -0.0,
+        -1.5
+      ],
+      "paint_rgb_linear": [
+        0.57,
+        0.45,
+        0.32
+      ],
+      "lights_cm": [
+        [
+          81.0,
+          -46.0,
+          10.5
+        ],
+        [
+          81.0,
+          46.0,
+          10.5
+        ]
+      ],
+      "triangles": 284,
+      "bytes": 19852
+    },
+    {
+      "id": "D10_Skim",
+      "mesh": "Skim/SM_SKM_Sky.fbx",
+      "cargo": null,
+      "size_cm": [
+        300.36,
+        369.054,
+        81.998
+      ],
+      "offset_cm": [
+        21.68,
+        -0.0,
+        -132.001
+      ],
+      "paint_rgb_linear": [
+        0.57,
+        0.45,
+        0.32
+      ],
+      "lights_cm": [
+        [
+          -46,
+          -172,
+          124
+        ],
+        [
+          -46,
+          172,
+          124
+        ]
+      ],
+      "triangles": 460,
+      "bytes": 27196
+    },
+    {
+      "id": "D12_Watchbill",
+      "mesh": "Watchbill/SM_WB_Sky.fbx",
+      "cargo": null,
+      "size_cm": [
+        149.0,
+        176.647,
+        100.5
+      ],
+      "offset_cm": [
+        -1.5,
+        -0.0,
+        -96.75
+      ],
+      "paint_rgb_linear": [
+        0.57,
+        0.45,
+        0.32
+      ],
+      "lights_cm": [
+        [
+          -59,
+          -86,
+          111
+        ],
+        [
+          -59,
+          86,
+          111
+        ]
+      ],
+      "triangles": 380,
+      "bytes": 23852
+    },
+    {
+      "id": "D15_Towline",
+      "mesh": "Towline/SM_TW_Sky.fbx",
+      "cargo": "cargo_ore_pod",
+      "size_cm": [
+        312.5,
+        334.0,
+        262.5
+      ],
+      "offset_cm": [
+        -10.25,
+        -0.0,
+        -193.75
+      ],
+      "paint_rgb_linear": [
+        0.68,
+        0.32,
+        0.065
+      ],
+      "lights_cm": [
+        [
+          165,
+          -12,
+          253
+        ],
+        [
+          165,
+          12,
+          253
+        ]
+      ],
+      "triangles": 588,
+      "bytes": 26172
+    },
+    {
+      "id": "D15_Towline",
+      "mesh": "Towline/SM_TW_Sky_Empty.fbx",
+      "cargo": "empty",
+      "size_cm": [
+        312.5,
+        334.0,
+        262.5
+      ],
+      "offset_cm": [
+        -10.25,
+        -0.0,
+        -193.75
+      ],
+      "paint_rgb_linear": [
+        0.68,
+        0.32,
+        0.065
+      ],
+      "lights_cm": [
+        [
+          165,
+          -12,
+          253
+        ],
+        [
+          165,
+          12,
+          253
+        ]
+      ],
+      "triangles": 480,
+      "bytes": 23756
+    },
+    {
+      "id": "D23_Loom",
+      "mesh": "Sky/SM_D23_Loom.fbx",
+      "cargo": null,
+      "size_cm": [
+        306.0,
+        193.837,
+        34.0
+      ],
+      "offset_cm": [
+        -0.0,
+        -0.0,
+        -0.5
+      ],
+      "paint_rgb_linear": [
+        0.57,
+        0.45,
+        0.32
+      ],
+      "lights_cm": [
+        [
+          130.0,
+          -77.0,
+          17.5
+        ],
+        [
+          130.0,
+          77.0,
+          17.5
+        ]
+      ],
+      "triangles": 528,
+      "bytes": 22700
+    },
+    {
+      "id": "H01_Portal18m",
+      "mesh": "Sky/SM_H01_Portal18m.fbx",
+      "cargo": "bridge",
+      "size_cm": [
+        560.0,
+        1800.0,
+        745.0
+      ],
+      "offset_cm": [
+        -0.0,
+        -0.0,
+        12.0
+      ],
+      "paint_rgb_linear": [
+        0.68,
+        0.32,
+        0.065
+      ],
+      "lights_cm": [
+        [
+          0,
+          -856,
+          -91
+        ],
+        [
+          0,
+          856,
+          -91
+        ]
+      ],
+      "triangles": 132,
+      "bytes": 18300
+    },
+    {
+      "id": "H02_Wing32m",
+      "mesh": "Sky/SM_H02_Wing32m.fbx",
+      "cargo": "containers",
+      "size_cm": [
+        943.5,
+        3200.0,
+        418.0
+      ],
+      "offset_cm": [
+        -48.25,
+        -0.0,
+        84.0
+      ],
+      "paint_rgb_linear": [
+        0.68,
+        0.32,
+        0.065
+      ],
+      "lights_cm": [
+        [
+          -224,
+          -1450,
+          85
+        ],
+        [
+          -224,
+          1450,
+          85
+        ]
+      ],
+      "triangles": 136,
+      "bytes": 18044
+    }
+  ]
+}

@@ -95,7 +95,8 @@ def silhouette(sky=False):
     block(f.O, (0, 0, -144), (164, 101, 84), 0)
     for s in sides:
         block(f.T, (0, 0, -144 + s * 41), (179, 110, 10), 0)
-        block(f.D, (s * 64, 0, -144), (10, 113, 89), 0)
+        if not sky:
+            block(f.D, (s * 64, 0, -144), (10, 113, 89), 0)
 
 
 def low():

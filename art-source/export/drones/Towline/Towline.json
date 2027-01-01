@@ -861,7 +861,7 @@
   },
   "sky": {
     "file": "SM_TW_Sky.fbx",
-    "triangles": 612,
+    "triangles": 588,
     "bounds_cm": [
       [
         -146.0,
@@ -915,7 +915,7 @@
     "SK_TW_Rigging_LOD0.fbx": 68860,
     "SK_TW_Rigging_LOD1.fbx": 64300,
     "SK_TW_Rigging_LOD2.fbx": 54508,
-    "SM_TW_Sky.fbx": 26588,
+    "SM_TW_Sky.fbx": 26172,
     "SM_TW_Sky_Empty.fbx": 23756
   }
 }
