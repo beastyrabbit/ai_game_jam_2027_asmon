@@ -3,7 +3,6 @@
 #include "CoreMinimal.h"
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/GameStateBase.h"
-#include "GameFramework/HUD.h"
 #include "OutpostGameMode.generated.h"
 
 class AOutpostArena;
@@ -87,18 +86,4 @@ private:
 	TArray<float> TickSamplesMs;
 	FString LastRoomCVar;
 	TSet<FString> WarnedMissingEnemyDefs;
-};
-
-/** Crosshair, hit marks, ammunition and health. Plain drawing until the real interface exists. */
-UCLASS()
-class AOutpostHUD : public AHUD
-{
-	GENERATED_BODY()
-
-public:
-	virtual void DrawHUD() override;
-
-private:
-	float SmoothedFps = 60.f;
-	double NextShotTime = 3.0;
 };

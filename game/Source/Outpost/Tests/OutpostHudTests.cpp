@@ -1,0 +1,195 @@
+#if WITH_DEV_AUTOMATION_TESTS
+
+#include "Dom/JsonObject.h"
+#include "Dom/JsonValue.h"
+#include "HAL/FileManager.h"
+#include "Internationalization/Culture.h"
+#include "Internationalization/Internationalization.h"
+#include "JsonObjectConverter.h"
+#include "Misc/AutomationTest.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "OutpostHud.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
+
+namespace
+{
+	bool FindNullHudJson(const TSharedPtr<FJsonValue>& Value, const FString& Path, FString& OutPath)
+	{
+		if (!Value.IsValid() || Value->IsNull())
+		{
+			OutPath = Path;
+			return true;
+		}
+		if (Value->Type == EJson::Object)
+		{
+			const TSharedPtr<FJsonObject> Obj = Value->AsObject();
+			if (Obj.IsValid())
+			{
+				for (const TPair<FString, TSharedPtr<FJsonValue>>& Pair : Obj->Values)
+				{
+					const FString Child = Path.IsEmpty() ? Pair.Key : (Path + TEXT(".") + Pair.Key);
+					if (FindNullHudJson(Pair.Value, Child, OutPath))
+					{
+						return true;
+					}
+				}
+			}
+		}
+		else if (Value->Type == EJson::Array)
+		{
+			const TArray<TSharedPtr<FJsonValue>>& Arr = Value->AsArray();
+			for (int32 i = 0; i < Arr.Num(); ++i)
+			{
+				if (FindNullHudJson(Arr[i], FString::Printf(TEXT("%s[%d]"), *Path, i), OutPath))
+				{
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostHudConfigAndLocTest,
+	"Outpost.Hud.ConfigAndLocalization",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostHudConfigAndLocTest::RunTest(const FString&)
+{
+	const FString HudJsonPath = FPaths::ProjectContentDir() / TEXT("Data/hud.json");
+	FString JsonText;
+	if (!TestTrue(TEXT("hud.json readable"), FFileHelper::LoadFileToString(JsonText, *HudJsonPath)))
+	{
+		return false;
+	}
+
+	// Strict JSON check: reject null values and unknown keys.
+	TSharedPtr<FJsonObject> Root;
+	const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(JsonText);
+	if (!TestTrue(TEXT("hud.json valid JSON syntax"), FJsonSerializer::Deserialize(Reader, Root) && Root.IsValid()))
+	{
+		return false;
+	}
+	FString NullPath;
+	TestFalse(FString::Printf(TEXT("hud.json has no null values (found: %s)"), *NullPath),
+		FindNullHudJson(MakeShared<FJsonValueObject>(Root), FString(), NullPath));
+
+	FOutpostHudConfig Config;
+	FText FailReason;
+	TArray<FJsonImportDiagnostic> Diagnostics;
+	const bool bStrictOk = FJsonObjectConverter::JsonObjectToUStruct(
+		Root.ToSharedRef(),
+		&Config,
+		0,
+		0,
+		true,
+		&FailReason,
+		nullptr,
+		&Diagnostics,
+		EJsonObjectImportFlags::StrictForImmutableStructs | EJsonObjectImportFlags::EnforceDeclaredBounds);
+	TestTrue(FString::Printf(TEXT("hud.json strict parse ok (%s)"), *FailReason.ToString()), bStrictOk);
+	TestEqual(TEXT("hud.json has zero unknown-key diagnostics"), Diagnostics.Num(), 0);
+
+	TestEqual(TEXT("default variant is line"), Config.Variant, FString(TEXT("line")));
+	TestEqual(TEXT("skills count is 9"), Config.Skills.Num(), 9);
+	TestTrue(TEXT("localization table populated"), Config.Localization.Num() >= 10);
+
+	// Bundled Libre Franklin font + SIL OFL license file must be present.
+	const FString FontPath = FPaths::ProjectContentDir() / Config.FontFile;
+	const FString LicensePath = FPaths::ProjectContentDir() / TEXT("Fonts/OFL.txt");
+	TestTrue(FString::Printf(TEXT("Libre Franklin font exists at %s"), *FontPath), IFileManager::Get().FileExists(*FontPath));
+	TestTrue(FString::Printf(TEXT("OFL license exists at %s"), *LicensePath), IFileManager::Get().FileExists(*LicensePath));
+
+	// Localization roundtrip: register EN + DE and verify switching cultures resolves both languages.
+	OutpostHudLayout::RegisterLocalization(Config);
+	const FString SavedCulture = FInternationalization::Get().GetCurrentCulture()->GetName();
+
+	FInternationalization::Get().SetCurrentCulture(TEXT("en"));
+	TestEqual(TEXT("EN Reload"), OutpostHudLayout::GetLocalizedText(TEXT("Reload"), TEXT("?")).ToString(), FString(TEXT("Reload")));
+	TestEqual(TEXT("EN StanceCrouch"), OutpostHudLayout::GetLocalizedText(TEXT("StanceCrouch"), TEXT("?")).ToString(), FString(TEXT("Crouch")));
+
+	FInternationalization::Get().SetCurrentCulture(TEXT("de"));
+	TestEqual(TEXT("DE Reload"), OutpostHudLayout::GetLocalizedText(TEXT("Reload"), TEXT("?")).ToString(), FString(TEXT("Nachladen")));
+	TestEqual(TEXT("DE StanceCrouch"), OutpostHudLayout::GetLocalizedText(TEXT("StanceCrouch"), TEXT("?")).ToString(), FString(TEXT("Hocken")));
+	TestEqual(TEXT("DE StanceProne"), OutpostHudLayout::GetLocalizedText(TEXT("StanceProne"), TEXT("?")).ToString(), FString(TEXT("Liegen")));
+
+	FInternationalization::Get().SetCurrentCulture(SavedCulture);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostHudLayoutResolutionsTest,
+	"Outpost.Hud.LayoutResolutions",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostHudLayoutResolutionsTest::RunTest(const FString&)
+{
+	FOutpostHudConfig Config;
+	const FString HudJsonPath = FPaths::ProjectContentDir() / TEXT("Data/hud.json");
+	OutpostHudLayout::LoadConfigFromFile(HudJsonPath, Config);
+
+	const FVector2f Resolutions[] = {
+		FVector2f(1920.f, 1080.f), // 1080p 16:9
+		FVector2f(2560.f, 1440.f), // 1440p 16:9
+		FVector2f(3840.f, 2160.f), // 4K 16:9
+		FVector2f(2560.f, 1080.f), // 21:9 ultrawide
+		FVector2f(3440.f, 1440.f), // 21:9 UWQHD
+	};
+	const float Scales[] = { 75.f, 100.f, 125.f };
+
+	for (const FVector2f& Res : Resolutions)
+	{
+		for (float ScalePct : Scales)
+		{
+			const FOutpostHudLayoutMetrics M = OutpostHudLayout::ComputeLayoutMetrics(Res, Config, ScalePct);
+			const FString Tag = FString::Printf(TEXT("%.0fx%.0f @ %.0f%%"), Res.X, Res.Y, ScalePct);
+
+			// Safe margins respected on all sides
+			TestTrue(Tag + TEXT(": health inside safe left/right"), M.HealthBlock.Left >= M.SafeLeft - 0.5f && M.HealthBlock.Right() <= M.SafeRight + 0.5f);
+			TestTrue(Tag + TEXT(": ammo inside safe left/right"), M.AmmoBlock.Left >= M.SafeLeft - 0.5f && M.AmmoBlock.Right() <= M.SafeRight + 0.5f);
+			TestTrue(Tag + TEXT(": minimap inside safe top/right"), M.MinimapBlock.Top >= M.SafeTop - 0.5f && M.MinimapBlock.Right() <= M.SafeRight + 0.5f);
+
+			// No overlaps between HUD blocks
+			TestFalse(Tag + TEXT(": health does not overlap skills"), M.HealthBlock.Overlaps(M.SkillsBlock));
+			TestFalse(Tag + TEXT(": skills do not overlap ammo"), M.SkillsBlock.Overlaps(M.AmmoBlock));
+			TestFalse(Tag + TEXT(": minimap does not overlap quest"), M.MinimapBlock.Overlaps(M.QuestBlock));
+
+			// Center combat sightline remains completely clear
+			TestFalse(Tag + TEXT(": health outside center clear zone"), M.HealthBlock.Overlaps(M.CenterClearZone));
+			TestFalse(Tag + TEXT(": skills outside center clear zone"), M.SkillsBlock.Overlaps(M.CenterClearZone));
+			TestFalse(Tag + TEXT(": ammo outside center clear zone"), M.AmmoBlock.Overlaps(M.CenterClearZone));
+			TestFalse(Tag + TEXT(": minimap outside center clear zone"), M.MinimapBlock.Overlaps(M.CenterClearZone));
+			TestFalse(Tag + TEXT(": quest outside center clear zone"), M.QuestBlock.Overlaps(M.CenterClearZone));
+		}
+	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostHudRulesTest,
+	"Outpost.Hud.RulesAmmoGhost",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostHudRulesTest::RunTest(const FString&)
+{
+	// Ammo bar threshold: <= 40 uses individual round ticks, > 40 switches to continuous line.
+	TestTrue(TEXT("12 rounds -> individual bars"), OutpostHudLayout::UseIndividualAmmoBars(12, 40));
+	TestTrue(TEXT("30 rounds -> individual bars"), OutpostHudLayout::UseIndividualAmmoBars(30, 40));
+	TestTrue(TEXT("40 rounds -> individual bars"), OutpostHudLayout::UseIndividualAmmoBars(40, 40));
+	TestFalse(TEXT("41 rounds -> continuous line"), OutpostHudLayout::UseIndividualAmmoBars(41, 40));
+	TestFalse(TEXT("120 rounds -> continuous line"), OutpostHudLayout::UseIndividualAmmoBars(120, 40));
+
+	// Ghost health decays toward lower HP after damage, and snaps up immediately on heal/respawn.
+	const float AfterDamage = OutpostHudLayout::StepGhostHealth(100.f, 60.f, 100.f, 0.5f);
+	TestTrue(TEXT("ghost decays smoothly below 100"), AfterDamage < 100.f && AfterDamage > 60.f);
+	const float Settled = OutpostHudLayout::StepGhostHealth(AfterDamage, 60.f, 100.f, 5.f);
+	TestEqual(TEXT("ghost settles at current health"), Settled, 60.f);
+	const float AfterRespawn = OutpostHudLayout::StepGhostHealth(20.f, 100.f, 100.f, 0.016f);
+	TestEqual(TEXT("ghost snaps up immediately on heal/respawn"), AfterRespawn, 100.f);
+	return true;
+}
+
+#endif

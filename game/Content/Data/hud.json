@@ -1,0 +1,75 @@
+{
+	"variant": "line",
+	"ammoDisplay": "both",
+	"scalePercent": 100.0,
+	"referenceHeight": 1080.0,
+	"safeMarginX": 64.0,
+	"safeMarginY": 52.0,
+	"fontFile": "Fonts/LibreFranklin[wght].ttf",
+	"colors": {
+		"ink": [1.0, 0.973, 0.918, 1.0],
+		"accent": [1.0, 0.761, 0.278, 1.0],
+		"danger": [1.0, 0.384, 0.282, 1.0],
+		"shadow": [0.043, 0.039, 0.035, 1.0]
+	},
+	"sizes": {
+		"healthWidth": 372.0,
+		"healthHeight": 8.0,
+		"ammoWidth": 372.0,
+		"ammoBarHeight": 14.0,
+		"ammoContinuousHeight": 8.0,
+		"ammoIndividualMax": 40,
+		"weaponWidth": 210.0,
+		"secondWeaponWidth": 72.0,
+		"pistolWidth": 32.0,
+		"dodgeWidth": 44.0,
+		"dodgeHeight": 5.0,
+		"dodgeGap": 8.0,
+		"statusIconSize": 28.0,
+		"statusStep": 62.0,
+		"skillStep": 66.0,
+		"skillIconSize": 38.0,
+		"skillGroupGap": 14.0,
+		"minimapRadius": 88.0,
+		"minimapRangeCm": 4500.0,
+		"damageArcRadius": 190.0,
+		"bottomShadeHeight": 280.0
+	},
+	"skills": [
+		{ "slot": 1, "keyLabel": "1", "icon": "blast", "state": "done", "cooldownSeconds": 0.0, "charges": -1, "maxCharges": 0 },
+		{ "slot": 2, "keyLabel": "2", "icon": "surge", "state": "next", "cooldownSeconds": 0.0, "charges": -1, "maxCharges": 0 },
+		{ "slot": 3, "keyLabel": "3", "icon": "salvo", "state": "ready", "cooldownSeconds": 0.0, "charges": -1, "maxCharges": 0 },
+		{ "slot": 4, "keyLabel": "4", "icon": "spark", "state": "ready", "cooldownSeconds": 0.0, "charges": 3, "maxCharges": 3 },
+		{ "slot": 5, "keyLabel": "5", "icon": "mend", "state": "cd", "cooldownSeconds": 8.0, "charges": -1, "maxCharges": 0 },
+		{ "slot": 6, "keyLabel": "6", "icon": "plate", "state": "ready", "cooldownSeconds": 0.0, "charges": -1, "maxCharges": 0 },
+		{ "slot": 7, "keyLabel": "7", "icon": "oil", "state": "cd", "cooldownSeconds": 11.0, "charges": -1, "maxCharges": 0 },
+		{ "slot": 8, "keyLabel": "8", "icon": "stomp", "state": "ready", "cooldownSeconds": 0.0, "charges": -1, "maxCharges": 0 },
+		{ "slot": 9, "keyLabel": "9", "icon": "sun", "state": "lock", "cooldownSeconds": 0.0, "charges": -1, "maxCharges": 0 }
+	],
+	"statuses": [
+		{ "icon": "flame", "good": true, "remainingSeconds": 18.0 },
+		{ "icon": "plate", "good": true, "remainingSeconds": 9.0 },
+		{ "icon": "drop", "good": false, "remainingSeconds": 4.0 }
+	],
+	"quest": {
+		"mainKey": "QuestHoldCourtyard",
+		"subKey": "QuestClearRunners",
+		"targetWorldPos": [1100.0, -1700.0, 0.0]
+	},
+	"localization": [
+		{ "key": "Reload", "en": "Reload", "de": "Nachladen" },
+		{ "key": "Empty", "en": "Empty", "de": "Leer" },
+		{ "key": "StanceStand", "en": "Stand", "de": "Stehen" },
+		{ "key": "StanceCrouch", "en": "Crouch", "de": "Hocken" },
+		{ "key": "StanceProne", "en": "Prone", "de": "Liegen" },
+		{ "key": "QuestHoldCourtyard", "en": "Hold the courtyard", "de": "Innenhof halten" },
+		{ "key": "QuestClearRunners", "en": "Clear the approaching swarm", "de": "Anrückenden Schwarm abwehren" },
+		{ "key": "QuestRangeMain", "en": "Test weapons", "de": "Waffen prüfen" },
+		{ "key": "QuestRangeSub", "en": "Shooting range active", "de": "Schießraum aktiv" },
+		{ "key": "Unlimited", "en": "INF", "de": "UNENDL." },
+		{ "key": "DebugKills", "en": "Kills: {0}", "de": "Abschüsse: {0}" },
+		{ "key": "DebugStats", "en": "{0} FPS   {1} ms   Mouse {2}", "de": "{0} Bilder/s   {1} ms   Maus {2}" },
+		{ "key": "DebugControls1", "en": "WASD move  Shift sprint  Space jump  Ctrl crouch  Y/Z prone  Alt/Thumb dodge  LMB fire  RMB aim  R reload  Q/X weapon", "de": "WASD laufen  Shift rennen  Leertaste springen  Strg hocken  Y hinlegen  Alt/Daumen ausweichen  Links schießen  Rechts zielen  R nachladen  Q/X Waffe" },
+		{ "key": "DebugControls2", "en": "PgUp/PgDn mouse speed  F1 V-Sync  F2 Blur  F3 Hit FX  F10 Quit", "de": "Bild auf/ab Maustempo  F1 V-Sync  F2 Unschärfe  F3 Treffereffekte  F10 Ende" }
+	]
+}
