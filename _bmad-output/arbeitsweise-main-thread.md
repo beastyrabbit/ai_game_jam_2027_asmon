@@ -39,6 +39,10 @@ Vorgaben des Users vom 2027-01-01:
 - **Die Welt bewegt sich.** Pflanzen, Stoffe, Kapseln und Schwebewesen leben auch ohne den Spieler und reagieren auf ihn.
 - **Zuerst Unreal, dann selbst bauen.** Gibt es ein passendes Werkzeug in Unreal und erlaubt die Lizenz es, wird es benutzt.
 
+## Arbeit auf Rechner verteilen
+
+Vorgabe des Users vom 2027-01-01: Threads und Prüfungen laufen auf mehreren Rechnern verteilt. Vor jedem Start vergleicht Main die Auslastung. Kein Agent durchsucht ganze Festplatten, Quellcode der Engine wird einzeln im Netz nachgelesen.
+
 ## Wer macht was
 
 Vorgabe des Users vom 2027-01-01: Claude sparsam einsetzen und die Arbeit auf mehrere Modelle verteilen.
