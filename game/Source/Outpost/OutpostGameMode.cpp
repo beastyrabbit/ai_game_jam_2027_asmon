@@ -22,6 +22,7 @@
 #include "OutpostGraybox.h"
 #include "OutpostHud.h"
 #include "OutpostInventory.h"
+#include "OutpostLift.h"
 #include "OutpostSave.h"
 #include "OutpostScene.h"
 #include "OutpostSession.h"
@@ -717,7 +718,8 @@ bool AOutpostGameMode::SetActiveSpawnPoint(const FString& Query)
 
 FTransform AOutpostGameMode::GrayboxSpawnTransform(int32 Slot) const
 {
-	// In solo offline play, resume at the saved world place strictly from the Offline profile.
+	// In solo offline play, resume at the saved world place strictly from the Offline profile,
+	// guaranteeing players who beat the Broodmother never spawn trapped in the lower nest.
 	if (Slot == 0 && !bDistributedSpawns && ActivePlayerSpawnIndex == INDEX_NONE && GetNetMode() == NM_Standalone)
 	{
 		if (UOutpostSaveSubsystem* Save = UOutpostSaveSubsystem::Find(this))
@@ -727,6 +729,12 @@ FTransform AOutpostGameMode::GrayboxSpawnTransform(int32 Slot) const
 				Save->SetActiveProfile(EOutpostProfileMode::Offline);
 			}
 			const FOutpostWorldPlaceSave& SavedPlace = Save->GetWorldPlace();
+			FTransform SafePostBoss;
+			if (AOutpostLift::ResolvePostBossSafeSpawn(GetWorld(), SafePostBoss)
+				&& (!SavedPlace.bHasSavedPosition || OutpostLiftRules::IsPointInLowerNest(SavedPlace.PositionCm)))
+			{
+				return SafePostBoss;
+			}
 			if (SavedPlace.bHasSavedPosition && !SavedPlace.PositionCm.ContainsNaN())
 			{
 				return FTransform(FRotator(0.f, SavedPlace.YawDegrees, 0.f), SavedPlace.PositionCm);

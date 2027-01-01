@@ -18,6 +18,7 @@
 #include "OutpostGameMode.h"
 #include "OutpostInputRouter.h"
 #include "OutpostInventory.h"
+#include "OutpostLift.h"
 #include "OutpostMovement.h"
 #include "OutpostSession.h"
 #include "OutpostSettings.h"
@@ -1257,7 +1258,15 @@ void AOutpostCharacter::Respawn()
 	ServerLastShot = -100.0;
 	bHasLastDamageOrigin = false;
 	LastDamageOrigin = FVector::ZeroVector;
-	TeleportTo(FVector(0, 0, 100), FRotator::ZeroRotator, false, true);
+	FTransform SafeLiftSpawn;
+	if (AOutpostLift::ResolvePostBossSafeSpawn(GetWorld(), SafeLiftSpawn))
+	{
+		TeleportTo(SafeLiftSpawn.GetLocation(), SafeLiftSpawn.Rotator(), false, true);
+	}
+	else
+	{
+		TeleportTo(FVector(0, 0, 100), FRotator::ZeroRotator, false, true);
+	}
 	for (int32 i = 0; i < Ammo.Num(); ++i)
 	{
 		const FOutpostWeaponDef& Def = UOutpostData::Get(this).Weapons()[i];

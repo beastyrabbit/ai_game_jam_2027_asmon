@@ -1,0 +1,337 @@
+#if WITH_DEV_AUTOMATION_TESTS
+
+#include "Engine/Engine.h"
+#include "Engine/GameInstance.h"
+#include "Engine/World.h"
+#include "GameFramework/Character.h"
+#include "HAL/FileManager.h"
+#include "Misc/AutomationTest.h"
+#include "Misc/Guid.h"
+#include "Misc/Paths.h"
+#include "OutpostGate.h"
+#include "OutpostGraybox.h"
+#include "OutpostLift.h"
+#include "OutpostMap.h"
+#include "OutpostSave.h"
+
+namespace
+{
+	struct FLiftTestRig
+	{
+		UGameInstance* GI = nullptr;
+		UWorld* World = nullptr;
+		UOutpostSaveSubsystem* Save = nullptr;
+		FString TempDir;
+
+		bool Setup(const TCHAR* WorldName)
+		{
+			TempDir = FPaths::ProjectSavedDir() / TEXT("AutomationTemp") / (TEXT("OutpostLiftTest_") + FGuid::NewGuid().ToString(EGuidFormats::DigitsLower));
+			IFileManager::Get().MakeDirectory(*TempDir, true);
+
+			GI = NewObject<UGameInstance>(GEngine);
+			GI->AddToRoot();
+			GI->Init();
+
+			World = UWorld::CreateWorld(EWorldType::Game, false, WorldName);
+			if (!World)
+			{
+				Teardown();
+				return false;
+			}
+			World->SetGameInstance(GI);
+			FWorldContext& WorldContext = GEngine->CreateNewWorldContext(EWorldType::Game);
+			WorldContext.SetCurrentWorld(World);
+			World->InitializeActorsForPlay(FURL());
+
+			Save = GI->GetSubsystem<UOutpostSaveSubsystem>();
+			if (Save)
+			{
+				Save->SetStorageDirectoryOverrideForTests(TempDir);
+				Save->SetActiveProfile(EOutpostProfileMode::Offline);
+			}
+			return true;
+		}
+
+		void Teardown()
+		{
+			if (World)
+			{
+				GEngine->DestroyWorldContext(World);
+				World->DestroyWorld(false);
+				World = nullptr;
+			}
+			if (GI)
+			{
+				GI->Shutdown();
+				GI->RemoveFromRoot();
+				GI = nullptr;
+			}
+			if (!TempDir.IsEmpty())
+			{
+				IFileManager::Get().DeleteDirectory(*TempDir, false, true);
+			}
+		}
+	};
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostLiftPathDoorInvariantsAndFloorZoneTest,
+	"Outpost.Lift.PathDoorInvariantsAndFloorZone",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostLiftPathDoorInvariantsAndFloorZoneTest::RunTest(const FString&)
+{
+	FLiftTestRig Rig;
+	if (!TestTrue(TEXT("Setup lift test rig"), Rig.Setup(TEXT("OutpostLiftPathWorld"))))
+	{
+		return false;
+	}
+
+	// 1. Verify graybox.json lift path matches karte.md exact waypoints (in cm).
+	const UOutpostGrayboxData* Graybox = UOutpostGrayboxData::Find(Rig.World);
+	if (TestNotNull(TEXT("Graybox data exists"), Graybox) && TestTrue(TEXT("Graybox data loaded"), Graybox->IsLoaded()))
+	{
+		const TArray<FVector>& Path = Graybox->Lift().Path;
+		TestEqual(TEXT("Lift path has 4 waypoints (3 straight segments)"), Path.Num(), 4);
+		if (Path.Num() == 4)
+		{
+			TestTrue(TEXT("Waypoint 0 matches bottom nest station (800, 1800, -2600)"), Path[0].Equals(FVector(800.f, 1800.f, -2600.f), 1.f));
+			TestTrue(TEXT("Waypoint 1 matches lower elbow (800, 3500, -600)"), Path[1].Equals(FVector(800.f, 3500.f, -600.f), 1.f));
+			TestTrue(TEXT("Waypoint 2 matches west elbow (-4600, 3500, -600)"), Path[2].Equals(FVector(-4600.f, 3500.f, -600.f), 1.f));
+			TestTrue(TEXT("Waypoint 3 matches Porter hall station (-4600, 2000, 0)"), Path[3].Equals(FVector(-4600.f, 2000.f, 0.f), 1.f));
+
+			// Deterministic positions at fixed times (0s, 8s mid-trip, 16s arrival, and reverse return).
+			const FVector AtStart = OutpostLiftRules::EvaluatePathPosition(Path, 0.0, 16.f, false);
+			const FVector AtMid = OutpostLiftRules::EvaluatePathPosition(Path, 8.0, 16.f, false);
+			const FVector AtEnd = OutpostLiftRules::EvaluatePathPosition(Path, 16.0, 16.f, false);
+			const FVector ReturnStart = OutpostLiftRules::EvaluatePathPosition(Path, 0.0, 16.f, true);
+			const FVector ReturnEnd = OutpostLiftRules::EvaluatePathPosition(Path, 16.0, 16.f, true);
+
+			TestTrue(TEXT("t=0s is exact bottom station"), AtStart.Equals(Path[0], 0.5f));
+			TestTrue(TEXT("t=8s lies strictly along middle shaft between bottom and top"), AtMid.Z > -2500.f && AtMid.Z < 0.f && AtMid.X < Path[0].X && AtMid.X > Path[3].X);
+			TestTrue(TEXT("t=16s is exact top station"), AtEnd.Equals(Path[3], 0.5f));
+			TestTrue(TEXT("reverse t=0s starts at top station"), ReturnStart.Equals(Path[3], 0.5f));
+			TestTrue(TEXT("reverse t=16s returns to bottom station"), ReturnEnd.Equals(Path[0], 0.5f));
+		}
+	}
+
+	// 2. Door safety invariant: NEVER open during MovingUp or ReturningDown!
+	bool bBottom = true, bTop = true;
+	OutpostLiftRules::ResolveDoorStates(EOutpostLiftPhase::Locked, bBottom, bTop);
+	TestFalse(TEXT("Locked: bottom closed"), bBottom);
+	TestFalse(TEXT("Locked: top closed"), bTop);
+
+	OutpostLiftRules::ResolveDoorStates(EOutpostLiftPhase::WaitingAtBottom, bBottom, bTop);
+	TestTrue(TEXT("WaitingAtBottom: bottom open"), bBottom);
+	TestFalse(TEXT("WaitingAtBottom: top closed"), bTop);
+
+	OutpostLiftRules::ResolveDoorStates(EOutpostLiftPhase::MovingUp, bBottom, bTop);
+	TestFalse(TEXT("MovingUp: bottom strictly closed"), bBottom);
+	TestFalse(TEXT("MovingUp: top strictly closed"), bTop);
+
+	OutpostLiftRules::ResolveDoorStates(EOutpostLiftPhase::ArrivedAtTop, bBottom, bTop);
+	TestFalse(TEXT("ArrivedAtTop: bottom closed"), bBottom);
+	TestTrue(TEXT("ArrivedAtTop: top open"), bTop);
+
+	OutpostLiftRules::ResolveDoorStates(EOutpostLiftPhase::ReturningDown, bBottom, bTop);
+	TestFalse(TEXT("ReturningDown: bottom strictly closed"), bBottom);
+	TestFalse(TEXT("ReturningDown: top strictly closed"), bTop);
+
+	// 3. Floor zone handoff (clemency.md:68): Moving/Bottom reports nest_aufzug (Nest), ArrivedAtTop reports raum5_porter (Hall)!
+	TestEqual(TEXT("Bottom/moving floor zone is nest_aufzug"),
+		OutpostLiftRules::ResolveFloorZoneForPhase(EOutpostLiftPhase::MovingUp), FName(TEXT("nest_aufzug")));
+	TestEqual(TEXT("ArrivedAtTop floor zone hands off to raum5_porter"),
+		OutpostLiftRules::ResolveFloorZoneForPhase(EOutpostLiftPhase::ArrivedAtTop), FName(TEXT("raum5_porter")));
+
+	FOutpostMapConfig MapCfg;
+	FString MapErr;
+	if (TestTrue(TEXT("Map config loaded"), MapCfg.LoadFromFile(FPaths::ProjectContentDir() / TEXT("Data/Maps/ebenen.json"), &MapErr)))
+	{
+		EOutpostMapLayer Layer = EOutpostMapLayer::Outside;
+		TestTrue(TEXT("nest_aufzug maps to Nest layer"), MapCfg.ResolveZoneToLayer(TEXT("nest_aufzug"), Layer));
+		TestEqual(TEXT("nest_aufzug -> Nest"), static_cast<uint8>(Layer), static_cast<uint8>(EOutpostMapLayer::Nest));
+
+		TestTrue(TEXT("raum5_porter maps to Hall layer"), MapCfg.ResolveZoneToLayer(TEXT("raum5_porter"), Layer));
+		TestEqual(TEXT("raum5_porter -> Hall"), static_cast<uint8>(Layer), static_cast<uint8>(EOutpostMapLayer::Hall));
+	}
+
+	Rig.Teardown();
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostLiftSoloStragglersCompanionsAndRecoveryTest,
+	"Outpost.Lift.SoloStragglersCompanionsAndRecovery",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostLiftSoloStragglersCompanionsAndRecoveryTest::RunTest(const FString&)
+{
+	FLiftTestRig Rig;
+	if (!TestTrue(TEXT("Setup lift gameplay rig"), Rig.Setup(TEXT("OutpostLiftGameplayWorld"))))
+	{
+		return false;
+	}
+
+	AOutpostGate::SpawnAllGates(Rig.World);
+	AOutpostLift* Lift = AOutpostLift::SpawnGroupLift(Rig.World, 0);
+	if (!TestNotNull(TEXT("Spawned Group 0 lift"), Lift))
+	{
+		Rig.Teardown();
+		return false;
+	}
+
+	const FVector BottomPos = Lift->GetPath()[0];
+	const FVector TopPos = Lift->GetPath().Last();
+
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	ACharacter* Player1 = Rig.World->SpawnActor<ACharacter>(BottomPos + FVector(0.f, 0.f, 100.f), FRotator::ZeroRotator, Params);
+	ACharacter* Straggler2 = Rig.World->SpawnActor<ACharacter>(BottomPos + FVector(0.f, -900.f, 100.f), FRotator::ZeroRotator, Params);
+	ACharacter* Companion = Rig.World->SpawnActor<ACharacter>(BottomPos + FVector(0.f, -600.f, 100.f), FRotator::ZeroRotator, Params);
+	if (!TestNotNull(TEXT("Player1 spawned"), Player1) || !TestNotNull(TEXT("Straggler2 spawned"), Straggler2) || !TestNotNull(TEXT("Companion spawned"), Companion))
+	{
+		Rig.Teardown();
+		return false;
+	}
+
+	Lift->RegisterGroupMember(Player1);
+	Lift->RegisterGroupMember(Straggler2);
+	Lift->RegisterGroupCompanion(Companion);
+
+	FName ArrivedZone = NAME_None;
+	Lift->OnArrivedAtFloor().AddLambda([&ArrivedZone](int32, FName Zone) { ArrivedZone = Zone; });
+
+	// 1. Activate after broodmother_dead -> bottom doors open, top closed.
+	double T = 10.0;
+	Lift->ActivateAfterBossDead(T);
+	TestEqual(TEXT("After boss dead: WaitingAtBottom"), static_cast<uint8>(Lift->GetPhase()), static_cast<uint8>(EOutpostLiftPhase::WaitingAtBottom));
+	TestTrue(TEXT("Bottom doors open"), Lift->AreBottomDoorsOpen());
+	TestFalse(TEXT("Top doors closed"), Lift->AreTopDoorsOpen());
+
+	// 2. Player1 is inside, Straggler2 stays outside -> lift waits up to DefaultBoardingTimeoutSeconds (10s), then departs!
+	//    Companion outside MUST be automatically boarded into the cabin on departure!
+	for (int32 s = 0; s < 11; ++s)
+	{
+		T += 1.0;
+		Lift->StepLift(T, 1.0f);
+	}
+	TestEqual(TEXT("Lift departed after boarding timeout despite straggler"), static_cast<uint8>(Lift->GetPhase()), static_cast<uint8>(EOutpostLiftPhase::MovingUp));
+	TestFalse(TEXT("Doors strictly closed during MovingUp (bottom)"), Lift->AreBottomDoorsOpen());
+	TestFalse(TEXT("Doors strictly closed during MovingUp (top)"), Lift->AreTopDoorsOpen());
+	TestTrue(TEXT("Companion was automatically boarded into cabin before departure"),
+		OutpostLiftRules::IsPointInsideCabin(Lift->GetActorLocation(), Companion->GetActorLocation()));
+
+	// 3. Advance mid-trip (8s): verify doors STAY closed mid-trip!
+	T += 8.0;
+	Lift->StepLift(T, 8.0f);
+	TestEqual(TEXT("Still MovingUp mid-trip"), static_cast<uint8>(Lift->GetPhase()), static_cast<uint8>(EOutpostLiftPhase::MovingUp));
+	TestFalse(TEXT("Bottom doors remain closed mid-trip"), Lift->AreBottomDoorsOpen());
+	TestFalse(TEXT("Top doors remain closed mid-trip"), Lift->AreTopDoorsOpen());
+
+	// 4. Arrive at top (remaining 8.5s): top doors open, floor zone switches to raum5_porter!
+	T += 8.5;
+	Lift->StepLift(T, 8.5f);
+	TestEqual(TEXT("ArrivedAtTop"), static_cast<uint8>(Lift->GetPhase()), static_cast<uint8>(EOutpostLiftPhase::ArrivedAtTop));
+	TestTrue(TEXT("Top doors open on arrival"), Lift->AreTopDoorsOpen());
+	TestFalse(TEXT("Bottom doors closed on arrival"), Lift->AreBottomDoorsOpen());
+	TestEqual(TEXT("Floor zone switched to raum5_porter (Hall)"), Lift->GetCurrentFloorZone(), FName(TEXT("raum5_porter")));
+	TestEqual(TEXT("OnArrivedAtFloor reported raum5_porter"), ArrivedZone, FName(TEXT("raum5_porter")));
+
+	// 5. Player1 exits cabin into Porter hall -> empty cabin sees Straggler2 still in lower nest -> automatically returns down!
+	Player1->SetActorLocation(OutpostLiftRules::ResolveSafeTopExitPosition(TopPos));
+	for (int32 s = 0; s < 3; ++s)
+	{
+		T += 1.0;
+		Lift->StepLift(T, 1.0f);
+	}
+	TestEqual(TEXT("Empty cabin automatically enters ReturningDown for straggler"),
+		static_cast<uint8>(Lift->GetPhase()), static_cast<uint8>(EOutpostLiftPhase::ReturningDown));
+	TestFalse(TEXT("Bottom doors closed during ReturningDown"), Lift->AreBottomDoorsOpen());
+	TestFalse(TEXT("Top doors closed during ReturningDown"), Lift->AreTopDoorsOpen());
+
+	// Finish return trip down -> opens at bottom for Straggler2!
+	T += 16.5;
+	Lift->StepLift(T, 16.5f);
+	TestEqual(TEXT("Returned to WaitingAtBottom for straggler"),
+		static_cast<uint8>(Lift->GetPhase()), static_cast<uint8>(EOutpostLiftPhase::WaitingAtBottom));
+	TestTrue(TEXT("Bottom doors open again for straggler"), Lift->AreBottomDoorsOpen());
+
+	// 6. Post-boss death/reload recovery: ResolvePostBossSafeSpawn places player safely in raum5_porter (outside lower nest)!
+	FTransform SafePostBoss;
+	TestTrue(TEXT("Post-boss safe spawn resolves cleanly"), AOutpostLift::ResolvePostBossSafeSpawn(Rig.World, SafePostBoss, 0));
+	TestFalse(TEXT("Safe post-boss spawn is NOT trapped in lower nest"), OutpostLiftRules::IsPointInLowerNest(SafePostBoss.GetLocation()));
+	TestTrue(TEXT("Safe post-boss spawn is near Porter hall exit"), FVector::Dist2D(SafePostBoss.GetLocation(), TopPos) < 900.f);
+
+	Rig.Teardown();
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostLiftTwoGroupsConcurrentIsolationTest,
+	"Outpost.Lift.TwoGroupsConcurrentIsolation",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostLiftTwoGroupsConcurrentIsolationTest::RunTest(const FString&)
+{
+	FLiftTestRig Rig;
+	if (!TestTrue(TEXT("Setup concurrent group lifts rig"), Rig.Setup(TEXT("OutpostLiftTwoGroupsWorld"))))
+	{
+		return false;
+	}
+
+	// Group isolation predicate
+	TestTrue(TEXT("Group 1 cabin blocks Group 1 players"), OutpostLiftRules::ShouldCabinBlockGroup(1, 1));
+	TestFalse(TEXT("Group 1 cabin NEVER blocks Group 2 players"), OutpostLiftRules::ShouldCabinBlockGroup(1, 2));
+	TestFalse(TEXT("Group 2 cabin NEVER blocks Group 1 players"), OutpostLiftRules::ShouldCabinBlockGroup(2, 1));
+
+	AOutpostLift* Lift1 = AOutpostLift::SpawnGroupLift(Rig.World, 1);
+	AOutpostLift* Lift2 = AOutpostLift::SpawnGroupLift(Rig.World, 2);
+	if (!TestNotNull(TEXT("Lift 1 spawned"), Lift1) || !TestNotNull(TEXT("Lift 2 spawned"), Lift2))
+	{
+		Rig.Teardown();
+		return false;
+	}
+	TestNotEqual(TEXT("Two groups get two distinct lift actors"), static_cast<void*>(Lift1), static_cast<void*>(Lift2));
+
+	// Start Group 1 at t=0, Group 2 at t=6 -> both travel simultaneously at independent positions along the shaft!
+	Lift1->ActivateAfterBossDead(0.0);
+	Lift2->ActivateAfterBossDead(0.0);
+	TestTrue(TEXT("Group 1 departs at t=0"), Lift1->StartTripUp(0.0));
+	TestTrue(TEXT("Group 2 departs at t=6"), Lift2->StartTripUp(6.0));
+
+	Lift1->StepLift(10.0, 1.0f);
+	Lift2->StepLift(10.0, 1.0f);
+	TestEqual(TEXT("Group 1 is MovingUp at t=10"), static_cast<uint8>(Lift1->GetPhase()), static_cast<uint8>(EOutpostLiftPhase::MovingUp));
+	TestEqual(TEXT("Group 2 is MovingUp at t=10"), static_cast<uint8>(Lift2->GetPhase()), static_cast<uint8>(EOutpostLiftPhase::MovingUp));
+	TestTrue(TEXT("Concurrent cabins are at distinct independent positions at t=10"),
+		FVector::Dist(Lift1->GetActorLocation(), Lift2->GetActorLocation()) > 500.f);
+
+	// Group 1 arrives at top at t=16.5 while Group 2 is still moving up!
+	Lift1->StepLift(16.5, 1.0f);
+	Lift2->StepLift(16.5, 1.0f);
+	TestEqual(TEXT("Group 1 arrived at top at t=16.5"), static_cast<uint8>(Lift1->GetPhase()), static_cast<uint8>(EOutpostLiftPhase::ArrivedAtTop));
+	TestEqual(TEXT("Group 2 still moving up cleanly at t=16.5"), static_cast<uint8>(Lift2->GetPhase()), static_cast<uint8>(EOutpostLiftPhase::MovingUp));
+
+	// Group 2 arrives at top at t=22.5 without interfering with Group 1!
+	Lift2->StepLift(22.5, 1.0f);
+	TestEqual(TEXT("Group 2 arrived at top at t=22.5"), static_cast<uint8>(Lift2->GetPhase()), static_cast<uint8>(EOutpostLiftPhase::ArrivedAtTop));
+
+	// ApplyGroupCollisionFilter guarantees Lift2's moving floor ignores Group 1's player actor in the Porter hall.
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	ACharacter* PlayerGroup1 = Rig.World->SpawnActor<ACharacter>(Lift1->GetPath().Last(), FRotator::ZeroRotator, Params);
+	if (TestNotNull(TEXT("Group 1 player spawned"), PlayerGroup1))
+	{
+		Lift2->ApplyGroupCollisionFilter(PlayerGroup1, 1);
+		if (UStaticMeshComponent* Floor2 = Lift2->GetFloorComponent())
+		{
+			TestTrue(TEXT("Group 2 cabin floor ignores Group 1 player actor in Porter hall"),
+				Floor2->GetMoveIgnoreActors().Contains(PlayerGroup1));
+		}
+	}
+
+	Rig.Teardown();
+	return true;
+}
+
+#endif

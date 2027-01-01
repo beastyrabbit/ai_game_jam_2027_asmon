@@ -187,6 +187,16 @@ void AOutpostLift::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 	DOREPLIFETIME(AOutpostLift, NetState);
 }
 
+void AOutpostLift::BeginPlay()
+{
+	Super::BeginPlay();
+	// On remote clients, initialize movable cabin geometry automatically once the replicated server lift spawns.
+	if (!bInitialized && GetWorld() && GetWorld()->GetNetMode() == NM_Client)
+	{
+		InitializeLift(NetState.GroupId, nullptr);
+	}
+}
+
 double AOutpostLift::ResolveServerTime() const
 {
 	const UWorld* World = GetWorld();

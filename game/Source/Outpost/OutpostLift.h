@@ -85,6 +85,7 @@ public:
 	AOutpostLift();
 
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
 
 	/** Builds movable cabin geometry (nest_aufzug, nest_einstieg, nest_ausstieg) from graybox.json and hides static clones. */
