@@ -179,6 +179,18 @@ void UOutpostQuestControllerComponent::RequestAcknowledgeEndingSeen()
 	}
 }
 
+void UOutpostQuestControllerComponent::RequestSetConversationProtected(bool bProtected)
+{
+	if (GetOwnerRole() == ROLE_Authority)
+	{
+		ServerSetConversationProtected_Implementation(bProtected);
+	}
+	else
+	{
+		ServerSetConversationProtected(bProtected);
+	}
+}
+
 void UOutpostQuestControllerComponent::ServerRequestInteract_Implementation()
 {
 	ExecuteInteractOnServer();
@@ -279,6 +291,19 @@ void UOutpostQuestControllerComponent::ServerAcknowledgeEndingSeen_Implementatio
 	}
 	const FString PlayerKey = UOutpostQuestSubsystem::ResolvePlayerKey(PC);
 	QuestSys->MarkEndingSeenForPlayer(PlayerKey);
+}
+
+void UOutpostQuestControllerComponent::ServerSetConversationProtected_Implementation(bool bProtected)
+{
+	const APlayerController* PC = Cast<APlayerController>(GetOwner());
+	AOutpostCharacter* Pawn = PC ? Cast<AOutpostCharacter>(PC->GetPawn()) : nullptr;
+	if (!Pawn)
+	{
+		return;
+	}
+	// Never allow conversation damage immunity inside the Nest (Z <= -150 cm) or while downed.
+	const bool bAllowed = bProtected && Pawn->IsAlive() && Pawn->GetActorLocation().Z > -150.f;
+	Pawn->SetConversationProtected(bAllowed);
 }
 
 bool UOutpostQuestControllerComponent::ExecuteInteractOnServer()

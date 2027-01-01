@@ -101,6 +101,7 @@ void AOutpostCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
 	DOREPLIFETIME(AOutpostCharacter, Health);
 	DOREPLIFETIME(AOutpostCharacter, RescueRepState);
 	DOREPLIFETIME(AOutpostCharacter, SpawnProtectionUntil);
+	DOREPLIFETIME(AOutpostCharacter, bConversationProtected);
 	DOREPLIFETIME(AOutpostCharacter, Kills);
 	DOREPLIFETIME_CONDITION(AOutpostCharacter, WeaponIndex, COND_SkipOwner);
 	DOREPLIFETIME_CONDITION(AOutpostCharacter, bProneShown, COND_SkipOwner);
@@ -353,6 +354,15 @@ void AOutpostCharacter::OnRep_Health()
 bool AOutpostCharacter::IsSpawnProtected() const
 {
 	return GetSpawnProtectionRemaining() > 0.f;
+}
+
+void AOutpostCharacter::SetConversationProtected(bool bProtected)
+{
+	if (!HasAuthority())
+	{
+		return;
+	}
+	bConversationProtected = bProtected && IsAlive();
 }
 
 float AOutpostCharacter::GetSpawnProtectionRemaining() const
@@ -2486,7 +2496,7 @@ float AOutpostCharacter::GetHurtAge() const
 float AOutpostCharacter::TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser)
 {
 	const float Actual = Super::TakeDamage(DamageAmount, DamageEvent, EventInstigator, DamageCauser);
-	if (!HasAuthority() || !IsAlive() || IsSpawnProtected() || Actual <= 0.f)
+	if (!HasAuthority() || !IsAlive() || IsDamageProtected() || Actual <= 0.f)
 	{
 		return 0.f;
 	}

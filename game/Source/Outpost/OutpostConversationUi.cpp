@@ -7,6 +7,7 @@
 #include "Engine/GameInstance.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "Fonts/CompositeFont.h"
 #include "Fonts/FontMeasure.h"
 #include "Fonts/SlateFontInfo.h"
@@ -23,8 +24,12 @@
 #include "OutpostAudio.h"
 #include "OutpostCharacter.h"
 #include "OutpostDialog.h"
+#include "OutpostHud.h"
 #include "OutpostInventoryUi.h"
 #include "OutpostMenu.h"
+#include "OutpostNpc.h"
+#include "OutpostQuest.h"
+#include "OutpostQuestController.h"
 #include "OutpostQuestUi.h"
 #include "OutpostSession.h"
 #include "OutpostSettings.h"
@@ -992,8 +997,10 @@ bool UOutpostConversationSubsystem::StartConversation(const FOutpostConversation
 		Q->CloseQuestbook();
 	}
 
+	bool StartConversationResult = true;
 	ActiveSkipSummary.Empty();
 	SkipSummaryRemainingSec = 0.f;
+	bSceneHadAnchorActor = Scene.AnchorActor.IsValid();
 	Machine.Start(Scene, Config.AutoPostLinePauseSeconds);
 
 	EnsureWidgetAttached();
@@ -1005,9 +1012,163 @@ bool UOutpostConversationSubsystem::StartConversation(const FOutpostConversation
 	{
 		Menu->PushUiLayer(EOutpostUiLayer::Dialogue);
 	}
+	ApplyDamageProtectionToLocalPlayer(true);
 	OnProtectionChanged.Broadcast(true);
 	UpdateSpeakerCamera(false);
+	return StartConversationResult;
+}
+
+bool UOutpostConversationSubsystem::TrySyncFromDialogChannel(UWorld* World, const FString& OverridePlayerKey)
+{
+	if (Machine.bActive || !World || !World->IsGameWorld())
+	{
+		return false;
+	}
+	UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(World);
+	if (!Dialog)
+	{
+		return false;
+	}
+	APlayerController* PC = GetGameInstance() ? GetGameInstance()->GetFirstLocalPlayerController(World) : nullptr;
+	const FString PlayerKey = !OverridePlayerKey.IsEmpty()
+		? OverridePlayerKey
+		: (PC ? UOutpostQuestSubsystem::ResolvePlayerKey(PC) : FString());
+	if (PlayerKey.IsEmpty())
+	{
+		return false;
+	}
+
+	FOutpostDialogActiveSubtitle ActiveSub;
+	if (!Dialog->GetCurrentSubtitleForPlayer(PlayerKey, ActiveSub) || !ActiveSub.IsActive())
+	{
+		return false;
+	}
+	if (ActiveSub.Serial != 0 && ActiveSub.Serial == LastHandledDialogSerial)
+	{
+		return false;
+	}
+
+	// Exclude H9 roof finale lines (H9-07..H9-14): those belong to the live I6c roof ending scene.
+	const FString LineIdStr = ActiveSub.LineId.ToString();
+	if (LineIdStr.StartsWith(TEXT("H9-07")) || LineIdStr.StartsWith(TEXT("H9-08")) || LineIdStr.StartsWith(TEXT("H9-09"))
+		|| LineIdStr.StartsWith(TEXT("H9-10")) || LineIdStr.StartsWith(TEXT("H9-11")) || LineIdStr.StartsWith(TEXT("H9-12"))
+		|| LineIdStr.StartsWith(TEXT("H9-13")) || LineIdStr.StartsWith(TEXT("H9-14")))
+	{
+		return false;
+	}
+
+	// Gate strictly to safe-zone non-radio, non-callout, non-Nest conversations.
+	bool bInNest = false;
+	bool bInCombat = false;
+	if (PC)
+	{
+		if (const AOutpostHUD* Hud = Cast<AOutpostHUD>(PC->GetHUD()))
+		{
+			bInNest = (Hud->GetSnapshot().ActiveMapLayer == EOutpostMapLayer::Nest);
+		}
+		if (const AOutpostCharacter* Player = Cast<AOutpostCharacter>(PC->GetPawn()))
+		{
+			if (!Player->IsAlive() || Player->GetActorLocation().Z <= -150.f)
+			{
+				bInNest = true;
+			}
+			bInCombat = (Player->GetHurtAge() >= 0.f && Player->GetHurtAge() < 4.0f) || Player->GetAttackerCount() > 0;
+		}
+	}
+	if (!OutpostConversationRules::ShouldUseCinematicConversation(!bInCombat, bInNest, ActiveSub.bRadio, ActiveSub.bCallout))
+	{
+		return false;
+	}
+
+	auto FindSpeakerNpc = [World](const FString& SpeakerName) -> AActor*
+	{
+		if (SpeakerName.IsEmpty()) { return nullptr; }
+		for (TActorIterator<AOutpostNpc> It(World); It; ++It)
+		{
+			AOutpostNpc* Npc = *It;
+			if (!Npc || !Npc->IsAlive()) { continue; }
+			if (Npc->GetNpcId().ToString().Equals(SpeakerName, ESearchCase::IgnoreCase)
+				|| SpeakerName.Contains(Npc->GetNpcId().ToString(), ESearchCase::IgnoreCase))
+			{
+				return Npc;
+			}
+		}
+		return nullptr;
+	};
+
+	auto MakeConvLine = [&](FName LineId, const FString& Speaker, const FString& TextEn, const FString& TextDe, float DurSec) -> FOutpostConversationLine
+	{
+		FOutpostConversationLine L;
+		L.LineId = LineId;
+		L.SpeakerId = Speaker;
+		L.SpeakerNameEn = Speaker;
+		L.SpeakerNameDe = Speaker;
+		L.TextEn = TextEn;
+		L.TextDe = TextDe;
+		L.VoiceDurationSeconds = DurSec;
+		L.SpeakerActor = FindSpeakerNpc(Speaker);
+		if (LineId == FName(TEXT("H2-14")))
+		{
+			L.Choices = OutpostConversationRules::BuildH214SpareGestures();
+		}
+		return L;
+	};
+
+	FOutpostConversationScene Scene;
+	Scene.SceneId = ActiveSub.LineId;
+	Scene.bIsMainStory = true;
+	Scene.bAllowEarlyExit = false;
+	Scene.Lines.Add(MakeConvLine(ActiveSub.LineId, ActiveSub.Speaker, ActiveSub.TextEn, ActiveSub.TextDe, ActiveSub.DurationSeconds));
+
+	TArray<FOutpostDialogLineDef> Pending;
+	Dialog->GetPendingQueueForPlayer(PlayerKey, Pending);
+	for (const FOutpostDialogLineDef& Def : Pending)
+	{
+		if (Def.bRadio || Def.bCallout) { break; }
+		const FString PendingId = Def.Id.ToString();
+		if (PendingId.StartsWith(TEXT("H9-07")) || PendingId.StartsWith(TEXT("H9-11")) || PendingId.StartsWith(TEXT("H9-14"))) { break; }
+		Scene.Lines.Add(MakeConvLine(Def.Id, Def.Speaker, Def.TextEn, Def.TextDe, 0.f));
+	}
+
+	if (!Scene.Lines.IsEmpty() && Scene.Lines[0].SpeakerActor.IsValid())
+	{
+		Scene.AnchorActor = Scene.Lines[0].SpeakerActor;
+	}
+
+	LastHandledDialogSerial = ActiveSub.Serial;
+	bBoundToDialogChannel = true;
+	BoundPlayerKey = PlayerKey;
+	BoundWorld = World;
+	Dialog->SetPlayerConversationPaused(PlayerKey, true);
+
+	if (!StartConversation(Scene))
+	{
+		Dialog->SetPlayerConversationPaused(PlayerKey, false);
+		bBoundToDialogChannel = false;
+		BoundPlayerKey.Empty();
+		BoundWorld.Reset();
+		return false;
+	}
 	return true;
+}
+
+void UOutpostConversationSubsystem::ApplyDamageProtectionToLocalPlayer(bool bProtected)
+{
+	UWorld* World = BoundWorld.IsValid() ? BoundWorld.Get() : GetTickableGameObjectWorld();
+	if (!World || !World->IsGameWorld()) { return; }
+	APlayerController* PC = GetGameInstance() ? GetGameInstance()->GetFirstLocalPlayerController(World) : nullptr;
+	if (PC)
+	{
+		if (UOutpostQuestControllerComponent* QuestCtrl = PC->FindComponentByClass<UOutpostQuestControllerComponent>())
+		{
+			QuestCtrl->RequestSetConversationProtected(bProtected);
+			return;
+		}
+		if (AOutpostCharacter* Player = Cast<AOutpostCharacter>(PC->GetPawn()); Player && Player->HasAuthority())
+		{
+			Player->SetConversationProtected(bProtected);
+		}
+	}
 }
 
 void UOutpostConversationSubsystem::UpdateSpeakerCamera(bool bInstant)
@@ -1077,6 +1238,34 @@ void UOutpostConversationSubsystem::RestorePlayerCamera()
 
 void UOutpostConversationSubsystem::DispatchCompletedLines(const TArray<FName>& LineIds, bool bSkipped)
 {
+	UWorld* World = BoundWorld.IsValid() ? BoundWorld.Get() : GetTickableGameObjectWorld();
+	if (bBoundToDialogChannel && World)
+	{
+		APlayerController* PC = GetGameInstance() ? GetGameInstance()->GetFirstLocalPlayerController(World) : nullptr;
+		UOutpostQuestControllerComponent* QuestCtrl = PC ? PC->FindComponentByClass<UOutpostQuestControllerComponent>() : nullptr;
+		UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(World);
+
+		for (const FName LineId : LineIds)
+		{
+			if (Dialog && World->GetNetMode() != NM_Client)
+			{
+				// Authority / Standalone: advance the player's dialog channel directly so server quest effects run identically for Listen and Skip.
+				FOutpostDialogActiveSubtitle Cur;
+				if (Dialog->GetCurrentSubtitleForPlayer(BoundPlayerKey, Cur) && Cur.IsActive() && Cur.LineId == LineId)
+				{
+					Dialog->SkipCurrentLineForPlayer(BoundPlayerKey);
+				}
+			}
+			else if (QuestCtrl)
+			{
+				// Network client: ask server via authoritative RPC to complete/skip this player's active dialog line.
+				QuestCtrl->RequestSkipDialog();
+			}
+			OnLineCompleted.Broadcast(LineId, bSkipped);
+		}
+		return;
+	}
+
 	for (const FName LineId : LineIds)
 	{
 		OnLineCompleted.Broadcast(LineId, bSkipped);
@@ -1097,6 +1286,21 @@ void UOutpostConversationSubsystem::FinishConversationInternal(bool bCompletedNo
 		}
 	}
 
+	if (bBoundToDialogChannel)
+	{
+		if (UWorld* World = BoundWorld.IsValid() ? BoundWorld.Get() : GetTickableGameObjectWorld())
+		{
+			if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(World))
+			{
+				Dialog->SetPlayerConversationPaused(BoundPlayerKey, false);
+			}
+		}
+		bBoundToDialogChannel = false;
+		BoundPlayerKey.Empty();
+		BoundWorld.Reset();
+	}
+	bSceneHadAnchorActor = false;
+
 	Machine.Reset();
 	RestorePlayerCamera();
 
@@ -1108,6 +1312,7 @@ void UOutpostConversationSubsystem::FinishConversationInternal(bool bCompletedNo
 	{
 		Menu->PopUiLayer(EOutpostUiLayer::Dialogue);
 	}
+	ApplyDamageProtectionToLocalPlayer(false);
 	OnProtectionChanged.Broadcast(false);
 	if (!FinishedSceneId.IsNone())
 	{
@@ -1159,7 +1364,7 @@ void UOutpostConversationSubsystem::HandleSelectChoice(int32 ChoiceIndex)
 	{
 		if (!LineId.IsNone())
 		{
-			OnLineCompleted.Broadcast(LineId, false);
+			DispatchCompletedLines({ LineId }, false);
 		}
 		OnChoiceSelected.Broadcast(SceneId, LineId, Tag);
 		if (bFinished) { FinishConversationInternal(!bDeclined, Machine.bWasSkipped); }
@@ -1237,10 +1442,14 @@ void UOutpostConversationSubsystem::Tick(float DeltaTime)
 
 	if (!Machine.bActive)
 	{
+		if (UWorld* World = GetTickableGameObjectWorld(); World && World->IsGameWorld())
+		{
+			TrySyncFromDialogChannel(World);
+		}
 		return;
 	}
 
-	// Fail-safe abort guards: disconnect, player death, anchor speaker death, walking away
+	// Fail-safe abort guards: disconnect, player death, dead/destroyed speaker or anchor, walking away
 	if (const UOutpostSessionSubsystem* Session = UOutpostSessionSubsystem::Find(GetGameInstance()))
 	{
 		const EOutpostSessionState St = Session->GetState();
@@ -1250,7 +1459,44 @@ void UOutpostConversationSubsystem::Tick(float DeltaTime)
 			return;
 		}
 	}
-	if (UWorld* World = GetTickableGameObjectWorld(); World && World->IsGameWorld())
+
+	// Abort cleanly if the anchor actor or active speaker died or vanished mid-conversation (finding #7).
+	auto IsActorDeadOrGone = [](const TWeakObjectPtr<AActor>& WeakActor, bool bExpectedValid) -> bool
+	{
+		if (!WeakActor.IsValid())
+		{
+			return bExpectedValid;
+		}
+		AActor* Actor = WeakActor.Get();
+		if (Actor->IsActorBeingDestroyed())
+		{
+			return true;
+		}
+		if (const AOutpostNpc* Npc = Cast<AOutpostNpc>(Actor); Npc && !Npc->IsAlive())
+		{
+			return true;
+		}
+		if (const AOutpostCharacter* Char = Cast<AOutpostCharacter>(Actor); Char && !Char->IsAlive())
+		{
+			return true;
+		}
+		return false;
+	};
+	if (IsActorDeadOrGone(Machine.Scene.AnchorActor, bSceneHadAnchorActor))
+	{
+		AbortConversation(TEXT("AnchorSpeakerDeadOrGone"));
+		return;
+	}
+	if (const FOutpostConversationLine* CurLine = Machine.GetCurrentLine())
+	{
+		if (IsActorDeadOrGone(CurLine->SpeakerActor, false))
+		{
+			AbortConversation(TEXT("ActiveSpeakerDeadOrGone"));
+			return;
+		}
+	}
+
+	if (UWorld* World = BoundWorld.IsValid() ? BoundWorld.Get() : GetTickableGameObjectWorld(); World && World->IsGameWorld())
 	{
 		if (APlayerController* PC = GetGameInstance()->GetFirstLocalPlayerController(World))
 		{

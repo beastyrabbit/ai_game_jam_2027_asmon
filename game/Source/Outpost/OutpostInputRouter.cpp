@@ -695,9 +695,13 @@ bool UOutpostInputRouter::IsGameplayInputBlocked() const
 	if (!GI) { return true; }
 	UWorld* World = GI->GetWorld();
 	if (!World || !World->IsGameWorld()) { return true; }
-	if (const UOutpostMenuSubsystem* Menu = GI->GetSubsystem<UOutpostMenuSubsystem>(); Menu && Menu->IsMenuOpen())
+	if (const UOutpostMenuSubsystem* Menu = GI->GetSubsystem<UOutpostMenuSubsystem>())
 	{
-		return true;
+		// Single source of truth: any modal/overlay on the unified UI focus stack (Menu, Ending, Dialogue, DeathScreen, Questbook, Inventory, WorldMap) blocks combat input!
+		if (Menu->IsMenuOpen() || Menu->GetTopUiLayer() != EOutpostUiLayer::None)
+		{
+			return true;
+		}
 	}
 	if (const UOutpostInventoryUiSubsystem* InvUi = GI->GetSubsystem<UOutpostInventoryUiSubsystem>(); InvUi && InvUi->IsAnyWindowOpen())
 	{

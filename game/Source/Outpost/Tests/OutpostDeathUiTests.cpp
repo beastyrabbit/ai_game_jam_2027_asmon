@@ -119,6 +119,35 @@ bool FOutpostDeathUiPhasesAndDelegatesTest::RunTest(const FString&)
 
 		DeathUi->Tick(3.2f);
 		TestEqual(TEXT("RevivedProtection clears automatically after 3 seconds"), DeathUi->GetPhase(), EOutpostDeathUiPhase::None);
+
+		// Finding #8: Setting RevivedProtection with <= 0.01s remaining must immediately clear to None (never stick at "Safe for 1")
+		FOutpostDeathUiState ZeroProt;
+		ZeroProt.Phase = EOutpostDeathUiPhase::RevivedProtection;
+		ZeroProt.ProtectionSecondsRemaining = 0.0f;
+		DeathUi->SetState(ZeroProt);
+		TestEqual(TEXT("Zero-remaining RevivedProtection clears immediately to None"), DeathUi->GetPhase(), EOutpostDeathUiPhase::None);
+
+		// Finding #8: Tiny remaining RevivedProtection clears cleanly on next Tick
+		FOutpostDeathUiState TinyProt;
+		TinyProt.Phase = EOutpostDeathUiPhase::RevivedProtection;
+		TinyProt.ProtectionSecondsRemaining = 0.05f;
+		DeathUi->SetState(TinyProt);
+		DeathUi->Tick(0.1f);
+		TestEqual(TEXT("Tiny RevivedProtection clears on tick"), DeathUi->GetPhase(), EOutpostDeathUiPhase::None);
+
+		// Finding #8: World teardown clears active DeathScreen so it never survives a world travel
+		DeathUi->SetState(Downed);
+		TestEqual(TEXT("Downed active before teardown"), DeathUi->GetPhase(), EOutpostDeathUiPhase::Downed);
+		if (UWorld* TearDownWorld = UWorld::CreateWorld(EWorldType::Game, false, FName(TEXT("DeathUiTearDownTestWorld"))))
+		{
+			TearDownWorld->SetGameInstance(TestGI);
+			FWorldContext& WC = GEngine->CreateNewWorldContext(EWorldType::Game);
+			WC.SetCurrentWorld(TearDownWorld);
+			TearDownWorld->DestroyWorld(false);
+			GEngine->DestroyWorldContext(TearDownWorld);
+		}
+		TestEqual(TEXT("World teardown clears active DeathScreen"), DeathUi->GetPhase(), EOutpostDeathUiPhase::None);
+		TestFalse(TEXT("Downed input lock cleared after world teardown"), DeathUi->IsDownedScreenBlockingInput());
 	}
 	TestGI->Shutdown();
 	TestGI->RemoveFromRoot();

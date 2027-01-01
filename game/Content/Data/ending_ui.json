@@ -44,12 +44,12 @@
     { "name": "Hobday", "x": 416.0, "y": 2291.0, "z": 2400.0, "yaw": -159.0, "endYaw": 90.0 }
   ],
   "creditSlides": [
-    { "captionEn": "Soft Landing — Arrival", "captionDe": "Soft Landing — Ankunft", "imagePath": "Data/Ending/ankunft.jpg", "fallbackPath": "Data/QuestUi/posten.jpg" },
-    { "captionEn": "The North Gate", "captionDe": "Das Nordtor", "imagePath": "Data/Ending/tor.jpg", "fallbackPath": "Data/QuestUi/posten.jpg" },
-    { "captionEn": "Post Relief — Courtyard", "captionDe": "Post Relief — Innenhof", "imagePath": "Data/Ending/ruine.jpg", "fallbackPath": "Data/QuestUi/halle.jpg" },
-    { "captionEn": "Hall of the Porter", "captionDe": "Halle des Porters", "imagePath": "Data/Ending/porter.jpg", "fallbackPath": "Data/QuestUi/halle.jpg" },
-    { "captionEn": "Under Relief — The Nest", "captionDe": "Under Relief — Das Nest", "imagePath": "Data/Ending/nest.jpg", "fallbackPath": "Data/QuestUi/nest.jpg" },
-    { "captionEn": "Post Relief Stands", "captionDe": "Post Relief steht", "imagePath": "Data/Ending/posten.jpg", "fallbackPath": "Data/QuestUi/posten.jpg" }
+    { "captionEn": "Soft Landing — Arrival", "captionDe": "Soft Landing — Ankunft", "imagePath": "Data/Ending/ankunft.jpg", "fallbackPath": "Data/QuestUi/b-deck.jpg" },
+    { "captionEn": "The North Gate", "captionDe": "Das Nordtor", "imagePath": "Data/Ending/tor.jpg", "fallbackPath": "Data/QuestUi/b-mauer.jpg" },
+    { "captionEn": "Post Relief — Courtyard", "captionDe": "Post Relief — Innenhof", "imagePath": "Data/Ending/ruine.jpg", "fallbackPath": "Data/QuestUi/b-ruine.jpg" },
+    { "captionEn": "Hall of the Porter", "captionDe": "Halle des Porters", "imagePath": "Data/Ending/porter.jpg", "fallbackPath": "Data/QuestUi/b-halle.jpg" },
+    { "captionEn": "Under Relief — The Nest", "captionDe": "Under Relief — Das Nest", "imagePath": "Data/Ending/nest.jpg", "fallbackPath": "Data/QuestUi/b-ruine.jpg" },
+    { "captionEn": "Post Relief Stands", "captionDe": "Post Relief steht", "imagePath": "Data/Ending/posten.jpg", "fallbackPath": "Data/Menu/bg_main.jpg" }
   ],
   "localization": [
     { "key": "GameTitle", "en": "DOWN COMES HEAVEN", "de": "DOWN COMES HEAVEN" },

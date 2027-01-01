@@ -1229,6 +1229,27 @@ bool UOutpostDialogSubsystem::GetCurrentSubtitleForPlayer(const FString& PlayerK
 	return GetCurrentSubtitle(OutSubtitle);
 }
 
+void UOutpostDialogSubsystem::GetPendingQueueForPlayer(const FString& PlayerKey, TArray<FOutpostDialogLineDef>& OutQueue) const
+{
+	OutQueue.Reset();
+	if (const FPlayerDialogChannel* Channel = PlayerChannels.Find(PlayerKey))
+	{
+		OutQueue.Reserve(Channel->PendingQueue.Num());
+		for (const FQueuedLine& Q : Channel->PendingQueue)
+		{
+			OutQueue.Add(Q.Line);
+		}
+	}
+}
+
+void UOutpostDialogSubsystem::SetPlayerConversationPaused(const FString& PlayerKey, bool bPaused)
+{
+	if (FPlayerDialogChannel* Channel = PlayerChannels.Find(PlayerKey))
+	{
+		Channel->bPausedByConversation = bPaused;
+	}
+}
+
 void UOutpostDialogSubsystem::PlayLineAudioAndComputeDuration(const FOutpostDialogLineDef& Line, float& OutDurationSeconds, bool& bOutHasAudio) const
 {
 	bOutHasAudio = false;
@@ -1503,7 +1524,7 @@ void UOutpostDialogSubsystem::Tick(float DeltaTime)
 	for (const FString& Key : ChannelKeys)
 	{
 		FPlayerDialogChannel* Channel = PlayerChannels.Find(Key);
-		if (!Channel || Channel->bLogOpenPaused)
+		if (!Channel || Channel->bLogOpenPaused || Channel->bPausedByConversation)
 		{
 			continue;
 		}

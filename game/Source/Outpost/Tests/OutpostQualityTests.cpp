@@ -200,7 +200,24 @@ bool FOutpostQualityAutoScaleProtectionTest::RunTest(const FString&)
 	TestTrue(TEXT("ScreenPercentage recovers when headroom is available"), bRecovered);
 	TestEqual(TEXT("ScreenPercentage recovered back to 85%"), Ctrl.CurrentScreenPercentage, 85);
 
-	// 3. Disabling auto-scale stops all adjustments immediately.
+	// 3. Finding #14: A combat-deferred step-down MUST be discarded after long recovery during combat!
+	Ctrl.ResetForTier(85, true);
+	for (int32 i = 0; i < 45; ++i)
+	{
+		Ctrl.Update(0.5f, 25.0f, 16.67f, true /*bInCombat*/, false, Cfg.AutoScale);
+	}
+	TestEqual(TEXT("PendingCombatStep queued as -1 after 22.5s bad frames in combat"), Ctrl.PendingCombatStep, -1);
+	// Now frames recover cleanly (< UnderLimitMs) for 12s while still in combat -> OverTargetSeconds decays to 0 -> pending step cleared!
+	for (int32 i = 0; i < 24; ++i)
+	{
+		Ctrl.Update(0.5f, 11.0f, 16.67f, true /*bInCombat*/, false, Cfg.AutoScale);
+	}
+	TestEqual(TEXT("Stale PendingCombatStep cleared after sustained recovery in combat"), Ctrl.PendingCombatStep, 0);
+	TestFalse(TEXT("Ending combat after long recovery does NOT execute stale step-down"),
+		Ctrl.Update(0.1f, 11.0f, 16.67f, false /*combat ended*/, false, Cfg.AutoScale));
+	TestEqual(TEXT("ScreenPercentage stayed at 85% after long recovery"), Ctrl.CurrentScreenPercentage, 85);
+
+	// 4. Disabling auto-scale stops all adjustments immediately.
 	Ctrl.ResetForTier(85, false);
 	bool bChangedWhenDisabled = false;
 	for (int32 i = 0; i < 60; ++i)
@@ -293,6 +310,8 @@ bool FOutpostQualitySettingsHintsAndWiringTest::RunTest(const FString&)
 	if (TestNotNull(TEXT("Isolated UOutpostSettings"), Settings) && TestNotNull(TEXT("Isolated UOutpostQualitySubsystem"), Quality))
 	{
 		Settings->SetStorageFileOverrideForTests(IsolatedSettingsPath);
+		Settings->MutableData().QualityLevel = 0;
+		Settings->ApplyAndSave(false);
 		Settings->MutableData().bMotionBlur = false;
 		Settings->MutableData().QualityLevel = 3;
 		Settings->MutableData().CameraShake = 25;
@@ -328,6 +347,34 @@ bool FOutpostQualitySettingsHintsAndWiringTest::RunTest(const FString&)
 		{
 			TestEqual(TEXT("ColorBlindMode RedGreen propagates as 1"), CbVar->GetInt(), 1);
 		}
+
+		// Finding #12: Explicit player quality choice (QualityLevel=3 above) sets bHasUserChosenQuality and cannot be overwritten by RunFirstLaunchBenchmarkNow(false).
+		TestTrue(TEXT("Manual quality change flags bHasUserChosenQuality"), Settings->GetData().bHasUserChosenQuality);
+		const int32 TierBeforeBench = Settings->GetData().QualityLevel;
+		Quality->RunFirstLaunchBenchmarkNow(false);
+		TestEqual(TEXT("Non-forced benchmark never overwrites player-chosen quality tier"), Settings->GetData().QualityLevel, TierBeforeBench);
+
+		// Finding #13: Changing an unrelated setting (e.g. MasterVolume) must NOT reset active dynamic resolution scaling!
+		Settings->MutableData().QualityLevel = 2; // High (base 85%)
+		Settings->MutableData().bAutoResolutionScale = true;
+		Settings->ApplyAndSave(false);
+		const int32 BasePct = Quality->GetEffectiveScreenPercentage();
+		bool bSteppedDown = false;
+		for (int32 i = 0; i < 50; ++i)
+		{
+			if (Quality->StepAutoScale(0.5f, 28.0f, 16.67f, false, false))
+			{
+				bSteppedDown = true;
+				break;
+			}
+		}
+		TestTrue(TEXT("Auto-scale stepped down under sustained high frame time"), bSteppedDown);
+		const int32 ReducedPct = Quality->GetEffectiveScreenPercentage();
+		TestTrue(TEXT("Reduced ScreenPercentage is lower than base"), ReducedPct < BasePct);
+
+		Settings->MutableData().MasterVolume = 42;
+		Settings->ApplyAndSave(false);
+		TestEqual(TEXT("Changing MasterVolume preserves active AutoScale ScreenPercentage"), Quality->GetEffectiveScreenPercentage(), ReducedPct);
 	}
 	TestGI->Shutdown();
 	TestGI->RemoveFromRoot();
