@@ -1,6 +1,6 @@
 # Technik: Vergleich und Empfehlung
 
-Stand 2027-01-01. Status: **MMO mit Server und Client ist vom User vorgegeben. Engine, Serveraufbau und Hosting sind Vorschläge, die Entscheidung steht aus.**
+Stand 2027-01-01. Status: **Der User hat ein MMO mit Server und Client vorgegeben und die Installation von Unreal für die Testszene freigegeben. Ob Unreal endgültig bleibt, zeigt diese Testszene.**
 
 Kennzeichnung: "Belegt" steht in der verlinkten Quelle. "Einschätzung" ist unser Schluss daraus. Im Spiel gemessen wurde bisher nichts.
 
@@ -306,6 +306,18 @@ Die Obergrenzen sind unsere Planung und keine Messwerte. Daraus folgt:
 - **Das Programm selbst muss schrumpfen.** Ein leeres Spiel lag in Version 5.3 bei 234 MB. Ohne Installer und unnötige Zusatzpakete sind laut [Anleitung](https://collava.app/c/renews/unreal-engine/how-to-reduce-package-size-for-unreal-engine-game-builds) bis zu 175 MB weniger möglich, vor dem Packen gerechnet.
 - **Jeder Bau misst die Größe** und meldet, welcher Bereich über seiner Grenze liegt. Ab 480 MB gilt er als fehlgeschlagen.
 
+### Inhalte während des Spiels nachladen
+
+**Nicht im Jam-Beitrag.** Technisch ist es üblich, und Unreal kann es. Die [Jam-Regeln](https://joinaigamejam.com/#/rules) sprechen aber dagegen, geprüft am 2027-01-01:
+
+- Gefordert ist ein eigenständiges ZIP als einziger Upload. Externe Downloads sind nicht zulässig.
+- Versteckte Downloads sind verboten und können zum Ausschluss führen.
+- Das Spiel muss ohne unseren Server vollständig prüfbar sein. Nachgeladene Gegner würden dann fehlen.
+
+Ob ein offen angekündigter, freiwilliger Download erlaubt wäre, steht dort nicht ausdrücklich. Das könnten nur die Organisatoren beantworten. Der Plan kommt ohne aus.
+
+**Nach dem Jam ja.** Wir teilen die Inhalte von Anfang an in Pakete nach Gebiet und Gegnerfamilie. Dann lassen sich später weitere Planeten und Gegner nachladen, ohne das Spiel umzubauen. Zahlenwerte wie Leben oder Menge der Gegner kommen auch im Jam-Beitrag vom Server.
+
 ## Größte Risiken
 
 1. **Umfang.** Ein MMO hat sehr viele Teile. Zuerst muss die erste Questreihe allein komplett spielbar sein, alles Weitere kommt danach.
@@ -343,7 +355,9 @@ Nicht im Test: Beute, Quests, Skilltree und weitere Bossangriffe. Sie sind Flei�
 
 Das Ergebnis bestimmt, wie viele Spieler eine Kopie aufnimmt. Danach erhöhen wir die Zahl, bis es nicht mehr geht, und ersetzen die Teile, die bremsen. **Stichtag ist der 7. Januar.**
 
-Dafür nötig: Freigabe für Unreal 5.8 samt Quellcode und Visual Studio auf dem Windows-PC, dazu ein mit Epic verknüpftes GitHub-Konto.
+Zwei Rechner reichen zum Start: der Windows-PC baut Spiel und Server, der Mac dient für Blender und die Arbeit an Karten. Ein Linux-Rechner mit Grafikkarte kommt dazu, wenn sich Bauten stauen oder die Bots eigene Leistung brauchen.
+
+Für den Server von Unreal fehlt noch der Zugang zum Quellcode. Dafür muss das GitHub-Konto mit Epic verknüpft sein.
 
 ## Offen
 
