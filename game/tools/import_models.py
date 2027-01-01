@@ -1438,14 +1438,15 @@ def process_skeletal_character(
     if isinstance(meta.get("total"), (int, float)) and "LOD0" not in meta.get("lods", {}):
         expected_lods["LOD0"] = int(meta["total"])
     for k, v in meta.get("lods", {}).items():
+        lk = k if str(k).startswith("LOD") else f"LOD{k}"
         if isinstance(v, dict):
             tris = v.get("triangles")
             if isinstance(tris, (int, float)):
-                expected_lods[k] = int(tris)
+                expected_lods[lk] = int(tris)
             elif isinstance(v.get("total"), (int, float)):
-                expected_lods[k] = int(v["total"])
+                expected_lods[lk] = int(v["total"])
             elif isinstance(tris, dict):
-                expected_lods[k] = sum(int(x) for x in tris.values())
+                expected_lods[lk] = sum(int(x) for x in tris.values())
 
     sk_mesh = None
     skeleton = None
@@ -1494,9 +1495,10 @@ def process_skeletal_character(
             max_ground_gap_cm = float(entry.get("maxGroundOffsetCm", 5.0))
             if abs(min_z_cm) > max_ground_gap_cm:
                 mismatches.append(f"Bodenabstand min_z_cm={min_z_cm} (erwartet innerhalb +/-{max_ground_gap_cm} cm)")
-            if any(dim < 20.0 or dim > 1500.0 for dim in size_cm):
-                mismatches.append(f"Unplausible Masse size_cm={size_cm} (erwartet 20..1500 cm je Achse)")
-            expected_size = meta.get("size_cm") or meta.get("dimensions_cm") or entry.get("expectedSizeCm")
+            max_axis_dim_cm = float(entry.get("maxAxisDimCm", 1500.0))
+            if any(dim < 20.0 or dim > max_axis_dim_cm for dim in size_cm):
+                mismatches.append(f"Unplausible Masse size_cm={size_cm} (erwartet 20..{max_axis_dim_cm:.0f} cm je Achse)")
+            expected_size = meta.get("size_cm") or meta.get("dimensions_cm") or meta.get("rest_size_cm") or entry.get("expectedSizeCm")
             if expected_size and len(expected_size) == 3:
                 for axis_name, s_dim, a_dim in zip(("X", "Y", "Z"), expected_size, size_cm):
                     tol = max(10.0, float(s_dim) * 0.10)
@@ -1525,7 +1527,12 @@ def process_skeletal_character(
     for clip_name, cmeta in meta.get("clips", {}).items():
         afile = src_dir / f"{anim_prefix}{clip_name}.fbx"
         if isinstance(cmeta, dict):
-            expected_frames = int(cmeta["frames"])
+            if "frames" in cmeta:
+                expected_frames = int(cmeta["frames"])
+            elif "last_frame" in cmeta:
+                expected_frames = int(cmeta["last_frame"]) + 1
+            else:
+                expected_frames = 0
             speed_cm_s = float(cmeta.get("speed_cm_s", 0))
             is_loop = bool(cmeta.get("loop", False))
         else:

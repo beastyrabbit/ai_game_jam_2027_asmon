@@ -279,6 +279,56 @@
 				"importMeshLods": true,
 				"autoGenerateCollision": false
 			}
+		},
+		{
+			"id": "broodmother_mater",
+			"label": "Brutmutter 04 (d4efeef: SK_Mater + 4 LODs + 19 Clips + 55 Knochen + 22 Karten, Eileib-Vergleich)",
+			"type": "skeletal_character",
+			"sourceBranch": "origin/jam/modelle",
+			"sourceCommit": "d4efeef",
+			"sourceDir": "art-source/export/mater",
+			"metadataJson": "art-source/export/mater/Mater.json",
+			"destContentPath": "/Game/Enemies/Broodmother",
+			"skeletalMesh": "SK_Mater_LOD0.fbx",
+			"lodFiles": [
+				"SK_Mater_LOD1.fbx",
+				"SK_Mater_LOD2.fbx",
+				"SK_Mater_LOD3.fbx"
+			],
+			"animPrefix": "AS_Mater_",
+			"expectedRootBone": "root",
+			"expectedAnimFps": 30,
+			"maxAxisDimCm": 3000.0,
+			"textures": [
+				{ "sourceFile": "art-source/export/mater/T_Mater_Lace.png", "destContentPath": "/Game/Enemies/Broodmother/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/mater/T_Silk_Amber_C.png", "destContentPath": "/Game/Enemies/Broodmother/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/mater/T_Silk_Amber_N.png", "destContentPath": "/Game/Enemies/Broodmother/Shared", "role": "normal", "greenChannelAlreadyFlipped": true },
+				{ "sourceFile": "art-source/export/mater/T_Silk_Amber_ORE.png", "destContentPath": "/Game/Enemies/Broodmother/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/mater/T_Silk_Eye_C.png", "destContentPath": "/Game/Enemies/Broodmother/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/mater/T_Silk_Eye_N.png", "destContentPath": "/Game/Enemies/Broodmother/Shared", "role": "normal", "greenChannelAlreadyFlipped": true },
+				{ "sourceFile": "art-source/export/mater/T_Silk_Eye_ORE.png", "destContentPath": "/Game/Enemies/Broodmother/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/mater/T_Silk_Horn_C.png", "destContentPath": "/Game/Enemies/Broodmother/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/mater/T_Silk_Horn_N.png", "destContentPath": "/Game/Enemies/Broodmother/Shared", "role": "normal", "greenChannelAlreadyFlipped": true },
+				{ "sourceFile": "art-source/export/mater/T_Silk_Horn_ORE.png", "destContentPath": "/Game/Enemies/Broodmother/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/mater/T_Silk_Ivory_C.png", "destContentPath": "/Game/Enemies/Broodmother/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/mater/T_Silk_Ivory_N.png", "destContentPath": "/Game/Enemies/Broodmother/Shared", "role": "normal", "greenChannelAlreadyFlipped": true },
+				{ "sourceFile": "art-source/export/mater/T_Silk_Ivory_ORE.png", "destContentPath": "/Game/Enemies/Broodmother/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/mater/T_Silk_Membrane_C.png", "destContentPath": "/Game/Enemies/Broodmother/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/mater/T_Silk_Membrane_N.png", "destContentPath": "/Game/Enemies/Broodmother/Shared", "role": "normal", "greenChannelAlreadyFlipped": true },
+				{ "sourceFile": "art-source/export/mater/T_Silk_Membrane_ORE.png", "destContentPath": "/Game/Enemies/Broodmother/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/mater/T_Silk_Pupil_C.png", "destContentPath": "/Game/Enemies/Broodmother/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/mater/T_Silk_Pupil_N.png", "destContentPath": "/Game/Enemies/Broodmother/Shared", "role": "normal", "greenChannelAlreadyFlipped": true },
+				{ "sourceFile": "art-source/export/mater/T_Silk_Pupil_ORE.png", "destContentPath": "/Game/Enemies/Broodmother/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/mater/T_Silk_Resin_C.png", "destContentPath": "/Game/Enemies/Broodmother/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/mater/T_Silk_Resin_N.png", "destContentPath": "/Game/Enemies/Broodmother/Shared", "role": "normal", "greenChannelAlreadyFlipped": true },
+				{ "sourceFile": "art-source/export/mater/T_Silk_Resin_ORE.png", "destContentPath": "/Game/Enemies/Broodmother/Shared", "role": "mask_linear" }
+			],
+			"importOptions": {
+				"uniformScale": 1.0,
+				"importMeshLods": true,
+				"autoGenerateCollision": false,
+				"vertexColorImport": "replace"
+			}
 		}
 	]
 }
