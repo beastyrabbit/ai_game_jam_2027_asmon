@@ -52,3 +52,5 @@ OpenAI Codex (gpt-6.3-astra) und Blender 5.3.1 für zweite Hofprobe und Nahaufna
 01.01.2027 · Soft Landing mit OpenAI Codex (gpt-6.3-astra), Blender 5.3.1, Python und ImageMagick. Eigene Kapsel, Luke mit Fallbewegung, Deck, Zufahrt, Eingang und Lichtprobe. Interne Wiederverwendung von Hochkultur, Cult, Quartier, Brut und Räumer. Pflanzen samt T_Wetland.png und Verweis auf den Baumsturz aus jam/pflanzen 8f360c2. Die vorhandenen CC0-Fotokarten werden weiterverwendet. Keine neue Fremdquelle.
 
 01.01.2027 · OpenAI Codex (gpt-6.3-astra), Python und Blender 5.3.1 für die A1-Marker und Platzprüfung mit dem eigenen Räumer und dem internen Baumsturz aus jam/pflanzen 8f360c2. Keine neuen fremden Inhalte.
+
+01.01.2027 · Soft Landing II mit OpenAI Codex (gpt-6.3-astra), Python, Blender 5.3.1 und ImageMagick. Eigene Einschlagspuren, Leitungen, Laub und verbogene Platten. Innenring und Laufwege beibehalten. Weitere interne Pflanzen aus jam/pflanzen 8f360c2 einschließlich Hohlstamm, Schleierbaum, Windtreppe, Netzbogen und Kriecher. Bestehende CC0-Fotomaterialien. Keine neue Fremdquelle.

@@ -1,5 +1,32 @@
 {
  "teile": {
+  "Delle": {
+   "dreiecke": [
+    636,
+    444,
+    348
+   ],
+   "kollision": 1,
+   "bytes": 55756
+  },
+  "Gitter": {
+   "dreiecke": [
+    456,
+    312,
+    240
+   ],
+   "kollision": 1,
+   "bytes": 37276
+  },
+  "Laub": {
+   "dreiecke": [
+    952,
+    420,
+    112
+   ],
+   "kollision": 1,
+   "bytes": 68396
+  },
   "Schale": {
    "dreiecke": [
     180,
@@ -38,12 +65,12 @@
   },
   "Kapsel": {
    "dreiecke": [
-    37692,
-    16464,
-    7328
+    44624,
+    22724,
+    9752
    ],
    "kollision": 18,
-   "bytes": 1256540
+   "bytes": 2015804
   },
   "Luke": {
    "dreiecke": [
@@ -199,11 +226,11 @@
    "bytes": 23708
   }
  },
- "bytes": 2581496,
- "instanzen": 22,
+ "bytes": 3502188,
+ "instanzen": 25,
  "hof_dreiecke": [
-  63814,
-  27534,
-  12002
+  72790,
+  34970,
+  15126
  ]
 }

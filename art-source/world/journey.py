@@ -106,10 +106,16 @@ class Site:
         if missing:
             plantfiles = folder or ROOT.parents[1] / "plants"
             with bpy.data.libraries.load(str(plantfiles / "Pflanzen.blend"), link=False) as (src, dst):
-                names = {
-                    key: key + ("_LOD0" if key + "_LOD0" in src.meshes else "_source")
-                    for key in sorted(missing)
-                }
+                names = {}
+                for key in sorted(missing):
+                    lod = min(r.get("minLOD", 0) for r in self.rows if r["mesh"] == key)
+                    names[key] = key + (
+                        "_LOD" + str(lod)
+                        if key + "_LOD0" in src.meshes
+                        else "_preview" + str(lod)
+                        if lod
+                        else "_source"
+                    )
                 assert set(names.values()) <= set(src.meshes), set(names.values()) - set(src.meshes)
                 dst.meshes = list(names.values())
             image = bpy.data.images["T_Wetland.png"]
@@ -180,7 +186,12 @@ class Site:
                         table[key] = value["triangles"]
         assert not counts.keys() - table.keys(), counts.keys() - table.keys()
 
+        minimum = {
+            key: min(row.get("minLOD", 0) for row in self.rows if row["mesh"] == key) for key in counts
+        }
+
         def cost(name, index):
+            index = max(index, minimum[name])
             return table[name][min(index, len(table[name]) - 1)]
 
         distances = self.data.setdefault("lodDistanceCm", {})
@@ -206,6 +217,7 @@ class Site:
         report = {
             "placements": len(self.rows),
             "triangles": [sum(n * cost(k, i) for k, n in counts.items()) for i in range(3)],
+            "allSourceLOD0": sum(table[k][0] * n for k, n in counts.items()),
             "distanceOnly": shots,
             "counts": dict(sorted(counts.items())),
         }

@@ -4,6 +4,7 @@ from math import atan, degrees, hypot, sin
 from random import Random
 
 import cult
+import impact
 from forms import chamfer, polar
 from journey import GRAY, boxes
 from mathutils import Vector
@@ -92,6 +93,7 @@ def pod(p):
     for x in (-1, 0, 1):
         block(p, L, (x, -4.264, 3.31), (0.63, 0.082, 0.084))
     cult.hull(p, (-3, -3, 3.4), (3, 3, 8.3))
+    impact.scorch(p)
 
 
 def hatch(p):
@@ -392,6 +394,7 @@ def release():
 
 
 KIT = {
+    **impact.KIT,
     "Schale": slab,
     "Feder": spring,
     "Werkzeugkasten": toolbox,
@@ -462,7 +465,21 @@ def wetland(w):
         key = ("1200", "1800", "2600", "1800", "2600")[i % 5]
         if s > 0 and (y < 103 or 149 < y < 156):
             key = "1800"
-        w.put("SM_Schirmbaum_" + key, (-38 + s * dx, y, ground(y) - 0.07), rng.random() * 360)
+        if i in (3, 6, 11, 16, 19, 22, 27, 32, 35):
+            model = "Schirmbaum_" + key
+        else:
+            model = (
+                "Schleierbaum",
+                "Netzbogen",
+                "Windtreppe_1200",
+                "Hohlstamm_1600",
+                "Schleierbaum_Gabel",
+                "Hohlstamm",
+                "Windtreppe",
+                "Netzbogen_1000",
+            )[(i + i // 4) % 8]
+        w.put("SM_" + model, (-38 + s * dx, y, ground(y) - 0.07), rng.random() * 360)
+        w.data["lodDistanceCm"]["SM_" + model] = [550, 1350, 3900]
     for key, count, mn, mx in [
         ("Segelstaude_300", 27, 0.97, 1.32),
         ("Segelstaude_540", 28, 0.81, 1.27),
@@ -586,7 +603,11 @@ def build(w):
     w.zone = "aussen_deck"
     for i in range(18):
         for j in range(10):
-            key = "Flicken" if (i, j) in ((6, 4), (9, 2), (7, 6), (10, 5), (12, 4), (8, 4)) else "Deck"
+            key = "Flicken" if (i, j) in ((6, 4), (9, 2), (6, 6), (10, 5), (12, 4), (8, 4)) else "Deck"
+            if i in (0, 17) and j in (2, 4, 8) or j == 9 and i in (4, 13):
+                key = "Gitter"
+            if i in (7, 8, 9, 10) and j in (6, 7, 8):
+                key = "Delle"
             w.put(key, (-72 + 4 * i, 192 + 4 * j, 8), 90 * ((i + 3 * j) % 4))
     for s in (-1, 1):
         w.put("Mast", (-38 + 18 * s, 196, 8))
@@ -643,10 +664,24 @@ def build(w):
     w.put("Oelkanne", (-20.74, 113, ground(113) + 0.126))
     w.data["hatch"] = {"switch": "luke", "unlockAfter": "impact", "keys": release()}
     wetland(w)
+    for row in w.rows:
+        if row["mesh"].startswith(
+            (
+                "SM_Schleierbaum",
+                "SM_Hohlstamm",
+                "SM_Netzbogen",
+                "SM_Windtreppe",
+                "SM_Blasenbusch",
+                "SM_Rosette",
+                "SM_Segelstaude",
+            )
+        ):
+            row["minLOD"] = 1
     opening(w)
     skyline(w)
     sky(w)
     w.view("kapsel", (-31.8, 203.65, 10.14), (-38, 220, 12.83), 27)
+    impact.aftermath(w)
     w.view("innenring", (-38, 217.2, 9.79), (-38, 222, 10.12), 18)
     w.view("luke", (-38, 218.59, 9.77), (-38, 87, 12.4), 20)
     w.view("deck", (-38, 212, 9.65), (-38, 63, 18), 24)
