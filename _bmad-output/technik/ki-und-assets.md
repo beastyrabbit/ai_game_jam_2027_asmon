@@ -6,6 +6,7 @@
 | --- | --- | --- | --- |
 | 2027-01-01 | Claude Code (Claude Opus 5.6) | Recherche und Vergleich von Engine, Mehrspieler und Hosting | nein |
 | 2027-01-01 | GPT-6.3 Astra, Claude Opus 5.6 und Gemini 4 Neon | Zwei Runden: unabhängige Recherche, danach Prüfung des Plans | nein |
+| 2027-01-01 | Gemini 4 Neon | Recherche zu Communitys, Videos und MMO-Baukästen | nein |
 
 ## Fremde Assets, Code und Bibliotheken
 
@@ -17,4 +18,5 @@ Vorgemerkt, falls der User zustimmt:
 | --- | --- | --- | --- |
 | Unreal Engine 5.8 | unrealengine.com | Unreal Engine EULA | Engine |
 | Lyra | Epic Games | Unreal Engine EULA, vor Nutzung prüfen | Shooter-Grundgerüst, muss als Wiederverwendung angegeben werden |
+| Open World Server | github.com/Dartanlla/OWS | MIT | Figuren speichern, Kartenkopien starten |
 | Godot 4.8 | godotengine.org | MIT | Engine, falls Unreal den ersten Test nicht besteht |
