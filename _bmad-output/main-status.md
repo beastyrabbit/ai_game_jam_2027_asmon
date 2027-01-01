@@ -36,7 +36,7 @@ Stand 2027-01-01 14:12 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Namensfindung | `name/` | **Fertig**, Kirche und Planet benannt. Der Spielname bleibt vorläufig |
 | Spieldetails | `spieldetails/` | Großer Teilstand vom User freigegeben: Ablauf, Waffen, Seele und Loot, Gegner, Outpost, Boss, Dungeon. Weiter mit Klassen und Skilltree |
 | Story und Quests | `story/` | gestartet, Grundlage ist `spieldetails/story-und-quests.md` |
-| Concept Art: Titel und Logo | `concept-art-titel/` | Bildsprache bestätigt, Favorit fürs Titelbild ist `gesamt-1.webp`. Beim Logo gefallen dem User Hände mit Flamme, Rangabzeichen mit Kirchenfenster und Wappen. Neustart mit GPT Image 2.6: 20 Logo-Konzepte liegen beim User |
+| Concept Art: Titel und Logo | `concept-art-titel/` | Titelbild: Der User bevorzugt das Ölgemälde mit sichtbaren Lichtstrahlen. Hauptlogo: freie, düstere und militärische Entwürfe ohne Bindung an frühere Runden. Auswahl offen |
 | Wissen zu Bild- und Videogeneratoren | nur lokal | Leitfaden fertig und an Concept Art gegeben |
 | Technik und Engine | `technik/` auf Branch `jam/technik` | Neue Empfehlung: Unreal 5.8 mit dem Server, den Unreal mitbringt, Ziel 100 Spieler je Kartenkopie. Wartet auf drei Antworten des Users |
 | 3D-Modelle | | wartet auf Engine und Concept Art |
