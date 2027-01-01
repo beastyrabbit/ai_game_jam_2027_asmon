@@ -115,7 +115,7 @@
     540
    ],
    "kollision": 1,
-   "bytes": 63164
+   "bytes": 66348
   },
   "Kerzen": {
    "dreiecke": [
@@ -154,7 +154,7 @@
    "bytes": 39260
   }
  },
- "bytes": 1441740,
+ "bytes": 1444924,
  "instanzen": 17,
  "hof_dreiecke": [
   21558,

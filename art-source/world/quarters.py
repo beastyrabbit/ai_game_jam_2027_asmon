@@ -327,11 +327,15 @@ def table(p):
             p.box(S, (x, y, 0.42), (0.093, 0.093, 0.84))
     for y in (-0.77, 0, 0.77):
         for x in (-0.31, 0.31):
-            p.arc(A, 0.041, 0.197, 0.93, 0.97, 0, 360, p.N + 3)
-            # Place the dish and its rim over the same offset.
-            start = len(p.v) - 4 * (p.N + 4)
-            for i in range(start, len(p.v)):
-                p.v[i] = Vector(p.v[i]) + Vector((x, y, 0))
+            # A shallow enamel dish with a closed foot and a continuous inner well.
+            n = p.N + 4
+            p.solid(
+                [
+                    [(x + r * cos(i * 2 * pi / n), y + r * sin(i * 2 * pi / n), z) for i in range(n)]
+                    for r, z in ((0.127, 0.925), (0.193, 0.963), (0.196, 0.978), (0.134, 0.941))
+                ],
+                W,
+            )
             pipe(p, O, [(x * 0.52, y + 0.23, 0.92), (x * 0.52, y + 0.23, 1.09)], 0.069, 8)
 
 

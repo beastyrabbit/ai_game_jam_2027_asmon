@@ -66,7 +66,7 @@
   "roll": 0.0
  },
  {
-  "mesh": "SM_Descent_Bett",
+  "mesh": "SM_Descent_Bruchlippe",
   "cm": [
    4800,
    0,
@@ -77,7 +77,7 @@
   "roll": 0.0
  },
  {
-  "mesh": "SM_Descent_Gesuche",
+  "mesh": "SM_Descent_Bruchsteg",
   "cm": [
    5600,
    0,
@@ -88,7 +88,7 @@
   "roll": 0.0
  },
  {
-  "mesh": "SM_Descent_Briefstapel",
+  "mesh": "SM_Descent_Schrammen",
   "cm": [
    6400,
    0,
@@ -99,9 +99,86 @@
   "roll": 0.0
  },
  {
-  "mesh": "SM_Descent_Schacht",
+  "mesh": "SM_Descent_Spind",
   "cm": [
    7200,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Descent_Stiefel",
+  "cm": [
+   8000,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Descent_Matratze",
+  "cm": [
+   8800,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Descent_Feuchte",
+  "cm": [
+   9600,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Descent_Bett",
+  "cm": [
+   10400,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Descent_Gesuche",
+  "cm": [
+   11200,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Descent_Briefstapel",
+  "cm": [
+   12000,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Descent_Schacht",
+  "cm": [
+   12800,
    0,
    0
   ],

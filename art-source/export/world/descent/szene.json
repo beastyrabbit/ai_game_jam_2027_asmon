@@ -2237,7 +2237,7 @@
    "zone": "bodenplatte_porter"
   },
   {
-   "mesh": "SM_Descent_Bruchrand",
+   "mesh": "SM_Descent_Bruchsteg",
    "cm": [
     -5100,
     253.0,
@@ -2275,7 +2275,7 @@
    ]
   },
   {
-   "mesh": "SM_Descent_Bruchrand",
+   "mesh": "SM_Descent_Bruchlippe",
    "cm": [
     -4700,
     253.0,
@@ -2294,7 +2294,7 @@
    ]
   },
   {
-   "mesh": "SM_Descent_Bruchrand",
+   "mesh": "SM_Descent_Bruchsteg",
    "cm": [
     -4500,
     253.0,
@@ -2332,7 +2332,7 @@
    ]
   },
   {
-   "mesh": "SM_Descent_Bruchrand",
+   "mesh": "SM_Descent_Bruchlippe",
    "cm": [
     -4100,
     253.0,
@@ -2351,7 +2351,7 @@
    ]
   },
   {
-   "mesh": "SM_Descent_Bruchrand",
+   "mesh": "SM_Descent_Bruchlippe",
    "cm": [
     -5100,
     -253.0,
@@ -2370,7 +2370,7 @@
    ]
   },
   {
-   "mesh": "SM_Descent_Bruchrand",
+   "mesh": "SM_Descent_Bruchsteg",
    "cm": [
     -4900,
     -253.0,
@@ -2408,7 +2408,7 @@
    ]
   },
   {
-   "mesh": "SM_Descent_Bruchrand",
+   "mesh": "SM_Descent_Bruchlippe",
    "cm": [
     -4500,
     -253.0,
@@ -2427,7 +2427,7 @@
    ]
   },
   {
-   "mesh": "SM_Descent_Bruchrand",
+   "mesh": "SM_Descent_Bruchsteg",
    "cm": [
     -4300,
     -253.0,
@@ -2462,6 +2462,940 @@
     1,
     0.8369829,
     1.0624057
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Bruch",
+   "cm": [
+    -5171.0,
+    -228.0,
+    -584.7
+   ],
+   "yaw": 0,
+   "pitch": 24,
+   "roll": 0,
+   "zone": "raum5_porter",
+   "hidden": true,
+   "switch": "bruch",
+   "scale": [
+    0.241,
+    0.183,
+    0.47
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Bruch",
+   "cm": [
+    -5032.0,
+    228.0,
+    -515.2
+   ],
+   "yaw": -17,
+   "pitch": 24,
+   "roll": 0,
+   "zone": "raum5_porter",
+   "hidden": true,
+   "switch": "bruch",
+   "scale": [
+    0.241,
+    0.183,
+    0.47
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Bruch",
+   "cm": [
+    -4893.0,
+    -228.0,
+    -445.7
+   ],
+   "yaw": -34,
+   "pitch": 24,
+   "roll": 0,
+   "zone": "raum5_porter",
+   "hidden": true,
+   "switch": "bruch",
+   "scale": [
+    0.241,
+    0.183,
+    0.47
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Bruch",
+   "cm": [
+    -4754.0,
+    228.0,
+    -376.2
+   ],
+   "yaw": -51,
+   "pitch": 24,
+   "roll": 0,
+   "zone": "raum5_porter",
+   "hidden": true,
+   "switch": "bruch",
+   "scale": [
+    0.241,
+    0.183,
+    0.47
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Bruch",
+   "cm": [
+    -4615.0,
+    -228.0,
+    -306.7
+   ],
+   "yaw": -68,
+   "pitch": 24,
+   "roll": 0,
+   "zone": "raum5_porter",
+   "hidden": true,
+   "switch": "bruch",
+   "scale": [
+    0.241,
+    0.183,
+    0.47
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Bruch",
+   "cm": [
+    -4476.0,
+    228.0,
+    -237.2
+   ],
+   "yaw": -85,
+   "pitch": 24,
+   "roll": 0,
+   "zone": "raum5_porter",
+   "hidden": true,
+   "switch": "bruch",
+   "scale": [
+    0.241,
+    0.183,
+    0.47
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Bruch",
+   "cm": [
+    -4337.0,
+    -228.0,
+    -167.7
+   ],
+   "yaw": -102,
+   "pitch": 24,
+   "roll": 0,
+   "zone": "raum5_porter",
+   "hidden": true,
+   "switch": "bruch",
+   "scale": [
+    0.241,
+    0.183,
+    0.47
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Bruch",
+   "cm": [
+    -4198.0,
+    228.0,
+    -98.2
+   ],
+   "yaw": -119,
+   "pitch": 24,
+   "roll": 0,
+   "zone": "raum5_porter",
+   "hidden": true,
+   "switch": "bruch",
+   "scale": [
+    0.241,
+    0.183,
+    0.47
+   ]
+  },
+  {
+   "mesh": "SM_Descent_Schrammen",
+   "cm": [
+    -5149.355,
+    582.114,
+    0.7
+   ],
+   "yaw": -34,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum5_porter",
+   "scale": [
+    0.73,
+    0.86,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Descent_Schrammen",
+   "cm": [
+    -5176.94,
+    553.046,
+    0.7
+   ],
+   "yaw": -53,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum5_porter",
+   "scale": [
+    0.73,
+    0.86,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Bruch",
+   "cm": [
+    -5160.905,
+    560.905,
+    2.4
+   ],
+   "yaw": -45,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum5_porter",
+   "scale": [
+    0.35,
+    0.49,
+    0.5
+   ]
+  },
+  {
+   "mesh": "SM_Descent_Schrammen",
+   "cm": [
+    -5182.114,
+    -549.355,
+    0.7
+   ],
+   "yaw": 56,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum5_porter",
+   "scale": [
+    0.73,
+    0.86,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Descent_Schrammen",
+   "cm": [
+    -5153.046,
+    -576.94,
+    0.7
+   ],
+   "yaw": 37,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum5_porter",
+   "scale": [
+    0.73,
+    0.86,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Bruch",
+   "cm": [
+    -5160.905,
+    -560.905,
+    2.4
+   ],
+   "yaw": 45,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum5_porter",
+   "scale": [
+    0.35,
+    0.49,
+    0.5
+   ]
+  },
+  {
+   "mesh": "SM_Descent_Schrammen",
+   "cm": [
+    -4017.886,
+    549.355,
+    0.7
+   ],
+   "yaw": -124,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum5_porter",
+   "scale": [
+    0.73,
+    0.86,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Descent_Schrammen",
+   "cm": [
+    -4046.954,
+    576.94,
+    0.7
+   ],
+   "yaw": -143,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum5_porter",
+   "scale": [
+    0.73,
+    0.86,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Bruch",
+   "cm": [
+    -4039.095,
+    560.905,
+    2.4
+   ],
+   "yaw": -135,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum5_porter",
+   "scale": [
+    0.35,
+    0.49,
+    0.5
+   ]
+  },
+  {
+   "mesh": "SM_Descent_Schrammen",
+   "cm": [
+    -4050.645,
+    -582.114,
+    0.7
+   ],
+   "yaw": 146,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum5_porter",
+   "scale": [
+    0.73,
+    0.86,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Descent_Schrammen",
+   "cm": [
+    -4023.06,
+    -553.046,
+    0.7
+   ],
+   "yaw": 127,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum5_porter",
+   "scale": [
+    0.73,
+    0.86,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Hoch_Bruch",
+   "cm": [
+    -4039.095,
+    -560.905,
+    2.4
+   ],
+   "yaw": 135,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum5_porter",
+   "scale": [
+    0.35,
+    0.49,
+    0.5
+   ]
+  },
+  {
+   "mesh": "SM_Brut_Wandwulst",
+   "cm": [
+    -5846.265,
+    -809.334,
+    2.6
+   ],
+   "yaw": -147,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum5_porter",
+   "scale": [
+    0.61,
+    0.71,
+    1.54
+   ]
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    -5846.265,
+    -809.334,
+    2.6
+   ],
+   "yaw": -147,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum5_porter",
+   "scale": [
+    1.02,
+    1.18,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Descent_Feuchte",
+   "cm": [
+    -5688.594,
+    -706.941,
+    1.7
+   ],
+   "yaw": -147,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum5_porter",
+   "scale": [
+    1.45,
+    1.57,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Brut_Harzfaeden",
+   "cm": [
+    -5899.1,
+    -843.646,
+    411.0
+   ],
+   "yaw": -147,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum5_porter",
+   "scale": [
+    1,
+    0.76,
+    1.64
+   ]
+  },
+  {
+   "mesh": "SM_Brut_Wandwulst",
+   "cm": [
+    -5987.3,
+    -532.535,
+    2.6
+   ],
+   "yaw": -159,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum5_porter",
+   "scale": [
+    0.61,
+    0.71,
+    1.54
+   ]
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    -5987.3,
+    -532.535,
+    2.6
+   ],
+   "yaw": -159,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum5_porter",
+   "scale": [
+    1.02,
+    1.18,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Descent_Feuchte",
+   "cm": [
+    -5811.787,
+    -465.162,
+    1.7
+   ],
+   "yaw": -159,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum5_porter",
+   "scale": [
+    1.45,
+    1.57,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Brut_Harzfaeden",
+   "cm": [
+    -6046.116,
+    -555.112,
+    411.0
+   ],
+   "yaw": -159,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum5_porter",
+   "scale": [
+    1,
+    0.76,
+    1.64
+   ]
+  },
+  {
+   "mesh": "SM_Brut_Wandwulst",
+   "cm": [
+    -5987.3,
+    532.535,
+    2.6
+   ],
+   "yaw": -201,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum5_porter",
+   "scale": [
+    0.61,
+    0.71,
+    1.54
+   ]
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    -5987.3,
+    532.535,
+    2.6
+   ],
+   "yaw": -201,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum5_porter",
+   "scale": [
+    1.02,
+    1.18,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Descent_Feuchte",
+   "cm": [
+    -5811.787,
+    465.162,
+    1.7
+   ],
+   "yaw": -201,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum5_porter",
+   "scale": [
+    1.45,
+    1.57,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Brut_Harzfaeden",
+   "cm": [
+    -6046.116,
+    555.112,
+    411.0
+   ],
+   "yaw": -201,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum5_porter",
+   "scale": [
+    1,
+    0.76,
+    1.64
+   ]
+  },
+  {
+   "mesh": "SM_Brut_Wandwulst",
+   "cm": [
+    -5786.772,
+    894.297,
+    2.6
+   ],
+   "yaw": -217,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum5_porter",
+   "scale": [
+    0.61,
+    0.71,
+    1.54
+   ]
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    -5786.772,
+    894.297,
+    2.6
+   ],
+   "yaw": -217,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum5_porter",
+   "scale": [
+    1.02,
+    1.18,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Descent_Feuchte",
+   "cm": [
+    -5636.629,
+    781.156,
+    1.7
+   ],
+   "yaw": -217,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum5_porter",
+   "scale": [
+    1.45,
+    1.57,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Brut_Harzfaeden",
+   "cm": [
+    -5837.086,
+    932.211,
+    411.0
+   ],
+   "yaw": -217,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum5_porter",
+   "scale": [
+    1,
+    0.76,
+    1.64
+   ]
+  },
+  {
+   "mesh": "SM_Brut_Wandwulst",
+   "cm": [
+    -5274.63,
+    1324.036,
+    2.6
+   ],
+   "yaw": -243,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum5_porter",
+   "scale": [
+    0.61,
+    0.71,
+    1.54
+   ]
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    -5274.63,
+    1324.036,
+    2.6
+   ],
+   "yaw": -243,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum5_porter",
+   "scale": [
+    1.02,
+    1.18,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Descent_Feuchte",
+   "cm": [
+    -5189.28,
+    1156.526,
+    1.7
+   ],
+   "yaw": -243,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum5_porter",
+   "scale": [
+    1.45,
+    1.57,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Brut_Harzfaeden",
+   "cm": [
+    -5303.231,
+    1380.169,
+    411.0
+   ],
+   "yaw": -243,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum5_porter",
+   "scale": [
+    1,
+    0.76,
+    1.64
+   ]
+  },
+  {
+   "mesh": "SM_Brut_Wandwulst",
+   "cm": [
+    -4043.335,
+    1377.795,
+    2.6
+   ],
+   "yaw": -292,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum5_porter",
+   "scale": [
+    0.61,
+    0.71,
+    1.54
+   ]
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    -4043.335,
+    1377.795,
+    2.6
+   ],
+   "yaw": -292,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum5_porter",
+   "scale": [
+    1.02,
+    1.18,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Descent_Feuchte",
+   "cm": [
+    -4113.761,
+    1203.485,
+    1.7
+   ],
+   "yaw": -292,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum5_porter",
+   "scale": [
+    1.45,
+    1.57,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Brut_Harzfaeden",
+   "cm": [
+    -4019.734,
+    1436.208,
+    411.0
+   ],
+   "yaw": -292,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum5_porter",
+   "scale": [
+    1,
+    0.76,
+    1.64
+   ]
+  },
+  {
+   "mesh": "SM_Brut_Wandwulst",
+   "cm": [
+    -3339.801,
+    787.46,
+    2.6
+   ],
+   "yaw": -328,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum5_porter",
+   "scale": [
+    0.61,
+    0.71,
+    1.54
+   ]
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    -3339.801,
+    787.46,
+    2.6
+   ],
+   "yaw": -328,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum5_porter",
+   "scale": [
+    1.02,
+    1.18,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Descent_Feuchte",
+   "cm": [
+    -3499.234,
+    687.835,
+    1.7
+   ],
+   "yaw": -328,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum5_porter",
+   "scale": [
+    1.45,
+    1.57,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Brut_Harzfaeden",
+   "cm": [
+    -3286.374,
+    820.845,
+    411.0
+   ],
+   "yaw": -328,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum5_porter",
+   "scale": [
+    1,
+    0.76,
+    1.64
+   ]
+  },
+  {
+   "mesh": "SM_Brut_Wurzelbogen",
+   "cm": [
+    -5629.0,
+    1180.0,
+    0
+   ],
+   "yaw": 129,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum5_porter",
+   "scale": [
+    0.94,
+    1.56,
+    1.43
+   ]
+  },
+  {
+   "mesh": "SM_Descent_Feuchte",
+   "cm": [
+    -5127.0,
+    386.0,
+    1.4
+   ],
+   "yaw": -17,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum5_porter",
+   "scale": [
+    1.59,
+    1.14,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Descent_Feuchte",
+   "cm": [
+    -3478.0,
+    339.0,
+    1.4
+   ],
+   "yaw": 39,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum5_porter",
+   "scale": [
+    1.16,
+    1.27,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Brut_Wurzelbogen",
+   "cm": [
+    -5629.0,
+    -1180.0,
+    0
+   ],
+   "yaw": -129,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum5_porter",
+   "scale": [
+    0.94,
+    1.56,
+    1.43
+   ]
+  },
+  {
+   "mesh": "SM_Descent_Feuchte",
+   "cm": [
+    -5127.0,
+    -386.0,
+    1.4
+   ],
+   "yaw": 17,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum5_porter",
+   "scale": [
+    1.59,
+    1.14,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Descent_Feuchte",
+   "cm": [
+    -3478.0,
+    -339.0,
+    1.4
+   ],
+   "yaw": -39,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum5_porter",
+   "scale": [
+    1.16,
+    1.27,
+    1
    ]
   },
   {
@@ -5573,8 +6507,8 @@
   {
    "mesh": "SM_Descent_Bett",
    "cm": [
-    -7779.0,
-    527.0,
+    -7648.0,
+    524.0,
     0
    ],
    "yaw": 0,
@@ -5586,8 +6520,8 @@
   {
    "mesh": "SM_Quartier_Koffer",
    "cm": [
-    -7779.0,
-    453.2,
+    -7683.9,
+    465.5,
     0
    ],
    "yaw": 0,
@@ -5595,19 +6529,31 @@
    "roll": 0,
    "zone": "raum6_quartier",
    "scale": [
-    0.76,
-    0.66,
-    0.71
+    0.51,
+    0.39,
+    0.61
    ]
+  },
+  {
+   "mesh": "SM_Descent_Stiefel",
+   "cm": [
+    -7524.0,
+    550.9,
+    0
+   ],
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum6_quartier"
   },
   {
    "mesh": "SM_Quartier_Bettrolle",
    "cm": [
-    -7779.0,
-    531.4,
-    56.4
+    -7605.5,
+    528.4,
+    53.6
    ],
-   "yaw": -90,
+   "yaw": 0,
    "pitch": 0,
    "roll": 0,
    "zone": "raum6_quartier",
@@ -5620,8 +6566,8 @@
   {
    "mesh": "SM_Descent_Bett",
    "cm": [
-    -7779.0,
-    326.0,
+    -7648.0,
+    378.0,
     0
    ],
    "yaw": 0,
@@ -5633,8 +6579,8 @@
   {
    "mesh": "SM_Quartier_Koffer",
    "cm": [
-    -7779.0,
-    252.2,
+    -7683.9,
+    319.5,
     0
    ],
    "yaw": -3,
@@ -5642,16 +6588,45 @@
    "roll": 0,
    "zone": "raum6_quartier",
    "scale": [
-    0.76,
-    0.66,
-    0.71
+    0.51,
+    0.39,
+    0.61
+   ]
+  },
+  {
+   "mesh": "SM_Descent_Stiefel",
+   "cm": [
+    -7524.0,
+    404.9,
+    0
+   ],
+   "yaw": -17,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum6_quartier"
+  },
+  {
+   "mesh": "SM_Descent_Briefstapel",
+   "cm": [
+    -7625.0,
+    378.0,
+    55.2
+   ],
+   "yaw": -21,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum6_quartier",
+   "scale": [
+    0.59,
+    0.48,
+    0.21
    ]
   },
   {
    "mesh": "SM_Descent_Bett",
    "cm": [
-    -7779.0,
-    125.0,
+    -7648.0,
+    232.0,
     0
    ],
    "yaw": 0,
@@ -5663,8 +6638,8 @@
   {
    "mesh": "SM_Quartier_Koffer",
    "cm": [
-    -7779.0,
-    51.2,
+    -7683.9,
+    173.5,
     0
    ],
    "yaw": -6,
@@ -5672,19 +6647,31 @@
    "roll": 0,
    "zone": "raum6_quartier",
    "scale": [
-    0.76,
-    0.66,
-    0.71
+    0.51,
+    0.39,
+    0.61
    ]
+  },
+  {
+   "mesh": "SM_Descent_Stiefel",
+   "cm": [
+    -7524.0,
+    258.9,
+    0
+   ],
+   "yaw": -34,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum6_quartier"
   },
   {
    "mesh": "SM_Quartier_Bettrolle",
    "cm": [
-    -7779.0,
-    129.4,
-    56.4
+    -7605.5,
+    236.4,
+    53.6
    ],
-   "yaw": -90,
+   "yaw": 0,
    "pitch": 0,
    "roll": 0,
    "zone": "raum6_quartier",
@@ -5697,8 +6684,8 @@
   {
    "mesh": "SM_Descent_Bett",
    "cm": [
-    -7779.0,
-    -76.0,
+    -7648.0,
+    86.0,
     0
    ],
    "yaw": 0,
@@ -5710,8 +6697,8 @@
   {
    "mesh": "SM_Quartier_Koffer",
    "cm": [
-    -7779.0,
-    -149.8,
+    -7683.9,
+    27.5,
     0
    ],
    "yaw": -9,
@@ -5719,16 +6706,45 @@
    "roll": 0,
    "zone": "raum6_quartier",
    "scale": [
-    0.76,
-    0.66,
-    0.71
+    0.51,
+    0.39,
+    0.61
+   ]
+  },
+  {
+   "mesh": "SM_Descent_Stiefel",
+   "cm": [
+    -7524.0,
+    112.9,
+    0
+   ],
+   "yaw": -51,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum6_quartier"
+  },
+  {
+   "mesh": "SM_Descent_Briefstapel",
+   "cm": [
+    -7625.0,
+    86.0,
+    55.2
+   ],
+   "yaw": -21,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum6_quartier",
+   "scale": [
+    0.59,
+    0.48,
+    0.21
    ]
   },
   {
    "mesh": "SM_Descent_Bett",
    "cm": [
-    -6614.0,
-    -391.0,
+    -6811.0,
+    -429.0,
     0
    ],
    "yaw": -180,
@@ -5740,8 +6756,8 @@
   {
    "mesh": "SM_Quartier_Koffer",
    "cm": [
-    -6614.0,
-    -464.8,
+    -6846.9,
+    -487.5,
     0
    ],
    "yaw": -192,
@@ -5749,19 +6765,31 @@
    "roll": 0,
    "zone": "raum6_quartier",
    "scale": [
-    0.76,
-    0.66,
-    0.71
+    0.51,
+    0.39,
+    0.61
    ]
+  },
+  {
+   "mesh": "SM_Descent_Stiefel",
+   "cm": [
+    -6935.0,
+    -402.1,
+    0
+   ],
+   "yaw": -248,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum6_quartier"
   },
   {
    "mesh": "SM_Quartier_Bettrolle",
    "cm": [
-    -6614.0,
-    -386.6,
-    56.4
+    -6853.5,
+    -424.6,
+    53.6
    ],
-   "yaw": -270,
+   "yaw": -180,
    "pitch": 0,
    "roll": 0,
    "zone": "raum6_quartier",
@@ -5774,8 +6802,8 @@
   {
    "mesh": "SM_Descent_Bett",
    "cm": [
-    -6614.0,
-    -594.0,
+    -6811.0,
+    -587.0,
     0
    ],
    "yaw": -180,
@@ -5787,8 +6815,8 @@
   {
    "mesh": "SM_Quartier_Koffer",
    "cm": [
-    -6614.0,
-    -667.8,
+    -6846.9,
+    -645.5,
     0
    ],
    "yaw": -195,
@@ -5796,16 +6824,45 @@
    "roll": 0,
    "zone": "raum6_quartier",
    "scale": [
-    0.76,
-    0.66,
-    0.71
+    0.51,
+    0.39,
+    0.61
+   ]
+  },
+  {
+   "mesh": "SM_Descent_Stiefel",
+   "cm": [
+    -6935.0,
+    -560.1,
+    0
+   ],
+   "yaw": -265,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum6_quartier"
+  },
+  {
+   "mesh": "SM_Descent_Briefstapel",
+   "cm": [
+    -6834.0,
+    -587.0,
+    55.2
+   ],
+   "yaw": -201,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum6_quartier",
+   "scale": [
+    0.59,
+    0.48,
+    0.21
    ]
   },
   {
    "mesh": "SM_Descent_Bett",
    "cm": [
-    -6614.0,
-    -797.0,
+    -6811.0,
+    -745.0,
     0
    ],
    "yaw": -180,
@@ -5817,8 +6874,8 @@
   {
    "mesh": "SM_Quartier_Koffer",
    "cm": [
-    -6614.0,
-    -870.8,
+    -6846.9,
+    -803.5,
     0
    ],
    "yaw": -198,
@@ -5826,19 +6883,31 @@
    "roll": 0,
    "zone": "raum6_quartier",
    "scale": [
-    0.76,
-    0.66,
-    0.71
+    0.51,
+    0.39,
+    0.61
    ]
+  },
+  {
+   "mesh": "SM_Descent_Stiefel",
+   "cm": [
+    -6935.0,
+    -718.1,
+    0
+   ],
+   "yaw": -282,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum6_quartier"
   },
   {
    "mesh": "SM_Quartier_Bettrolle",
    "cm": [
-    -6614.0,
-    -792.6,
-    56.4
+    -6853.5,
+    -740.6,
+    53.6
    ],
-   "yaw": -270,
+   "yaw": -180,
    "pitch": 0,
    "roll": 0,
    "zone": "raum6_quartier",
@@ -5851,8 +6920,8 @@
   {
    "mesh": "SM_Descent_Bett",
    "cm": [
-    -6614.0,
-    -1000.0,
+    -6811.0,
+    -903.0,
     0
    ],
    "yaw": -180,
@@ -5864,8 +6933,8 @@
   {
    "mesh": "SM_Quartier_Koffer",
    "cm": [
-    -6614.0,
-    -1073.8,
+    -6846.9,
+    -961.5,
     0
    ],
    "yaw": -201,
@@ -5873,16 +6942,45 @@
    "roll": 0,
    "zone": "raum6_quartier",
    "scale": [
-    0.76,
-    0.66,
-    0.71
+    0.51,
+    0.39,
+    0.61
+   ]
+  },
+  {
+   "mesh": "SM_Descent_Stiefel",
+   "cm": [
+    -6935.0,
+    -876.1,
+    0
+   ],
+   "yaw": -299,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum6_quartier"
+  },
+  {
+   "mesh": "SM_Descent_Briefstapel",
+   "cm": [
+    -6834.0,
+    -903.0,
+    55.2
+   ],
+   "yaw": -201,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum6_quartier",
+   "scale": [
+    0.59,
+    0.48,
+    0.21
    ]
   },
   {
    "mesh": "SM_Descent_Bett",
    "cm": [
-    -6614.0,
-    -1203.0,
+    -6811.0,
+    -1061.0,
     0
    ],
    "yaw": -180,
@@ -5894,8 +6992,8 @@
   {
    "mesh": "SM_Quartier_Koffer",
    "cm": [
-    -6614.0,
-    -1276.8,
+    -6846.9,
+    -1119.5,
     0
    ],
    "yaw": -204,
@@ -5903,19 +7001,31 @@
    "roll": 0,
    "zone": "raum6_quartier",
    "scale": [
-    0.76,
-    0.66,
-    0.71
+    0.51,
+    0.39,
+    0.61
    ]
+  },
+  {
+   "mesh": "SM_Descent_Stiefel",
+   "cm": [
+    -6935.0,
+    -1034.1,
+    0
+   ],
+   "yaw": -316,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum6_quartier"
   },
   {
    "mesh": "SM_Quartier_Bettrolle",
    "cm": [
-    -6614.0,
-    -1198.6,
-    56.4
+    -6853.5,
+    -1056.6,
+    53.6
    ],
-   "yaw": -270,
+   "yaw": -180,
    "pitch": 0,
    "roll": 0,
    "zone": "raum6_quartier",
@@ -5923,6 +7033,541 @@
     0.47,
     0.65,
     0.56
+   ]
+  },
+  {
+   "mesh": "SM_Descent_Spind",
+   "cm": [
+    -7842.0,
+    447.0,
+    0
+   ],
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum6_quartier",
+   "useUCX": true
+  },
+  {
+   "mesh": "SM_Descent_Spind",
+   "cm": [
+    -7842.0,
+    236.0,
+    0
+   ],
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum6_quartier",
+   "useUCX": true
+  },
+  {
+   "mesh": "SM_Descent_Spind",
+   "cm": [
+    -6552.0,
+    -492.0,
+    0
+   ],
+   "yaw": -180,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum6_quartier",
+   "useUCX": true
+  },
+  {
+   "mesh": "SM_Descent_Spind",
+   "cm": [
+    -6552.0,
+    -723.0,
+    0
+   ],
+   "yaw": -180,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum6_quartier",
+   "useUCX": true
+  },
+  {
+   "mesh": "SM_Descent_Spind",
+   "cm": [
+    -6552.0,
+    -1018.0,
+    0
+   ],
+   "yaw": -180,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum6_quartier",
+   "useUCX": true
+  },
+  {
+   "mesh": "SM_Descent_Spind",
+   "cm": [
+    -7459.0,
+    -611.0,
+    0
+   ],
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum6_quartier",
+   "useUCX": true
+  },
+  {
+   "mesh": "SM_Quartier_Vorhang",
+   "cm": [
+    -7646.0,
+    618.0,
+    3.0
+   ],
+   "yaw": -90,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum6_quartier",
+   "scale": [
+    1,
+    0.82,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Landing_Kante",
+   "cm": [
+    -7448.0,
+    618.0,
+    500.0
+   ],
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum6_quartier",
+   "scale": [
+    0.033,
+    0.033,
+    2.44
+   ]
+  },
+  {
+   "mesh": "SM_Landing_Kante",
+   "cm": [
+    -7844.0,
+    618.0,
+    500.0
+   ],
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum6_quartier",
+   "scale": [
+    0.033,
+    0.033,
+    2.44
+   ]
+  },
+  {
+   "mesh": "SM_Quartier_Vorhang",
+   "cm": [
+    -7646.0,
+    306.7,
+    3.0
+   ],
+   "yaw": -90,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum6_quartier",
+   "scale": [
+    1,
+    0.82,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Landing_Kante",
+   "cm": [
+    -7448.0,
+    306.7,
+    500.0
+   ],
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum6_quartier",
+   "scale": [
+    0.033,
+    0.033,
+    2.44
+   ]
+  },
+  {
+   "mesh": "SM_Landing_Kante",
+   "cm": [
+    -7844.0,
+    306.7,
+    500.0
+   ],
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum6_quartier",
+   "scale": [
+    0.033,
+    0.033,
+    2.44
+   ]
+  },
+  {
+   "mesh": "SM_Quartier_Vorhang",
+   "cm": [
+    -6801.0,
+    -339.0,
+    3.0
+   ],
+   "yaw": -90,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum6_quartier",
+   "scale": [
+    1,
+    0.82,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Landing_Kante",
+   "cm": [
+    -6603.0,
+    -339.0,
+    500.0
+   ],
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum6_quartier",
+   "scale": [
+    0.033,
+    0.033,
+    2.44
+   ]
+  },
+  {
+   "mesh": "SM_Landing_Kante",
+   "cm": [
+    -6999.001,
+    -339.0,
+    500.0
+   ],
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum6_quartier",
+   "scale": [
+    0.033,
+    0.033,
+    2.44
+   ]
+  },
+  {
+   "mesh": "SM_Quartier_Vorhang",
+   "cm": [
+    -6801.0,
+    -665.0,
+    3.0
+   ],
+   "yaw": -90,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum6_quartier",
+   "scale": [
+    1,
+    0.82,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Landing_Kante",
+   "cm": [
+    -6603.0,
+    -665.0,
+    500.0
+   ],
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum6_quartier",
+   "scale": [
+    0.033,
+    0.033,
+    2.44
+   ]
+  },
+  {
+   "mesh": "SM_Landing_Kante",
+   "cm": [
+    -6999.001,
+    -665.0,
+    500.0
+   ],
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum6_quartier",
+   "scale": [
+    0.033,
+    0.033,
+    2.44
+   ]
+  },
+  {
+   "mesh": "SM_Quartier_Vorhang",
+   "cm": [
+    -6801.0,
+    -1186.0,
+    3.0
+   ],
+   "yaw": -90,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum6_quartier",
+   "scale": [
+    1,
+    0.82,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Landing_Kante",
+   "cm": [
+    -6603.0,
+    -1186.0,
+    500.0
+   ],
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum6_quartier",
+   "scale": [
+    0.033,
+    0.033,
+    2.44
+   ]
+  },
+  {
+   "mesh": "SM_Landing_Kante",
+   "cm": [
+    -6999.001,
+    -1186.0,
+    500.0
+   ],
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum6_quartier",
+   "scale": [
+    0.033,
+    0.033,
+    2.44
+   ]
+  },
+  {
+   "mesh": "SM_Quartier_Vorhang",
+   "cm": [
+    -7439.0,
+    -786.0,
+    3.0
+   ],
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum6_quartier",
+   "scale": [
+    1,
+    0.82,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Landing_Kante",
+   "cm": [
+    -7439.0,
+    -588.0,
+    500.0
+   ],
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum6_quartier",
+   "scale": [
+    0.033,
+    0.033,
+    2.44
+   ]
+  },
+  {
+   "mesh": "SM_Landing_Kante",
+   "cm": [
+    -7439.0,
+    -984.0,
+    500.0
+   ],
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum6_quartier",
+   "scale": [
+    0.033,
+    0.033,
+    2.44
+   ]
+  },
+  {
+   "mesh": "SM_Descent_Matratze",
+   "cm": [
+    -7582.0,
+    -317.0,
+    0
+   ],
+   "yaw": 5,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum6_quartier"
+  },
+  {
+   "mesh": "SM_Quartier_Buendel",
+   "cm": [
+    -7723.0,
+    -332.0,
+    0
+   ],
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum6_quartier",
+   "scale": [
+    0.55,
+    0.57,
+    0.53
+   ]
+  },
+  {
+   "mesh": "SM_Descent_Matratze",
+   "cm": [
+    -7582.0,
+    -434.0,
+    0
+   ],
+   "yaw": 1,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum6_quartier"
+  },
+  {
+   "mesh": "SM_Quartier_Buendel",
+   "cm": [
+    -7723.0,
+    -449.0,
+    0
+   ],
+   "yaw": -31,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum6_quartier",
+   "scale": [
+    0.55,
+    0.57,
+    0.53
+   ]
+  },
+  {
+   "mesh": "SM_Descent_Matratze",
+   "cm": [
+    -7582.0,
+    -551.0,
+    0
+   ],
+   "yaw": -3,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum6_quartier"
+  },
+  {
+   "mesh": "SM_Quartier_Buendel",
+   "cm": [
+    -7723.0,
+    -566.0,
+    0
+   ],
+   "yaw": -62,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum6_quartier",
+   "scale": [
+    0.55,
+    0.57,
+    0.53
+   ]
+  },
+  {
+   "mesh": "SM_Cult_Bank",
+   "cm": [
+    -7200,
+    584.0,
+    0
+   ],
+   "yaw": -90,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum6_quartier",
+   "scale": [
+    1,
+    0.78,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Cult_Bank",
+   "cm": [
+    -7200,
+    368.0,
+    0
+   ],
+   "yaw": -90,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum6_quartier",
+   "scale": [
+    1,
+    0.78,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Quartier_Esstisch",
+   "cm": [
+    -7524.0,
+    -839.0,
+    0
+   ],
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum6_quartier",
+   "useUCX": true
+  },
+  {
+   "mesh": "SM_Quartier_Kerzen",
+   "cm": [
+    -7521.0,
+    -839.0,
+    93.5
+   ],
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "zone": "raum6_quartier",
+   "scale": [
+    0.56,
+    0.54,
+    0.73
    ]
   },
   {
@@ -11143,6 +12788,25 @@
   },
   {
    "cm": [
+    -7524.0,
+    -839.0,
+    141.0
+   ],
+   "aimCm": [
+    -7524.0,
+    -839.0,
+    0
+   ],
+   "powerW": 52,
+   "diameterCm": 60.0,
+   "colorLinear": [
+    1,
+    0.36,
+    0.096
+   ]
+  },
+  {
+   "cm": [
     -7829.0,
     -377.0,
     144.0
@@ -12124,6 +13788,10 @@
    620,
    1550
   ],
+  "SM_Cult_Bank": [
+   620,
+   1550
+  ],
   "SM_Descent_Bett": [
    620,
    1550
@@ -12136,11 +13804,23 @@
    620,
    1550
   ],
+  "SM_Descent_Bruchlippe": [
+   620,
+   1550
+  ],
   "SM_Descent_Bruchrand": [
    620,
    1550
   ],
+  "SM_Descent_Bruchsteg": [
+   620,
+   1550
+  ],
   "SM_Descent_Deckenkranz": [
+   620,
+   1550
+  ],
+  "SM_Descent_Feuchte": [
    620,
    1550
   ],
@@ -12152,6 +13832,10 @@
    620,
    1550
   ],
+  "SM_Descent_Matratze": [
+   620,
+   1550
+  ],
   "SM_Descent_Rammstuetze": [
    620,
    1550
@@ -12160,11 +13844,27 @@
    620,
    1550
   ],
+  "SM_Descent_Schrammen": [
+   620,
+   1550
+  ],
+  "SM_Descent_Spind": [
+   620,
+   1550
+  ],
+  "SM_Descent_Stiefel": [
+   620,
+   1550
+  ],
   "SM_Descent_Torbogen": [
    620,
    1550
   ],
   "SM_Hoch_Boden": [
+   620,
+   1550
+  ],
+  "SM_Hoch_Bruch": [
    620,
    1550
   ],
@@ -12239,6 +13939,39 @@
  },
  "views": [
   {
+   "name": "anlauf",
+   "eyeCm": [
+    -4318.0,
+    -248.0,
+    165.0
+   ],
+   "targetCm": [
+    -3950.0,
+    -650.0,
+    104.0
+   ],
+   "lensMm": 23,
+   "hidden": {}
+  },
+  {
+   "name": "kante",
+   "eyeCm": [
+    -4212.0,
+    67.0,
+    59.0
+   ],
+   "targetCm": [
+    -4600,
+    -240.0,
+    -23.0
+   ],
+   "lensMm": 27,
+   "hidden": {
+    "bodenplatte_porter": true,
+    "bruch": false
+   }
+  },
+  {
    "name": "rammspur",
    "eyeCm": [
     -4123.0,
@@ -12287,18 +14020,52 @@
    }
   },
   {
-   "name": "bett",
+   "name": "spinde",
    "eyeCm": [
-    -7481.0,
-    211.0,
+    -7019.0,
+    -756.0,
     165.0
    ],
    "targetCm": [
-    -7782.0,
-    304.0,
-    64.0
+    -6650.0,
+    -871.0,
+    97.0
    ],
-   "lensMm": 23,
+   "lensMm": 19,
+   "hidden": {
+    "letzte_tuer": true
+   }
+  },
+  {
+   "name": "gedeck",
+   "eyeCm": [
+    -7056.0,
+    586.0,
+    165.0
+   ],
+   "targetCm": [
+    -7200,
+    448.0,
+    93.0
+   ],
+   "lensMm": 31,
+   "hidden": {
+    "letzte_tuer": true
+   }
+  },
+  {
+   "name": "bett",
+   "eyeCm": [
+    -7373.0,
+    408.0,
+    165.0
+   ],
+   "targetCm": [
+    -7684.0,
+    473.0,
+    88.0
+   ],
+   "lensMm": 21,
    "hidden": {}
   },
   {
@@ -12321,14 +14088,14 @@
   {
    "name": "quartier",
    "eyeCm": [
-    -6994.0,
-    685.0,
+    -7024.0,
+    686.0,
     165.0
    ],
    "targetCm": [
     -7267.0,
     -554.0,
-    173.0
+    148.0
    ],
    "lensMm": 14,
    "hidden": {

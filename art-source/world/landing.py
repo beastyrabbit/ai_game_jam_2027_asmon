@@ -5,6 +5,7 @@ from random import Random
 
 import cult
 import impact
+import weather
 from forms import chamfer, polar
 from journey import GRAY, boxes
 from mathutils import Vector
@@ -395,6 +396,7 @@ def release():
 
 KIT = {
     **impact.KIT,
+    **weather.LANDING,
     "Schale": slab,
     "Feder": spring,
     "Werkzeugkasten": toolbox,
@@ -433,6 +435,11 @@ def wetland(w):
     for s in (-1, 1):
         for i in range(17):
             y = 91 + 6 * i
+            if s == -1 and y in (121, 127):
+                if y == 121:
+                    x0, y0 = weather.PIT
+                    w.put("Grubenrand", (x0, y0, ground(y0) - 0.028))
+                continue
             w.put(
                 "Ufer",
                 (-38 + s * 20.5, y, ground(y) - 0.028),
@@ -442,6 +449,8 @@ def wetland(w):
         for i in range(15):
             y = 91.4 + i * 6.79
             x = -38 + s * (22 + 1.5 * sin(i))
+            if s < 0 and 118 < y < 130:
+                x = -58.2
             w.put("Wasser", (x, y, ground(y) + 0.002), scale=(2.65, 7.97, 0.048), roll=TILT)
             for t in (-1, 1):
                 w.put(
@@ -528,7 +537,7 @@ def wetland(w):
 def skyline(w):
     w.zone = "aussen_spitzen"
     for s in (-1, 1):
-        w.put("Spitze", (-38 + s * 8, 64, 0), 0 if s < 0 else 180)
+        w.put("Spitze" if s < 0 else "Bruchspitze", (-38 + s * 8, 64, 0), 0 if s < 0 else 180)
     w.put("Band", (-38, 64, 23.5), scale=(14.5, 1.14, 2.1))
     w.put("Kante", (-38, 64.63, 22.64), scale=(13.21, 0.16, 0.29))
 
@@ -650,6 +659,12 @@ def build(w):
         for m in GRAY["markers"]
         if m["name"] == name
     ]
+    w.data["a1Fixed"] = {
+        "mesh": "SM_A1_Grube",
+        "cm": [-6388, -12320, round(ground(weather.PIT[1]) * 100, 3)],
+        "roll": TILT,
+        "cutRadiusCm": 220,
+    }
     w.data["a1PushCm"] = [-350, 0, 0]
     w.data["plantLibrary"] = "../../plants/plants.json"
     w.data["replaceCollision"] = ["aussen_kapsel"]
@@ -689,6 +704,7 @@ def build(w):
 
 
 def check(w):
+    weather.bank_check(w)
     walk = w.walker(["aussen_deck", "aussen_zufahrt", "vorplatz", "aussen_spitzen"])
     assert walk.path((-38, 220, 8.12), (-38, 212, 8))
     for a, b in [((-38, 212, 8), (-38, 88, 0)), ((-38, 88, 0), (-38, 64, 0)), ((-55, 113, 2), (-21, 113, 2))]:

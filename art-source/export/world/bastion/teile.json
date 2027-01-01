@@ -1,6 +1,6 @@
 [
  {
-  "mesh": "SM_Bastion_Zeichen",
+  "mesh": "SM_Bastion_Deckung",
   "cm": [
    0,
    0,
@@ -11,7 +11,7 @@
   "roll": 0.0
  },
  {
-  "mesh": "SM_Bastion_Bolzen",
+  "mesh": "SM_Bastion_Laufspur",
   "cm": [
    800,
    0,
@@ -22,7 +22,7 @@
   "roll": 0.0
  },
  {
-  "mesh": "SM_Bastion_Schrift",
+  "mesh": "SM_Bastion_Flicken",
   "cm": [
    1600,
    0,
@@ -33,7 +33,7 @@
   "roll": 0.0
  },
  {
-  "mesh": "SM_Bastion_Turm",
+  "mesh": "SM_Bastion_Wellblech",
   "cm": [
    2400,
    0,
@@ -44,7 +44,7 @@
   "roll": 0.0
  },
  {
-  "mesh": "SM_Bastion_Leiter",
+  "mesh": "SM_Bastion_Delle",
   "cm": [
    3200,
    0,
@@ -55,7 +55,7 @@
   "roll": 0.0
  },
  {
-  "mesh": "SM_Bastion_Glocke",
+  "mesh": "SM_Bastion_Pfuetze",
   "cm": [
    4000,
    0,
@@ -66,7 +66,7 @@
   "roll": 0.0
  },
  {
-  "mesh": "SM_Bastion_Kloeppel",
+  "mesh": "SM_Bastion_Fahrspur",
   "cm": [
    4800,
    0,
@@ -77,7 +77,7 @@
   "roll": 0.0
  },
  {
-  "mesh": "SM_Bastion_Mauer",
+  "mesh": "SM_Bastion_Gras",
   "cm": [
    5600,
    0,
@@ -88,7 +88,7 @@
   "roll": 0.0
  },
  {
-  "mesh": "SM_Bastion_Fluegel",
+  "mesh": "SM_Bastion_Zeichen",
   "cm": [
    6400,
    0,
@@ -99,9 +99,97 @@
   "roll": 0.0
  },
  {
-  "mesh": "SM_Bastion_Tragwerk",
+  "mesh": "SM_Bastion_Bolzen",
   "cm": [
    7200,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Bastion_Schrift",
+  "cm": [
+   8000,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Bastion_Turm",
+  "cm": [
+   8800,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Bastion_Leiter",
+  "cm": [
+   9600,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Bastion_Glocke",
+  "cm": [
+   10400,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Bastion_Kloeppel",
+  "cm": [
+   11200,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Bastion_Mauer",
+  "cm": [
+   12000,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Bastion_Fluegel",
+  "cm": [
+   12800,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Bastion_Tragwerk",
+  "cm": [
+   13600,
    0,
    0
   ],

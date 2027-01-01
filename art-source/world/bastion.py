@@ -5,6 +5,7 @@ from math import ceil, degrees, radians
 
 import cult
 import landing
+import weather
 from forms import polar, steps
 from journey import GRAY, boxes
 from mathutils import Matrix, Vector
@@ -232,6 +233,7 @@ def rail(p):
 
 
 KIT = {
+    **weather.BASTION,
     "Zeichen": sign,
     "Bolzen": bolt,
     "Schrift": inscription,
@@ -316,11 +318,23 @@ def perimeter(w):
         if x > y:
             x, y = y, x
             a = 90
+        if d.z > 5:
+            w.put("Tragwerk", (c.x, c.y, 0.07), a, (1.27, y, 0.24))
         n = round(y / 4)
         for i in range(n):
             pos = c + Vector(polar(0, a, 0, y * ((i + 0.5) / n - 0.5)))
             for dz in (-2, 2) if d.z > 5 else (0,):
-                w.put("Mauer", pos + Vector((0, 0, dz)), a, (x, y / n / 4, min(1, d.z / 4)))
+                style = ("Mauer", "Flicken", "Mauer", "Wellblech", "Mauer", "Mauer", "Wellblech")[
+                    (i * 3 + int(dz) + int(c.y)) % 7
+                ]
+                if c.x > 65 and dz < 0 and 27 < pos.y < 31:
+                    style = "Delle"
+                w.put(
+                    style,
+                    pos + Vector((0, 0, dz)),
+                    a + 180 if style == "Delle" else a,
+                    (x, y / n / 4, min(1, d.z / 4)),
+                )
     for s in (-1, 1):
         for i in range(6):
             x = -38 + s * (8.1 + i * 4)
@@ -383,7 +397,7 @@ def ritual(w):
     for x in (-43.7, -32.3):
         w.put("Tragwerk", (x, 63.83, 5.69), 0, (0.55, 1.99, 0.22))
         w.put("Hoch_Leuchte", (x, 64.51, 5.8), 90)
-    w.area((-38, 71, 7), (-38, 62, 7), 5115, 6, (0.71, 0.89, 1))
+    w.area((-38, 71, 7), (-38, 62, 7), 1426, 6, (0.71, 0.89, 1))
 
 
 def verge(w):
@@ -393,7 +407,7 @@ def verge(w):
     w.zone = "aussen_hof"
     # Clear north and east approaches, west ladder, repair marker and tower sight lines.
     trees = [(-81, y) for y in range(-57, 79, 12)] + [(x, 81) for x in (-65, 3, 16, 30, 44, 59)]
-    trees += [(59, y) for y in (20, 33, 60, 71, -20, -34, -48)]
+    trees += [(59, y) for y in (16, 54, 64, 74, -20, -34, -48)]
     trees += [(x, -58) for x in (-62, -48, -36, -23, 18, 33, 48)]
     for i, (x, y) in enumerate(trees):
         mesh = ("Schirmbaum_1200", "Schleierbaum_Gabel", "Windtreppe_700", "Hohlstamm_1600", "Netzbogen_600")[
@@ -457,6 +471,18 @@ def build(w):
     clock(w)
     ritual(w)
     verge(w)
+    weather.portal(w)
+    weather.field(w)
+    w.view("fugen", (39, -4.1, 1.65), (41, -7.2, 0.36), 24)
+    w.view("osthof", (30.08, -17, 1.65), (44.3, 12, 5.15), 19)
+    w.view("schlamm", (51, 29, 1.65), (53, 25, 0.14), 22)
+    w.view("westhof", (-74, 54, 1.65), (-66, 22, 1.71), 22)
+    w.view("delle", (59, 27, 1.65), (66, 29, 2.1), 23)
+    w.view("geruest", (54, 30, 1.65), (65, 39, 3.71), 21)
+    w.view("wetter", (-35, 71, 1.65), (-31.71, 64, 5.3), 19)
+    w.view("spitzen", (-38, 86, 1.65), (-38, 63, 15.11), 14, zeichen=False, bolzen=False)
+    w.view("suedhof", (1, -28, 1.65), (-4, -56, 1.51), 22)
+    w.view("marsch", (30, 51, 1.65), (43, 12, 15), 17)
     w.view("bolzen", (-42.53, 68.12, 1.65), (-43.13, 64.62, 2.11), 24, zeichen=False, bolzen=False)
     w.view("schrift", (-42.53, 68.12, 1.65), (-43.13, 64.62, 2.11), 24)
     w.view("nordtor", (-38, 120, 4.16), (-38, 66, 13.8), 21)
@@ -469,6 +495,7 @@ def build(w):
 
 
 def check(w):
+    weather.routes(w)
     walk = w.walker(
         [
             "aussen_mauer",

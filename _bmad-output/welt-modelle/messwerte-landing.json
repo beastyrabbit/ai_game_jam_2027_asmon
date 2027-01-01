@@ -27,6 +27,24 @@
    "kollision": 1,
    "bytes": 68396
   },
+  "Bruchspitze": {
+   "dreiecke": [
+    462,
+    462,
+    462
+   ],
+   "kollision": 1,
+   "bytes": 69644
+  },
+  "Grubenrand": {
+   "dreiecke": [
+    2320,
+    1168,
+    592
+   ],
+   "kollision": 4,
+   "bytes": 139180
+  },
   "Schale": {
    "dreiecke": [
     180,
@@ -226,11 +244,11 @@
    "bytes": 23708
   }
  },
- "bytes": 3502188,
- "instanzen": 25,
+ "bytes": 3711012,
+ "instanzen": 27,
  "hof_dreiecke": [
-  72790,
-  34970,
-  15126
+  75572,
+  36600,
+  16180
  ]
 }

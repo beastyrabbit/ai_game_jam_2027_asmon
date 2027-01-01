@@ -83,7 +83,7 @@ def pier(p):
                     z = 1.69 + (i - 2.5) * 0.084 + (i - 2.5) * u * 0.386 + rng.uniform(-0.061, 0.061)
                     x = 1.179 + 0.075 * cos((z - 0.45) / 8 * pi * 2)
                     path.append(polar(x, a, z, sign * (0.327 + 0.533 * u)))
-                pipe(p, M, path, [0.028 * (1 - 0.89 * t) for t in steps(8)], 4)
+                pipe(p, M, path, [0.039 * (1 - 0.89 * t) for t in steps(8)], 4)
             for i in range(9 if not p.lod else 3):
                 y = rng.choice((-1, 1)) * rng.uniform(0.32, 0.68)
                 z = rng.uniform(1, 2.3)
@@ -149,28 +149,124 @@ def slab(p):
     cult.hull(p, (-6, -2.5, -0.5), (6, 2.5, 0))
 
 
-def fracture(p):
-    rng = Random(48)
-    for i in range(p.N):
-        x = -1 + (2 * i + 1) / p.N
-        r = rng.uniform(0.058, 0.184)
-        p.solid(
+def fracture(p, seed):
+    # A torn sheet has one continuous, slanted section with exposed rods underneath.
+    rng = Random(seed)
+    rows = []
+    for t in steps(p.N + 2):
+        x = 2 * t - 1
+        reach = rng.uniform(0.016, 0.273) + 0.106 * sin(9 * t)
+        rise = 0.071 * sin(7 * t + seed) + rng.uniform(-0.041, 0.048)
+        rows.append(
             [
-                [(x + dx + shift, y + dy, z) for dx, dy in chamfer(1.21 * k / p.N, k * r, 0.019 * k)]
-                for k, shift, y, z in (
-                    (0.77, 0, 0, -0.51),
-                    (1, 0.012, 0.021, -0.11),
-                    (
-                        rng.uniform(0.32, 0.98),
-                        rng.uniform(-0.09, 0.09),
-                        rng.uniform(-0.064, 0.035),
-                        rng.uniform(-0.084, 0.17),
-                    ),
+                (x, y, z)
+                for y, z in (
+                    (0.33, -0.29),
+                    (-reach + 0.068, -0.215 + rise),
+                    (-reach, rise - 0.07),
+                    (-reach + 0.125, rise),
+                    (0.36, -0.011),
                 )
+            ]
+        )
+    p.solid(rows, ["Bruchkern", "Bruchkern", "Bruchkern", D, M])
+    for i in range(2 if seed % 2 else 4):
+        x = rng.uniform(-0.89, 0.89)
+        pipe(
+            p,
+            A,
+            [
+                (x, 0.18, -0.34),
+                (x, -0.085, -0.33),
+                (x + 0.098, -0.241, -0.49),
+                (x + 0.33, -0.34, rng.uniform(-0.98, -0.52)),
             ],
-            "Bruchkern" if i % 3 else C,
+            0.027,
+            6,
+        )
+    for i in range(seed % 4 + 1):
+        block(
+            p,
+            C if i % 2 else D,
+            (rng.uniform(-0.74, 0.74), 0.069, 0.026),
+            (0.49, 0.29, 0.082),
+            rng.uniform(-41, 43),
+            rng.uniform(-32, 22),
         )
     cult.hull(p, (-1, -0.092, -0.46), (1, 0.11, 0))
+
+
+def scrape(p):
+    rng = Random(519)
+    for i in range((14, 8, 4)[p.lod]):
+        rows = []
+        y = rng.uniform(-0.76, 0.76)
+        end = rng.uniform(1.63, 4.14)
+        r = rng.uniform(0.006, 0.034)
+        for t in steps(p.N):
+            x = 0.14 + t * end
+            b = r * (1.21 - t) * rng.uniform(0.68, 1.31)
+            rows.append(
+                [
+                    (x, y + u + 0.15 * t * t + 0.029 * sin(12 * t + i), z)
+                    for u, z in rect(-b, b, -0.042, 0.004 + 0.00019 * i)
+                ]
+            )
+        p.solid(rows, (M, "Bruchkern", "Wurzelholz", "Altmetall")[i % 4])
+    cult.hull(p, (0.13, -0.78, -0.038), (4, 0.78, 0))
+
+
+def locker(p):
+    block(p, S, (0, 0, 0.94), (0.54, 1.36, 1.88), radius=0.038, collision=True)
+    for y in (-0.439, 0, 0.439):
+        block(p, F if y < 0 else R, (0.284, y, 0.94), (0.042, 0.414, 1.77))
+        p.box(W, (0.31, y, 1.42), (0.018, 0.2, 0.103))
+        p.box(A, (0.332, y + 0.117, 0.97), (0.068, 0.036, 0.16))
+        for z in (0.19, 1.56):
+            for i in range(4):
+                p.box(M, (0.312, y, z + 0.046 * i), (0.017, 0.244, 0.017))
+    for j in range(4):
+        p.box((T, W, F, "Rotstoff")[j], (0, 0.224, 1.92 + j * 0.082), (0.4, 0.461, 0.081), 4 * j)
+
+
+def boots(p):
+    for y in (-0.099, 0.099):
+        block(p, "Gummi", (0.055, y, 0.027), (0.342, 0.141, 0.054), radius=0.021)
+        block(p, "Altmetall", (0.063, y, 0.087), (0.311, 0.137, 0.107), radius=0.041)
+        p.lathe(
+            "Altmetall",
+            [(0.079, 0.066), (0.084, 0.157), (0.092, 0.293), (0.073, 0.283), (0.068, 0.112)],
+            0,
+            360,
+            p.N + 4,
+        )
+        for j in range(len(p.v) - 5 * (p.N + 5), len(p.v)):
+            p.v[j] = Vector(p.v[j]) + Vector((-0.033, y, 0))
+        for i in range(4):
+            p.box(F, (0.053, y, 0.151 + i * 0.028), (0.023, 0.102, 0.016))
+    cult.hull(p, (-0.13, -0.17, 0), (0.22, 0.17, 0.29))
+
+
+def mattress(p):
+    block(p, T, (0, 0, 0.09), (1.97, 0.821, 0.18), radius=0.071, collision=True)
+    block(p, W, (-0.717, 0, 0.25), (0.411, 0.725, 0.15), -9, radius=0.07)
+    block(p, "Rotstoff", (0.36, 0, 0.217), (1.267, 0.832, 0.086), 3, radius=0.033)
+    for x in (0.738, 0.824):
+        p.box(B, (x, 0.03, 0.263), (0.032, 0.796, 0.008), 3)
+
+
+def damp(p):
+    rng = Random(142)
+    for i in range(4):
+        x = rng.uniform(-0.7, 0.7)
+        y = rng.uniform(-0.76, 0.76)
+        edge = []
+        for j in range(4 * p.N):
+            a = 2 * pi * j / (4 * p.N)
+            r = (0.89 if not i else 0.39) + 0.078 * sin(7 * a) + rng.uniform(-0.07, 0.08)
+            edge.append((x + 1.51 * r * cos(a), y + r * sin(a)))
+        p.solid([[(x, y, h) for x, y in edge] for h in (-0.052, 0.014 + i * 0.002)], "Wasser")
+    cult.hull(p, (-1, -0.54, -0.038), (1, 0.54, 0))
 
 
 def bed(p):
@@ -288,7 +384,14 @@ KIT = {
     "Hallenbogen": hallwall,
     "Torbogen": lambda p: hallwall(p, True),
     "Bodenplatte": slab,
-    "Bruchrand": fracture,
+    "Bruchrand": lambda p: fracture(p, 41),
+    "Bruchlippe": lambda p: fracture(p, 92),
+    "Bruchsteg": lambda p: fracture(p, 55),
+    "Schrammen": scrape,
+    "Spind": locker,
+    "Stiefel": boots,
+    "Matratze": mattress,
+    "Feuchte": damp,
     "Bett": bed,
     "Gesuche": requests,
     "Briefstapel": stack,
@@ -348,13 +451,50 @@ def hall(w):
     for side in (-1, 1):
         for i in range(6):
             w.put(
-                "Bruchrand",
+                ("Bruchrand", "Bruchlippe", "Bruchsteg")[(i + side) % 3],
                 (-51 + i * 2, 2.53 * side, 0),
                 90 - 90 * side,
                 (1, 1 + 0.17 * sin(i), 1 + 0.22 * cos(i)),
                 hidden=True,
                 switch="bruch",
             )
+    for i in range(8):
+        x = -51.71 + i * 1.39
+        y = (-1) ** i * 2.28
+        w.put(
+            "Hoch_Bruch",
+            (x, y, (x + 40) / 2 + 0.008),
+            17 * i,
+            (0.241, 0.183, 0.47),
+            pitch=24,
+            hidden=True,
+            switch="bruch",
+        )
+    for x in (-52.5, -39.5):
+        for y in (-6.5, 6.5):
+            angle = 45 if x < -46 else 135
+            if y > 0:
+                angle = -angle
+            for offset in (-11, 8):
+                w.put(
+                    "Schrammen",
+                    Vector((x, y, 0.007)) + Vector(polar(1.214, angle + offset, 0)),
+                    angle + offset,
+                    (0.73, 0.86, 1),
+                )
+            w.put(
+                "Hoch_Bruch", Vector((x, y, 0.024)) + Vector(polar(1.26, angle, 0)), angle, (0.35, 0.49, 0.5)
+            )
+    for a in (147, 159, 201, 217, 243, 292, 328):
+        pos = Vector((-46, 0, 0.026)) + Vector(polar(14.86, a, 0))
+        w.put("Brut_Wandwulst", pos, a, (0.61, 0.71, 1.54))
+        w.put("Brut_Brutbelag", pos, a, (1.02, 1.18, 1))
+        w.put("Feuchte", Vector((-46, 0, 0.017)) + Vector(polar(12.98, a, 0)), a, (1.45, 1.57, 1))
+        w.put("Brut_Harzfaeden", Vector((-46, 0, 4.11)) + Vector(polar(15.49, a, 0)), a, (1, 0.76, 1.64))
+    for s in (-1, 1):
+        w.put("Brut_Wurzelbogen", (-56.29, 11.8 * s, 0), 129 * s, (0.94, 1.56, 1.43))
+        w.put("Feuchte", (-51.27, s * 3.86, 0.014), -17 * s, (1.59, 1.14, 1))
+        w.put("Feuchte", (-34.78, s * 3.39, 0.014), 39 * s, (1.16, 1.27, 1))
     for z in ("letzte_tuer", "tuer_rueckweg", "porter_sperre", *GATES):
         w.zone = z
         _, _, c, d, _, _ = next(boxes(z))
@@ -366,6 +506,8 @@ def hall(w):
             hidden=z in GATES,
         )
     w.data["collapse"] = {"hide": [PLATE], "show": ["bruch"], "disableCollision": [PLATE]}
+    w.view("anlauf", (-43.18, 2.48, 1.65), (-39.5, 6.5, 1.04), 23)
+    w.view("kante", (-42.12, -0.67, 0.59), (-46, 2.4, -0.23), 27, bodenplatte_porter=True, bruch=False)
     w.view("rammspur", (-41.23, 2.71, 1.65), (-39.5, 6.5, 2.04), 33)
     w.view("porter", (-31.9, 0, 1.65), (-50, 0.25, 3.09), 15.5)
     w.view("bruch", (-37.92, -1.7, 1.65), (-47.9, 0.26, -1.74), 19, bodenplatte_porter=True, bruch=False)
@@ -375,11 +517,48 @@ def quarters(w):
     landing.cladding(w, QUARTERS, "rueckweg")
     w.zone = QUARTERS
     for i in range(9):
-        x, y, a = (-77.79, -5.27 + 2.01 * i, 0) if i < 4 else (-66.14, 3.91 + 2.03 * (i - 4), 180)
+        x, y, a = (-76.48, -5.24 + 1.46 * i, 0) if i < 4 else (-68.11, 4.29 + 1.58 * (i - 4), 180)
         w.put("Bett", (x, y, 0), a, useUCX=True)
-        w.put("Quartier_Koffer", (x, y + 0.738, 0), a + i * 3, (0.76, 0.66, 0.71))
+        w.put("Quartier_Koffer", (x - 0.359, y + 0.585, 0), a + i * 3, (0.51, 0.39, 0.61))
+        sign = 1 if i < 4 else -1
+        w.put("Stiefel", (x + 1.24 * sign, y - 0.269, 0), a + 17 * i)
         if i % 2 == 0:
-            w.put("Quartier_Bettrolle", (x, y - 0.044, 0.564), a + 90, (0.47, 0.65, 0.56))
+            w.put("Quartier_Bettrolle", (x + 0.425 * sign, y - 0.044, 0.536), a, (0.47, 0.65, 0.56))
+        else:
+            w.put("Briefstapel", (x + 0.23 * sign, y, 0.552), a + 21, (0.59, 0.48, 0.21))
+    for x, y, a in (
+        (-78.42, -4.47, 0),
+        (-78.42, -2.36, 0),
+        (-65.52, 4.92, 180),
+        (-65.52, 7.23, 180),
+        (-65.52, 10.18, 180),
+        (-74.59, 6.11, 0),
+    ):
+        w.put("Spind", (x, y, 0), a, useUCX=True)
+    for x, y, a in (
+        (-76.46, -6.18, 90),
+        (-76.46, -3.067, 90),
+        (-68.01, 3.39, 90),
+        (-68.01, 6.65, 90),
+        (-68.01, 11.86, 90),
+        (-74.39, 7.86, 0),
+    ):
+        w.put("Quartier_Vorhang", (x, y, 0.03), a, (1, 0.82, 1))
+        for side in (-1, 1):
+            w.put(
+                "Landing_Kante",
+                Vector((x, y, 5)) + Vector(polar(0, a, 0, side * 1.98)),
+                0,
+                (0.033, 0.033, 2.44),
+            )
+    for i in range(3):
+        w.put("Matratze", (-75.82, 3.17 + i * 1.17, 0), -5 + i * 4)
+        w.put("Quartier_Buendel", (-77.23, 3.32 + i * 1.17, 0), i * 31, (0.55, 0.57, 0.53))
+    for x, y in ((-72, -5.84), (-72, -3.68)):
+        w.put("Cult_Bank", (x, y, 0), 90, (1, 0.78, 1))
+    w.put("Quartier_Esstisch", (-75.24, 8.39, 0), 0, useUCX=True)
+    w.put("Quartier_Kerzen", (-75.21, 8.39, 0.935), 0, (0.56, 0.54, 0.73))
+    w.area((-75.24, 8.39, 1.41), (-75.24, 8.39, 0), 52, 0.6, WARM)
     for i in range(3):
         y = 2.76 + 4.04 * i
         w.put("Gesuche", (-78.93, y, 1.96))
@@ -415,9 +594,11 @@ def quarters(w):
     for j in range(4):
         x, y = -69 + j * 7, 15.61 + j * 5.625
         w.area((x, y, 4.34), (x, y, 0), 228, 1.74, COLD)
-    w.view("bett", (-74.81, -2.11, 1.65), (-77.82, -3.04, 0.64), 23)
+    w.view("spinde", (-70.19, 7.56, 1.65), (-66.5, 8.71, 0.97), 19, letzte_tuer=True)
+    w.view("gedeck", (-70.56, -5.86, 1.65), (-72, -4.48, 0.93), 31, letzte_tuer=True)
+    w.view("bett", (-73.73, -4.08, 1.65), (-76.84, -4.73, 0.88), 21)
     w.view("gesuche", (-77.42, 3.03, 1.65), (-78.94, 3.96, 1.71), 27, letzte_tuer=True)
-    w.view("quartier", (-69.94, -6.85, 1.65), (-72.67, 5.54, 1.73), 14, letzte_tuer=True)
+    w.view("quartier", (-70.24, -6.86, 1.65), (-72.67, 5.54, 1.48), 14, letzte_tuer=True)
 
 
 def airlock(w):

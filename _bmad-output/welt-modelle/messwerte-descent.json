@@ -16,7 +16,7 @@
     1736
    ],
    "kollision": 1,
-   "bytes": 436668
+   "bytes": 436636
   },
   "Hallenbogen": {
    "dreiecke": [
@@ -47,12 +47,75 @@
   },
   "Bruchrand": {
    "dreiecke": [
-    528,
-    264,
-    132
+    610,
+    358,
+    168
    ],
    "kollision": 1,
-   "bytes": 46796
+   "bytes": 65292
+  },
+  "Bruchlippe": {
+   "dreiecke": [
+    510,
+    354,
+    244
+   ],
+   "kollision": 1,
+   "bytes": 62764
+  },
+  "Bruchsteg": {
+   "dreiecke": [
+    986,
+    542,
+    192
+   ],
+   "kollision": 1,
+   "bytes": 84588
+  },
+  "Schrammen": {
+   "dreiecke": [
+    1400,
+    416,
+    112
+   ],
+   "kollision": 1,
+   "bytes": 67628
+  },
+  "Spind": {
+   "dreiecke": [
+    1160,
+    776,
+    456
+   ],
+   "kollision": 1,
+   "bytes": 73052
+  },
+  "Stiefel": {
+   "dreiecke": [
+    1180,
+    676,
+    296
+   ],
+   "kollision": 1,
+   "bytes": 68076
+  },
+  "Matratze": {
+   "dreiecke": [
+    588,
+    300,
+    60
+   ],
+   "kollision": 1,
+   "bytes": 48860
+  },
+  "Feuchte": {
+   "dreiecke": [
+    752,
+    368,
+    176
+   ],
+   "kollision": 1,
+   "bytes": 48412
   },
   "Bett": {
    "dreiecke": [
@@ -91,11 +154,11 @@
    "bytes": 136236
   }
  },
- "bytes": 1851704,
- "instanzen": 10,
+ "bytes": 2323548,
+ "instanzen": 17,
  "hof_dreiecke": [
-  44604,
-  19084,
-  7972
+  51262,
+  22610,
+  9544
  ]
 }

@@ -1,5 +1,77 @@
 {
  "teile": {
+  "Deckung": {
+   "dreiecke": [
+    1376,
+    704,
+    144
+   ],
+   "kollision": 1,
+   "bytes": 65308
+  },
+  "Laufspur": {
+   "dreiecke": [
+    3400,
+    832,
+    168
+   ],
+   "kollision": 1,
+   "bytes": 121356
+  },
+  "Flicken": {
+   "dreiecke": [
+    3196,
+    1084,
+    252
+   ],
+   "kollision": 1,
+   "bytes": 102604
+  },
+  "Wellblech": {
+   "dreiecke": [
+    420,
+    420,
+    420
+   ],
+   "kollision": 1,
+   "bytes": 45516
+  },
+  "Delle": {
+   "dreiecke": [
+    1084,
+    556,
+    292
+   ],
+   "kollision": 1,
+   "bytes": 90268
+  },
+  "Pfuetze": {
+   "dreiecke": [
+    1416,
+    696,
+    112
+   ],
+   "kollision": 1,
+   "bytes": 63068
+  },
+  "Fahrspur": {
+   "dreiecke": [
+    5496,
+    3336,
+    312
+   ],
+   "kollision": 1,
+   "bytes": 260876
+  },
+  "Gras": {
+   "dreiecke": [
+    742,
+    322,
+    98
+   ],
+   "kollision": 1,
+   "bytes": 65916
+  },
   "Zeichen": {
    "dreiecke": [
     3184,
@@ -91,11 +163,11 @@
    "bytes": 23580
   }
  },
- "bytes": 730136,
- "instanzen": 10,
+ "bytes": 1545048,
+ "instanzen": 18,
  "hof_dreiecke": [
-  13290,
-  7358,
-  4186
+  30420,
+  15308,
+  5984
  ]
 }
