@@ -100,3 +100,5 @@ Farbprüfung von Nest und Schacht mit OpenAI Codex, Blender und ImageMagick. Ach
 OpenAI Codex, Blender Cloth, Python und Cycles für die beiden Stoffproben, Anpassung und Prüfung der acht Spielmodelle. Keine neuen Fremdquellen.
 
 OpenAI Codex, Python, Blender Cycles, NumPy und Pillow für Bruchschalen, Hallenbögen, Feuchte- und Oxidmaske, Detailstufen und Vergleiche. Keine neuen Fremdquellen.
+
+OpenAI Codex, Python und Blender Cycles für den zweiten Nestdurchgang mit Harz, gefurchtem Holz, Polstern und Licht. Projektvorlagen 14-nest.webp und hirte-b-01.webp als Farb- und Formreferenz. Keine neuen Fremdquellen.

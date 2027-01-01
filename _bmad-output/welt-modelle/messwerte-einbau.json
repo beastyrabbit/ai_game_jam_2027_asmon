@@ -1,11 +1,11 @@
 {
-  "exportBytes": 112451858,
+  "exportBytes": 112683199,
   "kits": {
     "bastion": {
-      "bytes": 2299456,
+      "bytes": 2300774,
       "files": {
         ".fbx": 1882440,
-        ".json": 417016
+        ".json": 418334
       },
       "triangles": [
         49724,
@@ -20,15 +20,15 @@
       }
     },
     "brut": {
-      "bytes": 7267518,
+      "bytes": 7494905,
       "files": {
-        ".fbx": 7115800,
-        ".json": 151718
+        ".fbx": 7340552,
+        ".json": 154353
       },
       "triangles": [
-        138418,
-        38872,
-        14264
+        143960,
+        40260,
+        14584
       ]
     },
     "cult": {
@@ -44,11 +44,11 @@
       ]
     },
     "descent": {
-      "bytes": 7951095,
+      "bytes": 7952413,
       "files": {
         ".png": 4076117,
         ".fbx": 3674808,
-        ".json": 200170
+        ".json": 201488
       },
       "triangles": [
         87834,
@@ -95,10 +95,10 @@
       ]
     },
     "landing": {
-      "bytes": 13315599,
+      "bytes": 13316917,
       "files": {
         ".fbx": 12951320,
-        ".json": 364279
+        ".json": 365597
       },
       "triangles": [
         319314,
@@ -141,9 +141,9 @@
   "scenes": {
     "landing/szene": {
       "placements": 1577,
-      "uniqueWorldFbxBytes": 16061700,
+      "uniqueWorldFbxBytes": 16190404,
       "triangles": [
-        8351606,
+        8429942,
         3074108,
         796733
       ]
@@ -168,11 +168,11 @@
     },
     "zustaende/ruine": {
       "placements": 1097,
-      "uniqueWorldFbxBytes": 4206832,
+      "uniqueWorldFbxBytes": 4247840,
       "triangles": [
-        2831678,
-        511984,
-        173180
+        3031456,
+        526326,
+        174796
       ]
     },
     "zustaende/vorposten": {
@@ -195,20 +195,20 @@
     },
     "descent/szene": {
       "placements": 785,
-      "uniqueWorldFbxBytes": 7635348,
+      "uniqueWorldFbxBytes": 7710612,
       "triangles": [
-        1612488,
-        602210,
-        224560
+        1723610,
+        621688,
+        226224
       ]
     },
     "brut/hoehle": {
       "placements": 442,
-      "uniqueWorldFbxBytes": 7115800,
+      "uniqueWorldFbxBytes": 7340552,
       "triangles": [
-        1154228,
-        361850,
-        120360
+        1605368,
+        411442,
+        127148
       ]
     }
   }

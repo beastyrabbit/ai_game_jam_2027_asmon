@@ -13,10 +13,10 @@ RECIPES = {
     "Blauemaille": ("Emaille", 0.48, (0.039, 0.176, 0.236)),
     "Leinen": ("Stoff", 0.57, (1.64, 1.57, 1.27)),
     "Leder": ("Leder", 0.37, (1, 1, 1)),
-    "Wurzelholz": ("Erde", 2.63, (0.33, 0.29, 0.28)),
-    "Elfenbein": ("Chitin", 2.37, (1.02, 1.09, 1.22)),
-    "Nassstein": ("Erde", 2.86, (0.72, 0.61, 0.53)),
-    "Schiefer": ("Beton", 1.19, (0.44, 0.38, 0.31)),
+    "Wurzelholz": ("Bohle", 1.14, (0.436, 0.536, 0.644)),
+    "Elfenbein": ("Beton", 1.32, (1.59, 1.34, 1.07)),
+    "Nassstein": ("Beton", 1.17, (0.48, 0.387, 0.316)),
+    "Schiefer": ("Beton", 1.29, (0.34, 0.274, 0.23)),
     "Panzerstahl": ("Stahl", 1.35, (0.67, 0.73, 0.77)),
     "Rostblech": ("Lack", 1.2, (0.75, 0.65, 0.59)),
     "Segeltuch": ("Stoff", 1.25, (0.76, 0.78, 0.85)),
@@ -32,14 +32,14 @@ RECIPES = {
     "Altmetall": ("Bronze", 0.72, (1, 1, 1)),
     "Splitterglas": ("Stahl", 1.7, (0.78, 1.13, 1.66)),
     "Bruchkern": ("Beton", 0.56, (1.22, 1.04, 0.83)),
-    "Eihaut": ("Talg", 0.86, (1.06, 1.04, 0.46)),
-    "Nesthaut": ("Talg", 1.14, (0.59, 0.66, 0.27)),
-    "Rinde": ("Gewebe", 1.18, (0.21, 0.39, 0.39)),
-    "Blase": ("Talg", 0.48, (0.94, 1.18, 0.44)),
-    "Faser": ("Gewebe", 0.62, (0.52, 0.23, 1.43)),
-    "Polster": ("Gewebe", 0.87, (0.064, 0.72, 0.91)),
-    "Kiemen": ("Gewebe", 0.72, (0.15, 0.84, 0.83)),
-    "Harzfaden": ("Talg", 0.39, (1.32, 1.26, 0.43)),
+    "Eihaut": ("Talg", 0.41, (1.45, 0.694, 0.102)),
+    "Nesthaut": ("Talg", 0.57, (1.24, 0.659, 0.086)),
+    "Rinde": ("Chitin", 0.68, (0.324, 0.31, 0.272)),
+    "Blase": ("Talg", 0.26, (1.33, 0.646, 0.097)),
+    "Faser": ("Gewebe", 0.67, (0.29, 0.17, 0.723)),
+    "Polster": ("Gewebe", 0.57, (0.061, 0.446, 0.519)),
+    "Kiemen": ("Gewebe", 0.67, (0.13, 0.731, 0.76)),
+    "Harzfaden": ("Talg", 0.28, (1.34, 0.729, 0.133)),
     "Erde": ("Erde", 2.22, (0.62, 0.55, 0.49)),
 }
 
@@ -49,14 +49,73 @@ WET = {
     "Schiefer": 0,
     "Wurzelholz": 0,
     "Blase": 0.27,
-    "Eihaut": 0.37,
-    "Nesthaut": 0.06,
+    "Eihaut": 0.29,
+    "Nesthaut": 0.31,
     "Harzfaden": 0.34,
     "Polster": 0,
     "Kiemen": 0,
     "Faser": 0,
     "Rinde": 0,
 }
+
+
+RESIN = {"Eihaut": 0.37, "Nesthaut": 0.21, "Harzfaden": 0.063, "Blase": 0.18}
+CORE = (0.47, 0.33, 0.16)
+EDGE = (2.19, 2.38, 1.84)
+
+
+def amber(tree, bs, color, key):
+    # Approximate the shorter optical path through a convex shell at grazing incidence.
+    add, link = tree.nodes.new, tree.links.new
+    facing = add("ShaderNodeLayerWeight")
+    facing.inputs["Blend"].default_value = 0.5
+    rim = add("ShaderNodeMixRGB")
+    link(facing.outputs["Facing"], rim.inputs[0])
+    rim.inputs[1].default_value = (*CORE, 1)
+    rim.inputs[2].default_value = (*EDGE, 1)
+    mix = add("ShaderNodeMixRGB")
+    mix.blend_type = "MULTIPLY"
+    mix.inputs[0].default_value = 1
+    link(color, mix.inputs[1])
+    link(rim.outputs[0], mix.inputs[2])
+    for name in ("Base Color", "Emission Color"):
+        link(mix.outputs[0], bs.inputs[name])
+    bs.inputs["Emission Strength"].default_value = RESIN[key]
+    bs.inputs["Roughness"].default_value = 0.283
+    bs.inputs["Metallic"].default_value = 0
+
+
+# Fine mineral inclusions in the resin and lichen in the long furrows of the bark.
+DETAIL = {
+    "Wurzelholz": (0.436, 7.4),
+    "Rinde": (0.314, 6.7),
+    "Eihaut": (0.186, 3.8),
+    "Nesthaut": (0.226, 4.4),
+    "Harzfaden": (0.145, 2.8),
+    "Blase": (0.167, 3.8),
+}
+
+
+def flecks(tree, uv, color, key):
+    repeat, gain = DETAIL[key]
+    add, link = tree.nodes.new, tree.links.new
+    sample = add("ShaderNodeTexImage")
+    sample.image = bpy.data.images.load(str(Path(common.EXPORT) / "fotos/C_Beton.png"), check_existing=True)
+    freq = add("ShaderNodeVectorMath")
+    freq.operation = "SCALE"
+    freq.inputs["Scale"].default_value = 4 / repeat
+    link(uv, freq.inputs[0])
+    link(freq.outputs[0], sample.inputs[0])
+    spread = add("ShaderNodeMapRange")
+    spread.clamp = True
+    for i, x in enumerate((0.08, 0.24, 1 - 0.08 * gain, 1 + 0.08 * gain)):
+        spread.inputs[i + 1].default_value = x
+    link(sample.outputs[0], spread.inputs[0])
+    tint = add("ShaderNodeVectorMath")
+    tint.operation = "SCALE"
+    link(color, tint.inputs[0])
+    link(spread.outputs[0], tint.inputs["Scale"])
+    return tint
 
 
 def bump_distance(key):
@@ -106,6 +165,8 @@ def apply(mats):
         mul.inputs[0].default_value = 1
         mul.inputs[2].default_value = (*tint, 1)
         link(textures[0].outputs[0], mul.inputs[1])
+        if key in DETAIL:
+            mul = flecks(tree, uv.outputs["UV"], mul.outputs[0], key)
         color = mul
         if key == "Keramik":
             chalk = add("ShaderNodeMixRGB")
@@ -129,8 +190,10 @@ def apply(mats):
                 0.06 if key in ("Wurzelholz", "Nassstein", "Schiefer", "Faser", "Polster", "Rinde") else 0.26
             )
             bs.inputs["Coat Roughness"].default_value = 0.38 if not WET[key] else 0.24
-            if key == "Eihaut":
-                link(mul.outputs[0], bs.inputs["Emission Color"])
+            if key in RESIN:
+                amber(tree, bs, mul.outputs[0], key)
+            if key in ("Wurzelholz", "Rinde"):
+                bs.inputs["Roughness"].default_value = 0.697
         elif key not in ("Gummi", "Blank", "Wachs", "Oel", "Keramik", "Stein", "Splitterglas"):
             link(split.outputs[1], bs.inputs["Roughness"])
             link(split.outputs[2], bs.inputs["Metallic"])
@@ -157,6 +220,13 @@ def write_recipes(folder, mats, data=None):
         }
         if key == "Keramik":
             data["M_" + key]["addLinear"] = [0.102, 0.088, 0.075]
+        if key in DETAIL:
+            data["M_" + key].update(
+                mask="../fotos/C_Beton.png",
+                maskRepeatM=DETAIL[key][0],
+                multiplyByLuminanceGain=DETAIL[key][1],
+                luminancePivot=0.16,
+            )
         bs = next(n for n in mats[key].node_tree.nodes if n.type == "BSDF_PRINCIPLED")
         if key in WET:
             data["M_" + key].update(
@@ -164,6 +234,10 @@ def write_recipes(folder, mats, data=None):
                 coat=round(bs.inputs["Coat Weight"].default_value, 3),
                 coatRoughness=round(bs.inputs["Coat Roughness"].default_value, 3),
                 emission=round(bs.inputs["Emission Strength"].default_value, 4),
+            )
+        if key in RESIN:
+            data["M_" + key].update(
+                coreMultiply=CORE, edgeMultiply=EDGE, edgeWeight="1-abs(dot(normal,view))"
             )
         for channel in ("Roughness", "Metallic"):
             if not bs.inputs[channel].is_linked:

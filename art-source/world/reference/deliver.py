@@ -140,6 +140,12 @@ def update(root, group):
         fittings.sluice(data)
         write(manifest, data)
     if group == "nest":
+        manifest = ART / "brut/hoehle.json"
+        scene = read(manifest)
+        verified = read(root / "hoehle.json")
+        assert all(scene[k] == verified[k] for k in ("instances", "motion", "nonBlocking"))
+        scene["lights"] = verified["lights"]
+        write(manifest, scene)
         for file in ART.glob("*/material.json"):
             data = read(file)
             for k, recipe in recipes.items():

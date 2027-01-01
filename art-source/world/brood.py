@@ -2,21 +2,22 @@
 
 import math
 import random
-from math import sin, cos, pi
-from forms import steps, polar, rect, chamfer
+from math import cos, pi, sin
+
+import kit
 from build_graybox import FACES
+from forms import chamfer, polar, rect, steps
 from graybox_layout import CAVE, NEST_Z
 from mathutils import Vector
 from metal import pipe
-import kit
 
 D, B, E, F, H = "Erde", "Rinde", "Eihaut", "Nesthaut", "Harzfaden"
 PALETTE = {
     "Wurzelholz": ((0.03, 0.024, 0.021), 0.71, 0, 0),
     "Elfenbein": ((0.54, 0.43, 0.32), 0.58, 0.08, 0),
     "Restlicht": ((0.63, 0.74, 0.62), 0.4, 0.09, 0.49),
-    "Nassstein": ((0.14, 0.11, 0.08), 0.345, 0.09, 0),
-    "Schiefer": ((0.12, 0.09, 0.07), 0.46, 0.06, 0),
+    "Nassstein": ((0.14, 0.11, 0.08), 0.569, 0.015, 0),
+    "Schiefer": ((0.12, 0.09, 0.07), 0.646, 0.02, 0),
     D: ((0.08, 0.063, 0.052), 0.48, 0.21, 0),
     B: ((0.165, 0.078, 0.055), 0.64, 0, 0),
     E: ((1, 0.33, 0.076), 0.415, 0, 0.058),
@@ -72,13 +73,13 @@ def egg(p, x, y, h):
         )
         return Vector((x + 0.094 * h * t + R * cos(a), y + 0.034 * sin(3 * t) + R * sin(a), h * t))
 
-    n = (28, 18, 10)[p.lod]
+    n = ((28, 18, 10) if h > 0.87 else (18, 12, 8))[p.lod]
     p.solid([[skin(0.5 - 0.4999 * cos(pi * t), a * 2 * pi / n) for a in range(n)] for t in steps(n // 2)], E)
     for i in range((8, 5, 3)[p.lod]):
         a = i * 2.399
         peak = 0.29 + 0.21 * cos(i * 27 + seed)
 
-        def cuff(t, u):
+        def cuff(t, u, peak=peak, a=a, i=i):
             return skin(
                 0.012 + t * peak,
                 a + u * 0.44 * (1 - 0.83 * t) + 0.21 * sin(t * 4 + i),
@@ -93,23 +94,23 @@ def egg(p, x, y, h):
             ],
             B if i % 2 else F,
         )
-    for i in range((11, 7, 4)[p.lod]):
+    for i in range(((9, 5, 3) if h > 0.87 else (6, 4, 2))[p.lod]):
         a = i * 2.399
         height = rng.uniform(0.43, 0.965)
         twist = rng.uniform(-0.88, 0.97)
 
-        def vein(t):
+        def vein(t, a=a, twist=twist):
             return a + twist * t + 0.115 * sin(13 * t + a) + 0.036 * sin(37 * t + a)
 
         times = [0.018 + u * (height - 0.018) for u in steps((15, 10, 5)[p.lod])]
         pipe(
             p,
-            F if i % 3 else B,
-            [skin(t, vein(t), 0.003) for t in times],
+            H if i % 3 else B,
+            [skin(t, vein(t), 0.005) for t in times],
             [h * (0.003 + 0.054 * (1 - t / height) ** 2) for t in times],
             (7, 5, 4)[p.lod],
         )
-        if not p.lod:
+        if not p.lod and h > 0.62 and i % 2 == 0:
             for j in range(2):
                 start = height * (0.35 + 0.19 * j)
                 pipe(
@@ -147,6 +148,16 @@ def eggs(p):
         (-0.568, -0.485, 0.363),
     ):
         egg(p, x, y, h)
+    # Interlocking whorls cradle the clutch. Keep their height below the small eggs.
+    rng = random.Random(889)
+    for i in range((23, 13, 6)[p.lod]):
+        a = i * 2.399
+        r = rng.uniform(0.72, 1.08)
+        x, y = 1.22 * r * cos(a), 0.766 * r * sin(a)
+        h = rng.uniform(0.082, 0.218)
+        shell(p, ("Polster", B, "Faser", "Kiemen")[i % 4], (x, y, -0.041), h * 0.87, h, i, 0.067 * cos(a))
+        if not p.lod and i % 2 == 0:
+            shell(p, "Blase", (x + 0.043, y + 0.062, h * 0.37), 0.039, 0.098, i)
     rng = random.Random(582)
     for i in range((16, 10, 5)[p.lod]):
         a = i * 2.39
@@ -154,7 +165,7 @@ def eggs(p):
         x, y = 1.19 * r * cos(a), 0.87 * r * sin(a)
         h = rng.uniform(0.046, 0.13)
         shell(p, ("Blase", B, "Polster", F)[i % 4], (x, y, -0.015), h * 0.49, h, i)
-    for i in range((33, 15, 6)[p.lod]):
+    for i in range((18, 10, 5)[p.lod]):
         a = i * 2.399
         r = rng.uniform(0.43, 1.08)
         x, y = 1.1 * r * cos(a), 0.8 * r * sin(a)
@@ -169,10 +180,10 @@ def eggs(p):
                 )
                 for t in steps(p.N)
             ],
-            [0.009 + 0.036 * sin(t * pi) for t in steps(p.N)],
+            [0.011 + 0.071 * sin(t * pi) for t in steps(p.N)],
             6,
         )
-    for i in range((24, 12, 4)[p.lod]):
+    for i in range((12, 8, 4)[p.lod]):
         a = i * 2.399
         pipe(
             p,
@@ -185,7 +196,7 @@ def eggs(p):
                 )
                 for t in steps(p.N)
             ],
-            [0.012 + 0.031 * (1 - t) for t in steps(p.N)],
+            [0.015 + 0.053 * (1 - t) for t in steps(p.N)],
             5,
         )
 
@@ -226,38 +237,51 @@ def root(p):
                 B,
             )
     for y in (-2.71, 2.71):
-        p.hulls.append(([(x, y + dy, z) for z in (0, 4.52) for x, dy in rect(-0.42, 0.42, -0.33, 0.33)], FACES))
+        p.hulls.append(
+            ([(x, y + dy, z) for z in (0, 4.52) for x, dy in rect(-0.42, 0.42, -0.33, 0.33)], FACES)
+        )
     p.hulls.append(([(x, y, z) for z in (4.22, 4.98) for x, y in rect(-0.4, 0.4, -2.62, 2.62)], FACES))
 
 
 def growth(p):
-    # A low, branching mat. Each folded strand shares its underside with the dirt.
+    # Tuck the lobes under one another. Only the raised seams show purple.
     rng = random.Random(920)
-    p.smooth_angle = 57
-    for i in range((21, 11, 6)[p.lod]):
-        a = rng.uniform(-1.32, 0.35)
-        b = rng.uniform(-0.61, 0.61)
-        length = rng.uniform(0.51, 1.35)
-        rows = []
-        for t in steps((7, 5, 3)[p.lod]):
-            x = a + t * length
-            y = b * (1 - 0.46 * t) + 0.12 * sin(5 * t + i) + 0.091 * sin(x * 5 + b)
-            r = (0.029 + 0.066 * sin(t * pi) ** 0.54) * (0.87 + 0.16 * cos(12 * t + i))
-            z = 0.009 + 0.024 * sin(pi * t) + 0.027 * sin(17 * t + i)
-            rows.append(
-                [(x, y + r * u, z + r * v) for u, v in ((-1, -0.28), (-0.39, 0.94), (0.53, 0.71), (1, -0.55))]
+    p.smooth_angle = 68
+    for i in range((12, 7, 4)[p.lod]):
+        a = rng.uniform(-1.26, 0.26)
+        b = rng.uniform(-0.51, 0.51)
+        length = rng.uniform(0.73, 1.53)
+        width = rng.uniform(0.116, 0.213)
+        h = rng.uniform(0.102, 0.183)
+        pts = []
+        ridge = []
+        for t in steps((12, 7, 4)[p.lod]):
+            swell = (0.069 + 0.931 * sin(pi * t) ** 0.52) * (
+                0.9 + 0.12 * cos(15 * t + i) + 0.053 * sin(t * 34 + i)
             )
-        p.solid(rows, ("Faser", "Polster", "Polster", "Polster", B)[i % 5])
+            x = a + length * t
+            y = b + 0.129 * sin(i + t * 5) + 0.058 * cos(t * 9 + i)
+            z = -0.018 + 0.027 * sin(t * 5 + i)
+            row = []
+            n = (8, 6, 5)[p.lod]
+            for j in range(n):
+                theta = 2 * pi * j / n
+                k = swell * (1 + 0.07 * sin(8 * t + i + theta * 3))
+                row.append((x, y + width * k * cos(theta), z + h * k * (0.28 + sin(theta))))
+            pts.append(row)
+            ridge.append((x, y + 0.027 * sin(6 * t + i), z + h * swell * 1.24))
+        p.solid(pts, ("Polster", "Faser", "Polster", B, "Polster", "Polster")[i % 6])
+        if i % 3 == 0 and not p.lod:
+            pipe(p, "Faser", ridge, [0.003 + 0.021 * sin(pi * t) ** 0.7 for t in steps(12)], 6)
     for i in range((7, 3, 0)[p.lod]):
-        x = rng.uniform(-1.1, 0.22)
-        y = rng.uniform(-0.36, 0.34)
-        q = steps(8)
-        pipe(
+        h = rng.uniform(0.069, 0.153)
+        shell(
             p,
-            "Faser",
-            [(x + t, y + 0.16 * sin(6 * t + i), 0.08 + 0.063 * sin(t * pi) + 0.046 * sin(14 * t + i)) for t in q],
-            [0.006 + 0.012 * sin(t * pi) for t in q],
-            3,
+            ("Kiemen", "Polster", "Blase")[i % 3],
+            (rng.uniform(-0.74, 0.61), rng.uniform(-0.51, 0.51), 0.019),
+            h * 0.54,
+            h,
+            i,
         )
     p.box(D, (0, 0, -0.013), (1.85, 0.61, 0.039), collision=True)
 
@@ -266,7 +290,7 @@ def fan(p):
     p.smooth_angle = 58
     for j in range(2):
 
-        def leaf(u, t):
+        def leaf(u, t, j=j):
             a = u * 1.35 + j * 1.37
             w = (0.44 - 0.17 * j) * t * (1 + 0.07 * sin(8 * a))
             return Vector(
@@ -274,15 +298,15 @@ def fan(p):
             )
 
         pipe(p, "Polster", [(0, 0, 0), leaf(0, 0)], [0.049, 0.025], 6)
-        for k in range(p.N):
-            u = -1 + 2 * k / p.N
+        for k in range(2 * p.N):
+            u = -1 + k / p.N
             p.solid(
                 [
                     [
                         leaf(v, t) + Vector((0, 0, dz))
                         for t, dz in ((0.05, 0), (0.61, 0.022), (1, 0), (0.62, -0.008), (0.05, -0.019))
                     ]
-                    for v in (u, u + 2 / p.N)
+                    for v in (u, u + 1 / p.N)
                 ],
                 ["Polster", "Polster", "Kiemen", "Kiemen", "Kiemen"],
             )
@@ -326,7 +350,13 @@ def resin(p, start, end, drop, seed):
             5,
         )
         if p.lod == 0:
-            pipe(p, H, [edge(t - 0.048), v - Vector((0, 0, h * 0.23)), edge(t + 0.051)], [0.018, 0.006, 0.019], 4)
+            pipe(
+                p,
+                H,
+                [edge(t - 0.048), v - Vector((0, 0, h * 0.23)), edge(t + 0.051)],
+                [0.018, 0.006, 0.019],
+                4,
+            )
 
 
 def web(p):
@@ -350,7 +380,8 @@ def crag(p):
     for i in range(6):
         v = (i - 2.5) * 0.622
         border = [
-            (x * rng.uniform(0.94, 1.07), v + y * rng.uniform(0.85, 1.12)) for x, y in chamfer(1.16, 0.41, 0.13)
+            (x * rng.uniform(0.94, 1.07), v + y * rng.uniform(0.85, 1.12))
+            for x, y in chamfer(1.16, 0.41, 0.13)
         ]
         p.solid(
             [
@@ -394,6 +425,23 @@ def crag(p):
                         0.012,
                         4,
                     )
+    if not p.lod:
+        for i in range(34):
+            a = i * 2.399
+            h = 0.51 + 0.47 * abs(cos(i * 1.72))
+            tracks = []
+            for t in steps(9):
+                phase = a + 0.113 * sin(t * 4 + i) + 0.052 * sin(t * 11)
+                u, v = cos(phase), sin(phase)
+                r = 1 / max(abs(u) / 1.16, abs(v) / 1.91)
+                tracks.append(point(u * r * (1.12 - 0.17 * t), v * r * (1.17 - 0.15 * t), h * t))
+            pipe(
+                p,
+                (B, "Wurzelholz", "Polster")[i % 3],
+                tracks,
+                [0.018 + 0.086 * sin(t * pi) ** 0.64 for t in steps(9)],
+                5,
+            )
     for side in (-1, 1):
         resin(p, point(-1.07, side * 2.15, 1), point(0.91, side * 2.12, 1), 0.43, 64)
         resin(p, point(side * 1.39, -1.34, 1), point(side * 1.34, 1.58, 0.98), 0.47, 45)
@@ -460,7 +508,13 @@ def crag(p):
         resin(p, point(side * 1.17, -1.62, 1), point(side * 1.17, 0.71, 1), 0.59, 12)
         for i in range(3):
             u = side * (0.81 - 0.05 * i)
-            pipe(p, "Altmetall", [point(u, -1.91, 0.083), point(u, -1.96, 0.79), point(u, -1.69, 0.99)], 0.038, 6)
+            pipe(
+                p,
+                "Altmetall",
+                [point(u, -1.91, 0.083), point(u, -1.96, 0.79), point(u, -1.69, 0.99)],
+                0.038,
+                6,
+            )
     resin(p, point(-1, -2.13, 1), point(0.91, -2.12, 1), 0.71, 23)
     p.hulls.append(
         (
@@ -501,13 +555,14 @@ def strand(p, index):
         line = []
         sizes = []
         for t in q:
-            w = 0.23 + 0.088 * sin(t * 17 + phase) + 0.12 * sin(32 * t + phase) + 0.37 * t**1.7
+            w = 0.324 + 0.084 * sin(t * 17 + phase) + 0.129 * sin(32 * t + phase) + 0.31 * t**1.3
+            w *= 1 + 0.21 * sin(9 * t + phase) ** 2
             a = j * 1.57 + t * (3 + index) + 0.39 * sin(t * 13 + j)
             off = Vector((cos(a) * (1 - t), sin(a), cos(a) * t))
             line.append(path(t) + off * (w * (0.77 + 0.34 * sin(t * 8 + j)) if j else 0))
             sizes.append(w * (1 if not j else (0.34 if j < 3 else 0.166)) + 0.018)
         before = len(p.v)
-        sides = (10, 7, 5)[p.lod] if not j else (5, 4, 3)[p.lod]
+        sides = (17, 8, 5)[p.lod] if not j else (5, 4, 3)[p.lod]
         pipe(p, ("Wurzelholz", B, "Wurzelholz", "Polster", B)[j], line, sizes, sides)
         # Ridges are grown along each strand, breaking both silhouette and highlights.
         for i in range(len(line)):
@@ -519,10 +574,10 @@ def strand(p, index):
             for k in (0, 3, 7):
                 pipe(
                     p,
-                    B if k else "Polster",
+                    B if k else "Wurzelholz",
                     [p.v[before + i * sides + k] for i in range(len(line))],
-                    [w * 0.105 for w in sizes],
-                    3,
+                    [w * 0.138 for w in sizes],
+                    5,
                 )
     p.hulls.append(([(x, y, z) for z in (0, 6) for x, y in rect(-0.24, 0.24, -0.26, 0.26)], FACES))
 
@@ -532,22 +587,31 @@ def wall(p, gate=False):
     if gate:
         for y in (-3.28, 3.28):
             p.box("Stein", (20.21, y, 3), (0.91, 0.56, 6), collision=True)
-    p.arc("Wurzelholz", 20.14, 20.65, base, 12.16, -10, 10)
+    p.smooth_angle = 46
+    p.arc("Wurzelholz", 20.51, 20.65, base, 12.16, -10, 10)
     p.lathe("Wurzelholz", [(20.14, 12), (8.44, 20), (8.44, 20.49), (20.65, 12.21)], -10, 10)
     if p.lod < 2:
-        # Buttresses stay behind the walkable inner radius of the egg chamber.
-        for j in range(5):
-            a = -8 + j * 4
-            pipe(
-                p,
-                "Rinde",
-                [
-                    polar(20.13 + 0.025 * cos(8 * t + j), a + 0.74 * sin(7 * t + j), base + (12 - base) * t)
-                    for t in steps(p.N * 2)
-                ],
-                0.069 if j % 2 else 0.094,
-                6,
-            )
+        # Fold the bark around deep furrows. Entire profile stays outside the play radius.
+        for j in range(7):
+            a = -8.7 + 2.88 * j
+            line = []
+            radii = []
+            for t in steps((21, 11)[p.lod]):
+                r = 0.337 + 0.17 * sin(8 * t + j) ** 2 + 0.081 * sin(t * 27 + j)
+                r *= 1 - 0.43 * t + 0.35 * t * t
+                phi = a + 1.16 * sin(t * 8 + j * 0.66) + 0.43 * cos(13 * t + j)
+                line.append(Vector(polar(20.06 + r * 1.33, phi, base + 0.007 + (12 - base) * t)))
+                radii.append(r)
+            n = (15, 8)[p.lod]
+            start = len(p.v)
+            pipe(p, B if j % 3 else "Wurzelholz", line, radii, n)
+            for i, v in enumerate(line):
+                for k in range(n):
+                    ix = start + i * n + k
+                    p.v[ix] = v.lerp(
+                        p.v[ix], 1 + 0.19 * sin(2.63 * k + i * 0.45) + 0.105 * cos(i * 0.34 - k * 4)
+                    )
+            assert min(Vector(v).xy.length for v in p.v[start:]) >= 20
     p.wedge(20, 20.65, base, 12, -10, 10)
     p.hulls.append(
         (
@@ -564,10 +628,14 @@ def wall(p, gate=False):
 def rib(p):
     for side in (-1, 1):
 
-        def foot(t, x=0, y=0):
+        def foot(t, x=0, y=0, side=side):
             return (18.73 - 0.82 * t + x, side * (3.25 * (1 - cos(t * pi / 2)) + y), 6.82 * sin(t * pi / 2))
 
-        for mat, off, w in (("Elfenbein", 0, 0.44), ("Altmetall", -0.45, 0.045), ("Restlicht", -0.504, 0.012)):
+        for mat, off, w in (
+            ("Elfenbein", 0, 0.44),
+            ("Altmetall", -0.45, 0.045),
+            ("Restlicht", -0.504, 0.012),
+        ):
             p.solid(
                 [
                     [
@@ -589,6 +657,35 @@ def rib(p):
             ],
             mat,
         )
+    # The pressure from the roof has split the mounting collars.
+    for z in (0.19, 3.54, 3.83):
+        x = 18.73 - 0.82 * z / 10.7
+        w = 0.68 if z < 1 else 0.755
+        p.solid(
+            [
+                [(x + u, v, z + h) for u, v in chamfer(0.51 + cut, w + cut, 0.095)]
+                for h, cut in ((-0.088, 0.021), (0.013, 0.066), (0.084, 0.036))
+            ],
+            "Altmetall",
+        )
+    if p.lod < 2:
+        for i in range(9 if not p.lod else 4):
+            q = steps(p.N)
+            a = i * 2.399
+            pipe(
+                p,
+                B if i % 2 else "Wurzelholz",
+                [
+                    (
+                        18.216 - 0.344 * t + 0.14 * cos(a + 5 * t),
+                        0.72 * sin(a + t * 3) + 0.45 * sin(a) * (1 - t) ** 3,
+                        (0.92 + 1.97 * abs(sin(a))) * t,
+                    )
+                    for t in q
+                ],
+                [0.017 + (0.074 + 0.064 * abs(cos(a))) * (1 - t) ** 0.65 for t in q],
+                6,
+            )
     p.wedge(18.47, 19.77, 0, 9, -1, 1)
 
 
@@ -617,6 +714,12 @@ def ring(p):
     rng = random.Random(44)
     for j in range(6):
         a, b = -28 + j * 9.33, -18.72 + j * 9.33
+        if p.lod < 2:
+            for angle in (a + 0.33, b - 0.33):
+                p.arc("Altmetall", 6.584, 7.735, -0.458, 0.447, angle - 0.135, angle + 0.135, 1)
+                if not p.lod:
+                    for z in (-0.264, 0.26):
+                        pipe(p, "Bruchkern", [polar(r, angle, z) for r in (6.526, 6.608)], 0.053, 6)
         for mat, dr, dz, w, h in (
             ("Elfenbein", 0, 0, 0.54, 0.42),
             ("Altmetall", 0, -0.43, 0.48, 0.052),
@@ -670,20 +773,25 @@ def cavefloor(p):
                 [[polar(u, v, z + rng.uniform(-0.017, 0.009)) for u, v in outline] for z in (-0.081, 0)],
                 "Bruchkern",
             )
-            p.slots[-1] = "Nassstein" if (j + i) % 4 else "Schiefer"
+            p.slots[-1] = "Nassstein" if (j + i + 1) % 4 else "Schiefer"
             if i >= 2 and not p.lod:
-                for k in range(8):
+                for k in range(6):
                     u, v = rng.choice(outline)
-                    d = rng.uniform(0.028, 0.12)
+                    d = rng.uniform(0.019, 0.095)
                     p.solid(
                         [
                             [
                                 polar(u + dx * f, v + dy * f * 55 / u, z)
-                                for dx, dy in rect(-d, d, -d * 0.56, d * 0.56)
+                                for dx, dy in (
+                                    (-d, 0.17 * d),
+                                    (-0.28 * d, -d * 0.61),
+                                    (d, 0.22 * d),
+                                    (0.38 * d, 0.41 * d),
+                                )
                             ]
                             for f, z in ((1, -0.027), (0.6, d * 0.32))
                         ],
-                        "Bruchkern",
+                        "Schiefer" if k % 3 else "Erde",
                     )
             if i >= 3 and not p.lod and (i + j) % 3:
                 start = Vector(polar(r + 0.07, a + 0.54, 0))
@@ -736,25 +844,38 @@ def shed(p):
 
 
 def bulge(p):
-    p.smooth_angle = 54
-    shell(p, F, (0, 0, -0.06), 0.66, 2.44, 18, 0.14)
+    p.smooth_angle = 68
+
+    def surface(t, a, extra=0):
+        k = math.sqrt(max(0.0002, 4 * t * (1 - t)))
+        u = a + 0.57 * t + 0.095 * sin(t * 9 + a)
+        r = 0.668 * k * (1.12 - 0.24 * t) * (0.984 + 0.038 * sin(u * 6 + 5 * t)) + extra
+        return Vector((0.14 * t + r * cos(u), r * sin(u), -0.057 + 2.44 * t))
+
+    n = (32, 18, 10)[p.lod]
+    p.solid([[surface(t, 2 * pi * j / n) for j in range(n)] for t in steps(n // 2)], F)
     for i in range((13, 8, 4)[p.lod]):
         a = i * 2.399
         q = steps(p.N * 2)
         pipe(
             p,
             (B, F, H)[i % 3],
-            [
-                (
-                    0.14 * t + 0.69 * sin(pi * t) ** 0.64 * cos(a + 0.53 * t),
-                    0.69 * sin(pi * t) ** 0.64 * sin(a + 0.53 * t),
-                    2.37 * t,
-                )
-                for t in q
-            ],
-            [0.013 + 0.05 * sin(pi * t) ** 0.55 for t in q],
+            [surface(t, a, -0.006) for t in q],
+            [0.009 + (0.063 if i % 3 == 0 else 0.024) * sin(pi * t) ** 0.77 for t in q],
             6,
         )
+    for i in range((7, 4, 0)[p.lod]):
+        rows = []
+        for t in steps(p.N):
+            u = 0.018 + t * (0.157 + 0.182 * abs(sin(i * 3.8)))
+            rows.append(
+                [
+                    surface(u, i * 0.899 + v * (1 - 0.95 * t), 0.021 + 0.025 * sin(pi * t))
+                    for v in (-0.43, -0.23, 0, 0.24, 0.43)
+                ]
+                + [surface(u, i * 0.899, -0.037)]
+            )
+        p.solid(rows, B if i % 2 else "Polster")
     p.hulls.append(([(x, y, z) for z in (0, 2.32) for x, y in rect(-0.49, 0.62, -0.51, 0.51)], FACES))
 
 
@@ -783,11 +904,42 @@ def gallery(p):
     p.arc("Stein", 17.84, 20.14, -0.38, 0, -8, 8)
     p.arc("Keramik", 17.78, 17.92, -0.4, -0.06, -8, 8)
     p.arc("Altmetall", 17.73, 17.94, -0.09, 0.035, -8, 8)
+    # Old amber blisters pool in the ledges above the accessible clutches.
+    for i in range((9, 5, 2)[p.lod]):
+        x, y, z = polar(18.14 + 0.09 * sin(i * 7), -5.8 + i * 1.35, 0)
+        h = 0.27 + 0.46 * sin(i * 0.88) ** 2
+        shell(p, "Blase" if i % 3 else "Polster", (x, y, z - 0.062), h * 0.39, h, i, 0.074 * sin(i))
     p.wedge(17.78, 20.14, -0.38, 0.03, -8, 8)
 
 
 def cap(p):
+    # A broken canopy over the boss slot. Leave the centre unobstructed.
     p.arc("Stein", 0.01, 8.61, 20, 20.47, 0, 360, 6 * p.N)
+    for i in range(12):
+        a = i * 30
+        q = steps((18, 10, 5)[p.lod])
+        line = []
+        radii = []
+        for t in q:
+            angle = a + 41 * t + 11 * sin(5 * t + i)
+            r = 9.56 - 6.64 * sin(t * pi * 0.56) + 0.65 * cos(10 * t + i)
+            z = 18.97 - 3.68 * sin(t * pi) + 0.67 * sin(t * 7 + a)
+            line.append(Vector(polar(r, angle, z)))
+            radii.append(
+                0.084 + (0.35 + 0.19 * cos(t * 15 + i) + 0.16 * sin(19 * t) ** 2) * (1 - 0.83 * t**4)
+            )
+        pipe(p, "Wurzelholz" if i % 3 else B, line, radii, (10, 6, 4)[p.lod])
+        if not p.lod:
+            pipe(
+                p,
+                B,
+                [
+                    v + Vector(polar(r * 0.89, a + 590 * t, -0.41 * r))
+                    for v, r, t in zip(line, radii, q, strict=True)
+                ],
+                [r * 0.216 for r in radii],
+                5,
+            )
     for a in range(0, 360, 20):
         p.wedge(0.01, 8.61, 20, 20.47, a, a + 20)
 
@@ -915,12 +1067,13 @@ def layout():
 
 
 def assemble(scene, parts, layout, mats, folder):
-    import common
-    import bpy
     import json
-    from preview_kit import light
-    from mathutils.bvhtree import BVHTree
+
+    import bpy
+    import common
     from check_graybox import Walker
+    from mathutils.bvhtree import BVHTree
+    from preview_kit import light
 
     verts, faces = [], []
     for key, pos, rot in layout:
@@ -977,7 +1130,7 @@ def assemble(scene, parts, layout, mats, folder):
                 assert walk.sees(at(a, 14, j * 0.2, i * 0.2), at(a, 24, j * 0.2, i * 0.2)), (a, i, j)
     common.write_json(folder / "teile.json", instances)
     materials = json.loads((folder / "material.json").read_text())
-    materials["M_Restlicht"] = dict(colorLinear=PALETTE["Restlicht"][0], emission=0.49)
+    materials["M_Restlicht"] = {"colorLinear": PALETTE["Restlicht"][0], "emission": 0.49}
     common.write_json(folder / "material.json", materials)
     for obj in scene.objects:
         key = obj.name.split(".")[0]
@@ -989,35 +1142,59 @@ def assemble(scene, parts, layout, mats, folder):
             ).driver.expression = f"1+{amp}*sin((frame-1)*{math.tau / 24 / period}+({phase}))"
     lamps = []
     for a, r, h, power, col, size in [
-        (0, 0, 19.72, 7900, (0.55, 0.91, 1), 4),
-        (252, 11, 9, 662, (0.57, 0.78, 0.85), 6),
-        (90, 9, 14, 2890, (0.47, 0.84, 0.91), 5),
-        (90, 13, 9.5, 1260, (0.44, 0.79, 0.87), 4),
+        (0, 0, 19.72, 4850, (0.68, 0.87, 1), 3),
+        (74, 3, 17.45, 1360, (1, 0.78, 0.58), 2),
+        (270, 6, 6.35, 310, (1, 0.67, 0.37), 3),
+        (252, 11, 9, 322, (0.57, 0.78, 0.85), 6),
+        (90, 9, 14, 1420, (0.47, 0.84, 0.91), 5),
+        (90, 13, 9.5, 620, (0.44, 0.79, 0.87), 4),
         (0, 23, 4, 920, (1, 0.62, 0.35), 2),
-    ] + [(a, 16.77, 2.21, 287, (1, 0.47, 0.16), 1.85) for a in (45, 135, 225, 315)]:
+    ] + [(a, 17.16, 1.93, 154, (1, 0.61, 0.26), 1.16) for a in (45, 135, 225, 315)]:
         pos = at(a, r, h)
         target = at(a, r * 0.79, 0.35)
         light("AREA", pos, target, col, power, size)
         lamps.append(
-            dict(
-                cm=[round(v * 100, 3) for v in (pos[0], -pos[1], pos[2])],
-                aimCm=[round(v * 100, 3) for v in (target[0], -target[1], target[2])],
-                powerW=power,
-                colorLinear=col,
-                diameterCm=size * 100,
-            )
+            {
+                "cm": [round(v * 100, 3) for v in (pos[0], -pos[1], pos[2])],
+                "aimCm": [round(v * 100, 3) for v in (target[0], -target[1], target[2])],
+                "powerW": power,
+                "colorLinear": col,
+                "diameterCm": size * 100,
+            }
+        )
+    for angle in (30, 156, 244):
+        pos = Vector(at(angle, 1.14, 17.1))
+        target = Vector(at(angle + 105, 1.46, 0))
+        data = bpy.data.lights.new("Lichtschacht", "SPOT")
+        data.energy, data.color = 26500, (0.88, 0.94, 1)
+        data.spot_size, data.spot_blend = 0.42, 0.71
+        shaft = bpy.data.objects.new("Lichtschacht", data)
+        scene.collection.objects.link(shaft)
+        shaft.location = pos
+        shaft.rotation_euler = (target - pos).to_track_quat("-Z", "Y").to_euler()
+        lamps.append(
+            {
+                "cm": [round(v * 100, 3) for v in (pos.x, -pos.y, pos.z)],
+                "aimCm": [round(v * 100, 3) for v in (target.x, -target.y, target.z)],
+                "powerW": 26500,
+                "diameterCm": 50,
+                "colorLinear": [0.88, 0.94, 1],
+                "kind": "spot",
+                "coneRadians": 0.42,
+                "blend": 0.71,
+            }
         )
     common.write_json(
         folder / "hoehle.json",
-        dict(
-            instances=instances,
-            motion={
-                "SM_Brut_" + k: dict(scaleAxis="XYZ"[ax], periodSeconds=period, amplitude=amp)
+        {
+            "instances": instances,
+            "motion": {
+                "SM_Brut_" + k: {"scaleAxis": "XYZ"[ax], "periodSeconds": period, "amplitude": amp}
                 for k, (ax, period, amp) in MOTION.items()
             },
-            lights=lamps,
-            nonBlocking=["SM_Brut_" + k for k in DECOR],
-        ),
+            "lights": lamps,
+            "nonBlocking": ["SM_Brut_" + k for k in DECOR],
+        },
     )
     scene.world = bpy.data.worlds.new("Schacht")
     scene.world.color = (0.055, 0.084, 0.093)
@@ -1028,7 +1205,7 @@ def assemble(scene, parts, layout, mats, folder):
     out = next(n for n in tree.nodes if n.type == "OUTPUT_MATERIAL")
     tree.nodes.remove(next(n for n in tree.nodes if n.type == "BSDF_PRINCIPLED"))
     vapor = tree.nodes.new("ShaderNodeVolumeScatter")
-    vapor.inputs["Density"].default_value = 0.00185
+    vapor.inputs["Density"].default_value = 0.0047
     vapor.inputs["Anisotropy"].default_value = 0.21
     tree.links.new(vapor.outputs[0], out.inputs["Volume"])
     air = Part(0)

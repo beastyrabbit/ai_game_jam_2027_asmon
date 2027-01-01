@@ -351,43 +351,47 @@
   "bumpStrength": 0.54
  },
  "M_Wurzelholz": {
-  "base": "../fotos/C_Erde.png",
-  "control": "../fotos/H_Erde.png",
-  "repeatM": 2.63,
+  "base": "../fotos/C_Bohle.png",
+  "control": "../fotos/H_Bohle.png",
+  "repeatM": 1.14,
   "tintLinear": [
-   0.33,
-   0.29,
-   0.28
+   0.436,
+   0.536,
+   0.644
   ],
   "bumpM": 0.035,
   "bumpStrength": 0.54,
+  "mask": "../fotos/C_Beton.png",
+  "maskRepeatM": 0.436,
+  "multiplyByLuminanceGain": 7.4,
+  "luminancePivot": 0.16,
   "transmission": 0,
   "coat": 0.06,
   "coatRoughness": 0.38,
   "emission": 0.0,
-  "roughness": 0.71,
+  "roughness": 0.697,
   "metallic": 0.0
  },
  "M_Elfenbein": {
-  "base": "../fotos/C_Chitin.png",
-  "control": "../fotos/H_Chitin.png",
-  "repeatM": 2.37,
+  "base": "../fotos/C_Beton.png",
+  "control": "../fotos/H_Beton.png",
+  "repeatM": 1.32,
   "tintLinear": [
-   1.02,
-   1.09,
-   1.22
+   1.59,
+   1.34,
+   1.07
   ],
   "bumpM": 0.004,
   "bumpStrength": 0.54
  },
  "M_Nassstein": {
-  "base": "../fotos/C_Erde.png",
-  "control": "../fotos/H_Erde.png",
-  "repeatM": 2.86,
+  "base": "../fotos/C_Beton.png",
+  "control": "../fotos/H_Beton.png",
+  "repeatM": 1.17,
   "tintLinear": [
-   0.72,
-   0.61,
-   0.53
+   0.48,
+   0.387,
+   0.316
   ],
   "bumpM": 0.035,
   "bumpStrength": 0.54,
@@ -395,17 +399,17 @@
   "coat": 0.06,
   "coatRoughness": 0.38,
   "emission": 0.0,
-  "roughness": 0.345,
-  "metallic": 0.09
+  "roughness": 0.569,
+  "metallic": 0.015
  },
  "M_Schiefer": {
   "base": "../fotos/C_Beton.png",
   "control": "../fotos/H_Beton.png",
-  "repeatM": 1.19,
+  "repeatM": 1.29,
   "tintLinear": [
-   0.44,
-   0.38,
-   0.31
+   0.34,
+   0.274,
+   0.23
   ],
   "bumpM": 0.035,
   "bumpStrength": 0.54,
@@ -413,89 +417,138 @@
   "coat": 0.06,
   "coatRoughness": 0.38,
   "emission": 0.0,
-  "roughness": 0.46,
-  "metallic": 0.06
+  "roughness": 0.646,
+  "metallic": 0.02
  },
  "M_Rinde": {
-  "base": "../fotos/C_Gewebe.png",
-  "control": "../fotos/H_Gewebe.png",
-  "repeatM": 1.18,
+  "base": "../fotos/C_Chitin.png",
+  "control": "../fotos/H_Chitin.png",
+  "repeatM": 0.68,
   "tintLinear": [
-   0.21,
-   0.39,
-   0.39
+   0.324,
+   0.31,
+   0.272
   ],
   "bumpM": 0.007,
   "bumpStrength": 0.54,
+  "mask": "../fotos/C_Beton.png",
+  "maskRepeatM": 0.314,
+  "multiplyByLuminanceGain": 6.7,
+  "luminancePivot": 0.16,
   "transmission": 0,
   "coat": 0.06,
   "coatRoughness": 0.38,
   "emission": 0.0,
-  "roughness": 0.64,
+  "roughness": 0.697,
   "metallic": 0.0
  },
  "M_Eihaut": {
   "base": "../fotos/C_Talg.png",
   "control": "../fotos/H_Talg.png",
-  "repeatM": 0.86,
+  "repeatM": 0.41,
   "tintLinear": [
-   1.06,
-   1.04,
-   0.46
+   1.45,
+   0.694,
+   0.102
   ],
   "bumpM": 0.002,
   "bumpStrength": 0.54,
-  "transmission": 0.37,
+  "mask": "../fotos/C_Beton.png",
+  "maskRepeatM": 0.186,
+  "multiplyByLuminanceGain": 3.8,
+  "luminancePivot": 0.16,
+  "transmission": 0.29,
   "coat": 0.26,
   "coatRoughness": 0.24,
-  "emission": 0.058,
-  "roughness": 0.415,
+  "emission": 0.37,
+  "coreMultiply": [
+   0.47,
+   0.33,
+   0.16
+  ],
+  "edgeMultiply": [
+   2.19,
+   2.38,
+   1.84
+  ],
+  "edgeWeight": "1-abs(dot(normal,view))",
+  "roughness": 0.283,
   "metallic": 0.0
  },
  "M_Nesthaut": {
   "base": "../fotos/C_Talg.png",
   "control": "../fotos/H_Talg.png",
-  "repeatM": 1.14,
+  "repeatM": 0.57,
   "tintLinear": [
-   0.59,
-   0.66,
-   0.27
+   1.24,
+   0.659,
+   0.086
   ],
   "bumpM": 0.007,
   "bumpStrength": 0.54,
-  "transmission": 0.06,
+  "mask": "../fotos/C_Beton.png",
+  "maskRepeatM": 0.226,
+  "multiplyByLuminanceGain": 4.4,
+  "luminancePivot": 0.16,
+  "transmission": 0.31,
   "coat": 0.26,
   "coatRoughness": 0.24,
-  "emission": 0.0,
-  "roughness": 0.21,
-  "metallic": 0.08
+  "emission": 0.21,
+  "coreMultiply": [
+   0.47,
+   0.33,
+   0.16
+  ],
+  "edgeMultiply": [
+   2.19,
+   2.38,
+   1.84
+  ],
+  "edgeWeight": "1-abs(dot(normal,view))",
+  "roughness": 0.283,
+  "metallic": 0.0
  },
  "M_Harzfaden": {
   "base": "../fotos/C_Talg.png",
   "control": "../fotos/H_Talg.png",
-  "repeatM": 0.39,
+  "repeatM": 0.28,
   "tintLinear": [
-   1.32,
-   1.26,
-   0.43
+   1.34,
+   0.729,
+   0.133
   ],
   "bumpM": 0.002,
   "bumpStrength": 0.54,
+  "mask": "../fotos/C_Beton.png",
+  "maskRepeatM": 0.145,
+  "multiplyByLuminanceGain": 2.8,
+  "luminancePivot": 0.16,
   "transmission": 0.34,
   "coat": 0.26,
   "coatRoughness": 0.24,
-  "emission": 0.0,
-  "roughness": 0.17,
-  "metallic": 0.09
+  "emission": 0.063,
+  "coreMultiply": [
+   0.47,
+   0.33,
+   0.16
+  ],
+  "edgeMultiply": [
+   2.19,
+   2.38,
+   1.84
+  ],
+  "edgeWeight": "1-abs(dot(normal,view))",
+  "roughness": 0.283,
+  "metallic": 0.0
  },
  "M_Polster": {
   "base": "../fotos/C_Gewebe.png",
   "control": "../fotos/H_Gewebe.png",
-  "repeatM": 0.87,
+  "repeatM": 0.57,
   "tintLinear": [
-   0.064,
-   0.72,
-   0.91
+   0.061,
+   0.446,
+   0.519
   ],
   "bumpM": 0.007,
   "bumpStrength": 0.54,
@@ -509,11 +562,11 @@
  "M_Faser": {
   "base": "../fotos/C_Gewebe.png",
   "control": "../fotos/H_Gewebe.png",
-  "repeatM": 0.62,
+  "repeatM": 0.67,
   "tintLinear": [
-   0.52,
-   0.23,
-   1.43
+   0.29,
+   0.17,
+   0.723
   ],
   "bumpM": 0.007,
   "bumpStrength": 0.54,
@@ -527,11 +580,11 @@
  "M_Kiemen": {
   "base": "../fotos/C_Gewebe.png",
   "control": "../fotos/H_Gewebe.png",
-  "repeatM": 0.72,
+  "repeatM": 0.67,
   "tintLinear": [
-   0.15,
-   0.84,
-   0.83
+   0.13,
+   0.731,
+   0.76
   ],
   "bumpM": 0.007,
   "bumpStrength": 0.54,
@@ -545,19 +598,34 @@
  "M_Blase": {
   "base": "../fotos/C_Talg.png",
   "control": "../fotos/H_Talg.png",
-  "repeatM": 0.48,
+  "repeatM": 0.26,
   "tintLinear": [
-   0.94,
-   1.18,
-   0.44
+   1.33,
+   0.646,
+   0.097
   ],
   "bumpM": 0.002,
   "bumpStrength": 0.54,
+  "mask": "../fotos/C_Beton.png",
+  "maskRepeatM": 0.167,
+  "multiplyByLuminanceGain": 3.8,
+  "luminancePivot": 0.16,
   "transmission": 0.27,
   "coat": 0.26,
   "coatRoughness": 0.24,
-  "emission": 0.0,
-  "roughness": 0.34,
+  "emission": 0.18,
+  "coreMultiply": [
+   0.47,
+   0.33,
+   0.16
+  ],
+  "edgeMultiply": [
+   2.19,
+   2.38,
+   1.84
+  ],
+  "edgeWeight": "1-abs(dot(normal,view))",
+  "roughness": 0.283,
   "metallic": 0.0
  },
  "M_Emaille": {

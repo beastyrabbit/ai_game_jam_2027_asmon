@@ -2,66 +2,66 @@
  "teile": {
   "Strang1": {
    "dreiecke": [
-    2542,
-    558,
+    3400,
+    596,
     116
    ],
    "kollision": 1,
-   "bytes": 139676
+   "bytes": 171868
   },
   "Strang2": {
    "dreiecke": [
-    2542,
-    558,
+    3400,
+    596,
     116
    ],
    "kollision": 1,
-   "bytes": 139260
+   "bytes": 171324
   },
   "Strang3": {
    "dreiecke": [
-    2542,
-    558,
+    3400,
+    596,
     116
    ],
    "kollision": 1,
-   "bytes": 139452
+   "bytes": 171852
   },
   "Strang4": {
    "dreiecke": [
-    2542,
-    558,
+    3400,
+    596,
     116
    ],
    "kollision": 1,
-   "bytes": 139708
+   "bytes": 171756
   },
   "Strang5": {
    "dreiecke": [
-    2542,
-    558,
+    3400,
+    596,
     116
    ],
    "kollision": 1,
-   "bytes": 139372
+   "bytes": 171660
   },
   "Strang6": {
    "dreiecke": [
-    2542,
-    558,
+    3400,
+    596,
     116
    ],
    "kollision": 1,
-   "bytes": 139436
+   "bytes": 171996
   },
   "Blattpilz": {
    "dreiecke": [
-    904,
-    232,
-    136
+    1768,
+    424,
+    232
    ],
    "kollision": 1,
-   "bytes": 68188
+   "bytes": 109820
   },
   "Wurzelbogen": {
    "dreiecke": [
@@ -74,48 +74,48 @@
   },
   "Eigruppe": {
    "dreiecke": [
-    56920,
-    13340,
-    4132
+    35712,
+    10362,
+    3596
    ],
    "kollision": 6,
-   "bytes": 2494284
+   "bytes": 1661740
   },
   "Ei": {
    "dreiecke": [
-    7944,
-    1818,
-    584
+    5792,
+    1526,
+    540
    ],
    "kollision": 1,
-   "bytes": 360156
+   "bytes": 277820
   },
   "Wandwulst": {
    "dreiecke": [
-    4204,
-    1380,
-    396
+    5996,
+    1892,
+    436
    ],
    "kollision": 1,
-   "bytes": 242924
+   "bytes": 277180
   },
   "Brutbelag": {
    "dreiecke": [
-    1622,
-    646,
-    180
+    3600,
+    788,
+    196
    ],
    "kollision": 1,
-   "bytes": 121196
+   "bytes": 162204
   },
   "Deckungsfels": {
    "dreiecke": [
-    23140,
+    26404,
     7508,
     3668
    ],
    "kollision": 1,
-   "bytes": 1286780
+   "bytes": 1415484
   },
   "Haut": {
    "dreiecke": [
@@ -146,48 +146,48 @@
   },
   "Hoehlenwand": {
    "dreiecke": [
-    1680,
-    864,
+    4792,
+    1420,
     56
    ],
    "kollision": 2,
-   "bytes": 108092
+   "bytes": 226636
   },
   "Durchlass": {
    "dreiecke": [
-    1800,
-    888,
+    4912,
+    1444,
     80
    ],
    "kollision": 4,
-   "bytes": 118988
+   "bytes": 239580
   },
   "Gewoelberippe": {
    "dreiecke": [
-    2412,
-    1260,
-    684
+    3912,
+    1712,
+    816
    ],
    "kollision": 1,
-   "bytes": 131772
+   "bytes": 207596
   },
   "Ringbruch": {
    "dreiecke": [
-    4984,
-    2184,
+    5608,
+    2328,
     1340
    ],
    "kollision": 6,
-   "bytes": 286396
+   "bytes": 308156
   },
   "Nestgalerie": {
    "dreiecke": [
-    300,
-    156,
-    84
+    1544,
+    496,
+    172
    ],
    "kollision": 1,
-   "bytes": 35500
+   "bytes": 83772
   },
   "Befall": {
    "dreiecke": [
@@ -209,21 +209,21 @@
   },
   "Nestboden": {
    "dreiecke": [
-    4716,
+    4236,
     1020,
     292
    ],
    "kollision": 1,
-   "bytes": 210908
+   "bytes": 190588
   },
   "Deckenkappe": {
    "dreiecke": [
-    580,
-    292,
-    148
+    7324,
+    1828,
+    676
    ],
    "kollision": 18,
-   "bytes": 73772
+   "bytes": 409580
   },
   "Nische": {
    "dreiecke": [
@@ -235,11 +235,11 @@
    "bytes": 35228
   }
  },
- "bytes": 7115800,
+ "bytes": 7340552,
  "instanzen": 442,
  "hof_dreiecke": [
-  1154228,
-  361850,
-  120360
+  1605368,
+  411442,
+  127148
  ]
 }

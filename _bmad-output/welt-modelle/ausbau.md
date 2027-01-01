@@ -137,3 +137,21 @@ Für den Nachbau vor der zusätzlichen Gruppe `halle2` die Maske in den Arbeitso
 ```sh
 art-source/world/reference/run.sh seep "$WORK/ready"
 ```
+
+## Nest, zweiter Durchgang
+
+[Höhle und Gelege](pruefbilder/hoch-honig-neu.webp)
+
+Links steht die erste Farbkorrektur e8f1689. Jetzt haben Eier und Kapseln einen dunklen Honigkern und hellere Ränder. Das Streifenmuster auf den Bögen ist durch mineralische Poren ersetzt. Gewundene Wurzeln umgeben den Lichtschacht. Die Bodenpolster greifen ineinander. Die alten Ringsegmente haben Beschläge, unter den Eiern liegen zusätzliche Polster und entlang der Galerie kleine Blasen. Die vier spielbaren Gelege behalten ihre Orte. Es gibt keine zusätzliche Gegnerfigur in der Raumprobe.
+
+26 FBX mit 7.340.552 Bytes. Gesamtstand 71,2–129,7 MB geschätzt. Die drei Deckungen, die Durchgänge, die Sicht zur Decke und die Bewegung an drei Zeitpunkten wurden in Blender geprüft. Die neuen Lichtquellen liegen in der Höhlenliste. Die Szene verwendet die vorhandenen Karten, einschließlich des Holzes und des Betons.
+
+Für den Nachbau vor dem Übernehmen der Gruppe `nest` die Beleuchtung zusammen mit der Sichtprüfung erzeugen und aus dem Prüfverzeichnis übernehmen.
+
+```sh
+art-source/world/reference/run.sh proof "$PWD/art-source/world" "$PLANTS" "$WORK/after" nest
+```
+
+```sh
+cp "$WORK/after/check/hoehle.json" "$WORK/ready/hoehle.json"
+```
