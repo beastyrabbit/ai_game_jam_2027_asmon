@@ -13,6 +13,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "lib"))
 import rigkit
+from check_ground import check_export
 
 
 def sample(arm, action):
@@ -50,3 +51,4 @@ for kind in ("Runner", "Spitter", "Porter"):
         print("COMPARE", kind, name, len(actual), np.max(error[..., :3]), np.max(error[..., 3]), flush=True)
         np.testing.assert_allclose(actual[..., :3], expected[..., :3], atol=0.0001)
         np.testing.assert_allclose(actual[..., 3], expected[..., 3], atol=0.02)
+    check_export(root)

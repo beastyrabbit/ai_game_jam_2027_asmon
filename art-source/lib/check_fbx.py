@@ -8,7 +8,10 @@ import sys
 
 import bpy
 
-d = sys.argv[sys.argv.index("--") + 1]
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from check_ground import check_export
+
+d = os.path.abspath(sys.argv[sys.argv.index("--") + 1])
 bad = 0
 for f in sorted(glob.glob(os.path.join(d, "*.fbx"))):
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -36,4 +39,7 @@ for f in sorted(glob.glob(os.path.join(d, "*.fbx"))):
             line += f", frames {tuple(round(x) for x in act.frame_range)}"
         bad += roots != ["root"]
     print("FBX", line)
+if bad:
+    raise ValueError(f"{bad} invalid meshes or skeletons")
+check_export(d)
 print("PROBLEMS", bad)

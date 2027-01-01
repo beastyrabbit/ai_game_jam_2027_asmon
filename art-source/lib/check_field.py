@@ -5,6 +5,9 @@ import sys
 import os
 import json
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from check_ground import check_export
+
 root, source = sys.argv[sys.argv.index("--") + 1 :]
 label = os.path.basename(source).split(".")[0].title()
 with open(os.path.join(root, label + ".json")) as f:
@@ -57,4 +60,5 @@ for filename in data["files_bytes"]:
             len(objects),
             sum(len(f.vertices) - 2 for o in objects for f in o.data.polygons),
         )
+check_export(root)
 print("PASS", label)

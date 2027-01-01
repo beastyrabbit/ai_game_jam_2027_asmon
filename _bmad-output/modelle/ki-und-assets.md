@@ -59,3 +59,7 @@ Drei Fotos von Poly Haven, abgerufen am 1. Januar 2027. Die [Lizenzangaben von P
 | [Denim Fabric 03](https://polyhaven.com/a/denim_fabric_03) | colormass (Foto), Rico Cilliers (Bearbeitung) | Gewebe für den Unteranzug, entsättigt und dunkel eingefärbt |
 
 Die Fotos liefern Oberflächendetails für Farbe, Struktur und Rauheit. Verschleiß an Kanten, weitere Kratzer und die Verteilung der Materialien entstehen im Skript.
+
+## Bodenprüfung nach dem Export · 1. Januar 2027
+
+OpenAI Codex (gpt-6.3-astra) für die gemeinsame Prüfung der Bewegungen auf den wieder eingelesenen FBX-Modellen und die Gegenprobe mit einem früheren Läufer. Blender 5.2.1 für den Rückimport und die Messungen. Keine neuen Modell- oder Bilddaten und keine weiteren Quellen.

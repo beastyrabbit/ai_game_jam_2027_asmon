@@ -7,6 +7,7 @@ sys.path[:0] = [os.path.join(HERE, "..", "lib"), HERE]
 import bpy
 import numpy as np
 from mathutils import Matrix
+from check_ground import check_export
 import blkit as bk, fieldkit, rigkit, delivery, spare, finish, portrait
 
 
@@ -113,3 +114,4 @@ bk.shot(os.path.join(show, "spare_pose.png"))
 scene.render.resolution_x, scene.render.resolution_y = 1240, 1260
 bk.camera((480, -303, 166), (6, 0, 146), ortho=114)
 bk.shot(os.path.join(show, "spare_detail.png"))
+check_export(os.path.join(out, "spare"))

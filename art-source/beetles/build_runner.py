@@ -19,6 +19,7 @@ import variants
 from delivery import fbx, decimate, limit_weights
 import rigkit
 import runner
+from check_ground import check_export
 
 out, blend = sys.argv[sys.argv.index("--") + 1 :][:2]
 os.makedirs(out, exist_ok=True)
@@ -141,6 +142,7 @@ def export(kind, out, blend):
 
 
 export("Runner", out, blend)
+exports = [out]
 if "--family" in sys.argv:
     for kind in ("Spitter", "Porter"):
         for o in list(bpy.data.objects):
@@ -148,8 +150,13 @@ if "--family" in sys.argv:
         for a in list(bpy.data.actions):
             bpy.data.actions.remove(a)
         key = "beetle_" + kind.lower()
+        exports.append(os.path.join(os.path.dirname(os.path.abspath(out)), key))
         export(
             kind,
-            os.path.join(os.path.dirname(os.path.abspath(out)), key),
+            exports[-1],
             os.path.join(os.path.dirname(blend), key + ".blend"),
         )
+
+# Reimport only after writing every source, as verification clears the scene.
+for directory in exports:
+    check_export(directory)

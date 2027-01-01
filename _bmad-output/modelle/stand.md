@@ -150,6 +150,27 @@ Beim Export einzelner Bewegungen ohne Modell dient eine neutrale Stellung bei Bi
 
 Als technische Grundlagen dienten die [Blender-Dokumentation zum Dreiecksvergleich](https://docs.blender.org/api/current/mathutils.bvhtree.html), Epics Anleitungen zu [überlagerten Bewegungen](https://dev.epicgames.com/documentation/unreal-engine/using-layered-animations-in-unreal-engine?application_version=5.9), [Slots](https://dev.epicgames.com/documentation/unreal-engine/animation-slots-in-unreal-engine?application_version=5.9) und [zeitgebundenen Ereignissen](https://dev.epicgames.com/documentation/unreal-engine/animation-notifies-in-unreal-engine).
 
+### Bodenprüfung der exportierten Figuren
+
+`art-source/lib/check_ground.py` liest die exportierten Körper und Bewegungen wieder ein. Es spielt jede Bewegung bei 30 Bildern pro Sekunde auf allen vier Detailstufen ab und prüft zusätzlich die Mitte zwischen zwei Bildern. Gemessen wird der tiefste Punkt aller bewegten Teile in Zentimetern, einschließlich Krallen und Schuhsohlen. Bei mehr als 2 cm unter der Ebene Z = 0 meldet die Prüfung Figur, Detailstufe, Bewegung, Bild ab null, Teil und Tiefe. Blender beendet den Prüflauf mit `--python-exit-code 1` dann als Fehler. Die Dateien stehen zu diesem Zeitpunkt bereits im Ausgabeordner.
+
+Die Prüfung läuft am Ende von `build_runner.py` und `build_spare.py` sowie in `check_fbx.py`, `check_actions.py` und `check_field.py`. Pro Figur gehört ein vollständiger Satz von Modellen, Bewegungen und der zugehörigen JSON-Datei in einen eigenen Ordner. Lose Bruchstücke und Waffen haben ihren Ursprung am Anschluss oder Griff. Sie werden nicht gegen die Bodenebene geprüft. Spares Ausrüstung wird an der vollständigen Figur mitgemessen.
+
+| Figur | Bewegungen | Messungen über alle Detailstufen |
+| --- | ---: | ---: |
+| Läufer | 13 | 3.204 |
+| Spucker | 11 | 3.060 |
+| The Porter | 13 | 3.428 |
+| Spare | 1 | 244 |
+
+Alle 9.936 Messungen lagen innerhalb der Grenze. Die niedrigste Stelle des Läufers blieb bei `Run` 0,354 cm, bei `ChargeRun` 0,392 cm und bei `Death` 0,418 cm über dem Boden. Als Gegenprobe löste der alte Export mit 31 Knochen bei allen drei Bewegungen einen Fehler aus. Die Messung gilt für die einzelnen Bewegungen auf ebenem Boden. Übergänge, Gelände und das Verhalten in Unreal bleiben gesondert zu prüfen.
+
+Die Bodenprüfung lässt sich auch unabhängig vom Neubau auf den vorhandenen Exporten ausführen.
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 nice -n 15 blender -t 5 -b --factory-startup --python-exit-code 1 -P art-source/lib/check_ground.py -- art-source/export/beetle_runner art-source/export/beetle_spitter art-source/export/beetle_porter art-source/export/spare
+```
+
 ## Als Nächstes
 
 1. Neue Fassung beurteilen lassen.
