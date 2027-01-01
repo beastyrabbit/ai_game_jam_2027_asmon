@@ -127,7 +127,7 @@ def veil(spec, put, branch, rng):
         tip = limb(fork, [(-0.18, 0, 0.75), (-0.105, 0, 0.87)], 0.245, 0.194)
         for i in range(6):
             branch(
-                tip + ray(i) * 0.02,
+                tip - Z * 0.027 + ray(i) * 0.009,
                 tip + ray(i) * 0.034 + Z * rng.uniform(0.022, 0.126),
                 0.046,
             )

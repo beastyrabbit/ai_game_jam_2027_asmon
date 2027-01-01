@@ -16,7 +16,7 @@ Dateigrößen in Byte. Die Teilgröße pro Zeile zählt jeden benötigten Bauste
 | 05 | Schleierbaum_Steil | 97 | 5 | 391484 | 61836 | – | 82552 / 9802 / 2472 / 1132 |
 | 05 | Schleierbaum_Gabel | 99 | 5 | 391484 | 61836 | – | 87672 / 10022 / 2512 / 1132 |
 | 05 | Schleierbaum_Bruch | 105 | 5 | 391484 | 61836 | – | 87864 / 10142 / 2596 / 1132 |
-| 06 | Stelzknolle | 66 | 5 | 312428 | 40924 | – | 29768 / 3492 / 1290 / 672 |
+| 06 | Stelzknolle | 66 | 5 | 324796 | 40764 | – | 30352 / 3620 / 1310 / 672 |
 | 07 | Stufenstamm | 42 | 6 | 368200 | 48380 | – | 51168 / 5490 / 1910 / 936 |
 | 08 | Windtreppe | 97 | 6 | 515240 | 50764 | – | 114878 / 18330 / 5328 / 1112 |
 | 08 | Windtreppe_700 | 97 | 6 | 515240 | 50764 | – | 114878 / 18330 / 5328 / 1112 |
@@ -31,7 +31,7 @@ Dateigrößen in Byte. Die Teilgröße pro Zeile zählt jeden benötigten Bauste
 | 12 | Schlingenbusch | 58 | 5 | 354556 | 59068 | – | 75784 / 11586 / 3584 / 1326 |
 | 13 | Haengekelch | 95 | 5 | 165580 | 41932 | – | 16864 / 4236 / 2192 / 704 |
 | 14 | Roehrenhorst | 36 | 3 | 174548 | 47068 | – | 28622 / 5462 / 1690 / 866 |
-| 15 | Blasenbusch | 96 | 5 | 211100 | 54684 | – | 54720 / 11240 / 2772 / 1106 |
+| 15 | Blasenbusch | 96 | 5 | 225292 | 54684 | – | 59712 / 12136 / 2772 / 1106 |
 | 16 | Saegefaecher | 30 | 2 | 80584 | 21100 | – | 15736 / 1736 / 756 / 96 |
 | 17 | Schuppenbusch | 44 | 3 | 183188 | 26156 | – | 22080 / 2702 / 728 / 230 |
 | 18 | Tuerkisgabel | 97 | 3 | 88260 | 55452 | – | 26872 / 6112 / 2420 / 1134 |
@@ -54,13 +54,13 @@ Dateigrößen in Byte. Die Teilgröße pro Zeile zählt jeden benötigten Bauste
 
 ## Gesamter Export
 
-- Teile 2752412 Byte
+- Teile 2778972 Byte
 - Luft 376223 Byte
-- Wahrzeichen 2040495 Byte
-- Fernformen 973148 Byte
+- Wahrzeichen 2809183 Byte
+- Fernformen 972988 Byte
 - Fertigmodelle 8127624 Byte
 - Baumsturz mit Platzierungen 1039679 Byte
 - Farbe und Relief 6373517 Byte
-- Bauanleitungen 300614 Byte
+- Bauanleitungen 300634 Byte
 
-Zusammen 21983712 Byte vor dem Unreal-Import. Der Ausbau auf 240 Einträge bei unveränderter Bibliothek und gleichem mittlerem JSON-Verbrauch ergäbe rechnerisch 23.58 MB. Neue Teile, zusätzliche Familien und weitere Fertigmodelle kommen hinzu. Diese Hochrechnung misst weder die Größe des Spiels noch die Bildrate.
+Zusammen 22778820 Byte vor dem Unreal-Import. Der Ausbau auf 240 Einträge bei unveränderter Bibliothek und gleichem mittlerem JSON-Verbrauch ergäbe rechnerisch 24.38 MB. Neue Teile, zusätzliche Familien und weitere Fertigmodelle kommen hinzu. Diese Hochrechnung misst weder die Größe des Spiels noch die Bildrate.

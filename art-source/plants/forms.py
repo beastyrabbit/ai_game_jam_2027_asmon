@@ -73,10 +73,10 @@ def extra(key, l):
             ts = grid((17, 9, 5, 3)[l])
             n = (22, 12, 7, 5)[l]
             z = [Z * (t - 0.055) + ray(t * 4) * 0.027 for t in ts]
-            radii = [0.016 + 0.51 * sin(pi * t**1.18) ** 0.52 for t in ts]
+            radii = [0.014 + 0.445 * sin(pi * t**1.42) ** 0.65 for t in ts]
         if key == "Knolle":
-            n = (19, 10, 6, 4)[l]
-            ts = grid((13, 7, 4, 3)[l])
+            n = (31, 16, 8, 4)[l]
+            ts = grid((17, 8, 4, 3)[l])
             z = [Z * (t - 0.11) for t in ts]
             radii = [0.17 + 0.38 * sin(pi * t**0.71) ** 0.64 for t in ts]
         s.tube(
@@ -85,24 +85,29 @@ def extra(key, l):
             n,
             tile,
             [t * 0.6 for t in ts] if tile not in (0, 8) else None,
-            bark=key != "Blase",
+            bark=key not in ("Blase", "Knolle"),
         )
         if key == "Blase":
             s.wind = [
-                (w, g, 0.35 * min(1, max(0, p.z + 0.22)), a)
+                (w, g, 0.21 * min(1, max(0, p.z + 0.22)), a)
                 for p, (w, g, b, a) in zip(s.points, s.wind)
             ]
-            for j in range((6, 3, 0, 0)[l]):
+            for j in range((9, 4, 0, 0)[l]):
+                vein = len(s.points)
                 s.tube(
                     [
-                        p + ray(j * tau / 6 + t * 0.36) * r
+                        p + ray(j * tau / (9 if not l else 4) + t * 0.51) * r
                         for t, p, r in zip(ts, z, radii)
                     ],
-                    [0.019 * (1 - 0.82 * t) for t in ts],
+                    [0.013 * (1 - 0.78 * t) for t in ts],
                     3,
                     6,
                     wind=[t * 0.6 for t in ts],
                 )
+                for k in range(vein, len(s.points)):
+                    s.uv[k] = (0.333, 0.12 + 0.008 * sin(k * 0.5))
+                    w, g, b, a = s.wind[k]
+                    s.wind[k] = (w, g, 0.38, a)
         if key == "Knolle":
             s.hulls.append((Z * 0.1, Z * 0.76, 0.45))
     elif key == "Rohr":
@@ -319,7 +324,7 @@ def compose(spec, put, branch, rng):
         branch(bend, head, 0.241, "Glatt")
         for i, a in enumerate((0.17, 2.88, -1.98, 0.86)):
             d = ray(a)
-            start = head - Z * (0.069 * i)
+            start = head.lerp(bend, 0.27 * i)
             q = start + d * (0.129 + 0.038 * i) + Z * 0.162
             branch(start, q, 0.126, "Glatt")
             k = (0.68, 0.53, 0.49, 0.39)[i]

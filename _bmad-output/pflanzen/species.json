@@ -122,8 +122,8 @@
  "SM_Blasenbusch": {
   "parts": 96,
   "triangles": [
-   54720,
-   11240,
+   59712,
+   12136,
    2772,
    1106
   ],
@@ -172,9 +172,9 @@
  "SM_Stelzknolle": {
   "parts": 66,
   "triangles": [
-   29768,
-   3492,
-   1290,
+   30352,
+   3620,
+   1310,
    672
   ],
   "family": "Stelzknolle"

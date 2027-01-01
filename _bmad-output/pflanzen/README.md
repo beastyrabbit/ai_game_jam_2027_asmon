@@ -28,7 +28,7 @@ Die drei Segel der Staude 11 wachsen steiler. Die Krümmung sitzt jetzt hauptsä
 
 ## Speicherbedarf
 
-Ohne das Wahrzeichen belegen die 78 FBX, das gemeinsame Farbbild und die drei JSON-Dateien zusammen 19.943.217 Byte vor dem Import. Darin stecken 8.127.624 Byte für sechs Fertigmodelle, die auch als Bauanleitung vorliegen. Falls der Importtest die Teile bestätigt und der Platz knapp wird, diese sechs Vergleichsmodelle beim Packen auslassen. Dann bleiben 11.815.593 Byte Quelldaten. Erst die Messung im gepackten Spiel zeigt die tatsächliche Größe.
+Ohne das Wahrzeichen belegen die 78 FBX, das gemeinsame Farbbild und die drei JSON-Dateien zusammen 19.969.637 Byte vor dem Import. Darin stecken 8.127.624 Byte für sechs Fertigmodelle, die auch als Bauanleitung vorliegen. Falls der Importtest die Teile bestätigt und der Platz knapp wird, diese sechs Vergleichsmodelle beim Packen auslassen. Dann bleiben 11.842.013 Byte Quelldaten. Erst die Messung im gepackten Spiel zeigt die tatsächliche Größe.
 
 ## Test für die Technik
 
@@ -36,7 +36,7 @@ Aus [plants](../../art-source/export/plants/) nur die genannten Dateien verwende
 
 Wie bei den grauen Räumen gilt Unreal in cm, Z oben, cm als Position XYZ, yaw, pitch und roll in Grad als FRotator, scale lokal XYZ vor der Drehung. Import mit Maßstab 1, LOD-Gruppen und Punktfarben übernehmen, keine automatischen Kollisionen. UCX gehört jeweils zum LOD0. Die dünnen Stelzen der Stauden bleiben frei. Die dicken Wurzeln tragen je drei konvexe Körper. Keine Kollision an Blättern oder Früchten. Die Fernform ist 100 cm hoch und erhält den Faktor height_cm / 100. Beim Tausch nur die sichtbare Form wechseln, die Kollision erhalten.
 
-Ein Material M_Wetland, beidseitiges Laub, deckend, ein gemeinsames Farbbild 2048 × 2048 in sRGB. Alpha enthält Relief für die Adern, keine Deckkraft. Punktfarben linear übernehmen. Rot ist die Windstärke von 0 am Stamm bis 1 an den Spitzen. Kapsel und Faden nutzen gemeinsam 0,48 am Aufhängepunkt. Grün markiert die Blattfläche für durchfallendes Licht (32 %), Blau die Leuchtstärke (Faktor 1,38 bei voller Stärke, beim Blasenbusch reicht der Kanal bis 0,35), Alpha ist am Faden 0 am Ansatz und 1 am unteren Ende sowie auf der Kapsel. Auf allen übrigen Teilen bleibt Alpha 0. Bei der Harzkapsel sinkt die Rauheit von 0,63 auf 0,17. Das Knotennetz in der Blender-Datei dient als Vorlage, das Unreal-Material wird einmal zentral benötigt. Das FBX enthält den Materialplatz. Die Bildrate von 60 und das Ziel von 20 MB sind erst im gepackten Spiel prüfbar.
+Ein Material M_Wetland, beidseitiges Laub, deckend, ein gemeinsames Farbbild 2048 × 2048 in sRGB. Alpha enthält Relief für die Adern, keine Deckkraft. Punktfarben linear übernehmen. Rot ist die Windstärke von 0 am Stamm bis 1 an den Spitzen. Kapsel und Faden nutzen gemeinsam 0,48 am Aufhängepunkt. Grün markiert die Blattfläche für durchfallendes Licht (32 %), Blau die Leuchtstärke (Faktor 1,38 bei voller Stärke, beim Blasenbusch reicht der Kanal an den Adern bis 0,38), Alpha ist am Faden 0 am Ansatz und 1 am unteren Ende sowie auf der Kapsel. Auf allen übrigen Teilen bleibt Alpha 0. Bei der Harzkapsel sinkt die Rauheit von 0,63 auf 0,17. Das Knotennetz in der Blender-Datei dient als Vorlage, das Unreal-Material wird einmal zentral benötigt. Das FBX enthält den Materialplatz. Die Bildrate von 60 und das Ziel von 20 MB sind erst im gepackten Spiel prüfbar.
 
 ### Bewegung und Kollision
 
@@ -162,9 +162,9 @@ nice -n 15 flock /tmp/jam-blender-render.lock blender -b --factory-startup -t 5 
 
 [Fernform aus 447 m mit engerem Bildausschnitt](bilder/Baum-Fern.webp) · [Nahform](bilder/Baum.webp) · [Weg unter den Wurzeln](bilder/Baum-Tunnel.webp)
 
-[Standort](../../art-source/export/plants/Wahrzeichen/Standort.json) in Unreal-Zentimetern. Fuß bei Ost 85 m, Nord −460 m, Höhe −12 m. Lokale Höhe 108 m, Spitze auf +96 m. Die Drehung um 180° lässt den Stamm vom Dach aus nach rechts wachsen. Acht Strebenwurzeln auf rund 54 m Durchmesser, zwölf Gabeln und 26 abstehende Rindenplatten. Die vier Stufen haben 41.812, 16.006, 5.126 und 1.322 Dreiecke. 66 einfache Körper decken Stamm und Wurzeln ab. Fernbild und Wurzelprobe stehen auf neutralem Boden.
+[Standort](../../art-source/export/plants/Wahrzeichen/Standort.json) in Unreal-Zentimetern. Fuß bei Ost 85 m, Nord −460 m, Höhe −12 m. Lokale Höhe 108 m, Spitze auf +96 m. Die Drehung um 180° lässt den Stamm vom Dach aus nach rechts wachsen. Acht Strebenwurzeln auf rund 54 m Durchmesser, 19 niedrige Außenwurzeln bis rund 53 m vom Mittelpunkt, zwölf Gabeln und 26 abstehende Rindenplatten. Die vier Stufen haben 53.599, 22.091, 7.041 und 1.894 Dreiecke. 104 einfache Körper decken Stamm und Wurzeln ab. Fernbild und Wurzelprobe stehen auf neutralem Boden.
 
-Die drei Wegmitten sind lokal in Unreal-Zentimetern angegeben. Beim ersten und zweiten Weg in Y-Richtung gehen, beim dritten in X-Richtung. check.py prüft an jedem Weg einen 11 m langen freien Bereich von 5 × 5 m gegen die Nahform und Kollisionskörper. Die Spielwelt muss den Boden in diesen Bereichen entsprechend freihalten. Terrainanpassung und Laufprobe in Unreal stehen aus. Das Wahrzeichen belegt separat 2.040.495 Byte einschließlich Standort.
+Die drei Wegmitten sind lokal in Unreal-Zentimetern angegeben. Beim ersten und zweiten Weg in Y-Richtung gehen, beim dritten in X-Richtung. check.py prüft an jedem Weg einen 11 m langen freien Bereich von 5 × 5 m gegen die Nahform und Kollisionskörper. Die Spielwelt muss den Boden in diesen Bereichen entsprechend freihalten. Terrainanpassung und Laufprobe in Unreal stehen aus. Das Wahrzeichen belegt separat 2.809.183 Byte einschließlich Standort.
 
 ```sh
 nice -n 15 blender -b --factory-startup -t 5 --python-exit-code 1 -P art-source/plants/plants.py -- giant
@@ -194,4 +194,18 @@ nice -n 15 flock /tmp/jam-blender-render.lock blender -b --factory-startup -t 5 
 
 ```sh
 nice -n 15 python art-source/plants/movie.py /tmp/dch-flight
+```
+
+## Zweite Fassung des Wahrzeichens
+
+[Abendblick vom Dach](bilder/Wahrzeichen-Dach.webp). Der Bildausschnitt folgt der Sumpfvorlage mit zwei Sonnen und freier Sicht auf den Baum. Die Probe nutzt die Höhe und Entfernung der Karte. Die Fernlandschaft bleibt eine Kulisse. Der Stamm trägt ausgebleichte, eingerissene Rinde und kurze abgebrochene Stümpfe. An der rechten Gabel hängen ausgefranste Fasern. Über die Form der abstehenden Platten und Vertiefungen entscheidet die Nahansicht.
+
+Beim Bau des Wahrzeichens liegen alle Gabelansätze auf der Mittellinie des tragenden Astes. Die Prüfung der übrigen Bäume vergleicht die Ast-, Glatt- und Wulstteile aller drei nahen Stufen mit den anderen tragenden Teilen anhand der FBX-Dreiecke. Ein vollständig eingebetteter Ansatz zählt ebenfalls als Kontakt. Das erkennt lose Teile, aber keine unschönen sichtbaren Nähte. Beim Schleierbaum und Segelbaum wurden lose Ansätze korrigiert. Die Knolle von 06 ist gerundet, die Hüllen von 15 sind schmaler und zeigen hellere Adern im Gegenlicht.
+
+```sh
+nice -n 15 blender -b --factory-startup -t 5 --python-exit-code 1 -P art-source/plants/branch_check.py
+```
+
+```sh
+nice -n 15 flock /tmp/jam-blender-render.lock blender -b --factory-startup -t 5 art-source/plants/Pflanzen.blend --python-exit-code 1 -P art-source/plants/preview.py -- land roof
 ```

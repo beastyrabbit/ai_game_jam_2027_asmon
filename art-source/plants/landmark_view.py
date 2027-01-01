@@ -26,6 +26,7 @@ for ob in scene.objects:
         ob.hide_render = not ob.name.endswith("0")
 camera((-3500, -28300, 6580), (1500, 0, 5150), 20500)
 shot("Baum")
+sun((0.32, 0.81, -0.24), 3.7, (0.63, 0.71, 0.88))
 cam = camera((1740, -1110, 170), (1750, 0, 358), 1)
 cam.data.type = "PERSP"
 cam.data.lens = 21

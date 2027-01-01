@@ -8,7 +8,7 @@ def giant(l):
     def wood(coords, radii, kind=1, solid=False, tile=0):
         path = list(map(V, coords))
         steps = ((6, 4, 2, 1), (4, 3, 2, 1), (3, 2, 1, 1))[kind][l]
-        n = ((34, 20, 11, 7), (15, 9, 6, 4), (7, 5, 4, 3))[kind][l]
+        n = ((34, 20, 11, 7), (15, 9, 6, 4), (5, 4, 3, 3))[kind][l]
         spine = []
         widths = []
         for i, (p, q) in enumerate(zip(path, path[1:])):
@@ -21,7 +21,23 @@ def giant(l):
                 widths.append(radii[i] * (1 - t) + radii[i + 1] * t)
             if solid and min(radii[i : i + 2]) > 0.42:
                 s.hulls.append((p, q, 0.9 * min(radii[i : i + 2])))
-        s.tube(spine + path[-1:], widths + radii[-1:], n, tile, bark=True)
+        start = len(s.points)
+        s.tube(
+            spine + path[-1:],
+            widths + radii[-1:],
+            n,
+            7 if tile == 0 else tile,
+            bark=True,
+        )
+        if tile == 0:
+            for j in range(len(spine) + 1):
+                for k in range(n + 1):
+                    idx = start + j * (n + 1) + k
+                    # Mirrored repeats avoid bleeding between islands in the atlas.
+                    u = abs(1 - (k * (6 if kind < 2 else 2) / n) % 2)
+                    v = abs(1 - (j / (steps * 1.6)) % 2)
+                    s.uv[idx] = (0.379 + 0.116 * u, 0.129 + 0.116 * v)
+        return spine + path[-1:]
 
     trunk = [
         (0, 0, -3),
@@ -36,7 +52,7 @@ def giant(l):
         (46, -1, 108),
     ]
     rs = [11.6, 10.4, 9, 8, 7, 5, 3.8, 2.4, 1.3, 0.16]
-    wood(trunk, rs, 0, True)
+    main = wood(trunk, rs, 0, True)
     twigs = [
         [(21, 1, 62), (36, 0, 65), (48, -1, 71), (65, 0, 78)],
         [(25, 0, 72), (23, 1, 83), (26, 3, 93)],
@@ -53,11 +69,18 @@ def giant(l):
     ]
     for i, coords in enumerate(twigs):
         k = (4, 2, 2, 1, 3, 2.6, 2, 2.4, 3, 2, 2, 1.4)[i]
-        wood(coords, [k * (1 - 0.955 * t) for t in grid(len(coords) - 1)])
-        for j in (1, 2):
+        parent = right if i in (9, 11) else main
+        coords[0] = min(parent, key=lambda v: (v - V(coords[0])).length)
+        assert any((V(coords[0]) - v).length < 1e-5 for v in parent)
+        radii = [k * (1 - 0.955 * t) for t in grid(len(coords) - 1)]
+        line = wood(coords, radii)
+        if not i:
+            right = line
+        for j in range(1, len(coords) - 1):
             p = V(coords[j])
             d = V(coords[j]) - V(coords[j - 1])
             h = V(((-1) ** (j + i) * 3, (-1) ** i * 2, 4))
+            assert min((p - v).length for v in line) < 0.001
             if l < 3 or j == 1:
                 wood(
                     [
@@ -66,7 +89,7 @@ def giant(l):
                         p + h + d * 0.45,
                         p + h + d * 0.65 + Z * 2,
                     ],
-                    [k * 0.41, 0.56, 0.27, 0.045],
+                    [radii[j] * 0.55, radii[j] * 0.39, radii[j] * 0.21, 0.035],
                     2,
                 )
     for i in range(8):
@@ -80,7 +103,39 @@ def giant(l):
             Z * (8.4 + 1.6 * sin(i)) + d * 22 - side * 0.6,
             d * 26.65 - Z * 1,
         ]
-        wood(route, [5.6, 4, 2.9, 2.3, 1.2], 1, True)
+        root = wood(route, [5.6, 4, 2.9, 2.3, 1.2], 1, True)
+        if not l:
+            for j in range(10):
+                rows = []
+                for k, centre in enumerate(root):
+                    t = k / (len(root) - 1)
+                    a = tau * j / 10 + sin(5 * t + j) * 0.31
+                    tangent = (
+                        root[min(k + 1, len(root) - 1)] - root[max(k - 1, 0)]
+                    ).normalized()
+                    across = tangent.cross(side).normalized()
+                    r = [5.6, 4, 2.9, 2.3, 1.2]
+                    radius = r[min(k // 4, 4)] * (1 - k % 4 / 4) + r[
+                        min(k // 4 + 1, 4)
+                    ] * (k % 4 / 4)
+                    rows.append(
+                        [
+                            s.point(
+                                centre
+                                + (
+                                    side * cos(a + 0.18 * u)
+                                    + across * sin(a + 0.18 * u)
+                                )
+                                * radius
+                                * (1.09 - 0.24 * abs(u) + 0.05 * sin(8 * t + j)),
+                                7,
+                                0.5 + 0.48 * u,
+                                abs(1 - (k / 3) % 2),
+                            )
+                            for u in (-1, 0, 1)
+                        ]
+                    )
+                s.strip(rows)
         for j in (-1, 1):
             q = route[3]
             wood(
@@ -107,7 +162,7 @@ def giant(l):
                     2,
                 )
     if l < 3:
-        for i in range((34, 19, 10)[l]):
+        for i in range((25, 12, 7)[l]):
             a = i * 2.4
             coords = [
                 V(p) + ray(a + j * 0.32) * r * 0.9
@@ -143,16 +198,94 @@ def giant(l):
                                 + 0.16 * cos(6 * u)
                             )
                         )
-                        row.append(s.point(q, 0, 0.5 + 0.28 * u, t))
+                        row.append(s.point(q, 7, 0.5 + 0.28 * u, t))
                     rows.append(row)
                 s.strip(rows if sign > 0 else rows[::-1])
-    for i in range((47, 28, 12, 5)[l]):
-        t = rng.random()
-        p = V((26 + 32 * t, 0, 64.5 + 12 * t))
-        h = rng.uniform(3, 14) * (1.3 - t * 0.49)
-        wood(
-            [p, p - Z * h * 0.52 + V((0.25, 0, 0)), p - Z * h], [0.37, 0.19, 0.04], 2, 4
+    # Tattered strips torn from the limb itself.
+    for i in range((36, 19, 10, 5)[l]):
+        p = right[rng.randrange(1, len(right) - 1)]
+        h = rng.uniform(3, 14)
+        w = rng.uniform(0.09, 0.43)
+        rows = []
+        for t in grid((9, 6, 4, 3)[l]):
+            q = p + V(
+                (sin(t * 5 + i) * t + 1.6 * t * t, 0.52 * sin(i + t * 6) * t, -h * t)
+            )
+            rows.append(
+                [
+                    s.point(
+                        q + V((u * w * (1 - 0.94 * t), u * 0.05, 0)),
+                        7,
+                        0.5 + 0.28 * u,
+                        t,
+                    )
+                    for u in (-1, 1)
+                ]
+            )
+        s.strip(rows)
+    # Low radiating roots. Keep the three tangent lanes clear.
+    for i in range(19):
+        d = ray(i * tau / 19)
+        side = Z.cross(d)
+        j = round(i * 8 / 19) % 8
+        anchor = (
+            ray(j * tau / 8) * 22
+            + Z * (8.4 + 1.6 * sin(j))
+            - Z.cross(ray(j * tau / 8)) * 0.6
         )
+        length = 43 + 10 * cos(i * 2.7)
+        turn = side * (sin(i * 4.1) * 5)
+        path = [
+            anchor,
+            d * 28 + Z * (4.6 + 1.75 * cos(i)),
+            d * 36 + turn + Z * 2,
+            d * length + turn * 0.75 - Z * 0.6,
+        ]
+        wood(path, [2.45, 3.8, 1.8, 0.22], 1, True)
+        if l < 3:
+            for sign in (-1, 1):
+                end = d * (length - 1) + side * sign * 6
+                wood(
+                    [path[1], path[2] + side * sign * 3, end - Z * 0.5],
+                    [1.35, 1, 0.28],
+                    2,
+                )
+        if l < 2:
+            for k in range(3):
+                wood(
+                    [
+                        v + side * (k - 1) * 1.13 + Z * r
+                        for v, r in zip(path, [1, 3, 1, 0.08])
+                    ],
+                    [0.81, 0.8, 0.42, 0.08],
+                    2,
+                    False,
+                    4 if i % 3 == 0 else 7,
+                )
+    # Broken limbs and raised lips around dark hollows.
+    for j in (2, 3, 4, 5):
+        d = ray(j * 2.5)
+        a = V(trunk[j])
+        b = a + d * (rs[j] + 5) + Z * 6
+        wood([a, b - Z * 2, b], [2.5, 1.61, 1.43])
+        if l < 3:
+            for i in range(7):
+                q = b + ray(i * 0.898)
+                wood([q - Z * 1.6, q + Z * rng.uniform(0.32, 3.2)], [0.49, 0.045], 2)
+    if l < 3:
+        for i in range(7):
+            a = 1.6 + i * 0.89
+            d = ray(a)
+            side = Z.cross(d)
+            p = V((-1, 0, 12)) + d * 10.4 + Z * (i % 3) * 1.1
+            rim = [
+                p + side * (1.9 * sin(t * tau)) + Z * (3.25 * cos(t * tau)) + d * 0.32
+                for t in grid(13)
+            ]
+            wood(rim, [0.61] * len(rim), 2)
+            centre = s.point(p - d * 1.6, 0, 0.01, 0.01)
+            loop = [s.point(q, 0, 0.02, 0.02) for q in rim]
+            s.faces.extend((centre, x, y) for x, y in zip(loop, loop[1:]))
     factor = 108 / max(p.z for p in s.points)
     s.points = [V((p.x, p.y, p.z * factor)) for p in s.points]
     s.hulls = [

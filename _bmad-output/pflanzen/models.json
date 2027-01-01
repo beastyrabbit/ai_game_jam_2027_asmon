@@ -257,11 +257,11 @@
  },
  "SM_P_Blase": {
   "triangles": [
-   1412,
-   404,
+   1724,
+   460,
    80
   ],
-  "bytes": 81980,
+  "bytes": 96172,
   "collision": 0,
   "height_cm": 95
  },
@@ -317,13 +317,13 @@
  },
  "SM_P_Knolle": {
   "triangles": [
-   528,
-   156,
-   56
+   1112,
+   284,
+   76
   ],
-  "bytes": 44716,
+  "bytes": 57084,
   "collision": 1,
-  "height_cm": 91
+  "height_cm": 89
  },
  "SM_P_Polster": {
   "triangles": [
@@ -543,7 +543,7 @@
   "triangles": [
    672
   ],
-  "bytes": 40924,
+  "bytes": 40764,
   "collision": 0,
   "height_cm": 100
  },

@@ -354,11 +354,15 @@ def parapet():
             plate(x + dx, -1830, 1106, 1.2, 0.65, 1.2, edge)
 
 
+if "roof" in sys.argv:
+    exec((src / "roof.py").read_text())
 for label, pos, target, lens in [
     ("Sumpf", (170, -1610, elevation(170, -1610) + 163), (155, 1300, 357), 21),
     ("Ufer", (185, -1620, 137), (-12, -1370, 32), 33),
     ("Sumpf-Dach", (250, -1990, 1213), (10, 3100, 510), 21),
 ]:
+    if "roof" in sys.argv:
+        break
     if label == "Sumpf-Dach":
         parapet()
     scene.view_settings.exposure = 0.68 if label == "Ufer" else 0
