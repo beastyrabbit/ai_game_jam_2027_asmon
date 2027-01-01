@@ -13,3 +13,4 @@ Die vier rechten Spalten geben je Stufe die größte Dreieckszahl eines ganzen B
 | Ansicht | Einbau | Bäume | Byte | Nah | Mittel | Weit | Letzte Geometrie |
 |---|---|---:|---:|---:|---:|---:|---:|
 | [Schirmbaum](bilder/Holz-Schirmbaum.webp) | [Liste](../../art-source/export/plants/timber/Schirmbaum.json) | 10 | 695928 | 77446 | 31232 | 6978 | 2322 |
+| [Netzbogen](bilder/Holz-Netzbogen.webp) | [Liste](../../art-source/export/plants/timber/Netzbogen.json) | 9 | 615212 | 107208 | 33432 | 11448 | 4032 |

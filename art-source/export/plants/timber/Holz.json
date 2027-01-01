@@ -31,5 +31,16 @@
     "bytes": 126764,
     "collision": 1,
     "height_cm": 102
+  },
+  "SM_Holz_Bogen": {
+    "triangles": [
+      3148,
+      620,
+      196,
+      60
+    ],
+    "bytes": 159612,
+    "collision": 8,
+    "height_cm": 103
   }
 }
