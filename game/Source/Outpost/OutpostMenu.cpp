@@ -21,6 +21,7 @@
 #include "Internationalization/PolyglotTextData.h"
 #include "Internationalization/TextLocalizationManager.h"
 #include "JsonObjectConverter.h"
+#include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Layout/Clipping.h"
 #include "Misc/FileHelper.h"
@@ -363,6 +364,29 @@ namespace OutpostMenuRules
 		default:
 			return bAutoOpenMainMenuAllowed ? EOutpostMenuScreen::MainMenu : EOutpostMenuScreen::Closed;
 		}
+	}
+
+	bool ShouldPauseSimulationInMenu(
+		ENetMode NetMode,
+		EOutpostMenuScreen Screen,
+		EOutpostSessionState SessionState,
+		bool bInitialCheckDone,
+		bool bAutoOpenMainMenuAllowed)
+	{
+		// Multiplayer (dedicated server, listen server, network client) must NEVER pause!
+		if (NetMode != NM_Standalone)
+		{
+			return false;
+		}
+		if (Screen == EOutpostMenuScreen::MainMenu)
+		{
+			return true;
+		}
+		if (!bInitialCheckDone)
+		{
+			return ResolveDesiredScreenAfterWorldLoad(SessionState, bAutoOpenMainMenuAllowed) == EOutpostMenuScreen::MainMenu;
+		}
+		return false;
 	}
 
 	bool LoadConfigFromFile(const FString& FilePath, FOutpostMenuConfig& OutConfig, FString* OutError)
@@ -2045,6 +2069,7 @@ private:
 			AddSlider(TEXT("HudScale"), Loc(TEXT("SetInterfaceSize"), TEXT("Interface size")), D.InterfaceSizePercent, 75, 150, 5, TEXT("%"),
 				Loc(TEXT("HintInterfaceSize"), TEXT("Scales the combat HUD elements larger or smaller on screen.")));
 			AddToggle(TEXT("StreamMode"), Loc(TEXT("SetStreamMode"), TEXT("Stream mode")), D.bStreamMode, Loc(TEXT("HintStreamMode"), TEXT("Hides the names and chat of other players")));
+			AddToggle(TEXT("ControlHints"), Loc(TEXT("SetControlHints"), TEXT("Control hints")), D.bShowControlHints, Loc(TEXT("HintControlHints"), TEXT("Shows brief one-time control prompts for new actions.")));
 			break;
 		}
 		case EOutpostSettingsTab::Comfort:
@@ -2568,6 +2593,7 @@ private:
 		else if (Id == TEXT("DamageNumbers")) { D.DamageNumbers = static_cast<EOutpostDamageNumberMode>((static_cast<int32>(D.DamageNumbers) + Delta + 3) % 3); }
 		else if (Id == TEXT("HudScale")) { D.InterfaceSizePercent = FMath::Clamp(D.InterfaceSizePercent + Delta * 5, 75, 150); }
 		else if (Id == TEXT("StreamMode")) { D.bStreamMode = !D.bStreamMode; }
+		else if (Id == TEXT("ControlHints")) { D.bShowControlHints = !D.bShowControlHints; }
 		else if (Id == TEXT("CameraShake")) { D.CameraShake = FMath::Clamp(D.CameraShake + Delta * 5, 0, 100); }
 		else if (Id == TEXT("FewerFlashes")) { D.bFewerFlashes = !D.bFewerFlashes; }
 		else if (Id == TEXT("HitEffects")) { D.bReducedHitEffects = !D.bReducedHitEffects; }
@@ -2707,7 +2733,8 @@ private:
 
 	FSlateFontInfo MakeFont(const TSharedPtr<FStandaloneCompositeFont>& FontAsset, const FName& FaceName, float UnscaledPx, float Scale, int32 OutlinePx, bool bMono = false) const
 	{
-		const float PtSize = FMath::Max(8.f, UnscaledPx * Scale * 0.75f);
+		// Keep 1280x720 legible (>= 10.5 pt minimum)
+		const float PtSize = FMath::Max(10.5f, UnscaledPx * Scale * 0.75f);
 		const FFontOutlineSettings Outline(FMath::Max(1, FMath::RoundToInt(OutlinePx * Scale)), FLinearColor(0.02f, 0.02f, 0.02f, 0.85f));
 		FSlateFontInfo Info = FontAsset.IsValid()
 			? FSlateFontInfo(FontAsset, PtSize, FaceName, Outline)
@@ -4352,11 +4379,15 @@ void UOutpostMenuSubsystem::LoadResources()
 	LoadBrush(Config.Images.PanelFrame, PanelFrameBrush);
 }
 
-bool UOutpostMenuSubsystem::ShouldAutoOpenMainMenu(UWorld* World) const
+bool UOutpostMenuSubsystem::ShouldAutoOpenMainMenu(const UWorld* World) const
 {
 	if (!World || !World->IsGameWorld() || World->GetNetMode() == NM_DedicatedServer)
 	{
 		return false;
+	}
+	if (bForceAutoOpenMainMenuForTests)
+	{
+		return true;
 	}
 	if (IsRunningCommandlet() || !FSlateApplication::IsInitialized())
 	{
@@ -4369,6 +4400,56 @@ bool UOutpostMenuSubsystem::ShouldAutoOpenMainMenu(UWorld* World) const
 	if (const IConsoleVariable* AutoVar = IConsoleManager::Get().FindConsoleVariable(TEXT("outpost.Autopilot")); AutoVar && AutoVar->GetInt() != 0)
 	{
 		return false;
+	}
+	return true;
+}
+
+bool UOutpostMenuSubsystem::IsSoloMainMenuSimulationHeld(const UWorld* World) const
+{
+	const UWorld* TargetWorld = World ? World : (GetGameInstance() ? GetGameInstance()->GetWorld() : nullptr);
+	if (!TargetWorld || !TargetWorld->IsGameWorld())
+	{
+		return false;
+	}
+	const UOutpostSessionSubsystem* Session = GetSession();
+	const EOutpostSessionState SessionState = Session ? Session->GetState() : EOutpostSessionState::Idle;
+	return OutpostMenuRules::ShouldPauseSimulationInMenu(
+		TargetWorld->GetNetMode(),
+		CurrentScreen,
+		SessionState,
+		bInitialMainMenuChecked,
+		ShouldAutoOpenMainMenu(TargetWorld));
+}
+
+bool UOutpostMenuSubsystem::SyncSoloMainMenuSimulationPause(UWorld* World)
+{
+	UWorld* TargetWorld = World ? World : (GetGameInstance() ? GetGameInstance()->GetWorld() : nullptr);
+	if (!TargetWorld || !TargetWorld->IsGameWorld())
+	{
+		return false;
+	}
+	// Never pause multiplayer servers or clients!
+	if (TargetWorld->GetNetMode() != NM_Standalone)
+	{
+		return false;
+	}
+	const bool bShouldPause = IsSoloMainMenuSimulationHeld(TargetWorld);
+	APlayerController* PC = GetGameInstance() ? GetGameInstance()->GetFirstLocalPlayerController(TargetWorld) : nullptr;
+	if (!PC)
+	{
+		PC = TargetWorld->GetFirstPlayerController();
+	}
+	if (!PC)
+	{
+		return false;
+	}
+	if (bShouldPause)
+	{
+		OnResetGameplayInput.Broadcast();
+	}
+	if (TargetWorld->IsPaused() != bShouldPause)
+	{
+		return PC->SetPause(bShouldPause);
 	}
 	return true;
 }
@@ -4413,6 +4494,8 @@ void UOutpostMenuSubsystem::OnGameModePostLogin(AGameModeBase* GameMode, APlayer
 	if (UWorld* World = NewPlayer->GetWorld(); World && World->GetGameInstance() == GetGameInstance())
 	{
 		EnsureUnstuckComponentOnController(NewPlayer);
+		// Immediately pause standalone world simulation at PostLogin when Main Menu will auto-open (finding #1).
+		SyncSoloMainMenuSimulationPause(World);
 	}
 }
 
@@ -4432,6 +4515,7 @@ void UOutpostMenuSubsystem::OnPostWorldInitialization(UWorld* World, const UWorl
 	}
 	bInitialMainMenuChecked = false;
 	EnsureServerUnstuckComponents(World);
+	SyncSoloMainMenuSimulationPause(World);
 }
 
 void UOutpostMenuSubsystem::OnWorldBeginTearDown(UWorld* World)
@@ -4677,6 +4761,7 @@ void UOutpostMenuSubsystem::OpenMainMenu()
 		MenuWidget->SetVisibility(EVisibility::Visible);
 	}
 	ApplyInputModeForScreen();
+	SyncSoloMainMenuSimulationPause(GetTickableGameObjectWorld());
 }
 
 void UOutpostMenuSubsystem::OpenEscapeMenu()
@@ -4694,6 +4779,7 @@ void UOutpostMenuSubsystem::OpenEscapeMenu()
 		MenuWidget->SetVisibility(EVisibility::Visible);
 	}
 	ApplyInputModeForScreen();
+	SyncSoloMainMenuSimulationPause(GetTickableGameObjectWorld());
 }
 
 void UOutpostMenuSubsystem::OpenConnectionOverlay()
@@ -4707,6 +4793,7 @@ void UOutpostMenuSubsystem::OpenConnectionOverlay()
 		MenuWidget->SetVisibility(EVisibility::Visible);
 	}
 	ApplyInputModeForScreen();
+	SyncSoloMainMenuSimulationPause(GetTickableGameObjectWorld());
 }
 
 void UOutpostMenuSubsystem::PlayRequested()
@@ -4765,6 +4852,7 @@ void UOutpostMenuSubsystem::CloseMenu()
 		MenuWidget->SetVisibility(EVisibility::Collapsed);
 	}
 	ApplyInputModeForScreen();
+	SyncSoloMainMenuSimulationPause(GetTickableGameObjectWorld());
 }
 
 void UOutpostMenuSubsystem::ToggleEscapeMenu()
@@ -4939,9 +5027,13 @@ void UOutpostMenuSubsystem::HandleSessionStateChanged(EOutpostSessionState NewSt
 		break;
 
 	case EOutpostSessionState::Idle:
-		if (CurrentScreen == EOutpostMenuScreen::ConnectionOverlay)
+		if (CurrentScreen != EOutpostMenuScreen::MainMenu)
 		{
 			OpenMainMenu();
+		}
+		else
+		{
+			SyncSoloMainMenuSimulationPause(GetTickableGameObjectWorld());
 		}
 		if (MenuWidget.IsValid() && !StatusNotice.IsEmpty())
 		{
@@ -5130,11 +5222,20 @@ void UOutpostMenuSubsystem::Tick(float DeltaTime)
 			ApplyInputModeForScreen();
 			break;
 		}
+		SyncSoloMainMenuSimulationPause(World);
 	}
+	else
+	{
+		SyncSoloMainMenuSimulationPause(World);
+	}
+
+	const float RealDt = (DeltaTime > KINDA_SMALL_NUMBER)
+		? DeltaTime
+		: (FSlateApplication::IsInitialized() ? FMath::Clamp(FSlateApplication::Get().GetDeltaTime(), 0.f, 0.1f) : (1.f / 60.f));
 
 	if (UOutpostSettings* Settings = GetSettings())
 	{
-		if (Settings->TickPendingVideoModeConfirm(DeltaTime) && MenuWidget.IsValid())
+		if (Settings->TickPendingVideoModeConfirm(RealDt) && MenuWidget.IsValid())
 		{
 			MenuWidget->SetStatus(OutpostMenuRules::GetLocalizedText(TEXT("VideoRevertedNotice"), TEXT("Display settings were reverted.")).ToString(), 5.f);
 		}
@@ -5142,7 +5243,7 @@ void UOutpostMenuSubsystem::Tick(float DeltaTime)
 
 	if (MenuWidget.IsValid() && IsMenuOpen())
 	{
-		MenuWidget->StepAnimations(DeltaTime);
+		MenuWidget->StepAnimations(RealDt);
 	}
 }
 
