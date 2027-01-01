@@ -2185,8 +2185,15 @@ int64 UOutpostInventoryComponent::ServerGrantQuestItem(
 	}
 
 	// If already equipped in the target slot with this exact DefId, return existing instance idempotently.
-	auto ResolveEquipSlot = [this, Def]() -> EOutpostEquipSlot
+	const bool bIsDedicatedPatienceSlot = (Def->Id == FName(TEXT("patience")) || Def->WeaponFamily == FName(TEXT("patience")));
+	auto ResolveEquipSlot = [this, Def, bIsDedicatedPatienceSlot]() -> EOutpostEquipSlot
 	{
+		if (bIsDedicatedPatienceSlot)
+		{
+			// game-design.md: Patience unlocks and occupies the dedicated second weapon set (WeaponSet2Main)
+			// so the player keeps their primary rifle in WeaponSet1Main and can swap freely between both sets.
+			return EOutpostEquipSlot::WeaponSet2Main;
+		}
 		if (Def->Category == EOutpostItemCategory::MainWeapon)
 		{
 			return (ActiveWeaponSet == 1) ? EOutpostEquipSlot::WeaponSet2Main : EOutpostEquipSlot::WeaponSet1Main;
@@ -2203,6 +2210,11 @@ int64 UOutpostInventoryComponent::ServerGrantQuestItem(
 	{
 		if (const FOutpostItemInstance* AlreadyEquipped = GetEquippedItem(TargetSlot); AlreadyEquipped && AlreadyEquipped->DefId == DefId)
 		{
+			if (bIsDedicatedPatienceSlot && ActiveWeaponSet != 1)
+			{
+				ActiveWeaponSet = 1;
+				CommitMutation(true);
+			}
 			return AlreadyEquipped->InstanceId;
 		}
 	}
@@ -2301,6 +2313,10 @@ int64 UOutpostInventoryComponent::ServerGrantQuestItem(
 			EquippedItems.Add(MoveTemp(NewEntry));
 		}
 
+		if (bIsDedicatedPatienceSlot)
+		{
+			ActiveWeaponSet = 1;
+		}
 		CommitMutation(true);
 		return Inst.InstanceId;
 	}

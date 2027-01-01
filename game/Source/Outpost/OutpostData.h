@@ -33,6 +33,12 @@ struct FOutpostWeaponDef
 	UPROPERTY() TArray<float> RecoilYaw;
 	UPROPERTY() float RecoilRecovery = 0.5f;
 	UPROPERTY() FString Sound;
+	/** Movement speed scale while this weapon is active (1.0 for normal weapons; < 1.0 for heavy weapons like Patience). */
+	UPROPERTY() float MoveSpeedScale = 1.f;
+	/** Turn/look speed scale while this weapon is active (1.0 for normal weapons; < 1.0 for heavy weapons like Patience). */
+	UPROPERTY() float TurnSpeedScale = 1.f;
+	/** True for heavy weapons (e.g. Patience) with slow spin-up, own weapon set slot and heavier handling. */
+	UPROPERTY() bool HeavyWeapon = false;
 
 	float ShotInterval() const { return 60.f / FMath::Max(1.f, RoundsPerMinute); }
 

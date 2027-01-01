@@ -19,12 +19,13 @@
 		},
 		{
 			"id": "patience", "name": "Patience", "automatic": true,
-			"damage": 34, "roundsPerMinute": 520, "magazine": 75, "reserve": -1,
+			"damage": 34, "roundsPerMinute": 520, "magazine": 75, "reserve": 600,
 			"reloadSeconds": 2.9, "reloadInsertAt": 0.72, "weakspotMultiplier": 1.85,
 			"rangeMeters": 130, "spreadHipDegrees": 1.35, "spreadAimDegrees": 0.22, "knockback": 165,
 			"recoilPitch": [0.56, 0.50, 0.42, 0.34, 0.28, 0.24],
 			"recoilYaw": [0.0, 0.06, -0.06, 0.10, -0.10, 0.04],
-			"recoilRecovery": 0.5, "sound": "rifle"
+			"recoilRecovery": 0.5, "sound": "rifle",
+			"moveSpeedScale": 0.82, "turnSpeedScale": 0.78, "heavyWeapon": true
 		},
 		{
 			"id": "maschinenpistole", "name": "Hush SMG", "automatic": true,

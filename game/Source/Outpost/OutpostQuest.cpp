@@ -5074,9 +5074,22 @@ void UOutpostQuestSubsystem::SyncCharacterQuestBuffs()
 		return;
 	}
 	const FGameplayTag PatienceTag = FGameplayTag::RequestGameplayTag(FName(TEXT("Player.Weapon.Patience")), false);
-	const FGameplayTag SpeakersTag = FGameplayTag::RequestGameplayTag(FName(TEXT("Outpost.Buff.SpeakersMusic")), false);
-	const bool bSpeakersWaveBuff = ActiveWave.bActive && SpeakersTag.IsValid() && WorldTags.HasTag(SpeakersTag);
-	const float ReloadMult = bSpeakersWaveBuff ? 1.25f : 1.0f;
+	const FGameplayTag SpeakersMusicTag = FGameplayTag::RequestGameplayTag(FName(TEXT("Outpost.Buff.SpeakersMusic")), false);
+	const FGameplayTag RepairSpeakersTag = FGameplayTag::RequestGameplayTag(FName(TEXT("Outpost.Repair.Speakers")), false);
+	const FGameplayTag RepairEastGunTag = FGameplayTag::RequestGameplayTag(FName(TEXT("Outpost.Repair.EastGun")), false);
+	const FGameplayTag RepairClockTag = FGameplayTag::RequestGameplayTag(FName(TEXT("Outpost.Repair.Clock")), false);
+
+	const bool bSpeakersRepaired = RepairSpeakersTag.IsValid() && WorldTags.HasTag(RepairSpeakersTag);
+	const bool bEastGunRepaired = RepairEastGunTag.IsValid() && WorldTags.HasTag(RepairEastGunTag);
+	const bool bClockRepaired = RepairClockTag.IsValid() && WorldTags.HasTag(RepairClockTag);
+
+	// H2b repair bonuses:
+	// - Speakers repaired + military song playing during the wave (with Patience): +25% reload speed (1.25x).
+	// - All three H2b repairs completed (persisted via WorldTag:Outpost.Repair.*): +10% lasting outpost reload readiness (1.10x).
+	const bool bSpeakersWaveBuff = ActiveWave.bActive && bSpeakersRepaired
+		&& SpeakersMusicTag.IsValid() && WorldTags.HasTag(SpeakersMusicTag);
+	const bool bAllThreeRepairsDone = bSpeakersRepaired && bEastGunRepaired && bClockRepaired;
+	const float ReloadMult = bSpeakersWaveBuff ? 1.25f : (bAllThreeRepairsDone ? 1.10f : 1.0f);
 
 	for (TActorIterator<AOutpostCharacter> It(World); It; ++It)
 	{

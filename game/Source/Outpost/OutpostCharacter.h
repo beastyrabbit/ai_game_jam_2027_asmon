@@ -142,9 +142,17 @@ public:
 	/** True while the view sits at the sight of the weapon. */
 	bool IsLookingThroughSight() const { return bSightUp && EyeBlend > 0.8f; }
 
-	/** Quest/buff hooks (for Outpost.Buff.SpeakersMusic reload bonus & Player.Weapon.Patience unlock). */
+	/** Quest/buff hooks (for Outpost.Buff.SpeakersMusic / H2b repair bonuses & Player.Weapon.Patience unlock). */
+	float GetEffectiveReloadSecondsForSlot(int32 SlotIndex) const;
 	void SetReloadSpeedMultiplier(float InMultiplier);
 	float GetReloadSpeedMultiplier() const { return ReloadSpeedMultiplier; }
+	/** Heavy-weapon handling scales from weapons.json (strictly 1.0 for normal weapons so 7f5a804 feel stays identical). */
+	float GetActiveWeaponMoveSpeedScale() const;
+	float GetActiveWeaponTurnSpeedScale() const;
+	/** Awakened weapon soul & attachment modifiers (strictly 1.0 / 0.0 when no bonuses exist, preserving 7f5a804 base weapons). */
+	float GetWeaponDamageMultiplierForSlot(int32 SlotIndex) const;
+	float GetWeaponWeakspotBonusForSlot(int32 SlotIndex) const;
+	float GetWeaponReloadBonusMultiplierForSlot(int32 SlotIndex) const;
 	/** Quest unlock flag for Player.Weapon.Patience. */
 	void SetPatienceUnlocked(bool bUnlocked);
 	bool HasPatienceUnlocked() const { return bPatienceUnlocked; }

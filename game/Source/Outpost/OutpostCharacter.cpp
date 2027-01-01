@@ -1730,9 +1730,102 @@ int32 AOutpostCharacter::GetEffectiveMagazineCapacity(int32 Index) const
 	return FMath::Max(1, Def.Magazine);
 }
 
+float AOutpostCharacter::GetActiveWeaponMoveSpeedScale() const
+{
+	return FMath::Clamp(Weapon().MoveSpeedScale, 0.4f, 1.2f);
+}
+
+float AOutpostCharacter::GetActiveWeaponTurnSpeedScale() const
+{
+	return FMath::Clamp(Weapon().TurnSpeedScale, 0.35f, 1.2f);
+}
+
+float AOutpostCharacter::GetWeaponDamageMultiplierForSlot(int32 SlotIndex) const
+{
+	const UOutpostInventoryComponent* Inv = AOutpostPlayerState::FindInventory(this);
+	const UOutpostItemDatabase* Db = UOutpostItemDatabase::Find(this);
+	if (!Inv || !Db)
+	{
+		return 1.f;
+	}
+	const bool bSidearm = (SlotIndex == 1);
+	const FOutpostItemInstance* Item = bSidearm
+		? Inv->ResolveSidearmForSet(Inv->GetActiveWeaponSet())
+		: Inv->ResolveMainWeaponForSet(Inv->GetActiveWeaponSet());
+	if (!Item || (Item->BonusStats.IsEmpty() && Item->Attachments.IsEmpty()))
+	{
+		return 1.f;
+	}
+	const FOutpostItemDef* ItemDef = Db->FindItem(Item->DefId);
+	if (!ItemDef)
+	{
+		return 1.f;
+	}
+	const float BaseDmg = ItemDef->BaseStats.FindRef(TEXT("dmg"));
+	if (BaseDmg <= KINDA_SMALL_NUMBER)
+	{
+		return 1.f;
+	}
+	const FOutpostComputedStats Computed = Db->ComputeItemStats(*Item);
+	const float ComputedDmg = Computed.Get(TEXT("dmg"), BaseDmg);
+	return FMath::Clamp(ComputedDmg / BaseDmg, 0.5f, 3.0f);
+}
+
+float AOutpostCharacter::GetWeaponWeakspotBonusForSlot(int32 SlotIndex) const
+{
+	const UOutpostInventoryComponent* Inv = AOutpostPlayerState::FindInventory(this);
+	const UOutpostItemDatabase* Db = UOutpostItemDatabase::Find(this);
+	if (!Inv || !Db)
+	{
+		return 0.f;
+	}
+	const bool bSidearm = (SlotIndex == 1);
+	const FOutpostItemInstance* Item = bSidearm
+		? Inv->ResolveSidearmForSet(Inv->GetActiveWeaponSet())
+		: Inv->ResolveMainWeaponForSet(Inv->GetActiveWeaponSet());
+	if (!Item || (Item->BonusStats.IsEmpty() && Item->Attachments.IsEmpty()))
+	{
+		return 0.f;
+	}
+	const FOutpostItemDef* ItemDef = Db->FindItem(Item->DefId);
+	const float BaseWeak = ItemDef ? ItemDef->BaseStats.FindRef(TEXT("weak")) : 0.f;
+	const FOutpostComputedStats Computed = Db->ComputeItemStats(*Item);
+	const float DeltaWeak = Computed.Get(TEXT("weak"), BaseWeak) - BaseWeak;
+	return FMath::Clamp(DeltaWeak * 0.01f, -0.5f, 1.5f);
+}
+
+float AOutpostCharacter::GetWeaponReloadBonusMultiplierForSlot(int32 SlotIndex) const
+{
+	const UOutpostInventoryComponent* Inv = AOutpostPlayerState::FindInventory(this);
+	const UOutpostItemDatabase* Db = UOutpostItemDatabase::Find(this);
+	if (!Inv || !Db)
+	{
+		return 1.f;
+	}
+	const bool bSidearm = (SlotIndex == 1);
+	const FOutpostItemInstance* Item = bSidearm
+		? Inv->ResolveSidearmForSet(Inv->GetActiveWeaponSet())
+		: Inv->ResolveMainWeaponForSet(Inv->GetActiveWeaponSet());
+	if (!Item || (Item->BonusStats.IsEmpty() && Item->Attachments.IsEmpty()))
+	{
+		return 1.f;
+	}
+	const FOutpostItemDef* ItemDef = Db->FindItem(Item->DefId);
+	const float BaseReload = ItemDef ? ItemDef->BaseStats.FindRef(TEXT("reload")) : 0.f;
+	const FOutpostComputedStats Computed = Db->ComputeItemStats(*Item);
+	const float DeltaReload = Computed.Get(TEXT("reload"), BaseReload) - BaseReload;
+	return FMath::Clamp(1.f + DeltaReload * 0.01f, 0.5f, 2.0f);
+}
+
+float AOutpostCharacter::GetEffectiveReloadSecondsForSlot(int32 SlotIndex) const
+{
+	const float TotalSpeed = FMath::Clamp(ReloadSpeedMultiplier, 0.25f, 3.f) * GetWeaponReloadBonusMultiplierForSlot(SlotIndex);
+	return WeaponForSlot(SlotIndex).ReloadSeconds / FMath::Clamp(TotalSpeed, 0.25f, 4.f);
+}
+
 float AOutpostCharacter::GetEffectiveReloadSeconds() const
 {
-	return Weapon().ReloadSeconds / FMath::Clamp(ReloadSpeedMultiplier, 0.25f, 3.f);
+	return GetEffectiveReloadSecondsForSlot(WeaponIndex);
 }
 
 void AOutpostCharacter::SetReloadSpeedMultiplier(float InMultiplier)
@@ -2020,9 +2113,10 @@ void AOutpostCharacter::Tick(float DeltaSeconds)
 					EffStickSens = OutpostSettingsRules::MouseSliderToScale(bAim ? SD.StickAimSensitivity : SD.StickSensitivity) * 140.f;
 					bInvertY = SD.bInvertMouseY;
 				}
+				const float TurnScale = GetActiveWeaponTurnSpeedScale();
 				const float SignedMouseY = bInvertY ? -MouseY : MouseY;
-				View.Yaw += MouseX * EffMouseSens * Zoom;
-				View.Pitch = FMath::ClampAngle(View.Pitch + SignedMouseY * EffMouseSens * Zoom, -80.f, 80.f);
+				View.Yaw += MouseX * EffMouseSens * Zoom * TurnScale;
+				View.Pitch = FMath::ClampAngle(View.Pitch + SignedMouseY * EffMouseSens * Zoom * TurnScale, -80.f, 80.f);
 
 				if (Router)
 				{
@@ -2030,15 +2124,15 @@ void AOutpostCharacter::Tick(float DeltaSeconds)
 					if (!LookStick.IsNearlyZero())
 					{
 						const float SignedStickY = bInvertY ? -LookStick.Y : LookStick.Y;
-						View.Yaw += LookStick.X * EffStickSens * Zoom * DeltaSeconds;
-						View.Pitch = FMath::ClampAngle(View.Pitch + SignedStickY * EffStickSens * Zoom * DeltaSeconds, -80.f, 80.f);
+						View.Yaw += LookStick.X * EffStickSens * Zoom * TurnScale * DeltaSeconds;
+						View.Pitch = FMath::ClampAngle(View.Pitch + SignedStickY * EffStickSens * Zoom * TurnScale * DeltaSeconds, -80.f, 80.f);
 					}
 				}
 				Player->SetControlRotation(View);
 				// Pulling the mouse down against the recoil uses up what would return on its own.
 				if (SignedMouseY < 0.f)
 				{
-					RecoilToReturn.X = FMath::Max(0.f, RecoilToReturn.X + SignedMouseY * EffMouseSens * Zoom);
+					RecoilToReturn.X = FMath::Max(0.f, RecoilToReturn.X + SignedMouseY * EffMouseSens * Zoom * TurnScale);
 				}
 			}
 
@@ -2309,7 +2403,9 @@ void AOutpostCharacter::Shoot()
 	{
 		const bool bWasAlive = Enemy->IsAlive();
 		const bool bWeak = Enemy->IsWeakspot(Part);
-		const bool bKill = Enemy->ShowHit(Part, End, Direction, Def.Damage * (bWeak ? Def.WeakspotMultiplier : 1.f));
+		const float EffectiveDmg = Def.Damage * GetWeaponDamageMultiplierForSlot(WeaponIndex);
+		const float EffectiveWeakMult = Def.WeakspotMultiplier + GetWeaponWeakspotBonusForSlot(WeaponIndex);
+		const bool bKill = Enemy->ShowHit(Part, End, Direction, EffectiveDmg * (bWeak ? EffectiveWeakMult : 1.f));
 		if (bWasAlive)
 		{
 			HitMark = bKill ? EOutpostHitMark::Kill : bWeak ? EOutpostHitMark::Weakspot : EOutpostHitMark::Hit;
@@ -2505,7 +2601,9 @@ void AOutpostCharacter::ExecuteValidatedServerShot(uint8 Index, FVector_NetQuant
 			}
 		}
 	}
-	const float Damage = Def.Damage * (Enemy->IsWeakspot(ValidatedPart) ? Def.WeakspotMultiplier : 1.f);
+	const float EffectiveDmg = Def.Damage * GetWeaponDamageMultiplierForSlot(Index);
+	const float EffectiveWeakMult = Def.WeakspotMultiplier + GetWeaponWeakspotBonusForSlot(Index);
+	const float Damage = EffectiveDmg * (Enemy->IsWeakspot(ValidatedPart) ? EffectiveWeakMult : 1.f);
 	if (bCorpseShot)
 	{
 		Enemy->ApplyCorpseDamage(ValidatedPart, Damage, Direction);
@@ -2618,7 +2716,7 @@ void AOutpostCharacter::ServerInsertMagazine_Implementation(uint8 Index)
 	SyncAmmoWithInventory();
 	const FOutpostWeaponDef& Def = WeaponForSlot(Index);
 	const double Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
-	const float EffectiveReload = Def.ReloadSeconds / FMath::Clamp(ReloadSpeedMultiplier, 0.25f, 3.f);
+	const float EffectiveReload = GetEffectiveReloadSecondsForSlot(Index);
 	const float InsertAt = Def.ReloadInsertAt;
 
 	FAmmo& Count = Ammo[Index];

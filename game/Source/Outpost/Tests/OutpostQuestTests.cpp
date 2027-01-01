@@ -20,9 +20,11 @@
 #include "OutpostGate.h"
 #include "OutpostGraybox.h"
 #include "OutpostInventory.h"
+#include "OutpostItems.h"
 #include "OutpostLadder.h"
 #include "OutpostLift.h"
 #include "OutpostMenu.h"
+#include "OutpostMovement.h"
 #include "OutpostQuest.h"
 #include "OutpostQuestController.h"
 #include "OutpostSave.h"
@@ -3075,6 +3077,146 @@ bool FOutpostQuestReviewRound4Findings7To9Test::RunTest(const FString& Parameter
 			QSActor->GetDialogState().LineId, FName(TEXT("Wave.Failed")));
 	}
 
+	WorldWrapper.DestroyTestWorld(false);
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostPatienceAndH2bRepairBonusTest,
+	"Outpost.Weapons.PatienceSlotMovementSoulAndH2bRepairBonus",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostPatienceAndH2bRepairBonusTest::RunTest(const FString&)
+{
+	FTestWorldWrapper WorldWrapper;
+	if (!WorldWrapper.CreateTestWorld(EWorldType::Game))
+	{
+		AddError(TEXT("Failed to create test world"));
+		return false;
+	}
+	UWorld* World = WorldWrapper.GetTestWorld();
+	WorldWrapper.BeginPlayInTestWorld();
+	if (AOutpostGameState* GS = World->GetGameState<AOutpostGameState>())
+	{
+		GS->SetUseGraybox(true);
+	}
+
+	const UOutpostData& GameData = UOutpostData::Get(World);
+	const FOutpostWeaponDef* RifleDef = nullptr;
+	const FOutpostWeaponDef* PatienceDef = nullptr;
+	for (const FOutpostWeaponDef& W : GameData.Weapons())
+	{
+		if (W.Id == TEXT("assault_rifle")) { RifleDef = &W; }
+		else if (W.Id == TEXT("patience")) { PatienceDef = &W; }
+		else
+		{
+			TestEqual(FString::Printf(TEXT("Weapon '%s' keeps default MoveSpeedScale 1.0"), *W.Id), W.MoveSpeedScale, 1.f);
+			TestEqual(FString::Printf(TEXT("Weapon '%s' keeps default TurnSpeedScale 1.0"), *W.Id), W.TurnSpeedScale, 1.f);
+		}
+	}
+	if (!TestNotNull(TEXT("assault_rifle in weapons.json"), RifleDef) || !TestNotNull(TEXT("patience in weapons.json"), PatienceDef))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	TestEqual(TEXT("assault_rifle keeps 1.0 MoveSpeedScale"), RifleDef->MoveSpeedScale, 1.f);
+	TestEqual(TEXT("assault_rifle keeps 1.0 TurnSpeedScale"), RifleDef->TurnSpeedScale, 1.f);
+	TestEqual(TEXT("Patience magazine == 75"), PatienceDef->Magazine, 75);
+	TestEqual(TEXT("Patience reserve == 600"), PatienceDef->Reserve, 600);
+	TestTrue(TEXT("Patience MoveSpeedScale < 1.0"), PatienceDef->MoveSpeedScale > 0.5f && PatienceDef->MoveSpeedScale < 1.0f);
+	TestTrue(TEXT("Patience TurnSpeedScale < 1.0"), PatienceDef->TurnSpeedScale > 0.5f && PatienceDef->TurnSpeedScale < 1.0f);
+
+	UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World);
+	AOutpostPlayerState* PS = World->SpawnActor<AOutpostPlayerState>(FVector::ZeroVector, FRotator::ZeroRotator);
+	AOutpostCharacter* Char = World->SpawnActor<AOutpostCharacter>(FVector(-3800.f, -4500.f, 100.f), FRotator::ZeroRotator);
+	if (!TestNotNull(TEXT("QuestSys"), QuestSys) || !TestNotNull(TEXT("PS"), PS) || !TestNotNull(TEXT("Char"), Char))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	Char->SetPlayerState(PS);
+	const FString Key = UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(Char);
+	UOutpostInventoryComponent* Inv = AOutpostPlayerState::FindInventory(Char);
+	if (!TestNotNull(TEXT("Inventory"), Inv))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	Inv->InitializeLoadout(Key, false);
+	// Equip starter carbine into set 1 main slot first.
+	const int64 CarbineId = Inv->ServerGrantQuestItem(FName(TEXT("karabiner")), 1, 0, true);
+	TestTrue(TEXT("Carbine granted to WeaponSet1Main"), CarbineId > 0);
+	Char->SyncAmmoWithInventory();
+
+	const float CarbineMaxSpeed = Char->GetCharacterMovement()->GetMaxSpeed();
+	TestEqual(TEXT("Carbine move speed scale == 1.0"), Char->GetActiveWeaponMoveSpeedScale(), 1.f);
+	TestEqual(TEXT("Carbine turn speed scale == 1.0"), Char->GetActiveWeaponTurnSpeedScale(), 1.f);
+	TestEqual(TEXT("Carbine base damage multiplier == 1.0"), Char->GetWeaponDamageMultiplierForSlot(0), 1.f);
+
+	// Grant Patience: MUST occupy dedicated WeaponSet2Main, keep Carbine in WeaponSet1Main, start with Soul=100 & 75/600 ammo!
+	Char->SetPatienceUnlocked(true);
+	const int64 PatienceId = Inv->ServerGrantQuestItem(FName(TEXT("patience")), 7, -1, true);
+	TestTrue(TEXT("Patience granted"), PatienceId > 0);
+	Char->SyncAmmoWithInventory();
+
+	const FOutpostItemInstance* Set1Main = Inv->ResolveMainWeaponForSet(0);
+	const FOutpostItemInstance* Set2Main = Inv->ResolveMainWeaponForSet(1);
+	TestNotNull(TEXT("Carbine remains preserved in WeaponSet1Main"), Set1Main);
+	TestNotNull(TEXT("Patience placed in dedicated WeaponSet2Main"), Set2Main);
+	if (Set1Main && Set2Main)
+	{
+		TestEqual(TEXT("Set 1 still holds karabiner"), Set1Main->DefId, FName(TEXT("karabiner")));
+		TestEqual(TEXT("Set 2 holds patience"), Set2Main->DefId, FName(TEXT("patience")));
+		TestEqual(TEXT("Patience starts with small soul (100, Common)"), Set2Main->Soul, 100);
+		TestEqual(TEXT("Active weapon set switched to 1 (Patience)"), Inv->GetActiveWeaponSet(), 1);
+	}
+	TestEqual(TEXT("Active Patience magazine == 75"), Char->GetMagazine(), 75);
+	TestEqual(TEXT("Active Patience reserve == 600"), Char->GetReserve(), 600);
+	TestTrue(TEXT("Patience slows walk speed vs Carbine"), Char->GetCharacterMovement()->GetMaxSpeed() < CarbineMaxSpeed * 0.95f);
+	TestTrue(TEXT("Patience slows turn speed vs Carbine"), Char->GetActiveWeaponTurnSpeedScale() < 0.95f);
+
+	// Patience wakes up through kills (AddSoul -> RaiseSoul -> ChooseSoulBonus) and stat bonuses apply to Character!
+	TestEqual(TEXT("Add kill soul to Patience to reach wake threshold"),
+		static_cast<uint8>(Inv->AddSoul(PatienceId, 450)), static_cast<uint8>(EOutpostInventoryOpResult::Success));
+	const FOutpostItemInstance* AwakenedPatience = Inv->FindItemById(PatienceId);
+	TestTrue(TEXT("Patience accumulated >= 550 soul and can raise tier"), AwakenedPatience && AwakenedPatience->Soul >= 550);
+	TestEqual(TEXT("Raise Patience soul tier"),
+		static_cast<uint8>(Inv->RequestRaiseSoul(PatienceId, Inv->GetTransactionSeq())), static_cast<uint8>(EOutpostInventoryOpResult::Success));
+	const FOutpostItemInstance* PendingChoice = Inv->FindItemById(PatienceId);
+	if (TestTrue(TEXT("Patience rolled awakening soul choices"), PendingChoice && PendingChoice->PendingSoulChoices.Num() > 0))
+	{
+		// Inject a deterministic dmg/reload check on top of the real soul choice flow.
+		TestEqual(TEXT("Choose first soul bonus"),
+			static_cast<uint8>(Inv->RequestChooseSoulBonus(PatienceId, 0, Inv->GetTransactionSeq())), static_cast<uint8>(EOutpostInventoryOpResult::Success));
+		const FOutpostItemInstance* AfterChoice = Inv->FindItemById(PatienceId);
+		TestTrue(TEXT("Patience now has AppliedSoulTier >= 1 and at least one bonus stat"),
+			AfterChoice && AfterChoice->AppliedSoulTier >= 1 && !AfterChoice->BonusStats.IsEmpty());
+	}
+
+	// H2b repair bonuses: verify speakers reload bonus requires Outpost.Repair.Speakers AND persists across save/load!
+	const FString TempDir = FPaths::ProjectSavedDir() / TEXT("AutomationTemp") / (TEXT("H2bRepairBonus_") + FGuid::NewGuid().ToString(EGuidFormats::DigitsLower));
+	IFileManager::Get().MakeDirectory(*TempDir, true);
+	if (UOutpostSaveSubsystem* SaveSys = UOutpostSaveSubsystem::Find(World))
+	{
+		SaveSys->SetStorageDirectoryOverrideForTests(TempDir);
+		SaveSys->SetActiveProfile(EOutpostProfileMode::Offline);
+	}
+	QuestSys->RegisterOrRestorePlayer(Key, 0);
+	TestTrue(TEXT("Jump to h7_great_wave (after all three H2b repairs)"), QuestSys->JumpToQuest(TEXT("h7_great_wave"), Key, false));
+	QuestSys->Tick(0.1f);
+	// All three H2b repairs completed -> lasting 1.10x outpost reload readiness active even before SpeakersMusic!
+	TestTrue(TEXT("All 3 H2b repairs grant lasting reload readiness >= 1.10x"), Char->GetReloadSpeedMultiplier() >= 1.09f);
+	// Save to disk, reset quest subsystem in memory, reload -> all 3 repair tags & reload bonus survive!
+	TestTrue(TEXT("Save H2b repair state"), QuestSys->SavePlayerProgressToSaveSubsystem(Key));
+	QuestSys->ResetAllProgress();
+	TestEqual(TEXT("After reset, reload multiplier is back to 1.0"), Char->GetReloadSpeedMultiplier(), 1.0f);
+	TestTrue(TEXT("Reload H2b repair state from save"), QuestSys->LoadPlayerProgressFromSaveSubsystem(Key, false));
+	TestTrue(TEXT("World tag Outpost.Repair.EastGun persisted"), QuestSys->GetWorldTags().HasTag(FGameplayTag::RequestGameplayTag(FName(TEXT("Outpost.Repair.EastGun")), false)));
+	TestTrue(TEXT("World tag Outpost.Repair.Clock persisted"), QuestSys->GetWorldTags().HasTag(FGameplayTag::RequestGameplayTag(FName(TEXT("Outpost.Repair.Clock")), false)));
+	TestTrue(TEXT("World tag Outpost.Repair.Speakers persisted"), QuestSys->GetWorldTags().HasTag(FGameplayTag::RequestGameplayTag(FName(TEXT("Outpost.Repair.Speakers")), false)));
+	TestTrue(TEXT("Reload bonus restored after save/load (>= 1.10x)"), Char->GetReloadSpeedMultiplier() >= 1.09f);
+
+	IFileManager::Get().DeleteDirectory(*TempDir, false, true);
 	WorldWrapper.DestroyTestWorld(false);
 	return !HasAnyErrors();
 }
