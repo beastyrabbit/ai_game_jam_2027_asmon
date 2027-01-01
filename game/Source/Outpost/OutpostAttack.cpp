@@ -527,6 +527,7 @@ uint32 UOutpostAttackSubsystem::StartAttackFromDef(AOutpostEnemy* SourceEnemy, c
 
 	FOutpostAttackAnnouncement Announcement;
 	Announcement.AttackId = NextAttackId++;
+	Announcement.AttackDefId = FName(*Def.Id);
 	Announcement.Shape = ParsedShape;
 	Announcement.Origin = GroundOrigin;
 	Announcement.Direction = SafeDir;
@@ -908,6 +909,10 @@ void UOutpostAttackSubsystem::ApplyValidatedDamage(AOutpostCharacter* Victim, co
 	{
 		return;
 	}
+
+	// C14: Record exact enemy + attack definition ID before TakeDamage so the I6b death screen names the true attack!
+	const FName AttackerId = Attack.SourceEnemy.IsValid() ? FName(*Attack.SourceEnemy->Def().Id) : NAME_None;
+	Victim->RecordIncomingHit(AttackerId, Attack.AttackDefId, CappedDamage);
 
 	// AOutpostCharacter::TakeDamage deducts Health directly, triggers hurt/combat feedback,
 	// and works even when SourceEnemy has already died.
