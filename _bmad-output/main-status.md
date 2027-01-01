@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 14:14 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 14:30 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -26,6 +26,8 @@ Stand 2027-01-01 14:14 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 - Seele ist die Seltenheitsstufe einer Waffe. Abschüsse lassen sie aufsteigen.
 - Höhepunkt: große Welle, dann das Nest mit der Brutmutter. Allein mit fünf KI-Begleitern oder zu sechst.
 - Offene, zusammenhängende Welt. Am Outpost gibt es Phasen, in der Gruppe gilt die des Gruppenleiters.
+- Story: Der Trupp ist sechs Leute Verstärkung für einen ganzen Planeten. Der Spieler heißt Spare und spricht nicht. In der großen Welle fällt Calder, sein Gewehr und sein Name gehen an den Nächsten. Im Nest begleitet einen der eigene Trupp.
+- Erste Maschine: Es gibt sie, sie wird angebetet, seit Tausenden von Jahren hat sie niemand gesehen.
 - Ziel rund 100 Gegner, gebaut in Stufen. Aussehen nah an der Wirkung von Helldivers, aber eigene Entwürfe.
 
 ## Threads
@@ -35,7 +37,8 @@ Stand 2027-01-01 14:14 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Slogan | `slogan/` | **Fertig, vom User entschieden** |
 | Namensfindung | `name/` | **Fertig**, Kirche und Planet benannt. Der Spielname bleibt vorläufig |
 | Spieldetails | `spieldetails/` | Großer Teilstand vom User freigegeben: Ablauf, Waffen, Seele und Loot, Gegner, Outpost, Boss, Dungeon. Zuerst wird ein Kern von rund 25 Minuten gebaut. Klassen vorgeschlagen, offene Frage: wie viele Fähigkeiten neben dem Schießen |
-| Story und Quests | `story/` | gestartet, Grundlage ist `spieldetails/story-und-quests.md` |
+| Story und Quests | `story/` | **Fertig für den Kern und die Hauptquests**, vom User freigegeben. Nebenquests N6 bis N10 folgen später |
+| Concept Art: Figuren und Gegner | `concept-art-figuren/` | gestartet |
 | Concept Art: Titel und Logo | `concept-art-titel/` | Titelbild: Der User bevorzugt das Ölgemälde mit sichtbaren Lichtstrahlen. Hauptlogo: freie, düstere und militärische Entwürfe ohne Bindung an frühere Runden. Neues Gemälde und sechs freie Logos liegen beim User |
 | Wissen zu Bild- und Videogeneratoren | nur lokal | **Fertig**, Leitfaden an Concept Art gegeben |
 | Technik und Engine | `technik/` auf Branch `jam/technik` | Neue Empfehlung: Unreal 5.8 mit dem Server, den Unreal mitbringt, Ziel 100 Spieler je Kartenkopie. Der User neigt zu Unreal und lässt noch prüfen, womit aktuelle MMORPGs gebaut sind |
@@ -49,7 +52,7 @@ Stand 2027-01-01 14:14 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 - **Regeln am 2027-01-01 geändert**, siehe `docs/rule-changes-2027-01-01.md`: mindestens 15 Minuten Spielzeit, Trailer höchstens 60 Sekunden, spielbar ohne eigenes Konto und ohne Zusatzinstallation.
 - Endgültige Teilnahmebedingungen sind noch nicht veröffentlicht.
 - Wie offen Gewalt gezeigt werden darf, damit das Spiel streamtauglich bleibt.
-- Story: Was ist die Erste Maschine, und gibt es sie noch? Wo stößt der Spieler zuerst auf den Namen Orisune?
+- Schwere Waffe "Patience": Main übernimmt den Vorschlag, dass sie mit kleiner Seele startet und durch Abschüsse aufwacht. Der User kann das ändern.
 - Name: Der User hat am 2027-01-01 bei TMview nach "Down Comes Heaven" gesucht und nichts gefunden. Das ist keine Rechtsberatung. Vor der Anmeldung im Jam-Portal fehlt noch seine endgültige Bestätigung.
 - Slogan: keine Markenprüfung, nur kurze Websuche. "Why wait for Heaven" ist der Titel zweier Lieder.
 - Satz für die Spielbeschreibung: nur ein Entwurf, siehe `slogan/ergebnis.md`.

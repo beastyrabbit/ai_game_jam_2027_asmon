@@ -20,6 +20,7 @@ Grundlage für die öffentlichen Angaben im Beitrag. Die Fachthreads führen eig
 | 2027-01-01 | Claude Code (Claude Opus 5.6) | Namen des ersten Planeten | ja, Clemency und Orisune |
 | 2027-01-01 | GPT Image 2.6 Sunburst (gpt-image-2.6-sunburst) | Logo-Konzepte | noch offen |
 | 2027-01-01 | Claude Code (Claude Opus 5.6) mit Websuche | Game-Design, Gerüst für Story und Quests, Recherche zu Gegnern und Tabula Rasa | ja, Design und Texte |
+| 2027-01-01 | Claude Code (Claude Opus 5.6) mit Websuche | Story, Figuren, Namen, Quests und Dialoge | ja, Texte |
 
 ## Fremde Assets, Code und Werkzeuge
 
