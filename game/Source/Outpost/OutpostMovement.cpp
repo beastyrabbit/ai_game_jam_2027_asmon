@@ -101,6 +101,19 @@ UOutpostMovement::UOutpostMovement()
 	SetCrouchedHalfHeight(60.f);
 }
 
+float UOutpostMovement::GetDodgeCharge() const
+{
+	if (DodgeLeft > 0.f)
+	{
+		return 0.f;
+	}
+	if (DodgeCooldown <= 0.f)
+	{
+		return 1.f;
+	}
+	return FMath::Clamp(1.f - DodgeCooldown / DodgeCooldownSeconds, 0.f, 1.f);
+}
+
 float UOutpostMovement::GetMaxSpeed() const
 {
 	if (DodgeLeft > 0.f)

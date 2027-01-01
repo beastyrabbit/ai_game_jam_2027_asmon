@@ -76,6 +76,9 @@ public:
 	int32 GetStuckResetCount() const { return StuckResetCount; }
 	bool HasAttackLineOfSight(const AOutpostCharacter* Target) const;
 	const FOutpostEnemyDef& Def() const;
+	/** Corpse dismemberment hooks (implemented in jam/gegner Part 2 for Shepherd/dismemberment). */
+	bool CanBeDismembered() const { return false; }
+	void ApplyCorpseDamage(int32 /*Part*/, float /*Damage*/, const FVector& /*Direction*/) {}
 	int32 FindPart(const UPrimitiveComponent* Component) const;
 	bool IsWeakspot(int32 Part) const { return Part == HeadPart; }
 	static constexpr int32 NumParts() { return PartCount; }

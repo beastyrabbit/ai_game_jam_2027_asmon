@@ -3,6 +3,7 @@
 #include "Components/AudioComponent.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
+#include "HAL/IConsoleManager.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -51,17 +52,27 @@ void UOutpostAudio::Play(const UObject* WorldContext, const FString& Name, const
 	Wave->Duration = INDEFINITELY_LOOPING_DURATION;
 	Wave->QueueAudio(Clip->Pcm.GetData(), Clip->Pcm.Num());
 
+	float EffectiveVolume = Volume;
+	if (IConsoleVariable* SfxVar = IConsoleManager::Get().FindConsoleVariable(TEXT("outpost.VolumeSfx")))
+	{
+		EffectiveVolume *= FMath::Clamp(SfxVar->GetFloat(), 0.f, 1.f);
+	}
+	if (EffectiveVolume <= KINDA_SMALL_NUMBER)
+	{
+		return;
+	}
+
 	const float Pitch = 1.f + FMath::FRandRange(-PitchJitter, PitchJitter);
 	UAudioComponent* Audio = nullptr;
 	if (Location)
 	{
 		USoundAttenuation* Attenuation = NewObject<USoundAttenuation>();
 		Attenuation->Attenuation.FalloffDistance = 6000.f;
-		Audio = UGameplayStatics::SpawnSoundAtLocation(World, Wave, *Location, FRotator::ZeroRotator, Volume, Pitch, 0.f, Attenuation);
+		Audio = UGameplayStatics::SpawnSoundAtLocation(World, Wave, *Location, FRotator::ZeroRotator, EffectiveVolume, Pitch, 0.f, Attenuation);
 	}
 	else
 	{
-		Audio = UGameplayStatics::SpawnSound2D(World, Wave, Volume, Pitch);
+		Audio = UGameplayStatics::SpawnSound2D(World, Wave, EffectiveVolume, Pitch);
 	}
 	if (Audio)
 	{
