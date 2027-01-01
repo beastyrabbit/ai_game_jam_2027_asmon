@@ -55,12 +55,12 @@ Stand 2027-01-01 17:52 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Concept Art: Figuren und Gegner | `concept-art-figuren/` | Trupp, Läufer und Waffen von sechs klugen Völkern vorläufig bestätigt. Beim User: Wiederbelebungsstab statt Seilwinde für den Hirten. Danach Brutmutter und Tender Ovid |
 | Concept Art: Titel und Logo | `concept-art-titel/` | **Vorläufig fertig**, vom User bestätigt. Titelbild `relikt-dch.webp`, Schriftzug `titel-marken.png`, Spielsymbol `zeichen-11.png`, Abzeichen `clemency-4.webp`. Reinzeichnung nach den 3D-Modellen |
 | Wissen zu Bild- und Videogeneratoren | nur lokal | **Fertig**, Leitfaden an Concept Art gegeben |
-| 3D-Pflanzen | `pflanzen/` auf Branch `jam/pflanzen` | Alle 25 Arten gebaut, 38 Formen, Commit 8f360c2. Aussehen liegt beim User. Jetzt Schwebewesen, toter Baum als Wahrzeichen, mehr Wuchsformen |
+| 3D-Pflanzen | `pflanzen/` auf Branch `jam/pflanzen` | Alle 25 Arten und drei Schwebewesen gebaut, Commit 7a0190d. Aussehen liegt beim User. Jetzt toter Baum als Wahrzeichen, mehr Wuchsformen |
 | Technik und Engine | `technik/` auf Branch `jam/technik` | **Der Schießraum ist spielbar und liegt beim User**, Commit a66c8cd. Gemeinsame Reihenfolge aller Aufträge in `technik/auftraege.md`, Commit 1585faf. Vereinzelte Ruckler noch offen |
 | 3D-Modelle | `modelle/` auf Branch `jam/modelle` | Zehn Waffenentwürfe liegen beim User, Commit d1380c6, Galerie `modelle/waffen.html`. Neu dabei als Vorschlag: Polaritätsgewehr und Flammenwerfer. Drei bewegliche Käfer fertig. Jetzt Grundkörper mit wechselbarer Rüstung |
-| 3D-Welt | `welt-modelle/` auf Branch `jam/welt` | Rohbau des Kerns, Innenhof in drei Zuständen, Cult-Teile, Nest und Bulldozer, Commit e5fc4ca. Jetzt fertiger Hof dichter und vielfältiger, Ruine mit neuen Pflanzen |
+| 3D-Welt | `welt-modelle/` auf Branch `jam/welt` | Innenhof in drei Zuständen mit sieben Arbeitsplätzen für NPCs, Cult-Teile, Nest, Bulldozer, Commit f256c6f. Jetzt Soft Landing, danach Post Relief von außen und die Halle des Porters |
 | Unreal-Funktionen nutzen | `technik/unreal-funktionen.md`, `technik/unreal-anleitungen.md` | fertig: Entscheidung je Funktion, Lizenzen, elf Aufträge U1 bis U11, Anleitungen aus 37 Videos |
-| Programmierung | Branch `jam/spiel` | Aufträge 1, 2 und 3 geschrieben und zweimal gegengelesen, alle Funde behoben, Commit 7254862. **Erster Lauf auf dem Bau-PC läuft.** Danach 6a und 5 |
+| Programmierung | Branch `jam/spiel` | Aufträge 1, 2 und 3 kompilieren, Commit 4849881. Tests auf dem Bau-PC laufen. Danach 6a und 5 |
 
 ## Nächste Schritte
 
