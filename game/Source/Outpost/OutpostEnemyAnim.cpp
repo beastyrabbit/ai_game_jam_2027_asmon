@@ -531,6 +531,7 @@ void UOutpostEnemyAnimInstance::ResetAnimationState()
 	NamedClipElapsed = 0.f;
 	LastBaseIdleClip = NAME_None;
 	LastBossClipRevision = 0;
+	bWasChannelingRevive = false;
 	bSnapPlaying = false;
 	SnapElapsed = 0.f;
 	bBlinkPlaying = false;
@@ -811,6 +812,20 @@ void UOutpostEnemyAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 				CurrentAction = EOutpostEnemyActionClip::None;
 			}
 		}
+	}
+	else
+	{
+		// Shepherd02 Revive & Cancel named clip sync (84 frames = 2.8 s revive channel, 22 frames = 0.733 s cancel).
+		const bool bChanneling = Enemy->IsChannelingRevive();
+		if (bChanneling && !bWasChannelingRevive)
+		{
+			TriggerNamedClip(FName(TEXT("Revive")), true);
+		}
+		else if (!bChanneling && bWasChannelingRevive && !Snap.bDead)
+		{
+			TriggerNamedClip(FName(TEXT("Cancel")), true);
+		}
+		bWasChannelingRevive = bChanneling;
 	}
 
 	// Let AS_Mater_Drop finish its final frames (58..72 = 1.933..2.400 s leg cushion) before blending into AS_Mater_Death.

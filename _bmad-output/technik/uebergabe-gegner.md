@@ -1,3 +1,19 @@
+# Hirte `SK_Shepherd02` (`origin/jam/gegner-3d` `beb2aa1`)
+
+**Status:** **Geschrieben, nicht kompiliert** (kein Bau-PC in diesem Thread; Bau und Test laufen über den Thread „Bau und Test“). `OutpostQuest.*` und `OutpostCharacter.*` unberührt.
+
+- **Modell, 41 Knochen, 9 Clips & 3 LODs (`enemies.json`, `OutpostData.h`, `OutpostEnemyAnim.*`):**
+  - `shepherd.model` auf `SK_Shepherd02` (`/Game/Enemies/Shepherd/SK_Shepherd02.SK_Shepherd02`, `meshScale: 1.35`, `meshOffsetZ: -81.0`, `materialPath: ""` für `M_Fen_*`) und alle **9 Clips** (`Idle`, `Walk`, `Run`, `Cover`, `Attack` Cue Bild 32, `Hit`, `Death`, `Revive` 84 Bilder = `2,800 s`, `Cancel` 22 Bilder = `0,733 s`) umgestellt.
+  - **Lauftempo-Anpassung:** Skaliertes Schritt-Tempo `Walk = 55,69 cm/s` (`41,25 × 1,35`), `Run = 135,0 cm/s` (`100 × 1,35`). Bei Spielgeschwindigkeit `410 cm/s` skaliert `ComputeLocomotionBlend` automatisch auf `3,04x` (kein Gleiten).
+  - **Wiederbelebungs-Clips & Stabstrahl:** `UOutpostEnemyAnimInstance` spielt automatisch `Revive` während `IsChannelingRevive()` und `Cancel` beim Abbruch/Kapselbruch. `UpdateShepherdBeamVisual` setzt den Strahl direkt an den Knochen `gear` mit dem exakten Stabspitzen-Offset `[6,7, 5,4, 63,4]` (`stand.md`: `(75,7, 53,4, 133,4) - (69, 48, 70)`).
+- **Kapsel-Trefferzone (auch Fernform / LOD2 & Server) + optionaler Lichtpunkt (`OutpostEnemy.*`):**
+  - `Part 9` (`AccessoryPart`, Schwachstelle, `45 HP`) hängt am Knochen `capsule` (in allen 3 LODs vorhanden); `RefreshBoneTransforms()` beim Laden stellt sicher, dass Knochen-Sockets auch auf dem Dedicated Server und in der Fernform (`LOD2` @ 50 m) exakt am Modell sitzen. Zusätzlich speichert `capsuleLocalPos: [-6, 38, 144]` die Ruheposition aus `Shepherd02.json` als Rückfall.
+  - Optionales `UPointLightComponent` (`CapsulePointLight`) liest `hasCapsuleLight`, `capsuleLightBone`, `capsuleLightOffset`, `capsuleLightColor`, `capsuleLightIntensity`, `capsuleLightRadiusCm` aus JSON (bereit für den angekündigten Lichtpunkt in `Shepherd02.json`), schaltet sich bei Kapselbruch oder Tod sofort aus und bei Wiederverwendung wieder ein. Bei Kapselbruch wird der Knochen `capsule` ausgeblendet und der goldene Strahl sofort abgeschaltet.
+  - Fehlt das `.uasset`, protokolliert `ConfigureRealModelOrFallback` einmalig eine Warnung und behält den Platzhalter-Ersatz.
+- **Test ergänzt:** `Outpost.Model.FallbackWhenAssetsMissing` in `OutpostEnemyModelTests.cpp` prüft alle 9 Clips, `410 cm/s -> 3,04x` Abspieltempo, exakte Kapsel-Position `[-6, 38, 144]`, Kapselbruch (`NoCollision`, Licht aus, Wiederbelebung gestoppt) sowie den A2-Schutz am noch platzhalterbasierten `shooter`.
+
+---
+
 # Brutmutter `SK_Mater` (`origin/jam/modelle` `d4efeef`) & benutzbare Boss-Munitionskisten (`a736475`)
 
 **Status:** **Geschrieben, nicht kompiliert** (kein Bau-PC in diesem Thread; Bau und Test laufen über den Thread „Bau und Test“). `OutpostQuest.*` und `OutpostCharacter.*` blieben vollständig unberührt.

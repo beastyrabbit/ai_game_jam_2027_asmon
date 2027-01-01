@@ -1169,38 +1169,408 @@
 			"flankWeight": 0.35,
 			"dismemberDamage": 75,
 			"model": {
-				"skeletalMeshPath": "/Game/Enemies/Shepherd/SK_Shepherd.SK_Shepherd",
+				"skeletalMeshPath": "/Game/Enemies/Shepherd/SK_Shepherd02.SK_Shepherd02",
 				"materialPath": "",
-				"meshScale": 1.0,
+				"useWorldMatrixPlacement": false,
+				"meshScale": 1.35,
 				"meshOffsetZ": -81.0,
 				"meshYawOffset": 0.0,
-				"animIdle": "",
-				"animWalk": "",
-				"animRun": "",
+				"animIdle": "/Game/Enemies/Shepherd/Animations/AS_Shepherd02_Idle.AS_Shepherd02_Idle",
+				"animWalk": "/Game/Enemies/Shepherd/Animations/AS_Shepherd02_Walk.AS_Shepherd02_Walk",
+				"animRun": "/Game/Enemies/Shepherd/Animations/AS_Shepherd02_Run.AS_Shepherd02_Run",
 				"animChargeWarn": "",
-				"animChargeRun": "",
-				"animAttackLunge": "",
+				"animChargeRun": "/Game/Enemies/Shepherd/Animations/AS_Shepherd02_Run.AS_Shepherd02_Run",
+				"animAttackLunge": "/Game/Enemies/Shepherd/Animations/AS_Shepherd02_Attack.AS_Shepherd02_Attack",
 				"animSpit": "",
 				"animRamStuck": "",
-				"animHitFront": "",
-				"animHitLeft": "",
-				"animHitRight": "",
-				"animStagger": "",
-				"animDeath": "",
+				"animHitFront": "/Game/Enemies/Shepherd/Animations/AS_Shepherd02_Hit.AS_Shepherd02_Hit",
+				"animHitLeft": "/Game/Enemies/Shepherd/Animations/AS_Shepherd02_Hit.AS_Shepherd02_Hit",
+				"animHitRight": "/Game/Enemies/Shepherd/Animations/AS_Shepherd02_Hit.AS_Shepherd02_Hit",
+				"animStagger": "/Game/Enemies/Shepherd/Animations/AS_Shepherd02_Cancel.AS_Shepherd02_Cancel",
+				"animDeath": "/Game/Enemies/Shepherd/Animations/AS_Shepherd02_Death.AS_Shepherd02_Death",
 				"animSnap": "",
 				"animBlink": "",
-				"walkRefSpeedCmS": 107.0,
-				"runRefSpeedCmS": 492.0,
-				"chargeRefSpeedCmS": 656.0,
-				"jawBone": "",
+				"walkRefSpeedCmS": 55.69,
+				"runRefSpeedCmS": 135.0,
+				"chargeRefSpeedCmS": 135.0,
+				"jawBone": "throat",
 				"tuskBones": [],
-				"lidBones": [],
+				"lidBones": [
+					"lid_l",
+					"lid_r"
+				],
 				"antennaBones": [],
 				"footIkFadeStartCm": 1200.0,
 				"footIkMaxDistCm": 1800.0,
-				"expectedPartCount": 0,
-				"hitZones": [],
-				"footIkLegs": []
+				"capsuleLocalPos": [
+					-6.0,
+					38.0,
+					144.0
+				],
+				"beamOriginBone": "gear",
+				"beamOriginOffset": [
+					6.7,
+					5.4,
+					63.4
+				],
+				"hasCapsuleLight": true,
+				"capsuleLightBone": "capsule",
+				"capsuleLightOffset": [
+					0.0,
+					0.0,
+					0.0
+				],
+				"capsuleLightColor": [
+					1.0,
+					0.72,
+					0.12
+				],
+				"capsuleLightIntensity": 1800.0,
+				"capsuleLightRadiusCm": 280.0,
+				"expectedPartCount": 11,
+				"namedClips": [
+					{
+						"clipId": "Idle",
+						"assetPath": "/Game/Enemies/Shepherd/Animations/AS_Shepherd02_Idle.AS_Shepherd02_Idle",
+						"lastFrame": 120,
+						"cueFrame": -1,
+						"fps": 30.0,
+						"loop": true,
+						"hanging": false,
+						"speedCmS": 0.0
+					},
+					{
+						"clipId": "Walk",
+						"assetPath": "/Game/Enemies/Shepherd/Animations/AS_Shepherd02_Walk.AS_Shepherd02_Walk",
+						"lastFrame": 32,
+						"cueFrame": -1,
+						"fps": 30.0,
+						"loop": true,
+						"hanging": false,
+						"speedCmS": 55.69
+					},
+					{
+						"clipId": "Run",
+						"assetPath": "/Game/Enemies/Shepherd/Animations/AS_Shepherd02_Run.AS_Shepherd02_Run",
+						"lastFrame": 18,
+						"cueFrame": -1,
+						"fps": 30.0,
+						"loop": true,
+						"hanging": false,
+						"speedCmS": 135.0
+					},
+					{
+						"clipId": "Cover",
+						"assetPath": "/Game/Enemies/Shepherd/Animations/AS_Shepherd02_Cover.AS_Shepherd02_Cover",
+						"lastFrame": 60,
+						"cueFrame": -1,
+						"fps": 30.0,
+						"loop": true,
+						"hanging": false,
+						"speedCmS": 0.0
+					},
+					{
+						"clipId": "Attack",
+						"assetPath": "/Game/Enemies/Shepherd/Animations/AS_Shepherd02_Attack.AS_Shepherd02_Attack",
+						"lastFrame": 56,
+						"cueFrame": 32,
+						"fps": 30.0,
+						"loop": false,
+						"hanging": false,
+						"speedCmS": 0.0
+					},
+					{
+						"clipId": "Hit",
+						"assetPath": "/Game/Enemies/Shepherd/Animations/AS_Shepherd02_Hit.AS_Shepherd02_Hit",
+						"lastFrame": 16,
+						"cueFrame": -1,
+						"fps": 30.0,
+						"loop": false,
+						"hanging": false,
+						"speedCmS": 0.0
+					},
+					{
+						"clipId": "Death",
+						"assetPath": "/Game/Enemies/Shepherd/Animations/AS_Shepherd02_Death.AS_Shepherd02_Death",
+						"lastFrame": 48,
+						"cueFrame": -1,
+						"fps": 30.0,
+						"loop": false,
+						"hanging": false,
+						"speedCmS": 0.0
+					},
+					{
+						"clipId": "Revive",
+						"assetPath": "/Game/Enemies/Shepherd/Animations/AS_Shepherd02_Revive.AS_Shepherd02_Revive",
+						"lastFrame": 84,
+						"cueFrame": 84,
+						"fps": 30.0,
+						"loop": false,
+						"hanging": false,
+						"speedCmS": 0.0
+					},
+					{
+						"clipId": "Cancel",
+						"assetPath": "/Game/Enemies/Shepherd/Animations/AS_Shepherd02_Cancel.AS_Shepherd02_Cancel",
+						"lastFrame": 22,
+						"cueFrame": 22,
+						"fps": 30.0,
+						"loop": false,
+						"hanging": false,
+						"speedCmS": 0.0
+					}
+				],
+				"hitZones": [
+					{
+						"part": 0,
+						"boneName": "chest",
+						"capsuleRadius": 26.0,
+						"capsuleHalfHeight": 34.0,
+						"offset": [
+							4.0,
+							0.0,
+							14.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							0.0
+						],
+						"weakspot": false,
+						"breakable": false,
+						"partHealth": 0.0,
+						"detachedMeshPath": "",
+						"slowsOnBreak": false
+					},
+					{
+						"part": 1,
+						"boneName": "head",
+						"capsuleRadius": 17.0,
+						"capsuleHalfHeight": 20.0,
+						"offset": [
+							4.0,
+							0.0,
+							6.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							0.0
+						],
+						"weakspot": true,
+						"breakable": false,
+						"partHealth": 0.0,
+						"detachedMeshPath": "",
+						"slowsOnBreak": false
+					},
+					{
+						"part": 2,
+						"boneName": "arm_l",
+						"capsuleRadius": 14.0,
+						"capsuleHalfHeight": 24.0,
+						"offset": [
+							0.0,
+							-8.0,
+							-10.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							0.0
+						],
+						"weakspot": false,
+						"breakable": false,
+						"partHealth": 0.0,
+						"detachedMeshPath": "",
+						"slowsOnBreak": false
+					},
+					{
+						"part": 3,
+						"boneName": "arm_r",
+						"capsuleRadius": 14.0,
+						"capsuleHalfHeight": 24.0,
+						"offset": [
+							0.0,
+							8.0,
+							-10.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							0.0
+						],
+						"weakspot": false,
+						"breakable": false,
+						"partHealth": 0.0,
+						"detachedMeshPath": "",
+						"slowsOnBreak": false
+					},
+					{
+						"part": 4,
+						"boneName": "pelvis",
+						"capsuleRadius": 22.0,
+						"capsuleHalfHeight": 22.0,
+						"offset": [
+							0.0,
+							0.0,
+							0.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							0.0
+						],
+						"weakspot": false,
+						"breakable": false,
+						"partHealth": 0.0,
+						"detachedMeshPath": "",
+						"slowsOnBreak": false
+					},
+					{
+						"part": 5,
+						"boneName": "thigh_l",
+						"capsuleRadius": 14.0,
+						"capsuleHalfHeight": 22.0,
+						"offset": [
+							0.0,
+							0.0,
+							-12.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							0.0
+						],
+						"weakspot": false,
+						"breakable": false,
+						"partHealth": 0.0,
+						"detachedMeshPath": "",
+						"slowsOnBreak": false
+					},
+					{
+						"part": 6,
+						"boneName": "thigh_r",
+						"capsuleRadius": 14.0,
+						"capsuleHalfHeight": 22.0,
+						"offset": [
+							0.0,
+							0.0,
+							-12.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							0.0
+						],
+						"weakspot": false,
+						"breakable": false,
+						"partHealth": 0.0,
+						"detachedMeshPath": "",
+						"slowsOnBreak": false
+					},
+					{
+						"part": 7,
+						"boneName": "shin_l",
+						"capsuleRadius": 12.0,
+						"capsuleHalfHeight": 22.0,
+						"offset": [
+							0.0,
+							0.0,
+							-14.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							0.0
+						],
+						"weakspot": false,
+						"breakable": false,
+						"partHealth": 0.0,
+						"detachedMeshPath": "",
+						"slowsOnBreak": false
+					},
+					{
+						"part": 8,
+						"boneName": "shin_r",
+						"capsuleRadius": 12.0,
+						"capsuleHalfHeight": 22.0,
+						"offset": [
+							0.0,
+							0.0,
+							-14.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							0.0
+						],
+						"weakspot": false,
+						"breakable": false,
+						"partHealth": 0.0,
+						"detachedMeshPath": "",
+						"slowsOnBreak": false
+					},
+					{
+						"part": 9,
+						"boneName": "capsule",
+						"capsuleRadius": 18.0,
+						"capsuleHalfHeight": 24.0,
+						"offset": [
+							0.0,
+							0.0,
+							0.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							0.0
+						],
+						"weakspot": true,
+						"breakable": true,
+						"partHealth": 45.0,
+						"detachedMeshPath": "",
+						"slowsOnBreak": false
+					},
+					{
+						"part": 10,
+						"boneName": "gear",
+						"capsuleRadius": 10.0,
+						"capsuleHalfHeight": 58.0,
+						"offset": [
+							6.0,
+							5.0,
+							25.0
+						],
+						"rotation": [
+							0.0,
+							0.0,
+							0.0
+						],
+						"weakspot": false,
+						"breakable": false,
+						"partHealth": 0.0,
+						"detachedMeshPath": "",
+						"slowsOnBreak": false
+					}
+				],
+				"footIkLegs": [
+					{
+						"hipBone": "thigh_l",
+						"kneeBone": "shin_l",
+						"footBone": "foot_l",
+						"breakablePart": -1,
+						"footSoleHeightCm": 13.0,
+						"gaitPhaseOffset": 0.0
+					},
+					{
+						"hipBone": "thigh_r",
+						"kneeBone": "shin_r",
+						"footBone": "foot_r",
+						"breakablePart": -1,
+						"footSoleHeightCm": 13.0,
+						"gaitPhaseOffset": 0.5
+					}
+				]
 			}
 		},
 		{

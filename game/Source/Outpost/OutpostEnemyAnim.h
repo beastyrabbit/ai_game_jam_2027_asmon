@@ -556,6 +556,7 @@ private:
 	float NamedClipElapsed = 0.f;
 	FName LastBaseIdleClip = NAME_None;
 	uint8 LastBossClipRevision = 0;
+	bool bWasChannelingRevive = false;
 	bool bSnapPlaying = false;
 	float SnapElapsed = 0.f;
 	bool bBlinkPlaying = false;

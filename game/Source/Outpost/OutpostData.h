@@ -174,6 +174,18 @@ struct FOutpostEnemyModelDef
 	UPROPERTY() TArray<FString> AntennaBones;
 	UPROPERTY() float FootIkFadeStartCm = 1200.f;
 	UPROPERTY() float FootIkMaxDistCm = 1800.f;
+	/** Optional rest-pose local cm coordinates of the weakspot capsule (e.g. Shepherd02.json "capsule": [-6, 38, 144]). */
+	UPROPERTY() TArray<float> CapsuleLocalPos;
+	/** Optional bone & local offset for ranged/revive beam emission (e.g. Shepherd02 "gear" tip offset [6.7, 5.4, 63.4]). */
+	UPROPERTY() FString BeamOriginBone;
+	UPROPERTY() TArray<float> BeamOriginOffset;
+	/** Optional point light for glowing weakspot capsules (read from JSON when present; off when capsule breaks or dies). */
+	UPROPERTY() bool HasCapsuleLight = false;
+	UPROPERTY() FString CapsuleLightBone;
+	UPROPERTY() TArray<float> CapsuleLightOffset;
+	UPROPERTY() TArray<float> CapsuleLightColor;
+	UPROPERTY() float CapsuleLightIntensity = 1800.f;
+	UPROPERTY() float CapsuleLightRadiusCm = 280.f;
 	/** C11: Expected number of authored bone hit zones for this model (0 when placeholder-only). */
 	UPROPERTY() int32 ExpectedPartCount = 0;
 	UPROPERTY() TArray<FOutpostEnemyNamedClipDef> NamedClips;
