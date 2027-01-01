@@ -2,6 +2,14 @@
 
 Die Modelle sind Vorschläge zur Sichtprüfung. Einbau, Trefferzonen, Effekte, Sichtbarkeit im Sumpf und Messung im gepackten Spiel liegen noch vor uns. Stand der Spieldaten auf `jam/gegner` war `8d018020`. Alle Maße hier sind Zentimeter vor Skalierung im Spiel. +X zeigt nach vorn, Z nach oben, der Ursprung liegt am Boden.
 
+## Schütze 02 · Probe
+
+[Vorlage B und Probe](schuetze-02-probe.webp) zeigen Kopf, Schulter, beide Hände und Gewehr. Der Schütze trägt eine flachere Rüstung und führt das Gewehr in der Ruhehaltung tiefer. Die Kapsel entfällt.
+
+```sh
+nice -n 16 blender -b --factory-startup -t 5 --python-exit-code 1 -P art-source/enemies/probe02.py -- /tmp/mire/probe
+```
+
 ## Hirte 02 · Bewegungsfassung
 
 [Kurzer Film](hirte-02-bewegung.mp4) · [50 m vor Schirmbäumen](hirte-02-50m.webp) · [Blender](../../art-source/enemies/Shepherd02.blend) · [Importdaten](../../art-source/export/enemies/Shepherd02/Shepherd02.json) · [Messungen](../../art-source/export/enemies/Shepherd02/checks.json)

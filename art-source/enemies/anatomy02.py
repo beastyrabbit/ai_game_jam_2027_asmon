@@ -273,6 +273,8 @@ def finish_skin(obj, out, budget, head, seat=True):
     if not head:
         # Keep the trunk beneath the fitted brigandine. Preserve the exposed arm contour.
         blend = np.clip((30 - abs(y)) * 0.18, 0, 1) * np.clip((z - 76) * 0.1, 0, 1)
+        if not seat:
+            blend *= np.clip((36 - x) * 0.12, 0, 1)
         p[:, 0] -= np.maximum(0, p[:, 0] + 4) * 0.26 * blend
         p[:, 2] -= np.maximum(0, p[:, 2] - 121) * 0.66 * blend
         p[:, 1] *= 1 - 0.12 * blend
