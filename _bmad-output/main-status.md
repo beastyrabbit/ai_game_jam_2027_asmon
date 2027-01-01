@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 15:00 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 15:29 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -52,7 +52,7 @@ Stand 2027-01-01 15:00 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Concept Art: Figuren und Gegner | `concept-art-figuren/` | Trupp vom User bestätigt: `trupp-06.png` ist die Grundlage der Startausrüstung. Als Nächstes Läufer, Sturmgewehr und Dienstpistole, danach Einzelvorlagen für 3D, übrige Gegner, Brutmutter, Patience und Tender Ovid |
 | Concept Art: Titel und Logo | `concept-art-titel/` | **Vorläufig fertig**, vom User bestätigt. Titelbild `relikt-dch.webp`, Schriftzug `titel-marken.png`, Spielsymbol `zeichen-11.png`, Abzeichen `clemency-4.webp`. Reinzeichnung nach den 3D-Modellen |
 | Wissen zu Bild- und Videogeneratoren | nur lokal | **Fertig**, Leitfaden an Concept Art gegeben |
-| Technik und Engine | `technik/` auf Branch `jam/technik` | **Unreal 5.9** mit eigenem Server von Unreal. Der Quellcode ist ab 5.9 öffentlich, eine Kontoverknüpfung ist nicht nötig. Die Engine wird auf dem Windows-PC geladen und gebaut, danach folgt die Testszene. Projektaufbau ist geplant |
+| Technik und Engine | `technik/` auf Branch `jam/technik` | **Unreal 5.9** mit eigenem Server von Unreal. Der Quellcode ist ab 5.9 öffentlich, eine Kontoverknüpfung ist nicht nötig. Die Engine wird auf dem Windows-PC gebaut. Der Code für den ersten Schießraum liegt in `game/` auf dem Branch, noch nicht kompiliert. Danach folgen Innenhof, Schleuse und Wurzelschacht |
 | 3D-Modelle | | wartet auf bestätigte Figuren und Gegner |
 | Implementierung | | wartet auf das Ergebnis der Testszene |
 

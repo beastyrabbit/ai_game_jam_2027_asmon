@@ -24,6 +24,7 @@ Grundlage für die öffentlichen Angaben im Beitrag. Die Fachthreads führen eig
 | 2027-01-01 | Claude Code (Claude Opus 5.6) mit Websuche | Story, Figuren, Namen, Quests und Dialoge | ja, Texte |
 | 2027-01-01 | Claude Code (Claude Opus 5.6), OpenAI Codex (GPT 6.3 Astra), Google Antigravity (Gemini Neon) | Recherche und Beratung zu Engine, Mehrspieler und Hosting | nein |
 | 2027-01-01 | OpenAI Codex (gpt-6.3-astra) mit Pillow, GPT Image 2.6 Sunburst (gpt-image-2.6-sunburst) | Entwürfe für den Trupp und die Startausrüstung | ja, als Vorlage |
+| 2027-01-01 | Claude Code (Claude Opus 5.6) | Programmcode für den ersten Schießraum in Unreal und ein Skript, das einfache Platzhaltergeräusche erzeugt | ja, vorläufig |
 
 ## Fremde Assets, Code und Werkzeuge
 
