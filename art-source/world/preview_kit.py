@@ -9,6 +9,7 @@ import bpy
 import common
 import hoch
 import kit
+import machine
 from forms import Part, polar
 from mathutils import Vector
 
@@ -27,6 +28,7 @@ def light(kind, loc, target, color, power, size):
     bpy.context.scene.collection.objects.link(obj)
     obj.location = loc
     obj.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
+    return obj
 
 
 def lighting(scene, mats):
@@ -36,11 +38,11 @@ def lighting(scene, mats):
     world.node_tree.nodes["Background"].inputs[1].default_value = 0.38
     scene.world = world
     light("SUN", (12, 2, 21), (0, 0, 0), (1, 0.75, 0.49), 7.5, 0.034)
-    light("AREA", (0, 3, 19), (0, -1, 0), (0.62, 0.85, 1), 3800, 8)
-    light("AREA", (-2, -11, 11), (-11, -9, 4), (1, 0.68, 0.43), 1000, 5)
-    light("AREA", (10, -3, 9), (0, 0, 7), (0.64, 0.87, 1), 1800, 4)
-    for a, h in ((60, 0), (180, 0), (75, 6), (285, 6)):
-        light("AREA", polar(23, a, h + 2.8), polar(5, a, 0), (1, 0.6, 0.27), 2300 if not h else 55, 4)
+    for name, position, target, color, power, reach, size in machine.lights():
+        source = light("AREA", position, target, color, power, size)
+        source.name = "Licht_" + name
+        source.data.use_custom_distance = True
+        source.data.cutoff_distance = reach
     # Backlight at the far end of each passage. Preview scenery only.
     mats["Sonne"] = common.material("Hintergrund", (1, 0.65, 0.32), emission=6)
     p = Part(0)
@@ -48,11 +50,10 @@ def lighting(scene, mats):
         p.box("Sonne", polar(30, a, 4), (0.1, 9, 16), a)
     for a in (75, 285):
         p.box("Rille", polar(26, a, 9), (0.25, 10, 9), a)
-        p.box("Licht", polar(25.8, a, 8), (0.09, 1, 0.04), a)
+        p.box("Rille", polar(25.8, a, 8), (0.09, 1, 0.04), a)
     for a in range(0, 360, 15):
         p.lathe("Rille", [(12, 20), (5.5, 21), (5.5, 21.5), (12, 20.5)], a - 7.5, a + 7.5, 6)
     for a in range(0, 360, 10):
-        p.arc("Kante", 10.88, 10.96, 9.33, 9.44, a, a + 10, 5)
         p.arc("Kante", 5.45, 5.53, 21, 21.32, a, a + 10, 5)
     for a in (60, 105):
         for i in (-6, -4, 1, 6):

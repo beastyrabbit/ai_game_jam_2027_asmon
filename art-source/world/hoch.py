@@ -2,6 +2,7 @@
 
 import math
 import random
+import ruin
 from math import cos, pi, sin
 
 from build_graybox import FACES
@@ -11,7 +12,7 @@ from graybox_layout import GALLERY, GALLERY_R, STAIR_R, YARD_R
 C, D, B, L, G, M = "Keramik", "Stein", "Kante", "Licht", "Glas", "Rille"
 
 
-def rib(p):
+def rib(p, live=False):
     # A bent, fluted blade splits into two long leaves under the balcony.
     for sign in (-1, 1):
         rows, seam, lip = [], [], []
@@ -20,14 +21,14 @@ def rib(p):
             z = 5.57 * sin(theta)
             spread = (1 - cos(theta)) ** 3
             x = 0.13 - 0.27 * t - 0.2 * t**5
-            w = 0.14 + 0.37 * (1 - t) ** 5 + 0.33 * spread
-            y = 0.09 + 2.15 * spread
-            h = 0.115 + 0.13 * (1 - t) ** 5 + 1.94 * spread
+            w = 0.27 + 0.34 * (1 - t) ** 5 + 0.40 * spread
+            y = 0.15 + 2.06 * spread
+            h = 0.231 + 0.15 * (1 - t) ** 5 + 1.92 * spread
             rows.append([(x + a, sign * (y + b), z) for a, b in chamfer(w, h, min(w, h) * 0.45)])
             seam.append([(x - w + a, sign * (y + b), z) for a, b in rect(-0.018, 0.014, -0.027, 0.027)])
             lip.append([(x - w + a, sign * (y + b), z) for a, b in rect(-0.01, 0.018, 0.04, 0.075)])
         p.solid(rows, C)
-        p.solid(seam, L)
+        p.solid(seam, L if live and sign == 1 else M)
         if p.lod < 2:
             p.solid(lip, B)
     for x, z, w, h in ((0, 0, 0.51, 0.47), (-0.08, 5.48, 0.29, 0.26)):
@@ -42,7 +43,7 @@ def gallery(p, r=GALLERY_R, outer=YARD_R + 0.25, rail=True):
         -7.5,
         7.5,
     )
-    p.arc(L, r - 0.01, r + 0.04, 5.61, 5.65, -7.42, 7.42)
+    p.arc(M, r - 0.01, r + 0.04, 5.61, 5.65, -7.42, 7.42)
     p.arc(B, r - 0.01, r + 0.08, 5.925, 6, -7.5, 7.5)
     for k in range(3):
         a = -7.5 + 5 * k
@@ -79,15 +80,13 @@ def stair(p):
         p.arc(C, 12.11, 16.89, h - step - 0.38, h, a, b, 2 if not p.lod else 1)
         if not p.lod:
             p.arc(B, 12.11, 16.89, h - 0.036, h + 0.005, b - 0.066, b, 1)
-            for r in (12.39, 16.61):
-                p.arc(L, r - 0.035, r + 0.035, h - 0.07, h - 0.045, b, b + 0.014, 1)
     p.arc(M, 12.06, 16.94, 5.41, 5.68, 0, 45, 4 * p.N, -6)
     for side in (-1, 1):
         r = 14.5 + side * 2.39
         for mat, profile in (
             (C, chamfer(0.127, 0.48, 0.044)),
             (B, rect(-0.134, 0.134, 0.436, 0.49)),
-            (L, rect(0.119, 0.143, 0.27, 0.325)),
+            (M, rect(0.119, 0.143, 0.27, 0.325)),
             (M, rect(0.12, 0.136, 0.205, 0.251)),
         ):
             rows = []
@@ -122,7 +121,7 @@ def orbit(p, r=6.5):
         0,
         22.5,
     )
-    for x in (0.12, 0.69):
+    for x in (0.12,):
         p.arc(L, r + x - 0.034, r + x + 0.034, -0.31, -0.282, 0, 22.5)
     p.arc(B, r + 0.805, r + 0.84, 0.205, 0.25, 0, 22.5)
     if p.lod < 2:
@@ -160,7 +159,7 @@ def machine(p):
             )
         p.solid(rows, [B, G, B, M])
         if i % 4 == 0 or not p.lod:
-            for k, mat, w in ((0.995, B, 0.8), (0.96, L if i % 4 == 0 else M, 1.8)):
+            for k, mat, w in ((0.995, B, 0.8), (0.96, M, 1.8)):
                 p.solid(
                     [
                         [polar(r * f, ang, z) for f, ang in rect(k - 0.04, k + 0.02, a - w, a + w)]
@@ -200,7 +199,7 @@ def machine(p):
     for z, r in ((6.73, 1.14), (7.98, 1.405), (11.74, 1.845), (14.41, 2.067), (17.62, 1.86)):
         for i in range(8):
             a = i * 45
-            p.arc(L, r - 0.08, r + 0.008, z, z + 0.055, a + 2, a + 42, p.N // 2)
+            p.arc(L if z == 7.98 else M, r - 0.08, r + 0.008, z, z + 0.055, a + 2, a + 42, p.N // 2)
             p.arc(B, r - 0.12, r + 0.017, z + 0.067, z + 0.112, a, a + 45, p.N // 2)
             if not p.lod:
                 for j in range(4):
@@ -214,7 +213,7 @@ def gate(p):
     for x, w, mat, t in (
         (0, 0.51, M, 0.46),
         (-0.21, 0.32, C, 0.32),
-        (-0.39, 0.056, L, 0.18),
+        (-0.39, 0.056, M, 0.18),
         (-0.43, 0.05, B, 0.45),
     ):
         p.solid(
@@ -238,7 +237,7 @@ def door(p):
     for s in (-1, 1):
         p.box(D, (-0.14, s * 1.25, 2.3), (0.09, 2.38, 4.48))
         p.box(B, (-0.2, s * 0.087, 2.3), (0.05, 0.074, 4.5))
-        p.box(L, (-0.23, s * 0.086, 2.98), (0.012, 0.036, 1.05))
+        p.box(M, (-0.23, s * 0.086, 2.98), (0.012, 0.036, 1.05))
         if p.lod < 2:
             for i in range(6):
                 p.box(M, (-0.19, s * 1.3, 0.44 + i * 0.72), (0.025, 2.2, 0.026))
@@ -308,7 +307,7 @@ def facade(p):
         p.box(B, polar(21.9, s * 4.25, 8), (0.06, 0.08, 16), s * 4.25)
     for z in (0, 6):
         p.arc(G, 22.18, 22.27, z + 0.42, z + 5.29, -4.1, 4.1)
-        p.arc(L, 22.1, 22.2, z + 4.57, z + 4.64, -2.36, 2.36)
+        p.arc(M, 22.1, 22.2, z + 4.57, z + 4.64, -2.36, 2.36)
         if p.lod < 2:
             for a in (-3, -1, 1, 3):
                 p.box(M, polar(22.14, a, z + 2.9), (0.14, 0.07, 4.94), a)
@@ -350,7 +349,7 @@ def vault(p):
         ],
         D,
     )
-    for y, thick, mat in ((0, 0.41, D), (-0.43, 0.034, B), (0.43, 0.034, B), (0.14, 0.044, L)):
+    for y, thick, mat in ((0, 0.41, D), (-0.43, 0.034, B), (0.43, 0.034, B), (0.14, 0.044, M)):
         p.solid(
             [
                 [
@@ -366,6 +365,12 @@ def vault(p):
 
 KIT = {
     "Rippe": rib,
+    "Lichtrippe": lambda p: rib(p, True),
+    "Absturz": ruin.wreck,
+    "Bruch": lambda p: ruin.rubble(p, 81),
+    "Schale": lambda p: ruin.rubble(p, 413),
+    "Harz": ruin.resin,
+    "Bruchboden": ruin.cracked,
     "Galerie": gallery,
     "GalerieOffen": lambda p: gallery(p, rail=False),
     "Absatz": landing,
@@ -391,27 +396,32 @@ def courtyard():
     for x in range(-24, 25, 4):
         for y in range(-24, 25, 4):
             if math.hypot(x, y) < 25.5:
-                yield "Boden", (x, y, 0), (0, 0, 90 * ((3 * x + y) // 4 % 4))
+                yield (
+                    "Bruchboden" if (13 * x + 7 * y) // 4 % 7 in (2, 4) else "Boden",
+                    (x, y, 0),
+                    (0, 0, 90 * ((3 * x + y) // 4 % 4)),
+                )
     for a in range(0, 360, 15):
         rot = (0, 0, a)
-        if a not in (60, 105, 240, 300):
+        if a not in (60, 105, 240, 270, 285, 300, 315):
             yield "Dachschale", (0, 0, 0), rot
         yield "GalerieOffen" if a == 180 else "Galerie", (0, 0, 0), rot
         if a % 30 == 15:
-            yield "Rippe", polar(17.82, a, 0), rot
-            yield "Gewoelbe", (0, 0, 0), (0, 0, a + 7.5 if a in (75, 285) else a)
-        if a in (0, 60, 180, 270, 75, 285):
-            h = 6 if a in (75, 285) else 0
+            yield ("Lichtrippe" if a in (45, 135, 225) else "Rippe"), polar(17.82, a, 0), rot
+            yield "Gewoelbe", (0, 0, 0), (0, 0, a + 7.5 if a in (75, 285, 315) else a)
+        if a in (0, 60, 180, 270, 75, 285, 315):
+            h = 6 if a in (75, 285, 315) else 0
             yield "SturzOben" if h else "Sturz", (0, 0, 0), rot
             for t in (0, 180):
                 yield "Torhaelfte", polar(22, a, h), (0, 0, a + t)
-            if a in (270, 0):
-                yield "Tuer", polar(22.35, a, 0), rot
+            if a in (270, 0, 315):
+                yield "Tuer", polar(22.35, a, h), rot
             continue
         yield "Bogenwand", (0, 0, 0), rot
+    yield from ruin.deposits()
     yield "Absatz", (0, 0, 0), (0, 0, 180)
     yield "Treppe", (0, 0, 0), (0, 0, 187.5)
     yield "Spindel", (0, 0, 0), (0, 0, 8)
     for key, z, tilt in (("Ring", 9.25, -5), ("RingAussen", 12.3, 6)):
         for i in range(14):
-            yield key, (0, 0, z), (0, tilt, (i + 2) * 22.5)
+            yield key, (0, 0, z), (0, tilt, (i + 2) * 22.5 + (14 if key == "Ring" else 104))

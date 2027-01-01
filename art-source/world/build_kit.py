@@ -11,6 +11,7 @@ import bpy
 import common
 import hoch
 import kit
+import machine
 import surfaces
 from check_graybox import Walker
 from graybox_layout import ROUTE_HIGH
@@ -79,6 +80,12 @@ def check_hof(parts, layout):
         if b == "Treppe unten":
             assert distance < 21 and min(p.x for p in line) < -14
         report[a + " bis " + b] = round(distance, 2)
+    # Horizontal sight rays across all four metres of both approach lanes, including debris.
+    for a in (60,180):
+        for i in range(-10,11):
+            for h in (.18,.75,1.8,3.98):
+                t = i*.199
+                assert walk.sees(hoch.polar(0,a,h,t),hoch.polar(23,a,h,t)),(a,t,h)
     for a, h in ((60, 0), (75, 6), (180, 0)):
         for t in (-1.99, 0, 1.99):
             for z in (0.1, 2, 4.0):
@@ -114,6 +121,9 @@ def export(prefix, folder, kit_data, mats, layout):
                 "roll": round(math.degrees(x), 5),
             }
         )
+    if prefix == "Hoch":
+        machine.check_sweep(levels[0])
+        placements = machine.manifest(placements)
     common.write_json(directory / "hof.json", placements)
     metrics = {
         "teile": result,
@@ -157,3 +167,4 @@ if __name__ == "__main__":
     lighting(scene, mats)
     common.camera(scene, *CAMERA)
     save(scene, "hochkultur")
+    machine.verify_turns(bpy.context.scene)
