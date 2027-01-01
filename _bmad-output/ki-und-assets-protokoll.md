@@ -18,7 +18,8 @@ Grundlage für die öffentlichen Angaben im Beitrag. Die Fachthreads führen eig
 | 2027-01-01 | Claude Code (Claude Opus 5.6) | Recherche zu Bild-, 3D-, Video- und Tonwerkzeugen | nein |
 | 2027-01-01 | Claude Code (Claude Opus 5.6) | Name der Kirche | ja, Name der Kirche |
 | 2027-01-01 | Claude Code (Claude Opus 5.6) | Namen des ersten Planeten | ja, Clemency und Orisune |
-| 2027-01-01 | GPT Image 2.6 Sunburst (gpt-image-2.6-sunburst) | Logo-Konzepte | noch offen |
+| 2027-01-01 | GPT Image 2.6 Sunburst (gpt-image-2.6-sunburst) | Titelbild, Schriftzug, Erkennungsmarken, Spielsymbol und Abzeichen | ja, vorläufig |
+| 2027-01-01 | OpenAI Codex (gpt-6.3-astra) mit Pillow | Ideen, Bildanweisungen, Bearbeitung und Montage von Titelbild und Logo | ja, vorläufig |
 | 2027-01-01 | Claude Code (Claude Opus 5.6) mit Websuche | Game-Design, Gerüst für Story und Quests, Recherche zu Gegnern und Tabula Rasa | ja, Design und Texte |
 | 2027-01-01 | Claude Code (Claude Opus 5.6) mit Websuche | Story, Figuren, Namen, Quests und Dialoge | ja, Texte |
 | 2027-01-01 | Claude Code (Claude Opus 5.6), OpenAI Codex (GPT 6.3 Astra), Google Antigravity (Gemini Neon) | Recherche und Beratung zu Engine, Mehrspieler und Hosting | nein |

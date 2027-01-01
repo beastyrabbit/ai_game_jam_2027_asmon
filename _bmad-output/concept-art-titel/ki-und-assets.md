@@ -81,3 +81,57 @@ OpenAI Codex (gpt-6.3-astra) für Anordnung, Montage und Prüfung. Sechs WebP-Bi
 - OpenAI Codex (gpt-6.3-astra) in T3 Code für Konzeption, Bildanweisung und Prüfung.
 - CLIProxyAPI über cpa_generate.py mit gpt-image-2.6-sunburst, eine Anfrage für einen Bogen mit Gemälde und Logoideen, n=1, 1536 × 1536 angefordert, Qualität high, PNG. [Bildanweisung](prompt-14.txt). Nur das eigene oel.webp als Bildvorlage für den Soldaten. Keine fremden Assets.
 Geliefert wurden 1254 × 1254 Pixel. Mit Pillow in licht.webp und titel-frei.webp (je 1254 × 627) getrennt und beide geprüft. Das Zweibein ist ausgeklappt. Der Verlauf der Gurtglieder und der Abzug sind nicht eindeutig erkennbar.
+
+## Logo-Paare und Infanterist
+
+- OpenAI Codex (gpt-6.3-astra) in T3 Code für Konzeption, Bildanweisung und Prüfung.
+- CLIProxyAPI mit gpt-image-2.6-sunburst über cpa_generate.py, eine Anfrage für ein Blatt mit Gemälde und vier Logo-Paaren. [Bildanweisung](prompt-15.txt), n=1, high, 1536 × 1536 angefordert, PNG. Keine fremden Assets.
+Geliefert wurden 1254 × 1254 Pixel. Mit Pillow in infanterist.webp und vier separate Paare aus Bildzeichen und Schriftzug geteilt. Zusätzliche 32-Pixel-Ansichten und paare.png geprüft. Die lange Waffe ist eine Konzeptskizze, die Bedienung am hinteren Griff ist unklar.
+
+## 20 Paare und kürzerer Lauf
+
+- OpenAI Codex (gpt-6.3-astra) in T3 Code für Konzeption, Prüfung und lokale Montage mit Pillow aus infanterist.webp zu infanterist-kurz.webp. Keine erneute Generierung des Soldaten.
+- CLIProxyAPI mit gpt-image-2.6-sunburst über cpa_generate.py. Eine Anfrage für einen Bogen mit 20 Logo-Paaren. [Bildanweisung](prompt-16.txt), n=1, high, 1152 × 1536 angefordert. Keine fremden Assets.
+Gelieferte PNG-Abmessungen 1086 x 1448
+
+## DCH und Flotte
+
+- OpenAI Codex (gpt-6.3-astra) in T3 Code und Pillow für Bildmontage, Entwurf und Prüfung. flotte.webp kombiniert die eigenen Bilder infanterist-kurz.webp und licht.webp mit lokal bearbeiteter Laufform und Licht.
+- CLIProxyAPI mit gpt-image-2.6-sunburst über cpa_generate.py, eine Anfrage für 20 DCH-Paare. [Bildanweisung](prompt-17.txt), [eigene Vorlagen](vorlagen-dch.png) aus paare-20.png. n=1, high, 1152 × 1536 angefordert, 1086 × 1448 als PNG erhalten. Keine fremden Assets.
+
+## Korrektur der Erkennungsmarke
+
+OpenAI Codex (gpt-6.3-astra) für die SVG-Zeichnung mit eigenen Buchstabenpfaden, librsvg und Pillow für PNG-Ausgabe, Montage mit dem Schriftzug aus dch-20.png und Vergleich bei 144, 88, 48 und 32 Pixeln. Keine Bildmodell-Anfrage, keine fremden Assets.
+
+## Raue Erkennungsmarken
+
+- OpenAI Codex (gpt-6.3-astra) in T3 Code für Konzeption, Bildanweisung und Prüfung. Pillow für den Ausschnitt marke-vorlage.png aus dem eigenen Bogen dch-20.png.
+- CLIProxyAPI mit gpt-image-2.6-sunburst über cpa_generate.py. Eine Anfrage für einen Vergleichsbogen mit sechs Marken. [Bildanweisung](prompt-18.txt). n=1, high, 1536 × 1024 angefordert. Keine fremden Assets.
+Geliefert wurden 1536 × 1024 Pixel mit Transparenz. Mit Pillow als marken-rough.webp gespeichert. Sechs Ansichten mit 32 Pixeln Breite und Wortmarke aus dch-paar.png für den Vergleich auf hellem Grund geprüft.
+
+## Kintsugi
+
+- OpenAI Codex (gpt-6.3-astra) in T3 Code und Pillow für die direkte Überarbeitung der alten Nummer 2 (original-gold.png), Farbkorrektur und Prüfung.
+- CLIProxyAPI mit gpt-image-2.6-sunburst über cpa_generate.py, eine Anfrage für sechs Varianten. [Bildanweisung](prompt-19.txt), eigene Referenz marke-vorlage.png, n=1, high, 1536 × 1024 angefordert und geliefert. kintsugi.png ist auf 1536 × 860 beschnitten und außerhalb der Goldtöne entsättigt. Keine fremden Assets.
+
+## Stahl und Goldadern
+
+OpenAI Codex (gpt-6.3-astra) und Pillow für sechs lokale Bildbearbeitungen auf Basis von Kintsugi 4 aus kintsugi.png. Einheitliche Kontur, beschädigte Kanten und verzweigte Goldnähte gezeichnet. Transparente Dateien stahl-dch-1.webp bis stahl-dch-6.webp und Vergleich stahl-dch.webp. Keine neue Modellanfrage, keine fremden Assets.
+
+## Doppelmarke, Missionspatch und Bildzeichen
+
+- OpenAI Codex (gpt-6.3-astra) und Pillow für die intakte Variante, Kugelketten, Titelmontage, Freistellung und Größenprüfung. Eigene Vorlagen aus flotte.webp, wortmarke-2.png, stahl-dch-5.webp und kintsugi.png.
+- CLIProxyAPI mit gpt-image-2.6-sunburst über cpa_generate.py, eine Anfrage für vier Patch- und vier Symbolideen auf einem Blatt. [Bildanweisung](prompt-20.txt), n=1, high, 1792 × 896 angefordert, 1774 × 887 geliefert. Transparente Exporte clemency-1 bis 4 (WebP) und symbol-1 bis 4 (PNG, 432 und 32 Pixel). Keine fremden Assets.
+
+## Aufmarsch und Abzeichen
+
+- CLIProxyAPI mit gpt-image-2.6-sunburst über cpa_generate.py, eine Anfrage für ein neues Titelgemälde. [Bildanweisung](prompt-21.txt), eigene Referenz flotte.webp. n=1, high, 1920 × 1088 angefordert, 1672 × 941 geliefert.
+- OpenAI Codex (gpt-6.3-astra) und Pillow für Konzeption, Prüfung der Laufkanten, Licht, Montage mit titel-marken.png, Freistellen von Zeichen 11 aus konzepte-20.png und die eigenständige HTML-Ansicht der Erfolge mit eigenen Patches. Keine fremden Assets.
+
+## Waffenstudie · Relikt
+
+- OpenAI Codex (gpt-6.3-astra) für Konzept, Bildanweisung und Kontrolle.
+- CLIProxyAPI mit gpt-image-2.6-sunburst über cpa_generate.py. Eine Anfrage für einen Entwurf mit der eigenen Vorlage aufmarsch.webp. [Bildanweisung](prompt-22.txt), n=1, high, 1920 × 1088 angefordert. Keine fremden Assets.
+Geliefert wurden 1672 × 941 Pixel. Die Laufachse wurde mit Hilfslinien geprüft, der Schriftzug mit Pillow höher gesetzt. relikt.webp ohne Schrift, relikt-dch.webp mit Schrift. Der Abzug ist teilweise verdeckt.
+
+Die zusätzliche unabhängige Konzeptstudie mit Codex und GPT Image 2.6 Sunburst ist in [blindstudie/ki-und-assets.md](blindstudie/ki-und-assets.md) erfasst.

@@ -97,3 +97,63 @@ Der Nutzer möchte das Zeichen in einem Buchstaben sehen. Die bisherigen getrenn
 Der Nutzer verwirft die bisherigen Montagen. Keine Bindung an den alten Schriftzug oder an Zeichen 11. Die neuen Entwürfe sollen die Bildwirkung großer Fantasy-Spieltitel erkunden. Keine fremden Logos übernehmen. Das ganze Spiel bleibt der Bezugspunkt.
 
 Der Nutzer bevorzugt das Ölgemälde und wünscht sichtbare Lichtstrahlen auf dem Soldaten. Die beschriebene Waffe deuten wir als M249 mit 100 Schuss. Für die eigene Welt ein eigenständiges, gurtgespeistes Maschinengewehr entwerfen.
+
+## Zwei Logoformen und schwerer Infanterist
+
+Gewünscht sind ein kleines, überall einsetzbares Bildzeichen und ein eigenständig lesbarer ausgeschriebener Spielname. Beide müssen erkennbar zusammengehören. Die bisherigen Titelillustrationen erfüllen diesen Zweck für den Nutzer nicht.
+
+Ölmalerei bleibt. Weniger Lichtstrahlen, freier Kopf, massive Panzerplatten. Die Waffe soll deutlich eigenständiger und länger werden und unter den Arm reichen. Kein ausgeklapptes Zweibein.
+
+## 20 Paare und kürzerer Lauf
+
+Der Nutzer mag den Soldaten. Die neue Montage kürzt den vorderen Lauf um 238 Bildpixel und erhält Person und Haltung. Die neue Logoauswahl greift frühere Symbole auf und zeigt 20 Paare mit dem Arbeitstitel Down Comes Heaven. Auswahl offen.
+
+## DCH
+
+Aus paare-20.png bevorzugt der Nutzer Nummer 4 (geflickte Erkennungsmarke), die Abkürzung DCH aus 17 und die Wappenidee aus 9. DCH soll als geläufige Kurzform im Zeichen stehen. Die Nummern auf dem neuen Bogen dch-20.png zählen zeilenweise von links nach rechts.
+
+Die gekürzte Waffenlänge gefällt. In flotte.webp sind die Laufschienen begradigt, der Lichtstrahl ist zum Gesicht verschoben und die Schiffe sind wieder im Hintergrund. Abstimmung offen.
+
+## DCH · Erkennungsmarke
+
+Nummer 2 aus dch-20.png ist gewählt. Überarbeitung mit einem Kettenloch, abgerundeter Kontur und einer deutlichen Reparatur über dem Bruch. Entwurf mit Messingklammer und zwei Nieten. Die Marke liegt als SVG vor, der lange Schriftzug bleibt vorerst ein Rasterausschnitt aus Nummer 2.
+
+## Oberfläche der Marke
+
+Die große Reparaturplatte und die glatte SVG-Fassung gefallen dem Nutzer nicht. Wieder näher an die raue Nummer 2 aus dch-20.png gehen. Ein einzelnes Kettenloch beibehalten. Der ausgeschriebene Schriftzug bleibt vorläufig unverändert.
+
+## Kintsugi
+
+Der Nutzer bevorzugt weiterhin Nummer 2 aus dch-20.png. Der Stahl soll schwarz und durch jahrzehntelangen Einsatz verschlissen aussehen. Keine grüne Tönung oder abblätternde Farbe. Goldnaht im Bruch als Versuch nach dem Vorbild von Kintsugi. Der Schriftzug bleibt unverändert. Auswahl offen.
+
+## Parallele Seiten und Kantenschäden
+
+Der Nutzer bevorzugt das abgenutzte Metall von Kintsugi 4 mit deutlicher ausgebrochenen Kanten. Die Goldnaht soll die Varianten 2 und 6 verbinden. Alle sechs neuen Studien haben die gleiche rechteckige Grundkontur mit abgerundeten Ecken, parallelen Seiten und 13 Grad Neigung. Schriftzug unverändert. Auswahl offen.
+
+## Titel mit zwei Erkennungsmarken und separate Symbole
+
+Der Nutzer wählt stahl-dch-5.webp. Im Entwurf splash-dch.webp hängt sie vor einer intakten schwarzen Marke ohne Goldnaht. Der Schriftzug ist auch allein als dch-schrift.png und inklusive Ketten und Marken als titel-marken.png verfügbar. Die Montage ist statisch.
+
+Für die erste Mission auf Clemency liegen vier Patchentwürfe vor. P1 zeigt eine Kapsel, P2 den Käfer, P3 die Landung an der Ruine und P4 den Außenposten. Vier eigenständige Zeichen S1 bis S4 sind in voller Größe und mit 32 Pixeln verfügbar. Die Zuordnung zum Spiel bleibt unabhängig vom ersten Planeten. Die Auswahl ist offen.
+
+## Clemency und Erfolge
+
+Der Nutzer wählt P4 (clemency-4.webp) und das frühere Zeichen 11 (zeichen-11.png) als eigenständiges Logo. Die Idee des Nutzers ist, Abzeichen für größere Missionsabschnitte, den Abschluss der Demo und später für ganze Planeten zu vergeben. Gesperrte Erfolge sollen einen Ausblick geben.
+
+Vorschlag in abzeichen.html, unabhängig vom Spielstand. P1 für die Landung, P3 für die Ruine, P2 für die Brutmutter und P4 für den gesicherten Außenposten am Ende der Demo. Das spätere Planetenabzeichen zählt nicht zur Demo und verwendet vorläufig Zeichen 11. Die genaue Zuordnung der frühen Abzeichen ist offen.
+
+Neuer Titelentwurf aufmarsch-dch.webp mit gerader diagonaler Waffe, Soldat, Flotte, Landung und Trupp im Hintergrund. Ohne Schrift unter aufmarsch.webp. Noch nicht freigegeben.
+
+## Waffenwirkung
+
+Die neue Komposition gefällt dem Nutzer deutlich besser und der Lauf ist gerade. Die Waffe selbst wirkt noch zu günstig. Ziel ist eine heroische, aufwendig gefertigte schwere Waffe. Die Bildkomposition von Aufmarsch bleibt die Vorlage.
+
+## Vorläufig vom Nutzer bestätigt · 01.01.2027
+
+Maßgeblich ist [Relikt mit Titel](relikt-dch.webp), [ohne Schrift](relikt.webp). Der Soldat trägt keinen Helm. Das schwere Maschinengewehr hat einen sichtbaren Gurt, eine Goldnaht und ein Siegel. Die Flotte bleibt im Hintergrund. Nach Festlegung der Charakter- und Waffenmodelle erneut abgleichen.
+
+- [Schriftzug mit Marken](titel-marken.png) und [Schriftzug allein](dch-schrift.png) für den Arbeitstitel Down Comes Heaven. Die Marken sind statisch. Der Slogan steht im aktuellen Bild nicht.
+- [DCH 5 mit Goldnaht](stahl-dch-5.webp) und [intakte Marke](intakt.webp). Das ältere SVG mit Klammer ist verworfen.
+- [Eigenständiges Zeichen 11](zeichen-11.png) und [kleine Fassung](zeichen-11-klein.png).
+- [P4](clemency-4.webp) für den Demo-Abschluss. [Abzeichenansicht](abzeichen.html) ist ein interaktiver Entwurf, keine Spielimplementierung. Weitere Vergaberegeln und das Planetenabzeichen sind offen.
+- Hauptmenü, Escape-Menü und finale Reinzeichnung bleiben offen.

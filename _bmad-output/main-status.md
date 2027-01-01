@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 14:46 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 14:58 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -21,7 +21,9 @@ Stand 2027-01-01 14:46 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 - Name der Kirche: **Cult of the First Engine**. Gewänder, Symbole und Sprache klar von Warhammer absetzen.
 - Erster Planet: Der Kult nennt ihn **Clemency** (Gnade). Sein alter Name **Orisune** steht in den Ruinen der Hochkultur.
 - Slogan: **"Why wait for Heaven? Enlist today."** Die Kirche wirbt ernst gemeint wie auf einem Rekrutierungsplakat.
-- Bildsprache: gezeichneter Propagandaplakat-Stil mit kräftigen Farben für das ganze Spiel, heroisch mit unterschwelligem Unbehagen. Die Vietnamkrieg-Stimmung gilt nur für die Demo auf dem Dschungelplaneten. Keine einäugigen, albern wirkenden Helme.
+- Bildsprache: Das Titelbild ist ein düsteres Ölgemälde mit Lichtstrahlen und Flotte. Der gezeichnete Propagandaplakat-Stil bleibt für Plakate und Propaganda in der Spielwelt. Die Vietnamkrieg-Stimmung gilt nur für die Demo auf dem Dschungelplaneten. Keine einäugigen, albern wirkenden Helme.
+- Kurzname **DCH**. Zeichen: zwei Erkennungsmarken, eine intakt, eine gebrochen und mit Gold geflickt. Die Goldnaht kann als Zeichen des Cult wiederkehren.
+- Abzeichen: gestickte Missionspatches als Erfolge nach größeren Abschnitten, für den Demo-Abschluss und später je Planet. Gesperrte zeigen, was noch kommt, und zählen nicht zum Fortschritt der Demo. Kommt nach dem Kern.
 - Schießen: in Bewegung trifft man gut, Zielen macht mehr Schaden. Zwei Waffensätze, die Pistole hat unendlich Munition, die schwere Waffe gehört einem dauerhaft.
 - Waffen im Jam: Sturmgewehr, Maschinenpistole, Scharfschützengewehr, Schrotflinte, schweres Maschinengewehr und mehrere Pistolen. Die Maschinenpistole gehört zu einer Schurkenklasse.
 - Treffer: wuchtig, Kreaturen platzen auf, Flüssigkeit nie rot, bei Menschen nie Verletzungen. Mehr Blut erst nach dem Jam.
@@ -48,7 +50,7 @@ Stand 2027-01-01 14:46 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Interface-Design | `interface/` | gestartet |
 | Story und Quests | `story/` | **Fertig**, vom User freigegeben: neun Hauptquests, neuer Pflichtteil H2b, 50 Nebenquests, 6 wiederholbare Aufträge, 8 Ereignisse. Gebaut werden zuerst nur die Hauptquests des Kerns und H2b |
 | Concept Art: Figuren und Gegner | `concept-art-figuren/` | gestartet |
-| Concept Art: Titel und Logo | `concept-art-titel/` | Titelbild: Der User bevorzugt das Ölgemälde mit sichtbaren Lichtstrahlen. Hauptlogo: freie, düstere und militärische Entwürfe ohne Bindung an frühere Runden. Neues Gemälde und sechs freie Logos liegen beim User |
+| Concept Art: Titel und Logo | `concept-art-titel/` | **Vorläufig fertig**, vom User bestätigt. Titelbild `relikt-dch.webp`, Schriftzug `titel-marken.png`, Spielsymbol `zeichen-11.png`, Abzeichen `clemency-4.webp`. Reinzeichnung nach den 3D-Modellen |
 | Wissen zu Bild- und Videogeneratoren | nur lokal | **Fertig**, Leitfaden an Concept Art gegeben |
 | Technik und Engine | `technik/` auf Branch `jam/technik` | **Unreal 5.9** mit eigenem Server von Unreal. Der Quellcode ist ab 5.9 öffentlich, eine Kontoverknüpfung ist nicht nötig. Die Engine wird auf dem Windows-PC geladen und gebaut, danach folgt die Testszene. Projektaufbau ist geplant |
 | 3D-Modelle | | wartet auf bestätigte Figuren und Gegner |
@@ -59,6 +61,7 @@ Stand 2027-01-01 14:46 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 - Spielerzahl je Kartenkopie: erstes Ziel 100, keine feste Grenze. Die Testszene misst es, Stichtag 2027-01-07. Scheitert sie, ist Godot der Rückweg.
 - Spielzeit: Der Kern muss früh gemessen werden, auch mit jemandem, der ihn nicht kennt. Mitglieder des Jam-Discords dürfen dafür nicht gefragt werden.
 - Hosting: Ein Mietserver für etwa 30 Euro im Monat ist vom User für ein bis zwei Monate genehmigt. Bestellt wird erst, wenn er gebraucht wird. Standort und Laufzeit nach dem Jam sind offen.
+- Abstand zu Warhammer: Die großen Schulterplatten, der hohe Kragen und der Held ohne Helm auf dem Titelbild erinnern an Space Marines. Beim Abgleich mit den 3D-Modellen Umriss und Schultern deutlicher eigenständig machen.
 - Rüstungen: Der User wünscht zehn eigenständige Ausrüstungssets mit eigenen Formen und 3D-Modellen, nicht alle in Weiß und Rot. Weiß-Rot bleibt die Startausrüstung. Im Kern gibt es nur die Startausrüstung. Für Spieler, Waffen und Begleiter sind bisher nur etwa 35 MB geplant, das muss die Technik prüfen.
 - Repo: GitHub gibt 10 GiB LFS-Speicher und 10 GiB Datenverkehr im Monat kostenlos. Nur geprüfte Fassungen einchecken. Kein GitHub-Runner auf privaten Rechnern.
 - Animationen: Eine gute Quelle für Gewehr-Animationen fehlt noch. Das Game Animation Sample von Epic trägt den Hinweis "Allows usage with AI: No" und wird ohne Klärung nicht benutzt.
@@ -73,7 +76,7 @@ Stand 2027-01-01 14:46 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 - Technische Leitplanken, vorläufig bis zur Engine-Entscheidung, geplant und nicht gemessen: Gegner einer Familie teilen sich Bildersatz, Skelett und Animationen. Die Welt entsteht aus einem Baukasten. Vertonung und Musik zusammen höchstens 40 MB. Bodenangriffe warnen ab etwa einer Sekunde vorher. Der ganze Beitrag muss in 512 MiB passen.
 - Nicht benutzen, Lizenz schließt die EU aus: MiniMax H3 mit eigenen Modelldateien, Hunyuan3D 2.1.
 - Trailer: Propagandaspots zuerst aus eigenen Plakaten in bewegten Ebenen testen.
-- Bildmodell: GPT Image 2.6 Sunburst, fest eingestellt, damit der Stil gleich bleibt. Bis zu fünf Referenzbilder möglich. Ein Bild hat höchstens etwa 1,57 Millionen Pixel, für 4K muss vergrößert oder nachgezeichnet werden. Der Titelbild-Favorit ist damit noch nicht neu erzeugt.
+- Bildmodell: GPT Image 2.6 Sunburst, fest eingestellt, damit der Stil gleich bleibt. Bis zu fünf Referenzbilder möglich. Ein Bild hat höchstens etwa 1,57 Millionen Pixel, für 4K muss vergrößert oder nachgezeichnet werden. 
 
 ## Später: Werkzeuge mit Kosten
 
