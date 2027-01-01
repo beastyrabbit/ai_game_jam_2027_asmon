@@ -54,7 +54,20 @@ def compose(tree, child, lod):
 
 
 road_rows = [emit(k, cm, 0, "wege") for k, cm in roads.items()]
-write(plants / "Wege.json", dict(instances=road_rows))
+tufts = list(banks())
+for row in tufts:
+    lod = bank_lod(row, camera, mode)
+    if lod < 3:
+        rows.append(dict(row, minLOD=lod))
+write(
+    plants / "Wege.json",
+    dict(
+        instances=road_rows,
+        verge=tufts,
+        vergeLodM=[[6, 14, 32], [9, 23, 48], [12, 32, 72]],
+    ),
+)
+print("Verge", len(tufts), len(rows) - len(road_rows))
 for tree in layout["instances"]:
     x, y, _ = tree["cm"]
     tree["cm"][2] = round(terrain.height(x / 100, -y / 100) * 100, 4)

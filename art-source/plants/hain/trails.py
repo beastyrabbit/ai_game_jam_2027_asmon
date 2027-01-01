@@ -6,7 +6,7 @@ from bisect import bisect_right
 
 @lru_cache(None)
 def track_material(water):
-    m = shader("Weglache" if water else "Wegboden", rough=0.16 if water else 0.83)
+    m = shader("Weglache" if water else "Wegboden", rough=0.186 if water else 0.83)
     col = node("VertexColor")
     col.layer_name = "Earth"
     n = turbulence(4 if water else 29)
@@ -15,8 +15,15 @@ def track_material(water):
         0,
         mix(remap(n, 0.28, 0.72), tint(col.outputs[0], (0.52,) * 3), col.outputs[0]),
     )
-    setin(bs, "Normal", relief(turbulence(3), 0.015 if water else 0.42))
+    setin(bs, "Normal", relief(turbulence(3), 0.073 if water else 0.42))
+    if water:
+        setin(bs, "Coat Weight", 0.19)
+        setin(bs, "Coat Roughness", 0.155)
     if not water:
+        cells = node("TexVoronoi", tile(23))
+        cells.feature = "DISTANCE_TO_EDGE"
+        setin(cells, "Scale", 1)
+        cracks = remap(cells.outputs["Distance"], 0.002, 0.024)
         ground = tex("forest_floor", "diff", tile(135))
         grain = node("MixRGB", 1, col.outputs[0], tint(ground, (4.1, 4.6, 5.3)))
         grain.blend_type = "MULTIPLY"
@@ -27,8 +34,8 @@ def track_material(water):
             "Normal",
             relief(
                 tex("forest_floor", "disp", tile(135)),
-                1.28,
-                relief(turbulence(4), 0.52),
+                1.07,
+                relief(cracks, 0.075, relief(turbulence(4), 0.52)),
             ),
         )
     return m
@@ -170,61 +177,87 @@ def section(key, kind, frame, center, lo, hi, start, finish, margin):
         colors.append((*col, 1))
         return len(vs) - 1
 
-    def face(indices, pool=False):
+    def face(indices, material=0):
         fs.append(indices)
-        slots.append(int(pool))
+        slots.append(int(material))
 
-    def lump(s, x, z, a, b, h, col, n=6, pool=False, angle=0):
+    smooth = []
+
+    def lump(s, x, z, a, b, h, col, n=6, shard=False, angle=0):
         k = len(vs)
-        shape = []
+        first = len(fs)
+        is_moss = col == moss
+        n = 10 if is_moss else 5 if shard else n
+        if shard:
+            angle = rand(-1.2, 1.2)
+            a *= 1.35
+            b *= 0.68
+        form = []
         for j in range(n):
-            t = 2 * pi * j / n
-            r = rand(0.73, 1.08)
-            u, v = a * cos(t) * r, b * sin(t) * r
-            shape.append(
+            t = 2 * pi * (j + rand(-0.16, 0.16)) / n
+            radius = rand(0.68, 1.24)
+            u, v = a * cos(t) * radius, b * sin(t) * radius
+            form.append(
                 (u * cos(angle) - v * sin(angle), v * cos(angle) + u * sin(angle))
             )
-        # The outer loop of a puddle sinks into mud, leaving only a thin
-        # reflective meniscus above the rut. Stone fragments retain steep sides.
+        # Asymmetric facets for fallen stones. The upper ring is off centre.
+        dx, dy = rand(-0.26, 0.26) * a, rand(-0.25, 0.25) * b
         rings = (
-            ((1, -0.052), (0.89, h))
-            if pool and kind == "Lehm"
-            else ((1, -0.055), (0.79, h))
+            [(1.13, -0.06), (0.96, h * 0.29), (0.56, h * 0.86), (0.23, h)]
+            if is_moss
+            else [(1, -0.059), (0.8, h * 0.26), (0.41, h)]
         )
+        if shard:
+            rings = [(1, -0.04), (0.79, h)]
         for ring, (size, dz) in enumerate(rings):
-            for u, v in shape:
-                vertex(
-                    pos(
-                        s + u * size,
-                        x + v * size,
-                        z + dz + (0 if pool else rand(-0.018, 0.018)),
-                    ),
-                    tone(col, rand(0.77, 1.06) if ring else 0.45),
+            for j, (u, v) in enumerate(form):
+                f = ring / (len(rings) - 1)
+                point = pos(
+                    s + u * size + dx * f,
+                    x + v * size + dy * f,
+                    z + dz + rand(-0.13, 0.14) * h,
                 )
-        for j in range(n):
-            l = (j + 1) % n
-            face((k + j, k + l, k + n + l, k + n + j), pool)
-        face(tuple(range(k + n, k + n * 2)), pool)
+                vertex(point, tone(col, rand(0.65, 1.21) * (0.47 + 0.65 * f)))
+            if ring:
+                for j in range(n):
+                    l = (j + 1) % n
+                    face(
+                        (k + j, k + l, k + n + l, k + n + j),
+                        0 if is_moss or col == earth else 2,
+                    )
+                k += n
+        face(tuple(range(k, k + n)), 0 if is_moss or col == earth else 2)
+        if is_moss:
+            smooth.extend(range(first, len(fs)))
 
     def leaf(s, x, z, size):
         angle = rand(0, 2 * pi)
-        tip = V((cos(angle), sin(angle), rand(-0.06, 0.08))) * size
-        across = V((-tip.y, tip.x, 0)) * 0.31
+        tip = V((cos(angle), sin(angle), rand(-0.035, 0.035))) * size
+        across = V((-tip.y, tip.x, 0)) * rng.choice([0.136, 0.247, 0.39])
         origin = pos(s, x, z)
-        k = len(vs)
         tint = rng.choice(
-            [(0.39, 0.15, 0.035), (0.24, 0.26, 0.046), (0.46, 0.29, 0.072)]
+            [
+                (0.39, 0.15, 0.035),
+                (0.24, 0.26, 0.046),
+                (0.46, 0.29, 0.072),
+                (0.22, 0.047, 0.021),
+            ]
         )
-        for p in (
-            origin,
-            origin + tip * 0.4 - across,
-            origin + tip * 0.55 + V((0, 0, 0.014)),
-            origin + tip * 0.6 + across,
-            origin + tip,
-        ):
-            vertex(p, tone(tint, rand(0.65, 1.3)))
-        face((k, k + 1, k + 2, k + 3))
-        face((k + 1, k + 4, k + 3, k + 2))
+        k = len(vs)
+        for t, w in ((0, 0.013), (0.27, 0.73), (0.54, 1), (0.78, 0.54), (1, 0.008)):
+            c = (
+                origin
+                + tip * t
+                + V((0, 0, size * 0.14 * sin(pi * t)))
+                + across * t * t * 0.42
+            )
+            vertex(c - across * w, tone(tint, 0.71))
+            vertex(c + V((0, 0, size * 0.043 * w)), tone(tint, 1.35))
+            vertex(c + across * w, tone(tint, 0.93))
+            if t:
+                face((k, k + 3, k + 4, k + 1))
+                face((k + 1, k + 4, k + 5, k + 2))
+                k += 3
 
     def block(s, x, a, b, h, col, broken=False):
         # Three rings give the plate a dark edge, worn bevel and irregular top.
@@ -268,7 +301,7 @@ def section(key, kind, frame, center, lo, hi, start, finish, margin):
                 k += 8
         face(tuple(range(k, k + 8)))
         if kind == "Platten":
-            slots[begin:] = [1] * (len(fs) - begin)
+            slots[begin:] = [2] * (len(fs) - begin)
             if broken:
                 for q in range(3):
                     sz = rand(0.05, 0.155)
@@ -283,13 +316,13 @@ def section(key, kind, frame, center, lo, hi, start, finish, margin):
                         4,
                         True,
                     )
-            if rng.random() < 0.48:
+            if rng.random() < 0.39:
                 lump(
                     s + a * 0.94,
                     x + rand(-0.5, 0.5) * b,
-                    0.04,
-                    rand(0.037, 0.081),
-                    rand(0.073, 0.21),
+                    max(0.024, h + lean * a - 0.029),
+                    rand(0.061, 0.154),
+                    rand(0.106, 0.29),
                     rand(0.031, 0.076),
                     moss,
                     6,
@@ -340,7 +373,7 @@ def section(key, kind, frame, center, lo, hi, start, finish, margin):
                     face((k - n + q, k - n + l, k + l, k + q))
         face(tuple(range(k, k + n)))
 
-    count = ceil((hi - lo) / 0.42)
+    count = ceil((hi - lo) / (0.125 if kind == "Lehm" else 0.42))
     cross = [
         -1.43,
         -1.23,
@@ -366,12 +399,33 @@ def section(key, kind, frame, center, lo, hi, start, finish, margin):
         1.24,
         1.43,
     ]
+    pools = []
+    if kind == "Lehm":
+        # A horizontal water plane intersects the raised lip inside each depression.
+        for j in range(int((hi - lo) / 4.5)):
+            u = lo + 2.25 + j * 4.5 + rand(-0.74, 0.74)
+            side = rng.choice((-1, 1))
+            x = side * width(u) * 0.55
+            slope = abs(pos(u + 0.5, x, 0).z - pos(u - 0.5, x, 0).z)
+            if slope < 0.077:
+                pools.append(
+                    (
+                        u,
+                        side,
+                        pos(u, x, 0.039).z,
+                        rand(0.84, 1.48) / (1 + 6 * slope),
+                        rand(0.148, 0.236),
+                    )
+                )
+    if kind == "Lehm":
+        extra = [0.39, 0.47, 0.51, 0.61, 0.644, 0.714, 0.795, 0.91, 1.04, 1.16]
+        cross = sorted(cross + extra + [-v for v in extra])
     for j in range(count + 1):
         s = lo + (hi - lo) * j / count
         w = width(s)
         for i, v in enumerate(cross):
             edge = abs(v)
-            rut = exp(-(((edge - 0.55) / 0.162) ** 4)) if kind == "Lehm" else 0
+            rut = exp(-(((edge - 0.55) / 0.155) ** 2)) if kind == "Lehm" else 0
             bank = exp(-(((edge - 1.1) / 0.104) ** 2))
             noise = rand(-1, 1) if j not in (0, count) else 0
             h = (
@@ -379,16 +433,16 @@ def section(key, kind, frame, center, lo, hi, start, finish, margin):
                 + (
                     (
                         0.093 * (1 - rut)
-                        + 0.063 * exp(-(((abs(edge - 0.55) - 0.20) / 0.061) ** 2))
+                        + 0.049 * exp(-(((abs(edge - 0.55) - 0.20) / 0.086) ** 2))
                         - 0.024 * rut
                     )
                     * min(1, (s - start) / 2, (finish - s) / 2)
                     if kind == "Lehm"
                     else 0
                 )
-                + noise * (0.006 if rut > 0.5 else 0.016)
+                + noise * (0.002 if kind == "Lehm" else 0.009)
             )
-            h += bank * (0.18 + 0.12 * sin(s * 1.35 + v) + noise * 0.115)
+            h += bank * (0.129 + 0.072 * sin(s * 1.35 + v) + noise * 0.018)
             if edge > 1.2:
                 h = -0.035
             elif edge > 0.9:
@@ -396,11 +450,37 @@ def section(key, kind, frame, center, lo, hi, start, finish, margin):
             col = moss if edge > 1 and noise > -0.36 else earth
             col = tone(
                 col,
-                (0.88 + 0.27 * noise - 0.68 * rut) * (1 if kind == "Lehm" else 0.62),
+                (0.84 + 0.13 * noise - 0.69 * rut) * (1 if kind == "Lehm" else 0.62),
             )
-            k = vertex(pos(s, v * w + noise * 0.095 * edge, h), col)
+            along = s
+            if kind == "Lehm":
+                # Stagger the samples across the tread so the grooves form chevrons.
+                along += (
+                    min(1, (s - lo) * 2, (hi - s) * 2) * rut * abs(edge - 0.55) * 1.58
+                )
+                tread = (j % 3 == 0) * rut**2 * min(1, (s - lo) * 2, (hi - s) * 2)
+                h -= 0.013 * tread
+                col = tone(col, 1 - 0.57 * tread)
+            p = pos(along, v * width(along) + noise * 0.009 * edge, h)
+            for u, side, z, a, b in pools:
+                # Worn edges meander around the wheel line.
+                offset = (v - side * 0.55) * w + 0.033 * sin(along * 6.7)
+                d = ((along - u) / a) ** 2 + (
+                    offset / (b * (0.91 + 0.19 * sin(11 * along)))
+                ) ** 2
+                if d < 3:
+                    blend = min(1, (3 - d) * 0.83)
+                    p.z += (
+                        z
+                        + max(-0.024, min(0.034, (d - 0.74) * 0.054))
+                        + noise * 0.009
+                        - p.z
+                    ) * blend
+                    col = tone(col, 1 - 0.68 * blend)
+            k = vertex(p, col)
             if i and j:
                 face((k - len(cross) - 1, k - 1, k, k - len(cross)))
+    smooth.extend(range(len(fs)))
     n = ceil((hi - lo) / (0.88 if kind == "Platten" else 0.34))
     step = (hi - lo) / n
     for j in range(n):
@@ -473,42 +553,20 @@ def section(key, kind, frame, center, lo, hi, start, finish, margin):
                 rand(0.042, 0.091),
                 tone(wood, 0.48),
             )
-        elif kind == "Lehm":
-            for side in (-1, 1):
-                center_x = side * w * 0.55
-                if rng.random() < 0.81:
-                    for sign in (-1, 1):
-                        # Broken chevrons of displaced clay at the floor of each rut.
-                        k = len(vs)
-                        for u, v, h in (
-                            (0, 0, 0.022),
-                            (0.078, 0.197, 0.041),
-                            (0.123, 0.193, 0.021),
-                            (0.043, 0, 0.005),
-                        ):
-                            vertex(
-                                pos(s + u, center_x + sign * v, h),
-                                tone(earth, rand(0.33, 0.56)),
-                            )
-                        face((k, k + 1, k + 2, k + 3))
-            if rng.random() > 0.19:
-                continue
-            lump(
-                s,
-                rng.choice([-1, 1]) * w * 0.55,
-                0.033,
-                rand(0.32, 1.15),
-                rand(0.26, 0.41),
-                0.006,
-                (0.057, 0.068, 0.071),
-                15,
-                True,
-            )
-    for j in range(round((hi - lo) * 2.65)):
+    for u, side, z, a, b in pools:
+        k = len(vs)
+        for q in range(24):
+            angle = 2 * pi * q / 24
+            s = u + 1.23 * a * cos(angle)
+            p = pos(s, side * width(s) * 0.55 + 1.23 * b * sin(angle), 0)
+            p.z = z
+            vertex(p, (0.028, 0.034, 0.039))
+        face(tuple(range(k, k + 24)), True)
+    for j in range(round((hi - lo) * 1.55)):
         s = rand(lo, hi)
         side = rng.choice([-1, 1])
         x = side * width(s) * rand(0.79, 1.48)
-        size = rand(0.04, 0.31)
+        size = rand(0.04, 0.235)
         lump(
             s,
             x,
@@ -527,8 +585,19 @@ def section(key, kind, frame, center, lo, hi, start, finish, margin):
             for p in (root, root + V((0.057, 0.043, 0)), tip):
                 vertex(p, tone(moss, rand(0.54, 1.85)))
             face((k, k + 1, k + 2))
+    if kind == "Platten":
+        for j in range(round(1.07 * (hi - lo))):
+            s = rand(lo, hi)
+            x = rng.choice((-1, 1)) * width(s) * rand(0.84, 1.12)
+            for _ in range(rng.randint(3, 8)):
+                leaf(
+                    s + rand(-0.2, 0.2),
+                    x + rand(-0.18, 0.18),
+                    rand(0.068, 0.128),
+                    rand(0.085, 0.245),
+                )
     # Broken fans of low leaves extend into the reserved verge, below knee height.
-    for j in range(round((hi - lo) * 2.1)):
+    for j in range(round((hi - lo) * 0.54)):
         s = rand(lo, hi)
         side = rng.choice((-1, 1))
         x = side * rand(width(s) * 0.93, max(width(s) * 1.13, margin + 0.91))
@@ -556,7 +625,11 @@ def section(key, kind, frame, center, lo, hi, start, finish, margin):
         lump(
             s,
             x,
-            0.093 if kind == "Lehm" else 0.044,
+            0.012
+            if kind == "Lehm" and 0.38 < abs(x) / width(s) < 0.72
+            else 0.093
+            if kind == "Lehm"
+            else 0.044,
             a,
             a * 0.65,
             a * 0.43,
@@ -639,16 +712,18 @@ def section(key, kind, frame, center, lo, hi, start, finish, margin):
                 7,
             )
     m = surface_mesh(key, vs, fs, track_material(False))
-    if any(slots):
+    if 1 in slots:
         m.materials.append(
-            board_material()
-            if kind == "Bohlen"
-            else flagstone()
-            if kind == "Platten"
-            else track_material(True)
+            board_material() if kind == "Bohlen" else track_material(True)
         )
-        m.polygons.foreach_set("material_index", np.array(slots, "i"))
-    m.polygons.foreach_set("use_smooth", np.zeros(len(fs), bool))
+    if 2 in slots:
+        if len(m.materials) == 1:
+            slots = [1 if k == 2 else k for k in slots]
+        m.materials.append(flagstone())
+    m.polygons.foreach_set("material_index", np.array(slots, "i"))
+    soft = np.zeros(len(fs), bool)
+    soft[smooth] = True
+    m.polygons.foreach_set("use_smooth", soft)
     uv = m.uv_layers.new()
     xy = np.array([(p.x + center.x * 100, p.y + center.y * 100) for p in vs], "f") / 135
     for idx, uv_coord in grain_uv.items():

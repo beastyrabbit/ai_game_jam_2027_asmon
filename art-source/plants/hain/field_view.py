@@ -20,6 +20,11 @@ place(land)
 exec((src / "hain/trails.py").read_text())
 for key, center, road_mesh in track_sections():
     place(road_mesh, center * 100)
+exec((src / "hain/verge.py").read_text())
+for patch_row in banks():
+    lod = bank_lod(patch_row, (eye.x, -eye.y), 2)
+    if lod < 3:
+        place(tuft(int(patch_row["mesh"][-1]), lod)).matrix_world = matrix(patch_row)
 from mathutils.geometry import tessellate_polygon
 
 water = backwater()

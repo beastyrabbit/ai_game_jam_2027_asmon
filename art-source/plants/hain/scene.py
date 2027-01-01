@@ -61,6 +61,8 @@ def place(mesh, loc=(0, 0, 0), collection=None):
 
 @lru_cache(None)
 def mesh(key, l, family=None):
+    if key.startswith("SM_Faden_"):
+        return tassel(int(key[-1]), l)
     name = key + "_LOD" + str(l)
     m = geometry(models(key)[name], name)
     if family:
@@ -121,6 +123,10 @@ if field_view:
     for idx, factor in read(dest / "Hoehenanpassung.json").items():
         obj = layout["instances"][int(idx)]
         obj["scale"] = [v * factor for v in obj["scale"]]
+    for idx, (x_cm, y_cm, factor) in read(dest / "Gruppen.json").items():
+        obj = layout["instances"][int(idx)]
+        obj["cm"][:2] = [x_cm, y_cm]
+        obj["scale"] = [v * factor for v in obj["scale"]]
     import gzip
     from math import pi
 
@@ -136,6 +142,7 @@ if field_view:
         exec((src / "hain/trail_view.py").read_text())
     exec((src / "hain/light.py").read_text())
     exec((src / "hain/understory.py").read_text())
+    exec((src / "hain/tassels.py").read_text())
 
 with bpy.data.libraries.load(str(src / "Pflanzen.blend"), link=False) as (a, b):
     b.meshes = [

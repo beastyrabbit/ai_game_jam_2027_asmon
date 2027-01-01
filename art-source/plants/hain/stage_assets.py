@@ -119,6 +119,9 @@ sc.unit_settings.system = "METRIC"
 sc.unit_settings.scale_length = 0.01
 exec((src / "shore/surfaces.py").read_text(encoding="utf-8"))
 exec((src / "hain/understory.py").read_text(encoding="utf-8"))
+exec((src / "hain/tassels.py").read_text())
+for seed in range(2):
+    stage_mesh("SM_Faden_" + str(seed), [tassel(seed, lod) for lod in range(2)])
 exec((src / "hain/far_cover.py").read_text(encoding="utf-8"))
 selected = read(dest / "Import.json")["classic"]["fbx"]
 selected["SM_Totholz"] = "Wahrzeichen/SM_Totholz.fbx"
@@ -138,6 +141,9 @@ for i, t in enumerate(data["templates"]):
 # Road sections use independent local pivots. Recompute heights on every run.
 images.update({im.name: im for im in bpy.data.images})
 exec((src / "hain/trails.py").read_text(encoding="utf-8"))
+exec((src / "hain/verge.py").read_text())
+for seed in range(4):
+    stage_mesh("SM_Saum_" + str(seed), [tuft(seed, lod) for lod in range(3)])
 roads = {}
 for key, center, road_mesh in track_sections():
     assert road_mesh.color_attributes.get("Earth") and road_mesh.uv_layers

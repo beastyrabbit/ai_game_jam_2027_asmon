@@ -15,7 +15,7 @@ def pixels(path):
 
 
 def save(image, stem):
-    image.save(output / (stem + ".webp"), quality=96)
+    image.save(output / (stem + ".webp"), quality=97 if stem == "Weg-Lehm" else 96)
 
 
 roads = Image.new("RGB", (2408, 1358), (26, 19, 21))

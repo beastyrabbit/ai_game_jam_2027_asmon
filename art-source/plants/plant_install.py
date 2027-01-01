@@ -28,6 +28,10 @@ layout = read(base / "kern-hain.json")
 for idx, factor in read(dest / "Hoehenanpassung.json").items():
     obj = layout["instances"][int(idx)]
     obj["scale"] = [v * factor for v in obj["scale"]]
+for idx, (x_cm, y_cm, factor) in read(dest / "Gruppen.json").items():
+    obj = layout["instances"][int(idx)]
+    obj["cm"][:2] = [x_cm, y_cm]
+    obj["scale"] = [v * factor for v in obj["scale"]]
 forms = read(dest / "Formen.json")
 terrain.sample(0, 0)
 out.mkdir(parents=True, exist_ok=False)

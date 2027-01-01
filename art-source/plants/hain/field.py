@@ -431,11 +431,12 @@ for row, ok in zip(bend, ~np.logical_or.reduce(list(hits.values())) & (gap > 0.1
     if ok:
         rows.append(row)
 print("Habitats", zones_used, len(rows), flush=True)
+exec(Path(__file__).with_name("groves.py").read_text())
 fog = []
 for a, b, rx, ry, z, wave in pools:
     for side in (-0.39, 0.36):
         fog.append(
-            ([a, b + side * ry, z + 0.87], [rx * 0.93 + 5, ry * 0.44 + 2, 1.9], 0.12)
+            ([a, b + side * ry, z + 1.53], [rx * 0.93 + 5, ry * 0.44 + 2, 3.48], 0.32)
         )
 for u, v, rx, ry in [
     (-78, -158, 31, 9),
@@ -450,7 +451,7 @@ for u, v, rx, ry in [
 ]:
     heights = [(terrain.height(u + off, v), u + off) for off in range(-9, 10, 3)]
     level, east = min(heights)
-    fog.append(([east, v, level + 1.1], [rx, ry, 2.4], 0.17))
+    fog.append(([east, v, level + 2.4], [rx * 1.35, ry, 4.7], 0.49))
 bands = [
     dict(
         cm=[round(u * 100), round(-v * 100), round(z * 100)],
