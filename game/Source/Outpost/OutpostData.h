@@ -33,6 +33,25 @@ struct FOutpostWeaponDef
 	UPROPERTY() FString Sound;
 
 	float ShotInterval() const { return 60.f / FMath::Max(1.f, RoundsPerMinute); }
+
+	/** Advances weapon fire timing independently of frame rate and returns how many shots are due this frame. */
+	int32 ComputeDueShots(double Now, float DeltaSeconds, double& InOutNextShot, double& InOutLastShot, int32 AvailableAmmo) const
+	{
+		InOutNextShot = FMath::Max(InOutNextShot, Now - static_cast<double>(DeltaSeconds));
+		int32 Fired = 0;
+		const double Interval = static_cast<double>(ShotInterval());
+		while (InOutNextShot <= Now && Fired < AvailableAmmo)
+		{
+			InOutLastShot = InOutNextShot;
+			InOutNextShot += Interval;
+			Fired++;
+			if (!Automatic)
+			{
+				break;
+			}
+		}
+		return Fired;
+	}
 };
 
 USTRUCT()

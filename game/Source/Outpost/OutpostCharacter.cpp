@@ -300,17 +300,14 @@ void AOutpostCharacter::UpdateWeapon(float DeltaSeconds)
 		return;
 	}
 	// Keeps the exact rate of fire even when a frame takes longer than one shot.
-	NextShot = FMath::Max(NextShot, Now - DeltaSeconds);
-	while (NextShot <= Now && CanShoot())
+	const int32 ShotsDue = Def.ComputeDueShots(Now, DeltaSeconds, NextShot, LastShot, GetMagazine());
+	for (int32 i = 0; i < ShotsDue && CanShoot(); ++i)
 	{
 		Shoot();
-		LastShot = NextShot;
-		NextShot += Def.ShotInterval();
-		if (!Def.Automatic)
-		{
-			bTrigger = false;
-			break;
-		}
+	}
+	if (ShotsDue > 0 && !Def.Automatic)
+	{
+		bTrigger = false;
 	}
 	if (GetMagazine() == 0)
 	{

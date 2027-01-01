@@ -1,0 +1,239 @@
+#if WITH_DEV_AUTOMATION_TESTS
+
+#include "Dom/JsonObject.h"
+#include "Dom/JsonValue.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "Misc/AutomationTest.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "OutpostArena.h"
+#include "OutpostGameMode.h"
+#include "OutpostGate.h"
+#include "OutpostGraybox.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
+#include "Tests/AutomationCommon.h"
+
+namespace
+{
+	struct FFileGrayboxCounts
+	{
+		int32 TotalBoxes = 0;
+		int32 GateBoxes = 0;
+		TSet<FName> GateZones;
+		TSet<FName> ArrivalOpen;
+		TArray<FName> OpenAfterH2;
+		FName RoofGate = NAME_None;
+	};
+
+	bool IsExpectedGateZoneName(const FString& ZoneStr, const TSet<FName>& DeclaredZones)
+	{
+		if (DeclaredZones.Contains(FName(*ZoneStr)))
+		{
+			return true;
+		}
+		if (ZoneStr.StartsWith(TEXT("sperre_"), ESearchCase::IgnoreCase)
+			|| ZoneStr.StartsWith(TEXT("schleusentor_"), ESearchCase::IgnoreCase))
+		{
+			return true;
+		}
+		static const TCHAR* ExactNames[] = {
+			TEXT("bodenplatte_porter"),
+			TEXT("letzte_tuer"),
+			TEXT("tuer_rueckweg"),
+			TEXT("nest_letzte_eier"),
+			TEXT("nest_sperre"),
+			TEXT("porter_sperre"),
+			TEXT("nest_einstieg"),
+			TEXT("nest_ausstieg"),
+		};
+		for (const TCHAR* Known : ExactNames)
+		{
+			if (ZoneStr.Equals(Known, ESearchCase::IgnoreCase))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	bool ReadExpectedCountsFromFile(FFileGrayboxCounts& OutCounts)
+	{
+		const FString FilePath = FPaths::ProjectContentDir() / TEXT("Data") / TEXT("graybox.json");
+		FString Text;
+		if (!FFileHelper::LoadFileToString(Text, *FilePath))
+		{
+			return false;
+		}
+		TSharedPtr<FJsonObject> Root;
+		const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(Text);
+		if (!FJsonSerializer::Deserialize(Reader, Root) || !Root.IsValid())
+		{
+			return false;
+		}
+
+		const TSharedPtr<FJsonObject>* OutsideObj = nullptr;
+		const TSharedPtr<FJsonObject>* LiftObj = nullptr;
+		const TArray<TSharedPtr<FJsonValue>>* BoxesArr = nullptr;
+		if (!Root->TryGetObjectField(TEXT("outside"), OutsideObj) || !OutsideObj || !OutsideObj->IsValid()
+			|| !Root->TryGetObjectField(TEXT("lift"), LiftObj) || !LiftObj || !LiftObj->IsValid()
+			|| !Root->TryGetArrayField(TEXT("boxes"), BoxesArr) || !BoxesArr)
+		{
+			return false;
+		}
+
+		TSet<FName> DeclaredGateZones;
+		auto CollectNames = [&DeclaredGateZones](const FJsonObject& Obj, const TCHAR* Field, TArray<FName>* OutList = nullptr, TSet<FName>* OutSet = nullptr)
+		{
+			TArray<FString> Strings;
+			if (Obj.TryGetStringArrayField(Field, Strings))
+			{
+				for (const FString& Value : Strings)
+				{
+					const FName ZoneName(*Value);
+					DeclaredGateZones.Add(ZoneName);
+					if (OutList) OutList->Add(ZoneName);
+					if (OutSet) OutSet->Add(ZoneName);
+				}
+			}
+		};
+
+		CollectNames(**OutsideObj, TEXT("arrivalOpen"), nullptr, &OutCounts.ArrivalOpen);
+		CollectNames(**OutsideObj, TEXT("openAfterH2"), &OutCounts.OpenAfterH2);
+		CollectNames(**OutsideObj, TEXT("outerGates"));
+		CollectNames(**LiftObj, TEXT("openAtBottom"));
+		CollectNames(**LiftObj, TEXT("openAtTop"));
+
+		FString RoofStr;
+		if ((*OutsideObj)->TryGetStringField(TEXT("roofGate"), RoofStr) && !RoofStr.IsEmpty())
+		{
+			OutCounts.RoofGate = FName(*RoofStr);
+			DeclaredGateZones.Add(OutCounts.RoofGate);
+		}
+
+		OutCounts.TotalBoxes = BoxesArr->Num();
+		for (const TSharedPtr<FJsonValue>& Item : *BoxesArr)
+		{
+			const TSharedPtr<FJsonObject>* BoxObj = nullptr;
+			FString ZoneStr;
+			if (Item.IsValid() && Item->TryGetObject(BoxObj) && BoxObj && BoxObj->IsValid()
+				&& (*BoxObj)->TryGetStringField(TEXT("zone"), ZoneStr))
+			{
+				if (IsExpectedGateZoneName(ZoneStr, DeclaredGateZones))
+				{
+					OutCounts.GateBoxes++;
+					OutCounts.GateZones.Add(FName(*ZoneStr));
+				}
+			}
+		}
+		return OutCounts.TotalBoxes > 0;
+	}
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostGrayboxStartupTest,
+	"Outpost.Graybox.StartupMatchesFile",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostGrayboxStartupTest::RunTest(const FString& Parameters)
+{
+	FFileGrayboxCounts Expected;
+	if (!TestTrue(TEXT("Read expected box and gate counts directly from graybox.json"), ReadExpectedCountsFromFile(Expected)))
+	{
+		return false;
+	}
+
+	// Ensure graybox mode is selected for this test and restored afterwards.
+	FTestConsoleVariable RoomCVar(TEXT("outpost.Room"));
+	RoomCVar.Set(TEXT("graybox"));
+
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create test Game world"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		WorldWrapper.ForwardErrorMessages(this);
+		return false;
+	}
+	if (!TestTrue(TEXT("BeginPlay in test Game world"), WorldWrapper.BeginPlayInTestWorld()))
+	{
+		WorldWrapper.ForwardErrorMessages(this);
+		return false;
+	}
+
+	UWorld* World = WorldWrapper.GetTestWorld();
+	const UOutpostGrayboxData& Data = UOutpostGrayboxData::Get(World);
+	TestTrue(TEXT("UOutpostGrayboxData loaded graybox.json at startup"), Data.IsLoaded());
+	TestEqual(TEXT("Loaded boxes count matches graybox.json"), Data.Boxes().Num(), Expected.TotalBoxes);
+	TestEqual(TEXT("Loaded gate zone count matches graybox.json"), Data.GateZones().Num(), Expected.GateZones.Num());
+
+	const AOutpostGameState* GameState = World->GetGameState<AOutpostGameState>();
+	TestNotNull(TEXT("AOutpostGameState spawned"), GameState);
+	if (GameState)
+	{
+		TestTrue(TEXT("GameState is in graybox mode"), GameState->IsUsingGraybox());
+	}
+
+	int32 ArenaCount = 0;
+	int32 StaticBoxCount = 0;
+	for (TActorIterator<AOutpostArena> It(World); It; ++It)
+	{
+		ArenaCount++;
+		TestTrue(TEXT("Arena is using graybox"), It->IsUsingGraybox());
+		StaticBoxCount += It->GetBuiltBoxCount();
+	}
+	TestEqual(TEXT("Exactly one AOutpostArena spawned"), ArenaCount, 1);
+	TestEqual(TEXT("Static arena boxes match file total minus gate boxes"), StaticBoxCount, Expected.TotalBoxes - Expected.GateBoxes);
+
+	int32 SpawnedGateCount = 0;
+	int32 SpawnedGateBoxes = 0;
+	TSet<FName> SpawnedGateIds;
+	for (TActorIterator<AOutpostGate> It(World); It; ++It)
+	{
+		SpawnedGateCount++;
+		SpawnedGateBoxes += It->GetBoxCount();
+		SpawnedGateIds.Add(It->GetGateId());
+
+		const bool bShouldBeOpen = Expected.ArrivalOpen.Contains(It->GetGateId());
+		TestEqual(
+			FString::Printf(TEXT("Gate '%s' initial arrival open state"), *It->GetGateId().ToString()),
+			It->IsOpen(),
+			bShouldBeOpen);
+	}
+
+	TestEqual(TEXT("Spawned AOutpostGate count matches graybox.json"), SpawnedGateCount, Expected.GateZones.Num());
+	TestEqual(TEXT("Spawned gate boxes match graybox.json"), SpawnedGateBoxes, Expected.GateBoxes);
+	TestEqual(TEXT("Total built boxes (arena + gates) match boxes.Num() in graybox.json"), StaticBoxCount + SpawnedGateBoxes, Expected.TotalBoxes);
+
+	for (FName ExpectedGate : Expected.GateZones)
+	{
+		TestTrue(FString::Printf(TEXT("Expected gate '%s' was spawned"), *ExpectedGate.ToString()), SpawnedGateIds.Contains(ExpectedGate));
+	}
+
+	// Verify server gate triggers work as specified in auftraege.md.
+	AOutpostGate::ApplyQuestH2(World, true);
+	for (FName GateName : Expected.OpenAfterH2)
+	{
+		const AOutpostGate* Gate = AOutpostGate::FindGate(World, GateName);
+		TestTrue(FString::Printf(TEXT("Quest H2 opened gate '%s'"), *GateName.ToString()), Gate && Gate->IsOpen());
+	}
+
+	AOutpostGate::ApplyBossDead(World, true);
+	const AOutpostGate* RoofGateActor = AOutpostGate::FindGate(World, Expected.RoofGate);
+	TestTrue(FString::Printf(TEXT("BossDead opened roofGate '%s'"), *Expected.RoofGate.ToString()), RoofGateActor && RoofGateActor->IsOpen());
+
+	AOutpostGate::ResetGatesToArrival(World);
+	for (TActorIterator<AOutpostGate> It(World); It; ++It)
+	{
+		const bool bShouldBeOpen = Expected.ArrivalOpen.Contains(It->GetGateId());
+		TestEqual(
+			FString::Printf(TEXT("Gate '%s' restored after arrival reset"), *It->GetGateId().ToString()),
+			It->IsOpen(),
+			bShouldBeOpen);
+	}
+
+	WorldWrapper.DestroyTestWorld(false);
+	WorldWrapper.ForwardErrorMessages(this);
+	return !HasAnyErrors();
+}
+
+#endif
