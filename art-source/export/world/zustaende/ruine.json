@@ -1,0 +1,5160 @@
+{
+ "instances": [
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -2400,
+    800,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -2400,
+    400,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -2400,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -179.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -2400,
+    -400,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -2400,
+    -800,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -2000,
+    1200,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -179.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -2000,
+    800,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -2000,
+    400,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -2000,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -2000,
+    -400,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -179.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -2000,
+    -800,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -2000,
+    -1200,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bruchboden",
+   "cm": [
+    -1600,
+    1600,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bruchboden",
+   "cm": [
+    -1600,
+    1200,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bruchboden",
+   "cm": [
+    -1600,
+    800,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -179.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bruchboden",
+   "cm": [
+    -1600,
+    400,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bruchboden",
+   "cm": [
+    -1600,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bruchboden",
+   "cm": [
+    -1600,
+    -400,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bruchboden",
+   "cm": [
+    -1600,
+    -800,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -179.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bruchboden",
+   "cm": [
+    -1600,
+    -1200,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bruchboden",
+   "cm": [
+    -1600,
+    -1600,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -1200,
+    2000,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -179.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -1200,
+    1600,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -1200,
+    1200,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -1200,
+    800,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -1200,
+    400,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -179.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -1200,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -1200,
+    -400,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -1200,
+    -800,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -1200,
+    -1200,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -179.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -1200,
+    -1600,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -1200,
+    -2000,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bruchboden",
+   "cm": [
+    -800,
+    2400,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bruchboden",
+   "cm": [
+    -800,
+    2000,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bruchboden",
+   "cm": [
+    -800,
+    1600,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -179.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bruchboden",
+   "cm": [
+    -800,
+    1200,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bruchboden",
+   "cm": [
+    -800,
+    800,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bruchboden",
+   "cm": [
+    -800,
+    400,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bruchboden",
+   "cm": [
+    -800,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -179.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bruchboden",
+   "cm": [
+    -800,
+    -400,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bruchboden",
+   "cm": [
+    -800,
+    -800,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bruchboden",
+   "cm": [
+    -800,
+    -1200,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bruchboden",
+   "cm": [
+    -800,
+    -1600,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -179.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bruchboden",
+   "cm": [
+    -800,
+    -2000,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bruchboden",
+   "cm": [
+    -800,
+    -2400,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -400,
+    2400,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -400,
+    2000,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -400,
+    1600,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -400,
+    1200,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -179.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -400,
+    800,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -400,
+    400,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -400,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -400,
+    -400,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -179.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -400,
+    -800,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -400,
+    -1200,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -400,
+    -1600,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -400,
+    -2000,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -179.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    -400,
+    -2400,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    0,
+    2400,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -179.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    0,
+    2000,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    0,
+    1600,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    0,
+    1200,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    0,
+    800,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -179.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    0,
+    400,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    0,
+    -400,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    0,
+    -800,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -179.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    0,
+    -1200,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    0,
+    -1600,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    0,
+    -2000,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    0,
+    -2400,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -179.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    400,
+    2400,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    400,
+    2000,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -179.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    400,
+    1600,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    400,
+    1200,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    400,
+    800,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    400,
+    400,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -179.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    400,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    400,
+    -400,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    400,
+    -800,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    400,
+    -1200,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -179.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    400,
+    -1600,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    400,
+    -2000,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    400,
+    -2400,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    800,
+    2400,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    800,
+    2000,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    800,
+    1600,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -179.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    800,
+    1200,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    800,
+    800,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    800,
+    400,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    800,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -179.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    800,
+    -400,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    800,
+    -800,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    800,
+    -1200,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    800,
+    -1600,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -179.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    800,
+    -2000,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    800,
+    -2400,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bruchboden",
+   "cm": [
+    1200,
+    2000,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bruchboden",
+   "cm": [
+    1200,
+    1600,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bruchboden",
+   "cm": [
+    1200,
+    1200,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -179.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bruchboden",
+   "cm": [
+    1200,
+    800,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bruchboden",
+   "cm": [
+    1200,
+    400,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bruchboden",
+   "cm": [
+    1200,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bruchboden",
+   "cm": [
+    1200,
+    -400,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -179.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bruchboden",
+   "cm": [
+    1200,
+    -800,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bruchboden",
+   "cm": [
+    1200,
+    -1200,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bruchboden",
+   "cm": [
+    1200,
+    -1600,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bruchboden",
+   "cm": [
+    1200,
+    -2000,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -179.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    1600,
+    1600,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    1600,
+    1200,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    1600,
+    800,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -179.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    1600,
+    400,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    1600,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    1600,
+    -400,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    1600,
+    -800,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -179.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    1600,
+    -1200,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    1600,
+    -1600,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bruchboden",
+   "cm": [
+    2000,
+    1200,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bruchboden",
+   "cm": [
+    2000,
+    800,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bruchboden",
+   "cm": [
+    2000,
+    400,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -179.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bruchboden",
+   "cm": [
+    2000,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bruchboden",
+   "cm": [
+    2000,
+    -400,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bruchboden",
+   "cm": [
+    2000,
+    -800,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bruchboden",
+   "cm": [
+    2000,
+    -1200,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -179.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    2400,
+    800,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    2400,
+    400,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    2400,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -179.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    2400,
+    -400,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Boden",
+   "cm": [
+    2400,
+    -800,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Dachschale",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Galerie",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Sturz",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Torhaelfte",
+   "cm": [
+    2200.0,
+    -0.0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Torhaelfte",
+   "cm": [
+    2200.0,
+    -0.0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -179.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Tuer",
+   "cm": [
+    2235.0,
+    -0.0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Dachschale",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -15.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Galerie",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -15.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Rippe",
+   "cm": [
+    1721.28,
+    -461.216,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -15.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Gewoelbe",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -15.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bogenwand",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -15.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Dachschale",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -30.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Galerie",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -30.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bogenwand",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -30.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Dachschale",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -45.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Galerie",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -45.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Lichtrippe",
+   "cm": [
+    1260.064,
+    -1260.064,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -45.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Gewoelbe",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -45.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bogenwand",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -45.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Galerie",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -60.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Sturz",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -60.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Torhaelfte",
+   "cm": [
+    1100.0,
+    -1905.256,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -60.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Torhaelfte",
+   "cm": [
+    1100.0,
+    -1905.256,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 119.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Dachschale",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -75.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Galerie",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -75.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Rippe",
+   "cm": [
+    461.216,
+    -1721.28,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -75.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Gewoelbe",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -82.50001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_SturzOben",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -75.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Torhaelfte",
+   "cm": [
+    569.402,
+    -2125.037,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -75.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Torhaelfte",
+   "cm": [
+    569.402,
+    -2125.037,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": 105.00002,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Dachschale",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Galerie",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bogenwand",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Galerie",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -104.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Rippe",
+   "cm": [
+    -461.216,
+    -1721.28,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -104.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Gewoelbe",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -104.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bogenwand",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -104.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Dachschale",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -119.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Galerie",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -119.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bogenwand",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -119.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Dachschale",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -135.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Galerie",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -135.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Lichtrippe",
+   "cm": [
+    -1260.064,
+    -1260.064,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -135.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Gewoelbe",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -135.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bogenwand",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -135.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Dachschale",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -149.99998,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Galerie",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -149.99998,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bogenwand",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -149.99998,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Dachschale",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -165.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Galerie",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -165.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Rippe",
+   "cm": [
+    -1721.28,
+    -461.216,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -165.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Gewoelbe",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -165.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bogenwand",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -165.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Dachschale",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -179.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_GalerieOffen",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -179.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Sturz",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -179.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Torhaelfte",
+   "cm": [
+    -2200.0,
+    -0.0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -179.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Torhaelfte",
+   "cm": [
+    -2200.0,
+    -0.0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 1e-05,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Dachschale",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 165.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Galerie",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 165.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Rippe",
+   "cm": [
+    -1721.28,
+    461.216,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 165.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Gewoelbe",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 165.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bogenwand",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 165.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Dachschale",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 150.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Galerie",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 150.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bogenwand",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 150.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Dachschale",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 135.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Galerie",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 135.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Lichtrippe",
+   "cm": [
+    -1260.064,
+    1260.064,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 135.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Gewoelbe",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 135.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bogenwand",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 135.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Galerie",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 119.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bogenwand",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 119.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Dachschale",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 105.00002,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Galerie",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 105.00002,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Rippe",
+   "cm": [
+    -461.216,
+    1721.28,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 105.00002,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Gewoelbe",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 105.00002,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bogenwand",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 105.00002,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Galerie",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Sturz",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Torhaelfte",
+   "cm": [
+    -0.0,
+    2200.0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Torhaelfte",
+   "cm": [
+    -0.0,
+    2200.0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -89.99997,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Tuer",
+   "cm": [
+    -0.0,
+    2235.0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Galerie",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 75.00003,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Rippe",
+   "cm": [
+    461.216,
+    1721.28,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 75.00003,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Gewoelbe",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 67.49999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_SturzOben",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 75.00003,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Torhaelfte",
+   "cm": [
+    569.402,
+    2125.037,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": 75.00003,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Torhaelfte",
+   "cm": [
+    569.402,
+    2125.037,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -104.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Galerie",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 60.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bogenwand",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 60.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Galerie",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 45.00003,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Rippe",
+   "cm": [
+    1260.064,
+    1260.064,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 45.00003,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Gewoelbe",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 37.49999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_SturzOben",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 45.00003,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Torhaelfte",
+   "cm": [
+    1555.635,
+    1555.635,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": 45.00003,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Torhaelfte",
+   "cm": [
+    1555.635,
+    1555.635,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -134.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Tuer",
+   "cm": [
+    1580.384,
+    1580.384,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": 45.00003,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Dachschale",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 30.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Galerie",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 30.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bogenwand",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 30.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Dachschale",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 14.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Galerie",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 14.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Rippe",
+   "cm": [
+    1721.28,
+    461.216,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 14.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Gewoelbe",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 14.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bogenwand",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 14.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Schale",
+   "cm": [
+    -525.0,
+    1450.0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bruch",
+   "cm": [
+    -525.0,
+    1600,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -137.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Schale",
+   "cm": [
+    600,
+    1400,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 86.00002,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bruch",
+   "cm": [
+    1300,
+    900,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -50.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Schale",
+   "cm": [
+    1500,
+    500,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 172.00002,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bruch",
+   "cm": [
+    1500,
+    -500,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 35.00003,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Schale",
+   "cm": [
+    1300,
+    -900,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -102.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bruch",
+   "cm": [
+    -700,
+    -1250.0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 120.99998,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Schale",
+   "cm": [
+    -1100,
+    -1000,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -16.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bruch",
+   "cm": [
+    -1300,
+    -600,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -152.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Schale",
+   "cm": [
+    -1600,
+    -400,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 70.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bruch",
+   "cm": [
+    -1800,
+    1000,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -67.00002,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Schale",
+   "cm": [
+    400,
+    -1500,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 156.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bruch",
+   "cm": [
+    0,
+    -1600,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 19.00002,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Schale",
+   "cm": [
+    -2000,
+    -600,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -118.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bruch",
+   "cm": [
+    1900,
+    900,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 105.00002,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Absturz",
+   "cm": [
+    -1200,
+    -700,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -24.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Absturz",
+   "cm": [
+    -600,
+    -1300,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 17.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Absturz",
+   "cm": [
+    1200,
+    900,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -126.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Absturz",
+   "cm": [
+    1300,
+    -800,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 78.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Absturz",
+   "cm": [
+    -525.0,
+    1400,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -65.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Absturz",
+   "cm": [
+    -1500,
+    1200,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -28.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Harz",
+   "cm": [
+    1672.563,
+    -235.063,
+    588.0
+   ],
+   "pitch": 0.0,
+   "yaw": -8.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Harz",
+   "cm": [
+    1491.298,
+    -792.937,
+    588.0
+   ],
+   "pitch": 0.0,
+   "yaw": -28.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Harz",
+   "cm": [
+    1348.895,
+    -1016.466,
+    588.0
+   ],
+   "pitch": 0.0,
+   "yaw": -37.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Harz",
+   "cm": [
+    -176.549,
+    -1679.747,
+    588.0
+   ],
+   "pitch": 0.0,
+   "yaw": -96.00002,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Harz",
+   "cm": [
+    -1542.978,
+    -686.978,
+    588.0
+   ],
+   "pitch": 0.0,
+   "yaw": -156.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Harz",
+   "cm": [
+    -1566.014,
+    632.711,
+    588.0
+   ],
+   "pitch": 0.0,
+   "yaw": 157.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Harz",
+   "cm": [
+    1108.084,
+    1274.704,
+    588.0
+   ],
+   "pitch": 0.0,
+   "yaw": 49.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Absatz",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -179.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Treppe",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 172.49999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Spindel",
+   "cm": [
+    0,
+    0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -8.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Ring",
+   "cm": [
+    0,
+    0,
+    925.0
+   ],
+   "pitch": 2.57279,
+   "yaw": -59.09636,
+   "roll": -4.28872
+  },
+  {
+   "mesh": "SM_Hoch_Ring",
+   "cm": [
+    0,
+    0,
+    925.0
+   ],
+   "pitch": 0.73813,
+   "yaw": -81.53189,
+   "roll": -4.94535
+  },
+  {
+   "mesh": "SM_Hoch_Ring",
+   "cm": [
+    0,
+    0,
+    925.0
+   ],
+   "pitch": -1.20816,
+   "yaw": -103.94881,
+   "roll": -4.8522
+  },
+  {
+   "mesh": "SM_Hoch_Ring",
+   "cm": [
+    0,
+    0,
+    925.0
+   ],
+   "pitch": -2.97167,
+   "yaw": -126.39559,
+   "roll": -4.02289
+  },
+  {
+   "mesh": "SM_Hoch_Ring",
+   "cm": [
+    0,
+    0,
+    925.0
+   ],
+   "pitch": -4.28439,
+   "yaw": -148.90347,
+   "roll": -2.58
+  },
+  {
+   "mesh": "SM_Hoch_Ring",
+   "cm": [
+    0,
+    0,
+    925.0
+   ],
+   "pitch": -4.94494,
+   "yaw": -171.46801,
+   "roll": -0.74089
+  },
+  {
+   "mesh": "SM_Hoch_Ring",
+   "cm": [
+    0,
+    0,
+    925.0
+   ],
+   "pitch": -4.85112,
+   "yaw": 165.94864,
+   "roll": 1.21251
+  },
+  {
+   "mesh": "SM_Hoch_Ring",
+   "cm": [
+    0,
+    0,
+    925.0
+   ],
+   "pitch": -4.01748,
+   "yaw": 143.39549,
+   "roll": 2.979
+  },
+  {
+   "mesh": "SM_Hoch_Ring",
+   "cm": [
+    0,
+    0,
+    925.0
+   ],
+   "pitch": -2.57279,
+   "yaw": 120.90364,
+   "roll": 4.28872
+  },
+  {
+   "mesh": "SM_Hoch_Ring",
+   "cm": [
+    0,
+    0,
+    925.0
+   ],
+   "pitch": -0.73813,
+   "yaw": 98.46815,
+   "roll": 4.94535
+  },
+  {
+   "mesh": "SM_Hoch_Ring",
+   "cm": [
+    0,
+    0,
+    925.0
+   ],
+   "pitch": 1.20816,
+   "yaw": 76.05121,
+   "roll": 4.8522
+  },
+  {
+   "mesh": "SM_Hoch_Ring",
+   "cm": [
+    0,
+    0,
+    925.0
+   ],
+   "pitch": 2.97167,
+   "yaw": 53.6044,
+   "roll": 4.02289
+  },
+  {
+   "mesh": "SM_Hoch_Ring",
+   "cm": [
+    0,
+    0,
+    925.0
+   ],
+   "pitch": 4.28439,
+   "yaw": 31.09653,
+   "roll": 2.58
+  },
+  {
+   "mesh": "SM_Hoch_Ring",
+   "cm": [
+    0,
+    0,
+    925.0
+   ],
+   "pitch": 4.94494,
+   "yaw": 8.53198,
+   "roll": 0.74089
+  },
+  {
+   "mesh": "SM_Hoch_RingAussen",
+   "cm": [
+    0,
+    0,
+    1230.0
+   ],
+   "pitch": 5.14051,
+   "yaw": -148.86086,
+   "roll": 3.09855
+  },
+  {
+   "mesh": "SM_Hoch_RingAussen",
+   "cm": [
+    0,
+    0,
+    1230.0
+   ],
+   "pitch": 5.93386,
+   "yaw": -171.45387,
+   "roll": 0.89004
+  },
+  {
+   "mesh": "SM_Hoch_RingAussen",
+   "cm": [
+    0,
+    0,
+    1230.0
+   ],
+   "pitch": 5.82116,
+   "yaw": 165.92595,
+   "roll": -1.45655
+  },
+  {
+   "mesh": "SM_Hoch_RingAussen",
+   "cm": [
+    0,
+    0,
+    1230.0
+   ],
+   "pitch": 4.82002,
+   "yaw": 143.34939,
+   "roll": -3.57739
+  },
+  {
+   "mesh": "SM_Hoch_RingAussen",
+   "cm": [
+    0,
+    0,
+    1230.0
+   ],
+   "pitch": 3.08608,
+   "yaw": 120.86122,
+   "roll": -5.148
+  },
+  {
+   "mesh": "SM_Hoch_RingAussen",
+   "cm": [
+    0,
+    0,
+    1230.0
+   ],
+   "pitch": 0.88528,
+   "yaw": 98.45414,
+   "roll": -5.93457
+  },
+  {
+   "mesh": "SM_Hoch_RingAussen",
+   "cm": [
+    0,
+    0,
+    1230.0
+   ],
+   "pitch": -1.44903,
+   "yaw": 76.07372,
+   "roll": -5.82302
+  },
+  {
+   "mesh": "SM_Hoch_RingAussen",
+   "cm": [
+    0,
+    0,
+    1230.0
+   ],
+   "pitch": -3.56472,
+   "yaw": 53.65038,
+   "roll": -4.82939
+  },
+  {
+   "mesh": "SM_Hoch_RingAussen",
+   "cm": [
+    0,
+    0,
+    1230.0
+   ],
+   "pitch": -5.14051,
+   "yaw": 31.13913,
+   "roll": -3.09855
+  },
+  {
+   "mesh": "SM_Hoch_RingAussen",
+   "cm": [
+    0,
+    0,
+    1230.0
+   ],
+   "pitch": -5.93386,
+   "yaw": 8.54612,
+   "roll": -0.89004
+  },
+  {
+   "mesh": "SM_Hoch_RingAussen",
+   "cm": [
+    0,
+    0,
+    1230.0
+   ],
+   "pitch": -5.82116,
+   "yaw": -14.07408,
+   "roll": 1.45655
+  },
+  {
+   "mesh": "SM_Hoch_RingAussen",
+   "cm": [
+    0,
+    0,
+    1230.0
+   ],
+   "pitch": -4.82002,
+   "yaw": -36.65058,
+   "roll": 3.57739
+  },
+  {
+   "mesh": "SM_Hoch_RingAussen",
+   "cm": [
+    0,
+    0,
+    1230.0
+   ],
+   "pitch": -3.08608,
+   "yaw": -59.13875,
+   "roll": 5.14799
+  },
+  {
+   "mesh": "SM_Hoch_RingAussen",
+   "cm": [
+    0,
+    0,
+    1230.0
+   ],
+   "pitch": -0.88527,
+   "yaw": -81.54588,
+   "roll": 5.93457
+  },
+  {
+   "mesh": "SM_Schirmbaum_1200",
+   "cm": [
+    -700,
+    -1250.0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -139.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Schirmbaum_1200",
+   "cm": [
+    1300,
+    -900,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -179.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Schirmbaum_1200",
+   "cm": [
+    1250.0,
+    950.0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -164.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Schirmbaum_1200",
+   "cm": [
+    -400,
+    1500,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -55.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Segelstaude_300",
+   "cm": [
+    1814.98,
+    -924.779,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -119.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Segelstaude_300",
+   "cm": [
+    1415.019,
+    -1465.295,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -138.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Segelstaude_300",
+   "cm": [
+    -318.657,
+    -2011.921,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": 167.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Segelstaude_300",
+   "cm": [
+    -892.962,
+    -1830.843,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": 151.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Segelstaude_300",
+   "cm": [
+    -1489.767,
+    -1389.231,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": 129.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Segelstaude_300",
+   "cm": [
+    -1860.892,
+    -828.523,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": 110.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Segelstaude_300",
+   "cm": [
+    -1688.75,
+    1139.076,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": 52.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Segelstaude_300",
+   "cm": [
+    1513.786,
+    1363.019,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -50.99997,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Segelstaude_300",
+   "cm": [
+    1100,
+    -600,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    1260.0,
+    -600.0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    1186.448,
+    -734.635,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -70.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    1033.417,
+    -745.488,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -142.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    941.601,
+    -622.579,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 147.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    995.417,
+    -478.912,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 76.00002,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    1145.386,
+    -446.572,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 4.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Segelstaude_540",
+   "cm": [
+    1500,
+    -800,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -137.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    1660.0,
+    -800.0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    1586.448,
+    -934.635,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -70.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    1433.417,
+    -945.488,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -142.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    1341.601,
+    -822.579,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 147.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    1395.417,
+    -678.912,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 76.00002,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    1545.386,
+    -646.572,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 4.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Segelstaude_300",
+   "cm": [
+    -1200,
+    -1000,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 86.00002,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    -1040.0,
+    -1000.0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    -1113.552,
+    -1134.635,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -70.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    -1266.583,
+    -1145.488,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -142.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    -1358.399,
+    -1022.579,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 147.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    -1304.583,
+    -878.912,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 76.00002,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    -1154.614,
+    -846.572,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 4.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Segelstaude_540",
+   "cm": [
+    -1300,
+    -600,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -50.99997,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    -1140.0,
+    -600.0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    -1213.552,
+    -734.635,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -70.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    -1366.583,
+    -745.488,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -142.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    -1458.399,
+    -622.579,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 147.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    -1404.583,
+    -478.912,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 76.00002,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    -1254.614,
+    -446.572,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 4.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Segelstaude_300",
+   "cm": [
+    -1600,
+    -400,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 172.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    -1440.0,
+    -400.0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    -1513.552,
+    -534.635,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -70.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    -1666.583,
+    -545.488,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -142.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    -1758.399,
+    -422.579,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 147.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    -1704.583,
+    -278.912,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 76.00002,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    -1554.614,
+    -246.572,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 4.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Segelstaude_540",
+   "cm": [
+    -400,
+    -1400,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 35.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    -240.0,
+    -1400.0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    -313.552,
+    -1534.635,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -70.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    -466.583,
+    -1545.488,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -142.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    -558.399,
+    -1422.579,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 147.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    -504.583,
+    -1278.912,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 76.00002,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    -354.614,
+    -1246.572,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 4.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Segelstaude_300",
+   "cm": [
+    400,
+    -1500,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -101.99998,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    560.0,
+    -1500.0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    486.448,
+    -1634.635,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -70.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    333.417,
+    -1645.488,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -142.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    241.601,
+    -1522.579,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 147.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    295.417,
+    -1378.912,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 76.00002,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    445.386,
+    -1346.572,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 4.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Segelstaude_540",
+   "cm": [
+    100,
+    -1600,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 121.00007,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    260.0,
+    -1600.0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    186.448,
+    -1734.635,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -70.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    33.417,
+    -1745.488,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -142.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    -58.399,
+    -1622.579,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 147.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    -4.583,
+    -1478.912,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 76.00002,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    145.386,
+    -1446.572,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 4.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Segelstaude_300",
+   "cm": [
+    700,
+    1400,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -15.99998,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    860.0,
+    1400.0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    786.448,
+    1265.365,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -70.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    633.417,
+    1254.512,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -142.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    541.601,
+    1377.421,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 147.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    595.417,
+    1521.088,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 76.00002,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    745.386,
+    1553.428,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 4.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Segelstaude_540",
+   "cm": [
+    1300,
+    800,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -152.99991,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    1460.0,
+    800.0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    1386.448,
+    665.365,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -70.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    1233.417,
+    654.512,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -142.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    1141.601,
+    777.421,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 147.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    1195.417,
+    921.088,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 76.00002,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    1345.386,
+    953.428,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 4.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Segelstaude_300",
+   "cm": [
+    1500,
+    500,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 70.00008,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    1660.0,
+    500.0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    1586.448,
+    365.365,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -70.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    1433.417,
+    354.512,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -142.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    1341.601,
+    477.421,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 147.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    1395.417,
+    621.088,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 76.00002,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    1545.386,
+    653.428,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 4.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Segelstaude_540",
+   "cm": [
+    -1500,
+    1200,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -66.99996,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    -1340.0,
+    1200.0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    -1413.552,
+    1065.365,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -70.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    -1566.583,
+    1054.512,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -142.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    -1658.399,
+    1177.421,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 147.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    -1604.583,
+    1321.088,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 76.00002,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    -1454.614,
+    1353.428,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 4.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Segelstaude_300",
+   "cm": [
+    -390.0,
+    -230.0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 171.60001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bruch",
+   "cm": [
+    -390.0,
+    -230.0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -108.1,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    -298.0,
+    -230.0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    -340.292,
+    -307.415,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -74.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    -428.286,
+    -313.655,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -148.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    -481.079,
+    -242.983,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 138.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    -450.135,
+    -160.374,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 64.00003,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Segelstaude_300",
+   "cm": [
+    -300,
+    300,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 132.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bruch",
+   "cm": [
+    -300,
+    300,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 140.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    -208.0,
+    300.0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    -250.292,
+    222.585,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -74.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    -338.286,
+    216.345,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -148.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    -391.079,
+    287.017,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 138.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    -360.135,
+    369.626,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 64.00003,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Segelstaude_300",
+   "cm": [
+    400,
+    -200,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -176.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bruch",
+   "cm": [
+    400,
+    -200,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -94.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    492.0,
+    -200.0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    449.708,
+    -277.415,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -74.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    361.714,
+    -283.655,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -148.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    308.921,
+    -212.983,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 138.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    339.865,
+    -130.374,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 64.00003,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Segelstaude_300",
+   "cm": [
+    340.0,
+    270.0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -149.60001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Hoch_Bruch",
+   "cm": [
+    340.0,
+    270.0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 126.9,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    432.0,
+    270.0,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -0.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    389.708,
+    192.585,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -74.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    301.714,
+    186.345,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": -148.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    248.921,
+    257.017,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 138.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    279.865,
+    339.626,
+    0
+   ],
+   "pitch": 0.0,
+   "yaw": 64.00003,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    1643.102,
+    -630.728,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -110.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Harzfaeden",
+   "cm": [
+    1592.688,
+    -611.376,
+    594.0
+   ],
+   "pitch": 0.0,
+   "yaw": -21.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    1348.238,
+    -1131.306,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -129.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Harzfaeden",
+   "cm": [
+    1306.872,
+    -1096.596,
+    594.0
+   ],
+   "pitch": 0.0,
+   "yaw": -40.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    0.0,
+    -1760.0,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -179.99999,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Harzfaeden",
+   "cm": [
+    0.0,
+    -1706.0,
+    594.0
+   ],
+   "pitch": 0.0,
+   "yaw": -90.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    -771.533,
+    -1581.878,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": 154.00002,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Harzfaeden",
+   "cm": [
+    -747.861,
+    -1533.343,
+    594.0
+   ],
+   "pitch": 0.0,
+   "yaw": -116.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    -1177.67,
+    -1307.935,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": 138.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Harzfaeden",
+   "cm": [
+    -1141.537,
+    -1267.805,
+    594.0
+   ],
+   "pitch": 0.0,
+   "yaw": -132.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    -1664.113,
+    -573.0,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": 109.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Harzfaeden",
+   "cm": [
+    -1613.055,
+    -555.419,
+    594.0
+   ],
+   "pitch": 0.0,
+   "yaw": -161.0,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    -1595.102,
+    743.808,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": 65.00003,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Harzfaeden",
+   "cm": [
+    -1546.161,
+    720.987,
+    594.0
+   ],
+   "pitch": 0.0,
+   "yaw": 155.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    1348.238,
+    1131.306,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -49.99998,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Harzfaeden",
+   "cm": [
+    1306.872,
+    1096.596,
+    594.0
+   ],
+   "pitch": 0.0,
+   "yaw": 40.00001,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Brutbelag",
+   "cm": [
+    1664.113,
+    573.0,
+    600
+   ],
+   "pitch": 0.0,
+   "yaw": -70.99997,
+   "roll": 0.0
+  },
+  {
+   "mesh": "SM_Brut_Harzfaeden",
+   "cm": [
+    1613.055,
+    555.419,
+    594.0
+   ],
+   "pitch": 0.0,
+   "yaw": 19.00002,
+   "roll": 0.0
+  }
+ ],
+ "motion": {
+  "SM_Hoch_Ring": {
+   "pivotCm": [
+    0,
+    0,
+    925.0
+   ],
+   "axis": "localZ",
+   "periodSeconds": 90,
+   "degreesPerSecond": -4.0
+  },
+  "SM_Hoch_RingAussen": {
+   "pivotCm": [
+    0,
+    0,
+    1230.0
+   ],
+   "axis": "localZ",
+   "periodSeconds": 140,
+   "degreesPerSecond": 2.5714285714285716
+  },
+  "SM_Hoch_Spindel": {
+   "pivotCm": [
+    0,
+    0,
+    0
+   ],
+   "axis": "localZ",
+   "periodSeconds": 720,
+   "degreesPerSecond": -0.5
+  }
+ },
+ "daylight": {
+  "direction": [
+   -12,
+   2,
+   -21
+  ],
+  "colorLinear": [
+   1,
+   0.75,
+   0.49
+  ],
+  "strength": 7.5,
+  "angularDiameterRad": 0.034
+ },
+ "lights": [
+  {
+   "source": "Lichtrippe",
+   "cm": [
+    1211.981,
+    -1211.981,
+    240.0
+   ],
+   "aimCm": [
+    1138.442,
+    -1138.442,
+    130.0
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "powerW": 125,
+   "rangeCm": 400,
+   "diameterCm": 130.0
+  },
+  {
+   "source": "Lichtrippe",
+   "cm": [
+    -1211.981,
+    -1211.981,
+    240.0
+   ],
+   "aimCm": [
+    -1138.442,
+    -1138.442,
+    130.0
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "powerW": 125,
+   "rangeCm": 400,
+   "diameterCm": 130.0
+  },
+  {
+   "source": "Lichtrippe",
+   "cm": [
+    -1211.981,
+    1211.981,
+    240.0
+   ],
+   "aimCm": [
+    -1138.442,
+    1138.442,
+    130.0
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "powerW": 125,
+   "rangeCm": 400,
+   "diameterCm": 130.0
+  },
+  {
+   "source": "Spindel",
+   "cm": [
+    0,
+    0,
+    452.0
+   ],
+   "aimCm": [
+    0,
+    0,
+    0
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "powerW": 590,
+   "rangeCm": 700,
+   "diameterCm": 57.99999999999999
+  },
+  {
+   "source": "Ring",
+   "cm": [
+    690.0,
+    -0.0,
+    852.0
+   ],
+   "aimCm": [
+    200.0,
+    -0.0,
+    600
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "powerW": 88,
+   "rangeCm": 700,
+   "diameterCm": 210.0
+  },
+  {
+   "source": "RingAussen",
+   "cm": [
+    920.0,
+    -0.0,
+    1110.0
+   ],
+   "aimCm": [
+    1600.0,
+    -0.0,
+    700
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "powerW": 110,
+   "rangeCm": 1000,
+   "diameterCm": 240.0
+  },
+  {
+   "source": "Ring",
+   "cm": [
+    -345.0,
+    -597.558,
+    852.0
+   ],
+   "aimCm": [
+    -100.0,
+    -173.205,
+    600
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "powerW": 88,
+   "rangeCm": 700,
+   "diameterCm": 210.0
+  },
+  {
+   "source": "RingAussen",
+   "cm": [
+    -460.0,
+    -796.743,
+    1110.0
+   ],
+   "aimCm": [
+    -800.0,
+    -1385.641,
+    700
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "powerW": 110,
+   "rangeCm": 1000,
+   "diameterCm": 240.0
+  },
+  {
+   "source": "Ring",
+   "cm": [
+    -345.0,
+    597.558,
+    852.0
+   ],
+   "aimCm": [
+    -100.0,
+    173.205,
+    600
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "powerW": 88,
+   "rangeCm": 700,
+   "diameterCm": 210.0
+  },
+  {
+   "source": "RingAussen",
+   "cm": [
+    -460.0,
+    796.743,
+    1110.0
+   ],
+   "aimCm": [
+    -800.0,
+    1385.641,
+    700
+   ],
+   "colorLinear": [
+    0.29,
+    1,
+    0.76
+   ],
+   "powerW": 110,
+   "rangeCm": 1000,
+   "diameterCm": 240.0
+  },
+  {
+   "source": "Kuppel",
+   "cm": [
+    0,
+    -300,
+    1900
+   ],
+   "aimCm": [
+    0,
+    100,
+    0
+   ],
+   "colorLinear": [
+    0.58,
+    0.8,
+    1
+   ],
+   "powerW": 5400,
+   "rangeCm": 3400,
+   "diameterCm": 800
+  },
+  {
+   "source": "Kuppel",
+   "cm": [
+    -500,
+    1000,
+    1700
+   ],
+   "aimCm": [
+    -1100,
+    900,
+    400
+   ],
+   "colorLinear": [
+    1,
+    0.64,
+    0.34
+   ],
+   "powerW": 1900,
+   "rangeCm": 2500,
+   "diameterCm": 500
+  },
+  {
+   "source": "Tor",
+   "cm": [
+    1150.0,
+    -1991.858,
+    280.0
+   ],
+   "aimCm": [
+    250.0,
+    -433.013,
+    0
+   ],
+   "colorLinear": [
+    1,
+    0.64,
+    0.34
+   ],
+   "powerW": 2950,
+   "rangeCm": 2600,
+   "diameterCm": 400
+  },
+  {
+   "source": "Tor",
+   "cm": [
+    -2300.0,
+    -0.0,
+    280.0
+   ],
+   "aimCm": [
+    -500.0,
+    -0.0,
+    0
+   ],
+   "colorLinear": [
+    1,
+    0.64,
+    0.34
+   ],
+   "powerW": 2950,
+   "rangeCm": 2600,
+   "diameterCm": 400
+  }
+ ],
+ "nonBlocking": [
+  "SM_Lager_Spur",
+  "SM_Lager_Leitungen",
+  "SM_Brut_Brutbelag",
+  "SM_Brut_Harzfaeden"
+ ],
+ "mountsCm": []
+}

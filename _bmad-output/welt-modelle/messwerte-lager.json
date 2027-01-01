@@ -1,0 +1,74 @@
+{
+ "teile": {
+  "Leitungen": {
+   "dreiecke": [
+    4006,
+    1438,
+    522
+   ],
+   "kollision": 2,
+   "bytes": 212892
+  },
+  "Werkbank": {
+   "dreiecke": [
+    4752,
+    2448,
+    992
+   ],
+   "kollision": 3,
+   "bytes": 184300
+  },
+  "Feldlicht": {
+   "dreiecke": [
+    1284,
+    564,
+    196
+   ],
+   "kollision": 1,
+   "bytes": 64364
+  },
+  "Feldherd": {
+   "dreiecke": [
+    5560,
+    2872,
+    824
+   ],
+   "kollision": 1,
+   "bytes": 189084
+  },
+  "Trage": {
+   "dreiecke": [
+    1232,
+    752,
+    352
+   ],
+   "kollision": 1,
+   "bytes": 77484
+  },
+  "Karte": {
+   "dreiecke": [
+    4822,
+    2614,
+    774
+   ],
+   "kollision": 1,
+   "bytes": 198892
+  },
+  "Spur": {
+   "dreiecke": [
+    400,
+    208,
+    112
+   ],
+   "kollision": 1,
+   "bytes": 37340
+  }
+ },
+ "bytes": 964356,
+ "instanzen": 7,
+ "hof_dreiecke": [
+  22056,
+  10896,
+  3772
+ ]
+}
