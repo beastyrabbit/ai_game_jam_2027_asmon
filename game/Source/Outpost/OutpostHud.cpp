@@ -39,6 +39,7 @@
 #include "OutpostMenu.h"
 #include "OutpostMovement.h"
 #include "OutpostQuest.h"
+#include "OutpostQuestController.h"
 #include "OutpostQuestUi.h"
 #include "OutpostSettings.h"
 #include "Rendering/DrawElements.h"
@@ -3853,6 +3854,13 @@ void AOutpostHUD::DismissEndingContinuePlaying()
 	bEndingScreenOpen = false;
 	Snapshot.bEndingScreenOpen = false;
 	ApplyEndingInputLock(false);
+	if (AOutpostPlayerController* OPC = Cast<AOutpostPlayerController>(PlayerOwner))
+	{
+		if (UOutpostQuestControllerComponent* QC = OPC->GetQuestControllerComponent())
+		{
+			QC->RequestAcknowledgeEndingSeen();
+		}
+	}
 }
 
 void AOutpostHUD::EndingReturnToMainMenu()
@@ -3860,6 +3868,13 @@ void AOutpostHUD::EndingReturnToMainMenu()
 	bEndingScreenOpen = false;
 	Snapshot.bEndingScreenOpen = false;
 	ApplyEndingInputLock(false);
+	if (AOutpostPlayerController* OPC = Cast<AOutpostPlayerController>(PlayerOwner))
+	{
+		if (UOutpostQuestControllerComponent* QC = OPC->GetQuestControllerComponent())
+		{
+			QC->RequestAcknowledgeEndingSeen();
+		}
+	}
 	if (UOutpostMenuSubsystem* Menu = UOutpostMenuSubsystem::Get(this))
 	{
 		Menu->ReturnToMainMenuRequested();
@@ -4609,11 +4624,11 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 			}
 		}
 
-		// 4. Per-player campaign ending overlay (strictly keyed to this player's Summary->bCampaignEnded!)
+		// 4. Per-player campaign ending overlay (strictly keyed to this player's Summary->bCampaignEnded & bShouldShowEnding!)
 		//    Do not pop the ending screen behind the Main Menu on a saved completed run; wait until Play closes Main Menu.
 		if (LocalSummary.bCampaignEnded)
 		{
-			if (!bEndingSeenForLocalPlayer && !bInMainMenu)
+			if (LocalSummary.bShouldShowEnding && !bEndingSeenForLocalPlayer && !bInMainMenu)
 			{
 				TriggerEndingScreenForLocalPlayer(LocalSummary.EndingTitleEn, LocalSummary.EndingTitleDe, LocalSummary.CompletedQuestCount);
 			}

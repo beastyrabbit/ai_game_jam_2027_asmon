@@ -22,6 +22,7 @@
 #include "Net/UnrealNetwork.h"
 #include "OutpostArena.h"
 #include "OutpostAudio.h"
+#include "OutpostBoss.h"
 #include "OutpostCharacter.h"
 #include "OutpostData.h"
 #include "OutpostEnemy.h"
@@ -6789,6 +6790,14 @@ FOutpostPlaythroughReport UOutpostQuestSubsystem::RunAutomatedPlaythrough(
 					{
 						Target->RecordDamageContributor(ActorChar);
 						Target->ApplyHit(0, Target->GetMaxHealth() + 100.f, FVector::ForwardVector, 10.f, ActorChar);
+						Tick(0.05f);
+					}
+					if (UOutpostBossComponent* BossComp = Target->GetBossComponent(); BossComp && BossComp->IsFallingToDeath())
+					{
+						for (int32 FallStep = 0; FallStep < 120 && Target->IsAlive() && BossComp->IsFallingToDeath(); ++FallStep)
+						{
+							BossComp->StepCeilingFallForTest(0.05f);
+						}
 						Tick(0.05f);
 					}
 				}

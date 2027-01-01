@@ -31,7 +31,9 @@
 #include "OutpostHud.h"
 #include "OutpostInventoryUi.h"
 #include "OutpostMenu.h"
+#include "OutpostQuestController.h"
 #include "OutpostQuestUi.h"
+#include "OutpostScene.h"
 #include "OutpostSettings.h"
 #include "Rendering/DrawElements.h"
 #include "Rendering/SlateRenderer.h"
@@ -1091,6 +1093,10 @@ void UOutpostEndingSubsystem::ApplyHorizonSwitchToWorld(FName SwitchName)
 	UWorld* World = GetTickableGameObjectWorld();
 	if (World && World->IsGameWorld())
 	{
+		if (AOutpostScene* Scene = AOutpostScene::FindScene(World))
+		{
+			Scene->ApplySwitchState(SwitchName, true);
+		}
 		const FString SwStr = SwitchName.ToString();
 		for (TActorIterator<AActor> It(World); It; ++It)
 		{
@@ -1284,6 +1290,16 @@ void UOutpostEndingSubsystem::KeepPlaying()
 	Sequencer.Phase = EOutpostEndingPhase::None;
 	RestorePlayerCamera();
 	if (Widget.IsValid()) { Widget->SetVisibility(EVisibility::Collapsed); }
+	if (UWorld* World = GetTickableGameObjectWorld())
+	{
+		if (AOutpostPlayerController* OPC = Cast<AOutpostPlayerController>(GetGameInstance() ? GetGameInstance()->GetFirstLocalPlayerController(World) : nullptr))
+		{
+			if (UOutpostQuestControllerComponent* QC = OPC->GetQuestControllerComponent())
+			{
+				QC->RequestAcknowledgeEndingSeen();
+			}
+		}
+	}
 	if (UOutpostMenuSubsystem* Menu = UOutpostMenuSubsystem::Get(GetGameInstance()))
 	{
 		Menu->PopUiLayer(EOutpostUiLayer::EndingScreen);
@@ -1302,6 +1318,16 @@ void UOutpostEndingSubsystem::ReturnToMainMenu()
 	Sequencer.Phase = EOutpostEndingPhase::None;
 	RestorePlayerCamera();
 	if (Widget.IsValid()) { Widget->SetVisibility(EVisibility::Collapsed); }
+	if (UWorld* World = GetTickableGameObjectWorld())
+	{
+		if (AOutpostPlayerController* OPC = Cast<AOutpostPlayerController>(GetGameInstance() ? GetGameInstance()->GetFirstLocalPlayerController(World) : nullptr))
+		{
+			if (UOutpostQuestControllerComponent* QC = OPC->GetQuestControllerComponent())
+			{
+				QC->RequestAcknowledgeEndingSeen();
+			}
+		}
+	}
 	if (UOutpostMenuSubsystem* Menu = UOutpostMenuSubsystem::Get(GetGameInstance()))
 	{
 		Menu->PopUiLayer(EOutpostUiLayer::EndingScreen);
