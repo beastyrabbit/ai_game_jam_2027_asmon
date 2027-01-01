@@ -388,9 +388,9 @@
 			],
 			"pillars": [],
 			"coverRocks": [
-				{ "id": "cave_rock_east", "location": [-1225.0, 1800.0, -2425.0], "radiusCm": 220.0, "halfExtentX": 125.0, "halfExtentY": 200.0, "yawDegrees": 0.0, "heightCm": 350.0 },
-				{ "id": "cave_rock_sw", "location": [-2687.5, 955.63, -2425.0], "radiusCm": 220.0, "halfExtentX": 125.0, "halfExtentY": 200.0, "yawDegrees": -120.0, "heightCm": 350.0 },
-				{ "id": "cave_rock_nw", "location": [-2687.5, 2644.37, -2425.0], "radiusCm": 220.0, "halfExtentX": 125.0, "halfExtentY": 200.0, "yawDegrees": -240.0, "heightCm": 350.0 }
+				{ "id": "cave_rock_east", "location": [-1225.0, 1800.0, -2425.0], "radiusCm": 220.0, "halfExtentX": 125.0, "halfExtentY": 200.0, "yawDegrees": 0.0, "heightCm": 350.0, "safeSpot": [-950.0, 1800.0, -2600.0], "safeSpotRadiusCm": 1250.0 },
+				{ "id": "cave_rock_sw", "location": [-2687.5, 955.63, -2425.0], "radiusCm": 220.0, "halfExtentX": 125.0, "halfExtentY": 200.0, "yawDegrees": -120.0, "heightCm": 350.0, "safeSpot": [-2825.0, 717.47, -2600.0], "safeSpotRadiusCm": 1250.0 },
+				{ "id": "cave_rock_nw", "location": [-2687.5, 2644.37, -2425.0], "radiusCm": 220.0, "halfExtentX": 125.0, "halfExtentY": 200.0, "yawDegrees": -240.0, "heightCm": 350.0, "safeSpot": [-2825.0, 2882.53, -2600.0], "safeSpotRadiusCm": 1250.0 }
 			],
 			"eggSpots": [
 				{ "id": "egg_se", "location": [-1015.6, 615.6, -2530.0], "radiusCm": 150.0, "halfExtentX": 125.0, "halfExtentY": 150.0, "yawDegrees": -45.0, "heightCm": 140.0 },

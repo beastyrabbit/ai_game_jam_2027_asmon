@@ -66,10 +66,23 @@ struct FOutpostBossLandmarkDef
 	UPROPERTY() float HalfExtentY = 0.f;
 	UPROPERTY() float YawDegrees = 0.f;
 	UPROPERTY() float HeightCm = 400.f;
+	/** Optional verified safe standing spot behind a cover rock (from cover.json / bosses.json); falls back to SafeSpotRadiusCm behind rock from arena center. */
+	UPROPERTY() TArray<float> SafeSpot;
+	UPROPERTY() float SafeSpotRadiusCm = 1250.f;
 
 	FVector ToVector() const
 	{
 		return Location.Num() == 3 ? FVector(Location[0], Location[1], Location[2]) : FVector::ZeroVector;
+	}
+
+	bool HasAuthoredSafeSpot() const
+	{
+		return SafeSpot.Num() == 3;
+	}
+
+	FVector GetAuthoredSafeSpot() const
+	{
+		return SafeSpot.Num() == 3 ? FVector(SafeSpot[0], SafeSpot[1], SafeSpot[2]) : FVector::ZeroVector;
 	}
 };
 
@@ -270,6 +283,10 @@ namespace OutpostBossRules
 	inline constexpr float BroodDropPushoutClearBySeconds = 1.900f;
 	/** Height (~10 m) of the four cave ring segments broken away on h8_brood_release. */
 	inline constexpr float BroodCaveRingHeightCm = 1000.f;
+	/** Verified safe standing pocket behind each cave cover rock (3D-Modelle hull check: 12.5 m from center, 84x84x205 cm player, >= 3.36 m from boss). */
+	inline constexpr float BroodCoverSafeSpotRadiusCm = 1250.f;
+	inline constexpr float BroodCoverSafePlayerHalfWidthCm = 42.f;
+	inline constexpr float BroodCoverSafeMinBossClearanceCm = 336.f;
 	inline const FName BroodReleaseWorldEventName(TEXT("h8_brood_release"));
 	inline constexpr float BroodScreamHatchlingHoldDistCm = 460.f;
 	inline constexpr int32 BroodScytheLeftPart = 2;
@@ -918,10 +935,107 @@ namespace OutpostBossRules
 			&& Point.Y <= (Drop.ImpactMaxYCm + ExtraMarginCm);
 	}
 
+	/** Euclidean 2D distance from Point to Brood Mother's landing footprint AABB (0 when inside). */
+	inline float Distance2DToBroodImpactFootprint(const FOutpostBossCeilingDropDef& Drop, const FVector& Point)
+	{
+		const float Dx = Point.X < Drop.ImpactMinXCm ? (Drop.ImpactMinXCm - Point.X)
+			: (Point.X > Drop.ImpactMaxXCm ? (Point.X - Drop.ImpactMaxXCm) : 0.f);
+		const float Dy = Point.Y < Drop.ImpactMinYCm ? (Drop.ImpactMinYCm - Point.Y)
+			: (Point.Y > Drop.ImpactMaxYCm ? (Point.Y - Drop.ImpactMaxYCm) : 0.f);
+		return FMath::Sqrt(Dx * Dx + Dy * Dy);
+	}
+
+	/**
+	 * Resolves the verified safe standing spot behind one of Brood Mother's cover rocks:
+	 * uses authored safeSpot coordinates (from cover.json / bosses.json) when present,
+	 * otherwise places it at 12.5 m (SafeSpotRadiusCm) from cave center behind the rock.
+	 */
+	inline FVector GetCoverRockSafeSpot(const FOutpostBossDef& Def, const FOutpostBossLandmarkDef& Rock)
+	{
+		if (Rock.HasAuthoredSafeSpot())
+		{
+			return Rock.GetAuthoredSafeSpot();
+		}
+		const FVector Center = Def.GetArenaCenter();
+		const FVector R = Rock.ToVector();
+		const FVector2D Outward = (FVector2D(R.X - Center.X, R.Y - Center.Y)).GetSafeNormal();
+		const float DistFromCenter = Rock.SafeSpotRadiusCm > 100.f ? Rock.SafeSpotRadiusCm : BroodCoverSafeSpotRadiusCm;
+		return FVector(Center.X + Outward.X * DistFromCenter, Center.Y + Outward.Y * DistFromCenter, Def.FloorZ);
+	}
+
+	/** Exact 2D OBB (when half-extents are authored) or circle containment test for an arena landmark. */
+	inline bool IsPointInsideLandmark2D(const FOutpostBossLandmarkDef& Landmark, const FVector2D& Point2D, float ExtraPaddingCm = 0.f)
+	{
+		const FVector L = Landmark.ToVector();
+		const FVector2D Rel = Point2D - FVector2D(L.X, L.Y);
+		if (Landmark.HalfExtentX > 0.f && Landmark.HalfExtentY > 0.f)
+		{
+			const float Rad = FMath::DegreesToRadians(-Landmark.YawDegrees);
+			const float CosA = FMath::Cos(Rad);
+			const float SinA = FMath::Sin(Rad);
+			const float LocalX = Rel.X * CosA - Rel.Y * SinA;
+			const float LocalY = Rel.X * SinA + Rel.Y * CosA;
+			return FMath::Abs(LocalX) < (Landmark.HalfExtentX + ExtraPaddingCm)
+				&& FMath::Abs(LocalY) < (Landmark.HalfExtentY + ExtraPaddingCm);
+		}
+		const float PadRadius = Landmark.RadiusCm + ExtraPaddingCm;
+		return Rel.SizeSquared() < PadRadius * PadRadius;
+	}
+
+	/** 2D segment vs landmark OBB/circle intersection test so landing pushout prefers obstacle-free slide paths. */
+	inline bool SegmentIntersectsLandmark2D(
+		const FOutpostBossLandmarkDef& Landmark,
+		const FVector2D& Start2D,
+		const FVector2D& End2D,
+		float ExtraPaddingCm = 0.f)
+	{
+		const FVector L = Landmark.ToVector();
+		const FVector2D Center2D(L.X, L.Y);
+		if (Landmark.HalfExtentX > 0.f && Landmark.HalfExtentY > 0.f)
+		{
+			const float Rad = FMath::DegreesToRadians(-Landmark.YawDegrees);
+			const float CosA = FMath::Cos(Rad);
+			const float SinA = FMath::Sin(Rad);
+			auto ToLocal = [&](const FVector2D& P) -> FVector2D
+			{
+				const FVector2D R = P - Center2D;
+				return FVector2D(R.X * CosA - R.Y * SinA, R.X * SinA + R.Y * CosA);
+			};
+			const FVector2D A = ToLocal(Start2D);
+			const FVector2D B = ToLocal(End2D);
+			const FVector2D D = B - A;
+			const float HalfX = Landmark.HalfExtentX + ExtraPaddingCm;
+			const float HalfY = Landmark.HalfExtentY + ExtraPaddingCm;
+			float TMin = 0.f;
+			float TMax = 1.f;
+			auto ClipAxis = [&](float StartCoord, float DeltaCoord, float HalfExtent) -> bool
+			{
+				if (FMath::IsNearlyZero(DeltaCoord, 1e-4f))
+				{
+					return FMath::Abs(StartCoord) <= HalfExtent;
+				}
+				float T0 = (-HalfExtent - StartCoord) / DeltaCoord;
+				float T1 = (HalfExtent - StartCoord) / DeltaCoord;
+				if (T0 > T1) { Swap(T0, T1); }
+				TMin = FMath::Max(TMin, T0);
+				TMax = FMath::Min(TMax, T1);
+				return TMin <= TMax;
+			};
+			return ClipAxis(A.X, D.X, HalfX) && ClipAxis(A.Y, D.Y, HalfY);
+		}
+		const FVector2D Seg = End2D - Start2D;
+		const float LenSq = Seg.SizeSquared();
+		const float T = LenSq > 1e-4f ? FMath::Clamp(FVector2D::DotProduct(Center2D - Start2D, Seg) / LenSq, 0.f, 1.f) : 0.f;
+		const FVector2D Closest = Start2D + Seg * T;
+		const float PadRadius = Landmark.RadiusCm + ExtraPaddingCm;
+		return FVector2D::DistSquared(Closest, Center2D) < PadRadius * PadRadius;
+	}
+
 	/**
 	 * Computes a gentle, obstacle-safe destination OUTSIDE Brood Mother's authored world-space landing footprint
-	 * (X [-3694.6..-1332.0], Y [1149.3..2452.4]) while keeping players inside the cave and clear of the 3 cover rocks
-	 * (leaving full safe standing room behind all three cover rocks).
+	 * (X [-3694.6..-1332.0], Y [1149.3..2452.4]) while keeping players inside the cave and clear of the 3 cover rocks.
+	 * Players already outside the footprint (including all 3 verified 12.5 m cover-rock safe pockets) are NEVER moved.
+	 * The 3 verified cover-rock safe spots are explicitly included as safe pushout targets.
 	 */
 	inline bool ComputeBroodLandingSafePushout(
 		const FOutpostBossDef& Def,
@@ -939,6 +1053,7 @@ namespace OutpostBossRules
 		const FVector2D Center2D(ArenaCenter.X, ArenaCenter.Y);
 		const float SafeArenaMax = FMath::Max(800.f, Def.ArenaRadiusCm - 110.f);
 		const float Margin = Drop.PushoutMarginCm;
+		const float RockClearancePad = BroodCoverSafePlayerHalfWidthCm + 8.f; // 84x84 cm player half-width (42 cm) + safety buffer
 
 		auto IsValidSafeSpot = [&](const FVector2D& Pos2D) -> bool
 		{
@@ -952,8 +1067,7 @@ namespace OutpostBossRules
 			}
 			for (const FOutpostBossLandmarkDef& Rock : Def.CoverRocks)
 			{
-				const FVector R = Rock.ToVector();
-				if (FVector2D::Distance(Pos2D, FVector2D(R.X, R.Y)) < Rock.RadiusCm + 55.f)
+				if (IsPointInsideLandmark2D(Rock, Pos2D, RockClearancePad))
 				{
 					return false;
 				}
@@ -961,13 +1075,30 @@ namespace OutpostBossRules
 			return true;
 		};
 
-		// Evaluate exits through all 4 edges of the landing AABB + the safe pockets behind the 3 cover rocks,
-		// picking the closest obstacle-free spot so players slide out along the shortest gentle path!
+		const FVector2D Player2D(PlayerLocation.X, PlayerLocation.Y);
+		auto IsPathClearOfRocks = [&](const FVector2D& Dest2D) -> bool
+		{
+			for (const FOutpostBossLandmarkDef& Rock : Def.CoverRocks)
+			{
+				if (SegmentIntersectsLandmark2D(Rock, Player2D, Dest2D, BroodCoverSafePlayerHalfWidthCm))
+				{
+					return false;
+				}
+			}
+			return true;
+		};
+
+		// Evaluate the 3 verified cover-rock safe pockets (12.5 m from center / cover.json) + shortest exits through
+		// all 4 edges of the landing AABB, preferring an unobstructed gentle slide path!
 		TArray<FVector2D> Candidates;
 		Candidates.Reserve(16);
+		for (const FOutpostBossLandmarkDef& Rock : Def.CoverRocks)
+		{
+			const FVector SafeSpot = GetCoverRockSafeSpot(Def, Rock);
+			Candidates.Add(FVector2D(SafeSpot.X, SafeSpot.Y));
+		}
 		const float ClampedX = FMath::Clamp(PlayerLocation.X, Drop.ImpactMinXCm + 60.f, Drop.ImpactMaxXCm - 60.f);
 		const float ClampedY = FMath::Clamp(PlayerLocation.Y, Drop.ImpactMinYCm + 60.f, Drop.ImpactMaxYCm - 60.f);
-		// Shortest orthogonal edge exits (South -Y, North +Y, East +X, West -X) + slight lateral nudges if a rock sits directly ahead.
 		Candidates.Add(FVector2D(ClampedX, Drop.ImpactMinYCm - Margin));
 		Candidates.Add(FVector2D(ClampedX, Drop.ImpactMaxYCm + Margin));
 		Candidates.Add(FVector2D(Drop.ImpactMaxXCm + Margin, ClampedY));
@@ -978,18 +1109,15 @@ namespace OutpostBossRules
 		Candidates.Add(FVector2D(ClampedX - 260.f, Drop.ImpactMaxYCm + Margin));
 		Candidates.Add(FVector2D(Drop.ImpactMaxXCm + Margin, ClampedY + 260.f));
 		Candidates.Add(FVector2D(Drop.ImpactMaxXCm + Margin, ClampedY - 260.f));
-		// Always include the guaranteed clear pockets behind the 3 cover rocks!
-		for (const FOutpostBossLandmarkDef& Rock : Def.CoverRocks)
-		{
-			const FVector R = Rock.ToVector();
-			const FVector2D Outward = (FVector2D(R.X, R.Y) - Center2D).GetSafeNormal();
-			Candidates.Add(FVector2D(R.X, R.Y) + Outward * (Rock.RadiusCm + 145.f));
-		}
 
-		const FVector2D Player2D(PlayerLocation.X, PlayerLocation.Y);
-		bool bFound = false;
-		float BestDistSq = TNumericLimits<float>::Max();
-		FVector2D BestPos = Player2D;
+		bool bFoundUnobstructed = false;
+		float BestUnobstructedDistSq = TNumericLimits<float>::Max();
+		FVector2D BestUnobstructedPos = Player2D;
+
+		bool bFoundAny = false;
+		float BestAnyDistSq = TNumericLimits<float>::Max();
+		FVector2D BestAnyPos = Player2D;
+
 		for (const FVector2D& Cand : Candidates)
 		{
 			if (!IsValidSafeSpot(Cand))
@@ -997,19 +1125,36 @@ namespace OutpostBossRules
 				continue;
 			}
 			const float DistSq = FVector2D::DistSquared(Player2D, Cand);
-			if (DistSq < BestDistSq)
+			if (IsPathClearOfRocks(Cand) && DistSq < BestUnobstructedDistSq)
 			{
-				BestDistSq = DistSq;
-				BestPos = Cand;
-				bFound = true;
+				BestUnobstructedDistSq = DistSq;
+				BestUnobstructedPos = Cand;
+				bFoundUnobstructed = true;
+			}
+			if (DistSq < BestAnyDistSq)
+			{
+				BestAnyDistSq = DistSq;
+				BestAnyPos = Cand;
+				bFoundAny = true;
 			}
 		}
-		if (bFound)
+		if (bFoundUnobstructed)
 		{
-			OutSafeLocation = FVector(BestPos.X, BestPos.Y, PlayerLocation.Z);
+			OutSafeLocation = FVector(BestUnobstructedPos.X, BestUnobstructedPos.Y, PlayerLocation.Z);
 			return true;
 		}
-		// Guaranteed fallback: south rim outside YMin inside cave.
+		if (bFoundAny)
+		{
+			OutSafeLocation = FVector(BestAnyPos.X, BestAnyPos.Y, PlayerLocation.Z);
+			return true;
+		}
+		// Guaranteed fallback: first verified cover rock safe spot or south rim outside YMin inside cave.
+		if (!Def.CoverRocks.IsEmpty())
+		{
+			const FVector FallbackSpot = GetCoverRockSafeSpot(Def, Def.CoverRocks[0]);
+			OutSafeLocation = FVector(FallbackSpot.X, FallbackSpot.Y, PlayerLocation.Z);
+			return true;
+		}
 		OutSafeLocation = FVector(ArenaCenter.X, Drop.ImpactMinYCm - Margin, PlayerLocation.Z);
 		return true;
 	}

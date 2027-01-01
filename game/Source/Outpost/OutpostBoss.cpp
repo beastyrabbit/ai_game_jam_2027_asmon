@@ -1095,6 +1095,22 @@ void UOutpostBossComponent::PushPlayersGentlyOutOfLandingZone(
 			}
 			FHitResult Hit;
 			Player->SetActorLocation(NextLoc, true, &Hit);
+			// If a cover rock or ledge blocked the direct slide, glide smoothly along its tangent toward SafeLoc.
+			if (Hit.bBlockingHit && TotalDist > 5.f)
+			{
+				const FVector Normal2D = FVector(Hit.ImpactNormal.X, Hit.ImpactNormal.Y, 0.f).GetSafeNormal2D();
+				if (!Normal2D.IsNearlyZero())
+				{
+					const FVector Desire2D = TotalDelta.GetSafeNormal2D();
+					FVector Tangent = (Desire2D - Normal2D * FVector::DotProduct(Desire2D, Normal2D)).GetSafeNormal2D();
+					if (Tangent.IsNearlyZero())
+					{
+						Tangent = FVector(-Normal2D.Y, Normal2D.X, 0.f);
+					}
+					const float SlideStep = FMath::Max(220.f * DeltaSeconds, FVector::Dist2D(CurLoc, NextLoc) * 0.75f);
+					Player->SetActorLocation(Player->GetActorLocation() + Tangent * SlideStep, true, &Hit);
+				}
+			}
 			// If we hit the final 1.9 s deadline and swept slide was blocked, cleanly clear the footprint without damage.
 			if (CeilingDropElapsed >= Drop.PushoutClearBySeconds
 				&& OutpostBossRules::IsInsideBroodImpactFootprint(Drop, Player->GetActorLocation(), 0.f))
@@ -2703,9 +2719,8 @@ void UOutpostBossComponent::RefreshScreamSafeCoverVisuals(bool bVisible)
 	const FLinearColor SafeCoverGlow(0.18f, 0.96f, 0.62f);
 	for (const FOutpostBossLandmarkDef& Rock : Def->CoverRocks)
 	{
-		const FVector R = Rock.ToVector();
-		const FVector Outward = (FVector(R.X - Center.X, R.Y - Center.Y, 0.f)).GetSafeNormal();
-		const FVector SafeCenter = (FVector(R.X - Center.X, R.Y - Center.Y, 0.f)) + Outward * (Rock.RadiusCm + 145.f);
+		const FVector SafeWorld = OutpostBossRules::GetCoverRockSafeSpot(*Def, Rock);
+		const FVector SafeCenter(SafeWorld.X - Center.X, SafeWorld.Y - Center.Y, 0.f);
 		UStaticMeshComponent* Pad = OutpostShapes::Add(
 			ScreamSafeCoverActor, Root, OutpostShapes::EShape::Cylinder, SafeCenter, FVector(300.f, 300.f, 8.f), SafeCoverGlow);
 		Pad->SetCollisionEnabled(ECollisionEnabled::NoCollision);

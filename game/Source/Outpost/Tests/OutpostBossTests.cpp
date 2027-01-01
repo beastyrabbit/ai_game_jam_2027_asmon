@@ -1698,16 +1698,34 @@ bool FOutpostBossBroodReleaseEventResetReloadLateJoinTest::RunTest(const FString
 		TestTrue(TEXT("Impact time loaded as 1.933 s"), FMath::IsNearlyEqual(DropDef.ImpactSeconds, 1.933f, 0.002f));
 		TestTrue(TEXT("End time loaded as 2.400 s"), FMath::IsNearlyEqual(DropDef.EndSeconds, 2.400f, 0.002f));
 
-		// Verify all 3 cover-rock shelter pockets sit strictly OUTSIDE the AS_Mater_Drop impact footprint!
+		// Verify all 3 cover-rock safe spots (12.5 m from cave center, 84x84x205 cm player envelope, >= 3.36 m from boss):
+		// strictly outside AS_Mater_Drop footprint, clear of cover rock OBB, and NEVER displaced by pushout!
 		const FVector CaveOrigin = BroodDef->GetArenaCenter();
 		for (int32 r = 0; r < BroodDef->CoverRocks.Num(); ++r)
 		{
-			const FVector RockPos = BroodDef->CoverRocks[r].ToVector();
-			const FVector Outward = (RockPos - CaveOrigin).GetSafeNormal2D();
-			const FVector BehindRock = RockPos + Outward * (BroodDef->CoverRocks[r].RadiusCm + 145.f);
-			TestFalse(FString::Printf(TEXT("Space behind cover rock %d is clear of AS_Mater_Drop impact footprint"), r),
-				OutpostBossRules::IsInsideBroodImpactFootprint(DropDef, BehindRock, 0.f));
+			const FOutpostBossLandmarkDef& Rock = BroodDef->CoverRocks[r];
+			const FVector SafeSpot = OutpostBossRules::GetCoverRockSafeSpot(*BroodDef, Rock);
+			const float DistFromCenter = FVector::Dist2D(SafeSpot, CaveOrigin);
+			const float BossClearance = OutpostBossRules::Distance2DToBroodImpactFootprint(DropDef, SafeSpot);
+			TestTrue(FString::Printf(TEXT("Cover rock %d safe spot sits at 12.5 m from center (got %.1f cm)"), r, DistFromCenter),
+				FMath::IsNearlyEqual(DistFromCenter, OutpostBossRules::BroodCoverSafeSpotRadiusCm, 5.f));
+			TestFalse(FString::Printf(TEXT("Cover rock %d safe spot is strictly outside AS_Mater_Drop footprint"), r),
+				OutpostBossRules::IsInsideBroodImpactFootprint(DropDef, SafeSpot, 0.f));
+			TestTrue(FString::Printf(TEXT("Cover rock %d safe spot keeps >= 3.36 m clearance from boss impact (got %.1f cm)"), r, BossClearance),
+				BossClearance >= OutpostBossRules::BroodCoverSafeMinBossClearanceCm);
+			TestFalse(FString::Printf(TEXT("Cover rock %d safe spot clears rock OBB for 84x84 cm player"), r),
+				OutpostBossRules::IsPointInsideLandmark2D(Rock, FVector2D(SafeSpot.X, SafeSpot.Y), OutpostBossRules::BroodCoverSafePlayerHalfWidthCm));
+			FVector IgnoredOut = FVector::ZeroVector;
+			TestFalse(FString::Printf(TEXT("Player standing at cover rock %d safe spot is NEVER pushed"), r),
+				OutpostBossRules::ComputeBroodLandingSafePushout(*BroodDef, SafeSpot, IgnoredOut));
 		}
+
+		// Spawn a second player standing behind cave_rock_sw (12.5 m safe spot) to verify 0.0 cm displacement during live fall!
+		const FVector SwSafeSpot = OutpostBossRules::GetCoverRockSafeSpot(*BroodDef, BroodDef->CoverRocks[1]);
+		const FVector SwStartPos(SwSafeSpot.X, SwSafeSpot.Y, BroodDef->FloorZ + 100.f);
+		AOutpostCharacter* CoverPlayer = Harness.World->SpawnActor<AOutpostCharacter>(SwStartPos, FRotator::ZeroRotator, Params);
+		TestNotNull(TEXT("Second player spawned behind cave_rock_sw at 12.5 m safe spot"), CoverPlayer);
+		const float CoverPlayerHealthBefore = CoverPlayer ? CoverPlayer->GetHealth() : 0.f;
 
 		Brood->RecordDamageContributor(Player);
 		Brood->ApplyHit(0, Brood->GetMaxHealth() + 500.f, FVector::ForwardVector, 0.f, Player);
@@ -1749,6 +1767,13 @@ bool FOutpostBossBroodReleaseEventResetReloadLateJoinTest::RunTest(const FString
 		TestTrue(TEXT("Lift unlocked on impact"), Lift->IsBossDead());
 		TestTrue(TEXT("Player still at full pre-fall HP after impact (Requirement 3)"),
 			FMath::IsNearlyEqual(Player->GetHealth(), HealthBeforeFall, 0.01f));
+		if (CoverPlayer)
+		{
+			TestTrue(TEXT("Player standing behind cover rock (12.5 m) was NOT displaced at all during live fall"),
+				FVector::Dist2D(CoverPlayer->GetActorLocation(), SwStartPos) < 0.5f);
+			TestTrue(TEXT("Player standing behind cover rock took ZERO damage"),
+				FMath::IsNearlyEqual(CoverPlayer->GetHealth(), CoverPlayerHealthBefore, 0.01f));
+		}
 		for (const TObjectPtr<UStaticMeshComponent>& Piece : ReleaseState->GetRingPieceMeshes())
 		{
 			TestTrue(TEXT("Broken ring debris keeps NoCollision"),
