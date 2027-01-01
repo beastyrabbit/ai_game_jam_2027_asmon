@@ -880,19 +880,32 @@ public:
 			ResetTransientInputState();
 		}
 
-		// Analog stick repeat tick
+		// Analog stick repeat tick (strictly modal when 15-s video confirmation overlay is open)
+		const UOutpostSettings* Settings = Sub->GetSettings();
+		const bool bVideoConfirmModal = Settings && Settings->HasPendingVideoModeConfirm();
 		if (HeldAnalogDir != EMenuNavDir::None)
 		{
 			const double Now = FPlatformTime::Seconds();
 			if (Now >= NextAnalogRepeatTime)
 			{
 				NextAnalogRepeatTime = Now + AnalogHoldRepeatSec;
-				Navigate(HeldAnalogDir);
+				if (bVideoConfirmModal)
+				{
+					if (HeldAnalogDir == EMenuNavDir::Left || HeldAnalogDir == EMenuNavDir::Right)
+					{
+						VideoConfirmChoice = 1 - VideoConfirmChoice;
+					}
+				}
+				else
+				{
+					Navigate(HeldAnalogDir);
+				}
 			}
 		}
 
-		// Smooth right-stick scroll for Credits and Settings panels.
-		if ((SubPage == EOutpostMenuSubPage::Credits || SubPage == EOutpostMenuSubPage::Settings)
+		// Smooth right-stick scroll for Credits and Settings panels (blocked while video confirmation modal is open).
+		if (!bVideoConfirmModal
+			&& (SubPage == EOutpostMenuSubPage::Credits || SubPage == EOutpostMenuSubPage::Settings)
 			&& FMath::Abs(RightStickY) > 0.22f
 			&& CachedMaxScroll > 0.f)
 		{
@@ -900,7 +913,6 @@ public:
 			PanelScrollOffset = FMath::Clamp(PanelScrollOffset - RightStickY * ScrollSpeed, 0.f, CachedMaxScroll);
 		}
 
-		const UOutpostSettings* Settings = Sub->GetSettings();
 		const bool bReducedMotion = Settings && Settings->IsReducedMotionEnabled();
 		if (bReducedMotion)
 		{
@@ -1242,6 +1254,27 @@ public:
 			Sub->SetLastInputWasGamepad(true);
 		}
 
+		const UOutpostSettings* SettingsModal = Sub->GetSettings();
+		const bool bVideoConfirmModal = SettingsModal && SettingsModal->HasPendingVideoModeConfirm();
+		if (bVideoConfirmModal)
+		{
+			// Strictly modal: only Left/Right toggles Revert <-> Keep, never navigates settings behind the overlay.
+			RightStickY = 0.f;
+			EMenuNavDir ModalDir = EMenuNavDir::None;
+			if (StickX < -AnalogDeadzone) ModalDir = EMenuNavDir::Left;
+			else if (StickX > AnalogDeadzone) ModalDir = EMenuNavDir::Right;
+			if (ModalDir != HeldAnalogDir)
+			{
+				HeldAnalogDir = ModalDir;
+				if (ModalDir != EMenuNavDir::None)
+				{
+					NextAnalogRepeatTime = FPlatformTime::Seconds() + AnalogFirstRepeatSec;
+					VideoConfirmChoice = 1 - VideoConfirmChoice;
+				}
+			}
+			return true;
+		}
+
 		EMenuNavDir Dir = EMenuNavDir::None;
 		if (StickY > AnalogDeadzone) Dir = EMenuNavDir::Up;
 		else if (StickY < -AnalogDeadzone) Dir = EMenuNavDir::Down;
@@ -1285,17 +1318,9 @@ public:
 		return false;
 	}
 
-	bool ProcessPreMouseUp(const FPointerEvent& MouseEvent)
+	bool ProcessPreMouseUp(const FPointerEvent&)
 	{
-		UOutpostMenuSubsystem* Sub = OwnerPtr.Get();
-		if (!Sub || !Sub->IsMenuOpen())
-		{
-			return false;
-		}
-		if (DraggingSliderIndex != INDEX_NONE && MouseEvent.GetEffectingButton() == EKeys::LeftMouseButton)
-		{
-			DraggingSliderIndex = INDEX_NONE;
-		}
+		// Leave DraggingSliderIndex intact so SOutpostMenuWidget::OnMouseButtonUp releases Slate mouse capture cleanly.
 		return false;
 	}
 
@@ -1334,6 +1359,11 @@ public:
 			return FReply::Unhandled();
 		}
 		Sub->SetLastInputWasGamepad(false);
+		if (const UOutpostSettings* SettingsModal = Sub->GetSettings(); SettingsModal && SettingsModal->HasPendingVideoModeConfirm())
+		{
+			// Strictly modal: block hover/slider/tag interaction behind the 15-s display confirmation dialog.
+			return FReply::Handled();
+		}
 		const FVector2f ViewSize(MyGeometry.GetLocalSize());
 		const FVector2f LocalPos(MyGeometry.AbsoluteToLocal(MouseEvent.GetScreenSpacePosition()));
 		const FOutpostMenuLayoutMetrics M = OutpostMenuRules::ComputeLayoutMetrics(ViewSize, *ConfigPtr);
@@ -1421,6 +1451,10 @@ public:
 		if (!Sub || !Sub->IsMenuOpen() || !ConfigPtr)
 		{
 			return FReply::Unhandled();
+		}
+		if (const UOutpostSettings* SettingsModal = Sub->GetSettings(); SettingsModal && SettingsModal->HasPendingVideoModeConfirm())
+		{
+			return FReply::Handled();
 		}
 		if (SubPage == EOutpostMenuSubPage::Settings || SubPage == EOutpostMenuSubPage::Credits)
 		{
@@ -4300,6 +4334,7 @@ void UOutpostMenuSubsystem::OnWorldBeginTearDown(UWorld* World)
 	{
 		return;
 	}
+	OnResetGameplayInput.Broadcast();
 	ReleaseMenuInputLock();
 	RemoveWidget();
 	CurrentScreen = EOutpostMenuScreen::Closed;
@@ -4393,7 +4428,8 @@ void UOutpostMenuSubsystem::ApplyInputModeForScreen()
 		return;
 	}
 
-	// Online game never pauses; flush held movement/fire keys and lock gameplay movement/look while the menu is open.
+	// Online game never pauses; broadcast reset so gameplay clears StopFire and held states even under FInputModeUIOnly.
+	OnResetGameplayInput.Broadcast();
 	if (!bMenuInputLockApplied || LockedPlayerController.Get() != PC)
 	{
 		ReleaseMenuInputLock();
@@ -4684,6 +4720,10 @@ void UOutpostMenuSubsystem::HandleSessionStateChanged(EOutpostSessionState NewSt
 
 	case EOutpostSessionState::Reconnecting:
 	case EOutpostSessionState::ReconnectTimedOut:
+		if (UOutpostSettings* Settings = GetSettings(); Settings && Settings->HasPendingVideoModeConfirm())
+		{
+			Settings->RevertPendingVideoMode();
+		}
 		OpenConnectionOverlay();
 		break;
 
@@ -4860,10 +4900,14 @@ void UOutpostMenuSubsystem::Tick(float DeltaTime)
 			break;
 		case EOutpostMenuScreen::Closed:
 		default:
-			if (CurrentScreen != EOutpostMenuScreen::Closed)
+			CurrentScreen = EOutpostMenuScreen::Closed;
+			CurrentSubPage = EOutpostMenuSubPage::None;
+			if (MenuWidget.IsValid())
 			{
-				CloseMenu();
+				MenuWidget->SetVisibility(EVisibility::Collapsed);
 			}
+			// Explicitly apply FInputModeGameOnly after world travel so the viewport never stays stuck in UI mode.
+			ApplyInputModeForScreen();
 			break;
 		}
 	}

@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 """
-Checks game/Content/Data/credits.txt against _bmad-output/ki-und-assets-protokoll.md
-(on origin/main or local path) and _bmad-output/technik/ki-und-assets.md.
+Dynamically validates game/Content/Data/credits.txt against EVERY row of
+_bmad-output/ki-und-assets-protokoll.md (origin/main or local path).
 
-Verifies:
-  1. Every required AI tool, font and shipped/planned third-party asset from the protocol
-     is disclosed in credits.txt.
-  2. Assets marked "nach Freigabe" (pending approval) are NOT prematurely listed in
-     credits.txt, and ARE documented in the dedicated pending-approval section of
-     _bmad-output/technik/uebergabe-menue.md.
+Unlike a static allowlist, this script parses every row in both protocol tables
+("KI-Werkzeuge" and "Fremde Assets, Code und Werkzeuge"):
+  - Any new or unknown AI tool/model added to the protocol causes failure until disclosed in credits.txt.
+  - Any shipped/planned third-party asset or tooling row must appear in credits.txt with its license.
+  - Any row marked "nach Freigabe" (pending approval) must NOT appear prematurely in credits.txt
+    and MUST be listed in the dedicated pending-approval section of _bmad-output/technik/uebergabe-menue.md.
 
-Exit code 0 on success, 1 on any missing or premature entry.
+Exit code 0 on success, 1 on any missing, unknown, or premature entry.
 """
 
 from __future__ import annotations
@@ -22,36 +22,36 @@ import sys
 from pathlib import Path
 
 
-REQUIRED_AI_TOKENS = [
-    ("Claude Opus 5.6", ["claude opus 5.6"]),
-    ("Claude Fable 5.2", ["claude fable 5.2"]),
-    ("Google Antigravity / Gemini 4 Neon", ["antigravity", "gemini 4 neon"]),
-    ("OpenAI Codex / GPT 6.3 Astra", ["gpt 6.3 astra"]),
-    ("GPT 6.2 Sol", ["gpt 6.2 sol"]),
-    ("GPT Image 2 / 2.6 Sunburst", ["gpt image 2", "sunburst"]),
-    ("Council (GPT 6.3 Astra, Claude Opus 5.6, Gemini 4 Neon)", ["council"]),
-    ("YouTube with Gemini", ["youtube", "gemini"]),
-    ("Context7", ["context7"]),
-]
-
-REQUIRED_FONT_AND_ASSET_TOKENS = [
-    ("Rokkitt + SIL OFL 1.1", ["rokkitt", "sil open font license 1.1"]),
-    ("Libre Franklin + SIL OFL 1.1", ["libre franklin", "sil open font license 1.1"]),
-    ("Noto Sans", ["noto sans"]),
-    ("SmallFlame01 (CC0 1.0)", ["smallflame01", "cc0 1.0"]),
-    ("Bark Willow (Poly Haven CC0)", ["bark willow", "polyhaven.com"]),
-    ("Forest Floor (Poly Haven CC0)", ["forest floor", "polyhaven.com"]),
-    ("Rock Face 03 (Poly Haven CC0)", ["rock face 03", "polyhaven.com"]),
-    ("Rust Coarse 01 (Poly Haven CC0)", ["rust coarse 01", "polyhaven.com"]),
-    ("Concrete Floor Worn 001 (Poly Haven CC0)", ["concrete floor worn 001", "polyhaven.com"]),
-    ("Denim Fabric 03 & 04 (Poly Haven CC0)", ["denim fabric 03", "04"]),
-    ("Dry Mud Field 001 (Poly Haven CC0)", ["dry mud field 001", "polyhaven.com"]),
-    ("Brown Leather (Poly Haven CC0)", ["brown leather", "polyhaven.com"]),
-    ("Metal 063 (ambientCG CC0)", ["metal 063", "ambientcg.com", "cc0 1.0"]),
-    ("BMad Method (MIT)", ["bmad method", "mit"]),
-    ("three.js & esbuild (MIT)", ["three.js", "esbuild", "mit"]),
-    ("Unreal Engine / Epic Games notice", ["unreal", "epic games"]),
-]
+# Normalizes German/English phrasing differences between protocol and English credits.txt.
+TOOL_TOKEN_ALIASES: dict[str, list[str]] = {
+    "youtube mit gemini": ["youtube", "gemini"],
+    "claude opus 5.6": ["claude opus 5.6"],
+    "claude fable 5.2": ["claude fable 5.2"],
+    "claude code": ["claude code"],
+    "google antigravity": ["google antigravity"],
+    "gemini neon": ["gemini", "neon"],
+    "gemini 4 neon": ["gemini 4 neon"],
+    "gemini carbon": ["carbon"],
+    "gemini helium": ["helium"],
+    "gemini hydrogen": ["hydrogen"],
+    "openai codex": ["openai codex"],
+    "gpt 6.3 astra": ["gpt 6.3 astra"],
+    "gpt-6.3-astra": ["gpt 6.3 astra"],
+    "gpt 6.2 sol": ["gpt 6.2 sol"],
+    "gpt image 2": ["gpt image 2"],
+    "gpt-image-2": ["gpt image 2"],
+    "gpt image 2.6 sunburst": ["gpt image 2.6 sunburst"],
+    "gpt-image-2.6-sunburst": ["gpt image 2.6 sunburst"],
+    "council": ["council"],
+    "context7": ["context7"],
+    "pillow": ["pillow"],
+    "blender": ["blender"],
+    "grok build": ["grok build"],
+    "grok 4.7": ["grok 4.7"],
+    "grok imagine": ["grok imagine"],
+    "grok-imagine-image-2.0": ["grok-imagine-image-2.0"],
+    "websuche": ["web search"],
+}
 
 
 def load_protocol_text(repo_root: Path, explicit_path: str | None) -> str:
@@ -89,27 +89,100 @@ def parse_markdown_table_rows(md_text: str, heading_prefix: str) -> list[list[st
     return rows
 
 
-def extract_pending_approval_assets(protocol_text: str) -> list[str]:
-    """Extracts individual asset names from rows whose 'Im Spiel enthalten' column says 'nach Freigabe'."""
-    pending: list[str] = []
-    for cols in parse_markdown_table_rows(protocol_text, "## Fremde Assets"):
-        if len(cols) < 6:
-            continue
-        name_col, status_col = cols[1], cols[5].lower()
-        if "nach freigabe" not in status_col:
-            continue
-        # Remove trailing author notes like ", Urheber in ..." and parenthetical author credits.
-        cleaned = re.split(r",\s*Urheber\b", name_col, maxsplit=1)[0]
-        cleaned = re.sub(r"\([^)]*\)", "", cleaned)
-        for part in cleaned.split(","):
-            item = part.strip()
-            if item:
-                pending.append(item)
-    return pending
+def extract_ai_entities_from_cell(cell: str) -> list[str]:
+    """Splits a protocol AI-tool cell into individual tool & model tokens (catching unknown tools automatically)."""
+    entities: list[str] = []
+    # Extract parenthesized model names too (e.g. "(Grok 4.7)" -> "Grok 4.7")
+    paren_items = re.findall(r"\(([^)]+)\)", cell)
+    outer = re.sub(r"\([^)]*\)", "", cell)
+
+    def clean_split(raw: str) -> list[str]:
+        parts: list[str] = []
+        for chunk in re.split(r",|\bund\b", raw, flags=re.IGNORECASE):
+            # Split "X mit Y" except "YouTube mit Gemini" and "Council mit ..."
+            chunk = chunk.strip()
+            if not chunk:
+                continue
+            low = chunk.lower()
+            if low.startswith("youtube mit gemini"):
+                parts.append("YouTube mit Gemini")
+                continue
+            if low.startswith("council"):
+                parts.append("Council")
+                rest = re.sub(r"^council\s+mit\s+", "", chunk, flags=re.IGNORECASE)
+                if rest != chunk:
+                    parts.extend(clean_split(rest))
+                continue
+            for sub in re.split(r"\bmit\b", chunk, flags=re.IGNORECASE):
+                sub = re.sub(
+                    r"\b(zuvor|einmal|nur zum sichten|für einen verworfenen atlas)\b",
+                    "",
+                    sub,
+                    flags=re.IGNORECASE,
+                ).strip(" .")
+                if sub:
+                    parts.append(sub)
+        return parts
+
+    for token in clean_split(outer):
+        entities.append(token)
+    for grp in paren_items:
+        for token in clean_split(grp):
+            entities.append(token)
+    return entities
+
+
+def check_ai_entity_in_credits(entity: str, credits_lower: str) -> bool:
+    key = re.sub(r"\s+", " ", entity.strip().lower())
+    if not key:
+        return True
+    # Strip trailing version numbers for Blender 5.2.1 / 5.3.1 -> "blender"
+    if key.startswith("blender"):
+        return "blender" in credits_lower
+    if key in TOOL_TOKEN_ALIASES:
+        return all(tok in credits_lower for tok in TOOL_TOKEN_ALIASES[key])
+    # For Gemini shorthand list inside parens ("Carbon", "Helium", "Hydrogen", "Neon")
+    if key in ("neon", "carbon", "helium", "hydrogen"):
+        return key in credits_lower
+    # Unknown or new tool: require exact normalized match (or hyphen/space normalized match) in credits.txt!
+    if key in credits_lower:
+        return True
+    alt = key.replace("-", " ")
+    if alt in credits_lower:
+        return True
+    return False
+
+
+def extract_asset_names(name_col: str) -> list[str]:
+    """Extracts individual third-party asset/library/font names from a protocol row."""
+    cleaned = re.split(r",\s*Urheber\b", name_col, maxsplit=1)[0]
+    cleaned = re.split(r"\bsamt\b", cleaned, maxsplit=1, flags=re.IGNORECASE)[0]
+    cleaned = re.sub(r"\([^)]*\)", "", cleaned)
+    # Remove author names appended after comma like "SmallFlame01, Unity Technologies"
+    cleaned = re.sub(r",\s*Unity Technologies\b", "", cleaned, flags=re.IGNORECASE)
+    names: list[str] = []
+    for part in cleaned.split(","):
+        item = part.strip()
+        if item:
+            names.append(item)
+    return names
+
+
+def check_license_in_credits(license_col: str, credits_lower: str) -> bool:
+    low = license_col.lower()
+    if "cc0" in low:
+        return "cc0 1.0" in credits_lower
+    if "ofl" in low:
+        return "sil open font license 1.1" in credits_lower or "ofl 1.1" in credits_lower
+    if "mit" in low:
+        return "mit" in credits_lower
+    if "gpl" in low:
+        return "gpl" in credits_lower
+    return low.strip() in credits_lower
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Verify credits.txt against the Jam AI & assets protocol.")
+    parser = argparse.ArgumentParser(description="Dynamically verify credits.txt against every row of the Jam protocol.")
     parser.add_argument("--repo-root", default=None, help="Repository root directory")
     parser.add_argument("--protocol", default=None, help="Optional path to ki-und-assets-protokoll.md")
     args = parser.parse_args()
@@ -124,33 +197,82 @@ def main() -> int:
         print(f"ERROR: missing credits file: {credits_path}", file=sys.stderr)
         return 1
 
-    credits_text = credits_path.read_text(encoding="utf-8")
-    credits_lower = credits_text.lower()
     protocol_text = load_protocol_text(repo_root, args.protocol)
+    if not protocol_text:
+        print("ERROR: could not load _bmad-output/ki-und-assets-protokoll.md from working tree or origin/main.", file=sys.stderr)
+        return 1
+
+    credits_lower = credits_path.read_text(encoding="utf-8").lower()
+    handoff_lower = handoff_path.read_text(encoding="utf-8").lower() if handoff_path.is_file() else ""
 
     errors: list[str] = []
 
-    for label, tokens in REQUIRED_AI_TOKENS + REQUIRED_FONT_AND_ASSET_TOKENS:
-        missing = [t for t in tokens if t not in credits_lower]
-        if missing:
-            errors.append(f"Missing in credits.txt: {label} (missing token(s): {', '.join(missing)})")
+    # 1. Evaluate EVERY row of "## KI-Werkzeuge" — unknown/new tools automatically fail until disclosed!
+    ai_rows = parse_markdown_table_rows(protocol_text, "## KI-Werkzeuge")
+    if not ai_rows:
+        errors.append("Protocol contains zero rows under '## KI-Werkzeuge'.")
+    for row_idx, cols in enumerate(ai_rows, 1):
+        if len(cols) < 4:
+            errors.append(f"Malformed KI-Werkzeuge row #{row_idx}: {cols}")
+            continue
+        tool_cell = cols[1]
+        entities = extract_ai_entities_from_cell(tool_cell)
+        if not entities:
+            errors.append(f"Could not extract tool name from KI-Werkzeuge row #{row_idx}: '{tool_cell}'")
+            continue
+        for ent in entities:
+            if not check_ai_entity_in_credits(ent, credits_lower):
+                errors.append(f"Missing AI tool/model in credits.txt (protocol row #{row_idx}): '{ent}' (from '{tool_cell}')")
 
-    if protocol_text:
-        pending_assets = extract_pending_approval_assets(protocol_text)
-        handoff_lower = handoff_path.read_text(encoding="utf-8").lower() if handoff_path.is_file() else ""
-        for asset in pending_assets:
+    # 2. Evaluate EVERY row of "## Fremde Assets, Code und Werkzeuge"
+    asset_rows = parse_markdown_table_rows(protocol_text, "## Fremde Assets")
+    if not asset_rows:
+        errors.append("Protocol contains zero rows under '## Fremde Assets, Code und Werkzeuge'.")
+    for row_idx, cols in enumerate(asset_rows, 1):
+        if len(cols) < 6:
+            errors.append(f"Malformed Fremde Assets row #{row_idx}: {cols}")
+            continue
+        name_col, source_col, license_col, purpose_col, status_col = cols[1], cols[2], cols[3], cols[4], cols[5]
+        status_low = status_col.lower()
+        purpose_low = purpose_col.lower()
+        assets = extract_asset_names(name_col)
+
+        # Discarded draft fonts ("nur verworfene Entwürfe" + "nein") do not belong in game credits.
+        if "verworfen" in purpose_low and status_low == "nein":
+            continue
+
+        # Pending-approval assets ("nach Freigabe") must stay OUT of credits.txt and IN uebergabe-menue.md.
+        if "nach freigabe" in status_low:
+            for asset in assets:
+                needle = asset.lower()
+                if needle in credits_lower:
+                    errors.append(
+                        f"Premature entry in credits.txt: '{asset}' has status 'nach Freigabe' "
+                        f"and must not be added to credits.txt until approved and shipped."
+                    )
+                if handoff_lower and needle not in handoff_lower:
+                    errors.append(
+                        f"Pending-approval asset '{asset}' is missing from the pending-approval section in {handoff_path.name}."
+                    )
+            continue
+
+        # Shipped, planned, or dev-tooling entries must be present in credits.txt with their license!
+        for asset in assets:
             needle = asset.lower()
-            if needle in credits_lower:
-                errors.append(
-                    f"Premature entry in credits.txt: '{asset}' is marked 'nach Freigabe' in protocol "
-                    f"and must stay out of credits.txt until approved and shipped."
-                )
-            if handoff_lower and needle not in handoff_lower:
-                errors.append(
-                    f"Pending-approval asset '{asset}' is missing from the pending-approval section in {handoff_path.name}."
-                )
-    else:
-        print("WARNING: could not load _bmad-output/ki-und-assets-protokoll.md (origin/main not available); checked static mandatory list only.")
+            # Handle grouped names like "Denim Fabric 03 & 04" vs "Denim Fabric 04"
+            matched = needle in credits_lower
+            if not matched and needle.startswith("denim fabric "):
+                num = needle.replace("denim fabric ", "").strip()
+                matched = ("denim fabric" in credits_lower) and (num in credits_lower)
+            if not matched:
+                errors.append(f"Missing third-party asset/tool in credits.txt (protocol row #{row_idx}): '{asset}'")
+        if not check_license_in_credits(license_col, credits_lower):
+            errors.append(f"Missing license '{license_col}' in credits.txt for protocol row #{row_idx} ('{name_col}')")
+
+    # 3. Mandatory Epic Games / Unreal Engine EULA notice
+    for req in ("unreal", "epic games"):
+        if req not in credits_lower:
+            errors.append(f"Missing mandatory Unreal Engine EULA notice token: '{req}'")
 
     if errors:
         print("CREDITS CHECK FAILED:")
@@ -158,7 +280,10 @@ def main() -> int:
             print(f"  - {err}")
         return 1
 
-    print("CREDITS CHECK PASSED: all mandatory AI tools, fonts, licenses and shipped/planned assets are present; pending-approval assets properly separated.")
+    print(
+        f"CREDITS CHECK PASSED: verified all {len(ai_rows)} AI tool rows and "
+        f"{len(asset_rows)} asset/tooling rows from protocol dynamically."
+    )
     return 0
 
 

@@ -16,6 +16,8 @@ class FOutpostMenuInputProcessor;
 class SOutpostMenuWidget;
 class UTexture2D;
 
+DECLARE_MULTICAST_DELEGATE(FOnOutpostMenuResetGameplayInput);
+
 UENUM()
 enum class EOutpostMenuScreen : uint8
 {
@@ -424,6 +426,9 @@ public:
 
 	bool IsUsingGamepad() const { return bLastInputWasGamepad; }
 	void SetLastInputWasGamepad(bool bGamepad);
+
+	/** Fired whenever any menu opens or tears down so gameplay (OutpostInputRouter / OutpostCharacter) immediately stops fire and clears held states. */
+	FOnOutpostMenuResetGameplayInput OnResetGameplayInput;
 
 private:
 	void LoadResources();

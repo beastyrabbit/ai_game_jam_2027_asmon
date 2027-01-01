@@ -517,7 +517,18 @@ namespace OutpostSettingsRules
 			});
 			if (!bExists)
 			{
-				Bindings.Add(Def);
+				FOutpostActionBinding Added = Def;
+				// Existing user bindings take precedence: if the new default chord collides, add the action unbound so UI highlights it.
+				const bool bCollides = Added.IsBound() && Bindings.ContainsByPredicate([&Added](const FOutpostActionBinding& Existing)
+				{
+					return Existing.MatchesChord(Added);
+				});
+				if (bCollides)
+				{
+					Added.PrimaryKey.Empty();
+					Added.ModifierKey.Empty();
+				}
+				Bindings.Add(MoveTemp(Added));
 			}
 		}
 	}
@@ -666,6 +677,16 @@ UOutpostSettings* UOutpostSettings::Get(const UObject* WorldContext)
 	return GI ? GI->GetSubsystem<UOutpostSettings>() : nullptr;
 }
 
+void UOutpostSettings::SetStorageFileOverrideForTests(const FString& InFilePath)
+{
+	TestStorageFileOverride = InFilePath;
+}
+
+FString UOutpostSettings::ResolveSettingsFilePath() const
+{
+	return TestStorageFileOverride.IsEmpty() ? OutpostSettingsRules::GetDefaultSettingsFilePath() : TestStorageFileOverride;
+}
+
 void UOutpostSettings::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
@@ -674,7 +695,7 @@ void UOutpostSettings::Initialize(FSubsystemCollectionBase& Collection)
 	DefaultGamepadBindings = OutpostSettingsRules::BuildDefaultGamepadBindings();
 
 	FString LoadError;
-	bLoadedFromDisk = OutpostSettingsRules::LoadDataFromFile(OutpostSettingsRules::GetDefaultSettingsFilePath(), Data, &LoadError);
+	bLoadedFromDisk = OutpostSettingsRules::LoadDataFromFile(ResolveSettingsFilePath(), Data, &LoadError);
 	if (!bLoadedFromDisk)
 	{
 		Data.KeyBindings = DefaultKeyBindings;
@@ -782,7 +803,7 @@ void UOutpostSettings::SaveConfirmedDataToDisk() const
 		ToSave.ResolutionY = ConfirmedResolutionY;
 	}
 	FString SaveErr;
-	if (!OutpostSettingsRules::SaveDataToFile(ToSave, OutpostSettingsRules::GetDefaultSettingsFilePath(), &SaveErr))
+	if (!OutpostSettingsRules::SaveDataToFile(ToSave, ResolveSettingsFilePath(), &SaveErr))
 	{
 		UE_LOG(LogTemp, Warning, TEXT("outpost settings: %s"), *SaveErr);
 	}

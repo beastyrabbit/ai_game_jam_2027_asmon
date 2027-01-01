@@ -54,47 +54,71 @@ Die folgenden Assets aus `origin/main:_bmad-output/ki-und-assets-protokoll.md` t
 
 ---
 
-## Genauer Anschluss in `jam/spiel` (insbesondere Fund 3 für `OutpostCharacter`)
+## Zweite Gegenprüfung (`d3311b6`, 11 Punkte) & neue Eingabeklasse `OutpostInputRouter`
 
-Die bestehenden Dateien auf `jam/spiel` wurden nur gelesen. Für den Anschluss:
+| Nr. | Priorität | Status | Umsetzung |
+| --- | --- | --- | --- |
+| 1 | Hoch | **behoben** | `UOutpostMenuSubsystem::OnResetGameplayInput`, `UOutpostInventoryUiSubsystem::OnResetGameplayInput` und `UOutpostInputRouter::OnResetGameplayInput()` feuern beim Öffnen jedes Menüs/Fensters (sowie Fokusverlust/Weltwechsel) sofort ein zentrales Reset-Ereignis und lassen alle gehaltenen Aktionen (`Fire`, `Aim`, `Sprint`, `Move*`, `Crouch`, …) sauber los. |
+| 2 | Hoch | **behoben** | Neue fertige Klasse **`UOutpostInputRouter`** + testbarer Kern **`FOutpostInputRouterCore`** in `game/Source/Outpost/OutpostInputRouter.{h,cpp}` + Tests `Tests/OutpostInputRouterTests.cpp`: kennt alle Tastatur-/Controller-Aktionen aus `UOutpostSettings` (inkl. Live-Umbelegung), bevorzugt Kombinationen (`LB+X` löst `Ability4` aus, niemals `Reload`), merkt sich die aktive Aktion pro Taste bis zum Loslassen (auch wenn `LB` zuerst losgelassen wird), unterscheidet Kurz/Lang (`X`: `Reload`/`Use`, Kreuz hoch: `Goggles`/`ShowEverything`, `View`: `Map`/`Quests`) und hält Move-Stick (`GetMoveStick` / `GetCombinedMoveInput`) und Look-Stick (`GetLookStick`) streng getrennt. Exakter Anschluss für `OutpostCharacter` unten. |
+| 3 | Hoch | **behoben** | `Grok Build (Grok 4.7)` und `Grok Imagine (grok-imagine-image-2.0)` in `game/Content/Data/credits.txt` ergänzt. `game/tools/check_credits.py` wertet jetzt **alle Zeilen** beider Tabellen in `_bmad-output/ki-und-assets-protokoll.md` dynamisch aus; jeder neue/unbekannte Eintrag ohne Entsprechung in `credits.txt` schlägt sofort fehl. |
+| 4 | Hoch | **behoben** | 15-s-Videodialog in `OutpostMenu.cpp` ist strikt modal: `ProcessPreAnalog`, `StepAnimations`, `OnMouseMove` und `OnMouseWheel` blockieren Navigation/Hover/Scroll dahinter komplett (Stick schaltet nur noch zwischen `Zurücksetzen` und `Behalten`). Bei Verbindungsabbruch (`Reconnecting`/`ReconnectTimedOut`) setzt `HandleSessionStateChanged` den vorläufigen Videomodus sofort über `RevertPendingVideoMode()` zurück. |
+| 5 | Hoch | **behoben** | `UOutpostSettings::SetStorageFileOverrideForTests(...)` ergänzt; `OutpostMenuTests.cpp` nutzt jetzt eine eigene isolierte Test-`UGameInstance` und eine temporäre Einstellungsdatei unter `Saved/AutomationTemp/` statt `GetTransientPackage()` und echter User-Einstellungen. |
+| 6 | Mittel | **behoben** | `game/Config/DefaultEngine.ini:7` auf `r.DefaultFeature.MotionBlur=True` gesetzt; Anfangsqualität `r.MotionBlurQuality=0` setzt `UOutpostSettings` beim Start (`bMotionBlur = false`). Hinweis zu `F1`/`F2` in `OutpostCharacter.cpp:220–226` unten ergänzt. |
+| 7 | Mittel | **behoben** | `OutpostSettingsRules::EnsureRequiredBindings` gibt bestehenden Nutzer-Belegungen Vorrang: kollidiert eine neu hinzugekommene Standardtaste mit einer vorhandenen Belegung, wird die neue Aktion leer (`unbound`) angelegt und im Menü rot markiert. Mit Unit-Test abgedeckt. |
+| 8 | Mittel | **behoben** | `SOutpostMenuWidget::ProcessPreMouseUp` löscht `DraggingSliderIndex` nicht mehr vor `OnMouseButtonUp`, sodass `OnMouseButtonUp` sauber `.ReleaseMouseCapture()` ausführt. |
+| 9 | Mittel | **behoben** | Binäre LFS-Zeiger-Prüfung per `FMemory::Memcmp` mit fester Präfix-Länge statt `UTF8_TO_TCHAR`-Stringbau in `OutpostMenuTests.cpp` und `OutpostInventoryUiTests.cpp`. |
+| 10 | Mittel | **behoben** | `game/Source/Outpost/OutpostHud.cpp` erweitert: Weltkarte (`M`) lässt sich am Controller über `B` (`Gamepad_FaceButton_Right`), `View` (`Gamepad_Special_Left`) und `Menu` (`Gamepad_Special_Right`) schließen (sowie mit `View` umschalten und D-Pad/Trigger bedienen). |
+| 11 | Mittel | **behoben** | In `UOutpostMenuSubsystem::Tick` wird im Fall `EOutpostMenuScreen::Closed` nach Weltwechsel jetzt immer explizit `ApplyInputModeForScreen()` (`FInputModeGameOnly` + `SetShowMouseCursor(false)`) aufgerufen, sodass der Viewport nach einem Travel nie Eingaben blockiert. |
 
-1. **`game/Source/Outpost/OutpostCharacter.h` & `.cpp` (Fund 3 — dynamische Tasten- & Controller-Belegung + Look-Sperre bei offenem Menü):**
-   - Im Header ein `FDelegateHandle BindingsChangedHandle;` und eine Hilfsmethode `void RebuildPlayerInputBindings();` ergänzen.
-   - In `SetupPlayerInputComponent(UInputComponent* Input)` zuerst `RebuildPlayerInputBindings()` aufrufen und `UOutpostSettings::Get(this)->OnBindingsChanged.AddUObject(this, &AOutpostCharacter::RebuildPlayerInputBindings)` abonnieren (in `EndPlay` wieder entfernen).
-   - In `RebuildPlayerInputBindings()`:
+---
+
+## Genauer Anschluss in `jam/spiel` (`OutpostCharacter` an `OutpostInputRouter` + `F1`/`F2`)
+
+1. **`game/Source/Outpost/OutpostCharacter.h` & `.cpp` — fertiger Anschluss an `UOutpostInputRouter` (Punkte 1 & 2):**
+   - Im Header: `FDelegateHandle InputResetHandle;` und `TArray<TPair<FName, FDelegateHandle>> RouterActionHandles;` (sowie `void ResetHeldInputs();`).
+   - In `BeginPlay()` (für `IsLocallyControlled()`, alternativ in `SetupPlayerInputComponent`):
      ```cpp
-     UInputComponent* Input = InputComponent;
-     const UOutpostSettings* Settings = UOutpostSettings::Get(this);
-     if (!Input || !Settings) { return; }
-     Input->KeyBindings.Reset();
-     MoveInput = FVector2D::ZeroVector;
-     bSprint = false; bAim = false; bCrouchHeld = false; StopFire();
-
-     auto BindAction = [&](const TCHAR* ActionId, EInputEvent Event, TFunction<void()> Fn)
+     if (UOutpostInputRouter* Router = UOutpostInputRouter::Get(this))
      {
-         for (const FOutpostActionBinding& B : Settings->GetBindingsForAction(ActionId))
+         auto Bind = [&](const TCHAR* Act, TFunction<void(bool)> Fn)
          {
-             const FKey Primary = B.GetPrimaryFKey();
-             const FKey Mod = B.GetModifierFKey();
-             if (!Primary.IsValid()) { continue; }
-             FInputKeyBinding KB(FInputChord(Primary), Event);
-             KB.KeyDelegate.GetDelegateForManualSet().BindLambda([this, Mod, Fn]()
-             {
-                 if (Mod.IsValid())
-                 {
-                     const APlayerController* PC = GetController<APlayerController>();
-                     if (!PC || !PC->IsInputKeyDown(Mod)) { return; }
-                 }
-                 Fn();
-             });
-             KB.bConsumeInput = false;
-             Input->KeyBindings.Add(MoveTemp(KB));
-         }
-     };
+             RouterActionHandles.Emplace(FName(Act), Router->BindAction(FName(Act), MoveTemp(Fn)));
+         };
+         auto BindPressed = [&](const TCHAR* Act, TFunction<void()> Fn)
+         {
+             RouterActionHandles.Emplace(FName(Act), Router->BindActionPressed(FName(Act), MoveTemp(Fn)));
+         };
+         Bind(TEXT("Fire"),   [this](bool b) { b ? StartFire() : StopFire(); });
+         Bind(TEXT("Aim"),    [this](bool b) { bAim = b; });
+         Bind(TEXT("Sprint"), [this](bool b) { bSprint = b; if (b) { StandUp(); } });
+         Bind(TEXT("Crouch"), [this](bool b) { bCrouchHeld = b; bProneWanted = false; });
+         BindPressed(TEXT("Jump"),        [this]() { IsCrouched() ? StandUp() : Jump(); });
+         BindPressed(TEXT("Prone"),       [this]() { bProneWanted = !bProneWanted; });
+         BindPressed(TEXT("Dodge"),       [this]() { Dodge(); });
+         BindPressed(TEXT("Reload"),      [this]() { StartReload(); });
+         BindPressed(TEXT("SwapWeapons"), [this]() { SelectWeapon(1 - WeaponIndex); });
+         BindPressed(TEXT("Pistol"),      [this]() { SelectWeapon(1); });
+         // Weitere Aktionen (Use, Goggles, Device, ShowEverything, Ability1..9, TogglePerspective, ToggleCameraShake) identisch anmelden.
+         InputResetHandle = Router->OnResetGameplayInput().AddUObject(this, &AOutpostCharacter::ResetHeldInputs);
+     }
      ```
-     Damit greifen alle umbelegten Tasten (`MoveForward`, `MoveBack`, `MoveLeft`, `MoveRight`, `Sprint`, `Jump`, `Crouch`, `Prone`, `Dodge`, `Fire`, `Aim`, `Reload`, `SwapWeapons`, `Pistol`, `Use`, `TogglePerspective`, `ToggleCameraShake`, `Ability1`..`Ability9` usw.) für Tastatur/Maus **und** Controller (inkl. `LB + ...` / `L3 + R3`-Chords) sofort nach jeder Umbelegung!
-   - Für gehaltene Zustände (`MoveForward/Back/Left/Right`, `Sprint`, `Aim`, `Fire`, `Crouch`) alternativ direkt im `Tick` abfragen: `Settings->IsActionPressed(Player, TEXT("MoveForward"))` — damit können gehaltene Tasten auch nach Umbelegung oder Menü-Öffnung niemals aus dem Takt geraten!
-   - In `AOutpostCharacter::Tick`: direkt nach `if (Player && IsAlive())` prüfen `if (Player->IsLookInputIgnored()) { /* keine Maus-/Stick-Kameradrehung, MoveInput ignorieren */ }`, sowie `outpost.MouseSensitivity`, `outpost.MouseAimSensitivity`, `outpost.InvertMouseY`, `outpost.Fov` und `outpost.HoldToSprint` auslesen.
+   - `ResetHeldInputs()` (löscht Dauerfeuer und alle gehaltenen Zustände zuverlässig auch unter `FInputModeUIOnly`):
+     ```cpp
+     void AOutpostCharacter::ResetHeldInputs()
+     {
+         StopFire();
+         bAim = false;
+         bSprint = false;
+         bCrouchHeld = false;
+         MoveInput = FVector2D::ZeroVector;
+     }
+     ```
+   - In `EndPlay()`: alle Handles über `Router->UnbindAction(Pair.Key, Pair.Value)` und `Router->OnResetGameplayInput().Remove(InputResetHandle)` entfernen.
+   - In `Tick(float DeltaSeconds)`:
+     - Bewegung über `const FVector2f Move = Router ? Router->GetCombinedMoveInput() : FVector2f(MoveInput);` (kombiniert umbelegbares WASD + linken Stick!).
+     - Controller-Kamera über `const FVector2f Look = Router ? Router->GetLookStick() : FVector2f::ZeroVector;` (streng getrennt vom Move-Stick!).
+     - Bei `Player->IsLookInputIgnored()` keine Maus-/Stick-Kameradrehung anwenden.
+   - **`OutpostCharacter.cpp:220–226` (`F1` / `F2`, Punkt 6):** Die Debug-Toggles `F1` (`r.VSync`) und `F2` (`r.MotionBlurQuality`) setzen CVars mit `ECVF_SetByConsole`, was `UOutpostSettings` (`ECVF_SetByGameSetting`) dauerhaft übersteuert. Bitte dort entfernen oder stattdessen über `UOutpostSettings` umschalten (wie `F4` über `ToggleCameraShakeEnabled()`).
 2. **`game/Source/Outpost/OutpostHud.cpp` (`UpdateSnapshot`):**
    - `outpost.HudVariant` auslesen (analog zu `outpost.HudAmmoMode`). (`outpost.HudScale`, `outpost.HudAmmoMode` und `outpost.HudLang` greifen bereits direkt.)
 3. **`game/Source/Outpost/OutpostAudio.cpp`:**

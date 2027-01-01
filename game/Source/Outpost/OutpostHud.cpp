@@ -774,7 +774,10 @@ public:
 			return FReply::Unhandled();
 		}
 		const FKey Key = InKeyEvent.GetKey();
-		if (Key == EKeys::M || Key == EKeys::Escape)
+		if (Key == EKeys::M || Key == EKeys::Escape
+			|| Key == EKeys::Gamepad_FaceButton_Right
+			|| Key == EKeys::Gamepad_Special_Left
+			|| Key == EKeys::Gamepad_Special_Right)
 		{
 			bDraggingMap = false;
 			if (AOutpostHUD* Hud = OwnerHudPtr.Get())
@@ -787,20 +790,20 @@ public:
 		const FVector2f CanvasSize(CanvasRect.Width, CanvasRect.Height);
 		const FOutpostMapLayerDef& LayerDef = MapConfigPtr->GetLayer(SnapshotPtr->ActiveMapLayer);
 
-		if (Key == EKeys::Add || Key == EKeys::Equals)
+		if (Key == EKeys::Add || Key == EKeys::Equals || Key == EKeys::Gamepad_RightTrigger)
 		{
 			MapViewPtr->ZoomAtCursor(1.f, FVector2f::ZeroVector, CanvasSize, LayerDef);
 			return FReply::Handled();
 		}
-		if (Key == EKeys::Subtract || Key == EKeys::Hyphen)
+		if (Key == EKeys::Subtract || Key == EKeys::Hyphen || Key == EKeys::Gamepad_LeftTrigger)
 		{
 			MapViewPtr->ZoomAtCursor(-1.f, FVector2f::ZeroVector, CanvasSize, LayerDef);
 			return FReply::Handled();
 		}
-		if (Key == EKeys::Left) { MapViewPtr->PanByPixels(FVector2f(48.f, 0.f), CanvasSize, LayerDef); return FReply::Handled(); }
-		if (Key == EKeys::Right) { MapViewPtr->PanByPixels(FVector2f(-48.f, 0.f), CanvasSize, LayerDef); return FReply::Handled(); }
-		if (Key == EKeys::Up) { MapViewPtr->PanByPixels(FVector2f(0.f, 48.f), CanvasSize, LayerDef); return FReply::Handled(); }
-		if (Key == EKeys::Down) { MapViewPtr->PanByPixels(FVector2f(0.f, -48.f), CanvasSize, LayerDef); return FReply::Handled(); }
+		if (Key == EKeys::Left || Key == EKeys::Gamepad_DPad_Left) { MapViewPtr->PanByPixels(FVector2f(48.f, 0.f), CanvasSize, LayerDef); return FReply::Handled(); }
+		if (Key == EKeys::Right || Key == EKeys::Gamepad_DPad_Right) { MapViewPtr->PanByPixels(FVector2f(-48.f, 0.f), CanvasSize, LayerDef); return FReply::Handled(); }
+		if (Key == EKeys::Up || Key == EKeys::Gamepad_DPad_Up) { MapViewPtr->PanByPixels(FVector2f(0.f, 48.f), CanvasSize, LayerDef); return FReply::Handled(); }
+		if (Key == EKeys::Down || Key == EKeys::Gamepad_DPad_Down) { MapViewPtr->PanByPixels(FVector2f(0.f, -48.f), CanvasSize, LayerDef); return FReply::Handled(); }
 		return FReply::Unhandled();
 	}
 
@@ -2420,11 +2423,13 @@ void AOutpostHUD::DrawHUD()
 
 	if (PlayerOwner)
 	{
-		if (PlayerOwner->WasInputKeyJustPressed(EKeys::M))
+		if (PlayerOwner->WasInputKeyJustPressed(EKeys::M) || PlayerOwner->WasInputKeyJustPressed(EKeys::Gamepad_Special_Left))
 		{
 			SetWorldMapOpen(!bWorldMapOpen);
 		}
-		else if (bWorldMapOpen && PlayerOwner->WasInputKeyJustPressed(EKeys::Escape))
+		else if (bWorldMapOpen && (PlayerOwner->WasInputKeyJustPressed(EKeys::Escape)
+			|| PlayerOwner->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Right)
+			|| PlayerOwner->WasInputKeyJustPressed(EKeys::Gamepad_Special_Right)))
 		{
 			SetWorldMapOpen(false);
 		}

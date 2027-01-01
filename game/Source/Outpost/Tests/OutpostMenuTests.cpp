@@ -2,6 +2,8 @@
 
 #include "Dom/JsonObject.h"
 #include "Dom/JsonValue.h"
+#include "Engine/Engine.h"
+#include "Engine/GameInstance.h"
 #include "HAL/FileManager.h"
 #include "ImageUtils.h"
 #include "Internationalization/Culture.h"
@@ -9,6 +11,7 @@
 #include "JsonObjectConverter.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/FileHelper.h"
+#include "Misc/Guid.h"
 #include "Misc/Paths.h"
 #include "OutpostMenu.h"
 #include "OutpostSettings.h"
@@ -115,10 +118,11 @@ bool FOutpostMenuConfigAssetsAndLocTest::RunTest(const FString&)
 		}
 		TotalImageBytes += Bytes.Num();
 
-		// Explicitly reject Git LFS pointer stubs.
-		const FString HeadAscii = FString(FMath::Min(Bytes.Num(), 48), UTF8_TO_TCHAR(reinterpret_cast<const ANSICHAR*>(Bytes.GetData())));
-		TestFalse(FString::Printf(TEXT("menu image is not a Git LFS pointer: %s"), *Rel),
-			HeadAscii.StartsWith(TEXT("version https://git-lfs.github.com")));
+		// Explicitly reject Git LFS pointer stubs using binary length + Memcmp (safe on arbitrary binary headers).
+		static const ANSICHAR LfsPrefix[] = "version https://git-lfs.github.com";
+		constexpr int32 LfsPrefixLen = sizeof(LfsPrefix) - 1;
+		const bool bIsLfsStub = Bytes.Num() >= LfsPrefixLen && FMemory::Memcmp(Bytes.GetData(), LfsPrefix, LfsPrefixLen) == 0;
+		TestFalse(FString::Printf(TEXT("menu image is not a Git LFS pointer: %s"), *Rel), bIsLfsStub);
 
 		// Truly decode the image via UE 5.9 FImageUtils::DecompressImage.
 		FImage Decoded;
@@ -157,6 +161,9 @@ bool FOutpostMenuConfigAssetsAndLocTest::RunTest(const FString&)
 		TEXT("Council"),
 		TEXT("YouTube"),
 		TEXT("Context7"),
+		TEXT("Grok Build"),
+		TEXT("Grok 4.7"),
+		TEXT("Grok Imagine"),
 		TEXT("Rokkitt"),
 		TEXT("Libre Franklin"),
 		TEXT("Noto Sans"),
@@ -178,11 +185,13 @@ bool FOutpostMenuConfigAssetsAndLocTest::RunTest(const FString&)
 	TestFalse(TEXT("pending-approval Tree Stump 01 not prematurely in credits.txt"), RawCredits.Contains(TEXT("Tree Stump 01"), ESearchCase::IgnoreCase));
 	TestFalse(TEXT("pending-approval Ground037 not prematurely in credits.txt"), RawCredits.Contains(TEXT("Ground037"), ESearchCase::IgnoreCase));
 
-	// Check DefaultEngine.ini does not hard-lock r.VSync or r.MotionBlurQuality under [SystemSettings].
+	// Check DefaultEngine.ini allows Motion Blur feature and does not hard-lock r.VSync or r.MotionBlurQuality under [SystemSettings].
 	FString DefaultEngineIni;
 	const FString IniPath = FPaths::ProjectConfigDir() / TEXT("DefaultEngine.ini");
 	if (TestTrue(TEXT("DefaultEngine.ini readable"), FFileHelper::LoadFileToString(DefaultEngineIni, *IniPath)))
 	{
+		TestTrue(TEXT("DefaultEngine.ini enables r.DefaultFeature.MotionBlur=True so menu toggle works"),
+			DefaultEngineIni.Contains(TEXT("r.DefaultFeature.MotionBlur=True")));
 		TestFalse(TEXT("DefaultEngine.ini does not lock r.VSync=0"), DefaultEngineIni.Contains(TEXT("r.VSync=")));
 		TestFalse(TEXT("DefaultEngine.ini does not lock r.MotionBlurQuality=0"), DefaultEngineIni.Contains(TEXT("r.MotionBlurQuality=")));
 	}
@@ -349,6 +358,32 @@ bool FOutpostMenuSettingsAndConflictsTest::RunTest(const FString&)
 	TestEqual(TEXT("Display unaffected by Interface reset"), Loaded.ResolutionX, 2560);
 	TestEqual(TEXT("Comfort unaffected by Interface reset"), Loaded.bFewerFlashes, true);
 
+	// EnsureRequiredBindings preserves existing user keys when a newly added default action collides (Review finding #7).
+	{
+		TArray<FOutpostActionBinding> LegacyBindings;
+		FOutpostActionBinding UserReload;
+		UserReload.ActionId = TEXT("Reload");
+		UserReload.LabelKey = TEXT("ActReload");
+		UserReload.PrimaryKey = TEXT("E"); // User already bound E to Reload!
+		LegacyBindings.Add(UserReload);
+
+		TArray<FOutpostActionBinding> NewDefaults;
+		FOutpostActionBinding DefReload = UserReload;
+		DefReload.PrimaryKey = TEXT("R");
+		FOutpostActionBinding DefUse;
+		DefUse.ActionId = TEXT("Use");
+		DefUse.LabelKey = TEXT("ActUse");
+		DefUse.PrimaryKey = TEXT("E"); // New default collides with user's E!
+		NewDefaults.Add(DefReload);
+		NewDefaults.Add(DefUse);
+
+		OutpostSettingsRules::EnsureRequiredBindings(LegacyBindings, NewDefaults);
+		TestEqual(TEXT("EnsureRequiredBindings added missing Use action"), LegacyBindings.Num(), 2);
+		TestEqual(TEXT("existing user Reload binding on E preserved"), LegacyBindings[0].PrimaryKey, FString(TEXT("E")));
+		TestFalse(TEXT("colliding new Use default left unbound for UI highlight"), LegacyBindings[1].IsBound());
+		TestEqual(TEXT("zero duplicate bindings created on migration"), OutpostSettingsRules::FindDuplicateBindingIndices(LegacyBindings).Num(), 0);
+	}
+
 	// OS culture auto-detection and slider mappings.
 	const TArray<FString> Supported = { TEXT("en"), TEXT("de") };
 	TestEqual(TEXT("de-DE resolves to de"), OutpostSettingsRules::ResolveInitialLanguage(TEXT("de-DE"), Supported), FString(TEXT("de")));
@@ -480,46 +515,59 @@ bool FOutpostMenuSessionOverlayTest::RunTest(const FString&)
 		OutpostMenuRules::ResolveDesiredScreenAfterWorldLoad(EOutpostSessionState::Idle, false),
 		EOutpostMenuScreen::Closed);
 
-	// 7. Provisional display mode confirmation (15 s auto-revert & confirm) + binding query API + OnBindingsChanged (Findings #3 & #4).
-	UOutpostSettings* SettingsObj = NewObject<UOutpostSettings>(GetTransientPackage());
-	SettingsObj->ConfigureDefaults(Config.DefaultKeyBindings, Config.DefaultGamepadBindings, { TEXT("en"), TEXT("de") });
-	SettingsObj->MutableData().ScreenMode = 0;
-	SettingsObj->MutableData().ResolutionX = 1920;
-	SettingsObj->MutableData().ResolutionY = 1080;
-
-	SettingsObj->ApplyVideoModeForConfirmation(1, 2560, 1440);
-	TestTrue(TEXT("video confirm pending after mode change"), SettingsObj->HasPendingVideoModeConfirm());
-	TestEqual(TEXT("pending resolution provisionally active"), SettingsObj->GetData().ResolutionX, 2560);
-	TestEqual(TEXT("initial countdown is 15 s"), SettingsObj->GetPendingVideoModeSecondsRemaining(), 15);
-	TestFalse(TEXT("10 s elapsed has not reverted yet"), SettingsObj->TickPendingVideoModeConfirm(10.f));
-	TestEqual(TEXT("5 s remaining after 10 s"), SettingsObj->GetPendingVideoModeSecondsRemaining(), 5);
-	TestTrue(TEXT("remaining 6 s triggers auto-revert"), SettingsObj->TickPendingVideoModeConfirm(6.f));
-	TestFalse(TEXT("video confirm cleared after auto-revert"), SettingsObj->HasPendingVideoModeConfirm());
-	TestEqual(TEXT("screen mode reverted to 0"), SettingsObj->GetData().ScreenMode, 0);
-	TestEqual(TEXT("resolution reverted to 1920"), SettingsObj->GetData().ResolutionX, 1920);
-
-	// Confirming keeps the new resolution.
-	SettingsObj->ApplyVideoModeForConfirmation(2, 1280, 720);
-	TestTrue(TEXT("second video confirm pending"), SettingsObj->HasPendingVideoModeConfirm());
-	SettingsObj->ConfirmPendingVideoMode();
-	TestFalse(TEXT("video confirm cleared after Confirm"), SettingsObj->HasPendingVideoModeConfirm());
-	TestEqual(TEXT("confirmed ScreenMode kept"), SettingsObj->GetData().ScreenMode, 2);
-	TestEqual(TEXT("confirmed ResolutionX kept"), SettingsObj->GetData().ResolutionX, 1280);
-
-	// Binding query API & OnBindingsChanged delegate.
-	int32 BindChangeCount = 0;
-	SettingsObj->OnBindingsChanged.AddLambda([&]() { ++BindChangeCount; });
-	TestEqual(TEXT("GetPrimaryKeyForAction(Use) == E"), SettingsObj->GetPrimaryKeyForAction(EOutpostInputDevice::KeyboardMouse, TEXT("Use")), EKeys::E);
-	TestTrue(TEXT("IsActionMatchingKey(Reload, R)"), SettingsObj->IsActionMatchingKey(TEXT("Reload"), EKeys::R));
-	TestEqual(TEXT("GetBindingsForAction(Fire) returns KB+Pad"), SettingsObj->GetBindingsForAction(TEXT("Fire")).Num(), 2);
-	const int32 UseIdx = SettingsObj->GetData().KeyBindings.IndexOfByPredicate([](const FOutpostActionBinding& B) { return B.ActionId == TEXT("Use"); });
-	if (TestTrue(TEXT("found Use binding"), UseIdx != INDEX_NONE))
+	// 7. Provisional display mode confirmation (15 s auto-revert & confirm) + binding query API + OnBindingsChanged
+	// Uses an isolated test UGameInstance and isolated temp storage file so real user settings are NEVER overwritten!
+	const FString IsolatedSettingsPath = FPaths::ProjectSavedDir() / TEXT("AutomationTemp") / (TEXT("OutpostSettingsTest_") + FGuid::NewGuid().ToString(EGuidFormats::DigitsLower) + TEXT(".json"));
+	UGameInstance* TestGI = NewObject<UGameInstance>(GEngine);
+	TestGI->AddToRoot();
+	TestGI->Init();
+	UOutpostSettings* SettingsObj = TestGI->GetSubsystem<UOutpostSettings>();
+	if (TestNotNull(TEXT("isolated test UGameInstance provides UOutpostSettings"), SettingsObj))
 	{
-		SettingsObj->RebindAction(EOutpostInputDevice::KeyboardMouse, UseIdx, TEXT("H"));
-		TestEqual(TEXT("OnBindingsChanged fired on rebind"), BindChangeCount, 1);
-		TestEqual(TEXT("GetPrimaryKeyForAction(Use) updated to H"), SettingsObj->GetPrimaryKeyForAction(EOutpostInputDevice::KeyboardMouse, TEXT("Use")), EKeys::H);
-		TestTrue(TEXT("IsActionMatchingKey(Use, H) true after rebind"), SettingsObj->IsActionMatchingKey(TEXT("Use"), EKeys::H));
+		SettingsObj->SetStorageFileOverrideForTests(IsolatedSettingsPath);
+		SettingsObj->ConfigureDefaults(Config.DefaultKeyBindings, Config.DefaultGamepadBindings, { TEXT("en"), TEXT("de") });
+		SettingsObj->MutableData().ScreenMode = 0;
+		SettingsObj->MutableData().ResolutionX = 1920;
+		SettingsObj->MutableData().ResolutionY = 1080;
+
+		SettingsObj->ApplyVideoModeForConfirmation(1, 2560, 1440);
+		TestTrue(TEXT("video confirm pending after mode change"), SettingsObj->HasPendingVideoModeConfirm());
+		TestEqual(TEXT("pending resolution provisionally active"), SettingsObj->GetData().ResolutionX, 2560);
+		TestEqual(TEXT("initial countdown is 15 s"), SettingsObj->GetPendingVideoModeSecondsRemaining(), 15);
+		TestFalse(TEXT("10 s elapsed has not reverted yet"), SettingsObj->TickPendingVideoModeConfirm(10.f));
+		TestEqual(TEXT("5 s remaining after 10 s"), SettingsObj->GetPendingVideoModeSecondsRemaining(), 5);
+		TestTrue(TEXT("remaining 6 s triggers auto-revert"), SettingsObj->TickPendingVideoModeConfirm(6.f));
+		TestFalse(TEXT("video confirm cleared after auto-revert"), SettingsObj->HasPendingVideoModeConfirm());
+		TestEqual(TEXT("screen mode reverted to 0"), SettingsObj->GetData().ScreenMode, 0);
+		TestEqual(TEXT("resolution reverted to 1920"), SettingsObj->GetData().ResolutionX, 1920);
+
+		// Confirming keeps the new resolution and writes ONLY to IsolatedSettingsPath.
+		SettingsObj->ApplyVideoModeForConfirmation(2, 1280, 720);
+		TestTrue(TEXT("second video confirm pending"), SettingsObj->HasPendingVideoModeConfirm());
+		SettingsObj->ConfirmPendingVideoMode();
+		TestFalse(TEXT("video confirm cleared after Confirm"), SettingsObj->HasPendingVideoModeConfirm());
+		TestEqual(TEXT("confirmed ScreenMode kept"), SettingsObj->GetData().ScreenMode, 2);
+		TestEqual(TEXT("confirmed ResolutionX kept"), SettingsObj->GetData().ResolutionX, 1280);
+		TestTrue(TEXT("isolated test settings file written"), IFileManager::Get().FileExists(*IsolatedSettingsPath));
+
+		// Binding query API & OnBindingsChanged delegate.
+		int32 BindChangeCount = 0;
+		SettingsObj->OnBindingsChanged.AddLambda([&]() { ++BindChangeCount; });
+		TestEqual(TEXT("GetPrimaryKeyForAction(Use) == E"), SettingsObj->GetPrimaryKeyForAction(EOutpostInputDevice::KeyboardMouse, TEXT("Use")), EKeys::E);
+		TestTrue(TEXT("IsActionMatchingKey(Reload, R)"), SettingsObj->IsActionMatchingKey(TEXT("Reload"), EKeys::R));
+		TestEqual(TEXT("GetBindingsForAction(Fire) returns KB+Pad"), SettingsObj->GetBindingsForAction(TEXT("Fire")).Num(), 2);
+		const int32 UseIdx = SettingsObj->GetData().KeyBindings.IndexOfByPredicate([](const FOutpostActionBinding& B) { return B.ActionId == TEXT("Use"); });
+		if (TestTrue(TEXT("found Use binding"), UseIdx != INDEX_NONE))
+		{
+			SettingsObj->RebindAction(EOutpostInputDevice::KeyboardMouse, UseIdx, TEXT("H"));
+			TestEqual(TEXT("OnBindingsChanged fired on rebind"), BindChangeCount, 1);
+			TestEqual(TEXT("GetPrimaryKeyForAction(Use) updated to H"), SettingsObj->GetPrimaryKeyForAction(EOutpostInputDevice::KeyboardMouse, TEXT("Use")), EKeys::H);
+			TestTrue(TEXT("IsActionMatchingKey(Use, H) true after rebind"), SettingsObj->IsActionMatchingKey(TEXT("Use"), EKeys::H));
+		}
 	}
+	TestGI->Shutdown();
+	TestGI->RemoveFromRoot();
+	IFileManager::Get().Delete(*IsolatedSettingsPath, false, true, true);
 
 	return true;
 }

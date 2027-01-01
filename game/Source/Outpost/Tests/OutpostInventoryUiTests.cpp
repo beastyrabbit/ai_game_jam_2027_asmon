@@ -163,8 +163,10 @@ bool FOutpostInventoryUiConfigAndAssetsTest::RunTest(const FString&)
 		{
 			return;
 		}
-		const FString HeadAscii = FString(FMath::Min(Bytes.Num(), 48), UTF8_TO_TCHAR(reinterpret_cast<const ANSICHAR*>(Bytes.GetData())));
-		TestFalse(FString::Printf(TEXT("not a Git LFS stub: %s"), *RelPath), HeadAscii.StartsWith(TEXT("version https://git-lfs.github.com")));
+		static const ANSICHAR LfsPrefix[] = "version https://git-lfs.github.com";
+		constexpr int32 LfsPrefixLen = sizeof(LfsPrefix) - 1;
+		const bool bIsLfsStub = Bytes.Num() >= LfsPrefixLen && FMemory::Memcmp(Bytes.GetData(), LfsPrefix, LfsPrefixLen) == 0;
+		TestFalse(FString::Printf(TEXT("not a Git LFS stub: %s"), *RelPath), bIsLfsStub);
 		FImage Decoded;
 		TestTrue(FString::Printf(TEXT("image decodes cleanly: %s"), *RelPath),
 			FImageUtils::DecompressImage(Bytes.GetData(), Bytes.Num(), Decoded) && Decoded.SizeX > 0 && Decoded.SizeY > 0 && Decoded.RawData.Num() > 0);

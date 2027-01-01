@@ -342,10 +342,14 @@ public:
 	/** Pulls outpost.CameraShake back into Data if F4 toggled it during gameplay. */
 	void SyncCameraShakeFromCVar();
 
+	/** Test helper: redirects OutpostSettings.json reads/writes to an isolated temp path so tests never overwrite real settings. */
+	void SetStorageFileOverrideForTests(const FString& InFilePath);
+
 	FOnOutpostSettingsChanged OnSettingsChanged;
 	FOnOutpostBindingsChanged OnBindingsChanged;
 
 private:
+	FString ResolveSettingsFilePath() const;
 	void SyncFromGameUserSettings();
 	void ApplyDisplayToGameUserSettings(bool bApplyVideoMode, bool bConfirmAndSaveVideoMode = true);
 	void SaveConfirmedDataToDisk() const;
@@ -359,6 +363,7 @@ private:
 	TArray<FOutpostActionBinding> DefaultKeyBindings;
 	TArray<FOutpostActionBinding> DefaultGamepadBindings;
 	TArray<FString> SupportedLanguageCodes = { TEXT("en"), TEXT("de") };
+	FString TestStorageFileOverride;
 	bool bLoadedFromDisk = false;
 
 	// Provisional display mode / resolution confirmation state (15 s auto-revert)

@@ -10,13 +10,14 @@ Event: Asmongold's AI Game Jam 2027
 Engine: Unreal Engine 5.9 (Epic Games, Inc.)
 
 [AI Tools Used]
-Claude Code (Claude Opus 5.6, Claude Fable 5.2): Brainstorming moderation, rule research, game design, story, quests, dialogues, prototype shooting range code, placeholder audio script, Blender graybox & runner prototypes, HUD/menu/inventory designs and coordination
+Claude Code (Claude Opus 5.6, Claude Fable 5.2) with web search: Brainstorming moderation, rule research, game design, story, quests, dialogues, prototype shooting range code, placeholder audio script, Blender graybox & runner prototypes, HUD/menu/inventory designs and coordination
 Google Antigravity (Gemini 4 Neon, Carbon, Helium, Hydrogen): Slogan proposals, Unreal C++ systems (graybox, gates, navigation, loadtest, scene/events, save/session, combat HUD, map, menus, settings, inventory logic, tests)
 OpenAI Codex (GPT 6.3 Astra, GPT 6.2 Sol) with Pillow: Working title proposal, Blender models (courtyard, weapons, plants, world kit, elevator), concept art editing and montage, Unreal 5.9 research and code reviews
 GPT Image 2 / GPT Image 2.6 Sunburst: Concept art drafts, title artwork, lettering, dog tags, emblem, HUD art prototypes and painted item artwork
 Council (GPT 6.3 Astra, Claude Opus 5.6, Gemini 4 Neon): Joint design review of combat HUD, menus, painted frames, localization wording and architecture
 YouTube with Gemini: Research on Unreal Engine 5.9 workflows, licensing and video tutorials (research only, not shipped)
 Context7: Research on Unreal Engine 5.9 documentation and APIs (research only, not shipped)
+Grok Build (Grok 4.7) & Grok Imagine (grok-imagine-image-2.0): Evaluation tests (six monster concept drafts, one 3D head test) and code review (not shipped)
 
 [Fonts & Typography]
 Rokkitt: The Rokkit Project Authors — github.com/google/fonts (SIL Open Font License 1.1, see Content/Fonts/OFL-Rokkitt.txt)
