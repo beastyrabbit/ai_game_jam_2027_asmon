@@ -58,7 +58,7 @@ Stand 2027-01-01 16:42 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | 3D-Pflanzen | `pflanzen/` auf Branch `jam/pflanzen` | gestartet mit Schirmbaum und Segelstaude |
 | Technik und Engine | `technik/` auf Branch `jam/technik` | **Unreal 5.9**. Der Bau läuft verkleinert weiter, um 17:26 Uhr deutscher Zeit noch rund 1.500 Schritte. Schießraum wird gleich mitkompiliert. Neun Einzelaufträge stehen in `technik/auftraege.md` |
 | 3D-Modelle | `modelle/` auf Branch `jam/modelle` | **Läufer spielfertig gebaut**, 11 Bewegungen, abbrechbare Teile, Commit a55f869. Aussehen liegt beim User, Import in Unreal ungetestet. Waffen bekommen eine zweite, schwerere Grundform, danach Spare |
-| 3D-Welt | `welt-modelle/` auf Branch `jam/welt` | Graue Räume des Kerns mit Aufzug fertig und begehbar, Commit aecf994. Jetzt Baukasten Hochkultur |
+| 3D-Welt | `welt-modelle/` auf Branch `jam/welt` | Graue Räume mit Aufzug und erste Ecke des Innenhofs fertig, Commit 8873a4b. Jetzt graues Außengelände, danach Schutt und Alterung im Hof |
 | Implementierung | Aufträge in `technik/auftraege.md` | startet mit Gemini Neon, sobald die Engine gebaut ist |
 
 ## Nächste Schritte
