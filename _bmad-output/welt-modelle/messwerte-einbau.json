@@ -1,5 +1,5 @@
 {
-  "exportBytes": 113899347,
+  "exportBytes": 113860940,
   "kits": {
     "bastion": {
       "bytes": 2312006,
@@ -83,9 +83,9 @@
       ]
     },
     "horizon": {
-      "bytes": 687227,
+      "bytes": 648820,
       "files": {
-        ".png": 443043,
+        ".png": 404636,
         ".fbx": 237872,
         ".json": 6312
       },

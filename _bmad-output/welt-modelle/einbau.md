@@ -53,7 +53,7 @@ Die trockene Keramik verwendet Rauheit 0,83 und kein Metall. Bei stark gestreckt
 
 ## Kosten
 
-**113.899.347 Bytes** liegen im Weltexport einschließlich grauer Testdateien und JSON. Davon entfallen 45.417.228 Bytes auf 173 Spiel-FBX, 2.541.180 auf graue FBX, 63.767.256 auf PNG und 2.173.683 auf JSON. Die Spielmodelle enthalten über alle drei Stufen zusammen 1.593.096 Dreiecke. Das gepackte Spiel ist für die Welt ohne Pflanzen auf **72,2–131,9 MB** geschätzt. Ziel sind höchstens 130 MB. Bildrate und Paketgröße sind in Unreal zu messen.
+**113.860.940 Bytes** liegen im Weltexport einschließlich grauer Testdateien und JSON. Davon entfallen 45.417.228 Bytes auf 173 Spiel-FBX, 2.541.180 auf graue FBX, 63.728.849 auf PNG und 2.173.683 auf JSON. Die Spielmodelle enthalten über alle drei Stufen zusammen 1.593.096 Dreiecke. Das gepackte Spiel ist für die Welt ohne Pflanzen auf **72,2–131,9 MB** geschätzt. Ziel sind höchstens 130 MB. Bildrate und Paketgröße sind in Unreal zu messen.
 
 Die Tabelle zählt je Bereich die dort benötigten Welt-FBX einmal. Gemeinsame Dateien kommen in mehreren Zeilen vor. Die Dreiecke zählen alle Platzierungen einschließlich der direkt gesetzten Pflanzen und ausgeblendeten Teile, ohne Sichtfilter. Die drei Hofzustände sind Alternativen. Die externen A1-Baumteile und die zusätzliche Umgebung sind separat. Die [drei Fernziele für H9](dach.md) verwenden in jedem Abstand dieselbe einzige Stufe.
 

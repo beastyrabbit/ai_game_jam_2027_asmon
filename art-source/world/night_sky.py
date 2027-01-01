@@ -56,15 +56,17 @@ def paint():
     sky *= 1 - 0.66 * banks[:, :, None]
     sky += rgb(band(cloud - 0.08, 0.18) * band(elevation - 5, 4), (19, 7, 4))
     # Subpixel stars, with a denser population in the arc.
-    for i in range(6700):
+    for i in range(19200):
         px, py = rng.uniform(0, W), rng.uniform(0, H)
         j, k = int(py), int(px)
-        if elevation[j, k] < 3 or rng.random() > (0.35 + veil[j, k]) * (1 - banks[j, k]):
+        if elevation[j, k] < 3 or rng.random() > (0.19 + veil[j, k]) * (1 - banks[j, k]) * np.clip(
+            0.76 + dust[j, k] * 0.42, 0.06, 1.25
+        ):
             continue
         yy, xx = np.mgrid[-3:4, -3:4]
         r = (xx + k - px) ** 2 + (yy + j - py) ** 2
-        q = rng.random() ** 6
-        energy = (70 + q * 340) * np.exp(-r / (0.33 + 0.41 * q)) + q * 27 * np.exp(-r / 4)
+        q = rng.random() ** 19
+        energy = (26 + q * 117) * np.exp(-r / (0.235 + 0.05 * q))
         shade = ((0.79, 0.9, 1), (1, 0.8, 0.61), (0.94, 0.93, 1))[i % 3]
         sky[(j + yy) % H, (k + xx) % W] += energy[:, :, None] * shade
     fade = np.clip(np.minimum(78 - elevation, elevation + 12) / 9, 0, 1)[:, :, None]

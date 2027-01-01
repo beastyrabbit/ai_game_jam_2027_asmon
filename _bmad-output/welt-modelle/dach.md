@@ -24,7 +24,7 @@ Die Einträge in `camera` geben Auge, Blickpunkt und waagerechten Öffnungswinke
 
 ## Himmel und Nachtlicht
 
-[Night_C.png](../../art-source/export/world/horizon/Night_C.png) ist ein selbst erzeugtes, umlaufendes Farbband mit 2.048 × 512 Pixeln. Norden liegt an der Naht, Süden in der Mitte. Beide Sonnen sind untergegangen. Gold und Rosa bleiben am südöstlichen Horizont. Die Sterne und das Staubband entstehen aus einem festen Zufallswert.
+[Night_C.png](../../art-source/export/world/horizon/Night_C.png) ist ein selbst erzeugtes, umlaufendes Farbband mit 2.048 × 512 Pixeln. Norden liegt an der Naht, Süden in der Mitte. Beide Sonnen sind untergegangen. Gold und Rosa bleiben am südöstlichen Horizont. Die Sterne und das Staubband entstehen aus einem festen Zufallswert. Das Staubband lenkt die Verteilung vieler schwacher Sterne und weniger heller Spitzen.
 
 Als sRGB-Farbtextur mit waagerechter Wiederholung und senkrechter Begrenzung auf die vorhandene Himmelskuppel legen. Unbeleuchtetes Material, `Is Sky`, keine Kollision und keine Schatten. In Unreal aus der normierten Richtung `D` **vom Auge zum Himmel** die UV-Werte in Radiant berechnen.
 
@@ -65,4 +65,4 @@ Die Standprobe prüft die Fußpunkte gegen die 12 × 6 m große Dachfläche. Die
 
 ## Größe
 
-[Messwerte](messwerte-horizon.json) für vier Modelle ohne Kollision. Die drei Ziele belegen 155.812 Bytes und 5.324 Dreiecke. Die Hügel brauchen weitere 82.060 Bytes und 1.920 Dreiecke. Zusammen mit Himmel und beiden Listen kommen 687.227 Bytes zum Weltexport hinzu. Die Bilder dienen der Abnahme und gehören nicht ins Spielpaket. Die obere Schätzung der gesamten Welt ohne Pflanzen überschreitet das Ziel von 130 MB um 1,9 MB. Die Paketmessung steht noch aus.
+[Messwerte](messwerte-horizon.json) für vier Modelle ohne Kollision. Die drei Ziele belegen 155.812 Bytes und 5.324 Dreiecke. Die Hügel brauchen weitere 82.060 Bytes und 1.920 Dreiecke. Zusammen mit Himmel und beiden Listen kommen 648.820 Bytes zum Weltexport hinzu. Die Bilder dienen der Abnahme und gehören nicht ins Spielpaket. Die obere Schätzung der gesamten Welt ohne Pflanzen überschreitet das Ziel von 130 MB um 1,9 MB. Die Paketmessung steht noch aus.
