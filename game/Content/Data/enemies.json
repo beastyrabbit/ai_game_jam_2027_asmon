@@ -1,0 +1,15 @@
+{
+	"enemies": [
+		{
+			"id": "runner", "name": "Laeufer", "health": 100, "scale": 1.0, "speed": 560,
+			"attackDamage": 12, "attackRange": 190, "attackWindup": 0.45, "attackInterval": 1.1,
+			"plateColor": [0.10, 0.13, 0.09], "fleshColor": [0.95, 0.50, 0.05], "corpseSeconds": 6
+		},
+		{
+			"id": "runner_old", "name": "Alter Laeufer", "health": 260, "scale": 1.45, "speed": 430,
+			"attackDamage": 22, "attackRange": 260, "attackWindup": 0.7, "attackInterval": 1.5,
+			"plateColor": [0.16, 0.10, 0.18], "fleshColor": [0.55, 0.10, 0.95], "corpseSeconds": 8
+		}
+	],
+	"wave": { "alive": 14, "respawnSeconds": 1.5, "oldEvery": 7 }
+}

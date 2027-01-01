@@ -1,0 +1,69 @@
+#include "OutpostArena.h"
+
+#include "Components/DirectionalLightComponent.h"
+#include "Components/ExponentialHeightFogComponent.h"
+#include "Components/SkyAtmosphereComponent.h"
+#include "Components/SkyLightComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/World.h"
+#include "OutpostShapes.h"
+
+AOutpostArena::AOutpostArena()
+{
+	OutpostShapes::RequireAssets();
+	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+	// Static floors keep players from treating them as moving platforms, which would disturb network movement.
+	RootComponent->SetMobility(EComponentMobility::Static);
+}
+
+void AOutpostArena::Block(const FVector& Location, const FVector& Size, const FLinearColor& Color, const FRotator& Rotation)
+{
+	UStaticMeshComponent* Mesh = OutpostShapes::Add(this, RootComponent, OutpostShapes::EShape::Cube, Location, Size, Color, Rotation);
+	Mesh->SetCollisionProfileName(TEXT("BlockAll"));
+}
+
+void AOutpostArena::BeginPlay()
+{
+	Super::BeginPlay();
+	const FLinearColor Ground(0.10f, 0.11f, 0.08f), Wall(0.30f, 0.29f, 0.26f), Marble(0.55f, 0.54f, 0.50f), Moss(0.10f, 0.17f, 0.07f);
+	const float H = HalfSize;
+	Block(FVector(0, 0, -50), FVector(H * 2, H * 2, 100), Ground);
+	Block(FVector(H, 0, 300), FVector(100, H * 2, 700), Wall);
+	Block(FVector(-H, 0, 300), FVector(100, H * 2, 700), Wall);
+	Block(FVector(0, H, 300), FVector(H * 2, 100, 700), Wall);
+	Block(FVector(0, -H, 300), FVector(H * 2, 100, 700), Wall);
+
+	// Cover at chest height, pillars to lose sight of enemies, and a platform to shoot from.
+	for (int32 i = 0; i < 6; ++i)
+	{
+		const FVector Direction = FRotator(0, i * 60.f + 20.f, 0).Vector();
+		Block(Direction * 1150.f + FVector(0, 0, 55), FVector(70, 260, 110), i % 2 ? Marble : Moss, FRotator(0, i * 60.f + 20.f, 0));
+		Block(Direction * 2150.f + FVector(0, 0, 250), FVector(150, 150, 500), Marble, FRotator(0, i * 60.f, 0));
+	}
+	Block(FVector(-2300, 1500, 110), FVector(900, 700, 220), Marble);
+	Block(FVector(-1560, 1500, 92), FVector(700, 300, 40), Wall, FRotator(-18.5f, 0, 0));
+
+	if (GetNetMode() == NM_DedicatedServer)
+	{
+		return;
+	}
+	auto Register = [this](USceneComponent* Component)
+	{
+		Component->SetMobility(EComponentMobility::Movable);
+		Component->SetupAttachment(RootComponent);
+		Component->RegisterComponent();
+	};
+	UDirectionalLightComponent* Sun = NewObject<UDirectionalLightComponent>(this);
+	Sun->SetRelativeRotation(FRotator(-38, 35, 0));
+	Sun->SetIntensity(7.f);
+	Sun->SetLightColor(FLinearColor(1.f, 0.90f, 0.74f));
+	Sun->SetAtmosphereSunLight(true);
+	Register(Sun);
+	Register(NewObject<USkyAtmosphereComponent>(this));
+	USkyLightComponent* Sky = NewObject<USkyLightComponent>(this);
+	Sky->SetRealTimeCapture(true);
+	Register(Sky);
+	UExponentialHeightFogComponent* Fog = NewObject<UExponentialHeightFogComponent>(this);
+	Fog->SetFogDensity(0.012f);
+	Register(Fog);
+}

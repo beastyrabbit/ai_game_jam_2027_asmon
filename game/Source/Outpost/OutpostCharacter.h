@@ -1,0 +1,124 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Character.h"
+#include "OutpostData.h"
+#include "OutpostCharacter.generated.h"
+
+class AOutpostEnemy;
+class UCameraComponent;
+class UOutpostMovement;
+class UPointLightComponent;
+class USpringArmComponent;
+
+UENUM()
+enum class EOutpostHitMark : uint8 { None, Hit, Weakspot, Kill };
+
+/** The player: camera, weapon handling and health. Shots are shown at once and checked by the server. */
+UCLASS()
+class AOutpostCharacter : public ACharacter
+{
+	GENERATED_BODY()
+
+public:
+	AOutpostCharacter(const FObjectInitializer& Initializer);
+
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const override;
+	virtual void Tick(float DeltaSeconds) override;
+	virtual void SetupPlayerInputComponent(UInputComponent* Input) override;
+
+	bool IsAlive() const { return Health > 0.f; }
+	bool IsDodging() const;
+	float GetHealth() const { return Health; }
+	int32 GetKills() const { return Kills; }
+	const FOutpostWeaponDef& Weapon() const;
+	int32 GetMagazine() const { return Ammo[WeaponIndex].Magazine; }
+	int32 GetReserve() const { return Ammo[WeaponIndex].Reserve; }
+	bool IsReloading() const { return ReloadTime >= 0.f; }
+	float ReloadShare() const { return IsReloading() ? ReloadTime / Weapon().ReloadSeconds : 0.f; }
+	float CurrentSpread() const;
+	EOutpostHitMark GetHitMark(float& Age) const;
+	float GetHurtAge() const;
+	float GetSensitivity() const { return Sensitivity; }
+
+	/** Sent by the attacked player after their own screen showed the bite landing. */
+	UFUNCTION(Server, Reliable)
+	void ServerBitten(AOutpostEnemy* Enemy);
+
+private:
+	struct FAmmo
+	{
+		int32 Magazine = 0;
+		int32 Reserve = 0;
+	};
+
+	virtual void BeginPlay() override;
+	void BuildBody();
+
+	void StartFire();
+	void StopFire() { bTrigger = false; }
+	void StartReload();
+	void InsertMagazine();
+	void CancelReload();
+	void SelectWeapon(int32 Index);
+	void Dodge();
+	void UpdateWeapon(float DeltaSeconds);
+	void UpdateRecoil(float DeltaSeconds);
+	void UpdateVisuals(float DeltaSeconds);
+	void Autopilot(float DeltaSeconds);
+	void Shoot();
+	void ShowShot(const FVector& End);
+	FVector Muzzle() const;
+	bool CanShoot() const;
+
+	UFUNCTION(Server, Reliable)
+	void ServerShoot(uint8 Index, FVector_NetQuantize End, AOutpostEnemy* Enemy, uint8 Part, uint8 EnemyGeneration);
+	UFUNCTION(Server, Reliable)
+	void ServerInsertMagazine(uint8 Index);
+	UFUNCTION(Server, Reliable)
+	void ServerSelectWeapon(uint8 Index);
+	UFUNCTION(NetMulticast, Unreliable)
+	void MulticastShot(FVector_NetQuantize End);
+	/** Puts the client right when the server counted differently. */
+	UFUNCTION(Client, Reliable)
+	void ClientAmmo(uint8 Index, int32 Magazine, int32 Reserve);
+	UFUNCTION(Client, Reliable)
+	void ClientHurt();
+
+	void Respawn();
+
+	UOutpostMovement* Movement() const;
+
+	UPROPERTY(VisibleAnywhere) TObjectPtr<USpringArmComponent> Arm;
+	UPROPERTY(VisibleAnywhere) TObjectPtr<UCameraComponent> Camera;
+	UPROPERTY() TObjectPtr<USceneComponent> Body;
+	UPROPERTY() TObjectPtr<USceneComponent> Hand;
+	UPROPERTY() TObjectPtr<UPointLightComponent> Flash;
+	UPROPERTY() TArray<TObjectPtr<USceneComponent>> WeaponModels;
+
+	UPROPERTY(Replicated) float Health = 100.f;
+	UPROPERTY(Replicated) int32 Kills = 0;
+	UPROPERTY(Replicated) uint8 WeaponIndex = 0;
+
+	TArray<FAmmo> Ammo;
+	bool bTrigger = false;
+	bool bAim = false;
+	bool bSprint = false;
+	double NextShot = 0.0;
+	double LastShot = -100.0;
+	int32 BurstShots = 0;
+	float ReloadTime = -1.f;
+	bool bMagazineIn = false;
+	FVector2D RecoilPending = FVector2D::ZeroVector;
+	FVector2D RecoilToReturn = FVector2D::ZeroVector;
+	float Kick = 0.f;
+	float Sensitivity = 1.f;
+	FVector2D MoveInput = FVector2D::ZeroVector;
+	EOutpostHitMark HitMark = EOutpostHitMark::None;
+	double HitMarkTime = -100.0;
+	double HurtTime = -100.0;
+
+	// Server only
+	double ServerShotCredit = 0.0;
+	double ServerCreditTime = 0.0;
+};

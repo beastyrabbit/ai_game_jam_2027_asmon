@@ -1,0 +1,38 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "OutpostMovement.generated.h"
+
+/** Adds sprint and dodge to the engine's predicted movement, so both react at once and stay in step with the server. */
+UCLASS()
+class UOutpostMovement : public UCharacterMovementComponent
+{
+	GENERATED_BODY()
+
+public:
+	UOutpostMovement();
+
+	void RequestDodge() { bWantsDodge = true; }
+	void SetSprinting(bool bSprint) { bWantsSprint = bSprint; }
+	void SetAiming(bool bAim) { bWantsAim = bAim; }
+	bool IsDodging() const { return DodgeLeft > 0.f; }
+	bool CanDodge() const { return DodgeCooldown <= 0.f && IsMovingOnGround(); }
+	bool IsSprinting() const { return bWantsSprint && !bWantsAim && Velocity.SizeSquared2D() > FMath::Square(300.f); }
+
+	virtual float GetMaxSpeed() const override;
+	virtual void UpdateFromCompressedFlags(uint8 Flags) override;
+	virtual FNetworkPredictionData_Client* GetPredictionData_Client() const override;
+	virtual void UpdateCharacterStateBeforeMovement(float DeltaSeconds) override;
+	virtual void CalcVelocity(float DeltaTime, float Friction, bool bFluid, float BrakingDeceleration) override;
+
+private:
+	friend class FOutpostSavedMove;
+
+	uint8 bWantsDodge : 1 = false;
+	uint8 bWantsSprint : 1 = false;
+	uint8 bWantsAim : 1 = false;
+	float DodgeLeft = 0.f;
+	float DodgeCooldown = 0.f;
+	FVector DodgeDirection = FVector::ForwardVector;
+};

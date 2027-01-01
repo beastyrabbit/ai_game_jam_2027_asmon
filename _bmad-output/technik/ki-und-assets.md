@@ -7,6 +7,7 @@
 | 2027-01-01 | Claude Code (Claude Opus 5.6) | Recherche und Vergleich von Engine, Mehrspieler und Hosting | nein |
 | 2027-01-01 | GPT-6.3 Astra, Claude Opus 5.6 und Gemini 4 Neon | Zwei Runden: unabhängige Recherche, danach Prüfung des Plans | nein |
 | 2027-01-01 | Gemini 4 Neon | Recherche zu Communitys, Videos und MMO-Baukästen | nein |
+| 2027-01-01 | Claude Code (Claude Opus 5.6) | Code der Testszene in `game/`, Platzhalter-Töne per eigenem Skript erzeugt (`game/tools/make_sounds.py`) | ja, Platzhalter |
 
 ## Fremde Assets, Code und Bibliotheken
 
