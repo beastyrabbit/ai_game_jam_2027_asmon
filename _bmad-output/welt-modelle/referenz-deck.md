@@ -1,5 +1,51 @@
 # Schutzwand und Dachkante · Sichtprobe
 
+## Dritte Sichtprobe · Werkstoffe und Gebrauchsspuren
+
+[Spielersicht auf Deck und Quartier](pruefbilder/hoch-werkstoffe.webp) · [Nahaufnahme von Lampe und Wand](pruefbilder/nah-werkstoffe.webp) · [Messwerte](messwerte-werkstoffe.json)
+
+Links steht die matte Fassung aus 8fd45ae, rechts die neue Probe. Kamera, Geometrie, Beleuchtung und Belichtung sind gleich. Das Deckbild in der ersten Tafel ist auf beiden Seiten von 1536 auf 1440 Pixel Breite verkleinert. Die Modelle und Materialien für das Spiel bleiben bis zur Freigabe unverändert.
+
+- Das bisherige Stahlmuster lag selbst auf Gummi und Geröll. Nun haben Gummi, Rost, Stein, Zink, Lack und Stahl je eine eigene Struktur. Unterschiedliche Lackfarben teilen sich die Beschichtung. Korb und Ringe an der Lampe haben eigene Farben und verwenden gemeinsam das Relief und den Verschleiß entlang der Kontaktstellen. Die Lichtquelle ist unverändert.
+- Die Wartungsklappe trägt Rostspuren unter den vier Schrauben. Am gelben Hebel sitzen zwei geprägte Pfeile und Abrieb am Rand. Die glatten und geriffelten Bodenplatten teilen sich die Lage der Befestigungen. Riffel und Kratzer beeinflussen auch die Lichtreflexion.
+- Alle 24 Bodenfelder im Quartier behalten ihre Steinstruktur. Eine zusätzliche Karte markiert den Weg von der Tür zwischen die Betten, Staub an den Fugen, Stiefelspuren und Kratzer an den Bänken. Die Rauheit liegt zwischen 0,73 und 0,96, der Metallanteil bei null. Die Decken und die Schwelle bleiben unverändert. Im gleichen Kontrollausschnitt wie bei der zweiten Probe bleibt der mittlere Grauwert (Median) bei 58. Das 95. Perzentil steigt von 78 auf 93, da der abgelaufene Stein heller ist.
+- Die 43 Deckkarten verteilen sich auf drei mit 2048², neun mit 1024², fünfzehn mit 512² und sechzehn mit 256² Pixeln. Die Arbeitsmaske Damage ist darin nicht enthalten. Die Karte für das Quartier misst 1024 × 2048 Pixel. Mehr Materialien können zusätzliche Zeichenaufrufe verursachen. Die tatsächliche Paketgröße und 60 Bilder pro Sekunde sind in Unreal noch offen.
+
+| Messung | Matte Probe | Neue Probe |
+| --- | ---: | ---: |
+| Deckkarten mit kleineren Auflösungen, geschätzt | 40,55–48,93 MB | 30,15–36,00 MB |
+| Neue Karte im Quartier, geschätzt | – | 2,80 MB |
+| Beide zusammen, geschätzt | 40,55–48,93 MB | 32,94–38,80 MB |
+| Bestehende Welt mit Musterteilen und allen Karten, geschätzt | 85,08–143,38 MB | 76,72–131,21 MB |
+
+Die Messung verwendet dieselben Annahmen wie die erste Probe. Bereits verwendete Steinkarten zählen nur einmal. Das Ziel von 90 MB ohne Pflanzen bleibt unsicher. Alle 13 Modelle im Testexport ergeben 11.194.044 Bytes FBX und wie vorher 363.114 Dreiecke über alle drei Stufen. Die 63 Platzierungen ergeben 764.286 / 190.052 / 44.908 Dreiecke. Die Deckbilder als PNG einschließlich Arbeitsmaske belegen 47.949.549 Bytes, die zusätzliche Bodenkarte 3.976.457 Bytes. Die Prüfung umfasst die Rückleseprobe der FBX-Dateien, die Zuordnung aller Karten und die Auswahl der 24 Bodenfelder.
+
+### Neue Probe nachbauen
+
+Im getrennten Arbeitsordner zuerst die Eingaben, die Pressform und die 1K-Fotos nach den Anleitungen unten bereitstellen. Für den Vergleich die Aufnahmen von 8fd45ae unter `before/` als `bank-new.png`, `side-new.png`, `eye-new.png` und `quartier.png` ablegen. Die älteren Abschnitte beschreiben jeweils ihre damaligen Skriptstände, ce2d144 für die erste und 8fd45ae für die zweite Probe.
+
+```sh
+art-source/world/reference/run.sh surfaces "$REF"
+```
+
+```sh
+art-source/world/reference/run.sh wear "$REF"
+```
+
+```sh
+art-source/world/reference/run.sh rooms "$REF/after" "$REF" quartier
+```
+
+```sh
+art-source/world/reference/run.sh scene "$REF" "$REF" 1536 20 bank-new side-new eye-new export
+```
+
+```sh
+art-source/world/reference/run.sh compare "$REF" "$REF" detail
+```
+
+Die Zuordnung der Deckkarten steht in `material.json` im Arbeitsordner. Die Probe multipliziert die Grundfarbe mit dem roten Kanal der ORM-Karte. `after/descent/quarters.json` enthält die Auswahl der Bodenfelder und die Umrechnung von Weltkoordinaten in Zentimetern auf die Bildfläche für Unreal. Die RGB-Kanäle der Karte `Wear.png` linear lesen, verdoppeln und mit der Steinfarbe multiplizieren. Der Alphakanal enthält die Rauheit und steuert keine Transparenz.
+
 ## Zweite Sichtprobe · trockene Oberflächen
 
 [Schutzkorb und Deck](pruefbilder/nah-material-lampe.webp) · [Quartier und Hof](pruefbilder/hoch-material-quartier.webp)

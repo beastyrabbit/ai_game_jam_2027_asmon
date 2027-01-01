@@ -1,30 +1,41 @@
-"""One tiled steel stock. The door faces use the registered press and wear bake."""
+"""One shared material graph, with stock selected by surface and use."""
 
 import bpy
 import common
 
-# Linear tint, metallic factor and roughness offset.
+# Map set, linear tint, metallic factor and roughness offset.
+white = (1, 1, 1)
 recipes = {
-    "Rail": ((0.92, 0.94, 0.98), 0.0, 0.07),
-    "RailRed": ((0.84, 0.163, 0.068), 0.0, 0.055),
-    "Iron": ((0.32, 0.40, 0.48), 0.72, 0.06),
-    "Primer": ((1.68, 0.17, 0.048), 0.0, 0.09),
-    "Zinc": ((1.12, 1.09, 1.02), 0.79, 0.035),
-    "Oxide": ((0.66, 0.25, 0.085), 0.0, 0.16),
-    "Rubber": ((0.068, 0.077, 0.081), 0.0, 0.11),
-    "Ochre": ((3.13, 1.03, 0.115), 0.0, 0.065),
-    "Enamel": ((2.76, 2.44, 1.97), 0.0, 0.055),
-    "Plate": ((0.25, 0.33, 0.40), 0.65, 0.105),
-    "Tread": ((0.42, 0.51, 0.58), 0.64, 0.15),
-    "Stone": ((0.46, 0.35, 0.235), 0.0, 0.20),
-    "Panel": ((1, 1, 1), 1, 0),
-    "Scar": ((0.85, 0.88, 0.85), 1, 0),
+    "Rail": ("Rail", (0.92, 0.94, 0.98), 0, 0),
+    "RailRed": ("Rail", (0.84, 0.163, 0.068), 0, 0),
+    "Iron": ("Steel", (0.32, 0.40, 0.48), 0.72, 0.06),
+    "Plate": ("Steel", (0.25, 0.33, 0.40), 0.65, 0.105),
+    "Primer": ("Paint", (1.42, 0.126, 0.041), 0, 0.025),
+    "Ochre": ("Paint", (2.34, 0.83, 0.095), 0, 0.01),
+    "Enamel": ("Paint", (2.27, 2.1, 1.88), 0, 0),
+    "Scar": ("Panel", (0.85, 0.88, 0.85), 1, 0),
+    **{k: (k, white, 0, 0) for k in ("Rubber", "Oxide", "Stone")},
+    **{k: (k, white, 1, 0) for k in ("Panel", "Zinc", "Cage", "Collar", "Tread", "Flat", "Hatch", "Lever")},
 }
+
+
+def recipe(k):
+    key, tint, metal, offset = recipes[k]
+    profile = "Cage" if key == "Collar" else key
+    return {
+        "base": key + "_C.png",
+        "normal": profile + "_N.png",
+        "orm": profile + "_ORM.png",
+        "colorLinear": tint,
+        "metalFactor": metal,
+        "roughnessOffset": offset,
+    }
 
 
 def materials(root):
     mats = {"Sodium": common.material("Ref_Sodium", (1, 0.40, 0.072), 0.2, 0, 20)}
-    for k, (tint, metal, offset) in recipes.items():
+    for k in recipes:
+        spec = recipe(k)
         m = mats[k] = common.material("Ref_" + k, (0.4, 0.4, 0.4))
         tree = m.node_tree
         add = tree.nodes.new
@@ -33,7 +44,7 @@ def materials(root):
 
         def texture(file, data=True, add=add):
             tex = add("ShaderNodeTexImage")
-            tex.image = bpy.data.images.load(str(root / (file + ".png")), check_existing=True)
+            tex.image = bpy.data.images.load(str(root / file), check_existing=True)
             if data:
                 tex.image.colorspace_settings.name = "Non-Color"
             return tex.outputs[0]
@@ -59,15 +70,14 @@ def materials(root):
                 link(b, node.inputs[2])
             return node.outputs[0]
 
-        key = "Panel" if k in ("Panel", "Scar") else "Steel"
         orm = add("ShaderNodeSeparateColor")
-        link(texture(key + "_ORM"), orm.inputs[0])
-        base = colour(texture(("Rail" if k.startswith("Rail") else key) + "_C", False), tint)
+        link(texture(spec["orm"]), orm.inputs[0])
+        base = colour(texture(spec["base"], False), spec["colorLinear"])
         link(colour(base, orm.outputs[0]), bs.inputs["Base Color"])
-        link(product(orm.outputs[1], offset, "ADD"), bs.inputs["Roughness"])
-        link(product(orm.outputs[2], metal), bs.inputs["Metallic"])
+        link(product(orm.outputs[1], spec["roughnessOffset"], "ADD"), bs.inputs["Roughness"])
+        link(product(orm.outputs[2], spec["metalFactor"]), bs.inputs["Metallic"])
         norm = add("ShaderNodeNormalMap")
-        link(texture(("Tread" if k == "Tread" else key) + "_N"), norm.inputs[1])
+        link(texture(spec["normal"]), norm.inputs[1])
         link(norm.outputs[0], bs.inputs["Normal"])
     for num in (7, 8, 9):
         key = "Mark" + str(num)

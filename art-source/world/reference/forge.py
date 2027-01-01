@@ -38,12 +38,31 @@ def project(mesh):
     for f in mesh.polygons:
         i = max(range(3), key=lambda j: abs(f.normal[j]))
         s, t = ((1, 2), (0, 2), (0, 1))[i]
+        key = mesh.materials[f.material_index].name.removeprefix("Ref_")
         for j in f.vertices:
             p = mesh.vertices[j].co
-            if mesh.materials[f.material_index].name.startswith("Ref_Rail"):
+            if key == "Lever" and i == 1:
+                coords.extend((0.5 - (p.x - f.center.x) / 0.075, 0.5 + (p.z - f.center.z) / 0.227))
+            elif key == "Hatch" and i == 1:
+                coords.extend((0.5 - (p.x + 0.91) / 1.326, 0.5 + (p.z - 1.551) / 0.968))
+            elif key in ("Tread", "Flat") and i == 2:
+                cx, cy = (0.99 if q > 0 else -0.99 for q in (p.x, p.y))
+                flip = 1 if cx > 0 else -1
+                coords.extend((0.5 + flip * (p.x - cx) / 1.806, 0.5 + flip * (p.y - cy) / 1.805))
+            elif key in ("Cage", "Collar"):
+                coords.extend((0.5 + p[s] / 0.15, p[t] / 0.20 if t == 2 else 0.5 + p[t] / 0.15))
+            elif key.startswith("Rail"):
                 coords.extend((0.5 + p.x / 0.86, p.z / 0.66))
             else:
-                coords.extend((p[s] / 1.62, p[t] / 1.62))
+                repeat = {
+                    "Iron": 0.69,
+                    "Plate": 0.82,
+                    "Zinc": 0.22,
+                    "Rubber": 0.24,
+                    "Oxide": 0.47,
+                    "Stone": 0.43,
+                }.get(key, 1.62)
+                coords.extend((p[s] / repeat, p[t] / repeat))
     uv.data.foreach_set("uv", coords)
 
 
@@ -161,7 +180,7 @@ def latch(p, x, z):
         p.bolt(x, 0.242, z + s * 0.161, 0.017, 2)
         p.box(Z, (x + s * 0.052, 0.253, z + 0.053), (0.018, 0.056, 0.117))
     p.rod(B, (x - 0.081, 0.272, z + 0.087), (x + 0.081, 0.272, z + 0.087), 0.019)
-    p.plate(Y, (x, 0.28, z - 0.033), 0.075, 0.227, 0.03, 0.021)
+    p.plate("Lever", (x, 0.28, z - 0.033), 0.075, 0.227, 0.03, 0.021)
     pipe(
         p,
         Z,
@@ -198,7 +217,7 @@ def wall(mats, num, beacon, socket):
         # Second, pinned field-repair plate and a gasket over the original skin.
         if k:
             p.plate(U, (c, 0.205, 1.551), 1.365, 1.006, 0.052, 0.11)
-            p.plate(I, (c, 0.236, 1.551), 1.326, 0.968, 0.022, 0.09)
+            p.plate("Hatch", (c, 0.236, 1.551), 1.326, 0.968, 0.022, 0.09)
             p.mark(c, 0.248, 1.548, 0.856, num)
             for s in (-1, 1):
                 for t in (-1, 1):
@@ -336,7 +355,7 @@ def deck(mats):
     for x in (-0.99, 0.99):
         for y in (-0.99, 0.99):
             p.box(I, (x, y, -0.047), (1.956, 1.956, 0.084))
-            p.box("Tread" if x * y < 0 else T, (x, y, -0.013), (1.806, 1.805, 0.026))
+            p.box("Tread" if x * y < 0 else "Flat", (x, y, -0.013), (1.806, 1.805, 0.026))
             for s in (-1, 1):
                 p.box(B, (x + s * 0.936, y, -0.005), (0.015, 1.686, 0.009))
                 for t in (-1, 1):

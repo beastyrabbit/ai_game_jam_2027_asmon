@@ -98,7 +98,12 @@ def export(folder, site, models, bank, rocks, new):
     def cost(t):
         return [round((texture[0] + 16 * t) * 1.1 / 1e6, 2), round((texture[1] + 36 * t) * 1.2 / 1e6, 2)]
 
+    wear = folder / "Wear.png"
+    room = mip_bytes(wear, 16)
     results = {
+        "wearPng": wear.stat().st_size,
+        "wearWithMips": room,
+        "deckMaps": len(images) - 1,
         "models": report,
         "unique": tris,
         "scene": instances,
@@ -109,21 +114,11 @@ def export(folder, site, models, bank, rocks, new):
         "estimatedMB": cost(tris),
         "world160SharedMapsMB": cost(tris * 160 / len(report)),
         "worldWithCornerMB": [
-            round((texture[0] + 13719256 + (1113808 - 34340 + tris) * 16) * 1.1 / 1e6, 2),
-            round((texture[1] + 18612704 + (1113808 - 34340 + tris) * 36) * 1.2 / 1e6, 2),
+            round((texture[0] + room + 13719256 + (1113808 - 34340 + tris) * 16) * 1.1 / 1e6, 2),
+            round((texture[1] + room + 18612704 + (1113808 - 34340 + tris) * 36) * 1.2 / 1e6, 2),
         ],
     }
-    stock = {}
-    for k, (tint, metal, roughness) in coating.recipes.items():
-        key = "Panel" if k in ("Panel", "Scar") else "Steel"
-        stock["Ref_" + k] = {
-            "base": ("Rail" if k.startswith("Rail") else key) + "_C.png",
-            "normal": ("Tread" if k == "Tread" else key) + "_N.png",
-            "orm": key + "_ORM.png",
-            "colorLinear": tint,
-            "metalFactor": metal,
-            "roughnessOffset": roughness,
-        }
+    stock = {"Ref_" + k: coating.recipe(k) for k in coating.recipes}
     for i in range(7, 10):
         stock[f"Ref_Mark{i}"] = {"mask": f"Mark{i}.png", "colorLinear": [0.84, 0.74, 0.50], "roughness": 0.56}
     stock["Ref_Sodium"] = {"emission": 20, "colorLinear": [1, 0.4, 0.072], "roughness": 0.2}
@@ -133,6 +128,9 @@ def export(folder, site, models, bank, rocks, new):
         for v in entry.values()
         if isinstance(v, str)
     )
+    assert {v for entry in stock.values() for v in entry.values() if isinstance(v, str)} == {
+        p.name for p in images if p.stem != "Damage"
+    }
     common.write_json(str(folder / "material.json"), stock)
     common.write_json(str(folder / "measured.json"), results)
     print(json.dumps(results), flush=True)

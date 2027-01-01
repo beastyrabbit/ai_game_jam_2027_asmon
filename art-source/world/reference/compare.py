@@ -12,7 +12,12 @@ out.mkdir(parents=True, exist_ok=True)
 
 def pair(title, paths, file, right="ENTWURF"):
     images = [Image.open(path).convert("RGB") for path in paths]
-    w, h = images[0].size
+    w = min(im.width for im in images)
+    images = [
+        im if im.width == w else im.resize((w, round(im.height * w / im.width)), Image.Resampling.LANCZOS)
+        for im in images
+    ]
+    h = images[0].height
     bh = images[2].height
     assert all(im.size == (w, h if i < 2 else bh) for i, im in enumerate(images))
     gap = w // 110
@@ -35,7 +40,25 @@ def pair(title, paths, file, right="ENTWURF"):
     canvas.save(out / (file + ".webp"), quality=94, method=6)
 
 
-if sys.argv[3] == "matt":
+if sys.argv[3] == "detail":
+    pair(
+        "Deck und Quartier",
+        [
+            src / "before/eye-new.png",
+            src / "eye-new.png",
+            src / "before/quartier.png",
+            src / "after/quartier.png",
+        ],
+        "hoch-werkstoffe",
+        "NEU",
+    )
+    pair(
+        "Lampe und Verschluss",
+        [folder / f"{shot}-new.png" for shot in ("bank", "side") for folder in (src / "before", src)],
+        "nah-werkstoffe",
+        "NEU",
+    )
+elif sys.argv[3] == "matt":
     pair(
         "Lampe und Deck",
         [folder / f"{shot}-new.png" for shot in ("bank", "eye") for folder in (src / "before", src)],

@@ -34,6 +34,9 @@ def load_mesh(folder, file, key, mats, slots, scale=1, ratio=1):
     if key in ("Bank_Salt", "Bank_Rust"):
         mesh.materials[1] = mats["Rail"]
         mesh.materials[2] = mats["RailRed"]
+    elif key == "Bank_Beacon":
+        mesh.materials[0] = mats["Cage"]
+        mesh.materials[4] = mats["Collar"]
     obj = bpy.data.objects.new(key, mesh)
     bpy.context.scene.collection.objects.link(obj)
     if ratio < 1:
