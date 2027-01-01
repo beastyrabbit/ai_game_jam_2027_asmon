@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 14:10 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 14:14 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -53,6 +53,7 @@ Stand 2027-01-01 14:10 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 - Name: Der User hat am 2027-01-01 bei TMview nach "Down Comes Heaven" gesucht und nichts gefunden. Das ist keine Rechtsberatung. Vor der Anmeldung im Jam-Portal fehlt noch seine endgültige Bestätigung.
 - Slogan: keine Markenprüfung, nur kurze Websuche. "Why wait for Heaven" ist der Titel zweier Lieder.
 - Satz für die Spielbeschreibung: nur ein Entwurf, siehe `slogan/ergebnis.md`.
+- Technische Leitplanken, vorläufig bis zur Engine-Entscheidung, geplant und nicht gemessen: Gegner einer Familie teilen sich Bildersatz, Skelett und Animationen. Die Welt entsteht aus einem Baukasten. Vertonung und Musik zusammen höchstens 40 MB. Bodenangriffe warnen ab etwa einer Sekunde vorher. Der ganze Beitrag muss in 512 MiB passen.
 - Nicht benutzen, Lizenz schließt die EU aus: MiniMax H3 mit eigenen Modelldateien, Hunyuan3D 2.1.
 - Trailer: Propagandaspots zuerst aus eigenen Plakaten in bewegten Ebenen testen.
 - Bildmodell: GPT Image 2.6 Sunburst, fest eingestellt, damit der Stil gleich bleibt. Bis zu fünf Referenzbilder möglich. Ein Bild hat höchstens etwa 1,57 Millionen Pixel, für 4K muss vergrößert oder nachgezeichnet werden. Der Titelbild-Favorit ist damit noch nicht neu erzeugt.
