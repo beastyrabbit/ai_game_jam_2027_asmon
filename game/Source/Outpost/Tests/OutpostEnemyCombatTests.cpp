@@ -300,7 +300,7 @@ bool FOutpostGroupAttackerCapFlankStealthTest::RunTest(const FString& Parameters
 	EnemiesCVar.Set(TEXT("-1"));
 	FTestConsoleVariable CapCVar(TEXT("outpost.MaxAttackersPerPlayer"));
 	const int32 Cap = 4;
-	CapCVar.Set(Cap);
+	CapCVar.Set(FString::FromInt(Cap));
 
 	FTestWorldWrapper WorldWrapper;
 	if (!TestTrue(TEXT("Create test Game world"), WorldWrapper.CreateTestWorld(EWorldType::Game)))

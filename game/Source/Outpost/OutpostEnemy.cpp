@@ -1588,7 +1588,7 @@ FVector AOutpostEnemy::ComputeFlankGoal(const FVector& TargetLocation) const
 	{
 		return TargetLocation;
 	}
-	if (const UWorld* World = GetWorld())
+	if (UWorld* World = GetWorld())
 	{
 		if (UNavigationSystemV1* NavSys = FNavigationSystem::GetCurrent<UNavigationSystemV1>(World))
 		{
@@ -1728,7 +1728,7 @@ void AOutpostEnemy::UpdateShepherdBeamVisual(double Now)
 
 bool AOutpostEnemy::FindBestCoverSpot(const AOutpostCharacter* Target, bool bForceRelocate, FVector& OutCoverPos, FVector& OutPeekPos) const
 {
-	const UWorld* World = GetWorld();
+	UWorld* World = GetWorld();
 	if (!World || !Target)
 	{
 		return false;
