@@ -131,3 +131,7 @@ OpenAI Codex (gpt-6.3-astra) für die Blender-Skripte, Modellierung, drei Detail
 ## Stahl und Drohnenbeschläge · 1. Januar 2027
 
 OpenAI Codex (gpt-6.3-astra), Blender 5.2.1, Python und NumPy für die Korrektur des eigenen Stahls an beiden Helmproben und der Drohne, Prüfung der Bildabhängigkeiten der Waffen und Rüstung sowie erneuten FBX-Rückimport. Cycles, cwebp und FFmpeg für die Ansichten. Keine neuen fremden Assets oder Bildanfragen.
+
+## The Porter 02 · Kopf, Brust und Vorderbein · 1. Januar 2027
+
+OpenAI Codex (gpt-6.3-astra) für die Blender-Skripte, Modellierung, Werkstoffe, Anpassung der Bewegungen, Vergleich und Kontaktprüfung nach dem Export. Grundlage sind A3 aus der eigenen Concept Art und der bereits vorhandene Porter-Bogen. Wiederverwendet sind Skelett und Bewegungsfunktionen der eigenen Käferfamilie, die Grundformen für Metallbeschläge der Drohne, drei Stahlbilder aus der Helmprobe und die Blender-Hilfen des Projekts. Blender 5.2.1 mit Python und NumPy, Cycles, cwebp und FFmpeg für die Vorschau. Keine neuen fremden Assets, Bildanfragen oder bezahlten Dienste.

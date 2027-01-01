@@ -2,6 +2,59 @@
 
 Stand 1. Januar 2027. Ob ein Modell gut aussieht, entscheidet der User. Für Spare sind der Grundkörper und drei vollständige Rüstungen und drei weitere Einzelteile zum Mischen bereit.
 
+## The Porter 02 · Probe für den ersten Boss
+
+[Vorlage](bilder/porter-vorlage.webp) · [Vorderansicht](bilder/porter-02-front.webp) · [Erste Fassung](bilder/porter-0.webp) · [Probe aus derselben Kamera](bilder/porter-02-old.webp) · [Tor und Zangen](bilder/porter-02-detail.webp) · [Geschlossene Lider](bilder/porter-02-blink.webp) · [Bein](bilder/porter-02-foot.webp) · [Bewegung](porter-02.mp4) · [Blender](../../art-source/beetles/porter/PorterFront.blend) · [Maße](../../art-source/export/porter02/Porter_Front.json) · [Prüfung](../../art-source/export/porter02/contacts.json)
+
+**Nur zur Beurteilung.** Die Probe zeigt Kopf, Brust und das linke Vorderbein des Tiers. Die übrigen fünf Beine, der hintere Körper mit Schwachstelle, Bruchstücke und kleinere Detailstufen fehlen. Der vollständige Porter in `beetle_porter` bleibt unverändert. Die Probe braucht eine gestalterische Freigabe. Unter anderem wirken die Moospolster gröber und die Beschläge glatter als in der Zeichnung.
+
+Die schweren Flügelschilde und die Fußform folgen A3. Die Vorderansicht richtet sich nach dem eigenen Porter-Bogen. Das Tor besteht aus zwei durchgebogenen Metallflügeln, Scharnieren und aufgesetzten Beschlägen. Wulst, quer verlaufende Narben und Moos wachsen über den Rahmen. Die Warnfarbe ist abgeplatzt, die Ränder sind verrostet. Die Panzerplatten haben eigene Kiele, Kerben und abgesetzte Unterseiten. Kleinere Risse entstehen durch verzerrte Bruchlinien in der Oberfläche mit wechselnder Ausrichtung je Platte. Keine roten Flüssigkeiten.
+
+Die Probe ist in Ruhe 2,88 m hoch. Maße in Zentimetern, vorwärts entlang +X. Die 51 Knochen stimmen in Namen, Hierarchie und Grundstellung mit der ersten Fassung überein. 13 davon tragen die Probe. Beide Lider, beide Zangen, Unterkiefer und drei Zehen bewegen sich einzeln. Die 13 Clips übernehmen Namen, Dauer, Schleifen und Bewegungsabläufe aus dem Projekt. Kopfausschlag, Schritte und das Einknicken beim Tod sind für die Probe begrenzt. Die Schrittlänge muss beim vollständigen Boss wieder auf seine Geschwindigkeit abgestimmt werden. Der stumme Film zeigt die 4,8 Sekunden lange Ruhebewegung mit 15 Bildern pro Sekunde. Die FBX enthalten 30 Bilder pro Sekunde.
+
+| Bestandteil | Byte vor dem Packen |
+| --- | ---: |
+| `SK_Porter_Front.fbx` mit 183.896 Dreiecken | 5.683.804 |
+| 13 Bewegungen | 5.755.292 |
+| 27 eigene Bilder bis 768 × 768 | 7.791.984 |
+| Drei geteilte Stahlbilder aus `spare/helmet01-stock` | 45.888 |
+| Summe einschließlich Stahl | 19.276.968 |
+| Separate Blender-Datei mit gepackten Bildern | 13.903.806 |
+
+Die zehn Materialien der Studie sind in Blender eingerichtet. Die FBX enthalten Materialplätze. Die Bilder verwenden lineare Farben, DirectX-Normalen und ORM für Verschattung, Rauheit und Metallanteil. UV heißt `Stock`. Die Eckpunktfarbe `Wear` steuert die Helligkeit und ihr Alpha den Flechtenbewuchs. Die Größe ist kein Zielwert für die Spielfassung. Die Zusammenfassung der Materialien und die Prüfung in Unreal 5.9 stehen aus.
+
+Nach erneutem Einlesen der FBX hat [check.py](../../art-source/beetles/porter/check.py) 857 Zeitpunkte einschließlich der halben Bilder geprüft. Keine harten Flächen verschiedener beweglicher Gruppen kreuzten sich. Gewollte Kontakte sind auf die weichen Gelenksitze direkt verbundener Teile begrenzt. Die Lider blieben frei. Die größte Abweichung unter dem Boden betrug 0,0842 mm. Auch die gemeinsame Bodenprüfung bestand. Innerhalb starrer Gruppen überlappen sich fest verbundene Teile wie Rahmen und Narbenwulst absichtlich. Die Prüfung umfasst weder die fehlenden Körperteile noch Übergänge zwischen Clips im Spiel.
+
+Aus dem Projektordner in ein leeres Ausgabeverzeichnis bauen
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 nice -n 15 blender -b --factory-startup -t 5 --python-exit-code 1 -P art-source/beetles/porter/build.py -- /tmp/dch-porter02
+```
+
+Bewegliche Teile nach dem Export prüfen
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 nice -n 15 blender -b --factory-startup -t 5 --python-exit-code 1 -P art-source/beetles/porter/check.py -- /tmp/dch-porter02
+```
+
+Bodenabstand zusätzlich prüfen
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 nice -n 15 blender -b --factory-startup -t 5 --python-exit-code 1 -P art-source/lib/check_ground.py -- /tmp/dch-porter02
+```
+
+Ansichten ausgeben
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 nice -n 15 blender -b --factory-startup -t 5 --python-exit-code 1 -P art-source/beetles/porter/show.py -- /tmp/dch-porter02
+```
+
+Bewegungsfilm ausgeben
+
+```sh
+sh art-source/beetles/porter/reel.sh /tmp/dch-porter02
+```
+
 ## Stahl der Rettungsdrohne und der beiden Helmproben
 
 [Rotoren und geschlossene Klappe](bilder/drohne-flight.webp) · [Nahansicht der Klappe](bilder/drohne-aid.webp). Die älteren Helmbilder weiter unten zeigen die Form vor der Stahlkorrektur. In den Blender-Dateien sind die korrigierten Bilder eingebettet.

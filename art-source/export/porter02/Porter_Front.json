@@ -1,0 +1,113 @@
+{
+  "sample_only": true,
+  "triangles": 183896,
+  "lods": {
+    "LOD0": {
+      "triangles": 183896,
+      "vertices": 94182
+    }
+  },
+  "shared_steel": "../spare/helmet01-stock/T_Stock_Steel_{C,N,ORM}.png",
+  "bones": 51,
+  "moving_groups": [
+    "chest",
+    "head",
+    "lid_r",
+    "tusk_r",
+    "lid_l",
+    "tusk_l",
+    "jaw",
+    "front_femur_l",
+    "front_tibia_l",
+    "front_foot_l",
+    "front_toe0_l",
+    "front_toe1_l",
+    "front_toe2_l"
+  ],
+  "bounds_cm": [
+    [
+      -73.02560471201068,
+      -192.20223584121143,
+      0.0
+    ],
+    [
+      251.86863305304885,
+      222.8,
+      288.1661524626411
+    ]
+  ],
+  "clips": {
+    "Idle": {
+      "frames": 144,
+      "loop": true
+    },
+    "Walk": {
+      "frames": 28,
+      "loop": true
+    },
+    "Run": {
+      "frames": 14,
+      "loop": true
+    },
+    "HitFront": {
+      "frames": 12,
+      "loop": false
+    },
+    "HitLeft": {
+      "frames": 12,
+      "loop": false
+    },
+    "HitRight": {
+      "frames": 12,
+      "loop": false
+    },
+    "Stagger": {
+      "frames": 30,
+      "loop": false
+    },
+    "Death": {
+      "frames": 45,
+      "loop": false
+    },
+    "ChargeWarn": {
+      "frames": 24,
+      "loop": false
+    },
+    "ChargeRun": {
+      "frames": 12,
+      "loop": true
+    },
+    "RamStuck": {
+      "frames": 54,
+      "loop": false
+    },
+    "Blink": {
+      "frames": 9,
+      "loop": false
+    },
+    "Snap": {
+      "frames": 26,
+      "loop": false
+    }
+  },
+  "fps": 30,
+  "fbx_bytes": {
+    "AS_Porter_Front_Blink.fbx": 355372,
+    "AS_Porter_Front_ChargeRun.fbx": 372220,
+    "AS_Porter_Front_ChargeWarn.fbx": 420892,
+    "AS_Porter_Front_Death.fbx": 484124,
+    "AS_Porter_Front_HitFront.fbx": 372220,
+    "AS_Porter_Front_HitLeft.fbx": 372220,
+    "AS_Porter_Front_HitRight.fbx": 372220,
+    "AS_Porter_Front_Idle.fbx": 794700,
+    "AS_Porter_Front_RamStuck.fbx": 507644,
+    "AS_Porter_Front_Run.fbx": 383452,
+    "AS_Porter_Front_Snap.fbx": 430716,
+    "AS_Porter_Front_Stagger.fbx": 449436,
+    "AS_Porter_Front_Walk.fbx": 440076,
+    "SK_Porter_Front.fbx": 5683804
+  },
+  "textures_bytes": 7791984,
+  "shared_steel_bytes": 45888,
+  "total_bytes": 19276968
+}

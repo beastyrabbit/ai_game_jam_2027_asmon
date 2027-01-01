@@ -1,0 +1,212 @@
+"""Reimport Porter geometry and actions. Intersect the actual animated triangles."""
+
+import sys, json, itertools
+from pathlib import Path
+from collections import defaultdict
+import bpy
+import numpy as np
+from mathutils.bvhtree import BVHTree
+
+here = Path(__file__).resolve().parent
+sys.path.insert(0, str(here.parents[1] / "lib"))
+from check_ground import import_fbx
+import blkit as bk
+
+out = Path(sys.argv[sys.argv.index("--") + 1]).resolve()
+quick = "quick" in sys.argv
+meta = json.loads((out / "Porter_Front.json").read_text())
+old = here.parents[1] / "export/beetle_porter"
+timing = json.loads((old / "Beetle_Porter.json").read_text())["clips"]
+scene = bk.reset()
+other, _ = import_fbx(old / "SK_Beetle_Porter.fbx")
+
+
+def layout(arm):
+    return {
+        b.name: (b.parent.name if b.parent else None, np.array(b.matrix_local))
+        for b in arm.data.bones
+    }
+
+
+base = layout(other)
+scene = bk.reset()
+rig, (obj,) = import_fbx(out / "SK_Porter_Front.fbx")
+rig2 = layout(rig)
+assert len(base) == len(rig2) == 51 and base.keys() == rig2.keys()
+for k, (parent, m) in base.items():
+    assert rig2[k][0] == parent and np.allclose(m, rig2[k][1], atol=0.002), k
+mesh = obj.data
+assert (
+    bk.tris(obj) == meta["triangles"]
+    and mesh.uv_layers.get("Stock")
+    and mesh.color_attributes.get("Wear")
+)
+names = [g.name for g in obj.vertex_groups]
+mesh.calc_loop_triangles()
+d = defaultdict(list)
+owner = [names[max(v.groups, key=lambda g: g.weight).group] for v in mesh.vertices]
+for tri in mesh.loop_triangles:
+    (k,) = {owner[i] for i in tri.vertices}
+    d[k].append(tuple(tri.vertices))
+assert set(d) == set(meta["moving_groups"])
+groups = {}
+for k, tris in d.items():
+    ids, inv = np.unique(tris, return_inverse=True)
+    groups[k] = (ids, inv.reshape(-1, 3))
+raw = np.empty((len(mesh.vertices), 3), "f")
+mesh.vertices.foreach_get("co", raw.ravel())
+pts = np.empty_like(raw)
+pairs = defaultdict(list)
+mater = {}
+for tri in mesh.loop_triangles:
+    k = owner[tri.vertices[0]]
+    mater.setdefault(k, []).append(tri.material_index)
+mater = {k: np.array(v) for k, v in mater.items()}
+kinds = defaultdict(set)
+
+
+def test(f):
+    scene.frame_set(int(f), subframe=f % 1)
+    deps = bpy.context.evaluated_depsgraph_get()
+    ob = obj.evaluated_get(deps)
+    ob.data.vertices.foreach_get("co", pts.ravel())
+    assert np.isfinite(pts).all() and np.allclose(
+        np.array(ob.matrix_world), np.eye(4), atol=0.0002
+    )
+    boxes = {}
+    trees = {}
+    for k, (ids, fs) in groups.items():
+        p = pts[ids]
+        boxes[k] = p.min(0), p.max(0)
+    for a, b in itertools.combinations(groups, 2):
+        if (boxes[a][1] < boxes[b][0]).any() or (boxes[b][1] < boxes[a][0]).any():
+            continue
+        for k in (a, b):
+            if k not in trees:
+                ids, fs = groups[k]
+                trees[k] = BVHTree.FromPolygons(
+                    pts[ids].tolist(), fs.tolist(), all_triangles=True
+                )
+        hits = trees[a].overlap(trees[b])
+        if not hits:
+            continue
+        ma, mb = mater[a][np.array(hits)[:, 0]], mater[b][np.array(hits)[:, 1]]
+        kinds[a, b].update(zip(ma.tolist(), mb.tolist()))
+        ids, fs = groups[b]
+        p = raw[ids[fs[np.array(hits)[:, 1]]]].reshape(-1, 3)
+        pairs[a, b].append(
+            (name, round(float(f - start), 2), len(hits), p.min(0), p.max(0))
+        )
+    return float(pts[:, 2].min())
+
+
+counts = {}
+if not quick:
+    assert meta["clips"].keys() == timing.keys()
+for name, info in meta["clips"].items():
+    assert all(timing[name][k] == v for k, v in info.items())
+    cliprig, _ = import_fbx(out / ("AS_Porter_Front_" + name + ".fbx"))
+    c = cliprig.animation_data.action
+    anim = rig.animation_data_create()
+    anim.action = c
+    anim.action_slot = c.slots[0]
+    start, end = map(round, c.frame_range)
+    assert end - start == info["frames"]
+    samples = (
+        sorted(
+            {
+                start,
+                end,
+                start + (end - start) // 2,
+                min(end, start + 7),
+                min(end, start + 12),
+            }
+        )
+        if quick
+        else np.arange(start, end + 0.1, 0.5)
+    )
+    lows = []
+    for f in samples:
+        lows.append(test(f))
+        if f == start:
+            first = pts.copy()
+    if info["loop"]:
+        assert np.max(np.abs(first - pts)) < 0.01, (name, np.max(np.abs(first - pts)))
+    counts[name] = dict(
+        samples=len(samples), min_cm=round(min(lows), 4), max_cm=round(max(lows), 4)
+    )
+    print(name, counts[name], flush=True)
+    bpy.data.objects.remove(cliprig, do_unlink=True)
+for (a, b), rows in pairs.items():
+    print(
+        "PAIR",
+        kinds[a, b],
+        a,
+        b,
+        len(rows),
+        max(r[2] for r in rows),
+        np.floor(np.min([r[3] for r in rows], 0)).astype(int),
+        np.ceil(np.max([r[4] for r in rows], 0)).astype(int),
+        sorted({r[0] for r in rows}),
+    )
+
+# Contact windows in the child's bind space, in cm. A soft membrane is required
+# on at least one side. No allowance for hard plates crossing each other, even
+# within the joint. The two shutters may never touch any other animated group.
+seats = {
+    "head": ((127, -50, 64), (180, 50, 103)),
+    "jaw": ((125, -30, 39), (182, 30, 81)),
+    "tusk_l": ((176, 10, 39), (216, 42, 70)),
+    "tusk_r": ((176, -42, 39), (216, -10, 70)),
+    "front_femur_l": ((55, 75, 72), (155, 194, 130)),
+    "front_tibia_l": ((125, 124, 66), (176, 206, 111)),
+    "front_foot_l": ((157, 130, 23), (207, 210, 44)),
+}
+for j in range(3):
+    y = 168 + (1 - j) * 31
+    seats[f"front_toe{j}_l"] = ((190, y - 16, 0), (217, y + 16, 37))
+assert [m.name.split(".")[0] for m in mesh.materials] == [
+    "M_Porter2_" + k
+    for k in (
+        "Calcite",
+        "Chitin",
+        "Skin",
+        "Lens",
+        "Amber",
+        "Moss",
+        "Steel",
+        "Oxide",
+        "Gate",
+        "Mouth",
+    )
+]
+total = sum(v["samples"] for v in counts.values())
+assert len(groups) == 13 and len(pairs) == len(seats)
+for (a, b), rows in pairs.items():
+    assert b in seats and rig2[b][0] == a, (a, b)
+    assert len(rows) == total, (a, b, len(rows), total)
+    assert all(2 in pair or 9 in pair for pair in kinds[a, b]), (a, b, kinds[a, b])
+    for clip, frame, n, lo, hi in rows:
+        assert np.all(lo >= seats[b][0]) and np.all(hi <= seats[b][1]), (
+            a,
+            b,
+            clip,
+            frame,
+            lo,
+            hi,
+        )
+for clip, stats in counts.items():
+    assert stats["min_cm"] >= -0.1, (clip, stats)
+report = dict(
+    samples=total,
+    clips=counts,
+    rig_bones=len(base),
+    weighted_groups=len(groups),
+    contact_windows_cm=seats,
+    contacts_outside_windows=0,
+    hard_surface_crossings=0,
+    scope="Intersections between animated groups, excluding static overlaps within each rigid assembly.",
+)
+if not quick:
+    (out / "contacts.json").write_text(json.dumps(report, indent=2) + "\n")
+print("PASS", total, "samples")

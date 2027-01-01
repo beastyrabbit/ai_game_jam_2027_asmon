@@ -1,0 +1,197 @@
+{
+  "samples": 857,
+  "clips": {
+    "Idle": {
+      "samples": 289,
+      "min_cm": -0.0,
+      "max_cm": 3.9975
+    },
+    "Walk": {
+      "samples": 57,
+      "min_cm": -0.0002,
+      "max_cm": 5.174
+    },
+    "Run": {
+      "samples": 29,
+      "min_cm": -0.0,
+      "max_cm": 10.2512
+    },
+    "HitFront": {
+      "samples": 25,
+      "min_cm": -0.0024,
+      "max_cm": 0.0
+    },
+    "HitLeft": {
+      "samples": 25,
+      "min_cm": -0.0084,
+      "max_cm": 0.0001
+    },
+    "HitRight": {
+      "samples": 25,
+      "min_cm": -0.0044,
+      "max_cm": 0.0001
+    },
+    "Stagger": {
+      "samples": 61,
+      "min_cm": -0.0,
+      "max_cm": 0.0077
+    },
+    "Death": {
+      "samples": 91,
+      "min_cm": -0.0006,
+      "max_cm": 2.4433
+    },
+    "ChargeWarn": {
+      "samples": 49,
+      "min_cm": -0.0,
+      "max_cm": 3.5978
+    },
+    "ChargeRun": {
+      "samples": 25,
+      "min_cm": 0.0,
+      "max_cm": 10.1408
+    },
+    "RamStuck": {
+      "samples": 109,
+      "min_cm": -0.0002,
+      "max_cm": 0.0001
+    },
+    "Blink": {
+      "samples": 19,
+      "min_cm": -0.0,
+      "max_cm": -0.0
+    },
+    "Snap": {
+      "samples": 53,
+      "min_cm": -0.0,
+      "max_cm": -0.0
+    }
+  },
+  "rig_bones": 51,
+  "weighted_groups": 13,
+  "contact_windows_cm": {
+    "head": [
+      [
+        127,
+        -50,
+        64
+      ],
+      [
+        180,
+        50,
+        103
+      ]
+    ],
+    "jaw": [
+      [
+        125,
+        -30,
+        39
+      ],
+      [
+        182,
+        30,
+        81
+      ]
+    ],
+    "tusk_l": [
+      [
+        176,
+        10,
+        39
+      ],
+      [
+        216,
+        42,
+        70
+      ]
+    ],
+    "tusk_r": [
+      [
+        176,
+        -42,
+        39
+      ],
+      [
+        216,
+        -10,
+        70
+      ]
+    ],
+    "front_femur_l": [
+      [
+        55,
+        75,
+        72
+      ],
+      [
+        155,
+        194,
+        130
+      ]
+    ],
+    "front_tibia_l": [
+      [
+        125,
+        124,
+        66
+      ],
+      [
+        176,
+        206,
+        111
+      ]
+    ],
+    "front_foot_l": [
+      [
+        157,
+        130,
+        23
+      ],
+      [
+        207,
+        210,
+        44
+      ]
+    ],
+    "front_toe0_l": [
+      [
+        190,
+        183,
+        0
+      ],
+      [
+        217,
+        215,
+        37
+      ]
+    ],
+    "front_toe1_l": [
+      [
+        190,
+        152,
+        0
+      ],
+      [
+        217,
+        184,
+        37
+      ]
+    ],
+    "front_toe2_l": [
+      [
+        190,
+        121,
+        0
+      ],
+      [
+        217,
+        153,
+        37
+      ]
+    ]
+  },
+  "contacts_outside_windows": 0,
+  "hard_surface_crossings": 0,
+  "scope": "Intersections between animated groups, excluding static overlaps within each rigid assembly."
+}
