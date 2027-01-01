@@ -379,7 +379,7 @@ void AOutpostGate::SetVisualsSuppressedByScene(bool bSuppressed)
 		return;
 	}
 	bVisualsSuppressedByScene = bSuppressed;
-	const bool bShowClosed = !bOpen;
+	const bool bShowClosed = !bOpen && !bSuppressedByLift;
 	for (UStaticMeshComponent* BoxMesh : Meshes)
 	{
 		if (BoxMesh)
@@ -389,18 +389,29 @@ void AOutpostGate::SetVisualsSuppressedByScene(bool bSuppressed)
 	}
 }
 
+void AOutpostGate::SetSuppressedByLift(bool bSuppressed)
+{
+	if (bSuppressedByLift == bSuppressed)
+	{
+		return;
+	}
+	bSuppressedByLift = bSuppressed;
+	ApplyMeshState(!bOpen);
+}
+
 void AOutpostGate::ApplyMeshState(bool bShowClosed)
 {
-	const ECollisionEnabled::Type CollisionMode = bShowClosed ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision;
+	const bool bEffectiveClosed = bShowClosed && !bSuppressedByLift;
+	const ECollisionEnabled::Type CollisionMode = bEffectiveClosed ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision;
 	for (UStaticMeshComponent* BoxMesh : Meshes)
 	{
 		if (BoxMesh)
 		{
 			BoxMesh->SetCollisionEnabled(CollisionMode);
-			BoxMesh->SetVisibility(bShowClosed && !bVisualsSuppressedByScene);
+			BoxMesh->SetVisibility(bEffectiveClosed && !bVisualsSuppressedByScene);
 		}
 	}
-	AOutpostScene::NotifyGateStateChanged(GetWorld(), GateId, !bShowClosed);
+	AOutpostScene::NotifyGateStateChanged(GetWorld(), GateId, !bEffectiveClosed);
 	if (HasAuthority())
 	{
 		UNavigationSystemV1::UpdateActorAndComponentsInNavOctree(*this);
