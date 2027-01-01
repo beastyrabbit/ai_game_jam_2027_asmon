@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 19:50 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 20:03 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -58,14 +58,14 @@ Stand 2027-01-01 19:50 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | 3D-Pflanzen | `pflanzen/ufer.md` auf Branch `jam/pflanzen` | Der User findet den Baukasten richtig, **die Qualität von Stamm, Rinde und Pilzen aber noch nicht hoch genug, zu glatt, nicht wie ein echter Baum.** Neue Fassung 740aa93 mit Furchen und strukturierten Pilzen, 47 Pilzpositionen zum automatischen Setzen. Stamm wird weiter verbessert. Noch keine Übertragung |
 | Technik und Engine | `technik/` auf Branch `jam/technik` | **Schießgefühl vom User angenommen: "ist gut denke ich".** Die Fassung mit drei Ansichten und Visieren, 7361612, liegt geprüft beim User. OutpostCharacter und OutpostMovement sind an die Programmierung abgegeben |
 | 3D-Modelle | `modelle/` auf Branch `jam/modelle` | **Härtetest bestanden**, feste Größengrenzen für alle 36 Rüstungen, 2fb8865. Eine Nahfassung je Teil, 60 MB roh für alle. Prüfung in Unreal beauftragt. **Jetzt Probe in neuer Qualität, zuerst der Helm von 01 Mittel.** Zehn Waffenentwürfe liegen beim User |
-| 3D-Welt | `welt-modelle/ausbau.md` auf Branch `jam/welt` | **Neue Qualität vom User freigegeben.** Quartier 87389eb, Landedeck und Nordtor 907be41 fertig. Geschätzt 70 bis 128 MB für die ganze Welt, erlaubt sind 130, deshalb Karten wiederverwenden. Jetzt Innenhof, dann Halle, untere Ebene, Nest. Später Stoffe mit Simulation |
+| 3D-Welt | `welt-modelle/ausbau.md` auf Branch `jam/welt` | **Neue Qualität vom User freigegeben.** Quartier, Landedeck und Nordtor auf dem Niveau, 05453fc. Innenhof, Halle, untere Ebene und Nest haben einen ersten Durchgang, 249dada, erreichen es aber noch nicht. **Zweiter Durchgang läuft**, zuerst das versehentlich rote Harz zurück zu Bernstein, dann die Halle des Porters |
 | Unreal-Funktionen nutzen | `technik/unreal-funktionen.md`, `technik/unreal-anleitungen.md` | fertig: Entscheidung je Funktion, Lizenzen, elf Aufträge U1 bis U11, Anleitungen aus 37 Videos |
 | Quests und Dialoge programmieren | Branch `jam/quests` | **Zweite Prüfung: Demo allein noch nicht sicher bis zum Ende spielbar.** 16 Punkte, vor allem Laden, Aufzug nach dem Boss und das sichtbare Ende. Werden behoben. Dazu ein Test, der nach jedem Ziel speichert und neu lädt |
 | Grok testen | Branch `jam/grok-test`, Commit a250b9c, Bericht `grok-test/README.md` | **fertig.** Code gegenlesen: brauchbar, zwei echte Funde, eine falsche Erstlesart. Monsterbilder: gute Stimmung, aber andere Ansichten derselben Figur stimmen nicht. 3D: deutlich schlechter als unser Stand. Einsatz nur als zusätzlicher Gegenleser, höchstens für erste Ideen zu Monstern. Der Branch wird nicht übernommen |
 | Bau und Test | Branch `jam/bau` | **Der gemeinsame Stand 3680ad6 kompiliert im Editor ohne Fehler.** Shipping und alle Tests laufen. Danach Relief und Licht, dann a066f78 mit Menüs und Inventarfenstern, neue Welt, Rüstungen |
 | Menüs programmieren | Branch `jam/menue` | I5 Teil 1 geschrieben, 9b4a2c4: echtes Questziel, Untertitel, Hinweis zum Benutzen, Schlussbildschirm. Jetzt Questbuch, Karte, Gebietsname, Brille und Gerät. Danach I6: Gespräche, Tod und Abspann nach dem Entwurf mit dem User |
-| Programmierung | Branch `jam/spiel` | **Aufzug aus dem Nest geschrieben, d70ebf7**, wird gegengelesen und gebaut. Jetzt Leiter am Uhrturm (2b), danach Gegner und Quests auf `jam/spiel` zusammenführen |
-| Gegner programmieren | Branch `jam/gegner` | Auftrag 4 geschrieben, 0e1c63e: Spucker, Hirte, Schütze, Gruppenverhalten. Wird gegengelesen |
+| Programmierung | Branch `jam/spiel` | **Gegenprüfung von Aufzug und Steuerung: 17 Punkte, darunter vertauschte Lauftasten und eine Aufzugtür, die zu bleibt.** Drei Blocker sofort, dann Zusammenführen mit den Gegnern 7dc0b43, dann der Rest und die Leiter |
+| Gegner programmieren | Branch `jam/gegner` | Auftrag 4 geschrieben, 7dc0b43. Gegenprüfung: 14 Punkte, zwei behoben. Jetzt faire Trefferflächen, Verhalten und Last |
 
 ## Nächste Schritte
 
@@ -102,8 +102,8 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | `jam/quests` und `jam/menue` mit `jam/spiel` zusammenführen und kompilieren | beide fertig, Gegenprüfung | gewünschte Anschlüsse in `technik/uebergabe-quests.md` und `uebergabe-menue.md` auf den Branches: Interaktionstaste, Untertitel, Questziel, Tastenbelegung, Unstuck. Macht die Programmierung, sobald die Technik OutpostCharacter freigibt |
 | W1: echte Welt und Pflanzen laden | `welt-modelle/einbau.md`, `pflanzen/README.md`, Importwerkzeug | geschrieben, gegengelesen und korrigiert, Commit ec3a02b. Erster Import folgt auf dem Bau-PC |
 | W2: Luke, Bulldozer, Uhr mit Glocke, Bodenbruch | W1 | geschrieben, wartet auf den ersten Bau |
-| Auftrag 9: Aufzug aus dem Nest | W2 | geschrieben, d70ebf7, Gegenprüfung und Bau laufen |
-| Auftrag 2b: Leiter am Uhrturm | OutpostMovement gehört der Programmierung | **läuft**. Bis dahin löst man die Uhr am Fuß der Leiter aus |
+| Auftrag 9: Aufzug aus dem Nest | W2 | geschrieben, d70ebf7, gegengelesen, **Korrekturen laufen**. Vorerst ein gemeinsamer Aufzug für alle |
+| Auftrag 2b: Leiter am Uhrturm | Korrekturen am Aufzug | danach. Bis dahin löst man die Uhr am Fuß der Leiter aus |
 | Patience und Reparaturbonus an die Waffen anschließen | Korrekturen an den Quests | danach bei der Programmierung |
 | Auftrag 8: Spielen ohne Server, Speichern | Kernkarte läuft | alle neun Punkte der zweiten Prüfung laut Autor behoben, c5c17e1. Nächste Prüfung durch Bau und Tests |
 | I4a: Tasche, Ausrüstung, Umbau, Seele, Beute | Entwurf freigegeben | alle elf Punkte der zweiten Prüfung laut Autor behoben, 3680ad6. Nächste Prüfung durch Bau und Tests |
