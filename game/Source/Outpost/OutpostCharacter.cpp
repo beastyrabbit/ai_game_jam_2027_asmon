@@ -24,6 +24,8 @@ namespace
 {
 	constexpr float HipFov = 90.f;
 	constexpr float AimFov = 62.f;
+	constexpr float HipArm = 310.f;
+	constexpr float AimArm = 165.f;
 	constexpr float MaxHealth = 100.f;
 	constexpr float RespawnSeconds = 2.5f;
 }
@@ -43,8 +45,8 @@ AOutpostCharacter::AOutpostCharacter(const FObjectInitializer& Initializer)
 	Arm = CreateDefaultSubobject<USpringArmComponent>(TEXT("Arm"));
 	Arm->SetupAttachment(GetCapsuleComponent());
 	Arm->SetRelativeLocation(FVector(0, 0, 62));
-	Arm->TargetArmLength = 260.f;
-	Arm->SocketOffset = FVector(0, 62, 12);
+	Arm->TargetArmLength = HipArm;
+	Arm->SocketOffset = FVector(0, 88, 14);
 	Arm->bUsePawnControlRotation = true;
 	// No camera lag on purpose: the view follows the mouse in the same frame.
 	Arm->bEnableCameraLag = false;
@@ -57,7 +59,7 @@ AOutpostCharacter::AOutpostCharacter(const FObjectInitializer& Initializer)
 	Body->SetupAttachment(GetCapsuleComponent());
 	Hand = CreateDefaultSubobject<USceneComponent>(TEXT("Hand"));
 	Hand->SetupAttachment(GetCapsuleComponent());
-	Hand->SetRelativeLocation(FVector(26, 24, 34));
+	Hand->SetRelativeLocation(FVector(30, 42, 36));
 
 	Flash = CreateDefaultSubobject<UPointLightComponent>(TEXT("Flash"));
 	Flash->SetupAttachment(Hand);
@@ -568,7 +570,7 @@ void AOutpostCharacter::UpdateVisuals(float DeltaSeconds)
 
 	const float Pitch = FRotator::NormalizeAxis(IsLocallyControlled() ? GetControlRotation().Pitch : GetBaseAimRotation().Pitch);
 	const float Reload = IsReloading() ? FMath::Sin(ReloadShare() * PI) : 0.f;
-	Hand->SetRelativeLocation(FVector(26.f - Kick * 9.f, 24, 34.f - Reload * 10.f));
+	Hand->SetRelativeLocation(FVector(30.f - Kick * 9.f, 42, 36.f - Reload * 10.f));
 	Hand->SetRelativeRotation(FRotator(Pitch + Kick * 3.5f - Reload * 34.f, 0, Reload * 28.f));
 	Body->SetRelativeRotation(FMath::RInterpTo(Body->GetRelativeRotation(), IsAlive() ? FRotator(IsDodging() ? -22.f : 0.f, 0, 0) : FRotator(85.f, 0, 0), DeltaSeconds, 14.f));
 	for (int32 i = 0; i < WeaponModels.Num(); ++i)
@@ -579,7 +581,7 @@ void AOutpostCharacter::UpdateVisuals(float DeltaSeconds)
 	{
 		const bool bZoom = bAim && !IsReloading() && IsAlive();
 		Camera->SetFieldOfView(FMath::FInterpTo(Camera->FieldOfView, bZoom ? AimFov : HipFov, DeltaSeconds, 20.f));
-		Arm->TargetArmLength = FMath::FInterpTo(Arm->TargetArmLength, bZoom ? 150.f : 260.f, DeltaSeconds, 18.f);
+		Arm->TargetArmLength = FMath::FInterpTo(Arm->TargetArmLength, bZoom ? AimArm : HipArm, DeltaSeconds, 18.f);
 	}
 }
 

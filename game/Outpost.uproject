@@ -4,6 +4,21 @@
 	"Category": "",
 	"Description": "",
 	"DisableEnginePluginsByDefault": true,
-	"Modules": [ { "Name": "Outpost", "Type": "Runtime", "LoadingPhase": "Default" } ],
-	"TargetPlatforms": [ "Windows", "LinuxServer" ]
+	"Modules": [
+		{
+			"Name": "Outpost",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		}
+	],
+	"TargetPlatforms": [
+		"Windows",
+		"LinuxServer"
+	],
+	"Plugins": [
+		{
+			"Name": "OnlineSubsystemUtils",
+			"Enabled": true
+		}
+	]
 }
