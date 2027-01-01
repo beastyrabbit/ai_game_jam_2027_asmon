@@ -35,13 +35,15 @@ enum class EOutpostUiLayer : uint8
 	WorldMap,
 	Inventory,
 	Questbook,
+	Dialogue,
+	DeathScreen,
 	EndingScreen,
 	MainOrEscapeMenu,
 };
 
 /**
  * Pure, unit-testable modal/floating window stack.
- * Enforces priority tiers: MainOrEscapeMenu > EndingScreen > gameplay windows (Questbook/Inventory/WorldMap).
+ * Enforces priority tiers: MainOrEscapeMenu > EndingScreen > DeathScreen/Dialogue > gameplay windows (Questbook/Inventory/WorldMap).
  * Only the topmost layer owns keyboard/controller focus and mouse cursor; closing restores the next layer below.
  */
 struct FOutpostUiFocusStack
@@ -50,8 +52,10 @@ struct FOutpostUiFocusStack
 	{
 		switch (Layer)
 		{
-		case EOutpostUiLayer::MainOrEscapeMenu: return 3;
-		case EOutpostUiLayer::EndingScreen: return 2;
+		case EOutpostUiLayer::MainOrEscapeMenu: return 4;
+		case EOutpostUiLayer::EndingScreen: return 3;
+		case EOutpostUiLayer::DeathScreen:
+		case EOutpostUiLayer::Dialogue: return 2;
 		case EOutpostUiLayer::WorldMap:
 		case EOutpostUiLayer::Inventory:
 		case EOutpostUiLayer::Questbook: return 1;

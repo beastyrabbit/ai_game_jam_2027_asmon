@@ -28,6 +28,7 @@
 #include "OutpostCharacter.h"
 #include "OutpostGraybox.h"
 #include "OutpostAudio.h"
+#include "OutpostDeathUi.h"
 #include "OutpostHud.h"
 #include "OutpostInventoryUi.h"
 #include "OutpostQuality.h"
@@ -4565,6 +4566,13 @@ void UOutpostMenuSubsystem::SyncTopmostUiFocus()
 			TargetWidget = Hud->GetFocusWidget();
 		}
 	}
+	else if (Top == EOutpostUiLayer::DeathScreen)
+	{
+		if (UOutpostDeathUiSubsystem* DeathUi = UOutpostDeathUiSubsystem::Get(World))
+		{
+			TargetWidget = DeathUi->GetFocusWidget();
+		}
+	}
 	else if (Top == EOutpostUiLayer::Questbook)
 	{
 		if (UOutpostQuestUiSubsystem* QuestUi = UOutpostQuestUiSubsystem::Get(World))
@@ -5010,7 +5018,8 @@ bool UOutpostMenuSubsystem::HandlePreProcessKeyDown(const FKeyEvent& KeyEvent)
 				return false;
 			}
 			// Let any open overlay on the unified UI stack (Ending screen, Questbook, Inventory, World Map) consume Escape first.
-			if (!UiFocusStack.IsEmpty())
+			// Exception: DeathScreen lets Escape open the Escape menu directly!
+			if (!UiFocusStack.IsEmpty() && UiFocusStack.Top() != EOutpostUiLayer::DeathScreen)
 			{
 				return false;
 			}

@@ -349,7 +349,8 @@ bool FOutpostJamNoDemoWordingTest::RunTest(const FString& Parameters)
 		TEXT("Data/quests.json"),
 		TEXT("Data/dialog.json"),
 		TEXT("Data/sounds.json"),
-		TEXT("Data/quality.json")
+		TEXT("Data/quality.json"),
+		TEXT("Data/death_ui.json")
 	};
 	for (const FString& RelPath : VisibleDataFiles)
 	{
