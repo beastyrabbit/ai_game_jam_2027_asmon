@@ -40,3 +40,5 @@ Die gebauten Dateien sind direkt nutzbar. Für eine Neuberechnung das [1K-JPG-Ar
 OpenAI Codex (gpt-6.3-astra) und Blender 5.3.1 für zweite Hofprobe und Nahaufnahmen. Die gebrochenen Stufen, Stützen und Schalen sind eigene Geometrie. Sie verwenden die oben genannten bearbeiteten CC0-Fotomaterialien. ImageMagick für die Umwandlung der Prüfbilder in WebP.
 
 01.01.2027 · OpenAI Codex (gpt-6.3-astra), Blender 5.3.1 und ImageMagick für Gelege, Höhle, Befall, Bewegung, Nahaufnahmen und Prüfungen nach Bild 14. Die Nestmaterialien färben vorhandene CC0-Karten für Erde, Beton, Gewebe und Stahl um. Keine weiteren Fremdquellen.
+
+01.01.2027 · Zweite Fassung des Nests mit OpenAI Codex (gpt-6.3-astra), Blender 5.3.1 und ImageMagick. Eigene generierte Wurzelformen, Ringbrüche, Trümmer, Boden, Harznetze und Lichtprobe. Dieselben CC0-Fotokarten, keine neuen externen Inhalte.

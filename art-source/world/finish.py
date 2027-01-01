@@ -6,6 +6,10 @@ import common
 
 # Four metres per UV unit. 'repeat' is the size of one photographic tile in metres.
 RECIPES = {
+    "Wurzelholz": ("Erde", 1.24, (0.26, 0.24, 0.21)),
+    "Elfenbein": ("Erde", 1.74, (2.31, 1.93, 1.62)),
+    "Nassstein": ("Erde", 2.86, (0.72, 0.61, 0.53)),
+    "Schiefer": ("Beton", 1.19, (0.44, 0.38, 0.31)),
     "Panzerstahl": ("Stahl", 1.35, (0.67, 0.73, 0.77)),
     "Rostblech": ("Lack", 1.2, (0.75, 0.65, 0.59)),
     "Segeltuch": ("Stoff", 1.25, (0.76, 0.78, 0.85)),
@@ -34,6 +38,9 @@ RECIPES = {
 
 
 WET = {
+    "Nassstein": 0,
+    "Schiefer": 0,
+    "Wurzelholz": 0,
     "Blase": 0.27,
     "Eihaut": 0.37,
     "Nesthaut": 0.06,
@@ -46,6 +53,8 @@ WET = {
 
 
 def bump_distance(key):
+    if key in ("Wurzelholz", "Elfenbein", "Nassstein", "Schiefer"):
+        return 0.035
     if key in WET:
         return 0.002 if key in ("Eihaut", "Blase", "Harzfaden") else 0.007
     if key in ("Keramik", "Stein", "Splitterglas"):
@@ -103,7 +112,9 @@ def apply(mats):
         link(bump.outputs[0], bs.inputs["Normal"])
         if key in WET:
             bs.inputs["Transmission Weight"].default_value = WET[key]
-            bs.inputs["Coat Weight"].default_value = 0.32
+            bs.inputs["Coat Weight"].default_value = (
+                0.09 if key in ("Wurzelholz", "Nassstein", "Schiefer", "Faser", "Polster") else 0.32
+            )
             bs.inputs["Coat Roughness"].default_value = 0.18
             if key == "Eihaut":
                 link(mul.outputs[0], bs.inputs["Emission Color"])
@@ -134,7 +145,7 @@ def write_recipes(folder, mats, data=None):
         if key in WET:
             data["M_" + key].update(
                 transmission=WET[key],
-                coat=0.32,
+                coat=round(bs.inputs["Coat Weight"].default_value, 3),
                 coatRoughness=0.18,
                 emission=round(bs.inputs["Emission Strength"].default_value, 4),
             )

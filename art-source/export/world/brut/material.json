@@ -1,4 +1,70 @@
 {
+ "M_Wurzelholz": {
+  "base": "../fotos/C_Erde.png",
+  "control": "../fotos/H_Erde.png",
+  "repeatM": 1.24,
+  "tintLinear": [
+   0.26,
+   0.24,
+   0.21
+  ],
+  "bumpM": 0.035,
+  "bumpStrength": 0.54,
+  "transmission": 0,
+  "coat": 0.09,
+  "coatRoughness": 0.18,
+  "emission": 0.0,
+  "roughness": 0.45,
+  "metallic": 0.09
+ },
+ "M_Elfenbein": {
+  "base": "../fotos/C_Erde.png",
+  "control": "../fotos/H_Erde.png",
+  "repeatM": 1.74,
+  "tintLinear": [
+   2.31,
+   1.93,
+   1.62
+  ],
+  "bumpM": 0.035,
+  "bumpStrength": 0.54
+ },
+ "M_Nassstein": {
+  "base": "../fotos/C_Erde.png",
+  "control": "../fotos/H_Erde.png",
+  "repeatM": 2.86,
+  "tintLinear": [
+   0.72,
+   0.61,
+   0.53
+  ],
+  "bumpM": 0.035,
+  "bumpStrength": 0.54,
+  "transmission": 0,
+  "coat": 0.09,
+  "coatRoughness": 0.18,
+  "emission": 0.0,
+  "roughness": 0.345,
+  "metallic": 0.09
+ },
+ "M_Schiefer": {
+  "base": "../fotos/C_Beton.png",
+  "control": "../fotos/H_Beton.png",
+  "repeatM": 1.19,
+  "tintLinear": [
+   0.44,
+   0.38,
+   0.31
+  ],
+  "bumpM": 0.035,
+  "bumpStrength": 0.54,
+  "transmission": 0,
+  "coat": 0.09,
+  "coatRoughness": 0.18,
+  "emission": 0.0,
+  "roughness": 0.46,
+  "metallic": 0.06
+ },
  "M_Erde": {
   "base": "../fotos/C_Erde.png",
   "control": "../fotos/H_Erde.png",
@@ -95,11 +161,11 @@
   "bumpM": 0.007,
   "bumpStrength": 0.54,
   "transmission": 0,
-  "coat": 0.32,
+  "coat": 0.09,
   "coatRoughness": 0.18,
   "emission": 0.0,
-  "roughness": 0.33,
-  "metallic": 0.05
+  "roughness": 0.59,
+  "metallic": 0.02
  },
  "M_Faser": {
   "base": "../fotos/C_Stoff.png",
@@ -113,11 +179,11 @@
   "bumpM": 0.007,
   "bumpStrength": 0.54,
   "transmission": 0,
-  "coat": 0.32,
+  "coat": 0.09,
   "coatRoughness": 0.18,
   "emission": 0.0,
-  "roughness": 0.37,
-  "metallic": 0.04
+  "roughness": 0.57,
+  "metallic": 0.02
  },
  "M_Kiemen": {
   "base": "../fotos/C_Stoff.png",
@@ -211,5 +277,13 @@
   ],
   "bumpM": 0.019,
   "bumpStrength": 0.54
+ },
+ "M_Restlicht": {
+  "colorLinear": [
+   0.63,
+   0.74,
+   0.62
+  ],
+  "emission": 0.49
  }
 }
