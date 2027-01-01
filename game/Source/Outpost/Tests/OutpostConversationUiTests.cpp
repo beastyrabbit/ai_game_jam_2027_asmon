@@ -9,6 +9,7 @@
 #include "OutpostConversationUi.h"
 #include "OutpostDialog.h"
 #include "OutpostEnemyRules.h"
+#include "OutpostMenu.h"
 #include "OutpostQuest.h"
 #include "OutpostQuestController.h"
 #include "Tests/AutomationCommon.h"
@@ -29,12 +30,14 @@ bool FOutpostConversationRulesAndSkipTest::RunTest(const FString&)
 	if (!Err.IsEmpty()) { AddError(Err); }
 	TestTrue(TEXT("Auto post-line pause is 0.5 s"), FMath::IsNearlyEqual(Cfg.AutoPostLinePauseSeconds, 0.5f, 0.01f));
 
-	// 1. Cinematic conversation gate: ONLY safe zones, NEVER combat callouts, NEVER radio, NEVER Nest
-	TestTrue(TEXT("Safe zone story conversation uses cinematic camera"),
-		OutpostConversationRules::ShouldUseCinematicConversation(true, false, false, false));
-	TestFalse(TEXT("Nest stays subtitle-only"), OutpostConversationRules::ShouldUseCinematicConversation(true, true, false, false));
-	TestFalse(TEXT("Radio stays subtitle-only"), OutpostConversationRules::ShouldUseCinematicConversation(true, false, true, false));
-	TestFalse(TEXT("Combat callout stays subtitle-only"), OutpostConversationRules::ShouldUseCinematicConversation(true, false, false, true));
+	// 1. Cinematic conversation gate: ONLY SafeConversation in safe zones, NEVER SubtitleOnly, NEVER combat callouts, NEVER radio, NEVER Nest
+	TestTrue(TEXT("Safe zone SafeConversation uses cinematic camera"),
+		OutpostConversationRules::ShouldUseCinematicConversation(true, false, false, false, true));
+	TestFalse(TEXT("Finding 3: SubtitleOnly stays HUD subtitle and never locks controls"),
+		OutpostConversationRules::ShouldUseCinematicConversation(true, false, false, false, false));
+	TestFalse(TEXT("Nest stays subtitle-only"), OutpostConversationRules::ShouldUseCinematicConversation(true, true, false, false, true));
+	TestFalse(TEXT("Radio stays subtitle-only"), OutpostConversationRules::ShouldUseCinematicConversation(true, false, true, false, true));
+	TestFalse(TEXT("Combat callout stays subtitle-only"), OutpostConversationRules::ShouldUseCinematicConversation(true, false, false, true, true));
 
 	// 2. Auto duration = voice + 0.5s or text estimate + 0.5s
 	TestTrue(TEXT("Voice 2.0 s + 0.5 s = 2.5 s"),
@@ -237,6 +240,65 @@ bool FOutpostConversationLiveQuestParityAndProtectionTest::RunTest(const FString
 	TempSpeaker->Destroy();
 	Conv->Tick(0.1f);
 	TestFalse(TEXT("Destroyed speaker aborts conversation cleanly"), Conv->IsConversationActive());
+
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostConversationSubtitleOnlyNeverLocksControlsTest,
+	"Outpost.Conversation.SubtitleOnlyNeverLocksControls",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostConversationSubtitleOnlyNeverLocksControlsTest::RunTest(const FString&)
+{
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create test Game world"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		return false;
+	}
+	WorldWrapper.BeginPlayInTestWorld();
+	UWorld* World = WorldWrapper.GetTestWorld();
+	UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(World);
+	UOutpostConversationSubsystem* Conv = UOutpostConversationSubsystem::Get(World);
+	UOutpostMenuSubsystem* Menu = UOutpostMenuSubsystem::Get(World);
+	if (!TestNotNull(TEXT("Dialog subsystem"), Dialog)
+		|| !TestNotNull(TEXT("Conversation subsystem"), Conv))
+	{
+		return false;
+	}
+
+	// Finding 3 (a736475): Red-before-fix test!
+	// 1. H1 chant (Dialog.H1.Chant -> H1-01, SubtitleOnly) must NEVER open full-screen conversation or lock controls!
+	const FString KeyH1 = TEXT("TestPlayerChant");
+	TestTrue(TEXT("Trigger Dialog.H1.Chant (SubtitleOnly)"), Dialog->TriggerDialogForPlayer(KeyH1, TEXT("Dialog.H1.Chant")) > 0);
+	FOutpostDialogActiveSubtitle SubH1;
+	TestTrue(TEXT("H1-01 is active as HUD subtitle"), Dialog->GetCurrentSubtitleForPlayer(KeyH1, SubH1) && SubH1.IsActive());
+	TestEqual(TEXT("H1-01 SceneMode is SubtitleOnly"), SubH1.SceneMode, EOutpostDialogSceneMode::SubtitleOnly);
+	TestFalse(TEXT("Finding 3: H1 chant must NOT open full-screen conversation"), Conv->TrySyncFromDialogChannel(World, KeyH1));
+	TestFalse(TEXT("Finding 3: Conversation stays inactive for H1 chant"), Conv->IsConversationActive());
+	if (Menu)
+	{
+		TestNotEqual(TEXT("Finding 3: H1 chant must NOT push Dialogue UI layer"), Menu->GetTopUiLayer(), EOutpostUiLayer::Dialogue);
+	}
+
+	// 2. H7-04 (Dialog.H7.Stage1 -> H7-04, SubtitleOnly) must NEVER open full-screen conversation or lock controls!
+	const FString KeyH7 = TEXT("TestPlayerH704");
+	TestTrue(TEXT("Trigger Dialog.H7.Stage1 (H7-04, SubtitleOnly)"), Dialog->TriggerDialogForPlayer(KeyH7, TEXT("Dialog.H7.Stage1")) > 0);
+	FOutpostDialogActiveSubtitle SubH7;
+	TestTrue(TEXT("H7-04 is active as HUD subtitle"), Dialog->GetCurrentSubtitleForPlayer(KeyH7, SubH7) && SubH7.IsActive());
+	TestEqual(TEXT("H7-04 SceneMode is SubtitleOnly"), SubH7.SceneMode, EOutpostDialogSceneMode::SubtitleOnly);
+	TestFalse(TEXT("Finding 3: H7-04 must NOT open full-screen conversation"), Conv->TrySyncFromDialogChannel(World, KeyH7));
+	TestFalse(TEXT("Finding 3: Conversation stays inactive for H7-04"), Conv->IsConversationActive());
+
+	// 3. SafeConversation (Dialog.H2.LastDoor -> H2-08..H2-16) DOES open conversation, and MUST NOT pull queued SubtitleOnly lines (H7-04) into Scene.Lines!
+	const FString KeyMixed = TEXT("TestPlayerMixedQueue");
+	TestEqual(TEXT("Trigger Dialog.H2.LastDoor (9 SafeConversation lines)"), Dialog->TriggerDialogForPlayer(KeyMixed, TEXT("Dialog.H2.LastDoor")), 9);
+	TestTrue(TEXT("Append SubtitleOnly Dialog.H7.Stage1 behind SafeConversation queue"), Dialog->TriggerDialogForPlayer(KeyMixed, TEXT("Dialog.H7.Stage1")) > 0);
+	TestTrue(TEXT("SafeConversation opens conversation UI"), Conv->TrySyncFromDialogChannel(World, KeyMixed));
+	TestTrue(TEXT("Conversation is active for SafeConversation"), Conv->IsConversationActive());
+	TestEqual(TEXT("Finding 3: Pending SubtitleOnly line (H7-04) was NOT pulled into SafeConversation Scene.Lines"),
+		Conv->GetStateMachine().Scene.Lines.Num(), 9);
+	Conv->AbortConversation(TEXT("EndUnitTest"));
 
 	return true;
 }

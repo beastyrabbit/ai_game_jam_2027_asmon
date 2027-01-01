@@ -143,10 +143,69 @@ struct FOutpostCoreArticulationDef
 	FName Unlock = NAME_None;
 };
 
-/** Merged contents of World/core.json across all installed core kits (e.g. service and future groups). */
+/** One linear keyframe on a K1 timed-track event (e.g. h8_brood_release: 17 keys, cm & UE deg, no physics/collision). */
+struct FOutpostTimedTrackKey
+{
+	float TimeSec = 0.f;
+	FVector PosCm = FVector::ZeroVector;
+	float Pitch = 0.f;
+	float Yaw = 0.f;
+	float Roll = 0.f;
+};
+
+/** One falling/animated piece track parsed from World/core.json events.<name>.tracks[]. */
+struct FOutpostTimedTrackDef
+{
+	int32 SourceIndex = INDEX_NONE;   // index in brut/hoehle.json
+	int32 InstanceIndex = INDEX_NONE; // index in merged bastion/szene.json (flying piece)
+	int32 GroundIndex = INDEX_NONE;   // index in merged bastion/szene.json (settled ground pile)
+	TArray<FOutpostTimedTrackKey> Keys;
+};
+
+/** Switch & intact-arch visibility state for reset / release / after phases of a timed-track event. */
+struct FOutpostTimedEventPhaseDef
+{
+	bool bIntact = true;
+	TArray<FName> Show;
+	TArray<FName> Hide;
+};
+
+/** Data-driven timed-track event (e.g. h8_brood_release) parsed from World/core.json. */
+struct FOutpostTimedTrackEventDef
+{
+	FName Name = NAME_None;
+	float DurationSec = 0.f;
+	TArray<int32> CaveIndices;      // indices in brut/hoehle.json (e.g. 133..136)
+	TArray<int32> CaveLightIndices; // light indices in brut/hoehle.json (e.g. 50..73)
+	FOutpostTimedEventPhaseDef ResetState;
+	FOutpostTimedEventPhaseDef ReleaseState;
+	FOutpostTimedEventPhaseDef AfterState;
+	TArray<FOutpostTimedTrackDef> Tracks;
+};
+
+enum class EOutpostTimedTrackPhase : uint8
+{
+	Reset = 0,
+	Release = 1,
+	After = 2,
+};
+
+/** Pure sampled result matching art-source/world/ring_state.py::sample(event, seconds). */
+struct FOutpostTimedTrackSampleResult
+{
+	EOutpostTimedTrackPhase Phase = EOutpostTimedTrackPhase::Reset;
+	bool bIntact = true;
+	TArray<FName> ShowSwitches;
+	TArray<FName> HideSwitches;
+	TMap<int32, bool> InstanceVisibility; // merged bastion/szene.json index -> visible
+	TMap<int32, FTransform> FlyingPoses;  // flying instanceIndex -> interpolated world transform
+};
+
+/** Merged contents of World/core.json across all installed core kits (e.g. service, altar, passage, outlook, ringfall). */
 struct FOutpostCoreConfig
 {
 	TMap<FName, FOutpostCoreEventDef> Events;
+	TMap<FName, FOutpostTimedTrackEventDef> TimedTrackEvents;
 	TMap<FName, FOutpostCorePhaseDef> Phases;
 	TArray<FOutpostCoreArticulationDef> Articulations;
 	bool bHasFallbackCm = false;
@@ -338,6 +397,48 @@ struct FOutpostKernPatchSpatialGrid
 	int32 QueryCandidateRows(const FVector& CameraPosCm, float MaxRadiusCm, TArray<int32>& OutRowIndices) const;
 };
 
+/** One roadside grass tuft parsed from the optional "verge" list in Plants/Wege.json (jam/pflanzen 183cb813). */
+struct FOutpostKernVergeTuft
+{
+	FName Mesh = NAME_None;
+	FVector PosCm = FVector::ZeroVector;
+	float Yaw = 0.f;
+	float Pitch = 0.f;
+	float Roll = 0.f;
+	FVector Scale = FVector::OneVector;
+	FName Zone = FName(TEXT("wegsaum"));
+};
+
+/** Optional roadside verge tufts + per-tier horizontal LOD/cull thresholds (m) from Plants/Wege.json. */
+struct FOutpostKernVergeData
+{
+	TArray<FOutpostKernVergeTuft> Tufts;
+	/** Per quality tier (0=Low, 1=Medium, 2=High): (LOD0->1 m, LOD1->2 m, cull m). Default: [6,14,32], [9,23,48], [12,32,72]. */
+	FVector LodThresholdsM[3] = {
+		FVector(6.0, 14.0, 32.0),
+		FVector(9.0, 23.0, 48.0),
+		FVector(12.0, 32.0, 72.0)
+	};
+	bool bHasVergeArray = false;
+
+	const FVector& GetThresholdsM(int32 QualityTier) const
+	{
+		return LodThresholdsM[FMath::Clamp(QualityTier, 0, 2)];
+	}
+};
+
+/** 2D spatial grid indexing Wege.json "verge" grass tufts into 20 m x 20 m cells for O(local) culling & LOD selection. */
+struct FOutpostKernVergeSpatialGrid
+{
+	float CellSizeCm = 2000.f;
+	TMap<FIntPoint, TArray<int32>> Cells;
+	int32 IndexedTuftCount = 0;
+
+	void Reset();
+	void BuildFrom(const FOutpostKernVergeData& Data, float InCellSizeCm = 2000.f);
+	int32 QueryCandidateTufts(const FVector& CameraPosCm, float MaxRadiusCm, TArray<int32>& OutIndices) const;
+};
+
 /** Telemetry snapshot produced per Kernwald evaluation (used for performance logging & 5-route tests). */
 struct FOutpostKernEvalStats
 {
@@ -349,10 +450,11 @@ struct FOutpostKernEvalStats
 	int32 VisibleNearGroups = 0;
 	int32 VisibleNearPlants = 0;
 	int32 VisibleFarGroups = 0;
+	int32 VisibleVergeTufts = 0;
 	int32 SpatialCellsVisited = 0;
 	int32 SpatialCandidateGroups = 0;
 
-	int32 TotalVisiblePlants() const { return VisibleTrees + VisibleNearPlants + VisibleFarGroups; }
+	int32 TotalVisiblePlants() const { return VisibleTrees + VisibleNearPlants + VisibleFarGroups + VisibleVergeTufts; }
 };
 
 /** Pure, unit-testable scene parsing, transform, LOD and door-mapping helpers. */
@@ -487,8 +589,28 @@ namespace OutpostSceneRules
 		TArray<FOutpostKernEvaluatedInstance>& OutInstances,
 		FOutpostKernEvalStats* OutStats = nullptr);
 
-	/** Parses optional Kernwald path/walkway parts (Plants/Wege.json or World/wege.json); collision ONLY where useUCX/collision is true. */
-	bool ParseKernPathsFile(const FString& FilePath, FOutpostSceneFile& OutFile, FString* OutError = nullptr);
+	/**
+	 * Parses optional Kernwald path/walkway parts (Plants/Wege.json or World/wege.json); collision ONLY where useUCX/collision is true.
+	 * Also reads optional "verge" grass tufts and "vergeLodM" distance thresholds (m) when present; works identically without them.
+	 */
+	bool ParseKernPathsFile(
+		const FString& FilePath,
+		FOutpostSceneFile& OutFile,
+		FString* OutError = nullptr,
+		FOutpostKernVergeData* OutVergeData = nullptr);
+
+	/** Evaluates roadside verge LOD (0, 1, 2) or -1 (culled beyond ThresholdsM.Z = 32/48/72 m) from horizontal distance in meters. */
+	int32 ComputeVergeLod(double HorizontalDistM, const FVector& ThresholdsM);
+
+	/** Spatial-grid evaluation of Wege.json "verge" grass tufts with horizontal LOD & culling beyond 32/48/72 m per tier. */
+	void EvaluateKernVergeSpatial(
+		const FOutpostKernVergeData& Data,
+		const FOutpostKernVergeSpatialGrid& Grid,
+		const FVector& CameraPosCm,
+		int32 QualityTier,
+		EOutpostKernDegradeStage DegradeStage,
+		TArray<FOutpostKernEvaluatedInstance>& OutInstances,
+		FOutpostKernEvalStats* OutStats = nullptr);
 
 	/** Fast deterministic hash over an HISM bucket's transforms so unchanged buckets skip ClearInstances/AddInstances. */
 	uint64 ComputeKernBucketHash(const TArray<FTransform>& Transforms);
@@ -498,6 +620,12 @@ namespace OutpostSceneRules
 
 	/** Returns the relative path under Content/Data/World/ for a courtyard state. */
 	FString CourtyardStateJsonPath(EOutpostCourtyardState State);
+
+	/** Deterministic linear pose/visibility sampler matching art-source/world/ring_state.py::sample(event, seconds). */
+	void SampleTimedTrackEvent(
+		const FOutpostTimedTrackEventDef& Event,
+		float ElapsedSeconds,
+		FOutpostTimedTrackSampleResult& OutSample);
 }
 
 /**
@@ -537,6 +665,24 @@ public:
 
 	/** K1: Restores courtyard state + all completed core events immediately without replaying animations (save load / late join). */
 	void ApplyCoreStateImmediate(const TArray<FName>& CompletedEvents, EOutpostCourtyardState CourtyardState);
+
+	/** K1 (H8 ringfall & generic timed-track events): triggers live server-time-driven playback or immediate 'after' state. */
+	bool TriggerTimedTrackEvent(FName EventName, bool bImmediate, double OverrideStartServerTime = -1.0);
+
+	/** K1: Resets a timed-track event from any state (release or after) back to 'reset', cancelling any running motion. */
+	bool ResetTimedTrackEvent(FName EventName);
+
+	/** K1: Applies a timed-track event at an explicit ElapsedSeconds relative to release (<0 reset, [0..dur) release, >=dur after). */
+	bool ApplyTimedTrackEventAtElapsed(FName EventName, float ElapsedSeconds);
+
+	/** K1: Server-authoritative trigger/reset replicating exact server start timestamp for mid-fall late joiners. */
+	static bool TriggerTimedTrackEventOnServer(UWorld* World, FName EventName);
+	static bool ResetTimedTrackEventOnServer(UWorld* World, FName EventName);
+
+	EOutpostTimedTrackPhase GetTimedTrackPhase(FName EventName) const;
+
+	/** True when this scene owns real imported/registered timed-track meshes for EventName (suppresses boss placeholder cubes). */
+	bool HasActiveTimedTrackMeshes(FName EventName) const;
 
 	/** K1: Rotates an unlocked articulation station (clamped to yawLimits/pitchLimits). Returns false if unknown or still locked. */
 	bool SetArticulationAngles(FName Station, float YawDeg, float PitchDeg, bool bImmediate = true);
@@ -622,6 +768,7 @@ public:
 	int32 GetPendingKernBucketUpdateCount() const { return PendingKernBucketUpdates.Num(); }
 	int32 GetKernPathCollisionPartCount() const { return KernPathCollisionPartCount; }
 	int32 GetKernPathVisualOnlyPartCount() const { return KernPathVisualOnlyPartCount; }
+	int32 GetKernVergeTuftCount() const { return KernVergeData.Tufts.Num(); }
 
 	/** Test helpers (used by Outpost.Scene.PointLightsW3, CoreEventsK1 & KernForestDynamic without requiring imported .uassets). */
 	void SpawnSectionLightsForTests(
@@ -633,6 +780,12 @@ public:
 		const FOutpostCoreConfig& InConfig,
 		const FOutpostSceneFile& File,
 		const TMap<int32, UStaticMeshComponent*>& SpawnedComps);
+	void RegisterTimedTrackSetupForTests(
+		const FOutpostCoreConfig& InConfig,
+		const TMap<int32, UStaticMeshComponent*>& BastionComps,
+		const TMap<int32, UStaticMeshComponent*>& CaveComps,
+		const TMap<int32, ULocalLightComponent*>& CaveLightComps,
+		const TMap<FName, TArray<UStaticMeshComponent*>>& SwitchComps);
 	void BuildKernFogBandsForTests(const TArray<FOutpostFogBandDef>& Bands);
 	void SetKernForestForTests(const FOutpostKernTreesFile& InTrees, const FOutpostKernPatchesFile& InPatches);
 	void StepKernForestUpdateForTests(const FVector& CameraPosCm, int32 QualityTier, bool bFlushAll);
@@ -827,7 +980,8 @@ private:
 		const FTransform& SectionTransform,
 		const TMap<int32, UStaticMeshComponent*>& SpawnedByIndex,
 		TArray<TObjectPtr<ULocalLightComponent>>& OutLights,
-		TArray<FSceneLightEntry>& OutLightEntries);
+		TArray<FSceneLightEntry>& OutLightEntries,
+		bool bRecordCaveLightIndices = false);
 
 	void UpdateSceneLightStates();
 	void UpdateCandleFlicker();
@@ -837,6 +991,8 @@ private:
 	void RefreshArticulationUnlocks();
 	void UpdateCoreArticulations(float DeltaSeconds);
 	void UpdateOscillatingParts();
+	void UpdateTimedTrackEvents();
+	double GetSharedServerTimeSeconds() const;
 
 	void AppendModularPlant(
 		const FOutpostPlantSpeciesDef& Species,
@@ -938,6 +1094,8 @@ private:
 	FOutpostKernTreesFile KernTreesData;
 	FOutpostKernPatchesFile KernPatchesData;
 	FOutpostKernPatchSpatialGrid KernPatchesGrid;
+	FOutpostKernVergeData KernVergeData;
+	FOutpostKernVergeSpatialGrid KernVergeGrid;
 	FOutpostKernEvalStats LastKernEvalStats;
 	bool bKernForestDynamicActive = false;
 	bool bKernForestDirty = false;
@@ -966,6 +1124,13 @@ private:
 
 	TArray<FKernFogEntry> KernFogEntries;
 
+	struct FTimedTrackRuntimeState
+	{
+		EOutpostTimedTrackPhase Phase = EOutpostTimedTrackPhase::Reset;
+		double StartServerTime = -1.0;
+		bool bPlaying = false;
+	};
+
 	TArray<FDynamicDoorEntry> DoorEntries;
 	TArray<FRotatingPartEntry> CourtyardRotatingParts;
 	TArray<FOscillatingPartEntry> OscillatingParts;
@@ -973,8 +1138,13 @@ private:
 	FOutpostCoreConfig CoreConfig;
 	TSet<FName> AppliedCoreEvents;
 	TMap<FName, bool> SwitchVisibilityState;
+	TMap<int32, TObjectPtr<UStaticMeshComponent>> BastionTimedTrackComps; // bastion/szene.json index -> flying or ground piece (NoCollision)
+	TMap<int32, int32> CaveTimedTrackSingleEntryByFileIndex;              // brut/hoehle.json index -> index in BaseSingleEntries
+	TMap<int32, int32> CaveLightEntryByFileIndex;                         // brut/hoehle.json light index -> index in BaseLightEntries
+	TMap<FName, FTimedTrackRuntimeState> TimedTrackStates;
 	TWeakObjectPtr<AOutpostQuestState> BoundCoreQuestState;
 	FDelegateHandle CoreQuestEventHandle;
+	FDelegateHandle CoreQuestEventResetHandle;
 	bool bCoreOscillationActive = false;
 
 	// Event animation handles (W2)

@@ -435,6 +435,32 @@ bool FOutpostRescueUnreachableBodyAndAllyBossSaveTest::RunTest(const FString&)
 			TestFalse(TEXT("A3: Player2 stood back up after boss reset"), Player2->IsDowned());
 			TestTrue(TEXT("A3: Player2 is Alive at safe boss entrance"), Player2->IsAlive());
 
+			// Finding 9: Both players (including Player2 who died BEHIND Porter on the -X side) MUST land at the
+			// fixed verified courtyard entrance (-2600, 0, 96), strictly outside the boss arena!
+			const FVector FixedPorterEntrance = OutpostRescueRules::ResolveFixedBossEntrance(*BossComp->GetBossDef());
+			TestFalse(TEXT("Finding 9: Fixed Porter entrance is outside Porter boss arena"),
+				UOutpostBossComponent::IsPointInsideBossArena(*BossComp->GetBossDef(), FixedPorterEntrance));
+			TestTrue(TEXT("Finding 9: Player1 stood up at fixed Porter entrance"),
+				FVector::Dist2D(Player1->GetActorLocation(), FixedPorterEntrance) <= 1050.f);
+			TestTrue(TEXT("Finding 9: Player2 (died behind Porter) ALSO stood up at fixed Porter entrance, not wrong side"),
+				FVector::Dist2D(Player2->GetActorLocation(), FixedPorterEntrance) <= 1050.f);
+
+			// Verify BroodMother fixed entrance as well (nest5_wandbild anteroom west of cave, outside arena)
+			const int32 BroodIdx = UOutpostData::Get(World).FindBossIndexById(TEXT("broodmother"));
+			if (TestTrue(TEXT("BroodMother boss def present"), BroodIdx != INDEX_NONE))
+			{
+				const FOutpostBossDef& BroodDef = UOutpostData::Get(World).Bosses()[BroodIdx];
+				const FVector FixedBroodEntrance = OutpostRescueRules::ResolveFixedBossEntrance(BroodDef);
+				TestFalse(TEXT("Finding 9: Fixed BroodMother entrance is outside BroodMother arena"),
+					UOutpostBossComponent::IsPointInsideBossArena(BroodDef, FixedBroodEntrance));
+				TestTrue(TEXT("Finding 9: Fixed BroodMother entrance is on west anteroom side (nest5_wandbild)"),
+					FixedBroodEntrance.X < BroodDef.GetArenaCenter().X - BroodDef.ArenaRadiusCm);
+				FVector VerifiedBroodSpot = FVector::ZeroVector;
+				bool bBroodFallback = false;
+				TestTrue(TEXT("Finding 9: Fixed BroodMother entrance resolves walkable floor in graybox"),
+					OutpostRescueRules::ResolveSafeStandUpLocation(World, Player1, FixedBroodEntrance, FixedBroodEntrance, VerifiedBroodSpot, bBroodFallback));
+			}
+
 			// Verify full player movement control was genuinely regained after boss reset!
 			const FVector PosAfterReset = Player1->GetActorLocation();
 			Router->ResetAllGameplayInputs();

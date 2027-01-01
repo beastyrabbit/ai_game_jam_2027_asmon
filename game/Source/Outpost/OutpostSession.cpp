@@ -537,6 +537,17 @@ void UOutpostSessionSubsystem::QuitToMenu()
 	{
 		RequestLocalWorldReload(TEXT(""));
 	}
+	else if (UWorld* LocalWorld = GetGameInstance() ? GetGameInstance()->GetWorld() : nullptr)
+	{
+		// Halt the solo simulation immediately on return to Main Menu (never pause multiplayer servers!).
+		if (LocalWorld->IsGameWorld() && LocalWorld->GetNetMode() == NM_Standalone)
+		{
+			if (APlayerController* PC = LocalWorld->GetFirstPlayerController())
+			{
+				PC->SetPause(true);
+			}
+		}
+	}
 }
 
 void UOutpostSessionSubsystem::QuitGame()
@@ -590,6 +601,17 @@ void UOutpostSessionSubsystem::StartLocalOfflineSession(const FText& Notice)
 	if (bWasNetworkActive)
 	{
 		RequestLocalWorldReload(TEXT("room=graybox"));
+	}
+	else if (UWorld* LocalWorld = GetGameInstance() ? GetGameInstance()->GetWorld() : nullptr)
+	{
+		// Unpause standalone solo simulation once Play / PlayOffline starts gameplay.
+		if (LocalWorld->IsGameWorld() && LocalWorld->GetNetMode() == NM_Standalone && LocalWorld->IsPaused())
+		{
+			if (APlayerController* PC = LocalWorld->GetFirstPlayerController())
+			{
+				PC->SetPause(false);
+			}
+		}
 	}
 }
 

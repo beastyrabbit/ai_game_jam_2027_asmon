@@ -1154,18 +1154,20 @@ bool FOutpostBossBroodScalingCeilingFallAndResetTest::RunTest(const FString& Par
 		QuestSys->IsQuestCompletedForPlayer(Key, TEXT("h8_down_into_nest")));
 	TestFalse(TEXT("Lift still LOCKED while still falling (Finding 7)"), Lift->IsBossDead());
 
-	// Step replicated gravity fall until Brood Mother impacts the cave floor.
+	// Step time-coupled AS_Mater_Drop descent until exact impact at 1.933 s (45 * 0.05 = 2.25 s).
 	const float HeightBeforeFall = Brood->GetActorLocation().Z;
-	for (int32 Step = 0; Step < 40 && Brood->IsAlive(); ++Step)
+	for (int32 Step = 0; Step < 45 && Brood->IsAlive(); ++Step)
 	{
 		Boss->StepCeilingFallForTest(0.05f);
 	}
 	QuestSys->Tick(0.1f);
 
 	TestFalse(TEXT("BroodMother died EXACTLY on cave floor impact (Finding 7)"), Brood->IsAlive());
-	TestTrue(TEXT("BroodMother physically dropped down onto cave floor"),
+	const FTransform ExpectedLanded = OutpostBossRules::GetBroodLandedWorldTransform(*Def);
+	TestTrue(TEXT("BroodMother physically dropped along Mater.json world matrices onto (-2905, 1800, -2600) facing -X"),
 		Brood->GetActorLocation().Z < HeightBeforeFall - 600.f
-		&& FMath::Abs(Brood->GetActorLocation().Z - (Def->FloorZ + 140.f)) <= 20.f);
+		&& FVector::Dist(Brood->GetActorLocation(), ExpectedLanded.GetLocation()) <= 15.f
+		&& FVector::DotProduct(Brood->GetActorForwardVector().GetSafeNormal2D(), FVector(-1.f, 0.f, 0.f)) >= 0.99f);
 	TestTrue(TEXT("Quest H8 completed cleanly on floor impact (Finding 7)"),
 		QuestSys->IsQuestCompletedForPlayer(Key, TEXT("h8_down_into_nest")));
 	TestTrue(TEXT("Real Lift unlocked cleanly on floor impact (Finding 7)"), Lift->IsBossDead());
@@ -1611,6 +1613,408 @@ bool FOutpostBossI6bDownedRestartAndDroneIgnoreTest::RunTest(const FString& Para
 		TestTrue(TEXT("Falling BroodMother stays in CeilingFall after global reset (A6)"), BroodBoss->IsFallingToDeath());
 	}
 
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostBossBroodReleaseEventResetReloadLateJoinTest,
+	"Outpost.Boss.BroodReleaseEventResetReloadAndLateJoin",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostBossBroodReleaseEventResetReloadLateJoinTest::RunTest(const FString& Parameters)
+{
+	// 1. Live victory: 0.4 s invulnerable shudder -> h8_brood_release fires ONCE -> ring breaks collision-free ->
+	//    player underneath is gently pushed out with 0 damage -> floor impact completes H8!
+	FOutpostBroodReleaseNetState SavedVictoryNetState;
+	{
+		FBossTestWorld Harness;
+		if (!TestTrue(TEXT("Victory test world created"), Harness.Create()))
+		{
+			return false;
+		}
+		UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(Harness.World);
+		AOutpostLift* Lift = AOutpostLift::SpawnGroupLift(Harness.World, 0);
+		FActorSpawnParameters Params;
+		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		// Place player directly underneath Brood Mother at cave center to verify safe zero-damage pushout!
+		AOutpostCharacter* Player = Harness.World->SpawnActor<AOutpostCharacter>(FVector(-2200.f, 1800.f, -2500.f), FRotator::ZeroRotator, Params);
+		if (!TestNotNull(TEXT("QuestSubsystem available"), QuestSys)
+			|| !TestNotNull(TEXT("Lift spawned"), Lift)
+			|| !TestNotNull(TEXT("Player spawned directly under Brood Mother"), Player))
+		{
+			return false;
+		}
+
+		const FString Key = UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(Player);
+		QuestSys->RegisterOrRestorePlayer(Key, 0);
+		TestTrue(TEXT("Jump to h8_down_into_nest"), QuestSys->JumpToQuest(TEXT("h8_down_into_nest"), Key, false));
+		TestTrue(TEXT("Complete h8_enter_nest"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+		TestTrue(TEXT("Complete h8_reach_cave"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+
+		AOutpostEnemy* Brood = nullptr;
+		for (TActorIterator<AOutpostEnemy> It(Harness.World); It; ++It)
+		{
+			if (It->IsAlive() && It->GetQuestEnemyTag() == FName(TEXT("Enemy.Boss.BroodMother")))
+			{
+				Brood = *It;
+				break;
+			}
+		}
+		UOutpostBossComponent* Boss = Brood ? Brood->GetBossComponent() : nullptr;
+		AOutpostBroodReleaseState* ReleaseState = AOutpostBroodReleaseState::Find(Harness.World);
+		if (!TestNotNull(TEXT("BroodMother spawned"), Boss)
+			|| !TestNotNull(TEXT("AOutpostBroodReleaseState created for cave ring"), ReleaseState))
+		{
+			return false;
+		}
+
+		// Ring starts intact with 4 strictly NoCollision pieces at ~10 m height.
+		TestFalse(TEXT("h8_brood_release starts intact before victory"), ReleaseState->IsReleased());
+		TestEqual(TEXT("Four cave ring pieces built"), ReleaseState->GetRingPieceMeshes().Num(), 4);
+		for (const TObjectPtr<UStaticMeshComponent>& Piece : ReleaseState->GetRingPieceMeshes())
+		{
+			TestTrue(TEXT("Ring piece has NoCollision (Requirement 3)"),
+				Piece && Piece->GetCollisionEnabled() == ECollisionEnabled::NoCollision);
+		}
+
+		int32 DelegateReleaseCalls = 0;
+		int32 DelegateResetCalls = 0;
+		bool bLastDelegateInstant = true;
+		FName LastEventName = NAME_None;
+		const FDelegateHandle Handle = AOutpostBroodReleaseState::OnBroodReleaseEvent().AddLambda(
+			[&](UWorld* W, FName EvName, bool bReleased, bool bInstant)
+			{
+				if (W == Harness.World)
+				{
+					LastEventName = EvName;
+					bLastDelegateInstant = bInstant;
+					if (bReleased) { DelegateReleaseCalls++; } else { DelegateResetCalls++; }
+				}
+			});
+
+		const float HealthBeforeFall = Player->GetHealth();
+		const FOutpostBossDef* BroodDef = Boss->GetBossDef();
+		const FOutpostBossCeilingDropDef DropDef = OutpostBossRules::ResolveCeilingDropTimings(*BroodDef);
+		TestEqual(TEXT("Drop clip name loaded from bosses.json"), DropDef.DropClipName, FString(TEXT("AS_Mater_Drop")));
+		TestTrue(TEXT("Release time loaded as 0.400 s"), FMath::IsNearlyEqual(DropDef.ReleaseSeconds, 0.400f, 0.002f));
+		TestTrue(TEXT("Impact time loaded as 1.933 s"), FMath::IsNearlyEqual(DropDef.ImpactSeconds, 1.933f, 0.002f));
+		TestTrue(TEXT("End time loaded as 2.400 s"), FMath::IsNearlyEqual(DropDef.EndSeconds, 2.400f, 0.002f));
+
+		// Verify all 3 cover-rock safe spots (12.5 m from cave center, 84x84x205 cm player envelope, >= 3.36 m from boss):
+		// strictly outside AS_Mater_Drop footprint, clear of cover rock OBB, and NEVER displaced by pushout!
+		const FVector CaveOrigin = BroodDef->GetArenaCenter();
+		for (int32 r = 0; r < BroodDef->CoverRocks.Num(); ++r)
+		{
+			const FOutpostBossLandmarkDef& Rock = BroodDef->CoverRocks[r];
+			const FVector SafeSpot = OutpostBossRules::GetCoverRockSafeSpot(*BroodDef, Rock);
+			const float DistFromCenter = FVector::Dist2D(SafeSpot, CaveOrigin);
+			const float BossClearance = OutpostBossRules::Distance2DToBroodImpactFootprint(DropDef, SafeSpot);
+			TestTrue(FString::Printf(TEXT("Cover rock %d safe spot sits at 12.5 m from center (got %.1f cm)"), r, DistFromCenter),
+				FMath::IsNearlyEqual(DistFromCenter, OutpostBossRules::BroodCoverSafeSpotRadiusCm, 5.f));
+			TestFalse(FString::Printf(TEXT("Cover rock %d safe spot is strictly outside AS_Mater_Drop footprint"), r),
+				OutpostBossRules::IsInsideBroodImpactFootprint(DropDef, SafeSpot, 0.f));
+			TestTrue(FString::Printf(TEXT("Cover rock %d safe spot keeps >= 3.36 m clearance from boss impact (got %.1f cm)"), r, BossClearance),
+				BossClearance >= OutpostBossRules::BroodCoverSafeMinBossClearanceCm);
+			TestFalse(FString::Printf(TEXT("Cover rock %d safe spot clears rock OBB for 84x84 cm player"), r),
+				OutpostBossRules::IsPointInsideLandmark2D(Rock, FVector2D(SafeSpot.X, SafeSpot.Y), OutpostBossRules::BroodCoverSafePlayerHalfWidthCm));
+			FVector IgnoredOut = FVector::ZeroVector;
+			TestFalse(FString::Printf(TEXT("Player standing at cover rock %d safe spot is NEVER pushed"), r),
+				OutpostBossRules::ComputeBroodLandingSafePushout(*BroodDef, SafeSpot, IgnoredOut));
+		}
+
+		// Spawn a second player standing behind cave_rock_sw (12.5 m safe spot) to verify 0.0 cm displacement during live fall!
+		const FVector SwSafeSpot = OutpostBossRules::GetCoverRockSafeSpot(*BroodDef, BroodDef->CoverRocks[1]);
+		const FVector SwStartPos(SwSafeSpot.X, SwSafeSpot.Y, BroodDef->FloorZ + 100.f);
+		AOutpostCharacter* CoverPlayer = Harness.World->SpawnActor<AOutpostCharacter>(SwStartPos, FRotator::ZeroRotator, Params);
+		TestNotNull(TEXT("Second player spawned behind cave_rock_sw at 12.5 m safe spot"), CoverPlayer);
+		const float CoverPlayerHealthBefore = CoverPlayer ? CoverPlayer->GetHealth() : 0.f;
+
+		// Verify Mater.json world matrices (placement.ue_world_matrix + 73 drop.ue_world_matrices @ 30 Hz, transposed once):
+		TestTrue(TEXT("Mater placement.ue_world_matrix loaded into bosses.json"), BroodDef->CeilingDrop.HasHangWorldMatrix());
+		TestTrue(TEXT("Mater landed world matrix loaded into bosses.json"), BroodDef->CeilingDrop.HasLandedWorldMatrix());
+		TestEqual(TEXT("All 73 Mater drop.ue_world_matrices loaded at 30 Hz"), BroodDef->CeilingDrop.DropWorldMatrices.Num(), 73);
+		const FTransform HangXform = OutpostBossRules::GetBroodHangWorldTransform(*BroodDef);
+		const FTransform LandedXform = OutpostBossRules::GetBroodLandedWorldTransform(*BroodDef);
+		TestTrue(TEXT("Hanging origin matches placement.ue_world_matrix (-2884.79, 1800, -1647.58)"),
+			FVector::Dist(HangXform.GetLocation(), FVector(-2884.793f, 1800.f, -1647.580f)) <= 1.f);
+		TestTrue(TEXT("Landed origin matches Mater.json (-2905, 1800, -2600)"),
+			FVector::Dist(LandedXform.GetLocation(), FVector(-2905.f, 1800.f, -2600.f)) <= 0.5f);
+		TestTrue(TEXT("Landed facing points strictly toward -X"),
+			FVector::DotProduct(LandedXform.GetUnitAxis(EAxis::X), FVector(-1.f, 0.f, 0.f)) >= 0.999f);
+		TestTrue(TEXT("Spawned BroodMother starts in Hanging pose at placement.ue_world_matrix (not pulled to floor)"),
+			Boss->GetBroodPose() == EOutpostBroodPose::Hanging
+			&& Boss->IsBroodHangingOrDropping()
+			&& Brood->GetCharacterMovement()->MovementMode == MOVE_Flying
+			&& FVector::Dist(Brood->GetActorLocation(), HangXform.GetLocation()) <= 2.f);
+
+		// Verify attack-to-Mater-clip mapping while hanging (Slash, Arc, Roots, Scream, BroodPulse).
+		TestTrue(TEXT("brood_claw_swipe maps to Slash clip"),
+			Boss->TriggerBroodAttackForTest(TEXT("brood_claw_swipe"), FVector(-1.f, 0.f, 0.f)) != 0
+			&& Boss->GetActiveClipId() == FName(TEXT("Slash")));
+		TestTrue(TEXT("brood_acid_arc maps to Arc clip"),
+			Boss->TriggerBroodAttackForTest(TEXT("brood_acid_arc"), FVector(-1.f, 0.f, 0.f)) != 0
+			&& Boss->GetActiveClipId() == FName(TEXT("Arc")));
+		TestTrue(TEXT("brood_roots_inner maps to Roots clip"),
+			Boss->TriggerBroodAttackForTest(TEXT("brood_roots_inner"), FVector(-1.f, 0.f, 0.f)) != 0
+			&& Boss->GetActiveClipId() == FName(TEXT("Roots")));
+		TestTrue(TEXT("brood_scream maps to Scream clip"),
+			Boss->TriggerBroodAttackForTest(TEXT("brood_scream"), FVector(-1.f, 0.f, 0.f)) != 0
+			&& Boss->GetActiveClipId() == FName(TEXT("Scream")));
+
+		Brood->RecordDamageContributor(Player);
+		Brood->ApplyHit(0, Brood->GetMaxHealth() + 500.f, FVector::ForwardVector, 0.f, Player);
+		TestEqual(TEXT("CeilingFall switches replicated clip to Drop"), Boss->GetActiveClipId(), FName(TEXT("Drop")));
+		TestEqual(TEXT("CeilingFall sets BroodPose to Dropping"),
+			static_cast<int32>(Boss->GetBroodPose()), static_cast<int32>(EOutpostBroodPose::Dropping));
+
+		// 1a. During the 0.400 s shudder (0..0.35 s): defeated & invulnerable, NOT released, NOT falling yet, player already nudging gently outward.
+		TestTrue(TEXT("BroodMother immediately invulnerable during 0.4 s shudder (Requirement 1)"), Brood->IsInvulnerable());
+		TestTrue(TEXT("BroodMother in CeilingFall shudder state"), Boss->IsFallingToDeath());
+		const float HangZ = Brood->GetActorLocation().Z;
+		for (int32 s = 0; s < 7; ++s) // 0.35 s < 0.400 s
+		{
+			Boss->StepCeilingFallForTest(0.05f);
+		}
+		TestFalse(TEXT("h8_brood_release has NOT fired before 0.400 s shudder completes"), ReleaseState->IsReleased());
+		TestEqual(TEXT("Delegate not yet fired during shudder"), DelegateReleaseCalls, 0);
+		TestTrue(TEXT("BroodMother stays aloft during shudder"), FMath::IsNearlyEqual(Brood->GetActorLocation().Z, HangZ, 2.f));
+
+		// 1b. Step to 1.90 s (31 more * 0.05 = 1.90 s total): release fired at 0.400 s, player ALREADY clear by 1.9 s, impact NOT yet reached (< 1.933 s)!
+		for (int32 s = 0; s < 31; ++s)
+		{
+			Boss->StepCeilingFallForTest(0.05f);
+		}
+		TestTrue(TEXT("h8_brood_release fired at 0.400 s"), ReleaseState->IsReleased());
+		TestEqual(TEXT("h8_brood_release fired STRICTLY ONCE"), ReleaseState->GetServerTriggerCount(), 1);
+		TestTrue(TEXT("Before 1.933 s impact, BroodMother has not yet completed death"), Brood->IsAlive());
+		TestFalse(TEXT("Player is already gently pushed outside the entire AS_Mater_Drop footprint by 1.90 s"),
+			OutpostBossRules::IsInsideBroodImpactFootprint(DropDef, Player->GetActorLocation(), 0.f));
+		TestTrue(TEXT("Player took ZERO damage while being pushed clear"),
+			FMath::IsNearlyEqual(Player->GetHealth(), HealthBeforeFall, 0.01f));
+
+		// 1c. Step past 1.933 s (1 more 0.05 s step -> 1.95 s >= 1.933 s): impact, sound & quest victory land together!
+		Boss->StepCeilingFallForTest(0.05f);
+		QuestSys->Tick(0.1f);
+
+		TestEqual(TEXT("Delegate fired strictly once with h8_brood_release"), DelegateReleaseCalls, 1);
+		TestEqual(TEXT("Event name is h8_brood_release"), LastEventName, OutpostBossRules::BroodReleaseWorldEventName);
+		TestFalse(TEXT("Live victory triggers animated release (bInstant == false)"), bLastDelegateInstant);
+		TestFalse(TEXT("BroodMother completed death EXACTLY at 1.933 s impact"), Brood->IsAlive());
+		TestTrue(TEXT("Quest H8 completed on impact"), QuestSys->IsQuestCompletedForPlayer(Key, TEXT("h8_down_into_nest")));
+		TestTrue(TEXT("Lift unlocked on impact"), Lift->IsBossDead());
+		TestTrue(TEXT("Player still at full pre-fall HP after impact (Requirement 3)"),
+			FMath::IsNearlyEqual(Player->GetHealth(), HealthBeforeFall, 0.01f));
+		if (CoverPlayer)
+		{
+			TestTrue(TEXT("Player standing behind cover rock (12.5 m) was NOT displaced at all during live fall"),
+				FVector::Dist2D(CoverPlayer->GetActorLocation(), SwStartPos) < 0.5f);
+			TestTrue(TEXT("Player standing behind cover rock took ZERO damage"),
+				FMath::IsNearlyEqual(CoverPlayer->GetHealth(), CoverPlayerHealthBefore, 0.01f));
+		}
+		for (const TObjectPtr<UStaticMeshComponent>& Piece : ReleaseState->GetRingPieceMeshes())
+		{
+			TestTrue(TEXT("Broken ring debris keeps NoCollision"),
+				Piece && Piece->GetCollisionEnabled() == ECollisionEnabled::NoCollision);
+		}
+
+		// Snapshot server replicated state for Late-Join check below!
+		SavedVictoryNetState = ReleaseState->GetReleaseState();
+
+		// 2. Boss reset reverts h8_brood_release back to intact state AND restores Hanging pose at placement.ue_world_matrix!
+		Boss->ResetBossEncounter();
+		TestFalse(TEXT("ResetBossEncounter reverts h8_brood_release back to intact (Requirement 2)"), ReleaseState->IsReleased());
+		TestEqual(TEXT("ResetBossEncounter restores BroodPose to Hanging"),
+			static_cast<int32>(Boss->GetBroodPose()), static_cast<int32>(EOutpostBroodPose::Hanging));
+		TestEqual(TEXT("ResetBossEncounter restores ActiveClipId to Hang"), Boss->GetActiveClipId(), FName(TEXT("Hang")));
+		TestTrue(TEXT("ResetBossEncounter restores placement.ue_world_matrix and MOVE_Flying (not pulled to floor)"),
+			Brood->GetCharacterMovement()->MovementMode == MOVE_Flying
+			&& FMath::IsNearlyZero(Brood->GetCharacterMovement()->GravityScale)
+			&& FVector::Dist(Brood->GetActorLocation(), HangXform.GetLocation()) <= 2.f);
+		TestEqual(TEXT("Reset broadcast fired cleanly"), DelegateResetCalls, 1);
+
+		// 2b. Verify grounded post-landing stance (-2905, 1800, -2600 facing -X) and clean reset back to Hanging!
+		Boss->ForceEnterGroundedPoseForTest();
+		TestEqual(TEXT("Grounded stance sets BroodPose to Grounded"),
+			static_cast<int32>(Boss->GetBroodPose()), static_cast<int32>(EOutpostBroodPose::Grounded));
+		TestEqual(TEXT("Grounded stance sets ActiveClipId to Idle"), Boss->GetActiveClipId(), FName(TEXT("Idle")));
+		TestTrue(TEXT("Grounded stance places origin at (-2905, 1800, -2600) facing -X"),
+			FVector::Dist(Brood->GetActorLocation(), LandedXform.GetLocation()) <= 2.f
+			&& FVector::DotProduct(Brood->GetActorForwardVector().GetSafeNormal2D(), FVector(-1.f, 0.f, 0.f)) >= 0.99f);
+		Boss->ResetBossEncounter();
+		TestEqual(TEXT("Reset from Grounded returns cleanly to Hanging pose"),
+			static_cast<int32>(Boss->GetBroodPose()), static_cast<int32>(EOutpostBroodPose::Hanging));
+		TestTrue(TEXT("Reset from Grounded returns to placement.ue_world_matrix"),
+			FVector::Dist(Brood->GetActorLocation(), HangXform.GetLocation()) <= 2.f);
+		for (const TObjectPtr<UStaticMeshComponent>& Piece : ReleaseState->GetRingPieceMeshes())
+		{
+			TestTrue(TEXT("Ring piece visible & intact again after boss reset"), Piece && Piece->IsVisible());
+		}
+
+		AOutpostBroodReleaseState::OnBroodReleaseEvent().Remove(Handle);
+	}
+
+	// 3. Reload after victory: fresh world with saved completed H8 immediately applies final state (bInstant == true)!
+	{
+		FBossTestWorld ReloadHarness;
+		if (!TestTrue(TEXT("Reload test world created"), ReloadHarness.Create()))
+		{
+			return false;
+		}
+		UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(ReloadHarness.World);
+		const FString SavedKey(TEXT("player_saved_winner"));
+		QuestSys->RegisterOrRestorePlayer(SavedKey, 0);
+		FOutpostPlayerQuestSaveData SaveData;
+		SaveData.PlayerKey = SavedKey;
+		SaveData.CompletedQuests.Add(FName(TEXT("h8_down_into_nest")));
+		TestTrue(TEXT("Import saved quest progress with H8 already completed"), QuestSys->ImportPlayerQuestSave(SaveData, true));
+
+		AOutpostBroodReleaseState* ReloadRelease = AOutpostBroodReleaseState::FindOrSpawn(ReloadHarness.World);
+		if (TestNotNull(TEXT("Release state spawned in reloaded world"), ReloadRelease))
+		{
+			TestTrue(TEXT("SyncFromQuestProgressOnServer recognizes H8 victory on reload"),
+				ReloadRelease->SyncFromQuestProgressOnServer(SavedKey));
+			TestTrue(TEXT("Reload after victory immediately sets h8_brood_release == released (Requirement 2)"),
+				ReloadRelease->IsReleased());
+			TestTrue(TEXT("Reload after victory applies final state instantly without animation (bInstant == true)"),
+				ReloadRelease->WasLastApplyInstant() && !ReloadRelease->IsBreakAnimationPlaying());
+		}
+
+		// 4. Second player joins AFTER victory (Late-Join initial replication):
+		//    even though server's live state had bInstantEndState=false, the late joiner receives bInstant=true!
+		FActorSpawnParameters LateParams;
+		LateParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		AOutpostBroodReleaseState* LateJoinClientView = ReloadHarness.World->SpawnActor<AOutpostBroodReleaseState>(
+			FVector(-2200.f, 1800.f, -1600.f), FRotator::ZeroRotator, LateParams);
+		if (TestNotNull(TEXT("Late-join client replica created"), LateJoinClientView))
+		{
+			TestFalse(TEXT("Live server snapshot had bInstantEndState=false"), SavedVictoryNetState.bInstantEndState);
+			LateJoinClientView->ApplyReplicatedStateForLateJoiner(SavedVictoryNetState);
+			TestTrue(TEXT("Late-joining second player sees h8_brood_release == released"), LateJoinClientView->IsReleased());
+			TestTrue(TEXT("Late-joining second player gets immediate final state without replaying break animation"),
+				LateJoinClientView->WasLastApplyInstant() && !LateJoinClientView->IsBreakAnimationPlaying());
+		}
+	}
+
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostBossAmmoCratesTest,
+	"Outpost.Boss.AmmoCratesRefillPerPlayerCooldownResetAndEntranceReach",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostBossAmmoCratesTest::RunTest(const FString& Parameters)
+{
+	FBossTestWorld Harness;
+	if (!TestTrue(TEXT("Ammo crate test world created"), Harness.Create()))
+	{
+		return false;
+	}
+	const UOutpostData* Data = UOutpostData::Find(Harness.World);
+	AOutpostEnemy* Porter = SpawnQuestPorter(Harness.World, FVector(-5800.f, 0.f, 0.f));
+	AOutpostEnemy* Brood = SpawnQuestBroodMother(Harness.World);
+	UOutpostBossComponent* PorterBoss = Porter ? Porter->GetBossComponent() : nullptr;
+	UOutpostBossComponent* BroodBoss = Brood ? Brood->GetBossComponent() : nullptr;
+	if (!TestNotNull(TEXT("OutpostData loaded"), Data)
+		|| !TestNotNull(TEXT("Porter boss spawned"), PorterBoss)
+		|| !TestNotNull(TEXT("BroodMother boss spawned"), BroodBoss))
+	{
+		return false;
+	}
+
+	// 1. Both arenas spawn real replicated AOutpostBossAmmoCrate actors (not visual-only props).
+	TestEqual(TEXT("Porter hall spawns 3 usable ammo crates (east doorway, north lift, south rim)"),
+		PorterBoss->GetAmmoCrates().Num(), 3);
+	TestEqual(TEXT("Brood Mother cave spawns 3 usable ammo crates (west doorway, south rim, north rim)"),
+		BroodBoss->GetAmmoCrates().Num(), 3);
+
+	// 2. Crates must be reachable directly from arena entrances WITHOUT running through the boss!
+	const FVector PorterPos(-5800.f, 0.f, 0.f);
+	const FVector PorterEastDoor(-2950.f, 0.f, 0.f);
+	const FVector PorterNorthLift(-4600.f, 2000.f, 0.f);
+	AOutpostBossAmmoCrate* PorterEastCrate = PorterBoss->GetAmmoCrates()[0].Get();
+	AOutpostBossAmmoCrate* PorterNorthCrate = PorterBoss->GetAmmoCrates()[1].Get();
+	TestTrue(TEXT("porter_ammo_east reachable from east doorway without crossing Porter"),
+		PorterEastCrate && OutpostBossRules::IsCrateReachableWithoutCrossingBoss(PorterEastDoor, PorterEastCrate->GetActorLocation(), PorterPos, 900.f));
+	TestTrue(TEXT("porter_ammo_north reachable from north lift without crossing Porter"),
+		PorterNorthCrate && OutpostBossRules::IsCrateReachableWithoutCrossingBoss(PorterNorthLift, PorterNorthCrate->GetActorLocation(), PorterPos, 900.f));
+
+	const FVector CaveWestDoor(-4200.f, 1800.f, -2600.f);
+	AOutpostBossAmmoCrate* CaveWestCrate = BroodBoss->GetAmmoCrates()[0].Get();
+	const FOutpostBossCeilingDropDef BroodDrop = OutpostBossRules::ResolveCeilingDropTimings(*BroodBoss->GetBossDef());
+	TestTrue(TEXT("cave_ammo_west reachable from west cave entrance without crossing Brood Mother"),
+		CaveWestCrate
+		&& OutpostBossRules::IsCrateReachableWithoutCrossingBoss(CaveWestDoor, CaveWestCrate->GetActorLocation(), Brood->GetActorLocation(), 700.f)
+		&& !OutpostBossRules::IsInsideBroodImpactFootprint(BroodDrop, CaveWestCrate->GetActorLocation(), 0.f));
+
+	// 3. Server-decided per-player refill + independent per-player cooldown + immediate ready after boss reset!
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AOutpostCharacter* PlayerA = Harness.World->SpawnActor<AOutpostCharacter>(
+		PorterEastCrate->GetActorLocation() + FVector(450.f, 0.f, 100.f), FRotator::ZeroRotator, Params);
+	AOutpostCharacter* PlayerB = Harness.World->SpawnActor<AOutpostCharacter>(
+		PorterEastCrate->GetActorLocation() + FVector(60.f, 0.f, 100.f), FRotator::ZeroRotator, Params);
+	AOutpostCharacter* RescueDrone = Harness.World->SpawnActor<AOutpostCharacter>(
+		PorterEastCrate->GetActorLocation() + FVector(30.f, 0.f, 100.f), FRotator::ZeroRotator, Params);
+	if (!TestNotNull(TEXT("PlayerA spawned"), PlayerA)
+		|| !TestNotNull(TEXT("PlayerB spawned"), PlayerB)
+		|| !TestNotNull(TEXT("RescueDrone spawned"), RescueDrone))
+	{
+		return false;
+	}
+	RescueDrone->Tags.Add(OutpostEnemyRules::RescueDroneTag);
+
+	int32 RefillCallbacks = 0;
+	int32 LastRefilledSlots = 0;
+	const FDelegateHandle Handle = AOutpostBossAmmoCrate::OnAmmoCrateUsedOnServer().AddLambda(
+		[&](UWorld* W, AOutpostCharacter* P, const FString& CrateId, int32 Slots)
+		{
+			if (W == Harness.World)
+			{
+				RefillCallbacks++;
+				LastRefilledSlots = Slots;
+			}
+		});
+
+	// Out-of-range player & Rescue Drone are rejected by server.
+	TestFalse(TEXT("Out-of-range player cannot use ammo crate"),
+		UOutpostBossComponent::TryUseNearbyAmmoCrateOnServer(Harness.World, PlayerA, 10.0));
+	TestFalse(TEXT("Rescue Drone cannot use ammo crate"),
+		UOutpostBossComponent::TryUseNearbyAmmoCrateOnServer(Harness.World, RescueDrone, 10.0));
+
+	// Move PlayerA into range -> succeeds, starts PlayerA's cooldown while PlayerB remains independently ready!
+	PlayerA->SetActorLocation(PorterEastCrate->GetActorLocation() + FVector(80.f, 0.f, 100.f), false, nullptr, ETeleportType::TeleportPhysics);
+	TestTrue(TEXT("PlayerA uses porter_ammo_east on server"),
+		UOutpostBossComponent::TryUseNearbyAmmoCrateOnServer(Harness.World, PlayerA, 10.0));
+	TestEqual(TEXT("Refill callback fired with >= 1 carried finite-reserve slot"), RefillCallbacks, 1);
+	TestTrue(TEXT("At least one carried weapon slot refilled"), LastRefilledSlots >= 1);
+	TestFalse(TEXT("PlayerA blocked during per-player cooldown (t=20 s < 55 s)"),
+		UOutpostBossComponent::TryUseNearbyAmmoCrateOnServer(Harness.World, PlayerA, 20.0));
+	TestTrue(TEXT("PlayerA remaining cooldown reported accurately (~35 s)"),
+		FMath::IsNearlyEqual(PorterEastCrate->GetRemainingCooldownSeconds(PlayerA, 20.0), 35.f, 0.5f));
+
+	// PlayerB has an independent cooldown and can use the SAME crate immediately!
+	TestTrue(TEXT("PlayerB can use the same crate independently while PlayerA is on cooldown"),
+		UOutpostBossComponent::TryUseNearbyAmmoCrateOnServer(Harness.World, PlayerB, 20.0));
+	TestFalse(TEXT("PlayerB now on own cooldown (t=30 s < 65 s)"),
+		UOutpostBossComponent::TryUseNearbyAmmoCrateOnServer(Harness.World, PlayerB, 30.0));
+
+	// Boss reset after defeat IMMEDIATELY clears ALL player cooldowns so crates are ready for the next attempt!
+	PorterBoss->ResetBossEncounter();
+	TestTrue(TEXT("After ResetBossEncounter, PlayerA cooldown is immediately 0 s"),
+		PorterEastCrate->IsReadyForPlayer(PlayerA, 31.0));
+	TestTrue(TEXT("After ResetBossEncounter, PlayerB cooldown is immediately 0 s"),
+		PorterEastCrate->IsReadyForPlayer(PlayerB, 31.0));
+	TestTrue(TEXT("PlayerA can refill immediately after boss reset"),
+		UOutpostBossComponent::TryUseNearbyAmmoCrateOnServer(Harness.World, PlayerA, 31.0));
+
+	// Cooldown also expires naturally after 45 s without reset.
+	TestFalse(TEXT("Still on cooldown at +44 s"),
+		UOutpostBossComponent::TryUseNearbyAmmoCrateOnServer(Harness.World, PlayerA, 75.0));
+	TestTrue(TEXT("Ready again naturally at +45 s"),
+		UOutpostBossComponent::TryUseNearbyAmmoCrateOnServer(Harness.World, PlayerA, 76.5));
+
+	AOutpostBossAmmoCrate::OnAmmoCrateUsedOnServer().Remove(Handle);
 	return !HasAnyErrors();
 }
 

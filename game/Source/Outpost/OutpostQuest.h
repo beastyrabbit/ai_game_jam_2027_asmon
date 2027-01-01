@@ -667,7 +667,7 @@ DECLARE_MULTICAST_DELEGATE_OneParam(FOnOutpostQuestbookChanged, const FString& /
 DECLARE_MULTICAST_DELEGATE(FOnOutpostQuestStateChanged);
 /** Fired for every data-driven K1 core world event (bInstant=true on load or late-join restore, false on live trigger). */
 DECLARE_MULTICAST_DELEGATE_TwoParams(FOnOutpostCoreWorldEvent, FName /*EventName*/, bool /*bInstant*/);
-/** Fired when a previously active K1 core world event is reset (e.g. egg_group_0..3 on Brood Mother restart). */
+/** Fired when a previously active K1 core world event is reverted/reset (e.g. h8_brood_release, egg_group_0..3 on Brood Mother restart). */
 DECLARE_MULTICAST_DELEGATE_OneParam(FOnOutpostCoreWorldEventReset, FName /*EventName*/);
 /** Fired whenever the I6c ending horizon beacons change (after H9-11, before H9-12). */
 DECLARE_MULTICAST_DELEGATE_OneParam(FOnOutpostEndingHorizonChanged, const FOutpostEndingHorizonState& /*HorizonState*/);
@@ -727,8 +727,8 @@ public:
 	FOnOutpostCoreWorldEvent& OnCoreWorldEvent() { return CoreWorldEventDelegate; }
 
 	/**
-	 * Fires on server & clients whenever a previously active K1 core world event is reset
-	 * (e.g. egg_group_0..3 when the Brood Mother encounter restarts so shells hide and egg clusters return).
+	 * Fires on server & clients whenever a previously active K1 core world event is reverted/reset
+	 * (e.g. h8_brood_release and egg_group_0..3 when the Brood Mother encounter restarts so shells hide and egg clusters return).
 	 */
 	FOnOutpostCoreWorldEventReset& OnCoreWorldEventReset() { return CoreWorldEventResetDelegate; }
 
@@ -898,7 +898,7 @@ public:
 	// --- Auftrag K1: Generic core world events & data-driven supply crates (zero hardcoded event names) ---
 	/** Fires any named core.json event on the server, replicates it to all clients & late joiners, and persists it. Never blocks quests. */
 	bool TriggerCoreWorldEvent(FName EventName, bool bInstant = false);
-	/** Resets a previously triggered persistent K1 event (e.g. egg_group_0..3 on boss restart) and notifies server & clients cleanly. */
+	/** Reverts a previously triggered persistent K1 event (e.g. h8_brood_release, egg_group_0..3 on boss restart) across quest state and OutpostScene. */
 	bool ResetCoreWorldEvent(FName EventName);
 	/** Fires a transient, repeatable K1 backdrop event (e.g. overflight) live without saving it or replaying it to late joiners/reloads. */
 	bool TriggerTransientCoreWorldEvent(FName EventName);

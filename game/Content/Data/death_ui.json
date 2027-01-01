@@ -82,6 +82,7 @@
     { "key": "SerumInjecting", "en": "Administering amber serum...", "de": "Bernstein-Serum wird verabreicht..." },
     { "key": "BackOnFeet", "en": "Back on your feet", "de": "Wieder auf den Beinen" },
     { "key": "SafeForSeconds", "en": "Safe for {0}", "de": "Sicher für {0}" },
-    { "key": "NothingLost", "en": "Nothing lost — your gear stays with you.", "de": "Nichts verloren — deine Ausrüstung bleibt erhalten." }
+    { "key": "NothingLost", "en": "Nothing lost — your gear stays with you.", "de": "Nichts verloren — deine Ausrüstung bleibt erhalten." },
+    { "key": "SerumFirstHint", "en": "Fly to your body and hold {0} to inject serum", "de": "Flieg zum Körper und halte {0} für das Serum" }
   ]
 }

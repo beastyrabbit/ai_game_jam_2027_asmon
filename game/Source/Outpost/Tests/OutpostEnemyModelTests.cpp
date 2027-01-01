@@ -1,6 +1,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Components/CapsuleComponent.h"
+#include "Components/PointLightComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/Engine.h"
@@ -98,11 +99,13 @@ bool FOutpostEnemyModelFallbackAndDataTest::RunTest(const FString& Parameters)
 	// 2. Verify data-driven model entries exist for runner, spitter, shepherd, shooter, porter and broodmother.
 	const int32 RunnerIdx = Data->FindEnemyIndex(TEXT("runner"));
 	const int32 ShepherdIdx = Data->FindEnemyIndex(TEXT("shepherd"));
+	const int32 ShooterIdx = Data->FindEnemyIndex(TEXT("shooter"));
 	const int32 SpitterIdx = Data->FindEnemyIndex(TEXT("spitter"));
 	const int32 CausticIdx = Data->FindEnemyIndex(TEXT("spitter_caustic"));
 	const int32 PorterIdx = Data->FindEnemyIndex(TEXT("porter"));
 	if (!TestTrue(TEXT("runner defined"), RunnerIdx != INDEX_NONE)
 		|| !TestTrue(TEXT("shepherd defined"), ShepherdIdx != INDEX_NONE)
+		|| !TestTrue(TEXT("shooter defined"), ShooterIdx != INDEX_NONE)
 		|| !TestTrue(TEXT("spitter defined"), SpitterIdx != INDEX_NONE)
 		|| !TestTrue(TEXT("spitter_caustic defined"), CausticIdx != INDEX_NONE)
 		|| !TestTrue(TEXT("porter defined"), PorterIdx != INDEX_NONE))
@@ -117,9 +120,122 @@ bool FOutpostEnemyModelFallbackAndDataTest::RunTest(const FString& Parameters)
 			EnemyDef.Model.HitZones.Num(), EnemyDef.Model.ExpectedPartCount);
 	}
 	TestEqual(TEXT("Porter model expects 13 hit zones (C11)"), Data->Enemies()[PorterIdx].Model.ExpectedPartCount, 13);
+	const FOutpostEnemyModelDef& PorterModel = Data->Enemies()[PorterIdx].Model;
+	TestEqual(TEXT("Porter skeletal mesh path prepared for SK_Porter_02"),
+		PorterModel.SkeletalMeshPath, FString(TEXT("/Game/Enemies/Beetle/Porter/SK_Porter_02.SK_Porter_02")));
+	TestTrue(TEXT("Porter Walk reference speed matches Porter_02.json (68.57 cm/s)"),
+		FMath::IsNearlyEqual(PorterModel.WalkRefSpeedCmS, 68.57f, 0.05f));
+	TestTrue(TEXT("Porter Run reference speed matches Porter_02.json (314.62 cm/s)"),
+		FMath::IsNearlyEqual(PorterModel.RunRefSpeedCmS, 314.62f, 0.05f));
+	TestTrue(TEXT("Porter ChargeRun reference speed matches Porter_02.json (420.0 cm/s)"),
+		FMath::IsNearlyEqual(PorterModel.ChargeRefSpeedCmS, 420.0f, 0.05f));
+	int32 PorterBreakableParts = 0;
+	for (const FOutpostEnemyBoneHitZoneDef& Z : PorterModel.HitZones)
+	{
+		if (Z.Breakable && Z.DetachedMeshPath.Contains(TEXT("SM_Porter_02_")))
+		{
+			PorterBreakableParts++;
+		}
+	}
+	TestEqual(TEXT("Porter defines all 8 SM_Porter_02_* breakable part meshes"), PorterBreakableParts, 8);
 	TestEqual(TEXT("Runner model expects 11 hit zones (C11)"), Data->Enemies()[RunnerIdx].Model.ExpectedPartCount, 11);
 	TestEqual(TEXT("Spitter model expects 12 hit zones (C11)"), Data->Enemies()[SpitterIdx].Model.ExpectedPartCount, 12);
 	TestEqual(TEXT("Caustic Spitter model expects 12 hit zones (C11)"), Data->Enemies()[CausticIdx].Model.ExpectedPartCount, 12);
+
+	// Verify Brood Mother Mater.json (d4efeef) integration: SK_Mater, all 19 clips with cues & speeds, 11 bone hit zones, world-matrix flag!
+	const int32 BroodIdx = Data->FindEnemyIndex(TEXT("broodmother"));
+	if (TestTrue(TEXT("broodmother defined in enemies.json"), BroodIdx != INDEX_NONE))
+	{
+		const FOutpostEnemyModelDef& MaterModel = Data->Enemies()[BroodIdx].Model;
+		TestEqual(TEXT("BroodMother skeletal mesh path points to SK_Mater"),
+			MaterModel.SkeletalMeshPath, FString(TEXT("/Game/Enemies/BroodMother/SK_Mater.SK_Mater")));
+		TestTrue(TEXT("BroodMother enables UseWorldMatrixPlacement so ue_world_matrix applies strictly once"),
+			MaterModel.UseWorldMatrixPlacement);
+		TestEqual(TEXT("BroodMother defines all 19 AS_Mater_* clips"), MaterModel.NamedClips.Num(), 19);
+		TestEqual(TEXT("BroodMother defines all 11 bone-bound hit zones"), MaterModel.HitZones.Num(), 11);
+		TestTrue(TEXT("Mater Pursue reference speed == 74 cm/s"), FMath::IsNearlyEqual(MaterModel.WalkRefSpeedCmS, 74.f, 0.1f));
+		TestTrue(TEXT("Mater Charge reference speed == 92 cm/s"), FMath::IsNearlyEqual(MaterModel.RunRefSpeedCmS, 92.f, 0.1f));
+		TestTrue(TEXT("Mater ChargeRun reference speed == 92 cm/s"), FMath::IsNearlyEqual(MaterModel.ChargeRefSpeedCmS, 92.f, 0.1f));
+		const FOutpostEnemyNamedClipDef* DropClip = MaterModel.FindNamedClip(FName(TEXT("Drop")));
+		TestTrue(TEXT("Drop clip metadata matches 72 frames / cue 58 @ 30 fps (1.933 s impact, 2.400 s end)"),
+			DropClip && DropClip->LastFrame == 72 && DropClip->CueFrame == 58
+			&& FMath::IsNearlyEqual(DropClip->GetCueSeconds(), 1.9333f, 0.005f)
+			&& FMath::IsNearlyEqual(DropClip->GetDurationSeconds(), 2.400f, 0.005f));
+
+		// Verify speed-scaled locomotion playback for Mater (Pursue 74 cm/s, Charge 92 cm/s -> playRate scales linearly when faster!).
+		EOutpostLocomotionClip Prim = EOutpostLocomotionClip::Idle, Sec = EOutpostLocomotionClip::Idle;
+		float SecW = 0.f, Rate = 0.f;
+		OutpostEnemyAnimRules::ComputeLocomotionBlend(74.f, false, 74.f, 92.f, 92.f, Prim, Sec, SecW, Rate);
+		TestTrue(TEXT("Mater at 74 cm/s plays Pursue at 1.0x"), Prim == EOutpostLocomotionClip::Walk && FMath::IsNearlyEqual(Rate, 1.0f, 0.05f));
+		OutpostEnemyAnimRules::ComputeLocomotionBlend(92.f, true, 74.f, 92.f, 92.f, Prim, Sec, SecW, Rate);
+		TestTrue(TEXT("Mater charging at 92 cm/s plays Charge at 1.0x"), Prim == EOutpostLocomotionClip::ChargeRun && FMath::IsNearlyEqual(Rate, 1.0f, 0.05f));
+		OutpostEnemyAnimRules::ComputeLocomotionBlend(276.f, true, 74.f, 92.f, 92.f, Prim, Sec, SecW, Rate);
+		TestTrue(FString::Printf(TEXT("Mater charging 3x faster (276 cm/s) scales Charge playRate to 3.0x (got %.2f)"), Rate),
+			Prim == EOutpostLocomotionClip::ChargeRun && FMath::IsNearlyEqual(Rate, 3.0f, 0.05f));
+	}
+
+	// Verify Shepherd02 (beb2aa1) integration: SK_Shepherd02, 9 clips, Walk 55.69 / Run 135.0 cm/s scaled at 410 cm/s,
+	// 11 bone hit zones with capsule on "capsule" bone [-6, 38, 144] and optional amber point light!
+	{
+		const FOutpostEnemyModelDef& ShepModel = Data->Enemies()[ShepherdIdx].Model;
+		TestEqual(TEXT("Shepherd skeletal mesh path points to SK_Shepherd02"),
+			ShepModel.SkeletalMeshPath, FString(TEXT("/Game/Enemies/Shepherd/SK_Shepherd02.SK_Shepherd02")));
+		TestEqual(TEXT("Shepherd02 defines all 9 authored clips"), ShepModel.NamedClips.Num(), 9);
+		TestEqual(TEXT("Shepherd02 defines 11 bone-bound hit zones"), ShepModel.HitZones.Num(), 11);
+		TestTrue(TEXT("Shepherd02 scaled Walk speed == 55.69 cm/s (41.25 * 1.35)"),
+			FMath::IsNearlyEqual(ShepModel.WalkRefSpeedCmS, 55.69f, 0.1f));
+		TestTrue(TEXT("Shepherd02 scaled Run speed == 135.0 cm/s (100 * 1.35)"),
+			FMath::IsNearlyEqual(ShepModel.RunRefSpeedCmS, 135.0f, 0.1f));
+		TestTrue(TEXT("Shepherd02 capsule local pos loaded from Shepherd02.json (-6, 38, 144)"),
+			ShepModel.CapsuleLocalPos.Num() == 3
+			&& FMath::IsNearlyEqual(ShepModel.CapsuleLocalPos[0], -6.f, 0.5f)
+			&& FMath::IsNearlyEqual(ShepModel.CapsuleLocalPos[1], 38.f, 0.5f)
+			&& FMath::IsNearlyEqual(ShepModel.CapsuleLocalPos[2], 144.f, 0.5f));
+		TestEqual(TEXT("Shepherd02 staff beam origin bound to gear bone"), ShepModel.BeamOriginBone, FString(TEXT("gear")));
+		const FOutpostEnemyNamedClipDef* RevClip = ShepModel.FindNamedClip(FName(TEXT("Revive")));
+		const FOutpostEnemyNamedClipDef* CancelClip = ShepModel.FindNamedClip(FName(TEXT("Cancel")));
+		TestTrue(TEXT("Shepherd02 Revive clip is 84 frames @ 30 fps (2.800 s matching reviveSeconds)"),
+			RevClip && RevClip->LastFrame == 84 && FMath::IsNearlyEqual(RevClip->GetDurationSeconds(), 2.8f, 0.01f));
+		TestTrue(TEXT("Shepherd02 Cancel clip is 22 frames @ 30 fps (0.733 s)"),
+			CancelClip && CancelClip->LastFrame == 22);
+
+		// At game speed 410 cm/s, Run playRate must scale to 410 / 135 = 3.04x (zero foot sliding).
+		EOutpostLocomotionClip Prim = EOutpostLocomotionClip::Idle, Sec = EOutpostLocomotionClip::Idle;
+		float SecW = 0.f, Rate = 0.f;
+		OutpostEnemyAnimRules::ComputeLocomotionBlend(410.f, false, ShepModel.WalkRefSpeedCmS, ShepModel.RunRefSpeedCmS, ShepModel.ChargeRefSpeedCmS, Prim, Sec, SecW, Rate);
+		TestTrue(FString::Printf(TEXT("Shepherd02 at 410 cm/s scales Run playRate to ~3.04x (got %.2f)"), Rate),
+			Prim == EOutpostLocomotionClip::Run && FMath::IsNearlyEqual(Rate, 410.f / 135.f, 0.05f));
+
+		// Spawn Shepherd, verify capsule hit zone sits at authored shoulder offset even without .uasset,
+		// and shattering capsule disables hit zone + extinguishes optional CapsulePointLight!
+		FActorSpawnParameters ShepParams;
+		ShepParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		AOutpostEnemy* Shep = Harness.World->SpawnActor<AOutpostEnemy>(FVector(400.f, 0.f, 100.f), FRotator::ZeroRotator, ShepParams);
+		if (TestNotNull(TEXT("Shepherd spawned for capsule zone & light test"), Shep))
+		{
+			Shep->Activate(ShepherdIdx, FVector(400.f, 0.f, 0.f));
+			Shep->ActivateBoneHitZonesForTest();
+			UCapsuleComponent* CapZone = Shep->GetBoneHitZone(AOutpostEnemy::GetAccessoryPartIndex());
+			TestNotNull(TEXT("Shepherd capsule bone hit zone exists"), CapZone);
+			if (CapZone)
+			{
+				const FVector ExpectedLocal = FVector(-6.f, 38.f, 144.f) * 1.35f + FVector(0.f, 0.f, -81.f);
+				TestTrue(TEXT("Shepherd capsule hit zone sits at exact authored shoulder coords ([-6,38,144]*1.35 - 81 Z)"),
+					FVector::Dist(CapZone->GetRelativeLocation(), ExpectedLocal) <= 2.f);
+				TestTrue(TEXT("Capsule hit zone is recognized as weakspot"), Shep->IsWeakspot(AOutpostEnemy::GetAccessoryPartIndex()));
+				TestTrue(TEXT("Capsule hit zone blocks OUTPOST_WEAPON_TRACE"),
+					CapZone->GetCollisionResponseToChannel(OUTPOST_WEAPON_TRACE) == ECR_Block);
+			}
+			TestTrue(TEXT("Optional Shepherd capsule point light is lit while capsule intact"),
+				Shep->GetCapsulePointLight() && Shep->GetCapsulePointLight()->IsVisible());
+			Shep->ApplyHit(AOutpostEnemy::GetAccessoryPartIndex(), 60.f, FVector::ForwardVector, 0.f);
+			TestFalse(TEXT("Capsule shattered after >= 45 damage"), Shep->IsReviveCapsuleIntact());
+			TestFalse(TEXT("Shattered capsule extinguishes optional point light"),
+				Shep->GetCapsulePointLight() && Shep->GetCapsulePointLight()->IsVisible());
+			TestTrue(TEXT("Shattered capsule hit zone turns NoCollision"),
+				CapZone && CapZone->GetCollisionEnabled() == ECollisionEnabled::NoCollision);
+		}
+	}
 
 	const FOutpostEnemyModelDef& RunnerModel = Data->Enemies()[RunnerIdx].Model;
 	TestEqual(TEXT("Runner skeletal mesh path matches import_manifest"),
@@ -151,29 +267,29 @@ bool FOutpostEnemyModelFallbackAndDataTest::RunTest(const FString& Parameters)
 	}
 	TestEqual(TEXT("Runner defines all 8 breakable parts with detached SM_Beetle_Runner_* meshes"), BreakableWithDetachedMesh, 8);
 
-	// 3. Spawn an enemy whose model hitZones are empty (shepherd): must NEVER switch to invulnerable real-model mode (A2).
+	// 3. Spawn an enemy whose model hitZones are empty (shooter): must NEVER switch to invulnerable real-model mode (A2).
 	FActorSpawnParameters Params;
 	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-	AOutpostEnemy* Shepherd = Harness.World->SpawnActor<AOutpostEnemy>(FVector(0.f, 0.f, 100.f), FRotator::ZeroRotator, Params);
-	if (!TestNotNull(TEXT("Shepherd spawned"), Shepherd))
+	AOutpostEnemy* Shooter = Harness.World->SpawnActor<AOutpostEnemy>(FVector(0.f, 0.f, 100.f), FRotator::ZeroRotator, Params);
+	if (!TestNotNull(TEXT("Shooter spawned"), Shooter))
 	{
 		return false;
 	}
-	Shepherd->Activate(ShepherdIdx, FVector(0.f, 0.f, 0.f));
+	Shooter->Activate(ShooterIdx, FVector(0.f, 0.f, 0.f));
 	TestFalse(TEXT("Empty model hitZones fail HasValidBoneHitZones guard (A2)"),
-		OutpostEnemyAnimRules::HasValidBoneHitZones(Shepherd->Def().Model));
-	TestFalse(TEXT("Without valid hitZones / .uasset, enemy stays on placeholder mode"), Shepherd->IsUsingRealModel());
-	Shepherd->ActivateBoneHitZonesForTest();
+		OutpostEnemyAnimRules::HasValidBoneHitZones(Shooter->Def().Model));
+	TestFalse(TEXT("Without valid hitZones / .uasset, enemy stays on placeholder mode"), Shooter->IsUsingRealModel());
+	Shooter->ActivateBoneHitZonesForTest();
 	TestTrue(TEXT("Even after ActivateBoneHitZonesForTest, enemy with empty hitZones stays hittable on placeholders (A2)"),
-		Shepherd->GetBossPartMeshes()[0]->IsVisible()
-		&& Shepherd->GetBossPartMeshes()[0]->GetCollisionEnabled() == ECollisionEnabled::QueryOnly);
-	const TArray<TObjectPtr<UStaticMeshComponent>>& Placeholders = Shepherd->GetBossPartMeshes();
+		Shooter->GetBossPartMeshes()[0]->IsVisible()
+		&& Shooter->GetBossPartMeshes()[0]->GetCollisionEnabled() == ECollisionEnabled::QueryOnly);
+	const TArray<TObjectPtr<UStaticMeshComponent>>& Placeholders = Shooter->GetBossPartMeshes();
 	TestTrue(TEXT("Placeholder body mesh remains visible and hittable"),
 		Placeholders.IsValidIndex(0) && Placeholders[0] && Placeholders[0]->IsVisible()
-		&& Shepherd->FindPart(Placeholders[0]) == 0);
+		&& Shooter->FindPart(Placeholders[0]) == 0);
 
 	// 4. Verify real-mesh performance settings (URO + OnlyTickPoseWhenRendered).
-	USkeletalMeshComponent* RealMesh = Shepherd->GetRealMesh();
+	USkeletalMeshComponent* RealMesh = Shooter->GetRealMesh();
 	if (TestNotNull(TEXT("RealMesh component exists"), RealMesh))
 	{
 		TestEqual(TEXT("RealMesh ticks pose only when rendered (0 server cost)"),

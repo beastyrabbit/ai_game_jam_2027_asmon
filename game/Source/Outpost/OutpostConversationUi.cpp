@@ -129,10 +129,16 @@ namespace OutpostConversationRules
 		return FText::FromString(FallbackEnglish);
 	}
 
-	bool ShouldUseCinematicConversation(bool bInSafeZone, bool bInNest, bool bIsRadio, bool bIsCallout)
+	bool ShouldUseCinematicConversation(
+		bool bInSafeZone,
+		bool bInNest,
+		bool bIsRadio,
+		bool bIsCallout,
+		bool bIsSafeConversationMode)
 	{
-		// Combat callouts, radio lines and all lines inside the Nest stay lightweight HUD subtitles.
-		return bInSafeZone && !bInNest && !bIsRadio && !bIsCallout;
+		// Finding 3 (a736475): Only lines with SceneMode == SafeConversation enter full-screen conversation.
+		// SubtitleOnly lines (e.g. H1 chant, H7-04), combat callouts, radio and Nest lines stay non-blocking HUD subtitles.
+		return bIsSafeConversationMode && bInSafeZone && !bInNest && !bIsRadio && !bIsCallout;
 	}
 
 	float ComputeAutoLineDurationSeconds(const FString& Text, float VoiceDurationSeconds, float PostPauseSeconds)
@@ -148,14 +154,14 @@ namespace OutpostConversationRules
 		FOutpostConversationChoice Nod;
 		Nod.ChoiceTag = FName(TEXT("gesture_nod"));
 		Nod.LabelEn = TEXT("Nod");
-		Nod.LabelDe = TEXT("Nicken");
+		Nod.LabelDe = GetLocalizedText(TEXT("GestureNod"), TEXT("Nicken")).ToString();
 		Nod.Icon = EOutpostConvChoiceIcon::Gesture;
 		Nod.bEndsConversation = false;
 
 		FOutpostConversationChoice Shake;
 		Shake.ChoiceTag = FName(TEXT("gesture_shake"));
 		Shake.LabelEn = TEXT("Shake your head");
-		Shake.LabelDe = TEXT("Kopf schütteln");
+		Shake.LabelDe = GetLocalizedText(TEXT("GestureShake"), TEXT("Shake your head")).ToString();
 		Shake.Icon = EOutpostConvChoiceIcon::Gesture;
 		Shake.bEndsConversation = false;
 
@@ -485,6 +491,44 @@ public:
 		return true;
 	}
 
+	bool HandleAnalogInput(const FAnalogInputEvent& AnalogEvent)
+	{
+		UOutpostConversationSubsystem* Owner = OwnerPtr.Get();
+		if (!Owner || !Owner->IsConversationActive()) { return false; }
+		if (const UOutpostMenuSubsystem* Menu = UOutpostMenuSubsystem::Get(Owner->GetGameInstance()); Menu && Menu->IsMenuOpen())
+		{
+			return false;
+		}
+		const FKey Key = AnalogEvent.GetKey();
+		const float Val = AnalogEvent.GetAnalogValue();
+		if (Key == EKeys::Gamepad_LeftY || Key == EKeys::Gamepad_RightY)
+		{
+			if (FMath::Abs(Val) < 0.55f)
+			{
+				LastAnalogDirY = 0;
+				return true;
+			}
+			const int32 Dir = (Val > 0.f) ? -1 : 1;
+			const double Now = FPlatformTime::Seconds();
+			if (Dir != LastAnalogDirY || Now >= NextAnalogRepeatSec)
+			{
+				LastAnalogDirY = Dir;
+				NextAnalogRepeatSec = Now + 0.24;
+				const FOutpostConversationStateMachine& SM = Owner->GetStateMachine();
+				if (SM.bLogOpen)
+				{
+					LogScrollLines = FMath::Max(0, LogScrollLines + Dir);
+				}
+				else if (SM.AreChoicesVisible())
+				{
+					Owner->MoveChoiceSelection(Dir);
+				}
+			}
+			return true;
+		}
+		return false;
+	}
+
 	virtual FReply OnMouseButtonDown(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override
 	{
 		UOutpostConversationSubsystem* Owner = OwnerPtr.Get();
@@ -773,7 +817,8 @@ private:
 		CachedScale = Q;
 		auto MakeInfo = [&](const TSharedPtr<FStandaloneCompositeFont>& Font, float Pt) -> FSlateFontInfo
 		{
-			FSlateFontInfo Info = Font.IsValid() ? FSlateFontInfo(Font, FMath::Max(9, FMath::RoundToInt(Pt * Q))) : FCoreStyle::GetDefaultFontStyle("Regular", FMath::Max(9, FMath::RoundToInt(Pt * Q)));
+			const int32 SizedPt = FMath::Max(12, FMath::RoundToInt(Pt * Q));
+			FSlateFontInfo Info = Font.IsValid() ? FSlateFontInfo(Font, SizedPt) : FCoreStyle::GetDefaultFontStyle("Regular", SizedPt);
 			Info.OutlineSettings.OutlineSize = 1;
 			Info.OutlineSettings.OutlineColor = FLinearColor(0.02f, 0.02f, 0.02f, 0.85f);
 			return Info;
@@ -837,6 +882,8 @@ private:
 	mutable FSlateFontInfo FontBody;
 	mutable FSlateFontInfo FontSmall;
 	mutable int32 LogScrollLines = 0;
+	mutable int32 LastAnalogDirY = 0;
+	mutable double NextAnalogRepeatSec = 0.0;
 
 	mutable FConvRect CachedAutoBtn;
 	mutable FConvRect CachedSkipBtn;
@@ -863,6 +910,17 @@ public:
 			if (TSharedPtr<SWidget> W = Owner->GetFocusWidget())
 			{
 				return StaticCastSharedPtr<SOutpostConversationWidget>(W)->HandleKeyDown(InKeyEvent);
+			}
+		}
+		return false;
+	}
+	virtual bool HandleAnalogInputEvent(FSlateApplication&, const FAnalogInputEvent& InAnalogEvent) override
+	{
+		if (UOutpostConversationSubsystem* Owner = OwnerPtr.Get())
+		{
+			if (TSharedPtr<SWidget> W = Owner->GetFocusWidget())
+			{
+				return StaticCastSharedPtr<SOutpostConversationWidget>(W)->HandleAnalogInput(InAnalogEvent);
 			}
 		}
 		return false;
@@ -1048,6 +1106,24 @@ bool UOutpostConversationSubsystem::TrySyncFromDialogChannel(UWorld* World, cons
 		return false;
 	}
 
+	// Finding 3 (a736475): Strictly honor SceneMode so SubtitleOnly lines (e.g. H1 chant, H7-04) NEVER lock controls!
+	// On network clients, ApplyReplicatedDialog may not replicate SceneMode, so fall back to UOutpostDialogData::FindLineById.
+	EOutpostDialogSceneMode EffectiveSceneMode = ActiveSub.SceneMode;
+	if (World->GetNetMode() == NM_Client)
+	{
+		if (const UOutpostDialogData* DialogData = UOutpostDialogData::Find(World))
+		{
+			if (const FOutpostDialogLineDef* LineDef = DialogData->FindLineById(ActiveSub.LineId))
+			{
+				EffectiveSceneMode = LineDef->SceneMode;
+			}
+		}
+	}
+	if (EffectiveSceneMode != EOutpostDialogSceneMode::SafeConversation)
+	{
+		return false;
+	}
+
 	// Exclude H9 roof finale lines (H9-07..H9-14): those belong to the live I6c roof ending scene.
 	const FString LineIdStr = ActiveSub.LineId.ToString();
 	if (LineIdStr.StartsWith(TEXT("H9-07")) || LineIdStr.StartsWith(TEXT("H9-08")) || LineIdStr.StartsWith(TEXT("H9-09"))
@@ -1057,7 +1133,7 @@ bool UOutpostConversationSubsystem::TrySyncFromDialogChannel(UWorld* World, cons
 		return false;
 	}
 
-	// Gate strictly to safe-zone non-radio, non-callout, non-Nest conversations.
+	// Gate strictly to safe-zone SafeConversation, non-radio, non-callout, non-Nest conversations.
 	bool bInNest = false;
 	bool bInCombat = false;
 	if (PC)
@@ -1075,7 +1151,8 @@ bool UOutpostConversationSubsystem::TrySyncFromDialogChannel(UWorld* World, cons
 			bInCombat = (Player->GetHurtAge() >= 0.f && Player->GetHurtAge() < 4.0f) || Player->GetAttackerCount() > 0;
 		}
 	}
-	if (!OutpostConversationRules::ShouldUseCinematicConversation(!bInCombat, bInNest, ActiveSub.bRadio, ActiveSub.bCallout))
+	if (!OutpostConversationRules::ShouldUseCinematicConversation(
+		!bInCombat, bInNest, ActiveSub.bRadio, ActiveSub.bCallout, EffectiveSceneMode == EOutpostDialogSceneMode::SafeConversation))
 	{
 		return false;
 	}
@@ -1124,9 +1201,14 @@ bool UOutpostConversationSubsystem::TrySyncFromDialogChannel(UWorld* World, cons
 	Dialog->GetPendingQueueForPlayer(PlayerKey, Pending);
 	for (const FOutpostDialogLineDef& Def : Pending)
 	{
-		if (Def.bRadio || Def.bCallout) { break; }
+		if (Def.SceneMode != EOutpostDialogSceneMode::SafeConversation || Def.bRadio || Def.bCallout) { break; }
 		const FString PendingId = Def.Id.ToString();
-		if (PendingId.StartsWith(TEXT("H9-07")) || PendingId.StartsWith(TEXT("H9-11")) || PendingId.StartsWith(TEXT("H9-14"))) { break; }
+		if (PendingId.StartsWith(TEXT("H9-07")) || PendingId.StartsWith(TEXT("H9-08")) || PendingId.StartsWith(TEXT("H9-09"))
+			|| PendingId.StartsWith(TEXT("H9-10")) || PendingId.StartsWith(TEXT("H9-11")) || PendingId.StartsWith(TEXT("H9-12"))
+			|| PendingId.StartsWith(TEXT("H9-13")) || PendingId.StartsWith(TEXT("H9-14")))
+		{
+			break;
+		}
 		Scene.Lines.Add(MakeConvLine(Def.Id, Def.Speaker, Def.TextEn, Def.TextDe, 0.f));
 	}
 

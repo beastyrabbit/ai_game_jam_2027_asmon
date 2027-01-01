@@ -1,0 +1,513 @@
+#include "CoreMinimal.h"
+#include "Engine/EngineTypes.h"
+#include "Engine/World.h"
+#include "GameFramework/GameStateBase.h"
+#include "Misc/AutomationTest.h"
+#include "OutpostCharacter.h"
+#include "OutpostCharacterAnim.h"
+#include "OutpostNpc.h"
+#include "Tests/AutomationCommon.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostCharacterAnimHandToGripTest,
+	"Outpost.CharacterAnim.HandToGripUnder2CmAllStances",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::ServerContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostCharacterAnimHandToGripTest::RunTest(const FString&)
+{
+	using namespace OutpostCharacterAnimRules;
+
+	const FTransform WeaponRLocal = ComputeSocketLocalToBone(GetSpareWeaponRRefCS(), GetSpareRestHandRCS());
+	const FTransform PalmLLocal = ComputeSocketLocalToBone(GetSparePalmLRefCS(), GetSpareRestHandLCS());
+
+	// 1. Direct mathematical verification of stand.md:760 formula: PalmLocal * (PalmLocal^-1 * ForegripInSpare) == ForegripInSpare
+	const FTransform SampleWeaponCS(FRotator(15.f, -20.f, 5.f).Quaternion(), FVector(28.f, 12.f, 138.f), FVector::OneVector);
+	const FTransform ForegripLocal = GetWeaponForegripLocal(false);
+	const FTransform ForegripInSpare = ForegripLocal * SampleWeaponCS;
+	const FTransform SolvedHandL = ComputeLeftWristTargetForForegrip(PalmLLocal, ForegripLocal, SampleWeaponCS);
+	const FTransform ResultingPalmL = PalmLLocal * SolvedHandL;
+	TestTrue(TEXT("stand.md left-hand formula aligns Palm_L exactly to Foregrip_L (< 0.01 cm)"),
+		FVector::Dist(ResultingPalmL.GetLocation(), ForegripInSpare.GetLocation()) < 0.01);
+
+	// 1b. Negative check proving the grip error metric is genuine (NOT measured against itself):
+	//     an unreachable wrist target 30 cm outside the 47.72 cm arm envelope MUST produce > 20 cm error!
+	{
+		const FVector Shoulder(0.f, 22.f, 149.f);
+		const FVector UnreachableTarget(80.f, 22.f, 149.f);
+		FVector Mid, End;
+		SolveAnalyticalLimbIk(Shoulder, ArmUpperLengthCm, ArmLowerLengthCm, UnreachableTarget, FVector(0.f, 1.f, -1.f), Mid, End);
+		const float UnreachableErr = static_cast<float>(FVector::Dist(End, UnreachableTarget));
+		TestTrue(TEXT("Negative check: out-of-reach grip target genuinely reports large error (> 20 cm)"), UnreachableErr > 20.f);
+	}
+
+	// 2. Test EVERY armed stance for both Rifle (Slot 0) and Pistol (Slot 1):
+	//    RightHandToGripErrorCm measures actual IK WeaponTransformCS vs DesiredWeaponCS (WeaponGripRCS),
+	//    LeftPalmToForegripErrorCm measures actual IK PalmLCS vs WeaponForegripLCS — both MUST stay < 2.0 cm!
+	struct FStanceCase
+	{
+		const TCHAR* Name;
+		EOutpostCharacterLocomotionState State;
+		bool bAiming;
+		float AimPitch;
+		float AimYaw;
+		float FwdSpeed;
+		float RightSpeed;
+	};
+	const FStanceCase Cases[] = {
+		{ TEXT("IdleHip"),        EOutpostCharacterLocomotionState::Idle,       false,   0.f,   0.f,    0.f,    0.f },
+		{ TEXT("IdleAimLevel"),   EOutpostCharacterLocomotionState::Idle,       true,    0.f,   0.f,    0.f,    0.f },
+		{ TEXT("IdleAimUp45"),    EOutpostCharacterLocomotionState::Idle,       true,   45.f,  15.f,    0.f,    0.f },
+		{ TEXT("IdleAimDown45"),  EOutpostCharacterLocomotionState::Idle,       true,  -45.f, -15.f,    0.f,    0.f },
+		{ TEXT("WalkForward"),    EOutpostCharacterLocomotionState::Walk,       false,   0.f,   0.f,  250.f,    0.f },
+		{ TEXT("WalkBackward"),   EOutpostCharacterLocomotionState::Walk,       true,   -5.f,   0.f, -220.f,    0.f },
+		{ TEXT("WalkStrafeLeft"), EOutpostCharacterLocomotionState::Walk,       true,    0.f, -20.f,    0.f, -220.f },
+		{ TEXT("WalkStrafeRight"),EOutpostCharacterLocomotionState::Walk,       true,    0.f,  20.f,    0.f,  220.f },
+		{ TEXT("RunSprint"),      EOutpostCharacterLocomotionState::Run,        false,   0.f,   0.f,  560.f,    0.f },
+		{ TEXT("CrouchIdle"),     EOutpostCharacterLocomotionState::CrouchIdle, true,    5.f,   0.f,    0.f,    0.f },
+		{ TEXT("CrouchWalk"),     EOutpostCharacterLocomotionState::CrouchWalk, true,  -10.f,  10.f,  160.f,   40.f },
+		{ TEXT("ProneAim"),       EOutpostCharacterLocomotionState::Prone,      true,    0.f,   0.f,    0.f,    0.f },
+		{ TEXT("Slide"),          EOutpostCharacterLocomotionState::Slide,      false,   0.f,   0.f,  480.f,    0.f },
+		{ TEXT("JumpMidAir"),     EOutpostCharacterLocomotionState::Jump,       true,  -15.f,   0.f,  200.f,    0.f },
+	};
+
+	for (int32 WeaponType = 0; WeaponType < 2; ++WeaponType)
+	{
+		const bool bSidearm = (WeaponType == 1);
+		for (const FStanceCase& Case : Cases)
+		{
+			FOutpostCharacterAnimSnapshot Snap;
+			Snap.WorldTime = 3.2;
+			Snap.State = Case.State;
+			Snap.DetailTier = EOutpostCharacterAnimDetailTier::Full;
+			Snap.bHasWeapon = true;
+			Snap.bUsingSidearm = bSidearm;
+			Snap.bAiming = Case.bAiming;
+			Snap.AimPitchDeg = Case.AimPitch;
+			Snap.AimYawDeltaDeg = Case.AimYaw;
+			Snap.ForwardSpeedCmS = Case.FwdSpeed;
+			Snap.RightSpeedCmS = Case.RightSpeed;
+			Snap.GroundSpeedCmS = FVector2D(Case.FwdSpeed, Case.RightSpeed).Size();
+			Snap.StrideLengthCm = (Case.State == EOutpostCharacterLocomotionState::Run) ? 152.f : 126.f;
+			Snap.GaitCycle01 = 0.25f;
+
+			const FOutpostSolvedCharacterPose Pose = SolveProceduralPose(Snap, WeaponRLocal, PalmLLocal);
+			// Independent verification of right-hand grip distance from actual IK hand_r transform to desired grip target:
+			const FTransform RecomputedWeapon = WeaponRLocal * Pose.HandTransformCS[1];
+			const float VerifiedRightErr = static_cast<float>(FVector::Dist(RecomputedWeapon.GetLocation(), Pose.WeaponGripRCS.GetLocation()));
+			TestTrue(
+				*FString::Printf(TEXT("%s (%s): Right hand to Grip_R < 2.0 cm (actual %.3f cm)"),
+					Case.Name, bSidearm ? TEXT("Pistol") : TEXT("Rifle"), VerifiedRightErr),
+				VerifiedRightErr < 2.0f && Pose.RightHandToGripErrorCm < 2.0f);
+
+			const FTransform RecomputedPalmL = PalmLLocal * Pose.HandTransformCS[0];
+			const float VerifiedLeftErr = static_cast<float>(FVector::Dist(RecomputedPalmL.GetLocation(), Pose.WeaponForegripLCS.GetLocation()));
+			TestTrue(
+				*FString::Printf(TEXT("%s (%s): Left Palm_L to Foregrip_L < 2.0 cm (actual %.3f cm)"),
+					Case.Name, bSidearm ? TEXT("Pistol") : TEXT("Rifle"), VerifiedLeftErr),
+				VerifiedLeftErr < 2.0f && Pose.LeftPalmToForegripErrorCm < 2.0f);
+		}
+	}
+
+	// 3. Reload releases left hand from Foregrip_L -> reaches magazine seat (< 2 cm) -> returns to Foregrip_L (< 2 cm)
+	FOutpostCharacterAnimSnapshot ReloadSnap;
+	ReloadSnap.State = EOutpostCharacterLocomotionState::Idle;
+	ReloadSnap.bHasWeapon = true;
+	ReloadSnap.bUsingSidearm = false;
+	ReloadSnap.bReloading = true;
+	ReloadSnap.ReloadInsertAt = 0.55f;
+
+	ReloadSnap.ReloadProgress01 = 0.0f;
+	const FOutpostSolvedCharacterPose ReloadStart = SolveProceduralPose(ReloadSnap, WeaponRLocal, PalmLLocal);
+	TestTrue(TEXT("Reload start still grips Foregrip_L (< 2 cm)"), ReloadStart.LeftPalmToForegripErrorCm < 2.0f);
+
+	ReloadSnap.ReloadProgress01 = 0.58f; // Magazine insertion phase
+	const FOutpostSolvedCharacterPose ReloadInsert = SolveProceduralPose(ReloadSnap, WeaponRLocal, PalmLLocal);
+	TestEqual(TEXT("Reload insertion releases Foregrip_L influence"), ReloadInsert.LeftHandForegripWeight, 0.f);
+	const float PalmToMagCm = static_cast<float>(FVector::Dist(ReloadInsert.PalmLCS.GetLocation(), ReloadInsert.WeaponMagTargetCS.GetLocation()));
+	TestTrue(*FString::Printf(TEXT("Left hand reaches rifle magazine seat during insert (< 2 cm, actual %.3f cm)"), PalmToMagCm),
+		PalmToMagCm < 2.0f);
+	TestTrue(TEXT("Left hand moved noticeably away from Foregrip_L during reload"), ReloadInsert.LeftPalmToForegripErrorCm > 5.0f);
+
+	ReloadSnap.ReloadProgress01 = 1.0f;
+	const FOutpostSolvedCharacterPose ReloadEnd = SolveProceduralPose(ReloadSnap, WeaponRLocal, PalmLLocal);
+	TestTrue(TEXT("Reload end returns Palm_L to Foregrip_L (< 2 cm)"), ReloadEnd.LeftPalmToForegripErrorCm < 2.0f);
+
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostCharacterAnimFeetAndMotionTest,
+	"Outpost.CharacterAnim.FeetGroundedWithin2CmNoSlide",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::ServerContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostCharacterAnimFeetAndMotionTest::RunTest(const FString&)
+{
+	using namespace OutpostCharacterAnimRules;
+
+	const FTransform WeaponRLocal = ComputeSocketLocalToBone(GetSpareWeaponRRefCS(), GetSpareRestHandRCS());
+	const FTransform PalmLLocal = ComputeSocketLocalToBone(GetSparePalmLRefCS(), GetSpareRestHandLCS());
+
+	// 1. Feet stay within <= 2.0 cm of ground across standing, 4-direction walking, ALL sprint stance phases, crouching, standup, and slopes
+	struct FGroundCase
+	{
+		const TCHAR* Name;
+		EOutpostCharacterLocomotionState State;
+		float Fwd;
+		float Right;
+		float Gait01;
+		float LeftDeltaZ;
+		float RightDeltaZ;
+	};
+	const FGroundCase GroundCases[] = {
+		{ TEXT("IdleFlat"),       EOutpostCharacterLocomotionState::Idle,       0.f,    0.f, 0.00f,   0.f,   0.f },
+		{ TEXT("IdleSlopeUp"),    EOutpostCharacterLocomotionState::Idle,       0.f,    0.f, 0.00f,  16.f, -14.f },
+		{ TEXT("IdleStepDown"),   EOutpostCharacterLocomotionState::Idle,       0.f,    0.f, 0.00f, -18.f,  10.f },
+		{ TEXT("WalkFwd"),        EOutpostCharacterLocomotionState::Walk,     250.f,    0.f, 0.20f,   0.f,   0.f },
+		{ TEXT("WalkBack"),       EOutpostCharacterLocomotionState::Walk,    -220.f,    0.f, 0.70f,   0.f,   0.f },
+		{ TEXT("WalkLeft"),       EOutpostCharacterLocomotionState::Walk,       0.f, -220.f, 0.15f,   8.f,  -8.f },
+		{ TEXT("WalkRight"),      EOutpostCharacterLocomotionState::Walk,       0.f,  220.f, 0.65f,  -8.f,   8.f },
+		{ TEXT("RunPhase00"),     EOutpostCharacterLocomotionState::Run,      560.f,    0.f, 0.00f,   0.f,   0.f },
+		{ TEXT("RunPhase05"),     EOutpostCharacterLocomotionState::Run,      560.f,    0.f, 0.05f,   0.f,   0.f },
+		{ TEXT("RunPhase25"),     EOutpostCharacterLocomotionState::Run,      560.f,    0.f, 0.25f,   0.f,   0.f },
+		{ TEXT("RunPhase45"),     EOutpostCharacterLocomotionState::Run,      560.f,    0.f, 0.45f,   0.f,   0.f },
+		{ TEXT("RunSlope"),       EOutpostCharacterLocomotionState::Run,      560.f,    0.f, 0.02f,  10.f, -12.f },
+		{ TEXT("CrouchIdle"),     EOutpostCharacterLocomotionState::CrouchIdle, 0.f,    0.f, 0.00f,  12.f, -10.f },
+		{ TEXT("CrouchWalk"),     EOutpostCharacterLocomotionState::CrouchWalk,160.f,   0.f, 0.30f,   0.f,   0.f },
+		{ TEXT("StandUpMid"),     EOutpostCharacterLocomotionState::StandUp,    0.f,    0.f, 0.00f,   0.f,   0.f },
+	};
+
+	for (const FGroundCase& C : GroundCases)
+	{
+		FOutpostCharacterAnimSnapshot Snap;
+		Snap.State = C.State;
+		Snap.ForwardSpeedCmS = C.Fwd;
+		Snap.RightSpeedCmS = C.Right;
+		Snap.GroundSpeedCmS = FVector2D(C.Fwd, C.Right).Size();
+		Snap.GaitCycle01 = C.Gait01;
+		Snap.StrideLengthCm = (C.State == EOutpostCharacterLocomotionState::Run) ? 152.f : 126.f;
+		Snap.StandUpProgress01 = 0.55f;
+		Snap.FootGroundDeltaZ[0] = C.LeftDeltaZ;
+		Snap.FootGroundDeltaZ[1] = C.RightDeltaZ;
+		Snap.bFootGroundValid[0] = true;
+		Snap.bFootGroundValid[1] = true;
+
+		const FOutpostSolvedCharacterPose Pose = SolveProceduralPose(Snap, WeaponRLocal, PalmLLocal);
+		TestTrue(
+			*FString::Printf(TEXT("%s: Stance foot height within <= 2.0 cm of ground (actual %.3f cm)"), C.Name, Pose.MaxStanceFootGroundErrorCm),
+			Pose.MaxStanceFootGroundErrorCm <= 2.0f);
+	}
+
+	// 2. Zero foot sliding & <= 2 cm ground contact across the ENTIRE planted stance phase for Walk & Run
+	auto CheckNoFootSlide = [&](const TCHAR* Label, EOutpostCharacterLocomotionState State, float SpeedCmS, float StrideCm)
+	{
+		FVector FirstWorldFoot = FVector::ZeroVector;
+		float MaxDriftCm = 0.f;
+		float MaxHeightErrCm = 0.f;
+		constexpr int32 Steps = 10;
+		for (int32 i = 0; i < Steps; ++i)
+		{
+			const float Phase = 0.02f + (0.46f * static_cast<float>(i) / static_cast<float>(Steps - 1)); // Full left stance [0.02..0.48]
+			const float BodyX = Phase * StrideCm;
+			FOutpostCharacterAnimSnapshot Snap;
+			Snap.State = State;
+			Snap.ForwardSpeedCmS = SpeedCmS;
+			Snap.GroundSpeedCmS = SpeedCmS;
+			Snap.StrideLengthCm = StrideCm;
+			Snap.GaitCycle01 = Phase;
+			const FOutpostSolvedCharacterPose Pose = SolveProceduralPose(Snap, WeaponRLocal, PalmLLocal);
+			MaxHeightErrCm = FMath::Max(MaxHeightErrCm, Pose.MaxStanceFootGroundErrorCm);
+			const FVector WorldFoot = FVector(BodyX, 0.f, 0.f) + Pose.FootPos[0];
+			if (i == 0)
+			{
+				FirstWorldFoot = WorldFoot;
+			}
+			else
+			{
+				MaxDriftCm = FMath::Max(MaxDriftCm, static_cast<float>(FVector::Dist2D(FirstWorldFoot, WorldFoot)));
+			}
+		}
+		TestTrue(*FString::Printf(TEXT("%s: planted stance foot height <= 2.0 cm across full stance (actual %.3f cm)"), Label, MaxHeightErrCm),
+			MaxHeightErrCm <= 2.0f);
+		TestTrue(*FString::Printf(TEXT("%s: planted stance foot does not slide (< 2.0 cm drift, actual %.3f cm)"), Label, MaxDriftCm),
+			MaxDriftCm < 2.0f);
+	};
+	CheckNoFootSlide(TEXT("Walk250"), EOutpostCharacterLocomotionState::Walk, 250.f, 126.f);
+	CheckNoFootSlide(TEXT("Run560"), EOutpostCharacterLocomotionState::Run, 560.f, 152.f);
+
+	// 3. Special states: DodgeRoll 360 deg, Climb full rung cycle (68 cm, > 25 cm stroke + opposite L/R hands), Downed & StandUp
+	FOutpostCharacterAnimSnapshot RollSnap;
+	RollSnap.State = EOutpostCharacterLocomotionState::DodgeRoll;
+	RollSnap.RollProgress01 = 0.5f;
+	const FOutpostSolvedCharacterPose RollMid = SolveProceduralPose(RollSnap, WeaponRLocal, PalmLLocal);
+	TestTrue(TEXT("DodgeRoll rotates pelvis through mid-roll (-180 deg)"), FMath::Abs(RollMid.PelvisRot.Pitch + 180.f) < 5.f);
+
+	// Climb sampled across one full 68 cm rung cycle (peaking at 17 cm and 51 cm, NOT sitting on sin=0 zero-crossings!)
+	float MinLeftHandZ = TNumericLimits<float>::Max();
+	float MaxLeftHandZ = TNumericLimits<float>::Lowest();
+	float MaxOppositeDiffCm = 0.f;
+	for (int32 s = 0; s < 8; ++s)
+	{
+		FOutpostCharacterAnimSnapshot ClimbSnap;
+		ClimbSnap.State = EOutpostCharacterLocomotionState::Climb;
+		ClimbSnap.bHasWeapon = false;
+		ClimbSnap.ClimbHeightCm = 68.f * (static_cast<float>(s) / 8.f);
+		const FOutpostSolvedCharacterPose CP = SolveProceduralPose(ClimbSnap, WeaponRLocal, PalmLLocal);
+		MinLeftHandZ = FMath::Min(MinLeftHandZ, static_cast<float>(CP.HandPos[0].Z));
+		MaxLeftHandZ = FMath::Max(MaxLeftHandZ, static_cast<float>(CP.HandPos[0].Z));
+		MaxOppositeDiffCm = FMath::Max(MaxOppositeDiffCm, static_cast<float>(FMath::Abs(CP.HandPos[0].Z - CP.HandPos[1].Z)));
+	}
+	const float ClimbStrokeCm = MaxLeftHandZ - MinLeftHandZ;
+	TestTrue(*FString::Printf(TEXT("Climbing left hand moves > 25 cm across one rung cycle (actual %.2f cm)"), ClimbStrokeCm),
+		ClimbStrokeCm > 25.f);
+	TestTrue(*FString::Printf(TEXT("Climbing alternates left & right hands out of phase (> 25 cm separation, actual %.2f cm)"), MaxOppositeDiffCm),
+		MaxOppositeDiffCm > 25.f);
+
+	FOutpostCharacterAnimSnapshot DownSnap;
+	DownSnap.State = EOutpostCharacterLocomotionState::Downed;
+	const FOutpostSolvedCharacterPose DownPose = SolveProceduralPose(DownSnap, WeaponRLocal, PalmLLocal);
+	TestTrue(TEXT("Downed body lies flat near ground (PelvisZ < 28 cm)"), DownPose.PelvisPos.Z < 28.f);
+
+	FOutpostCharacterAnimSnapshot StandSnap;
+	StandSnap.State = EOutpostCharacterLocomotionState::StandUp;
+	StandSnap.StandUpProgress01 = 0.9f;
+	const FOutpostSolvedCharacterPose StandPose = SolveProceduralPose(StandSnap, WeaponRLocal, PalmLLocal);
+	TestTrue(TEXT("StandUp rises back toward standing pelvis height"), StandPose.PelvisPos.Z > 80.f);
+
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostCharacterAnimWeaponSwapLagTest,
+	"Outpost.CharacterAnim.WeaponSwapNoDoubleShot150msLag",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::ServerContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostCharacterAnimWeaponSwapLagTest::RunTest(const FString&)
+{
+	// 1. Pure server swap guard under 150 ms network latency (Findings 1 & 2)
+	const double SwapAt = 10.010;
+	const double ReadyAt = SwapAt + AOutpostCharacter::WeaponSwapCooldownSeconds; // 10.130
+
+	TestEqual(TEXT("First honest early shot during swap cooldown is buffered (not dropped)"),
+		AOutpostCharacter::EvaluateServerShotSwapGuard(1, 1, 2, 2, 10.050, ReadyAt, false),
+		EOutpostSwapShotDecision::BufferUntilReady);
+	TestEqual(TEXT("Second early shot while one is already buffered is rejected (no double shot)"),
+		AOutpostCharacter::EvaluateServerShotSwapGuard(1, 1, 2, 2, 10.070, ReadyAt, true),
+		EOutpostSwapShotDecision::Reject);
+	TestEqual(TEXT("Stale old-weapon shot arriving 150 ms after swap is rejected"),
+		AOutpostCharacter::EvaluateServerShotSwapGuard(0, 1, 1, 2, 10.160, ReadyAt, false),
+		EOutpostSwapShotDecision::Reject);
+	TestEqual(TEXT("Foreign slot shot even long after swap is ALWAYS rejected"),
+		AOutpostCharacter::EvaluateServerShotSwapGuard(0, 1, 2, 2, 12.000, ReadyAt, false),
+		EOutpostSwapShotDecision::Reject);
+	TestEqual(TEXT("Legitimate new-weapon shot after swap cooldown allowed immediately"),
+		AOutpostCharacter::EvaluateServerShotSwapGuard(1, 1, 2, 2, 10.140, ReadyAt, false),
+		EOutpostSwapShotDecision::AllowNow);
+
+	// 2. Real AOutpostCharacter world test with genuine 150 ms delayed RPC queue + jitter!
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create Game test world"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		return false;
+	}
+	WorldWrapper.BeginPlayInTestWorld();
+	UWorld* World = WorldWrapper.GetTestWorld();
+
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AOutpostCharacter* Char = World->SpawnActor<AOutpostCharacter>(AOutpostCharacter::StaticClass(), FVector(0.f, 0.f, 100.f), FRotator::ZeroRotator, Params);
+	if (!TestNotNull(TEXT("Spawned AOutpostCharacter"), Char))
+	{
+		WorldWrapper.DestroyTestWorld(true);
+		return false;
+	}
+
+	const float SpreadBefore = Char->CurrentSpread();
+	const FVector AimEnd = Char->GetActorLocation() + FVector(1500.f, 0.f, 40.f);
+
+	// Simulate real 150 ms one-way client->server RPC queue with packet jitter:
+	// Client timeline:
+	//   t=0.000: Shoot(slot=0, seq=1)            -> arrives at server t=0.150 (150 ms lag)
+	//   t=0.020: Swap(slot=1, seq=2)             -> delayed by +50 ms jitter -> arrives at server t=0.220
+	//   t=0.150: Honest Shoot(slot=1, seq=2)     -> normal 150 ms lag -> arrives at server t=0.300 (80 ms after server swap!)
+	//   t=0.170: Duplicate Shoot(slot=1, seq=2)  -> arrives at server t=0.320 (while buffered shot still waits!) -> MUST be rejected!
+	//   t=0.100: Stale Shoot(slot=0, seq=1)      -> delayed by +100 ms jitter -> arrives at server t=0.350 -> MUST be rejected!
+	struct FDelayedRpc
+	{
+		double DeliverAtSec = 0.0;
+		bool bIsSwap = false;
+		uint8 Slot = 0;
+		uint16 Seq = 0;
+		bool bDelivered = false;
+	};
+	const double T0 = World->GetTimeSeconds();
+	TArray<FDelayedRpc> Queue = {
+		{ T0 + 0.150, false, 0, 1, false }, // Shoot slot 0 (150 ms lag)
+		{ T0 + 0.220, true,  1, 2, false }, // Swap to slot 1 (150 ms + 50 ms jitter)
+		{ T0 + 0.300, false, 1, 2, false }, // Honest slot 1 shot arriving 80 ms after swap -> MUST buffer & fire at T0+0.340!
+		{ T0 + 0.320, false, 1, 2, false }, // Extra shot while buffer active -> MUST reject (no double shot)!
+		{ T0 + 0.350, false, 0, 1, false }, // Stale old slot 0 shot after swap -> MUST reject & NEVER swap back to 0!
+	};
+
+	const int32 Slot0MagStart = Char->GetMagazine();
+	int32 Slot1MagAtSwap = -1;
+	bool bObservedBufferedShot = false;
+
+	for (int32 Step = 0; Step < 50; ++Step)
+	{
+		WorldWrapper.TickTestWorld(0.01f); // 10 ms steps up to +500 ms
+		const double Now = World->GetTimeSeconds();
+		for (FDelayedRpc& Rpc : Queue)
+		{
+			if (!Rpc.bDelivered && Now + 0.0005 >= Rpc.DeliverAtSec)
+			{
+				Rpc.bDelivered = true;
+				if (Rpc.bIsSwap)
+				{
+					Char->ServerSelectWeaponForTest(Rpc.Slot, Rpc.Seq);
+					Slot1MagAtSwap = Char->GetMagazine();
+				}
+				else
+				{
+					Char->ServerShootForTest(Rpc.Slot, AimEnd, Rpc.Seq);
+				}
+			}
+		}
+		if (Char->HasPendingSwapShotForTest())
+		{
+			bObservedBufferedShot = true;
+		}
+	}
+
+	TestTrue(TEXT("Honest early shot under 150 ms + jitter was genuinely buffered (not dropped)"), bObservedBufferedShot);
+	TestFalse(TEXT("Buffered swap shot flushed cleanly once 120 ms cooldown elapsed"), Char->HasPendingSwapShotForTest());
+	TestEqual(TEXT("Stale 150 ms old-weapon shot never snapped WeaponIndex back to 0"), Char->GetWeaponIndex(), 1);
+	TestTrue(TEXT("Slot 1 magazine was recorded at swap"), Slot1MagAtSwap > 0);
+	TestEqual(TEXT("Exactly ONE shot fired on slot 1 after swap (honest shot kept, duplicate rejected)"),
+		Char->GetMagazine(), Slot1MagAtSwap - 1);
+
+	// Foreign slot shot long after swap (even 500 ms later) MUST still be rejected without changing WeaponIndex!
+	Char->ServerShootForTest(0, AimEnd, Char->GetServerWeaponSwapSeqForTest());
+	TestEqual(TEXT("Foreign slot shot long after swap never switches WeaponIndex"), Char->GetWeaponIndex(), 1);
+
+	// Finding 2: Host/Standalone SelectWeaponForTest MUST also enforce the 120 ms server cooldown (never bypassed!).
+	Char->SelectWeaponForTest(0);
+	TestEqual(TEXT("Host SelectWeapon switched to slot 0"), Char->GetWeaponIndex(), 0);
+	TestEqual(TEXT("Slot 0 still reflects only its single pre-swap shot"), Char->GetMagazine(), Slot0MagStart - 1);
+	const int32 Slot0BeforeHostEarly = Char->GetMagazine();
+	Char->ServerShootForTest(0, AimEnd, Char->GetServerWeaponSwapSeqForTest());
+	TestTrue(TEXT("Host swap enforces the 120 ms cooldown (early shot buffered, not instant double-shot)"),
+		Char->HasPendingSwapShotForTest() && Char->GetMagazine() == Slot0BeforeHostEarly);
+
+	// Verify shooting-feel spread invariance
+	TestTrue(TEXT("CurrentSpread remains unchanged by character animation/model layer"),
+		FMath::IsNearlyEqual(Char->CurrentSpread(), SpreadBefore, 0.001f));
+
+	WorldWrapper.DestroyTestWorld(true);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostCharacterAnimNpcModulesAndUroTest,
+	"Outpost.CharacterAnim.NpcModulesUroAndZeroServerCost",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::ServerContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostCharacterAnimNpcModulesAndUroTest::RunTest(const FString&)
+{
+	using namespace OutpostCharacterAnimRules;
+
+	// 1. Modular body + 5 armor slots with hides rule & reserved empty morph targets for future Character Editor
+	const FOutpostCharacterAppearanceConfig PlayerCfg = BuildPlayerAppearanceConfig(TEXT("A01"));
+	TestTrue(TEXT("ReservedBodyMorphTargets starts empty (body shapes deferred per Main)"), PlayerCfg.ReservedBodyMorphTargets.IsEmpty());
+	for (int32 i = 0; i < static_cast<int32>(EOutpostCharacterArmorSlot::Count); ++i)
+	{
+		const EOutpostCharacterArmorSlot Slot = static_cast<EOutpostCharacterArmorSlot>(i);
+		TestFalse(TEXT("Each of the 5 armor slots has a modular mesh path"), PlayerCfg.ArmorSlotMeshPaths[i].IsEmpty());
+		TestTrue(TEXT("A01 armor slot hides its corresponding base body part"),
+			ShouldHideBaseBodyPartForSlot(Slot, PlayerCfg.ArmorSlotMeshPaths[i]));
+	}
+	TestFalse(TEXT("Base undersuit Torso mesh does NOT hide base body part"),
+		ShouldHideBaseBodyPartForSlot(EOutpostCharacterArmorSlot::Chest, TEXT("/Game/Characters/Spare/Modules/SK_Spare_Torso.SK_Spare_Torso")));
+
+	// 2. Real world test with spawned AOutpostNpc Worker & PatrolSoldier (verifies Finding 5: replicated NpcId/Role & weapon fallback!)
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create Game test world for NPC character test"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		return false;
+	}
+	WorldWrapper.BeginPlayInTestWorld();
+	UWorld* World = WorldWrapper.GetTestWorld();
+
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+	AOutpostNpc* WorkerNpc = World->SpawnActor<AOutpostNpc>(AOutpostNpc::StaticClass(), FVector(0.f, 0.f, 100.f), FRotator::ZeroRotator, SpawnParams);
+	AOutpostNpc* PatrolNpc = World->SpawnActor<AOutpostNpc>(AOutpostNpc::StaticClass(), FVector(400.f, 0.f, 100.f), FRotator::ZeroRotator, SpawnParams);
+	if (TestNotNull(TEXT("Spawned Worker NPC"), WorkerNpc) && TestNotNull(TEXT("Spawned Patrol NPC"), PatrolNpc))
+	{
+		FOutpostNpcDef WorkerDef;
+		WorkerDef.Id = FName(TEXT("npc_cook_01"));
+		WorkerDef.DisplayName = TEXT("Cook");
+		WorkerDef.Role = EOutpostNpcRole::Worker;
+		WorkerDef.WeaponId = FString();
+		WorkerDef.ArmorColor = FLinearColor(0.25f, 0.30f, 0.22f);
+		WorkerDef.AccentColor = FLinearColor(0.70f, 0.50f, 0.15f);
+		WorkerNpc->InitializeWorker(WorkerDef, nullptr);
+
+		FOutpostPatrolSquadDef SquadDef;
+		SquadDef.Id = FName(TEXT("squad_north"));
+		SquadDef.Health = 120.f;
+		FOutpostPatrolMemberDef MemberDef;
+		MemberDef.Id = FName(TEXT("patrol_01"));
+		MemberDef.Callsign = TEXT("North-1");
+		FOutpostPatrolRouteDef RouteDef;
+		RouteDef.Id = FName(TEXT("route_north"));
+		PatrolNpc->InitializePatrolSoldier(SquadDef, MemberDef, RouteDef, 0, 1);
+
+		WorldWrapper.TickTestWorld(0.05f);
+
+		// Verify Finding 5: NpcId and Role are replicated in RepState so clients build the right role modules!
+		TestEqual(TEXT("Worker NpcId replicated in RepState"), WorkerNpc->GetRepState().NpcId, FName(TEXT("npc_cook_01")));
+		TestEqual(TEXT("Worker Role replicated in RepState"), WorkerNpc->GetRepState().Role, EOutpostNpcRole::Worker);
+		TestEqual(TEXT("Patrol NpcId replicated in RepState"), PatrolNpc->GetRepState().NpcId, FName(TEXT("patrol_01")));
+		TestEqual(TEXT("Patrol Role replicated in RepState"), PatrolNpc->GetRepState().Role, EOutpostNpcRole::PatrolSoldier);
+		TestFalse(TEXT("Unarmed Worker hides weapon visual"), WorkerNpc->HasVisibleWeaponVisual());
+		TestTrue(TEXT("Armed Patrol keeps visible weapon visual (real SK_Rifle OR placeholder fallback)"), PatrolNpc->HasVisibleWeaponVisual());
+
+		const FOutpostCharacterAppearanceConfig WorkerCfg = BuildNpcAppearanceConfig(
+			WorkerNpc->GetRepState().NpcId, WorkerNpc->GetRepState().Role, WorkerNpc->GetRepState().ArmorColor, WorkerNpc->GetRepState().AccentColor);
+		const FOutpostCharacterAppearanceConfig PatrolCfg = BuildNpcAppearanceConfig(
+			PatrolNpc->GetRepState().NpcId, PatrolNpc->GetRepState().Role, PatrolNpc->GetRepState().ArmorColor, PatrolNpc->GetRepState().AccentColor);
+		TestEqual(TEXT("NPCs share SK_Spare base skeleton"), WorkerCfg.BaseSkeletonMeshPath, PlayerCfg.BaseSkeletonMeshPath);
+		TestNotEqual(TEXT("Worker and Patrol wear different modular helmets/heads"),
+			WorkerCfg.ArmorSlotMeshPaths[static_cast<int32>(EOutpostCharacterArmorSlot::Head)],
+			PatrolCfg.ArmorSlotMeshPaths[static_cast<int32>(EOutpostCharacterArmorSlot::Head)]);
+	}
+	WorldWrapper.DestroyTestWorld(true);
+
+	// 3. Distance scaling & zero Dedicated Server animation cost
+	TestEqual(TEXT("Dedicated server always gets DetailTier::None (zero bone work)"),
+		ComputeAnimDetailTier(500.f, false, true), EOutpostCharacterAnimDetailTier::None);
+	TestEqual(TEXT("Local player always gets DetailTier::Full"),
+		ComputeAnimDetailTier(0.f, true, false), EOutpostCharacterAnimDetailTier::Full);
+	TestEqual(TEXT("Nearby remote player (15 m) gets Full"),
+		ComputeAnimDetailTier(1500.f, false, false), EOutpostCharacterAnimDetailTier::Full);
+	TestEqual(TEXT("Mid-distance remote player (40 m) gets Mid"),
+		ComputeAnimDetailTier(4000.f, false, false), EOutpostCharacterAnimDetailTier::Mid);
+	TestEqual(TEXT("Distant remote player (80 m) gets Far"),
+		ComputeAnimDetailTier(8000.f, false, false), EOutpostCharacterAnimDetailTier::Far);
+
+	FAnimUpdateRateParameters LocalUro;
+	FAnimUpdateRateParameters RemoteUro;
+	ConfigureCharacterUro(&LocalUro, true);
+	ConfigureCharacterUro(&RemoteUro, false);
+	TestTrue(TEXT("Remote URO skips frames on LOD1 while local player evaluates every frame"),
+		LocalUro.LODToFrameSkipMap.FindRef(1) == 0 && RemoteUro.LODToFrameSkipMap.FindRef(1) >= 1);
+	TestTrue(TEXT("Remote URO skips aggressively on LOD3 (>= 4 frames)"),
+		RemoteUro.LODToFrameSkipMap.FindRef(3) >= 4);
+
+	return true;
+}
+
+#endif // WITH_DEV_AUTOMATION_TESTS

@@ -4,6 +4,7 @@
 #include "CollisionQueryParams.h"
 #include "CollisionShape.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/PointLightComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
@@ -264,6 +265,13 @@ void AOutpostEnemy::BuildParts()
 	ReviveBeamMesh = Add(this, GetRootComponent(), EShape::Cylinder, FVector::ZeroVector, FVector(14, 14, 100), FLinearColor(1.0f, 0.78f, 0.15f));
 	ReviveBeamMesh->SetCastShadow(false);
 	ReviveBeamMesh->SetVisibility(false);
+
+	CapsulePointLight = CreateDefaultSubobject<UPointLightComponent>(TEXT("CapsulePointLight"));
+	CapsulePointLight->SetupAttachment(Visual);
+	CapsulePointLight->SetCastShadows(false);
+	CapsulePointLight->SetVisibility(false);
+	CapsulePointLight->SetIntensity(0.f);
+	CapsulePointLight->SetAttenuationRadius(260.f);
 }
 
 bool AOutpostEnemy::IsWeakspot(int32 Part) const
@@ -397,7 +405,16 @@ void AOutpostEnemy::BindBoneHitZones(bool bAttachToRealMesh)
 		USceneComponent* ParentComp = (bAttachToRealMesh && RealMesh) ? static_cast<USceneComponent*>(RealMesh.Get()) : GetCapsuleComponent();
 		Zone->AttachToComponent(ParentComp, FAttachmentTransformRules::KeepRelativeTransform, bHasBone ? BoneFName : NAME_None);
 		Zone->SetCapsuleSize(FMath::Max(6.f, ZoneDef.CapsuleRadius), FMath::Max(8.f, ZoneDef.CapsuleHalfHeight));
-		const FVector Loc = ZoneDef.Offset.Num() == 3 ? FVector(ZoneDef.Offset[0], ZoneDef.Offset[1], ZoneDef.Offset[2]) : FVector::ZeroVector;
+		FVector Loc = ZoneDef.Offset.Num() == 3 ? FVector(ZoneDef.Offset[0], ZoneDef.Offset[1], ZoneDef.Offset[2]) : FVector::ZeroVector;
+		// When bone socket is absent (e.g. synthetic test or fallback without skeleton), honor authored rest-pose capsule coords
+		// from Shepherd02.json so the capsule hit zone stays locked to the exact shoulder position even at far distance.
+		if (!bHasBone && ZoneDef.Part == AccessoryPart && Model.CapsuleLocalPos.Num() == 3)
+		{
+			const float BaseScale = Model.MeshScale > 0.f ? Model.MeshScale : GetEffectiveScale();
+			const float CapsuleHalfH = GetCapsuleComponent() ? GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight() : 60.f;
+			const float OffsetZ = Model.UseWorldMatrixPlacement ? 0.f : (Model.MeshOffsetZ != 0.f ? Model.MeshOffsetZ : -CapsuleHalfH);
+			Loc = FVector(Model.CapsuleLocalPos[0], Model.CapsuleLocalPos[1], Model.CapsuleLocalPos[2]) * BaseScale + FVector(0.f, 0.f, OffsetZ);
+		}
 		const FRotator Rot = ZoneDef.Rotation.Num() == 3 ? FRotator(ZoneDef.Rotation[0], ZoneDef.Rotation[1], ZoneDef.Rotation[2]) : FRotator::ZeroRotator;
 		Zone->SetRelativeLocationAndRotation(Loc, Rot);
 		const bool bBroken = (State.BrokenParts & (1u << ZoneDef.Part)) != 0;
@@ -419,6 +436,16 @@ void AOutpostEnemy::ConfigureRealModelOrFallback()
 
 	if (!LoadedMesh || !RealMesh)
 	{
+		if (bHasValidZones && !Model.SkeletalMeshPath.IsEmpty() && RealMesh)
+		{
+			static TSet<FString> WarnedMissingModels;
+			if (!WarnedMissingModels.Contains(Model.SkeletalMeshPath))
+			{
+				WarnedMissingModels.Add(Model.SkeletalMeshPath);
+				UE_LOG(LogTemp, Warning, TEXT("OutpostEnemy: Model '%s' for '%s' is missing; using placeholder fallback."),
+					*Model.SkeletalMeshPath, *D.Id);
+			}
+		}
 		bUsingRealModel = false;
 		bSyntheticBoneZonesActive = false;
 		LoadedRealMeshPath.Reset();
@@ -433,6 +460,7 @@ void AOutpostEnemy::ConfigureRealModelOrFallback()
 			RealMesh->SetComponentTickEnabled(false);
 		}
 		BindBoneHitZones(false);
+		UpdateCapsulePointLight();
 		return;
 	}
 
@@ -445,6 +473,9 @@ void AOutpostEnemy::ConfigureRealModelOrFallback()
 		RealMesh->SetSkeletalMesh(LoadedMesh, true);
 		LoadedRealMeshPath = Model.SkeletalMeshPath;
 	}
+	// Populate rest-pose bone transforms once so bone-bound hit zones (e.g. Shepherd capsule at far LOD or Dedicated Server)
+	// immediately sit at their exact authored positions even when skeletal ticking is disabled.
+	RealMesh->RefreshBoneTransforms();
 	if (UMaterialInterface* Mat = OutpostEnemyAnimRules::TryLoadOptionalAsset<UMaterialInterface>(Model.MaterialPath))
 	{
 		for (int32 Slot = 0; Slot < RealMesh->GetNumMaterials(); ++Slot)
@@ -455,11 +486,20 @@ void AOutpostEnemy::ConfigureRealModelOrFallback()
 
 	const float CapsuleHalfH = GetCapsuleComponent() ? GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight() : 60.f;
 	const float BaseScale = Model.MeshScale > 0.f ? Model.MeshScale : 1.f;
-	const float QuestScaleRatio = (State.ScaleOverride > 0.f && D.Scale > 0.f) ? (State.ScaleOverride / D.Scale) : 1.f;
-	const float EffectiveMeshScale = BaseScale * QuestScaleRatio;
-	const float OffsetZ = Model.MeshOffsetZ != 0.f ? Model.MeshOffsetZ : -CapsuleHalfH;
-	RealMesh->SetRelativeLocationAndRotation(FVector(0.f, 0.f, OffsetZ), FRotator(0.f, Model.MeshYawOffset, 0.f));
-	RealMesh->SetRelativeScale3D(FVector(EffectiveMeshScale));
+	if (Model.UseWorldMatrixPlacement)
+	{
+		// Authoritative world-matrix models (e.g. Mater.json) keep Identity relative transform so ue_world_matrix applies strictly ONCE.
+		RealMesh->SetRelativeLocationAndRotation(FVector::ZeroVector, FRotator::ZeroRotator);
+		RealMesh->SetRelativeScale3D(FVector(BaseScale));
+	}
+	else
+	{
+		const float QuestScaleRatio = (State.ScaleOverride > 0.f && D.Scale > 0.f) ? (State.ScaleOverride / D.Scale) : 1.f;
+		const float EffectiveMeshScale = BaseScale * QuestScaleRatio;
+		const float OffsetZ = Model.MeshOffsetZ != 0.f ? Model.MeshOffsetZ : -CapsuleHalfH;
+		RealMesh->SetRelativeLocationAndRotation(FVector(0.f, 0.f, OffsetZ), FRotator(0.f, Model.MeshYawOffset, 0.f));
+		RealMesh->SetRelativeScale3D(FVector(EffectiveMeshScale));
+	}
 	RealMesh->SetVisibility(GetNetMode() != NM_DedicatedServer);
 	RealMesh->SetComponentTickEnabled(GetNetMode() != NM_DedicatedServer);
 
@@ -482,6 +522,51 @@ void AOutpostEnemy::ConfigureRealModelOrFallback()
 
 	BindBoneHitZones(true);
 	SyncBrokenPartsOnRealModel(0, FVector::UpVector);
+	UpdateCapsulePointLight();
+}
+
+void AOutpostEnemy::UpdateCapsulePointLight()
+{
+	if (!CapsulePointLight)
+	{
+		return;
+	}
+	const FOutpostEnemyModelDef& Model = Def().Model;
+	const bool bConfigured = Model.HasCapsuleLight || Model.CapsuleLightOffset.Num() == 3;
+	const bool bShouldGlow = GetNetMode() != NM_DedicatedServer
+		&& bConfigured
+		&& !State.bDead
+		&& Def().HasWeakspotAccessory
+		&& IsAccessoryIntact();
+	if (!bShouldGlow)
+	{
+		CapsulePointLight->SetVisibility(false);
+		CapsulePointLight->SetIntensity(0.f);
+		return;
+	}
+
+	const FName LightBone = Model.CapsuleLightBone.IsEmpty() ? FName(TEXT("capsule")) : FName(*Model.CapsuleLightBone);
+	const bool bAttachToBone = bUsingRealModel && RealMesh && RealMesh->GetBoneIndex(LightBone) != INDEX_NONE;
+	USceneComponent* TargetParent = bAttachToBone
+		? static_cast<USceneComponent*>(RealMesh.Get())
+		: (Parts.IsValidIndex(AccessoryPart) && Parts[AccessoryPart].Mesh
+			? static_cast<USceneComponent*>(Parts[AccessoryPart].Mesh.Get())
+			: static_cast<USceneComponent*>(Visual.Get()));
+	if (TargetParent)
+	{
+		CapsulePointLight->AttachToComponent(TargetParent, FAttachmentTransformRules::KeepRelativeTransform, bAttachToBone ? LightBone : NAME_None);
+	}
+	const FVector LocalOff = Model.CapsuleLightOffset.Num() == 3
+		? FVector(Model.CapsuleLightOffset[0], Model.CapsuleLightOffset[1], Model.CapsuleLightOffset[2])
+		: FVector::ZeroVector;
+	CapsulePointLight->SetRelativeLocation(LocalOff);
+	const FLinearColor GlowColor = Model.CapsuleLightColor.Num() == 3
+		? Color(Model.CapsuleLightColor)
+		: Color(Def().AccentColor);
+	CapsulePointLight->SetLightColor(GlowColor);
+	CapsulePointLight->SetIntensity(FMath::Max(100.f, Model.CapsuleLightIntensity));
+	CapsulePointLight->SetAttenuationRadius(FMath::Max(80.f, Model.CapsuleLightRadiusCm));
+	CapsulePointLight->SetVisibility(true);
 }
 
 void AOutpostEnemy::ActivateBoneHitZonesForTest()
@@ -542,6 +627,10 @@ void AOutpostEnemy::SyncBrokenPartsOnRealModel(uint16 NewlyBrokenMask, const FVe
 				BoneHitZones[ZoneDef.Part]->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 			}
 		}
+	}
+	if ((NewlyBrokenMask & static_cast<uint16>(1u << AccessoryPart)) != 0)
+	{
+		UpdateCapsulePointLight();
 	}
 }
 
@@ -775,6 +864,12 @@ void AOutpostEnemy::ApplyBossEncounterReset(const FVector& ResetLocation)
 	ResetProgressTracker();
 	GetCharacterMovement()->StopMovementImmediately();
 	GetCharacterMovement()->MaxWalkSpeed = GetEffectiveSpeed();
+	if (Boss && Boss->IsBroodHangingOrDropping())
+	{
+		GetCharacterMovement()->GravityScale = 0.f;
+		GetCharacterMovement()->bOrientRotationToMovement = false;
+		GetCharacterMovement()->SetMovementMode(MOVE_Flying);
+	}
 	SetActorLocation(ResetLocation, false, nullptr, ETeleportType::TeleportPhysics);
 	OnRep_State(Old);
 	ForceNetUpdate();
@@ -1128,7 +1223,9 @@ void AOutpostEnemy::Activate(int32 DefIndex, const FVector& Location)
 	// Never spawn an enemy embedded inside blocking world debris (e.g. SM_Hoch_Bruch) or off the NavMesh:
 	// project to NavMesh and resolve an unobstructed capsule spot so both spawn and HomeLocation are guaranteed clear.
 	FVector SpawnLoc = Location + FVector(0.f, 0.f, CapsuleHalfHeight + 5.f);
-	if (UWorld* World = GetWorld())
+	const bool bKeepAirborneBoss = (Boss && Boss->IsBroodHangingOrDropping())
+		|| Def().Id.Equals(TEXT("broodmother"), ESearchCase::IgnoreCase);
+	if (UWorld* World = GetWorld(); World && !bKeepAirborneBoss)
 	{
 		const FCollisionShape CapsuleShape = FCollisionShape::MakeCapsule(CapsuleRadius, CapsuleHalfHeight);
 		FCollisionQueryParams OverlapParams(SCENE_QUERY_STAT(OutpostEnemySpawnCheck), false, this);
@@ -1274,6 +1371,15 @@ void AOutpostEnemy::AcknowledgeStuckRescue()
 	StuckResetCount = 0;
 	ConsecutiveStuckResets = 0;
 	WaveRescueAttempts++;
+	PathPoints.Reset();
+	PathIndex = 0;
+	ResetProgressTracker();
+}
+
+void AOutpostEnemy::ResetStuckTrackingAfterRelocation()
+{
+	StuckResetCount = 0;
+	ConsecutiveStuckResets = 0;
 	PathPoints.Reset();
 	PathIndex = 0;
 	ResetProgressTracker();
@@ -1803,8 +1909,18 @@ void AOutpostEnemy::OnRep_State(const FOutpostEnemyState& Old)
 	else if (!State.bDead && bRespawned)
 	{
 		GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
-		GetCharacterMovement()->SetMovementMode(MOVE_Falling);
+		if (Boss && Boss->IsBroodHangingOrDropping())
+		{
+			GetCharacterMovement()->GravityScale = 0.f;
+			GetCharacterMovement()->bOrientRotationToMovement = false;
+			GetCharacterMovement()->SetMovementMode(MOVE_Flying);
+		}
+		else
+		{
+			GetCharacterMovement()->SetMovementMode(MOVE_Falling);
+		}
 	}
+	UpdateCapsulePointLight();
 }
 
 void AOutpostEnemy::ThrowPart(int32 Part, const FVector& Direction, float Speed)
@@ -2764,7 +2880,19 @@ void AOutpostEnemy::UpdateShepherdBeamVisual(double Now)
 		ReviveBeamMesh->SetVisibility(false);
 		return;
 	}
-	const FVector StaffTip = Parts[GearPart].Mesh->GetComponentLocation() + GetActorUpVector() * (68.f * GetEffectiveScale());
+	FVector StaffTip = Parts[GearPart].Mesh->GetComponentLocation() + GetActorUpVector() * (68.f * GetEffectiveScale());
+	const FOutpostEnemyModelDef& Model = Def().Model;
+	if (bUsingRealModel && RealMesh && !Model.BeamOriginBone.IsEmpty())
+	{
+		const FName BeamBone(*Model.BeamOriginBone);
+		if (RealMesh->GetBoneIndex(BeamBone) != INDEX_NONE)
+		{
+			const FVector LocalTip = Model.BeamOriginOffset.Num() == 3
+				? FVector(Model.BeamOriginOffset[0], Model.BeamOriginOffset[1], Model.BeamOriginOffset[2])
+				: FVector::ZeroVector;
+			StaffTip = RealMesh->GetSocketTransform(BeamBone, RTS_World).TransformPosition(LocalTip);
+		}
+	}
 	const FVector Goal = RevTarget->GetActorLocation();
 	const FVector Delta = Goal - StaffTip;
 	const float Length = Delta.Size();

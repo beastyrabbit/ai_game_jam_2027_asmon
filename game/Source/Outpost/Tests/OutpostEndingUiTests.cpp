@@ -105,18 +105,24 @@ bool FOutpostEndingRoofHorizonAndSkipTest::RunTest(const FString&)
 	for (int32 i = 0; i < 150 && Seq.Phase == EOutpostEndingPhase::Credits; ++i) { Step(0.1f); }
 	TestEqual(TEXT("Transitioned to FinalScreen"), Seq.Phase, EOutpostEndingPhase::FinalScreen);
 
-	// 2. Skip playthrough: skipping RoofScene STILL activates all 3 horizon switches & rings, then reaches FinalScreen
+	// 2. Skip playthrough (a736475 Finding 2): SkipCurrentPhase during RoofScene BEFORE bShouldShowEnding MUST NOT shortcut to TitleCard!
 	FOutpostEndingSequencer SkipSeq;
 	SkipSeq.StartRoofScene(false, Cfg);
 	TArray<FName> SkipSw; TArray<int32> SkipRings;
 	SkipSeq.SkipCurrentPhase(Cfg, SkipSw, SkipRings);
-	TestEqual(TEXT("Skipping RoofScene activates all 3 horizon switches"), SkipSw.Num(), 3);
-	TestEqual(TEXT("Skipping RoofScene activates all 3 approach rings"), SkipRings.Num(), 3);
-	TestEqual(TEXT("Skip 1 -> TitleCard"), SkipSeq.Phase, EOutpostEndingPhase::TitleCard);
+	TestEqual(TEXT("Finding 2: Skipping RoofScene before bShouldShowEnding stays in RoofScene (no shortcut to TitleCard)"),
+		SkipSeq.Phase, EOutpostEndingPhase::RoofScene);
+	TestEqual(TEXT("Finding 2: Premature roof skip does not prematurely unlock switches before H9-11"), SkipSw.Num(), 0);
+
+	// Once authoritative quest completion (bShouldShowEnding) unlocks the ending, TitleCard -> Credits -> FinalScreen can be skipped cleanly!
+	SkipSeq.NotifyCampaignEndingUnlocked(Cfg, SkipSw, SkipRings);
+	TestEqual(TEXT("Campaign unlock activates all 3 horizon switches"), SkipSw.Num(), 3);
+	TestEqual(TEXT("Campaign unlock activates all 3 approach rings"), SkipRings.Num(), 3);
+	TestEqual(TEXT("Campaign unlock enters TitleCard"), SkipSeq.Phase, EOutpostEndingPhase::TitleCard);
 	SkipSeq.SkipCurrentPhase(Cfg, SkipSw, SkipRings);
-	TestEqual(TEXT("Skip 2 -> Credits"), SkipSeq.Phase, EOutpostEndingPhase::Credits);
+	TestEqual(TEXT("Skip TitleCard -> Credits"), SkipSeq.Phase, EOutpostEndingPhase::Credits);
 	SkipSeq.SkipCurrentPhase(Cfg, SkipSw, SkipRings);
-	TestEqual(TEXT("Skip 3 -> FinalScreen"), SkipSeq.Phase, EOutpostEndingPhase::FinalScreen);
+	TestEqual(TEXT("Skip Credits -> FinalScreen"), SkipSeq.Phase, EOutpostEndingPhase::FinalScreen);
 
 	// 2b. Finding #9: Second ending playthrough on the same sequencer must fire all 3 horizon lights & rings again
 	Seq.StartRoofScene(false, Cfg);
@@ -269,14 +275,23 @@ bool FOutpostEndingLiveH907CastAndHorizonTest::RunTest(const FString&)
 			TestTrue(TEXT("Garrity placed on roof Z=2400+92"), FMath::IsNearlyEqual(Loc.Z, 2492.f, 10.f));
 		}
 
-		// Advance through H9-07..H9-10 -> still 0 switches before H9-11 finishes!
-		for (int32 s = 0; s < 4; ++s)
+		// Finding 2 (a736475): Pressing Esc/B (SkipCurrentPhase) at H9-07 must skip ONLY via the dialog system (H9-07 -> H9-08), NEVER jump to TitleCard!
+		Ending->SkipCurrentPhase();
+		Ending->SyncLiveDialogAndQuest(World, PKey);
+		TestEqual(TEXT("Finding 2: Esc/B at H9-07 stays in RoofScene (does NOT jump to TitleCard before bShouldShowEnding)"),
+			Ending->GetPhase(), EOutpostEndingPhase::RoofScene);
+		TestTrue(TEXT("Finding 2: Esc/B at H9-07 advances dialog system to H9-08"),
+			Dialog->GetCurrentSubtitleForPlayer(PKey, Sub) && Sub.LineId == FName(TEXT("H9-08")));
+
+		// Advance through remaining H9-08..H9-10 via dialog system -> still 0 switches before H9-11 finishes!
+		for (int32 s = 0; s < 3; ++s)
 		{
-			Dialog->SkipCurrentLineForPlayer(PKey);
+			Ending->SkipCurrentPhase();
 			Ending->SyncLiveDialogAndQuest(World, PKey);
 		}
 		TestTrue(TEXT("Active line is now H9-11"), Dialog->GetCurrentSubtitleForPlayer(PKey, Sub) && Sub.LineId == FName(TEXT("H9-11")));
 		TestEqual(TEXT("0 horizon switches before H9-11 ends"), LiveSwitches.Num(), 0);
+		TestEqual(TEXT("Still in RoofScene at H9-11"), Ending->GetPhase(), EOutpostEndingPhase::RoofScene);
 
 		// Finish H9-11 -> horizon sequence starts & pauses H9-12 until all 3 switches + 3 rings light up!
 		Dialog->SkipCurrentLineForPlayer(PKey);
@@ -301,6 +316,13 @@ bool FOutpostEndingLiveH907CastAndHorizonTest::RunTest(const FString&)
 		TestEqual(TEXT("All 3 approach rings illuminated after H9-11"), LiveRings.Num(), 3);
 		TestTrue(TEXT("H9-12 subtitle resumes after horizon lights finish"), Ending->GetActiveRoofSubtitle(RoofSpk, RoofTxt));
 		TestEqual(TEXT("Still in RoofScene while H9-12..H9-14 finish"), Ending->GetPhase(), EOutpostEndingPhase::RoofScene);
+
+		// Skipping at H9-12 via Esc/B advances dialog to H9-13 and still waits for authoritative bShouldShowEnding
+		Ending->SkipCurrentPhase();
+		Ending->SyncLiveDialogAndQuest(World, PKey);
+		TestEqual(TEXT("Finding 2: Esc/B at H9-12 stays in RoofScene before bShouldShowEnding"), Ending->GetPhase(), EOutpostEndingPhase::RoofScene);
+		TestTrue(TEXT("Finding 2: Esc/B at H9-12 advances dialog system to H9-13"),
+			Dialog->GetCurrentSubtitleForPlayer(PKey, Sub) && Sub.LineId == FName(TEXT("H9-13")));
 
 		// Now authoritative quest completion unlocks TitleCard
 		Ending->BeginEndingFromCampaignComplete(420.0, 9);

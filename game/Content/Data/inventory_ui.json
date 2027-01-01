@@ -163,6 +163,14 @@
 		{ "key": "ErrIncompatible", "en": "Does not fit this slot.", "de": "Passt nicht in diesen Platz." },
 		{ "key": "ErrNoSpace", "en": "Not enough space.", "de": "Kein Platz frei." },
 		{ "key": "ErrSaveFailed", "en": "Could not save to disk.", "de": "Speichern fehlgeschlagen." },
-		{ "key": "PendingServerTag", "en": "Syncing...", "de": "Wird geprüft..." }
+		{ "key": "PendingServerTag", "en": "Syncing...", "de": "Wird geprüft..." },
+		{ "key": "StatWeakspot", "en": "Weakspot", "de": "Schwachstelle" },
+		{ "key": "StatStability", "en": "Stability", "de": "Ruhe" },
+		{ "key": "StatZoom", "en": "Zoom", "de": "Vergrößerung" },
+		{ "key": "BoxWeaponCase", "en": "Weapon Case", "de": "Waffenkoffer" },
+		{ "key": "BoxArmourTrunk", "en": "Armour Trunk", "de": "Rüstungstruhe" },
+		{ "key": "BoxSupplyTin", "en": "Supply Tin", "de": "Vorratsdose" },
+		{ "key": "BoxKeepsakeBox", "en": "Keepsake Box", "de": "Schatulle" },
+		{ "key": "BoxScrapBucket", "en": "Scrap Bucket", "de": "Schrotteimer" }
 	]
 }

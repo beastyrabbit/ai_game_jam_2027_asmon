@@ -54,6 +54,7 @@ public:
 	void RequestDodge() { bWantsDodge = true; }
 	void SetSprinting(bool bSprint) { bWantsSprint = bSprint; }
 	void SetAiming(bool bAim) { bWantsAim = bAim; }
+	bool IsAiming() const { return bWantsAim; }
 	/** Lying down uses the crouched capsule and is predicted the same way. */
 	void SetStance(bool bCrouch, bool bProne) { bWantsToCrouch = bCrouch || bProne; bWantsProne = bProne; }
 	bool IsProne() const { return bWantsProne && IsCrouching(); }

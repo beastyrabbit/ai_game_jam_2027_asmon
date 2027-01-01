@@ -3,6 +3,7 @@
 #include "Components/InputComponent.h"
 #include "Engine/World.h"
 #include "InputCoreTypes.h"
+#include "OutpostBoss.h"
 #include "OutpostCharacter.h"
 #include "OutpostDialog.h"
 #include "OutpostInputRouter.h"
@@ -340,7 +341,12 @@ bool UOutpostQuestControllerComponent::ExecuteInteractOnServer()
 		return false;
 	}
 	// Server validates actual pawn position against the active objective radius; clients cannot spoof coordinates.
-	return QuestSys->NotifyPlayerInteract(Pawn, NAME_None);
+	if (QuestSys->NotifyPlayerInteract(Pawn, NAME_None))
+	{
+		return true;
+	}
+	// Fallback on shared Use (E) key: interact with a nearby boss arena ammo supply crate on the server.
+	return UOutpostBossComponent::TryUseNearbyAmmoCrateOnServer(GetWorld(), Pawn);
 }
 
 AOutpostPlayerController::AOutpostPlayerController()

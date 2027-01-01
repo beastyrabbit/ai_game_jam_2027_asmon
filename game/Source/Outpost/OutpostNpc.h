@@ -9,10 +9,13 @@
 
 class AOutpostCharacter;
 class AOutpostEnemy;
+class UAnimSequence;
+class UMaterialInstanceDynamic;
 class UOutpostDialogData;
 class UOutpostQuestSubsystem;
 class UPointLightComponent;
 class USceneComponent;
+class USkeletalMeshComponent;
 class UStaticMeshComponent;
 
 /**
@@ -167,6 +170,8 @@ struct FOutpostNpcRepState
 {
 	GENERATED_BODY()
 
+	UPROPERTY() FName NpcId = NAME_None;
+	UPROPERTY() EOutpostNpcRole Role = EOutpostNpcRole::Worker;
 	UPROPERTY() EOutpostNpcActivity Activity = EOutpostNpcActivity::Idle;
 	UPROPERTY() EOutpostNpcSimLod SimLod = EOutpostNpcSimLod::Full;
 	UPROPERTY() bool bDead = false;
@@ -271,9 +276,13 @@ public:
 	void TriggerRifleRecovery(float DurationSeconds);
 
 	// Queries
-	FName GetNpcId() const { return NpcId; }
+	FName GetNpcId() const { return !NpcId.IsNone() ? NpcId : RepState.NpcId; }
 	FName GetSquadId() const { return SquadId; }
-	EOutpostNpcRole GetRole() const { return Role; }
+	EOutpostNpcRole GetRole() const { return HasAuthority() ? Role : RepState.Role; }
+	const FOutpostNpcRepState& GetRepState() const { return RepState; }
+	bool IsUsingRealCharacterModel() const { return bUsingRealNpcModel; }
+	bool HasModularArmorMeshes() const { return bHasNpcModularArmorMeshes; }
+	bool HasVisibleWeaponVisual() const;
 	bool IsCombatNpc() const { return Role == EOutpostNpcRole::PatrolSoldier; }
 	bool IsAlive() const { return !RepState.bDead; }
 	EOutpostNpcActivity GetActivity() const { return RepState.Activity; }
@@ -298,6 +307,9 @@ protected:
 
 private:
 	void BuildPlaceholderBody();
+	void TryBuildRealNpcCharacter();
+	void RebuildNpcModularAppearance();
+	void ApplyNpcArmorTints();
 	void UpdatePlaceholderVisuals(float DeltaSeconds);
 	void SetActivity(EOutpostNpcActivity NewActivity);
 	bool MoveTowardGoalNavMesh(const FVector& Goal, float DeltaSeconds, float AcceptanceCm, bool bSimplifiedStep, const TArray<FVector>& PlayerLocations, float YieldRadiusCm);
@@ -321,6 +333,16 @@ private:
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> WeaponMesh;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> CrateMesh;
 	UPROPERTY() TObjectPtr<UPointLightComponent> MuzzleFlash;
+	// U1+6b real Spare-based NPC/companion mesh with modular spare/modules armor & tint
+	UPROPERTY() TArray<TObjectPtr<USkeletalMeshComponent>> NpcArmorSlotMeshes;
+	UPROPERTY() TObjectPtr<USkeletalMeshComponent> NpcRealWeaponMesh;
+	UPROPERTY(Transient) TObjectPtr<UAnimSequence> NpcRifleFireAnim;
+	UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> NpcTintMaterials;
+	bool bUsingRealNpcModel = false;
+	bool bHasNpcModularArmorMeshes = false;
+	FName AppliedVisualNpcId = NAME_None;
+	EOutpostNpcRole AppliedVisualNpcRole = EOutpostNpcRole::Worker;
+	bool bHasBuiltNpcModulesOnce = false;
 
 	// Server-only runtime fields
 	FName NpcId = NAME_None;

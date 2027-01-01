@@ -823,7 +823,7 @@ bool UOutpostInventoryComponent::SetItemAmmo(int64 InstanceId, int32 Magazine, i
 	Inst->SavedReserve = ClampedRes;
 	if (bScheduleSave && HasServerAuthority())
 	{
-		ScheduleDeferredSave();
+		MarkDirtyForSave();
 	}
 	return true;
 }

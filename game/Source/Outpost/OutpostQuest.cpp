@@ -1619,23 +1619,8 @@ void AOutpostQuestState::SetAppliedCoreEvents(const TArray<FName>& InEvents, boo
 {
 	if (!HasAuthority()) return;
 	AppliedCoreEvents = InEvents;
-	// Notify any removed events (e.g. egg_group_0..3 on boss restart) so AOutpostScene restores them cleanly.
-	TArray<FName> RemovedEvents;
-	for (FName Prev : NotifiedCoreEvents)
-	{
-		if (!AppliedCoreEvents.Contains(Prev))
-		{
-			RemovedEvents.Add(Prev);
-		}
-	}
-	for (FName Rem : RemovedEvents)
-	{
-		NotifiedCoreEvents.Remove(Rem);
-		CoreWorldEventResetDelegate.Broadcast(Rem);
-	}
 	if (AppliedCoreEvents.IsEmpty())
 	{
-		NotifiedCoreEvents.Reset();
 		bHasReceivedInitialCoreEvents = false;
 	}
 	ForceNetUpdate();
@@ -1654,6 +1639,21 @@ void AOutpostQuestState::MulticastTransientCoreWorldEvent_Implementation(FName E
 
 void AOutpostQuestState::DispatchPendingCoreEvents(bool bInstant)
 {
+	// First revert any previously notified core events that were removed (e.g. h8_brood_release on boss encounter reset).
+	TArray<FName> RemovedEvents;
+	for (FName PrevEvent : NotifiedCoreEvents)
+	{
+		if (!AppliedCoreEvents.Contains(PrevEvent))
+		{
+			RemovedEvents.Add(PrevEvent);
+		}
+	}
+	for (FName RemovedEvent : RemovedEvents)
+	{
+		NotifiedCoreEvents.Remove(RemovedEvent);
+		CoreWorldEventResetDelegate.Broadcast(RemovedEvent);
+	}
+
 	for (FName EventName : AppliedCoreEvents)
 	{
 		if (EventName.IsNone() || NotifiedCoreEvents.Contains(EventName))
@@ -1670,26 +1670,6 @@ void AOutpostQuestState::OnRep_AppliedCoreEvents()
 	// Late joiners receive all pre-existing events on initial replication with bInstant=true (no replay animation).
 	const bool bIsInitialLateJoinSync = !bHasReceivedInitialCoreEvents;
 	bHasReceivedInitialCoreEvents = true;
-
-	TArray<FName> RemovedEvents;
-	for (FName Prev : NotifiedCoreEvents)
-	{
-		if (!AppliedCoreEvents.Contains(Prev))
-		{
-			RemovedEvents.Add(Prev);
-		}
-	}
-	for (FName Rem : RemovedEvents)
-	{
-		NotifiedCoreEvents.Remove(Rem);
-		CoreWorldEventResetDelegate.Broadcast(Rem);
-	}
-
-	if (AppliedCoreEvents.IsEmpty())
-	{
-		NotifiedCoreEvents.Reset();
-		return;
-	}
 	DispatchPendingCoreEvents(bIsInitialLateJoinSync);
 }
 
@@ -2232,7 +2212,7 @@ bool UOutpostQuestSubsystem::IsSoloMainMenuActive() const
 	}
 	if (const UOutpostMenuSubsystem* Menu = UOutpostMenuSubsystem::Get(World))
 	{
-		return Menu->GetScreen() == EOutpostMenuScreen::MainMenu;
+		return Menu->IsSoloMainMenuSimulationHeld(World);
 	}
 	return false;
 }
@@ -4607,20 +4587,19 @@ bool UOutpostQuestSubsystem::ResetCoreWorldEvent(FName EventName)
 	{
 		return false;
 	}
-	const int32 Removed = AppliedCoreWorldEvents.Remove(EventName);
-	if (Removed <= 0)
-	{
-		return false;
-	}
+	const bool bWasApplied = AppliedCoreWorldEvents.Remove(EventName) > 0;
 	EnsureQuestStateActor();
-	UE_LOG(LogTemp, Display, TEXT("OUTPOST_CORE_EVENT_RESET name=%s"), *EventName.ToString());
-	CoreWorldEventResetDelegate.Broadcast(EventName);
 	if (AOutpostQuestState* State = QuestStateActor.Get())
 	{
-		State->SetAppliedCoreEvents(AppliedCoreWorldEvents, false);
+		State->SetAppliedCoreEvents(AppliedCoreWorldEvents, true);
 	}
-	bStateDirty = true;
-	return true;
+	if (bWasApplied)
+	{
+		UE_LOG(LogTemp, Display, TEXT("OUTPOST_CORE_EVENT_RESET name=%s"), *EventName.ToString());
+		CoreWorldEventResetDelegate.Broadcast(EventName);
+		bStateDirty = true;
+	}
+	return bWasApplied;
 }
 
 bool UOutpostQuestSubsystem::TriggerTransientCoreWorldEvent(FName EventName)
@@ -6369,7 +6348,7 @@ void UOutpostQuestSubsystem::RescueUnreachableObjectiveEnemies(const FOutpostQue
 			{
 				bOffNavOrUnreachable = true;
 			}
-			else if (Enemy->GetStuckRecoveries() >= 2)
+			else if (Enemy->GetStuckResetCount() >= 2)
 			{
 				if (UNavigationPath* Path = UNavigationSystemV1::FindPathToLocationSynchronously(World, PlayerLoc, NavProj.Location))
 				{
@@ -6388,7 +6367,7 @@ void UOutpostQuestSubsystem::RescueUnreachableObjectiveEnemies(const FOutpostQue
 			{
 				Enemy->SetActorLocation(SafeSpot, false, nullptr, ETeleportType::TeleportPhysics);
 				Enemy->SetHomeLocation(SafeSpot);
-				Enemy->AcknowledgeStuckRecovery();
+				Enemy->ResetStuckTrackingAfterRelocation();
 				UE_LOG(LogTemp, Warning, TEXT("outpost.Quest: relocated unreachable mandatory enemy '%s' (embedded=%d, offNav=%d) to (%.0f,%.0f,%.0f)"),
 					*Enemy->GetQuestEnemyTag().ToString(), bEmbeddedInWorldStatic ? 1 : 0, bOffNavOrUnreachable ? 1 : 0,
 					SafeSpot.X, SafeSpot.Y, SafeSpot.Z);

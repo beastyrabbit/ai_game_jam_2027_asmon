@@ -164,6 +164,12 @@ namespace OutpostDeathUiRules
 	/** Formats distance to downed body in whole meters (e.g. "96 m"). */
 	FString FormatDistanceMeters(float DistanceMeters);
 
+	/** Resolves strictly localized EN/DE attacker names so German enemies.json names never leak into English UI. */
+	FString ResolveAttackerDisplayName(FName AttackerTypeId, const FString& FallbackEn, const FString& FallbackDe, bool bGerman);
+
+	/** Resolves strictly localized EN/DE attack names for the death summary. */
+	FString ResolveAttackDisplayName(FName AttackId, const FString& FallbackEn, const FString& FallbackDe, bool bGerman);
+
 	/** Verifies that a fluid/serum color is amber (warm gold-orange) and NEVER blood-red. */
 	bool IsAmberFluidColorSafe(const FLinearColor& Color);
 }
@@ -196,6 +202,7 @@ public:
 	EOutpostDeathUiPhase GetPhase() const { return State.Phase; }
 	bool IsDownedScreenBlockingInput() const { return State.Phase == EOutpostDeathUiPhase::Downed; }
 	bool IsAnyDeathUiActive() const { return State.Phase != EOutpostDeathUiPhase::None; }
+	bool ShouldShowFirstSerumHint() const { return bShowingFirstSerumHint; }
 	TSharedPtr<SWidget> GetFocusWidget() const;
 
 	const FOutpostDeathUiConfig& GetConfig() const { return Config; }
@@ -219,6 +226,8 @@ private:
 	FOutpostDeathUiConfig Config;
 	FOutpostDeathUiState State;
 	bool bSerumHoldInputActive = false;
+	bool bShowingFirstSerumHint = false;
+	float FirstSerumHintElapsed = 0.f;
 	FDelegateHandle WorldTearDownHandle;
 
 	TSharedPtr<SOutpostDeathUiWidget> Widget;

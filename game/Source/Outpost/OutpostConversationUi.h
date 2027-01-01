@@ -210,9 +210,15 @@ namespace OutpostConversationRules
 	FText GetLocalizedText(const FString& Key, const FString& FallbackEnglish);
 
 	/**
-	 * True ONLY for story/quest conversations at safe locations (never combat callouts, never radio, never inside the Nest).
+	 * True ONLY for story/quest conversations explicitly marked SafeConversation at safe locations
+	 * (never SubtitleOnly lines like H1 chant / H7-04, never combat callouts, never radio, never inside the Nest).
 	 */
-	bool ShouldUseCinematicConversation(bool bInSafeZone, bool bInNest, bool bIsRadio, bool bIsCallout);
+	bool ShouldUseCinematicConversation(
+		bool bInSafeZone,
+		bool bInNest,
+		bool bIsRadio,
+		bool bIsCallout,
+		bool bIsSafeConversationMode = true);
 
 	/** Computes line duration = (VoiceDuration > 0 ? VoiceDuration : Max(1.6, Words/2.6)) + PostPause (0.5 s). */
 	float ComputeAutoLineDurationSeconds(const FString& Text, float VoiceDurationSeconds, float PostPauseSeconds = 0.5f);

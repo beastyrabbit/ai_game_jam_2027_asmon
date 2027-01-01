@@ -398,8 +398,13 @@ void FOutpostEndingSequencer::SkipCurrentPhase(
 {
 	if (Phase == EOutpostEndingPhase::RoofScene)
 	{
-		// Ensure all three horizon targets and rings are switched ON even if skipped!
-		NotifyCampaignEndingUnlocked(Config, OutNewSwitches, OutNewRings);
+		// Finding 2 (a736475): Never shortcut RoofScene -> TitleCard before authoritative bShouldShowEnding unlocks the ending.
+		// During RoofScene, Esc/B skips only through the dialog system (handled in UOutpostEndingSubsystem::SkipCurrentPhase).
+		if (bEndingUnlocked)
+		{
+			NotifyCampaignEndingUnlocked(Config, OutNewSwitches, OutNewRings);
+		}
+		return;
 	}
 	else if (Phase == EOutpostEndingPhase::TitleCard)
 	{
@@ -659,6 +664,47 @@ public:
 			{
 				Owner->SetFastForwardHeld(false);
 			}
+		}
+		return false;
+	}
+
+	bool HandleAnalogInput(const FAnalogInputEvent& AnalogEvent)
+	{
+		UOutpostEndingSubsystem* Owner = OwnerPtr.Get();
+		if (!Owner || !Owner->IsEndingActive()) { return false; }
+		if (const UOutpostMenuSubsystem* Menu = UOutpostMenuSubsystem::Get(Owner->GetGameInstance()); Menu && Menu->IsMenuOpen())
+		{
+			return false;
+		}
+		const FKey Key = AnalogEvent.GetKey();
+		const float Val = AnalogEvent.GetAnalogValue();
+		const EOutpostEndingPhase Phase = Owner->GetPhase();
+
+		if (Phase == EOutpostEndingPhase::Credits && (Key == EKeys::Gamepad_LeftY || Key == EKeys::Gamepad_RightY))
+		{
+			if (FMath::Abs(Val) >= 0.25f)
+			{
+				Owner->ScrollCreditsManual(-Val * 18.f);
+			}
+			return true;
+		}
+		if (Phase == EOutpostEndingPhase::FinalScreen && Key == EKeys::Gamepad_LeftX)
+		{
+			if (FMath::Abs(Val) < 0.55f)
+			{
+				LastAnalogDirX = 0;
+				return true;
+			}
+			const int32 Dir = (Val > 0.f) ? 1 : -1;
+			const double Now = FPlatformTime::Seconds();
+			if (Dir != LastAnalogDirX || Now >= NextAnalogRepeatSec)
+			{
+				LastAnalogDirX = Dir;
+				NextAnalogRepeatSec = Now + 0.26;
+				const int32 Cur = Owner->GetSequencer().SelectedFinalButton;
+				Owner->SelectFinalButton((Cur + (Dir > 0 ? 1 : 2)) % 3);
+			}
+			return true;
 		}
 		return false;
 	}
@@ -990,7 +1036,8 @@ private:
 		CachedScale = Q;
 		auto MakeInfo = [&](const TSharedPtr<FStandaloneCompositeFont>& Font, float Pt) -> FSlateFontInfo
 		{
-			FSlateFontInfo Info = Font.IsValid() ? FSlateFontInfo(Font, FMath::Max(10, FMath::RoundToInt(Pt * Q))) : FCoreStyle::GetDefaultFontStyle("Regular", FMath::Max(10, FMath::RoundToInt(Pt * Q)));
+			const int32 SizedPt = FMath::Max(12, FMath::RoundToInt(Pt * Q));
+			FSlateFontInfo Info = Font.IsValid() ? FSlateFontInfo(Font, SizedPt) : FCoreStyle::GetDefaultFontStyle("Regular", SizedPt);
 			Info.OutlineSettings.OutlineSize = 1;
 			Info.OutlineSettings.OutlineColor = FLinearColor(0.02f, 0.02f, 0.02f, 0.85f);
 			return Info;
@@ -1059,6 +1106,8 @@ private:
 	mutable FSlateFontInfo FontSmall;
 
 	mutable FEndRect CachedFinalButtons[3];
+	mutable int32 LastAnalogDirX = 0;
+	mutable double NextAnalogRepeatSec = 0.0;
 	mutable TArray<FSlateVertex> Verts;
 	mutable TArray<SlateIndex> Indices;
 };
@@ -1091,6 +1140,17 @@ public:
 			if (TSharedPtr<SWidget> W = Owner->GetFocusWidget())
 			{
 				return StaticCastSharedPtr<SOutpostEndingWidget>(W)->HandleKeyUp(InKeyEvent);
+			}
+		}
+		return false;
+	}
+	virtual bool HandleAnalogInputEvent(FSlateApplication&, const FAnalogInputEvent& InAnalogEvent) override
+	{
+		if (UOutpostEndingSubsystem* Owner = OwnerPtr.Get())
+		{
+			if (TSharedPtr<SWidget> W = Owner->GetFocusWidget())
+			{
+				return StaticCastSharedPtr<SOutpostEndingWidget>(W)->HandleAnalogInput(InAnalogEvent);
 			}
 		}
 		return false;
@@ -1821,13 +1881,69 @@ void UOutpostEndingSubsystem::RestorePlayerCamera()
 void UOutpostEndingSubsystem::SkipCurrentPhase()
 {
 	UOutpostAudio::PlayUi(this, FName(TEXT("ui_click")));
-	if (Sequencer.Phase == EOutpostEndingPhase::RoofScene)
+	if (Sequencer.Phase == EOutpostEndingPhase::RoofScene && !Sequencer.bEndingUnlocked)
 	{
-		ResumeDialogIfPausedForHorizon();
-		if (bCastPlacedOnRoof && !bCastFacingHorizon)
+		// Finding 2 (a736475): Never shortcut RoofScene -> TitleCard before authoritative bShouldShowEnding!
+		// If paused between H9-11 and H9-12 while horizon beacons light up, complete the beacon beat and resume H9-12.
+		if (bPausedDialogForHorizon)
 		{
-			PositionCastOnRoof(true);
+			TArray<FName> NewSw;
+			TArray<int32> NewRings;
+			for (const FString& SwStr : Config.SwitchOrder)
+			{
+				const FName Sw(*SwStr);
+				if (!Sw.IsNone() && !Sequencer.ActivatedSwitches.Contains(Sw))
+				{
+					Sequencer.ActivatedSwitches.Add(Sw);
+					NewSw.Add(Sw);
+				}
+			}
+			for (const FOutpostEndingRingDelayDef& R : Config.RingDelays)
+			{
+				if (!Sequencer.ActivatedRings.Contains(R.RingIndex))
+				{
+					Sequencer.ActivatedRings.Add(R.RingIndex);
+					NewRings.Add(R.RingIndex);
+				}
+			}
+			Sequencer.bAllHorizonTargetsActivated = Sequencer.AreAllHorizonTargetsActivated(Config);
+			ProcessTriggeredEvents(NewSw, NewRings);
+			if (bCastPlacedOnRoof && !bCastFacingHorizon)
+			{
+				PositionCastOnRoof(true);
+			}
+			ResumeDialogIfPausedForHorizon();
+			return;
 		}
+
+		// Otherwise forward Esc/B strictly through the dialog system (RPC on client, per-player channel on server/standalone).
+		UWorld* World = GetEndingWorld();
+		if (World && World->IsGameWorld())
+		{
+			APlayerController* PC = GetGameInstance() ? GetGameInstance()->GetFirstLocalPlayerController(World) : nullptr;
+			const FString LocalPCKey = PC ? UOutpostQuestSubsystem::ResolvePlayerKey(PC) : FString();
+			const bool bUseControllerRpc = PC && (ActivePlayerKey.IsEmpty() || ActivePlayerKey.Equals(LocalPCKey, ESearchCase::CaseSensitive));
+			if (bUseControllerRpc)
+			{
+				if (UOutpostQuestControllerComponent* QuestCtrl = PC->FindComponentByClass<UOutpostQuestControllerComponent>())
+				{
+					QuestCtrl->RequestSkipDialog();
+					return;
+				}
+			}
+			if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(World))
+			{
+				if (!ActivePlayerKey.IsEmpty())
+				{
+					Dialog->SkipCurrentLineForPlayer(ActivePlayerKey);
+				}
+				else
+				{
+					Dialog->SkipCurrentLine();
+				}
+			}
+		}
+		return;
 	}
 	TArray<FName> NewSw;
 	TArray<int32> NewRings;

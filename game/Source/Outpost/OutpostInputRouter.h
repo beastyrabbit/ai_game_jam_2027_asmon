@@ -192,8 +192,10 @@ public:
 	bool HandlePreMouseDown(const FPointerEvent& MouseEvent);
 	bool HandlePreMouseUp(const FPointerEvent& MouseEvent);
 	bool HandlePreMouseWheel(const FPointerEvent& WheelEvent);
+	bool HandlePreMouseMove(const FPointerEvent& MouseEvent);
 
 private:
+	void NotifyActiveInputDevice(bool bGamepad);
 	void SyncBindingsFromSettings();
 	bool IsGameplayInputBlocked() const;
 	void OnApplicationActivationChanged(bool bIsActive);
