@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
 #include "OutpostData.h"
+#include "OutpostItems.h"
 #include "OutpostCharacter.generated.h"
 
 class AOutpostEnemy;
@@ -30,6 +31,7 @@ public:
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	virtual void Tick(float DeltaSeconds) override;
 	virtual void SetupPlayerInputComponent(UInputComponent* Input) override;
+	virtual float TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent, class AController* EventInstigator, AActor* DamageCauser) override;
 
 	bool IsAlive() const { return Health > 0.f; }
 	bool IsDodging() const;
@@ -37,15 +39,25 @@ public:
 	/** How far away enemies notice this player, in cm. Sneaking helps until a shot gives the place away. */
 	float NoticeRadius() const;
 	float GetHealth() const { return Health; }
+	float GetMaxHealth() const;
+	int32 GetWeaponIndex() const { return WeaponIndex; }
+	float GetDodgeCharge() const;
+	EOutpostWeightClass GetWeightClass() const;
 	int32 GetKills() const { return Kills; }
 	const FOutpostWeaponDef& Weapon() const;
-	int32 GetMagazine() const { return Ammo[WeaponIndex].Magazine; }
-	int32 GetReserve() const { return Ammo[WeaponIndex].Reserve; }
+	int32 GetMagazine() const { return Ammo.IsValidIndex(WeaponIndex) ? Ammo[WeaponIndex].Magazine : 0; }
+	int32 GetEffectiveMagazineCapacity(int32 Index) const;
+	int32 GetReserve() const { return Ammo.IsValidIndex(WeaponIndex) ? Ammo[WeaponIndex].Reserve : 0; }
 	bool IsReloading() const { return ReloadTime >= 0.f; }
-	float ReloadShare() const { return IsReloading() ? ReloadTime / Weapon().ReloadSeconds : 0.f; }
+	float GetEffectiveReloadSeconds() const;
+	float ReloadShare() const { return IsReloading() ? ReloadTime / FMath::Max(0.1f, GetEffectiveReloadSeconds()) : 0.f; }
 	float CurrentSpread() const;
 	EOutpostHitMark GetHitMark(float& Age) const;
 	float GetHurtAge() const;
+	/** Returns the server-reported world position of the last damage source, or false if none/reset. */
+	bool GetLastDamageOrigin(FVector& OutWorldLocation) const;
+	/** Computes HUD-relative damage arc angle in degrees (0 = ahead, +90 = right, -90 = left, +/-180 = behind). */
+	static float ComputeRelativeDamageAngleDegrees(const FVector& PlayerPos, float ViewYawDegrees, const FVector& SourcePos);
 	float GetSensitivity() const { return Sensitivity; }
 	int32 GetAttackerCount() const { return ActiveAttackerCount; }
 	void AddAttacker() { ActiveAttackerCount++; }
@@ -55,6 +67,20 @@ public:
 	const FOutpostSightDef& Sight() const;
 	/** True while the view sits at the sight of the weapon. */
 	bool IsLookingThroughSight() const { return bSightUp && EyeBlend > 0.8f; }
+
+	/** Quest/buff hooks (for Outpost.Buff.SpeakersMusic reload bonus & Player.Weapon.Patience unlock). */
+	void SetReloadSpeedMultiplier(float InMultiplier);
+	float GetReloadSpeedMultiplier() const { return ReloadSpeedMultiplier; }
+	void SetPatienceUnlocked(bool bUnlocked);
+	bool HasPatienceUnlocked() const { return bPatienceUnlocked; }
+
+	/** Resolves Forward (+1/-1) and Right (+1/-1) movement axes from UOutpostInputRouter::GetCombinedMoveInput() (X=Forward, Y=Right). */
+	static void ExtractMoveAxes(const FVector2f& CombinedMove, float& OutForward, float& OutRight);
+	/** Computes the world-space horizontal movement vector for CombinedMove at a given controller yaw in degrees. */
+	static FVector ComputeWorldMoveDirection(const FVector2f& CombinedMove, float ViewYawDegrees);
+
+	/** Clears continuous fire and every held gameplay input (bound to UOutpostInputRouter::OnResetGameplayInput). */
+	void ResetHeldInputs();
 
 	/** Sent by the attacked player after their own screen showed the bite landing. */
 	UFUNCTION(Server, Reliable)
@@ -68,8 +94,13 @@ private:
 	};
 
 	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 	virtual void Landed(const FHitResult& Hit) override;
 	void BuildBody();
+	void BindInputRouter();
+	void UnbindInputRouter();
+	void CyclePerspectiveView();
+	void ToggleCameraShakeViaSettings();
 
 	void StartFire();
 	void StopFire() { bTrigger = false; }
@@ -110,7 +141,7 @@ private:
 	UFUNCTION(Client, Reliable)
 	void ClientAmmo(uint8 Index, int32 Magazine, int32 Reserve);
 	UFUNCTION(Client, Reliable)
-	void ClientHurt();
+	void ClientHurt(FVector_NetQuantize AttackerLocation);
 
 	void Respawn();
 
@@ -129,6 +160,10 @@ private:
 	/** For other players' screens. The owner and the server read it from the movement. */
 	UPROPERTY(Replicated) bool bProneShown = false;
 	UPROPERTY(Replicated) EOutpostAction ActionShown = EOutpostAction::None;
+	/** Quest buff reload speed multiplier (e.g. > 1.0 when Outpost.Buff.SpeakersMusic is active). */
+	UPROPERTY(Replicated) float ReloadSpeedMultiplier = 1.f;
+	/** Quest unlock flag for Player.Weapon.Patience. */
+	UPROPERTY(Replicated) bool bPatienceUnlocked = false;
 
 	TArray<FAmmo> Ammo;
 	bool bTrigger = false;
@@ -168,6 +203,11 @@ private:
 	EOutpostHitMark HitMark = EOutpostHitMark::None;
 	double HitMarkTime = -100.0;
 	double HurtTime = -100.0;
+	FVector LastDamageOrigin = FVector::ZeroVector;
+	bool bHasLastDamageOrigin = false;
+
+	FDelegateHandle InputResetHandle;
+	TArray<TPair<FName, FDelegateHandle>> RouterActionHandles;
 
 	// Server only
 	double ServerShotCredit = 0.0;

@@ -22,6 +22,8 @@ public:
 	bool IsDodging() const { return DodgeLeft > 0.f; }
 	bool IsSliding() const { return SlideLeft > 0.f; }
 	bool CanDodge() const { return DodgeCooldown <= 0.f && IsMovingOnGround(); }
+	/** Returns 0 while dodging, refills linearly from 0 to 1 over the dodge cooldown. */
+	float GetDodgeCharge() const;
 	bool IsSprinting() const { return bWantsSprint && !bWantsAim && Velocity.SizeSquared2D() > FMath::Square(300.f); }
 
 	virtual float GetMaxSpeed() const override;

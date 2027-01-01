@@ -85,6 +85,7 @@ public:
 	AOutpostLift();
 
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
 
 	/** Builds movable cabin geometry (nest_aufzug, nest_einstieg, nest_ausstieg) from graybox.json and hides static clones. */
@@ -102,6 +103,9 @@ public:
 
 	/** Forces immediate empty return downward (used for stragglers or console testing). */
 	bool StartReturnDown(double ExplicitServerTime = -1.0);
+
+	/** Re-applies moving cabin door and station barrier states after AOutpostGate::SpawnAllGates completes. */
+	void ReapplyDoorAndGateStates();
 
 	/** Resets lift back to Locked at bottom station. */
 	void ResetLift();
@@ -164,7 +168,7 @@ private:
 	UPROPERTY(ReplicatedUsing = OnRep_NetState)
 	FOutpostLiftNetState NetState;
 
-	UPROPERTY()
+	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UStaticMeshComponent> FloorComponent;
 
 	UPROPERTY()
