@@ -46,7 +46,8 @@ public:
 	float CurrentSpread() const;
 	EOutpostHitMark GetHitMark(float& Age) const;
 	float GetHurtAge() const;
-	float GetSensitivity() const { return Sensitivity; }
+	/** While a menu is open the player neither moves nor shoots. Also lets go of all held keys. */
+	void SetControlsOff(bool bOff);
 	/** Short message after switching a setting. Empty when there is none. */
 	FString GetNotice() const;
 	const FOutpostSightDef& Sight() const;
@@ -118,6 +119,8 @@ private:
 	UPROPERTY() TObjectPtr<USceneComponent> Hand;
 	UPROPERTY() TObjectPtr<UPointLightComponent> Flash;
 	UPROPERTY() TArray<TObjectPtr<USceneComponent>> WeaponModels;
+	/** Three per weapon, in the order of SightPictures. */
+	UPROPERTY() TArray<TObjectPtr<USceneComponent>> SightModels;
 
 	UPROPERTY(Replicated) float Health = 100.f;
 	UPROPERTY(Replicated) int32 Kills = 0;
@@ -159,7 +162,7 @@ private:
 	FVector2D RecoilPending = FVector2D::ZeroVector;
 	FVector2D RecoilToReturn = FVector2D::ZeroVector;
 	float Kick = 0.f;
-	float Sensitivity = 1.f;
+	bool bControlsOff = false;
 	FVector2D MoveInput = FVector2D::ZeroVector;
 	EOutpostHitMark HitMark = EOutpostHitMark::None;
 	double HitMarkTime = -100.0;

@@ -43,8 +43,10 @@ struct FOutpostSightDef
 
 	UPROPERTY() FString Id;
 	UPROPERTY() FString Name;
-	/** none, dot or scope */
+	/** none, iron, dot or scope */
 	UPROPERTY() FString Picture;
+	/** Over the shoulder: aiming moves the view to this sight. Otherwise it stays behind the shoulder. */
+	UPROPERTY() bool LookThrough = false;
 	UPROPERTY() float Magnification = 1.f;
 	UPROPERTY() float SwayDegrees = 0.f;
 };

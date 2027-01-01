@@ -7,6 +7,8 @@
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerState.h"
 #include "HAL/IConsoleManager.h"
+#include "InputCoreTypes.h"
+#include "Misc/App.h"
 #include "OutpostArena.h"
 #include "OutpostCharacter.h"
 #include "OutpostData.h"
@@ -42,6 +44,23 @@ void AOutpostGameMode::RestartPlayer(AController* Player)
 
 FVector AOutpostGameMode::SpawnPoint() const
 {
+	if (AOutpostEnemy::AreFrozen())
+	{
+		// Targets at all distances, but not inside a block and not right at the player.
+		for (int32 Try = 0; Try < 20; ++Try)
+		{
+			const FVector Point = FRotator(0, FMath::FRandRange(0.f, 360.f), 0).Vector() * FMath::FRandRange(900.f, AOutpostArena::HalfSize - 350.f);
+			bool bFree = !GetWorld()->OverlapBlockingTestByChannel(Point + FVector(0, 0, 130), FQuat::Identity, ECC_Pawn, FCollisionShape::MakeSphere(100.f));
+			for (TActorIterator<AOutpostCharacter> It(GetWorld()); It; ++It)
+			{
+				bFree &= FVector::Dist2D(It->GetActorLocation(), Point) > 600.f;
+			}
+			if (bFree)
+			{
+				return Point;
+			}
+		}
+	}
 	// At the edge, and away from every player.
 	FVector Best = FVector::ZeroVector;
 	float BestDistance = -1.f;
@@ -132,9 +151,9 @@ void AOutpostHUD::DrawHUD()
 	{
 		return;
 	}
-	if (CVarShotEvery.GetValueOnGameThread() > 0.f && GetWorld()->GetTimeSeconds() > NextShotTime)
+	if (CVarShotEvery.GetValueOnGameThread() > 0.f && GetWorld()->GetRealTimeSeconds() > NextShotTime)
 	{
-		NextShotTime = GetWorld()->GetTimeSeconds() + CVarShotEvery.GetValueOnGameThread();
+		NextShotTime = GetWorld()->GetRealTimeSeconds() + CVarShotEvery.GetValueOnGameThread();
 		FScreenshotRequest::RequestScreenshot(true);
 	}
 	const float W = Canvas->ClipX, H = Canvas->ClipY, X = W * 0.5f, Y = H * 0.5f, S = H / 1080.f;
@@ -202,27 +221,36 @@ void AOutpostHUD::DrawHUD()
 		DrawRect(FLinearColor(0.7f, 0.05f, 0.02f, 0.28f * (1.f - Player->GetHurtAge() / 0.35f)), 0, 0, W, H);
 	}
 
-	UFont* Big = GEngine->GetLargeFont();
-	UFont* Small = GEngine->GetMediumFont();
 	const FString Reserve = Player->GetReserve() < 0 ? TEXT("unendlich") : FString::FromInt(Player->GetReserve());
-	DrawText(FString::Printf(TEXT("%d"), Player->GetMagazine()), Player->GetMagazine() > 5 ? Ink : Red, W - 250 * S, H - 130 * S, Big, 2.6f * S);
-	DrawText(FString::Printf(TEXT("/ %s   %s"), *Reserve, *Player->Weapon().Name), Ink, W - 250 * S, H - 65 * S, Small, 1.3f * S);
+	Write(FString::FromInt(Player->GetMagazine()), W / S - 260, 935, 46, Player->GetMagazine() > 5 ? Ink : Red, false, true);
+	Write(FString::Printf(TEXT("/ %s   %s"), *Reserve, *Player->Weapon().Name), W / S - 260, 1008, 17, Ink);
 	DrawRect(FLinearColor(0, 0, 0, 0.5f), 50 * S, H - 70 * S, 300 * S, 16 * S);
 	DrawRect(Player->GetHealth() > 30.f ? Amber : Red, 50 * S, H - 70 * S, 3 * S * Player->GetHealth(), 16 * S);
 	if (Player->IsCrouched())
 	{
-		DrawText(Player->IsProne() ? TEXT("liegt") : TEXT("geduckt"), Amber, 370 * S, H - 76 * S, Small, 1.3f * S);
+		Write(Player->IsProne() ? TEXT("liegt") : TEXT("geduckt"), 370, 1003, 17, Amber);
 	}
-	DrawText(FString::Printf(TEXT("Abschüsse: %d"), Player->GetKills()), Ink, 50 * S, H - 110 * S, Small, 1.3f * S);
+	Write(FString::Printf(TEXT("Abschüsse: %d"), Player->GetKills()), 50, 965, 17, Ink);
 
-	const float Delta = FMath::Max(0.0001f, GetWorld()->GetDeltaSeconds());
+	const float Delta = FMath::Max(0.0001f, static_cast<float>(FApp::GetDeltaTime()));
 	SmoothedFps = FMath::Lerp(SmoothedFps, 1.f / Delta, 0.05f);
-	const float Ping = PlayerOwner->PlayerState ? PlayerOwner->PlayerState->GetPingInMilliseconds() : 0.f;
-	DrawText(FString::Printf(TEXT("%.0f Bilder/s   %.0f ms   Maus %.2f"), SmoothedFps, Ping, Player->GetSensitivity()), Ink, 50 * S, 36 * S, Small, 1.1f * S);
-	DrawText(TEXT("WASD laufen  Shift rennen  Leertaste springen  Strg hocken  Shift+Strg rutschen  Y hinlegen  Alt oder Daumentaste Rolle  Links schießen  Rechts zielen  R nachladen  Q oder X Waffe"), Ink, 50 * S, 62 * S, Small, 1.0f * S);
-	DrawText(TEXT("Bild auf/ab Maustempo  F1 V-Sync  F2 Unschärfe  F3 Treffereffekte  F4 Kamerawackeln  V Ansicht  T Visier  F10 Ende"), Ink, 50 * S, 86 * S, Small, 1.0f * S);
-	if (const FString Notice = Player->GetNotice(); !Notice.IsEmpty())
+	Write(FString::Printf(TEXT("%.0f Bilder/s"), SmoothedFps), 50, 32, 14, Ink);
+	Write(TEXT("Esc   Einstellungen und Tasten"), 50, 60, 17, Ink, false, true);
+	if (AOutpostEnemy::AreFrozen())
 	{
-		DrawText(Notice, Amber, X - 120 * S, H * 0.3f, Small, 1.6f * S);
+		Write(TEXT("Gegner stehen still"), 50, 92, 15, Amber);
+	}
+	if (const FString Notice = Player->GetNotice(); !Notice.IsEmpty() && !bMenuOpen)
+	{
+		Write(Notice, W / S * 0.5f, 320, 24, Amber, true, true);
+	}
+
+	if (PlayerOwner->WasInputKeyJustPressed(EKeys::Escape))
+	{
+		OpenMenu(!bMenuOpen);
+	}
+	if (bMenuOpen)
+	{
+		DrawMenu();
 	}
 }

@@ -41,6 +41,8 @@ public:
 	bool IsReusable() const;
 
 	// Everywhere
+	/** Test switch: enemies stand still and do not attack. */
+	static bool AreFrozen();
 	bool IsAlive() const { return !State.bDead; }
 	const FOutpostEnemyDef& Def() const;
 	int32 FindPart(const UPrimitiveComponent* Component) const;

@@ -21,8 +21,10 @@
 static TAutoConsoleVariable<int32> CVarAutopilot(TEXT("outpost.Autopilot"), 0, TEXT("1: the local player aims and shoots on its own, for tests and load bots. 2: stands still and holds fire"));
 
 static TAutoConsoleVariable<float> CVarCameraShake(TEXT("outpost.CameraShake"), 1.f, TEXT("Strength of view movement after landings and shots. 0 turns it off"));
-static TAutoConsoleVariable<int32> CVarView(TEXT("outpost.View"), 0, TEXT("0: over the shoulder, 1: over the shoulder and through the sight when aiming, 2: first person"));
-static TAutoConsoleVariable<int32> CVarSight(TEXT("outpost.Sight"), 1, TEXT("Number of the sight in weapons.json"));
+static TAutoConsoleVariable<int32> CVarView(TEXT("outpost.View"), 0, TEXT("0: over the shoulder, aiming goes through the sight if it is one to look through. 1: first person"));
+static TAutoConsoleVariable<int32> CVarSight(TEXT("outpost.Sight"), 2, TEXT("Number of the sight in weapons.json"));
+static TAutoConsoleVariable<float> CVarMouseSpeed(TEXT("outpost.MouseSpeed"), 1.f, TEXT("Mouse speed, 0.1 to 4"));
+static TAutoConsoleVariable<int32> CVarInvulnerable(TEXT("outpost.Invulnerable"), 0, TEXT("1: players take no damage, for trying out weapons"));
 static TAutoConsoleVariable<int32> CVarAutopilotAim(TEXT("outpost.AutopilotAim"), 0, TEXT("With the autopilot: 1 keeps aiming"));
 static TAutoConsoleVariable<int32> CVarAutopilotStance(TEXT("outpost.AutopilotStance"), 0, TEXT("With the autopilot: 0 standing, 1 crouched, 2 prone"));
 
@@ -34,6 +36,7 @@ namespace
 	constexpr float AimArm = 165.f;
 	constexpr float FirstPersonFov = 100.f;
 	constexpr float RollSeconds = 0.42f;
+	const TCHAR* const SightPictures[] = {TEXT("iron"), TEXT("dot"), TEXT("scope")};
 	const FVector ShoulderOffset(0, 88, 14);
 	constexpr float MaxHealth = 100.f;
 	constexpr float RespawnSeconds = 2.5f;
@@ -133,14 +136,27 @@ void AOutpostCharacter::BuildBody()
 			Add(this, Model, EShape::Cube, FVector(24, 0, 6), FVector(30, 5, 8), Steel);
 			Add(this, Model, EShape::Cube, FVector(14, 0, -6), FVector(8, 5, 18), Brass, FRotator(12, 0, 0));
 		}
-		// Open window of a dot sight. Stand-in only, the dot itself is drawn on the screen.
+		// Stand-ins for the sights. The red dot and the scope picture are drawn on the screen.
 		const float Top = i == 0 ? 19.f : 16.f;
+		USceneComponent* Sights[UE_ARRAY_COUNT(SightPictures)];
+		for (USceneComponent*& Part : Sights)
+		{
+			Part = NewObject<USceneComponent>(this);
+			Part->SetupAttachment(Model);
+			Part->RegisterComponent();
+			SightModels.Add(Part);
+		}
+		const float Front = i == 0 ? 60.f : 36.f;
+		Add(this, Sights[0], EShape::Cube, FVector(Front, 0, Top - 4.f), FVector(1.5f, 0.9f, 8), Steel);
 		for (int32 Side = -1; Side <= 1; Side += 2)
 		{
-			Add(this, Model, EShape::Cube, FVector(12, Side * 3.2f, Top), FVector(3, 0.6f, 6), Steel);
+			Add(this, Sights[0], EShape::Cube, FVector(0, Side * 1.9f, Top - 3.f), FVector(2, 2.2f, 6), Steel);
+			Add(this, Sights[1], EShape::Cube, FVector(12, Side * 3.2f, Top), FVector(3, 0.6f, 6), Steel);
 		}
-		Add(this, Model, EShape::Cube, FVector(12, 0, Top + 3.2f), FVector(3, 7, 0.6f), Steel);
-		Add(this, Model, EShape::Cube, FVector(12, 0, Top - 3.2f), FVector(5, 7, 0.8f), Steel);
+		Add(this, Sights[1], EShape::Cube, FVector(12, 0, Top + 3.2f), FVector(3, 7, 0.6f), Steel);
+		Add(this, Sights[1], EShape::Cube, FVector(12, 0, Top - 3.2f), FVector(5, 7, 0.8f), Steel);
+		Add(this, Sights[2], EShape::Cylinder, FVector(12, 0, Top), FVector(6, 6, 26), Steel, FRotator(90, 0, 0));
+		Add(this, Sights[2], EShape::Cube, FVector(12, 0, Top - 5.f), FVector(8, 3, 5), Steel);
 		WeaponModels.Add(Model);
 	}
 }
@@ -229,10 +245,6 @@ void AOutpostCharacter::SetupPlayerInputComponent(UInputComponent* Input)
 		Key(K, IE_Pressed, [Action] { Action(true); });
 		Key(K, IE_Released, [Action] { Action(false); });
 	};
-	Hold(EKeys::W, [this](bool b) { MoveInput.X += b ? 1 : -1; });
-	Hold(EKeys::S, [this](bool b) { MoveInput.X -= b ? 1 : -1; });
-	Hold(EKeys::D, [this](bool b) { MoveInput.Y += b ? 1 : -1; });
-	Hold(EKeys::A, [this](bool b) { MoveInput.Y -= b ? 1 : -1; });
 	Hold(EKeys::LeftShift, [this](bool b) { bSprint = b; if (b) { StandUp(); } });
 	Hold(EKeys::RightMouseButton, [this](bool b) { bAim = b; });
 	Hold(EKeys::LeftMouseButton, [this](bool b) { b ? StartFire() : StopFire(); });
@@ -250,8 +262,8 @@ void AOutpostCharacter::SetupPlayerInputComponent(UInputComponent* Input)
 	Key(EKeys::Q, IE_Pressed, [this] { SelectWeapon(1 - WeaponIndex); });
 	Key(EKeys::MouseScrollUp, IE_Pressed, [this] { SelectWeapon(1 - WeaponIndex); });
 	Key(EKeys::MouseScrollDown, IE_Pressed, [this] { SelectWeapon(1 - WeaponIndex); });
-	Key(EKeys::PageUp, IE_Pressed, [this] { Sensitivity = FMath::Min(4.f, Sensitivity * 1.1f); });
-	Key(EKeys::PageDown, IE_Pressed, [this] { Sensitivity = FMath::Max(0.1f, Sensitivity / 1.1f); });
+	Key(EKeys::PageUp, IE_Pressed, [this] { CVarMouseSpeed->Set(FMath::Min(4.f, CVarMouseSpeed.GetValueOnGameThread() * 1.1f), ECVF_SetByConsole); });
+	Key(EKeys::PageDown, IE_Pressed, [this] { CVarMouseSpeed->Set(FMath::Max(0.1f, CVarMouseSpeed.GetValueOnGameThread() / 1.1f), ECVF_SetByConsole); });
 
 	auto Toggle = [this](const TCHAR* Name, int32 On, const TCHAR* OnText, const TCHAR* OffText)
 	{
@@ -266,15 +278,15 @@ void AOutpostCharacter::SetupPlayerInputComponent(UInputComponent* Input)
 	Key(EKeys::F4, IE_Pressed, [Toggle] { Toggle(TEXT("outpost.CameraShake"), 1, TEXT("Kamerawackeln: an"), TEXT("Kamerawackeln: aus")); });
 	Key(EKeys::V, IE_Pressed, [this]
 	{
-		const TCHAR* Names[] = {TEXT("Ansicht 1: nur Schulterblick"), TEXT("Ansicht 2: Schulterblick, zielen durchs Visier"), TEXT("Ansicht 3: Ich-Perspektive")};
-		const int32 Next = (FMath::Clamp(CVarView.GetValueOnGameThread(), 0, 2) + 1) % 3;
+		const TCHAR* Names[] = {TEXT("Schulterblick"), TEXT("Ich-Perspektive")};
+		const int32 Next = CVarView.GetValueOnGameThread() == 0 ? 1 : 0;
 		CVarView->Set(Next, ECVF_SetByConsole);
 		Notify(Names[Next]);
 	});
 	Key(EKeys::T, IE_Pressed, [this]
 	{
 		CVarSight->Set((CVarSight.GetValueOnGameThread() + 1) % UOutpostData::Get(this).Sights().Num(), ECVF_SetByConsole);
-		Notify(CVarView.GetValueOnGameThread() == 0 ? FString(TEXT("Visiere gibt es in Ansicht 2 und 3, Taste V")) : Sight().Name);
+		Notify(Sight().Name);
 	});
 	Key(EKeys::F10, IE_Pressed, [this] { UKismetSystemLibrary::QuitGame(this, GetController<APlayerController>(), EQuitPreference::Quit, false); });
 }
@@ -285,8 +297,11 @@ void AOutpostCharacter::Tick(float DeltaSeconds)
 	if (IsLocallyControlled())
 	{
 		APlayerController* Player = GetController<APlayerController>();
-		if (Player && IsAlive())
+		if (Player && IsAlive() && !bControlsOff)
 		{
+			const float Sensitivity = CVarMouseSpeed.GetValueOnGameThread();
+			auto Held = [Player](const FKey& Key) { return Player->IsInputKeyDown(Key) ? 1.f : 0.f; };
+			MoveInput = FVector2D(Held(EKeys::W) - Held(EKeys::S), Held(EKeys::D) - Held(EKeys::A));
 			float MouseX = 0.f, MouseY = 0.f;
 			Player->GetInputMouseDelta(MouseX, MouseY);
 			const float Zoom = Camera->FieldOfView / HipFov;
@@ -363,8 +378,18 @@ void AOutpostCharacter::Autopilot(float DeltaSeconds)
 	}
 }
 
+void AOutpostCharacter::SetControlsOff(bool bOff)
+{
+	bControlsOff = bOff;
+	bTrigger = bAim = bSprint = bCrouchHeld = false;
+}
+
 void AOutpostCharacter::StartFire()
 {
+	if (bControlsOff)
+	{
+		return;
+	}
 	bTrigger = true;
 	if (GetMagazine() == 0 && !IsReloading())
 	{
@@ -763,7 +788,12 @@ void AOutpostCharacter::UpdateVisuals(float DeltaSeconds)
 	for (int32 i = 0; i < WeaponModels.Num(); ++i)
 	{
 		// A scope fills the view, the weapon would only cover it.
-		WeaponModels[i]->SetVisibility(i == WeaponIndex && !bRoll && !(IsLookingThroughSight() && Sight().Magnification > 1.5f), true);
+		const bool bShown = i == WeaponIndex && !bRoll && !(IsLookingThroughSight() && Sight().Magnification > 1.5f);
+		WeaponModels[i]->SetVisibility(bShown, true);
+		for (int32 k = 0; k < UE_ARRAY_COUNT(SightPictures); ++k)
+		{
+			SightModels[i * UE_ARRAY_COUNT(SightPictures) + k]->SetVisibility(bShown && Sight().Picture == SightPictures[k], true);
+		}
 	}
 	if (IsLocallyControlled())
 	{
@@ -781,7 +811,7 @@ void AOutpostCharacter::UpdateCamera(float DeltaSeconds)
 	{
 		AimedFov = FMath::RadiansToDegrees(2.f * FMath::Atan(FMath::Tan(FMath::DegreesToRadians(HipFov * 0.5f)) / Sight().Magnification));
 	}
-	const float Wide = CVarView.GetValueOnGameThread() == 2 ? FirstPersonFov : HipFov;
+	const float Wide = CVarView.GetValueOnGameThread() == 1 ? FirstPersonFov : HipFov;
 	Camera->SetFieldOfView(FMath::FInterpTo(Camera->FieldOfView, bZoom ? AimedFov : Wide, DeltaSeconds, 20.f));
 	const bool bShoulderAim = bZoom && !bSightUp;
 	ShoulderArm = FMath::FInterpTo(ShoulderArm, bShoulderAim ? AimArm : HipArm, DeltaSeconds, 18.f);
@@ -829,14 +859,14 @@ void AOutpostCharacter::KeepTarget(const FVector& OldEye, const FVector& NewEye)
 
 void AOutpostCharacter::UpdateSight(float DeltaSeconds)
 {
-	const int32 View = CVarView.GetValueOnGameThread();
+	const bool bOwnEyes = CVarView.GetValueOnGameThread() == 1;
 	const bool bWasUp = bSightUp;
-	bSightUp = View > 0 && bAim && !IsReloading() && !IsDodging();
-	if (View == 1 && bSightUp && !bWasUp)
+	bSightUp = (bOwnEyes || Sight().LookThrough) && bAim && !IsReloading() && !IsDodging();
+	if (!bOwnEyes && bSightUp && !bWasUp)
 	{
 		KeepTarget(Camera->GetComponentLocation(), EyePlace());
 	}
-	EyeBlend = FMath::FInterpConstantTo(EyeBlend, View == 2 || (View == 1 && bSightUp) ? 1.f : 0.f, DeltaSeconds, 8.f);
+	EyeBlend = FMath::FInterpConstantTo(EyeBlend, bOwnEyes || bSightUp ? 1.f : 0.f, DeltaSeconds, 8.f);
 
 	// The sway moves the real aim, so what you see is where the shot goes.
 	const float Time = GetWorld()->GetTimeSeconds();
@@ -888,6 +918,10 @@ void AOutpostCharacter::ServerBitten_Implementation(AOutpostEnemy* Enemy)
 		return;
 	}
 	Enemy->LastBiteTime = -100.0;
+	if (CVarInvulnerable.GetValueOnGameThread() != 0)
+	{
+		return;
+	}
 	Health = FMath::Max(0.f, Health - Enemy->Def().AttackDamage);
 	HurtTime = Now;
 	ClientHurt();

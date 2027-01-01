@@ -52,6 +52,16 @@ public:
 	virtual void DrawHUD() override;
 
 private:
+	virtual void BeginPlay() override;
+
+	// Test menu on Escape, see OutpostTestMenu.cpp
+	void OpenMenu(bool bOpen);
+	void DrawMenu();
+	bool DrawButton(const FString& Text, float X, float Y, float W, float H, bool bActive);
+	/** Sharp at every size. Size and place are for a screen height of 1080. */
+	void Write(const FString& Text, float X, float Y, float Size, const FLinearColor& Color, bool bCentre = false, bool bBold = false);
+
+	bool bMenuOpen = false;
 	float SmoothedFps = 60.f;
 	double NextShotTime = 3.0;
 };

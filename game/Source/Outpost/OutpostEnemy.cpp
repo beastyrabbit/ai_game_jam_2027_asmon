@@ -11,6 +11,13 @@
 #include "OutpostShapes.h"
 #include "TimerManager.h"
 
+static TAutoConsoleVariable<int32> CVarEnemiesFrozen(TEXT("outpost.EnemiesFrozen"), 0, TEXT("1: enemies stand still and do not attack, for trying out weapons"));
+
+bool AOutpostEnemy::AreFrozen()
+{
+	return CVarEnemiesFrozen.GetValueOnGameThread() != 0;
+}
+
 AOutpostEnemy::AOutpostEnemy()
 {
 	OutpostShapes::RequireAssets();
@@ -296,6 +303,10 @@ void AOutpostEnemy::MulticastAttack_Implementation(AOutpostCharacter* Target)
 
 void AOutpostEnemy::Think(float DeltaSeconds)
 {
+	if (AreFrozen())
+	{
+		return;
+	}
 	const double Now = GetWorld()->GetTimeSeconds();
 	AOutpostCharacter* Target = nullptr;
 	float Best = TNumericLimits<float>::Max();
