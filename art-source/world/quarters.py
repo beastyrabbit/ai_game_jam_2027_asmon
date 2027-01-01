@@ -3,6 +3,7 @@
 from math import cos, pi, sin
 
 import cult
+import folds
 import mess
 from forms import chamfer, polar, steps
 from mathutils import Vector
@@ -256,10 +257,7 @@ def rail(p, net):
                 y = -1.98 + i * 0.795 + 0.71 * u
                 return Vector(
                     (
-                        (0.025 + 0.019 * sin(i + u * 5))
-                        * sin(17 * u + v * 1.94 + i + 0.9 * sin(u * 8 + v * 3))
-                        + 0.11 * v * v
-                        + 0.013 * cos(29 * u - 5 * v),
+                        0.54 * folds.hang(0.05 + 0.071 * i + 0.58 * u, v) + 0.063 * v,
                         y,
                         -0.26 * cos(y * pi / 4.32)
                         - 0.123 * (1 - v) * sin((u - 0.11) * pi / 0.78) ** 2
@@ -273,50 +271,6 @@ def rail(p, net):
             for u in (0.11, 0.89):
                 p.box(A, sheet(u, 0), (0.055, 0.033, 0.171))
     cult.hull(p, (-0.01, -2.15, -0.26), (0.01, 2.15, 0.01))
-
-
-def curtain(p):
-    p.smooth_angle = 72
-    pipe(p, S, [(0, y, 2.58) for y in (-2.45, 2.45)], 0.031, 7)
-    for sign in (-1, 1):
-
-        def drape(u, v, sign=sign):
-            gather = sin(pi * v) ** 2
-            y = sign * (2.45 - u * (1.74 - 0.612 * gather) - 0.035 * v * sin(5 * u + sign))
-            phase = 16 * pi * u + 0.72 * sin(8 * u + sign + 4 * v) * v + 0.32 * sin(4 * v + 3 * u)
-            deep = (0.061 + 0.035 * sin(11 * u + sign + 2 * v)) * (1 - 0.39 * gather + 0.36 * v)
-            x = (
-                deep * (sin(phase) + 0.21 * sin(2 * phase + 0.3))
-                + 0.041 * sin(13 * u + v * 5) * v
-                + 0.091 * sin(4 * v + sign) * u
-            )
-            sag = 0.05 * sin(8 * pi * u) ** 2 * (1 - v) ** 3
-            z = 2.536 - sag - v * (2.365 + 0.077 * sin(8 * u + sign) + 0.028 * cos(19 * u + 2 * v))
-            return Vector((x, y, z))
-
-        nu, nv = (80, 40, 16)[p.lod], (15, 9, 5)[p.lod]
-        fabric(p, "Leinen", drape, nu, nv, Vector((1, 0, 0)))
-        if not p.lod:
-            for i in range(9):
-                x, y, z = drape(i / 8, 0)
-                pipe(
-                    p,
-                    A,
-                    [(x, y, z - 0.061), (0, y, 2.629), (-0.034, y, 2.591), (x - 0.013, y, z - 0.061)],
-                    0.007,
-                    6,
-                )
-            pipe(p, T, [drape(t, 1) for t in steps(nu)], 0.012, 6)
-            pipe(p, T, [drape(1, t) for t in steps(nv)], 0.011, 6)
-        fabric(
-            p,
-            "Rotstoff",
-            lambda u, v: drape(u, 0.73 + v * 0.071) + Vector((0.021, 0, 0)),
-            nu,
-            3,
-            Vector((1, 0, 0)),
-        )
-    cult.hull(p, (-0.04, -2.45, 2.53), (0.04, 2.45, 2.62))
 
 
 def crane(p):
@@ -424,7 +378,7 @@ KIT = {
     "Waesche": lambda p: rail(p, False),
     "Netz": lambda p: rail(p, True),
     "Kran": crane,
-    "Vorhang": curtain,
+    "Vorhang": folds.curtain,
     "Funk": radio,
     "Kessel": kettle,
     "Esstisch": mess.table,

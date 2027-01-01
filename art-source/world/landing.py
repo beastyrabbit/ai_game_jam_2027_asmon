@@ -210,12 +210,14 @@ def shelter(p):
         for s in (-1, 1):
             p.box(R if y != 3 else A, (3.964 * s, y, 5.19), (0.072, 1.951, 0.553))
 
+    import folds
+
     def flap(u, v):
         from math import sin
 
         return Vector(
             (
-                3.91 + 0.18 * sin(41 * u) + 0.143 * v,
+                3.91 + folds.hang(u, v) * 1.58 + 0.143 * v,
                 11.44 * (u - 0.5),
                 5.24 - v * (1.08 + 0.22 * sin(29 * u) + 0.19 * sin(6 * u)),
             )

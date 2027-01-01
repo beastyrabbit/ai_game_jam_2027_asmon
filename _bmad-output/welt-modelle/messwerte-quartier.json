@@ -61,7 +61,7 @@
     946
    ],
    "kollision": 1,
-   "bytes": 309836
+   "bytes": 314764
   },
   "Netz": {
    "dreiecke": [
@@ -83,12 +83,12 @@
   },
   "Vorhang": {
    "dreiecke": [
-    16072,
-    4600,
-    1368
+    11184,
+    3892,
+    852
    ],
    "kollision": 1,
-   "bytes": 674268
+   "bytes": 497004
   },
   "Funk": {
    "dreiecke": [
@@ -154,11 +154,11 @@
    "bytes": 102364
   }
  },
- "bytes": 3169244,
+ "bytes": 2996908,
  "instanzen": 17,
  "hof_dreiecke": [
-  80486,
-  26572,
-  9608
+  75598,
+  25864,
+  9092
  ]
 }

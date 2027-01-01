@@ -283,6 +283,8 @@ def fabric(p, mat, point, nu, nv, normal):
 
 
 def tarp(p):
+    import folds
+
     def roof(u, v):
         x, y = u * 2 - 1, v * 2 - 1
         e = 1 - x * x
@@ -334,8 +336,7 @@ def tarp(p):
         def curtain(a, b):
             t = a * 2 - 1
             q = roof(u, a)
-            phase = 47 * a + 0.96 * sin(17 * a) + b * 2.2 * sin(8 * a)
-            fold = 0.063 * sin(phase) + 0.031 * sin(phase * 1.72) + 0.011 * sin(phase * 2.51)
+            fold = folds.hang(a,b)
             depth = 0.16 + 0.72 * (1 - t * t) + 0.18 * sin(9 * a) + (0.28 if s < 0 else 0)
             rag = 0.042 * sin(35 * a) + 0.026 * sin(116 * a) + 0.019 * cos(83 * a)
             return q + Vector(

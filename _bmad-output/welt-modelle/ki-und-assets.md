@@ -96,3 +96,5 @@ Höhlenwand, Wurzelstreben, Chitin und Feuchteverteilung mit Python und Blender.
 Räumer, Materialtrennung und Bewegungsprobe mit Blender und Python. Gleiche Werkzeuge und bereits verzeichnete Quellen.
 
 Farbprüfung von Nest und Schacht mit OpenAI Codex, Blender und ImageMagick. Acht Farbrezepte korrigiert, keine neuen Fremdquellen.
+
+OpenAI Codex, Blender Cloth, Python und Cycles für die beiden Stoffproben, Anpassung und Prüfung der acht Spielmodelle. Keine neuen Fremdquellen.

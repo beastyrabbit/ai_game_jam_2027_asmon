@@ -12,6 +12,7 @@ import brood
 import common
 import cult
 import finish
+import folds
 import hoch
 import kit
 import machine
@@ -110,9 +111,8 @@ def bed(p):
             p.beam("Blank", (-s * 0.4, y, 0), (s * 0.4, y, 0.69), 0.056)
     block(p, "Segeltuch", (0, 0, 0.7), (0.94, 2.23, 0.19), radius=0.082, collision=True)
     block(p, "Flicken", (0, 0.78, 0.85), (0.69, 0.46, 0.17), radius=0.072)
-    block(p, "Rotstoff", (0, -0.59, 0.809), (1, 0.81, 0.053))
+    folds.blanket(p,.8,False,stretcher=True)
     for x in (-0.48, 0.48):
-        block(p, "Rotstoff", (x, -0.59, 0.71), (0.043, 0.81, 0.23))
         pipe(p, "Blank", [(x, y, 0.61) for y in (-1.24, 1.24)], 0.029, 7)
     for i in range(4):
         pipe(p, "Blank", [(0.54, 0.87, 1.79 + i * 0.074), (0.54, 0.87, 1.82 + i * 0.074)], 0.103, 9)
@@ -163,7 +163,7 @@ def rigging(p):
             y = (t - 0.5) * 1.03 - 1.11 + i * 2.39
             return Vector(
                 (
-                    0.21 + 0.068 * math.sin(22 * t + v * i) + 0.053 * v,
+                    0.21 + 0.74 * folds.hang(.21*i+.71*t,v) + 0.053 * v,
                     y,
                     1.14 - v * (1.16 + 0.2 * math.cos(5 * t + i) + 0.046 * math.sin(24 * t)),
                 )

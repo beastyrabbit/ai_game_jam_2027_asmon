@@ -1,26 +1,26 @@
 {
  "placements": 785,
  "triangles": [
-  1600022,
-  584648,
-  204878
+  1578390,
+  577040,
+  200078
  ],
- "allSourceLOD0": 1600022,
+ "allSourceLOD0": 1578390,
  "distanceOnly": {
-  "anlauf": 275744,
-  "kante": 316678,
-  "rammspur": 271944,
-  "porter": 237936,
-  "bruch": 291978,
-  "spinde": 455066,
-  "gedeck": 423380,
-  "bett": 451774,
-  "gesuche": 412352,
-  "quartier": 392100,
-  "lichtkante": 385896,
-  "schleuse": 340996,
-  "wandwulst": 438492,
-  "schacht": 430566
+  "anlauf": 270944,
+  "kante": 311878,
+  "rammspur": 267144,
+  "porter": 233136,
+  "bruch": 287178,
+  "spinde": 439212,
+  "gedeck": 409328,
+  "bett": 438396,
+  "gesuche": 408654,
+  "quartier": 380716,
+  "lichtkante": 379692,
+  "schleuse": 336196,
+  "wandwulst": 431856,
+  "schacht": 422958
  },
  "counts": {
   "SM_Brut_Blasen": 36,

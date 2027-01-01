@@ -14,6 +14,12 @@ Die Vergleichsbilder zeigen links die matte Fassung aus 4d97a50 und rechts die n
 
 Links steht hier die erste Überarbeitung 720320e. Die fünf neuen FBX haben zusammen 2.100.172 Bytes. Der Tisch hat jetzt 23.072 / 6.540 / 1.416 Dreiecke bei 729.148 Bytes. Die Henkel laufen rund aus. Kleine Schadstellen am Geschirr, Krümel und Standringe verteilen sich ungleichmäßig. Die Tücher hängen an Schlaufen, die Form zwischen den Aufhängungen und am Saum wird berechnet. Decken haben Mulden und einen Umschlag. Alle fünf bisherigen Hüllen sind unverändert. Gesamtstand 42,6–82,2 MB.
 
+### Stofffall im Quartier
+
+[Beide Stoffproben](pruefbilder/hoch-fall-neu.webp) · [Schlafplätze im Raum](pruefbilder/hoch-probebett-neu.webp)
+
+Blender hat genau zwei Stoffstücke berechnet, die Bettdecke und den Vorhang. Links ist bei den Proben der bisherige Stand c8045c6 und im Raum der ältere Stand 720320e zu sehen. Die festgehaltenen Falten werden an Bett, Matratze, Trage, Vorhänge, Wäsche, Leitungen, Planenrand und Unterstand angepasst. Das gespannte Dach behält seine Form. Im Spiel braucht der Stoff keine Simulation. Acht FBX mit 4.118.112 Bytes, unveränderte Hüllen. Gesamtstand 71,1–129,7 MB.
+
 ## Landedeck und Nordtor
 
 [Landedeck und Wand](pruefbilder/hoch-landung-neu.webp) · [Nordtor und Zeichen](pruefbilder/hoch-nordtor-neu.webp)
@@ -74,7 +80,17 @@ Die Materiallisten und die Auswahl der 24 Bodenfelder für das Quartier erzeugen
 art-source/world/reference/run.sh rooms "$WORK/after" "$PLANTS" gedeck quartier
 ```
 
-Für `GROUP` nacheinander `innen`, `landung`, `hof`, `halle`, `unten`, `nest` und `rest` einsetzen. Teile, die mehrere Räume verwenden, stehen in der späteren Gruppe noch einmal. Jede Gruppe im Arbeitsordner exportieren und zurücklesen.
+Die beiden gespeicherten Raster in `art-source/world/folds/` reichen zum Nachbau. Zum Ändern den Stoff erneut fallen lassen und die beiden JSON-Dateien aus dem Arbeitsordner nach Prüfung dorthin übernehmen.
+
+```sh
+art-source/world/reference/run.sh drape "$WORK/studies"
+```
+
+```sh
+art-source/world/reference/run.sh study "$PWD/art-source/world" "$WORK/studies/after"
+```
+
+Für `GROUP` nacheinander `innen`, `landung`, `hof`, `halle`, `unten`, `nest`, `rest` und `stoff` einsetzen. Teile, die mehrere Räume verwenden, stehen in der späteren Gruppe noch einmal. Jede Gruppe im Arbeitsordner exportieren und zurücklesen.
 
 ```sh
 art-source/world/reference/run.sh rebuild "$WORK/ready" "$GROUP" "$REF"
@@ -92,7 +108,7 @@ Alle Materialplätze in den tatsächlichen FBX und die Bilddateien prüfen. Die 
 art-source/world/reference/run.sh audit
 ```
 
-Bilder in Spielersicht entstehen mit `proof` für `deck`, `bastion`, `hof`, `descent`, `nest` und `rest`. Die Vorherbilder verwenden den damaligen Quellstand und seinen zugehörigen Exportordner als Eingang. Für den Hof bleiben Blickpunkt und Brennweite gleich. Die Beleuchtung ist Teil der Überarbeitung.
+Bilder in Spielersicht entstehen mit `proof` für `deck`, `bastion`, `hof`, `descent`, `nest`, `rest` und `stoff`. Die Vorherbilder verwenden den damaligen Quellstand und seinen zugehörigen Exportordner als Eingang. Für den Hof bleiben Blickpunkt und Brennweite gleich. Die Beleuchtung ist Teil der Überarbeitung.
 
 ```sh
 art-source/world/reference/run.sh proof "$PWD/art-source/world" "$PLANTS" "$WORK/after" hof

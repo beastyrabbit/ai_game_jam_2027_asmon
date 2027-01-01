@@ -34,7 +34,7 @@
     3016
    ],
    "kollision": 4,
-   "bytes": 2255292
+   "bytes": 2235932
   },
   "Zifferblatt": {
    "dreiecke": [
@@ -145,7 +145,7 @@
    "bytes": 285996
   }
  },
- "bytes": 8090480,
+ "bytes": 8071120,
  "instanzen": 16,
  "hof_dreiecke": [
   233808,

@@ -151,7 +151,7 @@
     700
    ],
    "kollision": 5,
-   "bytes": 142012
+   "bytes": 139788
   },
   "Mast": {
    "dreiecke": [
@@ -307,7 +307,7 @@
    "bytes": 278380
   }
  },
- "bytes": 12953544,
+ "bytes": 12951320,
  "instanzen": 34,
  "hof_dreiecke": [
   319314,
