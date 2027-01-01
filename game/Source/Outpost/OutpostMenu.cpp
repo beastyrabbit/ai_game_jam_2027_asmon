@@ -28,6 +28,7 @@
 #include "OutpostCharacter.h"
 #include "OutpostGraybox.h"
 #include "OutpostAudio.h"
+#include "OutpostConversationUi.h"
 #include "OutpostDeathUi.h"
 #include "OutpostHud.h"
 #include "OutpostInventoryUi.h"
@@ -4571,6 +4572,13 @@ void UOutpostMenuSubsystem::SyncTopmostUiFocus()
 		if (UOutpostDeathUiSubsystem* DeathUi = UOutpostDeathUiSubsystem::Get(World))
 		{
 			TargetWidget = DeathUi->GetFocusWidget();
+		}
+	}
+	else if (Top == EOutpostUiLayer::Dialogue)
+	{
+		if (UOutpostConversationSubsystem* ConvUi = UOutpostConversationSubsystem::Get(World))
+		{
+			TargetWidget = ConvUi->GetFocusWidget();
 		}
 	}
 	else if (Top == EOutpostUiLayer::Questbook)
