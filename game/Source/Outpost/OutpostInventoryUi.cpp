@@ -291,6 +291,43 @@ namespace OutpostInventoryUiRules
 		return FText::FromString(FallbackEnglish);
 	}
 
+	FText FormatOpRejectionNotice(EOutpostInventoryOpResult Result)
+	{
+		switch (Result)
+		{
+		case EOutpostInventoryOpResult::CannotUnequipLastSidearm:
+			return GetLocalizedText(TEXT("ErrLastSidearm"), TEXT("Cannot unequip your last pistol."));
+		case EOutpostInventoryOpResult::EmptyWeaponSet:
+			return GetLocalizedText(TEXT("ErrEmptyWeaponSet"), TEXT("Weapon set is empty."));
+		case EOutpostInventoryOpResult::CannotShredModifiedItem:
+			return GetLocalizedText(TEXT("ErrShredModified"), TEXT("Cannot shred items with permanent mods or a seal."));
+		case EOutpostInventoryOpResult::CannotShredSouledItem:
+			return GetLocalizedText(TEXT("ErrShredSouled"), TEXT("Cannot shred items with soul."));
+		case EOutpostInventoryOpResult::CannotShredItemType:
+			return GetLocalizedText(TEXT("ErrShredType"), TEXT("This item cannot be shredded."));
+		case EOutpostInventoryOpResult::BlockedInCombat:
+			return GetLocalizedText(TEXT("ErrBlockedCombat"), TEXT("Blocked while in combat."));
+		case EOutpostInventoryOpResult::PlayerDead:
+			return GetLocalizedText(TEXT("ErrPlayerDead"), TEXT("Unavailable while downed."));
+		case EOutpostInventoryOpResult::NotRemovable:
+			return GetLocalizedText(TEXT("PermanentWarning"), TEXT("Permanent — cannot be removed"));
+		case EOutpostInventoryOpResult::ArmorModSlotsFull:
+			return GetLocalizedText(TEXT("ErrArmorModsFull"), TEXT("All mod slots are full."));
+		case EOutpostInventoryOpResult::IncompatibleSlot:
+		case EOutpostInventoryOpResult::IncompatibleAttachment:
+			return GetLocalizedText(TEXT("ErrIncompatible"), TEXT("Does not fit this slot."));
+		case EOutpostInventoryOpResult::NoSpace:
+			return GetLocalizedText(TEXT("ErrNoSpace"), TEXT("Not enough space."));
+		case EOutpostInventoryOpResult::SaveWriteFailed:
+			return GetLocalizedText(TEXT("ErrSaveFailed"), TEXT("Could not save to disk."));
+		case EOutpostInventoryOpResult::Success:
+		case EOutpostInventoryOpResult::PendingServerApproval:
+		case EOutpostInventoryOpResult::StaleTransaction:
+		default:
+			return FText::GetEmpty();
+		}
+	}
+
 	void ComputeDefaultWindowRects(
 		const FVector2f& ViewportSize,
 		const FOutpostInventoryUiConfig& Config,
@@ -780,12 +817,41 @@ public:
 		}
 	}
 
+	void OnInventoryOpCompleted(uint32 ClientRequestId, EOutpostInventoryOpResult Result, uint32)
+	{
+		// Remove optimistic faded preview for this request; on rejection the item snaps back immediately.
+		PendingMoves.RemoveAll([ClientRequestId](const FOutpostPendingUiMove& M)
+		{
+			return M.ClientRequestId == ClientRequestId;
+		});
+
+		if (Result != EOutpostInventoryOpResult::Success && Result != EOutpostInventoryOpResult::PendingServerApproval)
+		{
+			const FText Reason = OutpostInventoryUiRules::FormatOpRejectionNotice(Result);
+			if (!Reason.IsEmpty())
+			{
+				ShowBriefNotice(Reason.ToString(), 3.6f);
+			}
+		}
+	}
+
+	void ShowBriefNotice(const FString& InText, float DurationSeconds = 3.6f)
+	{
+		OpNoticeText = InText;
+		OpNoticeExpireTime = InText.IsEmpty() ? 0.0 : (FPlatformTime::Seconds() + DurationSeconds);
+	}
+
 	void StepTick(float DeltaTime)
 	{
 		UOutpostInventoryUiSubsystem* Sub = OwnerPtr.Get();
 		if (!Sub || OpenWindows.IsEmpty())
 		{
 			return;
+		}
+		if (!OpNoticeText.IsEmpty() && OpNoticeExpireTime > 0.0 && FPlatformTime::Seconds() > OpNoticeExpireTime)
+		{
+			OpNoticeText.Empty();
+			OpNoticeExpireTime = 0.0;
 		}
 		if (FSlateApplication::IsInitialized() && !FSlateApplication::Get().IsActive())
 		{
@@ -978,7 +1044,7 @@ public:
 			{
 				if (UOutpostInventoryComponent* Inv = Sub->GetInventory())
 				{
-					Inv->RequestAutoSort(Inv->GetTransactionSeq());
+					HandleRequestResult(Inv, Inv->RequestAutoSort(Inv->GetTransactionSeq()));
 				}
 			}
 			return true;
@@ -1352,13 +1418,13 @@ public:
 			}
 			if (Hit.EquipSlot != EOutpostEquipSlot::None)
 			{
-				Inv->RequestUnequipItem(Hit.EquipSlot, Inv->GetTransactionSeq());
+				HandleRequestResult(Inv, Inv->RequestUnequipItem(Hit.EquipSlot, Inv->GetTransactionSeq()));
 				return FReply::Handled();
 			}
 			const EOutpostEquipSlot TargetSlot = DefaultEquipSlotForCategory(Def->Category, Inv->GetActiveWeaponSet());
 			if (TargetSlot != EOutpostEquipSlot::None)
 			{
-				Inv->RequestEquipItem(Inst->InstanceId, TargetSlot, Inv->GetTransactionSeq());
+				HandleRequestResult(Inv, Inv->RequestEquipItem(Inst->InstanceId, TargetSlot, Inv->GetTransactionSeq()));
 				return FReply::Handled();
 			}
 		}
@@ -1479,6 +1545,8 @@ public:
 		}
 
 		// Controller prompt bar at bottom center when using gamepad
+		const UOutpostInventoryComponent* LiveInv = Sub->GetInventory();
+		float BottomStackY = ViewSize.Y - 14.f * Scale;
 		if (Sub->IsUsingGamepad())
 		{
 			const FString Hint = GridGrab.bActive
@@ -1489,7 +1557,8 @@ public:
 			const float BarW = FMath::Min(820.f * Scale, ViewSize.X - 40.f);
 			const float BarH = 34.f * Scale;
 			const float BarX = (ViewSize.X - BarW) * 0.5f;
-			const float BarY = ViewSize.Y - BarH - 14.f * Scale;
+			const float BarY = BottomStackY - BarH;
+			BottomStackY = BarY - 8.f * Scale;
 			ScratchVerts.Reset();
 			ScratchIndices.Reset();
 			AppendRectVerts(Transform, BarX, BarY, BarW, BarH, FLinearColor(0.04f, 0.036f, 0.032f, 0.90f));
@@ -1497,6 +1566,42 @@ public:
 			FlushCustomVerts(OutDrawElements, LayerId++, WhiteHandle);
 			DrawTextAligned(AllottedGeometry, OutDrawElements, LayerId++, Hint, FontSmall,
 				FVector2f(BarX + BarW * 0.5f, BarY + BarH * 0.5f), 0.5f, 0.5f, FLinearColor(1.f, 0.953f, 0.831f, 1.f));
+		}
+
+		// Compact non-blocking rejection notice (e.g. last pistol, empty set, modded item cannot be shredded)
+		if (!OpNoticeText.IsEmpty())
+		{
+			const float PillW = FMath::Min(560.f * Scale, ViewSize.X - 40.f);
+			const float PillH = 30.f * Scale;
+			const float PillX = (ViewSize.X - PillW) * 0.5f;
+			const float PillY = BottomStackY - PillH;
+			BottomStackY = PillY - 6.f * Scale;
+			ScratchVerts.Reset();
+			ScratchIndices.Reset();
+			AppendRectVerts(Transform, PillX, PillY, PillW, PillH, FLinearColor(0.16f, 0.055f, 0.045f, 0.92f));
+			AppendRectOutline(Transform, PillX, PillY, PillW, PillH, 1.4f * Scale, FOutpostInvColorsConfig::ToLinear(ConfigPtr->Colors.Worse, FLinearColor(1.f, 0.45f, 0.36f, 1.f)));
+			FlushCustomVerts(OutDrawElements, LayerId++, WhiteHandle);
+			DrawTextAligned(AllottedGeometry, OutDrawElements, LayerId++, OpNoticeText, FontSmall,
+				FVector2f(PillX + PillW * 0.5f, PillY + PillH * 0.5f), 0.5f, 0.5f, FLinearColor(1.f, 0.93f, 0.84f, 1.f));
+		}
+
+		// Small unobtrusive save warning from UOutpostInventoryComponent::GetLastSaveWarning()
+		if (LiveInv && (LiveInv->WasLastSaveFailed() || !LiveInv->GetLastSaveWarning().IsEmpty()))
+		{
+			const FString WarnStr = !LiveInv->GetLastSaveWarning().IsEmpty()
+				? LiveInv->GetLastSaveWarning().ToString()
+				: OutpostInventoryUiRules::GetLocalizedText(TEXT("ErrSaveFailed"), TEXT("Could not save to disk.")).ToString();
+			const float WarnW = FMath::Min(520.f * Scale, ViewSize.X - 40.f);
+			const float WarnH = 26.f * Scale;
+			const float WarnX = (ViewSize.X - WarnW) * 0.5f;
+			const float WarnY = 10.f * Scale;
+			ScratchVerts.Reset();
+			ScratchIndices.Reset();
+			AppendRectVerts(Transform, WarnX, WarnY, WarnW, WarnH, FLinearColor(0.14f, 0.09f, 0.03f, 0.88f));
+			AppendRectOutline(Transform, WarnX, WarnY, WarnW, WarnH, 1.2f * Scale, FOutpostInvColorsConfig::ToLinear(ConfigPtr->Colors.Gold, FLinearColor(1.f, 0.78f, 0.36f, 1.f)));
+			FlushCustomVerts(OutDrawElements, LayerId++, WhiteHandle);
+			DrawTextAligned(AllottedGeometry, OutDrawElements, LayerId++, WarnStr, FontSmall,
+				FVector2f(WarnX + WarnW * 0.5f, WarnY + WarnH * 0.5f), 0.5f, 0.5f, FLinearColor(1.f, 0.88f, 0.62f, 1.f));
 		}
 
 		return LayerId;
@@ -1576,6 +1681,30 @@ private:
 		Rec.Rect = OutpostInventoryUiRules::ClampWindowToViewport(Rec.Rect, View, 8.f);
 	}
 
+	void HandleRequestResult(UOutpostInventoryComponent* Inv, EOutpostInventoryOpResult Result, const FOutpostPendingUiMove* PendingMove = nullptr)
+	{
+		if (Result == EOutpostInventoryOpResult::PendingServerApproval)
+		{
+			if (PendingMove && Inv)
+			{
+				FOutpostPendingUiMove Entry = *PendingMove;
+				Entry.ClientRequestId = Inv->GetLastClientRequestId();
+				// Replace any earlier in-flight preview for the same item
+				PendingMoves.RemoveAll([Id = Entry.ItemInstanceId](const FOutpostPendingUiMove& M) { return M.ItemInstanceId == Id; });
+				PendingMoves.Add(Entry);
+			}
+			return;
+		}
+		if (Result != EOutpostInventoryOpResult::Success)
+		{
+			const FText Reason = OutpostInventoryUiRules::FormatOpRejectionNotice(Result);
+			if (!Reason.IsEmpty())
+			{
+				ShowBriefNotice(Reason.ToString(), 3.6f);
+			}
+		}
+	}
+
 	void CommitPermanentInstall(int64 TargetItemId, int64 PartItemId)
 	{
 		UOutpostInventoryUiSubsystem* Sub = OwnerPtr.Get();
@@ -1588,11 +1717,11 @@ private:
 		const uint32 Seq = Inv->GetTransactionSeq();
 		if (IsWeaponCategory(TargetDef->Category))
 		{
-			Inv->RequestAttachWeaponPart(TargetItemId, PartItemId, Seq);
+			HandleRequestResult(Inv, Inv->RequestAttachWeaponPart(TargetItemId, PartItemId, Seq));
 		}
 		else if (IsArmorCategory(TargetDef->Category))
 		{
-			Inv->RequestInstallArmorMod(TargetItemId, PartItemId, Seq);
+			HandleRequestResult(Inv, Inv->RequestInstallArmorMod(TargetItemId, PartItemId, Seq));
 		}
 		bInspectRenderDirty = true;
 	}
@@ -1626,19 +1755,19 @@ private:
 		}
 		if (B.Action == TEXT("TidyUp"))
 		{
-			Inv->RequestAutoSort(Inv->GetTransactionSeq());
+			HandleRequestResult(Inv, Inv->RequestAutoSort(Inv->GetTransactionSeq()));
 			return FReply::Handled();
 		}
 		if (B.Action == TEXT("SwitchSet"))
 		{
-			Inv->RequestSwitchWeaponSet(static_cast<int32>(B.ParamA));
+			HandleRequestResult(Inv, Inv->RequestSwitchWeaponSet(static_cast<int32>(B.ParamA)));
 			return FReply::Handled();
 		}
 		if (B.Action == TEXT("ToggleAutoCollect"))
 		{
 			const FOutpostItemInstance* Box = Inv->FindItemById(B.ParamA);
 			const bool bNextAuto = Box ? !Box->bAutoCollect : true;
-			Inv->RequestToggleBoxAutoCollect(B.ParamA, bNextAuto, Inv->GetTransactionSeq());
+			HandleRequestResult(Inv, Inv->RequestToggleBoxAutoCollect(B.ParamA, bNextAuto, Inv->GetTransactionSeq()));
 			return FReply::Handled();
 		}
 		if (B.Action == TEXT("ToggleAim"))
@@ -1654,13 +1783,13 @@ private:
 		}
 		if (B.Action == TEXT("DetachPart"))
 		{
-			Inv->RequestDetachWeaponPart(B.ParamA, static_cast<EOutpostWeaponAttachSlot>(B.ParamB), Inv->GetTransactionSeq());
+			HandleRequestResult(Inv, Inv->RequestDetachWeaponPart(B.ParamA, static_cast<EOutpostWeaponAttachSlot>(B.ParamB), Inv->GetTransactionSeq()));
 			bInspectRenderDirty = true;
 			return FReply::Handled();
 		}
 		if (B.Action == TEXT("AttachRemovable"))
 		{
-			Inv->RequestAttachWeaponPart(B.ParamA, B.ParamB, Inv->GetTransactionSeq());
+			HandleRequestResult(Inv, Inv->RequestAttachWeaponPart(B.ParamA, B.ParamB, Inv->GetTransactionSeq()));
 			bInspectRenderDirty = true;
 			return FReply::Handled();
 		}
@@ -1672,17 +1801,17 @@ private:
 		}
 		if (B.Action == TEXT("RaiseSoul"))
 		{
-			Inv->RequestRaiseSoul(B.ParamA, Inv->GetTransactionSeq());
+			HandleRequestResult(Inv, Inv->RequestRaiseSoul(B.ParamA, Inv->GetTransactionSeq()));
 			return FReply::Handled();
 		}
 		if (B.Action == TEXT("PickSoulBonus"))
 		{
-			Inv->RequestChooseSoulBonus(B.ParamA, static_cast<int32>(B.ParamB), Inv->GetTransactionSeq());
+			HandleRequestResult(Inv, Inv->RequestChooseSoulBonus(B.ParamA, static_cast<int32>(B.ParamB), Inv->GetTransactionSeq()));
 			return FReply::Handled();
 		}
 		if (B.Action == TEXT("ShredItem"))
 		{
-			Inv->RequestShredItem(B.ParamA, Inv->GetTransactionSeq());
+			HandleRequestResult(Inv, Inv->RequestShredItem(B.ParamA, Inv->GetTransactionSeq()));
 			return FReply::Handled();
 		}
 		return FReply::Handled();
@@ -1727,7 +1856,7 @@ private:
 			{
 				if (S.Rect.Contains(PointerPos))
 				{
-					Inv->RequestEquipItem(GridGrab.ItemInstanceId, S.Slot, Inv->GetTransactionSeq());
+					HandleRequestResult(Inv, Inv->RequestEquipItem(GridGrab.ItemInstanceId, S.Slot, Inv->GetTransactionSeq()));
 					return;
 				}
 			}
@@ -1744,27 +1873,29 @@ private:
 			{
 				if (TargetBox->DefId == TEXT("eimer"))
 				{
-					Inv->RequestShredItem(GridGrab.ItemInstanceId, Inv->GetTransactionSeq());
+					HandleRequestResult(Inv, Inv->RequestShredItem(GridGrab.ItemInstanceId, Inv->GetTransactionSeq()));
 				}
 				else
 				{
-					Inv->RequestMoveItem(GridGrab.ItemInstanceId, OutpostGridRules::MakeBoxContainerId(TargetBox->InstanceId), -1, -1, false, Inv->GetTransactionSeq());
+					HandleRequestResult(Inv, Inv->RequestMoveItem(GridGrab.ItemInstanceId, OutpostGridRules::MakeBoxContainerId(TargetBox->InstanceId), -1, -1, false, Inv->GetTransactionSeq()));
 				}
 				return;
 			}
 		}
 
-		// 3. Drop onto Bag or open Box grid -> server-authoritative RequestMoveItem; rejected drops silently snap back!
+		// 3. Drop onto Bag or open Box grid -> server-authoritative RequestMoveItem (shows faded pending preview until OnInventoryOpCompleted!)
 		UpdateMouseDragTarget(PointerPos);
 		if (GridGrab.bCanPlace)
 		{
-			Inv->RequestMoveItem(
+			FOutpostPendingUiMove Pending{ 0, GridGrab.ItemInstanceId, GridGrab.TargetContainerId, GridGrab.TargetX, GridGrab.TargetY, GridGrab.bTargetRotated };
+			const EOutpostInventoryOpResult Res = Inv->RequestMoveItem(
 				GridGrab.ItemInstanceId,
 				GridGrab.TargetContainerId,
 				GridGrab.TargetX,
 				GridGrab.TargetY,
 				GridGrab.bTargetRotated,
 				Inv->GetTransactionSeq());
+			HandleRequestResult(Inv, Res, &Pending);
 		}
 	}
 
@@ -1821,7 +1952,10 @@ private:
 			{
 				if (!Inst->ContainerId.IsNone())
 				{
-					Inv->RequestMoveItem(Inst->InstanceId, Inst->ContainerId, Inst->GridX, Inst->GridY, !Inst->bRotated, Inv->GetTransactionSeq());
+					FOutpostPendingUiMove Pending{ 0, Inst->InstanceId, Inst->ContainerId, Inst->GridX, Inst->GridY, !Inst->bRotated };
+					HandleRequestResult(Inv,
+						Inv->RequestMoveItem(Inst->InstanceId, Inst->ContainerId, Inst->GridX, Inst->GridY, !Inst->bRotated, Inv->GetTransactionSeq()),
+						&Pending);
 				}
 			}
 		}
@@ -1916,13 +2050,15 @@ private:
 		{
 			if (GridGrab.bCanPlace)
 			{
-				Inv->RequestMoveItem(
+				FOutpostPendingUiMove Pending{ 0, GridGrab.ItemInstanceId, GridGrab.TargetContainerId, GridGrab.TargetX, GridGrab.TargetY, GridGrab.bTargetRotated };
+				const EOutpostInventoryOpResult Res = Inv->RequestMoveItem(
 					GridGrab.ItemInstanceId,
 					GridGrab.TargetContainerId,
 					GridGrab.TargetX,
 					GridGrab.TargetY,
 					GridGrab.bTargetRotated,
 					Inv->GetTransactionSeq());
+				HandleRequestResult(Inv, Res, &Pending);
 			}
 			GridGrab.Cancel();
 			return;
@@ -2278,11 +2414,13 @@ private:
 		float Scale,
 		const UOutpostInventoryUiSubsystem* Sub,
 		const FSlateResourceHandle& WhiteHandle,
-		FSlateRenderer* Renderer) const
+		FSlateRenderer* Renderer,
+		float AlphaMult = 1.f) const
 	{
 		const FSlateBrush* Brush = (!OutpostInventoryUiRules::UsesProceduralOutlineArt(Def.Category) && Sub)
 			? Sub->FindItemArtBrush(Def.Id)
 			: nullptr;
+		const uint8 AlphaByte = static_cast<uint8>(FMath::Clamp(FMath::RoundToInt(AlphaMult * 255.f), 0, 255));
 		if (Brush && Brush->GetResourceObject())
 		{
 			const FSlateResourceHandle Handle = Renderer->GetResourceHandle(*Brush);
@@ -2301,13 +2439,14 @@ private:
 			const float DY = Bounds.Top + (Bounds.Height - DrawH) * 0.5f;
 			ScratchVerts.Reset();
 			ScratchIndices.Reset();
-			AppendTexturedRect(T, DX, DY, DrawW, DrawH, bRotated90, FColor::White);
+			AppendTexturedRect(T, DX, DY, DrawW, DrawH, bRotated90, FColor(255, 255, 255, AlphaByte));
 			FlushCustomVerts(OutDrawElements, LayerId++, Handle);
 		}
 		else
 		{
 			// Clean procedural vector outline for locked attachment/mod categories or missing art.
-			const FLinearColor Stroke = RarityColor(ConfigPtr->Colors, Rarity);
+			FLinearColor Stroke = RarityColor(ConfigPtr->Colors, Rarity);
+			Stroke.A *= FMath::Clamp(AlphaMult, 0.f, 1.f);
 			ScratchVerts.Reset();
 			ScratchIndices.Reset();
 			AppendProceduralPlaceholderOutline(T, Bounds, Def, Stroke, Scale);
@@ -2667,7 +2806,8 @@ private:
 					|| (ActiveEquipSlotFilter != EOutpostEquipSlot::None && !SlotMatches.Contains(Item.InstanceId))
 					|| (!SearchQuery.IsEmpty() && !SearchMatches.Contains(Item.InstanceId)));
 				const bool bBeingGrabbed = (GridGrab.bActive && GridGrab.ItemInstanceId == Item.InstanceId);
-				const float Alpha = (bFilteredOut || bBeingGrabbed) ? 0.25f : 1.f;
+				const bool bHasPendingMove = PendingMoves.ContainsByPredicate([Id = Item.InstanceId](const FOutpostPendingUiMove& M) { return M.ItemInstanceId == Id; });
+				const float Alpha = (bFilteredOut || bBeingGrabbed || bHasPendingMove) ? 0.24f : 1.f;
 				const EOutpostRarity Rarity = Db->GetDisplayedRarity(Item);
 				const FLinearColor RCol = RarityColor(C, Rarity);
 
@@ -2685,7 +2825,7 @@ private:
 				}
 				FlushCustomVerts(OutDrawElements, LayerId++, WhiteHandle);
 
-				LayerId = PaintItemVisual(T, OutDrawElements, LayerId, TileR, *Def, Rarity, Item.bRotated, Scale, Sub, WhiteHandle, Renderer);
+				LayerId = PaintItemVisual(T, OutDrawElements, LayerId, TileR, *Def, Rarity, Item.bRotated, Scale, Sub, WhiteHandle, Renderer, Alpha);
 
 				if (Item.StackCount > 1)
 				{
@@ -2697,6 +2837,30 @@ private:
 				{
 					CachedItemHits.Add({ Win.WindowKey, Item.InstanceId, EOutpostEquipSlot::None, TileR });
 				}
+			}
+
+			// Draw optimistic slightly-faded preview at target cell while awaiting server approval (PendingServerApproval)
+			for (const FOutpostPendingUiMove& Pending : PendingMoves)
+			{
+				if (Pending.TargetContainerId != ContainerId || Pending.TargetY >= VisibleRows) { continue; }
+				const FOutpostItemInstance* Inst = Inv->FindItemById(Pending.ItemInstanceId);
+				const FOutpostItemDef* Def = Inst ? Db->FindItem(Inst->DefId) : nullptr;
+				if (!Inst || !Def) { continue; }
+				const int32 WCells = Pending.bTargetRotated ? Def->GridHeight : Def->GridWidth;
+				const int32 HCells = Pending.bTargetRotated ? Def->GridWidth : Def->GridHeight;
+				const FOutpostInvRect PendR{
+					GridRect.Left + Pending.TargetX * CellSz + 1.5f,
+					GridRect.Top + Pending.TargetY * CellSz + 1.5f,
+					WCells * CellSz - 3.f,
+					HCells * CellSz - 3.f
+				};
+				const EOutpostRarity Rarity = Db->GetDisplayedRarity(*Inst);
+				ScratchVerts.Reset();
+				ScratchIndices.Reset();
+				AppendRectVerts(T, PendR.Left, PendR.Top, PendR.Width, PendR.Height, FLinearColor(0.08f, 0.075f, 0.068f, 0.56f));
+				AppendRectOutline(T, PendR.Left, PendR.Top, PendR.Width, PendR.Height, 1.8f * Scale, Gold, 0.65f);
+				FlushCustomVerts(OutDrawElements, LayerId++, WhiteHandle);
+				LayerId = PaintItemVisual(T, OutDrawElements, LayerId, PendR, *Def, Rarity, Pending.bTargetRotated, Scale, Sub, WhiteHandle, Renderer, 0.55f);
 			}
 		}
 
@@ -3196,6 +3360,9 @@ private:
 	bool bSearchFocused = false;
 
 	FOutpostGridGrabState GridGrab;
+	TArray<FOutpostPendingUiMove> PendingMoves;
+	FString OpNoticeText;
+	double OpNoticeExpireTime = 0.0;
 	bool bMouseDraggingItem = false;
 	int64 HoveredItemId = 0;
 
@@ -3419,12 +3586,10 @@ UOutpostInventoryComponent* UOutpostInventoryUiSubsystem::GetInventory() const
 	UWorld* World = GI ? GI->GetWorld() : nullptr;
 	APlayerController* PC = GI ? GI->GetFirstLocalPlayerController(World) : nullptr;
 	if (!PC) { return nullptr; }
-	if (APawn* Pawn = PC->GetPawn())
+	// Primary authoritative home: AOutpostPlayerState (survives character death and respawn).
+	if (UOutpostInventoryComponent* FromPlayerState = AOutpostPlayerState::FindInventory(PC))
 	{
-		if (UOutpostInventoryComponent* Comp = Pawn->FindComponentByClass<UOutpostInventoryComponent>())
-		{
-			return Comp;
-		}
+		return FromPlayerState;
 	}
 	return PC->FindComponentByClass<UOutpostInventoryComponent>();
 }
@@ -3438,6 +3603,7 @@ void UOutpostInventoryUiSubsystem::BindInventoryEventsIfNeeded()
 	BoundInventory = Inv;
 	InventoryChangedHandle = Inv->OnInventoryChanged().AddUObject(this, &UOutpostInventoryUiSubsystem::HandleInventoryChanged);
 	SoulReadyHandle = Inv->OnSoulReadyChanged().AddUObject(this, &UOutpostInventoryUiSubsystem::HandleSoulReadyChanged);
+	InventoryOpCompletedHandle = Inv->OnInventoryOpCompleted().AddUObject(this, &UOutpostInventoryUiSubsystem::HandleInventoryOpCompleted);
 }
 
 void UOutpostInventoryUiSubsystem::UnbindInventoryEvents()
@@ -3446,9 +3612,11 @@ void UOutpostInventoryUiSubsystem::UnbindInventoryEvents()
 	{
 		if (InventoryChangedHandle.IsValid()) { Inv->OnInventoryChanged().Remove(InventoryChangedHandle); }
 		if (SoulReadyHandle.IsValid()) { Inv->OnSoulReadyChanged().Remove(SoulReadyHandle); }
+		if (InventoryOpCompletedHandle.IsValid()) { Inv->OnInventoryOpCompleted().Remove(InventoryOpCompletedHandle); }
 	}
 	InventoryChangedHandle.Reset();
 	SoulReadyHandle.Reset();
+	InventoryOpCompletedHandle.Reset();
 	BoundInventory.Reset();
 }
 
@@ -3463,6 +3631,14 @@ void UOutpostInventoryUiSubsystem::HandleInventoryChanged(uint32 TransactionSeq)
 void UOutpostInventoryUiSubsystem::HandleSoulReadyChanged(int64, bool)
 {
 	// UI reads HasAnyItemReadyToRaiseSoul() & CanRaiseSoul() live on paint.
+}
+
+void UOutpostInventoryUiSubsystem::HandleInventoryOpCompleted(uint32 ClientRequestId, EOutpostInventoryOpResult Result, uint32 ServerTransactionSeq)
+{
+	if (InventoryWidget.IsValid())
+	{
+		InventoryWidget->OnInventoryOpCompleted(ClientRequestId, Result, ServerTransactionSeq);
+	}
 }
 
 const FSlateBrush* UOutpostInventoryUiSubsystem::FindItemArtBrush(FName DefId) const

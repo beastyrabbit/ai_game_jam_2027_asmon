@@ -306,12 +306,32 @@ struct FOutpostGridGrabState
 	}
 };
 
+/**
+ * Optimistic in-flight move preview awaiting authoritative server approval (PendingServerApproval).
+ * Rendered slightly faded at the requested target cell until OnInventoryOpCompleted confirms or rejects it.
+ */
+struct FOutpostPendingUiMove
+{
+	uint32 ClientRequestId = 0;
+	int64 ItemInstanceId = 0;
+	FName TargetContainerId = NAME_None;
+	int32 TargetX = 0;
+	int32 TargetY = 0;
+	bool bTargetRotated = false;
+};
+
 /** Pure, unit-testable layout, persistence, localization and controller-grid rules for I4b. */
 namespace OutpostInventoryUiRules
 {
 	bool LoadConfigFromFile(const FString& FilePath, FOutpostInventoryUiConfig& OutConfig, FString* OutError = nullptr);
 	void RegisterLocalization(const FOutpostInventoryUiConfig& Config);
 	FText GetLocalizedText(const FString& Key, const FString& FallbackEnglish);
+
+	/**
+	 * Maps an authoritative server rejection code to a short non-blocking notice (EN/DE).
+	 * Returns empty text for Success, PendingServerApproval, or silent StaleTransaction snapbacks.
+	 */
+	FText FormatOpRejectionNotice(EOutpostInventoryOpResult Result);
 
 	/** Computes default anchored rects for Character (left), Bag (right) and Inspect (center) while keeping CenterClearZone clear. */
 	void ComputeDefaultWindowRects(
@@ -463,6 +483,7 @@ private:
 	void UnbindInventoryEvents();
 	void HandleInventoryChanged(uint32 TransactionSeq);
 	void HandleSoulReadyChanged(int64 ItemInstanceId, bool bReady);
+	void HandleInventoryOpCompleted(uint32 ClientRequestId, EOutpostInventoryOpResult Result, uint32 ServerTransactionSeq);
 	void UpdateInputMode();
 	void ReleaseInputLock();
 	void OnApplicationActivationChanged(bool bIsActive);
@@ -478,6 +499,7 @@ private:
 	TWeakObjectPtr<UOutpostInventoryComponent> BoundInventory;
 	FDelegateHandle InventoryChangedHandle;
 	FDelegateHandle SoulReadyHandle;
+	FDelegateHandle InventoryOpCompletedHandle;
 	FDelegateHandle WorldTearDownHandle;
 	FDelegateHandle AppActivationHandle;
 

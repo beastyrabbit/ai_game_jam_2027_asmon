@@ -151,6 +151,18 @@
 		{ "key": "HintPadGrab", "en": "[D-Pad/Stick] Move  [X/R3] Rotate  [A] Place  [B] Cancel", "de": "[Kreuz/Stick] Schieben  [X/R3] Drehen  [A] Ablegen  [B] Abbruch" },
 		{ "key": "HintPadInspect", "en": "[R-Stick] Rotate  [LT/RT] Zoom  [X] Aim  [A] Hold/Use  [B] Close", "de": "[R-Stick] Drehen  [LT/RT] Zoom  [X] Zielen  [A] Halten/Wählen  [B] Schließen" },
 		{ "key": "NoCompatibleParts", "en": "No matching parts in bag", "de": "Keine passenden Teile in der Tasche" },
-		{ "key": "SoulReadyBadge", "en": "Soul ready!", "de": "Seele bereit!" }
+		{ "key": "SoulReadyBadge", "en": "Soul ready!", "de": "Seele bereit!" },
+		{ "key": "ErrLastSidearm", "en": "Cannot unequip your last pistol.", "de": "Letzte Pistole kann nicht abgelegt werden." },
+		{ "key": "ErrEmptyWeaponSet", "en": "Weapon set is empty.", "de": "Waffensatz ist leer." },
+		{ "key": "ErrShredModified", "en": "Cannot shred items with permanent mods or a seal.", "de": "Gegenstand mit Einbau oder Siegel nicht schredderbar." },
+		{ "key": "ErrShredSouled", "en": "Cannot shred items with soul.", "de": "Gegenstand mit Seele nicht schredderbar." },
+		{ "key": "ErrShredType", "en": "This item cannot be shredded.", "de": "Kann nicht geschreddert werden." },
+		{ "key": "ErrBlockedCombat", "en": "Blocked while in combat.", "de": "Im Kampf gesperrt." },
+		{ "key": "ErrPlayerDead", "en": "Unavailable while downed.", "de": "Im besiegten Zustand nicht verfügbar." },
+		{ "key": "ErrArmorModsFull", "en": "All mod slots are full.", "de": "Alle Einbauplätze sind belegt." },
+		{ "key": "ErrIncompatible", "en": "Does not fit this slot.", "de": "Passt nicht in diesen Platz." },
+		{ "key": "ErrNoSpace", "en": "Not enough space.", "de": "Kein Platz frei." },
+		{ "key": "ErrSaveFailed", "en": "Could not save to disk.", "de": "Speichern fehlgeschlagen." },
+		{ "key": "PendingServerTag", "en": "Syncing...", "de": "Wird geprüft..." }
 	]
 }

@@ -363,6 +363,75 @@ bool FOutpostInventoryUiControllerGridAndBackendTest::RunTest(const FString&)
 	TestTrue(TEXT("SearchBagItems finds SMG by DefId"), Inv->SearchBagItems(TEXT("maschinen")).Contains(SmgId));
 	TestTrue(TEXT("zero duplicates after UI backend tests"), Inv->VerifyNoDuplicates());
 
+	// Verify 678be57 design rejection rules & user-facing rejection notice formatting (EN/DE):
+	// 1) Last pistol cannot be unequipped
+	TestEqual(TEXT("unequipping last sidearm rejected"),
+		static_cast<uint8>(Inv->RequestUnequipItem(EOutpostEquipSlot::WeaponSet1Sidearm, Inv->GetTransactionSeq())),
+		static_cast<uint8>(EOutpostInventoryOpResult::CannotUnequipLastSidearm));
+	// 2) Empty weapon set 2 cannot be activated
+	TestEqual(TEXT("switching to empty weapon set 2 rejected"),
+		static_cast<uint8>(Inv->RequestSwitchWeaponSet(1)),
+		static_cast<uint8>(EOutpostInventoryOpResult::EmptyWeaponSet));
+	// 3) Weapon with permanent seal cannot be shredded
+	const int64 SealedGun = Inv->ServerGrantItem(TEXT("karabiner"), 2, 0, 1, false);
+	const int64 SealPart = Inv->ServerGrantItem(TEXT("siegel-treue"), 1, 0, 1, false);
+	TestEqual(TEXT("attach seal to gray gun"),
+		static_cast<uint8>(Inv->RequestAttachWeaponPart(SealedGun, SealPart, Inv->GetTransactionSeq())),
+		static_cast<uint8>(EOutpostInventoryOpResult::Success));
+	TestEqual(TEXT("shredding sealed item rejected"),
+		static_cast<uint8>(Inv->RequestShredItem(SealedGun, Inv->GetTransactionSeq())),
+		static_cast<uint8>(EOutpostInventoryOpResult::CannotShredModifiedItem));
+
+	// Verify FormatOpRejectionNotice returns concise reasons for rejection codes and empty for Success/Pending/Stale
+	FOutpostInventoryUiConfig InvCfg;
+	OutpostInventoryUiRules::LoadConfigFromFile(FPaths::ProjectContentDir() / TEXT("Data/inventory_ui.json"), InvCfg);
+	OutpostInventoryUiRules::RegisterLocalization(InvCfg);
+	TestFalse(TEXT("CannotUnequipLastSidearm has visible reason"),
+		OutpostInventoryUiRules::FormatOpRejectionNotice(EOutpostInventoryOpResult::CannotUnequipLastSidearm).IsEmpty());
+	TestFalse(TEXT("EmptyWeaponSet has visible reason"),
+		OutpostInventoryUiRules::FormatOpRejectionNotice(EOutpostInventoryOpResult::EmptyWeaponSet).IsEmpty());
+	TestFalse(TEXT("CannotShredModifiedItem has visible reason"),
+		OutpostInventoryUiRules::FormatOpRejectionNotice(EOutpostInventoryOpResult::CannotShredModifiedItem).IsEmpty());
+	TestTrue(TEXT("Success produces empty notice"),
+		OutpostInventoryUiRules::FormatOpRejectionNotice(EOutpostInventoryOpResult::Success).IsEmpty());
+	TestTrue(TEXT("PendingServerApproval produces empty notice"),
+		OutpostInventoryUiRules::FormatOpRejectionNotice(EOutpostInventoryOpResult::PendingServerApproval).IsEmpty());
+
+	// Verify AOutpostPlayerState owns the inventory component
+	FActorSpawnParameters PsParams;
+	PsParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AOutpostPlayerState* TestPS = Rig.World->SpawnActor<AOutpostPlayerState>(FVector::ZeroVector, FRotator::ZeroRotator, PsParams);
+	if (TestNotNull(TEXT("spawned AOutpostPlayerState"), TestPS))
+	{
+		TestNotNull(TEXT("AOutpostPlayerState::FindInventory locates PlayerState component"),
+			AOutpostPlayerState::FindInventory(TestPS));
+	}
+
+	// Verify remote-client PendingServerApproval -> OnInventoryOpCompleted + GetLastClientRequestId roundtrip
+	AOutpostPlayerState* ClientPS = Rig.World->SpawnActor<AOutpostPlayerState>(FVector::ZeroVector, FRotator::ZeroRotator, PsParams);
+	if (TestNotNull(TEXT("spawned simulated remote client PlayerState"), ClientPS) && ClientPS->GetInventory())
+	{
+		UOutpostInventoryComponent* ClientInv = ClientPS->GetInventory();
+		ClientInv->SetSimulateRemoteClientForTests(true, Inv);
+		ClientInv->SyncClientMirrorFromServerForTests(*Inv);
+
+		uint32 CompletedReqId = 0;
+		EOutpostInventoryOpResult CompletedRes = EOutpostInventoryOpResult::Success;
+		ClientInv->OnInventoryOpCompleted().AddLambda([&](uint32 ReqId, EOutpostInventoryOpResult Res, uint32)
+		{
+			CompletedReqId = ReqId;
+			CompletedRes = Res;
+		});
+
+		const EOutpostInventoryOpResult Immediate = ClientInv->RequestSwitchWeaponSet(1);
+		TestEqual(TEXT("remote client request returns PendingServerApproval"),
+			static_cast<uint8>(Immediate), static_cast<uint8>(EOutpostInventoryOpResult::PendingServerApproval));
+		TestTrue(TEXT("GetLastClientRequestId > 0"), ClientInv->GetLastClientRequestId() > 0);
+		TestEqual(TEXT("OnInventoryOpCompleted reported matching ClientRequestId"), CompletedReqId, ClientInv->GetLastClientRequestId());
+		TestEqual(TEXT("server rejected empty weapon set over simulated client op"),
+			static_cast<uint8>(CompletedRes), static_cast<uint8>(EOutpostInventoryOpResult::EmptyWeaponSet));
+	}
+
 	Rig.Teardown();
 	return true;
 }
