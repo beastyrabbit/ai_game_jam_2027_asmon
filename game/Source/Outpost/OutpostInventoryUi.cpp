@@ -426,6 +426,8 @@ namespace OutpostInventoryUiRules
 			const FOutpostItemDef* D = Database.FindItem(DefId);
 			return D ? FIntPoint(D->GridWidth, D->GridHeight) : FIntPoint(1, 1);
 		};
+		const int32 FootW = bTargetRotated ? Def->GridHeight : Def->GridWidth;
+		const int32 FootH = bTargetRotated ? Def->GridWidth : Def->GridHeight;
 		return OutpostGridRules::CanPlaceInContainer(
 			Inventory.GetBagItems(),
 			GetSize,
@@ -435,9 +437,8 @@ namespace OutpostInventoryUiRules
 			ItemInstanceId,
 			TargetX,
 			TargetY,
-			Def->GridWidth,
-			Def->GridHeight,
-			bTargetRotated);
+			FootW,
+			FootH);
 	}
 
 	bool UsesProceduralOutlineArt(EOutpostItemCategory Category)
