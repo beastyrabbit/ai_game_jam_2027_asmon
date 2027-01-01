@@ -646,7 +646,7 @@ bool UOutpostInputRouter::IsGameplayInputBlocked() const
 	}
 	if (APlayerController* PC = GI->GetFirstLocalPlayerController(World))
 	{
-		if (const AOutpostHUD* Hud = Cast<AOutpostHUD>(PC->GetHUD()); Hud && Hud->IsWorldMapInputActive())
+		if (const AOutpostHUD* Hud = Cast<AOutpostHUD>(PC->GetHUD()); Hud && Hud->IsBlockingOverlayOpen())
 		{
 			return true;
 		}

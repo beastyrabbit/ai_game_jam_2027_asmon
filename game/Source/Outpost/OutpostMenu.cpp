@@ -4819,10 +4819,10 @@ bool UOutpostMenuSubsystem::HandlePreProcessKeyDown(const FKeyEvent& KeyEvent)
 			{
 				return false;
 			}
-			// Let an open World Map ("M") or floating Inventory windows (C/B/F) consume Escape first before opening the Escape Menu.
+			// Let an open World Map ("M"), Ending screen or floating Inventory windows (C/B/F) consume Escape first before opening the Escape Menu.
 			if (APlayerController* PC = GI->GetFirstLocalPlayerController(World))
 			{
-				if (const AOutpostHUD* Hud = Cast<AOutpostHUD>(PC->GetHUD()); Hud && Hud->IsWorldMapInputActive())
+				if (const AOutpostHUD* Hud = Cast<AOutpostHUD>(PC->GetHUD()); Hud && Hud->IsBlockingOverlayOpen())
 				{
 					return false;
 				}
