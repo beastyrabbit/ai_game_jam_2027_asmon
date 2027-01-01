@@ -100,6 +100,7 @@ void AOutpostCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
 	DOREPLIFETIME(AOutpostCharacter, Health);
 	DOREPLIFETIME(AOutpostCharacter, RescueRepState);
 	DOREPLIFETIME(AOutpostCharacter, SpawnProtectionUntil);
+	DOREPLIFETIME(AOutpostCharacter, bConversationProtected);
 	DOREPLIFETIME(AOutpostCharacter, Kills);
 	DOREPLIFETIME_CONDITION(AOutpostCharacter, WeaponIndex, COND_SkipOwner);
 	DOREPLIFETIME_CONDITION(AOutpostCharacter, bProneShown, COND_SkipOwner);
@@ -352,6 +353,15 @@ void AOutpostCharacter::OnRep_Health()
 bool AOutpostCharacter::IsSpawnProtected() const
 {
 	return GetSpawnProtectionRemaining() > 0.f;
+}
+
+void AOutpostCharacter::SetConversationProtected(bool bProtected)
+{
+	if (!HasAuthority())
+	{
+		return;
+	}
+	bConversationProtected = bProtected && IsAlive();
 }
 
 float AOutpostCharacter::GetSpawnProtectionRemaining() const
@@ -2448,7 +2458,7 @@ float AOutpostCharacter::GetHurtAge() const
 float AOutpostCharacter::TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser)
 {
 	const float Actual = Super::TakeDamage(DamageAmount, DamageEvent, EventInstigator, DamageCauser);
-	if (!HasAuthority() || !IsAlive() || IsSpawnProtected() || Actual <= 0.f)
+	if (!HasAuthority() || !IsAlive() || IsDamageProtected() || Actual <= 0.f)
 	{
 		return 0.f;
 	}
@@ -2504,7 +2514,7 @@ void AOutpostCharacter::ServerBitten_Implementation(AOutpostEnemy* Enemy)
 {
 	const double Now = GetWorld()->GetTimeSeconds();
 	// Only a bite that the server itself announced counts, once, from nearby, with clear line of sight.
-	if (!Enemy || !Enemy->IsAlive() || Enemy->IsInvulnerable() || !IsAlive() || IsSpawnProtected()
+	if (!Enemy || !Enemy->IsAlive() || Enemy->IsInvulnerable() || !IsAlive() || IsDamageProtected()
 		|| FMath::Abs(Now - Enemy->LastBiteTime) > 0.6
 		|| FVector::Dist(Enemy->GetActorLocation(), GetActorLocation()) > Enemy->GetEffectiveAttackRange() + 350.f
 		|| !Enemy->HasAttackLineOfSight(this))
