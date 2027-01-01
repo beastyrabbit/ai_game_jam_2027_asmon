@@ -104,6 +104,23 @@ def check(kits):
             apply(flags, altar["phases"]["fertig"])
             assert not flags["early_shrine"]
             final = read(world / "zustaende/fertig.json")
+            # Early and late light sources must coincide even after remapping.
+            assert {tuple(l["cm"]) for l in flames} == {
+                tuple(l["cm"]) for l in final["lights"] if l.get("source") == "Kerze"
+            }
+            anchor = altar["attachments"]["patience"]["centreCm"]
+            assert (
+                sum(
+                    (a - b) ** 2 for a, b in zip(anchor, (1400, 1400, 200), strict=True)
+                )
+                < 500**2
+            )
+            assert (
+                next(i for i in rows if i["mesh"] == "SM_Altar_Bettung")["cm"]
+                == next(
+                    i for i in final["instances"] if i["mesh"] == "SM_Cult_Schrein"
+                )["cm"]
+            )
             assert sum(i["mesh"] == "SM_Cult_Schrein" for i in final["instances"]) == 1
             assert not any(
                 i["mesh"] == "SM_Cult_Horn" and i["cm"][2] == 315

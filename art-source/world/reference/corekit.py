@@ -132,6 +132,8 @@ def build(module, preview=None):
     mill = getattr(module, "MILL", False)
     if mill:
         bank = field_stock.add(bank, specs, root / "service")
+    if hasattr(module, "materials"):
+        module.materials(bank, specs, root)
     if not preview:
         # FBX stores absolute image paths even with STRIP. Runtime reads material.json.
         for mat in bank.values():
@@ -181,7 +183,7 @@ def build(module, preview=None):
         }
     if preview:
         if hasattr(module, "preview_objects"):
-            objects.update(module.preview_objects(bank))
+            objects.update(module.preview_objects(bank, site, layout))
         preview_scene(scene, layout, objects, preview, site)
         return
     for r in layout.rows:
@@ -235,7 +237,7 @@ def preview_scene(scene, layout, objects, args, site):
             continue
         pos = meters(r["cm"])
         if (pos - Vector(target)).length > max(
-            2.5, (Vector(loc) - Vector(target)).length * 0.55
+            3.2, (Vector(loc) - Vector(target)).length * 0.55
         ):
             continue
         ob = objects[key].copy()

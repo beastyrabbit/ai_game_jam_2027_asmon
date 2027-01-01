@@ -35,4 +35,4 @@ def context(site, loc, target, zone, plants):
         light("AREA", (10, -10, 5), target, (0.74, 0.86, 1), 204, 4)
     else:
         setup(site.scene, 16, 1440)
-        site.scene.view_settings.exposure = -0.55
+        site.scene.view_settings.exposure = -1.72 if target[1] < -50 else -0.55

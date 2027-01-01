@@ -26,10 +26,11 @@ art-source/world/reference/run.sh corekit service
 
 ## Schrein und Übergabe
 
-[Aufstellung](../../art-source/export/world/altar/szene.json) · [Maße](messwerte-altar.json) · [Prüfbild der Halterung](pruefbilder/hoch-shrine.webp)
+[Aufstellung](../../art-source/export/world/altar/szene.json) · [Maße](messwerte-altar.json) · [Vorposten](pruefbilder/hoch-shrine-field.webp) · [Siegel und Flammen](pruefbilder/hoch-gifts-field.webp) · [Südmauer](pruefbilder/hoch-stone-field.webp)
 
+- Die Stütze vor dem alten Standort verdeckte die Wiege. Jetzt steht der Schrein bei (1532, 1268, 0) in Spielzentimetern. Das Einbauskript versetzt die sieben Einträge im Endhof samt Licht über relocate. Die 28 Flammen und der Standort stimmen in beiden Zuständen überein. Questmarke und Lautsprecher bleiben an ihren bisherigen Orten.
 - Zusammen mit service beim Wechsel auf vorposten verwenden. early_shrine zieht Schrein und vier Kerzenbretter vor. Die 28 Flammen und die Tafelleuchte sind einzeln gesetzt. Im Endhof early_shrine samt Lichtern und Kollision ausblenden. Dort stehen die ursprünglichen Instanzen. Das Ersatzhorn bleibt auf seinem Mast neben dem Schrein. Die drei übrigen Galeriehörner bleiben erhalten.
-- Auf der Platte stehen ein Ölgefäß, eine Schale mit gebrauchten Sicherungen, Zettel und ein Wachstablett. Zwei Riegel halten Patience in der Bettung. Bei h7_take_patience klappen sie um ihre Achsen aus dem Weg. Die Waffe selbst am Mittelpunkt unter attachments.patience quer über beide Auflagen setzen. Die Bildprobe zeigt die Halterung ohne Waffe mit den Beschlägen als Ersatz für das ältere Schreinmaterial.
+- Auf der Platte stehen ein Ölgefäß, eine Schale mit gebrauchten Sicherungen, Zettel und ein Wachstablett. Zwei Riegel halten Patience in der Bettung. Bei h7_take_patience klappen sie um ihre Achsen aus dem Weg. Die Waffe selbst am Mittelpunkt unter attachments.patience quer über beide Auflagen setzen. Die Bilder zeigen die Weltteile ohne Waffen. Die Innenaufnahmen verwenden zusätzliches Licht von der Kuppel und der Galerie.
 - Erst nach dem letzten Ansturm das Gewehr am Stock-Punkt gegen die Steine lehnen. calder_rifle entfernt es beim Aufheben. Bei der Übergabe verschwindet das lose Siegel auf dem Tablett. Dasselbe Modell mit seiner Rückseite am Kolben anlegen. Beim Waffenmodell von sieben auf acht Kerben umschalten. Waffen, Hände, Gespräch und Zeitpunkte liegen außerhalb der Weltmodelle.
 
 ```sh

@@ -2,6 +2,8 @@
 
 ## Nachtrag zum Bestand
 
+- [Nahfassung der Übergabe](kern-einbau.md) ersetzt die erste Fassung von altar. Der Schrein steht jetzt seitlich der Stütze. 597.137 Bytes mit Listen, Welt gesamt 125.110.045 Bytes vor dem Packen.
+
 - [Nahfassung der Reparaturen](kern-einbau.md) ersetzt die erste Fassung im selben Ordner service. Neu 2.799.958 Bytes einschließlich beider Karten. Welt gesamt 124.855.619 Bytes vor dem Packen.
 
 - [Schrein und Übergabe](kern-einbau.md) sind in altar/szene.json vorhanden. Früher Schrein mit 29 Einzellichtern, Halter, Siegel, Opfergaben und Ablage. Das Hofhorn kommt aus service. Fünf neue FBX, Paket 342.711 Bytes, Welt gesamt 123.171.867 Bytes. Waffen bleiben extern.

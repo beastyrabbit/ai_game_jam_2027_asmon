@@ -29,7 +29,7 @@ def append(scene, group):
     return {
         k: v
         for k, v in group.items()
-        if k not in ("instances", "lights", "replace", "lodDistanceCm")
+        if k not in ("instances", "lights", "replace", "relocate", "lodDistanceCm")
     }
 
 
@@ -40,6 +40,19 @@ def install(destination, kits):
     final = read(WORLD / "zustaende/fertig.json")
     plans = {name: read(WORLD / name / "szene.json") for name in kits}
     for plan in plans.values():
+        for move in plan.get("relocate", []):
+            (i,) = [
+                i
+                for i, r in enumerate(final["instances"])
+                if r["mesh"] == move["mesh"] and r["cm"] == move["cm"]
+            ]
+            for record in [final["instances"][i]] + [
+                lamp for lamp in final["lights"] if lamp.get("ownerIndex") == i
+            ]:
+                record["cm"] = [
+                    round(a + b, 3)
+                    for a, b in zip(record["cm"], move["delta"], strict=True)
+                ]
         for target in plan["replace"]:
             hits = [
                 (doc, i)

@@ -144,3 +144,7 @@ OpenAI Codex (GPT-6.3 Astra), Blender 5.3.1 und Python für die Bettung mit schw
 ### Nahfassung der Reparaturen
 
 OpenAI Codex (GPT-6.3 Astra) hat mit Python, Pillow, NumPy und Blender 5.3.1 zwei eigene Oberflächenkarten, Buchstaben, Blechkanten, Schweißnähte, Scharniere, Verschlüsse, einzelne Verbandrollen und Patronen sowie die Standproben gebaut. Orientierung am Stahl der eigenen Rettungsdrohne und am Landedeck. Keine neuen fremden Daten. Das Material trennt unter anderem brüniertes Metall, Guss, Messing, Ölränder, Lack, Gummi, Stoff und Ruß. Die 18 FBX belegen 1.732.600 Bytes bei 39.550 / 16.370 / 7.754 Dreiecken je Satz. Die Bilder zeigen die echten Standorte mit umliegenden Bauteilen in Blender. Die Fernlandschaft ist ausgeblendet. Prüfung mit dem Importskript von jam/bau 37a26524 ohne Unreal und ohne Abweichungen.
+
+### Nahfassung der Übergabe
+
+OpenAI Codex (GPT-6.3 Astra), Blender 5.3.1 und Python für die neuen Auflagen, Scharniere, Messingbeschläge, Siegel, Schrift und Bruchsteine. Das Modell verwendet die beiden Karten von service und die bereits erfassten Betonbilder. Keine neuen fremden Daten. Vergleich vor der Stütze in der tatsächlichen Hofgeometrie, Nahprobe und Südmauer ohne Gewehr. 12.770 / 5.468 / 2.310 Dreiecke pro Satz, fünf FBX mit 580.716 Bytes. Importtest mit jam/bau 37a26524 ohne Unreal ohne Abweichungen.
