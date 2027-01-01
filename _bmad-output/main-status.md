@@ -49,7 +49,7 @@ Stand 2027-01-01 16:15 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Concept Art: Welt | `concept-art-welt/` | Vom User bestätigt: Architektur (`03-innenhof.webp`), fertiger Outpost (`10-dichter-hof.webp`), Nest (`14-nest.webp`). Als Nächstes der Horizont |
 | Interface-Design | `interface/` | Der User hat vier Anzeigen gewählt, sie werden in den Baukasten eingebaut |
 | Story und Quests | `story/` | **Fertig**, vom User freigegeben: neun Hauptquests, neuer Pflichtteil H2b, 50 Nebenquests, 6 wiederholbare Aufträge, 8 Ereignisse. Gebaut werden zuerst nur die Hauptquests des Kerns und H2b |
-| Concept Art: Figuren und Gegner | `concept-art-figuren/` | Trupp (`trupp-06.png`) und Läufer bestätigt, 20 Monster gefallen. Der User will mehrere kluge Völker. Sechs Entwürfe mit eigenen Waffen liegen vor, die letzten zwei beim User |
+| Concept Art: Figuren und Gegner | `concept-art-figuren/` | Trupp (`trupp-06.png`), Läufer und die Waffen von sechs klugen Völkern vorläufig bestätigt (`volk-waffen-01.webp`, `volk-waffen-02.webp`). Als Nächstes Hirte des Krötenvolks, Brutmutter, Tender Ovid |
 | Concept Art: Titel und Logo | `concept-art-titel/` | **Vorläufig fertig**, vom User bestätigt. Titelbild `relikt-dch.webp`, Schriftzug `titel-marken.png`, Spielsymbol `zeichen-11.png`, Abzeichen `clemency-4.webp`. Reinzeichnung nach den 3D-Modellen |
 | Wissen zu Bild- und Videogeneratoren | nur lokal | **Fertig**, Leitfaden an Concept Art gegeben |
 | Technik und Engine | `technik/` auf Branch `jam/technik` | **Unreal 5.9** mit eigenem Server von Unreal. Der Quellcode ist ab 5.9 öffentlich, eine Kontoverknüpfung ist nicht nötig. Die Engine wird auf dem Windows-PC gebaut. Der Code für den ersten Schießraum liegt in `game/` auf dem Branch, noch nicht kompiliert. Danach folgen Innenhof, Schleuse und Wurzelschacht |
@@ -66,7 +66,7 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | 3D: Läufer A1, Sturmgewehr, Dienstpistole | Läufer vom User gewählt, Blender vorhanden | **läuft** |
 | 3D: Spare und Trupp | Einzelansichten nach `trupp-06.png` | danach, Ansichten macht der 3D-Thread |
 | 3D: Spucker A4, The Porter aus A3 | Richtung gefällt dem User, Einzelansichten | danach, Ansichten macht der 3D-Thread |
-| 3D: Hirte und Schütze | Ein Volk für den Kern gewählt | wartet auf den User. Vorschlag: Krötenvolk mit Schwarzpulvergewehr |
+| 3D: Hirte und Schütze | Entwurf des Hirten | Annahme von Main: Im Kern zuerst das Krötenvolk, der Schütze steht in `volk-waffen-01.webp`. Kommt nach The Porter |
 | 3D: Baukasten für Landedeck, Post Relief und Nest | Bilder bestätigt, Maße aus `raeume.md` | **läuft** |
 | Schießraum spielen | Unreal ist gebaut | Bau läuft |
 | Implementierung des Kerns | Schießraum gefällt dem User, Testszene besteht | wartet auf den Schießraum |
