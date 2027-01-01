@@ -161,7 +161,10 @@ private:
 	void ThinkDataDrivenRanged(AOutpostCharacter* Target, float Distance, const FVector& Forward, bool bHasLos, bool bHasAttackSlot, double Now, float DeltaSeconds);
 	bool ThinkShepherd(AOutpostCharacter* Target, float Distance, const FVector& Forward, bool bHasLos, bool bHasAttackSlot, double Now, float DeltaSeconds);
 	void CancelReviveChannel();
+	bool IsActivelyBeingRevived() const;
 	void UpdateShepherdBeamVisual(double Now);
+	void SetShooterPhase(EShooterPhase NewPhase, double Now);
+	void GetAttackRangeBounds(float& OutMinRange, float& OutMaxRange) const;
 	void ThinkShooter(AOutpostCharacter* Target, float Distance, const FVector& Forward, bool bHasLos, bool bHasAttackSlot, double Now, float DeltaSeconds);
 	bool FindBestCoverSpot(const AOutpostCharacter* Target, bool bForceRelocate, FVector& OutCoverPos, FVector& OutPeekPos) const;
 	FVector ComputeFlankGoal(const FVector& TargetLocation) const;
@@ -206,11 +209,13 @@ private:
 	double StaggeredUntil = 0.0;
 	uint32 LastTriggeredAttackId = 0;
 	float CorpseDamageTaken = 0.f;
-	bool bBeingRevived = false;
+	TWeakObjectPtr<AOutpostEnemy> ActiveReviver;
 	int32 ReviveCount = 0;
 	double ReviveCompleteTime = -1.0;
 	double NextReviveTime = 0.0;
 	EShooterPhase ShooterPhase = EShooterPhase::SeekingCover;
+	double ShooterPhaseEnteredTime = 0.0;
+	double NextCoverSearchTime = 0.0;
 	FVector CurrentCoverSpot = FVector::ZeroVector;
 	FVector CurrentPeekSpot = FVector::ZeroVector;
 	FVector LastCoverSpot = FVector::ZeroVector;
@@ -218,6 +223,9 @@ private:
 	int32 ShotsFromCurrentCover = 0;
 	int32 RepositionCount = 0;
 	double CoverWaitUntil = 0.0;
+	TWeakObjectPtr<AOutpostCharacter> CachedNearestPlayer;
+	TWeakObjectPtr<AOutpostCharacter> CachedNoticedTarget;
+	double NextTargetScanTime = 0.0;
 	FTimerHandle PendingBiteTimer;
 
 	// Server AI navigation and state

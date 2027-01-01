@@ -68,7 +68,7 @@ struct FOutpostAttackFile
 	UPROPERTY() TArray<FOutpostAttackDef> Attacks;
 };
 
-/** Replicated announcement sent from server to clients with exact server impact timestamp. */
+/** Replicated announcement sent from server to nearby clients (batched per tick) with exact server impact time. */
 USTRUCT()
 struct FOutpostAttackAnnouncement
 {
@@ -78,6 +78,8 @@ struct FOutpostAttackAnnouncement
 	UPROPERTY() EOutpostAttackShape Shape = EOutpostAttackShape::Circle;
 	UPROPERTY() FVector_NetQuantize Origin = FVector::ZeroVector;
 	UPROPERTY() FVector_NetQuantizeNormal Direction = FVector::ForwardVector;
+	/** Surface normal of the static ground at Origin so telegraphs align cleanly with ramps and slopes. */
+	UPROPERTY() FVector_NetQuantizeNormal GroundNormal = FVector::UpVector;
 	UPROPERTY() double StartServerTime = 0.0;
 	UPROPERTY() double ImpactServerTime = 0.0;
 	UPROPERTY() float Radius = 0.f;
@@ -93,7 +95,7 @@ struct FOutpostAttackAnnouncement
 	UPROPERTY() TObjectPtr<AOutpostEnemy> SourceEnemy = nullptr;
 };
 
-/** Pure, unit-testable geometry, timing and lag-tolerant hit-resolution rules for data-driven attacks. */
+/** Pure, unit-testable geometry, fairness, timing and lag-tolerant hit-resolution rules for data-driven attacks. */
 namespace OutpostAttackRules
 {
 	/** Minimum telegraph warning time for ground attacks (~1 second). */
@@ -102,18 +104,40 @@ namespace OutpostAttackRules
 	/** Minimum telegraph warning time for any non-ground telegraphed attack. */
 	inline constexpr float MinAnyWarningSeconds = 0.35f;
 
-	/** Server accepts hit reports up to this early/late around ImpactServerTime (covers 150 ms+ lag and jitter). */
+	/** Minimum visible warning time on the client after packet receipt; late packets never deal unfair hits. */
+	inline constexpr double MinClientVisibleWarningSeconds = 0.60;
+
+	/** Conservative outward margin added to visuals so the displayed hazard is always >= the real hit footprint. */
+	inline constexpr float VisualSafetyMarginCm = 6.f;
+
+	/** Server accepts client outcome reports within this window around ImpactServerTime (covers 150 ms+ lag). */
 	inline constexpr double ServerEarlyToleranceSeconds = 0.20;
 	inline constexpr double ServerLateToleranceSeconds = 0.65;
+
+	/** If an affected client stays silent past ImpactServerTime + timeout, server runs a generous fallback check. */
+	inline constexpr double ServerAckTimeoutSeconds = 0.55;
+
+	/** Generous inward shrink applied during server fallback when a client failed to acknowledge. */
+	inline constexpr float ServerFallbackGenerousShrinkCm = 30.f;
 
 	/** Coarse server-side drift allowance between client-reported impact position and server-observed position. */
 	inline constexpr float ServerMaxPlausibleLagDriftCm = 550.f;
 
-	/** Extra margin granted on the server's coarse shape check so legitimate 150 ms hits are never rejected. */
+	/** Extra margin granted on the server's coarse shape check of a client-confirmed hit. */
 	inline constexpr float ServerShapeCheckSlackCm = 35.f;
 
-	/** Default player capsule radius used when evaluating overlap with an attack footprint. */
-	inline constexpr float DefaultPlayerCapsuleRadiusCm = 36.f;
+	/** Base distance around an attack within which players receive the batched announcement. */
+	inline constexpr float AttackRelevanceRadiusCm = 4500.f;
+
+	/** Shared visual dimensions guaranteed to be >= the real hit area (never smaller). */
+	struct FVisualFootprint
+	{
+		float OuterRadius = 0.f;
+		float InnerSafeRadius = 0.f;
+		float HalfAngleDegrees = 0.f;
+		float Length = 0.f;
+		float HalfWidth = 0.f;
+	};
 
 	inline bool ParseShape(const FString& ShapeName, EOutpostAttackShape& OutShape)
 	{
@@ -146,6 +170,11 @@ namespace OutpostAttackRules
 		return FMath::Max(Floor, Def.WarningSeconds);
 	}
 
+	inline bool HasSufficientVisibleWarning(double LocalReceiveServerTime, double ImpactServerTime)
+	{
+		return (ImpactServerTime - LocalReceiveServerTime) >= MinClientVisibleWarningSeconds;
+	}
+
 	inline float ComputeTelegraphProgress(double ServerNow, double StartServerTime, double ImpactServerTime)
 	{
 		const double Duration = ImpactServerTime - StartServerTime;
@@ -156,10 +185,39 @@ namespace OutpostAttackRules
 		return FMath::Clamp(static_cast<float>((ServerNow - StartServerTime) / Duration), 0.f, 1.f);
 	}
 
-	inline bool IsPointInsideShape(const FOutpostAttackAnnouncement& Attack, const FVector& Point, float ExtraMarginCm = 0.f)
+	/** Computes visual dimensions directly from the attack geometry with conservative outward safety margin. */
+	inline FVisualFootprint ComputeVisualFootprint(const FOutpostAttackAnnouncement& Attack)
+	{
+		FVisualFootprint Out;
+		Out.OuterRadius = FMath::Max(10.f, Attack.Radius + VisualSafetyMarginCm);
+		Out.InnerSafeRadius = FMath::Max(0.f, Attack.InnerRadius - VisualSafetyMarginCm);
+		Out.HalfAngleDegrees = FMath::Clamp(Attack.HalfAngleDegrees + 1.5f, 5.f, 178.f);
+		Out.Length = FMath::Max(20.f, Attack.Length + VisualSafetyMarginCm);
+		Out.HalfWidth = FMath::Max(8.f, Attack.HalfWidth + VisualSafetyMarginCm);
+		return Out;
+	}
+
+	inline float ComputeAttackMaxReachCm(const FOutpostAttackAnnouncement& Attack)
+	{
+		return Attack.Shape == EOutpostAttackShape::Line
+			? FMath::Max(0.f, Attack.Length)
+			: FMath::Max(0.f, Attack.Radius);
+	}
+
+	inline bool IsAttackRelevantToViewer(const FOutpostAttackAnnouncement& Attack, const FVector& ViewerLocation)
+	{
+		const float MaxDist = AttackRelevanceRadiusCm + ComputeAttackMaxReachCm(Attack);
+		return FVector::DistSquared2D(FVector(Attack.Origin), ViewerLocation) <= MaxDist * MaxDist;
+	}
+
+	/**
+	 * Unified shape test used for client hit decision (MarginCm = 0: player center must be inside),
+	 * generous server fallback (MarginCm = -30: shrunk inward), and coarse server hit check (MarginCm = +35).
+	 */
+	inline bool IsPointInsideShape(const FOutpostAttackAnnouncement& Attack, const FVector& Point, float MarginCm = 0.f)
 	{
 		const FVector Delta = Point - FVector(Attack.Origin);
-		const float VerticalLimit = FMath::Max(40.f, Attack.VerticalHalfHeight) + FMath::Max(0.f, ExtraMarginCm);
+		const float VerticalLimit = FMath::Max(40.f, Attack.VerticalHalfHeight + MarginCm);
 		if (FMath::Abs(Delta.Z) > VerticalLimit)
 		{
 			return false;
@@ -167,32 +225,43 @@ namespace OutpostAttackRules
 
 		const FVector2D Delta2D(Delta.X, Delta.Y);
 		const float DistSq2D = Delta2D.SizeSquared();
-		const float Margin = FMath::Max(0.f, ExtraMarginCm);
 
 		switch (Attack.Shape)
 		{
 		case EOutpostAttackShape::Circle:
 		{
-			const float Limit = FMath::Max(0.f, Attack.Radius) + Margin;
-			return DistSq2D <= Limit * Limit;
+			const float Limit = Attack.Radius + MarginCm;
+			return Limit > 0.f && DistSq2D <= Limit * Limit;
 		}
 		case EOutpostAttackShape::Ring:
 		{
-			const float Outer = FMath::Max(0.f, Attack.Radius) + Margin;
-			const float Inner = FMath::Max(0.f, Attack.InnerRadius - Margin);
+			const float Outer = Attack.Radius + MarginCm;
+			const float Inner = FMath::Max(0.f, Attack.InnerRadius - MarginCm);
+			if (Outer <= Inner)
+			{
+				return false;
+			}
 			return DistSq2D <= Outer * Outer && DistSq2D >= Inner * Inner;
 		}
 		case EOutpostAttackShape::Cone:
 		{
-			const float Limit = FMath::Max(0.f, Attack.Radius) + Margin;
-			if (DistSq2D > Limit * Limit)
+			const float Limit = Attack.Radius + MarginCm;
+			if (Limit <= 0.f || DistSq2D > Limit * Limit)
 			{
 				return false;
 			}
 			const float Dist2D = FMath::Sqrt(DistSq2D);
-			if (Dist2D <= Margin + KINDA_SMALL_NUMBER)
+			if (Dist2D <= KINDA_SMALL_NUMBER)
+			{
+				return MarginCm >= 0.f;
+			}
+			if (MarginCm > 0.f && Dist2D <= MarginCm)
 			{
 				return true;
+			}
+			if (MarginCm < 0.f && Dist2D < -MarginCm)
+			{
+				return false;
 			}
 			FVector2D Forward2D(Attack.Direction.X, Attack.Direction.Y);
 			if (!Forward2D.Normalize())
@@ -201,9 +270,11 @@ namespace OutpostAttackRules
 			}
 			const FVector2D ToPoint2D = Delta2D / Dist2D;
 			const float CosAngle = FMath::Clamp(FVector2D::DotProduct(Forward2D, ToPoint2D), -1.f, 1.f);
-			const float ExtraAngleRad = (Margin > 0.f && Dist2D > Margin) ? FMath::Asin(FMath::Clamp(Margin / Dist2D, 0.f, 1.f)) : 0.f;
-			const float MaxAngleRad = FMath::DegreesToRadians(FMath::Clamp(Attack.HalfAngleDegrees, 0.f, 180.f)) + ExtraAngleRad;
-			return FMath::Acos(CosAngle) <= MaxAngleRad;
+			const float AngleAdjustRad = (MarginCm >= 0.f)
+				? FMath::Asin(FMath::Clamp(MarginCm / Dist2D, 0.f, 1.f))
+				: -FMath::Asin(FMath::Clamp(-MarginCm / Dist2D, 0.f, 1.f));
+			const float MaxAngleRad = FMath::DegreesToRadians(FMath::Clamp(Attack.HalfAngleDegrees, 0.f, 180.f)) + AngleAdjustRad;
+			return MaxAngleRad >= 0.f && FMath::Acos(CosAngle) <= MaxAngleRad;
 		}
 		case EOutpostAttackShape::Line:
 		{
@@ -213,12 +284,19 @@ namespace OutpostAttackRules
 				Forward2D = FVector2D(1.f, 0.f);
 			}
 			const float Along = FVector2D::DotProduct(Delta2D, Forward2D);
-			if (Along < -Margin || Along > FMath::Max(0.f, Attack.Length) + Margin)
+			const float MinAlong = -MarginCm;
+			const float MaxAlong = Attack.Length + MarginCm;
+			const float MaxPerp = Attack.HalfWidth + MarginCm;
+			if (MaxAlong <= MinAlong || MaxPerp <= 0.f)
+			{
+				return false;
+			}
+			if (Along < MinAlong || Along > MaxAlong)
 			{
 				return false;
 			}
 			const float Perp = FMath::Abs(Delta2D.X * Forward2D.Y - Delta2D.Y * Forward2D.X);
-			return Perp <= FMath::Max(0.f, Attack.HalfWidth) + Margin;
+			return Perp <= MaxPerp;
 		}
 		default:
 			return false;
@@ -226,8 +304,9 @@ namespace OutpostAttackRules
 	}
 
 	/**
-	 * Authoritative client-side hit decision at impact time on the target player's own screen.
-	 * Never hits a player who visibly stepped out of the area or is currently dodge-rolling.
+	 * Authoritative client-side hit decision at impact time on the victim's own screen.
+	 * Uses player center (MarginCm = 0): never hits outside the visible shape, never hits while dodge-rolling,
+	 * and never hits if the announcement arrived with < 0.6 s of visible warning.
 	 */
 	inline bool EvaluateClientHit(
 		const FOutpostAttackAnnouncement& Attack,
@@ -235,9 +314,13 @@ namespace OutpostAttackRules
 		bool bTargetAlive,
 		bool bTargetDodging,
 		bool bHasLineOfSight,
-		float PlayerCapsuleRadiusCm = DefaultPlayerCapsuleRadiusCm)
+		double LocalReceiveServerTime = -1.0)
 	{
 		if (!bTargetAlive || bTargetDodging)
+		{
+			return false;
+		}
+		if (LocalReceiveServerTime >= 0.0 && !HasSufficientVisibleWarning(LocalReceiveServerTime, Attack.ImpactServerTime))
 		{
 			return false;
 		}
@@ -245,7 +328,7 @@ namespace OutpostAttackRules
 		{
 			return false;
 		}
-		return IsPointInsideShape(Attack, ClientPlayerLocation, PlayerCapsuleRadiusCm);
+		return IsPointInsideShape(Attack, ClientPlayerLocation, 0.f);
 	}
 
 	/**
@@ -259,8 +342,7 @@ namespace OutpostAttackRules
 		const FVector& ServerObservedLocation,
 		bool bTargetAlive,
 		bool bAlreadyHitThisPlayer,
-		bool bServerHasLineOfSight,
-		float PlayerCapsuleRadiusCm = DefaultPlayerCapsuleRadiusCm)
+		bool bServerHasLineOfSight)
 	{
 		if (!bTargetAlive || bAlreadyHitThisPlayer)
 		{
@@ -271,7 +353,7 @@ namespace OutpostAttackRules
 		{
 			return false;
 		}
-		if (!IsPointInsideShape(Attack, ReportedLocation, PlayerCapsuleRadiusCm + ServerShapeCheckSlackCm))
+		if (!IsPointInsideShape(Attack, ReportedLocation, ServerShapeCheckSlackCm))
 		{
 			return false;
 		}
@@ -285,22 +367,35 @@ namespace OutpostAttackRules
 		}
 		return true;
 	}
+
+	/**
+	 * Generous server fallback when a relevant client stayed silent past ServerAckTimeoutSeconds.
+	 * Prevents silent-client invulnerability while shrinking the hit footprint inward in favor of the player.
+	 */
+	inline bool EvaluateServerFallbackHit(
+		const FOutpostAttackAnnouncement& Attack,
+		const FVector& ServerPlayerLocation,
+		bool bTargetAlive,
+		bool bTargetDodging,
+		bool bServerHasLineOfSight)
+	{
+		if (!bTargetAlive || bTargetDodging)
+		{
+			return false;
+		}
+		if (Attack.bRequireLineOfSight && !bServerHasLineOfSight)
+		{
+			return false;
+		}
+		return IsPointInsideShape(Attack, ServerPlayerLocation, -ServerFallbackGenerousShrinkCm);
+	}
 }
 
-/** Single always-relevant replicated world relay that broadcasts telegraphed attacks without per-attack actors. */
-UCLASS(NotBlueprintable)
-class AOutpostAttackRelay : public AActor
-{
-	GENERATED_BODY()
-
-public:
-	AOutpostAttackRelay();
-
-	UFUNCTION(NetMulticast, Reliable)
-	void MulticastAnnounceAttack(const FOutpostAttackAnnouncement& Announcement);
-};
-
-/** Owner-only replicated proxy per PlayerController so clients report hits without modifying OutpostCharacter.*. */
+/**
+ * Owner-only replicated proxy per PlayerController:
+ * - Delivers relevance-filtered, per-tick batched attack announcements from server to this client.
+ * - Reports this client's hit-or-dodge acknowledgement back to the server without modifying OutpostCharacter.*.
+ */
 UCLASS(NotBlueprintable)
 class AOutpostAttackClientProxy : public AActor
 {
@@ -309,11 +404,14 @@ class AOutpostAttackClientProxy : public AActor
 public:
 	AOutpostAttackClientProxy();
 
+	UFUNCTION(Client, Reliable)
+	void ClientAnnounceAttackBatch(const TArray<FOutpostAttackAnnouncement>& Batch);
+
 	UFUNCTION(Server, Reliable)
-	void ServerReportAttackHit(uint32 AttackId, FVector_NetQuantize ReportedLocation);
+	void ServerReportAttackOutcome(uint32 AttackId, bool bHit, FVector_NetQuantize ReportedLocation);
 };
 
-/** Local-only (non-replicated) pooled placeholder visual representing an active telegraph shape. */
+/** Local-only (non-replicated) pooled placeholder visual representing an active slope-aligned telegraph shape. */
 UCLASS(NotBlueprintable)
 class AOutpostAttackTelegraphVisual : public AActor
 {
@@ -349,8 +447,10 @@ private:
 };
 
 /**
- * World subsystem coordinating server-announced, client-decided, server-verified data-driven attacks.
- * Uses a single replicated relay + owner-only hit proxies + local pooled placeholder visuals.
+ * World subsystem coordinating relevance-filtered, per-tick batched attacks:
+ * server announces ImpactServerTime -> affected client decides & acknowledges hit/dodge
+ * (skipping late < 0.6 s warnings) -> server coarsely validates hits and runs a generous
+ * fallback if a client stays silent past ServerAckTimeoutSeconds.
  */
 UCLASS()
 class UOutpostAttackSubsystem : public UTickableWorldSubsystem
@@ -361,9 +461,13 @@ public:
 	struct FActiveAttack
 	{
 		FOutpostAttackAnnouncement Data;
+		double LocalReceiveServerTime = 0.0;
 		bool bClientEvaluated = false;
 		bool bImpactEffectsShown = false;
+		bool bServerFallbackResolved = false;
 		double ExpireServerTime = 0.0;
+		TSet<TWeakObjectPtr<AOutpostCharacter>> RelevantPlayers;
+		TSet<TWeakObjectPtr<AOutpostCharacter>> AcknowledgedPlayers;
 		TSet<TWeakObjectPtr<AOutpostCharacter>> HitPlayers;
 		TWeakObjectPtr<AOutpostAttackTelegraphVisual> Visual;
 	};
@@ -383,31 +487,39 @@ public:
 	/** Server: announces an attack from attacks.json by Id and returns its unique AttackId (0 on failure). */
 	uint32 StartAttack(AOutpostEnemy* SourceEnemy, const FString& AttackDefId, const FVector& Origin, const FVector& Direction);
 
-	/** Server: announces an attack directly from a parsed definition (also supports data-only tests). */
+	/** Server: announces an attack directly from a parsed definition (queued for per-tick relevance batching). */
 	uint32 StartAttackFromDef(AOutpostEnemy* SourceEnemy, const FOutpostAttackDef& Def, const FVector& Origin, const FVector& Direction);
 
-	/** Called on clients and server when an attack announcement arrives. */
-	void ReceiveAttackAnnouncement(const FOutpostAttackAnnouncement& Announcement);
+	/** Called when an attack announcement arrives locally (OptionalReceiveTimeOverride >= 0 is used for latency tests). */
+	void ReceiveAttackAnnouncement(const FOutpostAttackAnnouncement& Announcement, double OptionalReceiveTimeOverride = -1.0);
 
-	/** Server: validates a hit reported by the affected client and applies damage if plausible. */
+	/** Server: processes a client's hit-or-dodge acknowledgement for AttackId. Returns true if damage was applied. */
+	bool ReceiveClientAttackOutcome(AOutpostCharacter* Player, uint32 AttackId, bool bClientSaysHit, const FVector& ReportedLocation);
+
+	/** Server: validates a hit reported by the victim's PC and applies TakeDamage once if plausible. */
 	bool ValidateAndApplyClientHit(AOutpostCharacter* Victim, uint32 AttackId, const FVector& ReportedLocation);
 
-	/** Line-of-sight check used for RequireLineOfSight attacks (ignores SourceEnemy and Target). */
+	/** Line-of-sight check against WorldStatic geometry only (ignores pawns and debris). */
 	bool HasAttackLineOfSight(const FOutpostAttackAnnouncement& Attack, const AOutpostCharacter* Target) const;
 
-	/** Projects a world point onto the nearest static ground below it (for ground telegraphs). */
+	/** Projects a world point onto static ground (ECC_WorldStatic object type only, never hitting characters). */
+	FVector ProjectToGround(const FVector& Point, FVector& OutGroundNormal, const AActor* IgnoreActor = nullptr) const;
 	FVector ProjectToGround(const FVector& Point, const AActor* IgnoreActor = nullptr) const;
 
 	const TArray<FActiveAttack>& GetActiveAttacks() const { return ActiveAttacks; }
 	int32 GetTotalAnnouncedCount() const { return TotalAnnouncedCount; }
 	int32 GetTotalConfirmedHitCount() const { return TotalConfirmedHitCount; }
+	int32 GetTotalDodgedAckCount() const { return TotalDodgedAckCount; }
+	int32 GetTotalFallbackHitCount() const { return TotalFallbackHitCount; }
 	int32 GetTotalRejectedHitCount() const { return TotalRejectedHitCount; }
+	int32 GetTotalBatchesSentCount() const { return TotalBatchesSentCount; }
 	float GetTotalConfirmedDamage() const { return TotalConfirmedDamage; }
 
 private:
-	void EnsureRelaySpawned();
 	void HandlePostLogin(AGameModeBase* GameMode, APlayerController* NewPlayer);
 	void HandleLogout(AGameModeBase* GameMode, AController* Exiting);
+	void FlushPendingAttackBatches();
+	void ResolveSilentClientFallback(FActiveAttack& Entry);
 	AOutpostAttackClientProxy* FindLocalClientProxy() const;
 	AOutpostAttackTelegraphVisual* AcquireVisual();
 	void ReleaseVisual(AOutpostAttackTelegraphVisual* Visual);
@@ -419,17 +531,18 @@ private:
 	FDelegateHandle LogoutHandle;
 
 	UPROPERTY()
-	TObjectPtr<AOutpostAttackRelay> Relay;
-
-	UPROPERTY()
 	TArray<TObjectPtr<AOutpostAttackTelegraphVisual>> VisualPool;
 
 	TMap<TWeakObjectPtr<APlayerController>, TWeakObjectPtr<AOutpostAttackClientProxy>> ClientProxies;
+	TArray<FOutpostAttackAnnouncement> PendingBroadcastBatch;
 	TArray<FActiveAttack> ActiveAttacks;
 
 	uint32 NextAttackId = 1;
 	int32 TotalAnnouncedCount = 0;
 	int32 TotalConfirmedHitCount = 0;
+	int32 TotalDodgedAckCount = 0;
+	int32 TotalFallbackHitCount = 0;
 	int32 TotalRejectedHitCount = 0;
+	int32 TotalBatchesSentCount = 0;
 	float TotalConfirmedDamage = 0.f;
 };

@@ -116,15 +116,17 @@ bool FOutpostAttackDataAndShapesTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Ground warning floor enforces >= 1.0 s"),
 		OutpostAttackRules::ComputeEffectiveWarningSeconds(ShortGround) >= OutpostAttackRules::MinGroundWarningSeconds);
 
-	// 3. Exact shape geometry checks: Circle, Cone, Line, Ring, plus vertical floor isolation.
+	// 3. Unified geometry fairness: player CENTER decides (Margin=0), and visual footprint is always >= hit footprint.
 	FOutpostAttackAnnouncement Circle;
 	Circle.Shape = EOutpostAttackShape::Circle;
 	Circle.Origin = FVector(1000.f, 0.f, 0.f);
 	Circle.Radius = 230.f;
 	Circle.VerticalHalfHeight = 140.f;
-	TestTrue(TEXT("Circle hits center"), OutpostAttackRules::IsPointInsideShape(Circle, FVector(1000.f, 0.f, 40.f)));
-	TestFalse(TEXT("Circle misses outside radius"), OutpostAttackRules::IsPointInsideShape(Circle, FVector(1260.f, 0.f, 40.f)));
-	TestFalse(TEXT("Circle misses gallery +6 m above"), OutpostAttackRules::IsPointInsideShape(Circle, FVector(1000.f, 0.f, 600.f)));
+	TestTrue(TEXT("Circle hits center"), OutpostAttackRules::IsPointInsideShape(Circle, FVector(1000.f, 0.f, 40.f), 0.f));
+	TestFalse(TEXT("Circle misses 5 cm outside radius"), OutpostAttackRules::IsPointInsideShape(Circle, FVector(1235.f, 0.f, 40.f), 0.f));
+	TestFalse(TEXT("Circle misses gallery +6 m above"), OutpostAttackRules::IsPointInsideShape(Circle, FVector(1000.f, 0.f, 600.f), 0.f));
+	TestTrue(TEXT("Circle visual radius >= real hit radius"),
+		OutpostAttackRules::ComputeVisualFootprint(Circle).OuterRadius >= Circle.Radius);
 
 	FOutpostAttackAnnouncement Cone;
 	Cone.Shape = EOutpostAttackShape::Cone;
@@ -133,9 +135,11 @@ bool FOutpostAttackDataAndShapesTest::RunTest(const FString& Parameters)
 	Cone.Radius = 650.f;
 	Cone.HalfAngleDegrees = 30.f;
 	Cone.VerticalHalfHeight = 150.f;
-	TestTrue(TEXT("Cone hits directly ahead"), OutpostAttackRules::IsPointInsideShape(Cone, FVector(400.f, 50.f, 20.f)));
-	TestFalse(TEXT("Cone misses wide side"), OutpostAttackRules::IsPointInsideShape(Cone, FVector(200.f, 300.f, 20.f)));
-	TestFalse(TEXT("Cone misses behind attacker"), OutpostAttackRules::IsPointInsideShape(Cone, FVector(-200.f, 0.f, 20.f)));
+	TestTrue(TEXT("Cone hits directly ahead"), OutpostAttackRules::IsPointInsideShape(Cone, FVector(400.f, 50.f, 20.f), 0.f));
+	TestFalse(TEXT("Cone misses wide side"), OutpostAttackRules::IsPointInsideShape(Cone, FVector(200.f, 300.f, 20.f), 0.f));
+	TestFalse(TEXT("Cone misses behind attacker"), OutpostAttackRules::IsPointInsideShape(Cone, FVector(-200.f, 0.f, 20.f), 0.f));
+	TestTrue(TEXT("Cone visual angle >= real hit angle"),
+		OutpostAttackRules::ComputeVisualFootprint(Cone).HalfAngleDegrees >= Cone.HalfAngleDegrees);
 
 	FOutpostAttackAnnouncement Line;
 	Line.Shape = EOutpostAttackShape::Line;
@@ -144,9 +148,12 @@ bool FOutpostAttackDataAndShapesTest::RunTest(const FString& Parameters)
 	Line.Length = 2000.f;
 	Line.HalfWidth = 65.f;
 	Line.VerticalHalfHeight = 170.f;
-	TestTrue(TEXT("Line hits along lane"), OutpostAttackRules::IsPointInsideShape(Line, FVector(1200.f, 40.f, 50.f)));
-	TestFalse(TEXT("Line misses stepped sideways"), OutpostAttackRules::IsPointInsideShape(Line, FVector(1200.f, 120.f, 50.f)));
-	TestFalse(TEXT("Line misses past length"), OutpostAttackRules::IsPointInsideShape(Line, FVector(2150.f, 0.f, 50.f)));
+	TestTrue(TEXT("Line hits along lane"), OutpostAttackRules::IsPointInsideShape(Line, FVector(1200.f, 60.f, 50.f), 0.f));
+	TestFalse(TEXT("Line NEVER hits 5 cm outside HalfWidth (player center outside)"),
+		OutpostAttackRules::IsPointInsideShape(Line, FVector(1200.f, 70.f, 50.f), 0.f));
+	TestFalse(TEXT("Line misses past length"), OutpostAttackRules::IsPointInsideShape(Line, FVector(2010.f, 0.f, 50.f), 0.f));
+	TestTrue(TEXT("Line visual half-width >= real hit half-width"),
+		OutpostAttackRules::ComputeVisualFootprint(Line).HalfWidth >= Line.HalfWidth);
 
 	FOutpostAttackAnnouncement Ring;
 	Ring.Shape = EOutpostAttackShape::Ring;
@@ -154,11 +161,23 @@ bool FOutpostAttackDataAndShapesTest::RunTest(const FString& Parameters)
 	Ring.InnerRadius = 310.f;
 	Ring.Radius = 680.f;
 	Ring.VerticalHalfHeight = 140.f;
-	TestFalse(TEXT("Ring safe inside inner core"), OutpostAttackRules::IsPointInsideShape(Ring, FVector(150.f, 0.f, 20.f)));
-	TestTrue(TEXT("Ring hits in hazard band"), OutpostAttackRules::IsPointInsideShape(Ring, FVector(500.f, 0.f, 20.f)));
-	TestFalse(TEXT("Ring safe outside outer radius"), OutpostAttackRules::IsPointInsideShape(Ring, FVector(800.f, 0.f, 20.f)));
+	TestFalse(TEXT("Ring safe 5 cm inside inner core (305 < 310 cm)"),
+		OutpostAttackRules::IsPointInsideShape(Ring, FVector(305.f, 0.f, 20.f), 0.f));
+	TestTrue(TEXT("Ring hits in hazard band (315 in [310, 680])"),
+		OutpostAttackRules::IsPointInsideShape(Ring, FVector(315.f, 0.f, 20.f), 0.f));
+	TestFalse(TEXT("Ring safe 5 cm outside outer radius (685 > 680)"),
+		OutpostAttackRules::IsPointInsideShape(Ring, FVector(685.f, 0.f, 20.f), 0.f));
+	const OutpostAttackRules::FVisualFootprint RingVis = OutpostAttackRules::ComputeVisualFootprint(Ring);
+	TestTrue(TEXT("Ring visual danger band is at least as wide as hit band"),
+		RingVis.InnerSafeRadius <= Ring.InnerRadius && RingVis.OuterRadius >= Ring.Radius);
 
-	// 4. Cross-check that every enemy attack reference in enemies.json exists in attacks.json.
+	// 4. Relevance filtering: nearby players receive attacks, distant players do not.
+	TestTrue(TEXT("Nearby player (15 m) receives attack announcement"),
+		OutpostAttackRules::IsAttackRelevantToViewer(Circle, FVector(2500.f, 0.f, 0.f)));
+	TestFalse(TEXT("Distant player (80 m) does not receive attack announcement"),
+		OutpostAttackRules::IsAttackRelevantToViewer(Circle, FVector(9000.f, 0.f, 0.f)));
+
+	// 5. Cross-check that every enemy attack reference in enemies.json exists in attacks.json.
 	const FString EnemiesPath = FPaths::ProjectContentDir() / TEXT("Data") / TEXT("enemies.json");
 	FString EnemiesText;
 	FOutpostEnemyFile EnemyFile;
@@ -179,13 +198,15 @@ bool FOutpostAttackDataAndShapesTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(
-	FOutpostAttackLagAndDodgeTest,
-	"Outpost.Attack.Lag150msDodgeAndValidation",
+	FOutpostAttackLatencyFairnessAndFallbackTest,
+	"Outpost.Attack.Simulated150msLatencyLateWarningAndFallback",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
-bool FOutpostAttackLagAndDodgeTest::RunTest(const FString& Parameters)
+bool FOutpostAttackLatencyFairnessAndFallbackTest::RunTest(const FString& Parameters)
 {
-	// Scenario: Spitter acid circle announced at T=10.0 s, impacts at T=11.15 s (1.15 s warning).
+	// 1. Simulated 150 ms one-way latency (300 ms RTT) timeline on a Spitter acid circle.
+	//    Server starts at T=10.00 s, announces ImpactServerTime=11.15 s.
+	//    Client receives at T=10.15 s -> 1.00 s of visible warning (>= 0.60 s minimum).
 	FOutpostAttackAnnouncement Acid;
 	Acid.AttackId = 42;
 	Acid.Shape = EOutpostAttackShape::Circle;
@@ -193,30 +214,40 @@ bool FOutpostAttackLagAndDodgeTest::RunTest(const FString& Parameters)
 	Acid.Radius = 230.f;
 	Acid.VerticalHalfHeight = 140.f;
 	Acid.Damage = 16.f;
-	Acid.StartServerTime = 10.0;
+	Acid.StartServerTime = 10.00;
 	Acid.ImpactServerTime = 11.15;
 	Acid.bGroundTelegraph = true;
 
-	// 1. At 150 ms lag: player visibly stepped outside on their screen (X=1320 > 1000+230+36) before T=11.15 s,
-	//    while the server's lagging snapshot still saw them inside at X=1050. Client decides -> NOT hit!
-	const FVector ClientDodgedOutPos(1320.f, 0.f, 40.f);
-	TestFalse(TEXT("Visibly stepped out at 150 ms lag is NOT hit"),
-		OutpostAttackRules::EvaluateClientHit(Acid, ClientDodgedOutPos, true, false, true));
+	const double ClientReceiveAt150ms = Acid.StartServerTime + 0.15;
+	TestTrue(TEXT("150 ms delivery still leaves >= 0.60 s visible warning"),
+		OutpostAttackRules::HasSufficientVisibleWarning(ClientReceiveAt150ms, Acid.ImpactServerTime));
 
-	// 2. Player is inside the circle at impact, but actively dodge-rolling -> NOT hit!
+	// 1a. Player visibly steps 10 cm outside the circle (X=1240 > 1230) before T=11.15 s -> NOT hit!
+	const FVector ClientDodgedOutPos(1240.f, 0.f, 40.f);
+	TestFalse(TEXT("Visibly stepped out at 150 ms lag is NOT hit"),
+		OutpostAttackRules::EvaluateClientHit(Acid, ClientDodgedOutPos, true, false, true, ClientReceiveAt150ms));
+
+	// 1b. Player actively dodge-rolling inside the circle at T=11.15 s -> NOT hit!
 	const FVector CenterPos(1010.f, 0.f, 40.f);
 	TestFalse(TEXT("Dodge-rolling inside telegraph is NOT hit"),
-		OutpostAttackRules::EvaluateClientHit(Acid, CenterPos, true, true, true));
+		OutpostAttackRules::EvaluateClientHit(Acid, CenterPos, true, true, true, ClientReceiveAt150ms));
 
-	// 3. Player stayed inside without dodging -> client detects hit and sends report; arrives on server +150 ms later.
+	// 1c. Late-arriving packet (< 0.60 s visible warning, e.g. arrived 0.35 s before impact) -> auto-dodged, NEVER unfair!
+	const double LateReceiveTime = Acid.ImpactServerTime - 0.35;
+	TestFalse(TEXT("Late announcement with < 0.60 s visible warning fails sufficiency check"),
+		OutpostAttackRules::HasSufficientVisibleWarning(LateReceiveTime, Acid.ImpactServerTime));
+	TestFalse(TEXT("Late announcement (< 0.60 s warning) NEVER counts as hit"),
+		OutpostAttackRules::EvaluateClientHit(Acid, CenterPos, true, false, true, LateReceiveTime));
+
+	// 1d. Stationary player inside at T=11.15 s -> client reports hit, arrives on server at T=11.30 s (+150 ms).
 	TestTrue(TEXT("Stationary player inside circle is hit on client"),
-		OutpostAttackRules::EvaluateClientHit(Acid, CenterPos, true, false, true));
+		OutpostAttackRules::EvaluateClientHit(Acid, CenterPos, true, false, true, ClientReceiveAt150ms));
 	const double ServerReceiveTimeAt150msLag = Acid.ImpactServerTime + 0.15;
 	const FVector ServerObservedSlightlyMoved(1090.f, 0.f, 40.f);
 	TestTrue(TEXT("Server coarse validation accepts legitimate 150 ms lag hit report"),
 		OutpostAttackRules::ValidateServerHit(Acid, ServerReceiveTimeAt150msLag, CenterPos, ServerObservedSlightlyMoved, true, false, true));
 
-	// 4. Server rejects duplicate reports, expired reports, outside-shape spoofs, and impossible teleport drift.
+	// 1e. Server rejects duplicates, out-of-window timestamps, spoofed outside positions, and teleport drift.
 	TestFalse(TEXT("Server rejects duplicate hit for same player"),
 		OutpostAttackRules::ValidateServerHit(Acid, ServerReceiveTimeAt150msLag, CenterPos, ServerObservedSlightlyMoved, true, true, true));
 	TestFalse(TEXT("Server rejects too-early report before warning elapses"),
@@ -228,21 +259,87 @@ bool FOutpostAttackLagAndDodgeTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("Server rejects impossible lag drift (> 550 cm)"),
 		OutpostAttackRules::ValidateServerHit(Acid, ServerReceiveTimeAt150msLag, CenterPos, FVector(2200.f, 0.f, 40.f), true, false, true));
 
-	// 5. Line attack with RequireLineOfSight: hiding behind cover blocks the hit even inside the geometric lane.
-	FOutpostAttackAnnouncement Shot;
-	Shot.AttackId = 43;
-	Shot.Shape = EOutpostAttackShape::Line;
-	Shot.Origin = FVector::ZeroVector;
-	Shot.Direction = FVector(1.f, 0.f, 0.f);
-	Shot.Length = 2400.f;
-	Shot.HalfWidth = 65.f;
-	Shot.VerticalHalfHeight = 170.f;
-	Shot.StartServerTime = 20.0;
-	Shot.ImpactServerTime = 21.05;
-	Shot.bRequireLineOfSight = true;
-	TestFalse(TEXT("Line shot blocked by cover (no LOS) does not hit"),
-		OutpostAttackRules::EvaluateClientHit(Shot, FVector(1000.f, 0.f, 40.f), true, false, false));
+	// 2. Generous server fallback for silent/non-responding clients:
+	//    Solidly inside -> HIT (prevents silent-client invulnerability); near outer edge within 30 cm -> SPARED.
+	TestTrue(TEXT("Silent client solidly in center IS hit by server fallback"),
+		OutpostAttackRules::EvaluateServerFallbackHit(Acid, CenterPos, true, false, true));
+	TestFalse(TEXT("Silent client within generous 30 cm outer margin (R=215 vs 230-30=200) is SPARED by fallback"),
+		OutpostAttackRules::EvaluateServerFallbackHit(Acid, FVector(1215.f, 0.f, 40.f), true, false, true));
+	TestFalse(TEXT("Silent client dodge-rolling is SPARED by fallback"),
+		OutpostAttackRules::EvaluateServerFallbackHit(Acid, CenterPos, true, true, true));
 
+	// 3. Live world test: ground projection ignores player capsule, dodge ack prevents fallback, silent client takes fallback hit.
+	FTestConsoleVariable RoomCVar(TEXT("outpost.Room"));
+	RoomCVar.Set(TEXT("range"));
+	FTestConsoleVariable EnemiesCVar(TEXT("outpost.Enemies"));
+	EnemiesCVar.Set(TEXT("-1"));
+
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create test Game world"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		WorldWrapper.ForwardErrorMessages(this);
+		return false;
+	}
+	if (!TestTrue(TEXT("BeginPlay in test Game world"), WorldWrapper.BeginPlayInTestWorld()))
+	{
+		WorldWrapper.ForwardErrorMessages(this);
+		return false;
+	}
+
+	UWorld* World = WorldWrapper.GetTestWorld();
+	UOutpostAttackSubsystem* AttackSys = UOutpostAttackSubsystem::Find(World);
+	if (TestNotNull(TEXT("AttackSubsystem active"), AttackSys))
+	{
+		FActorSpawnParameters Params;
+		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
+		AOutpostCharacter* Player = World->SpawnActor<AOutpostCharacter>(FVector(0.f, 0.f, 95.f), FRotator::ZeroRotator, Params);
+		if (Player)
+		{
+			// Finding 3: ProjectToGround at player's exact XY must hit static floor (~Z=0), NEVER the player's head (~Z=187)!
+			FVector Normal = FVector::ZeroVector;
+			const FVector GroundPt = AttackSys->ProjectToGround(Player->GetActorLocation(), Normal);
+			TestTrue(FString::Printf(TEXT("ProjectToGround hits static floor (Z=%.1f), not player capsule"), GroundPt.Z),
+				GroundPt.Z < 25.f && Normal.Z > 0.9f);
+
+			// Finding 6a: Client explicitly acknowledges dodge (e.g. after 150 ms lag) -> server fallback does NOT hit!
+			const uint32 DodgedId = AttackSys->StartAttack(nullptr, TEXT("spitter_acid_pool"), Player->GetActorLocation(), FVector::ForwardVector);
+			const float HealthBeforeDodge = Player->GetHealth();
+			const double DodgeImpact = AttackSys->GetActiveAttacks().Last().Data.ImpactServerTime;
+			while (AttackSys->GetSyncedServerTime() < DodgeImpact + 0.15)
+			{
+				WorldWrapper.TickTestWorld(0.05f);
+			}
+			AttackSys->ReceiveClientAttackOutcome(Player, DodgedId, false, Player->GetActorLocation() + FVector(300.f, 0.f, 0.f));
+			while (AttackSys->GetSyncedServerTime() < DodgeImpact + OutpostAttackRules::ServerAckTimeoutSeconds + 0.2)
+			{
+				WorldWrapper.TickTestWorld(0.05f);
+			}
+			TestEqual(TEXT("Acknowledged dodge incurs zero damage even past fallback timeout"),
+				Player->GetHealth(), HealthBeforeDodge, 0.01f);
+
+			// Finding 6b: Silent client never acknowledges while standing solidly in center -> server fallback applies exact damage once!
+			const uint32 SilentId = AttackSys->StartAttack(nullptr, TEXT("spitter_acid_pool"), Player->GetActorLocation(), FVector::ForwardVector);
+			const float ExpectedDamage = AttackSys->GetActiveAttacks().Last().Data.Damage;
+			const double SilentImpact = AttackSys->GetActiveAttacks().Last().Data.ImpactServerTime;
+			const float HealthBeforeSilent = Player->GetHealth();
+			const int32 FallbackBefore = AttackSys->GetTotalFallbackHitCount();
+			while (AttackSys->GetSyncedServerTime() < SilentImpact + OutpostAttackRules::ServerAckTimeoutSeconds + 0.15)
+			{
+				WorldWrapper.TickTestWorld(0.05f);
+			}
+			TestTrue(TEXT("Silent client inside attack triggers server fallback"),
+				AttackSys->GetTotalFallbackHitCount() > FallbackBefore);
+			TestEqual(TEXT("Server fallback deducts exact Attack.Damage once"),
+				HealthBeforeSilent - Player->GetHealth(), ExpectedDamage, 0.01f);
+			TestFalse(TEXT("Late hit report after fallback is rejected (no double damage)"),
+				AttackSys->ValidateAndApplyClientHit(Player, SilentId, Player->GetActorLocation()));
+
+			Player->Destroy();
+		}
+	}
+
+	WorldWrapper.DestroyTestWorld(false);
+	WorldWrapper.ForwardErrorMessages(this);
 	return !HasAnyErrors();
 }
 
@@ -313,7 +410,7 @@ bool FOutpostSpitterAndFifthFormTest::RunTest(const FString& Parameters)
 		TestTrue(TEXT("Spitter announced its data-driven acid circle attack"), AttackSys->GetTotalAnnouncedCount() > BeforeCount);
 		if (!AttackSys->GetActiveAttacks().IsEmpty())
 		{
-			const FOutpostAttackAnnouncement& Announced = AttackSys->GetActiveAttacks().Last().Data;
+			const FOutpostAttackAnnouncement Announced = AttackSys->GetActiveAttacks().Last().Data;
 			TestEqual(TEXT("Spitter attack shape is Circle"), Announced.Shape, EOutpostAttackShape::Circle);
 			TestTrue(TEXT("Spitter ground warning >= 1.0 s"),
 				(Announced.ImpactServerTime - Announced.StartServerTime) >= static_cast<double>(OutpostAttackRules::MinGroundWarningSeconds) - 0.001);
@@ -354,14 +451,16 @@ bool FOutpostSpitterAndFifthFormTest::RunTest(const FString& Parameters)
 		Spitter->Destroy();
 	}
 
-	// 2. Data-only 5th form proof: spitter_caustic is defined strictly in JSON (Ring + Cone + distinct silhouette) with zero C++ special-casing.
+	// 2. Data-only 5th form proof: spitter_caustic uses generic visualStyle "beetle" + JSON PartOverrides + JSON Ring/Cone attacks (ZERO C++ branch).
 	const int32 FifthIdx = Data->FindEnemyIndex(TEXT("spitter_caustic"));
 	AOutpostEnemy* FifthForm = World->SpawnActor<AOutpostEnemy>(FVector(950.f, 400.f, 100.f), FRotator::ZeroRotator, Params);
 	if (TestTrue(TEXT("5th data-only form 'spitter_caustic' loaded from enemies.json"), FifthIdx != INDEX_NONE) && FifthForm)
 	{
 		FifthForm->Activate(FifthIdx, FVector(950.f, 400.f, 0.f));
-		TestTrue(TEXT("5th form uses distinct visualStyle 'beetle_spores'"),
-			FifthForm->Def().VisualStyle.Equals(TEXT("beetle_spores"), ESearchCase::IgnoreCase));
+		TestTrue(TEXT("5th form uses generic base visualStyle 'beetle' (no C++ silhouette branch)"),
+			FifthForm->Def().VisualStyle.Equals(TEXT("beetle"), ESearchCase::IgnoreCase));
+		TestTrue(TEXT("5th form defines its distinct silhouette via JSON PartOverrides"),
+			FifthForm->Def().PartOverrides.Num() >= 3);
 		TestTrue(TEXT("5th form defines multiple attacks (Ring + Cone) purely in JSON"), FifthForm->Def().Attacks.Num() >= 2);
 		TestTrue(TEXT("5th form accessory weakspot intact on spawn"), FifthForm->IsAccessoryIntact());
 

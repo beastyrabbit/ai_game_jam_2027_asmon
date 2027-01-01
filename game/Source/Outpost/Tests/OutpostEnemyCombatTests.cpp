@@ -16,20 +16,29 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(
 
 bool FOutpostShepherdReviveAndDismemberTest::RunTest(const FString& Parameters)
 {
-	// 1. Pure rules: Shepherd without capsule cannot revive; dismembered bodies can never be revived.
+	// 1. Pure rules: Shepherd without capsule cannot revive; dismembered, already-revived, or >20 s old bodies never revive.
 	TestTrue(TEXT("Shepherd with intact capsule can revive"), OutpostEnemyRules::CanShepherdRevive(true, true));
 	TestFalse(TEXT("Shepherd without capsule cannot revive"), OutpostEnemyRules::CanShepherdRevive(true, false));
 	TestFalse(TEXT("Non-Shepherd cannot revive"), OutpostEnemyRules::CanShepherdRevive(false, true));
 
-	TestTrue(TEXT("Dead, intact non-Shepherd can be revived"), OutpostEnemyRules::CanCorpseBeRevived(true, false, false, false));
-	TestFalse(TEXT("Dismembered corpse can NEVER be revived"), OutpostEnemyRules::CanCorpseBeRevived(true, true, false, false));
-	TestFalse(TEXT("Living enemy is not a revive target"), OutpostEnemyRules::CanCorpseBeRevived(false, false, false, false));
-	TestFalse(TEXT("Fallen Shepherd cannot be revived by another Shepherd"), OutpostEnemyRules::CanCorpseBeRevived(true, false, true, false));
+	TestTrue(TEXT("Dead, intact non-Shepherd (<20 s, 0 revives) can be revived"),
+		OutpostEnemyRules::CanCorpseBeRevived(true, false, false, false, 0, 5.0));
+	TestFalse(TEXT("Dismembered corpse can NEVER be revived"),
+		OutpostEnemyRules::CanCorpseBeRevived(true, true, false, false, 0, 2.0));
+	TestFalse(TEXT("Enemy already revived once can NEVER be revived again"),
+		OutpostEnemyRules::CanCorpseBeRevived(true, false, false, false, 1, 2.0));
+	TestFalse(TEXT("Corpse older than 20 s can NEVER be revived"),
+		OutpostEnemyRules::CanCorpseBeRevived(true, false, false, false, 0, 21.0));
+	TestFalse(TEXT("Living enemy is not a revive target"),
+		OutpostEnemyRules::CanCorpseBeRevived(false, false, false, false, 0, 0.0));
+	TestFalse(TEXT("Fallen Shepherd cannot be revived by another Shepherd"),
+		OutpostEnemyRules::CanCorpseBeRevived(true, false, true, false, 0, 2.0));
 	TestTrue(TEXT("Heavy overkill immediately dismembers on death"), OutpostEnemyRules::ShouldDismemberOnDeath(60.f, 0, 45.f));
 	TestTrue(TEXT("3+ broken limbs immediately dismember on death"), OutpostEnemyRules::ShouldDismemberOnDeath(5.f, 3, 45.f));
 	TestFalse(TEXT("Clean kill without overkill leaves intact revivable body"), OutpostEnemyRules::ShouldDismemberOnDeath(5.f, 0, 45.f));
 
-	// 2. Live world test: Shepherd revives intact fallen Runner, fails on dismembered Runner, and stops permanently when capsule is shot off.
+	// 2. Live world test: Shepherd revives intact Runner once, never revives dismembered or second-death Runner,
+	//    and destroying the Amber Capsule MID-CHANNEL (after cooldown!) interrupts and permanently blocks revival.
 	FTestConsoleVariable RoomCVar(TEXT("outpost.Room"));
 	RoomCVar.Set(TEXT("range"));
 	FTestConsoleVariable EnemiesCVar(TEXT("outpost.Enemies"));
@@ -78,6 +87,8 @@ bool FOutpostShepherdReviveAndDismemberTest::RunTest(const FString& Parameters)
 		IntactRunner->Activate(RunnerIdx, FVector(650.f, 120.f, 0.f));
 		DismemberedRunner->Activate(RunnerIdx, FVector(650.f, -120.f, 0.f));
 
+		TestTrue(TEXT("Shepherd standoff range matches its staff wave reach"),
+			Shepherd->Def().PreferredMaxRange <= Shepherd->Def().AttackRange);
 		TestTrue(TEXT("Shepherd Amber Capsule is intact on spawn"), Shepherd->IsReviveCapsuleIntact());
 		TestTrue(TEXT("Shepherd Amber Capsule is a weakspot"), Shepherd->IsWeakspot(AOutpostEnemy::GetAccessoryPartIndex()));
 		TestTrue(TEXT("Shepherd can revive initially"), Shepherd->CanReviveNow());
@@ -88,7 +99,6 @@ bool FOutpostShepherdReviveAndDismemberTest::RunTest(const FString& Parameters)
 		TestTrue(TEXT("DismemberedRunner is dismembered by overkill"), DismemberedRunner->IsDismembered());
 		TestFalse(TEXT("DismemberedRunner cannot be revived"), DismemberedRunner->CanBeRevived());
 		TestFalse(TEXT("Direct ReviveFromShepherd refuses dismembered body"), DismemberedRunner->ReviveFromShepherd(Shepherd));
-		TestFalse(TEXT("DismemberedRunner stays dead"), DismemberedRunner->IsAlive());
 
 		// Kill IntactRunner cleanly (exact lethal damage, zero overkill) -> intact fallen body.
 		IntactRunner->ApplyHit(0, 100.f, FVector::ForwardVector, 50.f);
@@ -114,19 +124,21 @@ bool FOutpostShepherdReviveAndDismemberTest::RunTest(const FString& Parameters)
 		}
 		TestTrue(TEXT("Shepherd channeled revival onto IntactRunner"), bObservedChannel);
 		TestTrue(TEXT("Shepherd successfully revived non-dismembered Runner"), bRevived);
-		TestEqual(TEXT("IntactRunner revive count incremented"), IntactRunner->GetReviveCount(), 1);
+		TestEqual(TEXT("IntactRunner revive count incremented to 1"), IntactRunner->GetReviveCount(), 1);
 		TestFalse(TEXT("DismemberedRunner NEVER stood back up"), DismemberedRunner->IsAlive());
 
-		// Test post-death corpse dismemberment via 3-arg ApplyCorpseDamage (same signature as ServerShoot): kills IntactRunner cleanly, then dismembers corpse.
+		// Second death of an already-revived Runner: must NEVER be revivable again (Finding 10), and 3-arg ApplyCorpseDamage dismembers it.
 		IntactRunner->ApplyHit(0, IntactRunner->GetHealth(), FVector::ForwardVector, 40.f);
-		TestFalse(TEXT("IntactRunner killed again cleanly"), IntactRunner->IsDismembered());
+		TestFalse(TEXT("Already-revived Runner cannot be revived a second time"), IntactRunner->CanBeRevived());
+		TestFalse(TEXT("ReviveFromShepherd refuses already-revived Runner"), IntactRunner->ReviveFromShepherd(Shepherd));
 		TestTrue(TEXT("CanBeDismembered is true on intact dead corpse"), IntactRunner->CanBeDismembered());
-		TestTrue(TEXT("ApplyCorpseDamage(Part, Damage, Dir) dismembers fallen corpse"), IntactRunner->ApplyCorpseDamage(0, 100.f, FVector::ForwardVector));
+		TestTrue(TEXT("ApplyCorpseDamage(Part, Damage, Dir) dismembers fallen corpse"),
+			IntactRunner->ApplyCorpseDamage(0, 100.f, FVector::ForwardVector));
 		TestTrue(TEXT("Corpse is now dismembered"), IntactRunner->IsDismembered());
 		TestFalse(TEXT("CanBeDismembered is false once already dismembered"), IntactRunner->CanBeDismembered());
-		TestFalse(TEXT("Dismembered corpse cannot be revived"), IntactRunner->ReviveFromShepherd(Shepherd));
 
-		// Spawn a third intact fallen Runner, then destroy Shepherd's Amber Capsule -> Shepherd can NEVER revive again!
+		// Spawn a fresh ThirdRunner, wait PAST ReviveCooldown until Shepherd ACTUALLY starts channeling on ThirdRunner,
+		// THEN shoot off the Amber Capsule MID-CHANNEL -> proves capsule destruction interrupts AND permanently blocks revival!
 		AOutpostEnemy* ThirdRunner = World->SpawnActor<AOutpostEnemy>(FVector(720.f, 220.f, 100.f), FRotator::ZeroRotator, Params);
 		if (ThirdRunner)
 		{
@@ -134,12 +146,24 @@ bool FOutpostShepherdReviveAndDismemberTest::RunTest(const FString& Parameters)
 			ThirdRunner->ApplyHit(0, 100.f, FVector::ForwardVector, 30.f);
 			TestTrue(TEXT("ThirdRunner is intact and revivable"), ThirdRunner->CanBeRevived());
 
-			// Shoot the Shepherd's shoulder Amber Capsule (AccessoryPart) until it breaks (non-lethal to Shepherd).
+			bool bStartedChannelOnThird = false;
+			for (int32 Step = 0; Step < 140; ++Step) // up to 7.0 s (clears 5.5 s ReviveCooldown)
+			{
+				WorldWrapper.TickTestWorld(0.05f);
+				if (Shepherd->IsChannelingRevive() && Shepherd->GetReviveTarget() == ThirdRunner)
+				{
+					bStartedChannelOnThird = true;
+					break;
+				}
+			}
+			TestTrue(TEXT("Shepherd cleared cooldown and started active revive channel on ThirdRunner"), bStartedChannelOnThird);
+
+			// Destroy the Shepherd's shoulder Amber Capsule (AccessoryPart) MID-CHANNEL (non-lethal to Shepherd).
 			Shepherd->ApplyHit(AOutpostEnemy::GetAccessoryPartIndex(), 55.f, FVector::ForwardVector, 40.f);
 			TestTrue(TEXT("Shepherd survives capsule destruction"), Shepherd->IsAlive());
 			TestFalse(TEXT("Shepherd Amber Capsule is now destroyed"), Shepherd->IsReviveCapsuleIntact());
 			TestFalse(TEXT("Shepherd without capsule CANNOT revive"), Shepherd->CanReviveNow());
-			TestFalse(TEXT("Shepherd stopped channeling immediately"), Shepherd->IsChannelingRevive());
+			TestFalse(TEXT("Active revive channel was immediately interrupted"), Shepherd->IsChannelingRevive());
 			TestFalse(TEXT("ReviveFromShepherd rejects Shepherd without capsule"), ThirdRunner->ReviveFromShepherd(Shepherd));
 
 			// Tick for 8 seconds (well past ReviveCooldown + ReviveSeconds): ThirdRunner must NEVER wake up.
@@ -147,7 +171,7 @@ bool FOutpostShepherdReviveAndDismemberTest::RunTest(const FString& Parameters)
 			{
 				WorldWrapper.TickTestWorld(0.05f);
 			}
-			TestFalse(TEXT("Shepherd without capsule revived NOBODY over 8 s"), ThirdRunner->IsAlive());
+			TestFalse(TEXT("Shepherd without capsule revived NOBODY over 8 s after cooldown"), ThirdRunner->IsAlive());
 			ThirdRunner->Destroy();
 		}
 	}
@@ -168,9 +192,15 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(
 
 bool FOutpostShooterCoverAndRepositionTest::RunTest(const FString& Parameters)
 {
-	// 1. Pure cover scoring & reposition rules.
+	// 1. Pure cover scoring, reposition, and ranged attack-slot rules.
 	TestFalse(TEXT("Does not reposition before shot threshold"), OutpostEnemyRules::ShouldShooterReposition(2, 3));
 	TestTrue(TEXT("Repositions once shot threshold is reached"), OutpostEnemyRules::ShouldShooterReposition(3, 3));
+	TestFalse(TEXT("Ranged enemy never claims attack slot beyond actual weapon range"),
+		OutpostEnemyRules::ShouldHoldRangedAttackSlot(3000.f, 2500.f, true, true));
+	TestFalse(TEXT("Ranged enemy never claims attack slot while hiding/on cooldown"),
+		OutpostEnemyRules::ShouldHoldRangedAttackSlot(1500.f, 2500.f, true, false));
+	TestTrue(TEXT("Ranged enemy claims attack slot in range with LOS when ready"),
+		OutpostEnemyRules::ShouldHoldRangedAttackSlot(1500.f, 2500.f, true, true));
 
 	const FVector EnemyPos(1500.f, 0.f, 0.f);
 	const FVector TargetPos(0.f, 0.f, 0.f);
@@ -187,7 +217,7 @@ bool FOutpostShooterCoverAndRepositionTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Relocating accepts cover >= 450 cm away"), ScoreFarRelocate > 0.f);
 	TestTrue(TEXT("Real blocking cover scores higher than exposed ground"), ScoreBlocked > ScoreExposed);
 
-	// 2. Live world test: Shooter takes cover, fires telegraphed Line shots, and repositions after ShotsBeforeReposition shots.
+	// 2. Live world test: Shooter fires telegraphed Line shots and PHYSICALLY moves to a new position after its burst.
 	FTestConsoleVariable RoomCVar(TEXT("outpost.Room"));
 	RoomCVar.Set(TEXT("range"));
 	FTestConsoleVariable EnemiesCVar(TEXT("outpost.Enemies"));
@@ -227,8 +257,10 @@ bool FOutpostShooterCoverAndRepositionTest::RunTest(const FString& Parameters)
 		TestTrue(TEXT("Shooter repositions after configured shots"), Shooter->Def().ShotsBeforeReposition >= 2);
 
 		bool bSawLineTelegraph = false;
+		bool bRecordedFirstShotPos = false;
+		FVector FirstShotPos = FVector::ZeroVector;
 		const int32 InitialAttacks = AttackSys->GetTotalAnnouncedCount();
-		for (int32 Step = 0; Step < 280; ++Step) // up to 14 s (enough for 3 shots + reposition)
+		for (int32 Step = 0; Step < 320; ++Step) // up to 16 s
 		{
 			WorldWrapper.TickTestWorld(0.05f);
 			for (const UOutpostAttackSubsystem::FActiveAttack& A : AttackSys->GetActiveAttacks())
@@ -236,19 +268,28 @@ bool FOutpostShooterCoverAndRepositionTest::RunTest(const FString& Parameters)
 				if (A.Data.SourceEnemy.Get() == Shooter && A.Data.Shape == EOutpostAttackShape::Line)
 				{
 					bSawLineTelegraph = true;
+					if (!bRecordedFirstShotPos)
+					{
+						bRecordedFirstShotPos = true;
+						FirstShotPos = Shooter->GetActorLocation();
+					}
 					TestTrue(TEXT("Shooter telegraphs shot >= 1.0 s before impact"),
 						(A.Data.ImpactServerTime - A.Data.StartServerTime) >= 1.0 - 0.001);
 				}
 			}
-			if (bSawLineTelegraph && Shooter->GetRepositionCount() > 0)
+			if (bSawLineTelegraph && Shooter->GetRepositionCount() > 0
+				&& FVector::Dist2D(Shooter->GetActorLocation(), FirstShotPos) >= 300.f)
 			{
 				break;
 			}
 		}
 
+		const float MovedDist = bRecordedFirstShotPos ? FVector::Dist2D(Shooter->GetActorLocation(), FirstShotPos) : 0.f;
 		TestTrue(TEXT("Shooter fired at least one telegraphed Line attack"),
 			bSawLineTelegraph && AttackSys->GetTotalAnnouncedCount() > InitialAttacks);
-		TestTrue(TEXT("Shooter repositioned after firing its burst"), Shooter->GetRepositionCount() >= 1);
+		TestTrue(TEXT("Shooter triggered reposition after firing its burst"), Shooter->GetRepositionCount() >= 1);
+		TestTrue(FString::Printf(TEXT("Shooter physically moved to a new position (%.0f cm >= 300 cm)"), MovedDist),
+			MovedDist >= 300.f);
 
 		Shooter->Destroy();
 		Player->Destroy();
