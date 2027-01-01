@@ -2393,10 +2393,10 @@ FOutpostNpcTimelapseReport UOutpostNpcSubsystem::RunTimelapseSimulation(float Du
 	};
 
 	const FVector FixedNorthEncounter = (!Data->File().PatrolRoutes.IsEmpty() && !Data->File().PatrolRoutes[0].Waypoints.IsEmpty())
-		? Data->File().PatrolRoutes[0].Waypoints[Data->File().PatrolRoutes[0].Waypoints.Num() / 2]
+		? Data->File().PatrolRoutes[0].Waypoints[Data->File().PatrolRoutes[0].Waypoints.Num() / 2].Pos
 		: FVector(-3800.f, -8200.f, 0.f);
 	const FVector FixedSecondEncounter = (Data->File().PatrolRoutes.Num() >= 2 && !Data->File().PatrolRoutes[1].Waypoints.IsEmpty())
-		? Data->File().PatrolRoutes[1].Waypoints[Data->File().PatrolRoutes[1].Waypoints.Num() / 2]
+		? Data->File().PatrolRoutes[1].Waypoints[Data->File().PatrolRoutes[1].Waypoints.Num() / 2].Pos
 		: FVector(3800.f, -1200.f, 0.f);
 
 	for (int32 Step = 0; Step < TotalSteps; ++Step)

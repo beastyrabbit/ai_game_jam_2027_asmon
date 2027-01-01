@@ -63,6 +63,8 @@ public:
 	void RecordDamageContributor(AOutpostCharacter* Contributor);
 	/** Acknowledges a wave stuck rescue (resets stuck counter and tracks rescue attempts). */
 	void AcknowledgeStuckRescue();
+	/** Clears stuck counters and path after quest relocation without incrementing WaveRescueAttempts. */
+	void ResetStuckTrackingAfterRelocation();
 	/** Silently removes a permanently stuck wave enemy (counts as cleared for the wave, grants no soul/loot/kill). */
 	void SilentDespawnStuckWaveEnemy();
 	/** Returns true when this hit killed it. Only accepted damage on non-invulnerable enemies counts for combat/soul/loot. */

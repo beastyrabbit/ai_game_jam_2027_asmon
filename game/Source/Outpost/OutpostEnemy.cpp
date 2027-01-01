@@ -1279,6 +1279,15 @@ void AOutpostEnemy::AcknowledgeStuckRescue()
 	ResetProgressTracker();
 }
 
+void AOutpostEnemy::ResetStuckTrackingAfterRelocation()
+{
+	StuckResetCount = 0;
+	ConsecutiveStuckResets = 0;
+	PathPoints.Reset();
+	PathIndex = 0;
+	ResetProgressTracker();
+}
+
 void AOutpostEnemy::SilentDespawnStuckWaveEnemy()
 {
 	if (!HasAuthority())
