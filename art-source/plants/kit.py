@@ -3,6 +3,8 @@
 from math import degrees
 from mathutils import Matrix
 
+exec((src / "forms.py").read_text())
+
 
 def library(key, l):
     s = Shape(l)
@@ -16,12 +18,33 @@ def library(key, l):
             n,
             bark=True,
         )
-    elif key in ("Wulst", "Glatt", "Ast"):
+    elif key == "Ast":
+        s.tube(
+            [V(), Z * 0.48 + ray(0.4) * 0.063, Z],
+            [0.179, 0.152, 0.117],
+            (6, 4, 3, 3)[l],
+            bark=True,
+        )
+    elif key in ("Wulst", "Glatt"):
         ts = grid((5, 3, 2, 1)[l])
         p = [V((0.038 * sin(pi * t), 0, t)) for t in ts]
         s.tube(p, [0.16 * (1.12 - 0.25 * t) for t in ts], n, bark=True)
         if key != "Ast":
             s.hulls.append((V(), Z, 0.164))
+        if key == "Wulst" and l == 0:
+            # Raised strips of torn bark following the trunk.
+            for j in range(9):
+                a = j * tau / 9
+                path = []
+                for t in ts:
+                    axis = ray(a + 0.12 * sin(5 * t + j))
+                    path.append(
+                        V((0.038 * sin(pi * t), 0, t))
+                        + axis * 0.155 * (1.12 - 0.25 * t)
+                    )
+                s.tube(
+                    path, [0.007 + 0.012 * sin(pi * t) ** 0.5 for t in ts], 3, bark=True
+                )
         if key == "Wulst":
             s.joint(p[0], Z, 0.183)
             if l == 0:
@@ -31,15 +54,22 @@ def library(key, l):
     elif key == "Segel":
         s.sail()
     elif key == "Harz":
-        s.tube([V(), -Z * 0.13], [0.0016, 0.001], 3, wind=[0.55] * 2)
+        s.tube([V(), -Z * 0.13], [0.0016, 0.001], 3, wind=[0.48, 0.48])
+        if l == 0:
+            s.tube([-Z * 0.126, -Z * 0.131, -Z * 0.137], [0.002, 0.007, 0.008], 6)
         ts = grid((5, 4, 3, 2)[l])
         s.tube(
             [-Z * (0.13 + 0.044 * t) for t in ts],
             [0.015 * (0.12 + sin(pi * t) ** 0.73) for t in ts],
             (7, 5, 4, 3)[l],
             2,
-            [0.55] * len(ts),
+            [0.48] * len(ts),
         )
+        # Alpha is distance along the suspension. The whole amber pod swings together.
+        s.wind = [
+            (0.48, g, b, min(1, max(0, -v.z / 0.13)))
+            for v, (_, g, b, _) in zip(s.points, s.wind)
+        ]
     elif key == "Bart":
         for i in range((5, 3, 2, 1)[l]):
             ts = grid((6, 4, 3, 2)[l])
@@ -70,10 +100,13 @@ def library(key, l):
         ts = grid((6, 4, 3, 2)[l])
         s.tube(
             [V((0.04 * sin(t * 4), 0, t - 0.11)) for t in ts],
-            [0.23 + 0.46 * sin(pi * t) ** 0.55 for t in ts],
+            [0.48 + 0.16 * sin(pi * t) ** 0.32 for t in ts],
             n,
+            tile=7,
             bark=True,
         )
+    elif key not in ("Kelch", "Feder", "Lanze"):
+        return extra(key, l)
     else:
 
         def point(t, u):
@@ -91,7 +124,7 @@ def library(key, l):
                     (
                         0.72 * t,
                         0.17 * u * w * (0.68 + 0.32 * cos(14 * pi * t)),
-                        0.35 * sin(t * 3.3) - 0.065 * abs(u) * w,
+                        0.92 * t - 0.18 * t * t - 0.065 * abs(u) * w,
                     )
                 )
             if key == "Lanze":
@@ -173,130 +206,155 @@ def recipe(spec):
             -atan2(hypot(delta.x, delta.y), delta.z),
         )
 
-    rootheight = 0.155 if spec["height"] == 12 else 0.183
-    for i in range(5):
-        a = tau * i / 5 + rng.uniform(-0.11, 0.11)
-        put(spec["root"], V(), a, (rng.uniform(0.84, 1.14), 1, rootheight / 0.183))
-    o = Z * rootheight
-    count = 1 if small else 3
-    lean = {
-        "Rueck": [-0.018, -0.044, -0.087],
-        "Bogen": [0.012, 0.041, 0.08],
-        "Knie": [-0.055, 0.046, 0.179],
-        "Gerade": [0, 0, 0],
-    }[spec["stem"]]
-    tips = []
-    for i in range(count):
-        end = o + V(
-            (
-                lean[i] if not small else lean[-1] * 0.43,
-                0.021 * sin(i * 3 + 1),
-                0.23 if crown != "Rosette" else 0.05,
+    if spec["number"] not in (1, 11):
+        compose(spec, put, branch, rng)
+    else:
+        rootheight = 0.155 if spec["height"] == 12 else 0.183
+        for i in range(5):
+            a = tau * i / 5 + rng.uniform(-0.11, 0.11)
+            put(spec["root"], V(), a, (rng.uniform(0.84, 1.14), 1, rootheight / 0.183))
+        o = Z * rootheight
+        count = 1 if small else 3
+        lean = {
+            "Rueck": [-0.018, -0.044, -0.087],
+            "Bogen": [0.012, 0.041, 0.08],
+            "Knie": [-0.055, 0.046, 0.179],
+            "Gerade": [0, 0, 0],
+        }[spec["stem"]]
+        tips = []
+        for i in range(count):
+            end = o + V(
+                (
+                    lean[i] if not small else lean[-1] * 0.43,
+                    0.021 * sin(i * 3 + 1),
+                    0.23 if crown != "Rosette" else 0.05,
+                )
             )
-        )
-        branch(o, end, (0.237 - 0.047 * i) if not small else 0.157, spec["bark"])
-        o = end
-        tips.append(o)
-    heads = [(o, 1)]
-    if form in ("Gabel", "Kandelaber"):
-        heads = []
-        for i in range(2 if form == "Gabel" else 4):
-            q = (
-                o
-                + ray(i * 2.7) * (0.29 if not small else 0.17)
-                + Z * (0.26 - 0.102 * i)
-            )
-            branch(o, q, 0.086)
-            heads.append((q, 0.73 - 0.056 * i))
-    if form == "Etagen":
-        heads = [(o, 0.68), (tips[1] if not small else o - Z * 0.131, 1.11)]
-    for p, k in heads:
-        if crown == "Schirm":
-            for i in range(5):
-                a = tau * i / 5 + rng.uniform(-0.055, 0.055) + spec["seed"] * 0.52
-                size = k * width * rng.uniform(0.91, 1.12)
-                scale = V((size, size, k))
-                rot = put(
-                    spec["leaf"],
-                    p,
-                    a,
-                    scale,
-                    0.122 * cos(a + spec["seed"]),
-                    rng.uniform(-0.095, 0.095),
+            branch(o, end, (0.237 - 0.047 * i) if not small else 0.157, spec["bark"])
+            o = end
+            tips.append(o)
+        heads = [(o, 1)]
+        if form in ("Gabel", "Kandelaber"):
+            heads = []
+            for i in range(2 if form == "Gabel" else 4):
+                q = (
+                    o
+                    + ray(i * 2.7) * (0.29 if not small else 0.17)
+                    + Z * (0.26 - 0.102 * i)
                 )
-                if spec["fruit"] != "Ohne":
-                    for j in range(3):
-                        t = (0.68, 0.83, 0.47)[j]
-                        u = (0, -0.5, 0.5)[j]
-                        # Match the membrane at the chosen rib.
-                        loc = fan_point(t, u)
-                        r = k * (1 if j == 0 else rng.uniform(0.32, 0.68))
-                        put(
-                            spec["fruit"],
-                            p + rot @ Matrix.Diagonal(scale) @ loc,
-                            a,
-                            (r, r, k * rng.uniform(0.54, 1.18)),
-                        )
-        elif crown == "Segel":
-            for i in range(3):
-                size = (
-                    k
-                    * ([0.48, 0.28, 0.42] if form == "Breit" else [0.63, 0.43, 0.32])[i]
-                )
-                a = tau * i / 3 + {"Breit": -0.38, "Bogen": 0.54, "Schmal": -0.22}.get(
-                    form, 0.28
-                )
-                put(
-                    spec["leaf"],
-                    p,
-                    a,
-                    (size * width * (1, 1.43, 1.55)[i], size, size),
-                    -0.21 if form == "Breit" else 0.04 * i,
-                )
-        else:
-            levels = 4 if form in ("Turm", "Fahne") else 1
-            for j in range(levels):
-                pivot = p - Z * (0.148 * j if not small else 0.062 * j)
-                count = 7 if form != "Fahne" else 3
-                for i in range(count):
-                    a = (
-                        i * tau / count + 0.54 * j
-                        if form != "Fahne"
-                        else i * 0.69 - 0.66
+                branch(o, q, 0.086)
+                heads.append((q, 0.73 - 0.056 * i))
+        if form == "Etagen":
+            heads = [(o, 0.68), (tips[1] if not small else o - Z * 0.131, 1.11)]
+        for p, k in heads:
+            if crown == "Schirm":
+                for i in range(5):
+                    a = tau * i / 5 + rng.uniform(-0.055, 0.055) + spec["seed"] * 0.52
+                    size = k * width * rng.uniform(0.91, 1.12)
+                    scale = V((size, size, k))
+                    rot = put(
+                        spec["leaf"],
+                        p,
+                        a,
+                        scale,
+                        0.122 * cos(a + spec["seed"]),
+                        rng.uniform(-0.095, 0.095),
                     )
-                    length = (
+                    if spec["fruit"] != "Ohne":
+                        for j in range(3):
+                            t = (0.68, 0.71, 0.66)[j]
+                            u = (0, -0.5, 0.5)[j]
+                            # Match the membrane at the chosen rib.
+                            loc = fan_point(t, u)
+                            r = k * (1 if j == 0 else rng.uniform(0.32, 0.68))
+                            put(
+                                spec["fruit"],
+                                p + rot @ Matrix.Diagonal(scale) @ loc,
+                                a,
+                                (r, r, k * rng.uniform(0.49, 1.43)),
+                            )
+            elif crown == "Segel":
+                for i in range(3):
+                    size = (
                         k
-                        * (0.48 + 0.12 * j if levels > 1 else 0.94)
-                        * rng.uniform(0.86, 1.12)
+                        * (
+                            [0.48, 0.28, 0.42]
+                            if form == "Breit"
+                            else [0.63, 0.43, 0.32]
+                        )[i]
                     )
-                    pitch = {
-                        "Kranz": -0.52,
-                        "Stern": -0.45,
-                        "Turm": 0.35,
-                        "Knie": -0.24,
-                    }.get(form, 0)
+                    a = tau * i / 3 + {
+                        "Breit": -0.49,
+                        "Bogen": 0.27,
+                        "Schmal": 0.09,
+                    }.get(form, 0.28)
                     put(
                         spec["leaf"],
-                        pivot,
+                        p,
                         a,
-                        (length * width, length, length),
-                        pitch + 0.11 * sin(i * 7),
-                        0.12 * sin(a),
+                        (size * width * (1, 1.43, 1.55)[i], size, size),
+                        -0.21 if form == "Breit" else -0.075 * i,
                     )
-                    if spec["growth"] != "Ohne" and i % 2 == 0:
-                        put(
-                            spec["growth"],
-                            pivot + ray(a) * length * width * 0.24 + Z * length * 0.18,
-                            a,
-                            (k, k, k * 1.63),
+            else:
+                levels = 4 if form in ("Turm", "Fahne") else 1
+                for j in range(levels):
+                    pivot = p - Z * (0.148 * j if not small else 0.062 * j)
+                    count = 7 if form != "Fahne" else 3
+                    for i in range(count):
+                        a = (
+                            i * tau / count + 0.54 * j
+                            if form != "Fahne"
+                            else i * 0.69 - 0.66
                         )
-    factor = spec["height"] / max(p.z for p in assemble(items, 0).points)
+                        length = (
+                            k
+                            * (0.48 + 0.12 * j if levels > 1 else 0.94)
+                            * rng.uniform(0.86, 1.12)
+                        )
+                        pitch = {
+                            "Kranz": -0.52,
+                            "Stern": -0.45,
+                            "Turm": 0.35,
+                            "Knie": -0.24,
+                        }.get(form, 0)
+                        put(
+                            spec["leaf"],
+                            pivot,
+                            a,
+                            (length * width, length, length),
+                            pitch + 0.11 * sin(i * 7),
+                            0.12 * sin(a),
+                        )
+                        if spec["growth"] != "Ohne" and i % 2 == 0:
+                            put(
+                                spec["growth"],
+                                pivot
+                                + ray(a) * length * width * 0.24
+                                + Z * length * 0.18,
+                                a,
+                                (k, k, k * 1.63),
+                            )
+    pts = assemble(items, 0).points
+    if spec["number"] >= 21:
+        extent = max(max(p[i] for p in pts) - min(p[i] for p in pts) for i in range(3))
+        factor = spec["height"] / extent
+    else:
+        factor = spec["height"] / max(p.z for p in pts)
     return [(key, p * factor, r, scale * factor) for key, p, r, scale in items]
 
 
 def fan_point(t, u):
     w = 0.613 * t * (1 + 0.13 * sin(pi * t))
-    x = t - 0.192 * t**3 * u * u + 0.009 * t**5 * cos(8 * pi * u)
+    x = (
+        t
+        - 0.192 * t**3 * u * u
+        + t**5
+        * (
+            0.012 * cos(8 * pi * u)
+            + 0.014 * sin(21 * u)
+            - 0.062 * max(0, 1 - abs(u - 0.333) * 16)
+        )
+    )
     z = 0.157 * sin(t * 2.48) - 0.036 * t * u * u + 0.005 * t * cos(8 * pi * u)
     return V((0.46 * x, 0.46 * w * u, z))
 
@@ -332,6 +390,25 @@ def tris(s):
 
 
 def distant(spec):
+    if spec["number"] not in (1, 11):
+        items = recipe(spec)
+        # Keep structural pieces and thin the repeating accents at distance.
+        thin = (
+            "Bart",
+            "Harz",
+            "Funke",
+            "Knospe",
+            "Schuppe",
+            "Polster",
+            "Feder",
+            "Welle",
+        )
+        items = [x for i, x in enumerate(items) if x[0] not in thin or i % 2 == 0]
+        low = assemble(items, 3)
+        low.hulls.clear()
+        height = max(p.z for p in low.points)
+        low.points = [p / height for p in low.points]
+        return low
     # One low silhouette per family. No capsule strings or extra branches.
     s = Shape(3)
     small = spec["crown"] in ("Segel", "Rosette")
@@ -387,12 +464,15 @@ def run():
         items = recipe(spec)
         shapes = [assemble(items, l) for l in range(3)]
         proxy = deepcopy(far[fam])
-        proxy.points = [p * spec["height"] for p in proxy.points]
+        height = max(p.z for p in shapes[0].points)
+        proxy.points = [p * height for p in proxy.points]
         shapes.append(proxy)
         name = "SM_" + spec["id"]
         record = dict(
             family=fam,
-            height_cm=round(spec["height"] * 100),
+            height_cm=round(height * 100, 3),
+            area=spec["area"],
+            number=spec["number"],
             color=spec["color"],
             parts=[transform(item) for item in items],
             far="SM_F_" + fam,

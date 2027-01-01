@@ -42,10 +42,19 @@ class Shape:
 
     def point(self, p, tile, u, v, w=0):
         self.points.append(p)
-        self.uv.append(
-            ((tile % 2 + 0.025 + 0.95 * u) / 2, (int(tile < 2) + 0.025 + 0.95 * v) / 2)
-        )
-        self.wind.append((w, float(tile in (1, 3)), float(tile == 2), 1))
+        x, y, wid, ht = (
+            (0, 0.5, 0.5, 0.5),
+            (0.5, 0.5, 0.5, 0.5),
+            (0, 0.25, 0.25, 0.25),
+            (0.5, 0, 0.5, 0.5),
+            (0.25, 0.25, 0.25, 0.25),
+            (0, 0, 0.25, 0.25),
+            (0.25, 0, 0.125, 0.25),
+            (0.375, 0.125, 0.125, 0.125),
+            (0.375, 0, 0.125, 0.125),
+        )[tile]
+        self.uv.append((x + wid * (0.025 + 0.95 * u), y + ht * (0.025 + 0.95 * v)))
+        self.wind.append((w, float(tile in (1, 3, 4, 5, 6)), float(tile == 2), 1))
         return len(self.points) - 1
 
     def strip(self, rows):
@@ -166,7 +175,11 @@ class Shape:
         spread = 0.72
 
         def pos(t, u):
-            width = sin(pi * t**1.27) ** 1.11
+            width = sin(pi * t**1.27) ** 1.11 * (
+                1
+                + 0.028 * abs(u) ** 3 * sin(47 * t)
+                - 0.139 * abs(u) ** 5 * max(0, 1 - abs(t - 0.604) * 30)
+            )
             dx = spread * (0.54 + 3.68 * t - 10.37 * t**3.25)
             dz = 1.18 + 0.5 * t - 2.85 * t**4
             offset = 0.151 * width * u / (dx**2 + dz**2) ** 0.5
@@ -213,7 +226,7 @@ class Shape:
         for row, c in zip(colors.data, self.wind):
             row.color = c
         for f in m.polygons:
-            f.use_smooth = True
+            f.use_smooth = not ("Stein" in name or "Schiefer" in name)
         m.materials.append(mat)
         return link(name, m)
 

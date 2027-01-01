@@ -64,20 +64,30 @@ def sheet():
     scene.render.resolution_y = 1900
     scene.cycles.samples = 4
     camera((0, -16000, 2200), (0, 0, 0), 11000)
-    for i, (ob, spec) in enumerate(zip(models, specs)):
-        xs = [v.co.x for v in ob.data.vertices]
+    for ob, spec in zip(models, specs):
+        if not spec["sheet"]:
+            ob.hide_render = True
+            continue
+        i = spec["number"] - 1
+        verts = [v.co for v in ob.data.vertices]
+        xs = [v.x for v in verts]
+        zs = [v.z - 0.1375 * v.y for v in verts]
         x = (i % 5 - 2) * 2200
-        z = (2 - i // 5) * 1900 - 835
-        scale = min(1560 / (100 * spec["height"]), 1520 / (max(xs) - min(xs)), 8.8)
+        z = (2 - i // 5) * 1900 - 732
+        scale = min(1440 / (max(zs) - min(zs)), 1480 / (max(xs) - min(xs)))
         anchor = ob.parent or ob
-        anchor.location = (x + 145 - (max(xs) + min(xs)) * 0.5 * scale, 0, z)
+        anchor.location = (
+            x + 132 - (max(xs) + min(xs)) * 0.5 * scale,
+            0,
+            z - min(zs) * scale,
+        )
         anchor.scale = (scale,) * 3
-        person(V((x - 777, -20, z)), 180 * scale)
+        person(V((x - 817, -20, z)), min(1410, 180 * scale))
     scene.render.filepath = str(docs / "Arten.png")
     bpy.ops.render.render(write_still=True)
 
 
-if "land" in sys.argv:
-    exec((src / "land.py").read_text())
+if "evening" in sys.argv or "land" in sys.argv:
+    exec((src / "evening.py").read_text())
 else:
     sheet()

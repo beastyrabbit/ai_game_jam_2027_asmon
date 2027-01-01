@@ -1,0 +1,216 @@
+"""Warm sunset study. All scene geometry, lighting and props are procedural."""
+
+
+def surface(name, rgb, rough=0.65, light=0):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    shader = m.node_tree.nodes.get("Principled BSDF")
+    shader.inputs["Base Color"].default_value = (*rgb, 1)
+    shader.inputs["Roughness"].default_value = rough
+    shader.inputs["Emission Color"].default_value = (*rgb, 1)
+    shader.inputs["Emission Strength"].default_value = light
+    return m
+
+
+def backdrop(width):
+    wall = bpy.data.meshes.new("Dusk")
+    wall.from_pydata(
+        [
+            V((x, 1.1, z)) * width
+            for x, z in [(-2, -0.25), (2, -0.25), (2, 1.35), (-2, 1.35)]
+        ],
+        [],
+        [(0, 1, 2, 3)],
+    )
+    sky = link("Sunset", wall)
+    sky.visible_shadow = False
+    m = surface("Dusk", (0.35, 0.07, 0.07))
+    nodes = m.node_tree.nodes
+    wire = m.node_tree.links.new
+    coord = nodes.new("ShaderNodeTexCoord")
+    xyz = nodes.new("ShaderNodeSeparateXYZ")
+    wire(coord.outputs["Generated"], xyz.inputs[0])
+    noise = nodes.new("ShaderNodeTexNoise")
+    mapping = nodes.new("ShaderNodeVectorMath")
+    mapping.operation = "MULTIPLY"
+    mapping.inputs[1].default_value = (0.85, 1, 4.7)
+    wire(coord.outputs["Generated"], mapping.inputs[0])
+    wire(mapping.outputs[0], noise.inputs[0])
+    noise.inputs["Scale"].default_value = 9
+    noise.inputs["Detail"].default_value = 6
+    cloud = nodes.new("ShaderNodeMath")
+    cloud.operation = "MULTIPLY_ADD"
+    wire(noise.outputs[0], cloud.inputs[0])
+    cloud.inputs[1].default_value = 0.21
+    wire(xyz.outputs[2], cloud.inputs[2])
+    grad = nodes.new("ShaderNodeValToRGB")
+    ramp = grad.color_ramp
+    ramp.elements.remove(ramp.elements[1])
+    ramp.elements[0].color = (0.42, 0.09, 0.16, 1)
+    for v, c in [
+        (0.29, (1, 0.25, 0.09)),
+        (0.347, (1.6, 0.64, 0.18)),
+        (0.389, (1, 0.26, 0.105)),
+        (0.455, (0.44, 0.085, 0.12)),
+        (0.534, (0.14, 0.033, 0.078)),
+        (0.66, (0.032, 0.019, 0.058)),
+    ]:
+        ramp.elements.new(v).color = (*c, 1)
+    wire(cloud.outputs[0], grad.inputs[0])
+    emission = nodes.new("ShaderNodeEmission")
+    wire(grad.outputs[0], emission.inputs[0])
+    wire(emission.outputs[0], nodes.get("Material Output").inputs[0])
+    wall.materials.append(m)
+    bpy.ops.mesh.primitive_uv_sphere_add(
+        segments=48,
+        ring_count=24,
+        radius=width * 0.046,
+        location=(-0.332 * width, 0.92 * width, 0.171 * width),
+    )
+    disk = bpy.context.object
+    disk.visible_shadow = False
+    disk.data.materials.append(surface("Ember", (1, 0.47, 0.09), light=5))
+    rng = Random(81)
+    for i in range(5):
+        row = bpy.data.meshes.new("Bank")
+        verts = []
+        for j in range(145):
+            x = j / 144
+            z = (
+                0.124
+                - 0.022 * i
+                + 0.02 * sin(x * 15 + i)
+                + 0.009 * sin(x * 39 + i * 14)
+                + rng.uniform(-0.004, 0.003)
+            )
+            verts.extend(
+                [V((x * 1.3 - 0.65, 0.87 - i * 0.13, b)) * width for b in (-0.03, z)]
+            )
+        row.from_pydata(
+            verts, [], [(k, k + 2, k + 3, k + 1) for k in range(0, len(verts) - 2, 2)]
+        )
+        ob = link("Ridge", row)
+        ob.visible_shadow = False
+        row.materials.append(surface("Bank", (0.12, 0.046, 0.09), light=1.5 - i * 0.32))
+    bpy.ops.mesh.primitive_plane_add(size=width * 3, location=(0, 0, -width * 0.004))
+    water = bpy.context.object
+    wet = surface("Water", (0.042, 0.019, 0.033), 0.29)
+    nodes = wet.node_tree.nodes
+    wire = wet.node_tree.links.new
+    coord = nodes.new("ShaderNodeTexCoord")
+    noise = nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = 180
+    mapping = nodes.new("ShaderNodeVectorMath")
+    mapping.operation = "MULTIPLY"
+    mapping.inputs[1].default_value = (0.6, 4, 1)
+    wire(coord.outputs["Generated"], mapping.inputs[0])
+    wire(mapping.outputs[0], noise.inputs[0])
+    bump = nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.37
+    bump.inputs["Distance"].default_value = 0.0008 * width
+    wire(noise.outputs[0], bump.inputs["Height"])
+    wire(bump.outputs[0], nodes["Principled BSDF"].inputs["Normal"])
+    water.data.materials.append(wet)
+
+
+def human(p):
+    suit = surface("Explorer", (0.096, 0.048, 0.036))
+    visor = surface("Glass", (0.92, 0.33, 0.06), light=0.5)
+
+    def ball(x, y, z, a, b, c, material=suit):
+        bpy.ops.mesh.primitive_uv_sphere_add(
+            segments=14, ring_count=8, radius=1, location=p + V((x, y, z))
+        )
+        ob = bpy.context.object
+        ob.scale = (a, b, c)
+        ob.data.materials.append(material)
+        for f in ob.data.polygons:
+            f.use_smooth = True
+
+    ball(0, 0, 165, 14, 13, 15)
+    ball(1, -10, 167, 11, 5, 6, visor)
+    ball(0, 0, 123, 24, 16, 34)
+    ball(0, 13, 125, 23, 13, 30)
+    ball(0, 0, 92, 20, 14, 17)
+    for sign in (-1, 1):
+        ball(13 * sign, 0, 68, 10, 12, 28)
+        ball(16 * sign, 1, 28, 8, 9, 25)
+        ball(16 * sign, -4, 6, 10, 16, 6)
+        ball(24 * sign, 0, 140, 11, 13, 12)
+        ball(27 * sign, 0, 125, 8, 9, 19)
+        ball(31 * sign, -3, 100, 7, 8, 15)
+        ball(32 * sign, -6, 86, 6, 7, 9)
+
+
+def family(indices, positions, width, title, figure):
+    for ob in scene.objects:
+        if ob.type == "LIGHT":
+            ob.hide_render = True
+    for ob in models:
+        ob.hide_render = True
+    for i, x in zip(indices, positions):
+        ob = models[i]
+        ob.hide_render = False
+        (ob.parent or ob).location = (x, 0, 0)
+        if i in (3, 4, 5):
+            (ob.parent or ob).rotation_euler.z = (0.31, 0.2, -0.53)[i - 3]
+    human(V((figure, -width * 0.042, -width * 0.004)))
+    sun((0.51, 0.64, -0.42), 2.6, (1, 0.59, 0.38))
+    sun((0.45, -0.91, -0.22), 8.7, (1, 0.44, 0.115))
+    scene.world.color = (0.31, 0.2, 0.29)
+    scene.render.resolution_x = 1800
+    scene.render.resolution_y = 990
+    scene.cycles.samples = 6
+    camera((0, -width * 1.5, width * 0.339), (0, 0, width * 0.217), width)
+    backdrop(width)
+    scene.render.filepath = str(docs / "bilder" / (title + ".png"))
+    bpy.ops.render.render(write_still=True)
+
+
+def singles():
+    width = 1000
+    for ob in scene.objects:
+        if ob.type == "LIGHT":
+            ob.hide_render = True
+    for ob in models:
+        ob.hide_render = True
+    sun((0.51, 0.64, -0.42), 3.7, (1, 0.68, 0.49))
+    sun((0.45, -0.91, -0.22), 8.7, (1, 0.44, 0.115))
+    scene.world.color = (0.41, 0.3, 0.38)
+    scene.render.resolution_x = 850
+    scene.render.resolution_y = 550
+    scene.cycles.samples = 4
+    camera((0, -width * 1.5, width * 0.382), (0, 0, width * 0.259), width)
+    backdrop(width)
+    old = set(scene.objects)
+    human(V())
+    figure = link("Height", None)
+    for ob in set(scene.objects) - old - {figure}:
+        ob.parent = figure
+    for ob, spec in zip(models, specs):
+        number = spec["number"]
+        if number in (1, 11) or not spec["sheet"]:
+            continue
+        ob.hide_render = False
+        xs = [v.co.x for v in ob.data.vertices]
+        zs = [v.co.z - v.co.y * 0.082 for v in ob.data.vertices]
+        scale = min(510 / max(180, max(zs)), 630 / (max(xs) - min(xs)))
+        ob.scale = (scale,) * 3
+        ob.location = (75 - scale * (max(xs) + min(xs)) * 0.5, 0, 0)
+        figure.scale = (scale,) * 3
+        figure.location = (-356, -45, -4)
+        scene.render.filepath = str(
+            docs / "bilder" / ("%02d-" % number + spec["family"] + ".png")
+        )
+        bpy.ops.render.render(write_still=True)
+        ob.hide_render = True
+
+
+if "land" in sys.argv:
+    exec((src / "land.py").read_text())
+elif "tree" in sys.argv:
+    family([0, 1, 2], [-2080, -707, 1150], 6350, "01-Schirmbaum", -1390)
+elif "sail" in sys.argv:
+    family([3, 4, 5], [-502, -30, 409], 1640, "11-Segelstaude", -245)
+else:
+    singles()

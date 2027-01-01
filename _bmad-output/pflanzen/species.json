@@ -2,7 +2,7 @@
  "SM_Schirmbaum_1200": {
   "parts": 28,
   "triangles": [
-   6332,
+   7676,
    2380,
    1100,
    210
@@ -12,7 +12,7 @@
  "SM_Schirmbaum_1800": {
   "parts": 28,
   "triangles": [
-   6332,
+   7676,
    2380,
    1100,
    210
@@ -22,7 +22,7 @@
  "SM_Schirmbaum_2600": {
   "parts": 28,
   "triangles": [
-   6332,
+   7676,
    2380,
    1100,
    210
@@ -32,7 +32,7 @@
  "SM_Segelstaude_300": {
   "parts": 9,
   "triangles": [
-   4624,
+   4912,
    970,
    466,
    150
@@ -42,7 +42,7 @@
  "SM_Segelstaude_540": {
   "parts": 9,
   "triangles": [
-   4624,
+   4912,
    970,
    466,
    150
@@ -52,11 +52,241 @@
  "SM_Segelstaude_700": {
   "parts": 9,
   "triangles": [
-   4624,
+   4912,
    970,
    466,
    150
   ],
   "family": "Segelstaude"
+ },
+ "SM_Hohlstamm": {
+  "parts": 57,
+  "triangles": [
+   5142,
+   2436,
+   1268,
+   510
+  ],
+  "family": "Hohlstamm"
+ },
+ "SM_Wickelbaum": {
+  "parts": 20,
+  "triangles": [
+   4320,
+   1478,
+   704,
+   350
+  ],
+  "family": "Wickelbaum"
+ },
+ "SM_Stufenstamm": {
+  "parts": 19,
+  "triangles": [
+   4554,
+   1992,
+   868,
+   462
+  ],
+  "family": "Stufenstamm"
+ },
+ "SM_Netzbogen": {
+  "parts": 30,
+  "triangles": [
+   1986,
+   1080,
+   626,
+   330
+  ],
+  "family": "Netzbogen"
+ },
+ "SM_Segelbaum": {
+  "parts": 12,
+  "triangles": [
+   5224,
+   1102,
+   526,
+   162
+  ],
+  "family": "Segelbaum"
+ },
+ "SM_Roehrenhorst": {
+  "parts": 14,
+  "triangles": [
+   1358,
+   896,
+   588,
+   434
+  ],
+  "family": "Roehrenhorst"
+ },
+ "SM_Blasenbusch": {
+  "parts": 37,
+  "triangles": [
+   2714,
+   1376,
+   772,
+   518
+  ],
+  "family": "Blasenbusch"
+ },
+ "SM_Tuerkisgabel": {
+  "parts": 74,
+  "triangles": [
+   4084,
+   2464,
+   1480,
+   868
+  ],
+  "family": "Tuerkisgabel"
+ },
+ "SM_Rosette": {
+  "parts": 24,
+  "triangles": [
+   1728,
+   768,
+   288,
+   96
+  ],
+  "family": "Rosette"
+ },
+ "SM_Funkenmoos": {
+  "parts": 45,
+  "triangles": [
+   2426,
+   1364,
+   804,
+   546
+  ],
+  "family": "Funkenmoos"
+ },
+ "SM_Schieferbruch": {
+  "parts": 8,
+  "triangles": [
+   976,
+   448,
+   224,
+   112
+  ],
+  "family": "Schieferbruch"
+ },
+ "SM_Stelzknolle": {
+  "parts": 23,
+  "triangles": [
+   2458,
+   746,
+   396,
+   268
+  ],
+  "family": "Stelzknolle"
+ },
+ "SM_Schlingenbusch": {
+  "parts": 16,
+  "triangles": [
+   4596,
+   1956,
+   920,
+   494
+  ],
+  "family": "Schlingenbusch"
+ },
+ "SM_Haengekelch": {
+  "parts": 43,
+  "triangles": [
+   4476,
+   1656,
+   952,
+   340
+  ],
+  "family": "Haengekelch"
+ },
+ "SM_Saegefaecher": {
+  "parts": 24,
+  "triangles": [
+   3072,
+   864,
+   480,
+   72
+  ],
+  "family": "Saegefaecher"
+ },
+ "SM_Schuppenbusch": {
+  "parts": 42,
+  "triangles": [
+   2946,
+   1356,
+   552,
+   222
+  ],
+  "family": "Schuppenbusch"
+ },
+ "SM_Rostkonsole": {
+  "parts": 17,
+  "triangles": [
+   1606,
+   760,
+   388,
+   202
+  ],
+  "family": "Rostkonsole"
+ },
+ "SM_Kriechwurzel": {
+  "parts": 41,
+  "triangles": [
+   2530,
+   1360,
+   724,
+   430
+  ],
+  "family": "Kriechwurzel"
+ },
+ "SM_Schwimmteller": {
+  "parts": 26,
+  "triangles": [
+   1716,
+   728,
+   312,
+   104
+  ],
+  "family": "Schwimmteller"
+ },
+ "SM_Lochstein": {
+  "parts": 6,
+  "triangles": [
+   1812,
+   768,
+   360,
+   192
+  ],
+  "family": "Lochstein"
+ },
+ "SM_Zwillingskrone": {
+  "parts": 36,
+  "triangles": [
+   3006,
+   1416,
+   752,
+   242
+  ],
+  "family": "Zwillingskrone"
+ },
+ "SM_Schleierbaum": {
+  "parts": 80,
+  "triangles": [
+   6080,
+   2498,
+   1364,
+   598
+  ],
+  "family": "Schleierbaum"
+ },
+ "SM_Windtreppe": {
+  "parts": 44,
+  "triangles": [
+   2746,
+   1360,
+   742,
+   310
+  ],
+  "family": "Windtreppe"
  }
 }

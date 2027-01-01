@@ -91,5 +91,67 @@ pod = paint(
     1.65 - 4 * (t - 0.45) ** 2 - 0.48 * repeat(7 * s, 0.08) + cloud,
     0.6 + 0.18 * repeat(7 * s, 0.08) + cloud,
 )
-atlas = np.vstack([np.hstack([bark, leaf(True)]), np.hstack([pod, leaf(False)])])
+# Small islands share the lower-left quadrant with the luminous fruit.
+moss = paint(
+    [23, 26, 17],
+    [118, 126, 37],
+    [239, 208, 78],
+    0.94 + 0.28 * warp + cloud * 2 + 0.13 * np.sin(25 * s),
+    0.51 + cloud,
+)
+teal = paint(
+    [9, 29, 39],
+    [25, 137, 139],
+    [156, 239, 181],
+    0.86
+    + 0.27 * warp
+    + cloud
+    + 0.31 * line(s - 0.5, 0.04)
+    + 0.52 * line(abs(s - 0.5) - 0.47, 0.032),
+    0.44 + cloud,
+)
+purple = paint(
+    [53, 18, 49],
+    [169, 65, 136],
+    [251, 178, 229],
+    1.68 - 3 * (t - 0.55) ** 2 + 0.13 * warp + cloud,
+    0.52 + cloud,
+)
+stone = paint(
+    [25, 21, 28],
+    [88, 73, 71],
+    [205, 152, 92],
+    0.74 + cloud + 0.17 * warp + 0.61 * repeat(t * 5 + 0.09 * warp, 0.065),
+    0.56 + cloud,
+)
+rust = paint(
+    [52, 18, 18],
+    [172, 68, 31],
+    [251, 181, 73],
+    0.85 + 0.22 * warp + cloud + 0.39 * np.sin(t * 23),
+    0.53 + cloud,
+)
+
+
+def small(a):
+    return a[::2, ::2]
+
+
+islands = np.vstack(
+    [
+        np.hstack([small(pod), small(moss)]),
+        np.hstack(
+            [
+                small(teal),
+                np.hstack(
+                    [
+                        small(purple)[:, :128],
+                        np.vstack([stone[::4, ::4], rust[::4, ::4]]),
+                    ]
+                ),
+            ]
+        ),
+    ]
+)
+atlas = np.vstack([np.hstack([bark, leaf(True)]), np.hstack([islands, leaf(False)])])
 Image.fromarray(atlas.astype("uint8")).save(dest / "T_Wetland.png")
