@@ -29,6 +29,7 @@ Grundlage für die öffentlichen Angaben im Beitrag. Die Fachthreads führen eig
 | 2027-01-01 | Claude Code (Claude Opus 5.6) mit Blender 5.3.1 | Graue Räume für die Testszene, per Skript erzeugt | ja, als Grundlage |
 | 2027-01-01 | OpenAI Codex (gpt-6.3-astra) mit Blender 5.3.1 | Aufzug in den grauen Räumen, danach Baukasten der Welt | ja, als Grundlage |
 | 2027-01-01 | Claude Code (Claude Opus 5.6) mit Blender 5.2.1 | Läufer A1 mit Oberflächen und Bewegungen, erste Grundform der Waffen | ja, Läufer vorläufig |
+| 2027-01-01 | OpenAI Codex (gpt-6.3-astra), Claude Code (Claude Opus 5.6) nur zum Sichten | Karte des Kerns und Teileliste | ja, als Grundlage |
 
 ## Fremde Assets, Code und Werkzeuge
 

@@ -15,30 +15,16 @@ Stand 2027-01-01. Entwurf dieses Threads, im Auftrag des Users. Soweit nicht and
 
 Ziel 7 Minuten, rund 40 normale Gegner und The Porter. Der Auftrag "20 Monster töten" aus der Grundlage steckt darin, verteilt auf unterschiedliche Kämpfe.
 
-```
- Landeplatz
-     |
- [1 Eingangshalle] --- [2 Raum mit Licht]
-                              |
-                       [3 Enger Gang]
-                        /            \
-              [4a Galerie oben]  [4b Weg unten]
-                        \            /
-                       [4 Innenhof]
-                              |
-                     [5 Halle des Porters]
-                              |
-                       [6 Letzte Tür]
-```
+Der [Grundriss](../karte/kern.svg) folgt den grauen Räumen auf jam/welt (aecf994). Norden liegt oben. Vom Vorplatz im Norden führt die Eingangshalle nach Süden, dann geht es nach Osten durch Werkstatt und Gang. Im Nordosten der Hofhalle teilen sich oberer und unterer Weg. Durch die Westtür erreicht man die Halle des Porters, dahinter das Quartier. Erst von dort öffnet sich die Abkürzung zurück in die Eingangshalle.
 
 | Raum | Aussehen | Kampf | Was man lernt | Später im Outpost |
 | --- | --- | --- | --- | --- |
-| **1 Eingangshalle** | Sehr hoch und schmal, Lichtstrahlen durch ein Loch im Dach, Wurzeln an den Wänden | 6 Läufer, zuerst einzeln, dann zusammen | Schießen und Bewegen | Torhalle, hier fahren die Trucks vor |
-| **2 Raum mit Licht** | Ein Licht brennt ohne Kabel. Alles andere ist verfallen | 1 Spucker, 4 Läufer | Markierte Stelle verlassen | Werkstatt von Bodkin |
-| **3 Enger Gang** | Niedriger, Ranken, Kratzen in den Wänden. Ein alter Waffenschrank des Cult mit der Schrotflinte | 8 Läufer brechen aus den Wänden, von vorn und hinten | Nähe und Druck. Die Schrotflinte ist hier ideal | Lager |
-| **4 Innenhof** | Offen, Bäume wachsen durch zwei Stockwerke. Man wählt den Weg: oben Galerie, unten Dickicht | 1 Hirte, 10 Läufer. Er holt Gefallene zurück, bis er stirbt | Den Wichtigen zuerst. Oben gut für das Scharfschützengewehr, unten für die Maschinenpistole | Hof mit Küche und Schrein |
-| **5 Halle des Porters** | Rund, vier dicke Säulen, am Ende das Tor, das er zudrückt | The Porter, dazu 6 Läufer in zwei Schüben | Ansturm ausweichen. Er rammt eine Säule, steckt fest, und man trifft ihn von hinten | Versammlungsplatz. In der Welle bricht hier der Boden auf |
-| **6 Letzte Tür** | Dahinter Wärme, Wäscheleinen, Hunderte Gesuche an der Wand | Kein Kampf | Hobday und die Alte Besatzung | Quartier |
+| **1 Eingangshalle** | 10 × 30 m, 18 m hoch, Lichtstrahlen durch ein Loch im Dach, Wurzeln an den Wänden | 6 Läufer, zuerst einzeln, dann zusammen | Schießen und Bewegen | Torhalle, hier fahren die Trucks vor |
+| **2 Raum mit Licht** | 16 × 16 m, 7 m hoch. Ein Licht brennt ohne Kabel. Alles andere ist verfallen | 1 Spucker, 4 Läufer | Markierte Stelle verlassen | Werkstatt von Bodkin |
+| **3 Enger Gang** | 35 m lang, 5 m breit, 4,5 m hoch, vier Ausbruchnischen, Ranken, Kratzen in den Wänden. Ein alter Waffenschrank des Cult mit der Schrotflinte | 8 Läufer brechen aus den Wänden, von vorn und hinten | Nähe und Druck. Die Schrotflinte ist hier ideal | Lager |
+| **4 Innenhof** | Runde Halle, Ø 44 m, durchbrochene Kuppel, schlanke Stützen, schwebende Glasspindel mit Ringen. Die geschwungene Treppe und die Galerie auf 6 m Höhe sind je 5 m breit. Unten bieten bewachsene Trümmer Deckung. [Bild 03](../concept-art-welt/03-innenhof.webp) | 1 Hirte, 10 Läufer. Er holt Gefallene zurück, bis er stirbt | Den Wichtigen zuerst. Oben gut für das Scharfschützengewehr, unten für die Maschinenpistole | Hof mit Küche und Schrein |
+| **5 Halle des Porters** | Westlich des Hofs, Ø 32 m, 9 m hoch, vier dicke Säulen, am Ende das Tor, das er zudrückt | The Porter, dazu 6 Läufer in zwei Schüben | Ansturm ausweichen. Er rammt eine Säule, steckt fest, und man trifft ihn von hinten | Versammlungsplatz. In der Welle bricht hier der Boden auf |
+| **6 Letzte Tür** | Quartier 14 × 22 m. Dahinter Wärme, Wäscheleinen, Hunderte Gesuche an der Wand | Kein Kampf | Hobday und die Alte Besatzung | Quartier |
 
 - Zwischen den Räumen warten insgesamt etwa 4 weitere Läufer.
 - Nach Raum 6 öffnet sich ein kurzer Weg zurück zur Eingangshalle. Niemand läuft die Strecke noch einmal.
@@ -46,13 +32,13 @@ Ziel 7 Minuten, rund 40 normale Gegner und The Porter. Der Auftrag "20 Monster t
 
 ## Outpost: Aufbau und große Welle
 
-Fläche um die Ruine, zu Fuß in etwa 30 Sekunden zu durchqueren.
+Vom Nordtor bis zur Südmauer sind es 154 m Luftlinie, zu Fuß außen rund 40 Sekunden. Am Anfang versperren zwei herausnehmbare Tore Ost- und Südausgang der Hofhalle. Nach H2 öffnen beide für die Reparaturen. Die Außenmauer hat eigene Tore. Der Vorposten bekommt die [zentrale Stellung](../concept-art-welt/07-zentrale-stellung.webp), nach dem Boss wandert die Verteidigung hinaus. Im [vollen Hof](../concept-art-welt/10-dichter-hof.webp) steht unter der Spindel der Kartentisch. Vier Meter Wegbreite frei lassen.
 
 | Ort | Aufbau (H2b) | Große Welle (H7) |
 | --- | --- | --- |
 | **Tor im Norden** | Lautsprecher 1 | Erster Ansturm. Hier kämpft der Spieler |
 | **Ostmauer** | Altes Geschütz | Zweiter Ansturm. Das reparierte Geschütz hält ihn fast allein |
-| **Uhrturm in der Mitte** | Uhr, man klettert hinauf und sieht den ganzen Outpost | Schlägt vor jedem Ansturm: einmal Tor, zweimal Osten, dreimal Süden |
+| **Uhrturm im Osthof** | 42 m östlich und 12 m nördlich der Hofmitte. Wartungsleiter zur Uhr, vier Zifferblätter, Spitze auf 68 m. Vom Umgang sieht man alle drei Fronten | Schlägt vor jedem Ansturm: einmal Tor, zweimal Osten, dreimal Süden |
 | **Schrein am Hof** | Lautsprecher 2 | Ovid übergibt Patience, die Musik setzt ein |
 | **Südmauer hinter der Ruine** | Lautsprecher 3. Hier lernt man den Ort kennen | Calder hält sie außer Sicht. Die Uhr schlägt dreimal, dann hört man sein Gewehr. Letzter Ansturm mit Patience |
 
@@ -63,7 +49,7 @@ Fläche um die Ruine, zu Fuß in etwa 30 Sekunden zu durchqueren.
 
 ## Nest
 
-Der Eingang liegt im aufgebrochenen Boden der Halle des Porters. Kern: Räume 1, 2, 5 und 6, rund 3 Minuten bis zum Boss. Voller Dungeon: alle Räume, rund 10 Minuten bis zum Boss.
+Der Eingang liegt im aufgebrochenen Boden der Halle des Porters. Eine 12 × 5 m große Platte gibt die Rampe frei. Auf −6 m beginnt die 18 × 6 m große Schleuse mit zwei 4,5 m breiten Toren. Die 6 m breite Spirale fällt in anderthalb Umdrehungen auf −26 m. Dort führt der 28 m lange Gang mit Wandbild zur Höhle. Kern: Räume 1, 2, 5 und 6, rund 3 Minuten bis zum Boss. Voller Dungeon: alle Räume, rund 10 Minuten bis zum Boss.
 
 | Raum | Aussehen | Was passiert | Kern |
 | --- | --- | --- | --- |
@@ -85,6 +71,10 @@ Kein Raum im Nest ist nur ein Gang. Der stille Raum 5 steht absichtlich direkt v
 - In Phase 1 hängt sie in der Mitte der Decke. Die Kamera zieht beim Betreten kurz nach oben, ohne die Steuerung wegzunehmen.
 - Hinten liegt eine Nische mit den letzten drei Eiern. Davor stellt sie sich in Phase 3.
 - Im Kern endet der Kampf nach Phase 1: Sie stürzt ab, und der Fall tötet sie. Mit Phase 2 wird daraus der Übergang: Sie stürzt ab und steht wieder auf.
+
+### Rückfahrt nach dem Boss
+
+Erst nach dem Sieg werden die drei letzten Eier entfernt. Dahinter, östlich der Höhle, öffnet sich der alte Aufzug der Hochkultur. Die Kabine fährt südlich über das Gewölbe und kommt am Südausgang der Halle des Porters an. Von dort geht es durch den fertigen Hof zum Dach. Die [Kernkarte](../karte/kern.svg) zeigt den gebauten Fahrweg. Darüber weder Gräben noch Fundamente oder Wurzeln einplanen. Kuppel und Dachzugang kommen zum grauen Grundriss hinzu.
 
 ## Abschüsse im Kern
 
