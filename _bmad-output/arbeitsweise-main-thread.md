@@ -1,13 +1,15 @@
 # Arbeitsweise: Main-Thread und Fachthreads
 
-Stand 2027-01-01. Interne Kennungen und Maschinendaten stehen nur lokal.
+Stand 2027-01-01, 15:50 Uhr. Interne Kennungen und Maschinendaten stehen nur lokal.
 
 ## Rollen
 
 - **Main** bleibt bis zum Ende des Jams offen. Main startet Threads, sammelt Ergebnisse, löst Widersprüche und hält den Stand in `main-status.md` fest.
 - **Fachthreads mit dem User** klären je ein Thema. Der User diskutiert dort direkt und entscheidet, wann es fertig ist.
 - **Arbeitsthreads ohne User** (vor allem Implementierung) steuert und schließt Main selbst.
-- **Subagents** arbeiten einem Thread zu, zum Beispiel mehrere Gemini-Modelle für unabhängige Vorschläge.
+- **Nur Main startet Threads.** Braucht ein Thema einen eigenen Thread, schickt der Fachthread Main einen fertigen Auftrag. Main startet ihn und legt ihn in die Projektgruppe, damit der User ihn in seiner Liste sieht. Das gilt auch, wenn der User im Fachthread nach einem eigenen Thread fragt. [Vorgabe des Users, 2027-01-01]
+- **Entwurf und Umsetzung macht der Fachthread selbst**, nicht über Helfer, die als eigene Threads erscheinen.
+- **Kurze Zuarbeit** bleibt erlaubt: unabhängige Vorschläge, Gegenprüfung, Council oder Recherche durch andere Modelle. Das Ergebnis steht immer im Fachthread, der User muss dafür nie woanders hinschauen.
 
 ## Übergabe
 
