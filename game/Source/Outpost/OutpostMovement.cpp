@@ -17,19 +17,19 @@ public:
 	virtual void Clear() override
 	{
 		Super::Clear();
-		bDodge = bSprint = bAim = false;
+		bDodge = bSprint = bAim = bProne = false;
 		DodgeLeft = DodgeCooldown = 0.f;
 	}
 
 	virtual uint8 GetCompressedFlags() const override
 	{
-		return Super::GetCompressedFlags() | (bDodge ? FLAG_Custom_0 : 0) | (bSprint ? FLAG_Custom_1 : 0) | (bAim ? FLAG_Custom_2 : 0);
+		return Super::GetCompressedFlags() | (bDodge ? FLAG_Custom_0 : 0) | (bSprint ? FLAG_Custom_1 : 0) | (bAim ? FLAG_Custom_2 : 0) | (bProne ? FLAG_Custom_3 : 0);
 	}
 
 	virtual bool CanCombineWith(const FSavedMovePtr& NewMove, ACharacter* Character, float MaxDelta) const override
 	{
 		const FOutpostSavedMove* Other = static_cast<const FOutpostSavedMove*>(NewMove.Get());
-		return bDodge == Other->bDodge && bSprint == Other->bSprint && bAim == Other->bAim
+		return bDodge == Other->bDodge && bSprint == Other->bSprint && bAim == Other->bAim && bProne == Other->bProne
 			&& DodgeLeft <= 0.f && Other->DodgeLeft <= 0.f && Super::CanCombineWith(NewMove, Character, MaxDelta);
 	}
 
@@ -40,6 +40,7 @@ public:
 		bDodge = Move->bWantsDodge;
 		bSprint = Move->bWantsSprint;
 		bAim = Move->bWantsAim;
+		bProne = Move->bWantsProne;
 		DodgeLeft = Move->DodgeLeft;
 		DodgeCooldown = Move->DodgeCooldown;
 		DodgeDirection = Move->DodgeDirection;
@@ -58,6 +59,7 @@ private:
 	bool bDodge = false;
 	bool bSprint = false;
 	bool bAim = false;
+	bool bProne = false;
 	float DodgeLeft = 0.f;
 	float DodgeCooldown = 0.f;
 	FVector DodgeDirection = FVector::ForwardVector;
@@ -81,6 +83,9 @@ UOutpostMovement::UOutpostMovement()
 	GravityScale = 1.5f;
 	AirControl = 0.45f;
 	bOrientRotationToMovement = false;
+	GetNavAgentPropertiesRef().bCanCrouch = true;
+	MaxWalkSpeedCrouched = 240.f;
+	SetCrouchedHalfHeight(60.f);
 }
 
 float UOutpostMovement::GetMaxSpeed() const
@@ -90,6 +95,10 @@ float UOutpostMovement::GetMaxSpeed() const
 		return DodgeSpeed;
 	}
 	const float Base = Super::GetMaxSpeed();
+	if (IsCrouching())
+	{
+		return (IsProne() ? 110.f : Base) * (bWantsAim ? 0.8f : 1.f);
+	}
 	return bWantsAim ? Base * 0.62f : bWantsSprint ? Base * 1.45f : Base;
 }
 
@@ -99,6 +108,7 @@ void UOutpostMovement::UpdateFromCompressedFlags(uint8 Flags)
 	bWantsDodge = (Flags & FSavedMove_Character::FLAG_Custom_0) != 0;
 	bWantsSprint = (Flags & FSavedMove_Character::FLAG_Custom_1) != 0;
 	bWantsAim = (Flags & FSavedMove_Character::FLAG_Custom_2) != 0;
+	bWantsProne = (Flags & FSavedMove_Character::FLAG_Custom_3) != 0;
 }
 
 FNetworkPredictionData_Client* UOutpostMovement::GetPredictionData_Client() const

@@ -211,6 +211,13 @@ bool FOutpostEnemyRulesTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Failed path has positive cooldown"), FirstRetry >= OutpostEnemyRules::PathFailureBaseCooldownSeconds);
 	TestTrue(TEXT("Repeated failures back off up to cap"), LaterRetry >= FirstRetry && LaterRetry <= OutpostEnemyRules::PathFailureMaxCooldownSeconds);
 
+	// 6. Sneaking / NoticeRadius integration.
+	TestTrue(TEXT("Notices standing player within 70 m"), OutpostEnemyRules::CanNoticePlayer(3000.f, 7000.f, false));
+	TestFalse(TEXT("Misses crouched player past 11 m when unalerted"), OutpostEnemyRules::CanNoticePlayer(1500.f, 1100.f, false));
+	TestTrue(TEXT("Notices crouched player at 15 m once alerted (3x)"), OutpostEnemyRules::CanNoticePlayer(1500.f, 1100.f, true));
+	TestFalse(TEXT("Misses prone player past 5 m when unalerted"), OutpostEnemyRules::CanNoticePlayer(700.f, 500.f, false));
+	TestFalse(TEXT("Loses alerted prone player past 15 m"), OutpostEnemyRules::CanNoticePlayer(1600.f, 500.f, true));
+
 	return !HasAnyErrors();
 }
 

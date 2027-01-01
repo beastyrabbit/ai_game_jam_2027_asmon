@@ -127,6 +127,7 @@ private:
 
 	// Server AI navigation and state
 	EOutpostEnemyBrainState BrainState = EOutpostEnemyBrainState::Chasing;
+	bool bAlerted = false;
 	FVector HomeLocation = FVector::ZeroVector;
 	TWeakObjectPtr<AOutpostCharacter> ClaimedTarget;
 	TArray<FVector> PathPoints;

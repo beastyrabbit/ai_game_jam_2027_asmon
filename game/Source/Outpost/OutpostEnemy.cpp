@@ -250,6 +250,7 @@ void AOutpostEnemy::Activate(int32 DefIndex, const FVector& Location)
 	const FOutpostEnemyState Old = State;
 	State.Generation++;
 	State.HealRevision = 0;
+	bAlerted = false;
 	State.DefIndex = DefIndex;
 	State.bDead = false;
 	State.bInvulnerable = false;
@@ -299,6 +300,7 @@ bool AOutpostEnemy::ApplyHit(int32 Part, float Damage, const FVector& Direction,
 	}
 	const FOutpostEnemyState Old = State;
 	State.LastHitDirection = Direction;
+	bAlerted = true;
 	State.Health -= Damage;
 	if (Part >= FirstPlate && PartHealth[Part] > 0.f)
 	{
@@ -476,6 +478,7 @@ void AOutpostEnemy::MulticastAttack_Implementation(AOutpostCharacter* Target)
 void AOutpostEnemy::EnterSleeping(double Now)
 {
 	BrainState = EOutpostEnemyBrainState::Sleeping;
+	bAlerted = false;
 	SetClaimedTarget(nullptr);
 	LastBiteTime = -100.0;
 	PathPoints.Reset();
@@ -522,6 +525,7 @@ void AOutpostEnemy::FinishReturning()
 	}
 	GetCharacterMovement()->MaxWalkSpeed = Def().Speed;
 	BrainState = EOutpostEnemyBrainState::Chasing;
+	bAlerted = false;
 	ReturnStartedTime = -1.0;
 	PathPoints.Reset();
 	PathIndex = 0;
@@ -828,6 +832,8 @@ void AOutpostEnemy::Think(float DeltaSeconds)
 
 	AOutpostCharacter* NearestPlayer = nullptr;
 	float NearestDistSq = TNumericLimits<float>::Max();
+	AOutpostCharacter* NoticedPlayer = nullptr;
+	float NoticedDistSq = TNumericLimits<float>::Max();
 	for (AOutpostCharacter* Player : Cache.LivingPlayers)
 	{
 		const float DistSq = FVector::DistSquared(Player->GetActorLocation(), CurrentLocation);
@@ -835,6 +841,12 @@ void AOutpostEnemy::Think(float DeltaSeconds)
 		{
 			NearestDistSq = DistSq;
 			NearestPlayer = Player;
+		}
+		if (DistSq < NoticedDistSq
+			&& OutpostEnemyRules::CanNoticePlayer(FMath::Sqrt(DistSq), Player->NoticeRadius(), bAlerted))
+		{
+			NoticedDistSq = DistSq;
+			NoticedPlayer = Player;
 		}
 	}
 
@@ -877,16 +889,29 @@ void AOutpostEnemy::Think(float DeltaSeconds)
 		return;
 	}
 
-	// Prefer an already-reachable nearby player with a free attack slot; never claim slots from far away or behind walls.
-	AOutpostCharacter* Target = NearestPlayer;
+	// Sneaking check: players outside NoticeRadius() remain undetected until they shoot or get close.
+	bAlerted = NoticedPlayer != nullptr;
+	if (!NoticedPlayer)
+	{
+		SetClaimedTarget(nullptr);
+		ResetProgressTracker();
+		return;
+	}
+
+	// Prefer an already-reachable nearby noticed player with a free attack slot; never claim slots from far away or behind walls.
+	AOutpostCharacter* Target = NoticedPlayer;
 	const float AcquireRadiusSq = FMath::Square(Def().AttackRange * OutpostEnemyRules::AttackSlotAcquireMultiplier);
-	if (NearestPlayer && NearestDistSq <= AcquireRadiusSq)
+	if (NoticedDistSq <= AcquireRadiusSq)
 	{
 		float BestNearDistSq = TNumericLimits<float>::Max();
 		for (AOutpostCharacter* Player : Cache.LivingPlayers)
 		{
 			const float DistSq = FVector::DistSquared(Player->GetActorLocation(), CurrentLocation);
 			if (DistSq > AcquireRadiusSq || DistSq >= BestNearDistSq)
+			{
+				continue;
+			}
+			if (!OutpostEnemyRules::CanNoticePlayer(FMath::Sqrt(DistSq), Player->NoticeRadius(), bAlerted))
 			{
 				continue;
 			}

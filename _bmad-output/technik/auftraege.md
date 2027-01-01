@@ -28,7 +28,7 @@ Die Schritte sind keine strenge Folge. Wer nicht aufeinander wartet und verschie
 | 6b und U1, U2 | Alle drei bauen Figur und Waffe um | 6b baut Modelle und Treffer ein, U1 Griff und Bewegung, U2 Material. Ein Thread macht sie nacheinander |
 | 3, 4, 6b, 7, U5 und U10 | Alle ändern `OutpostEnemy.*` | Immer nur einer davon in Arbeit |
 | 2 und 3 gegen U6 | Gelände und Pflanzen brauchen eine gespeicherte Karte. 2 baut die Räume beim Start aus Text, 3 erzeugt daraus die Laufwege | Vor U6 ein eigener kleiner Schritt: Karte `TheLenience` mit World Partition anlegen, die Räume weiter aus der JSON-Datei laden und prüfen, dass Laufwege über beide Teile gehen |
-| U1 und Bewegung | U1 prüft Hocken. Das gibt es in der Steuerung nicht, und im Spieldesign steht es nur bei den Rüstungen | Main klärt, ob man hocken kann. Bis dahin entfällt die Prüfung |
+| 3 und Schleichen | Hocken, Hinlegen und `AOutpostCharacter::NoticeRadius()` entstehen auf `jam/technik` | Die Zielwahl aus 3 übernimmt `NoticeRadius()`. Bis dahin nichts Eigenes zum Schleichen bauen |
 | U8 und Schießraum | Dort ist Lumen ausgeschaltet | Gilt nur als Ausgangswert, U8 entscheidet |
 
 In 3 bleiben Tempo, Schaden und Angriffszeiten des Läufers unverändert. Der Lasttest 5 läuft zuerst im Schießraum und wird in den echten Räumen wiederholt, sobald 2 und 3 fertig sind.

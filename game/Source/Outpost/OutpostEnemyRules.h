@@ -31,6 +31,9 @@ namespace OutpostEnemyRules
 	/** Maximum simultaneous enemies actively attacking the same player by default. */
 	inline constexpr int32 DefaultMaxAttackersPerPlayer = 5;
 
+	/** Alerted enemies keep tracking a sneaking player up to 3x their base notice radius. */
+	inline constexpr float AlertedNoticeMultiplier = 3.f;
+
 	/** Only reserve an attack slot once close enough with clear line of sight. */
 	inline constexpr float AttackSlotAcquireMultiplier = 2.2f;
 	inline constexpr float AttackSlotReleaseMultiplier = 2.8f;
@@ -56,6 +59,16 @@ namespace OutpostEnemyRules
 	inline bool ShouldSleep(bool bHasLivingPlayer, float NearestPlayerDistanceCm)
 	{
 		return !bHasLivingPlayer || NearestPlayerDistanceCm > SleepDistanceCm;
+	}
+
+	inline bool CanNoticePlayer(float DistanceCm, float NoticeRadiusCm, bool bAlerted)
+	{
+		if (NoticeRadiusCm <= 0.f)
+		{
+			return false;
+		}
+		const float EffectiveRadius = NoticeRadiusCm * (bAlerted ? AlertedNoticeMultiplier : 1.f);
+		return DistanceCm <= EffectiveRadius;
 	}
 
 	inline bool ShouldLeash(const FVector& CurrentLocation, const FVector& HomeLocation)

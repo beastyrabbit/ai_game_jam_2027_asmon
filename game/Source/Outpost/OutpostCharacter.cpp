@@ -21,6 +21,8 @@
 
 static TAutoConsoleVariable<int32> CVarAutopilot(TEXT("outpost.Autopilot"), 0, TEXT("1: the local player aims and shoots on its own, for tests and load bots"));
 
+static TAutoConsoleVariable<int32> CVarAutopilotStance(TEXT("outpost.AutopilotStance"), 0, TEXT("With the autopilot: 0 standing, 1 crouched, 2 prone"));
+
 namespace
 {
 	constexpr float HipFov = 90.f;
@@ -77,6 +79,7 @@ void AOutpostCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
 	DOREPLIFETIME(AOutpostCharacter, Health);
 	DOREPLIFETIME(AOutpostCharacter, Kills);
 	DOREPLIFETIME_CONDITION(AOutpostCharacter, WeaponIndex, COND_SkipOwner);
+	DOREPLIFETIME_CONDITION(AOutpostCharacter, bProneShown, COND_SkipOwner);
 }
 
 int32 AOutpostCharacter::ResolveWeaponReserve(const FOutpostWeaponDef& Def) const
@@ -150,6 +153,27 @@ bool AOutpostCharacter::IsDodging() const
 	return Movement()->IsDodging();
 }
 
+bool AOutpostCharacter::IsProne() const
+{
+	return GetLocalRole() == ROLE_SimulatedProxy ? bProneShown && IsCrouched() : Movement()->IsProne();
+}
+
+float AOutpostCharacter::StanceSteadiness() const
+{
+	return IsProne() ? 0.5f : IsCrouched() ? 0.72f : 1.f;
+}
+
+float AOutpostCharacter::NoticeRadius() const
+{
+	const bool bJustShot = GetWorld()->GetTimeSeconds() - ServerLastShot < 3.0;
+	return bJustShot || !IsCrouched() ? 7000.f : IsProne() ? 500.f : 1100.f;
+}
+
+void AOutpostCharacter::StandUp()
+{
+	bProneWanted = false;
+}
+
 const FOutpostWeaponDef& AOutpostCharacter::Weapon() const
 {
 	return UOutpostData::Get(this).Weapons()[WeaponIndex];
@@ -173,11 +197,16 @@ void AOutpostCharacter::SetupPlayerInputComponent(UInputComponent* Input)
 	Hold(EKeys::S, [this](bool b) { MoveInput.X -= b ? 1 : -1; });
 	Hold(EKeys::D, [this](bool b) { MoveInput.Y += b ? 1 : -1; });
 	Hold(EKeys::A, [this](bool b) { MoveInput.Y -= b ? 1 : -1; });
-	Hold(EKeys::LeftShift, [this](bool b) { bSprint = b; });
+	Hold(EKeys::LeftShift, [this](bool b) { bSprint = b; if (b) { StandUp(); } });
 	Hold(EKeys::RightMouseButton, [this](bool b) { bAim = b; });
 	Hold(EKeys::LeftMouseButton, [this](bool b) { b ? StartFire() : StopFire(); });
-	Key(EKeys::SpaceBar, IE_Pressed, [this] { Jump(); });
-	Key(EKeys::LeftControl, IE_Pressed, [this] { Dodge(); });
+	Key(EKeys::SpaceBar, IE_Pressed, [this] { IsCrouched() ? StandUp() : Jump(); });
+	Hold(EKeys::LeftControl, [this](bool b) { bCrouchHeld = b; bProneWanted = false; });
+	// The bottom left letter key is Z on US and Y on German keyboards.
+	Key(EKeys::Z, IE_Pressed, [this] { bProneWanted = !bProneWanted; });
+	Key(EKeys::Y, IE_Pressed, [this] { bProneWanted = !bProneWanted; });
+	Key(EKeys::X, IE_Pressed, [this] { SelectWeapon(1 - WeaponIndex); });
+	Key(EKeys::ThumbMouseButton, IE_Pressed, [this] { Dodge(); });
 	Key(EKeys::LeftAlt, IE_Pressed, [this] { Dodge(); });
 	Key(EKeys::R, IE_Pressed, [this] { StartReload(); });
 	Key(EKeys::One, IE_Pressed, [this] { SelectWeapon(0); });
@@ -228,7 +257,8 @@ void AOutpostCharacter::Tick(float DeltaSeconds)
 				Autopilot(DeltaSeconds);
 			}
 			Movement()->SetAiming(bAim && !IsReloading());
-			Movement()->SetSprinting(bSprint && MoveInput.X > 0 && !bTrigger);
+			Movement()->SetSprinting(bSprint && MoveInput.X > 0 && !bTrigger && !bCrouchHeld);
+			Movement()->SetStance(bCrouchHeld, bProneWanted);
 			UpdateWeapon(DeltaSeconds);
 			UpdateRecoil(DeltaSeconds);
 		}
@@ -240,6 +270,10 @@ void AOutpostCharacter::Tick(float DeltaSeconds)
 	if (HasAuthority() && IsLocallyControlled() && IsAlive() && Health < MaxHealth && GetWorld()->GetTimeSeconds() - HurtTime > 4.0)
 	{
 		Health = FMath::Min(MaxHealth, Health + 20.f * DeltaSeconds);
+	}
+	if (HasAuthority())
+	{
+		bProneShown = Movement()->IsProne();
 	}
 	if (GetNetMode() != NM_DedicatedServer)
 	{
@@ -261,6 +295,8 @@ void AOutpostCharacter::Autopilot(float DeltaSeconds)
 		}
 	}
 	bTrigger = Target != nullptr;
+	bCrouchHeld = CVarAutopilotStance.GetValueOnGameThread() == 1;
+	bProneWanted = CVarAutopilotStance.GetValueOnGameThread() == 2;
 	if (Target && Controller)
 	{
 		Controller->SetControlRotation((Target->GetActorLocation() - Camera->GetComponentLocation()).Rotation());
@@ -336,7 +372,7 @@ float AOutpostCharacter::CurrentSpread() const
 	const FOutpostWeaponDef& Def = Weapon();
 	const float Aimed = FMath::GetRangePct(HipFov, AimFov, Camera->FieldOfView);
 	const float Moving = 1.f + 0.5f * FMath::Min(1.f, GetVelocity().Size2D() / 520.f) * (1.f - Aimed);
-	return FMath::Lerp(Def.SpreadHipDegrees, Def.SpreadAimDegrees, FMath::Clamp(Aimed, 0.f, 1.f)) * Moving;
+	return FMath::Lerp(Def.SpreadHipDegrees, Def.SpreadAimDegrees, FMath::Clamp(Aimed, 0.f, 1.f)) * Moving * StanceSteadiness();
 }
 
 FVector AOutpostCharacter::Muzzle() const
@@ -390,7 +426,7 @@ void AOutpostCharacter::Shoot()
 
 	const float Pitch = Def.RecoilPitch.IsEmpty() ? 0.f : Def.RecoilPitch[FMath::Min(BurstShots, Def.RecoilPitch.Num() - 1)];
 	const float Yaw = Def.RecoilYaw.IsEmpty() ? 0.f : Def.RecoilYaw[BurstShots % Def.RecoilYaw.Num()];
-	RecoilPending += FVector2D(Pitch, Yaw) * (Movement()->GetMaxSpeed() < 400.f ? 0.75f : 1.f);
+	RecoilPending += FVector2D(Pitch, Yaw) * (bAim ? 0.75f : 1.f) * StanceSteadiness();
 	BurstShots++;
 
 	ServerShoot(WeaponIndex, End, Part != INDEX_NONE ? Enemy : nullptr, Part != INDEX_NONE ? Part : 0, Enemy ? Enemy->GetGeneration() : 0);
@@ -426,6 +462,7 @@ void AOutpostCharacter::ServerShoot_Implementation(uint8 Index, FVector_NetQuant
 	const double Now = GetWorld()->GetTimeSeconds();
 	ServerShotCredit = FMath::Min(ServerShotCredit + Now - ServerCreditTime, 0.5);
 	ServerCreditTime = Now;
+	ServerLastShot = Now;
 	// The local player's own count was already reduced in Shoot().
 	FAmmo& Count = Ammo[Index];
 	const bool bCounted = IsLocallyControlled();
@@ -552,6 +589,7 @@ void AOutpostCharacter::Dodge()
 	if (IsAlive() && Movement()->CanDodge())
 	{
 		CancelReload();
+		StandUp();
 		Movement()->RequestDodge();
 		UOutpostAudio::Play(this, TEXT("dodge"), nullptr, 0.5f);
 	}
@@ -581,9 +619,18 @@ void AOutpostCharacter::UpdateVisuals(float DeltaSeconds)
 
 	const float Pitch = FRotator::NormalizeAxis(IsLocallyControlled() ? GetControlRotation().Pitch : GetBaseAimRotation().Pitch);
 	const float Reload = IsReloading() ? FMath::Sin(ReloadShare() * PI) : 0.f;
-	Hand->SetRelativeLocation(FVector(30.f - Kick * 9.f, 42, 36.f - Reload * 10.f));
+	// Heights above the ground, so the view glides although the capsule shrinks at once.
+	const bool bLow = IsCrouched(), bFlat = IsProne();
+	const float Half = GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+	EyeHeight = FMath::FInterpTo(EyeHeight, bFlat ? 62.f : bLow ? 108.f : 154.f, DeltaSeconds, 14.f);
+	HandHeight = FMath::FInterpTo(HandHeight, bFlat ? 30.f : bLow ? 88.f : 128.f, DeltaSeconds, 14.f);
+	BodyScale = FMath::FInterpTo(BodyScale, bLow && !bFlat ? 0.68f : 1.f, DeltaSeconds, 14.f);
+	Arm->SetRelativeLocation(FVector(0, 0, EyeHeight - Half));
+	Body->SetRelativeScale3D(FVector(1, 1, BodyScale));
+	Body->SetRelativeLocation(FMath::VInterpTo(Body->GetRelativeLocation(), FVector(bFlat ? -60.f : 0.f, 0, (bFlat ? 24.f : 90.f * BodyScale + 2.f) - Half), DeltaSeconds, 18.f));
+	Hand->SetRelativeLocation(FVector((bFlat ? 62.f : 30.f) - Kick * 9.f, bFlat ? 26.f : 42.f, HandHeight - Half - Reload * 10.f));
 	Hand->SetRelativeRotation(FRotator(Pitch + Kick * 3.5f - Reload * 34.f, 0, Reload * 28.f));
-	Body->SetRelativeRotation(FMath::RInterpTo(Body->GetRelativeRotation(), IsAlive() ? FRotator(IsDodging() ? -22.f : 0.f, 0, 0) : FRotator(85.f, 0, 0), DeltaSeconds, 14.f));
+	Body->SetRelativeRotation(FMath::RInterpTo(Body->GetRelativeRotation(), IsAlive() ? FRotator(bFlat ? -86.f : IsDodging() ? -22.f : 0.f, 0, 0) : FRotator(85.f, 0, 0), DeltaSeconds, 14.f));
 	for (int32 i = 0; i < WeaponModels.Num(); ++i)
 	{
 		WeaponModels[i]->SetVisibility(i == WeaponIndex, true);
@@ -639,6 +686,7 @@ void AOutpostCharacter::ClientHurt_Implementation()
 void AOutpostCharacter::Respawn()
 {
 	Health = MaxHealth;
+	ServerLastShot = -100.0;
 	TeleportTo(FVector(0, 0, 100), FRotator::ZeroRotator, false, true);
 	for (int32 i = 0; i < Ammo.Num(); ++i)
 	{
