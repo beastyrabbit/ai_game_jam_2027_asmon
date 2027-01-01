@@ -309,7 +309,7 @@ def blade_fin(x, y, z, h, side):
     )
 
 
-def watchbill():
+def watchbill(drive=None):
     link("chassis", (0, 0, 0), "root")
     hull(
         D,
@@ -418,15 +418,24 @@ def watchbill():
                 ],
                 0.81,
             )
-        for j, (x, y, z) in enumerate(
-            [(-56, 70.7, 6), (-20, 60.7, 4), (16, 49, 2), (52, 40, 0)]
-        ):
-            y *= s
-            anchor = (x * 0.8, s * 11, z - 2)
-            bar(T, anchor, (x, y - s * 15, z - 2), 12, 5.3)
-            bar(S, (x - 3, 14 * s, z + 0.2), (x - 3, y - s * 15, z - 0.86), 1.58, 1.38)
-            bar(C, (x, 18 * s, z + 1), (x, y - s * 16, z + 1), 7.6, 1.64)
-            drone_fan(j * 2 + int(s > 0), (x, y, z), 16.7, "guard", s * (-1) ** j)
+        if drive:
+            drive(s)
+        else:
+            for j, (x, y, z) in enumerate(
+                [(-56, 70.7, 6), (-20, 60.7, 4), (16, 49, 2), (52, 40, 0)]
+            ):
+                y *= s
+                anchor = (x * 0.8, s * 11, z - 2)
+                bar(T, anchor, (x, y - s * 15, z - 2), 12, 5.3)
+                bar(
+                    S,
+                    (x - 3, 14 * s, z + 0.2),
+                    (x - 3, y - s * 15, z - 0.86),
+                    1.58,
+                    1.38,
+                )
+                bar(C, (x, 18 * s, z + 1), (x, y - s * 16, z + 1), 7.6, 1.64)
+                drone_fan(j * 2 + int(s > 0), (x, y, z), 16.7, "guard", s * (-1) ** j)
         for x in (-48, 38):
             bar(D, (x, s * 14, -7), (x - 9, s * 19, -15), 3.3, 4.1)
             bar(B, (x - 9, s * 19, -15), (x - 18, s * 18, -14), 1.3, 1.34)
@@ -456,6 +465,8 @@ def watchbill():
                 0.061,
                 M.Rotation(0.19, 3, "Y"),
             )
+        if drive:
+            continue
         for x, y, z in [(16, 49, 2), (-56, 70.7, 6)]:
             for j in range(3):
                 bar(
@@ -511,7 +522,7 @@ def cradle():
             )
 
 
-def sextant():
+def sextant(drive=None):
     link("chassis", (0, 0, 0), "root")
     turn(
         D,
@@ -525,12 +536,15 @@ def sextant():
     for j in range(6):
         angle = (j + 0.5) * pi / 3
         v = polar(1, angle)
-        c = v * 48
-        bar(S, v * 17 + V((0, 0, -3)), v * 32 + V((0, 0, -2.5)), 8.8, 4.7)
-        for side in sides:
-            d = polar(3.84 * side, angle + pi / 2)
-            bar(B, v * 18 + d, v * 32 + d, 1.47)
-        drone_fan(j, c, 18.6, "survey", (-1) ** j)
+        if drive:
+            drive(j, angle)
+        else:
+            c = v * 48
+            bar(S, v * 17 + V((0, 0, -3)), v * 32 + V((0, 0, -2.5)), 8.8, 4.7)
+            for side in sides:
+                d = polar(3.84 * side, angle + pi / 2)
+                bar(B, v * 18 + d, v * 32 + d, 1.47)
+            drone_fan(j, c, 18.6, "survey", (-1) ** j)
         a = angle - 0.4
         turn(
             C,
@@ -639,7 +653,7 @@ def sextant():
     disc(L, (0, 0, -28), 2.6, 1.85)
 
 
-def skim():
+def skim(drive=None):
     link("chassis", (0, 0, 0), "root")
     hull(
         D,
@@ -759,17 +773,20 @@ def skim():
             )
         panel(S, [(29, 37), (51, 33), (-38, 131), (-48, 134), (-9, 82)], 8, 0.71, 0.18)
         bar(I, (33, 44 * s, 8.48), (-20, 103 * s, 8.48), 1.2, 0.65)
-        hull(
-            T,
-            [
-                (-112, s * 157, 3, 2, 1.3),
-                (-78, s * 152, 3, 6, 5),
-                (-55, s * 150, 4, 4, 3),
-                (-36, s * 148, 6, 1, 1),
-            ],
-            0.33,
-        )
-        bar(L, (-94, s * 157, 4), (-67, s * 156, 6), 1.4, 0.95)
+        if drive:
+            drive(s)
+        else:
+            hull(
+                T,
+                [
+                    (-112, s * 157, 3, 2, 1.3),
+                    (-78, s * 152, 3, 6, 5),
+                    (-55, s * 150, 4, 4, 3),
+                    (-36, s * 148, 6, 1, 1),
+                ],
+                0.33,
+            )
+            bar(L, (-94, s * 157, 4), (-67, s * 156, 6), 1.4, 0.95)
         # A slotted engine nacelle with two nested luminous field rails.
         link(f"jet_{s}", (-52, 41 * s, 0), "chassis")
         hull(
@@ -783,9 +800,12 @@ def skim():
             ],
             0.76,
         )
-        hull(R, [(-110, 45 * s, 3, 10, 5), (-98, s * 45, 3, 11, 6)], 0.38)
-        for z in (1, 4.5):
-            box(I, (-110.18, 45 * s, z), (0.66, 15, 1.46))
+        if drive:
+            hull(D, [(-114, 45 * s, 4, 1, 1), (-99, 45 * s, 3, 10, 6)], 0.41)
+        else:
+            hull(R, [(-110, 45 * s, 3, 10, 5), (-98, s * 45, 3, 11, 6)], 0.38)
+            for z in (1, 4.5):
+                box(I, (-110.18, 45 * s, z), (0.66, 15, 1.46))
         hull(
             S,
             [
@@ -879,7 +899,7 @@ def stencil(value, x, y, z, k, mat):
                 )
 
 
-def towline():
+def towline(drive=None):
     link("chassis", (0, 0, 0), "root")
     # Two long side girders with an open centre for the lift drum.
     for s in sides:
@@ -906,18 +926,21 @@ def towline():
         gills(-91, 52 * s, 23.1, 10, 19, 4)
         for x in (-119, -56):
             box(P, (x, s * 52, 23.1), (8, 22, 1), 0.2)
-        for i, x in enumerate((-108, 0, 108)):
-            y = s * 128
-            box(T, (x, 73 * s, 0), (41, 28, 21), 2.3)
-            for dx in (-15, 15):
-                bar(S, (x + dx, 58 * s, 9), (x + dx, 87 * s, 9), 5.5)
-            drone_fan(2 * i + int(s > 0), (x, y, 1), 49, "cargo", s * (-1) ** i)
-            cap(E, x, 70 * s, 11.1, 4, 2, n=8)
-        for x in (-54, 54):
-            box(D, (x, 128 * s, -1), (21, 33, 12), 2)
-            box(C, (x, 128 * s, 6), (15, 26, 3))
-            box(P, (x, 128 * s, 7.8), (6, 26, 0.8))
-            bar(S, (x, 63 * s, 3), (x, 121 * s, 2), 9, 7)
+        if drive:
+            drive(s)
+        else:
+            for i, x in enumerate((-108, 0, 108)):
+                y = s * 128
+                box(T, (x, 73 * s, 0), (41, 28, 21), 2.3)
+                for dx in (-15, 15):
+                    bar(S, (x + dx, 58 * s, 9), (x + dx, 87 * s, 9), 5.5)
+                drone_fan(2 * i + int(s > 0), (x, y, 1), 49, "cargo", s * (-1) ** i)
+                cap(E, x, 70 * s, 11.1, 4, 2, n=8)
+            for x in (-54, 54):
+                box(D, (x, 128 * s, -1), (21, 33, 12), 2)
+                box(C, (x, 128 * s, 6), (15, 26, 3))
+                box(P, (x, 128 * s, 7.8), (6, 26, 0.8))
+                bar(S, (x, 63 * s, 3), (x, 121 * s, 2), 9, 7)
         for x in (-108, 103):
             box(T, (x, 0, 0), (37, 105, 24), 2.25)
             bar(B, (x + 7, 47 * s, 13), (x + 7, 0, 13), 4)

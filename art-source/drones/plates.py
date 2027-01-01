@@ -17,6 +17,7 @@ mono = "Mono-Bold"
 bold = "Condensed-Bold"
 width = 1920
 height = 940
+thrust = "thrust" in sys.argv[3:]
 
 
 def text(im, x, y, s, size, col=paper, font=bold, anchor="lm"):
@@ -72,7 +73,10 @@ def plate(name, num, job, detail, second):
     text(im, 184, 102, name.upper(), 73)
     text(im, 1860, 105, job, 44, faint, mono, "rm")
     render(im, name, 636, 538, 1190, 742)
-    render(im, "reverse/" + name, 1553, 448, 601, 441)
+    if thrust:
+        render(im, "detail/" + name, 1553, 448, 580, 423)
+    else:
+        render(im, "reverse/" + name, 1553, 448, 601, 441)
     text(im, 1555, 716, second, 42, gold, bold, "mm")
     d.line((1260, 771, 1850, 771), edge, 2)
     cm = round(rec["dimensions"][1])
@@ -126,33 +130,51 @@ def arsenal():
     im.save(out / "lafette.webp", quality=93, method=6)
 
 
-arsenal()
 records = json.loads((src / "hangar.json").read_text())
-pair(
-    "wache-und-sonde",
-    (
-        "Watchbill",
-        "06",
-        "BEGLEITSCHUTZ",
-        "Sie deckt Spare mit Patience.",
-        "Mit Meridian",
-    ),
-    (
-        "Sextant",
-        "04",
-        "ARTENSUCHE",
-        "Sie spürt neue Arten auf.",
-        "Messkranz von hinten",
-    ),
-)
-pair(
-    "fluegel-und-fracht",
-    ("Skim", "10", "AUFKLÄRUNG", "Sie meldet Feindbewegungen.", "Zwei Schubdüsen"),
-    (
-        "Towline",
-        "09",
-        "ERZTRANSPORT",
-        "Sie bringt Erz zum Ofen.",
-        "Last an vier Seilen",
-    ),
-)
+if thrust:
+    pair(
+        "duesen-und-trommeln",
+        ("Watchbill", "06", "8 VEKTORDÜSEN", "Patience am Schwenkarm", "Schubklappen"),
+        (
+            "Sextant",
+            "04",
+            "6 GEBETSTROMMELN",
+            "Messkuppel im Zentrum",
+            "Trommel im Käfig",
+        ),
+    )
+    pair(
+        "segel-und-kolben",
+        ("Skim", "10", "2 FELDSEGEL", "Drei Lamellen je Seite", "Geöffnetes Segel"),
+        ("Towline", "09", "6 HUBKAMMERN", "Winde und Erzbehälter", "Kettenkolben"),
+    )
+else:
+    arsenal()
+    pair(
+        "wache-und-sonde",
+        (
+            "Watchbill",
+            "06",
+            "BEGLEITSCHUTZ",
+            "Sie deckt Spare mit Patience.",
+            "Mit Meridian",
+        ),
+        (
+            "Sextant",
+            "04",
+            "ARTENSUCHE",
+            "Sie spürt neue Arten auf.",
+            "Messkranz von hinten",
+        ),
+    )
+    pair(
+        "fluegel-und-fracht",
+        ("Skim", "10", "AUFKLÄRUNG", "Sie meldet Feindbewegungen.", "Zwei Schubdüsen"),
+        (
+            "Towline",
+            "09",
+            "ERZTRANSPORT",
+            "Sie bringt Erz zum Ofen.",
+            "Last an vier Seilen",
+        ),
+    )

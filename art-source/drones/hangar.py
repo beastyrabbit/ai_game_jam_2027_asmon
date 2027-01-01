@@ -15,6 +15,7 @@ sys.dont_write_bytecode = True
 sys.path[:0] = [str(here), str(here.parent / "drone")]
 import forge as f
 import kit
+import thrust
 from forge import B, C, D, E, G, I, L, O, R, S, T, box, cap, link
 from kit import OUT, geo, mesh, quick, scene, shot, stocks
 from motion import check_rotors
@@ -45,6 +46,18 @@ def check_structure():
             if trees[i].overlap(trees[j]):
                 seen[j] = 1
                 todo.append(j)
+    # Each complete module may touch the body but must clear its neighbours.
+    for i, (owner, _, _, _) in enumerate(parts):
+        if not owner.startswith("Drive_"):
+            continue
+        for j in np.nonzero(
+            np.all(
+                (boxes[:i, 1] >= boxes[i, 0]) & (boxes[:i, 0] <= boxes[i, 1]), axis=1
+            )
+        )[0]:
+            other = parts[j][0]
+            if other.startswith("Drive_") and other != owner:
+                assert not trees[i].overlap(trees[j]), (owner, other)
     assert seen.all(), [(parts[j][:2], boxes[j].mean(0)) for j in np.nonzero(~seen)[0]]
 
 
@@ -221,7 +234,7 @@ targets["Skim"] = (f.skim, 39, 30, None)
 targets["Towline"] = (f.towline, 50, 18, None)
 if "reverse" in sys.argv:
     targets = {
-        "Watchbill": (f.watchbill, 71, -9, 9),
+        "Watchbill": (f.watchbill, 71, -9, 5 if "thrust" in sys.argv else 9),
         "Sextant": (f.sextant, 154, 2, None),
         "Skim": (f.skim, 147, 21, None),
         "Towline": (f.towline, 22, -7, None),
@@ -236,13 +249,22 @@ for name, (build, az, el, num) in targets.items():
         continue
     kit.reset()
     if build:
-        build()
+        if "thrust" in sys.argv:
+            build(thrust.drives[build.__name__])
+            az, el = thrust.angles[build.__name__][int("reverse" in sys.argv)]
+        else:
+            build()
     else:
         link("chassis", (0, 0, 0), "root")
         f.cradle()
     count = check_rotors()
     if build:
         check_structure()
+    if "detail" in sys.argv:
+        group, az, el = thrust.details[build.__name__]
+        geo.pieces[:] = [p for p in geo.pieces if p[0] == group]
+        check_structure()
+        num = None
     props = weapon(num) if num else []
     raw = np.array([v for _, _, vs, _ in geo.pieces for v in vs])
     floor = raw[:, 2].min()
@@ -289,15 +311,23 @@ for name, (build, az, el, num) in targets.items():
         dimensions=np.ptp(points, axis=0).round(2).tolist(),
         total=info["triangles"] + info.get("weapon_triangles", 0),
     )
-    assert info["total"] <= 40000, name
+    if "thrust" in sys.argv and build:
+        info["parts"] = list(dict.fromkeys(p[0] for p in geo.pieces))
+        info["drives"] = sum(key.startswith("Drive_") for key in info["parts"])
+        assert count == 0 and info["drives"] == (
+            1 if "detail" in sys.argv else thrust.stations[build.__name__]
+        )
+    assert info["total"] <= 40000, (name, info["total"])
     result[name] = info
     print(name, info, flush=True)
     if "check" in sys.argv:
         continue
     lights(max(np.ptp(points, axis=0)), (points.max(0) + points.min(0)) * 0.5)
     quality = (1240, 670, 12) if "rack" in sys.argv else (1824, 1220, 20)
-    if "reverse" in sys.argv:
+    if "reverse" in sys.argv or "detail" in sys.argv:
         quality = (1060, 730, 12)
+    if "detail" in sys.argv:
+        quality = (840, 810, 14)
     shot(scene, points, az, el, name, *((814, 510, 4) if quick else quality))
 (
     OUT
