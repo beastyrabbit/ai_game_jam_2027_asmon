@@ -202,7 +202,7 @@ def votives(j, a, *, flight=False):
     link("chassis", None)
 
 
-def sails(s):
+def sails(s, *, flight=False):
     # Three swept field sails spread from one armoured wingtip clamp.
     link(f"Drive_{s}", (-58, 147 * s, 0), "chassis")
     hull(
@@ -221,7 +221,13 @@ def sails(s):
         0.4,
     )
     for k in (-1, 0, 1):
-        cap(B, -61, 155 * s, 5 + k * 6, 3.8, 5, "Y", 10)
+        if flight:
+            link(f"Drive_{s}", None)
+            cap(B, -46, 168 * s, 4 + 13 * k, 4.2, 9, "Y", 10)
+            bar(T, (-44, 146 * s, 5), (-46, 168 * s, 4 + 13 * k), 5, 6)
+            link(f"sail_{s}_{k}", (-52, 168 * s, 4 + 13 * k), f"Drive_{s}")
+        else:
+            cap(B, -61, 155 * s, 5 + k * 6, 3.8, 5, "Y", 10)
         # Three separate blades curve aft around a luminous leading edge.
         path = []
         for i in range(13):
@@ -229,6 +235,9 @@ def sails(s):
             x = -52 - t * (119 - 16 * abs(k))
             y = s * (151 + 17 * sin(t * 2.38) + (1 - abs(k)) * 13 * t)
             z = 4 + k * (5 + 32 * sin(t * 1.76)) + 7 * t
+            if flight:
+                y = s * (168 + 6 * sin(t * pi) + (1 - abs(k)) * 5 * t)
+                z = 4 + k * (13 + 25 * sin(t * 1.76)) + 7 * t
             w = 6 + 8 * sin(t * pi) - 5 * t**6
             path.append((V((x, y, z)), w))
 
@@ -272,6 +281,7 @@ def sails(s):
                 3,
                 6.65,
             )
+    link(f"Drive_{s}", None)
     for j in range(4):
         x = -81 + j * 5.2
         bar(R, (x, 141 * s, 15.46), (x, 150 * s, 15.46), 2.16, 1.74)

@@ -8,6 +8,7 @@ Die Spalte Gesamt zählt alle bisherigen Drohnen dieser Reihe in der Reihenfolge
 |---|---|---|---|---:|---:|
 | [D12 Watchbill](../../art-source/export/drones/Watchbill/Watchbill.json) | 151,5 × 186 × 113,4 | 34.728 / 13.158 / 1.320 | 380 | 4.567.680 | 4.567.680 |
 | [D07 Sextant](../../art-source/export/drones/Sextant/Sextant.json) | 115,5 × 128,9 × 81,8 | 25.900 / 9.836 / 936 | 464 | 2.621.160 | 7.188.840 |
+| [D10 Skim](../../art-source/export/drones/Skim/Skim.json) | 299,6 × 381,7 × 99,0 | 19.540 / 7.415 / 772 | 460 | 2.760.332 | 9.949.172 |
 
 ## Gemeinsamer Aufbau
 
@@ -28,3 +29,7 @@ nice -n 16 blender -b --factory-startup -t 4 --python-exit-code 1 -P art-source/
 ## Sextant
 
 Vier Teile mit 16 Knochen und neun Abfrageboxen. Die sechs innenliegenden Walzen laufen abwechselnd links- und rechtsherum in festen Käfigen. Die Krone bleibt über dem Sensor stehen. Drei Füße halten die Spitzen und die Bänder vom Boden fern. Die Schwebepose hebt den Rumpf um 26 cm an. [Studie mit Detailansicht](duesen-und-trommeln.webp)
+
+## Skim
+
+Fünf Teile mit 17 Knochen und sechs Abfrageboxen. Zwei Kufen schützen die eingefalteten Segel. An jeder Flügelspitze öffnen sich drei Feldlamellen beim Start und spreizen sich in der Kurve unterschiedlich. Der Halter sitzt nun weiter vorn, damit die inneren Leuchtkanten in keiner geprüften Stellung am Träger schaben. Die Schwebepose hebt Skim um 74 cm an. [Studie mit Detailansicht](segel-und-kolben.webp)

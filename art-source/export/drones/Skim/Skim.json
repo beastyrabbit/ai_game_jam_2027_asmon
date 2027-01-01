@@ -1,0 +1,718 @@
+{
+  "schema": 1,
+  "plan": "D10",
+  "name": "Skim",
+  "units": "cm",
+  "forward": "+X",
+  "up": "+Z",
+  "fps": 30,
+  "leader": "Frame",
+  "attachments": [
+    {
+      "slot": "Frame",
+      "id": "arrow",
+      "bones": [
+        "chassis"
+      ]
+    },
+    {
+      "slot": "Face",
+      "id": "slit",
+      "bones": [
+        "snout"
+      ]
+    },
+    {
+      "slot": "Antenna",
+      "id": "rudders",
+      "bones": [
+        "keel_-1",
+        "keel_1"
+      ]
+    },
+    {
+      "slot": "Wing",
+      "id": "delta",
+      "bones": [
+        "wing_-1",
+        "wing_1"
+      ]
+    },
+    {
+      "slot": "Drive",
+      "id": "sail",
+      "bones": [
+        "Drive_-1",
+        "sail_-1_-1",
+        "sail_-1_0",
+        "sail_-1_1",
+        "jet_-1",
+        "Drive_1",
+        "sail_1_-1",
+        "sail_1_0",
+        "sail_1_1",
+        "jet_1"
+      ]
+    }
+  ],
+  "hinges_cm": {
+    "root": [
+      [
+        0,
+        0,
+        0
+      ],
+      null
+    ],
+    "chassis": [
+      [
+        0.0,
+        0.0,
+        46.0
+      ],
+      "root"
+    ],
+    "snout": [
+      [
+        95.0,
+        0.0,
+        42.0
+      ],
+      "chassis"
+    ],
+    "wing_-1": [
+      [
+        0.0,
+        -21.0,
+        46.0
+      ],
+      "chassis"
+    ],
+    "Drive_-1": [
+      [
+        -58.0,
+        -147.0,
+        46.0
+      ],
+      "chassis"
+    ],
+    "sail_-1_-1": [
+      [
+        -52.0,
+        -168.0,
+        37.0
+      ],
+      "Drive_-1"
+    ],
+    "sail_-1_0": [
+      [
+        -52.0,
+        -168.0,
+        50.0
+      ],
+      "Drive_-1"
+    ],
+    "sail_-1_1": [
+      [
+        -52.0,
+        -168.0,
+        63.0
+      ],
+      "Drive_-1"
+    ],
+    "jet_-1": [
+      [
+        -52.0,
+        -41.0,
+        46.0
+      ],
+      "chassis"
+    ],
+    "keel_-1": [
+      [
+        -70.0,
+        -41.0,
+        60.0
+      ],
+      "chassis"
+    ],
+    "wing_1": [
+      [
+        0.0,
+        21.0,
+        46.0
+      ],
+      "chassis"
+    ],
+    "Drive_1": [
+      [
+        -58.0,
+        147.0,
+        46.0
+      ],
+      "chassis"
+    ],
+    "sail_1_-1": [
+      [
+        -52.0,
+        168.0,
+        37.0
+      ],
+      "Drive_1"
+    ],
+    "sail_1_0": [
+      [
+        -52.0,
+        168.0,
+        50.0
+      ],
+      "Drive_1"
+    ],
+    "sail_1_1": [
+      [
+        -52.0,
+        168.0,
+        63.0
+      ],
+      "Drive_1"
+    ],
+    "jet_1": [
+      [
+        -52.0,
+        41.0,
+        46.0
+      ],
+      "chassis"
+    ],
+    "keel_1": [
+      [
+        -70.0,
+        41.0,
+        60.0
+      ],
+      "chassis"
+    ]
+  },
+  "clips": {
+    "Hover": {
+      "file": "AS_SKM_Hover.fbx",
+      "frames": 61,
+      "loop": true
+    },
+    "Bank": {
+      "file": "AS_SKM_Bank.fbx",
+      "frames": 61,
+      "loop": true
+    },
+    "Brake": {
+      "file": "AS_SKM_Brake.fbx",
+      "frames": 43,
+      "loop": false
+    },
+    "Takeoff": {
+      "file": "AS_SKM_Takeoff.fbx",
+      "frames": 61,
+      "loop": false
+    },
+    "Land": {
+      "file": "AS_SKM_Land.fbx",
+      "frames": 61,
+      "loop": false
+    }
+  },
+  "lods": {
+    "LOD0": {
+      "triangles": 19540,
+      "parts": {
+        "Frame": {
+          "file": "SK_SKM_Frame_LOD0.fbx",
+          "triangles": 1432,
+          "bounds_cm": [
+            [
+              -94.0,
+              -28.9881,
+              0.0
+            ],
+            [
+              119.0,
+              28.9881,
+              69.406
+            ]
+          ],
+          "materials": [
+            "DCH_Graphite",
+            "DCH_BlueSteel",
+            "DCH_Optics",
+            "M_I6_Ceramic",
+            "M_I6_Rubber",
+            "M_I6_Steel",
+            "M_I6_Brass"
+          ]
+        },
+        "Face": {
+          "file": "SK_SKM_Face_LOD0.fbx",
+          "triangles": 1132,
+          "bounds_cm": [
+            [
+              43.0,
+              -23.9552,
+              33.0
+            ],
+            [
+              128.0,
+              23.9552,
+              54.9531
+            ]
+          ],
+          "materials": [
+            "M_I6_Rubber",
+            "DCH_Optics",
+            "DCH_Ion",
+            "M_I6_Ceramic",
+            "DCH_BlueSteel"
+          ]
+        },
+        "Antenna": {
+          "file": "SK_SKM_Antenna_LOD0.fbx",
+          "triangles": 464,
+          "bounds_cm": [
+            [
+              -104.9184,
+              -64.3892,
+              54.0369
+            ],
+            [
+              -44.2272,
+              64.3892,
+              99.0
+            ]
+          ],
+          "materials": [
+            "DCH_BlueSteel",
+            "M_I6_Ceramic",
+            "M_I6_Paint",
+            "M_I6_Brass",
+            "DCH_Rim"
+          ]
+        },
+        "Wing": {
+          "file": "SK_SKM_Wing_LOD0.fbx",
+          "triangles": 1488,
+          "bounds_cm": [
+            [
+              -103.7176,
+              -157.9513,
+              43.05
+            ],
+            [
+              72.7402,
+              157.9513,
+              54.805
+            ]
+          ],
+          "materials": [
+            "DCH_Graphite",
+            "DCH_BlueSteel",
+            "M_I6_Ceramic",
+            "M_I6_Paint",
+            "M_I6_Brass",
+            "DCH_Rim",
+            "M_I6_Rubber",
+            "M_I6_Steel",
+            "DCH_Ion"
+          ]
+        },
+        "Drive": {
+          "file": "SK_SKM_Drive_LOD0.fbx",
+          "triangles": 15024,
+          "bounds_cm": [
+            [
+              -171.5964,
+              -190.7842,
+              11.2699
+            ],
+            [
+              45.0,
+              190.9158,
+              99.0207
+            ]
+          ],
+          "materials": [
+            "DCH_BlueSteel",
+            "M_I6_Ceramic",
+            "M_I6_Brass",
+            "M_I6_Rubber",
+            "DCH_Ion",
+            "M_I6_Paint",
+            "DCH_Graphite",
+            "M_I6_Steel"
+          ]
+        }
+      }
+    },
+    "LOD1": {
+      "triangles": 7415,
+      "parts": {
+        "Frame": {
+          "file": "SK_SKM_Frame_LOD1.fbx",
+          "triangles": 543,
+          "bounds_cm": [
+            [
+              -94.0,
+              -28.9744,
+              0.0
+            ],
+            [
+              119.0347,
+              28.9784,
+              69.357
+            ]
+          ],
+          "materials": [
+            "DCH_Graphite",
+            "DCH_BlueSteel",
+            "DCH_Optics",
+            "M_I6_Ceramic",
+            "M_I6_Rubber",
+            "M_I6_Steel",
+            "M_I6_Brass"
+          ]
+        },
+        "Face": {
+          "file": "SK_SKM_Face_LOD1.fbx",
+          "triangles": 428,
+          "bounds_cm": [
+            [
+              43.0,
+              -23.883,
+              32.995
+            ],
+            [
+              128.0193,
+              23.8994,
+              54.869
+            ]
+          ],
+          "materials": [
+            "M_I6_Rubber",
+            "DCH_Optics",
+            "DCH_Ion",
+            "M_I6_Ceramic",
+            "DCH_BlueSteel"
+          ]
+        },
+        "Antenna": {
+          "file": "SK_SKM_Antenna_LOD1.fbx",
+          "triangles": 176,
+          "bounds_cm": [
+            [
+              -104.9184,
+              -64.318,
+              54.1264
+            ],
+            [
+              -44.2767,
+              64.318,
+              98.927
+            ]
+          ],
+          "materials": [
+            "DCH_BlueSteel",
+            "M_I6_Ceramic",
+            "M_I6_Paint",
+            "M_I6_Brass",
+            "DCH_Rim"
+          ]
+        },
+        "Wing": {
+          "file": "SK_SKM_Wing_LOD1.fbx",
+          "triangles": 564,
+          "bounds_cm": [
+            [
+              -103.6423,
+              -157.8192,
+              43.05
+            ],
+            [
+              72.6596,
+              157.8192,
+              54.74
+            ]
+          ],
+          "materials": [
+            "DCH_Graphite",
+            "DCH_BlueSteel",
+            "M_I6_Ceramic",
+            "M_I6_Paint",
+            "M_I6_Brass",
+            "DCH_Rim",
+            "M_I6_Rubber",
+            "M_I6_Steel",
+            "DCH_Ion"
+          ]
+        },
+        "Drive": {
+          "file": "SK_SKM_Drive_LOD1.fbx",
+          "triangles": 5704,
+          "bounds_cm": [
+            [
+              -171.5964,
+              -190.7842,
+              11.2699
+            ],
+            [
+              45.0,
+              190.9158,
+              99.0207
+            ]
+          ],
+          "materials": [
+            "DCH_BlueSteel",
+            "M_I6_Ceramic",
+            "M_I6_Brass",
+            "M_I6_Rubber",
+            "DCH_Ion",
+            "M_I6_Paint",
+            "DCH_Graphite",
+            "M_I6_Steel"
+          ]
+        }
+      }
+    },
+    "LOD2": {
+      "triangles": 772,
+      "parts": {
+        "Frame": {
+          "file": "SK_SKM_Frame_LOD2.fbx",
+          "triangles": 204,
+          "bounds_cm": [
+            [
+              -94.0,
+              -27.0,
+              0.0
+            ],
+            [
+              119.0,
+              27.0,
+              62.0
+            ]
+          ],
+          "materials": [
+            "DCH_BlueSteel",
+            "M_I6_Steel",
+            "DCH_Graphite",
+            "M_I6_Brass"
+          ]
+        },
+        "Face": {
+          "file": "SK_SKM_Face_LOD2.fbx",
+          "triangles": 40,
+          "bounds_cm": [
+            [
+              42.0,
+              -18.0,
+              39.0
+            ],
+            [
+              128.5,
+              18.0,
+              60.0
+            ]
+          ],
+          "materials": [
+            "M_I6_Ceramic",
+            "DCH_Ion"
+          ]
+        },
+        "Antenna": {
+          "file": "SK_SKM_Antenna_LOD2.fbx",
+          "triangles": 48,
+          "bounds_cm": [
+            [
+              -105.0,
+              -48.5,
+              54.0
+            ],
+            [
+              -44.0,
+              48.5,
+              99.0
+            ]
+          ],
+          "materials": [
+            "M_I6_Ceramic",
+            "M_I6_Paint"
+          ]
+        },
+        "Wing": {
+          "file": "SK_SKM_Wing_LOD2.fbx",
+          "triangles": 56,
+          "bounds_cm": [
+            [
+              -104.0,
+              -158.0,
+              41.0
+            ],
+            [
+              72.0,
+              158.0,
+              54.0
+            ]
+          ],
+          "materials": [
+            "DCH_BlueSteel",
+            "M_I6_Ceramic"
+          ]
+        },
+        "Drive": {
+          "file": "SK_SKM_Drive_LOD2.fbx",
+          "triangles": 424,
+          "bounds_cm": [
+            [
+              -171.8596,
+              -185.0803,
+              17.0016
+            ],
+            [
+              43.0,
+              185.0803,
+              96.9752
+            ]
+          ],
+          "materials": [
+            "DCH_Graphite",
+            "M_I6_Light",
+            "M_I6_Ceramic",
+            "DCH_Ion",
+            "DCH_BlueSteel"
+          ]
+        }
+      }
+    }
+  },
+  "collision": {
+    "mode": "query_only",
+    "center_space": "offset_from_joint_in_rest_model_axes",
+    "size_space": "full_extents_in_rest_model_axes",
+    "traffic": "none",
+    "boxes": [
+      {
+        "bone": "chassis",
+        "center_cm": [
+          0,
+          0,
+          0
+        ],
+        "size_cm": [
+          183,
+          44,
+          27
+        ]
+      },
+      {
+        "bone": "snout",
+        "center_cm": [
+          8,
+          0,
+          0
+        ],
+        "size_cm": [
+          48,
+          22,
+          12
+        ]
+      },
+      {
+        "bone": "wing_-1",
+        "center_cm": [
+          -29,
+          -57,
+          0
+        ],
+        "size_cm": [
+          89,
+          113,
+          13
+        ]
+      },
+      {
+        "bone": "wing_1",
+        "center_cm": [
+          -29,
+          57,
+          0
+        ],
+        "size_cm": [
+          89,
+          113,
+          13
+        ]
+      },
+      {
+        "bone": "Drive_-1",
+        "center_cm": [
+          -38,
+          -22,
+          6
+        ],
+        "size_cm": [
+          110,
+          32,
+          55
+        ]
+      },
+      {
+        "bone": "Drive_1",
+        "center_cm": [
+          -38,
+          22,
+          6
+        ],
+        "size_cm": [
+          110,
+          32,
+          55
+        ]
+      }
+    ]
+  },
+  "sky": {
+    "file": "SM_SKM_Sky.fbx",
+    "triangles": 460,
+    "bounds_cm": [
+      [
+        -171.8596,
+        -184.5268,
+        91.0016
+      ],
+      [
+        128.5,
+        184.5268,
+        173.0
+      ]
+    ]
+  },
+  "fbx_bytes": {
+    "AS_SKM_Bank.fbx": 189772,
+    "AS_SKM_Brake.fbx": 166860,
+    "AS_SKM_Hover.fbx": 184716,
+    "AS_SKM_Land.fbx": 177356,
+    "AS_SKM_Takeoff.fbx": 177420,
+    "SK_SKM_Antenna_LOD0.fbx": 68652,
+    "SK_SKM_Antenna_LOD1.fbx": 60988,
+    "SK_SKM_Antenna_LOD2.fbx": 50396,
+    "SK_SKM_Drive_LOD0.fbx": 591788,
+    "SK_SKM_Drive_LOD1.fbx": 322476,
+    "SK_SKM_Drive_LOD2.fbx": 66524,
+    "SK_SKM_Face_LOD0.fbx": 90092,
+    "SK_SKM_Face_LOD1.fbx": 72508,
+    "SK_SKM_Face_LOD2.fbx": 50092,
+    "SK_SKM_Frame_LOD0.fbx": 98572,
+    "SK_SKM_Frame_LOD1.fbx": 78860,
+    "SK_SKM_Frame_LOD2.fbx": 56604,
+    "SK_SKM_Wing_LOD0.fbx": 97052,
+    "SK_SKM_Wing_LOD1.fbx": 81916,
+    "SK_SKM_Wing_LOD2.fbx": 50492,
+    "SM_SKM_Sky.fbx": 27196
+  }
+}

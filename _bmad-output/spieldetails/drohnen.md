@@ -29,7 +29,7 @@ Die Werkstufe ist der Engineering-Wert von 1 bis 100. Maß in cm ist die geplant
 | D07 | Sextant | 25 | 6R · 129 · Messkuppel zwischen sechs Gebetstrommeln | Bessere Sonde, Satz, Kupfer | Zeigt in der Nähe noch unvollständige Arten für die eigene Sonde an. |
 | D08 | Sifter | 30 | 4R · 96 · flacher Siebrahmen | Besserer Spaten, Spule, Stoff | Dämpft das Geräusch der nächsten Grabungsschicht. |
 | D09 | Longhand | 35 | 4R · 240 · schlanke Schiene mit zwei Spulenpaaren an den Enden | 2 Spulen, altes Glas, Eisen | Zeichnet auf einer geraden Strecke begehbare Vorsprünge nach. |
-| D10 | Skim | 40 | F · 379 · Pfeilflügel mit zwei aufgefächerten Feldsegeln | 2 Gehäuse, Zieloptik, Satz | Meldet bei einem Vorbeiflug die Bewegungsrichtung einer sichtbaren Gegnergruppe. |
+| D10 | Skim | 40 | F · 382 · Pfeilflügel mit zwei aufgefächerten Feldsegeln | 2 Gehäuse, Zieloptik, Satz | Meldet bei einem Vorbeiflug die Bewegungsrichtung einer sichtbaren Gegnergruppe. |
 | D11 | Drizzle | 45 | 6R · 142 · flacher Fächer mit Sprühleiste | Ölkanister, Spule, Satz | Ölt eine kurze Spur für die nächste Brandgranate. |
 | D12 | [Watchbill](../drohnen/watchbill.md) | 50 | 8R · 186 · gepanzerter Keil mit acht Schubdüsen und Bauch-MG | Spule, Zahnradsatz, altes Glas | **Rezept 23, Kampfdrohne.** Fliegt mit und schießt auf das bereits bekämpfte Ziel. |
 | D13 | Clapper | 50 | 3R · 98 · zwei hängende Backen | Betäubungsladung, Spule, Eisen | Unterbricht mit einem kurzen Betäubungsblitz zwischen den Backen einen nahen Angreifer. |

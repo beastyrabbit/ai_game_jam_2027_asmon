@@ -42,3 +42,7 @@ OpenAI Codex (gpt-6.3-astra) in T3 Code für den Maßabgleich und die Übergabe 
 ## Sextant · 2. Januar 2027
 
 OpenAI Codex (gpt-6.3-astra) in T3 Code für den gemeinsamen Blender-Export, bewegliche Walzen, Füße, Flugbewegungen, Detailstufen, Abfrageboxen, Tests und Dokumentation. Eigene Sextant-Studie bei 96debb6c und Werkzeuge sowie Werkstoffe von Watchbill bei 4471e032. Blender 5.3.1 mit Python, BMesh und NumPy. Keine neuen fremden Assets oder Bildanfragen.
+
+## Skim · 2. Januar 2027
+
+OpenAI Codex (gpt-6.3-astra) in T3 Code für die beweglichen Feldsegel und ihre Halter, Landekufen, Bewegung, Fernformen, Abfragen und Prüfung auf Grundlage der eigenen Skim-Studie bei 96debb6c. Gemeinsame Werkzeuge aus Watchbill und Sextant, Blender 5.3.1 mit Python, BMesh und NumPy. Keine neuen fremden Assets oder Bildanfragen.
