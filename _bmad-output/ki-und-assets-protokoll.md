@@ -42,3 +42,4 @@ Grundlage für die öffentlichen Angaben im Beitrag. Die Fachthreads führen eig
 | 2027-01-01 | SmallFlame01, Unity Technologies | unity.com/blog/engine-platform/free-vfx-image-sequences-flipbooks | CC0 1.0 | Flamme in den gemalten Anzeigen | geplant |
 | 2027-01-01 | Rokkitt, Libre Franklin, Noto Sans samt Thai, SC, TC, JP, KR | github.com/google/fonts | SIL OFL 1.1, Lizenztext mitliefern | Schriften im Interface | geplant |
 | 2027-01-01 | Martian Mono, Marcellus, Alegreya Sans | github.com/google/fonts | SIL OFL 1.1 | nur verworfene Entwürfe | nein |
+| 2027-01-01 | Bark Willow (Dimitrios Savva, Dario Barresi), Forest Floor (eye-candy.xyz), Rock Face 03 (Dario Barresi, Rico Cilliers) | polyhaven.com | CC0 1.0 | Oberflächen für Rinde, Boden und Stein, bearbeitet | geplant |

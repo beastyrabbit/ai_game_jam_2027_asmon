@@ -55,12 +55,12 @@ Stand 2027-01-01 17:15 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Concept Art: Figuren und Gegner | `concept-art-figuren/` | Trupp (`trupp-06.png`), Läufer und die Waffen von sechs klugen Völkern vorläufig bestätigt (`volk-waffen-01.webp`, `volk-waffen-02.webp`). Als Nächstes Hirte des Krötenvolks, Brutmutter, Tender Ovid |
 | Concept Art: Titel und Logo | `concept-art-titel/` | **Vorläufig fertig**, vom User bestätigt. Titelbild `relikt-dch.webp`, Schriftzug `titel-marken.png`, Spielsymbol `zeichen-11.png`, Abzeichen `clemency-4.webp`. Reinzeichnung nach den 3D-Modellen |
 | Wissen zu Bild- und Videogeneratoren | nur lokal | **Fertig**, Leitfaden an Concept Art gegeben |
-| 3D-Pflanzen | `pflanzen/` auf Branch `jam/pflanzen` | Artenblatt vom User bestätigt, alle 25 bleiben. Modelle wirken ihm zu billig. Jetzt Qualität an drei Arten, danach Menge |
+| 3D-Pflanzen | `pflanzen/` auf Branch `jam/pflanzen` | Drei Arten in neuer Qualität, Commit 59df25d, Aussehen liegt beim User. Jetzt Bodenschicht und dichte Landschaft |
 | Technik und Engine | `technik/` auf Branch `jam/technik` | **Unreal 5.9 ist gebaut.** Der Schießraum wird gerade lauffähig gemacht |
 | 3D-Modelle | `modelle/` auf Branch `jam/modelle` | Läufer, Spucker, The Porter, Sturmgewehr, Dienstpistole und erste Fassung von Spare gebaut, Commit 2cd013a. Alles noch ohne Test in Unreal. Jetzt Grundkörper mit wechselbarer Rüstung |
 | 3D-Welt | `welt-modelle/` auf Branch `jam/welt` | Rohbau des Kerns, Innenhof mit drehenden Ringen und erste Cult-Teile, Commit 346a001. Jetzt Qualität: Cult-Teile neu, echte Oberflächen |
 | Unreal-Funktionen nutzen | `technik/unreal-funktionen.md` auf Branch `jam/unreal-funktionen` | gestartet: Bewegungen erzeugen, MetaHuman, Motion Matching, PCG und mehr |
-| Programmierung | Branch `jam/spiel` | Code zum Laden der ganzen Kernkarte mit 17 Sperren geschrieben, Commit 0f4a1f9, **nicht kompiliert**. Jetzt Packskript und Tests |
+| Programmierung | Branch `jam/spiel` | Aufträge 2 und 1 geschrieben: Kernkarte laden, Packskript, Tests, Commit c24f7c7. **Nicht kompiliert**, wartet auf den Bau-PC |
 
 ## Nächste Schritte
 
@@ -81,7 +81,7 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | Bewegung, Wind, Durchlaufen, Schwebewesen | `concept-art-welt/3d/arten/bewegung.md`, Unreal-Funktionen geklärt | wartet auf die Recherche |
 | Einzelvorlagen: Baumsturz, Bulldozer | Freigabe für weitere Bildanfragen | wartet auf den User |
 | 3D: Pflanzenbaukasten | Schirmbaum und Segelstaude gefallen dem User | **läuft**. Wie viele Arten in den Platz passen, wird gemessen |
-| Aufträge 1, 2, 3, 5, 6a: Packen, graue Räume, Laufwege, Lasttest, Importtest | Engine gebaut, Bau-PC frei | 2 geschrieben, 1 in Arbeit. Kompilieren wartet auf den Bau-PC |
+| Aufträge 1, 2, 3, 5, 6a: Packen, graue Räume, Laufwege, Lasttest, Importtest | Engine gebaut, Bau-PC frei | 2 und 1 geschrieben, werden gegengelesen. Kompilieren wartet auf den Bau-PC |
 | Pflanzen in Unreal vergleichen: fertiges Modell gegen Bausteinliste | Auftrag 6a, Testpaket auf `jam/pflanzen`, Commit aba64b1 | wartet auf den Bau-PC |
 | Schießraum spielen | Unreal ist gebaut | letzte Fehler werden behoben |
 | Gegnerverhalten und Waffen, Aufträge 4 und 6 | Schießraum gefällt dem User | wartet auf den Schießraum |
