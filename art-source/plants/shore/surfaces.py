@@ -123,6 +123,16 @@ def organic(key, sparse=False):
         grain = node("UVMap")
         grain.uv_map = "Grain"
 
+        mask = node("Attribute")
+        mask.attribute_name = "BarkBlend"
+
+        def soften(uv_sample, im, size):
+            boxed = node("TexImage", tile(size))
+            boxed.image = im
+            boxed.projection = "BOX"
+            boxed.projection_blend = 0.87
+            return mix(mask.outputs["Fac"], boxed.outputs[0], uv_sample)
+
         def bark_map(channel, scale=1):
             filename = "T_Rinde_" + channel + ".png"
             if filename not in images:
@@ -140,7 +150,7 @@ def organic(key, sparse=False):
             coords.operation = "MULTIPLY"
             image = node("TexImage", coords.outputs[0])
             image.image = images[filename]
-            return image.outputs[0]
+            return soften(image.outputs[0], image.image, 218 / scale)
 
         colour = bark_map("Farbe")
         detail = node("SeparateColor", bark_map("Relief"))
@@ -181,9 +191,12 @@ def organic(key, sparse=False):
         else:
             tex_node = node("TexImage", tile(62))
             tex_node.projection = "BOX"
-            tex_node.projection_blend = 0.23
+            tex_node.projection_blend = 0.87
         tex_node.image = images["Borke"]
-        micro = node("SeparateColor", tex_node.outputs[0])
+        sample = tex_node.outputs[0]
+        if sparse:
+            sample = soften(sample, tex_node.image, 62)
+        micro = node("SeparateColor", sample)
         normal = relief(micro.outputs[0], 0.83, normal)
         shadow = remap(micro.outputs[1], 0.13, 0.97)
         col = mix(shadow, tint(col, (0.19, 0.13, 0.115)), tint(col, (1.27, 1.22, 1.14)))
@@ -195,8 +208,8 @@ def organic(key, sparse=False):
         elif key == "fan":
             col = mix(
                 remap(age, 0.32, 0.7),
-                tint(col, (0.46, 0.34, 0.25)),
-                tint(col, (1.2, 1.18, 0.74)),
+                tint(col, (0.52, 0.56, 0.12)),
+                tint(col, (1.31, 1.64, 0.42)),
             )
         elif key == "fern_02":
             col = tint(col, (0.67, 1.1, 1.64))

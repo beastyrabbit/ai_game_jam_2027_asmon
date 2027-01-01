@@ -94,14 +94,14 @@ Die Rinde des Schirmbaums verwendet Farbe und Normalen mit 2048 × 2048 Pixeln. 
 
 | Messung in der gespeicherten Szene | Wert |
 |---|---:|
-| Unkomprimierte Blender-Datei mit eingebetteten Bildern | 54.987.604 Byte |
-| Davon 44 eingebettete Bilder | 21.430.265 Byte |
+| Unkomprimierte Blender-Datei mit eingebetteten Bildern | 55.208.753 Byte |
+| Davon 44 eingebettete Bilder | 21.439.878 Byte |
 | Einmal gespeicherte Formen ohne Dunstvolumen | 35 |
-| Dreiecke dieser Formen | 368.741 |
+| Dreiecke dieser Formen | 368.740 |
 | Platzierungen einschließlich Gelände und Wasser | 3.208 |
-| Dreiecke aller Platzierungen vor Sichtprüfung | 2.562.528 |
+| Dreiecke aller Platzierungen vor Sichtprüfung | 2.555.962 |
 | Schirmbaum und Hohlstamm ohne die modulare Krone | 99.350 und 64.208 |
-| Geflecht und zwölf Aufsitzer | 17.794 und 180.858 |
+| Geflecht und zwölf Aufsitzer | 17.794 und 174.294 |
 
 Die 80-MB-Grenze bezieht sich auf die gespeicherte Szene einschließlich aller benötigten Bilddaten. Die Rohscans für den Neuaufbau und die Vergleichsbilder gehören nicht zu den Spieldaten. Die Szene ist ein separater Versuch. Die bisherige Platzierungsdatei lädt ihn nicht.
 

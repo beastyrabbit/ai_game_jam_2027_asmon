@@ -76,7 +76,18 @@ def sockets(trees, number, height, tag, targets=None):
             scale=[round(k, 4)] * 3,
         )
         pos, rotation = space(row)
+        forward = (rotation @ X).normalized()
+        radius = 0.122 if kind else 0.14
+        rim = [
+            rotation @ ((Y * cos(tau * j / 12) + Z * sin(tau * j / 12)) * radius * 100)
+            for j in range(12)
+        ]
         for wood, pad in zip(trees, pads):
+            # Reject an exposed heel even when the centre overlaps a thin branch.
+            for offset in rim:
+                first = pos + offset + forward * 11 * k
+                if wood.ray_cast(first, -forward, 22 * k)[0] is None:
+                    return
             anchor = surface([pos + rotation @ v * 100 for v in pad.points], pad.faces)
             if not wood.overlap(anchor):
                 return
@@ -86,7 +97,7 @@ def sockets(trees, number, height, tag, targets=None):
     taken = []
     if targets:
         for i, (x, z) in enumerate(targets):
-            for attempt in range(70):
+            for attempt in range(170):
                 before = len(result)
                 p = V(
                     (
@@ -100,7 +111,7 @@ def sockets(trees, number, height, tag, targets=None):
                     break
             assert len(result) == i + 1, (tag, i)
     else:
-        for j in range(390):
+        for j in range(1200):
             a = rng.uniform(0, tau)
             d = ray(a)
             p = (
@@ -109,7 +120,7 @@ def sockets(trees, number, height, tag, targets=None):
                 + Z.cross(d) * rng.uniform(-height * 0.18, height * 0.18)
             )
             kind = (number * 5 + len(result) * 2 + rng.randrange(2)) % 6
-            seat(p, -d, kind, rng.uniform(0.61, 1.12))
+            seat(p, -d, kind, rng.uniform(0.61, 1.12) * (1 if j < 390 else 0.66))
             if len(result) >= min(8, max(3, int(height / 190))):
                 break
     assert result, tag

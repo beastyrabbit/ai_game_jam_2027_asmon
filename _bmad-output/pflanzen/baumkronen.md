@@ -8,7 +8,7 @@ Beim Schirmbaum teilen sich die honigfarbenen Fächer nach dem Ansatz der Harzf�
 
 ## Umfang
 
-Die 16 [FBX](../../art-source/export/plants/living/) benötigen zusammen 1.623.536 Byte. Mehrere Familien verwenden dieselben Teile. Die Größen in der Tabelle enthalten jede benötigte FBX pro Familie einmal. Die vier letzten Spalten nennen jeweils die höchste Dreieckszahl der neuen Kronenteile an einem einzelnen Baum dieser Familie. Stamm, tragende Äste, Wurzeln, Harztropfen und [Aufsitzer](aufsitzer.md) kommen hinzu.
+Die 16 [FBX](../../art-source/export/plants/living/) benötigen zusammen 1.757.344 Byte. Mehrere Familien verwenden dieselben Teile. Die Größen in der Tabelle enthalten jede benötigte FBX pro Familie einmal. Die vier letzten Spalten nennen jeweils die höchste Dreieckszahl der neuen Kronenteile an einem einzelnen Baum dieser Familie. Stamm, tragende Äste, Wurzeln, Harztropfen und [Aufsitzer](aufsitzer.md) kommen hinzu.
 
 | Familie | Bäume | Byte | LOD 0 | LOD 1 | LOD 2 | LOD 3 |
 |---|---:|---:|---:|---:|---:|---:|
@@ -21,7 +21,7 @@ Die 16 [FBX](../../art-source/export/plants/living/) benötigen zusammen 1.623.5
 | Stufenstamm | 5 | 331.440 | 89.124 | 20.916 | 6.804 | 2.520 |
 | Windtreppe | 9 | 582.136 | 67.120 | 26.960 | 8.920 | 2.660 |
 | Netzbogen | 9 | 349.256 | 53.760 | 26.880 | 9.408 | 2.688 |
-| Segelbaum | 6 | 386.664 | 19.392 | 2.912 | 976 | 240 |
+| Segelbaum | 6 | 520.472 | 28.992 | 2.912 | 976 | 240 |
 
 ## Einbau
 

@@ -89,23 +89,23 @@
   },
   "SM_Dach_Segel_0": {
     "triangles": [
-      918,
+      3318,
       142,
       52,
       12
     ],
-    "bytes": 61388,
+    "bytes": 128300,
     "collision": 0,
     "height_cm": 95
   },
   "SM_Dach_Segel_1": {
     "triangles": [
-      918,
+      3318,
       142,
       52,
       12
     ],
-    "bytes": 61388,
+    "bytes": 128284,
     "collision": 0,
     "height_cm": 95
   },

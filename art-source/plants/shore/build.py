@@ -204,6 +204,28 @@ if "before" not in sys.argv:
     surfaces = [organic("bark_willow"), organic("fan"), pod, organic("pad")]
     for tree in (gold, hollow):
         crown(tree)
+    # Fade across UV islands and the shared trunk/root collar.
+    from mathutils.kdtree import KDTree
+
+    for m in (hollow, stilt):
+        uv = m.uv_layers["Grain"].data
+        coord = {}
+        seam = set()
+        for loop in m.loops:
+            i = loop.vertex_index
+            p = uv[loop.index].uv
+            delta = p - coord.setdefault(i, p.copy())
+            if delta.length > 0.001 or abs(m.vertices[i].co.z - 206) < 0.001:
+                seam.add(i)
+        tree_index = KDTree(len(seam))
+        for i in seam:
+            tree_index.insert(m.vertices[i].co, i)
+        tree_index.balance()
+        blend = m.attributes.new("BarkBlend", "FLOAT", "POINT")
+        for vertex in m.vertices:
+            distance = tree_index.find(vertex.co)[2]
+            t = min(1, distance / 28)
+            blend.data[vertex.index].value = t * t * (3 - 2 * t)
     wood = organic("bark_willow", sparse=True)
     hollow.materials[0] = wood
     stilt.materials.clear()

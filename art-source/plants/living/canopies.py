@@ -268,8 +268,8 @@ def canopy(part, variant, level):
         blade(
             plate,
             2 + variant,
-            (20, 10, 5, 3)[l],
-            (8, 4, 2, 2)[l],
+            (60 if sail else 20, 10, 5, 3)[l],
+            (18 if sail else 8, 4, 2, 2)[l],
             lambda t: t * t,
             (0.021, 0.015, 0.012, 0)[l],
             True,

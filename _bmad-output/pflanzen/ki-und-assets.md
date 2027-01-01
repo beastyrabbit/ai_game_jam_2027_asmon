@@ -111,3 +111,7 @@ Codex hat mit Python und Blender 5.3.1 die sechs Organismen geformt, ihre vier D
 ### Baumkronen im Baumgarten
 
 Codex hat mit Python und Blender 5.3.1 die acht modularen Kronenteile mit je zwei Wuchsformen und vier Detailstufen erzeugt, den Baumgarten neu zusammengesetzt, die FBX geprüft und die Ansichten gerendert. Pillow setzt die Tafeln zusammen. Das bestehende Bild T_Krone enthält die bereits dokumentierte CC0-Weidenrinde von Poly Haven und die selbst erzeugten Blattfarben. Keine neuen Fremddaten.
+
+### Korrekturen am Baumgarten
+
+Codex hat den Schirmbaum mit dem vorhandenen Sumpflandbild verglichen, die Honigfarbe angepasst, die Segelspitzen feiner unterteilt und die Sonnenkieme in Ocker und Bernstein eingefärbt. Blender und Python prüfen die Auflage des Bewuchses und mischen die Rindenrichtungen an den Übergängen. Keine neuen Fremddaten.

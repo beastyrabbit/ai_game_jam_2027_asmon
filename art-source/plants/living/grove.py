@@ -66,7 +66,7 @@ def wood_material(number):
         pos.operation = "MULTIPLY"
         tx = node("TexImage", pos.outputs[0])
         tx.projection = "BOX"
-        tx.projection_blend = 0.16
+        tx.projection_blend = 0.82
         tx.image = im
         return tx.outputs[0]
 
@@ -106,7 +106,7 @@ leaf_map = load_map("detail/T_Krone.png")
 leaf_map.colorspace_settings.name = "sRGB"
 palettes = {
     "Moos": (1, 1, 1),
-    "Honig": (2.42, 0.66, 0.092),
+    "Honig": (2.46, 1.37, 0.065),
     "Karmin": (1.94, 0.083, 0.15),
 }
 
