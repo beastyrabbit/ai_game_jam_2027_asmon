@@ -576,4 +576,58 @@ bool FOutpostMenuSessionOverlayTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostUiFocusStackTest,
+	"Outpost.Menu.UiFocusStackPriorityAndRestore",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::ServerContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostUiFocusStackTest::RunTest(const FString&)
+{
+	FOutpostUiFocusStack Stack;
+	TestTrue(TEXT("stack starts empty"), Stack.IsEmpty());
+	TestEqual(TEXT("empty stack top is None"), Stack.Top(), EOutpostUiLayer::None);
+	TestTrue(TEXT("inventory can open when stack empty"), Stack.CanOpenOrReceiveInput(EOutpostUiLayer::Inventory));
+	TestTrue(TEXT("world map can open when stack empty"), Stack.CanOpenOrReceiveInput(EOutpostUiLayer::WorldMap));
+
+	// 1. EndingScreen blocks Bag / Inventory, Questbook and WorldMap hotkeys (reviewer finding #1).
+	Stack.Push(EOutpostUiLayer::EndingScreen);
+	TestEqual(TEXT("top is EndingScreen"), Stack.Top(), EOutpostUiLayer::EndingScreen);
+	TestTrue(TEXT("EndingScreen receives input"), Stack.CanOpenOrReceiveInput(EOutpostUiLayer::EndingScreen));
+	TestFalse(TEXT("Inventory blocked while EndingScreen is open"), Stack.CanOpenOrReceiveInput(EOutpostUiLayer::Inventory));
+	TestFalse(TEXT("Questbook blocked while EndingScreen is open"), Stack.CanOpenOrReceiveInput(EOutpostUiLayer::Questbook));
+	TestFalse(TEXT("WorldMap blocked while EndingScreen is open"), Stack.CanOpenOrReceiveInput(EOutpostUiLayer::WorldMap));
+	TestTrue(TEXT("MainOrEscapeMenu outranks EndingScreen"), Stack.CanOpenOrReceiveInput(EOutpostUiLayer::MainOrEscapeMenu));
+
+	// 2. Main/Escape Menu over EndingScreen: menu takes focus, closing menu restores EndingScreen (finding #2).
+	Stack.Push(EOutpostUiLayer::MainOrEscapeMenu);
+	TestEqual(TEXT("MainOrEscapeMenu sits above EndingScreen"), Stack.Top(), EOutpostUiLayer::MainOrEscapeMenu);
+	TestFalse(TEXT("EndingScreen blocked while MainOrEscapeMenu is open"), Stack.CanOpenOrReceiveInput(EOutpostUiLayer::EndingScreen));
+	Stack.Remove(EOutpostUiLayer::MainOrEscapeMenu);
+	TestEqual(TEXT("Closing MainOrEscapeMenu restores EndingScreen as top"), Stack.Top(), EOutpostUiLayer::EndingScreen);
+	TestTrue(TEXT("EndingScreen regains input after menu closes"), Stack.CanOpenOrReceiveInput(EOutpostUiLayer::EndingScreen));
+
+	// 3. Even if EndingScreen is pushed while MainMenu is already open, MainMenu stays on top until closed.
+	Stack.Clear();
+	Stack.Push(EOutpostUiLayer::MainOrEscapeMenu);
+	Stack.Push(EOutpostUiLayer::EndingScreen);
+	TestEqual(TEXT("MainOrEscapeMenu stays above late-pushed EndingScreen"), Stack.Top(), EOutpostUiLayer::MainOrEscapeMenu);
+	Stack.Remove(EOutpostUiLayer::MainOrEscapeMenu);
+	TestEqual(TEXT("EndingScreen becomes top once MainMenu closes"), Stack.Top(), EOutpostUiLayer::EndingScreen);
+	Stack.Remove(EOutpostUiLayer::EndingScreen);
+	TestTrue(TEXT("stack empty after closing EndingScreen"), Stack.IsEmpty());
+
+	// 4. Gameplay windows (Inventory -> EscapeMenu -> restore Inventory).
+	Stack.Push(EOutpostUiLayer::Inventory);
+	TestEqual(TEXT("Inventory on top"), Stack.Top(), EOutpostUiLayer::Inventory);
+	TestFalse(TEXT("WorldMap blocked while Inventory open"), Stack.CanOpenOrReceiveInput(EOutpostUiLayer::WorldMap));
+	Stack.Push(EOutpostUiLayer::MainOrEscapeMenu);
+	TestEqual(TEXT("EscapeMenu above Inventory"), Stack.Top(), EOutpostUiLayer::MainOrEscapeMenu);
+	Stack.Remove(EOutpostUiLayer::MainOrEscapeMenu);
+	TestEqual(TEXT("Inventory restored when EscapeMenu closes"), Stack.Top(), EOutpostUiLayer::Inventory);
+	Stack.Remove(EOutpostUiLayer::Inventory);
+	TestEqual(TEXT("None restored when all windows closed"), Stack.Top(), EOutpostUiLayer::None);
+
+	return true;
+}
+
 #endif

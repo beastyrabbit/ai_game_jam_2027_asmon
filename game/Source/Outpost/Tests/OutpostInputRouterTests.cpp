@@ -138,6 +138,30 @@ bool FOutpostInputRouterChordsAndTapHoldTest::RunTest(const FString&)
 		TestEqual(TEXT("new key K releases cleanly"), FireReleaseCount, 2);
 	}
 
+	// 7. Reentrant ResetAllInputs() inside a hold callback (e.g. View-hold opening Questbook) must not mutate PendingTapHolds during iteration!
+	int32 QuestsHoldCount = 0;
+	int32 ShowAllHoldCount = 0;
+	Router.BindAction(TEXT("Quests"), [&](bool bPressed)
+	{
+		if (bPressed)
+		{
+			++QuestsHoldCount;
+			// Simulates Questbook opening and calling UOutpostMenuSubsystem::OnResetGameplayInput -> Core.ResetAllInputs()
+			Router.ResetAllInputs();
+		}
+	});
+	Router.BindAction(TEXT("ShowEverything"), [&](bool bPressed)
+	{
+		if (bPressed) { ++ShowAllHoldCount; }
+	});
+	Router.HandleKeyDown(EKeys::Gamepad_Special_Left); // View -> Map (tap) / Quests (hold)
+	Router.HandleKeyDown(EKeys::Gamepad_DPad_Up);      // DPad Up -> Goggles (tap) / ShowEverything (hold)
+	Router.Tick(0.45f);
+	TestEqual(TEXT("View hold triggered Quests safely despite reentrant ResetAllInputs"), QuestsHoldCount, 1);
+	TestEqual(TEXT("Remaining due holds in same tick aborted cleanly after ResetAllInputs"), ShowAllHoldCount, 0);
+	TestFalse(TEXT("No active Quests action left after reentrant reset"), Router.IsActionActive(TEXT("Quests")));
+	TestFalse(TEXT("No active ShowEverything action left after reentrant reset"), Router.IsActionActive(TEXT("ShowEverything")));
+
 	return true;
 }
 

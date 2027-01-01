@@ -324,6 +324,9 @@ bool FOutpostInputRouterCore::HandleKeyUp(const FKey& Key)
 void FOutpostInputRouterCore::Tick(float DeltaSeconds)
 {
 	const float Dt = FMath::Max(0.f, DeltaSeconds);
+	// Collect actions due before dispatching so callbacks (e.g. View-hold opening Questbook and calling ResetAllInputs)
+	// can safely clear PendingTapHolds without mutating the array while iterating over it.
+	TArray<FName, TInlineAllocator<4>> ActionsToFire;
 	for (FPendingTapHold& Entry : PendingTapHolds)
 	{
 		if (Entry.bHoldFired)
@@ -335,8 +338,17 @@ void FOutpostInputRouterCore::Tick(float DeltaSeconds)
 		{
 			Entry.bHoldFired = true;
 			ActiveKeyToAction.Add(Entry.Key, { Entry.HoldActionId, Entry.Device });
-			DispatchActionState(Entry.HoldActionId, true);
+			ActionsToFire.Add(Entry.HoldActionId);
 		}
+	}
+	const uint32 StartGen = ResetGeneration;
+	for (const FName ActionId : ActionsToFire)
+	{
+		if (ResetGeneration != StartGen)
+		{
+			break;
+		}
+		DispatchActionState(ActionId, true);
 	}
 }
 
@@ -412,6 +424,7 @@ bool FOutpostInputRouterCore::HandleAnalogAxis(const FKey& Key, float Value)
 
 void FOutpostInputRouterCore::ResetAllInputs()
 {
+	++ResetGeneration;
 	// Collect active actions before clearing maps so listeners see clean state inside their release callbacks.
 	TArray<FName> ActionsToRelease;
 	for (const TPair<FName, int32>& Pair : ActiveActionRefCount)
@@ -692,7 +705,13 @@ bool UOutpostInputRouter::HandlePreKeyDown(const FKeyEvent& KeyEvent)
 {
 	if (IsGameplayInputBlocked()) { return false; }
 	Core.HandleKeyDown(KeyEvent.GetKey(), KeyEvent.IsRepeat());
-	return false; // Observe without swallowing Slate UI focus events
+	// If handling this key just opened an overlay (e.g. M opening the World Map), swallow the same KeyDown event
+	// so Slate does not also forward it to the newly focused widget and immediately close it on the same press.
+	if (IsGameplayInputBlocked())
+	{
+		return true;
+	}
+	return false;
 }
 
 bool UOutpostInputRouter::HandlePreKeyUp(const FKeyEvent& KeyEvent)

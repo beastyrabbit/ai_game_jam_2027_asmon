@@ -22,6 +22,7 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "OutpostAudio.h"
+#include "OutpostGraybox.h"
 #include "OutpostHud.h"
 #include "OutpostInputRouter.h"
 #include "OutpostInventory.h"
@@ -40,10 +41,33 @@ namespace
 {
 	const FString QuestUiLocNamespace = TEXT("Outpost.QuestUi");
 
-	// Known layer transition points in Unreal cm (matching karte/ebenen.json & questbuch/karte.js):
-	// Hall door between Outside and Hall, and Nest hatch between Hall/Outside and Under Relief.
-	const FVector2f HallDoorXYCm(-300.f, -200.f);
-	const FVector2f NestHatchXYCm(-1800.f, 1200.f);
+	// Canonical fallback transition coordinates matching real graybox.json markers/boxes
+	// when UOutpostGrayboxData is not available (e.g. standalone rule unit tests).
+	const FVector2f FallbackNordtorXYCm(-3800.f, -6200.f);        // Nordtor (vorplatz <-> raum1_eingangshalle)
+	const FVector2f FallbackOsttorXYCm(2250.f, 0.f);              // sperre_osttor (raum4_innenhof <-> aussen_hof Ost)
+	const FVector2f FallbackSuedtorXYCm(0.f, 2250.f);             // sperre_suedtor (raum4_innenhof <-> aussen_hof Sued)
+	const FVector2f FallbackRoofAccessXYCm(1569.78f, 1569.78f);   // sperre_dach (raum4_innenhof Galerie -> aussen_dach)
+	const FVector2f FallbackNestDescentXYCm(-4600.f, 0.f);        // bodenplatte_porter (raum5_porter -> nest1_schleuse)
+	const FVector2f FallbackNestLiftBottomXYCm(800.f, 1800.f);    // Aufzug hinter den Eiern (nest6_hoehle)
+	const FVector2f FallbackNestLiftTopXYCm(-4600.f, 2000.f);     // Ankunft beim Porter (raum5_porter)
+
+	void BuildDefaultTransitions(TArray<FOutpostLayerTransition>& OutTransitions)
+	{
+		OutTransitions.Reset();
+		// Outside <-> Hall (real outer/inner boundary passages from graybox.json + ebenen.json)
+		OutTransitions.Add({ EOutpostMapLayer::Outside, EOutpostMapLayer::Hall, FallbackNordtorXYCm, FallbackNordtorXYCm, false, TEXT("Nordtor") });
+		OutTransitions.Add({ EOutpostMapLayer::Hall, EOutpostMapLayer::Outside, FallbackNordtorXYCm, FallbackNordtorXYCm, false, TEXT("Nordtor") });
+		OutTransitions.Add({ EOutpostMapLayer::Outside, EOutpostMapLayer::Hall, FallbackOsttorXYCm, FallbackOsttorXYCm, false, TEXT("sperre_osttor") });
+		OutTransitions.Add({ EOutpostMapLayer::Hall, EOutpostMapLayer::Outside, FallbackOsttorXYCm, FallbackOsttorXYCm, false, TEXT("sperre_osttor") });
+		OutTransitions.Add({ EOutpostMapLayer::Outside, EOutpostMapLayer::Hall, FallbackSuedtorXYCm, FallbackSuedtorXYCm, false, TEXT("sperre_suedtor") });
+		OutTransitions.Add({ EOutpostMapLayer::Hall, EOutpostMapLayer::Outside, FallbackSuedtorXYCm, FallbackSuedtorXYCm, false, TEXT("sperre_suedtor") });
+		// Hall -> Outside (Roof access via sperre_dach)
+		OutTransitions.Add({ EOutpostMapLayer::Hall, EOutpostMapLayer::Outside, FallbackRoofAccessXYCm, FallbackRoofAccessXYCm, true, TEXT("sperre_dach") });
+		// Hall -> Nest (descent at bodenplatte_porter)
+		OutTransitions.Add({ EOutpostMapLayer::Hall, EOutpostMapLayer::Nest, FallbackNestDescentXYCm, FVector2f(-5400.f, 0.f), false, TEXT("Abstieg") });
+		// Nest -> Hall (exit via lift behind the eggs)
+		OutTransitions.Add({ EOutpostMapLayer::Nest, EOutpostMapLayer::Hall, FallbackNestLiftBottomXYCm, FallbackNestLiftTopXYCm, false, TEXT("Aufzug") });
+	}
 
 	EOutpostMapLayer ParseMapLayerName(FName LayerName)
 	{
@@ -177,29 +201,191 @@ namespace OutpostQuestUiRules
 		return Name.StartsWith(TEXT("de"), ESearchCase::IgnoreCase);
 	}
 
-	FOutpostResolvedMapTarget ResolveTargetForLayer(
-		const FOutpostQuestTargetInfo& Target,
-		EOutpostMapLayer ActiveLayer,
-		const FVector2f& PlayerXYCm)
+	void BuildTransitionsFromGraybox(const UOutpostGrayboxData* Graybox, TArray<FOutpostLayerTransition>& OutTransitions)
 	{
-		FOutpostResolvedMapTarget Out;
-		const EOutpostMapLayer TargetLayer = ParseMapLayerName(Target.MapLayer);
-		if (TargetLayer == ActiveLayer)
+		OutTransitions.Reset();
+		if (!Graybox || !Graybox->IsLoaded())
 		{
-			Out.DisplayXYCm = FVector2f(static_cast<float>(Target.LocationCm.X), static_cast<float>(Target.LocationCm.Y));
-			Out.bIsSearchCircle = (Target.Kind == EOutpostQuestTargetKind::SearchCircle && Target.SearchRadiusCm > 50.f);
-			Out.DisplaySearchRadiusCm = Out.bIsSearchCircle ? Target.SearchRadiusCm : 0.f;
-			Out.bOnOtherLayer = false;
+			BuildDefaultTransitions(OutTransitions);
+			return;
+		}
+
+		auto FindMarkerXY = [Graybox](const TCHAR* NameNeedle, FVector2f& OutXY) -> bool
+		{
+			for (const FOutpostGrayboxMarker& M : Graybox->Markers())
+			{
+				if (M.Name.Equals(NameNeedle, ESearchCase::IgnoreCase) || M.Name.Contains(NameNeedle, ESearchCase::IgnoreCase))
+				{
+					OutXY = FVector2f(static_cast<float>(M.Pos.X), static_cast<float>(M.Pos.Y));
+					return true;
+				}
+			}
+			return false;
+		};
+		auto FindBoxZoneXY = [Graybox](FName ZoneName, FVector2f& OutXY) -> bool
+		{
+			if (ZoneName.IsNone()) { return false; }
+			for (const FOutpostGrayboxBox& B : Graybox->Boxes())
+			{
+				if (B.Zone == ZoneName)
+				{
+					OutXY = FVector2f(static_cast<float>(B.Center.X), static_cast<float>(B.Center.Y));
+					return true;
+				}
+			}
+			return false;
+		};
+
+		// 1. Outside <-> Hall doors & passages from graybox markers and OpenAfterH2 boundary gates
+		//    (Nordtor connects vorplatz <-> raum1_eingangshalle; sperre_osttor & sperre_suedtor connect raum4_innenhof <-> aussen_hof).
+		bool bHasHallPassage = false;
+		FVector2f NordtorXY;
+		if (FindMarkerXY(TEXT("Nordtor"), NordtorXY))
+		{
+			OutTransitions.Add({ EOutpostMapLayer::Outside, EOutpostMapLayer::Hall, NordtorXY, NordtorXY, false, TEXT("Nordtor") });
+			OutTransitions.Add({ EOutpostMapLayer::Hall, EOutpostMapLayer::Outside, NordtorXY, NordtorXY, false, TEXT("Nordtor") });
+			bHasHallPassage = true;
+		}
+		const FName HallBoundaryGates[] = { FName(TEXT("sperre_osttor")), FName(TEXT("sperre_suedtor")) };
+		for (const FName GateZone : HallBoundaryGates)
+		{
+			FVector2f GateXY;
+			if (FindBoxZoneXY(GateZone, GateXY))
+			{
+				OutTransitions.Add({ EOutpostMapLayer::Outside, EOutpostMapLayer::Hall, GateXY, GateXY, false, GateZone.ToString() });
+				OutTransitions.Add({ EOutpostMapLayer::Hall, EOutpostMapLayer::Outside, GateXY, GateXY, false, GateZone.ToString() });
+				bHasHallPassage = true;
+			}
+		}
+		if (!bHasHallPassage)
+		{
+			OutTransitions.Add({ EOutpostMapLayer::Outside, EOutpostMapLayer::Hall, FallbackNordtorXYCm, FallbackNordtorXYCm, false, TEXT("Nordtor") });
+			OutTransitions.Add({ EOutpostMapLayer::Hall, EOutpostMapLayer::Outside, FallbackNordtorXYCm, FallbackNordtorXYCm, false, TEXT("Nordtor") });
+			OutTransitions.Add({ EOutpostMapLayer::Outside, EOutpostMapLayer::Hall, FallbackOsttorXYCm, FallbackOsttorXYCm, false, TEXT("sperre_osttor") });
+			OutTransitions.Add({ EOutpostMapLayer::Hall, EOutpostMapLayer::Outside, FallbackOsttorXYCm, FallbackOsttorXYCm, false, TEXT("sperre_osttor") });
+			OutTransitions.Add({ EOutpostMapLayer::Outside, EOutpostMapLayer::Hall, FallbackSuedtorXYCm, FallbackSuedtorXYCm, false, TEXT("sperre_suedtor") });
+			OutTransitions.Add({ EOutpostMapLayer::Hall, EOutpostMapLayer::Outside, FallbackSuedtorXYCm, FallbackSuedtorXYCm, false, TEXT("sperre_suedtor") });
+		}
+
+		// 2. Roof access (sperre_dach) for high roof targets like H9 Dach
+		FVector2f RoofXY = FallbackRoofAccessXYCm;
+		const FName RoofGateZone = !Graybox->Outside().RoofGate.IsNone() ? Graybox->Outside().RoofGate : FName(TEXT("sperre_dach"));
+		FindBoxZoneXY(RoofGateZone, RoofXY);
+		OutTransitions.Add({ EOutpostMapLayer::Hall, EOutpostMapLayer::Outside, RoofXY, RoofXY, true, RoofGateZone.ToString() });
+
+		// 3. Hall -> Nest descent (bodenplatte_porter / nest1_schleuse -> Schleuse)
+		FVector2f DescentEntryXY = FallbackNestDescentXYCm;
+		if (!FindBoxZoneXY(FName(TEXT("bodenplatte_porter")), DescentEntryXY))
+		{
+			FindBoxZoneXY(FName(TEXT("nest1_schleuse")), DescentEntryXY);
+		}
+		FVector2f DescentExitXY(-5400.f, 0.f);
+		FindMarkerXY(TEXT("Schleuse"), DescentExitXY);
+		OutTransitions.Add({ EOutpostMapLayer::Hall, EOutpostMapLayer::Nest, DescentEntryXY, DescentExitXY, false, TEXT("Abstieg") });
+
+		// 4. Nest -> Hall exit lift ("Aufzug hinter den Eiern" / Lift.Path[0] -> "Ankunft beim Porter" / Lift.Path.Last)
+		FVector2f LiftBottomXY = FallbackNestLiftBottomXYCm;
+		FVector2f LiftTopXY = FallbackNestLiftTopXYCm;
+		if (!Graybox->Lift().Path.IsEmpty())
+		{
+			const FVector& Start = Graybox->Lift().Path[0];
+			const FVector& End = Graybox->Lift().Path.Last();
+			LiftBottomXY = FVector2f(static_cast<float>(Start.X), static_cast<float>(Start.Y));
+			LiftTopXY = FVector2f(static_cast<float>(End.X), static_cast<float>(End.Y));
 		}
 		else
 		{
-			// Target is on another floor: snap marker to the nearest transition (stairs/hatch) and measure distance to it.
-			const bool bInvolvesNest = (ActiveLayer == EOutpostMapLayer::Nest || TargetLayer == EOutpostMapLayer::Nest);
-			Out.DisplayXYCm = bInvolvesNest ? NestHatchXYCm : HallDoorXYCm;
-			Out.bIsSearchCircle = false;
-			Out.DisplaySearchRadiusCm = 0.f;
-			Out.bOnOtherLayer = true;
+			FindMarkerXY(TEXT("Aufzug hinter den Eiern"), LiftBottomXY);
+			FindMarkerXY(TEXT("Ankunft beim Porter"), LiftTopXY);
 		}
+		OutTransitions.Add({ EOutpostMapLayer::Nest, EOutpostMapLayer::Hall, LiftBottomXY, LiftTopXY, false, TEXT("Aufzug") });
+	}
+
+	static bool PickBestTransition(
+		const TArray<FOutpostLayerTransition>& Transitions,
+		EOutpostMapLayer FromLayer,
+		EOutpostMapLayer ToLayer,
+		const FVector2f& PlayerXYCm,
+		const FVector2f& TargetXYCm,
+		bool bPreferRoof,
+		FOutpostLayerTransition& OutChosen)
+	{
+		bool bFound = false;
+		float BestScore = TNumericLimits<float>::Max();
+		for (const FOutpostLayerTransition& T : Transitions)
+		{
+			if (T.FromLayer != FromLayer || T.ToLayer != ToLayer) { continue; }
+			if (bPreferRoof && !T.bRoofTransition) { continue; }
+			if (!bPreferRoof && T.bRoofTransition) { continue; }
+			const float Score = FVector2f::Distance(PlayerXYCm, T.EntryXYCm) + FVector2f::Distance(T.ExitXYCm, TargetXYCm);
+			if (Score < BestScore)
+			{
+				BestScore = Score;
+				OutChosen = T;
+				bFound = true;
+			}
+		}
+		return bFound;
+	}
+
+	FOutpostResolvedMapTarget ResolveTargetForLayer(
+		const FOutpostQuestTargetInfo& Target,
+		EOutpostMapLayer ActiveLayer,
+		const FVector2f& PlayerXYCm,
+		const TArray<FOutpostLayerTransition>* OptionalTransitions)
+	{
+		FOutpostResolvedMapTarget Out;
+		const EOutpostMapLayer TargetLayer = ParseMapLayerName(Target.MapLayer);
+		const FVector2f TargetXYCm(static_cast<float>(Target.LocationCm.X), static_cast<float>(Target.LocationCm.Y));
+		if (TargetLayer == ActiveLayer)
+		{
+			Out.DisplayXYCm = TargetXYCm;
+			Out.bIsSearchCircle = (Target.Kind == EOutpostQuestTargetKind::SearchCircle && Target.SearchRadiusCm > 50.f);
+			Out.DisplaySearchRadiusCm = Out.bIsSearchCircle ? Target.SearchRadiusCm : 0.f;
+			Out.bOnOtherLayer = false;
+			Out.DistanceMeters = FVector2f::Distance(PlayerXYCm, Out.DisplayXYCm) * 0.01f;
+			return Out;
+		}
+
+		TArray<FOutpostLayerTransition> DefaultList;
+		const TArray<FOutpostLayerTransition>& Transitions = (OptionalTransitions && !OptionalTransitions->IsEmpty())
+			? *OptionalTransitions
+			: (BuildDefaultTransitions(DefaultList), DefaultList);
+
+		const bool bHighRoofTarget = (TargetLayer == EOutpostMapLayer::Outside && Target.LocationCm.Z >= 1200.0);
+		FOutpostLayerTransition Chosen;
+		bool bResolved = false;
+
+		// 1. High roof target from Hall -> roof gate (sperre_dach)
+		if (ActiveLayer == EOutpostMapLayer::Hall && bHighRoofTarget)
+		{
+			bResolved = PickBestTransition(Transitions, EOutpostMapLayer::Hall, EOutpostMapLayer::Outside, PlayerXYCm, TargetXYCm, true, Chosen);
+		}
+		// 2. Direct transition matching (ActiveLayer -> TargetLayer) by direction & shortest total route
+		if (!bResolved)
+		{
+			bResolved = PickBestTransition(Transitions, ActiveLayer, TargetLayer, PlayerXYCm, TargetXYCm, false, Chosen);
+		}
+		// 3. Two-hop route via Hall:
+		//    - Nest -> Outside exits Nest via the lift (Nest -> Hall)
+		//    - Outside -> Nest enters Hall via the nearest door toward the Nest descent (Hall -> Nest)
+		if (!bResolved && ActiveLayer == EOutpostMapLayer::Nest && TargetLayer == EOutpostMapLayer::Outside)
+		{
+			bResolved = PickBestTransition(Transitions, EOutpostMapLayer::Nest, EOutpostMapLayer::Hall, PlayerXYCm, TargetXYCm, false, Chosen);
+		}
+		if (!bResolved && ActiveLayer == EOutpostMapLayer::Outside && TargetLayer == EOutpostMapLayer::Nest)
+		{
+			FOutpostLayerTransition Descent;
+			const FVector2f DescentGoal = PickBestTransition(Transitions, EOutpostMapLayer::Hall, EOutpostMapLayer::Nest, PlayerXYCm, TargetXYCm, false, Descent)
+				? Descent.EntryXYCm
+				: FallbackNestDescentXYCm;
+			bResolved = PickBestTransition(Transitions, EOutpostMapLayer::Outside, EOutpostMapLayer::Hall, PlayerXYCm, DescentGoal, false, Chosen);
+		}
+
+		Out.DisplayXYCm = bResolved ? Chosen.EntryXYCm : FallbackNordtorXYCm;
+		Out.bIsSearchCircle = false;
+		Out.DisplaySearchRadiusCm = 0.f;
+		Out.bOnOtherLayer = true;
 		Out.DistanceMeters = FVector2f::Distance(PlayerXYCm, Out.DisplayXYCm) * 0.01f;
 		return Out;
 	}
@@ -356,6 +542,12 @@ public:
 		const bool bIsAccept = (Key == EKeys::Enter || Key == EKeys::SpaceBar || Key == VirtualAcceptKey || Key == EKeys::Gamepad_FaceButton_Bottom);
 		Sub->SetLastInputWasGamepad(Key.IsGamepadKey());
 
+		// Only accept Questbook hotkeys/input when Questbook is permitted on the unified UI focus stack
+		if (const UOutpostMenuSubsystem* Menu = UOutpostMenuSubsystem::Get(Sub); Menu && !Menu->CanUiLayerReceiveInput(EOutpostUiLayer::Questbook))
+		{
+			return false;
+		}
+
 		// Keyboard toggle for Questbook (L or rebound Quests key).
 		// Controller uses View-hold via UOutpostInputRouter ("Quests" hold rule) so View-tap still opens Map.
 		if (!Key.IsGamepadKey())
@@ -367,23 +559,6 @@ public:
 			const FKey EffectiveKey = BoundQuestsKey.IsValid() ? BoundQuestsKey : EKeys::L;
 			if (Key == EffectiveKey)
 			{
-				if (!bQuestbookOpen)
-				{
-					if (UOutpostMenuSubsystem* Menu = UOutpostMenuSubsystem::Get(Sub); Menu && Menu->IsMenuOpen())
-					{
-						return false;
-					}
-					if (UGameInstance* GI = Sub->GetGameInstance())
-					{
-						if (APlayerController* PC = GI->GetFirstLocalPlayerController())
-						{
-							if (const AOutpostHUD* Hud = Cast<AOutpostHUD>(PC->GetHUD()); Hud && Hud->IsEndingScreenOpen())
-							{
-								return false;
-							}
-						}
-					}
-				}
 				Sub->ToggleQuestbook();
 				return true;
 			}
@@ -1289,8 +1464,8 @@ void UOutpostQuestUiSubsystem::BindRouterQuestsHoldIfNeeded()
 		{
 			RouterQuestsHandle = Router->BindActionPressed(FName(TEXT("Quests")), [this]()
 			{
-				// Controller View-hold (0.35s) triggers "Quests" via UOutpostInputRouter; keyboard L is handled directly in ProcessPreKeyDown.
-				if (UOutpostMenuSubsystem* Menu = UOutpostMenuSubsystem::Get(this); Menu && Menu->IsMenuOpen())
+				// Controller View-hold (0.35s) triggers "Quests" via UOutpostInputRouter; respect unified UI focus stack.
+				if (const UOutpostMenuSubsystem* Menu = UOutpostMenuSubsystem::Get(this); Menu && !Menu->CanUiLayerReceiveInput(EOutpostUiLayer::Questbook))
 				{
 					return;
 				}
@@ -1467,6 +1642,11 @@ bool UOutpostQuestUiSubsystem::IsQuestbookOpen() const
 	return QuestUiWidget.IsValid() && QuestUiWidget->IsQuestbookOpen();
 }
 
+TSharedPtr<SWidget> UOutpostQuestUiSubsystem::GetFocusWidget() const
+{
+	return QuestUiWidget;
+}
+
 void UOutpostQuestUiSubsystem::ToggleQuestbook()
 {
 	EnsureWidgetAttached();
@@ -1516,14 +1696,19 @@ void UOutpostQuestUiSubsystem::ReleaseInputLock()
 
 void UOutpostQuestUiSubsystem::UpdateInputMode()
 {
-	if (UOutpostMenuSubsystem* Menu = UOutpostMenuSubsystem::Get(this); Menu && Menu->IsMenuOpen())
+	// Delegate focus/cursor ownership to the unified UI stack so closing Questbook restores any layer below.
+	if (UOutpostMenuSubsystem* Menu = UOutpostMenuSubsystem::Get(this))
 	{
-		ReleaseInputLock();
-		return;
-	}
-	if (UOutpostInventoryUiSubsystem* InvUi = UOutpostInventoryUiSubsystem::Get(this); InvUi && InvUi->IsAnyWindowOpen())
-	{
-		ReleaseInputLock();
+		if (IsQuestbookOpen())
+		{
+			OnResetGameplayInput.Broadcast();
+			Menu->PushUiLayer(EOutpostUiLayer::Questbook);
+		}
+		else
+		{
+			ReleaseInputLock();
+			Menu->PopUiLayer(EOutpostUiLayer::Questbook);
+		}
 		return;
 	}
 	UGameInstance* GI = GetGameInstance();

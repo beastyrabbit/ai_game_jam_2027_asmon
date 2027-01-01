@@ -27,6 +27,95 @@ enum class EOutpostMenuScreen : uint8
 	ConnectionOverlay,
 };
 
+/** Unified UI overlay stack layers so only the topmost open window owns input focus and mouse cursor. */
+UENUM()
+enum class EOutpostUiLayer : uint8
+{
+	None,
+	WorldMap,
+	Inventory,
+	Questbook,
+	EndingScreen,
+	MainOrEscapeMenu,
+};
+
+/**
+ * Pure, unit-testable modal/floating window stack.
+ * Enforces priority tiers: MainOrEscapeMenu > EndingScreen > gameplay windows (Questbook/Inventory/WorldMap).
+ * Only the topmost layer owns keyboard/controller focus and mouse cursor; closing restores the next layer below.
+ */
+struct FOutpostUiFocusStack
+{
+	static int32 GetLayerTier(EOutpostUiLayer Layer)
+	{
+		switch (Layer)
+		{
+		case EOutpostUiLayer::MainOrEscapeMenu: return 3;
+		case EOutpostUiLayer::EndingScreen: return 2;
+		case EOutpostUiLayer::WorldMap:
+		case EOutpostUiLayer::Inventory:
+		case EOutpostUiLayer::Questbook: return 1;
+		default: return 0;
+		}
+	}
+
+	void Push(EOutpostUiLayer Layer)
+	{
+		if (Layer == EOutpostUiLayer::None) { return; }
+		Stack.Remove(Layer);
+		const int32 Tier = GetLayerTier(Layer);
+		int32 InsertIdx = Stack.Num();
+		while (InsertIdx > 0 && GetLayerTier(Stack[InsertIdx - 1]) > Tier)
+		{
+			--InsertIdx;
+		}
+		Stack.Insert(Layer, InsertIdx);
+	}
+
+	void Remove(EOutpostUiLayer Layer)
+	{
+		Stack.Remove(Layer);
+	}
+
+	void Clear()
+	{
+		Stack.Reset();
+	}
+
+	bool Contains(EOutpostUiLayer Layer) const
+	{
+		return Stack.Contains(Layer);
+	}
+
+	EOutpostUiLayer Top() const
+	{
+		return Stack.IsEmpty() ? EOutpostUiLayer::None : Stack.Last();
+	}
+
+	bool IsEmpty() const
+	{
+		return Stack.IsEmpty();
+	}
+
+	/** True when Layer is the topmost active layer, or no window is open (gameplay hotkeys allowed). */
+	bool CanOpenOrReceiveInput(EOutpostUiLayer Layer) const
+	{
+		const EOutpostUiLayer CurTop = Top();
+		if (CurTop == EOutpostUiLayer::None)
+		{
+			return true;
+		}
+		if (CurTop == Layer)
+		{
+			return true;
+		}
+		// Higher-tier modal layers (MainOrEscapeMenu / EndingScreen) strictly block lower layers.
+		return GetLayerTier(Layer) > GetLayerTier(CurTop);
+	}
+
+	TArray<EOutpostUiLayer> Stack;
+};
+
 UENUM()
 enum class EOutpostMenuSubPage : uint8
 {
@@ -427,6 +516,13 @@ public:
 	bool IsUsingGamepad() const { return bLastInputWasGamepad; }
 	void SetLastInputWasGamepad(bool bGamepad);
 
+	/** Unified window focus/cursor stack shared by Menu, Ending screen, Questbook, Inventory and World Map. */
+	void PushUiLayer(EOutpostUiLayer Layer);
+	void PopUiLayer(EOutpostUiLayer Layer);
+	EOutpostUiLayer GetTopUiLayer() const { return UiFocusStack.Top(); }
+	bool CanUiLayerReceiveInput(EOutpostUiLayer Layer) const { return UiFocusStack.CanOpenOrReceiveInput(Layer); }
+	void SyncTopmostUiFocus();
+
 	/** Fired whenever any menu opens or tears down so gameplay (OutpostInputRouter / OutpostCharacter) immediately stops fire and clears held states. */
 	FOnOutpostMenuResetGameplayInput OnResetGameplayInput;
 
@@ -450,6 +546,7 @@ private:
 
 	EOutpostMenuScreen CurrentScreen = EOutpostMenuScreen::Closed;
 	EOutpostMenuSubPage CurrentSubPage = EOutpostMenuSubPage::None;
+	FOutpostUiFocusStack UiFocusStack;
 	bool bInitialMainMenuChecked = false;
 	bool bLastInputWasGamepad = false;
 	bool bMenuInputLockApplied = false;
