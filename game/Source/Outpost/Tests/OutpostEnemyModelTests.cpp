@@ -1,0 +1,371 @@
+#if WITH_DEV_AUTOMATION_TESTS
+
+#include "Components/CapsuleComponent.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/Engine.h"
+#include "Engine/EngineTypes.h"
+#include "Engine/GameInstance.h"
+#include "Engine/SkeletalMesh.h"
+#include "Engine/World.h"
+#include "Misc/AutomationTest.h"
+#include "OutpostData.h"
+#include "OutpostEnemy.h"
+#include "OutpostEnemyAnim.h"
+#include "OutpostShapes.h"
+
+namespace
+{
+	struct FModelTestWorld
+	{
+		UGameInstance* GameInstance = nullptr;
+		UWorld* World = nullptr;
+		FWorldContext* WorldContext = nullptr;
+
+		bool Create()
+		{
+			if (!GEngine)
+			{
+				return false;
+			}
+			GameInstance = NewObject<UGameInstance>(GEngine);
+			GameInstance->AddToRoot();
+			World = UWorld::CreateWorld(EWorldType::Game, false, FName(TEXT("OutpostEnemyModelTestWorld")));
+			if (!World)
+			{
+				Destroy();
+				return false;
+			}
+			World->AddToRoot();
+			WorldContext = &GEngine->CreateNewWorldContext(EWorldType::Game);
+			WorldContext->SetCurrentWorld(World);
+			WorldContext->OwningGameInstance = GameInstance;
+			World->SetGameInstance(GameInstance);
+			GameInstance->Init();
+			World->InitializeActorsForPlay(FURL());
+			World->BeginPlay();
+			return true;
+		}
+
+		void Destroy()
+		{
+			if (World)
+			{
+				World->DestroyWorld(false);
+				World->RemoveFromRoot();
+				if (GEngine && WorldContext)
+				{
+					GEngine->DestroyWorldContext(World);
+				}
+				World = nullptr;
+				WorldContext = nullptr;
+			}
+			if (GameInstance)
+			{
+				GameInstance->Shutdown();
+				GameInstance->RemoveFromRoot();
+				GameInstance = nullptr;
+			}
+		}
+
+		~FModelTestWorld() { Destroy(); }
+	};
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostEnemyModelFallbackAndDataTest,
+	"Outpost.Model.FallbackWhenAssetsMissing",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostEnemyModelFallbackAndDataTest::RunTest(const FString& Parameters)
+{
+	// 1. Optional asset loader never fails or crashes when an imported .uasset is not present.
+	USkeletalMesh* Missing = OutpostEnemyAnimRules::TryLoadOptionalAsset<USkeletalMesh>(
+		TEXT("/Game/Enemies/DoesNotExist/SK_MissingModel.SK_MissingModel"));
+	TestNull(TEXT("Missing .uasset safely resolves to nullptr"), Missing);
+
+	FModelTestWorld Harness;
+	if (!TestTrue(TEXT("Model test world created"), Harness.Create()))
+	{
+		return false;
+	}
+	const UOutpostData* Data = UOutpostData::Find(Harness.World);
+	if (!TestNotNull(TEXT("OutpostData loaded"), Data))
+	{
+		return false;
+	}
+
+	// 2. Verify data-driven model entries exist for runner, spitter, shepherd, shooter, porter and broodmother.
+	const int32 RunnerIdx = Data->FindEnemyIndex(TEXT("runner"));
+	const int32 ShepherdIdx = Data->FindEnemyIndex(TEXT("shepherd"));
+	const int32 SpitterIdx = Data->FindEnemyIndex(TEXT("spitter"));
+	const int32 PorterIdx = Data->FindEnemyIndex(TEXT("porter"));
+	if (!TestTrue(TEXT("runner defined"), RunnerIdx != INDEX_NONE)
+		|| !TestTrue(TEXT("shepherd defined"), ShepherdIdx != INDEX_NONE)
+		|| !TestTrue(TEXT("spitter defined"), SpitterIdx != INDEX_NONE)
+		|| !TestTrue(TEXT("porter defined"), PorterIdx != INDEX_NONE))
+	{
+		return false;
+	}
+
+	const FOutpostEnemyModelDef& RunnerModel = Data->Enemies()[RunnerIdx].Model;
+	TestEqual(TEXT("Runner skeletal mesh path matches import_manifest"),
+		RunnerModel.SkeletalMeshPath, FString(TEXT("/Game/Enemies/Beetle/Runner/SK_Beetle_Runner.SK_Beetle_Runner")));
+	TestEqual(TEXT("Runner material path matches M_Beetle"),
+		RunnerModel.MaterialPath, FString(TEXT("/Game/Enemies/Beetle/Shared/M_Beetle.M_Beetle")));
+	TestFalse(TEXT("Runner Idle clip configured"), RunnerModel.AnimIdle.IsEmpty());
+	TestFalse(TEXT("Runner Walk clip configured"), RunnerModel.AnimWalk.IsEmpty());
+	TestFalse(TEXT("Runner Run clip configured"), RunnerModel.AnimRun.IsEmpty());
+	TestFalse(TEXT("Runner ChargeWarn clip configured"), RunnerModel.AnimChargeWarn.IsEmpty());
+	TestFalse(TEXT("Runner ChargeRun clip configured"), RunnerModel.AnimChargeRun.IsEmpty());
+	TestFalse(TEXT("Runner AttackLunge clip configured"), RunnerModel.AnimAttackLunge.IsEmpty());
+	TestFalse(TEXT("Runner HitFront clip configured"), RunnerModel.AnimHitFront.IsEmpty());
+	TestFalse(TEXT("Runner HitLeft clip configured"), RunnerModel.AnimHitLeft.IsEmpty());
+	TestFalse(TEXT("Runner HitRight clip configured"), RunnerModel.AnimHitRight.IsEmpty());
+	TestFalse(TEXT("Runner Stagger clip configured"), RunnerModel.AnimStagger.IsEmpty());
+	TestFalse(TEXT("Runner Death clip configured"), RunnerModel.AnimDeath.IsEmpty());
+	TestFalse(TEXT("Runner additive Snap clip configured"), RunnerModel.AnimSnap.IsEmpty());
+	TestFalse(TEXT("Runner additive Blink clip configured"), RunnerModel.AnimBlink.IsEmpty());
+	TestEqual(TEXT("Runner defines 6 Foot IK legs"), RunnerModel.FootIkLegs.Num(), 6);
+
+	int32 BreakableWithDetachedMesh = 0;
+	for (const FOutpostEnemyBoneHitZoneDef& Zone : RunnerModel.HitZones)
+	{
+		if (Zone.Breakable && !Zone.DetachedMeshPath.IsEmpty())
+		{
+			BreakableWithDetachedMesh++;
+		}
+	}
+	TestEqual(TEXT("Runner defines all 8 breakable parts with detached SM_Beetle_Runner_* meshes"), BreakableWithDetachedMesh, 8);
+
+	// 3. Spawn an enemy whose model file is definitely absent (shepherd): must cleanly fall back to placeholder meshes.
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AOutpostEnemy* Shepherd = Harness.World->SpawnActor<AOutpostEnemy>(FVector(0.f, 0.f, 100.f), FRotator::ZeroRotator, Params);
+	if (!TestNotNull(TEXT("Shepherd spawned"), Shepherd))
+	{
+		return false;
+	}
+	Shepherd->Activate(ShepherdIdx, FVector(0.f, 0.f, 0.f));
+	TestFalse(TEXT("Without imported .uasset, enemy stays on placeholder mode"), Shepherd->IsUsingRealModel());
+	const TArray<TObjectPtr<UStaticMeshComponent>>& Placeholders = Shepherd->GetBossPartMeshes();
+	TestTrue(TEXT("Placeholder body mesh remains visible and hittable"),
+		Placeholders.IsValidIndex(0) && Placeholders[0] && Placeholders[0]->IsVisible()
+		&& Shepherd->FindPart(Placeholders[0]) == 0);
+
+	// 4. Verify real-mesh performance settings (URO + OnlyTickPoseWhenRendered).
+	USkeletalMeshComponent* RealMesh = Shepherd->GetRealMesh();
+	if (TestNotNull(TEXT("RealMesh component exists"), RealMesh))
+	{
+		TestEqual(TEXT("RealMesh ticks pose only when rendered (0 server cost)"),
+			static_cast<int32>(RealMesh->VisibilityBasedAnimTickOption),
+			static_cast<int32>(EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered));
+		TestTrue(TEXT("RealMesh enables Update Rate Optimizations (URO)"),
+			static_cast<bool>(RealMesh->bEnableUpdateRateOptimizations));
+	}
+
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostEnemyModelHitZonesAndReuseTest,
+	"Outpost.Model.EveryBoneHitZoneAndBreakRestoreOnReuse",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostEnemyModelHitZonesAndReuseTest::RunTest(const FString& Parameters)
+{
+	FModelTestWorld Harness;
+	if (!TestTrue(TEXT("Model test world created"), Harness.Create()))
+	{
+		return false;
+	}
+	const UOutpostData* Data = UOutpostData::Find(Harness.World);
+	const int32 RunnerIdx = Data ? Data->FindEnemyIndex(TEXT("runner")) : INDEX_NONE;
+	if (!TestTrue(TEXT("Runner index valid"), RunnerIdx != INDEX_NONE))
+	{
+		return false;
+	}
+
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AOutpostEnemy* Runner = Harness.World->SpawnActor<AOutpostEnemy>(FVector(0.f, 0.f, 100.f), FRotator::ZeroRotator, Params);
+	if (!TestNotNull(TEXT("Runner spawned"), Runner))
+	{
+		return false;
+	}
+	Runner->Activate(RunnerIdx, FVector(0.f, 0.f, 0.f));
+	Runner->ApplyStatOverrides(2000.f, 1.f, 616.f, 12.f, 190.f);
+
+	// Use the real imported skeletal model if present on disk; otherwise activate the exact bone hit-zone colliders for headless CI.
+	if (!Runner->IsUsingRealModel())
+	{
+		Runner->ActivateBoneHitZonesForTest();
+	}
+
+	const FOutpostEnemyModelDef& Model = Runner->Def().Model;
+	TestTrue(TEXT("Runner has >= 11 bone hit zones"), Model.HitZones.Num() >= 11);
+
+	// 1. Every single bone hit zone resolves via FindPart, blocks weapon traces, ignores camera, and applies damage.
+	TArray<int32> BreakableParts;
+	for (const FOutpostEnemyBoneHitZoneDef& ZoneDef : Model.HitZones)
+	{
+		UCapsuleComponent* Zone = Runner->GetBoneHitZone(ZoneDef.Part);
+		if (!TestNotNull(FString::Printf(TEXT("BoneHitZone exists for part %d (%s)"), ZoneDef.Part, *ZoneDef.BoneName), Zone))
+		{
+			continue;
+		}
+		TestEqual(FString::Printf(TEXT("FindPart resolves bone zone %s to part %d"), *ZoneDef.BoneName, ZoneDef.Part),
+			Runner->FindPart(Zone), ZoneDef.Part);
+		TestEqual(FString::Printf(TEXT("Zone %s blocks weapon trace"), *ZoneDef.BoneName),
+			static_cast<int32>(Zone->GetCollisionResponseToChannel(OUTPOST_WEAPON_TRACE)),
+			static_cast<int32>(ECR_Block));
+		TestEqual(FString::Printf(TEXT("Zone %s ignores camera"), *ZoneDef.BoneName),
+			static_cast<int32>(Zone->GetCollisionResponseToChannel(ECC_Camera)),
+			static_cast<int32>(ECR_Ignore));
+		TestEqual(FString::Printf(TEXT("Zone %s weakspot matches enemies.json"), *ZoneDef.BoneName),
+			Runner->IsWeakspot(ZoneDef.Part), ZoneDef.Weakspot);
+
+		const float HpBefore = Runner->GetHealth();
+		Runner->ApplyHit(ZoneDef.Part, 5.f, FVector::ForwardVector, 0.f);
+		TestTrue(FString::Printf(TEXT("Hit on zone %s reduces HP"), *ZoneDef.BoneName),
+			Runner->GetHealth() < HpBefore);
+
+		if (ZoneDef.Breakable)
+		{
+			BreakableParts.Add(ZoneDef.Part);
+		}
+	}
+	TestEqual(TEXT("All 8 breakable beetle parts tested"), BreakableParts.Num(), 8);
+
+	// 2. Break all 8 parts (2 vanes + 6 legs) and verify every broken part is hidden and its collider disabled.
+	for (int32 Part : BreakableParts)
+	{
+		Runner->ApplyHit(Part, 80.f, FVector::ForwardVector, 0.f);
+		TestTrue(FString::Printf(TEXT("Breakable part %d bit set in BrokenParts"), Part),
+			(Runner->GetBrokenPartsMask() & (1u << Part)) != 0);
+		TestTrue(FString::Printf(TEXT("Breakable part %d marked hidden on real model"), Part),
+			Runner->IsRealPartBrokenOrHidden(Part));
+		UCapsuleComponent* Zone = Runner->GetBoneHitZone(Part);
+		TestTrue(FString::Printf(TEXT("Broken part %d hit zone collision disabled"), Part),
+			Zone && Zone->GetCollisionEnabled() == ECollisionEnabled::NoCollision);
+	}
+
+	// 3. Reuse / respawn the enemy: all 8 broken parts must come back intact and hittable!
+	Runner->Activate(RunnerIdx, FVector(200.f, 0.f, 0.f));
+	TestEqual(TEXT("Reused enemy has 0 broken parts"), static_cast<int32>(Runner->GetBrokenPartsMask()), 0);
+	for (int32 Part : BreakableParts)
+	{
+		TestFalse(FString::Printf(TEXT("Reused enemy un-hides part %d"), Part),
+			Runner->IsRealPartBrokenOrHidden(Part));
+		UCapsuleComponent* Zone = Runner->GetBoneHitZone(Part);
+		TestTrue(FString::Printf(TEXT("Reused enemy restores part %d collision"), Part),
+			Zone && Zone->GetCollisionEnabled() == ECollisionEnabled::QueryOnly);
+	}
+
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostEnemyAnimSecondaryIkAndUroTest,
+	"Outpost.Model.AnimBlendSecondaryMotionFootIkAndUro",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostEnemyAnimSecondaryIkAndUroTest::RunTest(const FString& Parameters)
+{
+	// 1. Locomotion blend matches authored Walk (107), Run (492) and ChargeRun (656 cm/s).
+	EOutpostLocomotionClip Pri = EOutpostLocomotionClip::Idle, Sec = EOutpostLocomotionClip::Idle;
+	float SecW = 0.f, Rate = 0.f;
+
+	OutpostEnemyAnimRules::ComputeLocomotionBlend(0.f, false, 107.f, 492.f, 656.f, Pri, Sec, SecW, Rate);
+	TestEqual(TEXT("0 cm/s selects Idle"), static_cast<int32>(Pri), static_cast<int32>(EOutpostLocomotionClip::Idle));
+
+	OutpostEnemyAnimRules::ComputeLocomotionBlend(107.f, false, 107.f, 492.f, 656.f, Pri, Sec, SecW, Rate);
+	TestEqual(TEXT("107 cm/s selects Walk"), static_cast<int32>(Pri), static_cast<int32>(EOutpostLocomotionClip::Walk));
+	TestTrue(TEXT("107 cm/s Walk play rate is ~1.0"), FMath::IsNearlyEqual(Rate, 1.f, 0.05f));
+
+	OutpostEnemyAnimRules::ComputeLocomotionBlend(616.f, false, 107.f, 492.f, 656.f, Pri, Sec, SecW, Rate);
+	TestEqual(TEXT("616 cm/s selects Run"), static_cast<int32>(Pri), static_cast<int32>(EOutpostLocomotionClip::Run));
+	TestTrue(TEXT("616 cm/s Run play rate scales to ~1.25x"), FMath::IsNearlyEqual(Rate, 616.f / 492.f, 0.05f));
+
+	OutpostEnemyAnimRules::ComputeLocomotionBlend(656.f, true, 107.f, 492.f, 656.f, Pri, Sec, SecW, Rate);
+	TestEqual(TEXT("Charging selects ChargeRun"), static_cast<int32>(Pri), static_cast<int32>(EOutpostLocomotionClip::ChargeRun));
+	TestTrue(TEXT("656 cm/s ChargeRun play rate is ~1.0"), FMath::IsNearlyEqual(Rate, 1.f, 0.05f));
+
+	// 2. Directional hit reactions (Front / Left / Right).
+	TestEqual(TEXT("Front shot triggers HitFront"),
+		static_cast<int32>(OutpostEnemyAnimRules::ComputeHitDirectionClip(FVector::ForwardVector, FVector::RightVector, FVector(-1.f, 0.f, 0.f))),
+		static_cast<int32>(EOutpostEnemyActionClip::HitFront));
+	TestEqual(TEXT("Left-side shot triggers HitLeft"),
+		static_cast<int32>(OutpostEnemyAnimRules::ComputeHitDirectionClip(FVector::ForwardVector, FVector::RightVector, FVector(0.f, 1.f, 0.f))),
+		static_cast<int32>(EOutpostEnemyActionClip::HitLeft));
+	TestEqual(TEXT("Right-side shot triggers HitRight"),
+		static_cast<int32>(OutpostEnemyAnimRules::ComputeHitDirectionClip(FVector::ForwardVector, FVector::RightVector, FVector(0.f, -1.f, 0.f))),
+		static_cast<int32>(EOutpostEnemyActionClip::HitRight));
+
+	// 3. Irregular secondary motion in Idle differs per beetle seed and suppresses during attacks/hits/death.
+	float JawA = 0.f, TuskA = 0.f, LidA = 0.f, AntA = 0.f;
+	float JawB = 0.f, TuskB = 0.f, LidB = 0.f, AntB = 0.f;
+	OutpostEnemyAnimRules::ComputeSecondaryMotionOffsets(4.2, 101u, true, JawA, TuskA, LidA, AntA);
+	OutpostEnemyAnimRules::ComputeSecondaryMotionOffsets(4.2, 202u, true, JawB, TuskB, LidB, AntB);
+	TestTrue(TEXT("Idle secondary motion moves jaw/tusks/antennae"),
+		FMath::Abs(JawA) > 0.05f || FMath::Abs(TuskA) > 0.05f || FMath::Abs(AntA) > 0.05f);
+	TestTrue(TEXT("Different beetles have distinct secondary motion phases"),
+		!FMath::IsNearlyEqual(JawA, JawB, 0.05f) || !FMath::IsNearlyEqual(TuskA, TuskB, 0.05f));
+
+	float SupJaw = 99.f, SupTusk = 99.f, SupLid = 99.f, SupAnt = 99.f;
+	OutpostEnemyAnimRules::ComputeSecondaryMotionOffsets(4.2, 101u, false, SupJaw, SupTusk, SupLid, SupAnt);
+	TestTrue(TEXT("Secondary motion suppressed during attack/hit/death"),
+		SupJaw == 0.f && SupTusk == 0.f && SupLid == 0.f && SupAnt == 0.f);
+
+	// 4. Additive Snap & Blink trigger irregularly over time.
+	double NextSnap = 0.0, NextBlink = 0.0;
+	uint32 Rng = 0;
+	int32 SnapHits = 0, BlinkHits = 0;
+	for (int32 Step = 0; Step < 200; ++Step)
+	{
+		bool bS = false, bB = false;
+		OutpostEnemyAnimRules::UpdateAdditiveTriggerSchedule(Step * 0.1, 77u, true, NextSnap, NextBlink, Rng, bS, bB);
+		if (bS) { SnapHits++; }
+		if (bB) { BlinkHits++; }
+	}
+	TestTrue(TEXT("Additive Snap triggers multiple times over 20 s"), SnapHits >= 2);
+	TestTrue(TEXT("Additive Blink triggers multiple times over 20 s"), BlinkHits >= 3);
+
+	// 5. U5 Foot IK distance fade-out, stance phase and exact 2-bone solver.
+	TestTrue(TEXT("Foot IK weight is 1.0 nearby"),
+		FMath::IsNearlyEqual(OutpostEnemyAnimRules::ComputeFootIkDistanceWeight(600.f, 1200.f, 1800.f), 1.f, 0.001f));
+	const float MidFade = OutpostEnemyAnimRules::ComputeFootIkDistanceWeight(1500.f, 1200.f, 1800.f);
+	TestTrue(TEXT("Foot IK fades smoothly between 1200 and 1800 cm"), MidFade > 0.2f && MidFade < 0.8f);
+	TestTrue(TEXT("Foot IK weight is 0.0 beyond 1800 cm"),
+		FMath::IsNearlyEqual(OutpostEnemyAnimRules::ComputeFootIkDistanceWeight(1900.f, 1200.f, 1800.f), 0.f, 0.001f));
+
+	TestTrue(TEXT("Stance leg grounded at phase 0.2"), OutpostEnemyAnimRules::ComputeFootStanceWeight(0.2f, 0.f, 1.f) > 0.9f);
+	TestTrue(TEXT("Swing leg released at phase 0.78"), OutpostEnemyAnimRules::ComputeFootStanceWeight(0.78f, 0.f, 1.f) < 0.05f);
+
+	const FVector Hip(35.f, 44.f, 44.f);
+	const FVector Knee(59.f, 83.f, 55.f);
+	const FVector Foot(92.f, 82.f, 16.f);
+	const float UpperOrig = FVector::Dist(Hip, Knee);
+	const float LowerOrig = FVector::Dist(Knee, Foot);
+	const FVector RaisedTarget = Foot + FVector(0.f, 0.f, 20.f);
+	FVector NewKnee = FVector::ZeroVector, NewFoot = FVector::ZeroVector;
+	TestTrue(TEXT("2-bone IK solves raised step cleanly"),
+		OutpostEnemyAnimRules::SolveAnalyticalTwoBoneIk(Hip, Knee, Foot, RaisedTarget, NewKnee, NewFoot));
+	TestTrue(TEXT("2-bone IK reaches raised target"), FVector::Dist(NewFoot, RaisedTarget) <= 0.5f);
+	TestTrue(TEXT("2-bone IK preserves femur length"), FMath::IsNearlyEqual(FVector::Dist(Hip, NewKnee), UpperOrig, 0.25f));
+	TestTrue(TEXT("2-bone IK preserves tibia length"), FMath::IsNearlyEqual(FVector::Dist(NewKnee, NewFoot), LowerOrig, 0.25f));
+
+	// 6. UE 5.9 URO LOD frame-skip table configured cleanly.
+	FAnimUpdateRateParameters UroParams;
+	OutpostEnemyAnimRules::ConfigureAnimUpdateRateParams(&UroParams);
+	TestTrue(TEXT("URO uses LOD map"), static_cast<bool>(UroParams.bShouldUseLodMap));
+	TestTrue(TEXT("URO interpolates skipped frames"), static_cast<bool>(UroParams.bInterpolateSkippedFrames));
+	TestEqual(TEXT("LOD0 skips 0 frames"), UroParams.LODToFrameSkipMap.FindRef(0), 0);
+	TestEqual(TEXT("LOD1 skips 1 frame"), UroParams.LODToFrameSkipMap.FindRef(1), 1);
+	TestEqual(TEXT("LOD2 skips 2 frames"), UroParams.LODToFrameSkipMap.FindRef(2), 2);
+	TestEqual(TEXT("LOD3 skips 4 frames"), UroParams.LODToFrameSkipMap.FindRef(3), 4);
+
+	return !HasAnyErrors();
+}
+
+#endif

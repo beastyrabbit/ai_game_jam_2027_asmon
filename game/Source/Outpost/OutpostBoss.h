@@ -1177,7 +1177,7 @@ private:
 	TArray<TWeakObjectPtr<AOutpostEnemy>> SpawnedAdds;
 	TArray<FPendingDeadHelper> PendingDeadHelpers;
 	TArray<FActiveBroodEgg> ActiveEggs;
-	float BossPartHealth[11] = {};
+	float BossPartHealth[13] = {};
 	FVector EncounterHomeLocation = FVector::ZeroVector;
 	float BaseMaxHealth = 0.f;
 	int32 ScaledParticipantCount = 1;
