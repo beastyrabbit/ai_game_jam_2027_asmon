@@ -2,11 +2,15 @@
 
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
+#include "Engine/NetConnection.h"
+#include "Engine/NetDriver.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerState.h"
 #include "HAL/IConsoleManager.h"
+#include "HAL/PlatformMemory.h"
+#include "Kismet/GameplayStatics.h"
 #include "Net/UnrealNetwork.h"
 #include "OutpostArena.h"
 #include "OutpostCharacter.h"
@@ -18,6 +22,9 @@
 
 static TAutoConsoleVariable<int32> CVarEnemies(TEXT("outpost.Enemies"), 0, TEXT("Overrides the number of living enemies. 0 uses data defaults, <0 disables spawning"));
 static TAutoConsoleVariable<float> CVarShotEvery(TEXT("outpost.ShotEvery"), 0.f, TEXT("Saves a screenshot every so many seconds, for tests"));
+static TAutoConsoleVariable<FString> CVarBotSpread(TEXT("outpost.BotSpread"), FString(TEXT("clustered")), TEXT("Spawn distribution for loadtests: clustered or distributed"));
+static TAutoConsoleVariable<float> CVarLoadReportSeconds(TEXT("outpost.LoadReportSeconds"), 10.f, TEXT("Seconds between OUTPOST_LOAD_STAT server telemetry reports"));
+static TAutoConsoleVariable<int32> CVarFastSpawn(TEXT("outpost.FastSpawn"), 0, TEXT("1: rapidly fills enemies up to outpost.Enemies for loadtests"));
 
 namespace
 {
@@ -201,6 +208,10 @@ void AOutpostGameMode::InitGame(const FString& MapName, const FString& Options, 
 	Super::InitGame(MapName, Options, ErrorMessage);
 	LastRoomCVar = OutpostGraybox::GetRoomCVar();
 	bUseGraybox = OutpostGraybox::ResolveUseGraybox(Options);
+	const FString SpreadOption = UGameplayStatics::ParseOption(Options, TEXT("spread"));
+	const FString SpreadValue = SpreadOption.IsEmpty() ? CVarBotSpread.GetValueOnGameThread() : SpreadOption;
+	bDistributedSpawns = SpreadValue.Equals(TEXT("distributed"), ESearchCase::IgnoreCase)
+		|| SpreadValue.Equals(TEXT("verteilt"), ESearchCase::IgnoreCase);
 	const UOutpostGrayboxData* Data = UOutpostGrayboxData::Find(this);
 	if (bUseGraybox && (!Data || !Data->IsLoaded()))
 	{
@@ -216,6 +227,12 @@ void AOutpostGameMode::InitGameState()
 	{
 		State->SetUseGraybox(bUseGraybox);
 	}
+}
+
+void AOutpostGameMode::Logout(AController* Exiting)
+{
+	DisconnectCount++;
+	Super::Logout(Exiting);
 }
 
 void AOutpostGameMode::SetRoomMode(bool bInUseGraybox)
@@ -281,12 +298,24 @@ FTransform AOutpostGameMode::GrayboxSpawnTransform(int32 Slot) const
 {
 	const UOutpostGrayboxData* Data = UOutpostGrayboxData::Find(this);
 	const FOutpostGrayboxMarker* Marker = nullptr;
+	int32 LocalSlot = Slot;
 	if (Data && Data->IsLoaded())
 	{
 		const TArray<FOutpostGrayboxMarker>& Spawns = Data->PlayerSpawns();
-		Marker = Spawns.IsValidIndex(ActivePlayerSpawnIndex)
-			? &Spawns[ActivePlayerSpawnIndex]
-			: Data->FindDefaultPlayerSpawn();
+		if (bDistributedSpawns && Spawns.Num() > 0)
+		{
+			const TArray<FOutpostGrayboxMarker>& EnemySpawns = Data->EnemySpawns();
+			const int32 TotalAnchors = Spawns.Num() + EnemySpawns.Num();
+			const int32 AnchorIndex = TotalAnchors > 0 ? (Slot % TotalAnchors) : 0;
+			LocalSlot = TotalAnchors > 0 ? (Slot / TotalAnchors) : Slot;
+			Marker = AnchorIndex < Spawns.Num() ? &Spawns[AnchorIndex] : &EnemySpawns[AnchorIndex - Spawns.Num()];
+		}
+		else
+		{
+			Marker = Spawns.IsValidIndex(ActivePlayerSpawnIndex)
+				? &Spawns[ActivePlayerSpawnIndex]
+				: Data->FindDefaultPlayerSpawn();
+		}
 	}
 	if (!Marker)
 	{
@@ -295,10 +324,10 @@ FTransform AOutpostGameMode::GrayboxSpawnTransform(int32 Slot) const
 
 	const FRotator Rot(0.f, Marker->bHasYaw ? Marker->Yaw : 0.f, 0.f);
 	FVector Loc = Marker->Pos + FVector(0.f, 0.f, 95.f);
-	if (Slot > 0)
+	if (LocalSlot > 0)
 	{
-		const int32 Row = Slot / 5;
-		const int32 ColSlot = Slot % 5;
+		const int32 Row = LocalSlot / 5;
+		const int32 ColSlot = LocalSlot % 5;
 		const int32 ColStep = (ColSlot + 1) / 2;
 		const float Side = (ColSlot % 2 == 1) ? 1.f : -1.f;
 		const FRotationMatrix Basis(Rot);
@@ -310,6 +339,19 @@ FTransform AOutpostGameMode::GrayboxSpawnTransform(int32 Slot) const
 
 FTransform AOutpostGameMode::RangeSpawnTransform(int32 Slot) const
 {
+	if (bDistributedSpawns)
+	{
+		// Distribute evenly across a wide grid inside the shooting range.
+		constexpr int32 GridSide = 12;
+		constexpr float Span = AOutpostArena::HalfSize - 500.f;
+		const int32 Cell = Slot % (GridSide * GridSide);
+		const int32 Gx = Cell % GridSide;
+		const int32 Gy = Cell / GridSide;
+		const float X = FMath::Lerp(-Span, Span, static_cast<float>(Gx) / static_cast<float>(GridSide - 1));
+		const float Y = FMath::Lerp(-Span, Span, static_cast<float>(Gy) / static_cast<float>(GridSide - 1));
+		const FRotator Rot(0.f, (Slot * 37) % 360, 0.f);
+		return FTransform(Rot, FVector(X, Y, 110.f));
+	}
 	const float Angle = (Slot % 12) * 30.f;
 	const float Radius = 300.f + (Slot / 12) * 140.f;
 	const FRotator Rot(0.f, Angle, 0.f);
@@ -434,8 +476,10 @@ void AOutpostGameMode::Tick(float DeltaSeconds)
 
 	WorstTick = FMath::Max(WorstTick, DeltaSeconds);
 	TickSamplesMs.Add(DeltaSeconds * 1000.f);
+	PeakPlayers = FMath::Max(PeakPlayers, GetNumPlayers());
 	ReportTimer += DeltaSeconds;
-	if (ReportTimer > 10.f)
+	const float ReportInterval = FMath::Max(1.f, CVarLoadReportSeconds.GetValueOnGameThread());
+	if (ReportTimer >= ReportInterval)
 	{
 		int32 Kills = 0, Alive = 0, Awake = 0, PingCount = 0;
 		float Lowest = 100.f, PingSum = 0.f;
@@ -460,19 +504,53 @@ void AOutpostGameMode::Tick(float DeltaSeconds)
 				}
 			}
 		}
-		float AvgTickMs = 0.f, P99TickMs = 0.f;
+
+		float AvgTickMs = 0.f;
+		float P99TickMs = 0.f;
 		if (TickSamplesMs.Num() > 0)
 		{
 			double SumMs = 0.0;
-			for (float S : TickSamplesMs) { SumMs += S; }
+			for (float SampleMs : TickSamplesMs)
+			{
+				SumMs += SampleMs;
+			}
 			AvgTickMs = static_cast<float>(SumMs / static_cast<double>(TickSamplesMs.Num()));
 			TickSamplesMs.Sort();
-			const int32 P99Idx = FMath::Clamp(FMath::CeilToInt(TickSamplesMs.Num() * 0.99f) - 1, 0, TickSamplesMs.Num() - 1);
-			P99TickMs = TickSamplesMs[P99Idx];
+			const int32 P99Index = FMath::Clamp(FMath::CeilToInt(TickSamplesMs.Num() * 0.99f) - 1, 0, TickSamplesMs.Num() - 1);
+			P99TickMs = TickSamplesMs[P99Index];
 		}
+
+		double AvgOutKbits = 0.0;
+		double AvgInKbits = 0.0;
+		int32 ConnCount = 0;
+		if (UNetDriver* NetDriver = GetWorld()->GetNetDriver())
+		{
+			double TotalOutBytes = 0.0;
+			double TotalInBytes = 0.0;
+			for (const UNetConnection* Conn : NetDriver->ClientConnections)
+			{
+				if (Conn)
+				{
+					TotalOutBytes += static_cast<double>(Conn->OutBytesPerSecond);
+					TotalInBytes += static_cast<double>(Conn->InBytesPerSecond);
+					ConnCount++;
+				}
+			}
+			if (ConnCount > 0)
+			{
+				AvgOutKbits = (TotalOutBytes / static_cast<double>(ConnCount)) * 8.0 / 1000.0;
+				AvgInKbits = (TotalInBytes / static_cast<double>(ConnCount)) * 8.0 / 1000.0;
+			}
+		}
+		const double MemMB = static_cast<double>(FPlatformMemory::GetStats().UsedPhysical) / (1024.0 * 1024.0);
 		const float AvgPingMs = PingCount > 0 ? (PingSum / static_cast<float>(PingCount)) : 0.f;
+
 		UE_LOG(LogTemp, Display, TEXT("outpost: players %d, kills %d, lowest health %.0f, enemies %d of %d (awake %d), avg tick %.1f ms, p99 %.1f ms, worst tick %.1f ms, avg ping %.0f ms"),
 			GetNumPlayers(), Kills, Lowest, Alive, Pool.Num(), Awake, AvgTickMs, P99TickMs, WorstTick * 1000.f, AvgPingMs);
+		UE_LOG(LogTemp, Display, TEXT("OUTPOST_LOAD_STAT players=%d peak=%d conns=%d disconnects=%d alive=%d awake=%d tick_avg_ms=%.2f tick_p99_ms=%.2f tick_max_ms=%.2f out_kbits=%.1f in_kbits=%.1f mem_mb=%.1f ping_avg_ms=%.1f"),
+			GetNumPlayers(), PeakPlayers, ConnCount, DisconnectCount, Alive, Awake,
+			AvgTickMs, P99TickMs, WorstTick * 1000.f, AvgOutKbits, AvgInKbits, MemMB, AvgPingMs);
+
 		TickSamplesMs.Reset();
 		ReportTimer = WorstTick = 0.f;
 	}
@@ -499,30 +577,28 @@ void AOutpostGameMode::Tick(float DeltaSeconds)
 	}
 
 	int32 Alive = 0;
-	AOutpostEnemy* Free = nullptr;
 	for (AOutpostEnemy* Enemy : Pool)
 	{
-		Alive += Enemy->IsAlive();
-		if (!Free && Enemy->IsReusable())
-		{
-			Free = Enemy;
-		}
+		Alive += Enemy && Enemy->IsAlive();
 	}
 	if (Alive >= Wanted)
 	{
 		return;
 	}
-	SpawnTimer = Alive < Wanted / 2 ? 0.15f : Wave.RespawnSeconds;
-	if (!Free)
+	const bool bFastSpawn = CVarFastSpawn.GetValueOnGameThread() > 0;
+	const int32 Batch = bFastSpawn ? FMath::Min(8, Wanted - Alive) : 1;
+	SpawnTimer = bFastSpawn ? 0.05f : (Alive < Wanted / 2 ? 0.15f : Wave.RespawnSeconds);
+	for (int32 i = 0; i < Batch; ++i)
 	{
-		FActorSpawnParameters Params;
-		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-		Free = GetWorld()->SpawnActor<AOutpostEnemy>(FVector(0, 0, -5000), FRotator::ZeroRotator, Params);
-		Pool.Add(Free);
+		AOutpostEnemy* Free = AcquirePooledEnemy();
+		if (!Free)
+		{
+			break;
+		}
+		Spawned++;
+		const bool bOld = Wave.OldEvery > 0 && Spawned % Wave.OldEvery == 0 && UOutpostData::Get(this).Enemies().Num() > 1;
+		Free->Activate(bOld ? 1 : 0, SpawnPoint());
 	}
-	Spawned++;
-	const bool bOld = Wave.OldEvery > 0 && Spawned % Wave.OldEvery == 0 && UOutpostData::Get(this).Enemies().Num() > 1;
-	Free->Activate(bOld ? 1 : 0, SpawnPoint());
 }
 
 int32 AOutpostGameMode::ResolveEnemyDefIndex(const FString& MarkerName)
@@ -638,10 +714,15 @@ void AOutpostGameMode::TickGrayboxEnemies(float DeltaSeconds)
 		return;
 	}
 	const FOutpostWaveDef& Wave = UOutpostData::Get(this).Wave();
-	SpawnTimer = Alive < OverrideWanted / 2 ? 0.15f : Wave.RespawnSeconds;
-	const FOutpostGrayboxMarker& Marker = EnemySpawns[NextGrayboxEnemyMarker % EnemySpawns.Num()];
-	NextGrayboxEnemyMarker++;
-	ActivateEnemyAtMarker(AcquirePooledEnemy(), Marker);
+	const bool bFastSpawn = CVarFastSpawn.GetValueOnGameThread() > 0;
+	const int32 Batch = bFastSpawn ? FMath::Min(8, OverrideWanted - Alive) : 1;
+	SpawnTimer = bFastSpawn ? 0.05f : (Alive < OverrideWanted / 2 ? 0.15f : Wave.RespawnSeconds);
+	for (int32 i = 0; i < Batch; ++i)
+	{
+		const FOutpostGrayboxMarker& Marker = EnemySpawns[NextGrayboxEnemyMarker % EnemySpawns.Num()];
+		NextGrayboxEnemyMarker++;
+		ActivateEnemyAtMarker(AcquirePooledEnemy(), Marker);
+	}
 }
 
 void AOutpostHUD::DrawHUD()

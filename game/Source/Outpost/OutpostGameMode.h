@@ -50,6 +50,7 @@ public:
 
 	virtual void InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage) override;
 	virtual void InitGameState() override;
+	virtual void Logout(AController* Exiting) override;
 	virtual void Tick(float DeltaSeconds) override;
 	virtual void RestartPlayer(AController* Player) override;
 
@@ -76,10 +77,14 @@ private:
 	TArray<float> TickSamplesMs;
 	int32 Spawned = 0;
 	bool bUseGraybox = true;
+	bool bDistributedSpawns = false;
 	bool bGrayboxEnemiesSpawned = false;
 	int32 ActivePlayerSpawnIndex = INDEX_NONE;
 	int32 GrayboxPlayerSlot = 0;
 	int32 NextGrayboxEnemyMarker = 0;
+	int32 PeakPlayers = 0;
+	int32 DisconnectCount = 0;
+	TArray<float> TickSamplesMs;
 	FString LastRoomCVar;
 	TSet<FString> WarnedMissingEnemyDefs;
 };
