@@ -318,7 +318,7 @@ bool FOutpostSpitterAndFifthFormTest::RunTest(const FString& Parameters)
 			TestTrue(TEXT("Spitter ground warning >= 1.0 s"),
 				(Announced.ImpactServerTime - Announced.StartServerTime) >= static_cast<double>(OutpostAttackRules::MinGroundWarningSeconds) - 0.001);
 
-			// Verify dodging out avoids damage while staying inside validates a real server hit.
+			// Verify one confirmed hit deducts exact Attack.Damage ONCE (no double damage) and rejects duplicates.
 			const double ImpactNow = Announced.ImpactServerTime;
 			while (AttackSys->GetSyncedServerTime() < ImpactNow)
 			{
@@ -327,7 +327,29 @@ bool FOutpostSpitterAndFifthFormTest::RunTest(const FString& Parameters)
 			const float HealthBefore = Player->GetHealth();
 			const bool bAccepted = AttackSys->ValidateAndApplyClientHit(Player, Announced.AttackId, Player->GetActorLocation());
 			TestTrue(TEXT("Server validates stationary player hit inside Spitter acid circle"), bAccepted);
-			TestTrue(TEXT("Confirmed Spitter hit reduced player health"), Player->GetHealth() < HealthBefore);
+			TestEqual(TEXT("Single confirmed hit deducts exact Attack.Damage exactly once (no double damage)"),
+				HealthBefore - Player->GetHealth(), Announced.Damage, 0.01f);
+			TestFalse(TEXT("Duplicate hit report for same AttackId is rejected"),
+				AttackSys->ValidateAndApplyClientHit(Player, Announced.AttackId, Player->GetActorLocation()));
+			TestEqual(TEXT("Duplicate hit report does not deduct health a second time"),
+				HealthBefore - Player->GetHealth(), Announced.Damage, 0.01f);
+
+			// Verify an attack still deals exact damage once even after SourceEnemy has already died.
+			const uint32 PostMortemId = AttackSys->StartAttack(Spitter, TEXT("spitter_acid_pool"), Player->GetActorLocation(), FVector::ForwardVector);
+			TestTrue(TEXT("Post-mortem Spitter attack announced"), PostMortemId != 0);
+			Spitter->ApplyHit(0, 500.f, FVector::ForwardVector, 50.f);
+			TestFalse(TEXT("Spitter killed before its acid pool lands"), Spitter->IsAlive());
+			const double PostMortemImpact = AttackSys->GetActiveAttacks().Last().Data.ImpactServerTime;
+			const float PostMortemDamage = AttackSys->GetActiveAttacks().Last().Data.Damage;
+			while (AttackSys->GetSyncedServerTime() < PostMortemImpact)
+			{
+				WorldWrapper.TickTestWorld(0.05f);
+			}
+			const float HealthBeforePostMortem = Player->GetHealth();
+			TestTrue(TEXT("Dead-caster acid pool hit is still validated"),
+				AttackSys->ValidateAndApplyClientHit(Player, PostMortemId, Player->GetActorLocation()));
+			TestEqual(TEXT("Dead-caster hit deducts exact Attack.Damage once via TakeDamage"),
+				HealthBeforePostMortem - Player->GetHealth(), PostMortemDamage, 0.01f);
 		}
 		Spitter->Destroy();
 	}

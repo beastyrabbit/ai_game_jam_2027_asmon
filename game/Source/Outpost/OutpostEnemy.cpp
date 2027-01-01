@@ -552,17 +552,35 @@ bool AOutpostEnemy::CanBeRevived() const
 	return OutpostEnemyRules::CanCorpseBeRevived(State.bDead, State.bDismembered, Def().CanRevive, bBeingRevived);
 }
 
-bool AOutpostEnemy::ApplyCorpseDamage(float Damage, const FVector& Direction)
+bool AOutpostEnemy::ApplyCorpseDamage(int32 Part, float Damage, const FVector& Direction)
 {
 	if (!HasAuthority() || !State.bDead || State.bDismembered || Damage <= 0.f)
 	{
 		return false;
 	}
+	const FOutpostEnemyState Old = State;
+	bool bPartBroke = false;
+	if (Part >= FirstPlate && Part < PartCount && PartHealth[Part] > 0.f)
+	{
+		PartHealth[Part] -= Damage;
+		if (PartHealth[Part] <= 0.f)
+		{
+			State.BrokenParts |= 1 << Part;
+			bPartBroke = true;
+		}
+	}
 	CorpseDamageTaken += Damage;
 	const float Threshold = FMath::Max(1.f, Def().DismemberDamage);
-	if (CorpseDamageTaken >= Threshold)
+	const int32 BrokenLimbs = OutpostEnemyRules::CountBrokenLimbs(State.BrokenParts, FirstPlate, AccessoryPart);
+	if (CorpseDamageTaken >= Threshold || BrokenLimbs >= OutpostEnemyRules::DismemberBrokenPartsThreshold)
 	{
 		return DismemberCorpse(Direction);
+	}
+	if (bPartBroke)
+	{
+		State.LastHitDirection = Direction.GetSafeNormal().IsNearlyZero() ? FVector::UpVector : Direction.GetSafeNormal();
+		OnRep_State(Old);
+		ForceNetUpdate();
 	}
 	return false;
 }

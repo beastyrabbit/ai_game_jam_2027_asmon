@@ -58,8 +58,10 @@ public:
 	bool ApplyHit(int32 Part, float Damage, const FVector& Direction, float Knockback, APawn* Attacker = nullptr, int64 WeaponInstanceId = 0);
 	/** Server: hit dealt by a friendly patrol NPC (never steals quest/soul credit if no player contributed). */
 	bool ApplyNpcHit(float Damage, const FVector& Direction, float Knockback);
-	/** Server: applies damage to a fallen corpse; dismembers once DismemberDamage is reached. */
-	bool ApplyCorpseDamage(float Damage, const FVector& Direction);
+	/** Server: applies damage to a fallen corpse (called by ServerShoot); dismembers once DismemberDamage is reached. */
+	bool ApplyCorpseDamage(int32 Part, float Damage, const FVector& Direction);
+	/** Server: convenience overload applying corpse damage to BodyPart. */
+	bool ApplyCorpseDamage(float Damage, const FVector& Direction) { return ApplyCorpseDamage(BodyPart, Damage, Direction); }
 	/** Server: immediately dismembers a fallen body so no Shepherd can ever revive it. */
 	bool DismemberCorpse(const FVector& Direction = FVector::UpVector);
 	/** Server: revives this fallen, non-dismembered enemy when channeled by a Shepherd with an intact capsule. */

@@ -1,7 +1,7 @@
 # Übergabe Auftrag 4: Spucker, Hirte und Schütze
 
-**Status (Teil 1 + Teil 2 vollständig):** **Geschrieben, nicht kompiliert** (kein Bau-PC in diesem Thread; Bau und Test laufen über den Thread „Bau und Test“).  
-**Branch:** `jam/gegner` — enthält alle Zusammenführungen mit `origin/jam/quests` (Stand `cf782f4`) und `origin/jam/spiel` (Stand `3680ad6`): effektive Bosswerte (`GetEffectiveScale`, `GetEffectiveSpeed`, `GetEffectiveAttackDamage`, `GetEffectiveAttackRange`), Wellenziel-Hängererkennung, `QuestDamageContributors` + `GetSoulValue()`, pro-Waffe-Abschussseele (`DamageByPlayerAndWeapon` / `NotifyEnemyKilledWithWeapon`), Kampfsperre (`NotifyCombatActivity`), persönliche Beute, `OutpostShapes::ReducedEffects()`, `FOutpostSightDef`/`Sights` und `AOutpostCharacter::NoticeRadius()`.
+**Status (Teil 1 + Teil 2 + Anschluss an `a066f78` vollständig):** **Geschrieben, nicht kompiliert** (kein Bau-PC in diesem Thread; Bau und Test laufen über den Thread „Bau und Test“).  
+**Branch:** `jam/gegner` — enthält alle Zusammenführungen mit `origin/jam/quests` (Stand `cf782f4`) und `origin/jam/spiel` (Stand `a066f78`): `AOutpostCharacter::TakeDamage`, `ServerShoot`-Weiterleitung an `ApplyCorpseDamage(Part, Damage, Direction)`, effektive Bosswerte (`GetEffectiveScale`, `GetEffectiveSpeed`, `GetEffectiveAttackDamage`, `GetEffectiveAttackRange`), Wellenziel-Hängererkennung, `QuestDamageContributors` + `GetSoulValue()`, pro-Waffe-Abschussseele (`DamageByPlayerAndWeapon` / `NotifyEnemyKilledWithWeapon`), Kampfsperre (`NotifyCombatActivity`), persönliche Beute, `OutpostShapes::ReducedEffects()`, `FOutpostSightDef`/`Sights` und `AOutpostCharacter::NoticeRadius()`.
 
 ---
 
@@ -71,10 +71,10 @@ Vollständig mit Beleg in `_bmad-output/technik/auftraege.md` (Abschnitt 4):
 
 ---
 
-## Offene Wünsche für nicht angefasste Dateien (`OutpostCharacter.*`)
+## Anschlüsse an `OutpostCharacter.*` (alle erfüllt in `origin/jam/spiel` `a066f78`)
 
-Alle gesperrten Dateien (`OutpostCharacter.*`, `OutpostMovement.*`, `OutpostQuest.*`, `OutpostDialog.*`, `OutpostMenu.*`, `OutpostSettings.*`, `OutpostInventory.*`, `OutpostSave.*`, `OutpostSession.*`, `OutpostLift.*`, `OutpostEvents.*`) blieben unberührt (abgesehen von unveränderten Merge-Inhalten aus `origin/jam/quests` und `origin/jam/spiel`). Gewünschte kleine Anschlüsse für `OutpostCharacter.*` (Thread Technik):
+Alle gesperrten Dateien (`OutpostCharacter.*`, `OutpostMovement.*`, `OutpostQuest.*`, `OutpostDialog.*`, `OutpostMenu.*`, `OutpostSettings.*`, `OutpostInventory.*`, `OutpostSave.*`, `OutpostSession.*`, `OutpostLift.*`, `OutpostEvents.*`) wurden nicht eigenständig verändert, sondern unverändert über die Merges aus `origin/jam/quests` und `origin/jam/spiel` übernommen.
 
-1. **`AOutpostCharacter::TakeDamage` überschreiben:** Schaden aus `UOutpostAttackSubsystem` direkt von `Health` abziehen, `HurtTime` setzen, `ClientHurt()` auslösen und bei `Health <= 0` `Respawn` planen — dann wirken Bodenangriffe auch dann, wenn der Spucker nach dem Abschuss schon gestorben ist oder mehrere Angriffe unterschiedliche Schadenswerte haben (Übergangsbrücke über `ServerBitten` funktioniert bereits heute).
-2. **Schüsse auf liegende Gefallene (`OutpostCharacter.cpp::ServerShoot_Implementation`):** Wenn `Enemy && !Enemy->IsAlive() && Enemy->GetGeneration() == EnemyGeneration && Enemy->CanBeDismembered()`, den Schuss nach Plausibilitätsprüfung an `Enemy->ApplyCorpseDamage(Def.Damage, Direction)` weiterleiten, damit Spieler Gefallene gezielt am Boden zerlegen können (zusätzlich zur automatischen Overkill-/Teilschaden-Zerlegung).
-3. **`ServerBitten` auf `GetEffectiveAttackDamage()` / `GetEffectiveAttackRange()` umstellen** (bereits aus `uebergabe-quests.md` vorgemerkt).
+- **Erledigt (`a066f78`):** `AOutpostCharacter::TakeDamage` ist überschrieben und wirkt auch bei bereits totem Angreifer. Die Übergangsbrücke über `ServerBitten` in `UOutpostAttackSubsystem::ApplyValidatedDamage` wurde **vollständig entfernt** (kein doppelter Schaden); `Outpost.Attack.SpitterAndDataOnlyFifthForm` prüft nun explizit exakten Einmal-Schaden (`HealthBefore - Health == Attack.Damage`), Duplikat-Ablehnung und Schaden nach Tod des Spuckers.
+- **Erledigt (`a066f78`):** `ServerShoot` leitet Treffer auf liegende Gefallene bei `CanBeDismembered()` an `AOutpostEnemy::ApplyCorpseDamage(int32 Part, float Damage, const FVector& Direction)` weiter; die leere Anschlussstelle in `OutpostEnemy.h` ist mit der vollen Zerlegungs-Implementierung gefüllt.
+- **Keine offenen Wünsche mehr an andere Threads.**

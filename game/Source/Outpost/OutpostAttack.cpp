@@ -666,29 +666,10 @@ void UOutpostAttackSubsystem::ApplyValidatedDamage(AOutpostCharacter* Victim, co
 		return;
 	}
 
-	const float HealthBefore = Victim->GetHealth();
+	// AOutpostCharacter::TakeDamage (merged from origin/jam/spiel a066f78) deducts Health directly,
+	// triggers hurt/combat feedback, and works even when SourceEnemy has already died.
 	FDamageEvent DamageEvent;
 	Victim->TakeDamage(Attack.Damage, DamageEvent, nullptr, Attack.SourceEnemy.Get());
-
-	// Bridge while AOutpostCharacter::TakeDamage is pending on jam/technik:
-	// if TakeDamage left Health untouched and the caster satisfies ServerBitten's guard, forward to ServerBitten.
-	if (FMath::IsNearlyEqual(Victim->GetHealth(), HealthBefore))
-	{
-		AOutpostEnemy* Source = Attack.SourceEnemy.Get();
-		if (Source && Source->IsAlive() && !Source->IsInvulnerable())
-		{
-			if (const UWorld* World = GetWorld())
-			{
-				const float MaxBridgeDist = Source->Def().AttackRange + 350.f;
-				if (FVector::Dist(Source->GetActorLocation(), Victim->GetActorLocation()) <= MaxBridgeDist
-					&& Source->HasAttackLineOfSight(Victim))
-				{
-					Source->LastBiteTime = World->GetTimeSeconds();
-					Victim->ServerBitten(Source);
-				}
-			}
-		}
-	}
 }
 
 void UOutpostAttackSubsystem::Tick(float DeltaTime)

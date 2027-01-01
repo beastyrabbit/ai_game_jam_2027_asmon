@@ -117,11 +117,13 @@ bool FOutpostShepherdReviveAndDismemberTest::RunTest(const FString& Parameters)
 		TestEqual(TEXT("IntactRunner revive count incremented"), IntactRunner->GetReviveCount(), 1);
 		TestFalse(TEXT("DismemberedRunner NEVER stood back up"), DismemberedRunner->IsAlive());
 
-		// Test post-death corpse dismemberment via ApplyCorpseDamage: kills IntactRunner cleanly, then dismembers corpse.
+		// Test post-death corpse dismemberment via 3-arg ApplyCorpseDamage (same signature as ServerShoot): kills IntactRunner cleanly, then dismembers corpse.
 		IntactRunner->ApplyHit(0, IntactRunner->GetHealth(), FVector::ForwardVector, 40.f);
 		TestFalse(TEXT("IntactRunner killed again cleanly"), IntactRunner->IsDismembered());
-		TestTrue(TEXT("ApplyCorpseDamage dismembers fallen corpse"), IntactRunner->ApplyCorpseDamage(100.f, FVector::ForwardVector));
+		TestTrue(TEXT("CanBeDismembered is true on intact dead corpse"), IntactRunner->CanBeDismembered());
+		TestTrue(TEXT("ApplyCorpseDamage(Part, Damage, Dir) dismembers fallen corpse"), IntactRunner->ApplyCorpseDamage(0, 100.f, FVector::ForwardVector));
 		TestTrue(TEXT("Corpse is now dismembered"), IntactRunner->IsDismembered());
+		TestFalse(TEXT("CanBeDismembered is false once already dismembered"), IntactRunner->CanBeDismembered());
 		TestFalse(TEXT("Dismembered corpse cannot be revived"), IntactRunner->ReviveFromShepherd(Shepherd));
 
 		// Spawn a third intact fallen Runner, then destroy Shepherd's Amber Capsule -> Shepherd can NEVER revive again!
