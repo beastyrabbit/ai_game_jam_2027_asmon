@@ -111,3 +111,7 @@ OpenAI Codex (gpt-6.3-astra) für die beiden Fassungen des Visiers, Klemmen, Ste
 ## Helm 01 Mittel mit getrennten Werkstoffen · 1. Januar 2027
 
 OpenAI Codex (gpt-6.3-astra) für die Verteilung der fünf Einzelteile, die acht Werkstoffrezepte, die Abriebmaske, Größenprüfung und Bildvergleich. Blender 5.2.1, Python und NumPy für Aufbau, Rückimport und Cycles-Ansichten, cwebp für die Vergleichsbilder. Wiederverwendet sind die erste Helmprobe aus `4021e91` mit Geometrie, Normalen und Maskengrundlage sowie das Verfahren der eigenen Weltprobe aus `4d97a50`. Alle neuen Grundkarten sind berechnet. Keine zusätzlichen Fremdassets oder Bildanfragen.
+
+## Helm 01 Mittel aus 50 cm · 1. Januar 2027
+
+OpenAI Codex (gpt-6.3-astra) für die neuen Profile von Schale, Platten, Visier und Beschlägen, die Einteilung der Anbauteile, die lokale Abriebmaske, Tests und den Vergleich. Blender 5.2.1 mit Python und NumPy für Modell und Rückimport, Cycles und cwebp für die Ansichten. Wiederverwendet sind die eigene [Vorlage von Spare](../concept-art-figuren/3d/spare/vorlage.webp), Skelett und Halsanschluss, Rüstung 01 Mittel und die acht Grundwerkstoffe aus der matten Probe `14aca53` nach dem Verfahren der Weltprobe `4d97a50`. Keine neuen Bildanfragen oder fremden Assets.

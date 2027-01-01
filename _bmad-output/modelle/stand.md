@@ -2,6 +2,41 @@
 
 Stand 1. Januar 2027. Ob ein Modell gut aussieht, entscheidet der User. Für Spare sind der Grundkörper und drei vollständige Rüstungen und drei weitere Einzelteile zum Mischen bereit.
 
+## Helm 01 Mittel · Nahprobe aus 50 Zentimetern
+
+[Zeichnung](../concept-art-figuren/3d/spare/vorlage.webp) · [Vorige matte Probe](bilder/spare-close01-before.webp) · [Neue Nahprobe](bilder/spare-close01-hero.webp) · [An der Figur aus 3 m](bilder/spare-close01-body.webp) · [Futter von unten](bilder/spare-close01-under.webp) · [Rückseite](bilder/spare-close01-rear.webp)
+
+[Blender-Datei](../../art-source/soldiers/helmet01/Close01.blend) · [Sieben Exporte und Messwerte](../../art-source/export/spare/helmet01-close/Close01.json)
+
+Die Schale hat einen flacheren Deckel, eine abgesetzte Stirnplatte mit Dichtung und einen gefassten Schirm. Die Schrauben haben Unterlegscheiben und Innensechskant. Die getönte Scheibe hat 3,2 mm Wandstärke und einen eigenen dunklen Schirm dahinter. Unter dem Kinn liegen ein gepolsterter Saum, Leder und einzelne Stiche. Die rote 01, die Messingringe, die kleinen roten Markierungen am Filterverschluss und die Form der Lüftungsgitter sind eigene Vorschläge. Der Helm wirkt in der Zeichnung kantiger, die Filter sind dort kompakter. Die Freigabe steht aus.
+
+[close_forms.py](../../art-source/soldiers/helmet01/close_forms.py) erzeugt die Profile. [close.py](../../art-source/soldiers/helmet01/close.py) baut, exportiert und prüft das Modell. Die Helmschale mit Halsanschluss trägt das bekannte Skelett. Visier, Kinnschutz, beide Drehgelenke und beide Filter sind sechs einzelne Anbauteile. Die Positionen in Zentimetern und die Einbaulage relativ zum Kopfknochen liegen in der JSON-Datei. Geprüft sind die Drehungen um jeweils 0,58 Radiant, der Anschluss am Hals, die Grenzen im Stand und der Rückimport aller sieben FBX in Blender. Dabei wichen die Eckpunkte um höchstens 0,000032 cm ab. Die Prüfung umfasst keine Bewegungsreihe mit allen Rüstungsteilen.
+
+Die acht Werkstoffe verwenden die 24 unveränderten Grundbilder aus [helmet01-stock](../../art-source/export/spare/helmet01-stock/). Metallanteil nur auf blankem Stahl, Messing und an abgeplatzten Lackstellen. UV0 liest aus einer eigenen 2048²-Maske die Verschattung, Krümmung, den Abrieb und die Farbe der Markierungen. UV1 legt Körnung und Strichrichtung fest. Die 4² große neutrale Normalenkarte hält die Materialschaltung kompatibel. Die Formdetails entstehen im Modell. Die Glasparameter stehen unter `stocks.Visor` in der JSON-Datei. In der Blender-Datei sind alle Bilder eingebettet.
+
+| Vor dem Packen | Vorige matte Probe | Neue Nahprobe |
+| --- | ---: | ---: |
+| Dreiecke am Helm | 12.916 | 63.176 |
+| FBX zusammen | 601.612 B | 1.938.020 B |
+| Eigene Bilder | 385.217 B | 1.120.431 B |
+| Helm mit eigenen Bildern | 986.829 B | 3.058.451 B |
+| Gemeinsam genutzte Bilder | 699.060 B | 699.060 B |
+| Insgesamt | 1.685.889 B | 3.757.511 B |
+
+Die bisherige Spielausrüstung bleibt unverändert. Die Probe enthält eine Nahfassung ohne weitere Detailstufen. Das Größenbudget ist offen. Der Aufwand für die zusätzlichen Teile, das Glas und die Materialplätze sowie die Paketgröße in Unreal 5.9 sind noch ungemessen.
+
+Aus der Projektwurzel mit Blender 5.2.1 neu bauen
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 nice -n 15 blender -t 5 -b --factory-startup --python-exit-code 1 -P art-source/soldiers/helmet01/close.py -- /tmp/dch-close01
+```
+
+[show_close.py](../../art-source/soldiers/helmet01/show_close.py) setzt die sieben FBX wieder zusammen. Die Kamera liegt 50 cm vor dem Auftreffpunkt des mittleren Sichtstrahls. Zum Vergleich steht die vorige matte Probe unter identischem Licht am selben Ort. Bei der Figur beträgt der Abstand zum Mittelpunkt der Standpose 300 cm. Der Rest der Figur ist die bisherige Rüstung 01 Mittel.
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 nice -n 15 blender -t 5 -b --factory-startup --python-exit-code 1 -P art-source/soldiers/helmet01/show_close.py -- /tmp/dch-close01 /tmp/dch-close01/view full
+```
+
 ## Helm 01 Mittel · matte Werkstoffe und einzelne Anbauteile
 
 [Vorlage](../concept-art-figuren/3d/spare/vorlage.webp) · [Erste Probe](bilder/spare-helm01-new-hero-paint.webp) · [Matte Probe](bilder/spare-stock01-hero.webp) · [Vorn](bilder/spare-stock01-face.webp) · [Seite](bilder/spare-stock01-side.webp) · [Hinten](bilder/spare-stock01-rear.webp) · [Fünf Einzelteile](bilder/spare-stock01-parts.webp)

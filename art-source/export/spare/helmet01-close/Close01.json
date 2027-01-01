@@ -1,0 +1,365 @@
+{
+  "files": {
+    "SK_Spare_A01_Helmet": {
+      "position_cm": [
+        0,
+        0,
+        0
+      ],
+      "materials": [
+        "M_H01_Ceramic",
+        "M_H01_Rubber",
+        "M_H01_Paint",
+        "M_H01_Steel",
+        "M_H01_Brass",
+        "M_H01_Weave",
+        "M_H01_Hide"
+      ],
+      "bytes": 1123724,
+      "triangles": 34960
+    },
+    "SM_H01_Visor": {
+      "position_cm": [
+        1.74,
+        0,
+        176.1
+      ],
+      "materials": [
+        "M_H01_Rubber",
+        "M_H01_Visor"
+      ],
+      "bytes": 165660,
+      "triangles": 6240,
+      "bone": "head",
+      "relative_to_head": [
+        [
+          7.549790126404332e-08,
+          1.0,
+          1.6292068494294654e-07,
+          1.3136634890997811e-07
+        ],
+        [
+          0.0,
+          -1.6292068494294654e-07,
+          1.0,
+          10.100006103515625
+        ],
+        [
+          1.0,
+          -7.549790126404332e-08,
+          -1.2300169461795536e-14,
+          1.7400000095367432
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    "SM_H01_Chin": {
+      "position_cm": [
+        18.52,
+        0,
+        168.61
+      ],
+      "materials": [
+        "M_H01_Rubber",
+        "M_H01_Ceramic",
+        "M_H01_Steel"
+      ],
+      "bytes": 105116,
+      "triangles": 3448,
+      "bone": "head",
+      "relative_to_head": [
+        [
+          7.549790126404332e-08,
+          1.0,
+          1.6292068494294654e-07,
+          1.3982211157781421e-06
+        ],
+        [
+          0.0,
+          -1.6292068494294654e-07,
+          1.0,
+          2.6100006103515625
+        ],
+        [
+          1.0,
+          -7.549790126404332e-08,
+          -1.2300169461795536e-14,
+          18.520000457763672
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    "SM_H01_Pivot_R": {
+      "position_cm": [
+        1.74,
+        -11.6,
+        176.1
+      ],
+      "materials": [
+        "M_H01_Rubber",
+        "M_H01_Ceramic",
+        "M_H01_Steel",
+        "M_H01_Brass"
+      ],
+      "bytes": 87772,
+      "triangles": 3212,
+      "bone": "head",
+      "relative_to_head": [
+        [
+          7.549790126404332e-08,
+          1.0,
+          1.6292068494294654e-07,
+          -11.600000381469727
+        ],
+        [
+          0.0,
+          -1.6292068494294654e-07,
+          1.0,
+          10.100006103515625
+        ],
+        [
+          1.0,
+          -7.549790126404332e-08,
+          -1.2300169461795536e-14,
+          1.74000084400177
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    "SM_H01_Filter_R": {
+      "position_cm": [
+        6.65,
+        -12.22,
+        169.69
+      ],
+      "materials": [
+        "M_H01_Paint",
+        "M_H01_Steel",
+        "M_H01_Rubber",
+        "M_H01_Ceramic",
+        "M_H01_Brass"
+      ],
+      "bytes": 183692,
+      "triangles": 6052,
+      "bone": "head",
+      "relative_to_head": [
+        [
+          7.549790126404332e-08,
+          1.0,
+          1.6292068494294654e-07,
+          -12.219999313354492
+        ],
+        [
+          0.0,
+          -1.6292068494294654e-07,
+          1.0,
+          3.69000244140625
+        ],
+        [
+          1.0,
+          -7.549790126404332e-08,
+          -1.2300169461795536e-14,
+          6.650001049041748
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    "SM_H01_Pivot_L": {
+      "position_cm": [
+        1.74,
+        11.6,
+        176.1
+      ],
+      "materials": [
+        "M_H01_Rubber",
+        "M_H01_Ceramic",
+        "M_H01_Steel",
+        "M_H01_Brass"
+      ],
+      "bytes": 88268,
+      "triangles": 3212,
+      "bone": "head",
+      "relative_to_head": [
+        [
+          7.549790126404332e-08,
+          1.0,
+          1.6292068494294654e-07,
+          11.600000381469727
+        ],
+        [
+          0.0,
+          -1.6292068494294654e-07,
+          1.0,
+          10.100006103515625
+        ],
+        [
+          1.0,
+          -7.549790126404332e-08,
+          -1.2300169461795536e-14,
+          1.7399991750717163
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    "SM_H01_Filter_L": {
+      "position_cm": [
+        6.65,
+        12.22,
+        169.69
+      ],
+      "materials": [
+        "M_H01_Paint",
+        "M_H01_Steel",
+        "M_H01_Rubber",
+        "M_H01_Ceramic",
+        "M_H01_Brass"
+      ],
+      "bytes": 183788,
+      "triangles": 6052,
+      "bone": "head",
+      "relative_to_head": [
+        [
+          7.549790126404332e-08,
+          1.0,
+          1.6292068494294654e-07,
+          12.220001220703125
+        ],
+        [
+          0.0,
+          -1.6292068494294654e-07,
+          1.0,
+          3.69000244140625
+        ],
+        [
+          1.0,
+          -7.549790126404332e-08,
+          -1.2300169461795536e-14,
+          6.649999141693115
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    }
+  },
+  "stocks": {
+    "Ceramic": {
+      "pixels": 256,
+      "roughness_range": [
+        0.712,
+        0.875
+      ],
+      "metal": 0,
+      "exposed_steel": false
+    },
+    "Steel": {
+      "pixels": 128,
+      "roughness_range": [
+        0.625,
+        0.909
+      ],
+      "metal": 1,
+      "exposed_steel": false
+    },
+    "Rubber": {
+      "pixels": 128,
+      "roughness_range": [
+        0.786,
+        0.98
+      ],
+      "metal": 0,
+      "exposed_steel": false
+    },
+    "Paint": {
+      "pixels": 128,
+      "roughness_range": [
+        0.625,
+        0.881
+      ],
+      "metal": 0,
+      "exposed_steel": true
+    },
+    "Brass": {
+      "pixels": 128,
+      "roughness_range": [
+        0.625,
+        0.904
+      ],
+      "metal": 1,
+      "exposed_steel": false
+    },
+    "Visor": {
+      "pixels": 128,
+      "roughness_range": [
+        0.465,
+        0.572
+      ],
+      "metal": 0,
+      "exposed_steel": false,
+      "lens_mm": 3.2,
+      "ior": 1.48,
+      "transmission": 0.68,
+      "minimum_lens_roughness": 0.24,
+      "roughness_offset": -0.247,
+      "rgb_scale": [
+        2.8,
+        3.55,
+        3.95
+      ]
+    },
+    "Weave": {
+      "pixels": 128,
+      "roughness_range": [
+        0.877,
+        0.977
+      ],
+      "metal": 0,
+      "exposed_steel": false
+    },
+    "Hide": {
+      "pixels": 128,
+      "roughness_range": [
+        0.715,
+        0.962
+      ],
+      "metal": 0,
+      "exposed_steel": false
+    }
+  },
+  "shared_stock_folder": "../helmet01-stock",
+  "triangles": 63176,
+  "fbx_bytes": 1938020,
+  "local_images_bytes": 1120431,
+  "shared_stock_bytes": 699060,
+  "helmet_bytes": 3058451,
+  "total_bytes": 3757511,
+  "max_error_cm": 3.150652597399685e-05
+}
