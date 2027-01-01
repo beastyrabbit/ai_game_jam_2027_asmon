@@ -55,6 +55,7 @@ Stand 2027-01-01 16:42 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Concept Art: Figuren und Gegner | `concept-art-figuren/` | Trupp (`trupp-06.png`), Läufer und die Waffen von sechs klugen Völkern vorläufig bestätigt (`volk-waffen-01.webp`, `volk-waffen-02.webp`). Als Nächstes Hirte des Krötenvolks, Brutmutter, Tender Ovid |
 | Concept Art: Titel und Logo | `concept-art-titel/` | **Vorläufig fertig**, vom User bestätigt. Titelbild `relikt-dch.webp`, Schriftzug `titel-marken.png`, Spielsymbol `zeichen-11.png`, Abzeichen `clemency-4.webp`. Reinzeichnung nach den 3D-Modellen |
 | Wissen zu Bild- und Videogeneratoren | nur lokal | **Fertig**, Leitfaden an Concept Art gegeben |
+| 3D-Pflanzen | `pflanzen/` auf Branch `jam/pflanzen` | gestartet mit Schirmbaum und Segelstaude |
 | Technik und Engine | `technik/` auf Branch `jam/technik` | **Unreal 5.9**. Der Bau läuft verkleinert weiter, um 17:26 Uhr deutscher Zeit noch rund 1.500 Schritte. Schießraum wird gleich mitkompiliert. Neun Einzelaufträge stehen in `technik/auftraege.md` |
 | 3D-Modelle | `modelle/` auf Branch `jam/modelle` | **Läufer spielfertig gebaut**, 11 Bewegungen, abbrechbare Teile, Commit a55f869. Aussehen liegt beim User, Import in Unreal ungetestet. Waffen bekommen eine zweite, schwerere Grundform, danach Spare |
 | 3D-Welt | `welt-modelle/` auf Branch `jam/welt` | Graue Räume des Kerns mit Aufzug fertig und begehbar, Commit aecf994. Jetzt Baukasten Hochkultur |
@@ -73,7 +74,7 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | 3D: Hirte und Schütze | Entwurf des Hirten | Annahme von Main: Im Kern zuerst das Krötenvolk, der Schütze steht in `volk-waffen-01.webp`. Kommt nach The Porter |
 | 3D: Baukasten für Landedeck, Post Relief und Nest | Bilder bestätigt, Maße aus `raeume.md` | **läuft** |
 | Einzelvorlagen: Bodengruppe, Baumsturz, Bulldozer | Teileliste für den Kern, Freigabe für weitere Bildanfragen | wartet auf den User |
-| 3D: Schirmbaum und Segelstaude | Einzelvorlagen in `concept-art-welt/3d/` | an 3D-Welt gegeben, Aussehen noch nicht vom User bestätigt |
+| 3D: Schirmbaum und Segelstaude | Einzelvorlagen in `concept-art-welt/3d/` | **läuft** im Thread 3D-Pflanzen, Aussehen noch nicht vom User bestätigt |
 | Aufträge 1, 2, 3, 5: Packen, graue Räume, Laufwege, Lasttest | Engine gebaut, Schießraum kompiliert | wartet auf die Engine, dann sofort an Neon |
 | Schießraum spielen | Unreal ist gebaut | Bau läuft |
 | Gegnerverhalten und Waffen, Aufträge 4 und 6 | Schießraum gefällt dem User | wartet auf den Schießraum |
