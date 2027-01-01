@@ -1,6 +1,6 @@
 {
-	"schemaVersion": 1,
-	"description": "Data-driven import manifest for Unreal Engine 5.9 headless asset import. Add weapons, Spare, courtyard, Cult, Nest or plants here without changing import_models.py.",
+	"schemaVersion": 2,
+	"description": "Data-driven import manifest for Unreal Engine 5.9 headless asset import. Covers enemies (6a), full world (160 FBX + 42 shared materials + 18 textures), and modular plants (parts, far LODs, A1, landmark) without duplicates.",
 	"entries": [
 		{
 			"id": "beetle_runner",
@@ -46,11 +46,74 @@
 			}
 		},
 		{
+			"id": "world_assets",
+			"label": "Echte Welt (160 Spiel-FBX, 42 gemeinsame Materialien, 18 Texturen)",
+			"type": "world_bundle",
+			"sourceBranch": "origin/jam/welt",
+			"sourceCommit": "3a31fdb",
+			"sourceDir": "art-source/export/world",
+			"metadataDir": "_bmad-output/welt-modelle",
+			"kits": [
+				"bastion",
+				"brut",
+				"cult",
+				"descent",
+				"hochkultur",
+				"lager",
+				"landing",
+				"quartier",
+				"raeumer"
+			],
+			"textureDirs": [
+				"fotos",
+				"hochkultur",
+				"quartier"
+			],
+			"destMeshPath": "/Game/World/Meshes",
+			"destTexturePath": "/Game/World/Textures",
+			"destMaterialPath": "/Game/World/Materials",
+			"importOptions": {
+				"uniformScale": 1.0,
+				"importMeshLods": true,
+				"autoGenerateCollision": false
+			}
+		},
+		{
+			"id": "world_plants",
+			"label": "Pflanzen-Bibliothek (Bausteine, Fernformen, A1, Wahrzeichen, T_Wetland)",
+			"type": "plant_library",
+			"sourceBranch": "origin/jam/pflanzen",
+			"sourceCommit": "3cf786c",
+			"sourceDir": "art-source/export/plants",
+			"metadataJson": "_bmad-output/pflanzen/models.json",
+			"subfolders": [
+				{ "sourceSubdir": "parts", "destSubdir": "Parts" },
+				{ "sourceSubdir": "far", "destSubdir": "Far" },
+				{ "sourceSubdir": "A1", "destSubdir": "A1" },
+				{ "sourceSubdir": "Wahrzeichen", "destSubdir": "Wahrzeichen" }
+			],
+			"destMeshPath": "/Game/World/Plants",
+			"destMaterialPath": "/Game/World/Plants/Shared",
+			"textures": [
+				{
+					"sourceFile": "art-source/export/plants/T_Wetland.png",
+					"destContentPath": "/Game/World/Plants/Shared",
+					"role": "diffuse"
+				}
+			],
+			"importOptions": {
+				"uniformScale": 1.0,
+				"importMeshLods": true,
+				"autoGenerateCollision": false,
+				"vertexColorImport": "replace"
+			}
+		},
+		{
 			"id": "schirmbaum_1800_whole",
-			"label": "Goldener Schirmbaum 18 m (Fertigmodell, Variante A)",
+			"label": "Goldener Schirmbaum 18 m (Fertigmodell-Vergleich, 6a Variante A)",
 			"type": "static_mesh",
 			"sourceBranch": "origin/jam/pflanzen",
-			"sourceCommit": "f949141",
+			"sourceCommit": "3cf786c",
 			"sourceDir": "art-source/export/plants",
 			"metadataJson": "_bmad-output/pflanzen/models.json",
 			"modelName": "SM_Schirmbaum_1800",
@@ -72,10 +135,10 @@
 		},
 		{
 			"id": "schirmbaum_1800_kit",
-			"label": "Goldener Schirmbaum 18 m (Bausteinliste, Variante B)",
+			"label": "Goldener Schirmbaum 18 m (Bausteinliste-Vergleich, 6a Variante B)",
 			"type": "modular_kit",
 			"sourceBranch": "origin/jam/pflanzen",
-			"sourceCommit": "f949141",
+			"sourceCommit": "3cf786c",
 			"sourceDir": "art-source/export/plants",
 			"kitJson": "art-source/export/plants/plants.json",
 			"kitEntry": "SM_Schirmbaum_1800",
@@ -83,7 +146,7 @@
 			"partsSubdir": "parts",
 			"farMesh": "far/SM_F_Schirmbaum.fbx",
 			"farModelName": "SM_F_Schirmbaum",
-			"destContentPath": "/Game/World/Plants/Schirmbaum_Kit",
+			"destContentPath": "/Game/World/Plants",
 			"textures": [
 				{
 					"sourceFile": "art-source/export/plants/T_Wetland.png",

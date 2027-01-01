@@ -307,6 +307,144 @@ def ue_import_static_mesh(
     return mesh, True
 
 
+def ue_ensure_world_master_material(dest_path: str, master_name: str, kind: str) -> Any:
+    """Creates a minimal shared master material (flat, photo, map, or plant_wetland) once in UE 5.9."""
+    obj_path = f"{dest_path}/{master_name}"
+    if unreal.EditorAssetLibrary.does_asset_exist(obj_path):
+        return unreal.EditorAssetLibrary.load_asset(obj_path)
+
+    asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
+    mat = asset_tools.create_asset(master_name, dest_path, unreal.Material, unreal.MaterialFactoryNew())
+    mel = unreal.MaterialEditingLibrary
+
+    if kind == "flat":
+        base_col = mel.create_material_expression(mat, unreal.MaterialExpressionVectorParameter, -380, -120)
+        base_col.set_editor_property("parameter_name", "BaseColor")
+        base_col.set_editor_property("default_value", unreal.LinearColor(0.5, 0.5, 0.5, 1.0))
+        mel.connect_material_property(base_col, "", unreal.MaterialProperty.MP_BASE_COLOR)
+
+        rough = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -380, 80)
+        rough.set_editor_property("parameter_name", "Roughness")
+        rough.set_editor_property("default_value", 0.5)
+        mel.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
+
+        metal = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -380, 180)
+        metal.set_editor_property("parameter_name", "Metallic")
+        metal.set_editor_property("default_value", 0.0)
+        mel.connect_material_property(metal, "", unreal.MaterialProperty.MP_METALLIC)
+
+        emissive_scale = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -380, 280)
+        emissive_scale.set_editor_property("parameter_name", "EmissiveStrength")
+        emissive_scale.set_editor_property("default_value", 0.0)
+        mul_em = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, -160, 240)
+        mel.connect_material_expressions(base_col, "", mul_em, "A")
+        mel.connect_material_expressions(emissive_scale, "", mul_em, "B")
+        mel.connect_material_property(mul_em, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+
+    elif kind in ("photo", "map"):
+        tex_param = mel.create_material_expression(mat, unreal.MaterialExpressionTextureSampleParameter2D, -560, -160)
+        tex_param.set_editor_property("parameter_name", "BaseTex")
+
+        tint = mel.create_material_expression(mat, unreal.MaterialExpressionVectorParameter, -560, 60)
+        tint.set_editor_property("parameter_name", "BaseColor")
+        tint.set_editor_property("default_value", unreal.LinearColor(1.0, 1.0, 1.0, 1.0))
+
+        mul_col = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, -260, -80)
+        mel.connect_material_expressions(tex_param, "", mul_col, "A")
+        mel.connect_material_expressions(tint, "", mul_col, "B")
+        mel.connect_material_property(mul_col, "", unreal.MaterialProperty.MP_BASE_COLOR)
+
+        rough = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -380, 160)
+        rough.set_editor_property("parameter_name", "Roughness")
+        rough.set_editor_property("default_value", 0.5)
+        mel.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
+
+        metal = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -380, 260)
+        metal.set_editor_property("parameter_name", "Metallic")
+        metal.set_editor_property("default_value", 0.0)
+        mel.connect_material_property(metal, "", unreal.MaterialProperty.MP_METALLIC)
+
+        emissive_scale = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -380, 360)
+        emissive_scale.set_editor_property("parameter_name", "EmissiveStrength")
+        emissive_scale.set_editor_property("default_value", 0.0)
+        mul_em = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, -160, 320)
+        mel.connect_material_expressions(mul_col, "", mul_em, "A")
+        mel.connect_material_expressions(emissive_scale, "", mul_em, "B")
+        mel.connect_material_property(mul_em, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+
+    elif kind == "plant_wetland":
+        tex_param = mel.create_material_expression(mat, unreal.MaterialExpressionTextureSampleParameter2D, -520, -140)
+        tex_param.set_editor_property("parameter_name", "BaseTex")
+        mel.connect_material_property(tex_param, "", unreal.MaterialProperty.MP_BASE_COLOR)
+        rough = mel.create_material_expression(mat, unreal.MaterialExpressionConstant, -320, 80)
+        rough.set_editor_property("r", 0.72)
+        mel.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
+        mat.set_editor_property("two_sided", True)
+
+    mel.recompile_material(mat)
+    unreal.EditorAssetLibrary.save_loaded_asset(mat, only_if_is_dirty=False)
+    return mat
+
+
+def ue_import_world_material_instance(
+    mat_name: str,
+    mat_spec: dict[str, Any],
+    dest_path: str,
+    masters: dict[str, Any],
+    textures_by_rel: dict[str, Any],
+    state: dict[str, str],
+    force: bool,
+) -> tuple[Any, bool]:
+    obj_path = f"{dest_path}/{mat_name}"
+    sig = hashlib.sha256(json.dumps(mat_spec, sort_keys=True).encode("utf-8")).hexdigest()
+    if not force and state.get(obj_path) == sig and unreal.EditorAssetLibrary.does_asset_exist(obj_path):
+        return unreal.EditorAssetLibrary.load_asset(obj_path), False
+
+    tex_rel = mat_spec.get("base") or mat_spec.get("map")
+    tex_asset = textures_by_rel.get(tex_rel) if tex_rel else None
+    master_key = "photo" if (tex_asset is not None and "base" in mat_spec) else ("map" if tex_asset is not None else "flat")
+    parent_mat = masters[master_key]
+
+    if unreal.EditorAssetLibrary.does_asset_exist(obj_path):
+        inst = unreal.EditorAssetLibrary.load_asset(obj_path)
+    else:
+        asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
+        inst = asset_tools.create_asset(mat_name, dest_path, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+
+    mel = unreal.MaterialEditingLibrary
+    mel.set_material_instance_parent(inst, parent_mat)
+    rgb = mat_spec.get("tintLinear") or mat_spec.get("baseLinear") or mat_spec.get("colorLinear") or [0.5, 0.5, 0.5]
+    col = unreal.LinearColor(float(rgb[0]), float(rgb[1]), float(rgb[2]), 1.0)
+    mel.set_material_instance_vector_parameter_value(inst, "BaseColor", col)
+    mel.set_material_instance_scalar_parameter_value(inst, "Roughness", float(mat_spec.get("roughness", 0.5)))
+    mel.set_material_instance_scalar_parameter_value(inst, "Metallic", float(mat_spec.get("metallic", 0.0)))
+    mel.set_material_instance_scalar_parameter_value(inst, "EmissiveStrength", float(mat_spec.get("emission", 0.0)))
+    if tex_asset is not None:
+        mel.set_material_instance_texture_parameter_value(inst, "BaseTex", tex_asset)
+
+    unreal.EditorAssetLibrary.save_loaded_asset(inst, only_if_is_dirty=False)
+    state[obj_path] = sig
+    return inst, True
+
+
+def ue_assign_mesh_materials(mesh: Any, materials_by_name: dict[str, Any], default_material: Any = None) -> int:
+    """Binds imported mesh material slots to shared world/plant materials by slot name."""
+    if mesh is None:
+        return 0
+    assigned = 0
+    slots = list(mesh.get_editor_property("static_materials"))
+    for idx, slot in enumerate(slots):
+        slot_name = str(slot.get_editor_property("material_slot_name"))
+        imported_name = str(slot.get_editor_property("imported_material_slot_name"))
+        target = materials_by_name.get(slot_name) or materials_by_name.get(imported_name) or default_material
+        if target is not None and slot.get_editor_property("material_interface") != target:
+            mesh.set_material(idx, target)
+            assigned += 1
+    if assigned > 0:
+        unreal.EditorAssetLibrary.save_loaded_asset(mesh, only_if_is_dirty=False)
+    return assigned
+
+
 def inspect_texture(tex: Any, spec: dict[str, Any], src_file: pathlib.Path, disk_bytes: int) -> dict[str, Any]:
     role = spec["role"]
     expected_srgb = role == "diffuse"
@@ -818,6 +956,311 @@ def process_modular_kit_entry(
     }
 
 
+def merge_world_materials(world_src_dir: pathlib.Path, kits: list[str]) -> dict[str, dict[str, Any]]:
+    """Merges per-kit material.json definitions without duplicates, preferring textured maps."""
+    order = ["landing", "bastion", "descent", "cult", "lager", "quartier", "raeumer", "brut", "hochkultur"]
+    ordered_kits = [k for k in order if k in kits] + [k for k in kits if k not in order]
+    merged: dict[str, dict[str, Any]] = {}
+    for kit in ordered_kits:
+        mat_path = world_src_dir / kit / "material.json"
+        if not mat_path.is_file():
+            continue
+        data = load_json(mat_path)
+        for mname, props in data.items():
+            cur = merged.setdefault(mname, {})
+            for k, v in props.items():
+                if k == "bytes":
+                    continue
+                if k in ("base", "control", "map"):
+                    norm = os.path.normpath(os.path.join(kit, str(v))).replace("\\", "/")
+                    cur[k] = norm
+                elif k not in cur or k in ("roughness", "metallic", "emission"):
+                    cur[k] = v
+    return merged
+
+
+def process_world_bundle_entry(
+    entry: dict[str, Any],
+    staging_root: pathlib.Path,
+    project_content_dir: pathlib.Path,
+    state: dict[str, str],
+    seen_assets: set[str],
+    force: bool,
+) -> dict[str, Any]:
+    entry_id = entry["id"]
+    src_dir = staging_root / entry_id / entry["sourceDir"]
+    meta_dir = staging_root / entry_id / entry["metadataDir"]
+    kits = [str(k) for k in entry.get("kits", [])]
+    tex_dirs = [str(d) for d in entry.get("textureDirs", [])]
+    dest_meshes = str(entry["destMeshPath"])
+    dest_textures = str(entry["destTexturePath"])
+    dest_materials = str(entry["destMaterialPath"])
+    options = entry.get("importOptions", {})
+
+    changed_count = 0
+    mismatches: list[str] = []
+    tex_results: list[dict[str, Any]] = []
+    mesh_rows: list[dict[str, Any]] = []
+    textures_by_rel: dict[str, Any] = {}
+    materials_by_name: dict[str, Any] = {}
+
+    # 1. Shared world textures (deduplicated)
+    for tdir in tex_dirs:
+        full_dir = src_dir / tdir
+        if not full_dir.is_dir():
+            mismatches.append(f"Textur-Ordner fehlt: {tdir}")
+            continue
+        for png in sorted(full_dir.glob("*.png")):
+            rel = f"{tdir}/{png.name}"
+            role = "mask_linear" if png.name.startswith("H_") else "diffuse"
+            obj_key = f"{dest_textures}/{asset_name_from_file(png.name)}"
+            if obj_key in seen_assets:
+                continue
+            seen_assets.add(obj_key)
+            tex = None
+            if IN_UNREAL:
+                tex, changed = ue_import_texture(png, dest_textures, role, False, state, force)
+                changed_count += int(changed)
+                if tex is not None:
+                    textures_by_rel[rel] = tex
+            disk_b = uasset_disk_bytes(project_content_dir, dest_textures, asset_name_from_file(png.name)) if IN_UNREAL else 0
+            tinfo = inspect_texture(tex, {"role": role}, png, disk_b)
+            tex_results.append(tinfo)
+            if tinfo["status"] not in ("OK", "DRY_RUN"):
+                mismatches.append(f"Textur {rel}: {tinfo['status']}")
+
+    # 2. Merged shared materials (42 unique materials)
+    merged_mats = merge_world_materials(src_dir, kits)
+    if IN_UNREAL:
+        masters = {
+            "flat": ue_ensure_world_master_material(dest_materials, "M_World_Flat", "flat"),
+            "photo": ue_ensure_world_master_material(dest_materials, "M_World_Photo", "photo"),
+            "map": ue_ensure_world_master_material(dest_materials, "M_World_Map", "map"),
+        }
+        for mname, mspec in sorted(merged_mats.items()):
+            obj_key = f"{dest_materials}/{mname}"
+            if obj_key in seen_assets:
+                continue
+            seen_assets.add(obj_key)
+            inst, changed = ue_import_world_material_instance(mname, mspec, dest_materials, masters, textures_by_rel, state, force)
+            changed_count += int(changed)
+            if inst is not None:
+                materials_by_name[mname] = inst
+
+    # 3. All 160 game FBX across the 9 kits (no graybox/, no duplicates), checked against messwerte-<kit>.json
+    prefix_map = {"hochkultur": "Hoch", "brut": "Brut"}
+    for kit in kits:
+        kit_dir = src_dir / kit
+        if not kit_dir.is_dir():
+            mismatches.append(f"Welt-Kit fehlt: {kit}")
+            continue
+        meta_path = meta_dir / f"messwerte-{kit}.json"
+        kit_meta = load_json(meta_path).get("teile", {}) if meta_path.is_file() else {}
+        prefix = prefix_map.get(kit, kit.title())
+        expected_by_stem = {
+            f"SM_{prefix}_{part_name}": {
+                "triangles": [int(t) for t in pdata.get("dreiecke", [])],
+                "bytes": int(pdata.get("bytes", 0)),
+                "collision": int(pdata.get("kollision", -1)),
+            }
+            for part_name, pdata in kit_meta.items()
+        }
+
+        fbx_files = sorted(kit_dir.glob("*.fbx"))
+        if len(fbx_files) != len(expected_by_stem) and expected_by_stem:
+            mismatches.append(f"Kit {kit}: FBX-Anzahl Soll={len(expected_by_stem)} Ist={len(fbx_files)}")
+
+        for fbx in fbx_files:
+            stem = fbx.stem
+            obj_key = f"{dest_meshes}/{stem}"
+            if obj_key in seen_assets:
+                mismatches.append(f"Doppelter Modellname im Welt-Import: {stem} ({kit})")
+                continue
+            seen_assets.add(obj_key)
+
+            mesh = None
+            if IN_UNREAL:
+                mesh, changed = ue_import_static_mesh(fbx, dest_meshes, options, state, force)
+                changed_count += int(changed)
+                if mesh is not None:
+                    ue_assign_mesh_materials(mesh, materials_by_name)
+
+            meta_row = expected_by_stem.get(stem, {})
+            expected_tris = meta_row.get("triangles", [])
+            expected_bytes = int(meta_row.get("bytes", 0))
+            actual_bytes, is_lfs_ptr = effective_file_size(fbx)
+            row: dict[str, Any] = {
+                "asset": stem,
+                "kit": kit,
+                "source_bytes_soll": expected_bytes,
+                "source_bytes_ist": actual_bytes,
+                "lods_soll": len(expected_tris),
+                "triangles_soll": expected_tris,
+                "collision_soll": -1,
+                "height_cm_soll": 0.0,
+            }
+            if IN_UNREAL and is_lfs_ptr:
+                row["status"] = "FAIL_LFS_POINTER"
+                mismatches.append(f"{fbx.name}: unaufgeloester Git-LFS-Pointer")
+            elif not IN_UNREAL:
+                ok = expected_bytes == 0 or actual_bytes == expected_bytes
+                row["status"] = "DRY_RUN_OK" if ok else "SOURCE_SIZE_MISMATCH"
+                if not ok:
+                    mismatches.append(f"{stem}: Dateigroesse Soll={expected_bytes} Ist={actual_bytes}")
+            elif mesh is None:
+                row["status"] = "FAIL_IMPORT"
+                mismatches.append(f"{stem}: StaticMesh-Import fehlgeschlagen")
+            else:
+                sm_subsys = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
+                lod_count = int(sm_subsys.get_lod_count(mesh))
+                actual_tris = [int(mesh.get_num_triangles(i)) for i in range(lod_count)]
+                actual_col = int(sm_subsys.get_convex_collision_count(mesh))
+                row_mismatches: list[str] = []
+                if expected_tris and lod_count != len(expected_tris):
+                    row_mismatches.append(f"LODs Soll={len(expected_tris)} Ist={lod_count}")
+                for idx, (s_t, a_t) in enumerate(zip(expected_tris, actual_tris)):
+                    if s_t != a_t:
+                        row_mismatches.append(f"LOD{idx} Dreiecke Soll={s_t} Ist={a_t}")
+                row.update(
+                    {
+                        "lods_ist": lod_count,
+                        "triangles_ist": actual_tris,
+                        "collision_ist": actual_col,
+                        "uasset_bytes": uasset_disk_bytes(project_content_dir, dest_meshes, stem),
+                        "mismatches": row_mismatches,
+                        "status": "OK" if not row_mismatches else "MISMATCH",
+                    }
+                )
+                mismatches.extend([f"{stem}: {m}" for m in row_mismatches])
+            mesh_rows.append(row)
+
+    return {
+        "id": entry_id,
+        "label": entry["label"],
+        "type": entry["type"],
+        "source": f"{entry['sourceBranch']}@{entry['sourceCommit']}",
+        "changed_assets": changed_count,
+        "materials_count": len(merged_mats),
+        "textures": tex_results,
+        "meshes": mesh_rows,
+        "mismatches": mismatches,
+        "status": "DRY_RUN_OK" if (not IN_UNREAL and not mismatches) else ("OK" if not mismatches else "MISMATCH"),
+    }
+
+
+def process_plant_library_entry(
+    entry: dict[str, Any],
+    staging_root: pathlib.Path,
+    project_content_dir: pathlib.Path,
+    state: dict[str, str],
+    seen_assets: set[str],
+    force: bool,
+) -> dict[str, Any]:
+    entry_id = entry["id"]
+    src_dir = staging_root / entry_id / entry["sourceDir"]
+    models_meta = load_json(resolve_staged_file(staging_root, entry_id, entry["metadataJson"]))
+    dest_meshes_root = str(entry["destMeshPath"])
+    dest_mat_path = str(entry["destMaterialPath"])
+    options = entry.get("importOptions", {})
+
+    changed_count = 0
+    mismatches: list[str] = []
+    tex_results: list[dict[str, Any]] = []
+    mesh_rows: list[dict[str, Any]] = []
+    wetland_tex = None
+    wetland_mat = None
+
+    for tspec in entry.get("textures", []):
+        tfile = resolve_staged_file(staging_root, entry_id, tspec["sourceFile"])
+        if not tfile.is_file():
+            mismatches.append(f"Textur fehlt: {tspec['sourceFile']}")
+            continue
+        obj_key = f"{tspec['destContentPath']}/{asset_name_from_file(tfile.name)}"
+        tex = None
+        if IN_UNREAL:
+            tex, changed = ue_import_texture(tfile, tspec["destContentPath"], tspec["role"], False, state, force)
+            changed_count += int(changed)
+            wetland_tex = tex
+        seen_assets.add(obj_key)
+        disk_b = uasset_disk_bytes(project_content_dir, tspec["destContentPath"], asset_name_from_file(tfile.name)) if IN_UNREAL else 0
+        tinfo = inspect_texture(tex, tspec, tfile, disk_b)
+        tex_results.append(tinfo)
+        if tinfo["status"] not in ("OK", "DRY_RUN"):
+            mismatches.append(f"Textur {tinfo['asset']}: {tinfo['status']}")
+
+    if IN_UNREAL:
+        master = ue_ensure_world_master_material(dest_mat_path, "M_Wetland_Master", "plant_wetland")
+        inst_path = f"{dest_mat_path}/M_Wetland"
+        if unreal.EditorAssetLibrary.does_asset_exist(inst_path):
+            wetland_mat = unreal.EditorAssetLibrary.load_asset(inst_path)
+        else:
+            asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
+            wetland_mat = asset_tools.create_asset("M_Wetland", dest_mat_path, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+        mel = unreal.MaterialEditingLibrary
+        mel.set_material_instance_parent(wetland_mat, master)
+        if wetland_tex is not None:
+            mel.set_material_instance_texture_parameter_value(wetland_mat, "BaseTex", wetland_tex)
+        unreal.EditorAssetLibrary.save_loaded_asset(wetland_mat, only_if_is_dirty=False)
+
+    for sub in entry.get("subfolders", []):
+        src_sub = src_dir / sub["sourceSubdir"]
+        dest_sub = f"{dest_meshes_root}/{sub['destSubdir']}"
+        if not src_sub.is_dir():
+            mismatches.append(f"Pflanzen-Unterordner fehlt: {sub['sourceSubdir']}")
+            continue
+        for fbx in sorted(src_sub.glob("*.fbx")):
+            stem = fbx.stem
+            obj_key = f"{dest_sub}/{stem}"
+            if obj_key in seen_assets:
+                continue
+            seen_assets.add(obj_key)
+
+            mesh = None
+            if IN_UNREAL:
+                mesh, changed = ue_import_static_mesh(fbx, dest_sub, options, state, force)
+                changed_count += int(changed)
+                if mesh is not None and wetland_mat is not None:
+                    ue_assign_mesh_materials(mesh, {}, default_material=wetland_mat)
+
+            disk_b = uasset_disk_bytes(project_content_dir, dest_sub, stem) if IN_UNREAL else 0
+            if stem in models_meta:
+                mrow = inspect_static_mesh_against_model_meta(mesh, stem, models_meta[stem], fbx, disk_b)
+                mismatches.extend(mrow.get("mismatches", []))
+                if mrow["status"] not in ("OK", "DRY_RUN_OK") and not mrow.get("mismatches"):
+                    mismatches.append(f"{stem}: {mrow['status']}")
+                mesh_rows.append(mrow)
+            else:
+                actual_b, is_ptr = effective_file_size(fbx)
+                row_status = "FAIL_LFS_POINTER" if (IN_UNREAL and is_ptr) else ("DRY_RUN_OK" if not IN_UNREAL else ("OK" if mesh is not None else "FAIL_IMPORT"))
+                if row_status not in ("OK", "DRY_RUN_OK"):
+                    mismatches.append(f"{stem}: {row_status}")
+                mesh_rows.append(
+                    {
+                        "asset": stem,
+                        "source_bytes_soll": actual_b,
+                        "source_bytes_ist": actual_b,
+                        "lods_soll": 0,
+                        "triangles_soll": [],
+                        "collision_soll": 0,
+                        "height_cm_soll": 0.0,
+                        "uasset_bytes": disk_b,
+                        "status": row_status,
+                    }
+                )
+
+    return {
+        "id": entry_id,
+        "label": entry["label"],
+        "type": entry["type"],
+        "source": f"{entry['sourceBranch']}@{entry['sourceCommit']}",
+        "changed_assets": changed_count,
+        "textures": tex_results,
+        "meshes": mesh_rows,
+        "mismatches": mismatches,
+        "status": "DRY_RUN_OK" if (not IN_UNREAL and not mismatches) else ("OK" if not mismatches else "MISMATCH"),
+    }
+
+
 def render_markdown_report(results: list[dict[str, Any]], mode: str) -> str:
     lines = [
         "# Importtest-Bericht (Auftrag 6a)",
@@ -946,6 +1389,46 @@ def stage_entry_from_git(entry: dict[str, Any], repo_root: pathlib.Path, staging
             paths.add(f"{entry['sourceDir']}/{parts_sub}/{part['mesh']}.fbx")
         if entry.get("farMesh"):
             paths.add(f"{entry['sourceDir']}/{entry['farMesh']}")
+    elif etype == "world_bundle":
+        kits = [str(k) for k in entry.get("kits", [])]
+        tex_dirs = [str(d) for d in entry.get("textureDirs", [])]
+        meta_dir = str(entry.get("metadataDir", ""))
+        for kit in kits:
+            ls = subprocess.run(
+                ["git", "-C", str(repo_root), "ls-tree", "-r", "--name-only", commit, f"{entry['sourceDir']}/{kit}"],
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            for line in ls.stdout.splitlines():
+                line = line.strip()
+                if line.endswith(".fbx") or line.endswith("material.json"):
+                    paths.add(line)
+            if meta_dir:
+                paths.add(f"{meta_dir}/messwerte-{kit}.json")
+        for tdir in tex_dirs:
+            ls = subprocess.run(
+                ["git", "-C", str(repo_root), "ls-tree", "-r", "--name-only", commit, f"{entry['sourceDir']}/{tdir}"],
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            for line in ls.stdout.splitlines():
+                line = line.strip()
+                if line.endswith(".png"):
+                    paths.add(line)
+    elif etype == "plant_library":
+        for sub in entry.get("subfolders", []):
+            ls = subprocess.run(
+                ["git", "-C", str(repo_root), "ls-tree", "-r", "--name-only", commit, f"{entry['sourceDir']}/{sub['sourceSubdir']}"],
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            for line in ls.stdout.splitlines():
+                line = line.strip()
+                if line.endswith(".fbx"):
+                    paths.add(line)
 
     for rel in sorted(paths):
         _export_git_file(repo_root, commit, rel, entry_dir / rel, resolve_lfs=resolve_lfs)
@@ -997,6 +1480,7 @@ def main() -> int:
             return 0
 
     state = load_state(state_path)
+    seen_assets: set[str] = set()
     results: list[dict[str, Any]] = []
     for entry in entries:
         etype = entry["type"]
@@ -1006,6 +1490,10 @@ def main() -> int:
             results.append(process_static_mesh_entry(entry, staging_root, project_content_dir, state, args.force))
         elif etype == "modular_kit":
             results.append(process_modular_kit_entry(entry, staging_root, project_content_dir, state, args.force))
+        elif etype == "world_bundle":
+            results.append(process_world_bundle_entry(entry, staging_root, project_content_dir, state, seen_assets, args.force))
+        elif etype == "plant_library":
+            results.append(process_plant_library_entry(entry, staging_root, project_content_dir, state, seen_assets, args.force))
         else:
             results.append({"id": entry["id"], "label": entry.get("label", entry["id"]), "type": etype, "source": "", "changed_assets": 0, "mismatches": [f"Unbekannter Typ: {etype}"], "status": "FAIL"})
 
