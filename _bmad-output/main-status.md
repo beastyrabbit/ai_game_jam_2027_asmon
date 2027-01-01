@@ -55,7 +55,7 @@ Stand 2027-01-01 16:27 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Wissen zu Bild- und Videogeneratoren | nur lokal | **Fertig**, Leitfaden an Concept Art gegeben |
 | Technik und Engine | `technik/` auf Branch `jam/technik` | **Unreal 5.9** mit eigenem Server von Unreal. Der Quellcode ist ab 5.9 öffentlich, eine Kontoverknüpfung ist nicht nötig. Die Engine wird auf dem Windows-PC gebaut. Der Code für den ersten Schießraum liegt in `game/` auf dem Branch, noch nicht kompiliert. Danach folgen Innenhof, Schleuse und Wurzelschacht |
 | 3D-Modelle | `modelle/` auf Branch `jam/modelle` | Läufer ist gebaut und wird für die Vorschau gerendert, Waffen als graue Grundform in Arbeit |
-| 3D-Welt | `welt-modelle/` auf Branch `jam/welt` | Graue Räume des Kerns fertig und begehbar, Commit e807d78. Jetzt Baukasten Hochkultur |
+| 3D-Welt | `welt-modelle/` auf Branch `jam/welt` | Graue Räume des Kerns mit Aufzug fertig und begehbar, Commit aecf994. Jetzt Baukasten Hochkultur |
 | Implementierung | | wartet auf das Ergebnis der Testszene |
 
 ## Nächste Schritte
