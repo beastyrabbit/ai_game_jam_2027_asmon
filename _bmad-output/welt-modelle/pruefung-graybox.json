@@ -33,11 +33,11 @@
    "von": "Straße",
    "nach": "Räumer",
    "begehbar": true,
-   "meter": 27.0,
-   "sekunden": 5.2,
+   "meter": 17.0,
+   "sekunden": 3.3,
    "kleinste_hoehe": 99,
    "stelle_hoehe": [
-    -65.0,
+    -55.0,
     113.0,
     2.0
    ]
@@ -47,11 +47,11 @@
    "von": "Räumer",
    "nach": "Feder",
    "begehbar": true,
-   "meter": 44.0,
-   "sekunden": 8.5,
+   "meter": 34.0,
+   "sekunden": 6.5,
    "kleinste_hoehe": 99,
    "stelle_hoehe": [
-    -65.0,
+    -55.0,
     113.0,
     2.0
    ]
@@ -664,5 +664,11 @@
   }
  ],
  "loecher": [],
+ "a1": {
+  "raeumer_x": -55,
+  "stamm_x": -64,
+  "schub_west_m": 3.5,
+  "abstand_strassenmitte_m": 12
+ },
  "alles_ok": true
 }

@@ -20524,21 +20524,26 @@
   {
    "source": "../raeumer/raeumer.json",
    "cm": [
-    -6500,
+    -5500,
     -11300,
     196.08
    ],
-   "yaw": 0
+   "yaw": 180
   },
   {
    "source": "../../plants/A1/A1.json",
    "cm": [
-    -5400,
+    -6400,
     -11300,
     196.08
    ],
    "yaw": 90
   }
+ ],
+ "a1PushCm": [
+  -350,
+  0,
+  0
  ],
  "plantLibrary": "../../plants/plants.json",
  "replaceCollision": [

@@ -66,6 +66,15 @@ def main():
         path = os.path.join(common.EXPORT, "graybox", obj.name + ".fbx")
         size = common.export_fbx(path, obj.name, [obj], hulls)
         stats[obj.name] = dict(dreiecke=common.triangles(obj), kollisionsformen=len(hulls), bytes=size)
+    write_layout(boxes, markers)
+    total = dict(dateien=len(stats), dreiecke=sum(s["dreiecke"] for s in stats.values()),
+                 kollisionsformen=sum(s["kollisionsformen"] for s in stats.values()),
+                 bytes=sum(s["bytes"] for s in stats.values()))
+    common.write_json(os.path.join(common.NOTES, "messwerte-graybox.json"), {"summe": total, "teile": stats})
+    print("TOTAL", total)
+
+
+def write_layout(boxes, markers):
     # Same rooms as plain numbers for Unreal: centimetres, Y mirrored, degrees as FRotator.
     ue = lambda p: [round(100 * p[0], 2), round(-100 * p[1], 2), round(100 * p[2], 2)]
     common.write_json(os.path.join(common.EXPORT, "graybox", "graybox.json"), {
@@ -83,12 +92,10 @@ def main():
                        yaw=round(-b["yaw"], 4), pitch=round(b["pitch"], 4)) for b in boxes],
         "markers": [{**m, "pos": ue(m["pos"]), **({"yaw": -m["yaw"]} if "yaw" in m else {})} for m in markers],
     })
-    total = dict(dateien=len(stats), dreiecke=sum(s["dreiecke"] for s in stats.values()),
-                 kollisionsformen=sum(s["kollisionsformen"] for s in stats.values()),
-                 bytes=sum(s["bytes"] for s in stats.values()))
-    common.write_json(os.path.join(common.NOTES, "messwerte-graybox.json"), {"summe": total, "teile": stats})
-    print("TOTAL", total)
 
 
 if __name__ == "__main__":
-    main()
+    if "--markers" in sys.argv:
+        write_layout(*layout.build())
+    else:
+        main()

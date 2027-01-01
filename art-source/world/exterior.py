@@ -65,8 +65,9 @@ def arrival():
     for s in (-1, 1):
         for py in (NORTH + 1, start - 1):
             marker("lane", "Zufahrt", *at(x + s * ROAD_WIDTH / 2, py))
-    for dx, sy, name in ((-27, 113, "A1 Räumer"), (-16, 113, "A1 Hindernis"), (17, 113, "Uhrfeder")):
-        marker("quest", name, *at(x + dx, sy))
+    marker("quest", "A1 Räumer", *at(-55, 113), yaw=-180)
+    marker("quest", "A1 Hindernis", *at(-64, 113), yaw=-90)
+    marker("quest", "Uhrfeder", *at(x + 17, 113))
     for pos in (-1, 1):
         box("aussen_spitzen", WALL, (x + pos * 8, 64, 18), (2, 3, 36))
 
@@ -203,7 +204,7 @@ def routes():
     tx, ty = CLOCK
     return [
         ("Ankunft", [("Soft Landing", (x, y + 2, z)), ("Nordtor", (x, NORTH, 0)), ("Halle", (-38, 61, 0))]),
-        ("A1", [("Straße", (x, 113, 2)), ("Räumer", (x - 27, 113, 2)), ("Feder", (x + 17, 113, 2))]),
+        ("A1", [("Straße", (x, 113, 2)), ("Räumer", (-55, 113, 2)), ("Feder", (x + 17, 113, 2))]),
         (
             "Außenweg",
             [("Nordtor", (-38, NORTH - 1, 0)), ("Ostflanke", (32, 35, 0)), ("Südmauer", (0, SOUTH + 2, 0))],

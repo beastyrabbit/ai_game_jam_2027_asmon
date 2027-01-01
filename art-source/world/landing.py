@@ -621,14 +621,15 @@ def build(w):
     for s in (-1, 1):
         w.put("Blech", (-38 + s * 35.8, 139, 5.2), scale=(0.4, hypot(102, 8), 1.2), roll=TILT)
     w.data["assemblies"] = [
-        {"source": p, "cm": m["pos"], "yaw": a}
-        for name, p, a in (
-            ("A1 Räumer", "../raeumer/raeumer.json", 0),
-            ("A1 Hindernis", "../../plants/A1/A1.json", 90),
+        {"source": p, "cm": m["pos"], "yaw": m["yaw"]}
+        for name, p in (
+            ("A1 Räumer", "../raeumer/raeumer.json"),
+            ("A1 Hindernis", "../../plants/A1/A1.json"),
         )
         for m in GRAY["markers"]
         if m["name"] == name
     ]
+    w.data["a1PushCm"] = [-350, 0, 0]
     w.data["plantLibrary"] = "../../plants/plants.json"
     w.data["replaceCollision"] = ["aussen_kapsel"]
     w.data["lodDistanceCm"] = {
@@ -655,7 +656,7 @@ def build(w):
 def check(w):
     walk = w.walker(["aussen_deck", "aussen_zufahrt", "vorplatz", "aussen_spitzen"])
     assert walk.path((-38, 220, 8.12), (-38, 212, 8))
-    for a, b in [((-38, 212, 8), (-38, 88, 0)), ((-38, 88, 0), (-38, 64, 0)), ((-65, 113, 2), (-21, 113, 2))]:
+    for a, b in [((-38, 212, 8), (-38, 88, 0)), ((-38, 88, 0), (-38, 64, 0)), ((-55, 113, 2), (-21, 113, 2))]:
         assert walk.path(a, b), (a, b)
     for x in (-41.98, -38, -34.02):
         assert walk.sees((x, 189.99, 8.12), (x, 88, 0.12))

@@ -164,8 +164,30 @@ def dock(boxes, top):
                    for b in boxes if b["zone"] not in (*opened, "nest_letzte_eier", "bodenplatte_porter")])
 
 
+def check_bay(markers):
+    # Conservative horizontal envelopes in metres from the A1 and vehicle models.
+    # After the quarter turn, the tree assembly's local Y spans east-west.
+    truck, tree = [next(m for m in markers if m["name"] == name) for name in ("A1 Räumer", "A1 Hindernis")]
+    x, y, _ = truck["pos"]
+    tx, ty, _ = tree["pos"]
+    assert truck["yaw"] == -180 and tree["yaw"] == -90 and y == ty
+    assert x - 5 > tx + 1.86  # clearance to trunk before the blade touches it
+    assert 100 <= ty - 12.47 and ty + 12.75 <= 126
+    assert 100 <= y - 3.5 and y + 3.5 <= 126
+    # The crown is offset to the south, outside the blade lane.
+    assert ty - 4.67 < y - 3.5
+    west_rail = exterior.DECK[0] - exterior.DECK_SIZE[0] / 2 + 0.4
+    for shift in (0, 3.5):
+        west, east = tx - shift - 5.02, tx - shift + 5.60
+        assert max(-75, west_rail) < west and east < -49
+        assert east < exterior.DECK[0] - 6
+    assert -75 < tx - 3.5 and x + 5 < -49 < exterior.DECK[0] - 6
+    return {"raeumer_x": x, "stamm_x": tx, "schub_west_m": 3.5, "abstand_strassenmitte_m": exterior.DECK[0] - x - 5}
+
+
 def main():
-    boxes, _ = layout.build()
+    boxes, markers = layout.build()
+    bay = check_bay(markers)
     check_lift(boxes)
     bottom, top = dock(boxes, False), dock(boxes, True)
     play = [b for b in boxes if b["kind"] not in PLUGS or b["zone"] in ("bodenplatte_porter", "wandbild", "porter_sperre")]
@@ -251,6 +273,7 @@ def main():
     report["loecher"] = leaks[:50]
     ok &= not leaks
     print("Löcher:", len(leaks), leaks[:12])
+    report["a1"] = bay
     report["alles_ok"] = ok
     common.write_json(os.path.join(common.NOTES, "pruefung-graybox.json"), report)
     if not ok:

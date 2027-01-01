@@ -19,3 +19,7 @@ Die [Blender-Szene](../../art-source/world/raeumer.blend) zeigt einen Kettenumla
 ## Messung
 
 Acht [FBX](../../art-source/export/world/raeumer/) belegen 3.338.624 Bytes, 100 Platzierungen ergeben [162.408, 75.272 oder 28.652 Dreiecke](messwerte-raeumer.json). Abgesenkt an den sichtbaren Punkten gemessen 10,000 × 7,000 × 4,998 m. Schild 7 × 3 m. Kettenlauf, Zettelwinkel und Armgelenke nach Öffnen der Datei an sechs Zeitpunkten geprüft. Keine zusätzlichen Texturen. Schätzung für Hochkultur, Cult, Nest, Lager und Räumer zusammen 29–56 MB ohne Pflanzen. Die tatsächliche Paketgröße, Bildrate, Baumkontakt und Fahrbewegung in Unreal sind offen.
+
+## Westliche Bucht
+
+Die Bucht um (−62, 113) reicht von Ost −75 bis −49 und von Nord 100 bis 126. Der Marker „A1 Räumer“ bei (−55, 113) hat in Unreal yaw 180°, „A1 Hindernis“ bei (−64, 113) hat yaw 90°. Beide liegen auf +1,9608 m. A1 bleibt mindestens 12 m von der Straßenmitte entfernt. Den Räumer bis zum Kontakt heranfahren, dann Stamm und Schild gemeinsam um den Vorschlag aus `a1PushCm` verschieben, 3,50 m nach Westen. Der Stamm endet bei −67,50. Die Äste passen auch bei gemeinsamer Verschiebung östlich der Randsperre. Am Hang die Höhe entlang des Stamms und die Fahrzeugneigung an die Zufahrt anpassen. Die Prüfung umfasst die Grundrisse mit Krone, Teller und Ästen, der bewegte Kontakt bleibt ein Spieltest.

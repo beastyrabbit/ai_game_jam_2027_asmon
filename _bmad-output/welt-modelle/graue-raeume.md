@@ -24,7 +24,7 @@ Es gibt zwei gleichwertige Wege:
 
 Vorläufige Aufteilung nach Kernkarte 8728ea6. [exterior.py](../../art-source/world/exterior.py) führt die Maße in Metern. Die Bilder oben zeigen den älteren Innenraumstand. Die neuen Klötze stecken in derselben JSON-Liste. Für FBX den Innenhof ersetzen und alle neuen Teile ergänzen.
 
-- Start bei (−38, 212, 8) vor der Kapsel. Das Deck ist 72 × 40 m groß. Die 8 m breite Spur fällt auf 102 m um 8 m ab. Die Seitenflächen sind einstweilen eben geneigt. Die A1-Objekte sind nur markiert. Kein Baum oder Räumer vor der Einzelvorlage.
+- Start bei (−38, 212, 8) vor der Kapsel. Das Deck ist 72 × 40 m groß. Die 8 m breite Spur fällt auf 102 m um 8 m ab. Die Seitenflächen sind einstweilen eben geneigt. Die A1-Positionen sind als Marker erfasst. Der [Räumer](raeumer.md) steht östlich des Baums und schiebt ihn nach Westen. Mit `build_graybox.py --markers` nur die JSON-Liste aus der Quelle neu aufbauen.
 - Der Abschnitt `outside` nennt die herausnehmbaren Sperren. Zur Ankunft `tor_nord` öffnen. `sperre_vorplatz` hält die beiden Flanken bis H2 zu. Danach diese Sperre und die beiden inneren Tore entfernen. Die äußeren Tore bleiben getrennt steuerbar. Hinter Ost- und Südtor liegen vorläufige Auslaufstücke.
 - Die Mauer reicht von −90 bis +66 m und von −66 bis +88 m. 8 m Höhe sind eine Annahme aus zwei Reihen Mauerfeldern. Der Aufzug bekommt freie Fahrt durch einen ausgesparten, ummauerten Schacht.
 - Uhrturm bei (42, 12), Spitze 68 m. Der Umgang liegt auf 56 m. Die Leiter hat zwei Anschlusspunkte in `outside.ladder`. Klettern muss das Spiel übernehmen. Die drei Fronten sind von unterschiedlichen Stellen des Umgangs sichtbar. Für den steilen Blick zum oberen Rand des Osttors gibt es einen Tritt und ein Sichtfenster in der Brüstung.
