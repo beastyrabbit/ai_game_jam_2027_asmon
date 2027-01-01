@@ -123,3 +123,7 @@ OpenAI Codex (gpt-6.3-astra) für die Rechnung mit den eigenen Messwerten, Model
 ## Seidenmantis 03 · Zweite Kopfprobe · 1. Januar 2027
 
 OpenAI Codex (gpt-6.3-astra) überarbeitete die eigene Probe aus `ca53130` anhand derselben Zeichnung. Geändert wurden Keilform, Augen und Lider, Kamm, Schuppen, Kiefer und Schlund, Chitin und Bernstein sowie die Bewegung und Abstände. Blender 5.2.1, Python, NumPy und Cycles für Bau, Rückimport, Kontaktprüfung und Vorschau. cwebp und FFmpeg für Bilder und Film. Keine neuen Bildanfragen oder fremden Assets.
+
+## Rettungsdrohne I6b · 1. Januar 2027
+
+OpenAI Codex (gpt-6.3-astra) für die Blender-Skripte, Modellierung, drei Detailstufen, Werkstoffe, Drehpunkte, vier Bewegungen, Rückimport und Kollisionsprüfung. Die eigene Vorlage `_bmad-output/interface/gespraech-drohne/bilder-roh/drohne.png` bei `499221f` diente zum Ansehen. Wiederverwendet sind fünf Werkstoffe mit 15 Grundbildern der eigenen Rüstung von Spare sowie die Blender-Hilfen des Projekts. Blender 5.2.1 mit Python und NumPy, Cycles, cwebp und FFmpeg für die Vorschau. Keine neuen fremden Assets, Bildanfragen oder bezahlten Dienste.

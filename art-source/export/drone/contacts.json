@@ -1,0 +1,83 @@
+{
+  "LOD0": {
+    "tests": {
+      "Hover": {
+        "samples": 121,
+        "floor_cm": 10.688346862792969,
+        "tip_cm": 17.66826057434082
+      },
+      "Bank": {
+        "samples": 121,
+        "floor_cm": 8.454611778259277,
+        "tip_cm": 18.552574157714844
+      },
+      "Land": {
+        "samples": 91,
+        "floor_cm": -1.260191538676736e-06,
+        "tip_cm": 6.809999942779541
+      },
+      "Serum": {
+        "samples": 181,
+        "floor_cm": -1.260191538676736e-06,
+        "tip_cm": 0.034997839480638504
+      }
+    },
+    "samples": 514,
+    "parts": 10,
+    "intersections": 0
+  },
+  "LOD1": {
+    "tests": {
+      "Hover": {
+        "samples": 121,
+        "floor_cm": 10.688346862792969,
+        "tip_cm": 17.667064666748047
+      },
+      "Bank": {
+        "samples": 121,
+        "floor_cm": 8.454611778259277,
+        "tip_cm": 18.551755905151367
+      },
+      "Land": {
+        "samples": 91,
+        "floor_cm": -1.260191538676736e-06,
+        "tip_cm": 6.809999942779541
+      },
+      "Serum": {
+        "samples": 181,
+        "floor_cm": -1.260191538676736e-06,
+        "tip_cm": 0.034997835755348206
+      }
+    },
+    "samples": 514,
+    "parts": 10,
+    "intersections": 0
+  },
+  "LOD2": {
+    "tests": {
+      "Hover": {
+        "samples": 121,
+        "floor_cm": 10.680010795593262,
+        "tip_cm": 17.667064666748047
+      },
+      "Bank": {
+        "samples": 121,
+        "floor_cm": 8.39926815032959,
+        "tip_cm": 18.551755905151367
+      },
+      "Land": {
+        "samples": 91,
+        "floor_cm": -1.2895172858407022e-06,
+        "tip_cm": 6.809999942779541
+      },
+      "Serum": {
+        "samples": 181,
+        "floor_cm": -1.2895172858407022e-06,
+        "tip_cm": 0.0349978469312191
+      }
+    },
+    "samples": 514,
+    "parts": 10,
+    "intersections": 0
+  }
+}

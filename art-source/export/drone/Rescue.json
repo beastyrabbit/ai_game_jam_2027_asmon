@@ -1,0 +1,250 @@
+{
+  "material_slots": {
+    "root": [],
+    "chassis": [
+      "Rubber",
+      "Steel",
+      "Brass",
+      "Ceramic",
+      "Paint",
+      "Light",
+      "Glass"
+    ],
+    "ampoule": [
+      "Glass",
+      "Serum",
+      "Light",
+      "Brass",
+      "Steel",
+      "Rubber",
+      "Bubble"
+    ],
+    "hatch": [
+      "Steel",
+      "Rubber",
+      "Brass"
+    ],
+    "carriage": [
+      "Steel",
+      "Brass",
+      "Rubber"
+    ],
+    "gripper": [
+      "Brass",
+      "Steel"
+    ],
+    "dose": [
+      "Glass",
+      "Serum",
+      "Brass",
+      "Rubber",
+      "Light"
+    ],
+    "rotor_back_R": [
+      "Steel",
+      "Brass",
+      "Rubber"
+    ],
+    "rotor_back_L": [
+      "Steel",
+      "Brass",
+      "Rubber"
+    ],
+    "rotor_front_R": [
+      "Steel",
+      "Brass",
+      "Rubber"
+    ],
+    "rotor_front_L": [
+      "Steel",
+      "Brass",
+      "Rubber"
+    ]
+  },
+  "triangles": {
+    "I6_chassis": 26792,
+    "I6_ampoule": 6228,
+    "I6_hatch": 716,
+    "I6_carriage": 620,
+    "I6_gripper": 520,
+    "I6_dose": 716,
+    "I6_rotor_back_R": 912,
+    "I6_rotor_back_L": 912,
+    "I6_rotor_front_R": 912,
+    "I6_rotor_front_L": 912
+  },
+  "total": 39240,
+  "bounds_cm": [
+    [
+      -22.469547271728516,
+      -32.06272506713867,
+      0.0
+    ],
+    [
+      22.469547271728516,
+      32.06272506713867,
+      26.739999771118164
+    ]
+  ],
+  "dimensions_cm": [
+    44.93909454345703,
+    64.12545013427734,
+    26.739999771118164
+  ],
+  "hinges_cm": {
+    "root": [
+      [
+        0,
+        0,
+        0
+      ],
+      null
+    ],
+    "chassis": [
+      [
+        1,
+        0,
+        11
+      ],
+      "root"
+    ],
+    "ampoule": [
+      [
+        0,
+        0,
+        22.83
+      ],
+      "chassis"
+    ],
+    "hatch": [
+      [
+        -20.37,
+        5.04,
+        8.28
+      ],
+      "chassis"
+    ],
+    "carriage": [
+      [
+        -11.82,
+        0,
+        8.21
+      ],
+      "chassis"
+    ],
+    "gripper": [
+      [
+        -11.82,
+        0,
+        8.21
+      ],
+      "carriage"
+    ],
+    "dose": [
+      [
+        -13.33,
+        0,
+        8.21
+      ],
+      "gripper"
+    ],
+    "rotor_back_R": [
+      [
+        -12.0,
+        -21.600000381469727,
+        11.75
+      ],
+      "chassis"
+    ],
+    "rotor_back_L": [
+      [
+        -12.0,
+        21.600000381469727,
+        11.75
+      ],
+      "chassis"
+    ],
+    "rotor_front_R": [
+      [
+        12.0,
+        -21.600000381469727,
+        11.75
+      ],
+      "chassis"
+    ],
+    "rotor_front_L": [
+      [
+        12.0,
+        21.600000381469727,
+        11.75
+      ],
+      "chassis"
+    ]
+  },
+  "clips": {
+    "Hover": 61,
+    "Bank": 61,
+    "Land": 46,
+    "Serum": 91
+  },
+  "fps": 30,
+  "lods": {
+    "LOD1": {
+      "triangles": {
+        "I6_chassis": 9476,
+        "I6_ampoule": 3084,
+        "I6_hatch": 428,
+        "I6_carriage": 268,
+        "I6_gripper": 208,
+        "I6_dose": 204,
+        "I6_rotor_back_R": 466,
+        "I6_rotor_back_L": 466,
+        "I6_rotor_front_R": 466,
+        "I6_rotor_front_L": 466
+      },
+      "total": 15532
+    },
+    "LOD2": {
+      "triangles": {
+        "I6_chassis": 5000,
+        "I6_ampoule": 1748,
+        "I6_hatch": 108,
+        "I6_carriage": 140,
+        "I6_gripper": 68,
+        "I6_dose": 112,
+        "I6_rotor_back_R": 262,
+        "I6_rotor_back_L": 262,
+        "I6_rotor_front_R": 262,
+        "I6_rotor_front_L": 262
+      },
+      "total": 8224
+    }
+  },
+  "fbx_bytes": {
+    "AS_Rescue_Bank.fbx": 130876,
+    "AS_Rescue_Hover.fbx": 130124,
+    "AS_Rescue_Land.fbx": 116604,
+    "AS_Rescue_Serum.fbx": 138604,
+    "SK_Rescue.fbx": 1247564,
+    "SK_Rescue_LOD1.fbx": 562764,
+    "SK_Rescue_LOD2.fbx": 378476
+  },
+  "shared_stock_bytes": {
+    "T_Stock_Brass_C.png": 21202,
+    "T_Stock_Brass_N.png": 15124,
+    "T_Stock_Brass_ORM.png": 23372,
+    "T_Stock_Ceramic_C.png": 96735,
+    "T_Stock_Ceramic_N.png": 110213,
+    "T_Stock_Ceramic_ORM.png": 83750,
+    "T_Stock_Paint_C.png": 22088,
+    "T_Stock_Paint_N.png": 21651,
+    "T_Stock_Paint_ORM.png": 21418,
+    "T_Stock_Rubber_C.png": 12594,
+    "T_Stock_Rubber_N.png": 26652,
+    "T_Stock_Rubber_ORM.png": 23325,
+    "T_Stock_Steel_C.png": 20387,
+    "T_Stock_Steel_N.png": 20930,
+    "T_Stock_Steel_ORM.png": 16757
+  },
+  "total_bytes": 3241210
+}

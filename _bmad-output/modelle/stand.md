@@ -2,6 +2,61 @@
 
 Stand 1. Januar 2027. Ob ein Modell gut aussieht, entscheidet der User. Für Spare sind der Grundkörper und drei vollständige Rüstungen und drei weitere Einzelteile zum Mischen bereit.
 
+## I6b · Rettungsdrohne mit Serum
+
+[Flugkamera](bilder/drohne-flight.webp) · [Serumgabe](bilder/drohne-aid.webp) · [Vorderansicht](bilder/drohne-front.webp) · [Bewegungen](drohne.mp4) · [Blender](../../art-source/drone/Rescue.blend) · [FBX](../../art-source/export/drone/SK_Rescue.fbx) · [Maße und Drehpunkte](../../art-source/export/drone/Rescue.json) · [Prüfbericht](../../art-source/export/drone/contacts.json)
+
+Vorlage ist `_bmad-output/interface/gespraech-drohne/bilder-roh/drohne.png` aus dem Projekt bei `499221f`. Die Ansicht von hinten oben ist für den selbst gesteuerten Flug gedacht. Die Größe ist ein eigener Vorschlag. Mit angelegtem Greifer ist das Modell 44,94 cm lang, 64,13 cm breit und 26,74 cm hoch. Die Längsachse zeigt nach +X, die Kufen stehen auf Z = 0. Die große Glasampulle ist der Vorrat. Der Greifer trägt eine einzelne Dosis. Beide leuchten bernsteinfarben. Die rostrote Farbe gehört ausschließlich zur Lackierung.
+
+| Datei oder Gruppe | Dreiecke | Byte vor dem Packen |
+| --- | ---: | ---: |
+| Nahansicht `SK_Rescue.fbx` | 39.240 | 1.247.564 |
+| Mittlere Entfernung `SK_Rescue_LOD1.fbx` | 15.532 | 562.764 |
+| Große Entfernung `SK_Rescue_LOD2.fbx` | 8.224 | 378.476 |
+| Vier Bewegungen | | 516.208 |
+| Alle sieben FBX | | 2.705.012 |
+| 15 Grundbilder aus der Rüstung, gemeinsam genutzt | | 536.198 |
+| Zusammen mit den Grundbildern | | 3.241.210 |
+
+[Modell](../../art-source/drone/model.py) und [Formen](../../art-source/drone/forms_drone.py) ergeben zehn getrennte Teile an elf Knochen einschließlich `root`. Die vier Rotoren drehen paarweise gegenläufig um ihre eigene Hochachse. Die Schutzringe stehen fest. [Bewegungen](../../art-source/drone/flight.py) laufen mit 30 Bildern pro Sekunde. Alle Clips haben einen zusätzlichen Endpunkt.
+
+| Bewegung | Dauer | Verwendung |
+| --- | ---: | --- |
+| `AS_Rescue_Hover` | 2 s | Wiederholbares Schweben mit leichtem Wippen um 12 cm über dem Ursprung |
+| `AS_Rescue_Bank` | 2 s | Wiederholbare Neigung nach beiden Seiten und vorn |
+| `AS_Rescue_Land` | 1,5 s | Absenken auf beide Kufen und Auslaufen der Rotoren |
+| `AS_Rescue_Serum` | 3 s | Klappe öffnen, Schlitten ausfahren, Greifer abwinkeln, Dosis absenken und alles wieder einziehen |
+
+Für die Landung den Ursprung auf der Zielfläche platzieren. Die eigentliche Flugstrecke steuert das Spiel. Der Kontaktpunkt der Dosis liegt beim tiefsten Stand rund 25,5 cm hinter dem Ursprung, bei X = −25,51, Y = 0 und Z ≈ 0,035 cm. Die Mitte der Serumbewegung bei 1,5 s ist der visuelle Übergabepunkt. Die Länge des Clips legt keine Tastendauer fest. Tod, Steuerung, E halten, Serverentscheidung und Aufstehen gehören zur Programmierung aus I6b. Optische Freigabe und Import in Unreal 5.9 stehen aus.
+
+[Oberflächen](../../art-source/drone/finish.py) verwenden die bereits vorhandenen linearen [Grundbilder von Spare](../../art-source/export/spare/helmet01-stock/) für Ceramic, Paint, Rubber, Steel und Brass. Jeweils `T_Stock_<Name>_C`, `_N` in DirectX-Richtung und `_ORM` für Schatten, Rauheit und Metallanteil. UV-Kanal `Stock` kacheln, Rot aus der Eckpunktfarbe `Wear` steuert den Kantenabrieb. Glas, Serum, Leuchten und kleine Blasen haben eigene Materialplätze. Die Blender-Datei enthält die gepackten Bilder und den Materialaufbau. FBX enthält die Materialplätze. Keine zweite Kopie des Bildersatzes erforderlich.
+
+[Prüfung](../../art-source/drone/check.py) nach dem Rückimport in Blender mit 514 Zeitpunkten je Detailstufe einschließlich halber Bilder. Geprüft sind Dreiecke, Drehpunkte, Zuordnung der Teile und Materialien, Flugdrehungen, Schleifen, Übergänge, Bodenkontakt und Überschneidungen zwischen den zehn Teilen. Keine Durchdringung zwischen diesen Teilen gemessen. Nicht erfasst sind interne Überlappungen innerhalb eines starren Bauteils, Zeitpunkte zwischen den Messungen oder Kontakte mit Figuren und Gelände im Spiel.
+
+Aus der Projektwurzel mit Blender 5.2.1 neu bauen
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 nice -n 15 blender -b --factory-startup -t 5 --python-exit-code 1 -P art-source/drone/build.py -- /tmp/dch-i6
+```
+
+Drei Stufen und vier Bewegungen prüfen
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 nice -n 15 blender -b --factory-startup -t 5 --python-exit-code 1 -P art-source/drone/check.py -- /tmp/dch-i6
+```
+
+Drei Standbilder erzeugen
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 nice -n 15 blender -b --factory-startup -t 5 --python-exit-code 1 -P art-source/drone/show.py -- /tmp/dch-i6
+```
+
+Stummen Bewegungsfilm mit Blender und FFmpeg erzeugen
+
+```sh
+sh art-source/drone/reel.sh /tmp/dch-i6
+```
+
 ## Seidenmantis 03 · Kopf und rechter Bildausschnitt mit einer Fangkralle
 
 [Spielerblick](bilder/brutmutter-03-player.webp) · [Kopf und Sichel](bilder/brutmutter-03-both.webp) · [Bewegung aus zwei Winkeln](brutmutter-03.mp4) · [Blender](../../art-source/beetles/brood/Silk03.blend) · [Maße und Gelenke](../../art-source/export/brood03/Silk03.json) · [Kontaktprüfung](../../art-source/export/brood03/contacts.json)
