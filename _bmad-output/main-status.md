@@ -56,7 +56,7 @@ Stand 2027-01-01 18:58 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Concept Art: Titel und Logo | `concept-art-titel/` | **Vorläufig fertig**, vom User bestätigt. Titelbild `relikt-dch.webp`, Schriftzug `titel-marken.png`, Spielsymbol `zeichen-11.png`, Abzeichen `clemency-4.webp`. Reinzeichnung nach den 3D-Modellen |
 | Wissen zu Bild- und Videogeneratoren | nur lokal | **Fertig**, Leitfaden an Concept Art gegeben |
 | 3D-Pflanzen | `pflanzen/` auf Branch `jam/pflanzen` | 140 Formen fertig, aber **dem User nicht realistisch genug**. Testmodelle 92c30bd getrennt abgelegt. Jetzt Referenzecke 10 x 10 m mit gescannten Oberflächen |
-| Technik und Engine | `technik/` auf Branch `jam/technik` | **Testfassung des Schießraums ist gepackt**, mit Schleichen, Commit fb921cf. 128 MB als ZIP. Wird auf dem Linux-Rechner des Users geprüft |
+| Technik und Engine | `technik/` auf Branch `jam/technik` | **Testfassung des Schießraums mit Schleichen läuft** auf dem Linux-Rechner des Users, im Selbstlauf ohne Absturz und ohne Ruckler, Commit fb921cf. Wartet auf die Rückmeldung des Users |
 | 3D-Modelle | `modelle/` auf Branch `jam/modelle` | **Rüstungsteile lassen sich wechseln**: Grundkörper mit 01 und 05, alle 243 Mischungen geprüft, Gurte und Taschen schwingen nach, Commit c890abe. Viel zu groß für 36 Rüstungen, wird jetzt verkleinert. Danach Härtetest mit Leicht und Schwer. Zehn Waffenentwürfe liegen beim User |
 | 3D-Welt | `welt-modelle/einbau.md` auf Branch `jam/welt` | Ganzer Kern gebaut, Commit 3a31fdb, aber **dem User nicht realistisch genug**, besonders die Absperrungen. Jetzt Referenzecke am Landedeck und an der Dachbrüstung |
 | Unreal-Funktionen nutzen | `technik/unreal-funktionen.md`, `technik/unreal-anleitungen.md` | fertig: Entscheidung je Funktion, Lizenzen, elf Aufträge U1 bis U11, Anleitungen aus 37 Videos |
@@ -88,7 +88,7 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | 3D: Pflanzenbaukasten | alle 25 Arten gebaut | fertig, 140 Formen. Offen: Import, Glanz, Stufenwechsel, Größe im Spiel |
 | Aufträge 1, 2, 3, 5, 6a: Packen, graue Räume, Laufwege, Lasttest, Importtest | Engine gebaut, Bau-PC frei | Alles geschrieben, 2 und 3 laufen. Offen auf dem Bau-PC: Packlauf, 300 wache Gegner, Importtest, Lasttest. Der PC gehört gerade der Technik |
 | Pflanzen in Unreal vergleichen: fertiges Modell gegen Bausteinliste | Auftrag 6a, Testpaket auf `jam/pflanzen`, Commit aba64b1 | wartet auf den Bau-PC |
-| Schießraum spielen | gepackt, Test mit Proton | Technik prüft, danach ist der User dran. Dann die 3D-Threads auf demselben Rechner pausieren |
+| Schießraum spielen | gepackt und mit Proton geprüft | **wartet auf den User** |
 | Gegnerverhalten und Waffen, Aufträge 4 und 6 | Schießraum gefällt dem User | wartet auf den Schießraum |
 | Lebendige Welt: Bulldozer, Arbeitsszenen, Patrouillen | Räume und Schießen stimmen, KI-Begleiter für Patrouillen | geplant in `spieldetails/lebendige-welt.md` |
 | Interface in Unreal: "Linie", Karte, Menüs, danach Tasche und Figur | Entwürfe bestätigt, Engine gebaut | "Linie" und Karte geschrieben, Test wartet auf den Bau-PC. **Menüs (I3) laufen** in einem eigenen Thread. Tasche und Figur nach dem Ende der Runde mit dem User |
