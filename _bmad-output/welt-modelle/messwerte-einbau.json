@@ -1,6 +1,18 @@
 {
-  "exportBytes": 122829156,
+  "exportBytes": 123171867,
   "kits": {
+    "altar": {
+      "bytes": 342711,
+      "files": {
+        ".fbx": 326092,
+        ".json": 16619
+      },
+      "triangles": [
+        5754,
+        2414,
+        1048
+      ]
+    },
     "bastion": {
       "bytes": 2312006,
       "files": {

@@ -86,6 +86,29 @@ def check(kits):
         for l in d["lights"]:
             if l.get("source") == "SM_Service_Leuchte":
                 assert world_cm(rows[l["ownerIndex"]], (0.109, 0, 0)) == l["cm"]
+        if "altar" in rules:
+            altar = rules["altar"]
+            flags = states.copy()
+            apply(flags, altar["phases"]["vorposten"])
+            assert flags["early_shrine"] and flags["loaded"] and not flags["empty"]
+            flames = [
+                l
+                for l in d["lights"]
+                if l.get("switch") == "early_shrine" and l["source"] == "Kerze"
+            ]
+            assert len({tuple(l["cm"]) for l in flames}) == 28
+            apply(flags, altar["events"]["h7_take_patience"])
+            assert not flags["loaded"] and flags["empty"] and flags["loose_seal"]
+            apply(flags, altar["events"]["h7_bring_calder_rifle"])
+            assert not flags["loose_seal"]
+            apply(flags, altar["phases"]["fertig"])
+            assert not flags["early_shrine"]
+            final = read(world / "zustaende/fertig.json")
+            assert sum(i["mesh"] == "SM_Cult_Schrein" for i in final["instances"]) == 1
+            assert not any(
+                i["mesh"] == "SM_Cult_Horn" and i["cm"][2] == 315
+                for i in final["instances"]
+            )
         for name in kits:
             metrics = read(
                 WORLD.parents[2]
@@ -99,4 +122,4 @@ def check(kits):
 
 
 if __name__ == "__main__":
-    check(sys.argv[1:] or ["service"])
+    check(sys.argv[1:] or ["service", "altar"])

@@ -136,3 +136,7 @@ OpenAI Codex (GPT-6.3 Astra) hat Questtexte, Orte, Stücklisten und Szenendaten 
 ### Reparaturen und Vorräte
 
 OpenAI Codex (GPT-6.3 Astra) mit Python und Blender 5.3.1 für Modelle, Materialzuordnung, Schaltlisten und Prüfbilder. Wiederverwendet sind die eigenen Beschläge, Cult-Sockel, Uhrfeder und Weltlisten. Keine neuen fremden Daten. Alle drei Stufen der 18 FBX auf Maße, Gruppen, Hüllen, UV und Normalen geprüft. 17.920 / 7.868 / 3.676 Dreiecke pro Satz, 77 Platzierungen und neun Lichtpositionen. Die Blender-Proben zeigen isolierte Baugruppen unter zwei Studiolichtern.
+
+### Schrein und Übergabe
+
+OpenAI Codex (GPT-6.3 Astra), Blender 5.3.1 und Python für die Bettung mit schwenkbaren Riegeln, Opfergaben, Siegelablage und Steinsetzung. Wiederverwendet sind Cult-Schrein, Quartierkerzen, Siegel aus service und der Stock-Anschluss aus dem internen Gewehrplan. Keine neuen fremden Daten. 5.754 / 2.414 / 1.048 Dreiecke pro Satz, fünf FBX mit 326.092 Bytes, 22 Platzierungen und 29 Lichtquellen vor dem Endhof. Waffen selbst sind nicht enthalten.

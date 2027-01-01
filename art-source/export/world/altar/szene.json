@@ -1,0 +1,996 @@
+{
+ "instances": [
+  {
+   "mesh": "SM_Cult_Schrein",
+   "cm": [
+    1400.0,
+    1400.0,
+    0.0
+   ],
+   "pitch": 0.0,
+   "yaw": -135.00001,
+   "roll": 0.0,
+   "zone": "raum4_innenhof",
+   "useUCX": true,
+   "switch": "early_shrine",
+   "hidden": false
+  },
+  {
+   "mesh": "SM_Quartier_Kerzen",
+   "cm": [
+    1434.153,
+    1346.472,
+    84.0
+   ],
+   "pitch": 0.0,
+   "yaw": -135.00001,
+   "roll": 0.0,
+   "zone": "raum4_innenhof",
+   "useUCX": false,
+   "switch": "early_shrine",
+   "hidden": false
+  },
+  {
+   "mesh": "SM_Quartier_Kerzen",
+   "cm": [
+    1466.468,
+    1378.787,
+    84.0
+   ],
+   "pitch": 0.0,
+   "yaw": -135.00001,
+   "roll": 0.0,
+   "zone": "raum4_innenhof",
+   "useUCX": false,
+   "switch": "early_shrine",
+   "hidden": false
+  },
+  {
+   "mesh": "SM_Quartier_Kerzen",
+   "cm": [
+    1346.472,
+    1434.153,
+    84.0
+   ],
+   "pitch": 0.0,
+   "yaw": -135.00001,
+   "roll": 0.0,
+   "zone": "raum4_innenhof",
+   "useUCX": false,
+   "switch": "early_shrine",
+   "hidden": false
+  },
+  {
+   "mesh": "SM_Quartier_Kerzen",
+   "cm": [
+    1378.787,
+    1466.468,
+    84.0
+   ],
+   "pitch": 0.0,
+   "yaw": -135.00001,
+   "roll": 0.0,
+   "zone": "raum4_innenhof",
+   "useUCX": false,
+   "switch": "early_shrine",
+   "hidden": false
+  },
+  {
+   "mesh": "SM_Altar_Bettung",
+   "cm": [
+    1400,
+    1400,
+    0
+   ],
+   "zone": "raum4_innenhof",
+   "yaw": -135,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Altar_Riegel",
+   "cm": [
+    1429.84,
+    1364.22,
+    160.0
+   ],
+   "zone": "raum4_innenhof",
+   "yaw": -135,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 5,
+   "switch": "loaded",
+   "hidden": false
+  },
+  {
+   "mesh": "SM_Altar_Riegel",
+   "cm": [
+    1429.84,
+    1364.22,
+    160.0
+   ],
+   "zone": "raum4_innenhof",
+   "yaw": -135,
+   "pitch": -118,
+   "roll": 0,
+   "parentIndex": 5,
+   "switch": "empty",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Service_Siegel",
+   "cm": [
+    1510.309,
+    1393.212,
+    194.7
+   ],
+   "zone": "raum4_innenhof",
+   "yaw": -135,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 5
+  },
+  {
+   "mesh": "SM_Service_Siegel",
+   "cm": [
+    1510.309,
+    1393.212,
+    184.4
+   ],
+   "zone": "raum4_innenhof",
+   "yaw": -135,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 5
+  },
+  {
+   "mesh": "SM_Service_Siegel",
+   "cm": [
+    1510.309,
+    1393.212,
+    126.2
+   ],
+   "zone": "raum4_innenhof",
+   "yaw": -135,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 5
+  },
+  {
+   "mesh": "SM_Service_Siegel",
+   "cm": [
+    1510.309,
+    1393.212,
+    115.9
+   ],
+   "zone": "raum4_innenhof",
+   "yaw": -135,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 5
+  },
+  {
+   "mesh": "SM_Altar_Riegel",
+   "cm": [
+    1364.22,
+    1429.84,
+    160.0
+   ],
+   "zone": "raum4_innenhof",
+   "yaw": -135,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 5,
+   "switch": "loaded",
+   "hidden": false
+  },
+  {
+   "mesh": "SM_Altar_Riegel",
+   "cm": [
+    1364.22,
+    1429.84,
+    160.0
+   ],
+   "zone": "raum4_innenhof",
+   "yaw": -135,
+   "pitch": -118,
+   "roll": 0,
+   "parentIndex": 5,
+   "switch": "empty",
+   "hidden": true
+  },
+  {
+   "mesh": "SM_Service_Siegel",
+   "cm": [
+    1393.212,
+    1510.309,
+    194.7
+   ],
+   "zone": "raum4_innenhof",
+   "yaw": -135,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 5
+  },
+  {
+   "mesh": "SM_Service_Siegel",
+   "cm": [
+    1393.212,
+    1510.309,
+    184.4
+   ],
+   "zone": "raum4_innenhof",
+   "yaw": -135,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 5
+  },
+  {
+   "mesh": "SM_Service_Siegel",
+   "cm": [
+    1393.212,
+    1510.309,
+    126.2
+   ],
+   "zone": "raum4_innenhof",
+   "yaw": -135,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 5
+  },
+  {
+   "mesh": "SM_Service_Siegel",
+   "cm": [
+    1393.212,
+    1510.309,
+    115.9
+   ],
+   "zone": "raum4_innenhof",
+   "yaw": -135,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 5
+  },
+  {
+   "mesh": "SM_Altar_Gaben",
+   "cm": [
+    1389.818,
+    1389.818,
+    84.2
+   ],
+   "zone": "raum4_innenhof",
+   "yaw": -135,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 5
+  },
+  {
+   "mesh": "SM_Altar_Schale",
+   "cm": [
+    1425.032,
+    1425.032,
+    84.2
+   ],
+   "zone": "raum4_innenhof",
+   "yaw": -135,
+   "pitch": 0,
+   "roll": 0,
+   "parentIndex": 5
+  },
+  {
+   "mesh": "SM_Service_Siegel",
+   "cm": [
+    1422.203,
+    1422.203,
+    89.4
+   ],
+   "zone": "raum4_innenhof",
+   "yaw": -135,
+   "pitch": 90,
+   "roll": 0,
+   "parentIndex": 5,
+   "switch": "loose_seal",
+   "hidden": false
+  },
+  {
+   "mesh": "SM_Altar_Stein",
+   "cm": [
+    -1300,
+    5700,
+    0
+   ],
+   "zone": "aussen_hof",
+   "yaw": -90,
+   "pitch": 0,
+   "roll": 0,
+   "useUCX": true
+  }
+ ],
+ "lights": [
+  {
+   "source": "Tafellicht",
+   "kind": "point",
+   "ownerIndex": 0,
+   "cm": [
+    1428.496,
+    1428.496,
+    262.5
+   ],
+   "colorLinear": [
+    1,
+    0.63,
+    0.32
+   ],
+   "intensityCd": 14,
+   "diameterCm": 14,
+   "rangeCm": 154,
+   "maxDrawCm": 1500,
+   "switch": "early_shrine",
+   "hidden": false
+  },
+  {
+   "source": "Kerze",
+   "kind": "point",
+   "ownerIndex": 1,
+   "cm": [
+    1456.922,
+    1312.672,
+    107.8
+   ],
+   "colorLinear": [
+    1,
+    0.325,
+    0.064
+   ],
+   "intensityCd": 1.15,
+   "diameterCm": 2.4,
+   "rangeCm": 35,
+   "maxDrawCm": 850,
+   "switch": "early_shrine",
+   "hidden": false
+  },
+  {
+   "source": "Kerze",
+   "kind": "point",
+   "ownerIndex": 1,
+   "cm": [
+    1458.336,
+    1333.32,
+    119.9
+   ],
+   "colorLinear": [
+    1,
+    0.325,
+    0.064
+   ],
+   "intensityCd": 1.15,
+   "diameterCm": 2.4,
+   "rangeCm": 35,
+   "maxDrawCm": 850,
+   "switch": "early_shrine",
+   "hidden": false
+  },
+  {
+   "source": "Kerze",
+   "kind": "point",
+   "ownerIndex": 1,
+   "cm": [
+    1437.689,
+    1331.906,
+    113.3
+   ],
+   "colorLinear": [
+    1,
+    0.325,
+    0.064
+   ],
+   "intensityCd": 1.15,
+   "diameterCm": 2.4,
+   "rangeCm": 35,
+   "maxDrawCm": 850,
+   "switch": "early_shrine",
+   "hidden": false
+  },
+  {
+   "source": "Kerze",
+   "kind": "point",
+   "ownerIndex": 1,
+   "cm": [
+    1439.103,
+    1352.553,
+    125.4
+   ],
+   "colorLinear": [
+    1,
+    0.325,
+    0.064
+   ],
+   "intensityCd": 1.15,
+   "diameterCm": 2.4,
+   "rangeCm": 35,
+   "maxDrawCm": 850,
+   "switch": "early_shrine",
+   "hidden": false
+  },
+  {
+   "source": "Kerze",
+   "kind": "point",
+   "ownerIndex": 1,
+   "cm": [
+    1418.455,
+    1351.139,
+    118.8
+   ],
+   "colorLinear": [
+    1,
+    0.325,
+    0.064
+   ],
+   "intensityCd": 1.15,
+   "diameterCm": 2.4,
+   "rangeCm": 35,
+   "maxDrawCm": 850,
+   "switch": "early_shrine",
+   "hidden": false
+  },
+  {
+   "source": "Kerze",
+   "kind": "point",
+   "ownerIndex": 1,
+   "cm": [
+    1419.869,
+    1371.786,
+    112.2
+   ],
+   "colorLinear": [
+    1,
+    0.325,
+    0.064
+   ],
+   "intensityCd": 1.15,
+   "diameterCm": 2.4,
+   "rangeCm": 35,
+   "maxDrawCm": 850,
+   "switch": "early_shrine",
+   "hidden": false
+  },
+  {
+   "source": "Kerze",
+   "kind": "point",
+   "ownerIndex": 1,
+   "cm": [
+    1399.222,
+    1370.372,
+    124.3
+   ],
+   "colorLinear": [
+    1,
+    0.325,
+    0.064
+   ],
+   "intensityCd": 1.15,
+   "diameterCm": 2.4,
+   "rangeCm": 35,
+   "maxDrawCm": 850,
+   "switch": "early_shrine",
+   "hidden": false
+  },
+  {
+   "source": "Kerze",
+   "kind": "point",
+   "ownerIndex": 2,
+   "cm": [
+    1489.237,
+    1344.987,
+    107.8
+   ],
+   "colorLinear": [
+    1,
+    0.325,
+    0.064
+   ],
+   "intensityCd": 1.15,
+   "diameterCm": 2.4,
+   "rangeCm": 35,
+   "maxDrawCm": 850,
+   "switch": "early_shrine",
+   "hidden": false
+  },
+  {
+   "source": "Kerze",
+   "kind": "point",
+   "ownerIndex": 2,
+   "cm": [
+    1490.651,
+    1365.635,
+    119.9
+   ],
+   "colorLinear": [
+    1,
+    0.325,
+    0.064
+   ],
+   "intensityCd": 1.15,
+   "diameterCm": 2.4,
+   "rangeCm": 35,
+   "maxDrawCm": 850,
+   "switch": "early_shrine",
+   "hidden": false
+  },
+  {
+   "source": "Kerze",
+   "kind": "point",
+   "ownerIndex": 2,
+   "cm": [
+    1470.004,
+    1364.221,
+    113.3
+   ],
+   "colorLinear": [
+    1,
+    0.325,
+    0.064
+   ],
+   "intensityCd": 1.15,
+   "diameterCm": 2.4,
+   "rangeCm": 35,
+   "maxDrawCm": 850,
+   "switch": "early_shrine",
+   "hidden": false
+  },
+  {
+   "source": "Kerze",
+   "kind": "point",
+   "ownerIndex": 2,
+   "cm": [
+    1471.418,
+    1384.868,
+    125.4
+   ],
+   "colorLinear": [
+    1,
+    0.325,
+    0.064
+   ],
+   "intensityCd": 1.15,
+   "diameterCm": 2.4,
+   "rangeCm": 35,
+   "maxDrawCm": 850,
+   "switch": "early_shrine",
+   "hidden": false
+  },
+  {
+   "source": "Kerze",
+   "kind": "point",
+   "ownerIndex": 2,
+   "cm": [
+    1450.77,
+    1383.454,
+    118.8
+   ],
+   "colorLinear": [
+    1,
+    0.325,
+    0.064
+   ],
+   "intensityCd": 1.15,
+   "diameterCm": 2.4,
+   "rangeCm": 35,
+   "maxDrawCm": 850,
+   "switch": "early_shrine",
+   "hidden": false
+  },
+  {
+   "source": "Kerze",
+   "kind": "point",
+   "ownerIndex": 2,
+   "cm": [
+    1452.184,
+    1404.101,
+    112.2
+   ],
+   "colorLinear": [
+    1,
+    0.325,
+    0.064
+   ],
+   "intensityCd": 1.15,
+   "diameterCm": 2.4,
+   "rangeCm": 35,
+   "maxDrawCm": 850,
+   "switch": "early_shrine",
+   "hidden": false
+  },
+  {
+   "source": "Kerze",
+   "kind": "point",
+   "ownerIndex": 2,
+   "cm": [
+    1431.537,
+    1402.687,
+    124.3
+   ],
+   "colorLinear": [
+    1,
+    0.325,
+    0.064
+   ],
+   "intensityCd": 1.15,
+   "diameterCm": 2.4,
+   "rangeCm": 35,
+   "maxDrawCm": 850,
+   "switch": "early_shrine",
+   "hidden": false
+  },
+  {
+   "source": "Kerze",
+   "kind": "point",
+   "ownerIndex": 3,
+   "cm": [
+    1369.241,
+    1400.353,
+    107.8
+   ],
+   "colorLinear": [
+    1,
+    0.325,
+    0.064
+   ],
+   "intensityCd": 1.15,
+   "diameterCm": 2.4,
+   "rangeCm": 35,
+   "maxDrawCm": 850,
+   "switch": "early_shrine",
+   "hidden": false
+  },
+  {
+   "source": "Kerze",
+   "kind": "point",
+   "ownerIndex": 3,
+   "cm": [
+    1370.655,
+    1421.001,
+    119.9
+   ],
+   "colorLinear": [
+    1,
+    0.325,
+    0.064
+   ],
+   "intensityCd": 1.15,
+   "diameterCm": 2.4,
+   "rangeCm": 35,
+   "maxDrawCm": 850,
+   "switch": "early_shrine",
+   "hidden": false
+  },
+  {
+   "source": "Kerze",
+   "kind": "point",
+   "ownerIndex": 3,
+   "cm": [
+    1350.008,
+    1419.587,
+    113.3
+   ],
+   "colorLinear": [
+    1,
+    0.325,
+    0.064
+   ],
+   "intensityCd": 1.15,
+   "diameterCm": 2.4,
+   "rangeCm": 35,
+   "maxDrawCm": 850,
+   "switch": "early_shrine",
+   "hidden": false
+  },
+  {
+   "source": "Kerze",
+   "kind": "point",
+   "ownerIndex": 3,
+   "cm": [
+    1351.422,
+    1440.234,
+    125.4
+   ],
+   "colorLinear": [
+    1,
+    0.325,
+    0.064
+   ],
+   "intensityCd": 1.15,
+   "diameterCm": 2.4,
+   "rangeCm": 35,
+   "maxDrawCm": 850,
+   "switch": "early_shrine",
+   "hidden": false
+  },
+  {
+   "source": "Kerze",
+   "kind": "point",
+   "ownerIndex": 3,
+   "cm": [
+    1330.774,
+    1438.82,
+    118.8
+   ],
+   "colorLinear": [
+    1,
+    0.325,
+    0.064
+   ],
+   "intensityCd": 1.15,
+   "diameterCm": 2.4,
+   "rangeCm": 35,
+   "maxDrawCm": 850,
+   "switch": "early_shrine",
+   "hidden": false
+  },
+  {
+   "source": "Kerze",
+   "kind": "point",
+   "ownerIndex": 3,
+   "cm": [
+    1332.188,
+    1459.467,
+    112.2
+   ],
+   "colorLinear": [
+    1,
+    0.325,
+    0.064
+   ],
+   "intensityCd": 1.15,
+   "diameterCm": 2.4,
+   "rangeCm": 35,
+   "maxDrawCm": 850,
+   "switch": "early_shrine",
+   "hidden": false
+  },
+  {
+   "source": "Kerze",
+   "kind": "point",
+   "ownerIndex": 3,
+   "cm": [
+    1311.541,
+    1458.053,
+    124.3
+   ],
+   "colorLinear": [
+    1,
+    0.325,
+    0.064
+   ],
+   "intensityCd": 1.15,
+   "diameterCm": 2.4,
+   "rangeCm": 35,
+   "maxDrawCm": 850,
+   "switch": "early_shrine",
+   "hidden": false
+  },
+  {
+   "source": "Kerze",
+   "kind": "point",
+   "ownerIndex": 4,
+   "cm": [
+    1401.556,
+    1432.668,
+    107.8
+   ],
+   "colorLinear": [
+    1,
+    0.325,
+    0.064
+   ],
+   "intensityCd": 1.15,
+   "diameterCm": 2.4,
+   "rangeCm": 35,
+   "maxDrawCm": 850,
+   "switch": "early_shrine",
+   "hidden": false
+  },
+  {
+   "source": "Kerze",
+   "kind": "point",
+   "ownerIndex": 4,
+   "cm": [
+    1402.97,
+    1453.316,
+    119.9
+   ],
+   "colorLinear": [
+    1,
+    0.325,
+    0.064
+   ],
+   "intensityCd": 1.15,
+   "diameterCm": 2.4,
+   "rangeCm": 35,
+   "maxDrawCm": 850,
+   "switch": "early_shrine",
+   "hidden": false
+  },
+  {
+   "source": "Kerze",
+   "kind": "point",
+   "ownerIndex": 4,
+   "cm": [
+    1382.323,
+    1451.902,
+    113.3
+   ],
+   "colorLinear": [
+    1,
+    0.325,
+    0.064
+   ],
+   "intensityCd": 1.15,
+   "diameterCm": 2.4,
+   "rangeCm": 35,
+   "maxDrawCm": 850,
+   "switch": "early_shrine",
+   "hidden": false
+  },
+  {
+   "source": "Kerze",
+   "kind": "point",
+   "ownerIndex": 4,
+   "cm": [
+    1383.737,
+    1472.549,
+    125.4
+   ],
+   "colorLinear": [
+    1,
+    0.325,
+    0.064
+   ],
+   "intensityCd": 1.15,
+   "diameterCm": 2.4,
+   "rangeCm": 35,
+   "maxDrawCm": 850,
+   "switch": "early_shrine",
+   "hidden": false
+  },
+  {
+   "source": "Kerze",
+   "kind": "point",
+   "ownerIndex": 4,
+   "cm": [
+    1363.089,
+    1471.135,
+    118.8
+   ],
+   "colorLinear": [
+    1,
+    0.325,
+    0.064
+   ],
+   "intensityCd": 1.15,
+   "diameterCm": 2.4,
+   "rangeCm": 35,
+   "maxDrawCm": 850,
+   "switch": "early_shrine",
+   "hidden": false
+  },
+  {
+   "source": "Kerze",
+   "kind": "point",
+   "ownerIndex": 4,
+   "cm": [
+    1364.503,
+    1491.782,
+    112.2
+   ],
+   "colorLinear": [
+    1,
+    0.325,
+    0.064
+   ],
+   "intensityCd": 1.15,
+   "diameterCm": 2.4,
+   "rangeCm": 35,
+   "maxDrawCm": 850,
+   "switch": "early_shrine",
+   "hidden": false
+  },
+  {
+   "source": "Kerze",
+   "kind": "point",
+   "ownerIndex": 4,
+   "cm": [
+    1343.856,
+    1490.368,
+    124.3
+   ],
+   "colorLinear": [
+    1,
+    0.325,
+    0.064
+   ],
+   "intensityCd": 1.15,
+   "diameterCm": 2.4,
+   "rangeCm": 35,
+   "maxDrawCm": 850,
+   "switch": "early_shrine",
+   "hidden": false
+  }
+ ],
+ "events": {
+  "h7_take_patience": {
+   "hide": [
+    "loaded"
+   ],
+   "show": [
+    "empty"
+   ]
+  },
+  "h7_bring_calder_rifle": {
+   "show": [],
+   "hide": [
+    "loose_seal"
+   ]
+  }
+ },
+ "attachments": {
+  "patience": {
+   "anchorCm": [
+    1400,
+    1400,
+    0
+   ],
+   "centreCm": [
+    1415.981,
+    1415.981,
+    168.0
+   ],
+   "yaw": 135,
+   "showUntil": "h7_take_patience",
+   "supportWidthCm": 92.8
+  },
+  "calder_rifle": {
+   "stockCm": [
+    -1300.0,
+    5674.3,
+    7.2
+   ],
+   "yaw": 90,
+   "pitch": 73,
+   "showAfter": "h7_hold_south_wall",
+   "hideAfter": "calder_rifle",
+   "marksBefore": 7,
+   "marksAfter": 8
+  },
+  "blessing": {
+   "mesh": "SM_Service_Siegel",
+   "target": "calder_rifle",
+   "socket": "Stock",
+   "after": "h7_bring_calder_rifle",
+   "normalLocal": [
+    1,
+    0,
+    0
+   ]
+  }
+ },
+ "replace": [],
+ "lodDistanceCm": [
+  800,
+  2400
+ ],
+ "phases": {
+  "vorposten": {
+   "show": [
+    "early_shrine"
+   ],
+   "hide": []
+  },
+  "fertig": {
+   "show": [],
+   "hide": [
+    "early_shrine"
+   ]
+  }
+ }
+}

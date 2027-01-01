@@ -165,6 +165,8 @@ def build(module, preview=None):
             "cm": dims,
         }
     if preview:
+        if hasattr(module, "preview_objects"):
+            objects.update(module.preview_objects(bank))
         preview_scene(scene, layout, objects, preview)
         return
     for r in layout.rows:

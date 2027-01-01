@@ -1,0 +1,98 @@
+{
+ "Ref_Enamel": {
+  "base": "../beschlaege/Paint_C.png",
+  "normal": "../beschlaege/Paint_N.png",
+  "orm": "../beschlaege/Paint_ORM.png",
+  "colorLinear": [
+   2.27,
+   2.1,
+   1.88
+  ],
+  "metalFactor": 0,
+  "roughnessOffset": 0
+ },
+ "Ref_Iron": {
+  "base": "../beschlaege/Steel_C.png",
+  "normal": "../beschlaege/Steel_N.png",
+  "orm": "../beschlaege/Steel_ORM.png",
+  "colorLinear": [
+   0.32,
+   0.4,
+   0.48
+  ],
+  "metalFactor": 0.72,
+  "roughnessOffset": 0.06
+ },
+ "Ref_Ochre": {
+  "base": "../beschlaege/Paint_C.png",
+  "normal": "../beschlaege/Paint_N.png",
+  "orm": "../beschlaege/Paint_ORM.png",
+  "colorLinear": [
+   2.34,
+   0.83,
+   0.095
+  ],
+  "metalFactor": 0,
+  "roughnessOffset": 0.01
+ },
+ "Ref_Plate": {
+  "base": "../beschlaege/Steel_C.png",
+  "normal": "../beschlaege/Steel_N.png",
+  "orm": "../beschlaege/Steel_ORM.png",
+  "colorLinear": [
+   0.25,
+   0.33,
+   0.4
+  ],
+  "metalFactor": 0.65,
+  "roughnessOffset": 0.105
+ },
+ "Ref_Primer": {
+  "base": "../beschlaege/Paint_C.png",
+  "normal": "../beschlaege/Paint_N.png",
+  "orm": "../beschlaege/Paint_ORM.png",
+  "colorLinear": [
+   1.42,
+   0.126,
+   0.041
+  ],
+  "metalFactor": 0,
+  "roughnessOffset": 0.025
+ },
+ "Ref_Rubber": {
+  "base": "../beschlaege/Rubber_C.png",
+  "normal": "../beschlaege/Rubber_N.png",
+  "orm": "../beschlaege/Rubber_ORM.png",
+  "colorLinear": [
+   1,
+   1,
+   1
+  ],
+  "metalFactor": 0,
+  "roughnessOffset": 0
+ },
+ "Ref_Stone": {
+  "base": "../beschlaege/Stone_C.png",
+  "normal": "../beschlaege/Stone_N.png",
+  "orm": "../beschlaege/Stone_ORM.png",
+  "colorLinear": [
+   1,
+   1,
+   1
+  ],
+  "metalFactor": 0,
+  "roughnessOffset": 0
+ },
+ "Ref_Zinc": {
+  "base": "../beschlaege/Zinc_C.png",
+  "normal": "../beschlaege/Zinc_N.png",
+  "orm": "../beschlaege/Zinc_ORM.png",
+  "colorLinear": [
+   1,
+   1,
+   1
+  ],
+  "metalFactor": 1,
+  "roughnessOffset": 0
+ }
+}
