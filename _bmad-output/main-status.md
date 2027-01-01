@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 18:53 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 18:58 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -56,12 +56,12 @@ Stand 2027-01-01 18:53 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Concept Art: Titel und Logo | `concept-art-titel/` | **Vorläufig fertig**, vom User bestätigt. Titelbild `relikt-dch.webp`, Schriftzug `titel-marken.png`, Spielsymbol `zeichen-11.png`, Abzeichen `clemency-4.webp`. Reinzeichnung nach den 3D-Modellen |
 | Wissen zu Bild- und Videogeneratoren | nur lokal | **Fertig**, Leitfaden an Concept Art gegeben |
 | 3D-Pflanzen | `pflanzen/` auf Branch `jam/pflanzen` | 140 Formen fertig, aber **dem User nicht realistisch genug**. Testmodelle 92c30bd getrennt abgelegt. Jetzt Referenzecke 10 x 10 m mit gescannten Oberflächen |
-| Technik und Engine | `technik/` auf Branch `jam/technik` | Hocken, Liegen und Schleichen laufen im Selbsttest, Commit 8103070. Packt gerade die Testfassung des Schießraums für den User |
+| Technik und Engine | `technik/` auf Branch `jam/technik` | **Testfassung des Schießraums ist gepackt**, mit Schleichen, Commit fb921cf. 128 MB als ZIP. Wird auf dem Linux-Rechner des Users geprüft |
 | 3D-Modelle | `modelle/` auf Branch `jam/modelle` | **Rüstungsteile lassen sich wechseln**: Grundkörper mit 01 und 05, alle 243 Mischungen geprüft, Gurte und Taschen schwingen nach, Commit c890abe. Viel zu groß für 36 Rüstungen, wird jetzt verkleinert. Danach Härtetest mit Leicht und Schwer. Zehn Waffenentwürfe liegen beim User |
 | 3D-Welt | `welt-modelle/einbau.md` auf Branch `jam/welt` | Ganzer Kern gebaut, Commit 3a31fdb, aber **dem User nicht realistisch genug**, besonders die Absperrungen. Jetzt Referenzecke am Landedeck und an der Dachbrüstung |
 | Unreal-Funktionen nutzen | `technik/unreal-funktionen.md`, `technik/unreal-anleitungen.md` | fertig: Entscheidung je Funktion, Lizenzen, elf Aufträge U1 bis U11, Anleitungen aus 37 Videos |
 | Quests und Dialoge programmieren | Branch `jam/quests` | gestartet mit Gemini Neon, Auftrag Q1: der Kern von H1 bis H9 mit großer Welle, Dialogen und Ende |
-| Bau und Test | Branch `jam/bau` | gestartet mit Gemini Neon direkt auf dem Bau-PC. Nur dieser Thread baut, importiert und packt |
+| Bau und Test | Branch `jam/bau` | Der Bau-PC ist frei, führt jetzt `jam/technik` und `jam/spiel` zusammen und baut. Danach Import der echten Welt, sobald die Importfehler behoben sind |
 | Menüs programmieren | Branch `jam/menue` | gestartet mit Gemini Neon, Auftrag I3: Hauptmenü, Escape-Menü, Einstellungen, Mitwirkende |
 | Programmierung | Branch `jam/spiel` | Die ganze Kernkarte läuft in Grau, alle 8 Tests bestanden (4849881). Kampf-Interface, Karte, Schleichen, echte Welt und bewegte Abläufe geschrieben, Commit 24ce398, **nicht kompiliert**. Jetzt Auftrag 8: Spielen ohne Server und Speichern |
 
@@ -88,7 +88,7 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | 3D: Pflanzenbaukasten | alle 25 Arten gebaut | fertig, 140 Formen. Offen: Import, Glanz, Stufenwechsel, Größe im Spiel |
 | Aufträge 1, 2, 3, 5, 6a: Packen, graue Räume, Laufwege, Lasttest, Importtest | Engine gebaut, Bau-PC frei | Alles geschrieben, 2 und 3 laufen. Offen auf dem Bau-PC: Packlauf, 300 wache Gegner, Importtest, Lasttest. Der PC gehört gerade der Technik |
 | Pflanzen in Unreal vergleichen: fertiges Modell gegen Bausteinliste | Auftrag 6a, Testpaket auf `jam/pflanzen`, Commit aba64b1 | wartet auf den Bau-PC |
-| Schießraum spielen | Schleichen eingebaut, Windows-Fassung gepackt, läuft mit Proton | Technik arbeitet daran, danach ist der User dran |
+| Schießraum spielen | gepackt, Test mit Proton | Technik prüft, danach ist der User dran. Dann die 3D-Threads auf demselben Rechner pausieren |
 | Gegnerverhalten und Waffen, Aufträge 4 und 6 | Schießraum gefällt dem User | wartet auf den Schießraum |
 | Lebendige Welt: Bulldozer, Arbeitsszenen, Patrouillen | Räume und Schießen stimmen, KI-Begleiter für Patrouillen | geplant in `spieldetails/lebendige-welt.md` |
 | Interface in Unreal: "Linie", Karte, Menüs, danach Tasche und Figur | Entwürfe bestätigt, Engine gebaut | "Linie" und Karte geschrieben, Test wartet auf den Bau-PC. **Menüs (I3) laufen** in einem eigenen Thread. Tasche und Figur nach dem Ende der Runde mit dem User |
@@ -97,7 +97,7 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | W1: echte Welt und Pflanzen laden | `welt-modelle/einbau.md`, `pflanzen/README.md`, Importwerkzeug | geschrieben, wird gegengelesen. Import wartet auf den Bau-PC |
 | W2: Luke, Bulldozer, Uhr mit Glocke, Bodenbruch | W1 | geschrieben, wartet auf den ersten Bau. Aufzug danach als Auftrag 9 |
 | Auftrag 8: Spielen ohne Server, Speichern | Kernkarte läuft | **läuft** |
-| Zusammenführen, bauen, importieren, packen, Lasttest | Technik hat die Testfassung gepackt | Thread "Bau und Test" bereitet vor und wartet auf den freien PC |
+| Zusammenführen, bauen, importieren, packen, Lasttest | Bau-PC frei | **läuft**. Im Paket fehlen noch die Visual-C++-Dateien, ohne sie startet das Spiel auf frischem Windows vermutlich nicht |
 | Kartenbilder aus der fertigen Welt neu aufnehmen, dazu Galerie und Wendelschacht | Kern in Unreal mit echten Modellen | später, bis dahin gelten die Bilder des Rohbaus |
 | Texte auf Deutsch, danach weitere Sprachen | Texte des Kerns haben sich im Spiel bewährt | später. 17 Sprachen, Prüfung durch Menschen nötig |
 | Stimmen, Musik, Geräusche | Texte sind fertig. Musik und Stimmen brauchen ein bezahltes Werkzeug | später, Platzhalter reichen |
