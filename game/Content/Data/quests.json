@@ -1,0 +1,1998 @@
+{
+  "version": 1,
+  "entryQuestIds": [
+    "h1_impact"
+  ],
+  "waves": [
+    {
+      "id": "great_wave",
+      "nameEn": "The Great Wave",
+      "nameDe": "Die große Welle",
+      "breachPoint": [
+        -4600.0,
+        0.0,
+        0.0
+      ],
+      "breachRadiusCm": 550.0,
+      "maxBreaches": 8,
+      "maxConcurrentEnemies": 36,
+      "maxScaledPlayers": 6,
+      "waveAreaRadiusCm": 14000.0,
+      "skipPausePlayerTag": "Player.Weapon.Patience",
+      "retryDelaySeconds": 6.0,
+      "clockWarningSeconds": 10.0,
+      "clockRepairTag": "Outpost.Repair.Clock",
+      "eastGunRepairTag": "Outpost.Repair.EastGun",
+      "speakersRepairTag": "Outpost.Repair.Speakers",
+      "eastGunFrontId": "east",
+      "eastGunKillIntervalSeconds": 2.2,
+      "fronts": [
+        {
+          "id": "north",
+          "nameEn": "North Gate",
+          "nameDe": "Nordtor",
+          "bellStrokes": 1,
+          "gateId": "tor_nord",
+          "spawnPoints": [
+            [
+              -4100.0,
+              -11200.0,
+              180.0
+            ],
+            [
+              -3500.0,
+              -11200.0,
+              180.0
+            ],
+            [
+              -3800.0,
+              -12400.0,
+              260.0
+            ]
+          ],
+          "goalPoint": [
+            -4600.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "east",
+          "nameEn": "East Wall",
+          "nameDe": "Ostmauer",
+          "bellStrokes": 2,
+          "gateId": "tor_ost",
+          "spawnPoints": [
+            [
+              6200.0,
+              -400.0,
+              0.0
+            ],
+            [
+              6200.0,
+              400.0,
+              0.0
+            ],
+            [
+              5600.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "goalPoint": [
+            -4600.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "south",
+          "nameEn": "South Wall",
+          "nameDe": "Südmauer",
+          "bellStrokes": 3,
+          "gateId": "tor_sued",
+          "spawnPoints": [
+            [
+              -400.0,
+              6100.0,
+              0.0
+            ],
+            [
+              400.0,
+              6100.0,
+              0.0
+            ],
+            [
+              0.0,
+              5600.0,
+              0.0
+            ]
+          ],
+          "goalPoint": [
+            -4600.0,
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "onFailEffects": [
+        {
+          "type": "trigger_sound",
+          "target": "alarm_fail",
+          "floatValue": 0.9
+        },
+        {
+          "type": "trigger_light",
+          "target": "night",
+          "color": [
+            0.22,
+            0.14,
+            0.18
+          ],
+          "floatValue": 1.2
+        }
+      ],
+      "onWinEffects": [
+        {
+          "type": "trigger_dialog",
+          "target": "Dialog.H7.WaveWon"
+        }
+      ],
+      "stages": [
+        {
+          "stageIndex": 0,
+          "nameEn": "First Assault: North Gate",
+          "nameDe": "Erster Ansturm: Nordtor",
+          "bellStrokes": 1,
+          "pauseAfterStage": false,
+          "onWarningEffects": [
+            {
+              "type": "trigger_event",
+              "target": "glocke_schlagen",
+              "intValue": 1
+            },
+            {
+              "type": "trigger_dialog",
+              "target": "Dialog.H7.Alarm"
+            }
+          ],
+          "onStartEffects": [
+            {
+              "type": "set_gate",
+              "target": "tor_nord",
+              "boolValue": true
+            },
+            {
+              "type": "trigger_dialog",
+              "target": "Dialog.H7.Stage1"
+            }
+          ],
+          "onCompleteEffects": [
+            {
+              "type": "trigger_dialog",
+              "target": "Dialog.H7.Stage1End"
+            }
+          ],
+          "spawns": [
+            {
+              "frontId": "north",
+              "enemyId": "runner",
+              "baseCount": 6,
+              "perExtraPlayer": 3,
+              "spawnIntervalSeconds": 1.4,
+              "tag": "Enemy.Wave.Stage1"
+            },
+            {
+              "frontId": "north",
+              "enemyId": "spitter",
+              "baseCount": 2,
+              "perExtraPlayer": 1,
+              "spawnIntervalSeconds": 3.0,
+              "tag": "Enemy.Wave.Stage1"
+            }
+          ]
+        },
+        {
+          "stageIndex": 1,
+          "nameEn": "Second Assault: North Gate and East Wall",
+          "nameDe": "Zweiter Ansturm: Nordtor und Ostmauer",
+          "bellStrokes": 2,
+          "pauseAfterStage": true,
+          "onWarningEffects": [
+            {
+              "type": "trigger_event",
+              "target": "glocke_schlagen",
+              "intValue": 2
+            }
+          ],
+          "onStartEffects": [
+            {
+              "type": "set_gate",
+              "target": "tor_ost",
+              "boolValue": true
+            }
+          ],
+          "onCompleteEffects": [
+            {
+              "type": "trigger_dialog",
+              "target": "Dialog.H7.Stage2End"
+            }
+          ],
+          "spawns": [
+            {
+              "frontId": "north",
+              "enemyId": "runner",
+              "baseCount": 6,
+              "perExtraPlayer": 2,
+              "spawnIntervalSeconds": 1.3,
+              "tag": "Enemy.Wave.Stage2"
+            },
+            {
+              "frontId": "east",
+              "enemyId": "runner",
+              "baseCount": 6,
+              "perExtraPlayer": 2,
+              "spawnIntervalSeconds": 1.3,
+              "tag": "Enemy.Wave.Stage2"
+            },
+            {
+              "frontId": "east",
+              "enemyId": "shepherd",
+              "baseCount": 1,
+              "perExtraPlayer": 1,
+              "spawnIntervalSeconds": 5.0,
+              "tag": "Enemy.Wave.Stage2"
+            }
+          ]
+        },
+        {
+          "stageIndex": 2,
+          "nameEn": "Final Assault: South Wall",
+          "nameDe": "Letzter Ansturm: Südmauer",
+          "bellStrokes": 3,
+          "pauseAfterStage": false,
+          "onWarningEffects": [
+            {
+              "type": "trigger_event",
+              "target": "glocke_schlagen",
+              "intValue": 3
+            },
+            {
+              "type": "trigger_dialog",
+              "target": "Dialog.H7.Stage3"
+            }
+          ],
+          "onStartEffects": [
+            {
+              "type": "set_gate",
+              "target": "tor_sued",
+              "boolValue": true
+            }
+          ],
+          "spawns": [
+            {
+              "frontId": "south",
+              "enemyId": "runner",
+              "baseCount": 8,
+              "perExtraPlayer": 3,
+              "spawnIntervalSeconds": 1.1,
+              "tag": "Enemy.Wave.Stage3"
+            },
+            {
+              "frontId": "north",
+              "enemyId": "runner_old",
+              "baseCount": 2,
+              "perExtraPlayer": 1,
+              "spawnIntervalSeconds": 3.5,
+              "tag": "Enemy.Wave.Stage3"
+            },
+            {
+              "frontId": "south",
+              "enemyId": "spitter",
+              "baseCount": 2,
+              "perExtraPlayer": 1,
+              "spawnIntervalSeconds": 2.5,
+              "tag": "Enemy.Wave.Stage3"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "quests": [
+    {
+      "id": "h1_impact",
+      "tag": "Quest.Core.H1",
+      "category": "main",
+      "titleEn": "Impact",
+      "titleDe": "Aufschlag",
+      "autoStart": true,
+      "prerequisites": {
+        "allOf": [],
+        "anyOf": []
+      },
+      "onStart": [
+        {
+          "type": "set_courtyard_state",
+          "target": "ruine"
+        },
+        {
+          "type": "set_scene_switch",
+          "target": "zeichen",
+          "boolValue": false
+        },
+        {
+          "type": "set_scene_switch",
+          "target": "bolzen",
+          "boolValue": false
+        },
+        {
+          "type": "set_scene_switch",
+          "target": "bruch",
+          "boolValue": false
+        },
+        {
+          "type": "set_scene_switch",
+          "target": "luke",
+          "boolValue": false
+        },
+        {
+          "type": "trigger_light",
+          "target": "day",
+          "color": [
+            1.0,
+            0.9,
+            0.74
+          ],
+          "floatValue": 7.0
+        },
+        {
+          "type": "trigger_dialog",
+          "target": "Dialog.H1.Chant"
+        },
+        {
+          "type": "trigger_dialog",
+          "target": "Dialog.H1.Rack"
+        }
+      ],
+      "onComplete": [
+        {
+          "type": "add_world_tag",
+          "target": "World.H1.SignRaised"
+        }
+      ],
+      "objectives": [
+        {
+          "id": "h1_take_rifle",
+          "type": "interact",
+          "labelEn": "Take a rifle",
+          "labelDe": "Waffe nehmen",
+          "hideInHud": false,
+          "markerName": "Soft Landing",
+          "location": [
+            -3800.0,
+            -21200.0,
+            800.0
+          ],
+          "radiusCm": 450.0,
+          "interactTag": "Interact.H1.RifleRack",
+          "proximityTriggers": [
+            {
+              "id": "h1_prox_inspect_sniper",
+              "location": [
+                -3920.0,
+                -21120.0,
+                800.0
+              ],
+              "radiusCm": 180.0,
+              "effects": [
+                {
+                  "type": "trigger_dialog",
+                  "target": "Dialog.H1.InspectSniper"
+                }
+              ]
+            },
+            {
+              "id": "h1_prox_inspect_rifle",
+              "location": [
+                -3800.0,
+                -21120.0,
+                800.0
+              ],
+              "radiusCm": 180.0,
+              "effects": [
+                {
+                  "type": "trigger_dialog",
+                  "target": "Dialog.H1.InspectRifle"
+                }
+              ]
+            },
+            {
+              "id": "h1_prox_inspect_smg",
+              "location": [
+                -3680.0,
+                -21120.0,
+                800.0
+              ],
+              "radiusCm": 180.0,
+              "effects": [
+                {
+                  "type": "trigger_dialog",
+                  "target": "Dialog.H1.InspectSmg"
+                }
+              ]
+            }
+          ],
+          "onComplete": [
+            {
+              "type": "add_player_tag",
+              "target": "Player.Weapon.StarterRifle"
+            },
+            {
+              "type": "trigger_dialog",
+              "target": "Dialog.H1.RifleTaken"
+            },
+            {
+              "type": "set_scene_switch",
+              "target": "luke",
+              "boolValue": true
+            },
+            {
+              "type": "trigger_event",
+              "target": "luke_oeffnen"
+            },
+            {
+              "type": "spawn_enemies",
+              "enemyId": "runner",
+              "enemyTag": "Enemy.H1.FirstMonster",
+              "intValue": 1,
+              "perExtraPlayer": 0,
+              "location": [
+                -3800.0,
+                -19800.0,
+                800.0
+              ],
+              "spreadRadiusCm": 150.0
+            }
+          ],
+          "targetKind": "point",
+          "mapLayer": "outside"
+        },
+        {
+          "id": "h1_first_monster",
+          "type": "defeat_enemies",
+          "labelEn": "Clear the landing zone",
+          "labelDe": "Landezone sichern",
+          "hideInHud": true,
+          "location": [
+            -3800.0,
+            -19800.0,
+            800.0
+          ],
+          "radiusCm": 1800.0,
+          "enemyTag": "Enemy.H1.FirstMonster",
+          "enemyId": "runner",
+          "requiredCount": 1,
+          "encounterSpawns": [
+            {
+              "type": "spawn_enemies",
+              "enemyId": "runner",
+              "enemyTag": "Enemy.H1.FirstMonster",
+              "intValue": 1,
+              "perExtraPlayer": 0,
+              "location": [
+                -3800.0,
+                -19800.0,
+                800.0
+              ],
+              "spreadRadiusCm": 150.0
+            }
+          ],
+          "targetKind": "point",
+          "mapLayer": "outside"
+        },
+        {
+          "id": "h1_find_squad",
+          "type": "reach_location",
+          "labelEn": "Find the squad",
+          "labelDe": "Trupp finden",
+          "hideInHud": false,
+          "markerName": "Start auf dem Vorplatz",
+          "location": [
+            -3800.0,
+            -8400.0,
+            0.0
+          ],
+          "radiusCm": 900.0,
+          "onComplete": [
+            {
+              "type": "trigger_dialog",
+              "target": "Dialog.H1.SquadReached"
+            },
+            {
+              "type": "spawn_enemies",
+              "enemyId": "runner",
+              "enemyTag": "Enemy.H1.SquadFight",
+              "intValue": 3,
+              "perExtraPlayer": 1,
+              "location": [
+                -3800.0,
+                -8200.0,
+                0.0
+              ],
+              "spreadRadiusCm": 350.0
+            }
+          ],
+          "targetKind": "point",
+          "mapLayer": "outside"
+        },
+        {
+          "id": "h1_clear_forecourt",
+          "type": "defeat_enemies",
+          "labelEn": "Find the squad",
+          "labelDe": "Trupp beim Kampf helfen",
+          "hideInHud": false,
+          "markerName": "Start auf dem Vorplatz",
+          "location": [
+            -3800.0,
+            -8200.0,
+            0.0
+          ],
+          "radiusCm": 2200.0,
+          "enemyTag": "Enemy.H1.SquadFight",
+          "enemyId": "runner",
+          "requiredCount": 3,
+          "encounterSpawns": [
+            {
+              "type": "spawn_enemies",
+              "enemyId": "runner",
+              "enemyTag": "Enemy.H1.SquadFight",
+              "intValue": 3,
+              "perExtraPlayer": 1,
+              "location": [
+                -3800.0,
+                -8200.0,
+                0.0
+              ],
+              "spreadRadiusCm": 350.0
+            }
+          ],
+          "onComplete": [
+            {
+              "type": "trigger_dialog",
+              "target": "Dialog.H1.SquadCleared"
+            },
+            {
+              "type": "trigger_dialog",
+              "target": "Dialog.H1.SignStart"
+            }
+          ],
+          "targetKind": "search_circle",
+          "searchRadiusCm": 1800.0,
+          "mapLayer": "outside"
+        },
+        {
+          "id": "h1_raise_sign",
+          "type": "interact",
+          "labelEn": "Raise the sign",
+          "labelDe": "Zeichen anbringen",
+          "hideInHud": false,
+          "markerName": "Nordtor",
+          "location": [
+            -3800.0,
+            -6400.0,
+            0.0
+          ],
+          "radiusCm": 500.0,
+          "interactTag": "Interact.H1.CultSign",
+          "onComplete": [
+            {
+              "type": "set_scene_switch",
+              "target": "zeichen",
+              "boolValue": true
+            },
+            {
+              "type": "set_scene_switch",
+              "target": "bolzen",
+              "boolValue": true
+            },
+            {
+              "type": "trigger_dialog",
+              "target": "Dialog.H1.SignRaised"
+            }
+          ],
+          "targetKind": "point",
+          "mapLayer": "outside"
+        }
+      ],
+      "titleStatus": "arbeitstitel",
+      "giverEn": "Foreman Garrity",
+      "giverDe": "Vorarbeiterin Garrity",
+      "giverId": "garrity",
+      "placeNameEn": "Soft Landing",
+      "placeNameDe": "Soft Landing",
+      "placeImageId": "deck",
+      "summaryEn": "Sign first. Then the killing.",
+      "summaryDe": "Erst das Schild. Dann das Töten.",
+      "rewardEn": "Service rifle and access to Post Relief",
+      "rewardDe": "Dienstgewehr und Zugang zu Post Relief",
+      "repeatable": false,
+      "respawnLocation": [
+        -3800.0,
+        -21200.0,
+        900.0
+      ],
+      "respawnYaw": 90.0
+    },
+    {
+      "id": "h2_lower_level",
+      "tag": "Quest.Core.H2",
+      "category": "main",
+      "titleEn": "Lower Level",
+      "titleDe": "Untere Ebene",
+      "autoStart": true,
+      "prerequisites": {
+        "allOf": [
+          "h1_impact"
+        ],
+        "anyOf": []
+      },
+      "onStart": [],
+      "onComplete": [
+        {
+          "type": "set_gate",
+          "target": "openAfterH2",
+          "boolValue": true
+        },
+        {
+          "type": "set_gate",
+          "target": "tuer_rueckweg",
+          "boolValue": true
+        },
+        {
+          "type": "set_courtyard_state",
+          "target": "vorposten"
+        },
+        {
+          "type": "set_scene_switch",
+          "target": "uhrfeder",
+          "boolValue": true
+        },
+        {
+          "type": "set_scene_switch",
+          "target": "uhrlicht",
+          "boolValue": false
+        },
+        {
+          "type": "add_world_tag",
+          "target": "World.H2.Cleared"
+        },
+        {
+          "type": "trigger_dialog",
+          "target": "Dialog.H2b.Start"
+        }
+      ],
+      "objectives": [
+        {
+          "id": "h2_talk_garrity",
+          "type": "talk_to",
+          "labelEn": "Clear the lower level",
+          "labelDe": "Mit Foreman Garrity sprechen",
+          "hideInHud": false,
+          "markerName": "Nordtor",
+          "location": [
+            -3800.0,
+            -6200.0,
+            0.0
+          ],
+          "radiusCm": 550.0,
+          "speakerName": "Garrity",
+          "dialogTrigger": "Dialog.H2.Start",
+          "interactTag": "Talk.H2.Garrity",
+          "targetKind": "point",
+          "mapLayer": "outside"
+        },
+        {
+          "id": "h2_clear_rooms",
+          "type": "defeat_enemies",
+          "labelEn": "Clear the lower level",
+          "labelDe": "Untere Ebene räumen",
+          "hideInHud": false,
+          "markerName": "Start im Innenhof",
+          "location": [
+            0.0,
+            -2200.0,
+            0.0
+          ],
+          "radiusCm": 5500.0,
+          "enemyTag": "Enemy.H2.LowerLevel",
+          "enemyId": "runner",
+          "requiredCount": 12,
+          "onStart": [
+            {
+              "type": "spawn_enemies",
+              "enemyId": "runner",
+              "enemyTag": "Enemy.H2.LowerLevel",
+              "intValue": 6,
+              "perExtraPlayer": 1,
+              "location": [
+                -3600.0,
+                -4400.0,
+                0.0
+              ],
+              "spreadRadiusCm": 500.0
+            },
+            {
+              "type": "spawn_enemies",
+              "enemyId": "spitter",
+              "enemyTag": "Enemy.H2.LowerLevel",
+              "intValue": 2,
+              "perExtraPlayer": 0,
+              "location": [
+                -1800.0,
+                -4200.0,
+                0.0
+              ],
+              "spreadRadiusCm": 350.0
+            },
+            {
+              "type": "spawn_enemies",
+              "enemyId": "shepherd",
+              "enemyTag": "Enemy.H2.LowerLevel",
+              "intValue": 1,
+              "perExtraPlayer": 0,
+              "location": [
+                -950.0,
+                0.0,
+                0.0
+              ],
+              "spreadRadiusCm": 200.0
+            },
+            {
+              "type": "spawn_enemies",
+              "enemyId": "runner",
+              "enemyTag": "Enemy.H2.LowerLevel",
+              "intValue": 5,
+              "perExtraPlayer": 1,
+              "location": [
+                0.0,
+                -400.0,
+                0.0
+              ],
+              "spreadRadiusCm": 600.0
+            }
+          ],
+          "encounterSpawns": [
+            {
+              "type": "spawn_enemies",
+              "enemyId": "runner",
+              "enemyTag": "Enemy.H2.LowerLevel",
+              "intValue": 10,
+              "perExtraPlayer": 1,
+              "location": [
+                0.0,
+                -400.0,
+                0.0
+              ],
+              "spreadRadiusCm": 700.0
+            },
+            {
+              "type": "spawn_enemies",
+              "enemyId": "spitter",
+              "enemyTag": "Enemy.H2.LowerLevel",
+              "intValue": 2,
+              "perExtraPlayer": 0,
+              "location": [
+                -1800.0,
+                -4200.0,
+                0.0
+              ],
+              "spreadRadiusCm": 350.0
+            },
+            {
+              "type": "spawn_enemies",
+              "enemyId": "shepherd",
+              "enemyTag": "Enemy.H2.LowerLevel",
+              "intValue": 1,
+              "perExtraPlayer": 0,
+              "location": [
+                -950.0,
+                0.0,
+                0.0
+              ],
+              "spreadRadiusCm": 200.0
+            }
+          ],
+          "proximityTriggers": [
+            {
+              "id": "h2_prox_light",
+              "markerName": "Licht ohne Kabel",
+              "location": [
+                -1800.0,
+                -3320.0,
+                180.0
+              ],
+              "radiusCm": 650.0,
+              "effects": [
+                {
+                  "type": "trigger_dialog",
+                  "target": "Dialog.H2.LightRoom"
+                }
+              ]
+            }
+          ],
+          "onComplete": [
+            {
+              "type": "trigger_dialog",
+              "target": "Dialog.H2.PorterStart"
+            },
+            {
+              "type": "spawn_enemies",
+              "enemyId": "runner_old",
+              "enemyTag": "Enemy.Miniboss.Porter",
+              "intValue": 1,
+              "perExtraPlayer": 0,
+              "location": [
+                -5400.0,
+                0.0,
+                0.0
+              ],
+              "spreadRadiusCm": 120.0,
+              "overrideName": "The Porter",
+              "overrideHealth": 1200.0,
+              "overrideScale": 1.9,
+              "overrideSpeed": 360.0,
+              "overrideAttackDamage": 28.0,
+              "overrideAttackRange": 280.0,
+              "soulValue": 25
+            }
+          ],
+          "targetKind": "search_circle",
+          "searchRadiusCm": 3500.0,
+          "mapLayer": "hall"
+        },
+        {
+          "id": "h2_kill_porter",
+          "type": "defeat_enemies",
+          "labelEn": "Kill the Porter",
+          "labelDe": "The Porter besiegen",
+          "hideInHud": false,
+          "location": [
+            -5400.0,
+            0.0,
+            0.0
+          ],
+          "radiusCm": 2200.0,
+          "enemyTag": "Enemy.Miniboss.Porter",
+          "enemyId": "runner_old",
+          "requiredCount": 1,
+          "encounterSpawns": [
+            {
+              "type": "spawn_enemies",
+              "enemyId": "runner_old",
+              "enemyTag": "Enemy.Miniboss.Porter",
+              "intValue": 1,
+              "perExtraPlayer": 0,
+              "location": [
+                -5400.0,
+                0.0,
+                0.0
+              ],
+              "spreadRadiusCm": 120.0,
+              "overrideName": "The Porter",
+              "overrideHealth": 1200.0,
+              "overrideScale": 1.9,
+              "overrideSpeed": 360.0,
+              "overrideAttackDamage": 28.0,
+              "overrideAttackRange": 280.0,
+              "soulValue": 25
+            }
+          ],
+          "onComplete": [
+            {
+              "type": "trigger_dialog",
+              "target": "Dialog.H2.PorterDead"
+            },
+            {
+              "type": "set_gate",
+              "target": "letzte_tuer",
+              "boolValue": true
+            },
+            {
+              "type": "set_gate",
+              "target": "tuer_rueckweg",
+              "boolValue": true
+            }
+          ],
+          "targetKind": "point",
+          "mapLayer": "hall"
+        },
+        {
+          "id": "h2_open_last_door",
+          "type": "interact",
+          "labelEn": "Open the last door",
+          "labelDe": "Die letzte Tür öffnen",
+          "hideInHud": false,
+          "markerName": "Halle zur letzten Tuer",
+          "location": [
+            -6260.0,
+            0.0,
+            0.0
+          ],
+          "radiusCm": 500.0,
+          "interactTag": "Interact.H2.LastDoor",
+          "onComplete": [
+            {
+              "type": "set_gate",
+              "target": "letzte_tuer",
+              "boolValue": true
+            },
+            {
+              "type": "trigger_dialog",
+              "target": "Dialog.H2.LastDoor"
+            }
+          ],
+          "targetKind": "point",
+          "mapLayer": "hall"
+        }
+      ],
+      "titleStatus": "arbeitstitel",
+      "giverEn": "Foreman Garrity",
+      "giverDe": "Vorarbeiterin Garrity",
+      "giverId": "garrity",
+      "placeNameEn": "Post Relief",
+      "placeNameDe": "Post Relief",
+      "placeImageId": "ruine",
+      "summaryEn": "Spare. Lower level. If it crawls, stop it crawling.",
+      "summaryDe": "Ersatz. Untere Ebene. Wenn es kriecht, sorg dafür, dass es aufhört.",
+      "rewardEn": "East gate unlocked and outpost established",
+      "rewardDe": "Osttor frei und Vorposten eingerichtet",
+      "repeatable": false,
+      "respawnLocation": [
+        -3800.0,
+        -6800.0,
+        100.0
+      ],
+      "respawnYaw": 90.0
+    },
+    {
+      "id": "h2b_east_gun",
+      "tag": "Quest.Core.H2b.EastGun",
+      "category": "main",
+      "titleEn": "Repair the east gun",
+      "titleDe": "Ostgeschütz reparieren",
+      "autoStart": true,
+      "prerequisites": {
+        "allOf": [
+          "h2_lower_level"
+        ],
+        "anyOf": []
+      },
+      "onStart": [],
+      "onComplete": [
+        {
+          "type": "add_world_tag",
+          "target": "Outpost.Repair.EastGun"
+        },
+        {
+          "type": "trigger_dialog",
+          "target": "Dialog.H2b.EastGunDone"
+        }
+      ],
+      "objectives": [
+        {
+          "id": "h2b_gun_parts_install",
+          "type": "collect_and_install",
+          "labelEn": "Repair the east gun",
+          "labelDe": "Teile für das Ostgeschütz holen und einbauen",
+          "hideInHud": false,
+          "markerName": "Ostgeschütz",
+          "location": [
+            6100.0,
+            -700.0,
+            120.0
+          ],
+          "radiusCm": 450.0,
+          "interactTag": "Interact.H2b.EastGun",
+          "parts": [
+            {
+              "id": "gun_breech",
+              "labelEn": "Breech block",
+              "labelDe": "Verschluss",
+              "location": [
+                -2300.0,
+                -4400.0,
+                0.0
+              ],
+              "radiusCm": 350.0,
+              "targetKind": "search_circle",
+              "searchRadiusCm": 900.0,
+              "mapLayer": "hall"
+            },
+            {
+              "id": "gun_feed",
+              "labelEn": "Ammo feed",
+              "labelDe": "Zuleitung",
+              "location": [
+                2300.0,
+                -3300.0,
+                0.0
+              ],
+              "radiusCm": 350.0,
+              "targetKind": "search_circle",
+              "searchRadiusCm": 900.0,
+              "mapLayer": "outside"
+            },
+            {
+              "id": "gun_sight",
+              "labelEn": "Targeting head",
+              "labelDe": "Zielkopf",
+              "location": [
+                5500.0,
+                -3700.0,
+                0.0
+              ],
+              "radiusCm": 350.0,
+              "targetKind": "search_circle",
+              "searchRadiusCm": 900.0,
+              "mapLayer": "outside"
+            }
+          ],
+          "onComplete": [
+            {
+              "type": "spawn_enemies",
+              "enemyId": "runner",
+              "enemyTag": "Enemy.H2b.GunDefense",
+              "intValue": 4,
+              "perExtraPlayer": 2,
+              "location": [
+                6400.0,
+                -100.0,
+                0.0
+              ],
+              "spreadRadiusCm": 350.0
+            }
+          ],
+          "targetKind": "point",
+          "mapLayer": "outside"
+        },
+        {
+          "id": "h2b_gun_defend",
+          "type": "survive_time",
+          "labelEn": "Defend the east gun",
+          "labelDe": "Ostgeschütz verteidigen",
+          "hideInHud": false,
+          "markerName": "Ostgeschütz",
+          "location": [
+            6100.0,
+            -700.0,
+            120.0
+          ],
+          "radiusCm": 2200.0,
+          "durationSeconds": 20.0,
+          "targetKind": "point",
+          "mapLayer": "outside",
+          "encounterSpawns": [
+            {
+              "type": "spawn_enemies",
+              "enemyId": "runner",
+              "enemyTag": "Enemy.H2b.GunDefense",
+              "intValue": 4,
+              "perExtraPlayer": 2,
+              "location": [
+                6400.0,
+                -100.0,
+                0.0
+              ],
+              "spreadRadiusCm": 350.0
+            }
+          ]
+        }
+      ],
+      "groupId": "h2b_outpost_repairs",
+      "giverEn": "Foreman Garrity",
+      "giverDe": "Vorarbeiterin Garrity",
+      "giverId": "garrity",
+      "placeNameEn": "Post Relief",
+      "placeNameDe": "Post Relief",
+      "placeImageId": "mauer",
+      "summaryEn": "Gun, clock, speakers. None of it works. Pick one.",
+      "summaryDe": "Geschütz, Uhr, Lautsprecher. Nichts davon läuft. Such dir eins aus.",
+      "rewardEn": "East gun defends the east wall during the wave",
+      "rewardDe": "Ostgeschütz deckt die Ostmauer während der Welle",
+      "repeatable": false,
+      "respawnLocation": [
+        1400.0,
+        1400.0,
+        200.0
+      ],
+      "respawnYaw": 180.0
+    },
+    {
+      "id": "h2b_clock",
+      "tag": "Quest.Core.H2b.Clock",
+      "category": "main",
+      "titleEn": "Restart the clock",
+      "titleDe": "Uhr in Gang setzen",
+      "autoStart": true,
+      "prerequisites": {
+        "allOf": [
+          "h2_lower_level"
+        ],
+        "anyOf": []
+      },
+      "onStart": [],
+      "onComplete": [
+        {
+          "type": "add_world_tag",
+          "target": "Outpost.Repair.Clock"
+        },
+        {
+          "type": "set_scene_switch",
+          "target": "uhrfeder",
+          "boolValue": false
+        },
+        {
+          "type": "set_scene_switch",
+          "target": "uhrlicht",
+          "boolValue": true
+        },
+        {
+          "type": "set_scene_switch",
+          "target": "glocke",
+          "boolValue": true
+        },
+        {
+          "type": "trigger_event",
+          "target": "uhr_starten"
+        },
+        {
+          "type": "trigger_dialog",
+          "target": "Dialog.H2b.ClockDone"
+        }
+      ],
+      "objectives": [
+        {
+          "id": "h2b_clock_spring",
+          "type": "collect_and_install",
+          "labelEn": "Restart the clock",
+          "labelDe": "Uhrfeder holen und am Uhrturm einsetzen",
+          "hideInHud": false,
+          "markerName": "Uhrturm unten",
+          "location": [
+            3160.0,
+            -1200.0,
+            0.0
+          ],
+          "radiusCm": 500.0,
+          "interactTag": "Interact.H2b.Clock",
+          "parts": [
+            {
+              "id": "clock_spring",
+              "labelEn": "Clock spring",
+              "labelDe": "Uhrfeder",
+              "markerName": "Uhrfeder",
+              "location": [
+                -2100.0,
+                -11300.0,
+                196.08
+              ],
+              "radiusCm": 400.0,
+              "targetKind": "search_circle",
+              "searchRadiusCm": 1000.0,
+              "mapLayer": "outside"
+            }
+          ],
+          "proximityTriggers": [
+            {
+              "id": "h2b_prox_a1",
+              "markerName": "A1 Räumer",
+              "location": [
+                -5500.0,
+                -11300.0,
+                196.08
+              ],
+              "radiusCm": 2200.0,
+              "effects": [
+                {
+                  "type": "trigger_event",
+                  "target": "raeumer_schieben"
+                }
+              ]
+            }
+          ],
+          "targetKind": "point",
+          "mapLayer": "outside"
+        }
+      ],
+      "groupId": "h2b_outpost_repairs",
+      "giverEn": "Foreman Garrity",
+      "giverDe": "Vorarbeiterin Garrity",
+      "giverId": "garrity",
+      "placeNameEn": "Post Relief",
+      "placeNameDe": "Post Relief",
+      "placeImageId": "halle",
+      "summaryEn": "Gun, clock, speakers. None of it works. Pick one.",
+      "summaryDe": "Geschütz, Uhr, Lautsprecher. Nichts davon läuft. Such dir eins aus.",
+      "rewardEn": "Tower bell gives early warning for every wave front",
+      "rewardDe": "Turmglocke warnt rechtzeitig vor jeder Front",
+      "repeatable": false,
+      "respawnLocation": [
+        1400.0,
+        1400.0,
+        200.0
+      ],
+      "respawnYaw": 180.0
+    },
+    {
+      "id": "h2b_speakers",
+      "tag": "Quest.Core.H2b.Speakers",
+      "category": "main",
+      "titleEn": "Fix the speakers",
+      "titleDe": "Lautsprecher reparieren",
+      "autoStart": true,
+      "prerequisites": {
+        "allOf": [
+          "h2_lower_level"
+        ],
+        "anyOf": []
+      },
+      "onStart": [],
+      "onComplete": [
+        {
+          "type": "add_world_tag",
+          "target": "Outpost.Repair.Speakers"
+        },
+        {
+          "type": "trigger_sound",
+          "target": "speakers_on",
+          "floatValue": 0.8
+        },
+        {
+          "type": "trigger_dialog",
+          "target": "Dialog.H2b.SpeakersDone"
+        }
+      ],
+      "objectives": [
+        {
+          "id": "h2b_speaker_north",
+          "type": "interact",
+          "labelEn": "Fix the speakers",
+          "labelDe": "Lautsprecher Nord reparieren",
+          "hideInHud": false,
+          "markerName": "Nord",
+          "location": [
+            -4600.0,
+            -8700.0,
+            200.0
+          ],
+          "radiusCm": 450.0,
+          "interactTag": "Interact.H2b.SpeakerNorth",
+          "parallelGroup": "speakers",
+          "targetKind": "point",
+          "mapLayer": "outside"
+        },
+        {
+          "id": "h2b_speaker_shrine",
+          "type": "interact",
+          "labelEn": "Fix the speakers",
+          "labelDe": "Lautsprecher Schrein reparieren",
+          "hideInHud": false,
+          "markerName": "Schrein",
+          "location": [
+            1400.0,
+            1400.0,
+            200.0
+          ],
+          "radiusCm": 450.0,
+          "interactTag": "Interact.H2b.SpeakerShrine",
+          "parallelGroup": "speakers",
+          "targetKind": "point",
+          "mapLayer": "hall"
+        },
+        {
+          "id": "h2b_speaker_south",
+          "type": "interact",
+          "labelEn": "Fix the speakers",
+          "labelDe": "Lautsprecher Süd reparieren",
+          "hideInHud": false,
+          "markerName": "Süd",
+          "location": [
+            -700.0,
+            6500.0,
+            200.0
+          ],
+          "radiusCm": 450.0,
+          "interactTag": "Interact.H2b.SpeakerSouth",
+          "parallelGroup": "speakers",
+          "targetKind": "point",
+          "mapLayer": "outside"
+        }
+      ],
+      "groupId": "h2b_outpost_repairs",
+      "giverEn": "Foreman Garrity",
+      "giverDe": "Vorarbeiterin Garrity",
+      "giverId": "garrity",
+      "placeNameEn": "Post Relief",
+      "placeNameDe": "Post Relief",
+      "placeImageId": "halle",
+      "summaryEn": "Gun, clock, speakers. None of it works. Pick one.",
+      "summaryDe": "Geschütz, Uhr, Lautsprecher. Nichts davon läuft. Such dir eins aus.",
+      "rewardEn": "Reload bonus in the courtyard during the wave",
+      "rewardDe": "Nachladebonus im Hof während der Welle",
+      "repeatable": false,
+      "respawnLocation": [
+        1400.0,
+        1400.0,
+        200.0
+      ],
+      "respawnYaw": 180.0
+    },
+    {
+      "id": "h7_great_wave",
+      "tag": "Quest.Core.H7",
+      "category": "main",
+      "titleEn": "The Wave",
+      "titleDe": "Die Welle",
+      "autoStart": true,
+      "prerequisites": {
+        "allOf": [
+          "h2b_east_gun",
+          "h2b_clock",
+          "h2b_speakers"
+        ],
+        "anyOf": []
+      },
+      "onStart": [
+        {
+          "type": "trigger_dialog",
+          "target": "Dialog.H2b.AllDone"
+        },
+        {
+          "type": "trigger_light",
+          "target": "night",
+          "color": [
+            0.22,
+            0.28,
+            0.42
+          ],
+          "floatValue": 1.4
+        },
+        {
+          "type": "start_wave",
+          "target": "great_wave",
+          "intValue": 0
+        }
+      ],
+      "onComplete": [
+        {
+          "type": "add_world_tag",
+          "target": "World.H7.WaveDefeated"
+        }
+      ],
+      "objectives": [
+        {
+          "id": "h7_hold_gate",
+          "type": "defeat_enemies",
+          "labelEn": "Hold the gate",
+          "labelDe": "Das Tor halten",
+          "hideInHud": false,
+          "markerName": "Nordtor",
+          "location": [
+            -3800.0,
+            -8830.0,
+            0.0
+          ],
+          "radiusCm": 4000.0,
+          "waveId": "great_wave",
+          "waveStageIndex": 1,
+          "enemyTag": "Enemy.Wave.Stage2",
+          "requiredCount": 1,
+          "targetKind": "point",
+          "mapLayer": "outside"
+        },
+        {
+          "id": "h7_take_patience",
+          "type": "interact",
+          "labelEn": "Take the heavy gun",
+          "labelDe": "Schwere Waffe nehmen",
+          "hideInHud": false,
+          "markerName": "Schrein",
+          "location": [
+            1400.0,
+            1400.0,
+            200.0
+          ],
+          "radiusCm": 500.0,
+          "interactTag": "Interact.H7.Patience",
+          "proximityTriggers": [
+            {
+              "id": "h7_prox_patience",
+              "markerName": "Schrein",
+              "location": [
+                1400.0,
+                1400.0,
+                200.0
+              ],
+              "radiusCm": 1200.0,
+              "effects": [
+                {
+                  "type": "trigger_dialog",
+                  "target": "Dialog.H7.PatienceApproach"
+                }
+              ]
+            }
+          ],
+          "onComplete": [
+            {
+              "type": "add_player_tag",
+              "target": "Player.Weapon.Patience"
+            },
+            {
+              "type": "add_world_tag",
+              "target": "Outpost.Buff.SpeakersMusic"
+            },
+            {
+              "type": "trigger_dialog",
+              "target": "Dialog.H7.PatienceTaken"
+            },
+            {
+              "type": "trigger_sound",
+              "target": "patience_music",
+              "floatValue": 0.85
+            },
+            {
+              "type": "resume_wave",
+              "target": "great_wave",
+              "intValue": 2
+            },
+            {
+              "type": "grant_item",
+              "target": "patience",
+              "intValue": 7
+            }
+          ],
+          "targetKind": "point",
+          "mapLayer": "hall"
+        },
+        {
+          "id": "h7_hold_south_wall",
+          "type": "defeat_enemies",
+          "labelEn": "Hold the south wall",
+          "labelDe": "Die Südmauer halten",
+          "hideInHud": false,
+          "markerName": "Süd",
+          "location": [
+            0.0,
+            6100.0,
+            0.0
+          ],
+          "radiusCm": 4000.0,
+          "waveId": "great_wave",
+          "waveStageIndex": 2,
+          "enemyTag": "Enemy.Wave.Stage3",
+          "firstKillDialogTrigger": "Dialog.H7.PatienceFirstSalvo",
+          "requiredCount": 1,
+          "targetKind": "point",
+          "mapLayer": "outside",
+          "firstKillRequiredWeaponId": "patience"
+        },
+        {
+          "id": "h7_bring_calder_rifle",
+          "type": "collect_and_install",
+          "labelEn": "Bring the rifle to the Tender",
+          "labelDe": "Das Gewehr zum Tender bringen",
+          "hideInHud": false,
+          "markerName": "Schrein",
+          "location": [
+            1400.0,
+            1400.0,
+            200.0
+          ],
+          "radiusCm": 500.0,
+          "interactTag": "Interact.H7.DeliverCalderRifle",
+          "parts": [
+            {
+              "id": "calder_rifle",
+              "labelEn": "Calder's rifle",
+              "labelDe": "Calders Gewehr",
+              "markerName": "Calder",
+              "location": [
+                -1300.0,
+                5700.0,
+                0.0
+              ],
+              "radiusCm": 450.0,
+              "targetKind": "search_circle",
+              "searchRadiusCm": 900.0,
+              "mapLayer": "outside"
+            }
+          ],
+          "onComplete": [
+            {
+              "type": "trigger_dialog",
+              "target": "Dialog.H7.Aftermath"
+            }
+          ],
+          "targetKind": "point",
+          "mapLayer": "hall"
+        }
+      ],
+      "giverEn": "Foreman Garrity",
+      "giverDe": "Vorarbeiterin Garrity",
+      "giverId": "garrity",
+      "placeNameEn": "Post Relief",
+      "placeNameDe": "Post Relief",
+      "placeImageId": "mauer",
+      "summaryEn": "Movement! Tree line! All of the tree line!",
+      "summaryDe": "Bewegung! Baumgrenze! Die ganze Baumgrenze!",
+      "rewardEn": "Patience",
+      "rewardDe": "Patience",
+      "repeatable": false,
+      "respawnLocation": [
+        1400.0,
+        1400.0,
+        200.0
+      ],
+      "respawnYaw": -90.0
+    },
+    {
+      "id": "h8_down_into_nest",
+      "tag": "Quest.Core.H8",
+      "category": "main",
+      "titleEn": "Down Below",
+      "titleDe": "Hinunter",
+      "autoStart": true,
+      "prerequisites": {
+        "allOf": [
+          "h7_great_wave"
+        ],
+        "anyOf": []
+      },
+      "onStart": [
+        {
+          "type": "set_scene_switch",
+          "target": "bruch",
+          "boolValue": true
+        },
+        {
+          "type": "trigger_event",
+          "target": "boden_brechen"
+        },
+        {
+          "type": "set_gate",
+          "target": "bodenplatte_porter",
+          "boolValue": true
+        },
+        {
+          "type": "set_gate",
+          "target": "schleusentor_oben",
+          "boolValue": true
+        },
+        {
+          "type": "set_gate",
+          "target": "schleusentor_unten",
+          "boolValue": true
+        },
+        {
+          "type": "trigger_light",
+          "target": "breach",
+          "location": [
+            -4600.0,
+            0.0,
+            -200.0
+          ],
+          "color": [
+            1.0,
+            0.45,
+            0.15
+          ],
+          "floatValue": 18.0
+        },
+        {
+          "type": "trigger_dialog",
+          "target": "Dialog.H8.Start"
+        }
+      ],
+      "onComplete": [
+        {
+          "type": "set_gate",
+          "target": "nest_letzte_eier",
+          "boolValue": true
+        },
+        {
+          "type": "set_gate",
+          "target": "nest_sperre",
+          "boolValue": true
+        },
+        {
+          "type": "set_gate",
+          "target": "nest_einstieg",
+          "boolValue": true
+        },
+        {
+          "type": "set_gate",
+          "target": "porter_sperre",
+          "boolValue": true
+        },
+        {
+          "type": "set_gate",
+          "target": "nest_ausstieg",
+          "boolValue": true
+        },
+        {
+          "type": "set_gate",
+          "target": "roofGate",
+          "boolValue": true
+        },
+        {
+          "type": "set_courtyard_state",
+          "target": "fertig"
+        },
+        {
+          "type": "trigger_light",
+          "target": "outpost_finished",
+          "color": [
+            0.35,
+            0.42,
+            0.56
+          ],
+          "floatValue": 2.2
+        },
+        {
+          "type": "add_world_tag",
+          "target": "World.H8.BroodMotherDead"
+        }
+      ],
+      "objectives": [
+        {
+          "id": "h8_enter_nest",
+          "type": "reach_location",
+          "labelEn": "Enter the nest",
+          "labelDe": "Das Nest betreten",
+          "hideInHud": false,
+          "markerName": "Schacht",
+          "location": [
+            -6600.0,
+            0.0,
+            -180.0
+          ],
+          "radiusCm": 800.0,
+          "proximityTriggers": [
+            {
+              "id": "h8_prox_entrance",
+              "markerName": "Schleuse",
+              "location": [
+                -5400.0,
+                0.0,
+                -180.0
+              ],
+              "radiusCm": 700.0,
+              "effects": [
+                {
+                  "type": "trigger_dialog",
+                  "target": "Dialog.H8.Entrance"
+                }
+              ]
+            }
+          ],
+          "onComplete": [
+            {
+              "type": "trigger_dialog",
+              "target": "Dialog.H8.Shaft"
+            }
+          ],
+          "targetKind": "point",
+          "mapLayer": "nest"
+        },
+        {
+          "id": "h8_reach_cave",
+          "type": "reach_location",
+          "labelEn": "Enter the nest",
+          "labelDe": "Die Höhle erreichen",
+          "hideInHud": false,
+          "markerName": "Hoehle",
+          "location": [
+            -4200.0,
+            1800.0,
+            -2550.0
+          ],
+          "radiusCm": 900.0,
+          "proximityTriggers": [
+            {
+              "id": "h8_prox_mural",
+              "markerName": "Wandbild",
+              "location": [
+                -5600.0,
+                1600.0,
+                -2400.0
+              ],
+              "radiusCm": 800.0,
+              "effects": [
+                {
+                  "type": "trigger_dialog",
+                  "target": "Dialog.H8.Mural"
+                }
+              ]
+            }
+          ],
+          "onComplete": [
+            {
+              "type": "trigger_dialog",
+              "target": "Dialog.H8.BossStart"
+            },
+            {
+              "type": "spawn_enemies",
+              "enemyId": "runner_old",
+              "enemyTag": "Enemy.Boss.BroodMother",
+              "intValue": 1,
+              "perExtraPlayer": 0,
+              "location": [
+                -2200.0,
+                1800.0,
+                -2600.0
+              ],
+              "spreadRadiusCm": 120.0,
+              "overrideName": "Brood Mother",
+              "overrideHealth": 2400.0,
+              "overrideScale": 2.6,
+              "overrideSpeed": 320.0,
+              "overrideAttackDamage": 32.0,
+              "overrideAttackRange": 340.0,
+              "soulValue": 100
+            },
+            {
+              "type": "spawn_enemies",
+              "enemyId": "runner",
+              "enemyTag": "Enemy.Boss.Broodlings",
+              "intValue": 4,
+              "perExtraPlayer": 2,
+              "location": [
+                -2200.0,
+                1800.0,
+                -2600.0
+              ],
+              "spreadRadiusCm": 700.0
+            }
+          ],
+          "targetKind": "point",
+          "mapLayer": "nest"
+        },
+        {
+          "id": "h8_kill_brood_mother",
+          "type": "defeat_enemies",
+          "labelEn": "Kill the Brood Mother",
+          "labelDe": "Die Brutmutter töten",
+          "hideInHud": false,
+          "markerName": "Brutmutter, Phase 1 an der Decke",
+          "location": [
+            -2200.0,
+            1800.0,
+            -2600.0
+          ],
+          "radiusCm": 3000.0,
+          "enemyTag": "Enemy.Boss.BroodMother",
+          "enemyId": "runner_old",
+          "requiredCount": 1,
+          "encounterSpawns": [
+            {
+              "type": "spawn_enemies",
+              "enemyId": "runner_old",
+              "enemyTag": "Enemy.Boss.BroodMother",
+              "intValue": 1,
+              "perExtraPlayer": 0,
+              "location": [
+                -2200.0,
+                1800.0,
+                -2600.0
+              ],
+              "spreadRadiusCm": 120.0,
+              "overrideName": "Brood Mother",
+              "overrideHealth": 2400.0,
+              "overrideScale": 2.6,
+              "overrideSpeed": 320.0,
+              "overrideAttackDamage": 32.0,
+              "overrideAttackRange": 340.0,
+              "soulValue": 100
+            },
+            {
+              "type": "spawn_enemies",
+              "enemyId": "runner",
+              "enemyTag": "Enemy.Boss.Broodlings",
+              "intValue": 4,
+              "perExtraPlayer": 2,
+              "location": [
+                -2200.0,
+                1800.0,
+                -2600.0
+              ],
+              "spreadRadiusCm": 700.0
+            }
+          ],
+          "healthTriggers": [
+            {
+              "fraction": 0.7,
+              "effects": [
+                {
+                  "type": "trigger_dialog",
+                  "target": "Dialog.H8.BossEggs"
+                },
+                {
+                  "type": "spawn_enemies",
+                  "enemyId": "runner",
+                  "enemyTag": "Enemy.Boss.Broodlings",
+                  "intValue": 4,
+                  "perExtraPlayer": 1,
+                  "location": [
+                    -2200.0,
+                    1800.0,
+                    -2600.0
+                  ],
+                  "spreadRadiusCm": 900.0
+                }
+              ]
+            },
+            {
+              "fraction": 0.3,
+              "effects": [
+                {
+                  "type": "trigger_dialog",
+                  "target": "Dialog.H8.BossFinalCall"
+                }
+              ]
+            }
+          ],
+          "onComplete": [
+            {
+              "type": "trigger_dialog",
+              "target": "Dialog.H8.BossDead"
+            },
+            {
+              "type": "trigger_event",
+              "target": "aufzug_freigeben"
+            }
+          ],
+          "targetKind": "point",
+          "mapLayer": "nest"
+        }
+      ],
+      "giverEn": "Foreman Garrity",
+      "giverDe": "Vorarbeiterin Garrity",
+      "giverId": "garrity",
+      "placeNameEn": "Under Relief",
+      "placeNameDe": "Under Relief",
+      "placeImageId": "nest",
+      "summaryEn": "Then that's where it lives. Spare, you're first. We're right behind you.",
+      "summaryDe": "Dann wohnt es da unten. Ersatz, du gehst vor. Wir sind direkt hinter dir.",
+      "rewardEn": "Post Relief secured",
+      "rewardDe": "Post Relief gesichert",
+      "repeatable": false,
+      "respawnLocation": [
+        -6200.0,
+        0.0,
+        -180.0
+      ],
+      "respawnYaw": 0.0
+    },
+    {
+      "id": "h9_report",
+      "tag": "Quest.Core.H9",
+      "category": "main",
+      "titleEn": "Report",
+      "titleDe": "Meldung",
+      "autoStart": true,
+      "prerequisites": {
+        "allOf": [
+          "h8_down_into_nest"
+        ],
+        "anyOf": []
+      },
+      "onStart": [],
+      "onComplete": [
+        {
+          "type": "add_world_tag",
+          "target": "World.H9.CoreComplete"
+        },
+        {
+          "type": "trigger_sound",
+          "target": "ending_music",
+          "floatValue": 0.9
+        },
+        {
+          "type": "show_ending",
+          "target": "core_ending",
+          "waitForDialogLineId": "H9-14",
+          "labelEn": "Down Comes Heaven — Post Relief Secured",
+          "labelDe": "Down Comes Heaven — Post Relief gesichert"
+        }
+      ],
+      "objectives": [
+        {
+          "id": "h9_walk_outpost",
+          "type": "reach_location",
+          "labelEn": "Report to the Foreman",
+          "labelDe": "Durch den fertigen Outpost gehen",
+          "hideInHud": false,
+          "markerName": "Schrein",
+          "location": [
+            1400.0,
+            1400.0,
+            200.0
+          ],
+          "radiusCm": 1600.0,
+          "onComplete": [
+            {
+              "type": "trigger_dialog",
+              "target": "Dialog.H9.CourtyardWalk"
+            }
+          ],
+          "targetKind": "point",
+          "mapLayer": "hall"
+        },
+        {
+          "id": "h9_report_foreman",
+          "type": "talk_to",
+          "labelEn": "Report to the Foreman",
+          "labelDe": "Bei der Vorarbeiterin melden",
+          "hideInHud": false,
+          "markerName": "H9 Dach",
+          "location": [
+            0.0,
+            2100.0,
+            2400.0
+          ],
+          "radiusCm": 600.0,
+          "speakerName": "Garrity",
+          "dialogTrigger": "Dialog.H9.RoofEnding",
+          "interactTag": "Talk.H9.Foreman",
+          "targetKind": "point",
+          "mapLayer": "outside"
+        }
+      ],
+      "giverEn": "Foreman Garrity",
+      "giverDe": "Vorarbeiterin Garrity",
+      "giverId": "garrity",
+      "placeNameEn": "Post Relief",
+      "placeNameDe": "Post Relief",
+      "placeImageId": "halle",
+      "summaryEn": "Rifle's fine. You'll do.",
+      "summaryDe": "Gewehr ist in Ordnung. Du taugst.",
+      "rewardEn": "A place at Post Relief",
+      "rewardDe": "Ein Platz auf Post Relief",
+      "repeatable": false,
+      "respawnLocation": [
+        1400.0,
+        1400.0,
+        200.0
+      ],
+      "respawnYaw": 0.0
+    }
+  ],
+  "groups": [
+    {
+      "id": "h2b_outpost_repairs",
+      "category": "main",
+      "titleEn": "Somebody Lives Here",
+      "titleDe": "Hier wohnt jemand",
+      "titleStatus": "platzhalter",
+      "anyOrder": true,
+      "orderHintEn": "In any order",
+      "orderHintDe": "In beliebiger Reihenfolge",
+      "giverEn": "Foreman Garrity",
+      "giverDe": "Vorarbeiterin Garrity",
+      "giverId": "garrity",
+      "placeNameEn": "Post Relief",
+      "placeNameDe": "Post Relief",
+      "placeImageId": "halle",
+      "summaryEn": "Gun, clock, speakers. None of it works. Pick one.",
+      "summaryDe": "Geschütz, Uhr, Lautsprecher. Nichts davon läuft. Such dir eins aus.",
+      "rewardEn": "Each repair changes the outpost",
+      "rewardDe": "Jede Reparatur verändert den Außenposten",
+      "memberQuestIds": [
+        "h2b_east_gun",
+        "h2b_clock",
+        "h2b_speakers"
+      ]
+    }
+  ]
+}

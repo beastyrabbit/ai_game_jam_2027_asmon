@@ -86,6 +86,15 @@
 		{ "key": "SessionReconnectTimedOut", "en": "Server unreachable. Continue offline?", "de": "Server nicht erreichbar. Offline weiterspielen?" },
 		{ "key": "SessionCancelled", "en": "Connection cancelled.", "de": "Verbindung abgebrochen." },
 		{ "key": "SaveReadOnlyNotice", "en": "Save folder is read-only; playing offline without saving.", "de": "Speicherordner schreibgeschützt; Offline-Spiel ohne Speichern." },
-		{ "key": "SaveProfileLockedNotice", "en": "Save profile is in use by another instance.", "de": "Spielstand wird bereits von einer anderen Instanz genutzt." }
+		{ "key": "SaveProfileLockedNotice", "en": "Save profile is in use by another instance.", "de": "Spielstand wird bereits von einer anderen Instanz genutzt." },
+		{ "key": "SubtitleRadioPrefix", "en": "RADIO", "de": "FUNK" },
+		{ "key": "InteractTalkTo", "en": "Talk to {0}", "de": "Mit {0} sprechen" },
+		{ "key": "EndTitleFallback", "en": "Down Comes Heaven", "de": "Down Comes Heaven" },
+		{ "key": "EndSubtitle", "en": "End of chapter one — Post Relief stands.", "de": "Ende von Kapitel eins — Post Relief steht." },
+		{ "key": "EndPlaytime", "en": "Play time: {0}", "de": "Spielzeit: {0}" },
+		{ "key": "EndCompletedQuests", "en": "Completed quests: {0}", "de": "Erledigte Quests: {0}" },
+		{ "key": "EndContinue", "en": "Continue playing", "de": "Weiterspielen" },
+		{ "key": "EndMainMenu", "en": "Main menu", "de": "Hauptmenü" },
+		{ "key": "EndHint", "en": "Enter / A: Confirm   Esc / B: Continue playing", "de": "Enter / A: Bestätigen   Esc / B: Weiterspielen" }
 	]
 }

@@ -3,12 +3,67 @@
 		{
 			"id": "runner", "name": "Läufer", "health": 100, "scale": 1.0, "speed": 616,
 			"attackDamage": 12, "attackRange": 190, "attackWindup": 0.45, "attackInterval": 1.1,
-			"plateColor": [0.10, 0.13, 0.09], "fleshColor": [0.95, 0.50, 0.05], "corpseSeconds": 6
+			"plateColor": [0.10, 0.13, 0.09], "fleshColor": [0.95, 0.50, 0.05], "corpseSeconds": 6,
+			"role": "melee", "visualStyle": "beetle", "accentColor": [0.95, 0.50, 0.05], "partOverrides": [],
+			"attacks": [], "preferredMinRange": 0, "preferredMaxRange": 0,
+			"usesCover": false, "shotsBeforeReposition": 0,
+			"canRevive": false, "reviveRange": 0, "reviveSeconds": 0, "reviveCooldown": 0,
+			"hasWeakspotAccessory": false, "accessoryHealth": 0, "flankWeight": 0.7, "dismemberDamage": 45
 		},
 		{
 			"id": "runner_old", "name": "Alter Läufer", "health": 260, "scale": 1.45, "speed": 473,
 			"attackDamage": 22, "attackRange": 260, "attackWindup": 0.7, "attackInterval": 1.5,
-			"plateColor": [0.16, 0.10, 0.18], "fleshColor": [0.55, 0.10, 0.95], "corpseSeconds": 8
+			"plateColor": [0.16, 0.10, 0.18], "fleshColor": [0.55, 0.10, 0.95], "corpseSeconds": 8,
+			"role": "melee", "visualStyle": "beetle", "accentColor": [0.55, 0.10, 0.95], "partOverrides": [],
+			"attacks": [], "preferredMinRange": 0, "preferredMaxRange": 0,
+			"usesCover": false, "shotsBeforeReposition": 0,
+			"canRevive": false, "reviveRange": 0, "reviveSeconds": 0, "reviveCooldown": 0,
+			"hasWeakspotAccessory": false, "accessoryHealth": 0, "flankWeight": 0.4, "dismemberDamage": 90
+		},
+		{
+			"id": "spitter", "name": "Spucker", "health": 85, "scale": 0.95, "speed": 470,
+			"attackDamage": 16, "attackRange": 1850, "attackWindup": 1.15, "attackInterval": 2.4,
+			"plateColor": [0.12, 0.18, 0.09], "fleshColor": [0.38, 0.94, 0.16], "corpseSeconds": 7,
+			"role": "spitter", "visualStyle": "spitter", "accentColor": [0.55, 1.0, 0.20], "partOverrides": [],
+			"attacks": ["spitter_acid_pool"], "preferredMinRange": 750, "preferredMaxRange": 1650,
+			"usesCover": false, "shotsBeforeReposition": 0,
+			"canRevive": false, "reviveRange": 0, "reviveSeconds": 0, "reviveCooldown": 0,
+			"hasWeakspotAccessory": true, "accessoryHealth": 40, "flankWeight": 0.55, "dismemberDamage": 40
+		},
+		{
+			"id": "shepherd", "name": "Hirte", "health": 220, "scale": 1.35, "speed": 410,
+			"attackDamage": 14, "attackRange": 650, "attackWindup": 1.05, "attackInterval": 2.6,
+			"plateColor": [0.17, 0.21, 0.18], "fleshColor": [0.24, 0.34, 0.26], "corpseSeconds": 9,
+			"role": "shepherd", "visualStyle": "humanoid_staff", "accentColor": [1.0, 0.72, 0.12], "partOverrides": [],
+			"attacks": ["shepherd_staff_wave"], "preferredMinRange": 340, "preferredMaxRange": 580,
+			"usesCover": false, "shotsBeforeReposition": 0,
+			"canRevive": true, "reviveRange": 1500, "reviveSeconds": 2.8, "reviveCooldown": 5.5,
+			"hasWeakspotAccessory": true, "accessoryHealth": 45, "flankWeight": 0.35, "dismemberDamage": 75
+		},
+		{
+			"id": "shooter", "name": "Schütze", "health": 130, "scale": 1.1, "speed": 440,
+			"attackDamage": 20, "attackRange": 2500, "attackWindup": 1.05, "attackInterval": 1.9,
+			"plateColor": [0.22, 0.20, 0.15], "fleshColor": [0.28, 0.35, 0.24], "corpseSeconds": 7,
+			"role": "shooter", "visualStyle": "humanoid_rifle", "accentColor": [0.82, 0.54, 0.16], "partOverrides": [],
+			"attacks": ["shooter_rifle_shot"], "preferredMinRange": 1100, "preferredMaxRange": 2300,
+			"usesCover": true, "shotsBeforeReposition": 3,
+			"canRevive": false, "reviveRange": 0, "reviveSeconds": 0, "reviveCooldown": 0,
+			"hasWeakspotAccessory": false, "accessoryHealth": 0, "flankWeight": 0.5, "dismemberDamage": 55
+		},
+		{
+			"id": "spitter_caustic", "name": "Ätzspucker", "health": 145, "scale": 1.2, "speed": 450,
+			"attackDamage": 20, "attackRange": 1650, "attackWindup": 1.1, "attackInterval": 2.8,
+			"plateColor": [0.09, 0.17, 0.19], "fleshColor": [0.12, 0.90, 0.72], "corpseSeconds": 8,
+			"role": "ranged", "visualStyle": "beetle", "accentColor": [0.15, 0.98, 0.80],
+			"partOverrides": [
+				{ "part": 0, "location": [0, 0, 6], "rotation": [0, 0, 0], "scale": [1.38, 0.95, 0.74], "color": [], "visible": true },
+				{ "part": 4, "location": [-12, 0, 38], "rotation": [10, 0, 0], "scale": [1.10, 0.86, 0.42], "color": [], "visible": true },
+				{ "part": 9, "location": [-10, 0, 66], "rotation": [0, 0, 0], "scale": [0.68, 0.88, 0.54], "color": [0.15, 0.98, 0.80], "visible": true }
+			],
+			"attacks": ["caustic_ring_burst", "caustic_cone_spray"], "preferredMinRange": 550, "preferredMaxRange": 1500,
+			"usesCover": false, "shotsBeforeReposition": 0,
+			"canRevive": false, "reviveRange": 0, "reviveSeconds": 0, "reviveCooldown": 0,
+			"hasWeakspotAccessory": true, "accessoryHealth": 50, "flankWeight": 0.85, "dismemberDamage": 55
 		}
 	],
 	"wave": { "alive": 14, "respawnSeconds": 1.5, "oldEvery": 7 }

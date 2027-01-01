@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "OutpostAttack.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "OutpostData.generated.h"
 
@@ -68,6 +69,20 @@ struct FOutpostSightDef
 	UPROPERTY() float SwayDegrees = 0.f;
 };
 
+/** Purely data-driven placeholder part transform/color override so new enemy forms need zero C++ code. */
+USTRUCT()
+struct FOutpostEnemyPartOverride
+{
+	GENERATED_BODY()
+
+	UPROPERTY() int32 Part = 0;
+	UPROPERTY() TArray<float> Location;
+	UPROPERTY() TArray<float> Rotation;
+	UPROPERTY() TArray<float> Scale;
+	UPROPERTY() TArray<float> Color;
+	UPROPERTY() bool Visible = true;
+};
+
 USTRUCT()
 struct FOutpostEnemyDef
 {
@@ -85,6 +100,34 @@ struct FOutpostEnemyDef
 	UPROPERTY() TArray<float> PlateColor;
 	UPROPERTY() TArray<float> FleshColor;
 	UPROPERTY() float CorpseSeconds = 6.f;
+	/** Behavior role: "melee", "spitter", "shepherd", "shooter", or "ranged". */
+	UPROPERTY() FString Role = TEXT("melee");
+	/** Placeholder silhouette preset: "beetle", "spitter", "humanoid_staff", or "humanoid_rifle". */
+	UPROPERTY() FString VisualStyle = TEXT("beetle");
+	/** Secondary RGB accent color for role silhouettes (acid sac, amber capsule, staff/rifle, custom parts). */
+	UPROPERTY() TArray<float> AccentColor;
+	/** Optional data-only part transforms/colors for defining new visual forms purely in enemies.json. */
+	UPROPERTY() TArray<FOutpostEnemyPartOverride> PartOverrides;
+	/** Attack IDs referencing Content/Data/attacks.json. Empty uses classic melee bite. */
+	UPROPERTY() TArray<FString> Attacks;
+	/** Preferred combat standoff distance band in cm (0 = melee close-in). */
+	UPROPERTY() float PreferredMinRange = 0.f;
+	UPROPERTY() float PreferredMaxRange = 0.f;
+	/** True when this enemy seeks cover between bursts and repositions after ShotsBeforeReposition shots. */
+	UPROPERTY() bool UsesCover = false;
+	UPROPERTY() int32 ShotsBeforeReposition = 0;
+	/** True when this enemy can channel revival on non-dismembered fallen allies. */
+	UPROPERTY() bool CanRevive = false;
+	UPROPERTY() float ReviveRange = 0.f;
+	UPROPERTY() float ReviveSeconds = 0.f;
+	UPROPERTY() float ReviveCooldown = 0.f;
+	/** True when Part 9 (role accessory, e.g. Shepherd amber capsule or Spitter acid sac) is a destructible weakspot. */
+	UPROPERTY() bool HasWeakspotAccessory = false;
+	UPROPERTY() float AccessoryHealth = 0.f;
+	/** Lateral flanking tendency during approach (0 = straight chase, 1 = wide flanking arc). */
+	UPROPERTY() float FlankWeight = 0.65f;
+	/** Corpse damage or killing-blow overkill required to dismember a fallen body so a Shepherd cannot revive it. */
+	UPROPERTY() float DismemberDamage = 45.f;
 };
 
 USTRUCT()
@@ -129,8 +172,12 @@ public:
 	const TArray<FOutpostSightDef>& Sights() const { return WeaponFile.Sights; }
 	const TArray<FOutpostEnemyDef>& Enemies() const { return EnemyFile.Enemies; }
 	const FOutpostWaveDef& Wave() const { return EnemyFile.Wave; }
+	const TArray<FOutpostAttackDef>& Attacks() const { return AttackFile.Attacks; }
+	const FOutpostAttackDef* FindAttack(const FString& AttackId) const;
+	int32 FindEnemyIndex(const FString& EnemyId) const;
 
 private:
 	UPROPERTY() FOutpostWeaponFile WeaponFile;
 	UPROPERTY() FOutpostEnemyFile EnemyFile;
+	UPROPERTY() FOutpostAttackFile AttackFile;
 };

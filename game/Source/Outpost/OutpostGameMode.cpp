@@ -23,6 +23,8 @@
 #include "OutpostHud.h"
 #include "OutpostInventory.h"
 #include "OutpostLift.h"
+#include "OutpostQuest.h"
+#include "OutpostQuestController.h"
 #include "OutpostSave.h"
 #include "OutpostScene.h"
 #include "OutpostSession.h"
@@ -31,6 +33,7 @@ static TAutoConsoleVariable<int32> CVarEnemies(TEXT("outpost.Enemies"), 0, TEXT(
 static TAutoConsoleVariable<FString> CVarBotSpread(TEXT("outpost.BotSpread"), FString(TEXT("clustered")), TEXT("Spawn distribution for loadtests: clustered or distributed"));
 static TAutoConsoleVariable<float> CVarLoadReportSeconds(TEXT("outpost.LoadReportSeconds"), 10.f, TEXT("Seconds between OUTPOST_LOAD_STAT server telemetry reports"));
 static TAutoConsoleVariable<int32> CVarFastSpawn(TEXT("outpost.FastSpawn"), 0, TEXT("1: rapidly fills enemies up to outpost.Enemies for loadtests"));
+static TAutoConsoleVariable<int32> CVarGrayboxAmbientEnemies(TEXT("outpost.GrayboxAmbientEnemies"), 0, TEXT("0: quests control enemy population in graybox; 1: enable fixed graybox marker enemies for load benchmarks"));
 
 namespace
 {
@@ -456,6 +459,10 @@ void AOutpostGameState::SyncArena()
 			const int32 StaticBoxes = Arena ? Arena->GetBuiltBoxCount() : 0;
 			UE_LOG(LogTemp, Display, TEXT("outpost: graybox total built boxes = %d (%d static + %d gate)"),
 				StaticBoxes + GateBoxes, StaticBoxes, GateBoxes);
+			if (UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(GetWorld()))
+			{
+				QuestSys->OnArenaGatesReady();
+			}
 		}
 		else
 		{
@@ -468,6 +475,7 @@ AOutpostGameMode::AOutpostGameMode()
 {
 	PrimaryActorTick.bCanEverTick = true;
 	DefaultPawnClass = AOutpostCharacter::StaticClass();
+	PlayerControllerClass = AOutpostPlayerController::StaticClass();
 	GameStateClass = AOutpostGameState::StaticClass();
 	PlayerStateClass = AOutpostPlayerState::StaticClass();
 	HUDClass = AOutpostHUD::StaticClass();
@@ -558,6 +566,10 @@ bool AOutpostGameMode::RegisterAuthenticatedPlayer(APlayerController* PC, const 
 			Inv->InitializeLoadout(IdentityHash, true);
 		}
 	}
+	if (UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this))
+	{
+		QuestSys->RegisterOrRestorePlayer(IdentityHash);
+	}
 
 	// Now that authentication succeeded, allow the player to enter the world and spawn their pawn.
 	if (!PC->GetPawn())
@@ -647,6 +659,10 @@ void AOutpostGameMode::Logout(AController* Exiting)
 				{
 					ActiveControllerByIdentityHash.Remove(ExitingHash);
 				}
+			}
+			if (UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this))
+			{
+				QuestSys->NotifyPlayerDisconnected(ExitingHash);
 			}
 		}
 	}
@@ -1118,6 +1134,7 @@ void AOutpostGameMode::ActivateEnemyAtMarker(AOutpostEnemy* Enemy, const FOutpos
 	}
 	const int32 DefIndex = ResolveEnemyDefIndex(Marker.Name);
 	Enemy->Activate(DefIndex, Marker.Pos);
+	Enemy->SetQuestEnemyTag(FName(*Marker.Name));
 	// Guard against markers slightly intersecting cover boxes until graybox.json is adjusted.
 	FVector SafeLocation = Enemy->GetActorLocation();
 	if (GetWorld()->FindTeleportSpot(Enemy, SafeLocation, Enemy->GetActorRotation()))
@@ -1129,6 +1146,11 @@ void AOutpostGameMode::ActivateEnemyAtMarker(AOutpostEnemy* Enemy, const FOutpos
 
 void AOutpostGameMode::TickGrayboxEnemies(float DeltaSeconds)
 {
+	// In the core campaign, quests determine the enemy population (no duplicate fixed graybox spawns).
+	if (CVarGrayboxAmbientEnemies.GetValueOnGameThread() <= 0 && UOutpostQuestSubsystem::Find(GetWorld()) != nullptr)
+	{
+		return;
+	}
 	const UOutpostGrayboxData* Data = UOutpostGrayboxData::Find(this);
 	if (!Data || !Data->IsLoaded())
 	{

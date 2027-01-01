@@ -90,9 +90,15 @@ Nach Auftrag 2. Kann warten, wenn der Kern sonst stockt.
 ## 4. Spucker, Hirte und Schütze
 
 - **Ziel:** Die vier Gegner des Kerns. Neue Formen entstehen nur aus Daten.
-- **Dateien:** `enemies.json`, `OutpostData.*`, `OutpostEnemy.*`, neu `OutpostAttack.*`
+- **Dateien:** `enemies.json`, `attacks.json`, `OutpostData.*`, `OutpostEnemy.*`, `OutpostEnemyRules.h`, neu `OutpostAttack.*`
 - **Inhalt:** Angriffe als Daten mit Grundform (Kreis, Kegel, Linie, Ring), Warnzeit, Fläche und Schaden. Der Server nennt den Einschlagzeitpunkt, der getroffene PC entscheidet, der Server prüft grob. Der Hirte holt Gefallene zurück, solange sie nicht zerlegt sind. Der Schütze nutzt Deckung und wechselt die Stellung.
 - **Abnahme:** Innenhof mit Hirte und zehn Läufern spielbar. Bei 150 ms Verzögerung (`NetEmulation.PktLag 150`) trifft nichts, dem man sichtbar ausgewichen ist. Eine fünfte Form entsteht ohne C++.
+- **Bordmittel-Entscheidung (geprüft an UE 5.9.0-release):**
+  - **Genutzt:** `NavigationSystem` (`UNavigationSystemV1`/`ARecastNavMesh`, bereits verlinkt), `UTickableWorldSubsystem` + `UGameInstanceSubsystem`, `AGameStateBase::GetServerWorldTimeSeconds()` (gemeinsame Server-/Client-Uhr für Einschlagzeitpunkte), `FGameModeEvents::OnGameModePostLoginEvent`, `AActor::TakeDamage`/`FDamageEvent`, `FJsonObjectConverter` und die vorhandenen BasicShapes ohne neue Plugins oder Binärdateien (`Outpost.uproject` und `Outpost.Build.cs` unverändert).
+  - **StateTree** (`Engine/Plugins/Runtime/StateTree/StateTree.uplugin`) **nicht genutzt:** `EnabledByDefault: false`, `CanContainContent: true`, zieht 3 Folge-Plugins (`GameplayInsights`, `PropertyAccessEditor`, `PropertyBindingUtils`) und binäre `UStateTree`-Assets nach; widerspricht `DisableEnginePluginsByDefault`, Textlogik in C++/JSON und dem ZIP-Budget.
+  - **Smart Objects** (`Engine/Plugins/Runtime/SmartObjects/SmartObjects.uplugin`) **nicht genutzt:** `EnabledByDefault: false`, `CanContainContent: true`, zieht 5 Folge-Plugins (`GameplayAbilities`, `TargetingSystem`, `WorldConditions`, `PropertyAccessEditor`, `PropertyBindingUtils`) nach und setzt vorab gebackene `USmartObjectDefinition`-/`ASmartObjectCollection`-Map-Assets voraus, während unsere Deckung dynamisch aus `graybox.json` entsteht.
+  - **EQS** (`Engine/Source/Runtime/AIModule/Classes/EnvironmentQuery/EnvQueryManager.h`) **nicht genutzt:** braucht `UEnvQuery`-Assets bzw. dynamische UObject-Bäume + `AAIController` (unsere 300 Server-Gegner laufen bewusst ohne `AIController`) und drosselt alle Abfragen gemeinsam auf `MaxAllowedTestingTime = 0.003f`, was bei 300 Gegnern zu Stau führt; direkte Deckungsbewertung über `UOutpostGrayboxData::Boxes()` + `ProjectPointToNavigation` + LOS und das vorhandene Raumgitter ist um Größenordnungen schneller und ohne zusätzliches Modul.
+  - **Gameplay Tasks** (`Engine/Source/Runtime/GameplayTasks/GameplayTasks.Build.cs`) **nicht genutzt:** erzeugt je aktivem Task ein eigenes `UGameplayTask`-UObject mit GC-Druck bei 300 Gegnern, statt flacher Wert-Structs im `UOutpostAttackSubsystem` und im gepoolten `AOutpostEnemy`.
 
 ## 5. Server und Lasttest
 

@@ -28,10 +28,18 @@
 #include "Misc/Paths.h"
 #include "OutpostCharacter.h"
 #include "OutpostData.h"
+#include "OutpostDialog.h"
 #include "OutpostEnemy.h"
 #include "OutpostGameMode.h"
 #include "OutpostGraybox.h"
+#include "OutpostInputRouter.h"
+#include "OutpostInventory.h"
+#include "OutpostMenu.h"
 #include "OutpostMovement.h"
+#include "OutpostPlayerState.h"
+#include "OutpostQuest.h"
+#include "OutpostQuestUi.h"
+#include "OutpostSettings.h"
 #include "Rendering/DrawElements.h"
 #include "Rendering/SlateRenderer.h"
 #include "Styling/CoreStyle.h"
@@ -72,12 +80,12 @@ static TAutoConsoleVariable<float> CVarHudTestDamage(
 static TAutoConsoleVariable<int32> CVarHudPlaceholders(
 	TEXT("outpost.HudPlaceholders"),
 	0,
-	TEXT("1: shows placeholder skills, statuses and demo quest (disabled by default in Shipping builds)"));
+	TEXT("1: shows placeholder skills and statuses (disabled by default in Shipping builds)"));
 #else
 static TAutoConsoleVariable<int32> CVarHudPlaceholders(
 	TEXT("outpost.HudPlaceholders"),
 	1,
-	TEXT("1: shows placeholder skills, statuses and demo quest in development builds"));
+	TEXT("1: shows placeholder skills and statuses in development builds"));
 #endif
 
 namespace
@@ -486,6 +494,56 @@ namespace
 			AppendThickSegmentMesh(M.Vertices, M.Indices, FVector2f(0.64f, 0.72f), FVector2f(0.86f, 0.86f), 0.10f);
 			OutMap.Add(TEXT("stance_prone"), MoveTemp(M));
 		}
+		// Active/toggleable gadget icons for "Linie" (N goggles / G device) & stairs badge for cross-layer targets
+		{
+			// Night goggles (two ringed lenses + bridge + side straps, matching clean.js)
+			FOutpostVectorMesh M;
+			AppendRectMesh(M.Vertices, M.Indices, 0.02f, 0.38f, 0.11f, 0.22f);
+			AppendRectMesh(M.Vertices, M.Indices, 0.87f, 0.38f, 0.11f, 0.22f);
+			AppendRectMesh(M.Vertices, M.Indices, 0.42f, 0.40f, 0.16f, 0.14f);
+			AppendCircleMesh(M.Vertices, M.Indices, FVector2f(0.30f, 0.50f), 0.23f, 14);
+			AppendCircleMesh(M.Vertices, M.Indices, FVector2f(0.70f, 0.50f), 0.23f, 14);
+			AppendCircleMesh(M.CutoutVertices, M.CutoutIndices, FVector2f(0.30f, 0.50f), 0.11f, 12);
+			AppendCircleMesh(M.CutoutVertices, M.CutoutIndices, FVector2f(0.70f, 0.50f), 0.11f, 12);
+			OutMap.Add(TEXT("gadget_goggles"), MoveTemp(M));
+		}
+		{
+			// Camp lantern (handle + hood + glass chamber + base, matching clean.js)
+			FOutpostVectorMesh M;
+			AppendRectMesh(M.Vertices, M.Indices, 0.37f, 0.06f, 0.26f, 0.09f);
+			AppendPolygonTriangulated(M.Vertices, M.Indices, { {0.26f,0.22f},{0.74f,0.22f},{0.82f,0.38f},{0.18f,0.38f} });
+			AppendRectMesh(M.Vertices, M.Indices, 0.25f, 0.40f, 0.50f, 0.38f);
+			AppendRectMesh(M.CutoutVertices, M.CutoutIndices, 0.35f, 0.48f, 0.30f, 0.22f);
+			AppendRectMesh(M.Vertices, M.Indices, 0.20f, 0.80f, 0.60f, 0.14f);
+			OutMap.Add(TEXT("gadget_lantern"), MoveTemp(M));
+		}
+		{
+			// Recruit dummy (head + torso + crossed arms + base post)
+			FOutpostVectorMesh M;
+			AppendCircleMesh(M.Vertices, M.Indices, FVector2f(0.50f, 0.22f), 0.14f, 12);
+			AppendRectMesh(M.Vertices, M.Indices, 0.20f, 0.40f, 0.60f, 0.13f);
+			AppendRectMesh(M.Vertices, M.Indices, 0.38f, 0.40f, 0.24f, 0.40f);
+			AppendRectMesh(M.Vertices, M.Indices, 0.26f, 0.82f, 0.48f, 0.12f);
+			OutMap.Add(TEXT("gadget_doll"), MoveTemp(M));
+		}
+		{
+			// Field radio beacon (body + antenna + signal ticks)
+			FOutpostVectorMesh M;
+			AppendRectMesh(M.Vertices, M.Indices, 0.26f, 0.36f, 0.48f, 0.56f);
+			AppendRectMesh(M.CutoutVertices, M.CutoutIndices, 0.34f, 0.44f, 0.32f, 0.18f);
+			AppendRectMesh(M.Vertices, M.Indices, 0.62f, 0.08f, 0.07f, 0.28f);
+			AppendCircleMesh(M.Vertices, M.Indices, FVector2f(0.655f, 0.08f), 0.06f, 8);
+			OutMap.Add(TEXT("gadget_radio"), MoveTemp(M));
+		}
+		{
+			// Stairs icon for quest targets located on a different map layer
+			FOutpostVectorMesh M;
+			AppendPolygonTriangulated(M.Vertices, M.Indices, {
+				{0.10f,0.90f},{0.10f,0.68f},{0.36f,0.68f},{0.36f,0.44f},
+				{0.62f,0.44f},{0.62f,0.20f},{0.90f,0.20f},{0.90f,0.90f}
+			});
+			OutMap.Add(TEXT("stairs"), MoveTemp(M));
+		}
 	}
 }
 
@@ -617,6 +675,302 @@ namespace OutpostHudLayout
 		OutConfig = MoveTemp(Parsed);
 		return true;
 	}
+
+	FString FormatPlaytime(double Seconds)
+	{
+		const int32 Total = FMath::Max(0, FMath::FloorToInt(Seconds));
+		const int32 Hours = Total / 3600;
+		const int32 Mins = (Total % 3600) / 60;
+		const int32 Secs = Total % 60;
+		if (Hours > 0)
+		{
+			return FString::Printf(TEXT("%02d:%02d:%02d"), Hours, Mins, Secs);
+		}
+		return FString::Printf(TEXT("%02d:%02d"), Mins, Secs);
+	}
+
+	FString FormatSubtitleSpeakerHeader(const FString& Speaker, bool bRadio, bool bGerman)
+	{
+		const FString RadioLabel = GetLocalizedText(
+			TEXT("SubtitleRadioPrefix"),
+			bGerman ? TEXT("FUNK") : TEXT("RADIO")).ToString();
+		if (Speaker.IsEmpty())
+		{
+			return bRadio ? RadioLabel : FString();
+		}
+		return bRadio ? FString::Printf(TEXT("%s · %s"), *RadioLabel, *Speaker) : Speaker;
+	}
+
+	FString FormatObjectiveStepText(const FString& BaseLabel, int32 ProgressCurrent, int32 ProgressRequired)
+	{
+		if (ProgressRequired > 1)
+		{
+			return FString::Printf(TEXT("%s (%d/%d)"), *BaseLabel, ProgressCurrent, ProgressRequired);
+		}
+		return BaseLabel;
+	}
+
+	FString FormatInteractObjectiveLabel(const FOutpostQuestObjectiveDef& ObjDef, bool bGerman)
+	{
+		if (ObjDef.Type == EOutpostObjectiveType::TalkTo)
+		{
+			if (bGerman)
+			{
+				if (!ObjDef.LabelDe.IsEmpty())
+				{
+					return ObjDef.LabelDe;
+				}
+				if (!ObjDef.SpeakerName.IsEmpty())
+				{
+					return FString::Printf(TEXT("Mit %s sprechen"), *ObjDef.SpeakerName);
+				}
+			}
+			else
+			{
+				const bool bLooksLikeTalkPrompt = ObjDef.LabelEn.Contains(TEXT("Talk"), ESearchCase::IgnoreCase)
+					|| ObjDef.LabelEn.Contains(TEXT("Speak"), ESearchCase::IgnoreCase)
+					|| ObjDef.LabelEn.Contains(TEXT("Report"), ESearchCase::IgnoreCase)
+					|| ObjDef.LabelEn.Contains(TEXT("Ask"), ESearchCase::IgnoreCase);
+				if (bLooksLikeTalkPrompt && !ObjDef.LabelEn.IsEmpty())
+				{
+					return ObjDef.LabelEn;
+				}
+				if (!ObjDef.SpeakerName.IsEmpty())
+				{
+					return FString::Printf(TEXT("Talk to %s"), *ObjDef.SpeakerName);
+				}
+			}
+		}
+		return (bGerman && !ObjDef.LabelDe.IsEmpty()) ? ObjDef.LabelDe : ObjDef.LabelEn;
+	}
+
+	static FString PickLocalizedPartLabel(const FOutpostQuestPartDef& Part, bool bGerman)
+	{
+		return (bGerman && !Part.LabelDe.IsEmpty()) ? Part.LabelDe : Part.LabelEn;
+	}
+
+	static bool TryCheckObjectiveInteractRange(
+		const UObject* WorldContext,
+		const FOutpostQuestObjectiveDef& ObjDef,
+		const FVector& PlayerLocation,
+		const TArray<FOutpostQuestTargetInfo>* OptionalRemainingTargets,
+		int32 ProgressCurrent,
+		const FVector* OptionalReplicatedTargetLoc,
+		bool bGerman,
+		float& InOutBestDistSq,
+		FString& InOutBestLabel)
+	{
+		bool bMatched = false;
+		if (ObjDef.Type == EOutpostObjectiveType::Interact || ObjDef.Type == EOutpostObjectiveType::TalkTo)
+		{
+			const FVector TargetLoc = OptionalReplicatedTargetLoc
+				? *OptionalReplicatedTargetLoc
+				: UOutpostQuestData::ResolveLocation(WorldContext, ObjDef.MarkerName, ObjDef.Location);
+			const float DistSq = static_cast<float>(FVector::DistSquared(PlayerLocation, TargetLoc));
+			const float RadiusSq = FMath::Square(FMath::Max(1.f, ObjDef.RadiusCm));
+			if (DistSq <= RadiusSq && DistSq < InOutBestDistSq)
+			{
+				const FString Label = FormatInteractObjectiveLabel(ObjDef, bGerman);
+				if (!Label.IsEmpty())
+				{
+					InOutBestDistSq = DistSq;
+					InOutBestLabel = Label;
+					bMatched = true;
+				}
+			}
+		}
+		else if (ObjDef.Type == EOutpostObjectiveType::CollectAndInstall)
+		{
+			const bool bAllPartsCollected = ObjDef.Parts.Num() > 0 && ProgressCurrent >= ObjDef.Parts.Num();
+			if (!bAllPartsCollected)
+			{
+				for (const FOutpostQuestPartDef& Part : ObjDef.Parts)
+				{
+					const FVector PartLoc = UOutpostQuestData::ResolveLocation(WorldContext, Part.MarkerName, Part.Location);
+					// When authority targets are provided, skip parts that have already been collected.
+					if (OptionalRemainingTargets && !OptionalRemainingTargets->IsEmpty())
+					{
+						bool bStillOpen = false;
+						for (const FOutpostQuestTargetInfo& Tgt : *OptionalRemainingTargets)
+						{
+							if (FVector::DistSquared(Tgt.LocationCm, PartLoc) <= 2500.f)
+							{
+								bStillOpen = true;
+								break;
+							}
+						}
+						if (!bStillOpen)
+						{
+							continue;
+						}
+					}
+					const float DistSq = static_cast<float>(FVector::DistSquared(PlayerLocation, PartLoc));
+					const float RadiusSq = FMath::Square(FMath::Max(1.f, Part.RadiusCm));
+					if (DistSq <= RadiusSq && DistSq < InOutBestDistSq)
+					{
+						const FString Label = PickLocalizedPartLabel(Part, bGerman);
+						if (!Label.IsEmpty())
+						{
+							InOutBestDistSq = DistSq;
+							InOutBestLabel = Label;
+							bMatched = true;
+						}
+					}
+				}
+			}
+			else
+			{
+				const FVector InstallLoc = UOutpostQuestData::ResolveLocation(WorldContext, ObjDef.MarkerName, ObjDef.Location);
+				const float DistSq = static_cast<float>(FVector::DistSquared(PlayerLocation, InstallLoc));
+				const float RadiusSq = FMath::Square(FMath::Max(1.f, ObjDef.RadiusCm));
+				if (DistSq <= RadiusSq && DistSq < InOutBestDistSq)
+				{
+					const FString Label = FormatInteractObjectiveLabel(ObjDef, bGerman);
+					if (!Label.IsEmpty())
+					{
+						InOutBestDistSq = DistSq;
+						InOutBestLabel = Label;
+						bMatched = true;
+					}
+				}
+			}
+		}
+		return bMatched;
+	}
+
+	bool FindInteractPromptInRange(
+		const UObject* WorldContext,
+		const UOutpostQuestData* QuestData,
+		const FVector& PlayerLocation,
+		const TArray<FOutpostQuestBookEntry>* OptionalAuthorityEntries,
+		const FOutpostReplicatedQuestSummary* OptionalSummary,
+		bool bGerman,
+		FString& OutActionLabel)
+	{
+		OutActionLabel.Empty();
+		if (!QuestData || !QuestData->IsLoaded())
+		{
+			return false;
+		}
+
+		float BestDistSq = TNumericLimits<float>::Max();
+		bool bFound = false;
+
+		// Primary path (authority / solo): check every actionable objective across all active quests.
+		if (OptionalAuthorityEntries && !OptionalAuthorityEntries->IsEmpty())
+		{
+			for (const FOutpostQuestBookEntry& Entry : *OptionalAuthorityEntries)
+			{
+				if (Entry.State != EOutpostQuestBookState::Active)
+				{
+					continue;
+				}
+				for (const FOutpostQuestBookStep& Step : Entry.Steps)
+				{
+					if (!Step.bActionable || Step.bCompleted)
+					{
+						continue;
+					}
+					const FOutpostQuestDef* QDef = QuestData->FindQuest(Step.QuestId);
+					if (!QDef)
+					{
+						continue;
+					}
+					for (const FOutpostQuestObjectiveDef& ObjDef : QDef->Objectives)
+					{
+						if (ObjDef.Id == Step.StepId)
+						{
+							if (TryCheckObjectiveInteractRange(
+								WorldContext, ObjDef, PlayerLocation, &Step.Targets,
+								Step.ProgressCurrent, nullptr, bGerman, BestDistSq, OutActionLabel))
+							{
+								bFound = true;
+							}
+							break;
+						}
+					}
+				}
+			}
+			return bFound;
+		}
+
+		// Remote-client fallback: resolve PrimaryQuestId/PrimaryObjectiveId + tracked quests against local quests.json.
+		if (OptionalSummary)
+		{
+			if (!OptionalSummary->PrimaryQuestId.IsNone() && !OptionalSummary->PrimaryObjectiveId.IsNone())
+			{
+				if (const FOutpostQuestDef* QDef = QuestData->FindQuest(OptionalSummary->PrimaryQuestId))
+				{
+					for (const FOutpostQuestObjectiveDef& ObjDef : QDef->Objectives)
+					{
+						if (ObjDef.Id == OptionalSummary->PrimaryObjectiveId)
+						{
+							const FVector* RepLoc = OptionalSummary->bHasTargetLocation ? &OptionalSummary->TargetLocation : nullptr;
+							if (TryCheckObjectiveInteractRange(
+								WorldContext, ObjDef, PlayerLocation, nullptr,
+								OptionalSummary->ProgressCurrent, RepLoc, bGerman, BestDistSq, OutActionLabel))
+							{
+								bFound = true;
+							}
+							break;
+						}
+					}
+				}
+			}
+
+			// Also check tracked quests/groups in case the player walks up to another tracked interactable.
+			for (const FOutpostTrackedQuestRef& Ref : OptionalSummary->TrackedQuests)
+			{
+				if (!Ref.bHasTarget)
+				{
+					continue;
+				}
+				TArray<const FOutpostQuestDef*> CandidateDefs;
+				if (const FOutpostQuestDef* Direct = QuestData->FindQuest(Ref.EntryId))
+				{
+					CandidateDefs.Add(Direct);
+				}
+				else if (const FOutpostQuestGroupDef* Group = QuestData->FindGroup(Ref.EntryId))
+				{
+					for (FName MemberId : Group->MemberQuestIds)
+					{
+						if (const FOutpostQuestDef* Member = QuestData->FindQuest(MemberId))
+						{
+							CandidateDefs.Add(Member);
+						}
+					}
+				}
+				for (const FOutpostQuestDef* QDef : CandidateDefs)
+				{
+					for (const FOutpostQuestObjectiveDef& ObjDef : QDef->Objectives)
+					{
+						if (ObjDef.Type != EOutpostObjectiveType::Interact
+							&& ObjDef.Type != EOutpostObjectiveType::TalkTo
+							&& ObjDef.Type != EOutpostObjectiveType::CollectAndInstall)
+						{
+							continue;
+						}
+						// Match objective whose label or target location corresponds to the replicated tracked ref.
+						const FVector ObjLoc = UOutpostQuestData::ResolveLocation(WorldContext, ObjDef.MarkerName, ObjDef.Location);
+						const bool bNearTrackedTarget = FVector::DistSquared(ObjLoc, Ref.PrimaryTarget.LocationCm) <= 10000.f;
+						const bool bLabelMatch = !Ref.ActiveStepEn.IsEmpty() && ObjDef.LabelEn.Equals(Ref.ActiveStepEn, ESearchCase::IgnoreCase);
+						if (!bNearTrackedTarget && !bLabelMatch && ObjDef.Type != EOutpostObjectiveType::CollectAndInstall)
+						{
+							continue;
+						}
+						if (TryCheckObjectiveInteractRange(
+							WorldContext, ObjDef, PlayerLocation, nullptr,
+							Ref.ProgressCurrent, nullptr, bGerman, BestDistSq, OutActionLabel))
+						{
+							bFound = true;
+						}
+					}
+				}
+			}
+		}
+
+		return bFound;
+	}
 }
 
 /**
@@ -656,7 +1010,7 @@ public:
 
 	virtual bool SupportsKeyboardFocus() const override
 	{
-		return SnapshotPtr && SnapshotPtr->bWorldMapOpen;
+		return SnapshotPtr && (SnapshotPtr->bWorldMapOpen || SnapshotPtr->bEndingScreenOpen);
 	}
 
 	virtual FVector2D ComputeDesiredSize(float) const override
@@ -684,7 +1038,30 @@ public:
 
 	virtual FReply OnMouseButtonDown(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override
 	{
-		if (!SnapshotPtr || !SnapshotPtr->bWorldMapOpen || !MapConfigPtr || !MapViewPtr)
+		if (!SnapshotPtr)
+		{
+			return FReply::Unhandled();
+		}
+		if (SnapshotPtr->bEndingScreenOpen)
+		{
+			if (MouseEvent.GetEffectingButton() == EKeys::LeftMouseButton)
+			{
+				const FVector2f LocalPos(MyGeometry.AbsoluteToLocal(MouseEvent.GetScreenSpacePosition()));
+				if (AOutpostHUD* Hud = OwnerHudPtr.Get())
+				{
+					if (CachedEndContinueRect.Contains(LocalPos))
+					{
+						Hud->DismissEndingContinuePlaying();
+					}
+					else if (CachedEndMenuRect.Contains(LocalPos))
+					{
+						Hud->EndingReturnToMainMenu();
+					}
+				}
+			}
+			return FReply::Handled();
+		}
+		if (!SnapshotPtr->bWorldMapOpen || !MapConfigPtr || !MapViewPtr)
 		{
 			return FReply::Unhandled();
 		}
@@ -698,6 +1075,38 @@ public:
 		const FOutpostHudRect CanvasRect = ComputeWorldMapCanvasRect(ViewSize);
 		const FOutpostMapLayerDef& LayerDef = MapConfigPtr->GetLayer(SnapshotPtr->ActiveMapLayer);
 		const FVector2f CanvasSize(CanvasRect.Width, CanvasRect.Height);
+
+		// Close button [X] in World Map window frame
+		if (ComputeWorldMapCloseRect(ViewSize).Contains(LocalPos))
+		{
+			if (AOutpostHUD* Hud = OwnerHudPtr.Get())
+			{
+				Hud->SetWorldMapOpen(false);
+			}
+			return FReply::Handled();
+		}
+
+		// Tracked quest list click in right-hand World Map sidebar jumps view directly to that quest target
+		for (int32 i = 0; i < CachedMapQuestRows.Num() && i < SnapshotPtr->TrackedQuests.Num(); ++i)
+		{
+			if (CachedMapQuestRows[i].Contains(LocalPos))
+			{
+				const FOutpostHudTrackedQuestSnapshot& Q = SnapshotPtr->TrackedQuests[i];
+				if (Q.bHasTarget)
+				{
+					MapViewPtr->CenterCm = Q.DisplayXYCm;
+					MapViewPtr->bInitialized = true;
+					// Bring zoom into readable local detail if currently zoomed out to planet/island scale
+					if (MapViewPtr->SpanMeters(CanvasSize) > 900.f)
+					{
+						MapViewPtr->JumpToOverview(CanvasSize, LayerDef);
+						MapViewPtr->CenterCm = Q.DisplayXYCm;
+					}
+					MapViewPtr->ClampToBounds(CanvasSize, LayerDef);
+				}
+				return FReply::Handled();
+			}
+		}
 
 		// Preset shortcut buttons in the map footer (Planet, Island, Overview, To Player)
 		FOutpostHudRect ButtonRects[4];
@@ -770,12 +1179,56 @@ public:
 
 	virtual FReply OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent) override
 	{
-		if (!SnapshotPtr || !SnapshotPtr->bWorldMapOpen || !MapConfigPtr || !MapViewPtr)
+		if (!SnapshotPtr)
 		{
 			return FReply::Unhandled();
 		}
 		const FKey Key = InKeyEvent.GetKey();
-		if (Key == EKeys::M || Key == EKeys::Escape
+		if (SnapshotPtr->bEndingScreenOpen)
+		{
+			if (AOutpostHUD* Hud = OwnerHudPtr.Get())
+			{
+				if (Key == EKeys::Left || Key == EKeys::A || Key == EKeys::Gamepad_DPad_Left)
+				{
+					Hud->SetEndingSelectedButton(0);
+				}
+				else if (Key == EKeys::Right || Key == EKeys::D || Key == EKeys::Gamepad_DPad_Right)
+				{
+					Hud->SetEndingSelectedButton(1);
+				}
+				else if (Key == EKeys::Tab)
+				{
+					Hud->SetEndingSelectedButton(SnapshotPtr->EndingSelectedButton == 0 ? 1 : 0);
+				}
+				else if (Key == EKeys::Enter || Key == EKeys::SpaceBar || Key == EKeys::Gamepad_FaceButton_Bottom)
+				{
+					if (SnapshotPtr->EndingSelectedButton == 1)
+					{
+						Hud->EndingReturnToMainMenu();
+					}
+					else
+					{
+						Hud->DismissEndingContinuePlaying();
+					}
+				}
+				else if (Key == EKeys::Escape || Key == EKeys::Gamepad_FaceButton_Right)
+				{
+					Hud->DismissEndingContinuePlaying();
+				}
+			}
+			return FReply::Handled();
+		}
+		if (!SnapshotPtr->bWorldMapOpen || !MapConfigPtr || !MapViewPtr)
+		{
+			return FReply::Unhandled();
+		}
+		FKey BoundMapKey = EKeys::M;
+		if (const UOutpostSettings* Settings = UOutpostSettings::Get(OwnerHudPtr.Get()))
+		{
+			const FKey K = Settings->GetPrimaryKeyForAction(EOutpostInputDevice::KeyboardMouse, TEXT("Map"));
+			if (K.IsValid()) { BoundMapKey = K; }
+		}
+		if (Key == BoundMapKey || Key == EKeys::Escape
 			|| Key == EKeys::Gamepad_FaceButton_Right
 			|| Key == EKeys::Gamepad_Special_Left
 			|| Key == EKeys::Gamepad_Special_Right)
@@ -806,6 +1259,25 @@ public:
 		if (Key == EKeys::Up || Key == EKeys::Gamepad_DPad_Up) { MapViewPtr->PanByPixels(FVector2f(0.f, 48.f), CanvasSize, LayerDef); return FReply::Handled(); }
 		if (Key == EKeys::Down || Key == EKeys::Gamepad_DPad_Down) { MapViewPtr->PanByPixels(FVector2f(0.f, -48.f), CanvasSize, LayerDef); return FReply::Handled(); }
 		return FReply::Unhandled();
+	}
+
+	virtual FReply OnAnalogValueChanged(const FGeometry& MyGeometry, const FAnalogInputEvent& InAnalogInputEvent) override
+	{
+		if (!SnapshotPtr || !SnapshotPtr->bEndingScreenOpen)
+		{
+			return FReply::Unhandled();
+		}
+		const FKey Key = InAnalogInputEvent.GetKey();
+		if (Key == EKeys::Gamepad_LeftX)
+		{
+			const float Val = InAnalogInputEvent.GetAnalogValue();
+			if (AOutpostHUD* Hud = OwnerHudPtr.Get())
+			{
+				if (Val < -0.55f) { Hud->SetEndingSelectedButton(0); }
+				else if (Val > 0.55f) { Hud->SetEndingSelectedButton(1); }
+			}
+		}
+		return FReply::Handled();
 	}
 
 	virtual int32 OnPaint(
@@ -901,9 +1373,17 @@ public:
 		{
 			DrawMinimapOverlayGeometry(RenderTransform, M, Cfg, Snap, Ink, Accent, Danger, Shadow);
 		}
-		if (Snap.bShowPlaceholders || Snap.bHasObjective)
+		if (!Snap.TrackedQuests.IsEmpty() || !Snap.QuestMain.IsEmpty())
 		{
-			DrawQuestDiamondGeometry(RenderTransform, M, Accent, Shadow);
+			DrawQuestDiamondGeometry(RenderTransform, M, Snap, Ink, Accent, Shadow);
+		}
+		if (Snap.bHasInteractPrompt && !Snap.bWorldMapOpen && !Snap.bEndingScreenOpen)
+		{
+			DrawInteractPromptGeometry(RenderTransform, ViewSize, M, Snap, Ink, Accent, Shadow);
+		}
+		if (Snap.bHasSubtitle && !Snap.bEndingScreenOpen)
+		{
+			DrawSubtitleGeometry(RenderTransform, ViewSize, M, Snap, Accent, Shadow);
 		}
 		FlushCustomVerts(OutDrawElements, LayerId, WhiteHandle);
 		LayerId++;
@@ -913,9 +1393,21 @@ public:
 		DrawSkillsText(AllottedGeometry, OutDrawElements, LayerId, M, Cfg, Snap, Ink, Accent, Danger);
 		DrawAmmoAndWeaponText(AllottedGeometry, OutDrawElements, LayerId, M, Cfg, Snap, Ink, Danger);
 		DrawReticleWarningsText(AllottedGeometry, OutDrawElements, LayerId, ViewSize, M, Snap, Ink, Danger);
-		if (!Snap.QuestMain.IsEmpty())
+		if (!Snap.bWorldMapOpen)
 		{
-			DrawQuestText(AllottedGeometry, OutDrawElements, LayerId, M, Snap, Ink);
+			DrawMinimapOverlayText(AllottedGeometry, OutDrawElements, LayerId, M, Cfg, Snap, Ink, Shadow);
+		}
+		if (!Snap.TrackedQuests.IsEmpty() || !Snap.QuestMain.IsEmpty())
+		{
+			DrawQuestText(AllottedGeometry, OutDrawElements, LayerId, M, Snap, Ink, Accent, Shadow);
+		}
+		if (Snap.bHasInteractPrompt && !Snap.bWorldMapOpen && !Snap.bEndingScreenOpen)
+		{
+			DrawInteractPromptText(AllottedGeometry, OutDrawElements, LayerId, ViewSize, M, Snap, Ink, Accent);
+		}
+		if (Snap.bHasSubtitle && !Snap.bEndingScreenOpen)
+		{
+			DrawSubtitleText(AllottedGeometry, OutDrawElements, LayerId, ViewSize, M, Snap, Ink, Accent);
 		}
 		if (Snap.bShowDebug)
 		{
@@ -924,9 +1416,15 @@ public:
 		LayerId++;
 
 		// Batch 5+: Interactive full map overlay ("M") while game keeps running underneath
-		if (Snap.bWorldMapOpen && MapViewPtr)
+		if (Snap.bWorldMapOpen && !Snap.bEndingScreenOpen && MapViewPtr)
 		{
 			LayerId = PaintWorldMapOverlay(AllottedGeometry, OutDrawElements, LayerId, ViewSize, M, Snap, Ink, Accent, Danger, Shadow, WhiteHandle);
+		}
+
+		// Topmost: Per-player campaign ending summary overlay (bCampaignEnded)
+		if (Snap.bEndingScreenOpen)
+		{
+			LayerId = PaintEndingOverlay(AllottedGeometry, OutDrawElements, LayerId, ViewSize, M, Snap, Ink, Accent, Shadow, WhiteHandle);
 		}
 
 		return LayerId;
@@ -935,33 +1433,101 @@ public:
 private:
 	FOutpostHudRect ComputeWorldMapPanelRect(const FVector2f& ViewSize) const
 	{
-		const float W = FMath::Clamp(ViewSize.X * 0.84f, 480.f, ViewSize.X - 48.f);
-		const float H = FMath::Clamp(ViewSize.Y * 0.82f, 360.f, ViewSize.Y - 48.f);
+		const float W = FMath::Clamp(ViewSize.X * 0.84f, 520.f, ViewSize.X - 48.f);
+		const float H = FMath::Clamp(ViewSize.Y * 0.82f, 380.f, ViewSize.Y - 48.f);
 		return { (ViewSize.X - W) * 0.5f, (ViewSize.Y - H) * 0.5f, W, H };
+	}
+
+	float ComputeWorldMapSidebarWidth(const FVector2f& ViewSize, const FOutpostHudRect& Panel) const
+	{
+		const float S = FMath::Clamp(ViewSize.Y / 1080.f, 0.7f, 1.8f);
+		return FMath::Clamp(272.f * S, 180.f, Panel.Width * 0.30f);
 	}
 
 	FOutpostHudRect ComputeWorldMapCanvasRect(const FVector2f& ViewSize) const
 	{
 		const FOutpostHudRect Panel = ComputeWorldMapPanelRect(ViewSize);
-		const float HeaderH = 48.f * FMath::Clamp(ViewSize.Y / 1080.f, 0.7f, 1.8f);
-		const float FooterH = 52.f * FMath::Clamp(ViewSize.Y / 1080.f, 0.7f, 1.8f);
-		return { Panel.Left + 2.f, Panel.Top + HeaderH, FMath::Max(64.f, Panel.Width - 4.f), FMath::Max(64.f, Panel.Height - HeaderH - FooterH) };
+		const float S = FMath::Clamp(ViewSize.Y / 1080.f, 0.7f, 1.8f);
+		const float HeaderH = 44.f * S;
+		const float FooterH = 50.f * S;
+		const float SideW = ComputeWorldMapSidebarWidth(ViewSize, Panel);
+		return { Panel.Left + 2.f, Panel.Top + HeaderH, FMath::Max(64.f, Panel.Width - SideW - 4.f), FMath::Max(64.f, Panel.Height - HeaderH - FooterH) };
+	}
+
+	FOutpostHudRect ComputeWorldMapSidebarRect(const FVector2f& ViewSize) const
+	{
+		const FOutpostHudRect Panel = ComputeWorldMapPanelRect(ViewSize);
+		const FOutpostHudRect Canvas = ComputeWorldMapCanvasRect(ViewSize);
+		const float SideW = ComputeWorldMapSidebarWidth(ViewSize, Panel);
+		return { Panel.Right() - SideW, Canvas.Top, SideW - 2.f, Canvas.Height };
+	}
+
+	FOutpostHudRect ComputeWorldMapCloseRect(const FVector2f& ViewSize) const
+	{
+		const FOutpostHudRect Panel = ComputeWorldMapPanelRect(ViewSize);
+		const float S = FMath::Clamp(ViewSize.Y / 1080.f, 0.7f, 1.8f);
+		const float BtnSize = 28.f * S;
+		return { Panel.Right() - BtnSize - 10.f * S, Panel.Top + (44.f * S - BtnSize) * 0.5f, BtnSize, BtnSize };
 	}
 
 	void ComputeWorldMapButtonRects(const FVector2f& ViewSize, FOutpostHudRect OutRects[4]) const
 	{
 		const FOutpostHudRect Panel = ComputeWorldMapPanelRect(ViewSize);
 		const float S = FMath::Clamp(ViewSize.Y / 1080.f, 0.7f, 1.8f);
-		const float FooterH = 52.f * S;
-		const float BtnH = 32.f * S;
-		const float BtnW = 112.f * S;
+		const float FooterH = 50.f * S;
+		const float BtnH = 30.f * S;
+		const float BtnW = 110.f * S;
 		const float Gap = 10.f * S;
 		const float Top = Panel.Bottom() - FooterH + (FooterH - BtnH) * 0.5f;
-		float X = Panel.Left + 16.f * S;
+		float X = Panel.Left + 14.f * S;
 		for (int32 i = 0; i < 4; ++i)
 		{
 			OutRects[i] = { X, Top, BtnW, BtnH };
 			X += BtnW + Gap;
+		}
+	}
+
+	void AppendDashedSegment(
+		const FSlateRenderTransform& Transform,
+		const FVector2f& A,
+		const FVector2f& B,
+		float Thickness,
+		float DashLen,
+		float GapLen,
+		const FLinearColor& Color,
+		float Alpha) const
+	{
+		const FVector2f Delta = B - A;
+		const float Len = Delta.Size();
+		if (Len < 1e-2f || DashLen <= 0.f) { return; }
+		const FVector2f Dir = Delta / Len;
+		const float Step = DashLen + FMath::Max(1.f, GapLen);
+		for (float T = 0.f; T < Len; T += Step)
+		{
+			const float TEnd = FMath::Min(Len, T + DashLen);
+			AppendQuadSegment(Transform, A + Dir * T, A + Dir * TEnd, Thickness, Color, Alpha);
+		}
+	}
+
+	void AppendDashedCircle(
+		const FSlateRenderTransform& Transform,
+		const FVector2f& Center,
+		float Radius,
+		float Thickness,
+		int32 DashCount,
+		const FLinearColor& Color,
+		float Alpha) const
+	{
+		if (Radius < 2.f || DashCount < 4) { return; }
+		const float StepRad = (2.f * UE_PI) / static_cast<float>(DashCount);
+		const float DashArc = StepRad * 0.56f;
+		for (int32 i = 0; i < DashCount; ++i)
+		{
+			const float A0 = i * StepRad;
+			const float A1 = A0 + DashArc;
+			const FVector2f P0 = Center + FVector2f(FMath::Cos(A0), FMath::Sin(A0)) * Radius;
+			const FVector2f P1 = Center + FVector2f(FMath::Cos(A1), FMath::Sin(A1)) * Radius;
+			AppendQuadSegment(Transform, P0, P1, Thickness, Color, Alpha);
 		}
 	}
 
@@ -1370,6 +1936,45 @@ private:
 				AppendTriangleVerts(Transform, FVector2f(Ax, Ay), FVector2f(Ax + 12.f * S, Ay), FVector2f(Ax + 6.f * S, Ay + 7.f * S), Col, 1.f);
 			}
 		}
+
+		// Goggles (N / D-Pad Up) and Device (G / D-Pad Down) in "Linie", below health line (matching clean.js zusatz)
+		const FOutpostHudGadgetSnapshot* Gadgets[2] = { &Snap.GogglesGadget, &Snap.DeviceGadget };
+		const float GadgetBaseX = M.SafeLeft + 228.f * S;
+		const float GadgetBaseY = M.BaseLineY + 40.f * S;
+		for (int32 i = 0; i < 2; ++i)
+		{
+			const FOutpostHudGadgetSnapshot& G = *Gadgets[i];
+			if (!G.bVisible) { continue; }
+			const float Gx = GadgetBaseX + i * 92.f * S;
+			const bool bCoolingDown = G.CooldownSeconds > 0.05f;
+			const FLinearColor Col = G.bActive ? Accent : Ink;
+			const float IconAlpha = bCoolingDown ? 0.30f : 0.90f;
+
+			// Controller D-Pad up/down arrow indicator when gamepad is active
+			if (Snap.bUsingGamepad)
+			{
+				const float Ay = GadgetBaseY - 13.f * S;
+				if (i == 0)
+				{
+					AppendTriangleVerts(Transform, FVector2f(Gx, Ay + 11.f * S), FVector2f(Gx + 7.5f * S, Ay), FVector2f(Gx + 15.f * S, Ay + 11.f * S), Col, 0.95f);
+				}
+				else
+				{
+					AppendTriangleVerts(Transform, FVector2f(Gx, Ay), FVector2f(Gx + 15.f * S, Ay), FVector2f(Gx + 7.5f * S, Ay + 11.f * S), Col, 0.95f);
+				}
+			}
+
+			if (const FOutpostVectorMesh* Mesh = IconMeshes.Find(G.IconName))
+			{
+				const float IconSize = 28.f * S;
+				AppendVectorMesh(Transform, *Mesh, FVector2f(Gx + 24.f * S, GadgetBaseY - 21.f * S), IconSize, IconSize, Col, IconAlpha, Shadow);
+			}
+			// Active bar above icon (gold, matching clean.js)
+			if (G.bActive)
+			{
+				AppendRectVerts(Transform, Gx + 25.f * S, GadgetBaseY - 25.f * S, 26.f * S, 3.f * S, Accent, 1.f);
+			}
+		}
 	}
 
 	void DrawHealthAndPostureText(
@@ -1423,6 +2028,30 @@ private:
 					Geom, OutDrawElements, LayerId,
 					FString::FromInt(FMath::CeilToInt(St.RemainingSeconds)),
 					FontKey, FVector2f(Sx + StatusSize + 9.f * S, StatusY + StatusSize), 0.5f, 1.f, Ink, 1.f);
+			}
+		}
+
+		// Goggles (N) and Device (G) key labels & cooldown seconds below health line
+		const FOutpostHudGadgetSnapshot* Gadgets[2] = { &Snap.GogglesGadget, &Snap.DeviceGadget };
+		const float GadgetBaseX = M.SafeLeft + 228.f * S;
+		const float GadgetBaseY = M.BaseLineY + 40.f * S;
+		for (int32 i = 0; i < 2; ++i)
+		{
+			const FOutpostHudGadgetSnapshot& G = *Gadgets[i];
+			if (!G.bVisible) { continue; }
+			const float Gx = GadgetBaseX + i * 92.f * S;
+			const FLinearColor Col = G.bActive ? Accent : Ink;
+			if (!Snap.bUsingGamepad)
+			{
+				const FString KeyTxt = G.KeyLabel.IsEmpty() ? (i == 0 ? TEXT("N") : TEXT("G")) : G.KeyLabel;
+				DrawTextAligned(Geom, OutDrawElements, LayerId, KeyTxt, FontKey, FVector2f(Gx, GadgetBaseY), 0.f, 1.f, Col, G.bActive ? 1.f : 0.80f);
+			}
+			if (G.CooldownSeconds > 0.05f)
+			{
+				DrawTextAligned(
+					Geom, OutDrawElements, LayerId,
+					FString::FromInt(FMath::CeilToInt(G.CooldownSeconds)),
+					FontKey, FVector2f(Gx + 56.f * S, GadgetBaseY), 0.f, 1.f, Ink, 0.95f);
 			}
 		}
 	}
@@ -1789,6 +2418,11 @@ private:
 			}
 			if (Marker.Kind == EOutpostMapMarkerKind::Objective)
 			{
+				// Tracked quests are drawn below with shared 1..3 numbering & main/side styling
+				if (!Snap.TrackedQuests.IsEmpty())
+				{
+					continue;
+				}
 				const float Alpha = Marker.bSameLayer ? 1.f : 0.6f;
 				AppendDiamondVerts(Transform, Pos, 7.2f * S, Shadow, 0.55f * Alpha);
 				AppendDiamondVerts(Transform, Pos, 5.6f * S, Accent, Alpha);
@@ -1806,13 +2440,99 @@ private:
 			}
 		}
 
+		// Numbered tracked quest targets (1..3, shared across Questbook, HUD, Minimap and World Map)
+		for (const FOutpostHudTrackedQuestSnapshot& Q : Snap.TrackedQuests)
+		{
+			if (!Q.bHasTarget) { continue; }
+			FVector2f Norm = (Q.DisplayXYCm - Snap.PlayerWorldXYCm) / HalfWorldCm;
+			const float LenSq = Norm.SizeSquared();
+			const FVector2f Pos = (LenSq > 1.f)
+				? (Center + (Norm / FMath::Sqrt(LenSq)) * ObjectiveClampPx)
+				: (Center + Norm * MapRadiusPx);
+			if (Q.bIsMain)
+			{
+				AppendDiamondVerts(Transform, Pos, 10.5f * S, Shadow, 0.65f);
+				AppendDiamondVerts(Transform, Pos, 8.6f * S, Accent, 1.f);
+			}
+			else
+			{
+				AppendDiamondVerts(Transform, Pos, 10.5f * S, Ink, 0.92f);
+				AppendDiamondVerts(Transform, Pos, 8.4f * S, FLinearColor(0.08f, 0.08f, 0.07f, 1.f), 0.96f);
+			}
+		}
+
 		// Rotated player arrow at minimap center
 		AppendRotatedPlayerArrow(Transform, Center, Snap.PlayerYawDegrees, 0.95f * S, FLinearColor(1.f, 0.93f, 0.71f, 1.f), Shadow);
 	}
 
-	void DrawQuestDiamondGeometry(const FSlateRenderTransform& Transform, const FOutpostHudLayoutMetrics& M, const FLinearColor& Accent, const FLinearColor& Shadow) const
+	void DrawMinimapOverlayText(
+		const FGeometry& Geom,
+		FSlateWindowElementList& OutDrawElements,
+		int32 LayerId,
+		const FOutpostHudLayoutMetrics& M,
+		const FOutpostHudConfig& Cfg,
+		const FOutpostHudSnapshot& Snap,
+		const FLinearColor& Ink,
+		const FLinearColor& Shadow) const
+	{
+		if (Snap.TrackedQuests.IsEmpty()) { return; }
+		const float S = M.Scale;
+		const float R = Cfg.Sizes.MinimapRadius * S;
+		const FVector2f Center(M.MinimapBlock.Left + R, M.MinimapBlock.Top + R);
+		const float HalfWorldCm = FMath::Max(100.f, Snap.MinimapDiameterCm * 0.5f);
+		const float MapRadiusPx = R - 1.5f * S;
+		const float ObjectiveClampPx = FMath::Max(8.f * S, MapRadiusPx - 4.f * S);
+
+		for (const FOutpostHudTrackedQuestSnapshot& Q : Snap.TrackedQuests)
+		{
+			if (!Q.bHasTarget || Q.TrackSlot <= 0) { continue; }
+			FVector2f Norm = (Q.DisplayXYCm - Snap.PlayerWorldXYCm) / HalfWorldCm;
+			const float LenSq = Norm.SizeSquared();
+			const FVector2f Pos = (LenSq > 1.f)
+				? (Center + (Norm / FMath::Sqrt(LenSq)) * ObjectiveClampPx)
+				: (Center + Norm * MapRadiusPx);
+			DrawTextAligned(
+				Geom, OutDrawElements, LayerId,
+				FString::FromInt(Q.TrackSlot), FontSmall, Pos, 0.5f, 0.5f,
+				Q.bIsMain ? Shadow : Ink, 1.f);
+		}
+	}
+
+	void DrawQuestDiamondGeometry(
+		const FSlateRenderTransform& Transform,
+		const FOutpostHudLayoutMetrics& M,
+		const FOutpostHudSnapshot& Snap,
+		const FLinearColor& Ink,
+		const FLinearColor& Accent,
+		const FLinearColor& Shadow) const
 	{
 		const float S = M.Scale;
+		if (!Snap.TrackedQuests.IsEmpty())
+		{
+			const float RowStep = 58.f * S;
+			const FOutpostVectorMesh* StairsMesh = IconMeshes.Find(TEXT("stairs"));
+			for (int32 i = 0; i < Snap.TrackedQuests.Num(); ++i)
+			{
+				const FOutpostHudTrackedQuestSnapshot& Q = Snap.TrackedQuests[i];
+				const FVector2f Center(M.SafeRight - 10.f * S, M.QuestBlock.Top + 11.f * S + i * RowStep);
+				if (Q.bIsMain)
+				{
+					AppendDiamondVerts(Transform, Center, 11.f * S, Shadow, 0.55f);
+					AppendDiamondVerts(Transform, Center, 9.f * S, Accent, 1.f);
+				}
+				else
+				{
+					AppendDiamondVerts(Transform, Center, 11.f * S, Ink, 0.85f);
+					AppendDiamondVerts(Transform, Center, 8.8f * S, FLinearColor(0.08f, 0.08f, 0.07f, 1.f), 0.95f);
+				}
+				if (Q.bOnOtherLayer && StairsMesh)
+				{
+					const float StSize = 14.f * S;
+					AppendVectorMesh(Transform, *StairsMesh, FVector2f(M.SafeRight - 17.f * S, M.QuestBlock.Top + 26.f * S + i * RowStep), StSize, StSize, Ink, 0.85f, Shadow);
+				}
+			}
+			return;
+		}
 		const FVector2f QuestDiamondCenter(M.SafeRight - 8.f * S, M.QuestBlock.Top + 10.f * S);
 		AppendDiamondVerts(Transform, QuestDiamondCenter, 9.5f * S, Shadow, 0.50f);
 		AppendDiamondVerts(Transform, QuestDiamondCenter, 7.5f * S, Accent, 1.f);
@@ -1824,9 +2544,53 @@ private:
 		int32 LayerId,
 		const FOutpostHudLayoutMetrics& M,
 		const FOutpostHudSnapshot& Snap,
-		const FLinearColor& Ink) const
+		const FLinearColor& Ink,
+		const FLinearColor& Accent,
+		const FLinearColor& Shadow) const
 	{
 		const float S = M.Scale;
+		if (!Snap.TrackedQuests.IsEmpty())
+		{
+			const float RowStep = 58.f * S;
+			const float MainRightX = M.SafeRight - 28.f * S;
+			for (int32 i = 0; i < Snap.TrackedQuests.Num(); ++i)
+			{
+				const FOutpostHudTrackedQuestSnapshot& Q = Snap.TrackedQuests[i];
+				const float RowTop = M.QuestBlock.Top + i * RowStep;
+				const FVector2f Center(M.SafeRight - 10.f * S, RowTop + 11.f * S);
+				if (Q.TrackSlot > 0)
+				{
+					DrawTextAligned(
+						Geom, OutDrawElements, LayerId,
+						FString::FromInt(Q.TrackSlot), FontSmall, Center, 0.5f, 0.5f,
+						Q.bIsMain ? Shadow : Ink, 1.f);
+				}
+				DrawTextAligned(
+					Geom, OutDrawElements, LayerId,
+					Q.Title.ToString(), FontQuestMain,
+					FVector2f(MainRightX, RowTop + 10.f * S), 1.f, 0.5f,
+					Ink, Q.bIsMain ? 1.f : 0.90f);
+
+				FString SubLine = OutpostHudLayout::FormatObjectiveStepText(
+					Q.ActiveStep.ToString(), Q.ProgressCurrent, Q.ProgressRequired);
+				if (Q.bHasTarget && Q.DistanceMeters >= 1.f)
+				{
+					SubLine = SubLine.IsEmpty()
+						? FString::Printf(TEXT("%d m"), FMath::RoundToInt(Q.DistanceMeters))
+						: FString::Printf(TEXT("%s  (%d m)"), *SubLine, FMath::RoundToInt(Q.DistanceMeters));
+				}
+				if (!SubLine.IsEmpty())
+				{
+					DrawTextAligned(
+						Geom, OutDrawElements, LayerId,
+						SubLine, FontQuestSub,
+						FVector2f(M.SafeRight, RowTop + 34.f * S), 1.f, 0.5f,
+						Q.bIsMain ? Accent : Ink, 0.88f);
+				}
+			}
+			return;
+		}
+
 		const float MainRightX = M.SafeRight - 26.f * S;
 		DrawTextAligned(Geom, OutDrawElements, LayerId, Snap.QuestMain.ToString(), FontQuestMain, FVector2f(MainRightX, M.QuestBlock.Top + 10.f * S), 1.f, 0.5f, Ink, 1.f);
 
@@ -1836,6 +2600,280 @@ private:
 			SubLine = FString::Printf(TEXT("%s  (%d m)"), *SubLine, FMath::RoundToInt(Snap.ObjectiveDistanceMeters));
 		}
 		DrawTextAligned(Geom, OutDrawElements, LayerId, SubLine, FontQuestSub, FVector2f(M.SafeRight, M.QuestBlock.Top + 38.f * S), 1.f, 0.5f, Ink, 0.85f);
+	}
+
+	void WrapSubtitleLines(const FString& Text, const FSlateFontInfo& Font, float MaxWidthPx, TArray<FString>& OutLines) const
+	{
+		OutLines.Reset();
+		if (Text.IsEmpty())
+		{
+			return;
+		}
+		const TSharedRef<FSlateFontMeasure> Measure = FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
+		TArray<FString> Words;
+		Text.ParseIntoArrayWS(Words);
+		FString Current;
+		for (const FString& Word : Words)
+		{
+			const FString Candidate = Current.IsEmpty() ? Word : (Current + TEXT(" ") + Word);
+			if (!Current.IsEmpty() && Measure->Measure(Candidate, Font).X > MaxWidthPx)
+			{
+				OutLines.Add(Current);
+				Current = Word;
+				if (OutLines.Num() >= 3)
+				{
+					break;
+				}
+			}
+			else
+			{
+				Current = Candidate;
+			}
+		}
+		if (!Current.IsEmpty() && OutLines.Num() < 3)
+		{
+			OutLines.Add(Current);
+		}
+	}
+
+	void ComputeSubtitleLayout(
+		const FVector2f& ViewSize,
+		const FOutpostHudLayoutMetrics& M,
+		const FOutpostHudSnapshot& Snap,
+		FOutpostHudRect& OutBoxRect,
+		FString& OutSpeakerHeader,
+		TArray<FString>& OutLines,
+		float& OutLineHeight) const
+	{
+		const float S = M.Scale;
+		const bool bGerman = UOutpostDialogSubsystem::GetActiveLanguageCode().StartsWith(TEXT("de"));
+		OutSpeakerHeader = OutpostHudLayout::FormatSubtitleSpeakerHeader(Snap.SubtitleSpeaker, Snap.bSubtitleRadio, bGerman);
+
+		const float MaxTextW = FMath::Clamp(ViewSize.X - 280.f * S, 360.f * S, 860.f * S);
+		WrapSubtitleLines(Snap.SubtitleText, FontQuestSub, MaxTextW, OutLines);
+
+		const TSharedRef<FSlateFontMeasure> Measure = FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
+		OutLineHeight = FMath::Max(22.f * S, static_cast<float>(Measure->GetMaxCharacterHeight(FontQuestSub)) + 5.f * S);
+
+		float ContentW = OutSpeakerHeader.IsEmpty() ? 0.f : static_cast<float>(Measure->Measure(OutSpeakerHeader, FontKey).X);
+		for (const FString& Line : OutLines)
+		{
+			ContentW = FMath::Max(ContentW, static_cast<float>(Measure->Measure(Line, FontQuestSub).X));
+		}
+
+		const float PadX = 22.f * S;
+		const float PadY = 10.f * S;
+		const float HeaderH = OutSpeakerHeader.IsEmpty() ? 0.f : (22.f * S);
+		const float BoxW = FMath::Clamp(ContentW + 2.f * PadX, 220.f * S, MaxTextW + 2.f * PadX);
+		const float BoxH = PadY * 2.f + HeaderH + FMath::Max(1, OutLines.Num()) * OutLineHeight;
+		const float BottomY = M.SkillsBlock.Top - 22.f * S;
+		OutBoxRect = { (ViewSize.X - BoxW) * 0.5f, BottomY - BoxH, BoxW, BoxH };
+	}
+
+	void DrawSubtitleGeometry(
+		const FSlateRenderTransform& Transform,
+		const FVector2f& ViewSize,
+		const FOutpostHudLayoutMetrics& M,
+		const FOutpostHudSnapshot& Snap,
+		const FLinearColor& Accent,
+		const FLinearColor& Shadow) const
+	{
+		const float S = M.Scale;
+		FOutpostHudRect Box;
+		FString Header;
+		TArray<FString> Lines;
+		float LineH = 0.f;
+		ComputeSubtitleLayout(ViewSize, M, Snap, Box, Header, Lines, LineH);
+
+		AppendRectVerts(Transform, Box.Left, Box.Top, Box.Width, Box.Height, Shadow, 0.68f);
+		if (Snap.bSubtitleRadio)
+		{
+			AppendRectVerts(Transform, Box.Left, Box.Top, 3.5f * S, Box.Height, Accent, 0.95f);
+		}
+		else
+		{
+			AppendRectVerts(Transform, Box.Left, Box.Top, Box.Width, 1.2f * S, Accent, 0.35f);
+		}
+	}
+
+	void DrawSubtitleText(
+		const FGeometry& Geom,
+		FSlateWindowElementList& OutDrawElements,
+		int32 LayerId,
+		const FVector2f& ViewSize,
+		const FOutpostHudLayoutMetrics& M,
+		const FOutpostHudSnapshot& Snap,
+		const FLinearColor& Ink,
+		const FLinearColor& Accent) const
+	{
+		const float S = M.Scale;
+		FOutpostHudRect Box;
+		FString Header;
+		TArray<FString> Lines;
+		float LineH = 0.f;
+		ComputeSubtitleLayout(ViewSize, M, Snap, Box, Header, Lines, LineH);
+
+		float CurY = Box.Top + 10.f * S;
+		const float CenterX = Box.Left + Box.Width * 0.5f;
+		if (!Header.IsEmpty())
+		{
+			DrawTextAligned(Geom, OutDrawElements, LayerId, Header, FontKey, FVector2f(CenterX, CurY + 9.f * S), 0.5f, 0.5f, Accent, 1.f);
+			CurY += 22.f * S;
+		}
+		for (const FString& Line : Lines)
+		{
+			DrawTextAligned(Geom, OutDrawElements, LayerId, Line, FontQuestSub, FVector2f(CenterX, CurY + LineH * 0.5f), 0.5f, 0.5f, Ink, 0.98f);
+			CurY += LineH;
+		}
+	}
+
+	void ComputeInteractPromptLayout(
+		const FVector2f& ViewSize,
+		const FOutpostHudLayoutMetrics& M,
+		const FOutpostHudSnapshot& Snap,
+		FOutpostHudRect& OutOuterRect,
+		FOutpostHudRect& OutKeyRect,
+		float& OutTextX) const
+	{
+		const float S = M.Scale;
+		const TSharedRef<FSlateFontMeasure> Measure = FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
+		const FString KeyTxt = Snap.InteractKeyLabel.IsEmpty() ? TEXT("E") : Snap.InteractKeyLabel;
+		const float KeyTextW = static_cast<float>(Measure->Measure(KeyTxt, FontKey).X);
+		const float ActionTextW = static_cast<float>(Measure->Measure(Snap.InteractActionText, FontQuestMain).X);
+
+		const float KeyBoxW = FMath::Max(32.f * S, KeyTextW + 18.f * S);
+		const float KeyBoxH = 30.f * S;
+		const float Gap = 14.f * S;
+		const float PadX = 16.f * S;
+		const float PadY = 8.f * S;
+		const float TotalW = PadX * 2.f + KeyBoxW + Gap + ActionTextW;
+		const float TotalH = KeyBoxH + PadY * 2.f;
+
+		const float Left = (ViewSize.X - TotalW) * 0.5f;
+		const float Top = FMath::Clamp(ViewSize.Y * 0.635f, ViewSize.Y * 0.56f, M.SkillsBlock.Top - 110.f * S);
+
+		OutOuterRect = { Left, Top, TotalW, TotalH };
+		OutKeyRect = { Left + PadX, Top + PadY, KeyBoxW, KeyBoxH };
+		OutTextX = OutKeyRect.Right() + Gap;
+	}
+
+	void DrawInteractPromptGeometry(
+		const FSlateRenderTransform& Transform,
+		const FVector2f& ViewSize,
+		const FOutpostHudLayoutMetrics& M,
+		const FOutpostHudSnapshot& Snap,
+		const FLinearColor& Ink,
+		const FLinearColor& Accent,
+		const FLinearColor& Shadow) const
+	{
+		const float S = M.Scale;
+		FOutpostHudRect Outer, KeyRect;
+		float TextX = 0.f;
+		ComputeInteractPromptLayout(ViewSize, M, Snap, Outer, KeyRect, TextX);
+
+		AppendRectVerts(Transform, Outer.Left, Outer.Top, Outer.Width, Outer.Height, Shadow, 0.72f);
+		AppendRectVerts(Transform, Outer.Left, Outer.Top, Outer.Width, 1.5f * S, Ink, 0.25f);
+		AppendRectVerts(Transform, Outer.Left, Outer.Bottom() - 1.5f * S, Outer.Width, 1.5f * S, Ink, 0.25f);
+
+		// Highlighted keycap badge (reflects live rebound key from UOutpostSettings)
+		AppendRectVerts(Transform, KeyRect.Left - 1.5f * S, KeyRect.Top - 1.5f * S, KeyRect.Width + 3.f * S, KeyRect.Height + 3.f * S, Accent, 0.92f);
+		AppendRectVerts(Transform, KeyRect.Left, KeyRect.Top, KeyRect.Width, KeyRect.Height, FLinearColor(0.08f, 0.075f, 0.068f, 1.f), 0.96f);
+	}
+
+	void DrawInteractPromptText(
+		const FGeometry& Geom,
+		FSlateWindowElementList& OutDrawElements,
+		int32 LayerId,
+		const FVector2f& ViewSize,
+		const FOutpostHudLayoutMetrics& M,
+		const FOutpostHudSnapshot& Snap,
+		const FLinearColor& Ink,
+		const FLinearColor& Accent) const
+	{
+		FOutpostHudRect Outer, KeyRect;
+		float TextX = 0.f;
+		ComputeInteractPromptLayout(ViewSize, M, Snap, Outer, KeyRect, TextX);
+
+		const FString KeyTxt = Snap.InteractKeyLabel.IsEmpty() ? TEXT("E") : Snap.InteractKeyLabel;
+		const float MidY = Outer.Top + Outer.Height * 0.5f;
+		DrawTextAligned(Geom, OutDrawElements, LayerId, KeyTxt, FontKey, FVector2f(KeyRect.Left + KeyRect.Width * 0.5f, MidY), 0.5f, 0.5f, Accent, 1.f);
+		DrawTextAligned(Geom, OutDrawElements, LayerId, Snap.InteractActionText, FontQuestMain, FVector2f(TextX, MidY), 0.f, 0.5f, Ink, 1.f);
+	}
+
+	int32 PaintEndingOverlay(
+		const FGeometry& Geom,
+		FSlateWindowElementList& OutDrawElements,
+		int32 LayerId,
+		const FVector2f& ViewSize,
+		const FOutpostHudLayoutMetrics& M,
+		const FOutpostHudSnapshot& Snap,
+		const FLinearColor& Ink,
+		const FLinearColor& Accent,
+		const FLinearColor& Shadow,
+		const FSlateResourceHandle& WhiteHandle) const
+	{
+		const FSlateRenderTransform& Transform = Geom.GetAccumulatedRenderTransform();
+		const float S = FMath::Clamp(ViewSize.Y / 1080.f, 0.7f, 1.8f);
+		const float CardW = FMath::Min(720.f * S, ViewSize.X - 64.f);
+		const float CardH = 380.f * S;
+		const float CX = (ViewSize.X - CardW) * 0.5f;
+		const float CY = (ViewSize.Y - CardH) * 0.5f;
+
+		const float BtnW = 240.f * S;
+		const float BtnH = 48.f * S;
+		const float BtnGap = 24.f * S;
+		const float BtnX = CX + (CardW - (BtnW * 2.f + BtnGap)) * 0.5f;
+		const float BtnY = CY + CardH - BtnH - 54.f * S;
+		CachedEndContinueRect = { BtnX, BtnY, BtnW, BtnH };
+		CachedEndMenuRect = { BtnX + BtnW + BtnGap, BtnY, BtnW, BtnH };
+
+		const FLinearColor Border(0.435f, 0.400f, 0.345f, 1.f);
+		const FLinearColor CardBg(0.055f, 0.051f, 0.047f, 0.97f);
+		const FLinearColor BtnSelBg(0.26f, 0.20f, 0.10f, 1.f);
+		const FLinearColor BtnBg(0.10f, 0.095f, 0.088f, 1.f);
+
+		ScratchVerts.Reset();
+		ScratchIndices.Reset();
+		AppendRectVerts(Transform, 0.f, 0.f, ViewSize.X, ViewSize.Y, Shadow, 0.84f);
+		AppendRectVerts(Transform, CX - 2.f * S, CY - 2.f * S, CardW + 4.f * S, CardH + 4.f * S, Accent, 0.95f);
+		AppendRectVerts(Transform, CX, CY, CardW, CardH, CardBg, 1.f);
+
+		const bool bSelContinue = Snap.EndingSelectedButton != 1;
+		AppendRectVerts(Transform, CachedEndContinueRect.Left - 2.f * S, CachedEndContinueRect.Top - 2.f * S, BtnW + 4.f * S, BtnH + 4.f * S, bSelContinue ? Accent : Border, 1.f);
+		AppendRectVerts(Transform, CachedEndContinueRect.Left, CachedEndContinueRect.Top, BtnW, BtnH, bSelContinue ? BtnSelBg : BtnBg, 1.f);
+
+		AppendRectVerts(Transform, CachedEndMenuRect.Left - 2.f * S, CachedEndMenuRect.Top - 2.f * S, BtnW + 4.f * S, BtnH + 4.f * S, !bSelContinue ? Accent : Border, 1.f);
+		AppendRectVerts(Transform, CachedEndMenuRect.Left, CachedEndMenuRect.Top, BtnW, BtnH, !bSelContinue ? BtnSelBg : BtnBg, 1.f);
+
+		FlushCustomVerts(OutDrawElements, LayerId++, WhiteHandle);
+
+		const FString Title = Snap.EndingTitle.IsEmpty()
+			? OutpostHudLayout::GetLocalizedText(TEXT("EndTitleFallback"), TEXT("Down Comes Heaven")).ToString()
+			: Snap.EndingTitle;
+		const FString SubLine = OutpostHudLayout::GetLocalizedText(TEXT("EndSubtitle"), TEXT("End of chapter one — Post Relief stands.")).ToString();
+		const FString TimeLine = FText::Format(
+			OutpostHudLayout::GetLocalizedText(TEXT("EndPlaytime"), TEXT("Play time: {0}")),
+			FText::FromString(Snap.EndingPlaytime)).ToString();
+		const FString QuestsLine = FText::Format(
+			OutpostHudLayout::GetLocalizedText(TEXT("EndCompletedQuests"), TEXT("Completed quests: {0}")),
+			FText::AsNumber(Snap.EndingCompletedQuests)).ToString();
+		const FString HintLine = OutpostHudLayout::GetLocalizedText(TEXT("EndHint"), TEXT("Enter / A: Confirm   Esc / B: Continue playing")).ToString();
+
+		const float MidX = CX + CardW * 0.5f;
+		DrawTextAligned(Geom, OutDrawElements, LayerId, Title, FontHealthLow, FVector2f(MidX, CY + 62.f * S), 0.5f, 0.5f, Accent, 1.f);
+		DrawTextAligned(Geom, OutDrawElements, LayerId, SubLine, FontQuestMain, FVector2f(MidX, CY + 122.f * S), 0.5f, 0.5f, Ink, 0.96f);
+		DrawTextAligned(Geom, OutDrawElements, LayerId, TimeLine, FontQuestSub, FVector2f(MidX, CY + 174.f * S), 0.5f, 0.5f, Ink, 0.90f);
+		DrawTextAligned(Geom, OutDrawElements, LayerId, QuestsLine, FontQuestSub, FVector2f(MidX, CY + 210.f * S), 0.5f, 0.5f, Ink, 0.90f);
+
+		DrawTextAligned(Geom, OutDrawElements, LayerId,
+			OutpostHudLayout::GetLocalizedText(TEXT("EndContinue"), TEXT("Continue playing")).ToString(),
+			FontQuestMain, FVector2f(CachedEndContinueRect.Left + BtnW * 0.5f, BtnY + BtnH * 0.5f), 0.5f, 0.5f, bSelContinue ? Accent : Ink, 1.f);
+		DrawTextAligned(Geom, OutDrawElements, LayerId,
+			OutpostHudLayout::GetLocalizedText(TEXT("EndMainMenu"), TEXT("Main menu")).ToString(),
+			FontQuestMain, FVector2f(CachedEndMenuRect.Left + BtnW * 0.5f, BtnY + BtnH * 0.5f), 0.5f, 0.5f, !bSelContinue ? Accent : Ink, 1.f);
+		DrawTextAligned(Geom, OutDrawElements, LayerId, HintLine, FontSmall, FVector2f(MidX, CY + CardH - 22.f * S), 0.5f, 0.5f, Ink, 0.72f);
+
+		return LayerId + 1;
 	}
 
 	void DrawDebugOverlayText(
@@ -1931,6 +2969,8 @@ private:
 		const FSlateRenderTransform& Transform = Geom.GetAccumulatedRenderTransform();
 		const FOutpostHudRect Panel = ComputeWorldMapPanelRect(ViewSize);
 		const FOutpostHudRect Canvas = ComputeWorldMapCanvasRect(ViewSize);
+		const FOutpostHudRect Sidebar = ComputeWorldMapSidebarRect(ViewSize);
+		const FOutpostHudRect CloseBtn = ComputeWorldMapCloseRect(ViewSize);
 		const FVector2f CanvasMin(Canvas.Left, Canvas.Top);
 		const FVector2f CanvasSize(Canvas.Width, Canvas.Height);
 		const FVector2f CanvasCenter(Canvas.Left + Canvas.Width * 0.5f, Canvas.Top + Canvas.Height * 0.5f);
@@ -1950,27 +2990,71 @@ private:
 		const float SpanM = MapViewPtr->SpanMeters(CanvasSize);
 		const FVector2f ViewCenterM = MapViewPtr->CenterCm * 0.01f;
 		const float S = FMath::Clamp(ViewSize.Y / 1080.f, 0.7f, 1.8f);
+		const UOutpostQuestUiSubsystem* QuestUi = UOutpostQuestUiSubsystem::Get(OwnerHudPtr.Get());
+		const bool bGerman = UOutpostDialogSubsystem::GetActiveLanguageCode().StartsWith(TEXT("de"));
 
 		auto WorldCmToCanvasPx = [&](const FVector2f& WorldXYCm) -> FVector2f
 		{
 			return CanvasCenter + (WorldXYCm - MapViewPtr->CenterCm) * Ppc;
 		};
 
-		// Panel backdrop, chrome & ocean canvas
+		// Slim window frame (consistent with Character / Bag / Questbook windows) + right tracked-quests sidebar
+		const FLinearColor FrameBorder(0.435f, 0.400f, 0.345f, 0.96f);
+		const FLinearColor FrameBg(0.055f, 0.051f, 0.047f, 0.96f);
+		const FLinearColor SideBg(0.075f, 0.071f, 0.064f, 0.97f);
+		const FLinearColor RowBg(0.110f, 0.103f, 0.092f, 0.92f);
+
 		ScratchVerts.Reset();
 		ScratchIndices.Reset();
-		AppendRectVerts(Transform, 0.f, 0.f, ViewSize.X, ViewSize.Y, FLinearColor(0.03f, 0.06f, 0.08f, 0.58f), 1.f);
-		AppendRectVerts(Transform, Panel.Left - 2.f, Panel.Top - 2.f, Panel.Width + 4.f, Panel.Height + 4.f, FLinearColor(0.21f, 0.27f, 0.29f, 0.95f), 1.f);
-		AppendRectVerts(Transform, Panel.Left, Panel.Top, Panel.Width, Panel.Height, FLinearColor(0.063f, 0.122f, 0.141f, 0.97f), 1.f);
+		AppendRectVerts(Transform, 0.f, 0.f, ViewSize.X, ViewSize.Y, FLinearColor(0.02f, 0.025f, 0.03f, 0.56f), 1.f);
+		AppendRectVerts(Transform, Panel.Left - 2.f, Panel.Top - 2.f, Panel.Width + 4.f, Panel.Height + 4.f, FrameBorder, 1.f);
+		AppendRectVerts(Transform, Panel.Left, Panel.Top, Panel.Width, Panel.Height, FrameBg, 1.f);
 		AppendRectVerts(Transform, Canvas.Left, Canvas.Top, Canvas.Width, Canvas.Height, FLinearColor(0.055f, 0.118f, 0.145f, 1.f), 1.f);
+		AppendRectVerts(Transform, Sidebar.Left, Sidebar.Top, Sidebar.Width, Sidebar.Height, SideBg, 1.f);
+		AppendRectVerts(Transform, Sidebar.Left, Sidebar.Top, 1.5f, Sidebar.Height, FrameBorder, 0.85f);
+
+		// Close [X] button in header
+		AppendRectVerts(Transform, CloseBtn.Left - 1.f, CloseBtn.Top - 1.f, CloseBtn.Width + 2.f, CloseBtn.Height + 2.f, FrameBorder, 0.9f);
+		AppendRectVerts(Transform, CloseBtn.Left, CloseBtn.Top, CloseBtn.Width, CloseBtn.Height, RowBg, 1.f);
+
+		// Tracked quest list rows in right sidebar
+		CachedMapQuestRows.Reset();
+		const FOutpostVectorMesh* StairsMesh = IconMeshes.Find(TEXT("stairs"));
+		float SideRowY = Sidebar.Top + 42.f * S;
+		const float SideRowW = FMath::Max(40.f, Sidebar.Width - 20.f * S);
+		const float SideRowH = 68.f * S;
+		for (int32 i = 0; i < Snap.TrackedQuests.Num(); ++i)
+		{
+			const FOutpostHudTrackedQuestSnapshot& Q = Snap.TrackedQuests[i];
+			const FOutpostHudRect RowRect = { Sidebar.Left + 10.f * S, SideRowY, SideRowW, SideRowH };
+			CachedMapQuestRows.Add(RowRect);
+			AppendRectVerts(Transform, RowRect.Left - 1.f, RowRect.Top - 1.f, RowRect.Width + 2.f, RowRect.Height + 2.f, Q.bIsMain ? Accent : FrameBorder, Q.bIsMain ? 0.55f : 0.65f);
+			AppendRectVerts(Transform, RowRect.Left, RowRect.Top, RowRect.Width, RowRect.Height, RowBg, 1.f);
+
+			const FVector2f DPos(RowRect.Left + 18.f * S, RowRect.Top + 20.f * S);
+			if (Q.bIsMain)
+			{
+				AppendDiamondVerts(Transform, DPos, 10.f * S, Accent, 1.f);
+			}
+			else
+			{
+				AppendDiamondVerts(Transform, DPos, 10.f * S, Ink, 0.90f);
+				AppendDiamondVerts(Transform, DPos, 7.8f * S, FrameBg, 1.f);
+			}
+			if (Q.bOnOtherLayer && StairsMesh)
+			{
+				AppendVectorMesh(Transform, *StairsMesh, FVector2f(RowRect.Right() - 22.f * S, RowRect.Top + 10.f * S), 14.f * S, 14.f * S, Ink, 0.85f, Shadow);
+			}
+			SideRowY += SideRowH + 8.f * S;
+		}
 
 		// Footer buttons
 		FOutpostHudRect Buttons[4];
 		ComputeWorldMapButtonRects(ViewSize, Buttons);
 		for (int32 i = 0; i < 4; ++i)
 		{
-			AppendRectVerts(Transform, Buttons[i].Left - 1.f, Buttons[i].Top - 1.f, Buttons[i].Width + 2.f, Buttons[i].Height + 2.f, FLinearColor(0.26f, 0.34f, 0.35f, 1.f), 1.f);
-			AppendRectVerts(Transform, Buttons[i].Left, Buttons[i].Top, Buttons[i].Width, Buttons[i].Height, FLinearColor(0.125f, 0.196f, 0.212f, 1.f), 1.f);
+			AppendRectVerts(Transform, Buttons[i].Left - 1.f, Buttons[i].Top - 1.f, Buttons[i].Width + 2.f, Buttons[i].Height + 2.f, FrameBorder, 0.85f);
+			AppendRectVerts(Transform, Buttons[i].Left, Buttons[i].Top, Buttons[i].Width, Buttons[i].Height, RowBg, 1.f);
 		}
 		FlushCustomVerts(OutDrawElements, LayerId, WhiteHandle);
 		LayerId++;
@@ -2013,12 +3097,81 @@ private:
 			LayerId++;
 		}
 
-		// Live markers, player arrow, off-screen player indicator, north arrow & scale bar
+		// Unknown areas (dashed outlines + subtle dark fill, Outside layer, matching questbuch/karte.js)
+		const float UnknownAlpha = (Snap.ActiveMapLayer == EOutpostMapLayer::Outside && QuestUi)
+			? FMath::Min(ComputeMapFade(SpanM, 240.f, 480.f), 1.f - ComputeMapFade(SpanM, 6500.f, 18000.f))
+			: 0.f;
+
+		// Live markers, unknown areas, search circles, numbered quest diamonds, player arrow, north arrow & scale bar
 		ScratchVerts.Reset();
 		ScratchIndices.Reset();
+
+		if (UnknownAlpha > 0.03f && QuestUi)
+		{
+			const FLinearColor UnknownFill(0.035f, 0.042f, 0.048f, 1.f);
+			const FLinearColor UnknownStroke(0.76f, 0.72f, 0.62f, 1.f);
+			for (const FOutpostUnknownAreaDef& Area : QuestUi->GetConfig().UnknownAreas)
+			{
+				const int32 N = Area.PolygonM.Num();
+				if (N < 3) { continue; }
+				TArray<FVector2f> PolyPx;
+				PolyPx.Reserve(N);
+				for (const FOutpostQuestMapPointM& Pt : Area.PolygonM)
+				{
+					PolyPx.Add(WorldCmToCanvasPx(FVector2f(Pt.X * 100.f, Pt.Y * 100.f)));
+				}
+				TArray<FVector2f> TriVerts;
+				TArray<uint16> TriIdx;
+				AppendPolygonTriangulated(TriVerts, TriIdx, PolyPx);
+				const FColor FillCol = ToVertColor(UnknownFill, 0.38f * UnknownAlpha);
+				const SlateIndex Base = static_cast<SlateIndex>(ScratchVerts.Num());
+				for (const FVector2f& V : TriVerts)
+				{
+					ScratchVerts.Add(FSlateVertex::Make<ESlateVertexRounding::Disabled>(Transform, V, FVector2f::ZeroVector, FillCol));
+				}
+				for (uint16 Idx : TriIdx) { ScratchIndices.Add(Base + static_cast<SlateIndex>(Idx)); }
+
+				for (int32 i = 0; i < N; ++i)
+				{
+					AppendDashedSegment(Transform, PolyPx[i], PolyPx[(i + 1) % N], 1.8f * S, 9.f * S, 6.f * S, UnknownStroke, 0.72f * UnknownAlpha);
+				}
+			}
+		}
+
 		const FLinearColor TeammateCol(0.49f, 0.91f, 0.88f, 1.f);
 		if (DetailAlpha > 0.01f)
 		{
+			// Search circles & numbered tracked quest diamonds (1..3)
+			for (const FOutpostHudTrackedQuestSnapshot& Q : Snap.TrackedQuests)
+			{
+				if (!Q.bHasTarget) { continue; }
+				const FVector2f Pos = WorldCmToCanvasPx(Q.DisplayXYCm);
+				if (Q.bIsSearchCircle && !Q.bOnOtherLayer && Q.DisplaySearchRadiusCm > 50.f)
+				{
+					const float RadiusPx = FMath::Max(12.f * S, Q.DisplaySearchRadiusCm * Ppc);
+					const FLinearColor CircleCol = Q.bIsMain ? Accent : Ink;
+					AppendDiscVerts(Transform, Pos, RadiusPx, 36, CircleCol, 0.14f * DetailAlpha);
+					AppendDashedCircle(Transform, Pos, RadiusPx, 2.2f * S, 24, CircleCol, 0.82f * DetailAlpha);
+				}
+				if (Canvas.Contains(Pos))
+				{
+					if (Q.bIsMain)
+					{
+						AppendDiamondVerts(Transform, Pos, 12.5f * S, Shadow, 0.65f * DetailAlpha);
+						AppendDiamondVerts(Transform, Pos, 10.2f * S, Accent, DetailAlpha);
+					}
+					else
+					{
+						AppendDiamondVerts(Transform, Pos, 12.5f * S, Ink, 0.92f * DetailAlpha);
+						AppendDiamondVerts(Transform, Pos, 10.0f * S, FrameBg, DetailAlpha);
+					}
+					if (Q.bOnOtherLayer && StairsMesh)
+					{
+						AppendVectorMesh(Transform, *StairsMesh, Pos + FVector2f(12.f * S, -7.f * S), 14.f * S, 14.f * S, Ink, 0.92f * DetailAlpha, Shadow);
+					}
+				}
+			}
+
 			for (const FOutpostMapEntityMarker& Marker : Snap.MapMarkers)
 			{
 				const FVector2f Pos = WorldCmToCanvasPx(Marker.WorldXYCm);
@@ -2028,6 +3181,7 @@ private:
 				}
 				if (Marker.Kind == EOutpostMapMarkerKind::Objective)
 				{
+					if (!Snap.TrackedQuests.IsEmpty()) { continue; }
 					const float A = DetailAlpha * (Marker.bSameLayer ? 1.f : 0.6f);
 					AppendDiamondVerts(Transform, Pos, 9.f * S, Shadow, 0.6f * A);
 					AppendDiamondVerts(Transform, Pos, 7.f * S, Accent, A);
@@ -2129,10 +3283,39 @@ private:
 			DrawPlaceLabel(TEXT("Aufzug"), FVector2f(800.f, 1800.f), 1.f - ComputeMapFade(SpanM, 130.f, 320.f), true, -1.f);
 		}
 
+		// Numbered tracked quest digits (1..3) inside map markers
+		if (DetailAlpha > 0.01f)
+		{
+			for (const FOutpostHudTrackedQuestSnapshot& Q : Snap.TrackedQuests)
+			{
+				if (!Q.bHasTarget || Q.TrackSlot <= 0) { continue; }
+				const FVector2f Pos = WorldCmToCanvasPx(Q.DisplayXYCm);
+				if (!Canvas.Contains(Pos)) { continue; }
+				DrawTextAligned(
+					Geom, OutDrawElements, LayerId,
+					FString::FromInt(Q.TrackSlot), FontKey, Pos, 0.5f, 0.5f,
+					Q.bIsMain ? Shadow : Ink, DetailAlpha);
+			}
+		}
+
+		// Unknown area labels + "Status: fine"
+		if (UnknownAlpha > 0.05f && QuestUi)
+		{
+			const FString StatusFine = OutpostQuestUiRules::GetLocalizedText(TEXT("StatusFine"), TEXT("Status: fine")).ToString();
+			for (const FOutpostUnknownAreaDef& Area : QuestUi->GetConfig().UnknownAreas)
+			{
+				const FVector2f CenterPx = WorldCmToCanvasPx(FVector2f(Area.LabelCenterM.X * 100.f, Area.LabelCenterM.Y * 100.f));
+				if (!Canvas.Contains(CenterPx)) { continue; }
+				const FString AreaName = (bGerman && !Area.NameDe.IsEmpty()) ? Area.NameDe : Area.NameEn;
+				DrawTextAligned(Geom, OutDrawElements, LayerId, AreaName, FontQuestSub, CenterPx - FVector2f(0.f, 9.f * S), 0.5f, 0.5f, Ink, 0.85f * UnknownAlpha);
+				DrawTextAligned(Geom, OutDrawElements, LayerId, StatusFine, FontSmall, CenterPx + FVector2f(0.f, 10.f * S), 0.5f, 0.5f, Ink, 0.65f * UnknownAlpha);
+			}
+		}
+
 		DrawTextAligned(Geom, OutDrawElements, LayerId, TEXT("N"), FontSmall, NorthBase + FVector2f(0.f, -24.f * S), 0.5f, 0.5f, FLinearColor(0.929f, 0.827f, 0.612f, 1.f), 1.f);
 		DrawTextAligned(Geom, OutDrawElements, LayerId, FormatMapDistance(ScaleMeters), FontSmall, FVector2f(RulerX + ScaleBarPx * 0.5f, RulerY - 14.f * S), 0.5f, 0.5f, Ink, 0.95f);
 
-		// Notice when panned away from mapped demo bounds
+		// Notice when panned away from mapped chapter bounds
 		const FVector2f ImgMinPx = WorldCmToCanvasPx(LayerDef.OriginXYCm);
 		const FVector2f ImgMaxPx = WorldCmToCanvasPx(LayerDef.OriginXYCm + LayerDef.SizeXYCm);
 		const bool bAway = ImgMaxPx.X < Canvas.Left || ImgMinPx.X > Canvas.Right() || ImgMinPx.Y > Canvas.Bottom() || ImgMaxPx.Y < Canvas.Top;
@@ -2145,7 +3328,7 @@ private:
 		OutDrawElements.PopClip();
 		LayerId++;
 
-		// Header & Footer text outside clip
+		// Header, Close [X], Sidebar tracked quests & Footer text outside clip
 		FString AreaTitle;
 		if (SpanM > 150000.f) { AreaTitle = TEXT("Clemency"); }
 		else if (SpanM > 3200.f) { AreaTitle = OutpostHudLayout::GetLocalizedText(TEXT("MapIsland"), TEXT("Island")).ToString(); }
@@ -2155,8 +3338,54 @@ private:
 		else if (Snap.ActiveMapLayer == EOutpostMapLayer::Hall) { AreaTitle = OutpostHudLayout::GetLocalizedText(TEXT("MapLayerHall"), TEXT("Post Relief · Hall")).ToString(); }
 		else { AreaTitle = OutpostHudLayout::GetLocalizedText(TEXT("MapLayerOutside"), TEXT("Post Relief")).ToString(); }
 
-		DrawTextAligned(Geom, OutDrawElements, LayerId, AreaTitle, FontQuestMain, FVector2f(Panel.Left + 18.f * S, Panel.Top + 24.f * S), 0.f, 0.5f, FLinearColor(1.f, 0.92f, 0.75f, 1.f), 1.f);
-		DrawTextAligned(Geom, OutDrawElements, LayerId, FormatMapDistance(SpanM), FontKey, FVector2f(Panel.Right() - 18.f * S, Panel.Top + 24.f * S), 1.f, 0.5f, Ink, 0.88f);
+		DrawTextAligned(Geom, OutDrawElements, LayerId, AreaTitle, FontQuestMain, FVector2f(Panel.Left + 16.f * S, Panel.Top + 22.f * S), 0.f, 0.5f, FLinearColor(1.f, 0.92f, 0.75f, 1.f), 1.f);
+		DrawTextAligned(Geom, OutDrawElements, LayerId, FormatMapDistance(SpanM), FontKey, FVector2f(CloseBtn.Left - 14.f * S, Panel.Top + 22.f * S), 1.f, 0.5f, Ink, 0.86f);
+		DrawTextAligned(Geom, OutDrawElements, LayerId, TEXT("X"), FontKey, FVector2f(CloseBtn.Left + CloseBtn.Width * 0.5f, CloseBtn.Top + CloseBtn.Height * 0.5f), 0.5f, 0.5f, Ink, 0.95f);
+
+		// Right-hand tracked quests sidebar text
+		const FString TrackedHeading = OutpostQuestUiRules::GetLocalizedText(TEXT("MapTrackedHeading"), TEXT("Tracked quests")).ToString();
+		DrawTextAligned(Geom, OutDrawElements, LayerId, TrackedHeading, FontKey, FVector2f(Sidebar.Left + 12.f * S, Sidebar.Top + 20.f * S), 0.f, 0.5f, Accent, 0.95f);
+		if (Snap.TrackedQuests.IsEmpty())
+		{
+			const FString NoneMsg = OutpostQuestUiRules::GetLocalizedText(TEXT("MapNoTracked"), TEXT("No tracked quests")).ToString();
+			DrawTextAligned(Geom, OutDrawElements, LayerId, NoneMsg, FontSmall, FVector2f(Sidebar.Left + 12.f * S, Sidebar.Top + 54.f * S), 0.f, 0.5f, Ink, 0.65f);
+		}
+		else
+		{
+			for (int32 i = 0; i < CachedMapQuestRows.Num() && i < Snap.TrackedQuests.Num(); ++i)
+			{
+				const FOutpostHudRect& Row = CachedMapQuestRows[i];
+				const FOutpostHudTrackedQuestSnapshot& Q = Snap.TrackedQuests[i];
+				if (Q.TrackSlot > 0)
+				{
+					DrawTextAligned(
+						Geom, OutDrawElements, LayerId,
+						FString::FromInt(Q.TrackSlot), FontSmall,
+						FVector2f(Row.Left + 18.f * S, Row.Top + 20.f * S), 0.5f, 0.5f,
+						Q.bIsMain ? Shadow : Ink, 1.f);
+				}
+				DrawTextAligned(
+					Geom, OutDrawElements, LayerId,
+					Q.Title.ToString(), FontKey,
+					FVector2f(Row.Left + 34.f * S, Row.Top + 20.f * S), 0.f, 0.5f,
+					Ink, 0.98f);
+				FString StepStr = OutpostHudLayout::FormatObjectiveStepText(Q.ActiveStep.ToString(), Q.ProgressCurrent, Q.ProgressRequired);
+				if (Q.bHasTarget && Q.DistanceMeters >= 1.f)
+				{
+					StepStr = StepStr.IsEmpty()
+						? FString::Printf(TEXT("%d m"), FMath::RoundToInt(Q.DistanceMeters))
+						: FString::Printf(TEXT("%s (%d m)"), *StepStr, FMath::RoundToInt(Q.DistanceMeters));
+				}
+				if (!StepStr.IsEmpty())
+				{
+					DrawTextAligned(
+						Geom, OutDrawElements, LayerId,
+						StepStr, FontSmall,
+						FVector2f(Row.Left + 12.f * S, Row.Top + 47.f * S), 0.f, 0.5f,
+						Q.bIsMain ? Accent : Ink, 0.85f);
+				}
+			}
+		}
 
 		const FString BtnLabels[4] = {
 			OutpostHudLayout::GetLocalizedText(TEXT("MapPlanet"), TEXT("Planet")).ToString(),
@@ -2193,6 +3422,9 @@ private:
 
 	bool bDraggingMap = false;
 	FVector2f LastDragLocalPos = FVector2f::ZeroVector;
+	mutable FOutpostHudRect CachedEndContinueRect;
+	mutable FOutpostHudRect CachedEndMenuRect;
+	mutable TArray<FOutpostHudRect> CachedMapQuestRows;
 
 	mutable float CachedFontScale = -1.f;
 	mutable FSlateFontInfo FontAmmoBig;
@@ -2228,14 +3460,260 @@ void AOutpostHUD::BeginPlay()
 	LoadMapResources();
 	PopulatePlaceholderSlots();
 	EnsureSlateHudAttached();
+	if (!RouterMapHandle.IsValid())
+	{
+		BindInputRouterActions();
+	}
+	BindInputRouterActions();
 }
 
 void AOutpostHUD::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	UnbindInputRouterActions();
+	ApplyEndingInputLock(false);
+	bEndingScreenOpen = false;
+	Snapshot.bEndingScreenOpen = false;
 	SetWorldMapOpen(false);
 	RemoveSlateHud();
 	LoadedMapTextures.Reset();
 	Super::EndPlay(EndPlayReason);
+}
+
+void AOutpostHUD::BindInputRouterActions()
+{
+	if (UOutpostInputRouter* Router = UOutpostInputRouter::Get(this))
+	{
+		if (!RouterGogglesHandle.IsValid())
+		{
+			RouterGogglesHandle = Router->BindActionPressed(FName(TEXT("Goggles")), [this]() { ToggleGoggles(); });
+		}
+		if (!RouterDeviceHandle.IsValid())
+		{
+			RouterDeviceHandle = Router->BindActionPressed(FName(TEXT("Device")), [this]() { TriggerDevice(); });
+		}
+		if (!RouterMapHandle.IsValid())
+		{
+			// Controller View-tap (vs View-hold = Quests) and rebound keyboard Map toggle flow cleanly through UOutpostInputRouter.
+			RouterMapHandle = Router->BindActionPressed(FName(TEXT("Map")), [this]()
+			{
+				if (!bEndingScreenOpen)
+				{
+					SetWorldMapOpen(!bWorldMapOpen);
+				}
+			});
+		}
+	}
+}
+
+void AOutpostHUD::UnbindInputRouterActions()
+{
+	if (UOutpostInputRouter* Router = UOutpostInputRouter::Get(this))
+	{
+		if (RouterGogglesHandle.IsValid())
+		{
+			Router->UnbindAction(FName(TEXT("Goggles")), RouterGogglesHandle);
+			RouterGogglesHandle.Reset();
+		}
+		if (RouterDeviceHandle.IsValid())
+		{
+			Router->UnbindAction(FName(TEXT("Device")), RouterDeviceHandle);
+			RouterDeviceHandle.Reset();
+		}
+		if (RouterMapHandle.IsValid())
+		{
+			Router->UnbindAction(FName(TEXT("Map")), RouterMapHandle);
+			RouterMapHandle.Reset();
+		}
+	}
+}
+
+void AOutpostHUD::ApplyEndingInputLock(bool bLock)
+{
+	if (bLock)
+	{
+		if (UOutpostInputRouter* Router = UOutpostInputRouter::Get(this))
+		{
+			Router->ResetAllGameplayInputs();
+		}
+		if (PlayerOwner && !bEndingInputLockApplied)
+		{
+			PlayerOwner->FlushPressedKeys();
+			PlayerOwner->SetIgnoreMoveInput(true);
+			PlayerOwner->SetIgnoreLookInput(true);
+			bEndingInputLockApplied = true;
+		}
+		if (HudWidget.IsValid())
+		{
+			HudWidget->SetVisibility(EVisibility::Visible);
+		}
+		if (PlayerOwner)
+		{
+			FInputModeUIOnly Mode;
+			if (HudWidget.IsValid())
+			{
+				Mode.SetWidgetToFocus(HudWidget);
+			}
+			Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+			PlayerOwner->SetInputMode(Mode);
+			PlayerOwner->SetShowMouseCursor(true);
+		}
+		if (HudWidget.IsValid() && FSlateApplication::IsInitialized())
+		{
+			FSlateApplication::Get().SetKeyboardFocus(HudWidget, EFocusCause::SetDirectly);
+		}
+	}
+	else
+	{
+		if (bEndingInputLockApplied && PlayerOwner)
+		{
+			PlayerOwner->SetIgnoreMoveInput(false);
+			PlayerOwner->SetIgnoreLookInput(false);
+		}
+		bEndingInputLockApplied = false;
+		if (HudWidget.IsValid() && !bWorldMapOpen)
+		{
+			HudWidget->SetVisibility(EVisibility::HitTestInvisible);
+		}
+		if (PlayerOwner && !bWorldMapOpen)
+		{
+			if (const UOutpostMenuSubsystem* Menu = UOutpostMenuSubsystem::Get(this); !Menu || !Menu->IsMenuOpen())
+			{
+				FInputModeGameOnly Mode;
+				PlayerOwner->SetInputMode(Mode);
+				PlayerOwner->SetShowMouseCursor(false);
+			}
+		}
+	}
+}
+
+void AOutpostHUD::TriggerEndingScreenForLocalPlayer(const FString& TitleEn, const FString& TitleDe, int32 CompletedQuests)
+{
+	if (bEndingSeenForLocalPlayer)
+	{
+		return;
+	}
+	bEndingSeenForLocalPlayer = true;
+	EndingTitleEn = TitleEn;
+	EndingTitleDe = TitleDe;
+	EndingCompletedQuests = FMath::Max(0, CompletedQuests);
+	EndingSelectedButton = 0;
+
+	if (bWorldMapOpen)
+	{
+		SetWorldMapOpen(false);
+	}
+	bEndingScreenOpen = true;
+	Snapshot.bEndingScreenOpen = true;
+	Snapshot.EndingCompletedQuests = EndingCompletedQuests;
+	Snapshot.EndingSelectedButton = 0;
+	Snapshot.EndingPlaytime = OutpostHudLayout::FormatPlaytime(ActivePlaySeconds);
+	const bool bGerman = UOutpostDialogSubsystem::GetActiveLanguageCode().StartsWith(TEXT("de"));
+	Snapshot.EndingTitle = (bGerman && !EndingTitleDe.IsEmpty()) ? EndingTitleDe : EndingTitleEn;
+
+	EnsureSlateHudAttached();
+	if (!RouterMapHandle.IsValid())
+	{
+		BindInputRouterActions();
+	}
+	ApplyEndingInputLock(true);
+}
+
+void AOutpostHUD::DismissEndingContinuePlaying()
+{
+	if (!bEndingScreenOpen)
+	{
+		return;
+	}
+	bEndingScreenOpen = false;
+	Snapshot.bEndingScreenOpen = false;
+	ApplyEndingInputLock(false);
+}
+
+void AOutpostHUD::EndingReturnToMainMenu()
+{
+	bEndingScreenOpen = false;
+	Snapshot.bEndingScreenOpen = false;
+	ApplyEndingInputLock(false);
+	if (UOutpostMenuSubsystem* Menu = UOutpostMenuSubsystem::Get(this))
+	{
+		Menu->ReturnToMainMenuRequested();
+	}
+}
+
+void AOutpostHUD::SetEndingSelectedButton(int32 ButtonIndex)
+{
+	EndingSelectedButton = FMath::Clamp(ButtonIndex, 0, 1);
+	Snapshot.EndingSelectedButton = EndingSelectedButton;
+}
+
+void AOutpostHUD::OpenWorldMapAtLocation(const FVector2f& WorldXYCm)
+{
+	PendingMapFocusXYCm = WorldXYCm;
+	bHasPendingMapFocus = true;
+	SetWorldMapOpen(true);
+	WorldMapView.CenterCm = WorldXYCm;
+	WorldMapView.bInitialized = true;
+}
+
+bool AOutpostHUD::TryHandleHudClick(const FVector2f& LocalPos, const FVector2f& ViewSize)
+{
+	if (!Snapshot.bValid || bEndingScreenOpen)
+	{
+		return false;
+	}
+	const FOutpostHudLayoutMetrics M = OutpostHudLayout::ComputeLayoutMetrics(ViewSize, Config, Snapshot.ScalePercent);
+	if (!bWorldMapOpen && M.MinimapBlock.Contains(LocalPos))
+	{
+		if (UOutpostQuestUiSubsystem* QuestUi = UOutpostQuestUiSubsystem::Get(this))
+		{
+			QuestUi->CloseQuestbook();
+		}
+		OpenWorldMapAtLocation(Snapshot.PlayerWorldXYCm);
+		return true;
+	}
+	// Clicking a tracked quest entry under the Minimap opens the Questbook directly on that quest
+	if (!bWorldMapOpen && !Snapshot.TrackedQuests.IsEmpty())
+	{
+		const float S = M.Scale;
+		const float RowStep = 58.f * S;
+		for (int32 i = 0; i < Snapshot.TrackedQuests.Num(); ++i)
+		{
+			const FOutpostHudRect RowRect = { M.QuestBlock.Left, M.QuestBlock.Top + i * RowStep, M.QuestBlock.Width, 52.f * S };
+			if (RowRect.Contains(LocalPos))
+			{
+				if (UOutpostQuestUiSubsystem* QuestUi = UOutpostQuestUiSubsystem::Get(this))
+				{
+					QuestUi->OpenQuestbookToEntry(Snapshot.TrackedQuests[i].EntryId);
+				}
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+void AOutpostHUD::ToggleGoggles()
+{
+	if (Snapshot.GogglesGadget.bVisible)
+	{
+		bGogglesActive = !bGogglesActive;
+	}
+}
+
+void AOutpostHUD::TriggerDevice()
+{
+	if (Snapshot.DeviceGadget.bVisible && DeviceCooldownSeconds <= 0.f)
+	{
+		if (LastDeviceDefId == FName(TEXT("laterne")))
+		{
+			bDeviceActive = !bDeviceActive;
+		}
+		else
+		{
+			bDeviceActive = false;
+			DeviceCooldownSeconds = 30.f;
+		}
+	}
 }
 
 void AOutpostHUD::LoadMapResources()
@@ -2322,6 +3800,10 @@ bool AOutpostHUD::IsWorldMapInputActive() const
 
 void AOutpostHUD::SetWorldMapOpen(bool bOpen)
 {
+	if (bOpen && bEndingScreenOpen)
+	{
+		return;
+	}
 	if (bWorldMapOpen == bOpen)
 	{
 		return;
@@ -2331,15 +3813,28 @@ void AOutpostHUD::SetWorldMapOpen(bool bOpen)
 
 	if (HudWidget.IsValid())
 	{
-		HudWidget->SetVisibility(bOpen ? EVisibility::Visible : EVisibility::HitTestInvisible);
+		HudWidget->SetVisibility((bOpen || bEndingScreenOpen) ? EVisibility::Visible : EVisibility::HitTestInvisible);
 	}
 
 	if (PlayerOwner)
 	{
 		if (bOpen)
 		{
-			// Open map at player's current position while gameplay continues unpaused.
-			WorldMapView.bInitialized = false;
+			if (UOutpostInputRouter* Router = UOutpostInputRouter::Get(this))
+			{
+				Router->ResetAllGameplayInputs();
+			}
+			// Open map at requested focus or player's current position while gameplay continues unpaused.
+			if (bHasPendingMapFocus)
+			{
+				WorldMapView.CenterCm = PendingMapFocusXYCm;
+				WorldMapView.bInitialized = true;
+				bHasPendingMapFocus = false;
+			}
+			else
+			{
+				WorldMapView.bInitialized = false;
+			}
 			FInputModeGameAndUI Mode;
 			if (HudWidget.IsValid())
 			{
@@ -2350,7 +3845,7 @@ void AOutpostHUD::SetWorldMapOpen(bool bOpen)
 			PlayerOwner->SetInputMode(Mode);
 			PlayerOwner->SetShowMouseCursor(true);
 		}
-		else
+		else if (!bEndingScreenOpen)
 		{
 			FInputModeGameOnly Mode;
 			PlayerOwner->SetInputMode(Mode);
@@ -2421,16 +3916,27 @@ void AOutpostHUD::DrawHUD()
 	Super::DrawHUD();
 
 	EnsureSlateHudAttached();
-
-	if (PlayerOwner)
+	if (!RouterMapHandle.IsValid())
 	{
-		if (PlayerOwner->WasInputKeyJustPressed(EKeys::M) || PlayerOwner->WasInputKeyJustPressed(EKeys::Gamepad_Special_Left))
+		BindInputRouterActions();
+	}
+
+	if (PlayerOwner && !bEndingScreenOpen && bWorldMapOpen)
+	{
+		FKey MapKey = EKeys::M;
+		if (const UOutpostSettings* Settings = UOutpostSettings::Get(this))
 		{
-			SetWorldMapOpen(!bWorldMapOpen);
+			const FKey BoundMapKey = Settings->GetPrimaryKeyForAction(EOutpostInputDevice::KeyboardMouse, TEXT("Map"));
+			if (BoundMapKey.IsValid())
+			{
+				MapKey = BoundMapKey;
+			}
 		}
-		else if (bWorldMapOpen && (PlayerOwner->WasInputKeyJustPressed(EKeys::Escape)
+		if (PlayerOwner->WasInputKeyJustPressed(MapKey)
+			|| PlayerOwner->WasInputKeyJustPressed(EKeys::Escape)
 			|| PlayerOwner->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Right)
-			|| PlayerOwner->WasInputKeyJustPressed(EKeys::Gamepad_Special_Right)))
+			|| PlayerOwner->WasInputKeyJustPressed(EKeys::Gamepad_Special_Left)
+			|| PlayerOwner->WasInputKeyJustPressed(EKeys::Gamepad_Special_Right))
 		{
 			SetWorldMapOpen(false);
 		}
@@ -2673,24 +4179,60 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 	Snapshot.PlayerYawDegrees = PlayerOwner ? PlayerOwner->GetControlRotation().Yaw : Player->GetActorRotation().Yaw;
 	Snapshot.MinimapDiameterCm = LayerDef.MinimapDiameterCm;
 
-	// Quest display (hidden in Shipping while only placeholder data exists)
-	if (Snapshot.bShowPlaceholders)
+	// Track active session playtime (excluding main menu and open ending overlay)
+	const UOutpostMenuSubsystem* MenuSub = UOutpostMenuSubsystem::Get(this);
+	const bool bInMainMenu = MenuSub && MenuSub->GetScreen() == EOutpostMenuScreen::MainMenu;
+	if (!bInMainMenu && !bEndingScreenOpen)
 	{
-		if (Snapshot.bUsingGraybox)
+		ActivePlaySeconds += FMath::Clamp(static_cast<double>(DeltaSeconds), 0.0, 0.25);
+	}
+	if (DeviceCooldownSeconds > 0.f)
+	{
+		DeviceCooldownSeconds = FMath::Max(0.f, DeviceCooldownSeconds - DeltaSeconds);
+	}
+
+	const FString LangCode = UOutpostDialogSubsystem::GetActiveLanguageCode();
+	const bool bGerman = LangCode.StartsWith(TEXT("de"));
+	Snapshot.bUsingGamepad = MenuSub && MenuSub->IsUsingGamepad();
+
+	// 1. Live quest state & tracked quests (works identically in Dev AND Shipping — no placeholder gate!)
+	Snapshot.TrackedQuests.Reset();
+	Snapshot.QuestMain = FText::GetEmpty();
+	Snapshot.QuestSub = FText::GetEmpty();
+	Snapshot.bHasObjective = false;
+	Snapshot.ObjectiveDistanceMeters = 0.f;
+
+	FOutpostReplicatedQuestSummary LocalSummary;
+	bool bHasLocalSummary = false;
+	const FString LocalPlayerKey = PlayerOwner ? UOutpostQuestSubsystem::ResolvePlayerKey(PlayerOwner) : FString();
+	TArray<FOutpostQuestBookEntry> AuthorityEntries;
+
+	if (const UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(GetWorld()))
+	{
+		if (!LocalPlayerKey.IsEmpty())
 		{
-			Snapshot.QuestMain = OutpostHudLayout::GetLocalizedText(Config.Quest.MainKey, TEXT("Hold the courtyard"));
-			Snapshot.QuestSub = OutpostHudLayout::GetLocalizedText(Config.Quest.SubKey, TEXT("Clear the approaching swarm"));
-		}
-		else
-		{
-			Snapshot.QuestMain = OutpostHudLayout::GetLocalizedText(TEXT("QuestRangeMain"), TEXT("Test weapons"));
-			Snapshot.QuestSub = OutpostHudLayout::GetLocalizedText(TEXT("QuestRangeSub"), TEXT("Shooting range active"));
+			bHasLocalSummary = QuestSys->GetPlayerSummary(LocalPlayerKey, LocalSummary);
+			QuestSys->GetQuestbookEntries(LocalPlayerKey, AuthorityEntries);
 		}
 	}
-	else
+	if (!bHasLocalSummary)
 	{
-		Snapshot.QuestMain = FText::GetEmpty();
-		Snapshot.QuestSub = FText::GetEmpty();
+		if (const AOutpostQuestState* QuestState = AOutpostQuestState::Find(GetWorld()))
+		{
+			if (!LocalPlayerKey.IsEmpty())
+			{
+				if (const FOutpostReplicatedQuestSummary* Found = QuestState->FindPlayerSummary(LocalPlayerKey))
+				{
+					LocalSummary = *Found;
+					bHasLocalSummary = true;
+				}
+			}
+			else if (QuestState->GetPlayerSummaries().Num() == 1)
+			{
+				LocalSummary = QuestState->GetPlayerSummaries()[0];
+				bHasLocalSummary = true;
+			}
+		}
 	}
 
 	// Shared map & minimap markers (same layer only; enemies only when awake and near)
@@ -2755,55 +4297,242 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 		}
 	}
 
-	// Objective marker (shown when placeholders enabled or live graybox quest markers exist)
-	FVector ObjectivePos = FVector::ZeroVector;
-	bool bHaveObjective = false;
-	if (Snapshot.bUsingGraybox && Snapshot.bShowPlaceholders)
+	auto ParseQuestMapLayer = [](FName LayerName) -> EOutpostMapLayer
 	{
-		if (const UOutpostGrayboxData* Graybox = UOutpostGrayboxData::Find(this))
+		const FString Lower = LayerName.ToString().ToLower();
+		if (Lower == TEXT("hall")) { return EOutpostMapLayer::Hall; }
+		if (Lower == TEXT("nest")) { return EOutpostMapLayer::Nest; }
+		return EOutpostMapLayer::Outside;
+	};
+
+	if (bHasLocalSummary)
+	{
+		if (!LocalSummary.bHideInHud)
 		{
-			float BestDistSq = TNumericLimits<float>::Max();
-			for (const FOutpostGrayboxMarker& Marker : Graybox->Markers())
+			for (const FOutpostTrackedQuestRef& Ref : LocalSummary.TrackedQuests)
 			{
-				if (Marker.Kind.Equals(TEXT("quest"), ESearchCase::IgnoreCase))
+				FOutpostHudTrackedQuestSnapshot Item;
+				Item.TrackSlot = Ref.TrackSlot;
+				Item.EntryId = Ref.EntryId;
+				Item.bIsMain = Ref.bIsMain;
+				Item.Title = FText::FromString((bGerman && !Ref.TitleDe.IsEmpty()) ? Ref.TitleDe : Ref.TitleEn);
+				Item.ActiveStep = FText::FromString((bGerman && !Ref.ActiveStepDe.IsEmpty()) ? Ref.ActiveStepDe : Ref.ActiveStepEn);
+				Item.ProgressCurrent = Ref.ProgressCurrent;
+				Item.ProgressRequired = Ref.ProgressRequired;
+				Item.bHasTarget = Ref.bHasTarget;
+				if (Ref.bHasTarget)
 				{
-					const float DistSq = FVector::DistSquared(PlayerPos, Marker.Pos);
-					if (DistSq < BestDistSq)
-					{
-						BestDistSq = DistSq;
-						ObjectivePos = Marker.Pos;
-						bHaveObjective = true;
-					}
+					const FOutpostResolvedMapTarget Resolved = OutpostQuestUiRules::ResolveTargetForLayer(
+						Ref.PrimaryTarget, ActiveMapLayer, Snapshot.PlayerWorldXYCm);
+					Item.DisplayXYCm = Resolved.DisplayXYCm;
+					Item.DisplaySearchRadiusCm = Resolved.DisplaySearchRadiusCm;
+					Item.bIsSearchCircle = Resolved.bIsSearchCircle;
+					Item.bOnOtherLayer = Resolved.bOnOtherLayer;
+					Item.DistanceMeters = Resolved.DistanceMeters;
+
+					FOutpostMapEntityMarker Goal;
+					Goal.Kind = EOutpostMapMarkerKind::Objective;
+					Goal.WorldXYCm = Item.DisplayXYCm;
+					Goal.bSameLayer = !Item.bOnOtherLayer;
+					Snapshot.MapMarkers.Add(Goal);
+				}
+				Snapshot.TrackedQuests.Add(MoveTemp(Item));
+			}
+
+			if (!Snapshot.TrackedQuests.IsEmpty())
+			{
+				const FOutpostHudTrackedQuestSnapshot& First = Snapshot.TrackedQuests[0];
+				Snapshot.QuestMain = First.Title;
+				Snapshot.QuestSub = FText::FromString(OutpostHudLayout::FormatObjectiveStepText(
+					First.ActiveStep.ToString(), First.ProgressCurrent, First.ProgressRequired));
+				Snapshot.bHasObjective = First.bHasTarget;
+				Snapshot.ObjectiveDistanceMeters = First.DistanceMeters;
+			}
+			else if (!LocalSummary.PrimaryQuestId.IsNone())
+			{
+				const FString MainTitle = (bGerman && !LocalSummary.QuestTitleDe.IsEmpty()) ? LocalSummary.QuestTitleDe : LocalSummary.QuestTitleEn;
+				const FString StepTitle = (bGerman && !LocalSummary.ObjectiveLabelDe.IsEmpty()) ? LocalSummary.ObjectiveLabelDe : LocalSummary.ObjectiveLabelEn;
+				Snapshot.QuestMain = FText::FromString(MainTitle);
+				Snapshot.QuestSub = FText::FromString(OutpostHudLayout::FormatObjectiveStepText(
+					StepTitle, LocalSummary.ProgressCurrent, LocalSummary.ProgressRequired));
+				Snapshot.bHasObjective = LocalSummary.bHasTargetLocation;
+				if (LocalSummary.bHasTargetLocation)
+				{
+					const FVector2f TargetXY(static_cast<float>(LocalSummary.TargetLocation.X), static_cast<float>(LocalSummary.TargetLocation.Y));
+					Snapshot.ObjectiveDistanceMeters = static_cast<float>(FVector2f::Distance(Snapshot.PlayerWorldXYCm, TargetXY) / 100.0f);
+					FOutpostMapEntityMarker Goal;
+					Goal.Kind = EOutpostMapMarkerKind::Objective;
+					Goal.WorldXYCm = TargetXY;
+					Goal.bSameLayer = (ParseQuestMapLayer(LocalSummary.PrimaryMapLayer) == ActiveMapLayer);
+					Snapshot.MapMarkers.Add(Goal);
 				}
 			}
 		}
-		if (!bHaveObjective && Config.Quest.TargetWorldPos.Num() >= 2)
+
+		// 4. Per-player campaign ending overlay (strictly keyed to this player's Summary->bCampaignEnded!)
+		if (LocalSummary.bCampaignEnded)
 		{
-			ObjectivePos = FVector(
-				Config.Quest.TargetWorldPos[0],
-				Config.Quest.TargetWorldPos[1],
-				Config.Quest.TargetWorldPos.Num() >= 3 ? Config.Quest.TargetWorldPos[2] : 0.f);
-			bHaveObjective = true;
+			if (!bEndingSeenForLocalPlayer)
+			{
+				TriggerEndingScreenForLocalPlayer(LocalSummary.EndingTitleEn, LocalSummary.EndingTitleDe, LocalSummary.CompletedQuestCount);
+			}
+			else if (bEndingScreenOpen)
+			{
+				EndingCompletedQuests = FMath::Max(EndingCompletedQuests, LocalSummary.CompletedQuestCount);
+				Snapshot.EndingCompletedQuests = EndingCompletedQuests;
+				Snapshot.EndingTitle = (bGerman && !EndingTitleDe.IsEmpty()) ? EndingTitleDe : EndingTitleEn;
+				Snapshot.EndingPlaytime = OutpostHudLayout::FormatPlaytime(ActivePlaySeconds);
+			}
+		}
+		else if (bEndingSeenForLocalPlayer)
+		{
+			// Quest progress was reset (e.g. outpost.QuestReset or new save) — allow ending to show again later.
+			bEndingSeenForLocalPlayer = false;
+			if (bEndingScreenOpen)
+			{
+				DismissEndingContinuePlaying();
+			}
 		}
 	}
-	Snapshot.bHasObjective = bHaveObjective;
-	if (bHaveObjective)
+	Snapshot.bEndingScreenOpen = bEndingScreenOpen;
+	Snapshot.EndingSelectedButton = EndingSelectedButton;
+
+	// 2. Active dialog subtitle with speaker name
+	Snapshot.bHasSubtitle = false;
+	Snapshot.SubtitleSpeaker.Empty();
+	Snapshot.SubtitleText.Empty();
+	Snapshot.bSubtitleRadio = false;
+	if (const UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(GetWorld()))
 	{
-		Snapshot.ObjectiveDistanceMeters = static_cast<float>(FVector::Dist2D(PlayerPos, ObjectivePos) / 100.0);
-		EOutpostMapLayer ObjLayer = ActiveMapLayer;
-		const bool bObjLayerKnown = OutpostMap::DetectSupportLayerAtLocation(GetWorld(), ObjectivePos, MapConfig, ObjLayer);
-		FOutpostMapEntityMarker Goal;
-		Goal.Kind = EOutpostMapMarkerKind::Objective;
-		Goal.WorldXYCm = FVector2f(static_cast<float>(ObjectivePos.X), static_cast<float>(ObjectivePos.Y));
-		Goal.bSameLayer = !bObjLayerKnown || ObjLayer == ActiveMapLayer;
-		if (Goal.bSameLayer)
+		FOutpostDialogActiveSubtitle ActiveSub;
+		if (Dialog->GetCurrentSubtitle(ActiveSub) && ActiveSub.IsActive())
 		{
-			Snapshot.MapMarkers.Add(Goal);
+			const FString LocText = OutpostDialogRules::SelectLocalizedText(ActiveSub.TextEn, ActiveSub.TextDe, LangCode);
+			if (!LocText.IsEmpty())
+			{
+				Snapshot.bHasSubtitle = true;
+				Snapshot.SubtitleSpeaker = ActiveSub.Speaker;
+				Snapshot.SubtitleText = LocText;
+				Snapshot.bSubtitleRadio = ActiveSub.bRadio;
+			}
 		}
+	}
+	if (!Snapshot.bHasSubtitle)
+	{
+		if (const AOutpostQuestState* QuestState = AOutpostQuestState::Find(GetWorld()))
+		{
+			const FOutpostReplicatedDialogState& RepDlg = QuestState->GetDialogState();
+			const double ServerNow = GameState ? GameState->GetServerWorldTimeSeconds() : (GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0);
+			if (!RepDlg.LineId.IsNone() && RepDlg.ServerEndTimeSeconds > ServerNow + 0.1)
+			{
+				const FString LocText = OutpostDialogRules::SelectLocalizedText(RepDlg.TextEn, RepDlg.TextDe, LangCode);
+				if (!LocText.IsEmpty())
+				{
+					Snapshot.bHasSubtitle = true;
+					Snapshot.SubtitleSpeaker = RepDlg.Speaker;
+					Snapshot.SubtitleText = LocText;
+					Snapshot.bSubtitleRadio = RepDlg.bRadio;
+				}
+			}
+		}
+	}
+
+	// 3. Nearby interact prompt ("E  Take a rifle") reflecting live UOutpostSettings key binding
+	Snapshot.bHasInteractPrompt = false;
+	Snapshot.InteractKeyLabel.Empty();
+	Snapshot.InteractActionText.Empty();
+	if (Snapshot.bAlive && !bEndingScreenOpen && !bWorldMapOpen && !bInMainMenu)
+	{
+		const UOutpostQuestData* QuestData = UOutpostQuestData::Find(this);
+		FString ActionLabel;
+		if (OutpostHudLayout::FindInteractPromptInRange(
+			this,
+			QuestData,
+			PlayerPos,
+			AuthorityEntries.IsEmpty() ? nullptr : &AuthorityEntries,
+			bHasLocalSummary ? &LocalSummary : nullptr,
+			bGerman,
+			ActionLabel) && !ActionLabel.IsEmpty())
+		{
+			FString KeyLabel = Snapshot.bUsingGamepad ? TEXT("X") : TEXT("E");
+			if (const UOutpostSettings* Settings = UOutpostSettings::Get(this))
+			{
+				FOutpostActionBinding UseBinding;
+				const EOutpostInputDevice Dev = Snapshot.bUsingGamepad
+					? EOutpostInputDevice::Controller
+					: EOutpostInputDevice::KeyboardMouse;
+				if (Settings->FindBinding(Dev, TEXT("Use"), UseBinding) && UseBinding.IsBound())
+				{
+					KeyLabel = OutpostSettingsRules::FormatKeyLabel(
+						UseBinding.PrimaryKey, Snapshot.bUsingGamepad, Settings->GetData().ButtonLabels);
+				}
+			}
+			Snapshot.bHasInteractPrompt = true;
+			Snapshot.InteractKeyLabel = KeyLabel;
+			Snapshot.InteractActionText = ActionLabel;
+		}
+	}
+
+	// 5. Goggles (N) and Device (G) indicators in "Linie" — strictly hidden unless an active/usable item is equipped
+	// ("nachtsicht", "laterne", "puppe", "funk"; passive "staubbrille" never appears in the HUD).
+	Snapshot.GogglesGadget = FOutpostHudGadgetSnapshot();
+	Snapshot.DeviceGadget = FOutpostHudGadgetSnapshot();
+	if (const UOutpostInventoryComponent* Inv = AOutpostPlayerState::FindInventory(PlayerOwner))
+	{
+		const UOutpostSettings* Settings = UOutpostSettings::Get(this);
+		auto ResolveKeyStr = [Settings](const TCHAR* ActionName, const TCHAR* Fallback) -> FString
+		{
+			if (Settings)
+			{
+				FOutpostActionBinding B;
+				if (Settings->FindBinding(EOutpostInputDevice::KeyboardMouse, ActionName, B) && B.IsBound())
+				{
+					return OutpostSettingsRules::FormatKeyLabel(B.PrimaryKey, false, Settings->GetData().ButtonLabels);
+				}
+			}
+			return FString(Fallback);
+		};
+
+		const FOutpostItemInstance* EquippedGoggles = Inv->GetEquippedItem(EOutpostEquipSlot::Goggles);
+		const FName GogglesDefId = EquippedGoggles ? EquippedGoggles->DefId : NAME_None;
+		if (GogglesDefId != LastGogglesDefId)
+		{
+			LastGogglesDefId = GogglesDefId;
+			bGogglesActive = false;
+		}
+		if (OutpostHudLayout::ShouldShowGadgetInHud(GogglesDefId))
+		{
+			Snapshot.GogglesGadget.bVisible = true;
+			Snapshot.GogglesGadget.bActive = bGogglesActive;
+			Snapshot.GogglesGadget.CooldownSeconds = 0.f;
+			Snapshot.GogglesGadget.IconName = OutpostHudLayout::ResolveGadgetIconName(GogglesDefId);
+			Snapshot.GogglesGadget.KeyLabel = ResolveKeyStr(TEXT("Goggles"), TEXT("N"));
+		}
+
+		const FOutpostItemInstance* EquippedDevice = Inv->GetEquippedItem(EOutpostEquipSlot::Device);
+		const FName DeviceDefId = EquippedDevice ? EquippedDevice->DefId : NAME_None;
+		if (DeviceDefId != LastDeviceDefId)
+		{
+			LastDeviceDefId = DeviceDefId;
+			bDeviceActive = false;
+			DeviceCooldownSeconds = 0.f;
+		}
+		if (OutpostHudLayout::ShouldShowGadgetInHud(DeviceDefId))
+		{
+			Snapshot.DeviceGadget.bVisible = true;
+			Snapshot.DeviceGadget.bActive = bDeviceActive;
+			Snapshot.DeviceGadget.CooldownSeconds = DeviceCooldownSeconds;
+			Snapshot.DeviceGadget.IconName = OutpostHudLayout::ResolveGadgetIconName(DeviceDefId);
+			Snapshot.DeviceGadget.KeyLabel = ResolveKeyStr(TEXT("Device"), TEXT("G"));
+		}
+	}
+	if (const UOutpostInputRouter* Router = UOutpostInputRouter::Get(this))
+	{
+		Snapshot.bShowEverythingHeld = Router->IsActionActive(FName(TEXT("ShowEverything")));
 	}
 	else
 	{
-		Snapshot.ObjectiveDistanceMeters = 0.f;
+		Snapshot.bShowEverythingHeld = false;
 	}
 
 	// Debug readout (only shown when outpost.HudDebug 1)
