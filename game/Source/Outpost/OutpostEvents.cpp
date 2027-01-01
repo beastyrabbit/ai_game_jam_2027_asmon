@@ -1,5 +1,6 @@
 #include "OutpostEvents.h"
 
+#include "CollisionQueryParams.h"
 #include "Components/StaticMeshComponent.h"
 #include "Dom/JsonObject.h"
 #include "Dom/JsonValue.h"
@@ -34,6 +35,57 @@ namespace
 		}
 		Out = FVector(X, Y, Z);
 		return true;
+	}
+
+	bool IsSafeEvacuationSpot(
+		UWorld* World,
+		ACharacter* Char,
+		const FVector& CurrentPos,
+		FVector& InOutCandidate,
+		const FBox& HazardBox)
+	{
+		if (!World || !Char)
+		{
+			return false;
+		}
+		if (!World->FindTeleportSpot(Char, InOutCandidate, Char->GetActorRotation()))
+		{
+			return false;
+		}
+		if (HazardBox.IsInside(InOutCandidate))
+		{
+			return false;
+		}
+
+		// 1. Ground check: candidate MUST have walkable static ground beneath it (never teleport into void/pit).
+		FCollisionQueryParams GroundQuery(SCENE_QUERY_STAT(OutpostEventGround), false, Char);
+		FHitResult GroundHit;
+		const FVector TraceTop = InOutCandidate + FVector(0.f, 0.f, 60.f);
+		const FVector TraceBottom = InOutCandidate - FVector(0.f, 0.f, 260.f);
+		if (!World->LineTraceSingleByChannel(GroundHit, TraceTop, TraceBottom, ECC_WorldStatic, GroundQuery)
+			|| !GroundHit.bBlockingHit
+			|| GroundHit.ImpactNormal.Z < 0.5f)
+		{
+			return false;
+		}
+
+		// 2. Clear-path check: verify an unobstructed static path from CurrentPos to Candidate (direct or 2-segment corner step)
+		//    so characters are never teleported through closed walls/doors into unreachable rooms.
+		FCollisionQueryParams PathQuery(SCENE_QUERY_STAT(OutpostEventPath), false, Char);
+		const FVector StartEye = CurrentPos + FVector(0.f, 0.f, 50.f);
+		const FVector EndEye = InOutCandidate + FVector(0.f, 0.f, 50.f);
+		if (!World->LineTraceTestByChannel(StartEye, EndEye, ECC_WorldStatic, PathQuery))
+		{
+			return true;
+		}
+		// Allow stepping around a partial obstacle via one orthogonal midpoint (e.g. stepping back then sideways).
+		const FVector MidA(InOutCandidate.X, CurrentPos.Y, FMath::Max(StartEye.Z, EndEye.Z));
+		const FVector MidB(CurrentPos.X, InOutCandidate.Y, FMath::Max(StartEye.Z, EndEye.Z));
+		const bool bViaA = !World->LineTraceTestByChannel(StartEye, MidA, ECC_WorldStatic, PathQuery)
+			&& !World->LineTraceTestByChannel(MidA, EndEye, ECC_WorldStatic, PathQuery);
+		const bool bViaB = !World->LineTraceTestByChannel(StartEye, MidB, ECC_WorldStatic, PathQuery)
+			&& !World->LineTraceTestByChannel(MidB, EndEye, ECC_WorldStatic, PathQuery);
+		return bViaA || bViaB;
 	}
 
 	void CmdLukeOeffnen(const TArray<FString>&, UWorld* World)
@@ -535,6 +587,14 @@ AOutpostEvents::AOutpostEvents()
 	RootComponent->SetMobility(EComponentMobility::Movable);
 }
 
+bool AOutpostEvents::IsAuthoritativeServer() const
+{
+	// AOutpostEvents is spawned locally per world by AOutpostArena (bReplicates=false), so HasAuthority() alone is true on NM_Client!
+	// Explicitly exclude NM_Client so clients NEVER relocate characters or mutate authoritative collision/NavMesh.
+	const UWorld* World = GetWorld();
+	return World != nullptr && World->GetNetMode() != NM_Client && HasAuthority();
+}
+
 double AOutpostEvents::GetSharedServerTime() const
 {
 	const UWorld* World = GetWorld();
@@ -629,19 +689,23 @@ void AOutpostEvents::SpawnCosmeticDebris()
 void AOutpostEvents::SyncFromReplicatedState(const FOutpostWorldEventsState& State)
 {
 	ReplicatedState = State;
-	const double Now = GetSharedServerTime();
-	UpdateHatch(Now);
-	UpdateRaeumer(Now);
-	UpdateClockAndBell(Now);
-	UpdateFloorCollapse(Now);
+	EvaluateAtServerTimeForTests(GetSharedServerTime());
 }
 
-void AOutpostEvents::PushCharactersClearOfHatch(const FVector& HatchRestPosCm, const UStaticMeshComponent* HatchComp)
+void AOutpostEvents::EvaluateAtServerTimeForTests(double OverrideServerTime)
+{
+	UpdateHatch(OverrideServerTime);
+	UpdateRaeumer(OverrideServerTime);
+	UpdateClockAndBell(OverrideServerTime);
+	UpdateFloorCollapse(OverrideServerTime);
+}
+
+bool AOutpostEvents::PushCharactersClearOfHatch(const FVector& HatchRestPosCm, const UStaticMeshComponent* HatchComp)
 {
 	UWorld* World = GetWorld();
-	if (!World || !HasAuthority())
+	if (!World || !IsAuthoritativeServer())
 	{
-		return;
+		return true;
 	}
 
 	FBox HazardBox = OutpostEventRules::ComputeHatchRestHazardBox(HatchRestPosCm);
@@ -650,7 +714,7 @@ void AOutpostEvents::PushCharactersClearOfHatch(const FVector& HatchRestPosCm, c
 		HazardBox += HatchComp->Bounds.GetBox().ExpandBy(FVector(70.f, 70.f, 100.f));
 	}
 
-	// Candidate safe exit spots around the open hatch, ordered from nearest to guaranteed roadside clear spot.
+	// Candidate safe exit spots around the open hatch (every spot is verified for FindTeleportSpot, ground, and clear path).
 	const TArray<FVector> SafeOffsets = {
 		FVector(0.f, -260.f, 60.f),
 		FVector(0.f,  260.f, 60.f),
@@ -664,6 +728,7 @@ void AOutpostEvents::PushCharactersClearOfHatch(const FVector& HatchRestPosCm, c
 		FVector(0.f,  380.f, 90.f),
 	};
 
+	bool bAllClear = true;
 	for (TActorIterator<ACharacter> It(World); It; ++It)
 	{
 		ACharacter* Char = *It;
@@ -671,12 +736,12 @@ void AOutpostEvents::PushCharactersClearOfHatch(const FVector& HatchRestPosCm, c
 		{
 			continue;
 		}
+		const FVector Current = Char->GetActorLocation();
 		bool bMoved = false;
-		const FRotator Rot = Char->GetActorRotation();
 		for (const FVector& Offset : SafeOffsets)
 		{
 			FVector Candidate = HatchRestPosCm + Offset;
-			if (World->FindTeleportSpot(Char, Candidate, Rot) && !HazardBox.IsInside(Candidate))
+			if (IsSafeEvacuationSpot(World, Char, Current, Candidate, HazardBox))
 			{
 				Char->SetActorLocation(Candidate, false, nullptr, ETeleportType::TeleportPhysics);
 				bMoved = true;
@@ -685,11 +750,11 @@ void AOutpostEvents::PushCharactersClearOfHatch(const FVector& HatchRestPosCm, c
 		}
 		if (!bMoved)
 		{
-			// Guaranteed fallback outside the hatch rest box so nobody is ever entombed on frame 1.
-			const FVector GuaranteedSafe = HatchRestPosCm + FVector(0.f, -340.f, 100.f);
-			Char->SetActorLocation(GuaranteedSafe, false, nullptr, ETeleportType::TeleportPhysics);
+			// Never force an unverified teleport: hold hatch collision OFF until this character clears!
+			bAllClear = false;
 		}
 	}
+	return bAllClear;
 }
 
 void AOutpostEvents::UpdateHatch(double ServerTime)
@@ -699,8 +764,8 @@ void AOutpostEvents::UpdateHatch(double ServerTime)
 
 	FVector PosCm = FVector::ZeroVector;
 	float RollDeg = 0.f;
-	bool bCollisionActive = false;
-	OutpostEventRules::EvaluateHatchPose(HatchKeys, bTriggered, Elapsed, PosCm, RollDeg, bCollisionActive);
+	bool bWantCollision = false;
+	OutpostEventRules::EvaluateHatchPose(HatchKeys, bTriggered, Elapsed, PosCm, RollDeg, bWantCollision);
 
 	AOutpostScene* Scene = SceneRef.Get();
 	UStaticMeshComponent* Hatch = Scene ? Scene->GetHatchComponent() : nullptr;
@@ -710,16 +775,18 @@ void AOutpostEvents::UpdateHatch(double ServerTime)
 		Hatch->SetWorldLocationAndRotation(PosCm, FRotator(0.f, 0.f, RollDeg), false, nullptr, ETeleportType::TeleportPhysics);
 	}
 
-	// On the server, ALWAYS evacuate characters out of the hatch rest volume BEFORE enabling hatch collision!
-	if (bCollisionActive && !bHatchCollisionEnabled && HasAuthority())
+	// On the authoritative server ONLY (never NM_Client), evacuate characters BEFORE enabling hatch collision.
+	// If no verified safe ground spot is free, defer enabling hatch collision until the area clears!
+	bool bCanEnableCollision = bWantCollision;
+	if (bWantCollision && !bHatchCollisionEnabled && IsAuthoritativeServer())
 	{
-		PushCharactersClearOfHatch(PosCm, Hatch);
+		bCanEnableCollision = PushCharactersClearOfHatch(PosCm, Hatch);
 	}
 
-	bHatchCollisionEnabled = bCollisionActive;
+	bHatchCollisionEnabled = bCanEnableCollision;
 	if (Hatch)
 	{
-		Hatch->SetCollisionEnabled(bCollisionActive ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+		Hatch->SetCollisionEnabled(bCanEnableCollision ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
 	}
 
 	// Update steam/soot anchor visibility: transient steam fades after 4 s, persistent soot stays active.
@@ -733,22 +800,23 @@ void AOutpostEvents::UpdateHatch(double ServerTime)
 	}
 }
 
-void AOutpostEvents::PushCharactersClearOfRaeumer(const FVector& PushOffsetCm)
+bool AOutpostEvents::PushCharactersClearOfRaeumer(const FVector& PushOffsetCm)
 {
 	UWorld* World = GetWorld();
-	if (!World || !HasAuthority())
+	if (!World || !IsAuthoritativeServer())
 	{
-		return;
+		return true;
 	}
 	const AOutpostScene* Scene = SceneRef.Get();
 	if (!Scene)
 	{
-		return;
+		return true;
 	}
 	const FVector BaseMarkerPos = Scene->GetRaeumerMarkerTransform().GetLocation();
 	const FVector MarkerPos = BaseMarkerPos + PushOffsetCm;
 	const FBox HazardBox = OutpostEventRules::ComputeRaeumerHazardBox(BaseMarkerPos, PushOffsetCm);
 
+	bool bAllClear = true;
 	for (TActorIterator<ACharacter> It(World); It; ++It)
 	{
 		ACharacter* Char = *It;
@@ -757,26 +825,19 @@ void AOutpostEvents::PushCharactersClearOfRaeumer(const FVector& PushOffsetCm)
 			continue;
 		}
 		const FVector Current = Char->GetActorLocation();
-		const FRotator Rot = Char->GetActorRotation();
 		const float SideSign = (Current.Y >= MarkerPos.Y) ? 1.f : -1.f;
 		const float OtherSign = -SideSign;
 
-		// Try preferred side, opposite side, behind the bulldozer (+X east), then fixed roadside safe spots.
+		// Try preferred side, opposite side, behind the bulldozer (+X east), then fixed roadside spots.
+		// Every candidate MUST pass FindTeleportSpot + walkable ground + clear path!
 		const TArray<FVector> Candidates = {
-			// Preferred side (increasing clearance outside the blade)
 			FVector(Current.X, MarkerPos.Y + SideSign * 720.f, Current.Z + 30.f),
 			FVector(Current.X, MarkerPos.Y + SideSign * 860.f, Current.Z + 40.f),
-			Current + FVector(0.f, SideSign * 180.f, 30.f),
-			Current + FVector(0.f, SideSign * 340.f, 30.f),
-			// Opposite side (in case preferred side is blocked by a wall)
 			FVector(Current.X, MarkerPos.Y + OtherSign * 720.f, Current.Z + 30.f),
 			FVector(Current.X, MarkerPos.Y + OtherSign * 860.f, Current.Z + 40.f),
-			Current + FVector(0.f, OtherSign * 220.f, 30.f),
-			// Behind the bulldozer (east, +X)
 			MarkerPos + FVector(460.f, 0.f, 40.f),
 			MarkerPos + FVector(560.f, SideSign * 240.f, 40.f),
 			MarkerPos + FVector(560.f, OtherSign * 240.f, 40.f),
-			// Fixed roadside fallback points clear of the entire sweep path
 			BaseMarkerPos + FVector(520.f, SideSign * 850.f, 60.f),
 			BaseMarkerPos + FVector(520.f, OtherSign * 850.f, 60.f),
 		};
@@ -784,7 +845,7 @@ void AOutpostEvents::PushCharactersClearOfRaeumer(const FVector& PushOffsetCm)
 		bool bRelocated = false;
 		for (FVector Candidate : Candidates)
 		{
-			if (World->FindTeleportSpot(Char, Candidate, Rot) && !HazardBox.IsInside(Candidate))
+			if (IsSafeEvacuationSpot(World, Char, Current, Candidate, HazardBox))
 			{
 				Char->SetActorLocation(Candidate, false, nullptr, ETeleportType::TeleportPhysics);
 				bRelocated = true;
@@ -794,11 +855,11 @@ void AOutpostEvents::PushCharactersClearOfRaeumer(const FVector& PushOffsetCm)
 
 		if (!bRelocated)
 		{
-			// Last-resort guaranteed roadside point outside HazardBox so a player pinned between wall and blade is never trapped.
-			const FVector GuaranteedRoadside = BaseMarkerPos + FVector(520.f, SideSign * 880.f, 80.f);
-			Char->SetActorLocation(GuaranteedRoadside, false, nullptr, ETeleportType::TeleportPhysics);
+			// Never force an unverified teleport: pause the bulldozer until a safe path opens!
+			bAllClear = false;
 		}
 	}
+	return bAllClear;
 }
 
 void AOutpostEvents::UpdateRaeumer(double ServerTime)
@@ -812,31 +873,50 @@ void AOutpostEvents::UpdateRaeumer(double ServerTime)
 	if (!bTriggered)
 	{
 		bRaeumerFinalPushCleared = false;
+		bRaeumerPausedForSafety = false;
+		RaeumerAppliedProgress = 0.f;
 	}
 	const double Elapsed = bTriggered ? FMath::Max(0.0, ServerTime - ReplicatedState.RaeumerPushStartTime) : 0.0;
-	const float Progress = OutpostEventRules::EvaluateRaeumerPushProgress(bTriggered, Elapsed);
-	const FVector PushOffsetCm = A1PushCm * Progress;
+	const float TargetProgress = OutpostEventRules::EvaluateRaeumerPushProgress(bTriggered, Elapsed);
+	float EffectiveProgress = TargetProgress;
+
+	if (bTriggered && TargetProgress > 0.f)
+	{
+		const bool bNeedsClearance = (TargetProgress < 1.f) || !bRaeumerFinalPushCleared;
+		if (bNeedsClearance && IsAuthoritativeServer())
+		{
+			const FVector TargetOffsetCm = A1PushCm * TargetProgress;
+			if (!PushCharactersClearOfRaeumer(TargetOffsetCm))
+			{
+				// Safety stop: hold bulldozer at its previous safe progress rather than pushing through a pinned player!
+				bRaeumerPausedForSafety = true;
+				EffectiveProgress = RaeumerAppliedProgress;
+			}
+			else
+			{
+				bRaeumerPausedForSafety = false;
+				RaeumerAppliedProgress = TargetProgress;
+				if (TargetProgress >= 1.f)
+				{
+					bRaeumerFinalPushCleared = true;
+				}
+			}
+		}
+		else
+		{
+			bRaeumerPausedForSafety = false;
+			RaeumerAppliedProgress = TargetProgress;
+		}
+	}
+
+	const FVector PushOffsetCm = A1PushCm * EffectiveProgress;
 	const float TravelCm = static_cast<float>(PushOffsetCm.Size());
 
 	// Smooth blade lift during push (raises cleanly up to maxRad while advancing, then settles slightly in cleared pose).
-	const float LiftFactor = bTriggered ? FMath::Sin(Progress * PI * 0.75f) : 0.f;
+	const float LiftFactor = bTriggered ? FMath::Sin(EffectiveProgress * PI * 0.75f) : 0.f;
 	const float LiftRad = LiftCfg.MaxRad * FMath::Clamp(LiftFactor, 0.f, 1.f);
 	float ArmPitchDeg = 0.f, BladeX = 0.f, BladeZ = 0.f;
 	OutpostEventRules::EvaluateRaeumerLiftPose(LiftCfg, LiftRad, ArmPitchDeg, BladeX, BladeZ);
-
-	if (bTriggered && Progress > 0.f)
-	{
-		if (Progress < 1.f)
-		{
-			PushCharactersClearOfRaeumer(PushOffsetCm);
-		}
-		else if (!bRaeumerFinalPushCleared)
-		{
-			// Also run one final clearance pass when Progress reaches 1.0 (handles final step & late triggers).
-			PushCharactersClearOfRaeumer(PushOffsetCm);
-			bRaeumerFinalPushCleared = true;
-		}
-	}
 
 	FTransform MovedMarker = Scene->GetRaeumerMarkerTransform();
 	MovedMarker.AddToTranslation(PushOffsetCm);
@@ -965,7 +1045,7 @@ void AOutpostEvents::UpdateFloorCollapse(double ServerTime)
 			}
 		}
 
-		if (HasAuthority())
+		if (IsAuthoritativeServer())
 		{
 			for (FName Zone : CollapseCfg.DisableCollisionZones)
 			{

@@ -15,6 +15,7 @@
 #include "OutpostAudio.h"
 #include "OutpostEnemy.h"
 #include "OutpostGameMode.h"
+#include "OutpostInventory.h"
 #include "OutpostMovement.h"
 #include "OutpostShapes.h"
 #include "TimerManager.h"
@@ -570,10 +571,26 @@ void AOutpostCharacter::ServerShoot_Implementation(uint8 Index, FVector_NetQuant
 		UE_LOG(LogTemp, Verbose, TEXT("Shot rejected"));
 		return;
 	}
+	if (Enemy->IsInvulnerable())
+	{
+		return;
+	}
+	int64 ShotWeaponInstanceId = 0;
+	if (const UOutpostInventoryComponent* Inv = AOutpostPlayerState::FindInventory(this))
+	{
+		const bool bIsSidearmShot = Def.Id.Contains(TEXT("pistol"), ESearchCase::IgnoreCase);
+		const FOutpostItemInstance* ShotItem = bIsSidearmShot
+			? Inv->ResolveSidearmForSet(Inv->GetActiveWeaponSet())
+			: Inv->ResolveMainWeaponForSet(Inv->GetActiveWeaponSet());
+		if (ShotItem)
+		{
+			ShotWeaponInstanceId = ShotItem->InstanceId;
+		}
+	}
 	const FVector Direction = (End - From).GetSafeNormal();
 	const float Damage = Def.Damage * (Enemy->IsWeakspot(Part) ? Def.WeakspotMultiplier : 1.f);
 	Enemy->MulticastHit(Part, End, Direction, this);
-	if (Enemy->ApplyHit(Part, Damage, Direction, Def.Knockback))
+	if (Enemy->ApplyHit(Part, Damage, Direction, Def.Knockback, this, ShotWeaponInstanceId))
 	{
 		Kills++;
 	}
