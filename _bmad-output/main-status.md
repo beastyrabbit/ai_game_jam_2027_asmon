@@ -55,7 +55,7 @@ Stand 2027-01-01 17:15 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Concept Art: Figuren und Gegner | `concept-art-figuren/` | Trupp, Läufer und Waffen von sechs klugen Völkern vorläufig bestätigt. Beim User: Wiederbelebungsstab statt Seilwinde für den Hirten. Danach Brutmutter und Tender Ovid |
 | Concept Art: Titel und Logo | `concept-art-titel/` | **Vorläufig fertig**, vom User bestätigt. Titelbild `relikt-dch.webp`, Schriftzug `titel-marken.png`, Spielsymbol `zeichen-11.png`, Abzeichen `clemency-4.webp`. Reinzeichnung nach den 3D-Modellen |
 | Wissen zu Bild- und Videogeneratoren | nur lokal | **Fertig**, Leitfaden an Concept Art gegeben |
-| 3D-Pflanzen | `pflanzen/` auf Branch `jam/pflanzen` | Erste dichte Sumpflandschaft, 40 x 40 m, Commit 477f085. Jetzt Baumsturz, danach dunkle Baumschicht (08, 02, 09) und weniger bunte Farben |
+| 3D-Pflanzen | `pflanzen/` auf Branch `jam/pflanzen` | Dichte Sumpflandschaft 40 x 40 m und umgestürzter Baum A1, Commit f949141. Jetzt dunkle Baumschicht (08, 02, 09) und weniger bunte Farben |
 | Technik und Engine | `technik/` auf Branch `jam/technik` | **Unreal 5.9 ist gebaut, der Schießraum läuft** mit rund 92 Bildern pro Sekunde. Letzte Korrekturen an Licht, Waffe und Munition, dann Test über den Server |
 | 3D-Modelle | `modelle/` auf Branch `jam/modelle` | Läufer, Spucker, The Porter, Sturmgewehr, Dienstpistole und erste Fassung von Spare gebaut, Commit 2cd013a. Alles noch ohne Test in Unreal. Jetzt Grundkörper mit wechselbarer Rüstung |
 | 3D-Welt | `welt-modelle/` auf Branch `jam/welt` | Rohbau des Kerns, Innenhof und Cult-Teile in neuer Qualität, Commit 618c8e3. Jetzt Nest, danach drei Zustände des Hofs und der Bulldozer |
@@ -80,7 +80,7 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | 3D: Baukasten für Landedeck, Post Relief und Nest | Bilder bestätigt, Maße aus `raeume.md` | **läuft** |
 | U6 und U7: Wald mit PCG, Wind, Durchlaufen, Schwebewesen | graue Räume laufen, Pflanzen in Endqualität, Vorgaben in `concept-art-welt/3d/arten/bewegung.md` | wartet auf den Bau-PC |
 | U5, U8 bis U11: Käferfüße, Licht, Ton, Masse, Editorhilfe | siehe `technik/unreal-funktionen.md` | danach |
-| 3D: Bulldozer und Baumsturz | keine Bildvorlage nötig | Bulldozer bei 3D-Welt nach dem Nest, Baumsturz bei 3D-Pflanzen aus vorhandenen Bausteinen |
+| 3D: Bulldozer und Baumsturz | keine Bildvorlage nötig | Baumsturz gebaut, Bewegung in Unreal offen. Bulldozer bei 3D-Welt nach dem Nest |
 | 3D: Pflanzenbaukasten | Schirmbaum und Segelstaude gefallen dem User | **läuft**. Wie viele Arten in den Platz passen, wird gemessen |
 | Aufträge 1, 2, 3, 5, 6a: Packen, graue Räume, Laufwege, Lasttest, Importtest | Engine gebaut, Bau-PC frei | 2 und 1 gegengelesen und korrigiert, 3 in Arbeit. Kompilieren wartet auf den Bau-PC |
 | Pflanzen in Unreal vergleichen: fertiges Modell gegen Bausteinliste | Auftrag 6a, Testpaket auf `jam/pflanzen`, Commit aba64b1 | wartet auf den Bau-PC |
