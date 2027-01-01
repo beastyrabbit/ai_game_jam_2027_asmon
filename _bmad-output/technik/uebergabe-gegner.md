@@ -1,3 +1,42 @@
+# Übergabe Auftrag 10: Die beiden Bosse (The Porter & Brutmutter)
+
+**Status (Teil 1 — The Porter):** **Geschrieben, nicht kompiliert** (kein Bau-PC in diesem Thread; Bau und Test laufen über den Thread „Bau und Test“).  
+**Branch:** `jam/gegner` — aufgebaut auf dem gemeinsamen Stand `origin/jam/spiel` (`8d7fb00`, inkl. Quests, Menüs, Inventar und `c60adfd`).  
+**Hinweis zum Merge von `8d7fb00`:** In `OutpostEnemy.cpp::ApplyHit` wurde ein Scope-Kompilierfehler aus dem Gesamtstand mitbehoben (`AttackerChar` war im `if`-Block deklariert, wurde danach aber für `LastKillingWeaponDefId` nochmals gelesen).
+
+---
+
+## Teil 1: `OutpostBoss.*`, `bosses.json` und The Porter
+
+- **Neue Dateien:**
+  - `game/Source/Outpost/OutpostBoss.h` / `OutpostBoss.cpp`: reine testbare Boss-Regeln (`OutpostBossRules`), replizierte Boss-Komponente `UOutpostBossComponent` (für normale Gegner komplett inaktiv ohne Tick-Kosten), nicht-replizierter Visual-Overlay-Actor `AOutpostBossPropActor` für Säulenschäden.
+  - `game/Content/Data/bosses.json`: strikt typisierte Bossdaten für `porter` (Halle `raum5_porter` mit den 4 exakten Säulen aus `graybox.json`) und `broodmother` (Höhle `nest6_hoehle` mit 3 Felsen, 4 Eierhaufen, Phase 1 aktiv sowie Phase 2 & 3 rein datengetrieben vorbereitet).
+  - `game/Source/Outpost/Tests/OutpostBossTests.cpp`: 6 automatisierte Tests (ohne unseren Code rot).
+- **Erweiterte Daten & minimale Anbindung:**
+  - `game/Content/Data/attacks.json`: neue Boss-Angriffe (`porter_charge_line` 1,25 s, `porter_slam_cone` 1,10 s sowie die Phase-1-Angriffe der Brutmutter, alle mit voller Bodenwarnzeit `>= 1,0 s`).
+  - `game/Content/Data/enemies.json`: neue Einträge `porter` (`scale: 1.9`) und `broodmother` (`scale: 3.0`); bestehende Gegner (`runner`, `runner_old`, `spitter`, `shepherd`, `shooter`, `spitter_caustic`) unverändert.
+  - `game/Source/Outpost/OutpostData.h` / `OutpostData.cpp`: lädt `bosses.json` und bietet `FindBossById` / `FindBossIndexByQuestTag`.
+  - `game/Source/Outpost/OutpostEnemy.h` / `OutpostEnemy.cpp`: bindet `UOutpostBossComponent` sauber über `SetQuestEnemyTag` (`Enemy.Miniboss.Porter` / `Enemy.Boss.BroodMother`) oder direktes `Activate` an; `OutpostQuest` ruft unverändert `ApplyStatOverrides` auf und wartet auf den Tod (`NotifyEnemyKilled`).
+- **The Porter — Verhalten & Lesbarkeit ohne Text:**
+  - **Umriss & Sockel:** Massiger dunkler Brecher mit großem rostigem, vorn eingewachsenem Eisentor (`GearPart = 10` + Seitenflügel `Part 2/3` + Querbalken `Part 4`) und leuchtend bernsteinfarbenem Rückenkern (`AccessoryPart = 9`, `IsWeakspot == true`). Alle 11 Trefferzonen haben benannte Sockel (`Socket_Porter_GateShield`, `Socket_Porter_BackCore`, `Socket_Porter_Torso`, …) für den späteren Modelltausch; `ECC_Camera` wird an Kapsel und allen Meshes ignoriert.
+  - **Frontpanzer vs. Rücken-Schwachstelle:** Treffer von vorn aufs Tor richten nur ~8 % Schaden an (metallische Funken); Treffer von hinten auf den Rückenkern verursachen `1,75x` und während des Feststeckens an einer Säule **`2,40x`** Schaden (leuchtend pulsierender Kern, nach vorn geneigte Haltung).
+  - **Angekündigter Ansturm & Säulen-Feststecken:** Kündigt den Ansturm `1,25 s` vorher über `OutpostAttack` (`porter_charge_line`) als gut lesbaren Bodenstreifen an und stürmt erst danach los. **Nur während eines aktiven Ansturms** (`Charging`) führt ein Treffer gegen eine der 4 Hallensäulen zum Feststecken (`StuckInPillar`, `4,8 s`). Normales Laufen oder Wandkontakt löst nie `StuckInPillar` aus.
+  - **Säulenschaden & Anti-Einklemmen:** Getroffene Säulen zeigen sichtbare Risse und Trümmer (`PillarDamageStages` 1..3), bleiben aber immer stehen. `ComputeAntiWallPinAdjustment` bremst den Porter vor einer Wand-/Säulenklemme ab und schiebt Spieler seitlich frei, sodass niemand eingeklemmt wird.
+  - **Selbstbefreiung & sicheres Kampfende:** Verkeilt sich der Porter (`SelfUnstickSeconds = 2,8 s`), löst er sich selbst auf einen freien Hallenpunkt (`FindClearUnstickSpot`). Selbst ohne Säulennutzung endet der Kampf durch durchgängigen Schaden sicher.
+  - **6 Läufer in 2 Schüben:** 3 Läufer ab 75 % Leben (oder 1. Säulen-Stun), 3 weitere ab 40 % Leben (oder 3. Säulen-Stun), bei Tod oder Rücksetzen sauber abgeräumt.
+  - **Rücksetzen nach Spielertod / Neuladen:** Stirbt der Spieler (oder leert sich die Halle nach einem Tod), setzt `ResetBossEncounter()` Leben, Phase, Säulenschäden, Läufer-Schübe und Startposition sauber zurück. Bei Laden mitten im Kampf startet `OutpostQuest` über `encounterSpawns` einen frischen Boss im Ausgangszustand.
+- **Automatisierte Tests (`OutpostBossTests.cpp`):**
+  - `Outpost.Boss.DataJsonStrict`
+  - `Outpost.Boss.PorterPillarStunOnlyOnCharge`
+  - `Outpost.Boss.PorterFrontVsRearDamage`
+  - `Outpost.Boss.AttacksFullWarningTime`
+  - `Outpost.Boss.PorterAlwaysTerminatesAndAntiPin`
+  - `Outpost.Boss.PorterResetOnPlayerDeath`
+- **Optionaler Wunsch an Technik (nicht blockierend):** In `OutpostCharacter.cpp:804` nutzt `ServerShoot` aktuell `250.f * Enemy->Def().Scale` statt `250.f * Enemy->GetEffectiveScale()`. Durch das automatische Umschalten auf den `porter`/`broodmother`-Eintrag in `enemies.json` funktioniert das Schießen bereits heute zuverlässig; eine Umstellung auf `GetEffectiveScale()` wäre langfristig dennoch sauberer.
+- **Geprüfte UE-5.9.0-API (`github.com/UnrealEngine/UnrealEngine`, Tag `5.9.0-release`):** `UActorComponent::SetIsReplicatedByDefault` (`ActorComponent.h:1475`), `UWorld::SweepSingleByObjectType` (`World.h:2300`).
+
+---
+
 # Übergabe Auftrag 4: Spucker, Hirte und Schütze
 
 **Status (Teil 1 + Teil 2 + Anschluss an `a066f78` vollständig):** **Geschrieben, nicht kompiliert** (kein Bau-PC in diesem Thread; Bau und Test laufen über den Thread „Bau und Test“).  

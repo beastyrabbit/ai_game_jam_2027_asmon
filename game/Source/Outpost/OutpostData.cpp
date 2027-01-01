@@ -27,8 +27,10 @@ void UOutpostData::Initialize(FSubsystemCollectionBase& Collection)
 	LoadFile(TEXT("weapons.json"), WeaponFile);
 	LoadFile(TEXT("enemies.json"), EnemyFile);
 	LoadFile(TEXT("attacks.json"), AttackFile);
-	checkf(WeaponFile.Weapons.Num() > 0 && WeaponFile.Sights.Num() > 0 && EnemyFile.Enemies.Num() > 0 && AttackFile.Attacks.Num() > 0,
-		TEXT("weapons.json, enemies.json or attacks.json is empty"));
+	LoadFile(TEXT("bosses.json"), BossFile);
+	checkf(WeaponFile.Weapons.Num() > 0 && WeaponFile.Sights.Num() > 0 && EnemyFile.Enemies.Num() > 0
+		&& AttackFile.Attacks.Num() > 0 && BossFile.Bosses.Num() > 0,
+		TEXT("weapons.json, enemies.json, attacks.json or bosses.json is empty"));
 }
 
 const FOutpostAttackDef* UOutpostData::FindAttack(const FString& AttackId) const
@@ -36,6 +38,33 @@ const FOutpostAttackDef* UOutpostData::FindAttack(const FString& AttackId) const
 	return AttackFile.Attacks.FindByPredicate([&AttackId](const FOutpostAttackDef& Def)
 	{
 		return Def.Id.Equals(AttackId, ESearchCase::IgnoreCase);
+	});
+}
+
+const FOutpostBossDef* UOutpostData::FindBossById(const FString& BossId) const
+{
+	const int32 Index = FindBossIndexById(BossId);
+	return BossFile.Bosses.IsValidIndex(Index) ? &BossFile.Bosses[Index] : nullptr;
+}
+
+int32 UOutpostData::FindBossIndexById(const FString& BossId) const
+{
+	return BossFile.Bosses.IndexOfByPredicate([&BossId](const FOutpostBossDef& Def)
+	{
+		return Def.Id.Equals(BossId, ESearchCase::IgnoreCase);
+	});
+}
+
+int32 UOutpostData::FindBossIndexByQuestTag(FName QuestTag) const
+{
+	if (QuestTag.IsNone())
+	{
+		return INDEX_NONE;
+	}
+	const FString TagStr = QuestTag.ToString();
+	return BossFile.Bosses.IndexOfByPredicate([&TagStr](const FOutpostBossDef& Def)
+	{
+		return !Def.QuestTag.IsEmpty() && Def.QuestTag.Equals(TagStr, ESearchCase::IgnoreCase);
 	});
 }
 

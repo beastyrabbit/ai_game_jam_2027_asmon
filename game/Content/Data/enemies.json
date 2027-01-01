@@ -64,6 +64,26 @@
 			"usesCover": false, "shotsBeforeReposition": 0,
 			"canRevive": false, "reviveRange": 0, "reviveSeconds": 0, "reviveCooldown": 0,
 			"hasWeakspotAccessory": true, "accessoryHealth": 50, "flankWeight": 0.85, "dismemberDamage": 55
+		},
+		{
+			"id": "porter", "name": "The Porter", "health": 1200, "scale": 1.9, "speed": 360,
+			"attackDamage": 28, "attackRange": 280, "attackWindup": 1.1, "attackInterval": 2.4,
+			"plateColor": [0.18, 0.16, 0.15], "fleshColor": [0.88, 0.42, 0.08], "corpseSeconds": 14,
+			"role": "boss", "visualStyle": "porter", "accentColor": [1.0, 0.62, 0.12], "partOverrides": [],
+			"attacks": ["porter_charge_line", "porter_slam_cone"], "preferredMinRange": 0, "preferredMaxRange": 0,
+			"usesCover": false, "shotsBeforeReposition": 0,
+			"canRevive": false, "reviveRange": 0, "reviveSeconds": 0, "reviveCooldown": 0,
+			"hasWeakspotAccessory": true, "accessoryHealth": 0, "flankWeight": 0.0, "dismemberDamage": 9999
+		},
+		{
+			"id": "broodmother", "name": "Die Brutmutter", "health": 2400, "scale": 3.0, "speed": 320,
+			"attackDamage": 32, "attackRange": 340, "attackWindup": 1.35, "attackInterval": 3.2,
+			"plateColor": [0.14, 0.13, 0.15], "fleshColor": [0.92, 0.56, 0.10], "corpseSeconds": 18,
+			"role": "boss", "visualStyle": "broodmother", "accentColor": [1.0, 0.76, 0.18], "partOverrides": [],
+			"attacks": ["brood_claw_swipe", "brood_acid_arc", "brood_roots_inner", "brood_roots_outer", "brood_scream"], "preferredMinRange": 0, "preferredMaxRange": 0,
+			"usesCover": false, "shotsBeforeReposition": 0,
+			"canRevive": false, "reviveRange": 0, "reviveSeconds": 0, "reviveCooldown": 0,
+			"hasWeakspotAccessory": true, "accessoryHealth": 0, "flankWeight": 0.0, "dismemberDamage": 9999
 		}
 	],
 	"wave": { "alive": 14, "respawnSeconds": 1.5, "oldEvery": 7 }
