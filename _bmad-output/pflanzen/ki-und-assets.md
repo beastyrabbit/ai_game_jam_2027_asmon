@@ -28,3 +28,7 @@ Codex und Blender erstellten den Baumsturz nach der internen Teileliste ohne zus
 ## Dunkle Baumschicht
 
 Codex entwickelte mit Python und Blender die Familien 08, 02 und 09 anhand des internen Artenblatts und die zweite Bepflanzung der Sumpfprobe. Die drei alten Ansichten stammen aus der ersten dichten Bepflanzung dieses Projekts. Für die Blätter, Wurzeln, Steine und den Waldboden werden dieselbe selbst erzeugte Farbtafel und die oben genannten Fotos genutzt. Keine weiteren Fremdassets oder Bildanfragen.
+
+## Goldschirme und vier Artengruppen
+
+Codex überarbeitete mit Python und Blender 5.3.1 die Bepflanzung, die Windtreppe und die 15 übrigen Formen des internen Artenblatts. Die Vergleichsbilder zeigen links die vorherige dunkle Waldschicht aus dem eigenen Stand 5eee28e. Die neuen Formen verwenden die vorhandene Farbtafel mit denselben oben genannten Fotos. Keine zusätzlichen Fremdmodelle, Fotos oder Bildanfragen.

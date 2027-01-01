@@ -167,9 +167,9 @@ if (folder / "Sumpf-Dach.webp").exists():
     panel.save(folder / "Sumpf-Vergleich.webp", quality=94, method=6)
 
 
-# Compare identical viewpoints with the first densely planted marsh.
+# Compare identical viewpoints with the previous forest.
 def previous_view(name):
-    version = "477f085:_bmad-output/pflanzen/bilder/" + name + ".webp"
+    version = "5eee28e:_bmad-output/pflanzen/bilder/" + name + ".webp"
     data = subprocess.run(
         ["git", "cat-file", "--filters", version], capture_output=True
     )
@@ -188,7 +188,7 @@ if all(old):
             x, y = j * 1300, i * 777
             draw.text(
                 (x + 14, y + 8),
-                label + (" · Erste Bepflanzung" if j == 0 else " · Alter Sumpfwald"),
+                label + (" · Dunkle Baumschicht" if j == 0 else " · Mit Goldschirmen"),
                 font=font,
                 fill="#fdf1d9",
             )

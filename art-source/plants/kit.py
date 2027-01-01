@@ -7,9 +7,18 @@ exec((src / "forms.py").read_text())
 exec((src / "veil.py").read_text())
 exec((src / "ground.py").read_text())
 exec((src / "forest.py").read_text())
+exec((src / "pond.py").read_text())
 
 
 def library(key, l):
+    if key == "Pilz":
+        return shelf_cap(l)
+    if key == "Loch":
+        return pumice(l)
+    if key == "Tellerblatt":
+        return raft(l)
+    if key == "Saum":
+        return fringe(l)
     if key == "Mantel":
         return mantle(l)
     if key in ("Welle", "Moos", "Stein", "Kriecher", "Ried", "UferRanke"):
@@ -161,17 +170,17 @@ def library(key, l):
             if key == "Kelch":
                 return V(
                     (
-                        0.22 * t + 0.19 * sin(pi * t) ** 2,
-                        0.18 * u * (0.15 + 0.85 * sin(2.4 * t)),
-                        0.61 * t + 0.04 * u * u * t,
+                        0.158 * t + 0.145 * sin(pi * t) ** 0.86 + 0.194 * t**5,
+                        0.172 * u * (0.11 + 0.89 * sin(2.25 * t)),
+                        0.62 * t + 0.074 * u * u * t - 0.052 * t**7,
                     )
                 )
             if key == "Feder":
                 return V(
                     (
                         0.72 * t,
-                        0.17 * u * w * (0.68 + 0.32 * cos(14 * pi * t)),
-                        0.92 * t - 0.18 * t * t - 0.065 * abs(u) * w,
+                        0.156 * u * w * (0.83 + 0.17 * cos(14 * pi * t)),
+                        1.37 * t - 0.55 * t**3 - 0.065 * abs(u) * w,
                     )
                 )
             if key == "Lanze":
@@ -184,7 +193,13 @@ def library(key, l):
                 )
             raise ValueError(key)
 
-        rows = (16, 9, 5, 3) if key == "Feder" else (9, 6, 4, 2)
+        rows = (
+            (42, 14, 7, 3)
+            if key == "Feder"
+            else (19, 9, 5, 3)
+            if key == "Kelch"
+            else (13, 6, 4, 2)
+        )
         s.strip(
             [
                 [
@@ -196,6 +211,15 @@ def library(key, l):
                 for t in [0.008 + 0.984 * k for k in grid(rows[l])]
             ]
         )
+        if key == "Feder" and not l:
+            steps = grid(24)
+            s.tube(
+                [point(t, 0) for t in steps],
+                [0.014 * (1.07 - t) for t in steps],
+                4,
+                8,
+                wind=[t * t for t in steps],
+            )
     return s
 
 
@@ -560,11 +584,10 @@ def run():
             models.append(lods[0])
         else:
             models.append(shapes[0].mesh(name + "_source", 100))
-            if spec["number"] in (2, 8, 9, 19, 21, 23, 25):
-                for level in (1, 2):
-                    preview = shapes[level].mesh(name + "_preview" + str(level), 100)
-                    preview.data.use_fake_user = True
-                    bpy.data.objects.remove(preview, do_unlink=True)
+            for level in (1, 2):
+                preview = shapes[level].mesh(name + "_preview" + str(level), 100)
+                preview.data.use_fake_user = True
+                bpy.data.objects.remove(preview, do_unlink=True)
 
     for key in ("Ried", "UferRanke"):
         get(key)
@@ -577,7 +600,9 @@ def run():
     for fam, shape in far.items():
         group, lods = export("SM_F_" + fam, [shape], out / "far")
         discard(group)
-    write(out / "plants.json", records)
+    (out / "plants.json").write_text(
+        json.dumps(records, ensure_ascii=False, separators=(",", ":")) + "\n"
+    )
     write(docs / "models.json", report)
     write(docs / "species.json", library_stats)
     material()

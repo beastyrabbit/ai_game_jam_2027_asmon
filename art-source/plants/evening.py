@@ -203,7 +203,8 @@ def singles():
         ob.hide_render = True
     sun((0.51, 0.64, -0.42), 3.7, (1, 0.68, 0.49))
     sun((0.45, -0.91, -0.22), 8.7, (1, 0.44, 0.115))
-    scene.world.color = (0.41, 0.3, 0.38)
+    sun((-0.41, 0.65, -0.75), 1.65, (0.78, 0.82, 1.0))
+    scene.world.color = (0.58, 0.49, 0.53)
     scene.render.resolution_x = 850
     scene.render.resolution_y = 550
     scene.cycles.samples = 4
@@ -219,6 +220,10 @@ def singles():
         if (
             number in (1, 5, 11)
             or not spec["sheet"]
+            or (
+                "group" in sys.argv
+                and number not in map(int, sys.argv[sys.argv.index("group") + 1 :])
+            )
             or ("ground" in sys.argv and number not in (2, 8, 9, 19, 21, 23, 25))
         ):
             continue
@@ -253,7 +258,7 @@ if "detail" in sys.argv:
     ground.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.9
     plane.data.materials.append(ground)
     for spec, ob in zip(specs, models):
-        if spec["number"] not in (19, 21, 23, 25):
+        if spec["number"] not in (19, 20, 21, 22, 23, 24, 25):
             continue
         ob.hide_render = False
         xs = [v.co.x for v in ob.data.vertices]
@@ -261,8 +266,11 @@ if "detail" in sys.argv:
         height = max(v.co.z for v in ob.data.vertices)
         ob.location = (-(min(xs) + max(xs)) * 0.5, -(min(ys) + max(ys)) * 0.5, 0)
         width = max(max(xs) - min(xs), max(ys) - min(ys), height * 1.7)
+        plane.location.z = -width * 0.25 if spec["number"] == 22 else -1
         camera(
-            (width * 0.31, -width * 1.65, width * 0.96),
+            (width * 0.35, -width * 1.65, width * 0.32)
+            if spec["number"] == 24
+            else (width * 0.31, -width * 1.65, width * 0.96),
             (0, 0, height * 0.4),
             width * 1.38,
         )

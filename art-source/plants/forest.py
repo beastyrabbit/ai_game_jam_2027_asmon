@@ -100,6 +100,17 @@ def old_tree(spec, put, branch, rng):
                 0.37,
             )
 
+    def thicket(p, k, phase):
+        # Overlapping tufts spill down from the leeward side.
+        put("Mantel", p, phase, (k, k * 0.82, k * 0.94), -0.13)
+        for i in range(5):
+            a = phase + i * 2.39
+            q = p + ray(a) * k * r(0.3, 0.55) + Z * k * r(-0.16, 0.11)
+            branch(p, q, 0.149 * k)
+            put("Mantel", q, a, (k * r(0.42, 0.76), k * 0.54, k * 0.71), r(-0.31, 0.27))
+            put("Bart", q, a, (0.77 * k, 0.66 * k, r(0.50, 1.52) * k))
+            put("Saum", q, a, (k * 0.52, k * 0.52, k * 0.67), 0.031 * sin(i))
+
     def shelf(p, k):
         put(
             "Mantel",
@@ -129,16 +140,16 @@ def old_tree(spec, put, branch, rng):
             q = V((x * width, r(-0.066, 0.066), z))
             braid(p, q, 0.48 - 0.075 * j, j)
             if j >= 2:
-                a = (0.14, -0.43, 2.45)[j - 2] + r(-0.26, 0.26)
+                a = (0.31, -0.82, 2.11)[j - 2] + r(-0.26, 0.26)
                 end = (
                     q
-                    + ray(a) * width * (0.47, 0.36, 0.19)[j - 2]
-                    + Z * (0.045, 0.056, 0.112)[j - 2]
+                    + ray(a) * width * (0.37, 0.23, 0.145)[j - 2]
+                    + Z * (0.115, 0.015, 0.045)[j - 2]
                 )
                 bend = q.lerp(end, 0.48) + Z * 0.045
                 branch(q, bend, 0.21 - 0.019 * j)
                 branch(bend, end, 0.102)
-                shelf(end, (0.51, 0.49, 0.59)[j - 2])
+                thicket(end, (0.62, 0.68, 0.78)[j - 2], a)
             p = q
     elif n == 2:
         for sign in (-1, 1):
@@ -225,4 +236,34 @@ def far_forest(spec):
             )
     h = max(p.z for p in s.points)
     s.points = [p / h for p in s.points]
+    return s
+
+
+def fringe(l):
+    s = Shape(l)
+    rng = Random(812)
+    for i in range((15, 8, 4, 2)[l]):
+        a = rng.uniform(-1.11, 1.11)
+        d = ray(a)
+        b = d.cross(Z)
+        h = rng.uniform(0.09, 0.26)
+        k = rng.uniform(0.42, 0.81)
+        w = rng.uniform(0.026, 0.061)
+        s.strip(
+            [
+                [
+                    s.point(
+                        d * k * t
+                        + b * w * u * sin(t * pi)
+                        + Z * (h * sin(t * pi * 0.95) - 0.12 * t**6 + 0.017 * u * u),
+                        1,
+                        0.5 + 0.18 * u,
+                        t,
+                        t * t * 0.43,
+                    )
+                    for u in (-1, 1)
+                ]
+                for t in [0.005 + 0.99 * x for x in grid((9, 5, 3, 2)[l])]
+            ]
+        )
     return s

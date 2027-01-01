@@ -18,13 +18,17 @@ Der Schirmbaum hat jetzt verzweigte Rippen, unregelmäßige Rindenplatten, ausge
 
 | Familie | Höhen | Wuchs |
 |---|---|---|
-| [08 Windtreppe](bilder/08-Windtreppe.webp) | 7, 10 und 12 m | Gebogener Stamm mit drei windschiefen, flachen Kronen |
+| [08 Windtreppe](bilder/08-Windtreppe.webp) | 7, 10 und 12 m | Breite, ineinandergreifende Kronen mit Hängemoos und goldenem Blattsaum |
 | [02 Hohlstamm](bilder/02-Hohlstamm.webp) | 16, 20 und 24 m | Zwei verwachsene Stammhälften mit einer Öffnung über dem Boden und seitlichen Pilzen |
 | [09 Netzbogen](bilder/09-Netzbogen.webp) | 6, 8 und 10 m | Tragender und äußerer Wurzelbogen mit bewachsenen Verbindungen |
 
-Die drei Familien teilen Stelzwurzeln und bewachsene Kronenäste. Der Baustein SM_P_Mantel trägt verzweigte Äste, Blattbüschel und hängende Fäden. Rot steuert den Wind bis 0,39 an Blattspitzen und 0,63 an den Fäden. Die drei Größen je Familie unterscheiden sich auch in Breite, Neigung und Verteilung der Äste. Die Fernform je Familie bildet die mittlere Variante ab. Prüfen, wann ihre Umrisse beim Umschalten auffallen. Die Nahstufe des Hohlstamms hat 138.036 Dreiecke, die Windtreppe 97.034 und der Netzbogen 56.684. In der Landschaftsprobe werden im Hintergrund die mittleren Stufen verwendet. Laufzeit und Schaltabstände in Unreal stehen noch aus.
+Die drei Familien teilen Stelzwurzeln und bewachsene Kronenäste. Der Baustein SM_P_Mantel trägt verzweigte Äste, Blattbüschel und hängende Fäden. Rot steuert den Wind bis 0,39 an Blattspitzen und 0,63 an den Fäden. Die drei Größen je Familie unterscheiden sich auch in Breite, Neigung und Verteilung der Äste. Die Fernform je Familie bildet die mittlere Variante ab. Prüfen, wann ihre Umrisse beim Umschalten auffallen. Die Nahstufe des Hohlstamms hat 153.758 Dreiecke, die Windtreppe 114.878 und der Netzbogen 56.684. In der Landschaftsprobe werden im Hintergrund die mittleren Stufen verwendet. Laufzeit und Schaltabstände in Unreal stehen noch aus.
 
 Die drei Segel der Staude 11 wachsen steiler. Die Krümmung sitzt jetzt hauptsächlich an der Spitze. Die beiden seitlichen Segel können einander aus einzelnen Richtungen überdecken.
+
+## Speicherbedarf
+
+Die 72 FBX, das gemeinsame Farbbild und die beiden Platzierungslisten belegen zusammen 19.566.994 Byte vor dem Import. Darin stecken 8.127.624 Byte für sechs Fertigmodelle, die auch als Bauanleitung vorliegen. Falls der Importtest die Teile bestätigt und der Platz knapp wird, diese sechs Vergleichsmodelle beim Packen auslassen. Dann bleiben 11.439.370 Byte Quelldaten. Erst die Messung im gepackten Spiel zeigt die tatsächliche Größe.
 
 ## Test für die Technik
 
@@ -32,7 +36,7 @@ Aus [plants](../../art-source/export/plants/) nur die genannten Dateien verwende
 
 Wie bei den grauen Räumen gilt Unreal in cm, Z oben, cm als Position XYZ, yaw, pitch und roll in Grad als FRotator, scale lokal XYZ vor der Drehung. Import mit Maßstab 1, LOD-Gruppen und Punktfarben übernehmen, keine automatischen Kollisionen. UCX gehört jeweils zum LOD0. Die dünnen Stelzen der Stauden bleiben frei. Die dicken Wurzeln tragen je drei konvexe Körper. Keine Kollision an Blättern oder Früchten. Die Fernform ist 100 cm hoch und erhält den Faktor height_cm / 100. Beim Tausch nur die sichtbare Form wechseln, die Kollision erhalten.
 
-Ein Material M_Wetland, beidseitiges Laub, deckend, ein gemeinsames Farbbild 2048 × 2048 in sRGB. Alpha enthält Relief für die Adern, keine Deckkraft. Punktfarben linear übernehmen. Rot ist die Windstärke von 0 am Stamm bis 1 an den Spitzen. Kapsel und Faden nutzen gemeinsam 0,48 am Aufhängepunkt. Grün markiert die Blattfläche für durchfallendes Licht (32 %), Blau die Leuchtfarbe der Kapsel (Faktor 1,38), Alpha ist am Faden 0 am Ansatz und 1 am unteren Ende sowie auf der Kapsel. Auf allen übrigen Teilen bleibt Alpha 0. Bei der Harzkapsel sinkt die Rauheit von 0,63 auf 0,17. Das Knotennetz in der Blender-Datei dient als Vorlage, das Unreal-Material wird einmal zentral benötigt. Das FBX enthält den Materialplatz. Die Bildrate von 60 und das Ziel von 20 MB sind erst im gepackten Spiel prüfbar.
+Ein Material M_Wetland, beidseitiges Laub, deckend, ein gemeinsames Farbbild 2048 × 2048 in sRGB. Alpha enthält Relief für die Adern, keine Deckkraft. Punktfarben linear übernehmen. Rot ist die Windstärke von 0 am Stamm bis 1 an den Spitzen. Kapsel und Faden nutzen gemeinsam 0,48 am Aufhängepunkt. Grün markiert die Blattfläche für durchfallendes Licht (32 %), Blau die Leuchtstärke (Faktor 1,38 bei voller Stärke, beim Blasenbusch reicht der Kanal bis 0,35), Alpha ist am Faden 0 am Ansatz und 1 am unteren Ende sowie auf der Kapsel. Auf allen übrigen Teilen bleibt Alpha 0. Bei der Harzkapsel sinkt die Rauheit von 0,63 auf 0,17. Das Knotennetz in der Blender-Datei dient als Vorlage, das Unreal-Material wird einmal zentral benötigt. Das FBX enthält den Materialplatz. Die Bildrate von 60 und das Ziel von 20 MB sind erst im gepackten Spiel prüfbar.
 
 ### Bewegung und Kollision
 
@@ -58,18 +62,21 @@ nice -n 15 flock /tmp/jam-blender-render.lock blender -b --factory-startup -t 5 
 nice -n 15 blender -b --factory-startup -t 5 --python-exit-code 1 -P art-source/plants/check.py
 ```
 
-Die Kontrolle lädt die gespeicherte Blender-Datei, liest alle FBX erneut ein und vergleicht jeden Punkt der drei nahen Stufen der fertigen Modelle mit den aus JSON zusammengesetzten Teilen. Für 02, 08, 09, 19, 21, 23 und 25 prüft sie ebenfalls die drei nahen Stufen gegen die gespeicherten Blender-Modelle. Bei den übrigen Bauanleitungen ohne Fertigmodell prüft sie die erste Stufe. Toleranz 0,002 cm. Die größte Abweichung lag unter 0,00055 cm. Die Kontrolle ersetzt den Importtest in Unreal nicht.
+Die Kontrolle lädt die gespeicherte Blender-Datei, liest alle FBX erneut ein und vergleicht jeden Punkt der drei nahen Stufen der fertigen Modelle mit den aus JSON zusammengesetzten Teilen. Bei den 32 Formen ohne Fertigmodell vergleicht sie die drei nahen Stufen mit den gespeicherten Blender-Modellen. Zusammen sind das 114 Vergleiche für 38 Formen. Toleranz 0,002 cm. Die größte Abweichung lag unter 0,00055 cm. Die Kontrolle ersetzt den Importtest in Unreal nicht.
 
 ## Stand der 25 Familien
 
 [Übersicht im Abendlicht](bilder/Arten.webp) · [Messwerte](messwerte.md). Nummern wie auf dem [Artenblatt](../concept-art-welt/3d/arten/README.md). Je Bild ist die Figur 1,80 m hoch. Die Ausschnitte unterscheiden sich im Maßstab. 21 bis 25 werden nach größter Ausdehnung bemessen. In plants.json steht auch dort die wirkliche Höhe ab Boden für die Fernform.
 
 - 01 und 11 haben je drei Formen. Die Fächer sind gerippt, mit eingerissenen Rändern, unterschiedlich langen Fäden und leuchtendem Harz. Schmale Segel erscheinen aus manchen Blickwinkeln fast nur als Linie.
-- 03, 04, 06, 07, 10, 12 bis 18, 20, 22 und 24 sind erste räumliche Entwürfe. Bei 24 fehlen feinere Brüche. Über die Optik entscheidet der User.
+- [03, 04, 06 und 07](bilder/Gruppe-1.webp) zeigen vier Stammformen. Bei 04 wachsen zwei offene Rippenkörbe um hängende Harzkapseln.
+- [10, 12, 13 und 14](bilder/Gruppe-2.webp) zeigen Segelbaum, Schlingenbusch, Hängekelch und Röhrenhorst.
+- [15 bis 18](bilder/Gruppe-3.webp) zeigen die gerippten Blasen, den gezackten Sägefächer, überlappende Schuppen und die Türkisgabel.
+- [20, 22 und 24](bilder/Gruppe-4.webp) zeigen Nahaufnahmen ohne Figur. Die Rostkonsole teilt die Pilzkappen mit dem Hohlstamm. Der Schwimmteller besteht aus 13 Blattsegmenten. Sechs Öffnungen führen durch den Lochstein. Die Optik ist noch zur Beurteilung offen.
 - Die Blattgewichte sind vorbereitet. Wind, Pendeln, Berührung und schwebende Hüllen laufen noch nicht im Spiel. Die Fäden brauchen bei der Bewegung einen gemeinsamen Ansatz mit der jeweiligen Rippe. Die Punktfarbe Alpha ermöglicht einen zunehmenden Ausschlag nach unten.
 - Für den Größenvergleich auf 01 und 11 ersetzt die Figur die Spielfigur. Sie ist kein Spielasset. Die Berge, das Wasser und das Licht sind eigens für die Bildprobe gebaut. Die Probe prüft weder Spielbeleuchtung noch Leistung.
 
-Die Bildläufe lesen nur die gespeicherte Blender-Datei. Für die drei Waldgruppen hinter evening jeweils forest 08, forest 02 oder forest 09 angeben. Das Vergleichsblatt mit dem früheren Stand setzt den lokal verfügbaren Commit 477f085 samt LFS-Bildern voraus. Jeweils im Projektstamm ausführen. Für die Familien 02 bis 04, 06 bis 10, 12 bis 18, 20, 22 und 24 entfällt das letzte Wort nach evening.
+Die Bildläufe lesen nur die gespeicherte Blender-Datei. Für die drei Waldgruppen hinter evening jeweils forest 08, forest 02 oder forest 09 angeben. Das Vergleichsblatt mit dem früheren Stand setzt den lokal verfügbaren Commit 5eee28e samt LFS-Bildern voraus. Jeweils im Projektstamm ausführen. Für die Familien 02 bis 04, 06 bis 10, 12 bis 18, 20, 22 und 24 entfällt das letzte Wort nach evening.
 
 ```sh
 nice -n 15 flock /tmp/jam-blender-render.lock blender -b --factory-startup -t 5 art-source/plants/Pflanzen.blend --python-exit-code 1 -P art-source/plants/preview.py -- evening tree
@@ -95,6 +102,12 @@ nice -n 15 flock /tmp/jam-blender-render.lock blender -b --factory-startup -t 5 
 nice -n 15 python art-source/plants/report.py
 ```
 
+Nach den Einzelbildern und den Nahaufnahmen mit evening detail erzeugt dieser Aufruf die vier Gruppenblätter.
+
+```sh
+nice -n 15 python art-source/plants/groups.py
+```
+
 ## Ufer und Bodenschicht
 
 [Detailblatt der Bodenformen](bilder/Bodenschicht.webp). Die vier Nahansichten entstehen mit der Option evening detail. Für den direkten Größenvergleich mit einem Menschen die einzelnen Familienbilder öffnen.
@@ -103,7 +116,7 @@ nice -n 15 python art-source/plants/report.py
 
 Die beiden Standorte zeigen dieselbe 40 × 40 m große Fläche. Die Kamera am Bach steht 1,63 m über dem Ufer, die Dachkamera 12,13 m über dem Wasser. Das Dach ist eine einfache Maßkulisse. Die geschwungene Wasserrinne, der feuchte Schlammsaum, die Böschungen und der niedrige Nebel entstehen in land.py mit Startwert 513. Der Aufruf mit land erzeugt alle drei Bilder. Mit dem Zusatz draft entsteht eine schnelle Vorschau.
 
-Von 224 Bäumen und 50 Stauden stehen 11 Bäume und 4 Stauden im Quadrat. Der Rest bildet mit weiteren Büschen den Hintergrund. Im Quadrat liegen 12.070 Platzierungen. Die Rosetten sind von 429 auf 19 zurückgegangen, die Blasenbüsche von 57 auf 15 und die Röhrenhorste von 63 auf 24. Die alten Kamerapositionen, der Himmel und die Nebeleinstellungen bleiben unverändert. Auf 1.541 von 1.600 Quadratmeterfeldern sitzt mindestens ein Ursprung. Die Zahl misst weder Blattfläche noch Laufzeit. Für die Spielwelt sind die vielen kleinen Teile zu Gruppen zusammenzufassen und in der Ferne auszublenden.
+Von 228 Bäumen und 50 Stauden stehen 15 Bäume und 4 Stauden im Quadrat. In der gesamten Probe sind 57 Bäume Goldschirme, davon sechs im Quadrat. Der sichtbare Anteil hängt vom Blickwinkel ab. Der Rest bildet mit weiteren Büschen den Hintergrund. Im Quadrat liegen 12.074 Platzierungen. Die Rosetten sind von 429 auf 19 zurückgegangen, die Blasenbüsche von 57 auf 15 und die Röhrenhorste von 63 auf 24. Die alten Kamerapositionen, der Himmel und die Nebeleinstellungen bleiben unverändert. Auf 1.541 von 1.600 Quadratmeterfeldern sitzt mindestens ein Ursprung. Die Zahl misst weder Blattfläche noch Laufzeit. Für die Spielwelt sind die vielen kleinen Teile zu Gruppen zusammenzufassen und in der Ferne auszublenden.
 
 - [19 Rosette](bilder/19-Rosette.webp) trägt gefaltete Blätter mit einzeln geformten Rippen.
 - [21 Kriechwurzel](bilder/21-Kriechwurzel.webp) trägt Seitentriebe und eine Uferranke. Der Ansatz liegt am Anfang des Wurzelstrangs.

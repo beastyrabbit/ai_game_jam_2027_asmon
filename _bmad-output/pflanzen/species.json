@@ -62,30 +62,30 @@
  "SM_Hohlstamm": {
   "parts": 99,
   "triangles": [
-   138036,
-   18200,
-   5506,
+   153758,
+   22624,
+   5912,
    1258
   ],
   "family": "Hohlstamm"
  },
  "SM_Wickelbaum": {
-  "parts": 20,
+  "parts": 29,
   "triangles": [
-   11800,
-   1798,
-   884,
-   430
+   33320,
+   3372,
+   1228,
+   534
   ],
   "family": "Wickelbaum"
  },
  "SM_Stufenstamm": {
-  "parts": 19,
+  "parts": 42,
   "triangles": [
-   18636,
-   1992,
-   868,
-   462
+   51168,
+   5490,
+   1910,
+   936
   ],
   "family": "Stufenstamm"
  },
@@ -100,42 +100,42 @@
   "family": "Netzbogen"
  },
  "SM_Segelbaum": {
-  "parts": 12,
+  "parts": 31,
   "triangles": [
-   46382,
-   2244,
-   790,
-   242
+   66262,
+   3756,
+   1200,
+   326
   ],
   "family": "Segelbaum"
  },
  "SM_Roehrenhorst": {
-  "parts": 14,
+  "parts": 36,
   "triangles": [
-   1358,
-   896,
-   588,
-   434
+   28622,
+   5462,
+   1690,
+   866
   ],
   "family": "Roehrenhorst"
  },
  "SM_Blasenbusch": {
-  "parts": 37,
+  "parts": 96,
   "triangles": [
-   2984,
-   1376,
-   772,
-   518
+   54720,
+   11240,
+   2772,
+   1106
   ],
   "family": "Blasenbusch"
  },
  "SM_Tuerkisgabel": {
-  "parts": 74,
+  "parts": 97,
   "triangles": [
-   4354,
-   2464,
-   1480,
-   868
+   26872,
+   6112,
+   2420,
+   1134
   ],
   "family": "Tuerkisgabel"
  },
@@ -170,131 +170,131 @@
   "family": "Schieferbruch"
  },
  "SM_Stelzknolle": {
-  "parts": 23,
+  "parts": 66,
   "triangles": [
-   12394,
-   1132,
-   576,
-   348
+   29768,
+   3492,
+   1290,
+   672
   ],
   "family": "Stelzknolle"
  },
  "SM_Schlingenbusch": {
-  "parts": 16,
+  "parts": 58,
   "triangles": [
-   4596,
-   1956,
-   920,
-   494
+   75784,
+   11586,
+   3584,
+   1326
   ],
   "family": "Schlingenbusch"
  },
  "SM_Haengekelch": {
-  "parts": 43,
+  "parts": 95,
   "triangles": [
-   4476,
-   1656,
-   952,
-   340
+   16864,
+   4236,
+   2192,
+   704
   ],
   "family": "Haengekelch"
  },
  "SM_Saegefaecher": {
-  "parts": 24,
+  "parts": 30,
   "triangles": [
-   3072,
-   864,
-   480,
-   72
+   15736,
+   1736,
+   756,
+   96
   ],
   "family": "Saegefaecher"
  },
  "SM_Schuppenbusch": {
-  "parts": 42,
+  "parts": 44,
   "triangles": [
-   5672,
-   1422,
-   552,
-   222
+   22080,
+   2702,
+   728,
+   230
   ],
   "family": "Schuppenbusch"
  },
  "SM_Rostkonsole": {
-  "parts": 17,
+  "parts": 43,
   "triangles": [
-   16612,
-   1156,
-   388,
-   202
+   53272,
+   9516,
+   1496,
+   764
   ],
   "family": "Rostkonsole"
  },
  "SM_Kriechwurzel": {
   "parts": 17,
   "triangles": [
-   2698,
-   1084,
-   410,
+   7834,
+   1468,
+   458,
    142
   ],
   "family": "Kriechwurzel"
  },
  "SM_Schwimmteller": {
-  "parts": 26,
+  "parts": 23,
   "triangles": [
-   1716,
-   728,
-   312,
-   104
+   13448,
+   2270,
+   734,
+   322
   ],
   "family": "Schwimmteller"
  },
  "SM_Lochstein": {
-  "parts": 6,
+  "parts": 12,
   "triangles": [
-   1812,
-   768,
-   360,
-   192
+   14418,
+   3162,
+   872,
+   344
   ],
   "family": "Lochstein"
  },
  "SM_Zwillingskrone": {
-  "parts": 36,
+  "parts": 66,
   "triangles": [
-   16588,
-   1746,
-   752,
-   242
+   88600,
+   11700,
+   3070,
+   1272
   ],
   "family": "Zwillingskrone"
  },
  "SM_Schleierbaum": {
   "parts": 141,
   "triangles": [
-   84236,
-   11904,
-   3176,
+   115052,
+   14208,
+   3464,
    1132
   ],
   "family": "Schleierbaum"
  },
  "SM_Windtreppe": {
-  "parts": 61,
+  "parts": 97,
   "triangles": [
-   97034,
-   14484,
-   4176,
-   974
+   114878,
+   18330,
+   5328,
+   1112
   ],
   "family": "Windtreppe"
  },
  "SM_Schleierbaum_Steil": {
   "parts": 97,
   "triangles": [
-   62008,
-   8266,
-   2280,
+   82552,
+   9802,
+   2472,
    1132
   ],
   "family": "Schleierbaum"
@@ -302,9 +302,9 @@
  "SM_Schleierbaum_Gabel": {
   "parts": 99,
   "triangles": [
-   67128,
-   8486,
-   2320,
+   87672,
+   10022,
+   2512,
    1132
   ],
   "family": "Schleierbaum"
@@ -312,9 +312,9 @@
  "SM_Schleierbaum_Bruch": {
   "parts": 105,
   "triangles": [
-   67320,
-   8606,
-   2404,
+   87864,
+   10142,
+   2596,
    1132
   ],
   "family": "Schleierbaum"
@@ -322,9 +322,9 @@
  "SM_Hohlstamm_1600": {
   "parts": 99,
   "triangles": [
-   138036,
-   18200,
-   5506,
+   153758,
+   22624,
+   5912,
    1258
   ],
   "family": "Hohlstamm"
@@ -332,9 +332,9 @@
  "SM_Hohlstamm_2400": {
   "parts": 99,
   "triangles": [
-   138036,
-   18200,
-   5506,
+   153758,
+   22624,
+   5912,
    1258
   ],
   "family": "Hohlstamm"
@@ -360,22 +360,22 @@
   "family": "Netzbogen"
  },
  "SM_Windtreppe_700": {
-  "parts": 61,
+  "parts": 97,
   "triangles": [
-   97034,
-   14484,
-   4176,
-   974
+   114878,
+   18330,
+   5328,
+   1112
   ],
   "family": "Windtreppe"
  },
  "SM_Windtreppe_1200": {
-  "parts": 61,
+  "parts": 97,
   "triangles": [
-   97034,
-   14484,
-   4176,
-   974
+   114878,
+   18330,
+   5328,
+   1112
   ],
   "family": "Windtreppe"
  }

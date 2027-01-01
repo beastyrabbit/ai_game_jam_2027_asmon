@@ -98,7 +98,8 @@ for name, record in json.loads((out / "plants.json").read_text()).items():
             p["pivot_cm"] == p["cm"] and p["suspension_cm"] > 0 for p in capsules
         )
     preview = name + "_preview1" in bpy.data.meshes
-    for level in range(3 if name in report or preview else 1):
+    assert name in report or preview, name
+    for level in range(3):
         suffix = "_LOD" + str(level)
         actual = (
             points[name + suffix]

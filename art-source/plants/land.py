@@ -155,11 +155,11 @@ def place(name, x, y, scale, lod=0, yaw=None, sink=0, stretch=1):
 
 
 trees = [
-    (-935, -480, 1, 1.1, 0.12),
+    (-825, -372, 0, 1.23, 3.26),
     (-1570, 1350, "Hohlstamm", 0.80, -0.53),
     (1640, 830, "Hohlstamm_1600", 0.85, 0.85),
     (1360, -1100, "Windtreppe", 0.89, 2.77),
-    (-770, 522, "Windtreppe_700", 0.99, -0.72),
+    (-1100, 782, "Windtreppe_700", 1.04, -1.67),
     (760, 1450, "Windtreppe_1200", 0.71, 2.15),
     (-1560, -1420, "Netzbogen", 0.95, 0.36),
     (-904, 1830, "Netzbogen_600", 0.81, 0.34),
@@ -170,6 +170,8 @@ for j in range(108):
     y = 2540 + (j // 12) * 957 + rand(-315, 315)
     x = (j % 12 - 5.3) * (y + 2000) * 0.145 + rand(-233, 233)
     k = rng.choice(forest) if j % 19 else 0
+    if j % 4 == 2:
+        k = 0
     size = rand(0.41, 0.9)
     if str(k).startswith("Hohlstamm"):
         size *= 0.76
@@ -189,7 +191,11 @@ for i, (x, y, k, size, yaw) in enumerate(trees):
         sink=28,
         stretch=1 if i < 9 else 0.85 + 0.23 * sin(i * 51),
     )
-place(0, -1380, -1080, 0.84, yaw=1.73, sink=27)
+place(1, -1240, -1080, 0.85, yaw=1.73, sink=27)
+place(0, -310, 1340, 0.54, yaw=2.66, sink=24)
+place(0, 563, 1920, 0.87, yaw=3.3, sink=25)
+place(0, -744, -32, 0.75, yaw=2.85, sink=25)
+place(0, 426, 957, 0.56, yaw=-0.48, sink=19)
 place("Schleierbaum_Bruch", 1900, 1350, 0.72, yaw=2.6, sink=20)
 # Separate random stream preserves the original bank and undergrowth.
 distant_rng = Random(76)
@@ -200,6 +206,8 @@ for i in range(105):
     name = distant_rng.choice(
         ["Windtreppe", "Windtreppe_1200", "Netzbogen", "Windtreppe_700"]
     )
+    if i % 5 == 1 and i > 10:
+        name = 0
     place(
         name,
         x,
