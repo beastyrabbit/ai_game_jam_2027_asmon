@@ -212,6 +212,8 @@ class UOutpostInventoryComponent : public UActorComponent
 public:
 	static constexpr float MaxLootPickupDistanceCm = 450.f;
 	static constexpr float SaveDebounceSeconds = 1.0f;
+	static constexpr float MaxSaveDeferSeconds = 10.0f;
+	static constexpr int32 MaxOpenPersonalLootDrops = 60;
 
 	UOutpostInventoryComponent();
 
@@ -245,10 +247,11 @@ public:
 	int32 GetActiveMagazineCapacity(int32 FallbackMag = 30, bool bSidearm = false) const;
 	FOutpostComputedStats GetActiveWeaponStats(bool bSidearm = false) const;
 
-	/** Storage status for UI notice when solo play continues in-memory on a read-only folder. */
+	/** Storage status for UI notice when solo play continues in-memory on a read-only folder (or network server write fails). */
 	bool WasLastSaveFailed() const { return bLastSaveFailed; }
 	const FText& GetLastSaveWarning() const { return LastSaveWarning; }
 	bool DidCorruptProfileFallback() const { return bCorruptProfileFallback; }
+	const TArray<FString>& GetQuarantinedSnapshotItems() const { return QuarantinedSnapshotItems; }
 
 	/** Returns all bag/box item IDs that fit into TargetEquipSlot (for UI click-to-filter on character slots). */
 	TArray<int64> FilterBagItemsForEquipSlot(EOutpostEquipSlot TargetEquipSlot) const;
@@ -323,7 +326,11 @@ public:
 	void SetUsePerPlayerServerStorageForTests(bool bEnable) { bForcePerPlayerServerStorageForTests = bEnable; }
 	void SetSimulateRemoteClientForTests(bool bSimulateRemote, UOutpostInventoryComponent* InServerTarget = nullptr);
 	void SyncClientMirrorFromServerForTests(const UOutpostInventoryComponent& ServerSource);
+	void FlushFastArrayReplicationSync();
 	void OnFastArrayReplicated();
+	bool IsFastArraySyncPendingForTests() const { return bFastArraySyncScheduled; }
+	bool IsDiskSavePendingForTests() const { return bPendingDiskSave; }
+	bool IsPersistenceEnabledForTests() const { return bPersistenceEnabled; }
 
 private:
 	enum class EClientOpKind : uint8
@@ -349,6 +356,8 @@ private:
 		EClientOpKind Kind = EClientOpKind::MoveItem;
 		int64 IdA = 0;
 		int64 IdB = 0;
+		int64 ExpectedItemId = 0;
+		int64 ExpectedPartId = 0;
 		FName ContainerId = NAME_None;
 		int32 IntA = 0;
 		int32 IntB = 0;
@@ -358,33 +367,41 @@ private:
 		FString PlayerId;
 	};
 
-	// --- Reliable Server RPCs (carry ClientRequestId so rejections & rapid double-clicks are never lost) ---
+	// --- Reliable Server RPCs (carry ClientRequestId + expected item/part IDs so queued ops never hit the wrong item) ---
 	UFUNCTION(Server, Reliable) void ServerMoveItem(uint32 ClientRequestId, int64 InstanceId, FName TargetContainerId, int32 GridX, int32 GridY, bool bRotated, uint32 ExpectedSeq);
 	UFUNCTION(Server, Reliable) void ServerAutoSort(uint32 ClientRequestId, uint32 ExpectedSeq);
 	UFUNCTION(Server, Reliable) void ServerToggleBoxAutoCollect(uint32 ClientRequestId, int64 BoxInstanceId, bool bAutoCollect, uint32 ExpectedSeq);
 	UFUNCTION(Server, Reliable) void ServerEquipItem(uint32 ClientRequestId, int64 InstanceId, EOutpostEquipSlot TargetSlot, uint32 ExpectedSeq);
-	UFUNCTION(Server, Reliable) void ServerUnequipItem(uint32 ClientRequestId, EOutpostEquipSlot SourceSlot, uint32 ExpectedSeq);
+	UFUNCTION(Server, Reliable) void ServerUnequipItem(uint32 ClientRequestId, EOutpostEquipSlot SourceSlot, int64 ExpectedItemInstanceId, uint32 ExpectedSeq);
 	UFUNCTION(Server, Reliable) void ServerSwitchWeaponSet(uint32 ClientRequestId, int32 NewSetIndex);
 	UFUNCTION(Server, Reliable) void ServerAttachWeaponPart(uint32 ClientRequestId, int64 WeaponInstanceId, int64 PartInstanceId, uint32 ExpectedSeq);
-	UFUNCTION(Server, Reliable) void ServerDetachWeaponPart(uint32 ClientRequestId, int64 WeaponInstanceId, EOutpostWeaponAttachSlot AttachSlot, uint32 ExpectedSeq);
+	UFUNCTION(Server, Reliable) void ServerDetachWeaponPart(uint32 ClientRequestId, int64 WeaponInstanceId, EOutpostWeaponAttachSlot AttachSlot, int64 ExpectedPartInstanceId, uint32 ExpectedSeq);
 	UFUNCTION(Server, Reliable) void ServerInstallArmorMod(uint32 ClientRequestId, int64 ArmorInstanceId, int64 ModInstanceId, uint32 ExpectedSeq);
 	UFUNCTION(Server, Reliable) void ServerRaiseSoul(uint32 ClientRequestId, int64 ItemInstanceId, uint32 ExpectedSeq);
 	UFUNCTION(Server, Reliable) void ServerChooseSoulBonus(uint32 ClientRequestId, int64 ItemInstanceId, int32 ChoiceIndex, uint32 ExpectedSeq);
 	UFUNCTION(Server, Reliable) void ServerShredItem(uint32 ClientRequestId, int64 ItemInstanceId, uint32 ExpectedSeq);
 	UFUNCTION(Server, Reliable) void ServerClaimPersonalLoot(uint32 ClientRequestId, int64 LootId, uint32 ExpectedSeq);
+	UFUNCTION(Server, Reliable) void ServerMarkItemSeen(int64 InstanceId);
 
 	/** Authoritative acknowledgment returned to the owning client for every request. */
 	UFUNCTION(Client, Reliable) void ClientInventoryOpResult(uint32 ClientRequestId, EOutpostInventoryOpResult Result, uint32 NewServerSeq);
+	/** Surfaces server-side storage warnings to networked clients too. */
+	UFUNCTION(Client, Reliable) void ClientStorageWarning(bool bSaveFailed, const FText& WarningText);
 
 	UFUNCTION() void OnRep_VisibleEquipment();
 	UFUNCTION() void OnRep_ReplicatedBag();
 	UFUNCTION() void OnRep_ReplicatedEquip();
 	UFUNCTION() void OnRep_ReplicatedLoot();
+	UFUNCTION() void OnRep_TransactionSeq();
 
 	bool HasServerAuthority() const;
 	bool UsePerPlayerServerStorage() const;
+	bool HasUniqueServerIdentity() const;
 	const UOutpostItemDatabase* GetDatabase() const;
 	EOutpostInventoryOpResult ValidateTransactionPreconditions(uint32 ExpectedSeq, bool bCheckCombatLock) const;
+	EOutpostInventoryOpResult ExecuteUnequipItemInternal(EOutpostEquipSlot SourceSlot, int64 ExpectedItemInstanceId, uint32 ExpectedSeq);
+	EOutpostInventoryOpResult ExecuteDetachWeaponPartInternal(int64 WeaponInstanceId, EOutpostWeaponAttachSlot AttachSlot, int64 ExpectedPartInstanceId, uint32 ExpectedSeq);
+	bool EnsureContainerStillAcceptsOrRelocateToBag(int64 ItemInstanceId, const UOutpostItemDatabase& Db);
 	bool CommitMutation(bool bFlushSaveImmediately = false);
 	void MarkDirtyForSave();
 	void RebuildVisibleEquipment();
@@ -438,22 +455,26 @@ private:
 	UPROPERTY(Replicated)
 	bool bInCombat = false;
 
-	UPROPERTY(Replicated)
+	UPROPERTY(ReplicatedUsing=OnRep_TransactionSeq)
 	uint32 TransactionSeq = 0;
 
 	FString OwnerPlayerId;
 	int64 NextInstanceId = 1;
 	int64 NextLootId = 1;
 	bool bTransactionLocked = false;
-	bool bPersistenceEnabled = true;
+	/** Persistence starts OFF until InitializeLoadout binds either NM_Standalone or a unique authenticated server player hash. */
+	bool bPersistenceEnabled = false;
 	bool bPendingDiskSave = false;
+	double FirstPendingSaveTimeSeconds = -1.0;
 	bool bLastSaveFailed = false;
 	bool bCorruptProfileFallback = false;
+	bool bFastArraySyncScheduled = false;
 	bool bForcePerPlayerServerStorageForTests = false;
 	bool bSimulateRemoteClientForTests = false;
 	TWeakObjectPtr<UOutpostInventoryComponent> TestServerTarget;
 	int32 LastFastArrayDirtyCount = 0;
 	FText LastSaveWarning;
+	TArray<FString> QuarantinedSnapshotItems;
 
 	uint32 NextClientRequestId = 0;
 	uint32 LastClientRequestId = 0;
@@ -495,6 +516,9 @@ public:
 
 	/** Grants kill soul to active main weapon and spawns a personal loot drop owned strictly by this player. */
 	void NotifyEnemyKilled(int32 EnemyLevel, float RarityBonus, const FVector& EnemyPosCm, int32 SoulGrant = 25);
+
+	/** Grants full kill soul to the specific weapon that dealt the most damage to the killed enemy, plus personal loot. */
+	void NotifyEnemyKilledWithWeapon(int64 BestWeaponInstanceId, int32 EnemyLevel, float RarityBonus, const FVector& EnemyPosCm, int32 SoulGrant = 25);
 
 	/** Ready-to-use character gameplay queries (hand-off for OutpostCharacter.cpp). */
 	FName GetActiveWeaponDefId(bool bSidearm = false) const;

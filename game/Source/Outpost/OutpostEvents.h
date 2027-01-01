@@ -182,6 +182,9 @@ public:
 	/** Re-applies the latest replicated FOutpostWorldEventsState (called on trigger and OnRep). */
 	void SyncFromReplicatedState(const FOutpostWorldEventsState& State);
 
+	/** Deterministic test helper: evaluates all events at an explicit shared server timestamp. */
+	void EvaluateAtServerTimeForTests(double OverrideServerTime);
+
 	/** Public server trigger API matching einbau.md / W2 naming. */
 	static bool luke_oeffnen(UWorld* World);
 	static bool raeumer_schieben(UWorld* World);
@@ -195,10 +198,13 @@ public:
 	const TArray<FOutpostLandingEffectAnchor>& GetLandingEffects() const { return LandingEffects; }
 	const FVector& GetA1PushCm() const { return A1PushCm; }
 	bool IsHatchAtRestCollision() const { return bHatchCollisionEnabled; }
+	bool IsRaeumerPausedForSafety() const { return bRaeumerPausedForSafety; }
+	float GetRaeumerAppliedProgress() const { return RaeumerAppliedProgress; }
 	bool IsFloorCollapsed() const { return bFloorCollapseApplied; }
 	int32 GetEffectAnchorCount() const { return EffectAnchorComponents.Num(); }
 
 private:
+	bool IsAuthoritativeServer() const;
 	double GetSharedServerTime() const;
 	void BuildEffectAnchors();
 	void SpawnCosmeticDebris();
@@ -206,8 +212,8 @@ private:
 	void UpdateRaeumer(double ServerTime);
 	void UpdateClockAndBell(double ServerTime);
 	void UpdateFloorCollapse(double ServerTime);
-	void PushCharactersClearOfRaeumer(const FVector& PushOffsetCm);
-	void PushCharactersClearOfHatch(const FVector& HatchRestPosCm, const UStaticMeshComponent* HatchComp);
+	bool PushCharactersClearOfRaeumer(const FVector& PushOffsetCm);
+	bool PushCharactersClearOfHatch(const FVector& HatchRestPosCm, const UStaticMeshComponent* HatchComp);
 
 	TWeakObjectPtr<AOutpostScene> SceneRef;
 	FOutpostWorldEventsState ReplicatedState;
@@ -231,6 +237,8 @@ private:
 	bool bInitialized = false;
 	bool bHatchCollisionEnabled = false;
 	bool bRaeumerFinalPushCleared = false;
+	bool bRaeumerPausedForSafety = false;
+	float RaeumerAppliedProgress = 0.f;
 	bool bFloorCollapseApplied = false;
 	bool bNavRebuiltForCollapse = false;
 };

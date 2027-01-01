@@ -43,8 +43,8 @@ public:
 	// Server
 	void Activate(int32 DefIndex, const FVector& Location);
 	void SetHomeLocation(const FVector& InHomeLocation);
-	/** Returns true when this hit killed it. */
-	bool ApplyHit(int32 Part, float Damage, const FVector& Direction, float Knockback);
+	/** Returns true when this hit killed it. Only accepted damage on non-invulnerable enemies counts for combat/soul/loot. */
+	bool ApplyHit(int32 Part, float Damage, const FVector& Direction, float Knockback, APawn* Attacker = nullptr, int64 WeaponInstanceId = 0);
 	bool IsReusable() const;
 
 	// Everywhere
@@ -119,7 +119,8 @@ private:
 
 	TArray<FPart> Parts;
 	float PartHealth[PartCount] = {};
-	TArray<TWeakObjectPtr<AOutpostPlayerState>> DamageContributors;
+	/** Accepted server damage per contributing PlayerState and WeaponInstanceId (cleared on Activate & FinishReturning). */
+	TMap<TWeakObjectPtr<AOutpostPlayerState>, TMap<int64, float>> DamageByPlayerAndWeapon;
 	float PredictedHealth = 0.f;
 	FVector Flinch = FVector::ZeroVector;
 	float Windup = 0.f;

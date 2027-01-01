@@ -275,32 +275,52 @@ bool FOutpostEventsRaeumerWallAndFinalStepSafetyTest::RunTest(const FString&)
 		const FVector BaseMarkerPos = Scene->GetRaeumerMarkerTransform().GetLocation();
 		const FVector FinalOffset = Events->GetA1PushCm();
 		const FBox FinalHazard = OutpostEventRules::ComputeRaeumerHazardBox(BaseMarkerPos, FinalOffset);
-
-		// Place a blocking wall right next to the character on the preferred +Y escape side (between wall and blade).
 		const FVector TrapPos = BaseMarkerPos + FinalOffset + FVector(-200.f, 50.f, 100.f);
-		AActor* BlockingWall = TestWorld->SpawnActor<AActor>(TrapPos + FVector(0.f, 140.f, 0.f), FRotator::ZeroRotator, Params);
-		if (BlockingWall)
-		{
-			UBoxComponent* WallBox = NewObject<UBoxComponent>(BlockingWall, TEXT("WallCollider"));
-			WallBox->SetBoxExtent(FVector(500.f, 110.f, 300.f));
-			WallBox->SetCollisionProfileName(TEXT("BlockAll"));
-			WallBox->SetWorldLocation(TrapPos + FVector(0.f, 140.f, 0.f));
-			BlockingWall->SetRootComponent(WallBox);
-			WallBox->RegisterComponent();
-		}
 
+		// Part 1: Without walkable ground, bulldozer MUST pause for safety instead of forcing an unverified teleport into void!
 		ACharacter* TrappedChar = TestWorld->SpawnActor<ACharacter>(TrapPos, FRotator::ZeroRotator, Params);
 		if (TestNotNull(TEXT("Character spawned in blade path"), TrappedChar))
 		{
 			TestTrue(TEXT("Character starts inside bulldozer final hazard box"), FinalHazard.IsInside(TrappedChar->GetActorLocation()));
 
-			// Trigger bulldozer already at Progress = 1.0 (final step): must STILL evacuate character clear of blade & wall!
+			// Trigger at StartTime = 0.0 (non-negative = actually triggered!) and evaluate at ServerTime = 100.0 (Progress == 1.0).
 			FOutpostWorldEventsState Triggered;
-			Triggered.RaeumerPushStartTime = -100.0;
+			Triggered.RaeumerPushStartTime = 0.0;
 			Events->SyncFromReplicatedState(Triggered);
+			Events->EvaluateAtServerTimeForTests(100.0);
 
+			TestTrue(TEXT("Without valid ground under escape spots, bulldozer pauses instead of forcing unsafe teleport"),
+				Events->IsRaeumerPausedForSafety());
+			TestEqual(TEXT("Paused bulldozer holds progress at 0"), Events->GetRaeumerAppliedProgress(), 0.f);
+
+			// Part 2: Add real static ground floor + a blocking wall on preferred +Y side (between wall and blade).
+			AActor* FloorActor = TestWorld->SpawnActor<AActor>(BaseMarkerPos + FVector(-200.f, 0.f, -20.f), FRotator::ZeroRotator, Params);
+			if (FloorActor)
+			{
+				UBoxComponent* FloorBox = NewObject<UBoxComponent>(FloorActor, TEXT("RoadFloor"));
+				FloorBox->SetBoxExtent(FVector(3000.f, 3000.f, 20.f));
+				FloorBox->SetCollisionProfileName(TEXT("BlockAll"));
+				FloorBox->SetWorldLocation(BaseMarkerPos + FVector(-200.f, 0.f, -20.f));
+				FloorActor->SetRootComponent(FloorBox);
+				FloorBox->RegisterComponent();
+			}
+			AActor* BlockingWall = TestWorld->SpawnActor<AActor>(TrapPos + FVector(0.f, 140.f, 0.f), FRotator::ZeroRotator, Params);
+			if (BlockingWall)
+			{
+				UBoxComponent* WallBox = NewObject<UBoxComponent>(BlockingWall, TEXT("WallCollider"));
+				WallBox->SetBoxExtent(FVector(500.f, 110.f, 300.f));
+				WallBox->SetCollisionProfileName(TEXT("BlockAll"));
+				WallBox->SetWorldLocation(TrapPos + FVector(0.f, 140.f, 0.f));
+				BlockingWall->SetRootComponent(WallBox);
+				WallBox->RegisterComponent();
+			}
+
+			// Re-evaluate at ServerTime = 100.0 (Progress == 1.0): must evacuate to opposite/rear walkable spot and resume to 1.0!
+			Events->EvaluateAtServerTimeForTests(100.0);
 			const FVector AfterPos = TrappedChar->GetActorLocation();
-			TestFalse(TEXT("Character evacuated completely outside bulldozer hazard box even when wall blocks near side and Progress == 1"),
+			TestFalse(TEXT("Bulldozer resumes once safe ground escape spot exists"), Events->IsRaeumerPausedForSafety());
+			TestEqual(TEXT("Bulldozer reaches full progress 1.0 after safe evacuation"), Events->GetRaeumerAppliedProgress(), 1.f);
+			TestFalse(TEXT("Character evacuated completely outside bulldozer hazard box even when wall blocks near side"),
 				FinalHazard.IsInside(AfterPos));
 			TestTrue(TEXT("Character was relocated away from pinned trap position"),
 				FVector::Dist(TrapPos, AfterPos) > 100.f);
@@ -358,11 +378,27 @@ bool FOutpostEventsHatchRestCollisionEvacuationTest::RunTest(const FString&)
 			TestTrue(TEXT("Character starts inside hatch rest volume"), HatchHazard.IsInside(StandingChar->GetActorLocation()));
 			TestFalse(TEXT("Hatch collision is initially off"), Events->IsHatchAtRestCollision());
 
+			// Part 1: Without walkable ground, hatch collision MUST WAIT instead of forcing an unsafe teleport!
 			FOutpostWorldEventsState Triggered;
-			Triggered.HatchOpenStartTime = -100.0;
+			Triggered.HatchOpenStartTime = 0.0; // non-negative = actually triggered!
 			Events->SyncFromReplicatedState(Triggered);
+			Events->EvaluateAtServerTimeForTests(100.0);
+			TestFalse(TEXT("Hatch holds collision OFF when no verified safe exit ground exists"), Events->IsHatchAtRestCollision());
 
-			TestTrue(TEXT("Hatch reached final rest collision state"), Events->IsHatchAtRestCollision());
+			// Part 2: Add real static deck floor beneath the hatch -> character evacuates safely BEFORE collision turns on!
+			AActor* DeckFloor = TestWorld->SpawnActor<AActor>(HatchRestPos + FVector(0.f, 0.f, -80.f), FRotator::ZeroRotator, Params);
+			if (DeckFloor)
+			{
+				UBoxComponent* FloorBox = NewObject<UBoxComponent>(DeckFloor, TEXT("DeckFloor"));
+				FloorBox->SetBoxExtent(FVector(2000.f, 2000.f, 20.f));
+				FloorBox->SetCollisionProfileName(TEXT("BlockAll"));
+				FloorBox->SetWorldLocation(HatchRestPos + FVector(0.f, 0.f, -80.f));
+				DeckFloor->SetRootComponent(FloorBox);
+				FloorBox->RegisterComponent();
+			}
+
+			Events->EvaluateAtServerTimeForTests(100.0);
+			TestTrue(TEXT("Hatch enabled rest collision once character safely evacuated"), Events->IsHatchAtRestCollision());
 			TestFalse(TEXT("Character was moved safely outside hatch rest volume before collision enabled"),
 				HatchHazard.IsInside(StandingChar->GetActorLocation()));
 		}
