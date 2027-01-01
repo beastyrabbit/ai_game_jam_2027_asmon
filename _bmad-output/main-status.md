@@ -67,7 +67,7 @@ Stand 2027-01-01 20:40 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Bau und Test | Branch `jam/bau` | **Echtes Licht, Normalentexturen, Gelände und Kernteile im Code, 06e2324.** Führt jetzt alle fünf Branches zum dritten gemeinsamen Stand zusammen. Der Bau wartet, weil auf dem Bau-PC seit 20:52 UTC eine Vollbild-Anwendung offen ist. Danach Tests, Spiel-Bot, Bilder, gepackte Größe |
 | Menüs programmieren | Branch `jam/menue` | **Tonliste, Grafikstufen, Anzeigen zum Tod, Gespräch und Ende geschrieben, 0f7e151.** Nicht kompiliert, Gegenprüfung läuft |
 | Programmierung | Branch `jam/spiel` | **Läuft.** Aufzug, Leiter, acht Waffenpunkte, Ansicht beim Zielen und alle Funde der Gegenprüfung behoben, 42186bd. Das abgenommene Schießgefühl ist genau wiederhergestellt und durch einen Test gesichert. Nicht kompiliert. Jetzt I6b, Tod mit Rettungsdrohne |
-| Gegner programmieren | Branch `jam/gegner` | **14 Punkte zu den Bossen, Neustart der Bosskämpfe und echtes Käfermodell geschrieben, 27d95ce.** Nicht kompiliert, Gegenprüfung läuft |
+| Gegner programmieren | Branch `jam/gegner` | **Echtes Käfermodell, Boss-Neustart und 14 Boss-Punkte geschrieben, 27d95ce.** Gegenprüfung mit 15 Funden: ein Kompilierfehler, Gegner unverwundbar ohne Trefferzonen, Bosse noch zu schwach, Tests gelockert. **Korrekturen laufen.** Richtwerte: Porter etwa 7.000, Brutmutter etwa 15.500 Leben |
 
 ## Nächste Schritte
 
