@@ -95,6 +95,23 @@ def pier(p):
                     for u in (-0.26, -0.1, 0.07, 0.095, 0.16)
                 ]
                 pipe(p, "Bruchkern", path, [0.005, 0.014, 0.026, 0.008, 0.003], 5)
+        if not p.lod:
+            for z in (0.59, 2.343, 3.451):
+                p.box(M, polar(1.244, a, z), (0.022, 0.489, 0.119), a)
+                p.box(B, polar(1.256, a, z), (0.011, 0.35, 0.032), a)
+                for sign in (-1, 1):
+                    pipe(p, B, [polar(r, a, z, sign * 0.204) for r in (1.25, 1.27)], 0.031, 8)
+            for sign in (-1, 1):
+                pipe(
+                    p,
+                    B,
+                    [
+                        polar(1.18 + 0.075 * cos((z - 0.45) / 8 * pi * 2), a, z, sign * 0.827)
+                        for z in (0.515, 0.812, 1.219, 1.62, 2.1, 2.8, 3.54)
+                    ],
+                    0.013,
+                    6,
+                )
         for z in (2.43, 3.526, 7.92):
             p.box(B, polar(1.208, a, z), (0.047, 0.63, 0.022), a)
 
@@ -118,6 +135,20 @@ def hallwall(p, door=False):
             ]
             pipe(p, D if not j else B, path, 0.122 if not j else 0.038, p.N + 3)
         p.box(L, (-0.099, 2.51 * sign, 5.51), (0.029, 0.032, 1.85))
+        if not p.lod:
+            for j in range(3):
+                # The old brass reveal follows the arch above the door opening.
+                path = [
+                    (-0.103, sign * (2.45 - 0.104 * j) * (1 - t**3), 4.86 + t * (1.53 - 0.11 * j))
+                    for t in steps(16)
+                ]
+                pipe(p, B if j != 1 else M, path, 0.022, 6)
+            if not door:
+                for y in (0.31, 1.58, 2.47):
+                    p.box(M, (-0.085, sign * y, 2.469), (0.024, 0.043, 3.825))
+                    for h in (0.725, 4.217):
+                        p.box(B, (-0.101, sign * y, h), (0.029, 0.095, 0.34))
+                        p.box(G, (-0.117, sign * y, h), (0.009, 0.051, 0.23))
     for z0, h, m in ((6.61, 0.045, L), (8.8, 0.22, B), (0.24, 0.34, M), (0.472, 0.022, B)):
         if door and z0 < 4.6:
             continue

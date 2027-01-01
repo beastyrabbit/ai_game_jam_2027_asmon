@@ -29,3 +29,9 @@ Die Spielmodelle stammen aus den Python-Skripten und den ausgelieferten FBX. Äl
 48 FBX mit 12.483.584 Bytes einschließlich der gemeinsam genutzten Ausrüstung und des Zeichens. Gesamtstand 70,5–128,1 MB. Für die helle Keramik wiederholt sich das Steinbild jetzt alle 94 cm vor der Skalierung des Bauteils. Die Rauheit steigt von 0,74 auf 0,83. Am Zeichen sitzen angeschlagene Streifen aus altem Emailleblech, Unterlegscheiben und Rostspuren auf einer runden Grundplatte. Kran, Kessel, Schraubstock, Türbeschläge und Wandprofile haben zusätzliche Bauteile. Die Plane braucht aus mittlerer Entfernung 17.716 statt 31.736 Dreiecke.
 
 Die fünf Arbeitsleuchten im fertigen Hof strahlen breiter und heller, mit weniger Orange. Die Blender-Vorschau verwendet außerdem weniger Staub und mehr Himmelslicht. Diesen Anteil des Lichts in Unreal an die Belichtung anpassen. Die Schaltpunkte und Standorte sind unverändert. Die Bildkarten von Stein, Glas und Metall werden weiterverwendet.
+
+## Halle des Porters
+
+[Halle des Porters](pruefbilder/hoch-halle-neu.webp)
+
+9 FBX mit 1.612.780 Bytes. Gesamtstand 70,6–128,5 MB geschätzt. Die Bruchstellen an den Stützen sind mit einzelnen Messingklammern eingefasst. Drei Linien folgen den Torbögen, Glaseinsätze und helle Wandfelder heben die Durchgänge hervor. Die spiegelnden Stellen auf dem Boden sind Wasser. Bruchstücke, Rampe und Schalter sind an ihren bisherigen Orten geblieben.

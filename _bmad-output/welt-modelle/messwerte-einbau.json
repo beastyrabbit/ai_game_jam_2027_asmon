@@ -1,5 +1,5 @@
 {
-  "exportBytes": 111646901,
+  "exportBytes": 111830549,
   "kits": {
     "bastion": {
       "bytes": 2299479,
@@ -44,14 +44,14 @@
       ]
     },
     "descent": {
-      "bytes": 6869642,
+      "bytes": 7053290,
       "files": {
         ".png": 3976457,
-        ".fbx": 2696284,
+        ".fbx": 2879932,
         ".json": 196901
       },
       "triangles": [
-        62102,
+        70254,
         27130,
         9968
       ]
@@ -195,9 +195,9 @@
     },
     "descent/szene": {
       "placements": 773,
-      "uniqueWorldFbxBytes": 6828600,
+      "uniqueWorldFbxBytes": 7012248,
       "triangles": [
-        1421422,
+        1475078,
         548552,
         201998
       ]
