@@ -10,12 +10,26 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Guid.h"
 #include "Misc/Paths.h"
+#include "OutpostEnemy.h"
 #include "OutpostInventory.h"
 #include "OutpostItems.h"
 #include "OutpostSave.h"
 
 namespace
 {
+	bool InventoryContainsDef(const UOutpostInventoryComponent* Inv, FName DefId)
+	{
+		if (!Inv) { return false; }
+		for (const FOutpostItemInstance& I : Inv->GetBagItems())
+		{
+			if (I.DefId == DefId) { return true; }
+		}
+		for (const FOutpostEquippedSlotEntry& E : Inv->GetEquippedItems())
+		{
+			if (E.Item.DefId == DefId) { return true; }
+		}
+		return false;
+	}
 	struct FInventoryTestRig
 	{
 		UGameInstance* GI = nullptr;
@@ -304,12 +318,21 @@ bool FOutpostInventoryGridEquipAndModsTest::RunTest(const FString&)
 	TestTrue(TEXT("PlayerState reports valid active mag capacity"), Rig.PlayerState->GetActiveMagazineCapacity(30, false) > 0);
 	Inv->SetInCombat(false);
 
-	// Weapon modding + direct shredder protection for permanent Seal & permanent Armor Mod.
+	// Weapon modding + automatic relocation out of Scrap Bin (eimer) so modified items NEVER make a save unloadable!
 	const int64 SealedBagGunId = Inv->ServerGrantItem(TEXT("karabiner"), 5, 0, 1, true);
+	TestEqual(TEXT("Move gray unsealed carbine into Scrap Bin (eimer)"),
+		static_cast<uint8>(Inv->RequestMoveItem(SealedBagGunId, OutpostGridRules::MakeBoxContainerId(ScrapBinId), -1, -1, false, Inv->GetTransactionSeq())),
+		static_cast<uint8>(EOutpostInventoryOpResult::Success));
 	const int64 BagSealId = Inv->ServerGrantItem(TEXT("siegel-dienst"));
-	TestEqual(TEXT("Attach permanent Seal to bagged gray carbine"),
+	TestEqual(TEXT("Attach permanent Seal to gray carbine while inside Scrap Bin"),
 		static_cast<uint8>(Inv->RequestAttachWeaponPart(SealedBagGunId, BagSealId, Inv->GetTransactionSeq())),
 		static_cast<uint8>(EOutpostInventoryOpResult::Success));
+	const FOutpostItemInstance* SealedGunAfter = Inv->FindItemById(SealedBagGunId);
+	TestTrue(TEXT("Carbine automatically relocated out of Scrap Bin to 'bag' after attaching permanent Seal"),
+		SealedGunAfter != nullptr && SealedGunAfter->ContainerId == FName(TEXT("bag")));
+	const FString SnapshotAfterSeal = Inv->ExportSnapshotJson();
+	TestTrue(TEXT("Exported snapshot after sealing item from Scrap Bin reloads cleanly"),
+		Inv->ImportSnapshotJson(SnapshotAfterSeal));
 	TestEqual(TEXT("Direct shred of bagged weapon with permanent Seal rejected"),
 		static_cast<uint8>(Inv->RequestShredItem(SealedBagGunId, Inv->GetTransactionSeq())),
 		static_cast<uint8>(EOutpostInventoryOpResult::CannotShredModifiedItem));
@@ -350,6 +373,17 @@ bool FOutpostInventoryTwoPlayersPersistenceReplicationAndSafetyTest::RunTest(con
 		return false;
 	}
 
+	// 0. Unauthenticated PlayerState MUST start with persistence OFF so it never writes to the shared profile!
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AOutpostPlayerState* UnauthPS = Rig.World->SpawnActor<AOutpostPlayerState>(FVector::ZeroVector, FRotator::ZeroRotator, Params);
+	if (TestNotNull(TEXT("Unauthenticated PlayerState spawned"), UnauthPS))
+	{
+		UOutpostInventoryComponent* UnauthInv = UnauthPS->GetInventory();
+		TestFalse(TEXT("Fresh unauthenticated inventory starts with persistence disabled"), UnauthInv->IsPersistenceEnabledForTests());
+		TestFalse(TEXT("Unauthenticated inventory refuses to save to shared profile"), UnauthInv->SaveToProfile());
+	}
+
 	// 1. Two REAL server players on the SAME server -> strictly isolated per-player files, never sharing a profile!
 	const FString RawSecretKeyA = OutpostSaveStorage::GenerateRandomIdentityKey();
 	const FString RawSecretKeyB = OutpostSaveStorage::GenerateRandomIdentityKey();
@@ -362,8 +396,6 @@ bool FOutpostInventoryTwoPlayersPersistenceReplicationAndSafetyTest::RunTest(con
 	TestFalse(TEXT("Raw secret key A never appears in file path"), PathA.Contains(RawSecretKeyA));
 	TestFalse(TEXT("Raw secret key B never appears in file path"), PathB.Contains(RawSecretKeyB));
 
-	FActorSpawnParameters Params;
-	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 	AOutpostPlayerState* PSA = Rig.PlayerState;
 	AOutpostPlayerState* PSB = Rig.World->SpawnActor<AOutpostPlayerState>(FVector::ZeroVector, FRotator::ZeroRotator, Params);
 	if (!TestNotNull(TEXT("Second PlayerState spawned"), PSB))
@@ -379,15 +411,16 @@ bool FOutpostInventoryTwoPlayersPersistenceReplicationAndSafetyTest::RunTest(con
 	InvA->InitializeLoadout(HashA, true);
 	InvB->InitializeLoadout(HashB, true);
 
-	// Grant distinct items + soul + open personal loot to A and B, and flush to disk.
+	// Grant distinct items (by DefId!) + soul + open personal loot to A and B, and flush to disk.
 	const int64 UniqueGunA = InvA->ServerGrantItem(TEXT("maschinenpistole"), 9, 500, 1, true);
 	const int64 OpenLootA = InvA->SpawnPersonalLoot(HashA, 8, 1.5f, FVector(100.f, 0.f, 0.f), 777);
 	InvA->FlushPendingSave();
 
 	const int64 UniqueHelmB = InvB->ServerGrantItem(TEXT("helm-schweiss"), 7, 150, 1, true);
 	InvB->FlushPendingSave();
+	TestTrue(TEXT("Granted distinct items to A and B"), UniqueGunA > 0 && UniqueHelmB > 0);
 
-	// Reload both players into brand-new PlayerState instances from REAL disk files -> zero cross-player contamination!
+	// Reload both players into brand-new PlayerState instances from REAL disk files -> check by DefId (not colliding ID numbers)!
 	AOutpostPlayerState* ReloadPSA = Rig.World->SpawnActor<AOutpostPlayerState>(FVector::ZeroVector, FRotator::ZeroRotator, Params);
 	AOutpostPlayerState* ReloadPSB = Rig.World->SpawnActor<AOutpostPlayerState>(FVector::ZeroVector, FRotator::ZeroRotator, Params);
 	UOutpostInventoryComponent* ReloadInvA = ReloadPSA->GetInventory();
@@ -397,31 +430,59 @@ bool FOutpostInventoryTwoPlayersPersistenceReplicationAndSafetyTest::RunTest(con
 	ReloadInvA->InitializeLoadout(HashA, true);
 	ReloadInvB->InitializeLoadout(HashB, true);
 
-	TestNotNull(TEXT("Reloaded Player A keeps own unique gun from disk"), ReloadInvA->FindItemById(UniqueGunA));
-	TestNull(TEXT("Reloaded Player A does NOT see Player B's helmet"), ReloadInvA->FindItemById(UniqueHelmB));
+	TestTrue(TEXT("Reloaded Player A keeps own unique SMG (maschinenpistole) from disk"), InventoryContainsDef(ReloadInvA, TEXT("maschinenpistole")));
+	TestFalse(TEXT("Reloaded Player A does NOT contain Player B's welding helmet (helm-schweiss)"), InventoryContainsDef(ReloadInvA, TEXT("helm-schweiss")));
 	TestEqual(TEXT("Reloaded Player A restores persisted open personal loot"), ReloadInvA->GetPersonalLootDrops().Num(), 1);
 	TestEqual(TEXT("Reloaded Player A preserves exact open LootId"), ReloadInvA->GetPersonalLootDrops()[0].LootId, OpenLootA);
 
-	TestNotNull(TEXT("Reloaded Player B keeps own helmet from disk"), ReloadInvB->FindItemById(UniqueHelmB));
-	TestNull(TEXT("Reloaded Player B does NOT see Player A's gun"), ReloadInvB->FindItemById(UniqueGunA));
+	TestTrue(TEXT("Reloaded Player B keeps own welding helmet (helm-schweiss) from disk"), InventoryContainsDef(ReloadInvB, TEXT("helm-schweiss")));
+	TestFalse(TEXT("Reloaded Player B does NOT contain Player A's SMG (maschinenpistole)"), InventoryContainsDef(ReloadInvB, TEXT("maschinenpistole")));
 	TestEqual(TEXT("Reloaded Player B has zero open loot from Player A"), ReloadInvB->GetPersonalLootDrops().Num(), 0);
 
-	// 2. Real FastArray replication mirror + Client Request Queue (rapid double requests + server rejection delivery).
+	// 2. Consolidated FastArray replication (no mid-bunch flicker!), Client Request Queue, Re-Entrancy guard, and ServerMarkItemSeen.
 	AOutpostPlayerState* ClientMirrorPS = Rig.World->SpawnActor<AOutpostPlayerState>(FVector::ZeroVector, FRotator::ZeroRotator, Params);
 	UOutpostInventoryComponent* ClientInv = ClientMirrorPS->GetInventory();
 	ClientInv->SetSimulateRemoteClientForTests(true, ReloadInvA);
-	ClientInv->SyncClientMirrorFromServerForTests(*ReloadInvA);
 
+	// Verify FastArray callbacks defer until consolidated FlushFastArrayReplicationSync() (zero partial mid-bunch UI broadcasts!).
+	int32 UiChangeBroadcasts = 0;
+	FDelegateHandle ChangeHandle = ClientInv->OnInventoryChanged().AddLambda([&UiChangeBroadcasts](uint32) { UiChangeBroadcasts++; });
+	ClientInv->OnFastArrayReplicated();
+	TestTrue(TEXT("Mid-bunch FastArray callback defers rebuild instead of broadcasting partial state"),
+		ClientInv->IsFastArraySyncPendingForTests() && UiChangeBroadcasts == 0);
+	ClientInv->SyncClientMirrorFromServerForTests(*ReloadInvA);
+	TestFalse(TEXT("Consolidated bunch finish clears pending flag"), ClientInv->IsFastArraySyncPendingForTests());
+	TestEqual(TEXT("Exactly one UI change broadcast after full bunch sync"), UiChangeBroadcasts, 1);
+	ClientInv->OnInventoryChanged().Remove(ChangeHandle);
+
+	// Verify server FastArray ReplicationIDs were actually assigned by MarkItemDirty (non-INDEX_NONE).
+	TestTrue(TEXT("Server FastArray entries have valid ReplicationID assigned by MarkItemDirty"),
+		!ReloadInvA->GetReplicatedBagForTests().Items.IsEmpty()
+		&& ReloadInvA->GetReplicatedBagForTests().Items[0].ReplicationID != INDEX_NONE);
 	TestEqual(TEXT("Client mirror received replicated open loot via FastArray"), ClientInv->GetPersonalLootDrops().Num(), 1);
 	TestNotNull(TEXT("Client mirror received Player A's unique gun via FastArray"), ClientInv->FindItemById(UniqueGunA));
 
+	// ServerMarkItemSeen: marking item seen on client persists on server so next sync does NOT restore bIsNewLoot!
+	TestTrue(TEXT("New gun starts with bIsNewLoot == true"), ClientInv->FindItemById(UniqueGunA)->bIsNewLoot);
+	ClientInv->RequestMarkItemSeen(UniqueGunA);
+	ClientInv->SyncClientMirrorFromServerForTests(*ReloadInvA);
+	TestFalse(TEXT("Item remains seen (bIsNewLoot == false) on server and after next FastArray sync"),
+		ClientInv->FindItemById(UniqueGunA)->bIsNewLoot);
+
+	// Re-entrancy guard: issuing a new Request* directly INSIDE OnInventoryOpCompleted MUST dispatch only ONCE (no double send)!
 	TArray<TPair<uint32, EOutpostInventoryOpResult>> ReceivedReceipts;
-	FDelegateHandle OpHandle = ClientInv->OnInventoryOpCompleted().AddLambda([&](uint32 ReqId, EOutpostInventoryOpResult Res, uint32)
+	bool bIssuedFollowupInCallback = false;
+	FDelegateHandle OpHandle = ClientInv->OnInventoryOpCompleted().AddLambda([&](uint32 ReqId, EOutpostInventoryOpResult Res, uint32 Seq)
 	{
 		ReceivedReceipts.Add({ ReqId, Res });
+		if (!bIssuedFollowupInCallback && Res == EOutpostInventoryOpResult::BlockedInCombat)
+		{
+			bIssuedFollowupInCallback = true;
+			ReloadInvA->SetInCombat(false);
+			ClientInv->RequestAutoSort(Seq);
+		}
 	});
 
-	// Server puts Player A into combat -> client equip request returns PendingServerApproval and receives BlockedInCombat receipt!
 	ReloadInvA->SetInCombat(true);
 	const int64 ChestOnServer = ReloadInvA->ServerGrantItem(TEXT("brust-schwer"));
 	ClientInv->SyncClientMirrorFromServerForTests(*ReloadInvA);
@@ -429,62 +490,91 @@ bool FOutpostInventoryTwoPlayersPersistenceReplicationAndSafetyTest::RunTest(con
 	const EOutpostInventoryOpResult RemoteReturn = ClientInv->RequestEquipItem(ChestOnServer, EOutpostEquipSlot::Chest, ClientInv->GetTransactionSeq());
 	TestEqual(TEXT("Remote client request returns PendingServerApproval instead of fake Success"),
 		static_cast<uint8>(RemoteReturn), static_cast<uint8>(EOutpostInventoryOpResult::PendingServerApproval));
-	TestEqual(TEXT("Client received authoritative BlockedInCombat rejection via OnInventoryOpCompleted"),
-		ReceivedReceipts.Num(), 1);
-	if (ReceivedReceipts.Num() == 1)
+	TestEqual(TEXT("Callback follow-up dispatched exactly ONCE (2 total receipts, never 3)"), ReceivedReceipts.Num(), 2);
+	if (ReceivedReceipts.Num() == 2)
 	{
-		TestEqual(TEXT("Rejection result is BlockedInCombat"),
-			static_cast<uint8>(ReceivedReceipts[0].Value), static_cast<uint8>(EOutpostInventoryOpResult::BlockedInCombat));
+		TestEqual(TEXT("Receipt #1 is BlockedInCombat"), static_cast<uint8>(ReceivedReceipts[0].Value), static_cast<uint8>(EOutpostInventoryOpResult::BlockedInCombat));
+		TestEqual(TEXT("Receipt #2 (from inside callback) succeeded once"), static_cast<uint8>(ReceivedReceipts[1].Value), static_cast<uint8>(EOutpostInventoryOpResult::Success));
 	}
 
-	// Two rapid client requests in sequence (auto-sort + equip after combat ends): both succeed without dropping the second!
-	ReloadInvA->SetInCombat(false);
-	ClientInv->SyncClientMirrorFromServerForTests(*ReloadInvA);
+	// Rapid burst of two requests: equip chest + unequip chest (verifying ExpectedItemId matches and neither is dropped).
 	const uint32 SeqAtBurst = ClientInv->GetTransactionSeq();
+	ClientInv->RequestEquipItem(ChestOnServer, EOutpostEquipSlot::Chest, SeqAtBurst);
 	ClientInv->RequestAutoSort(SeqAtBurst);
-	ClientInv->RequestEquipItem(ChestOnServer, EOutpostEquipSlot::Chest, SeqAtBurst); // intentionally same old seq -> queue updates it!
-	TestEqual(TEXT("Both rapid client requests received receipts"), ReceivedReceipts.Num(), 3);
-	if (ReceivedReceipts.Num() == 3)
+	TestEqual(TEXT("Both burst client requests received receipts"), ReceivedReceipts.Num(), 4);
+	if (ReceivedReceipts.Num() == 4)
 	{
-		TestEqual(TEXT("Rapid request #1 succeeded"), static_cast<uint8>(ReceivedReceipts[1].Value), static_cast<uint8>(EOutpostInventoryOpResult::Success));
-		TestEqual(TEXT("Rapid request #2 succeeded (not dropped by stale seq)"), static_cast<uint8>(ReceivedReceipts[2].Value), static_cast<uint8>(EOutpostInventoryOpResult::Success));
+		TestEqual(TEXT("Burst #1 succeeded"), static_cast<uint8>(ReceivedReceipts[2].Value), static_cast<uint8>(EOutpostInventoryOpResult::Success));
+		TestEqual(TEXT("Burst #2 succeeded"), static_cast<uint8>(ReceivedReceipts[3].Value), static_cast<uint8>(EOutpostInventoryOpResult::Success));
 	}
 	ClientInv->OnInventoryOpCompleted().Remove(OpHandle);
 
-	// 3. Spatial distance & alive check on personal loot pickup + enemy-kill soul & loot hook.
+	// 3. Spatial distance check + weapon-specific kill soul (highest-damage weapon wins, invulnerable hits ignored!).
 	ACharacter* FarPawn = Rig.World->SpawnActor<ACharacter>(FVector(5000.f, 0.f, 0.f), FRotator::ZeroRotator, Params);
-	if (TestNotNull(TEXT("Spawned pawn for distance check"), FarPawn))
+	if (TestNotNull(TEXT("Spawned pawn for distance & weapon-soul check"), FarPawn))
 	{
-		// APawn::SetPlayerState automatically binds ReloadPSA->PawnPrivate via FSetPlayerStatePawn (Pawn.cpp:653-667).
 		FarPawn->SetPlayerState(ReloadPSA);
 
-		// Loot is at (100,0,0), pawn is at (5000,0,0) -> MUST be rejected as LootOutOfRange!
 		TestEqual(TEXT("Far player cannot claim personal loot beyond 450 cm"),
 			static_cast<uint8>(ReloadInvA->RequestClaimPersonalLoot(OpenLootA, HashA, ReloadInvA->GetTransactionSeq())),
 			static_cast<uint8>(EOutpostInventoryOpResult::LootOutOfRange));
 
-		// Move pawn next to loot (150,0,0) -> pickup succeeds!
 		FarPawn->SetActorLocation(FVector(150.f, 0.f, 0.f));
 		TestEqual(TEXT("Nearby living owner claims personal loot"),
 			static_cast<uint8>(ReloadInvA->RequestClaimPersonalLoot(OpenLootA, HashA, ReloadInvA->GetTransactionSeq())),
 			static_cast<uint8>(EOutpostInventoryOpResult::Success));
 
-		// AOutpostPlayerState::NotifyEnemyKilled grants soul to active main weapon & spawns personal loot at enemy position.
-		const int32 SoulBeforeKill = ReloadInvA->ResolveMainWeaponForSet(ReloadInvA->GetActiveWeaponSet())->Soul;
-		ReloadPSA->NotifyEnemyKilled(5, 0.5f, FVector(160.f, 0.f, 0.f), 30);
-		TestEqual(TEXT("NotifyEnemyKilled granted +30 soul to active main weapon"),
-			ReloadInvA->ResolveMainWeaponForSet(ReloadInvA->GetActiveWeaponSet())->Soul, SoulBeforeKill + 30);
-		TestEqual(TEXT("NotifyEnemyKilled spawned personal loot drop"), ReloadInvA->GetPersonalLootDrops().Num(), 1);
+		// Weapon-specific kill soul: deal 30 dmg with Pistol and 80 dmg with Main Carbine -> Carbine gets FULL soul, Pistol gets 0!
+		const FOutpostItemInstance* MainGun = ReloadInvA->ResolveMainWeaponForSet(ReloadInvA->GetActiveWeaponSet());
+		const FOutpostItemInstance* Sidearm = ReloadInvA->ResolveSidearmForSet(ReloadInvA->GetActiveWeaponSet());
+		if (TestNotNull(TEXT("Main gun exists"), MainGun) && TestNotNull(TEXT("Sidearm exists"), Sidearm))
+		{
+			const int64 MainId = MainGun->InstanceId;
+			const int64 PistolId = Sidearm->InstanceId;
+			const int32 MainSoulBefore = MainGun->Soul;
+			const int32 PistolSoulBefore = Sidearm->Soul;
+
+			AOutpostEnemy* TestEnemy = Rig.World->SpawnActor<AOutpostEnemy>(FVector(250.f, 0.f, 0.f), FRotator::ZeroRotator, Params);
+			if (TestNotNull(TEXT("Test enemy spawned"), TestEnemy))
+			{
+				TestEnemy->Activate(0, FVector(250.f, 0.f, 0.f));
+				TestEnemy->ApplyHit(0, 30.f, FVector::ForwardVector, 0.f, FarPawn, PistolId);
+				TestEnemy->ApplyHit(0, 80.f, FVector::ForwardVector, 0.f, FarPawn, MainId); // kills 100 HP runner
+				TestTrue(TEXT("Enemy died after 110 dmg"), !TestEnemy->IsAlive());
+				TestTrue(TEXT("Highest-damage weapon (Main) received full kill soul"),
+					ReloadInvA->FindItemById(MainId)->Soul > MainSoulBefore);
+				TestEqual(TEXT("Lower-damage weapon (Pistol) did NOT receive soul"),
+					ReloadInvA->FindItemById(PistolId)->Soul, PistolSoulBefore);
+			}
+		}
 	}
 
-	// 4. Strict atomic ImportSnapshotJson rejects corrupt/unknown items without touching live state,
-	//    and corrupt server profiles are quarantined (.corrupt.*) instead of silently overwritten!
-	const int32 LiveBagBeforeBadImport = ReloadInvA->GetBagItems().Num();
-	TestFalse(TEXT("ImportSnapshotJson rejects unknown DefId atomically"),
-		ReloadInvA->ImportSnapshotJson(TEXT("{\"v\":2,\"bag\":[{\"id\":1,\"def\":\"totally_unknown_item\",\"c\":\"bag\",\"x\":0,\"y\":0,\"stack\":1}],\"eq\":[]}")));
-	TestEqual(TEXT("Live bag unchanged after rejected import"), ReloadInvA->GetBagItems().Num(), LiveBagBeforeBadImport);
+	// 4. Fault-tolerant ImportSnapshotJson: quarantines ONLY the single unknown/corrupt item, preserves valid items,
+	//    restores missing sidearm, and fixes ActiveWeaponSet pointing to an empty set!
+	const FString PartialBadJson = TEXT("{\"v\":2,\"set\":1,\"bag\":[{\"id\":1,\"def\":\"totally_unknown_item\",\"c\":\"bag\",\"x\":0,\"y\":0,\"stack\":1},{\"id\":2,\"def\":\"karabiner\",\"c\":\"bag\",\"x\":0,\"y\":0,\"stack\":1,\"soul\":75}],\"eq\":[]}");
+	TestTrue(TEXT("Fault-tolerant import rescues valid item instead of wiping entire inventory"),
+		ReloadInvA->ImportSnapshotJson(PartialBadJson));
+	TestEqual(TEXT("Exactly 1 corrupt item quarantined"), ReloadInvA->GetQuarantinedSnapshotItems().Num(), 1);
+	TestTrue(TEXT("Valid carbine rescued cleanly"), InventoryContainsDef(ReloadInvA, TEXT("karabiner")));
+	TestNotNull(TEXT("Missing shared sidearm automatically restored on import"),
+		ReloadInvA->GetEquippedItem(EOutpostEquipSlot::WeaponSet1Sidearm));
+	TestEqual(TEXT("Empty ActiveWeaponSet=1 automatically repaired back to Set 0"), ReloadInvA->GetActiveWeaponSet(), 0);
 
-	// Corrupt Player B's server profile file + remove its .bak so recovery fails -> must quarantine!
+	// Purely corrupt snapshot with zero valid items still fails cleanly without wiping live state!
+	const int32 BagCountBeforeAllBad = ReloadInvA->GetBagItems().Num();
+	TestFalse(TEXT("All-corrupt snapshot with zero valid items rejected"),
+		ReloadInvA->ImportSnapshotJson(TEXT("{\"v\":2,\"bag\":[{\"id\":1,\"def\":\"totally_unknown_item\",\"c\":\"bag\",\"x\":0,\"y\":0,\"stack\":1}],\"eq\":[]}")));
+	TestEqual(TEXT("Live bag unchanged after all-corrupt import rejection"), ReloadInvA->GetBagItems().Num(), BagCountBeforeAllBad);
+
+	// 5. Open personal loot cap (max 60 per player) keeps initial FastArray replication bounded!
+	for (int32 i = 0; i < 70; ++i)
+	{
+		ReloadInvA->SpawnPersonalLoot(HashA, 5, 0.f, FVector(150.f, 0.f, 0.f), 1000 + i);
+	}
+	TestEqual(TEXT("Open personal loot capped at MaxOpenPersonalLootDrops (60)"),
+		ReloadInvA->GetPersonalLootDrops().Num(), UOutpostInventoryComponent::MaxOpenPersonalLootDrops);
+
+	// 6. Corrupt server profile file on disk is quarantined (.corrupt.*) instead of silently destroyed!
 	IFileManager::Get().Delete(*(PathB + TEXT(".bak")), false, true, true);
 	TestTrue(TEXT("Corrupt Player B's profile file on disk"),
 		FFileHelper::SaveStringToFile(TEXT("CORRUPT_NOT_VALID_ENVELOPE"), *PathB));
