@@ -67,7 +67,7 @@ Stand 2027-01-01 20:40 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Bau und Test | Branch `jam/bau` | **Echtes Licht, Normalentexturen, Gelände und Kernteile im Code, 06e2324.** Führt jetzt alle fünf Branches zum dritten gemeinsamen Stand zusammen. Der Bau wartet, weil auf dem Bau-PC seit 20:52 UTC eine Vollbild-Anwendung offen ist. Danach Tests, Spiel-Bot, Bilder, gepackte Größe |
 | Menüs programmieren | Branch `jam/menue` | **Alle Bildschirme zu I6 und die Grafikstufen geschrieben, 0f7e151.** Gegenprüfung mit 15 Funden: Gespräch und Ende noch nicht mit dem Spiel verbunden, Schießen während des Endes möglich. **Korrekturen laufen** |
 | Programmierung | Branch `jam/spiel` | **Alle 16 Funde zum Tod mit Rettungsdrohne behoben, Schießgefühl jetzt auch in Bewegung mit 7f5a804 verglichen, Kernwald-Lader geschrieben, 4156664.** Nicht kompiliert. Jetzt der vierte gemeinsame Stand aus allen fünf Branches, danach ein erster Kulissenflug |
-| Gegner programmieren | Branch `jam/gegner` | **Echtes Käfermodell, Boss-Neustart und 14 Boss-Punkte geschrieben, 27d95ce.** Gegenprüfung mit 15 Funden: ein Kompilierfehler, Gegner unverwundbar ohne Trefferzonen, Bosse noch zu schwach, Tests gelockert. **Korrekturen laufen.** Richtwerte: Porter etwa 7.000, Brutmutter etwa 15.500 Leben |
+| Gegner programmieren | Branch `jam/gegner` | **Echtes Käfermodell, Boss-Neustart und die Funde der Gegenprüfung bearbeitet, aad18fb.** Nicht kompiliert, zweite Prüfung nach dem gemeinsamen Stand. Jetzt: beim Sturz der Brutmutter bricht der Ring der Höhle mit weg |
 
 ## Nächste Schritte
 

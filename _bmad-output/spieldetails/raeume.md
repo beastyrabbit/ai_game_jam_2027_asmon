@@ -68,6 +68,7 @@ Kein Raum im Nest ist nur ein Gang. Der stille Raum 5 steht absichtlich direkt v
 - Drei dicke Felsen im Dreieck. Dahinter liegen die sicheren Flächen beim Schrei.
 - Vier Eierhaufen am Rand, gleichmäßig verteilt.
 - Der Boden ist fast eben. Flache Ringe im Stein helfen, Entfernungen abzuschätzen.
+- Ist sie besiegt, ruckt sie kurz, löst die Krallen und stürzt ab. Dabei brechen alle vier Stücke des hängenden Rings mit weg. Die drei Deckungsfelsen bleiben stehen. Ring und Trümmer verursachen keinen Schaden. Beginnt der Kampf neu, ist der Ring wieder heil. [Main, Vorschlag 3D-Modelle]
 - In Phase 1 hängt sie in der Mitte der Decke. Die Kamera zieht beim Betreten kurz nach oben, ohne die Steuerung wegzunehmen.
 - Hinten liegt eine Nische mit den letzten drei Eiern. Davor stellt sie sich in Phase 3.
 - Im Kern endet der Kampf nach Phase 1: Sie stürzt ab, und der Fall tötet sie. Mit Phase 2 wird daraus der Übergang: Sie stürzt ab und steht wieder auf.
