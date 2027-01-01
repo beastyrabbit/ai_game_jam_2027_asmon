@@ -28,6 +28,7 @@
 #include "OutpostCharacter.h"
 #include "OutpostGraybox.h"
 #include "OutpostHud.h"
+#include "OutpostInventoryUi.h"
 #include "Rendering/DrawElements.h"
 #include "Rendering/SlateRenderer.h"
 #include "Stats/Stats.h"
@@ -4778,13 +4779,17 @@ bool UOutpostMenuSubsystem::HandlePreProcessKeyDown(const FKeyEvent& KeyEvent)
 			{
 				return false;
 			}
-			// Let an open World Map ("M") consume Escape first before opening the Escape Menu.
+			// Let an open World Map ("M") or floating Inventory windows (C/B/F) consume Escape first before opening the Escape Menu.
 			if (APlayerController* PC = GI->GetFirstLocalPlayerController(World))
 			{
 				if (const AOutpostHUD* Hud = Cast<AOutpostHUD>(PC->GetHUD()); Hud && Hud->IsWorldMapInputActive())
 				{
 					return false;
 				}
+			}
+			if (const UOutpostInventoryUiSubsystem* InvUi = UOutpostInventoryUiSubsystem::Get(World); InvUi && InvUi->IsAnyWindowOpen())
+			{
+				return false;
 			}
 			SetLastInputWasGamepad(Key.IsGamepadKey());
 			OpenEscapeMenu();

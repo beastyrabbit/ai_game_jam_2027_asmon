@@ -119,6 +119,13 @@ Die bestehenden Dateien auf `jam/spiel` wurden nur gelesen. Für den Anschluss:
 - `Engine/Source/Runtime/Engine/Classes/Engine/Scene.h`
 - `Engine/Source/Runtime/Engine/Classes/Engine/World.h`
 - `Engine/Source/Runtime/Engine/Classes/Components/ActorComponent.h`
+- `Engine/Source/Runtime/Engine/Classes/Components/LightComponent.h`
+- `Engine/Source/Runtime/Engine/Classes/Components/PointLightComponent.h`
+- `Engine/Source/Runtime/Engine/Classes/Components/SceneCaptureComponent.h`
+- `Engine/Source/Runtime/Engine/Classes/Components/SceneCaptureComponent2D.h`
+- `Engine/Source/Runtime/Engine/Classes/Components/StaticMeshComponent.h`
+- `Engine/Source/Runtime/Engine/Classes/Engine/EngineTypes.h`
+- `Engine/Source/Runtime/Engine/Classes/Engine/TextureRenderTarget2D.h`
 - `Engine/Source/Runtime/Engine/Classes/Kismet/KismetSystemLibrary.h`
 - `Engine/Source/Runtime/Engine/Classes/Kismet/GameplayStatics.h`
 - `Engine/Source/Runtime/Engine/Public/AudioDevice.h`
@@ -151,3 +158,31 @@ Die bestehenden Dateien auf `jam/spiel` wurden nur gelesen. Für den Anschluss:
 - `Engine/Source/Runtime/Core/Public/Internationalization/Internationalization.h`
 - `Engine/Source/Runtime/Core/Public/Internationalization/Text.h`
 - `Engine/Source/Runtime/JsonUtilities/Public/JsonObjectConverter.h`
+
+---
+
+# Übergabe Auftrag I4b: Fenster Figur (`C`), Tasche (`B`), Boxen und Ansehen (`F`)
+
+**Status:** geschrieben, nicht kompiliert (kein Zugriff auf den Bau-PC; bereit für Kompilierung und `Automation RunTests Outpost.InventoryUi` durch die Programmierung).
+**Branch:** `jam/menue` (basierend auf `origin/jam/spiel` `87240ba` + I3-Korrekturen `d3311b6`).
+
+## Neue und aktualisierte Dateien (Auftrag I4b)
+
+- `game/Source/Outpost/OutpostInventoryUi.h`, `game/Source/Outpost/OutpostInventoryUi.cpp`:
+  - **`UOutpostInventoryUiSubsystem`** (`UGameInstanceSubsystem`, `FTickableGameObject`) und **`SOutpostInventoryWidget`** (reines Slate, ZOrder 35 — über Kampf-HUD/Karte `10`, unter Haupt-/Escape-Menü `50`).
+  - **Drei einzeln verschiebbare Fenster + Box-Fenster über dem laufenden Online-Spiel:** Figur (`C`), Tasche (`B`), Ansehen (`F`) und alle 5 Boxen als eigene verschiebbare 7-Spalten-Fenster mit Auto-Collect-Schalter. `Esc` schließt immer das oberste Fenster; Positionen bleiben in `Saved/Config/OutpostWindowLayout.json` erhalten. In der Grundstellung lassen Figur (links) und Tasche (rechts) die freie Mitte `CenterClearZone` aus `OutpostHudLayout::ComputeLayoutMetrics` auf 1080p, 1440p, 4K und 21:9 vollständig frei.
+  - **Tasche & Raster:** 10-Spalten-Raster über `stoff.jpg`, eigene Größe (`w×h`) je Gegenstand aus `UOutpostItemDatabase`, Ziehen mit Maus oder Controller, Drehen mit `R` (bzw. `X`/`R3` am Controller), **grüne** (gültig) oder **rot diagonal gestreifte** (gesperrt) Zielvorschau via `OutpostInventoryUiRules::EvaluatePlacementValidity`, Kategorien-Filter, echte Text-Suche (`SearchBagItems`), „Aufräumen“ (`RequestAutoSort`), Klick auf Ausrüstungsplatz im Figur-Fenster filtert Tasche auf Passendes (`FilterBagItemsForEquipSlot`), Ziehen auf Eimer (`eimer`) schreddert (`RequestShredItem`), Vergleichs-Tooltip mit grünen/roten Differenzen.
+  - **Ansehen (`Inspect`) mit On-Demand-3D-Vorschau:** `AOutpostInspectStageActor` mit `USceneCaptureComponent2D` (`bCaptureEveryFrame = false`, `bCaptureOnMovement = false`, `PRM_UseShowOnlyList`, `SCS_FinalColorLDR`) + `UTextureRenderTarget2D` (`RTF_RGBA8_SRGB`): rendert **nur** solange das Fenster offen ist und ein `UStaticMesh` unter `itemMeshes` in `inventory_ui.json` existiert; beim Schließen sofort deaktiviert (0 GPU-Kosten). Gibt es noch kein 3D-Modell, zeigt die Bühne sauber das **gemalte Bild** (zoombar/drehbar + Zielbild-Umschalter „Zielen“).
+  - **Waffen- & Rüstungs-Umbau + Seele:** 4 Waffenplätze (`Sight`, `Magazine`, `Charm`, `Seal`) mit Abnehmen für abnehmbare Teile und **1,1-s-Halteknopf** (`FOutpostHoldConfirmState`) für dauerhafte Siegel und Rüstungs-Einbauten (1/2/3 Plätze nach Seltenheit via `GetArmorModSlotCount`); manuelles „Seele erhöhen“ (`RequestRaiseSoul`) + Auswahl aus 3 servergerollten Boni (`PendingSoulChoices` -> `RequestChooseSoulBonus`).
+  - **Serverautoritative Anbindung:** Liest über `UOutpostItemDatabase::Find()` und `UOutpostInventoryComponent`, abonniert `OnInventoryChanged()` und `OnSoulReadyChanged()`, und handelt **ausschließlich** über die `Request*`-Methoden mit `ExpectedSeq = Inv->GetTransactionSeq()`. Lehnt der Server ab, springt der Gegenstand ohne störende Fehlermeldung auf den autoritativen Zustand zurück.
+  - **Volle Controller-Bedienung inkl. Raster-Verschieben & Drehen:** `D-Pad Right` öffnet Tasche, `LB`/`RB` wechseln Fenster (und nehmen gegriffene Gegenstände in offene Box-Fenster mit), D-Pad / linker Stick steuern den Fokus, `A` greift/platziert im Raster (`FOutpostGridGrabState`) oder hält 1,1 s zum Einbauen, `X`/`R3` dreht um 90°, `Y` öffnet Ansehen, rechter Stick dreht & `LT`/`RT` zoomen im Ansehen-Fenster, `B` bricht ab bzw. schließt das oberste Fenster.
+  - **Schlichte prozedurale Umrisse als Platzhalter:** Für alle gesperrten Kategorien (`WeaponAttachment` — Visiere, Magazine, Anhänger, Siegel — sowie `ArmorMod`) werden schlichte Vektor-Umrisse in Slate gezeichnet; **keine** Dateien aus `ansehen/teile/` übernommen.
+- `game/Content/Data/inventory_ui.json` — Layout, Farben, Seltenheitsfarben, Bild-Zuordnung (0 gesperrte `visier-*`/`magazin-*`/`haken-*`/`siegel-*`/`e-*`), `itemMeshes`-Konfiguration und vollständige EN/DE-Lokalisierung.
+- `game/Content/Data/Inventory/` — 42 verkleinerte gemalte Gegenstandsbilder (PNG) + `buehne.jpg` + `stoff.jpg` aus `interface/ausruestung-2`, `fenster` und `fenster-2`, zusammen **3,36 MiB** (Budget: <= 6 MB).
+- `game/Source/Outpost/OutpostMenu.cpp` — kleine Esc-Koordination (4 Zeilen), damit `Esc` bei offenen I4b-Fenstern zuerst das oberste Inventar-Fenster schließt, bevor das Escape-Menü öffnet.
+- `game/Source/Outpost/Tests/OutpostInventoryUiTests.cpp` — 3 Automatisierungstests (`Outpost.InventoryUi.*`): strikte `inventory_ui.json`-Prüfung, echte Bild-Dekodierung (`FImageUtils::DecompressImage`) + LFS-Abweisung + Ausschluss gesperrter Anbauteil-Bilder + <= 6 MB Budget, EN/DE-Lokalisierung, `CenterClearZone`-Freihaltung auf 1080p/1440p/4K/21:9, Fensterpositions-Persistenz, 1,1-s-Halteknopf-Logik, Controller-Raster-Greifen/Verschieben/Drehen + serverautoritative `RequestMoveItem`/`ExpectedSeq`-Validierung gegen echtes `UOutpostInventoryComponent`.
+
+## Benötigte kleine Verdrahtung auf `jam/spiel` für I4b
+
+1. **`game/Source/Outpost/OutpostCharacter.h` / `.cpp`:** Eine `UOutpostInventoryComponent` am `AOutpostCharacter` (oder `APlayerController`) als Default-Subobject anlegen und auf dem Server beim Spielstart `Inventory->InitializeLoadout(PlayerId, true)` aufrufen (`UOutpostInventoryUiSubsystem::GetInventory()` findet sie dort automatisch).
+2. **`game/Content/Data/inventory_ui.json` (`itemMeshes`):** Sobald 3D-`UStaticMesh`-Assets für Waffen/Rüstungen unter `game/Content/` eingepflegt sind, einfach `{ "defId": "karabiner", "meshAssetPath": "/Game/..." }` eintragen — die On-Demand-3D-Vorschau im Ansehen-Fenster aktiviert sich dann automatisch statt des gemalten Bildes.
