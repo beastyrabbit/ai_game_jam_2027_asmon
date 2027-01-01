@@ -235,3 +235,179 @@ Belegung: [Vorschlag]. Das Prinzip "Schultertaste halten, dann Knopf" kommt aus 
 - Schriften für Chinesisch, Japanisch, Koreanisch und Thai sind vollständig viel zu groß für die 10 MB. Nur die benutzten Zeichen einbetten. Namen und Chat anderer Spieler brauchen eine Ersatzschrift.
 - Übersetzungen aller Texte und Prüfung durch Menschen, die die Sprache sprechen.
 - Ob Tabula Rasa Controller unterstützte, ließ sich nicht belegen.
+
+## Charakter, Tasche und Waffe
+
+Übergabe an Main am 2027-01-01 erledigt: Kampfbildschirm, Menüs, Controller, Sprachen.
+
+Zum Ausprobieren: [vorschau.html](ausruestung/vorschau.html). Bilder: [bilder](ausruestung/bilder/). Gemalter Stil wie die Menüs.
+
+- Ein Bildschirm statt drei Fenster: links immer Figur, Werte und beide Waffensätze, rechts Tasche oder Waffe. C, B und ein Klick auf eine Waffe öffnen ihn an der passenden Stelle. [Thread]
+- Anlegen: Knopf, Doppelklick oder Rechtsklick. Das alte Teil landet auf demselben Platz in der Tasche. [Thread]
+- Vergleich: jeder Wert mit Pfeil und Zahl, besser nach oben, schlechter nach unten. In der Tasche zeigt ein kleiner Pfeil, was insgesamt besser ist, bei Waffen nur innerhalb derselben Art. [Thread]
+- Klasse und Rüstungsgewicht oben ändern sich sofort mit der Ausrüstung. Das häufigste Gewicht zählt. [Vorschlag]
+- Graues kann man für den Schredder vormerken, Beseeltes für Ovid. [Thread, nach Game-Design]
+- Waffe: alle sechs Seelenstufen als Form, Name und Zahl, die Goldnaht wächst bis zur nächsten Stufe. Nach einem Aufstieg wählt man einen von drei Zusatzwerten. Ein goldenes Zeichen am Reiter erinnert daran, es gibt kein Pop-up. [Thread]
+- Im Kampf: roter Rand und Hinweis, weil das Spiel weiterläuft. Ansehen geht, Wechseln nicht. [Thread]
+- Annahmen dieses Threads, im Game-Design nicht festgelegt: fünf Rüstungsplätze (Helm, Brust, Handschuhe, Beine, Stiefel), 32 Taschenplätze, keine Plätze für Zusatzteile und Geräte. Alle Werte und neuen Gegenstandsnamen sind Platzhalter. [Vorschlag]
+- Spare links ist aus [trupp-06.png](../concept-art-figuren/trupp-06.png) freigestellt und nur Platzhalter. Im Spiel steht dort die echte 3D-Figur mit der angelegten Ausrüstung. Symbole sind selbst gezeichnete Umrisse.
+
+**Rückmeldung des Users am 2027-01-01:** Gefällt ihm überhaupt nicht, weder Tasche noch Charakter. Komplett neu, mit anderen MMORPGs als Grundlage. Dieser Entwurf ist verworfen. [User]
+
+## Charakter und Tasche, zweite Fassung
+
+Zum Ausprobieren: [vorschau.html](ausruestung-2/vorschau.html). Bilder: [bilder](ausruestung-2/bilder/). Ersetzt den Entwurf darüber.
+
+| Angesehen | Übernommenes Prinzip |
+| --- | --- |
+| [World of Warcraft](https://warcraft.wiki.gg/wiki/Character_info) | Gemalte Gegenstände, Plätze direkt neben der Figur, eine Gesamtzahl für die Ausrüstung |
+| [Guild Wars 2](https://wiki.guildwars2.com/wiki/Equipment) | Tasche und Figur in einem Bild, beide Waffensätze sichtbar |
+| [Destiny 2](https://newlightdestiny.weebly.com/character-screen--inventory.html) | Große Figur ohne Fenster darum, Werte erst beim Zeigen auf einen Gegenstand, eigene Ansicht für die Waffe |
+
+Übernommen sind nur Prinzipien, keine Grafiken. Die Bilder der Vorbilder liegen nicht im Repo.
+
+- **Eigen:** Die Figur steht im Licht in einer Waffenkammer in der Ruine. Die Tasche ist eine offene Feldkiste. [Thread]
+- Waffen belegen zwei Plätze, alles andere einen. Die Kiste hat 36 Plätze. [Vorschlag]
+- Farbe und Form zeigen die Seelenstufe, die Zahl das Level, ein grüner Pfeil heißt besser als das Angelegte. [Thread]
+- Anlegen mit Rechtsklick, Doppelklick, Ziehen oder Knopf. Der passende Platz an der Figur leuchtet auf. [Thread]
+- Zusatzwerte aus der Seele stehen in Gold. [Thread]
+- "Power" ist ein Platzhalter: Mittel aus Level und Seelenstufe aller angelegten Dinge. Ob es so eine Zahl gibt, entscheidet das Game-Design. [Vorschlag]
+- Waffe ansehen: eigene Ansicht über den ganzen Bildschirm. Patience zeigt dort vorläufig das Titelbild. [Thread]
+- Im Kampf ist das Wechseln gesperrt, der Rand wird rot. [Thread]
+- Im Spiel: echte 3D-Figur mit der angelegten Ausrüstung auf der Bühne. Die Bilder der Gegenstände später aus den 3D-Modellen rendern. [Vorschlag]
+- **Platzhalter:** Die sechs Waffenbilder sind aus Formen gerechnet, weil der Bildgenerator den Waffenbogen ablehnte (HTTP 400, Grund nicht angegeben). Sie sind einfacher als der Rest und sollen ersetzt werden.
+
+**Rückmeldung des Users am 2027-01-01:** [User]
+
+- Gefällt deutlich besser. Im MMORPG darf es aber kein ganzer Bildschirm sein, sondern einzelne Fenster: Tasche mit B, Figur mit C. Dort tauscht man die Sachen aus.
+- Mehr Plätze als fünf Rüstungsteile und Waffen: Insignien, Erkennungsmarken, Nachtsichtgerät und Ähnliches, etwa vier zusätzliche.
+- Die Tasche ist vorerst praktisch unendlich und lässt sich rollen.
+
+## Figur und Tasche als Fenster, dritte Fassung
+
+Maßgeblich: [vorschau.html](fenster/vorschau.html). Bilder: [bilder](fenster/bilder/). Das Aussehen der zweiten Fassung bleibt.
+
+- Drei Fenster über dem laufenden Spiel: Figur (C), Tasche (B), Waffe (F). Jedes lässt sich verschieben und einzeln schließen, Esc schließt das oberste. Lebensanzeige, Karte und Questziel bleiben in der Grundstellung frei. [User, Plätze und F: Thread]
+- **Vier neue Plätze:** Dog tags, Insignia, Goggles, Device. [User: Marken, Insignien, Nachtsichtgerät. Gerät als vierter Platz: Vorschlag, nach berufe.md, wo Geräte einen eigenen Platz haben]
+- Marken und Insignien geben Werte. Brillen und Geräte können etwas: im Dunkeln sehen, Sporen abhalten, Licht, Ablenkung, Nachschub. [Vorschlag]
+- Ein Klick auf einen Platz an der Figur zeigt in der Tasche nur, was dort hineinpasst. [Thread]
+- **Tasche ohne Boden:** keine Obergrenze, wird nach unten schwarz. Suche, fünf Gruppen und drei Sortierungen (Neuestes, Bestes, Art) halten sie übersichtlich. Neue Beute trägt eine goldene Raute. [User: unendlich und rollbar, Rest: Thread]
+- Im Kampf lassen sich die Fenster öffnen, Wechseln ist gesperrt. [Thread]
+- Controller: Steuerkreuz rechts öffnet die Tasche, LB und RB wechseln zwischen Figur und Tasche. [Vorschlag]
+
+**Folgen für andere Themen:**
+
+- Game-Design: neun Plätze plus Waffen, Regeln und Werte für die vier neuen Plätze, unbegrenzte Tasche.
+- Kampfbildschirm: Gerät (G) und Brille (N) brauchen Tasten und je eine kleine Anzeige.
+- Technik: Auch eine unendliche Tasche braucht auf dem Server eine hohe, unsichtbare Grenze.
+- 3D: Brille, Marken und Insignien sollten an der Figur sichtbar sein.
+- Das Abzeichen "Service Sun" erinnert an ein Zahnrad und braucht wegen der Abgrenzung zu Warhammer eine andere Form.
+
+**Rückmeldung des Users am 2027-01-01:** [User]
+
+- Der Figurbogen sieht ziemlich gut aus. Der dicke äußere Rahmen gefällt nicht.
+- Gibt es keine zweite Pistole, gilt eine für beide Waffensätze.
+- Ein Klick auf einen Platz zeigt nur passende Dinge: gefällt, so weiterverwenden.
+- Die Tasche überzeugt noch nicht. Waffen dürfen mehr als zwei Felder belegen. Richtung Tarkov: Dinge drehen, dazu Boxen zum Sortieren.
+
+## Tasche als Raster mit Boxen, vierte Fassung
+
+Maßgeblich: [vorschau.html](fenster-2/vorschau.html). Bilder: [bilder](fenster-2/bilder/).
+
+- Schmale dunkle Fenster mit feiner Messinglinie statt des dicken Rahmens. Die Feldkiste als Rahmen entfällt. [Thread]
+- **Raster:** zehn Felder breit, nach unten ohne Ende. Jedes Ding hat eine eigene Größe, Maße in [daten.js](fenster-2/daten.js). Schwere Waffen und Scharfschützengewehr 6 x 2, Sturmgewehr und Schrotflinte 5 x 2, Maschinenpistole 4 x 2, Pistole 2 x 1, Brust 3 x 3, Vorräte 1 x 1. [Vorschlag]
+- **Drehen** mit R, beim Ziehen oder beim Zeigen darauf. Beim Ziehen zeigt Grün, ob es passt, und gestreiftes Rot, wenn nicht. [Thread]
+- **Fünf Boxen:** Weapon Case, Armour Trunk, Supply Tin, Keepsake Box, Scrap Bucket. Sie gehen mit Doppelklick als eigenes Fenster auf, brauchen weniger Platz als ihr Inhalt und haben auch keinen Boden. [Thread, Boxen: User]
+- Boxen können neue Funde ihrer Art selbst einsammeln, je Box ein Schalter. An sind Rüstung, Vorräte und Extras, Waffen sieht man zuerst in der Tasche. [Vorschlag]
+- "Tidy up" ordnet Tasche und Boxen. Niemand muss von Hand sortieren. [Thread]
+- Suche, Gruppen und der Klick auf einen Platz zeigen Treffer aus Tasche und Boxen zusammen. Die eigene Ordnung bleibt dabei unberührt. [Thread]
+- Was im Schrotteimer liegt, geht in den Schredder. Beseeltes nimmt er nicht an. [Thread, nach Game-Design]
+- **Pistole:** Satz 2 zeigt die erste Pistole mit "Shared". Eine zweite legt man an, wenn Satz 2 in der Hand ist oder indem man sie dorthin zieht. [User, Bedienung: Thread]
+- Das Zahnrad-ähnliche Abzeichen ist durch eine Raute ersetzt. [Thread]
+- **Technik:** Das Raster ist in Unreal ein eigenes Widget, keine fertige Liste. Position, Drehung und Box jedes Dings muss der Server speichern. Die Entwurfslogik steht in [raster.js](fenster-2/raster.js).
+- Mit Controller geht Anlegen, Öffnen und Aufräumen. Freies Verschieben und Drehen im Raster fehlt dort noch.
+
+**Rückmeldung des Users am 2027-01-01:** [User]
+
+- Gefällt deutlich besser, kann zum Großteil so bleiben.
+- Beim Aufsteigen einer Waffe war keine Waffe zu sehen. Das muss sie.
+- Jedes Teil soll man ansehen können, größer und als 3D-Objekt, das man frei dreht.
+- Kleine Effekte lassen sich in passende Teile einbauen, zum Beispiel Nachtsicht in den Helm oder Federn gegen Sturzschaden in die Schuhe. Sie sind fest eingebaut und nicht mehr herauszunehmen. Die Geräte bleiben davon getrennt.
+
+## Ansehen und Einbauen
+
+Maßgeblich für Figur, Tasche und Ansehen: [vorschau.html](ansehen/vorschau.html). Bilder: [bilder](ansehen/bilder/).
+
+- **Ansehen:** für jedes Ding, über "Inspect" oder F. Ziehen dreht, das Mausrad holt heran, Doppelklick stellt zurück. [User, Bedienung: Thread]
+- **Aufstieg:** dasselbe Fenster, mit der Waffe in der Mitte, Funken und der Auswahl daneben. Der Fehler mit der fehlenden Waffe ist behoben. [Thread]
+- **Einbauen:** in Helm, Brust, Handschuhe, Beine, Stiefel und Waffen. Ein Teil passt nur in eine Art von Ausrüstung. Über das leere Feld im Fenster oder indem man es auf die Ausrüstung zieht. [Vorschlag]
+- **Fest für immer:** Vor dem Einbau sieht man das Teil schon am Modell, dann hält man den Knopf gedrückt. Ein kurzer Klick tut nichts. [User: endgültig, Halten: Thread]
+- **Plätze:** einer von Anfang an, ein zweiter ab Selten, ein dritter ab Legendär. [Vorschlag]
+- Eingebautes erkennt man in der Tasche an kleinen Messingpunkten. [Thread]
+- Beispiele, alle Platzhalter: Night Lens, Ear Horn, Blast Plate, Cooling Vent, Quick Latch, Knee Piston, Bounce Springs, Felt Soles, Old Glass. [Vorschlag]
+- Graue Teile mit Einbau nimmt der Schrotteimer nicht an. [Thread]
+
+**Woher die 3D-Objekte kommen:** Sechs Waffen und Spares Startrüstung sind echte Modelle aus dem Branch `jam/modelle`, Stand d359b30, verkleinert mit [modelle-packen.py](ansehen/modelle-packen.py). Alles andere, auch die Einbauteile, ist aus seinem gemalten Bild gewölbt und hinten nur gespiegelt. Das ist ein Platzhalter.
+
+**Folgen für andere Themen:**
+
+- Game-Design: Regeln für Einbauteile. Night Lens und Nachtsichtgerät überschneiden sich, die Linse sollte deutlich schwächer sein. In berufe.md lassen sich Zieloptik, Großes Magazin und Kühlmantel schon als solche Teile lesen, Federstiefel wären dann ein Einbau.
+- 3D: Ansatzpunkte für Einbauteile an jedem Rüstungsteil und jeder Waffe. Ein eigenes Modell je Einbauteil.
+- 3D: Der Ring um Spares Rückenanzeige sieht wie ein Zahnrad aus. Abstand zu Warhammer prüfen.
+- Technik: In Unreal zeigt das Fenster das Spielmodell über eine eigene kleine Szene. Nur laufen lassen, solange es offen ist.
+
+**Rückmeldung des Users am 2027-01-01:** [User]
+
+- Dass Einbauteile direkt am Modell zu sehen sind, gefällt sehr gut.
+- Die Seele steigt nicht von selbst auf. Ein Knopf wertet sie auf, danach sieht man die Boni.
+- Die Anzeige bis zur nächsten Stufe war viel zu groß.
+- Jede Waffe braucht einen Platz für ein Visier, für das Zielen mit Rechtsklick: Eisenvisier, Rotpunkt, Zielfernrohre, etwa 10 bis 20 Arten. Ohne Visier kann man auch zielen, sieht aber nicht, wohin man trifft. Visiere verbessern die Zielgenauigkeit.
+- Dazu größere Magazine und Trommelmagazine, Anhänger mit und ohne Werte und Siegel, die den Bedarf bis zum Aufstieg senken, zum Beispiel um 10 Prozent.
+- In Richtung Tarkov, aber nur leicht.
+
+## Waffen umbauen, Seele aufwerten, Zielen
+
+In derselben Datei: [vorschau.html](ansehen/vorschau.html).
+
+- **Seele aufwerten:** schmale Zeile unter der Waffe mit Stufe, Goldnaht, Zahl und dem Knopf "Raise soul". Er leuchtet erst, wenn genug Seele da ist, ein goldener Pfeil zeigt das auch in Tasche und Figur. Nach dem Klick wählt man einen von drei Boni. Das ersetzt den automatischen Aufstieg mitten im Kampf aus dem Game-Design. [User, Form: Thread]
+- **Vier Plätze je Waffe:** Visier, Magazin, Anhänger, Siegel. Sofort offen, unabhängig von der Stufe. Die drei gestuften Plätze gelten nur noch für Rüstung. [Vorschlag]
+- **Visier, Magazin und Anhänger sind abnehmbar,** Siegel und Einbauten in Rüstung bleiben für immer. Beim Abnehmen gehen sie in die Tasche. [Vorschlag, weil man Visiere sonst nie ausprobieren würde]
+
+| Visier | Vergrößerung | Ruhe beim Zielen |
+| --- | --- | --- |
+| Field Irons, Ring Irons | keine | 4, 6 |
+| Ember Dot, Tube Dot, Wide Window | keine | 8, 10, 9 |
+| Stub Prism, Marksman Prism | 2x, 4x | 11, 14 |
+| Owl Scope, sieht im Dunkeln | 3x | 12 |
+| Old Glass, zeigt Schwachstellen | 5x | 15 |
+| Patrol Scope, Long Scope, Moon Glass | 6x, 8x, 12x | 17, 20, 26 |
+
+- Marksman Prism übernimmt die Rolle des vom User genannten ACOG. Der Name ist eine fremde Marke und kommt nicht ins Spiel. [Thread]
+- Das Scharfschützengewehr kommt mit dem Long Scope, lässt sich aber auch ohne tragen. [Vorschlag]
+- **Magazine:** Long (1,5-fach), Drum (2,5-fach, lädt langsamer), Taped Pair (lädt schneller), Big Belt Box nur für Patience, Shell Loop nur für die Schrotflinte. [Vorschlag]
+- **Anhänger:** drei nur zum Schmuck, drei mit kleinem Wert. Sie schwingen beim Drehen mit. [Vorschlag]
+- **Siegel:** 5, 10 oder 15 Prozent weniger Seele bis zur nächsten Stufe, eines je Waffe. Geprägtes Metall, ausdrücklich kein Wachs mit Papierstreifen. [Vorschlag]
+- **Zielen:** Rechtsklick auf die Waffe im Fenster halten oder der Knopf "Aim". Jedes Visier hat ein eigenes Zielbild. Mehr Ruhe heißt weniger Schwanken, nicht zufällige Streuung. [Thread]
+- Die Bilder der Waffen in Tasche und Figur zeigen immer den aktuellen Umbau. [Thread]
+- Alle Namen und Werte sind Platzhalter.
+
+**Folgen für andere Themen:**
+
+- Game-Design: Das Spiel ist aus der Schulterperspektive. Beim Rechtsklick muss die Kamera dafür ans Visier wechseln. Das betrifft das Kerngefühl beim Schießen und muss dort entschieden und früh im Spiel getestet werden. Ohne Visier verschwindet beim Zielen auch das Fadenkreuz, aus der Hüfte bleibt es.
+- 3D: [Ansatzpunkte](ansehen/modelle/info.json) je Waffe für Visier, Anhänger und Siegel, Visiere und Magazine als eigene Teile. Die festen Visiere der Waffenentwürfe 02 bis 06 habe ich für die Vorschau entfernt, bei Patience nur den oberen Aufsatz. Die Anbauteile in [anbau.js](ansehen/anbau.js) zeigen nur Platz, Größe und Bedienung. Sie sind keine Vorlage für das Aussehen, siehe unten.
+- Spieldaten: Magazinwechsel ändert die Anzeige der Munition, auch Zahlen wie 75.
+
+### Nur Testmodelle, nicht fürs Spiel
+
+**Rückmeldung des Users am 2027-01-01:** Die Qualität der Zielfernrohre ist viel zu schlecht und darf so nicht veröffentlicht werden. Als vorübergehender Test ist sie in Ordnung. [User]
+
+- **Gesperrt für Spiel, Trailer und Spielseite:** alle Visiere, Magazine, Anhänger und Siegel aus [anbau.js](ansehen/anbau.js), ihre kleinen Bilder in [teile](ansehen/teile/) und die aus Bildern gewölbten Gegenstände. [Thread, aus der Vorgabe des Users]
+- **Bleibt gültig:** Plätze, Bedienung, Zielbilder als Idee und Ansatzpunkte. [Thread]
+- **Was die echten Modelle brauchen:** [Vorschlag]
+  - glaubwürdige Bauweise mit Schrauben, Klemmen, geriffelten Stellrädern, Fugen und abgerundeten Kanten
+  - Oberflächen mit Kratzern, Abrieb an den Kanten, Staub und Fingerspuren
+  - echtes Glas mit Tiefe, Beschichtung und Spiegelung
+  - ein eigenes, genaueres Modell für den Blick hindurch, weil das Visier dann den halben Bildschirm füllt
+- **Reihenfolge:** zuerst nur der Marksman Prism auf dem Sturmgewehr als Referenzstück. Geprüft wird in der Nahaufnahme und beim Zielen. Erst nach dem Ja des Users folgen die anderen. [Vorschlag, nach der Regel mit den Referenzecken]
+
+**Offen:** Dürfen Visiere, Magazine und Anhänger abnehmbar sein?

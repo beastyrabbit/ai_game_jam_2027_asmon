@@ -1,0 +1,77 @@
+.buehne{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:var(--rd);background:#0c0907}
+.dch-wahl>button{min-height:44px;padding:0 16px;font:700 15px system-ui,sans-serif;color:var(--primary-foreground,#fff);background:var(--pr);border:0;border-radius:var(--rd);cursor:pointer}
+.m,.m *,.m *::before,.m *::after{box-sizing:border-box}
+.m{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;transform:scale(var(--s,.38));color:#f3e7cc;font:600 22px/1.3 "Libre Franklin",sans-serif;--gold:#ffc65c;--leise:#c9b893;--mehr:#a5e587;--weniger:#ff8a68;background:url("teile/buehne.webp") 0 0/1920px 1081px}
+.m::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(10,6,4,.5),rgba(10,6,4,0) 22%,rgba(10,6,4,0) 40%,rgba(10,6,4,.42) 58%)}
+.m canvas{position:absolute;left:0;top:0;pointer-events:none}
+.m .inhalt{position:absolute;inset:0}
+.m h2,.m h3,.m p,.m dl,.m dd,.m ol{margin:0;padding:0}.m button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}.m svg{fill:currentColor;display:block}
+.m h2,.m h3{font-family:"Rokkitt",serif;font-weight:800;line-height:1.05}
+.m kbd{display:inline-block;padding:0 9px;margin-right:9px;font:700 19px/28px "Rokkitt",serif;color:#f3e7cc;background:rgba(20,14,10,.8);border:2px solid #7c6a4c;border-radius:5px}
+.m .kopf{position:absolute;left:64px;top:44px;text-shadow:0 2px 8px #000}.m .kopf h2{font-size:68px}.m .kopf p{color:#e5d5b0;font-size:24px}
+/* Farbe der Stufe: Hintergrund im Feld, dazu immer das Siegel als Form */
+.m .t0{--a:#5d564d;--b:#2b2723;--c:#a9a096}.m .t1{--a:#8a7a5c;--b:#3a3123;--c:#f0e2c2}.m .t2{--a:#4f8a3e;--b:#1f3318;--c:#a4ea86}.m .t3{--a:#3c72b8;--b:#16283f;--c:#93c6ff}.m .t4{--a:#8148b6;--b:#2c1841;--c:#d9acff}.m .t5{--a:#c8862a;--b:#4a2d0c;--c:#ffd479}.m .vorrat{--a:#6b5a3c;--b:#2d2518;--c:#c9b184}
+.m .ding{position:relative;display:block;width:100%;height:100%;background:radial-gradient(90% 90% at 50% 38%,var(--a),var(--b));border:2px solid color-mix(in srgb,var(--c) 75%,#1a1209);border-radius:7px;box-shadow:inset 0 0 0 2px rgba(0,0,0,.5),inset 0 -14px 20px rgba(0,0,0,.35),0 4px 8px rgba(0,0,0,.6);transition:transform .1s,filter .1s}
+.m .bild{position:absolute;inset:8px 8px 10px;background:50% 50%/contain no-repeat;filter:drop-shadow(0 4px 4px rgba(0,0,0,.65))}
+.m .ding:hover,.m .ding:focus-visible,.m .ding.fest{transform:scale(1.06);z-index:3;filter:brightness(1.16);outline:3px solid var(--gold);outline-offset:1px}
+.m .ding em{position:absolute;right:7px;bottom:2px;font:800 23px/1 "Rokkitt",serif;padding-bottom:4px;text-shadow:0 0 4px #000,0 0 4px #000,0 1px 2px #000}
+.m .siegel{display:inline-grid;color:var(--c)}.m .siegel .ic{width:22px;height:22px}.m .ding .siegel{position:absolute;left:5px;bottom:5px;filter:drop-shadow(0 0 2px #000) drop-shadow(0 0 2px #000)}
+.m .rauf{position:absolute;right:6px;top:7px;filter:drop-shadow(0 0 3px #000) drop-shadow(0 0 2px #000)}.m .pf{width:19px;height:15px}.m .mehr{color:var(--mehr)}.m .weniger{color:var(--weniger)}
+.m .marke{position:absolute;left:-2px;top:8px;padding:1px 8px;font:800 18px/21px "Rokkitt",serif;background:#f1dfb5;color:#231a10}
+.m .ruestung{position:absolute;left:210px;top:218px;display:grid;gap:18px}.m .ruestung .platz{width:124px;height:124px}
+.m .platz{position:relative;border-radius:8px}.m .platz::after{content:"";position:absolute;inset:-9px;border:4px solid var(--gold);border-radius:13px;box-shadow:0 0 24px 4px rgba(255,180,70,.65);opacity:0;pointer-events:none;transition:opacity .12s}.m .platz.passt::after{opacity:1}
+.m .frisch{animation:frisch .55s ease-out}@keyframes frisch{0%{filter:brightness(3.4);transform:scale(1.2)}100%{filter:none;transform:none}}@media(prefers-reduced-motion:reduce){.m .frisch{animation:none}}
+.m .waffen{position:absolute;left:834px;top:96px;width:262px;display:grid;gap:20px}.m .waffen section{display:grid;gap:12px;opacity:.72}.m .waffen section.aktiv{opacity:1}
+.m .satz{display:flex!important;justify-content:space-between;align-items:center;height:36px;font:700 27px/1 "Rokkitt",serif!important;text-shadow:0 2px 5px #000}.m .aktiv .satz{color:var(--gold)}.m .satz kbd{margin:0}
+.m .waffen .platz{height:112px}.m .waffen .platz+.platz{height:84px;width:128px}
+.m .kraft{position:absolute;left:834px;top:694px;text-shadow:0 2px 8px #000;display:flex;align-items:baseline;gap:12px}.m .kraft b{font:800 74px/1 "Rokkitt",serif;color:var(--gold)}.m .kraft span{font-size:25px}
+.m .werte{position:absolute;left:834px;top:772px;width:262px}.m .werte div{display:flex;justify-content:space-between;height:35px;align-items:center;text-shadow:0 1px 4px #000}.m .werte dt{color:#e0d0aa;font-size:21px}.m .werte dd{font-weight:800;font-variant-numeric:tabular-nums}
+.m .kiste{position:absolute;left:1116px;top:8px;width:786px;height:982px;background:url("teile/kiste.webp") 0 0/100% 100%;padding:136px 76px 0;filter:drop-shadow(0 16px 26px rgba(0,0,0,.8))}
+.m .filter{display:flex;align-items:center;gap:5px;height:50px;margin-bottom:12px}.m .filter button{height:46px;padding:0 15px;font:700 25px/1 "Rokkitt",serif;color:#e5d5b0;border-radius:5px}.m .filter button:hover{background:rgba(0,0,0,.3)}.m .filter [aria-pressed=true]{background:#f1dfb5!important;color:#231a10}.m .filter span{margin-left:auto;color:#e5d5b0;font-variant-numeric:tabular-nums}
+.m .fach{display:grid;grid-template-columns:repeat(6,1fr);grid-auto-rows:98px;gap:9px;grid-auto-flow:dense}.m .fach .breit{grid-column:span 2}
+.m .leer{border-radius:7px;background:rgba(0,0,0,.24);box-shadow:inset 0 3px 7px rgba(0,0,0,.55),inset 0 0 0 1px rgba(0,0,0,.35)}
+.m .hilfe{position:absolute;left:64px;right:64px;bottom:22px;display:flex;gap:30px;color:#e5d5b0;font-size:21px;text-shadow:0 1px 4px #000}.m .hilfe>:last-child{margin-left:auto}.m .hilfe b{color:#ffd0bd;font-size:24px}
+/* Karte zum Gegenstand */
+.m .karte{position:absolute;width:436px;z-index:9;background:#15100b;border:2px solid #8d7850;border-radius:9px;box-shadow:0 18px 40px rgba(0,0,0,.85);overflow:hidden;pointer-events:none}.m .karte.greifbar{pointer-events:auto;border-color:var(--gold)}.m .karte[hidden]{display:none}
+.m .band{position:relative;display:flex;min-height:132px;padding:16px 18px;background:linear-gradient(100deg,var(--b) 20%,var(--a))}.m .band>div{width:215px;position:relative;z-index:1}.m .band h3{font-size:33px;text-shadow:0 2px 4px rgba(0,0,0,.7)}.m .band p{display:flex;align-items:center;gap:8px;margin-top:7px;color:#fff5de}.m .band .bild{inset:12px 12px 12px 222px}
+.m .text{padding:13px 18px 15px}.m .leise{display:flex;justify-content:space-between;color:var(--leise);font-size:20px}.m .gegen{margin-top:11px!important;padding-top:10px!important;border-top:1px solid #42352a}
+.m .text dl{margin:9px 0 10px}.m .text dl div{display:grid;grid-template-columns:1fr 78px 84px;height:35px;align-items:center}.m .text dd{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}.m .text dd .pf{display:inline-block;margin-right:6px}.m .text .seele dt,.m .text .seele dd:nth-child(2){color:var(--gold)}
+.m .bis{height:9px;background:#000;border-radius:5px;margin:4px 0 7px;overflow:hidden}.m .bis i{display:block;height:100%;background:linear-gradient(90deg,#c9781a,#ffd479)}
+.m .tun{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;background:#42352a;border-top:2px solid #42352a}.m .tun button{height:56px;text-align:center;font:700 26px/1 "Rokkitt",serif;background:#241b12}.m .tun button:first-child{background:#f1dfb5;color:#231a10}.m .tun button:hover,.m .tun button:focus-visible{background:var(--gold);color:#231a10}.m .tun button:disabled{opacity:.4;cursor:default}
+.m.kampf::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 9px #c43a22,inset 0 0 110px 26px rgba(205,45,20,.75);pointer-events:none}
+/* Waffe aus der Nähe: links der Text, rechts die Waffe, unten der Weg der Seele */
+.m.nah{background-position:-1030px -560px;background-size:3100px auto}.m.nah::before{background:radial-gradient(48% 46% at 66% 38%,rgba(255,170,80,.26),rgba(8,5,3,.8) 80%)}
+.m.nah.titelbild{background:url("../../concept-art-titel/relikt.webp") 0 0/1920px 1081px}.m.nah.titelbild::before{background:linear-gradient(0deg,rgba(9,6,6,.94) 0,rgba(9,6,6,.84) 27%,rgba(9,6,6,0) 46%),linear-gradient(90deg,rgba(9,6,6,.6),rgba(9,6,6,0) 36%)}
+.m .blick{position:absolute;inset:0}.m .blick header{position:absolute;left:64px;top:48px;text-shadow:0 2px 10px #000}.m .blick h2{font-size:84px}.m .blick header p{display:flex;align-items:center;gap:10px;font-size:26px;color:#e5d5b0;margin-top:6px}
+.m .held{position:absolute;left:800px;top:150px;width:980px;height:400px;background:50% 50%/contain no-repeat;filter:drop-shadow(0 26px 22px rgba(0,0,0,.75))}.m .gemalt .held{display:none}
+.m .roh{position:absolute;left:64px;top:232px;display:flex;gap:40px;text-shadow:0 2px 10px #000}.m .roh dd{font:800 58px/1 "Rokkitt",serif}.m .roh dt{color:#e0d0aa}
+.m .lernen{position:absolute;left:64px;top:372px;width:660px;text-shadow:0 2px 10px #000}.m .lernen h3{font-size:32px;margin-bottom:12px}.m .lernen>div{display:grid;gap:10px}.m .lernen p{display:flex;align-items:center;gap:12px;font-size:25px}.m .lernen b{min-width:82px;font:800 38px/1 "Rokkitt",serif;color:var(--gold)}.m .lernen .bald{color:#d5c39b}
+.m .lernen button{display:flex;align-items:center;gap:14px;width:470px;height:78px;padding:0 22px;background:rgba(54,36,18,.92);border:2px solid var(--gold);border-radius:8px;font-size:25px;text-shadow:none}.m .lernen button:hover,.m .lernen button:focus-visible{background:#6b4618}
+.m .weg{position:absolute;left:64px;top:776px;width:1792px}.m .weg ol{list-style:none;display:grid;grid-template-columns:repeat(6,1fr)}.m .weg li{display:grid;grid-template-columns:54px 1fr;align-items:center;justify-content:start;column-gap:12px;color:#c0ae8c}.m .weg li .siegel{grid-row:span 2}.m .weg li .siegel .ic{width:52px;height:52px}.m .weg li:not(.hier):not(.war) .siegel{opacity:.55}.m .weg li.hier{color:#fff3d4}.m .weg li.hier .siegel{filter:drop-shadow(0 0 14px var(--c))}.m .weg li b{font:800 30px/1.05 "Rokkitt",serif;align-self:end}.m .weg li span:last-child{font-size:21px;align-self:start}
+.m .weg svg{width:100%;height:34px;margin:18px 0 6px}.m .weg>p{display:flex;justify-content:space-between;color:#e5d5b0;font-size:24px}.m .weg>p b{color:var(--gold);font-size:28px}
+.m button:focus{outline:none}.m button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}.hinweis{min-height:1.4em;margin:8px 0 0}
+.m .b-helm{background-image:var(--b-helm)}
+.m .b-helm-schweiss{background-image:var(--b-helm-schweiss)}
+.m .b-helm-leicht{background-image:var(--b-helm-leicht)}
+.m .b-brust{background-image:var(--b-brust)}
+.m .b-brust-schwer{background-image:var(--b-brust-schwer)}
+.m .b-handschuhe{background-image:var(--b-handschuhe)}
+.m .b-beine{background-image:var(--b-beine)}
+.m .b-stiefel{background-image:var(--b-stiefel)}
+.m .b-stiefel-leicht{background-image:var(--b-stiefel-leicht)}
+.m .b-munition{background-image:var(--b-munition)}
+.m .b-verband{background-image:var(--b-verband)}
+.m .b-zahnraeder{background-image:var(--b-zahnraeder)}
+.m .b-federn{background-image:var(--b-federn)}
+.m .b-fett{background-image:var(--b-fett)}
+.m .b-stoff{background-image:var(--b-stoff)}
+.m .b-erz{background-image:var(--b-erz)}
+.m .b-moos{background-image:var(--b-moos)}
+.m .b-pilz{background-image:var(--b-pilz)}
+.m .b-karabiner{background-image:var(--b-karabiner)}
+.m .b-patience{background-image:var(--b-patience)}
+.m .b-pistole{background-image:var(--b-pistole)}
+.m .b-maschinenpistole{background-image:var(--b-maschinenpistole)}
+.m .b-scharfschuetze{background-image:var(--b-scharfschuetze)}
+.m .b-schrotflinte{background-image:var(--b-schrotflinte)}
+.m{--b-helm:url("teile/helm.webp");--b-helm-schweiss:url("teile/helm-schweiss.webp");--b-helm-leicht:url("teile/helm-leicht.webp");--b-brust:url("teile/brust.webp");--b-brust-schwer:url("teile/brust-schwer.webp");--b-handschuhe:url("teile/handschuhe.webp");--b-beine:url("teile/beine.webp");--b-stiefel:url("teile/stiefel.webp");--b-stiefel-leicht:url("teile/stiefel-leicht.webp");--b-munition:url("teile/munition.webp");--b-verband:url("teile/verband.webp");--b-zahnraeder:url("teile/zahnraeder.webp");--b-federn:url("teile/federn.webp");--b-fett:url("teile/fett.webp");--b-stoff:url("teile/stoff.webp");--b-erz:url("teile/erz.webp");--b-moos:url("teile/moos.webp");--b-pilz:url("teile/pilz.webp");--b-karabiner:url("teile/karabiner.webp");--b-patience:url("teile/patience.webp");--b-pistole:url("teile/pistole.webp");--b-maschinenpistole:url("teile/maschinenpistole.webp");--b-scharfschuetze:url("teile/scharfschuetze.webp");--b-schrotflinte:url("teile/schrotflinte.webp");}

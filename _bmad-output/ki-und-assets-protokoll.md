@@ -36,6 +36,7 @@ Grundlage für die öffentlichen Angaben im Beitrag. Die Fachthreads führen eig
 | 2027-01-01 | OpenAI Codex (gpt-6.3-astra) | Gegenprüfung des Programmcodes | nein, nur Prüfung |
 | 2027-01-01 | OpenAI Codex (gpt-6.3-astra), YouTube mit Gemini, Context7 | Recherche zu Unreal 5.9, Lizenzen und Videoanleitungen | nein, nur Recherche |
 | 2027-01-01 | OpenAI Codex (gpt-6.3-astra), zuvor Claude Opus 5.6, einmal GPT Image 2.6 Sunburst für einen verworfenen Atlas | Spielerkarte, Minimap und Draufsichten | ja, vorläufig. Der gemalte Atlas nicht |
+| 2027-01-01 | Claude Code (Claude Opus 5.6), gpt-image-2.6-sunburst | Entwurf für Figur, Tasche, Ansehen und Waffenumbau, gemalte Gegenstände | Entwurf ja, die Visiere und Anbauteile daraus nicht |
 
 ## Fremde Assets, Code und Werkzeuge
 
@@ -49,3 +50,4 @@ Grundlage für die öffentlichen Angaben im Beitrag. Die Fachthreads führen eig
 | 2027-01-01 | Metal 063 (Lennart Demes) | ambientcg.com | CC0 1.0 | Panzerstahl und abgeriebene Kanten, bearbeitet | geplant |
 | 2027-01-01 | Rust Coarse 01, Concrete Floor Worn 001 (Dimitrios Savva, Rico Cilliers), Denim Fabric 04 (colormass, Rico Cilliers), Dry Mud Field 001 (Rob Tuytel, Rico Cilliers) | polyhaven.com | CC0 1.0 | Rost, Stein, Stoff und Schmutz, bearbeitet | geplant |
 | 2027-01-01 | Brown Leather (Rob Tuytel), Denim Fabric 03 (colormass, Rico Cilliers), Concrete Floor Worn 001 (Dimitrios Savva, Rico Cilliers) | polyhaven.com | CC0 1.0 | Leder, Stoff und Kratzer an Spares Rüstung, bearbeitet | geplant |
+| 2027-01-01 | three.js 0.187.0, esbuild 0.25.0 | github.com/mrdoob/three.js, github.com/evanw/esbuild | MIT | 3D-Anzeige im HTML-Entwurf des Interface | nein |

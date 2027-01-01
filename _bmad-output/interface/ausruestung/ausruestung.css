@@ -1,0 +1,63 @@
+.buehne{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:var(--rd);background:#0c0b0a}
+.dch-wahl>button{min-height:44px;padding:0 16px;font:700 15px system-ui,sans-serif;color:var(--primary-foreground,#fff);background:var(--pr);border:0;border-radius:var(--rd);cursor:pointer}
+.m,.m *,.m *::before,.m *::after{box-sizing:border-box}
+.m{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;transform:scale(var(--s,.38));color:#ece2c8;font:600 23px/1.3 "Libre Franklin",sans-serif;--gold:#ffc65c;--dim:#bdb298;--foe:#ff7a58;--gut:#9be07f;background-size:cover}
+.m[data-ort=dschungel]{background-image:linear-gradient(rgba(6,5,5,.62),rgba(6,5,5,.62)),url("../kampf/hintergrund/dschungel.jpg")}
+.m[data-ort=nest]{background-image:linear-gradient(rgba(6,5,5,.5),rgba(6,5,5,.5)),url("../kampf/hintergrund/nest.jpg")}
+.m.kampf{box-shadow:inset 0 0 0 10px #c43a22,inset 0 0 90px 20px rgba(200,50,25,.7)}
+.m p,.m h2,.m h3,.m h4,.m dl,.m dd{margin:0}.m h2,.m h3,.m h4{font-family:"Rokkitt",serif;line-height:1.1}
+.m button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+.m svg{fill:currentColor;display:block}
+.m .alarm{position:absolute;left:50%;top:16px;transform:translateX(-50%);padding:8px 26px;background:#fff3e2;color:#8c1f0d;font-weight:800;font-size:25px}
+.m .tafel{position:absolute;top:74px;height:944px;padding:44px 50px;isolation:isolate;display:flex;flex-direction:column}
+.m .tafel::before{content:"";position:absolute;inset:0;z-index:-1;border:40px solid;border-image:url("../anzeigen/teile/rahmen-feld.webp") 72 fill / 40px}
+.m .l{left:52px;width:886px}.m .r{left:958px;width:910px}
+.m .l h2{font-size:52px;font-weight:800}.m .l header p{margin-top:4px;color:var(--dim)}
+.m .koerper{display:grid;grid-template-columns:226px 232px 1fr;gap:14px;margin-top:20px;height:486px}
+.m .stuecke{display:flex;flex-direction:column;gap:9px}.m .stueck{display:flex;align-items:center;gap:14px}
+.m .feld{position:relative;display:grid;place-items:center;height:80px;background:#1b1916;border:3px solid color-mix(in srgb,var(--t) 62%,#15130f);color:#efe6d0}
+.m .feld.fest{width:90px;height:90px;flex:none}
+.m .feld .ic{width:48px;height:48px}.m .feld .sil{width:76px;max-height:42px;margin-top:-10px}
+.m .feld .sil.kurz{width:44px}.m .feld .ic.hoch{width:42px;height:42px;margin:-14px 14px 0 0}
+.m .info .stufe{margin-right:8px}
+.m .feld.leer{border:2px solid #2c2823;background:#12110f}
+.m .feld.an{background:#40331d;outline:4px solid var(--gold);outline-offset:1px}
+.m .stufe{display:inline-grid;color:var(--t);vertical-align:-4px}.m .stufe .ic{width:22px;height:22px}
+.m .feld .stufe{position:absolute;left:4px;bottom:3px}.m .feld .stufe .ic{width:20px;height:20px}
+.m .feld em{position:absolute;right:6px;bottom:1px;font-style:normal;font-size:20px;font-weight:700;text-shadow:0 0 4px #000,0 0 4px #000}
+.m .plus{position:absolute;right:5px;top:5px;color:var(--gut)}.m .pf{width:17px;height:14px;display:inline-block}
+.m .weg{position:absolute;right:4px;bottom:3px;padding:3px;background:#e9d3a0;color:#17140f}.m .feld .weg .ic{width:19px;height:19px}
+.m .figur{background:url("spare.webp") 50% 100%/auto 100% no-repeat;filter:drop-shadow(0 8px 12px rgba(0,0,0,.8))}
+.m .werte{align-self:center}.m .werte div{display:flex;justify-content:space-between;align-items:center;height:52px;border-top:1px solid #37322b}.m .werte div:first-child{border:0}
+.m .werte dt{color:var(--dim)}.m .werte dd{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+.m .saetze{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:auto}
+.m .satz{border:2px solid #4d463c;background:#131210;padding:6px 12px 12px}.m .satz.an{border-color:var(--gold)}
+.m .kopf{display:flex;justify-content:space-between;align-items:center;width:100%;height:46px;font:700 27px "Rokkitt",serif!important}
+.m .kopf i{font:600 20px "Libre Franklin";color:var(--gold)}.m kbd{min-width:38px;padding:0 9px;text-align:center;font:700 21px/30px "Rokkitt",serif;background:#2a2621;border:2px solid #6a6255}
+.m .satz>div{display:grid;grid-template-columns:1fr 126px;gap:8px}
+.m .waffe{height:126px;padding:12px 10px 8px!important;background:#1f1c18!important;border:2px solid transparent!important;display:flex;flex-direction:column;justify-content:space-between;font-size:19px!important;line-height:1.15;overflow:hidden}
+.m .waffe .sil{height:50px;max-width:100%;color:#efe6d0}.m .waffe span .ic{width:18px;height:18px;margin-right:5px;vertical-align:-3px}.m .waffe .stufe{vertical-align:baseline}
+.m .waffe.an{border-color:var(--gold)!important;background:#40331d!important}
+.m .reiter{display:flex;gap:30px;margin-bottom:14px}.m .reiter [role=tab]{position:relative;height:54px;font:800 42px/50px "Rokkitt",serif;color:#8f8672;border-bottom:4px solid transparent}
+.m .reiter [aria-selected=true]{color:#ece2c8;border-color:var(--gold)}.m .neu{position:absolute;right:-18px;top:8px;width:13px;height:13px;background:var(--gold);transform:rotate(45deg)}
+.m .zu{margin-left:auto;width:54px;height:54px;display:grid!important;place-items:center}.m .zu svg{width:28px;height:28px}
+.m .filter{display:flex;align-items:center;gap:8px;margin-bottom:12px}.m .filter button{height:46px;padding:0 18px;border:2px solid #4d463c;background:#171513}.m .filter [aria-pressed=true]{background:#e9d3a0;border-color:#ffe2a0;color:#17140f}.m .filter span{margin-left:auto;color:var(--dim)}
+.m .gitter{display:grid;grid-template-columns:repeat(8,1fr);gap:8px}
+.m .detail{display:grid;grid-template-columns:300px 1fr;grid-template-rows:1fr auto;gap:10px 30px;flex:1;margin-top:18px;min-height:0}
+.m h3{font-size:36px;font-weight:800;margin-bottom:6px!important}.m .info p{color:var(--dim)}.m .info .art{color:#ece2c8;margin-bottom:4px}.m .nichts{color:var(--dim)}
+.m .vergleich p{color:var(--dim);height:36px}.m .vergleich div{display:grid;grid-template-columns:1fr 90px 104px;align-items:center;height:35px;border-top:1px solid #37322b}.m .vergleich div>:nth-child(n+2){text-align:right;font-variant-numeric:tabular-nums}
+.m .mehr{color:var(--gut)}.m .weniger{color:var(--foe)}.m .gleich{color:#948b78;font-weight:600}.m .vergleich .pf{margin-right:6px}
+.m .tun{grid-column:1/-1;display:flex;align-items:center;gap:12px;min-height:56px}.m .tun p{color:var(--dim);font-size:20px;margin-left:auto}
+.m .knopf{height:54px;padding:0 22px!important;font-weight:700!important;border:2px solid #7d7464!important;background:#1b1917!important;clip-path:polygon(9px 0,calc(100% - 9px) 0,100% 9px,100% calc(100% - 9px),calc(100% - 9px) 100%,9px 100%,0 calc(100% - 9px),0 9px);white-space:nowrap}
+.m .knopf.stark{background:#e9d3a0!important;border-color:#ffe2a0!important;color:#17140f!important}.m .knopf:disabled{opacity:.42;cursor:default}
+.m .knopf:not(:disabled):hover,.m .knopf:focus-visible{background:#40331d!important;border-color:var(--gold)!important;color:#fff3d4!important}
+.m .gross{display:grid;place-items:center;height:206px;background:radial-gradient(closest-side,rgba(255,190,90,.2),transparent)}.m .gross .sil{height:168px;max-width:640px;filter:drop-shadow(0 6px 8px #000)}
+.m .wkopf{display:flex;justify-content:space-between;align-items:end;margin-bottom:22px}.m .wkopf p{color:var(--dim)}.m .wkopf dl{display:flex;gap:30px;text-align:right}.m .wkopf dt{font-size:19px;color:var(--dim)}.m .wkopf dd{font-size:30px;font-weight:700}
+.m .seele{padding:16px 0 18px;border-block:1px solid #37322b}.m .leiter{display:grid;grid-template-columns:repeat(6,1fr);text-align:center}.m .leiter div{display:grid;justify-items:center;gap:2px;padding:8px 0;font-size:19px;color:#948b78}.m .leiter small{font-size:18px;font-weight:500}.m .leiter .stufe .ic{width:38px;height:38px}
+.m .leiter div:not(.hier):not(.war) .stufe{opacity:.5}.m .leiter .hier{color:#fff3d4;background:#40331d;box-shadow:inset 0 0 0 2px var(--gold)}.m .naht{width:100%;height:40px;margin:10px 0 6px}
+.m .seele p{display:flex;justify-content:space-between}.m .seele p b{font-size:26px}.m .seele p span{color:var(--dim)}
+.m h4{font-size:29px;font-weight:700;margin:20px 0 12px!important}.m .gelernt div{display:flex;align-items:center;gap:12px;height:44px}.m .gelernt b{min-width:62px}.m .gelernt .spaeter,.m .gelernt p{color:var(--dim)}
+.m .wahl div{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.m .wahl button{height:116px;padding:0 20px!important;border:2px solid var(--gold)!important;background:#2a2217!important}.m .wahl b{display:block;font:800 40px/1.1 "Rokkitt",serif;color:var(--gold)}
+.m button:focus{outline:none}.m button:focus-visible{outline:4px solid var(--gold);outline-offset:2px}
+.m button:not(.knopf):not(:disabled):hover{filter:brightness(1.22)}
+.hinweis{min-height:1.4em;margin:8px 0 0}

@@ -368,6 +368,17 @@ Grau ohne Seele, 100 für die erste Stufe, 100.000 als Größenordnung für das 
 - Seelenloses kommt in den Schredder und wird zu Material.
 - Beseeltes darf man nicht schreddern. Der Priester nimmt es feierlich entgegen, und man bekommt dafür Seelenkraft für eine andere Waffe.
 
+### Ausrüstung, Tasche und Umbau
+
+Entwurf und Einzelheiten: [Interface, Ansehen und Umbau](../interface/entscheidungen.md#ansehen-und-einbauen). Namen und Zahlen sind Vorschläge des Interface-Threads.
+
+- **Plätze:** fünf Rüstungsteile, dazu Erkennungsmarken, Abzeichen, Brille und Gerät. Zwei Waffensätze, ohne zweite Pistole gilt eine für beide. [User, Gerät: Vorschlag]
+- **Tasche** als Raster wie in Tarkov, mit eigener Größe je Ding, Drehen und Boxen zum Sortieren, nach unten ohne Ende. [User]
+- Jedes Ding kann man groß ansehen und in 3D drehen. [User]
+- **Waffen umbauen:** je ein Platz für Visier, Magazin, Anhänger und Siegel. Etwa 10 bis 20 Visiere. Siegel senken den Bedarf bis zum nächsten Aufstieg. Nur leicht in Richtung Tarkov. [User] Visier, Magazin und Anhänger sind abnehmbar, Siegel nicht. [Vorschlag]
+- **Rüstung umbauen:** kleine Effekte, einmal eingebaut für immer. Plätze nach Seltenheit: einer, ab Selten zwei, ab Legendär drei. [User, Plätze: Vorschlag]
+- **Zielen mit Rechtsklick durch das Visier.** Ohne Visier kann man zielen, sieht aber nicht, wohin man trifft. [User] Die Kamera geht dafür aus der Schultersicht ans Visier. Das wird früh im Schießraum getestet. [Main]
+
 ### Aufstieg durch Abschüsse
 
 - Waffen steigen durch getötete Gegner auf, ohne Obergrenze bis Legendär. Jede Stufe ist deutlich schwerer als die vorige. [User]
@@ -375,7 +386,7 @@ Grau ohne Seele, 100 für die erste Stufe, 100.000 als Größenordnung für das 
 - Seele und Abschüsse sind dieselbe Zahl: Ein normaler Gegner zählt 1, alte und besondere mehr, Elite 10, ein Miniboss 25, der Boss 100. [Thread]
 - Gefundene Waffen starten mit der Seele ihrer Stufe und wachsen von dort weiter. [Thread]
 - Gezählt wird für die Waffe, mit der man den meisten Schaden gemacht hat. Auch gemeinsame Abschüsse zählen für jeden, der spürbar mitgekämpft hat. Die Pistole sammelt ebenfalls. [Thread]
-- Der Aufstieg passiert sofort, mitten im Spiel, mit deutlichem Klang und sichtbarer Veränderung an der Waffe. Den neuen Zusatzwert wählt man danach in Ruhe aus drei Angeboten. [Thread]
+- **Die Seele steigt nicht von selbst auf.** Ist genug gesammelt, leuchtet im Fenster der Waffe der Knopf "Raise soul". Danach wählt man einen von drei Zusatzwerten. Ersetzt den automatischen Aufstieg im Kampf. Ein Zeichen im Kampfbildschirm sagt, dass eine Waffe bereit ist. [User, 2027-01-01, Zeichen: Main]
 
 Planrechnung für die Hauptwaffe im Jam-Beitrag. Die Zahlen sind Annahmen und müssen durch Probespielen bestätigt werden. [Thread]
 

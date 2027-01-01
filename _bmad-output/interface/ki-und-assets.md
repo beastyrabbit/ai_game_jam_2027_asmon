@@ -11,7 +11,7 @@ Stand 2027-01-01.
 | Codex in T3 Code | GPT-6.3 Astra | Council: Beurteilung des Kampfbildschirms |
 | Claude Code in T3 Code | Claude Opus 5.6 | Council: Beurteilung des Kampfbildschirms |
 | Antigravity in T3 Code | Gemini 4 Neon | Council: Beurteilung des Kampfbildschirms |
-| Bildgenerator von OpenAI | gpt-image-2.6-sunburst | Zwei Spielszenen als Hintergrund der Entwürfe, ein Bogen mit vier Anzeigen, ein Bogen mit fünf Rahmen |
+| Bildgenerator von OpenAI | gpt-image-2.6-sunburst | Zwei Spielszenen als Hintergrund der Entwürfe, ein Bogen mit vier Anzeigen, ein Bogen mit fünf Rahmen. Für Charakter und Tasche: Bühne mit Figur, Feldkiste, Rüstungsteile, Vorräte, Zusatzausrüstung, Fensterrahmen, Boxen, Einbauteile, zwei Szenen für den Blick durchs Visier |
 
 ## Erzeugte Bilder
 
@@ -23,6 +23,18 @@ Die beiden Spielszenen sind nur Hintergrund für die Entwürfe und kommen nicht 
 | [nest.png](szenen/nest.png) | [prompt-nest.txt](szenen/prompt-nest.txt) | dieselbe |
 | [bogen.png](anzeigen/teile/bogen.png) | [prompt-bogen.txt](anzeigen/teile/prompt-bogen.txt) | `concept-art-titel/relikt.webp` für Material und Malweise, `concept-art-titel/zeichen-11.png` für die Idee des Zeichens |
 | [rahmen.png](anzeigen/teile/rahmen.png) | [prompt-rahmen.txt](anzeigen/teile/prompt-rahmen.txt) | `bogen.png` für Material und Malweise |
+| [buehne.png](ausruestung-2/bilder-roh/buehne.png) | [prompt-buehne.txt](ausruestung-2/bilder-roh/prompt-buehne.txt) | `concept-art-figuren/trupp-06.png` für die Figur, `concept-art-titel/relikt.webp` für Licht und Malweise |
+| [ruestung.png](ausruestung-2/bilder-roh/ruestung.png) | [prompt-ruestung.txt](ausruestung-2/bilder-roh/prompt-ruestung.txt) | `concept-art-figuren/trupp-06.png` |
+| [vorrat.png](ausruestung-2/bilder-roh/vorrat.png) | [prompt-vorrat.txt](ausruestung-2/bilder-roh/prompt-vorrat.txt) | `concept-art-titel/relikt.webp` für Material und Malweise |
+| [kiste.png](ausruestung-2/bilder-roh/kiste.png) | [prompt-kiste.txt](ausruestung-2/bilder-roh/prompt-kiste.txt) | dieselbe |
+| [zusatz.png](fenster/bilder-roh/zusatz.png) | [prompt-zusatz.txt](fenster/bilder-roh/prompt-zusatz.txt) | `vorrat.png` für Material und Malweise |
+| [rahmen.png](fenster/bilder-roh/rahmen.png) | [prompt-rahmen.txt](fenster/bilder-roh/prompt-rahmen.txt) | `kiste.png` für denselben Satz |
+| [boxen.png](fenster-2/bilder-roh/boxen.png) | [prompt-boxen.txt](fenster-2/bilder-roh/prompt-boxen.txt) | `zusatz.png` für Material und Malweise |
+| [einbau.png](ansehen/bilder-roh/einbau.png) | [prompt-einbau.txt](ansehen/bilder-roh/prompt-einbau.txt) | `zusatz.png` für Material und Malweise |
+| [sicht.png](ansehen/bilder-roh/sicht.png) | [prompt-sicht.txt](ansehen/bilder-roh/prompt-sicht.txt) | `szenen/dschungel.png` für Ort, Gegner und Malweise |
+| [fern.png](ansehen/bilder-roh/fern.png) | [prompt-fern.txt](ansehen/bilder-roh/prompt-fern.txt) | dieselbe |
+
+[prompt-waffen.txt](ausruestung-2/bilder-roh/prompt-waffen.txt) wurde abgelehnt, daraus gibt es kein Bild. Die sechs Waffenbilder rechnet [teile-bauen.py](ausruestung-2/teile-bauen.py), geschrieben von Claude Opus 5.6.
 
 Die Einzelteile daneben haben [schneiden.py](anzeigen/teile/schneiden.py) und [rahmen-schneiden.py](anzeigen/teile/rahmen-schneiden.py) ausgeschnitten.
 
@@ -34,4 +46,10 @@ Die Einzelteile daneben haben [schneiden.py](anzeigen/teile/schneiden.py) und [r
 
 ## Schriften und Bibliotheken
 
-Schriften mit Quelle und Lizenz: [lizenzen.md](schriften/lizenzen.md). Die Entwürfe nutzen keine fremden Bibliotheken.
+Schriften mit Quelle und Lizenz: [lizenzen.md](schriften/lizenzen.md). 
+
+Bibliothek: [three.js](https://github.com/mrdoob/three.js) 0.187.0, MIT, © three.js authors, Lizenztext in [LICENSE-three.txt](ansehen/LICENSE-three.txt). Sie zeigt die 3D-Objekte im HTML-Entwurf und kommt nicht ins Spiel. Zusammengefasst mit esbuild 0.25.0, MIT.
+
+Visiere, Magazine, Anhänger und Siegel baut [anbau.js](ansehen/anbau.js) aus einfachen Körpern, geschrieben von Claude Opus 5.6. Keine fremden Modelle.
+
+3D-Modelle und Waffenbilder im Ordner [ansehen](ansehen/) stammen aus dem Branch `jam/modelle`. Herkunft und verwendete Oberflächen stehen dort in `_bmad-output/modelle/ki-und-assets.md`.

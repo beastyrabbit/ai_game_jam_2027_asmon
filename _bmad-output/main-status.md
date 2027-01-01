@@ -50,7 +50,7 @@ Stand 2027-01-01 19:06 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Spieldetails | `spieldetails/` | **Fertig**, vom User freigegeben. Zuletzt dazu: Räume der unteren Ebene und des Nests, Karte und Ortsnamen. Werte, Zeiten und Maße müssen durch Probespielen bestätigt werden |
 | Concept Art: Welt | `concept-art-welt/` | Stimmung und Formen vom User bestätigt: `03-innenhof.webp`, `10-dichter-hof.webp`, `14-nest.webp`, `17-sumpfland.webp`. Richtung für den Vorposten: `07-zentrale-stellung.webp`. Prüft gerade freie Modelle. Einzelvorlagen folgen nach der Karte |
 | Karte | `karte/clemency.md`, `karte/ebenen.json` | **Vom User für den ersten Einbau freigegeben.** Echte Draufsichten der gebauten Welt statt gemaltem Atlas, Mausrad vom Planeten bis zur Minimap, automatischer Wechsel nach Raum und Stockwerk. Spielwelt 12 x 10 km inklusive Meer, Demo 1,5 x 1,5 km |
-| Interface-Design | `interface/` | Kampfbildschirm und Menüs bestätigt. Figur und Tasche gefallen dem User zum Großteil: Tasche als Raster wie in Tarkov mit Boxen zum Sortieren. Jetzt Waffen aufwerten, jedes Teil groß in 3D ansehen, fest eingebaute Extras in der Rüstung |
+| Interface-Design | `interface/ansehen/vorschau.html` | **Figur, Tasche, Ansehen und Waffenumbau vom User freigegeben.** Visiere und Anbauteile darin sind nur Testmodelle und für Spiel, Trailer und Spielseite gesperrt. Der Thread arbeitet jetzt am Questbuch |
 | Story und Quests | `story/` | **Fertig**, vom User freigegeben: neun Hauptquests, neuer Pflichtteil H2b, 50 Nebenquests, 6 wiederholbare Aufträge, 8 Ereignisse. Gebaut werden zuerst nur die Hauptquests des Kerns und H2b |
 | Concept Art: Figuren und Gegner | `concept-art-figuren/` | 36 Rüstungen vorläufig bestätigt, `varianten/vergleich-v3-1.webp` und `vergleich-v2-2.webp`. 09 Schwer trägt das eigene Heilzeichen "Geflicktes Blatt" statt weißer Kreuze. Hirte mit Wiederbelebungsstab bestätigt. Jetzt Brutmutter, danach Tender Ovid |
 | Concept Art: Titel und Logo | `concept-art-titel/` | **Vorläufig fertig**, vom User bestätigt. Titelbild `relikt-dch.webp`, Schriftzug `titel-marken.png`, Spielsymbol `zeichen-11.png`, Abzeichen `clemency-4.webp`. Reinzeichnung nach den 3D-Modellen |
@@ -92,7 +92,9 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | Schießraum spielen | gepackt und mit Proton geprüft | **wartet auf den User** |
 | Gegnerverhalten und Waffen, Aufträge 4 und 6 | Schießraum gefällt dem User | wartet auf den Schießraum |
 | Lebendige Welt: Bulldozer, Arbeitsszenen, Patrouillen | Räume und Schießen stimmen, KI-Begleiter für Patrouillen | geplant in `spieldetails/lebendige-welt.md` |
-| Interface in Unreal: "Linie", Karte, Menüs, danach Tasche und Figur | Entwürfe bestätigt, Engine gebaut | "Linie" und Karte geschrieben, Test wartet auf den Bau-PC. **Menüs (I3) laufen** in einem eigenen Thread. Tasche und Figur nach dem Ende der Runde mit dem User |
+| Interface in Unreal: "Linie", Karte, Menüs, danach Figur, Tasche und Ansehen (Auftrag I4) | Entwürfe bestätigt, Engine gebaut | "Linie" und Karte geschrieben. **Menüs (I3) laufen**, I4 folgt im selben Thread |
+| Zielen durch das Visier (Auftrag Z1) | `jam/bau` zusammengeführt | bei der Programmierung nach den Anzeigewerten, danach Test im Schießraum |
+| 3D: Referenz-Visier Marksman Prism auf dem Sturmgewehr | Probe am Helm fertig | bei 3D-Modelle vorgemerkt, erst nach dem Ja des Users die übrigen |
 | Q1: Quests, Dialoge, große Welle | Story fertig, Kernkarte läuft | **läuft**. The Porter und Brutmutter vorerst als zäher Ersatzgegner |
 | `jam/quests` und `jam/menue` mit `jam/spiel` zusammenführen und kompilieren | Q1 und I3 fertig, Gegenprüfung, Bau-PC frei | danach, bei der Programmierung |
 | W1: echte Welt und Pflanzen laden | `welt-modelle/einbau.md`, `pflanzen/README.md`, Importwerkzeug | geschrieben, gegengelesen und korrigiert, Commit ec3a02b. Erster Import folgt auf dem Bau-PC |
@@ -118,6 +120,7 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 - Der Bulldozer schiebt den Stamm nach Westen von der Straße weg. Seine Lage in `graybox.json` wird dafür getauscht, die Programmierung übernimmt danach die neue Datei.
 - Kleine Effekte lassen sich fest in Rüstungsteile einbauen und nicht wieder herausnehmen, zum Beispiel Nachtsicht im Helm oder Sprungfedern gegen Fallschaden in den Stiefeln. Die Geräteplätze bleiben zusätzlich. Jedes Teil kann man groß in 3D ansehen und drehen. [User, 2027-01-01]
 - **Grafikqualität:** Modelle auf dem Stand von 2027, viel realistischer und detaillierter als bisher. Nach dem Ja zu den Referenzecken wird auf alles übertragen. [User, 2027-01-01]
+- Waffenseele wird per Knopf aufgewertet, nicht automatisch. Waffen haben Plätze für Visier, Magazin, Anhänger und Siegel. Rechtsklick zielt durch das Visier. Einzelheiten in `spieldetails/game-design.md`. [User, 2027-01-01]
 - Innenhof: Raum gefällt dem User. Licht soll klarer werden, die Ringe der Maschine sollen sich langsam drehen. Beides ist beauftragt.
 - Platz: Die Welt braucht nach Schätzung 40 bis 65 MB für Hof, Cult, Nest und Bulldozer, dazu bis zu 20 MB Pflanzen. Geplant sind 120 MB. Echte Werte kommen erst mit dem gepackten Spiel.
 - Große Welle: Übergabe von Patience startet mit der Ankunft am Schrein, das Signal für die Südmauer erst am inneren Südausgang. So kommt niemand zu spät. Annahme bis zum Spieltest.
