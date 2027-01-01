@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 18:08 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 18:10 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -60,7 +60,7 @@ Stand 2027-01-01 18:08 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | 3D-Modelle | `modelle/` auf Branch `jam/modelle` | Zweite, wuchtige Fassung von Spare, Commit 530fb8c, liegt beim User. Ebenso zehn Waffenentwürfe. Drei bewegliche Käfer fertig. Jetzt wird Spare in Grundkörper und fünf Rüstungsteile zerlegt |
 | 3D-Welt | `welt-modelle/` auf Branch `jam/welt` | Soft Landing mit Kapsel und Landedeck, Innenhof in drei Zuständen, Nest, Bulldozer, Commit ac50870. Jetzt Außenmauer, Nordtor und Uhrturm, danach Halle des Porters |
 | Unreal-Funktionen nutzen | `technik/unreal-funktionen.md`, `technik/unreal-anleitungen.md` | fertig: Entscheidung je Funktion, Lizenzen, elf Aufträge U1 bis U11, Anleitungen aus 37 Videos |
-| Programmierung | Branch `jam/spiel` | **Die ganze Kernkarte läuft**, Commit 4849881: alle 8 Tests bestanden, Weg vom Landedeck bis ins Nest bestätigt, rund 70 Bilder pro Sekunde im Kampf, Server mit drei Bots stabil. Noch nicht gepackt, noch kein Lasttest mit 300 wachen Gegnern. Jetzt 5 und 6a ohne Bau-PC |
+| Programmierung | Branch `jam/spiel` | Die ganze Kernkarte läuft, alle 8 Tests bestanden (4849881). Lasttest, Importwerkzeug und Schleichen zusammengeführt, Commit 8a0bc07, **nicht kompiliert**. Jetzt das Kampf-Interface "Linie" |
 
 ## Nächste Schritte
 
@@ -83,12 +83,12 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | U5, U8 bis U11: Käferfüße, Licht, Ton, Masse, Editorhilfe | siehe `technik/unreal-funktionen.md` | danach |
 | 3D: Bulldozer und Baumsturz | keine Bildvorlage nötig | beide gebaut, die Szene entsteht in Unreal mit den Aufträgen zur lebendigen Welt |
 | 3D: Pflanzenbaukasten | alle 25 Arten gebaut | **läuft**: auf rund 80 Baumformen und 60 kleinere erweitern. Roh 19,6 MB, notfalls fallen 8,1 MB doppelte Fertigmodelle weg |
-| Aufträge 1, 2, 3, 5, 6a: Packen, graue Räume, Laufwege, Lasttest, Importtest | Engine gebaut, Bau-PC frei | 2 und 3 laufen. Offen: Packlauf, 300 wache Gegner, 5, 6a. Der Bau-PC gehört gerade der Technik für die Testfassung des Users |
+| Aufträge 1, 2, 3, 5, 6a: Packen, graue Räume, Laufwege, Lasttest, Importtest | Engine gebaut, Bau-PC frei | Alles geschrieben, 2 und 3 laufen. Offen auf dem Bau-PC: Packlauf, 300 wache Gegner, Importtest, Lasttest. Der PC gehört gerade der Technik |
 | Pflanzen in Unreal vergleichen: fertiges Modell gegen Bausteinliste | Auftrag 6a, Testpaket auf `jam/pflanzen`, Commit aba64b1 | wartet auf den Bau-PC |
 | Schießraum spielen | Schleichen eingebaut, Windows-Fassung gepackt, läuft mit Proton | Technik arbeitet daran, danach ist der User dran |
 | Gegnerverhalten und Waffen, Aufträge 4 und 6 | Schießraum gefällt dem User | wartet auf den Schießraum |
 | Lebendige Welt: Bulldozer, Arbeitsszenen, Patrouillen | Räume und Schießen stimmen, KI-Begleiter für Patrouillen | geplant in `spieldetails/lebendige-welt.md` |
-| Interface in Unreal: zuerst "Linie" und Hauptmenü | Entwurf bestätigt, Engine gebaut | wartet auf die Engine, danach Neon |
+| Interface in Unreal: zuerst "Linie", danach Hauptmenü und Fenster | Entwurf bestätigt, Engine gebaut | **läuft** bei der Programmierung, Auftrag I1 |
 | Texte auf Deutsch, danach weitere Sprachen | Texte des Kerns haben sich im Spiel bewährt | später. 17 Sprachen, Prüfung durch Menschen nötig |
 | Stimmen, Musik, Geräusche | Texte sind fertig. Musik und Stimmen brauchen ein bezahltes Werkzeug | später, Platzhalter reichen |
 | Trailer | spielbarer Kern | später |
