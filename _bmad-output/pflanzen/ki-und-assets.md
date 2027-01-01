@@ -36,3 +36,7 @@ Codex überarbeitete mit Python und Blender 5.3.1 die Bepflanzung, die Windtrepp
 ## Luft
 
 Codex, Python und Blender 5.3.1 erstellten die drei Flugobjekte und das Standbild nach dem internen Bewegungsblatt. Die Werte für Niagara sind eigene Vorschläge. Nur die bestehende Farbtafel wird genutzt.
+
+## Toter Baum
+
+Codex, Blender und Python entwickelten das südliche Wahrzeichen aus der eigenen Sumpfvorlage und dem Kartenplan. Alle Rindenflächen nutzen die vorhandene Farbtafel. Keine weiteren Fremdassets.

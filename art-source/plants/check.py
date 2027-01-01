@@ -204,3 +204,47 @@ for item in layout:
             and abs(min(coord) + extent / 2) < 0.002
         )
 print("A1 OK")
+
+# Check the actual FBX triangles against three 5 x 5 m passages, including
+# clearance along the approach. Also test every separate collision solid.
+if "SM_Totholz" in report:
+    from mathutils.bvhtree import BVHTree
+
+    tree = bpy.ops.wm.open_mainfile(
+        filepath=str(src / "Wahrzeichen.blend"), load_ui=False
+    )
+    layout = json.loads((out / "Wahrzeichen/Standort.json").read_text())
+    for i in range(4):
+        verts = points["SM_Totholz_LOD" + str(i)]
+        assert abs(max(z for x, y, z in verts) + layout["cm"][2] - 9600) < 0.01
+    ob = bpy.data.objects["SM_Totholz_LOD0"]
+    assert (
+        max(
+            (Vector(a) - b.co).length
+            for a, b in zip(points[ob.name], ob.data.vertices, strict=True)
+        )
+        < 0.002
+    )
+    surfaces = [
+        BVHTree.FromPolygons(
+            [v.co for v in m.data.vertices],
+            [tuple(f.vertices) for f in m.data.polygons],
+        )
+        for m in bpy.context.scene.objects
+        if m == ob or m.name.startswith("UCX_SM_Totholz")
+    ]
+    for x, y, z in layout["local_tunnel_centres_cm"]:
+        a, b = (250, 550) if x else (550, 250)
+        corners = [
+            (x + u * a, -y + v * b, h)
+            for h in (0, 500)
+            for u, v in [(-1, -1), (1, -1), (1, 1), (-1, 1)]
+        ]
+        box = BVHTree.FromPolygons(
+            corners,
+            [(0, 1, 2, 3), (4, 5, 6, 7)]
+            + [(j, (j + 1) % 4, (j + 1) % 4 + 4, j + 4) for j in range(4)],
+        )
+        hits = [i for i, t in enumerate(surfaces) if t.overlap(box)]
+        print("Tunnel", x, y, hits)
+        assert not hits

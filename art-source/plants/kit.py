@@ -638,7 +638,9 @@ def save_scene(filename, center, distance):
 
 
 report = {}
-if "air" in sys.argv:
+if "giant" in sys.argv:
+    exec((src / "giant.py").read_text())
+elif "air" in sys.argv:
     exec((src / "air.py").read_text())
 elif "fall" in sys.argv:
     exec((src / "fall.py").read_text())

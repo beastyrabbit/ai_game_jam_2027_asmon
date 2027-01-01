@@ -1,0 +1,13 @@
+{
+ "SM_Totholz": {
+  "triangles": [
+   41812,
+   16006,
+   5126,
+   1322
+  ],
+  "bytes": 2040236,
+  "collision": 66,
+  "height_cm": 10800
+ }
+}

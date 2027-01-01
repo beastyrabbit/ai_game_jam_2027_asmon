@@ -43,3 +43,5 @@ if "air" in sys.argv:
         o.scale = (2.6,) * 3
     camera((0, -140, 17), (0, 0, 0), 100)
     shot("Luft")
+else:
+    exec((src / "landmark_view.py").read_text())

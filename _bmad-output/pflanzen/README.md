@@ -157,3 +157,19 @@ nice -n 15 blender -b --factory-startup -t 5 --python-exit-code 1 -P art-source/
 ```sh
 nice -n 15 flock /tmp/jam-blender-render.lock blender -b --factory-startup -t 5 art-source/plants/Luft.blend --python-exit-code 1 -P art-source/plants/still.py -- air
 ```
+
+## Wahrzeichen im Süden
+
+[Fernform aus 447 m mit engerem Bildausschnitt](bilder/Baum-Fern.webp) · [Nahform](bilder/Baum.webp) · [Weg unter den Wurzeln](bilder/Baum-Tunnel.webp)
+
+[Standort](../../art-source/export/plants/Wahrzeichen/Standort.json) in Unreal-Zentimetern. Fuß bei Ost 85 m, Nord −460 m, Höhe −12 m. Lokale Höhe 108 m, Spitze auf +96 m. Die Drehung um 180° lässt den Stamm vom Dach aus nach rechts wachsen. Acht Strebenwurzeln auf rund 54 m Durchmesser, zwölf Gabeln und 26 abstehende Rindenplatten. Die vier Stufen haben 41.812, 16.006, 5.126 und 1.322 Dreiecke. 66 einfache Körper decken Stamm und Wurzeln ab. Fernbild und Wurzelprobe stehen auf neutralem Boden.
+
+Die drei Wegmitten sind lokal in Unreal-Zentimetern angegeben. Beim ersten und zweiten Weg in Y-Richtung gehen, beim dritten in X-Richtung. check.py prüft an jedem Weg einen 11 m langen freien Bereich von 5 × 5 m gegen die Nahform und Kollisionskörper. Die Spielwelt muss den Boden in diesen Bereichen entsprechend freihalten. Terrainanpassung und Laufprobe in Unreal stehen aus. Das Wahrzeichen belegt separat 2.040.495 Byte einschließlich Standort.
+
+```sh
+nice -n 15 blender -b --factory-startup -t 5 --python-exit-code 1 -P art-source/plants/plants.py -- giant
+```
+
+```sh
+nice -n 15 flock /tmp/jam-blender-render.lock blender -b --factory-startup -t 5 art-source/plants/Wahrzeichen.blend --python-exit-code 1 -P art-source/plants/still.py -- giant
+```
