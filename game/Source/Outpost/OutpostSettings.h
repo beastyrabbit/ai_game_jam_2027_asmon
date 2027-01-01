@@ -136,6 +136,10 @@ struct FOutpostSettingsData
 	UPROPERTY() int32 FieldOfView = 90;
 	UPROPERTY() int32 Brightness = 50;
 	UPROPERTY() bool bMotionBlur = false;
+	/** Automatic smooth resolution protection when frame time exceeds target for 20 s (never jumps mid-combat). */
+	UPROPERTY() bool bAutoResolutionScale = true;
+	/** True once the <= 5 s first-launch hardware benchmark has selected an initial quality tier. */
+	UPROPERTY() bool bHasRunHardwareBenchmark = false;
 
 	// Sound (0..100)
 	UPROPERTY() int32 MasterVolume = 80;
@@ -301,6 +305,12 @@ public:
 
 	/** Applies only non-video settings (CVars, audio, language, color vision, controller vibration) without resizing the window. */
 	void ApplyRuntimeSettings();
+
+	/** Re-applies user overrides (Motion Blur, Brightness, FOV) after quality tier presets are written so scalability never overwrites them. */
+	void ReapplyPostQualityUserOverrides();
+
+	/** Re-applies the active color vision deficiency mode to FSlateRenderer once Slate is initialized. */
+	void ReapplyColorVisionDeficiency();
 
 	/** Rebinds an action on Device, reports any cleared conflict, applies and saves immediately. */
 	FOutpostBindingConflict RebindAction(
