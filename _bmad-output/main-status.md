@@ -72,8 +72,8 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | 3D: Spucker A4, The Porter aus A3 | Richtung gefällt dem User, Einzelansichten | danach, Ansichten macht der 3D-Thread |
 | 3D: Hirte und Schütze | Entwurf des Hirten | Annahme von Main: Im Kern zuerst das Krötenvolk, der Schütze steht in `volk-waffen-01.webp`. Kommt nach The Porter |
 | 3D: Baukasten für Landedeck, Post Relief und Nest | Bilder bestätigt, Maße aus `raeume.md` | **läuft** |
-| Einzelvorlagen: Schirmbaum, Segelstaude, Bodengruppe, Baumsturz, Bulldozer | Teileliste für den Kern | an Concept Art Welt gegeben |
-| 3D: Pflanzen und Bäume | Einzelvorlagen | danach |
+| Einzelvorlagen: Bodengruppe, Baumsturz, Bulldozer | Teileliste für den Kern, Freigabe für weitere Bildanfragen | wartet auf den User |
+| 3D: Schirmbaum und Segelstaude | Einzelvorlagen in `concept-art-welt/3d/` | an 3D-Welt gegeben, Aussehen noch nicht vom User bestätigt |
 | Aufträge 1, 2, 3, 5: Packen, graue Räume, Laufwege, Lasttest | Engine gebaut, Schießraum kompiliert | wartet auf die Engine, dann sofort an Neon |
 | Schießraum spielen | Unreal ist gebaut | Bau läuft |
 | Gegnerverhalten und Waffen, Aufträge 4 und 6 | Schießraum gefällt dem User | wartet auf den Schießraum |
