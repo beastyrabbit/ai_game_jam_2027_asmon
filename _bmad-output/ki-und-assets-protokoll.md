@@ -34,6 +34,7 @@ Grundlage für die öffentlichen Angaben im Beitrag. Die Fachthreads führen eig
 | 2027-01-01 | OpenAI Codex (gpt-6.3-astra) mit Blender | Sturmgewehr, Dienstpistole, Innenhof der Hochkultur, Pflanzen | ja, vorläufig |
 | 2027-01-01 | Google Antigravity (Gemini 4 Neon) | Programmcode: Laden der Räume, Sperren, Prüfskripte | ja, vorläufig |
 | 2027-01-01 | OpenAI Codex (gpt-6.3-astra) | Gegenprüfung des Programmcodes | nein, nur Prüfung |
+| 2027-01-01 | OpenAI Codex (gpt-6.3-astra), YouTube mit Gemini, Context7 | Recherche zu Unreal 5.9, Lizenzen und Videoanleitungen | nein, nur Recherche |
 
 ## Fremde Assets, Code und Werkzeuge
 
