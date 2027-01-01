@@ -1,0 +1,81 @@
+# Einzelaufträge für die Umsetzung
+
+Stand 2027-01-01. Reihenfolge einhalten, jeder Auftrag ist ein eigener Commit. Voraussetzung: Der User hat den Schießraum gespielt und das Schießgefühl freigegeben.
+
+## Gilt für alle
+
+- Lies zuerst [projektaufbau.md](projektaufbau.md). Werte stehen in `game/Content/Data/*.json`, Logik in C++ unter `game/Source/Outpost/`. Keine Blueprints mit Logik.
+- **Zusatzpakete der Engine sind aus** (`DisableEnginePluginsByDefault` in `game/Outpost.uproject`). Wer eines braucht, trägt es dort einzeln ein und begründet es im Commit. Jedes kostet Bauzeit und Platz im ZIP.
+- Der Server entscheidet, der eigene PC zeigt sofort. Muster dafür: `AOutpostCharacter::Shoot` und `ServerShoot`.
+- Quelle für Funktionen ist der Code der Engine 5.9 auf dem Bau-PC, nicht das Gedächtnis.
+- Kein Epic-Inhalt und kein Engine-Code ins Repo. Jedes KI-Werkzeug und jede Bibliothek in `ki-und-assets.md` eintragen.
+
+`<Engine>` ist der Ordner der Engine auf dem Bau-PC, `<Projekt>` der volle Pfad zu `Outpost.uproject`.
+
+| Zweck | Befehl |
+| --- | --- |
+| Kompilieren | `<Engine>\Engine\Build\BatchFiles\Build.bat OutpostEditor Win64 Development -Project=<Projekt> -WaitMutex -MaxParallelActions=14` |
+| Spielen | `<Engine>\Engine\Binaries\Win64\UnrealEditor.exe <Projekt> -game -windowed -ResX=1920 -ResY=1080` |
+| Selbstlauf ohne Spieler | wie Spielen, dazu `-ExecCmds="outpost.Autopilot 1"` |
+| Server im Test | `<Engine>\Engine\Binaries\Win64\UnrealEditor.exe <Projekt> -server -log` |
+| Mit Server verbinden | `<Engine>\Engine\Binaries\Win64\UnrealEditor.exe <Projekt> 127.0.0.1 -game -windowed` |
+| Tests, ab Auftrag 1 | `<Engine>\Engine\Binaries\Win64\UnrealEditor-Cmd.exe <Projekt> -ExecCmds="Automation RunTests Outpost; Quit" -unattended -nullrhi -log` |
+| ZIP-Fassung packen | `game\tools\build.ps1 -Engine <Engine>` |
+
+Abgenommen ist ein Auftrag erst, wenn kompiliert, getestet und das Protokoll ohne neue Fehler ist. Der Bericht nennt die ausgeführten Befehle und ihre Ergebnisse, auch die schlechten.
+
+## 1. Packen, messen, Grundtests
+
+- **Ziel:** Ein Ordner, der auf einem frischen Windows ohne Installation startet, und die ersten automatischen Tests.
+- **Dateien:** `game/tools/build.ps1`, `game/Config/DefaultGame.ini`, neu `game/Source/Outpost/Tests/`
+- **Inhalt:** Development und Shipping packen, ZIP erzeugen, Größe je Bereich gegen das [Budget](empfehlung.md#passt-alles-ins-zip) ausgeben. Tests: JSON-Dateien vollständig und plausibel, Zeit bis zum Tod laut `waffen.md`, Feuerrate unabhängig von der Bildrate.
+- **Abnahme:** ZIP unter 250 MB. Start ohne Internet und ohne Visual-C++-Installation. Tests grün. Über 480 MB bricht das Skript mit Fehler ab.
+
+## 2. Graue Räume laden
+
+- **Ziel:** Untere Ebene und Nest aus dem Raumplan statt des Schießraums. Der Schießraum bleibt wählbar.
+- **Dateien:** `OutpostArena.*`, `OutpostGameMode.*`, neu `game/Content/Data/graybox.json`, kopiert aus `art-source/export/world/graybox/graybox.json`
+- **Inhalt:** Klötze, Startplätze, Gegner und Lichter aus der Datei lesen. Norden ist -Y, Einheit Zentimeter. Herausnehmbare Teile (`sperre_*`, `bodenplatte_porter`, `letzte_tuer`, `tuer_rueckweg`, `schleusentor_*`) als eigene, vom Server geschaltete Objekte.
+- **Abnahme:** 619 Klötze vorhanden. Man läuft vom Vorplatz über beide Hofwege bis in die Höhle, ohne zu fallen, zu klemmen oder zu laden. Auch als Mitspieler auf dem Server. Kamera geht in keiner Wand verloren.
+
+## 3. Laufwege für Gegner
+
+- **Ziel:** Gegner finden über Rampen, Galerie und Schacht zum Spieler.
+- **Dateien:** `OutpostEnemy.*`, `OutpostArena.*`, `DefaultEngine.ini`, `Outpost.Build.cs`
+- **Inhalt:** Navigation nach dem Bau der Räume erzeugen. Die Notlösung in `AOutpostEnemy::Think`, die nur an Wänden entlangschiebt, ersetzen. Schlafen ohne Spieler im Umkreis von 100 m. Umkehren, heilen und unverwundbar sein, wenn zu weit gelockt. Höchstens eine begrenzte Zahl greift denselben Spieler an. Festsitzende zurücksetzen.
+- **Abnahme:** Je zehn Läufer erreichen den Spieler aus Hof, Galerie und Schacht. In zehn Minuten Selbstlauf bleibt keiner länger als fünf Sekunden hängen. Die Regeln haben Tests.
+
+## 4. Spucker, Hirte und Schütze
+
+- **Ziel:** Die vier Gegner des Kerns. Neue Formen entstehen nur aus Daten.
+- **Dateien:** `enemies.json`, `OutpostData.*`, `OutpostEnemy.*`, neu `OutpostAttack.*`
+- **Inhalt:** Angriffe als Daten mit Grundform (Kreis, Kegel, Linie, Ring), Warnzeit, Fläche und Schaden. Der Server nennt den Einschlagzeitpunkt, der getroffene PC entscheidet, der Server prüft grob. Der Hirte holt Gefallene zurück, solange sie nicht zerlegt sind. Der Schütze nutzt Deckung und wechselt die Stellung.
+- **Abnahme:** Innenhof mit Hirte und zehn Läufern spielbar. Bei 150 ms Verzögerung (`NetEmulation.PktLag 150`) trifft nichts, dem man sichtbar ausgewichen ist. Eine fünfte Form entsteht ohne C++.
+
+## 5. Server und Lasttest
+
+- **Ziel:** Wissen, wie viele Spieler und Gegner eine Karte trägt.
+- **Dateien:** `OutpostServer.Target.cs`, neu `game/tools/loadtest.ps1`, `OutpostGameMode.*`
+- **Inhalt:** Eigenständigen Server bauen. Bots sind Spiele ohne Bild (`-nullrhi -nosound`) mit `outpost.Autopilot 1`. Stufen: 10, 50, 100, 150 Bots mit 200 und 300 wachen Gegnern, verteilt und auf einem Haufen. Je Lauf Schrittzeit (Mittel und 99 %), Daten je Spieler, Speicher und Abbrüche festhalten. Danach das Paket Mass Characters gegen die jetzige Lösung messen.
+- **Abnahme:** Tabelle mit Rohdaten in `_bmad-output/technik/lasttest.md`. Ziel: 100 Bots bei 20 Schritten pro Sekunde und höchstens 150 kbit/s je Spieler. Wird es verfehlt, steht dort, was bremst. Zahlen nicht schönen.
+
+## 6. Modelle statt Klötze
+
+- **Ziel:** Läufer, Soldat und Sturmgewehr mit echten Modellen und Animationen.
+- **Dateien:** neu `game/Source/OutpostEditor/`, `game/tools/import.ps1`, `game/Content/Enemies/`, `OutpostShapes.*`
+- **Inhalt:** Import aus `art-source/export` mit einem Befehl, immer gleiches Ergebnis. Schwachstellen und abtrennbare Teile über Namen im Modell. Die Klötze bleiben als Ersatz, wenn ein Modell fehlt.
+- **Abnahme:** Import zweimal hintereinander ohne Unterschied. Treffer, abfallende Teile und Zucken wie bisher. 60 Bilder pro Sekunde in 1080p mit 40 Läufern. Größe im Budget.
+
+## 7. Nest je Gruppe und Phasen
+
+- **Ziel:** Zwei Gruppen sind gleichzeitig im selben Nest und merken nichts voneinander.
+- **Dateien:** neu `OutpostPhase.*`, `OutpostEnemy.*`, `OutpostCharacter.*`
+- **Inhalt:** Jede Figur gehört zu einer Phase. Übertragung, Treffer, Zielwahl und Kollision achten darauf. In der Gruppe gilt die Phase des Gruppenleiters, kein Wechsel im Kampf. Vorher prüfen, ob das Paket [ActorPhasing](https://github.com/Paratus/ActorPhasing_UE5) (MIT, für 5.8) unter 5.9 trägt.
+- **Abnahme:** Zwei Gruppen im Wurzelschacht sehen, treffen und blockieren sich nicht. Der Gang durch die Schleuse hat keine Ladepause. Messung mit 1, 4 und 8 Gruppen.
+
+## 8. Spielen ohne Server
+
+- **Ziel:** Das Spiel läuft immer, auch für die Prüfer.
+- **Dateien:** `OutpostGameMode.*`, neu `OutpostSession.*`, `OutpostSave.*`
+- **Inhalt:** Beim Klick auf "Spielen" kurz den Server suchen, sonst allein starten. Bei Abbruch 30 Sekunden neu verbinden, dann offline anbieten. Online- und Offline-Figur getrennt speichern. Anmeldung ohne Konto über einen beim ersten Start erzeugten Schlüssel, der nie im Protokoll erscheint.
+- **Abnahme:** Kern ohne Internet von Anfang bis Ende spielbar. Server mitten im Spiel beenden führt zu einer verständlichen Meldung. Die Serveradresse steht nicht im Repo.
