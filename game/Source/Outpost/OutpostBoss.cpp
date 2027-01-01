@@ -479,18 +479,27 @@ bool UOutpostBossComponent::ConfigureForBoss(int32 InBossDefIndex)
 
 	InitializeBreakablePartHealth(Def);
 
-	// Phase 1 Brood Mother hangs overhead from the cave ceiling silk strands (danger from above, camera clear).
+	// Phase 1 Brood Mother hangs overhead via Mater.json placement.ue_world_matrix (applied strictly once).
 	if (ParsedKind == EOutpostBossKind::BroodMother)
 	{
-		const FVector Center = Def.GetArenaCenter();
-		const FVector HangLoc(Center.X, Center.Y, Def.FloorZ + OutpostBossRules::BroodCeilingHangHeightCm);
-		Enemy->GetCharacterMovement()->GravityScale = 0.f;
-		Enemy->GetCharacterMovement()->SetMovementMode(MOVE_Flying);
-		Enemy->GetCharacterMovement()->StopMovementImmediately();
-		Enemy->SetActorLocation(HangLoc, false, nullptr, ETeleportType::TeleportPhysics);
+		BossState.BroodPose = EOutpostBroodPose::Hanging;
+		BossState.ActiveClipId = FName(TEXT("Hang"));
+		const FTransform HangXform = OutpostBossRules::GetBroodHangWorldTransform(Def);
+		if (UCharacterMovementComponent* Move = Enemy->GetCharacterMovement())
+		{
+			Move->GravityScale = 0.f;
+			Move->bOrientRotationToMovement = false;
+			Move->SetMovementMode(MOVE_Flying);
+			Move->StopMovementImmediately();
+		}
+		Enemy->SetActorLocationAndRotation(
+			HangXform.GetLocation(),
+			HangXform.GetRotation().Rotator(),
+			false, nullptr, ETeleportType::TeleportPhysics);
 	}
 
 	EncounterHomeLocation = Enemy->GetActorLocation();
+	EncounterHomeRotation = Enemy->GetActorRotation();
 	BaseMaxHealth = FMath::Max(Enemy->GetMaxHealth(), Def.MinBossBaseHealth);
 	if (BaseMaxHealth > Enemy->GetMaxHealth() + 0.5f)
 	{
@@ -510,6 +519,8 @@ bool UOutpostBossComponent::ConfigureForBoss(int32 InBossDefIndex)
 	CeilingDropStartZ = 0.f;
 	CeilingDropElapsed = 0.f;
 	bBroodReleaseDispatched = false;
+	bCeilingImpactDispatched = false;
+	bLoggedMissingDropMatrixWarning = false;
 	StuckUntilTime = 0.0;
 	RecoverUntilTime = 0.0;
 	ChargeStartLocation = EncounterHomeLocation;
@@ -595,6 +606,7 @@ void UOutpostBossComponent::ClearBossState()
 		if (UCharacterMovementComponent* Move = Enemy->GetCharacterMovement())
 		{
 			Move->GravityScale = 1.f;
+			Move->bOrientRotationToMovement = true;
 		}
 	}
 	const FOutpostBossState OldState = BossState;
@@ -721,6 +733,11 @@ bool UOutpostBossComponent::NotifyBossHit(int32 PartIndex, float AdjustedDamage,
 			const double Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
 			ThroatWindowUntilTime = FMath::Max(ThroatWindowUntilTime, Now + 3.5);
 			BossState.bThroatWindowOpen = true;
+			if (BossState.BroodPose == EOutpostBroodPose::Grounded)
+			{
+				BossState.ActiveClipId = FName(TEXT("Pinned"));
+				BossState.ClipRevision++;
+			}
 		}
 		if (GetNetMode() != NM_DedicatedServer)
 		{
@@ -735,6 +752,60 @@ bool UOutpostBossComponent::NotifyBossHit(int32 PartIndex, float AdjustedDamage,
 		Enemy->ForceNetUpdate();
 	}
 	return bBroke;
+}
+
+void UOutpostBossComponent::SetBossClip(FName ClipId)
+{
+	AOutpostEnemy* Enemy = GetEnemyOwner();
+	if (!Enemy || !Enemy->HasAuthority() || ClipId.IsNone())
+	{
+		return;
+	}
+	const FOutpostBossState OldState = BossState;
+	BossState.ActiveClipId = ClipId;
+	BossState.ClipRevision++;
+	OnRep_BossState(OldState);
+	Enemy->ForceNetUpdate();
+}
+
+void UOutpostBossComponent::TransitionBroodToGroundedPose(const FOutpostBossDef& Def, double Now)
+{
+	AOutpostEnemy* Enemy = GetEnemyOwner();
+	if (!Enemy || !Enemy->HasAuthority())
+	{
+		return;
+	}
+	const FTransform LandedXform = OutpostBossRules::GetBroodLandedWorldTransform(Def);
+	const FOutpostBossState OldState = BossState;
+	BossState.BroodPose = EOutpostBroodPose::Grounded;
+	BossState.Action = EOutpostBossAction::Stalking;
+	BossState.ActiveClipId = FName(TEXT("Idle"));
+	BossState.ClipRevision++;
+	ActionEnteredTime = Now;
+	if (UCharacterMovementComponent* Move = Enemy->GetCharacterMovement())
+	{
+		Move->GravityScale = 1.f;
+		Move->bOrientRotationToMovement = true;
+		Move->SetMovementMode(MOVE_Walking);
+		Move->StopMovementImmediately();
+	}
+	Enemy->SetActorLocationAndRotation(
+		LandedXform.GetLocation(),
+		LandedXform.GetRotation().Rotator(),
+		false, nullptr, ETeleportType::TeleportPhysics);
+	ProgressAnchorLocation = Enemy->GetActorLocation();
+	ProgressAnchorTime = Now;
+	OnRep_BossState(OldState);
+	Enemy->ForceNetUpdate();
+}
+
+void UOutpostBossComponent::ForceEnterGroundedPoseForTest()
+{
+	if (const FOutpostBossDef* Def = GetBossDef(); Def && BossState.BossKind == EOutpostBossKind::BroodMother)
+	{
+		const double Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
+		TransitionBroodToGroundedPose(*Def, Now);
+	}
 }
 
 void UOutpostBossComponent::SetBossAction(EOutpostBossAction NewAction, double Now)
@@ -1039,12 +1110,23 @@ bool UOutpostBossComponent::TryBeginDeferredCeilingFall()
 
 	const FOutpostBossState OldState = BossState;
 	BossState.Action = EOutpostBossAction::CeilingFall;
+	BossState.BroodPose = EOutpostBroodPose::Dropping;
+	BossState.ActiveClipId = FName(TEXT("Drop"));
+	BossState.ClipRevision++;
 	BossState.bThroatWindowOpen = false;
 	BossState.BrokenBossParts |= static_cast<uint16>(1u << OutpostBossRules::BroodSilkAnchorPart);
 	bFinishedByCeilingFall = true;
 	CeilingDropStartZ = Enemy->GetActorLocation().Z;
 	CeilingDropElapsed = 0.f;
 	bBroodReleaseDispatched = false;
+	bCeilingImpactDispatched = false;
+	if (UCharacterMovementComponent* Move = Enemy->GetCharacterMovement())
+	{
+		Move->GravityScale = 0.f;
+		Move->bOrientRotationToMovement = false;
+		Move->SetMovementMode(MOVE_Flying);
+		Move->StopMovementImmediately();
+	}
 	ActionEnteredTime = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
 	OnRep_BossState(OldState);
 	Enemy->ForceNetUpdate();
@@ -1147,24 +1229,43 @@ void UOutpostBossComponent::TickBroodCeilingFall(const FOutpostBossDef& Def, flo
 		}
 	}
 
-	// 2. Time-coupled descent matching AS_Mater_Drop (0.400 s release -> 1.933 s frame-58 floor impact).
+	// 2. Time-coupled world transform from Mater.json drop.ue_world_matrices (73 poses @ 30 Hz, transposed once).
+	//    Falls back smoothly to vertical descent with a warning if drop.ue_world_matrices is missing.
 	const FVector Cur = Enemy->GetActorLocation();
-	const float LandingZ = Def.FloorZ + 140.f;
-	const float StartZ = CeilingDropStartZ > LandingZ ? CeilingDropStartZ : (Def.FloorZ + OutpostBossRules::BroodCeilingHangHeightCm);
-	const float NextZ = OutpostBossRules::EvaluateCeilingDropZ(Drop, CeilingDropElapsed, StartZ, LandingZ);
-	Enemy->SetActorLocation(FVector(Cur.X, Cur.Y, NextZ), false, nullptr, ETeleportType::TeleportPhysics);
-
-	// 3. Exact impact at Drop.ImpactSeconds (1.933 s): visuals, sound, shake and quest completion land together!
-	if (CeilingDropElapsed >= Drop.ImpactSeconds)
+	FTransform DropXform = FTransform::Identity;
+	const bool bUsedAuthoredMatrices = OutpostBossRules::EvaluateCeilingDropTransform(
+		Def, CeilingDropElapsed, Cur, CeilingDropStartZ, DropXform);
+	if (!bUsedAuthoredMatrices && !bLoggedMissingDropMatrixWarning)
 	{
+		bLoggedMissingDropMatrixWarning = true;
+		UE_LOG(LogTemp, Warning, TEXT("OutpostBoss: BroodMother drop.ue_world_matrices missing; using vertical fallback drop."));
+	}
+	Enemy->SetActorLocationAndRotation(
+		DropXform.GetLocation(),
+		DropXform.GetRotation().Rotator(),
+		false, nullptr, ETeleportType::TeleportPhysics);
+
+	// 3. Exact impact at Drop.ImpactSeconds (1.933 s / frame 58): visuals, sound, shake and quest completion land together!
+	if (!bCeilingImpactDispatched && CeilingDropElapsed >= Drop.ImpactSeconds)
+	{
+		bCeilingImpactDispatched = true;
 		PushPlayersGentlyOutOfLandingZone(Def, Drop, Dt);
-		const FVector FloorImpact(Cur.X, Cur.Y, LandingZ);
+		const FVector FloorImpact = DropXform.GetLocation();
 		if (GetNetMode() != NM_DedicatedServer)
 		{
 			OutpostShapes::Splash(GetWorld(), FloorImpact, FVector::UpVector, FLinearColor(0.92f, 0.56f, 0.10f), 26, 24.f);
 			UOutpostAudio::Play(Enemy, TEXT("crack"), &FloorImpact, 1.0f, 0.08f);
 		}
-		Enemy->CompleteDeferredBossDeath();
+		if (bFinishedByCeilingFall)
+		{
+			Enemy->CompleteDeferredBossDeath();
+		}
+	}
+	// If a grounded Phase 2/3 continues after the drop clip settles (frame 72 = 2.400 s), switch cleanly to Grounded Idle!
+	if (!bFinishedByCeilingFall && CeilingDropElapsed >= Drop.EndSeconds)
+	{
+		const double Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
+		TransitionBroodToGroundedPose(Def, Now);
 	}
 }
 
@@ -1318,19 +1419,48 @@ void UOutpostBossComponent::ServerTickBroodMother(
 		Enemy->ForceNetUpdate();
 	}
 
-	const FVector TargetHangLoc = OutpostBossRules::ComputeBroodCeilingHangLocation(
-		Def, Target ? Target->GetActorLocation() : Center, Target != nullptr, bWindowOpen);
-	const FVector NewHangLoc = FMath::VInterpTo(Enemy->GetActorLocation(), TargetHangLoc, DeltaSeconds, 2.8f);
-	if (FVector::DistSquared(Enemy->GetActorLocation(), NewHangLoc) > FMath::Square(2.f))
+	if (BossState.BroodPose == EOutpostBroodPose::Hanging)
 	{
-		Enemy->SetActorLocation(NewHangLoc, false, nullptr, ETeleportType::TeleportPhysics);
+		if (Def.CeilingDrop.HasHangWorldMatrix())
+		{
+			// Keep Brood Mother anchored strictly to Mater.json placement.ue_world_matrix (applied once) so all 8 feet
+			// stay locked into the 8 cave ceiling roots and AS_Mater_Drop starts seamlessly from frame 0.
+			const FTransform HangXform = OutpostBossRules::GetBroodHangWorldTransform(Def);
+			if (FVector::DistSquared(Enemy->GetActorLocation(), HangXform.GetLocation()) > FMath::Square(2.f))
+			{
+				Enemy->SetActorLocationAndRotation(
+					HangXform.GetLocation(),
+					HangXform.GetRotation().Rotator(),
+					false, nullptr, ETeleportType::TeleportPhysics);
+			}
+		}
+		else
+		{
+			// Fallback without placement.ue_world_matrix: drift laterally & dip during open throat windows (Finding 14).
+			const FVector TargetHangLoc = OutpostBossRules::ComputeBroodCeilingHangLocation(
+				Def, Target ? Target->GetActorLocation() : Center, Target != nullptr, bWindowOpen);
+			const FVector NewHangLoc = FMath::VInterpTo(Enemy->GetActorLocation(), TargetHangLoc, DeltaSeconds, 2.8f);
+			if (FVector::DistSquared(Enemy->GetActorLocation(), NewHangLoc) > FMath::Square(2.f))
+			{
+				Enemy->SetActorLocation(NewHangLoc, false, nullptr, ETeleportType::TeleportPhysics);
+			}
+			if (Target)
+			{
+				const FVector LookDir = (Target->GetActorLocation() - Enemy->GetActorLocation()).GetSafeNormal2D();
+				if (!LookDir.IsNearlyZero())
+				{
+					Enemy->SetActorRotation(FMath::RInterpTo(Enemy->GetActorRotation(), LookDir.Rotation(), DeltaSeconds, 3.5f));
+				}
+			}
+		}
 	}
-	if (Target)
+	else if (BossState.BroodPose == EOutpostBroodPose::Grounded && Target)
 	{
+		// Grounded Phase 2/3 stance: face player on the cave floor (Pursue 74 cm/s & Charge 92 cm/s clips scale playRate automatically).
 		const FVector LookDir = (Target->GetActorLocation() - Enemy->GetActorLocation()).GetSafeNormal2D();
 		if (!LookDir.IsNearlyZero())
 		{
-			Enemy->SetActorRotation(FMath::RInterpTo(Enemy->GetActorRotation(), LookDir.Rotation(), DeltaSeconds, 3.5f));
+			Enemy->SetActorRotation(FMath::RInterpTo(Enemy->GetActorRotation(), LookDir.Rotation(), DeltaSeconds, 2.5f));
 		}
 	}
 
@@ -1449,6 +1579,7 @@ uint32 UOutpostBossComponent::TriggerBroodAttack(
 	if (Id != 0)
 	{
 		LastBossAttackId = Id;
+		SetBossClip(OutpostBossRules::ResolveBroodClipIdForAttack(AttackId, BossState.BroodPose == EOutpostBroodPose::Hanging));
 	}
 	(void)Now;
 	return Id;
@@ -1531,6 +1662,10 @@ int32 UOutpostBossComponent::SpawnBroodEggClusters(const FOutpostBossDef& Def, d
 			ActiveEggs.Add(Entry);
 			SpawnedCount++;
 		}
+	}
+	if (SpawnedCount > 0)
+	{
+		SetBossClip(FName(TEXT("BroodPulse")));
 	}
 	return SpawnedCount;
 }
@@ -2358,6 +2493,9 @@ void UOutpostBossComponent::ResetBossEncounter()
 	BossState.PillarDamage3 = 0;
 	BossState.bEncounterEngaged = false;
 	BossState.bThroatWindowOpen = false;
+	BossState.BroodPose = EOutpostBroodPose::Hanging;
+	BossState.ActiveClipId = (BossState.BossKind == EOutpostBossKind::BroodMother) ? FName(TEXT("Hang")) : NAME_None;
+	BossState.ClipRevision++;
 	BossState.EncounterResetRevision++;
 
 	InitializeBreakablePartHealth(*Def);
@@ -2373,6 +2511,7 @@ void UOutpostBossComponent::ResetBossEncounter()
 	CeilingDropStartZ = 0.f;
 	CeilingDropElapsed = 0.f;
 	bBroodReleaseDispatched = false;
+	bCeilingImpactDispatched = false;
 	LastBossAttackId = 0;
 	if (BossState.BossKind == EOutpostBossKind::BroodMother)
 	{
@@ -2405,8 +2544,22 @@ void UOutpostBossComponent::ResetBossEncounter()
 	Enemy->ApplyBossEncounterReset(EncounterHomeLocation);
 	if (BossState.BossKind == EOutpostBossKind::BroodMother)
 	{
-		Enemy->GetCharacterMovement()->GravityScale = 0.f;
-		Enemy->GetCharacterMovement()->SetMovementMode(MOVE_Flying);
+		const FTransform HangXform = OutpostBossRules::GetBroodHangWorldTransform(*Def);
+		if (UCharacterMovementComponent* Move = Enemy->GetCharacterMovement())
+		{
+			Move->GravityScale = 0.f;
+			Move->bOrientRotationToMovement = false;
+			Move->SetMovementMode(MOVE_Flying);
+			Move->StopMovementImmediately();
+		}
+		Enemy->SetActorLocationAndRotation(
+			HangXform.GetLocation(),
+			HangXform.GetRotation().Rotator(),
+			false, nullptr, ETeleportType::TeleportPhysics);
+	}
+	else
+	{
+		Enemy->SetActorRotation(EncounterHomeRotation);
 	}
 	ProgressAnchorLocation = Enemy->GetActorLocation();
 	ProgressAnchorTime = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;

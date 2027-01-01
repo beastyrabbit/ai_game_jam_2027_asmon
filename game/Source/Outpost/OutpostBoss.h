@@ -126,27 +126,58 @@ struct FOutpostBossPhaseDef
 	UPROPERTY() bool FinishByCeilingFall = false;
 };
 
-/** Data-driven Brood Mother ceiling-drop timings & impact bounds (matches AS_Mater_Drop @ 30 fps; fallback defaults when JSON absent). */
+/** Brood Mother spatial posture driven authoritatively by the server (Mater.json Hang / Drop / Grounded). */
+UENUM()
+enum class EOutpostBroodPose : uint8
+{
+	Hanging = 0,
+	Dropping = 1,
+	Grounded = 2,
+};
+
+/** 4x4 matrix stored as 16 row-major floats in column-vector convention (from Mater.json; transposed once to UE FMatrix). */
+USTRUCT()
+struct FOutpostMat4Data
+{
+	GENERATED_BODY()
+
+	UPROPERTY() TArray<float> M;
+
+	bool IsValid() const { return M.Num() == 16; }
+};
+
+/** Data-driven Brood Mother ceiling-drop timings, world-matrix trajectory & impact bounds (matches Mater.json AS_Mater_Drop @ 30 fps). */
 USTRUCT()
 struct FOutpostBossCeilingDropDef
 {
 	GENERATED_BODY()
 
 	UPROPERTY() FString DropClipName = TEXT("AS_Mater_Drop");
+	UPROPERTY() float DropFps = 30.f;
 	/** Frame 12 @ 30 fps: shudder ends, silk snaps, h8_brood_release fires once. */
 	UPROPERTY() float ReleaseSeconds = 0.400f;
 	/** Frame 58 @ 30 fps: floor impact, sound, shake and quest victory fire together. */
-	UPROPERTY() float ImpactSeconds = 1.933f;
-	/** Frame 72 @ 30 fps: end of drop animation. */
+	UPROPERTY() float ImpactSeconds = 1.933333f;
+	/** Frame 72 @ 30 fps: end of drop animation (legs settled -> Death or Grounded Idle). */
 	UPROPERTY() float EndSeconds = 2.400f;
 	/** All players standing under her are gently pushed clear by this timestamp (just before impact). */
 	UPROPERTY() float PushoutClearBySeconds = 1.900f;
 	/** World-space impact footprint including scythes (relative to nest6_hoehle origin -2200, 1800, -2600). */
-	UPROPERTY() float ImpactMinXCm = -3694.6f;
-	UPROPERTY() float ImpactMaxXCm = -1332.0f;
-	UPROPERTY() float ImpactMinYCm = 1149.3f;
-	UPROPERTY() float ImpactMaxYCm = 2452.4f;
+	UPROPERTY() float ImpactMinXCm = -3694.60f;
+	UPROPERTY() float ImpactMaxXCm = -1331.98f;
+	UPROPERTY() float ImpactMinYCm = 1149.32f;
+	UPROPERTY() float ImpactMaxYCm = 2452.43f;
 	UPROPERTY() float PushoutMarginCm = 85.f;
+	/** Authoritative hanging pose from Mater.json placement.ue_world_matrix. */
+	UPROPERTY() FOutpostMat4Data HangWorldMatrix;
+	/** Authoritative landed pose at (-2905, 1800, -2600) facing -X. */
+	UPROPERTY() FOutpostMat4Data LandedWorldMatrix;
+	/** 73 world poses at 30 Hz from Mater.json drop.ue_world_matrices (transposed once to UE FMatrix). */
+	UPROPERTY() TArray<FOutpostMat4Data> DropWorldMatrices;
+
+	bool HasHangWorldMatrix() const { return HangWorldMatrix.IsValid(); }
+	bool HasLandedWorldMatrix() const { return LandedWorldMatrix.IsValid(); }
+	bool HasDropWorldMatrices() const { return DropWorldMatrices.Num() >= 2 && DropWorldMatrices[0].IsValid(); }
 };
 
 /** Complete data definition of a boss loaded from Content/Data/bosses.json. */
@@ -234,6 +265,9 @@ struct FOutpostBossState
 	UPROPERTY() bool bEncounterEngaged = false;
 	/** True while Brood Mother's throat core weakspot is open & dipped down (ScreamWindup, exhaust window or part break). */
 	UPROPERTY() bool bThroatWindowOpen = false;
+	UPROPERTY() EOutpostBroodPose BroodPose = EOutpostBroodPose::Hanging;
+	UPROPERTY() FName ActiveClipId = NAME_None;
+	UPROPERTY() uint8 ClipRevision = 0;
 	UPROPERTY() FVector_NetQuantizeNormal ChargeDirection = FVector::ForwardVector;
 
 	uint8 GetPillarDamageStage(int32 PillarIndex) const
@@ -891,10 +925,75 @@ namespace OutpostBossRules
 		return FMath::RadiansToDegrees(FMath::Atan2(Delta.Z, Horiz));
 	}
 
+	/**
+	 * Transposes a 4x4 row-major column-vector matrix (Mater.json layout: translation in last column)
+	 * into Unreal Engine's row-vector FMatrix (translation in row 3). Must be applied strictly ONCE.
+	 */
+	inline bool TransposeColumnMatrixToUnreal(const FOutpostMat4Data& ColMat, FMatrix& OutMatrix)
+	{
+		if (!ColMat.IsValid())
+		{
+			OutMatrix = FMatrix::Identity;
+			return false;
+		}
+		OutMatrix = FMatrix::Identity;
+		for (int32 Row = 0; Row < 4; ++Row)
+		{
+			for (int32 Col = 0; Col < 4; ++Col)
+			{
+				OutMatrix.M[Col][Row] = ColMat.M[Row * 4 + Col];
+			}
+		}
+		return true;
+	}
+
+	/** Converts a column-vector Mater.json world matrix into a rigid Unreal FTransform (scale = 1, transposed once). */
+	inline bool ColumnMatrixToUnrealTransform(const FOutpostMat4Data& ColMat, FTransform& OutTransform)
+	{
+		FMatrix UeMat = FMatrix::Identity;
+		if (!TransposeColumnMatrixToUnreal(ColMat, UeMat))
+		{
+			OutTransform = FTransform::Identity;
+			return false;
+		}
+		const FQuat Rot = FQuat(UeMat).GetNormalized();
+		const FVector Origin = UeMat.GetOrigin();
+		OutTransform = FTransform(Rot, Origin, FVector::OneVector);
+		return true;
+	}
+
+	/** Returns Brood Mother's authoritative hanging world transform (placement.ue_world_matrix or cave-ceiling fallback). */
+	inline FTransform GetBroodHangWorldTransform(const FOutpostBossDef& Def)
+	{
+		FTransform Out = FTransform::Identity;
+		if (Def.CeilingDrop.HasHangWorldMatrix() && ColumnMatrixToUnrealTransform(Def.CeilingDrop.HangWorldMatrix, Out))
+		{
+			return Out;
+		}
+		const FVector Center = Def.GetArenaCenter();
+		return FTransform(FRotator(0.f, 180.f, 0.f), FVector(Center.X, Center.Y, Def.FloorZ + BroodCeilingHangHeightCm), FVector::OneVector);
+	}
+
+	/** Returns Brood Mother's authoritative landed world transform ((-2905, 1800, -2600) facing -X). */
+	inline FTransform GetBroodLandedWorldTransform(const FOutpostBossDef& Def)
+	{
+		FTransform Out = FTransform::Identity;
+		if (Def.CeilingDrop.HasLandedWorldMatrix() && ColumnMatrixToUnrealTransform(Def.CeilingDrop.LandedWorldMatrix, Out))
+		{
+			return Out;
+		}
+		if (Def.CeilingDrop.HasDropWorldMatrices() && ColumnMatrixToUnrealTransform(Def.CeilingDrop.DropWorldMatrices.Last(), Out))
+		{
+			return Out;
+		}
+		return FTransform(FRotator(0.f, 180.f, 0.f), FVector(-2905.f, 1800.f, Def.FloorZ), FVector::OneVector);
+	}
+
 	/** Resolves effective AS_Mater_Drop timings from bosses.json with safe fallback defaults when omitted. */
 	inline FOutpostBossCeilingDropDef ResolveCeilingDropTimings(const FOutpostBossDef& Def)
 	{
 		FOutpostBossCeilingDropDef Out = Def.CeilingDrop;
+		if (Out.DropFps <= 0.f) { Out.DropFps = 30.f; }
 		if (Out.ReleaseSeconds <= 0.f) { Out.ReleaseSeconds = BroodReleaseShudderSeconds; }
 		if (Out.ImpactSeconds <= Out.ReleaseSeconds + 0.05f) { Out.ImpactSeconds = BroodDropImpactSeconds; }
 		if (Out.EndSeconds < Out.ImpactSeconds) { Out.EndSeconds = BroodDropEndSeconds; }
@@ -904,16 +1003,16 @@ namespace OutpostBossRules
 		}
 		if (Out.ImpactMaxXCm <= Out.ImpactMinXCm || Out.ImpactMaxYCm <= Out.ImpactMinYCm)
 		{
-			Out.ImpactMinXCm = -3694.6f;
-			Out.ImpactMaxXCm = -1332.0f;
-			Out.ImpactMinYCm = 1149.3f;
-			Out.ImpactMaxYCm = 2452.4f;
+			Out.ImpactMinXCm = -3694.60f;
+			Out.ImpactMaxXCm = -1331.98f;
+			Out.ImpactMinYCm = 1149.32f;
+			Out.ImpactMaxYCm = 2452.43f;
 		}
 		if (Out.PushoutMarginCm <= 0.f) { Out.PushoutMarginCm = 85.f; }
 		return Out;
 	}
 
-	/** Computes Brood Mother's exact Z height at DropElapsedSeconds coupled directly to AS_Mater_Drop release/impact timings. */
+	/** Computes Brood Mother's exact Z height at DropElapsedSeconds when drop.ue_world_matrices is absent (fallback). */
 	inline float EvaluateCeilingDropZ(const FOutpostBossCeilingDropDef& Drop, float DropElapsedSeconds, float StartZ, float LandingZ)
 	{
 		if (DropElapsedSeconds <= Drop.ReleaseSeconds)
@@ -924,6 +1023,63 @@ namespace OutpostBossRules
 		const float Alpha = FMath::Clamp((DropElapsedSeconds - Drop.ReleaseSeconds) / FallDuration, 0.f, 1.f);
 		// Gravity-like quadratic ease-in that reaches LandingZ EXACTLY at ImpactSeconds (frame 58 = 1.933 s).
 		return FMath::Lerp(StartZ, LandingZ, Alpha * Alpha);
+	}
+
+	/**
+	 * Evaluates Brood Mother's exact world transform at DropElapsedSeconds from Mater.json's 73 drop.ue_world_matrices (30 Hz).
+	 * Returns true when the authored world-matrix trajectory was used, or false when falling back to vertical drop.
+	 */
+	inline bool EvaluateCeilingDropTransform(
+		const FOutpostBossDef& Def,
+		float DropElapsedSeconds,
+		const FVector& FallbackCurrentXY,
+		float FallbackStartZ,
+		FTransform& OutTransform)
+	{
+		const FOutpostBossCeilingDropDef Drop = ResolveCeilingDropTimings(Def);
+		if (Drop.HasDropWorldMatrices())
+		{
+			const int32 MaxIdx = Drop.DropWorldMatrices.Num() - 1;
+			const float FrameFloat = FMath::Clamp(DropElapsedSeconds * Drop.DropFps, 0.f, static_cast<float>(MaxIdx));
+			const int32 Idx0 = FMath::Clamp(FMath::FloorToInt(FrameFloat), 0, MaxIdx);
+			const int32 Idx1 = FMath::Clamp(Idx0 + 1, 0, MaxIdx);
+			const float Frac = FMath::Clamp(FrameFloat - static_cast<float>(Idx0), 0.f, 1.f);
+
+			FTransform T0 = FTransform::Identity;
+			FTransform T1 = FTransform::Identity;
+			if (ColumnMatrixToUnrealTransform(Drop.DropWorldMatrices[Idx0], T0)
+				&& ColumnMatrixToUnrealTransform(Drop.DropWorldMatrices[Idx1], T1))
+			{
+				const FVector Loc = FMath::Lerp(T0.GetLocation(), T1.GetLocation(), Frac);
+				const FQuat Rot = FQuat::Slerp(T0.GetRotation(), T1.GetRotation(), Frac).GetNormalized();
+				OutTransform = FTransform(Rot, Loc, FVector::OneVector);
+				return true;
+			}
+		}
+
+		// Fallback when drop.ue_world_matrices is missing: vertical descent coupled to ReleaseSeconds/ImpactSeconds.
+		const float LandingZ = Def.FloorZ + 140.f;
+		const float StartZ = FallbackStartZ > LandingZ ? FallbackStartZ : (Def.FloorZ + BroodCeilingHangHeightCm);
+		const float NextZ = EvaluateCeilingDropZ(Drop, DropElapsedSeconds, StartZ, LandingZ);
+		OutTransform = FTransform(FRotator(0.f, 180.f, 0.f), FVector(FallbackCurrentXY.X, FallbackCurrentXY.Y, NextZ), FVector::OneVector);
+		return false;
+	}
+
+	/** Maps a Brood Mother attack ID cleanly to its authored Mater.json animation clip name. */
+	inline FName ResolveBroodClipIdForAttack(const FString& AttackId, bool bHanging)
+	{
+		if (AttackId.Equals(TEXT("brood_claw_swipe"), ESearchCase::IgnoreCase)) { return FName(TEXT("Slash")); }
+		if (AttackId.Equals(TEXT("brood_acid_arc"), ESearchCase::IgnoreCase)) { return FName(TEXT("Arc")); }
+		if (AttackId.Equals(TEXT("brood_roots_inner"), ESearchCase::IgnoreCase)
+			|| AttackId.Equals(TEXT("brood_roots_outer"), ESearchCase::IgnoreCase)) { return FName(TEXT("Roots")); }
+		if (AttackId.Equals(TEXT("brood_scream"), ESearchCase::IgnoreCase)) { return FName(TEXT("Scream")); }
+		if (AttackId.Equals(TEXT("brood_stomp"), ESearchCase::IgnoreCase)) { return FName(TEXT("Stomp")); }
+		if (AttackId.Equals(TEXT("brood_spit"), ESearchCase::IgnoreCase)) { return FName(TEXT("Spit")); }
+		if (AttackId.Equals(TEXT("brood_draw"), ESearchCase::IgnoreCase)) { return FName(TEXT("Draw")); }
+		if (AttackId.Equals(TEXT("brood_guard"), ESearchCase::IgnoreCase)) { return FName(TEXT("Guard")); }
+		if (AttackId.Equals(TEXT("brood_flood"), ESearchCase::IgnoreCase)) { return FName(TEXT("Flood")); }
+		if (AttackId.Equals(TEXT("brood_last_call"), ESearchCase::IgnoreCase)) { return FName(TEXT("LastCall")); }
+		return bHanging ? FName(TEXT("Slash")) : FName(TEXT("Stomp"));
 	}
 
 	/** True when Point sits inside Brood Mother's authored world-space landing footprint (including scythes). */
@@ -1422,6 +1578,10 @@ public:
 	bool IsFallingToDeath() const { return BossState.Action == EOutpostBossAction::CeilingFall; }
 	EOutpostBossKind GetBossKind() const { return BossState.BossKind; }
 	EOutpostBossAction GetBossAction() const { return BossState.Action; }
+	EOutpostBroodPose GetBroodPose() const { return BossState.BroodPose; }
+	FName GetActiveClipId() const { return BossState.ActiveClipId; }
+	uint8 GetClipRevision() const { return BossState.ClipRevision; }
+	float GetCeilingDropElapsed() const { return CeilingDropElapsed; }
 	const FOutpostBossState& GetBossState() const { return BossState; }
 	const FOutpostBossDef* GetBossDef() const;
 	uint8 GetPillarDamageStage(int32 PillarIndex) const { return BossState.GetPillarDamageStage(PillarIndex); }
@@ -1515,6 +1675,9 @@ public:
 	/** Test helper: triggers a specific Brood Mother attack ID cleanly from the cave floor. */
 	uint32 TriggerBroodAttackForTest(const FString& AttackId, const FVector& TargetDirection);
 
+	/** Test helper: places Brood Mother in her grounded post-landing stance ((-2905, 1800, -2600), facing -X). */
+	void ForceEnterGroundedPoseForTest();
+
 private:
 	struct FActiveBroodEgg
 	{
@@ -1530,6 +1693,8 @@ private:
 
 	AOutpostEnemy* GetEnemyOwner() const;
 	void SetBossAction(EOutpostBossAction NewAction, double Now);
+	void SetBossClip(FName ClipId);
+	void TransitionBroodToGroundedPose(const FOutpostBossDef& Def, double Now);
 	void InitializeBreakablePartHealth(const FOutpostBossDef& Def);
 	void ServerTickPorter(const FOutpostBossDef& Def, const FOutpostBossPhaseDef& Phase, float DeltaSeconds, double Now);
 	void ServerTickBroodMother(const FOutpostBossDef& Def, const FOutpostBossPhaseDef& Phase, float DeltaSeconds, double Now);
@@ -1589,6 +1754,7 @@ private:
 	TArray<FActiveBroodEgg> ActiveEggs;
 	float BossPartHealth[13] = {};
 	FVector EncounterHomeLocation = FVector::ZeroVector;
+	FRotator EncounterHomeRotation = FRotator::ZeroRotator;
 	float BaseMaxHealth = 0.f;
 	int32 ScaledParticipantCount = 1;
 	double ActionEnteredTime = 0.0;
@@ -1604,6 +1770,8 @@ private:
 	float CeilingDropStartZ = 0.f;
 	float CeilingDropElapsed = 0.f;
 	bool bBroodReleaseDispatched = false;
+	bool bCeilingImpactDispatched = false;
+	bool bLoggedMissingDropMatrixWarning = false;
 	double StuckUntilTime = 0.0;
 	double RecoverUntilTime = 0.0;
 	FVector ChargeStartLocation = FVector::ZeroVector;
