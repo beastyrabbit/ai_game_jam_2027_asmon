@@ -42,11 +42,16 @@ def sample(name):
         value = 1 + 0.068 * cloud + 0.084 * clay - 0.59 * fleck + 0.035 * grain
         rough = base + 0.032 * clay + 0.051 * fleck
     elif name == "Steel":
-        brush = noise(size, 6)
-        line = noise(size, 2)
-        h = 0.045 * brush + 0.014 * grain + 0.036 * line
-        rough = base + 0.055 * brush - 0.029 * line
-        value = 1 + 0.09 * brush + 0.081 * line + 0.052 * grain + 0.065 * cloud
+        # Constant direction across the tile. The wide soft stains affect reflectance,
+        # not the brushed normal or the edge wear signal.
+        brush = noise(size, 1)
+        brush -= 0.5 * (np.roll(brush, 1, 0) + np.roll(brush, -1, 0))
+        brush = np.clip(brush, -2, 2)
+        oil = np.clip(0.58 * noise(5, 6) + 0.12 * noise(19) - 0.19, 0, 1)
+        soot = np.clip(0.48 * noise(4, 5) + 0.17 * noise(12) + 0.04 * grain - 0.16, 0, 1)
+        h = 0.009 * brush + 0.003 * grain
+        rough = base + 0.014 * brush - 0.072 * oil + 0.083 * soot + 0.008 * grain
+        value = 1 + 0.012 * brush + 0.017 * grain - 0.076 * oil - 0.153 * soot
     elif name == "Rubber":
         ribs = np.cos(2 * np.pi * v * 21)
         h = 0.109 * ribs + 0.027 * grain

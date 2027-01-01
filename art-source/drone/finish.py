@@ -75,7 +75,16 @@ def material(name, library):
             chip = calc("SUBTRACT", -305, 830, stress, 1.01)
             wear = calc("MULTIPLY", -93, 830, chip, 5)
             wear.node.use_clamp = True
+            if name == S:
+                # The steel grain is independent of the wear mask. Only exposed
+                # edges catch light. Grease and soot remain in the base stock.
+                rim = calc("SUBTRACT", -515, 1030, r, 0.19)
+                rim = calc("MULTIPLY", -305, 1030, rim, 0.74)
+                rim.node.use_clamp = True
+                wear = rim
             edge = (0.17, 0.102, 0.056, 1) if name in (P, C) else (0.42, 0.36, 0.25, 1)
+            if name == S:
+                edge = (0.26, 0.25, 0.22, 1)
             base = blend("MIX", 155, 620, wear, base, edge)
         link(base, bs.inputs["Base Color"])
         link(metal, bs.inputs["Metallic"])

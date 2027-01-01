@@ -284,7 +284,7 @@
       "pixels": 128,
       "roughness_range": [
         0.625,
-        0.909
+        0.783
       ],
       "metal": 1,
       "exposed_steel": false
@@ -358,8 +358,8 @@
   "triangles": 63176,
   "fbx_bytes": 1938020,
   "local_images_bytes": 1120431,
-  "shared_stock_bytes": 699060,
+  "shared_stock_bytes": 686874,
   "helmet_bytes": 3058451,
-  "total_bytes": 3757511,
+  "total_bytes": 3745325,
   "max_error_cm": 3.150652597399685e-05
 }

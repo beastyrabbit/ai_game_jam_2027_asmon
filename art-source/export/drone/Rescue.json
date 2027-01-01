@@ -62,18 +62,18 @@
     ]
   },
   "triangles": {
-    "I6_chassis": 26792,
+    "I6_chassis": 26664,
     "I6_ampoule": 6228,
-    "I6_hatch": 716,
+    "I6_hatch": 652,
     "I6_carriage": 620,
     "I6_gripper": 520,
     "I6_dose": 716,
-    "I6_rotor_back_R": 912,
-    "I6_rotor_back_L": 912,
-    "I6_rotor_front_R": 912,
-    "I6_rotor_front_L": 912
+    "I6_rotor_back_R": 600,
+    "I6_rotor_back_L": 600,
+    "I6_rotor_front_R": 600,
+    "I6_rotor_front_L": 600
   },
-  "total": 39240,
+  "total": 37800,
   "bounds_cm": [
     [
       -22.469547271728516,
@@ -197,12 +197,12 @@
         "I6_carriage": 268,
         "I6_gripper": 208,
         "I6_dose": 204,
-        "I6_rotor_back_R": 466,
-        "I6_rotor_back_L": 466,
-        "I6_rotor_front_R": 466,
-        "I6_rotor_front_L": 466
+        "I6_rotor_back_R": 318,
+        "I6_rotor_back_L": 318,
+        "I6_rotor_front_R": 318,
+        "I6_rotor_front_L": 318
       },
-      "total": 15532
+      "total": 14940
     },
     "LOD2": {
       "triangles": {
@@ -212,12 +212,12 @@
         "I6_carriage": 140,
         "I6_gripper": 68,
         "I6_dose": 112,
-        "I6_rotor_back_R": 262,
-        "I6_rotor_back_L": 262,
-        "I6_rotor_front_R": 262,
-        "I6_rotor_front_L": 262
+        "I6_rotor_back_R": 232,
+        "I6_rotor_back_L": 232,
+        "I6_rotor_front_R": 232,
+        "I6_rotor_front_L": 232
       },
-      "total": 8224
+      "total": 8104
     }
   },
   "fbx_bytes": {
@@ -225,9 +225,9 @@
     "AS_Rescue_Hover.fbx": 130124,
     "AS_Rescue_Land.fbx": 116604,
     "AS_Rescue_Serum.fbx": 138604,
-    "SK_Rescue.fbx": 1247564,
-    "SK_Rescue_LOD1.fbx": 562764,
-    "SK_Rescue_LOD2.fbx": 378476
+    "SK_Rescue.fbx": 1212140,
+    "SK_Rescue_LOD1.fbx": 547820,
+    "SK_Rescue_LOD2.fbx": 374940
   },
   "shared_stock_bytes": {
     "T_Stock_Brass_C.png": 21202,
@@ -242,9 +242,9 @@
     "T_Stock_Rubber_C.png": 12594,
     "T_Stock_Rubber_N.png": 26652,
     "T_Stock_Rubber_ORM.png": 23325,
-    "T_Stock_Steel_C.png": 20387,
-    "T_Stock_Steel_N.png": 20930,
-    "T_Stock_Steel_ORM.png": 16757
+    "T_Stock_Steel_C.png": 15447,
+    "T_Stock_Steel_N.png": 12612,
+    "T_Stock_Steel_ORM.png": 17829
   },
-  "total_bytes": 3241210
+  "total_bytes": 3175120
 }

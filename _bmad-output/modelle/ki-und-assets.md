@@ -127,3 +127,7 @@ OpenAI Codex (gpt-6.3-astra) überarbeitete die eigene Probe aus `ca53130` anhan
 ## Rettungsdrohne I6b · 1. Januar 2027
 
 OpenAI Codex (gpt-6.3-astra) für die Blender-Skripte, Modellierung, drei Detailstufen, Werkstoffe, Drehpunkte, vier Bewegungen, Rückimport und Kollisionsprüfung. Die eigene Vorlage `_bmad-output/interface/gespraech-drohne/bilder-roh/drohne.png` bei `499221f` diente zum Ansehen. Wiederverwendet sind fünf Werkstoffe mit 15 Grundbildern der eigenen Rüstung von Spare sowie die Blender-Hilfen des Projekts. Blender 5.2.1 mit Python und NumPy, Cycles, cwebp und FFmpeg für die Vorschau. Keine neuen fremden Assets, Bildanfragen oder bezahlten Dienste.
+
+## Stahl und Drohnenbeschläge · 1. Januar 2027
+
+OpenAI Codex (gpt-6.3-astra), Blender 5.2.1, Python und NumPy für die Korrektur des eigenen Stahls an beiden Helmproben und der Drohne, Prüfung der Bildabhängigkeiten der Waffen und Rüstung sowie erneuten FBX-Rückimport. Cycles, cwebp und FFmpeg für die Ansichten. Keine neuen fremden Assets oder Bildanfragen.

@@ -13,7 +13,7 @@
       "pixels": 128,
       "roughness_range": [
         0.625,
-        0.909
+        0.783
       ],
       "metal": 1,
       "exposed_steel": false
@@ -255,14 +255,14 @@
   },
   "triangles": 12916,
   "combined_triangles": 29348,
-  "shared_stock_bytes": 699060,
+  "shared_stock_bytes": 686874,
   "local_images": {
     "../helmet01-study/T_H01_N.png": 155390,
     "T_H01_Contact.png": 229827
   },
   "helmet_bytes": 986829,
   "combined_bytes": 2230269,
-  "both_shared_sets_bytes": 6122665,
-  "combined_with_both_sets": 8352934,
+  "both_shared_sets_bytes": 6110479,
+  "combined_with_both_sets": 8340748,
   "max_error_cm": 3.2e-05
 }

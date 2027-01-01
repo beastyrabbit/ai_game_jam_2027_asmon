@@ -2,6 +2,14 @@
 
 Stand 1. Januar 2027. Ob ein Modell gut aussieht, entscheidet der User. Für Spare sind der Grundkörper und drei vollständige Rüstungen und drei weitere Einzelteile zum Mischen bereit.
 
+## Stahl der Rettungsdrohne und der beiden Helmproben
+
+[Rotoren und geschlossene Klappe](bilder/drohne-flight.webp) · [Nahansicht der Klappe](bilder/drohne-aid.webp). Die älteren Helmbilder weiter unten zeigen die Form vor der Stahlkorrektur. In den Blender-Dateien sind die korrigierten Bilder eingebettet.
+
+[stock.py](../../art-source/soldiers/helmet01/stock.py) trennt feine parallele Bürstspuren von Öl und Schmauch. Letztere ändern Farbe und Rauheit, nicht die Richtung der Schleifspuren. An der Drohne steuert ausschließlich die Kantengewichtung den Stahlabrieb. Dadurch wird aus dem Relief im Metall kein breiter heller Streifen. Die Rotornaben sind zwölfeckig, die äußeren Schraubköpfe sechseckig. Die vier Bewegungen und Anschlüsse bleiben gleich.
+
+Die drei Stahlbilder wurden mit dem unten beschriebenen Bau von Stock01 erzeugt und im gemeinsamen Bilderordner ersetzt. Nur diese drei von 24 Grundbildern haben sich geändert. Beide Helme neu gebaut, erneut importiert und bei identischer Kamera und Beleuchtung mit den vorherigen Fassungen verglichen. Die übrige Spielrüstung liest `T_Spare`, die bisherigen Waffen lesen `T_Field` oder `T_Prism_Surface`. Ihre Blender-Dateien und Bilder bleiben unverändert.
+
 ## I6b · Rettungsdrohne mit Serum
 
 [Flugkamera](bilder/drohne-flight.webp) · [Serumgabe](bilder/drohne-aid.webp) · [Vorderansicht](bilder/drohne-front.webp) · [Bewegungen](drohne.mp4) · [Blender](../../art-source/drone/Rescue.blend) · [FBX](../../art-source/export/drone/SK_Rescue.fbx) · [Maße und Drehpunkte](../../art-source/export/drone/Rescue.json) · [Prüfbericht](../../art-source/export/drone/contacts.json)
@@ -10,13 +18,13 @@ Vorlage ist `_bmad-output/interface/gespraech-drohne/bilder-roh/drohne.png` aus 
 
 | Datei oder Gruppe | Dreiecke | Byte vor dem Packen |
 | --- | ---: | ---: |
-| Nahansicht `SK_Rescue.fbx` | 39.240 | 1.247.564 |
-| Mittlere Entfernung `SK_Rescue_LOD1.fbx` | 15.532 | 562.764 |
-| Große Entfernung `SK_Rescue_LOD2.fbx` | 8.224 | 378.476 |
+| Nahansicht `SK_Rescue.fbx` | 37.800 | 1.212.140 |
+| Mittlere Entfernung `SK_Rescue_LOD1.fbx` | 14.940 | 547.820 |
+| Große Entfernung `SK_Rescue_LOD2.fbx` | 8.104 | 374.940 |
 | Vier Bewegungen | | 516.208 |
-| Alle sieben FBX | | 2.705.012 |
-| 15 Grundbilder aus der Rüstung, gemeinsam genutzt | | 536.198 |
-| Zusammen mit den Grundbildern | | 3.241.210 |
+| Alle sieben FBX | | 2.651.108 |
+| 15 Grundbilder aus der Rüstung, gemeinsam genutzt | | 524.012 |
+| Zusammen mit den Grundbildern | | 3.175.120 |
 
 [Modell](../../art-source/drone/model.py) und [Formen](../../art-source/drone/forms_drone.py) ergeben zehn getrennte Teile an elf Knochen einschließlich `root`. Die vier Rotoren drehen paarweise gegenläufig um ihre eigene Hochachse. Die Schutzringe stehen fest. [Bewegungen](../../art-source/drone/flight.py) laufen mit 30 Bildern pro Sekunde. Alle Clips haben einen zusätzlichen Endpunkt.
 
@@ -115,13 +123,13 @@ Der Vorschlag nimmt die erste Helmprobe aus `4021e91` als gemessene Grundlage. D
 | Taschen und Holster | 1.036 | gemeinsam | im gemeinsamen Bestand |
 | Gesamt | 59.952 | | 4.619.919 plus gemeinsamer Bestand |
 
-Brust und Beine haben die größte sichtbare Fläche. Der Helm erhält wegen der häufigen Nahansicht die höchste Bilddichte. Eine Nahstufe pro Teil. Aus der Differenz des ursprünglichen Helms und der ersten Helmprobe ergeben sich 26,37 zusätzliche Byte je weiterem Dreieck. Das Skript rechnet diesen Zuwachs auf die gemessenen FBX der fünf Teile und skaliert die komprimierten lokalen Bilder mit der Pixelzahl. Die Schätzung enthält keinen Abschlag für identische Teile. Ein gemeinsamer Bestand aus fünf Grundkörperteilen, Taschen, Holster, alten Grundbildern und den acht neuen Werkstoffen kostet einmal 7.864.541 Byte. Riemen, Beschläge und wiederkehrende Filter lassen sich gegebenenfalls ebenfalls teilen. Zusätzliche Dateien für separat austauschbare Teile können die Kosten erhöhen.
+Brust und Beine haben die größte sichtbare Fläche. Der Helm erhält wegen der häufigen Nahansicht die höchste Bilddichte. Eine Nahstufe pro Teil. Aus der Differenz des ursprünglichen Helms und der ersten Helmprobe ergeben sich 26,37 zusätzliche Byte je weiterem Dreieck. Das Skript rechnet diesen Zuwachs auf die gemessenen FBX der fünf Teile und skaliert die komprimierten lokalen Bilder mit der Pixelzahl. Die Schätzung enthält keinen Abschlag für identische Teile. Ein gemeinsamer Bestand aus fünf Grundkörperteilen, Taschen, Holster, alten Grundbildern und den acht neuen Werkstoffen kostet einmal 7.852.355 Byte. Riemen, Beschläge und wiederkehrende Filter lassen sich gegebenenfalls ebenfalls teilen. Zusätzliche Dateien für separat austauschbare Teile können die Kosten erhöhen.
 
 | Rüstungen | Nur Rüstungen | Mit gemeinsamem Bestand |
 | ---: | ---: | ---: |
-| 1 | 4,62 MB | 12,48 MB |
-| 12 | 55,44 MB | 63,30 MB |
-| 36 | 166,32 MB | 174,18 MB |
+| 1 | 4,62 MB | 12,47 MB |
+| 12 | 55,44 MB | 63,29 MB |
+| 36 | 166,32 MB | 174,17 MB |
 
 Die Rechnung beschreibt FBX und PNG vor dem Packen ohne Arbeitsdateien oder Animationen. Unreal kann andere Größen liefern. Anzahl und Budget bleiben bis zur Paketmessung offen.
 
@@ -139,7 +147,7 @@ Die Schale hat einen flacheren Deckel, eine abgesetzte Stirnplatte mit Dichtung 
 
 [close_forms.py](../../art-source/soldiers/helmet01/close_forms.py) erzeugt die Profile. [close.py](../../art-source/soldiers/helmet01/close.py) baut, exportiert und prüft das Modell. Die Helmschale mit Halsanschluss trägt das bekannte Skelett. Visier, Kinnschutz, beide Drehgelenke und beide Filter sind sechs einzelne Anbauteile. Die Positionen in Zentimetern und die Einbaulage relativ zum Kopfknochen liegen in der JSON-Datei. Geprüft sind die Drehungen um jeweils 0,58 Radiant, der Anschluss am Hals, die Grenzen im Stand und der Rückimport aller sieben FBX in Blender. Dabei wichen die Eckpunkte um höchstens 0,000032 cm ab. Die Prüfung umfasst keine Bewegungsreihe mit allen Rüstungsteilen.
 
-Die acht Werkstoffe verwenden die 24 unveränderten Grundbilder aus [helmet01-stock](../../art-source/export/spare/helmet01-stock/). Metallanteil nur auf blankem Stahl, Messing und an abgeplatzten Lackstellen. UV0 liest aus einer eigenen 2048²-Maske die Verschattung, Krümmung, den Abrieb und die Farbe der Markierungen. UV1 legt Körnung und Strichrichtung fest. Die 4² große neutrale Normalenkarte hält die Materialschaltung kompatibel. Die Formdetails entstehen im Modell. Die Glasparameter stehen unter `stocks.Visor` in der JSON-Datei. In der Blender-Datei sind alle Bilder eingebettet.
+Die acht Werkstoffe verwenden die 24 Grundbilder aus [helmet01-stock](../../art-source/export/spare/helmet01-stock/). Metallanteil nur auf blankem Stahl, Messing und an abgeplatzten Lackstellen. UV0 liest aus einer eigenen 2048²-Maske die Verschattung, Krümmung, den Abrieb und die Farbe der Markierungen. UV1 legt Körnung und Strichrichtung fest. Die 4² große neutrale Normalenkarte hält die Materialschaltung kompatibel. Die Formdetails entstehen im Modell. Die Glasparameter stehen unter `stocks.Visor` in der JSON-Datei. In der Blender-Datei sind alle Bilder eingebettet.
 
 | Vor dem Packen | Vorige matte Probe | Neue Nahprobe |
 | --- | ---: | ---: |
@@ -147,8 +155,8 @@ Die acht Werkstoffe verwenden die 24 unveränderten Grundbilder aus [helmet01-st
 | FBX zusammen | 601.612 B | 1.938.020 B |
 | Eigene Bilder | 385.217 B | 1.120.431 B |
 | Helm mit eigenen Bildern | 986.829 B | 3.058.451 B |
-| Gemeinsam genutzte Bilder | 699.060 B | 699.060 B |
-| Insgesamt | 1.685.889 B | 3.757.511 B |
+| Gemeinsam genutzte Bilder | 686.874 B | 686.874 B |
+| Insgesamt | 1.673.703 B | 3.745.325 B |
 
 Die bisherige Spielausrüstung bleibt unverändert. Die Probe enthält eine Nahfassung ohne weitere Detailstufen. Das Größenbudget ist offen. Der Aufwand für die zusätzlichen Teile, das Glas und die Materialplätze sowie die Paketgröße in Unreal 5.9 sind noch ungemessen.
 
@@ -189,10 +197,10 @@ Schale und Halsanschluss bleiben am Skelett. Visier, Kinnschutz und beide Filter
 | Fünf FBX zusammen | 601.612 |
 | Eigene Normalenkarte und Kontaktmaske | 155.390 + 229.827 |
 | Helm einschließlich eigener Bilder | 986.829 |
-| Acht wiederverwendbare Grundmaterialien zusammen | 699.060 |
-| Helm einschließlich eigener und gemeinsamer Bilder | 1.685.889 |
+| Acht wiederverwendbare Grundmaterialien zusammen | 686.874 |
+| Helm einschließlich eigener und gemeinsamer Bilder | 1.673.703 |
 | Helm und vier bisherige Rüstungsteile ohne gemeinsame Bilder | 2.230.269 |
-| Gesamte Mischprobe mit beiden Sätzen gemeinsamer Bilder | 8.352.934 |
+| Gesamte Mischprobe mit beiden Sätzen gemeinsamer Bilder | 8.340.748 |
 
 Die vier bisherigen Teile verwenden noch den älteren Bildersatz mit 5.423.605 Byte. Das ist keine Hochrechnung für die Serie. Die Rüstung kommt auf 29.348 Dreiecke, davon 12.916 am Helm. Die getrennten Teile und Materialplätze können zusätzliche Zeichenaufrufe verursachen. Paketgröße, Anbindung an Unreal 5.9 und Laufzeit sind offen.
 
