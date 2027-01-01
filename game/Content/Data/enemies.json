@@ -2517,6 +2517,143 @@
 						"footSoleHeightCm": 13.0,
 						"gaitPhaseOffset": 0.5
 					}
+				],
+				"namedClips": [
+					{
+						"clipId": "Idle",
+						"assetPath": "/Game/Enemies/Beetle/Porter/Animations/AS_Porter_02_Idle.AS_Porter_02_Idle",
+						"lastFrame": 144,
+						"cueFrame": -1,
+						"fps": 30.0,
+						"loop": true,
+						"hanging": false,
+						"speedCmS": 0.0
+					},
+					{
+						"clipId": "Walk",
+						"assetPath": "/Game/Enemies/Beetle/Porter/Animations/AS_Porter_02_Walk.AS_Porter_02_Walk",
+						"lastFrame": 28,
+						"cueFrame": -1,
+						"fps": 30.0,
+						"loop": true,
+						"hanging": false,
+						"speedCmS": 68.57
+					},
+					{
+						"clipId": "Run",
+						"assetPath": "/Game/Enemies/Beetle/Porter/Animations/AS_Porter_02_Run.AS_Porter_02_Run",
+						"lastFrame": 14,
+						"cueFrame": -1,
+						"fps": 30.0,
+						"loop": true,
+						"hanging": false,
+						"speedCmS": 314.62
+					},
+					{
+						"clipId": "ChargeWarn",
+						"assetPath": "/Game/Enemies/Beetle/Porter/Animations/AS_Porter_02_ChargeWarn.AS_Porter_02_ChargeWarn",
+						"lastFrame": 24,
+						"cueFrame": -1,
+						"fps": 30.0,
+						"loop": false,
+						"hanging": false,
+						"speedCmS": 0.0
+					},
+					{
+						"clipId": "ChargeRun",
+						"assetPath": "/Game/Enemies/Beetle/Porter/Animations/AS_Porter_02_ChargeRun.AS_Porter_02_ChargeRun",
+						"lastFrame": 12,
+						"cueFrame": -1,
+						"fps": 30.0,
+						"loop": true,
+						"hanging": false,
+						"speedCmS": 420.0
+					},
+					{
+						"clipId": "RamStuck",
+						"assetPath": "/Game/Enemies/Beetle/Porter/Animations/AS_Porter_02_RamStuck.AS_Porter_02_RamStuck",
+						"lastFrame": 54,
+						"cueFrame": -1,
+						"fps": 30.0,
+						"loop": false,
+						"hanging": false,
+						"speedCmS": 0.0
+					},
+					{
+						"clipId": "HitFront",
+						"assetPath": "/Game/Enemies/Beetle/Porter/Animations/AS_Porter_02_HitFront.AS_Porter_02_HitFront",
+						"lastFrame": 12,
+						"cueFrame": -1,
+						"fps": 30.0,
+						"loop": false,
+						"hanging": false,
+						"speedCmS": 0.0
+					},
+					{
+						"clipId": "HitLeft",
+						"assetPath": "/Game/Enemies/Beetle/Porter/Animations/AS_Porter_02_HitLeft.AS_Porter_02_HitLeft",
+						"lastFrame": 12,
+						"cueFrame": -1,
+						"fps": 30.0,
+						"loop": false,
+						"hanging": false,
+						"speedCmS": 0.0
+					},
+					{
+						"clipId": "HitRight",
+						"assetPath": "/Game/Enemies/Beetle/Porter/Animations/AS_Porter_02_HitRight.AS_Porter_02_HitRight",
+						"lastFrame": 12,
+						"cueFrame": -1,
+						"fps": 30.0,
+						"loop": false,
+						"hanging": false,
+						"speedCmS": 0.0
+					},
+					{
+						"clipId": "Stagger",
+						"assetPath": "/Game/Enemies/Beetle/Porter/Animations/AS_Porter_02_Stagger.AS_Porter_02_Stagger",
+						"lastFrame": 30,
+						"cueFrame": -1,
+						"fps": 30.0,
+						"loop": false,
+						"hanging": false,
+						"speedCmS": 0.0
+					},
+					{
+						"clipId": "Death",
+						"assetPath": "/Game/Enemies/Beetle/Porter/Animations/AS_Porter_02_Death.AS_Porter_02_Death",
+						"lastFrame": 45,
+						"cueFrame": -1,
+						"fps": 30.0,
+						"loop": false,
+						"hanging": false,
+						"speedCmS": 0.0
+					},
+					{
+						"clipId": "Blink",
+						"assetPath": "/Game/Enemies/Beetle/Porter/Animations/AS_Porter_02_Blink.AS_Porter_02_Blink",
+						"lastFrame": 9,
+						"cueFrame": -1,
+						"fps": 30.0,
+						"loop": false,
+						"hanging": false,
+						"speedCmS": 0.0
+					},
+					{
+						"clipId": "Snap",
+						"assetPath": "/Game/Enemies/Beetle/Porter/Animations/AS_Porter_02_Snap.AS_Porter_02_Snap",
+						"lastFrame": 26,
+						"cueFrame": -1,
+						"fps": 30.0,
+						"loop": false,
+						"hanging": false,
+						"speedCmS": 0.0
+					}
+				],
+				"capsuleLocalPos": [
+					-219.0,
+					0.0,
+					168.0
 				]
 			}
 		},

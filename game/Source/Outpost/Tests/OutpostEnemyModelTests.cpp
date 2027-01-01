@@ -138,6 +138,18 @@ bool FOutpostEnemyModelFallbackAndDataTest::RunTest(const FString& Parameters)
 		}
 	}
 	TestEqual(TEXT("Porter defines all 8 SM_Porter_02_* breakable part meshes"), PorterBreakableParts, 8);
+	TestEqual(TEXT("Porter_02 defines all 13 authored clips"), PorterModel.NamedClips.Num(), 13);
+	TestTrue(TEXT("Porter_02 weak_spot_cm_rest loaded (-219, 0, 168)"),
+		PorterModel.CapsuleLocalPos.Num() == 3
+		&& FMath::IsNearlyEqual(PorterModel.CapsuleLocalPos[0], -219.f, 0.5f)
+		&& FMath::IsNearlyEqual(PorterModel.CapsuleLocalPos[2], 168.f, 0.5f));
+	{
+		EOutpostLocomotionClip PPrim = EOutpostLocomotionClip::Idle, PSec = EOutpostLocomotionClip::Idle;
+		float PSecW = 0.f, PRate = 0.f;
+		OutpostEnemyAnimRules::ComputeLocomotionBlend(1480.f, true, PorterModel.WalkRefSpeedCmS, PorterModel.RunRefSpeedCmS, PorterModel.ChargeRefSpeedCmS, PPrim, PSec, PSecW, PRate);
+		TestTrue(FString::Printf(TEXT("Porter_02 ChargeRun at 1480 cm/s scales playRate to ~3.52x (got %.2f)"), PRate),
+			PPrim == EOutpostLocomotionClip::ChargeRun && FMath::IsNearlyEqual(PRate, 1480.f / 420.f, 0.05f));
+	}
 	TestEqual(TEXT("Runner model expects 11 hit zones (C11)"), Data->Enemies()[RunnerIdx].Model.ExpectedPartCount, 11);
 	TestEqual(TEXT("Spitter model expects 12 hit zones (C11)"), Data->Enemies()[SpitterIdx].Model.ExpectedPartCount, 12);
 	TestEqual(TEXT("Caustic Spitter model expects 12 hit zones (C11)"), Data->Enemies()[CausticIdx].Model.ExpectedPartCount, 12);
