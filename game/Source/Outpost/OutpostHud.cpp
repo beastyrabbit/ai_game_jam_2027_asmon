@@ -760,6 +760,35 @@ namespace OutpostHudLayout
 		return FString();
 	}
 
+	FString ResolveWeaponDisplayName(const FString& WeaponId, const FString& FallbackName, bool bGerman)
+	{
+		if (WeaponId.Equals(TEXT("assault_rifle"), ESearchCase::IgnoreCase))
+		{
+			return bGerman ? TEXT("Sturmgewehr") : TEXT("Assault Rifle");
+		}
+		if (WeaponId.Equals(TEXT("service_pistol"), ESearchCase::IgnoreCase))
+		{
+			return bGerman ? TEXT("Dienstpistole") : TEXT("Service Pistol");
+		}
+		if (WeaponId.Equals(TEXT("patience"), ESearchCase::IgnoreCase))
+		{
+			return TEXT("Patience");
+		}
+		if (WeaponId.Equals(TEXT("maschinenpistole"), ESearchCase::IgnoreCase))
+		{
+			return bGerman ? TEXT("Hush-MP") : TEXT("Hush SMG");
+		}
+		if (WeaponId.Equals(TEXT("scharfschuetze"), ESearchCase::IgnoreCase))
+		{
+			return TEXT("Long Apology");
+		}
+		if (WeaponId.Equals(TEXT("schrotflinte"), ESearchCase::IgnoreCase))
+		{
+			return bGerman ? TEXT("Türöffner") : TEXT("Door Opener");
+		}
+		return FallbackName;
+	}
+
 	bool ResolveBossAnnouncement(
 		EOutpostBossKind Kind,
 		EOutpostBossAction Action,
@@ -4157,7 +4186,7 @@ private:
 		if (SpanM > 150000.f) { AreaTitle = TEXT("Clemency"); }
 		else if (SpanM > 3200.f) { AreaTitle = OutpostHudLayout::GetLocalizedText(TEXT("MapIsland"), TEXT("Island")).ToString(); }
 		else if (bAway) { AreaTitle = OutpostHudLayout::GetLocalizedText(TEXT("MapNotBuilt"), TEXT("Not yet mapped")).ToString(); }
-		else if (SpanM > 950.f) { AreaTitle = TEXT("The Lenience"); }
+		else if (SpanM > 950.f) { AreaTitle = OutpostHudLayout::GetLocalizedText(TEXT("RegionLenience"), TEXT("The Lenience")).ToString(); }
 		else if (Snap.ActiveMapLayer == EOutpostMapLayer::Nest) { AreaTitle = OutpostHudLayout::GetLocalizedText(TEXT("MapLayerNest"), TEXT("Under Relief")).ToString(); }
 		else if (Snap.ActiveMapLayer == EOutpostMapLayer::Hall) { AreaTitle = OutpostHudLayout::GetLocalizedText(TEXT("MapLayerHall"), TEXT("Post Relief · Hall")).ToString(); }
 		else { AreaTitle = OutpostHudLayout::GetLocalizedText(TEXT("MapLayerOutside"), TEXT("Post Relief")).ToString(); }
@@ -5000,7 +5029,8 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 	Snapshot.bLowAmmo = Snapshot.Magazine <= FMath::Max(1, FMath::CeilToInt(Snapshot.MagazineCapacity * 0.25f));
 	Snapshot.bReloading = Player->IsReloading();
 	Snapshot.ReloadShare = Player->ReloadShare();
-	Snapshot.WeaponName = FText::FromString(ActiveWeapon.Name);
+	const bool bWeaponGerman = UOutpostDialogSubsystem::GetActiveLanguageCode().StartsWith(TEXT("de"));
+	Snapshot.WeaponName = FText::FromString(OutpostHudLayout::ResolveWeaponDisplayName(ActiveWeapon.Id, ActiveWeapon.Name, bWeaponGerman));
 
 	// Reticle, hit marker & server-authoritative hurt direction (from ClientHurt)
 	Snapshot.SpreadDegrees = Player->CurrentSpread();

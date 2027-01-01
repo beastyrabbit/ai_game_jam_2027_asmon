@@ -14,6 +14,8 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Guid.h"
 #include "Misc/Paths.h"
+#include "OutpostDeathUi.h"
+#include "OutpostHud.h"
 #include "OutpostMenu.h"
 #include "OutpostSettings.h"
 #include "Serialization/JsonReader.h"
@@ -627,6 +629,147 @@ bool FOutpostUiFocusStackTest::RunTest(const FString&)
 	TestEqual(TEXT("Inventory restored when EscapeMenu closes"), Stack.Top(), EOutpostUiLayer::Inventory);
 	Stack.Remove(EOutpostUiLayer::Inventory);
 	TestEqual(TEXT("None restored when all windows closed"), Stack.Top(), EOutpostUiLayer::None);
+
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostAllTextFilesAuditTest,
+	"Outpost.JamRules.AllTextFilesCleanLocalizationAndNoDemo",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::ServerContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostAllTextFilesAuditTest::RunTest(const FString&)
+{
+	const FString DataDir = FPaths::ProjectContentDir() / TEXT("Data");
+	TArray<FString> FoundFiles;
+	IFileManager::Get().FindFilesRecursive(FoundFiles, *DataDir, TEXT("*.json"), true, false, false);
+	IFileManager::Get().FindFilesRecursive(FoundFiles, *DataDir, TEXT("*.txt"), true, false, false);
+	TestTrue(TEXT("Found Data/*.json and Data/*.txt files to audit"), FoundFiles.Num() >= 10);
+
+	auto HasWholeWordCI = [](const FString& Text, const TCHAR* Word) -> bool
+	{
+		const int32 WordLen = FCString::Strlen(Word);
+		int32 Pos = Text.Find(Word, ESearchCase::IgnoreCase, ESearchDir::FromStart, 0);
+		while (Pos != INDEX_NONE)
+		{
+			const bool bLeftOk = (Pos == 0) || !FChar::IsAlnum(Text[Pos - 1]);
+			const int32 End = Pos + WordLen;
+			const bool bRightOk = (End >= Text.Len()) || !FChar::IsAlnum(Text[End]);
+			if (bLeftOk && bRightOk) { return true; }
+			Pos = Text.Find(Word, ESearchCase::IgnoreCase, ESearchDir::FromStart, Pos + 1);
+		}
+		return false;
+	};
+
+	auto ContainsGermanUmlaut = [](const FString& Text) -> bool
+	{
+		for (TCHAR Ch : Text)
+		{
+			if (Ch == TEXT('ä') || Ch == TEXT('ö') || Ch == TEXT('ü') || Ch == TEXT('ß')
+				|| Ch == TEXT('Ä') || Ch == TEXT('Ö') || Ch == TEXT('Ü'))
+			{
+				return true;
+			}
+		}
+		return false;
+	};
+
+	const TArray<FString> ForbiddenPlaceholders = {
+		TEXT("TODO"), TEXT("TBD"), TEXT("FIXME"), TEXT("PLACEHOLDER"), TEXT("LOREM"), TEXT("IPSUM"), TEXT("XXX")
+	};
+
+	for (const FString& FullPath : FoundFiles)
+	{
+		const FString NameOnly = FPaths::GetCleanFilename(FullPath);
+		TestFalse(FString::Printf(TEXT("Filename contains no forbidden word 'demo': %s"), *NameOnly),
+			HasWholeWordCI(NameOnly, TEXT("demo")));
+
+		FString Raw;
+		if (!TestTrue(FString::Printf(TEXT("Readable text file: %s"), *NameOnly), FFileHelper::LoadFileToString(Raw, *FullPath)))
+		{
+			continue;
+		}
+		TestFalse(FString::Printf(TEXT("No forbidden word 'demo' in %s"), *NameOnly), HasWholeWordCI(Raw, TEXT("demo")));
+		TestFalse(FString::Printf(TEXT("No [Team name] placeholder in %s"), *NameOnly), Raw.Contains(TEXT("[Team name]"), ESearchCase::IgnoreCase));
+		for (const FString& Ph : ForbiddenPlaceholders)
+		{
+			TestFalse(FString::Printf(TEXT("No placeholder '%s' in %s"), *Ph, *NameOnly), HasWholeWordCI(Raw, *Ph));
+		}
+
+		if (!FullPath.EndsWith(TEXT(".json"), ESearchCase::IgnoreCase))
+		{
+			continue;
+		}
+
+		TSharedPtr<FJsonObject> RootObj;
+		const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(Raw);
+		if (!TestTrue(FString::Printf(TEXT("Valid JSON syntax: %s"), *NameOnly), FJsonSerializer::Deserialize(Reader, RootObj) && RootObj.IsValid()))
+		{
+			continue;
+		}
+
+		// Audit every localization array: non-empty EN & DE, no German umlauts in EN, no untranslated English sentences in DE.
+		const TArray<TSharedPtr<FJsonValue>>* LocArr = nullptr;
+		if (RootObj->TryGetArrayField(TEXT("localization"), LocArr) && LocArr)
+		{
+			for (const TSharedPtr<FJsonValue>& EntryVal : *LocArr)
+			{
+				const TSharedPtr<FJsonObject>* Obj = nullptr;
+				if (!EntryVal.IsValid() || !EntryVal->TryGetObject(Obj) || !Obj || !(*Obj).IsValid()) { continue; }
+				FString Key, En, De;
+				(*Obj)->TryGetStringField(TEXT("key"), Key);
+				(*Obj)->TryGetStringField(TEXT("en"), En);
+				(*Obj)->TryGetStringField(TEXT("de"), De);
+				TestFalse(FString::Printf(TEXT("%s loc entry '%s' has non-empty EN"), *NameOnly, *Key), En.TrimStartAndEnd().IsEmpty());
+				TestFalse(FString::Printf(TEXT("%s loc entry '%s' has non-empty DE"), *NameOnly, *Key), De.TrimStartAndEnd().IsEmpty());
+				TestFalse(FString::Printf(TEXT("%s loc EN '%s' contains no German umlaut: %s"), *NameOnly, *Key, *En), ContainsGermanUmlaut(En));
+				// Reject obvious untranslated English multi-word sentences in DE (excluding intentional proper nouns/loanwords).
+				const bool bSuspiciousEnInDe = HasWholeWordCI(De, TEXT("press"))
+					|| HasWholeWordCI(De, TEXT("click"))
+					|| HasWholeWordCI(De, TEXT("continue"))
+					|| HasWholeWordCI(De, TEXT("settings"))
+					|| HasWholeWordCI(De, TEXT("credits"))
+					|| HasWholeWordCI(De, TEXT("weapon"))
+					|| HasWholeWordCI(De, TEXT("health"))
+					|| HasWholeWordCI(De, TEXT("damage"));
+				TestFalse(FString::Printf(TEXT("%s loc DE '%s' has no untranslated English UI words: %s"), *NameOnly, *Key, *De), bSuspiciousEnInDe);
+			}
+		}
+
+		// Audit dialog.json: every line has both EN & DE.
+		const TArray<TSharedPtr<FJsonValue>>* LinesArr = nullptr;
+		if (NameOnly.Equals(TEXT("dialog.json"), ESearchCase::IgnoreCase) && RootObj->TryGetArrayField(TEXT("lines"), LinesArr) && LinesArr)
+		{
+			for (const TSharedPtr<FJsonValue>& Val : *LinesArr)
+			{
+				const TSharedPtr<FJsonObject>* Obj = nullptr;
+				if (!Val.IsValid() || !Val->TryGetObject(Obj) || !Obj || !(*Obj).IsValid()) { continue; }
+				FString Id, En, De;
+				(*Obj)->TryGetStringField(TEXT("id"), Id);
+				(*Obj)->TryGetStringField(TEXT("textEn"), En);
+				(*Obj)->TryGetStringField(TEXT("textDe"), De);
+				TestFalse(FString::Printf(TEXT("dialog.json line '%s' has EN text"), *Id), En.TrimStartAndEnd().IsEmpty());
+				TestFalse(FString::Printf(TEXT("dialog.json line '%s' has DE text"), *Id), De.TrimStartAndEnd().IsEmpty());
+				TestFalse(FString::Printf(TEXT("dialog.json EN '%s' has no German umlaut"), *Id), ContainsGermanUmlaut(En));
+			}
+		}
+	}
+
+	// Verify UI-layer EN/DE name resolvers prevent German weapons.json / enemies.json / bosses.json leaks in English UI!
+	TestEqual(TEXT("English HUD shows Assault Rifle (not Sturmgewehr)"),
+		OutpostHudLayout::ResolveWeaponDisplayName(TEXT("assault_rifle"), TEXT("Sturmgewehr"), false), FString(TEXT("Assault Rifle")));
+	TestEqual(TEXT("German HUD shows Sturmgewehr"),
+		OutpostHudLayout::ResolveWeaponDisplayName(TEXT("assault_rifle"), TEXT("Sturmgewehr"), true), FString(TEXT("Sturmgewehr")));
+	TestEqual(TEXT("English HUD shows Service Pistol (not Dienstpistole)"),
+		OutpostHudLayout::ResolveWeaponDisplayName(TEXT("service_pistol"), TEXT("Dienstpistole"), false), FString(TEXT("Service Pistol")));
+	TestEqual(TEXT("English DeathUi shows Runner (not Läufer)"),
+		OutpostDeathUiRules::ResolveAttackerDisplayName(FName(TEXT("runner")), TEXT("Läufer"), TEXT("Läufer"), false), FString(TEXT("Runner")));
+	TestEqual(TEXT("German DeathUi shows Läufer"),
+		OutpostDeathUiRules::ResolveAttackerDisplayName(FName(TEXT("runner")), TEXT("Runner"), TEXT(""), true), FString(TEXT("Läufer")));
+	TestEqual(TEXT("English DeathUi shows Brood Mother (not Die Brutmutter)"),
+		OutpostDeathUiRules::ResolveAttackerDisplayName(FName(TEXT("broodmother")), TEXT("Die Brutmutter"), TEXT("Die Brutmutter"), false), FString(TEXT("Brood Mother")));
+	TestEqual(TEXT("German DeathUi shows Biss (not Bite)"),
+		OutpostDeathUiRules::ResolveAttackDisplayName(FName(TEXT("bite")), TEXT("Bite"), TEXT(""), true), FString(TEXT("Biss")));
 
 	return true;
 }

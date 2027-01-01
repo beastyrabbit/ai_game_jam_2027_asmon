@@ -475,3 +475,14 @@ Vorab geliefert auf `jam/menue` nach Merge von `origin/jam/quests` (`6d45e0e`, C
 
 
 
+
+---
+
+## Auftrag M1: Lückenprüfung Oberfläche für den Spielkern (Basis: `origin/jam/spiel a736475`, geschrieben, nicht kompiliert)
+
+Vollständige Bestandsaufnahme in `_bmad-output/technik/oberflaeche-kernliste.md` (`23971ce`). Charakter-Editor und „Edit interface“ bleiben als **wartet auf den User** ungebaut. Alle für den Spielkern relevanten Lücken wurden in vier getrennten Gruppen geschlossen:
+
+1. **Gruppe 1 — Spielkern-HUD (`9393d7f`):** Top-Center-Boss-Leiste (H2 The Porter, H8 Brood Mother) mit Phase und heller Papierkarte für angekündigte Boss-Angriffe (`OutpostHud.*`, `hud.json`); H7 Wellen-Anzeige aus `AOutpostQuestState::GetWaveState()`; Live-Benutzen-Hinweise für Leitern (`CanMountNearbyLadder`/`IsClimbing`) und Nachschubkisten (`SupplyCrates`); Live-Gerätewechsel (Tastatur/Maus ↔ Controller) aus `UOutpostInputRouter` an alle UI-Subsysteme inkl. Brille/Gerät-Gamepad-Tasten.
+2. **Gruppe 2 — Erste Minuten eines neuen Spielers (`f2b4efe`):** `FOutpostOnboardingHintController` + abschaltbare Option „Steuerungshinweise“ (`bShowControlHints`, persistierte `SeenControlHintIds` in `OutpostSettings.*` / `menu.json`) für alle 9 Einstiegsmomente (`Move`, `Pickup`, `Aim`, `Dodge`, `SwapWeapon`, `Repair`, `Ladder`, `SupplyCrate`, `Serum` in `OutpostDeathUi.cpp`) — jeweils einmalig, 1 Zeile, mit Taste des gerade benutzten Geräts, ohne Textfenster und ohne Pause.
+3. **Gruppe 3 — Controller & `1280 × 720` (`68aa30d`):** Vollständige Controller-Bedienung inkl. Analog-Sticks für Weltkarte (Linker Stick schwenkt, `Y` zentriert, `X` Zoomstufen, `LB`/`RB`/`A` Questziele), Gespräch (Antworten/Log), Ende/Abspann (Schlussknöpfe & manuelles Scrollen) und Questbuch (`View` schließen + rechter Stick); lesbare 720p-Schrift-Mindestgrößen (`>= 10,5–12 pt`) in allen 7 Slate-Bildschirmen + `1280 × 720` in den Layout-Tests (`OutpostHudTests.cpp`, `OutpostMenuTests.cpp`).
+4. **Gruppe 4 — Sprachreinheit EN ↔ DE & Gesamt-Test (dieser Commit):** Zweisprachige UI-Namensauflösung gegen Sprachlecks aus `weapons.json`/`enemies.json`/`bosses.json` (`OutpostHud`, `OutpostDeathUi`, `OutpostInventoryUi`, `OutpostConversationUi`), Entfernen hardcodierter Texte + automatischer Gesamt-Test `Outpost.JamRules.AllTextFilesCleanLocalizationAndNoDemo` über alle `.json`- und `.txt`-Dateien unter `game/Content/Data/`.

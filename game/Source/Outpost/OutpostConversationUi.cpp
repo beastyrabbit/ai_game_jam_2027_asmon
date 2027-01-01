@@ -148,14 +148,14 @@ namespace OutpostConversationRules
 		FOutpostConversationChoice Nod;
 		Nod.ChoiceTag = FName(TEXT("gesture_nod"));
 		Nod.LabelEn = TEXT("Nod");
-		Nod.LabelDe = TEXT("Nicken");
+		Nod.LabelDe = GetLocalizedText(TEXT("GestureNod"), TEXT("Nicken")).ToString();
 		Nod.Icon = EOutpostConvChoiceIcon::Gesture;
 		Nod.bEndsConversation = false;
 
 		FOutpostConversationChoice Shake;
 		Shake.ChoiceTag = FName(TEXT("gesture_shake"));
 		Shake.LabelEn = TEXT("Shake your head");
-		Shake.LabelDe = TEXT("Kopf schütteln");
+		Shake.LabelDe = GetLocalizedText(TEXT("GestureShake"), TEXT("Shake your head")).ToString();
 		Shake.Icon = EOutpostConvChoiceIcon::Gesture;
 		Shake.bEndsConversation = false;
 

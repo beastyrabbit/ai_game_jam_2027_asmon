@@ -96,9 +96,11 @@ Fehlende kontextbezogene, **einmalige**, **abschaltbare** Kurzeinblendungen (1 Z
 
 ---
 
-## 5. Reihenfolge der Umsetzung (je Gruppe eigener Commit & Push)
+## 5. Reihenfolge der Umsetzung & Abschlussstatus (je Gruppe eigener Commit & Push)
 
-1. **Gruppe 1 (Spielkern-HUD):** Boss-Leiste + Papierkarte für Angriffsansagen (H2 Porter, H8 Brood Mother), H7 Wellen-Anzeige, Live-Benutzen-Hinweise für Leiter & Nachschubkiste, Live-Gerätewechsel (`UOutpostInputRouter` → alle UI-Subsysteme) inkl. Brille/Gerät-Gamepad-Tasten.
-2. **Gruppe 2 (Erste Minuten):** Einmalige, abschaltbare Kurzeinblendungen (`FOutpostOnboardingHints` + `bShowControlHints` in Einstellungen) für alle 9 Einstiegsmomente mit aktiver Gerätetaste, kein Textfenster, keine Pause.
-3. **Gruppe 3 (Controller & 1280 × 720):** Analog-Stick- & Voll-Controller-Bedienung für Karte, Gespräch, Ende/Abspann und Questbuch + 720p-Schrift-Mindestgrößen & Layout-Prüfung über alle 7 Bildschirme.
-4. **Gruppe 4 (Sprachreinheit & Gesamt-Test):** Zweispachige Auflösung aller Waffen-, Boss-, Gegner-, Box-, Stat- und Effekt-Texte in EN & DE + automatischer Test über alle Textdateien unter `Content/Data/` (keine Platzhalter, kein Sprachleck, kein „Demo“).
+1. **Gruppe 1 (Spielkern-HUD) — erledigt (`9393d7f`):** Boss-Leiste + helle Papierkarte für Angriffsansagen (H2 Porter, H8 Brood Mother), H7 Wellen-Anzeige (`WaveWarning`/`WaveActive`/`WaveBreaches`/`WaveRetry`), Live-Benutzen-Hinweise für Leiter & Nachschubkiste, Live-Gerätewechsel (`UOutpostInputRouter` → alle UI-Subsysteme) inkl. Brille/Gerät-Gamepad-Tasten.
+2. **Gruppe 2 (Erste Minuten) — erledigt (`f2b4efe`):** Einmalige, abschaltbare Kurzeinblendungen (`FOutpostOnboardingHintController` + `bShowControlHints` in Einstellungen → Interface + persistierte `SeenControlHintIds`) für alle 9 Einstiegsmomente (`Move`, `Pickup`, `Aim`, `Dodge`, `SwapWeapon`, `Repair`, `Ladder`, `SupplyCrate`, `Serum`) mit aktiver Gerätetaste, kein Textfenster, keine Pause.
+3. **Gruppe 3 (Controller & 1280 × 720) — erledigt (`68aa30d`):** Analog-Stick- & Voll-Controller-Bedienung für Weltkarte (Linker Stick schwenken, `Y` zentrieren, `X` Zoomstufen, `LB`/`RB`/`A` Questziele), Gespräch (Analog-Stick Antworten/Log), Ende/Abspann (Analog-Stick Schlussknöpfe & manuelles Scrollen) und Questbuch (`View` schließen + rechter Stick) + 720p-Schrift-Mindestgrößen (`>= 10,5–12 pt`) über alle 7 Slate-Bildschirme + `1280 × 720` in HUD-/Menü-Layout-Tests.
+4. **Gruppe 4 (Sprachreinheit & Gesamt-Test) — erledigt (folgender Commit):** Zweispachige Auflösung der Waffen-, Boss-, Gegner-, Angriffs- und Stat-Texte (`OutpostHud`, `OutpostDeathUi`, `OutpostInventoryUi`, `OutpostConversationUi`), Entfernen hardcodierter Texte + automatischer Gesamt-Test `Outpost.JamRules.AllTextFilesCleanLocalizationAndNoDemo` über alle `.json`/`.txt`-Dateien unter `Content/Data/`.
+
+**Weiterhin bewusst „wartet auf den User“ (nicht gebaut):** Figur erstellen (Charakter-Editor) und Interface anpassen („Edit interface“).

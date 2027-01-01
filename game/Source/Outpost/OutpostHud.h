@@ -495,6 +495,9 @@ namespace OutpostHudLayout
 	/** Resolves localized EN/DE display name for an active boss (The Porter / Brood Mother). */
 	FString ResolveBossDisplayName(EOutpostBossKind Kind, bool bGerman);
 
+	/** Resolves localized EN/DE weapon display name so German names in weapons.json never leak into English HUD. */
+	FString ResolveWeaponDisplayName(const FString& WeaponId, const FString& FallbackName, bool bGerman);
+
 	/** Resolves the bright paper boss-announcement title & action hint for telegraphed boss attacks. */
 	bool ResolveBossAnnouncement(
 		EOutpostBossKind Kind,

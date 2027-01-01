@@ -151,6 +151,9 @@ namespace
 		if (S.Equals(TEXT("dodge"), ESearchCase::IgnoreCase)) return L(TEXT("StatDodge"), TEXT("Dodge"));
 		if (S.Equals(TEXT("range"), ESearchCase::IgnoreCase)) return L(TEXT("StatRange"), TEXT("Range"));
 		if (S.Equals(TEXT("heat"), ESearchCase::IgnoreCase)) return L(TEXT("StatHeat"), TEXT("Heat"));
+		if (S.Equals(TEXT("weak"), ESearchCase::IgnoreCase) || S.Equals(TEXT("weakspot"), ESearchCase::IgnoreCase)) return L(TEXT("StatWeakspot"), TEXT("Weakspot"));
+		if (S.Equals(TEXT("stability"), ESearchCase::IgnoreCase) || S.Equals(TEXT("calm"), ESearchCase::IgnoreCase)) return L(TEXT("StatStability"), TEXT("Stability"));
+		if (S.Equals(TEXT("zoom"), ESearchCase::IgnoreCase)) return L(TEXT("StatZoom"), TEXT("Zoom"));
 		return S;
 	}
 

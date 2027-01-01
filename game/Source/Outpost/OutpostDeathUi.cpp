@@ -149,6 +149,39 @@ namespace OutpostDeathUiRules
 		return FString::Printf(TEXT("%d m"), Rounded);
 	}
 
+	FString ResolveAttackerDisplayName(FName AttackerTypeId, const FString& FallbackEn, const FString& FallbackDe, bool bGerman)
+	{
+		const FString Id = AttackerTypeId.ToString();
+		if (Id.Equals(TEXT("runner"), ESearchCase::IgnoreCase)) { return bGerman ? TEXT("Läufer") : TEXT("Runner"); }
+		if (Id.Equals(TEXT("runner_old"), ESearchCase::IgnoreCase)) { return bGerman ? TEXT("Alter Läufer") : TEXT("Old Runner"); }
+		if (Id.Equals(TEXT("spitter"), ESearchCase::IgnoreCase)) { return bGerman ? TEXT("Spucker") : TEXT("Spitter"); }
+		if (Id.Equals(TEXT("spitter_caustic"), ESearchCase::IgnoreCase)) { return bGerman ? TEXT("Ätzspucker") : TEXT("Caustic Spitter"); }
+		if (Id.Equals(TEXT("shepherd"), ESearchCase::IgnoreCase)) { return bGerman ? TEXT("Hirte") : TEXT("Shepherd"); }
+		if (Id.Equals(TEXT("shooter"), ESearchCase::IgnoreCase)) { return bGerman ? TEXT("Schütze") : TEXT("Shooter"); }
+		if (Id.Equals(TEXT("porter"), ESearchCase::IgnoreCase)) { return bGerman ? TEXT("Der Porter") : TEXT("The Porter"); }
+		if (Id.Equals(TEXT("broodmother"), ESearchCase::IgnoreCase)) { return bGerman ? TEXT("Die Brutmutter") : TEXT("Brood Mother"); }
+		if (Id.Equals(TEXT("brood_egg"), ESearchCase::IgnoreCase)) { return bGerman ? TEXT("Eierhaufen") : TEXT("Brood Egg"); }
+		if (bGerman && !FallbackDe.IsEmpty()) { return FallbackDe; }
+		if (!bGerman && !FallbackEn.IsEmpty()) { return FallbackEn; }
+		return !Id.IsEmpty() ? Id : (bGerman ? TEXT("Unbekannt") : TEXT("Unknown"));
+	}
+
+	FString ResolveAttackDisplayName(FName AttackId, const FString& FallbackEn, const FString& FallbackDe, bool bGerman)
+	{
+		const FString Id = AttackId.ToString();
+		if (Id.Contains(TEXT("bite"), ESearchCase::IgnoreCase)) { return bGerman ? TEXT("Biss") : TEXT("Bite"); }
+		if (Id.Contains(TEXT("claw"), ESearchCase::IgnoreCase) || Id.Contains(TEXT("slash"), ESearchCase::IgnoreCase)) { return bGerman ? TEXT("Klaue") : TEXT("Claw"); }
+		if (Id.Contains(TEXT("spit"), ESearchCase::IgnoreCase) || Id.Contains(TEXT("acid"), ESearchCase::IgnoreCase)) { return bGerman ? TEXT("Säurespucke") : TEXT("Acid Spit"); }
+		if (Id.Contains(TEXT("shot"), ESearchCase::IgnoreCase) || Id.Contains(TEXT("rifle"), ESearchCase::IgnoreCase) || Id.Contains(TEXT("bolt"), ESearchCase::IgnoreCase)) { return bGerman ? TEXT("Schuss") : TEXT("Shot"); }
+		if (Id.Contains(TEXT("charge"), ESearchCase::IgnoreCase)) { return bGerman ? TEXT("Ansturm") : TEXT("Charge"); }
+		if (Id.Contains(TEXT("slam"), ESearchCase::IgnoreCase)) { return bGerman ? TEXT("Bodenschlag") : TEXT("Ground Slam"); }
+		if (Id.Contains(TEXT("scream"), ESearchCase::IgnoreCase)) { return bGerman ? TEXT("Brutschrei") : TEXT("Brood Scream"); }
+		if (Id.Contains(TEXT("puddle"), ESearchCase::IgnoreCase) || Id.Contains(TEXT("pool"), ESearchCase::IgnoreCase)) { return bGerman ? TEXT("Säurelache") : TEXT("Acid Pool"); }
+		if (bGerman && !FallbackDe.IsEmpty()) { return FallbackDe; }
+		if (!bGerman && !FallbackEn.IsEmpty()) { return FallbackEn; }
+		return !Id.IsEmpty() ? Id : (bGerman ? TEXT("Treffer") : TEXT("Strike"));
+	}
+
 	bool IsAmberFluidColorSafe(const FLinearColor& Color)
 	{
 		// Amber/gold has strong red AND substantial green (G >= 0.45 * R) and low blue; blood-red has G < 0.35 * R.
@@ -532,16 +565,14 @@ private:
 			FontHeading, FVector2f(X, Y), 0.f, 0.f, InkBright);
 		Y += 50.f * S;
 
-		const FString KillerName = (bGerman && !St.KillingHit.AttackerNameDe.IsEmpty())
-			? St.KillingHit.AttackerNameDe
-			: (!St.KillingHit.AttackerNameEn.IsEmpty() ? St.KillingHit.AttackerNameEn : St.KillingHit.AttackerTypeId.ToString());
-		const FString AttackName = (bGerman && !St.KillingHit.AttackNameDe.IsEmpty())
-			? St.KillingHit.AttackNameDe
-			: (!St.KillingHit.AttackNameEn.IsEmpty() ? St.KillingHit.AttackNameEn : St.KillingHit.AttackId.ToString());
+		const FString KillerName = OutpostDeathUiRules::ResolveAttackerDisplayName(
+			St.KillingHit.AttackerTypeId, St.KillingHit.AttackerNameEn, St.KillingHit.AttackerNameDe, bGerman);
+		const FString AttackName = OutpostDeathUiRules::ResolveAttackDisplayName(
+			St.KillingHit.AttackId, St.KillingHit.AttackNameEn, St.KillingHit.AttackNameDe, bGerman);
 		const FString KilledByLine = FString::Printf(TEXT("%s: %s  —  %s (%.0f)"),
 			*OutpostDeathUiRules::GetLocalizedText(TEXT("DownedByLabel"), TEXT("Taken down by")).ToString(),
-			KillerName.IsEmpty() ? TEXT("Unknown") : *KillerName,
-			AttackName.IsEmpty() ? TEXT("Strike") : *AttackName,
+			*KillerName,
+			*AttackName,
 			St.KillingHit.DamageAmount);
 		DrawText(Geom, Out, LayerId, KilledByLine, FontSub, FVector2f(X, Y), 0.f, 0.f, AmberGlow);
 		Y += 36.f * S;
@@ -562,8 +593,10 @@ private:
 			for (int32 i = 0; i < ShownPriors; ++i)
 			{
 				const FOutpostDamageHitEntry& H = St.PriorHits[i];
-				const FString HName = (bGerman && !H.AttackerNameDe.IsEmpty()) ? H.AttackerNameDe : H.AttackerNameEn;
-				const FString HAtk = (bGerman && !H.AttackNameDe.IsEmpty()) ? H.AttackNameDe : H.AttackNameEn;
+				const FString HName = OutpostDeathUiRules::ResolveAttackerDisplayName(
+					H.AttackerTypeId, H.AttackerNameEn, H.AttackerNameDe, bGerman);
+				const FString HAtk = OutpostDeathUiRules::ResolveAttackDisplayName(
+					H.AttackId, H.AttackNameEn, H.AttackNameDe, bGerman);
 				const FString Line = FString::Printf(TEXT("• %s — %s (-%.0f, %.1fs)"),
 					*HName, *HAtk, H.DamageAmount, H.SecondsBeforeDeath);
 				DrawText(Geom, Out, LayerId, Line, FontSmall, FVector2f(X + 8.f * S, Y), 0.f, 0.f, Dim);
