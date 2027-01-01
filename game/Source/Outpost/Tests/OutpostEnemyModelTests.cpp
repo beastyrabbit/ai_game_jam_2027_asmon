@@ -99,14 +99,27 @@ bool FOutpostEnemyModelFallbackAndDataTest::RunTest(const FString& Parameters)
 	const int32 RunnerIdx = Data->FindEnemyIndex(TEXT("runner"));
 	const int32 ShepherdIdx = Data->FindEnemyIndex(TEXT("shepherd"));
 	const int32 SpitterIdx = Data->FindEnemyIndex(TEXT("spitter"));
+	const int32 CausticIdx = Data->FindEnemyIndex(TEXT("spitter_caustic"));
 	const int32 PorterIdx = Data->FindEnemyIndex(TEXT("porter"));
 	if (!TestTrue(TEXT("runner defined"), RunnerIdx != INDEX_NONE)
 		|| !TestTrue(TEXT("shepherd defined"), ShepherdIdx != INDEX_NONE)
 		|| !TestTrue(TEXT("spitter defined"), SpitterIdx != INDEX_NONE)
+		|| !TestTrue(TEXT("spitter_caustic defined"), CausticIdx != INDEX_NONE)
 		|| !TestTrue(TEXT("porter defined"), PorterIdx != INDEX_NONE))
 	{
 		return false;
 	}
+
+	// C11: Verify per-model authored expectedPartCount matches actual HitZones for every enemy in enemies.json (including 13 on Porter).
+	for (const FOutpostEnemyDef& EnemyDef : Data->Enemies())
+	{
+		TestEqual(FString::Printf(TEXT("%s model HitZones count matches expectedPartCount (C11)"), *EnemyDef.Id),
+			EnemyDef.Model.HitZones.Num(), EnemyDef.Model.ExpectedPartCount);
+	}
+	TestEqual(TEXT("Porter model expects 13 hit zones (C11)"), Data->Enemies()[PorterIdx].Model.ExpectedPartCount, 13);
+	TestEqual(TEXT("Runner model expects 11 hit zones (C11)"), Data->Enemies()[RunnerIdx].Model.ExpectedPartCount, 11);
+	TestEqual(TEXT("Spitter model expects 12 hit zones (C11)"), Data->Enemies()[SpitterIdx].Model.ExpectedPartCount, 12);
+	TestEqual(TEXT("Caustic Spitter model expects 12 hit zones (C11)"), Data->Enemies()[CausticIdx].Model.ExpectedPartCount, 12);
 
 	const FOutpostEnemyModelDef& RunnerModel = Data->Enemies()[RunnerIdx].Model;
 	TestEqual(TEXT("Runner skeletal mesh path matches import_manifest"),
@@ -138,7 +151,7 @@ bool FOutpostEnemyModelFallbackAndDataTest::RunTest(const FString& Parameters)
 	}
 	TestEqual(TEXT("Runner defines all 8 breakable parts with detached SM_Beetle_Runner_* meshes"), BreakableWithDetachedMesh, 8);
 
-	// 3. Spawn an enemy whose model file is definitely absent (shepherd): must cleanly fall back to placeholder meshes.
+	// 3. Spawn an enemy whose model hitZones are empty (shepherd): must NEVER switch to invulnerable real-model mode (A2).
 	FActorSpawnParameters Params;
 	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 	AOutpostEnemy* Shepherd = Harness.World->SpawnActor<AOutpostEnemy>(FVector(0.f, 0.f, 100.f), FRotator::ZeroRotator, Params);
@@ -147,7 +160,13 @@ bool FOutpostEnemyModelFallbackAndDataTest::RunTest(const FString& Parameters)
 		return false;
 	}
 	Shepherd->Activate(ShepherdIdx, FVector(0.f, 0.f, 0.f));
-	TestFalse(TEXT("Without imported .uasset, enemy stays on placeholder mode"), Shepherd->IsUsingRealModel());
+	TestFalse(TEXT("Empty model hitZones fail HasValidBoneHitZones guard (A2)"),
+		OutpostEnemyAnimRules::HasValidBoneHitZones(Shepherd->Def().Model));
+	TestFalse(TEXT("Without valid hitZones / .uasset, enemy stays on placeholder mode"), Shepherd->IsUsingRealModel());
+	Shepherd->ActivateBoneHitZonesForTest();
+	TestTrue(TEXT("Even after ActivateBoneHitZonesForTest, enemy with empty hitZones stays hittable on placeholders (A2)"),
+		Shepherd->GetBossPartMeshes()[0]->IsVisible()
+		&& Shepherd->GetBossPartMeshes()[0]->GetCollisionEnabled() == ECollisionEnabled::QueryOnly);
 	const TArray<TObjectPtr<UStaticMeshComponent>>& Placeholders = Shepherd->GetBossPartMeshes();
 	TestTrue(TEXT("Placeholder body mesh remains visible and hittable"),
 		Placeholders.IsValidIndex(0) && Placeholders[0] && Placeholders[0]->IsVisible()
@@ -203,9 +222,9 @@ bool FOutpostEnemyModelHitZonesAndReuseTest::RunTest(const FString& Parameters)
 	}
 
 	const FOutpostEnemyModelDef& Model = Runner->Def().Model;
-	TestTrue(TEXT("Runner has >= 11 bone hit zones"), Model.HitZones.Num() >= 11);
+	TestEqual(TEXT("Runner hit zone count matches ExpectedPartCount (C11)"), Model.HitZones.Num(), Model.ExpectedPartCount);
 
-	// 1. Every single bone hit zone resolves via FindPart, blocks weapon traces, ignores camera, and applies damage.
+	// 1. Every single bone hit zone MUST be hit by a REAL OUTPOST_WEAPON_TRACE raycast (C11), resolve via FindPart, ignore camera, and apply damage!
 	TArray<int32> BreakableParts;
 	for (const FOutpostEnemyBoneHitZoneDef& ZoneDef : Model.HitZones)
 	{
@@ -214,11 +233,33 @@ bool FOutpostEnemyModelHitZonesAndReuseTest::RunTest(const FString& Parameters)
 		{
 			continue;
 		}
-		TestEqual(FString::Printf(TEXT("FindPart resolves bone zone %s to part %d"), *ZoneDef.BoneName, ZoneDef.Part),
-			Runner->FindPart(Zone), ZoneDef.Part);
-		TestEqual(FString::Printf(TEXT("Zone %s blocks weapon trace"), *ZoneDef.BoneName),
-			static_cast<int32>(Zone->GetCollisionResponseToChannel(OUTPOST_WEAPON_TRACE)),
-			static_cast<int32>(ECR_Block));
+		// Fire a real weapon line trace from outside the capsule toward the zone's world center,
+		// ignoring only sibling zone capsules that sit directly in front of this interior/adjacent zone.
+		const FVector ZoneCenter = Zone->GetComponentLocation();
+		FVector OutwardDir = (ZoneCenter - Runner->GetActorLocation()).GetSafeNormal();
+		if (OutwardDir.IsNearlyZero())
+		{
+			OutwardDir = FVector::UpVector;
+		}
+		const FVector RayStart = ZoneCenter + OutwardDir * (Zone->GetScaledCapsuleHalfHeight() + Zone->GetScaledCapsuleRadius() + 120.f);
+		const FVector RayEnd = ZoneCenter - OutwardDir * 30.f;
+		FCollisionQueryParams RayQuery(SCENE_QUERY_STAT(OutpostModelZoneRayTest), false);
+		for (const FOutpostEnemyBoneHitZoneDef& OtherDef : Model.HitZones)
+		{
+			if (OtherDef.Part != ZoneDef.Part)
+			{
+				if (UCapsuleComponent* OtherZone = Runner->GetBoneHitZone(OtherDef.Part))
+				{
+					RayQuery.AddIgnoredComponent(OtherZone);
+				}
+			}
+		}
+		FHitResult RayHit;
+		const bool bRayHit = Harness.World->LineTraceSingleByChannel(RayHit, RayStart, RayEnd, OUTPOST_WEAPON_TRACE, RayQuery);
+		TestTrue(FString::Printf(TEXT("Real weapon raycast hits bone zone %s (part %d) (C11)"), *ZoneDef.BoneName, ZoneDef.Part),
+			bRayHit && RayHit.GetComponent() == Zone);
+		TestEqual(FString::Printf(TEXT("Real weapon raycast resolves FindPart(%s) to part %d (C11)"), *ZoneDef.BoneName, ZoneDef.Part),
+			Runner->FindPart(RayHit.GetComponent()), ZoneDef.Part);
 		TestEqual(FString::Printf(TEXT("Zone %s ignores camera"), *ZoneDef.BoneName),
 			static_cast<int32>(Zone->GetCollisionResponseToChannel(ECC_Camera)),
 			static_cast<int32>(ECR_Ignore));
@@ -236,6 +277,22 @@ bool FOutpostEnemyModelHitZonesAndReuseTest::RunTest(const FString& Parameters)
 		}
 	}
 	TestEqual(TEXT("All 8 breakable beetle parts tested"), BreakableParts.Num(), 8);
+
+	// 1b. C9: Verify both spitter AND spitter_caustic (role="ranged") select EOutpostEnemyActionClip::Spit!
+	const int32 SpitterIdx = Data->FindEnemyIndex(TEXT("spitter"));
+	const int32 CausticIdx = Data->FindEnemyIndex(TEXT("spitter_caustic"));
+	AOutpostEnemy* Spitter = Harness.World->SpawnActor<AOutpostEnemy>(FVector(400.f, 0.f, 100.f), FRotator::ZeroRotator, Params);
+	AOutpostEnemy* Caustic = Harness.World->SpawnActor<AOutpostEnemy>(FVector(600.f, 0.f, 100.f), FRotator::ZeroRotator, Params);
+	if (TestNotNull(TEXT("Spitter spawned"), Spitter) && TestNotNull(TEXT("Caustic spitter spawned"), Caustic)
+		&& SpitterIdx != INDEX_NONE && CausticIdx != INDEX_NONE)
+	{
+		Spitter->Activate(SpitterIdx, FVector(400.f, 0.f, 0.f));
+		Caustic->Activate(CausticIdx, FVector(600.f, 0.f, 0.f));
+		TestEqual(TEXT("spitter resolves Spit action clip (C9)"),
+			static_cast<int32>(Spitter->ResolveDataAttackActionClipRaw()), static_cast<int32>(EOutpostEnemyActionClip::Spit));
+		TestEqual(TEXT("spitter_caustic (role=ranged) ALSO resolves Spit action clip (C9)"),
+			static_cast<int32>(Caustic->ResolveDataAttackActionClipRaw()), static_cast<int32>(EOutpostEnemyActionClip::Spit));
+	}
 
 	// 2. Break all 8 parts (2 vanes + 6 legs) and verify every broken part is hidden and its collider disabled.
 	for (int32 Part : BreakableParts)
@@ -364,6 +421,22 @@ bool FOutpostEnemyAnimSecondaryIkAndUroTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("LOD1 skips 1 frame"), UroParams.LODToFrameSkipMap.FindRef(1), 1);
 	TestEqual(TEXT("LOD2 skips 2 frames"), UroParams.LODToFrameSkipMap.FindRef(2), 2);
 	TestEqual(TEXT("LOD3 skips 4 frames"), UroParams.LODToFrameSkipMap.FindRef(3), 4);
+
+	// 7. C10: Per-frame global Foot-IK trace budget hard-caps 100 nearby beetles cleanly.
+	uint64 BudgetFrame = MAX_uint64;
+	int32 BudgetUsed = 0;
+	int32 AllowedSameFrame = 0;
+	for (int32 Req = 0; Req < 600; ++Req)
+	{
+		if (OutpostEnemyAnimRules::TryConsumeFootIkTraceBudget(100u, BudgetFrame, BudgetUsed, OutpostEnemyAnimRules::DefaultMaxFootIkTracesPerFrame))
+		{
+			AllowedSameFrame++;
+		}
+	}
+	TestEqual(TEXT("Foot-IK trace budget caps 600 requests in one frame to 24 (C10)"),
+		AllowedSameFrame, OutpostEnemyAnimRules::DefaultMaxFootIkTracesPerFrame);
+	TestTrue(TEXT("Foot-IK trace budget resets cleanly on next frame (C10)"),
+		OutpostEnemyAnimRules::TryConsumeFootIkTraceBudget(101u, BudgetFrame, BudgetUsed, OutpostEnemyAnimRules::DefaultMaxFootIkTracesPerFrame));
 
 	return !HasAnyErrors();
 }

@@ -2237,19 +2237,6 @@
               "overrideAttackDamage": 32.0,
               "overrideAttackRange": 340.0,
               "soulValue": 100
-            },
-            {
-              "type": "spawn_enemies",
-              "enemyId": "runner",
-              "enemyTag": "Enemy.Boss.Broodlings",
-              "intValue": 4,
-              "perExtraPlayer": 2,
-              "location": [
-                -2200.0,
-                1800.0,
-                -2600.0
-              ],
-              "spreadRadiusCm": 700.0
             }
           ],
           "targetKind": "point",
@@ -2291,19 +2278,6 @@
               "overrideAttackDamage": 32.0,
               "overrideAttackRange": 340.0,
               "soulValue": 100
-            },
-            {
-              "type": "spawn_enemies",
-              "enemyId": "runner",
-              "enemyTag": "Enemy.Boss.Broodlings",
-              "intValue": 4,
-              "perExtraPlayer": 2,
-              "location": [
-                -2200.0,
-                1800.0,
-                -2600.0
-              ],
-              "spreadRadiusCm": 700.0
             }
           ],
           "healthTriggers": [
@@ -2313,19 +2287,6 @@
                 {
                   "type": "trigger_dialog",
                   "target": "Dialog.H8.BossEggs"
-                },
-                {
-                  "type": "spawn_enemies",
-                  "enemyId": "runner",
-                  "enemyTag": "Enemy.Boss.Broodlings",
-                  "intValue": 4,
-                  "perExtraPlayer": 1,
-                  "location": [
-                    -2200.0,
-                    1800.0,
-                    -2600.0
-                  ],
-                  "spreadRadiusCm": 900.0
                 }
               ]
             },

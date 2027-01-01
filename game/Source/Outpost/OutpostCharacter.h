@@ -182,10 +182,6 @@ public:
 		float EffectiveReloadSeconds,
 		float ReloadInsertAtFraction);
 
-	/** Sent by the attacked player after their own screen showed the bite landing. */
-	UFUNCTION(Server, Reliable)
-	void ServerBitten(AOutpostEnemy* Enemy);
-
 private:
 	struct FAmmo
 	{
