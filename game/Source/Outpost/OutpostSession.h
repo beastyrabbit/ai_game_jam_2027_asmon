@@ -45,7 +45,7 @@ public:
 	const FString& GetAuthenticatedIdentityHash() const { return AuthenticatedIdentityHash; }
 	bool IsAuthenticated() const { return bAuthenticated; }
 
-	/** Server-side validation helper (also directly callable in automated tests). */
+	/** Server-side validation helper (also directly callable in automated tests). One attempt per connection! */
 	bool ValidateAndAcceptKeyOnServer(const FString& CandidateKey);
 
 	UFUNCTION(Server, Reliable)
@@ -57,6 +57,7 @@ public:
 private:
 	FString AuthenticatedIdentityHash;
 	bool bAuthenticated = false;
+	bool bAuthAttempted = false;
 	bool bSubmittedFromClient = false;
 };
 
@@ -142,14 +143,25 @@ public:
 	/** Number of outbound connect attempts triggered (for automated verification of delayed reconnect & cancel). */
 	int32 GetConnectAttemptCountForTests() const { return ConnectAttemptCount; }
 
-	/** Parses an external server.json file ({"address": "host:port"}) without ever logging the address. */
+	/** Number of times local offline world reload (OpenLevel) was requested when leaving online/search state. */
+	int32 GetLocalWorldReloadCountForTests() const { return LocalWorldReloadCountForTests; }
+
+	/** Simulates whether the previous network driver/pending travel teardown is still in progress (for reconnect tests). */
+	void SetSimulateDisconnectPendingForTests(bool bPending) { bDisconnectPendingForTests = bPending; }
+
+	/** Parses and strictly validates an external server.json file ({"address": "host:port"}). Invalid files fail silently. */
 	static bool LoadExternalServerAddress(const FString& ServerJsonPath, FString& OutAddress);
+
+	/** Validates strict host:port (or [ipv6]:port) syntax with port in 1..65535 and no whitespace/URL tokens. */
+	static bool IsValidServerAddressFormat(const FString& Candidate);
 
 private:
 	void LoadServerConfiguration();
 	void StartLocalOfflineSession(const FText& Notice);
 	void BeginConnectAttempt();
 	void CancelPendingNetworkTravel();
+	bool IsDisconnectCompleted() const;
+	void RequestLocalWorldReload(const TCHAR* Options);
 	void TransitionState(EOutpostSessionState NewState, const FText& NewNotice);
 	void HandleBeforeSave(UOutpostSaveSubsystem* SaveSubsystem);
 	void OnEngineNetworkFailure(UWorld* World, UNetDriver* NetDriver, ENetworkFailure::Type FailureType, const FString& ErrorString);
@@ -170,7 +182,9 @@ private:
 	double TestClockOffsetSeconds = 0.0;
 	float ReconnectSecondsRemaining = 0.f;
 	int32 ConnectAttemptCount = 0;
+	int32 LocalWorldReloadCountForTests = 0;
 	bool bSuppressTravelAndExitForTests = false;
+	bool bDisconnectPendingForTests = false;
 
 	FDelegateHandle NetworkFailureHandle;
 	FDelegateHandle TravelFailureHandle;

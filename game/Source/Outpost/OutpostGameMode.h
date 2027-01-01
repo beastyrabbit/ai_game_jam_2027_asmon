@@ -89,9 +89,17 @@ public:
 	virtual void InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage) override;
 	virtual void InitGameState() override;
 	virtual void PostLogin(APlayerController* NewPlayer) override;
+	virtual void HandleStartingNewPlayer_Implementation(APlayerController* NewPlayer) override;
+	virtual bool PlayerCanRestart_Implementation(APlayerController* Player) override;
 	virtual void Logout(AController* Exiting) override;
 	virtual void Tick(float DeltaSeconds) override;
 	virtual void RestartPlayer(AController* Player) override;
+
+	/** Server-side accountless session auth registry (one identity per connection, rejects duplicate active sessions). */
+	bool IsPlayerAuthenticated(const AController* Controller) const;
+	bool RegisterAuthenticatedPlayer(APlayerController* PC, const FString& IdentityHash, FString& OutRejectReason);
+	void RejectUnauthenticatedPlayer(APlayerController* PC, const FText& Reason);
+	void SetRequireAuthForTests(bool bInRequire) { bForceRequireAuthForTests = bInRequire; }
 
 	void SetRoomMode(bool bInUseGraybox);
 	bool SetActiveSpawnPoint(const FString& Query);
@@ -125,4 +133,7 @@ private:
 	int32 DisconnectCount = 0;
 	FString LastRoomCVar;
 	TSet<FString> WarnedMissingEnemyDefs;
+	TMap<TWeakObjectPtr<APlayerController>, FString> AuthenticatedPlayersByController;
+	TMap<FString, TWeakObjectPtr<APlayerController>> ActiveControllerByIdentityHash;
+	bool bForceRequireAuthForTests = false;
 };

@@ -192,6 +192,7 @@ public:
 	/** Read-only / multi-instance storage status so the game always remains playable with a clear notice. */
 	bool IsStorageReadOnly() const { return bStorageReadOnly; }
 	bool IsProfileLockedByOtherInstance() const { return bProfileLockedByOtherInstance; }
+	bool IsActiveProfileWriteBlockedByLock() const { return bLoadedWhileLocked || bProfileLockedByOtherInstance; }
 	const FText& GetStorageWarning() const { return StorageWarning; }
 	void SetSimulateReadOnlyForTests(bool bInReadOnly);
 
@@ -222,6 +223,7 @@ private:
 	FString GetProfileLockFilePath(EOutpostProfileMode Mode) const;
 	bool AcquireProfileLock(EOutpostProfileMode Mode);
 	void ReleaseProfileLock();
+	bool TryLoadAndDeserializeSaveFile(const FString& FilePath, UOutpostSaveGame*& OutSave, uint32& OutSchemaVersion, FString& OutError);
 	void EnsureActiveSaveObject();
 	bool WriteActiveProfileBytes(bool bRotateBackup);
 
@@ -234,6 +236,7 @@ private:
 	bool bLastLoadRecoveredFromBackup = false;
 	bool bStorageReadOnly = false;
 	bool bProfileLockedByOtherInstance = false;
+	bool bLoadedWhileLocked = false;
 	bool bSimulateReadOnlyForTests = false;
 	bool bCollectingLiveState = false;
 	bool bHasLoadedAnyProfile = false;
