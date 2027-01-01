@@ -2,6 +2,31 @@
 
 Die Modelle sind Vorschläge zur Sichtprüfung. Einbau, Trefferzonen, Effekte, Sichtbarkeit im Sumpf und Messung im gepackten Spiel liegen noch vor uns. Stand der Spieldaten auf `jam/gegner` war `8d018020`. Alle Maße hier sind Zentimeter vor Skalierung im Spiel. +X zeigt nach vorn, Z nach oben, der Ursprung liegt am Boden.
 
+## Schütze 02 · Bewegung
+
+[Ruhe, Zielen, Rückstoß und Nachladen](schuetze-02.webp) · [Film](schuetze-02-bewegung.mp4) · [Kernwald](schuetze-02-kernwald.webp) · [Blender](../../art-source/enemies/Shooter02.blend) · [Importdaten](../../art-source/export/enemies/Shooter02/Shooter02.json) · [Prüfung](../../art-source/export/enemies/Shooter02/checks.json)
+
+Die Schützenprobe aus `2764228a` wurde mit längerem Lauf und größerem Trichter aus hellem Knochen ausgearbeitet. Der Schütze hält den Schaft in Ruhe tief und hebt ihn beim Zielen an die Schulter. Das helle Ende rechts vom Körper bleibt bei 50 m sichtbar. Es leuchtet nicht selbst. Die kleinere Figur trägt eine flachere dunkle Jacke und Patronen am Gürtel. Für Rauch und Schussknall das Ereignis an `gear` bei (164,3 / −24 / 96) in Modellkoordinaten verwenden. Die Mündung zeigt in +X.
+
+- 44.391 / 15.590 / 7.112 Dreiecke, 6.268.288 Byte zusätzlich zum Hirten. Alle Texturen sind bytegleich mit den entsprechenden Bildern in `stock02`. Alle 41 Knochen, deren Eltern und Bindematrizen wurden an jeder Stufe mit dem importierten Hirten verglichen. Die Schlauchknochen und die Kapsel bleiben ohne Netz.
+- Zehn Takes mit 30 Bildern pro Sekunde. Idle, Walk, Run und Cover sind Schleifen. Wie beim Hirten entsprechen die Schritte 41,25 und 100 cm/s vor Skalierung. Für 440 cm/s aus den Daten ist die Schrittlänge im Spiel anzupassen. Hit und Death sind einmalig. Für einen Einzelschuss Aim über 32 Bilder, Shot über 12 Bilder und Reload über 54 Bilder verwenden. Schuss zum Beginn von Shot. Alternativ bündelt Attack das Anlegen und den Schuss an Bild 32, nach 1,07 s. Die 1,8 s Nachladen zeigen Kippen, Öffnen und Schließen des Schlosses. Eine einzelne Patrone wird nicht von Hand eingesetzt. Der Spielcode steuert Knall, Rauch, Treffer und die tatsächliche Pause.
+- 2.718 Messungen der importierten FBX im Abstand halber Bilder. Keine Schnitte zwischen den geprüften Paaren. Hände gegen Gewehr eingeschlossen. Beim Fallen reichen die Abweichungen von 0,17 mm unter bis 2,49 mm über dem Boden. Ausgenommen sind feste Verbindungen, der Drehpunkt des Schlosses, die Lider, Haut unter Kleidung und Übergänge zwischen Takes. Keine Prüfung in Unreal.
+- Startwerte für beide Kröten bei der Kamera des Tests sind Nahstufe bis 12 m, Mittelstufe bis 40 m und Fernstufe darüber. Der Test zeigt bei 25 m die mittlere, bei 50 und 80 m die fernste Stufe. Die Werte nach Sichtfeld und Auflösung im Spiel anpassen.
+
+### Nachbau des Schützen
+
+```sh
+nice -n 16 blender -b --factory-startup -t 5 --python-exit-code 1 -P art-source/enemies/probe02.py -- /tmp/mire/scout full mesh-only
+```
+
+```sh
+nice -n 16 blender -b --factory-startup -t 5 --python-exit-code 1 -P art-source/enemies/marksman02.py -- /tmp/mire/scout/Shooter02.blend /tmp/mire/Shooter02
+```
+
+```sh
+nice -n 16 blender -b --factory-startup -t 5 --python-exit-code 1 -P art-source/enemies/verify02.py -- /tmp/mire/Shooter02
+```
+
 ## Schütze 02 · Probe
 
 [Vorlage B und Probe](schuetze-02-probe.webp) zeigen Kopf, Schulter, beide Hände und Gewehr. Der Schütze trägt eine flachere Rüstung und führt das Gewehr in der Ruhehaltung tiefer. Die Kapsel entfällt.
@@ -14,17 +39,17 @@ nice -n 16 blender -b --factory-startup -t 5 --python-exit-code 1 -P art-source/
 
 [Kurzer Film](hirte-02-bewegung.mp4) · [50 m vor Schirmbäumen](hirte-02-50m.webp) · [Blender](../../art-source/enemies/Shepherd02.blend) · [Importdaten](../../art-source/export/enemies/Shepherd02/Shepherd02.json) · [Messungen](../../art-source/export/enemies/Shepherd02/checks.json)
 
-Main hat die Bewegungsfassung aus `beb2aa1f` für den Einbau angenommen. Nah und Mittel bleiben unverändert. Im Fernnetz sind Kopf und Schulterkanten heller. Die Kapsel wird über dem Sockel um bis zu 19 Prozent breiter und etwa 2,5 cm höher. Die Prüfung aller drei FBX mit den bisherigen Takes ergab dieselben Kontaktwerte.
+Main hat die Bewegungsfassung aus `beb2aa1f` für den Einbau angenommen. Nah und Mittel bleiben unverändert. Im Fernnetz sind Kopf und Schulterkanten heller. Nach der Prüfung von `702bbb29` wurde der warme Farbanteil an den Kanten verringert. Die Kapsel wird über dem Sockel um bis zu 19 Prozent breiter und etwa 2,5 cm höher. Die Prüfung aller drei FBX mit den bisherigen Takes ergab dieselben Kontaktwerte.
 
 [25, 50 und 80 m](hirte-02-kernwald.webp) · [Volles Bild bei 50 m](hirte-02-feld.webp) · [Punktlicht aus und an](hirte-02-licht.webp)
 
-Das Feldbild ist eine Montage auf der eigenen Waldansicht aus `183cb813`. Der neu importierte LOD2 steht mit Faktor 1,35 im Licht der beiden Sonnen bei 156° und 163°. Gleiche Brennweite von 23 mm bei 36 mm Sensorbreite, gleicher Bildmaßstab und eingezeichneter Bodenschatten. Die Ausschnitte zeigen die Originalpixel. Die Figur misst 94, 48 und 30 Pixel in der Höhe. Pflanzen verdecken sie hier nicht. Ob sich Freund und Feind im Spiel unterscheiden, bleibt zu prüfen.
+Das Feldbild ist eine Montage auf der eigenen Waldansicht aus `183cb813`. Das neu importierte Netz steht mit Faktor 1,35 im Licht der beiden Sonnen bei 156° und 163°. Gleiche Brennweite von 23 mm bei 36 mm Sensorbreite, gleicher Bildmaßstab und eingezeichneter Bodenschatten. Die Ausschnitte zeigen die Originalpixel. Die Figur misst 94, 48 und 30 Pixel in der Höhe. Pflanzen verdecken sie hier nicht. Ob sich Freund und Feind im Spiel unterscheiden, bleibt zu prüfen.
 
 Für den Einbau enthält `capsule_light` die Startwerte des Punktlichts. In Ruhe bei (−23 / 33 / 138) im Modellraum vor Skalierung, am Knochen `capsule` befestigen. Bernsteinfarbenes Licht mit sRGB (255 / 153 / 49), 375 lm, Quellradius 4 cm und Reichweite 115 cm. Beim Zerstören deaktivieren. Das Testbild zeigt im Schatten links den leuchtenden Kern allein und rechts zusätzlich das Punktlicht. Die Blender-Leistung ist eine Annäherung. Das Spiel muss das Licht noch anlegen.
 
 Main hat die Oberfläche aus `83c32489` als Grundlage akzeptiert. Danach kamen der flache Übergang von den Schulterplatten zum Nacken, dunklere Gelenke, weniger Glanz, eine tiefer gefärbte Kapsel sowie die neuen Finger, Stiefel und Schienen hinzu. Der ausgeschnittene Griff folgt der Stabachse. Der Schurz, die Kehle, beide Lider, die freie Hand und die 16 Schlauchglieder bewegen sich mit.
 
-- 41 Knochen und 59.855 / 18.322 / 8.306 Dreiecke. Die vier FBX-Dateien und die 13 Bilder in [stock02](../../art-source/export/enemies/stock02/) belegen gemeinsam 8.761.507 Byte. Nur die jeweils aktuelle Fassung ins Spiel übernehmen.
+- 41 Knochen und 59.855 / 18.322 / 8.306 Dreiecke. Die vier FBX-Dateien und die 13 Bilder in [stock02](../../art-source/export/enemies/stock02/) belegen gemeinsam 8.762.147 Byte. Nur die jeweils aktuelle Fassung ins Spiel übernehmen.
 - Idle, Walk, Run und Cover sind Schleifen. Ein Schrittzyklus bewegt die Füße bei Walk über 44 cm und bei Run über 60 cm, entsprechend 41,25 und 100 cm/s vor Skalierung. Die Spielgeschwindigkeit von 410 cm/s braucht Anpassung. Attack holt bis Bild 32 aus. Die Spitze senkt sich bei Revive zum Ziel. Die Spielmechanik übernimmt Strahl und Wiederbelebung nach 2,8 Sekunden. Cancel führt aus der Zielhaltung zurück. Hit und Death schließen das Set ab.
 - Die Kapsel samt Beschlägen hängt am Knochen `capsule`. Der Sockel bleibt am Brustkorb. Der Ansatz für den Strahl liegt auf `gear` in Ruhe etwa bei (75,7 / 53,4 / 133,4). Für die Zielrichtung die lokale Stabachse (0,104 / 0,084 / 0,991) mitdrehen. Bei zerstörter Kapsel deren Knochen ausblenden und den Effekt abschalten.
 - Materialien `M_Fen_*` verwenden `T_Fen_*` ohne sRGB. Die Kanäle folgen der Beschreibung zu Fassung 01. Lining teilt das Bild mit Hide. Die Rauheit der Haut wird mit dem Alpha von Wear multipliziert. Metallwerte für Messing, Kupfer und Stahl sind 0,85 / 0,79 / 0,65. Die Blender-Schaltung reduziert sie an Grünspan und Rost. Der Kern leuchtet mit Faktor 1,73 und dunkelt an den Rändern ab. Die Schaltung für Glas, Kern und Metall muss in Unreal nachgebaut werden.

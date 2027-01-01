@@ -1,0 +1,188 @@
+{
+  "LOD0": {
+    "Idle": {
+      "samples": 241,
+      "min_cm": -0.0,
+      "max_cm": 0.0,
+      "contacts": {}
+    },
+    "Walk": {
+      "samples": 65,
+      "min_cm": -0.0,
+      "max_cm": 0.0,
+      "contacts": {}
+    },
+    "Run": {
+      "samples": 37,
+      "min_cm": -0.0,
+      "max_cm": 0.0,
+      "contacts": {}
+    },
+    "Cover": {
+      "samples": 121,
+      "min_cm": -0.0,
+      "max_cm": 0.0,
+      "contacts": {}
+    },
+    "Attack": {
+      "samples": 113,
+      "min_cm": -0.0,
+      "max_cm": 0.0,
+      "contacts": {}
+    },
+    "Hit": {
+      "samples": 33,
+      "min_cm": -0.0,
+      "max_cm": 0.0,
+      "contacts": {}
+    },
+    "Death": {
+      "samples": 97,
+      "min_cm": -0.01731,
+      "max_cm": 0.24904,
+      "contacts": {}
+    },
+    "Aim": {
+      "samples": 65,
+      "min_cm": -0.0,
+      "max_cm": 0.0,
+      "contacts": {}
+    },
+    "Shot": {
+      "samples": 25,
+      "min_cm": -0.0,
+      "max_cm": 0.0,
+      "contacts": {}
+    },
+    "Reload": {
+      "samples": 109,
+      "min_cm": -0.0,
+      "max_cm": 0.0,
+      "contacts": {}
+    }
+  },
+  "LOD1": {
+    "Idle": {
+      "samples": 241,
+      "min_cm": -0.0,
+      "max_cm": 0.0,
+      "contacts": {}
+    },
+    "Walk": {
+      "samples": 65,
+      "min_cm": -0.0,
+      "max_cm": 0.0,
+      "contacts": {}
+    },
+    "Run": {
+      "samples": 37,
+      "min_cm": -0.0,
+      "max_cm": 0.0,
+      "contacts": {}
+    },
+    "Cover": {
+      "samples": 121,
+      "min_cm": -0.0,
+      "max_cm": 0.0,
+      "contacts": {}
+    },
+    "Attack": {
+      "samples": 113,
+      "min_cm": -0.0,
+      "max_cm": 0.0,
+      "contacts": {}
+    },
+    "Hit": {
+      "samples": 33,
+      "min_cm": -0.0,
+      "max_cm": 0.0,
+      "contacts": {}
+    },
+    "Death": {
+      "samples": 97,
+      "min_cm": -0.01731,
+      "max_cm": 0.24904,
+      "contacts": {}
+    },
+    "Aim": {
+      "samples": 65,
+      "min_cm": -0.0,
+      "max_cm": 0.0,
+      "contacts": {}
+    },
+    "Shot": {
+      "samples": 25,
+      "min_cm": -0.0,
+      "max_cm": 0.0,
+      "contacts": {}
+    },
+    "Reload": {
+      "samples": 109,
+      "min_cm": -0.0,
+      "max_cm": 0.0,
+      "contacts": {}
+    }
+  },
+  "LOD2": {
+    "Idle": {
+      "samples": 241,
+      "min_cm": -0.0,
+      "max_cm": 0.0,
+      "contacts": {}
+    },
+    "Walk": {
+      "samples": 65,
+      "min_cm": -0.0,
+      "max_cm": 0.0,
+      "contacts": {}
+    },
+    "Run": {
+      "samples": 37,
+      "min_cm": -0.0,
+      "max_cm": 0.0,
+      "contacts": {}
+    },
+    "Cover": {
+      "samples": 121,
+      "min_cm": -0.0,
+      "max_cm": 0.0,
+      "contacts": {}
+    },
+    "Attack": {
+      "samples": 113,
+      "min_cm": -0.0,
+      "max_cm": 0.0,
+      "contacts": {}
+    },
+    "Hit": {
+      "samples": 33,
+      "min_cm": -0.0,
+      "max_cm": 0.0,
+      "contacts": {}
+    },
+    "Death": {
+      "samples": 97,
+      "min_cm": -0.01731,
+      "max_cm": 0.24904,
+      "contacts": {}
+    },
+    "Aim": {
+      "samples": 65,
+      "min_cm": -0.0,
+      "max_cm": 0.0,
+      "contacts": {}
+    },
+    "Shot": {
+      "samples": 25,
+      "min_cm": -0.0,
+      "max_cm": 0.0,
+      "contacts": {}
+    },
+    "Reload": {
+      "samples": 109,
+      "min_cm": -0.0,
+      "max_cm": 0.0,
+      "contacts": {}
+    }
+  }
+}

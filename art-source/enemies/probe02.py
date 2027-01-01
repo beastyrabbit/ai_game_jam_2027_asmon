@@ -107,14 +107,20 @@ def shoulder(s):
             col[:] *= [0.49, 0.62, 0.56]
 
 
-def torso():
+def torso(full=False):
+    if full:
+        st.mass([-7, 0, 66], [17.71, 21.5, 13.3])
+        st.mass([0, 0, 84], [18.6, 20.13, 18.3])
+        for s in (-1, 1):
+            st.leg(s, boots=True)
+
     st.mass([4, 0, 101], [22, 25, 24])
     st.mass([14, 0, 111], [19.63, 22, 13.3])
     joints = {s: arm(s) for s in (-1, 1)}
     body = st.cast("Scout", voxel=0.34, smooth=5)
-    frog.finish_skin(body, out, 12800, False, seat=False)
+    frog.finish_skin(body, out, 11250 if full else 12800, False, seat=False)
     head = frog.face()
-    frog.finish_skin(head, out, 7250, True)
+    frog.finish_skin(head, out, 5900 if full else 7250, True)
     frog.features(head)
     for s, tag in [(1, "r"), (-1, "l")]:
         shoulder(s)
@@ -140,7 +146,40 @@ def torso():
     for v in head.data.vertices:
         v.co = (A(v.co) - [31, 1, 117]) * [0.91, 0.956, 0.935] + [27, 0, 115]
     head.data.update()
-    rifle02.rifle()
+    if full:
+        old = parts.copy()
+        parts.clear()
+        shell.build()
+        parts[:] = old + [
+            p for p in parts if p[0].startswith(("thigh_", "foot_", "shin_", "apron"))
+        ]
+        for k, m, p, f, uv, col in parts:
+            if k.startswith(("thigh_", "foot_", "shin_", "apron")):
+                if m == "Plate":
+                    col[:] *= [0.62, 0.75, 0.73]
+                if k == "apron":
+                    p[:, 2] = 71 + (p[:, 2] - 71) * 0.81
+                    p[:, 1] *= 0.83
+        for sign in (-1, 1):
+            shell.strap(
+                "chest",
+                "Hide",
+                [(11, sign * 17, 72), (10, sign * 17, 76), (8, sign * 18, 81)],
+                4.6,
+                1.3,
+                Y,
+            )
+        for i in range(5):
+            q = A([13.5 - 0.59 * i, -9 - i * 2.7, 74.1])
+            shell.rim(
+                "chest",
+                "Brass",
+                q,
+                Z,
+                [(-2.87, 0.95), (1.6, 1.12), (2.6, 0.72), (3.36, 0.1)],
+                8,
+            )
+    rifle02.rifle(full)
     ob = w.mesh("Gun", out, hide.finish)
     detail = ob.vertex_groups.new(name="barrel")
     for v in ob.data.vertices:
@@ -148,18 +187,36 @@ def torso():
             [v.index], 0 if v.co.x > 95 or v.co.x > 41 and v.co.z > 99 else 1, "REPLACE"
         )
     mod = ob.modifiers.new("Lighten", "DECIMATE")
-    mod.ratio = 24350 / bk.tris(ob)
+    mod.ratio = (27700 if full else 24350) / bk.tris(ob)
     mod.vertex_group = detail.name
     mod.vertex_group_factor = 7
     mod.use_collapse_triangulate = True
     bpy.context.view_layer.objects.active = ob
     bpy.ops.object.modifier_apply(modifier=mod.name)
     ob.vertex_groups.remove(ob.vertex_groups["barrel"])
+    for v in ob.data.vertices:
+        if v.co.z < 0.3:
+            v.co.z = 0
     return body, head, ob
 
 
 if __name__ == "__main__":
-    objects = torso()
+    objects = torso("full" in st.args)
+    if "full" in st.args:
+        import contact
+
+        survey = contact.Survey(objects[2])
+        survey.test(survey.raw, "Rest", 0)
+        survey.report()
+        bpy.context.preferences.filepaths.save_version = 0
+        bpy.ops.wm.save_as_mainfile(
+            filepath=str(out / "Shooter02.blend"),
+            compress=True,
+            copy=True,
+            relative_remap=False,
+        )
+        if "mesh-only" in st.args:
+            sys.exit(0)
     print("TRIS", sum(bk.tris(o) for o in objects), flush=True)
     bk.studio(
         (1320, 640),

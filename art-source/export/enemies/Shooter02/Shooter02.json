@@ -1,0 +1,77 @@
+{
+  "bones": 41,
+  "fps": 30,
+  "lods": {
+    "LOD0": 44391,
+    "LOD1": 15590,
+    "LOD2": 7112
+  },
+  "clips": {
+    "Idle": {
+      "frames": 120,
+      "loop": true
+    },
+    "Walk": {
+      "frames": 32,
+      "loop": true
+    },
+    "Run": {
+      "frames": 18,
+      "loop": true
+    },
+    "Cover": {
+      "frames": 60,
+      "loop": true
+    },
+    "Attack": {
+      "frames": 56,
+      "loop": false
+    },
+    "Hit": {
+      "frames": 16,
+      "loop": false
+    },
+    "Death": {
+      "frames": 48,
+      "loop": false
+    },
+    "Aim": {
+      "frames": 32,
+      "loop": false
+    },
+    "Shot": {
+      "frames": 12,
+      "loop": false
+    },
+    "Reload": {
+      "frames": 54,
+      "loop": false
+    }
+  },
+  "bounds_cm": [
+    [
+      -33.37858581542969,
+      -57.54643630981445,
+      0.0
+    ],
+    [
+      164.3000030517578,
+      54.56645584106445,
+      129.1509552001953
+    ]
+  ],
+  "fbx_bytes": {
+    "AS_Shooter02.fbx": 2495308,
+    "SK_Shooter02.fbx": 2254476,
+    "SK_Shooter02_LOD1.fbx": 961452,
+    "SK_Shooter02_LOD2.fbx": 557052
+  },
+  "muzzle_rest_cm": [
+    164.3,
+    -24,
+    96
+  ],
+  "shot_frame": 32,
+  "shot_bone": "gear",
+  "single_shot": true
+}

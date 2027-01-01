@@ -54,7 +54,7 @@ def measure(obj, rig, takes):
     pts = np.empty((len(g), 3), "f")
     scene = bpy.context.scene
     report = {}
-    for name, n in clips(False).items():
+    for name, n in clips("Shooter" in root.name).items():
         act = takes[name]
         rigkit.play(rig, act)
         start, end = map(round, act.frame_range)
@@ -81,13 +81,14 @@ def measure(obj, rig, takes):
             for a, b in itertools.combinations(faces, 2):
                 pair = {a, b}
                 if "flesh" in pair and not any(
-                    k.startswith(("gear", "capsule", "hose")) for k in pair
+                    k.startswith(("gear", "breech", "capsule", "hose")) for k in pair
                 ):
                     continue
                 if "head" in pair or any(k.startswith("lid_") for k in pair):
                     continue
                 if pair in (
                     {"apron", "chest"},
+                    {"gear", "breech"},
                     {"capsule", "chest"},
                     {"hose0", "chest"},
                     {"gear", "hose15"},
@@ -158,6 +159,19 @@ else:
                 np.array(source.data.bones[b.name].matrix_local),
                 atol=0.002,
             )
+        if root.name == "Shooter02":
+            base, _ = import_fbx(
+                here.parent / "export/enemies/Shepherd02/SK_Shepherd02.fbx"
+            )
+            assert set(rig.data.bones.keys()) == set(base.data.bones.keys())
+            for b in rig.data.bones:
+                ref = base.data.bones[b.name]
+                assert (b.parent.name if b.parent else None) == (
+                    ref.parent.name if ref.parent else None
+                )
+                assert np.allclose(
+                    np.array(b.matrix_local), np.array(ref.matrix_local), atol=0.002
+                )
         rig.animation_data_create()
         takes = {a.name.split("|")[-1]: a for a in bpy.data.actions}
         assert set(takes) == set(meta["clips"])

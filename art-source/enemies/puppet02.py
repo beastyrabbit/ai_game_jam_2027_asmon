@@ -116,13 +116,17 @@ def clamp(v):
     return max(0.0, min(1.0, v))
 
 
-def paint(obj, head):
+def paint(obj, head, scout=False):
     groups = {}
     for v in obj.data.vertices:
         x, y, z = v.co
         tag = "r" if y > 0 else "l"
         if head:
             a, b, w = "head", "throat", clamp((111 - z) / 6) * clamp((x - 27) / 12)
+        elif scout and z > 65 and (x > 30 or abs(y) > 26 or x > 16 and y > 9):
+            import marksman02
+
+            a, b, w = marksman02.weights(x, y, z)
         elif (x > 30 and z > 54) or (abs(y) > 29 and z > 68):
             if tag == "r":
                 a, b, w = (
@@ -178,8 +182,8 @@ def assemble(name):
     return gear
 
 
-def controls(name, i):
-    u = i / clips(False)[name]
+def controls(name, i, scout=False):
+    u = i / clips(scout)[name]
     t = 2 * pi * u
     gait = name in ("Walk", "Run")
     walk = name == "Walk"
@@ -200,7 +204,7 @@ def controls(name, i):
         if name == "Cancel"
         else 0
     )
-    act = channel + attack
+    act = 0 if scout else channel + attack
     blink = (
         curve(u, [(0, 0), (0.28, 0), (0.31, 1), (0.328, 1), (0.37, 0), (1, 0)])
         if name in ("Idle", "Cover", "Revive", "Attack")
@@ -251,41 +255,46 @@ def controls(name, i):
             base, np.diag([1, 1, 1 - 0.19 * cover - 0.07 * gait - 0.051 * offset[2], 1])
         )
         D["foot_" + tag] = trans(offset)
-    turn = 102 * channel + 94 * attack + step * 4 - 7 * hit
-    rot = ypr(-32 * act, turn) @ ypr(35 * act)
-    weapon = trans(
-        [6 * act, 17 * act, 23 * act + 5 * cover + 1.6 * breath + 4 * gait]
-    ) @ about(grip, rot)
-    D["gear"] = torso @ weapon
-    D["breech"] = D["gear"]
-    for s, tag in sides:
-        a, b, c = arm(s)
-        hand = (
-            weapon
-            if s > 0
-            else trans([step * 5, -hit * 4, 5 * act + 2 * breath])
-            @ about(c, ypr(0, step * 6))
-        )
-        end = point(hand, c)
-        elbow = b + (end - c) * 0.39 + [0, s * abs(step) * 1.2, 0]
-        D["arm_" + tag] = torso @ aim(a, b, a, elbow)
-        D["wrist_" + tag] = torso @ aim(b, c, elbow, end)
-        D["hand_" + tag] = torso @ hand
-        D["finger_" + tag] = (
-            torso
-            @ hand
-            @ about(c + [7, 1, -7], ypr(0, (6 * breath - 12 * act) if s < 0 else 0))
-        )
-    line = route(point(weapon, socket), 0.79 * sin(t * 2), act)
-    for j in range(16):
-        D["hose" + str(j)] = torso @ aim(rest[j], rest[j + 1], line[j], line[j + 1])
+    if scout:
+        import marksman02
+
+        marksman02.upper(D, name, i, step, breath, hit, blink, death)
+    else:
+        turn = 102 * channel + 94 * attack + step * 4 - 7 * hit
+        rot = ypr(-32 * act, turn) @ ypr(35 * act)
+        weapon = trans(
+            [6 * act, 17 * act, 23 * act + 5 * cover + 1.6 * breath + 4 * gait]
+        ) @ about(grip, rot)
+        D["gear"] = torso @ weapon
+        D["breech"] = D["gear"]
+        for s, tag in sides:
+            a, b, c = arm(s)
+            hand = (
+                weapon
+                if s > 0
+                else trans([step * 5, -hit * 4, 5 * act + 2 * breath])
+                @ about(c, ypr(0, step * 6))
+            )
+            end = point(hand, c)
+            elbow = b + (end - c) * 0.39 + [0, s * abs(step) * 1.2, 0]
+            D["arm_" + tag] = torso @ aim(a, b, a, elbow)
+            D["wrist_" + tag] = torso @ aim(b, c, elbow, end)
+            D["hand_" + tag] = torso @ hand
+            D["finger_" + tag] = (
+                torso
+                @ hand
+                @ about(c + [7, 1, -7], ypr(0, (6 * breath - 12 * act) if s < 0 else 0))
+            )
+        line = route(point(weapon, socket), 0.79 * sin(t * 2), act)
+        for j in range(16):
+            D["hose" + str(j)] = torso @ aim(rest[j], rest[j + 1], line[j], line[j + 1])
     if death:
         fall = about([0, 0, 4], ypr(0, -96 * death, 3 * death))
         D = {k: fall @ v for k, v in D.items()}
     return D
 
 
-def takes(obj):
+def takes(obj, scout=False):
     soles = {}
     for g in obj.vertex_groups:
         soles[g.name] = A(
@@ -296,10 +305,10 @@ def takes(obj):
             ]
         ).reshape(-1, 3)
     seq = {}
-    for clip, n in clips(False).items():
+    for clip, n in clips(scout).items():
         seq[clip] = []
         for i in range(n + 1):
-            D = controls(clip, i)
+            D = controls(clip, i, scout)
             if clip == "Death":
                 h = min(
                     np.min(p @ D[k][2, :3]) + D[k][2, 3]
@@ -327,6 +336,15 @@ def lod(ob, limit):
         detail = (
             (x > 44 and abs(y) < 18 and abs(z - 118) < 4.4)
             or (abs(x - 69) < 5.1 and abs(y - 48) < 5.2 and abs(z - 70) < 12)
+            or (
+                limit in (7900, 16100)
+                and (
+                    38 < x < 79
+                    and -29.8 < y < -19
+                    and 72 < z < 99
+                    or (z < 1.6 and k.startswith("foot"))
+                )
+            )
             or k.startswith("lid_")
             or v.index in anchors
         )
@@ -364,6 +382,15 @@ def lod(ob, limit):
     ob.data.vertices.foreach_set("co", coords.astype("f").ravel())
     for v in ob.data.vertices:
         k = ob.vertex_groups[max(v.groups, key=lambda a: a.weight).group].name
+        if limit == 7900:
+            if k == "gear" and v.co.x > 148:
+                v.co.y = -24 + 1.18 * (v.co.y + 24)
+                v.co.z = 96 + 1.18 * (v.co.z - 96)
+                w = ob.data.color_attributes["Wear"].data[v.index]
+                w.color[:3] = [1, 0.89, 0.66]
+            if k == "chest" and abs(v.co.y) > 20 and v.co.z > 111:
+                w = ob.data.color_attributes["Wear"].data[v.index]
+                w.color[:3] = A(w.color[:3]) * 0.48 + A([0.32, 0.37, 0.31])
         if limit == 9700:
             x, y, z = v.co
             if k == "capsule":
@@ -376,13 +403,13 @@ def lod(ob, limit):
                 )
             elif (k == "head" and x > 18) or (k == "chest" and abs(y) > 18):
                 w = ob.data.color_attributes["Wear"].data[v.index]
-                a = clamp((z - 112) / 9) * (0.44 if k == "head" else 0.62)
-                w.color[:3] = A(w.color[:3]) * (1 - a) + A([0.87, 0.59, 0.31]) * a
+                a = clamp((z - 112) / 9) * (0.31 if k == "head" else 0.36)
+                w.color[:3] = A(w.color[:3]) * (1 - a) + A([0.71, 0.61, 0.49]) * a
         if k.startswith("shin_"):
             v.co.z = max(21.54, v.co.z)
         if k.startswith("foot_"):
             v.co.z = min(21.29, v.co.z)
-        if v.co.z < 0.35:
+        if v.co.z < (0.04 if limit in (7900, 16100) else 0.35):
             v.co.z = 0
 
 

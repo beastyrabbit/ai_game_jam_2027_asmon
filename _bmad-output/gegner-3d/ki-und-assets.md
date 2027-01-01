@@ -15,3 +15,5 @@ Die Bewegungsfassung nutzt dieselben Werkzeuge. Codex und Blender passen den Gri
 Die zweite Schützenprobe entsteht in Blender mit Codex. Sie übernimmt vom Hirten die Kopfform, das Hautrelief, Schulterplatten und Schienen. Aus der eigenen angehaltenen Studie stammen Schaft, Lauf und Mündung des Gewehrs. Schloss, Messingzier, Abzug, Arme und Hände folgen der eigenen Vorlage B in `volk-waffen-01.webp`. Der Vergleich zeigt links einen Ausschnitt aus diesem Bogen.
 
 Für den neuen Sichttest nutzt Codex die projekteigene Ansicht `Kernwald-Wald.webp` und die Licht- und Kamerawerte aus `jam/pflanzen` bei `183cb813`. Blender rendert die Fernfigur mit zwei Sonnen und das Kapsellicht. Pillow montiert die unvergrößerten Ausschnitte. Das Waldbild dient allein der Prüfung.
+
+Für den fertigen Schützen nutzt Codex die eigenen Skelett- und Prüfskripte von Hirte 02. Die Materialien werden direkt geteilt. Das längere Gewehr mit Knochenmündung folgt der Rückmeldung zur eigenen Vorlage B. Die Bilder und der stumme Film entstehen lokal mit Blender, ImageMagick, Pillow und FFmpeg. Der Waldvergleich beider Kröten verwendet bei 25 m nun die mittlere Stufe.

@@ -54,7 +54,14 @@ if "capsule_light" in meta:
     scene.collection.objects.link(ob)
     ob.parent = rig
     ob.location = lamp["rest_position_cm"]
+medium, (mid,) = import_fbx(root / ("SK_" + root.name + "_LOD1.fbx"))
+medium.scale = rig.scale
+medium.rotation_euler = rig.rotation_euler
+for i, m in enumerate(mid.data.materials):
+    mid.data.materials[i] = mats[m.name.split(".")[0]]
 for dist in (25, 50, 80):
+    mid.hide_render = dist != 25
+    mesh.hide_render = dist == 25
     cam = bk.camera((dist * 100, 0, 164), (0, 0, 100), 23)
     cam.data.sensor_width = 36 * 224 / 1600
     bk.shot(out / (str(dist) + ".png"))

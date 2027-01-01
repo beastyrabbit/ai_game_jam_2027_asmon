@@ -79,3 +79,34 @@ if "film" in args:
             if not name.exists():
                 bk.shot(name)
             n += 1
+
+if "gun" in args:
+    lighting(6, (860, 680))
+    shot("Idle", 0, (51, -6, 67), (80, -132, 16), 219)
+    shot("Aim", 32, (45, -6, 70), (75, -135, 14), 219)
+    shot("Shot", 2, (50, -6, 65), (89, 134, 15), 226)
+    shot("Reload", 30, (51, -6, 74), (85, -120, 12), 216)
+    shot("Death", 47, (-54, 0, 85), (33, -155, 40), 264)
+
+if "gun-film" in args:
+    lighting(3, (640, 464))
+    scene.render.use_persistent_data = True
+    scene.cycles.max_bounces = 3
+    n = 0
+    for clip, begin, end, angle in [
+        ("Idle", 20, 48, (78, -124, 14)),
+        ("Walk", 0, 32, (104, -49, 19)),
+        ("Run", 0, 18, (104, -49, 19)),
+        ("Cover", 0, 20, (104, -49, 19)),
+        ("Aim", 0, 32, (84, -136, 18)),
+        ("Shot", 0, 12, (84, -136, 18)),
+        ("Reload", 0, 54, (84, -136, 18)),
+    ]:
+        for i in range(begin, end, 2):
+            pose(clip, i)
+            target = np.array((45, -8, 68))
+            bk.camera(target + np.array(angle) * 5, target, 50, 221)
+            path = out / ("%04d.png" % n)
+            if not path.exists():
+                bk.shot(path)
+            n += 1

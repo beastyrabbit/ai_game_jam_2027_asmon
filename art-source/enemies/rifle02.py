@@ -7,7 +7,7 @@ from armour02 import B, C, F, P, L, stud, spline, hoop
 G = "gear"
 
 
-def rifle():
+def rifle(long=False):
     from workshop import parts
 
     start = len(parts)
@@ -89,7 +89,7 @@ def rifle():
     a = np.linspace(0, 2 * pi, 25)
     grid(
         G,
-        B,
+        "Bone" if long else B,
         A(
             [
                 bore + x * X + r * (np.cos(a[:, None]) * Y + np.sin(a[:, None]) * Z)
@@ -274,6 +274,12 @@ def rifle():
             x = 118 + a * 0.6
             stud(G, stroke(x, (-1) ** a * 1.41, 4.08), 0.45, C)
     for k, m, p, fs, uv, colors in parts[start:]:
+        if long:
+            r = np.clip((p[:, 0] - 118) / 11, 0, 1)
+            p[:, 1:] = bore[1:] + (p[:, 1:] - bore[1:]) * (1 + 0.46 * r[:, None])
+            p[:, 0] += np.clip((p[:, 0] - 80) / 35, 0, 1) * 19 + 5 * r
+            if m == "Bone":
+                colors[:] *= [1.58, 1.71, 1.97]
         p[:] += [10, -8, 0]
         if m == "Wood":
             colors[:] *= [0.56, 0.43, 0.45]
