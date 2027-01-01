@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 16:15 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 16:23 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -46,7 +46,8 @@ Stand 2027-01-01 16:15 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Slogan | `slogan/` | **Fertig, vom User entschieden** |
 | Namensfindung | `name/` | **Fertig**, Kirche und Planet benannt. Der Spielname bleibt vorläufig |
 | Spieldetails | `spieldetails/` | **Fertig**, vom User freigegeben. Zuletzt dazu: Räume der unteren Ebene und des Nests, Karte und Ortsnamen. Werte, Zeiten und Maße müssen durch Probespielen bestätigt werden |
-| Concept Art: Welt | `concept-art-welt/` | Vom User bestätigt: Architektur (`03-innenhof.webp`), fertiger Outpost (`10-dichter-hof.webp`), Nest (`14-nest.webp`). Als Nächstes der Horizont |
+| Concept Art: Welt | `concept-art-welt/` | Stimmung und Formen vom User bestätigt: `03-innenhof.webp`, `10-dichter-hof.webp`, `14-nest.webp`, `17-sumpfland.webp`. Richtung für den Vorposten: `07-zentrale-stellung.webp`. Prüft gerade freie Modelle. Einzelvorlagen folgen nach der Karte |
+| Karte | `karte/` | gestartet: Gebiete, Wege, Höhen, Blickachsen, Liste der Einzelteile |
 | Interface-Design | `interface/` | Der User hat vier Anzeigen gewählt, sie werden in den Baukasten eingebaut |
 | Story und Quests | `story/` | **Fertig**, vom User freigegeben: neun Hauptquests, neuer Pflichtteil H2b, 50 Nebenquests, 6 wiederholbare Aufträge, 8 Ereignisse. Gebaut werden zuerst nur die Hauptquests des Kerns und H2b |
 | Concept Art: Figuren und Gegner | `concept-art-figuren/` | Trupp (`trupp-06.png`), Läufer und die Waffen von sechs klugen Völkern vorläufig bestätigt (`volk-waffen-01.webp`, `volk-waffen-02.webp`). Als Nächstes Hirte des Krötenvolks, Brutmutter, Tender Ovid |
@@ -68,6 +69,8 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | 3D: Spucker A4, The Porter aus A3 | Richtung gefällt dem User, Einzelansichten | danach, Ansichten macht der 3D-Thread |
 | 3D: Hirte und Schütze | Entwurf des Hirten | Annahme von Main: Im Kern zuerst das Krötenvolk, der Schütze steht in `volk-waffen-01.webp`. Kommt nach The Porter |
 | 3D: Baukasten für Landedeck, Post Relief und Nest | Bilder bestätigt, Maße aus `raeume.md` | **läuft** |
+| Einzelvorlagen für Bäume, Pflanzen und Requisiten | Karte steht, Teileliste je Gebiet, freie Modelle geprüft | wartet auf die Karte. Dann sofort Concept Art Welt Bescheid geben |
+| 3D: Pflanzen und Bäume | Einzelvorlagen | danach |
 | Schießraum spielen | Unreal ist gebaut | Bau läuft |
 | Implementierung des Kerns | Schießraum gefällt dem User, Testszene besteht | wartet auf den Schießraum |
 | Interface in Unreal | Stil gewählt, Unreal ist gebaut | wartet auf Unreal |
@@ -77,6 +80,7 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 ## Offen
 
 - Spielerzahl je Kartenkopie: erstes Ziel 100, keine feste Grenze. Die Testszene misst es, Stichtag 2027-01-07. Scheitert sie, ist Godot der Rückweg.
+- Landschaft: Sumpfwald mit wenig offenem Wasser, gelbe Schirmbäume, rote Segelblätter, türkise und violette Gewächse, zwei Sonnen in Gelb und Pink, die Stadt Forbearance in der Ferne. Kein Schiffswrack, Safe Arrival braucht ein anderes Wahrzeichen. Der bestätigte Blick zeigt Sumpf und Stadt in derselben Richtung, in `welt.md` liegen sie bisher gegenüber. Das löst die Karte.
 - Ankunft: Der User will keinen Krater, sondern einen Militärposten. Annahme von Main: ein altes, verlassenes Landedeck des Cult, auf dem die Kapsel hart aufschlägt. So bleibt die Story gültig.
 - Spielzeit: Der Kern muss früh gemessen werden, auch mit jemandem, der ihn nicht kennt. Mitglieder des Jam-Discords dürfen dafür nicht gefragt werden.
 - Hosting: Ein Mietserver für etwa 30 Euro im Monat ist vom User für ein bis zwei Monate genehmigt. Bestellt wird erst, wenn er gebraucht wird. Standort und Laufzeit nach dem Jam sind offen.

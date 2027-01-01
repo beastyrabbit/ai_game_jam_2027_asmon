@@ -105,3 +105,27 @@ Der User möchte die Mitte zwischen dem dichten Bewuchs aus Runde 12 und dem kah
 ## Freigabe durch den User
 
 [Das Nest aus Runde 14](14-nest.webp) ist als Raumvorlage für die Höhle der Brutmutter in Under Relief bestätigt. Maßgeblich sind der stellenweise Befall an den Bruchkanten, die kleinen Panzertiere, die offene Mitte und der Blick nach oben durch die gebrochenen Ringe. Die Freigabe betrifft die Umgebung. Das endgültige Kreaturendesign und der Zeitpunkt des Schreis bleiben davon unabhängig.
+
+# Runde 15 · Horizont
+
+[Erster Blick vom Dach](15-horizont.webp), zur Abstimmung. Links das Schiffswrack bei Safe Arrival, in der Mitte Forbearance, rechts der Schein von Deep Kindness. Die Anordnung ist ein Vorschlag für den Bildausschnitt. Der Fluss führt den Blick zur Stadt. Das Bild zeigt den Moment nach dem Aufleuchten. Im Spiel das einzelne warme Licht am dunklen Turm getrennt schalten. Der Schein der Mine könnte als Sonnenaufgang gelesen werden.
+
+# Runde 16 · Sumpflandschaft
+
+Der User möchte mehr Sumpf, deutlich unterschiedliche außerirdische Pflanzen und kräftigere Farbakzente. Die gelben Schirmbäume gefallen. Forbearance soll auch in der Demo als ferne Großstadt erkennbar sein. Das Wrack aus Runde 15 entfällt. Alte Schiffe wären längst zerlegt und verwertet worden.
+
+Als Versuch ein flacher See und zwei Sonnen in Gelb und Pink. Uferverlauf, Himmelsrichtungen und Tageszeit bleiben offen. Der Entwurf zeigt eine Abendstimmung. Für die Schlusssequenz war bislang Nacht vorgesehen. Die Weltkarte verortet den Sumpf südlich und Forbearance nördlich von Post Relief. Vor dem Bau klären, ob das Panorama ein weiteres Feuchtgebiet im Norden zeigt oder ob sich die Karte ändert. Safe Arrival braucht gegebenenfalls ein anderes Wahrzeichen.
+
+[Abend über dem Sumpfsee](16-sumpf.webp), zur Abstimmung. Goldene Schirmkronen, rote Segelblätter und niedrige violette Blasen an dunklen Stelzwurzeln. Der tote Baum gibt dem See ein Wahrzeichen. Die Stadt wirkt nah und weitgehend beleuchtet. Für den Nachtblick mehr Dunst vor das Ufer legen und einen Stadtteil abdunkeln, damit das einzelne Turmlicht auffällt.
+
+# Runde 17 · Weniger offene Wasserfläche
+
+Der User bevorzugt Runde 16 gegenüber Runde 15, findet den See aber zu groß. Die neue Studie behält Farben und Blickrichtung bei und ersetzt den Großteil der Wasserfläche durch bewachsenes Sumpfland. Ein Viertel sichtbares Wasser im Tal ist eine Annahme für den Bildversuch, keine Vorgabe für die Karte.
+
+[Entwurf](17-sumpfland.webp). Ein kleiner See vor dem toten Baum und ein gewundener Wasserlauf bleiben sichtbar. Die offene Wasserfläche fällt geringer aus als zunächst angedacht.
+
+## Freigabe des Horizonts
+
+Der User bestätigt [Runde 17](17-sumpfland.webp) als Bildvorlage für den Blick vom Dach von Post Relief. Dichter Sumpfwald dominiert. Ein kleiner See, schmale Wasserläufe und tiefer Nebel liegen zwischen goldenen Schirmkronen, roten Segelblättern und einzelnen türkisfarbenen und violetten Gewächsen. Eine gelbe und eine pinke Sonne prägen den Abendhimmel. Forbearance steht als ferne Großstadt am Horizont. Kein Schiffswrack.
+
+Die Freigabe gilt der Landschaft und Lichtstimmung. Die genaue Lage der Gewässer und der Stadt bleibt der Karte vorbehalten. Für die Schlusssequenz ist der Übergang vom Abend zur Nacht noch offen.

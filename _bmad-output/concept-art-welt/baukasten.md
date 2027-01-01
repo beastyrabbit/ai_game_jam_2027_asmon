@@ -15,7 +15,7 @@
 - Post Relief behält die Galerie links und den unteren Durchgang rechts. In der Mitte schwebt eine dunkle Glasspindel mit hellen Ringen. Die dünnen Stützen gehen oben fließend in die Galerie über. Gebrochene Platten, fremde Abfälle und Harz vor allem am Rand verteilen. Einzelne saubere Lichtfugen bleiben in Betrieb. Für den Vergleich Kamera, Sonnenstand und Blickrichtung festhalten. Am Nordtor, am Hofschrein und im Süden Platz für Hörner lassen. Die Uhr sitzt in der Mitte, das Geschütz im Osten. Küchendach seitlich vom Treppenantritt halten. Beim Aufbau ersetzen neue Teile gleich großen Schutt.
 - Unter der runden Halle mit vier Säulen beginnt Under Relief. Dieselben Rippen im Schacht drehen, mit Wurzeln umwickeln und von innen warm beleuchten. Vor der Höhle eine unversehrte Wand fürs Planetenbild lassen. Küste vom Anflug übernehmen, ORISUNE separat setzen.
 - Höhle mit 40 Durchmesser und 20 Höhe. Drei Felsen im Dreieck, vier Eigruppen am Rand, hintere Nische für drei letzte Eier. Bodenringe flach halten. Sicht von der Schwelle zur Deckenmitte prüfen.
-- Vom Dach drei getrennte Umrisse über den Baumkronen zeigen. Forbearance bleibt halb dunkel, ein einzelnes Turmfenster geht an. Seitlich davon der Schein von Deep Kindness und das Schiffsheck von Safe Arrival. Ferne nur als gestaffelte Silhouetten bauen.
+- [Freigegebener Horizont](17-sumpfland.webp). Dichter Sumpfwald, kleiner See, schmale Wasserarme und Bodennebel. Goldene Schirmkronen in Gruppen, rote Segelblätter an Stelzwurzeln, türkisfarbene und violette Akzente am Boden. Gelbe und pinke Abendsonne. Forbearance hinter gestaffelten Baumkronen, einzelnes Turmlicht separat schaltbar. Kein Schiffswrack. Blickrichtung und Wasserflächen mit der späteren Karte abgleichen.
 
 ## Prüfung in Unreal
 

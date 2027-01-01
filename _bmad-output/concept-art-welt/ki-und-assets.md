@@ -86,3 +86,21 @@
 - OpenAI Codex (GPT-6.3-Astra), ein Arbeitsdurchgang für Abstimmung des Befalls, Prompt und Bildprüfung.
 - GPT Image über CLIProxyAPI, gpt-image-2.6-sunburst, eine Anfrage für eine Einzelansicht mit stellenweisem Bewuchs. [Prompt](14-nest.txt) und eigene Vorlagen für [Kampfszene](13-schrei.webp) und [fremde Lebensformen](12-alienbewuchs.webp). Keine fremden Assets.
 - Ergebnis eine Einzelansicht, mit Pillow als WebP gespeichert, 1672 × 941 Pixel.
+
+## Runde 15
+
+- OpenAI Codex (GPT-6.3-Astra), ein Arbeitsdurchgang für die Bildaufteilung, Prompt und Prüfung der nächtlichen Dachansicht.
+- GPT Image über CLIProxyAPI, gpt-image-2.6-sunburst, eine Anfrage für ein Panorama. [Prompt](15-horizont.txt) und eigene Vorlagen für [Urwald und Soldat](02-ankunft-hof.webp) sowie [Architektur](03-innenhof.webp). Keine fremden Assets.
+- Ergebnis eine Einzelansicht, mit Pillow als WebP gespeichert, 1672 × 941 Pixel.
+
+## Runde 16
+
+- OpenAI Codex (GPT-6.3-Astra), ein Arbeitsdurchgang für Landschaftsentwurf, Prompt und Prüfung.
+- GPT Image über CLIProxyAPI, gpt-image-2.6-sunburst, eine Anfrage für eine Sumpflandschaft bei Doppelsonnenuntergang. [Prompt](16-sumpf.txt) und [eigene Vorlage](15-horizont.webp). Keine fremden Assets.
+- Ergebnis eine Einzelansicht, mit Pillow als WebP gespeichert, 1672 × 941 Pixel.
+
+## Runde 17
+
+- OpenAI Codex (GPT-6.3-Astra), ein Arbeitsdurchgang für Landschaftsentwurf, Prompt und Prüfung.
+- GPT Image über CLIProxyAPI, gpt-image-2.6-sunburst, eine Anfrage für ein Panorama mit weniger Wasser. [Prompt](17-sumpfland.txt) und [eigene Vorlage](16-sumpf.webp). Keine fremden Assets.
+- Ergebnis eine Einzelansicht, mit Pillow als WebP gespeichert, 1672 × 941 Pixel.
