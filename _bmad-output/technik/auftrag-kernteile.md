@@ -1,6 +1,6 @@
 # Auftrag K1: Kernteile der Welt an die Quests anschließen
 
-3D-Welt liefert seit dem 2027-01-01 alle Teile, die man in den Kernquests benutzt, mit ihren Zuständen. Grundlage ist die Lückenliste `_bmad-output/welt-modelle/kernliste.md` auf `jam/welt`. Anleitung: `_bmad-output/welt-modelle/kern-einbau.md`, zuerst Commit ffb8765, weitere Gruppen folgen.
+3D-Welt liefert seit dem 2027-01-01 alle Teile, die man in den Kernquests benutzt, mit ihren Zuständen. Grundlage ist die Lückenliste `_bmad-output/welt-modelle/kernliste.md` auf `jam/welt`. Anleitung: `_bmad-output/welt-modelle/kern-einbau.md`, aktueller Stand 42e8652, weitere Gruppen folgen. `service` beim Import in `kits` und `textureDirs` aufnehmen, `H_Mill` ist linear.
 
 | Teil | Wer |
 | --- | --- |
