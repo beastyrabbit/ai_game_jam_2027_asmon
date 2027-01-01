@@ -95,7 +95,7 @@ namespace
 
 			for (TActorIterator<AOutpostCharacter> It(InWorld); It; ++It)
 			{
-				if (It->IsAlive())
+				if (AOutpostEnemy::IsTargetableCombatPlayer(*It))
 				{
 					LivingPlayers.Add(*It);
 				}
@@ -396,8 +396,23 @@ void AOutpostEnemy::ApplyBossEncounterReset(const FVector& ResetLocation)
 	QuestDamageContributors.Reset();
 	LastKillingWeaponDefId = NAME_None;
 	SetClaimedTarget(nullptr);
+	CachedNearestPlayer.Reset();
+	CachedNoticedTarget.Reset();
+	NextTargetScanTime = 0.0;
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(PendingBiteTimer);
+	}
+	for (int32 i = 0; i < PartCount; ++i)
+	{
+		PartHealth[i] = (i >= FirstLeg && i < AccessoryPart) ? 45.f : 20.f;
+	}
+	PartHealth[AccessoryPart] = Def().HasWeakspotAccessory ? FMath::Max(10.f, Def().AccessoryHealth) : 0.f;
+	PartHealth[GearPart] = 0.f;
 	const FOutpostEnemyState Old = State;
 	State.Health = GetMaxHealth();
+	State.bDead = false;
+	State.bDismembered = false;
 	State.bInvulnerable = false;
 	State.bAwake = false;
 	State.BrokenParts = 0;
@@ -412,6 +427,34 @@ void AOutpostEnemy::ApplyBossEncounterReset(const FVector& ResetLocation)
 	SetActorLocation(ResetLocation, false, nullptr, ETeleportType::TeleportPhysics);
 	OnRep_State(Old);
 	ForceNetUpdate();
+}
+
+bool AOutpostEnemy::IsTargetableCombatPlayer(const AOutpostCharacter* Player)
+{
+	if (!Player)
+	{
+		return false;
+	}
+	return OutpostEnemyRules::IsStandingCombatTarget(Player->IsAlive(), Player->Tags);
+}
+
+bool AOutpostEnemy::IsActorIgnoredByEnemies(const AActor* Actor)
+{
+	if (!Actor)
+	{
+		return true;
+	}
+	if (OutpostEnemyRules::HasRescueDroneTag(Actor->Tags))
+	{
+		return true;
+	}
+	const AOutpostCharacter* Player = Cast<AOutpostCharacter>(Actor);
+	if (!Player)
+	{
+		// Any non-AOutpostCharacter pawn/actor (including a dedicated Rescue Drone pawn class) is ignored by enemies.
+		return true;
+	}
+	return !IsTargetableCombatPlayer(Player);
 }
 
 void AOutpostEnemy::SetQuestEnemyTag(FName InTag)

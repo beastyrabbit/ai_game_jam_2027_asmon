@@ -702,12 +702,13 @@ void UOutpostAttackSubsystem::EvaluateLocalPlayerImpact(FActiveAttack& Entry)
 			continue;
 		}
 		const FVector ClientLocation = Player->GetActorLocation();
+		const bool bTargetable = AOutpostEnemy::IsTargetableCombatPlayer(Player) && !OutpostEnemyRules::HasDamageProtectionTag(Player->Tags);
 		const bool bHasLos = !Entry.Data.bRequireLineOfSight || HasAttackLineOfSight(Entry.Data, Player);
 		// Client decides using player center (MarginCm = 0) and rejects late arrivals with < 0.6 s visible warning.
 		const bool bHit = OutpostAttackRules::EvaluateClientHit(
 			Entry.Data,
 			ClientLocation,
-			Player->IsAlive(),
+			bTargetable,
 			Player->IsDodging(),
 			bHasLos,
 			Entry.LocalReceiveServerTime);
@@ -803,6 +804,7 @@ bool UOutpostAttackSubsystem::ValidateAndApplyClientHit(AOutpostCharacter* Victi
 
 	const double ServerNow = GetSyncedServerTime();
 	const bool bAlreadyHit = Found->HitPlayers.Contains(Victim);
+	const bool bTargetable = AOutpostEnemy::IsTargetableCombatPlayer(Victim) && !OutpostEnemyRules::HasDamageProtectionTag(Victim->Tags);
 	const bool bServerLos = !Found->Data.bRequireLineOfSight || HasAttackLineOfSight(Found->Data, Victim);
 
 	const bool bValid = OutpostAttackRules::ValidateServerHit(
@@ -810,7 +812,7 @@ bool UOutpostAttackSubsystem::ValidateAndApplyClientHit(AOutpostCharacter* Victi
 		ServerNow,
 		ReportedLocation,
 		Victim->GetActorLocation(),
-		Victim->IsAlive(),
+		bTargetable,
 		bAlreadyHit,
 		bServerLos);
 	if (!bValid)
@@ -839,7 +841,7 @@ void UOutpostAttackSubsystem::ResolveSilentClientFallback(FActiveAttack& Entry)
 
 	auto CheckPlayer = [this, &Entry](AOutpostCharacter* Player)
 	{
-		if (!Player || !Player->IsAlive())
+		if (!Player || !AOutpostEnemy::IsTargetableCombatPlayer(Player) || OutpostEnemyRules::HasDamageProtectionTag(Player->Tags))
 		{
 			return;
 		}
@@ -878,7 +880,7 @@ void UOutpostAttackSubsystem::ResolveSilentClientFallback(FActiveAttack& Entry)
 
 void UOutpostAttackSubsystem::ApplyValidatedDamage(AOutpostCharacter* Victim, const FOutpostAttackAnnouncement& Attack)
 {
-	if (!Victim || !Victim->IsAlive() || Attack.Damage <= 0.f)
+	if (!Victim || !AOutpostEnemy::IsTargetableCombatPlayer(Victim) || OutpostEnemyRules::HasDamageProtectionTag(Victim->Tags) || Attack.Damage <= 0.f)
 	{
 		return;
 	}

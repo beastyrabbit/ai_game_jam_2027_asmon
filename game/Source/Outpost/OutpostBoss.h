@@ -689,14 +689,16 @@ namespace OutpostBossRules
 	}
 
 	/**
-	 * Determines when an engaged boss encounter must reset cleanly (on player death/wipe or vacated arena).
+	 * Determines when an engaged boss encounter must reset cleanly (Auftrag I6b: solo downed OR all players in arena downed,
+	 * or arena vacated — NEVER losing quest progress, and Rescue Drones never count as living players).
 	 */
 	inline bool ShouldResetEncounter(
 		bool bEncounterEngaged,
 		int32 LivingPlayersInArena,
 		int32 TotalLivingPlayersInWorld,
 		bool bSawPlayerDeathSinceEngage,
-		double EmptyArenaSeconds)
+		double EmptyArenaSeconds,
+		int32 DownedPlayersInArena = 0)
 	{
 		if (!bEncounterEngaged)
 		{
@@ -706,11 +708,7 @@ namespace OutpostBossRules
 		{
 			return false;
 		}
-		if (TotalLivingPlayersInWorld == 0)
-		{
-			return true;
-		}
-		if (bSawPlayerDeathSinceEngage)
+		if (DownedPlayersInArena > 0 || TotalLivingPlayersInWorld == 0 || bSawPlayerDeathSinceEngage)
 		{
 			return true;
 		}
@@ -1060,6 +1058,18 @@ public:
 	/** True when any Brood Mother in World is currently winding up her Scream near Location (hatchlings hold back). */
 	static bool IsAnyBroodScreamActiveNear(const UWorld* World, const FVector& Location);
 
+	/**
+	 * Auftrag I6b (Programmierung death/drone hook): cleanly restarts any engaged boss near ArenaHint when
+	 * a solo player goes down or all group members in the boss arena are downed. Preserves all quest progress!
+	 */
+	static int32 NotifyAllPlayersDownedInBossArena(UWorld* World, const FVector& ArenaHint, float SearchRadiusCm = 3500.f);
+
+	/** Auftrag I6b: cleanly restarts every engaged boss in World without losing quest progress. */
+	static int32 ResetAllEngagedBosses(UWorld* World);
+
+	/** Auftrag I6b: true when Actor must be ignored by all enemies & bosses (e.g. Rescue Drone). */
+	static bool IsActorIgnoredByEnemies(const AActor* Actor);
+
 	/** Test helper: forces Brood Mother's throat weakspot window open or closed. */
 	void SetThroatWindowForTest(bool bOpen);
 
@@ -1135,7 +1145,12 @@ private:
 	void PerformBossSelfUnstick(const FOutpostBossDef& Def, double Now);
 	void RefreshPillarDamageVisuals();
 	void ClearPillarDamageVisuals();
-	AOutpostCharacter* FindNearestLivingPlayerInArena(const FOutpostBossDef& Def, int32& OutArenaCount, int32& OutWorldLivingCount, bool& OutAnyDeadPlayerInWorld) const;
+	AOutpostCharacter* FindNearestLivingPlayerInArena(
+		const FOutpostBossDef& Def,
+		int32& OutArenaCount,
+		int32& OutWorldLivingCount,
+		bool& OutAnyDeadPlayerInWorld,
+		int32* OutArenaDownedCount = nullptr) const;
 	void ApplyParticipantHealthScaling(const FOutpostBossDef& Def, int32 ParticipantCount);
 
 	UPROPERTY(ReplicatedUsing = OnRep_BossState)

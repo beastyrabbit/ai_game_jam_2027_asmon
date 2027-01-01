@@ -392,11 +392,16 @@ AOutpostCharacter* UOutpostBossComponent::FindNearestLivingPlayerInArena(
 	const FOutpostBossDef& Def,
 	int32& OutArenaCount,
 	int32& OutWorldLivingCount,
-	bool& OutAnyDeadPlayerInWorld) const
+	bool& OutAnyDeadPlayerInWorld,
+	int32* OutArenaDownedCount) const
 {
 	OutArenaCount = 0;
 	OutWorldLivingCount = 0;
 	OutAnyDeadPlayerInWorld = false;
+	if (OutArenaDownedCount)
+	{
+		*OutArenaDownedCount = 0;
+	}
 
 	const UWorld* World = GetWorld();
 	const AOutpostEnemy* Enemy = GetEnemyOwner();
@@ -415,19 +420,30 @@ AOutpostCharacter* UOutpostBossComponent::FindNearestLivingPlayerInArena(
 	for (TActorIterator<AOutpostCharacter> It(World); It; ++It)
 	{
 		AOutpostCharacter* Player = *It;
-		if (!Player)
+		if (!Player || OutpostEnemyRules::HasRescueDroneTag(Player->Tags))
 		{
+			// Auftrag I6b: Enemies and bosses completely ignore the Rescue Drone.
 			continue;
 		}
-		if (!Player->IsAlive())
+		const FVector PlayerLoc = Player->GetActorLocation();
+		const bool bVerticalMatch = FMath::Abs(PlayerLoc.Z - Def.FloorZ) <= 950.f;
+		const bool bInArena = bVerticalMatch && FVector::DistSquared2D(PlayerLoc, ArenaCenter) <= ActiveRadiusSq;
+
+		if (OutpostEnemyRules::IsDownedPlayerState(Player->IsAlive(), Player->Tags))
 		{
 			OutAnyDeadPlayerInWorld = true;
+			if (bInArena && OutArenaDownedCount)
+			{
+				(*OutArenaDownedCount)++;
+			}
+			continue;
+		}
+		if (!AOutpostEnemy::IsTargetableCombatPlayer(Player))
+		{
 			continue;
 		}
 		OutWorldLivingCount++;
-		const FVector PlayerLoc = Player->GetActorLocation();
-		const bool bVerticalMatch = FMath::Abs(PlayerLoc.Z - Def.FloorZ) <= 950.f;
-		if (bVerticalMatch && FVector::DistSquared2D(PlayerLoc, ArenaCenter) <= ActiveRadiusSq)
+		if (bInArena)
 		{
 			OutArenaCount++;
 			const float DistSq = FVector::DistSquared(PlayerLoc, BossLoc);
@@ -485,6 +501,67 @@ bool UOutpostBossComponent::IsAnyBroodScreamActiveNear(const UWorld* World, cons
 		}
 	}
 	return false;
+}
+
+int32 UOutpostBossComponent::NotifyAllPlayersDownedInBossArena(UWorld* World, const FVector& ArenaHint, float SearchRadiusCm)
+{
+	if (!World)
+	{
+		return 0;
+	}
+	int32 ResetCount = 0;
+	const float MaxDistSq = FMath::Square(FMath::Max(500.f, SearchRadiusCm));
+	for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
+	{
+		AOutpostEnemy* Enemy = *It;
+		if (!Enemy || !Enemy->HasAuthority() || !Enemy->IsAlive())
+		{
+			continue;
+		}
+		UOutpostBossComponent* Boss = Enemy->GetBossComponent();
+		if (!Boss || !Boss->IsActiveBoss() || !Boss->IsEncounterEngaged())
+		{
+			continue;
+		}
+		const FOutpostBossDef* Def = Boss->GetBossDef();
+		const FVector CheckCenter = Def ? Def->GetArenaCenter() : Enemy->GetActorLocation();
+		if (FVector::DistSquared2D(CheckCenter, ArenaHint) <= MaxDistSq
+			|| FVector::DistSquared2D(Enemy->GetActorLocation(), ArenaHint) <= MaxDistSq)
+		{
+			Boss->ResetBossEncounter();
+			ResetCount++;
+		}
+	}
+	return ResetCount;
+}
+
+int32 UOutpostBossComponent::ResetAllEngagedBosses(UWorld* World)
+{
+	if (!World)
+	{
+		return 0;
+	}
+	int32 ResetCount = 0;
+	for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
+	{
+		AOutpostEnemy* Enemy = *It;
+		if (!Enemy || !Enemy->HasAuthority() || !Enemy->IsAlive())
+		{
+			continue;
+		}
+		UOutpostBossComponent* Boss = Enemy->GetBossComponent();
+		if (Boss && Boss->IsActiveBoss() && Boss->IsEncounterEngaged())
+		{
+			Boss->ResetBossEncounter();
+			ResetCount++;
+		}
+	}
+	return ResetCount;
+}
+
+bool UOutpostBossComponent::IsActorIgnoredByEnemies(const AActor* Actor)
+{
+	return AOutpostEnemy::IsActorIgnoredByEnemies(Actor);
 }
 
 void UOutpostBossComponent::SetThroatWindowForTest(bool bOpen)
@@ -603,9 +680,10 @@ void UOutpostBossComponent::ServerTickBoss(float DeltaSeconds)
 		return;
 	}
 	int32 ArenaLiving = 0;
+	int32 ArenaDowned = 0;
 	int32 WorldLiving = 0;
 	bool bAnyDeadInWorld = false;
-	AOutpostCharacter* NearestInArena = FindNearestLivingPlayerInArena(*Def, ArenaLiving, WorldLiving, bAnyDeadInWorld);
+	AOutpostCharacter* NearestInArena = FindNearestLivingPlayerInArena(*Def, ArenaLiving, WorldLiving, bAnyDeadInWorld, &ArenaDowned);
 
 	if (BossState.bEncounterEngaged)
 	{
@@ -613,7 +691,7 @@ void UOutpostBossComponent::ServerTickBoss(float DeltaSeconds)
 		{
 			bSawAnyPlayerSinceEngage = true;
 		}
-		if (bAnyDeadInWorld || (bSawAnyPlayerSinceEngage && WorldLiving < LastKnownLivingPlayers))
+		if (ArenaDowned > 0 || bAnyDeadInWorld || (bSawAnyPlayerSinceEngage && WorldLiving < LastKnownLivingPlayers))
 		{
 			bSawPlayerDeathSinceEngage = true;
 		}
@@ -629,8 +707,8 @@ void UOutpostBossComponent::ServerTickBoss(float DeltaSeconds)
 			EmptyArenaSince = -1.0;
 		}
 		const double EmptyDur = EmptyArenaSince >= 0.0 ? (Now - EmptyArenaSince) : 0.0;
-		if ((bSawAnyPlayerSinceEngage || bAnyDeadInWorld) && OutpostBossRules::ShouldResetEncounter(
-			BossState.bEncounterEngaged, ArenaLiving, WorldLiving, bSawPlayerDeathSinceEngage, EmptyDur))
+		if ((bSawAnyPlayerSinceEngage || bAnyDeadInWorld || ArenaDowned > 0) && OutpostBossRules::ShouldResetEncounter(
+			BossState.bEncounterEngaged, ArenaLiving, WorldLiving, bSawPlayerDeathSinceEngage, EmptyDur, ArenaDowned))
 		{
 			ResetBossEncounter();
 			return;
@@ -1465,7 +1543,7 @@ void UOutpostBossComponent::EnforceAntiWallPin(const FOutpostBossDef& Def, const
 	for (TActorIterator<AOutpostCharacter> It(World); It; ++It)
 	{
 		AOutpostCharacter* Player = *It;
-		if (!Player || !Player->IsAlive())
+		if (!Player || !AOutpostEnemy::IsTargetableCombatPlayer(Player))
 		{
 			continue;
 		}

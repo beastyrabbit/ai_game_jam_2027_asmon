@@ -1,3 +1,24 @@
+# Übergabe Auftrag I6b (Teil Gegner): Neustart der Bosskämpfe & Rettungsdrohne ignorieren
+
+**Status:** **Geschrieben, nicht kompiliert** (kein Bau-PC in diesem Thread; Bau und Test laufen über den Thread „Bau und Test“).  
+**Branch:** `jam/gegner` — aufgebaut auf `8d01802` (alle 14 Boss-Gegenprüfungs-Punkte).
+
+- **Gegner & Bosse beachten die Rettungsdrohne nicht (`OutpostEnemyRules.h`, `OutpostEnemy.*`, `OutpostBoss.*`, `OutpostAttack.cpp`):**
+  - Jeder Nicht-`AOutpostCharacter`-Pawn/Actor (z. B. eigene `SK_Rescue`-Drohnenklasse) sowie jeder Actor mit Tag `Outpost.RescueDrone` (oder `RescueDrone`) wird in `AOutpostEnemy::IsTargetableCombatPlayer`, `AOutpostEnemy::IsActorIgnoredByEnemies`, `FOutpostEnemyFrameCache::RefreshIfNeeded`, `UOutpostBossComponent::FindNearestLivingPlayerInArena` und `UOutpostAttackSubsystem` vollständig ignoriert: kein Aufwecken, keine Zielwahl, kein Boss-Start, kein Schaden.
+  - Zusätzlich respektieren Zielwahl und `UOutpostAttackSubsystem` die Tags `Outpost.Player.Downed` (liegend), `Outpost.Player.InDialog` (I6a-Gesprächsschutz) und `Outpost.Player.SerumProtected` (3 s Schutz nach Serum-Aufstehen).
+- **Sauberer Boss-Neustart ohne Questverlust (`OutpostBoss.*`, `OutpostEnemy::ApplyBossEncounterReset`):**
+  - **Allein liegend oder alle in der Arena liegend** (`StandingInArena == 0` bei `DownedInArena > 0` oder tot) startet `ServerTickBoss` automatisch sofort `ResetBossEncounter()`. In Gruppen mit `>= 1` noch stehendem Spieler läuft der Boss weiter, damit Mitspieler/Begleiter aufhelfen können.
+  - `ResetBossEncounter()` + `ApplyBossEncounterReset()` setzen sauber zurück: **volle Solo-HP** (inkl. repliziertem `MaxHealthOverride`), **Phase 1**, **alle abgetrennten Teile** (`BrokenBossParts = 0`, `BossPartHealth` + `PartHealth` + `State.BrokenParts = 0` + `HealRevision++`), **Säulenschäden = 0**, **alle Eier, Jungtiere, Läufer und Legacy-Broodlings entfernt**, **alle ausstehenden Angriffe/Warnflächen abgebrochen**, **Start-/Deckenposition wiederhergestellt** — **ohne `UOutpostQuestSubsystem` anzutasten** (kein Questfortschritt geht verloren).
+- **Direkte Schnittstelle für Programmierung (I6b-Todessystem, ohne gesperrte Dateien anzufassen):**
+  - **Actor-Tags (optional, zusätzlich zu `!IsAlive()`):** `OutpostEnemyRules::RescueDroneTag` (`"Outpost.RescueDrone"`), `DownedPlayerTag` (`"Outpost.Player.Downed"`), `DialogProtectedTag` (`"Outpost.Player.InDialog"`), `SerumProtectedTag` (`"Outpost.Player.SerumProtected"`).
+  - **Server-Hooks:**
+    - `UOutpostBossComponent::NotifyAllPlayersDownedInBossArena(UWorld* World, const FVector& ArenaHint, float SearchRadiusCm = 3500.f)` — startet den/die aktiven Boss(e) in dieser Arena sofort sauber neu.
+    - `UOutpostBossComponent::ResetAllEngagedBosses(UWorld* World)` — startet alle aktiven Bosse der Welt sauber neu.
+    - `UOutpostBossComponent::IsActorIgnoredByEnemies(const AActor* Actor)` — gemeinsame Abfrage.
+- **Neuer Test in `OutpostBossTests.cpp`:** `Outpost.Boss.I6bDownedRestartAndDroneIgnore` (Solo liegend an der Brutmutter mit aktiver H8-Quest ohne Fortschrittsverlust, 2-Spieler-Gruppe am Porter 1/2 vs. 2/2 liegend, Rettungsdrohne ignoriert von Läufer & Bossen, direkter I6b-Hook).
+
+---
+
 # Übergabe Auftrag 10 — Gegenprüfung (14 Punkte), Kampfdauer & Munition
 
 **Status:** **Geschrieben, nicht kompiliert** (kein Bau-PC in diesem Thread; Bau und Test laufen über den Thread „Bau und Test“).  

@@ -128,6 +128,10 @@ public:
 	 * verifies ReportedPart is valid & still attached, ImpactPoint lies near that zone, and WorldStatic LOS is clear.
 	 */
 	bool ValidateReportedShotHit(const FVector& ShotOrigin, const FVector& ImpactPoint, int32 ReportedPart, float WeaponRangeCm, float LagSlackCm = 65.f) const;
+	/** Auftrag I6b: true when Player is standing, alive, not a Rescue Drone, not downed, and not dialog-protected. */
+	static bool IsTargetableCombatPlayer(const AOutpostCharacter* Player);
+	/** Auftrag I6b: true when Actor must be completely ignored by all enemies & bosses (e.g. Rescue Drone or non-combat actor). */
+	static bool IsActorIgnoredByEnemies(const AActor* Actor);
 	static constexpr int32 NumParts() { return PartCount; }
 	static constexpr int32 GetAccessoryPartIndex() { return AccessoryPart; }
 	uint32 GetLastTriggeredAttackId() const { return LastTriggeredAttackId; }

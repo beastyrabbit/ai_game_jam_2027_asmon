@@ -1221,4 +1221,152 @@ bool FOutpostBossFightDurationBalanceTest::RunTest(const FString& Parameters)
 	return !HasAnyErrors();
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostBossI6bDownedRestartAndDroneIgnoreTest,
+	"Outpost.Boss.I6bDownedRestartAndDroneIgnore",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostBossI6bDownedRestartAndDroneIgnoreTest::RunTest(const FString& Parameters)
+{
+	FBossTestWorld Harness;
+	if (!TestTrue(TEXT("Boss test world created"), Harness.Create()))
+	{
+		return false;
+	}
+	UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(Harness.World);
+	UOutpostAttackSubsystem* AttackSys = UOutpostAttackSubsystem::Find(Harness.World);
+	const UOutpostData* Data = UOutpostData::Find(Harness.World);
+	if (!TestNotNull(TEXT("QuestSubsystem available"), QuestSys)
+		|| !TestNotNull(TEXT("AttackSubsystem available"), AttackSys)
+		|| !TestNotNull(TEXT("OutpostData available"), Data))
+	{
+		return false;
+	}
+
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+	// 1. Solo downed at Brood Mother with active Quest H8:
+	//    Boss restarts cleanly (HP, phase 1, broken parts restored, eggs/adds cleared, pending attacks cancelled)
+	//    WITHOUT losing any quest progress!
+	AOutpostCharacter* SoloPlayer = Harness.World->SpawnActor<AOutpostCharacter>(FVector(-2200.f, 1200.f, -2500.f), FRotator::ZeroRotator, Params);
+	if (!TestNotNull(TEXT("Solo player spawned"), SoloPlayer))
+	{
+		return false;
+	}
+	const FString SoloKey = UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(SoloPlayer);
+	QuestSys->RegisterOrRestorePlayer(SoloKey, 0);
+	TestTrue(TEXT("Jump to h8_down_into_nest"), QuestSys->JumpToQuest(TEXT("h8_down_into_nest"), SoloKey, false));
+	TestTrue(TEXT("Complete h8_enter_nest"), QuestSys->CompleteCurrentObjectiveForPlayer(SoloKey));
+	TestTrue(TEXT("Complete h8_reach_cave (spawns BroodMother)"), QuestSys->CompleteCurrentObjectiveForPlayer(SoloKey));
+
+	AOutpostEnemy* Brood = nullptr;
+	for (TActorIterator<AOutpostEnemy> It(Harness.World); It; ++It)
+	{
+		if (It->IsAlive() && It->GetQuestEnemyTag() == FName(TEXT("Enemy.Boss.BroodMother")))
+		{
+			Brood = *It;
+			break;
+		}
+	}
+	UOutpostBossComponent* BroodBoss = Brood ? Brood->GetBossComponent() : nullptr;
+	if (!TestNotNull(TEXT("BroodMother spawned"), BroodBoss))
+	{
+		return false;
+	}
+	const float BroodSoloMaxHp = Brood->GetMaxHealth();
+	BroodBoss->ServerTickBoss(0.05f);
+	TestTrue(TEXT("BroodMother engaged with standing solo player"), BroodBoss->IsEncounterEngaged());
+
+	// Deal heavy mid-fight state: damage boss, break left scythe, spawn eggs, hatch adds, trigger pending Scream.
+	Brood->ApplyHit(OutpostBossRules::BroodScytheLeftPart, 1200.f, FVector::ForwardVector, 0.f, SoloPlayer);
+	BroodBoss->ForceSpawnBroodEggsForTest(1);
+	BroodBoss->TriggerBroodAttackForTest(TEXT("brood_scream"), FVector::ForwardVector);
+	TestTrue(TEXT("Mid-fight state dirty before player goes down"),
+		Brood->GetHealth() < BroodSoloMaxHp
+		&& BroodBoss->IsBossPartBroken(OutpostBossRules::BroodScytheLeftPart)
+		&& BroodBoss->GetActiveEggCount() > 0
+		&& !AttackSys->GetActiveAttacks().IsEmpty());
+
+	// Mark solo player downed (I6b lying state) AND spawn a Rescue Drone hovering right at the cave entrance.
+	SoloPlayer->Tags.Add(OutpostEnemyRules::DownedPlayerTag);
+	AOutpostCharacter* RescueDrone = Harness.World->SpawnActor<AOutpostCharacter>(FVector(-2200.f, 400.f, -2450.f), FRotator::ZeroRotator, Params);
+	if (TestNotNull(TEXT("Rescue drone actor spawned"), RescueDrone))
+	{
+		RescueDrone->Tags.Add(OutpostEnemyRules::RescueDroneTag);
+	}
+	TestTrue(TEXT("Rescue drone is strictly ignored by enemies & bosses (I6b)"),
+		UOutpostBossComponent::IsActorIgnoredByEnemies(RescueDrone));
+
+	BroodBoss->ServerTickBoss(0.05f);
+	TestFalse(TEXT("BroodMother cleanly restarted when solo player went down (even with Rescue Drone nearby)"),
+		BroodBoss->IsEncounterEngaged());
+	TestTrue(TEXT("BroodMother HP restored to full solo max"), FMath::IsNearlyEqual(Brood->GetHealth(), BroodSoloMaxHp, 1.f));
+	TestEqual(TEXT("BroodMother Phase reset to 1"), static_cast<int32>(BroodBoss->GetBossState().ActivePhaseNumber), 1);
+	TestEqual(TEXT("BroodMother broken parts fully restored"), static_cast<int32>(BroodBoss->GetBrokenBossParts()), 0);
+	TestEqual(TEXT("BroodMother active eggs cleared"), BroodBoss->GetActiveEggCount(), 0);
+	TestEqual(TEXT("BroodMother adds cleared"), BroodBoss->GetTotalSpawnedAdds(), 0);
+	TestEqual(TEXT("BroodMother pending attacks cancelled"), AttackSys->GetActiveAttacks().Num(), 0);
+	TestTrue(TEXT("Quest H8 remains ACTIVE with ZERO quest progress lost after boss restart (I6b)"),
+		QuestSys->IsQuestActiveForPlayer(SoloKey, TEXT("h8_down_into_nest"))
+		&& !QuestSys->IsQuestCompletedForPlayer(SoloKey, TEXT("h8_down_into_nest")));
+
+	// Hovering Rescue Drone inside the cave MUST NEVER re-engage the boss!
+	RescueDrone->SetActorLocation(FVector(-2200.f, 1600.f, -2450.f), false, nullptr, ETeleportType::TeleportPhysics);
+	BroodBoss->ServerTickBoss(0.05f);
+	TestFalse(TEXT("Rescue Drone inside cave NEVER re-engages BroodMother (I6b)"), BroodBoss->IsEncounterEngaged());
+
+	// 2. Group of 2 at The Porter: 1 downed + 1 standing -> boss keeps fighting; BOTH downed -> boss restarts!
+	SoloPlayer->Destroy();
+	AOutpostEnemy* Porter = SpawnQuestPorter(Harness.World, FVector(-5400.f, 0.f, 120.f));
+	UOutpostBossComponent* PorterBoss = Porter ? Porter->GetBossComponent() : nullptr;
+	AOutpostCharacter* AllyA = Harness.World->SpawnActor<AOutpostCharacter>(FVector(-4600.f, -150.f, 100.f), FRotator::ZeroRotator, Params);
+	AOutpostCharacter* AllyB = Harness.World->SpawnActor<AOutpostCharacter>(FVector(-4600.f, 150.f, 100.f), FRotator::ZeroRotator, Params);
+	if (!TestNotNull(TEXT("Porter spawned"), PorterBoss)
+		|| !TestNotNull(TEXT("AllyA spawned"), AllyA)
+		|| !TestNotNull(TEXT("AllyB spawned"), AllyB))
+	{
+		return false;
+	}
+	PorterBoss->ServerTickBoss(0.05f);
+	TestTrue(TEXT("Porter engaged with 2-player group"), PorterBoss->IsEncounterEngaged());
+	Porter->ApplyHit(9, 400.f, Porter->GetActorForwardVector(), 0.f, AllyA);
+
+	// AllyA goes down while AllyB is still standing: Porter MUST NOT reset yet!
+	AllyA->Tags.Add(OutpostEnemyRules::DownedPlayerTag);
+	PorterBoss->ServerTickBoss(0.05f);
+	TestTrue(TEXT("Porter stays engaged when 1 of 2 players is downed (ally can still revive) (I6b)"),
+		PorterBoss->IsEncounterEngaged());
+
+	// Now AllyB ALSO goes down (all players downed): Porter MUST restart immediately!
+	AllyB->Tags.Add(OutpostEnemyRules::DownedPlayerTag);
+	PorterBoss->ServerTickBoss(0.05f);
+	TestFalse(TEXT("Porter cleanly restarted once ALL players in arena are downed (I6b)"),
+		PorterBoss->IsEncounterEngaged());
+	TestTrue(TEXT("Porter HP fully restored after full party down"),
+		FMath::IsNearlyEqual(Porter->GetHealth(), Porter->GetMaxHealth(), 1.f));
+
+	// 3. Regular enemy ignores Rescue Drone completely (never targets or claims it).
+	const int32 RunnerIdx = Data->FindEnemyIndex(TEXT("runner"));
+	AOutpostEnemy* Runner = Harness.World->SpawnActor<AOutpostEnemy>(FVector(1000.f, 1000.f, 120.f), FRotator::ZeroRotator, Params);
+	if (TestNotNull(TEXT("Regular runner spawned"), Runner) && TestTrue(TEXT("Runner def valid"), RunnerIdx != INDEX_NONE))
+	{
+		Runner->Activate(RunnerIdx, FVector(1000.f, 1000.f, 120.f));
+		RescueDrone->SetActorLocation(FVector(1180.f, 1000.f, 120.f), false, nullptr, ETeleportType::TeleportPhysics);
+		Runner->Tick(0.05f);
+		TestNull(TEXT("Regular runner completely ignores Rescue Drone right next to it (I6b)"), Runner->GetClaimedTarget());
+		TestFalse(TEXT("Regular runner is not alerted by Rescue Drone"), Runner->IsAwake());
+	}
+
+	// 4. Direct server hook for Programmierung: NotifyAllPlayersDownedInBossArena restarts engaged boss cleanly.
+	AllyA->Tags.Remove(OutpostEnemyRules::DownedPlayerTag);
+	PorterBoss->ServerTickBoss(0.05f);
+	TestTrue(TEXT("Porter re-engaged with standing AllyA"), PorterBoss->IsEncounterEngaged());
+	const int32 Restarted = UOutpostBossComponent::NotifyAllPlayersDownedInBossArena(Harness.World, FVector(-4600.f, 0.f, 0.f));
+	TestEqual(TEXT("NotifyAllPlayersDownedInBossArena restarted Porter cleanly"), Restarted, 1);
+	TestFalse(TEXT("Porter disengaged after direct I6b hook"), PorterBoss->IsEncounterEngaged());
+
+	return !HasAnyErrors();
+}
+
 #endif
