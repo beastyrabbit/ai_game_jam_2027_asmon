@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 18:32 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 18:38 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -57,10 +57,10 @@ Stand 2027-01-01 18:32 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Wissen zu Bild- und Videogeneratoren | nur lokal | **Fertig**, Leitfaden an Concept Art gegeben |
 | 3D-Pflanzen | `pflanzen/` auf Branch `jam/pflanzen` | **80 Baumformen und 60 kleinere fertig**, dazu Schwebewesen, toter Baum, Baumsturz und 572 Platzierungen für den Kern, Commit 3cf786c. Aussehen liegt beim User. Pause bis zum Importtest in Unreal |
 | Technik und Engine | `technik/` auf Branch `jam/technik` | Hocken, Liegen und Schleichen laufen im Selbsttest, Commit 8103070. Packt gerade die Testfassung des Schießraums für den User |
-| 3D-Modelle | `modelle/` auf Branch `jam/modelle` | Zweite, wuchtige Fassung von Spare, Commit 530fb8c, liegt beim User. Ebenso zehn Waffenentwürfe. Drei bewegliche Käfer fertig. Jetzt wird Spare in Grundkörper und fünf Rüstungsteile zerlegt |
-| 3D-Welt | `welt-modelle/` auf Branch `jam/welt` | **Alle Räume des Kerns haben eine erste Fassung in 3D**, vom Landedeck bis zum Nest, Commit 51ec8bc. Jetzt Boden und Alterung innerhalb der Mauer |
+| 3D-Modelle | `modelle/` auf Branch `jam/modelle` | **Rüstungsteile lassen sich wechseln**: Grundkörper mit 01 und 05, alle 243 Mischungen geprüft, Commit 4964e35. Viel zu groß für 36 Rüstungen, wird jetzt verkleinert. Danach Härtetest mit Leicht und Schwer. Zehn Waffenentwürfe liegen beim User |
+| 3D-Welt | `welt-modelle/einbau.md` auf Branch `jam/welt` | **Der ganze Kern ist gebaut und für den Einbau beschrieben**, Commit 3a31fdb. Aussehen liegt beim User. Pause bis zum Importtest in Unreal |
 | Unreal-Funktionen nutzen | `technik/unreal-funktionen.md`, `technik/unreal-anleitungen.md` | fertig: Entscheidung je Funktion, Lizenzen, elf Aufträge U1 bis U11, Anleitungen aus 37 Videos |
-| Programmierung | Branch `jam/spiel` | Die ganze Kernkarte läuft, alle 8 Tests bestanden (4849881). Lasttest, Importwerkzeug, Schleichen und Kampf-Interface "Linie" geschrieben, Commit 9b5ed2a, **nicht kompiliert**. Jetzt Karte und Minimap |
+| Programmierung | Branch `jam/spiel` | Die ganze Kernkarte läuft, alle 8 Tests bestanden (4849881). Kampf-Interface, Karte, Lasttest, Importwerkzeug und Schleichen geschrieben, Commit 1c88eb6, **nicht kompiliert**, wird gegengelesen. Jetzt W1: echte Welt statt grauer Klötze laden |
 
 ## Nächste Schritte
 
@@ -68,7 +68,7 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 
 | Schritt | Voraussetzung | Stand |
 | --- | --- | --- |
-| 3D: Grundkörper und Spares Startrüstung in fünf Teilen | zweite Fassung von Spare fertig | **läuft**. Gemeinsame Oberflächen für alle Sets, sonst reicht der Platz nicht |
+| 3D: Rüstungen verkleinern | Grundkörper, 01 und 05 fertig | **läuft**. Roh 7,7 MB je Rüstung, Ziel höchstens 1,5 MB |
 | 3D: Härtetest für den Wechsel mit Teilen aus 03, 07 und 11, danach alle 36 Rüstungen | Grundkörper und 01 Mittel | danach |
 | U1 bis U3: Waffengriff, Oberflächen, Rüstungswechsel | Importtest 6a, Spare mit Grundkörper und zwei Sets | Für U1 liegen die Griffpunkte bereit: `Spare.json` und `Rifle.json` auf `jam/modelle`, Commit ff57276, Anleitung in `modelle/stand.md`. Wartet auf Bau-PC, danach Neon |
 | U4: MetaHuman-Kopf testen, zuerst Garrity | U3. Rohdaten der Köpfe nie ins öffentliche Repo und nie an Bildmodelle | wartet |
@@ -77,7 +77,7 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | 3D: Spare und Trupp | Einzelansichten nach `trupp-06.png` | danach, Ansichten macht der 3D-Thread |
 | 3D: The Porter und Spucker, zweite Fassung | erste Fassung gebaut | nach den Rüstungen. Porter braucht wuchtigere Beine, geschichtete Platten und ein richtiges Gesicht wie auf der Vorlage |
 | 3D: Hirte und Schütze | Entwurf des Hirten | Annahme von Main: Im Kern zuerst das Krötenvolk, der Schütze steht in `volk-waffen-01.webp`. Kommt nach The Porter |
-| 3D: Baukasten für Landedeck, Post Relief und Nest | Bilder bestätigt, Maße aus `raeume.md` | **läuft** |
+| 3D: Nest, dritte Fassung | erstes Bild aus Unreal | wartet, Notizen beim 3D-Welt-Thread |
 | Gespeicherte Karte `TheLenience` anlegen, Räume weiter aus der Textdatei laden | Aufträge 2 und 3 laufen | vor U6, danach Neon. Abgrenzung in `technik/auftraege.md` |
 | U6 und U7: Wald mit PCG, Wind, Durchlaufen, Schwebewesen | graue Räume laufen, Platzierung `kern.json` auf `jam/pflanzen` bereit, Vorgaben in `concept-art-welt/3d/arten/bewegung.md` | wartet auf den Bau-PC und den Importtest |
 | U5, U8 bis U11: Käferfüße, Licht, Ton, Masse, Editorhilfe | siehe `technik/unreal-funktionen.md` | danach |
@@ -88,7 +88,8 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | Schießraum spielen | Schleichen eingebaut, Windows-Fassung gepackt, läuft mit Proton | Technik arbeitet daran, danach ist der User dran |
 | Gegnerverhalten und Waffen, Aufträge 4 und 6 | Schießraum gefällt dem User | wartet auf den Schießraum |
 | Lebendige Welt: Bulldozer, Arbeitsszenen, Patrouillen | Räume und Schießen stimmen, KI-Begleiter für Patrouillen | geplant in `spieldetails/lebendige-welt.md` |
-| Interface in Unreal: "Linie", Karte mit Minimap (I2), danach Tasche und Figur, Hauptmenü | Entwürfe bestätigt, Engine gebaut | "Linie" geschrieben, **I2 läuft**. Schadensrichtung und Ausweich-Anzeige brauchen noch echte Werte aus dem Spiel. Tasche und Figur nach dem Ende der Runde mit dem User |
+| Interface in Unreal: "Linie", Karte mit Minimap, danach Tasche und Figur, Hauptmenü | Entwürfe bestätigt, Engine gebaut | "Linie" und Karte geschrieben, Test wartet auf den Bau-PC. Tasche und Figur nach dem Ende der Runde mit dem User |
+| W1: echte Welt und Pflanzen laden | `welt-modelle/einbau.md`, `pflanzen/README.md`, Importwerkzeug | **läuft** ohne Bau-PC. Danach Abläufe: Luke, Bulldozer, Uhr, Bodenbruch, Aufzug |
 | Kartenbilder aus der fertigen Welt neu aufnehmen, dazu Galerie und Wendelschacht | Kern in Unreal mit echten Modellen | später, bis dahin gelten die Bilder des Rohbaus |
 | Texte auf Deutsch, danach weitere Sprachen | Texte des Kerns haben sich im Spiel bewährt | später. 17 Sprachen, Prüfung durch Menschen nötig |
 | Stimmen, Musik, Geräusche | Texte sind fertig. Musik und Stimmen brauchen ein bezahltes Werkzeug | später, Platzhalter reichen |
