@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 19:42 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 19:50 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -60,11 +60,11 @@ Stand 2027-01-01 19:42 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | 3D-Modelle | `modelle/` auf Branch `jam/modelle` | **Härtetest bestanden.** Jetzt eine Nahfassung je Teil, 0798d33, 80 Prozent kleiner: 36 Rüstungen hochgerechnet 60 MB roh. Prüfung in Unreal beauftragt. **Jetzt Probe am Helm von 01 Mittel in deutlich besserer Qualität.** Zehn Waffenentwürfe liegen beim User |
 | 3D-Welt | `welt-modelle/ausbau.md` auf Branch `jam/welt` | **Neue Qualität vom User freigegeben.** Quartier fertig, 87389eb, mit neuem Esstisch, Betten, Spinden und weicheren Vorhängen. Geschätzt 43 bis 82 MB für die ganze Welt, erlaubt sind 130. Jetzt Landedeck und Nordtor, dann Innenhof, Halle, untere Ebene, Nest. Später Stoffe mit Simulation |
 | Unreal-Funktionen nutzen | `technik/unreal-funktionen.md`, `technik/unreal-anleitungen.md` | fertig: Entscheidung je Funktion, Lizenzen, elf Aufträge U1 bis U11, Anleitungen aus 37 Videos |
-| Quests und Dialoge programmieren | Branch `jam/quests` | 17 Funde bearbeitet, NPCs und Patrouillen (L1) und Daten für das Questbuch geschrieben, 6d45e0e. **Zweite Gegenprüfung läuft: Ist die Demo allein durchspielbar?** |
+| Quests und Dialoge programmieren | Branch `jam/quests` | **Zweite Prüfung: Demo allein noch nicht sicher bis zum Ende spielbar.** 16 Punkte, vor allem Laden, Aufzug nach dem Boss und das sichtbare Ende. Werden behoben. Dazu ein Test, der nach jedem Ziel speichert und neu lädt |
 | Grok testen | Branch `jam/grok-test`, Commit a250b9c, Bericht `grok-test/README.md` | **fertig.** Code gegenlesen: brauchbar, zwei echte Funde, eine falsche Erstlesart. Monsterbilder: gute Stimmung, aber andere Ansichten derselben Figur stimmen nicht. 3D: deutlich schlechter als unser Stand. Einsatz nur als zusätzlicher Gegenleser, höchstens für erste Ideen zu Monstern. Der Branch wird nicht übernommen |
-| Bau und Test | Branch `jam/bau` | **Ganze alte Welt, Pflanzen und Läufer sind in Unreal importiert**, 2dee914. Zu klären: Texturgrößen im Bericht und Kollision am Räumer. **Jetzt erster Bau des gemeinsamen Stands dae7ff9** mit Shipping und allen Tests. Danach Bilder aus dem Spiel, Rüstungen und das neue Quartier |
+| Bau und Test | Branch `jam/bau` | **Erste Bilder der echten Welt aus Unreal**, noch mit alten Oberflächen. Zwei Fehler gefunden: Pixelblöcke durch falsch berechnetes Relief und überstrahlte Räume, Korrektur beauftragt. **Zuerst Gesamtbau 3680ad6** mit Shipping und allen Tests |
 | Menüs programmieren | Branch `jam/menue` | Eingabeklasse für Tasten und Controller, 3fc5253, und alle elf Punkte der zweiten Prüfung, 089b1eb, geschrieben. Jetzt I5: Questbuch, Karte, Gebietsname, Brille und Gerät, Schlussbildschirm |
-| Programmierung | Branch `jam/spiel` | **Mit dem Schießraum zusammengeführt, dae7ff9**, wird gebaut. Jetzt elf Punkte aus der zweiten Prüfung des Inventars, dann Anschlüsse in OutpostCharacter, Aufzug |
+| Programmierung | Branch `jam/spiel` | Inventar zweimal korrigiert, 3680ad6, wird gebaut. Jetzt Anschlüsse in OutpostCharacter: Eingabe, Gegnerschaden, Bosswerte, Patience. Danach Aufzug |
 | Gegner programmieren | Branch `jam/gegner` | Teil 1 geschrieben, 380270f: Angriffe als Daten, Spucker und als Beleg eine fünfte Gegnerform nur aus Daten. Jetzt Hirte, Schütze und Gruppenverhalten |
 
 ## Nächste Schritte
@@ -106,7 +106,7 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | Leitern klettern, zuerst am Uhrturm | Technik gibt OutpostMovement frei | offen. Bis dahin löst man die Uhr am Fuß der Leiter aus |
 | Patience und Reparaturbonus an die Waffen anschließen | Korrekturen an den Quests | danach bei der Programmierung |
 | Auftrag 8: Spielen ohne Server, Speichern | Kernkarte läuft | alle neun Punkte der zweiten Prüfung laut Autor behoben, c5c17e1. Nächste Prüfung durch Bau und Tests |
-| I4a: Tasche, Ausrüstung, Umbau, Seele, Beute | Entwurf freigegeben | zweite Gegenprüfung von 678be57: noch elf Punkte, einer kritisch. Korrektur nach dem Zusammenführen |
+| I4a: Tasche, Ausrüstung, Umbau, Seele, Beute | Entwurf freigegeben | alle elf Punkte der zweiten Prüfung laut Autor behoben, 3680ad6. Nächste Prüfung durch Bau und Tests |
 | 3D: Brutmutter | Entwurf bestätigt: `seidenmantis-03.webp`, Hinweise in `concept-art-figuren/entscheidungen.md` | nach der Probe am Helm, mit demselben Verfahren |
 | Zusammenführen, bauen, importieren, packen, Lasttest | Bau-PC frei | **läuft**. Menüs, Quests und neue Commits der Programmierung erst nach den Korrekturen übernehmen |
 | Kartenbilder aus der fertigen Welt neu aufnehmen, dazu Galerie und Wendelschacht | Kern in Unreal mit echten Modellen | später, bis dahin gelten die Bilder des Rohbaus |
