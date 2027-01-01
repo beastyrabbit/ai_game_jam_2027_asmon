@@ -1,10 +1,12 @@
 # The Lenience · Bauplan
 
+Diese Pläne sind für den Bau. Die Spielerkarte soll aus der fertigen 3D-Welt entstehen. [Zoomprobe am Rohbau](spielerkarte.html) · [Lage und Maßstab von Clemency](clemency.md).
+
 Stand 01.01.2027. [Region](the-lenience.svg) · [Kern und Nest](kern.svg) · [Teile](teileliste.md) · [Räume](../spieldetails/raeume.md) · [Leben im Posten](../spieldetails/lebendige-welt.md)
 
 **Bestätigt** sind der militärische Landeplatz ohne Krater, die Hallenarchitektur, die zentrale Stellung, der dicht belegte fertige Hof, die Neststimmung und der [Blick über den Sumpfwald](../concept-art-welt/17-sumpfland.webp). Zwei Sonnen, wenig offenes Wasser und kein Schiffswrack. Soldaten arbeiten und gehen auf Patrouille.
 
-**Fest aus dem Bau übernommen** sind die grauen Räume mit Aufzug auf jam/welt, Stand aecf994. Die übrigen Positionen, Höhen, Wege und Zeiten sind die Arbeitsgrundlage für den Bau. Die Aufteilung wurde noch nicht vom User bestätigt. Die Karten sind Arbeitspläne. Ins Spiel kommen weder Markierungen für Arbeitsszenen noch Hinweise auf die Bedeutung der alten Schrift.
+**Fest aus dem Bau übernommen** sind die grauen Räume mit Aufzug auf jam/welt, Stand aecf994. Der spätere Außenbau ec5867a übernimmt Deck, Tore, Uhrturm und Terrasse. Seine Laufprobe vom Ausstieg bei (−38,212,8) zum Tor dauert 23,9 Sekunden. In diesem Stand öffnet sich die Dachtreppe erst nach dem Boss. Die übrigen Positionen, Höhen, Wege und Zeiten sind die Arbeitsgrundlage für den Bau. Die Aufteilung wurde noch nicht vom User bestätigt. Die Karten sind Arbeitspläne. Ins Spiel kommen weder Markierungen für Arbeitsszenen noch Hinweise auf die Bedeutung der alten Schrift.
 
 ## Koordinaten
 
@@ -44,7 +46,7 @@ Das alte 72 × 40 m große Deck steht auf +8 m. Die Luke öffnet südlich der Ka
 | Geschütz und Teile | (61,7,0) | Verschluss in Werkstatt (−23,44), Zuleitung am Gang (23,33), Zielkopf am Gerüst (55,37). Das Fach am Gang öffnet nach H2 zur Außenseite. Osttor bei (66,0) frei lassen |
 | Uhr | (42,12,0) | 10 × 10 m, Zifferblätter auf +63, Spitze +68. Zugang von Süden, Umgang auf +56. Der Weg bei Ost 33 bleibt offen |
 | Drei Hörner | (−46,78,0), (8,−12,0), (−7,−58,0) | Am Nordtor, am Hofschrein und hinter der Ruine. Wo der Spieler steht, darf kein Sockel in den Weg ragen |
-| Hof und Dach | (0,0,0), (0,−21,24) | Von der Galerie über einen seitlich angesetzten Treppenlauf auf die Südterrasse. Zugang am Südostbogen über +6, endet nördlich des Geländers. Abendblick schon während H2b möglich, H9 bei Nacht |
+| Hof und Dach | (0,0,0), (0,−21,24) | Von der Galerie über einen seitlich angesetzten Treppenlauf auf die Südterrasse. Zugang am Südostbogen über +6, endet nördlich des Geländers. Abendblick bei H2b vom Uhrumgang, H9 bei Nacht vom Dach |
 | Porter und Bruch | (−46,0,0) | Zwischen vier Säulen. Rampe von (−40,0,0) bis (−52,0,−6), Schleuse nach Westen |
 | Wurzelschacht | (−70,−9), Radius 9 | Mitte der Laufspur. 540° von Nord über West bis Süd, −6 bis −26 m. Am Fuß nach Osten |
 | Höhle | (−22,−18,−26) | Eingang im Westen, letzte Eier und Kabine im Osten. Drei Schutzfelsen und vier Eiergruppen an den gebauten Positionen |

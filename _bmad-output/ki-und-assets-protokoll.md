@@ -35,6 +35,7 @@ Grundlage für die öffentlichen Angaben im Beitrag. Die Fachthreads führen eig
 | 2027-01-01 | Google Antigravity (Gemini 4 Neon) | Programmcode: Laden der Räume, Sperren, Prüfskripte | ja, vorläufig |
 | 2027-01-01 | OpenAI Codex (gpt-6.3-astra) | Gegenprüfung des Programmcodes | nein, nur Prüfung |
 | 2027-01-01 | OpenAI Codex (gpt-6.3-astra), YouTube mit Gemini, Context7 | Recherche zu Unreal 5.9, Lizenzen und Videoanleitungen | nein, nur Recherche |
+| 2027-01-01 | OpenAI Codex (gpt-6.3-astra), zuvor Claude Opus 5.6, einmal GPT Image 2.6 Sunburst für einen verworfenen Atlas | Spielerkarte, Minimap und Draufsichten | ja, vorläufig. Der gemalte Atlas nicht |
 
 ## Fremde Assets, Code und Werkzeuge
 

@@ -12,9 +12,9 @@ Namen sind englisch. Kurze gemeinsame Websuche am 2027-01-01, keine vollständig
 
 ## Karte für Spieler
 
-[Spielerkarte ausprobieren](../karte/spielerkarte.html) · [Maßstab und Lage aller sechs Regionen](../karte/clemency.md)
+[Zoom am Rohbau ausprobieren](../karte/spielerkarte.html) · [Maßstab und Lage aller sechs Regionen](../karte/clemency.md)
 
-Der User möchte den ganzen Planeten samt Minimap gestalten. Der Entwurf zeigt die Oberfläche von Clemency und darauf die Insel mit allen sechs Regionen. Ihr Kartenrahmen misst vorläufig 12 × 10 km einschließlich Meer. Das goldene Quadrat in der Vorschau zeigt die Demo im Norden. Spieler sehen vom eigenen Standort aus immer nur das aktuelle Gebiet und können zur ganzen Insel herauszoomen. Die Minimap folgt ihnen vor Ort. Zeiten, Bauhinweise und Sichtlinien bleiben intern.
+Der User möchte vom ganzen Planeten mit dem Mausrad stufenlos bis zur Reichweite der Minimap zoomen. Die Größe der Inselkarte von 12 × 10 km einschließlich Meer bleibt. Der gemalte Atlas ist verworfen. Sobald die Spielwelt weit genug gebaut ist, entsteht die Karte aus senkrechten Aufnahmen der tatsächlichen Umgebung. Karte und Minimap wechseln automatisch mit dem Standort der Figur. Auf dem Berg sieht man die Oberfläche, im Stollen darunter das Innere. In Gebäuden erscheint der Grundriss des aktuellen Stockwerks. Die Minimap zeigt einen Ausschnitt derselben Karte. Unfertige Gebiete bleiben vorerst im Umriss. Zeiten, Bauhinweise und Sichtlinien bleiben intern.
 
 ## Die Demo-Region: The Lenience
 

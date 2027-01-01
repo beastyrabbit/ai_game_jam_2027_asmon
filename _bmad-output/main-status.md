@@ -49,7 +49,7 @@ Stand 2027-01-01 18:13 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Namensfindung | `name/` | **Fertig**, Kirche und Planet benannt. Der Spielname bleibt vorläufig |
 | Spieldetails | `spieldetails/` | **Fertig**, vom User freigegeben. Zuletzt dazu: Räume der unteren Ebene und des Nests, Karte und Ortsnamen. Werte, Zeiten und Maße müssen durch Probespielen bestätigt werden |
 | Concept Art: Welt | `concept-art-welt/` | Stimmung und Formen vom User bestätigt: `03-innenhof.webp`, `10-dichter-hof.webp`, `14-nest.webp`, `17-sumpfland.webp`. Richtung für den Vorposten: `07-zentrale-stellung.webp`. Prüft gerade freie Modelle. Einzelvorlagen folgen nach der Karte |
-| Karte | `karte/` | **Spielerkarte und Minimap vom User freigegeben**: gemalt, mit automatischem Wechsel zwischen draußen, Stockwerk und Untergrund. Thread bereitet die Übergabe an die Programmierung vor |
+| Karte | `karte/clemency.md`, `karte/ebenen.json` | **Vom User für den ersten Einbau freigegeben.** Echte Draufsichten der gebauten Welt statt gemaltem Atlas, Mausrad vom Planeten bis zur Minimap, automatischer Wechsel nach Raum und Stockwerk. Spielwelt 12 x 10 km inklusive Meer, Demo 1,5 x 1,5 km |
 | Interface-Design | `interface/` | Kampfbildschirm und Menüs bestätigt. Figur und Tasche gefallen dem User zum Großteil: Tasche als Raster wie in Tarkov mit Boxen zum Sortieren. Jetzt Waffen aufwerten, jedes Teil groß in 3D ansehen, fest eingebaute Extras in der Rüstung |
 | Story und Quests | `story/` | **Fertig**, vom User freigegeben: neun Hauptquests, neuer Pflichtteil H2b, 50 Nebenquests, 6 wiederholbare Aufträge, 8 Ereignisse. Gebaut werden zuerst nur die Hauptquests des Kerns und H2b |
 | Concept Art: Figuren und Gegner | `concept-art-figuren/` | Rüstungssets 1 bis 10 gefallen dem User. An 11 und 12 wird mit ihm gearbeitet: Schultern auf die Hälfte, übrige Rüstung auffälliger. Wiederbelebungsstab für den Hirten noch offen. Danach Brutmutter und Tender Ovid |
@@ -88,7 +88,8 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | Schießraum spielen | Schleichen eingebaut, Windows-Fassung gepackt, läuft mit Proton | Technik arbeitet daran, danach ist der User dran |
 | Gegnerverhalten und Waffen, Aufträge 4 und 6 | Schießraum gefällt dem User | wartet auf den Schießraum |
 | Lebendige Welt: Bulldozer, Arbeitsszenen, Patrouillen | Räume und Schießen stimmen, KI-Begleiter für Patrouillen | geplant in `spieldetails/lebendige-welt.md` |
-| Interface in Unreal: "Linie", danach Karte mit Minimap, Tasche und Figur, Hauptmenü | Entwürfe bestätigt, Engine gebaut | **"Linie" läuft** bei der Programmierung. Karte folgt nach der Übergabe, Tasche und Figur nach dem Ende der Runde mit dem User |
+| Interface in Unreal: "Linie", danach Karte mit Minimap (Auftrag I2), Tasche und Figur, Hauptmenü | Entwürfe bestätigt, Engine gebaut | **"Linie" läuft** bei der Programmierung, I2 folgt direkt danach. Tasche und Figur nach dem Ende der Runde mit dem User |
+| Kartenbilder aus der fertigen Welt neu aufnehmen, dazu Galerie und Wendelschacht | Kern in Unreal mit echten Modellen | später, bis dahin gelten die Bilder des Rohbaus |
 | Texte auf Deutsch, danach weitere Sprachen | Texte des Kerns haben sich im Spiel bewährt | später. 17 Sprachen, Prüfung durch Menschen nötig |
 | Stimmen, Musik, Geräusche | Texte sind fertig. Musik und Stimmen brauchen ein bezahltes Werkzeug | später, Platzhalter reichen |
 | Trailer | spielbarer Kern | später |

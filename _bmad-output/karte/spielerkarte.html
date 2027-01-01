@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clemency · Karte nach Standort</title>
+<style>
+@font-face{font-family:Marcellus;src:url("../interface/schriften/marcellus/Marcellus-Regular.ttf")}
+@font-face{font-family:Franklin;src:url("../interface/schriften/libre-franklin/LibreFranklin-latin.woff2");font-weight:100 900}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 Franklin,sans-serif}
+main{background:#101f24;color:#eef3eb;border-radius:var(--radius,10px);overflow:hidden}
+header,footer,.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header{padding:14px 16px;border-bottom:1px solid #354449;justify-content:space-between}
+#position{width:clamp(265px,46%,340px);font-size:13px}
+#position div,#position label{display:flex;justify-content:space-between}
+#position div button{color:#bacac7;background:none;border:0;padding:2px 0;font-size:12px}
+#position div button:hover{color:#ffe1a0}
+#position strong{font-weight:550;color:#ffe1a0}
+#height{width:100%;margin:7px 0 0;accent-color:#e9c88c;cursor:pointer}
+@media(max-width:560px){#position{width:100%}}
+h1{font:normal 23px Marcellus,serif;margin:0;color:#ffebbe}
+small{font-size:12px;color:#b8cbca}
+button{color:#d8e6e2;background:#203236;border:1px solid #415456;border-radius:5px;font:inherit;padding:7px 12px;cursor:pointer}
+button:hover,button[aria-pressed=true]{color:#ffe8b5;background:#344341;border-color:#bb9e68}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,canvas:focus-visible{outline:2px solid #ffdc88;outline-offset:-3px}
+#window{position:relative;isolation:isolate}
+#atlas{display:block;width:100%;height:clamp(365px,62vw,560px);touch-action:none;cursor:grab}
+#atlas:active{cursor:grabbing}
+#north,#ruler,#mini{position:absolute;pointer-events:none;text-align:center}
+#north{right:18px;top:15px;color:#edd39c;font:16px Marcellus,serif}
+#north svg{display:block;margin:auto}
+#ruler{left:16px;bottom:16px;font-size:12px;text-shadow:0 1px 3px #000;background:#09161ac9;padding:5px 8px 8px;border-radius:4px}
+#bar{height:5px;border:solid #e5dfc9;border-width:0 1px 2px}
+#mini{bottom:18px;right:17px;width:clamp(94px,21vw,176px);filter:drop-shadow(0 3px 8px #0008)}
+#mini canvas{width:100%;aspect-ratio:1;display:block;border-radius:50%;border:2px solid #ceb887;outline:2px solid #0d191f}
+#mini small{display:inline-block;background:#0e1e23ed;padding:3px 9px;margin-top:7px;border-radius:4px}
+footer{padding:12px 16px 16px;border-top:1px solid #354449}
+#slider{width:100%;display:flex;align-items:center;gap:12px}
+#slider input{min-width:40px;flex:1;accent-color:#e9c88c;cursor:pointer}
+#slider button{font-size:22px;line-height:20px;min-width:38px;padding:7px}
+output{font-variant-numeric:tabular-nums;min-width:88px;text-align:right}
+#hint{width:100%;font-size:13px;color:#bfd0cb;margin:2px 0}
+#places{gap:6px}
+#places button{font-size:13px}
+@media(max-width:540px){header,footer{padding:12px}button,#places button{font-size:12px;padding:7px 9px}#slider{gap:6px}#mini{right:9px;bottom:11px}#mini small{font-size:10px}#ruler{bottom:10px;left:8px}}
+</style>
+<main>
+<header>
+<div><small>3D-ROHBAU · EBENEN</small><h1 id="area">Post Relief</h1></div>
+<div id="position">
+<label for="height">Position der Figur <strong id="here" aria-live="polite"></strong></label>
+<input id="height" type="range" min="0" max="2" step="1" value="1">
+<div><button>Nest</button><button>Halle</button><button>Dach</button></div>
+</div>
+</header>
+<div id="window">
+<canvas id="atlas" tabindex="0" aria-label="Karte mit Mausrad oder Plus und Minus zoomen. Mit Maus oder Pfeiltasten verschieben."></canvas>
+<div id="north">N<svg width="20" height="28" viewBox="0 0 20 28"><path d="M10 1L1 26 10 21 19 26Z" fill="#ead7ad"/><path d="M10 1V21L19 26Z" fill="#997c51"/></svg></div>
+<div id="ruler"><span id="metres"></span><div id="bar"></div></div>
+<div id="mini"><canvas id="crop" width="352" height="352" aria-label="Minimap am Beispielstandort"></canvas><small id="diameter"></small></div>
+</div>
+<footer>
+<div id="slider"><button id="minus" aria-label="Verkleinern">−</button><input id="zoom" type="range" min="0" max="1" step="any" aria-label="Zoom vom Planeten bis zur Minimap"><button id="plus" aria-label="Vergrößern">+</button><output id="span" title="Kürzere Bildseite"></output></div>
+<div class="row" id="places"><button id="planet">Planet</button><button id="island">Insel</button><button id="core">Übersicht</button><button id="locate">Zum Pfeil</button><button id="inset" aria-pressed="true">Minimap</button></div>
+<p id="hint">Oben die Figur versetzen. Karte und Minimap folgen dem Standort. Mit dem Mausrad zoomen und mit der Maus ziehen.</p>
+</footer>
+</main>
+<img id="base" src="post-relief.webp" hidden alt="">
+<img id="hall" src="halle.webp" hidden alt="">
+<img id="below" src="under-relief.webp" hidden alt="">
+<script>
+const $=id=>document.getElementById(id);
+const canvas=$('atlas'),ctx=canvas.getContext('2d'),hud=$('crop').getContext('2d');
+const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+const format=m=>m>=1000?(m/1000).toLocaleString('de-DE',{maximumFractionDigits:1})+' km':Math.round(m)+' m';
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+let w,h,side,lower,upper,x,y,z,frame,goal;
+// Three actual floor contacts in graybox.json at the same east/south point.
+// A game client will supply the actor's current support zone and position.
+const player={pos:[-2,15],angle:180};
+const contacts=[
+ {zone:'nest6_hoehle',height:-26,name:'Nest'},
+ {zone:'raum4_innenhof',height:0,name:'Halle'},
+ {zone:'aussen_dach',height:24,name:'Dach'}
+];
+const floors={
+ outside:{image:$('base'),bounds:[-100,-240,190,330],near:176,home:[-5,-74,360]},
+ hall:{image:$('hall'),bounds:[-100,-240,190,330],near:88,home:[-15,-16,125]},
+ nest:{image:$('below'),bounds:[-100,-20,120,80],near:44,home:[-36,18,120]}
+};
+function layerFor(zone){
+ if(/^(nest|schleusentor|wandbild)/.test(zone))return 'nest';
+ if(/^(raum|rueckweg|bodenplatte_porter|porter_sperre|letzte_tuer|tuer_rueckweg)/.test(zone))return 'hall';
+ return 'outside';
+}
+let level=layerFor(contacts[1].zone);
+// Old planning contours only. Local coordinates in metres, east and south positive.
+let seed=73;
+const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+function coast(points,jitter){
+ const seg=(a,b,n)=>{if(!n)return 'L'+b.join(' ');
+ const dx=b[0]-a[0],dy=b[1]-a[1],f=(rand()-.5)*jitter;
+ const m=[Math.round((a[0]+b[0])/2+dy*f),Math.round((a[1]+b[1])/2-dx*f)];
+ return seg(a,m,n-1)+seg(m,b,n-1)};
+ return 'M'+points[0].join(' ')+points.map((a,i)=>seg(a,points[(i+1)%points.length],3)).join('')+'Z';
+}
+function coastline(){
+ return coast([[69,222],[112,161],[189,139],[244,72],[310,106],[396,64],[447,93],[568,42],[638,60],[695,140],[811,123],[854,188],[917,255],[856,330],[907,400],[882,519],[821,570],[777,546],[747,623],[794,692],[691,748],[609,731],[523,765],[440,728],[358,747],[287,682],[199,677],[113,646],[64,547],[102,471],[66,398],[130,331],[95,283]],.34);
+}
+const shores=[
+ [[31,117],[96,53],[159,87],[229,50],[279,82],[327,103],[354,167],[280,193],[268,260],[235,279],[210,231],[167,213],[147,171],[78,167]],
+ [[280,278],[341,239],[397,286],[357,334],[365,397],[298,465],[270,416],[253,342],[225,317]],
+ [[434,131],[478,87],[568,113],[642,63],[748,79],[786,120],[895,129],[910,190],[814,179],[778,212],[713,237],[685,295],[626,240],[602,178],[561,213],[495,180],[490,149]],
+ [[532,326],[565,301],[619,333],[662,395],[594,458],[529,415],[477,420],[446,375]],
+ [[758,347],[820,284],[881,327],[931,390],[903,452],[844,422],[802,441],[799,399]],
+ [[107,311],[152,286],[166,305],[134,335],[89,341]],
+ [[377,87],[417,59],[442,77],[413,104]],
+ [[706,368],[727,358],[736,401],[708,396]]
+ ];
+const island=new Path2D(coastline());
+seed=73;
+const continents=shores.map(p=>new Path2D(coast(p,.71)));
+const locations=[['The Lenience',0,0],['Plenty',-4700,1350],['Deep Kindness',-4650,5450],
+ ['Safe Arrival',2650,3900],['The Glass Wood',700,6500],['Forbearance',-1100,3000]];
+function limits(){
+ side=Math.min(w,h);
+ lower=Math.log2(Math.min(w/28800000,h/14400000)*.94);
+ upper=Math.log2(side/floors[level].near);
+}
+function surface(c,scale,cx,cy,originX,originY,opacity){
+ const f=floors[level], [left,top,width,height]=f.bounds;
+ if(!f.image.naturalWidth)return;
+ c.save();
+ c.globalAlpha=opacity;
+ c.drawImage(f.image,originX+(left-cx)*scale,originY+(top-cy)*scale,width*scale,height*scale);
+ c.restore();
+}
+function arrow(c,px,py,s){
+ c.save();c.translate(px,py);c.rotate(player.angle*Math.PI/180);c.scale(s,s);
+ c.shadowBlur=6;c.shadowColor='#081619';c.fillStyle='#ffedb5';c.strokeStyle='#172327';c.lineWidth=2;
+ c.beginPath();c.moveTo(13,0);c.lineTo(-9,-8);c.lineTo(-5,0);c.lineTo(-9,8);c.closePath();c.stroke();c.fill();
+ c.restore();
+}
+function minimap(){
+ const f=floors[level];
+ hud.fillStyle='#101e23';hud.fillRect(0,0,352,352);
+ surface(hud,352/f.near,...player.pos,176,176,1);
+ arrow(hud,176,176,2.1);
+ $('diameter').textContent='Ø '+format(f.near);
+}
+function draw(){
+ const scale=2**z, span=side/scale, f=floors[level];
+ const px=e=>w/2+(e-x)*scale,py=s=>h/2+(s-y)*scale;
+ const fade=(a,b)=>clamp(Math.log(span/a)/Math.log(b/a),0,1);
+ const bg=ctx.createRadialGradient(w/2,h/2,0,w/2,h/2,Math.max(w,h)*.75);
+ bg.addColorStop(0,'#1b3338');bg.addColorStop(1,'#08151b');
+ ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+ function outline(paths,unit,ox,oy,alpha){
+   if(alpha<=0)return;
+   ctx.save();ctx.translate(px(ox),py(oy));ctx.scale(scale*unit,scale*unit);
+   ctx.lineWidth=1.2/(scale*unit);ctx.fillStyle='#324c4e';ctx.strokeStyle='#749690';ctx.globalAlpha=alpha;
+   for(const p of paths){ctx.fill(p);ctx.stroke(p)}
+   ctx.restore();
+ }
+ outline(continents,30000,-14400000,-8100000,fade(1500000,4500000));
+ outline([island],12.5,-7000,-2000,fade(1900,6500));
+ $('mini').style.visibility=span>2000?'hidden':'visible';
+ $('inset').disabled=span>2000;
+ const occupied=[];
+ function label(text,e,s,alpha,dir=1,marked=true){
+   const a=px(e),b=py(s);
+   if(alpha<=.01||a<0||b<0||a>w||b>h)return;
+   ctx.save();ctx.globalAlpha=alpha;
+   ctx.font=(w<480?'14':'16')+'px Marcellus,serif';ctx.textAlign='center';ctx.textBaseline='middle';
+   const length=ctx.measureText(text).width+14;
+   const mid=clamp(a,8+length/2,w-8-length/2),ty=clamp(b+(marked?dir*22:0),16,h-16);
+   if(!occupied.some(([u,v,d])=>Math.abs(mid-u)<(length+d)/2+4&&Math.abs(ty-v)<26)){
+     ctx.fillStyle='#0c191ede';ctx.beginPath();ctx.roundRect(mid-length/2,ty-12,length,24,4);ctx.fill();
+     ctx.fillStyle='#f6e8c9';ctx.fillText(text,mid,ty);
+     occupied.push([mid,ty,length]);
+   }
+   if(marked){ctx.fillStyle='#ffdfa1';ctx.beginPath();ctx.arc(a,b,3.3,0,2*Math.PI);ctx.fill()}
+   ctx.restore();
+ }
+ const detail=1-fade(2100,4500);
+ surface(ctx,scale,x,y,w/2,h/2,detail);
+ if(span>1400){
+   label('The Lenience',0,0,fade(1400,3000),-1);
+ }
+ for(const [name,e,s] of locations.slice(1))label(name,e,s,1-fade(17000,46000));
+ const [playerX,playerY]=player.pos;
+ if(px(playerX)<0||px(playerX)>w||py(playerY)<0||py(playerY)>h){
+   const dx=px(playerX)-w/2,dy=py(playerY)-h/2;
+   const t=Math.min((w/2-24)/Math.abs(dx),(h/2-27)/Math.abs(dy));
+   ctx.save();ctx.translate(w/2+dx*t,h/2+dy*t);ctx.rotate(Math.atan2(dy,dx));
+   ctx.beginPath();ctx.moveTo(-5,-6);ctx.lineTo(3,0);ctx.lineTo(-5,6);
+   ctx.strokeStyle='#e3cc99';ctx.lineWidth=2;ctx.stroke();ctx.restore();
+ }
+ if(level==='outside'){
+   const alpha=(1-fade(550,1550));
+   label('Soft Landing',-38,-210,alpha,-1,false);
+   label('Nordtor',-38,-88,alpha,1,false);
+   label('Post Relief',0,0,1-fade(700,2000),-1);
+   label('Uhrturm',42,-12,1-fade(235,315),-1);
+ }else if(level==='hall'){
+   label('Eingang',-38,-63,1-fade(190,420),-1);
+   label('Abstieg',-46,0,1-fade(130,320),1);
+   label('Halle',0,-23,1-fade(175,420),-1);
+ }else{
+   label('Under Relief',-22,39,1-fade(140,650),1,false);
+   label('Aufzug',8,18,1-fade(130,320),-1);
+ }
+ if(detail>.01){ctx.globalAlpha=detail;arrow(ctx,px(player.pos[0]),py(player.pos[1]),1);ctx.globalAlpha=1}
+ const [left,top,width,height]=f.bounds;
+ const away=px(left+width)<0||px(left)>w||py(top)>h||py(top+height)<0;
+ if(away&&span<3000){
+   ctx.save();ctx.textAlign='center';ctx.fillStyle='#ccdad7';ctx.font='14px Franklin,sans-serif';
+   ctx.fillText('Hier liegt noch keine Aufnahme vor.',w/2,h/2+65);ctx.restore();
+ }
+ $('area').textContent=span>150000?'Clemency':span>3200?'Insel · Entwurf':away?'Noch nicht gebaut':
+     span>950?'The Lenience':level==='nest'?'Under Relief':level==='hall'?'Post Relief · Halle':y<-150?'Soft Landing':'Post Relief';
+ $('zoom').value=(z-lower)/(upper-lower);
+ $('span').textContent=format(span);
+ $('zoom').setAttribute('aria-valuetext',format(span)+' Sichtweite');
+ const max=90/scale,unit=10**Math.floor(Math.log10(max));
+ const length=unit*(max/unit>=5?5:max/unit>=2?2:1);
+ $('metres').textContent=format(length);$('bar').style.width=length*scale+'px';
+}
+function stop(){cancelAnimationFrame(frame);goal=null}
+function apply(cx,cy,zoom){
+ z=clamp(zoom,lower,upper);
+ const boundX=Math.max(0,14400000-w/(2*2**z)),boundY=Math.max(0,7200000-h/(2*2**z));
+ x=clamp(cx,-boundX,boundX);y=clamp(cy,-boundY,boundY);
+ draw();
+}
+function animate(cx,cy,target,anchor=null){
+ stop();
+ const t0=performance.now(),start=z,x0=x,y0=y;
+ goal=clamp(target,lower,upper);
+ const duration=reduced.matches?0:anchor?155:Math.min(1050,250+Math.abs(goal-z)*52);
+ function step(t){
+   const p=duration?clamp((t-t0)/duration,0,1):1;
+   const u=1-(1-p)**3, next=start+(goal-start)*u;
+   if(anchor){
+     const delta=2**(-start)-2**(-next);
+     apply(x0+anchor[0]*delta,y0+anchor[1]*delta,next);
+   }else{
+     // Recenter early when zooming in and late when zooming out.
+     const ratio=2**(start-goal);
+     const r=Math.abs(ratio-1)<1e-5?u:(2**(start-next)-1)/(ratio-1);
+     apply(x0+(cx-x0)*r,y0+(cy-y0)*r,next);
+   }
+   if(p<1) frame=requestAnimationFrame(step);
+   else goal=null;
+ }
+ step(t0);
+}
+function zoomBy(amount,a=0,b=0){animate(x,y,(goal??z)+amount,[a,b])}
+canvas.addEventListener('wheel',e=>{
+ e.preventDefault();
+ const rect=canvas.getBoundingClientRect();
+ const delta=e.deltaY*(e.deltaMode===1?20:e.deltaMode===2?h:1);
+ let a=e.clientX-rect.left-w/2,b=e.clientY-rect.top-h/2;
+ // From orbit a single pixel covers kilometres. Keep a targeted pin in place.
+ const scale=2**z,dx=a+x*scale,dy=b+y*scale;
+ if(delta<0 && side/scale>1800 && (Math.hypot(dx,dy)<14 || (Math.abs(dx)<54 && Math.abs(dy+22)<13))){
+   a=-x*scale;b=-y*scale;
+ }
+ zoomBy(clamp(-delta/172,-1.3,1.3),a,b);
+},{passive:false});
+let drag;
+canvas.onpointerdown=e=>{
+ if(e.button!==0||drag)return;
+ stop();canvas.setPointerCapture(e.pointerId);drag=[e.pointerId,e.clientX,e.clientY];
+};
+canvas.onpointermove=e=>{
+ if(drag?.[0]!==e.pointerId)return;
+ apply(x-(e.clientX-drag[1])/2**z,y-(e.clientY-drag[2])/2**z,z);
+ drag=[e.pointerId,e.clientX,e.clientY];
+};
+canvas.onlostpointercapture=()=>drag=null;
+canvas.onkeydown=e=>{
+ const move={ArrowRight:[1,0],ArrowLeft:[-1,0],ArrowDown:[0,1],ArrowUp:[0,-1]}[e.key];
+ if(move){stop();apply(x+move[0]*48/2**z,y+move[1]*48/2**z,z)}
+ else if(['+','=','-'].includes(e.key))zoomBy(e.key==='-'?-1:1);
+ else return;
+ e.preventDefault();
+};
+$('zoom').oninput=e=>{stop();apply(x,y,lower+(upper-lower)*Number(e.target.value))};
+$('minus').onclick=()=>zoomBy(-1);
+$('plus').onclick=()=>zoomBy(1);
+$('planet').onclick=()=>animate(0,0,lower);
+$('island').onclick=()=>animate(-1000,3000,Math.log2(.91*Math.min(w/12000,h/10000)));
+$('locate').onclick=()=>animate(...player.pos,upper);
+$('core').onclick=()=>{const [cx,cy,m]=floors[level].home;animate(cx,cy,Math.log2(side/m))};
+$('height').oninput=()=>place(contacts[Number($('height').value)]);
+document.querySelectorAll('#position button').forEach((button,index)=>{
+ button.onclick=()=>{$('height').value=index;$('height').oninput()};
+});
+$('inset').onclick=()=>{
+ $('mini').hidden=!$('mini').hidden;
+ $('inset').setAttribute('aria-pressed',String(!$('mini').hidden));
+};
+function place(contact){
+ stop();
+ const near=z===undefined || Math.abs(z-upper)<.001;
+ level=layerFor(contact.zone);
+ const text=contact.name+' · '+(contact.height>0?'+':'')+contact.height+' m';
+ $('here').textContent=text;
+ $('height').setAttribute('aria-valuetext',text);
+ limits();
+ minimap();
+ // While browsing a wide map, moving the player does not change the viewport.
+ if(near && (z===undefined || Math.hypot(x-player.pos[0],y-player.pos[1])<.01))apply(...player.pos,upper);
+ else apply(x,y,z);
+}
+function resize(){
+ stop();
+ const oldSpan=side/2**z,dpr=Math.min(devicePixelRatio||1,2);
+ w=canvas.clientWidth;h=canvas.clientHeight;
+ canvas.width=w*dpr;canvas.height=h*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
+ limits();
+ if(!oldSpan)place(contacts[Number($('height').value)]);
+ else apply(x,y,Math.log2(side/oldSpan));
+}
+resize();
+new ResizeObserver(resize).observe(canvas);
+for(const f of Object.values(floors))f.image.onload=()=>{minimap();draw()};
+document.fonts.ready.then(draw);
+</script>
+</html>
