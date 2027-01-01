@@ -398,8 +398,13 @@ void FOutpostEndingSequencer::SkipCurrentPhase(
 {
 	if (Phase == EOutpostEndingPhase::RoofScene)
 	{
-		// Ensure all three horizon targets and rings are switched ON even if skipped!
-		NotifyCampaignEndingUnlocked(Config, OutNewSwitches, OutNewRings);
+		// Finding 2 (a736475): Never shortcut RoofScene -> TitleCard before authoritative bShouldShowEnding unlocks the ending.
+		// During RoofScene, Esc/B skips only through the dialog system (handled in UOutpostEndingSubsystem::SkipCurrentPhase).
+		if (bEndingUnlocked)
+		{
+			NotifyCampaignEndingUnlocked(Config, OutNewSwitches, OutNewRings);
+		}
+		return;
 	}
 	else if (Phase == EOutpostEndingPhase::TitleCard)
 	{
@@ -1876,13 +1881,69 @@ void UOutpostEndingSubsystem::RestorePlayerCamera()
 void UOutpostEndingSubsystem::SkipCurrentPhase()
 {
 	UOutpostAudio::PlayUi(this, FName(TEXT("ui_click")));
-	if (Sequencer.Phase == EOutpostEndingPhase::RoofScene)
+	if (Sequencer.Phase == EOutpostEndingPhase::RoofScene && !Sequencer.bEndingUnlocked)
 	{
-		ResumeDialogIfPausedForHorizon();
-		if (bCastPlacedOnRoof && !bCastFacingHorizon)
+		// Finding 2 (a736475): Never shortcut RoofScene -> TitleCard before authoritative bShouldShowEnding!
+		// If paused between H9-11 and H9-12 while horizon beacons light up, complete the beacon beat and resume H9-12.
+		if (bPausedDialogForHorizon)
 		{
-			PositionCastOnRoof(true);
+			TArray<FName> NewSw;
+			TArray<int32> NewRings;
+			for (const FString& SwStr : Config.SwitchOrder)
+			{
+				const FName Sw(*SwStr);
+				if (!Sw.IsNone() && !Sequencer.ActivatedSwitches.Contains(Sw))
+				{
+					Sequencer.ActivatedSwitches.Add(Sw);
+					NewSw.Add(Sw);
+				}
+			}
+			for (const FOutpostEndingRingDelayDef& R : Config.RingDelays)
+			{
+				if (!Sequencer.ActivatedRings.Contains(R.RingIndex))
+				{
+					Sequencer.ActivatedRings.Add(R.RingIndex);
+					NewRings.Add(R.RingIndex);
+				}
+			}
+			Sequencer.bAllHorizonTargetsActivated = Sequencer.AreAllHorizonTargetsActivated(Config);
+			ProcessTriggeredEvents(NewSw, NewRings);
+			if (bCastPlacedOnRoof && !bCastFacingHorizon)
+			{
+				PositionCastOnRoof(true);
+			}
+			ResumeDialogIfPausedForHorizon();
+			return;
 		}
+
+		// Otherwise forward Esc/B strictly through the dialog system (RPC on client, per-player channel on server/standalone).
+		UWorld* World = GetEndingWorld();
+		if (World && World->IsGameWorld())
+		{
+			APlayerController* PC = GetGameInstance() ? GetGameInstance()->GetFirstLocalPlayerController(World) : nullptr;
+			const FString LocalPCKey = PC ? UOutpostQuestSubsystem::ResolvePlayerKey(PC) : FString();
+			const bool bUseControllerRpc = PC && (ActivePlayerKey.IsEmpty() || ActivePlayerKey.Equals(LocalPCKey, ESearchCase::CaseSensitive));
+			if (bUseControllerRpc)
+			{
+				if (UOutpostQuestControllerComponent* QuestCtrl = PC->FindComponentByClass<UOutpostQuestControllerComponent>())
+				{
+					QuestCtrl->RequestSkipDialog();
+					return;
+				}
+			}
+			if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(World))
+			{
+				if (!ActivePlayerKey.IsEmpty())
+				{
+					Dialog->SkipCurrentLineForPlayer(ActivePlayerKey);
+				}
+				else
+				{
+					Dialog->SkipCurrentLine();
+				}
+			}
+		}
+		return;
 	}
 	TArray<FName> NewSw;
 	TArray<int32> NewRings;
