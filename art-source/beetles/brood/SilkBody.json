@@ -1,0 +1,53 @@
+{
+  "static_surface_pairs_clear": 104,
+  "lower_edges_cm": {
+    "Abdomen": 43.73,
+    "Crown": 322.42,
+    "Silk": 46.29,
+    "Ribs": 78.35,
+    "Tail": 242.42,
+    "Eggs": 74.81
+  },
+  "clearance_cm": 43.73,
+  "static_study": true,
+  "support_cm": {
+    "Leg_1_L": 0.0,
+    "Leg_1_R": 0.0,
+    "Leg_2_L": 0.0,
+    "Leg_2_R": 0.0,
+    "Leg_3_L": 0.0,
+    "Leg_3_R": 0.0,
+    "Leg_4_L": 0.0,
+    "Leg_4_R": 0.0
+  },
+  "abdomen_min_cm": 43.73,
+  "triangles": {
+    "Face": 135528,
+    "Scythe_L": 47584,
+    "Scythe_R": 47584,
+    "Abdomen": 6400,
+    "Crown": 7200,
+    "Eggs": 84480,
+    "Held_egg": 1536,
+    "Leg_1_L": 7776,
+    "Leg_1_R": 7776,
+    "Leg_2_L": 7776,
+    "Leg_2_R": 7776,
+    "Leg_3_L": 7776,
+    "Leg_3_R": 7776,
+    "Leg_4_L": 7776,
+    "Leg_4_R": 7776,
+    "Ribs": 25056,
+    "Silk": 25584,
+    "Tail": 720,
+    "Tending_L": 3936,
+    "Tending_R": 3936,
+    "Thorax": 5776
+  },
+  "dimensions_cm": [
+    2271.19,
+    1145.76,
+    609.54
+  ],
+  "total_triangles": 457528
+}

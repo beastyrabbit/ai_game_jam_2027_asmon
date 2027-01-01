@@ -151,3 +151,7 @@ OpenAI Codex (gpt-6.3-astra), Blender 5.2.1, Python und NumPy für die beiden Gr
 ## The Porter 02 · Überarbeitung des Panzers · 1. Januar 2027
 
 OpenAI Codex (gpt-6.3-astra), Blender 5.2.1, Python und NumPy für die gewölbten Schuppen, das Verdecken des beweglichen Übergangs, die Anpassung von Kopf und Krallen und die Berechnung von Normalenbildern aus dichteren Höhenfeldern. Erneute Kontaktprüfung der vier Stufen und acht Bruchstücke. Cycles, cwebp und FFmpeg für die Ansichten. Keine neuen fremden Assets oder Bildanfragen.
+
+## Brutmutter · Kopfkorrektur und Körperprobe
+
+OpenAI Codex (gpt-6.3-astra) für die Änderungen an den Blender-Skripten, den Vergleich mit der Zeichnung, Prüfungen und Dokumentation. Eigene Kopf- und Fangarmprobe aus `art-source/beetles/brood/` nach der bereits verzeichneten Projektzeichnung `seidenmantis-03.webp` weiterverwendet. Schlitzaugen, Verteilung der Risse, Brust, acht Beine, Eileib, Hornbänder, Seide und kleine Greifarme mit Python und NumPy in Blender 5.2.1 erzeugt. Bilder mit Cycles und cwebp. Keine neuen fremden Assets oder Bildanfragen.

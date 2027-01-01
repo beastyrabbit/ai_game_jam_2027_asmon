@@ -2,6 +2,34 @@
 
 Stand 1. Januar 2027. Ob ein Modell gut aussieht, entscheidet der User. Für Spare sind der Grundkörper und drei vollständige Rüstungen und drei weitere Einzelteile zum Mischen bereit.
 
+## Brutmutter · Seidenmantis 03 als Körperprobe
+
+[Schräg vorn](bilder/brutmutter-03-whole.webp) · [Seite](bilder/brutmutter-03-profile.webp) · [Vorn](bilder/brutmutter-03-frontal.webp) · [Oben](bilder/brutmutter-03-overhead.webp) · [Augen von unten](bilder/brutmutter-03-schlitz.webp) · [Statischer Körper](../../art-source/beetles/brood/SilkBody.blend) · [Maße](../../art-source/beetles/brood/SilkBody.json) · [Bewegliche Kopfprobe](../../art-source/beetles/brood/SilkStudy.blend) · [Prüfung der Kopfprobe](../../art-source/beetles/brood/SilkStudy-contacts.json)
+
+**Zur Beurteilung der Form.** Die Seitenansicht von `seidenmantis-03.webp` gibt die Bodenhaltung vor. Vier Beinpaare tragen den Eileib, die beiden Sicheln stehen leicht versetzt. Zwei kurze Arme halten ein einzelnes Ei. Eigener Vorschlag für den Maßstab mit ausgefahrenen Sicheln rund 22,71 m lang, 11,46 m breit und 6,10 m hoch. Die Höhle ist mit etwa 40 m Breite und 20 m Höhe geplant. Der Platz für Felsen, Spieler und den Sturz bleibt im Spiel zu prüfen. Die Sicheln wirken im Profil kürzer, die Eier sitzen sichtbarer auf der Oberfläche und die Beine sind einfacher geformt als in der Zeichnung.
+
+**Standprobe.** Alle acht Füße erreichen die Bodenebene. Der tiefste Punkt des Eileibs liegt 43,73 cm darüber, die Seide bei 46,29 cm und das tiefste Ei am Hinterleib bei 74,81 cm. 104 Paarprüfungen in Blender finden keine sich schneidenden Flächen zwischen den acht Beinen, beiden Sicheln, beiden kleinen Armen und dem Kopf sowie zwischen diesen Teilen und den Eiern am Hinterleib oder der Seide. Ausgenommen sind die gewollten Übergänge in Brust, Hinterleib und Hornbänder, das gehaltene Ei und die Schichten im Eileib selbst. Der statische Entwurf mit 457.528 Dreiecken belegt 10.713.478 Byte als Blender-Datei. Es gibt noch keine Deckenpose, Ganzkörperbewegung, Detailstufen oder Spielfassung. Die Gestaltung ist offen.
+
+**Getrennte Kopfprobe.** Die Augen leuchten auch von unten als schmale Schlitze. Jede Kopfplatte bekommt einen anderen Ausschnitt und Verlauf der Risse. In der eigenen Datei mit 6.645.261 Byte bleiben Kopf und eine Sichel beweglich. 135.528 und 47.584 Dreiecke, 7.613.502 Byte im Testexport einschließlich Bildern und Bewegung. Nach erneutem Einlesen an 121 Zeitpunkten mit 20 bewegten Knochen blieben die Lider frei. Die gemessenen Kontakte liegen an den erlaubten Gelenken. Das gilt nur für die separate Probe. Die ältere Kopfprobe und ihre Exporte bleiben erhalten.
+
+Neubau in einem eigenen Ordner. Der erste Befehl erzeugt die neue Kopfprobe dort als `Silk03.blend`, im Repository separat als `SilkStudy.blend` abgelegt. Ohne `study` erzeugt er die frühere Fassung. Der letzte Befehl baut den Körper aus der Kopfprobe im Ausgabeordner.
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 nice -n 15 blender -b --factory-startup -t 5 --python-exit-code 1 -P art-source/beetles/brood/build.py -- /tmp/dch-silk-study study
+```
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 nice -n 15 blender -b --factory-startup -t 5 --python-exit-code 1 -P art-source/beetles/brood/check.py -- /tmp/dch-silk-study
+```
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 nice -n 15 blender -b --factory-startup -t 5 --python-exit-code 1 -P art-source/beetles/brood/show.py -- /tmp/dch-silk-study
+```
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 nice -n 15 blender -b --factory-startup -t 5 --python-exit-code 1 -P art-source/beetles/brood/blockout.py -- /tmp/dch-silk-study
+```
+
 ## Charakter-Editor · Passprobe mit Set 01 Mittel
 
 [Sechs Körper](bilder/spare-fit01-line.webp) · [Vier Haltungen einschließlich Stand](bilder/spare-fit01-poses.webp) · [Maße und Größen](../../art-source/export/fit01/Fit01.json) · [Messwerte](../../art-source/export/fit01/checks.json) · [Form und Gelenke](../../art-source/soldiers/fit01/proportions.py)

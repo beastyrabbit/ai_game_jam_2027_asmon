@@ -5,6 +5,7 @@ from meshkit import interp
 
 bones = {}
 panels = []
+study = False
 module = "Head"
 ivory, horn, skin, amber, cornea, pupil, resin = range(7)
 
@@ -50,6 +51,15 @@ def add(owner, mat, p, mask=None):
         p[..., 0] += 16 * np.clip((404 - p[..., 2]) / 23, 0, 1)
     if module == "Head" and not owner.startswith(("antenna", "whip", "palp")):
         p = wedge(p)
+    if study and module == "Head" and owner == "skull":
+        for sign in (-1, 1):
+            c, _, axis = eye_fit(sign)
+            d = p - c
+            axial = (d @ axis)[..., None] * axis
+            distance = np.linalg.norm(
+                axial / 1.49 + (d - axial) / 0.61, axis=-1, keepdims=True
+            )
+            p = c + d * np.maximum(1, 11.65 / np.maximum(0.01, distance))
     panels.append(("Head" if module == "Eye" else module, owner, mat, p, mask))
 
 
@@ -126,6 +136,13 @@ def spine(owner, mat, rows, n=22, m=22):
     return sweep(owner, mat, rows, n=n, m=m, flute=0.125)
 
 
+def eye_fit(s):
+    center = wedge(np.array([64.0, s * 29, 427.0])) + np.array([4.3, 1.8 * s, 0.75])
+    normal = norm(np.array([1.0, 0.41 * s, -0.69]))
+    across = norm(np.array([-0.10, s, 0.64]))
+    return center, normal, norm(across - normal * (normal @ across))
+
+
 def eyes(s, label):
     # The lids slide around the same sphere as the eye. Nested radii keep the surfaces apart.
     center = np.array([64, s * 29, 427.0])
@@ -153,11 +170,15 @@ def eyes(s, label):
     global module
     module = "Eye"
     center = wedge(center)
+    first = len(panels)
+    if study:
+        center, normal, across = eye_fit(s)
+        up = np.cross(normal, across) * s
     oval("skull", pupil, center, (9.1, 9.1, 9.1))
     # A recessed dark limbus underneath the sliding upper and lower shields.
     patch("skull", pupil, 14.05, 1.42, 1.26)
     patch("skull", cornea, 14.18, 1.35, 0.96, tilt=True)
-    patch("skull", amber, 14.3, 0.78, 0.20, tilt=True)
+    patch("skull", amber, 14.3, 1.17 if study else 0.78, 0.20, tilt=True)
     patch("skull", pupil, 14.45, 0.048, 0.24, tilt=True)
     for sign, tag in [(1, "upper"), (-1, "lower")]:
         key = bone(tag + "_lid_" + label, "skull", center)
@@ -165,6 +186,11 @@ def eyes(s, label):
         patch(key, horn, 14.97 if sign > 0 else 14.76, 1.36, 0.59, el=sign * 0.746)
         patch(key, ivory, 15.10 if sign > 0 else 14.86, 1.34, 0.53, el=sign * 0.782)
 
+    if study:
+        # Stretch parallel to the hinge. This commutes with the blink rotation.
+        for _, _, _, p, _ in panels[first:]:
+            rel = p - center
+            p[:] = center + 0.61 * rel + 0.88 * (rel @ across)[..., None] * across
     module = "Head"
 
 

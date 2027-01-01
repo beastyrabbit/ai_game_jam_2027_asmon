@@ -18,6 +18,7 @@ args = sys.argv[sys.argv.index("--") + 1 :]
 out = Path(args[0]).resolve()
 out.mkdir(parents=True, exist_ok=True)
 scene = bk.reset()
+sc.study = "study" in args
 sc.face()
 sc.claw()
 mats = [surface.build(out, i) for i in range(len(surface.stocks))]
@@ -61,9 +62,24 @@ def make(part):
         # Vary the starting point on adjacent plates to break up repeating cracks.
         phase = (p[0, 0, :2] * [0.073, 0.089]) % 1
         u = np.linspace(0, max(1, round(circum / dist)), w) + phase[0]
-        uv.append(
-            quads(np.stack(np.meshgrid(u, length / dist + phase[1]), -1)).reshape(-1, 2)
-        )
+        grid = np.stack(np.meshgrid(u, length / dist + phase[1]), -1)
+        if sc.study and i == sc.ivory:
+            # One field per plate with an integer wrap at the seam.
+            fraction = np.linspace(0, 1, w)[None, :]
+            v = length[:, None] / max(length[-1], 1e-6)
+            seed = p[0, 0] @ [0.079, 0.054, 0.143]
+            grid[..., 0] = (
+                fraction
+                + phase[0]
+                + 0.13 * np.sin(4 * v + seed)
+                + 0.072 * np.sin(6.283185307 * fraction + v * 6 + seed)
+            )
+            grid[..., 1] = (
+                phase[1]
+                + v * (0.69 + 0.22 * np.cos(seed))
+                + 0.16 * np.sin(6.283185307 * fraction + seed + 0.92 * v)
+            )
+        uv.append(quads(grid).reshape(-1, 2))
     mesh = bpy.data.meshes.new(part)
     mesh.from_pydata(vs, [], fs)
     slots = sorted(set(idx))

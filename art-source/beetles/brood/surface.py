@@ -158,7 +158,9 @@ def build(out, i):
         link(base, bs.inputs["Emission Color"])
         mult = node("Math", 457, -580)
         mult.operation = "MULTIPLY"
-        mult.inputs[1].default_value = 0.84
+        import sculpt
+
+        mult.inputs[1].default_value = 3.8 if sculpt.study else 0.84
         link(glow, mult.inputs[0])
         link(mult.outputs[0], bs.inputs["Emission Strength"])
     if i >= 3:
