@@ -7,3 +7,4 @@ _bmad-output/modelle/bilder/pistole-*.webp filter=lfs diff=lfs merge=lfs -text
 _bmad-output/modelle/bilder/spare-*.webp filter=lfs diff=lfs merge=lfs -text
 _bmad-output/modelle/bilder/spucker-*.webp filter=lfs diff=lfs merge=lfs -text
 _bmad-output/modelle/bilder/porter-*.webp filter=lfs diff=lfs merge=lfs -text
+_bmad-output/modelle/bilder/waffen-*.webp filter=lfs diff=lfs merge=lfs -text

@@ -40,6 +40,37 @@ Maße in Ruhehaltung: 273 cm lang mit Krallen, 261 cm breit mit Beinen, 171 cm h
 - Der Kopf sieht stärker nach Vogelschnabel aus als in A1. Von der Seite verdecken die Hauer das offene Maul.
 - Beim Sterben bleibt der Körper bauchwärts liegen, er kippt nicht ganz um.
 
+## Zehn Waffenentwürfe zur Auswahl
+
+[Die Galerie](waffen.html) zeigt jede Waffe schräg und seitlich. Die Einzelansichten füllen jeweils das Bild aus. Unter „Maßstab“ stehen alle zehn im gleichen Größenverhältnis. Die Nummern laufen zeilenweise von links nach rechts.
+
+01 nimmt Spares Gewehr aus der Konzeptzeichnung auf. 05 greift das Relikt vom Titelbild auf. Die ersten acht Arten stammen aus [Waffen](../spieldetails/waffen.md). 09 und 10 sind Vorschläge. Die Namen bleiben vorläufig.
+
+| Nr. | Arbeitsname | Art | Länge in cm | Dreiecke |
+| --- | --- | --- | ---: | ---: |
+| 01 | Linie | Sturmgewehr | 81,8 | 10.832 |
+| 02 | Kurier | Maschinenpistole | 62,4 | 11.312 |
+| 03 | Fernwacht | Scharfschützengewehr | 128,2 | 15.368 |
+| 04 | Schleuse | Schrotflinte | 84,7 | 14.264 |
+| 05 | Patience | Schweres Maschinengewehr | 99,7 | 19.384 |
+| 06 | Wache | Dienstpistole | 24,6 | 7.916 |
+| 07 | Vesper | Schwere Pistole | 36,5 | 8.424 |
+| 08 | Stille | Betäubungspistole | 31,1 | 9.472 |
+| 09 | Meridian | Polaritätsgewehr | 94,6 | 13.152 |
+| 10 | Brennofen | Flammenwerfer | 86,3 | 16.060 |
+
+In `art-source/weapons/arsenal.blend` liegen zehn Sammlungen mit je fünf Teilen. Gehäuse, Magazin oder Energiequelle, Verschluss oder bewegliche Abdeckung, Abzug und beidseitige Munitionsanzeige lassen sich einzeln bearbeiten. Der Wert `Fill` im jeweiligen Material `M_Ammo_W01` bis `M_Ammo_W10` steuert die Füllung von 0 bis 1. Die Vorschau zeigt 73 Prozent. Für die endgültige Beleuchtung in Blender F12 verwenden.
+
+Die Datei wurde erneut in Blender 5.2.1 geöffnet. Geprüft sind alle 50 Teile, drei eingebettete Bilder mit je 1.024 × 1.024 Pixeln und die Ausrichtung der Anzeigen. Die Blender-Datei umfasst 7.833.321 Byte, die 21 WebP-Bilder zusammen 1.385.704 Byte. Die Studien haben noch keine Animationen, Detailstufen oder Unreal-Exporte. Die bisherigen beiden Spielwaffen bleiben separat erhalten.
+
+Alle Entwürfe mit `arsenal.py` und `build_arsenal.py` neu bauen
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 nice -n 15 blender -t 5 -b --factory-startup --python-exit-code 1 -P art-source/weapons/build_arsenal.py -- /tmp/dch10
+```
+
+Eine oder mehrere Nummern am Ende des Befehls erzeugen nur die jeweiligen Einzelbilder. Für die Galerie werden die PNGs mit `cwebp -q 92 -metadata none` in WebP umgewandelt. Aus `01-0.png` wird `bilder/waffen-01-0.webp`, aus `scale.png` wird `bilder/waffen-massstab.webp`. Bei Formänderungen die Maße im Protokoll und in der Galerie abgleichen.
+
 ## Sturmgewehr und Dienstpistole, dritte Fassung
 
 Die Gehäuse sind nach der Rückmeldung neu gebaut. Dunkler Stahl, kleinere helle Schutzbleche, Schienen und ein gemeinsames Herstellerzeichen verbinden beide Waffen mit Spares Rüstung. Das Gewehr trägt ein kurzes Visier, ein gebogenes Magazin und eine offene Stütze. Die Pistole hat einen flacheren Schlitten. Der neue Mündungspunkt der Pistole steht in `Pistol.json`. Aktuelle Bilder sind `*-ansicht.webp` und `*-farbe.webp`. Die grauen Bilder zeigen den ersten Entwurf.

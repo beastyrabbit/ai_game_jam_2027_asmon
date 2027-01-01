@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Down Comes Heaven · Waffenentwürfe</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:var(--foreground,#242628);font:14px/1.45 var(--font-sans,system-ui,sans-serif)}
+main{max-width:1180px;margin:auto}
+button{color:inherit;font:inherit;cursor:pointer;background:none;border:0;padding:0}
+button:focus-visible{outline:3px solid var(--ring,#b45438);outline-offset:2px}
+nav,.tabs,.heading,.tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+nav{justify-content:space-between;margin:0 0 12px;gap:10px}
+.tabs,.tools button{background:var(--secondary,#eee);border-radius:var(--radius,9px);padding:3px}
+.tabs button,.tools button{font-weight:550;font-size:13px;border-radius:var(--radius,7px);padding:7px 12px}
+.tabs button[aria-pressed=true]{background:var(--foreground,#282924);color:var(--background,#fff)}
+.hint,.length{color:var(--muted-foreground,#666);font-size:12px}
+#grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.study,.scale{border-radius:var(--radius,12px);background:var(--card,#f9f9f8);border:1px solid var(--border,#dededb);padding:0;overflow:hidden}
+.study{display:block;width:100%;text-align:left;cursor:zoom-in}
+.shot,.scale{background:radial-gradient(ellipse at 48% 48%,#f6f5f0,#e1e0d9);position:relative;display:block}
+.shot{padding:10px 0}
+.shot img,.scale img{width:100%;height:auto;display:block;filter:drop-shadow(1px 6px 4px #2c201c24)}
+.shot img+img,.side .shot img:first-of-type{display:none}
+.side .shot img+img{display:block}
+.num,.zoom{position:absolute;top:10px;color:#494942;z-index:1}
+.num{left:13px;font:600 12px var(--font-mono,monospace);letter-spacing:.08em}
+.zoom{right:12px;font-size:17px;line-height:1}
+.study:hover .zoom{color:#a03923}
+.caption{display:block;padding:11px 15px 13px}
+.heading{justify-content:space-between}
+strong{font-size:16px;letter-spacing:-.02em}
+.kind{font-size:13px;color:var(--muted-foreground,#575957)}
+.length{font-variant-numeric:tabular-nums}
+.focus{grid-column:1/-1}
+.focus .study{cursor:zoom-out}
+.focus .num{font-size:15px}
+.tools{justify-content:space-between;margin:10px 0}
+p{margin:10px 15px 15px}
+.scale{padding:16px}
+.scale img{filter:drop-shadow(1px 3px 2px #2c201c26)}
+#key{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin:12px 0}
+#key button{text-align:left;padding:6px;border-bottom:1px solid var(--border,#ddd)}
+#key button:hover{text-decoration:underline}
+[hidden]{display:none!important}
+@media(max-width:540px){
+  #grid{grid-template-columns:1fr}
+  .tabs{display:flex;width:100%}
+  .tabs button{flex:1;padding:7px 3px}
+  .hint{display:none}
+  .focus .shot img{width:145%;max-width:none}
+  .focus .shot{overflow:auto}
+  .focus .caption:after{content:"↔  Bild seitlich verschieben";display:block;font-size:12px;margin-top:6px}
+  .focus .num,.focus .zoom{display:none}
+  .tools button{padding:7px 9px}
+}
+</style>
+</head>
+<body>
+<main>
+<nav aria-label="Ansicht">
+  <div class="tabs">
+    <button aria-pressed="true">Schrägansicht</button>
+    <button aria-pressed="false">Seite</button>
+    <button aria-pressed="false">Maßstab</button>
+  </div>
+  <span class="hint">Zum Vergrößern eine Waffe wählen</span>
+</nav>
+<div id="grid">
+  <article>
+    <button class="study" aria-expanded="false">
+      <span class="shot">
+        <span class="num">01</span><span class="zoom" aria-hidden="true">＋</span>
+        <img src="bilder/waffen-01-0.webp" width="1360" height="672" alt="Linie schräg von vorn">
+        <img src="bilder/waffen-01-1.webp" width="1360" height="672" alt="Linie von der Seite">
+      </span>
+      <span class="caption">
+        <span class="heading"><strong>Linie</strong><span class="length">81,8 cm</span></span>
+        <span class="kind">Sturmgewehr</span>
+      </span>
+    </button>
+    <p hidden>Spares Waffe aus der Konzeptzeichnung. Die helle Abdeckung läuft vom kurzen Lauf bis zur Schulterstütze. Ein roter Streifen teilt das gerade Magazin.</p>
+  </article>
+  <article>
+    <button class="study" aria-expanded="false">
+      <span class="shot">
+        <span class="num">02</span><span class="zoom" aria-hidden="true">＋</span>
+        <img src="bilder/waffen-02-0.webp" width="1360" height="672" alt="Kurier schräg von vorn">
+        <img src="bilder/waffen-02-1.webp" width="1360" height="672" alt="Kurier von der Seite">
+      </span>
+      <span class="caption">
+        <span class="heading"><strong>Kurier</strong><span class="length">62,4 cm</span></span>
+        <span class="kind">Maschinenpistole</span>
+      </span>
+    </button>
+    <p hidden>Kurzer olivgrüner Körper mit offener Schulterstütze. Der schräge Vordergriff gibt der kleinen Waffe eine eigene Silhouette.</p>
+  </article>
+  <article>
+    <button class="study" aria-expanded="false">
+      <span class="shot">
+        <span class="num">03</span><span class="zoom" aria-hidden="true">＋</span>
+        <img src="bilder/waffen-03-0.webp" width="1360" height="672" alt="Fernwacht schräg von vorn">
+        <img src="bilder/waffen-03-1.webp" width="1360" height="672" alt="Fernwacht von der Seite">
+      </span>
+      <span class="caption">
+        <span class="heading"><strong>Fernwacht</strong><span class="length">128,2 cm</span></span>
+        <span class="kind">Scharfschützengewehr</span>
+      </span>
+    </button>
+    <p hidden>Der lange, schmale Lauf und das eingeklappte Zweibein setzen sich vom schweren Glas ab. Auf dem blaugrauen Schaft liegt ein abgenutztes Lederpolster.</p>
+  </article>
+  <article>
+    <button class="study" aria-expanded="false">
+      <span class="shot">
+        <span class="num">04</span><span class="zoom" aria-hidden="true">＋</span>
+        <img src="bilder/waffen-04-0.webp" width="1360" height="672" alt="Schleuse schräg von vorn">
+        <img src="bilder/waffen-04-1.webp" width="1360" height="672" alt="Schleuse von der Seite">
+      </span>
+      <span class="caption">
+        <span class="heading"><strong>Schleuse</strong><span class="length">84,7 cm</span></span>
+        <span class="kind">Schrotflinte</span>
+      </span>
+    </button>
+    <p hidden>Zwei breite Läufe über einem geriffelten Vorderschaft. Fünf rote Patronen stecken außen in einer Lederschlaufe.</p>
+  </article>
+  <article>
+    <button class="study" aria-expanded="false">
+      <span class="shot">
+        <span class="num">05</span><span class="zoom" aria-hidden="true">＋</span>
+        <img src="bilder/waffen-05-0.webp" width="1360" height="672" alt="Patience schräg von vorn">
+        <img src="bilder/waffen-05-1.webp" width="1360" height="672" alt="Patience von der Seite">
+      </span>
+      <span class="caption">
+        <span class="heading"><strong>Patience</strong><span class="length">99,7 cm</span></span>
+        <span class="kind">Schweres Maschinengewehr</span>
+      </span>
+    </button>
+    <p hidden>Die schwere Waffe aus dem Titelbild. Der sichtbare Gurt verbindet den tiefen Kasten mit dem Gehäuse. Ein Messingsiegel sitzt über dem Griff.</p>
+  </article>
+  <article>
+    <button class="study" aria-expanded="false">
+      <span class="shot">
+        <span class="num">06</span><span class="zoom" aria-hidden="true">＋</span>
+        <img src="bilder/waffen-06-0.webp" width="1360" height="672" alt="Wache schräg von vorn">
+        <img src="bilder/waffen-06-1.webp" width="1360" height="672" alt="Wache von der Seite">
+      </span>
+      <span class="caption">
+        <span class="heading"><strong>Wache</strong><span class="length">24,6 cm</span></span>
+        <span class="kind">Dienstpistole</span>
+      </span>
+    </button>
+    <p hidden>Flacher olivgrüner Schlitten, blanke Vorderkante und ein kurzer Griff mit breitem Fuß. Die kleinste Waffe der Reihe.</p>
+  </article>
+  <article>
+    <button class="study" aria-expanded="false">
+      <span class="shot">
+        <span class="num">07</span><span class="zoom" aria-hidden="true">＋</span>
+        <img src="bilder/waffen-07-0.webp" width="1360" height="672" alt="Vesper schräg von vorn">
+        <img src="bilder/waffen-07-1.webp" width="1360" height="672" alt="Vesper von der Seite">
+      </span>
+      <span class="caption">
+        <span class="heading"><strong>Vesper</strong><span class="length">36,5 cm</span></span>
+        <span class="kind">Schwere Pistole</span>
+      </span>
+    </button>
+    <p hidden>Eine breite Messingtrommel bestimmt die Form. Die dunkelrote Seitenplatte trägt die Spuren vieler Einsätze.</p>
+  </article>
+  <article>
+    <button class="study" aria-expanded="false">
+      <span class="shot">
+        <span class="num">08</span><span class="zoom" aria-hidden="true">＋</span>
+        <img src="bilder/waffen-08-0.webp" width="1360" height="672" alt="Stille schräg von vorn">
+        <img src="bilder/waffen-08-1.webp" width="1360" height="672" alt="Stille von der Seite">
+      </span>
+      <span class="caption">
+        <span class="heading"><strong>Stille</strong><span class="length">31,1 cm</span></span>
+        <span class="kind">Betäubungspistole</span>
+      </span>
+    </button>
+    <p hidden>Die beiden hellen Zinken lassen die Mitte offen. Eine türkisfarbene Zelle sitzt über dem Griff, ein gebogenes Kabel schützt die Hand.</p>
+  </article>
+  <article>
+    <button class="study" aria-expanded="false">
+      <span class="shot">
+        <span class="num">09</span><span class="zoom" aria-hidden="true">＋</span>
+        <img src="bilder/waffen-09-0.webp" width="1360" height="672" alt="Meridian schräg von vorn">
+        <img src="bilder/waffen-09-1.webp" width="1360" height="672" alt="Meridian von der Seite">
+      </span>
+      <span class="caption">
+        <span class="heading"><strong>Meridian</strong><span class="length">94,6 cm</span></span>
+        <span class="kind">Polaritätsgewehr</span>
+      </span>
+    </button>
+    <p hidden>Drei Spitzen umschließen den leuchtenden Kern. Die Spulen liegen zwischen hellen Schienen, das Magazin sitzt hinter dem Griff.</p>
+  </article>
+  <article>
+    <button class="study" aria-expanded="false">
+      <span class="shot">
+        <span class="num">10</span><span class="zoom" aria-hidden="true">＋</span>
+        <img src="bilder/waffen-10-0.webp" width="1360" height="672" alt="Brennofen schräg von vorn">
+        <img src="bilder/waffen-10-1.webp" width="1360" height="672" alt="Brennofen von der Seite">
+      </span>
+      <span class="caption">
+        <span class="heading"><strong>Brennofen</strong><span class="length">86,3 cm</span></span>
+        <span class="kind">Flammenwerfer</span>
+      </span>
+    </button>
+    <p hidden>Ein gebogener Schlauch führt vom rostrot lackierten Tank nach vorn. Oben ragt ein breiter Tragebügel über die Druckanzeige.</p>
+  </article>
+</div>
+<section id="compare" hidden>
+  <div class="scale"><img src="bilder/waffen-massstab.webp" width="1360" height="1180" alt="Alle zehn Waffen von der Seite im gleichen Maßstab"></div>
+  <div id="key"></div>
+</section>
+<div class="tools" hidden>
+  <button id="back" aria-label="Vorige Waffe">← Zurück</button>
+  <button id="toggle">Seite</button>
+  <button id="close">Alle zehn</button>
+  <button id="next" aria-label="Nächste Waffe">Weiter →</button>
+</div>
+</main>
+<script>
+const grid = document.querySelector('#grid');
+const compare = document.querySelector('#compare');
+const tabs = [...document.querySelectorAll('.tabs button')];
+const cards = [...grid.children];
+const tools = document.querySelector('.tools');
+const toggle = document.querySelector('#toggle');
+let selected = -1;
+function view(n) {
+  tabs.forEach((tab,i) => tab.setAttribute('aria-pressed',i===n));
+  grid.hidden = n===2;
+  compare.hidden = n!==2;
+  grid.classList.toggle('side',n===1);
+  toggle.textContent = n===1 ? 'Schräg' : 'Seite';
+  if(n===2) show(-1);
+}
+function show(index) {
+  selected = index;
+  cards.forEach((card,i) => {
+    const active = i===index;
+    card.hidden = index!==-1 && !active;
+    card.classList.toggle('focus',active);
+    card.querySelector('button').setAttribute('aria-expanded',active);
+    card.querySelector('.zoom').textContent = active ? '−' : '＋';
+    card.querySelector('p').hidden = !active;
+  });
+  tools.hidden = index===-1;
+  if(index!==-1){
+    document.querySelector('nav').scrollIntoView({block:'nearest'});
+    const shot = cards[index].querySelector('.shot');
+    shot.scrollLeft = (shot.scrollWidth - shot.clientWidth)/2;
+  }
+}
+function step(n){ show((selected+n+cards.length)%cards.length); }
+function closeDetail(){
+  const old = selected;
+  show(-1);
+  if(old>=0){
+    cards[old].querySelector('button').focus();
+    cards[old].scrollIntoView({block:'nearest'});
+  }
+}
+tabs.forEach((tab,i) => tab.onclick=()=>view(i));
+cards.forEach((card,i) => {
+  card.querySelector('button').onclick=()=>selected===i ? closeDetail() : show(i);
+  const item = document.createElement('button');
+  item.textContent = ['.num','strong','.length'].map(s=>card.querySelector(s).textContent).join(' · ');
+  item.onclick=()=>{view(1);show(i)};
+  document.querySelector('#key').append(item);
+});
+document.querySelector('#back').onclick=()=>step(-1);
+document.querySelector('#next').onclick=()=>step(1);
+document.querySelector('#close').onclick=closeDetail;
+toggle.onclick=()=>view(grid.classList.contains('side')?0:1);
+document.addEventListener('keydown',e=>{
+  if(selected<0) return;
+  if(e.key==='Escape') closeDetail();
+  if(e.key==='ArrowRight') step(1);
+  if(e.key==='ArrowLeft') step(-1);
+});
+</script>
+</body>
+</html>

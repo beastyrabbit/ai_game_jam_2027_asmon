@@ -41,3 +41,7 @@ OpenAI Codex (gpt-6.3-astra) für die dritte Fassung beider Waffen, Blender-Pyth
 ## Bewegung und Kontaktprüfung der drei Käfer · 1. Januar 2027
 
 OpenAI Codex (gpt-6.3-astra) für die Untersuchung der bisherigen Blender-Modelle, die Überarbeitung von Gelenken und Bewegungen, eigene Schutzlider, Trichterklappen, bewegliche Krallen, Prüfskripte und Vorschaufilm. Technische Recherche über Context7 und die Websuche in T3 Code, Grundlagen in `stand.md` verlinkt. Die eigenen Käfer und der gemeinsame Oberflächenaufbau wurden weiterverwendet. Blender 5.2.1 und FFmpeg für den stummen Vorschaufilm. Keine neuen Bildanfragen, fremden Modelle oder fremden Bewegungen.
+
+## Zehn Waffenentwürfe · 1. Januar 2027
+
+OpenAI Codex (gpt-6.3-astra) für die Gestaltung, Blender-Skripte, Modellprüfung und interaktive Galerie. Blender 5.2.1 für die zehn Modelle und 21 Ansichten. Die Entwürfe verwenden die eigenen Griffe, Zeichen, Oberflächen und Munitionsanzeigen aus dem Projekt. Bildvorlagen für 01 und 05 waren `concept-art-figuren/3d/sturmgewehr/vorlage.webp` und `concept-art-titel/relikt.webp`. Tabula Rasa, Helldivers, Warhammer und Gears of War dienten als Stilhinweise. Keine übernommenen Spielinhalte, fremden Modelle oder neuen Bildanfragen.
