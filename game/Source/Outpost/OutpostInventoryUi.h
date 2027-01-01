@@ -21,6 +21,8 @@ class UStaticMeshComponent;
 class UTexture2D;
 class UTextureRenderTarget2D;
 
+DECLARE_MULTICAST_DELEGATE(FOnOutpostInvResetGameplayInput);
+
 /** Window kinds managed by the floating I4b inventory UI (independently draggable, Esc closes topmost). */
 UENUM()
 enum class EOutpostInvWindowKind : uint8
@@ -467,6 +469,9 @@ public:
 
 	bool IsUsingGamepad() const { return bLastInputWasGamepad; }
 	void SetLastInputWasGamepad(bool bGamepad) { bLastInputWasGamepad = bGamepad; }
+
+	/** Fired when any inventory window opens or tears down so gameplay stops fire and clears held movement/aim states. */
+	FOnOutpostInvResetGameplayInput OnResetGameplayInput;
 
 	// Slate input preprocessor callbacks
 	bool HandlePreKeyDown(const FKeyEvent& KeyEvent);

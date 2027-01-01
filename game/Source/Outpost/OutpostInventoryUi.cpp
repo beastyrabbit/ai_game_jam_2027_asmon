@@ -3901,6 +3901,7 @@ void UOutpostInventoryUiSubsystem::UpdateInputMode()
 		PC->SetShowMouseCursor(false);
 		return;
 	}
+	OnResetGameplayInput.Broadcast();
 	if (!bInputLockApplied || LockedPC.Get() != PC)
 	{
 		ReleaseInputLock();
@@ -3935,6 +3936,7 @@ void UOutpostInventoryUiSubsystem::OnApplicationActivationChanged(bool bIsActive
 void UOutpostInventoryUiSubsystem::OnWorldBeginTearDown(UWorld* World)
 {
 	if (!World || World->GetGameInstance() != GetGameInstance()) { return; }
+	OnResetGameplayInput.Broadcast();
 	ReleaseInputLock();
 	UnbindInventoryEvents();
 	DeactivateInspectStage();
