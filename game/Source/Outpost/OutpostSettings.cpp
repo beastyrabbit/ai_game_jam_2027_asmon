@@ -1,5 +1,6 @@
 #include "OutpostSettings.h"
 
+#include "OutpostQuality.h"
 #include "AudioDevice.h"
 #include "AudioDeviceHandle.h"
 #include "Camera/CameraComponent.h"
@@ -128,15 +129,15 @@ static TAutoConsoleVariable<int32> CVarOutpostButtonLabels(
 	0,
 	TEXT("Controller glyph style: 0 automatic, 1 letters, 2 shapes"));
 
-static TAutoConsoleVariable<float> CVarOutpostCameraShake(
-	TEXT("outpost.CameraShake"),
-	0.6f,
-	TEXT("Camera shake intensity (0..1)"));
-
 static TAutoConsoleVariable<int32> CVarOutpostReducedMotion(
 	TEXT("outpost.ReducedMotion"),
 	0,
 	TEXT("1: fewer flashes and stops menu animations"));
+
+static TAutoConsoleVariable<int32> CVarOutpostColorBlindMode(
+	TEXT("outpost.ColorBlindMode"),
+	0,
+	TEXT("Color vision assistance: 0 standard, 1 red-green (deuteranope), 2 blue-yellow (tritanope)"));
 
 static TAutoConsoleVariable<int32> CVarOutpostStrongTextOutlines(
 	TEXT("outpost.StrongTextOutlines"),
@@ -321,6 +322,7 @@ namespace OutpostSettingsRules
 			Make(TEXT("Fire"), TEXT("ActFire"), TEXT("Gamepad_RightTrigger")),
 			Make(TEXT("Aim"), TEXT("ActAim"), TEXT("Gamepad_LeftTrigger")),
 			Make(TEXT("Sprint"), TEXT("ActSprint"), TEXT("Gamepad_LeftThumbstick")),
+			Make(TEXT("Crouch"), TEXT("ActCrouch"), TEXT("Gamepad_RightThumbstick")),
 			Make(TEXT("ComboNext"), TEXT("ActComboNext"), TEXT("Gamepad_RightShoulder")),
 			Make(TEXT("Dodge"), TEXT("ActDodge"), TEXT("Gamepad_FaceButton_Right")),
 			Make(TEXT("Jump"), TEXT("ActJump"), TEXT("Gamepad_FaceButton_Bottom")),
@@ -332,7 +334,7 @@ namespace OutpostSettingsRules
 			Make(TEXT("Ability6"), TEXT("ActAbility6"), TEXT("Gamepad_FaceButton_Right"), TEXT("Gamepad_LeftShoulder")),
 			Make(TEXT("Ability7"), TEXT("ActAbility7"), TEXT("Gamepad_FaceButton_Top"), TEXT("Gamepad_LeftShoulder")),
 			Make(TEXT("Ability8"), TEXT("ActAbility8"), TEXT("Gamepad_RightShoulder"), TEXT("Gamepad_LeftShoulder")),
-			Make(TEXT("Ability9"), TEXT("ActAbility9"), TEXT("Gamepad_RightThumbstick"), TEXT("Gamepad_LeftThumbstick")),
+			Make(TEXT("Ability9"), TEXT("ActAbility9"), TEXT("Gamepad_RightThumbstick"), TEXT("Gamepad_LeftShoulder")),
 			Make(TEXT("Goggles"), TEXT("ActGogglesHoldAll"), TEXT("Gamepad_DPad_Up")),
 			Make(TEXT("Device"), TEXT("ActDevice"), TEXT("Gamepad_DPad_Down")),
 			Make(TEXT("Bag"), TEXT("ActBag"), TEXT("Gamepad_DPad_Right")),
@@ -554,6 +556,7 @@ namespace OutpostSettingsRules
 			Data.FieldOfView = Defaults.FieldOfView;
 			Data.Brightness = Defaults.Brightness;
 			Data.bMotionBlur = Defaults.bMotionBlur;
+			Data.bAutoResolutionScale = Defaults.bAutoResolutionScale;
 			break;
 		case EOutpostSettingsTab::Sound:
 			Data.MasterVolume = Defaults.MasterVolume;
@@ -922,12 +925,14 @@ bool UOutpostSettings::TickPendingVideoModeConfirm(float DeltaSeconds)
 	return false;
 }
 
-void UOutpostSettings::ApplyRuntimeSettings()
+void UOutpostSettings::ReapplyPostQualityUserOverrides()
 {
-	OutpostSettingsRules::Sanitize(Data);
-
-	// Render CVars not stored inside UGameUserSettings
-	SetCVarInt(TEXT("r.MotionBlurQuality"), Data.bMotionBlur ? 4 : 0);
+	// Apply with ECVF_SetByCode so UE's scalability presets (BaseScalability.ini PostProcessQuality)
+	// never overwrite the player's explicit Motion Blur, Brightness or FOV choice!
+	if (IConsoleVariable* MbVar = IConsoleManager::Get().FindConsoleVariable(TEXT("r.MotionBlurQuality")))
+	{
+		MbVar->Set(Data.bMotionBlur ? 4 : 0, ECVF_SetByCode);
+	}
 	SetCVarFloat(TEXT("r.TonemapperGamma"), OutpostSettingsRules::BrightnessSliderToGamma(Data.Brightness));
 	SetCVarFloat(TEXT("outpost.Fov"), static_cast<float>(Data.FieldOfView));
 	if (UGameInstance* GI = GetGameInstance())
@@ -943,7 +948,37 @@ void UOutpostSettings::ApplyRuntimeSettings()
 			}
 		}
 	}
+}
 
+void UOutpostSettings::ReapplyColorVisionDeficiency()
+{
+	SetCVarInt(TEXT("outpost.ColorBlindMode"), static_cast<int32>(Data.ColorBlindMode));
+	if (FSlateApplication::IsInitialized())
+	{
+		if (FSlateRenderer* Renderer = FSlateApplication::Get().GetRenderer())
+		{
+			EColorVisionDeficiency Type = EColorVisionDeficiency::NormalVision;
+			int32 Severity = 0;
+			if (Data.ColorBlindMode == EOutpostColorBlindMode::RedGreen)
+			{
+				Type = EColorVisionDeficiency::Deuteranope;
+				Severity = 7;
+			}
+			else if (Data.ColorBlindMode == EOutpostColorBlindMode::BlueYellow)
+			{
+				Type = EColorVisionDeficiency::Tritanope;
+				Severity = 7;
+			}
+			Renderer->SetColorVisionDeficiencyType(Type, Severity, Severity > 0, false);
+		}
+	}
+}
+
+void UOutpostSettings::ApplyRuntimeSettings()
+{
+	OutpostSettingsRules::Sanitize(Data);
+
+	ReapplyPostQualityUserOverrides();
 	ApplySoundSettings();
 	ApplyLanguageSettings();
 	ApplyControlsSettings();
@@ -954,33 +989,39 @@ void UOutpostSettings::ApplyRuntimeSettings()
 void UOutpostSettings::ApplyDisplayToGameUserSettings(bool bApplyVideoMode, bool bConfirmAndSaveVideoMode)
 {
 	UGameUserSettings* UserSettings = UGameUserSettings::GetGameUserSettings();
-	if (!UserSettings)
+	if (UserSettings)
 	{
-		return;
-	}
-	UserSettings->SetFullscreenMode(OutpostSettingsRules::ScreenModeIndexToWindowMode(Data.ScreenMode));
-	UserSettings->SetScreenResolution(FIntPoint(Data.ResolutionX, Data.ResolutionY));
-	UserSettings->SetOverallScalabilityLevel(Data.QualityLevel);
-	UserSettings->SetVSyncEnabled(Data.bVSync);
-	UserSettings->SetFrameRateLimit(static_cast<float>(Data.FrameRateLimit));
+		UserSettings->SetFullscreenMode(OutpostSettingsRules::ScreenModeIndexToWindowMode(Data.ScreenMode));
+		UserSettings->SetScreenResolution(FIntPoint(Data.ResolutionX, Data.ResolutionY));
+		UserSettings->SetOverallScalabilityLevel(Data.QualityLevel);
+		UserSettings->SetVSyncEnabled(Data.bVSync);
+		UserSettings->SetFrameRateLimit(static_cast<float>(Data.FrameRateLimit));
 
-	if (bApplyVideoMode && !IsRunningCommandlet())
-	{
-		UserSettings->ApplyNonResolutionSettings();
-		UserSettings->ApplyResolutionSettings(false);
-		if (bConfirmAndSaveVideoMode)
+		if (bApplyVideoMode && !IsRunningCommandlet())
 		{
-			UserSettings->ConfirmVideoMode();
-			UserSettings->SaveSettings();
+			UserSettings->ApplyNonResolutionSettings();
+			UserSettings->ApplyResolutionSettings(false);
+			if (bConfirmAndSaveVideoMode)
+			{
+				UserSettings->ConfirmVideoMode();
+				UserSettings->SaveSettings();
+			}
+		}
+		else
+		{
+			UserSettings->ApplyNonResolutionSettings();
+			if (bConfirmAndSaveVideoMode)
+			{
+				UserSettings->SaveSettings();
+			}
 		}
 	}
-	else
+
+	// Push data-driven tier CVars & dynamic resolution self-protection via UOutpostQualitySubsystem.
+	if (UOutpostQualitySubsystem* Quality = UOutpostQualitySubsystem::Get(GetGameInstance()))
 	{
-		UserSettings->ApplyNonResolutionSettings();
-		if (bConfirmAndSaveVideoMode)
-		{
-			UserSettings->SaveSettings();
-		}
+		Quality->SetAutoScaleEnabled(Data.bAutoResolutionScale);
+		Quality->ApplyQualityTier(Data.QualityLevel, true);
 	}
 }
 
@@ -1059,32 +1100,19 @@ void UOutpostSettings::ApplyInterfaceSettings()
 
 void UOutpostSettings::ApplyComfortSettings()
 {
-	SetCVarFloat(TEXT("outpost.CameraShake"), static_cast<float>(Data.CameraShake) / 100.f);
+	// outpost.CameraShake is registered by OutpostCharacter.cpp; write directly via ECVF_SetByCode
+	// so menu slider & F4 toggle take effect immediately on landing dip and shot jolt.
+	if (IConsoleVariable* ShakeVar = IConsoleManager::Get().FindConsoleVariable(TEXT("outpost.CameraShake")))
+	{
+		ShakeVar->Set(static_cast<float>(Data.CameraShake) / 100.f, ECVF_SetByCode);
+	}
 	SetCVarInt(TEXT("outpost.ReducedMotion"), Data.bFewerFlashes ? 1 : 0);
 	// Couples directly to existing OutpostShapes CVar (outpost.HitEffects).
 	SetCVarInt(TEXT("outpost.HitEffects"), Data.bReducedHitEffects ? 0 : 1);
 	SetCVarInt(TEXT("outpost.StrongTextOutlines"), Data.bStrongTextOutlines ? 1 : 0);
 	SetCVarInt(TEXT("outpost.HoldToSprint"), Data.bHoldToSprint ? 1 : 0);
 
-	if (FSlateApplication::IsInitialized())
-	{
-		if (FSlateRenderer* Renderer = FSlateApplication::Get().GetRenderer())
-		{
-			EColorVisionDeficiency Type = EColorVisionDeficiency::NormalVision;
-			int32 Severity = 0;
-			if (Data.ColorBlindMode == EOutpostColorBlindMode::RedGreen)
-			{
-				Type = EColorVisionDeficiency::Deuteranope;
-				Severity = 6;
-			}
-			else if (Data.ColorBlindMode == EOutpostColorBlindMode::BlueYellow)
-			{
-				Type = EColorVisionDeficiency::Tritanope;
-				Severity = 6;
-			}
-			Renderer->SetColorVisionDeficiencyType(Type, Severity, Severity > 0, false);
-		}
-	}
+	ReapplyColorVisionDeficiency();
 }
 
 FOutpostBindingConflict UOutpostSettings::RebindAction(

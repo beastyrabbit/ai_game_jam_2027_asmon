@@ -1334,12 +1334,24 @@ public:
 		}
 
 		const FOutpostHudLayoutMetrics M = OutpostHudLayout::ComputeLayoutMetrics(ViewSize, Cfg, Snap.ScalePercent);
-		EnsureFontsForScale(M.Scale, Cfg);
+		EnsureFontsForScale(M.Scale, Cfg, Snap.bStrongTextOutlines);
 
 		const FLinearColor Ink = FOutpostHudColorConfig::ToLinearColor(Cfg.Colors.Ink, FLinearColor(1.f, 0.973f, 0.918f, 1.f));
-		const FLinearColor Accent = FOutpostHudColorConfig::ToLinearColor(Cfg.Colors.Accent, FLinearColor(1.f, 0.761f, 0.278f, 1.f));
-		const FLinearColor Danger = FOutpostHudColorConfig::ToLinearColor(Cfg.Colors.Danger, FLinearColor(1.f, 0.384f, 0.282f, 1.f));
+		FLinearColor Accent = FOutpostHudColorConfig::ToLinearColor(Cfg.Colors.Accent, FLinearColor(1.f, 0.761f, 0.278f, 1.f));
+		FLinearColor Danger = FOutpostHudColorConfig::ToLinearColor(Cfg.Colors.Danger, FLinearColor(1.f, 0.384f, 0.282f, 1.f));
 		const FLinearColor Shadow = FOutpostHudColorConfig::ToLinearColor(Cfg.Colors.Shadow, FLinearColor(0.043f, 0.039f, 0.035f, 1.f));
+		if (Snap.ColorBlindMode == 1)
+		{
+			// Red-green assistance: reinforce high-contrast gold vs vivid magenta-orange in addition to SlateRHI shader.
+			Accent = FLinearColor(0.35f, 0.82f, 1.f, 1.f);
+			Danger = FLinearColor(1.f, 0.56f, 0.14f, 1.f);
+		}
+		else if (Snap.ColorBlindMode == 2)
+		{
+			// Blue-yellow assistance: reinforce high-contrast cyan vs crimson-magenta in addition to SlateRHI shader.
+			Accent = FLinearColor(0.32f, 0.94f, 0.88f, 1.f);
+			Danger = FLinearColor(1.f, 0.26f, 0.52f, 1.f);
+		}
 
 		const FSlateRenderTransform& RenderTransform = AllottedGeometry.GetAccumulatedRenderTransform();
 		const FSlateResourceHandle WhiteHandle = FSlateApplication::Get().GetRenderer()->GetResourceHandle(WhiteBrush);
@@ -1408,7 +1420,7 @@ public:
 		{
 			DrawInteractPromptGeometry(RenderTransform, ViewSize, M, Snap, Ink, Accent, Shadow);
 		}
-		if (Snap.bHasSubtitle && !Snap.bEndingScreenOpen)
+		if (Snap.bHasSubtitle && Snap.bShowSubtitles && !Snap.bEndingScreenOpen)
 		{
 			DrawSubtitleGeometry(RenderTransform, ViewSize, M, Snap, Accent, Shadow);
 		}
@@ -1416,6 +1428,12 @@ public:
 		{
 			DrawVisualAudioCuesGeometry(RenderTransform, M, Snap, Ink, Accent, Danger, Shadow);
 		}
+#if !UE_BUILD_SHIPPING
+		if (Snap.bShowPerfOverlay)
+		{
+			DrawPerfOverlayGeometry(RenderTransform, M, Shadow, Accent);
+		}
+#endif
 		FlushCustomVerts(OutDrawElements, LayerId, WhiteHandle);
 		LayerId++;
 
@@ -1436,7 +1454,7 @@ public:
 		{
 			DrawInteractPromptText(AllottedGeometry, OutDrawElements, LayerId, ViewSize, M, Snap, Ink, Accent);
 		}
-		if (Snap.bHasSubtitle && !Snap.bEndingScreenOpen)
+		if (Snap.bHasSubtitle && Snap.bShowSubtitles && !Snap.bEndingScreenOpen)
 		{
 			DrawSubtitleText(AllottedGeometry, OutDrawElements, LayerId, ViewSize, M, Snap, Ink, Accent);
 		}
@@ -1444,6 +1462,12 @@ public:
 		{
 			DrawVisualAudioCuesText(AllottedGeometry, OutDrawElements, LayerId, M, Snap, Ink, Accent, Danger);
 		}
+#if !UE_BUILD_SHIPPING
+		if (Snap.bShowPerfOverlay)
+		{
+			DrawPerfOverlayText(AllottedGeometry, OutDrawElements, LayerId, M, Snap, Ink, Accent);
+		}
+#endif
 		if (Snap.bShowDebug)
 		{
 			DrawDebugOverlayText(AllottedGeometry, OutDrawElements, LayerId, M, Snap, Ink);
@@ -1602,24 +1626,37 @@ private:
 		return Info;
 	}
 
-	void EnsureFontsForScale(float Scale, const FOutpostHudConfig& Cfg) const
+	void EnsureFontsForScale(float Scale, const FOutpostHudConfig& Cfg, bool bStrongOutlines) const
 	{
 		const float Quantized = FMath::RoundToFloat(Scale * 50.f) / 50.f;
-		if (FMath::IsNearlyEqual(CachedFontScale, Quantized))
+		if (FMath::IsNearlyEqual(CachedFontScale, Quantized) && CachedStrongOutlines == bStrongOutlines)
 		{
 			return;
 		}
 		CachedFontScale = Quantized;
+		CachedStrongOutlines = bStrongOutlines;
 		FLinearColor OutlineCol = FOutpostHudColorConfig::ToLinearColor(Cfg.Colors.Shadow, FLinearColor(0.043f, 0.039f, 0.035f, 1.f));
-		OutlineCol.A = 0.55f;
+		OutlineCol.A = bStrongOutlines ? 0.94f : 0.55f;
+		const int32 BigOutline = bStrongOutlines ? 3 : 2;
+		const int32 SmallOutline = bStrongOutlines ? 2 : 1;
 
-		FontAmmoBig = MakeFont(62.f, Quantized, true, OutlineCol, 2);
-		FontHealthLow = MakeFont(34.f, Quantized, true, OutlineCol, 2);
-		FontSkillCd = MakeFont(25.f, Quantized, true, OutlineCol, 2);
-		FontQuestMain = MakeFont(22.f, Quantized, false, OutlineCol, 2);
-		FontQuestSub = MakeFont(19.f, Quantized, false, OutlineCol, 1);
-		FontKey = MakeFont(18.f, Quantized, false, OutlineCol, 1);
-		FontSmall = MakeFont(16.f, Quantized, false, OutlineCol, 1);
+		FontAmmoBig = MakeFont(62.f, Quantized, true, OutlineCol, BigOutline);
+		FontHealthLow = MakeFont(34.f, Quantized, true, OutlineCol, BigOutline);
+		FontSkillCd = MakeFont(25.f, Quantized, true, OutlineCol, BigOutline);
+		FontQuestMain = MakeFont(22.f, Quantized, false, OutlineCol, BigOutline);
+		FontQuestSub = MakeFont(19.f, Quantized, false, OutlineCol, SmallOutline);
+		FontKey = MakeFont(18.f, Quantized, false, OutlineCol, SmallOutline);
+		FontSmall = MakeFont(16.f, Quantized, false, OutlineCol, SmallOutline);
+		FontSubtitleSmall = MakeFont(15.f, Quantized, false, OutlineCol, SmallOutline);
+		FontSubtitleMedium = MakeFont(19.f, Quantized, false, OutlineCol, SmallOutline);
+		FontSubtitleLarge = MakeFont(25.f, Quantized, false, OutlineCol, BigOutline);
+	}
+
+	const FSlateFontInfo& GetSubtitleFont(int32 SizeMode) const
+	{
+		if (SizeMode <= 0) { return FontSubtitleSmall; }
+		if (SizeMode >= 2) { return FontSubtitleLarge; }
+		return FontSubtitleMedium;
 	}
 
 	void FlushCustomVerts(FSlateWindowElementList& OutDrawElements, int32 LayerId, const FSlateResourceHandle& Handle) const
@@ -2681,19 +2718,21 @@ private:
 		float& OutLineHeight) const
 	{
 		const float S = M.Scale;
+		const float SizeMul = (Snap.SubtitleSizeMode <= 0) ? 0.85f : (Snap.SubtitleSizeMode >= 2 ? 1.28f : 1.0f);
+		const FSlateFontInfo& SubFont = GetSubtitleFont(Snap.SubtitleSizeMode);
 		const bool bGerman = UOutpostDialogSubsystem::GetActiveLanguageCode().StartsWith(TEXT("de"));
 		OutSpeakerHeader = OutpostHudLayout::FormatSubtitleSpeakerHeader(Snap.SubtitleSpeaker, Snap.bSubtitleRadio, bGerman);
 
-		const float MaxTextW = FMath::Clamp(ViewSize.X - 280.f * S, 360.f * S, 860.f * S);
-		WrapSubtitleLines(Snap.SubtitleText, FontQuestSub, MaxTextW, OutLines);
+		const float MaxTextW = FMath::Clamp(ViewSize.X - 240.f * S, 360.f * S, 960.f * S);
+		WrapSubtitleLines(Snap.SubtitleText, SubFont, MaxTextW, OutLines);
 
 		const TSharedRef<FSlateFontMeasure> Measure = FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
-		OutLineHeight = FMath::Max(22.f * S, static_cast<float>(Measure->GetMaxCharacterHeight(FontQuestSub)) + 5.f * S);
+		OutLineHeight = FMath::Max(20.f * S * SizeMul, static_cast<float>(Measure->GetMaxCharacterHeight(SubFont)) + 6.f * S);
 
 		float ContentW = OutSpeakerHeader.IsEmpty() ? 0.f : static_cast<float>(Measure->Measure(OutSpeakerHeader, FontKey).X);
 		for (const FString& Line : OutLines)
 		{
-			ContentW = FMath::Max(ContentW, static_cast<float>(Measure->Measure(Line, FontQuestSub).X));
+			ContentW = FMath::Max(ContentW, static_cast<float>(Measure->Measure(Line, SubFont).X));
 		}
 
 		const float PadX = 22.f * S;
@@ -2720,7 +2759,7 @@ private:
 		float LineH = 0.f;
 		ComputeSubtitleLayout(ViewSize, M, Snap, Box, Header, Lines, LineH);
 
-		AppendRectVerts(Transform, Box.Left, Box.Top, Box.Width, Box.Height, Shadow, 0.68f);
+		AppendRectVerts(Transform, Box.Left, Box.Top, Box.Width, Box.Height, Shadow, Snap.bStrongTextOutlines ? 0.86f : 0.68f);
 		if (Snap.bSubtitleRadio)
 		{
 			AppendRectVerts(Transform, Box.Left, Box.Top, 3.5f * S, Box.Height, Accent, 0.95f);
@@ -2742,6 +2781,7 @@ private:
 		const FLinearColor& Accent) const
 	{
 		const float S = M.Scale;
+		const FSlateFontInfo& SubFont = GetSubtitleFont(Snap.SubtitleSizeMode);
 		FOutpostHudRect Box;
 		FString Header;
 		TArray<FString> Lines;
@@ -2757,10 +2797,57 @@ private:
 		}
 		for (const FString& Line : Lines)
 		{
-			DrawTextAligned(Geom, OutDrawElements, LayerId, Line, FontQuestSub, FVector2f(CenterX, CurY + LineH * 0.5f), 0.5f, 0.5f, Ink, 0.98f);
+			DrawTextAligned(Geom, OutDrawElements, LayerId, Line, SubFont, FVector2f(CenterX, CurY + LineH * 0.5f), 0.5f, 0.5f, Ink, 0.98f);
 			CurY += LineH;
 		}
 	}
+
+#if !UE_BUILD_SHIPPING
+	void DrawPerfOverlayGeometry(
+		const FSlateRenderTransform& Transform,
+		const FOutpostHudLayoutMetrics& M,
+		const FLinearColor& Shadow,
+		const FLinearColor& Accent) const
+	{
+		const float S = M.Scale;
+		const float X = M.SafeLeft;
+		const float Y = M.SafeTop;
+		const float W = 490.f * S;
+		const float H = 104.f * S;
+		AppendRectVerts(Transform, X, Y, W, H, Shadow, 0.78f);
+		AppendRectVerts(Transform, X, Y, 3.f * S, H, Accent, 0.9f);
+	}
+
+	void DrawPerfOverlayText(
+		const FGeometry& Geom,
+		FSlateWindowElementList& OutDrawElements,
+		int32 LayerId,
+		const FOutpostHudLayoutMetrics& M,
+		const FOutpostHudSnapshot& Snap,
+		const FLinearColor& Ink,
+		const FLinearColor& Accent) const
+	{
+		const float S = M.Scale;
+		const FOutpostPerfSummary& P = Snap.PerfSummary;
+		const float X = M.SafeLeft + 12.f * S;
+		float Y = M.SafeTop + 8.f * S;
+		const float StepY = 23.f * S;
+
+		const FString Line1 = FString::Printf(TEXT("TIER %d (%s)  TSR %d%%%s  |  %s  [%s]"),
+			P.QualityTier, *P.TierName, P.ScreenPercentage, P.bAutoScaleActive ? TEXT(" AUTO") : TEXT(""), *P.LocationKey, *P.RhiName);
+		const FString Line2 = FString::Printf(TEXT("Frame: %.2f ms (%.0f FPS)  |  Worst 1%%: %.2f ms (%.0f FPS)"),
+			P.AvgFrameMs, P.AvgFps, P.P99FrameMs, P.OnePercentLowFps);
+		const FString Line3 = FString::Printf(TEXT("Game: %.2f ms (%.0f%%)  Draw: %.2f ms (%.0f%%)  GPU: %.2f ms (%.0f%%)"),
+			P.AvgGameMs, P.GameSharePct, P.AvgRenderMs, P.RenderSharePct, P.AvgGpuMs, P.GpuSharePct);
+		const FString Line4 = FString::Printf(TEXT("RAM: %lld MB  |  VRAM: %lld / %lld MB  |  Enemies: %d"),
+			P.ProcessMemoryMB, P.VramUsedMB, P.VramBudgetMB, P.EnemyCount);
+
+		DrawTextAligned(Geom, OutDrawElements, LayerId, Line1, FontSmall, FVector2f(X, Y), 0.f, 0.f, Accent, 1.f);
+		DrawTextAligned(Geom, OutDrawElements, LayerId, Line2, FontSmall, FVector2f(X, Y + StepY), 0.f, 0.f, Ink, 0.98f);
+		DrawTextAligned(Geom, OutDrawElements, LayerId, Line3, FontSmall, FVector2f(X, Y + StepY * 2.f), 0.f, 0.f, Ink, 0.92f);
+		DrawTextAligned(Geom, OutDrawElements, LayerId, Line4, FontSmall, FVector2f(X, Y + StepY * 3.f), 0.f, 0.f, Ink, 0.92f);
+	}
+#endif
 
 	void ComputeInteractPromptLayout(
 		const FVector2f& ViewSize,
@@ -3533,6 +3620,7 @@ private:
 	mutable TArray<FOutpostHudRect> CachedMapQuestRows;
 
 	mutable float CachedFontScale = -1.f;
+	mutable bool CachedStrongOutlines = false;
 	mutable FSlateFontInfo FontAmmoBig;
 	mutable FSlateFontInfo FontHealthLow;
 	mutable FSlateFontInfo FontSkillCd;
@@ -3540,6 +3628,9 @@ private:
 	mutable FSlateFontInfo FontQuestSub;
 	mutable FSlateFontInfo FontKey;
 	mutable FSlateFontInfo FontSmall;
+	mutable FSlateFontInfo FontSubtitleSmall;
+	mutable FSlateFontInfo FontSubtitleMedium;
+	mutable FSlateFontInfo FontSubtitleLarge;
 
 	mutable TArray<FSlateVertex> ScratchVerts;
 	mutable TArray<SlateIndex> ScratchIndices;
@@ -4538,41 +4629,63 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 	Snapshot.bEndingScreenOpen = bEndingScreenOpen;
 	Snapshot.EndingSelectedButton = EndingSelectedButton;
 
-	// 2. Active dialog subtitle with speaker name
+	// 2. Active dialog subtitle with speaker name (respecting live UOutpostSettings bSubtitles, SubtitleSize, StrongTextOutlines & ColorBlindMode)
+	Snapshot.bShowSubtitles = true;
+	Snapshot.SubtitleSizeMode = 1;
+	Snapshot.bStrongTextOutlines = false;
+	Snapshot.ColorBlindMode = 0;
+	if (const UOutpostSettings* SettingsSub = UOutpostSettings::Get(this))
+	{
+		Snapshot.bShowSubtitles = SettingsSub->GetData().bSubtitles;
+		Snapshot.SubtitleSizeMode = static_cast<int32>(SettingsSub->GetData().SubtitleSize);
+		Snapshot.bStrongTextOutlines = SettingsSub->GetData().bStrongTextOutlines;
+		Snapshot.ColorBlindMode = static_cast<int32>(SettingsSub->GetData().ColorBlindMode);
+	}
+	else
+	{
+		if (const IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(TEXT("outpost.Subtitles"))) { Snapshot.bShowSubtitles = V->GetInt() != 0; }
+		if (const IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(TEXT("outpost.SubtitleSize"))) { Snapshot.SubtitleSizeMode = FMath::Clamp(V->GetInt(), 0, 2); }
+		if (const IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(TEXT("outpost.StrongTextOutlines"))) { Snapshot.bStrongTextOutlines = V->GetInt() != 0; }
+		if (const IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(TEXT("outpost.ColorBlindMode"))) { Snapshot.ColorBlindMode = FMath::Clamp(V->GetInt(), 0, 2); }
+	}
+
 	Snapshot.bHasSubtitle = false;
 	Snapshot.SubtitleSpeaker.Empty();
 	Snapshot.SubtitleText.Empty();
 	Snapshot.bSubtitleRadio = false;
-	if (const UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(GetWorld()))
+	if (Snapshot.bShowSubtitles)
 	{
-		FOutpostDialogActiveSubtitle ActiveSub;
-		if (Dialog->GetCurrentSubtitle(ActiveSub) && ActiveSub.IsActive())
+		if (const UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(GetWorld()))
 		{
-			const FString LocText = OutpostDialogRules::SelectLocalizedText(ActiveSub.TextEn, ActiveSub.TextDe, LangCode);
-			if (!LocText.IsEmpty())
+			FOutpostDialogActiveSubtitle ActiveSub;
+			if (Dialog->GetCurrentSubtitle(ActiveSub) && ActiveSub.IsActive())
 			{
-				Snapshot.bHasSubtitle = true;
-				Snapshot.SubtitleSpeaker = ActiveSub.Speaker;
-				Snapshot.SubtitleText = LocText;
-				Snapshot.bSubtitleRadio = ActiveSub.bRadio;
-			}
-		}
-	}
-	if (!Snapshot.bHasSubtitle)
-	{
-		if (const AOutpostQuestState* QuestState = AOutpostQuestState::Find(GetWorld()))
-		{
-			const FOutpostReplicatedDialogState& RepDlg = QuestState->GetDialogState();
-			const double ServerNow = GameState ? GameState->GetServerWorldTimeSeconds() : (GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0);
-			if (!RepDlg.LineId.IsNone() && RepDlg.ServerEndTimeSeconds > ServerNow + 0.1)
-			{
-				const FString LocText = OutpostDialogRules::SelectLocalizedText(RepDlg.TextEn, RepDlg.TextDe, LangCode);
+				const FString LocText = OutpostDialogRules::SelectLocalizedText(ActiveSub.TextEn, ActiveSub.TextDe, LangCode);
 				if (!LocText.IsEmpty())
 				{
 					Snapshot.bHasSubtitle = true;
-					Snapshot.SubtitleSpeaker = RepDlg.Speaker;
+					Snapshot.SubtitleSpeaker = ActiveSub.Speaker;
 					Snapshot.SubtitleText = LocText;
-					Snapshot.bSubtitleRadio = RepDlg.bRadio;
+					Snapshot.bSubtitleRadio = ActiveSub.bRadio;
+				}
+			}
+		}
+		if (!Snapshot.bHasSubtitle)
+		{
+			if (const AOutpostQuestState* QuestState = AOutpostQuestState::Find(GetWorld()))
+			{
+				const FOutpostReplicatedDialogState& RepDlg = QuestState->GetDialogState();
+				const double ServerNow = GameState ? GameState->GetServerWorldTimeSeconds() : (GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0);
+				if (!RepDlg.LineId.IsNone() && RepDlg.ServerEndTimeSeconds > ServerNow + 0.1)
+				{
+					const FString LocText = OutpostDialogRules::SelectLocalizedText(RepDlg.TextEn, RepDlg.TextDe, LangCode);
+					if (!LocText.IsEmpty())
+					{
+						Snapshot.bHasSubtitle = true;
+						Snapshot.SubtitleSpeaker = RepDlg.Speaker;
+						Snapshot.SubtitleText = LocText;
+						Snapshot.bSubtitleRadio = RepDlg.bRadio;
+					}
 				}
 			}
 		}
@@ -4678,6 +4791,15 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 
 	// Accessibility visual cues for important sounds (enemy telegraphs, bell, incoming hits, low health)
 	UOutpostAudio::GetActiveVisualCues(this, Snapshot.VisualAudioCues);
+
+#if !UE_BUILD_SHIPPING
+	Snapshot.bShowPerfOverlay = false;
+	if (const UOutpostQualitySubsystem* Quality = UOutpostQualitySubsystem::Get(this); Quality && Quality->IsPerfOverlayVisible())
+	{
+		Snapshot.bShowPerfOverlay = true;
+		Snapshot.PerfSummary = Quality->GetCurrentPerfSummary();
+	}
+#endif
 
 	// Debug readout (only shown when outpost.HudDebug 1)
 	Snapshot.bShowDebug = CVarHudDebug.GetValueOnGameThread() != 0;
