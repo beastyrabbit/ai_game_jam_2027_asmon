@@ -165,3 +165,11 @@ Die Aufnahmen zeigen links den vorherigen Hof. Rechts sitzen unregelmäßige Wac
 14 FBX mit 6.393.224 Bytes. Gesamtstand 71,2–129,8 MB geschätzt. Die Nahstufe der Landekapsel bleibt gleich. Die beiden entfernteren Stufen verwenden weniger Abschnitte und Kleinteile. Das Zelttuch hat ein dünner abgetastetes Raster. Die Hüllen der Treppe und der übrigen Modelle sind unverändert. Die Laufprüfung mit der Auswahl `wege` von `proof` besteht in allen drei Hofzuständen. Sie umfasst im fertigen Hof den Weg über die Galerie und die Zugänge zu den Arbeitsplätzen.
 
 Zum Nachbau nach der Stoffgruppe zusätzlich `hof2` übernehmen. Für die Vergleichsbilder die Auswahlen `licht` und `handwerk` von `proof` verwenden. Die neuen Materialplätze heißen M_Schreinblech und M_Hubwerk.
+
+## Schleuse und Wurzelschacht
+
+[Schleuse und Pfeiler](pruefbilder/hoch-schleusentor-neu.webp) · [Schacht und Kapsel](pruefbilder/hoch-schachtlicht-neu.webp)
+
+Die vier Pfeiler tragen eigene Blenden mit maßstäblicher Steinstruktur, Metallfassungen und eingelassenem Licht. Rippen und matte Deckenfelder schließen den Gang nach oben ab. Die Leuchten im Schacht sitzen in verschraubten Klemmen. Weniger Licht an den 22 Wandkapseln erhält die Honigfarbe. Das Holz am Wurzelbogen trägt gedrehte Furchen. Die bisherige Kollision bleibt erhalten.
+
+Die Gruppe `unten2` enthält fünf FBX mit zusammen 760.700 Bytes. Die beiden entfernteren Stufen des Deckenkranzes haben weniger Abschnitte. Der Gesamtstand ohne Pflanzen liegt bei geschätzten 71,3–129,9 MB. Die Auswahl `unten` von `proof` erzeugt die vier Aufnahmen und prüft Rückweg, Sperren, Sichtlinien und 15 Gegnerplätze. Die Stichproben auf der Schachtmitte ergeben für die Kollision mindestens 5,97 m Breite und 4,59 m Höhe. Auch die sichtbaren Teile lassen das geprüfte Feld von 4 × 4 m in der Schleuse und auf der Wendel frei. Die vier neuen `SM_Descent_Pfeilerblende` am Ende der Szenenliste erhalten keine Kollision.

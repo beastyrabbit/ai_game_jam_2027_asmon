@@ -3,11 +3,11 @@
   "Deckenkranz": {
    "dreiecke": [
     3860,
-    1940,
-    980
+    1220,
+    660
    ],
    "kollision": 1,
-   "bytes": 129372
+   "bytes": 115020
   },
   "Rammstuetze": {
    "dreiecke": [
@@ -146,28 +146,37 @@
   },
   "Schacht": {
    "dreiecke": [
-    3480,
-    1464,
-    584
+    2808,
+    1152,
+    424
    ],
    "kollision": 4,
-   "bytes": 178044
+   "bytes": 143468
   },
   "Schleusenrippe": {
    "dreiecke": [
-    3508,
-    1208,
-    240
+    5132,
+    1636,
+    300
    ],
    "kollision": 0,
-   "bytes": 140956
+   "bytes": 192172
+  },
+  "Pfeilerblende": {
+   "dreiecke": [
+    2140,
+    556,
+    228
+   ],
+   "kollision": 0,
+   "bytes": 73900
   }
  },
- "bytes": 3674808,
- "instanzen": 18,
+ "bytes": 3750996,
+ "instanzen": 19,
  "hof_dreiecke": [
-  87834,
-  32092,
-  14450
+  90926,
+  32044,
+  14258
  ]
 }

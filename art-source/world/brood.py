@@ -203,9 +203,12 @@ def eggs(p):
 
 def root(p):
     # Elliptical arch in the YZ plane. Four metres of clearance under the crown.
+    p.smooth_angle = 49
+    samples = steps((30, 12, 6)[p.lod])
     for strand in range((7, 4, 2)[p.lod]):
+        n = (15 if not strand else 7, 7, 5)[p.lod]
         rows = []
-        for t in steps(3 * p.N):
+        for t in samples:
             a = pi * t
             phase = strand * 2.39 + 6 * t
             d = 0.274 if strand else 0
@@ -215,11 +218,21 @@ def root(p):
             r = (0.243 if not strand else 0.089) * (1 + 0.23 * sin(12 * t + strand))
             rows.append(
                 [
-                    (x + r * cos(b), y + r * sin(b) * cos(a), z + r * sin(b) * sin(a))
-                    for b in (j * pi / 4 for j in range(8))
+                    (x + radius * cos(b), y + radius * sin(b) * cos(a), z + radius * sin(b) * sin(a))
+                    for b in (j * 2 * pi / n for j in range(n))
+                    for radius in [r * (1 + 0.132 * sin(5 * b + phase * 1.43) + 0.055 * cos(7 * b - 4 * t))]
                 ]
             )
-        p.solid(rows, B if strand % 3 != 1 else F)
+        p.solid(rows, "Wurzelholz" if strand % 3 != 1 else B)
+        if not strand and not p.lod:
+            for k in (0, 4, 7, 11):
+                pipe(
+                    p,
+                    B if k else "Polster",
+                    [row[k] for row in rows],
+                    [0.015 + 0.026 * sin(14 * t + k) ** 2 for t in samples],
+                    5,
+                )
     for sign in (-1, 1):
         for i in range(4):
             x = -0.17 + 0.19 * i

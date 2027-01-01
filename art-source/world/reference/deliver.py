@@ -140,6 +140,17 @@ def update(root, group):
                 scene["lights"].append(lamp)
         write(dest / "szene.json", scene)
         write(dest / "material.json", data)
+    if group == "unten2":
+        manifest = ART / "descent/szene.json"
+        data = read(manifest)
+        fittings.sleeve(data)
+        lights = [
+            lamp for lamp in data["lights"] if lamp["powerW"] in (109, 61) and lamp["diameterCm"] == 156
+        ]
+        assert len(lights) == 22
+        for lamp in lights:
+            lamp["powerW"] = 61
+        write(manifest, data)
     if group == "unten":
         manifest = ART / "descent/szene.json"
         data = read(manifest)

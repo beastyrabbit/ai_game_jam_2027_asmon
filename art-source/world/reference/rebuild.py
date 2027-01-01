@@ -79,6 +79,10 @@ groups = {
         "descent": {"Rammstuetze", "Torbogen", "Hallenbogen", "Schrammen", "Feuchte"},
         "cult": {"Geschuetzsockel", "Zifferblatt"},
     },
+    "unten2": {
+        "descent": {"Schleusenrippe", "Schacht", "Pfeilerblende", "Deckenkranz"},
+        "brut": {"Wurzelbogen"},
+    },
     "unten": {"descent": set(descent.KIT) - interior - hall},
     "nest": {"brut": set(brood.KIT)},
     "rest": {"raeumer": set(raeumer.KIT)},

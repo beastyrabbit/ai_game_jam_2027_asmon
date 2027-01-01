@@ -53,7 +53,7 @@ Die trockene Keramik verwendet Rauheit 0,83 und kein Metall. Bei stark gestreckt
 
 ## Kosten
 
-**112.773.159 Bytes** liegen im Weltexport einschließlich grauer Testdateien und JSON. Davon entfallen 45.149.744 Bytes auf 168 Spiel-FBX, 2.541.180 auf graue FBX, 63.324.213 auf PNG und 1.758.022 auf JSON. Die Spielmodelle enthalten über alle drei Stufen zusammen 1.582.374 Dreiecke. Das gepackte Spiel ist für die Welt ohne Pflanzen auf **71,2–129,8 MB** geschätzt. Ziel sind höchstens 130 MB. Bildrate und Paketgröße sind in Unreal zu messen.
+**112.861.654 Bytes** liegen im Weltexport einschließlich grauer Testdateien und JSON. Davon entfallen 45.237.420 Bytes auf 169 Spiel-FBX, 2.541.180 auf graue FBX, 63.324.213 auf PNG und 1.758.841 auf JSON. Die Spielmodelle enthalten über alle drei Stufen zusammen 1.585.172 Dreiecke. Das gepackte Spiel ist für die Welt ohne Pflanzen auf **71,3–129,9 MB** geschätzt. Ziel sind höchstens 130 MB. Bildrate und Paketgröße sind in Unreal zu messen.
 
 Die Tabelle zählt je Bereich die dort benötigten Welt-FBX einmal. Gemeinsame Dateien kommen in mehreren Zeilen vor. Die Dreiecke zählen alle Platzierungen einschließlich der direkt gesetzten Pflanzen und ausgeblendeten Teile, ohne Sichtfilter. Die drei Hofzustände sind Alternativen. Die externen A1-Baumteile und die zusätzliche Umgebung sind separat.
 
@@ -65,8 +65,8 @@ Die Tabelle zählt je Bereich die dort benötigten Welt-FBX einmal. Gemeinsame D
 | Hof als Ruine | 1.097 | 4.709.776 | 3.120.048 | 574.814 | 198.132 |
 | Hof als Vorposten | 332 | 7.898.336 | 1.005.576 | 314.548 | 108.952 |
 | Hof fertig | 657 | 13.028.012 | 1.994.660 | 642.986 | 217.722 |
-| Porter bis Schacht | 785 | 7.865.396 | 1.735.242 | 623.912 | 226.712 |
-| Höhle | 442 | 7.340.552 | 1.605.368 | 411.442 | 127.148 |
+| Porter bis Schacht | 789 | 7.953.072 | 1.748.492 | 596.624 | 213.084 |
+| Höhle | 442 | 7.352.040 | 1.605.982 | 410.954 | 126.968 |
 
 [Messwerte je Ordner und Szene](messwerte-einbau.json) mit [check_install.py](../../art-source/world/check_install.py) gegen die tatsächlichen Dateien prüfen. Das Skript liest auch die Pflanzenmesswerte. Bei getrennter Pflanzenbibliothek den Ordner mit models.json und species.json als Argument übergeben. Die Abschätzung stammt aus [budget.py](../../art-source/world/budget.py).
 

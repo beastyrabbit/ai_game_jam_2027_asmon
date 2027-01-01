@@ -76,9 +76,29 @@ def preview(root, used, parts):
         parts[key] = (bpy.data.objects.new(key + "_detail", mesh), boxes)
 
 
+def sleeve(data):
+    key = "SM_Descent_Pfeilerblende"
+    if any(row["mesh"] == key for row in data["instances"]):
+        return
+    for x in (-5400, -6600):
+        for side in (-1, 1):
+            data["instances"].append(
+                {
+                    "mesh": key,
+                    "cm": [x, 225 * side, -600],
+                    "zone": "nest1_schleuse",
+                    "yaw": 0 if side == 1 else 180,
+                    "pitch": 0,
+                    "roll": 0,
+                }
+            )
+    data.setdefault("lodDistanceCm", {})[key] = [610, 1350]
+
+
 def sluice(data):
     key = "SM_Descent_Schleusenrippe"
     if any(row["mesh"] == key for row in data["instances"]):
+        sleeve(data)
         return
     for side in (-1, 1):
         for i in range(6):
@@ -93,3 +113,5 @@ def sluice(data):
                 }
             )
     data.setdefault("lodDistanceCm", {})[key] = [580, 1340]
+
+    sleeve(data)

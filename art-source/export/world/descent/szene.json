@@ -12660,6 +12660,54 @@
    "yaw": 0,
    "pitch": 0,
    "roll": 0
+  },
+  {
+   "mesh": "SM_Descent_Pfeilerblende",
+   "cm": [
+    -5400,
+    -225,
+    -600
+   ],
+   "zone": "nest1_schleuse",
+   "yaw": 180,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Descent_Pfeilerblende",
+   "cm": [
+    -5400,
+    225,
+    -600
+   ],
+   "zone": "nest1_schleuse",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Descent_Pfeilerblende",
+   "cm": [
+    -6600,
+    -225,
+    -600
+   ],
+   "zone": "nest1_schleuse",
+   "yaw": 180,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Descent_Pfeilerblende",
+   "cm": [
+    -6600,
+    225,
+    -600
+   ],
+   "zone": "nest1_schleuse",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0
   }
  ],
  "collision": "graybox unless useUCX",
@@ -13283,7 +13331,7 @@
     -275.861,
     -500.037
    ],
-   "powerW": 109,
+   "powerW": 61,
    "diameterCm": 156.0,
    "colorLinear": [
     1,
@@ -13321,7 +13369,7 @@
     397.603,
     -588.926
    ],
-   "powerW": 109,
+   "powerW": 61,
    "diameterCm": 156.0,
    "colorLinear": [
     1,
@@ -13340,7 +13388,7 @@
     267.276,
     -677.815
    ],
-   "powerW": 109,
+   "powerW": 61,
    "diameterCm": 156.0,
    "colorLinear": [
     1,
@@ -13378,7 +13426,7 @@
     815.661,
     -766.704
    ],
-   "powerW": 109,
+   "powerW": 61,
    "diameterCm": 156.0,
    "colorLinear": [
     1,
@@ -13397,7 +13445,7 @@
     1229.111,
     -855.593
    ],
-   "powerW": 109,
+   "powerW": 61,
    "diameterCm": 156.0,
    "colorLinear": [
     1,
@@ -13435,7 +13483,7 @@
     1289.529,
     -944.481
    ],
-   "powerW": 109,
+   "powerW": 61,
    "diameterCm": 156.0,
    "colorLinear": [
     1,
@@ -13454,7 +13502,7 @@
     1973.16,
     -1033.37
    ],
-   "powerW": 109,
+   "powerW": 61,
    "diameterCm": 156.0,
    "colorLinear": [
     1,
@@ -13492,7 +13540,7 @@
     1505.631,
     -1122.259
    ],
-   "powerW": 109,
+   "powerW": 61,
    "diameterCm": 156.0,
    "colorLinear": [
     1,
@@ -13511,7 +13559,7 @@
     2007.058,
     -1211.148
    ],
-   "powerW": 109,
+   "powerW": 61,
    "diameterCm": 156.0,
    "colorLinear": [
     1,
@@ -13549,7 +13597,7 @@
     1320.963,
     -1300.037
    ],
-   "powerW": 109,
+   "powerW": 61,
    "diameterCm": 156.0,
    "colorLinear": [
     1,
@@ -13568,7 +13616,7 @@
     1308.372,
     -1388.926
    ],
-   "powerW": 109,
+   "powerW": 61,
    "diameterCm": 156.0,
    "colorLinear": [
     1,
@@ -13606,7 +13654,7 @@
     857.728,
     -1477.815
    ],
-   "powerW": 109,
+   "powerW": 61,
    "diameterCm": 156.0,
    "colorLinear": [
     1,
@@ -13625,7 +13673,7 @@
     339.451,
     -1566.704
    ],
-   "powerW": 109,
+   "powerW": 61,
    "diameterCm": 156.0,
    "colorLinear": [
     1,
@@ -13663,7 +13711,7 @@
     422.465,
     -1655.593
    ],
-   "powerW": 109,
+   "powerW": 61,
    "diameterCm": 156.0,
    "colorLinear": [
     1,
@@ -13682,7 +13730,7 @@
     -258.533,
     -1744.481
    ],
-   "powerW": 109,
+   "powerW": 61,
    "diameterCm": 156.0,
    "colorLinear": [
     1,
@@ -13720,7 +13768,7 @@
     303.206,
     -1833.37
    ],
-   "powerW": 109,
+   "powerW": 61,
    "diameterCm": 156.0,
    "colorLinear": [
     1,
@@ -13739,7 +13787,7 @@
     -89.871,
     -1922.259
    ],
-   "powerW": 109,
+   "powerW": 61,
    "diameterCm": 156.0,
    "colorLinear": [
     1,
@@ -13777,7 +13825,7 @@
     578.869,
     -2011.148
    ],
-   "powerW": 109,
+   "powerW": 61,
    "diameterCm": 156.0,
    "colorLinear": [
     1,
@@ -13796,7 +13844,7 @@
     733.827,
     -2100.037
    ],
-   "powerW": 109,
+   "powerW": 61,
    "diameterCm": 156.0,
    "colorLinear": [
     1,
@@ -13834,7 +13882,7 @@
     1067.036,
     -2188.926
    ],
-   "powerW": 109,
+   "powerW": 61,
    "diameterCm": 156.0,
    "colorLinear": [
     1,
@@ -13853,7 +13901,7 @@
     1667.488,
     -2277.815
    ],
-   "powerW": 109,
+   "powerW": 61,
    "diameterCm": 156.0,
    "colorLinear": [
     1,
@@ -13891,7 +13939,7 @@
     1444.669,
     -2366.704
    ],
-   "powerW": 109,
+   "powerW": 61,
    "diameterCm": 156.0,
    "colorLinear": [
     1,
@@ -14121,6 +14169,10 @@
   "SM_Descent_Schleusenrippe": [
    580,
    1340
+  ],
+  "SM_Descent_Pfeilerblende": [
+   610,
+   1350
   ]
  },
  "views": [

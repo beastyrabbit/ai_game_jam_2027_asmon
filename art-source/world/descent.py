@@ -234,20 +234,84 @@ def stack(p):
     cult.hull(p, (-0.14, -0.196, 0), (0.14, 0.196, 0.14))
 
 
+def jamb(p):
+    # A separate, unscaled face over the long stretched wall segment, with no collision.
+    p.box(M, (0, 0.016, 2.29), (1.008, 0.062, 4.582))
+    for z, top in ((0.202, 1.131), (1.179, 2.76), (2.817, 3.966), (4.008, 4.533)):
+        p.box(C, (0, 0.056, (z + top) / 2), (0.928, 0.073, top - z))
+    for side in (-1, 1):
+        p.box(D, (side * 0.431, 0.097, 2.318), (0.118, 0.123, 4.413))
+        p.box("Altmetall", (side * 0.39, 0.157, 2.315), (0.048, 0.038, 4.24))
+        if p.lod < 2:
+            for z in (0.311, 1.152, 2.791, 3.99):
+                p.box("Altmetall", (side * 0.394, 0.124, z), (0.164, 0.133, 0.119))
+                pipe(p, S, [(side * 0.396, y, z) for y in (0.18, 0.212)], 0.033, 6)
+    for z in (0.131, 1.152, 2.791, 3.99):
+        p.box(B, (0, 0.087, z), (0.836, 0.052, 0.026))
+    p.box(G, (0, 0.101, 2.239), (0.218, 0.073, 3.571))
+    for sign in (-1, 1):
+        p.box("Altmetall", (0.104 * sign, 0.14, 2.238), (0.029, 0.031, 3.582))
+    for z in (1.01, 2.064, 3.391):
+        p.box("Restlicht", (0, 0.143, z), (0.056, 0.023, 0.618))
+        if p.lod < 2:
+            for h in (z - 0.331, z + 0.331):
+                p.box(B, (0, 0.14, h), (0.195, 0.058, 0.047))
+
+
 def lining(p):
     # A rib over the ceramic wall, with a sealed waist-high service channel.
+    p.box(D, (0, 1.25, 4.566), (2.988, 2.49, 0.072))
+    p.box(M, (0, 2.398, 4.503), (2.982, 0.174, 0.059))
+    p.box("Altmetall", (0, 0.889, 4.511), (2.983, 0.061, 0.047))
     for h, width, material in ((0.29, 0.145, D), (0.392, 0.032, B), (1.19, 0.107, M), (1.26, 0.022, B)):
         p.box(material, (0, 0.037, h), (2.987, 0.052, width))
     for sign in (-1, 1):
         path = [(sign * (1.39 - 0.463 * t**4), 0.064 + 0.074 * t**3, 0.054 + 3.625 * t) for t in steps(p.N)]
-        pipe(p, C, path, 0.073, 8)
+        pipe(p, C, path, 0.079, (12, 7, 5)[p.lod])
         if p.lod < 2:
-            pipe(p, B, [(x - sign * 0.064, y + 0.041, z) for x, y, z in path], 0.016, 6)
+            pipe(p, "Altmetall", [(x - sign * 0.064, y + 0.041, z) for x, y, z in path], 0.023, 6)
+            pipe(p, D, [(x + sign * 0.061, y + 0.038, z) for x, y, z in path], 0.029, 6)
             for h in (0.293, 1.22, 2.875):
-                block(p, B, (sign * (1.39 - 0.463 * (h / 3.68) ** 4), 0.072, h), (0.198, 0.146, 0.119))
+                t = (h - 0.054) / 3.625
+                x = sign * (1.39 - 0.463 * t**4)
+                y = 0.064 + 0.074 * t**3
+                p.box(M, (x, y + 0.012, h), (0.188, 0.164, 0.158))
+                p.box("Altmetall", (x, y + 0.053, h), (0.206, 0.146, 0.094))
+                if not p.lod:
+                    pipe(p, B, [(x, y + v, h) for v in (0.11, 0.144)], 0.036, 8)
+                    pipe(p, S, [(x, y + v, h) for v in (0.14, 0.156)], 0.024, 6)
+            # Pairs of ceramic rails cap the service duct. Each clamp bears a small fastener.
+            p.box(M, (sign * 1.164, 0.068, 1.976), (0.123, 0.078, 3.126))
+            p.box(B, (sign * 1.164, 0.119, 1.986), (0.067, 0.039, 3.09))
+            p.box("Restlicht", (sign * 1.164, 0.147, 1.924), (0.027, 0.021, 1.106))
+            for z in (1.328, 2.52):
+                p.box(S, (sign * 1.164, 0.102, z), (0.124, 0.139, 0.083))
+        # Bridge the shiny ceiling panels with a rib clear of the 4 m walking envelope.
+        p.box(D, (sign * 1.391, 1.262, 4.496), (0.212, 2.464, 0.162))
+        if p.lod < 2:
+            pipe(
+                p,
+                D,
+                [
+                    (sign * (0.927 + 0.464 * t), 0.148 + 1.16 * t * t, 3.674 + 0.768 * (1 - (1 - t) ** 3))
+                    for t in steps(8)
+                ],
+                0.095,
+                7,
+            )
+            p.box("Altmetall", (sign * 1.391, 1.324, 4.41), (0.088, 2.344, 0.042))
         if not p.lod:
             for i in range(3):
                 p.box("Restlicht", (sign * (0.88 + 0.102 * i), 0.071, 1.193), (0.061, 0.018, 0.036))
+    # Narrow reveal between panels, not another scaled wall texture.
+    for sign in (-1, 1):
+        p.box(D, (0.556 * sign, 0.028, 2.408), (1.072, 0.048, 2.192))
+        p.box(C, (0.556 * sign, 0.058, 2.409), (0.982, 0.041, 2.044))
+        if p.lod < 2:
+            for z in (1.427, 3.396):
+                p.box("Altmetall", (0.556 * sign, 0.082, z), (0.896, 0.021, 0.027))
+                for u in (-0.413, 0.413):
+                    pipe(p, S, [(0.556 * sign + u, y, z) for y in (0.082, 0.102)], 0.024, 6)
     block(p, D, (0, 0.054, 0.78), (0.987, 0.076, 0.624), radius=0.034)
     block(p, M, (0, 0.098, 0.78), (0.845, 0.034, 0.446), radius=0.014)
     for i in range(7 if not p.lod else 4):
@@ -255,18 +319,19 @@ def lining(p):
     if not p.lod:
         for x in (-0.446, 0.446):
             for h in (0.521, 1.041):
-                nut(p, (x, 0.091, h), (0, 1, 0), 0.021)
+                pipe(p, S, [(x, y, h) for y in (0.087, 0.106)], 0.021, 6)
 
 
 def segment(p):
     dz = -20 / 54
+    samples = (6, 4, 2)[p.lod]
     for m, r0, r1, z, h in (
         (D, 5.92, 12.08, -0.43, 0.43),
         (M, 5.9, 12.14, 5, 0.35),
         ("Nassstein", 5.2, 6, -0.41, 5.6),
         ("Nassstein", 12, 12.81, -0.41, 5.6),
     ):
-        p.arc(m, r0, r1, z, z + h, 0, 10, dz=dz)
+        p.arc(m, r0, r1, z, z + h, 0, 10, count=samples, dz=dz)
         p.wedge(r0, r1, z, z + h, 0, 10, dz)
     for r, s in ((6, 1), (12, -1)):
         for z, h, thick, m in (
@@ -275,14 +340,16 @@ def segment(p):
             (3.96, 0.14, 0.089, M),
             (4.59, 0.41, 0.19, C),
         ):
-            p.arc(m, min(r, r + s * thick), max(r, r + s * thick), z, z + h, 0, 10, dz=dz)
+            p.arc(m, min(r, r + s * thick), max(r, r + s * thick), z, z + h, 0, 10, count=samples, dz=dz)
         for t in (0.91, 1.05):
-            p.arc(B, r + s * t - 0.023, r + s * t + 0.023, -0.01, 0.009, 0, 10, dz=dz)
+            p.arc(B, r + s * t - 0.023, r + s * t + 0.023, -0.01, 0.009, 0, 10, count=samples, dz=dz)
         p.box(C, polar(r, 0.39, 2.37), (0.21, 0.105, 4.34), 0.39)
         if p.lod < 2:
             # Mineral water channels, their collars and a covered guide light along the descent.
             for z in (0.52, 3.667):
-                p.arc(B, r + s * 0.071 - 0.038, r + s * 0.071 + 0.038, z, z + 0.09, 0, 10, dz=dz)
+                p.arc(
+                    B, r + s * 0.071 - 0.038, r + s * 0.071 + 0.038, z, z + 0.09, 0, 10, count=samples, dz=dz
+                )
                 for angle in (1.14, 8.7):
                     p.box(
                         M,
@@ -292,16 +359,20 @@ def segment(p):
                     )
             p.box(M, polar(r + s * 0.098, 0.39, 1.582), (0.096, 0.183, 0.825), 0.39)
             p.box("Restlicht", polar(r + s * 0.153, 0.39, 1.58), (0.019, 0.052, 0.628), 0.39)
+            for h in (0.793, 2.226, 3.517):
+                p.box("Altmetall", polar(r + s * 0.093, 0.39, h), (0.153, 0.216, 0.103), 0.39)
+                if not p.lod:
+                    pipe(p, S, [polar(r + s * x, 0.39, h) for x in (0.167, 0.191)], 0.035, 6)
             for h in (1.243, 1.921):
                 p.box(B, polar(r + s * 0.144, 0.39, h), (0.054, 0.152, 0.051), 0.39)
     for j in range(4):
         r = 6 + 1.5 * j
-        p.arc("Nassstein", r + 0.021, r + 1.478, -0.047, 0.015, 0.09, 9.91, dz=dz)
+        p.arc("Nassstein", r + 0.021, r + 1.478, -0.047, 0.015, 0.09, 9.91, count=samples, dz=dz)
 
 
 def crown(p):
     for r, h, m in ((4.31, 0.27, C), (4.61, 0.14, B), (3.22, 0.19, G), (3.01, 0.087, L), (1.39, 0.31, B)):
-        p.arc(m, r - 0.08, r + 0.08, -h, 0, 0, 360, 8 * p.N)
+        p.arc(m, r - 0.08, r + 0.08, -h, 0, 0, 360, (96, 30, 16)[p.lod])
     cult.hull(p, (-4, -4, -0.31), (4, 4, 0))
 
 
@@ -324,6 +395,7 @@ KIT = {
     "Briefstapel": stack,
     "Schacht": segment,
     "Schleusenrippe": lining,
+    "Pfeilerblende": jamb,
 }
 
 
@@ -582,7 +654,7 @@ def shaft(w):
         r = 6.06 if i % 2 else 11.94
         w.put("Brut_Wandwulst", spiral(a, r, -0.09), a, (0.93, 1.08, 1.33 + 0.36 * sin(i)))
         w.put("Brut_Brutbelag", spiral(a, r, 0.042), a, (0.41, 0.7, 0.84))
-        w.area(spiral(a, 7.56 if i % 2 else 10.44, 2.1), spiral(a, r, 1.37), 109, 1.56, WARM)
+        w.area(spiral(a, 7.56 if i % 2 else 10.44, 2.1), spiral(a, r, 1.37), 61, 1.56, WARM)
         if i % 2 == 0:
             w.area(spiral(a, 9, 4.49), spiral(a + 8, 9, 0.04), 198, 2, COLD)
     for i in range(45):
@@ -662,6 +734,12 @@ def check(w):
         points.extend(obj.matrix_world @ v.co for v in obj.data.vertices)
         faces.extend(tuple(base + i for i in face.vertices) for face in obj.data.polygons)
     surface_tree = BVHTree.FromPolygons(points, faces)
+    for step in range(161):
+        for offset in range(-8, 9):
+            pt = Vector((-53 - step * 0.1, offset * 0.25, -5.905))
+            hit = surface_tree.ray_cast(pt, Vector((0, 0, 1)), 3.905)
+            assert hit[0] is None, (step, offset, hit)
+    print("Sluice artwork clearance OK")
     for step in range(1081):
         a = 90 + step * 0.5
         for offset in range(-8, 9):

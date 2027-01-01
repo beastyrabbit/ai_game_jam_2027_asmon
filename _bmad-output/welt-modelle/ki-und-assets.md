@@ -104,3 +104,5 @@ OpenAI Codex, Python, Blender Cycles, NumPy und Pillow für Bruchschalen, Hallen
 OpenAI Codex, Python und Blender Cycles für den zweiten Nestdurchgang mit Harz, gefurchtem Holz, Polstern und Licht. Projektvorlagen 14-nest.webp und hirte-b-01.webp als Farb- und Formreferenz. Keine neuen Fremdquellen.
 
 OpenAI Codex, Blender und Python für Handläufe, Fensterbögen, Kran, Emaille, Wachstropfen, Flammen und optimierte Detailstufen. Vorhandene Karten und Lizenzen bleiben gleich.
+
+OpenAI Codex, Blender und Python für die Pfeilerblenden, die matte Schleusendecke, Schachtprofile, Wurzelfurchen, Freiraumprüfung und Vergleichsbilder. Keine neuen Fremdquellen.

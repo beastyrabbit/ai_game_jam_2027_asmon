@@ -1,26 +1,26 @@
 {
- "placements": 785,
+ "placements": 789,
  "triangles": [
-  1735242,
-  623912,
-  226712
+  1748492,
+  596624,
+  213084
  ],
- "allSourceLOD0": 1735242,
+ "allSourceLOD0": 1748492,
  "distanceOnly": {
-  "anlauf": 306286,
-  "kante": 337124,
-  "rammspur": 302346,
-  "porter": 256996,
-  "bruch": 322898,
-  "spinde": 473042,
-  "gedeck": 441732,
-  "bett": 470496,
-  "gesuche": 445874,
-  "quartier": 412686,
-  "lichtkante": 410472,
-  "schleuse": 363628,
-  "wandwulst": 471584,
-  "schacht": 464256
+  "anlauf": 292954,
+  "kante": 323464,
+  "rammspur": 288318,
+  "porter": 243368,
+  "bruch": 308870,
+  "spinde": 460002,
+  "gedeck": 424944,
+  "bett": 453796,
+  "gesuche": 431134,
+  "quartier": 395590,
+  "lichtkante": 409246,
+  "schleuse": 357836,
+  "wandwulst": 455962,
+  "schacht": 451518
  },
  "counts": {
   "SM_Brut_Blasen": 36,
@@ -40,6 +40,7 @@
   "SM_Descent_Gesuche": 3,
   "SM_Descent_Hallenbogen": 13,
   "SM_Descent_Matratze": 3,
+  "SM_Descent_Pfeilerblende": 4,
   "SM_Descent_Rammstuetze": 4,
   "SM_Descent_Schacht": 54,
   "SM_Descent_Schleusenrippe": 12,

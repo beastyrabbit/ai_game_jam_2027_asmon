@@ -71,6 +71,8 @@ elif group in ("bastion", "descent", "landing", "halle", "unten"):
         )
     site.load(plants)
     module.check(site)
+    if selected == "unten":
+        site.view("rippe", (-53.084, -1.032, -4.35), (-55.043, -2.382, -4.258), 28)
     site.show(
         out,
         12,
@@ -79,7 +81,7 @@ elif group in ("bastion", "descent", "landing", "halle", "unten"):
             "descent": ["porter", "anlauf", "schleuse", "schacht"],
             "landing": ["luke"],
             "halle": ["porter", "anlauf"],
-            "unten": ["schleuse", "schacht"],
+            "unten": ["schleuse", "schacht", "rippe", "wandwulst"],
         }[selected],
     )
 elif group in ("hof", "licht", "handwerk", "wege"):
