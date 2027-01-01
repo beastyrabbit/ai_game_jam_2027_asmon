@@ -1,0 +1,215 @@
+{
+ "M_Erde": {
+  "base": "../fotos/C_Erde.png",
+  "control": "../fotos/H_Erde.png",
+  "repeatM": 2.22,
+  "tintLinear": [
+   0.62,
+   0.55,
+   0.49
+  ],
+  "bumpM": 0.019,
+  "bumpStrength": 0.54
+ },
+ "M_Rinde": {
+  "base": "../fotos/C_Beton.png",
+  "control": "../fotos/H_Beton.png",
+  "repeatM": 0.58,
+  "tintLinear": [
+   0.33,
+   0.16,
+   0.069
+  ],
+  "bumpM": 0.007,
+  "bumpStrength": 0.54,
+  "transmission": 0,
+  "coat": 0.32,
+  "coatRoughness": 0.18,
+  "emission": 0.0,
+  "roughness": 0.37,
+  "metallic": 0.18
+ },
+ "M_Eihaut": {
+  "base": "../fotos/C_Erde.png",
+  "control": "../fotos/H_Erde.png",
+  "repeatM": 0.69,
+  "tintLinear": [
+   3.4,
+   2.29,
+   1.29
+  ],
+  "bumpM": 0.002,
+  "bumpStrength": 0.54,
+  "transmission": 0.37,
+  "coat": 0.32,
+  "coatRoughness": 0.18,
+  "emission": 0.058,
+  "roughness": 0.31,
+  "metallic": 0.03
+ },
+ "M_Nesthaut": {
+  "base": "../fotos/C_Erde.png",
+  "control": "../fotos/H_Erde.png",
+  "repeatM": 1.33,
+  "tintLinear": [
+   0.94,
+   0.37,
+   0.45
+  ],
+  "bumpM": 0.007,
+  "bumpStrength": 0.54,
+  "transmission": 0.06,
+  "coat": 0.32,
+  "coatRoughness": 0.18,
+  "emission": 0.0,
+  "roughness": 0.21,
+  "metallic": 0.08
+ },
+ "M_Harzfaden": {
+  "base": "../fotos/C_Erde.png",
+  "control": "../fotos/H_Erde.png",
+  "repeatM": 0.54,
+  "tintLinear": [
+   3.56,
+   2.14,
+   0.73
+  ],
+  "bumpM": 0.002,
+  "bumpStrength": 0.54,
+  "transmission": 0.34,
+  "coat": 0.32,
+  "coatRoughness": 0.18,
+  "emission": 0.0,
+  "roughness": 0.17,
+  "metallic": 0.09
+ },
+ "M_Polster": {
+  "base": "../fotos/C_Erde.png",
+  "control": "../fotos/H_Erde.png",
+  "repeatM": 0.37,
+  "tintLinear": [
+   0.18,
+   0.74,
+   1.31
+  ],
+  "bumpM": 0.007,
+  "bumpStrength": 0.54,
+  "transmission": 0,
+  "coat": 0.32,
+  "coatRoughness": 0.18,
+  "emission": 0.0,
+  "roughness": 0.33,
+  "metallic": 0.05
+ },
+ "M_Faser": {
+  "base": "../fotos/C_Stoff.png",
+  "control": "../fotos/H_Stoff.png",
+  "repeatM": 0.57,
+  "tintLinear": [
+   0.44,
+   0.15,
+   0.57
+  ],
+  "bumpM": 0.007,
+  "bumpStrength": 0.54,
+  "transmission": 0,
+  "coat": 0.32,
+  "coatRoughness": 0.18,
+  "emission": 0.0,
+  "roughness": 0.37,
+  "metallic": 0.04
+ },
+ "M_Kiemen": {
+  "base": "../fotos/C_Stoff.png",
+  "control": "../fotos/H_Stoff.png",
+  "repeatM": 0.61,
+  "tintLinear": [
+   0.59,
+   0.78,
+   0.62
+  ],
+  "bumpM": 0.007,
+  "bumpStrength": 0.54,
+  "transmission": 0,
+  "coat": 0.32,
+  "coatRoughness": 0.18,
+  "emission": 0.0,
+  "roughness": 0.46,
+  "metallic": 0.04
+ },
+ "M_Blase": {
+  "base": "../fotos/C_Beton.png",
+  "control": "../fotos/H_Beton.png",
+  "repeatM": 0.36,
+  "tintLinear": [
+   1.4,
+   1.31,
+   0.86
+  ],
+  "bumpM": 0.002,
+  "bumpStrength": 0.54,
+  "transmission": 0.27,
+  "coat": 0.32,
+  "coatRoughness": 0.18,
+  "emission": 0.0,
+  "roughness": 0.146,
+  "metallic": 0.035
+ },
+ "M_Keramik": {
+  "base": "../fotos/C_Beton.png",
+  "control": "../fotos/H_Beton.png",
+  "repeatM": 3.2,
+  "tintLinear": [
+   2.31,
+   2.17,
+   1.95
+  ],
+  "bumpM": 0.004,
+  "bumpStrength": 0.54,
+  "addLinear": [
+   0.102,
+   0.088,
+   0.075
+  ],
+  "roughness": 0.63,
+  "metallic": 0.035
+ },
+ "M_Stein": {
+  "base": "../fotos/C_Beton.png",
+  "control": "../fotos/H_Beton.png",
+  "repeatM": 2.9,
+  "tintLinear": [
+   0.38,
+   0.39,
+   0.44
+  ],
+  "bumpM": 0.004,
+  "bumpStrength": 0.54,
+  "roughness": 0.26,
+  "metallic": 0.19
+ },
+ "M_Bruchkern": {
+  "base": "../fotos/C_Beton.png",
+  "control": "../fotos/H_Beton.png",
+  "repeatM": 0.56,
+  "tintLinear": [
+   1.22,
+   1.04,
+   0.83
+  ],
+  "bumpM": 0.019,
+  "bumpStrength": 0.54
+ },
+ "M_Altmetall": {
+  "base": "../fotos/C_Stahl.png",
+  "control": "../fotos/H_Stahl.png",
+  "repeatM": 1.24,
+  "tintLinear": [
+   3.66,
+   1.93,
+   0.75
+  ],
+  "bumpM": 0.019,
+  "bumpStrength": 0.54
+ }
+}

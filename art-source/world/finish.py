@@ -21,11 +21,33 @@ RECIPES = {
     "Altmetall": ("Stahl", 1.24, (3.66, 1.93, 0.75)),
     "Splitterglas": ("Stahl", 1.7, (0.78, 1.13, 1.66)),
     "Bruchkern": ("Beton", 0.56, (1.22, 1.04, 0.83)),
+    "Eihaut": ("Erde", 0.69, (3.4, 2.29, 1.29)),
+    "Nesthaut": ("Erde", 1.33, (0.94, 0.37, 0.45)),
+    "Rinde": ("Beton", 0.58, (0.33, 0.16, 0.069)),
+    "Blase": ("Beton", 0.36, (1.4, 1.31, 0.86)),
+    "Faser": ("Stoff", 0.57, (0.44, 0.15, 0.57)),
+    "Polster": ("Erde", 0.37, (0.18, 0.74, 1.31)),
+    "Kiemen": ("Stoff", 0.61, (0.59, 0.78, 0.62)),
+    "Harzfaden": ("Erde", 0.54, (3.56, 2.14, 0.73)),
     "Erde": ("Erde", 2.22, (0.62, 0.55, 0.49)),
 }
 
 
+WET = {
+    "Blase": 0.27,
+    "Eihaut": 0.37,
+    "Nesthaut": 0.06,
+    "Harzfaden": 0.34,
+    "Polster": 0,
+    "Kiemen": 0,
+    "Faser": 0,
+    "Rinde": 0,
+}
+
+
 def bump_distance(key):
+    if key in WET:
+        return 0.002 if key in ("Eihaut", "Blase", "Harzfaden") else 0.007
     if key in ("Keramik", "Stein", "Splitterglas"):
         return 0.004
     return 0.012 if RECIPES[key][0] == "Stoff" else 0.019
@@ -79,7 +101,13 @@ def apply(mats):
         bump.inputs["Distance"].default_value = bump_distance(key)
         link(split.outputs[0], bump.inputs["Height"])
         link(bump.outputs[0], bs.inputs["Normal"])
-        if key not in ("Gummi", "Blank", "Wachs", "Oel", "Keramik", "Stein", "Splitterglas"):
+        if key in WET:
+            bs.inputs["Transmission Weight"].default_value = WET[key]
+            bs.inputs["Coat Weight"].default_value = 0.32
+            bs.inputs["Coat Roughness"].default_value = 0.18
+            if key == "Eihaut":
+                link(mul.outputs[0], bs.inputs["Emission Color"])
+        elif key not in ("Gummi", "Blank", "Wachs", "Oel", "Keramik", "Stein", "Splitterglas"):
             link(split.outputs[1], bs.inputs["Roughness"])
             link(split.outputs[2], bs.inputs["Metallic"])
         for i, node in enumerate((uv, scale, *textures, mul, split, bump, bs)):
@@ -103,6 +131,13 @@ def write_recipes(folder, mats, data=None):
         if key == "Keramik":
             data["M_" + key]["addLinear"] = [0.102, 0.088, 0.075]
         bs = next(n for n in mats[key].node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+        if key in WET:
+            data["M_" + key].update(
+                transmission=WET[key],
+                coat=0.32,
+                coatRoughness=0.18,
+                emission=round(bs.inputs["Emission Strength"].default_value, 4),
+            )
         for channel in ("Roughness", "Metallic"):
             if not bs.inputs[channel].is_linked:
                 data["M_" + key][channel.lower()] = round(bs.inputs[channel].default_value, 4)

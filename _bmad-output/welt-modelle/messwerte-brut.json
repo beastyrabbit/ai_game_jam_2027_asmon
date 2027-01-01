@@ -1,0 +1,182 @@
+{
+ "teile": {
+  "Wurzelbogen": {
+   "dreiecke": [
+    4404,
+    1488,
+    600
+   ],
+   "kollision": 3,
+   "bytes": 224652
+  },
+  "Eigruppe": {
+   "dreiecke": [
+    97692,
+    13812,
+    4132
+   ],
+   "kollision": 6,
+   "bytes": 3500460
+  },
+  "Ei": {
+   "dreiecke": [
+    13664,
+    1818,
+    584
+   ],
+   "kollision": 1,
+   "bytes": 504812
+  },
+  "Wandwulst": {
+   "dreiecke": [
+    6572,
+    1836,
+    396
+   ],
+   "kollision": 1,
+   "bytes": 348924
+  },
+  "Brutbelag": {
+   "dreiecke": [
+    9532,
+    1692,
+    304
+   ],
+   "kollision": 1,
+   "bytes": 437484
+  },
+  "Deckungsfels": {
+   "dreiecke": [
+    9764,
+    3476,
+    720
+   ],
+   "kollision": 1,
+   "bytes": 547532
+  },
+  "Haut": {
+   "dreiecke": [
+    1532,
+    376,
+    152
+   ],
+   "kollision": 1,
+   "bytes": 79468
+  },
+  "Blasen": {
+   "dreiecke": [
+    3704,
+    544,
+    144
+   ],
+   "kollision": 1,
+   "bytes": 138076
+  },
+  "Harzfaeden": {
+   "dreiecke": [
+    3642,
+    940,
+    476
+   ],
+   "kollision": 1,
+   "bytes": 194700
+  },
+  "Hoehlenwand": {
+   "dreiecke": [
+    7768,
+    2278,
+    544
+   ],
+   "kollision": 2,
+   "bytes": 409628
+  },
+  "Durchlass": {
+   "dreiecke": [
+    4536,
+    1542,
+    408
+   ],
+   "kollision": 4,
+   "bytes": 258988
+  },
+  "Gewoelberippe": {
+   "dreiecke": [
+    2560,
+    1312,
+    688
+   ],
+   "kollision": 1,
+   "bytes": 142732
+  },
+  "Ringbruch": {
+   "dreiecke": [
+    3164,
+    1580,
+    788
+   ],
+   "kollision": 1,
+   "bytes": 158668
+  },
+  "Nestgalerie": {
+   "dreiecke": [
+    300,
+    156,
+    84
+   ],
+   "kollision": 1,
+   "bytes": 35500
+  },
+  "Befall": {
+   "dreiecke": [
+    7934,
+    1848,
+    480
+   ],
+   "kollision": 1,
+   "bytes": 408796
+  },
+  "Bruchsaum": {
+   "dreiecke": [
+    1804,
+    780,
+    236
+   ],
+   "kollision": 1,
+   "bytes": 122940
+  },
+  "Nestboden": {
+   "dreiecke": [
+    1644,
+    876,
+    404
+   ],
+   "kollision": 1,
+   "bytes": 80668
+  },
+  "Deckenkappe": {
+   "dreiecke": [
+    580,
+    292,
+    148
+   ],
+   "kollision": 18,
+   "bytes": 73772
+  },
+  "Nische": {
+   "dreiecke": [
+    48,
+    48,
+    48
+   ],
+   "kollision": 4,
+   "bytes": 30988
+  }
+ },
+ "bytes": 7698788,
+ "instanzen": 335,
+ "hof_dreiecke": [
+  2046596,
+  453738,
+  127164
+ ]
+}

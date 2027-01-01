@@ -103,6 +103,6 @@ class Part:
                 p = mesh.vertices[i].co
                 coords.extend((p[u] / 4, p[v] / 4))
         mesh.uv_layers.new(name="UVMap").data.foreach_set("uv", coords)
-        mesh.set_sharp_from_angle(angle=math.radians(24))
+        mesh.set_sharp_from_angle(angle=math.radians(getattr(self, "smooth_angle", 24)))
         mesh.polygons.foreach_set("use_smooth", [True] * len(mesh.polygons))
         return obj

@@ -7,6 +7,7 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common
 import cult
+import brood
 import finish
 import kit
 from preview_kit import light, render
@@ -15,6 +16,7 @@ import bpy
 from mathutils import Vector
 
 SHOTS = {
+    "Eigruppe": ((1.38, -4.41, 1.58), (0, 0, 0.589), 45),
     "Kiste": ((2.12, -1.62, 1.33), (0, 0, 0.403), 37),
     "Plane": ((7.5, -7.42, 4.29), (0, 0, 1.58), 34),
     "Geschuetzsockel": ((5.95, -6.47, 3.54), (0, 0, 0.47), 40),
@@ -24,7 +26,7 @@ SHOTS = {
 
 def shot(name, out, width, samples):
     scene = common.reset()
-    mats = kit.materials({**cult.PALETTE, "Stein": kit.PALETTE["Stein"]})
+    mats = kit.materials({**(brood.PALETTE if name in brood.KIT else cult.PALETTE), "Stein": kit.PALETTE["Stein"]})
     finish.apply(mats)
     layout = [(name, (0, 0, 3 if name == "Plane" else 0), (0, 0, 0))]
     if name == "Zifferblatt":
@@ -32,7 +34,7 @@ def shot(name, out, width, samples):
             (k, (0, -d, 3.5), (90, a, 0))
             for k, d, a in [("Zifferblatt", 0, 0), ("Minute", 0.28, -35), ("Stunde", 0.38, -145)]
         ]
-    parts = kit.create({k: cult.KIT[k] for k, _, _ in layout}, mats)
+    parts = kit.create({k: (brood.KIT if k in brood.KIT else cult.KIT)[k] for k, _, _ in layout}, mats)
     kit.place(parts, layout)
     ground = Part(0)
     ground.box("Stein", (0, 0, -0.153), (100, 100, 0.3))
@@ -54,6 +56,9 @@ def shot(name, out, width, samples):
         ((0.6, 0.22, 0.21), (1, 0.83, 0.62), 6, 0.55),
     ]:
         light("AREA", Vector(focus) + Vector(direction) * dist, focus, color, energy * dist**2, size * dist)
+    if name in brood.KIT:
+        scene.view_settings.exposure = -1.42
+        light("AREA", (-0.1, 0.94, 0.71), (0, 0, 0.54), (1, 0.54, 0.29), 84, 1.46)
     render(scene, str(out / ("nah-" + name.lower() + ".png")), width, samples)
 
 
