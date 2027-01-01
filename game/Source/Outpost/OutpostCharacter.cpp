@@ -1224,7 +1224,9 @@ void AOutpostCharacter::UpdateWeapon(float DeltaSeconds)
 float AOutpostCharacter::CurrentSpread() const
 {
 	const FOutpostWeaponDef& Def = Weapon();
-	const float Aimed = AimBlend;
+	// Exact accepted 7f5a804 curve: spread follows actual Camera FOV (exponential FInterpTo @ 20), not linear AimBlend.
+	const float CurrentFov = Camera ? Camera->FieldOfView : HipFov;
+	const float Aimed = FMath::Clamp(FMath::GetRangePct(HipFov, AimFov, CurrentFov), 0.f, 1.f);
 	const float Moving = 1.f + 0.5f * FMath::Min(1.f, GetVelocity().Size2D() / 572.f) * (1.f - Aimed);
 	return FMath::Lerp(Def.SpreadHipDegrees, Def.SpreadAimDegrees, Aimed) * Moving * StanceSteadiness();
 }

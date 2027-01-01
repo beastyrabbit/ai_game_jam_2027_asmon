@@ -640,4 +640,95 @@ bool FOutpostSightViewAndAllTwelveSightsTest::RunTest(const FString&)
 	return !HasAnyErrors();
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostSpreadMatchesAccepted7f5a804Test,
+	"Outpost.Weapons.SpreadMatchesAccepted7f5a804Curve",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostSpreadMatchesAccepted7f5a804Test::RunTest(const FString&)
+{
+	FTestConsoleVariable RoomCVar(TEXT("outpost.Room"));
+	RoomCVar.Set(TEXT("range"));
+	FTestConsoleVariable EnemiesCVar(TEXT("outpost.Enemies"));
+	EnemiesCVar.Set(TEXT("-1"));
+	FTestConsoleVariable ViewCVar(TEXT("outpost.View"));
+	ViewCVar.Set(TEXT("1"));
+	FTestConsoleVariable SightCVar(TEXT("outpost.Sight"));
+	SightCVar.Set(TEXT("-1"));
+
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create shooting-range world for 7f5a804 spread check"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		WorldWrapper.ForwardErrorMessages(this);
+		return false;
+	}
+	if (!TestTrue(TEXT("BeginPlay in shooting-range world"), WorldWrapper.BeginPlayInTestWorld()))
+	{
+		WorldWrapper.ForwardErrorMessages(this);
+		return false;
+	}
+	WorldWrapper.TickTestWorld(0.05f);
+
+	UWorld* World = WorldWrapper.GetTestWorld();
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	APlayerController* PC = World->SpawnActor<APlayerController>(FVector::ZeroVector, FRotator::ZeroRotator, Params);
+	AOutpostCharacter* Char = World->SpawnActor<AOutpostCharacter>(FVector(0.f, 0.f, 150.f), FRotator::ZeroRotator, Params);
+	if (!TestNotNull(TEXT("PC spawned"), PC) || !TestNotNull(TEXT("Char spawned"), Char))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	PC->Possess(Char);
+
+	// Shooting range keeps unlimited rifle reserve (-1) while graybox uses 240.
+	TestEqual(TEXT("Shooting range keeps unlimited rifle reserve (-1)"), Char->GetReserve(), -1);
+
+	const FOutpostWeaponDef& Rifle = Char->Weapon();
+	constexpr float HipFovRef = 90.f;
+	constexpr float AimFovRef = 62.f;
+	float RefFov = HipFovRef;
+
+	auto ExpectedSpreadForFov = [&](float Fov) -> float
+	{
+		const float Aimed = FMath::Clamp(FMath::GetRangePct(HipFovRef, AimFovRef, Fov), 0.f, 1.f);
+		return FMath::Lerp(Rifle.SpreadHipDegrees, Rifle.SpreadAimDegrees, Aimed);
+	};
+
+	// Check multiple timestamps while aiming IN (ADS) against exact 7f5a804 FInterpTo(..., 20.f) FOV curve!
+	Char->SetAimForTest(true);
+	constexpr float StepDt = 0.025f;
+	const TArray<int32> AimInCheckSteps = { 1, 2, 4, 6, 12 }; // 25ms, 50ms, 100ms, 150ms, 300ms
+	for (int32 Step = 1; Step <= 12; ++Step)
+	{
+		Char->UpdateSightAndCameraForTest(StepDt);
+		RefFov = FMath::FInterpTo(RefFov, AimFovRef, StepDt, 20.f);
+		if (AimInCheckSteps.Contains(Step))
+		{
+			TestEqual(
+				FString::Printf(TEXT("Aim-in spread at %.0f ms matches exact 7f5a804 FOV curve"), Step * StepDt * 1000.f),
+				Char->CurrentSpread(), ExpectedSpreadForFov(RefFov), 0.002f);
+		}
+	}
+
+	// Check multiple timestamps while aiming OUT (un-ADS) against exact 7f5a804 FOV curve!
+	Char->SetAimForTest(false);
+	const TArray<int32> AimOutCheckSteps = { 1, 2, 4, 8 }; // 25ms, 50ms, 100ms, 200ms
+	for (int32 Step = 1; Step <= 8; ++Step)
+	{
+		Char->UpdateSightAndCameraForTest(StepDt);
+		RefFov = FMath::FInterpTo(RefFov, HipFovRef, StepDt, 20.f);
+		if (AimOutCheckSteps.Contains(Step))
+		{
+			TestEqual(
+				FString::Printf(TEXT("Aim-out spread at %.0f ms matches exact 7f5a804 FOV curve"), Step * StepDt * 1000.f),
+				Char->CurrentSpread(), ExpectedSpreadForFov(RefFov), 0.002f);
+		}
+	}
+
+	WorldWrapper.DestroyTestWorld(false);
+	WorldWrapper.ForwardErrorMessages(this);
+	return !HasAnyErrors();
+}
+
 #endif
