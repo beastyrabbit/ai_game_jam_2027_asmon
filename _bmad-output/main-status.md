@@ -59,6 +59,7 @@ Stand 2027-01-01 14:46 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 - Spielerzahl je Kartenkopie: erstes Ziel 100, keine feste Grenze. Die Testszene misst es, Stichtag 2027-01-07. Scheitert sie, ist Godot der Rückweg.
 - Spielzeit: Der Kern muss früh gemessen werden, auch mit jemandem, der ihn nicht kennt. Mitglieder des Jam-Discords dürfen dafür nicht gefragt werden.
 - Hosting: Ein Mietserver für etwa 30 Euro im Monat ist vom User für ein bis zwei Monate genehmigt. Bestellt wird erst, wenn er gebraucht wird. Standort und Laufzeit nach dem Jam sind offen.
+- Rüstungen: Der User wünscht zehn eigenständige Ausrüstungssets mit eigenen Formen und 3D-Modellen, nicht alle in Weiß und Rot. Weiß-Rot bleibt die Startausrüstung. Im Kern gibt es nur die Startausrüstung. Für Spieler, Waffen und Begleiter sind bisher nur etwa 35 MB geplant, das muss die Technik prüfen.
 - Repo: GitHub gibt 10 GiB LFS-Speicher und 10 GiB Datenverkehr im Monat kostenlos. Nur geprüfte Fassungen einchecken. Kein GitHub-Runner auf privaten Rechnern.
 - Animationen: Eine gute Quelle für Gewehr-Animationen fehlt noch. Das Game Animation Sample von Epic trägt den Hinweis "Allows usage with AI: No" und wird ohne Klärung nicht benutzt.
 - Was passiert, wenn der Spielserver ausfällt? Das Spiel muss allein spielbar und für die Organisatoren prüfbar bleiben.
