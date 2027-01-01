@@ -8,7 +8,9 @@ Grundlage für die öffentlichen Angaben im Beitrag. Die Fachthreads führen eig
 | --- | --- | --- | --- |
 | 2026-12-31 | Claude Code (Claude Opus 5.6) | Moderation des breiten Brainstormings vor dem Start, Regelrecherche, Projektorganisation | nein |
 | 2027-01-01 | Claude Code (Claude Opus 5.6) | Fachthreads für Slogan, Name, Spieldetails und Technik, dazu Koordination | noch offen |
-| 2027-01-01 | Google Antigravity (Gemini Neon, Carbon, Helium, Hydrogen) | Slogan-Vorschläge | noch offen |
+| 2027-01-01 | Google Antigravity (Gemini Neon, Carbon, Helium, Hydrogen) | Slogan-Vorschläge. Der gewählte Slogan geht auf einen Vorschlag von Gemini Neon zurück | ja, Slogan |
+| 2027-01-01 | Claude Code (Claude Opus 5.6) | Ende des gewählten Slogans, Auswahl | ja, Slogan |
+| 2027-01-01 | OpenAI Codex (GPT 6.3 Astra), Claude Code (Claude Fable 5.2) | weitere Slogan-Vorschläge | nein |
 | 2027-01-01 | OpenAI Codex (gpt-6.3-astra) | Bildideen und Prüfung der Concept Art | noch offen |
 | 2027-01-01 | GPT Image 2 (gpt-image-2) | Vier Concept-Art-Entwürfe für das Titelbild | noch offen |
 

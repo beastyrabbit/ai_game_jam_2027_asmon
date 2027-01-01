@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 08:08 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 12:54 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -16,15 +16,18 @@ Stand 2027-01-01 08:08 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 - Beim ersten Erleben nur Hype, beim genauen Hinsehen "oh, uff". Brutalität bleibt implizit.
 - Allein komplett durchspielbar, trotzdem spürt man andere Spieler.
 - Die Welt groß denken, für den Jam mit der Befreiung des Gebäudes anfangen.
+- Slogan: **"Why wait for Heaven? Enlist today."** Die Kirche wirbt ernst gemeint wie auf einem Rekrutierungsplakat.
+- Bildsprache: gezeichneter Retro-Propagandastil in kräftigem Rot, Cremeweiß und dunklem Petrol, Vietnamkrieg-Stimmung im außerirdischen Dschungel, heroisch mit unterschwelligem Unbehagen. Keine einäugigen, albern wirkenden Helme.
 
 ## Threads
 
 | Thema | Ordner | Stand |
 | --- | --- | --- |
-| Slogan | `slogan/` | 30 Vorschläge, fünf ausgewählt. Wartet auf den User |
-| Namensfindung | `name/` | Sechs Richtungen gezeigt. Wartet auf den User |
+| Slogan | `slogan/` | **Fertig, vom User entschieden** |
+| Namensfindung | `name/` | Zweite Runde mit mehreren Modellen läuft |
 | Spieldetails | `spieldetails/` | Erste Frage gestellt: Schießen mit der Einstiegswaffe. Wartet auf den User |
-| Concept Art: Titel und Logo | `concept-art-titel/` | Vier Stilrichtungen gezeigt. Wartet auf den User |
+| Concept Art: Titel und Logo | `concept-art-titel/` | Bildsprache vom User bestätigt. Titelbild und Bildzeichen ohne Schrift in Arbeit |
+| Wissen zu Bild- und Videogeneratoren | nur lokal | Läuft. Hilft Concept Art, 3D-Modellen und Trailer |
 | Technik und Engine | `technik/` auf Branch `jam/technik` | Empfehlung Godot 4.8 mit offenen Karten für etwa 8 Spieler, Alternative Unreal 5.8. Wartet auf drei Antworten des Users |
 | 3D-Modelle | | wartet auf Engine und Concept Art |
 | Implementierung | | wartet auf Engine und Spieldetails |
@@ -35,3 +38,5 @@ Stand 2027-01-01 08:08 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 - Spielerzahl je Karte: Fremde können automatisch dazukommen, empfohlen sind etwa 8, höchstens 16. Der 40-Mann-Raid aus der Vision geht damit nicht.
 - Endgültige Teilnahmebedingungen sind noch nicht veröffentlicht.
 - Wie offen Gewalt gezeigt werden darf, damit das Spiel streamtauglich bleibt.
+- Slogan: keine Markenprüfung, nur kurze Websuche. "Why wait for Heaven" ist der Titel zweier Lieder.
+- Satz für die Spielbeschreibung: nur ein Entwurf, siehe `slogan/ergebnis.md`.

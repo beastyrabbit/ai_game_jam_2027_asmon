@@ -1,6 +1,8 @@
 # Slogan: Auswahl der fünf besten
 
-Stand 2027-01-01. Ausgewählt von Claude aus [den 30 Vorschlägen](vorschlaege.md). Der User hat noch nicht entschieden.
+> Überholt: Der User will einen Satz, der einen Freund in der Bar überzeugt. Diese fünf klingen nach Trailer. Weiter geht es mit der [zweiten Runde](vorschlaege-bar.md).
+
+Stand 2027-01-01. Ausgewählt von Claude aus [den 30 Vorschlägen](vorschlaege.md).
 
 Maßstab: klingt natürlich, funktioniert laut gesprochen, ist ohne Kenntnis des Spiels verständlich.
 
