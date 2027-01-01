@@ -63,7 +63,7 @@ Stand 2027-01-01 19:22 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Quests und Dialoge programmieren | Branch `jam/quests` | Q1 mit Speichern geschrieben, Commit 8ee9703, wird gegengelesen. Jetzt L1: arbeitende NPCs und Patrouillen |
 | Grok testen | Branch `jam/grok-test` | gestartet mit Grok 4.7: Monsterbilder, ein 3D-Kopf, eine Code-Prüfung. Danach Entscheidung, wofür wir Grok einsetzen |
 | Bau und Test | Branch `jam/bau` | **Zusammengeführter Stand kompiliert**, 883c4ad. Läufer erfolgreich in Unreal importiert, alle 51 Knochen. Neue Testfassung des Schießraums kompiliert und wird getestet, danach die echte Welt |
-| Menüs programmieren | Branch `jam/menue` | I3 mit "Spielen", Serversuche und Neuverbinden geschrieben, Commit d3911f4, wird gegengelesen. Danach I4b: Figur, Tasche, Ansehen |
+| Menüs programmieren | Branch `jam/menue` | I3 geschrieben, Commit d3911f4, wird gegengelesen. Jetzt I4b: Fenster für Figur, Tasche und Ansehen |
 | Programmierung | Branch `jam/spiel` | Spielen ohne Server und Speichern geschrieben, Commit 7ca93e4, **nicht kompiliert**. Jetzt I4a: Tasche, Ausrüstung, Umbau, Seele und Beute ohne Fenster |
 
 ## Nächste Schritte
@@ -100,7 +100,7 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | W1: echte Welt und Pflanzen laden | `welt-modelle/einbau.md`, `pflanzen/README.md`, Importwerkzeug | geschrieben, gegengelesen und korrigiert, Commit ec3a02b. Erster Import folgt auf dem Bau-PC |
 | W2: Luke, Bulldozer, Uhr mit Glocke, Bodenbruch | W1 | geschrieben, wartet auf den ersten Bau. Aufzug danach als Auftrag 9 |
 | Auftrag 8: Spielen ohne Server, Speichern | Kernkarte läuft | geschrieben, wartet auf den Bau |
-| I4a: Tasche, Ausrüstung, Umbau, Seele, Beute | Entwurf freigegeben | **läuft** |
+| I4a: Tasche, Ausrüstung, Umbau, Seele, Beute | Entwurf freigegeben | Logik mit 71 Gegenständen geschrieben, Commit b70aec6, Tests folgen. **Fenster dazu (I4b) laufen** bei den Menüs |
 | 3D: Brutmutter | Entwurf bestätigt: `seidenmantis-03.webp`, Hinweise in `concept-art-figuren/entscheidungen.md` | nach der Probe am Helm, mit demselben Verfahren |
 | Zusammenführen, bauen, importieren, packen, Lasttest | Bau-PC frei | **läuft**. Im Paket fehlen noch die Visual-C++-Dateien, ohne sie startet das Spiel auf frischem Windows vermutlich nicht |
 | Kartenbilder aus der fertigen Welt neu aufnehmen, dazu Galerie und Wendelschacht | Kern in Unreal mit echten Modellen | später, bis dahin gelten die Bilder des Rohbaus |
