@@ -5,7 +5,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "lib")]
-import bpy, sway
+import bpy, sway, road
 import blkit as bk, delivery, rigkit, finish, mounts, portrait, spare, kit
 from mathutils import Matrix
 from kit import SLOTS, SETS, BASE
@@ -16,7 +16,7 @@ out = root / "modules"
 out.mkdir(exist_ok=True, parents=True)
 scene = bk.reset()
 # Construct the same packed atlas without recording an originating library path.
-mat = finish.surface(str(root / "atlas"))
+mat = finish.surface(str(root / "atlas"), modular=True)
 
 
 def duplicate(o):
@@ -53,6 +53,8 @@ frames.update({"Mount_" + k: (bone, Matrix.Translation(p)) for k, (bone, p) in l
 report = mounts.attach(arm, frames)
 report.update(
     parts={},
+    choices=SETS,
+    mixed_tints_linear={"110": finish.RUST},
     sway=sway.spec(),
     slots=list(SLOTS),
     base=BASE,
@@ -73,7 +75,8 @@ for slot, o in seals.items():
     finish.coat(o, mat)
 gauge = finish.health_display()
 objects = {}
-for kind, cls in zip(SETS, (kit.Base, kit.Starter, kit.Heavy)):
+choices = {}
+for kind, cls in zip(SETS, (kit.Base, kit.Starter, kit.Heavy, road.Barricade), strict=True):
     for o in cls().meshes():
         slot = o.name
         if slot in SLOTS:
@@ -83,6 +86,7 @@ for kind, cls in zip(SETS, (kit.Base, kit.Starter, kit.Heavy)):
         else:
             bpy.data.objects.remove(o, do_unlink=True)
             continue
+        choices[name] = SETS.index(kind) if slot in SLOTS else 1
         o.name = name
         # Keep the location of scuffs and colour boundaries stable across LODs.
         finish.coat(o, mat, "Head" if name == "Head" else kind)
@@ -92,8 +96,10 @@ for kind, cls in zip(SETS, (kit.Base, kit.Starter, kit.Heavy)):
             files={},
             materials=[],
             seams=[k for k, v in kit.SPEC["seams"].items() if slot in v["parts"]],
-            design={"Base": None, "A01": "01", "A05": "05"}[kind] if slot in SLOTS else None,
-            weight={"Base": None, "A01": "medium", "A05": "heavy"}[kind] if slot in SLOTS else None,
+            design=kind[1:] if slot in SLOTS and kind != "Base" else None,
+            weight={"Base": None, "A01": "medium", "A05": "heavy", "A03": "heavy"}[kind]
+            if slot in SLOTS
+            else None,
         )
         report["parts"][name] = spec
         # Protect the thin gauntlet over the sleeve when simplifying the kit.
@@ -147,12 +153,14 @@ for slot in (*SLOTS, "Pouches", "Holster"):
     arm[slot] = 1 if slot in SLOTS else 0
     arm.id_properties_ui(slot).update(
         min=0,
-        max=2 if slot in SLOTS else 1,
-        description="0 = Unteranzug, 1 = Spare, 2 = Schwer" if slot in SLOTS else "0 = aus, 1 = an",
+        max=len(SETS) - 1 if slot in SLOTS else 1,
+        description="0 = Unteranzug, 1 = Spare, 2 = Schachtwache, 3 = Leitplanke"
+        if slot in SLOTS
+        else "0 = aus, 1 = an",
     )
 for name, obj in objects.items():
     slot = report["parts"][name]["slot"]
-    value = 2 if name.startswith("A05_") else 0 if name in BASE.values() else 1
+    value = choices[name]
     for attr in ("hide_render", "hide_viewport"):
         driver = obj.driver_add(attr).driver
         var = driver.variables.new()
@@ -203,7 +211,7 @@ if len(args) == 1:
         filepath=str(root / "wardrobe.blend"), compress=True, relative_remap=False, copy=True
     )
 portrait.studio((760, 1152), 16)
-for code in ("00000", "11111", "22222", "12121", "21212", "02112"):
+for code in ("33333", "31313", "13131", "11333", "00000", "11111", "22222", "12121", "21212", "02112"):
     equip(code)
     bk.camera((515, -179, 119), (0, 0, 97), ortho=213)
     bk.shot(str(root / (code + ".png")))

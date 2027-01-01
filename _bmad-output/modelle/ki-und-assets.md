@@ -83,3 +83,7 @@ OpenAI Codex (gpt-6.3-astra) für die beweglichen Rucksackgurte, die zweigeteilt
 ## Gemeinsame Oberflächen und kompakte Rüstungen · 1. Januar 2027
 
 OpenAI Codex (gpt-6.3-astra) für die kachelbaren Oberflächen, die in den Flächenecken gespeicherten Farb- und Abriebmasken, Schienbeinplatten, Innenärmel, den Ring der Lebensanzeige und die Größenprüfung. Blender 5.2.1 für Neubau, Rückimport, Bilder und Bewegungsprüfung. FFmpeg für den aktualisierten Clip. Grundlage bleiben die eigene Figur aus `trupp-06.png` und die oben genannten drei CC0-Fotos. Keine weiteren Fremdassets oder Bildanfragen.
+
+## Leitplanke und Mischproben · 1. Januar 2027
+
+OpenAI Codex (gpt-6.3-astra) für die fünf Teile von 03 Schwer, die orange Farbwahl, die zweite Liegehaltung, den Vergleich der Mischungen und die Hochrechnung. Blender 5.2.1 für Bau, Export, Rückimport, Kontaktprüfung und Ansichten. Grundlage sind die eigenen Entwürfe aus `sets-01.webp` und `varianten/vergleich-v3-1.webp` sowie Spares vorhandene Oberflächen. Keine neuen fremden Assets oder Bildanfragen.

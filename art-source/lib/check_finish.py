@@ -28,8 +28,13 @@ def check_finish(obj, spec, name):
     assert ((x >= 0) & (x < 4) & (y >= 0) & (y < 2)).all(), name
     material = y * 4 + x
     r, g, b, a = rgba[starts].T
-    assert np.array_equal(r, (material == 0) & name.startswith("A05_")), name
-    assert np.array_equal(g, (material == 3) & name.startswith("A05_")), name
+    if name.startswith("A03_"):
+        assert np.array_equal(r, g) and not r[material != 0].any(), name
+        if name.endswith(("_Chest", "_Gloves")):
+            assert r.any(), name
+    else:
+        assert np.array_equal(r, (material == 0) & name.startswith("A05_")), name
+        assert np.array_equal(g, (material == 3) & name.startswith("A05_")), name
     assert np.array_equal(b, (material == 7) & (name == "Head")), name
     assert not a[material == 5].any(), name
     if name.endswith(("_Legs", "_Boots", "_Gloves")):

@@ -10,7 +10,7 @@ SPEC = json.loads(Path(__file__).with_name("interfaces.json").read_text())
 ENVELOPES = json.loads(Path(__file__).with_name("envelopes.json").read_text())
 SLOTS = ("Helmet", "Chest", "Gloves", "Legs", "Boots")
 BASE = dict(zip(SLOTS, ("Head", "Torso", "Hands", "Hips", "Feet")))
-SETS = ("Base", "A01", "A05")
+SETS = ("Base", "A01", "A05", "A03")
 PAD = Matrix.Translation((16, -26, 166)) @ Matrix.Rotation(55 * pi / 180, 4, "Z")
 
 

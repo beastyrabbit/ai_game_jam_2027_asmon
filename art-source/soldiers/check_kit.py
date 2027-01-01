@@ -111,6 +111,15 @@ def samples():
             turns["upperarm" + side] = {"Y": arm}
             turns["lowerarm" + side] = {"Y": -37}
         yield name, posture(turns), None
+    # Keep the reach stress test above, then lower the chest onto the ground.
+    turns = {"pelvis": {"Y": 90}, "spine_01": {"Y": -1}, "head": {"Y": -27}}
+    for side, sign in (("_l", 1), ("_r", -1)):
+        turns["thigh" + side] = {"Y": -7, "X": 8 * sign}
+        turns["calf" + side] = {"Y": 11}
+        turns["foot" + side] = {"Y": 36}
+        turns["upperarm" + side] = {"Y": -150, "X": -12 * sign}
+        turns["lowerarm" + side] = {"Y": -24}
+    yield "resting", posture(turns), None
 
 
 class Part:
@@ -270,7 +279,7 @@ def read(root, meta, level, gear=False):
             )
         if slot in kit.SLOTS or gear:
             parts[name] = part
-    assert len(parts) == (17 if gear else 15)
+    assert len(parts) == len(kit.SETS) * len(kit.SLOTS) + (2 if gear else 0)
     check_floor(models, level)
     return parts
 
@@ -346,7 +355,9 @@ def check_switches(path, meta):
         assert marker.parent == arm and marker.parent_bone == socket["bone"]
         x, y, z = marker.matrix_world.translation
         assert (V((x, -y, z)) - V(socket["position_cm"])).length < 0.001
-    for code in itertools.product(range(3), repeat=5):
+    assert meta["choices"] == list(kit.SETS)
+    assert meta["mixed_tints_linear"] == {"110": list(finish.RUST)}
+    for code in itertools.product(range(len(kit.SETS)), repeat=len(kit.SLOTS)):
         expected = set()
         for state, slot in zip(code, kit.SLOTS):
             arm[slot] = state
@@ -361,7 +372,7 @@ def check_switches(path, meta):
         arm.update_tag()
         bpy.context.view_layer.update()
         assert not scene.objects["Gear_" + slot].hide_render
-    print("PASS 243 outfits and both gear switches")
+    print("PASS", len(kit.SETS) ** len(kit.SLOTS), "outfits and both gear switches")
 
 
 def run(root, output, blend):
