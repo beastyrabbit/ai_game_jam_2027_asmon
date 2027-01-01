@@ -6,8 +6,10 @@
 #include "Misc/AutomationTest.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "OutpostDialog.h"
 #include "OutpostEndingUi.h"
 #include "OutpostMenu.h"
+#include "OutpostNpc.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -43,10 +45,9 @@ bool FOutpostEndingRoofHorizonAndSkipTest::RunTest(const FString&)
 	TestEqual(TEXT("Posts start at 412"), Cfg.PostsStartCount, 412);
 	TestEqual(TEXT("Posts end at 411"), Cfg.PostsEndCount, 411);
 
-	// 1. Full unskipped playthrough: RoofScene -> switches in order -> staggered rings -> TitleCard (412->411) -> Credits -> FinalScreen
+	// 1. Full unskipped playthrough: RoofScene waits for H9-11 (no competing 5s/90s UI timer!), then fires switches & rings, then waits for H9-14/quest unlock!
 	FOutpostEndingSequencer Seq;
 	Seq.StartRoofScene(false, Cfg);
-	Seq.NotifyH911Completed();
 
 	TArray<FName> SwitchOrderSeen;
 	TArray<int32> RingOrderSeen;
@@ -58,8 +59,14 @@ bool FOutpostEndingRoofHorizonAndSkipTest::RunTest(const FString&)
 		RingOrderSeen.Append(R);
 	};
 
-	// Advance through H9-11 triggers (0.5 s, 4.5 s, 8.5 s + ring offsets 0, 0.38, 0.76)
-	for (int32 i = 0; i < 200; ++i) { Step(0.1f); }
+	// Finding A3: Ticking 35 seconds before H9-11 must NOT auto-fire switches or auto-jump to TitleCard!
+	for (int32 i = 0; i < 350; ++i) { Step(0.1f); }
+	TestEqual(TEXT("No horizon switches fire before H9-11 finishes"), SwitchOrderSeen.Num(), 0);
+	TestEqual(TEXT("RoofScene does not auto-skip to TitleCard on a competing UI timer"), Seq.Phase, EOutpostEndingPhase::RoofScene);
+
+	// Now H9-11 completes -> switches fire in strict order (0.5 s, 4.5 s, 8.5 s + ring offsets 0, 0.38, 0.76)
+	Seq.NotifyH911Completed();
+	for (int32 i = 0; i < 150; ++i) { Step(0.1f); }
 	TestEqual(TEXT("All 3 switches fired in exact order"), SwitchOrderSeen.Num(), 3);
 	if (SwitchOrderSeen.Num() == 3)
 	{
@@ -68,10 +75,16 @@ bool FOutpostEndingRoofHorizonAndSkipTest::RunTest(const FString&)
 		TestEqual(TEXT("3rd fired = h9_safe_arrival"), SwitchOrderSeen[2], FName(TEXT("h9_safe_arrival")));
 	}
 	TestEqual(TEXT("All 3 approach rings fired in order"), RingOrderSeen.Num(), 3);
+	TestTrue(TEXT("AreAllHorizonTargetsActivated is true"), Seq.AreAllHorizonTargetsActivated(Cfg));
+	// Still stays in RoofScene while H9-12..H9-14 play until authoritative quest completion unlocks TitleCard!
+	TestEqual(TEXT("Stays in RoofScene until H9-14 / quest unlock"), Seq.Phase, EOutpostEndingPhase::RoofScene);
 
-	// Finish roof -> TitleCard
-	for (int32 i = 0; i < 50; ++i) { Step(0.1f); }
-	TestEqual(TEXT("Transitioned to TitleCard"), Seq.Phase, EOutpostEndingPhase::TitleCard);
+	// Authoritative unlock (H9-14 finished or Quest subsystem's single 90 s failsafe) -> TitleCard
+	{
+		TArray<FName> Sw; TArray<int32> R;
+		Seq.NotifyCampaignEndingUnlocked(Cfg, Sw, R);
+	}
+	TestEqual(TEXT("Transitioned to TitleCard on campaign unlock"), Seq.Phase, EOutpostEndingPhase::TitleCard);
 	TestEqual(TEXT("TitleCard starts at 412"), Seq.DisplayedPostsCount, 412);
 	Step(3.0f);
 	TestEqual(TEXT("TitleCard counts down to 411"), Seq.DisplayedPostsCount, 411);
@@ -179,6 +192,126 @@ bool FOutpostEndingRoofHorizonAndSkipTest::RunTest(const FString&)
 		}
 	}
 
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostEndingLiveH907CastAndHorizonTest,
+	"Outpost.Ending.LiveH907CastHorizonBeforeH912",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::ServerContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostEndingLiveH907CastAndHorizonTest::RunTest(const FString&)
+{
+	UGameInstance* GI = NewObject<UGameInstance>(GEngine);
+	GI->AddToRoot();
+	GI->Init();
+
+	UWorld* World = UWorld::CreateWorld(EWorldType::Game, false, FName(TEXT("EndingLiveH907TestWorld")));
+	if (!TestNotNull(TEXT("Created test world"), World))
+	{
+		GI->Shutdown();
+		GI->RemoveFromRoot();
+		return false;
+	}
+	World->SetGameInstance(GI);
+	FWorldContext& WC = GEngine->CreateNewWorldContext(EWorldType::Game);
+	WC.SetCurrentWorld(World);
+	World->InitializeActorsForPlay(FURL());
+
+	UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(World);
+	UOutpostEndingSubsystem* Ending = GI->GetSubsystem<UOutpostEndingSubsystem>();
+	if (TestNotNull(TEXT("Dialog subsystem exists"), Dialog) && TestNotNull(TEXT("Ending subsystem exists"), Ending))
+	{
+		// Spawn the 5 cast NPCs (Garrity, Ovid, Wick, Tully, Hobday) at origin to verify Config.Cast roof placement
+		const TArray<FString> NpcNames = { TEXT("garrity"), TEXT("ovid"), TEXT("wick"), TEXT("tully"), TEXT("hobday") };
+		TMap<FString, AOutpostNpc*> SpawnedNpcs;
+		for (const FString& NpcName : NpcNames)
+		{
+			FActorSpawnParameters Params;
+			Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+			if (AOutpostNpc* Npc = World->SpawnActor<AOutpostNpc>(FVector::ZeroVector, FRotator::ZeroRotator, Params))
+			{
+				FOutpostNpcDef Def;
+				Def.Id = FName(*NpcName);
+				Def.DisplayName = NpcName;
+				Npc->InitializeWorker(Def, nullptr);
+				SpawnedNpcs.Add(NpcName, Npc);
+			}
+		}
+
+		TArray<FName> LiveSwitches;
+		TArray<int32> LiveRings;
+		Ending->OnHorizonSwitchActivated.AddLambda([&](FName Sw) { LiveSwitches.Add(Sw); });
+		Ending->OnApproachRingActivated.AddLambda([&](int32 Idx, FName, FName) { LiveRings.Add(Idx); });
+
+		const FString PKey = TEXT("TestEndingPlayer");
+		const int32 Accepted = Dialog->TriggerDialogForPlayer(PKey, TEXT("Dialog.H9.RoofEnding"));
+		TestTrue(TEXT("Dialog.H9.RoofEnding queued lines"), Accepted >= 10);
+
+		// H9-03..H9-06 must NOT start RoofScene yet
+		Ending->SyncLiveDialogAndQuest(World, PKey);
+		TestEqual(TEXT("RoofScene does not start prematurely on H9-03"), Ending->GetPhase(), EOutpostEndingPhase::None);
+
+		// Skip H9-03..H9-06 -> reaches H9-07 ("Foreman! Command answered!")
+		for (int32 s = 0; s < 4; ++s) { Dialog->SkipCurrentLineForPlayer(PKey); }
+		FOutpostDialogActiveSubtitle Sub;
+		TestTrue(TEXT("Active line is H9-07"), Dialog->GetCurrentSubtitleForPlayer(PKey, Sub) && Sub.LineId == FName(TEXT("H9-07")));
+
+		Ending->SyncLiveDialogAndQuest(World, PKey);
+		TestEqual(TEXT("Finding A2: RoofScene begins immediately on H9-07"), Ending->GetPhase(), EOutpostEndingPhase::RoofScene);
+
+		// Verify Garrity was placed on roof Z = 2400 (+92 capsule) with talk Yaw (-44 deg)
+		if (AOutpostNpc** GarrityPtr = SpawnedNpcs.Find(TEXT("garrity")); TestTrue(TEXT("Garrity spawned"), GarrityPtr && *GarrityPtr))
+		{
+			const FVector Loc = (*GarrityPtr)->GetActorLocation();
+			TestTrue(TEXT("Garrity placed on roof X=-220"), FMath::IsNearlyEqual(Loc.X, -220.f, 5.f));
+			TestTrue(TEXT("Garrity placed on roof Y=2297"), FMath::IsNearlyEqual(Loc.Y, 2297.f, 5.f));
+			TestTrue(TEXT("Garrity placed on roof Z=2400+92"), FMath::IsNearlyEqual(Loc.Z, 2492.f, 10.f));
+		}
+
+		// Advance through H9-07..H9-10 -> still 0 switches before H9-11 finishes!
+		for (int32 s = 0; s < 4; ++s)
+		{
+			Dialog->SkipCurrentLineForPlayer(PKey);
+			Ending->SyncLiveDialogAndQuest(World, PKey);
+		}
+		TestTrue(TEXT("Active line is now H9-11"), Dialog->GetCurrentSubtitleForPlayer(PKey, Sub) && Sub.LineId == FName(TEXT("H9-11")));
+		TestEqual(TEXT("0 horizon switches before H9-11 ends"), LiveSwitches.Num(), 0);
+
+		// Finish H9-11 -> horizon sequence starts & pauses H9-12 until all 3 switches + 3 rings light up!
+		Dialog->SkipCurrentLineForPlayer(PKey);
+		Ending->SyncLiveDialogAndQuest(World, PKey);
+		FString RoofSpk, RoofTxt;
+		TestFalse(TEXT("H9-12 subtitle waits while horizon lights illuminate"), Ending->GetActiveRoofSubtitle(RoofSpk, RoofTxt));
+
+		// Garrity rotated to EndYaw = 90 deg (facing South horizon)
+		if (AOutpostNpc** GarrityPtr = SpawnedNpcs.Find(TEXT("garrity")); GarrityPtr && *GarrityPtr)
+		{
+			TestTrue(TEXT("Garrity faces South horizon EndYaw=90 after H9-11"),
+				FMath::IsNearlyEqual(FRotator::NormalizeAxis((*GarrityPtr)->GetActorRotation().Yaw), 90.f, 2.f));
+		}
+
+		// Tick 12 seconds so all 3 horizon switches + 3 staggered rings illuminate
+		for (int32 t = 0; t < 120; ++t)
+		{
+			Ending->Tick(0.1f);
+			Ending->SyncLiveDialogAndQuest(World, PKey);
+		}
+		TestEqual(TEXT("All 3 horizon switches illuminated after H9-11"), LiveSwitches.Num(), 3);
+		TestEqual(TEXT("All 3 approach rings illuminated after H9-11"), LiveRings.Num(), 3);
+		TestTrue(TEXT("H9-12 subtitle resumes after horizon lights finish"), Ending->GetActiveRoofSubtitle(RoofSpk, RoofTxt));
+		TestEqual(TEXT("Still in RoofScene while H9-12..H9-14 finish"), Ending->GetPhase(), EOutpostEndingPhase::RoofScene);
+
+		// Now authoritative quest completion unlocks TitleCard
+		Ending->BeginEndingFromCampaignComplete(420.0, 9);
+		TestEqual(TEXT("TitleCard starts after campaign unlock"), Ending->GetPhase(), EOutpostEndingPhase::TitleCard);
+		Ending->KeepPlaying();
+	}
+
+	World->DestroyWorld(false);
+	GEngine->DestroyWorldContext(World);
+	GI->Shutdown();
+	GI->RemoveFromRoot();
 	return true;
 }
 

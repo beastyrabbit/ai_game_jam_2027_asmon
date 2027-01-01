@@ -3,6 +3,7 @@
 #include "Brushes/SlateColorBrush.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
+#include "Components/CapsuleComponent.h"
 #include "Components/LightComponent.h"
 #include "Components/MeshComponent.h"
 #include "Engine/Engine.h"
@@ -16,6 +17,8 @@
 #include "Fonts/SlateFontInfo.h"
 #include "Framework/Application/IInputProcessor.h"
 #include "Framework/Application/SlateApplication.h"
+#include "GameFramework/Character.h"
+#include "GameFramework/GameStateBase.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/FileManager.h"
@@ -27,10 +30,14 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "OutpostAudio.h"
+#include "OutpostCharacter.h"
+#include "OutpostConversationUi.h"
 #include "OutpostDialog.h"
 #include "OutpostHud.h"
 #include "OutpostInventoryUi.h"
 #include "OutpostMenu.h"
+#include "OutpostNpc.h"
+#include "OutpostQuest.h"
 #include "OutpostQuestUi.h"
 #include "OutpostSettings.h"
 #include "Rendering/DrawElements.h"
@@ -268,6 +275,8 @@ void FOutpostEndingSequencer::Reset()
 	TotalRoofSeconds = 0.f;
 	DisplayedPostsCount = 412;
 	bH911Passed = false;
+	bAllHorizonTargetsActivated = false;
+	bEndingUnlocked = false;
 	TimeSinceH911 = 0.f;
 	ActivatedSwitches.Reset();
 	ActivatedRings.Reset();
@@ -284,6 +293,8 @@ void FOutpostEndingSequencer::StartRoofScene(bool bReducedMotion, const FOutpost
 	TotalRoofSeconds = 0.f;
 	DisplayedPostsCount = Config.PostsStartCount;
 	bH911Passed = false;
+	bAllHorizonTargetsActivated = false;
+	bEndingUnlocked = false;
 	TimeSinceH911 = 0.f;
 	ActivatedSwitches.Reset();
 	ActivatedRings.Reset();
@@ -327,6 +338,57 @@ void FOutpostEndingSequencer::NotifyH911Completed()
 	}
 }
 
+bool FOutpostEndingSequencer::AreAllHorizonTargetsActivated(const FOutpostEndingUiConfig& Config) const
+{
+	for (const FString& SwStr : Config.SwitchOrder)
+	{
+		const FName Sw(*SwStr);
+		if (!Sw.IsNone() && !ActivatedSwitches.Contains(Sw))
+		{
+			return false;
+		}
+	}
+	for (const FOutpostEndingRingDelayDef& R : Config.RingDelays)
+	{
+		if (!ActivatedRings.Contains(R.RingIndex))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+void FOutpostEndingSequencer::NotifyCampaignEndingUnlocked(
+	const FOutpostEndingUiConfig& Config,
+	TArray<FName>& OutNewSwitches,
+	TArray<int32>& OutNewRings)
+{
+	bEndingUnlocked = true;
+	bH911Passed = true;
+	for (const FString& SwStr : Config.SwitchOrder)
+	{
+		const FName Sw(*SwStr);
+		if (!Sw.IsNone() && !ActivatedSwitches.Contains(Sw))
+		{
+			ActivatedSwitches.Add(Sw);
+			OutNewSwitches.Add(Sw);
+		}
+	}
+	for (const FOutpostEndingRingDelayDef& R : Config.RingDelays)
+	{
+		if (!ActivatedRings.Contains(R.RingIndex))
+		{
+			ActivatedRings.Add(R.RingIndex);
+			OutNewRings.Add(R.RingIndex);
+		}
+	}
+	bAllHorizonTargetsActivated = true;
+	if (Phase == EOutpostEndingPhase::None || Phase == EOutpostEndingPhase::RoofScene)
+	{
+		StartTitleCard(Config);
+	}
+}
+
 void FOutpostEndingSequencer::SkipCurrentPhase(
 	const FOutpostEndingUiConfig& Config,
 	TArray<FName>& OutNewSwitches,
@@ -335,24 +397,7 @@ void FOutpostEndingSequencer::SkipCurrentPhase(
 	if (Phase == EOutpostEndingPhase::RoofScene)
 	{
 		// Ensure all three horizon targets and rings are switched ON even if skipped!
-		for (const FString& SwStr : Config.SwitchOrder)
-		{
-			const FName Sw(*SwStr);
-			if (!Sw.IsNone() && !ActivatedSwitches.Contains(Sw))
-			{
-				ActivatedSwitches.Add(Sw);
-				OutNewSwitches.Add(Sw);
-			}
-		}
-		for (const FOutpostEndingRingDelayDef& R : Config.RingDelays)
-		{
-			if (!ActivatedRings.Contains(R.RingIndex))
-			{
-				ActivatedRings.Add(R.RingIndex);
-				OutNewRings.Add(R.RingIndex);
-			}
-		}
-		StartTitleCard(Config);
+		NotifyCampaignEndingUnlocked(Config, OutNewSwitches, OutNewRings);
 	}
 	else if (Phase == EOutpostEndingPhase::TitleCard)
 	{
@@ -381,11 +426,9 @@ void FOutpostEndingSequencer::Tick(
 	if (Phase == EOutpostEndingPhase::RoofScene)
 	{
 		TotalRoofSeconds += Dt;
-		// Trigger H9-11 automatically if roof timeline reaches 5 s (or via 90 s failsafe)
-		if (!bH911Passed && (PhaseElapsedSeconds >= 5.0f || TotalRoofSeconds >= Config.FailsafeTimeoutSeconds))
-		{
-			NotifyH911Completed();
-		}
+		// Findings A2 & A3: No competing UI auto-timers!
+		// - Horizon switches & rings trigger strictly after H9-11 completes (NotifyH911Completed), before H9-12.
+		// - TitleCard begins strictly after H9-14 completes or UOutpostQuestSubsystem's single authoritative 90 s safety net unlocks bShouldShowEnding (NotifyCampaignEndingUnlocked).
 		if (bH911Passed)
 		{
 			TimeSinceH911 += Dt;
@@ -421,11 +464,8 @@ void FOutpostEndingSequencer::Tick(
 					}
 				}
 			}
-		}
 
-		if (PhaseElapsedSeconds >= FMath::Max(6.f, Config.RoofDurationSeconds) || TotalRoofSeconds >= Config.FailsafeTimeoutSeconds)
-		{
-			StartTitleCard(Config);
+			bAllHorizonTargetsActivated = AreAllHorizonTargetsActivated(Config);
 		}
 	}
 	else if (Phase == EOutpostEndingPhase::TitleCard)
@@ -705,7 +745,27 @@ public:
 
 		if (Seq.Phase == EOutpostEndingPhase::RoofScene)
 		{
-			// Clean live roof view with only a subtle skip hint bottom-right
+			// Clean live roof view with live H9-07..H9-14 subtitle band (respecting subtitle setting) and subtle skip hint
+			FString SubSpeaker, SubText;
+			const bool bShowSubs = !Settings || Settings->GetData().bSubtitles;
+			if (bShowSubs && Owner->GetActiveRoofSubtitle(SubSpeaker, SubText))
+			{
+				const float BandW = FMath::Min(1080.f * S, View.X - 160.f * S);
+				const float BandH = 84.f * S;
+				const float BandX = (View.X - BandW) * 0.5f;
+				const float BandY = View.Y - BandH - 56.f * S;
+				Verts.Reset(); Indices.Reset();
+				AppendRect(T, BandX, BandY, BandW, BandH, FLinearColor(0.03f, 0.028f, 0.025f, 0.78f));
+				AppendOutline(T, BandX, BandY, BandW, BandH, 1.5f * S, Border);
+				Flush(OutDrawElements, LayerId++, WhiteHandle);
+				if (!SubSpeaker.IsEmpty())
+				{
+					DrawText(AllottedGeometry, OutDrawElements, LayerId, SubSpeaker, FontSmall,
+						FVector2f(View.X * 0.5f, BandY + 22.f * S), 0.5f, 0.5f, Gold);
+				}
+				DrawText(AllottedGeometry, OutDrawElements, LayerId, SubText, FontBody,
+					FVector2f(View.X * 0.5f, BandY + 56.f * S), 0.5f, 0.5f, InkBright);
+			}
 			DrawText(AllottedGeometry, OutDrawElements, LayerId,
 				OutpostEndingUiRules::GetLocalizedText(TEXT("SkipHint"), TEXT("Esc / B: Skip")).ToString(),
 				FontSmall, FVector2f(View.X - 48.f * S, View.Y - 36.f * S), 1.f, 1.f, Dim);
@@ -1086,6 +1146,9 @@ void UOutpostEndingSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 
 void UOutpostEndingSubsystem::Deinitialize()
 {
+	ResumeDialogIfPausedForHorizon();
+	ClearDialogFinishHook();
+	ReleaseCastRoofOverrides();
 	RestorePlayerCamera();
 	RemoveWidget();
 	if (WorldTearDownHandle.IsValid())
@@ -1107,9 +1170,24 @@ void UOutpostEndingSubsystem::OnWorldBeginTearDown(UWorld* World)
 {
 	if (World && World->GetGameInstance() == GetGameInstance())
 	{
+		ResumeDialogIfPausedForHorizon();
+		ClearDialogFinishHook();
+		ReleaseCastRoofOverrides();
 		Sequencer.Reset();
+		ActivePlayerKey.Empty();
+		LastObservedDialogLineId = NAME_None;
+		ActiveRoofSpeaker.Empty();
+		ActiveRoofSubtitleText.Empty();
+		bCastPlacedOnRoof = false;
+		bCastFacingHorizon = false;
+		bDismissedForCurrentRun = false;
+		ActiveWorld.Reset();
 		RestorePlayerCamera();
 		RemoveWidget();
+		if (UOutpostMenuSubsystem* Menu = UOutpostMenuSubsystem::Get(GetGameInstance()))
+		{
+			Menu->PopUiLayer(EOutpostUiLayer::EndingScreen);
+		}
 	}
 }
 
@@ -1141,6 +1219,18 @@ FString UOutpostEndingSubsystem::GetFormattedPlaytime() const
 void UOutpostEndingSubsystem::UpdateMeasuredCreditsHeight(float MeasuredHeightPx) const
 {
 	Sequencer.CreditsTotalHeightPx = FMath::Max(120.f, MeasuredHeightPx);
+}
+
+bool UOutpostEndingSubsystem::GetActiveRoofSubtitle(FString& OutSpeaker, FString& OutText) const
+{
+	// Suppress H9-12..H9-14 visually while the 3 distant horizon targets & rings are still lighting up after H9-11.
+	if (bPausedDialogForHorizon || ActiveRoofSubtitleText.IsEmpty())
+	{
+		return false;
+	}
+	OutSpeaker = ActiveRoofSpeaker;
+	OutText = ActiveRoofSubtitleText;
+	return true;
 }
 
 const FSlateBrush* UOutpostEndingSubsystem::GetSlideBrush(int32 SlideIndex) const
@@ -1206,6 +1296,166 @@ void UOutpostEndingSubsystem::RemoveWidget()
 	Widget.Reset();
 }
 
+UWorld* UOutpostEndingSubsystem::GetEndingWorld() const
+{
+	if (UWorld* W = ActiveWorld.Get())
+	{
+		return W;
+	}
+	return GetTickableGameObjectWorld();
+}
+
+void UOutpostEndingSubsystem::PositionCastOnRoof(bool bFaceHorizon)
+{
+	UWorld* World = GetEndingWorld();
+	if (!World || !World->IsGameWorld()) { return; }
+
+	APlayerController* PC = GetGameInstance() ? GetGameInstance()->GetFirstLocalPlayerController(World) : nullptr;
+	APawn* LocalPawn = PC ? PC->GetPawn() : nullptr;
+
+	for (const FOutpostEndingCastDef& Def : Config.Cast)
+	{
+		const float TargetYaw = bFaceHorizon ? Def.EndYaw : Def.Yaw;
+		if (Def.Name.Equals(TEXT("Spare"), ESearchCase::IgnoreCase))
+		{
+			if (LocalPawn)
+			{
+				float HalfHeight = 90.f;
+				if (const ACharacter* Char = Cast<ACharacter>(LocalPawn))
+				{
+					if (const UCapsuleComponent* Cap = Char->GetCapsuleComponent())
+					{
+						HalfHeight = Cap->GetScaledCapsuleHalfHeight();
+					}
+				}
+				LocalPawn->SetActorLocationAndRotation(
+					FVector(Def.X, Def.Y, Def.Z + HalfHeight),
+					FRotator(0.f, TargetYaw, 0.f),
+					false,
+					nullptr,
+					ETeleportType::TeleportPhysics);
+			}
+			continue;
+		}
+
+		for (TActorIterator<AOutpostNpc> It(World); It; ++It)
+		{
+			AOutpostNpc* Npc = *It;
+			if (!Npc || !Npc->IsAlive()) { continue; }
+			if (Npc->GetNpcId().ToString().Equals(Def.Name, ESearchCase::IgnoreCase))
+			{
+				Npc->SetQuestOverridePose(true, FVector(Def.X, Def.Y, Def.Z), TargetYaw, EOutpostNpcActivity::Guarding);
+				Npc->SetActorRotation(FRotator(0.f, TargetYaw, 0.f));
+				PlacedCastNpcs.AddUnique(Npc);
+				break;
+			}
+		}
+	}
+	bCastPlacedOnRoof = true;
+	bCastFacingHorizon = bFaceHorizon;
+}
+
+void UOutpostEndingSubsystem::ReleaseCastRoofOverrides()
+{
+	for (const TWeakObjectPtr<AOutpostNpc>& NpcPtr : PlacedCastNpcs)
+	{
+		if (AOutpostNpc* Npc = NpcPtr.Get())
+		{
+			Npc->SetQuestOverridePose(false);
+		}
+	}
+	PlacedCastNpcs.Reset();
+	bCastPlacedOnRoof = false;
+	bCastFacingHorizon = false;
+}
+
+void UOutpostEndingSubsystem::EnsureDialogFinishHook(UWorld* World)
+{
+	UOutpostDialogSubsystem* Dialog = World ? UOutpostDialogSubsystem::Find(World) : nullptr;
+	if (HookedDialogSubsystem.Get() == Dialog)
+	{
+		return;
+	}
+	ClearDialogFinishHook();
+	if (Dialog)
+	{
+		HookedDialogSubsystem = Dialog;
+		PlayerDialogFinishedHandle = Dialog->OnPlayerLineFinished().AddUObject(this, &UOutpostEndingSubsystem::HandlePlayerDialogLineFinished);
+	}
+}
+
+void UOutpostEndingSubsystem::ClearDialogFinishHook()
+{
+	if (UOutpostDialogSubsystem* Old = HookedDialogSubsystem.Get())
+	{
+		if (PlayerDialogFinishedHandle.IsValid())
+		{
+			Old->OnPlayerLineFinished().Remove(PlayerDialogFinishedHandle);
+		}
+	}
+	PlayerDialogFinishedHandle.Reset();
+	HookedDialogSubsystem.Reset();
+}
+
+void UOutpostEndingSubsystem::HandlePlayerDialogLineFinished(const FString& PlayerKey, FName LineId, bool bWasSkipped)
+{
+	(void)bWasSkipped;
+	if (!ActivePlayerKey.IsEmpty() && !PlayerKey.Equals(ActivePlayerKey, ESearchCase::CaseSensitive))
+	{
+		return;
+	}
+	const FName TriggerLine = Config.AfterLine.IsEmpty() ? FName(TEXT("H9-11")) : FName(*Config.AfterLine);
+	if (LineId == TriggerLine && Sequencer.Phase == EOutpostEndingPhase::RoofScene && !Sequencer.bH911Passed)
+	{
+		NotifyH911Completed();
+		// Pause personal dialog channel immediately so H9-12 ("Spare. Pick one.") waits until all 3 horizon targets & rings illuminate!
+		if (UOutpostDialogSubsystem* Dialog = HookedDialogSubsystem.Get(); Dialog && !PlayerKey.IsEmpty())
+		{
+			Dialog->SetPlayerConversationPaused(PlayerKey, true);
+			bPausedDialogForHorizon = true;
+		}
+	}
+}
+
+void UOutpostEndingSubsystem::ResumeDialogIfPausedForHorizon()
+{
+	if (!bPausedDialogForHorizon) { return; }
+	bPausedDialogForHorizon = false;
+	if (UOutpostDialogSubsystem* Dialog = HookedDialogSubsystem.Get(); Dialog && !ActivePlayerKey.IsEmpty())
+	{
+		Dialog->SetPlayerConversationPaused(ActivePlayerKey, false);
+	}
+	else if (UWorld* World = GetTickableGameObjectWorld())
+	{
+		if (UOutpostDialogSubsystem* D = UOutpostDialogSubsystem::Find(World); D && !ActivePlayerKey.IsEmpty())
+		{
+			D->SetPlayerConversationPaused(ActivePlayerKey, false);
+		}
+	}
+}
+
+void UOutpostEndingSubsystem::AcknowledgeEndingSeenOnQuestSubsystem()
+{
+	if (ActivePlayerKey.IsEmpty())
+	{
+		if (UWorld* World = GetEndingWorld())
+		{
+			if (APlayerController* PC = GetGameInstance() ? GetGameInstance()->GetFirstLocalPlayerController(World) : nullptr)
+			{
+				ActivePlayerKey = UOutpostQuestSubsystem::ResolvePlayerKey(PC);
+			}
+		}
+	}
+	if (ActivePlayerKey.IsEmpty()) { return; }
+	if (UWorld* World = GetEndingWorld())
+	{
+		if (UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World))
+		{
+			QuestSys->MarkEndingSeenForPlayer(ActivePlayerKey);
+		}
+	}
+}
+
 void UOutpostEndingSubsystem::BeginRoofEnding(double PlaytimeSeconds, int32 CompletedQuests)
 {
 	SavedPlaytimeSeconds = PlaytimeSeconds;
@@ -1213,10 +1463,17 @@ void UOutpostEndingSubsystem::BeginRoofEnding(double PlaytimeSeconds, int32 Comp
 
 	if (UOutpostInventoryUiSubsystem* Inv = UOutpostInventoryUiSubsystem::Get(GetGameInstance())) { Inv->CloseAllWindows(); }
 	if (UOutpostQuestUiSubsystem* Q = UOutpostQuestUiSubsystem::Get(GetGameInstance())) { Q->CloseQuestbook(); }
+	if (UOutpostConversationSubsystem* Conv = UOutpostConversationSubsystem::Get(GetGameInstance()); Conv && Conv->IsConversationActive())
+	{
+		Conv->AbortConversation(TEXT("RoofEndingStarted"));
+	}
 
 	const UOutpostSettings* Settings = UOutpostSettings::Get(GetGameInstance());
 	const bool bStill = Settings && Settings->IsReducedMotionEnabled();
 	Sequencer.StartRoofScene(bStill, Config);
+
+	// Place Spare + Config.Cast NPCs on their Post Relief roof positions (Z = 2400) facing talk Yaw.
+	PositionCastOnRoof(false);
 
 	EnsureWidgetAttached();
 	if (Widget.IsValid()) { Widget->SetVisibility(EVisibility::Visible); }
@@ -1234,15 +1491,27 @@ void UOutpostEndingSubsystem::BeginEndingFromCampaignComplete(double PlaytimeSec
 
 	if (UOutpostInventoryUiSubsystem* Inv = UOutpostInventoryUiSubsystem::Get(GetGameInstance())) { Inv->CloseAllWindows(); }
 	if (UOutpostQuestUiSubsystem* Q = UOutpostQuestUiSubsystem::Get(GetGameInstance())) { Q->CloseQuestbook(); }
-
-	// If roof scene has not yet played, start from roof scene (with H9-11 already triggered) so all 3 lights illuminate live!
-	if (Sequencer.Phase == EOutpostEndingPhase::None)
+	if (UOutpostConversationSubsystem* Conv = UOutpostConversationSubsystem::Get(GetGameInstance()); Conv && Conv->IsConversationActive())
 	{
-		const UOutpostSettings* Settings = UOutpostSettings::Get(GetGameInstance());
-		const bool bStill = Settings && Settings->IsReducedMotionEnabled();
-		Sequencer.StartRoofScene(bStill, Config);
-		Sequencer.NotifyH911Completed();
+		Conv->AbortConversation(TEXT("CampaignEndingUnlocked"));
 	}
+	ResumeDialogIfPausedForHorizon();
+
+	if (!bCastPlacedOnRoof)
+	{
+		PositionCastOnRoof(true);
+	}
+	else if (!bCastFacingHorizon)
+	{
+		PositionCastOnRoof(true);
+	}
+
+	// Authoritative completion (H9-14 finished or UOutpostQuestSubsystem 90 s failsafe):
+	// ensure all 3 horizon switches & rings are lit and transition cleanly into TitleCard (412 -> 411).
+	TArray<FName> NewSw;
+	TArray<int32> NewRings;
+	Sequencer.NotifyCampaignEndingUnlocked(Config, NewSw, NewRings);
+	ProcessTriggeredEvents(NewSw, NewRings);
 
 	EnsureWidgetAttached();
 	if (Widget.IsValid()) { Widget->SetVisibility(EVisibility::Visible); }
@@ -1255,12 +1524,132 @@ void UOutpostEndingSubsystem::BeginEndingFromCampaignComplete(double PlaytimeSec
 
 void UOutpostEndingSubsystem::NotifyH911Completed()
 {
+	const bool bWasPassed = Sequencer.bH911Passed;
 	Sequencer.NotifyH911Completed();
+	if (!bWasPassed && Sequencer.Phase == EOutpostEndingPhase::RoofScene)
+	{
+		// Turn the entire roof cast south (EndYaw = 90°) toward the distant horizon lights.
+		PositionCastOnRoof(true);
+	}
+}
+
+void UOutpostEndingSubsystem::SyncLiveDialogAndQuest(UWorld* World, const FString& OverridePlayerKey)
+{
+	if (!World || !World->IsGameWorld() || World->GetNetMode() == NM_DedicatedServer)
+	{
+		return;
+	}
+	ActiveWorld = World;
+	EnsureDialogFinishHook(World);
+
+	APlayerController* PC = GetGameInstance() ? GetGameInstance()->GetFirstLocalPlayerController(World) : nullptr;
+	const FString PlayerKey = !OverridePlayerKey.IsEmpty()
+		? OverridePlayerKey
+		: (PC ? UOutpostQuestSubsystem::ResolvePlayerKey(PC) : FString());
+	if (PlayerKey.IsEmpty())
+	{
+		return;
+	}
+	ActivePlayerKey = PlayerKey;
+
+	const AOutpostQuestState* QuestState = AOutpostQuestState::Find(World);
+	const FOutpostReplicatedQuestSummary* LocalSummary = QuestState ? QuestState->FindPlayerSummary(PlayerKey) : nullptr;
+	const double PlaytimeSec = LocalSummary ? static_cast<double>(LocalSummary->PlaytimeSeconds) : SavedPlaytimeSeconds;
+	const int32 DoneQuests = LocalSummary ? LocalSummary->CompletedQuestCount : SavedCompletedQuests;
+
+	// If quest progress was reset (e.g. new run / outpost.QuestReset), allow ending to trigger again.
+	if (LocalSummary && !LocalSummary->bCampaignEnded && !LocalSummary->bEndingSeen)
+	{
+		bDismissedForCurrentRun = false;
+	}
+
+	// Read local player's active personal dialog line (standalone/server channel or replicated LocalSummary.ActiveDialog).
+	FName ActiveLineId = NAME_None;
+	FString ActiveSpeaker;
+	FString ActiveTextEn;
+	FString ActiveTextDe;
+	UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(World);
+	if (Dialog)
+	{
+		FOutpostDialogActiveSubtitle ActiveSub;
+		if (Dialog->GetCurrentSubtitleForPlayer(PlayerKey, ActiveSub) && ActiveSub.IsActive() && !ActiveSub.bCallout)
+		{
+			ActiveLineId = ActiveSub.LineId;
+			ActiveSpeaker = ActiveSub.Speaker;
+			ActiveTextEn = ActiveSub.TextEn;
+			ActiveTextDe = ActiveSub.TextDe;
+		}
+	}
+	if (ActiveLineId.IsNone() && LocalSummary && !LocalSummary->ActiveDialog.LineId.IsNone())
+	{
+		const double ServerNow = World->GetGameState() ? World->GetGameState()->GetServerWorldTimeSeconds() : World->GetTimeSeconds();
+		if (LocalSummary->ActiveDialog.ServerEndTimeSeconds > ServerNow + 0.05)
+		{
+			ActiveLineId = LocalSummary->ActiveDialog.LineId;
+			ActiveSpeaker = LocalSummary->ActiveDialog.Speaker;
+			ActiveTextEn = LocalSummary->ActiveDialog.TextEn;
+			ActiveTextDe = LocalSummary->ActiveDialog.TextDe;
+		}
+	}
+
+	const FString LangCode = UOutpostDialogSubsystem::GetActiveLanguageCode();
+	ActiveRoofSpeaker = ActiveSpeaker;
+	ActiveRoofSubtitleText = ActiveLineId.IsNone()
+		? FString()
+		: OutpostDialogRules::SelectLocalizedText(ActiveTextEn, ActiveTextDe, LangCode);
+
+	// 1. Start live roof scene at H9-07 (or H9-08..H9-11 if jumped in mid-sequence), NOT waiting for H9-14!
+	const FString LineStr = ActiveLineId.ToString();
+	const bool bIsRoofIntroLine = (LineStr == TEXT("H9-07") || LineStr == TEXT("H9-08") || LineStr == TEXT("H9-09")
+		|| LineStr == TEXT("H9-10") || LineStr == TEXT("H9-11"));
+	const bool bIsPostH911Line = (LineStr == TEXT("H9-12") || LineStr == TEXT("H9-13") || LineStr == TEXT("H9-14"));
+
+	if (Sequencer.Phase == EOutpostEndingPhase::None && !bDismissedForCurrentRun)
+	{
+		if (bIsRoofIntroLine || bIsPostH911Line)
+		{
+			BeginRoofEnding(PlaytimeSec, DoneQuests);
+		}
+	}
+
+	// 2. Trigger the 3 horizon switches strictly AFTER H9-11 and BEFORE H9-12 (also handles client replication fallback).
+	const FName TriggerLine = Config.AfterLine.IsEmpty() ? FName(TEXT("H9-11")) : FName(*Config.AfterLine);
+	if (Sequencer.Phase == EOutpostEndingPhase::RoofScene && !Sequencer.bH911Passed)
+	{
+		const bool bH911FinishedInDialog = Dialog && Dialog->HasLineFinishedForPlayer(PlayerKey, TriggerLine);
+		const bool bTransitionedPastH911 = (LastObservedDialogLineId == TriggerLine && ActiveLineId != TriggerLine) || bIsPostH911Line;
+		if (bH911FinishedInDialog || bTransitionedPastH911)
+		{
+			NotifyH911Completed();
+			if (Dialog && !Sequencer.AreAllHorizonTargetsActivated(Config))
+			{
+				Dialog->SetPlayerConversationPaused(PlayerKey, true);
+				bPausedDialogForHorizon = true;
+			}
+		}
+	}
+
+	// 3. Once all 3 horizon targets & 3 approach rings are lit, resume H9-12 ("Spare. Pick one.")..H9-14!
+	if (bPausedDialogForHorizon && Sequencer.AreAllHorizonTargetsActivated(Config))
+	{
+		ResumeDialogIfPausedForHorizon();
+	}
+
+	// 4. Transition to TitleCard ONLY when authoritative quest state signals completion (H9-14 finished or Quest's single 90 s failsafe).
+	if (LocalSummary && LocalSummary->bShouldShowEnding && !bDismissedForCurrentRun)
+	{
+		if (Sequencer.Phase == EOutpostEndingPhase::None || Sequencer.Phase == EOutpostEndingPhase::RoofScene)
+		{
+			BeginEndingFromCampaignComplete(PlaytimeSec, DoneQuests);
+		}
+	}
+
+	LastObservedDialogLineId = ActiveLineId;
 }
 
 void UOutpostEndingSubsystem::ApplyHorizonSwitchToWorld(FName SwitchName)
 {
-	UWorld* World = GetTickableGameObjectWorld();
+	UWorld* World = GetEndingWorld();
 	if (World && World->IsGameWorld())
 	{
 		const FString SwStr = SwitchName.ToString();
@@ -1298,7 +1687,7 @@ void UOutpostEndingSubsystem::ApplyApproachRingToWorld(int32 RingIndex)
 		}
 	}
 
-	if (UWorld* World = GetTickableGameObjectWorld(); World && World->IsGameWorld())
+	if (UWorld* World = GetEndingWorld(); World && World->IsGameWorld())
 	{
 		const FString LightStr = LightName.ToString();
 		for (TActorIterator<AActor> It(World); It; ++It)
@@ -1426,6 +1815,14 @@ void UOutpostEndingSubsystem::RestorePlayerCamera()
 void UOutpostEndingSubsystem::SkipCurrentPhase()
 {
 	UOutpostAudio::PlayUi(this, FName(TEXT("ui_click")));
+	if (Sequencer.Phase == EOutpostEndingPhase::RoofScene)
+	{
+		ResumeDialogIfPausedForHorizon();
+		if (bCastPlacedOnRoof && !bCastFacingHorizon)
+		{
+			PositionCastOnRoof(true);
+		}
+	}
 	TArray<FName> NewSw;
 	TArray<int32> NewRings;
 	Sequencer.SkipCurrentPhase(Config, NewSw, NewRings);
@@ -1453,6 +1850,10 @@ void UOutpostEndingSubsystem::ActivateSelectedFinalButton()
 
 void UOutpostEndingSubsystem::KeepPlaying()
 {
+	bDismissedForCurrentRun = true;
+	ResumeDialogIfPausedForHorizon();
+	ReleaseCastRoofOverrides();
+	AcknowledgeEndingSeenOnQuestSubsystem();
 	Sequencer.Phase = EOutpostEndingPhase::None;
 	RestorePlayerCamera();
 	if (Widget.IsValid()) { Widget->SetVisibility(EVisibility::Collapsed); }
@@ -1471,6 +1872,10 @@ void UOutpostEndingSubsystem::ReplayCredits()
 
 void UOutpostEndingSubsystem::ReturnToMainMenu()
 {
+	bDismissedForCurrentRun = true;
+	ResumeDialogIfPausedForHorizon();
+	ReleaseCastRoofOverrides();
+	AcknowledgeEndingSeenOnQuestSubsystem();
 	Sequencer.Phase = EOutpostEndingPhase::None;
 	RestorePlayerCamera();
 	if (Widget.IsValid()) { Widget->SetVisibility(EVisibility::Collapsed); }
@@ -1483,6 +1888,10 @@ void UOutpostEndingSubsystem::ReturnToMainMenu()
 
 void UOutpostEndingSubsystem::Tick(float DeltaTime)
 {
+	if (UWorld* World = GetTickableGameObjectWorld())
+	{
+		SyncLiveDialogAndQuest(World);
+	}
 	if (Sequencer.Phase == EOutpostEndingPhase::None)
 	{
 		return;
@@ -1494,6 +1903,11 @@ void UOutpostEndingSubsystem::Tick(float DeltaTime)
 	TArray<int32> NewRings;
 	Sequencer.Tick(DeltaTime, bStill, Config, NewSw, NewRings);
 	ProcessTriggeredEvents(NewSw, NewRings);
+
+	if (bPausedDialogForHorizon && Sequencer.AreAllHorizonTargetsActivated(Config))
+	{
+		ResumeDialogIfPausedForHorizon();
+	}
 
 	if (Sequencer.Phase == EOutpostEndingPhase::RoofScene)
 	{

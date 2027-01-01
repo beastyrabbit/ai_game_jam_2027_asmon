@@ -4624,9 +4624,9 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 			}
 		}
 
-		// 4. Per-player campaign ending overlay (strictly keyed to this player's Summary->bCampaignEnded!)
-		//    Do not pop the ending screen behind the Main Menu on a saved completed run; wait until Play closes Main Menu.
-		if (LocalSummary.bCampaignEnded)
+		// 4. Per-player campaign ending overlay (strictly keyed to this player's authoritative Summary->bShouldShowEnding!)
+		//    bShouldShowEnding already enforces bCampaignEnded && !bEndingSeen && !IsSoloMainMenuActive().
+		if (LocalSummary.bShouldShowEnding)
 		{
 			if (!bEndingSeenForLocalPlayer && !bInMainMenu)
 			{
@@ -4640,7 +4640,7 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 				Snapshot.EndingPlaytime = OutpostHudLayout::FormatPlaytime(ActivePlaySeconds);
 			}
 		}
-		else if (bEndingSeenForLocalPlayer)
+		else if (!LocalSummary.bCampaignEnded && bEndingSeenForLocalPlayer)
 		{
 			// Quest progress was reset (e.g. outpost.QuestReset or new save) — allow ending to show again later.
 			bEndingSeenForLocalPlayer = false;
