@@ -70,6 +70,10 @@ def main():
     ue = lambda p: [round(100 * p[0], 2), round(-100 * p[1], 2), round(100 * p[2], 2)]
     common.write_json(os.path.join(common.EXPORT, "graybox", "graybox.json"), {
         "units": "Unreal centimetres, Z up, FRotator degrees",
+        "outside": {"arrivalOpen": ["tor_nord"],
+                    "openAfterH2": ["sperre_vorplatz", "sperre_osttor", "sperre_suedtor"],
+                    "outerGates": ["tor_nord", "tor_ost", "tor_sued"], "roofGate": "sperre_dach",
+                    "ladder": [ue(m["pos"]) for m in markers if m["kind"] == "ladder"]},
         "lift": {"activate": "broodmother_dead", "movingZones": layout.CAR,
                  "openAtBottom": ["nest_sperre", "nest_einstieg"],
                  "openAtTop": ["porter_sperre", "nest_ausstieg"],

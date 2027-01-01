@@ -1,6 +1,188 @@
 {
  "wege": [
   {
+   "weg": "Ankunft",
+   "von": "Soft Landing",
+   "nach": "Nordtor",
+   "begehbar": true,
+   "meter": 124.3,
+   "sekunden": 23.9,
+   "kleinste_hoehe": 5.0,
+   "stelle_hoehe": [
+    -38.0,
+    88.0,
+    0.0
+   ]
+  },
+  {
+   "weg": "Ankunft",
+   "von": "Nordtor",
+   "nach": "Halle",
+   "begehbar": true,
+   "meter": 27.0,
+   "sekunden": 5.2,
+   "kleinste_hoehe": 5.0,
+   "stelle_hoehe": [
+    -38.0,
+    88.0,
+    0.0
+   ]
+  },
+  {
+   "weg": "A1",
+   "von": "Straße",
+   "nach": "Räumer",
+   "begehbar": true,
+   "meter": 27.0,
+   "sekunden": 5.2,
+   "kleinste_hoehe": 99,
+   "stelle_hoehe": [
+    -65.0,
+    113.0,
+    2.0
+   ]
+  },
+  {
+   "weg": "A1",
+   "von": "Räumer",
+   "nach": "Feder",
+   "begehbar": true,
+   "meter": 44.0,
+   "sekunden": 8.5,
+   "kleinste_hoehe": 99,
+   "stelle_hoehe": [
+    -65.0,
+    113.0,
+    2.0
+   ]
+  },
+  {
+   "weg": "Außenweg",
+   "von": "Nordtor",
+   "nach": "Ostflanke",
+   "begehbar": true,
+   "meter": 92.7,
+   "sekunden": 17.8,
+   "kleinste_hoehe": 99,
+   "stelle_hoehe": [
+    -38.0,
+    87.0,
+    0.0
+   ]
+  },
+  {
+   "weg": "Außenweg",
+   "von": "Ostflanke",
+   "nach": "Südmauer",
+   "begehbar": true,
+   "meter": 112.3,
+   "sekunden": 21.6,
+   "kleinste_hoehe": 9.77,
+   "stelle_hoehe": [
+    22.8,
+    -20.0,
+    -0.0
+   ]
+  },
+  {
+   "weg": "Osthof",
+   "von": "Osttor innen",
+   "nach": "Leiter",
+   "begehbar": true,
+   "meter": 20.7,
+   "sekunden": 4.0,
+   "kleinste_hoehe": 4.62,
+   "stelle_hoehe": [
+    23.0,
+    1.8,
+    -0.0
+   ]
+  },
+  {
+   "weg": "Osthof",
+   "von": "Leiter",
+   "nach": "Geschütz",
+   "begehbar": true,
+   "meter": 31.1,
+   "sekunden": 6.0,
+   "kleinste_hoehe": 55.62,
+   "stelle_hoehe": [
+    32.8,
+    10.2,
+    -0.0
+   ]
+  },
+  {
+   "weg": "Osthof",
+   "von": "Geschütz",
+   "nach": "Osttor",
+   "begehbar": true,
+   "meter": 11.8,
+   "sekunden": 2.3,
+   "kleinste_hoehe": 5.03,
+   "stelle_hoehe": [
+    66.0,
+    0.2,
+    -0.0
+   ]
+  },
+  {
+   "weg": "Südhof",
+   "von": "Südtor innen",
+   "nach": "Südmauer",
+   "begehbar": true,
+   "meter": 50.0,
+   "sekunden": 9.6,
+   "kleinste_hoehe": 4.62,
+   "stelle_hoehe": [
+    0.0,
+    -27.0,
+    -0.0
+   ]
+  },
+  {
+   "weg": "Uhr",
+   "von": "Leiter",
+   "nach": "Zifferblatt",
+   "begehbar": true,
+   "meter": 23.3,
+   "sekunden": 4.5,
+   "kleinste_hoehe": 99,
+   "stelle_hoehe": [
+    33.5,
+    12.0,
+    56.0
+   ]
+  },
+  {
+   "weg": "Dach",
+   "von": "Galerie",
+   "nach": "Kehre",
+   "begehbar": true,
+   "meter": 29.4,
+   "sekunden": 5.7,
+   "kleinste_hoehe": 4.6,
+   "stelle_hoehe": [
+    15.8,
+    -15.8,
+    6.0
+   ]
+  },
+  {
+   "weg": "Dach",
+   "von": "Kehre",
+   "nach": "Podest",
+   "begehbar": true,
+   "meter": 48.5,
+   "sekunden": 9.3,
+   "kleinste_hoehe": 99,
+   "stelle_hoehe": [
+    0.2,
+    -20.5,
+    24.0
+   ]
+  },
+  {
    "weg": "unten",
    "von": "Vorplatz",
    "nach": "1 Eingangshalle",
@@ -9,9 +191,9 @@
    "sekunden": 9.1,
    "kleinste_hoehe": 8.0,
    "stelle_hoehe": [
-    -36.8,
+    -39.2,
     62.0,
-    -0.0
+    0.0
    ]
   },
   {
@@ -65,8 +247,8 @@
    "sekunden": 7.9,
    "kleinste_hoehe": 5.4,
    "stelle_hoehe": [
-    -18.0,
-    2.5,
+    11.0,
+    19.0,
     0.0
    ]
   },
@@ -133,10 +315,10 @@
    "begehbar": true,
    "meter": 36.7,
    "sekunden": 7.1,
-   "kleinste_hoehe": 99,
+   "kleinste_hoehe": 11.04,
    "stelle_hoehe": [
-    -17.8,
-    3.0,
+    5.0,
+    18.8,
     6.0
    ]
   },
@@ -147,11 +329,11 @@
    "begehbar": true,
    "meter": 17.1,
    "sekunden": 3.3,
-   "kleinste_hoehe": 99,
+   "kleinste_hoehe": 13.0,
    "stelle_hoehe": [
     -14.5,
-    -3.0,
-    5.4
+    -1.0,
+    6.0
    ]
   },
   {
@@ -163,8 +345,8 @@
    "sekunden": 4.4,
    "kleinste_hoehe": 5.4,
    "stelle_hoehe": [
-    -20.0,
-    -2.5,
+    -21.8,
+    -0.5,
     0.0
    ]
   },
@@ -307,6 +489,26 @@
   {
    "linie": "Höhle, Mitte sieht Eier 315",
    "frei": true
+  },
+  {
+   "linie": "Ankunft sieht helle Spitze",
+   "frei": true
+  },
+  {
+   "linie": "Nordumgang sieht Nordtor",
+   "frei": true
+  },
+  {
+   "linie": "Ostumgang sieht Osttor",
+   "frei": true
+  },
+  {
+   "linie": "Südumgang sieht Südtor",
+   "frei": true
+  },
+  {
+   "linie": "Dach sieht Sumpf",
+   "frei": true
   }
  ],
  "tore": [
@@ -361,19 +563,19 @@
   {
    "ort": "Galerie Ost",
    "breite": 16.84,
-   "hoehe": 99,
+   "hoehe": 11.02,
    "ok": true
   },
   {
    "ort": "Galerie Nord",
    "breite": 10.79,
-   "hoehe": 99,
+   "hoehe": 11.02,
    "ok": true
   },
   {
    "ort": "Treppe",
    "breite": 9.31,
-   "hoehe": 99,
+   "hoehe": 15.32,
    "ok": true
   },
   {
@@ -428,6 +630,36 @@
    "ort": "Ausstieg",
    "breite": 5.0,
    "hoehe": 4.6,
+   "ok": true
+  },
+  {
+   "ort": "Nordtor",
+   "breite": 12.0,
+   "hoehe": 5.0,
+   "ok": true
+  },
+  {
+   "ort": "Osttor",
+   "breite": 71.59,
+   "hoehe": 5.0,
+   "ok": true
+  },
+  {
+   "ort": "Südtor",
+   "breite": 72.1,
+   "hoehe": 99,
+   "ok": true
+  },
+  {
+   "ort": "Dachausgang",
+   "breite": 6.83,
+   "hoehe": 4.6,
+   "ok": true
+  },
+  {
+   "ort": "Dachrampe",
+   "breite": 31.78,
+   "hoehe": 99,
    "ok": true
   }
  ],

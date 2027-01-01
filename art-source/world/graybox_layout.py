@@ -175,7 +175,7 @@ def build():
     z4 = "raum4_innenhof"
     span(z4, FLOOR, -23, 23, -23, 23, -1, 0)
     high = (DOOR_W, GALLERY, GALLERY + DOOR_H)
-    round_wall(z4, O, YARD_R, 24, 0, 16, {0: [door], low: [door], 180: [door], 270: [door], up: [high],
+    round_wall(z4, O, YARD_R, 24, 0, 16, {0: [door], low: [door], 180: [door], 270: [door], up: [high], 315: [high],
                                         285: [(3, GALLERY, GALLERY + 3)]})
     half = YARD_R * math.tan(math.radians(7.5))
     for k in range(24):
@@ -375,6 +375,8 @@ def build():
                            ("Rueckweg", -71, 14, 4.2), ("Schleuse", -54, 0, -1.8), ("Schacht", -66, 0, -1.8),
                            ("Wandbild", -56, -16, -21), ("Hoehle", -42, -18, -20.5), ("Letzte Eier", 2, -18, -22)):
         marker("light", name, x, y, zz)
+    import exterior
+    exterior.build()
     return boxes, markers
 
 

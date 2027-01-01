@@ -14,6 +14,7 @@ from mathutils.bvhtree import BVHTree
 
 import build_graybox
 import common
+import exterior
 import graybox_layout as layout
 
 CELL, STEP, HEIGHT, RADIUS, SPEED = 0.25, 0.45, 1.84, 0.36, 5.2
@@ -39,7 +40,7 @@ class Walker:
         """Floor heights a person can stand on in this cell."""
         key = (i, j)
         if key not in self.floors:
-            out, z = [], 30.0
+            out, z = [], exterior.HEIGHT + 2
             x, y = i * CELL + 0.013, j * CELL + 0.017
             while z > -30:
                 hit, normal, _, _ = self.bvh.ray_cast(Vector((x, y, z)), Vector((0, 0, -1)))
@@ -171,7 +172,7 @@ def main():
     nest = [b for b in boxes if b["kind"] not in PLUGS or b["zone"] in ("wandbild", "nest_sperre", "porter_sperre")]
     upper, lower = Walker(play), Walker(nest)
     report, ok = {"wege": [], "sicht": [], "tore": []}, True
-    for title, walker, route in (("unten", upper, layout.ROUTE_LOW), ("oben", upper, layout.ROUTE_HIGH),
+    for title, walker, route in (*[(name,upper,route) for name,route in exterior.routes()], ("unten", upper, layout.ROUTE_LOW), ("oben", upper, layout.ROUTE_HIGH),
                                  ("nest", lower, layout.ROUTE_NEST),
                                  ("Einstieg", bottom, [layout.ROUTE_NEST[-1], ("Kabine", layout.LIFT_PATH[0])]),
                                  ("Ausstieg", top, [("Kabine", layout.LIFT_PATH[-1]), ("Halle", (-46, -10, 0))])):
@@ -181,6 +182,8 @@ def main():
             if found:
                 length, line = found
                 low = min((walker.clearance(p)[1], tuple(round(c, 1) for c in p)) for p in line[::4])
+                if title == "Dach":
+                    ok &= low[0] >= 4
                 entry.update(meter=round(length, 1), sekunden=round(length / SPEED, 1),
                              kleinste_hoehe=round(low[0], 2), stelle_hoehe=low[1])
             ok &= bool(found)
@@ -194,6 +197,8 @@ def main():
              "Letzte Tür": (-63.5, 0, 0), "Rückweg": (-57, 25.25, 0), "Schleuse oben": (-54, 0, -6),
              "Schleuse unten": (-66, 0, -6), "Schacht": (-79, -9, -9.33), "Wandbild": (-56, -18, -26)}
     spots.update({"Einstieg": (5.25, -18, -26), "Ausstieg": (-46, -17.25, 0)})
+    spots.update({"Nordtor": (-38,88,0), "Osttor": (66,0,0), "Südtor": (0,-66,0),
+                  "Dachausgang":u(315,22,6), "Dachrampe": (18.5,-15,18.5)})
     for name, p in spots.items():
         walker = {"Einstieg": bottom, "Ausstieg": top}.get(name, lower if p[2] < -1 else upper)
         w, h = walker.clearance(Vector(p))
@@ -210,6 +215,12 @@ def main():
               "Höhle, Schwelle sieht Deckenmitte": (lower, (-41, -18, -26 + eye), (-22, -18, -6.3))}
     for a in (45, 135, 225, 315):
         sights[f"Höhle, Mitte sieht Eier {a}"] = (lower, (-22, -18, -26 + eye), (-22 + 15.4 * math.cos(math.radians(a)), -18 + 15.4 * math.sin(math.radians(a)), -25))
+    sights.update({
+        "Ankunft sieht helle Spitze": (upper, (-38,212,9.7), (-30,65.5,34)),
+        "Nordumgang sieht Nordtor": (upper, (36,20.8,57.7), (-38,87,1.8)),
+        "Ostumgang sieht Osttor": (upper, (51,12,58.1), (66,0,7.8)),
+        "Südumgang sieht Südtor": (upper, (42,3.2,57.7), (0,-65,1.8)),
+        "Dach sieht Sumpf": (upper, (0,-23.3,25.7), (11,-89,2))})
     for name, (walker, a, b) in sights.items():
         good = any(walker.sees(a, p) for p in (b if isinstance(b, list) else [b]))
         ok &= good

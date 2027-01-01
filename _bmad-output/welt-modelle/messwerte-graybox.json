@@ -1,9 +1,9 @@
 {
  "summe": {
-  "dateien": 41,
-  "dreiecke": 7548,
-  "kollisionsformen": 629,
-  "bytes": 1990268
+  "dateien": 57,
+  "dreiecke": 9252,
+  "kollisionsformen": 771,
+  "bytes": 2541180
  },
  "teile": {
   "SM_Grau_vorplatz": {
@@ -62,9 +62,9 @@
    "bytes": 19692
   },
   "SM_Grau_raum4_innenhof": {
-   "dreiecke": 2232,
-   "kollisionsformen": 186,
-   "bytes": 416252
+   "dreiecke": 2268,
+   "kollisionsformen": 189,
+   "bytes": 422572
   },
   "SM_Grau_sperre_osttor": {
    "dreiecke": 12,
@@ -210,6 +210,86 @@
    "dreiecke": 36,
    "kollisionsformen": 3,
    "bytes": 21244
+  },
+  "SM_Grau_aussen_deck": {
+   "dreiecke": 336,
+   "kollisionsformen": 28,
+   "bytes": 75500
+  },
+  "SM_Grau_aussen_deck_decke": {
+   "dreiecke": 48,
+   "kollisionsformen": 4,
+   "bytes": 23164
+  },
+  "SM_Grau_aussen_kapsel": {
+   "dreiecke": 12,
+   "kollisionsformen": 1,
+   "bytes": 17244
+  },
+  "SM_Grau_aussen_zufahrt": {
+   "dreiecke": 60,
+   "kollisionsformen": 5,
+   "bytes": 28332
+  },
+  "SM_Grau_aussen_spitzen": {
+   "dreiecke": 24,
+   "kollisionsformen": 2,
+   "bytes": 19196
+  },
+  "SM_Grau_aussen_hof": {
+   "dreiecke": 264,
+   "kollisionsformen": 22,
+   "bytes": 62812
+  },
+  "SM_Grau_aussen_hof_decke": {
+   "dreiecke": 12,
+   "kollisionsformen": 1,
+   "bytes": 17308
+  },
+  "SM_Grau_aussen_mauer": {
+   "dreiecke": 120,
+   "kollisionsformen": 10,
+   "bytes": 35164
+  },
+  "SM_Grau_tor_nord": {
+   "dreiecke": 12,
+   "kollisionsformen": 1,
+   "bytes": 17244
+  },
+  "SM_Grau_tor_ost": {
+   "dreiecke": 12,
+   "kollisionsformen": 1,
+   "bytes": 17228
+  },
+  "SM_Grau_tor_sued": {
+   "dreiecke": 12,
+   "kollisionsformen": 1,
+   "bytes": 17244
+  },
+  "SM_Grau_sperre_vorplatz": {
+   "dreiecke": 48,
+   "kollisionsformen": 4,
+   "bytes": 23212
+  },
+  "SM_Grau_aussen_uhrturm": {
+   "dreiecke": 228,
+   "kollisionsformen": 19,
+   "bytes": 57052
+  },
+  "SM_Grau_aussen_kuppel_decke": {
+   "dreiecke": 204,
+   "kollisionsformen": 17,
+   "bytes": 53116
+  },
+  "SM_Grau_sperre_dach": {
+   "dreiecke": 12,
+   "kollisionsformen": 1,
+   "bytes": 17404
+  },
+  "SM_Grau_aussen_dach": {
+   "dreiecke": 264,
+   "kollisionsformen": 22,
+   "bytes": 63372
   }
  }
 }
