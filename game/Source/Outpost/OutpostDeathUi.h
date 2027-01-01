@@ -196,6 +196,7 @@ public:
 	EOutpostDeathUiPhase GetPhase() const { return State.Phase; }
 	bool IsDownedScreenBlockingInput() const { return State.Phase == EOutpostDeathUiPhase::Downed; }
 	bool IsAnyDeathUiActive() const { return State.Phase != EOutpostDeathUiPhase::None; }
+	bool ShouldShowFirstSerumHint() const { return bShowingFirstSerumHint; }
 	TSharedPtr<SWidget> GetFocusWidget() const;
 
 	const FOutpostDeathUiConfig& GetConfig() const { return Config; }
@@ -219,6 +220,8 @@ private:
 	FOutpostDeathUiConfig Config;
 	FOutpostDeathUiState State;
 	bool bSerumHoldInputActive = false;
+	bool bShowingFirstSerumHint = false;
+	float FirstSerumHintElapsed = 0.f;
 	FDelegateHandle WorldTearDownHandle;
 
 	TSharedPtr<SOutpostDeathUiWidget> Widget;

@@ -752,6 +752,27 @@ private:
 				FontBody, FVector2f(CachedSerumBtnRect.Left + 74.f * S, CachedSerumBtnRect.Top + CachedSerumBtnRect.Height * 0.5f),
 				0.f, 0.5f, InkBright);
 		}
+
+		// One-time concise Serum onboarding strip during the player's first drone flight (toggleable, never blocks/pauses)
+		if (const UOutpostDeathUiSubsystem* Owner = OwnerPtr.Get())
+		{
+			if (!bInjecting && Owner->ShouldShowFirstSerumHint())
+			{
+				const FString HintLine = FText::Format(
+					OutpostDeathUiRules::GetLocalizedText(TEXT("SerumFirstHint"), TEXT("Fly to your body and hold {0} to inject serum")),
+					FText::FromString(UseKeyLabel)).ToString();
+				const float StripW = FMath::Min(660.f * S, View.X - 120.f * S);
+				const float StripH = 44.f * S;
+				const float Sx = (View.X - StripW) * 0.5f;
+				const float Sy = 44.f * S;
+				Verts.Reset(); Indices.Reset();
+				AppendRect(T, Sx, Sy, StripW, StripH, PanelBg, 0.90f);
+				AppendRect(T, Sx, Sy, 4.f * S, StripH, AmberGlow);
+				AppendOutline(T, Sx, Sy, StripW, StripH, 1.2f * S, Border);
+				Flush(Out, LayerId++, WhiteHandle);
+				DrawText(Geom, Out, LayerId, HintLine, FontSmall, FVector2f(View.X * 0.5f, Sy + StripH * 0.5f), 0.5f, 0.5f, InkBright);
+			}
+		}
 		return LayerId + 1;
 	}
 
@@ -1045,6 +1066,43 @@ void UOutpostDeathUiSubsystem::SetSerumHoldInput(bool bHeld)
 
 void UOutpostDeathUiSubsystem::Tick(float DeltaTime)
 {
+	if (State.Phase == EOutpostDeathUiPhase::DroneFlight)
+	{
+		if (UOutpostSettings* Settings = UOutpostSettings::Get(GetGameInstance()))
+		{
+			if (Settings->AreControlHintsEnabled() && !Settings->HasSeenControlHint(TEXT("hint_serum")))
+			{
+				bShowingFirstSerumHint = true;
+				FirstSerumHintElapsed += FMath::Max(0.f, DeltaTime);
+				if (FirstSerumHintElapsed >= 7.0f)
+				{
+					bShowingFirstSerumHint = false;
+					Settings->MarkControlHintSeen(TEXT("hint_serum"));
+				}
+			}
+			else
+			{
+				bShowingFirstSerumHint = false;
+			}
+		}
+	}
+	else if (State.Phase == EOutpostDeathUiPhase::SerumInject)
+	{
+		if (bShowingFirstSerumHint)
+		{
+			bShowingFirstSerumHint = false;
+			if (UOutpostSettings* Settings = UOutpostSettings::Get(GetGameInstance()))
+			{
+				Settings->MarkControlHintSeen(TEXT("hint_serum"));
+			}
+		}
+	}
+	else
+	{
+		bShowingFirstSerumHint = false;
+		FirstSerumHintElapsed = 0.f;
+	}
+
 	if (State.Phase == EOutpostDeathUiPhase::RevivedProtection)
 	{
 		State.ProtectionSecondsRemaining = FMath::Max(0.f, State.ProtectionSecondsRemaining - FMath::Max(0.f, DeltaTime));

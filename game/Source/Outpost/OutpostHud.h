@@ -35,6 +35,40 @@ enum class EOutpostHudAmmoMode : uint8
 	Bars,
 };
 
+/** Contextual one-time control hints for a player's first minutes (non-blocking, toggleable, active-device key). */
+UENUM()
+enum class EOutpostOnboardingHint : uint8
+{
+	None = 0,
+	Move = 1,
+	Pickup = 2,
+	Aim = 3,
+	Dodge = 4,
+	SwapWeapon = 5,
+	Repair = 6,
+	Ladder = 7,
+	SupplyCrate = 8,
+	Serum = 9,
+};
+
+/** Pure, unit-testable state machine for brief one-time control hints (no popup windows, no pause). */
+struct FOutpostOnboardingHintController
+{
+	EOutpostOnboardingHint ActiveHint = EOutpostOnboardingHint::None;
+	float ElapsedSeconds = 0.f;
+	float DisplayDurationSeconds = 6.0f;
+	float CooldownRemaining = 0.f;
+	TSet<FName> SeenHintIds;
+
+	void Reset();
+	bool HasSeen(EOutpostOnboardingHint Hint, const class UOutpostSettings* OptionalSettings = nullptr) const;
+	bool TryShowHint(EOutpostOnboardingHint Hint, bool bHintsEnabled, const class UOutpostSettings* OptionalSettings = nullptr);
+	void DismissActiveHint(class UOutpostSettings* OptionalSettings = nullptr);
+	void DismissIfMatches(EOutpostOnboardingHint Hint, class UOutpostSettings* OptionalSettings = nullptr);
+	void Tick(float DeltaSeconds, bool bHintsEnabled, class UOutpostSettings* OptionalSettings = nullptr);
+	float GetAlpha() const;
+};
+
 /** Movement posture shown in the HUD. */
 UENUM()
 enum class EOutpostHudStance : uint8
@@ -316,6 +350,12 @@ struct FOutpostHudSnapshot
 	int32 EndingCompletedQuests = 0;
 	int32 EndingSelectedButton = 0;
 
+	// One-time contextual control hint strip (toggleable in Interface settings; never blocks or pauses)
+	bool bHasOnboardingHint = false;
+	FString OnboardingKeyLabel;
+	FString OnboardingActionText;
+	float OnboardingAlpha = 0.f;
+
 	// Goggles (N / D-Pad Up) and Device (G / D-Pad Down) indicators in "Linie"
 	FOutpostHudGadgetSnapshot GogglesGadget;
 	FOutpostHudGadgetSnapshot DeviceGadget;
@@ -472,6 +512,18 @@ namespace OutpostHudLayout
 		bool& bOutWarning,
 		bool& bOutFailed);
 
+	/** Returns the persisted settings key (e.g. "hint_move", "hint_ladder") for a one-time onboarding hint. */
+	FName GetOnboardingHintId(EOutpostOnboardingHint Hint);
+
+	/** Formats the keycap & 1-line text for an onboarding hint using the currently active input device & live bindings. */
+	bool FormatOnboardingHint(
+		EOutpostOnboardingHint Hint,
+		bool bUsingGamepad,
+		bool bGerman,
+		const class UOutpostSettings* OptionalSettings,
+		FString& OutKeyCap,
+		FString& OutActionText);
+
 	/** Checks whether PlayerLocation is in interact range of an unclaimed supply crate from quests.json. */
 	bool FindSupplyCratePromptInRange(
 		const UOutpostQuestData* QuestData,
@@ -590,6 +642,9 @@ private:
 	float GhostHealth = 100.f;
 	bool bWasDodging = false;
 	float DodgeCooldownRemaining = 0.f;
+	int32 LastObservedWeaponIndex = INDEX_NONE;
+	bool bHasObservedInitialMove = false;
+	FOutpostOnboardingHintController OnboardingHints;
 	double NextShotTime = 3.0;
 	FString LastAppliedCulture;
 };

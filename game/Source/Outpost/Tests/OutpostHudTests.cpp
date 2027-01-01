@@ -241,6 +241,39 @@ bool FOutpostHudRulesTest::RunTest(const FString&)
 	TestTrue(TEXT("Active wave formats cleanly DE"), OutpostHudLayout::FormatWaveStatusText(Wave, true, WaveMain, WaveSub, bWarn, bFail));
 	TestTrue(TEXT("Active wave DE shows stage 2 / 3 and 9 übrig"), WaveMain.Contains(TEXT("2 / 3")) && WaveMain.Contains(TEXT("9")));
 	TestTrue(TEXT("Active wave DE shows breach subline"), WaveSub.Contains(TEXT("1 / 3")));
+
+	// M1 Group 2: All 9 first-minutes onboarding hints (EN + DE, KB/M + Gamepad, one-time, early dismiss, toggleable)
+	const EOutpostOnboardingHint AllNineHints[] = {
+		EOutpostOnboardingHint::Move,
+		EOutpostOnboardingHint::Pickup,
+		EOutpostOnboardingHint::Aim,
+		EOutpostOnboardingHint::Dodge,
+		EOutpostOnboardingHint::SwapWeapon,
+		EOutpostOnboardingHint::Repair,
+		EOutpostOnboardingHint::Ladder,
+		EOutpostOnboardingHint::SupplyCrate,
+		EOutpostOnboardingHint::Serum,
+	};
+	for (EOutpostOnboardingHint Hint : AllNineHints)
+	{
+		FString KeyKb, TextEn, KeyPad, TextDe;
+		TestTrue(TEXT("Hint formats EN KB/M"), OutpostHudLayout::FormatOnboardingHint(Hint, false, false, nullptr, KeyKb, TextEn) && !KeyKb.IsEmpty() && !TextEn.IsEmpty());
+		TestTrue(TEXT("Hint formats DE Controller"), OutpostHudLayout::FormatOnboardingHint(Hint, true, true, nullptr, KeyPad, TextDe) && !KeyPad.IsEmpty() && !TextDe.IsEmpty());
+		TestNotEqual(TEXT("Gamepad key label differs from KB/M key label"), KeyKb, KeyPad);
+	}
+
+	FOutpostOnboardingHintController Hints;
+	TestFalse(TEXT("Disabled hints never show"), Hints.TryShowHint(EOutpostOnboardingHint::Move, false));
+	TestTrue(TEXT("Move hint shows once when enabled"), Hints.TryShowHint(EOutpostOnboardingHint::Move, true));
+	Hints.Tick(0.5f, true);
+	TestTrue(TEXT("Move hint alpha is visible"), Hints.GetAlpha() > 0.9f);
+	Hints.DismissIfMatches(EOutpostOnboardingHint::Move);
+	TestEqual(TEXT("Dismissed Move hint clears active hint"), Hints.ActiveHint, EOutpostOnboardingHint::None);
+	Hints.Tick(2.0f, true); // clear cooldown
+	TestFalse(TEXT("Seen Move hint never repeats"), Hints.TryShowHint(EOutpostOnboardingHint::Move, true));
+	TestTrue(TEXT("Next unseen hint (Aim) shows after cooldown"), Hints.TryShowHint(EOutpostOnboardingHint::Aim, true));
+	Hints.Tick(0.1f, false); // toggle off mid-display
+	TestEqual(TEXT("Toggling hints OFF immediately clears active hint"), Hints.ActiveHint, EOutpostOnboardingHint::None);
 	return true;
 }
 

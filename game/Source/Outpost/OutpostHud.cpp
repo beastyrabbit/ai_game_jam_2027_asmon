@@ -851,6 +851,105 @@ namespace OutpostHudLayout
 		return false;
 	}
 
+	FName GetOnboardingHintId(EOutpostOnboardingHint Hint)
+	{
+		switch (Hint)
+		{
+		case EOutpostOnboardingHint::Move:        return FName(TEXT("hint_move"));
+		case EOutpostOnboardingHint::Pickup:      return FName(TEXT("hint_pickup"));
+		case EOutpostOnboardingHint::Aim:         return FName(TEXT("hint_aim"));
+		case EOutpostOnboardingHint::Dodge:       return FName(TEXT("hint_dodge"));
+		case EOutpostOnboardingHint::SwapWeapon:  return FName(TEXT("hint_swap"));
+		case EOutpostOnboardingHint::Repair:      return FName(TEXT("hint_repair"));
+		case EOutpostOnboardingHint::Ladder:      return FName(TEXT("hint_ladder"));
+		case EOutpostOnboardingHint::SupplyCrate: return FName(TEXT("hint_crate"));
+		case EOutpostOnboardingHint::Serum:       return FName(TEXT("hint_serum"));
+		default:                                  return NAME_None;
+		}
+	}
+
+	bool FormatOnboardingHint(
+		EOutpostOnboardingHint Hint,
+		bool bUsingGamepad,
+		bool bGerman,
+		const UOutpostSettings* OptionalSettings,
+		FString& OutKeyCap,
+		FString& OutActionText)
+	{
+		OutKeyCap.Empty();
+		OutActionText.Empty();
+		if (Hint == EOutpostOnboardingHint::None) { return false; }
+
+		const EOutpostInputDevice Dev = bUsingGamepad ? EOutpostInputDevice::Controller : EOutpostInputDevice::KeyboardMouse;
+		const EOutpostButtonLabelStyle Style = OptionalSettings ? OptionalSettings->GetData().ButtonLabels : EOutpostButtonLabelStyle::Automatic;
+		auto KeyFor = [&](const TCHAR* ActionId, const TCHAR* KbFallback, const TCHAR* PadFallback) -> FString
+		{
+			if (OptionalSettings)
+			{
+				FOutpostActionBinding B;
+				if (OptionalSettings->FindBinding(Dev, ActionId, B) && B.IsBound())
+				{
+					return OutpostSettingsRules::FormatKeyLabel(B.PrimaryKey, bUsingGamepad, Style);
+				}
+			}
+			return FString(bUsingGamepad ? PadFallback : KbFallback);
+		};
+		auto UseKey = [&]() -> FString
+		{
+			const FString K = KeyFor(TEXT("Use"), TEXT("E"), TEXT("X"));
+			if (!bUsingGamepad) { return K; }
+			return bGerman ? FString::Printf(TEXT("%s halten"), *K) : FString::Printf(TEXT("Hold %s"), *K);
+		};
+
+		switch (Hint)
+		{
+		case EOutpostOnboardingHint::Move:
+			OutKeyCap = bUsingGamepad ? (bGerman ? TEXT("Linker Stick") : TEXT("Left Stick")) : TEXT("WASD");
+			OutActionText = bGerman ? TEXT("Bewegen") : TEXT("Move");
+			return true;
+		case EOutpostOnboardingHint::Pickup:
+			OutKeyCap = UseKey();
+			OutActionText = bGerman ? TEXT("Aufheben & benutzen") : TEXT("Pick up & interact");
+			return true;
+		case EOutpostOnboardingHint::Aim:
+			OutKeyCap = KeyFor(TEXT("Aim"), TEXT("RMB"), TEXT("LT"));
+			OutActionText = bGerman ? TEXT("Zielen") : TEXT("Aim down sights");
+			return true;
+		case EOutpostOnboardingHint::Dodge:
+			OutKeyCap = KeyFor(TEXT("Dodge"), TEXT("Alt"), TEXT("B"));
+			OutActionText = bGerman ? TEXT("Angriffen ausweichen") : TEXT("Dodge attacks");
+			return true;
+		case EOutpostOnboardingHint::SwapWeapon:
+			OutKeyCap = KeyFor(TEXT("SwapWeapons"), TEXT("Q"), TEXT("Y"));
+			OutActionText = bGerman ? TEXT("Waffe wechseln") : TEXT("Switch weapons");
+			return true;
+		case EOutpostOnboardingHint::Repair:
+			OutKeyCap = UseKey();
+			OutActionText = bGerman ? TEXT("Anlage reparieren") : TEXT("Repair station");
+			return true;
+		case EOutpostOnboardingHint::Ladder:
+		{
+			const FString JumpK = KeyFor(TEXT("Jump"), TEXT("Space"), TEXT("A"));
+			OutKeyCap = FString::Printf(TEXT("%s / %s"), *UseKey(), *JumpK);
+			OutActionText = bGerman ? TEXT("Leiter steigen & loslassen") : TEXT("Climb & let go of ladders");
+			return true;
+		}
+		case EOutpostOnboardingHint::SupplyCrate:
+			OutKeyCap = UseKey();
+			OutActionText = bGerman ? TEXT("Nachschubkiste für Munition & Vorräte") : TEXT("Open supply crate for ammo & supplies");
+			return true;
+		case EOutpostOnboardingHint::Serum:
+		{
+			const FString SerumK = bUsingGamepad ? TEXT("A") : KeyFor(TEXT("Use"), TEXT("E"), TEXT("A"));
+			OutKeyCap = bGerman ? FString::Printf(TEXT("%s halten"), *SerumK) : FString::Printf(TEXT("Hold %s"), *SerumK);
+			OutActionText = bGerman ? TEXT("Drohne zum Körper fliegen & Serum geben") : TEXT("Fly drone to body & inject serum");
+			return true;
+		}
+		default:
+			return false;
+		}
+	}
+
 	bool FindSupplyCratePromptInRange(
 		const UOutpostQuestData* QuestData,
 		const UOutpostQuestSubsystem* OptionalAuthorityQuestSys,
@@ -1113,6 +1212,114 @@ namespace OutpostHudLayout
 
 		return bFound;
 	}
+}
+
+// ---------------------------------------------------------------------------
+// FOutpostOnboardingHintController
+// ---------------------------------------------------------------------------
+
+void FOutpostOnboardingHintController::Reset()
+{
+	ActiveHint = EOutpostOnboardingHint::None;
+	ElapsedSeconds = 0.f;
+	CooldownRemaining = 0.f;
+	SeenHintIds.Reset();
+}
+
+bool FOutpostOnboardingHintController::HasSeen(EOutpostOnboardingHint Hint, const UOutpostSettings* OptionalSettings) const
+{
+	const FName Id = OutpostHudLayout::GetOnboardingHintId(Hint);
+	if (Id.IsNone()) { return true; }
+	if (SeenHintIds.Contains(Id)) { return true; }
+	return OptionalSettings && OptionalSettings->HasSeenControlHint(Id.ToString());
+}
+
+bool FOutpostOnboardingHintController::TryShowHint(EOutpostOnboardingHint Hint, bool bHintsEnabled, const UOutpostSettings* OptionalSettings)
+{
+	if (!bHintsEnabled || Hint == EOutpostOnboardingHint::None)
+	{
+		return false;
+	}
+	if (ActiveHint != EOutpostOnboardingHint::None || CooldownRemaining > 0.f)
+	{
+		return false;
+	}
+	if (HasSeen(Hint, OptionalSettings))
+	{
+		return false;
+	}
+	ActiveHint = Hint;
+	ElapsedSeconds = 0.f;
+	return true;
+}
+
+void FOutpostOnboardingHintController::DismissActiveHint(UOutpostSettings* OptionalSettings)
+{
+	if (ActiveHint == EOutpostOnboardingHint::None) { return; }
+	const FName Id = OutpostHudLayout::GetOnboardingHintId(ActiveHint);
+	if (!Id.IsNone())
+	{
+		SeenHintIds.Add(Id);
+		if (OptionalSettings)
+		{
+			OptionalSettings->MarkControlHintSeen(Id.ToString());
+		}
+	}
+	ActiveHint = EOutpostOnboardingHint::None;
+	ElapsedSeconds = 0.f;
+	CooldownRemaining = 1.25f;
+}
+
+void FOutpostOnboardingHintController::DismissIfMatches(EOutpostOnboardingHint Hint, UOutpostSettings* OptionalSettings)
+{
+	if (Hint == EOutpostOnboardingHint::None) { return; }
+	const FName Id = OutpostHudLayout::GetOnboardingHintId(Hint);
+	if (!Id.IsNone())
+	{
+		SeenHintIds.Add(Id);
+		if (OptionalSettings)
+		{
+			OptionalSettings->MarkControlHintSeen(Id.ToString());
+		}
+	}
+	if (ActiveHint == Hint)
+	{
+		ActiveHint = EOutpostOnboardingHint::None;
+		ElapsedSeconds = 0.f;
+		CooldownRemaining = 1.0f;
+	}
+}
+
+void FOutpostOnboardingHintController::Tick(float DeltaSeconds, bool bHintsEnabled, UOutpostSettings* OptionalSettings)
+{
+	const float Dt = FMath::Clamp(DeltaSeconds, 0.f, 0.25f);
+	if (!bHintsEnabled)
+	{
+		ActiveHint = EOutpostOnboardingHint::None;
+		ElapsedSeconds = 0.f;
+		return;
+	}
+	if (CooldownRemaining > 0.f)
+	{
+		CooldownRemaining = FMath::Max(0.f, CooldownRemaining - Dt);
+	}
+	if (ActiveHint != EOutpostOnboardingHint::None)
+	{
+		ElapsedSeconds += Dt;
+		if (ElapsedSeconds >= FMath::Max(2.f, DisplayDurationSeconds))
+		{
+			DismissActiveHint(OptionalSettings);
+		}
+	}
+}
+
+float FOutpostOnboardingHintController::GetAlpha() const
+{
+	if (ActiveHint == EOutpostOnboardingHint::None) { return 0.f; }
+	const float Dur = FMath::Max(2.f, DisplayDurationSeconds);
+	if (ElapsedSeconds < 0.25f) { return FMath::Clamp(ElapsedSeconds / 0.25f, 0.f, 1.f); }
+	if (ElapsedSeconds > Dur - 0.5f) { return FMath::Clamp((Dur - ElapsedSeconds) / 0.5f, 0.f, 1.f); }
+	return 1.f;
 }
 
 /**
@@ -1572,6 +1779,10 @@ public:
 		{
 			DrawInteractPromptGeometry(RenderTransform, ViewSize, M, Snap, Ink, Accent, Shadow);
 		}
+		if (Snap.bHasOnboardingHint && Snap.OnboardingAlpha > 0.02f && !Snap.bWorldMapOpen && !Snap.bEndingScreenOpen)
+		{
+			DrawOnboardingHintGeometry(RenderTransform, ViewSize, M, Snap, Ink, Accent, Shadow);
+		}
 		if (Snap.bHasSubtitle && Snap.bShowSubtitles && !Snap.bEndingScreenOpen)
 		{
 			DrawSubtitleGeometry(RenderTransform, ViewSize, M, Snap, Accent, Shadow);
@@ -1609,6 +1820,10 @@ public:
 		if (Snap.bHasInteractPrompt && !Snap.bWorldMapOpen && !Snap.bEndingScreenOpen)
 		{
 			DrawInteractPromptText(AllottedGeometry, OutDrawElements, LayerId, ViewSize, M, Snap, Ink, Accent);
+		}
+		if (Snap.bHasOnboardingHint && Snap.OnboardingAlpha > 0.02f && !Snap.bWorldMapOpen && !Snap.bEndingScreenOpen)
+		{
+			DrawOnboardingHintText(AllottedGeometry, OutDrawElements, LayerId, ViewSize, M, Snap, Ink, Accent);
 		}
 		if (Snap.bHasSubtitle && Snap.bShowSubtitles && !Snap.bEndingScreenOpen)
 		{
@@ -3080,6 +3295,81 @@ private:
 		const float MidY = Outer.Top + Outer.Height * 0.5f;
 		DrawTextAligned(Geom, OutDrawElements, LayerId, KeyTxt, FontKey, FVector2f(KeyRect.Left + KeyRect.Width * 0.5f, MidY), 0.5f, 0.5f, Accent, 1.f);
 		DrawTextAligned(Geom, OutDrawElements, LayerId, Snap.InteractActionText, FontQuestMain, FVector2f(TextX, MidY), 0.f, 0.5f, Ink, 1.f);
+	}
+
+	void ComputeOnboardingHintLayout(
+		const FVector2f& ViewSize,
+		const FOutpostHudLayoutMetrics& M,
+		const FOutpostHudSnapshot& Snap,
+		FOutpostHudRect& OutOuter,
+		FOutpostHudRect& OutKeyRect,
+		float& OutTextX) const
+	{
+		const float S = M.Scale;
+		const TSharedRef<FSlateFontMeasure> Measure = FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
+		const FString KeyTxt = Snap.OnboardingKeyLabel;
+		const float KeyTextW = static_cast<float>(Measure->Measure(KeyTxt, FontKey).X);
+		const float ActTextW = static_cast<float>(Measure->Measure(Snap.OnboardingActionText, FontSmall).X);
+
+		const float PadX = 12.f * S;
+		const float KeyBoxW = FMath::Max(34.f * S, KeyTextW + 16.f * S);
+		const float KeyBoxH = 26.f * S;
+		const float Gap = 10.f * S;
+		const float TotalW = FMath::Min(ViewSize.X - 64.f * S, PadX + KeyBoxW + Gap + ActTextW + PadX);
+		const float TotalH = 38.f * S;
+
+		const float Left = (ViewSize.X - TotalW) * 0.5f;
+		// Anchored cleanly below the center clear zone and above the bottom HUD skills/health bar (never overlaps InteractPrompt)
+		const float Top = Snap.bHasInteractPrompt
+			? (M.BaseLineY - 156.f * S)
+			: (M.BaseLineY - 116.f * S);
+		OutOuter = { Left, Top, TotalW, TotalH };
+		OutKeyRect = { Left + PadX, Top + (TotalH - KeyBoxH) * 0.5f, KeyBoxW, KeyBoxH };
+		OutTextX = OutKeyRect.Right() + Gap;
+	}
+
+	void DrawOnboardingHintGeometry(
+		const FSlateRenderTransform& Transform,
+		const FVector2f& ViewSize,
+		const FOutpostHudLayoutMetrics& M,
+		const FOutpostHudSnapshot& Snap,
+		const FLinearColor& Ink,
+		const FLinearColor& Accent,
+		const FLinearColor& Shadow) const
+	{
+		const float S = M.Scale;
+		const float A = FMath::Clamp(Snap.OnboardingAlpha, 0.f, 1.f);
+		FOutpostHudRect Outer, KeyRect;
+		float TextX = 0.f;
+		ComputeOnboardingHintLayout(ViewSize, M, Snap, Outer, KeyRect, TextX);
+
+		AppendRectVerts(Transform, Outer.Left, Outer.Top, Outer.Width, Outer.Height, Shadow, 0.78f * A);
+		AppendRectVerts(Transform, Outer.Left, Outer.Top, 3.5f * S, Outer.Height, Accent, 0.95f * A);
+		AppendRectVerts(Transform, Outer.Left, Outer.Top, Outer.Width, 1.f * S, Ink, 0.20f * A);
+		AppendRectVerts(Transform, Outer.Left, Outer.Bottom() - 1.f * S, Outer.Width, 1.f * S, Ink, 0.20f * A);
+		AppendRectVerts(Transform, KeyRect.Left, KeyRect.Top, KeyRect.Width, KeyRect.Height, FLinearColor(0.11f, 0.10f, 0.088f, 1.f), 0.96f * A);
+		AppendRectVerts(Transform, KeyRect.Left, KeyRect.Bottom() - 1.5f * S, KeyRect.Width, 1.5f * S, Accent, 0.90f * A);
+	}
+
+	void DrawOnboardingHintText(
+		const FGeometry& Geom,
+		FSlateWindowElementList& OutDrawElements,
+		int32 LayerId,
+		const FVector2f& ViewSize,
+		const FOutpostHudLayoutMetrics& M,
+		const FOutpostHudSnapshot& Snap,
+		const FLinearColor& Ink,
+		const FLinearColor& Accent) const
+	{
+		const float A = FMath::Clamp(Snap.OnboardingAlpha, 0.f, 1.f);
+		FOutpostHudRect Outer, KeyRect;
+		float TextX = 0.f;
+		ComputeOnboardingHintLayout(ViewSize, M, Snap, Outer, KeyRect, TextX);
+		const float MidY = Outer.Top + Outer.Height * 0.5f;
+		DrawTextAligned(Geom, OutDrawElements, LayerId, Snap.OnboardingKeyLabel, FontKey,
+			FVector2f(KeyRect.Left + KeyRect.Width * 0.5f, MidY), 0.5f, 0.5f, Accent, A);
+		DrawTextAligned(Geom, OutDrawElements, LayerId, Snap.OnboardingActionText, FontSmall,
+			FVector2f(TextX, MidY), 0.f, 0.5f, Ink, A);
 	}
 
 	void DrawBossAndWaveGeometry(
@@ -5143,6 +5433,106 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 			Snapshot.WaveSubText,
 			Snapshot.bWaveWarning,
 			Snapshot.bWaveFailed);
+	}
+
+	// 3d. One-time contextual onboarding hints for a new player's first minutes (non-blocking, toggleable, live device key)
+	Snapshot.bHasOnboardingHint = false;
+	Snapshot.OnboardingKeyLabel.Empty();
+	Snapshot.OnboardingActionText.Empty();
+	Snapshot.OnboardingAlpha = 0.f;
+	{
+		UOutpostSettings* SettingsMut = UOutpostSettings::Get(this);
+		const bool bHintsEnabled = !SettingsMut || SettingsMut->AreControlHintsEnabled();
+		const UOutpostInputRouter* Router = UOutpostInputRouter::Get(this);
+
+		if (bHintsEnabled && Snapshot.bAlive && !Snapshot.bHideCombatHud && !bWorldMapOpen && !bEndingScreenOpen && !bInMainMenu && Player)
+		{
+			// Dismiss hints early as soon as the player naturally performs the action!
+			const float Speed2D = Player->GetVelocity().Size2D();
+			if (Speed2D > 45.f || (Router && Router->GetCombinedMoveInput().SizeSquared() > 0.04f))
+			{
+				bHasObservedInitialMove = true;
+				OnboardingHints.DismissIfMatches(EOutpostOnboardingHint::Move, SettingsMut);
+			}
+			if (Player->IsLookingThroughSight() || (Router && Router->IsActionActive(FName(TEXT("Aim")))))
+			{
+				OnboardingHints.DismissIfMatches(EOutpostOnboardingHint::Aim, SettingsMut);
+			}
+			if (RealDodgeCharge < 0.95f || (Router && Router->IsActionActive(FName(TEXT("Dodge")))))
+			{
+				OnboardingHints.DismissIfMatches(EOutpostOnboardingHint::Dodge, SettingsMut);
+			}
+			if (LastObservedWeaponIndex != INDEX_NONE && LastObservedWeaponIndex != ActiveWeaponIdx)
+			{
+				OnboardingHints.DismissIfMatches(EOutpostOnboardingHint::SwapWeapon, SettingsMut);
+			}
+			LastObservedWeaponIndex = ActiveWeaponIdx;
+
+			// Context triggers (prioritized: immediate world context -> combat reactions -> basic movement)
+			const bool bNearLadder = Player->CanMountNearbyLadder() || Player->IsClimbing();
+			const UOutpostQuestData* QuestData = UOutpostQuestData::Find(this);
+			FString DummyCrateLabel;
+			const bool bNearCrate = OutpostHudLayout::FindSupplyCratePromptInRange(
+				QuestData, UOutpostQuestSubsystem::Find(GetWorld()), PlayerPos, bGerman, DummyCrateLabel);
+			const bool bNearRepair = Snapshot.bHasInteractPrompt && (
+				Snapshot.InteractActionText.Contains(TEXT("Repair"), ESearchCase::IgnoreCase)
+				|| Snapshot.InteractActionText.Contains(TEXT("Fix"), ESearchCase::IgnoreCase)
+				|| Snapshot.InteractActionText.Contains(TEXT("Restart"), ESearchCase::IgnoreCase)
+				|| Snapshot.InteractActionText.Contains(TEXT("reparieren"), ESearchCase::IgnoreCase)
+				|| Snapshot.InteractActionText.Contains(TEXT("in Gang"), ESearchCase::IgnoreCase));
+
+			if (bNearLadder)
+			{
+				OnboardingHints.TryShowHint(EOutpostOnboardingHint::Ladder, bHintsEnabled, SettingsMut);
+			}
+			else if (bNearCrate)
+			{
+				OnboardingHints.TryShowHint(EOutpostOnboardingHint::SupplyCrate, bHintsEnabled, SettingsMut);
+			}
+			else if (bNearRepair)
+			{
+				OnboardingHints.TryShowHint(EOutpostOnboardingHint::Repair, bHintsEnabled, SettingsMut);
+			}
+			else if (Snapshot.bHasInteractPrompt)
+			{
+				OnboardingHints.TryShowHint(EOutpostOnboardingHint::Pickup, bHintsEnabled, SettingsMut);
+			}
+			else if (Snapshot.HurtAge < 2.5f || Snapshot.bLowHealth)
+			{
+				OnboardingHints.TryShowHint(EOutpostOnboardingHint::Dodge, bHintsEnabled, SettingsMut);
+			}
+			else if (!bHasObservedInitialMove)
+			{
+				OnboardingHints.TryShowHint(EOutpostOnboardingHint::Move, bHintsEnabled, SettingsMut);
+			}
+			else if (Snapshot.HitMarkAge < 5.f || Snapshot.Magazine < Snapshot.MagazineCapacity || Snapshot.bHasBoss || Snapshot.bHasWaveBanner)
+			{
+				if (!OnboardingHints.TryShowHint(EOutpostOnboardingHint::Aim, bHintsEnabled, SettingsMut))
+				{
+					OnboardingHints.TryShowHint(EOutpostOnboardingHint::SwapWeapon, bHintsEnabled, SettingsMut);
+				}
+			}
+
+			OnboardingHints.Tick(DeltaSeconds, bHintsEnabled, SettingsMut);
+			if (OnboardingHints.ActiveHint != EOutpostOnboardingHint::None)
+			{
+				if (OutpostHudLayout::FormatOnboardingHint(
+					OnboardingHints.ActiveHint,
+					Snapshot.bUsingGamepad,
+					bGerman,
+					SettingsMut,
+					Snapshot.OnboardingKeyLabel,
+					Snapshot.OnboardingActionText))
+				{
+					Snapshot.bHasOnboardingHint = true;
+					Snapshot.OnboardingAlpha = OnboardingHints.GetAlpha();
+				}
+			}
+		}
+		else if (!bHintsEnabled)
+		{
+			OnboardingHints.Tick(DeltaSeconds, false, SettingsMut);
+		}
 	}
 
 	// 5. Goggles (N / D-Up) and Device (G / D-Down) indicators in "Linie" — strictly hidden unless an active/usable item is equipped
