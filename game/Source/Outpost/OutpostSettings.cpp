@@ -450,7 +450,7 @@ namespace OutpostSettingsRules
 			if (KeyName == TEXT("Nine"))  return TEXT("9");
 			if (KeyName == TEXT("Zero"))  return TEXT("0");
 		}
-		const FKey Key(FName(*KeyName));
+		const FKey Key{FName(*KeyName)};
 		return Key.IsValid() ? Key.GetDisplayName(false).ToString() : KeyName;
 	}
 

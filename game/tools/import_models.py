@@ -311,7 +311,7 @@ def ue_import_static_mesh(
     return mesh, True
 
 
-MASTER_GRAPH_VERSION = "v2-channels-ism-bump"
+MASTER_GRAPH_VERSION = "v3-channels-ism-bump-defaulttex"
 
 
 def _ue_connect(mel: Any, src_expr: Any, src_pin: str, dst_expr: Any, dst_pin: str, errors: list[str], label: str) -> None:
@@ -375,6 +375,7 @@ def ue_ensure_world_master_material(
     kind: str,
     state: dict[str, str],
     force: bool,
+    default_textures: dict[str, Any] | None = None,
 ) -> tuple[Any, bool, list[str]]:
     """Creates or upgrades a shared master material (flat, photo, map, plant_wetland) with ISM usage and exact channels."""
     obj_path = f"{dest_path}/{master_name}"
@@ -440,6 +441,8 @@ def ue_ensure_world_master_material(
         map_tex = mel.create_material_expression(mat, unreal.MaterialExpressionTextureSampleParameter2D, -960, -120)
         map_tex.set_editor_property("parameter_name", "MapTex")
         map_tex.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_MASKS)
+        if default_textures and default_textures.get("mask") is not None:
+            map_tex.set_editor_property("texture", default_textures["mask"])
 
         base_col = mel.create_material_expression(mat, unreal.MaterialExpressionVectorParameter, -960, -340)
         base_col.set_editor_property("parameter_name", "BaseColor")
@@ -488,11 +491,15 @@ def ue_ensure_world_master_material(
         base_tex = mel.create_material_expression(mat, unreal.MaterialExpressionTextureSampleParameter2D, -980, -320)
         base_tex.set_editor_property("parameter_name", "BaseTex")
         base_tex.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_COLOR)
+        if default_textures and default_textures.get("color") is not None:
+            base_tex.set_editor_property("texture", default_textures["color"])
         _ue_connect(mel, uv_mul, "", base_tex, "Coordinates", errors, f"{master_name}.BaseUV")
 
         ctrl_tex = mel.create_material_expression(mat, unreal.MaterialExpressionTextureSampleParameter2D, -980, 100)
         ctrl_tex.set_editor_property("parameter_name", "ControlTex")
         ctrl_tex.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_MASKS)
+        if default_textures and default_textures.get("mask") is not None:
+            ctrl_tex.set_editor_property("texture", default_textures["mask"])
         _ue_connect(mel, uv_mul, "", ctrl_tex, "Coordinates", errors, f"{master_name}.CtrlUV")
 
         tint = mel.create_material_expression(mat, unreal.MaterialExpressionVectorParameter, -980, -540)
@@ -556,6 +563,8 @@ def ue_ensure_world_master_material(
         tex_param = mel.create_material_expression(mat, unreal.MaterialExpressionTextureSampleParameter2D, -980, -240)
         tex_param.set_editor_property("parameter_name", "BaseTex")
         tex_param.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_COLOR)
+        if default_textures and default_textures.get("color") is not None:
+            tex_param.set_editor_property("texture", default_textures["color"])
         _ue_connect_prop(mel, tex_param, "RGB", unreal.MaterialProperty.MP_BASE_COLOR, errors, f"{master_name}.BaseColor")
 
         vc = mel.create_material_expression(mat, unreal.MaterialExpressionVertexColor, -980, 120)
@@ -665,6 +674,99 @@ def ue_import_world_material_instance(
     unreal.EditorAssetLibrary.save_loaded_asset(inst, only_if_is_dirty=False)
     state[obj_path] = sig
     return inst, True
+
+
+def ue_ensure_beetle_material(
+    dest_path: str,
+    mat_name: str,
+    diffuse_tex: Any,
+    normal_tex: Any,
+    ore_tex: Any,
+    state: dict[str, str],
+    force: bool,
+) -> tuple[Any, bool, list[str]]:
+    """Builds M_Beetle from T_Beetle_D, T_Beetle_N and T_Beetle_ORE (R=AO, G=Roughness, B*3.6*D=Emissive)."""
+    obj_path = f"{dest_path}/{mat_name}"
+    sig = f"{MASTER_GRAPH_VERSION}:beetle:{mat_name}"
+    mel = unreal.MaterialEditingLibrary
+    errors: list[str] = []
+
+    existed = unreal.EditorAssetLibrary.does_asset_exist(obj_path)
+    if existed and not force and state.get(obj_path) == sig:
+        mat = unreal.EditorAssetLibrary.load_asset(obj_path)
+        if mat is not None:
+            mel.set_base_material_usage(mat, unreal.MaterialUsage.MATUSAGE_SKELETAL_MESH, True)
+            compile_errs = list(mel.recompile_material(mat) or [])
+            if compile_errs:
+                errors.extend([f"{mat_name}: {e}" for e in compile_errs])
+        return mat, False, errors
+
+    if existed:
+        mat = unreal.EditorAssetLibrary.load_asset(obj_path)
+        mel.delete_all_material_expressions(mat)
+    else:
+        asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
+        mat = asset_tools.create_asset(mat_name, dest_path, unreal.Material, unreal.MaterialFactoryNew())
+
+    if mat is None:
+        return None, False, [f"{mat_name}: Material konnte nicht erstellt werden"]
+
+    mat.set_editor_property("blend_mode", unreal.BlendMode.BLEND_OPAQUE)
+    mat.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_DEFAULT_LIT)
+    mel.set_base_material_usage(mat, unreal.MaterialUsage.MATUSAGE_SKELETAL_MESH, True)
+
+    d_node = mel.create_material_expression(mat, unreal.MaterialExpressionTextureSampleParameter2D, -720, -260)
+    d_node.set_editor_property("parameter_name", "DiffuseTex")
+    d_node.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_COLOR)
+    if diffuse_tex is not None:
+        d_node.set_editor_property("texture", diffuse_tex)
+    _ue_connect_prop(mel, d_node, "RGB", unreal.MaterialProperty.MP_BASE_COLOR, errors, f"{mat_name}.BaseColor")
+
+    if normal_tex is not None:
+        n_node = mel.create_material_expression(mat, unreal.MaterialExpressionTextureSampleParameter2D, -720, 40)
+        n_node.set_editor_property("parameter_name", "NormalTex")
+        n_node.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL)
+        n_node.set_editor_property("texture", normal_tex)
+        _ue_connect_prop(mel, n_node, "RGB", unreal.MaterialProperty.MP_NORMAL, errors, f"{mat_name}.Normal")
+
+    if ore_tex is not None:
+        ore_node = mel.create_material_expression(mat, unreal.MaterialExpressionTextureSampleParameter2D, -720, 320)
+        ore_node.set_editor_property("parameter_name", "ORETex")
+        ore_node.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_MASKS)
+        ore_node.set_editor_property("texture", ore_tex)
+        _ue_connect_prop(mel, ore_node, "R", unreal.MaterialProperty.MP_AMBIENT_OCCLUSION, errors, f"{mat_name}.AO")
+        _ue_connect_prop(mel, ore_node, "G", unreal.MaterialProperty.MP_ROUGHNESS, errors, f"{mat_name}.Roughness")
+
+        glow_mul = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, -420, 400)
+        glow_mul.set_editor_property("const_b", 3.6)
+        _ue_connect(mel, ore_node, "B", glow_mul, "A", errors, f"{mat_name}.GlowStrength")
+        em_mul = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, -200, 320)
+        _ue_connect(mel, d_node, "RGB", em_mul, "A", errors, f"{mat_name}.EmColorA")
+        _ue_connect(mel, glow_mul, "", em_mul, "B", errors, f"{mat_name}.EmColorB")
+        _ue_connect_prop(mel, em_mul, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR, errors, f"{mat_name}.Emissive")
+
+    compile_errs = list(mel.recompile_material(mat) or [])
+    if compile_errs:
+        errors.extend([f"{mat_name}: {e}" for e in compile_errs])
+    unreal.EditorAssetLibrary.save_loaded_asset(mat, only_if_is_dirty=False)
+    if not errors:
+        state[obj_path] = sig
+    return mat, True, errors
+
+
+def ue_assign_skeletal_materials(sk_mesh: Any, material: Any) -> int:
+    if sk_mesh is None or material is None:
+        return 0
+    slots = list(sk_mesh.get_editor_property("materials"))
+    assigned = 0
+    for slot in slots:
+        if slot.get_editor_property("material_interface") != material:
+            slot.set_editor_property("material_interface", material)
+            assigned += 1
+    if assigned > 0:
+        sk_mesh.set_editor_property("materials", slots)
+        unreal.EditorAssetLibrary.save_loaded_asset(sk_mesh, only_if_is_dirty=False)
+    return assigned
 
 
 def ue_count_unassigned_material_slots(mesh: Any) -> int:
@@ -820,6 +922,8 @@ def process_skeletal_character(
 
     # 1. Shared textures
     tex_results = []
+    tex_by_role: dict[str, Any] = {}
+    tex_dest_dir = dest
     for tspec in entry.get("textures", []):
         tfile = resolve_staged_file(staging_root, entry_id, tspec["sourceFile"])
         if not tfile.is_file():
@@ -836,11 +940,28 @@ def process_skeletal_character(
                 force,
             )
             changed_count += int(changed)
+            if tex is not None:
+                tex_by_role[tspec["role"]] = tex
+                tex_dest_dir = tspec["destContentPath"]
         t_bytes = uasset_disk_bytes(project_content_dir, tspec["destContentPath"], asset_name_from_file(tfile.name)) if IN_UNREAL else 0
         tinfo = inspect_texture(tex, tspec, tfile, t_bytes)
         tex_results.append(tinfo)
         if tinfo["status"] not in ("OK", "DRY_RUN"):
             mismatches.append(f"Textur {tinfo['asset']}: {tinfo['status']}")
+
+    char_material = None
+    if IN_UNREAL and "diffuse" in tex_by_role:
+        char_material, m_changed, m_errs = ue_ensure_beetle_material(
+            tex_dest_dir,
+            "M_Beetle",
+            tex_by_role.get("diffuse"),
+            tex_by_role.get("normal"),
+            tex_by_role.get("mask_linear"),
+            state,
+            force,
+        )
+        changed_count += int(m_changed)
+        mismatches.extend(m_errs)
 
     # 2. Source byte verification from JSON files_bytes
     files_bytes = meta.get("files_bytes", {})
@@ -878,6 +999,8 @@ def process_skeletal_character(
             mismatches.append(f"SkeletalMesh Import fehlgeschlagen: {sk_file.name}")
             sk_report["status"] = "FAIL_IMPORT"
         else:
+            if char_material is not None:
+                changed_count += int(ue_assign_skeletal_materials(sk_mesh, char_material) > 0)
             skeleton = sk_mesh.get_editor_property("skeleton")
             subsys = unreal.get_editor_subsystem(unreal.SkeletalMeshEditorSubsystem)
             mesh_info = subsys.get_mesh_info(sk_mesh)
@@ -1008,6 +1131,8 @@ def process_skeletal_character(
                 prow["status"] = "FAIL_IMPORT"
                 mismatches.append(f"Bruchstueck Import fehlgeschlagen: {pfile.name}")
             else:
+                if char_material is not None:
+                    changed_count += int(ue_assign_mesh_materials(pmesh, {}, default_material=char_material) > 0)
                 actual_tris = int(pmesh.get_num_triangles(0))
                 bbox = pmesh.get_bounding_box()
                 # Part mesh pivot is at local (0,0,0) = joint; verify bounding box spans near origin and has valid scale.
@@ -1345,6 +1470,7 @@ def ue_build_combined_plant_species(
                 errors.append(f"Species {species_name}: StaticMeshActor fuer {part_mesh_name} konnte nicht erstellt werden")
                 continue
             comp = actor.static_mesh_component
+            comp.set_mobility(unreal.ComponentMobility.MOVABLE)
             comp.set_static_mesh(part_mesh)
             actor.set_actor_scale3d(sc)
             spawned.append(actor)
@@ -1352,12 +1478,17 @@ def ue_build_combined_plant_species(
         if not spawned:
             return False, 0, errors or [f"Species {species_name}: keine Bausteine gespawnt"]
 
+        # UE 5.9 MergeStaticMeshActors prepends "SM_" to the asset name of base_package_name.
+        # Strip a leading "SM_" so the created asset lands directly at obj_path (/.../SM_<Name>).
+        merge_leaf = species_name[3:] if species_name.startswith("SM_") else species_name
+        merge_base_pkg = f"{dest_species_path}/{merge_leaf}"
+
         merge_opts = unreal.MergeStaticMeshActorsOptions()
         merge_opts.set_editor_property("destroy_source_actors", False)
-        merge_opts.set_editor_property("spawn_merged_actor", False)
-        merge_opts.set_editor_property("base_package_name", obj_path)
+        merge_opts.set_editor_property("spawn_merged_actor", True)
+        merge_opts.set_editor_property("base_package_name", merge_base_pkg)
         settings = merge_opts.get_editor_property("mesh_merging_settings")
-        settings.set_editor_property("lod_selection_type", unreal.MeshLODSelectionType.ALL_LO_DS)
+        settings.set_editor_property("lod_selection_type", unreal.MeshLODSelectionType.ALL_LODS)
         settings.set_editor_property("merge_physics_data", True)
         settings.set_editor_property("merge_materials", False)
         settings.set_editor_property("bake_vertex_data_to_mesh", True)
@@ -1368,16 +1499,23 @@ def ue_build_combined_plant_species(
         if unreal.EditorAssetLibrary.does_asset_exist(obj_path):
             unreal.EditorAssetLibrary.delete_asset(obj_path)
 
-        ok, _merged_actor = sm_subsys.merge_static_mesh_actors(spawned, merge_opts)
-        if not ok:
+        # In UE 5.9 Python, MergeStaticMeshActors returns Optional[StaticMeshActor].
+        # Using spawn_merged_actor=True returns the actor holding the newly created in-memory StaticMesh directly.
+        merged_actor = sm_subsys.merge_static_mesh_actors(spawned, merge_opts)
+        merged_mesh = merged_actor.static_mesh_component.static_mesh if merged_actor is not None else None
+        if merged_actor is not None:
+            actor_subsys.destroy_actor(merged_actor)
+        if merged_mesh is None:
+            merged_mesh = unreal.EditorAssetLibrary.load_asset(obj_path)
+        if merged_mesh is None:
             return False, 0, [f"Species {species_name}: MergeStaticMeshActors fehlgeschlagen"]
+        actual_pkg = merged_mesh.get_outer().get_name()
+        if actual_pkg != obj_path:
+            unreal.EditorAssetLibrary.rename_asset(actual_pkg, obj_path)
+            merged_mesh = unreal.EditorAssetLibrary.load_asset(obj_path)
     finally:
         if spawned:
             actor_subsys.destroy_actors(spawned)
-
-    merged_mesh = unreal.EditorAssetLibrary.load_asset(obj_path)
-    if merged_mesh is None:
-        return False, 0, [f"Species {species_name}: kombiniertes StaticMesh nach Merge nicht ladbar"]
 
     # Attach scaled far mesh (SM_F_*, normalized to 100 cm) as LOD3 so near & far never overlap.
     far_name = str(spec.get("far", ""))
@@ -1393,12 +1531,13 @@ def ue_build_combined_plant_species(
                     unreal.StaticMeshActor, unreal.Vector(0.0, 0.0, 0.0), unreal.Rotator(0.0, 0.0, 0.0), True
                 )
                 if far_actor is not None:
+                    far_actor.static_mesh_component.set_mobility(unreal.ComponentMobility.MOVABLE)
                     far_actor.static_mesh_component.set_static_mesh(far_mesh)
                     far_actor.set_actor_scale3d(unreal.Vector(far_scale, far_scale, far_scale))
                     far_actors.append(far_actor)
                     far_opts = unreal.MergeStaticMeshActorsOptions()
                     far_opts.set_editor_property("destroy_source_actors", False)
-                    far_opts.set_editor_property("spawn_merged_actor", False)
+                    far_opts.set_editor_property("spawn_merged_actor", True)
                     far_opts.set_editor_property("base_package_name", tmp_far_path)
                     fsettings = far_opts.get_editor_property("mesh_merging_settings")
                     fsettings.set_editor_property("lod_selection_type", unreal.MeshLODSelectionType.SPECIFIC_LOD)
@@ -1411,12 +1550,15 @@ def ue_build_combined_plant_species(
                     far_opts.set_editor_property("mesh_merging_settings", fsettings)
                     if unreal.EditorAssetLibrary.does_asset_exist(tmp_far_path):
                         unreal.EditorAssetLibrary.delete_asset(tmp_far_path)
-                    fok, _ = sm_subsys.merge_static_mesh_actors(far_actors, far_opts)
-                    if fok:
+                    merged_far_actor = sm_subsys.merge_static_mesh_actors(far_actors, far_opts)
+                    scaled_far = merged_far_actor.static_mesh_component.static_mesh if merged_far_actor is not None else None
+                    if merged_far_actor is not None:
+                        actor_subsys.destroy_actor(merged_far_actor)
+                    if scaled_far is None:
                         scaled_far = unreal.EditorAssetLibrary.load_asset(tmp_far_path)
-                        if scaled_far is not None:
-                            target_lod_idx = int(sm_subsys.get_lod_count(merged_mesh))
-                            sm_subsys.set_lod_from_static_mesh(merged_mesh, target_lod_idx, scaled_far, 0, True)
+                    if scaled_far is not None:
+                        target_lod_idx = int(sm_subsys.get_lod_count(merged_mesh))
+                        sm_subsys.set_lod_from_static_mesh(merged_mesh, target_lod_idx, scaled_far, 0, True)
             finally:
                 if far_actors:
                     actor_subsys.destroy_actors(far_actors)
@@ -1494,9 +1636,20 @@ def process_world_bundle_entry(
     # 2. Merged shared materials (42 unique materials)
     merged_mats = merge_world_materials(src_dir, kits)
     if IN_UNREAL:
+        default_color_tex = next(
+            (t for rel, t in sorted(textures_by_rel.items()) if not (pathlib.Path(rel).name.startswith("H_") or rel.startswith("hochkultur/T_"))),
+            None,
+        )
+        default_mask_tex = next(
+            (t for rel, t in sorted(textures_by_rel.items()) if pathlib.Path(rel).name.startswith("H_") or rel.startswith("hochkultur/T_")),
+            None,
+        )
+        default_tex_map = {"color": default_color_tex, "mask": default_mask_tex}
         masters: dict[str, Any] = {}
         for mkey, mname in (("flat", "M_World_Flat"), ("photo", "M_World_Photo"), ("map", "M_World_Map")):
-            mat_asset, m_changed, m_errs = ue_ensure_world_master_material(dest_materials, mname, mkey, state, force)
+            mat_asset, m_changed, m_errs = ue_ensure_world_master_material(
+                dest_materials, mname, mkey, state, force, default_textures=default_tex_map
+            )
             changed_count += int(m_changed)
             mismatches.extend(m_errs)
             if uasset_disk_bytes(project_content_dir, dest_materials, mname) <= 0:

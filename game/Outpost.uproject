@@ -21,6 +21,14 @@
 			"Enabled": true
 		},
 		{
+			"Name": "Cascade",
+			"Enabled": true
+		},
+		{
+			"Name": "ACLPlugin",
+			"Enabled": true
+		},
+		{
 			"Name": "PythonScriptPlugin",
 			"Enabled": true,
 			"TargetAllowList": [
@@ -33,14 +41,6 @@
 			"TargetAllowList": [
 				"Editor"
 			]
-		},
-		{
-			"Name": "Cascade",
-			"Enabled": true
-		},
-		{
-			"Name": "ACLPlugin",
-			"Enabled": true
 		}
 	]
 }
