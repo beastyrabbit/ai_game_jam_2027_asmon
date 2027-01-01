@@ -116,3 +116,5 @@ OpenAI Codex (gpt-6.3-astra), Python, Blender 5.3.1 mit Cycles, NumPy und Pillow
 OpenAI Codex (gpt-6.3-astra), Python, NumPy, Pillow und Blender Cycles für kleinere und schwächere, ungleich verteilte Sterne. Gleiche Quellen wie bei der Dachprobe.
 
 Tender Ovid, Kostümprobe. OpenAI Codex (gpt-6.3-astra), Python, Blender 5.3.1 mit Cycles, NumPy und Pillow für Stoffmuster, Oberkörper, Hut, Brustzeichen, Gewichte, Schnittprüfung, FBX und Bildvergleich. Aus dem Projekt stammen Spares Skelett und Körpermaße aus jam/modelle 548e8d34 sowie der Entwurf ovid-04.webp aus main f6650e68, als Ausschnitt links im Vergleich. Goldbahnen, Flammen, Stoff und Materialschaltungen sind neu erzeugt. Keine fremden Modelle, Kopfdaten, Texturen oder neuen Bilddienste.
+
+Tender Ovid, zweite Probe. OpenAI Codex (gpt-6.3-astra), Python, NumPy, Pillow und Blender Cycles für die entspannte Armhaltung, eigene Stoffberechnung in Blender, Brokat, Goldborten, Gebrauchsspuren, Ärmel, Manschetten, Gürtel und den erneuten Vergleich mit ovid-04.webp. Die internen Quellen entsprechen der ersten Probe. Keine neuen fremden Assets oder Bilddienste.

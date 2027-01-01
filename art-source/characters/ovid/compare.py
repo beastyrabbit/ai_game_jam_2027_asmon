@@ -8,7 +8,7 @@ from PIL import Image, ImageOps
 
 source = Path(sys.argv[1])
 folder = Path(__file__).resolve().parents[3] / "_bmad-output/welt-modelle/pruefbilder"
-design = Image.open(sys.argv[2]).convert("RGB").crop((496, 10, 838, 439))
+design = Image.open(sys.argv[2]).convert("RGB").crop((484, 10, 871, 510))
 
 
 def studio(name):
@@ -29,9 +29,9 @@ def save(image, name):
 
 
 portrait = studio("portrait")
-plate = Image.new("RGB", (2610, 1600), (40, 35, 30))
-plate.paste(ImageOps.contain(design, (1280, 1600), Image.Resampling.LANCZOS))
-plate.paste(portrait, (1290, 0))
+plate = Image.new("RGB", (2486, 1600), (40, 35, 30))
+plate.paste(ImageOps.contain(design, (1240, 1600), Image.Resampling.LANCZOS))
+plate.paste(portrait, (1250, 0))
 save(plate, "vergleich")
-for name in ["hands", "fan"]:
+for name in ["hands", "fan", "waist"]:
     save(studio(name), name)

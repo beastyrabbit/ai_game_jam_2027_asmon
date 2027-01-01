@@ -75,7 +75,7 @@ for offset in (0, 512):
                     (204 - i * 36, y - h),
                 ]
             ),
-            39 - i * 6,
+            46 - i * 6,
         )
     stroke(curve(motif([(7, 918), (63, 771), (343, 842), (359, 515)])), 9)
     stroke(curve(motif([(358, 515), (360, 226), (91, 282), (114, 462)])), 13)
@@ -90,8 +90,35 @@ for offset in (0, 512):
         )
     stroke(motif([(0, 122), (75, 226), (0, 327)]), 9)
 
+    for i in range(3):
+        leaf(
+            motif(
+                [
+                    (248 + i * 41, 687 - i * 43),
+                    (170 + i * 58, 650 - i * 25),
+                    (288 + i * 26, 573 - i * 24),
+                    (273 + i * 44, 501 - i * 20),
+                ]
+            ),
+            16 + i * 3,
+        )
+    for i in range(3):
+        leaf(
+            motif(
+                [
+                    (116, 348),
+                    (59 + i * 22, 307),
+                    (65 + i * 20, 239),
+                    (104 + 40 * i, 243 - i * 15),
+                ]
+            ),
+            12 + i * 3,
+        )
+    stroke(curve(motif([(0, 71), (85, 267), (432, 206), (453, 528)])), 7)
+    stroke(curve(motif([(453, 528), (401, 770), (166, 881), (0, 973)])), 7)
+
 pattern = tile.resize((N, N), Image.Resampling.LANCZOS).filter(
-    ImageFilter.GaussianBlur(0.7)
+    ImageFilter.GaussianBlur(2.4)
 )
 rng = np.random.default_rng(411)
 y, x = np.indices((N, N), dtype=np.float32)
@@ -106,12 +133,12 @@ def noise(n):
     )[N : 2 * N, N : 2 * N]
 
 
-a = (x + noise(24) * 0.46) / 6.4
-b = (y + noise(27) * 0.35) / 6.4
+a = (x + noise(24) * 0.46) / 8
+b = (y + noise(27) * 0.35) / 8
 over = np.sin(pi * a) * np.sin(pi * b)
 threads = (
     127
-    + 58 * over
+    + 76 * over
     + 18 * np.sin(pi * 2 * (a + b))
     + 13 * noise(236)
     + rng.normal(0, 11, x.shape)
@@ -126,4 +153,23 @@ wear = (
 control = np.dstack((np.asarray(pattern), threads, wear))
 Image.fromarray(np.clip(control, 0, 255).astype("uint8")).save(
     Path(__file__).with_name("Jacquard.png"), optimize=True
+)
+
+# Herringbone couching with chain stitches, twisted selvage and raised knots.
+v, u = np.mgrid[0:256, 0:512] / np.array([256, 512])[:, None, None]
+d = np.abs(v - 0.5)
+chevron = 2 * np.pi * (u * 4 + 1.25 * d)
+thread = np.cos(2 * np.pi * (u * 32 + 10 * d) + 0.46 * np.cos(chevron))
+chain = np.exp(-(((np.cos(chevron) - 0.27) / 0.34) ** 2))
+knot = np.exp(-(((d - 0.30) / 0.035) ** 2)) * (0.5 + 0.5 * np.cos(2 * np.pi * u * 17))
+rib = np.exp(-(((d - 0.412) / 0.052) ** 2))
+edge = d > 0.356
+h = np.where(
+    edge,
+    0.28 + 0.46 * rib + 0.16 * np.sin(2 * np.pi * (39 * u + v * 5)),
+    0.29 + 0.27 * chain + 0.14 * thread + 0.45 * knot,
+)
+h += rng.normal(0, 0.028, h.shape)
+Image.fromarray(np.uint8(255 * np.clip(h, 0, 1))).save(
+    Path(__file__).with_name("Galloon.png")
 )

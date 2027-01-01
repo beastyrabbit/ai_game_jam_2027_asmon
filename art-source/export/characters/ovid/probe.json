@@ -1,20 +1,21 @@
 {
   "triangles": {
-    "Ovid_Fan": 8056,
-    "Ovid_Circlet": 2940,
+    "Ovid_Fan": 9248,
+    "Ovid_Circlet": 2044,
     "Ovid_Ribbon_L": 852,
     "Ovid_Ribbon_R": 852,
-    "Ovid_Collar": 3376,
-    "Ovid_Hands": 3272,
-    "Ovid_Sleeve_l": 960,
-    "Ovid_Sleeve_r": 960,
-    "Ovid_Tunic": 5304,
-    "Ovid_Stole_L": 4106,
-    "Ovid_Stole_R": 4106,
-    "Ovid_Mantle": 7980,
-    "Ovid_Epaulette": 7540
+    "Ovid_Collar": 2656,
+    "Ovid_Hands": 6944,
+    "Ovid_Belt": 2968,
+    "Ovid_Sleeve_l": 3224,
+    "Ovid_Sleeve_r": 3224,
+    "Ovid_Tunic": 5464,
+    "Ovid_Stole_L": 3718,
+    "Ovid_Stole_R": 3718,
+    "Ovid_Mantle": 8204,
+    "Ovid_Epaulette": 7748
   },
-  "total": 50304,
+  "total": 60864,
   "bones": 78,
   "swing_degrees": [
     -4,
@@ -24,8 +25,22 @@
     4
   ],
   "sizes": {
-    "SK_Ovid_Probe.fbx": 2527868,
-    "Ovid_Probe.blend": 5859277,
-    "Jacquard.png": 1700636
-  }
+    "SK_Ovid_Probe.fbx": 2956092,
+    "Ovid_Probe.blend": 7170448,
+    "Jacquard.png": 1804619,
+    "Galloon.png": 93203
+  },
+  "materials": [
+    "Ovid \u2022 Braid",
+    "Ovid \u2022 Couching",
+    "Ovid \u2022 Gilt",
+    "Ovid \u2022 Hide",
+    "Ovid \u2022 Ink",
+    "Ovid \u2022 Niello",
+    "Ovid \u2022 Pearl",
+    "Ovid \u2022 Vermilion"
+  ],
+  "pose": "Relaxed arms in Blender only. FBX uses Spare bind pose.",
+  "verified": "Blender FBX import, scale, bones, triangle counts, vertex colours and weights",
+  "height_cm": 221.24
 }
