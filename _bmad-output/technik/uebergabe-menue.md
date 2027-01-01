@@ -1,0 +1,215 @@
+# Übergabe Auftrag I3: Hauptmenü, Escape-Menü, Einstellungen und Mitwirkende
+
+**Status:** geschrieben, nicht kompiliert (kein Zugriff auf den Bau-PC; bereit für Kompilierung und `Automation RunTests Outpost.Menu` durch die Programmierung).
+**Branch:** `jam/menue`
+
+## Korrekturen aus der Gegenprüfung (gpt-6.3-astra, Funde 1–11)
+
+| Nr. | Priorität | Status | Umsetzung |
+| --- | --- | --- | --- |
+| 1 | Hoch | **behoben** | `OutpostMenuRules::ResolveDesiredScreenAfterWorldLoad(SessionState, bAutoOpenAllowed)` stellt nach jedem Weltwechsel exakt den Sitzungszustand her (`PlayingOnline`/`PlayingOffline` -> Menü bleibt geschlossen, `Reconnecting`/`ReconnectTimedOut` -> `ConnectionOverlay`, `SearchingServer` -> `MainMenu` mit Inline-Suche, `Idle` -> `MainMenu` nur wenn Auto-Open erlaubt). Mit Unit-Tests abgedeckt. |
+| 2 | Hoch | **behoben** | Beim Öffnen eines Menüs ruft `ApplyInputModeForScreen()` `PC->FlushPressedKeys()`, `PC->SetIgnoreMoveInput(true)`, `PC->SetIgnoreLookInput(true)` (balanciert über `bMenuInputLockApplied` + `ReleaseMenuInputLock()`) und `FInputModeUIOnly` statt `FInputModeGameAndUI` auf; `FOutpostMenuInputProcessor` konsumiert bei offenem Menü auch `KeyUp` und `Analog`. Das Spiel läuft online ohne Pause weiter, aber Bewegung/Dauerfeuer/Kamera-Look bleiben nicht hängen. (Hinweis für `OutpostCharacter::Tick` unten.) |
+| 3 | Hoch | **behoben (Abfrage + Ereignis fertig; Anschluss in `OutpostCharacter` unten)** | `UOutpostSettings` bietet jetzt `OnBindingsChanged`, `GetPrimaryKeyForAction(Device, ActionId)`, `GetModifierKeyForAction(Device, ActionId)`, `GetBindingsForAction(ActionId)`, `IsActionMatchingKey(ActionId, Key, HeldMod)` und `IsActionPressed(PC, ActionId)`. Genauer C++-Anschluss für `OutpostCharacter` steht im Abschnitt unten. Zusätzlich wurde die Tastenliste an `origin/main` (`menue.js` + `game-design.md`) angepasst: `E` Benutzen, `N` Brille, `G` Gerät, `Tab` gehalten Alles anzeigen, `C` Figur, `B` Tasche, `F` Ansehen, `L` Questbuch, `M` Karte, `V` Perspektive (Test), `F4` Kamerawackeln; am Controller D-Pad hoch Brille (halten: alles anzeigen), runter Gerät, rechts Tasche, View Karte (halten: Quests), ohne feste Belegung für Rennen/Hocken. |
+| 4 | Hoch | **behoben** | Bildschirmmodus und Auflösung wenden `ApplyVideoModeForConfirmation(...)` vorläufig ohne `ConfirmVideoMode()` und ohne Disk-Speicherung an und öffnen ein modales 15-Sekunden-Bestätigungs-Overlay (`Behalten` / `Zurücksetzen`, Standardfokus auf `Zurücksetzen`, `Esc`/`B` setzt sofort zurück). Läuft der Timer ab, stellt `TickPendingVideoModeConfirm(DeltaTime)` automatisch über `RevertPendingVideoMode()` den letzten bestätigten Modus wieder her. |
+| 5 | Hoch | **behoben** | `game/Content/Data/credits.txt` gegen `origin/main:_bmad-output/ki-und-assets-protokoll.md` abgeglichen: `YouTube with Gemini`, `Context7`, `Council (GPT 6.3 Astra, Claude Opus 5.6, Gemini 4 Neon)`, `Pillow`, `Noto Sans` (inkl. Thai/SC/TC/JP/KR), `three.js`/`esbuild` und alle CC0-Urheber ergänzt. Modelle unter Freigabevorbehalt (9 Poly-Haven-Modelle + `Ground037`) stehen im eigenen Abschnitt unten und nicht vorzeitig in `credits.txt`. Neues Prüfskript: `game/tools/check_credits.py`. |
+| 6 | Mittel | **behoben** | Toter Zweig in `SOutpostMenuWidget::Navigate` entfernt: Bei offenen Credits scrollen Pfeil hoch/runter, D-Pad hoch/runter und linker Stick direkt; zusätzlich funktionieren `PageUp`/`PageDown`/`Home`/`End` und der rechte Stick (`Gamepad_RightY`). |
+| 7 | Mittel | **behoben** | `UOutpostMenuSubsystem` bindet `FGameModeEvents::OnGameModePostLoginEvent()` (auch auf Dedicated Servern) sowie `EnsureServerUnstuckComponents(World)` beim Weltstart und legt `UOutpostUnstuckComponent` automatisch auf dem Server repliziert an jedem `APlayerController` an — ohne dass `OutpostGameMode.cpp` geändert werden muss. |
+| 8 | Mittel | **behoben** | Feste Werte `r.MotionBlurQuality=0` und `r.VSync=0` aus `[SystemSettings]` in `game/Config/DefaultEngine.ini` entfernt; Voreinstellung (`false`) und Laufzeitumschaltung erfolgen über `UOutpostSettings` (`UGameUserSettings` + CVar). |
+| 9 | Mittel | **behoben** | `SOutpostMenuWidget::ResetTransientInputState()`, `OnFocusLost()`, `OnMouseCaptureLost()`, `HandleMouseButtonUpEvent` und `FSlateApplication::Get().OnApplicationActivationStateChanged()` (+ `IsActive()`-Sicherheitsnetz in `StepAnimations`) setzen Ziehen von Reglern, gehaltene Analog-Sticks, Chord-Modifier und Zeiger-Delta bei Alt-Tab/Fokusverlust sofort zurück. |
+| 10 | Mittel | **behoben** | `Outpost.Menu.ConfigAssetsAndLocalization` weist Git-LFS-Zeiger explizit ab, dekodiert jedes Menübild wirklich mit `FImageUtils::DecompressImage(...)` (`SizeX > 0 && SizeY > 0 && RawData.Num() > 0`), prüft alle Pflichtangaben in `credits.txt` einzeln (inkl. Ausschluss noch nicht freigegebener Assets) und prüft, dass `DefaultEngine.ini` `r.VSync`/`r.MotionBlurQuality` nicht mehr sperrt. |
+| 11 | Mittel | **behoben** | `#include "Engine/World.h"` direkt in `OutpostMenu.h` eingebunden; alle 4 Vorkommen von veraltetem `EKeys::Virtual_Accept` durch `EKeys::Virtual_Gamepad_Accept.GetVirtualKey()` ersetzt. |
+
+---
+
+## Modelle und Texturen unter Freigabevorbehalt (NICHT in `credits.txt`, erst nach Freigabe)
+
+Die folgenden Assets aus `origin/main:_bmad-output/ki-und-assets-protokoll.md` tragen den Status **„nach Freigabe“**. Sie stehen bewusst **noch nicht** in `game/Content/Data/credits.txt` und müssen dort erst ergänzt werden, sobald sie freigegeben und tatsächlich im Spiel enthalten sind (geprüft durch `game/tools/check_credits.py`):
+
+- **Poly Haven — 9 gescannte Modelle (CC0 1.0, `polyhaven.com`, Urheber laut `pflanzen/ki-und-assets.md` und `welt-modelle/ki-und-assets.md` auf den Fachbranches):**
+  1. `Tree Stump 01`
+  2. `Root Cluster 01`
+  3. `Single Root`
+  4. `Bark Debris 01`
+  5. `Rock Moss Set 01`
+  6. `Fern 02`
+  7. `Moss 01`
+  8. `Sand Rocks Small 01`
+  9. `Modular Electric Cables`
+- **ambientCG — Waldboden-Textur (CC0 1.0, `ambientcg.com`):**
+  10. `Ground037` (Lennart Demes) — Waldboden der Referenzecke
+
+---
+
+## Neue und aktualisierte Dateien (Auftrag I3 + Korrekturen)
+
+- `game/Source/Outpost/OutpostSettings.h`, `game/Source/Outpost/OutpostSettings.cpp` — `UOutpostSettings` (`UGameInstanceSubsystem`), sofortige Anwendung und Persistenz (`UGameUserSettings` + `Saved/Config/OutpostSettings.json`), 15-Sekunden-Bestätigung mit automatischem Rückfall für Bildschirmmodus & Auflösung, Tasten- und Controller-Chord-Umbelegung mit Konflikterkennung, Abfrage-API (`GetPrimaryKeyForAction`, `GetModifierKeyForAction`, `GetBindingsForAction`, `IsActionMatchingKey`, `IsActionPressed`) + `OnBindingsChanged`, Kopplung an HUD-/Effekt-CVars und Farbsehschwäche-Filter.
+- `game/Source/Outpost/OutpostMenu.h`, `game/Source/Outpost/OutpostMenu.cpp` — `UOutpostMenuSubsystem`, `SOutpostMenuWidget` (reines Slate, ZOrder 50), `FOutpostMenuInputProcessor`, `FOutpostDogTagPendulum`, `UOutpostUnstuckComponent` (automatisch serverseitig am `APlayerController` angelegt via `FGameModeEvents::OnGameModePostLoginEvent()`), `UOutpostSessionSubsystem`-Anbindung inkl. weltwechsel-sicherer Wiederherstellung nach Sitzungszustand, 15-s-Display-Bestätigungs-Overlay, Fokusverlust-/Alt-Tab-Reset und Tastatur-/Controller-Scroll für Mitwirkende.
+- `game/Config/DefaultEngine.ini` — feste Blockierer `r.MotionBlurQuality=0` und `r.VSync=0` aus `[SystemSettings]` entfernt.
+- `game/Content/Data/menu.json` — Layout, Farben, Pendel, Auflösungen, aktualisierte Tasten-/Controller-Standards (`menue.js` + `game-design.md`) und EN/DE-Texte (inkl. Display-Bestätigung).
+- `game/Content/Data/credits.txt` — vollständige Jam-Pflichtangaben zu KI-Werkzeugen, Schriften, fremden Assets, Lizenzen und Unreal-EULA-Hinweisen (ohne noch nicht freigegebene Assets).
+- `game/tools/check_credits.py` — Prüfskript zum Abgleich von `credits.txt` (und dem Freigabevorbehalt-Abschnitt oben) gegen `_bmad-output/ki-und-assets-protokoll.md`.
+- `game/Content/Data/Menu/` (`bg_main.jpg`, `title_logo.png`, `tag_intact.png`, `tag_seam.png`, `emblem.png`) — verkleinert aus `_bmad-output/concept-art-titel/`, zusammen **600 KiB** (<= 8 MB).
+- `game/Content/Fonts/Rokkitt[wght].ttf`, `game/Content/Fonts/OFL-Rokkitt.txt` — in `_bmad-output/technik/ki-und-assets.md` eingetragen.
+- `game/Source/Outpost/Tests/OutpostMenuTests.cpp` — Automatisierungstests (`Outpost.Menu.*`) inkl. echter Bild-Dekodierung (`FImageUtils::DecompressImage`), LFS-Abweisung, Einzelprüfung der `credits.txt`-Pflichtangaben, `DefaultEngine.ini`-Prüfung, Weltwechsel-Wiederherstellung nach Sitzungszustand, 15-s-Videomodus-Timeout/Confirm, Binding-Abfrage-API und `OnBindingsChanged`.
+
+---
+
+## Zweite Gegenprüfung (`d3311b6`, 11 Punkte) & neue Eingabeklasse `OutpostInputRouter`
+
+| Nr. | Priorität | Status | Umsetzung |
+| --- | --- | --- | --- |
+| 1 | Hoch | **behoben** | `UOutpostMenuSubsystem::OnResetGameplayInput`, `UOutpostInventoryUiSubsystem::OnResetGameplayInput` und `UOutpostInputRouter::OnResetGameplayInput()` feuern beim Öffnen jedes Menüs/Fensters (sowie Fokusverlust/Weltwechsel) sofort ein zentrales Reset-Ereignis und lassen alle gehaltenen Aktionen (`Fire`, `Aim`, `Sprint`, `Move*`, `Crouch`, …) sauber los. |
+| 2 | Hoch | **behoben** | Neue fertige Klasse **`UOutpostInputRouter`** + testbarer Kern **`FOutpostInputRouterCore`** in `game/Source/Outpost/OutpostInputRouter.{h,cpp}` + Tests `Tests/OutpostInputRouterTests.cpp`: kennt alle Tastatur-/Controller-Aktionen aus `UOutpostSettings` (inkl. Live-Umbelegung), bevorzugt Kombinationen (`LB+X` löst `Ability4` aus, niemals `Reload`), merkt sich die aktive Aktion pro Taste bis zum Loslassen (auch wenn `LB` zuerst losgelassen wird), unterscheidet Kurz/Lang (`X`: `Reload`/`Use`, Kreuz hoch: `Goggles`/`ShowEverything`, `View`: `Map`/`Quests`) und hält Move-Stick (`GetMoveStick` / `GetCombinedMoveInput`) und Look-Stick (`GetLookStick`) streng getrennt. Exakter Anschluss für `OutpostCharacter` unten. |
+| 3 | Hoch | **behoben** | `Grok Build (Grok 4.7)` und `Grok Imagine (grok-imagine-image-2.0)` in `game/Content/Data/credits.txt` ergänzt. `game/tools/check_credits.py` wertet jetzt **alle Zeilen** beider Tabellen in `_bmad-output/ki-und-assets-protokoll.md` dynamisch aus; jeder neue/unbekannte Eintrag ohne Entsprechung in `credits.txt` schlägt sofort fehl. |
+| 4 | Hoch | **behoben** | 15-s-Videodialog in `OutpostMenu.cpp` ist strikt modal: `ProcessPreAnalog`, `StepAnimations`, `OnMouseMove` und `OnMouseWheel` blockieren Navigation/Hover/Scroll dahinter komplett (Stick schaltet nur noch zwischen `Zurücksetzen` und `Behalten`). Bei Verbindungsabbruch (`Reconnecting`/`ReconnectTimedOut`) setzt `HandleSessionStateChanged` den vorläufigen Videomodus sofort über `RevertPendingVideoMode()` zurück. |
+| 5 | Hoch | **behoben** | `UOutpostSettings::SetStorageFileOverrideForTests(...)` ergänzt; `OutpostMenuTests.cpp` nutzt jetzt eine eigene isolierte Test-`UGameInstance` und eine temporäre Einstellungsdatei unter `Saved/AutomationTemp/` statt `GetTransientPackage()` und echter User-Einstellungen. |
+| 6 | Mittel | **behoben** | `game/Config/DefaultEngine.ini:7` auf `r.DefaultFeature.MotionBlur=True` gesetzt; Anfangsqualität `r.MotionBlurQuality=0` setzt `UOutpostSettings` beim Start (`bMotionBlur = false`). Hinweis zu `F1`/`F2` in `OutpostCharacter.cpp:220–226` unten ergänzt. |
+| 7 | Mittel | **behoben** | `OutpostSettingsRules::EnsureRequiredBindings` gibt bestehenden Nutzer-Belegungen Vorrang: kollidiert eine neu hinzugekommene Standardtaste mit einer vorhandenen Belegung, wird die neue Aktion leer (`unbound`) angelegt und im Menü rot markiert. Mit Unit-Test abgedeckt. |
+| 8 | Mittel | **behoben** | `SOutpostMenuWidget::ProcessPreMouseUp` löscht `DraggingSliderIndex` nicht mehr vor `OnMouseButtonUp`, sodass `OnMouseButtonUp` sauber `.ReleaseMouseCapture()` ausführt. |
+| 9 | Mittel | **behoben** | Binäre LFS-Zeiger-Prüfung per `FMemory::Memcmp` mit fester Präfix-Länge statt `UTF8_TO_TCHAR`-Stringbau in `OutpostMenuTests.cpp` und `OutpostInventoryUiTests.cpp`. |
+| 10 | Mittel | **behoben** | `game/Source/Outpost/OutpostHud.cpp` erweitert: Weltkarte (`M`) lässt sich am Controller über `B` (`Gamepad_FaceButton_Right`), `View` (`Gamepad_Special_Left`) und `Menu` (`Gamepad_Special_Right`) schließen (sowie mit `View` umschalten und D-Pad/Trigger bedienen). |
+| 11 | Mittel | **behoben** | In `UOutpostMenuSubsystem::Tick` wird im Fall `EOutpostMenuScreen::Closed` nach Weltwechsel jetzt immer explizit `ApplyInputModeForScreen()` (`FInputModeGameOnly` + `SetShowMouseCursor(false)`) aufgerufen, sodass der Viewport nach einem Travel nie Eingaben blockiert. |
+
+---
+
+## Genauer Anschluss in `jam/spiel` (`OutpostCharacter` an `OutpostInputRouter` + `F1`/`F2`)
+
+1. **`game/Source/Outpost/OutpostCharacter.h` & `.cpp` — fertiger Anschluss an `UOutpostInputRouter` (Punkte 1 & 2):**
+   - Im Header: `FDelegateHandle InputResetHandle;` und `TArray<TPair<FName, FDelegateHandle>> RouterActionHandles;` (sowie `void ResetHeldInputs();`).
+   - In `BeginPlay()` (für `IsLocallyControlled()`, alternativ in `SetupPlayerInputComponent`):
+     ```cpp
+     if (UOutpostInputRouter* Router = UOutpostInputRouter::Get(this))
+     {
+         auto Bind = [&](const TCHAR* Act, TFunction<void(bool)> Fn)
+         {
+             RouterActionHandles.Emplace(FName(Act), Router->BindAction(FName(Act), MoveTemp(Fn)));
+         };
+         auto BindPressed = [&](const TCHAR* Act, TFunction<void()> Fn)
+         {
+             RouterActionHandles.Emplace(FName(Act), Router->BindActionPressed(FName(Act), MoveTemp(Fn)));
+         };
+         Bind(TEXT("Fire"),   [this](bool b) { b ? StartFire() : StopFire(); });
+         Bind(TEXT("Aim"),    [this](bool b) { bAim = b; });
+         Bind(TEXT("Sprint"), [this](bool b) { bSprint = b; if (b) { StandUp(); } });
+         Bind(TEXT("Crouch"), [this](bool b) { bCrouchHeld = b; bProneWanted = false; });
+         BindPressed(TEXT("Jump"),        [this]() { IsCrouched() ? StandUp() : Jump(); });
+         BindPressed(TEXT("Prone"),       [this]() { bProneWanted = !bProneWanted; });
+         BindPressed(TEXT("Dodge"),       [this]() { Dodge(); });
+         BindPressed(TEXT("Reload"),      [this]() { StartReload(); });
+         BindPressed(TEXT("SwapWeapons"), [this]() { SelectWeapon(1 - WeaponIndex); });
+         BindPressed(TEXT("Pistol"),      [this]() { SelectWeapon(1); });
+         // Weitere Aktionen (Use, Goggles, Device, ShowEverything, Ability1..9, TogglePerspective, ToggleCameraShake) identisch anmelden.
+         InputResetHandle = Router->OnResetGameplayInput().AddUObject(this, &AOutpostCharacter::ResetHeldInputs);
+     }
+     ```
+   - `ResetHeldInputs()` (löscht Dauerfeuer und alle gehaltenen Zustände zuverlässig auch unter `FInputModeUIOnly`):
+     ```cpp
+     void AOutpostCharacter::ResetHeldInputs()
+     {
+         StopFire();
+         bAim = false;
+         bSprint = false;
+         bCrouchHeld = false;
+         MoveInput = FVector2D::ZeroVector;
+     }
+     ```
+   - In `EndPlay()`: alle Handles über `Router->UnbindAction(Pair.Key, Pair.Value)` und `Router->OnResetGameplayInput().Remove(InputResetHandle)` entfernen.
+   - In `Tick(float DeltaSeconds)`:
+     - Bewegung über `const FVector2f Move = Router ? Router->GetCombinedMoveInput() : FVector2f(MoveInput);` (kombiniert umbelegbares WASD + linken Stick!).
+     - Controller-Kamera über `const FVector2f Look = Router ? Router->GetLookStick() : FVector2f::ZeroVector;` (streng getrennt vom Move-Stick!).
+     - Bei `Player->IsLookInputIgnored()` keine Maus-/Stick-Kameradrehung anwenden.
+   - **`OutpostCharacter.cpp:220–226` (`F1` / `F2`, Punkt 6):** Die Debug-Toggles `F1` (`r.VSync`) und `F2` (`r.MotionBlurQuality`) setzen CVars mit `ECVF_SetByConsole`, was `UOutpostSettings` (`ECVF_SetByGameSetting`) dauerhaft übersteuert. Bitte dort entfernen oder stattdessen über `UOutpostSettings` umschalten (wie `F4` über `ToggleCameraShakeEnabled()`).
+2. **`game/Source/Outpost/OutpostHud.cpp` (`UpdateSnapshot`):**
+   - `outpost.HudVariant` auslesen (analog zu `outpost.HudAmmoMode`). (`outpost.HudScale`, `outpost.HudAmmoMode` und `outpost.HudLang` greifen bereits direkt.)
+3. **`game/Source/Outpost/OutpostAudio.cpp`:**
+   - `Volume` beim Abspielen mit `outpost.VolumeSfx` bzw. `outpost.VolumeUi` multiplizieren (`MasterVolume` und `MuteInBackground` wirken bereits engineweit).
+4. **Unstuck (`OutpostGameMode.cpp`):** Keine Änderung mehr nötig — `UOutpostMenuSubsystem` legt `UOutpostUnstuckComponent` jetzt selbst per `FGameModeEvents::OnGameModePostLoginEvent()` auf dem Server an jedem `APlayerController` an.
+
+---
+
+## Geprüfte Unreal-5.9.0-release-Quelldateien (`github.com/UnrealEngine/UnrealEngine`, Tag `5.9.0-release`)
+
+- `Engine/Plugins/EnhancedInput/EnhancedInput.uplugin`
+- `Engine/Plugins/EnhancedInput/Source/EnhancedInput/Public/UserSettings/EnhancedInputUserSettings.h`
+- `Engine/Source/Runtime/Engine/Classes/GameFramework/Controller.h`
+- `Engine/Source/Runtime/Engine/Classes/GameFramework/GameModeBase.h`
+- `Engine/Source/Runtime/Engine/Classes/GameFramework/GameUserSettings.h`
+- `Engine/Source/Runtime/Engine/Private/GameUserSettings.cpp`
+- `Engine/Source/Runtime/Engine/Classes/GameFramework/PlayerController.h`
+- `Engine/Source/Runtime/Engine/Classes/Engine/Engine.h`
+- `Engine/Source/Runtime/Engine/Classes/Engine/GameInstance.h`
+- `Engine/Source/Runtime/Engine/Classes/Engine/GameViewportClient.h`
+- `Engine/Source/Runtime/Engine/Classes/Engine/RendererSettings.h`
+- `Engine/Source/Runtime/Engine/Classes/Engine/Scene.h`
+- `Engine/Source/Runtime/Engine/Classes/Engine/World.h`
+- `Engine/Source/Runtime/Engine/Classes/Components/ActorComponent.h`
+- `Engine/Source/Runtime/Engine/Classes/Components/LightComponent.h`
+- `Engine/Source/Runtime/Engine/Classes/Components/PointLightComponent.h`
+- `Engine/Source/Runtime/Engine/Classes/Components/SceneCaptureComponent.h`
+- `Engine/Source/Runtime/Engine/Classes/Components/SceneCaptureComponent2D.h`
+- `Engine/Source/Runtime/Engine/Classes/Components/StaticMeshComponent.h`
+- `Engine/Source/Runtime/Engine/Classes/Engine/EngineTypes.h`
+- `Engine/Source/Runtime/Engine/Classes/Engine/TextureRenderTarget2D.h`
+- `Engine/Source/Runtime/Engine/Classes/Kismet/KismetSystemLibrary.h`
+- `Engine/Source/Runtime/Engine/Classes/Kismet/GameplayStatics.h`
+- `Engine/Source/Runtime/Engine/Public/AudioDevice.h`
+- `Engine/Source/Runtime/Engine/Public/AudioDeviceHandle.h`
+- `Engine/Source/Runtime/Engine/Public/AudioDeviceManager.h`
+- `Engine/Source/Runtime/Engine/Public/ImageUtils.h`
+- `Engine/Source/Runtime/Engine/Public/Subsystems/GameInstanceSubsystem.h`
+- `Engine/Source/Runtime/Engine/Public/Subsystems/SubsystemCollection.h`
+- `Engine/Source/Runtime/Engine/Public/Tickable.h`
+- `Engine/Source/Runtime/ImageCore/Public/ImageCore.h`
+- `Engine/Source/Runtime/ImageWrapper/Public/IImageWrapper.h`
+- `Engine/Source/Runtime/ImageWrapper/Public/IImageWrapperModule.h`
+- `Engine/Source/Runtime/InputCore/Classes/InputCoreTypes.h`
+- `Engine/Source/Runtime/SlateCore/Public/Input/Events.h`
+- `Engine/Source/Runtime/SlateCore/Public/Widgets/SWidget.h`
+- `Engine/Source/Runtime/SlateCore/Public/Styling/SlateBrush.h`
+- `Engine/Source/Runtime/SlateCore/Public/Fonts/SlateFontInfo.h`
+- `Engine/Source/Runtime/SlateCore/Public/Rendering/RenderingCommon.h`
+- `Engine/Source/Runtime/SlateCore/Public/Rendering/SlateRenderer.h`
+- `Engine/Source/Runtime/SlateCore/Public/Rendering/DrawElements.h`
+- `Engine/Source/Runtime/Slate/Public/Framework/Application/SlateApplication.h`
+- `Engine/Source/Runtime/Slate/Public/Framework/Application/IInputProcessor.h`
+- `Engine/Source/Runtime/ApplicationCore/Public/GenericPlatform/GenericWindow.h`
+- `Engine/Source/Runtime/Core/Public/CoreGlobals.h`
+- `Engine/Source/Runtime/Core/Public/CoreMinimal.h`
+- `Engine/Source/Runtime/Core/Public/HAL/IConsoleManager.h`
+- `Engine/Source/Runtime/Core/Public/Misc/App.h`
+- `Engine/Source/Runtime/Core/Public/Misc/ConfigCacheIni.h`
+- `Engine/Source/Runtime/Core/Public/Misc/Paths.h`
+- `Engine/Source/Runtime/Core/Public/Internationalization/Internationalization.h`
+- `Engine/Source/Runtime/Core/Public/Internationalization/Text.h`
+- `Engine/Source/Runtime/JsonUtilities/Public/JsonObjectConverter.h`
+
+---
+
+# Übergabe Auftrag I4b: Fenster Figur (`C`), Tasche (`B`), Boxen und Ansehen (`F`)
+
+**Status:** geschrieben, nicht kompiliert (kein Zugriff auf den Bau-PC; bereit für Kompilierung und `Automation RunTests Outpost.InventoryUi` durch die Programmierung).
+**Branch:** `jam/menue` (basierend auf `origin/jam/spiel` `678be57` + I3-Korrekturen `d3311b6`).
+
+## Neue und aktualisierte Dateien (Auftrag I4b, angepasst an `678be57`)
+
+- `game/Source/Outpost/OutpostInventoryUi.h`, `game/Source/Outpost/OutpostInventoryUi.cpp`:
+  - **`UOutpostInventoryUiSubsystem`** (`UGameInstanceSubsystem`, `FTickableGameObject`) und **`SOutpostInventoryWidget`** (reines Slate, ZOrder 35 — über Kampf-HUD/Karte `10`, unter Haupt-/Escape-Menü `50`).
+  - **`AOutpostPlayerState`-Anbindung (`678be57`):** Holt die Inventarkomponente über `AOutpostPlayerState::FindInventory(PC)` (nicht von der Figur), sodass Tasche, Ausrüstung, Seele und Ereignisse Tod und Respawn der Figur nahtlos überstehen.
+  - **Optimistische Netz-Vorschau & Ablehnungen (`678be57`):** Abonniert zusätzlich `OnInventoryOpCompleted()` und korreliert laufende Anfragen über `GetLastClientRequestId()`. Meldet eine Netz-Anfrage `PendingServerApproval`, wird der Gegenstand am neuen Zielplatz leicht blass (`0.55` Alpha) angezeigt und springt bei Server-Ablehnung sofort zurück. Fachliche Ablehnungen (insbesondere letzte Pistole nicht ablegen `CannotUnequipLastSidearm`, leerer Waffensatz `EmptyWeaponSet`, feste Einbauten/Siegel nicht schreddern `CannotShredModifiedItem`, sowie `CannotShredSouledItem`, `BlockedInCombat`, `PlayerDead` usw.) werden kurz und nicht-blockierend mit deutschem/englischem Grund eingeblendet (`OutpostInventoryUiRules::FormatOpRejectionNotice`).
+  - **Speicherwarnung (`678be57`):** Liest `WasLastSaveFailed()` / `GetLastSaveWarning()` und zeigt bei Schreibfehlern einen kleinen, unaufdringlichen Hinweisstreifen oben am Rand (nicht im Weg).
+  - **Drei einzeln verschiebbare Fenster + Box-Fenster über dem laufenden Online-Spiel:** Figur (`C`), Tasche (`B`), Ansehen (`F`) und alle 5 Boxen als eigene verschiebbare 7-Spalten-Fenster mit Auto-Collect-Schalter. `Esc` schließt immer das oberste Fenster; Positionen bleiben in `Saved/Config/OutpostWindowLayout.json` erhalten. In der Grundstellung lassen Figur (links) und Tasche (rechts) die freie Mitte `CenterClearZone` aus `OutpostHudLayout::ComputeLayoutMetrics` auf 1080p, 1440p, 4K und 21:9 vollständig frei.
+  - **Tasche & Raster:** 10-Spalten-Raster über `stoff.jpg`, eigene Größe (`w×h`) je Gegenstand aus `UOutpostItemDatabase`, Ziehen mit Maus oder Controller, Drehen mit `R` (bzw. `X`/`R3` am Controller), **grüne** (gültig) oder **rot diagonal gestreifte** (gesperrt) Zielvorschau via `OutpostInventoryUiRules::EvaluatePlacementValidity`, Kategorien-Filter, echte Text-Suche (`SearchBagItems`), „Aufräumen“ (`RequestAutoSort`), Klick auf Ausrüstungsplatz im Figur-Fenster filtert Tasche auf Passendes (`FilterBagItemsForEquipSlot`), Ziehen auf Eimer (`eimer`) schreddert (`RequestShredItem`), Vergleichs-Tooltip mit grünen/roten Differenzen.
+  - **Ansehen (`Inspect`) mit On-Demand-3D-Vorschau:** `AOutpostInspectStageActor` mit `USceneCaptureComponent2D` (`bCaptureEveryFrame = false`, `bCaptureOnMovement = false`, `PRM_UseShowOnlyList`, `SCS_FinalColorLDR`) + `UTextureRenderTarget2D` (`RTF_RGBA8_SRGB`): rendert **nur** solange das Fenster offen ist und ein `UStaticMesh` unter `itemMeshes` in `inventory_ui.json` existiert; beim Schließen sofort deaktiviert (0 GPU-Kosten). Gibt es noch kein 3D-Modell, zeigt die Bühne sauber das **gemalte Bild** (zoombar/drehbar + Zielbild-Umschalter „Zielen“).
+  - **Waffen- & Rüstungs-Umbau + Seele:** 4 Waffenplätze (`Sight`, `Magazine`, `Charm`, `Seal`) mit Abnehmen für abnehmbare Teile und **1,1-s-Halteknopf** (`FOutpostHoldConfirmState`) für dauerhafte Siegel und Rüstungs-Einbauten (1/2/3 Plätze nach Seltenheit via `GetArmorModSlotCount`); manuelles „Seele erhöhen“ (`RequestRaiseSoul`) + Auswahl aus 3 servergerollten Boni (`PendingSoulChoices` -> `RequestChooseSoulBonus`).
+  - **Serverautoritative Anbindung:** Liest über `UOutpostItemDatabase::Find()` und `UOutpostInventoryComponent`, abonniert `OnInventoryChanged()` und `OnSoulReadyChanged()`, und handelt **ausschließlich** über die `Request*`-Methoden mit `ExpectedSeq = Inv->GetTransactionSeq()`. Lehnt der Server ab, springt der Gegenstand ohne störende Fehlermeldung auf den autoritativen Zustand zurück.
+  - **Volle Controller-Bedienung inkl. Raster-Verschieben & Drehen:** `D-Pad Right` öffnet Tasche, `LB`/`RB` wechseln Fenster (und nehmen gegriffene Gegenstände in offene Box-Fenster mit), D-Pad / linker Stick steuern den Fokus, `A` greift/platziert im Raster (`FOutpostGridGrabState`) oder hält 1,1 s zum Einbauen, `X`/`R3` dreht um 90°, `Y` öffnet Ansehen, rechter Stick dreht & `LT`/`RT` zoomen im Ansehen-Fenster, `B` bricht ab bzw. schließt das oberste Fenster.
+  - **Schlichte prozedurale Umrisse als Platzhalter:** Für alle gesperrten Kategorien (`WeaponAttachment` — Visiere, Magazine, Anhänger, Siegel — sowie `ArmorMod`) werden schlichte Vektor-Umrisse in Slate gezeichnet; **keine** Dateien aus `ansehen/teile/` übernommen.
+- `game/Content/Data/inventory_ui.json` — Layout, Farben, Seltenheitsfarben, Bild-Zuordnung (0 gesperrte `visier-*`/`magazin-*`/`haken-*`/`siegel-*`/`e-*`), `itemMeshes`-Konfiguration und vollständige EN/DE-Lokalisierung.
+- `game/Content/Data/Inventory/` — 42 verkleinerte gemalte Gegenstandsbilder (PNG) + `buehne.jpg` + `stoff.jpg` aus `interface/ausruestung-2`, `fenster` und `fenster-2`, zusammen **3,36 MiB** (Budget: <= 6 MB).
+- `game/Source/Outpost/OutpostMenu.cpp` — kleine Esc-Koordination (4 Zeilen), damit `Esc` bei offenen I4b-Fenstern zuerst das oberste Inventar-Fenster schließt, bevor das Escape-Menü öffnet.
+- `game/Source/Outpost/Tests/OutpostInventoryUiTests.cpp` — 3 Automatisierungstests (`Outpost.InventoryUi.*`): strikte `inventory_ui.json`-Prüfung, echte Bild-Dekodierung (`FImageUtils::DecompressImage`) + LFS-Abweisung + Ausschluss gesperrter Anbauteil-Bilder + <= 6 MB Budget, EN/DE-Lokalisierung, `CenterClearZone`-Freihaltung auf 1080p/1440p/4K/21:9, Fensterpositions-Persistenz, 1,1-s-Halteknopf-Logik, Controller-Raster-Greifen/Verschieben/Drehen + serverautoritative `RequestMoveItem`/`ExpectedSeq`-Validierung gegen echtes `UOutpostInventoryComponent`.
+
+## Benötigte kleine Verdrahtung auf `jam/spiel` für I4b
+
+1. **Keine `OutpostCharacter`-Änderung mehr nötig für die Inventarkomponente:** Seit `678be57` sitzt `UOutpostInventoryComponent` bereits am `AOutpostPlayerState` und wird von `UOutpostInventoryUiSubsystem::GetInventory()` automatisch über `AOutpostPlayerState::FindInventory(PC)` gefunden.
+2. **`game/Content/Data/inventory_ui.json` (`itemMeshes`):** Sobald 3D-`UStaticMesh`-Assets für Waffen/Rüstungen unter `game/Content/` eingepflegt sind, einfach `{ "defId": "karabiner", "meshAssetPath": "/Game/..." }` eintragen — die On-Demand-3D-Vorschau im Ansehen-Fenster aktiviert sich dann automatisch statt des gemalten Bildes.
