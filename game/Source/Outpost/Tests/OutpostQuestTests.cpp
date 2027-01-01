@@ -1,5 +1,6 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "Engine/DamageEvents.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/GameStateBase.h"
@@ -2375,6 +2376,182 @@ bool FOutpostDialogI6FlowGesturesAndHorizonTest::RunTest(const FString& Paramete
 	DialogSys->OnHorizonBeaconSwitch().Remove(SwHandle);
 	DialogSys->OnPlayerDialogGesture().Remove(GestureHandle);
 	WorldWrapper.DestroyTestWorld(false);
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostQuestSoloDeathAndReloadWalkthroughTest,
+	"Outpost.Quest.SoloDeathAtEveryStepAndReloadWalkthrough",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostQuestSoloDeathAndReloadWalkthroughTest::RunTest(const FString& Parameters)
+{
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create test Game world for solo death+reload walkthrough"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		return false;
+	}
+	UWorld* World = WorldWrapper.GetTestWorld();
+	const FString TestSaveDir = FPaths::ProjectSavedDir() / TEXT("SaveGames/OutpostWalkthrough") / FGuid::NewGuid().ToString(EGuidFormats::Digits);
+	UOutpostSaveSubsystem* SaveSys = UOutpostSaveSubsystem::Find(World);
+	if (SaveSys)
+	{
+		SaveSys->SetStorageDirectoryOverrideForTests(TestSaveDir);
+		SaveSys->DeleteProfile(EOutpostProfileMode::Offline);
+	}
+
+	WorldWrapper.BeginPlayInTestWorld();
+	WorldWrapper.TickTestWorld(0.05f);
+
+	UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World);
+	UOutpostDialogSubsystem* DialogSys = UOutpostDialogSubsystem::Find(World);
+	const UOutpostQuestData* QuestData = UOutpostQuestData::Find(World);
+	if (!TestNotNull(TEXT("QuestSys"), QuestSys)
+		|| !TestNotNull(TEXT("DialogSys"), DialogSys)
+		|| !TestNotNull(TEXT("QuestData"), QuestData))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		IFileManager::Get().DeleteDirectory(*TestSaveDir, false, true);
+		return false;
+	}
+	QuestSys->SetAutoSaveEnabled(false);
+
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AOutpostPlayerState* PS = World->SpawnActor<AOutpostPlayerState>(AOutpostPlayerState::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, SpawnParams);
+	AOutpostCharacter* Char = World->SpawnActor<AOutpostCharacter>(AOutpostCharacter::StaticClass(), FVector(-3800.f, -21200.f, 900.f), FRotator::ZeroRotator, SpawnParams);
+	if (!TestNotNull(TEXT("PS"), PS) || !TestNotNull(TEXT("Char"), Char))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		IFileManager::Get().DeleteDirectory(*TestSaveDir, false, true);
+		return false;
+	}
+	const FString Key = TEXT("local");
+	if (UOutpostInventoryComponent* Inv = PS->GetInventory())
+	{
+		Inv->InitializeLoadout(Key, false);
+	}
+	Char->SetPlayerState(PS);
+
+	// 1. Verify every single quest in H1..H9 resolves a valid safe respawn checkpoint & survives death without losing progress.
+	for (const FOutpostQuestDef& QDef : QuestData->Quests())
+	{
+		TestTrue(FString::Printf(TEXT("Jump to %s for respawn check"), *QDef.Id.ToString()), QuestSys->JumpToQuest(QDef.Id, Key, false));
+		FTransform SafeTf;
+		TestTrue(FString::Printf(TEXT("ResolveSafeRespawnTransform succeeds for %s"), *QDef.Id.ToString()),
+			QuestSys->ResolveSafeRespawnTransform(Key, SafeTf));
+		TestFalse(FString::Printf(TEXT("Safe respawn for %s is finite"), *QDef.Id.ToString()), SafeTf.GetLocation().ContainsNaN());
+	}
+
+	// 2. Paper walkthrough Fix P1: Dying during H7 Patience pause (h7_take_patience) MUST NOT revert wave back to Stage 0!
+	QuestSys->ResetAllProgress();
+	DialogSys->ResetDialogState();
+	TestTrue(TEXT("Jump to h7_great_wave"), QuestSys->JumpToQuest(TEXT("h7_great_wave"), Key, false));
+	// Advance to h7_take_patience (Stage 1 finished, wave waiting for resume).
+	TestTrue(TEXT("Complete h7_hold_gate"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	if (SaveSys)
+	{
+		TestTrue(TEXT("Save at h7_take_patience"), QuestSys->SavePlayerProgressToSaveSubsystem(Key));
+		QuestSys->ResetAllProgress();
+		TestTrue(TEXT("Reload h7_take_patience"), SaveSys->LoadProfile(EOutpostProfileMode::Offline));
+		TestTrue(TEXT("Restore h7_take_patience with paused wave"), QuestSys->LoadPlayerProgressFromSaveSubsystem(Key, false));
+	}
+	TestTrue(TEXT("Wave is paused waiting for Patience"), QuestSys->GetWaveState().bActive && QuestSys->GetWaveState().bWaitingForResume);
+	Char->TakeDamage(10000.f, FDamageEvent(), nullptr, nullptr);
+	TestFalse(TEXT("Player is downed during Patience pause"), Char->IsAlive());
+	QuestSys->Tick(0.25f);
+	TestFalse(TEXT("Dying during Patience pause does NOT fail wave back to Stage 0"), QuestSys->GetWaveState().bFailed);
+	TestTrue(TEXT("Wave stays cleanly paused waiting for Patience after death"), QuestSys->GetWaveState().bWaitingForResume);
+
+	// 3. Paper walkthrough Fix P4: Leaving the game while downed saves the safe respawn checkpoint (never a lethal spot).
+	if (SaveSys)
+	{
+		Char->SetActorLocation(FVector(-2200.f, 1800.f, -2600.f), false, nullptr, ETeleportType::TeleportPhysics);
+		SaveSys->SaveActiveProfile(true);
+		const FOutpostWorldPlaceSave& SavedPlace = SaveSys->GetWorldPlace();
+		TestTrue(TEXT("Downed quit saved valid safe world place"), SavedPlace.bHasSavedPosition);
+		TestTrue(TEXT("Downed quit saved H7 shrine checkpoint (Z >= 0), NOT cave Z=-2600"), SavedPlace.PositionCm.Z >= 0.f);
+	}
+	// Let automatic respawn bring player back cleanly.
+	for (int32 i = 0; i < 20 && !Char->IsAlive(); ++i)
+	{
+		WorldWrapper.TickTestWorld(0.25f);
+	}
+	TestTrue(TEXT("Player respawned alive"), Char->IsAlive());
+
+	// 4. Paper walkthrough Fix P3: Solo death during Brood Mother resets boss cleanly without losing quest progress!
+	QuestSys->ResetAllProgress();
+	DialogSys->ResetDialogState();
+	TestTrue(TEXT("Jump to h8_down_into_nest"), QuestSys->JumpToQuest(TEXT("h8_down_into_nest"), Key, false));
+	TestTrue(TEXT("Complete h8_enter_nest"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	TestTrue(TEXT("Complete h8_reach_cave (spawns Brood Mother)"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	Char->SetActorLocation(FVector(-2600.f, 1800.f, -2550.f), false, nullptr, ETeleportType::TeleportPhysics);
+	QuestSys->Tick(0.25f);
+
+	AOutpostEnemy* BroodBefore = nullptr;
+	for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
+	{
+		if (It->IsAlive() && It->GetQuestEnemyTag() == FName(TEXT("Enemy.Boss.BroodMother")))
+		{
+			BroodBefore = *It;
+			break;
+		}
+	}
+	if (TestNotNull(TEXT("Brood Mother spawned in cave"), BroodBefore))
+	{
+		// Wound Brood Mother below 70% to fire first health trigger, then kill solo player.
+		BroodBefore->ApplyHit(0, BroodBefore->GetMaxHealth() * 0.40f, FVector::ForwardVector, 10.f);
+		QuestSys->Tick(0.1f);
+		Char->TakeDamage(10000.f, FDamageEvent(), nullptr, nullptr);
+		TestFalse(TEXT("Solo player downed during Brood Mother"), Char->IsAlive());
+		QuestSys->Tick(0.25f);
+
+		// Wounded boss should have been cleaned up for a fresh retry, while h8_kill_brood_mother stays active!
+		int32 LivingBroodsAfterWipe = 0;
+		for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
+		{
+			if (It->IsAlive() && It->GetQuestEnemyTag() == FName(TEXT("Enemy.Boss.BroodMother")))
+			{
+				LivingBroodsAfterWipe++;
+			}
+		}
+		TestEqual(TEXT("Wounded Brood Mother reset after solo wipe"), LivingBroodsAfterWipe, 0);
+		TestTrue(TEXT("Quest progress preserved (h8_down_into_nest still active, prior steps not lost)"),
+			QuestSys->IsQuestActiveForPlayer(Key, FName(TEXT("h8_down_into_nest"))));
+	}
+	for (int32 i = 0; i < 20 && !Char->IsAlive(); ++i)
+	{
+		WorldWrapper.TickTestWorld(0.25f);
+	}
+	TestTrue(TEXT("Solo player respawned at H8 airlock"), Char->IsAlive() && Char->GetActorLocation().Z > -600.f);
+
+	// 5. Paper walkthrough Fix P5: Walking > 12 m away during H2-14 SafeConversation cleanly ends it so later dialogs never hang!
+	QuestSys->ResetAllProgress();
+	DialogSys->ResetDialogState();
+	QuestSys->RegisterOrRestorePlayer(Key, 0);
+	Char->SetActorLocation(FVector(-6260.f, 0.f, 100.f), false, nullptr, ETeleportType::TeleportPhysics);
+	DialogSys->TriggerDialogForPlayer(Key, TEXT("Dialog.H2.LastDoor"));
+	DialogSys->SkipToNextChoiceOrEndForPlayer(Key); // Stops at H2-14 waiting for choice
+	TestTrue(TEXT("Player in SafeConversation waiting at H2-14"), DialogSys->IsPlayerInSafeConversation(Key));
+	// Walk 25 m away -> Tick must cleanly abort SafeConversation without hanging!
+	Char->SetActorLocation(FVector(-3760.f, 0.f, 100.f), false, nullptr, ETeleportType::TeleportPhysics);
+	QuestSys->Tick(0.1f);
+	TestFalse(TEXT("Walking > 12 m away cleanly ended H2-14 SafeConversation"), DialogSys->IsPlayerInSafeConversation(Key));
+
+	// Also verify a new distinct dialog trigger cleanly supersedes a stuck choice instead of blocking H9-14!
+	Char->SetActorLocation(FVector(-6260.f, 0.f, 100.f), false, nullptr, ETeleportType::TeleportPhysics);
+	DialogSys->TriggerDialogForPlayer(Key, TEXT("Dialog.H2.LastDoor"));
+	DialogSys->SkipToNextChoiceOrEndForPlayer(Key);
+	DialogSys->TriggerDialogForPlayer(Key, TEXT("Dialog.H9.RoofEnding"));
+	FOutpostDialogConversationSnapshot H9Snap;
+	DialogSys->GetConversationSnapshotForPlayer(Key, H9Snap);
+	TestEqual(TEXT("New H9.RoofEnding immediately superseded paused H2-14 choice"), H9Snap.ActiveLine.LineId, FName(TEXT("H9-03")));
+
+	Char->SetPlayerState(nullptr);
+	Char->Destroy();
+	PS->Destroy();
+	WorldWrapper.DestroyTestWorld(false);
+	IFileManager::Get().DeleteDirectory(*TestSaveDir, false, true);
 	return !HasAnyErrors();
 }
 

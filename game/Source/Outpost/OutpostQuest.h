@@ -1099,6 +1099,7 @@ private:
 	void TickPlayersProximityAndTimers(float DeltaSeconds);
 	void TickEncounterRespawns(float DeltaSeconds);
 	void RescueUnreachableObjectiveEnemies(const FOutpostQuestObjectiveDef& ObjDef, const FVector& PlayerLoc, const FVector& TargetLoc);
+	void ResetBossEncountersOnWipe();
 	void TickBossHealthTriggers();
 	void TickCleanupDeadQuestEnemies();
 	void TickAmbientCallouts(float DeltaSeconds);

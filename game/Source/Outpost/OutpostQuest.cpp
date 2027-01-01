@@ -3034,12 +3034,27 @@ void UOutpostQuestSubsystem::HandleBeforeSave(UOutpostSaveSubsystem* SaveSubsyst
 	{
 		return;
 	}
-	if (const AOutpostCharacter* Char = FindCharacterForPlayerKey(GetWorld(), TargetKey); Char && Char->IsAlive())
+	if (const AOutpostCharacter* Char = FindCharacterForPlayerKey(GetWorld(), TargetKey))
 	{
-		SaveSubsystem->SetWorldPlaceInMemory(
-			Char->GetActorLocation(),
-			Char->GetActorRotation().Yaw,
-			DetectZoneUnderCharacter(Char));
+		if (Char->IsAlive())
+		{
+			SaveSubsystem->SetWorldPlaceInMemory(
+				Char->GetActorLocation(),
+				Char->GetActorRotation().Yaw,
+				DetectZoneUnderCharacter(Char));
+		}
+		else
+		{
+			// Paper-walkthrough / I6b rule: leaving the game while downed saves the last safe checkpoint so reload never traps the player.
+			FTransform SafeTf;
+			if (ResolveSafeRespawnTransform(TargetKey, SafeTf))
+			{
+				SaveSubsystem->SetWorldPlaceInMemory(
+					SafeTf.GetLocation(),
+					SafeTf.Rotator().Yaw,
+					NAME_None);
+			}
+		}
 	}
 	FOutpostQuestProgressSave SaveStruct;
 	BuildOutpostQuestProgressSave(*Progress, SaveStruct);
@@ -5517,7 +5532,9 @@ void UOutpostQuestSubsystem::TickWave(float DeltaSeconds)
 			}
 		}
 	}
-	if (WaveParticipantsInWorld > 0 && LivingWaveParticipants == 0)
+	// Do NOT fail the wave during the peaceful Patience handover pause (h7_take_patience):
+	// players already passed h7_hold_gate, so a death during pause stays at the Patience checkpoint instead of reverting to Stage 0!
+	if (!ActiveWave.bWaitingForResume && WaveParticipantsInWorld > 0 && LivingWaveParticipants == 0)
 	{
 		FailActiveWave(*Config, TEXT("all wave participants downed"));
 		return;
@@ -6032,6 +6049,102 @@ void UOutpostQuestSubsystem::RescueUnreachableObjectiveEnemies(const FOutpostQue
 	}
 }
 
+void UOutpostQuestSubsystem::ResetBossEncountersOnWipe()
+{
+	UWorld* World = GetWorld();
+	const UOutpostQuestData* Data = UOutpostQuestData::Find(this);
+	if (!World || !IsServerWorld() || !Data || !Data->IsLoaded())
+	{
+		return;
+	}
+
+	// Paper walkthrough / I6b rule: if solo (or all participants on an active boss/miniboss objective) are downed,
+	// reset the boss encounter cleanly (destroy wounded boss + adds and clear health-trigger locks) WITHOUT losing quest progress.
+	for (const FOutpostQuestDef& Def : Data->Quests())
+	{
+		for (int32 ObjIdx = 0; ObjIdx < Def.Objectives.Num(); ++ObjIdx)
+		{
+			const FOutpostQuestObjectiveDef& ObjDef = Def.Objectives[ObjIdx];
+			if (ObjDef.Type != EOutpostObjectiveType::DefeatEnemies
+				|| ObjDef.RequiredCount != 1
+				|| ObjDef.EncounterSpawns.IsEmpty()
+				|| ObjDef.HealthTriggers.IsEmpty()
+				|| ObjDef.EnemyTag.IsEmpty())
+			{
+				continue;
+			}
+
+			int32 ActiveParticipants = 0;
+			int32 LivingParticipants = 0;
+			TArray<FObjectiveProgress*> ObjectiveProgressToReset;
+			for (TActorIterator<AOutpostCharacter> It(World); It; ++It)
+			{
+				const AOutpostCharacter* Char = *It;
+				if (!Char) continue;
+				const FString Key = ResolvePlayerKeyForCharacter(Char);
+				if (FPlayerProgress* Prog = PlayersByKey.Find(Key))
+				{
+					for (FActiveQuestInstance& Inst : Prog->ActiveQuests)
+					{
+						if (Inst.QuestId != Def.Id) continue;
+						TArray<int32> Actionable;
+						GetCurrentActionableObjectiveIndices(Inst, Def, Actionable);
+						if (Actionable.Contains(ObjIdx))
+						{
+							ActiveParticipants++;
+							if (Char->IsAlive())
+							{
+								LivingParticipants++;
+							}
+							ObjectiveProgressToReset.Add(&Inst.Objectives[ObjIdx]);
+						}
+					}
+				}
+			}
+
+			if (ActiveParticipants > 0 && LivingParticipants == 0 && CountLivingEnemiesForObjective(ObjDef) > 0)
+			{
+				// Collect tags of boss + encounter adds to clean up.
+				TSet<FName> TagsToClear;
+				TagsToClear.Add(FName(*ObjDef.EnemyTag));
+				for (const FOutpostQuestEffectDef& Sp : ObjDef.EncounterSpawns)
+				{
+					if (!Sp.EnemyTag.IsEmpty()) { TagsToClear.Add(FName(*Sp.EnemyTag)); }
+				}
+				for (const FOutpostHealthTriggerDef& Ht : ObjDef.HealthTriggers)
+				{
+					for (const FOutpostQuestEffectDef& E : Ht.Effects)
+					{
+						if (E.Type == EOutpostEffectType::SpawnEnemies && !E.EnemyTag.IsEmpty())
+						{
+							TagsToClear.Add(FName(*E.EnemyTag));
+						}
+					}
+				}
+
+				for (TActorIterator<AOutpostEnemy> EIt(World); EIt; ++EIt)
+				{
+					if (TagsToClear.Contains(EIt->GetQuestEnemyTag()))
+					{
+						EIt->Destroy();
+					}
+				}
+				for (FObjectiveProgress* ObjProg : ObjectiveProgressToReset)
+				{
+					ObjProg->FiredHealthTriggers.Reset();
+				}
+				for (int32 h = 0; h < ObjDef.HealthTriggers.Num(); ++h)
+				{
+					ExecutedWorldEffectKeys.Remove(FName(*FString::Printf(TEXT("HP:%s:%s:%d"),
+						*Def.Id.ToString(), *ObjDef.Id.ToString(), h)));
+				}
+				UE_LOG(LogTemp, Display, TEXT("outpost.Quest: reset boss encounter '%s.%s' after solo/party wipe (quest progress preserved)"),
+					*Def.Id.ToString(), *ObjDef.Id.ToString());
+			}
+		}
+	}
+}
+
 void UOutpostQuestSubsystem::TickCleanupDeadQuestEnemies()
 {
 	for (int32 i = ManagedQuestEnemies.Num() - 1; i >= 0; --i)
@@ -6156,22 +6269,36 @@ void UOutpostQuestSubsystem::Tick(float DeltaTime)
 		}
 	}
 
-	// I6a safety: if any player in a conversation dies, cleanly terminate their conversation so nothing hangs.
+	// I6a safety: if any player in a SafeConversation dies OR walks away (> 12 m), cleanly terminate it so nothing hangs.
 	if (UOutpostDialogSubsystem* DialogSub = UOutpostDialogSubsystem::Find(this))
 	{
+		constexpr float WalkAwayDistanceCm = 1200.f;
 		for (TActorIterator<AOutpostCharacter> It(GetWorld()); It; ++It)
 		{
-			if (const AOutpostCharacter* Char = *It; Char && !Char->IsAlive())
+			const AOutpostCharacter* Char = *It;
+			if (!Char) continue;
+			const FString Key = ResolvePlayerKeyForCharacter(Char);
+			if (!DialogSub->IsPlayerInSafeConversation(Key))
 			{
-				const FString DeadKey = ResolvePlayerKeyForCharacter(Char);
-				if (DialogSub->IsPlayerInSafeConversation(DeadKey))
+				continue;
+			}
+			if (!Char->IsAlive())
+			{
+				DialogSub->EndConversationCleanlyForPlayer(Key, FName(TEXT("player_dead")));
+			}
+			else
+			{
+				FVector ConvOrigin = FVector::ZeroVector;
+				if (DialogSub->GetSafeConversationOrigin(Key, ConvOrigin)
+					&& FVector::DistSquared(Char->GetActorLocation(), ConvOrigin) > FMath::Square(WalkAwayDistanceCm))
 				{
-					DialogSub->EndConversationCleanlyForPlayer(DeadKey, FName(TEXT("player_dead")));
+					DialogSub->EndConversationCleanlyForPlayer(Key, FName(TEXT("walked_away")));
 				}
 			}
 		}
 	}
 
+	ResetBossEncountersOnWipe();
 	ProcessPendingItemGrants();
 	TickPlayersProximityAndTimers(Dt);
 	TickEncounterRespawns(Dt);

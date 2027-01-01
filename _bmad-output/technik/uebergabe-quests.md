@@ -4,6 +4,19 @@
 **Branch:** `jam/quests` (enthält den gemeinsamen Stand `origin/jam/spiel` bis Commit `8d7fb00` inkl. Gegner Auftrag 4, Menüs I5, `OutpostInputRouter`, `OutpostLift`, `OutpostSave`, `OutpostSession`, `OutpostInventory` und `OutpostCharacter`-Fix `ExtractMoveAxes`).  
 **Hinweis zu `t3_thread_send`:** Die Umgebung von Main war von hier aus nicht verlinkt, daher liegt der vollständige Bericht zusätzlich hier.
 
+## 17. Papier-Durchgang allein (H1–H9, Tod an jeder Stelle & Laden nach jedem Schritt)
+
+**Status:** Geschrieben, nicht kompiliert (kein Zugriff auf den Bau-PC).
+
+Systematische Prüfung aller 21 Kernziele (H1, H2, H2b × 3, H7, H8, H9 inkl. Abschlussdialog & Ende) für einen einzelnen Spieler mit Tod an jeder Stelle und Neuladen nach jedem Schritt. **Vier echte Hänger/Störstellen gefunden und behoben:**
+
+1. **Tod während der H7-Patience-Pause (`h7_take_patience`):** Bisher warf `TickWave` bei Spielertod auch während `bWaitingForResume == true` die Welle zurück auf Stufe 0, obwohl `h7_hold_gate` bereits abgeschlossen war. **Behoben:** `TickWave` löst bei `bWaitingForResume == true` kein `FailActiveWave` aus; der Spieler respawnt am Schrein und holt Patience sauber nach.
+2. **Solo-Tod mitten im Bosskampf (The Porter / Brutmutter):** Bisher blieben der verwundete Boss, Adds und verbrauchte `FiredHealthTriggers` (70 %/30 %) stehen. **Behoben:** `ResetBossEncountersOnWipe()` setzt den Bosskampf bei Solo-/Gruppen-Wipe sauber zurück (alte Boss-/Add-Instanzen entfernen, `FiredHealthTriggers` + `HP:`-Keys freigeben), **ohne** Questfortschritt zu verlieren; beim nächsten Betreten startet der Boss frisch mit vollem Leben.
+3. **Beenden/Speichern im Liegen (tot):** `HandleBeforeSave` speichert bei `!Char->IsAlive()` jetzt direkt den sicheren Kontrollpunkt aus `ResolveSafeRespawnTransform` (Kapsel in H1, Vorplatz in H2, Schrein in H2b/H7/H9, Schleuse in H8), sodass der Spieler beim Laden nie tot oder in einer Falle landet.
+4. **Weggehen während `H2-14` (`SafeConversation`) blockierte spätere Dialoge (`H9-14`):** Wenn ein Spieler bei `H2-14` (`bWaitingForChoice == true`) einfach weglief, warteten alle nachfolgenden Dialoge dahinter in `PendingQueue`. **Behoben:** `UOutpostDialogSubsystem` speichert `ConversationOriginCm` beim Gesprächsstart; `UOutpostQuestSubsystem::Tick` beendet jede `SafeConversation` ab **12 m Entfernung** sauber (`walked_away`), und eine neue, andere Dialogsequenz beendet eine alte wartende Wahl automatisch (`superseded_by_new_dialog`).
+
+- **Neuer Regressionstest:** `Outpost.Quest.SoloDeathAtEveryStepAndReloadWalkthrough` in `game/Source/Outpost/Tests/OutpostQuestTests.cpp` prüft alle 4 Behebungen plus gültige sichere Respawn-Punkte für jede einzelne Quest von H1 bis H9 (ergänzend zu `Outpost.Quest.SaveAndFreshReloadEveryStep`).
+
 ## 16. Kernteile Runde 2 (`origin/jam/welt` `65dff85`, `altar` / `passage` / `outlook`)
 
 **Status:** Geschrieben, nicht kompiliert (kein Zugriff auf den Bau-PC). Alle Ereignisnamen direkt aus `origin/jam/welt` (`core_install.py` + `altar/passage/outlook/szene.json`) geprüft; kein neuer Questablauf erfunden.
