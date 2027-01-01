@@ -1,7 +1,7 @@
 """Read FBX data back independently of the in-memory Blender scene."""
 
 from pathlib import Path
-import bpy, json, os
+import bpy, json, os, sys
 from io_scene_fbx import parse_fbx
 
 src = Path(__file__).resolve().parent
@@ -65,6 +65,11 @@ def check(path, expected):
             assert min(rgba[::4]) == 0
             if name.startswith("SM_Luft_") and "Spore" not in name:
                 assert max(rgba[::4]) == 1
+        elif name.startswith("SM_Nah_Hohlstamm_1600_LOD"):
+            # Pendant shoots, leaf tips, then the whole distant crown (forest.py).
+            peak = (0.63, 0.63, 0.39, 0.34)[level]
+            assert min(rgba[::4]) == 0 and abs(max(rgba[::4]) - peak) < 0.005
+            assert max(rgba[1::4]) == 1
         elif len(lods) == 4:
             assert (
                 min(rgba[::4]) == 0 and max(rgba[::4]) > 0.94 and max(rgba[1::4]) == 1
@@ -83,6 +88,11 @@ from mathutils import Vector, Euler
 from math import radians
 
 points = {}
+if "detail" in sys.argv:
+    for name, info in json.loads((docs / "nahmodelle.json").read_text()).items():
+        check(src.parent / "export/plants/detail" / (name + ".fbx"), info)
+    print("Detail OK")
+    raise SystemExit(0)
 blend = src / "Pflanzen.blend"
 assert os.fsencode(Path.home()) not in blend.read_bytes()
 bpy.ops.wm.open_mainfile(filepath=str(blend), load_ui=False)
@@ -91,7 +101,7 @@ assert tex.packed_file and tuple(tex.size) == (2048, 2048)
 out = src.parent / "export/plants"
 report = json.loads((docs / "models.json").read_text())
 report.update(json.loads((docs / "A1.json").read_text()))
-for extra in ("Luft", "Wahrzeichen"):
+for extra in ("Luft", "Wahrzeichen", "nahmodelle"):
     if (docs / (extra + ".json")).exists():
         report.update(json.loads((docs / (extra + ".json")).read_text()))
 skin = json.loads((docs / "Saat.json").read_text())

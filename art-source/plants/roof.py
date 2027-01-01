@@ -59,5 +59,13 @@ cam = camera(eye, eye + V((0, 10000, -960)), 1)
 cam.data.type = "PERSP"
 cam.data.lens = 25.5
 cam.data.clip_end = 160000
-scene.render.filepath = str(docs / "bilder" / "Wahrzeichen-Dach.png")
+if "dusk" in sys.argv:
+    exec((src / "dusk.py").read_text())
+scene.render.filepath = str(
+    docs
+    / "bilder"
+    / ("Abendprobe.png" if "dusk" in sys.argv else "Wahrzeichen-Dach.png")
+)
+if "close" in sys.argv:
+    exec((src / "close.py").read_text())
 bpy.ops.render.render(write_still=True)

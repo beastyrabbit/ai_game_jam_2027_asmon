@@ -241,3 +241,17 @@ nice -n 15 blender -b --factory-startup -t 5 --python-exit-code 1 -P art-source/
 ## Helle Baumkronen im Dachbild
 
 Der frühere helle Streifen links verschwand, als nur die Glanzreflexion des starken Gegenlichts abgeschaltet wurde. Die Sonnenscheiben allein aus Reflexionen auszunehmen reichte nicht. Nebel, Kamera und Modellstufen blieben beim entscheidenden Vergleich gleich. Die Dachprobe verwendet bei Pflanzen nur Stufe 0 bis 2. Die eigene Fernform der moosigen Kronen von 02, 08 und 09 verwendet dieselbe Farbfläche 4 wie das Laub. Den Übergang auf Stufe 3 und den Blattglanz bei flachem Licht in Unreal getrennt prüfen.
+
+## Separate Nahmodelle für den Südblick
+
+Die [vier Baumdateien](../../art-source/export/plants/detail/) sind Alternativen für nahe Standorte. Die vorhandenen Platzierungslisten bleiben unverändert. Beim Test je Standort nur eine Fassung laden. Die [Messungen](nahmodelle.json) enthalten die Dreiecke pro Stufe, Höhe, Dateigröße und Anzahl der Kollisionskörper. Alle vier FBX zusammen belegen zusätzlich 20.729.360 Byte vor dem Import. Dieser Versuch gehört nicht zum Größenwert der Grundausstattung.
+
+Die drei Schirmbäume haben aufgelöste Blattkanten, Ranken mit kleinen Blättern, verwachsene Stammstellen und ungleich offene Hüllen an den Kapseln. Der 16 m hohe Hohlstamm hat zusätzliche Astspitzen mit kleineren Blattgruppen. Die beiden nächsten Stufen sind ausgearbeitet, die beiden entfernten Stufen behalten die vereinfachten Formen. Im Spiel werden die bisherigen Windkanäle und die gemeinsame Oberflächenkarte verwendet. Bei der Fernkrone des Hohlstamms erreicht Rot 0,34, bei den hängenden Trieben der Nahstufen 0,63. Das feinere Relief und die ungleichmäßige Färbung in Blender verwenden zusätzlich ein Rauschmuster in lokalen Koordinaten. Diese Materialknoten werden nicht über FBX übertragen.
+
+[Brustwehr.blend](../../art-source/plants/Brustwehr.blend) enthält zwei 86 cm breite Segmente mit je 15.080 Dreiecken und die Leuchte mit 8.280 Dreiecken. Die Teile dienen als Nahentwurf. Für den Einsatz in der Spielwelt sind noch vereinfachte Stufen, Kollision und die Übertragung der Materialien nötig. Die Brüstung der Welt bleibt unverändert.
+
+### Wiederholung in Blender
+
+Das Bauskript [plants.py](../../art-source/plants/plants.py) mit dem Argument `detail` generiert die vier Alternativen und [Nahmodelle.blend](../../art-source/plants/Nahmodelle.blend). Mit `bank` erzeugt es die Brüstung. [check.py](../../art-source/plants/check.py) prüft mit `detail` die vier Exporte einzeln, ohne Argument zusätzlich den Gesamtkatalog.
+
+Für die Vergleichsbilder [preview.py](../../art-source/plants/preview.py) mit Pflanzen.blend und den Argumenten `land roof dusk close` verwenden. `canopy` zeigt die Krone, `wall` die Brüstung. Ohne diese beiden Zusätze erscheint der Südblick. `baseline` wählt die alten Modelle bei derselben Kamera und demselben Abendlicht. Nur die neue Brüstung bringt eine eigene Leuchte mit. Die Szene ist eine Blender-Studie, keine Aufnahme aus Unreal.

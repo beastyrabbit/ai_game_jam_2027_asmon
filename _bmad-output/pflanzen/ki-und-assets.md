@@ -49,3 +49,11 @@ Die zweite Fassung des Wahrzeichens, die Prüfungen der Astansätze und der Blic
 ## Wuchsformen, A1 und Kern
 
 Codex, Python und Blender 5.3.1 erzeugten die zusätzlichen Bauanleitungen, die zweite Fassung des Baumsturzes und die Platzierungen. Die Umrisse beruhen auf den projizierten Dreiecken der eigenen Modelle. OpenCV und Pillow zeichnen das Blatt mit der bereits genannten Schrift. Die Freiräume stammen aus den internen Weltständen 15b7825 und 4d4564a sowie dem Kartenplan. Keine neuen Fremdassets.
+
+## Zweite Lichtprobe für den Südblick
+
+Codex erstellte mit Blender, Python und NumPy die Wolken, die Verteilung des Dunstes und die verwitterte Brüstung für die [Abendprobe](bilder/Abendprobe.webp). Die vorhandenen Pflanzen wurden für die Ansicht neu verteilt und geneigt. Keine neuen fremden Inhalte. Die Bildprobe ist unabhängig von der Platzierung im Spiel. Für die Wiederholung der Dachansicht zusätzlich zu `land roof` das Argument `dusk` angeben.
+
+## Nahmodelle und Brüstung
+
+OpenAI Codex (GPT-6.3-Astra) entwickelte mit Python und Blender 5.3.1 die aufgeteilten Blattfächer, neue Verzweigungen und Hüllen, den zusätzlichen Bewuchs und den Vergleichsaufbau. Die Baumstudie übernimmt die eigenen Stämme, Wurzeln, die oben dokumentierte gemeinsame Oberflächenkarte und die beiden fernen Detailstufen. Für die Brüstung entstanden zwei Platten, eine Leuchte und die Metalloberflächen rein rechnerisch in Blender. Keine neuen fremden Modelle, Texturen oder Bildanfragen. Die Brüstung ist ein Entwurf für den Dachvergleich und gehört nicht zur exportierten Spielwelt.

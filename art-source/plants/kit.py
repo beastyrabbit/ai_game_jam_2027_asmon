@@ -640,7 +640,12 @@ def save_scene(filename, center, distance):
 
 
 report = {}
-if "variety" in sys.argv:
+if "bank" in sys.argv:
+    exec((src / "rail.py").read_text())
+    bank_scene()
+elif "detail" in sys.argv:
+    exec((src / "detail.py").read_text())
+elif "variety" in sys.argv:
     exec((src / "variety.py").read_text())
 elif "drift" in sys.argv:
     exec((src / "drift.py").read_text())

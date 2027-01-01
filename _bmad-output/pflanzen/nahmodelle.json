@@ -1,0 +1,46 @@
+{
+  "SM_Nah_Schirmbaum_1200": {
+    "triangles": [
+      99350,
+      11820,
+      1280,
+      210
+    ],
+    "bytes": 3702156,
+    "collision": 18,
+    "height_cm": 1200
+  },
+  "SM_Nah_Schirmbaum_1800": {
+    "triangles": [
+      97826,
+      11820,
+      1280,
+      210
+    ],
+    "bytes": 3639692,
+    "collision": 18,
+    "height_cm": 1800
+  },
+  "SM_Nah_Schirmbaum_2600": {
+    "triangles": [
+      98350,
+      11820,
+      1280,
+      210
+    ],
+    "bytes": 3665148,
+    "collision": 18,
+    "height_cm": 2600
+  },
+  "SM_Nah_Hohlstamm_1600": {
+    "triangles": [
+      215508,
+      38926,
+      5912,
+      1258
+    ],
+    "bytes": 9722364,
+    "collision": 49,
+    "height_cm": 1600
+  }
+}
