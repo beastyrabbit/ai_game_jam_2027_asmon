@@ -406,7 +406,7 @@ void AOutpostGameMode::Tick(float DeltaSeconds)
 	Free->Activate(bOld ? 1 : 0, SpawnPoint());
 }
 
-int32 AOutpostGameMode::ResolveEnemyDefIndex(const FString& MarkerName) const
+int32 AOutpostGameMode::ResolveEnemyDefIndex(const FString& MarkerName)
 {
 	const TArray<FOutpostEnemyDef>& Defs = UOutpostData::Get(this).Enemies();
 	for (int32 i = 0; i < Defs.Num(); ++i)
@@ -417,7 +417,15 @@ int32 AOutpostGameMode::ResolveEnemyDefIndex(const FString& MarkerName) const
 		}
 	}
 	// Fallback until Auftrag 4 defines spitter, shepherd and porter in enemies.json.
-	return Defs.Num() > 1 && !MarkerName.Equals(TEXT("runner"), ESearchCase::IgnoreCase) ? 1 : 0;
+	const int32 FallbackIndex = Defs.Num() > 1 && !MarkerName.Equals(TEXT("runner"), ESearchCase::IgnoreCase) ? 1 : 0;
+	const FString Key = MarkerName.ToLower();
+	if (!WarnedMissingEnemyDefs.Contains(Key))
+	{
+		WarnedMissingEnemyDefs.Add(Key);
+		const FString FallbackId = Defs.IsValidIndex(FallbackIndex) ? Defs[FallbackIndex].Id : TEXT("none");
+		UE_LOG(LogTemp, Warning, TEXT("outpost: enemy type '%s' missing in enemies.json, falling back to '%s'"), *MarkerName, *FallbackId);
+	}
+	return FallbackIndex;
 }
 
 AOutpostEnemy* AOutpostGameMode::AcquirePooledEnemy()

@@ -60,7 +60,7 @@ private:
 	FVector SpawnPoint() const;
 	FTransform GrayboxSpawnTransform(int32 Slot) const;
 	void TickGrayboxEnemies(float DeltaSeconds);
-	int32 ResolveEnemyDefIndex(const FString& MarkerName) const;
+	int32 ResolveEnemyDefIndex(const FString& MarkerName);
 	AOutpostEnemy* AcquirePooledEnemy();
 	void ActivateEnemyAtMarker(AOutpostEnemy* Enemy, const FOutpostGrayboxMarker& Marker);
 
@@ -77,6 +77,7 @@ private:
 	int32 GrayboxPlayerSlot = 0;
 	int32 NextGrayboxEnemyMarker = 0;
 	FString LastRoomCVar;
+	TSet<FString> WarnedMissingEnemyDefs;
 };
 
 /** Crosshair, hit marks, ammunition and health. Plain drawing until the real interface exists. */

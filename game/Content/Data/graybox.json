@@ -12637,7 +12637,7 @@
    "kind": "enemy",
    "name": "runner",
    "pos": [
-    0,
+    300,
     600,
     0
    ]
