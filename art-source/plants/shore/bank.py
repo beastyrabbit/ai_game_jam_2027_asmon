@@ -82,7 +82,7 @@ for i in range(56):
             a, b = x + R(-33, 33), y + R(-33, 33)
             if ground(a, b) < -4:
                 place(pads, (a, b, 0), R(0, tau), R(0.39, 1.17))
-# Curving root grafts and rolled scales follow the actual split trunk surfaces.
+# Rolled scales and small ferns follow the actual split trunk surfaces.
 from mathutils import bvhtree
 
 sc.view_layers[0].update()
@@ -93,7 +93,7 @@ for tree in [o for o in sc.objects if o.data in (gold, hollow)]:
         [matrix @ v.co for v in data.vertices],
         [p.vertices[:] for p in data.polygons if p.material_index == 0],
     )
-    for j in range(360):
+    for j in range(155 if tree.data == hollow else 360):
         # Apply accents only where a ray actually hits wood.
         a = R(0, tau)
         d = V((cos(a), sin(a), 0))
@@ -107,8 +107,6 @@ for tree in [o for o in sc.objects if o.data in (gold, hollow)]:
         k = R(0.42, 1.22)
         o = place(part, p - n * 1.1, 0, (k, k * 1.48, k))
         o.rotation_euler = n.to_track_quat("Z", "Y").to_euler()
-        if tree.data == hollow and j % 5 == 1 and 200 < p.z < 366:
-            place(root, p - n * 5, a, (0.45, 0.44, 0.47), (1.4, R(-0.22, 0.22)))
         if n.z > -0.03 and j % 2:
             place(rng.choice(fern), p - n * 2, a, R(0.29, 0.74))
 

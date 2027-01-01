@@ -192,11 +192,10 @@ with bpy.data.libraries.load(str(src / "Nahmodelle.blend"), link=False) as (a, b
     b.meshes = ["SM_Nah_Schirmbaum_1200_LOD0", "SM_Nah_Hohlstamm_1600_LOD0"]
 gold, hollow = [m.copy() for m in b.meshes]
 if "before" not in sys.argv:
-    exec((base / "joints.py").read_text())
     temp = place(hollow, (0, 0, 0))
     bpy.context.view_layer.objects.active = temp
     reduce = temp.modifiers.new("Branch detail", "DECIMATE")
-    reduce.ratio = 0.405
+    reduce.ratio = 0.49
     bpy.ops.object.modifier_apply(modifier=reduce.name)
     hollow = temp.data
     bpy.data.objects.remove(temp, do_unlink=True)
@@ -204,7 +203,7 @@ for tree, pos, angle, k in [
     (gold, (-245, 153), 2.3, 0.73),
     (hollow, (240, 334), -0.42, 0.62),
 ]:
-    place(tree, (*pos, ground(*pos) - 4), angle, k)
+    place(tree, (*pos, ground(*pos) - (32 if tree == hollow else 4)), angle, k)
 if "before" not in sys.argv:
     pod = shader("Amber", (0.51, 0.216, 0.038), 0.24)
     setin(bs, "Transmission Weight", 0.47)

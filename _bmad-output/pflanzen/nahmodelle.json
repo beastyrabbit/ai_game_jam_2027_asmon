@@ -34,13 +34,13 @@
   },
   "SM_Nah_Hohlstamm_1600": {
     "triangles": [
-      215508,
-      38926,
-      5912,
-      1258
+      172498,
+      38956,
+      5970,
+      1150
     ],
-    "bytes": 9722364,
-    "collision": 49,
+    "bytes": 7955068,
+    "collision": 26,
     "height_cm": 1600
   }
 }

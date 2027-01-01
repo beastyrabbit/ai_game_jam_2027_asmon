@@ -290,11 +290,15 @@ for idx, spec in enumerate(
                 parts[label][0] = mantle_growth(deepcopy(parts[label][0]), j + idx)
             key = label
         upgraded.append((key, p, r, sc))
-    shapes = [assemble(upgraded, l) for l in range(3)]
-    distant_shape = deepcopy(distant(spec))
-    distant_shape.points = [p * spec["height"] for p in distant_shape.points]
-    shapes.append(distant_shape)
-    for shape in shapes[:3]:
+    if spec["id"] == "Hohlstamm_1600":
+        exec((src / "hollow.py").read_text())
+        shapes = hollow_tree(upgraded)
+    else:
+        shapes = [assemble(upgraded, l) for l in range(3)]
+        distant_shape = deepcopy(distant(spec))
+        distant_shape.points = [p * spec["height"] for p in distant_shape.points]
+        shapes.append(distant_shape)
+    for shape in shapes if spec["number"] == 2 else shapes[:3]:
         # Preserve the trunk, roots and collision coordinates.
         top = max(p.z for p in shape.points)
         for p in shape.points:

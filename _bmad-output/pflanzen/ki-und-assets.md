@@ -79,3 +79,7 @@ Die Dateien von [Poly Haven](https://polyhaven.com/license) stehen unter [CC0 1.
 | [forest_floor](https://polyhaven.com/a/forest_floor) | eye-candy.xyz | Gekachelter Waldboden in 1K, an der Wasserkante nasser und dunkler |
 
 [Ground037 von ambientCG](https://ambientcg.com/a/Ground037), Lennart Demes, [CC0 1.0 laut Anbieter](https://docs.ambientcg.com/license/). Aus dem 1K-JPG-Archiv wird die grüne Bodenschicht an nach oben gerichteten Stellen eingeblendet. Die neu gespeicherten Bilder tragen das Präfix moss_. Die Archivprüfsumme ist in [prepare.py](../../art-source/plants/shore/prepare.py) hinterlegt.
+
+### Korrektur des Hohlstamms
+
+Codex hat den Bildausschnitt des Nutzers mit der Uferprobe verglichen und mit Python in Blender 5.3.1 Stammgabel, Wurzeln, Fernkrone und Kollisionsformen neu aufgebaut. Der Vergleich zeigt zwei eigene Blender-Aufnahmen. Die Uferprobe nutzt die oben dokumentierten Oberflächen und Pflanzen weiter. Es kamen keine fremden Daten hinzu.
