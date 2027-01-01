@@ -30,6 +30,7 @@
 #include "OutpostAudio.h"
 #include "OutpostConversationUi.h"
 #include "OutpostDeathUi.h"
+#include "OutpostEndingUi.h"
 #include "OutpostHud.h"
 #include "OutpostInventoryUi.h"
 #include "OutpostQuality.h"
@@ -4562,7 +4563,11 @@ void UOutpostMenuSubsystem::SyncTopmostUiFocus()
 	}
 	else if (Top == EOutpostUiLayer::EndingScreen)
 	{
-		if (AOutpostHUD* Hud = Cast<AOutpostHUD>(PC->GetHUD()))
+		if (UOutpostEndingSubsystem* EndingUi = UOutpostEndingSubsystem::Get(World); EndingUi && EndingUi->IsEndingActive())
+		{
+			TargetWidget = EndingUi->GetFocusWidget();
+		}
+		else if (AOutpostHUD* Hud = Cast<AOutpostHUD>(PC->GetHUD()))
 		{
 			TargetWidget = Hud->GetFocusWidget();
 		}

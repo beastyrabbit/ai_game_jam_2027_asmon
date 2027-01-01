@@ -29,6 +29,7 @@
 #include "OutpostCharacter.h"
 #include "OutpostData.h"
 #include "OutpostDialog.h"
+#include "OutpostEndingUi.h"
 #include "OutpostEnemy.h"
 #include "OutpostGameMode.h"
 #include "OutpostGraybox.h"
@@ -3819,6 +3820,14 @@ void AOutpostHUD::TriggerEndingScreenForLocalPlayer(const FString& TitleEn, cons
 	{
 		QuestUi->CloseQuestbook();
 	}
+
+	// Prefer the full live I6c ending sequence (live roof -> 412->411 title -> scrolling credits -> final screen).
+	if (UOutpostEndingSubsystem* EndingSub = UOutpostEndingSubsystem::Get(this))
+	{
+		EndingSub->BeginEndingFromCampaignComplete(ActivePlaySeconds, EndingCompletedQuests);
+		return;
+	}
+
 	bEndingScreenOpen = true;
 	Snapshot.bEndingScreenOpen = true;
 	Snapshot.EndingCompletedQuests = EndingCompletedQuests;

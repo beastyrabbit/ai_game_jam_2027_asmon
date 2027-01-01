@@ -415,6 +415,40 @@ Vorab geliefert auf `jam/menue` nach Merge von `origin/jam/quests` (`6d45e0e`, C
 - `Engine/Source/Runtime/Engine/Classes/GameFramework/GameUserSettings.h` (`RunHardwareBenchmark`, `GetLastCPUBenchmarkResult`, `GetLastGPUBenchmarkResult`)
 - `Engine/Source/Runtime/SlateRHIRenderer/Private/SlateRHIRenderer.cpp` (`SetColorVisionDeficiencyType` im finalen `FCompositeShader`)
 
+---
+
+## Auftrag I6: Tod-Anzeigen (I6b), Gespräch (I6a) und Ende mit Abspann (I6c) (geschrieben, nicht kompiliert)
+
+### I6b — Anzeigen zum Tod (`ebb2ad5`)
+- **Dateien:** `game/Content/Data/death_ui.json`, `game/Source/Outpost/OutpostDeathUi.{h,cpp}`, `game/Source/Outpost/Tests/OutpostDeathUiTests.cpp`.
+- **Schnittstelle für Programmierung (`jam/spiel`):**
+  - Reine Zustandsübergabe über `UOutpostDeathUiSubsystem::Get(WorldContext)->SetState(FOutpostDeathUiState)` / `ClearState()`.
+  - Phasen (`EOutpostDeathUiPhase`): `None`, `Downed`, `DroneFlight`, `SerumInject`, `RevivedProtection`.
+  - Datenfelder: `KillingHit`, `PriorHits` (bis 2 Vortreffer), `CounterTipOverrideEn/De` (sonst automatischer 1-Satz-Gegentipp aus `death_ui.json`), `SafePointNameEn/De`, `DistanceToBodyMeters`, `bDroneInSerumRange`, `bLandingOffsetActive` (bis 10 m daneben), `bAutopilotActive`, `SerumHoldProgress` (`0..1`), `SerumInjectProgress` (`0..1`), `BodyScreenPosNorm`, `bAllyComingToRevive`/`AllyName`/`AllyReviveProgress`, `bWaitingAtBossEntrance`, `bSquadWipedAtBoss`, `ProtectionSecondsRemaining` (`3..0`).
+  - Rückmeldungen (Delegates): `OnRequestSendDrone` (`E` / `A` / Klick), `OnRequestToggleAutopilot` (`T` / `Y` / Klick), `OnSerumHoldChanged(bool)` (`E` / `A` halten).
+- **Farbregel:** Kein Blut, Flüssigkeiten sind nie rot; das Serum ist warmes Bernstein (`IsAmberFluidColorSafe` im Test geprüft).
+- **Neue Controller-Standardtasten (aus `auftrag-i6.md`):** `Sprint = L3` (`Gamepad_LeftThumbstick`), `Crouch = R3` (`Gamepad_RightThumbstick`), `Ability9 = LB + R3` in `menu.json` und `OutpostSettings.cpp`.
+
+### I6a — Gespräch (`7d129d0`)
+- **Dateien:** `game/Content/Data/conversation_ui.json`, `game/Source/Outpost/OutpostConversationUi.{h,cpp}`, `game/Source/Outpost/Tests/OutpostConversationUiTests.cpp`.
+- **Schnittstelle (`UOutpostConversationSubsystem`):**
+  - `StartConversation(FOutpostConversationScene)` für Hauptszenen an sicheren Orten (`OutpostConversationRules::ShouldUseCinematicConversation` schließt Nest, Funk und Kampfrufe aus — diese bleiben HUD-Untertitel).
+  - `IsPlayerProtectedInConversation()` + `OnProtectionChanged(bool)` für Unverwundbarkeit während der Szene; Welt läuft weiter, jeder Spieler sieht die Szene für sich.
+  - Kamera wechselt weich auf den aktiven Sprecher (Oberkörper-Rahmung bis U4-Köpfe vorliegen; harter Schnitt bei reduzierter Bewegung).
+  - **Auto** (Stimmen-/Textdauer + `0,5 s`, hält bei Antworten an), **Skip** (springt bis nächste Wahl/Ende, loggt alle übersprungenen Zeilen und feuert `OnLineCompleted(LineId, true)` für alle Questfolgen), scrollbarer **Log**, Auswahl rechts mit Taste links davor, **H2-14 Spare-Gesten** (`BuildH214SpareGestures`: `Nod` / `Shake your head`).
+  - **Controller:** `A` weiter/bestätigen, `Y` Auto, `X` Skip, `View` Log, `B` schließen/beenden.
+  - **Kein Hängenbleiben:** `AbortConversation` greift automatisch bei Trennung (`UOutpostSessionSubsystem`), Tod des Spielers, Weggehen (`> 750 cm`) und Weltwechsel (`OnWorldBeginTearDown`).
+
+### I6c — Ende mit Live-Dachszene, Titel & Abspann
+- **Dateien:** `game/Content/Data/ending_ui.json`, `game/Source/Outpost/OutpostEndingUi.{h,cpp}`, `game/Source/Outpost/Tests/OutpostEndingUiTests.cpp`; angebunden an `AOutpostHUD::TriggerEndingScreenForLocalPlayer` und `UOutpostMenuSubsystem`.
+- **Daten aus `origin/jam/welt 28cf390` (`ende.json` / `dach.md`):**
+  - `cast`-Aufstellung (6 Figuren auf `Z = 2400`), `cameraPathCm` und alle 6 Kamera-Ansichten (`shoulder`, `rail`, `Forbearance`, `DeepKindness`, `SafeArrival`, `wide` mit exakten `eyeCm`, `aimCm`, `hfov`; bei reduzierter Bewegung direkter Schnitt auf `wide`).
+  - Schalter in fester Reihenfolge nach `H9-11`: `h9_forbearance` → `h9_deep_kindness` → `h9_safe_arrival`; danach die 3 Anflugringe `M_H9_Ring1..3` + Lichter `Anflugring1..3` versetzt um `0,0 s`, `0,38 s`, `0,76 s`. Aktivierte Ziele bleiben sichtbar (`RestoreActivatedHorizonTargets()`).
+  - Delegates für 3D-Welt/Quests: `OnHorizonSwitchActivated(FName)`, `OnApproachRingActivated(int32, FName, FName)`, `OnKeepPlayingChosen()`; zusätzlich automatisches Einblenden passend getaggter/benannter Level-Aktoren & `MID`-Emission auf `M_H9_Ring1..3`.
+- **Ablauf:** Live-Dachszene (~23 s, 90-s-Sicherheitsnetz) → Titelkarte (~7 s) mit **„DOWN COMES HEAVEN“**, **„Posts gone quiet“** von `412` auf `411` und **„End of chapter one“** (kein Wort „Demo“) → Abspann (~42 s, links 6 Spielbilder mit Fallback auf `Content/Data/QuestUi/*.jpg` bis Bau & Test die 6 Aufnahmen unter `Content/Data/Ending/` liefert, rechts live aus `credits.txt`; Leertaste/`A` halten beschleunigt, `Esc`/`B` überspringt, bei reduzierter Bewegung manuelles Scrollen) → Schlussbildschirm **„Thank you for playing.“** mit **Keep playing**, **Credits**, **Main menu**.
+- Alle neuen JSON-Dateien (`quality.json`, `death_ui.json`, `conversation_ui.json`, `ending_ui.json`) sind in `Outpost.JamRules.NoForbiddenDemoWording` aufgenommen.
+
+
 
 
 
