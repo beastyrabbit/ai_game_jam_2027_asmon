@@ -225,6 +225,20 @@ void AOutpostEnemy::ThrowPart(int32 Part, const FVector& Direction, float Speed)
 	{
 		return;
 	}
+	if (OutpostShapes::ReducedEffects() && Part != BodyPart)
+	{
+		if (State.bDead)
+		{
+			// The body falls in one piece.
+			PartMesh->AttachToComponent(Parts[BodyPart].Mesh, FAttachmentTransformRules::KeepWorldTransform);
+		}
+		else
+		{
+			PartMesh->SetVisibility(false);
+			PartMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		}
+		return;
+	}
 	PartMesh->DetachFromComponent(FDetachmentTransformRules::KeepWorldTransform);
 	PartMesh->SetCollisionObjectType(ECC_PhysicsBody);
 	PartMesh->SetCollisionResponseToChannel(ECC_WorldStatic, ECR_Block);
