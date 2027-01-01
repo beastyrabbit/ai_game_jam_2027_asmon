@@ -69,3 +69,11 @@ art-source/world/reference/run.sh corekit passage
 ```sh
 art-source/world/reference/run.sh corekit outlook
 ```
+
+## Zwei Sonnen und Bodennebel
+
+[Dach am Abend](pruefbilder/hoch-suns.webp) mit dem Wald und den Nebelfeldern aus dem Pflanzenpaket.
+
+Das Spiel liest World/core.json → sky. Für jede Sonne ein gerichtetes Licht anlegen. rayUE zeigt in Strahlrichtung. pitch, yaw und roll in Grad beschreiben dieselbe Drehung. bearingDeg läuft ab Nord über Ost. Die goldene Sonne steht bei 156° und 4° Höhe mit 2,76° Durchmesser, die rosafarbene bei 163° und 7° mit 1,62°. strengthBlender gibt die Vergleichswerte aus Blender an. Helligkeit und Belichtung in Unreal im Verhältnis 13 zu 3,8 abstimmen. Vor H7 sind beide untergegangen.
+
+sky.fog verweist auf die 21 Felder in plants/hain/Nebel.json. Genau einmal laden. Die Orte und Halbachsen stehen in Zentimetern, peakOpacity ist die Dichte vor dem Rauschen. Die Datei bleibt im Pflanzenpaket. daylight.py prüft die Felder und schreibt horizon/sun.json. Als Argument erwartet es den gemeinsamen Exportordner mit plants darunter.

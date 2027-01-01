@@ -268,10 +268,9 @@ def evening(scene):
     pixels[:, :, :3] = pixels[:, :, :3] * (1 - cloud[:, :, None]) + cloud[
         :, :, None
     ] * (0.64, 0.36, 0.44)
-    for az, el, r, color, power in [
-        (156, 4, 1.38, (1, 0.62, 0.22), 13),
-        (163, 7, 0.81, (1, 0.095, 0.24), 3.8),
-    ]:
+    from daylight import SUNS
+
+    for _, az, el, r, color, power in SUNS:
         a, e = radians(az), radians(el)
         light(
             "SUN",

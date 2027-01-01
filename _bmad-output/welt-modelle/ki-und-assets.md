@@ -164,3 +164,7 @@ OpenAI Codex (GPT-6.3 Astra), Python, NumPy, Pillow und Blender 5.3.1 für Wänd
 ### Hof nach der Welle und Anflug
 
 OpenAI Codex (GPT-6.3 Astra), Python und Blender 5.3.1 für Sechsradfahrzeuge, Gewehrhalter, Ausgabe, Papierstapel, Absperrung und Planet. Eigene Küste aus passage und Materialtafel aus service wiederverwendet. Eigene Buchstaben aus mill.py in lettering.py für Aufkleber und Hobdays Gesuch. Keine neuen fremden Daten. Sechs FBX mit 2.500.888 Bytes, 89.600 / 33.876 / 6.440 Dreiecke pro Satz. 20 Platzierungen mit 9 Lichtquellen. Importtest mit jam/bau 37a26524 ohne Unreal.
+
+### Abend über dem Hain
+
+OpenAI Codex (GPT-6.3 Astra), Python und Blender 5.3.1 für zwei gerichtete Lichter und Prüfung der 21 Nebelfelder. Eigene bisherige Dachprobe und teaminterner Wald mit Nebel aus plants/hain wiederverwendet. Keine neuen fremden Daten. 868 Bytes für die zusätzliche Liste, keine neuen Modelle. Import ohne Unreal geprüft.

@@ -234,6 +234,10 @@ def check(kits):
                 read(WORLD / "outlook/material.json")["Ref_Orisune"]["base"]
                 == globe["texture"]
             )
+        from daylight import setup
+
+        assert rules["sky"] == setup()
+        assert "fog" not in d and "suns" not in d
         for name in kits:
             metrics = read(
                 WORLD.parents[2]

@@ -1,0 +1,57 @@
+{
+ "suns": [
+  {
+   "id": "gold",
+   "kind": "directional",
+   "bearingDeg": 156,
+   "elevationDeg": 4,
+   "colorLinear": [
+    1,
+    0.62,
+    0.22
+   ],
+   "sourceAngleDeg": 2.76,
+   "rayUE": [
+    -0.40574585,
+    -0.91132011,
+    -0.06975647
+   ],
+   "pitch": -4,
+   "yaw": -114,
+   "roll": 0,
+   "strengthBlender": 13
+  },
+  {
+   "id": "pink",
+   "kind": "directional",
+   "bearingDeg": 163,
+   "elevationDeg": 7,
+   "colorLinear": [
+    1,
+    0.095,
+    0.24
+   ],
+   "sourceAngleDeg": 1.62,
+   "rayUE": [
+    -0.29019241,
+    -0.94917661,
+    -0.12186934
+   ],
+   "pitch": -7,
+   "yaw": -107,
+   "roll": 0,
+   "strengthBlender": 3.8
+  }
+ ],
+ "fog": {
+  "asset": "plants/hain/Nebel.json",
+  "owner": "game",
+  "coordinates": "UE cm",
+  "radii": "half axes",
+  "peakOpacity": "density before noise"
+ },
+ "sunset": {
+  "before": "H7",
+  "nightIntensity": 0
+ }
+}

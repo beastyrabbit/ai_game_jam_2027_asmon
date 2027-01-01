@@ -82,6 +82,7 @@ def install(destination, kits):
             doc["lights"] = [l for l in doc["lights"] if l.get("ownerIndex") != i]
             trim(doc, {i})
     rules = {name: append(base, g) for name, g in plans.items()}
+    rules["sky"] = read(WORLD / "horizon/sun.json")
     for name, data in [
         ("bastion/szene", base),
         ("zustaende/fertig", final),

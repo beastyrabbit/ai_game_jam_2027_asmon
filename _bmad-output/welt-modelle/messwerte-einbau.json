@@ -1,5 +1,5 @@
 {
-  "exportBytes": 130693453,
+  "exportBytes": 130694321,
   "kits": {
     "altar": {
       "bytes": 597137,
@@ -95,11 +95,11 @@
       ]
     },
     "horizon": {
-      "bytes": 712372,
+      "bytes": 713240,
       "files": {
         ".png": 404636,
-        ".fbx": 301424,
-        ".json": 6312
+        ".json": 7180,
+        ".fbx": 301424
       },
       "triangles": [
         9164,
