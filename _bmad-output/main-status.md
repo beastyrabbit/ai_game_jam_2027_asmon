@@ -58,7 +58,7 @@ Stand 2027-01-01 17:15 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | 3D-Pflanzen | `pflanzen/` auf Branch `jam/pflanzen` | Dichte Sumpflandschaft 40 x 40 m und umgestürzter Baum A1, Commit f949141. Jetzt dunkle Baumschicht (08, 02, 09) und weniger bunte Farben |
 | Technik und Engine | `technik/` auf Branch `jam/technik` | **Unreal 5.9 ist gebaut, der Schießraum läuft** mit rund 92 Bildern pro Sekunde. Letzte Korrekturen an Licht, Waffe und Munition, dann Test über den Server |
 | 3D-Modelle | `modelle/` auf Branch `jam/modelle` | Läufer, Spucker, The Porter, Sturmgewehr, Dienstpistole und erste Fassung von Spare gebaut, Commit 2cd013a. Alles noch ohne Test in Unreal. Jetzt Grundkörper mit wechselbarer Rüstung |
-| 3D-Welt | `welt-modelle/` auf Branch `jam/welt` | Rohbau des Kerns, Innenhof und Cult-Teile in neuer Qualität, Commit 618c8e3. Jetzt Nest, danach drei Zustände des Hofs und der Bulldozer |
+| 3D-Welt | `welt-modelle/` auf Branch `jam/welt` | Rohbau des Kerns, Innenhof, Cult-Teile und erste Fassung des Nests, Commit 68ab6b8. Nest spielbar aufgebaut, sieht aber noch zu sauber aus. Jetzt zweite Fassung, danach drei Zustände des Hofs und der Bulldozer |
 | Unreal-Funktionen nutzen | `technik/unreal-funktionen.md`, `technik/unreal-anleitungen.md` | fertig: Entscheidung je Funktion, Lizenzen, elf Aufträge U1 bis U11, Anleitungen aus 37 Videos |
 | Programmierung | Branch `jam/spiel` | Aufträge 2 und 1 geschrieben, Fehler aus der Gegenprüfung behoben, Commit fec8e4e, **nicht kompiliert**. Jetzt Auftrag 3, Laufwege für Gegner |
 
