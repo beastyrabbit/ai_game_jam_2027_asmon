@@ -55,7 +55,7 @@ Stand 2027-01-01 16:58 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Concept Art: Figuren und Gegner | `concept-art-figuren/` | Trupp (`trupp-06.png`), Läufer und die Waffen von sechs klugen Völkern vorläufig bestätigt (`volk-waffen-01.webp`, `volk-waffen-02.webp`). Als Nächstes Hirte des Krötenvolks, Brutmutter, Tender Ovid |
 | Concept Art: Titel und Logo | `concept-art-titel/` | **Vorläufig fertig**, vom User bestätigt. Titelbild `relikt-dch.webp`, Schriftzug `titel-marken.png`, Spielsymbol `zeichen-11.png`, Abzeichen `clemency-4.webp`. Reinzeichnung nach den 3D-Modellen |
 | Wissen zu Bild- und Videogeneratoren | nur lokal | **Fertig**, Leitfaden an Concept Art gegeben |
-| 3D-Pflanzen | `pflanzen/` auf Branch `jam/pflanzen` | Baukasten, der viele Arten erzeugt. Wunsch des Users: rund 80 Bäume, 40 bis 160 Büsche und Kleinteile, Beurteilung über Übersichtsblätter |
+| 3D-Pflanzen | `pflanzen/` auf Branch `jam/pflanzen` | Schirmbaum und Segelstaude in je drei Formen gebaut, Commit aba64b1. Arten entstehen aus gemeinsamen Bausteinen, das spart Platz. Weitere Familien nach dem Artenblatt laufen |
 | Technik und Engine | `technik/` auf Branch `jam/technik` | **Unreal 5.9 ist gebaut.** Der Schießraum wird gerade lauffähig gemacht |
 | 3D-Modelle | `modelle/` auf Branch `jam/modelle` | Läufer, Sturmgewehr und Dienstpistole gebaut, Commit f32135b. Aussehen liegt beim User, Import in Unreal ungetestet. Spare ist in Arbeit |
 | 3D-Welt | `welt-modelle/` auf Branch `jam/welt` | Graue Räume mit Aufzug und ganzem Außengelände des Kerns fertig, Commit ec5867a. Erste Ecke des Innenhofs steht. Jetzt Licht, Alterung und drehende Ringe |
