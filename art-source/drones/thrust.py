@@ -9,7 +9,7 @@ from mathutils import Vector as V
 from modules import bar, box, hull, polar, ring, sides
 
 
-def vectors(s):
+def vectors(s, *, flight=False):
     # A swept wing box carries four staggered, armoured exhaust jaws on each side.
     def wing(m, xy, z, h):
         plate(m, [(x, y * s) for x, y in xy], z, h, 0.47)
@@ -86,7 +86,16 @@ def vectors(s):
             cap(B, *q(11.9 * k, 14, -3), 2.7, 2.4, "X", 10)
             cap(D, *q(12.9 * k, 14, -3), 1.68, 1.11, "X", 8)
             bar(E, q(11 * k, 16, -6), q(10 * k, 24, -9), 1.2)
-        shell(T, [(5, 0, -7, 11, 3), (16, 0, -11, 11, 2.6), (24, 0, -14, 8, 1.7)])
+        if flight:
+            shell(T, [(5, 0, -7, 11, 3), (16, 0, -11, 11, 2.6), (19, 0, -13, 9, 1.7)])
+            pivot = q(0, 20, -13)
+            cap(B, *pivot, 1.95, 17, "X", 10)
+            link(f"flap_{s}_{j}", pivot, f"Drive_{s}_{j}")
+            shell(S, [(22.09, 0, -13, 8, 1.12), (31, 0, -14, 7, 0.82)], 0)
+            bar(C, q(-6, 29, -14.9), q(6, 29, -14.9), 1.78, 0.65)
+            link(f"Drive_{s}_{j}", None)
+        else:
+            shell(T, [(5, 0, -7, 11, 3), (16, 0, -11, 11, 2.6), (24, 0, -14, 8, 1.7)])
         for v in (-5, 0, 5):
             bar(E, q(12.94, v, -3.6), q(12.94, v + 2, 4.71), 1.53, 0.84)
         bar(L, q(-6, 7, -10), q(6, 7, -10), 1.54)

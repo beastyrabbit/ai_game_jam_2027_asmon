@@ -1,0 +1,83 @@
+{
+  "LOD0": {
+    "Hover": {
+      "samples": 121,
+      "floor_cm": 45.854,
+      "weapon_cm": 45.854
+    },
+    "Bank": {
+      "samples": 121,
+      "floor_cm": 45.86,
+      "weapon_cm": 45.86
+    },
+    "Brake": {
+      "samples": 85,
+      "floor_cm": 45.86,
+      "weapon_cm": 45.86
+    },
+    "Takeoff": {
+      "samples": 121,
+      "floor_cm": -0.0,
+      "weapon_cm": 11.86
+    },
+    "Land": {
+      "samples": 121,
+      "floor_cm": -0.0,
+      "weapon_cm": 11.86
+    }
+  },
+  "LOD1": {
+    "Hover": {
+      "samples": 121,
+      "floor_cm": 45.908,
+      "weapon_cm": 45.908
+    },
+    "Bank": {
+      "samples": 121,
+      "floor_cm": 45.914,
+      "weapon_cm": 45.914
+    },
+    "Brake": {
+      "samples": 85,
+      "floor_cm": 45.914,
+      "weapon_cm": 45.914
+    },
+    "Takeoff": {
+      "samples": 121,
+      "floor_cm": -0.0,
+      "weapon_cm": 11.914
+    },
+    "Land": {
+      "samples": 121,
+      "floor_cm": -0.0,
+      "weapon_cm": 11.914
+    }
+  },
+  "LOD2": {
+    "Hover": {
+      "samples": 121,
+      "floor_cm": 46.499,
+      "weapon_cm": 46.499
+    },
+    "Bank": {
+      "samples": 121,
+      "floor_cm": 46.5,
+      "weapon_cm": 46.5
+    },
+    "Brake": {
+      "samples": 85,
+      "floor_cm": 46.5,
+      "weapon_cm": 46.5
+    },
+    "Takeoff": {
+      "samples": 121,
+      "floor_cm": -0.0,
+      "weapon_cm": 12.5
+    },
+    "Land": {
+      "samples": 121,
+      "floor_cm": -0.0,
+      "weapon_cm": 12.5
+    }
+  }
+}

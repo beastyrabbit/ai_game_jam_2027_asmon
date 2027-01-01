@@ -309,7 +309,7 @@ def blade_fin(x, y, z, h, side):
     )
 
 
-def watchbill(drive=None):
+def watchbill(drive=None, *, flight=False):
     link("chassis", (0, 0, 0), "root")
     hull(
         D,
@@ -406,7 +406,10 @@ def watchbill(drive=None):
             0.32,
         )
         gills(-38, s * 18, 14.18, 6, 7.4, 1.96)
+        if flight:
+            link(f"antenna_{s}", (-48, 14 * s, 12), "chassis")
         blade_fin(-48, 14 * s, 12, 23, s)
+        link("chassis", None)
         for j in (0, 1):
             pipe(
                 B if j else S,
@@ -436,6 +439,8 @@ def watchbill(drive=None):
                 )
                 bar(C, (x, 18 * s, z + 1), (x, y - s * 16, z + 1), 7.6, 1.64)
                 drone_fan(j * 2 + int(s > 0), (x, y, z), 16.7, "guard", s * (-1) ** j)
+        if flight:
+            continue
         for x in (-48, 38):
             bar(D, (x, s * 14, -7), (x - 9, s * 19, -15), 3.3, 4.1)
             bar(B, (x - 9, s * 19, -15), (x - 18, s * 18, -14), 1.3, 1.34)
@@ -454,6 +459,8 @@ def watchbill(drive=None):
         for z in (-1, 1, 3):
             box(L, (-74.1, 14 * side, z), (0.32, 6, 0.47), 0)
         flank(C, [(-32, 2), (-14, 2), (-8, 8), (-32, 10)], side * 25.71, 0.68, 0.18)
+    if flight:
+        link("brow", None)
     box(D, (34, 17.95, 6), (13, 0.74, 8.5), 0.39)
     stencil("06", 34, 18.34, 6, 1.52, C)
     for s in sides:

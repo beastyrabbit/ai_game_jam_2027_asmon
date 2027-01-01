@@ -1,0 +1,1025 @@
+{
+  "schema": 1,
+  "plan": "D12",
+  "name": "Watchbill",
+  "units": "cm",
+  "forward": "+X",
+  "up": "+Z",
+  "fps": 30,
+  "leader": "Frame",
+  "attachments": [
+    {
+      "slot": "Frame",
+      "id": "keel",
+      "bones": [
+        "chassis",
+        "strut_-1_0",
+        "strut_-1_1",
+        "strut_1_0",
+        "strut_1_1"
+      ]
+    },
+    {
+      "slot": "Face",
+      "id": "visor",
+      "bones": [
+        "brow"
+      ]
+    },
+    {
+      "slot": "Antenna",
+      "id": "paired_fins",
+      "bones": [
+        "antenna_-1",
+        "antenna_1"
+      ]
+    },
+    {
+      "slot": "Drive",
+      "id": "vector",
+      "bones": [
+        "Drive_-1_0",
+        "flap_-1_0",
+        "Drive_-1_1",
+        "flap_-1_1",
+        "Drive_-1_2",
+        "flap_-1_2",
+        "Drive_-1_3",
+        "flap_-1_3",
+        "Drive_1_0",
+        "flap_1_0",
+        "Drive_1_1",
+        "flap_1_1",
+        "Drive_1_2",
+        "flap_1_2",
+        "Drive_1_3",
+        "flap_1_3"
+      ]
+    },
+    {
+      "slot": "Mount",
+      "id": "yoke",
+      "bones": [
+        "swivel",
+        "shoe"
+      ]
+    },
+    {
+      "slot": "Weapon",
+      "id": "patience",
+      "bones": [
+        "payload"
+      ]
+    }
+  ],
+  "hinges_cm": {
+    "root": [
+      [
+        0,
+        0,
+        0
+      ],
+      null
+    ],
+    "chassis": [
+      [
+        0.0,
+        0.0,
+        78.0
+      ],
+      "root"
+    ],
+    "brow": [
+      [
+        59.0,
+        0.0,
+        78.0
+      ],
+      "chassis"
+    ],
+    "antenna_-1": [
+      [
+        -48.0,
+        -14.0,
+        90.0
+      ],
+      "chassis"
+    ],
+    "Drive_-1_0": [
+      [
+        -51.0,
+        -62.0,
+        86.0
+      ],
+      "chassis"
+    ],
+    "flap_-1_0": [
+      [
+        -58.20000076293945,
+        -82.0,
+        67.5999984741211
+      ],
+      "Drive_-1_0"
+    ],
+    "Drive_-1_1": [
+      [
+        -20.0,
+        -53.400001525878906,
+        83.9000015258789
+      ],
+      "chassis"
+    ],
+    "flap_-1_1": [
+      [
+        -27.200000762939453,
+        -73.4000015258789,
+        65.5
+      ],
+      "Drive_-1_1"
+    ],
+    "Drive_-1_2": [
+      [
+        11.0,
+        -44.79999923706055,
+        81.80000305175781
+      ],
+      "chassis"
+    ],
+    "flap_-1_2": [
+      [
+        3.799999952316284,
+        -64.80000305175781,
+        63.400001525878906
+      ],
+      "Drive_-1_2"
+    ],
+    "Drive_-1_3": [
+      [
+        42.0,
+        -36.20000076293945,
+        79.69999694824219
+      ],
+      "chassis"
+    ],
+    "flap_-1_3": [
+      [
+        34.79999923706055,
+        -56.20000076293945,
+        61.29999923706055
+      ],
+      "Drive_-1_3"
+    ],
+    "antenna_1": [
+      [
+        -48.0,
+        14.0,
+        90.0
+      ],
+      "chassis"
+    ],
+    "Drive_1_0": [
+      [
+        -51.0,
+        62.0,
+        86.0
+      ],
+      "chassis"
+    ],
+    "flap_1_0": [
+      [
+        -58.20000076293945,
+        82.0,
+        67.5999984741211
+      ],
+      "Drive_1_0"
+    ],
+    "Drive_1_1": [
+      [
+        -20.0,
+        53.400001525878906,
+        83.9000015258789
+      ],
+      "chassis"
+    ],
+    "flap_1_1": [
+      [
+        -27.200000762939453,
+        73.4000015258789,
+        65.5
+      ],
+      "Drive_1_1"
+    ],
+    "Drive_1_2": [
+      [
+        11.0,
+        44.79999923706055,
+        81.80000305175781
+      ],
+      "chassis"
+    ],
+    "flap_1_2": [
+      [
+        3.799999952316284,
+        64.80000305175781,
+        63.400001525878906
+      ],
+      "Drive_1_2"
+    ],
+    "Drive_1_3": [
+      [
+        42.0,
+        36.20000076293945,
+        79.69999694824219
+      ],
+      "chassis"
+    ],
+    "flap_1_3": [
+      [
+        34.79999923706055,
+        56.20000076293945,
+        61.29999923706055
+      ],
+      "Drive_1_3"
+    ],
+    "swivel": [
+      [
+        0.0,
+        0.0,
+        63.0
+      ],
+      "chassis"
+    ],
+    "shoe": [
+      [
+        2.0,
+        0.0,
+        50.0
+      ],
+      "swivel"
+    ],
+    "strut_-1_0": [
+      [
+        -32.0,
+        -21.0,
+        58.0
+      ],
+      "chassis"
+    ],
+    "strut_-1_1": [
+      [
+        40.0,
+        -21.0,
+        58.0
+      ],
+      "chassis"
+    ],
+    "strut_1_0": [
+      [
+        -32.0,
+        21.0,
+        58.0
+      ],
+      "chassis"
+    ],
+    "strut_1_1": [
+      [
+        40.0,
+        21.0,
+        58.0
+      ],
+      "chassis"
+    ],
+    "payload": [
+      [
+        1.0,
+        0.0,
+        44.0
+      ],
+      "shoe"
+    ]
+  },
+  "clips": {
+    "Hover": {
+      "file": "AS_WB_Hover.fbx",
+      "frames": 61,
+      "loop": true
+    },
+    "Bank": {
+      "file": "AS_WB_Bank.fbx",
+      "frames": 61,
+      "loop": true
+    },
+    "Brake": {
+      "file": "AS_WB_Brake.fbx",
+      "frames": 43,
+      "loop": false
+    },
+    "Takeoff": {
+      "file": "AS_WB_Takeoff.fbx",
+      "frames": 61,
+      "loop": false
+    },
+    "Land": {
+      "file": "AS_WB_Land.fbx",
+      "frames": 61,
+      "loop": false
+    }
+  },
+  "lods": {
+    "LOD0": {
+      "triangles": 34728,
+      "parts": {
+        "Frame": {
+          "file": "SK_WB_Frame_LOD0.fbx",
+          "triangles": 4748,
+          "bounds_cm": [
+            [
+              -74.26,
+              -64.8302,
+              0.0
+            ],
+            [
+              64.0,
+              64.8302,
+              97.682
+            ]
+          ],
+          "materials": [
+            "DCH_Graphite",
+            "M_I6_Steel",
+            "DCH_BlueSteel",
+            "M_I6_Rubber",
+            "M_I6_Brass",
+            "M_I6_Ceramic",
+            "M_I6_Light",
+            "M_I6_Paint"
+          ]
+        },
+        "Face": {
+          "file": "SK_WB_Face_LOD0.fbx",
+          "triangles": 1968,
+          "bounds_cm": [
+            [
+              18.0,
+              -18.8022,
+              66.0017
+            ],
+            [
+              74.0,
+              18.8022,
+              92.25
+            ]
+          ],
+          "materials": [
+            "M_I6_Rubber",
+            "DCH_Optics",
+            "M_I6_Light",
+            "M_I6_Brass",
+            "M_I6_Ceramic",
+            "M_I6_Paint",
+            "DCH_BlueSteel",
+            "M_I6_Steel",
+            "DCH_Graphite"
+          ]
+        },
+        "Antenna": {
+          "file": "SK_WB_Antenna_LOD0.fbx",
+          "triangles": 368,
+          "bounds_cm": [
+            [
+              -64.7833,
+              -17.44,
+              89.8788
+            ],
+            [
+              -43.1603,
+              17.44,
+              113.4
+            ]
+          ],
+          "materials": [
+            "DCH_BlueSteel",
+            "M_I6_Brass",
+            "M_I6_Paint"
+          ]
+        },
+        "Drive": {
+          "file": "SK_WB_Drive_LOD0.fbx",
+          "triangles": 15424,
+          "bounds_cm": [
+            [
+              -71.623,
+              -93.0,
+              56.51
+            ],
+            [
+              58.9022,
+              93.0,
+              101.1952
+            ]
+          ],
+          "materials": [
+            "DCH_Graphite",
+            "DCH_BlueSteel",
+            "M_I6_Ceramic",
+            "M_I6_Paint",
+            "M_I6_Rubber",
+            "M_I6_Brass",
+            "M_I6_Light",
+            "M_I6_Steel",
+            "DCH_Rim"
+          ]
+        },
+        "Mount": {
+          "file": "SK_WB_Mount_LOD0.fbx",
+          "triangles": 2060,
+          "bounds_cm": [
+            [
+              -30.2,
+              -12.2,
+              28.5
+            ],
+            [
+              13.0,
+              12.2,
+              66.8873
+            ]
+          ],
+          "materials": [
+            "M_I6_Steel",
+            "M_I6_Brass",
+            "DCH_Graphite",
+            "DCH_BlueSteel",
+            "M_I6_Rubber",
+            "DCH_Rim"
+          ]
+        },
+        "Weapon": {
+          "file": "SK_WB_Weapon_LOD0.fbx",
+          "triangles": 10160,
+          "bounds_cm": [
+            [
+              -12.0,
+              -8.4504,
+              11.86
+            ],
+            [
+              77.24,
+              8.452,
+              45.526
+            ]
+          ],
+          "materials": [
+            "M_Field",
+            "M_Study_6",
+            "M_I6_Light"
+          ]
+        }
+      }
+    },
+    "LOD1": {
+      "triangles": 13158,
+      "parts": {
+        "Frame": {
+          "file": "SK_WB_Frame_LOD1.fbx",
+          "triangles": 1800,
+          "bounds_cm": [
+            [
+              -74.1533,
+              -64.7966,
+              0.0
+            ],
+            [
+              64.0,
+              64.7966,
+              97.682
+            ]
+          ],
+          "materials": [
+            "DCH_Graphite",
+            "M_I6_Steel",
+            "DCH_BlueSteel",
+            "M_I6_Rubber",
+            "M_I6_Brass",
+            "M_I6_Ceramic",
+            "M_I6_Light",
+            "M_I6_Paint"
+          ]
+        },
+        "Face": {
+          "file": "SK_WB_Face_LOD1.fbx",
+          "triangles": 748,
+          "bounds_cm": [
+            [
+              18.0419,
+              -18.7957,
+              66.1053
+            ],
+            [
+              74.0155,
+              18.7957,
+              92.1983
+            ]
+          ],
+          "materials": [
+            "M_I6_Rubber",
+            "DCH_Optics",
+            "M_I6_Light",
+            "M_I6_Brass",
+            "M_I6_Ceramic",
+            "M_I6_Paint",
+            "DCH_BlueSteel",
+            "M_I6_Steel",
+            "DCH_Graphite"
+          ]
+        },
+        "Antenna": {
+          "file": "SK_WB_Antenna_LOD1.fbx",
+          "triangles": 140,
+          "bounds_cm": [
+            [
+              -64.78,
+              -17.396,
+              89.8921
+            ],
+            [
+              -43.1548,
+              17.44,
+              113.3694
+            ]
+          ],
+          "materials": [
+            "DCH_BlueSteel",
+            "M_I6_Brass",
+            "M_I6_Paint"
+          ]
+        },
+        "Drive": {
+          "file": "SK_WB_Drive_LOD1.fbx",
+          "triangles": 5840,
+          "bounds_cm": [
+            [
+              -71.623,
+              -93.0022,
+              56.7928
+            ],
+            [
+              58.8428,
+              93.0014,
+              101.1686
+            ]
+          ],
+          "materials": [
+            "DCH_Graphite",
+            "DCH_BlueSteel",
+            "M_I6_Ceramic",
+            "M_I6_Paint",
+            "M_I6_Rubber",
+            "M_I6_Brass",
+            "M_I6_Light",
+            "M_I6_Steel",
+            "DCH_Rim"
+          ]
+        },
+        "Mount": {
+          "file": "SK_WB_Mount_LOD1.fbx",
+          "triangles": 782,
+          "bounds_cm": [
+            [
+              -29.98,
+              -12.0,
+              28.6833
+            ],
+            [
+              12.8499,
+              11.98,
+              66.7878
+            ]
+          ],
+          "materials": [
+            "M_I6_Steel",
+            "M_I6_Brass",
+            "DCH_Graphite",
+            "DCH_BlueSteel",
+            "M_I6_Rubber",
+            "DCH_Rim"
+          ]
+        },
+        "Weapon": {
+          "file": "SK_WB_Weapon_LOD1.fbx",
+          "triangles": 3848,
+          "bounds_cm": [
+            [
+              -12.0007,
+              -8.4662,
+              11.9144
+            ],
+            [
+              77.2282,
+              8.4664,
+              45.526
+            ]
+          ],
+          "materials": [
+            "M_Field",
+            "M_Study_6",
+            "M_I6_Light"
+          ]
+        }
+      }
+    },
+    "LOD2": {
+      "triangles": 1320,
+      "parts": {
+        "Frame": {
+          "file": "SK_WB_Frame_LOD2.fbx",
+          "triangles": 416,
+          "bounds_cm": [
+            [
+              -72.0,
+              -78.0,
+              0.0
+            ],
+            [
+              52.0,
+              78.0,
+              97.0
+            ]
+          ],
+          "materials": [
+            "DCH_BlueSteel",
+            "M_I6_Steel",
+            "DCH_Graphite",
+            "M_I6_Brass",
+            "M_I6_Ceramic"
+          ]
+        },
+        "Face": {
+          "file": "SK_WB_Face_LOD2.fbx",
+          "triangles": 96,
+          "bounds_cm": [
+            [
+              18.0,
+              -17.5,
+              67.0
+            ],
+            [
+              73.0,
+              17.5,
+              92.0
+            ]
+          ],
+          "materials": [
+            "M_I6_Ceramic",
+            "DCH_Graphite",
+            "M_I6_Light",
+            "M_I6_Paint"
+          ]
+        },
+        "Antenna": {
+          "file": "SK_WB_Antenna_LOD2.fbx",
+          "triangles": 16,
+          "bounds_cm": [
+            [
+              -62.0,
+              -15.5,
+              88.0
+            ],
+            [
+              -42.0,
+              15.5,
+              113.0
+            ]
+          ],
+          "materials": [
+            "DCH_BlueSteel"
+          ]
+        },
+        "Drive": {
+          "file": "SK_WB_Drive_LOD2.fbx",
+          "triangles": 704,
+          "bounds_cm": [
+            [
+              -69.6498,
+              -92.7078,
+              56.589
+            ],
+            [
+              60.6498,
+              92.7078,
+              97.0
+            ]
+          ],
+          "materials": [
+            "DCH_Graphite",
+            "M_I6_Ceramic",
+            "M_I6_Light",
+            "DCH_BlueSteel",
+            "M_I6_Brass",
+            "M_I6_Steel"
+          ]
+        },
+        "Mount": {
+          "file": "SK_WB_Mount_LOD2.fbx",
+          "triangles": 52,
+          "bounds_cm": [
+            [
+              -10.0,
+              -9.5,
+              42.0
+            ],
+            [
+              10.0,
+              9.5,
+              69.0
+            ]
+          ],
+          "materials": [
+            "DCH_Graphite",
+            "M_I6_Brass",
+            "M_I6_Steel"
+          ]
+        },
+        "Weapon": {
+          "file": "SK_WB_Weapon_LOD2.fbx",
+          "triangles": 36,
+          "bounds_cm": [
+            [
+              -11.5,
+              -5.0,
+              12.5
+            ],
+            [
+              76.0,
+              5.0,
+              41.5
+            ]
+          ],
+          "materials": [
+            "M_I6_Ceramic",
+            "DCH_Graphite",
+            "M_I6_Paint"
+          ]
+        }
+      }
+    }
+  },
+  "collision": {
+    "mode": "query_only",
+    "center_space": "offset_from_joint_in_rest_model_axes",
+    "size_space": "full_extents_in_rest_model_axes",
+    "traffic": "none",
+    "boxes": [
+      {
+        "bone": "chassis",
+        "center_cm": [
+          0,
+          0,
+          0
+        ],
+        "size_cm": [
+          138,
+          37,
+          29
+        ]
+      },
+      {
+        "bone": "brow",
+        "center_cm": [
+          3,
+          0,
+          -1
+        ],
+        "size_cm": [
+          21,
+          23,
+          15
+        ]
+      },
+      {
+        "bone": "swivel",
+        "center_cm": [
+          0,
+          0,
+          -9
+        ],
+        "size_cm": [
+          21,
+          19,
+          17
+        ]
+      },
+      {
+        "bone": "payload",
+        "center_cm": [
+          31.5,
+          0,
+          -15
+        ],
+        "size_cm": [
+          90,
+          17,
+          34
+        ]
+      },
+      {
+        "bone": "strut_-1_0",
+        "center_cm": [
+          0,
+          0,
+          -29
+        ],
+        "size_cm": [
+          6,
+          6,
+          58
+        ]
+      },
+      {
+        "bone": "strut_-1_1",
+        "center_cm": [
+          0,
+          0,
+          -29
+        ],
+        "size_cm": [
+          6,
+          6,
+          58
+        ]
+      },
+      {
+        "bone": "strut_1_0",
+        "center_cm": [
+          0,
+          0,
+          -29
+        ],
+        "size_cm": [
+          6,
+          6,
+          58
+        ]
+      },
+      {
+        "bone": "strut_1_1",
+        "center_cm": [
+          0,
+          0,
+          -29
+        ],
+        "size_cm": [
+          6,
+          6,
+          58
+        ]
+      },
+      {
+        "bone": "Drive_-1_0",
+        "center_cm": [
+          0,
+          0,
+          0
+        ],
+        "size_cm": [
+          28,
+          46,
+          27
+        ]
+      },
+      {
+        "bone": "Drive_-1_1",
+        "center_cm": [
+          0,
+          0,
+          0
+        ],
+        "size_cm": [
+          28,
+          46,
+          27
+        ]
+      },
+      {
+        "bone": "Drive_-1_2",
+        "center_cm": [
+          0,
+          0,
+          0
+        ],
+        "size_cm": [
+          28,
+          46,
+          27
+        ]
+      },
+      {
+        "bone": "Drive_-1_3",
+        "center_cm": [
+          0,
+          0,
+          0
+        ],
+        "size_cm": [
+          28,
+          46,
+          27
+        ]
+      },
+      {
+        "bone": "Drive_1_0",
+        "center_cm": [
+          0,
+          0,
+          0
+        ],
+        "size_cm": [
+          28,
+          46,
+          27
+        ]
+      },
+      {
+        "bone": "Drive_1_1",
+        "center_cm": [
+          0,
+          0,
+          0
+        ],
+        "size_cm": [
+          28,
+          46,
+          27
+        ]
+      },
+      {
+        "bone": "Drive_1_2",
+        "center_cm": [
+          0,
+          0,
+          0
+        ],
+        "size_cm": [
+          28,
+          46,
+          27
+        ]
+      },
+      {
+        "bone": "Drive_1_3",
+        "center_cm": [
+          0,
+          0,
+          0
+        ],
+        "size_cm": [
+          28,
+          46,
+          27
+        ]
+      }
+    ]
+  },
+  "sky": {
+    "file": "SM_WB_Sky.fbx",
+    "triangles": 380,
+    "bounds_cm": [
+      [
+        -73.0,
+        -88.3233,
+        46.5
+      ],
+      [
+        76.0,
+        88.3233,
+        147.0
+      ]
+    ]
+  },
+  "fbx_bytes": {
+    "AS_WB_Bank.fbx": 297964,
+    "AS_WB_Brake.fbx": 261020,
+    "AS_WB_Hover.fbx": 294380,
+    "AS_WB_Land.fbx": 295964,
+    "AS_WB_Takeoff.fbx": 295964,
+    "SK_WB_Antenna_LOD0.fbx": 82204,
+    "SK_WB_Antenna_LOD1.fbx": 76844,
+    "SK_WB_Antenna_LOD2.fbx": 68236,
+    "SK_WB_Drive_LOD0.fbx": 549276,
+    "SK_WB_Drive_LOD1.fbx": 317996,
+    "SK_WB_Drive_LOD2.fbx": 88620,
+    "SK_WB_Face_LOD0.fbx": 137132,
+    "SK_WB_Face_LOD1.fbx": 109484,
+    "SK_WB_Face_LOD2.fbx": 73308,
+    "SK_WB_Frame_LOD0.fbx": 204476,
+    "SK_WB_Frame_LOD1.fbx": 152812,
+    "SK_WB_Frame_LOD2.fbx": 80268,
+    "SK_WB_Mount_LOD0.fbx": 128956,
+    "SK_WB_Mount_LOD1.fbx": 109244,
+    "SK_WB_Mount_LOD2.fbx": 71068,
+    "SK_WB_Weapon_LOD0.fbx": 531244,
+    "SK_WB_Weapon_LOD1.fbx": 246908,
+    "SK_WB_Weapon_LOD2.fbx": 70460,
+    "SM_WB_Sky.fbx": 23852
+  }
+}

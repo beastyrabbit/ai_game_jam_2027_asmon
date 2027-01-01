@@ -235,117 +235,125 @@ def weapon(num):
     return objects
 
 
-targets = {"Watchbill": (f.watchbill, 49, 15, 5), "Sextant": (f.sextant, 9, 23, None)}
-targets["Skim"] = (f.skim, 39, 30, None)
-targets["Towline"] = (f.towline, 50, 18, None)
-if "reverse" in sys.argv:
+if __name__ == "__main__":
     targets = {
-        "Watchbill": (f.watchbill, 71, -9, 5 if "thrust" in sys.argv else 9),
-        "Sextant": (f.sextant, 154, 2, None),
-        "Skim": (f.skim, 147, 21, None),
-        "Towline": (f.towline, 22, -7, None),
+        "Watchbill": (f.watchbill, 49, 15, 5),
+        "Sextant": (f.sextant, 9, 23, None),
     }
-if "rack" in sys.argv:
-    targets = {name: (None, 76, 6, num) for num, (name, _, _) in guns.items()}
-if "fit" in sys.argv:
-    targets = {name: (f.watchbill, 49, 15, num) for num, (name, _, _) in guns.items()}
-if "series" in sys.argv:
-    targets = drive_set.studies
-result = {}
-for name, (build, az, el, num) in targets.items():
-    if "only" in sys.argv and name not in sys.argv:
-        continue
-    kit.reset()
+    targets["Skim"] = (f.skim, 39, 30, None)
+    targets["Towline"] = (f.towline, 50, 18, None)
+    if "reverse" in sys.argv:
+        targets = {
+            "Watchbill": (f.watchbill, 71, -9, 5 if "thrust" in sys.argv else 9),
+            "Sextant": (f.sextant, 154, 2, None),
+            "Skim": (f.skim, 147, 21, None),
+            "Towline": (f.towline, 22, -7, None),
+        }
+    if "rack" in sys.argv:
+        targets = {name: (None, 76, 6, num) for num, (name, _, _) in guns.items()}
+    if "fit" in sys.argv:
+        targets = {
+            name: (f.watchbill, 49, 15, num) for num, (name, _, _) in guns.items()
+        }
     if "series" in sys.argv:
-        link("chassis", (0, 0, 0), "root")
-    if build:
-        if "thrust" in sys.argv:
-            build(thrust.drives[build.__name__])
-            az, el = thrust.angles[build.__name__][int("reverse" in sys.argv)]
-        else:
-            build()
-    else:
-        link("chassis", (0, 0, 0), "root")
-        f.cradle()
-    count = check_rotors()
-    if build:
-        check_structure()
-    if "detail" in sys.argv:
-        group, az, el = thrust.details[build.__name__]
-        geo.pieces[:] = [p for p in geo.pieces if p[0] == group]
-        check_structure()
-        num = None
-    props = weapon(num) if num else []
-    raw = np.array([v for _, _, vs, _ in geo.pieces for v in vs])
-    floor = raw[:, 2].min()
-    points, info = mesh(name, max(np.ptp(raw, axis=0)), 0)
-    for obj in scene.objects:
-        if obj.type != "MESH" or obj in props:
+        targets = drive_set.studies
+    result = {}
+    for name, (build, az, el, num) in targets.items():
+        if "only" in sys.argv and name not in sys.argv:
             continue
-        layer = obj.data.color_attributes["Wear"].data
-        rgba = np.empty((len(layer), 4), "f")
-        layer.foreach_get("color", rgba.ravel())
-        rgba[:, 0] = np.minimum(rgba[:, 0], 0.36 if "Drive_" in obj.name else 0.61)
-        layer.foreach_set("color", rgba.ravel())
-    if props:
-        for obj in props:
-            obj.location.z -= floor
-            points = np.vstack(
-                [
-                    points,
-                    np.array([tuple(v.co + obj.location) for v in obj.data.vertices]),
-                ]
+        kit.reset()
+        if "series" in sys.argv:
+            link("chassis", (0, 0, 0), "root")
+        if build:
+            if "thrust" in sys.argv:
+                build(thrust.drives[build.__name__])
+                az, el = thrust.angles[build.__name__][int("reverse" in sys.argv)]
+            else:
+                build()
+        else:
+            link("chassis", (0, 0, 0), "root")
+            f.cradle()
+        count = check_rotors()
+        if build:
+            check_structure()
+        if "detail" in sys.argv:
+            group, az, el = thrust.details[build.__name__]
+            geo.pieces[:] = [p for p in geo.pieces if p[0] == group]
+            check_structure()
+            num = None
+        props = weapon(num) if num else []
+        raw = np.array([v for _, _, vs, _ in geo.pieces for v in vs])
+        floor = raw[:, 2].min()
+        points, info = mesh(name, max(np.ptp(raw, axis=0)), 0)
+        for obj in scene.objects:
+            if obj.type != "MESH" or obj in props:
+                continue
+            layer = obj.data.color_attributes["Wear"].data
+            rgba = np.empty((len(layer), 4), "f")
+            layer.foreach_get("color", rgba.ravel())
+            rgba[:, 0] = np.minimum(rgba[:, 0], 0.36 if "Drive_" in obj.name else 0.61)
+            layer.foreach_set("color", rgba.ravel())
+        if props:
+            for obj in props:
+                obj.location.z -= floor
+                points = np.vstack(
+                    [
+                        points,
+                        np.array(
+                            [tuple(v.co + obj.location) for v in obj.data.vertices]
+                        ),
+                    ]
+                )
+            # Imported art uses a common origin. Keep its world pose when parenting.
+            shoe = bpy.data.objects[name + "_shoe"]
+            for obj in props:
+                obj.location -= shoe.location
+                obj.parent = shoe
+            if count:
+                bottom = min(
+                    v[2] for key, _, vs, _ in geo.pieces if "_spin_" in key for v in vs
+                )
+                top = max(
+                    v.co.z + obj.location.z + shoe.location.z + floor
+                    for obj in props
+                    for v in obj.data.vertices
+                )
+                info["rotor_clearance_cm"] = round(float(bottom - top), 2)
+                assert bottom > top, name
+            info["weapon"] = guns[num][0]
+            info["weapon_triangles"] = sum(
+                len(p.vertices) - 2 for obj in props for p in obj.data.polygons
             )
-        # Imported art uses a common origin. Keep its world pose when parenting.
-        shoe = bpy.data.objects[name + "_shoe"]
-        for obj in props:
-            obj.location -= shoe.location
-            obj.parent = shoe
-        if count:
-            bottom = min(
-                v[2] for key, _, vs, _ in geo.pieces if "_spin_" in key for v in vs
-            )
-            top = max(
-                v.co.z + obj.location.z + shoe.location.z + floor
-                for obj in props
-                for v in obj.data.vertices
-            )
-            info["rotor_clearance_cm"] = round(float(bottom - top), 2)
-            assert bottom > top, name
-        info["weapon"] = guns[num][0]
-        info["weapon_triangles"] = sum(
-            len(p.vertices) - 2 for obj in props for p in obj.data.polygons
+        info.update(
+            rotors=count,
+            dimensions=np.ptp(points, axis=0).round(2).tolist(),
+            total=info["triangles"] + info.get("weapon_triangles", 0),
         )
-    info.update(
-        rotors=count,
-        dimensions=np.ptp(points, axis=0).round(2).tolist(),
-        total=info["triangles"] + info.get("weapon_triangles", 0),
-    )
-    if "thrust" in sys.argv and build:
-        info["parts"] = list(dict.fromkeys(p[0] for p in geo.pieces))
-        info["drives"] = sum(key.startswith("Drive_") for key in info["parts"])
-        assert count == 0 and info["drives"] == (
-            1 if "detail" in sys.argv else thrust.stations[build.__name__]
+        if "thrust" in sys.argv and build:
+            info["parts"] = list(dict.fromkeys(p[0] for p in geo.pieces))
+            info["drives"] = sum(key.startswith("Drive_") for key in info["parts"])
+            assert count == 0 and info["drives"] == (
+                1 if "detail" in sys.argv else thrust.stations[build.__name__]
+            )
+        assert info["total"] <= 40000, (name, info["total"])
+        result[name] = info
+        print(name, info, flush=True)
+        if "check" in sys.argv:
+            continue
+        lights(max(np.ptp(points, axis=0)), (points.max(0) + points.min(0)) * 0.5)
+        quality = (1240, 670, 12) if "rack" in sys.argv else (1824, 1220, 20)
+        if "reverse" in sys.argv or "detail" in sys.argv:
+            quality = (1060, 730, 12)
+        if "detail" in sys.argv or "series" in sys.argv:
+            quality = (840, 810, 14)
+        shot(scene, points, az, el, name, *((814, 510, 4) if quick else quality))
+    (
+        OUT
+        / (
+            "fit.json"
+            if "fit" in sys.argv
+            else "rack.json"
+            if "rack" in sys.argv
+            else "hangar.json"
         )
-    assert info["total"] <= 40000, (name, info["total"])
-    result[name] = info
-    print(name, info, flush=True)
-    if "check" in sys.argv:
-        continue
-    lights(max(np.ptp(points, axis=0)), (points.max(0) + points.min(0)) * 0.5)
-    quality = (1240, 670, 12) if "rack" in sys.argv else (1824, 1220, 20)
-    if "reverse" in sys.argv or "detail" in sys.argv:
-        quality = (1060, 730, 12)
-    if "detail" in sys.argv or "series" in sys.argv:
-        quality = (840, 810, 14)
-    shot(scene, points, az, el, name, *((814, 510, 4) if quick else quality))
-(
-    OUT
-    / (
-        "fit.json"
-        if "fit" in sys.argv
-        else "rack.json"
-        if "rack" in sys.argv
-        else "hangar.json"
-    )
-).write_text(json.dumps(result, indent=2) + "\n")
+    ).write_text(json.dumps(result, indent=2) + "\n")

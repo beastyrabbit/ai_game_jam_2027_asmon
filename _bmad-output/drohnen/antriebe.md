@@ -2,7 +2,7 @@
 
 **Am 2. Januar 2027 hat der User die Richtung der vier neuen Antriebe mit „ja“ bestätigt.** Die Rettungsdrohne bleibt unverändert.
 
-[Zehn Antriebsformen im Vergleich](antriebe.webp) · [Werkbank](../spieldetails/drohnen.md)
+[Watchbill im Flug](watchbill.md) · [Zehn Antriebsformen im Vergleich](antriebe.webp) · [Werkbank](../spieldetails/drohnen.md)
 
 ## Vierte Auswahl
 
@@ -42,7 +42,7 @@ R06 hat drei eigene Ursprünge für die Splitter. Ihre Oberflächen bleiben in d
 
 - Blender prüft die Zahl der Module und die Abwesenheit der alten Rotorgruppen. Alle 22 Antriebsmodule haben eigene Ursprünge. Ihre Oberflächen schneiden in der gezeigten Stellung keine benachbarten Antriebsmodule. Der Kontakttest der dritten Auswahl prüft die festen Aufbauten und zusätzlich die vier isolierten Beispielmodule. Die Detailansichten stammen direkt aus der Geometrie der jeweiligen Drohne.
 - Die sechs eigenen Waffenstudien wurden erneut an Watchbill eingesetzt. Die vollständigen Modelle reichen von 29.216 Dreiecken mit Linie bis 39.012 mit Patience. Die Waffen bleiben Vorschläge. Es gibt keine Änderung an Rezepten oder Spielcode.
-- Die Bilder sind statische 3D-Studien. Die oben beschriebenen Bewegungen und Umgebungseffekte sind noch offen. Einzelgelenke, Freigang über die gesamte Bewegung, Schwerpunkt, Fernformen, Erkennbarkeit im Spiel, FBX und Paketgröße sind vor dem Einbau zu prüfen. Das Ziel bleibt unter 25 MB gepackt bei vorläufig höchstens 40 MB für die Familie.
+- Die Bilder sind statische 3D-Studien. Den späteren Stand von Watchbill zeigt die [Flugprobe](watchbill.md). Die oben beschriebenen Bewegungen und Umgebungseffekte sind noch offen. Einzelgelenke, Freigang über die gesamte Bewegung, Schwerpunkt, Fernformen, Erkennbarkeit im Spiel, FBX und Paketgröße sind vor dem Einbau zu prüfen. Das Ziel bleibt unter 25 MB gepackt bei vorläufig höchstens 40 MB für die Familie.
 
 ## Nachbauen
 

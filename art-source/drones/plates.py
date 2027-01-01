@@ -158,6 +158,26 @@ def drive_board():
     board.save(out / "antriebe.webp", quality=92, method=6)
 
 
+def flight_board():
+    board = studio(1560, 1700, 0.48)
+    draw = ImageDraw.Draw(board)
+    text(board, 60, 74, "06", 66, gold, mono)
+    text(board, 176, 72, "WATCHBILL", 76)
+    text(board, 1500, 74, "8 VEKTORDÜSEN", 42, faint, mono, "rm")
+    draw.line((60, 140, 1500, 140), edge, 2)
+    draw.line((60, 140, 150, 140), gold, 5)
+    render(board, "Flight", 780, 553, 1430, 775)
+    for i, (name, title) in enumerate([("Bank", "Kurvenflug"), ("Park", "Gelandet")]):
+        x = 408 + i * 744
+        draw.line((x - 348, 1012, x + 348, 1012), edge, 2)
+        text(board, x, 1078, title, 46, gold, bold, "mm")
+        render(board, name, x, 1388, 692, 484)
+    board.save(out / "watchbill.webp", quality=94, method=6)
+
+
+if "flight" in sys.argv:
+    flight_board()
+    sys.exit(0)
 records = json.loads((src / "hangar.json").read_text())
 if "series" in sys.argv:
     drive_board()

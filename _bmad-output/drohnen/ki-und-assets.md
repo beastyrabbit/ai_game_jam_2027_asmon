@@ -28,3 +28,9 @@ OpenAI Codex (gpt-6.3-astra) in T3 Code für die Auswertung der Rückmeldung zum
 ## Zehn Antriebe · 2. Januar 2027
 
 OpenAI Codex (gpt-6.3-astra) in T3 Code für die Umsetzung der sechs weiteren Vorschläge aus 96debb6c, Kontaktprüfungen, Tafel und Dokumentation. Eigene vier Detailmodelle, Werkstoffe, Geometriehilfen und Licht aus der vierten Auswahl. Blender 5.3.1 mit Python, BMesh, NumPy und Cycles, Pillow, DejaVu Sans und ImageMagick wie oben. Keine externen Modelle oder Texturen, Bildanfragen, Live-KI-Tests oder Käufe.
+
+## Watchbill · 2. Januar 2027
+
+- OpenAI Codex (gpt-6.3-astra) in T3 Code für die modulare Fassung, Landebeine, bewegliche Schubklappen, Flugbewegungen, Detailstufen, Fernform, Abfrageboxen, Export, Rückimporttests, Bilder, Flugprobe und Dokumentation.
+- Eigene Watchbill mit Vektordüsen aus 96debb6c und Patience an der Bauchlafette aus 8f4286f0. Werkstoffe der Helmprobe, der Rettungsdrohne und der eigenen Waffenstudien wie oben. Eigene Bibliotheken blkit, rigkit, delivery und der Import aus check_ground. Herkunft der gemeinsamen Quellen im [Modellprotokoll](../modelle/ki-und-assets.md).
+- Blender 5.3.1 mit Python, BMesh, NumPy und Cycles. Pillow, DejaVu Sans und ImageMagick wie bei der ersten Tafel. FFmpeg mit libx264 und ffprobe für den stummen Vorschaufilm und die Prüfung. Keine neuen fremden Assets, Bildanfragen, Live-KI-Tests oder Käufe.
