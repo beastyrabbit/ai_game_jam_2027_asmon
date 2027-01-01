@@ -32,7 +32,20 @@ if "crop" in sys.argv:
     sc.render.use_border = sc.render.use_crop_to_border = True
     sc.render.border_min_x, sc.render.border_max_x = 0.45, 0.90
     sc.render.border_min_y, sc.render.border_max_y = 0.11, 0.68
-for view in ("Ufer", "Wurzel"):
+views = ("Ufer", "Wurzel")
+if "macro" in sys.argv:
+    sc.view_layers[0].update()
+    mushrooms = [ob for ob in sc.objects if ob.data == cap]
+    group = [ob for ob in mushrooms if ob.location.x < 0]
+    if group:
+        target = sum((ob.matrix_world.translation for ob in group), V()) / len(group)
+        camera("Pilz", target + V((-133, -137, 72)), target + V((-11, -4, 4)), 49)
+    camera("Rinde", (-30, -38, 129), (197, 252, 174), 43)
+    views = ("Pilz", "Rinde") if group else ("Rinde",)
+    sc.render.resolution_x, sc.render.resolution_y = (
+        (760, 530) if "draft" in sys.argv else (1200, 840)
+    )
+for view in views:
     if "only" in sys.argv and view not in sys.argv:
         continue
     sc.camera = sc.objects[view]

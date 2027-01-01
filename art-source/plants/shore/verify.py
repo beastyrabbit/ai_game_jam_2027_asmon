@@ -26,7 +26,6 @@ print(
 for m in bpy.data.meshes:
     print(m.name, len(m.loop_triangles), m.users)
     assert not m.validate(), m.name
-print("OK", src.stat().st_size)
 from mathutils.bvhtree import BVHTree
 
 
@@ -43,3 +42,40 @@ for ob in objects:
     if ob.name.startswith(("SM_Nah_Baumpilz", "SM_Nah_Wurzel")):
         print(ob.name, len(wood.overlap(geometry(ob))))
         assert ob.parent == tree and wood.overlap(geometry(ob))
+
+# Check the primary roots even where the bank continues beyond the study border.
+exec(Path(__file__).with_name("terrain.py").read_text())
+root = next(o for o in objects if o.name.startswith("SM_Nah_Wurzel"))
+import bmesh
+
+bm = bmesh.new()
+bm.from_mesh(root.data)
+seen = set()
+embedded = []
+for v in bm.verts:
+    if v in seen:
+        continue
+    group = [v]
+    seen.add(v)
+    for x in group:
+        for edge in x.link_edges:
+            other = edge.other_vert(x)
+            if other not in seen:
+                seen.add(other)
+                group.append(other)
+    if len(group) == 26 * 23:
+        tip = min((root.matrix_world @ x.co for x in group), key=lambda p: p.z)
+        embedded.append(ground(tip.x, tip.y) - tip.z)
+bm.free()
+assert len(embedded) == (9 if "Geflecht" in root.name else 7)
+assert min(embedded) > 0, embedded
+print("Primary roots in soil", len(embedded), min(embedded))
+
+if any(o.name.startswith("SM_Nah_Baumpilz") for o in objects):
+    for channel in ("Farbe", "Relief"):
+        im = next(i for i in pics if i.filepath.endswith("T_Pilz_" + channel + ".png"))
+        assert tuple(im.size) == (768, 384)
+        assert im.colorspace_settings.name == (
+            "sRGB" if channel == "Farbe" else "Non-Color"
+        )
+print("OK", src.stat().st_size)

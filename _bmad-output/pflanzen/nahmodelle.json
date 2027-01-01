@@ -39,52 +39,52 @@
       5368,
       1150
     ],
-    "bytes": 7242556,
+    "bytes": 7245724,
     "collision": 10,
     "height_cm": 1600
   },
   "SM_Nah_Wurzel_Bogen": {
     "triangles": [
-      14756,
+      16436,
       3108,
       672,
       140
     ],
-    "bytes": 593628,
+    "bytes": 641068,
     "collision": 21,
-    "height_cm": 586
+    "height_cm": 629
   },
   "SM_Nah_Wurzel_Flut": {
     "triangles": [
-      14756,
+      16436,
       3108,
       672,
       140
     ],
-    "bytes": 594908,
+    "bytes": 642716,
     "collision": 21,
-    "height_cm": 517
+    "height_cm": 570
   },
   "SM_Nah_Wurzel_Geflecht": {
     "triangles": [
-      25200,
+      26568,
       4860,
       1044,
       180
     ],
-    "bytes": 955084,
+    "bytes": 997884,
     "collision": 27,
-    "height_cm": 588
+    "height_cm": 620
   },
   "SM_Nah_Baumpilz": {
     "triangles": [
-      2368,
-      688,
-      86,
-      44
+      5952,
+      1120,
+      252,
+      72
     ],
-    "bytes": 119356,
+    "bytes": 233500,
     "collision": 0,
-    "height_cm": 23
+    "height_cm": 30
   }
 }

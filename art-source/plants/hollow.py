@@ -2,6 +2,7 @@
 
 from math import atan2
 import bmesh
+from mathutils import noise
 
 
 def hollow_tree(items):
@@ -173,7 +174,21 @@ def hollow_tree(items):
         start = len(shape.points)
         for v in shell.vertices:
             x, y, z = v.co
-            shape.point(v.co.copy(), 0, (atan2(y, x) + pi) / tau, (z + 0.74) / 16.2)
+            grain = V(
+                (x * 2.6 + 0.32 * sin(1.8 * z), y * 2.6 + 0.27 * cos(2.2 * z), z * 0.63)
+            )
+            crack = abs(noise.noise(grain, noise_basis="PERLIN_NEW"))
+            h = (
+                0.121 * min(crack, 0.62)
+                - 0.032 * max(0, 1 - crack * 6)
+                + 0.016 * noise.noise(grain * 3.5)
+            )
+            shape.point(
+                v.co + v.normal * h * (1, 0.7, 0.25, 0)[level],
+                0,
+                (atan2(y, x) + pi) / tau,
+                (z + 0.74) / 16.2,
+            )
         shape.faces.extend(tuple(start + i for i in f.vertices) for f in shell.polygons)
         shape.hulls = hulls
         result.append(shape)

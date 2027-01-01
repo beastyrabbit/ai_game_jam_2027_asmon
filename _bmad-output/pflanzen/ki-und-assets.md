@@ -87,3 +87,7 @@ Codex hat den Bildausschnitt des Nutzers mit der Uferprobe verglichen und mit Py
 ### Wechselbare Wurzeln und Pilze
 
 Codex hat mit Python und Blender 5.3.1 drei eigene Wurzelformen für denselben Hohlstamm gebaut, die selbst erstellte Pilzkappe aus pond.py als Einzelteil angepasst und ihre Verteilung auf der Rinde programmiert. Die kleinen Farne und die Oberflächen stammen aus den oben aufgeführten Quellen. Keine zusätzlichen Fremddaten. Die Vergleichsbilder sind eigene Blender-Aufnahmen.
+
+### Rinde, Wurzeln und Pilzoberflächen
+
+Codex hat in Blender und Python die Holzform, Wurzeln und Pilzkappen überarbeitet und die Ansatzpunkte geprüft. Die beiden Pilzbilder entstanden mit NumPy und Pillow aus selbst erstellten Mustern. Die drei Rindenbilder sind neue Ableitungen der oben aufgeführten CC0-Weidenrinde von Poly Haven. Keine neuen fremden Modelle oder Bilder. Die Nahaufnahmen stammen aus Blender. Context7 diente zum Nachschlagen der offiziellen Unreal-Dokumentation zur automatischen Platzierung.

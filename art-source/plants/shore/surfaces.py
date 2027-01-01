@@ -119,6 +119,32 @@ def organic(key, sparse=False):
         col = tint(col, (0.49, 0.51, 0.51))
     if bark:
         normal = relief(tex(name, "disp", tile(26), True), 0.18, normal)
+    if sparse:
+        # Furrows run up the bole. Broad channels collect moisture and shade.
+        coord = node("VectorMath", geo.outputs["Position"], (0.049, 0.049, 0.011))
+        coord.operation = "MULTIPLY"
+        grain = node("TexNoise", coord.outputs[0])
+        grain.inputs["Scale"].default_value = 1
+        grain.inputs["Detail"].default_value = 4.5
+        grain.inputs["Distortion"].default_value = 0.31
+        channel = remap(grain.outputs[0], 0.34, 0.59)
+        split = remap(grain.outputs[0], 0.43, 0.485)
+        coarse = tex(name, "disp", uv, True)
+        stain = mul(
+            remap(coarse, 0.19, 0.72, 0.42, 1.42), remap(channel, 0, 1, 0.32, 1.22)
+        )
+        col = mix(stain, tint(col, (0.17, 0.145, 0.12)), tint(col, (1.13, 1.08, 0.97)))
+        col = mix(
+            remap(turbulence(52), 0.28, 0.73),
+            tint(col, (0.59, 0.48, 0.41)),
+            tint(col, (1.48, 1.55, 1.52)),
+        )
+        normal = relief(plus(mul(split, 0.4), channel), 2.15, normal)
+        normal = relief(tex(name, "disp", tile(43), True), 0.44, normal)
+        rough = remap(
+            plus(mul(channel, 0.53), mul(rough, 0.47)), 0.25, 0.95, 0.91, 0.54
+        )
+        setin(bs, "Specular IOR Level", 0.27)
     if leaf:
         age = turbulence(85)
         if key == "pad":

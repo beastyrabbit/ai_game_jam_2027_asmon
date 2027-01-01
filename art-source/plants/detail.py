@@ -316,7 +316,15 @@ for kind, key in enumerate(ROOTS):
         "SM_Nah_Wurzel_" + key, [root_fan(kind, l) for l in range(4)], dest
     )
     group.location = (5200, 0 if not kind else kind * 1450, 0)
-group, _ = export("SM_Nah_Baumpilz", [bracket(l) for l in range(4)], dest)
+exec((src / "bracket_material.py").read_text())
+# Export only the slot. The FBX writer stores absolute paths for linked images.
+mat = bpy.data.materials.new("M_Baumpilz")
+group, caps = export("SM_Nah_Baumpilz", [bracket(l) for l in range(4)], dest)
+mat.name = "Unused slot"
+surface = bracket_material()
+for ob in caps:
+    ob.data.materials[0] = surface
+bpy.data.materials.remove(mat)
 group.location = (5200, -800, 0)
 print(report, flush=True)
 (docs / "nahmodelle.json").write_text(json.dumps(report, indent=2) + "\n")

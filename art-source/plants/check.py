@@ -129,7 +129,7 @@ if "detail" in sys.argv:
                     for j in links[i] - visited:
                         visited.add(j)
                         group.append(j)
-                if len(group) == (26 * 15, 16 * 9, 6 * 6, 4 * 4)[level]:
+                if len(group) == (26 * 23, 16 * 9, 6 * 6, 4 * 4)[level]:
                     assert contact.intersection(group), (key, level)
                     attached += 1
             assert attached == count, (key, level, attached)
