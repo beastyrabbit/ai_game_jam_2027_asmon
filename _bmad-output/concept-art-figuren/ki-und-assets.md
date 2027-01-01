@@ -118,3 +118,7 @@ Codex (gpt-6.3-astra) für die fünf Formen, [Bildanweisung](seidenmantis-02.txt
 ## Seidenmantis 03
 
 Codex (gpt-6.3-astra) für Körperbau, [Bildanweisung](seidenmantis-03.txt) und Sichtprüfung. Eine Anfrage über CLIProxyAPI mit gpt-image-2.6-sunburst, high. Ein [Bild](seidenmantis-03.webp), 1756 × 896. Eigene Vorlagen aus seidenmantis-02-roh.webp und 14-nest.webp. Pillow für Ausschnitt und WebP. Keine fremden Assets.
+
+## Tender Ovid 01
+
+OpenAI Codex (gpt-6.3-astra) für vier Figurenideen, [Bildanweisung](ovid-01.txt) und Sichtprüfung. Eine Anfrage über CLIProxyAPI mit gpt-image-2.6-sunburst, high. Ein [Rohbogen](ovid-01-roh.webp), 1536 × 1024. Eigene Stilvorlage trupp-06.png. Pillow für WebP und [Nummerierung](ovid-01.webp). GNU FreeSans Bold, GPL mit Schriftausnahme.

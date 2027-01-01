@@ -230,3 +230,7 @@ Der Nutzer wünscht vor allem mehr Masse am Körper. [Vergleich](seidenmantis-02
 ## Seidenmantis · großer Eileib
 
 Dem Nutzer gefällt Körperform 01. Gewünscht sind ein sehr großer Hinterleib und mehr Beine zum Festhalten, eventuell auch mehrere Armpaare. Der Nutzer hat [Variante 3](seidenmantis-03.webp) vorläufig als Grundlage für die Brutmutter bestätigt. Sie hat vier Beinpaare, zwei große Sicheln und zwei kurze Arme für die Eier. Seidenstränge tragen den Eileib an der Decke mit. Am Boden sind acht Füße zu sehen, oben nur sechs Haken. Vor der Modellierung die Position des hintersten Beinpaars und den geringen Bodenabstand des Bauchs beim Laufen klären.
+
+## Tender Ovid · erster Vergleich
+
+[Vier Entwürfe mit offenem Gesicht](ovid-01.webp). 01 Werkmeister, 02 Siegelpriester, 03 Feldmechaniker, 04 alter Hüter. Alle vier tragen Werkzeug und ein Räuchergefäß aus einem Ölkännchen. Auswahl offen.

@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 19:16 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 19:22 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -55,15 +55,15 @@ Stand 2027-01-01 19:16 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Concept Art: Figuren und Gegner | `concept-art-figuren/` | **Brutmutter bestätigt: Seidenmantis, `seidenmantis-03.webp`.** 36 Rüstungen und Hirte ebenfalls. Jetzt Tender Ovid |
 | Concept Art: Titel und Logo | `concept-art-titel/` | **Vorläufig fertig**, vom User bestätigt. Titelbild `relikt-dch.webp`, Schriftzug `titel-marken.png`, Spielsymbol `zeichen-11.png`, Abzeichen `clemency-4.webp`. Reinzeichnung nach den 3D-Modellen |
 | Wissen zu Bild- und Videogeneratoren | nur lokal | **Fertig**, Leitfaden an Concept Art gegeben |
-| 3D-Pflanzen | `pflanzen/ufer.md` auf Branch `jam/pflanzen` | **Referenzecke 10 x 10 m am Ufer fertig, Commit ff36fed, liegt beim User.** Übertragung erst nach seinem Ja |
+| 3D-Pflanzen | `pflanzen/ufer.md` auf Branch `jam/pflanzen` | Referenzecke am Ufer, ff36fed: **Gräser, Wildwuchs und Totholz gefallen dem User sehr gut.** Der Hohlstamm am Ufer sah ihm seltsam aus und wird neu gebaut. Übertragung nach seinem Ja |
 | Technik und Engine | `technik/` auf Branch `jam/technik` | **Der User hat den Schießraum gespielt: "insgesamt nicht schlecht".** Seine Wünsche sind geschrieben, f7e39f0: Rolle, Rutschen, Kameraruck, mehr Effekte, 10 % schneller, Ich-Perspektive zum Testen. Neue Testfassung wird gebaut |
 | 3D-Modelle | `modelle/` auf Branch `jam/modelle` | **Rüstungsteile lassen sich wechseln** und sind jetzt klein genug: roh 1,4 bis 1,5 MB je Rüstung, 36 Rüstungen hochgerechnet 58,6 MB, Commit 548e8d3. Nah noch zu grob. Jetzt Probe in neuer Qualität am Helm von 01 Mittel, danach Härtetest. Zehn Waffenentwürfe liegen beim User |
-| 3D-Welt | `welt-modelle/referenz-deck.md` auf Branch `jam/welt` | **Referenzecke am Landedeck fertig, Commit ce2d144, liegt beim User.** In dieser Dichte bräuchte die Welt 123 bis 252 MB statt 90, daher enger teilen und nur nahe Dinge so fein. Übertragung erst nach seinem Ja |
+| 3D-Welt | `welt-modelle/referenz-deck.md` auf Branch `jam/welt` | Referenzecke am Landedeck fertig, ce2d144, liegt beim User. Störender Glanz auf Böden, Decken und Lampe ist behoben. In dieser Dichte bräuchte die Welt 123 bis 252 MB statt 90, daher enger teilen. Übertragung nach seinem Ja |
 | Unreal-Funktionen nutzen | `technik/unreal-funktionen.md`, `technik/unreal-anleitungen.md` | fertig: Entscheidung je Funktion, Lizenzen, elf Aufträge U1 bis U11, Anleitungen aus 37 Videos |
-| Quests und Dialoge programmieren | Branch `jam/quests` | gestartet mit Gemini Neon, Auftrag Q1: der Kern von H1 bis H9 mit großer Welle, Dialogen und Ende |
+| Quests und Dialoge programmieren | Branch `jam/quests` | Q1 geschrieben: ganzer Kern von H1 bis H9, 141 Dialogzeilen, große Welle, Ende, Commit 95c9ccb. Bindet gerade das Speichern an |
 | Grok testen | Branch `jam/grok-test` | gestartet mit Grok 4.7: Monsterbilder, ein 3D-Kopf, eine Code-Prüfung. Danach Entscheidung, wofür wir Grok einsetzen |
-| Bau und Test | Branch `jam/bau` | `jam/technik` und `jam/spiel` zusammengeführt, 883c4ad. Jetzt mit Vorrang die neue Testfassung des Schießraums, danach Import der echten Welt |
-| Menüs programmieren | Branch `jam/menue` | gestartet mit Gemini Neon, Auftrag I3: Hauptmenü, Escape-Menü, Einstellungen, Mitwirkende |
+| Bau und Test | Branch `jam/bau` | **Zusammengeführter Stand kompiliert**, 883c4ad. Läufer erfolgreich in Unreal importiert, alle 51 Knochen. Neue Testfassung des Schießraums kompiliert und wird getestet, danach die echte Welt |
+| Menüs programmieren | Branch `jam/menue` | I3 geschrieben: Hauptmenü mit pendelnden Marken, Escape-Menü, Einstellungen, Mitwirkende, Commit 511d392. Bindet gerade "Spielen" an, danach I4b: Figur, Tasche, Ansehen |
 | Programmierung | Branch `jam/spiel` | Spielen ohne Server und Speichern geschrieben, Commit 7ca93e4, **nicht kompiliert**. Jetzt I4a: Tasche, Ausrüstung, Umbau, Seele und Beute ohne Fenster |
 
 ## Nächste Schritte
@@ -96,12 +96,12 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | Zielen durch das Visier (Auftrag Z1) | `jam/bau` zusammengeführt | bei der Programmierung nach den Anzeigewerten, danach Test im Schießraum |
 | 3D: Referenz-Visier Marksman Prism auf dem Sturmgewehr | Probe am Helm fertig | bei 3D-Modelle vorgemerkt, erst nach dem Ja des Users die übrigen |
 | Q1: Quests, Dialoge, große Welle | Story fertig, Kernkarte läuft | **läuft**. The Porter und Brutmutter vorerst als zäher Ersatzgegner |
-| `jam/quests` und `jam/menue` mit `jam/spiel` zusammenführen und kompilieren | Q1 und I3 fertig, Gegenprüfung, Bau-PC frei | danach, bei der Programmierung |
+| `jam/quests` und `jam/menue` mit `jam/spiel` zusammenführen und kompilieren | beide fertig, Gegenprüfung | gewünschte Anschlüsse in `technik/uebergabe-quests.md` und `uebergabe-menue.md` auf den Branches: Interaktionstaste, Untertitel, Questziel, Tastenbelegung, Unstuck. Macht die Programmierung, sobald die Technik OutpostCharacter freigibt |
 | W1: echte Welt und Pflanzen laden | `welt-modelle/einbau.md`, `pflanzen/README.md`, Importwerkzeug | geschrieben, gegengelesen und korrigiert, Commit ec3a02b. Erster Import folgt auf dem Bau-PC |
 | W2: Luke, Bulldozer, Uhr mit Glocke, Bodenbruch | W1 | geschrieben, wartet auf den ersten Bau. Aufzug danach als Auftrag 9 |
 | Auftrag 8: Spielen ohne Server, Speichern | Kernkarte läuft | geschrieben, wartet auf den Bau |
 | I4a: Tasche, Ausrüstung, Umbau, Seele, Beute | Entwurf freigegeben | **läuft** |
-| 3D: Brutmutter | Entwurf bestätigt | nach dem Ja des Users zur Probe am Helm, dann mit demselben Verfahren |
+| 3D: Brutmutter | Entwurf bestätigt: `seidenmantis-03.webp`, Hinweise in `concept-art-figuren/entscheidungen.md` | nach der Probe am Helm, mit demselben Verfahren |
 | Zusammenführen, bauen, importieren, packen, Lasttest | Bau-PC frei | **läuft**. Im Paket fehlen noch die Visual-C++-Dateien, ohne sie startet das Spiel auf frischem Windows vermutlich nicht |
 | Kartenbilder aus der fertigen Welt neu aufnehmen, dazu Galerie und Wendelschacht | Kern in Unreal mit echten Modellen | später, bis dahin gelten die Bilder des Rohbaus |
 | Texte auf Deutsch, danach weitere Sprachen | Texte des Kerns haben sich im Spiel bewährt | später. 17 Sprachen, Prüfung durch Menschen nötig |
