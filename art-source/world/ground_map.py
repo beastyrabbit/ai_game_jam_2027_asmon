@@ -9,7 +9,7 @@ from pathlib import Path
 
 import numpy as np
 from numpy import cos, hypot, sin
-from terrain import EAST, MASKS, NORTH, ROOT, SOUTH, STEP, WEST
+from terrain import EAST, MASKS, NORTH, ROOT, SOUTH, STEP, WEST, image_name
 
 ROUTES = {
     "arrival": (8, [(-38, 230), (-38, 88)]),
@@ -74,7 +74,7 @@ def png(name, values, bits):
     data = b"".join(
         b"\0" + row.tobytes() for row in values.astype(">u2" if bits == 16 else "u1")
     )
-    (ROOT / (name + ".png")).write_bytes(
+    (ROOT / image_name(name)).write_bytes(
         b"\x89PNG\r\n\x1a\n"
         + chunk(b"IHDR", header)
         + chunk(b"IDAT", zlib.compress(data, 9))
@@ -142,10 +142,17 @@ def build(items):
         z = mix(
             z, target, smooth((15 - hypot(np.maximum(0, dx), np.maximum(0, dy))) / 15)
         )
+    # Keep the north foundation flush to the outside of the wall.
+    z[(y == 88) & (x >= -90) & (x <= 66) & ((x < -74) | (x > -2))] = -0.025
     # Eroded rim. Its steep inner band continues around all four corners.
     edge = np.minimum.reduce([x - WEST, EAST - x, y - SOUTH, NORTH - y])
-    lip = 11.8 + 0.65 * sin(x / 14 + y / 23) + 0.38 * grain
-    z += lip * smooth((13 - edge) / 7) + smooth((22 - edge) / 10) * (1.3 + 0.6 * wash)
+    spur = 0.5 + 0.5 * cos(0.063 * x + 0.051 * y + wash * 0.9)
+    ridge = 0.5 + 0.5 * sin(0.15 * x - 0.12 * y + 0.8 * grain)
+    lip = 11.9 + 2.6 * ridge + 1.05 * wash
+    z += lip * smooth((13 - edge + grain * 0.46) / 7)
+    z += smooth((30 - edge - 7 * wash) / 19) * (1 + 5.9 * spur**2 + 1.8 * ridge)
+    z += smooth((11 - edge) / 8) * (0.9 + 2.7 * spur * ridge)
+
     path = smooth((1.5 - road + 0.28 * grain) / 2.3)
     mud = np.clip(
         0.24

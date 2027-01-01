@@ -51,12 +51,18 @@ def measure(plants):
         "descent/szene",
         "brut/hoehle",
         "horizon/ende",
+        "terrain/szene",
     ):
         manifest = read(ART / (path + ".json"))
         rows = manifest["instances"]
         meshes = {r["mesh"] for r in rows}
         assert meshes <= triangles.keys(), meshes - triangles.keys()
-        if path == "horizon/ende":
+        if path == "terrain/szene":
+            solid = {r["mesh"] for r in rows if r["useUCX"]}
+            assert len(solid) == 28 and all(k.startswith("SM_Terrain_Ground") for k in solid)
+            assert len(rows) == len(meshes) == 31 and meshes - solid == set(manifest["nonBlocking"])
+            costs = [sum(triangles[m][min(lod, len(triangles[m]) - 1)] for m in meshes) for lod in range(3)]
+        elif path == "horizon/ende":
             assert len(rows) == len(meshes) == 4 and set(manifest["nonBlocking"]) == meshes
             assert len(set(manifest["order"])) == 3 and manifest["order"] == [r["switch"] for r in rows[:3]]
             assert all(r["hidden"] for r in rows[:3]) and not any(r["collision"] for r in rows)
@@ -71,6 +77,8 @@ def measure(plants):
             "uniqueWorldFbxBytes": sum(files.get(m, 0) for m in meshes),
             "triangles": costs,
         }
+        if path == "terrain/szene":
+            continue
         if path.endswith("/szene"):
             name = path.split("/")[0]
             assert {r["zone"] for r in rows} <= zones

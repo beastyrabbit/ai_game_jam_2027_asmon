@@ -1,0 +1,46 @@
+{
+ "images": [
+  "H_Terrain_mud.png",
+  "H_Terrain_moss.png",
+  "H_Terrain_litter.png",
+  "H_Terrain_path.png",
+  "H_Terrain_bank.png"
+ ],
+ "sRGB": false,
+ "uv": 0,
+ "address": "clamp",
+ "floorCm": 164,
+ "mossCm": 72,
+ "roughnessDryWet": [
+  0.72,
+  0.19
+ ],
+ "bankCoat": 0.36,
+ "linearTint": {
+  "litter": [
+   0.84,
+   0.63,
+   0.46
+  ],
+  "mud": [
+   0.42,
+   0.32,
+   0.28
+  ],
+  "moss": [
+   0.58,
+   0.52,
+   0.27
+  ],
+  "path": [
+   0.42,
+   0.32,
+   0.28
+  ],
+  "wet": [
+   0.48,
+   0.55,
+   0.57
+  ]
+ }
+}

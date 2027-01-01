@@ -74,7 +74,9 @@ def cast(scene, folder, marks):
     bpy.context.view_layer.update()
     deps = bpy.context.evaluated_depsgraph_get()
     pieces = [
-        bpy.data.meshes.new_from_object(obj.evaluated_get(deps)) for obj in b.objects if obj.type == "MESH"
+        bpy.data.meshes.new_from_object(obj.evaluated_get(deps))
+        for obj in b.objects
+        if obj.type == "MESH"
     ]
     for obj in b.objects:
         if obj.name in scene.collection.objects:
@@ -94,15 +96,22 @@ def cast(scene, folder, marks):
     return actors
 
 
-def landscape(site, art):
+def landscape(site, art, core=False):
     plants = art / "plants"
-    site.rows.extend(
-        r for r in read(art / "export/plants/kern.json")["instances"] if r["zone"] == "wald_sued"
-    )
-    for row in site.rows:
-        if row["zone"] == "wald_sued":
-            row["minLOD"] = 2
-    site.load(plants, art / "export/plants/T_Wetland.png")
+    if core:
+        from reference.woodland import woodland
+
+        woodland(site, art)
+    else:
+        site.rows.extend(
+            r
+            for r in read(art / "export/plants/kern.json")["instances"]
+            if r["zone"] == "wald_sued"
+        )
+        for row in site.rows:
+            if row["zone"] == "wald_sued":
+                row["minLOD"] = 2
+        site.load(plants, art / "export/plants/T_Wetland.png")
     marker = read(art / "export/plants/Wahrzeichen/Standort.json")
     with bpy.data.libraries.load(str(plants / "Wahrzeichen.blend"), link=False) as (
         _a,
@@ -114,10 +123,13 @@ def landscape(site, art):
     tree.location = journey.metres(marker["cm"])
     tree.rotation_euler.z = -math.radians(marker["yaw"])
     site.scene.collection.objects.link(tree)
-    # Ground reference until the terrain is installed. No landscape is exported here.
-    p = Part(1)
-    p.box("marsh", (0, -4000, -17), (15000, 8050, 2))
-    p.object("Waterline", {"marsh": common.material("Mire", (0.037, 0.064, 0.079), 0.36)})
+    if not core:
+        # Ground reference until the terrain is installed. No landscape is exported here.
+        p = Part(1)
+        p.box("marsh", (0, -4000, -17), (15000, 8050, 2))
+        p.object(
+            "Waterline", {"marsh": common.material("Mire", (0.037, 0.064, 0.079), 0.36)}
+        )
     p = Part(1)
     # Low ground mist, as in the swamp brief. Both signal rays and the sky stay above it.
     mist = bpy.data.materials.new("Ground mist")
@@ -129,10 +141,16 @@ def landscape(site, art):
     scatter.inputs["Color"].default_value = (0.50, 0.57, 0.78, 1)
     scatter.inputs["Anisotropy"].default_value = 0.26
     height = tree.nodes.new("ShaderNodeSeparateXYZ")
-    tree.links.new(tree.nodes.new("ShaderNodeNewGeometry").outputs["Position"], height.inputs[0])
+    tree.links.new(
+        tree.nodes.new("ShaderNodeNewGeometry").outputs["Position"], height.inputs[0]
+    )
     fade = tree.nodes.new("ShaderNodeMapRange")
     fade.interpolation_type = "SMOOTHSTEP"
-    for socket, val in zip(("From Min", "From Max", "To Min", "To Max"), (-14, 18, 0.007, 0), strict=True):
+    for socket, val in zip(
+        ("From Min", "From Max", "To Min", "To Max"),
+        (-14, 18, 0.0028 if core else 0.007, 0),
+        strict=True,
+    ):
         fade.inputs[socket].default_value = val
     tree.links.new(height.outputs["Z"], fade.inputs["Value"])
     tree.links.new(fade.outputs[0], scatter.inputs["Density"])
@@ -203,9 +221,13 @@ def check(scene, data, targets, actors):
         seen = set()
         for f in faces:
             direction = obj.matrix_world @ f.center - eye
-            hit, _, _, index, first, _ = scene.ray_cast(deps, eye, direction.normalized(), distance=8500)
+            hit, _, _, index, first, _ = scene.ray_cast(
+                deps, eye, direction.normalized(), distance=8500
+            )
             if hit and first == obj:
-                seen.add(obj.data.materials[obj.data.polygons[index].material_index].name)
+                seen.add(
+                    obj.data.materials[obj.data.polygons[index].material_index].name
+                )
         print(obj.name, sorted(seen), flush=True)
         for m in {obj.data.materials[f.material_index].name for f in faces}:
             assert m in seen, (obj.name, m)
@@ -219,13 +241,27 @@ def proof(art, folder, out, width, samples, shots):
     journey.LIB["Landing"] = landing.KIT
     scene = site.scene
     site.rows.extend(
-        r for r in read(ROOT / "landing/szene.json")["instances"] if r["zone"] == "aussen_dach"
+        r
+        for r in read(ROOT / "landing/szene.json")["instances"]
+        if r["zone"] == "aussen_dach"
     )
-    landscape(site, art)
+    landscape(site, art, "terrain" in shots)
     sky(scene, data["sky"])
     actors = cast(scene, folder, data["cast"])
     targets, bulbs = models(scene, data)
     check(scene, data, targets, actors)
+    if "evening" in shots:
+        from reference.woodland import evening
+
+        evening(scene)
+        data["camera"].append(
+            {
+                "name": "evening",
+                "eyeCm": [0, 2130, 2575],
+                "aimCm": [1100, 22130, -45],
+                "hfov": 68,
+            }
+        )
     for shot in data["camera"]:
         key = shot["name"]
         if key not in shots:
@@ -234,9 +270,9 @@ def proof(art, folder, out, width, samples, shots):
         for actor, row in actors:
             actor.rotation_euler.z = -math.radians(row["yaw" if shoulder else "endYaw"])
         for obj in targets:
-            obj.hide_render = key in ("shoulder", "rail")
+            obj.hide_render = key in ("shoulder", "rail", "evening")
         for bulb, _ in bulbs:
-            bulb.hide_render = key in ("shoulder", "rail")
+            bulb.hide_render = key in ("shoulder", "rail", "evening")
         cam = common.camera(
             scene,
             journey.metres(shot["eyeCm"]),

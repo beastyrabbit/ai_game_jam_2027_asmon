@@ -13,10 +13,14 @@ MASKS = ("mud", "moss", "litter", "path", "bank")
 PADS = ((-74, -2, 88, 230), (-90, 66, -66, 88), (-12, 12, -82, -66), (66, 81, -10, 10))
 
 
+def image_name(key):
+    return f"H_Terrain_{key}.png"
+
+
 @lru_cache(None)
 def raster(name):
     """Read our non-interlaced, single-channel, filter-0 PNGs, north first."""
-    data = (ROOT / (name + ".png")).read_bytes()
+    data = (ROOT / image_name(name)).read_bytes()
     depth = 16 if name == "height" else 8
     if data[:8] != b"\x89PNG\r\n\x1a\n" or unpack_from(">IIBBBBB", data, 16) != (
         WIDTH,
@@ -27,7 +31,9 @@ def raster(name):
         0,
         0,
     ):
-        raise ValueError(f"{name}.png: expected original terrain PNG (check Git LFS)")
+        raise ValueError(
+            f"{image_name(name)}: expected original terrain PNG (check Git LFS)"
+        )
     pos = 8
     content = bytearray()
     while pos < len(data):

@@ -1,0 +1,47 @@
+{
+ "bytes": 7733718,
+ "anchors": 572,
+ "trees": 354,
+ "removedShoulderPieces": 219,
+ "geometry": {
+  "areaM2": 334668,
+  "outerM": 2560,
+  "abutmentM": 966,
+  "rimTriangles": 2490,
+  "minRimDegrees": 56.61
+ },
+ "paths": {
+  "arrival": {
+   "widthM": 8,
+   "samples": 18777,
+   "maxGradePercent": 7.84,
+   "minTreeClearanceFromAxisM": 12.619
+  },
+  "road": {
+   "widthM": 8,
+   "samples": 24981,
+   "maxGradePercent": 9.04,
+   "minTreeClearanceFromAxisM": 6.65
+  },
+  "bridge": {
+   "widthM": 6,
+   "samples": 18025,
+   "maxGradePercent": 10.71,
+   "minTreeClearanceFromAxisM": 4.982
+  },
+  "mire": {
+   "widthM": 5,
+   "samples": 42126,
+   "maxGradePercent": 16.42,
+   "minTreeClearanceFromAxisM": 5.231
+  },
+  "hill": {
+   "widthM": 6,
+   "samples": 9050,
+   "maxGradePercent": 20.02,
+   "minTreeClearanceFromAxisM": 40.872
+  }
+ },
+ "sights": 10,
+ "waterM2": 8883.7
+}

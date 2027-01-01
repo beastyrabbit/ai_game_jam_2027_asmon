@@ -1,5 +1,5 @@
 {
-  "exportBytes": 114254795,
+  "exportBytes": 121594658,
   "kits": {
     "bastion": {
       "bytes": 2312006,
@@ -145,10 +145,17 @@
       ]
     },
     "terrain": {
-      "bytes": 393855,
+      "bytes": 7733718,
       "files": {
-        ".png": 393855
-      }
+        ".fbx": 7289636,
+        ".png": 396044,
+        ".json": 48038
+      },
+      "triangles": [
+        176620,
+        82340,
+        55070
+      ]
     },
     "zustaende": {
       "bytes": 444937,
@@ -237,6 +244,15 @@
         7244,
         7244,
         7244
+      ]
+    },
+    "terrain/szene": {
+      "placements": 31,
+      "uniqueWorldFbxBytes": 7289636,
+      "triangles": [
+        176620,
+        87612,
+        60342
       ]
     }
   }

@@ -1,0 +1,282 @@
+{
+ "teile": {
+  "Ground00": {
+   "dreiecke": [
+    6600,
+    3268,
+    2284
+   ],
+   "kollision": 0,
+   "bytes": 285244
+  },
+  "Ground10": {
+   "dreiecke": [
+    6600,
+    2710,
+    1640
+   ],
+   "kollision": 0,
+   "bytes": 257660
+  },
+  "Ground20": {
+   "dreiecke": [
+    6720,
+    2810,
+    1622
+   ],
+   "kollision": 0,
+   "bytes": 251532
+  },
+  "Ground30": {
+   "dreiecke": [
+    6600,
+    3148,
+    2162
+   ],
+   "kollision": 0,
+   "bytes": 278748
+  },
+  "Ground01": {
+   "dreiecke": [
+    6600,
+    3180,
+    2248
+   ],
+   "kollision": 0,
+   "bytes": 278140
+  },
+  "Ground11": {
+   "dreiecke": [
+    6600,
+    3032,
+    2024
+   ],
+   "kollision": 0,
+   "bytes": 266764
+  },
+  "Ground21": {
+   "dreiecke": [
+    6720,
+    5204,
+    4710
+   ],
+   "kollision": 0,
+   "bytes": 345100
+  },
+  "Ground31": {
+   "dreiecke": [
+    6600,
+    4708,
+    3996
+   ],
+   "kollision": 0,
+   "bytes": 333372
+  },
+  "Ground02": {
+   "dreiecke": [
+    6600,
+    2810,
+    1728
+   ],
+   "kollision": 0,
+   "bytes": 261644
+  },
+  "Ground12": {
+   "dreiecke": [
+    6600,
+    3414,
+    2528
+   ],
+   "kollision": 0,
+   "bytes": 286588
+  },
+  "Ground22": {
+   "dreiecke": [
+    6720,
+    4376,
+    3504
+   ],
+   "kollision": 0,
+   "bytes": 330028
+  },
+  "Ground32": {
+   "dreiecke": [
+    6600,
+    2956,
+    1878
+   ],
+   "kollision": 0,
+   "bytes": 266828
+  },
+  "Ground03": {
+   "dreiecke": [
+    6600,
+    2802,
+    1650
+   ],
+   "kollision": 0,
+   "bytes": 261420
+  },
+  "Ground13": {
+   "dreiecke": [
+    5334,
+    2284,
+    1380
+   ],
+   "kollision": 0,
+   "bytes": 216188
+  },
+  "Ground23": {
+   "dreiecke": [
+    5766,
+    4158,
+    3492
+   ],
+   "kollision": 0,
+   "bytes": 311916
+  },
+  "Ground33": {
+   "dreiecke": [
+    6600,
+    2680,
+    1506
+   ],
+   "kollision": 0,
+   "bytes": 253244
+  },
+  "Ground04": {
+   "dreiecke": [
+    6600,
+    2798,
+    1624
+   ],
+   "kollision": 0,
+   "bytes": 259740
+  },
+  "Ground14": {
+   "dreiecke": [
+    1200,
+    510,
+    266
+   ],
+   "kollision": 0,
+   "bytes": 67132
+  },
+  "Ground24": {
+   "dreiecke": [
+    2600,
+    1076,
+    454
+   ],
+   "kollision": 0,
+   "bytes": 112092
+  },
+  "Ground34": {
+   "dreiecke": [
+    6600,
+    2680,
+    1506
+   ],
+   "kollision": 0,
+   "bytes": 251788
+  },
+  "Ground05": {
+   "dreiecke": [
+    6600,
+    2756,
+    1602
+   ],
+   "kollision": 0,
+   "bytes": 258236
+  },
+  "Ground15": {
+   "dreiecke": [
+    2208,
+    926,
+    512
+   ],
+   "kollision": 0,
+   "bytes": 106044
+  },
+  "Ground25": {
+   "dreiecke": [
+    6456,
+    2174,
+    830
+   ],
+   "kollision": 0,
+   "bytes": 224060
+  },
+  "Ground35": {
+   "dreiecke": [
+    6600,
+    2638,
+    1484
+   ],
+   "kollision": 0,
+   "bytes": 251996
+  },
+  "Ground06": {
+   "dreiecke": [
+    6600,
+    3292,
+    2286
+   ],
+   "kollision": 0,
+   "bytes": 283644
+  },
+  "Ground16": {
+   "dreiecke": [
+    5520,
+    2470,
+    1586
+   ],
+   "kollision": 0,
+   "bytes": 229708
+  },
+  "Ground26": {
+   "dreiecke": [
+    6720,
+    2866,
+    1656
+   ],
+   "kollision": 0,
+   "bytes": 263068
+  },
+  "Ground36": {
+   "dreiecke": [
+    6600,
+    3190,
+    2184
+   ],
+   "kollision": 0,
+   "bytes": 278188
+  },
+  "Fork": {
+   "dreiecke": [
+    1136,
+    400,
+    216
+   ],
+   "kollision": 0,
+   "bytes": 48604
+  },
+  "Foothills": {
+   "dreiecke": [
+    2048,
+    1024,
+    512
+   ],
+   "kollision": 0,
+   "bytes": 103788
+  },
+  "Water": {
+   "dreiecke": [
+    5272
+   ],
+   "kollision": 0,
+   "bytes": 67132
+  }
+ },
+ "bytes": 7289636
+}

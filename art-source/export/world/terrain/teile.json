@@ -1,0 +1,405 @@
+[
+ {
+  "mesh": "SM_Terrain_Ground00",
+  "zone": "terrain",
+  "cm": [
+   -16500,
+   46000,
+   0
+  ],
+  "pitch": 0,
+  "roll": 0,
+  "yaw": 0,
+  "useUCX": true
+ },
+ {
+  "mesh": "SM_Terrain_Ground10",
+  "zone": "terrain",
+  "cm": [
+   -5500,
+   46000,
+   0
+  ],
+  "pitch": 0,
+  "roll": 0,
+  "yaw": 0,
+  "useUCX": true
+ },
+ {
+  "mesh": "SM_Terrain_Ground20",
+  "zone": "terrain",
+  "cm": [
+   5500,
+   46000,
+   0
+  ],
+  "pitch": 0,
+  "roll": 0,
+  "yaw": 0,
+  "useUCX": true
+ },
+ {
+  "mesh": "SM_Terrain_Ground30",
+  "zone": "terrain",
+  "cm": [
+   16500,
+   46000,
+   0
+  ],
+  "pitch": 0,
+  "roll": 0,
+  "yaw": 0,
+  "useUCX": true
+ },
+ {
+  "mesh": "SM_Terrain_Ground01",
+  "zone": "terrain",
+  "cm": [
+   -16500,
+   34000,
+   0
+  ],
+  "pitch": 0,
+  "roll": 0,
+  "yaw": 0,
+  "useUCX": true
+ },
+ {
+  "mesh": "SM_Terrain_Ground11",
+  "zone": "terrain",
+  "cm": [
+   -5500,
+   34000,
+   0
+  ],
+  "pitch": 0,
+  "roll": 0,
+  "yaw": 0,
+  "useUCX": true
+ },
+ {
+  "mesh": "SM_Terrain_Ground21",
+  "zone": "terrain",
+  "cm": [
+   5500,
+   34000,
+   0
+  ],
+  "pitch": 0,
+  "roll": 0,
+  "yaw": 0,
+  "useUCX": true
+ },
+ {
+  "mesh": "SM_Terrain_Ground31",
+  "zone": "terrain",
+  "cm": [
+   16500,
+   34000,
+   0
+  ],
+  "pitch": 0,
+  "roll": 0,
+  "yaw": 0,
+  "useUCX": true
+ },
+ {
+  "mesh": "SM_Terrain_Ground02",
+  "zone": "terrain",
+  "cm": [
+   -16500,
+   22000,
+   0
+  ],
+  "pitch": 0,
+  "roll": 0,
+  "yaw": 0,
+  "useUCX": true
+ },
+ {
+  "mesh": "SM_Terrain_Ground12",
+  "zone": "terrain",
+  "cm": [
+   -5500,
+   22000,
+   0
+  ],
+  "pitch": 0,
+  "roll": 0,
+  "yaw": 0,
+  "useUCX": true
+ },
+ {
+  "mesh": "SM_Terrain_Ground22",
+  "zone": "terrain",
+  "cm": [
+   5500,
+   22000,
+   0
+  ],
+  "pitch": 0,
+  "roll": 0,
+  "yaw": 0,
+  "useUCX": true
+ },
+ {
+  "mesh": "SM_Terrain_Ground32",
+  "zone": "terrain",
+  "cm": [
+   16500,
+   22000,
+   0
+  ],
+  "pitch": 0,
+  "roll": 0,
+  "yaw": 0,
+  "useUCX": true
+ },
+ {
+  "mesh": "SM_Terrain_Ground03",
+  "zone": "terrain",
+  "cm": [
+   -16500,
+   10000,
+   0
+  ],
+  "pitch": 0,
+  "roll": 0,
+  "yaw": 0,
+  "useUCX": true
+ },
+ {
+  "mesh": "SM_Terrain_Ground13",
+  "zone": "terrain",
+  "cm": [
+   -5500,
+   10000,
+   0
+  ],
+  "pitch": 0,
+  "roll": 0,
+  "yaw": 0,
+  "useUCX": true
+ },
+ {
+  "mesh": "SM_Terrain_Ground23",
+  "zone": "terrain",
+  "cm": [
+   5500,
+   10000,
+   0
+  ],
+  "pitch": 0,
+  "roll": 0,
+  "yaw": 0,
+  "useUCX": true
+ },
+ {
+  "mesh": "SM_Terrain_Ground33",
+  "zone": "terrain",
+  "cm": [
+   16500,
+   10000,
+   0
+  ],
+  "pitch": 0,
+  "roll": 0,
+  "yaw": 0,
+  "useUCX": true
+ },
+ {
+  "mesh": "SM_Terrain_Ground04",
+  "zone": "terrain",
+  "cm": [
+   -16500,
+   -2000,
+   0
+  ],
+  "pitch": 0,
+  "roll": 0,
+  "yaw": 0,
+  "useUCX": true
+ },
+ {
+  "mesh": "SM_Terrain_Ground14",
+  "zone": "terrain",
+  "cm": [
+   -5500,
+   -2000,
+   0
+  ],
+  "pitch": 0,
+  "roll": 0,
+  "yaw": 0,
+  "useUCX": true
+ },
+ {
+  "mesh": "SM_Terrain_Ground24",
+  "zone": "terrain",
+  "cm": [
+   5500,
+   -2000,
+   0
+  ],
+  "pitch": 0,
+  "roll": 0,
+  "yaw": 0,
+  "useUCX": true
+ },
+ {
+  "mesh": "SM_Terrain_Ground34",
+  "zone": "terrain",
+  "cm": [
+   16500,
+   -2000,
+   0
+  ],
+  "pitch": 0,
+  "roll": 0,
+  "yaw": 0,
+  "useUCX": true
+ },
+ {
+  "mesh": "SM_Terrain_Ground05",
+  "zone": "terrain",
+  "cm": [
+   -16500,
+   -14000,
+   0
+  ],
+  "pitch": 0,
+  "roll": 0,
+  "yaw": 0,
+  "useUCX": true
+ },
+ {
+  "mesh": "SM_Terrain_Ground15",
+  "zone": "terrain",
+  "cm": [
+   -5500,
+   -14000,
+   0
+  ],
+  "pitch": 0,
+  "roll": 0,
+  "yaw": 0,
+  "useUCX": true
+ },
+ {
+  "mesh": "SM_Terrain_Ground25",
+  "zone": "terrain",
+  "cm": [
+   5500,
+   -14000,
+   0
+  ],
+  "pitch": 0,
+  "roll": 0,
+  "yaw": 0,
+  "useUCX": true
+ },
+ {
+  "mesh": "SM_Terrain_Ground35",
+  "zone": "terrain",
+  "cm": [
+   16500,
+   -14000,
+   0
+  ],
+  "pitch": 0,
+  "roll": 0,
+  "yaw": 0,
+  "useUCX": true
+ },
+ {
+  "mesh": "SM_Terrain_Ground06",
+  "zone": "terrain",
+  "cm": [
+   -16500,
+   -26000,
+   0
+  ],
+  "pitch": 0,
+  "roll": 0,
+  "yaw": 0,
+  "useUCX": true
+ },
+ {
+  "mesh": "SM_Terrain_Ground16",
+  "zone": "terrain",
+  "cm": [
+   -5500,
+   -26000,
+   0
+  ],
+  "pitch": 0,
+  "roll": 0,
+  "yaw": 0,
+  "useUCX": true
+ },
+ {
+  "mesh": "SM_Terrain_Ground26",
+  "zone": "terrain",
+  "cm": [
+   5500,
+   -26000,
+   0
+  ],
+  "pitch": 0,
+  "roll": 0,
+  "yaw": 0,
+  "useUCX": true
+ },
+ {
+  "mesh": "SM_Terrain_Ground36",
+  "zone": "terrain",
+  "cm": [
+   16500,
+   -26000,
+   0
+  ],
+  "pitch": 0,
+  "roll": 0,
+  "yaw": 0,
+  "useUCX": true
+ },
+ {
+  "mesh": "SM_Terrain_Fork",
+  "zone": "terrain",
+  "cm": [
+   -5800,
+   -16000,
+   0
+  ],
+  "pitch": 0,
+  "roll": 0,
+  "yaw": 0,
+  "useUCX": false
+ },
+ {
+  "mesh": "SM_Terrain_Foothills",
+  "zone": "terrain",
+  "cm": [
+   0,
+   0,
+   0
+  ],
+  "pitch": 0,
+  "roll": 0,
+  "yaw": 0,
+  "useUCX": false
+ },
+ {
+  "mesh": "SM_Terrain_Water",
+  "zone": "terrain",
+  "cm": [
+   0,
+   26000,
+   0
+  ],
+  "pitch": 0,
+  "roll": 0,
+  "yaw": 0,
+  "useUCX": false
+ }
+]

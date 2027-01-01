@@ -1,0 +1,32 @@
+{
+ "M_MireGround": {
+  "colorLinear": [
+   0.064,
+   0.053,
+   0.029
+  ],
+  "roughness": 0.89,
+  "metallic": 0,
+  "emission": 0
+ },
+ "M_MireWater": {
+  "colorLinear": [
+   0.022,
+   0.052,
+   0.059
+  ],
+  "roughness": 0.26,
+  "metallic": 0,
+  "emission": 0
+ },
+ "M_MireFoothills": {
+  "colorLinear": [
+   0.033,
+   0.048,
+   0.067
+  ],
+  "roughness": 0.96,
+  "metallic": 0,
+  "emission": 0
+ }
+}
