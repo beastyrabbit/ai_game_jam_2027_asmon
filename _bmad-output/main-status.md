@@ -64,8 +64,8 @@ Stand 2027-01-01 20:40 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Unreal-Funktionen nutzen | `technik/unreal-funktionen.md`, `technik/unreal-anleitungen.md` | fertig: Entscheidung je Funktion, Lizenzen, elf Aufträge U1 bis U11, Anleitungen aus 37 Videos |
 | Quests und Dialoge programmieren | Branch `jam/quests` | **Alle 14 Funde bearbeitet, Kernteile, Gesprächsablauf und Fernziele geschrieben, f19e622.** Nicht kompiliert. Jetzt die neuen Kernteile anschließen und H1 bis H9 mit Tod und Laden an jeder Stelle durchgehen |
 | Grok testen | Branch `jam/grok-test`, Commit a250b9c, Bericht `grok-test/README.md` | **fertig.** Code gegenlesen: brauchbar, zwei echte Funde, eine falsche Erstlesart. Monsterbilder: gute Stimmung, aber andere Ansichten derselben Figur stimmen nicht. 3D: deutlich schlechter als unser Stand. Einsatz nur als zusätzlicher Gegenleser, höchstens für erste Ideen zu Monstern. Der Branch wird nicht übernommen |
-| Bau und Test | Branch `jam/bau` | **Echtes Licht, Normalentexturen, Gelände und Kernteile im Code, 06e2324.** Führt jetzt alle fünf Branches zum dritten gemeinsamen Stand zusammen. Der Bau wartet, weil auf dem Bau-PC seit 20:52 UTC eine Vollbild-Anwendung offen ist. Danach Tests, Spiel-Bot, Bilder, gepackte Größe |
-| Menüs programmieren | Branch `jam/menue` | **Alle Bildschirme zu I6 und die Grafikstufen geschrieben, 0f7e151.** Gegenprüfung mit 15 Funden: Gespräch und Ende noch nicht mit dem Spiel verbunden, Schießen während des Endes möglich. **Korrekturen laufen** |
+| Bau und Test | Branch `jam/bau` | **Importe für Welt, The Porter und Rettungsdrohne vorbereitet und trocken geprüft, d6bc491.** Startliste steht im Thread. Wartet auf den Bau-PC, dort ist seit 20:52 UTC eine Vollbild-Anwendung offen, und auf den vierten gemeinsamen Stand |
+| Menüs programmieren | Branch `jam/menue` | **Tonliste, Grafikstufen, Tod, Gespräch und Ende geschrieben, alle 14 Funde der Gegenprüfung behoben, b544143.** Nicht kompiliert. Jetzt M1: Lückenprüfung der Oberfläche für den Kern und Hinweise für die ersten Minuten |
 | Programmierung | Branch `jam/spiel` | **Alle 16 Funde zum Tod mit Rettungsdrohne behoben, Schießgefühl jetzt auch in Bewegung mit 7f5a804 verglichen, Kernwald-Lader geschrieben, 4156664.** Nicht kompiliert. Jetzt der vierte gemeinsame Stand aus allen fünf Branches, danach ein erster Kulissenflug |
 | Gegner programmieren | Branch `jam/gegner` | **Echtes Käfermodell, Boss-Neustart und die Funde der Gegenprüfung bearbeitet, aad18fb.** Nicht kompiliert, zweite Prüfung nach dem gemeinsamen Stand. Jetzt: beim Sturz der Brutmutter bricht der Ring der Höhle mit weg |
 
@@ -103,11 +103,11 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | Lebendige Welt: Arbeitsszenen und Patrouillen (L1) | Arbeitsplätze im Hof sind festgelegt, Laufwege funktionieren | geschrieben mit Platzhalterfiguren, 0d56e9d, wird gegengelesen. Echte Figuren und Bewegungen folgen |
 | Interface in Unreal: "Linie", Karte, Menüs, danach Figur, Tasche und Ansehen (Auftrag I4) | Entwürfe bestätigt, Engine gebaut | "Linie", Karte und Menüs (I3) geschrieben, Korrekturen an I3 laufen, danach I4b |
 | I5: Questbuch, Kartenfenster, Gebietsname, Brille und Gerät in Unreal | I4b, Questdaten | geschrieben, f3b3356, wird zusammengeführt |
-| I6: Gespräch, Tod mit Rettungsdrohne, Ende in Unreal | vom User freigegeben, `interface/auftrag-i6.md` | bereit, nach den roten Tests aus 74fdce4. Erst Tod (Programmierung), dann Gespräch und Ende (Menüs, Quests) |
+| I6: Gespräch, Tod mit Rettungsdrohne, Ende in Unreal | vom User freigegeben, `interface/auftrag-i6.md` | **geschrieben und gegengelesen**, 7eca901 und b544143. Test im gebauten Spiel steht aus |
 | 3D: Rettungsdrohne mit Serum | Vorlage `interface/gespraech-drohne/bilder-roh/drohne.png` | **fertig, 6401d24**: 39.200 Dreiecke, 3,2 MB, vier Bewegungen. Einbau gehört zu I6b |
 | 3D: Nachthimmel, Stadt mit einem Licht, Mine, drei Anflugringe | Ablauf des Endes freigegeben | **fertig, 28cf390**. Umschaltung im Spiel gehört zu I6c |
 | Sechs Aufnahmen für den Abspann | Spiel läuft sauber | bei Bau und Test, später |
-| T1: Ton im ganzen Spiel, eigene erzeugte Geräusche | keine | **läuft** bei den Menüs |
+| T1: Ton im ganzen Spiel, eigene erzeugte Geräusche | keine | geschrieben, 64 Klänge, Laden der Liste behoben, ff783a4. Im Spiel noch nicht gehört |
 | Q2: Spiel-Bot, misst Spielzeit und Hänger | gemeinsamer Spielstand | **läuft** bei den Quests |
 | Zielen durch das Visier (Auftrag Z1) | `jam/bau` zusammengeführt | bei der Programmierung nach den Anzeigewerten, danach Test im Schießraum |
 | 3D: Referenz-Visier Marksman Prism auf dem Sturmgewehr | keine | **fertig, e2385e3, liegt beim User.** Danach die übrigen Visiere |
