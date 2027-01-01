@@ -1,0 +1,12 @@
+{
+  "bodies": 2182,
+  "poses": 8728,
+  "seam_pairs": 160,
+  "max_gap_cm": 0,
+  "max_grip_error_cm": 9.004128486367335e-06,
+  "max_reach_extension": 0,
+  "max_baked_error_cm": 1.6784667963065658e-05,
+  "max_height_error_cm": 0,
+  "active_skin_loops": 0,
+  "seconds": 11.269
+}

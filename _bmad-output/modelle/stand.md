@@ -2,6 +2,36 @@
 
 Stand 1. Januar 2027. Ob ein Modell gut aussieht, entscheidet der User. Für Spare sind der Grundkörper und drei vollständige Rüstungen und drei weitere Einzelteile zum Mischen bereit.
 
+## Charakter-Editor · Passprobe mit Set 01 Mittel
+
+[Sechs Körper](bilder/spare-fit01-line.webp) · [Vier Haltungen einschließlich Stand](bilder/spare-fit01-poses.webp) · [Maße und Größen](../../art-source/export/fit01/Fit01.json) · [Messwerte](../../art-source/export/fit01/checks.json) · [Form und Gelenke](../../art-source/soldiers/fit01/proportions.py)
+
+**Ergebnis für ein geschlossenes Set.** Zwei Grundkörper im Unteranzug, weiblich und männlich, nutzen Spares vorhandenes Skelett. Derselbe Bestand an fünf Teilen von Set 01 ersetzt beim Anziehen alle fünf Grundkörperteile. Das hält Haut auch bei starken Änderungen aus dem Bild. Für offene Kleidungsstücke müsste die sichtbare Haut separat ausgeschnitten und geprüft werden. Der Test verändert weder Spares Spielfassung noch den Editor. Bestehende Köpfe, keine neue Haar- oder Gesichtsauswahl.
+
+Dünn, schwer und muskulös sind drei frei mischbare Formziele von 0 bis 1. Die Rüstung nutzt dasselbe Verformungsfeld wie der Körper. Bei festen Platten wandert der Mittelpunkt vollständig mit, die Ausdehnung folgt zu zehn Prozent. Stoff und Riemen folgen ganz. Das gemeinsame Skelett steuert zusätzlich Körpergröße von 155 bis 205 cm ohne Helm sowie Schultern, Brust, Taille, Hüfte, Arme und Beine mit Werten von −1 bis +1. Alle Reglerwerte der sechs Beispiele stehen in `presets` in der Reihenfolge Geschlecht, Größe, Formziele und Knochenregler. `rest` und `moved` liefern die Matrizen aus der Grundstellung in die vier geprüften Haltungen. Beim Zielen dreht sich für kurze Arme die Schulter nach vorn. Die Waffe behält ihre Größe und beide Griffe. Die einheitliche Trefferkapsel am Ursprung ist eine Testannahme mit 42 cm Radius und 96 cm halber Höhe. Sie hängt nicht an den Größenreglern. Das Spiel muss die endgültigen Maße und die Behandlung beim Hocken festlegen.
+
+**Rückimport.** 2.048 Kombinationen aller Endwerte einschließlich beider Grundkörper, 128 weitere Mischungen und die sechs abgebildeten Beispiele ergeben 2.182 Varianten. In Stand, Laufschritt, Hocke und Zielhaltung insgesamt 8.728 Prüfungen. Alle 160 Nahtpaare blieben geschlossen. Die Analyse der Farbmarkierung findet Haut am Grundkörper, keine an der angezogenen Figur. An beiden Griffen lag die größte Positionsabweichung unter 0,001 mm, ohne die Arme zu strecken. Die sechs fest eingerechneten Formen stimmen bis auf weniger als 0,001 mm mit den verstellbaren überein. Vier einzelne Haltungen sind kein Bewegungstest. Keine vollständige Prüfung auf Überschneidungen zwischen Platten, Stoff und Waffe. An der Schulter ist beim Anwinkeln stellenweise dunkler Stoff zu sehen. Keine Messung in Unreal 5.9.
+
+**Auslieferung.** Beide Grundkörper zusammen belegen 2.805.960 Byte, die zwei verstellbaren Fassungen von Set 01 weitere 3.059.384 Byte. Die sechs zusätzlichen Vergleichsdateien `SK_A01_Fixed_1` bis `6` enthalten die drei Formziele und die Wahl des Grundkörpers fest eingerechnet, jeweils vor dem Zusammenfügen der fünf Teile. Körpergröße und Proportionen bleiben auch dort Knochenwerte aus dem jeweiligen Beispiel. Das umgeht den Verlust der Formziele beim normalen Zusammenfügen in Unreal. Sinnvoll erscheint, bei der Auswahl die Form einzurechnen und nur häufige Kombinationen vorzuhalten. Alle Werte sind ungepackte FBX ohne die bereits vorhandenen gemeinsamen Bilder von Spare.
+
+| Sets | Verstellbar mit Grundkörpern in Byte | Sechs feste Beispiele je Set mit Grundkörpern in Byte | Zu prüfende Haltungen |
+| ---: | ---: | ---: | ---: |
+| 1 | 5.865.344 | 8.428.272 | 8.728 |
+| 12 | 39.518.568 | 70.273.704 | 104.736 |
+| 36 | 112.943.784 | 205.209.192 | 314.208 |
+
+Nur Set 01 wurde gebaut. Für die Hochrechnung bleiben Größe und Prüfumfang pro Set gleich. Je Set müssen fünf Teile nach Material und Befestigung eingeordnet, beide Körperformen übertragen und die sechs Beispielkörper an Nähten, Schulter, Hand und Hüfte angesehen werden. Das sind 60 bzw. 180 Teile bei 12 bzw. 36 Sets. Im gemessenen Lauf kostete der automatische Aufbau der beiden verstellbaren Rüstungen 0,323 Sekunden und der Prüflauf nach dem Einlesen 11,269 Sekunden. Bildberechnung, manuelle Korrekturen und die Kosten im Spiel sind darin nicht enthalten.
+
+Neubau und erneute Prüfung
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 nice -n 15 blender -b --factory-startup -t 5 --python-exit-code 1 -P art-source/soldiers/fit01/build.py -- /tmp/dch-fit01
+```
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 nice -n 15 blender -b --factory-startup -t 5 --python-exit-code 1 -P art-source/soldiers/fit01/check.py -- /tmp/dch-fit01
+```
+
 ## The Porter 02 · Ganzer Körper zur Beurteilung
 
 [Vorlage](bilder/porter-vorlage.webp) · [Vorn](bilder/porter-02-full-front.webp) · [Seite](bilder/porter-02-full-side.webp) · [Schräg vorn](bilder/porter-02-full-old.webp) · [Kopf](bilder/porter-02-full-detail.webp) · [Rücken](bilder/porter-02-full-back.webp) · [Hinten](bilder/porter-02-full-rear.webp) · [Oben](bilder/porter-02-full-top.webp) · [Film](porter-02-full.mp4) · [Blender](../../art-source/beetles/porter/Porter02.blend) · [Export](../../art-source/export/porter02-full/Porter_02.json)

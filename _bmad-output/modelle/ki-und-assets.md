@@ -143,3 +143,7 @@ OpenAI Codex (gpt-6.3-astra) für die Korrektur der Naben, Schrauben und hintere
 ## The Porter 02 · Ganzer Körper · 1. Januar 2027
 
 OpenAI Codex (gpt-6.3-astra), Blender 5.2.1, Python und NumPy für die Ausarbeitung der eigenen Frontprobe nach A3 und dem eigenen Vorlagenbogen, gemeinsame Materialbilder, sechs Beine, Kiefer und Rückenschilde, Bewegungen auf dem vorhandenen Skelett, vier Detailstufen, acht Bruchstücke und die Prüfung nach erneutem Einlesen. Cycles, cwebp und FFmpeg für Bilder und Film. Keine neuen fremden Assets oder Bildanfragen.
+
+## Charakter-Editor · Passprobe mit Set 01 · 1. Januar 2027
+
+OpenAI Codex (gpt-6.3-astra), Blender 5.2.1, Python und NumPy für die beiden Grundkörper, Formziele, Knochenregler, Griffkorrektur, fest eingerechnete Formen und Rückimport. Cycles und cwebp für die Ansichten. Wiederverwendet sind Spares eigene Module, Skelett, Griffhaltungen, Gewehr und die bestehenden Bilder mit den bereits ausgewiesenen drei CC0-Oberflächen. Keine neuen fremden Assets oder Bildanfragen.

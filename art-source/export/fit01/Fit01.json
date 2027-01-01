@@ -1,0 +1,231 @@
+{
+  "sets": {
+    "Body": {
+      "parts": [
+        "Head",
+        "Torso",
+        "Hands",
+        "Hips",
+        "Feet"
+      ],
+      "hard_vertices": 250,
+      "soft_vertices": 9258,
+      "build_seconds": 0.339
+    },
+    "A01": {
+      "parts": [
+        "A01_Helmet",
+        "A01_Chest",
+        "A01_Gloves",
+        "A01_Legs",
+        "A01_Boots"
+      ],
+      "hard_vertices": 5413,
+      "soft_vertices": 5141,
+      "build_seconds": 0.323
+    }
+  },
+  "presets": [
+    [
+      "F",
+      155,
+      [
+        1,
+        0,
+        0
+      ],
+      [
+        -1,
+        -1,
+        -1,
+        0,
+        -1,
+        -1
+      ]
+    ],
+    [
+      "M",
+      168,
+      [
+        0,
+        1,
+        0
+      ],
+      [
+        0.1,
+        0.7,
+        1,
+        1,
+        0,
+        0.7
+      ]
+    ],
+    [
+      "F",
+      177,
+      [
+        0,
+        0.15,
+        1
+      ],
+      [
+        1,
+        0.5,
+        -0.4,
+        0.4,
+        1,
+        0.6
+      ]
+    ],
+    [
+      "M",
+      185,
+      [
+        0.76,
+        0,
+        0.12
+      ],
+      [
+        -0.6,
+        -0.6,
+        -0.4,
+        -0.7,
+        -0.5,
+        -0.4
+      ]
+    ],
+    [
+      "F",
+      194,
+      [
+        0,
+        0.95,
+        0.1
+      ],
+      [
+        0,
+        0.3,
+        0.85,
+        1,
+        0.2,
+        1
+      ]
+    ],
+    [
+      "M",
+      205,
+      [
+        0,
+        0.15,
+        1
+      ],
+      [
+        1,
+        1,
+        -0.4,
+        0,
+        1,
+        1
+      ]
+    ]
+  ],
+  "files": {
+    "Body_F": {
+      "bytes": 1413244,
+      "triangles": 18516,
+      "vertices": 9508
+    },
+    "Body_M": {
+      "bytes": 1392716,
+      "triangles": 18516,
+      "vertices": 9508
+    },
+    "A01_F": {
+      "bytes": 1544044,
+      "triangles": 18882,
+      "vertices": 10554
+    },
+    "A01_M": {
+      "bytes": 1515340,
+      "triangles": 18882,
+      "vertices": 10554
+    },
+    "A01_Fixed_1": {
+      "bytes": 936924,
+      "triangles": 18882,
+      "vertices": 10554
+    },
+    "A01_Fixed_2": {
+      "bytes": 936988,
+      "triangles": 18882,
+      "vertices": 10554
+    },
+    "A01_Fixed_3": {
+      "bytes": 937484,
+      "triangles": 18882,
+      "vertices": 10554
+    },
+    "A01_Fixed_4": {
+      "bytes": 936604,
+      "triangles": 18882,
+      "vertices": 10554
+    },
+    "A01_Fixed_5": {
+      "bytes": 937276,
+      "triangles": 18882,
+      "vertices": 10554
+    },
+    "A01_Fixed_6": {
+      "bytes": 937036,
+      "triangles": 18882,
+      "vertices": 10554
+    }
+  },
+  "hit_capsule": {
+    "parent": "root",
+    "radius_cm": 42,
+    "half_height_cm": 96,
+    "center_cm": [
+      0,
+      0,
+      96
+    ]
+  },
+  "controls": [
+    "shoulder",
+    "chest",
+    "waist",
+    "hip",
+    "arms",
+    "legs"
+  ],
+  "targets": [
+    "Thin",
+    "Heavy",
+    "Muscle"
+  ],
+  "base_crown_cm": 190.0,
+  "costs": {
+    "1": {
+      "shared_body": 2805960,
+      "morph_armor": 3059384,
+      "morph_total": 5865344,
+      "fixed_six": 8428272,
+      "sets_to_fit": 1
+    },
+    "12": {
+      "shared_body": 2805960,
+      "morph_armor": 36712608,
+      "morph_total": 39518568,
+      "fixed_six": 70273704,
+      "sets_to_fit": 12
+    },
+    "36": {
+      "shared_body": 2805960,
+      "morph_armor": 110137824,
+      "morph_total": 112943784,
+      "fixed_six": 205209192,
+      "sets_to_fit": 36
+    }
+  }
+}
