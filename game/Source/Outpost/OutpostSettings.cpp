@@ -320,6 +320,7 @@ namespace OutpostSettingsRules
 		return {
 			Make(TEXT("Fire"), TEXT("ActFire"), TEXT("Gamepad_RightTrigger")),
 			Make(TEXT("Aim"), TEXT("ActAim"), TEXT("Gamepad_LeftTrigger")),
+			Make(TEXT("Sprint"), TEXT("ActSprint"), TEXT("Gamepad_LeftThumbstick")),
 			Make(TEXT("ComboNext"), TEXT("ActComboNext"), TEXT("Gamepad_RightShoulder")),
 			Make(TEXT("Dodge"), TEXT("ActDodge"), TEXT("Gamepad_FaceButton_Right")),
 			Make(TEXT("Jump"), TEXT("ActJump"), TEXT("Gamepad_FaceButton_Bottom")),

@@ -38,6 +38,8 @@ void FOutpostInputRouterCore::RegisterDefaultTapHoldRules()
 	// Matches origin/main menu.json / menue.js controller dual-use bindings:
 	// X: tap = Reload, hold = Use
 	TapHoldRules.Add({ FName(TEXT("Reload")), FName(TEXT("Use")), EOutpostInputDevice::Controller, 0.35f });
+	// B (FaceButton_Right): tap = Dodge, hold = Crouch (and slide out of sprint)
+	TapHoldRules.Add({ FName(TEXT("Dodge")), FName(TEXT("Crouch")), EOutpostInputDevice::Controller, 0.22f });
 	// D-Pad Up: tap = Goggles, hold = ShowEverything
 	TapHoldRules.Add({ FName(TEXT("Goggles")), FName(TEXT("ShowEverything")), EOutpostInputDevice::Controller, 0.35f });
 	// View: tap = Map, hold = Quests
@@ -141,10 +143,12 @@ bool FOutpostInputRouterCore::ResolveBindingForKeyDown(
 	const FKey& Key,
 	EOutpostInputDevice Device,
 	FName& OutActionId,
-	bool& OutMatchedChord) const
+	bool& OutMatchedChord,
+	FKey& OutConsumedPrimaryKey) const
 {
 	OutActionId = NAME_None;
 	OutMatchedChord = false;
+	OutConsumedPrimaryKey = EKeys::Invalid;
 	const TArray<FOutpostActionBinding>& List = (Device == EOutpostInputDevice::Controller) ? GamepadBindings : KeyBindings;
 
 	// Pass 1: strictly prefer chord combinations whose ModifierKey is already held (e.g. LB + X -> Ability4).
@@ -163,7 +167,7 @@ bool FOutpostInputRouterCore::ResolveBindingForKeyDown(
 		}
 	}
 
-	// Pass 2: symmetric chord check if user pressed Primary first and Modifier second (e.g. R3 then L3 for L3+R3).
+	// Pass 2: symmetric chord check if user pressed Primary first and Modifier second (e.g. X then LB, or R3 then L3).
 	for (const FOutpostActionBinding& B : List)
 	{
 		if (!B.IsBound())
@@ -171,10 +175,12 @@ bool FOutpostInputRouterCore::ResolveBindingForKeyDown(
 			continue;
 		}
 		const FKey Mod = B.GetModifierFKey();
-		if (Mod.IsValid() && Mod == Key && PressedKeys.Contains(B.GetPrimaryFKey()))
+		const FKey Prim = B.GetPrimaryFKey();
+		if (Mod.IsValid() && Mod == Key && PressedKeys.Contains(Prim))
 		{
 			OutActionId = FName(*B.ActionId);
 			OutMatchedChord = true;
+			OutConsumedPrimaryKey = Prim;
 			return true;
 		}
 	}
@@ -244,7 +250,8 @@ bool FOutpostInputRouterCore::HandleKeyDown(const FKey& Key, bool bIsRepeat)
 	const EOutpostInputDevice Dev = DeviceForKey(Key);
 	FName ActionId = NAME_None;
 	bool bMatchedChord = false;
-	const bool bMatched = ResolveBindingForKeyDown(Key, Dev, ActionId, bMatchedChord);
+	FKey ConsumedPrimaryKey = EKeys::Invalid;
+	const bool bMatched = ResolveBindingForKeyDown(Key, Dev, ActionId, bMatchedChord, ConsumedPrimaryKey);
 
 	PressedKeys.Add(Key);
 
@@ -252,6 +259,31 @@ bool FOutpostInputRouterCore::HandleKeyDown(const FKey& Key, bool bIsRepeat)
 	{
 		// Modifier key held alone (e.g. LB): keep tracked in PressedKeys so upcoming chords match.
 		return IsKeyUsedAsChordModifier(Key, Dev);
+	}
+
+	// If a symmetric chord consumed an already-held primary key (e.g. X pressed before LB),
+	// cancel any pending tap/hold or base action on that primary key so releasing X never fires both actions!
+	if (bMatchedChord && ConsumedPrimaryKey.IsValid())
+	{
+		for (int32 i = PendingTapHolds.Num() - 1; i >= 0; --i)
+		{
+			if (PendingTapHolds[i].Key == ConsumedPrimaryKey)
+			{
+				const FPendingTapHold Canceled = PendingTapHolds[i];
+				PendingTapHolds.RemoveAt(i);
+				if (Canceled.bHoldFired)
+				{
+					ActiveKeyToAction.Remove(ConsumedPrimaryKey);
+					DispatchActionState(Canceled.HoldActionId, false);
+				}
+			}
+		}
+		if (const FActiveKeyRecord* PrevRec = ActiveKeyToAction.Find(ConsumedPrimaryKey))
+		{
+			const FName PrevAction = PrevRec->ActionId;
+			ActiveKeyToAction.Remove(ConsumedPrimaryKey);
+			DispatchActionState(PrevAction, false);
+		}
 	}
 
 	// Tap/Hold rule applies only to non-chord presses (LB+X fires Ability4 immediately without Reload/Use delay).

@@ -180,4 +180,63 @@ bool FOutpostCharacterMoveForwardFollowsViewTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostInputRouterControllerSprintCrouchAndReverseChordTest,
+	"Outpost.InputRouter.ControllerSprintCrouchAndReverseChord",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostInputRouterControllerSprintCrouchAndReverseChordTest::RunTest(const FString&)
+{
+	FOutpostInputRouterCore Router;
+
+	int32 ReloadCount = 0;
+	int32 UseCount = 0;
+	int32 Ability4Count = 0;
+	int32 SprintPressCount = 0;
+	int32 DodgeCount = 0;
+	int32 CrouchPressCount = 0;
+	int32 CrouchReleaseCount = 0;
+
+	Router.BindActionPressed(TEXT("Reload"), [&]() { ++ReloadCount; });
+	Router.BindActionPressed(TEXT("Use"), [&]() { ++UseCount; });
+	Router.BindActionPressed(TEXT("Ability4"), [&]() { ++Ability4Count; });
+	Router.BindActionPressed(TEXT("Sprint"), [&]() { ++SprintPressCount; });
+	Router.BindActionPressed(TEXT("Dodge"), [&]() { ++DodgeCount; });
+	Router.BindAction(TEXT("Crouch"), [&](bool bP) { if (bP) ++CrouchPressCount; else ++CrouchReleaseCount; });
+
+	// 1. Reverse chord order (X pressed BEFORE LB): MUST fire ONLY Ability4 and NEVER fire Reload or Use on release!
+	Router.HandleKeyDown(EKeys::Gamepad_FaceButton_Left);  // X down first -> pending tap/hold
+	Router.Tick(0.05f);
+	Router.HandleKeyDown(EKeys::Gamepad_LeftShoulder);     // LB down second -> symmetric chord Ability4
+	TestEqual(TEXT("X then LB triggers Ability4"), Ability4Count, 1);
+	Router.HandleKeyUp(EKeys::Gamepad_FaceButton_Left);    // X released -> must NOT fire Reload or Use!
+	Router.HandleKeyUp(EKeys::Gamepad_LeftShoulder);
+	TestEqual(TEXT("X then LB NEVER fires Reload"), ReloadCount, 0);
+	TestEqual(TEXT("X then LB NEVER fires Use"), UseCount, 0);
+
+	// 2. Controller Sprint on L3 (Gamepad_LeftThumbstick)
+	Router.HandleKeyDown(EKeys::Gamepad_LeftThumbstick);
+	TestEqual(TEXT("L3 triggers Sprint"), SprintPressCount, 1);
+	TestTrue(TEXT("Sprint active while L3 held"), Router.IsActionActive(TEXT("Sprint")));
+	Router.HandleKeyUp(EKeys::Gamepad_LeftThumbstick);
+	TestFalse(TEXT("Sprint inactive after L3 released"), Router.IsActionActive(TEXT("Sprint")));
+
+	// 3. Controller B (FaceButton_Right): short tap = Dodge, held >= 0.22s = Crouch (enables slide out of sprint)
+	Router.HandleKeyDown(EKeys::Gamepad_FaceButton_Right);
+	Router.Tick(0.08f);
+	Router.HandleKeyUp(EKeys::Gamepad_FaceButton_Right);
+	TestEqual(TEXT("short B tap triggers Dodge"), DodgeCount, 1);
+	TestEqual(TEXT("short B tap does NOT trigger Crouch"), CrouchPressCount, 0);
+
+	Router.HandleKeyDown(EKeys::Gamepad_FaceButton_Right);
+	Router.Tick(0.25f);
+	TestEqual(TEXT("held B triggers Crouch"), CrouchPressCount, 1);
+	TestTrue(TEXT("Crouch active while B held"), Router.IsActionActive(TEXT("Crouch")));
+	Router.HandleKeyUp(EKeys::Gamepad_FaceButton_Right);
+	TestEqual(TEXT("releasing held B releases Crouch"), CrouchReleaseCount, 1);
+	TestEqual(TEXT("held B does NOT fire extra Dodge on release"), DodgeCount, 1);
+
+	return true;
+}
+
 #endif

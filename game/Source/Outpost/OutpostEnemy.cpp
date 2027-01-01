@@ -1054,27 +1054,9 @@ void AOutpostEnemy::MulticastAttack_Implementation(AOutpostCharacter* Target)
 	{
 		return;
 	}
+	// Visual windup feedback only; melee bite hit-resolution, client acknowledgement, and server silent-client fallback
+	// all run through UOutpostAttackSubsystem (single unified attack path).
 	WindupLength = Windup = Def().AttackWindup;
-	if (!Target || !Target->IsLocallyControlled())
-	{
-		return;
-	}
-	TWeakObjectPtr<AOutpostCharacter> WeakTarget = Target;
-	const uint8 Generation = State.Generation;
-	const uint8 HealRev = State.HealRevision;
-	GetWorldTimerManager().ClearTimer(PendingBiteTimer);
-	GetWorldTimerManager().SetTimer(PendingBiteTimer, FTimerDelegate::CreateWeakLambda(this, [this, WeakTarget, Generation, HealRev]
-	{
-		AOutpostCharacter* Player = WeakTarget.Get();
-		if (Player && IsAlive() && !IsInvulnerable()
-			&& State.Generation == Generation && State.HealRevision == HealRev
-			&& !Player->IsDodging()
-			&& FVector::Dist(Player->GetActorLocation(), GetActorLocation()) <= GetEffectiveAttackRange()
-			&& HasAttackLineOfSight(Player))
-		{
-			Player->ServerBitten(this);
-		}
-	}), WindupLength, false);
 }
 
 void AOutpostEnemy::SetAwakeReplicated(bool bNewAwake)
@@ -1709,6 +1691,25 @@ void AOutpostEnemy::Think(float DeltaSeconds)
 			if (AOutpostPlayerState* TargetPS = AOutpostPlayerState::FromPawn(Target))
 			{
 				TargetPS->NotifyCombatActivity();
+			}
+			// Route melee bites through UOutpostAttackSubsystem so the hit PC decides & acknowledges,
+			// while a silent client falls back to the generous server check (no second bite-only path).
+			if (UOutpostAttackSubsystem* AttackSys = UOutpostAttackSubsystem::Find(this))
+			{
+				FOutpostAttackDef BiteDef;
+				BiteDef.Id = TEXT("melee_bite");
+				BiteDef.Name = Def().Name;
+				BiteDef.Shape = TEXT("cone");
+				BiteDef.GroundTelegraph = false;
+				BiteDef.WarningSeconds = Def().AttackWindup;
+				BiteDef.Radius = EffectiveAttackRange;
+				BiteDef.HalfAngleDegrees = 65.f;
+				BiteDef.VerticalHalfHeight = 160.f;
+				BiteDef.Damage = GetEffectiveAttackDamage();
+				BiteDef.RequireLineOfSight = true;
+				BiteDef.TargetAtPlayer = false;
+				BiteDef.Color = Def().FleshColor;
+				LastTriggeredAttackId = AttackSys->StartAttackFromDef(this, BiteDef, GetActorLocation(), Forward);
 			}
 			MulticastAttack(Target);
 		}
