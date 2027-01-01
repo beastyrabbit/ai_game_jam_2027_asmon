@@ -1898,4 +1898,124 @@ bool FOutpostBossBroodReleaseEventResetReloadLateJoinTest::RunTest(const FString
 	return !HasAnyErrors();
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostBossAmmoCratesTest,
+	"Outpost.Boss.AmmoCratesRefillPerPlayerCooldownResetAndEntranceReach",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostBossAmmoCratesTest::RunTest(const FString& Parameters)
+{
+	FBossTestWorld Harness;
+	if (!TestTrue(TEXT("Ammo crate test world created"), Harness.Create()))
+	{
+		return false;
+	}
+	const UOutpostData* Data = UOutpostData::Find(Harness.World);
+	AOutpostEnemy* Porter = SpawnQuestPorter(Harness.World, FVector(-5800.f, 0.f, 0.f));
+	AOutpostEnemy* Brood = SpawnQuestBroodMother(Harness.World);
+	UOutpostBossComponent* PorterBoss = Porter ? Porter->GetBossComponent() : nullptr;
+	UOutpostBossComponent* BroodBoss = Brood ? Brood->GetBossComponent() : nullptr;
+	if (!TestNotNull(TEXT("OutpostData loaded"), Data)
+		|| !TestNotNull(TEXT("Porter boss spawned"), PorterBoss)
+		|| !TestNotNull(TEXT("BroodMother boss spawned"), BroodBoss))
+	{
+		return false;
+	}
+
+	// 1. Both arenas spawn real replicated AOutpostBossAmmoCrate actors (not visual-only props).
+	TestEqual(TEXT("Porter hall spawns 3 usable ammo crates (east doorway, north lift, south rim)"),
+		PorterBoss->GetAmmoCrates().Num(), 3);
+	TestEqual(TEXT("Brood Mother cave spawns 3 usable ammo crates (west doorway, south rim, north rim)"),
+		BroodBoss->GetAmmoCrates().Num(), 3);
+
+	// 2. Crates must be reachable directly from arena entrances WITHOUT running through the boss!
+	const FVector PorterPos(-5800.f, 0.f, 0.f);
+	const FVector PorterEastDoor(-2950.f, 0.f, 0.f);
+	const FVector PorterNorthLift(-4600.f, 2000.f, 0.f);
+	AOutpostBossAmmoCrate* PorterEastCrate = PorterBoss->GetAmmoCrates()[0].Get();
+	AOutpostBossAmmoCrate* PorterNorthCrate = PorterBoss->GetAmmoCrates()[1].Get();
+	TestTrue(TEXT("porter_ammo_east reachable from east doorway without crossing Porter"),
+		PorterEastCrate && OutpostBossRules::IsCrateReachableWithoutCrossingBoss(PorterEastDoor, PorterEastCrate->GetActorLocation(), PorterPos, 900.f));
+	TestTrue(TEXT("porter_ammo_north reachable from north lift without crossing Porter"),
+		PorterNorthCrate && OutpostBossRules::IsCrateReachableWithoutCrossingBoss(PorterNorthLift, PorterNorthCrate->GetActorLocation(), PorterPos, 900.f));
+
+	const FVector CaveWestDoor(-4200.f, 1800.f, -2600.f);
+	AOutpostBossAmmoCrate* CaveWestCrate = BroodBoss->GetAmmoCrates()[0].Get();
+	const FOutpostBossCeilingDropDef BroodDrop = OutpostBossRules::ResolveCeilingDropTimings(*BroodBoss->GetBossDef());
+	TestTrue(TEXT("cave_ammo_west reachable from west cave entrance without crossing Brood Mother"),
+		CaveWestCrate
+		&& OutpostBossRules::IsCrateReachableWithoutCrossingBoss(CaveWestDoor, CaveWestCrate->GetActorLocation(), Brood->GetActorLocation(), 700.f)
+		&& !OutpostBossRules::IsInsideBroodImpactFootprint(BroodDrop, CaveWestCrate->GetActorLocation(), 0.f));
+
+	// 3. Server-decided per-player refill + independent per-player cooldown + immediate ready after boss reset!
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AOutpostCharacter* PlayerA = Harness.World->SpawnActor<AOutpostCharacter>(
+		PorterEastCrate->GetActorLocation() + FVector(450.f, 0.f, 100.f), FRotator::ZeroRotator, Params);
+	AOutpostCharacter* PlayerB = Harness.World->SpawnActor<AOutpostCharacter>(
+		PorterEastCrate->GetActorLocation() + FVector(60.f, 0.f, 100.f), FRotator::ZeroRotator, Params);
+	AOutpostCharacter* RescueDrone = Harness.World->SpawnActor<AOutpostCharacter>(
+		PorterEastCrate->GetActorLocation() + FVector(30.f, 0.f, 100.f), FRotator::ZeroRotator, Params);
+	if (!TestNotNull(TEXT("PlayerA spawned"), PlayerA)
+		|| !TestNotNull(TEXT("PlayerB spawned"), PlayerB)
+		|| !TestNotNull(TEXT("RescueDrone spawned"), RescueDrone))
+	{
+		return false;
+	}
+	RescueDrone->Tags.Add(OutpostEnemyRules::RescueDroneTag);
+
+	int32 RefillCallbacks = 0;
+	int32 LastRefilledSlots = 0;
+	const FDelegateHandle Handle = AOutpostBossAmmoCrate::OnAmmoCrateUsedOnServer().AddLambda(
+		[&](UWorld* W, AOutpostCharacter* P, const FString& CrateId, int32 Slots)
+		{
+			if (W == Harness.World)
+			{
+				RefillCallbacks++;
+				LastRefilledSlots = Slots;
+			}
+		});
+
+	// Out-of-range player & Rescue Drone are rejected by server.
+	TestFalse(TEXT("Out-of-range player cannot use ammo crate"),
+		UOutpostBossComponent::TryUseNearbyAmmoCrateOnServer(Harness.World, PlayerA, 10.0));
+	TestFalse(TEXT("Rescue Drone cannot use ammo crate"),
+		UOutpostBossComponent::TryUseNearbyAmmoCrateOnServer(Harness.World, RescueDrone, 10.0));
+
+	// Move PlayerA into range -> succeeds, starts PlayerA's cooldown while PlayerB remains independently ready!
+	PlayerA->SetActorLocation(PorterEastCrate->GetActorLocation() + FVector(80.f, 0.f, 100.f), false, nullptr, ETeleportType::TeleportPhysics);
+	TestTrue(TEXT("PlayerA uses porter_ammo_east on server"),
+		UOutpostBossComponent::TryUseNearbyAmmoCrateOnServer(Harness.World, PlayerA, 10.0));
+	TestEqual(TEXT("Refill callback fired with >= 1 carried finite-reserve slot"), RefillCallbacks, 1);
+	TestTrue(TEXT("At least one carried weapon slot refilled"), LastRefilledSlots >= 1);
+	TestFalse(TEXT("PlayerA blocked during per-player cooldown (t=20 s < 55 s)"),
+		UOutpostBossComponent::TryUseNearbyAmmoCrateOnServer(Harness.World, PlayerA, 20.0));
+	TestTrue(TEXT("PlayerA remaining cooldown reported accurately (~35 s)"),
+		FMath::IsNearlyEqual(PorterEastCrate->GetRemainingCooldownSeconds(PlayerA, 20.0), 35.f, 0.5f));
+
+	// PlayerB has an independent cooldown and can use the SAME crate immediately!
+	TestTrue(TEXT("PlayerB can use the same crate independently while PlayerA is on cooldown"),
+		UOutpostBossComponent::TryUseNearbyAmmoCrateOnServer(Harness.World, PlayerB, 20.0));
+	TestFalse(TEXT("PlayerB now on own cooldown (t=30 s < 65 s)"),
+		UOutpostBossComponent::TryUseNearbyAmmoCrateOnServer(Harness.World, PlayerB, 30.0));
+
+	// Boss reset after defeat IMMEDIATELY clears ALL player cooldowns so crates are ready for the next attempt!
+	PorterBoss->ResetBossEncounter();
+	TestTrue(TEXT("After ResetBossEncounter, PlayerA cooldown is immediately 0 s"),
+		PorterEastCrate->IsReadyForPlayer(PlayerA, 31.0));
+	TestTrue(TEXT("After ResetBossEncounter, PlayerB cooldown is immediately 0 s"),
+		PorterEastCrate->IsReadyForPlayer(PlayerB, 31.0));
+	TestTrue(TEXT("PlayerA can refill immediately after boss reset"),
+		UOutpostBossComponent::TryUseNearbyAmmoCrateOnServer(Harness.World, PlayerA, 31.0));
+
+	// Cooldown also expires naturally after 45 s without reset.
+	TestFalse(TEXT("Still on cooldown at +44 s"),
+		UOutpostBossComponent::TryUseNearbyAmmoCrateOnServer(Harness.World, PlayerA, 75.0));
+	TestTrue(TEXT("Ready again naturally at +45 s"),
+		UOutpostBossComponent::TryUseNearbyAmmoCrateOnServer(Harness.World, PlayerA, 76.5));
+
+	AOutpostBossAmmoCrate::OnAmmoCrateUsedOnServer().Remove(Handle);
+	return !HasAnyErrors();
+}
+
 #endif

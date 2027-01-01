@@ -254,6 +254,19 @@
 					"heightCm": 70.0
 				},
 				{
+					"id": "porter_ammo_north",
+					"location": [
+						-4280.0,
+						1420.0,
+						0.0
+					],
+					"radiusCm": 90.0,
+					"halfExtentX": 60.0,
+					"halfExtentY": 40.0,
+					"yawDegrees": 90.0,
+					"heightCm": 70.0
+				},
+				{
 					"id": "porter_ammo_south",
 					"location": [
 						-4600.0,
@@ -306,7 +319,9 @@
 					"eggCooldownSeconds": 0.0,
 					"finishByCeilingFall": false
 				}
-			]
+			],
+			"ammoCrateCooldownSeconds": 45.0,
+			"ammoCrateUseRadiusCm": 240.0
 		},
 		{
 			"id": "broodmother",
@@ -2198,7 +2213,9 @@
 					"eggCooldownSeconds": 10.0,
 					"finishByCeilingFall": false
 				}
-			]
+			],
+			"ammoCrateCooldownSeconds": 45.0,
+			"ammoCrateUseRadiusCm": 240.0
 		}
 	]
 }

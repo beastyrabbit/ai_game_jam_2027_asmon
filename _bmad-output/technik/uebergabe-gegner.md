@@ -1,3 +1,31 @@
+# Brutmutter `SK_Mater` (`origin/jam/modelle` `d4efeef`) & benutzbare Boss-Munitionskisten (`a736475`)
+
+**Status:** **Geschrieben, nicht kompiliert** (kein Bau-PC in diesem Thread; Bau und Test laufen über den Thread „Bau und Test“). `OutpostQuest.*` und `OutpostCharacter.*` blieben vollständig unberührt.
+
+### 1. Brutmutter-Modell `SK_Mater` + 73 Weltmatrizen + 19 Clips (`086d2cd`, `974df17`, `8caf574`)
+- **Weltbewegung & Haltung (`OutpostBoss.h/.cpp`, `bosses.json`):**
+  - `placement.ue_world_matrix`, `landedWorldMatrix` (`-2905, 1800, -2600`, Blick `-X`) und alle **73 `drop.ue_world_matrices` (30 Hz)** aus `art-source/export/mater/Mater.json` (plus die exakten drei `cover.json`-Deckungsstellen `[-950, 1800]`, `[-2825, 717,468]`, `[-2825, 2882,532]`) in `game/Content/Data/bosses.json` übernommen.
+  - `OutpostBossRules::TransposeColumnMatrixToUnreal` transponiert jede Spaltenvektor-4×4-Matrix exakt einmal in Unreals Zeilenvektor-`FMatrix`; `EvaluateCeilingDropTransform` interpoliert (Lerp + Slerp) über alle 73 Stellungen bei 30 Hz. `bUseWorldMatrixPlacement = true` hält `RealMesh` auf relativer Identität (`0,0,0`), sodass die Weltmatrix **genau einmal** angewendet wird.
+  - Server-Zustände `EOutpostBroodPose` (`Hanging`, `Dropping`, `Grounded`) + repliziertes `ActiveClipId`/`ClipRevision`: Hängen über `placement.ue_world_matrix` (`Hang`), Angriffe (`Slash`, `Arc`, `Roots`, `BroodPulse`, `Scream` sowie Bodenclips `Stomp`, `Spit`, `Draw`, `Guard`, `Flood`, `LastCall`, `Pinned`), Sturz (`Drop`: `0..0,400 s` Rucken -> einmaliges `h8_brood_release` -> `1,933 s` Aufprall + Quest/Lift -> `2,400 s` Abfedern -> `Death` oder `Grounded Idle`).
+  - **Neustart (`ResetBossEncounter`)** setzt Haltung (`Hanging` an `placement.ue_world_matrix`, `MOVE_Flying`, `GravityScale = 0`), Clip (`Hang`) und Ring (`h8_brood_release` intakt) vollständig zurück.
+  - **Kein Herunterziehen an den Boden (`OutpostEnemy.cpp`):** `IsBroodHangingOrDropping()` schützt hängende und stürzende Brutmutter in `Activate()` (kein NavMesh-Bodensnap), `ApplyBossEncounterReset()` und `OnRep_State()` (kein `MOVE_Falling`-Rückfall beim Client-Respawn).
+- **Modell, 19 Clips & Lauftempo (`OutpostData.h`, `OutpostEnemyAnim.h/.cpp`, `OutpostEnemy.cpp`, `enemies.json`):**
+  - `enemies.json` (`broodmother.model`) auf `SK_Mater` (`/Game/Enemies/BroodMother/SK_Mater.SK_Mater`), alle **19 `AS_Mater_*`-Clips** (`/Game/Enemies/BroodMother/Animations/AS_Mater_<Name>.AS_Mater_<Name>`) mit exakten Frame-/Cue-Marken und **11 Knochen-Trefferzonen** (`chest`, `skull`, `sickle_L/R`, `brood`, `thigh_1_L/R`, `nurse_L/R`, `offering`) umgestellt. `brood` bleibt in `enemies.json` nicht-ausblendend (`breakable: false`), damit Kindknochen (Beine 2–4) beim Brechen des Eileibs (`bosses.json`) sichtbar bleiben.
+  - `Pursue` (`74 cm/s`) und `Charge` (`92 cm/s`): `ComputeLocomotionBlend` zieht das Abspieltempo bei schnellerem Boss-Lauf linear mit (bis `4,5x`, keine künstliche `1,65x`-Deckelung).
+  - **Fehlendes Modell:** `ConfigureRealModelOrFallback` protokolliert einmalig eine Warnung (`UE_LOG(LogTemp, Warning, ...)`) und behält den vollständigen Platzhalter-Ersatz.
+- **Hinweis für Bau (`import_manifest.json`):** Erwartete Unreal-Pfade für `art-source/export/mater/` sind `/Game/Enemies/BroodMother/SK_Mater` und `/Game/Enemies/BroodMother/Animations/AS_Mater_*` (über `enemies.json` jederzeit ohne C++ anpassbar).
+
+### 2. Benutzbare Munitionskisten in beiden Boss-Arenen (Gegenprüfung `a736475`)
+- **Replizierter Actor `AOutpostBossAmmoCrate` (`OutpostBoss.h/.cpp`, `bosses.json`):**
+  - Ersetzt die reine Deko in beiden Arenen: **Halle des Porters** (`porter_ammo_east` am Osteingang `[-3350, 320, 0]`, `porter_ammo_north` am Nord-Aufzug `[-4280, 1420, 0]`, `porter_ammo_south`) und **Höhle der Brutmutter** (`cave_ammo_west` direkt am Westeingang `[-3820, 1800, -2600]` westlich vor dem Boss/Aufprallbereich, `cave_ammo_south`, `cave_ammo_north`) — alle direkt vom Eingang erreichbar, ohne durch den Boss zu laufen.
+  - **Server-autoritativ je Spieler:** `TryUseOnServer` / `UOutpostBossComponent::TryUseNearbyAmmoCrateOnServer` füllt die Reserve aller getragenen Waffen mit endlicher Reserve sofort auf, führt je Spieler eine eigene Abklingzeit (`45 s`, über `bosses.json` einstellbar) und setzt alle Abklingzeiten bei `ResetBossEncounter()` sofort zurück. Zusätzlich füllt der Server beim direkten Herantreten (`<= 145 cm`) mit leerer/angebrochener Reserve automatisch nach.
+  - **Anschluss für Programmierung (ohne `OutpostCharacter.*` anzufassen):**
+    1. Per C++20-`requires`-Brücke ruft `OutpostBoss.cpp` automatisch `AOutpostCharacter::RefillCarriedWeaponReservesOnServer()` (und sendet dort `ClientAmmo` für Slot 0/1), sobald Programmierung diese 5-Zeilen-Methode auf `jam/spiel` ergänzt; bis dahin wird `UOutpostInventoryComponent::SetItemAmmo` direkt aktualisiert und `AOutpostBossAmmoCrate::OnAmmoCrateUsedOnServer()` gefeuert.
+    2. Für die `E`-Taste (`Use`): in `AOutpostCharacter` (Server-RPC bei `Use`) `UOutpostBossComponent::TryUseNearbyAmmoCrateOnServer(GetWorld(), this)` aufrufen.
+- **Tests:** `Outpost.Boss.BroodReleaseEventResetReloadAndLateJoin`, `Outpost.Boss.BroodMotherScalingCeilingFallAndReset`, `Outpost.Model.FallbackWhenAssetsMissing` (19 Clips, 74/92 cm/s Tempo-Skalierung, Fallback) und neu `Outpost.Boss.AmmoCratesRefillPerPlayerCooldownResetAndEntranceReach`.
+
+---
+
 # Vorbereitung neues Porter-Modell (`porter02-full`, `origin/jam/modelle` `f67c998`)
 
 **Status:** **Geschrieben, nicht kompiliert.**

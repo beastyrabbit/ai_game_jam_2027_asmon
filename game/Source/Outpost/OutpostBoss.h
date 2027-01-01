@@ -210,6 +210,9 @@ struct FOutpostBossDef
 	UPROPERTY() float PlayerWallPinClearanceCm = 185.f;
 	UPROPERTY() float ScaleHpPerExtraPlayer = 0.25f;
 	UPROPERTY() int32 MaxScaledPlayers = 6;
+	/** Per-player server cooldown and interaction radius for usable boss arena ammo supply crates. */
+	UPROPERTY() float AmmoCrateCooldownSeconds = 45.f;
+	UPROPERTY() float AmmoCrateUseRadiusCm = 240.f;
 	/** C11: Expected authored hit zone count for this boss (e.g. 13 for Porter, 11 for Brood Mother). */
 	UPROPERTY() int32 ExpectedHitZoneCount = 11;
 	UPROPERTY() FOutpostBossCeilingDropDef CeilingDrop;
@@ -329,6 +332,44 @@ namespace OutpostBossRules
 	inline constexpr int32 BroodThroatCorePart = 9;
 	inline constexpr int32 BroodSilkAnchorPart = 10;
 	inline constexpr int32 MaxActiveBroodHatchlings = 8;
+	inline constexpr float DefaultAmmoCrateCooldownSeconds = 45.f;
+	inline constexpr float DefaultAmmoCrateUseRadiusCm = 240.f;
+	inline constexpr float DefaultAmmoCrateAutoTouchRadiusCm = 145.f;
+
+	/** Pure server-side eligibility check for using a boss arena ammo supply crate (range + per-player cooldown). */
+	inline bool CanUseAmmoCrate(
+		const FVector& PlayerLocation,
+		const FVector& CrateLocation,
+		float UseRadiusCm,
+		double Now,
+		double PlayerCooldownUntil,
+		bool bTargetablePlayer)
+	{
+		if (!bTargetablePlayer || Now < PlayerCooldownUntil)
+		{
+			return false;
+		}
+		const float EffectiveRadius = FMath::Max(80.f, UseRadiusCm);
+		return FVector::DistSquared2D(PlayerLocation, CrateLocation) <= EffectiveRadius * EffectiveRadius
+			&& FMath::Abs(PlayerLocation.Z - CrateLocation.Z) <= 200.f;
+	}
+
+	/** Verifies a crate can be reached cleanly along a straight path from ArenaEntrance without walking through BossLocation. */
+	inline bool IsCrateReachableWithoutCrossingBoss(
+		const FVector& EntranceLocation,
+		const FVector& CrateLocation,
+		const FVector& BossLocation,
+		float BossClearanceRadiusCm)
+	{
+		const FVector2D A(EntranceLocation.X, EntranceLocation.Y);
+		const FVector2D B(CrateLocation.X, CrateLocation.Y);
+		const FVector2D P(BossLocation.X, BossLocation.Y);
+		const FVector2D AB = B - A;
+		const float LenSq = AB.SizeSquared();
+		const float T = LenSq > 1e-4f ? FMath::Clamp(FVector2D::DotProduct(P - A, AB) / LenSq, 0.f, 1.f) : 0.f;
+		const FVector2D Closest = A + AB * T;
+		return FVector2D::DistSquared(Closest, P) >= FMath::Square(FMath::Max(100.f, BossClearanceRadiusCm));
+	}
 
 	inline bool ParseBossKind(const FString& KindName, EOutpostBossKind& OutKind)
 	{
@@ -1550,6 +1591,80 @@ private:
 	int32 ServerTriggerCount = 0;
 };
 
+DECLARE_MULTICAST_DELEGATE_FourParams(
+	FOnOutpostAmmoCrateUsed,
+	UWorld* /*World*/,
+	AOutpostCharacter* /*Player*/,
+	const FString& /*CrateId*/,
+	int32 /*RefilledSlots*/);
+
+/**
+ * Replicated usable ammo supply crate placed in Porter's hall and Brood Mother's cave:
+ * - Server-authoritative per-player refill of carried weapon reserves (main + sidearm with finite reserve).
+ * - Independent per-player cooldown; immediately ready again on ResetBossEncounter().
+ * - Reachable directly from each arena entrance without running through the boss.
+ */
+UCLASS(NotBlueprintable)
+class AOutpostBossAmmoCrate : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	AOutpostBossAmmoCrate();
+
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+	virtual void Tick(float DeltaSeconds) override;
+
+	void ConfigureCrate(const FString& InCrateId, float InYawDegrees, float InCooldownSeconds, float InUseRadiusCm);
+
+	/** Server: attempts to refill carried weapon reserves for Player if within UseRadiusCm and off per-player cooldown. */
+	bool TryUseOnServer(AOutpostCharacter* Player, double NowOverride = -1.0);
+
+	/** Server: immediately clears all per-player cooldowns (called on boss encounter reset after defeat). */
+	void ResetCooldownsOnServer();
+
+	float GetRemainingCooldownSeconds(const AOutpostCharacter* Player, double NowOverride = -1.0) const;
+	bool IsReadyForPlayer(const AOutpostCharacter* Player, double NowOverride = -1.0) const;
+	const FString& GetCrateId() const { return CrateId; }
+	float GetUseRadiusCm() const { return UseRadiusCm; }
+	float GetCooldownSeconds() const { return CooldownSeconds; }
+	int32 GetServerUseCount() const { return ServerUseCount; }
+
+	static FOnOutpostAmmoCrateUsed& OnAmmoCrateUsedOnServer();
+
+private:
+	UFUNCTION()
+	void OnRep_ResetRevision();
+
+	static FString ResolvePlayerCooldownKey(const AOutpostCharacter* Player);
+	void BuildCrateVisuals();
+	void RefreshReadyVisual(bool bReady);
+
+	UPROPERTY()
+	TObjectPtr<USceneComponent> Root;
+
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> CrateMesh;
+
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> StripeMesh;
+
+	UPROPERTY(Replicated)
+	FString CrateId;
+
+	UPROPERTY(Replicated)
+	float CooldownSeconds = OutpostBossRules::DefaultAmmoCrateCooldownSeconds;
+
+	UPROPERTY(Replicated)
+	float UseRadiusCm = OutpostBossRules::DefaultAmmoCrateUseRadiusCm;
+
+	UPROPERTY(ReplicatedUsing = OnRep_ResetRevision)
+	uint16 ResetRevision = 0;
+
+	TMap<FString, double> PlayerCooldownUntil;
+	int32 ServerUseCount = 0;
+};
+
 /**
  * Replicated boss controller component attached to AOutpostEnemy.
  * Remains completely dormant (zero tick cost) for regular enemies and activates automatically when an enemy
@@ -1644,6 +1759,12 @@ public:
 	/** Auftrag I6b: true when Actor must be ignored by all enemies & bosses (e.g. Rescue Drone). */
 	static bool IsActorIgnoredByEnemies(const AActor* Actor);
 
+	/** Server: lets Player use the nearest ready boss arena ammo crate within UseRadiusCm (e.g. from Use/E input). */
+	static bool TryUseNearbyAmmoCrateOnServer(UWorld* World, AOutpostCharacter* Player, double NowOverride = -1.0);
+
+	/** Exposes the active boss arena ammo supply crates for UI prompts and automated verification. */
+	const TArray<TObjectPtr<AOutpostBossAmmoCrate>>& GetAmmoCrates() const { return AmmoCrateActors; }
+
 	/** Test helper: forces Brood Mother's throat weakspot window open or closed. */
 	void SetThroatWindowForTest(bool bOpen);
 
@@ -1713,8 +1834,9 @@ private:
 	void TickBroodCeilingFall(const FOutpostBossDef& Def, float DeltaSeconds);
 	void PushPlayersGentlyOutOfLandingZone(const FOutpostBossDef& Def, const FOutpostBossCeilingDropDef& Drop, float DeltaSeconds);
 	void CleanupPendingDeadHelpers(double Now, bool bForceImmediate);
-	void RefreshAmmoSupplyVisuals();
-	void ClearAmmoSupplyVisuals();
+	void RefreshAmmoSupplyCrates();
+	void ResetAmmoSupplyCrateCooldowns();
+	void ClearAmmoSupplyCrates();
 	void RefreshBroodSilkVisuals();
 	void ClearBroodSilkVisuals();
 	void RefreshScreamSafeCoverVisuals(bool bVisible);
@@ -1749,7 +1871,7 @@ private:
 	TObjectPtr<AOutpostBossPropActor> ScreamSafeCoverActor;
 
 	UPROPERTY()
-	TObjectPtr<AOutpostBossPropActor> AmmoSupplyVisualActor;
+	TArray<TObjectPtr<AOutpostBossAmmoCrate>> AmmoCrateActors;
 
 	struct FPendingDeadHelper
 	{

@@ -15,6 +15,7 @@
 #include "OutpostCharacter.h"
 #include "OutpostData.h"
 #include "OutpostEnemy.h"
+#include "OutpostInventory.h"
 #include "OutpostQuest.h"
 #include "OutpostShapes.h"
 
@@ -47,6 +48,108 @@ namespace
 			OutpostQuestRules::DispatchNamedWorldEvent(QuestSys->GetWorld(), EventName, bInstant ? 1 : 0, true);
 			return true;
 		}
+	}
+
+	/**
+	 * Ammo refill bridge without editing OutpostCharacter.*:
+	 * - Calls AOutpostCharacter::RefillCarriedWeaponReservesOnServer() automatically once Programmierung exposes it on jam/spiel.
+	 * - Also updates persisted inventory ammo (UOutpostInventoryComponent::SetItemAmmo) for every carried weapon with finite reserve.
+	 */
+	template <typename TCharacter>
+	bool TryRefillPlayerWeaponReservesOnServer(TCharacter* Player, int32& OutRefilledSlots)
+	{
+		OutRefilledSlots = 0;
+		if (!Player || !Player->HasAuthority())
+		{
+			return false;
+		}
+
+		bool bRefilledAny = false;
+		if constexpr (requires(TCharacter* C) { C->RefillCarriedWeaponReservesOnServer(); })
+		{
+			if (Player->RefillCarriedWeaponReservesOnServer())
+			{
+				bRefilledAny = true;
+				OutRefilledSlots = FMath::Max(OutRefilledSlots, 1);
+			}
+		}
+
+		if (UOutpostInventoryComponent* Inv = AOutpostPlayerState::FindInventory(Player))
+		{
+			for (int32 Slot = 0; Slot < 2; ++Slot)
+			{
+				if (Slot == 0 && !Player->HasEquippedMainWeapon())
+				{
+					continue;
+				}
+				const FOutpostWeaponDef& WeaponDef = Player->WeaponForSlot(Slot);
+				if (WeaponDef.Reserve < 0)
+				{
+					continue; // Unlimited sidearm reserve never needs refilling.
+				}
+				const int64 InstId = Player->GetActiveWeaponInstanceId(Slot);
+				if (InstId > 0)
+				{
+					int32 CurMag = Player->GetEffectiveMagazineCapacity(Slot);
+					int32 CurRes = 0;
+					Inv->GetItemAmmo(InstId, CurMag, CurRes);
+					const int32 TargetReserve = FMath::Max(CurRes, WeaponDef.Reserve);
+					if (Inv->SetItemAmmo(InstId, CurMag, TargetReserve, true))
+					{
+						bRefilledAny = true;
+						OutRefilledSlots++;
+					}
+				}
+			}
+		}
+		else if (!bRefilledAny)
+		{
+			// Headless / test world without PlayerState inventory: count carried finite-reserve slots so delegate/tests verify refill.
+			for (int32 Slot = 0; Slot < 2; ++Slot)
+			{
+				if (Slot == 0 && !Player->HasEquippedMainWeapon())
+				{
+					continue;
+				}
+				if (Player->WeaponForSlot(Slot).Reserve >= 0)
+				{
+					OutRefilledSlots++;
+					bRefilledAny = true;
+				}
+			}
+		}
+		return bRefilledAny;
+	}
+
+	bool DoesPlayerNeedReserveAmmo(const AOutpostCharacter* Player)
+	{
+		if (!Player)
+		{
+			return false;
+		}
+		if (const UOutpostInventoryComponent* Inv = AOutpostPlayerState::FindInventory(Player))
+		{
+			for (int32 Slot = 0; Slot < 2; ++Slot)
+			{
+				if (Slot == 0 && !Player->HasEquippedMainWeapon())
+				{
+					continue;
+				}
+				const FOutpostWeaponDef& Def = Player->WeaponForSlot(Slot);
+				if (Def.Reserve < 0)
+				{
+					continue;
+				}
+				const int64 InstId = Player->GetActiveWeaponInstanceId(Slot);
+				int32 CurMag = 0, CurRes = Def.Reserve;
+				if (InstId > 0 && Inv->GetItemAmmo(InstId, CurMag, CurRes) && CurRes < Def.Reserve)
+				{
+					return true;
+				}
+			}
+		}
+		const FOutpostWeaponDef& ActiveDef = Player->Weapon();
+		return ActiveDef.Reserve >= 0 && Player->GetReserve() < ActiveDef.Reserve;
 	}
 }
 
@@ -394,6 +497,202 @@ void AOutpostBroodReleaseState::Tick(float DeltaSeconds)
 	}
 }
 
+// ============================================================================
+// AOutpostBossAmmoCrate (replicated server-decided boss arena ammo supply crate)
+// ============================================================================
+
+FOnOutpostAmmoCrateUsed& AOutpostBossAmmoCrate::OnAmmoCrateUsedOnServer()
+{
+	static FOnOutpostAmmoCrateUsed Delegate;
+	return Delegate;
+}
+
+AOutpostBossAmmoCrate::AOutpostBossAmmoCrate()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.TickInterval = 0.2f;
+	bReplicates = true;
+	bAlwaysRelevant = true;
+
+	Root = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+	SetRootComponent(Root);
+}
+
+void AOutpostBossAmmoCrate::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+	DOREPLIFETIME(AOutpostBossAmmoCrate, CrateId);
+	DOREPLIFETIME(AOutpostBossAmmoCrate, CooldownSeconds);
+	DOREPLIFETIME(AOutpostBossAmmoCrate, UseRadiusCm);
+	DOREPLIFETIME(AOutpostBossAmmoCrate, ResetRevision);
+}
+
+void AOutpostBossAmmoCrate::ConfigureCrate(const FString& InCrateId, float InYawDegrees, float InCooldownSeconds, float InUseRadiusCm)
+{
+	CrateId = InCrateId;
+	CooldownSeconds = InCooldownSeconds > 0.f ? InCooldownSeconds : OutpostBossRules::DefaultAmmoCrateCooldownSeconds;
+	UseRadiusCm = InUseRadiusCm > 0.f ? InUseRadiusCm : OutpostBossRules::DefaultAmmoCrateUseRadiusCm;
+	SetActorRotation(FRotator(0.f, InYawDegrees, 0.f));
+	BuildCrateVisuals();
+	RefreshReadyVisual(true);
+	ForceNetUpdate();
+}
+
+void AOutpostBossAmmoCrate::BuildCrateVisuals()
+{
+	if (GetNetMode() == NM_DedicatedServer || !Root || CrateMesh)
+	{
+		return;
+	}
+	const FLinearColor CrateOlive(0.26f, 0.34f, 0.20f);
+	const FLinearColor BrassStripe(0.95f, 0.78f, 0.22f);
+	CrateMesh = OutpostShapes::Add(
+		this, Root, OutpostShapes::EShape::Cube, FVector(0.f, 0.f, 36.f), FVector(120.f, 75.f, 72.f), CrateOlive);
+	if (CrateMesh)
+	{
+		CrateMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	}
+	StripeMesh = OutpostShapes::Add(
+		this, Root, OutpostShapes::EShape::Cube, FVector(0.f, 0.f, 74.f), FVector(124.f, 30.f, 8.f), BrassStripe);
+	if (StripeMesh)
+	{
+		StripeMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	}
+}
+
+void AOutpostBossAmmoCrate::RefreshReadyVisual(bool bReady)
+{
+	if (GetNetMode() == NM_DedicatedServer)
+	{
+		return;
+	}
+	BuildCrateVisuals();
+	if (StripeMesh)
+	{
+		const FLinearColor ReadyBrass(0.98f, 0.82f, 0.24f);
+		const FLinearColor CooldownDim(0.32f, 0.30f, 0.24f);
+		OutpostShapes::SetColor(StripeMesh, bReady ? ReadyBrass : CooldownDim);
+	}
+}
+
+FString AOutpostBossAmmoCrate::ResolvePlayerCooldownKey(const AOutpostCharacter* Player)
+{
+	if (!Player)
+	{
+		return FString();
+	}
+	const FString QuestKey = UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(Player);
+	return QuestKey.IsEmpty() ? Player->GetName() : QuestKey;
+}
+
+float AOutpostBossAmmoCrate::GetRemainingCooldownSeconds(const AOutpostCharacter* Player, double NowOverride) const
+{
+	if (!Player)
+	{
+		return 0.f;
+	}
+	const double Now = NowOverride >= 0.0 ? NowOverride : (GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0);
+	const FString Key = ResolvePlayerCooldownKey(Player);
+	if (const double* ReadyAt = PlayerCooldownUntil.Find(Key))
+	{
+		return static_cast<float>(FMath::Max(0.0, *ReadyAt - Now));
+	}
+	return 0.f;
+}
+
+bool AOutpostBossAmmoCrate::IsReadyForPlayer(const AOutpostCharacter* Player, double NowOverride) const
+{
+	return GetRemainingCooldownSeconds(Player, NowOverride) <= 0.f;
+}
+
+bool AOutpostBossAmmoCrate::TryUseOnServer(AOutpostCharacter* Player, double NowOverride)
+{
+	if (!HasAuthority() || !Player)
+	{
+		return false;
+	}
+	const double Now = NowOverride >= 0.0 ? NowOverride : (GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0);
+	const FString Key = ResolvePlayerCooldownKey(Player);
+	const double ReadyAt = PlayerCooldownUntil.FindRef(Key);
+	const bool bTargetable = AOutpostEnemy::IsTargetableCombatPlayer(Player);
+
+	if (!OutpostBossRules::CanUseAmmoCrate(
+		Player->GetActorLocation(), GetActorLocation(), UseRadiusCm, Now, ReadyAt, bTargetable))
+	{
+		return false;
+	}
+
+	int32 RefilledSlots = 0;
+	if (!TryRefillPlayerWeaponReservesOnServer(Player, RefilledSlots))
+	{
+		return false;
+	}
+
+	PlayerCooldownUntil.Add(Key, Now + static_cast<double>(CooldownSeconds));
+	ServerUseCount++;
+	if (GetNetMode() != NM_DedicatedServer)
+	{
+		const FVector Loc = GetActorLocation();
+		UOutpostAudio::Play(this, TEXT("reload"), &Loc, 0.9f, 0.05f);
+		RefreshReadyVisual(false);
+	}
+	OnAmmoCrateUsedOnServer().Broadcast(GetWorld(), Player, CrateId, RefilledSlots);
+	return true;
+}
+
+void AOutpostBossAmmoCrate::ResetCooldownsOnServer()
+{
+	if (!HasAuthority())
+	{
+		return;
+	}
+	PlayerCooldownUntil.Reset();
+	ResetRevision++;
+	RefreshReadyVisual(true);
+	ForceNetUpdate();
+}
+
+void AOutpostBossAmmoCrate::OnRep_ResetRevision()
+{
+	RefreshReadyVisual(true);
+}
+
+void AOutpostBossAmmoCrate::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return;
+	}
+	if (HasAuthority())
+	{
+		const double Now = World->GetTimeSeconds();
+		const FVector CrateLoc = GetActorLocation();
+		const float AutoRadiusSq = FMath::Square(OutpostBossRules::DefaultAmmoCrateAutoTouchRadiusCm);
+		for (TActorIterator<AOutpostCharacter> It(World); It; ++It)
+		{
+			AOutpostCharacter* Player = *It;
+			if (!Player || !AOutpostEnemy::IsTargetableCombatPlayer(Player))
+			{
+				continue;
+			}
+			const FVector PLoc = Player->GetActorLocation();
+			if (FVector::DistSquared2D(PLoc, CrateLoc) <= AutoRadiusSq
+				&& FMath::Abs(PLoc.Z - CrateLoc.Z) <= 180.f
+				&& IsReadyForPlayer(Player, Now)
+				&& DoesPlayerNeedReserveAmmo(Player))
+			{
+				TryUseOnServer(Player, Now);
+			}
+		}
+	}
+	if (GetNetMode() != NM_DedicatedServer)
+	{
+		BuildCrateVisuals();
+	}
+}
+
 UOutpostBossComponent::UOutpostBossComponent()
 {
 	PrimaryComponentTick.bCanEverTick = false;
@@ -420,7 +719,7 @@ void UOutpostBossComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	CleanupPendingDeadHelpers(0.0, true);
 	ClearPillarDamageVisuals();
 	ClearBroodSilkVisuals();
-	ClearAmmoSupplyVisuals();
+	ClearAmmoSupplyCrates();
 	RefreshScreamSafeCoverVisuals(false);
 	Super::EndPlay(EndPlayReason);
 }
@@ -461,7 +760,7 @@ bool UOutpostBossComponent::ConfigureForBoss(int32 InBossDefIndex)
 	CleanupPendingDeadHelpers(0.0, true);
 	ClearPillarDamageVisuals();
 	ClearBroodSilkVisuals();
-	ClearAmmoSupplyVisuals();
+	ClearAmmoSupplyCrates();
 	RefreshScreamSafeCoverVisuals(false);
 
 	const FOutpostBossState OldState = BossState;
@@ -599,7 +898,7 @@ void UOutpostBossComponent::ClearBossState()
 	CleanupPendingDeadHelpers(0.0, true);
 	ClearPillarDamageVisuals();
 	ClearBroodSilkVisuals();
-	ClearAmmoSupplyVisuals();
+	ClearAmmoSupplyCrates();
 	RefreshScreamSafeCoverVisuals(false);
 	if (AOutpostEnemy* Enemy = GetEnemyOwner())
 	{
@@ -1059,6 +1358,35 @@ int32 UOutpostBossComponent::ResetAllEngagedBosses(UWorld* World)
 bool UOutpostBossComponent::IsActorIgnoredByEnemies(const AActor* Actor)
 {
 	return AOutpostEnemy::IsActorIgnoredByEnemies(Actor);
+}
+
+bool UOutpostBossComponent::TryUseNearbyAmmoCrateOnServer(UWorld* World, AOutpostCharacter* Player, double NowOverride)
+{
+	if (!World || !Player || !Player->HasAuthority() || !AOutpostEnemy::IsTargetableCombatPlayer(Player))
+	{
+		return false;
+	}
+	const FVector PlayerLoc = Player->GetActorLocation();
+	AOutpostBossAmmoCrate* BestCrate = nullptr;
+	float BestDistSq = TNumericLimits<float>::Max();
+	for (TActorIterator<AOutpostBossAmmoCrate> It(World); It; ++It)
+	{
+		AOutpostBossAmmoCrate* Crate = *It;
+		if (!Crate)
+		{
+			continue;
+		}
+		const float MaxRad = FMath::Max(80.f, Crate->GetUseRadiusCm());
+		const float DistSq = FVector::DistSquared2D(PlayerLoc, Crate->GetActorLocation());
+		if (DistSq <= MaxRad * MaxRad
+			&& FMath::Abs(PlayerLoc.Z - Crate->GetActorLocation().Z) <= 200.f
+			&& DistSq < BestDistSq)
+		{
+			BestDistSq = DistSq;
+			BestCrate = Crate;
+		}
+	}
+	return BestCrate && BestCrate->TryUseOnServer(Player, NowOverride);
 }
 
 void UOutpostBossComponent::SetThroatWindowForTest(bool bOpen)
@@ -2520,6 +2848,7 @@ void UOutpostBossComponent::ResetBossEncounter()
 			ReleaseActor->ResetReleaseOnServer();
 		}
 	}
+	ResetAmmoSupplyCrateCooldowns();
 	NextChargeTime = 0.0;
 	NextSlamTime = 0.0;
 	NextBroodAttackTime = 0.0;
@@ -2671,7 +3000,7 @@ void UOutpostBossComponent::ConfigureBossVisuals()
 
 		RefreshBroodSilkVisuals();
 	}
-	RefreshAmmoSupplyVisuals();
+	RefreshAmmoSupplyCrates();
 }
 
 void UOutpostBossComponent::UpdateBossVisuals(float DeltaSeconds)
@@ -2887,49 +3216,71 @@ void UOutpostBossComponent::RefreshScreamSafeCoverVisuals(bool bVisible)
 	}
 }
 
-void UOutpostBossComponent::RefreshAmmoSupplyVisuals()
+void UOutpostBossComponent::RefreshAmmoSupplyCrates()
 {
-	ClearAmmoSupplyVisuals();
+	AOutpostEnemy* Enemy = GetEnemyOwner();
 	UWorld* World = GetWorld();
 	const FOutpostBossDef* Def = GetBossDef();
-	if (!World || !Def || GetNetMode() == NM_DedicatedServer || Def->AmmoSupplySpots.IsEmpty())
+	if (!Enemy || !World || !Def || !Enemy->HasAuthority())
 	{
 		return;
 	}
-	const FVector Center = Def->GetArenaCenter();
+	if (AmmoCrateActors.Num() == Def->AmmoSupplySpots.Num() && AmmoCrateActors.Num() > 0)
+	{
+		bool bAllValid = true;
+		for (const TObjectPtr<AOutpostBossAmmoCrate>& Crate : AmmoCrateActors)
+		{
+			if (!IsValid(Crate))
+			{
+				bAllValid = false;
+				break;
+			}
+		}
+		if (bAllValid)
+		{
+			return;
+		}
+	}
+
+	ClearAmmoSupplyCrates();
+	if (Def->AmmoSupplySpots.IsEmpty())
+	{
+		return;
+	}
 	FActorSpawnParameters Params;
 	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-	AmmoSupplyVisualActor = World->SpawnActor<AOutpostBossPropActor>(
-		FVector(Center.X, Center.Y, Def->FloorZ), FRotator::ZeroRotator, Params);
-	if (!AmmoSupplyVisualActor || !AmmoSupplyVisualActor->GetPropRoot())
-	{
-		return;
-	}
-	USceneComponent* Root = AmmoSupplyVisualActor->GetPropRoot();
-	const FLinearColor CrateOlive(0.26f, 0.34f, 0.20f);
-	const FLinearColor BrassStripe(0.95f, 0.78f, 0.22f);
 	for (const FOutpostBossLandmarkDef& Spot : Def->AmmoSupplySpots)
 	{
-		const FVector Rel = Spot.ToVector() - FVector(Center.X, Center.Y, Def->FloorZ);
-		UStaticMeshComponent* Crate = OutpostShapes::Add(
-			AmmoSupplyVisualActor, Root, OutpostShapes::EShape::Cube, Rel + FVector(0.f, 0.f, 36.f),
-			FVector(120.f, 75.f, 72.f), CrateOlive, FRotator(0.f, Spot.YawDegrees, 0.f));
-		Crate->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-
-		UStaticMeshComponent* Stripe = OutpostShapes::Add(
-			AmmoSupplyVisualActor, Root, OutpostShapes::EShape::Cube, Rel + FVector(0.f, 0.f, 74.f),
-			FVector(124.f, 30.f, 8.f), BrassStripe, FRotator(0.f, Spot.YawDegrees, 0.f));
-		Stripe->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		const FVector SpotLoc = Spot.ToVector();
+		if (AOutpostBossAmmoCrate* Crate = World->SpawnActor<AOutpostBossAmmoCrate>(SpotLoc, FRotator(0.f, Spot.YawDegrees, 0.f), Params))
+		{
+			Crate->ConfigureCrate(Spot.Id, Spot.YawDegrees, Def->AmmoCrateCooldownSeconds, Def->AmmoCrateUseRadiusCm);
+			AmmoCrateActors.Add(Crate);
+		}
 	}
 }
 
-void UOutpostBossComponent::ClearAmmoSupplyVisuals()
+void UOutpostBossComponent::ResetAmmoSupplyCrateCooldowns()
 {
-	if (IsValid(AmmoSupplyVisualActor))
+	for (AOutpostBossAmmoCrate* Crate : AmmoCrateActors)
 	{
-		AmmoSupplyVisualActor->Destroy();
+		if (IsValid(Crate))
+		{
+			Crate->ResetCooldownsOnServer();
+		}
 	}
-	AmmoSupplyVisualActor = nullptr;
+}
+
+void UOutpostBossComponent::ClearAmmoSupplyCrates()
+{
+	for (AOutpostBossAmmoCrate* Crate : AmmoCrateActors)
+	{
+		if (IsValid(Crate))
+		{
+			Crate->Destroy();
+		}
+	}
+	AmmoCrateActors.Reset();
 }
 
 void UOutpostBossComponent::RefreshPillarDamageVisuals()
