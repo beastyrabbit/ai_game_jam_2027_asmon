@@ -309,6 +309,49 @@ struct FOutpostKernEvaluatedInstance
 	FTransform Transform = FTransform::Identity;
 	int32 MinLOD = 0;
 	bool bCastShadow = false;
+	uint8 Priority = 1; // 0 = trees/wood/canopy, 1 = near ground patches, 2 = far islands
+};
+
+/** Ordered fallback degradation stages when frame time exceeds target (preserves trunks & paths). */
+UENUM()
+enum class EOutpostKernDegradeStage : uint8
+{
+	None = 0,
+	DropAttachmentsAndTrimFog = 1,
+	ShortenFarSilhouettes = 2,
+	LowerGroundPatchTier = 3,
+	TightenTreeLods = 4
+};
+
+/** 2D spatial grid indexing Kernflecken.json rows into fixed cells (e.g. 40 m x 40 m) so walking never scans 44k rows. */
+struct FOutpostKernPatchSpatialGrid
+{
+	float CellSizeCm = 4000.f;
+	TMap<FIntPoint, TArray<int32>> Cells;
+	FVector MaxVisibleRadiusCmPerTier = FVector::ZeroVector;
+	int32 IndexedRowCount = 0;
+
+	void Reset();
+	void BuildFrom(const FOutpostKernPatchesFile& File, float InCellSizeCm = 4000.f);
+	float GetMaxVisibleRadiusCm(int32 QualityTier) const;
+	int32 QueryCandidateRows(const FVector& CameraPosCm, float MaxRadiusCm, TArray<int32>& OutRowIndices) const;
+};
+
+/** Telemetry snapshot produced per Kernwald evaluation (used for performance logging & 5-route tests). */
+struct FOutpostKernEvalStats
+{
+	int32 QualityTier = 1;
+	EOutpostKernDegradeStage DegradeStage = EOutpostKernDegradeStage::None;
+	int32 VisibleTrees = 0;
+	int32 VisibleTreeParts = 0;
+	int32 VisibleAttachments = 0;
+	int32 VisibleNearGroups = 0;
+	int32 VisibleNearPlants = 0;
+	int32 VisibleFarGroups = 0;
+	int32 SpatialCellsVisited = 0;
+	int32 SpatialCandidateGroups = 0;
+
+	int32 TotalVisiblePlants() const { return VisibleTrees + VisibleNearPlants + VisibleFarGroups; }
 };
 
 /** Pure, unit-testable scene parsing, transform, LOD and door-mapping helpers. */
@@ -411,6 +454,43 @@ namespace OutpostSceneRules
 		const FVector& CameraPosCm,
 		int32 QualityTier,
 		TArray<FOutpostKernEvaluatedInstance>& OutInstances);
+
+	/** Maps UOutpostQualitySubsystem tier (0=Low, 1=Medium, 2=High, 3=VeryHigh) to Kernwald tier (0..2). */
+	int32 MapOutpostQualityTierToKernTier(int32 QualityTierIndex);
+
+	/** Advances frame-rate degradation stage with hysteresis (degrades after 3s over target, recovers after 8s under target). */
+	EOutpostKernDegradeStage StepKernDegradeStage(
+		EOutpostKernDegradeStage Current,
+		float DeltaSeconds,
+		float AvgFrameMs,
+		float TargetFrameMs,
+		bool bAutoScaleReduced,
+		float& InOutOverBudgetSeconds,
+		float& InOutUnderBudgetSeconds);
+
+	/** Evaluates Baumgruppen.json trees respecting EOutpostKernDegradeStage (drops attachments first, tightens LODs last). */
+	void EvaluateKernTreesWithDegrade(
+		const FOutpostKernTreesFile& File,
+		const FVector& CameraPosCm,
+		EOutpostKernDegradeStage DegradeStage,
+		TArray<FOutpostKernEvaluatedInstance>& OutInstances,
+		FOutpostKernEvalStats* OutStats = nullptr);
+
+	/** Spatial-grid Kernflecken.json evaluation: queries only nearby cells, never duplicates or misses a group, respects DegradeStage. */
+	void EvaluateKernPatchesSpatial(
+		const FOutpostKernPatchesFile& File,
+		const FOutpostKernPatchSpatialGrid& Grid,
+		const FVector& CameraPosCm,
+		int32 QualityTier,
+		EOutpostKernDegradeStage DegradeStage,
+		TArray<FOutpostKernEvaluatedInstance>& OutInstances,
+		FOutpostKernEvalStats* OutStats = nullptr);
+
+	/** Parses optional Kernwald path/walkway parts (Plants/Wege.json or World/wege.json); collision ONLY where useUCX/collision is true. */
+	bool ParseKernPathsFile(const FString& FilePath, FOutpostSceneFile& OutFile, FString* OutError = nullptr);
+
+	/** Fast deterministic hash over an HISM bucket's transforms so unchanged buckets skip ClearInstances/AddInstances. */
+	uint64 ComputeKernBucketHash(const TArray<FTransform>& Transforms);
 
 	/** Parses a courtyard state string ("ruine", "vorposten", "fertig"). */
 	bool ParseCourtyardState(const FString& Value, EOutpostCourtyardState& OutState);
@@ -535,6 +615,11 @@ public:
 	int32 GetVisibleSceneLightCount() const;
 	int32 GetKernFogBandCount() const { return KernFogEntries.Num(); }
 	bool IsKernForestDynamicActive() const { return bKernForestDynamicActive; }
+	EOutpostKernDegradeStage GetActiveKernDegradeStage() const { return ActiveKernDegradeStage; }
+	const FOutpostKernEvalStats& GetLastKernEvalStats() const { return LastKernEvalStats; }
+	int32 GetPendingKernBucketUpdateCount() const { return PendingKernBucketUpdates.Num(); }
+	int32 GetKernPathCollisionPartCount() const { return KernPathCollisionPartCount; }
+	int32 GetKernPathVisualOnlyPartCount() const { return KernPathVisualOnlyPartCount; }
 
 	/** Test helpers (used by Outpost.Scene.PointLightsW3, CoreEventsK1 & KernForestDynamic without requiring imported .uassets). */
 	void SpawnSectionLightsForTests(
@@ -547,6 +632,9 @@ public:
 		const FOutpostSceneFile& File,
 		const TMap<int32, UStaticMeshComponent*>& SpawnedComps);
 	void BuildKernFogBandsForTests(const TArray<FOutpostFogBandDef>& Bands);
+	void SetKernForestForTests(const FOutpostKernTreesFile& InTrees, const FOutpostKernPatchesFile& InPatches);
+	void StepKernForestUpdateForTests(const FVector& CameraPosCm, int32 QualityTier, bool bFlushAll);
+	void FlushKernPendingUpdatesForTests(bool bFlushAll);
 	const TArray<TObjectPtr<ULocalLightComponent>>& GetBaseLightsForTests() const { return BaseLights; }
 	const TArray<TObjectPtr<ULocalFogVolumeComponent>>& GetKernFogComponentsForTests() const { return KernFogComponents; }
 
@@ -770,6 +858,10 @@ private:
 	void UpdateDynamicLods(float DeltaSeconds);
 	void BuildKernFogBands(const TArray<FOutpostFogBandDef>& Bands);
 	void UpdateKernFogBands();
+	int32 ResolveEffectiveKernQualityTier() const;
+	void UpdateKernDegradeStage(float DeltaSeconds);
+	void QueueKernForestEvaluation(const FVector& ViewLoc, int32 QualityTier, EOutpostKernDegradeStage DegradeStage, bool bFlushAll);
+	void FlushPendingKernBucketUpdates(bool bFlushAll);
 	void UpdateDynamicKernForest(float DeltaSeconds, bool bForceUpdate = false);
 
 	const TMap<FName, TArray<TObjectPtr<UStaticMeshComponent>>>* GrayboxZoneMeshesPtr = nullptr;
@@ -830,22 +922,41 @@ private:
 	TArray<FPlantLodEntry> ModularPlantLods;
 	float LodUpdateAccumulator = 0.f;
 
-	// Dynamic Kernwald forest (Baumgruppen.json + Kernflecken.json) & central Nebel.json mist bands
+	// Dynamic Kernwald forest (Baumgruppen.json + Kernflecken.json + spatial grid + staggered HISM updates) & central Nebel.json mist bands
+	struct FKernPendingBucketUpdate
+	{
+		FKernHismKey Key;
+		TArray<FTransform> Transforms;
+		uint64 Hash = 0;
+		uint8 Priority = 1;
+		bool bClearOnly = false;
+	};
+
 	FOutpostKernTreesFile KernTreesData;
 	FOutpostKernPatchesFile KernPatchesData;
+	FOutpostKernPatchSpatialGrid KernPatchesGrid;
+	FOutpostKernEvalStats LastKernEvalStats;
 	bool bKernForestDynamicActive = false;
 	bool bKernForestDirty = false;
 	bool bKernFogLoaded = false;
 	float KernForestUpdateAccumulator = 0.f;
 	FVector LastKernCameraPos = FVector(1e9, 1e9, 1e9);
 	int32 LastKernQualityTier = -1;
+	EOutpostKernDegradeStage ActiveKernDegradeStage = EOutpostKernDegradeStage::None;
+	EOutpostKernDegradeStage LastAppliedKernDegradeStage = EOutpostKernDegradeStage::None;
+	float KernDegradeOverBudgetSeconds = 0.f;
+	float KernDegradeUnderBudgetSeconds = 0.f;
 	int32 LastKernFogEnabledCVar = 1;
 	float LastKernFogDensityScaleCVar = 1.f;
+	int32 KernPathCollisionPartCount = 0;
+	int32 KernPathVisualOnlyPartCount = 0;
 
 	UPROPERTY()
 	TArray<TObjectPtr<UHierarchicalInstancedStaticMeshComponent>> KernDynamicHismComponents;
 
 	TMap<FKernHismKey, TObjectPtr<UHierarchicalInstancedStaticMeshComponent>> KernDynamicHisms;
+	TMap<FKernHismKey, uint64> KernDynamicBucketHashes;
+	TArray<FKernPendingBucketUpdate> PendingKernBucketUpdates;
 
 	UPROPERTY()
 	TArray<TObjectPtr<ULocalFogVolumeComponent>> KernFogComponents;
