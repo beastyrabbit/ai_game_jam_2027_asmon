@@ -1,6 +1,6 @@
 # Auftrag K1: Kernteile der Welt an die Quests anschließen
 
-3D-Welt liefert seit dem 2027-01-01 alle Teile, die man in den Kernquests benutzt, mit ihren Zuständen. Grundlage ist die Lückenliste `_bmad-output/welt-modelle/kernliste.md` auf `jam/welt`. Anleitung: `_bmad-output/welt-modelle/kern-einbau.md`, aktueller Stand 8c1c2b6, immer das neueste `core_install.py` nehmen, weitere Gruppen folgen. `service` beim Import in `kits` und `textureDirs` aufnehmen, `ringfall` in `kits`, `H_Mill` ist linear.
+3D-Welt liefert seit dem 2027-01-01 alle Teile, die man in den Kernquests benutzt, mit ihren Zuständen. Grundlage ist die Lückenliste `_bmad-output/welt-modelle/kernliste.md` auf `jam/welt`. Anleitung: `_bmad-output/welt-modelle/kern-einbau.md`, aktueller Stand 24bbfc8, immer das neueste `core_install.py` nehmen, weitere Gruppen folgen. `service` beim Import in `kits` und `textureDirs` aufnehmen, `ringfall` und danach `props` in `kits`, `H_Mill` ist linear.
 
 | Teil | Wer |
 | --- | --- |
@@ -14,6 +14,7 @@
 - Die Namen der Ereignisse gelten wie in `core.json`: `gun_breech`, `gun_feed`, `gun_sight`, `h2b_gun_parts_install`, `h2b_gun_defend`, `h2b_clock_spring`, `h2b_speaker_north`, `h2b_speaker_south`, `h2b_speaker_shrine`, `supply_0` bis `supply_3`. Weitere kommen mit den nächsten Gruppen dazu. Der Code darf keine feste Liste haben.
 - Der Server entscheidet, alle sehen denselben Zustand. Wer später dazukommt oder lädt, bekommt sofort den richtigen Zustand ohne Abspielen.
 - `h8_brood_release` lässt die vier Ringstücke im Nest wegbrechen. Zustände `reset`, `release` und `after`, zwölf feste Bahnen mit je 17 Schlüsseln, keine Physik. Anleitung in `kern-einbau.md`, Abschnitt H8, Vorlage für die Rechnung in `art-source/world/ring_state.py`. Auslöser ist der Sturz der Brutmutter bei Gegner, ein Neustart des Bosses nimmt das Ereignis zurück.
+- Neu unter `props`: `a2_welded`, `egg_group_0` bis `egg_group_3` und `overflight`, dazu `stores` in der Phase fertig. Ein Neustart des Bosses stellt alle vier Gelege wieder her.
 - Die Reihenfolge der Reparaturen ist frei, alle sechs Reihenfolgen müssen gehen.
 - Die Uhr wird oben auf dem Umgang repariert. Der Ort unten bleibt nur als Notbehelf (`fallbackCm`), bis die Leiter im gebauten Spiel geprüft ist.
 - Nachschubkisten geben erst etwas her, wenn der Deckel offen ist. Der Inhalt zählt je Spieler einmal.
