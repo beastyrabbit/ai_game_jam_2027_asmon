@@ -37,6 +37,7 @@ Grundlage für die öffentlichen Angaben im Beitrag. Die Fachthreads führen eig
 | 2027-01-01 | OpenAI Codex (gpt-6.3-astra), YouTube mit Gemini, Context7 | Recherche zu Unreal 5.9, Lizenzen und Videoanleitungen | nein, nur Recherche |
 | 2027-01-01 | OpenAI Codex (gpt-6.3-astra), zuvor Claude Opus 5.6, einmal GPT Image 2.6 Sunburst für einen verworfenen Atlas | Spielerkarte, Minimap und Draufsichten | ja, vorläufig. Der gemalte Atlas nicht |
 | 2027-01-01 | Claude Code (Claude Opus 5.6), gpt-image-2.6-sunburst | Entwurf für Figur, Tasche, Ansehen und Waffenumbau, gemalte Gegenstände | Entwurf ja, die Visiere und Anbauteile daraus nicht |
+| 2027-01-01 | Grok Build (Grok 4.7), Grok Imagine (grok-imagine-image-2.0) | Test: sechs Monsterbilder, ein 3D-Kopf, eine Gegenprüfung des Programmcodes | nein, nur Test und Prüfung |
 
 ## Fremde Assets, Code und Werkzeuge
 
