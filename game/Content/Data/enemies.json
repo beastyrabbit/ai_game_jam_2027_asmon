@@ -9,6 +9,16 @@
 			"id": "runner_old", "name": "Alter Läufer", "health": 260, "scale": 1.45, "speed": 430,
 			"attackDamage": 22, "attackRange": 260, "attackWindup": 0.7, "attackInterval": 1.5,
 			"plateColor": [0.16, 0.10, 0.18], "fleshColor": [0.55, 0.10, 0.95], "corpseSeconds": 8
+		},
+		{
+			"id": "spitter", "name": "Spucker", "health": 85, "scale": 0.95, "speed": 470,
+			"attackDamage": 15, "attackRange": 520, "attackWindup": 0.65, "attackInterval": 1.8,
+			"plateColor": [0.14, 0.19, 0.10], "fleshColor": [0.45, 0.92, 0.18], "corpseSeconds": 6
+		},
+		{
+			"id": "shepherd", "name": "Hirte", "health": 220, "scale": 1.35, "speed": 410,
+			"attackDamage": 18, "attackRange": 240, "attackWindup": 0.65, "attackInterval": 1.5,
+			"plateColor": [0.18, 0.16, 0.12], "fleshColor": [0.98, 0.76, 0.18], "corpseSeconds": 8
 		}
 	],
 	"wave": { "alive": 14, "respawnSeconds": 1.5, "oldEvery": 7 }

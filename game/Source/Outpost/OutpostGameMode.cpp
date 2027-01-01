@@ -21,6 +21,7 @@
 #include "OutpostGraybox.h"
 #include "OutpostHud.h"
 #include "OutpostInventory.h"
+#include "OutpostQuestController.h"
 #include "OutpostSave.h"
 #include "OutpostScene.h"
 #include "OutpostSession.h"
@@ -468,6 +469,7 @@ AOutpostGameMode::AOutpostGameMode()
 {
 	PrimaryActorTick.bCanEverTick = true;
 	DefaultPawnClass = AOutpostCharacter::StaticClass();
+	PlayerControllerClass = AOutpostPlayerController::StaticClass();
 	GameStateClass = AOutpostGameState::StaticClass();
 	PlayerStateClass = AOutpostPlayerState::StaticClass();
 	HUDClass = AOutpostHUD::StaticClass();
@@ -988,6 +990,7 @@ void AOutpostGameMode::ActivateEnemyAtMarker(AOutpostEnemy* Enemy, const FOutpos
 	}
 	const int32 DefIndex = ResolveEnemyDefIndex(Marker.Name);
 	Enemy->Activate(DefIndex, Marker.Pos);
+	Enemy->SetQuestEnemyTag(FName(*Marker.Name));
 	// Guard against markers slightly intersecting cover boxes until graybox.json is adjusted.
 	FVector SafeLocation = Enemy->GetActorLocation();
 	if (GetWorld()->FindTeleportSpot(Enemy, SafeLocation, Enemy->GetActorRotation()))
