@@ -77,6 +77,7 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | Einzelvorlagen: Baumsturz, Bulldozer | Freigabe für weitere Bildanfragen | wartet auf den User |
 | 3D: Pflanzenbaukasten | Schirmbaum und Segelstaude gefallen dem User | **läuft**. Wie viele Arten in den Platz passen, wird gemessen |
 | Aufträge 1, 2, 3, 5, 6a: Packen, graue Räume, Laufwege, Lasttest, Importtest | Engine gebaut, Bau-PC frei | Auftrag 2 wird geschrieben, der Rest wartet auf den Bau-PC |
+| Pflanzen in Unreal vergleichen: fertiges Modell gegen Bausteinliste | Auftrag 6a, Testpaket auf `jam/pflanzen`, Commit aba64b1 | wartet auf den Bau-PC |
 | Schießraum spielen | Unreal ist gebaut | letzte Fehler werden behoben |
 | Gegnerverhalten und Waffen, Aufträge 4 und 6 | Schießraum gefällt dem User | wartet auf den Schießraum |
 | Lebendige Welt: Bulldozer, Arbeitsszenen, Patrouillen | Räume und Schießen stimmen, KI-Begleiter für Patrouillen | geplant in `spieldetails/lebendige-welt.md` |
