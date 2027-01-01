@@ -2,43 +2,179 @@
 
 Stand 2027-01-01. Status: **MMO mit Server und Client ist vom User vorgegeben. Engine, Serveraufbau und Hosting sind Vorschläge, die Entscheidung steht aus.**
 
-Kennzeichnung: "Belegt" steht in der verlinkten Quelle. "Einschätzung" ist unser Schluss daraus. Im Projekt gemessen wurde bisher nichts.
+Kennzeichnung: "Belegt" steht in der verlinkten Quelle. "Einschätzung" ist unser Schluss daraus. Gemessen ist bisher nur ein vereinfachter Lasttest des Servers, nichts davon im fertigen Spiel.
 
 ## Empfehlung
 
 | Frage | Vorschlag |
 | --- | --- |
-| Engine | Unreal Engine 5.8, mit Godot 4.8 als Rückweg nach dem ersten Test |
+| Engine | Unreal Engine 5.8. Keine eigene Engine |
 | Zielplattform | Windows-Programm als ZIP auf itch.io |
-| Mehrspieler | MMO mit zentralem Server. Eine Karte für alle, erstes Ziel 300 Spieler, Test bis 1.000 |
-| Server | Eigenes Programm in Rust, unabhängig von der Engine. Liegt auch im ZIP für das Spiel ohne Internet |
-| Hosting | Entwicklung zu Hause, zur Veröffentlichung ein Mietserver für etwa 24 bis 47 € im Monat |
+| Mehrspieler | Eine durchgehende Karte. Ziel 300 Spieler und 3.000 Mobs, getestet bis 1.000 Spieler und 10.000 Mobs |
+| Server | Eigenes Programm in Rust, liegt für das Spiel ohne Internet auch im ZIP. Festlegung erst nach einem Gegentest mit dem Server von Unreal |
+| Hosting | Entwicklung zu Hause, zur Veröffentlichung ein Mietserver ab etwa 24 € im Monat, höchstens 47 € |
 | Bauen | Spiel auf dem Windows-PC, Server auf Linux |
 | Testen | Auf einem Windows-PC mit Nvidia-Karte |
 | 3D-Modelle | Blender auf dem Mac, Übergabe an Unreal |
 
 Stärkste Alternative: Godot 4.8. Es ist die bessere Wahl, wenn schnelles, paralleles Arbeiten vieler Agents wichtiger ist als das Aussehen.
 
-## Engine: warum jetzt Unreal
+## Wie andere Spiele es machen
 
-Das Council ist uneinig: Zwei Mitglieder wählen Godot, eines Unreal. Alle drei sagen, dass Unreal bei Dschungel, Animation und Trailer vorn liegt. Die beiden Stimmen für Godot begründen sich vor allem mit dem schnelleren Arbeiten der KI-Agents.
+### Server
 
-Wir empfehlen trotzdem Unreal, weil die Vorgaben des Users dafür sprechen:
+| Spiel | Welt | Mobs | Quelle |
+| --- | --- | --- | --- |
+| Tabula Rasa | Ein Serverprogramm verwaltet viele Karten. Gruppen und Missionen bekommen eigene Kopien. Öffentliche Karten konnten mehrfach laufen | Die Karte ist in Felder von 25,6 m geteilt. Jeder sieht nur die Felder um sich herum, mindestens 51 m weit. Gegner überlegen viermal pro Sekunde. Zwei Gebiete haben im Nachbau je rund 200 bis 450 Gegner in 75 bis 79 Gruppen | [Nachbau durch Fans](https://github.com/InfiniteRasa/Rasa.NET), nicht der echte Server. Zum Original hat niemand eine technische Beschreibung gefunden |
+| WoW | Ein Kontinent ist eine durchgehende Karte, bei Andrang mit Kopien. Im Test hielt ein Gebiet [rund 1.500 Spieler auf einem Haufen](https://news.blizzard.com/en-us/article/23504702/engineers-workshop-recreating-the-ahnqiraj-war-effort) | Rund 30.000 bis 35.000 je Kontinent, im Umkreis meist nur 10 bis 15. Gerechnet werden vor allem Gebiete mit Spielern in der Nähe. Der Server schickt Mobs als Weg ("lauf dorthin") und nicht jede Position einzeln | [AzerothCore](https://github.com/azerothcore/azerothcore-wotlk), ebenfalls ein Nachbau. Die Zahlen haben wir aus dessen Daten ausgezählt |
+| Guild Wars 1 | Städte mit [höchstens 100 Spielern je Kopie](https://www.codeofhonor.com/blog/debugging-running-server-applications/), alles außerhalb nur für die eigene Gruppe. Hunderte Kopien je Server | Nur für die eigene Gruppe | Entwickler Patrick Wyatt |
+| Guild Wars 2 | [Große Karten mit automatischen Kopien](https://wiki.guildwars2.com/wiki/Megaserver). Freunde, Gilde und Sprache bestimmen die Kopie | Keine Zahl gefunden | Wiki |
+| New World | [2.500 Spieler je Welt](https://aws.amazon.com/blogs/gametech/the-unique-architecture-behind-amazon-games-seamless-mmo-new-world/), verteilt auf mehrere Server | Über 7.000 | Suchauszug aus dem Amazon-Blog |
+| Dune: Awakening (Unreal) | [40 Spieler je Karte](https://duneawakening.com/news/server-structure-and-large-scale-multiplayer-mechanics-explained/), in der großen Wüste Hunderte über mehrere verbundene Karten | Keine Zahl gefunden | Funcom |
+| PlanetSide 2 (Shooter) | [1.158 Spieler in einer Schlacht](https://www.planetside2.com/news/world-record-breaking-pts-event) | Kaum Mobs | Entwickler |
 
-- Ausdrücklich verboten sind eine billig aussehende Welt, schlechte Monster und Animationen und schwammige Steuerung. Genau dort hat Unreal den Vorsprung.
-- Die öffentliche Abstimmung läuft nur über den Trailer.
-- Mit [Lyra](https://dev.epicgames.com/documentation/en-us/unreal-engine/lyra-sample-game-in-unreal-engine) gibt es ein fertiges Shooter-Grundgerüst als Ausgangspunkt.
-- Die Spielerzahl hängt am eigenen Server und nicht an der Engine. Er bleibt auch bei einem Wechsel zu Godot erhalten.
+Was wir daraus übernehmen: Karte in Felder teilen, nur Nahes schicken, Mobs ohne Spieler in der Nähe schlafen lassen, Mobs als Wege schicken, Dungeons als eigene Kopien. Code übernehmen wir aus keinem dieser Projekte, das verbieten die Jam-Regeln.
 
-Nachteile:
+### Engines
 
-- Karten und Modelle sind Binärdateien. Agents können sie nicht gleichzeitig bearbeiten. Logik kommt deshalb in C++ und Datendateien, und jede Karte hat immer nur einen Bearbeiter.
-- Windows-Versionen entstehen nur auf dem Windows-PC. Das wird zum Engpass.
-- Ein leeres Spiel belegte in Version 5.3 schon 234 MB von 512 MiB. Für 5.8 müssen wir das sofort messen.
-- Spiel und Server teilen keinen Code. Kollision und Laufwege müssen aus Unreal an den Server übergeben werden.
-- Das [Game Animation Sample](https://www.fab.com/listings/880e319a-a59e-4ed2-b268-b32dac7fa016?lang=en) ist mit "Allows usage with AI: No" gekennzeichnet. Was das für unsere Agents heißt, muss vor der Nutzung geklärt sein.
+| Engine | Spiele |
+| --- | --- |
+| Eigene Engine | WoW, Guild Wars 1 und 2, Final Fantasy XIV, PlanetSide 2, [Tabula Rasa](https://www.gamedeveloper.com/business/gdc-designing-i-tabula-rasa-i-lessons-from-the-world-of-mmos) nach einem Neustart mit anfangs gekaufter Technik |
+| Unreal | [Lost Ark](https://en.wikipedia.org/wiki/Lost_Ark_(video_game)), [Throne and Liberty](https://en.wikipedia.org/wiki/Throne_and_Liberty), [Dune: Awakening](https://en.wikipedia.org/wiki/Dune:_Awakening), [The First Descendant](https://en.wikipedia.org/wiki/The_First_Descendant) |
+| Andere gekaufte Engine | [Helldivers 2](https://en.wikipedia.org/wiki/Helldivers_2) (Stingray), [Albion Online](https://en.wikipedia.org/wiki/Albion_Online) (Unity) |
+| Godot | Kein großes MMO gefunden |
 
-## Vergleich
+Bei WoW, Guild Wars, Final Fantasy XIV und PlanetSide 2 stützt sich die Angabe auf Wikis, Foren und Allgemeinwissen.
+
+## Engine: Unreal 5.8
+
+| | Unreal 5.8 | Eigene Engine | Godot 4.8 |
+| --- | --- | --- | --- |
+| Aussehen: Dschungel, Licht, Animation | Am besten, vieles fertig | Alles muss erst gebaut werden | Gut möglich, mit deutlich mehr Handarbeit. Kein realistischer Shooter als Beleg gefunden |
+| Arbeit mit vielen Agents | Gebremst durch Binärdateien | Gut | Am besten |
+| Risiko bis zum 28. Januar | Mittel | Sehr hoch | Mittel, aber beim Aussehen hoch |
+
+**Eigene Engine: nein.** Allein an der Grafik von Tabula Rasa wurde [zwei Jahre gearbeitet](https://developer.nvidia.com/gpugems/gpugems3/part-iii-rendering/chapter-19-deferred-shading-tabula-rasa). Ein Entwickler, der seine Engine komplett von KI-Agents schreiben ließ, brauchte [zehn Monate](https://medium.com/@eigenbom/building-a-game-engine-with-coding-agents-4707aa26039d). Jede Woche daran fehlt dem Spiel. Selbst bauen wir nur den Server, denn dort fehlt ein fertiges Produkt für unser Ziel.
+
+**Was bei Unreal kostenlos ist:** Die Engine kostet nichts, erst ab [einer Million US-Dollar Umsatz](https://www.unrealengine.com/uses/games) werden 5 % auf den Teil darüber fällig. Die Serversoftware ist ebenfalls dabei. Auch Epics Online-Dienste für Anmeldung, Freunde und Gruppen kosten nichts. Den Rechner, auf dem der Server läuft, stellt Epic aber nicht. Nur für Spiele innerhalb von Fortnite betreibt Epic die Server, und die lassen sich nicht als eigenes ZIP abgeben.
+
+**Eigener Server oder der von Unreal?** Der Server von Unreal nimmt uns viel Arbeit ab: Bewegung, Kollision, Laufwege und Vorausberechnung sind fertig. In einem [Test](https://bormor.dev/posts/iris-one-hundred-players/) mit 100 Spielern schaffte er auf 2 Kernen rund 65 Schritte pro Sekunde, von uns aus den veröffentlichten Messdaten nachgerechnet. Die dort genannten 15 bis 20 entstanden mit bremsenden Messwerkzeugen. Mobs und Kampf fehlten in dem Test. Für 300 Spieler und tausende Mobs auf einer Karte haben wir keinen Beleg gefunden. Die schnellere Technik dahinter nennt Epic [experimentell](https://dev.epicgames.com/documentation/en-us/unreal-engine/introduction-to-iris-in-unreal-engine).
+
+Wegen der Vorgabe "möglichst viele auf einer Karte" ist der eigene Server unsere erste Wahl. Ein Gegentest mit derselben Szene entscheidet endgültig.
+
+Nachteile von Unreal:
+
+- Karten und Modelle sind Binärdateien. Jede hat immer nur einen Bearbeiter. Logik kommt in C++ und Datendateien.
+- Windows-Versionen entstehen nur auf dem Windows-PC.
+- Ein leeres Spiel belegte in Version 5.3 [234 MB](https://collava.app/c/renews/unreal-engine/how-to-reduce-package-size-for-unreal-engine-game-builds) von 512 MiB. Für 5.8 messen wir sofort.
+- Kollision und Laufwege müssen aus Unreal an den Server übergeben werden.
+- Große Mengen animierter Gegner haben in 5.8 laut einem [Fehlerbericht](https://forums.unrealengine.com/t/mass-crowds-using-skinnedmeshinstance-leak-gpu-memory-every-wave-of-spawned-and-killed-entities-permanently-grows-the-animation-track-pool-5-8/2742508) ein Speicherleck, wenn Gegner sterben und neu erscheinen. Nahe Figuren laufen deshalb ohne diese Technik. Ob Wiederverwenden hilft, zeigt der Test.
+- Das [Game Animation Sample](https://www.fab.com/listings/880e319a-a59e-4ed2-b268-b32dac7fa016?lang=en) trägt den Hinweis "Allows usage with AI: No". Vor einer Nutzung muss das geklärt sein.
+
+## Was alles auf der Karte ist
+
+Ziel: eine durchgehende Karte, etwa 2 × 2 km, mit Siedlung, Außenposten und dem überwucherten Gebäude.
+
+| Was | Menge zum Start | Wer rechnet | Was übers Netz geht |
+| --- | --- | --- | --- |
+| Spieler | 300, getestet bis 1.000 | Bewegung und Treffer beim Spieler, Server prüft | Nahe 10-mal pro Sekunde, ferne 1- bis 3-mal |
+| Mobs | 3.000, getestet bis 10.000 | Server | Nur neue Wege, Ziel und Leben |
+| Bosse | wenige | Server, feste Abläufe mit Zeitstempel | Start eines Angriffs, der PC zeigt ihn passend an |
+| Feindliche Schüsse | viele | Server entscheidet, der PC zeigt sie | Nur der Abschuss, nicht jede Kugel |
+| Beute | eigene je Spieler | Server | Nur an den Besitzer |
+| Außenposten | 5 bis 10 | Server, Stand gilt für alle | Nur Änderungen |
+| Persönlicher Quest-Stand | je Spieler | Server | Nur an den Spieler |
+| Wachen, Lastwagen, Tiere, Schlachten in der Ferne | beliebig | Nur der PC, reine Dekoration | Nichts |
+| Dungeons | 3 oder 6 Spieler | Eigene Kopie | Wie auf der Karte |
+
+### So funktionieren die Mobs
+
+1. **Gruppen:** Jede gehört zu einem Ort mit Anzahl, Umkreis und Zeit bis zur Rückkehr. Nie erscheint ein Mob im Blickfeld.
+2. **Schlafen:** Ohne Spieler im Umkreis von 100 m tut ein Mob nichts und kostet fast nichts.
+3. **Streifen:** Ab 100 m läuft er einfache Wege.
+4. **Kämpfen:** Ab 45 m sucht er sich ein Ziel, prüft die Sicht, umgeht Hindernisse und hält Abstand zu anderen.
+5. **Zielwahl:** Wer mehr Schaden macht oder als Tank reizt, zieht den Mob an. Er wechselt erst bei deutlichem Abstand, damit er nicht hin und her springt.
+6. **Umkehren:** Zu weit weggelockt, läuft er heim, heilt sich und ist so lange unverwundbar. Steckt er fest, setzt ihn der Server zurück.
+7. **Faire Menge:** Nur eine begrenzte Zahl greift denselben Spieler gleichzeitig an. Auch je Ort gibt es eine Obergrenze für kämpfende Mobs.
+8. **Mehr Spieler, mehr Gegner:** Andrang bringt mehr und stärkere Gegner. Allein bleibt alles schaffbar.
+9. **Angriffe:** Feindliche Schüsse sind langsam genug zum Ausweichen. Bosse kündigen Angriffe sichtbar an, haben Phasen und setzen sich zurück, wenn alle tot sind.
+10. **Beute und Quests:** Jeder, der genug beiträgt, bekommt seinen eigenen Anteil.
+
+**Treffer trotz Verzögerung:** Der PC zeigt Mobs etwa 100 ms verspätet und meldet bei jedem Treffer, welchen Zeitpunkt er gesehen hat. Der Server merkt sich die Mob-Positionen der letzten Sekunde und prüft Entfernung, Sicht, Feuerrate und Munition.
+
+**Niemand wird von Unsichtbaren angegriffen:** Ein PC bekommt höchstens 120 Spieler und 120 Mobs. Immer dabei sind Bosse, die eigene Gruppe, das eigene Ziel und alles, was den Spieler angreift. Der Rest wird nach Entfernung aufgefüllt. Voll animiert sind nur die nächsten etwa 30 bis 40.
+
+### Erster eigener Lasttest
+
+Ein Wegwerfprogramm in C++ auf einem Prozessorkern mit 20 Schritten pro Sekunde, drei Läufe je Fall, schlechtester Wert. Ein Schritt darf höchstens 50 ms dauern.
+
+| Spieler | Mobs | Lage | Mobs im Kampf | 99 % der Schritte unter | Datenmenge |
+| --- | --- | --- | --- | --- | --- |
+| 300 | 3.000 | verteilt | 670 | 1,5 ms | 6 Mbit/s |
+| 300 | 10.000 | verteilt | 2.152 | 3,7 ms | 11 Mbit/s |
+| 300 | 3.000 | Spieler auf einem Haufen, ein Drittel der Mobs dabei | 1.008 | 5,2 ms | 28 Mbit/s |
+| 300 | 3.000 | Spieler und alle Mobs auf einem Haufen | 3.000 | 11,8 ms | 28 Mbit/s |
+| 1.000 | 10.000 | verteilt | 6.081 | 7,9 ms | 39 Mbit/s |
+| 1.000 | 5.000 | Spieler auf einem Haufen, 2.000 Mobs dabei | 2.038 | 27,5 ms | 94 Mbit/s |
+| 1.000 | 5.000 | Spieler und alle Mobs auf einem Haufen | 5.000 | 51,4 ms | 94 Mbit/s |
+
+**Das ist eine Untergrenze und kein Beweis.** Die Karte ist flach, gefundene Wege werden nicht benutzt, die Pakete enthalten Fülldaten. Es fehlen feindliche Schüsse, Fähigkeiten, Beute, Speichern, Verschlüsselung und eingehende Pakete. Zwei Council-Mitglieder schätzen, dass das echte Spiel 3- bis 15-mal so viel Rechenzeit braucht.
+
+Was daraus folgt:
+
+- Verteilt über die Karte sind 300 Spieler mit tausenden Mobs plausibel.
+- Im Gedränge reicht ein Kern dann womöglich nicht. Deshalb laufen Auswahl und Versand der Daten auf mehreren Kernen, und die Zahl kämpfender Mobs je Ort ist begrenzt.
+- 1.000 Spieler auf einem Haufen sind ein Versuch und kein Versprechen.
+
+## Aufbau des Servers
+
+| Teil | Aufgabe |
+| --- | --- |
+| Weltserver (Rust) | Karte, Mobs, Kampf, Beute, Außenposten. Spielregeln laufen auf einem Kern, der Versand auf mehreren |
+| Dungeon-Server | Dasselbe Programm, je Gruppe eine eigene kleine Karte |
+| Datenbank | Figuren, Ausrüstung, Quests. Speichern alle 60 Sekunden und bei wichtigen Ereignissen sofort |
+| Zugang | Anmeldung ohne Konto über einen Schlüssel auf dem PC, Warteschlange, Sperren |
+| Betrieb | Anzeige der Auslastung, tägliche Sicherung, Neustart nach Absturz |
+
+### Verbindung zwischen Unreal und Server
+
+| Schwierigkeit | Lösung |
+| --- | --- |
+| Gleiche Wände und Wege, auch Treppen und Stockwerke | Ein Befehl exportiert Kollision und Laufwege aus derselben Unreal-Karte. Der Bau bricht ab, wenn ein Quest-Ort nicht erreichbar ist |
+| Gleiche Sprache auf beiden Seiten | Eine gemeinsame Rust-Bibliothek für Verbindung und Datenformat. Spiel und Bots benutzen sie |
+| Gleiche Werte für Waffen, Mobs und Quests | Gemeinsame Textdateien |
+| Lyra rechnet mit Unreals eigenem Server | Nur Waffengefühl und Animation übernehmen, nicht den Mehrspieler-Teil |
+| Spiel ohne Internet | Der Server startet mit dem Spiel, ist nur auf dem eigenen PC erreichbar und endet mit ihm. Alle nötigen Windows-Dateien liegen im ZIP |
+
+### Was für die Veröffentlichung dazugehört
+
+- Die erste Questreihe hat Anfang und Ende und ist allein schaffbar, mindestens [15 Minuten lang](https://joinaigamejam.com/#/rules).
+- Dungeons sind freiwillig oder passen sich einem einzelnen Spieler an.
+- Außenposten gehören allen. Der Quest-Fortschritt zählt trotzdem für jeden einzeln, damit niemand warten muss.
+- Mehrere Startpunkte, damit sich nicht alle an einer Stelle drängen.
+- Kurznachrichten, Emotes und erzeugte Namen statt freiem Chat, weil das Spiel in Streams gezeigt wird. Dazu eine Möglichkeit, Störer zu entfernen.
+- Nach der Abgabe darf sich das ZIP nicht mehr ändern. Schwierigkeit und Mengen liegen deshalb auf dem Server.
+
+### Wenn der Server ausfällt oder niemand online ist
+
+- **Niemand online:** Alle Pflichtaufgaben sind allein schaffbar.
+- **Server aus:** Derselbe Server liegt im ZIP. Das Spiel startet ihn auf dem eigenen PC, nur für diesen Spieler und ohne Internet. So können auch die Organisatoren alles prüfen.
+- **Ausfall mitten im Spiel:** Das Spiel versucht 30 Sekunden lang, sich neu zu verbinden, und bietet dann Offline an.
+- Offline-Figur und Online-Figur sind getrennt, sonst könnte jeder seine Online-Figur fälschen.
+
+### Hosting
+
+Der User ist mit etwa 30 € im Monat für ein bis zwei Monate einverstanden.
+
+| Ort | Kosten im Monat | Urteil |
+| --- | --- | --- |
+| Eigener Server zu Hause | 0 € | Für Entwicklung und Bot-Tests. Nicht öffentlich: Die Leitung reicht nicht für 300 Spieler im Gedränge, und ein Angriff träfe das private Netz |
+| [OVH VPS-4](https://www.ovhcloud.com/de/vps/) | ab 23,75 € mit MwSt., monatlich kündbar laut Council etwa 28 € | Erste Wahl: 8 geteilte Kerne, 3 Gbit/s, Daten ohne Limit, Schutz vor Angriffen |
+| [netcup RS 2000](https://www.netcup.com/en/server/root-server/rs-2000-g12.5-iv-24m-eu) | 46,81 € bei einem Monat Laufzeit | Falls der Lasttest eigene Kerne verlangt |
+| [Oracle Always Free](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm) | 0 € | 2 Kerne, oft nicht verfügbar. Höchstens als Reserve |
+| [Railway](https://docs.railway.com/reference/pricing/plans) | Nur für Daten etwa 440 bis 610 € bei dauerhaft 300 Spielern | Nein, [kein UDP von außen](https://station.railway.com/feedback/udp-inboud-connections-9f036ffc) |
+
+## Ausführlicher Engine-Vergleich
 
 | | Godot 4.8 | Unreal 5.8 | Browser (Three.js) | Spawn 7 | Unity 6 |
 | --- | --- | --- | --- | --- | --- |
@@ -94,69 +230,6 @@ Die Zeilen zu Agents, Bildqualität und vielen Gegnern sind Einschätzungen auf 
 - Auf dem Mac ist Unity vorhanden, das Windows-Modul fehlt.
 - Einschätzung: Für uns liegt Unity zwischen Godot und Unreal, ohne bei einer wichtigen Vorgabe klar zu gewinnen.
 
-## Mehrspieler und Hosting
-
-Vorgabe des Users vom 2027-01-01: ein echtes MMO mit Server und Client, möglichst alle Spieler auf einer Karte, deutlich mehr als 40. Allein muss es trotzdem komplett spielbar sein. Dieser Abschnitt beruht auf eigener Recherche und einem Council aus drei KI-Modellen, die unabhängig voneinander online gesucht haben.
-
-### So machen es andere
-
-| Spiel | Spieler | Wie |
-| --- | --- | --- |
-| PlanetSide 2 (Shooter) | [1.158 in einer Schlacht](https://www.planetside2.com/news/world-record-breaking-pts-event) | Zur Technik fanden wir keine Quelle vom Entwickler |
-| WoW Classic | [rund 1.500 auf einem Haufen](https://news.blizzard.com/en-gb/world-of-warcraft/23504702/engineer-s-workshop-recreating-the-ahn-qiraj-war-effort) | Weniger und seltenere Bewegungsdaten. Im Alltag trotzdem Kartenkopien |
-| New World | [2.500 je Welt](https://aws.amazon.com/blogs/gametech/the-unique-architecture-behind-amazon-games-seamless-mmo-new-world/) | Mehrere Server teilen sich eine Welt |
-| EVE Online | [6.557](https://www.ccpgames.com/news/2020/eve-online-breaks-two-guinness-world-records-tm-titles-in-one-day-with) | [Die Zeit läuft langsamer](https://www.eveonline.com/news/view/introducing-time-dilation-tidi), für Shooter unbrauchbar |
-| BitCraft | [starke Ruckler bei 500 bis 700 je Region](https://zencastr.com/z/TEsVoQVS), laut Chef des Studios | Viele Regionen ergeben eine Welt |
-| Tabula Rasa | keine belegte Zahl gefunden | [Nummerierte Kartenkopien](https://www.playtabularasaonline.com/index.php?pg=starters-guide_common-questions-faq) |
-
-Selbst nachgeprüft ist davon nur die Zahl zu PlanetSide 2. Die übrigen Angaben stammen aus der Recherche des Councils. Ein mit KI gebautes MMO mit gemessenen echten Spielerzahlen hat niemand gefunden. Am nächsten kommt ein [Hobbyserver](https://github.com/justynroberts/mmo-world#measured-results): 1.000 kämpfende Bots brauchten nach eigener Messung 52 % eines Kerns und 258 Mbit/s, mit einzelnen Aussetzern.
-
-Das gemeinsame Muster: Der Server schickt nicht jedem alles. Nahe Figuren bekommen häufige Updates, ferne seltene, und große Mengen in der Ferne werden zusammengefasst.
-
-### Ziel
-
-**Eine durchgehende Karte für alle. Erstes Ziel 300 Spieler gleichzeitig, getestet wird bis 1.000.** Alle drei Council-Mitglieder kamen unabhängig auf 300 als realistisch. Beim hohen Ziel nannten sie 500 bis 1.000. Das sind Schätzungen.
-
-Eine zweite Kopie der Karte öffnet nur, wenn die im Test gemessene Grenze erreicht ist. Dungeons bleiben eigene Kopien mit 3 oder 6 Spielern.
-
-Die frühere Grenze von 100 ist verworfen. Sie stammte aus einem einzelnen Projekt, das die Daten nicht nach Entfernung staffelt.
-
-| Spieler | Datenmenge des Servers (Schätzungen des Councils) |
-| --- | --- |
-| 300 | 29 bis 42 Mbit/s |
-| 600 | 57 bis 84 Mbit/s |
-| 1.000 | 95 bis 140 Mbit/s |
-
-Im Gedränge bremst vermutlich zuerst die Grafik beim Spieler. Deshalb werden nur die nächsten Figuren voll animiert, entfernte vereinfacht.
-
-### Wer macht was
-
-| Spiel beim Spieler | Server |
-| --- | --- |
-| Eigene Bewegung, Schüsse und Trefferprüfung, damit sich alles sofort anfühlt | Prüft Tempo, Feuerrate, Munition und Reichweite |
-| Effekte, Ton, umfallende Gegner, Tiere, Schlachten im Hintergrund | Leben und Ziele der Gegner, Schaden, Beute, Quests, Fortschritt, Außenposten |
-
-Zwei der drei Mitglieder empfehlen, Treffer beim Spieler zu prüfen. Das dritte will jeden Treffer auf dem Server nachrechnen. Für ein Spiel ohne Kampf gegen andere Spieler reicht die erste Lösung. Nachteil: Schummeln wird leichter.
-
-### Wenn der Server ausfällt oder niemand online ist
-
-- **Niemand online:** Das Spiel läuft normal auf dem Server. Alle Pflichtaufgaben müssen allein schaffbar sein, Gegner passen sich der Zahl der Spieler an.
-- **Server aus:** Derselbe Server liegt als Programm im ZIP. Erreicht das Spiel den zentralen Server nicht, startet es ihn auf dem eigenen PC, nur für diesen Spieler und ohne Internet. So können auch die Organisatoren alles prüfen.
-- **Ausfall mitten im Spiel:** Das Spiel meldet den Abbruch und bietet erneutes Verbinden oder Offline an.
-- Die Offline-Figur ist von der Online-Figur getrennt. Sonst könnte jeder seine Online-Figur fälschen.
-
-### Hosting
-
-| Ort | Kosten im Monat | Reicht es? | Risiko für das private Netz |
-| --- | --- | --- | --- |
-| Eigener Server zu Hause | 0 € | Für Entwicklung und Tests ja, für 300 Spieler nicht | Hoch: Ein Angriff kann den ganzen Anschluss lahmlegen, und eine Lücke im Server liegt nah am privaten Netz |
-| [Oracle Always Free](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm) | 0 € | Vielleicht: 2 Kerne, 12 GB, 10 TB. Oft ist nichts frei, und ungenutzte Server werden zurückgenommen | Keins |
-| [Railway](https://docs.railway.com/reference/pricing/plans) | Allein für Daten etwa 440 bis 610 € bei dauerhaft 300 Spielern | Nein, [kein UDP von außen](https://station.railway.com/feedback/udp-inboud-connections-9f036ffc) | Keins |
-| [OVH VPS-4](https://www.ovhcloud.com/de/vps/) | ab 23,75 € mit MwSt., Laufzeit dafür ungeklärt | Vermutlich: 8 geteilte Kerne, 3 Gbit/s, Daten ohne Limit, Schutz vor Angriffen | Keins |
-| [netcup RS 2000](https://www.netcup.com/en/server/root-server/rs-2000-g12.5-iv-24m-eu) | 46,81 € mit MwSt. bei einem Monat Laufzeit | Am sichersten: 8 eigene Kerne, 2,5 Gbit/s | Keins |
-
-**Vorschlag:** Zu Hause entwickeln und testen, ohne den Server öffentlich erreichbar zu machen. Zur Veröffentlichung für einen Monat mieten. Der Lasttest entscheidet, ob der kleinere Server reicht.
-
 ## 3D-Modelle und Animationen
 
 1. Bild oder Concept Art wird mit einem Generator zum 3D-Modell.
@@ -169,27 +242,31 @@ Zu beachten:
 - Meshy kostet laut [Drittquelle](https://martinolszanecki-dot.github.io/ai3dtracker/tools/meshy/) 20 US-Dollar im Monat und liefert Skelett und Animationen mit. Preis und Rechte müssen vor einem Kauf beim Anbieter geprüft werden.
 - Die [Universal Animation Library](https://quaternius.com/packs/universalanimationlibrary.html) ist frei (CC0). Belegt sind nur Pistolen-Animationen. Gute Gewehr-Animationen sind eine offene Lücke.
 
-## Größte Risiken der Empfehlung
+## Größte Risiken
 
-1. **Tempo.** Unreal bremst die parallele Arbeit der Agents, und nur ein Rechner baut die Windows-Version.
-2. **Platz im ZIP.** Engine, Modelle, Musik und Sprache müssen zusammen unter 512 MiB bleiben.
-3. **Server.** Er ist der größte eigene Baustein und muss früh unter Last laufen.
-4. **Gedränge.** Viele Spieler und Gegner an einem Ort können die 60 Bilder pro Sekunde kosten.
-5. **Öffentlicher Betrieb.** Angriffe, Schummeln, Datensicherung und Ausfälle sind unsere Aufgabe.
+1. **Umfang.** Ein MMO hat sehr viele Teile. Zuerst muss die erste Questreihe allein komplett spielbar sein, alles Weitere kommt danach.
+2. **Übergang zwischen Unreal und eigenem Server.** Laufen Kollision oder Laufwege auseinander, stehen Mobs in Wänden.
+3. **Grafik im Gedränge.** Viele animierte Figuren im Dschungel bremsen vermutlich vor dem Server.
+4. **Tempo.** Nur ein Rechner baut die Windows-Version, und Binärdateien bremsen die Agents.
+5. **Platz im ZIP.** Alles zusammen muss unter 512 MiB bleiben.
 
 ## Erster Test nach der Entscheidung
 
-Eine Dschungellichtung in Unreal mit einer Waffe und animierten Gegnern, dazu ein kleiner Server mit 500 Gegnern und erst 300, dann 1.000 Bots auf einem Haufen. Es entstehen keine Kosten. Bestanden ist der Test bei 300 Bots, wenn alles zugleich gilt:
+**Schritt 1:** Ein leeres Unreal-Spiel als ZIP. Es muss unter 250 MB bleiben.
 
-- Mindestens 60 Bilder pro Sekunde in 1080p auf dem Windows-PC.
-- Der Server braucht in 99 % der Fälle weniger als 50 ms je Schritt und höchstens 150 kbit/s je Spieler.
-- Schießen und Aussehen überzeugen den User, auch mit 100 ms künstlicher Verzögerung.
-- Das leere Spiel bleibt als ZIP unter 250 MB.
-- Ohne zentralen Server läuft das Spiel allein weiter.
+**Schritt 2:** Eine Dschungellichtung mit Treppe und zweitem Stockwerk, einer Waffe, zwei Mob-Arten und einem angekündigten Boss-Angriff, verbunden mit dem eigenen Server. Dazu 300, dann 1.000 Bots und 3.000 Mobs, erst verteilt, dann alle auf einem Haufen. Bestanden ist er bei 300 Bots, wenn alles zugleich gilt:
 
-Scheitern Bildrate, Größe oder Bauen an Unreal, wechseln wir zu Godot, bevor Inhalte entstehen. Der Server bleibt. Wie viele Spieler am Ende auf die Karte passen, bestimmt das Ergebnis mit den Bots.
+- Mindestens 60 Bilder pro Sekunde in 1080p auf dem Windows-PC, auch im Gedränge und nach vielen Gegnerwellen.
+- 99 % der Serverschritte dauern weniger als 50 ms, bei höchstens 150 kbit/s je Spieler und mit wirklich angekommenen Paketen.
+- Mobs laufen sauber über die Treppe, kehren um und stecken nicht in Wänden.
+- Aussehen und Schussgefühl überzeugen den User, auch mit 100 ms Verzögerung und verlorenen Paketen.
+- Mit abgeschaltetem Server und ohne Internet läuft alles allein weiter.
 
-Dafür nötig: Freigabe für Unreal 5.8 und Visual Studio auf dem Windows-PC.
+**Schritt 3:** Dieselbe Szene mit dem Server von Unreal als Gegentest. Schafft er 300 Spieler mit Mobs, nehmen wir ihn, weil er viel Arbeit spart.
+
+**Stichtag 7. Januar:** Dann stehen Engine und Server fest. Scheitert der eigene Server, nehmen wir den von Unreal mit weniger Spielern je Kopie. Scheitert Unreal an Bildrate, Größe oder Bauen, wechseln wir zu Godot.
+
+Dafür nötig: Freigabe für Unreal 5.8 und Visual Studio auf dem Windows-PC. Für Schritt 3 zusätzlich der Quellcode von Unreal, dafür muss ein GitHub-Konto mit Epic verknüpft sein.
 
 ## Offen
 

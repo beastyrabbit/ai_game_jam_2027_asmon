@@ -5,7 +5,7 @@
 | Seit | Werkzeug und Modell | Wofür | Ergebnis im Spiel |
 | --- | --- | --- | --- |
 | 2027-01-01 | Claude Code (Claude Opus 5.6) | Recherche und Vergleich von Engine, Mehrspieler und Hosting | nein |
-| 2027-01-01 | GPT-6.3 Astra, Claude Opus 5.6 und Gemini 4 Neon | Unabhängige Recherche zu Spielerzahl, Engine und Hosting | nein |
+| 2027-01-01 | GPT-6.3 Astra, Claude Opus 5.6 und Gemini 4 Neon | Zwei Runden: unabhängige Recherche, danach Prüfung des Plans | nein |
 
 ## Fremde Assets, Code und Bibliotheken
 
