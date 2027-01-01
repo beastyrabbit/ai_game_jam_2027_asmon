@@ -2,18 +2,18 @@
  "placements": 1577,
  "triangles": [
   8429942,
-  3074108,
-  796733
+  3066728,
+  793421
  ],
  "allSourceLOD0": 17832484,
  "distanceOnly": {
-  "kapsel": 902995,
-  "einschlag": 1006313,
-  "wildwuchs": 901931,
+  "kapsel": 899683,
+  "einschlag": 998933,
+  "wildwuchs": 894551,
   "innenring": 783191,
   "luke": 770471,
-  "deck": 863435,
-  "zufahrt": 678557
+  "deck": 856055,
+  "zufahrt": 675245
  },
  "counts": {
   "SM_Blasenbusch": 60,

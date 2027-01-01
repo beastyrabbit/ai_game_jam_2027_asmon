@@ -1,5 +1,5 @@
 {
-  "exportBytes": 112683199,
+  "exportBytes": 112773159,
   "kits": {
     "bastion": {
       "bytes": 2300774,
@@ -32,15 +32,15 @@
       ]
     },
     "cult": {
-      "bytes": 7447505,
+      "bytes": 7090527,
       "files": {
-        ".fbx": 7437344,
-        ".json": 10161
+        ".fbx": 7080160,
+        ".json": 10367
       },
       "triangles": [
-        217848,
-        62120,
-        13024
+        205864,
+        58268,
+        12374
       ]
     },
     "descent": {
@@ -70,16 +70,16 @@
       }
     },
     "hochkultur": {
-      "bytes": 4675319,
+      "bytes": 5137255,
       "files": {
-        ".fbx": 4029184,
+        ".fbx": 4491120,
         ".png": 600741,
         ".json": 45394
       },
       "triangles": [
-        86914,
-        23626,
-        9372
+        98458,
+        30322,
+        11652
       ]
     },
     "lager": {
@@ -95,28 +95,28 @@
       ]
     },
     "landing": {
-      "bytes": 13316917,
+      "bytes": 13030165,
       "files": {
-        ".fbx": 12951320,
+        ".fbx": 12664568,
         ".json": 365597
       },
       "triangles": [
         319314,
-        87289,
-        25973
+        79909,
+        22661
       ]
     },
     "quartier": {
-      "bytes": 3040783,
+      "bytes": 3312537,
       "files": {
-        ".fbx": 2996908,
-        ".json": 6120,
+        ".fbx": 3268460,
+        ".json": 6322,
         ".png": 37755
       },
       "triangles": [
-        75598,
-        25864,
-        9092
+        82802,
+        27708,
+        9214
       ]
     },
     "raeumer": {
@@ -141,20 +141,20 @@
   "scenes": {
     "landing/szene": {
       "placements": 1577,
-      "uniqueWorldFbxBytes": 16190404,
+      "uniqueWorldFbxBytes": 15903652,
       "triangles": [
         8429942,
-        3074108,
-        796733
+        3066728,
+        793421
       ]
     },
     "bastion/szene": {
       "placements": 1958,
-      "uniqueWorldFbxBytes": 8257272,
+      "uniqueWorldFbxBytes": 7761112,
       "triangles": [
-        5364498,
-        2117010,
-        586048
+        5349410,
+        2112854,
+        585248
       ]
     },
     "raeumer/raeumer": {
@@ -168,38 +168,38 @@
     },
     "zustaende/ruine": {
       "placements": 1097,
-      "uniqueWorldFbxBytes": 4247840,
+      "uniqueWorldFbxBytes": 4709776,
       "triangles": [
-        3031456,
-        526326,
-        174796
+        3120048,
+        574814,
+        198132
       ]
     },
     "zustaende/vorposten": {
       "placements": 332,
-      "uniqueWorldFbxBytes": 7436400,
+      "uniqueWorldFbxBytes": 7898336,
       "triangles": [
-        916984,
-        266060,
-        85616
+        1005576,
+        314548,
+        108952
       ]
     },
     "zustaende/fertig": {
       "placements": 657,
-      "uniqueWorldFbxBytes": 12651708,
+      "uniqueWorldFbxBytes": 13028012,
       "triangles": [
-        1962476,
-        611462,
-        197748
+        1994660,
+        642986,
+        217722
       ]
     },
     "descent/szene": {
       "placements": 785,
-      "uniqueWorldFbxBytes": 7710612,
+      "uniqueWorldFbxBytes": 7865396,
       "triangles": [
-        1723610,
-        621688,
-        226224
+        1735242,
+        623912,
+        226712
       ]
     },
     "brut/hoehle": {

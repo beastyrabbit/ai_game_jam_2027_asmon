@@ -82,16 +82,23 @@ elif group in ("bastion", "descent", "landing", "halle", "unten"):
             "unten": ["schleuse", "schacht"],
         }[selected],
     )
-elif group in ("hof", "licht"):
+elif group in ("hof", "licht", "handwerk", "wege"):
     import shutil
 
     states.ROOT = scratch
+    (scratch / "graybox").mkdir(exist_ok=True)
+    shutil.copy(journey.ROOT / "graybox/graybox.json", scratch / "graybox")
     (scratch / "quartier").mkdir(exist_ok=True)
     (scratch / "zustaende").mkdir(exist_ok=True)
     shutil.copy(journey.ROOT / "quartier/Weg.png", scratch / "quartier")
 
     def capture(sc, filename, w, n):
-        if group == "licht" and Path(filename).stem == "fertig":
+        if group == "handwerk" and Path(filename).stem == "fertig":
+            common.camera(sc, (-6.48, -12.93, 1.65), (-13.78, -7.95, 3.54), 21)
+            render(sc, str(out / "treppe.png"), 1200, n)
+        elif group == "handwerk" and Path(filename).stem == "werkstatt":
+            render(sc, filename, 1200, n)
+        elif group == "licht" and Path(filename).stem == "fertig":
             common.camera(sc, (1.48, -18.48, 1.66), (-2.3, 0, 4.55), 18.6)
             render(sc, str(out / "hoflicht.png"), 1440, n)
         elif group == "licht" and Path(filename).stem == "schrein":
@@ -100,7 +107,8 @@ elif group in ("hof", "licht"):
             render(sc, filename, 1200, n)
 
     states.render = capture
-    states.build("fertig", plants, out, 1200, 12)
+    for mode in ("ruine", "vorposten", "fertig") if group == "wege" else ("fertig",):
+        states.build(mode, plants, out, 1200, 12)
 else:
     module = {"nest": brood, "rest": raeumer}[group]
     sc = common.reset()

@@ -155,3 +155,13 @@ art-source/world/reference/run.sh proof "$PWD/art-source/world" "$PLANTS" "$WORK
 ```sh
 cp "$WORK/after/check/hoehle.json" "$WORK/ready/hoehle.json"
 ```
+
+## Hof, zweiter Durchgang
+
+[Hof und Schrein](pruefbilder/hoch-tafel-neu.webp) · [Treppe und Werkstatt](pruefbilder/hoch-handwerk-neu.webp)
+
+Die Aufnahmen zeigen links den vorherigen Hof. Rechts sitzen unregelmäßige Wachslippen und Tropfen über den Kerzenbrettern. Die Dochte haben gebogene Flammen mit rundem Querschnitt. Die leere Tafel trägt einen größeren Ausschnitt der Emaillekarte, einzelne Rostfahnen hängen unter den Schrauben. Am Kran sitzen verstärkte Träger, Laufschienen, Kabel und abgeschlagene Kanten. Die Wandbögen sind tief gestaffelt. Unter der Galerie sitzen abgestufte Träger und Auflager mit Befestigungen. Über den Toren folgen die Einfassungen der Bogenform. Der Treppenlauf hat durchgehende Handläufe, Halter, Seitenlichter und rutschhemmende Einsätze.
+
+14 FBX mit 6.393.224 Bytes. Gesamtstand 71,2–129,8 MB geschätzt. Die Nahstufe der Landekapsel bleibt gleich. Die beiden entfernteren Stufen verwenden weniger Abschnitte und Kleinteile. Das Zelttuch hat ein dünner abgetastetes Raster. Die Hüllen der Treppe und der übrigen Modelle sind unverändert. Die Laufprüfung mit der Auswahl `wege` von `proof` besteht in allen drei Hofzuständen. Sie umfasst im fertigen Hof den Weg über die Galerie und die Zugänge zu den Arbeitsplätzen.
+
+Zum Nachbau nach der Stoffgruppe zusätzlich `hof2` übernehmen. Für die Vergleichsbilder die Auswahlen `licht` und `handwerk` von `proof` verwenden. Die neuen Materialplätze heißen M_Schreinblech und M_Hubwerk.

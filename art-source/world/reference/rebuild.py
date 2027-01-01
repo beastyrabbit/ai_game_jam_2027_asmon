@@ -59,6 +59,21 @@ groups = {
         "lager": set(states.EXTRA),
         "cult": set(cult.KIT) - deck - {"Bank"},
     },
+    "hof2": {
+        "hochkultur": {
+            "Treppe",
+            "Bogenwand",
+            "Rippe",
+            "Lichtrippe",
+            "Galerie",
+            "GalerieOffen",
+            "Sturz",
+            "SturzOben",
+        },
+        "cult": {"Schrein", "Kerzenbrett", "Plane"},
+        "quartier": {"Kerzen", "Kran"},
+        "landing": {"Kapsel"},
+    },
     "halle": {"descent": hall},
     "halle2": {
         "descent": {"Rammstuetze", "Torbogen", "Hallenbogen", "Schrammen", "Feuchte"},

@@ -7,6 +7,8 @@ import common
 
 # Four metres per UV unit. 'repeat' is the size of one photographic tile in metres.
 RECIPES = {
+    "Schreinblech": ("Email", 3.32, (1.01, 0.98, 0.87)),
+    "Hubwerk": ("Email", 1.94, (1.51, 0.84, 0.142)),
     "Altweiss": ("Email", 1.2, (1, 0.98, 0.92)),
     "Bohle": ("Bohle", 2.32, (1, 1, 1)),
     "Emaille": ("Emaille", 0.48, (1, 1, 1)),
@@ -119,7 +121,7 @@ def flecks(tree, uv, color, key):
 
 
 def bump_distance(key):
-    if key in ("Emaille", "Blauemaille", "Papier", "Wachs"):
+    if key in ("Schreinblech", "Hubwerk", "Emaille", "Blauemaille", "Papier", "Wachs"):
         return 0.0008
     if key in ("Gummi", "Leinen", "Bohle", "Leder", "Altmetall", "Blank"):
         return 0.003

@@ -53,19 +53,19 @@ Die trockene Keramik verwendet Rauheit 0,83 und kein Metall. Bei stark gestreckt
 
 ## Kosten
 
-**112.683.199 Bytes** liegen im Weltexport einschließlich grauer Testdateien und JSON. Davon entfallen 45.060.192 Bytes auf 168 Spiel-FBX, 2.541.180 auf graue FBX, 63.324.213 auf PNG und 1.757.614 auf JSON. Die Spielmodelle enthalten über alle drei Stufen zusammen 1.579.862 Dreiecke. Das gepackte Spiel ist für die Welt ohne Pflanzen auf **71,2–129,7 MB** geschätzt. Ziel sind höchstens 130 MB. Bildrate und Paketgröße sind in Unreal zu messen.
+**112.773.159 Bytes** liegen im Weltexport einschließlich grauer Testdateien und JSON. Davon entfallen 45.149.744 Bytes auf 168 Spiel-FBX, 2.541.180 auf graue FBX, 63.324.213 auf PNG und 1.758.022 auf JSON. Die Spielmodelle enthalten über alle drei Stufen zusammen 1.582.374 Dreiecke. Das gepackte Spiel ist für die Welt ohne Pflanzen auf **71,2–129,8 MB** geschätzt. Ziel sind höchstens 130 MB. Bildrate und Paketgröße sind in Unreal zu messen.
 
 Die Tabelle zählt je Bereich die dort benötigten Welt-FBX einmal. Gemeinsame Dateien kommen in mehreren Zeilen vor. Die Dreiecke zählen alle Platzierungen einschließlich der direkt gesetzten Pflanzen und ausgeblendeten Teile, ohne Sichtfilter. Die drei Hofzustände sind Alternativen. Die externen A1-Baumteile und die zusätzliche Umgebung sind separat.
 
 | Bereich | Platzierungen | Welt-FBX in Bytes | Nah | Mittel | Fern |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Soft Landing | 1.577 | 16.190.404 | 8.429.942 | 3.074.108 | 796.733 |
-| Post Relief außen | 1.958 | 8.257.272 | 5.364.498 | 2.117.010 | 586.048 |
+| Soft Landing | 1.577 | 15.903.652 | 8.429.942 | 3.066.728 | 793.421 |
+| Post Relief außen | 1.958 | 7.761.112 | 5.349.410 | 2.112.854 | 585.248 |
 | Räumer | 100 | 3.588.304 | 200.168 | 75.272 | 28.652 |
-| Hof als Ruine | 1.097 | 4.247.840 | 3.031.456 | 526.326 | 174.796 |
-| Hof als Vorposten | 332 | 7.436.400 | 916.984 | 266.060 | 85.616 |
-| Hof fertig | 657 | 12.651.708 | 1.962.476 | 611.462 | 197.748 |
-| Porter bis Schacht | 785 | 7.710.612 | 1.723.610 | 621.688 | 226.224 |
+| Hof als Ruine | 1.097 | 4.709.776 | 3.120.048 | 574.814 | 198.132 |
+| Hof als Vorposten | 332 | 7.898.336 | 1.005.576 | 314.548 | 108.952 |
+| Hof fertig | 657 | 13.028.012 | 1.994.660 | 642.986 | 217.722 |
+| Porter bis Schacht | 785 | 7.865.396 | 1.735.242 | 623.912 | 226.712 |
 | Höhle | 442 | 7.340.552 | 1.605.368 | 411.442 | 127.148 |
 
 [Messwerte je Ordner und Szene](messwerte-einbau.json) mit [check_install.py](../../art-source/world/check_install.py) gegen die tatsächlichen Dateien prüfen. Das Skript liest auch die Pflanzenmesswerte. Bei getrennter Pflanzenbibliothek den Ordner mit models.json und species.json als Argument übergeben. Die Abschätzung stammt aus [budget.py](../../art-source/world/budget.py).

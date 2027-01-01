@@ -27,7 +27,7 @@ def scorch(p):
             3,
         )
         if p.lod < 2:
-            for j in range(4):
+            for j in range(4 if not p.lod else 1):
                 angle = a + j * 2
                 p.lathe(
                     U if j % 2 else O,

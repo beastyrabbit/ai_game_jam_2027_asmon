@@ -8,6 +8,7 @@ import ruin
 from build_graybox import FACES
 from forms import chamfer, polar, rect, steps
 from graybox_layout import GALLERY, GALLERY_R, STAIR_R, YARD_R
+from metal import pipe
 
 C, D, B, L, G, M = "Keramik", "Stein", "Kante", "Licht", "Glas", "Rille"
 
@@ -26,9 +27,9 @@ def chipped_tread(p, i, a, b, h, step):
                 samples.add(round(c + t * w, 4))
     rows = []
     for r in sorted(samples):
-        loss = max(d * max(0, 1 - abs(r - c) / w) ** (0.24 + 0.24 * (i % 5)) for c, w, d in scars) * rng.uniform(
-            0.34, 1.16
-        )
+        loss = max(
+            d * max(0, 1 - abs(r - c) / w) ** (0.24 + 0.24 * (i % 5)) for c, w, d in scars
+        ) * rng.uniform(0.34, 1.16)
         retreat = math.degrees((0.012 + loss * (1.1 + 0.21 * (i % 4))) / r)
         rows.append(
             [
@@ -105,9 +106,10 @@ def rib(p, live=False):
             worn_rib(p, rows, sign)
         else:
             p.solid(rows, C)
-        p.solid(seam, L if live and sign == 1 else M)
+        # Leave the chipped edge dense, and sample the unbroken metal inlays more sparsely.
+        p.solid(seam[::3] if not p.lod else seam, L if live and sign == 1 else M)
         if p.lod < 2:
-            p.solid(lip, B)
+            p.solid(lip[::3] if not p.lod else lip, B)
     for x, z, w, h in ((0, 0, 0.51, 0.47), (-0.08, 5.48, 0.29, 0.26)):
         p.hulls.append(([(x + a, b, z + dz) for dz in (0, 0.12) for a, b in rect(-w, w, -h, h)], FACES))
     p.hulls = [(p.hulls[0][0][:4] + p.hulls[1][0][4:], FACES)]
@@ -116,7 +118,15 @@ def rib(p, live=False):
 def gallery(p, r=GALLERY_R, outer=YARD_R + 0.25, rail=True):
     p.lathe(
         [M, M, C, C, C, B, C],
-        [(r + 0.08, 5.53), (outer, 5.34), (outer, 5.96), (r + 0.06, 5.96), (r, 5.9), (r, 5.62), (r + 0.03, 5.56)],
+        [
+            (r + 0.08, 5.53),
+            (outer, 5.34),
+            (outer, 5.96),
+            (r + 0.06, 5.96),
+            (r, 5.9),
+            (r, 5.62),
+            (r + 0.03, 5.56),
+        ],
         -7.5,
         7.5,
     )
@@ -129,6 +139,23 @@ def gallery(p, r=GALLERY_R, outer=YARD_R + 0.25, rail=True):
         if not p.lod:
             p.arc(B, r + 0.13, r + 0.15, 5.99, 6.003, a + 0.03, a + 4.97, 4)
             p.box(B, polar(r - 0.005, a, 5.79), (0.012, 0.025, 0.245), a)
+    # Stepped soffit. The rib loads spread into a copper shoe under each seam.
+    for offset, h, width, material in (
+        (0.28, 5.403, 0.146, B),
+        (0.61, 5.382, 0.438, D),
+        (1.81, 5.328, 0.092, B),
+    ):
+        p.arc(material, r + offset, r + offset + width, h, 5.61, -7.48, 7.48, p.N)
+    for i in range(3):
+        a = -7.42 + i * 5
+        p.arc(M, r - 0.024, r + 0.041, 5.669, 5.854, a, a + 4.78, max(2, p.N // 2))
+        if p.lod < 2:
+            p.arc(B, r - 0.047, r + 0.074, 5.546, 5.951, a + 0.04, a + 0.35, 1)
+            p.arc(C, r + 0.31, outer - 0.16, 5.273, 5.552, a + 0.04, a + 0.71, 1)
+            if not p.lod:
+                p.arc(B, r + 0.14, r + 0.92, 5.214, 5.591, a - 0.04, a + 0.82, 1)
+                for radius in (r + 0.277, r + 0.75):
+                    pipe(p, M, [polar(radius, a + 0.39, z) for z in (5.18, 5.23)], 0.043, 6)
     if rail:
         for h in (6.68, 7.06):
             p.arc(B, r + 0.065, r + 0.13, h, h + 0.055, -7.5, 7.5)
@@ -158,6 +185,21 @@ def stair(p):
             chipped_tread(p, i, a, b, h, step)
         else:
             p.arc(C, 12.11, 16.89, h - step - 0.38, h, a, b, 1)
+    # Dark anti-slip inserts follow the line of travel. Small chips interrupt the edge band.
+    if p.lod < 2:
+        for i in range(36):
+            a, b = i * 1.25, (i + 1) * 1.25
+            h = 6 - i / 6
+            for r in (12.36, 16.02):
+                p.arc(D, r, r + 0.61, h - 0.041, h + 0.002, a + 0.038, b - 0.196, 1)
+                if i % 3 == 0:
+                    p.arc(B, r + 0.074, r + 0.482, h - 0.076, h - 0.041, b - 0.07, b + 0.012, 1)
+            if i % 3 == 2:
+                p.arc(D, 13.07, 15.92, h - 0.108, h - 0.051, b - 0.04, b + 0.016, 1)
+                p.arc(B, 14.18, 14.82, h - 0.089, h - 0.065, b - 0.03, b + 0.021, 1)
+            if not p.lod:
+                for j in range(2):
+                    p.arc(M, 13.07, 15.92, h - 0.026, h + 0.003, a + 0.21 + j * 0.21, a + 0.296 + j * 0.21, 1)
     p.arc(M, 12.06, 16.94, 5.41, 5.68, 0, 45, 4 * p.N, -6)
     for side in (-1, 1):
         r = 14.5 + side * 2.39
@@ -168,12 +210,28 @@ def stair(p):
             (M, rect(0.12, 0.136, 0.205, 0.251)),
         ):
             rows = []
-            for t in steps(5 * p.N):
+            for t in steps(3 * p.N):
                 # Full height at the landing, narrowing as the ribbon touches down.
                 h = 6 * (1 - t)
                 scale = 0.96 + 0.53 * (1 - t) ** 5 - 0.50 * t**16
                 rows.append([polar(r + side * x, 45 * t, h - 0.33 + (0.48 + z) * scale) for x, z in profile])
             p.solid(rows, mat)
+        # Continuous handrail with socketed supports and enamel guide lights.
+        for offset, mat, width in ((0.965, B, 0.047), (0.858, D, 0.026)):
+            path = [polar(r, 45 * t, 6 * (1 - t) + offset + 0.271 * (1 - t) ** 9) for t in steps(p.N * 3)]
+            pipe(p, mat, path, width, (9, 6, 4)[p.lod])
+        for j in range(7):
+            t = (j + 0.21) / 6.45
+            angle = 45 * t
+            z = 6 * (1 - t)
+            p.box(M, polar(r, angle, z + 0.516), (0.147, 0.098, 0.918 + 0.51 * (1 - t) ** 8), angle)
+            for h, mat, w in ((0.411, D, 0.244), (0.12, B, 0.27), (0.571, B, 0.313)):
+                p.box(mat, polar(r, angle, z + h), (w, 0.158, 0.057 if h != 0.411 else 0.297), angle)
+            if p.lod < 2:
+                p.box(M, polar(r + 0.14 * side, angle, z + 0.267), (0.05, 0.119, 0.436), angle)
+                p.box(L, polar(r + 0.167 * side, angle, z + 0.274), (0.012, 0.036, 0.201), angle)
+                for h in (0.151, 0.398):
+                    pipe(p, B, [polar(r + side * x, angle, z + h) for x in (0.151, 0.189)], 0.027, 6)
     for i in range(9):
         a = i * 5
         h = 6 - i * 2 / 3
@@ -283,7 +341,9 @@ def machine(p):
                 for j in range(4):
                     p.arc(B, r - 0.04, r + 0.027, z - 0.105, z - 0.03, a + 5 + j * 3, a + 6 + j * 3, 1)
     for r, z, w, h in ((0.035, 4.6, 1.23, 6.85), (1.23, 6.85, 2.09, 14.7), (2.09, 14.7, 1.48, 18.6)):
-        p.hulls.append(([polar(rad, a, zz) for rad, zz in ((r, z), (w, h)) for a in (45, 135, 225, 315)], FACES))
+        p.hulls.append(
+            ([polar(rad, a, zz) for rad, zz in ((r, z), (w, h)) for a in (45, 135, 225, 315)], FACES)
+        )
 
 
 def gate(p):
@@ -377,8 +437,10 @@ def tile(p):
             if p.lod < 2:
                 m, n = rng.uniform(0.14, 0.74), rng.uniform(1, 1.9)
                 paths = [
-                    pts[:2] + [(x + 1.994, y + n), (x + 1.1, y + 0.86), (x + 0.82, y + 1), (x + 0.006, y + m)],
-                    [(x + 0.006, y + m), (x + 0.82, y + 1), (x + 1.1, y + 0.86), (x + 1.994, y + n)] + pts[2:],
+                    pts[:2]
+                    + [(x + 1.994, y + n), (x + 1.1, y + 0.86), (x + 0.82, y + 1), (x + 0.006, y + m)],
+                    [(x + 0.006, y + m), (x + 0.82, y + 1), (x + 1.1, y + 0.86), (x + 1.994, y + n)]
+                    + pts[2:],
                 ]
             else:
                 paths = [pts]
@@ -406,6 +468,33 @@ def facade(p):
         if p.lod < 2:
             for a in (-3, -1, 1, 3):
                 p.box(M, polar(22.14, a, z + 2.9), (0.14, 0.07, 4.94), a)
+        # Recessed windows, curved stone reveals and overlapping lintels.
+        for sign in (-1, 1):
+            for m, dx, dy, w in ((C, 0, 0, 0.117), (B, -0.111, -0.164, 0.036)):
+                rows = []
+                for t in steps(p.N + 1):
+                    y = sign * (1.744 + dy) * (1 - t**4)
+                    x = 21.969 - 0.25 * t**5 + dx
+                    rows.append([(x + a, y + b, z + 0.29 + 5.047 * t) for a, b in chamfer(w, w, 0.29 * w)])
+                p.solid(rows, m)
+            for h, d, w, m in ((0.459, 0.31, 0.662, D), (0.77, 0.339, 0.619, B), (4.31, 0.416, 0.49, D)):
+                p.box(m, (22.01 - d * 0.47, sign * 2.174, z + h), (d, w, 0.111 if m == B else 0.428))
+            if p.lod < 2:
+                p.box(M, (21.871, sign * 2.166, z + 2.55), (0.198, 0.307, 3.346))
+                p.box(B, (21.742, sign * 2.166, z + 2.55), (0.078, 0.128, 3.1))
+                p.box(L, (21.686, sign * 2.166, z + 3.03), (0.053, 0.035, 1.724))
+                for h in (1.121, 2.127, 3.96):
+                    p.box(D, (21.69, sign * 2.166, z + h), (0.124, 0.364, 0.103))
+        for h, mat, w in ((0.285, D, 0.355), (0.541, B, 0.071), (4.64, M, 0.153), (5.391, B, 0.091)):
+            p.arc(mat, 21.82, 22.214, z + h - w / 2, z + h + w / 2, -5.24, 5.24, p.N)
+    for sign in (-1, 1):
+        p.box(D, (22.09, sign * 1.64, 13.57), (0.51, 2.568, 4.671))
+        p.box(B, (21.811, sign * 1.54, 13.61), (0.123, 0.14, 4.433))
+        if p.lod < 2:
+            for j in range(4):
+                p.box(M, (21.828, sign * 1.697, 11.86 + j * 0.202), (0.047, 1.897, 0.11))
+    p.box(G, (21.979, 0, 13.45), (0.226, 0.633, 4.71))
+    p.box(L, (21.844, 0, 13.85), (0.074, 0.05, 2.741))
     p.wedge(22.1, 22.7, 0, 16, -7.5, 7.5)
 
 
@@ -419,6 +508,27 @@ def lintel(p, upper=False):
     for s in (-1, 1):
         p.box(M, (22.34, s * 2.75, base + 2.3), (0.72, 0.5, 4.6), collision=True)
     p.arc(B, 21.95, 22, base + 4.84, base + 4.98, -7.45, 7.45)
+    for sign in (-1, 1):
+        for j in range(2):
+            rows = []
+            for t in steps(p.N):
+                y = sign * (2.674 - 0.19 * j) * (1 - t**3)
+                z = base + 4.734 + 4.073 * t - 0.14 * j
+                rows.append(
+                    [
+                        (21.831 + x, y + v * (1 - t), z + v * t)
+                        for x, v in rect(-0.159, 0.22, -0.12 if not j else -0.03, 0.12 if not j else 0.03)
+                    ]
+                )
+            p.solid(rows, C if not j else B)
+        if p.lod < 2:
+            for i in range(3):
+                y = sign * (0.374 + i * 0.532)
+                p.box(M, (21.881, y, base + 6.143), (0.303, 0.396, 2.079 - i * 0.326))
+                p.box(B, (21.719, y, base + 6.338), (0.067, 0.051, 1.66 - i * 0.33))
+    for z in (base + 4.98, base + 9.04):
+        p.arc(M, 21.599, 22.07, z, z + 0.185, -7.42, 7.42, p.N)
+        p.arc(B, 21.58, 21.68, z + 0.064, z + 0.119, -7.42, 7.42, p.N)
 
 
 def roof(p):

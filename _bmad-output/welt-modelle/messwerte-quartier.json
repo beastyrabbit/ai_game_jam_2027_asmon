@@ -74,12 +74,12 @@
   },
   "Kran": {
    "dreiecke": [
-    7248,
-    2160,
+    11544,
+    3448,
     552
    ],
    "kollision": 4,
-   "bytes": 204508
+   "bytes": 321276
   },
   "Vorhang": {
    "dreiecke": [
@@ -119,12 +119,12 @@
   },
   "Kerzen": {
    "dreiecke": [
-    2120,
-    1184,
-    376
+    5028,
+    1740,
+    498
    ],
    "kollision": 1,
-   "bytes": 106220
+   "bytes": 261004
   },
   "Depot": {
    "dreiecke": [
@@ -154,11 +154,11 @@
    "bytes": 102364
   }
  },
- "bytes": 2996908,
+ "bytes": 3268460,
  "instanzen": 17,
  "hof_dreiecke": [
-  75598,
-  25864,
-  9092
+  82802,
+  27708,
+  9214
  ]
 }

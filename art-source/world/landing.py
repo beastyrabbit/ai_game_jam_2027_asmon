@@ -20,6 +20,7 @@ Y = "Ocker"
 def pod(p):
     # Faceted pressure vessel. Leave a three metre opening in the lower shell.
     n = 6 * p.N
+    count = (4, 2, 1)[p.lod]
     p.arc(S, 0.01, 4.22, 0, 0.115, 0, 360, n)
     for r in (1.3, 2.1, 3.35):
         p.arc(A, r, r + 0.061, 0.115, 0.129, 0, 360, n)
@@ -44,33 +45,33 @@ def pod(p):
     for i in range(16):
         a, b = -67.5 + 22.5 * i, -45 + 22.5 * i
         if i < 14:
-            p.arc(S, 3.76, 4.3, 0.09, 3.12, a, b, 4)
+            p.arc(S, 3.76, 4.3, 0.09, 3.12, a, b, count)
             p.wedge(3.76, 4.3, 0, 3.12, a, b)
-            p.arc(R if i % 3 == 0 else A, 4.3, 4.39, 0.24, 2.93, a + 0.3, b - 0.3, 4)
+            p.arc(R if i % 3 == 0 else A, 4.3, 4.39, 0.24, 2.93, a + 0.3, b - 0.3, count)
             for z in (0.3, 2.69, 2.88):
-                p.arc(G if z > 2.8 else U, 3.62, 3.77, z, z + 0.104, a, b, 4)
+                p.arc(G if z > 2.8 else U, 3.62, 3.77, z, z + 0.104, a, b, count)
             p.box(S, polar(3.66, a, 1.58), (0.28, 0.147, 2.92), a)
             if p.lod < 2:
                 p.box(L, polar(3.565, a + 11.25, 2.78), (0.065, 0.603, 0.091), a + 11.25)
-                for z in (0.27, 0.51, 2.37, 2.68):
+                for z in (0.27, 0.51, 2.37, 2.68) if not p.lod else (0.27, 2.68):
                     nut(p, polar(3.504, a, z), polar(1, a + 180, 0), 0.066)
         p.lathe(
             R if i % 4 == 0 else S,
             [(4.29, 3.14), (4.42, 3.14), (4.5, 6.36), (3.07, 9.38), (2.89, 9.38), (4.2, 6.28)],
             a + 0.3,
             b - 0.3,
-            4,
+            count,
         )
         p.beam(A, polar(4.44, a, 6.34), polar(3.03, a, 9.42), 0.118)
         p.box(S, polar(4.417, a, 4.85), (0.144, 0.21, 3.39), a)
         if p.lod < 2:
             p.arc("Altweiss", 4.45, 4.495, 4.41, 4.85, a + 0.4, b - 0.4, 5)
-            p.arc(U, 3.51, 3.71, 3.2, 3.64, a, b, 4)
+            p.arc(U, 3.51, 3.71, 3.2, 3.64, a, b, count)
             p.beam(R, polar(3.56, a, 3.3), polar(2.07, a, 9.26), 0.125)
     for a in range(-60, 247, 30):
         for z in (0.17, 2.911, 4.104, 6.335):
-            p.arc(G if z == 2.911 else S, 4.365, 4.5, z, z + 0.104, a - 7.5, min(247.5, a + 22.5), 4)
-        for j in range(3):
+            p.arc(G if z == 2.911 else S, 4.365, 4.5, z, z + 0.104, a - 7.5, min(247.5, a + 22.5), count)
+        for j in range(3 if not p.lod else 1):
             angle = a + j * 8
             if angle > 247:
                 continue

@@ -297,7 +297,7 @@ def tarp(p):
         return Vector((x * 2 - 0.07 * e * f, y * 2.5 + 0.063 * e * sin(x * 6), h + ripple * (e + f) * 0.7))
 
     up = Vector((0, 0, 1))
-    fabric(p, T, roof, p.N * 4, p.N * 6, up)
+    fabric(p, T, roof, (36, 16, 10)[p.lod], (52, 23, 12)[p.lod], up)
     if p.lod < 2:
         # A strip of faded replacement canvas runs over the ridge.
         fabric(p, "Rotstoff", lambda u, v: roof(0.348 + 0.278 * u, v) + up * 0.025, p.N, p.N * 4, up)
@@ -350,14 +350,14 @@ def tarp(p):
             )
 
         side = Vector((s, 0, 0))
-        fabric(p, T, curtain, p.N * 10, p.N, side)
+        fabric(p, T, curtain, (96, 42, 18)[p.lod], (8, 5, 3)[p.lod], side)
         if p.lod < 2:
             for a, b in ((0.09, 0.31), (0.6, 0.81)):
 
                 def patch(x, y):
                     return curtain(a + x * (b - a), 0.18 + 0.63 * y + 0.046 * x) + 0.023 * side
 
-                fabric(p, F, patch, p.N * 2, p.N, side)
+                fabric(p, F, patch, (16, 8)[p.lod], (7, 4)[p.lod], side)
                 if not p.lod:
                     for y in (0.072, 0.933):
                         for i in range(19):

@@ -29,12 +29,12 @@
   },
   "Plane": {
    "dreiecke": [
-    56648,
-    17716,
-    3016
+    41560,
+    13560,
+    2216
    ],
    "kollision": 4,
-   "bytes": 2235932
+   "bytes": 1739772
   },
   "Zifferblatt": {
    "dreiecke": [
@@ -83,21 +83,21 @@
   },
   "Schrein": {
    "dreiecke": [
-    2640,
+    3844,
     1104,
     288
    ],
    "kollision": 3,
-   "bytes": 107004
+   "bytes": 135292
   },
   "Kerzenbrett": {
    "dreiecke": [
-    1896,
-    960,
-    152
+    3796,
+    1264,
+    302
    ],
    "kollision": 1,
-   "bytes": 85756
+   "bytes": 196444
   },
   "Energieblock": {
    "dreiecke": [
@@ -145,11 +145,11 @@
    "bytes": 285996
   }
  },
- "bytes": 7437344,
+ "bytes": 7080160,
  "instanzen": 16,
  "hof_dreiecke": [
-  217848,
-  62120,
-  13024
+  205864,
+  58268,
+  12374
  ]
 }

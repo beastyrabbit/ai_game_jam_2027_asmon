@@ -110,6 +110,12 @@ def update(root, group):
         data = read(manifest)
         fittings.place(data)
         write(manifest, data)
+    if group == "hof2":
+        for name, slot in (("cult", "M_Schreinblech"), ("quartier", "M_Hubwerk")):
+            file = ART / name / "material.json"
+            data = read(file)
+            data[slot] = recipes[slot]
+            write(file, data)
     if group == "halle2":
         dest = ART / "descent"
         shutil.copyfile(root / "Seep.png", dest / "Seep.png")

@@ -10,6 +10,8 @@ from metal import block, case, dial, hand, mount, nut, pipe, tarp
 S, R, T, U, W, P = "Panzerstahl", "Rostblech", "Segeltuch", "Gummi", "Wachs", "Papier"
 PALETTE = {
     **mess.COLORS,
+    "Schreinblech": ((0.64, 0.58, 0.47), 0.81, 0.06, 0),
+    "Hubwerk": ((0.68, 0.37, 0.036), 0.68, 0.31, 0),
     "Altweiss": ((0.67, 0.57, 0.44), 0.76, 0.12, 0),
     "Blank": ((0.22, 0.22, 0.21), 0.61, 0.79, 0),
     "Oel": ((0.019, 0.01, 0.01), 0.2, 0.51, 0),
@@ -114,10 +116,32 @@ def shrine(p):
     block(p, S, (-0.5, 0, 0.19), (1.94, 3, 0.38), collision=True)
     slab(p, S, -1.22, 0, 1.53, 2.92, 2.55, 0.24, 0.53)
     slab(p, R, -1.067, 0, 1.69, 2.32, 2.12, 0.14, 0.23)
-    slab(p, "Altweiss", -0.966, 0, 1.74, 2.02, 1.75, 0.075, 0.18)
+    slab(p, "Schreinblech", -0.966, 0, 1.74, 2.02, 1.75, 0.075, 0.18)
     for s in (-1, 1):
         for i in range(4):
             nut(p, (-0.922, s * 0.907, 1.035 + i * 0.47), (1, 0, 0), 0.037)
+    # Rust blooms follow distinct fasteners. The field for the sign stays blank.
+    if not p.lod:
+        for i in range(8):
+            side = (-1) ** i
+            z = 1.035 + 0.47 * (i // 2)
+            y = side * 0.907
+            if i in (0, 3, 7):
+                continue
+            for j in range(3 if i % 2 else 1):
+                h = min(z - 0.887, 0.071 + 0.185 * abs(sin(i * 49 + j * 27)))
+                pts = [
+                    (-0.927, y + 0.033 * cos(i + j * 5) + 0.004 * sin(21 * t + i), z - h * t)
+                    for t in steps(6)
+                ]
+                pipe(p, R, pts, [0.001 + 0.009 * (1 - t) ** 2 for t in steps(6)], 4)
+        for side in (-1, 1):
+            for z in (0.934, 2.528):
+                p.box(S, (-0.914, 0.768 * side, z), (0.031, 0.307, 0.041))
+                pipe(p, "Blank", [(-0.906, 0.662 * side, z), (-0.887, 0.662 * side, z)], 0.017, 6)
+            pipe(p, "Blank", [(-0.394, side * 1.315, 1.04), (-0.394, side * 1.315, 2.31)], 0.033, 8)
+            for i in range(3):
+                p.box(R, (-0.398, 1.312 * side, 1.16 + i * 0.503), (0.107, 0.215, 0.059))
     block(p, T, (-0.12, 0, 0.72), (0.91, 2.78, 0.24))
     for s in (-1, 1):
         block(p, S, (-0.53, s * 1.32, 1.29), (0.28, 0.18, 2.3))
@@ -128,19 +152,70 @@ def shrine(p):
     hull(p, (-0.6, -1.41, 0.38), (0.42, 1.41, 0.85))
 
 
-def candles(p):
-    block(p, T, (0, 0, 0.04), (0.35, 1, 0.08), collision=True)
+def candles(p, lit=False):
+    # The raised wick sits in a concave pool. Wax collects under the lowest lip.
+    block(p, S, (0, 0, 0.04), (0.35, 1, 0.08), collision=True)
+    p.smooth_angle = 42
+    for side in (-1, 1):
+        p.box(R, (side * 0.166, 0, 0.083), (0.017, 0.99, 0.032))
     for i in range(7):
-        x, y, h = 0.08 * (-1) ** i, i * 0.136 - 0.4, 0.13 + (i * 79 % 17) * 0.011
-        p.solid(
-            [
-                [(x + 0.053 * cos(t * 2 * pi), y + 0.053 * sin(t * 2 * pi), z) for t in steps(p.N + 3)[:-1]]
-                for z in (0.08, h + 0.08)
-            ],
-            W,
+        x, y = 0.078 * (-1) ** i, i * 0.136 - 0.4
+        h = 0.08 + 0.117 + (i * 79 % 17) * 0.011
+        w = 0.045 + 0.009 * sin(18 * i)
+        n = (22, 12, 7)[p.lod]
+
+        def rim(phase, height, radius, sag, i=i, x=x, y=y, w=w):
+            a = phase * 2 * pi
+            r = w * radius * (1 + 0.029 * cos(i + 5 * a))
+            return (
+                x + r * cos(a),
+                y + r * sin(a),
+                height + sag * (0.009 * cos(a * 3 + i) + 0.006 * sin(4 * a - 3 * i)),
+            )
+
+        profile = (
+            (0.077, 1.26, 0),
+            (0.09, 1, 0),
+            (h - 0.022, 1, 0.6),
+            (h, 1, 1),
+            (h + 0.004, 0.831, 1),
+            (h - 0.013, 0.64, 0.26),
+            (h - 0.018, 0.24, 0),
         )
-        if p.lod < 2:
-            block(p, U, (x, y, h + 0.09), (0.012, 0.012, 0.05))
+        if p.lod == 2:
+            profile = profile[::3]
+        p.solid([[rim(j / n, z, r, sag) for j in range(n)] for z, r, sag in profile], W)
+        if not p.lod:
+            for j in range(4):
+                t = (i * 0.333 + j * 0.243) % 1
+                end = max(0.096, h - 0.047 - 0.096 * cos(i * 4 + j * 9) ** 2)
+                v = rim(t, h - 0.004, 1, 1)
+                path = [
+                    v,
+                    rim(t, h - 0.026, 1.06, 0),
+                    rim(t + 0.014, end + 0.014, 1, 0),
+                    rim(t + 0.015, end, 1, 0),
+                ]
+                pipe(p, W, path, [0.007, 0.008, 0.006, 0.003], 6)
+            pipe(p, U, [(x, y, h - 0.018), (x, y, h + 0.011), (x + 0.005, y, h + 0.027)], 0.0037, 6)
+        if lit:
+            tilt = 0.012 * sin(3 * i + 0.71)
+            length = 0.063 + 0.018 * cos(7 * i)
+            times = steps((8, 5, 3)[p.lod])
+            pipe(
+                p,
+                "Funke",
+                [
+                    (
+                        x + tilt * t * t + 0.004 * sin(6 * t),
+                        y + 0.005 * cos(i + 4 * t),
+                        h + 0.009 + length * t,
+                    )
+                    for t in times
+                ],
+                [0.0013 + 0.022 * sin(pi * t) ** 0.64 * (1 - t) ** 0.81 for t in times],
+                (10, 6, 4)[p.lod],
+            )
 
 
 def cable(p):

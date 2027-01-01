@@ -462,5 +462,17 @@
   ],
   "bumpM": 0.019,
   "bumpStrength": 0.54
+ },
+ "M_Schreinblech": {
+  "base": "../fotos/C_Email.png",
+  "control": "../fotos/H_Email.png",
+  "repeatM": 3.32,
+  "tintLinear": [
+   1.01,
+   0.98,
+   0.87
+  ],
+  "bumpM": 0.0008,
+  "bumpStrength": 0.54
  }
 }

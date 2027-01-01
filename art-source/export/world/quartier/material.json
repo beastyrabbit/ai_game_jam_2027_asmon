@@ -258,5 +258,17 @@
   ],
   "bumpM": 0.019,
   "bumpStrength": 0.54
+ },
+ "M_Hubwerk": {
+  "base": "../fotos/C_Email.png",
+  "control": "../fotos/H_Email.png",
+  "repeatM": 1.94,
+  "tintLinear": [
+   1.51,
+   0.84,
+   0.142
+  ],
+  "bumpM": 0.0008,
+  "bumpStrength": 0.54
  }
 }
