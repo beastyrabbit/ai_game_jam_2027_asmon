@@ -57,14 +57,14 @@ Stand 2027-01-01 19:25 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Wissen zu Bild- und Videogeneratoren | nur lokal | **Fertig**, Leitfaden an Concept Art gegeben |
 | 3D-Pflanzen | `pflanzen/ufer.md` auf Branch `jam/pflanzen` | Referenzecke am Ufer: **Gräser, Wildwuchs und Totholz gefallen dem User sehr gut.** Auf seinen Wunsch ist der Hohlstamm jetzt ein Baukasten: Stamm, drei Wurzelformen und Baumpilze einzeln, 18983dc. Liegt beim User. Beim Import immer Stamm mit genau einer Wurzelform am selben Ursprung. Übertragung nach seinem Ja |
 | Technik und Engine | `technik/` auf Branch `jam/technik` | **Testfassung 7f5a804 liegt beim User bereit:** Rolle, Rutschen, Kameraruck, Effekte, 10 % mehr Tempo, Ich-Perspektive auf V. Die nächste mit drei Ansichten und Visieren, 7361612, wird gebaut |
-| 3D-Modelle | `modelle/` auf Branch `jam/modelle` | **03 Schwer „Leitplanke“ fertig und mit 01 mischbar**, Commit 7067683, auch im Hocken und Liegen geprüft. Roh 1,35 MB je Rüstung, 36 Rüstungen hochgerechnet 57,5 MB. In Unreal noch nicht geprüft, nah noch zu grob. Läuft: Teile aus 07 und 11 für den Härtetest, danach Helm von 01 Mittel in neuer Qualität. Zehn Waffenentwürfe liegen beim User |
-| 3D-Welt | `welt-modelle/referenz-deck.md` auf Branch `jam/welt` | Referenzecke am Landedeck fertig, ce2d144, liegt beim User. Störender Glanz auf Böden, Decken und Lampe ist behoben. In dieser Dichte bräuchte die Welt 123 bis 252 MB statt 90, daher enger teilen. Übertragung nach seinem Ja |
+| 3D-Modelle | `modelle/` auf Branch `jam/modelle` | **Härtetest bestanden, e08a672:** Teile aus 01, 03, 07 und 11 lassen sich frei mischen, geprüft in sieben Haltungen. 180 Teile hochgerechnet 57 MB kompakt oder 81 MB nah, roh. In Unreal noch nicht geprüft. **Jetzt Probe am Helm von 01 Mittel mit deutlich besseren Materialien.** Weitere Rüstungen erst nach dem Ja des Users zu dieser Qualität. Zehn Waffenentwürfe liegen beim User |
+| 3D-Welt | `welt-modelle/referenz-deck.md` auf Branch `jam/welt` | Referenzecke am Landedeck, dritte Fassung 4d97a50: auf Wunsch des Users eigene Oberflächen je Werkstoff, Abrieb an den richtigen Stellen, Laufspuren. Texturen 33 bis 39 statt 41 bis 49 MB. **Liegt beim User**, Übertragung nach seinem ausdrücklichen Ja. Offen: Größe der ganzen Welt, hochgerechnet 77 bis 131 MB gegen 90 MB Ziel, und die Bildrate in Unreal |
 | Unreal-Funktionen nutzen | `technik/unreal-funktionen.md`, `technik/unreal-anleitungen.md` | fertig: Entscheidung je Funktion, Lizenzen, elf Aufträge U1 bis U11, Anleitungen aus 37 Videos |
 | Quests und Dialoge programmieren | Branch `jam/quests` | Q1 gegengelesen: **noch nicht durchspielbar**, 17 Funde und ein Build-Risiko, sieben davon kritisch. Werden jetzt behoben, danach weiter mit L1 |
 | Grok testen | Branch `jam/grok-test`, Commit a250b9c, Bericht `grok-test/README.md` | **fertig.** Code gegenlesen: brauchbar, zwei echte Funde, eine falsche Erstlesart. Monsterbilder: gute Stimmung, aber andere Ansichten derselben Figur stimmen nicht. 3D: deutlich schlechter als unser Stand. Einsatz nur als zusätzlicher Gegenleser, höchstens für erste Ideen zu Monstern. Der Branch wird nicht übernommen |
 | Bau und Test | Branch `jam/bau` | Zusammengeführter Stand kompiliert, Läufer importiert. Schießraum gepackt mit Visual-C++-Dateien, 308 MB entpackt, Starter läuft unter Windows. **Jetzt Import der echten Welt**, danach Packversuch mit den Rüstungen 01 und 03 |
 | Menüs programmieren | Branch `jam/menue` | I3 gegengelesen, elf Funde, darunter unvollständige Credits. Werden jetzt behoben, danach I4b: Fenster für Figur, Tasche und Ansehen |
-| Programmierung | Branch `jam/spiel` | **Speichern, Spielen ohne Server und Inventar gegengelesen: 23 Funde, sieben kritisch**, werden jetzt behoben. Danach Auftrag 9: Aufzug aus dem Nest. Alles noch nicht kompiliert |
+| Programmierung | Branch `jam/spiel` | Speichern und Sitzung korrigiert, f630d16. Jetzt die 13 Funde am Inventar und zwei an Bulldozer und Luke, danach Auftrag 9: Aufzug. Noch nicht kompiliert |
 
 ## Nächste Schritte
 
@@ -73,7 +73,7 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | Schritt | Voraussetzung | Stand |
 | --- | --- | --- |
 | 3D: Rüstungen verkleinern | Grundkörper, 01 und 05 fertig | Größe erreicht. Aussehen in der Nähe wird am Helm verbessert |
-| 3D: Härtetest für den Wechsel mit Teilen aus 03, 07 und 11, danach alle 36 Rüstungen | Grundkörper und 01 Mittel | danach |
+| 3D: Alle 36 Rüstungen | Härtetest bestanden, Ja des Users zur Qualität am Helm, Packversuch in Unreal | wartet |
 | U1 bis U3: Waffengriff, Oberflächen, Rüstungswechsel | Importtest 6a, Spare mit Grundkörper und zwei Sets | Für U1 liegen die Griffpunkte bereit: `Spare.json` und `Rifle.json` auf `jam/modelle`, Commit ff57276, Anleitung in `modelle/stand.md`. Wartet auf Bau-PC, danach Neon |
 | U4: MetaHuman-Kopf testen, zuerst Garrity | U3. Rohdaten der Köpfe nie ins öffentliche Repo und nie an Bildmodelle | wartet |
 | Bewegungen für Spare und NPCs | Generator in Unreal 5.9 (NVIDIA Kimodo, experimentell). Zugang bei Hugging Face zu Meta-Llama-3-8B-Instruct, Bau-PC frei | Lizenz laut Recherche in Ordnung, 12 GB Grafikspeicher reichen voraussichtlich. Wartet auf den Zugang durch den User und auf den Bau-PC. Waffengriff, Nachladen, Treffer und Sterben entstehen in Control Rig |
@@ -103,7 +103,7 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | Auftrag 9: Aufzug aus dem Nest | W2 | nach den Korrekturen am Speichern |
 | Leitern klettern, zuerst am Uhrturm | Technik gibt OutpostMovement frei | offen. Bis dahin löst man die Uhr am Fuß der Leiter aus |
 | Patience und Reparaturbonus an die Waffen anschließen | Korrekturen an den Quests | danach bei der Programmierung |
-| Auftrag 8: Spielen ohne Server, Speichern | Kernkarte läuft | geschrieben, **Korrekturen laufen**. Danach zweite Gegenprüfung und Bau |
+| Auftrag 8: Spielen ohne Server, Speichern | Kernkarte läuft | zehn Funde laut Autor behoben, f630d16. **Zweite Gegenprüfung läuft**, danach Bau |
 | I4a: Tasche, Ausrüstung, Umbau, Seele, Beute | Entwurf freigegeben | Logik mit 71 Gegenständen und Tests geschrieben, Commit 87240ba. **Korrekturen folgen nach dem Speichern**, danach zweite Gegenprüfung. Fenster dazu (I4b) bei den Menüs |
 | 3D: Brutmutter | Entwurf bestätigt: `seidenmantis-03.webp`, Hinweise in `concept-art-figuren/entscheidungen.md` | nach der Probe am Helm, mit demselben Verfahren |
 | Zusammenführen, bauen, importieren, packen, Lasttest | Bau-PC frei | **läuft**. Menüs, Quests und neue Commits der Programmierung erst nach den Korrekturen übernehmen |

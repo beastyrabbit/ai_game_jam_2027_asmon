@@ -37,6 +37,8 @@ Vorgaben des Users vom 2027-01-01:
 
 - **Qualität vor Menge bei 3D.** Die Modelle müssen den Detailgrad der gemalten Vorlagen erreichen. Jedes Modell wird in der Nahaufnahme neben der Vorlage geprüft, bevor das nächste beginnt.
 - **Grafik auf dem Stand von 2027.** Der bisherige Stand wirkt auf den User wie ein Spiel aus den 2000ern. Er will deutlich realistischere, viel feiner ausgearbeitete Modelle, auch bei einfachen Dingen wie Absperrungen. Jeder Bereich baut erst eine kleine Referenzecke, bis sie ihn überzeugt, und überträgt das danach.
+- **Materialien auf höchstem Niveau.** Jede Oberfläche soll eigen wirken. Gummi, Zink, Stein, Lack und Stahl bekommen eigene Grundmaterialien, Masken setzen Abrieb und Schmutz dort, wo sie wirklich entstehen. Kein Glanz auf trockenen Flächen.
+- **Modular bauen, an möglichst vielen Stellen.** Bewuchs, Pilze, Wurzeln und Anbauteile sind eigene Teile, damit kein Stück dem anderen gleicht.
 - **Die Welt bewegt sich.** Pflanzen, Stoffe, Kapseln und Schwebewesen leben auch ohne den Spieler und reagieren auf ihn.
 - **Zuerst Unreal, dann selbst bauen.** Gibt es ein passendes Werkzeug in Unreal und erlaubt die Lizenz es, wird es benutzt.
 
