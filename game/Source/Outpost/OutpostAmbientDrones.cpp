@@ -61,7 +61,7 @@ namespace
 			FName(TEXT("D09_Longhand")),
 			FName(TEXT("D10_Skim")),
 			FName(TEXT("D15_Towline")),
-			FName(TEXT("D24_TwelveRotor"))
+			FName(TEXT("D23_Loom"))
 		};
 		return Ids;
 	}
