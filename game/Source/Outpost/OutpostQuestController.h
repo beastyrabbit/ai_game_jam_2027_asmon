@@ -49,6 +49,14 @@ public:
 	/** Local/Client entry point to skip the currently active subtitle line for this player only. */
 	void RequestSkipDialog();
 
+	// --- Auftrag I6a conversation RPC entry points (for Menu thread I6a UI) ---
+	void RequestAdvanceDialog();
+	void RequestSkipConversation();
+	void RequestSelectDialogChoice(int32 ChoiceIndex);
+	void RequestSetDialogAuto(bool bEnabled);
+	void RequestSetDialogLogOpen(bool bOpen);
+	void RequestEndConversation();
+
 	/** Local/Client entry point for the Questbook window to track or untrack a quest/group (max 3, persisted). */
 	void RequestSetQuestTracked(FName EntryId, bool bTrack);
 
@@ -62,6 +70,24 @@ public:
 	/** Authoritative server RPC: skips ONLY the calling player's active dialog line (never affects other players). */
 	UFUNCTION(Server, Reliable)
 	void ServerSkipDialog();
+
+	UFUNCTION(Server, Reliable)
+	void ServerAdvanceDialog();
+
+	UFUNCTION(Server, Reliable)
+	void ServerSkipConversation();
+
+	UFUNCTION(Server, Reliable)
+	void ServerSelectDialogChoice(int32 ChoiceIndex);
+
+	UFUNCTION(Server, Reliable)
+	void ServerSetDialogAuto(bool bEnabled);
+
+	UFUNCTION(Server, Reliable)
+	void ServerSetDialogLogOpen(bool bOpen);
+
+	UFUNCTION(Server, Reliable)
+	void ServerEndConversation();
 
 	/** Authoritative server RPC for tracking/untracking a quest entry from the Questbook UI. */
 	UFUNCTION(Server, Reliable)
