@@ -84,6 +84,8 @@
 		{ "key": "SessionOfflineNotice", "en": "Playing solo offline.", "de": "Offline-Spiel gestartet." },
 		{ "key": "SessionReconnecting", "en": "Connection lost. Reconnecting...", "de": "Verbindung verloren. Verbinde neu..." },
 		{ "key": "SessionReconnectTimedOut", "en": "Server unreachable. Continue offline?", "de": "Server nicht erreichbar. Offline weiterspielen?" },
-		{ "key": "SessionCancelled", "en": "Connection cancelled.", "de": "Verbindung abgebrochen." }
+		{ "key": "SessionCancelled", "en": "Connection cancelled.", "de": "Verbindung abgebrochen." },
+		{ "key": "SaveReadOnlyNotice", "en": "Save folder is read-only; playing offline without saving.", "de": "Speicherordner schreibgeschützt; Offline-Spiel ohne Speichern." },
+		{ "key": "SaveProfileLockedNotice", "en": "Save profile is in use by another instance.", "de": "Spielstand wird bereits von einer anderen Instanz genutzt." }
 	]
 }

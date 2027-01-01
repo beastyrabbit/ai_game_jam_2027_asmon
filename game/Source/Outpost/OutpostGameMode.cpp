@@ -20,6 +20,7 @@
 #include "OutpostGate.h"
 #include "OutpostGraybox.h"
 #include "OutpostHud.h"
+#include "OutpostInventory.h"
 #include "OutpostSave.h"
 #include "OutpostScene.h"
 #include "OutpostSession.h"
@@ -392,8 +393,13 @@ void AOutpostGameState::BeginPlay()
 	}
 	else if (GetNetMode() == NM_Standalone)
 	{
-		if (const UOutpostSaveSubsystem* Save = UOutpostSaveSubsystem::Find(this))
+		if (UOutpostSaveSubsystem* Save = UOutpostSaveSubsystem::Find(this))
 		{
+			// Guarantee the Offline profile is active before any local offline world reads progress.
+			if (Save->GetActiveProfile() != EOutpostProfileMode::Offline)
+			{
+				Save->SetActiveProfile(EOutpostProfileMode::Offline);
+			}
 			const uint8 SavedState = Save->GetQuestProgress().CourtyardState;
 			if (SavedState <= static_cast<uint8>(EOutpostCourtyardState::Fertig))
 			{
@@ -463,6 +469,7 @@ AOutpostGameMode::AOutpostGameMode()
 	PrimaryActorTick.bCanEverTick = true;
 	DefaultPawnClass = AOutpostCharacter::StaticClass();
 	GameStateClass = AOutpostGameState::StaticClass();
+	PlayerStateClass = AOutpostPlayerState::StaticClass();
 	HUDClass = AOutpostHUD::StaticClass();
 }
 
@@ -492,8 +499,45 @@ void AOutpostGameMode::InitGameState()
 	}
 }
 
+void AOutpostGameMode::PostLogin(APlayerController* NewPlayer)
+{
+	Super::PostLogin(NewPlayer);
+	if (!NewPlayer)
+	{
+		return;
+	}
+	if (GetNetMode() == NM_Standalone)
+	{
+		// Solo offline play initializes the PlayerState inventory directly from the Offline save profile.
+		if (AOutpostPlayerState* PS = AOutpostPlayerState::FromController(NewPlayer))
+		{
+			if (UOutpostInventoryComponent* Inv = PS->GetInventory())
+			{
+				Inv->InitializeLoadout(TEXT("local"), true);
+			}
+		}
+		return;
+	}
+	// Spawn an owner-only auth proxy on multiplayer servers so clients authenticate via accountless key RPC (never URL/log).
+	// Once authenticated, the proxy initializes the player's isolated per-player inventory profile on AOutpostPlayerState.
+	if (GetWorld())
+	{
+		FActorSpawnParameters Params;
+		Params.Owner = NewPlayer;
+		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		GetWorld()->SpawnActor<AOutpostSessionAuthProxy>(FVector::ZeroVector, FRotator::ZeroRotator, Params);
+	}
+}
+
 void AOutpostGameMode::Logout(AController* Exiting)
 {
+	if (AOutpostPlayerState* PS = AOutpostPlayerState::FromController(Exiting))
+	{
+		if (UOutpostInventoryComponent* Inv = PS->GetInventory())
+		{
+			Inv->FlushPendingSave();
+		}
+	}
 	DisconnectCount++;
 	Super::Logout(Exiting);
 }
@@ -559,11 +603,15 @@ bool AOutpostGameMode::SetActiveSpawnPoint(const FString& Query)
 
 FTransform AOutpostGameMode::GrayboxSpawnTransform(int32 Slot) const
 {
-	// In solo offline play, resume at the saved world place when no explicit spawn marker or loadtest spread is forced.
+	// In solo offline play, resume at the saved world place strictly from the Offline profile.
 	if (Slot == 0 && !bDistributedSpawns && ActivePlayerSpawnIndex == INDEX_NONE && GetNetMode() == NM_Standalone)
 	{
-		if (const UOutpostSaveSubsystem* Save = UOutpostSaveSubsystem::Find(this))
+		if (UOutpostSaveSubsystem* Save = UOutpostSaveSubsystem::Find(this))
 		{
+			if (Save->GetActiveProfile() != EOutpostProfileMode::Offline)
+			{
+				Save->SetActiveProfile(EOutpostProfileMode::Offline);
+			}
 			const FOutpostWorldPlaceSave& SavedPlace = Save->GetWorldPlace();
 			if (SavedPlace.bHasSavedPosition && !SavedPlace.PositionCm.ContainsNaN())
 			{

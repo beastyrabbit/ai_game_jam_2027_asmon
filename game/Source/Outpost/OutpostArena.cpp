@@ -13,6 +13,7 @@
 #include "OutpostEvents.h"
 #include "OutpostGameMode.h"
 #include "OutpostGraybox.h"
+#include "OutpostLift.h"
 #include "OutpostScene.h"
 #include "OutpostShapes.h"
 
@@ -52,6 +53,11 @@ void AOutpostArena::BeginPlay()
 				if (Events)
 				{
 					Events->InitializeEvents(Scene);
+				}
+				Lift = World->SpawnActor<AOutpostLift>(FVector::ZeroVector, FRotator::ZeroRotator, SceneParams);
+				if (Lift)
+				{
+					Lift->InitializeLift(0, &GrayboxZoneMeshes);
 				}
 			}
 			BuildNavigation(ComputeNavigationBounds());
@@ -107,6 +113,11 @@ void AOutpostArena::BeginPlay()
 
 void AOutpostArena::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	if (Lift)
+	{
+		Lift->Destroy();
+		Lift = nullptr;
+	}
 	if (Events)
 	{
 		Events->Destroy();

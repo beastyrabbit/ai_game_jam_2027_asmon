@@ -7,6 +7,7 @@
 #include "OutpostEnemy.generated.h"
 
 class AOutpostCharacter;
+class AOutpostPlayerState;
 
 USTRUCT()
 struct FOutpostEnemyState
@@ -118,6 +119,7 @@ private:
 
 	TArray<FPart> Parts;
 	float PartHealth[PartCount] = {};
+	TArray<TWeakObjectPtr<AOutpostPlayerState>> DamageContributors;
 	float PredictedHealth = 0.f;
 	FVector Flinch = FVector::ZeroVector;
 	float Windup = 0.f;

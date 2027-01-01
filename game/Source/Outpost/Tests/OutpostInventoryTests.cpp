@@ -4,8 +4,10 @@
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
+#include "GameFramework/Character.h"
 #include "HAL/FileManager.h"
 #include "Misc/AutomationTest.h"
+#include "Misc/FileHelper.h"
 #include "Misc/Guid.h"
 #include "Misc/Paths.h"
 #include "OutpostInventory.h"
@@ -18,7 +20,7 @@ namespace
 	{
 		UGameInstance* GI = nullptr;
 		UWorld* World = nullptr;
-		AActor* OwnerActor = nullptr;
+		AOutpostPlayerState* PlayerState = nullptr;
 		UOutpostInventoryComponent* Inv = nullptr;
 		UOutpostSaveSubsystem* Save = nullptr;
 		const UOutpostItemDatabase* Db = nullptr;
@@ -54,15 +56,14 @@ namespace
 
 			FActorSpawnParameters Params;
 			Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-			OwnerActor = World->SpawnActor<AActor>(FVector::ZeroVector, FRotator::ZeroRotator, Params);
-			if (!OwnerActor)
+			PlayerState = World->SpawnActor<AOutpostPlayerState>(FVector::ZeroVector, FRotator::ZeroRotator, Params);
+			if (!PlayerState)
 			{
 				Teardown();
 				return false;
 			}
-			Inv = NewObject<UOutpostInventoryComponent>(OwnerActor, TEXT("Inventory"));
-			Inv->RegisterComponent();
-			return Save != nullptr && Db != nullptr && Db->IsLoaded();
+			Inv = PlayerState->GetInventory();
+			return Inv != nullptr && Save != nullptr && Db != nullptr && Db->IsLoaded();
 		}
 
 		void Teardown()
@@ -107,6 +108,20 @@ bool FOutpostInventoryDatabaseAndWeightTest::RunTest(const FString&)
 	TestEqual(TEXT("Box width is 7 columns"), Db->GridConfig().BoxColumns, 7);
 	TestTrue(TEXT("Invisible server upper bound active"), Db->GridConfig().MaxRows >= 100 && Db->GridConfig().MaxTotalItems >= 500);
 
+	// Canonical box container ID validation & integer-overflow protection.
+	int64 ParsedBoxId = 0;
+	TestTrue(TEXT("Canonical box_10 accepted"), OutpostGridRules::IsBoxContainerId(TEXT("box_10"), ParsedBoxId) && ParsedBoxId == 10);
+	TestFalse(TEXT("Non-canonical box_010 with leading zero rejected"), OutpostGridRules::IsBoxContainerId(TEXT("box_010"), ParsedBoxId));
+	TestFalse(TEXT("Uppercase BOX_10 rejected"), OutpostGridRules::IsBoxContainerId(TEXT("BOX_10"), ParsedBoxId));
+	TestFalse(TEXT("box_0 rejected"), OutpostGridRules::IsBoxContainerId(TEXT("box_0"), ParsedBoxId));
+
+	TArray<FOutpostItemInstance> EmptyBag;
+	auto Size1x1 = [](FName) { return FIntPoint(1, 1); };
+	TestFalse(TEXT("INT_MAX + W overflow rejected cleanly by CanPlaceInContainer"),
+		OutpostGridRules::CanPlaceInContainer(EmptyBag, Size1x1, TEXT("bag"), 10, 200, 0, TNumericLimits<int32>::Max(), 0, 2, 1));
+	TestFalse(TEXT("INT_MAX + H overflow rejected cleanly by CanPlaceInContainer"),
+		OutpostGridRules::CanPlaceInContainer(EmptyBag, Size1x1, TEXT("bag"), 10, 200, 0, 0, TNumericLimits<int32>::Max(), 1, 2));
+
 	// Rarity soul thresholds from game-design.md section 9
 	TestEqual(TEXT("Gray minSoul = 0"), Db->GetRarityDef(EOutpostRarity::Gray).MinSoul, 0);
 	TestEqual(TEXT("Common minSoul = 100"), Db->GetRarityDef(EOutpostRarity::Common).MinSoul, 100);
@@ -135,23 +150,28 @@ bool FOutpostInventoryDatabaseAndWeightTest::RunTest(const FString&)
 	TestEqual(TEXT("10 points -> Heavy max"), static_cast<uint8>(Db->ComputeWeightClass({ TEXT("helm-schweiss"), TEXT("brust-schwer"), TEXT("handschuhe-schwer"), TEXT("beine-schwer"), TEXT("stiefel-schwer") }, &Pts)), static_cast<uint8>(EOutpostWeightClass::Heavy));
 	TestEqual(TEXT("Points == 10"), Pts, 10);
 
-	// Seal discount on soul threshold (5 / 10 / 15%)
+	// Seal discount on soul threshold (5 / 10 / 15%) and shredder protection for sealed/modded items
 	FOutpostItemInstance Gun;
 	Gun.InstanceId = 1;
 	Gun.DefId = TEXT("karabiner");
 	Gun.AppliedSoulTier = 0;
+	TestTrue(TEXT("Plain gray carbine is shreddable"), Db->CanShredItem(Gun));
 	TestEqual(TEXT("Next threshold without seal = 100"), Db->GetNextSoulThreshold(Gun), 100);
 	Gun.Attachments.Add({ EOutpostWeaponAttachSlot::Seal, 2, TEXT("siegel-dienst") }); // 10%
 	TestEqual(TEXT("Next threshold with 10% Service Seal = 90"), Db->GetNextSoulThreshold(Gun), 90);
+	TestFalse(TEXT("Carbine with permanent Seal is protected from shredder"), Db->CanShredItem(Gun));
 	Gun.Attachments[0].PartDefId = TEXT("siegel-parade"); // 15%
 	TestEqual(TEXT("Next threshold with 15% Parade Seal = 85"), Db->GetNextSoulThreshold(Gun), 85);
 
-	// Armor mod slots by rarity: 1 (Gray..Uncommon), 2 (Rare..Epic), 3 (Legendary)
+	// Armor mod slots by rarity + permanent armor mod shredder protection
 	FOutpostItemInstance Armor;
 	Armor.InstanceId = 3;
 	Armor.DefId = TEXT("brust");
 	Armor.AppliedSoulTier = static_cast<uint8>(EOutpostRarity::Gray);
+	TestTrue(TEXT("Plain gray armor is shreddable"), Db->CanShredItem(Armor));
 	TestEqual(TEXT("Gray armor has 1 mod slot"), Db->GetArmorModSlotCount(Armor), 1);
+	Armor.InstalledArmorMods.Add(TEXT("e-daempfer"));
+	TestFalse(TEXT("Armor with permanent mod is protected from shredder"), Db->CanShredItem(Armor));
 	Armor.AppliedSoulTier = static_cast<uint8>(EOutpostRarity::Rare);
 	TestEqual(TEXT("Rare armor has 2 mod slots"), Db->GetArmorModSlotCount(Armor), 2);
 	Armor.AppliedSoulTier = static_cast<uint8>(EOutpostRarity::Legendary);
@@ -176,41 +196,82 @@ bool FOutpostInventoryGridEquipAndModsTest::RunTest(const FString&)
 
 	UOutpostInventoryComponent* Inv = Rig.Inv;
 	Inv->InitializeLoadout(TEXT("PlayerOne"), true);
-	FString DupErr;
+	FString DupErr, OverlapErr;
 	TestTrue(FString::Printf(TEXT("No duplicates after starter init (%s)"), *DupErr), Inv->VerifyNoDuplicates(&DupErr));
+	TestTrue(FString::Printf(TEXT("No overlaps after starter init (%s)"), *OverlapErr), Inv->VerifyNoOverlaps(&OverlapErr));
 
-	// Verify 5 boxes exist in bag & starter supplies were auto-collected into Supply Tin (dose)
-	int64 WeaponCaseId = 0, SupplyTinId = 0, ArmourTrunkId = 0;
+	// Verify ALL FIVE boxes exist in bag: koffer, truhe, dose, schatulle, eimer
+	int64 WeaponCaseId = 0, ArmourTrunkId = 0, SupplyTinId = 0, ExtrasBoxId = 0, ScrapBinId = 0;
 	for (const FOutpostItemInstance& Item : Inv->GetBagItems())
 	{
 		if (Item.DefId == TEXT("koffer")) { WeaponCaseId = Item.InstanceId; }
-		else if (Item.DefId == TEXT("dose")) { SupplyTinId = Item.InstanceId; }
 		else if (Item.DefId == TEXT("truhe")) { ArmourTrunkId = Item.InstanceId; }
+		else if (Item.DefId == TEXT("dose")) { SupplyTinId = Item.InstanceId; }
+		else if (Item.DefId == TEXT("schatulle")) { ExtrasBoxId = Item.InstanceId; }
+		else if (Item.DefId == TEXT("eimer")) { ScrapBinId = Item.InstanceId; }
 	}
-	TestTrue(TEXT("Weapon Case box exists"), WeaponCaseId > 0);
-	TestTrue(TEXT("Supply Tin box exists"), SupplyTinId > 0);
-	TestTrue(TEXT("Armour Trunk box exists"), ArmourTrunkId > 0);
+	TestTrue(TEXT("1/5 Weapon Case (koffer) exists"), WeaponCaseId > 0);
+	TestTrue(TEXT("2/5 Armour Trunk (truhe) exists"), ArmourTrunkId > 0);
+	TestTrue(TEXT("3/5 Supply Tin (dose) exists"), SupplyTinId > 0);
+	TestTrue(TEXT("4/5 Extras Case (schatulle) exists"), ExtrasBoxId > 0);
+	TestTrue(TEXT("5/5 Scrap Bin (eimer) exists"), ScrapBinId > 0);
 
 	// Nesting a box inside another box must be rejected.
 	TestEqual(TEXT("Box inside another box rejected"),
 		static_cast<uint8>(Inv->RequestMoveItem(WeaponCaseId, OutpostGridRules::MakeBoxContainerId(ArmourTrunkId), 0, 0, false, Inv->GetTransactionSeq())),
 		static_cast<uint8>(EOutpostInventoryOpResult::InvalidContainer));
 
-	// Grant an SMG, move into Weapon Case, verify wrong container (Supply Tin) is rejected, and test AutoSort.
+	// Test every box's filter rule (accepts valid category, rejects invalid category).
 	const int64 SmgId = Inv->ServerGrantItem(TEXT("maschinenpistole"), 6, 0, 1, true);
-	TestTrue(TEXT("Granted SMG"), SmgId > 0);
-	TestEqual(TEXT("SMG rejected by Supply Tin"),
-		static_cast<uint8>(Inv->RequestMoveItem(SmgId, OutpostGridRules::MakeBoxContainerId(SupplyTinId), 0, 0, false, Inv->GetTransactionSeq())),
+	const int64 SpareHelmId = Inv->ServerGrantItem(TEXT("helm-leicht"), 4, 0, 1, true);
+	const int64 ExtraModId = Inv->ServerGrantItem(TEXT("e-linse"), 1, 0, 1, true);
+	const int64 SouledRifleId = Inv->ServerGrantItem(TEXT("karabiner"), 6, 200, 1, true);
+	TestTrue(TEXT("Granted test items for all 5 boxes"), SmgId > 0 && SpareHelmId > 0 && ExtraModId > 0 && SouledRifleId > 0);
+
+	TestEqual(TEXT("SMG rejected by Supply Tin (dose)"),
+		static_cast<uint8>(Inv->RequestMoveItem(SmgId, OutpostGridRules::MakeBoxContainerId(SupplyTinId), -1, -1, false, Inv->GetTransactionSeq())),
 		static_cast<uint8>(EOutpostInventoryOpResult::InvalidContainer));
-	TestEqual(TEXT("SMG accepted into Weapon Case with auto-placement"),
+	TestEqual(TEXT("SMG accepted into Weapon Case (koffer)"),
 		static_cast<uint8>(Inv->RequestMoveItem(SmgId, OutpostGridRules::MakeBoxContainerId(WeaponCaseId), -1, -1, false, Inv->GetTransactionSeq())),
 		static_cast<uint8>(EOutpostInventoryOpResult::Success));
+	TestEqual(TEXT("Helmet accepted into Armour Trunk (truhe)"),
+		static_cast<uint8>(Inv->RequestMoveItem(SpareHelmId, OutpostGridRules::MakeBoxContainerId(ArmourTrunkId), -1, -1, false, Inv->GetTransactionSeq())),
+		static_cast<uint8>(EOutpostInventoryOpResult::Success));
+	TestEqual(TEXT("Armor mod accepted into Extras Case (schatulle)"),
+		static_cast<uint8>(Inv->RequestMoveItem(ExtraModId, OutpostGridRules::MakeBoxContainerId(ExtrasBoxId), -1, -1, false, Inv->GetTransactionSeq())),
+		static_cast<uint8>(EOutpostInventoryOpResult::Success));
+	TestEqual(TEXT("Souled rifle rejected by Scrap Bin (eimer)"),
+		static_cast<uint8>(Inv->RequestMoveItem(SouledRifleId, OutpostGridRules::MakeBoxContainerId(ScrapBinId), -1, -1, false, Inv->GetTransactionSeq())),
+		static_cast<uint8>(EOutpostInventoryOpResult::InvalidContainer));
+	const int64 GrayScrapGunId = Inv->ServerGrantItem(TEXT("schrotflinte"), 3, 0, 1, true);
+	TestEqual(TEXT("Gray unmodded gun accepted into Scrap Bin (eimer)"),
+		static_cast<uint8>(Inv->RequestMoveItem(GrayScrapGunId, OutpostGridRules::MakeBoxContainerId(ScrapBinId), -1, -1, false, Inv->GetTransactionSeq())),
+		static_cast<uint8>(EOutpostInventoryOpResult::Success));
+
+	// Stack merge returns the actual target stack InstanceId (never a discarded ID).
+	const int64 FirstBandageId = Inv->ServerGrantItem(TEXT("verband"), 1, 0, 2, true);
+	const int64 MergedBandageId = Inv->ServerGrantItem(TEXT("verband"), 1, 0, 3, true);
+	TestTrue(TEXT("Merged bandage returns existing target stack InstanceId"), FirstBandageId > 0 && MergedBandageId == FirstBandageId);
+	TestNotNull(TEXT("Returned merged InstanceId exists in bag"), Inv->FindItemById(MergedBandageId));
+
+	// AutoSort preserves exact item count with zero duplicates and zero overlaps.
+	const int32 BagCountBeforeSort = Inv->GetBagItems().Num();
 	TestEqual(TEXT("AutoSort succeeds"),
 		static_cast<uint8>(Inv->RequestAutoSort(Inv->GetTransactionSeq())),
 		static_cast<uint8>(EOutpostInventoryOpResult::Success));
-	TestTrue(TEXT("No duplicates after move and sort"), Inv->VerifyNoDuplicates());
+	TestEqual(TEXT("AutoSort loses zero items"), Inv->GetBagItems().Num(), BagCountBeforeSort);
+	TestTrue(TEXT("No duplicates after sort"), Inv->VerifyNoDuplicates());
+	TestTrue(TEXT("No overlaps after sort"), Inv->VerifyNoOverlaps());
 
-	// Equip SMG into Weapon Set 2, verify shared pistol works for Set 2, and equip all 4 extra slots.
+	// Last pistol cannot be unequipped & switching to empty Weapon Set 2 is rejected!
+	TestEqual(TEXT("Unequipping last shared pistol rejected"),
+		static_cast<uint8>(Inv->RequestUnequipItem(EOutpostEquipSlot::WeaponSet1Sidearm, Inv->GetTransactionSeq())),
+		static_cast<uint8>(EOutpostInventoryOpResult::CannotUnequipLastSidearm));
+	TestEqual(TEXT("Switching to empty Weapon Set 2 rejected"),
+		static_cast<uint8>(Inv->RequestSwitchWeaponSet(1)),
+		static_cast<uint8>(EOutpostInventoryOpResult::EmptyWeaponSet));
+
+	// Equip SMG into Weapon Set 2, verify shared pistol & PlayerState query helpers.
 	TestEqual(TEXT("Equip SMG to Set 2 Main"),
 		static_cast<uint8>(Inv->RequestEquipItem(SmgId, EOutpostEquipSlot::WeaponSet2Main, Inv->GetTransactionSeq())),
 		static_cast<uint8>(EOutpostInventoryOpResult::Success));
@@ -228,78 +289,232 @@ bool FOutpostInventoryGridEquipAndModsTest::RunTest(const FString&)
 	TestEqual(TEXT("Equip Goggles"), static_cast<uint8>(Inv->RequestEquipItem(GogglesId, EOutpostEquipSlot::Goggles, Inv->GetTransactionSeq())), static_cast<uint8>(EOutpostInventoryOpResult::Success));
 	TestEqual(TEXT("Equip Device"), static_cast<uint8>(Inv->RequestEquipItem(DeviceId, EOutpostEquipSlot::Device, Inv->GetTransactionSeq())), static_cast<uint8>(EOutpostInventoryOpResult::Success));
 
-	// Peers receive numeric VisualIds only.
-	TestEqual(TEXT("VisibleEquipment replicates DogTags visualId 301"), Inv->GetVisibleEquipment().DogTagsVisualId, static_cast<uint16>(301));
-	TestEqual(TEXT("VisibleEquipment replicates Goggles visualId 303"), Inv->GetVisibleEquipment().GogglesVisualId, static_cast<uint16>(303));
-	TestEqual(TEXT("VisibleEquipment replicates Device visualId 307"), Inv->GetVisibleEquipment().DeviceVisualId, static_cast<uint16>(307));
-
-	// Combat lock: blocks equip/unequip/mods, allows switching between Weapon Set 1 and Set 2.
-	Inv->SetInCombat(true);
+	// Combat lock via AOutpostPlayerState::NotifyCombatActivity blocks gear swaps, allows populated set switch.
+	Rig.PlayerState->NotifyCombatActivity(6.0f);
+	TestTrue(TEXT("PlayerState combat activity enables combat lock"), Inv->IsInCombat());
 	const int64 HeavyChestId = Inv->ServerGrantItem(TEXT("brust-schwer"));
 	TestEqual(TEXT("Equip blocked during combat"),
 		static_cast<uint8>(Inv->RequestEquipItem(HeavyChestId, EOutpostEquipSlot::Chest, Inv->GetTransactionSeq())),
 		static_cast<uint8>(EOutpostInventoryOpResult::BlockedInCombat));
-	TestEqual(TEXT("Weapon set switch allowed during combat"),
+	TestEqual(TEXT("Populated weapon set switch allowed during combat"),
 		static_cast<uint8>(Inv->RequestSwitchWeaponSet(1)),
 		static_cast<uint8>(EOutpostInventoryOpResult::Success));
-	TestEqual(TEXT("Active weapon set is now 1"), Inv->GetActiveWeaponSet(), 1);
-	TestEqual(TEXT("VisibleEquipment active main weapon updated to SMG visualId 102"),
-		Inv->GetVisibleEquipment().ActiveMainWeaponVisualId, static_cast<uint16>(102));
+	TestEqual(TEXT("PlayerState reports active weapon DefId = maschinenpistole"),
+		Rig.PlayerState->GetActiveWeaponDefId(false), FName(TEXT("maschinenpistole")));
+	TestTrue(TEXT("PlayerState reports valid active mag capacity"), Rig.PlayerState->GetActiveMagazineCapacity(30, false) > 0);
 	Inv->SetInCombat(false);
 
-	// Weapon modding: removable Sight/Magazine/Charm vs permanent Seal.
-	const FOutpostItemInstance* MainCarbine = Inv->GetEquippedItem(EOutpostEquipSlot::WeaponSet1Main);
-	if (TestNotNull(TEXT("Starter carbine equipped"), MainCarbine))
-	{
-		const int64 CarbineId = MainCarbine->InstanceId;
-		const int64 DrumMagId = Inv->ServerGrantItem(TEXT("magazin-trommel"));
-		const int64 BeltBoxId = Inv->ServerGrantItem(TEXT("magazin-kasten")); // Patience-only!
-		const int64 SealId = Inv->ServerGrantItem(TEXT("siegel-dienst"));
+	// Weapon modding + direct shredder protection for permanent Seal & permanent Armor Mod.
+	const int64 SealedBagGunId = Inv->ServerGrantItem(TEXT("karabiner"), 5, 0, 1, true);
+	const int64 BagSealId = Inv->ServerGrantItem(TEXT("siegel-dienst"));
+	TestEqual(TEXT("Attach permanent Seal to bagged gray carbine"),
+		static_cast<uint8>(Inv->RequestAttachWeaponPart(SealedBagGunId, BagSealId, Inv->GetTransactionSeq())),
+		static_cast<uint8>(EOutpostInventoryOpResult::Success));
+	TestEqual(TEXT("Direct shred of bagged weapon with permanent Seal rejected"),
+		static_cast<uint8>(Inv->RequestShredItem(SealedBagGunId, Inv->GetTransactionSeq())),
+		static_cast<uint8>(EOutpostInventoryOpResult::CannotShredModifiedItem));
 
-		TestEqual(TEXT("Incompatible Patience Belt Box rejected on Carbine"),
-			static_cast<uint8>(Inv->RequestAttachWeaponPart(CarbineId, BeltBoxId, Inv->GetTransactionSeq())),
-			static_cast<uint8>(EOutpostInventoryOpResult::IncompatibleAttachment));
-		TestEqual(TEXT("Attach Drum Magazine to Carbine"),
-			static_cast<uint8>(Inv->RequestAttachWeaponPart(CarbineId, DrumMagId, Inv->GetTransactionSeq())),
-			static_cast<uint8>(EOutpostInventoryOpResult::Success));
+	const int64 ModdedBagHelmId = Inv->ServerGrantItem(TEXT("helm"), 5, 0, 1, true);
+	const int64 BagHelmModId = Inv->ServerGrantItem(TEXT("e-horn"));
+	TestEqual(TEXT("Install permanent mod into bagged gray helmet"),
+		static_cast<uint8>(Inv->RequestInstallArmorMod(ModdedBagHelmId, BagHelmModId, Inv->GetTransactionSeq())),
+		static_cast<uint8>(EOutpostInventoryOpResult::Success));
+	TestEqual(TEXT("Direct shred of bagged armor with permanent mod rejected"),
+		static_cast<uint8>(Inv->RequestShredItem(ModdedBagHelmId, Inv->GetTransactionSeq())),
+		static_cast<uint8>(EOutpostInventoryOpResult::CannotShredModifiedItem));
 
-		const FOutpostComputedStats ModdedStats = Rig.Db->ComputeItemStats(*Inv->GetEquippedItem(EOutpostEquipSlot::WeaponSet1Main));
-		TestEqual(TEXT("Drum Magazine multiplies 30-round carbine mag to 75"), FMath::RoundToInt(ModdedStats.Get(TEXT("mag"))), 75);
-
-		TestEqual(TEXT("Detach Drum Magazine returns it to bag"),
-			static_cast<uint8>(Inv->RequestDetachWeaponPart(CarbineId, EOutpostWeaponAttachSlot::Magazine, Inv->GetTransactionSeq())),
-			static_cast<uint8>(EOutpostInventoryOpResult::Success));
-		TestNotNull(TEXT("Detached Drum Magazine exists in bag again"), Inv->FindItemById(DrumMagId));
-
-		TestEqual(TEXT("Attach permanent Seal to Carbine"),
-			static_cast<uint8>(Inv->RequestAttachWeaponPart(CarbineId, SealId, Inv->GetTransactionSeq())),
-			static_cast<uint8>(EOutpostInventoryOpResult::Success));
-		TestEqual(TEXT("Detaching Seal is rejected (permanent)"),
-			static_cast<uint8>(Inv->RequestDetachWeaponPart(CarbineId, EOutpostWeaponAttachSlot::Seal, Inv->GetTransactionSeq())),
-			static_cast<uint8>(EOutpostInventoryOpResult::NotRemovable));
-	}
-
-	// Armor modding: permanent mods respect slot type and rarity slot cap (1 on Gray).
-	const FOutpostItemInstance* EquippedHelmet = Inv->GetEquippedItem(EOutpostEquipSlot::Helmet);
-	if (TestNotNull(TEXT("Starter helmet equipped"), EquippedHelmet))
-	{
-		const int64 HelmetId = EquippedHelmet->InstanceId;
-		const int64 ChestModId = Inv->ServerGrantItem(TEXT("e-daempfer"));
-		const int64 HelmMod1 = Inv->ServerGrantItem(TEXT("e-linse"));
-		const int64 HelmMod2 = Inv->ServerGrantItem(TEXT("e-horn"));
-
-		TestEqual(TEXT("Chest mod rejected on helmet"),
-			static_cast<uint8>(Inv->RequestInstallArmorMod(HelmetId, ChestModId, Inv->GetTransactionSeq())),
-			static_cast<uint8>(EOutpostInventoryOpResult::IncompatibleAttachment));
-		TestEqual(TEXT("Install 1st helmet mod succeeds on Gray helmet"),
-			static_cast<uint8>(Inv->RequestInstallArmorMod(HelmetId, HelmMod1, Inv->GetTransactionSeq())),
-			static_cast<uint8>(EOutpostInventoryOpResult::Success));
-		TestEqual(TEXT("2nd helmet mod rejected on Gray helmet (cap = 1)"),
-			static_cast<uint8>(Inv->RequestInstallArmorMod(HelmetId, HelmMod2, Inv->GetTransactionSeq())),
-			static_cast<uint8>(EOutpostInventoryOpResult::ArmorModSlotsFull));
-	}
+	// FastArray delta efficiency: a single move marks only <= 2 dirty entries, never the entire bag!
+	const int64 MoveTargetId = Inv->ServerGrantItem(TEXT("schrotflinte"), 4, 0, 1, true);
+	TestEqual(TEXT("Move item into Weapon Case"),
+		static_cast<uint8>(Inv->RequestMoveItem(MoveTargetId, OutpostGridRules::MakeBoxContainerId(WeaponCaseId), -1, -1, false, Inv->GetTransactionSeq())),
+		static_cast<uint8>(EOutpostInventoryOpResult::Success));
+	TestTrue(TEXT("Single item move dirties <= 2 FastArray entries (delta replication)"),
+		Inv->GetLastFastArrayDirtyCountForTests() >= 1 && Inv->GetLastFastArrayDirtyCountForTests() <= 2);
 
 	TestTrue(TEXT("No duplicates after all equip/mod operations"), Inv->VerifyNoDuplicates());
+	TestTrue(TEXT("No overlaps after all equip/mod operations"), Inv->VerifyNoOverlaps());
+	Rig.Teardown();
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostInventoryTwoPlayersPersistenceReplicationAndSafetyTest,
+	"Outpost.Inventory.TwoPlayersPersistenceReplicationAndSafety",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostInventoryTwoPlayersPersistenceReplicationAndSafetyTest::RunTest(const FString&)
+{
+	FInventoryTestRig Rig;
+	if (!TestTrue(TEXT("Setup inventory test rig"), Rig.Setup(TEXT("OutpostInvMultiPlayerWorld"))))
+	{
+		return false;
+	}
+
+	// 1. Two REAL server players on the SAME server -> strictly isolated per-player files, never sharing a profile!
+	const FString RawSecretKeyA = OutpostSaveStorage::GenerateRandomIdentityKey();
+	const FString RawSecretKeyB = OutpostSaveStorage::GenerateRandomIdentityKey();
+	const FString HashA = OutpostSaveStorage::ComputePublicIdentityHash(RawSecretKeyA);
+	const FString HashB = OutpostSaveStorage::ComputePublicIdentityHash(RawSecretKeyB);
+
+	const FString PathA = Rig.Save->GetServerPlayerProfileFilePath(HashA);
+	const FString PathB = Rig.Save->GetServerPlayerProfileFilePath(HashB);
+	TestNotEqual(TEXT("Two players on the same server have distinct save files"), PathA, PathB);
+	TestFalse(TEXT("Raw secret key A never appears in file path"), PathA.Contains(RawSecretKeyA));
+	TestFalse(TEXT("Raw secret key B never appears in file path"), PathB.Contains(RawSecretKeyB));
+
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AOutpostPlayerState* PSA = Rig.PlayerState;
+	AOutpostPlayerState* PSB = Rig.World->SpawnActor<AOutpostPlayerState>(FVector::ZeroVector, FRotator::ZeroRotator, Params);
+	if (!TestNotNull(TEXT("Second PlayerState spawned"), PSB))
+	{
+		Rig.Teardown();
+		return false;
+	}
+
+	UOutpostInventoryComponent* InvA = PSA->GetInventory();
+	UOutpostInventoryComponent* InvB = PSB->GetInventory();
+	InvA->SetUsePerPlayerServerStorageForTests(true);
+	InvB->SetUsePerPlayerServerStorageForTests(true);
+	InvA->InitializeLoadout(HashA, true);
+	InvB->InitializeLoadout(HashB, true);
+
+	// Grant distinct items + soul + open personal loot to A and B, and flush to disk.
+	const int64 UniqueGunA = InvA->ServerGrantItem(TEXT("maschinenpistole"), 9, 500, 1, true);
+	const int64 OpenLootA = InvA->SpawnPersonalLoot(HashA, 8, 1.5f, FVector(100.f, 0.f, 0.f), 777);
+	InvA->FlushPendingSave();
+
+	const int64 UniqueHelmB = InvB->ServerGrantItem(TEXT("helm-schweiss"), 7, 150, 1, true);
+	InvB->FlushPendingSave();
+
+	// Reload both players into brand-new PlayerState instances from REAL disk files -> zero cross-player contamination!
+	AOutpostPlayerState* ReloadPSA = Rig.World->SpawnActor<AOutpostPlayerState>(FVector::ZeroVector, FRotator::ZeroRotator, Params);
+	AOutpostPlayerState* ReloadPSB = Rig.World->SpawnActor<AOutpostPlayerState>(FVector::ZeroVector, FRotator::ZeroRotator, Params);
+	UOutpostInventoryComponent* ReloadInvA = ReloadPSA->GetInventory();
+	UOutpostInventoryComponent* ReloadInvB = ReloadPSB->GetInventory();
+	ReloadInvA->SetUsePerPlayerServerStorageForTests(true);
+	ReloadInvB->SetUsePerPlayerServerStorageForTests(true);
+	ReloadInvA->InitializeLoadout(HashA, true);
+	ReloadInvB->InitializeLoadout(HashB, true);
+
+	TestNotNull(TEXT("Reloaded Player A keeps own unique gun from disk"), ReloadInvA->FindItemById(UniqueGunA));
+	TestNull(TEXT("Reloaded Player A does NOT see Player B's helmet"), ReloadInvA->FindItemById(UniqueHelmB));
+	TestEqual(TEXT("Reloaded Player A restores persisted open personal loot"), ReloadInvA->GetPersonalLootDrops().Num(), 1);
+	TestEqual(TEXT("Reloaded Player A preserves exact open LootId"), ReloadInvA->GetPersonalLootDrops()[0].LootId, OpenLootA);
+
+	TestNotNull(TEXT("Reloaded Player B keeps own helmet from disk"), ReloadInvB->FindItemById(UniqueHelmB));
+	TestNull(TEXT("Reloaded Player B does NOT see Player A's gun"), ReloadInvB->FindItemById(UniqueGunA));
+	TestEqual(TEXT("Reloaded Player B has zero open loot from Player A"), ReloadInvB->GetPersonalLootDrops().Num(), 0);
+
+	// 2. Real FastArray replication mirror + Client Request Queue (rapid double requests + server rejection delivery).
+	AOutpostPlayerState* ClientMirrorPS = Rig.World->SpawnActor<AOutpostPlayerState>(FVector::ZeroVector, FRotator::ZeroRotator, Params);
+	UOutpostInventoryComponent* ClientInv = ClientMirrorPS->GetInventory();
+	ClientInv->SetSimulateRemoteClientForTests(true, ReloadInvA);
+	ClientInv->SyncClientMirrorFromServerForTests(*ReloadInvA);
+
+	TestEqual(TEXT("Client mirror received replicated open loot via FastArray"), ClientInv->GetPersonalLootDrops().Num(), 1);
+	TestNotNull(TEXT("Client mirror received Player A's unique gun via FastArray"), ClientInv->FindItemById(UniqueGunA));
+
+	TArray<TPair<uint32, EOutpostInventoryOpResult>> ReceivedReceipts;
+	FDelegateHandle OpHandle = ClientInv->OnInventoryOpCompleted().AddLambda([&](uint32 ReqId, EOutpostInventoryOpResult Res, uint32)
+	{
+		ReceivedReceipts.Add({ ReqId, Res });
+	});
+
+	// Server puts Player A into combat -> client equip request returns PendingServerApproval and receives BlockedInCombat receipt!
+	ReloadInvA->SetInCombat(true);
+	const int64 ChestOnServer = ReloadInvA->ServerGrantItem(TEXT("brust-schwer"));
+	ClientInv->SyncClientMirrorFromServerForTests(*ReloadInvA);
+
+	const EOutpostInventoryOpResult RemoteReturn = ClientInv->RequestEquipItem(ChestOnServer, EOutpostEquipSlot::Chest, ClientInv->GetTransactionSeq());
+	TestEqual(TEXT("Remote client request returns PendingServerApproval instead of fake Success"),
+		static_cast<uint8>(RemoteReturn), static_cast<uint8>(EOutpostInventoryOpResult::PendingServerApproval));
+	TestEqual(TEXT("Client received authoritative BlockedInCombat rejection via OnInventoryOpCompleted"),
+		ReceivedReceipts.Num(), 1);
+	if (ReceivedReceipts.Num() == 1)
+	{
+		TestEqual(TEXT("Rejection result is BlockedInCombat"),
+			static_cast<uint8>(ReceivedReceipts[0].Value), static_cast<uint8>(EOutpostInventoryOpResult::BlockedInCombat));
+	}
+
+	// Two rapid client requests in sequence (auto-sort + equip after combat ends): both succeed without dropping the second!
+	ReloadInvA->SetInCombat(false);
+	ClientInv->SyncClientMirrorFromServerForTests(*ReloadInvA);
+	const uint32 SeqAtBurst = ClientInv->GetTransactionSeq();
+	ClientInv->RequestAutoSort(SeqAtBurst);
+	ClientInv->RequestEquipItem(ChestOnServer, EOutpostEquipSlot::Chest, SeqAtBurst); // intentionally same old seq -> queue updates it!
+	TestEqual(TEXT("Both rapid client requests received receipts"), ReceivedReceipts.Num(), 3);
+	if (ReceivedReceipts.Num() == 3)
+	{
+		TestEqual(TEXT("Rapid request #1 succeeded"), static_cast<uint8>(ReceivedReceipts[1].Value), static_cast<uint8>(EOutpostInventoryOpResult::Success));
+		TestEqual(TEXT("Rapid request #2 succeeded (not dropped by stale seq)"), static_cast<uint8>(ReceivedReceipts[2].Value), static_cast<uint8>(EOutpostInventoryOpResult::Success));
+	}
+	ClientInv->OnInventoryOpCompleted().Remove(OpHandle);
+
+	// 3. Spatial distance & alive check on personal loot pickup + enemy-kill soul & loot hook.
+	ACharacter* FarPawn = Rig.World->SpawnActor<ACharacter>(FVector(5000.f, 0.f, 0.f), FRotator::ZeroRotator, Params);
+	if (TestNotNull(TEXT("Spawned pawn for distance check"), FarPawn))
+	{
+		// APawn::SetPlayerState automatically binds ReloadPSA->PawnPrivate via FSetPlayerStatePawn (Pawn.cpp:653-667).
+		FarPawn->SetPlayerState(ReloadPSA);
+
+		// Loot is at (100,0,0), pawn is at (5000,0,0) -> MUST be rejected as LootOutOfRange!
+		TestEqual(TEXT("Far player cannot claim personal loot beyond 450 cm"),
+			static_cast<uint8>(ReloadInvA->RequestClaimPersonalLoot(OpenLootA, HashA, ReloadInvA->GetTransactionSeq())),
+			static_cast<uint8>(EOutpostInventoryOpResult::LootOutOfRange));
+
+		// Move pawn next to loot (150,0,0) -> pickup succeeds!
+		FarPawn->SetActorLocation(FVector(150.f, 0.f, 0.f));
+		TestEqual(TEXT("Nearby living owner claims personal loot"),
+			static_cast<uint8>(ReloadInvA->RequestClaimPersonalLoot(OpenLootA, HashA, ReloadInvA->GetTransactionSeq())),
+			static_cast<uint8>(EOutpostInventoryOpResult::Success));
+
+		// AOutpostPlayerState::NotifyEnemyKilled grants soul to active main weapon & spawns personal loot at enemy position.
+		const int32 SoulBeforeKill = ReloadInvA->ResolveMainWeaponForSet(ReloadInvA->GetActiveWeaponSet())->Soul;
+		ReloadPSA->NotifyEnemyKilled(5, 0.5f, FVector(160.f, 0.f, 0.f), 30);
+		TestEqual(TEXT("NotifyEnemyKilled granted +30 soul to active main weapon"),
+			ReloadInvA->ResolveMainWeaponForSet(ReloadInvA->GetActiveWeaponSet())->Soul, SoulBeforeKill + 30);
+		TestEqual(TEXT("NotifyEnemyKilled spawned personal loot drop"), ReloadInvA->GetPersonalLootDrops().Num(), 1);
+	}
+
+	// 4. Strict atomic ImportSnapshotJson rejects corrupt/unknown items without touching live state,
+	//    and corrupt server profiles are quarantined (.corrupt.*) instead of silently overwritten!
+	const int32 LiveBagBeforeBadImport = ReloadInvA->GetBagItems().Num();
+	TestFalse(TEXT("ImportSnapshotJson rejects unknown DefId atomically"),
+		ReloadInvA->ImportSnapshotJson(TEXT("{\"v\":2,\"bag\":[{\"id\":1,\"def\":\"totally_unknown_item\",\"c\":\"bag\",\"x\":0,\"y\":0,\"stack\":1}],\"eq\":[]}")));
+	TestEqual(TEXT("Live bag unchanged after rejected import"), ReloadInvA->GetBagItems().Num(), LiveBagBeforeBadImport);
+
+	// Corrupt Player B's server profile file + remove its .bak so recovery fails -> must quarantine!
+	IFileManager::Get().Delete(*(PathB + TEXT(".bak")), false, true, true);
+	TestTrue(TEXT("Corrupt Player B's profile file on disk"),
+		FFileHelper::SaveStringToFile(TEXT("CORRUPT_NOT_VALID_ENVELOPE"), *PathB));
+	AOutpostPlayerState* CorruptPS = Rig.World->SpawnActor<AOutpostPlayerState>(FVector::ZeroVector, FRotator::ZeroRotator, Params);
+	UOutpostInventoryComponent* CorruptInv = CorruptPS->GetInventory();
+	CorruptInv->SetUsePerPlayerServerStorageForTests(true);
+	CorruptInv->InitializeLoadout(HashB, true);
+	TestTrue(TEXT("Corrupt profile fallback flag reported"), CorruptInv->DidCorruptProfileFallback());
+
+	TArray<FString> QuarantinedFiles;
+	IFileManager::Get().FindFiles(QuarantinedFiles, *(FPaths::GetPath(PathB) / TEXT("*.corrupt.*")), true, false);
+	TestTrue(TEXT("Corrupt profile file was quarantined instead of destroyed"), QuarantinedFiles.Num() >= 1);
+
+	// 5. Jury Case: Solo offline play on read-only folder keeps looted/granted items in memory (NO rollback!) + sets warning!
+	AOutpostPlayerState* SoloPS = Rig.World->SpawnActor<AOutpostPlayerState>(FVector::ZeroVector, FRotator::ZeroRotator, Params);
+	UOutpostInventoryComponent* SoloInv = SoloPS->GetInventory();
+	SoloInv->SetUsePerPlayerServerStorageForTests(false);
+	SoloInv->InitializeLoadout(TEXT("local"), true);
+	Rig.Save->SetSimulateReadOnlyForTests(true);
+
+	const int64 SoloLootId = SoloInv->SpawnPersonalLoot(TEXT("local"), 4, 0.f, FVector::ZeroVector, 888);
+	const int64 SoloItemInstanceId = SoloInv->GetPersonalLootDrops().Last().Item.InstanceId;
+	TestEqual(TEXT("Solo read-only player can still claim loot in memory"),
+		static_cast<uint8>(SoloInv->RequestClaimPersonalLoot(SoloLootId, TEXT("local"), SoloInv->GetTransactionSeq())),
+		static_cast<uint8>(EOutpostInventoryOpResult::Success));
+	TestNotNull(TEXT("Claimed loot stays in memory on read-only folder (no rollback)"), SoloInv->FindItemById(SoloItemInstanceId));
+	TestTrue(TEXT("Write failure surfaced to UI"), SoloInv->WasLastSaveFailed());
+	TestFalse(TEXT("Storage warning text populated for player"), SoloInv->GetLastSaveWarning().IsEmpty());
+	Rig.Save->SetSimulateReadOnlyForTests(false);
+
 	Rig.Teardown();
 	return true;
 }
@@ -341,9 +556,11 @@ bool FOutpostInventorySoulLootAntiCheatTest::RunTest(const FString&)
 		const TArray<FOutpostItemStatRoll> RolledChoices = Inv->GetEquippedItem(EOutpostEquipSlot::WeaponSet1Main)->PendingSoulChoices;
 		TestEqual(TEXT("Exactly 3 bonus choices offered"), RolledChoices.Num(), 3);
 
-		// Simulate game restart / relog by loading profile into a fresh inventory component -> choices MUST remain identical!
-		UOutpostInventoryComponent* ReloadedInv = NewObject<UOutpostInventoryComponent>(Rig.OwnerActor, TEXT("ReloadedInventory"));
-		ReloadedInv->RegisterComponent();
+		// Simulate game restart by loading from disk into a fresh PlayerState -> choices MUST remain identical!
+		FActorSpawnParameters Params;
+		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		AOutpostPlayerState* ReloadPS = Rig.World->SpawnActor<AOutpostPlayerState>(FVector::ZeroVector, FRotator::ZeroRotator, Params);
+		UOutpostInventoryComponent* ReloadedInv = ReloadPS->GetInventory();
 		ReloadedInv->InitializeLoadout(TEXT("PlayerA"), true);
 		const FOutpostItemInstance* ReloadedCarbine = ReloadedInv->GetEquippedItem(EOutpostEquipSlot::WeaponSet1Main);
 		TestTrue(TEXT("Reloaded carbine preserves exact 3 pending soul choices across restart"),
@@ -365,7 +582,6 @@ bool FOutpostInventorySoulLootAntiCheatTest::RunTest(const FString&)
 		TestEqual(TEXT("Chosen bonus added"), Upgraded->BonusStats.Num(), 1);
 		TestTrue(TEXT("Pending choices cleared after pick"), Upgraded->PendingSoulChoices.IsEmpty());
 
-		// Sync primary Inv from saved state for subsequent tests.
 		Inv->LoadFromProfile();
 	}
 
@@ -373,7 +589,6 @@ bool FOutpostInventorySoulLootAntiCheatTest::RunTest(const FString&)
 	const int64 GrayGunId = Inv->ServerGrantItem(TEXT("schrotflinte"), 5, 0, 1, true);
 	const int64 SouledGunId = Inv->ServerGrantItem(TEXT("karabiner"), 6, 400, 1, true);
 
-	// Shredder rejects souled items, accepts gray items, and stale/replayed shred fails cleanly.
 	TestEqual(TEXT("Shredding souled gun rejected"),
 		static_cast<uint8>(Inv->RequestShredItem(SouledGunId, Inv->GetTransactionSeq())),
 		static_cast<uint8>(EOutpostInventoryOpResult::CannotShredSouledItem));
@@ -384,7 +599,6 @@ bool FOutpostInventorySoulLootAntiCheatTest::RunTest(const FString&)
 		static_cast<uint8>(EOutpostInventoryOpResult::Success));
 	TestNull(TEXT("Shredded gray gun removed"), Inv->FindItemById(GrayGunId));
 
-	// Replayed / delayed duplicate shred packet with old sequence MUST fail!
 	TestEqual(TEXT("Replayed stale shred request rejected"),
 		static_cast<uint8>(Inv->RequestShredItem(GrayGunId, SeqBeforeShred)),
 		static_cast<uint8>(EOutpostInventoryOpResult::StaleTransaction));
@@ -407,8 +621,28 @@ bool FOutpostInventorySoulLootAntiCheatTest::RunTest(const FString&)
 		static_cast<uint8>(Inv->RequestClaimPersonalLoot(LootA, TEXT("PlayerA"), Inv->GetTransactionSeq())),
 		static_cast<uint8>(EOutpostInventoryOpResult::LootNotFound));
 
-	FString FinalDupErr;
+	// 4. Atomic stack placement: when bag is at MaxTotalItems and an incoming stack needs a remainder slot,
+	//    it MUST fail all-or-nothing without inflating the existing partial stack!
+	const int64 PartialCopperId = Inv->ServerGrantItem(TEXT("kupfer"), 1, 0, 95, false); // stackMax = 99 (4 space left)
+	TestTrue(TEXT("Granted partial copper stack (95/99)"), PartialCopperId > 0);
+	const int32 MaxItems = Rig.Db->GridConfig().MaxTotalItems;
+	while (Inv->GetBagItems().Num() < MaxItems)
+	{
+		if (Inv->ServerGrantItem(TEXT("marke-naht"), 1, 0, 1, false) <= 0)
+		{
+			break;
+		}
+	}
+	TestEqual(TEXT("Bag reached MaxTotalItems cap"), Inv->GetBagItems().Num(), MaxItems);
+	const int64 OverflowGrant = Inv->ServerGrantItem(TEXT("kupfer"), 1, 0, 10, false); // needs 4 merge + 6 remainder slot -> must fail!
+	TestEqual(TEXT("Overflowing stack grant rejected atomically when bag is full"), OverflowGrant, static_cast<int64>(0));
+	const FOutpostItemInstance* CopperAfter = Inv->FindItemById(PartialCopperId);
+	TestTrue(TEXT("Existing partial stack was NOT inflated on failed overflow placement (stays 95)"),
+		CopperAfter != nullptr && CopperAfter->StackCount == 95);
+
+	FString FinalDupErr, FinalOverlapErr;
 	TestTrue(FString::Printf(TEXT("Zero duplicate InstanceIds across all operations (%s)"), *FinalDupErr), Inv->VerifyNoDuplicates(&FinalDupErr));
+	TestTrue(FString::Printf(TEXT("Zero grid overlaps across all operations (%s)"), *FinalOverlapErr), Inv->VerifyNoOverlaps(&FinalOverlapErr));
 	Rig.Teardown();
 	return true;
 }

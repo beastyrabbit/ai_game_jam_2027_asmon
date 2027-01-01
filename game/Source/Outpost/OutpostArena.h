@@ -6,6 +6,7 @@
 
 class ANavMeshBoundsVolume;
 class AOutpostEvents;
+class AOutpostLift;
 class AOutpostScene;
 class UStaticMeshComponent;
 
@@ -26,6 +27,7 @@ public:
 	int32 GetBuiltBoxCount() const { return BuiltBoxCount; }
 	AOutpostScene* GetScene() const { return Scene; }
 	AOutpostEvents* GetEvents() const { return Events; }
+	AOutpostLift* GetLift() const { return Lift; }
 
 private:
 	virtual void BeginPlay() override;
@@ -42,6 +44,9 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<AOutpostEvents> Events;
+
+	UPROPERTY()
+	TObjectPtr<AOutpostLift> Lift;
 
 	TMap<FName, TArray<TObjectPtr<UStaticMeshComponent>>> GrayboxZoneMeshes;
 

@@ -126,6 +126,12 @@ namespace OutpostEventRules
 	/** Evaluates visual falling debris vertical drop offset and visibility during floor collapse (client-only cosmetic). */
 	bool EvaluateCosmeticDebris(double ElapsedSeconds, int32 PieceIndex, FVector& OutRelativeOffsetCm, FRotator& OutRotation);
 
+	/** Swept hazard box for the bulldozer + pushed A1 trunk at PushOffsetCm. */
+	FBox ComputeRaeumerHazardBox(const FVector& MarkerPosCm, const FVector& PushOffsetCm);
+
+	/** Safety exclusion box around the hatch final rest pose where collision turns on. */
+	FBox ComputeHatchRestHazardBox(const FVector& HatchRestPosCm);
+
 	/** Parses hatch keys, landing effects, and a1PushCm from Content/Data/World/landing/szene.json. */
 	bool ParseLandingEventData(
 		const FString& LandingJsonPath,
@@ -201,6 +207,7 @@ private:
 	void UpdateClockAndBell(double ServerTime);
 	void UpdateFloorCollapse(double ServerTime);
 	void PushCharactersClearOfRaeumer(const FVector& PushOffsetCm);
+	void PushCharactersClearOfHatch(const FVector& HatchRestPosCm, const UStaticMeshComponent* HatchComp);
 
 	TWeakObjectPtr<AOutpostScene> SceneRef;
 	FOutpostWorldEventsState ReplicatedState;
@@ -223,6 +230,7 @@ private:
 
 	bool bInitialized = false;
 	bool bHatchCollisionEnabled = false;
+	bool bRaeumerFinalPushCleared = false;
 	bool bFloorCollapseApplied = false;
 	bool bNavRebuiltForCollapse = false;
 };
