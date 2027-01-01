@@ -143,10 +143,69 @@ struct FOutpostCoreArticulationDef
 	FName Unlock = NAME_None;
 };
 
-/** Merged contents of World/core.json across all installed core kits (e.g. service and future groups). */
+/** One linear keyframe on a K1 timed-track event (e.g. h8_brood_release: 17 keys, cm & UE deg, no physics/collision). */
+struct FOutpostTimedTrackKey
+{
+	float TimeSec = 0.f;
+	FVector PosCm = FVector::ZeroVector;
+	float Pitch = 0.f;
+	float Yaw = 0.f;
+	float Roll = 0.f;
+};
+
+/** One falling/animated piece track parsed from World/core.json events.<name>.tracks[]. */
+struct FOutpostTimedTrackDef
+{
+	int32 SourceIndex = INDEX_NONE;   // index in brut/hoehle.json
+	int32 InstanceIndex = INDEX_NONE; // index in merged bastion/szene.json (flying piece)
+	int32 GroundIndex = INDEX_NONE;   // index in merged bastion/szene.json (settled ground pile)
+	TArray<FOutpostTimedTrackKey> Keys;
+};
+
+/** Switch & intact-arch visibility state for reset / release / after phases of a timed-track event. */
+struct FOutpostTimedEventPhaseDef
+{
+	bool bIntact = true;
+	TArray<FName> Show;
+	TArray<FName> Hide;
+};
+
+/** Data-driven timed-track event (e.g. h8_brood_release) parsed from World/core.json. */
+struct FOutpostTimedTrackEventDef
+{
+	FName Name = NAME_None;
+	float DurationSec = 0.f;
+	TArray<int32> CaveIndices;      // indices in brut/hoehle.json (e.g. 133..136)
+	TArray<int32> CaveLightIndices; // light indices in brut/hoehle.json (e.g. 50..73)
+	FOutpostTimedEventPhaseDef ResetState;
+	FOutpostTimedEventPhaseDef ReleaseState;
+	FOutpostTimedEventPhaseDef AfterState;
+	TArray<FOutpostTimedTrackDef> Tracks;
+};
+
+enum class EOutpostTimedTrackPhase : uint8
+{
+	Reset = 0,
+	Release = 1,
+	After = 2,
+};
+
+/** Pure sampled result matching art-source/world/ring_state.py::sample(event, seconds). */
+struct FOutpostTimedTrackSampleResult
+{
+	EOutpostTimedTrackPhase Phase = EOutpostTimedTrackPhase::Reset;
+	bool bIntact = true;
+	TArray<FName> ShowSwitches;
+	TArray<FName> HideSwitches;
+	TMap<int32, bool> InstanceVisibility; // merged bastion/szene.json index -> visible
+	TMap<int32, FTransform> FlyingPoses;  // flying instanceIndex -> interpolated world transform
+};
+
+/** Merged contents of World/core.json across all installed core kits (e.g. service, altar, passage, outlook, ringfall). */
 struct FOutpostCoreConfig
 {
 	TMap<FName, FOutpostCoreEventDef> Events;
+	TMap<FName, FOutpostTimedTrackEventDef> TimedTrackEvents;
 	TMap<FName, FOutpostCorePhaseDef> Phases;
 	TArray<FOutpostCoreArticulationDef> Articulations;
 	bool bHasFallbackCm = false;
@@ -561,6 +620,12 @@ namespace OutpostSceneRules
 
 	/** Returns the relative path under Content/Data/World/ for a courtyard state. */
 	FString CourtyardStateJsonPath(EOutpostCourtyardState State);
+
+	/** Deterministic linear pose/visibility sampler matching art-source/world/ring_state.py::sample(event, seconds). */
+	void SampleTimedTrackEvent(
+		const FOutpostTimedTrackEventDef& Event,
+		float ElapsedSeconds,
+		FOutpostTimedTrackSampleResult& OutSample);
 }
 
 /**
@@ -600,6 +665,21 @@ public:
 
 	/** K1: Restores courtyard state + all completed core events immediately without replaying animations (save load / late join). */
 	void ApplyCoreStateImmediate(const TArray<FName>& CompletedEvents, EOutpostCourtyardState CourtyardState);
+
+	/** K1 (H8 ringfall & generic timed-track events): triggers live server-time-driven playback or immediate 'after' state. */
+	bool TriggerTimedTrackEvent(FName EventName, bool bImmediate, double OverrideStartServerTime = -1.0);
+
+	/** K1: Resets a timed-track event from any state (release or after) back to 'reset', cancelling any running motion. */
+	bool ResetTimedTrackEvent(FName EventName);
+
+	/** K1: Applies a timed-track event at an explicit ElapsedSeconds relative to release (<0 reset, [0..dur) release, >=dur after). */
+	bool ApplyTimedTrackEventAtElapsed(FName EventName, float ElapsedSeconds);
+
+	/** K1: Server-authoritative trigger/reset replicating exact server start timestamp for mid-fall late joiners. */
+	static bool TriggerTimedTrackEventOnServer(UWorld* World, FName EventName);
+	static bool ResetTimedTrackEventOnServer(UWorld* World, FName EventName);
+
+	EOutpostTimedTrackPhase GetTimedTrackPhase(FName EventName) const;
 
 	/** K1: Rotates an unlocked articulation station (clamped to yawLimits/pitchLimits). Returns false if unknown or still locked. */
 	bool SetArticulationAngles(FName Station, float YawDeg, float PitchDeg, bool bImmediate = true);
@@ -697,6 +777,12 @@ public:
 		const FOutpostCoreConfig& InConfig,
 		const FOutpostSceneFile& File,
 		const TMap<int32, UStaticMeshComponent*>& SpawnedComps);
+	void RegisterTimedTrackSetupForTests(
+		const FOutpostCoreConfig& InConfig,
+		const TMap<int32, UStaticMeshComponent*>& BastionComps,
+		const TMap<int32, UStaticMeshComponent*>& CaveComps,
+		const TMap<int32, ULocalLightComponent*>& CaveLightComps,
+		const TMap<FName, TArray<UStaticMeshComponent*>>& SwitchComps);
 	void BuildKernFogBandsForTests(const TArray<FOutpostFogBandDef>& Bands);
 	void SetKernForestForTests(const FOutpostKernTreesFile& InTrees, const FOutpostKernPatchesFile& InPatches);
 	void StepKernForestUpdateForTests(const FVector& CameraPosCm, int32 QualityTier, bool bFlushAll);
@@ -891,7 +977,8 @@ private:
 		const FTransform& SectionTransform,
 		const TMap<int32, UStaticMeshComponent*>& SpawnedByIndex,
 		TArray<TObjectPtr<ULocalLightComponent>>& OutLights,
-		TArray<FSceneLightEntry>& OutLightEntries);
+		TArray<FSceneLightEntry>& OutLightEntries,
+		bool bRecordCaveLightIndices = false);
 
 	void UpdateSceneLightStates();
 	void UpdateCandleFlicker();
@@ -901,6 +988,8 @@ private:
 	void RefreshArticulationUnlocks();
 	void UpdateCoreArticulations(float DeltaSeconds);
 	void UpdateOscillatingParts();
+	void UpdateTimedTrackEvents();
+	double GetSharedServerTimeSeconds() const;
 
 	void AppendModularPlant(
 		const FOutpostPlantSpeciesDef& Species,
@@ -1032,6 +1121,13 @@ private:
 
 	TArray<FKernFogEntry> KernFogEntries;
 
+	struct FTimedTrackRuntimeState
+	{
+		EOutpostTimedTrackPhase Phase = EOutpostTimedTrackPhase::Reset;
+		double StartServerTime = -1.0;
+		bool bPlaying = false;
+	};
+
 	TArray<FDynamicDoorEntry> DoorEntries;
 	TArray<FRotatingPartEntry> CourtyardRotatingParts;
 	TArray<FOscillatingPartEntry> OscillatingParts;
@@ -1039,6 +1135,10 @@ private:
 	FOutpostCoreConfig CoreConfig;
 	TSet<FName> AppliedCoreEvents;
 	TMap<FName, bool> SwitchVisibilityState;
+	TMap<int32, TObjectPtr<UStaticMeshComponent>> BastionTimedTrackComps; // bastion/szene.json index -> flying or ground piece (NoCollision)
+	TMap<int32, int32> CaveTimedTrackSingleEntryByFileIndex;              // brut/hoehle.json index -> index in BaseSingleEntries
+	TMap<int32, int32> CaveLightEntryByFileIndex;                         // brut/hoehle.json light index -> index in BaseLightEntries
+	TMap<FName, FTimedTrackRuntimeState> TimedTrackStates;
 	TWeakObjectPtr<AOutpostQuestState> BoundCoreQuestState;
 	FDelegateHandle CoreQuestEventHandle;
 	bool bCoreOscillationActive = false;
