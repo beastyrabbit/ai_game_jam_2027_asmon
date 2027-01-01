@@ -1,0 +1,413 @@
+{
+  "bones": 8,
+  "lods": {
+    "LOD0": {
+      "Patience_Body": 7512,
+      "Patience_Magazine": 10180,
+      "Patience_Bolt": 1196,
+      "Patience_Trigger": 204,
+      "Patience_Sight": 584,
+      "Patience_Jacket": 4808,
+      "Patience_Stock": 3432,
+      "Patience_Brake": 808,
+      "Ammo_Patience": 4
+    },
+    "LOD1": {
+      "Patience_Body_LOD1": 3680,
+      "Patience_Magazine_LOD1": 4988,
+      "Patience_Bolt_LOD1": 586,
+      "Patience_Trigger_LOD1": 100,
+      "Patience_Sight_LOD1": 286,
+      "Patience_Jacket_LOD1": 2356,
+      "Patience_Stock_LOD1": 1682,
+      "Patience_Brake_LOD1": 396,
+      "Ammo_Patience_LOD1": 4
+    },
+    "LOD2": {
+      "Patience_Body_LOD2": 1312,
+      "Patience_Magazine_LOD2": 1832,
+      "Patience_Bolt_LOD2": 214,
+      "Patience_Trigger_LOD2": 36,
+      "Patience_Sight_LOD2": 104,
+      "Patience_Jacket_LOD2": 864,
+      "Patience_Stock_LOD2": 602,
+      "Patience_Brake_LOD2": 144,
+      "Ammo_Patience_LOD2": 4
+    }
+  },
+  "clips": {
+    "Fire": 4,
+    "Reload": 88
+  },
+  "design": 5,
+  "item_id": "patience",
+  "magazine": 75,
+  "rounds_per_minute": 520,
+  "grip_cm": [
+    0,
+    0,
+    0
+  ],
+  "spare_reference": "../spare/modules/sizes.json",
+  "muzzle_cm": [
+    77.24,
+    0,
+    6.84
+  ],
+  "ue_reference_sockets": {
+    "Grip_R": {
+      "bone": "root",
+      "position_cm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "Foregrip_L": {
+      "bone": "root",
+      "position_cm": [
+        39.47,
+        -1.3,
+        -2.276
+      ],
+      "rotation_xyzw": [
+        -0.27563733,
+        0.0,
+        0.0,
+        0.96126175
+      ]
+    },
+    "Stock": {
+      "bone": "root",
+      "position_cm": [
+        -22.44,
+        -3.38,
+        3.5
+      ],
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.05233602,
+        0.99862957
+      ]
+    },
+    "Muzzle": {
+      "bone": "brake",
+      "position_cm": [
+        77.24,
+        0.0,
+        6.84
+      ],
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "Eject": {
+      "bone": "root",
+      "position_cm": [
+        8.0,
+        7.16,
+        8.05
+      ],
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "Sight": {
+      "bone": "root",
+      "position_cm": [
+        0.5,
+        0.0,
+        13.89
+      ],
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "Magazine": {
+      "bone": "magazine",
+      "position_cm": [
+        19.42,
+        0.0,
+        -3.22
+      ],
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "MagTarget": {
+      "bone": "root",
+      "position_cm": [
+        19.42,
+        0.0,
+        -18.14
+      ],
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "Charm": {
+      "bone": "stock",
+      "position_cm": [
+        -18.78,
+        -4.87,
+        3.8
+      ],
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "Seal": {
+      "bone": "jacket",
+      "position_cm": [
+        45.32,
+        -5.89,
+        5.13
+      ],
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "payload": {
+      "bone": "root",
+      "position_cm": [
+        1.0,
+        0.0,
+        14.0
+      ],
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    }
+  },
+  "ue_bounds_cm": {
+    "min": [
+      -22.44,
+      -8.46366,
+      -18.14
+    ],
+    "max": [
+      77.24,
+      8.46366,
+      15.55
+    ],
+    "size": [
+      99.68,
+      16.92733,
+      33.69
+    ]
+  },
+  "pickup_collision": {
+    "shape": "box",
+    "bone": "root",
+    "mode": "QueryOnly",
+    "overlap": "Pawn",
+    "center_cm": [
+      27.4,
+      0.0,
+      -1.295
+    ],
+    "half_extents_cm": [
+      50.84,
+      9.46366,
+      17.845
+    ]
+  },
+  "slots": {
+    "visier": "Sight",
+    "magazin": "Magazine",
+    "haken": "Charm",
+    "siegel": "Seal"
+  },
+  "meshes_by_bone": {
+    "root": "Patience_Body",
+    "magazine": "Patience_Magazine",
+    "bolt": "Patience_Bolt",
+    "trigger": "Patience_Trigger",
+    "sight": "Patience_Sight",
+    "jacket": "Patience_Jacket",
+    "stock": "Patience_Stock",
+    "brake": "Patience_Brake"
+  },
+  "removable_bones": [
+    "magazine",
+    "sight",
+    "jacket",
+    "stock",
+    "brake"
+  ],
+  "ammo": {
+    "material": "M_Ammo_Patience",
+    "parameter": "Fill",
+    "formula": "saturate(rounds / capacity)",
+    "emission": "UV0.x < Fill",
+    "capacity": 75
+  },
+  "animation": {
+    "fps": 30,
+    "seconds": {
+      "Fire": 0.1,
+      "Reload": 2.9
+    },
+    "events_seconds": {
+      "Fire": {
+        "shot": 0,
+        "eject": 0.03333333333333333,
+        "reset": 0.1
+      },
+      "Reload": {
+        "release": 0.435,
+        "clear": 0.9,
+        "exchange": 1.27,
+        "insert": 2.088,
+        "latch": 2.46,
+        "ready": 2.9
+      }
+    },
+    "insert_fraction": 0.72,
+    "moving_bones": [
+      "magazine",
+      "bolt",
+      "trigger"
+    ]
+  },
+  "surface": {
+    "tiles": "../spare/helmet01-stock/T_Stock_{tile}_{C,N,ORM}.png",
+    "linear": true,
+    "normal": "DirectX",
+    "uv0": "Stock",
+    "uv1": "Scuffs",
+    "wear": "../field/T_Service_Wear.png",
+    "contact": [
+      "edge",
+      "dirt",
+      "rub",
+      "reserved"
+    ],
+    "materials": {
+      "M_Service_0_Ceramic": {
+        "tile": "Ceramic",
+        "tint": [
+          1,
+          1,
+          1
+        ]
+      },
+      "M_Service_1_Steel": {
+        "tile": "Steel",
+        "tint": [
+          0.77,
+          0.77,
+          0.77
+        ]
+      },
+      "M_Service_2_Rubber": {
+        "tile": "Rubber",
+        "tint": [
+          1,
+          1,
+          1
+        ]
+      },
+      "M_Service_3_Paint": {
+        "tile": "Paint",
+        "tint": [
+          0.52,
+          0.087,
+          0.078
+        ]
+      },
+      "M_Service_4_Steel": {
+        "tile": "Steel",
+        "tint": [
+          1.94,
+          1.94,
+          1.94
+        ]
+      },
+      "M_Service_5_Visor": {
+        "tile": "Visor",
+        "tint": [
+          1,
+          1,
+          1
+        ]
+      },
+      "M_Service_6_Brass": {
+        "tile": "Brass",
+        "tint": [
+          1.29,
+          1.29,
+          1.29
+        ]
+      }
+    }
+  },
+  "story_marks": [
+    7,
+    8
+  ],
+  "payload": [
+    1,
+    0,
+    14
+  ],
+  "drone_plate_cm": [
+    16,
+    10,
+    4.1
+  ],
+  "drone_plate_center_cm": [
+    1,
+    0,
+    15.75
+  ],
+  "spinup_interval_multipliers": [
+    1.55,
+    1.3,
+    1.12
+  ],
+  "files_bytes": {
+    "AS_Patience_Fire.fbx": 64956,
+    "AS_Patience_Reload.fbx": 104972,
+    "SK_Patience.fbx": 1173228,
+    "SK_Patience_LOD1.fbx": 915772,
+    "SK_Patience_LOD2.fbx": 473148
+  },
+  "triangles": {
+    "LOD0": 28728,
+    "LOD1": 14078,
+    "LOD2": 5112
+  },
+  "bytes_fbx": 2732076
+}

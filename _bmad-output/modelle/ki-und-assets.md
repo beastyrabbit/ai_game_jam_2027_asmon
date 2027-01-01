@@ -167,3 +167,7 @@ OpenAI Codex (gpt-6.3-astra), Python, NumPy und Blender 5.2.1 für Materialvaria
 ## Kopf- und Haarprobe 01
 
 OpenAI Codex (gpt-6.3-astra), Blender 5.2.1, Python und NumPy für eigene parametrische Gesichter, Formziele, Haarbüschel, Helmfassungen und Prüfung der FBX. Die vorhandenen eigenen Teile von Spare, Set 01 und Fit01 liefern Skelett, Halsanschluss, Kragen und Helm. Cycles, FFmpeg und cwebp für Ansichten und Sichtprüfung. Keine MetaHuman-Daten, Bildanfragen oder neuen fremden Assets.
+
+## Patience · Entwurf 05 für H7
+
+OpenAI Codex (gpt-6.3-astra), Blender 5.2.1, Python und NumPy für die Ausarbeitung des eigenen Entwurfs 05, Kerben, Materialien, bewegliche Teile, Animationen, Anschlüsse, Prüfungen und Dokumentation. Eigene Stock01-Kacheln und Spares Rüstung Set 01 wiederverwendet. Cycles, FFmpeg und cwebp für Ansichten und Bildkontrolle. Keine externen Assets oder Bildanfragen.

@@ -1,0 +1,38 @@
+{
+  "reach_and_limit_cm": {
+    "r": [
+      31.5161,
+      47.7197
+    ],
+    "l": [
+      42.1021,
+      47.7197
+    ]
+  },
+  "watchbill_plate_penetration_cm": {
+    "Patience_Sight": 1.85,
+    "Patience_Body": 0.19
+  },
+  "aim_intersections": {},
+  "socket_surface_cm": {
+    "Stock": 0.0,
+    "Foregrip_L": 0.00055,
+    "Sight": 0.0,
+    "Magazine": 0.0,
+    "MagTarget": 0.0,
+    "Seal": 0.0,
+    "Charm": 0.0
+  },
+  "ground_clearance_at_rest_cm": 11.86,
+  "ground_clearance_on_exchange_cm": -14.14,
+  "Fire": {
+    "frames": 4,
+    "max_matrix_delta": 7.62939453125e-06
+  },
+  "Reload": {
+    "frames": 88,
+    "max_matrix_delta": 7.62939453125e-06
+  },
+  "verified_lods": 3,
+  "pickup_contains_rest_mesh": true
+}

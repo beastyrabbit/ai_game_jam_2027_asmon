@@ -2,6 +2,26 @@
 
 Stand 2. Januar 2027. Ob ein Modell gut aussieht, entscheidet der User. Für Spare sind der Grundkörper und drei vollständige Rüstungen und drei weitere Einzelteile zum Mischen bereit.
 
+## Patience · H7
+
+[Vorn](bilder/waffen-patience-hero.webp) · [Seite](bilder/waffen-patience-side.webp) · [Nahansicht](bilder/waffen-patience-detail.webp) · [In Spares Händen](bilder/waffen-patience-held.webp) · [Schulterblick](bilder/waffen-patience-player.webp) · [Ich-Perspektive](bilder/waffen-patience-hands.webp) · [Nachladen](bilder/waffen-patience-change.webp)
+
+[Blender](../../art-source/weapons/patience.blend) · [Spieldatei](../../art-source/export/patience/SK_Patience.fbx) · [Maße und Zeitmarken](../../art-source/export/patience/Patience.json) · [Messwerte](../../art-source/export/patience/checks.json)
+
+Entwurf 05 mit eigenen Teilen für Kasten samt Gurt, Verschluss, Abzug, Visier, Mantel, Kolben und Mündungsaufsatz. Die obere Reihe im Kolben hat sieben gekerbte Messingstriche, die untere acht hellere. Die Form bleibt im Koordinatensystem der Studie. Außenmaße 99,68 × 16,93 × 33,69 cm. Die drei Stufen haben 28.728, 14.078 und 5.112 Dreiecke. Vor dem Packen 2.732.076 Byte für fünf FBX, mit den beiden JSON-Dateien 2.739.811 Byte. Die [gemeinsame Maske](../../art-source/export/field/T_Service_Wear.png) kommt einmal mit 468.109 Byte hinzu. Die 18 vorhandenen Kacheln aus [Stock01](../../art-source/export/spare/helmet01-stock/) umfassen 546.716 Byte.
+
+**Einbau.** Die Werte für `patience` stammen aus dem Spielstand `9aa661f`. 75 Schuss, 520 pro Minute nach dem Anlaufen. Die Schussbewegung dauert 0,10 s mit Auswurf nach 1/30 s. Das Nachladen dauert 2,90 s. Der Kasten löst sich nach 0,435 s und sitzt nach 2,088 s wieder fest. Für Boni die Zeiten proportional ändern. Die Spielzeit bei 72 % gilt auch zwischen zwei der 30 Bilder pro Sekunde. Die Anzeige vergleicht UV0.x mit `Fill` von 0 bis 1. Die Aufhebebox steht als `pickup_collision` mit Mittelpunkt und Halbausdehnungen in cm in der JSON. Als reine Überlappungsabfrage für liegende Beute anlegen.
+
+**Anschlüsse.** Die Bezugspunkte in `ue_reference_sockets` sind in Unreal-Modellachsen angegeben. Mit dem inversen Ruhetransform des jeweiligen Knochens in lokale Punkte umrechnen. `Grip_R` auf `Weapon_R`, `Palm_L` auf `Foregrip_L`, `Stock` an `Shoulder_R` aus [modules/sizes.json](../../art-source/export/spare/modules/sizes.json). Die Bewegungslogik im Spielstand 9aa661f verwendet noch feste Gewehrwerte. Für den Einbau pro Waffe auch `MagTarget`, `Eject` und `Muzzle` übernehmen. `slots` ordnet Visier, Magazin, Haken und Siegel zu. Eigene Teile über die in `removable_bones` genannten Knochen ausblenden und Ersatz separat anbringen. Bei Austausch des Kastens den Ersatz mit dem bewegten Anschluss `Magazine` mitführen.
+
+**Oberfläche.** Für beide Waffen dieselben linearen Stock01-Kacheln mit Wiederholung auf UV0 und Normalen im DirectX-Format. Die RGB-Kanäle der gemeinsamen Maske auf UV1 liefern Abplatzungen, Abrieb und Kratzer. Die RGB-Kanäle von `Contact` begrenzen den Effekt nach Kanten, Schmutz und Handkontakt. Das [Materialskript](../../art-source/weapons/service/patina.py) enthält die Mischungen. Die FBX liefern Geometrie, Farbwerte und Materialplätze. Materialgraph und Aufhebebox in Unreal 5.9 noch anlegen und dort testen. Alle drei Stufen nach erneutem Einlesen in Zielhaltung ohne Schnitt mit Spare in Set 01. Vier Bilder Schuss und 88 Bilder Nachladen nachgemessen. Die Bilder zeigen die Blender-Probe. Armbewegungen beim Magazinwechsel sind Aufgabe der Spielfigur.
+
+**Watchbill.** `payload` bei (1, 0, 14) mit parallelen Achsen. Der Anschluss aus `f7de5e6` bringt den Waffenursprung auf (0, 0, 30) am Boden. Die Platte schneidet das Visier um 1,85 cm und den Sockel um 0,19 cm. Den Adapter aussparen oder versetzen und auch den hinteren Abschluss prüfen. Der Kasten hat in Ruhe 11,86 cm Bodenfreiheit. Beim Wechsel in der gelandeten Stellung reicht er 14,14 cm unter den Boden. Nur mit genügend Freiraum wechseln. Die Drohne selbst blieb unverändert.
+
+```sh
+bash art-source/weapons/service/release.sh patience /tmp/dch-patience
+```
+
 ## Charakter-Editor · Kopf- und Haarprobe 01
 
 [Blender](../../art-source/soldiers/face01/Face01.blend) · [Größen und Materialwerte](../../art-source/export/face01/Face01.json) · [Prüfung](../../art-source/export/face01/checks.json) · [Profil](bilder/face01-profile.webp) · [Geschlossener Helm A01](bilder/face01-helmet.webp)
