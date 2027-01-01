@@ -9,6 +9,7 @@
 #include "Net/UnrealNetwork.h"
 #include "OutpostGraybox.h"
 #include "OutpostShapes.h"
+#include "TimerManager.h"
 
 namespace
 {
@@ -109,10 +110,15 @@ namespace
 		{
 			return;
 		}
-		const UOutpostGrayboxData& Data = UOutpostGrayboxData::Get(World);
+		const UOutpostGrayboxData* Data = UOutpostGrayboxData::Find(World);
+		if (!Data || !Data->IsLoaded())
+		{
+			UE_LOG(LogTemp, Warning, TEXT("outpost.OuterGate: graybox data is not loaded"));
+			return;
+		}
 		if (Args.IsEmpty() || Args[0].Equals(TEXT("list"), ESearchCase::IgnoreCase))
 		{
-			for (FName Zone : Data.Outside().OuterGates)
+			for (FName Zone : Data->Outside().OuterGates)
 			{
 				const AOutpostGate* Gate = AOutpostGate::FindGate(World, Zone);
 				UE_LOG(LogTemp, Display, TEXT("outpost.OuterGate: %s = %s"),
@@ -126,7 +132,7 @@ namespace
 			return;
 		}
 		const FName GateName(*Args[0]);
-		if (!Data.IsOuterGate(GateName))
+		if (!Data->IsOuterGate(GateName))
 		{
 			UE_LOG(LogTemp, Warning, TEXT("outpost.OuterGate: '%s' is not in outside.outerGates"), *Args[0]);
 			return;
@@ -238,18 +244,84 @@ void AOutpostGate::BeginPlay()
 	RefreshGate(true);
 }
 
+void AOutpostGate::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(RetryCloseTimer);
+	}
+	Super::EndPlay(EndPlayReason);
+}
+
 void AOutpostGate::SetOpen(bool bNewOpen)
 {
-	if (!HasAuthority() || bOpen == bNewOpen)
+	if (!HasAuthority())
 	{
 		return;
 	}
-	bOpen = bNewOpen;
-	if (HasActorBegunPlay())
+	if (bNewOpen)
 	{
-		RefreshGate(true);
+		bPendingClose = false;
+		if (UWorld* World = GetWorld())
+		{
+			World->GetTimerManager().ClearTimer(RetryCloseTimer);
+		}
+		if (bOpen)
+		{
+			return;
+		}
+		bOpen = true;
+		if (HasActorBegunPlay())
+		{
+			RefreshGate(false);
+		}
+		ForceNetUpdate();
+		return;
 	}
+
+	if (!bOpen && !bPendingClose)
+	{
+		return;
+	}
+	if (!HasActorBegunPlay())
+	{
+		bOpen = false;
+		bPendingClose = false;
+		return;
+	}
+
+	BuildGeometry();
+	// Temporarily enable collision so FindTeleportSpot / TeleportTo avoids the closed gate itself.
+	ApplyMeshState(true);
+	if (!TryPushCharactersOut())
+	{
+		// Keep gate open until overlapping characters can be moved to a valid free spot.
+		ApplyMeshState(false);
+		bOpen = true;
+		bPendingClose = true;
+		if (UWorld* World = GetWorld())
+		{
+			World->GetTimerManager().SetTimer(RetryCloseTimer, this, &AOutpostGate::RetryPendingClose, 0.25f, false);
+		}
+		UE_LOG(LogTemp, Warning, TEXT("AOutpostGate '%s': closing deferred because an overlapping character had no free teleport spot"), *GateId.ToString());
+		return;
+	}
+
+	bPendingClose = false;
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(RetryCloseTimer);
+	}
+	bOpen = false;
 	ForceNetUpdate();
+}
+
+void AOutpostGate::RetryPendingClose()
+{
+	if (HasAuthority() && bPendingClose)
+	{
+		SetOpen(false);
+	}
 }
 
 void AOutpostGate::OnRep_GateId()
@@ -274,8 +346,8 @@ void AOutpostGate::BuildGeometry()
 	{
 		return;
 	}
-	const UOutpostGrayboxData& Data = UOutpostGrayboxData::Get(this);
-	const TArray<FOutpostGrayboxBox>* Boxes = Data.FindGateBoxes(GateId);
+	const UOutpostGrayboxData* Data = UOutpostGrayboxData::Find(this);
+	const TArray<FOutpostGrayboxBox>* Boxes = Data ? Data->FindGateBoxes(GateId) : nullptr;
 	if (!Boxes)
 	{
 		UE_LOG(LogTemp, Warning, TEXT("AOutpostGate: no boxes found for gate '%s'"), *GateId.ToString());
@@ -287,44 +359,49 @@ void AOutpostGate::BuildGeometry()
 	for (const FOutpostGrayboxBox& Box : *Boxes)
 	{
 		UMaterialInterface* Material = OutpostGraybox::GetKindMaterial(this, Box.Kind, Materials);
-		UStaticMeshComponent* Mesh = OutpostGraybox::AddBoxComponent(this, RootComponent, Box, CubeMesh, Material);
-		Meshes.Add(Mesh);
+		UStaticMeshComponent* BoxMesh = OutpostGraybox::AddBoxComponent(this, RootComponent, Box, CubeMesh, Material);
+		Meshes.Add(BoxMesh);
+	}
+}
+
+void AOutpostGate::ApplyMeshState(bool bShowClosed)
+{
+	const ECollisionEnabled::Type CollisionMode = bShowClosed ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision;
+	for (UStaticMeshComponent* BoxMesh : Meshes)
+	{
+		if (BoxMesh)
+		{
+			BoxMesh->SetCollisionEnabled(CollisionMode);
+			BoxMesh->SetVisibility(bShowClosed);
+		}
 	}
 }
 
 void AOutpostGate::RefreshGate(bool bAllowPushOut)
 {
 	BuildGeometry();
-
-	const ECollisionEnabled::Type CollisionMode = bOpen ? ECollisionEnabled::NoCollision : ECollisionEnabled::QueryAndPhysics;
-	for (UStaticMeshComponent* Mesh : Meshes)
-	{
-		if (Mesh)
-		{
-			Mesh->SetCollisionEnabled(CollisionMode);
-			Mesh->SetVisibility(!bOpen);
-		}
-	}
-
+	ApplyMeshState(!bOpen);
 	if (!bOpen && bAllowPushOut)
 	{
-		PushCharactersOut();
+		TryPushCharactersOut();
 	}
 }
 
-void AOutpostGate::PushCharactersOut()
+bool AOutpostGate::TryPushCharactersOut()
 {
 	if (GateId.IsNone())
 	{
-		return;
+		return true;
 	}
-	const TArray<FOutpostGrayboxBox>* Boxes = UOutpostGrayboxData::Get(this).FindGateBoxes(GateId);
+	const UOutpostGrayboxData* Data = UOutpostGrayboxData::Find(this);
+	const TArray<FOutpostGrayboxBox>* Boxes = Data ? Data->FindGateBoxes(GateId) : nullptr;
 	if (!Boxes || Boxes->IsEmpty())
 	{
-		return;
+		return true;
 	}
 
 	constexpr float ClearMarginCm = 12.f;
+	bool bAllCleared = true;
 	for (TActorIterator<ACharacter> It(GetWorld()); It; ++It)
 	{
 		ACharacter* Character = *It;
@@ -392,14 +469,24 @@ void AOutpostGate::PushCharactersOut()
 				const FVector PrimaryWorld = BoxTransform.TransformPosition(PrimaryLocal);
 				const FVector AlternateWorld = BoxTransform.TransformPosition(AlternateLocal);
 				const FRotator Rot = Character->GetActorRotation();
-				if (!Character->TeleportTo(PrimaryWorld, Rot, false, false))
+				bool bTeleported = Character->TeleportTo(PrimaryWorld, Rot, false, false)
+					|| Character->TeleportTo(AlternateWorld, Rot, false, false);
+				if (!bTeleported)
 				{
-					if (!Character->TeleportTo(AlternateWorld, Rot, false, false))
+					FVector AdjustedWorld = PrimaryWorld;
+					if (GetWorld()->FindTeleportSpot(Character, AdjustedWorld, Rot))
 					{
-						Character->TeleportTo(PrimaryWorld, Rot, false, true);
+						bTeleported = Character->TeleportTo(AdjustedWorld, Rot, false, false);
 					}
 				}
-				bMoved = true;
+				if (!bTeleported)
+				{
+					bAllCleared = false;
+				}
+				else
+				{
+					bMoved = true;
+				}
 			}
 			if (!bMoved)
 			{
@@ -407,6 +494,7 @@ void AOutpostGate::PushCharactersOut()
 			}
 		}
 	}
+	return bAllCleared;
 }
 
 int32 AOutpostGate::SpawnAllGates(UWorld* World)
@@ -417,15 +505,15 @@ int32 AOutpostGate::SpawnAllGates(UWorld* World)
 	}
 	DestroyAllGates(World);
 
-	const UOutpostGrayboxData& Data = UOutpostGrayboxData::Get(World);
-	if (!Data.IsLoaded())
+	const UOutpostGrayboxData* Data = UOutpostGrayboxData::Find(World);
+	if (!Data || !Data->IsLoaded())
 	{
 		return 0;
 	}
 
 	int32 GateCount = 0;
 	int32 GateBoxCount = 0;
-	for (FName Zone : Data.GateZones())
+	for (FName Zone : Data->GateZones())
 	{
 		AOutpostGate* Gate = World->SpawnActorDeferred<AOutpostGate>(
 			AOutpostGate::StaticClass(),
@@ -435,7 +523,7 @@ int32 AOutpostGate::SpawnAllGates(UWorld* World)
 			ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
 		if (Gate)
 		{
-			Gate->InitializeGate(Zone, Data.IsOpenAtArrival(Zone));
+			Gate->InitializeGate(Zone, Data->IsOpenAtArrival(Zone));
 			Gate->FinishSpawning(FTransform::Identity);
 			GateCount++;
 			GateBoxCount += Gate->GetBoxCount();
@@ -495,9 +583,13 @@ void AOutpostGate::ApplyQuestH2(UWorld* World, bool bNewOpen)
 	{
 		return;
 	}
-	const UOutpostGrayboxData& Data = UOutpostGrayboxData::Get(World);
+	const UOutpostGrayboxData* Data = UOutpostGrayboxData::Find(World);
+	if (!Data || !Data->IsLoaded())
+	{
+		return;
+	}
 	int32 Changed = 0;
-	for (FName Zone : Data.Outside().OpenAfterH2)
+	for (FName Zone : Data->Outside().OpenAfterH2)
 	{
 		if (SetGateOpenByName(World, Zone, bNewOpen))
 		{
@@ -513,7 +605,12 @@ void AOutpostGate::ApplyBossDead(UWorld* World, bool bNewOpen)
 	{
 		return;
 	}
-	const FName RoofGate = UOutpostGrayboxData::Get(World).Outside().RoofGate;
+	const UOutpostGrayboxData* Data = UOutpostGrayboxData::Find(World);
+	if (!Data || !Data->IsLoaded())
+	{
+		return;
+	}
+	const FName RoofGate = Data->Outside().RoofGate;
 	const bool bChanged = SetGateOpenByName(World, RoofGate, bNewOpen);
 	UE_LOG(LogTemp, Display, TEXT("outpost.BossDead: %s -> %s (%s)"),
 		*RoofGate.ToString(), bNewOpen ? TEXT("open") : TEXT("closed"), bChanged ? TEXT("ok") : TEXT("not found"));
@@ -525,10 +622,14 @@ void AOutpostGate::ResetGatesToArrival(UWorld* World)
 	{
 		return;
 	}
-	const UOutpostGrayboxData& Data = UOutpostGrayboxData::Get(World);
+	const UOutpostGrayboxData* Data = UOutpostGrayboxData::Find(World);
+	if (!Data || !Data->IsLoaded())
+	{
+		return;
+	}
 	for (TActorIterator<AOutpostGate> It(World); It; ++It)
 	{
-		It->SetOpen(Data.IsOpenAtArrival(It->GetGateId()));
+		It->SetOpen(Data->IsOpenAtArrival(It->GetGateId()));
 	}
 	UE_LOG(LogTemp, Display, TEXT("outpost.Gate: reset all gates to arrival state"));
 }

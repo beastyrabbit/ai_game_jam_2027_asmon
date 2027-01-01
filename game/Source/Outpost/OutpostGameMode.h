@@ -59,6 +59,9 @@ public:
 private:
 	FVector SpawnPoint() const;
 	FTransform GrayboxSpawnTransform(int32 Slot) const;
+	FTransform RangeSpawnTransform(int32 Slot) const;
+	bool FindSafeSpawnTransform(const AActor* ActorToPlace, int32 Slot, FTransform& OutTransform) const;
+	bool TeleportPlayerToSafeSpawn(APlayerController* PC, int32 Slot) const;
 	void TickGrayboxEnemies(float DeltaSeconds);
 	int32 ResolveEnemyDefIndex(const FString& MarkerName);
 	AOutpostEnemy* AcquirePooledEnemy();

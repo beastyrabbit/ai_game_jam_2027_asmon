@@ -138,9 +138,22 @@ void UOutpostGrayboxData::Initialize(FSubsystemCollectionBase& Collection)
 	}
 }
 
+const UOutpostGrayboxData* UOutpostGrayboxData::Find(const UObject* WorldContext)
+{
+	if (!WorldContext)
+	{
+		return nullptr;
+	}
+	const UWorld* World = WorldContext->GetWorld();
+	const UGameInstance* GameInstance = World ? World->GetGameInstance() : nullptr;
+	return GameInstance ? GameInstance->GetSubsystem<UOutpostGrayboxData>() : nullptr;
+}
+
 const UOutpostGrayboxData& UOutpostGrayboxData::Get(const UObject* WorldContext)
 {
-	return *WorldContext->GetWorld()->GetGameInstance()->GetSubsystem<UOutpostGrayboxData>();
+	const UOutpostGrayboxData* Data = Find(WorldContext);
+	checkf(Data != nullptr, TEXT("UOutpostGrayboxData requested without a valid World/GameInstance"));
+	return *Data;
 }
 
 bool UOutpostGrayboxData::LoadFromDisk()
@@ -415,21 +428,22 @@ UStaticMeshComponent* OutpostGraybox::AddBoxComponent(AActor* Owner, USceneCompo
 	return Mesh;
 }
 
-int32 OutpostGraybox::BuildStaticArena(AActor* Owner, USceneComponent* Root)
+bool OutpostGraybox::BuildStaticArena(AActor* Owner, USceneComponent* Root, int32& OutStaticBoxCount)
 {
-	const UOutpostGrayboxData& Data = UOutpostGrayboxData::Get(Owner);
-	if (!Data.IsLoaded())
+	OutStaticBoxCount = 0;
+	const UOutpostGrayboxData* Data = UOutpostGrayboxData::Find(Owner);
+	if (!Data || !Data->IsLoaded())
 	{
-		UE_LOG(LogTemp, Fatal, TEXT("Graybox mode active, but graybox.json failed to load"));
-		return 0;
+		UE_LOG(LogTemp, Error, TEXT("outpost: graybox.json is missing or invalid; falling back to shooting range"));
+		return false;
 	}
 
 	UStaticMesh* CubeMesh = LoadCubeMesh();
 	TMap<FString, UMaterialInterface*> Materials;
 	int32 StaticBoxCount = 0;
-	for (const FOutpostGrayboxBox& Box : Data.Boxes())
+	for (const FOutpostGrayboxBox& Box : Data->Boxes())
 	{
-		if (Data.IsGateZone(Box.Zone))
+		if (Data->IsGateZone(Box.Zone))
 		{
 			continue;
 		}
@@ -462,7 +476,7 @@ int32 OutpostGraybox::BuildStaticArena(AActor* Owner, USceneComponent* Root)
 		Fog->SetFogDensity(0.005f);
 		Register(Fog);
 
-		for (const FOutpostGrayboxMarker& LightMarker : Data.Lights())
+		for (const FOutpostGrayboxMarker& LightMarker : Data->Lights())
 		{
 			UPointLightComponent* Light = NewObject<UPointLightComponent>(Owner);
 			Light->SetRelativeLocation(LightMarker.Pos);
@@ -478,9 +492,10 @@ int32 OutpostGraybox::BuildStaticArena(AActor* Owner, USceneComponent* Root)
 		}
 	}
 
+	OutStaticBoxCount = StaticBoxCount;
 	UE_LOG(LogTemp, Display, TEXT("outpost: graybox arena built (%d static boxes of %d total, %d lights)"),
-		StaticBoxCount, Data.Boxes().Num(), LightCount);
-	return StaticBoxCount;
+		StaticBoxCount, Data->Boxes().Num(), LightCount);
+	return true;
 }
 
 bool OutpostGraybox::ParseRoomArg(const FString& Value, bool& bOutUseGraybox)

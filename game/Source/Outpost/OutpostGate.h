@@ -25,6 +25,7 @@ public:
 
 	FName GetGateId() const { return GateId; }
 	bool IsOpen() const { return bOpen; }
+	bool IsPendingClose() const { return bPendingClose; }
 	int32 GetBoxCount() const { return Meshes.Num(); }
 
 	static int32 SpawnAllGates(UWorld* World);
@@ -38,11 +39,14 @@ public:
 
 protected:
 	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 private:
 	void BuildGeometry();
+	void ApplyMeshState(bool bShowClosed);
 	void RefreshGate(bool bAllowPushOut);
-	void PushCharactersOut();
+	bool TryPushCharactersOut();
+	void RetryPendingClose();
 
 	UFUNCTION()
 	void OnRep_GateId();
@@ -58,4 +62,7 @@ private:
 
 	UPROPERTY()
 	TArray<TObjectPtr<UStaticMeshComponent>> Meshes;
+
+	bool bPendingClose = false;
+	FTimerHandle RetryCloseTimer;
 };

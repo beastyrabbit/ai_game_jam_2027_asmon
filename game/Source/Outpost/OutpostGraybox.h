@@ -56,6 +56,7 @@ class UOutpostGrayboxData : public UGameInstanceSubsystem
 public:
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
 
+	static const UOutpostGrayboxData* Find(const UObject* WorldContext);
 	static const UOutpostGrayboxData& Get(const UObject* WorldContext);
 
 	bool IsLoaded() const { return bLoaded; }
@@ -106,8 +107,8 @@ namespace OutpostGraybox
 	/** Adds one box mesh with BlockAll collision and the exact graybox transform. */
 	UStaticMeshComponent* AddBoxComponent(AActor* Owner, USceneComponent* Parent, const FOutpostGrayboxBox& Box, UStaticMesh* CubeMesh, UMaterialInterface* Material);
 
-	/** Builds all non-gate boxes, outdoor atmosphere and room lights onto Owner/Root. Returns built static box count. */
-	int32 BuildStaticArena(AActor* Owner, USceneComponent* Root);
+	/** Builds all non-gate boxes, outdoor atmosphere and room lights onto Owner/Root. Returns false if graybox data is unavailable. */
+	bool BuildStaticArena(AActor* Owner, USceneComponent* Root, int32& OutStaticBoxCount);
 
 	/** Resolves whether to load the graybox (true) or the shooting range (false) from URL options and outpost.Room. */
 	bool ResolveUseGraybox(const FString& OptionsString);

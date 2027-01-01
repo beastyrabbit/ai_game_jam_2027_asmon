@@ -28,8 +28,11 @@ void AOutpostArena::BeginPlay()
 	Super::BeginPlay();
 	if (bUseGraybox)
 	{
-		BuiltBoxCount = OutpostGraybox::BuildStaticArena(this, RootComponent);
-		return;
+		if (OutpostGraybox::BuildStaticArena(this, RootComponent, BuiltBoxCount))
+		{
+			return;
+		}
+		bUseGraybox = false;
 	}
 	const FLinearColor Ground(0.10f, 0.11f, 0.08f), Wall(0.30f, 0.29f, 0.26f), Marble(0.55f, 0.54f, 0.50f), Moss(0.10f, 0.17f, 0.07f);
 	const float H = HalfSize;

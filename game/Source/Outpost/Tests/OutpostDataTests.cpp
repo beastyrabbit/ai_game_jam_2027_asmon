@@ -72,7 +72,11 @@ bool FOutpostWeaponsAndEnemiesJsonTest::RunTest(const FString& Parameters)
 	}
 
 	FOutpostWeaponFile WeaponFile;
-	if (!TestTrue(TEXT("weapons.json parses into FOutpostWeaponFile"), FJsonObjectConverter::JsonObjectStringToUStruct(WeaponsText, &WeaponFile)))
+	FText WeaponsFailReason;
+	const bool bWeaponsParsed = FJsonObjectConverter::JsonObjectStringToUStruct(WeaponsText, &WeaponFile, 0, 0, true, &WeaponsFailReason);
+	if (!TestTrue(
+		FString::Printf(TEXT("weapons.json strictly parses into FOutpostWeaponFile (%s)"), *WeaponsFailReason.ToString()),
+		bWeaponsParsed))
 	{
 		return false;
 	}
@@ -118,7 +122,11 @@ bool FOutpostWeaponsAndEnemiesJsonTest::RunTest(const FString& Parameters)
 	}
 
 	FOutpostEnemyFile EnemyFile;
-	if (!TestTrue(TEXT("enemies.json parses into FOutpostEnemyFile"), FJsonObjectConverter::JsonObjectStringToUStruct(EnemiesText, &EnemyFile)))
+	FText EnemiesFailReason;
+	const bool bEnemiesParsed = FJsonObjectConverter::JsonObjectStringToUStruct(EnemiesText, &EnemyFile, 0, 0, true, &EnemiesFailReason);
+	if (!TestTrue(
+		FString::Printf(TEXT("enemies.json strictly parses into FOutpostEnemyFile (%s)"), *EnemiesFailReason.ToString()),
+		bEnemiesParsed))
 	{
 		return false;
 	}

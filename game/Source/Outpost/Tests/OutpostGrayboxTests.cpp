@@ -1,5 +1,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "CollisionQueryParams.h"
+#include "CollisionShape.h"
 #include "Dom/JsonObject.h"
 #include "Dom/JsonValue.h"
 #include "Engine/World.h"
@@ -161,10 +163,15 @@ bool FOutpostGrayboxStartupTest::RunTest(const FString& Parameters)
 	}
 
 	UWorld* World = WorldWrapper.GetTestWorld();
-	const UOutpostGrayboxData& Data = UOutpostGrayboxData::Get(World);
-	TestTrue(TEXT("UOutpostGrayboxData loaded graybox.json at startup"), Data.IsLoaded());
-	TestEqual(TEXT("Loaded boxes count matches graybox.json"), Data.Boxes().Num(), Expected.TotalBoxes);
-	TestEqual(TEXT("Loaded gate zone count matches graybox.json"), Data.GateZones().Num(), Expected.GateZones.Num());
+	const UOutpostGrayboxData* Data = UOutpostGrayboxData::Find(World);
+	if (!TestNotNull(TEXT("UOutpostGrayboxData subsystem exists"), Data))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	TestTrue(TEXT("UOutpostGrayboxData loaded graybox.json at startup"), Data->IsLoaded());
+	TestEqual(TEXT("Loaded boxes count matches graybox.json"), Data->Boxes().Num(), Expected.TotalBoxes);
+	TestEqual(TEXT("Loaded gate zone count matches graybox.json"), Data->GateZones().Num(), Expected.GateZones.Num());
 
 	const AOutpostGameState* GameState = World->GetGameState<AOutpostGameState>();
 	TestNotNull(TEXT("AOutpostGameState spawned"), GameState);
@@ -209,12 +216,57 @@ bool FOutpostGrayboxStartupTest::RunTest(const FString& Parameters)
 		TestTrue(FString::Printf(TEXT("Expected gate '%s' was spawned"), *ExpectedGate.ToString()), SpawnedGateIds.Contains(ExpectedGate));
 	}
 
-	// Verify server gate triggers work as specified in auftraege.md.
+	// Verify real physics/collision queries on static geometry and open/closed gates.
+	const FOutpostGrayboxMarker* DefaultSpawn = Data->FindDefaultPlayerSpawn();
+	if (TestNotNull(TEXT("Soft Landing spawn marker exists"), DefaultSpawn))
+	{
+		FHitResult FloorHit;
+		const FVector TraceStart = DefaultSpawn->Pos + FVector(0.f, 0.f, 150.f);
+		const FVector TraceEnd = DefaultSpawn->Pos - FVector(0.f, 0.f, 150.f);
+		TestTrue(TEXT("Static floor exists under Soft Landing spawn"),
+			World->LineTraceSingleByChannel(FloorHit, TraceStart, TraceEnd, ECC_Visibility));
+		if (FloorHit.bBlockingHit)
+		{
+			TestEqual(TEXT("Floor height under Soft Landing matches spawn Z"),
+				static_cast<float>(FloorHit.ImpactPoint.Z), static_cast<float>(DefaultSpawn->Pos.Z), 5.f);
+		}
+	}
+
+	const FCollisionShape ProbeSphere = FCollisionShape::MakeSphere(10.f);
+	const TArray<FOutpostGrayboxBox>* TorNordBoxes = Data->FindGateBoxes(TEXT("tor_nord"));
+	if (TestTrue(TEXT("tor_nord boxes exist"), TorNordBoxes && !TorNordBoxes->IsEmpty()))
+	{
+		const FOutpostGrayboxBox& GateBox = (*TorNordBoxes)[0];
+		TestFalse(TEXT("tor_nord has no pawn collision at arrival (open)"),
+			World->OverlapAnyTestByChannel(GateBox.Center, FQuat::Identity, ECC_Pawn, ProbeSphere));
+		TestTrue(TEXT("Close tor_nord"), AOutpostGate::SetGateOpenByName(World, TEXT("tor_nord"), false));
+		TestTrue(TEXT("tor_nord blocks pawns when closed"),
+			World->OverlapAnyTestByChannel(GateBox.Center, FQuat::Identity, ECC_Pawn, ProbeSphere));
+		TestTrue(TEXT("tor_nord blocks camera when closed"),
+			World->OverlapAnyTestByChannel(GateBox.Center, FQuat::Identity, ECC_Camera, ProbeSphere));
+		TestTrue(TEXT("Reopen tor_nord"), AOutpostGate::SetGateOpenByName(World, TEXT("tor_nord"), true));
+		TestFalse(TEXT("tor_nord clears pawn collision when reopened"),
+			World->OverlapAnyTestByChannel(GateBox.Center, FQuat::Identity, ECC_Pawn, ProbeSphere));
+	}
+
+	// Verify server gate triggers and their collision state changes.
+	const TArray<FOutpostGrayboxBox>* OsttorBoxes = Data->FindGateBoxes(TEXT("sperre_osttor"));
+	if (TestTrue(TEXT("sperre_osttor boxes exist"), OsttorBoxes && !OsttorBoxes->IsEmpty()))
+	{
+		TestTrue(TEXT("sperre_osttor blocks pawns before H2"),
+			World->OverlapAnyTestByChannel((*OsttorBoxes)[0].Center, FQuat::Identity, ECC_Pawn, ProbeSphere));
+	}
+
 	AOutpostGate::ApplyQuestH2(World, true);
 	for (FName GateName : Expected.OpenAfterH2)
 	{
 		const AOutpostGate* Gate = AOutpostGate::FindGate(World, GateName);
 		TestTrue(FString::Printf(TEXT("Quest H2 opened gate '%s'"), *GateName.ToString()), Gate && Gate->IsOpen());
+	}
+	if (OsttorBoxes && !OsttorBoxes->IsEmpty())
+	{
+		TestFalse(TEXT("sperre_osttor has no pawn collision after H2"),
+			World->OverlapAnyTestByChannel((*OsttorBoxes)[0].Center, FQuat::Identity, ECC_Pawn, ProbeSphere));
 	}
 
 	AOutpostGate::ApplyBossDead(World, true);
@@ -229,6 +281,11 @@ bool FOutpostGrayboxStartupTest::RunTest(const FString& Parameters)
 			FString::Printf(TEXT("Gate '%s' restored after arrival reset"), *It->GetGateId().ToString()),
 			It->IsOpen(),
 			bShouldBeOpen);
+	}
+	if (OsttorBoxes && !OsttorBoxes->IsEmpty())
+	{
+		TestTrue(TEXT("sperre_osttor blocks pawns again after reset"),
+			World->OverlapAnyTestByChannel((*OsttorBoxes)[0].Center, FQuat::Identity, ECC_Pawn, ProbeSphere));
 	}
 
 	WorldWrapper.DestroyTestWorld(false);

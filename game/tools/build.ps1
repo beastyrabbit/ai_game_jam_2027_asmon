@@ -20,6 +20,7 @@ $project = (Resolve-Path "$PSScriptRoot\..\Outpost.uproject").Path
 $projectDir = Split-Path $project -Parent
 $outRoot = Join-Path $projectDir 'Build\Out'
 $runUat = Join-Path $Engine 'Engine\Build\BatchFiles\RunUAT.bat'
+$buildBat = Join-Path $Engine 'Engine\Build\BatchFiles\Build.bat'
 $editorCmd = Join-Path $Engine 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe'
 
 if (-not (Test-Path $runUat)) {
@@ -27,8 +28,16 @@ if (-not (Test-Path $runUat)) {
 }
 
 if ($RunTests) {
+    if (-not (Test-Path $buildBat)) {
+        throw "Build.bat not found under Engine path: $buildBat"
+    }
     if (-not (Test-Path $editorCmd)) {
         throw "UnrealEditor-Cmd.exe not found under Engine path: $editorCmd"
+    }
+    Write-Host '=== Building OutpostEditor Win64 Development for tests ==='
+    & $buildBat 'OutpostEditor' 'Win64' 'Development' "-Project=$project" '-WaitMutex' '-MaxParallelActions=14'
+    if ($LASTEXITCODE -ne 0) {
+        throw "OutpostEditor build failed with exit code $LASTEXITCODE"
     }
     Write-Host '=== Running Outpost automation tests ==='
     & $editorCmd $project '-ExecCmds=Automation RunTests Outpost; Quit' '-unattended' '-nullrhi' '-log'
@@ -55,7 +64,9 @@ function Resolve-AppLocalPath {
     if ([string]::IsNullOrWhiteSpace($Template)) {
         return ''
     }
-    return $Template.Replace('$(EngineDir)', $EngineRoot).Replace('$(ProjectDir)', $ProjRoot)
+    # In UAT DeploymentContext.cs, $(EngineDir) resolves to <EngineRoot>\Engine.
+    $engineDir = Join-Path $EngineRoot 'Engine'
+    return $Template.Replace('$(EngineDir)', $engineDir).Replace('$(ProjectDir)', $ProjRoot)
 }
 
 function Get-CookedAreaKey {
@@ -83,7 +94,7 @@ function Get-ZipBucketKey {
 $expandedAppLocal = Resolve-AppLocalPath -Template $AppLocalDir -EngineRoot $Engine -ProjRoot $projectDir
 $useAppLocalArg = -not [string]::IsNullOrWhiteSpace($expandedAppLocal) -and (Test-Path $expandedAppLocal)
 if (-not $useAppLocalArg) {
-    Write-Warning "App-local prerequisites directory not found at '$expandedAppLocal'. Build may require Visual C++ runtime on clean Windows."
+    throw "App-local prerequisites directory not found at '$expandedAppLocal'. Provide -AppLocalDir with Win64 VC++ runtime DLLs so the build runs on clean Windows without Visual C++ installed."
 }
 
 $forbiddenExtensions = @('.zip', '.7z', '.rar', '.tar', '.gz', '.bz2', '.xz', '.iso', '.img', '.cab', '.msi')
@@ -166,7 +177,7 @@ foreach ($cfg in $configs) {
     if ($hasVcRuntime -and $hasMsvcp) {
         Write-Host 'App-local Visual C++ runtime DLLs: present'
     } else {
-        Write-Warning 'App-local Visual C++ runtime DLLs (vcruntime140/msvcp140) were NOT found in the packaged folder. Clean Windows without VC++ Redistributable may fail to launch.'
+        throw "FEHLER: App-local Visual C++ runtime DLLs (vcruntime140*.dll / msvcp140*.dll) fehlen im Paketordner '$windowsDir'. Ein Start auf frischem Windows ohne VC++-Installation ist nicht gesichert."
     }
 
     # Create standalone Deflate ZIP (no password).
@@ -280,6 +291,9 @@ foreach ($cfg in $configs) {
         Write-Warning ("ZIP ({0}) liegt mit {1:N1} MB ueber dem Meilenstein-Ziel von {2:N0} MB." -f $cfg, $zipMB, $WarnZipMB)
     }
 
+    if ($zipInfo.Length -gt 512 * 1MB) {
+        throw ("FEHLER: ZIP ({0}) ist {1:N1} MiB gross und ueberschreitet das feste Jam-Limit von 512 MiB." -f $cfg, $zipMB)
+    }
     if ($zipMB -gt $MaxZipMB) {
         throw ("FEHLER: ZIP ({0}) ist {1:N1} MB gross und ueberschreitet die Abbruchgrenze von {2:N0} MB." -f $cfg, $zipMB, $MaxZipMB)
     }
