@@ -9,6 +9,7 @@
 #include "Misc/AutomationTest.h"
 #include "Misc/Guid.h"
 #include "Misc/Paths.h"
+#include "OutpostAudio.h"
 #include "OutpostBoss.h"
 #include "OutpostCharacter.h"
 #include "OutpostData.h"
@@ -2913,6 +2914,168 @@ bool FOutpostQuestReviewRound4Findings4To6Test::RunTest(const FString& Parameter
 	}
 
 	IFileManager::Get().DeleteDirectory(*TestSaveDir, false, true);
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostQuestReviewRound4Findings7To9Test,
+	"Outpost.Quest.ReviewRound4Findings7To9",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostQuestReviewRound4Findings7To9Test::RunTest(const FString& Parameters)
+{
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create test Game world for Review a736475 Findings 7-9"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		return false;
+	}
+	UWorld* World = WorldWrapper.GetTestWorld();
+	WorldWrapper.BeginPlayInTestWorld();
+	WorldWrapper.TickTestWorld(0.05f);
+
+	const UOutpostQuestData* QuestData = UOutpostQuestData::Find(World);
+	UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World);
+	const UOutpostAudio* Audio = UOutpostAudio::Get(World);
+	if (!TestNotNull(TEXT("QuestData"), QuestData) || !TestNotNull(TEXT("QuestSys"), QuestSys) || !TestNotNull(TEXT("Audio"), Audio))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	QuestSys->SetAutoSaveEnabled(false);
+
+	// --- Finding 7: H2b summaries no longer say "Pick one" / "Such dir eins aus"; all three are mandatory in any order ---
+	for (const FOutpostQuestGroupDef& Group : QuestData->File().Groups)
+	{
+		if (Group.Id == FName(TEXT("h2b_outpost_repairs")))
+		{
+			TestFalse(TEXT("Finding 7: H2b group EN summary does NOT say 'Pick one'"),
+				Group.SummaryEn.Contains(TEXT("Pick one"), ESearchCase::IgnoreCase));
+			TestFalse(TEXT("Finding 7: H2b group DE summary does NOT say 'Such dir eins aus'"),
+				Group.SummaryDe.Contains(TEXT("Such dir eins aus"), ESearchCase::IgnoreCase));
+			TestTrue(TEXT("Finding 7: H2b group EN summary states all three must be repaired"),
+				Group.SummaryEn.Contains(TEXT("all three"), ESearchCase::IgnoreCase));
+			TestTrue(TEXT("Finding 7: H2b group DE summary states all three must be repaired"),
+				Group.SummaryDe.Contains(TEXT("alle drei"), ESearchCase::IgnoreCase));
+		}
+	}
+	for (const FOutpostQuestDef& Q : QuestData->File().Quests)
+	{
+		if (Q.Id == FName(TEXT("h2b_east_gun")) || Q.Id == FName(TEXT("h2b_clock")) || Q.Id == FName(TEXT("h2b_speakers")))
+		{
+			TestFalse(FString::Printf(TEXT("Finding 7: %s EN does NOT say 'Pick one'"), *Q.Id.ToString()),
+				Q.SummaryEn.Contains(TEXT("Pick one"), ESearchCase::IgnoreCase));
+			TestFalse(FString::Printf(TEXT("Finding 7: %s DE does NOT say 'Such dir eins aus'"), *Q.Id.ToString()),
+				Q.SummaryDe.Contains(TEXT("Such dir eins aus"), ESearchCase::IgnoreCase));
+		}
+	}
+
+	// --- Finding 8: Killing The Porter does NOT already open letzte_tuer; only h2_open_last_door opens it ---
+	const FString Key = TEXT("Finding8Player");
+	TestTrue(TEXT("Jump to h2_lower_level"), QuestSys->JumpToQuest(TEXT("h2_lower_level"), Key, false));
+	TestTrue(TEXT("Complete h2_talk_garrity"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	TestTrue(TEXT("Complete h2_clear_rooms"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	// Ensure letzte_tuer is closed before killing Porter.
+	AOutpostGate::SetGateOpenByName(World, FName(TEXT("letzte_tuer")), false);
+	TestTrue(TEXT("Complete h2_kill_porter"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+
+	// Verify h2_kill_porter.onComplete does NOT contain set_gate letzte_tuer, and the gate is STILL closed until h2_open_last_door!
+	if (const FOutpostQuestDef* H2 = QuestData->FindQuest(FName(TEXT("h2_lower_level"))))
+	{
+		const FOutpostQuestObjectiveDef* KillPorterObj = H2->Objectives.FindByPredicate(
+			[](const FOutpostQuestObjectiveDef& O) { return O.Id == FName(TEXT("h2_kill_porter")); });
+		TestNotNull(TEXT("h2_kill_porter exists"), KillPorterObj);
+		if (KillPorterObj)
+		{
+			const bool bPrematureDoorOpen = KillPorterObj->OnComplete.ContainsByPredicate(
+				[](const FOutpostQuestEffectDef& E) { return E.Type == EOutpostEffectType::SetGate && E.Target == TEXT("letzte_tuer"); });
+			TestFalse(TEXT("Finding 8: h2_kill_porter.onComplete does NOT prematurely open letzte_tuer"), bPrematureDoorOpen);
+		}
+	}
+	bool bAnyLastDoorActor = false;
+	for (TActorIterator<AOutpostGate> It(World); It; ++It)
+	{
+		if (It->GetGateId() == FName(TEXT("letzte_tuer")))
+		{
+			bAnyLastDoorActor = true;
+			TestFalse(TEXT("Finding 8: letzte_tuer is STILL CLOSED right after Porter dies"), It->IsOpen());
+		}
+	}
+	TestTrue(TEXT("Complete h2_open_last_door"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	if (bAnyLastDoorActor)
+	{
+		for (TActorIterator<AOutpostGate> It(World); It; ++It)
+		{
+			if (It->GetGateId() == FName(TEXT("letzte_tuer")))
+			{
+				TestTrue(TEXT("Finding 8: letzte_tuer opens AFTER completing h2_open_last_door"), It->IsOpen());
+			}
+		}
+	}
+
+	// --- Finding 9: Every trigger_sound in quests.json resolves to an existing sounds.json cue (with existing WAVs on disk) or WAV file,
+	//                and FailActiveWave produces a clear visible notice in WaveState + subtitle channel ---
+	auto VerifySoundEffects = [&](const TArray<FOutpostQuestEffectDef>& Effects, const TCHAR* Context)
+	{
+		for (const FOutpostQuestEffectDef& E : Effects)
+		{
+			if (E.Type != EOutpostEffectType::TriggerSound || E.Target.IsEmpty()) continue;
+			bool bFound = false;
+			for (const FOutpostSoundCueConfig& Cue : Audio->GetConfig().Cues)
+			{
+				if (Cue.Id.Equals(E.Target, ESearchCase::IgnoreCase) && !Cue.Files.IsEmpty())
+				{
+					const FString FirstWav = FPaths::ProjectContentDir() / TEXT("Sounds") / Cue.Files[0];
+					if (IFileManager::Get().FileExists(*FirstWav))
+					{
+						bFound = true;
+						break;
+					}
+				}
+			}
+			if (!bFound)
+			{
+				const FString DirectWav = FPaths::ProjectContentDir() / TEXT("Sounds") / (E.Target + TEXT(".wav"));
+				bFound = IFileManager::Get().FileExists(*DirectWav);
+			}
+			TestTrue(FString::Printf(TEXT("Finding 9 [%s]: trigger_sound '%s' resolves to an existing audio asset on disk"), Context, *E.Target), bFound);
+		}
+	};
+	for (const FOutpostWaveConfigDef& W : QuestData->File().Waves)
+	{
+		VerifySoundEffects(W.OnFailEffects, TEXT("Wave.OnFail"));
+		VerifySoundEffects(W.OnWinEffects, TEXT("Wave.OnWin"));
+		for (const FOutpostWaveStageDef& S : W.Stages)
+		{
+			VerifySoundEffects(S.OnWarningEffects, TEXT("Stage.OnWarning"));
+			VerifySoundEffects(S.OnStartEffects, TEXT("Stage.OnStart"));
+			VerifySoundEffects(S.OnCompleteEffects, TEXT("Stage.OnComplete"));
+		}
+	}
+	for (const FOutpostQuestDef& Q : QuestData->File().Quests)
+	{
+		VerifySoundEffects(Q.OnStart, TEXT("Quest.OnStart"));
+		VerifySoundEffects(Q.OnComplete, TEXT("Quest.OnComplete"));
+		for (const FOutpostQuestObjectiveDef& O : Q.Objectives)
+		{
+			VerifySoundEffects(O.OnStart, TEXT("Obj.OnStart"));
+			VerifySoundEffects(O.OnComplete, TEXT("Obj.OnComplete"));
+		}
+	}
+
+	// Verify FailActiveWave populates visible FailNoticeEn & FailNoticeDe in WaveState and clears them on retry.
+	TestTrue(TEXT("Jump to h7_great_wave for fail notice check"), QuestSys->JumpToQuest(TEXT("h7_great_wave"), Key, false));
+	QuestSys->Tick(0.1f);
+	TestTrue(TEXT("ForceFailActiveWave succeeds"), QuestSys->ForceFailActiveWave());
+	TestTrue(TEXT("Finding 9: WaveState is failed"), QuestSys->GetWaveState().bFailed);
+	TestFalse(TEXT("Finding 9: WaveState has visible EN fail notice"), QuestSys->GetWaveState().FailNoticeEn.IsEmpty());
+	TestFalse(TEXT("Finding 9: WaveState has visible DE fail notice"), QuestSys->GetWaveState().FailNoticeDe.IsEmpty());
+	if (const AOutpostQuestState* QSActor = AOutpostQuestState::Find(World))
+	{
+		TestEqual(TEXT("Finding 9: Replicated subtitle channel received visible Wave.Failed notice"),
+			QSActor->GetActiveSubtitle().LineId, FName(TEXT("Wave.Failed")));
+	}
+
+	WorldWrapper.DestroyTestWorld(false);
 	return !HasAnyErrors();
 }
 

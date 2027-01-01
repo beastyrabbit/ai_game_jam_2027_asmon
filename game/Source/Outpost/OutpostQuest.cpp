@@ -4011,15 +4011,41 @@ void UOutpostQuestSubsystem::ExecuteSingleEffect(const FOutpostQuestEffectDef& E
 	{
 		if (!Effect.Target.IsEmpty())
 		{
-			const FString WavPath = FPaths::ProjectContentDir() / TEXT("Sounds") / (Effect.Target + TEXT(".wav"));
-			if (IFileManager::Get().FileExists(*WavPath))
+			// Review a736475 Finding 9: resolve sound targets against the T1 sounds.json catalog first (PlayCue),
+			// then direct Content/Sounds/<target>.wav files, with safe fallback aliases for legacy cue names.
+			FString EffectiveCue = Effect.Target;
+			if (EffectiveCue.Equals(TEXT("alarm_fail"), ESearchCase::IgnoreCase)) { EffectiveCue = TEXT("world_clock_bell"); }
+			else if (EffectiveCue.Equals(TEXT("speakers_on"), ESearchCase::IgnoreCase)) { EffectiveCue = TEXT("world_speaker_hum"); }
+			else if (EffectiveCue.Equals(TEXT("patience_music"), ESearchCase::IgnoreCase)) { EffectiveCue = TEXT("world_speaker_hum"); }
+			else if (EffectiveCue.Equals(TEXT("ending_music"), ESearchCase::IgnoreCase)) { EffectiveCue = TEXT("ui_quest_update"); }
+
+			const FVector* LocPtr = Effect.bHasLocation ? &Effect.Location : nullptr;
+			const float Vol = Effect.FloatValue > 0.f ? Effect.FloatValue : 0.85f;
+			bool bPlayedFromCatalog = false;
+			if (const UOutpostAudio* Audio = UOutpostAudio::Get(this))
 			{
-				const FVector* LocPtr = Effect.bHasLocation ? &Effect.Location : nullptr;
-				UOutpostAudio::Play(this, Effect.Target, LocPtr, Effect.FloatValue > 0.f ? Effect.FloatValue : 0.85f, 0.02f);
+				for (const FOutpostSoundCueConfig& Cue : Audio->GetConfig().Cues)
+				{
+					if (Cue.Id.Equals(EffectiveCue, ESearchCase::IgnoreCase))
+					{
+						UOutpostAudio::PlayCue(this, FName(*Cue.Id), LocPtr, Vol, false);
+						bPlayedFromCatalog = true;
+						break;
+					}
+				}
 			}
-			else
+			if (!bPlayedFromCatalog)
 			{
-				UE_LOG(LogTemp, Display, TEXT("outpost.Quest: sound cue '%s' triggered (no placeholder WAV on disk)"), *Effect.Target);
+				const FString WavPath = FPaths::ProjectContentDir() / TEXT("Sounds") / (EffectiveCue + TEXT(".wav"));
+				if (IFileManager::Get().FileExists(*WavPath))
+				{
+					UOutpostAudio::Play(this, EffectiveCue, LocPtr, Vol, 0.02f);
+				}
+				else
+				{
+					UE_LOG(LogTemp, Warning, TEXT("outpost.Quest: sound cue '%s' (resolved '%s') not found in sounds.json or Content/Sounds/"),
+						*Effect.Target, *EffectiveCue);
+				}
 			}
 		}
 		break;
@@ -5509,6 +5535,8 @@ void UOutpostQuestSubsystem::BeginWaveStage(const FOutpostWaveConfigDef& Config,
 	ActiveWave.bWaitingForResume = false;
 	ActiveWave.bFailed = false;
 	ActiveWave.bWon = false;
+	ActiveWave.FailNoticeEn.Reset();
+	ActiveWave.FailNoticeDe.Reset();
 
 	const bool bClockRepaired = !Config.ClockRepairTag.IsEmpty()
 		&& WorldTags.HasTag(FGameplayTag::RequestGameplayTag(FName(*Config.ClockRepairTag), false));
@@ -5558,6 +5586,32 @@ void UOutpostQuestSubsystem::FailActiveWave(const FOutpostWaveConfigDef& Config,
 	ActiveWave.bWarningPhase = false;
 	ActiveWave.bWaitingForResume = false;
 	ActiveWave.RetryTimer = Config.RetryDelaySeconds;
+
+	// Review a736475 Finding 9: always show a clear visible notice when the Great Wave fails (replicated in WaveState + subtitle channel).
+	const bool bDownedReason = Reason.Contains(TEXT("downed"), ESearchCase::IgnoreCase);
+	if (bDownedReason)
+	{
+		ActiveWave.FailNoticeEn = TEXT("Defense failed — wave restarts once you are back on your feet.");
+		ActiveWave.FailNoticeDe = TEXT("Verteidigung gescheitert — Welle startet nach dem Aufstehen neu.");
+	}
+	else
+	{
+		const int32 RetrySec = FMath::Max(1, FMath::RoundToInt(Config.RetryDelaySeconds));
+		ActiveWave.FailNoticeEn = FString::Printf(TEXT("Defense failed — wave restarts in %ds."), RetrySec);
+		ActiveWave.FailNoticeDe = FString::Printf(TEXT("Verteidigung gescheitert — Welle startet in %ds neu."), RetrySec);
+	}
+	FOutpostDialogActiveSubtitle FailNotice;
+	FailNotice.LineId = FName(TEXT("Wave.Failed"));
+	FailNotice.Speaker = TEXT("Post Relief");
+	FailNotice.TextEn = ActiveWave.FailNoticeEn;
+	FailNotice.TextDe = ActiveWave.FailNoticeDe;
+	FailNotice.Priority = EOutpostDialogPriority::Critical;
+	FailNotice.bRadio = true;
+	FailNotice.DurationSeconds = 5.0f;
+	FailNotice.RemainingSeconds = 5.0f;
+	FailNotice.ServerEndWorldTime = GetWorld() ? (GetWorld()->GetTimeSeconds() + 5.0) : 5.0;
+	BroadcastDialogLine(FailNotice);
+
 	ExecuteEffects(Config.OnFailEffects, GetPrimaryPlayerKeyInWorld(GetWorld()));
 	bStateDirty = true;
 }
@@ -7142,6 +7196,8 @@ void UOutpostQuestSubsystem::SyncReplicatedState()
 	ReplicatedWave.MaxBreaches = WaveCfg ? WaveCfg->MaxBreaches : 0;
 	ReplicatedWave.RetryRemainingSeconds = FMath::Max(0.f, ActiveWave.RetryTimer);
 	ReplicatedWave.AttemptNumber = ActiveWave.AttemptNumber;
+	ReplicatedWave.FailNoticeEn = ActiveWave.FailNoticeEn;
+	ReplicatedWave.FailNoticeDe = ActiveWave.FailNoticeDe;
 
 	int32 Rem = 0;
 	for (const FWaveSpawnRuntime& Rt : ActiveWave.StageSpawns)

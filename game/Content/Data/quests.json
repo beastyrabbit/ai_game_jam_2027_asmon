@@ -118,7 +118,7 @@
       "onFailEffects": [
         {
           "type": "trigger_sound",
-          "target": "alarm_fail",
+          "target": "world_clock_bell",
           "floatValue": 0.9
         },
         {
@@ -1199,11 +1199,6 @@
             },
             {
               "type": "set_gate",
-              "target": "letzte_tuer",
-              "boolValue": true
-            },
-            {
-              "type": "set_gate",
               "target": "tuer_rueckweg",
               "boolValue": true
             }
@@ -1448,8 +1443,8 @@
       "placeNameEn": "Post Relief",
       "placeNameDe": "Post Relief",
       "placeImageId": "mauer",
-      "summaryEn": "Gun, clock, speakers. None of it works. Pick one.",
-      "summaryDe": "Geschütz, Uhr, Lautsprecher. Nichts davon läuft. Such dir eins aus.",
+      "summaryEn": "Gun, clock, speakers. None of it works. Repair all three — the order is up to you.",
+      "summaryDe": "Geschütz, Uhr, Lautsprecher. Nichts davon läuft. Repariere alle drei. Die Reihenfolge bestimmst du.",
       "rewardEn": "East gun defends the east wall during the wave",
       "rewardDe": "Ostgeschütz deckt die Ostmauer während der Welle",
       "repeatable": false,
@@ -1613,8 +1608,8 @@
       "placeNameEn": "Post Relief",
       "placeNameDe": "Post Relief",
       "placeImageId": "halle",
-      "summaryEn": "Gun, clock, speakers. None of it works. Pick one.",
-      "summaryDe": "Geschütz, Uhr, Lautsprecher. Nichts davon läuft. Such dir eins aus.",
+      "summaryEn": "Gun, clock, speakers. None of it works. Repair all three — the order is up to you.",
+      "summaryDe": "Geschütz, Uhr, Lautsprecher. Nichts davon läuft. Repariere alle drei. Die Reihenfolge bestimmst du.",
       "rewardEn": "Tower bell gives early warning for every wave front",
       "rewardDe": "Turmglocke warnt rechtzeitig vor jeder Front",
       "repeatable": false,
@@ -1646,7 +1641,7 @@
         },
         {
           "type": "trigger_sound",
-          "target": "speakers_on",
+          "target": "world_speaker_hum",
           "floatValue": 0.8
         },
         {
@@ -1774,8 +1769,8 @@
       "placeNameEn": "Post Relief",
       "placeNameDe": "Post Relief",
       "placeImageId": "halle",
-      "summaryEn": "Gun, clock, speakers. None of it works. Pick one.",
-      "summaryDe": "Geschütz, Uhr, Lautsprecher. Nichts davon läuft. Such dir eins aus.",
+      "summaryEn": "Gun, clock, speakers. None of it works. Repair all three — the order is up to you.",
+      "summaryDe": "Geschütz, Uhr, Lautsprecher. Nichts davon läuft. Repariere alle drei. Die Reihenfolge bestimmst du.",
       "rewardEn": "Reload bonus in the courtyard during the wave",
       "rewardDe": "Nachladebonus im Hof während der Welle",
       "repeatable": false,
@@ -1902,7 +1897,7 @@
             },
             {
               "type": "trigger_sound",
-              "target": "patience_music",
+              "target": "world_speaker_hum",
               "floatValue": 0.85
             },
             {
@@ -2462,7 +2457,7 @@
         },
         {
           "type": "trigger_sound",
-          "target": "ending_music",
+          "target": "ui_quest_update",
           "floatValue": 0.9
         },
         {
@@ -2551,8 +2546,8 @@
       "placeNameEn": "Post Relief",
       "placeNameDe": "Post Relief",
       "placeImageId": "halle",
-      "summaryEn": "Gun, clock, speakers. None of it works. Pick one.",
-      "summaryDe": "Geschütz, Uhr, Lautsprecher. Nichts davon läuft. Such dir eins aus.",
+      "summaryEn": "Gun, clock, speakers. None of it works. Repair all three — the order is up to you.",
+      "summaryDe": "Geschütz, Uhr, Lautsprecher. Nichts davon läuft. Repariere alle drei. Die Reihenfolge bestimmst du.",
       "rewardEn": "Each repair changes the outpost",
       "rewardDe": "Jede Reparatur verändert den Außenposten",
       "memberQuestIds": [

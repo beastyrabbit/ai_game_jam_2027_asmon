@@ -417,6 +417,9 @@ struct FOutpostReplicatedWaveState
 	UPROPERTY() int32 RemainingEnemies = 0;
 	UPROPERTY() float RetryRemainingSeconds = 0.f;
 	UPROPERTY() int32 AttemptNumber = 0;
+	/** Review a736475 Finding 9: visible wave failure notice replicated for HUD/subtitle display. */
+	UPROPERTY() FString FailNoticeEn;
+	UPROPERTY() FString FailNoticeDe;
 };
 
 /** Replicated lighting preset triggered by quest/wave effects (applied on clients and late joiners). */
@@ -1053,6 +1056,8 @@ private:
 		float EastGunTimer = 0.f;
 		int32 BreachCount = 0;
 		int32 AttemptNumber = 0;
+		FString FailNoticeEn;
+		FString FailNoticeDe;
 		TArray<FWaveSpawnRuntime> StageSpawns;
 		TArray<FWaveEnemyEntry> SpawnedEnemies;
 	};
