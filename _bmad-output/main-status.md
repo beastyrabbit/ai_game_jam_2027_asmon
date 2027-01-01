@@ -74,6 +74,7 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | Testszene mit echten Räumen | Graue Räume (`graybox.json` auf `jam/welt`), Unreal ist gebaut | Räume fertig, wartet auf Unreal |
 | Schießraum spielen | Unreal ist gebaut | Bau läuft |
 | Implementierung des Kerns | Schießraum gefällt dem User, Testszene besteht | wartet auf den Schießraum |
+| Lebendige Welt: Bulldozer, Arbeitsszenen, Patrouillen | Räume und Schießen stimmen, KI-Begleiter für Patrouillen | geplant in `spieldetails/lebendige-welt.md` |
 | Interface in Unreal | Stil gewählt, Unreal ist gebaut | wartet auf Unreal |
 | Stimmen, Musik, Geräusche | Texte sind fertig. Musik und Stimmen brauchen ein bezahltes Werkzeug | später, Platzhalter reichen |
 | Trailer | spielbarer Kern | später |

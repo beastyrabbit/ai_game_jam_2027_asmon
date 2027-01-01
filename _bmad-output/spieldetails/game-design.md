@@ -490,6 +490,7 @@ Vorläufige Vorgabe der Technik: Bodenangriffe bestehen aus Kreis, Kegel, Linie 
 
 Es gilt die ausgearbeitete und vom User freigegebene Fassung in `_bmad-output/story/`: [Geschichte](../story/geschichte.md), [Figuren](../story/figuren.md), [Hauptquests](../story/hauptquests.md), [Nebenquests](../story/nebenquests.md). Das frühere [Gerüst](story-und-quests.md) bleibt nur für die Nebenquests N6 bis N10 wichtig.
 
+- **Lebendige Welt:** NPCs arbeiten, laufen Patrouille und kämpfen auch ohne den Spieler. [User] Einzelheiten und Grenzen in [Lebendige Welt](lebendige-welt.md).
 - 50 Nebenquests, sechs wiederholbare Aufträge und kleine Ereignisse unterwegs stehen in den [Nebenquests](../story/nebenquests.md). Sie gehören nicht zum Kern.
 - Für den Wiederspielwert: Schießstand N17 und endlose Wellen N36, beide mit Bestenliste. Die Liste ist zuerst nur lokal und braucht weder Server noch Konto. Der Schießstand ist zugleich der Ort, an dem man neue Waffen ausprobiert. [Story, Ort zum Ausprobieren: Thread]
 - Der Spieler heißt für alle **Spare** und spricht nicht. Seinen eigenen Namen sehen nur andere Spieler.
