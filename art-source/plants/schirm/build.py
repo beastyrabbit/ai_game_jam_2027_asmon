@@ -5,26 +5,36 @@ from mathutils.kdtree import KDTree
 exec((src / "schirm/form.py").read_text())
 cache = Path(sys.argv[-1]).resolve()
 head = V((-1.724596, 0.18027, 9.780429))
-ob, hulls, lines, spine = sculpt(720, head)
+compact = "compact" in sys.argv
+family = sys.argv[sys.argv.index("compact") + 1] if compact else "Schirm"
+if family == "Hohl":
+    exec((src / "hollow.py").read_text())
+else:
+    assert family == "Schirm"
+ob, hulls, lines, spine = sculpt(720, head, compact, family)
 print("Ready", flush=True)
 exec((src / "schirm/carve.py").read_text())
 study = "draft" in sys.argv
 levels = [
     sections(i, n)
-    for i, n in enumerate([86000, 22100, 7300, 1620])
+    for i, n in enumerate(
+        [56000, 14200, 4400, 1100] if compact else [86000, 22100, 7300, 1620]
+    )
     if not study or not i
 ]
 bpy.data.objects.remove(ob, do_unlink=True)
 mat = bpy.data.materials.new("M_Schirmrinde")
 for i, name in enumerate(["Stamm", "Wurzel"]):
-    key = "SM_Schirm_" + name
+    key = "SM_" + family + "_" + name
     if study:
         levels[0][i].mesh(key + "_LOD0", 100)
     else:
-        folder = out / "schirm"
+        folder = out / ("waldholz" if compact else "schirm")
         folder.mkdir(exist_ok=True)
         export(key, [pair[i] for pair in levels], folder)
-if not study:
+if compact and not study:
+    (folder / (family + ".json")).write_text(json.dumps(report, indent=2) + "\n")
+elif not study:
     from copy import copy
 
     def alternate(pair, index):
@@ -69,4 +79,4 @@ if not study:
         )
         group.location.x = 740
     (docs / "schirm.json").write_text(json.dumps(report, indent=2) + "\n")
-save_scene(str(cache / "Schirm.blend"), (0, 0, 340), 1120)
+save_scene(str(cache / (family + ".blend")), (0, 0, 340), 1120)

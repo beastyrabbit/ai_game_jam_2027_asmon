@@ -16,8 +16,9 @@ wood = next(o for o in sc.objects if o.name.startswith("SM_Nah_Hohlstamm_"))
 root = next(o for o in sc.objects if o.name.startswith("SM_Nah_Wurzel_"))
 material = wood.data.materials[0]
 exec((src / "schirm/bark.py").read_text())
-with bpy.data.libraries.load(str(cache / "Schirm.blend"), link=False) as (a, b):
-    b.meshes = ["SM_Schirm_Stamm_LOD0", "SM_Schirm_Wurzel_LOD0"]
+family = sys.argv[sys.argv.index("compact") + 1] if "compact" in sys.argv else "Schirm"
+with bpy.data.libraries.load(str(cache / (family + ".blend")), link=False) as (a, b):
+    b.meshes = [f"SM_{family}_{piece}_LOD0" for piece in ("Stamm", "Wurzel")]
 
 
 def place(mesh):
@@ -27,10 +28,10 @@ def place(mesh):
 
 
 trees = {
-    "Schirm": [place(m) for m in b.meshes],
-    "Hohl": [place(wood.data), place(root.data)],
+    family: [place(m) for m in b.meshes],
+    "Referenz": [place(wood.data), place(root.data)],
 }
-for o in trees["Schirm"]:
+for o in trees[family]:
     o.data.materials[0] = material
 soil = place(bpy.data.meshes["Shore"].copy())
 soilmat = soil.data.materials[0].copy()
@@ -101,7 +102,7 @@ for key, pair in trees.items():
             m.scale = (rng.uniform(0.52, 1.31),) * 3
             moss.append(m)
     for name, height, distance, lens in [("Fuss", 116, 300, 20), ("Haut", 338, 50, 40)]:
-        m = pair[int(key == "Hohl" and name == "Fuss")].data
+        m = pair[int(key == "Referenz" and name == "Fuss")].data
         tree = BVHTree.FromPolygons(
             [v.co for v in m.vertices],
             [p.vertices[:] for p in m.polygons if p.material_index == 0],
@@ -130,7 +131,8 @@ for key, pair in trees.items():
         camera.location = (0, -distance, hit.z)
         camera.rotation_euler = V((0, 1, 0)).to_track_quat("-Z", "Y").to_euler()
         camera.data.lens = lens
-        sc.render.filepath = str(cache / (key + name + ".png"))
+        label = "Hohl" if key == "Referenz" else key
+        sc.render.filepath = str(cache / (label + name + ".png"))
         print(key, name, hit, flush=True)
         bpy.ops.render.render(write_still=True)
 

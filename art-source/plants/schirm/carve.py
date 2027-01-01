@@ -2,8 +2,7 @@
 
 from mathutils.bvhtree import BVHTree
 
-# The first trace is the bole. Each major root is followed by six small forks.
-paths = [lines[0]] + [lines[1 + 7 * i] for i in range(6)]
+paths = lines
 tree = KDTree(sum(map(len, paths)))
 samples = []
 for j, path in enumerate(paths):
@@ -39,7 +38,17 @@ for z, x, r in [
     (5.15, 0.25, 0.064),
     (6.67, 0.15, 0.14),
 ]:
-    hit, n, _, _ = surface.ray_cast(V((spine(z / head.z).x + x, -4, z)), V((0, 1, 0)))
+    hit, n, _, _ = surface.ray_cast(
+        V(
+            (
+                (spine(z / head.z).x if family == "Schirm" else (1.2 if z < 4 else 2.2))
+                + x,
+                -4,
+                z,
+            )
+        ),
+        V((0, 1, 0)),
+    )
     if hit:
         scars.append((hit, r))
 mesh = ob.data
@@ -126,6 +135,20 @@ def sections(level, goal):
         ratio = ((u - x) ** 2 + (v - y) ** 2) ** 0.5 / max(0.001, edge.calc_length())
         if ratio > 1.46 or ratio < 0.145:
             borders.update((a, b))
+    if compact:
+        # Project bark across folds when the cylindrical chart collapses or shears.
+        for face in bm.faces:
+            a, b, c = face.verts
+            u, v, _ = tex[a]
+            x, y, _ = tex[b]
+            i, j, _ = tex[c]
+            area = abs((x - u) * (j - v) - (y - v) * (i - u))
+            if (
+                area < 0.31 * face.calc_area()
+                or area > 1.18 * face.calc_area()
+                or any(e.calc_face_angle() > 0.91 for e in face.edges)
+            ):
+                borders.update(face.verts)
     kd = KDTree(len(borders))
     for v in borders:
         kd.insert(v.co, v.index)
@@ -141,7 +164,7 @@ def sections(level, goal):
         for v in f.verts:
             if v not in ids[idx]:
                 t = min(1, kd.find(v.co)[2] / 0.23)
-                weight = t * t * (3 - 2 * t)
+                weight = t * t * (3 - 2 * t) * (0.83 if compact else 1)
                 i = part.point(v.co.copy(), 0, 0.5, 0.5)
                 ids[idx][v] = i
                 part.wind[i] = (0, 0, 0, weight)

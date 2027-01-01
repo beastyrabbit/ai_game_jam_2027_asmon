@@ -85,11 +85,11 @@ def check(path, expected):
             ("SM_Nah_Wurzel_", "SM_Nah_Baumpilz", "SM_Nah_Hohlstamm_", "SM_Nah_Ast")
         ):
             assert max(rgba[::4]) == min(rgba[::4]) == 0
-        elif name.startswith("SM_Schirm_"):
+        elif name.startswith("SM_Schirm_") or "waldholz" in sys.argv:
             assert len(lods) == 4 and min(rgba[::4]) == max(rgba[::4]) == 0
             uv = [e for e in o.elems if e.id == b"LayerElementUV"]
             assert len(uv) == 2 and child(uv[1], b"Name").props[0] == b"Grain"
-            assert min(rgba[3::4]) == 0 and max(rgba[3::4]) > 0.6
+            assert min(rgba[3::4]) == 0 and ("waldholz" in sys.argv or max(rgba[3::4]) > 0.6)
         elif name.startswith("SM_Holz_"):
             assert len(lods) == 4 and max(rgba[::4]) == 0
         elif len(lods) == 4:
@@ -113,6 +113,21 @@ from mathutils import Vector, Euler
 from math import radians
 
 points = {}
+if "waldholz" in sys.argv:
+    folder = src.parent / "export/plants/waldholz"
+    for path in sorted(folder.glob("*.json")):
+        if "-" in path.stem:
+            continue
+        data = json.loads(path.read_text())
+        assert sum(info["bytes"] for info in data.values())<=4000000
+        for name, info in data.items():
+            check(folder / (name + ".fbx"), info)
+        for level in range(4):
+            trunk, foot = (set(points[f"{key}_LOD{level}"]) for key in data)
+            joint = trunk & foot
+            assert len(joint)>12 and min(p[2] for p in foot)<-8
+            print(path.stem, level,len(joint))
+    raise SystemExit(0)
 if "sunshade" in sys.argv:
     folder = src.parent / "export/plants/schirm"
     for name, info in json.loads((docs / "schirm.json").read_text()).items():

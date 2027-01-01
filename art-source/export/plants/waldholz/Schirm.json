@@ -1,0 +1,24 @@
+{
+  "SM_Schirm_Stamm": {
+    "triangles": [
+      40683,
+      10502,
+      3117,
+      695
+    ],
+    "bytes": 2311900,
+    "collision": 36,
+    "height_cm": 984
+  },
+  "SM_Schirm_Wurzel": {
+    "triangles": [
+      15315,
+      3698,
+      1283,
+      405
+    ],
+    "bytes": 909100,
+    "collision": 19,
+    "height_cm": 107
+  }
+}
