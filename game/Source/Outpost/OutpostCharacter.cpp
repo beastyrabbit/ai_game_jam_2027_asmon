@@ -228,33 +228,74 @@ void AOutpostCharacter::UnbindInventoryUpdates()
 	BoundInventory.Reset();
 }
 
+bool AOutpostCharacter::HasEquippedMainWeapon() const
+{
+	// Shooting range keeps both rifle and pistol immediately testable; in the real graybox game inventory is authoritative.
+	const AOutpostGameState* GS = GetWorld() ? GetWorld()->GetGameState<AOutpostGameState>() : nullptr;
+	if (!GS || !GS->IsUsingGraybox())
+	{
+		return true;
+	}
+	if (const UOutpostInventoryComponent* Inv = AOutpostPlayerState::FindInventory(this))
+	{
+		if (!Inv->GetEquippedItems().IsEmpty())
+		{
+			return Inv->ResolveMainWeaponForSet(Inv->GetActiveWeaponSet()) != nullptr;
+		}
+	}
+	return true;
+}
+
 void AOutpostCharacter::SyncAmmoWithInventory()
 {
 	if (Ammo.Num() < 2)
 	{
 		return;
 	}
-	// If the equipped main weapon in the inventory changed (e.g. Karabiner -> Patience or weapon set swap),
-	// refresh slot 0 ammo and cancel any reload from the previous weapon.
-	const FOutpostWeaponDef& MainDef = WeaponForSlot(0);
-	const FName CurrentMainId(*MainDef.Id);
-	if (!CachedMainWeaponDefId.IsNone() && CachedMainWeaponDefId != CurrentMainId)
+	const bool bHasMain = HasEquippedMainWeapon();
+	if (!bHasMain)
 	{
-		CachedMainWeaponDefId = CurrentMainId;
-		CancelReload();
-		bServerReloadPending = false;
-		BurstShots = 0;
-		const int32 NewMagCap = GetEffectiveMagazineCapacity(0);
-		const int32 NewReserve = ResolveWeaponReserve(MainDef);
-		Ammo[0] = {NewMagCap, NewReserve};
-		if (HasAuthority())
+		bHadEquippedMainWeapon = false;
+		CachedMainWeaponDefId = NAME_None;
+		if (WeaponIndex == 0)
 		{
-			ClientAmmo(0, Ammo[0].Magazine, Ammo[0].Reserve);
+			CancelReload();
+			bServerReloadPending = false;
+			bTrigger = false;
+			BurstShots = 0;
+			WeaponIndex = 1;
 		}
 	}
-	else if (CachedMainWeaponDefId.IsNone())
+	else
 	{
-		CachedMainWeaponDefId = CurrentMainId;
+		// If the equipped main weapon in the inventory changed (or was just handed over in H1/H7),
+		// refresh slot 0 ammo, cancel any previous reload, and auto-select slot 0 on first grant.
+		const FOutpostWeaponDef& MainDef = WeaponForSlot(0);
+		const FName CurrentMainId(*MainDef.Id);
+		const bool bNewlyEquippedMain = !bHadEquippedMainWeapon;
+		bHadEquippedMainWeapon = true;
+		if (bNewlyEquippedMain || (!CachedMainWeaponDefId.IsNone() && CachedMainWeaponDefId != CurrentMainId))
+		{
+			CachedMainWeaponDefId = CurrentMainId;
+			CancelReload();
+			bServerReloadPending = false;
+			BurstShots = 0;
+			const int32 NewMagCap = GetEffectiveMagazineCapacity(0);
+			const int32 NewReserve = ResolveWeaponReserve(MainDef);
+			Ammo[0] = {NewMagCap, NewReserve};
+			if (HasAuthority())
+			{
+				ClientAmmo(0, Ammo[0].Magazine, Ammo[0].Reserve);
+			}
+			if (bNewlyEquippedMain && WeaponIndex == 1)
+			{
+				WeaponIndex = 0;
+			}
+		}
+		else if (CachedMainWeaponDefId.IsNone())
+		{
+			CachedMainWeaponDefId = CurrentMainId;
+		}
 	}
 
 	for (int32 i = 0; i < Ammo.Num(); ++i)
@@ -1036,7 +1077,7 @@ void AOutpostCharacter::MulticastShot_Implementation(FVector_NetQuantize End)
 
 void AOutpostCharacter::ServerShoot_Implementation(uint8 Index, FVector_NetQuantize End, AOutpostEnemy* Enemy, uint8 Part, uint8 EnemyGeneration)
 {
-	if (!Ammo.IsValidIndex(Index) || !IsAlive())
+	if (!Ammo.IsValidIndex(Index) || !IsAlive() || (Index == 0 && !HasEquippedMainWeapon()))
 	{
 		return;
 	}
@@ -1231,6 +1272,10 @@ void AOutpostCharacter::CancelReload()
 
 void AOutpostCharacter::SelectWeapon(int32 Index)
 {
+	if (Index == 0 && !HasEquippedMainWeapon())
+	{
+		return;
+	}
 	if (Ammo.IsValidIndex(Index) && Index != WeaponIndex && IsAlive())
 	{
 		CancelReload();
@@ -1246,6 +1291,10 @@ void AOutpostCharacter::SelectWeapon(int32 Index)
 
 void AOutpostCharacter::ServerSelectWeapon_Implementation(uint8 Index)
 {
+	if (Index == 0 && !HasEquippedMainWeapon())
+	{
+		return;
+	}
 	if (Ammo.IsValidIndex(Index))
 	{
 		bServerReloadPending = false;

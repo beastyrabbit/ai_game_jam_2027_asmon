@@ -49,6 +49,8 @@ public:
 	EOutpostWeightClass GetWeightClass() const;
 	int32 GetKills() const { return Kills; }
 	const FOutpostWeaponDef& Weapon() const;
+	/** True when the active weapon set carries a main weapon in inventory (or in the shooting range / tests without graybox). */
+	bool HasEquippedMainWeapon() const;
 	/** Resolves the weapon stats for slot 0 (equipped main weapon from inventory) or slot 1 (sidearm pistol). */
 	const FOutpostWeaponDef& WeaponForSlot(int32 SlotIndex) const;
 	/** Maps an inventory item DefId to the matching weapons.json Id (keeping assault_rifle for karabiner and gating patience). */
@@ -197,6 +199,7 @@ private:
 
 	TArray<FAmmo> Ammo;
 	FName CachedMainWeaponDefId;
+	bool bHadEquippedMainWeapon = false;
 	bool bTrigger = false;
 	bool bAim = false;
 	bool bSprint = false;
