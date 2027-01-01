@@ -12516,6 +12516,150 @@
     1.1,
     1.42
    ]
+  },
+  {
+   "mesh": "SM_Descent_Schleusenrippe",
+   "cm": [
+    -5350,
+    -250,
+    -600
+   ],
+   "zone": "nest1_schleuse",
+   "yaw": 180,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Descent_Schleusenrippe",
+   "cm": [
+    -5650,
+    -250,
+    -600
+   ],
+   "zone": "nest1_schleuse",
+   "yaw": 180,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Descent_Schleusenrippe",
+   "cm": [
+    -5950,
+    -250,
+    -600
+   ],
+   "zone": "nest1_schleuse",
+   "yaw": 180,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Descent_Schleusenrippe",
+   "cm": [
+    -6250,
+    -250,
+    -600
+   ],
+   "zone": "nest1_schleuse",
+   "yaw": 180,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Descent_Schleusenrippe",
+   "cm": [
+    -6550,
+    -250,
+    -600
+   ],
+   "zone": "nest1_schleuse",
+   "yaw": 180,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Descent_Schleusenrippe",
+   "cm": [
+    -6850,
+    -250,
+    -600
+   ],
+   "zone": "nest1_schleuse",
+   "yaw": 180,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Descent_Schleusenrippe",
+   "cm": [
+    -5350,
+    250,
+    -600
+   ],
+   "zone": "nest1_schleuse",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Descent_Schleusenrippe",
+   "cm": [
+    -5650,
+    250,
+    -600
+   ],
+   "zone": "nest1_schleuse",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Descent_Schleusenrippe",
+   "cm": [
+    -5950,
+    250,
+    -600
+   ],
+   "zone": "nest1_schleuse",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Descent_Schleusenrippe",
+   "cm": [
+    -6250,
+    250,
+    -600
+   ],
+   "zone": "nest1_schleuse",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Descent_Schleusenrippe",
+   "cm": [
+    -6550,
+    250,
+    -600
+   ],
+   "zone": "nest1_schleuse",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0
+  },
+  {
+   "mesh": "SM_Descent_Schleusenrippe",
+   "cm": [
+    -6850,
+    250,
+    -600
+   ],
+   "zone": "nest1_schleuse",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0
   }
  ],
  "collision": "graybox unless useUCX",
@@ -13935,6 +14079,10 @@
   "SM_Quartier_Waesche": [
    620,
    1550
+  ],
+  "SM_Descent_Schleusenrippe": [
+   580,
+   1340
   ]
  },
  "views": [

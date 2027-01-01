@@ -402,6 +402,30 @@ def stack(p):
     cult.hull(p, (-0.14, -0.196, 0), (0.14, 0.196, 0.14))
 
 
+def lining(p):
+    # A rib over the ceramic wall, with a sealed waist-high service channel.
+    for h, width, material in ((0.29, 0.145, D), (0.392, 0.032, B), (1.19, 0.107, M), (1.26, 0.022, B)):
+        p.box(material, (0, 0.037, h), (2.987, 0.052, width))
+    for sign in (-1, 1):
+        path = [(sign * (1.39 - 0.463 * t**4), 0.064 + 0.074 * t**3, 0.054 + 3.625 * t) for t in steps(p.N)]
+        pipe(p, C, path, 0.073, 8)
+        if p.lod < 2:
+            pipe(p, B, [(x - sign * 0.064, y + 0.041, z) for x, y, z in path], 0.016, 6)
+            for h in (0.293, 1.22, 2.875):
+                block(p, B, (sign * (1.39 - 0.463 * (h / 3.68) ** 4), 0.072, h), (0.198, 0.146, 0.119))
+        if not p.lod:
+            for i in range(3):
+                p.box("Restlicht", (sign * (0.88 + 0.102 * i), 0.071, 1.193), (0.061, 0.018, 0.036))
+    block(p, D, (0, 0.054, 0.78), (0.987, 0.076, 0.624), radius=0.034)
+    block(p, M, (0, 0.098, 0.78), (0.845, 0.034, 0.446), radius=0.014)
+    for i in range(7 if not p.lod else 4):
+        p.box(B, (0, 0.121, 0.618 + i * (0.054 if not p.lod else 0.108)), (0.807, 0.026, 0.023))
+    if not p.lod:
+        for x in (-0.446, 0.446):
+            for h in (0.521, 1.041):
+                nut(p, (x, 0.091, h), (0, 1, 0), 0.021)
+
+
 def segment(p):
     dz = -20 / 54
     for m, r0, r1, z, h in (
@@ -423,6 +447,21 @@ def segment(p):
         for t in (0.91, 1.05):
             p.arc(B, r + s * t - 0.023, r + s * t + 0.023, -0.01, 0.009, 0, 10, dz=dz)
         p.box(C, polar(r, 0.39, 2.37), (0.21, 0.105, 4.34), 0.39)
+        if p.lod < 2:
+            # Mineral water channels, their collars and a covered guide light along the descent.
+            for z in (0.52, 3.667):
+                p.arc(B, r + s * 0.071 - 0.038, r + s * 0.071 + 0.038, z, z + 0.09, 0, 10, dz=dz)
+                for angle in (1.14, 8.7):
+                    p.box(
+                        M,
+                        polar(r + s * 0.076, angle, z + 0.045 + angle * dz / 10),
+                        (0.132, 0.126, 0.182),
+                        angle,
+                    )
+            p.box(M, polar(r + s * 0.098, 0.39, 1.582), (0.096, 0.183, 0.825), 0.39)
+            p.box("Restlicht", polar(r + s * 0.153, 0.39, 1.58), (0.019, 0.052, 0.628), 0.39)
+            for h in (1.243, 1.921):
+                p.box(B, polar(r + s * 0.144, 0.39, h), (0.054, 0.152, 0.051), 0.39)
     for j in range(4):
         r = 6 + 1.5 * j
         p.arc("Nassstein", r + 0.021, r + 1.478, -0.047, 0.015, 0.09, 9.91, dz=dz)
@@ -452,6 +491,7 @@ KIT = {
     "Gesuche": requests,
     "Briefstapel": stack,
     "Schacht": segment,
+    "Schleusenrippe": lining,
 }
 
 
@@ -729,6 +769,9 @@ def build(w):
     quarters(w)
     airlock(w)
     shaft(w)
+    import fittings
+
+    fittings.sluice(w.data)
 
 
 def check(w):

@@ -33,10 +33,10 @@ def update(root, group):
             data["teile"][key] = row
         data["bytes"] = sum(o["bytes"] for o in data["teile"].values())
         layout = read(dest / "hof.json")["instances"] if prefix == "Hoch" else read(dest / "teile.json")
-        if folder == "landing":
+        if folder in ("landing", "descent"):
             listed = {i["mesh"] for i in layout}
             for key in sorted(items):
-                mesh = f"SM_Landing_{key}"
+                mesh = f"SM_{prefix}_{key}"
                 if mesh not in listed:
                     layout.append(dict(layout[0], mesh=mesh, cm=[len(layout) * 800, 0, 0]))
             write(dest / "teile.json", layout)
@@ -106,6 +106,18 @@ def update(root, group):
         data = read(manifest)
         fittings.place(data)
         write(manifest, data)
+    if group == "unten":
+        manifest = ART / "descent/szene.json"
+        data = read(manifest)
+        fittings.sluice(data)
+        write(manifest, data)
+    if group == "nest":
+        for file in ART.glob("*/material.json"):
+            data = read(file)
+            for k, recipe in recipes.items():
+                if k in data and ("coat" in recipe or k == "M_Elfenbein"):
+                    data[k] = recipe
+            write(file, data)
     if group == "hof":
         manifest = ART / "zustaende/fertig.json"
         data = read(manifest)

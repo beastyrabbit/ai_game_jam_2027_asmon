@@ -74,3 +74,22 @@ def preview(root, used, parts):
         for obj in made:
             bpy.data.objects.remove(obj, do_unlink=True)
         parts[key] = (bpy.data.objects.new(key + "_detail", mesh), boxes)
+
+
+def sluice(data):
+    key = "SM_Descent_Schleusenrippe"
+    if any(row["mesh"] == key for row in data["instances"]):
+        return
+    for side in (-1, 1):
+        for i in range(6):
+            data["instances"].append(
+                {
+                    "mesh": key,
+                    "cm": [-5350 - 300 * i, 250 * side, -600],
+                    "zone": "nest1_schleuse",
+                    "yaw": 0 if side == 1 else 180,
+                    "pitch": 0,
+                    "roll": 0,
+                }
+            )
+    data.setdefault("lodDistanceCm", {})[key] = [580, 1340]

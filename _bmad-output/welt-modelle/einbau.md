@@ -53,7 +53,7 @@ Die trockene Keramik verwendet Rauheit 0,83 und kein Metall. Bei stark gestreckt
 
 ## Kosten
 
-**111.830.549 Bytes** liegen im Weltexport einschließlich grauer Testdateien und JSON. Davon entfallen 44.317.188 Bytes auf 167 Spiel-FBX, 2.541.180 auf graue FBX, 63.224.553 auf PNG und 1.747.628 auf JSON. Die Spielmodelle enthalten über alle drei Stufen zusammen 1.553.828 Dreiecke. Das gepackte Spiel ist für die Welt ohne Pflanzen auf **70,6–128,5 MB** geschätzt. Ziel sind höchstens 130 MB. Bildrate und Paketgröße sind in Unreal zu messen.
+**112.015.492 Bytes** liegen im Weltexport einschließlich grauer Testdateien und JSON. Davon entfallen 44.499.952 Bytes auf 168 Spiel-FBX, 2.541.180 auf graue FBX, 63.224.553 auf PNG und 1.749.807 auf JSON. Die Spielmodelle enthalten über alle drei Stufen zusammen 1.560.640 Dreiecke. Das gepackte Spiel ist für die Welt ohne Pflanzen auf **70,7–128,8 MB** geschätzt. Ziel sind höchstens 130 MB. Bildrate und Paketgröße sind in Unreal zu messen.
 
 Die Tabelle zählt je Bereich die dort benötigten Welt-FBX einmal. Gemeinsame Dateien kommen in mehreren Zeilen vor. Die Dreiecke zählen alle Platzierungen einschließlich der direkt gesetzten Pflanzen und ausgeblendeten Teile, ohne Sichtfilter. Die drei Hofzustände sind Alternativen. Die externen A1-Baumteile und die zusätzliche Umgebung sind separat.
 
@@ -65,7 +65,7 @@ Die Tabelle zählt je Bereich die dort benötigten Welt-FBX einmal. Gemeinsame D
 | Hof als Ruine | 1.097 | 4.205.712 | 2.831.246 | 511.984 | 173.180 |
 | Hof als Vorposten | 332 | 7.903.216 | 929.584 | 272.834 | 85.616 |
 | Hof fertig | 657 | 13.169.420 | 1.986.300 | 624.302 | 197.784 |
-| Porter bis Schacht | 773 | 7.012.248 | 1.475.078 | 548.552 | 201.998 |
+| Porter bis Schacht | 785 | 7.195.012 | 1.595.798 | 584.648 | 204.878 |
 | Höhle | 442 | 6.955.208 | 1.125.140 | 348.170 | 120.360 |
 
 [Messwerte je Ordner und Szene](messwerte-einbau.json) mit [check_install.py](../../art-source/world/check_install.py) gegen die tatsächlichen Dateien prüfen. Das Skript liest auch die Pflanzenmesswerte. Bei getrennter Pflanzenbibliothek den Ordner mit models.json und species.json als Argument übergeben. Die Abschätzung stammt aus [budget.py](../../art-source/world/budget.py).

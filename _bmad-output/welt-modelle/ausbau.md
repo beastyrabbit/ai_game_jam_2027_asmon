@@ -35,3 +35,9 @@ Die fünf Arbeitsleuchten im fertigen Hof strahlen breiter und heller, mit wenig
 [Halle des Porters](pruefbilder/hoch-halle-neu.webp)
 
 9 FBX mit 1.612.780 Bytes. Gesamtstand 70,6–128,5 MB geschätzt. Die Bruchstellen an den Stützen sind mit einzelnen Messingklammern eingefasst. Drei Linien folgen den Torbögen, Glaseinsätze und helle Wandfelder heben die Durchgänge hervor. Die spiegelnden Stellen auf dem Boden sind Wasser. Bruchstücke, Rampe und Schalter sind an ihren bisherigen Orten geblieben.
+
+## Schleuse und Wurzelschacht
+
+[Schleuse und Wurzelschacht](pruefbilder/hoch-unten-neu.webp)
+
+3 FBX mit 367.412 Bytes. Gesamtstand 70,7–128,8 MB geschätzt. Zwölf schmale Wandrippen mit Luftschlitzen und eingefasstem Führungslicht sitzen vor den alten Wänden. Ihre Einträge stehen am Ende der Liste. Sie erhalten keine neue Spielkollision. Im Schacht folgen zwei Kanäle mit Haltern der Steigung. Die Wegeprüfung, die Durchgangshöhe und die Sicht durch den Schacht bestehen weiterhin.

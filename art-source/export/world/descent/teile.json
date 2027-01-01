@@ -185,5 +185,16 @@
   "pitch": 0.0,
   "yaw": -0.0,
   "roll": 0.0
+ },
+ {
+  "mesh": "SM_Descent_Schleusenrippe",
+  "cm": [
+   13600,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
  }
 ]

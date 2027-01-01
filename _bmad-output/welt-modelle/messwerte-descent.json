@@ -146,19 +146,28 @@
   },
   "Schacht": {
    "dreiecke": [
-    2024,
-    1064,
+    3480,
+    1464,
     584
    ],
    "kollision": 4,
-   "bytes": 136236
+   "bytes": 178044
+  },
+  "Schleusenrippe": {
+   "dreiecke": [
+    3508,
+    1208,
+    240
+   ],
+   "kollision": 0,
+   "bytes": 140956
   }
  },
- "bytes": 2879932,
- "instanzen": 17,
+ "bytes": 3062696,
+ "instanzen": 18,
  "hof_dreiecke": [
-  70254,
-  27130,
-  9968
+  75218,
+  28738,
+  10208
  ]
 }

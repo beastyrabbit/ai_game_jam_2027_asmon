@@ -1,5 +1,5 @@
 {
-  "exportBytes": 111830549,
+  "exportBytes": 112015492,
   "kits": {
     "bastion": {
       "bytes": 2299479,
@@ -44,16 +44,16 @@
       ]
     },
     "descent": {
-      "bytes": 7053290,
+      "bytes": 7238233,
       "files": {
         ".png": 3976457,
-        ".fbx": 2879932,
-        ".json": 196901
+        ".fbx": 3062696,
+        ".json": 199080
       },
       "triangles": [
-        70254,
-        27130,
-        9968
+        75218,
+        28738,
+        10208
       ]
     },
     "fotos": {
@@ -194,12 +194,12 @@
       ]
     },
     "descent/szene": {
-      "placements": 773,
-      "uniqueWorldFbxBytes": 7012248,
+      "placements": 785,
+      "uniqueWorldFbxBytes": 7195012,
       "triangles": [
-        1475078,
-        548552,
-        201998
+        1595798,
+        584648,
+        204878
       ]
     },
     "brut/hoehle": {

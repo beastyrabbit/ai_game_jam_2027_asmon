@@ -88,3 +88,5 @@ Landedeck und Nordtor mit denselben Werkzeugen. Die freigegebenen Deckteile, das
 Innenhof und Zeichen mit denselben Werkzeugen. Eigene Ergänzungen an den Beschlägen, Küchen- und Werkstattteilen. Wiederverwendung des bereits erfassten Emailleblechs für verwitterte Bauteile. Keine neuen Fremdquellen.
 
 Halle mit neuen Metallklammern, Glas und Bogenprofilen, Geometrie und Vergleichsbilder von Codex mit Python und Blender. Gleiche Werkzeuge und bereits verzeichnete Quellen.
+
+Schleusenrippen, Leitungen, Schachtleuchten und Sichtprüfung mit Blender und Python. Gleiche Werkzeuge und bereits verzeichnete Quellen.
