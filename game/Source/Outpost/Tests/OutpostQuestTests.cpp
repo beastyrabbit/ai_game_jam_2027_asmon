@@ -117,12 +117,15 @@ bool FOutpostQuestDataValidationTest::RunTest(const FString& Parameters)
 		TestTrue(TEXT("enemies.json defines dedicated shepherd"), bHasShepherd);
 	}
 
-	// Verify H2b clock install target is reachable at ground level (foot of ladder) until climbing exists.
+	// Verify H2b clock install target is back up on the western walkway (ladder exists in a387c79) with ground fallbackCm preserved.
 	if (const FOutpostQuestDef* ClockQuest = QuestFile.Quests.FindByPredicate([](const FOutpostQuestDef& Q) { return Q.Id == TEXT("h2b_clock"); }))
 	{
 		const FOutpostQuestObjectiveDef* SpringObj = ClockQuest->Objectives.FindByPredicate(
 			[](const FOutpostQuestObjectiveDef& O) { return O.Id == TEXT("h2b_clock_spring"); });
-		TestTrue(TEXT("h2b_clock_spring install point is reachable at ground level"), SpringObj && SpringObj->Location.Z <= 150.f);
+		TestTrue(TEXT("h2b_clock_spring primary install point is up on the walkway (>= 5500 cm)"),
+			SpringObj && SpringObj->Location.Z >= 5500.f);
+		TestTrue(TEXT("h2b_clock_spring keeps ground fallbackCm at ladder base"),
+			SpringObj && SpringObj->bHasFallbackLocation && SpringObj->FallbackLocation.Z <= 150.f);
 	}
 
 	// Verify wave player scaling math.
@@ -698,10 +701,16 @@ bool FOutpostQuestSaveAndRestoreTest::RunTest(const FString& Parameters)
 			TestEqual(TEXT("Solo offline PlayerKey matches PlayerState inventory owner 'local'"),
 				UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(PlayerChar), FString(TEXT("local")));
 
-			const FOutpostItemInstance* MainWep = Inv->ResolveMainWeaponForSet(Inv->GetActiveWeaponSet());
-			if (TestNotNull(TEXT("Active main weapon exists in inventory"), MainWep))
+			// Review b69f198 Finding 14: Spare starts with sidearm pistol only (no starter main weapon until H1 rifle rack).
+			auto ResolveActiveWeapon = [Inv]() -> const FOutpostItemInstance*
 			{
-				const int32 InvSoulBefore = MainWep->Soul;
+				const FOutpostItemInstance* Main = Inv->ResolveMainWeaponForSet(Inv->GetActiveWeaponSet());
+				return Main ? Main : Inv->ResolveSidearmForSet(Inv->GetActiveWeaponSet());
+			};
+			const FOutpostItemInstance* StarterWep = ResolveActiveWeapon();
+			if (TestNotNull(TEXT("Active starter weapon (pistol) exists in inventory"), StarterWep))
+			{
+				const int32 InvSoulBefore = StarterWep->Soul;
 
 				// Kill Porter (quests.json soulValue = 25) -> inventory weapon soul increases by exact 25 once.
 				AOutpostEnemy* Porter = World->SpawnActor<AOutpostEnemy>(AOutpostEnemy::StaticClass(), FVector(-5400.f, 0.f, 100.f), FRotator::ZeroRotator, SpawnParams);
@@ -712,7 +721,7 @@ bool FOutpostQuestSaveAndRestoreTest::RunTest(const FString& Parameters)
 					Porter->RecordDamageContributor(PlayerChar);
 					Porter->ApplyHit(0, Porter->GetMaxHealth() + 100.f, FVector::ForwardVector, 10.f);
 				}
-				const FOutpostItemInstance* AfterPorter = Inv->ResolveMainWeaponForSet(Inv->GetActiveWeaponSet());
+				const FOutpostItemInstance* AfterPorter = ResolveActiveWeapon();
 				TestEqual(TEXT("Porter kill granted exact 25 soul once through inventory"),
 					AfterPorter ? AfterPorter->Soul : -1, InvSoulBefore + 25);
 
@@ -725,7 +734,7 @@ bool FOutpostQuestSaveAndRestoreTest::RunTest(const FString& Parameters)
 					Brood->RecordDamageContributor(PlayerChar);
 					Brood->ApplyHit(0, Brood->GetMaxHealth() + 100.f, FVector::ForwardVector, 10.f);
 				}
-				const FOutpostItemInstance* AfterBrood = Inv->ResolveMainWeaponForSet(Inv->GetActiveWeaponSet());
+				const FOutpostItemInstance* AfterBrood = ResolveActiveWeapon();
 				TestEqual(TEXT("Brood Mother kill granted exact 100 soul once through inventory"),
 					AfterBrood ? AfterBrood->Soul : -1, InvSoulBefore + 125);
 			}
@@ -1536,8 +1545,8 @@ bool FOutpostQuestReviewRound3Test::RunTest(const FString&)
 			Inv->GetEquippedItem(EOutpostEquipSlot::WeaponSet1Sidearm) != nullptr
 			&& Inv->GetEquippedItem(EOutpostEquipSlot::WeaponSet1Sidearm)->DefId == FName(TEXT("pistole")));
 
-		// Fill the bag until normal ServerGrantItem fails (100% full bag).
-		for (int32 i = 0; i < 120; ++i)
+		// Fill the bag until normal ServerGrantItem fails (items.json maxTotalItems = 600).
+		for (int32 i = 0; i < 700; ++i)
 		{
 			if (Inv->ServerGrantItem(TEXT("helm-leicht"), 1, 0, 1, false) == 0)
 			{
@@ -1548,8 +1557,9 @@ bool FOutpostQuestReviewRound3Test::RunTest(const FString&)
 
 		const FString HeroKey = UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(Char);
 		QuestSys->RegisterOrRestorePlayer(HeroKey, 0);
+		Char->SetActorLocation(FVector(-3800.f, -21200.f, 800.f), false, nullptr, ETeleportType::TeleportPhysics);
 		TestTrue(TEXT("H1 weapon rack interact succeeds even with full bag"),
-			QuestSys->NotifyPlayerInteract(Char, FName(TEXT("h1_rifle_rack"))));
+			QuestSys->NotifyPlayerInteract(Char, NAME_None));
 
 		const FOutpostItemInstance* EquippedCarbine = Inv->GetEquippedItem(EOutpostEquipSlot::WeaponSet1Main);
 		TestTrue(TEXT("H1 rifle rack granted AND equipped karabiner"),
@@ -1560,9 +1570,9 @@ bool FOutpostQuestReviewRound3Test::RunTest(const FString&)
 		// Advance to H7 Patience handover with full bag -> Patience equips AND displaced karabiner survives in bag overflow!
 		QuestSys->JumpToQuest(FName(TEXT("h7_great_wave")), HeroKey, false);
 		QuestSys->CompleteCurrentObjectiveForPlayer(HeroKey); // h7_hold_gate -> h7_take_patience
-		Char->SetActorLocation(FVector(1400.f, 1400.f, 200.f));
+		Char->SetActorLocation(FVector(1400.f, 1400.f, 200.f), false, nullptr, ETeleportType::TeleportPhysics);
 		TestTrue(TEXT("H7 Patience handover succeeds even with full bag"),
-			QuestSys->NotifyPlayerInteract(Char, FName(TEXT("h7_patience_shrine"))));
+			QuestSys->NotifyPlayerInteract(Char, NAME_None));
 
 		const FOutpostItemInstance* EquippedPatience = Inv->GetEquippedItem(EOutpostEquipSlot::WeaponSet1Main);
 		TestTrue(TEXT("H7 shrine granted AND equipped patience"),
@@ -1572,17 +1582,71 @@ bool FOutpostQuestReviewRound3Test::RunTest(const FString&)
 			QuestSys->GetWaveState().bActive && !QuestSys->GetWaveState().bWaitingForResume);
 
 		bool bFoundDisplacedCarbine = false;
+		int64 DisplacedCarbineId = 0;
+		bool bCarbineHasIronSight = false;
 		for (const FOutpostItemInstance& BagItem : Inv->GetBagItems())
 		{
 			if (BagItem.DefId == FName(TEXT("karabiner")))
 			{
 				bFoundDisplacedCarbine = true;
+				DisplacedCarbineId = BagItem.InstanceId;
+				for (const FOutpostWeaponAttachment& Att : BagItem.Attachments)
+				{
+					if (Att.Slot == EOutpostWeaponAttachSlot::Sight && Att.PartDefId == FName(TEXT("visier-eisen")))
+					{
+						bCarbineHasIronSight = true;
+					}
+				}
 				break;
 			}
 		}
 		TestTrue(TEXT("Displaced karabiner preserved in bag overflow (never lost)"), bFoundDisplacedCarbine);
+		TestTrue(TEXT("Displaced karabiner keeps visier-eisen before save"), bCarbineHasIronSight);
 		TestTrue(TEXT("Inventory still has zero duplicates after overflow"), Inv->VerifyNoDuplicates());
 		TestTrue(TEXT("Inventory still has zero overlaps after overflow"), Inv->VerifyNoOverlaps());
+
+		// Review b69f198 Finding 1: save full bag + overflow karabiner and reload into a fresh inventory — SAME InstanceId and sight MUST survive!
+		TestTrue(TEXT("Save overflow inventory to profile"), Inv->SaveToProfile());
+		if (SaveSys)
+		{
+			TestTrue(TEXT("Reload Offline profile from disk"), SaveSys->LoadProfile(EOutpostProfileMode::Offline));
+		}
+		AOutpostPlayerState* FreshPS = World->SpawnActor<AOutpostPlayerState>(AOutpostPlayerState::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, SpawnParams);
+		if (TestNotNull(TEXT("Spawned fresh PlayerState for overflow reload verification"), FreshPS))
+		{
+			UOutpostInventoryComponent* FreshInv = FreshPS->GetInventory();
+			if (TestNotNull(TEXT("Fresh inventory component exists"), FreshInv))
+			{
+				FreshInv->InitializeLoadout(TEXT("local"), true);
+				const FOutpostItemInstance* ReloadedMain = FreshInv->ResolveMainWeaponForSet(0);
+				TestTrue(TEXT("Patience remains equipped after fresh reload"),
+					ReloadedMain != nullptr && ReloadedMain->DefId == FName(TEXT("patience")));
+				bool bFoundReloadedCarbine = false;
+				bool bSameId = false;
+				bool bSameSight = false;
+				for (const FOutpostItemInstance& BagItem : FreshInv->GetBagItems())
+				{
+					if (BagItem.DefId == FName(TEXT("karabiner")) && BagItem.InstanceId == DisplacedCarbineId)
+					{
+						bFoundReloadedCarbine = true;
+						bSameId = true;
+						for (const FOutpostWeaponAttachment& Att : BagItem.Attachments)
+						{
+							if (Att.Slot == EOutpostWeaponAttachSlot::Sight && Att.PartDefId == FName(TEXT("visier-eisen")))
+							{
+								bSameSight = true;
+							}
+						}
+						break;
+					}
+				}
+				TestTrue(TEXT("Overflow karabiner survives fresh reload with exact same InstanceId"), bFoundReloadedCarbine && bSameId);
+				TestTrue(TEXT("Overflow karabiner preserves visier-eisen sight across fresh reload"), bSameSight);
+				TestTrue(TEXT("Reloaded overflow inventory has zero duplicates"), FreshInv->VerifyNoDuplicates());
+				TestTrue(TEXT("Reloaded overflow inventory has zero overlaps"), FreshInv->VerifyNoOverlaps());
+			}
+			FreshPS->Destroy();
+		}
 	}
 
 	// 3. Foreign flags (broodmother_dead, lift_arrived_top, custom) & counters MUST survive quest saves!
@@ -1653,6 +1717,475 @@ bool FOutpostQuestReviewRound3Test::RunTest(const FString&)
 		}
 	}
 	TestTrue(TEXT("H2 lower level defines around 40 normal enemies + Porter (>= 40)"), H2LowerTotal >= 40);
+
+	// 5. Review b69f198 Findings 2-6: strict 90s safety net (no 5s shortcut, stalled line, elapsed persistence),
+	//    per-player bEndingSeen across menu & load, ImportPlayerQuestSave isolation, and single/deferred item grant.
+	QuestSys->ResetAllProgress();
+	DialogSys->ResetDialogState();
+
+	// 5a (Finding 3a): Empty dialog channel MUST NOT trigger ending at 5s or 89s — ONLY at >= 90s!
+	const FString SafetyKey = TEXT("EndingSafetyNetTester");
+	TestTrue(TEXT("Jump to h9_report for 90s safety-net test"), QuestSys->JumpToQuest(TEXT("h9_report"), SafetyKey, false));
+	TestTrue(TEXT("Complete h9_walk_outpost"), QuestSys->CompleteCurrentObjectiveForPlayer(SafetyKey));
+	TestTrue(TEXT("Complete h9_report_foreman"), QuestSys->CompleteCurrentObjectiveForPlayer(SafetyKey));
+	TestTrue(TEXT("Ending is pending after H9 report"), QuestSys->HasPlayerPendingEnding(SafetyKey));
+	DialogSys->ResetDialogState();
+	for (int32 i = 0; i < 40; ++i) { QuestSys->Tick(0.25f); } // 10s
+	TestFalse(TEXT("Ending does NOT activate prematurely after 10s with empty dialog"), QuestSys->HasPlayerReachedEnding(SafetyKey));
+	for (int32 i = 0; i < 316; ++i) { QuestSys->Tick(0.25f); } // +79s = 89.0s total
+	TestFalse(TEXT("Ending does NOT activate just before 90s (89.0s)"), QuestSys->HasPlayerReachedEnding(SafetyKey));
+	for (int32 i = 0; i < 6; ++i) { QuestSys->Tick(0.25f); } // +1.5s = 90.5s total
+	TestTrue(TEXT("90s safety net activates ending just after 90s (90.5s)"), QuestSys->HasPlayerReachedEnding(SafetyKey));
+
+	// 5b (Finding 3b): Truly stalled active dialog line (H9-03 active, never advancing) -> still waits full 90s then activates!
+	QuestSys->ResetAllProgress();
+	DialogSys->ResetDialogState();
+	const FString StalledKey = TEXT("StalledLineTester");
+	TestTrue(TEXT("Jump to h9_report for stalled-line test"), QuestSys->JumpToQuest(TEXT("h9_report"), StalledKey, false));
+	TestTrue(TEXT("Complete h9_walk_outpost (stalled test)"), QuestSys->CompleteCurrentObjectiveForPlayer(StalledKey));
+	TestTrue(TEXT("Complete h9_report_foreman (stalled test)"), QuestSys->CompleteCurrentObjectiveForPlayer(StalledKey));
+	FOutpostDialogActiveSubtitle StalledSub;
+	TestTrue(TEXT("Closing dialog line is actively playing and stalled"), DialogSys->GetCurrentSubtitleForPlayer(StalledKey, StalledSub));
+	// Tick ONLY QuestSys (DialogSys is intentionally not ticked so the active line hangs indefinitely).
+	for (int32 i = 0; i < 356; ++i) { QuestSys->Tick(0.25f); } // 89.0s
+	TestFalse(TEXT("Stalled dialog line does NOT finish ending before 90s"), QuestSys->HasPlayerReachedEnding(StalledKey));
+	for (int32 i = 0; i < 6; ++i) { QuestSys->Tick(0.25f); } // 90.5s
+	TestTrue(TEXT("90s safety net activates ending even when a dialog line hangs"), QuestSys->HasPlayerReachedEnding(StalledKey));
+
+	// 5c (Finding 5): PendingEndingElapsedSeconds survives Save + Load so timer continues instead of resetting to 0!
+	if (SaveSys)
+	{
+		QuestSys->ResetAllProgress();
+		DialogSys->ResetDialogState();
+		SaveSys->DeleteProfile(EOutpostProfileMode::Offline);
+		const FString TimerKey = TEXT("local");
+		TestTrue(TEXT("Jump to h9_report for elapsed-timer save test"), QuestSys->JumpToQuest(TEXT("h9_report"), TimerKey, false));
+		TestTrue(TEXT("Complete h9_walk_outpost (timer save)"), QuestSys->CompleteCurrentObjectiveForPlayer(TimerKey));
+		TestTrue(TEXT("Complete h9_report_foreman (timer save)"), QuestSys->CompleteCurrentObjectiveForPlayer(TimerKey));
+		for (int32 i = 0; i < 180; ++i) { QuestSys->Tick(0.25f); } // 45.0s elapsed
+		TestFalse(TEXT("Not ended at 45s before save"), QuestSys->HasPlayerReachedEnding(TimerKey));
+		TestTrue(TEXT("Save while ending is pending at 45s"), QuestSys->SavePlayerProgressToSaveSubsystem(TimerKey));
+
+		QuestSys->ResetAllProgress();
+		DialogSys->ResetDialogState();
+		TestTrue(TEXT("Reload pending ending save"), SaveSys->LoadProfile(EOutpostProfileMode::Offline));
+		TestTrue(TEXT("LoadPlayerProgressFromSaveSubsystem restores pending ending"), QuestSys->LoadPlayerProgressFromSaveSubsystem(TimerKey, false));
+		TestTrue(TEXT("Ending still pending after reload"), QuestSys->HasPlayerPendingEnding(TimerKey));
+		for (int32 i = 0; i < 176; ++i) { QuestSys->Tick(0.25f); } // +44.0s -> 89.0s total
+		TestFalse(TEXT("Loaded timer has NOT fired yet at 89.0s total"), QuestSys->HasPlayerReachedEnding(TimerKey));
+		for (int32 i = 0; i < 6; ++i) { QuestSys->Tick(0.25f); } // +1.5s -> 90.5s total
+		TestTrue(TEXT("Loaded timer fires at 90.5s total (preserved 45s across reload)"), QuestSys->HasPlayerReachedEnding(TimerKey));
+
+		// 5d (Finding 4): Per-player bEndingSeen persists across Main Menu toggle AND Save/Reload (ending never re-opens!).
+		QuestSys->MarkEndingSeenForPlayer(TimerKey);
+		TestTrue(TEXT("bEndingSeen set for player"), QuestSys->HasPlayerSeenEnding(TimerKey));
+		MenuSys->OpenMainMenu();
+		WorldWrapper.TickTestWorld(0.1f);
+		FOutpostReplicatedQuestSummary MenuEndSum;
+		TestTrue(TEXT("Summary readable in Main Menu"), QuestSys->GetPlayerSummary(TimerKey, MenuEndSum));
+		TestTrue(TEXT("Main Menu does NOT clear bCampaignEnded (prevents HUD from resetting seen flag)"), MenuEndSum.bCampaignEnded);
+		TestTrue(TEXT("Main Menu preserves bEndingSeen"), MenuEndSum.bEndingSeen);
+		TestFalse(TEXT("bShouldShowEnding is false once seen"), MenuEndSum.bShouldShowEnding);
+		MenuSys->CloseMenu();
+		WorldWrapper.TickTestWorld(0.1f);
+		TestTrue(TEXT("Save seen ending state"), QuestSys->SavePlayerProgressToSaveSubsystem(TimerKey));
+
+		QuestSys->ResetAllProgress();
+		TestTrue(TEXT("Reload seen ending save"), SaveSys->LoadProfile(EOutpostProfileMode::Offline));
+		TestTrue(TEXT("Restore seen ending from save"), QuestSys->LoadPlayerProgressFromSaveSubsystem(TimerKey, false));
+		FOutpostReplicatedQuestSummary ReloadedEndSum;
+		TestTrue(TEXT("Summary readable after reload"), QuestSys->GetPlayerSummary(TimerKey, ReloadedEndSum));
+		TestTrue(TEXT("Campaign still marked ended after reload"), ReloadedEndSum.bCampaignEnded);
+		TestTrue(TEXT("bEndingSeen preserved after reload"), ReloadedEndSum.bEndingSeen);
+		TestFalse(TEXT("Ending does NOT re-trigger after reload"), ReloadedEndSum.bShouldShowEnding);
+		TestFalse(TEXT("Global ReplicatedEnding.bEnded stays false when already seen"), QuestSys->GetEndingState().bEnded);
+	}
+
+	// 5e (Finding 2): ImportPlayerQuestSave restores ONLY its own player's ending and NEVER ends a party teammate's campaign!
+	QuestSys->ResetAllProgress();
+	DialogSys->ResetDialogState();
+	QuestSys->RegisterOrRestorePlayer(TEXT("CoopHost"), 1);
+	QuestSys->RegisterOrRestorePlayer(TEXT("CoopMate"), 1);
+	TestTrue(TEXT("Jump CoopHost to h9_report"), QuestSys->JumpToQuest(TEXT("h9_report"), TEXT("CoopHost"), false));
+	QuestSys->RegisterOrRestorePlayer(TEXT("CoopMate"), 1);
+	QuestSys->SetPlayerParty(TEXT("CoopHost"), 1);
+	QuestSys->SetPlayerParty(TEXT("CoopMate"), 1);
+	TestTrue(TEXT("Complete H9 objectives for CoopHost"), QuestSys->CompleteCurrentObjectiveForPlayer(TEXT("CoopHost")));
+	TestTrue(TEXT("Complete H9 talk for CoopHost"), QuestSys->CompleteCurrentObjectiveForPlayer(TEXT("CoopHost")));
+	for (int32 i = 0; i < 362; ++i) { QuestSys->Tick(0.25f); }
+	TestTrue(TEXT("CoopHost reached ending"), QuestSys->HasPlayerReachedEnding(TEXT("CoopHost")));
+	TestFalse(TEXT("CoopMate did NOT reach ending"), QuestSys->HasPlayerReachedEnding(TEXT("CoopMate")));
+	FOutpostPlayerQuestSaveData HostSave;
+	TestTrue(TEXT("Export CoopHost save"), QuestSys->ExportPlayerQuestSave(TEXT("CoopHost"), HostSave));
+	TestTrue(TEXT("Import CoopHost save with bReapplyWorldState=true"), QuestSys->ImportPlayerQuestSave(HostSave, true));
+	TestTrue(TEXT("CoopHost ending restored"), QuestSys->HasPlayerReachedEnding(TEXT("CoopHost")));
+	TestFalse(TEXT("Importing CoopHost save MUST NOT end CoopMate's game"), QuestSys->HasPlayerReachedEnding(TEXT("CoopMate")));
+
+	// 5f (Finding 6): Quest item grant without character/inventory is queued (NOT falsely marked granted), delivered later exactly ONCE!
+	QuestSys->ResetAllProgress();
+	DialogSys->ResetDialogState();
+	const FString DeferredKey = TEXT("DeferredGrantTester");
+	QuestSys->RegisterOrRestorePlayer(DeferredKey, 0);
+	// Advance H1 through h1_take_rifle while NO pawn/inventory exists for DeferredKey.
+	TestTrue(TEXT("Complete h1_first_enemy without pawn"), QuestSys->CompleteCurrentObjectiveForPlayer(DeferredKey));
+	TestTrue(TEXT("Complete h1_find_squad without pawn"), QuestSys->CompleteCurrentObjectiveForPlayer(DeferredKey));
+	TestTrue(TEXT("Complete h1_take_rifle without pawn -> queues pending grant"), QuestSys->CompleteCurrentObjectiveForPlayer(DeferredKey));
+	const FName RifleGrantKey(TEXT("h1_impact:h1_take_rifle:karabiner"));
+	TestFalse(TEXT("Without inventory, karabiner is NOT falsely marked granted"), QuestSys->HasGrantedItemKey(DeferredKey, RifleGrantKey));
+	TestEqual(TEXT("Missing inventory queued exactly 1 pending grant"), QuestSys->GetPendingItemGrantCount(DeferredKey), 1);
+
+	// Now spawn pawn + PlayerState inventory for DeferredKey and tick -> delivered EXACTLY ONCE!
+	FActorSpawnParameters DefParams;
+	DefParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AOutpostCharacter* DefChar = World->SpawnActor<AOutpostCharacter>(AOutpostCharacter::StaticClass(), FVector(0.f, 0.f, 120.f), FRotator::ZeroRotator, DefParams);
+	AOutpostPlayerState* DefPS = World->SpawnActor<AOutpostPlayerState>(AOutpostPlayerState::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, DefParams);
+	if (TestNotNull(TEXT("Deferred pawn spawned"), DefChar) && TestNotNull(TEXT("Deferred PlayerState spawned"), DefPS))
+	{
+		UOutpostInventoryComponent* DefInv = DefPS->GetInventory();
+		if (TestNotNull(TEXT("Deferred inventory exists"), DefInv))
+		{
+			DefInv->InitializeLoadout(DeferredKey, false);
+			DefChar->SetPlayerState(DefPS);
+			QuestSys->Tick(0.1f);
+			QuestSys->Tick(0.1f); // Second tick MUST NOT duplicate!
+			TestEqual(TEXT("Pending grant cleared once inventory became available"), QuestSys->GetPendingItemGrantCount(DeferredKey), 0);
+			TestTrue(TEXT("Karabiner now marked granted"), QuestSys->HasGrantedItemKey(DeferredKey, RifleGrantKey));
+			int32 CarbineCount = 0;
+			if (const FOutpostItemInstance* Main = DefInv->ResolveMainWeaponForSet(0); Main && Main->DefId == FName(TEXT("karabiner")))
+			{
+				CarbineCount++;
+			}
+			for (const FOutpostItemInstance& B : DefInv->GetBagItems())
+			{
+				if (B.DefId == FName(TEXT("karabiner"))) { CarbineCount++; }
+			}
+			TestEqual(TEXT("Deferred karabiner granted and equipped EXACTLY ONCE (zero duplicates)"), CarbineCount, 1);
+			DefChar->SetPlayerState(nullptr);
+		}
+		DefPS->Destroy();
+		DefChar->Destroy();
+	}
+
+	WorldWrapper.DestroyTestWorld(false);
+	IFileManager::Get().DeleteDirectory(*TestSaveDir, false, true);
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostQuestCoopIdentityWaveAndPersonalDialogTest,
+	"Outpost.Quest.CoopIdentityWaveAndPersonalDialog",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostQuestCoopIdentityWaveAndPersonalDialogTest::RunTest(const FString& Parameters)
+{
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create test Game world for Co-op review B tests"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		return false;
+	}
+	UWorld* World = WorldWrapper.GetTestWorld();
+	WorldWrapper.BeginPlayInTestWorld();
+	WorldWrapper.TickTestWorld(0.05f);
+
+	UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World);
+	UOutpostDialogSubsystem* DialogSys = UOutpostDialogSubsystem::Find(World);
+	if (!TestNotNull(TEXT("QuestSys"), QuestSys) || !TestNotNull(TEXT("DialogSys"), DialogSys))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	QuestSys->SetAutoSaveEnabled(false);
+
+	// 1. Finding 7: OwnerPlayerId replicates (COND_OwnerOnly) so client mirror resolves its own identity & summary (no foreign fallback).
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AOutpostPlayerState* ServerPS = World->SpawnActor<AOutpostPlayerState>(AOutpostPlayerState::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, SpawnParams);
+	AOutpostPlayerState* ClientPS = World->SpawnActor<AOutpostPlayerState>(AOutpostPlayerState::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, SpawnParams);
+	if (TestNotNull(TEXT("ServerPS"), ServerPS) && TestNotNull(TEXT("ClientPS"), ClientPS))
+	{
+		const FString AuthHash = TEXT("fedcba9876543210fedcba9876543210fedcba98");
+		UOutpostInventoryComponent* ServerInv = ServerPS->GetInventory();
+		UOutpostInventoryComponent* ClientInv = ClientPS->GetInventory();
+		if (TestNotNull(TEXT("ServerInv"), ServerInv) && TestNotNull(TEXT("ClientInv"), ClientInv))
+		{
+			ServerInv->InitializeLoadout(AuthHash, false);
+			ClientInv->SetSimulateRemoteClientForTests(true, ServerInv);
+			ClientInv->SyncClientMirrorFromServerForTests(*ServerInv);
+			TestEqual(TEXT("Replicated OwnerPlayerId matches server authenticated hash on client"),
+				ClientInv->GetOwnerPlayerId(), AuthHash);
+		}
+		ClientPS->Destroy();
+		ServerPS->Destroy();
+	}
+
+	// 2. Finding 8: H7 in co-op does NOT stall when PlayerA takes Patience while PlayerB is still holding the gate!
+	QuestSys->ResetAllProgress();
+	DialogSys->ResetDialogState();
+	const FString KeyA = TEXT("CoopPlayerA");
+	const FString KeyB = TEXT("CoopPlayerB");
+	TestTrue(TEXT("Jump CoopPlayerA to h7_great_wave"), QuestSys->JumpToQuest(TEXT("h7_great_wave"), KeyA, false));
+	QuestSys->RegisterOrRestorePlayer(KeyB, 1);
+	QuestSys->SetPlayerParty(KeyA, 1);
+	QuestSys->SetPlayerParty(KeyB, 1);
+
+	// Put PlayerB onto h7_great_wave (still on objective 0: h7_hold_gate) while PlayerA advances to h7_take_patience.
+	FOutpostPlayerQuestSaveData BaseH7Save;
+	TestTrue(TEXT("Export fresh H7 state for PlayerB"), QuestSys->ExportPlayerQuestSave(KeyA, BaseH7Save));
+	BaseH7Save.PlayerKey = KeyB;
+	TestTrue(TEXT("Import fresh H7 state for PlayerB (still at h7_hold_gate)"), QuestSys->ImportPlayerQuestSave(BaseH7Save, false));
+
+	// PlayerA completes h7_hold_gate so A is now at h7_take_patience while B is STILL at h7_hold_gate.
+	TestTrue(TEXT("PlayerA completes h7_hold_gate"), QuestSys->CompleteCurrentObjectiveForPlayer(KeyA));
+	FOutpostReplicatedQuestSummary SumA, SumB;
+	TestTrue(TEXT("Summary A exists"), QuestSys->GetPlayerSummary(KeyA, SumA));
+	TestTrue(TEXT("Summary B exists"), QuestSys->GetPlayerSummary(KeyB, SumB));
+	TestEqual(TEXT("PlayerA is at h7_take_patience"), SumA.PrimaryObjectiveId, FName(TEXT("h7_take_patience")));
+	TestEqual(TEXT("PlayerB is still at h7_hold_gate"), SumB.PrimaryObjectiveId, FName(TEXT("h7_hold_gate")));
+
+	// PlayerA takes Patience while PlayerB is still holding the gate -> must NOT abort Stage 0/1 or prematurely give B Patience tag!
+	TestTrue(TEXT("PlayerA completes h7_take_patience"), QuestSys->CompleteCurrentObjectiveForPlayer(KeyA));
+	const FGameplayTag PatienceTag = FGameplayTag::RequestGameplayTag(FName(TEXT("Player.Weapon.Patience")), false);
+	const FGameplayTagContainer* TagsA = QuestSys->FindPlayerTags(KeyA);
+	const FGameplayTagContainer* TagsB = QuestSys->FindPlayerTags(KeyB);
+	TestTrue(TEXT("PlayerA received Player.Weapon.Patience"), TagsA && TagsA->HasTag(PatienceTag));
+	TestFalse(TEXT("PlayerB (still holding gate) did NOT prematurely receive Patience tag"), TagsB && TagsB->HasTag(PatienceTag));
+	TestTrue(TEXT("Wave did NOT abort earlier stage while PlayerB still holds the gate"),
+		QuestSys->GetWaveState().bActive && QuestSys->GetWaveState().CurrentStageIndex < 2);
+
+	// Now advance and finish Stage 0 and Stage 1 -> PlayerB finishes h7_hold_gate and wave flows directly into Stage 2!
+	for (int32 Guard = 0; Guard < 300 && QuestSys->GetWaveState().bActive && QuestSys->GetWaveState().CurrentStageIndex < 2; ++Guard)
+	{
+		QuestSys->Tick(0.25f);
+		for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
+		{
+			if (It->IsAlive())
+			{
+				It->ApplyHit(0, It->GetMaxHealth() + 100.f, FVector::ForwardVector, 10.f);
+			}
+		}
+	}
+	TestTrue(TEXT("Wave progressed seamlessly into Stage 2 once gate was held"),
+		QuestSys->GetWaveState().bActive && QuestSys->GetWaveState().CurrentStageIndex == 2);
+	TestTrue(TEXT("Summary B updated after gate held"), QuestSys->GetPlayerSummary(KeyB, SumB));
+	TestEqual(TEXT("PlayerB moved cleanly to h7_take_patience (never stuck at h7_hold_gate)"),
+		SumB.PrimaryObjectiveId, FName(TEXT("h7_take_patience")));
+
+	// 3. Finding 9: Personal quest dialog lines replicate to owning player via PlayerSummaries and NEVER leak to other players.
+	QuestSys->ResetAllProgress();
+	DialogSys->ResetDialogState();
+	QuestSys->RegisterOrRestorePlayer(TEXT("DialogOwner"), 0);
+	QuestSys->RegisterOrRestorePlayer(TEXT("DialogBystander"), 0);
+	DialogSys->TriggerDialogForPlayer(TEXT("DialogOwner"), TEXT("Dialog.H1.Rack"));
+	QuestSys->Tick(0.05f);
+
+	const AOutpostQuestState* RepState = AOutpostQuestState::Find(World);
+	if (TestNotNull(TEXT("AOutpostQuestState exists"), RepState))
+	{
+		const FOutpostReplicatedQuestSummary* OwnerSum = RepState->FindPlayerSummary(TEXT("DialogOwner"));
+		const FOutpostReplicatedQuestSummary* BystanderSum = RepState->FindPlayerSummary(TEXT("DialogBystander"));
+		TestTrue(TEXT("DialogOwner summary carries personal quest line H1-05"),
+			OwnerSum && OwnerSum->ActiveDialog.LineId == FName(TEXT("H1-05")) && OwnerSum->ActiveDialog.Serial != 0);
+		TestTrue(TEXT("DialogBystander summary does NOT receive DialogOwner's personal quest line"),
+			BystanderSum && BystanderSum->ActiveDialog.LineId.IsNone());
+		TestTrue(TEXT("Global DialogState does NOT leak personal quest line H1-05"),
+			RepState->GetDialogState().LineId != FName(TEXT("H1-05")));
+	}
+
+	WorldWrapper.DestroyTestWorld(false);
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostQuestK1CoreEventsTest,
+	"Outpost.Quest.K1CoreEventsSupplyCratesAndClock",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostQuestK1CoreEventsTest::RunTest(const FString& Parameters)
+{
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create test Game world for K1 core events"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		return false;
+	}
+	UWorld* World = WorldWrapper.GetTestWorld();
+	const FString TestSaveDir = FPaths::ProjectSavedDir() / TEXT("SaveGames/OutpostQuestK1") / FGuid::NewGuid().ToString(EGuidFormats::Digits);
+	UOutpostSaveSubsystem* SaveSys = UOutpostSaveSubsystem::Find(World);
+	if (SaveSys)
+	{
+		SaveSys->SetStorageDirectoryOverrideForTests(TestSaveDir);
+		SaveSys->DeleteProfile(EOutpostProfileMode::Offline);
+	}
+
+	WorldWrapper.BeginPlayInTestWorld();
+	WorldWrapper.TickTestWorld(0.05f);
+
+	UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World);
+	const UOutpostQuestData* QuestData = UOutpostQuestData::Find(World);
+	if (!TestNotNull(TEXT("QuestSys"), QuestSys) || !TestNotNull(TEXT("QuestData"), QuestData))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		IFileManager::Get().DeleteDirectory(*TestSaveDir, false, true);
+		return false;
+	}
+	QuestSys->SetAutoSaveEnabled(false);
+
+	// 1. Trigger every K1 core event (repairs, speakers, supply_0..3, plus an arbitrary future event proving zero hardcoded list),
+	//    verify delegate receives bInstant=false live, then Save + Fresh Reload -> every event restored with bInstant=true!
+	TArray<TPair<FName, bool>> LiveFired;
+	FDelegateHandle LiveHandle = QuestSys->OnCoreWorldEvent().AddLambda([&LiveFired](FName EvName, bool bInstant)
+	{
+		LiveFired.Add({ EvName, bInstant });
+	});
+
+	const TArray<FName> ExpectedEvents = {
+		FName(TEXT("gun_breech")), FName(TEXT("gun_feed")), FName(TEXT("gun_sight")),
+		FName(TEXT("h2b_gun_parts_install")), FName(TEXT("h2b_gun_defend")),
+		FName(TEXT("h2b_clock_spring")),
+		FName(TEXT("h2b_speaker_north")), FName(TEXT("h2b_speaker_south")), FName(TEXT("h2b_speaker_shrine")),
+		FName(TEXT("supply_0")), FName(TEXT("supply_1")), FName(TEXT("supply_2")), FName(TEXT("supply_3")),
+		FName(TEXT("future_group_arbitrary_event"))
+	};
+
+	const FString PKey = TEXT("local");
+	QuestSys->RegisterOrRestorePlayer(PKey, 0);
+	for (FName Ev : ExpectedEvents)
+	{
+		TestTrue(FString::Printf(TEXT("TriggerCoreWorldEvent('%s') succeeds without blocking"), *Ev.ToString()),
+			QuestSys->TriggerCoreWorldEvent(Ev, false));
+		TestTrue(FString::Printf(TEXT("HasCoreWorldEvent('%s') is true"), *Ev.ToString()),
+			QuestSys->HasCoreWorldEvent(Ev));
+	}
+	TestEqual(TEXT("All 14 events fired live with bInstant=false"), LiveFired.Num(), ExpectedEvents.Num());
+	for (const TPair<FName, bool>& Entry : LiveFired)
+	{
+		TestFalse(FString::Printf(TEXT("Live event '%s' fired with bInstant=false"), *Entry.Key.ToString()), Entry.Value);
+	}
+
+	// Verify late-joiner state on AOutpostQuestState carries all applied events immediately.
+	if (const AOutpostQuestState* RepState = AOutpostQuestState::Find(World))
+	{
+		for (FName Ev : ExpectedEvents)
+		{
+			TestTrue(FString::Printf(TEXT("Replicated QuestState holds '%s' for late joiners"), *Ev.ToString()),
+				RepState->HasCoreWorldEvent(Ev));
+		}
+	}
+
+	// Save -> Reset -> Reload and verify every event restores with bInstant=true (no replay animation)!
+	if (SaveSys)
+	{
+		TestTrue(TEXT("Save K1 core events to disk"), QuestSys->SavePlayerProgressToSaveSubsystem(PKey));
+		QuestSys->ResetAllProgress();
+		for (FName Ev : ExpectedEvents)
+		{
+			TestFalse(FString::Printf(TEXT("ResetAllProgress cleared '%s'"), *Ev.ToString()), QuestSys->HasCoreWorldEvent(Ev));
+		}
+
+		TArray<TPair<FName, bool>> RestoredFired;
+		FDelegateHandle RestoreHandle = QuestSys->OnCoreWorldEvent().AddLambda([&RestoredFired](FName EvName, bool bInstant)
+		{
+			RestoredFired.Add({ EvName, bInstant });
+		});
+		TestTrue(TEXT("Reload profile from disk"), SaveSys->LoadProfile(EOutpostProfileMode::Offline));
+		TestTrue(TEXT("LoadPlayerProgressFromSaveSubsystem restores all K1 core events"),
+			QuestSys->LoadPlayerProgressFromSaveSubsystem(PKey, false));
+		QuestSys->OnCoreWorldEvent().Remove(RestoreHandle);
+
+		for (FName Ev : ExpectedEvents)
+		{
+			TestTrue(FString::Printf(TEXT("Core event '%s' restored after reload"), *Ev.ToString()), QuestSys->HasCoreWorldEvent(Ev));
+			const bool bSawInstant = RestoredFired.ContainsByPredicate([Ev](const TPair<FName, bool>& P) { return P.Key == Ev && P.Value; });
+			TestTrue(FString::Printf(TEXT("Core event '%s' restored with bInstant=true"), *Ev.ToString()), bSawInstant);
+		}
+	}
+	QuestSys->OnCoreWorldEvent().Remove(LiveHandle);
+
+	// 2. Verify clock install triggers BOTH up on the western walkway (3627.7, -1200, 5681) AND via ground fallbackCm (3160, -1200, 0).
+	auto TestClockInstallAt = [&](const FVector& InstallTestPos, const TCHAR* Label)
+	{
+		QuestSys->ResetAllProgress();
+		TestTrue(TEXT("Jump to h2b_clock"), QuestSys->JumpToQuest(TEXT("h2b_clock"), TEXT("ClockTester"), false));
+		// Collect spring first
+		TestTrue(TEXT("Collect clock_spring"), QuestSys->NotifyPlayerInteractByKey(TEXT("ClockTester"), FVector(-2100.f, -11300.f, 196.f), NAME_None));
+		// Install at test position
+		TestTrue(FString::Printf(TEXT("Install clock spring at %s"), Label),
+			QuestSys->NotifyPlayerInteractByKey(TEXT("ClockTester"), InstallTestPos, NAME_None));
+		TestTrue(FString::Printf(TEXT("h2b_clock completed at %s"), Label), QuestSys->IsQuestCompletedForPlayer(TEXT("ClockTester"), TEXT("h2b_clock")));
+		TestTrue(FString::Printf(TEXT("h2b_clock_spring core event fired at %s"), Label), QuestSys->HasCoreWorldEvent(FName(TEXT("h2b_clock_spring"))));
+	};
+	TestClockInstallAt(FVector(3627.7f, -1200.f, 5681.f), TEXT("upper walkway"));
+	TestClockInstallAt(FVector(3160.f, -1200.f, 0.f), TEXT("ground fallbackCm"));
+
+	// 3. Verify supply crates (supply_0..3): 1st interact opens lid ONLY (no claim), 2nd grants contents once per player,
+	//    2nd player also gets one claim on the open crate, repeat claim rejected.
+	QuestSys->ResetAllProgress();
+	QuestSys->RegisterOrRestorePlayer(TEXT("CratePlayerA"), 0);
+	QuestSys->RegisterOrRestorePlayer(TEXT("CratePlayerB"), 0);
+	const FVector Supply0Pos(-3700.f, -6533.3f, 53.5f);
+	TestFalse(TEXT("supply_0 starts closed"), QuestSys->IsSupplyCrateOpen(FName(TEXT("supply_0"))));
+	TestTrue(TEXT("1st E opens supply_0 lid"), QuestSys->NotifyPlayerInteractByKey(TEXT("CratePlayerA"), Supply0Pos, NAME_None));
+	TestTrue(TEXT("supply_0 lid is now open"), QuestSys->IsSupplyCrateOpen(FName(TEXT("supply_0"))));
+	TestFalse(TEXT("Opening lid does NOT grant contents yet"), QuestSys->HasPlayerClaimedSupplyCrate(TEXT("CratePlayerA"), FName(TEXT("supply_0"))));
+	TestTrue(TEXT("2nd E grants supply_0 contents to PlayerA"), QuestSys->NotifyPlayerInteractByKey(TEXT("CratePlayerA"), Supply0Pos, NAME_None));
+	TestTrue(TEXT("PlayerA marked as having claimed supply_0"), QuestSys->HasPlayerClaimedSupplyCrate(TEXT("CratePlayerA"), FName(TEXT("supply_0"))));
+	TestTrue(TEXT("supply_0_Munition core event fired"), QuestSys->HasCoreWorldEvent(FName(TEXT("supply_0_Munition"))));
+	TestTrue(TEXT("supply_0_Verband core event fired"), QuestSys->HasCoreWorldEvent(FName(TEXT("supply_0_Verband"))));
+	TestFalse(TEXT("3rd E by PlayerA rejected (counts once per player)"), QuestSys->NotifyPlayerInteractByKey(TEXT("CratePlayerA"), Supply0Pos, NAME_None));
+	TestTrue(TEXT("PlayerB gets their own one-time claim from already-open supply_0"),
+		QuestSys->NotifyPlayerInteractByKey(TEXT("CratePlayerB"), Supply0Pos, NAME_None));
+	TestFalse(TEXT("PlayerB repeat claim rejected"), QuestSys->NotifyPlayerInteractByKey(TEXT("CratePlayerB"), Supply0Pos, NAME_None));
+
+	// 4. Verify all 6 repair permutations of H2b complete cleanly and fire all 9 repair core events.
+	const TArray<TArray<FName>> Permutations = {
+		{ FName(TEXT("h2b_east_gun")), FName(TEXT("h2b_clock")), FName(TEXT("h2b_speakers")) },
+		{ FName(TEXT("h2b_east_gun")), FName(TEXT("h2b_speakers")), FName(TEXT("h2b_clock")) },
+		{ FName(TEXT("h2b_clock")), FName(TEXT("h2b_east_gun")), FName(TEXT("h2b_speakers")) },
+		{ FName(TEXT("h2b_clock")), FName(TEXT("h2b_speakers")), FName(TEXT("h2b_east_gun")) },
+		{ FName(TEXT("h2b_speakers")), FName(TEXT("h2b_east_gun")), FName(TEXT("h2b_clock")) },
+		{ FName(TEXT("h2b_speakers")), FName(TEXT("h2b_clock")), FName(TEXT("h2b_east_gun")) },
+	};
+	for (int32 p = 0; p < Permutations.Num(); ++p)
+	{
+		QuestSys->ResetAllProgress();
+		const FString PermKey = FString::Printf(TEXT("PermRunner_%d"), p);
+		TestTrue(TEXT("Jump to h2b_east_gun to unlock all 3 parallel H2b quests"), QuestSys->JumpToQuest(TEXT("h2b_east_gun"), PermKey, false));
+		for (FName QId : Permutations[p])
+		{
+			if (QId == FName(TEXT("h2b_east_gun")))
+			{
+				QuestSys->NotifyPlayerInteractByKey(PermKey, FVector(-2300.f, -4400.f, 0.f), NAME_None);
+				QuestSys->NotifyPlayerInteractByKey(PermKey, FVector(2300.f, -3300.f, 0.f), NAME_None);
+				QuestSys->NotifyPlayerInteractByKey(PermKey, FVector(5500.f, -3700.f, 0.f), NAME_None);
+				QuestSys->NotifyPlayerInteractByKey(PermKey, FVector(6100.f, -700.f, 120.f), NAME_None);
+				QuestSys->CompleteCurrentObjectiveForPlayer(PermKey); // h2b_gun_defend
+			}
+			else if (QId == FName(TEXT("h2b_clock")))
+			{
+				QuestSys->NotifyPlayerInteractByKey(PermKey, FVector(-2100.f, -11300.f, 196.f), NAME_None);
+				QuestSys->NotifyPlayerInteractByKey(PermKey, FVector(3627.7f, -1200.f, 5681.f), NAME_None);
+			}
+			else if (QId == FName(TEXT("h2b_speakers")))
+			{
+				QuestSys->NotifyPlayerInteractByKey(PermKey, FVector(-4600.f, -8700.f, 200.f), NAME_None);
+				QuestSys->NotifyPlayerInteractByKey(PermKey, FVector(1400.f, 1400.f, 200.f), NAME_None);
+				QuestSys->NotifyPlayerInteractByKey(PermKey, FVector(-700.f, 6500.f, 200.f), NAME_None);
+			}
+			TestTrue(FString::Printf(TEXT("Permutation %d completed '%s'"), p, *QId.ToString()),
+				QuestSys->IsQuestCompletedForPlayer(PermKey, QId));
+		}
+		TestTrue(FString::Printf(TEXT("Permutation %d unlocked h7_great_wave"), p),
+			QuestSys->IsQuestActiveForPlayer(PermKey, FName(TEXT("h7_great_wave"))));
+		TestTrue(TEXT("All 9 H2b repair core events active"),
+			QuestSys->HasCoreWorldEvent(FName(TEXT("gun_breech")))
+			&& QuestSys->HasCoreWorldEvent(FName(TEXT("gun_feed")))
+			&& QuestSys->HasCoreWorldEvent(FName(TEXT("gun_sight")))
+			&& QuestSys->HasCoreWorldEvent(FName(TEXT("h2b_gun_parts_install")))
+			&& QuestSys->HasCoreWorldEvent(FName(TEXT("h2b_gun_defend")))
+			&& QuestSys->HasCoreWorldEvent(FName(TEXT("h2b_clock_spring")))
+			&& QuestSys->HasCoreWorldEvent(FName(TEXT("h2b_speaker_north")))
+			&& QuestSys->HasCoreWorldEvent(FName(TEXT("h2b_speaker_south")))
+			&& QuestSys->HasCoreWorldEvent(FName(TEXT("h2b_speaker_shrine"))));
+	}
 
 	WorldWrapper.DestroyTestWorld(false);
 	IFileManager::Get().DeleteDirectory(*TestSaveDir, false, true);

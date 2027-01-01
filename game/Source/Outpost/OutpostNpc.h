@@ -191,6 +191,7 @@ struct FOutpostNpcTimelapseReport
 	int32 PeakCombatNpcs = 0;
 	int32 PeakTotalNpcs = 0;
 	int32 UnresolvedStuckCount = 0;
+	int32 BlockedMoveCount = 0;
 	int32 WallPenetrationCount = 0;
 	int32 ScheduleTransitions = 0;
 	int32 PatrolWaypointsReached = 0;
@@ -198,6 +199,7 @@ struct FOutpostNpcTimelapseReport
 	int32 PatrolDeaths = 0;
 	int32 PatrolReplacements = 0;
 	int32 AmbientDialogLines = 0;
+	TArray<FString> CollisionDiagnostics;
 	FString FailureReason;
 };
 
@@ -275,10 +277,12 @@ public:
 	EOutpostNpcSimLod GetSimLod() const { return RepState.SimLod; }
 	uint8 GetRifleGeneration() const { return RepState.RifleGeneration; }
 	int32 GetUnresolvedStuckCount() const { return UnresolvedStuckCount; }
+	int32 GetBlockedMoveCount() const { return BlockedMoveCount; }
 	int32 GetWallPenetrationCount() const { return WallPenetrationCount; }
 	int32 GetScheduleTransitionCount() const { return ScheduleTransitionCount; }
 	int32 GetWaypointsReachedCount() const { return WaypointsReachedCount; }
 	int32 GetCombatKillCount() const { return CombatKillCount; }
+	const TArray<FString>& GetCollisionDiagnostics() const { return CollisionDiagnostics; }
 	const TArray<FName>& GetDialogLineIds() const { return DialogLineIds; }
 
 	UFUNCTION(NetMulticast, Unreliable)
@@ -298,6 +302,7 @@ private:
 	AOutpostEnemy* FindValidPatrolTarget(const FOutpostNpcLimitsDef& Limits) const;
 	FVector CurrentPatrolAnchor() const;
 	bool TrySafeTeleportToNav(const FVector& DesiredLocation);
+	void VerifyPostMoveIntegrity(const FVector& PrevPos, const FVector& ActualNewPos, const FVector& Goal);
 
 	UFUNCTION()
 	void OnRep_RepState();
@@ -347,10 +352,13 @@ private:
 	FVector StuckCheckPos = FVector::ZeroVector;
 	float StuckElapsed = 0.f;
 	int32 UnresolvedStuckCount = 0;
+	int32 BlockedMoveCount = 0;
 	int32 WallPenetrationCount = 0;
 	int32 ScheduleTransitionCount = 0;
 	int32 WaypointsReachedCount = 0;
 	int32 CombatKillCount = 0;
+	TArray<FString> CollisionDiagnostics;
+	TSet<FString> LoggedCollisionKeys;
 
 	// Client visual timers
 	float AnimPhase = 0.f;
@@ -409,6 +417,7 @@ public:
 	int32 GetActiveCombatNpcCount() const;
 	int32 GetNpcCountByRole(EOutpostNpcRole Role) const;
 	void GetActiveNpcs(TArray<AOutpostNpc*>& OutNpcs) const;
+	void NotifyPatrolCombatKill() { TotalPatrolCombatKills++; }
 
 	/** Runs a headless timelapse simulation (default 1800s = 30 min) verifying no stuck NPCs, no wall penetrations, and strict limits. */
 	FOutpostNpcTimelapseReport RunTimelapseSimulation(float DurationSeconds = 1800.f, float StepSeconds = 0.5f, bool bInjectPatrolCombat = true);
@@ -444,4 +453,5 @@ private:
 	int32 AmbientDialogTriggeredCount = 0;
 	int32 TotalPatrolDeaths = 0;
 	int32 TotalPatrolReplacements = 0;
+	int32 TotalPatrolCombatKills = 0;
 };

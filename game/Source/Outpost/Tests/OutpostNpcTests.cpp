@@ -197,7 +197,7 @@ bool FOutpostNpcWorldStateAndAntiStealTest::RunTest(const FString& Parameters)
 		if (TestNotNull(TEXT("Spawned enemy for NPC-only kill test"), SoloNpcVictim))
 		{
 			SoloNpcVictim->Activate(0, FVector(0.f, 4000.f, 100.f));
-			SoloNpcVictim->SetQuestEnemyTag(TEXT("runner"));
+			SoloNpcVictim->SetQuestEnemyTag(TEXT("Enemy.H2.LowerLevel"));
 			SoloNpcVictim->ApplyNpcHit(500.f, FVector::ForwardVector, 50.f);
 		}
 		FOutpostReplicatedQuestSummary AfterNpcOnly;
@@ -208,7 +208,7 @@ bool FOutpostNpcWorldStateAndAntiStealTest::RunTest(const FString& Parameters)
 		if (TestNotNull(TEXT("Spawned enemy for shared player+NPC kill test"), SharedVictim))
 		{
 			SharedVictim->Activate(0, FVector(0.f, 4000.f, 100.f));
-			SharedVictim->SetQuestEnemyTag(TEXT("runner"));
+			SharedVictim->SetQuestEnemyTag(TEXT("Enemy.H2.LowerLevel"));
 			SharedVictim->RecordDamageContributor(Player);
 			SharedVictim->ApplyNpcHit(500.f, FVector::ForwardVector, 50.f);
 		}
@@ -253,11 +253,17 @@ bool FOutpostNpcTimelapse30MinTest::RunTest(const FString& Parameters)
 		return false;
 	}
 
-	// Run full 30-minute (1800s) headless timelapse with workers, crate carriers, patrols, real combat, death and replacement.
+	// Run full 30-minute (1800s) headless timelapse with workers, crate carriers, patrols, fixed encounters, death and replacement.
 	const FOutpostNpcTimelapseReport Report = NpcSys->RunTimelapseSimulation(1800.f, 0.5f, true);
+	AddInfo(FString::Printf(TEXT("NPC 30-min timelapse metrics: blockedAttempts=%d, wallPenetrations=%d, patrolKills=%d, deaths=%d, replacements=%d"),
+		Report.BlockedMoveCount, Report.WallPenetrationCount, Report.PatrolCombatKills, Report.PatrolDeaths, Report.PatrolReplacements));
+	for (const FString& Diag : Report.CollisionDiagnostics)
+	{
+		AddInfo(FString::Printf(TEXT("NPC obstacle diagnostic: %s"), *Diag));
+	}
 	TestTrue(FString::Printf(TEXT("30-minute timelapse passed (%s)"), *Report.FailureReason), Report.bSuccess);
 	TestEqual(TEXT("Zero unresolved stuck NPCs in 30 minutes"), Report.UnresolvedStuckCount, 0);
-	TestEqual(TEXT("Zero wall penetrations in 30 minutes"), Report.WallPenetrationCount, 0);
+	TestEqual(TEXT("Zero genuine wall penetrations/overlaps in 30 minutes"), Report.WallPenetrationCount, 0);
 	TestTrue(TEXT("Peak combat NPCs stayed <= 15"), Report.PeakCombatNpcs > 0 && Report.PeakCombatNpcs <= 15);
 	TestTrue(TEXT("Peak total NPCs stayed <= 32"), Report.PeakTotalNpcs > 0 && Report.PeakTotalNpcs <= 32);
 	TestTrue(TEXT("Workers switched between workplaces over 30 minutes"), Report.ScheduleTransitions > 10);

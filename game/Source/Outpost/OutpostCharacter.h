@@ -32,6 +32,7 @@ public:
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	virtual void Tick(float DeltaSeconds) override;
 	virtual void SetupPlayerInputComponent(UInputComponent* Input) override;
+	virtual void Jump() override;
 	virtual void PossessedBy(AController* NewController) override;
 	virtual void UnPossessed() override;
 	virtual void OnRep_Controller() override;
@@ -41,6 +42,9 @@ public:
 	bool IsAlive() const { return Health > 0.f; }
 	bool IsDodging() const;
 	bool IsProne() const;
+	bool IsClimbing() const;
+	bool CanMountNearbyLadder() const;
+	bool CanShoot() const;
 	/** How far away enemies notice this player, in cm. Sneaking helps until a shot gives the place away. */
 	float NoticeRadius() const;
 	float GetHealth() const { return Health; }
@@ -96,6 +100,33 @@ public:
 	/** Synchronizes cached weapon magazine capacities with the active PlayerState inventory loadout. */
 	void SyncAmmoWithInventory();
 
+	/** Returns the inventory InstanceId currently backing slot 0 (main) or slot 1 (sidearm), or 0 without inventory. */
+	int64 GetActiveWeaponInstanceId(int32 SlotIndex) const;
+
+	/** Computes the required interval before the next shot, including Patience's 3-round spin-up ramp on both client and server. */
+	static float ComputeEffectiveShotInterval(const FOutpostWeaponDef& Def, int32 PriorBurstShots);
+
+	/**
+	 * Server-authoritative shot-rate credit validator (also directly unit-testable).
+	 * Enforces 100% of ComputeEffectiveShotInterval (no 10% speed allowance) while capping burst credit to
+	 * at least one full shot interval + jitter buffer so slow weapons (sniper/shotgun) and bundled packets
+	 * under 150 ms lag / 2% packet loss never drop honest shots.
+	 */
+	static bool ConsumeServerShotCredit(
+		const FOutpostWeaponDef& Def,
+		double ServerNow,
+		double& InOutCredit,
+		double& InOutCreditTime,
+		double& InOutLastShot,
+		int32& InOutBurstShots,
+		double& InOutLastInterval,
+		bool& InOutInitialized);
+
+	/** Direct test helpers for exercising real weapon firing, switching and reloading in automation tests. */
+	void FireOnceForTest();
+	void StartReloadForTest() { StartReload(); }
+	void SelectWeaponForTest(int32 Index) { SelectWeapon(Index); }
+
 	/** Pure server-side reload insert validator (also directly unit-testable). */
 	static bool IsServerReloadInsertAllowed(
 		bool bAlive,
@@ -140,6 +171,7 @@ private:
 	void CancelReload();
 	void SelectWeapon(int32 Index);
 	void Dodge();
+	void TryUseLadder();
 	void StandUp();
 	float StanceSteadiness() const;
 	void UpdateWeapon(float DeltaSeconds);
@@ -157,8 +189,9 @@ private:
 	void Shoot();
 	void ShowShot(const FVector& End);
 	FVector Muzzle() const;
-	bool CanShoot() const;
-	int32 ResolveWeaponReserve(const FOutpostWeaponDef& Def) const;
+	int32 ResolveWeaponReserve(const FOutpostWeaponDef& Def, bool bIsSidearm) const;
+	void SaveAmmoToInstanceCache(int32 SlotIndex);
+	void ResetBurstAndReloadForWeaponSwap();
 
 	UFUNCTION(Server, Reliable)
 	void ServerShoot(uint8 Index, FVector_NetQuantize End, AOutpostEnemy* Enemy, uint8 Part, uint8 EnemyGeneration);
@@ -199,7 +232,11 @@ private:
 	UPROPERTY(Replicated) bool bPatienceUnlocked = false;
 
 	TArray<FAmmo> Ammo;
+	/** Per-inventory-item ammo persistence so swapping weapons never refills magazines and two identical guns keep separate ammo. */
+	TMap<int64, FAmmo> AmmoByInstanceId;
 	FName CachedMainWeaponDefId;
+	int64 CachedMainWeaponInstanceId = 0;
+	int64 CachedSidearmInstanceId = 0;
 	bool bHadEquippedMainWeapon = false;
 	bool bTrigger = false;
 	bool bAim = false;
@@ -249,6 +286,9 @@ private:
 	// Server only
 	double ServerShotCredit = 0.0;
 	double ServerCreditTime = 0.0;
+	int32 ServerBurstShots = 0;
+	double ServerLastRequiredInterval = 0.0;
+	bool bServerCreditInitialized = false;
 	int32 ActiveAttackerCount = 0;
 	double ServerLastShot = -100.0;
 	bool bServerReloadPending = false;

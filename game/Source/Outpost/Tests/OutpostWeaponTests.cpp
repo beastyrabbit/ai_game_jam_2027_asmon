@@ -1,5 +1,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
 #include "JsonObjectConverter.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/FileHelper.h"
@@ -7,8 +9,10 @@
 #include "OutpostAttack.h"
 #include "OutpostCharacter.h"
 #include "OutpostData.h"
+#include "OutpostInventory.h"
 #include "OutpostItems.h"
 #include "OutpostSettings.h"
+#include "Tests/AutomationCommon.h"
 
 namespace
 {
@@ -287,6 +291,200 @@ bool FOutpostInventoryEquippedWeaponResolutionTest::RunTest(const FString&)
 		AOutpostCharacter::ResolveWeaponDefIdForInventoryItem(FName(TEXT("pistole")), true, true),
 		FName(TEXT("service_pistol")));
 
+	// 1. Slow weapons (sniper 1.20 s, shotgun 0.632 s) must NEVER starve on the old 0.5 s server credit cap.
+	const FOutpostWeaponDef* Sniper = FindWeaponById(WeaponFile, TEXT("scharfschuetze"));
+	const FOutpostWeaponDef* Shotgun = FindWeaponById(WeaponFile, TEXT("schrotflinte"));
+	if (TestNotNull(TEXT("scharfschuetze loaded"), Sniper) && TestNotNull(TEXT("schrotflinte loaded"), Shotgun))
+	{
+		for (const FOutpostWeaponDef* SlowWeapon : { Sniper, Shotgun })
+		{
+			double Credit = 0.0, CreditTime = 0.0, LastShot = -100.0, LastInterval = 0.0;
+			int32 Burst = 0;
+			bool bInit = false;
+			int32 Accepted = 0;
+			const double Step = static_cast<double>(SlowWeapon->ShotInterval());
+			for (int32 i = 0; i < 6; ++i)
+			{
+				if (AOutpostCharacter::ConsumeServerShotCredit(*SlowWeapon, 10.0 + i * Step, Credit, CreditTime, LastShot, Burst, LastInterval, bInit))
+				{
+					Accepted++;
+				}
+			}
+			TestEqual(FString::Printf(TEXT("%s fires all 6 honest shots without 0.5s cap starvation"), *SlowWeapon->Id), Accepted, 6);
+		}
+	}
+
+	// 2. Patience spin-up + 150 ms lag / 2% packet loss simulation:
+	//    0 honest shots lost for rifle, patience, sniper, shotgun; 10% speed-hack rejected!
+	if (TestNotNull(TEXT("patience loaded"), Patience) && TestNotNull(TEXT("rifle loaded"), Rifle))
+	{
+		TestTrue(TEXT("Patience shot 0 interval > base (spin-up)"),
+			AOutpostCharacter::ComputeEffectiveShotInterval(*Patience, 0) > Patience->ShotInterval() * 1.4f);
+		TestTrue(TEXT("Patience shot 3 interval == base (sustained)"),
+			FMath::IsNearlyEqual(AOutpostCharacter::ComputeEffectiveShotInterval(*Patience, 3), Patience->ShotInterval(), 0.0001f));
+		TestTrue(TEXT("Karabiner shot 0 interval == exact base (unchanged)"),
+			FMath::IsNearlyEqual(AOutpostCharacter::ComputeEffectiveShotInterval(*Rifle, 0), Rifle->ShotInterval(), 0.0001f));
+
+		for (const FOutpostWeaponDef* TestDef : { Rifle, Patience, Sniper, Shotgun })
+		{
+			if (!TestDef) { continue; }
+			// Honest client burst under 150 ms one-way lag + deterministic +/- 45 ms jitter + 2% retransmit delay (+150 ms every 50th packet).
+			double Credit = 0.0, CreditTime = 0.0, LastShot = -100.0, LastInterval = 0.0;
+			int32 Burst = 0;
+			bool bInit = false;
+			double ClientTime = 5.0;
+			double PrevArrival = 0.0;
+			int32 Accepted = 0;
+			constexpr int32 TotalHonestShots = 25;
+			for (int32 i = 0; i < TotalHonestShots; ++i)
+			{
+				const double Jitter = ((i % 5) - 2) * 0.022; // -44 ms .. +44 ms
+				const double Retransmit = (i % 50 == 17) ? 0.15 : 0.0; // 2% packet loss retransmit
+				const double Arrival = FMath::Max(PrevArrival, ClientTime + 0.15 + Jitter + Retransmit);
+				PrevArrival = Arrival;
+				if (AOutpostCharacter::ConsumeServerShotCredit(*TestDef, Arrival, Credit, CreditTime, LastShot, Burst, LastInterval, bInit))
+				{
+					Accepted++;
+				}
+				ClientTime += static_cast<double>(AOutpostCharacter::ComputeEffectiveShotInterval(*TestDef, i));
+			}
+			TestEqual(FString::Printf(TEXT("%s: 0 honest shots lost under 150ms lag + 2%% loss"), *TestDef->Id), Accepted, TotalHonestShots);
+
+			// 10% speed-hack attempt (firing at 0.90x interval over 30 shots) MUST lose cheated shots on server!
+			double HackCredit = 0.0, HackCreditTime = 0.0, HackLastShot = -100.0, HackLastInterval = 0.0;
+			int32 HackBurst = 0;
+			bool bHackInit = false;
+			double HackTime = 5.0;
+			int32 HackAccepted = 0;
+			constexpr int32 TotalHackShots = 30;
+			for (int32 i = 0; i < TotalHackShots; ++i)
+			{
+				if (AOutpostCharacter::ConsumeServerShotCredit(*TestDef, HackTime, HackCredit, HackCreditTime, HackLastShot, HackBurst, HackLastInterval, bHackInit))
+				{
+					HackAccepted++;
+				}
+				HackTime += static_cast<double>(TestDef->ShotInterval()) * 0.90;
+			}
+			TestTrue(
+				FString::Printf(TEXT("%s: 10%% speed-hack rejected (accepted %d < %d)"), *TestDef->Id, HackAccepted, TotalHackShots),
+				HackAccepted < TotalHackShots);
+		}
+	}
+
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostRealInventoryWeaponsSwapEmptyAndReloadTest,
+	"Outpost.Weapons.RealInventoryShotsSwapEmptySlotAndReload",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostRealInventoryWeaponsSwapEmptyAndReloadTest::RunTest(const FString&)
+{
+	FTestConsoleVariable RoomCVar(TEXT("outpost.Room"));
+	RoomCVar.Set(TEXT("graybox"));
+	FTestConsoleVariable EnemiesCVar(TEXT("outpost.Enemies"));
+	EnemiesCVar.Set(TEXT("-1"));
+
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create real game world for weapon/inventory test"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		WorldWrapper.ForwardErrorMessages(this);
+		return false;
+	}
+	if (!TestTrue(TEXT("BeginPlay in weapon/inventory test world"), WorldWrapper.BeginPlayInTestWorld()))
+	{
+		WorldWrapper.ForwardErrorMessages(this);
+		return false;
+	}
+	WorldWrapper.TickTestWorld(0.05f);
+
+	UWorld* World = WorldWrapper.GetTestWorld();
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	APlayerController* PC = World->SpawnActor<APlayerController>(FVector::ZeroVector, FRotator::ZeroRotator, Params);
+	AOutpostPlayerState* PS = World->SpawnActor<AOutpostPlayerState>(FVector::ZeroVector, FRotator::ZeroRotator, Params);
+	AOutpostCharacter* Char = World->SpawnActor<AOutpostCharacter>(FVector(0.f, 0.f, 200.f), FRotator::ZeroRotator, Params);
+	if (!TestNotNull(TEXT("PC spawned"), PC) || !TestNotNull(TEXT("PS spawned"), PS) || !TestNotNull(TEXT("Char spawned"), Char))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+
+	PC->PlayerState = PS;
+	PC->Possess(Char);
+	UOutpostInventoryComponent* Inv = PS->GetInventory();
+	if (!TestNotNull(TEXT("Inventory component attached to PlayerState"), Inv))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	Inv->InitializeLoadout(TEXT("weapon_test_player"), false);
+	Char->SyncAmmoWithInventory();
+
+	// 1. Fresh starter loadout has EMPTY main slot -> active weapon MUST be sidearm pistol (slot 1), slot 0 blocked!
+	TestFalse(TEXT("Fresh start has no main weapon equipped"), Char->HasEquippedMainWeapon());
+	TestEqual(TEXT("Empty main slot forces WeaponIndex == 1 (sidearm)"), Char->GetWeaponIndex(), 1);
+	TestEqual(TEXT("Active weapon on empty main slot is service_pistol"), Char->Weapon().Id, FString(TEXT("service_pistol")));
+	TestEqual(TEXT("Pistol magazine starts at 12"), Char->GetMagazine(), 12);
+	TestEqual(TEXT("Pistol reserve stays unlimited (-1)"), Char->GetReserve(), -1);
+	Char->SelectWeaponForTest(0);
+	TestEqual(TEXT("Selecting empty slot 0 is rejected"), Char->GetWeaponIndex(), 1);
+	Char->FireOnceForTest();
+	TestEqual(TEXT("Firing pistol reduces pistol magazine to 11"), Char->GetMagazine(), 11);
+
+	// 2. Equip maschinenpistole on slot 0 -> MUST NOT be mistaken for a pistol despite "pistol" substring!
+	const int64 MpId = Inv->ServerGrantQuestItem(FName(TEXT("maschinenpistole")), 3, 0, true);
+	TestTrue(TEXT("maschinenpistole granted and equipped"), MpId > 0);
+	Char->SyncAmmoWithInventory();
+	TestTrue(TEXT("Main weapon now equipped"), Char->HasEquippedMainWeapon());
+	TestEqual(TEXT("Auto-selected slot 0 when first main weapon granted"), Char->GetWeaponIndex(), 0);
+	TestEqual(TEXT("Active weapon resolves to maschinenpistole"), Char->Weapon().Id, FString(TEXT("maschinenpistole")));
+	TestEqual(TEXT("maschinenpistole magazine is 40"), Char->GetMagazine(), 40);
+	TestTrue(TEXT("maschinenpistole has FINITE reserve in graybox (not -1 pistol reserve)"), Char->GetReserve() > 0);
+
+	// 3. Two identical karabiner instances: independent per-InstanceId ammo, swapping never refills and cancels active reload!
+	const int64 RifleAId = Inv->ServerGrantQuestItem(FName(TEXT("karabiner")), 3, 0, true);
+	const int64 RifleBId = Inv->ServerGrantItem(FName(TEXT("karabiner")), 3, 0, 1, false);
+	TestTrue(TEXT("Two distinct karabiner instances created"), RifleAId > 0 && RifleBId > 0 && RifleAId != RifleBId);
+	Char->SyncAmmoWithInventory();
+	TestEqual(TEXT("Karabiner A active"), Char->GetActiveWeaponInstanceId(0), RifleAId);
+	const int32 StartMagA = Char->GetMagazine();
+	Char->FireOnceForTest();
+	Char->FireOnceForTest();
+	TestEqual(TEXT("Karabiner A spent 2 rounds"), Char->GetMagazine(), StartMagA - 2);
+	Char->StartReloadForTest();
+	TestTrue(TEXT("Reload started on Karabiner A"), Char->IsReloading());
+
+	// Swap to Karabiner B -> cancels reload on A, B has full magazine!
+	TestEqual(TEXT("Equip Karabiner B into WeaponSet1Main"),
+		static_cast<uint8>(Inv->RequestEquipItem(RifleBId, EOutpostEquipSlot::WeaponSet1Main, Inv->GetTransactionSeq())),
+		static_cast<uint8>(EOutpostInventoryOpResult::Ok));
+	Char->SyncAmmoWithInventory();
+	TestEqual(TEXT("Karabiner B active"), Char->GetActiveWeaponInstanceId(0), RifleBId);
+	TestFalse(TEXT("Swapping main weapon cancels active reload"), Char->IsReloading());
+	TestEqual(TEXT("Identical Karabiner B keeps its own full magazine"), Char->GetMagazine(), StartMagA);
+
+	// Swap back to Karabiner A -> retains exact spent magazine (no free refill on swap)!
+	TestEqual(TEXT("Re-equip Karabiner A into WeaponSet1Main"),
+		static_cast<uint8>(Inv->RequestEquipItem(RifleAId, EOutpostEquipSlot::WeaponSet1Main, Inv->GetTransactionSeq())),
+		static_cast<uint8>(EOutpostInventoryOpResult::Ok));
+	Char->SyncAmmoWithInventory();
+	TestEqual(TEXT("Karabiner A active again"), Char->GetActiveWeaponInstanceId(0), RifleAId);
+	TestEqual(TEXT("Swapping back to Karabiner A does NOT refill magazine"), Char->GetMagazine(), StartMagA - 2);
+
+	// 4. SetPatienceUnlocked(true) must NOT grant a duplicate Patience into inventory (quest H7 owns granting).
+	int32 PatienceCountBefore = 0;
+	for (const FOutpostItemInstance& It : Inv->GetBagItems()) { if (It.DefId == FName(TEXT("patience"))) { PatienceCountBefore++; } }
+	for (const FOutpostEquippedSlotEntry& Eq : Inv->GetEquippedItems()) { if (Eq.Item.DefId == FName(TEXT("patience"))) { PatienceCountBefore++; } }
+	Char->SetPatienceUnlocked(true);
+	int32 PatienceCountAfter = 0;
+	for (const FOutpostItemInstance& It : Inv->GetBagItems()) { if (It.DefId == FName(TEXT("patience"))) { PatienceCountAfter++; } }
+	for (const FOutpostEquippedSlotEntry& Eq : Inv->GetEquippedItems()) { if (Eq.Item.DefId == FName(TEXT("patience"))) { PatienceCountAfter++; } }
+	TestEqual(TEXT("SetPatienceUnlocked does not duplicate Patience in inventory"), PatienceCountAfter, PatienceCountBefore);
+
+	WorldWrapper.DestroyTestWorld(false);
+	WorldWrapper.ForwardErrorMessages(this);
 	return !HasAnyErrors();
 }
 

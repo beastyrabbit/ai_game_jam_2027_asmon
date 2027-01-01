@@ -9,6 +9,7 @@
 #include "Dom/JsonObject.h"
 #include "Dom/JsonValue.h"
 #include "Engine/GameInstance.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -30,6 +31,28 @@
 
 namespace
 {
+	FString DescribeNpcCollisionHit(FName NpcId, const FVector& NpcPos, const FVector& GoalPos, const FHitResult& Hit)
+	{
+		const FString ActorName = Hit.GetActor() ? Hit.GetActor()->GetName() : TEXT("none");
+		const FString CompName = Hit.GetComponent() ? Hit.GetComponent()->GetName() : TEXT("none");
+		FString MeshName = TEXT("none");
+		if (const UStaticMeshComponent* SMC = Cast<UStaticMeshComponent>(Hit.GetComponent()))
+		{
+			if (const UStaticMesh* Mesh = SMC->GetStaticMesh())
+			{
+				MeshName = Mesh->GetName();
+			}
+		}
+		return FString::Printf(
+			TEXT("npc=%s pos=(%.0f,%.0f,%.0f) goal=(%.0f,%.0f,%.0f) hit=(%.0f,%.0f,%.0f) nZ=%.2f actor=%s comp=%s mesh=%s"),
+			*NpcId.ToString(),
+			NpcPos.X, NpcPos.Y, NpcPos.Z,
+			GoalPos.X, GoalPos.Y, GoalPos.Z,
+			Hit.ImpactPoint.X, Hit.ImpactPoint.Y, Hit.ImpactPoint.Z,
+			Hit.ImpactNormal.Z,
+			*ActorName, *CompName, *MeshName);
+	}
+
 	bool ReadNpcVec3(const TArray<TSharedPtr<FJsonValue>>& Arr, FVector& Out)
 	{
 		if (Arr.Num() != 3)
@@ -882,20 +905,101 @@ bool AOutpostNpc::TrySafeTeleportToNav(const FVector& DesiredLocation)
 	{
 		return false;
 	}
-	FVector Candidate = DesiredLocation + FVector(0.f, 0.f, 92.f);
+	const UCapsuleComponent* Cap = GetCapsuleComponent();
+	const float CapHalfHeight = Cap ? Cap->GetScaledCapsuleHalfHeight() : 90.f;
+	const float CapRadius = Cap ? Cap->GetScaledCapsuleRadius() : 34.f;
+	const FCollisionShape FullCapsule = FCollisionShape::MakeCapsule(CapRadius, CapHalfHeight);
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(OutpostNpcSafeRescue), false, this);
+
+	const FVector Current = GetActorLocation();
+	FVector Candidate = DesiredLocation;
 	if (UNavigationSystemV1* NavSys = FNavigationSystem::GetCurrent<UNavigationSystemV1>(World))
 	{
 		FNavLocation Projected;
-		if (NavSys->ProjectPointToNavigation(DesiredLocation, Projected, FVector(220.f, 220.f, 280.f), &GetNavAgentPropertiesRef()))
+		if (NavSys->ProjectPointToNavigation(DesiredLocation, Projected, FVector(220.f, 220.f, 240.f), &GetNavAgentPropertiesRef()))
 		{
-			Candidate = Projected.Location + FVector(0.f, 0.f, 92.f);
+			Candidate = Projected.Location;
 		}
 	}
-	if (World->FindTeleportSpot(this, Candidate, GetActorRotation()))
+
+	// Snap ONLY to genuinely upward-facing walkable ground (Normal.Z >= 0.70), never walls or ceilings.
+	FHitResult GroundHit;
+	if (World->LineTraceSingleByChannel(GroundHit, Candidate + FVector(0.f, 0.f, 120.f), Candidate - FVector(0.f, 0.f, 220.f), ECC_WorldStatic, Params)
+		&& GroundHit.ImpactNormal.Z >= 0.70f)
 	{
-		return TeleportTo(Candidate, GetActorRotation(), false, false);
+		Candidate.Z = GroundHit.ImpactPoint.Z + CapHalfHeight + 1.5f;
 	}
-	return false;
+	else
+	{
+		Candidate.Z = DesiredLocation.Z + CapHalfHeight + 1.5f;
+	}
+
+	// Review b69f198 Finding 10: NEVER teleport through a wall, even during stuck recovery!
+	if (World->OverlapBlockingTestByChannel(Candidate, FQuat::Identity, ECC_WorldStatic, FullCapsule, Params))
+	{
+		return false;
+	}
+	FHitResult PathWallHit;
+	if (World->SweepSingleByChannel(PathWallHit, Current, Candidate, FQuat::Identity, ECC_WorldStatic, FullCapsule, Params)
+		&& PathWallHit.bBlockingHit && PathWallHit.ImpactNormal.Z < 0.70f)
+	{
+		// Wall stands between current position and rescue candidate — forbid wall-crossing rescue and force NavMesh repath.
+		BlockedMoveCount++;
+		RepathTimer = 0.f;
+		PathPoints.Reset();
+		PathIndex = 0;
+		return false;
+	}
+
+	const bool bMoved = SetActorLocation(Candidate, false, nullptr, ETeleportType::TeleportPhysics);
+	if (bMoved)
+	{
+		VerifyPostMoveIntegrity(Current, GetActorLocation(), DesiredLocation);
+	}
+	return bMoved;
+}
+
+void AOutpostNpc::VerifyPostMoveIntegrity(const FVector& PrevPos, const FVector& ActualNewPos, const FVector& Goal)
+{
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return;
+	}
+	const UCapsuleComponent* Cap = GetCapsuleComponent();
+	const float CapHalfHeight = Cap ? Cap->GetScaledCapsuleHalfHeight() : 90.f;
+	const float CapRadius = Cap ? Cap->GetScaledCapsuleRadius() : 34.f;
+	// Full capsule inset by 1.5 cm solely to avoid grazing-contact false positives with flat floor beneath feet.
+	const FCollisionShape InnerCapsule = FCollisionShape::MakeCapsule(FMath::Max(10.f, CapRadius - 1.5f), FMath::Max(20.f, CapHalfHeight - 1.5f));
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(OutpostNpcIntegrityCheck), false, this);
+
+	bool bPenetrated = false;
+	FHitResult PenHit;
+	if (World->OverlapBlockingTestByChannel(ActualNewPos, FQuat::Identity, ECC_WorldStatic, InnerCapsule, Params))
+	{
+		bPenetrated = true;
+		// Capture hit details for diagnostics.
+		World->SweepSingleByChannel(PenHit, PrevPos, ActualNewPos, FQuat::Identity, ECC_WorldStatic, InnerCapsule, Params);
+	}
+	else if (FVector::DistSquared(PrevPos, ActualNewPos) > FMath::Square(2.f))
+	{
+		if (World->SweepSingleByChannel(PenHit, PrevPos, ActualNewPos, FQuat::Identity, ECC_WorldStatic, InnerCapsule, Params)
+			&& PenHit.bBlockingHit && !PenHit.bStartPenetrating && PenHit.ImpactNormal.Z < 0.70f && PenHit.Time < 0.98f)
+		{
+			bPenetrated = true;
+		}
+	}
+
+	if (bPenetrated)
+	{
+		WallPenetrationCount++;
+		if (CollisionDiagnostics.Num() < 16)
+		{
+			const FString Diag = DescribeNpcCollisionHit(NpcId, ActualNewPos, Goal, PenHit);
+			CollisionDiagnostics.Add(FString::Printf(TEXT("PENETRATION: %s"), *Diag));
+			UE_LOG(LogTemp, Error, TEXT("outpost.Npc PENETRATION #%d: %s"), WallPenetrationCount, *Diag);
+		}
+	}
 }
 
 bool AOutpostNpc::MoveTowardGoalNavMesh(
@@ -988,27 +1092,108 @@ bool AOutpostNpc::MoveTowardGoalNavMesh(
 	}
 
 	const float StepDist = FMath::Min(WalkSpeedCmPerSec * FMath::Max(0.01f, DeltaSeconds), (StepTarget - Current).Size2D());
-	const float TargetZ = FMath::FInterpTo(static_cast<float>(Current.Z), static_cast<float>(StepTarget.Z + 92.f), DeltaSeconds, 6.f);
-	FVector NextPos(Current.X + Dir.X * StepDist, Current.Y + Dir.Y * StepDist, TargetZ);
-
-	// Guard against ever walking through solid walls (ECC_WorldStatic sweep with capsule).
 	const UCapsuleComponent* Cap = GetCapsuleComponent();
-	const FCollisionShape CapsuleShape = FCollisionShape::MakeCapsule(
-		Cap ? Cap->GetScaledCapsuleRadius() * 0.85f : 28.f,
-		Cap ? Cap->GetScaledCapsuleHalfHeight() * 0.85f : 72.f);
+	const float CapHalfHeight = Cap ? Cap->GetScaledCapsuleHalfHeight() : 90.f;
+	const float CapRadius = Cap ? Cap->GetScaledCapsuleRadius() : 34.f;
+	// Review b69f198 Finding 10: check the FULL capsule against ECC_WorldStatic, accept ONLY upward-facing ground (Normal.Z >= 0.70),
+	// and separate blocked attempts (BlockedMoveCount) from genuine wall overlaps/penetrations (WallPenetrationCount).
+	const FCollisionShape FullCapsule = FCollisionShape::MakeCapsule(CapRadius, CapHalfHeight);
 	FCollisionQueryParams SweepParams(SCENE_QUERY_STAT(OutpostNpcWallCheck), false, this);
 
-	const bool bBlocked = World->SweepTestByChannel(Current + FVector(0.f, 0.f, 8.f), NextPos + FVector(0.f, 0.f, 8.f), FQuat::Identity, ECC_WorldStatic, CapsuleShape, SweepParams);
-	if (bBlocked)
+	auto SnapToWalkableGround = [&](FVector& InOutPos) -> bool
 	{
-		// Try steering 45 deg left/right around local cover instead of penetrating walls.
+		const float TraceTopZ = FMath::Min(static_cast<float>(Current.Z) + 45.f, static_cast<float>(InOutPos.Z) + 65.f);
+		const FVector Start(InOutPos.X, InOutPos.Y, TraceTopZ);
+		const FVector End(InOutPos.X, InOutPos.Y, static_cast<float>(Current.Z) - 180.f);
+		FHitResult GroundHit;
+		if (World->LineTraceSingleByChannel(GroundHit, Start, End, ECC_WorldStatic, SweepParams)
+			&& GroundHit.ImpactNormal.Z >= 0.70f)
+		{
+			InOutPos.Z = GroundHit.ImpactPoint.Z + CapHalfHeight + 1.5f;
+			return true;
+		}
+		return false;
+	};
+
+	auto TryResolveFullCapsuleStep = [&](const FVector& From, FVector& InOutTo, FHitResult& OutHit) -> bool
+	{
+		FHitResult DirectHit;
+		const bool bDirectBlocked = World->SweepSingleByChannel(DirectHit, From, InOutTo, FQuat::Identity, ECC_WorldStatic, FullCapsule, SweepParams);
+		if (!bDirectBlocked && !World->OverlapBlockingTestByChannel(InOutTo, FQuat::Identity, ECC_WorldStatic, FullCapsule, SweepParams))
+		{
+			return true;
+		}
+
+		// Allow genuine walkable step-up (<= 32 cm) only when full-capsule lift, horizontal sweep, and downward landing on upward floor all succeed.
+		constexpr float MaxStepUpCm = 32.f;
+		const FVector LiftedFrom = From + FVector(0.f, 0.f, MaxStepUpCm);
+		const FVector LiftedTo = FVector(InOutTo.X, InOutTo.Y, From.Z + MaxStepUpCm);
+		FHitResult UpHit, AcrossHit, DownHit;
+		if (!World->SweepSingleByChannel(UpHit, From, LiftedFrom, FQuat::Identity, ECC_WorldStatic, FullCapsule, SweepParams)
+			&& !World->SweepSingleByChannel(AcrossHit, LiftedFrom, LiftedTo, FQuat::Identity, ECC_WorldStatic, FullCapsule, SweepParams))
+		{
+			FVector Landed = LiftedTo;
+			if (World->SweepSingleByChannel(DownHit, LiftedTo, LiftedTo - FVector(0.f, 0.f, MaxStepUpCm + 48.f), FQuat::Identity, ECC_WorldStatic, FullCapsule, SweepParams))
+			{
+				if (DownHit.ImpactNormal.Z >= 0.70f)
+				{
+					Landed = DownHit.Location + FVector(0.f, 0.f, 1.5f);
+					if (!World->OverlapBlockingTestByChannel(Landed, FQuat::Identity, ECC_WorldStatic, FullCapsule, SweepParams))
+					{
+						InOutTo = Landed;
+						return true;
+					}
+				}
+			}
+			else if (!World->OverlapBlockingTestByChannel(InOutTo, FQuat::Identity, ECC_WorldStatic, FullCapsule, SweepParams))
+			{
+				return true;
+			}
+		}
+
+		OutHit = DirectHit;
+		return false;
+	};
+
+	auto RecordObstacleDiagnostic = [&](const FHitResult& Hit)
+	{
+		if (CollisionDiagnostics.Num() >= 16)
+		{
+			return;
+		}
+		const FString BucketKey = FString::Printf(TEXT("%s_%d_%d_%s"),
+			*NpcId.ToString(),
+			FMath::RoundToInt(Hit.ImpactPoint.X / 200.f),
+			FMath::RoundToInt(Hit.ImpactPoint.Y / 200.f),
+			Hit.GetComponent() ? *Hit.GetComponent()->GetName() : TEXT("none"));
+		if (!LoggedCollisionKeys.Contains(BucketKey))
+		{
+			LoggedCollisionKeys.Add(BucketKey);
+			const FString Diag = DescribeNpcCollisionHit(NpcId, Current, Goal, Hit);
+			CollisionDiagnostics.Add(Diag);
+			UE_LOG(LogTemp, Warning, TEXT("outpost.Npc blocked: %s"), *Diag);
+		}
+	};
+
+	const float TargetZ = FMath::FInterpTo(static_cast<float>(Current.Z), static_cast<float>(StepTarget.Z + CapHalfHeight), DeltaSeconds, 6.f);
+	FVector NextPos(Current.X + Dir.X * StepDist, Current.Y + Dir.Y * StepDist, TargetZ);
+	SnapToWalkableGround(NextPos);
+
+	FHitResult BlockHit;
+	if (!TryResolveFullCapsuleStep(Current, NextPos, BlockHit))
+	{
+		BlockedMoveCount++;
+		RecordObstacleDiagnostic(BlockHit);
+		// Try steering 45/90/135 deg around local cover or 3D props using the same full-capsule check.
 		bool bFoundDetour = false;
-		static constexpr float DetourAngles[] = { 45.f, -45.f, 90.f, -90.f };
+		static constexpr float DetourAngles[] = { 45.f, -45.f, 90.f, -90.f, 135.f, -135.f };
 		for (float Deg : DetourAngles)
 		{
 			const FVector AltDir = Dir.RotateAngleAxis(Deg, FVector::UpVector);
-			const FVector AltPos(Current.X + AltDir.X * StepDist, Current.Y + AltDir.Y * StepDist, Current.Z);
-			if (!World->SweepTestByChannel(Current + FVector(0.f, 0.f, 8.f), AltPos + FVector(0.f, 0.f, 8.f), FQuat::Identity, ECC_WorldStatic, CapsuleShape, SweepParams))
+			FVector AltPos(Current.X + AltDir.X * StepDist, Current.Y + AltDir.Y * StepDist, Current.Z);
+			SnapToWalkableGround(AltPos);
+			FHitResult DetourHit;
+			if (TryResolveFullCapsuleStep(Current, AltPos, DetourHit))
 			{
 				NextPos = AltPos;
 				Dir = AltDir;
@@ -1018,10 +1203,11 @@ bool AOutpostNpc::MoveTowardGoalNavMesh(
 		}
 		if (!bFoundDetour)
 		{
+			// Request fresh NavMesh route around obstacle; never teleport through a wall.
+			RepathTimer = 0.f;
 			StuckElapsed += DeltaSeconds;
 			if (StuckElapsed >= 4.0f)
 			{
-				// Recover cleanly onto NavMesh at next reachable waypoint instead of hanging.
 				if (TrySafeTeleportToNav(StepTarget))
 				{
 					StuckElapsed = 0.f;
@@ -1039,21 +1225,8 @@ bool AOutpostNpc::MoveTowardGoalNavMesh(
 		}
 	}
 
-	// Snap Z cleanly onto static ground directly underneath NextPos when available.
-	FHitResult GroundHit;
-	if (World->LineTraceSingleByChannel(GroundHit, NextPos + FVector(0.f, 0.f, 160.f), NextPos - FVector(0.f, 0.f, 260.f), ECC_WorldStatic, SweepParams))
-	{
-		NextPos.Z = GroundHit.ImpactPoint.Z + (Cap ? Cap->GetScaledCapsuleHalfHeight() : 90.f);
-	}
-
-	// Final hard wall-penetration verification on the applied step (+8 cm step-height margin for ramps).
-	if (World->SweepTestByChannel(Current + FVector(0.f, 0.f, 8.f), NextPos + FVector(0.f, 0.f, 8.f), FQuat::Identity, ECC_WorldStatic, CapsuleShape, SweepParams))
-	{
-		WallPenetrationCount++;
-		return false;
-	}
-
 	SetActorLocationAndRotation(NextPos, Dir.Rotation(), false, nullptr, ETeleportType::TeleportPhysics);
+	VerifyPostMoveIntegrity(Current, GetActorLocation(), Goal);
 
 	if (FVector::DistSquared2D(NextPos, StuckCheckPos) > FMath::Square(35.f))
 	{
@@ -1204,11 +1377,12 @@ bool AOutpostNpc::HasLineOfSightToEnemy(const AOutpostEnemy* Enemy) const
 	{
 		return false;
 	}
+	// Solid walls and cover block patrol rifles (ECC_WorldStatic), while friendly squadmates do not block each other's LOS.
 	FCollisionQueryParams LosQuery(SCENE_QUERY_STAT(OutpostNpcCombatLOS), false, this);
 	LosQuery.AddIgnoredActor(Enemy);
 	const FVector EyeStart = GetActorLocation() + FVector(0.f, 0.f, 55.f);
-	const FVector TargetAim = Enemy->GetActorLocation() + FVector(0.f, 0.f, 35.f);
-	return !World->LineTraceTestByChannel(EyeStart, TargetAim, ECC_Visibility, LosQuery);
+	const FVector TargetAim = Enemy->GetActorLocation() + FVector(0.f, 0.f, 45.f);
+	return !World->LineTraceTestByChannel(EyeStart, TargetAim, ECC_WorldStatic, LosQuery);
 }
 
 AOutpostEnemy* AOutpostNpc::FindValidPatrolTarget(const FOutpostNpcLimitsDef& Limits) const
@@ -1296,6 +1470,10 @@ void AOutpostNpc::StepPatrolSoldier(float DeltaSeconds, const FOutpostNpcLimitsD
 			if (Target->ApplyNpcHit(AttackDamage, Dir, 110.f))
 			{
 				CombatKillCount++;
+				if (UOutpostNpcSubsystem* NpcSub = UOutpostNpcSubsystem::Find(this))
+				{
+					NpcSub->NotifyPatrolCombatKill();
+				}
 			}
 		}
 
@@ -2044,33 +2222,67 @@ FOutpostNpcTimelapseReport UOutpostNpcSubsystem::RunTimelapseSimulation(float Du
 	ClearAllNpcs();
 	TotalPatrolDeaths = 0;
 	TotalPatrolReplacements = 0;
+	TotalPatrolCombatKills = 0;
 	AmbientDialogTriggeredCount = 0;
 	SyncPopulationToWorldState();
 
-	bool bInjectedSmallSkirmish = false;
+	bool bInjectedFixedNorthEncounter = false;
+	bool bInjectedFixedSecondEncounter = false;
 	bool bInjectedLethalAmbush = false;
 	TArray<TWeakObjectPtr<AOutpostEnemy>> SimEnemies;
+
+	// Review b69f198 Finding 11: spawn skirmish enemies at FIXED encounter points along real patrol routes (NOT right in front of a soldier).
+	auto SpawnFixedEncounterAt = [&](const FVector& GroundAnchor, int32 Count)
+	{
+		FVector BasePos = GroundAnchor;
+		FCollisionQueryParams GroundParams(SCENE_QUERY_STAT(OutpostNpcFixedEncounter), false);
+		FHitResult GHit;
+		if (GetWorld()->LineTraceSingleByChannel(GHit, GroundAnchor + FVector(0.f, 0.f, 300.f), GroundAnchor - FVector(0.f, 0.f, 300.f), ECC_WorldStatic, GroundParams)
+			&& GHit.ImpactNormal.Z >= 0.70f)
+		{
+			BasePos.Z = GHit.ImpactPoint.Z + 95.f;
+		}
+		else
+		{
+			BasePos.Z = GroundAnchor.Z + 95.f;
+		}
+		FActorSpawnParameters Params;
+		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
+		for (int32 k = 0; k < Count; ++k)
+		{
+			const FVector Pos = BasePos + FVector(k * 110.f, 0.f, 0.f);
+			if (AOutpostEnemy* E = GetWorld()->SpawnActor<AOutpostEnemy>(AOutpostEnemy::StaticClass(), Pos, FRotator::ZeroRotator, Params))
+			{
+				E->Activate(0, Pos);
+				E->SetQuestEnemyTag(TEXT("runner"));
+				SimEnemies.Add(E);
+			}
+		}
+	};
+
+	const FVector FixedNorthEncounter = (!Data->File().PatrolRoutes.IsEmpty() && !Data->File().PatrolRoutes[0].Waypoints.IsEmpty())
+		? Data->File().PatrolRoutes[0].Waypoints[Data->File().PatrolRoutes[0].Waypoints.Num() / 2]
+		: FVector(-3800.f, -8200.f, 0.f);
+	const FVector FixedSecondEncounter = (Data->File().PatrolRoutes.Num() >= 2 && !Data->File().PatrolRoutes[1].Waypoints.IsEmpty())
+		? Data->File().PatrolRoutes[1].Waypoints[Data->File().PatrolRoutes[1].Waypoints.Num() / 2]
+		: FVector(3800.f, -1200.f, 0.f);
 
 	for (int32 Step = 0; Step < TotalSteps; ++Step)
 	{
 		const float Elapsed = Step * SafeStep;
 
-		// At 3 min: inject 2 regular non-quest runners near north patrol to verify real combat & victory.
-		if (bInjectPatrolCombat && !bInjectedSmallSkirmish && Elapsed >= 180.f)
+		// At 3 min: spawn 2 non-quest runners at fixed encounter spot on patrol route 1 (patrol must walk there, detect with LOS, and defeat them).
+		if (bInjectPatrolCombat && !bInjectedFixedNorthEncounter && Elapsed >= 180.f)
 		{
-			bInjectedSmallSkirmish = true;
-			FActorSpawnParameters Params;
-			Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-			for (int32 k = 0; k < 2; ++k)
-			{
-				const FVector Pos(-3800.f + k * 140.f, -8200.f, 0.f);
-				if (AOutpostEnemy* E = GetWorld()->SpawnActor<AOutpostEnemy>(AOutpostEnemy::StaticClass(), Pos, FRotator::ZeroRotator, Params))
-				{
-					E->Activate(0, Pos);
-					E->SetQuestEnemyTag(TEXT("runner"));
-					SimEnemies.Add(E);
-				}
-			}
+			bInjectedFixedNorthEncounter = true;
+			SpawnFixedEncounterAt(FixedNorthEncounter, 2);
+		}
+
+		// At 9 min: spawn 2 more non-quest runners at fixed encounter spot on patrol route 2 to verify sustained patrol combat across the full run.
+		if (bInjectPatrolCombat && !bInjectedFixedSecondEncounter && Elapsed >= 540.f)
+		{
+			bInjectedFixedSecondEncounter = true;
+			SpawnFixedEncounterAt(FixedSecondEncounter, 2);
 		}
 
 		// At 6 min: inflict lethal combat damage on one patrol soldier to verify rifle recovery + replacement from outpost.
@@ -2108,12 +2320,21 @@ FOutpostNpcTimelapseReport UOutpostNpcSubsystem::RunTimelapseSimulation(float Du
 		if (const AOutpostNpc* Npc = WeakNpc.Get())
 		{
 			Report.UnresolvedStuckCount += Npc->GetUnresolvedStuckCount();
+			Report.BlockedMoveCount += Npc->GetBlockedMoveCount();
 			Report.WallPenetrationCount += Npc->GetWallPenetrationCount();
 			Report.ScheduleTransitions += Npc->GetScheduleTransitionCount();
 			Report.PatrolWaypointsReached += Npc->GetWaypointsReachedCount();
-			Report.PatrolCombatKills += Npc->GetCombatKillCount();
+			for (const FString& Diag : Npc->GetCollisionDiagnostics())
+			{
+				if (Report.CollisionDiagnostics.Num() < 32)
+				{
+					Report.CollisionDiagnostics.Add(Diag);
+				}
+			}
 		}
 	}
+	// Count ALL patrol combat kills across the full 30-minute run (including soldiers who later fell and were replaced).
+	Report.PatrolCombatKills = TotalPatrolCombatKills;
 	Report.PatrolDeaths = TotalPatrolDeaths;
 	Report.PatrolReplacements = TotalPatrolReplacements;
 	Report.AmbientDialogLines = AmbientDialogTriggeredCount;

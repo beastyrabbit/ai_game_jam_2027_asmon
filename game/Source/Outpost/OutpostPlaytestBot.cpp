@@ -327,9 +327,9 @@ bool FOutpostPlaytestBotConfig::ParseFromCommandLine(const TCHAR* CmdLine, FOutp
 	}
 
 	FString VariantStr;
-	const bool bHasBotSwitch = FParse::Param(CmdLine, TEXT("PlaytestBot"))
-		|| FParse::Value(CmdLine, TEXT("BotVariant="), VariantStr);
-	if (!bHasBotSwitch)
+	const bool bHasPlaytestParam = FParse::Param(CmdLine, TEXT("PlaytestBot"));
+	const bool bHasVariantVal = FParse::Value(CmdLine, TEXT("BotVariant="), VariantStr);
+	if (!bHasPlaytestParam && !bHasVariantVal)
 	{
 		return false;
 	}
@@ -1203,12 +1203,6 @@ bool FOutpostPlaytestBot::QueryActiveQuestSummary(UWorld* World, const FString& 
 		if (const FOutpostReplicatedQuestSummary* Rep = State->FindPlayerSummary(PlayerKey))
 		{
 			OutSummary = *Rep;
-			return true;
-		}
-		// Fallback on remote client before PlayerKey matches 1:1 (e.g. single summary present)
-		if (State->GetPlayerSummaries().Num() == 1)
-		{
-			OutSummary = State->GetPlayerSummaries()[0];
 			return true;
 		}
 	}
@@ -2337,7 +2331,26 @@ void FOutpostPlaytestBot::Tick(UWorld* World, float DeltaSeconds)
 	else if (ObjDef)
 	{
 		const float DistToObj = FVector::Dist(Char->GetActorLocation(), ObjectiveGoal);
-		const float InteractRadius = FMath::Max(250.f, ObjDef->RadiusCm * 0.85f);
+		// Review b69f198 Finding 13: for CollectAndInstall parts (e.g. 350 cm gun parts, 400 cm clock spring),
+		// use the active part's actual server pickup radius instead of the larger install radius!
+		float EffectiveInteractRadiusCm = ObjDef->RadiusCm;
+		if (ObjDef->Type == EOutpostObjectiveType::CollectAndInstall
+			&& !ObjDef->Parts.IsEmpty()
+			&& Summary.ProgressCurrent < ObjDef->Parts.Num())
+		{
+			float BestPartDistSq = TNumericLimits<float>::Max();
+			for (const FOutpostQuestPartDef& Part : ObjDef->Parts)
+			{
+				const FVector PartLoc = UOutpostQuestData::ResolveLocation(World, Part.MarkerName, Part.Location);
+				const float D2 = FVector::DistSquared(ObjectiveGoal, PartLoc);
+				if (D2 < BestPartDistSq)
+				{
+					BestPartDistSq = D2;
+					EffectiveInteractRadiusCm = Part.RadiusCm;
+				}
+			}
+		}
+		const float InteractRadius = FMath::Max(160.f, EffectiveInteractRadiusCm * 0.82f);
 
 		if (ObjDef->Type == EOutpostObjectiveType::DefeatEnemies)
 		{
