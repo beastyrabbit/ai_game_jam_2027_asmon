@@ -5,6 +5,7 @@
 #include "Engine/GameInstance.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "GameFramework/Character.h"
 #include "HAL/FileManager.h"
 #include "Misc/AutomationTest.h"
@@ -18,6 +19,7 @@
 #include "OutpostMap.h"
 #include "OutpostQuest.h"
 #include "OutpostSave.h"
+#include "OutpostScene.h"
 #include "Tests/AutomationCommon.h"
 
 namespace
@@ -399,6 +401,35 @@ bool FOutpostLiftRealWorldRideShaftRecoveryEvictAndPerPlayerTest::RunTest(const 
 		OutpostLiftRules::IsPointInLiftShaftOrNest(Path, FVector(-2000.f, 3500.f, -600.f)));
 	TestFalse(TEXT("Porter hall north of porter_sperre is safely outside shaft"),
 		OutpostLiftRules::IsPointInLiftShaftOrNest(Path, OutpostLiftRules::ResolveSafeTopExitPosition(Path.Last())));
+
+	// Verify courtyard state transitions (H2 Vorposten, H8 Fertig) NEVER re-enable static nest_aufzug collision in the shaft!
+	if (AOutpostScene* Scene = AOutpostScene::FindScene(World))
+	{
+		for (const EOutpostCourtyardState CourtyardState : { EOutpostCourtyardState::Vorposten, EOutpostCourtyardState::Fertig })
+		{
+			Scene->SetCourtyardState(CourtyardState);
+			WorldWrapper.TickTestWorld(0.05f);
+			for (TActorIterator<AOutpostArena> It(World); It; ++It)
+			{
+				TArray<UStaticMeshComponent*> ArenaMeshes;
+				It->GetComponents<UStaticMeshComponent>(ArenaMeshes);
+				for (UStaticMeshComponent* Comp : ArenaMeshes)
+				{
+					if (!Comp)
+					{
+						continue;
+					}
+					const FName Zone = OutpostGraybox::FindComponentZone(Comp);
+					if (Zone == TEXT("nest_aufzug") || Zone == TEXT("nest_einstieg") || Zone == TEXT("nest_ausstieg"))
+					{
+						TestEqual(TEXT("Static lift clone keeps NoCollision after courtyard switch"),
+							static_cast<uint8>(Comp->GetCollisionEnabled()), static_cast<uint8>(ECollisionEnabled::NoCollision));
+						TestFalse(TEXT("Static lift clone stays hidden after courtyard switch"), Comp->IsVisible());
+					}
+				}
+			}
+		}
+	}
 
 	// Activate lift after boss dead -> bottom doors & nest_sperre open, static nest_einstieg suppressed!
 	Lift->ActivateAfterBossDead(World->GetTimeSeconds());

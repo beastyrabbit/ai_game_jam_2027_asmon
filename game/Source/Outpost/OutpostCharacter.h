@@ -49,6 +49,10 @@ public:
 	EOutpostWeightClass GetWeightClass() const;
 	int32 GetKills() const { return Kills; }
 	const FOutpostWeaponDef& Weapon() const;
+	/** Resolves the weapon stats for slot 0 (equipped main weapon from inventory) or slot 1 (sidearm pistol). */
+	const FOutpostWeaponDef& WeaponForSlot(int32 SlotIndex) const;
+	/** Maps an inventory item DefId to the matching weapons.json Id (keeping assault_rifle for karabiner and gating patience). */
+	static FName ResolveWeaponDefIdForInventoryItem(FName InventoryDefId, bool bSidearm, bool bPatienceUnlocked);
 	int32 GetMagazine() const { return Ammo.IsValidIndex(WeaponIndex) ? Ammo[WeaponIndex].Magazine : 0; }
 	int32 GetEffectiveMagazineCapacity(int32 Index) const;
 	int32 GetReserve() const { return Ammo.IsValidIndex(WeaponIndex) ? Ammo[WeaponIndex].Reserve : 0; }
@@ -192,6 +196,7 @@ private:
 	UPROPERTY(Replicated) bool bPatienceUnlocked = false;
 
 	TArray<FAmmo> Ammo;
+	FName CachedMainWeaponDefId;
 	bool bTrigger = false;
 	bool bAim = false;
 	bool bSprint = false;

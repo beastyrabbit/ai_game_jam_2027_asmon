@@ -454,6 +454,16 @@ void AOutpostGameState::SyncArena()
 			const int32 GateBoxes = AOutpostGate::SpawnAllGates(GetWorld());
 			if (AOutpostLift* Lift = Arena ? Arena->GetLift() : nullptr)
 			{
+				// Re-check persisted boss victory / lift unlock AFTER arena & gates are built so bottom entry is always open on reload.
+				if (GetWorld()->GetNetMode() == NM_Standalone)
+				{
+					const UOutpostSaveSubsystem* Save = UOutpostSaveSubsystem::Find(this);
+					const bool bSavedBoss = Save && (Save->HasFlag(TEXT("broodmother_dead")) || Save->HasFlag(TEXT("lift_arrived_top")));
+					if (bSavedBoss && !Lift->IsBossDead())
+					{
+						Lift->ActivateAfterBossDead();
+					}
+				}
 				Lift->ReapplyDoorAndGateStates();
 			}
 			const int32 StaticBoxes = Arena ? Arena->GetBuiltBoxCount() : 0;

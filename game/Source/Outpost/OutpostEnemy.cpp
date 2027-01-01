@@ -470,10 +470,65 @@ void AOutpostEnemy::Activate(int32 DefIndex, const FVector& Location)
 	PartHealth[GearPart] = 0.f;
 	LastTriggeredAttackId = 0;
 	const float Scale = Def().Scale;
-	GetCapsuleComponent()->SetCapsuleSize(48.f * Scale, 60.f * Scale);
+	const float CapsuleRadius = 48.f * Scale;
+	const float CapsuleHalfHeight = 60.f * Scale;
+	GetCapsuleComponent()->SetCapsuleSize(CapsuleRadius, CapsuleHalfHeight);
 	GetCharacterMovement()->UpdateNavAgent(*GetCapsuleComponent());
 	GetCharacterMovement()->MaxWalkSpeed = Def().Speed;
-	SetActorLocation(Location + FVector(0, 0, 60.f * Scale + 5.f), false, nullptr, ETeleportType::TeleportPhysics);
+
+	// Never spawn an enemy embedded inside blocking world debris (e.g. SM_Hoch_Bruch) or off the NavMesh:
+	// project to NavMesh and resolve an unobstructed capsule spot so both spawn and HomeLocation are guaranteed clear.
+	FVector SpawnLoc = Location + FVector(0.f, 0.f, CapsuleHalfHeight + 5.f);
+	if (UWorld* World = GetWorld())
+	{
+		const FCollisionShape CapsuleShape = FCollisionShape::MakeCapsule(CapsuleRadius, CapsuleHalfHeight);
+		FCollisionQueryParams OverlapParams(SCENE_QUERY_STAT(OutpostEnemySpawnCheck), false, this);
+		UNavigationSystemV1* NavSys = FNavigationSystem::GetCurrent<UNavigationSystemV1>(World);
+		const FNavAgentProperties& AgentProps = GetNavAgentPropertiesRef();
+		const FRotator SpawnRot = GetActorRotation();
+
+		auto IsSpotClear = [&](const FVector& Candidate) -> bool
+		{
+			return !World->OverlapBlockingTestByChannel(Candidate, FQuat::Identity, ECC_WorldStatic, CapsuleShape, OverlapParams);
+		};
+
+		FNavLocation Projected;
+		const bool bStartOnNav = !NavSys || NavSys->ProjectPointToNavigation(Location, Projected, FVector(40.f, 40.f, 160.f), &AgentProps);
+		if (!IsSpotClear(SpawnLoc) || !bStartOnNav)
+		{
+			bool bResolved = false;
+			if (NavSys && NavSys->ProjectPointToNavigation(Location, Projected, FVector(320.f, 320.f, 220.f), &AgentProps))
+			{
+				FVector Candidate = Projected.Location + FVector(0.f, 0.f, CapsuleHalfHeight + 5.f);
+				if (World->FindTeleportSpot(this, Candidate, SpawnRot) && IsSpotClear(Candidate))
+				{
+					SpawnLoc = Candidate;
+					bResolved = true;
+				}
+			}
+			for (int32 Ring = 1; Ring <= 4 && !bResolved; ++Ring)
+			{
+				const float RingDist = Ring * 120.f;
+				for (int32 DirIdx = 0; DirIdx < 8 && !bResolved; ++DirIdx)
+				{
+					const float AngleRad = FMath::DegreesToRadians(DirIdx * 45.f);
+					const FVector Probe = Location + FVector(FMath::Cos(AngleRad) * RingDist, FMath::Sin(AngleRad) * RingDist, 0.f);
+					if (NavSys && !NavSys->ProjectPointToNavigation(Probe, Projected, FVector(120.f, 120.f, 220.f), &AgentProps))
+					{
+						continue;
+					}
+					FVector Candidate = (NavSys ? Projected.Location : Probe) + FVector(0.f, 0.f, CapsuleHalfHeight + 5.f);
+					if (World->FindTeleportSpot(this, Candidate, SpawnRot) && IsSpotClear(Candidate))
+					{
+						SpawnLoc = Candidate;
+						bResolved = true;
+					}
+				}
+			}
+		}
+	}
+
+	SetActorLocation(SpawnLoc, false, nullptr, ETeleportType::TeleportPhysics);
 	BrainState = EOutpostEnemyBrainState::Chasing;
 	HomeLocation = GetActorLocation();
 	PathPoints.Reset();

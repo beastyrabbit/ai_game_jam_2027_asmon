@@ -325,13 +325,13 @@ bool FOutpostGrayboxNavMeshTest::RunTest(const FString& Parameters)
 	}
 
 	// Acceptance 1: 10 real runners in Hof reaching courtyard target without > 5 s stall.
-	// Note: (400, -200, 0) in ruine.json is occupied by SM_Hoch_Bruch + SM_Segelstaude_300; use clear courtyard spot (150, -600, 0).
+	// Includes (400, -200, 0) where SM_Hoch_Bruch sits in ruine.json to verify NavOctree carving & safe spawn avoidance.
 	const TArray<FVector> HofStarts = {
 		FVector(-1000.f, -800.f, 0.f), FVector(-1000.f, -500.f, 0.f),
 		FVector(-1000.f, 200.f, 0.f),  FVector(-600.f, 200.f, 0.f),
 		FVector(300.f, 600.f, 0.f),    FVector(900.f, 500.f, 0.f),
 		FVector(700.f, -500.f, 0.f),   FVector(0.f, -400.f, 0.f),
-		FVector(-400.f, -700.f, 0.f),  FVector(150.f, -600.f, 0.f),
+		FVector(-400.f, -700.f, 0.f),  FVector(400.f, -200.f, 0.f),
 	};
 	const FRunnerAcceptanceResult HofRes = RunTenRunnersScenario(WorldWrapper, World, HofStarts, FVector(1100.f, -1700.f, 0.f));
 	for (const FString& Diag : HofRes.Diagnostics)

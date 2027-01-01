@@ -235,4 +235,59 @@ bool FOutpostCharacterReloadAmmoSensitivityAndMeleeRulesTest::RunTest(const FStr
 	return !HasAnyErrors();
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostInventoryEquippedWeaponResolutionTest,
+	"Outpost.Weapons.InventoryEquippedWeaponResolution",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostInventoryEquippedWeaponResolutionTest::RunTest(const FString&)
+{
+	FOutpostWeaponFile WeaponFile;
+	FOutpostEnemyFile EnemyFile;
+	if (!TestTrue(TEXT("weapons.json loads with extended weapon entries"), LoadWeaponAndEnemyFiles(WeaponFile, EnemyFile)))
+	{
+		return false;
+	}
+
+	// Accepted Karabiner (assault_rifle) values must remain exact.
+	const FOutpostWeaponDef* Rifle = FindWeaponById(WeaponFile, TEXT("assault_rifle"));
+	if (TestNotNull(TEXT("assault_rifle present"), Rifle))
+	{
+		TestEqual(TEXT("assault_rifle damage unchanged (25)"), Rifle->Damage, 25.f, 0.001f);
+		TestEqual(TEXT("assault_rifle rpm unchanged (600)"), Rifle->RoundsPerMinute, 600.f, 0.001f);
+		TestEqual(TEXT("assault_rifle magazine unchanged (30)"), Rifle->Magazine, 30);
+	}
+
+	// Patience proposal + other inventory weapon classes must exist in weapons.json.
+	const FOutpostWeaponDef* Patience = FindWeaponById(WeaponFile, TEXT("patience"));
+	if (TestNotNull(TEXT("patience defined in weapons.json"), Patience))
+	{
+		TestTrue(TEXT("patience is automatic heavy MG"), Patience->Automatic);
+		TestTrue(TEXT("patience has larger magazine than karabiner"), Patience->Magazine > 30);
+		TestTrue(TEXT("patience deals higher per-shot damage than karabiner"), Patience->Damage > 25.f);
+	}
+	TestNotNull(TEXT("maschinenpistole defined"), FindWeaponById(WeaponFile, TEXT("maschinenpistole")));
+	TestNotNull(TEXT("scharfschuetze defined"), FindWeaponById(WeaponFile, TEXT("scharfschuetze")));
+	TestNotNull(TEXT("schrotflinte defined"), FindWeaponById(WeaponFile, TEXT("schrotflinte")));
+
+	// Inventory -> weapon mapping rules.
+	TestEqual(TEXT("karabiner maps to accepted assault_rifle"),
+		AOutpostCharacter::ResolveWeaponDefIdForInventoryItem(FName(TEXT("karabiner")), false, false),
+		FName(TEXT("assault_rifle")));
+	TestEqual(TEXT("patience stays assault_rifle while locked"),
+		AOutpostCharacter::ResolveWeaponDefIdForInventoryItem(FName(TEXT("patience")), false, false),
+		FName(TEXT("assault_rifle")));
+	TestEqual(TEXT("patience resolves to patience once unlocked"),
+		AOutpostCharacter::ResolveWeaponDefIdForInventoryItem(FName(TEXT("patience")), false, true),
+		FName(TEXT("patience")));
+	TestEqual(TEXT("maschinenpistole resolves to maschinenpistole"),
+		AOutpostCharacter::ResolveWeaponDefIdForInventoryItem(FName(TEXT("maschinenpistole")), false, false),
+		FName(TEXT("maschinenpistole")));
+	TestEqual(TEXT("sidearm always resolves to service_pistol"),
+		AOutpostCharacter::ResolveWeaponDefIdForInventoryItem(FName(TEXT("pistole")), true, true),
+		FName(TEXT("service_pistol")));
+
+	return !HasAnyErrors();
+}
+
 #endif

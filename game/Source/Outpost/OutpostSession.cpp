@@ -17,6 +17,7 @@
 #include "OutpostGraybox.h"
 #include "OutpostHud.h"
 #include "OutpostInventory.h"
+#include "OutpostLift.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 
@@ -404,6 +405,8 @@ void UOutpostSessionSubsystem::HandleBeforeSave(UOutpostSaveSubsystem* SaveSubsy
 		return;
 	}
 
+	FVector SaveLocation = Pawn->GetActorLocation();
+	float SaveYaw = PC ? PC->GetControlRotation().Yaw : Pawn->GetActorRotation().Yaw;
 	FName FloorZone = NAME_None;
 	if (const ACharacter* Char = Cast<ACharacter>(Pawn))
 	{
@@ -412,8 +415,37 @@ void UOutpostSessionSubsystem::HandleBeforeSave(UOutpostSaveSubsystem* SaveSubsy
 			FloorZone = OutpostGraybox::FindComponentZone(Move->CurrentFloor.HitResult.GetComponent());
 		}
 	}
-	const float Yaw = PC ? PC->GetControlRotation().Yaw : Pawn->GetActorRotation().Yaw;
-	SaveSubsystem->SetWorldPlaceInMemory(Pawn->GetActorLocation(), Yaw, FloorZone);
+
+	// Single authoritative world-place writer: if saving while riding or standing inside the lift/shaft,
+	// substitute a guaranteed safe station spot so reloading never drops the player into the shaft.
+	if (const AOutpostLift* Lift = AOutpostLift::FindLift(World, 0))
+	{
+		const TArray<FVector>& LiftPath = Lift->GetPath();
+		const bool bInsideCabin = OutpostLiftRules::IsPointInsideCabin(Lift->GetActorLocation(), SaveLocation);
+		const bool bInShaftOrNest = !LiftPath.IsEmpty() && OutpostLiftRules::IsPointInLiftShaftOrNest(LiftPath, SaveLocation);
+		const EOutpostLiftPhase Phase = Lift->GetPhase();
+		const bool bMovingOrTop = (Phase == EOutpostLiftPhase::MovingUp
+			|| Phase == EOutpostLiftPhase::ArrivedAtTop
+			|| Phase == EOutpostLiftPhase::ReturningDown);
+
+		if (bInsideCabin || (bInShaftOrNest && (bMovingOrTop || SaveLocation.Z > -1800.f)))
+		{
+			if (bMovingOrTop || SaveLocation.Z > -1800.f)
+			{
+				const FTransform SafeTop = Lift->GetSafeTopExitTransform();
+				SaveLocation = SafeTop.GetLocation();
+				SaveYaw = SafeTop.GetRotation().Rotator().Yaw;
+				FloorZone = TEXT("raum5_porter");
+			}
+			else if (!LiftPath.IsEmpty())
+			{
+				SaveLocation = LiftPath[0] + FVector(-500.f, 0.f, 95.f);
+				FloorZone = TEXT("nest6_hoehle");
+			}
+		}
+	}
+
+	SaveSubsystem->SetWorldPlaceInMemory(SaveLocation, SaveYaw, FloorZone);
 }
 
 void UOutpostSessionSubsystem::Play()

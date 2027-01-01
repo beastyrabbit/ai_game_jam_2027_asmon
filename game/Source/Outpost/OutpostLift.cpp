@@ -971,12 +971,14 @@ void AOutpostLift::PersistTopArrivalCheckpoint()
 		return;
 	}
 	bSavedTopArrival = true;
-	if (UOutpostSaveSubsystem* Save = UOutpostSaveSubsystem::Find(this))
+	// Position saving is handled in one central place (UOutpostSessionSubsystem::HandleBeforeSave);
+	// only mark top arrival flag in standalone offline play so broodmother_dead / quest flags are never clobbered here.
+	if (GetWorld() && GetWorld()->GetNetMode() == NM_Standalone)
 	{
-		const FTransform SafeExit = GetSafeTopExitTransform();
-		Save->SetFlag(LiftFlagBossDead, false);
-		Save->SetFlag(LiftFlagArrivedTop, false);
-		Save->SaveWorldPlace(SafeExit.GetLocation(), SafeExit.GetRotation().Rotator().Yaw, LiftZoneTopFloor);
+		if (UOutpostSaveSubsystem* Save = UOutpostSaveSubsystem::Find(this))
+		{
+			Save->SetFlag(LiftFlagArrivedTop, true);
+		}
 	}
 }
 
