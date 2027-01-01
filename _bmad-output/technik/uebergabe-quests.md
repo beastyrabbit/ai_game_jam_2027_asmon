@@ -4,6 +4,22 @@
 **Branch:** `jam/quests` (enthält den gemeinsamen Stand `origin/jam/spiel` bis Commit `8d7fb00` inkl. Gegner Auftrag 4, Menüs I5, `OutpostInputRouter`, `OutpostLift`, `OutpostSave`, `OutpostSession`, `OutpostInventory` und `OutpostCharacter`-Fix `ExtractMoveAxes`).  
 **Hinweis zu `t3_thread_send`:** Die Umgebung von Main war von hier aus nicht verlinkt, daher liegt der vollständige Bericht zusätzlich hier.
 
+## 16. Kernteile Runde 2 (`origin/jam/welt` `65dff85`, `altar` / `passage` / `outlook`)
+
+**Status:** Geschrieben, nicht kompiliert (kein Zugriff auf den Bau-PC). Alle Ereignisnamen direkt aus `origin/jam/welt` (`core_install.py` + `altar/passage/outlook/szene.json`) geprüft; kein neuer Questablauf erfunden.
+
+### Angeschlossene Ereignisse in `quests.json` (über `core_world_event` / `coreEvent`, gespeichert & repliziert)
+- **H2 Untere Ebene (`h2_clear_rooms`, Raum 3 Enger Gang):** `breach_0` (`[-400, -4050, 0]`), `breach_1` (`[400, -4100, 0]`, am bestehenden Auslöser `h2_prox_narrow_hall`), `breach_2` (`[1600, -4050, 0]`), `breach_3` (`[-500, -3550, 0]`) — unabhängig je Nische.
+- **H7 Große Welle (`altar`):** `h7_take_patience` (`h7_take_patience.onComplete`), `h7_hold_south_wall` (`h7_hold_south_wall.onComplete`, blendet Calders Gewehr ein), `calder_rifle` (Part-`coreEvent` beim Aufheben), `h7_bring_calder_rifle` (`h7_bring_calder_rifle.onComplete`, Siegel/Segen).
+- **H8 Nest (`passage.lift`):** `broodmother_dead` auf `h8_kill_brood_mother.onComplete` (zusätzlich zu `trigger_event: aufzug_freigeben` für `AOutpostLift`).
+- **Phasen (`altar` / `outlook` / `service`):** `vorposten` (`early_shrine`, `centre`, `east_mount`) über `h2_lower_level.onComplete`, `fertig` (`convoy` inkl. Trucks/9 Gewehrplätze/Essensausgabe/Gesuch, `south`, Ausblenden `early_shrine`) über `h8_down_into_nest.onComplete` — bereits angeschlossen.
+
+### Ereignisse / Teile aus `65dff85` noch ohne eigenen Questschritt im Kern (kein Ablauf erfunden)
+- **`open_locker` & `take_shotgun`** (`passage`, Waffenschrank bei `[3.4, -3601, 0]` / `stockCm [-40, -3577.5, 25]`): optionaler Fundort in Raum 3 ohne eigenen Pflichtschritt in H2. Kann bei Freigabe ohne C++-Änderung über `TriggerCoreWorldEvent("open_locker")` / `TriggerCoreWorldEvent("take_shotgun")` oder als Eintrag in `quests.json` angebunden werden.
+- **`take_secret_ammo`** (`passage`, geheime Munitionsablage an der Galerie `[604.9, 2419.9, 687.3]`): optionaler Fundort ohne eigenen Questschritt.
+- **`boundary_0`, `boundary_1`, `boundary_2`** (`outlook`, äußere Gebietsgrenzen an den drei Kernweg-Enden): erst für Gebiete nach dem Kern relevant; noch kein Questschritt im Kern.
+- **`approach` (Planet beim Anflug, `Orisune_C.png`) & `sky` (Zwei Sonnen + Bodennebel):** `outlook.events` definiert dafür keine Ereignisnamen. H1 startet in `quests.json` nach dem Aufschlag bei `h1_take_rifle` (Vor-Landungs-Kamera/Anflug liegt bei Szene/Kamera); `h7_great_wave.onStart` schaltet bereits `trigger_light: night`.
+
 ## 15. Auftrag I6: Gesprächsablauf (Auto/Skip), Gesten bei H2-14 & Ende mit drei Fernzielen
 
 **Status:** Geschrieben, nicht kompiliert (kein Zugriff auf den Bau-PC). Grundlage: `origin/main:_bmad-output/interface/auftrag-i6.md` & `story/hauptquests.md`. Alle 141 englischen Story-Zeilen in `dialog.json` unverändert wörtlich erhalten.

@@ -2043,6 +2043,9 @@ bool FOutpostQuestK1CoreEventsTest::RunTest(const FString& Parameters)
 		FName(TEXT("h2b_clock_spring")),
 		FName(TEXT("h2b_speaker_north")), FName(TEXT("h2b_speaker_south")), FName(TEXT("h2b_speaker_shrine")),
 		FName(TEXT("supply_0")), FName(TEXT("supply_1")), FName(TEXT("supply_2")), FName(TEXT("supply_3")),
+		FName(TEXT("breach_0")), FName(TEXT("breach_1")), FName(TEXT("breach_2")), FName(TEXT("breach_3")),
+		FName(TEXT("h7_take_patience")), FName(TEXT("h7_hold_south_wall")), FName(TEXT("calder_rifle")), FName(TEXT("h7_bring_calder_rifle")),
+		FName(TEXT("broodmother_dead")),
 		FName(TEXT("future_group_arbitrary_event"))
 	};
 
@@ -2055,7 +2058,7 @@ bool FOutpostQuestK1CoreEventsTest::RunTest(const FString& Parameters)
 		TestTrue(FString::Printf(TEXT("HasCoreWorldEvent('%s') is true"), *Ev.ToString()),
 			QuestSys->HasCoreWorldEvent(Ev));
 	}
-	TestEqual(TEXT("All 14 events fired live with bInstant=false"), LiveFired.Num(), ExpectedEvents.Num());
+	TestEqual(TEXT("All K1 core events fired live with bInstant=false"), LiveFired.Num(), ExpectedEvents.Num());
 	for (const TPair<FName, bool>& Entry : LiveFired)
 	{
 		TestFalse(FString::Printf(TEXT("Live event '%s' fired with bInstant=false"), *Entry.Key.ToString()), Entry.Value);

@@ -972,6 +972,10 @@
                     0.0
                   ],
                   "spreadRadiusCm": 450.0
+                },
+                {
+                  "type": "core_world_event",
+                  "target": "breach_1"
                 }
               ]
             },
@@ -1059,6 +1063,51 @@
                     600.0
                   ],
                   "spreadRadiusCm": 500.0
+                }
+              ]
+            },
+            {
+              "id": "h2_prox_breach_0",
+              "location": [
+                -400.0,
+                -4050.0,
+                0.0
+              ],
+              "radiusCm": 750.0,
+              "effects": [
+                {
+                  "type": "core_world_event",
+                  "target": "breach_0"
+                }
+              ]
+            },
+            {
+              "id": "h2_prox_breach_2",
+              "location": [
+                1600.0,
+                -4050.0,
+                0.0
+              ],
+              "radiusCm": 750.0,
+              "effects": [
+                {
+                  "type": "core_world_event",
+                  "target": "breach_2"
+                }
+              ]
+            },
+            {
+              "id": "h2_prox_breach_3",
+              "location": [
+                -500.0,
+                -3550.0,
+                0.0
+              ],
+              "radiusCm": 750.0,
+              "effects": [
+                {
+                  "type": "core_world_event",
+                  "target": "breach_3"
                 }
               ]
             }
@@ -1847,6 +1896,10 @@
               "type": "resume_wave",
               "target": "great_wave",
               "intValue": 2
+            },
+            {
+              "type": "core_world_event",
+              "target": "h7_take_patience"
             }
           ],
           "targetKind": "point",
@@ -1872,7 +1925,13 @@
           "requiredCount": 1,
           "targetKind": "point",
           "mapLayer": "outside",
-          "firstKillRequiredWeaponId": "patience"
+          "firstKillRequiredWeaponId": "patience",
+          "onComplete": [
+            {
+              "type": "core_world_event",
+              "target": "h7_hold_south_wall"
+            }
+          ]
         },
         {
           "id": "h7_bring_calder_rifle",
@@ -1902,13 +1961,18 @@
               "radiusCm": 450.0,
               "targetKind": "search_circle",
               "searchRadiusCm": 900.0,
-              "mapLayer": "outside"
+              "mapLayer": "outside",
+              "coreEvent": "calder_rifle"
             }
           ],
           "onComplete": [
             {
               "type": "trigger_dialog",
               "target": "Dialog.H7.Aftermath"
+            },
+            {
+              "type": "core_world_event",
+              "target": "h7_bring_calder_rifle"
             }
           ],
           "targetKind": "point",
@@ -2347,6 +2411,10 @@
             {
               "type": "trigger_event",
               "target": "aufzug_freigeben"
+            },
+            {
+              "type": "core_world_event",
+              "target": "broodmother_dead"
             }
           ],
           "targetKind": "point",
