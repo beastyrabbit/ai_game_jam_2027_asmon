@@ -90,7 +90,7 @@
 		{ "key": "SubtitleRadioPrefix", "en": "RADIO", "de": "FUNK" },
 		{ "key": "InteractTalkTo", "en": "Talk to {0}", "de": "Mit {0} sprechen" },
 		{ "key": "EndTitleFallback", "en": "Down Comes Heaven", "de": "Down Comes Heaven" },
-		{ "key": "EndSubtitle", "en": "Demo complete — Post Relief stands.", "de": "Demo abgeschlossen — Post Relief steht." },
+		{ "key": "EndSubtitle", "en": "End of chapter one — Post Relief stands.", "de": "Ende von Kapitel eins — Post Relief steht." },
 		{ "key": "EndPlaytime", "en": "Play time: {0}", "de": "Spielzeit: {0}" },
 		{ "key": "EndCompletedQuests", "en": "Completed quests: {0}", "de": "Erledigte Quests: {0}" },
 		{ "key": "EndContinue", "en": "Continue playing", "de": "Weiterspielen" },

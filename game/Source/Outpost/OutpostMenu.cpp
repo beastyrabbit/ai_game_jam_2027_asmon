@@ -29,6 +29,7 @@
 #include "OutpostGraybox.h"
 #include "OutpostHud.h"
 #include "OutpostInventoryUi.h"
+#include "OutpostQuestUi.h"
 #include "Rendering/DrawElements.h"
 #include "Rendering/SlateRenderer.h"
 #include "Stats/Stats.h"
@@ -4828,6 +4829,10 @@ bool UOutpostMenuSubsystem::HandlePreProcessKeyDown(const FKeyEvent& KeyEvent)
 				}
 			}
 			if (const UOutpostInventoryUiSubsystem* InvUi = UOutpostInventoryUiSubsystem::Get(World); InvUi && InvUi->IsAnyWindowOpen())
+			{
+				return false;
+			}
+			if (const UOutpostQuestUiSubsystem* QuestUi = UOutpostQuestUiSubsystem::Get(World); QuestUi && QuestUi->IsQuestbookOpen())
 			{
 				return false;
 			}

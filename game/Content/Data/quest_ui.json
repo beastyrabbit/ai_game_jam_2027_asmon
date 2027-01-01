@@ -1,0 +1,83 @@
+{
+	"referenceWidth": 1920.0,
+	"referenceHeight": 1080.0,
+	"displayFontFile": "Fonts/Rokkitt[wght].ttf",
+	"bodyFontFile": "Fonts/LibreFranklin[wght].ttf",
+	"regionBannerDurationSeconds": 3.0,
+	"defaultQuestbookRect": { "left": 310.0, "top": 96.0, "width": 1300.0, "height": 860.0 },
+	"placeImages": [
+		{ "id": "deck", "imagePath": "Data/QuestUi/b-deck.jpg" },
+		{ "id": "soft_landing", "imagePath": "Data/QuestUi/b-deck.jpg" },
+		{ "id": "halle", "imagePath": "Data/QuestUi/b-halle.jpg" },
+		{ "id": "hall", "imagePath": "Data/QuestUi/b-halle.jpg" },
+		{ "id": "mauer", "imagePath": "Data/QuestUi/b-mauer.jpg" },
+		{ "id": "wall", "imagePath": "Data/QuestUi/b-mauer.jpg" },
+		{ "id": "ruine", "imagePath": "Data/QuestUi/b-ruine.jpg" },
+		{ "id": "outpost", "imagePath": "Data/QuestUi/b-ruine.jpg" },
+		{ "id": "post_relief", "imagePath": "Data/QuestUi/b-ruine.jpg" }
+	],
+	"portraitImages": [
+		{ "id": "garrity", "imagePath": "Data/QuestUi/k-garrity.jpg" },
+		{ "id": "tully", "imagePath": "Data/QuestUi/k-tully.jpg" },
+		{ "id": "dunmore", "imagePath": "Data/QuestUi/k-dunmore.jpg" }
+	],
+	"regions": [
+		{ "zoneKey": "PostRelief", "titleEn": "Post Relief", "titleDe": "Post Relief", "soldierNickEn": "home", "soldierNickDe": "Zuhause" },
+		{ "zoneKey": "SoftLanding", "titleEn": "Soft Landing", "titleDe": "Soft Landing", "soldierNickEn": "the drop", "soldierNickDe": "der Abwurf" },
+		{ "zoneKey": "Hall", "titleEn": "Post Relief · Hall", "titleDe": "Post Relief · Halle", "soldierNickEn": "inside", "soldierNickDe": "drinnen" },
+		{ "zoneKey": "Nest", "titleEn": "Under Relief", "titleDe": "Under Relief", "soldierNickEn": "down below", "soldierNickDe": "da unten" }
+	],
+	"unknownAreas": [
+		{
+			"nameEn": "Gratitude Road",
+			"nameDe": "Gratitude Road",
+			"labelCenterM": { "x": -410.0, "y": -420.0 },
+			"polygonM": [
+				{ "x": -80.0, "y": -215.0 }, { "x": -190.0, "y": -150.0 }, { "x": -420.0, "y": -130.0 },
+				{ "x": -640.0, "y": -200.0 }, { "x": -660.0, "y": -470.0 }, { "x": -540.0, "y": -640.0 },
+				{ "x": -250.0, "y": -690.0 }, { "x": -170.0, "y": -560.0 }, { "x": -150.0, "y": -330.0 }
+			]
+		},
+		{
+			"nameEn": "Mount Courtesy",
+			"nameDe": "Mount Courtesy",
+			"labelCenterM": { "x": 370.0, "y": -90.0 },
+			"polygonM": [
+				{ "x": 130.0, "y": -170.0 }, { "x": 240.0, "y": -330.0 }, { "x": 430.0, "y": -370.0 },
+				{ "x": 610.0, "y": -250.0 }, { "x": 640.0, "y": -20.0 }, { "x": 570.0, "y": 170.0 },
+				{ "x": 390.0, "y": 210.0 }, { "x": 210.0, "y": 130.0 }, { "x": 120.0, "y": 0.0 }
+			]
+		},
+		{
+			"nameEn": "The Restful Mire",
+			"nameDe": "The Restful Mire",
+			"labelCenterM": { "x": -70.0, "y": 350.0 },
+			"polygonM": [
+				{ "x": -140.0, "y": 90.0 }, { "x": 60.0, "y": 92.0 }, { "x": 250.0, "y": 190.0 },
+				{ "x": 330.0, "y": 400.0 }, { "x": 230.0, "y": 570.0 }, { "x": -60.0, "y": 610.0 },
+				{ "x": -360.0, "y": 560.0 }, { "x": -600.0, "y": 440.0 }, { "x": -610.0, "y": 250.0 },
+				{ "x": -400.0, "y": 140.0 }
+			]
+		}
+	],
+	"localization": [
+		{ "key": "WinQuestbook", "en": "Quests", "de": "Questbuch" },
+		{ "key": "TabActive", "en": "Active", "de": "Aktiv" },
+		{ "key": "TabCompleted", "en": "Completed", "de": "Abgeschlossen" },
+		{ "key": "SectionMain", "en": "Main", "de": "Hauptquests" },
+		{ "key": "SectionSide", "en": "Side", "de": "Nebenquests" },
+		{ "key": "StepsHeading", "en": "Steps", "de": "Schritte" },
+		{ "key": "RewardHeading", "en": "Reward", "de": "Belohnung" },
+		{ "key": "BtnTrack", "en": "Track", "de": "Verfolgen" },
+		{ "key": "BtnUntrack", "en": "Stop tracking", "de": "Nicht mehr verfolgen" },
+		{ "key": "BtnTrackReplaces", "en": "Track (replaces {0})", "de": "Verfolgen (ersetzt {0})" },
+		{ "key": "BtnTrackFullMainOnly", "en": "Tracking full (3 main)", "de": "Anzeige voll (3 Hauptquests)" },
+		{ "key": "BtnShowOnMap", "en": "Show on map", "de": "Auf Karte zeigen" },
+		{ "key": "StatusFine", "en": "Status: fine", "de": "Status: fine" },
+		{ "key": "MapTrackedHeading", "en": "Tracked quests", "de": "Verfolgte Quests" },
+		{ "key": "MapNoTracked", "en": "No tracked quests", "de": "Keine verfolgten Quests" },
+		{ "key": "OtherLayerStairs", "en": "Another floor", "de": "Andere Ebene" },
+		{ "key": "NoQuestsYet", "en": "No quests recorded yet.", "de": "Noch keine Quests eingetragen." },
+		{ "key": "HintQuestPad", "en": "[D-Pad] Select  [A] Track/Untrack  [X] Show on map  [LB/RB] Tab  [B] Close", "de": "[Kreuz] Wählen  [A] Verfolgen  [X] Karte  [LB/RB] Reiter  [B] Schließen" }
+	]
+}
