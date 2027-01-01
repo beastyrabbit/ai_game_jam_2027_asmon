@@ -33,7 +33,9 @@ void UOutpostQuestControllerComponent::BindRouterInput()
 		return;
 	}
 	const APlayerController* PC = Cast<APlayerController>(GetOwner());
-	if (!PC || !PC->IsLocalController())
+	const UWorld* World = PC ? PC->GetWorld() : nullptr;
+	const bool bIsStandalonePrimary = World && World->GetNetMode() == NM_Standalone && World->GetFirstPlayerController() == PC;
+	if (!PC || (!PC->IsLocalController() && !bIsStandalonePrimary))
 	{
 		return;
 	}

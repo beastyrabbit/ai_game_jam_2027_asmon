@@ -18,6 +18,7 @@
 #include "HAL/IConsoleManager.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "NavigationPath.h"
 #include "NavigationSystem.h"
 #include "Net/UnrealNetwork.h"
 #include "OutpostArena.h"
@@ -5420,13 +5421,104 @@ void UOutpostQuestSubsystem::TickEncounterRespawns(float DeltaSeconds)
 				{
 					const FVector TargetLoc = UOutpostQuestData::ResolveLocation(this, ObjDef.MarkerName, ObjDef.Location);
 					const float TriggerRadius = FMath::Max(ObjDef.RadiusCm, 2600.f);
-					if (FVector::DistSquared(PlayerLoc, TargetLoc) <= FMath::Square(TriggerRadius)
-						&& CountLivingEnemiesForObjective(ObjDef) == 0)
+					if (FVector::DistSquared(PlayerLoc, TargetLoc) <= FMath::Square(TriggerRadius))
 					{
-						ExecuteEffects(ObjDef.EncounterSpawns, PlayerKey, Def->Id);
-						RespawnedObjectiveKeys.Add(ObjUniqueKey);
+						if (CountLivingEnemiesForObjective(ObjDef) == 0)
+						{
+							ExecuteEffects(ObjDef.EncounterSpawns, PlayerKey, Def->Id);
+							RespawnedObjectiveKeys.Add(ObjUniqueKey);
+						}
+						else
+						{
+							// Review b69f198 Finding 12: mandatory enemies stuck behind static collision MUST be relocated to a verified spot!
+							RescueUnreachableObjectiveEnemies(ObjDef, PlayerLoc, TargetLoc);
+						}
 					}
 				}
+				else if (ObjDef.Type == EOutpostObjectiveType::DefeatEnemies)
+				{
+					const FVector TargetLoc = UOutpostQuestData::ResolveLocation(this, ObjDef.MarkerName, ObjDef.Location);
+					const float TriggerRadius = FMath::Max(ObjDef.RadiusCm, 2600.f);
+					if (FVector::DistSquared(PlayerLoc, TargetLoc) <= FMath::Square(TriggerRadius))
+					{
+						RescueUnreachableObjectiveEnemies(ObjDef, PlayerLoc, TargetLoc);
+					}
+				}
+			}
+		}
+	}
+}
+
+void UOutpostQuestSubsystem::RescueUnreachableObjectiveEnemies(const FOutpostQuestObjectiveDef& ObjDef, const FVector& PlayerLoc, const FVector& TargetLoc)
+{
+	UWorld* World = GetWorld();
+	if (!World || !IsServerWorld())
+	{
+		return;
+	}
+	FString EffectiveTag = ObjDef.EnemyTag;
+	if (EffectiveTag.IsEmpty() && !ObjDef.EncounterSpawns.IsEmpty())
+	{
+		EffectiveTag = ObjDef.EncounterSpawns[0].EnemyTag;
+	}
+	UNavigationSystemV1* NavSys = FNavigationSystem::GetCurrent<UNavigationSystemV1>(World);
+	const FCollisionShape EnemyCapsule = FCollisionShape::MakeCapsule(44.f, 58.f);
+	FCollisionQueryParams QueryParams(SCENE_QUERY_STAT(OutpostQuestEnemyReachCheck), false);
+
+	int32 RelocateIdx = 0;
+	for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
+	{
+		AOutpostEnemy* Enemy = *It;
+		if (!Enemy || !Enemy->IsAlive())
+		{
+			continue;
+		}
+		const bool bTagMatch = !EffectiveTag.IsEmpty() && Enemy->GetQuestEnemyTag() == FName(*EffectiveTag);
+		const bool bIdMatch = EffectiveTag.IsEmpty()
+			&& (ObjDef.EnemyId.IsEmpty() || Enemy->Def().Id.Equals(ObjDef.EnemyId, ESearchCase::IgnoreCase));
+		if (!bTagMatch && !bIdMatch)
+		{
+			continue;
+		}
+
+		const FVector EnemyLoc = Enemy->GetActorLocation();
+		const FVector ProbeCenter = EnemyLoc + FVector(0.f, 0.f, 62.f);
+		FCollisionQueryParams SelfParams = QueryParams;
+		SelfParams.AddIgnoredActor(Enemy);
+
+		const bool bEmbeddedInWorldStatic = World->OverlapBlockingTestByChannel(ProbeCenter, FQuat::Identity, ECC_WorldStatic, EnemyCapsule, SelfParams);
+		bool bOffNavOrUnreachable = false;
+		if (NavSys && FMath::Abs(PlayerLoc.Z - EnemyLoc.Z) < 1200.f)
+		{
+			FNavLocation NavProj;
+			const bool bOnNav = NavSys->ProjectPointToNavigation(EnemyLoc, NavProj, FVector(220.f, 220.f, 260.f));
+			if (!bOnNav)
+			{
+				bOffNavOrUnreachable = true;
+			}
+			else if (Enemy->GetStuckRecoveries() >= 2)
+			{
+				if (UNavigationPath* Path = UNavigationSystemV1::FindPathToLocationSynchronously(World, PlayerLoc, NavProj.Location))
+				{
+					bOffNavOrUnreachable = !Path->IsValid() || Path->IsPartial();
+				}
+			}
+		}
+
+		if (bEmbeddedInWorldStatic || bOffNavOrUnreachable)
+		{
+			const FVector SafeBase = (FVector::DistSquared(EnemyLoc, TargetLoc) <= FMath::Square(FMath::Max(ObjDef.RadiusCm, 2200.f)))
+				? TargetLoc
+				: PlayerLoc;
+			FVector SafeSpot = FindFreeSpawnPoint(SafeBase, 420.f, RelocateIdx++);
+			if (World->FindTeleportSpot(Enemy, SafeSpot, Enemy->GetActorRotation()))
+			{
+				Enemy->SetActorLocation(SafeSpot, false, nullptr, ETeleportType::TeleportPhysics);
+				Enemy->SetHomeLocation(SafeSpot);
+				Enemy->AcknowledgeStuckRecovery();
+				UE_LOG(LogTemp, Warning, TEXT("outpost.Quest: relocated unreachable mandatory enemy '%s' (embedded=%d, offNav=%d) to (%.0f,%.0f,%.0f)"),
+					*Enemy->GetQuestEnemyTag().ToString(), bEmbeddedInWorldStatic ? 1 : 0, bOffNavOrUnreachable ? 1 : 0,
+					SafeSpot.X, SafeSpot.Y, SafeSpot.Z);
 			}
 		}
 	}

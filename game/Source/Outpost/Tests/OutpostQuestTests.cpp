@@ -698,10 +698,16 @@ bool FOutpostQuestSaveAndRestoreTest::RunTest(const FString& Parameters)
 			TestEqual(TEXT("Solo offline PlayerKey matches PlayerState inventory owner 'local'"),
 				UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(PlayerChar), FString(TEXT("local")));
 
-			const FOutpostItemInstance* MainWep = Inv->ResolveMainWeaponForSet(Inv->GetActiveWeaponSet());
-			if (TestNotNull(TEXT("Active main weapon exists in inventory"), MainWep))
+			// Review b69f198 Finding 14: Spare starts with sidearm pistol only (no starter main weapon until H1 rifle rack).
+			auto ResolveActiveWeapon = [Inv]() -> const FOutpostItemInstance*
 			{
-				const int32 InvSoulBefore = MainWep->Soul;
+				const FOutpostItemInstance* Main = Inv->ResolveMainWeaponForSet(Inv->GetActiveWeaponSet());
+				return Main ? Main : Inv->ResolveSidearmForSet(Inv->GetActiveWeaponSet());
+			};
+			const FOutpostItemInstance* StarterWep = ResolveActiveWeapon();
+			if (TestNotNull(TEXT("Active starter weapon (pistol) exists in inventory"), StarterWep))
+			{
+				const int32 InvSoulBefore = StarterWep->Soul;
 
 				// Kill Porter (quests.json soulValue = 25) -> inventory weapon soul increases by exact 25 once.
 				AOutpostEnemy* Porter = World->SpawnActor<AOutpostEnemy>(AOutpostEnemy::StaticClass(), FVector(-5400.f, 0.f, 100.f), FRotator::ZeroRotator, SpawnParams);
@@ -712,7 +718,7 @@ bool FOutpostQuestSaveAndRestoreTest::RunTest(const FString& Parameters)
 					Porter->RecordDamageContributor(PlayerChar);
 					Porter->ApplyHit(0, Porter->GetMaxHealth() + 100.f, FVector::ForwardVector, 10.f);
 				}
-				const FOutpostItemInstance* AfterPorter = Inv->ResolveMainWeaponForSet(Inv->GetActiveWeaponSet());
+				const FOutpostItemInstance* AfterPorter = ResolveActiveWeapon();
 				TestEqual(TEXT("Porter kill granted exact 25 soul once through inventory"),
 					AfterPorter ? AfterPorter->Soul : -1, InvSoulBefore + 25);
 
@@ -725,7 +731,7 @@ bool FOutpostQuestSaveAndRestoreTest::RunTest(const FString& Parameters)
 					Brood->RecordDamageContributor(PlayerChar);
 					Brood->ApplyHit(0, Brood->GetMaxHealth() + 100.f, FVector::ForwardVector, 10.f);
 				}
-				const FOutpostItemInstance* AfterBrood = Inv->ResolveMainWeaponForSet(Inv->GetActiveWeaponSet());
+				const FOutpostItemInstance* AfterBrood = ResolveActiveWeapon();
 				TestEqual(TEXT("Brood Mother kill granted exact 100 soul once through inventory"),
 					AfterBrood ? AfterBrood->Soul : -1, InvSoulBefore + 125);
 			}
