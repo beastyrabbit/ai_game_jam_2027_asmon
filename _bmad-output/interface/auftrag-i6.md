@@ -10,7 +10,7 @@ Vom User am 2027-01-01 freigegeben. Maßgeblich sind die Entwürfe [Gespräch un
 | I6b Tod | Programmierung | liegender Körper, Drohne, Serum, Aufhelfen, sichere Punkte, Boss |
 | I6b Anzeigen | Menüs | Todesbild, Flughilfe, Entfernung, Serum |
 | I6c Ende | Menüs, Auslöser bei Quests | Dachszene live, Titel, Abspann, letzter Bildschirm |
-| Modell der Drohne | 3D-Modelle | nach der Probe an der Brutmutter |
+| Modell der Drohne | 3D-Modelle | fertig, `jam/modelle` 6c50385, `art-source/export/drone/` |
 | Fernziele und Nachthimmel | 3D-Welt | Stadt mit einem Licht, Mine, drei Anflugringe |
 | Köpfe für Nahaufnahmen | U4 | bis dahin zeigt die Kamera den Oberkörper |
 | Bilder für den Abspann | Bau und Test | sechs Aufnahmen aus dem fertigen Spiel |
@@ -30,6 +30,7 @@ Reihenfolge: zuerst I6b, weil der Tod jeden Spieler trifft. Dann I6a, dann I6c. 
 
 - Ersetzt das Zurücksetzen nach 2,5 Sekunden (`RespawnSeconds` in `OutpostCharacter.cpp:49` auf `jam/spiel`).
 - Der Server entscheidet über Tod, Serum und Aufhelfen. Die Drohne gehört genau einem Spieler, Gegner beachten sie nicht, sie kann nichts auslösen und nichts aufheben.
+- Modell der Drohne: `SK_Rescue` mit zwei weiteren Detailstufen und den Bewegungen `Hover`, `Bank`, `Land` und `Serum`, Maße in `Rescue.json`. Im Clip `Serum` ist die Übergabe bei 1,5 Sekunden, 25,5 cm hinter der Drohne.
 - Der letzte sichere Punkt ist je Gebiet festgelegt. Im Nest ist es die Schleuse.
 - Serum: E halten, Aufstehen am Körper mit halbem Leben und 3 Sekunden Schutz. Man verliert nichts.
 - Ist der Körper nicht erreichbar, darf die Drohne bis zu 10 m daneben landen. Der Ort zum Aufstehen muss begehbar sein.
