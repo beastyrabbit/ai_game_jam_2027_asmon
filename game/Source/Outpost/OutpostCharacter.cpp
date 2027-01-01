@@ -158,8 +158,8 @@ void AOutpostCharacter::ResetBurstAndReloadForWeaponSwap()
 	bServerReloadPending = false;
 	BurstShots = 0;
 	ServerBurstShots = 0;
-	ServerLastRequiredInterval = 0.0;
-	bServerCreditInitialized = false;
+	// Never refill shot credit on weapon swap or re-selecting the same weapon; only clamp downward.
+	ServerShotCredit = FMath::Min(ServerShotCredit, 0.05);
 }
 
 float AOutpostCharacter::ComputeEffectiveShotInterval(const FOutpostWeaponDef& Def, int32 PriorBurstShots)
@@ -184,36 +184,32 @@ bool AOutpostCharacter::ConsumeServerShotCredit(
 	double& InOutLastInterval,
 	bool& InOutInitialized)
 {
-	// Reset burst/spin-up after a firing pause matching the client's 0.25 s burst decay window.
+	// Fresh burst after a pause exceeding last interval + 0.25 s (matches client burst decay window).
 	if (!InOutInitialized || (ServerNow - InOutLastShot) > (InOutLastInterval + 0.25))
 	{
-		InOutBurstShots = 0;
-	}
-
-	const double RequiredInterval = static_cast<double>(ComputeEffectiveShotInterval(Def, InOutBurstShots));
-	// Credit ceiling is at least one full shot interval plus a bounded jitter buffer (0.35 s, >= 1.5x interval for slow guns)
-	// so sniper/shotgun always fire cleanly and bundled packets under 150 ms lag / 2% loss never lose honest shots,
-	// while sustained fire strictly enforces 100% of RequiredInterval (no 10% speed-hack margin).
-	constexpr double JitterBufferSeconds = 0.35;
-	const double CreditCap = FMath::Max(RequiredInterval + JitterBufferSeconds, RequiredInterval * 1.5);
-
-	if (!InOutInitialized)
-	{
-		InOutInitialized = true;
-		InOutCredit = CreditCap;
-		InOutCreditTime = ServerNow;
-	}
-	else
-	{
-		const double Elapsed = FMath::Max(0.0, ServerNow - InOutCreditTime);
-		InOutCredit = FMath::Min(InOutCredit + Elapsed, CreditCap);
-		InOutCreditTime = ServerNow;
-		// When starting a fresh burst after rest, clamp initial credit to one shot + jitter buffer so spin-up cannot be skipped.
-		if (InOutBurstShots == 0)
+		// Even on a fresh burst, never accept a shot faster than the previous shot's required interval.
+		if (InOutInitialized && (ServerNow - InOutLastShot) + 1e-4 < InOutLastInterval)
 		{
-			InOutCredit = FMath::Min(InOutCredit, RequiredInterval + JitterBufferSeconds);
+			return false;
 		}
+		const double FirstInterval = static_cast<double>(ComputeEffectiveShotInterval(Def, 0));
+		InOutInitialized = true;
+		// Start with a tight jitter slack (<= 50 ms): NEVER allows 2+ shots in one tick or skipping Patience spin-up.
+		InOutCredit = FMath::Min(0.05, FirstInterval * 0.45);
+		InOutCreditTime = ServerNow;
+		InOutLastShot = ServerNow;
+		InOutLastInterval = FirstInterval;
+		InOutBurstShots = 1;
+		return true;
 	}
+
+	// Shot k >= 1 pays the interval scheduled after shot k-1 (InOutLastInterval).
+	const double RequiredInterval = InOutLastInterval;
+	// Mid-burst cap absorbs real 150 ms retransmit + jitter swings without letting sustained speed-hacks slip through.
+	const double CreditCap = RequiredInterval + 0.25;
+	const double Elapsed = FMath::Max(0.0, ServerNow - InOutCreditTime);
+	InOutCredit = FMath::Min(InOutCredit + Elapsed, CreditCap);
+	InOutCreditTime = ServerNow;
 
 	if (InOutCredit + 1e-4 < RequiredInterval)
 	{
@@ -222,7 +218,7 @@ bool AOutpostCharacter::ConsumeServerShotCredit(
 
 	InOutCredit = FMath::Max(0.0, InOutCredit - RequiredInterval);
 	InOutLastShot = ServerNow;
-	InOutLastInterval = RequiredInterval;
+	InOutLastInterval = static_cast<double>(ComputeEffectiveShotInterval(Def, InOutBurstShots));
 	InOutBurstShots++;
 	return true;
 }
@@ -1396,26 +1392,30 @@ void AOutpostCharacter::ServerShoot_Implementation(uint8 Index, FVector_NetQuant
 		UE_LOG(LogTemp, Verbose, TEXT("Shot rejected"));
 		return;
 	}
-	// Validate the client-claimed hit part against the server-side part mesh placement (ready to swap to enemy thread's validator once merged).
-	uint8 ValidatedPart = Part;
+	// Server-side hit-zone verification against the real part meshes: default to BodyPart whenever
+	// the claimed part mesh is missing, hidden, or not plausibly intersected by the shot ray / impact point.
+	uint8 ValidatedPart = static_cast<uint8>(AOutpostEnemy::BodyPart);
+	const FVector Direction = (End - From).GetSafeNormal();
 	const TArray<TObjectPtr<UStaticMeshComponent>>& PartMeshes = Enemy->GetBossPartMeshes();
-	if (PartMeshes.IsValidIndex(ValidatedPart))
+	if (Part != static_cast<uint8>(AOutpostEnemy::BodyPart) && PartMeshes.IsValidIndex(Part))
 	{
-		const UStaticMeshComponent* PartComp = PartMeshes[ValidatedPart].Get();
-		if (!PartComp || !PartComp->IsVisible())
+		const UStaticMeshComponent* PartComp = PartMeshes[Part].Get();
+		if (PartComp && PartComp->IsVisible())
 		{
-			ValidatedPart = static_cast<uint8>(AOutpostEnemy::BodyPart);
-		}
-		else
-		{
-			const float PartTol = static_cast<float>(PartComp->Bounds.SphereRadius) + 140.f * Enemy->Def().Scale;
-			if (FVector::Dist(FVector(End), PartComp->GetComponentLocation()) > PartTol)
+			const float EnemyScale = Enemy->Def().Scale;
+			const FBoxSphereBounds PartBounds = PartComp->Bounds;
+			const FVector RayEnd = FVector(End) + Direction * (40.f * EnemyScale);
+			const FVector ClosestOnRay = FMath::ClosestPointOnSegment(PartBounds.Origin, From, RayEnd);
+			const float RayDist = static_cast<float>(FVector::Dist(ClosestOnRay, PartBounds.Origin));
+			const float BoxDist = static_cast<float>(FMath::Sqrt(PartBounds.GetBox().ComputeSquaredDistanceToPoint(FVector(End))));
+			const float SphereTol = static_cast<float>(PartBounds.SphereRadius) + 25.f * EnemyScale;
+			const float BoxTol = 30.f * EnemyScale;
+			if (RayDist <= SphereTol && BoxDist <= BoxTol)
 			{
-				ValidatedPart = static_cast<uint8>(AOutpostEnemy::BodyPart);
+				ValidatedPart = Part;
 			}
 		}
 	}
-	const FVector Direction = (End - From).GetSafeNormal();
 	const float Damage = Def.Damage * (Enemy->IsWeakspot(ValidatedPart) ? Def.WeakspotMultiplier : 1.f);
 	if (bCorpseShot)
 	{
@@ -1589,7 +1589,7 @@ void AOutpostCharacter::SelectWeapon(int32 Index)
 
 void AOutpostCharacter::ServerSelectWeapon_Implementation(uint8 Index)
 {
-	if (Index == 0 && !HasEquippedMainWeapon())
+	if (Index == WeaponIndex || (Index == 0 && !HasEquippedMainWeapon()))
 	{
 		return;
 	}

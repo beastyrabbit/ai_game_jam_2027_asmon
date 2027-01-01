@@ -350,6 +350,37 @@ bool FOutpostInventoryEquippedWeaponResolutionTest::RunTest(const FString&)
 			}
 			TestEqual(FString::Printf(TEXT("%s: 0 honest shots lost under 150ms lag + 2%% loss"), *TestDef->Id), Accepted, TotalHonestShots);
 
+			// Instant burst exploit at t=5.0: NEVER allow 2+ shots in one tick!
+			double BurstCredit = 0.0, BurstCreditTime = 0.0, BurstLastShot = -100.0, BurstLastInterval = 0.0;
+			int32 BurstCount = 0;
+			bool bBurstInit = false;
+			int32 InstantAccepted = 0;
+			for (int32 i = 0; i < 4; ++i)
+			{
+				if (AOutpostCharacter::ConsumeServerShotCredit(*TestDef, 5.0, BurstCredit, BurstCreditTime, BurstLastShot, BurstCount, BurstLastInterval, bBurstInit))
+				{
+					InstantAccepted++;
+				}
+			}
+			TestEqual(FString::Printf(TEXT("%s: instant t=0 burst allows strictly 1 shot (never 4)"), *TestDef->Id), InstantAccepted, 1);
+
+			// Patience spin-up skip attempt (firing first 4 shots at sustained base interval): MUST reject!
+			if (TestDef->Id.Equals(TEXT("patience"), ESearchCase::IgnoreCase))
+			{
+				double SpinCredit = 0.0, SpinCreditTime = 0.0, SpinLastShot = -100.0, SpinLastInterval = 0.0;
+				int32 SpinBurst = 0;
+				bool bSpinInit = false;
+				int32 SpinSkippedAccepted = 0;
+				for (int32 i = 0; i < 4; ++i)
+				{
+					if (AOutpostCharacter::ConsumeServerShotCredit(*TestDef, 5.0 + i * static_cast<double>(TestDef->ShotInterval()), SpinCredit, SpinCreditTime, SpinLastShot, SpinBurst, SpinLastInterval, bSpinInit))
+					{
+						SpinSkippedAccepted++;
+					}
+				}
+				TestTrue(FString::Printf(TEXT("Patience spin-up skip rejected (%d < 4)"), SpinSkippedAccepted), SpinSkippedAccepted < 4);
+			}
+
 			// 10% speed-hack attempt (firing at 0.90x interval over 30 shots) MUST lose cheated shots on server!
 			double HackCredit = 0.0, HackCreditTime = 0.0, HackLastShot = -100.0, HackLastInterval = 0.0;
 			int32 HackBurst = 0;
