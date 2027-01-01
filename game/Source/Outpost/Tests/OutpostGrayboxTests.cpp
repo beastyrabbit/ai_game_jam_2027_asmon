@@ -239,23 +239,38 @@ bool FOutpostGrayboxStartupTest::RunTest(const FString& Parameters)
 		}
 	}
 
-	const FCollisionShape ProbeSphere = FCollisionShape::MakeSphere(10.f);
+	auto GateBlocksPassage = [World](const FOutpostGrayboxBox& Box, ECollisionChannel Channel) -> bool
+	{
+		// Sweep across the thin axis of the gate box so both simple convex and complex triangle meshes are tested identically to real movement/camera traces.
+		const FTransform Transform(FRotator(Box.Pitch, Box.Yaw, 0.f), Box.Center);
+		const FVector LocalSpan = Box.Size.X <= Box.Size.Y
+			? FVector(Box.Size.X * 0.5f + 120.f, 0.f, 0.f)
+			: FVector(0.f, Box.Size.Y * 0.5f + 120.f, 0.f);
+		const FVector Start = Transform.TransformPosition(-LocalSpan);
+		const FVector End = Transform.TransformPosition(LocalSpan);
+		if (Channel == ECC_Camera)
+		{
+			return World->LineTraceTestByChannel(Start, End, ECC_Camera);
+		}
+		return World->SweepTestByChannel(Start, End, FQuat::Identity, Channel, FCollisionShape::MakeCapsule(36.f, 92.f));
+	};
+
 	const TArray<FOutpostGrayboxBox>* TorNordBoxes = Data->FindGateBoxes(TEXT("tor_nord"));
 	if (TestTrue(TEXT("tor_nord boxes exist"), TorNordBoxes && !TorNordBoxes->IsEmpty()))
 	{
 		const FOutpostGrayboxBox& GateBox = (*TorNordBoxes)[0];
-		TestFalse(TEXT("tor_nord has no pawn collision at arrival (open)"),
-			World->OverlapBlockingTestByChannel(GateBox.Center, FQuat::Identity, ECC_Pawn, ProbeSphere));
+		TestFalse(TEXT("tor_nord allows pawn passage at arrival (open)"),
+			GateBlocksPassage(GateBox, ECC_Pawn));
 		TestTrue(TEXT("Close tor_nord"), AOutpostGate::SetGateOpenByName(World, TEXT("tor_nord"), false));
 		WorldWrapper.TickTestWorld(0.05f);
 		TestTrue(TEXT("tor_nord blocks pawns when closed"),
-			World->OverlapBlockingTestByChannel(GateBox.Center, FQuat::Identity, ECC_Pawn, ProbeSphere));
+			GateBlocksPassage(GateBox, ECC_Pawn));
 		TestTrue(TEXT("tor_nord blocks camera when closed"),
-			World->OverlapBlockingTestByChannel(GateBox.Center, FQuat::Identity, ECC_Camera, ProbeSphere));
+			GateBlocksPassage(GateBox, ECC_Camera));
 		TestTrue(TEXT("Reopen tor_nord"), AOutpostGate::SetGateOpenByName(World, TEXT("tor_nord"), true));
 		WorldWrapper.TickTestWorld(0.05f);
 		TestFalse(TEXT("tor_nord clears pawn collision when reopened"),
-			World->OverlapBlockingTestByChannel(GateBox.Center, FQuat::Identity, ECC_Pawn, ProbeSphere));
+			GateBlocksPassage(GateBox, ECC_Pawn));
 	}
 
 	// Verify server gate triggers and their collision state changes.
@@ -263,7 +278,7 @@ bool FOutpostGrayboxStartupTest::RunTest(const FString& Parameters)
 	if (TestTrue(TEXT("sperre_osttor boxes exist"), OsttorBoxes && !OsttorBoxes->IsEmpty()))
 	{
 		TestTrue(TEXT("sperre_osttor blocks pawns before H2"),
-			World->OverlapBlockingTestByChannel((*OsttorBoxes)[0].Center, FQuat::Identity, ECC_Pawn, ProbeSphere));
+			GateBlocksPassage((*OsttorBoxes)[0], ECC_Pawn));
 	}
 
 	AOutpostGate::ApplyQuestH2(World, true);
@@ -276,7 +291,7 @@ bool FOutpostGrayboxStartupTest::RunTest(const FString& Parameters)
 	if (OsttorBoxes && !OsttorBoxes->IsEmpty())
 	{
 		TestFalse(TEXT("sperre_osttor has no pawn collision after H2"),
-			World->OverlapBlockingTestByChannel((*OsttorBoxes)[0].Center, FQuat::Identity, ECC_Pawn, ProbeSphere));
+			GateBlocksPassage((*OsttorBoxes)[0], ECC_Pawn));
 	}
 
 	AOutpostGate::ApplyBossDead(World, true);
@@ -296,7 +311,7 @@ bool FOutpostGrayboxStartupTest::RunTest(const FString& Parameters)
 	if (OsttorBoxes && !OsttorBoxes->IsEmpty())
 	{
 		TestTrue(TEXT("sperre_osttor blocks pawns again after reset"),
-			World->OverlapBlockingTestByChannel((*OsttorBoxes)[0].Center, FQuat::Identity, ECC_Pawn, ProbeSphere));
+			GateBlocksPassage((*OsttorBoxes)[0], ECC_Pawn));
 	}
 
 	WorldWrapper.DestroyTestWorld(false);

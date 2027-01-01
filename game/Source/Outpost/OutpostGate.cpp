@@ -483,16 +483,24 @@ bool AOutpostGate::TryPushCharactersOut()
 				const FVector PrimaryWorld = BoxTransform.TransformPosition(PrimaryLocal);
 				const FVector AlternateWorld = BoxTransform.TransformPosition(AlternateLocal);
 				const FRotator Rot = Character->GetActorRotation();
-				bool bTeleported = Character->TeleportTo(PrimaryWorld, Rot, false, false)
-					|| Character->TeleportTo(AlternateWorld, Rot, false, false);
-				if (!bTeleported)
+
+				auto TryLocalPushTeleport = [this, Character, Rot](const FVector& DesiredWorld, float MaxAdjustCm) -> bool
 				{
-					FVector AdjustedWorld = PrimaryWorld;
-					if (GetWorld()->FindTeleportSpot(Character, AdjustedWorld, Rot))
+					FVector Candidate = DesiredWorld;
+					if (!GetWorld()->FindTeleportSpot(Character, Candidate, Rot))
 					{
-						bTeleported = Character->TeleportTo(AdjustedWorld, Rot, false, false);
+						return false;
 					}
-				}
+					// Reject far adjustments so FindTeleportSpot cannot warp a trapped character through thick walls.
+					if (FVector::DistSquared(Candidate, DesiredWorld) > FMath::Square(MaxAdjustCm))
+					{
+						return false;
+					}
+					return Character->TeleportTo(Candidate, Rot, false, false);
+				};
+
+				const bool bTeleported = TryLocalPushTeleport(PrimaryWorld, 120.f)
+					|| TryLocalPushTeleport(AlternateWorld, 120.f);
 				if (!bTeleported)
 				{
 					bAllCleared = false;
