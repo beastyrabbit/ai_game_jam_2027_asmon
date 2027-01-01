@@ -5,25 +5,24 @@
   ],
   "files": {
     "SK_Spare_A05_Legs.fbx": {
-      "bytes": 484188,
+      "bytes": 488540,
       "triangles": 8360
     },
     "SK_Spare_A05_Legs_LOD1.fbx": {
-      "bytes": 309708,
+      "bytes": 310572,
       "triangles": 3236
     },
     "SK_Spare_A05_Legs_LOD2.fbx": {
-      "bytes": 215404,
-      "triangles": 1396
+      "bytes": 227916,
+      "triangles": 1648
     },
     "SK_Spare_A05_Legs_LOD3.fbx": {
-      "bytes": 179052,
+      "bytes": 178700,
       "triangles": 648
     }
   },
   "materials": [
-    "M_Spare",
-    "M_Ochre"
+    "M_Spare"
   ],
   "seams": [
     "waist",

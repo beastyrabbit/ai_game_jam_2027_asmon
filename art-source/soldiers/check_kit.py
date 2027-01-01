@@ -12,7 +12,8 @@ from mathutils.geometry import intersect_ray_tri
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "lib")]
-import spare, portrait, kit, mounts
+import spare, portrait, kit, mounts, finish
+from check_finish import check_finish
 from check_ground import import_fbx, lowest_z, MAX_DEPTH_CM
 
 bones = spare.skeleton()
@@ -236,7 +237,8 @@ def read(root, meta, level, gear=False):
             )
         materials = [m.name.split(".")[0] for m in obj.data.materials]
         assert materials == spec["materials"], (name, materials, spec["materials"])
-        assert set(materials) <= {"M_Spare", "M_Ochre", "M_Bronze", "M_Skin", "M_Health"}
+        assert set(materials) <= {"M_Spare", "M_Health"}
+        check_finish(obj, meta["surface"], name)
         for b in arm.data.bones:
             assert (
                 current[b.name][0] == bones[b.name][3]
@@ -335,7 +337,10 @@ def check_switches(path, meta):
     scene = bpy.context.scene
     arm = scene.objects["Armature"]
     assert set(arm.data.bones.keys()) == set(bones)
-    assert len([img for img in bpy.data.images if img.packed_file]) == 3
+    packed = [img for img in bpy.data.images if img.packed_file]
+    assert len(packed) == 3 and all(tuple(img.size) == (finish.SIZE * 4,) * 2 for img in packed)
+    assert meta["surface"] == finish.LAYOUT
+    assert meta["tints_linear"] == {k: list(v) for k, v in finish.TINTS.items()}
     for name, socket in meta["ue_reference_sockets"].items():
         marker = scene.objects[name]
         assert marker.parent == arm and marker.parent_bone == socket["bone"]

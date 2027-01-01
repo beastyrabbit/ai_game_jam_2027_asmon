@@ -3,19 +3,19 @@
   "hides": [],
   "files": {
     "SK_Spare_Hands.fbx": {
-      "bytes": 600876,
+      "bytes": 606252,
       "triangles": 10628
     },
     "SK_Spare_Hands_LOD1.fbx": {
-      "bytes": 357276,
+      "bytes": 360348,
       "triangles": 4220
     },
     "SK_Spare_Hands_LOD2.fbx": {
-      "bytes": 243628,
-      "triangles": 1930
+      "bytes": 272732,
+      "triangles": 2490
     },
     "SK_Spare_Hands_LOD3.fbx": {
-      "bytes": 195756,
+      "bytes": 196652,
       "triangles": 1014
     }
   },

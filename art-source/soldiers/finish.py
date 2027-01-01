@@ -6,7 +6,17 @@ import numpy as np
 import fieldkit
 
 CLOTH, LEATHER = 6, 7
-SIZE = 512
+SIZE = 256
+TINTS = {"Ochre": (0.94, 0.52, 0.085), "Bronze": (0.49, 0.32, 0.13), "Skin": (2.54, 2.04, 1.74)}
+MASK = "FinishMask"
+LAYOUT = {
+    "pixels": SIZE * 4,
+    "tile_pixels": SIZE,
+    "tiles": ["ceramic", "steel", "rubber", "oxide", "trim", "glass", "cloth", "leather"],
+    "corner_mask": MASK,
+    "rgba": [*TINTS, "wear"],
+    "worn_uv_offset_ue": [0, -0.5],
+}
 FINISHES = [
     ((207, 181, 155), 0.48, 0.055),
     ((90, 79, 69), 0.49, 0.72),
@@ -28,6 +38,10 @@ def relief(key):
     image.pixels.foreach_get(pixels)
     bpy.data.images.remove(image)
     lum = pixels.reshape(SIZE, SIZE, 4)[:, :, :3].mean(2)
+    # Crossfade each photographic seam into an offset of the same sample.
+    weight = np.sin(np.pi * np.arange(SIZE) / SIZE) ** 2
+    for axis, blend in enumerate([weight[:, None], weight[None, :]]):
+        lum = lum * blend + np.roll(lum, SIZE // 2, axis) * (1 - blend)
     return np.clip((lum - lum.mean()) / lum.std(), -5, 4)
 
 
@@ -39,25 +53,27 @@ def patch(idx, photos):
     y, x = np.indices((SIZE, SIZE))
 
     def noise(s):
-        grid = rng.standard_normal((SIZE // s + 2,) * 2)
+        count = SIZE // s
+        grid = rng.standard_normal((count, count))
         u, v = x // s, y // s
         a, b = x % s / s, y % s / s
-        return (grid[v, u] * (1 - a) + grid[v, u + 1] * a) * (1 - b) + (
-            grid[v + 1, u] * (1 - a) + grid[v + 1, u + 1] * a
+        u1, v1 = (u + 1) % count, (v + 1) % count
+        return (grid[v, u] * (1 - a) + grid[v, u1] * a) * (1 - b) + (
+            grid[v1, u] * (1 - a) + grid[v1, u1] * a
         ) * b
 
-    cloud = 0.65 * noise(63) + 0.34 * noise(23) + 0.32 * noise(7)
-    pits = noise(3) * 0.65 + noise(1) * 0.36
+    cloud = 0.65 * noise(32) + 0.34 * noise(16) + 0.32 * noise(4)
+    pits = noise(2) * 0.65 + noise(1) * 0.36
     scratch = np.zeros_like(photo)
-    for _ in range(160):
+    for _ in range(46 if edge else 3):
         start, end = rng.integers(0, SIZE, 2)
-        t = np.arange(3 + int(rng.exponential(17)))
+        t = np.arange(3 + int(rng.exponential(8)))
         angle = rng.normal(-0.78, 0.53)
         u = (start + t * np.cos(angle)).astype(int) % SIZE
         v = (end + t * np.sin(angle)).astype(int) % SIZE
         scratch[v, u] = rng.uniform(0.32, 1)
-    marks = cloud * 0.54 + noise(10) * 0.36 + pits * 0.54 - photo * 0.49 + scratch * 2.7
-    worn = np.clip((marks - (0.19 if edge else 1.54)) * 2.5, 0, 1)
+    marks = cloud * 0.54 + noise(8) * 0.36 + pits * 0.54 - photo * 0.49 + scratch * 2.7
+    worn = np.clip((marks - (0.94 if edge else 2.13)) * 2.5, 0, 1)
     dirt = np.clip((-cloud * 0.55 - photo * 0.32 + pits * 0.24 - 0.45), 0, 1)
     lip = np.roll(worn, 1, axis=0) - worn
     value = 1 + cloud * 0.092 + pits * 0.036 + photo * 0.049 - 0.23 * dirt + lip * 0.26
@@ -72,11 +88,9 @@ def patch(idx, photos):
         height = 0.22 * photo + 0.11 * cloud
         worn *= 0
     base = np.array(rgb) * value[:, :, None]
-    exposed = (
-        np.array([151, 134, 115] if edge else [74, 62, 54]) * (1 + 0.14 * pits + 0.14 * photo)[:, :, None]
-    )
+    exposed = np.array([98, 79, 63] if edge else [79, 65, 53]) * (1 + 0.14 * pits + 0.14 * photo)[:, :, None]
     color = (base * (1 - worn[:, :, None]) + exposed * worn[:, :, None]) / 255
-    v, u = np.gradient(height)
+    v, u = [(np.roll(height, -1, a) - np.roll(height, 1, a)) * 0.5 for a in (0, 1)]
     n = np.stack((-u, -v, np.ones_like(u)), -1)
     n = 0.5 + 0.5 * n / np.linalg.norm(n, axis=2, keepdims=True)
     orm = np.stack(
@@ -100,14 +114,66 @@ def surface(out):
     for i in range(16):
         u, v = (i % 4) * SIZE, (i // 4) * SIZE
         atlas[v : v + SIZE, u : u + SIZE] = patch(i, photos)
-    return fieldkit.atlas_material(out, atlas, "Spare")
+    mat = fieldkit.atlas_material(out, atlas, "Spare")
+    tree = mat.node_tree
+    new, link = tree.nodes.new, tree.links.new
+    mask = new("ShaderNodeVertexColor")
+    mask.layer_name = MASK
+    mask.location = (-1560, 620)
+    channels = new("ShaderNodeSeparateColor")
+    channels.location = (-1300, 620)
+    link(mask.outputs["Color"], channels.inputs[0])
+    offset = new("ShaderNodeVectorMath")
+    offset.operation = "SCALE"
+    offset.location = (-1310, 220)
+    offset.inputs[0].default_value = (0, 0.5, 0)
+    link(mask.outputs["Alpha"], offset.inputs["Scale"])
+    uv = new("ShaderNodeTexCoord")
+    uv.location = (-1310, -120)
+    lookup = new("ShaderNodeVectorMath")
+    lookup.location = (-1000, 90)
+    lookup.operation = "ADD"
+    link(uv.outputs["UV"], lookup.inputs[0])
+    link(offset.outputs[0], lookup.inputs[1])
+    for n in tree.nodes:
+        if n.type == "TEX_IMAGE":
+            link(lookup.outputs[0], n.inputs["Vector"])
+    base = tree.nodes["Principled BSDF"].inputs["Base Color"]
+    color = base.links[0].from_socket
+    for i, (name, tint) in enumerate(TINTS.items()):
+        mix = new("ShaderNodeMixRGB")
+        mix.label = name
+        mix.location = (-690 + i * 205, 630)
+        mix.blend_type = "MULTIPLY"
+        mix.inputs[2].default_value = (*tint, 1)
+        link(channels.outputs[i], mix.inputs[0])
+        link(color, mix.inputs[1])
+        color = mix.outputs[0]
+    link(color, base)
+    return mat
 
 
-def coat(ob, mat):
+def abrasion(center, width, material):
+    x, y, z = center
+    y = abs(y)
+    if material == 5:
+        return False
+    knee = 51 < z < 68 and x > 9 and 5 < y < 30
+    elbow = 119 < z < 139 and 32 < y < 49 and (x < -3 or y > 39)
+    boot = z < 8 or (z < 16 and (x > 14 or y > 29 or x < -7))
+    rim = width < 0.62 and material not in (CLOTH, LEATHER)
+    return bool(knee or elbow or boot or rim)
+
+
+def coat(ob, mat, kind=None):
     mesh = ob.data
-    uv = mesh.uv_layers.new(name="UVMap")
+    mesh.uv_layers.new(name="UVMap")
     coords = np.array([v.co[:] for v in mesh.vertices])
     result = np.empty((len(mesh.loops), 2), "f")
+    mask = mesh.color_attributes.new(name=MASK, type="BYTE_COLOR", domain="CORNER")
+    rgba = np.zeros((len(mesh.loops), 4), "f")
+    uv = mesh.uv_layers["UVMap"]
+    tint = {"A05": {0: 0, 3: 1}, "Head": {LEATHER: 2}}.get(kind, {})
     for f in mesh.polygons:
         k = f.material_index
         p = coords[list(f.vertices)]
@@ -116,11 +182,14 @@ def coat(ob, mat):
         low = plane.min(0)
         delta = np.ptp(plane, axis=0)
         width = f.area / max(np.linalg.norm(delta), 0.001)
-        if width < 0.65 and k != 5:
-            k += 8
+        ids = list(f.loop_indices)
+        if k in tint:
+            rgba[ids, tint[k]] = 1
+        rgba[ids, 3] = abrasion(f.center, width, k)
         scale = 0.94 / max(max(delta), 25 if k % 8 in (0, 3) else 19)
         off = (0.5 + 0.47 * np.sin(low * 3.1 + f.index)) * (0.94 - delta * scale)
-        result[list(f.loop_indices)] = (np.array([k % 4, k // 4]) + 0.03 + off + (plane - low) * scale) / 4
+        result[ids] = (np.array([k % 4, k // 4]) + 0.03 + off + (plane - low) * scale) / 4
+    mask.data.foreach_set("color", rgba.ravel())
     uv.data.foreach_set("uv", result.ravel())
     mesh.materials.clear()
     mesh.materials.append(mat)

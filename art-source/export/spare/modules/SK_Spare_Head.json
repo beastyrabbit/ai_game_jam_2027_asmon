@@ -3,25 +3,24 @@
   "hides": [],
   "files": {
     "SK_Spare_Head.fbx": {
-      "bytes": 336396,
+      "bytes": 338668,
       "triangles": 4916
     },
     "SK_Spare_Head_LOD1.fbx": {
-      "bytes": 235724,
+      "bytes": 236156,
       "triangles": 1866
     },
     "SK_Spare_Head_LOD2.fbx": {
-      "bytes": 185068,
-      "triangles": 778
+      "bytes": 191724,
+      "triangles": 922
     },
     "SK_Spare_Head_LOD3.fbx": {
-      "bytes": 163548,
+      "bytes": 163116,
       "triangles": 329
     }
   },
   "materials": [
-    "M_Spare",
-    "M_Skin"
+    "M_Spare"
   ],
   "seams": [
     "neck"

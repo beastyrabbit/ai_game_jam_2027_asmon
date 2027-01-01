@@ -7,13 +7,14 @@ import json
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from check_ground import check_export
+from check_finish import check_finish
 
 root, source = sys.argv[sys.argv.index("--") + 1 :]
 label = os.path.basename(source).split(".")[0].title()
 with open(os.path.join(root, label + ".json")) as f:
     data = json.load(f)
 bpy.ops.wm.open_mainfile(filepath=os.path.abspath(source))
-size = 2048 if label == "Spare" else 1024
+size = data["surface"]["pixels"] if label == "Spare" else 1024
 assert len([i for i in bpy.data.images if i.packed_file and tuple(i.size) == (size, size)]) == 3
 assert len(bpy.data.actions) == len(data["clips"])
 for filename in data["files_bytes"]:
@@ -39,6 +40,10 @@ for filename in data["files_bytes"]:
         objects = [o for o in s.objects if o.type == "MESH"]
         slot = "M_Health" if label == "Spare" else "M_Ammo_" + label
         (gauge,) = [o for o in objects if o.data.materials[0].name == slot]
+        if label == "Spare":
+            for obj in objects:
+                if obj != gauge:
+                    check_finish(obj, data["surface"], obj.name)
         axis = 2 if label == "Spare" else 0
         us = [
             (

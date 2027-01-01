@@ -119,19 +119,19 @@
       "hides": [],
       "files": {
         "SK_Spare_Hips.fbx": {
-          "bytes": 302636,
+          "bytes": 303788,
           "triangles": 3880
         },
         "SK_Spare_Hips_LOD1.fbx": {
-          "bytes": 222028,
+          "bytes": 222812,
           "triangles": 1578
         },
         "SK_Spare_Hips_LOD2.fbx": {
-          "bytes": 181164,
-          "triangles": 758
+          "bytes": 187196,
+          "triangles": 866
         },
         "SK_Spare_Hips_LOD3.fbx": {
-          "bytes": 164028,
+          "bytes": 164588,
           "triangles": 428
         }
       },
@@ -150,19 +150,19 @@
       "hides": [],
       "files": {
         "SK_Spare_Torso.fbx": {
-          "bytes": 382076,
+          "bytes": 384524,
           "triangles": 5816
         },
         "SK_Spare_Torso_LOD1.fbx": {
-          "bytes": 254540,
+          "bytes": 255644,
           "triangles": 2342
         },
         "SK_Spare_Torso_LOD2.fbx": {
-          "bytes": 197148,
-          "triangles": 1100
+          "bytes": 206108,
+          "triangles": 1266
         },
         "SK_Spare_Torso_LOD3.fbx": {
-          "bytes": 172236,
+          "bytes": 172844,
           "triangles": 595
         }
       },
@@ -182,19 +182,19 @@
       "hides": [],
       "files": {
         "SK_Spare_Hands.fbx": {
-          "bytes": 600876,
+          "bytes": 606252,
           "triangles": 10628
         },
         "SK_Spare_Hands_LOD1.fbx": {
-          "bytes": 357276,
+          "bytes": 360348,
           "triangles": 4220
         },
         "SK_Spare_Hands_LOD2.fbx": {
-          "bytes": 243628,
-          "triangles": 1930
+          "bytes": 272732,
+          "triangles": 2490
         },
         "SK_Spare_Hands_LOD3.fbx": {
-          "bytes": 195756,
+          "bytes": 196652,
           "triangles": 1014
         }
       },
@@ -213,19 +213,19 @@
       "hides": [],
       "files": {
         "SK_Spare_Feet.fbx": {
-          "bytes": 272540,
+          "bytes": 274028,
           "triangles": 3204
         },
         "SK_Spare_Feet_LOD1.fbx": {
-          "bytes": 207244,
+          "bytes": 208028,
           "triangles": 1280
         },
         "SK_Spare_Feet_LOD2.fbx": {
-          "bytes": 174012,
-          "triangles": 594
+          "bytes": 178908,
+          "triangles": 686
         },
         "SK_Spare_Feet_LOD3.fbx": {
-          "bytes": 160220,
+          "bytes": 160764,
           "triangles": 320
         }
       },
@@ -243,25 +243,24 @@
       "hides": [],
       "files": {
         "SK_Spare_Head.fbx": {
-          "bytes": 336396,
+          "bytes": 338668,
           "triangles": 4916
         },
         "SK_Spare_Head_LOD1.fbx": {
-          "bytes": 235724,
+          "bytes": 236156,
           "triangles": 1866
         },
         "SK_Spare_Head_LOD2.fbx": {
-          "bytes": 185068,
-          "triangles": 778
+          "bytes": 191724,
+          "triangles": 922
         },
         "SK_Spare_Head_LOD3.fbx": {
-          "bytes": 163548,
+          "bytes": 163116,
           "triangles": 329
         }
       },
       "materials": [
-        "M_Spare",
-        "M_Skin"
+        "M_Spare"
       ],
       "seams": [
         "neck"
@@ -276,19 +275,19 @@
       ],
       "files": {
         "SK_Spare_A01_Legs.fbx": {
-          "bytes": 646060,
+          "bytes": 654812,
           "triangles": 12308
         },
         "SK_Spare_A01_Legs_LOD1.fbx": {
-          "bytes": 385004,
+          "bytes": 387868,
           "triangles": 4698
         },
         "SK_Spare_A01_Legs_LOD2.fbx": {
-          "bytes": 242764,
-          "triangles": 1959
+          "bytes": 261868,
+          "triangles": 2328
         },
         "SK_Spare_A01_Legs_LOD3.fbx": {
-          "bytes": 190268,
+          "bytes": 191020,
           "triangles": 863
         }
       },
@@ -309,20 +308,20 @@
       ],
       "files": {
         "SK_Spare_A01_Chest.fbx": {
-          "bytes": 1078716,
-          "triangles": 24068
+          "bytes": 1070828,
+          "triangles": 23388
         },
         "SK_Spare_A01_Chest_LOD1.fbx": {
-          "bytes": 614476,
-          "triangles": 9102
+          "bytes": 610460,
+          "triangles": 8850
         },
         "SK_Spare_A01_Chest_LOD2.fbx": {
-          "bytes": 335692,
-          "triangles": 3745
+          "bytes": 364908,
+          "triangles": 4350
         },
         "SK_Spare_A01_Chest_LOD3.fbx": {
-          "bytes": 228444,
-          "triangles": 1506
+          "bytes": 227388,
+          "triangles": 1485
         }
       },
       "materials": [
@@ -344,19 +343,19 @@
       ],
       "files": {
         "SK_Spare_A01_Helmet.fbx": {
-          "bytes": 459052,
+          "bytes": 467292,
           "triangles": 8010
         },
         "SK_Spare_A01_Helmet_LOD1.fbx": {
-          "bytes": 292508,
+          "bytes": 295548,
           "triangles": 3012
         },
         "SK_Spare_A01_Helmet_LOD2.fbx": {
-          "bytes": 203452,
-          "triangles": 1224
+          "bytes": 215244,
+          "triangles": 1464
         },
         "SK_Spare_A01_Helmet_LOD3.fbx": {
-          "bytes": 171052,
+          "bytes": 171804,
           "triangles": 490
         }
       },
@@ -376,19 +375,19 @@
       ],
       "files": {
         "SK_Spare_A01_Gloves.fbx": {
-          "bytes": 1065596,
+          "bytes": 1078844,
           "triangles": 21792
         },
         "SK_Spare_A01_Gloves_LOD1.fbx": {
-          "bytes": 573548,
+          "bytes": 580028,
           "triangles": 8350
         },
         "SK_Spare_A01_Gloves_LOD2.fbx": {
-          "bytes": 325196,
-          "triangles": 3550
+          "bytes": 388924,
+          "triangles": 4722
         },
         "SK_Spare_A01_Gloves_LOD3.fbx": {
-          "bytes": 233804,
+          "bytes": 234732,
           "triangles": 1620
         }
       },
@@ -409,20 +408,20 @@
       ],
       "files": {
         "SK_Spare_A01_Boots.fbx": {
-          "bytes": 605324,
-          "triangles": 11724
+          "bytes": 610364,
+          "triangles": 11584
         },
         "SK_Spare_A01_Boots_LOD1.fbx": {
-          "bytes": 366940,
-          "triangles": 4434
+          "bytes": 367804,
+          "triangles": 4382
         },
         "SK_Spare_A01_Boots_LOD2.fbx": {
-          "bytes": 232700,
-          "triangles": 1828
+          "bytes": 247836,
+          "triangles": 2152
         },
         "SK_Spare_A01_Boots_LOD3.fbx": {
-          "bytes": 185772,
-          "triangles": 761
+          "bytes": 186220,
+          "triangles": 755
         }
       },
       "materials": [
@@ -439,19 +438,19 @@
       "hides": [],
       "files": {
         "SK_Spare_Gear_Pouches.fbx": {
-          "bytes": 217788,
+          "bytes": 219148,
           "triangles": 1876
         },
         "SK_Spare_Gear_Pouches_LOD1.fbx": {
-          "bytes": 180828,
+          "bytes": 181724,
           "triangles": 694
         },
         "SK_Spare_Gear_Pouches_LOD2.fbx": {
-          "bytes": 159916,
-          "triangles": 272
+          "bytes": 163068,
+          "triangles": 328
         },
         "SK_Spare_Gear_Pouches_LOD3.fbx": {
-          "bytes": 152684,
+          "bytes": 153244,
           "triangles": 118
         }
       },
@@ -467,19 +466,19 @@
       "hides": [],
       "files": {
         "SK_Spare_Gear_Holster.fbx": {
-          "bytes": 161276,
+          "bytes": 161900,
           "triangles": 364
         },
         "SK_Spare_Gear_Holster_LOD1.fbx": {
-          "bytes": 153084,
+          "bytes": 153660,
           "triangles": 134
         },
         "SK_Spare_Gear_Holster_LOD2.fbx": {
-          "bytes": 152188,
+          "bytes": 152716,
           "triangles": 120
         },
         "SK_Spare_Gear_Holster_LOD3.fbx": {
-          "bytes": 152188,
+          "bytes": 152716,
           "triangles": 120
         }
       },
@@ -497,25 +496,24 @@
       ],
       "files": {
         "SK_Spare_A05_Legs.fbx": {
-          "bytes": 484188,
+          "bytes": 488540,
           "triangles": 8360
         },
         "SK_Spare_A05_Legs_LOD1.fbx": {
-          "bytes": 309708,
+          "bytes": 310572,
           "triangles": 3236
         },
         "SK_Spare_A05_Legs_LOD2.fbx": {
-          "bytes": 215404,
-          "triangles": 1396
+          "bytes": 227916,
+          "triangles": 1648
         },
         "SK_Spare_A05_Legs_LOD3.fbx": {
-          "bytes": 179052,
+          "bytes": 178700,
           "triangles": 648
         }
       },
       "materials": [
-        "M_Spare",
-        "M_Ochre"
+        "M_Spare"
       ],
       "seams": [
         "waist",
@@ -531,26 +529,24 @@
       ],
       "files": {
         "SK_Spare_A05_Chest.fbx": {
-          "bytes": 1186716,
-          "triangles": 26852
+          "bytes": 1178460,
+          "triangles": 26172
         },
         "SK_Spare_A05_Chest_LOD1.fbx": {
-          "bytes": 654284,
-          "triangles": 10132
+          "bytes": 647996,
+          "triangles": 9880
         },
         "SK_Spare_A05_Chest_LOD2.fbx": {
-          "bytes": 356348,
-          "triangles": 4154
+          "bytes": 389916,
+          "triangles": 4838
         },
         "SK_Spare_A05_Chest_LOD3.fbx": {
-          "bytes": 237084,
-          "triangles": 1655
+          "bytes": 234204,
+          "triangles": 1637
         }
       },
       "materials": [
         "M_Spare",
-        "M_Ochre",
-        "M_Bronze",
         "M_Health"
       ],
       "seams": [
@@ -568,25 +564,24 @@
       ],
       "files": {
         "SK_Spare_A05_Helmet.fbx": {
-          "bytes": 308764,
+          "bytes": 311468,
           "triangles": 4636
         },
         "SK_Spare_A05_Helmet_LOD1.fbx": {
-          "bytes": 231148,
+          "bytes": 231788,
           "triangles": 1762
         },
         "SK_Spare_A05_Helmet_LOD2.fbx": {
-          "bytes": 180956,
-          "triangles": 736
+          "bytes": 186828,
+          "triangles": 874
         },
         "SK_Spare_A05_Helmet_LOD3.fbx": {
-          "bytes": 162284,
+          "bytes": 161804,
           "triangles": 316
         }
       },
       "materials": [
-        "M_Spare",
-        "M_Ochre"
+        "M_Spare"
       ],
       "seams": [
         "neck"
@@ -601,25 +596,24 @@
       ],
       "files": {
         "SK_Spare_A05_Gloves.fbx": {
-          "bytes": 1032908,
+          "bytes": 1044524,
           "triangles": 21156
         },
         "SK_Spare_A05_Gloves_LOD1.fbx": {
-          "bytes": 562780,
+          "bytes": 568108,
           "triangles": 8114
         },
         "SK_Spare_A05_Gloves_LOD2.fbx": {
-          "bytes": 323148,
-          "triangles": 3458
+          "bytes": 382364,
+          "triangles": 4596
         },
         "SK_Spare_A05_Gloves_LOD3.fbx": {
-          "bytes": 232844,
+          "bytes": 232796,
           "triangles": 1588
         }
       },
       "materials": [
-        "M_Spare",
-        "M_Ochre"
+        "M_Spare"
       ],
       "seams": [
         "elbow",
@@ -635,25 +629,24 @@
       ],
       "files": {
         "SK_Spare_A05_Boots.fbx": {
-          "bytes": 445916,
+          "bytes": 450572,
           "triangles": 7952
         },
         "SK_Spare_A05_Boots_LOD1.fbx": {
-          "bytes": 294284,
+          "bytes": 295932,
           "triangles": 3038
         },
         "SK_Spare_A05_Boots_LOD2.fbx": {
-          "bytes": 205772,
-          "triangles": 1282
+          "bytes": 216524,
+          "triangles": 1516
         },
         "SK_Spare_A05_Boots_LOD3.fbx": {
-          "bytes": 174988,
+          "bytes": 174604,
           "triangles": 560
         }
       },
       "materials": [
-        "M_Spare",
-        "M_Ochre"
+        "M_Spare"
       ],
       "seams": [
         "knee"
@@ -788,6 +781,31 @@
       2.54,
       2.04,
       1.74
+    ]
+  },
+  "surface": {
+    "pixels": 1024,
+    "tile_pixels": 256,
+    "tiles": [
+      "ceramic",
+      "steel",
+      "rubber",
+      "oxide",
+      "trim",
+      "glass",
+      "cloth",
+      "leather"
+    ],
+    "corner_mask": "FinishMask",
+    "rgba": [
+      "Ochre",
+      "Bronze",
+      "Skin",
+      "wear"
+    ],
+    "worn_uv_offset_ue": [
+      0,
+      -0.5
     ]
   },
   "interfaces": {

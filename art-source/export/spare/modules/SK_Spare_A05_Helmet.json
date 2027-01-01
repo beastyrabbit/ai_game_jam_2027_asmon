@@ -5,25 +5,24 @@
   ],
   "files": {
     "SK_Spare_A05_Helmet.fbx": {
-      "bytes": 308764,
+      "bytes": 311468,
       "triangles": 4636
     },
     "SK_Spare_A05_Helmet_LOD1.fbx": {
-      "bytes": 231148,
+      "bytes": 231788,
       "triangles": 1762
     },
     "SK_Spare_A05_Helmet_LOD2.fbx": {
-      "bytes": 180956,
-      "triangles": 736
+      "bytes": 186828,
+      "triangles": 874
     },
     "SK_Spare_A05_Helmet_LOD3.fbx": {
-      "bytes": 162284,
+      "bytes": 161804,
       "triangles": 316
     }
   },
   "materials": [
-    "M_Spare",
-    "M_Ochre"
+    "M_Spare"
   ],
   "seams": [
     "neck"

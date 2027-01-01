@@ -2,37 +2,37 @@
   "bones": 70,
   "lods": {
     "LOD0": {
-      "Suit": 57592,
+      "Suit": 57452,
       "Helmet": 7934,
       "Pauldrons": 2508,
-      "Pack": 5052,
+      "Pack": 4372,
       "Pouches": 3984,
       "Holster": 364,
       "Health": 8
     },
     "LOD1": {
-      "Suit_LOD1": 21308,
+      "Suit_LOD1": 21256,
       "Helmet_LOD1": 2936,
       "Pauldrons_LOD1": 928,
-      "Pack_LOD1": 1868,
+      "Pack_LOD1": 1618,
       "Pouches_LOD1": 1474,
       "Holster_LOD1": 134,
       "Health_LOD1": 8
     },
     "LOD2": {
-      "Suit_LOD2": 8326,
+      "Suit_LOD2": 8306,
       "Helmet_LOD2": 1146,
       "Pauldrons_LOD2": 364,
-      "Pack_LOD2": 732,
+      "Pack_LOD2": 634,
       "Pouches_LOD2": 578,
       "Holster_LOD2": 52,
       "Health_LOD2": 8
     },
     "LOD3": {
-      "Suit_LOD3": 3019,
+      "Suit_LOD3": 3014,
       "Helmet_LOD3": 412,
       "Pauldrons_LOD3": 128,
-      "Pack_LOD3": 264,
+      "Pack_LOD3": 226,
       "Pouches_LOD3": 200,
       "Holster_LOD3": 24,
       "Health_LOD3": 8
@@ -85,11 +85,53 @@
       ]
     }
   },
+  "surface": {
+    "pixels": 1024,
+    "tile_pixels": 256,
+    "tiles": [
+      "ceramic",
+      "steel",
+      "rubber",
+      "oxide",
+      "trim",
+      "glass",
+      "cloth",
+      "leather"
+    ],
+    "corner_mask": "FinishMask",
+    "rgba": [
+      "Ochre",
+      "Bronze",
+      "Skin",
+      "wear"
+    ],
+    "worn_uv_offset_ue": [
+      0,
+      -0.5
+    ]
+  },
+  "tints_linear": {
+    "Ochre": [
+      0.94,
+      0.52,
+      0.085
+    ],
+    "Bronze": [
+      0.49,
+      0.32,
+      0.13
+    ],
+    "Skin": [
+      2.54,
+      2.04,
+      1.74
+    ]
+  },
   "files_bytes": {
     "AS_Spare_Fit.fbx": 609564,
-    "SK_Spare.fbx": 3676476,
-    "SK_Spare_LOD1.fbx": 2052060,
-    "SK_Spare_LOD2.fbx": 1140444,
-    "SK_Spare_LOD3.fbx": 807004
+    "SK_Spare.fbx": 3693628,
+    "SK_Spare_LOD1.fbx": 2062652,
+    "SK_Spare_LOD2.fbx": 1140988,
+    "SK_Spare_LOD3.fbx": 808076
   }
 }

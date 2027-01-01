@@ -17,33 +17,6 @@ out.mkdir(exist_ok=True, parents=True)
 scene = bk.reset()
 # Construct the same packed atlas without recording an originating library path.
 mat = finish.surface(str(root / "atlas"))
-colors = {"Ochre": (0.94, 0.52, 0.085), "Bronze": (0.49, 0.32, 0.13), "Skin": (2.54, 2.04, 1.74)}
-materials = [mat]
-for name, tint in colors.items():
-    m = mat.copy()
-    m.name = "M_" + name
-    nd = m.node_tree
-    bs = nd.nodes["Principled BSDF"]
-    mix = nd.nodes.new("ShaderNodeMixRGB")
-    mix.blend_type = "MULTIPLY"
-    mix.inputs[0].default_value = 1
-    mix.inputs[2].default_value = (*tint, 1)
-    nd.links.new(bs.inputs["Base Color"].links[0].from_socket, mix.inputs[1])
-    nd.links.new(mix.outputs[0], bs.inputs["Base Color"])
-    materials.append(m)
-
-
-def coat(o, kind):
-    idx = [p.material_index for p in o.data.polygons]
-    finish.coat(o, mat)
-    change = {"A05": {kit.C: 1, kit.R: 2}, "Head": {kit.L: 3}}.get(kind, {})
-    for k, target in change.items():
-        if k not in idx:
-            continue
-        o.data.materials.append(materials[target])
-        for p, original in zip(o.data.polygons, idx):
-            if k == original:
-                p.material_index = len(o.data.materials) - 1
 
 
 def duplicate(o):
@@ -83,7 +56,8 @@ report.update(
     sway=sway.spec(),
     slots=list(SLOTS),
     base=BASE,
-    tints_linear=colors,
+    tints_linear=finish.TINTS,
+    surface=finish.LAYOUT,
     interfaces=kit.SPEC,
     envelopes=kit.ENVELOPES,
     skeleton={
@@ -96,7 +70,7 @@ report.update(
 seals = {o.name: o for o in kit.Seals().build()}
 for slot, o in seals.items():
     o.name = "Lining_" + slot
-    coat(o, "Base")
+    finish.coat(o, mat)
 gauge = finish.health_display()
 objects = {}
 for kind, cls in zip(SETS, (kit.Base, kit.Starter, kit.Heavy)):
@@ -110,7 +84,8 @@ for kind, cls in zip(SETS, (kit.Base, kit.Starter, kit.Heavy)):
             bpy.data.objects.remove(o, do_unlink=True)
             continue
         o.name = name
-        coat(o, "Head" if name == "Head" else kind)
+        # Keep the location of scuffs and colour boundaries stable across LODs.
+        finish.coat(o, mat, "Head" if name == "Head" else kind)
         spec = dict(
             slot=slot,
             hides=[BASE[slot]] if slot in SLOTS and kind != "Base" else [],
@@ -121,7 +96,9 @@ for kind, cls in zip(SETS, (kit.Base, kit.Starter, kit.Heavy)):
             weight={"Base": None, "A01": "medium", "A05": "heavy"}[kind] if slot in SLOTS else None,
         )
         report["parts"][name] = spec
-        for level, ratio in [(0, 1)] if len(args) > 1 else enumerate((1, 0.37, 0.145, 0.055)):
+        # Protect the thin gauntlet over the sleeve when simplifying the kit.
+        compact = 0.2 if slot == "Gloves" else 0.175
+        for level, ratio in [(0, 1)] if len(args) > 1 else enumerate((1, 0.37, compact, 0.055)):
             obj = duplicate(o)
             if level:
                 delivery.decimate(obj, max(120, round(bk.tris(obj) * ratio)))
@@ -213,10 +190,9 @@ for screen in bpy.data.screens:
             space.region_3d.view_rotation = (
                 Matrix.Rotation(1.21, 4, "Z") @ Matrix.Rotation(1.48, 4, "X")
             ).to_quaternion()
-for m in materials:
-    m.node_tree.nodes.active = next(
-        n for n in m.node_tree.nodes if n.type == "TEX_IMAGE" and n.image.name == "T_Spare_D"
-    )
+mat.node_tree.nodes.active = next(
+    n for n in mat.node_tree.nodes if n.type == "TEX_IMAGE" and n.image.name == "T_Spare_D"
+)
 if len(args) == 1:
     sway.bake(arm, root)
     for name, spec in report["parts"].items():

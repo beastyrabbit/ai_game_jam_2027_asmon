@@ -5,25 +5,24 @@
   ],
   "files": {
     "SK_Spare_A05_Gloves.fbx": {
-      "bytes": 1032908,
+      "bytes": 1044524,
       "triangles": 21156
     },
     "SK_Spare_A05_Gloves_LOD1.fbx": {
-      "bytes": 562780,
+      "bytes": 568108,
       "triangles": 8114
     },
     "SK_Spare_A05_Gloves_LOD2.fbx": {
-      "bytes": 323148,
-      "triangles": 3458
+      "bytes": 382364,
+      "triangles": 4596
     },
     "SK_Spare_A05_Gloves_LOD3.fbx": {
-      "bytes": 232844,
+      "bytes": 232796,
       "triangles": 1588
     }
   },
   "materials": [
-    "M_Spare",
-    "M_Ochre"
+    "M_Spare"
   ],
   "seams": [
     "elbow",

@@ -48,6 +48,7 @@ obs.append(health)
 arm = rigkit.armature(suit.bones)
 frames = [pose(suit.bones, 0.5 - 0.5 * math.cos(math.pi * i / 15)) for i in range(31)]
 sockets = mounts.attach(arm, mounts.spare(*portrait.grasp(suit.bones)))
+sockets.update(surface=finish.LAYOUT, tints_linear=finish.TINTS)
 delivery.export_set(
     os.path.join(out, "spare"), "Spare", arm, obs, {"Fit": frames}, (1, 0.37, 0.145, 0.055), sockets
 )

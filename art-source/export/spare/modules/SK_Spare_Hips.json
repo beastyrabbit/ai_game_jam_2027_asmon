@@ -3,19 +3,19 @@
   "hides": [],
   "files": {
     "SK_Spare_Hips.fbx": {
-      "bytes": 302636,
+      "bytes": 303788,
       "triangles": 3880
     },
     "SK_Spare_Hips_LOD1.fbx": {
-      "bytes": 222028,
+      "bytes": 222812,
       "triangles": 1578
     },
     "SK_Spare_Hips_LOD2.fbx": {
-      "bytes": 181164,
-      "triangles": 758
+      "bytes": 187196,
+      "triangles": 866
     },
     "SK_Spare_Hips_LOD3.fbx": {
-      "bytes": 164028,
+      "bytes": 164588,
       "triangles": 428
     }
   },

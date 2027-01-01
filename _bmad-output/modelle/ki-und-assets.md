@@ -79,3 +79,7 @@ OpenAI Codex (gpt-6.3-astra) und Blender 5.2.1 für den geänderten Kragen mit w
 ## Spares bewegliche Ausrüstung · 1. Januar 2027
 
 OpenAI Codex (gpt-6.3-astra) für die beweglichen Rucksackgurte, die zweigeteilte Bewegung des Stoffes, die hinteren Gürteltaschen, die Berechnung des Nachschwingens sowie die Kontakt- und Befestigungsprüfung. Blender 5.2.1 für Bau, Animation, Export, Rückimport und Nahansichten. FFmpeg für die Vorschau in Echtzeit und Zeitlupe. Verwendet wurden die eigenen Rüstungen und der bestehende Bildersatz von Spare. Keine neuen fremden Assets oder Bildanfragen.
+
+## Gemeinsame Oberflächen und kompakte Rüstungen · 1. Januar 2027
+
+OpenAI Codex (gpt-6.3-astra) für die kachelbaren Oberflächen, die in den Flächenecken gespeicherten Farb- und Abriebmasken, Schienbeinplatten, Innenärmel, den Ring der Lebensanzeige und die Größenprüfung. Blender 5.2.1 für Neubau, Rückimport, Bilder und Bewegungsprüfung. FFmpeg für den aktualisierten Clip. Grundlage bleiben die eigene Figur aus `trupp-06.png` und die oben genannten drei CC0-Fotos. Keine weiteren Fremdassets oder Bildanfragen.

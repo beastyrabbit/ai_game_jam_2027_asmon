@@ -5,20 +5,20 @@
   ],
   "files": {
     "SK_Spare_A01_Boots.fbx": {
-      "bytes": 605324,
-      "triangles": 11724
+      "bytes": 610364,
+      "triangles": 11584
     },
     "SK_Spare_A01_Boots_LOD1.fbx": {
-      "bytes": 366940,
-      "triangles": 4434
+      "bytes": 367804,
+      "triangles": 4382
     },
     "SK_Spare_A01_Boots_LOD2.fbx": {
-      "bytes": 232700,
-      "triangles": 1828
+      "bytes": 247836,
+      "triangles": 2152
     },
     "SK_Spare_A01_Boots_LOD3.fbx": {
-      "bytes": 185772,
-      "triangles": 761
+      "bytes": 186220,
+      "triangles": 755
     }
   },
   "materials": [
