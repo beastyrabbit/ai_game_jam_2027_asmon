@@ -2,55 +2,58 @@
  * ============================================================================
  * OutpostTraffic — Datenformat fuer Militaerstrasse & fahrende Trucks (Auftrag S1)
  * ============================================================================
- * Datei: game/Content/Data/traffic.json
- * Optionale Auslagerung ohne Code-Aenderung:
- *   - "roadFile":    z. B. "Data/military_road.json" (3D-Pflanzen, jam/pflanzen)
- *   - "vehicleFile": z. B. "Data/truck_spec.json"    (3D-Welt, jam/welt)
- *   Sind roadFile / vehicleFile leer, gelten die eingebetteten Bloecke "road" / "vehicle".
+ * Steuerdatei: game/Content/Data/traffic.json
  *
- * 1. Fahrspur ("road", alle Masse in Unreal-Zentimetern, Z = oben):
+ * 1. Fahrzeug (Format von 3D-Welt, jam/welt 668e8f3):
+ *    Primaer gelesen aus Content/Data/World/core.json -> outlook.vehicle
+ *    (erzeugt durch art-source/world/core_install.py aus outlook/szene.json -> vehicle).
+ *    Fehlt World/core.json oder outlook.vehicle, greift optional "vehicleFile" oder
+ *    der identisch aufgebaute Fallback-Block "vehicle" in traffic.json:
+ *    {
+ *      "body": "SM_Outlook_Lastwagen",         // /Game/World/Meshes/SM_Outlook_Lastwagen (Fallback: Platzhalter)
+ *      "wheel": "SM_Outlook_Rad",              // /Game/World/Meshes/SM_Outlook_Rad (6x, ohne eigene Kollision)
+ *      "forward": "+X",
+ *      "axle": "Y",
+ *      "wheels": [                             // 6 Radpunkte in lokalen cm (+X vorn, +Y rechts, Boden Z = 0)
+ *        { "cm": [-309.0, -117.7, 74.3], "radiusCm": 74.3, "yaw": 180, "spinSign": -1, "steerable": false },
+ *        { "cm": [-309.0,  117.7, 74.3], "radiusCm": 74.3, "yaw":   0, "spinSign":  1, "steerable": false },
+ *        { "cm": [-134.0, -117.7, 74.3], "radiusCm": 74.3, "yaw": 180, "spinSign": -1, "steerable": false },
+ *        { "cm": [-134.0,  117.7, 74.3], "radiusCm": 74.3, "yaw":   0, "spinSign":  1, "steerable": false },
+ *        { "cm": [ 288.0, -117.7, 74.3], "radiusCm": 74.3, "yaw": 180, "spinSign": -1, "steerable": true  },
+ *        { "cm": [ 288.0,  117.7, 74.3], "radiusCm": 74.3, "yaw":   0, "spinSign":  1, "steerable": true  }
+ *      ],
+ *      "maxSteerDeg": 35,                      // Vorderachse bis +/-35 Grad pro Rad
+ *      "seats": {
+ *        "driver":    { "cm": [202.0, -64.1, 202.5], "yaw": 0 },
+ *        "passenger": { "cm": [202.0,  64.1, 202.5], "yaw": 0 }
+ *      },
+ *      "lights": [                             // 2 Scheinwerfer (role:"head", Echtlicht) + 2 Ruecklichter (role:"tail", nur nah)
+ *        { "cm": [ 446.9, -97.1, 156.0], "kind": "point", "role": "head", "colorLinear": [1, 0.45, 0.12],  "intensityCd": 465, "diameterCm": 29, "rangeCm": 1250, "maxDrawCm": 7500 },
+ *        { "cm": [-455.2, -97.4, 197.4], "kind": "point", "role": "tail", "colorLinear": [1, 0.018, 0.005], "intensityCd": 24,  "diameterCm": 16, "rangeCm": 360,  "maxDrawCm": 2160 }
+ *      ]
+ *    }
+ *    Rad-Kinematik (kern-einbau.md):
+ *      SteerNode: Yaw   = wheel.yaw + (wheel.steerable ? SteerDeg : 0)  (keine negative Skalierung)
+ *      SpinNode:  Pitch = (WheelTravelCm / wheel.radiusCm) * (180 / PI) * wheel.spinSign
+ *      In Kurven erhaelt jedes Rad seinen eigenen Bogenweg: factor = 1 - Curvature * wheel.cm.Y
+ *
+ * 2. Fahrspur ("road", vorlaeufiges Format bis 3D-Pflanzen auf jam/pflanzen liefert):
+ *    Optional ueber "roadFile" auslagerbar, sonst eingebettet in traffic.json:
  *    {
  *      "id": "military_road_north",
- *      "widthCm": 720.0,                       // Gesamtbreite der Fahrbahn in cm (2 Spuren)
- *      "oneWayWithTurnaround": true,           // true: centerLineCm = Zufahrt, Hin-/Rueckspur + Wendeplatz werden erzeugt
- *                                              // false: centerLineCm ist bereits die komplette Rundstrecke
+ *      "widthCm": 760.0,                       // Gesamtbreite in cm (2 Spuren)
+ *      "oneWayWithTurnaround": true,           // true: Zufahrt -> Hin-/Rueckspur + Wendeplatz; false: fertige Rundstrecke
  *      "centerLineCm": [ [x, y, z], ... ],     // Mindestens 2 Punkte in cm (Start fernab -> Nordtor)
  *      "stops": [
  *        { "id": "north_gate_unload", "label": "North Gate", "posCm": [x, y, z], "dwellSeconds": 22.0 }
  *      ],
- *      "turnaround": {
- *        "centerCm": [x, y, z],                // Mittelpunkt des Wendeplatzes in cm
- *        "radiusCm": 750.0                     // Wenderadius in cm
- *      }
- *    }
- *
- * 2. Fahrzeug ("vehicle", lokale Koordinaten: +X vorn, +Y rechts, +Z oben, Boden bei Z = 0):
- *    {
- *      "id": "military_supply_truck_6x6",
- *      "bodyMeshAsset": "/Game/...",           // Leer oder fehlend -> geometrischer Platzhalter
- *      "wheelMeshAsset": "/Game/...",          // Leer oder fehlend -> Zylinder-Platzhalter
- *      "chassisLengthCm": 680.0,
- *      "chassisWidthCm": 250.0,
- *      "chassisHeightCm": 275.0,
- *      "wheelbaseCm": 390.0,                   // Radstand fuer Vorderachslenkung (Ackermann)
- *      "maxSteerAngleDeg": 32.0,
- *      "cargoBedCenterCm": [-120.0, 0.0, 145.0],
- *      "cargoBedSizeCm": [360.0, 225.0, 24.0], // Begehbare Ladeflaeche
- *      "driverSeatsCm": [ [145.0, -55.0, 155.0], [145.0, 55.0, 155.0] ],
- *      "headlights": [                         // Hoechstens 2 echte SpotLights je Truck
- *        { "id": "HL_Left", "localPosCm": [335, -86, 112], "localPitchDeg": -6, "localYawDeg": -2,
- *          "intensity": 16000, "attenuationRadiusCm": 2800, "innerConeDeg": 18, "outerConeDeg": 42,
- *          "colorRgb": [1.0, 0.90, 0.72] }
- *      ],
- *      "wheels": [                             // Genau 6 Radpunkte mit Radius (FL, FR, ML, MR, RL, RR)
- *        { "id": "FL", "localPosCm": [210, -112, 56], "radiusCm": 56.0, "steers": true, "rightSide": false }
- *      ]
+ *      "turnaround": { "centerCm": [x, y, z], "radiusCm": 800.0 }
  *    }
  *
  * 3. Fahrplan ("schedule"):
  *    maxConcurrentTrucks (<= 2), cadenceSeconds, gateStopDurationSeconds,
  *    cruiseSpeedCmPerSec, gateApproachSpeedCmPerSec, reverseSpeedCmPerSec,
- *    obstacleStopDistanceCm (~600), obstacleCheckCorridorHalfWidthCm (~210),
+ *    obstacleStopDistanceCm (~600), obstacleCheckCorridorHalfWidthCm (~220),
  *    blockedWaitBeforeReverseSeconds (20), gateCombatCheckRadiusCm,
  *    gateCombatHoldOffsetCm, headlightShadowMaxDistanceCm, hornCueId.
  * ============================================================================
@@ -66,6 +69,7 @@
 class AOutpostTrafficRelay;
 class AOutpostTrafficTruck;
 class UBoxComponent;
+class UPointLightComponent;
 class USceneComponent;
 class USpotLightComponent;
 class UStaticMesh;
@@ -83,7 +87,7 @@ struct FOutpostTrafficScheduleConfig
 	float GateApproachSpeedCmPerSec = 240.f;
 	float ReverseSpeedCmPerSec = 150.f;
 	float ObstacleStopDistanceCm = 600.f;
-	float ObstacleCheckCorridorHalfWidthCm = 210.f;
+	float ObstacleCheckCorridorHalfWidthCm = 220.f;
 	double BlockedWaitBeforeReverseSeconds = 20.0;
 	float GateCombatCheckRadiusCm = 3500.f;
 	float GateCombatHoldOffsetCm = 1800.f;
@@ -104,68 +108,83 @@ struct FOutpostTrafficStopDef
 struct FOutpostTrafficTurnaroundDef
 {
 	FVector CenterCm = FVector::ZeroVector;
-	float RadiusCm = 750.f;
+	float RadiusCm = 800.f;
 };
 
 /** Complete road lane geometry imported from traffic.json or roadFile (3D-Pflanzen). */
 struct FOutpostTrafficRoadDef
 {
 	FName Id = FName(TEXT("military_road_north"));
-	float WidthCm = 720.f;
+	float WidthCm = 760.f;
 	bool bOneWayWithTurnaround = true;
 	TArray<FVector> CenterLineCm;
 	TArray<FOutpostTrafficStopDef> Stops;
 	FOutpostTrafficTurnaroundDef Turnaround;
 };
 
-/** One wheel attachment point (6 wheels total: FL, FR, ML, MR, RL, RR) with radius in cm. */
+/** One wheel entry matching World/core.json -> outlook.vehicle.wheels[] (jam/welt 668e8f3). */
 struct FOutpostTrafficWheelDef
 {
-	FName Id = NAME_None;
 	FVector LocalPosCm = FVector::ZeroVector;
-	float RadiusCm = 56.f;
-	bool bSteers = false;
-	bool bRightSide = false;
+	float RadiusCm = 74.3f;
+	float MountYawDeg = 0.f;
+	float SpinSign = 1.f;
+	bool bSteerable = false;
 };
 
-/** One real headlight spotlight definition (strictly at most 2 per truck). */
-struct FOutpostTrafficHeadlightDef
+/** One seat entry matching World/core.json -> outlook.vehicle.seats.{driver,passenger}. */
+struct FOutpostTrafficSeatDef
 {
-	FName Id = NAME_None;
-	FVector LocalPosCm = FVector(335.f, 0.f, 112.f);
-	float LocalPitchDeg = -6.f;
-	float LocalYawDeg = 0.f;
-	float Intensity = 16000.f;
-	float AttenuationRadiusCm = 2800.f;
-	float InnerConeDeg = 18.f;
-	float OuterConeDeg = 42.f;
-	FLinearColor Color = FLinearColor(1.f, 0.90f, 0.72f, 1.f);
+	FVector LocalPosCm = FVector::ZeroVector;
+	float YawDeg = 0.f;
+	bool bValid = false;
 };
 
-/** Complete truck geometry and wheel/light spec imported from traffic.json or vehicleFile (3D-Welt). */
+/** One vehicle light matching World/core.json -> outlook.vehicle.lights[] (role: "head" or "tail"). */
+struct FOutpostTrafficLightDef
+{
+	FVector LocalPosCm = FVector::ZeroVector;
+	FString Kind = TEXT("point");
+	FName Role = FName(TEXT("head")); // "head" or "tail"
+	FLinearColor ColorLinear = FLinearColor(1.f, 0.45f, 0.12f, 1.f);
+	float IntensityCd = 465.f;
+	float DiameterCm = 29.f;
+	float RangeCm = 1250.f;
+	float MaxDrawCm = 7500.f;
+};
+
+/**
+ * Complete truck definition matching World/core.json -> outlook.vehicle (jam/welt 668e8f3).
+ * +X forward, +Y right, Z = 0 at road contact; body SM_Outlook_Lastwagen + 6x SM_Outlook_Rad.
+ */
 struct FOutpostTrafficVehicleDef
 {
-	FName Id = FName(TEXT("military_supply_truck_6x6"));
-	FString BodyMeshAsset;
-	FString WheelMeshAsset;
-	float ChassisLengthCm = 680.f;
-	float ChassisWidthCm = 250.f;
-	float ChassisHeightCm = 275.f;
-	float WheelbaseCm = 390.f;
-	float MaxSteerAngleDeg = 32.f;
-	FVector CargoBedCenterCm = FVector(-120.f, 0.f, 145.f);
-	FVector CargoBedSizeCm = FVector(360.f, 225.f, 24.f);
-	TArray<FVector> DriverSeatsCm;
-	TArray<FOutpostTrafficHeadlightDef> Headlights;
+	FString BodyMeshName = TEXT("SM_Outlook_Lastwagen");
+	FString WheelMeshName = TEXT("SM_Outlook_Rad");
+	FString ForwardAxis = TEXT("+X");
+	FString AxleAxis = TEXT("Y");
+	float MaxSteerDeg = 35.f;
 	TArray<FOutpostTrafficWheelDef> Wheels;
+	FOutpostTrafficSeatDef DriverSeat;
+	FOutpostTrafficSeatDef PassengerSeat;
+	TArray<FOutpostTrafficLightDef> Lights;
+
+	// Derived physical extents (computed from lights & wheels so placeholder & colliders match SM_Outlook_Lastwagen)
+	float ChassisLengthCm = 910.f;
+	float ChassisWidthCm = 304.f;
+	float ChassisHeightCm = 320.f;
+	float WheelbaseCm = 509.5f;
+	FVector CargoBedCenterCm = FVector(-190.f, 0.f, 175.f);
+	FVector CargoBedSizeCm = FVector(460.f, 240.f, 24.f);
 };
 
-/** Root traffic configuration loaded from Content/Data/traffic.json. */
+/** Root traffic configuration loaded from Content/Data/traffic.json (+ World/core.json outlook.vehicle). */
 struct FOutpostTrafficConfig
 {
 	int32 Version = 1;
 	FString MapKey = TEXT("clemency_post_relief");
 	FString RoadFile;
+	FString CoreVehicleFile = TEXT("Data/World/core.json");
 	FString VehicleFile;
 	FOutpostTrafficScheduleConfig Schedule;
 	FOutpostTrafficRoadDef Road;
@@ -191,7 +210,7 @@ struct FOutpostTrafficCompiledPath
 	double GateStopArriveTimeSeconds = 0.0;
 	double GateStopDepartTimeSeconds = 0.0;
 	double TotalTripDurationSeconds = 0.0;
-	float LaneHalfSpacingCm = 180.f;
+	float LaneHalfSpacingCm = 190.f;
 };
 
 /**
@@ -260,6 +279,7 @@ struct FOutpostTrafficTruckSample
 	float PathDistanceCm = 0.f;
 	float SpeedCmPerSec = 0.f;
 	float SignedTravelDistanceCm = 0.f;
+	float CurvatureRadPerCm = 0.f;
 	float FrontSteerAngleDeg = 0.f;
 	bool bAtGateStop = false;
 	bool bStopped = false;
@@ -272,14 +292,21 @@ namespace OutpostTrafficRules
 {
 	inline constexpr int32 HardMaxConcurrentTrucks = 2;
 	inline constexpr int32 HardMaxHeadlightsPerTruck = 2;
+	inline constexpr int32 HardMaxTaillightsPerTruck = 2;
 	inline constexpr float GateCombatPauseSeconds = 1.2f;
 	inline constexpr float GateCombatUTurnDurationSeconds = 5.5f;
 
 	/** Tag placed on every traffic truck (paired with RescueDroneTag so enemies/bosses strictly ignore it). */
 	inline const FName TrafficTruckTag(TEXT("Outpost.TrafficTruck"));
 
-	/** Loads traffic.json (plus optional external roadFile / vehicleFile). Returns false with diagnostic warning on error. */
+	/** Resolves a world static mesh name (e.g. "SM_Outlook_Lastwagen") to its /Game/World/Meshes/ object path. */
+	FString ResolveWorldMeshAssetPath(const FString& MeshNameOrPath);
+
+	/** Loads traffic.json (+ World/core.json outlook.vehicle if present, or vehicleFile / inline fallback). */
 	bool LoadConfigFromFile(const FString& FilePath, FOutpostTrafficConfig& OutConfig, FString* OutWarning = nullptr);
+
+	/** Parses an outlook.vehicle JSON object (from World/core.json or outlook/szene.json) directly into OutVehicle. */
+	bool LoadVehicleSpecFromFile(const FString& FilePath, FOutpostTrafficVehicleDef& OutVehicle, FString* OutWarning = nullptr);
 
 	/** Compiles road centerLineCm + width + stops + turnaround into a smooth 2-lane path with exact time lookup. */
 	bool BuildCompiledPath(
@@ -317,11 +344,20 @@ namespace OutpostTrafficRules
 		const FOutpostTrafficVehicleDef& Vehicle,
 		double ServerNow);
 
-	/** Wheel spin pitch in degrees from signed travel distance and wheel radius in cm. */
-	float ComputeWheelSpinDegrees(float SignedTravelDistanceCm, float WheelRadiusCm);
+	/**
+	 * Exact wheel local pitch in degrees per kern-einbau.md:
+	 * PitchDeg = (SignedWheelTravelCm / RadiusCm) * (180 / PI) * SpinSign.
+	 */
+	float ComputeWheelPitchDegrees(float SignedWheelTravelCm, float WheelRadiusCm, float SpinSign);
 
-	/** Front-axle steering angle in degrees from Ackermann curvature and wheelbase, clamped to [-MaxDeg, +MaxDeg]. */
-	float ComputeSteerAngleDegrees(float CurvatureRadPerCm, float WheelbaseCm, float MaxSteerAngleDeg);
+	/**
+	 * Individual wheel path scale on a curve of curvature Kappa (rad/cm) at lateral offset LateralYCm:
+	 * inner wheel travels shorter arc, outer wheel travels longer arc (kern-einbau.md).
+	 */
+	float ComputeWheelCurveArcScale(float CurvatureRadPerCm, float WheelLateralYCm);
+
+	/** Front-axle Ackermann steering angle in degrees for a wheel at LateralYCm, clamped to [-MaxSteerDeg, +MaxSteerDeg]. */
+	float ComputeWheelSteerAngleDegrees(float CurvatureRadPerCm, float WheelbaseCm, float WheelLateralYCm, float MaxSteerDeg);
 
 	/**
 	 * Checks whether an actor at ActorPosCm blocks the truck's travel corridor.
@@ -373,9 +409,10 @@ private:
 };
 
 /**
- * Kinematic military supply truck with separate 6x6 wheels, <= 2 real SpotLight headlights,
+ * Kinematic military supply truck matching World/core.json -> outlook.vehicle (SM_Outlook_Lastwagen + 6x SM_Outlook_Rad),
+ * <= 2 real headlight SpotLights (no distant shadows), <= 2 near-only red taillight PointLights (no shadows),
  * bullet-blocking chassis (0 damage, ignored by enemies) and walkable cargo bed.
- * Strictly NO physics simulation. Falls back to clean OutpostShapes placeholder when 3D meshes are unset/missing.
+ * Strictly NO physics simulation. Falls back to clean OutpostShapes placeholder when 3D meshes are not yet imported.
  */
 UCLASS()
 class AOutpostTrafficTruck : public AActor
@@ -393,7 +430,7 @@ public:
 
 	void ConfigureTruck(int32 InTruckId, const FOutpostTrafficVehicleDef& InVehicleDef);
 
-	/** Applies deterministic kinematic pose, ground pitch/roll conformity, 6-wheel spin, front-axle steering and headlight shadow LOD. */
+	/** Applies deterministic kinematic pose, ground pitch/roll conformity, 6-wheel spin, front-axle steering and light LOD. */
 	void ApplyTrafficSample(
 		const FOutpostTrafficTruckSample& Sample,
 		float DeltaSeconds,
@@ -404,14 +441,15 @@ public:
 	int32 GetTruckId() const { return BoundTruckId; }
 	int32 GetWheelCount() const { return WheelRoots.Num(); }
 	int32 GetHeadlightCount() const { return Headlights.Num(); }
+	int32 GetTaillightCount() const { return Taillights.Num(); }
 	bool IsUsingPlaceholderBody() const { return bUsingPlaceholderBody; }
-	float GetAppliedWheelSpinDeg() const { return LastAppliedWheelSpinDeg; }
 	float GetAppliedFrontSteerDeg() const { return LastAppliedFrontSteerDeg; }
 	bool AreHeadlightShadowsEnabled() const;
+	bool AreTaillightsVisible() const;
 	UBoxComponent* GetCargoBedCollider() const { return CargoBedCollider; }
 	UBoxComponent* GetChassisCollider() const { return ChassisCollider; }
 
-	/** Returns local rotation of wheel index (for unit tests verifying spin and front-axle steering). */
+	/** Returns wheel node rotation: Pitch = rolling SpinNode pitch, Yaw = SteerNode yaw (mountYaw + steerDeg). */
 	FRotator GetWheelRelativeRotation(int32 WheelIndex) const;
 
 private:
@@ -419,7 +457,7 @@ private:
 	void BuildTruckVisuals(const FOutpostTrafficVehicleDef& Def);
 	void BuildPlaceholderChassis(const FOutpostTrafficVehicleDef& Def);
 	void BuildWheels(const FOutpostTrafficVehicleDef& Def);
-	void BuildHeadlights(const FOutpostTrafficVehicleDef& Def);
+	void BuildLights(const FOutpostTrafficVehicleDef& Def);
 	void EvaluateGroundPose(const FVector& TargetLoc, const FRotator& TargetRot, FVector& OutConformedLoc, FRotator& OutConformedRot) const;
 	void KeepPlayersSafeDuringMotion(const FTransform& PrevTransform, const FTransform& NewTransform);
 
@@ -432,13 +470,18 @@ private:
 	UPROPERTY() TArray<TObjectPtr<USceneComponent>> WheelRoots;
 	UPROPERTY() TArray<TObjectPtr<USceneComponent>> WheelSpinNodes;
 	UPROPERTY() TArray<TObjectPtr<USpotLightComponent>> Headlights;
+	UPROPERTY() TArray<TObjectPtr<UPointLightComponent>> Taillights;
+
+	TArray<float> TaillightMaxDrawCm;
+	TArray<float> PerWheelTravelCm;
 
 	FOutpostTrafficVehicleDef CachedVehicleDef;
 	int32 BoundTruckId = 0;
 	bool bUsingPlaceholderBody = true;
 	bool bHasPreviousTransform = false;
+	bool bHasPreviousTravel = false;
+	float PreviousSignedTravelCm = 0.f;
 	FTransform PreviousActorTransform = FTransform::Identity;
-	float LastAppliedWheelSpinDeg = 0.f;
 	float LastAppliedFrontSteerDeg = 0.f;
 };
 
