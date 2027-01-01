@@ -9,6 +9,7 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/GameStateBase.h"
+#include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -26,8 +27,8 @@ static TAutoConsoleVariable<FString> CVarVisualMode(
 
 static TAutoConsoleVariable<int32> CVarLoadKernPlants(
 	TEXT("outpost.LoadKernPlants"),
-	1,
-	TEXT("1: also loads supplementary plant placements from Content/Data/Plants/kern.json and Wahrzeichen/Standort.json"));
+	0,
+	TEXT("0 (default): skip supplementary kern.json background foliage until distant LOD merging is active; 1: load kern.json + Wahrzeichen"));
 
 namespace
 {
@@ -264,6 +265,24 @@ namespace OutpostSceneRules
 		return NAME_None;
 	}
 
+	FName ResolveSceneDoorGateId(FName MeshName, FName Zone, const FVector& WorldPosCm, bool bIsCourtyard, bool bZoneIsGate)
+	{
+		if (bIsCourtyard && MeshName == TEXT("SM_Hoch_Tuer"))
+		{
+			return ResolveCourtyardDoorGateId(WorldPosCm);
+		}
+		// Cave barrier eggs (3x SM_Brut_Ei in hoehle.json) correspond directly to graybox gate 'nest_letzte_eier'.
+		if (MeshName == TEXT("SM_Brut_Ei"))
+		{
+			return TEXT("nest_letzte_eier");
+		}
+		if (!Zone.IsNone() && bZoneIsGate)
+		{
+			return Zone;
+		}
+		return NAME_None;
+	}
+
 	float ComputeOrbitAngleDegrees(double ServerWorldTimeSeconds, float DegreesPerSecond)
 	{
 		return static_cast<float>(FMath::Fmod(ServerWorldTimeSeconds * static_cast<double>(DegreesPerSecond), 360.0));
@@ -289,6 +308,95 @@ namespace OutpostSceneRules
 			return TEXT("/Game/World/Plants/Wahrzeichen/SM_Totholz.SM_Totholz");
 		}
 		return FString::Printf(TEXT("/Game/World/Meshes/%s.%s"), *Name, *Name);
+	}
+
+	FString ResolveSpeciesAssetPath(FName SpeciesName)
+	{
+		const FString Name = SpeciesName.ToString();
+		return FString::Printf(TEXT("/Game/World/Plants/Species/%s.%s"), *Name, *Name);
+	}
+
+	bool ParseCollisionCounts(const FString& MetadataJsonPath, TMap<FName, int32>& OutCounts)
+	{
+		OutCounts.Reset();
+		FString JsonText;
+		if (!FFileHelper::LoadFileToString(JsonText, *MetadataJsonPath))
+		{
+			return false;
+		}
+		TSharedPtr<FJsonObject> Root;
+		const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(JsonText);
+		if (!FJsonSerializer::Deserialize(Reader, Root) || !Root.IsValid())
+		{
+			return false;
+		}
+		for (const TPair<FString, TSharedPtr<FJsonValue>>& Pair : Root->Values)
+		{
+			const TSharedPtr<FJsonObject>* Obj = nullptr;
+			if (!Pair.Value.IsValid() || !Pair.Value->TryGetObject(Obj) || !Obj || !Obj->IsValid())
+			{
+				continue;
+			}
+			int32 CollCount = 0;
+			if ((*Obj)->TryGetNumberField(TEXT("collision"), CollCount))
+			{
+				OutCounts.Add(FName(*Pair.Key), FMath::Max(0, CollCount));
+			}
+		}
+		return !OutCounts.IsEmpty();
+	}
+
+	bool SplitBoxAroundCutout(
+		const FOutpostGrayboxBox& Box,
+		const FVector& CutoutWorldPos,
+		float CutRadiusCm,
+		TArray<FOutpostGrayboxBox>& OutPieces)
+	{
+		OutPieces.Reset();
+		if (CutRadiusCm <= 1.f || Box.Size.X <= 10.f || Box.Size.Y <= 10.f || Box.Size.Z <= 1.f)
+		{
+			return false;
+		}
+		const FTransform BoxT(FRotator(Box.Pitch, Box.Yaw, 0.f), Box.Center);
+		const FVector LocalCut = BoxT.InverseTransformPosition(CutoutWorldPos);
+		const float HX = Box.Size.X * 0.5f;
+		const float HY = Box.Size.Y * 0.5f;
+		const float HZ = Box.Size.Z * 0.5f;
+
+		if (FMath::Abs(LocalCut.Z) > HZ + 150.f)
+		{
+			return false;
+		}
+		const float CutMinX = FMath::Max(-HX, static_cast<float>(LocalCut.X) - CutRadiusCm);
+		const float CutMaxX = FMath::Min(HX, static_cast<float>(LocalCut.X) + CutRadiusCm);
+		const float CutMinY = FMath::Max(-HY, static_cast<float>(LocalCut.Y) - CutRadiusCm);
+		const float CutMaxY = FMath::Min(HY, static_cast<float>(LocalCut.Y) + CutRadiusCm);
+
+		if ((CutMaxX - CutMinX) < 10.f || (CutMaxY - CutMinY) < 10.f)
+		{
+			return false;
+		}
+
+		auto EmitStrip = [&](float MinX, float MaxX, float MinY, float MaxY)
+		{
+			const float LenX = MaxX - MinX;
+			const float LenY = MaxY - MinY;
+			if (LenX < 10.f || LenY < 10.f)
+			{
+				return;
+			}
+			FOutpostGrayboxBox Piece = Box;
+			Piece.Center = BoxT.TransformPosition(FVector((MinX + MaxX) * 0.5f, (MinY + MaxY) * 0.5f, 0.f));
+			Piece.Size = FVector(LenX, LenY, Box.Size.Z);
+			OutPieces.Add(Piece);
+		};
+
+		// Four non-overlapping strips surrounding the square [CutMinX..CutMaxX] x [CutMinY..CutMaxY] pit opening.
+		EmitStrip(-HX, CutMinX, -HY, HY);
+		EmitStrip(CutMaxX, HX, -HY, HY);
+		EmitStrip(CutMinX, CutMaxX, -HY, CutMinY);
+		EmitStrip(CutMinX, CutMaxX, CutMaxY, HY);
+		return !OutPieces.IsEmpty();
 	}
 
 	bool ParseSceneFile(const FString& FilePath, bool bUseFbxCollisionByDefault, FOutpostSceneFile& OutFile, FString* OutError)
@@ -673,6 +781,68 @@ UStaticMesh* AOutpostScene::LoadMeshCached(FName MeshName)
 	return Loaded;
 }
 
+UStaticMesh* AOutpostScene::LoadSpeciesMeshCached(FName SpeciesName)
+{
+	if (SpeciesName.IsNone())
+	{
+		return nullptr;
+	}
+	if (TObjectPtr<UStaticMesh>* Found = SpeciesMeshCache.Find(SpeciesName))
+	{
+		return Found->Get();
+	}
+	const FString AssetPath = OutpostSceneRules::ResolveSpeciesAssetPath(SpeciesName);
+	UStaticMesh* Loaded = LoadObject<UStaticMesh>(nullptr, *AssetPath);
+	SpeciesMeshCache.Add(SpeciesName, Loaded);
+	if (Loaded)
+	{
+		LoadedMeshCount++;
+	}
+	return Loaded;
+}
+
+bool AOutpostScene::HasMetadataCollision(FName MeshName) const
+{
+	const int32* Count = PlantCollisionCounts.Find(MeshName);
+	return Count && *Count > 0;
+}
+
+bool AOutpostScene::SpeciesHasCollision(const FOutpostPlantSpeciesDef& Species) const
+{
+	if (HasMetadataCollision(Species.SpeciesName))
+	{
+		return true;
+	}
+	for (const FOutpostPlantPartDef& Part : Species.Parts)
+	{
+		if (HasMetadataCollision(Part.Mesh))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+bool AOutpostScene::ShouldRealCollisionBeActive(FName Zone, bool bUseCollision) const
+{
+	if (!bUseCollision)
+	{
+		return false;
+	}
+	const bool bDedicated = IsDedicatedServerMode();
+	if (!bDedicated && !bRealVisualsActive)
+	{
+		// In graybox comparison mode, graybox blocks are the sole collision source.
+		return false;
+	}
+	if (!Zone.IsNone() && ZonesWithMissingMeshes.Contains(Zone))
+	{
+		// When a zone falls back to graybox because meshes are missing, keep only graybox collision active.
+		return false;
+	}
+	return true;
+}
+
 void AOutpostScene::InitializeScene(
 	const TMap<FName, TArray<TObjectPtr<UStaticMeshComponent>>>* InGrayboxZoneMeshes,
 	EOutpostCourtyardState InitialCourtyardState)
@@ -685,12 +855,16 @@ void AOutpostScene::InitializeScene(
 	GrayboxZoneMeshesPtr = InGrayboxZoneMeshes;
 	ActiveCourtyardState = InitialCourtyardState;
 
-	// Load modular plant catalog (38 base + 102 variants = 140 species)
+	// Load modular plant catalog (38 base + 102 variants = 140 species) and UCX collision metadata (plants + A1 + Wahrzeichen).
 	const FString PlantsDir = FPaths::ProjectContentDir() / TEXT("Data/Plants");
 	FString PlantErr;
 	if (!OutpostSceneRules::ParsePlantCatalog(PlantsDir / TEXT("plants.json"), PlantsDir / TEXT("variants.json"), PlantCatalog, &PlantErr))
 	{
 		UE_LOG(LogTemp, Warning, TEXT("outpost scene: %s"), *PlantErr);
+	}
+	if (!OutpostSceneRules::ParseCollisionCounts(PlantsDir / TEXT("models.json"), PlantCollisionCounts))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("outpost scene: plant/A1 collision metadata not found at %s"), *(PlantsDir / TEXT("models.json")));
 	}
 
 	BuildBaseWorldSections();
@@ -705,9 +879,67 @@ void AOutpostScene::InitializeScene(
 	RefreshVisualMode();
 	SyncAllGatesFromWorld();
 
-	UE_LOG(LogTemp, Display, TEXT("outpost scene: initialized (%s, loaded=%d unique meshes, missing=%d, HISM batches=%d, doors=%d, orbiting=%d)"),
+	UE_LOG(LogTemp, Display, TEXT("outpost scene: initialized (%s, loaded=%d unique meshes, missing=%d, HISM batches=%d, doors=%d, orbiting=%d, pitPieces=%d)"),
 		IsDedicatedServerMode() ? TEXT("dedicated-server collision-only") : TEXT("client/listen"),
-		LoadedMeshCount, MissingMeshNames.Num(), GetHismBatchCount(), DoorEntries.Num(), CourtyardRotatingParts.Num());
+		LoadedMeshCount, MissingMeshNames.Num(), GetHismBatchCount(), DoorEntries.Num(), CourtyardRotatingParts.Num(), PitCutoutPieces.Num());
+}
+
+void AOutpostScene::CarvePitOpeningInGraybox(const FOutpostSceneA1Fixed& A1Fixed)
+{
+	if (!A1Fixed.bValid || A1Fixed.CutRadiusCm <= 1.f || !GrayboxZoneMeshesPtr)
+	{
+		return;
+	}
+	const UOutpostGrayboxData* GrayboxData = UOutpostGrayboxData::Find(this);
+	const TArray<TObjectPtr<UStaticMeshComponent>>* AccessBoxes = GrayboxZoneMeshesPtr->Find(TEXT("aussen_zufahrt"));
+	if (!GrayboxData || !AccessBoxes || AccessBoxes->IsEmpty())
+	{
+		return;
+	}
+
+	// Match the aussen_zufahrt floor box from graybox.json that contains A1Fixed.PosCm and split it into 4 cutout strips.
+	UStaticMesh* CubeMesh = OutpostGraybox::LoadCubeMesh();
+	if (!CubeMesh)
+	{
+		return;
+	}
+
+	int32 AccessIdx = 0;
+	for (const FOutpostGrayboxBox& Box : GrayboxData->Boxes())
+	{
+		if (Box.Zone != TEXT("aussen_zufahrt") || GrayboxData->IsGateZone(Box.Zone))
+		{
+			continue;
+		}
+		UStaticMeshComponent* MatchedComp = AccessBoxes->IsValidIndex(AccessIdx) ? (*AccessBoxes)[AccessIdx].Get() : nullptr;
+		AccessIdx++;
+
+		if (!Box.Kind.Equals(TEXT("floor"), ESearchCase::IgnoreCase) || !MatchedComp)
+		{
+			continue;
+		}
+		TArray<FOutpostGrayboxBox> Pieces;
+		if (!OutpostSceneRules::SplitBoxAroundCutout(Box, A1Fixed.PosCm, A1Fixed.CutRadiusCm, Pieces))
+		{
+			continue;
+		}
+
+		PitCutoutOriginalBox = MatchedComp;
+		for (const FOutpostGrayboxBox& Piece : Pieces)
+		{
+			UStaticMeshComponent* StripComp = OutpostGraybox::AddBoxComponent(this, RootComponent, Piece, CubeMesh, nullptr);
+			if (StripComp)
+			{
+				StripComp->SetVisibility(false);
+				StripComp->SetHiddenInGame(true);
+				StripComp->SetCastShadow(false);
+				PitCutoutPieces.Add(StripComp);
+			}
+		}
+		UE_LOG(LogTemp, Display, TEXT("outpost scene: carved %.0f cm pit opening in aussen_zufahrt floor at (%.0f, %.0f, %.0f) -> %d pieces"),
+			A1Fixed.CutRadiusCm, A1Fixed.PosCm.X, A1Fixed.PosCm.Y, A1Fixed.PosCm.Z, PitCutoutPieces.Num());
+		break;
+	}
 }
 
 void AOutpostScene::BuildBaseWorldSections()
@@ -724,7 +956,7 @@ void AOutpostScene::BuildBaseWorldSections()
 		{
 			ReplacedCollisionZones.Add(RepZone);
 		}
-		BuildSectionFromFile(LandingFile, false, FTransform::Identity, NAME_None, BaseHismComponents, BaseSingleComponents, BaseSingleEntries, BaseLights);
+		BuildSectionFromFile(LandingFile, false, FTransform::Identity, NAME_None, BaseHismComponents, BaseHismEntries, BaseSingleComponents, BaseSingleEntries, BaseLights);
 
 		// Assemblies relative to their landing markers (raeumer.json and A1/A1.json)
 		for (const FOutpostSceneAssemblyRef& Assembly : LandingFile.Assemblies)
@@ -736,7 +968,7 @@ void AOutpostScene::BuildBaseWorldSections()
 				FOutpostSceneFile RaeumerFile;
 				if (OutpostSceneRules::ParseSceneFile(WorldDir / TEXT("raeumer/raeumer.json"), true, RaeumerFile))
 				{
-					BuildSectionFromFile(RaeumerFile, false, MarkerTransform, TEXT("Raeumer"), BaseHismComponents, BaseSingleComponents, BaseSingleEntries, BaseLights);
+					BuildSectionFromFile(RaeumerFile, false, MarkerTransform, TEXT("Raeumer"), BaseHismComponents, BaseHismEntries, BaseSingleComponents, BaseSingleEntries, BaseLights);
 				}
 			}
 			else if (Assembly.Source.Contains(TEXT("A1.json"), ESearchCase::IgnoreCase))
@@ -746,24 +978,35 @@ void AOutpostScene::BuildBaseWorldSections()
 				{
 					FOutpostSceneFile A1Scene;
 					A1Scene.SectionName = TEXT("A1");
+					// A1 trunk (7), canopy dish (1) and 4 branches (4x3=12) carry 20 UCX hulls according to A1.json; active on server too.
 					A1Scene.bUseFbxCollisionByDefault = false;
-					for (const FOutpostSceneInstance& Part : A1Parts)
+					for (FOutpostSceneInstance Part : A1Parts)
 					{
 						// SM_A1_Grube is placed once via a1Fixed (world position + slope roll), never twice.
 						if (LandingFile.A1Fixed.bValid && Part.Mesh == LandingFile.A1Fixed.Mesh)
 						{
 							continue;
 						}
-						A1Scene.Instances.Add(Part);
+						if (Part.Zone.IsNone())
+						{
+							Part.Zone = TEXT("aussen_zufahrt");
+						}
+						Part.bUseUCX = HasMetadataCollision(Part.Mesh)
+							|| Part.Mesh == TEXT("SM_A1_Stamm")
+							|| Part.Mesh == TEXT("SM_A1_Teller")
+							|| Part.Mesh == TEXT("SM_A1_Ast");
+						A1Scene.Instances.Add(MoveTemp(Part));
 					}
-					BuildSectionFromFile(A1Scene, false, MarkerTransform, TEXT("A1Movable"), BaseHismComponents, BaseSingleComponents, BaseSingleEntries, BaseLights);
+					BuildSectionFromFile(A1Scene, false, MarkerTransform, TEXT("A1Movable"), BaseHismComponents, BaseHismEntries, BaseSingleComponents, BaseSingleEntries, BaseLights);
 				}
 			}
 		}
 
-		// SM_A1_Grube placed once at world position and slope roll from landing.a1Fixed
+		// SM_A1_Grube placed once at world position and slope roll from landing.a1Fixed, and carve its pit opening into aussen_zufahrt floor.
 		if (LandingFile.A1Fixed.bValid)
 		{
+			CarvePitOpeningInGraybox(LandingFile.A1Fixed);
+
 			FOutpostSceneFile FixedPitScene;
 			FixedPitScene.SectionName = TEXT("A1Fixed");
 			FOutpostSceneInstance Pit;
@@ -771,8 +1014,9 @@ void AOutpostScene::BuildBaseWorldSections()
 			Pit.PosCm = LandingFile.A1Fixed.PosCm;
 			Pit.Rotation = FRotator(0.f, 0.f, LandingFile.A1Fixed.Roll);
 			Pit.Zone = TEXT("aussen_zufahrt");
+			Pit.bUseUCX = HasMetadataCollision(Pit.Mesh);
 			FixedPitScene.Instances.Add(Pit);
-			BuildSectionFromFile(FixedPitScene, false, FTransform::Identity, NAME_None, BaseHismComponents, BaseSingleComponents, BaseSingleEntries, BaseLights);
+			BuildSectionFromFile(FixedPitScene, false, FTransform::Identity, NAME_None, BaseHismComponents, BaseHismEntries, BaseSingleComponents, BaseSingleEntries, BaseLights);
 		}
 	}
 	else
@@ -784,7 +1028,7 @@ void AOutpostScene::BuildBaseWorldSections()
 	FOutpostSceneFile BastionFile;
 	if (OutpostSceneRules::ParseSceneFile(WorldDir / TEXT("bastion/szene.json"), false, BastionFile, &Err))
 	{
-		BuildSectionFromFile(BastionFile, false, FTransform::Identity, NAME_None, BaseHismComponents, BaseSingleComponents, BaseSingleEntries, BaseLights);
+		BuildSectionFromFile(BastionFile, false, FTransform::Identity, NAME_None, BaseHismComponents, BaseHismEntries, BaseSingleComponents, BaseSingleEntries, BaseLights);
 	}
 	else
 	{
@@ -795,7 +1039,7 @@ void AOutpostScene::BuildBaseWorldSections()
 	FOutpostSceneFile DescentFile;
 	if (OutpostSceneRules::ParseSceneFile(WorldDir / TEXT("descent/szene.json"), false, DescentFile, &Err))
 	{
-		BuildSectionFromFile(DescentFile, false, FTransform::Identity, NAME_None, BaseHismComponents, BaseSingleComponents, BaseSingleEntries, BaseLights);
+		BuildSectionFromFile(DescentFile, false, FTransform::Identity, NAME_None, BaseHismComponents, BaseHismEntries, BaseSingleComponents, BaseSingleEntries, BaseLights);
 	}
 	else
 	{
@@ -814,20 +1058,20 @@ void AOutpostScene::BuildBaseWorldSections()
 			}
 		}
 		ReplacedCollisionZones.Add(TEXT("nest6_hoehle"));
-		BuildSectionFromFile(CaveFile, false, FTransform::Identity, NAME_None, BaseHismComponents, BaseSingleComponents, BaseSingleEntries, BaseLights);
+		BuildSectionFromFile(CaveFile, false, FTransform::Identity, NAME_None, BaseHismComponents, BaseHismEntries, BaseSingleComponents, BaseSingleEntries, BaseLights);
 	}
 	else
 	{
 		UE_LOG(LogTemp, Warning, TEXT("outpost scene: %s"), *Err);
 	}
 
-	// 5. Optional supplementary surrounding plants (kern.json + Wahrzeichen) — visual only, skipped on dedicated server
+	// 5. Optional supplementary surrounding plants (kern.json + Wahrzeichen) — off by default until distant foliage LOD merging is verified
 	if (!IsDedicatedServerMode() && CVarLoadKernPlants.GetValueOnGameThread() != 0)
 	{
 		FOutpostSceneFile KernFile;
 		if (OutpostSceneRules::ParseSceneFile(PlantsDir / TEXT("kern.json"), false, KernFile))
 		{
-			BuildSectionFromFile(KernFile, false, FTransform::Identity, NAME_None, BaseHismComponents, BaseSingleComponents, BaseSingleEntries, BaseLights);
+			BuildSectionFromFile(KernFile, false, FTransform::Identity, NAME_None, BaseHismComponents, BaseHismEntries, BaseSingleComponents, BaseSingleEntries, BaseLights);
 		}
 		FString LandmarkText;
 		if (FFileHelper::LoadFileToString(LandmarkText, *(PlantsDir / TEXT("Wahrzeichen/Standort.json"))))
@@ -842,7 +1086,7 @@ void AOutpostScene::BuildBaseWorldSections()
 					FOutpostSceneFile LandmarkScene;
 					LandmarkScene.SectionName = TEXT("Wahrzeichen");
 					LandmarkScene.Instances.Add(Landmark);
-					BuildSectionFromFile(LandmarkScene, false, FTransform::Identity, NAME_None, BaseHismComponents, BaseSingleComponents, BaseSingleEntries, BaseLights);
+					BuildSectionFromFile(LandmarkScene, false, FTransform::Identity, NAME_None, BaseHismComponents, BaseHismEntries, BaseSingleComponents, BaseSingleEntries, BaseLights);
 				}
 			}
 		}
@@ -859,6 +1103,7 @@ void AOutpostScene::ClearCourtyardSection()
 		}
 	}
 	CourtyardHismComponents.Reset();
+	CourtyardHismEntries.Reset();
 
 	for (UStaticMeshComponent* Comp : CourtyardSingleComponents)
 	{
@@ -905,7 +1150,7 @@ void AOutpostScene::BuildCourtyardSection(EOutpostCourtyardState State)
 		}
 	}
 	ReplacedCollisionZones.Add(TEXT("raum4_innenhof"));
-	BuildSectionFromFile(CourtyardFile, true, FTransform::Identity, NAME_None, CourtyardHismComponents, CourtyardSingleComponents, CourtyardSingleEntries, CourtyardLights);
+	BuildSectionFromFile(CourtyardFile, true, FTransform::Identity, NAME_None, CourtyardHismComponents, CourtyardHismEntries, CourtyardSingleComponents, CourtyardSingleEntries, CourtyardLights);
 	UpdateOrbitingParts();
 }
 
@@ -937,16 +1182,73 @@ void AOutpostScene::AppendModularPlant(
 	const TArray<float>* LodDistances,
 	bool bIsDedicatedServer,
 	TMap<FBatchGroupKey, TArray<FTransform>>& InOutBatches,
+	TArray<TObjectPtr<UStaticMeshComponent>>& OutSingles,
 	bool& bOutAnyLoaded,
 	bool& bOutAnyMissing)
 {
-	if (bIsDedicatedServer)
+	const bool bSpeciesHasCollision = SpeciesHasCollision(Species);
+	// Limit shadows to tall trees/structures (>= 200 cm); low bushes & ground cover skip dynamic shadow casting.
+	const bool bCastPlantShadow = !bIsDedicatedServer && Species.HeightCm >= 200.f;
+
+	// Preferred path (W1 optimization): single pre-merged StaticMesh per species (/Game/World/Plants/Species/<Name>)
+	// containing LOD0..2 + convex root UCX collision + scaled far mesh as LOD3 -> 1 HISM instance per plant, zero near/far overlap.
+	if (UStaticMesh* CombinedMesh = LoadSpeciesMeshCached(Species.SpeciesName))
 	{
-		// Plants are visual dressing; dedicated server skips them completely.
+		bOutAnyLoaded = true;
+		if (!bIsDedicatedServer || bSpeciesHasCollision)
+		{
+			FBatchGroupKey Key;
+			Key.Mesh = Species.SpeciesName;
+			Key.Zone = SourceInstance.Zone;
+			Key.MinLOD = SourceInstance.MinLOD;
+			Key.bBlockingCollision = bSpeciesHasCollision;
+			Key.bCastShadow = bCastPlantShadow;
+			Key.bIsSpeciesMesh = true;
+			InOutBatches.FindOrAdd(Key).Add(PlantWorldTransform);
+		}
 		return;
 	}
-	// If lodDistanceCm specifies a far transition distance (3rd threshold or last), cull near parts beyond it and show FarMesh.
-	const int32 FarSwitchCm = (LodDistances && LodDistances->Num() >= 2) ? FMath::RoundToInt(LodDistances->Last()) : 0;
+
+	// Dedicated server fallback when species mesh is not built yet: still load root/trunk parts that carry UCX collision!
+	if (bIsDedicatedServer)
+	{
+		for (const FOutpostPlantPartDef& Part : Species.Parts)
+		{
+			if (!HasMetadataCollision(Part.Mesh))
+			{
+				continue;
+			}
+			UStaticMesh* Mesh = LoadMeshCached(Part.Mesh);
+			if (!Mesh)
+			{
+				bOutAnyMissing = true;
+				continue;
+			}
+			bOutAnyLoaded = true;
+			const FTransform LocalPart = OutpostSceneRules::ComputeInstanceTransform(Part.PosCm, Part.Rotation, Part.Scale);
+			const FTransform WorldPart = OutpostSceneRules::ComposeAssemblyTransform(PlantWorldTransform, LocalPart);
+			FBatchGroupKey Key;
+			Key.Mesh = Part.Mesh;
+			Key.Zone = SourceInstance.Zone;
+			Key.bBlockingCollision = true;
+			Key.bCastShadow = false;
+			InOutBatches.FindOrAdd(Key).Add(WorldPart);
+		}
+		return;
+	}
+
+	// Client modular fallback (when pre-merged species mesh is absent):
+	// Collision-carrying root parts stay active in HISM batches permanently; visual near/far switching uses ComputeEffectiveLod
+	// strictly exclusively so near parts and far SM_F_* billboards are never shown simultaneously.
+	const bool bHasExclusiveFarSwitch = !Species.FarMesh.IsNone() && LodDistances && !LodDistances->IsEmpty();
+	FPlantLodEntry LodEntry;
+	LodEntry.WorldPos = PlantWorldTransform.GetLocation();
+	LodEntry.Zone = SourceInstance.Zone;
+	LodEntry.MinLOD = SourceInstance.MinLOD;
+	if (LodDistances)
+	{
+		LodEntry.LodDistances = *LodDistances;
+	}
 
 	for (const FOutpostPlantPartDef& Part : Species.Parts)
 	{
@@ -959,32 +1261,64 @@ void AOutpostScene::AppendModularPlant(
 		bOutAnyLoaded = true;
 		const FTransform LocalPart = OutpostSceneRules::ComputeInstanceTransform(Part.PosCm, Part.Rotation, Part.Scale);
 		const FTransform WorldPart = OutpostSceneRules::ComposeAssemblyTransform(PlantWorldTransform, LocalPart);
+		const bool bPartHasCollision = HasMetadataCollision(Part.Mesh);
 
-		FBatchGroupKey Key;
-		Key.Mesh = Part.Mesh;
-		Key.MinLOD = SourceInstance.MinLOD;
-		Key.CullStartCm = FarSwitchCm > 0 ? FMath::Max(0, FarSwitchCm - 300) : 0;
-		Key.CullEndCm = FarSwitchCm;
-		Key.bBlockingCollision = false;
-		InOutBatches.FindOrAdd(Key).Add(WorldPart);
+		if (bHasExclusiveFarSwitch)
+		{
+			UStaticMeshComponent* Comp = NewObject<UStaticMeshComponent>(this);
+			Comp->SetStaticMesh(Mesh);
+			Comp->SetMobility(EComponentMobility::Static);
+			Comp->SetupAttachment(RootComponent);
+			Comp->SetWorldTransform(WorldPart);
+			Comp->SetCollisionProfileName(bPartHasCollision ? TEXT("BlockAll") : TEXT("NoCollision"));
+			Comp->SetCanEverAffectNavigation(bPartHasCollision);
+			Comp->SetCastShadow(bCastPlantShadow);
+			if (SourceInstance.MinLOD > 0)
+			{
+				Comp->bOverrideMinLOD = true;
+				Comp->MinLOD = SourceInstance.MinLOD;
+			}
+			Comp->RegisterComponent();
+			OutSingles.Add(Comp);
+			LodEntry.NearVisuals.Add(Comp);
+			LodEntry.NearHasCollision.Add(bPartHasCollision);
+		}
+		else
+		{
+			FBatchGroupKey Key;
+			Key.Mesh = Part.Mesh;
+			Key.Zone = SourceInstance.Zone;
+			Key.MinLOD = SourceInstance.MinLOD;
+			Key.bBlockingCollision = bPartHasCollision;
+			Key.bCastShadow = bCastPlantShadow;
+			InOutBatches.FindOrAdd(Key).Add(WorldPart);
+		}
 	}
 
-	if (!Species.FarMesh.IsNone() && FarSwitchCm > 0)
+	if (bHasExclusiveFarSwitch)
 	{
-		if (LoadMeshCached(Species.FarMesh))
+		if (UStaticMesh* FarMesh = LoadMeshCached(Species.FarMesh))
 		{
-			// Far mesh is normalized to 1 m in art-source and scaled uniformly by height_cm / 100.
 			const float FarScale = FMath::Max(0.1f, Species.HeightCm / 100.f);
 			const FTransform LocalFar = OutpostSceneRules::ComputeInstanceTransform(FVector::ZeroVector, FRotator::ZeroRotator, FVector(FarScale));
 			const FTransform WorldFar = OutpostSceneRules::ComposeAssemblyTransform(PlantWorldTransform, LocalFar);
 
-			FBatchGroupKey FarKey;
-			FarKey.Mesh = Species.FarMesh;
-			FarKey.MinLOD = 0;
-			FarKey.CullStartCm = 0;
-			FarKey.CullEndCm = 0;
-			FarKey.bBlockingCollision = false;
-			InOutBatches.FindOrAdd(FarKey).Add(WorldFar);
+			UStaticMeshComponent* FarComp = NewObject<UStaticMeshComponent>(this);
+			FarComp->SetStaticMesh(FarMesh);
+			FarComp->SetMobility(EComponentMobility::Static);
+			FarComp->SetupAttachment(RootComponent);
+			FarComp->SetWorldTransform(WorldFar);
+			FarComp->SetCollisionProfileName(TEXT("NoCollision"));
+			FarComp->SetCanEverAffectNavigation(false);
+			FarComp->SetCastShadow(false);
+			FarComp->SetVisibility(false); // Starts hidden until camera crosses FarSwitch distance
+			FarComp->RegisterComponent();
+			OutSingles.Add(FarComp);
+			LodEntry.FarVisual = FarComp;
+		}
+		if (!LodEntry.NearVisuals.IsEmpty() || LodEntry.FarVisual)
+		{
+			ModularPlantLods.Add(MoveTemp(LodEntry));
 		}
 	}
 }
@@ -992,7 +1326,8 @@ void AOutpostScene::AppendModularPlant(
 void AOutpostScene::FlushHismBatches(
 	const TMap<FBatchGroupKey, TArray<FTransform>>& Batches,
 	bool bIsDedicatedServer,
-	TArray<TObjectPtr<UHierarchicalInstancedStaticMeshComponent>>& OutHisms)
+	TArray<TObjectPtr<UHierarchicalInstancedStaticMeshComponent>>& OutHisms,
+	TArray<FHismComponentEntry>& OutHismEntries)
 {
 	for (const TPair<FBatchGroupKey, TArray<FTransform>>& Pair : Batches)
 	{
@@ -1006,7 +1341,7 @@ void AOutpostScene::FlushHismBatches(
 		{
 			continue;
 		}
-		UStaticMesh* Mesh = LoadMeshCached(Key.Mesh);
+		UStaticMesh* Mesh = Key.bIsSpeciesMesh ? LoadSpeciesMeshCached(Key.Mesh) : LoadMeshCached(Key.Mesh);
 		if (!Mesh)
 		{
 			continue;
@@ -1027,6 +1362,7 @@ void AOutpostScene::FlushHismBatches(
 		}
 		else
 		{
+			Hism->SetCastShadow(Key.bCastShadow);
 			if (Key.MinLOD > 0)
 			{
 				Hism->bOverrideMinLOD = true;
@@ -1041,6 +1377,12 @@ void AOutpostScene::FlushHismBatches(
 		Hism->RegisterComponent();
 		Hism->AddInstances(Transforms, false, true, Key.bBlockingCollision);
 		OutHisms.Add(Hism);
+
+		FHismComponentEntry Entry;
+		Entry.Mesh = Hism;
+		Entry.Zone = Key.Zone;
+		Entry.bUseCollision = Key.bBlockingCollision;
+		OutHismEntries.Add(Entry);
 	}
 }
 
@@ -1050,6 +1392,7 @@ void AOutpostScene::BuildSectionFromFile(
 	const FTransform& SectionTransform,
 	FName ForcedDoorPrefixZone,
 	TArray<TObjectPtr<UHierarchicalInstancedStaticMeshComponent>>& OutHisms,
+	TArray<FHismComponentEntry>& OutHismEntries,
 	TArray<TObjectPtr<UStaticMeshComponent>>& OutSingles,
 	TArray<FSingleComponentEntry>& OutSingleEntries,
 	TArray<TObjectPtr<UPointLightComponent>>& OutLights)
@@ -1084,7 +1427,7 @@ void AOutpostScene::BuildSectionFromFile(
 		const FTransform LocalT = OutpostSceneRules::ComputeInstanceTransform(Inst.PosCm, Inst.Rotation, Inst.Scale);
 		const FTransform WorldT = OutpostSceneRules::ComposeAssemblyTransform(SectionTransform, LocalT);
 
-		const bool bIsBlocking = File.bUseFbxCollisionByDefault
+		const bool bRawBlocking = File.bUseFbxCollisionByDefault
 			? !File.NonBlockingMeshes.Contains(Inst.Mesh)
 			: Inst.bUseUCX;
 
@@ -1093,7 +1436,7 @@ void AOutpostScene::BuildSectionFromFile(
 		{
 			const TArray<float>* LodDist = File.LodDistanceCm.Find(Inst.Mesh);
 			bool bAnyLoaded = false, bAnyMissing = false;
-			AppendModularPlant(*Species, WorldT, Inst, LodDist, bDedicated, StaticBatches, bAnyLoaded, bAnyMissing);
+			AppendModularPlant(*Species, WorldT, Inst, LodDist, bDedicated, StaticBatches, OutSingles, bAnyLoaded, bAnyMissing);
 			if (!Inst.Zone.IsNone())
 			{
 				if (bAnyLoaded) { CoveredKeepCollisionZones.Add(Inst.Zone); }
@@ -1102,21 +1445,18 @@ void AOutpostScene::BuildSectionFromFile(
 			continue;
 		}
 
+		// Identify door-linked, barrier-egg (SM_Brut_Ei), switchable, hidden or animated parts.
+		const bool bZoneIsGate = !Inst.Zone.IsNone() && IsGateDoorZone(Inst.Zone);
+		const FName DoorGateId = OutpostSceneRules::ResolveSceneDoorGateId(
+			Inst.Mesh, Inst.Zone, WorldT.GetLocation(), bIsCourtyard, bZoneIsGate);
+
+		// Gate-linked visible doors & cave eggs NEVER carry duplicate collision; AOutpostGate provides the single authoritative barrier collision.
+		const bool bIsBlocking = DoorGateId.IsNone() ? bRawBlocking : false;
+
 		// Dedicated server only loads collision-relevant parts.
 		if (bDedicated && !bIsBlocking)
 		{
 			continue;
-		}
-
-		// Identify door-linked, switchable, hidden or animated parts (kept as single components, never batched into HISM).
-		FName DoorGateId = NAME_None;
-		if (bIsCourtyard && Inst.Mesh == TEXT("SM_Hoch_Tuer"))
-		{
-			DoorGateId = OutpostSceneRules::ResolveCourtyardDoorGateId(WorldT.GetLocation());
-		}
-		else if (!Inst.Zone.IsNone() && IsGateDoorZone(Inst.Zone))
-		{
-			DoorGateId = Inst.Zone;
 		}
 
 		const FOutpostSceneMotionDef* MotionDef = File.MotionByMesh.Find(Inst.Mesh);
@@ -1146,8 +1486,10 @@ void AOutpostScene::BuildSectionFromFile(
 			FBatchGroupKey Key;
 			Key.Mesh = Inst.Mesh;
 			Key.MaterialOverride = Inst.MaterialOverride;
+			Key.Zone = Inst.Zone;
 			Key.MinLOD = Inst.MinLOD;
 			Key.bBlockingCollision = bIsBlocking;
+			Key.bCastShadow = !Inst.Mesh.ToString().StartsWith(TEXT("SM_F_"));
 			StaticBatches.FindOrAdd(Key).Add(WorldT);
 			continue;
 		}
@@ -1201,7 +1543,13 @@ void AOutpostScene::BuildSectionFromFile(
 		SingleEntry.SwitchName = Inst.SwitchName;
 		SingleEntry.bUseCollision = bIsBlocking;
 		SingleEntry.bLogicalVisible = !(Inst.bHasHiddenField && Inst.bHidden);
-		OutSingleEntries.Add(SingleEntry);
+		SingleEntry.bIsDoorVisual = !DoorGateId.IsNone();
+		SingleEntry.MinLOD = Inst.MinLOD;
+		if (const TArray<float>* MeshLodDists = File.LodDistanceCm.Find(Inst.Mesh))
+		{
+			SingleEntry.LodDistances = *MeshLodDists;
+		}
+		OutSingleEntries.Add(MoveTemp(SingleEntry));
 		SpawnedByIndex.Add(Idx, Comp);
 
 		// Register event handles for W2 (AOutpostEvents)
@@ -1253,12 +1601,13 @@ void AOutpostScene::BuildSectionFromFile(
 			Door.ClosedPosCm = WorldT.GetLocation();
 			Door.OpenPosCm = Inst.bHasOpenCm ? SectionTransform.TransformPosition(Inst.OpenCm) : WorldT.GetLocation();
 			Door.bHasOpenPos = Inst.bHasOpenCm;
-			Door.bUseCollision = bIsBlocking;
+			Door.bUseCollision = false; // AOutpostGate carries authoritative barrier collision.
 			Door.bIsCourtyard = bIsCourtyard;
 			DoorEntries.Add(Door);
 		}
 
-		if (bIsCourtyard && MotionDef && !bDedicated)
+		// Rotate courtyard spindle and rings on BOTH server and clients using shared server time so collision stays in sync.
+		if (bIsCourtyard && MotionDef && (!bDedicated || bIsBlocking))
 		{
 			FRotatingPartEntry RotEntry;
 			RotEntry.Mesh = Comp;
@@ -1279,7 +1628,7 @@ void AOutpostScene::BuildSectionFromFile(
 		}
 	}
 
-	FlushHismBatches(StaticBatches, bDedicated, OutHisms);
+	FlushHismBatches(StaticBatches, bDedicated, OutHisms, OutHismEntries);
 
 	// Section lights (client/listen only; never spawned on dedicated servers)
 	if (!bDedicated)
@@ -1306,46 +1655,104 @@ void AOutpostScene::BuildSectionFromFile(
 
 void AOutpostScene::ApplyGrayboxVisibilityAndCollision()
 {
-	if (!GrayboxZoneMeshesPtr)
-	{
-		return;
-	}
 	const bool bDedicated = IsDedicatedServerMode();
 	const bool bShowReal = !bDedicated && bRealVisualsActive;
+	const bool bUseRealCollision = bDedicated || bRealVisualsActive;
 
-	for (const TPair<FName, TArray<TObjectPtr<UStaticMeshComponent>>>& Pair : *GrayboxZoneMeshesPtr)
+	// 1. Update graybox zone visibility & collision (strictly one collision source per zone).
+	if (GrayboxZoneMeshesPtr)
 	{
-		const FName Zone = Pair.Key;
-		const bool bHasMissing = ZonesWithMissingMeshes.Contains(Zone);
-		const bool bReplaced = ReplacedCollisionZones.Contains(Zone) && !bHasMissing && (LoadedMeshCount > 0);
-		const bool bCoveredVisual = CoveredKeepCollisionZones.Contains(Zone) && !bHasMissing && (LoadedMeshCount > 0);
-
-		for (UStaticMeshComponent* BoxComp : Pair.Value)
+		for (const TPair<FName, TArray<TObjectPtr<UStaticMeshComponent>>>& Pair : *GrayboxZoneMeshesPtr)
 		{
-			if (!BoxComp)
+			const FName Zone = Pair.Key;
+			const bool bHasMissing = ZonesWithMissingMeshes.Contains(Zone);
+			const bool bReplaced = ReplacedCollisionZones.Contains(Zone) && !bHasMissing && (LoadedMeshCount > 0);
+			const bool bCoveredVisual = CoveredKeepCollisionZones.Contains(Zone) && !bHasMissing && (LoadedMeshCount > 0);
+
+			for (UStaticMeshComponent* BoxComp : Pair.Value)
 			{
-				continue;
-			}
-			if (bReplaced)
-			{
-				// Graybox block replaced by full real geometry + FBX collision (e.g. aussen_kapsel, raum4_innenhof, nest6_hoehle).
-				BoxComp->SetCollisionEnabled(bShowReal || bDedicated ? ECollisionEnabled::NoCollision : ECollisionEnabled::QueryAndPhysics);
-				BoxComp->SetVisibility(!bShowReal && !bDedicated);
-			}
-			else if (bCoveredVisual)
-			{
-				// Real visuals cover this zone while graybox keeps acting as invisible collision.
-				BoxComp->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
-				BoxComp->SetVisibility(!bShowReal && !bDedicated);
-			}
-			else
-			{
-				// Graybox stays visible (either unbuilt zone or fallback for missing imported mesh).
-				BoxComp->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
-				BoxComp->SetVisibility(!bDedicated);
+				if (!BoxComp)
+				{
+					continue;
+				}
+				// Pit-cutout floor box is replaced by its 4 carved strips whenever real collision is active.
+				if (BoxComp == PitCutoutOriginalBox && !PitCutoutPieces.IsEmpty())
+				{
+					BoxComp->SetCollisionEnabled(bUseRealCollision ? ECollisionEnabled::NoCollision : ECollisionEnabled::QueryAndPhysics);
+					BoxComp->SetVisibility(!bShowReal && !bDedicated);
+					continue;
+				}
+
+				if (bReplaced)
+				{
+					// Graybox block replaced by full real geometry + FBX collision (e.g. aussen_kapsel, raum4_innenhof, nest6_hoehle).
+					BoxComp->SetCollisionEnabled(bUseRealCollision ? ECollisionEnabled::NoCollision : ECollisionEnabled::QueryAndPhysics);
+					BoxComp->SetVisibility(!bShowReal && !bDedicated);
+				}
+				else if (bCoveredVisual)
+				{
+					// Real visuals cover this zone while graybox keeps acting as invisible collision.
+					BoxComp->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+					BoxComp->SetVisibility(!bShowReal && !bDedicated);
+				}
+				else
+				{
+					// Graybox stays visible (either unbuilt zone or fallback for missing imported mesh).
+					BoxComp->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+					BoxComp->SetVisibility(!bDedicated);
+				}
 			}
 		}
 	}
+
+	// 2. Toggle carved pit floor strips exclusively opposite to PitCutoutOriginalBox.
+	for (UStaticMeshComponent* Strip : PitCutoutPieces)
+	{
+		if (Strip)
+		{
+			Strip->SetCollisionEnabled(bUseRealCollision ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+			Strip->SetVisibility(false);
+		}
+	}
+
+	// 3. Enforce single collision source on all imported HISM & single components:
+	//    disable imported collision in graybox comparison mode or in any zone with missing meshes.
+	auto SyncHismEntries = [this, bShowReal](const TArray<FHismComponentEntry>& Entries)
+	{
+		for (const FHismComponentEntry& Entry : Entries)
+		{
+			if (!Entry.Mesh)
+			{
+				continue;
+			}
+			const bool bZoneFallback = !Entry.Zone.IsNone() && ZonesWithMissingMeshes.Contains(Entry.Zone);
+			const bool bActiveColl = ShouldRealCollisionBeActive(Entry.Zone, Entry.bUseCollision);
+			Entry.Mesh->SetVisibility(bShowReal && !bZoneFallback);
+			Entry.Mesh->SetCollisionEnabled(bActiveColl ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+		}
+	};
+	SyncHismEntries(BaseHismEntries);
+	SyncHismEntries(CourtyardHismEntries);
+
+	auto SyncSingleEntries = [this, bShowReal](const TArray<FSingleComponentEntry>& Entries)
+	{
+		for (const FSingleComponentEntry& Entry : Entries)
+		{
+			if (!Entry.Mesh)
+			{
+				continue;
+			}
+			const bool bZoneFallback = !Entry.Zone.IsNone() && ZonesWithMissingMeshes.Contains(Entry.Zone);
+			const bool bActiveColl = Entry.bLogicalVisible && ShouldRealCollisionBeActive(Entry.Zone, Entry.bUseCollision);
+			if (!Entry.bIsDoorVisual)
+			{
+				Entry.Mesh->SetVisibility(bShowReal && Entry.bLogicalVisible && !bZoneFallback);
+				Entry.Mesh->SetCollisionEnabled(bActiveColl ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+			}
+		}
+	};
+	SyncSingleEntries(BaseSingleEntries);
+	SyncSingleEntries(CourtyardSingleEntries);
 }
 
 void AOutpostScene::RefreshVisualMode()
@@ -1359,33 +1766,6 @@ void AOutpostScene::RefreshVisualMode()
 	const bool bDedicated = IsDedicatedServerMode();
 	const bool bShowReal = !bDedicated && bRealVisualsActive;
 
-	auto SetHismVisibility = [bShowReal](const TArray<TObjectPtr<UHierarchicalInstancedStaticMeshComponent>>& List)
-	{
-		for (UHierarchicalInstancedStaticMeshComponent* Comp : List)
-		{
-			if (Comp)
-			{
-				Comp->SetVisibility(bShowReal);
-			}
-		}
-	};
-	SetHismVisibility(BaseHismComponents);
-	SetHismVisibility(CourtyardHismComponents);
-
-	for (const FSingleComponentEntry& Entry : BaseSingleEntries)
-	{
-		if (Entry.Mesh)
-		{
-			Entry.Mesh->SetVisibility(bShowReal && Entry.bLogicalVisible);
-		}
-	}
-	for (const FSingleComponentEntry& Entry : CourtyardSingleEntries)
-	{
-		if (Entry.Mesh)
-		{
-			Entry.Mesh->SetVisibility(bShowReal && Entry.bLogicalVisible);
-		}
-	}
 	for (UPointLightComponent* Light : BaseLights)
 	{
 		if (Light) { Light->SetVisibility(bShowReal); }
@@ -1394,9 +1774,34 @@ void AOutpostScene::RefreshVisualMode()
 	{
 		if (Light) { Light->SetVisibility(bShowReal); }
 	}
+	for (FPlantLodEntry& Plant : ModularPlantLods)
+	{
+		Plant.bHasInitializedLod = false;
+		const bool bZoneFallback = !Plant.Zone.IsNone() && ZonesWithMissingMeshes.Contains(Plant.Zone);
+		for (int32 i = 0; i < Plant.NearVisuals.Num(); ++i)
+		{
+			UStaticMeshComponent* NearComp = Plant.NearVisuals[i];
+			if (!NearComp)
+			{
+				continue;
+			}
+			const bool bWantColl = Plant.NearHasCollision.IsValidIndex(i)
+				&& ShouldRealCollisionBeActive(Plant.Zone, Plant.NearHasCollision[i]);
+			NearComp->SetCollisionEnabled(bWantColl ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+			if (!bShowReal || bZoneFallback)
+			{
+				NearComp->SetVisibility(false);
+			}
+		}
+		if (Plant.FarVisual && (!bShowReal || bZoneFallback))
+		{
+			Plant.FarVisual->SetVisibility(false);
+		}
+	}
 
 	ApplyGrayboxVisibilityAndCollision();
 	SyncAllGatesFromWorld();
+	UpdateDynamicLods(1.0f);
 }
 
 void AOutpostScene::SyncGateVisual(FName GateId, bool bOpen)
@@ -1416,17 +1821,17 @@ void AOutpostScene::SyncGateVisual(FName GateId, bool bOpen)
 			continue;
 		}
 		bAnyRealDoorForGate = true;
+		// Authoritative barrier collision belongs solely to AOutpostGate; visible door/egg meshes never collide.
+		Door.Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		if (Door.bHasOpenPos)
 		{
 			// Outer gate wings move between closed cm and openCm and stay visible in both states.
 			Door.Mesh->SetWorldLocation(bOpen ? Door.OpenPosCm : Door.ClosedPosCm);
 			Door.Mesh->SetVisibility(bShowReal);
-			Door.Mesh->SetCollisionEnabled((!bOpen && Door.bUseCollision) ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
 		}
 		else
 		{
 			Door.Mesh->SetVisibility(bShowReal && !bOpen);
-			Door.Mesh->SetCollisionEnabled((!bOpen && Door.bUseCollision) ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
 		}
 	}
 
@@ -1596,7 +2001,7 @@ void AOutpostScene::NotifyGateStateChanged(UWorld* World, FName GateId, bool bOp
 
 void AOutpostScene::UpdateOrbitingParts()
 {
-	if (IsDedicatedServerMode() || CourtyardRotatingParts.IsEmpty())
+	if (CourtyardRotatingParts.IsEmpty())
 	{
 		return;
 	}
@@ -1616,6 +2021,94 @@ void AOutpostScene::UpdateOrbitingParts()
 	}
 }
 
+void AOutpostScene::UpdateDynamicLods(float DeltaSeconds)
+{
+	if (IsDedicatedServerMode() || !bRealVisualsActive)
+	{
+		return;
+	}
+	LodUpdateAccumulator += DeltaSeconds;
+	if (LodUpdateAccumulator < 0.25f)
+	{
+		return;
+	}
+	LodUpdateAccumulator = 0.f;
+
+	const UWorld* World = GetWorld();
+	const APlayerController* PC = World ? World->GetFirstPlayerController() : nullptr;
+	if (!PC)
+	{
+		return;
+	}
+	FVector ViewLoc = FVector::ZeroVector;
+	FRotator ViewRot = FRotator::ZeroRotator;
+	PC->GetPlayerViewPoint(ViewLoc, ViewRot);
+
+	// 1. Exclusive near/far switching for modular fallback plants using OutpostSceneRules::ComputeEffectiveLod.
+	for (FPlantLodEntry& Plant : ModularPlantLods)
+	{
+		const bool bZoneFallback = !Plant.Zone.IsNone() && ZonesWithMissingMeshes.Contains(Plant.Zone);
+		if (bZoneFallback)
+		{
+			continue;
+		}
+		const float DistCm = static_cast<float>(FVector::Dist(ViewLoc, Plant.WorldPos));
+		const int32 FarLodIndex = FMath::Max(1, Plant.LodDistances.Num());
+		const int32 EffLod = OutpostSceneRules::ComputeEffectiveLod(DistCm, Plant.LodDistances, Plant.MinLOD, FarLodIndex);
+		const bool bWantFar = Plant.FarVisual != nullptr && EffLod >= FarLodIndex;
+
+		if (!Plant.bHasInitializedLod || Plant.bShowingFar != bWantFar)
+		{
+			Plant.bHasInitializedLod = true;
+			Plant.bShowingFar = bWantFar;
+			for (UStaticMeshComponent* NearComp : Plant.NearVisuals)
+			{
+				if (NearComp)
+				{
+					NearComp->SetVisibility(!bWantFar);
+				}
+			}
+			if (Plant.FarVisual)
+			{
+				Plant.FarVisual->SetVisibility(bWantFar);
+			}
+		}
+		if (!bWantFar)
+		{
+			const int32 ForcedLodModel = FMath::Clamp(EffLod, 0, 2) + 1;
+			for (UStaticMeshComponent* NearComp : Plant.NearVisuals)
+			{
+				if (NearComp && NearComp->ForcedLodModel != ForcedLodModel)
+				{
+					NearComp->SetForcedLodModel(ForcedLodModel);
+				}
+			}
+		}
+	}
+
+	// 2. Apply lodDistanceCm thresholds to single-component world meshes that define them.
+	auto ApplySingleLods = [&ViewLoc](TArray<FSingleComponentEntry>& Entries)
+	{
+		for (FSingleComponentEntry& Entry : Entries)
+		{
+			if (!Entry.Mesh || Entry.LodDistances.IsEmpty())
+			{
+				continue;
+			}
+			const float DistCm = static_cast<float>(FVector::Dist(ViewLoc, Entry.Mesh->GetComponentLocation()));
+			const int32 EffLod = OutpostSceneRules::ComputeEffectiveLod(DistCm, Entry.LodDistances, Entry.MinLOD, 2);
+			const int32 ForcedLodModel = EffLod + 1;
+			if (Entry.LastForcedLod != ForcedLodModel)
+			{
+				Entry.LastForcedLod = ForcedLodModel;
+				Entry.Mesh->SetForcedLodModel(ForcedLodModel);
+			}
+		}
+	};
+	ApplySingleLods(BaseSingleEntries);
+	ApplySingleLods(CourtyardSingleEntries);
+}
+
 void AOutpostScene::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
@@ -1627,4 +2120,5 @@ void AOutpostScene::Tick(float DeltaSeconds)
 	}
 
 	UpdateOrbitingParts();
+	UpdateDynamicLods(DeltaSeconds);
 }

@@ -1,0 +1,802 @@
+{
+  "SM_Bastion_Bolzen": {
+    "collision": 1,
+    "kit": "bastion",
+    "lods": 3
+  },
+  "SM_Bastion_Deckung": {
+    "collision": 1,
+    "kit": "bastion",
+    "lods": 3
+  },
+  "SM_Bastion_Delle": {
+    "collision": 1,
+    "kit": "bastion",
+    "lods": 3
+  },
+  "SM_Bastion_Fahrspur": {
+    "collision": 1,
+    "kit": "bastion",
+    "lods": 3
+  },
+  "SM_Bastion_Flicken": {
+    "collision": 1,
+    "kit": "bastion",
+    "lods": 3
+  },
+  "SM_Bastion_Fluegel": {
+    "collision": 1,
+    "kit": "bastion",
+    "lods": 3
+  },
+  "SM_Bastion_Glocke": {
+    "collision": 1,
+    "kit": "bastion",
+    "lods": 3
+  },
+  "SM_Bastion_Gras": {
+    "collision": 1,
+    "kit": "bastion",
+    "lods": 3
+  },
+  "SM_Bastion_Kloeppel": {
+    "collision": 1,
+    "kit": "bastion",
+    "lods": 3
+  },
+  "SM_Bastion_Laufspur": {
+    "collision": 1,
+    "kit": "bastion",
+    "lods": 3
+  },
+  "SM_Bastion_Leiter": {
+    "collision": 2,
+    "kit": "bastion",
+    "lods": 3
+  },
+  "SM_Bastion_Mauer": {
+    "collision": 1,
+    "kit": "bastion",
+    "lods": 3
+  },
+  "SM_Bastion_Pfuetze": {
+    "collision": 1,
+    "kit": "bastion",
+    "lods": 3
+  },
+  "SM_Bastion_Schrift": {
+    "collision": 1,
+    "kit": "bastion",
+    "lods": 3
+  },
+  "SM_Bastion_Tragwerk": {
+    "collision": 1,
+    "kit": "bastion",
+    "lods": 3
+  },
+  "SM_Bastion_Turm": {
+    "collision": 4,
+    "kit": "bastion",
+    "lods": 3
+  },
+  "SM_Bastion_Wellblech": {
+    "collision": 1,
+    "kit": "bastion",
+    "lods": 3
+  },
+  "SM_Bastion_Zeichen": {
+    "collision": 1,
+    "kit": "bastion",
+    "lods": 3
+  },
+  "SM_Brut_Befall": {
+    "collision": 1,
+    "kit": "brut",
+    "lods": 3
+  },
+  "SM_Brut_Blasen": {
+    "collision": 1,
+    "kit": "brut",
+    "lods": 3
+  },
+  "SM_Brut_Blattpilz": {
+    "collision": 1,
+    "kit": "brut",
+    "lods": 3
+  },
+  "SM_Brut_Bruchsaum": {
+    "collision": 1,
+    "kit": "brut",
+    "lods": 3
+  },
+  "SM_Brut_Brutbelag": {
+    "collision": 1,
+    "kit": "brut",
+    "lods": 3
+  },
+  "SM_Brut_Deckenkappe": {
+    "collision": 18,
+    "kit": "brut",
+    "lods": 3
+  },
+  "SM_Brut_Deckungsfels": {
+    "collision": 1,
+    "kit": "brut",
+    "lods": 3
+  },
+  "SM_Brut_Durchlass": {
+    "collision": 4,
+    "kit": "brut",
+    "lods": 3
+  },
+  "SM_Brut_Ei": {
+    "collision": 1,
+    "kit": "brut",
+    "lods": 3
+  },
+  "SM_Brut_Eigruppe": {
+    "collision": 6,
+    "kit": "brut",
+    "lods": 3
+  },
+  "SM_Brut_Gewoelberippe": {
+    "collision": 1,
+    "kit": "brut",
+    "lods": 3
+  },
+  "SM_Brut_Harzfaeden": {
+    "collision": 1,
+    "kit": "brut",
+    "lods": 3
+  },
+  "SM_Brut_Haut": {
+    "collision": 1,
+    "kit": "brut",
+    "lods": 3
+  },
+  "SM_Brut_Hoehlenwand": {
+    "collision": 2,
+    "kit": "brut",
+    "lods": 3
+  },
+  "SM_Brut_Nestboden": {
+    "collision": 1,
+    "kit": "brut",
+    "lods": 3
+  },
+  "SM_Brut_Nestgalerie": {
+    "collision": 1,
+    "kit": "brut",
+    "lods": 3
+  },
+  "SM_Brut_Nische": {
+    "collision": 4,
+    "kit": "brut",
+    "lods": 3
+  },
+  "SM_Brut_Ringbruch": {
+    "collision": 6,
+    "kit": "brut",
+    "lods": 3
+  },
+  "SM_Brut_Strang1": {
+    "collision": 1,
+    "kit": "brut",
+    "lods": 3
+  },
+  "SM_Brut_Strang2": {
+    "collision": 1,
+    "kit": "brut",
+    "lods": 3
+  },
+  "SM_Brut_Strang3": {
+    "collision": 1,
+    "kit": "brut",
+    "lods": 3
+  },
+  "SM_Brut_Strang4": {
+    "collision": 1,
+    "kit": "brut",
+    "lods": 3
+  },
+  "SM_Brut_Strang5": {
+    "collision": 1,
+    "kit": "brut",
+    "lods": 3
+  },
+  "SM_Brut_Strang6": {
+    "collision": 1,
+    "kit": "brut",
+    "lods": 3
+  },
+  "SM_Brut_Wandwulst": {
+    "collision": 1,
+    "kit": "brut",
+    "lods": 3
+  },
+  "SM_Brut_Wurzelbogen": {
+    "collision": 3,
+    "kit": "brut",
+    "lods": 3
+  },
+  "SM_Cult_Bank": {
+    "collision": 3,
+    "kit": "cult",
+    "lods": 3
+  },
+  "SM_Cult_Energieblock": {
+    "collision": 1,
+    "kit": "cult",
+    "lods": 3
+  },
+  "SM_Cult_Gelenkfuss": {
+    "collision": 2,
+    "kit": "cult",
+    "lods": 3
+  },
+  "SM_Cult_Geruest": {
+    "collision": 3,
+    "kit": "cult",
+    "lods": 3
+  },
+  "SM_Cult_Geschuetzsockel": {
+    "collision": 7,
+    "kit": "cult",
+    "lods": 3
+  },
+  "SM_Cult_Horn": {
+    "collision": 1,
+    "kit": "cult",
+    "lods": 3
+  },
+  "SM_Cult_Kabel": {
+    "collision": 2,
+    "kit": "cult",
+    "lods": 3
+  },
+  "SM_Cult_Kartentisch": {
+    "collision": 1,
+    "kit": "cult",
+    "lods": 3
+  },
+  "SM_Cult_Kerzenbrett": {
+    "collision": 1,
+    "kit": "cult",
+    "lods": 3
+  },
+  "SM_Cult_Kiste": {
+    "collision": 1,
+    "kit": "cult",
+    "lods": 3
+  },
+  "SM_Cult_Minute": {
+    "collision": 1,
+    "kit": "cult",
+    "lods": 3
+  },
+  "SM_Cult_Panzerplatte": {
+    "collision": 1,
+    "kit": "cult",
+    "lods": 3
+  },
+  "SM_Cult_Plane": {
+    "collision": 4,
+    "kit": "cult",
+    "lods": 3
+  },
+  "SM_Cult_Schrein": {
+    "collision": 3,
+    "kit": "cult",
+    "lods": 3
+  },
+  "SM_Cult_Stunde": {
+    "collision": 1,
+    "kit": "cult",
+    "lods": 3
+  },
+  "SM_Cult_Zifferblatt": {
+    "collision": 1,
+    "kit": "cult",
+    "lods": 3
+  },
+  "SM_Descent_Bett": {
+    "collision": 1,
+    "kit": "descent",
+    "lods": 3
+  },
+  "SM_Descent_Bodenplatte": {
+    "collision": 1,
+    "kit": "descent",
+    "lods": 3
+  },
+  "SM_Descent_Briefstapel": {
+    "collision": 1,
+    "kit": "descent",
+    "lods": 3
+  },
+  "SM_Descent_Bruchlippe": {
+    "collision": 1,
+    "kit": "descent",
+    "lods": 3
+  },
+  "SM_Descent_Bruchrand": {
+    "collision": 1,
+    "kit": "descent",
+    "lods": 3
+  },
+  "SM_Descent_Bruchsteg": {
+    "collision": 1,
+    "kit": "descent",
+    "lods": 3
+  },
+  "SM_Descent_Deckenkranz": {
+    "collision": 1,
+    "kit": "descent",
+    "lods": 3
+  },
+  "SM_Descent_Feuchte": {
+    "collision": 1,
+    "kit": "descent",
+    "lods": 3
+  },
+  "SM_Descent_Gesuche": {
+    "collision": 1,
+    "kit": "descent",
+    "lods": 3
+  },
+  "SM_Descent_Hallenbogen": {
+    "collision": 1,
+    "kit": "descent",
+    "lods": 3
+  },
+  "SM_Descent_Matratze": {
+    "collision": 1,
+    "kit": "descent",
+    "lods": 3
+  },
+  "SM_Descent_Rammstuetze": {
+    "collision": 1,
+    "kit": "descent",
+    "lods": 3
+  },
+  "SM_Descent_Schacht": {
+    "collision": 4,
+    "kit": "descent",
+    "lods": 3
+  },
+  "SM_Descent_Schrammen": {
+    "collision": 1,
+    "kit": "descent",
+    "lods": 3
+  },
+  "SM_Descent_Spind": {
+    "collision": 1,
+    "kit": "descent",
+    "lods": 3
+  },
+  "SM_Descent_Stiefel": {
+    "collision": 1,
+    "kit": "descent",
+    "lods": 3
+  },
+  "SM_Descent_Torbogen": {
+    "collision": 3,
+    "kit": "descent",
+    "lods": 3
+  },
+  "SM_Hoch_Absatz": {
+    "collision": 5,
+    "kit": "hochkultur",
+    "lods": 3
+  },
+  "SM_Hoch_Absturz": {
+    "collision": 1,
+    "kit": "hochkultur",
+    "lods": 3
+  },
+  "SM_Hoch_Boden": {
+    "collision": 1,
+    "kit": "hochkultur",
+    "lods": 3
+  },
+  "SM_Hoch_Bogenwand": {
+    "collision": 1,
+    "kit": "hochkultur",
+    "lods": 3
+  },
+  "SM_Hoch_Bruch": {
+    "collision": 1,
+    "kit": "hochkultur",
+    "lods": 3
+  },
+  "SM_Hoch_Bruchboden": {
+    "collision": 1,
+    "kit": "hochkultur",
+    "lods": 3
+  },
+  "SM_Hoch_Dachschale": {
+    "collision": 1,
+    "kit": "hochkultur",
+    "lods": 3
+  },
+  "SM_Hoch_Galerie": {
+    "collision": 4,
+    "kit": "hochkultur",
+    "lods": 3
+  },
+  "SM_Hoch_GalerieOffen": {
+    "collision": 3,
+    "kit": "hochkultur",
+    "lods": 3
+  },
+  "SM_Hoch_Gewoelbe": {
+    "collision": 1,
+    "kit": "hochkultur",
+    "lods": 3
+  },
+  "SM_Hoch_Harz": {
+    "collision": 1,
+    "kit": "hochkultur",
+    "lods": 3
+  },
+  "SM_Hoch_Leuchte": {
+    "collision": 1,
+    "kit": "hochkultur",
+    "lods": 3
+  },
+  "SM_Hoch_Lichtrippe": {
+    "collision": 1,
+    "kit": "hochkultur",
+    "lods": 3
+  },
+  "SM_Hoch_Ring": {
+    "collision": 1,
+    "kit": "hochkultur",
+    "lods": 3
+  },
+  "SM_Hoch_RingAussen": {
+    "collision": 1,
+    "kit": "hochkultur",
+    "lods": 3
+  },
+  "SM_Hoch_Rippe": {
+    "collision": 1,
+    "kit": "hochkultur",
+    "lods": 3
+  },
+  "SM_Hoch_Schale": {
+    "collision": 1,
+    "kit": "hochkultur",
+    "lods": 3
+  },
+  "SM_Hoch_Spindel": {
+    "collision": 3,
+    "kit": "hochkultur",
+    "lods": 3
+  },
+  "SM_Hoch_Sturz": {
+    "collision": 3,
+    "kit": "hochkultur",
+    "lods": 3
+  },
+  "SM_Hoch_SturzOben": {
+    "collision": 4,
+    "kit": "hochkultur",
+    "lods": 3
+  },
+  "SM_Hoch_Torhaelfte": {
+    "collision": 2,
+    "kit": "hochkultur",
+    "lods": 3
+  },
+  "SM_Hoch_Treppe": {
+    "collision": 27,
+    "kit": "hochkultur",
+    "lods": 3
+  },
+  "SM_Hoch_Tuer": {
+    "collision": 1,
+    "kit": "hochkultur",
+    "lods": 3
+  },
+  "SM_Hoch_Wand": {
+    "collision": 1,
+    "kit": "hochkultur",
+    "lods": 3
+  },
+  "SM_Lager_Feldherd": {
+    "collision": 1,
+    "kit": "lager",
+    "lods": 3
+  },
+  "SM_Lager_Feldlicht": {
+    "collision": 1,
+    "kit": "lager",
+    "lods": 3
+  },
+  "SM_Lager_Karte": {
+    "collision": 1,
+    "kit": "lager",
+    "lods": 3
+  },
+  "SM_Lager_Leitungen": {
+    "collision": 2,
+    "kit": "lager",
+    "lods": 3
+  },
+  "SM_Lager_Spur": {
+    "collision": 1,
+    "kit": "lager",
+    "lods": 3
+  },
+  "SM_Lager_Trage": {
+    "collision": 1,
+    "kit": "lager",
+    "lods": 3
+  },
+  "SM_Lager_Werkbank": {
+    "collision": 3,
+    "kit": "lager",
+    "lods": 3
+  },
+  "SM_Landing_Band": {
+    "collision": 1,
+    "kit": "landing",
+    "lods": 3
+  },
+  "SM_Landing_Blech": {
+    "collision": 1,
+    "kit": "landing",
+    "lods": 3
+  },
+  "SM_Landing_Bodenlicht": {
+    "collision": 1,
+    "kit": "landing",
+    "lods": 3
+  },
+  "SM_Landing_Bruchspitze": {
+    "collision": 1,
+    "kit": "landing",
+    "lods": 3
+  },
+  "SM_Landing_Deck": {
+    "collision": 1,
+    "kit": "landing",
+    "lods": 3
+  },
+  "SM_Landing_Delle": {
+    "collision": 1,
+    "kit": "landing",
+    "lods": 3
+  },
+  "SM_Landing_Feder": {
+    "collision": 1,
+    "kit": "landing",
+    "lods": 3
+  },
+  "SM_Landing_Flicken": {
+    "collision": 1,
+    "kit": "landing",
+    "lods": 3
+  },
+  "SM_Landing_Gitter": {
+    "collision": 1,
+    "kit": "landing",
+    "lods": 3
+  },
+  "SM_Landing_Grubenrand": {
+    "collision": 4,
+    "kit": "landing",
+    "lods": 3
+  },
+  "SM_Landing_Halter": {
+    "collision": 1,
+    "kit": "landing",
+    "lods": 3
+  },
+  "SM_Landing_Kante": {
+    "collision": 1,
+    "kit": "landing",
+    "lods": 3
+  },
+  "SM_Landing_Kapsel": {
+    "collision": 18,
+    "kit": "landing",
+    "lods": 3
+  },
+  "SM_Landing_Laub": {
+    "collision": 1,
+    "kit": "landing",
+    "lods": 3
+  },
+  "SM_Landing_Luke": {
+    "collision": 1,
+    "kit": "landing",
+    "lods": 3
+  },
+  "SM_Landing_Mast": {
+    "collision": 2,
+    "kit": "landing",
+    "lods": 3
+  },
+  "SM_Landing_Oelkanne": {
+    "collision": 1,
+    "kit": "landing",
+    "lods": 3
+  },
+  "SM_Landing_Rauchfass": {
+    "collision": 1,
+    "kit": "landing",
+    "lods": 3
+  },
+  "SM_Landing_Rinne": {
+    "collision": 1,
+    "kit": "landing",
+    "lods": 3
+  },
+  "SM_Landing_Schale": {
+    "collision": 1,
+    "kit": "landing",
+    "lods": 3
+  },
+  "SM_Landing_Schutzwand": {
+    "collision": 1,
+    "kit": "landing",
+    "lods": 3
+  },
+  "SM_Landing_Spitze": {
+    "collision": 1,
+    "kit": "landing",
+    "lods": 3
+  },
+  "SM_Landing_Strasse": {
+    "collision": 1,
+    "kit": "landing",
+    "lods": 3
+  },
+  "SM_Landing_Ufer": {
+    "collision": 1,
+    "kit": "landing",
+    "lods": 3
+  },
+  "SM_Landing_Unterstand": {
+    "collision": 5,
+    "kit": "landing",
+    "lods": 3
+  },
+  "SM_Landing_Wasser": {
+    "collision": 1,
+    "kit": "landing",
+    "lods": 3
+  },
+  "SM_Landing_Werkzeugkasten": {
+    "collision": 1,
+    "kit": "landing",
+    "lods": 3
+  },
+  "SM_Quartier_Aggregat": {
+    "collision": 3,
+    "kit": "quartier",
+    "lods": 3
+  },
+  "SM_Quartier_Bettrolle": {
+    "collision": 1,
+    "kit": "quartier",
+    "lods": 3
+  },
+  "SM_Quartier_Buendel": {
+    "collision": 1,
+    "kit": "quartier",
+    "lods": 3
+  },
+  "SM_Quartier_Depot": {
+    "collision": 1,
+    "kit": "quartier",
+    "lods": 3
+  },
+  "SM_Quartier_Esstisch": {
+    "collision": 1,
+    "kit": "quartier",
+    "lods": 3
+  },
+  "SM_Quartier_Fass": {
+    "collision": 1,
+    "kit": "quartier",
+    "lods": 3
+  },
+  "SM_Quartier_Funk": {
+    "collision": 1,
+    "kit": "quartier",
+    "lods": 3
+  },
+  "SM_Quartier_Kerzen": {
+    "collision": 1,
+    "kit": "quartier",
+    "lods": 3
+  },
+  "SM_Quartier_Kessel": {
+    "collision": 1,
+    "kit": "quartier",
+    "lods": 3
+  },
+  "SM_Quartier_Koffer": {
+    "collision": 1,
+    "kit": "quartier",
+    "lods": 3
+  },
+  "SM_Quartier_Kran": {
+    "collision": 4,
+    "kit": "quartier",
+    "lods": 3
+  },
+  "SM_Quartier_Netz": {
+    "collision": 1,
+    "kit": "quartier",
+    "lods": 3
+  },
+  "SM_Quartier_Sack": {
+    "collision": 1,
+    "kit": "quartier",
+    "lods": 3
+  },
+  "SM_Quartier_Schubkarre": {
+    "collision": 1,
+    "kit": "quartier",
+    "lods": 3
+  },
+  "SM_Quartier_Vorhang": {
+    "collision": 1,
+    "kit": "quartier",
+    "lods": 3
+  },
+  "SM_Quartier_Vorrat": {
+    "collision": 1,
+    "kit": "quartier",
+    "lods": 3
+  },
+  "SM_Quartier_Waesche": {
+    "collision": 1,
+    "kit": "quartier",
+    "lods": 3
+  },
+  "SM_Raeumer_Gebet": {
+    "collision": 1,
+    "kit": "raeumer",
+    "lods": 3
+  },
+  "SM_Raeumer_Hubarm": {
+    "collision": 1,
+    "kit": "raeumer",
+    "lods": 3
+  },
+  "SM_Raeumer_Kabine": {
+    "collision": 3,
+    "kit": "raeumer",
+    "lods": 3
+  },
+  "SM_Raeumer_Kettenglied": {
+    "collision": 1,
+    "kit": "raeumer",
+    "lods": 3
+  },
+  "SM_Raeumer_Laufwerk": {
+    "collision": 5,
+    "kit": "raeumer",
+    "lods": 3
+  },
+  "SM_Raeumer_Motor": {
+    "collision": 3,
+    "kit": "raeumer",
+    "lods": 3
+  },
+  "SM_Raeumer_Rahmen": {
+    "collision": 6,
+    "kit": "raeumer",
+    "lods": 3
+  },
+  "SM_Raeumer_Schild": {
+    "collision": 21,
+    "kit": "raeumer",
+    "lods": 3
+  }
+}

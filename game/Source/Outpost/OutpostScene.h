@@ -9,6 +9,7 @@ class UPointLightComponent;
 class USceneComponent;
 class UStaticMesh;
 class UStaticMeshComponent;
+struct FOutpostGrayboxBox;
 
 /** Replicated state of the central courtyard (only one of the three lists is loaded at a time). */
 UENUM()
@@ -144,11 +145,30 @@ namespace OutpostSceneRules
 	/** Maps a courtyard SM_Hoch_Tuer world position to its gate barrier id (sperre_osttor, sperre_suedtor, sperre_dach). */
 	FName ResolveCourtyardDoorGateId(const FVector& DoorPosCm);
 
+	/** Maps any scene instance (courtyard doors, cave SM_Brut_Ei eggs, or gate-zoned doors) to its AOutpostGate id. */
+	FName ResolveSceneDoorGateId(FName MeshName, FName Zone, const FVector& WorldPosCm, bool bIsCourtyard, bool bZoneIsGate);
+
 	/** Deterministic local rotation angle in degrees from shared server world time. */
 	float ComputeOrbitAngleDegrees(double ServerWorldTimeSeconds, float DegreesPerSecond);
 
 	/** Maps a mesh asset name (SM_*, SM_P_*, SM_F_*, SM_A1_*, SM_Totholz) to its UE /Game/World/... asset path. */
 	FString ResolveMeshAssetPath(FName MeshName);
+
+	/** Maps a combined modular plant species name (e.g. SM_Schirmbaum_1800) to /Game/World/Plants/Species/<Name>. */
+	FString ResolveSpeciesAssetPath(FName SpeciesName);
+
+	/** Reads model collision hull counts (mesh -> hull count) from a models.json / meshes.json metadata file. */
+	bool ParseCollisionCounts(const FString& MetadataJsonPath, TMap<FName, int32>& OutCounts);
+
+	/**
+	 * Splits a tilted/axis-aligned floor box into up to 4 seamless surrounding pieces leaving a square
+	 * cutout of half-extent CutRadiusCm around CutoutWorldPos. Returns false if the cutout does not intersect Box.
+	 */
+	bool SplitBoxAroundCutout(
+		const FOutpostGrayboxBox& Box,
+		const FVector& CutoutWorldPos,
+		float CutRadiusCm,
+		TArray<FOutpostGrayboxBox>& OutPieces);
 
 	/** Parses a scene JSON file (landing/bastion/descent szene.json, zustaende/*.json, brut/hoehle.json, raeumer.json, kern.json). */
 	bool ParseSceneFile(const FString& FilePath, bool bUseFbxCollisionByDefault, FOutpostSceneFile& OutFile, FString* OutError = nullptr);
@@ -255,8 +275,42 @@ public:
 	int32 GetLoadedMeshCount() const { return LoadedMeshCount; }
 	int32 GetMissingMeshCount() const { return MissingMeshNames.Num(); }
 	int32 GetHismBatchCount() const { return BaseHismComponents.Num() + CourtyardHismComponents.Num(); }
+	int32 GetPitCutoutPieceCount() const { return PitCutoutPieces.Num(); }
 
 private:
+	struct FSingleComponentEntry
+	{
+		TObjectPtr<UStaticMeshComponent> Mesh;
+		FName Zone = NAME_None;
+		FName SwitchName = NAME_None;
+		bool bUseCollision = false;
+		bool bLogicalVisible = true;
+		bool bIsDoorVisual = false;
+		int32 MinLOD = 0;
+		TArray<float> LodDistances;
+		int32 LastForcedLod = 0;
+	};
+
+	struct FHismComponentEntry
+	{
+		TObjectPtr<UHierarchicalInstancedStaticMeshComponent> Mesh;
+		FName Zone = NAME_None;
+		bool bUseCollision = false;
+	};
+
+	struct FPlantLodEntry
+	{
+		FVector WorldPos = FVector::ZeroVector;
+		FName Zone = NAME_None;
+		int32 MinLOD = 0;
+		TArray<float> LodDistances;
+		TArray<TObjectPtr<UStaticMeshComponent>> NearVisuals;
+		TArray<bool> NearHasCollision;
+		TObjectPtr<UStaticMeshComponent> FarVisual;
+		bool bShowingFar = false;
+		bool bHasInitializedLod = false;
+	};
+
 	struct FDynamicDoorEntry
 	{
 		FName GateId = NAME_None;
@@ -288,19 +342,25 @@ private:
 	{
 		FName Mesh = NAME_None;
 		FName MaterialOverride = NAME_None;
+		FName Zone = NAME_None;
 		int32 MinLOD = 0;
 		int32 CullStartCm = 0;
 		int32 CullEndCm = 0;
 		bool bBlockingCollision = false;
+		bool bCastShadow = true;
+		bool bIsSpeciesMesh = false;
 
 		bool operator==(const FBatchGroupKey& Other) const
 		{
 			return Mesh == Other.Mesh
 				&& MaterialOverride == Other.MaterialOverride
+				&& Zone == Other.Zone
 				&& MinLOD == Other.MinLOD
 				&& CullStartCm == Other.CullStartCm
 				&& CullEndCm == Other.CullEndCm
-				&& bBlockingCollision == Other.bBlockingCollision;
+				&& bBlockingCollision == Other.bBlockingCollision
+				&& bCastShadow == Other.bCastShadow
+				&& bIsSpeciesMesh == Other.bIsSpeciesMesh;
 		}
 	};
 
@@ -308,20 +368,28 @@ private:
 	{
 		uint32 H = GetTypeHash(K.Mesh);
 		H = HashCombine(H, GetTypeHash(K.MaterialOverride));
+		H = HashCombine(H, GetTypeHash(K.Zone));
 		H = HashCombine(H, ::GetTypeHash(K.MinLOD));
 		H = HashCombine(H, ::GetTypeHash(K.CullStartCm));
 		H = HashCombine(H, ::GetTypeHash(K.CullEndCm));
 		H = HashCombine(H, ::GetTypeHash(K.bBlockingCollision));
+		H = HashCombine(H, ::GetTypeHash(K.bCastShadow));
+		H = HashCombine(H, ::GetTypeHash(K.bIsSpeciesMesh));
 		return H;
 	}
 
 	UStaticMesh* LoadMeshCached(FName MeshName);
+	UStaticMesh* LoadSpeciesMeshCached(FName SpeciesName);
+	bool HasMetadataCollision(FName MeshName) const;
+	bool SpeciesHasCollision(const FOutpostPlantSpeciesDef& Species) const;
 	bool IsDedicatedServerMode() const;
 	bool IsGateDoorZone(FName Zone) const;
+	bool ShouldRealCollisionBeActive(FName Zone, bool bUseCollision) const;
 
 	void BuildBaseWorldSections();
 	void BuildCourtyardSection(EOutpostCourtyardState State);
 	void ClearCourtyardSection();
+	void CarvePitOpeningInGraybox(const FOutpostSceneA1Fixed& A1Fixed);
 
 	void BuildSectionFromFile(
 		const FOutpostSceneFile& File,
@@ -329,6 +397,7 @@ private:
 		const FTransform& SectionTransform,
 		FName ForcedDoorPrefixZone,
 		TArray<TObjectPtr<UHierarchicalInstancedStaticMeshComponent>>& OutHisms,
+		TArray<FHismComponentEntry>& OutHismEntries,
 		TArray<TObjectPtr<UStaticMeshComponent>>& OutSingles,
 		TArray<FSingleComponentEntry>& OutSingleEntries,
 		TArray<TObjectPtr<UPointLightComponent>>& OutLights);
@@ -340,22 +409,32 @@ private:
 		const TArray<float>* LodDistances,
 		bool bIsDedicatedServer,
 		TMap<FBatchGroupKey, TArray<FTransform>>& InOutBatches,
+		TArray<TObjectPtr<UStaticMeshComponent>>& OutSingles,
 		bool& bOutAnyLoaded,
 		bool& bOutAnyMissing);
 
 	void FlushHismBatches(
 		const TMap<FBatchGroupKey, TArray<FTransform>>& Batches,
 		bool bIsDedicatedServer,
-		TArray<TObjectPtr<UHierarchicalInstancedStaticMeshComponent>>& OutHisms);
+		TArray<TObjectPtr<UHierarchicalInstancedStaticMeshComponent>>& OutHisms,
+		TArray<FHismComponentEntry>& OutHismEntries);
 
 	void ApplyGrayboxVisibilityAndCollision();
 	void SyncAllGatesFromWorld();
 	void UpdateOrbitingParts();
+	void UpdateDynamicLods(float DeltaSeconds);
 
 	const TMap<FName, TArray<TObjectPtr<UStaticMeshComponent>>>* GrayboxZoneMeshesPtr = nullptr;
 
 	FOutpostPlantCatalog PlantCatalog;
+	TMap<FName, int32> PlantCollisionCounts;
+
+	UPROPERTY(Transient)
 	TMap<FName, TObjectPtr<UStaticMesh>> MeshCache;
+
+	UPROPERTY(Transient)
+	TMap<FName, TObjectPtr<UStaticMesh>> SpeciesMeshCache;
+
 	TSet<FName> MissingMeshNames;
 
 	// Zones covered by loaded real meshes (only hidden/replaced when all their meshes resolved cleanly).
@@ -365,6 +444,8 @@ private:
 
 	UPROPERTY()
 	TArray<TObjectPtr<UHierarchicalInstancedStaticMeshComponent>> BaseHismComponents;
+
+	TArray<FHismComponentEntry> BaseHismEntries;
 
 	UPROPERTY()
 	TArray<TObjectPtr<UStaticMeshComponent>> BaseSingleComponents;
@@ -377,6 +458,8 @@ private:
 	UPROPERTY()
 	TArray<TObjectPtr<UHierarchicalInstancedStaticMeshComponent>> CourtyardHismComponents;
 
+	TArray<FHismComponentEntry> CourtyardHismEntries;
+
 	UPROPERTY()
 	TArray<TObjectPtr<UStaticMeshComponent>> CourtyardSingleComponents;
 
@@ -384,6 +467,15 @@ private:
 
 	UPROPERTY()
 	TArray<TObjectPtr<UPointLightComponent>> CourtyardLights;
+
+	// Graybox floor box carved around A1Fixed pit opening (cutRadiusCm) and its 4 seamless replacement pieces.
+	TObjectPtr<UStaticMeshComponent> PitCutoutOriginalBox;
+
+	UPROPERTY()
+	TArray<TObjectPtr<UStaticMeshComponent>> PitCutoutPieces;
+
+	TArray<FPlantLodEntry> ModularPlantLods;
+	float LodUpdateAccumulator = 0.f;
 
 	TArray<FDynamicDoorEntry> DoorEntries;
 	TArray<FRotatingPartEntry> CourtyardRotatingParts;

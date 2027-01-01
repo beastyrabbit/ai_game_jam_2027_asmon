@@ -1,11 +1,13 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "Components/StaticMeshComponent.h"
 #include "Dom/JsonObject.h"
 #include "Dom/JsonValue.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
+#include "HAL/IConsoleManager.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -62,7 +64,27 @@ bool FOutpostSceneCountsAndModelsTest::RunTest(const FString&)
 	}
 	TestEqual(TEXT("Plant catalog contains 140 species (38 base + 102 variants)"), PlantCatalog.Species.Num(), 140);
 
-	// Verify every world scene list matches the raw JSON instance count and has zero empty/unresolved mesh names.
+	// Load authoritative world mesh catalog (160 meshes, 331 collision hulls) and plant/A1 collision metadata (74 entries).
+	TMap<FName, int32> WorldMeshCollisions;
+	TestTrue(TEXT("World meshes.json catalog loaded"),
+		OutpostSceneRules::ParseCollisionCounts(WorldDir / TEXT("meshes.json"), WorldMeshCollisions));
+	TestEqual(TEXT("World catalog contains 160 game meshes"), WorldMeshCollisions.Num(), 160);
+	int32 TotalWorldHulls = 0;
+	for (const TPair<FName, int32>& Pair : WorldMeshCollisions)
+	{
+		TotalWorldHulls += Pair.Value;
+	}
+	TestEqual(TEXT("World catalog sums to 331 expected collision hulls"), TotalWorldHulls, 331);
+
+	TMap<FName, int32> PlantMeshCollisions;
+	TestTrue(TEXT("Plant/A1 models.json metadata loaded"),
+		OutpostSceneRules::ParseCollisionCounts(PlantsDir / TEXT("models.json"), PlantMeshCollisions));
+	TestTrue(TEXT("A1 trunk carries 7 UCX hulls"), PlantMeshCollisions.FindRef(TEXT("SM_A1_Stamm")) == 7);
+	TestTrue(TEXT("A1 canopy carries 1 UCX hull"), PlantMeshCollisions.FindRef(TEXT("SM_A1_Teller")) == 1);
+	TestTrue(TEXT("A1 branch carries 3 UCX hulls"), PlantMeshCollisions.FindRef(TEXT("SM_A1_Ast")) == 3);
+	TestTrue(TEXT("Tree root SM_P_Stelze carries 3 UCX hulls"), PlantMeshCollisions.FindRef(TEXT("SM_P_Stelze")) == 3);
+
+	// Verify every world scene list matches the raw JSON instance count and references real meshes in the catalogs.
 	struct FSceneExpectation
 	{
 		const TCHAR* RelPath;
@@ -108,18 +130,23 @@ bool FOutpostSceneCountsAndModelsTest::RunTest(const FString&)
 				if (Species->Parts.IsEmpty())
 				{
 					MissingModelEntries++;
+					continue;
+				}
+				for (const FOutpostPlantPartDef& Part : Species->Parts)
+				{
+					if (!PlantMeshCollisions.Contains(Part.Mesh))
+					{
+						MissingModelEntries++;
+						break;
+					}
 				}
 			}
-			else
+			else if (!WorldMeshCollisions.Contains(Inst.Mesh) && !PlantMeshCollisions.Contains(Inst.Mesh))
 			{
-				const FString AssetPath = OutpostSceneRules::ResolveMeshAssetPath(Inst.Mesh);
-				if (AssetPath.IsEmpty() || !Inst.Mesh.ToString().StartsWith(TEXT("SM_")))
-				{
-					MissingModelEntries++;
-				}
+				MissingModelEntries++;
 			}
 		}
-		TestEqual(FString::Printf(TEXT("%s has zero entries without valid model"), Spec.RelPath), MissingModelEntries, 0);
+		TestEqual(FString::Printf(TEXT("%s has zero entries without real catalog model"), Spec.RelPath), MissingModelEntries, 0);
 
 		if (FCString::Strcmp(Spec.RelPath, TEXT("landing/szene.json")) == 0)
 		{
@@ -181,13 +208,42 @@ bool FOutpostSceneRulesAndFallbackTest::RunTest(const FString&)
 	TestEqual(TEXT("6000 cm with minLOD=0 -> LOD2"), OutpostSceneRules::ComputeEffectiveLod(6000.f, Dists, 0, 2), 2);
 	TestEqual(TEXT("99999 cm clamped to max LOD 2"), OutpostSceneRules::ComputeEffectiveLod(99999.f, Dists, 0, 2), 2);
 
-	// Courtyard SM_Hoch_Tuer mapping to its three graybox gates.
+	// Courtyard SM_Hoch_Tuer and cave SM_Brut_Ei mapping to their graybox gates.
 	TestEqual(TEXT("East door maps to sperre_osttor"),
 		OutpostSceneRules::ResolveCourtyardDoorGateId(FVector(2235.f, 0.f, 0.f)), FName(TEXT("sperre_osttor")));
 	TestEqual(TEXT("South door maps to sperre_suedtor"),
 		OutpostSceneRules::ResolveCourtyardDoorGateId(FVector(0.f, 2235.f, 0.f)), FName(TEXT("sperre_suedtor")));
 	TestEqual(TEXT("Roof door maps to sperre_dach"),
 		OutpostSceneRules::ResolveCourtyardDoorGateId(FVector(1580.384f, 1580.384f, 600.f)), FName(TEXT("sperre_dach")));
+	TestEqual(TEXT("Cave SM_Brut_Ei maps to nest_letzte_eier"),
+		OutpostSceneRules::ResolveSceneDoorGateId(TEXT("SM_Brut_Ei"), TEXT("nest6_hoehle"), FVector(210.f, 1800.f, -2600.f), false, false),
+		FName(TEXT("nest_letzte_eier")));
+
+	// Pit cutout geometry around A1Fixed [-6388, -12320, 276.078], cutRadiusCm=220 on tilted aussen_zufahrt floor.
+	FOutpostGrayboxBox AccessFloor;
+	AccessFloor.Zone = TEXT("aussen_zufahrt");
+	AccessFloor.Kind = TEXT("floor");
+	AccessFloor.Center = FVector(-5800.f, -13901.95f, 375.08f);
+	AccessFloor.Size = FVector(10231.32f, 3200.f, 50.f);
+	AccessFloor.Yaw = -90.f;
+	AccessFloor.Pitch = 4.4846f;
+	TArray<FOutpostGrayboxBox> CutPieces;
+	TestTrue(TEXT("A1Fixed pit carves 4 seamless floor strips from aussen_zufahrt"),
+		OutpostSceneRules::SplitBoxAroundCutout(AccessFloor, FVector(-6388.f, -12320.f, 276.078f), 220.f, CutPieces));
+	TestEqual(TEXT("Pit cutout produces 4 surrounding pieces"), CutPieces.Num(), 4);
+	// Verify the pit center itself lies outside every generated strip.
+	for (const FOutpostGrayboxBox& Piece : CutPieces)
+	{
+		const FTransform PieceT(FRotator(Piece.Pitch, Piece.Yaw, 0.f), Piece.Center);
+		const FVector LocalPit = PieceT.InverseTransformPosition(FVector(-6388.f, -12320.f, 276.078f));
+		const bool bInsidePiece = FMath::Abs(LocalPit.X) < Piece.Size.X * 0.5f - 1.f
+			&& FMath::Abs(LocalPit.Y) < Piece.Size.Y * 0.5f - 1.f;
+		TestFalse(TEXT("Pit center is clear of carved floor strip"), bInsidePiece);
+	}
+
+	// kern.json must default to off until distant foliage LOD merging is active.
+	IConsoleVariable* KernCVar = IConsoleManager::Get().FindConsoleVariable(TEXT("outpost.LoadKernPlants"));
+	TestTrue(TEXT("outpost.LoadKernPlants defaults to 0"), KernCVar && KernCVar->GetInt() == 0);
 
 	// Deterministic ring & spindle angles from shared server time.
 	TestTrue(TEXT("Inner ring at 45s (-4 deg/s) -> -180 deg"),
@@ -245,12 +301,20 @@ bool FOutpostSceneRulesAndFallbackTest::RunTest(const FString&)
 		Scene->SetCourtyardState(EOutpostCourtyardState::Fertig);
 		TestEqual(TEXT("Switched courtyard state to Fertig"), static_cast<uint8>(Scene->GetCourtyardState()), static_cast<uint8>(EOutpostCourtyardState::Fertig));
 
+		// Pit cutout must produce 4 carved floor strips around SM_A1_Grube.
+		TestEqual(TEXT("Scene carved 4 floor strips around A1 pit"), Scene->GetPitCutoutPieceCount(), 4);
+
 		// When no imported meshes are present yet, graybox fallback blocks must remain visible.
 		if (Scene->GetLoadedMeshCount() == 0)
 		{
 			const TArray<TObjectPtr<UStaticMeshComponent>>* DeckBoxes = ZoneMeshes.Find(TEXT("aussen_deck"));
 			TestTrue(TEXT("Deck graybox fallback remains visible when mesh assets are missing"),
 				DeckBoxes && !DeckBoxes->IsEmpty() && (*DeckBoxes)[0] && (*DeckBoxes)[0]->IsVisible());
+		}
+		else
+		{
+			// If world assets are imported, verify all 160 world mesh packages actually exist on disk.
+			TestTrue(TEXT("Zero missing mesh assets when world bundle is imported"), Scene->GetMissingMeshCount() == 0);
 		}
 	}
 
