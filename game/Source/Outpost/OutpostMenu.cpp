@@ -27,6 +27,7 @@
 #include "Misc/Paths.h"
 #include "OutpostCharacter.h"
 #include "OutpostGraybox.h"
+#include "OutpostAudio.h"
 #include "OutpostHud.h"
 #include "OutpostInventoryUi.h"
 #include "OutpostQuestUi.h"
@@ -2236,6 +2237,7 @@ private:
 
 	void ActivateFocusedItem()
 	{
+		UOutpostAudio::PlayUi(OwnerSubsystem.Get(), FName(TEXT("ui_click")));
 		if (FocusZone == EMenuFocusZone::ConfirmInline && ConfirmKind != EMenuConfirmKind::None)
 		{
 			if (ConfirmChoice == 1)
@@ -4548,6 +4550,10 @@ void UOutpostMenuSubsystem::ReturnToMainMenuRequested()
 
 void UOutpostMenuSubsystem::CloseMenu()
 {
+	if (CurrentScreen != EOutpostMenuScreen::Closed)
+	{
+		UOutpostAudio::PlayUi(this, FName(TEXT("ui_back")));
+	}
 	CurrentScreen = EOutpostMenuScreen::Closed;
 	CurrentSubPage = EOutpostMenuSubPage::None;
 	if (MenuWidget.IsValid())

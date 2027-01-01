@@ -21,6 +21,7 @@
 #include "JsonObjectConverter.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "OutpostAudio.h"
 #include "OutpostHud.h"
 #include "OutpostInputRouter.h"
 #include "OutpostInventory.h"
@@ -644,6 +645,7 @@ private:
 		const FOutpostQuestBookEntry* Sel = List.FindByPredicate([this](const FOutpostQuestBookEntry& E) { return E.EntryId == SelectedEntryId; });
 		if (!Sel && !List.IsEmpty()) { Sel = &List[0]; }
 		if (!Sel || Sel->State == EOutpostQuestBookState::Completed) { return; }
+		UOutpostAudio::PlayUi(Sub, FName(TEXT("ui_quest_update")));
 		Sub->RequestToggleTrack(Sel->EntryId, Sel->TrackSlot == 0);
 	}
 

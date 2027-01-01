@@ -12,6 +12,7 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "NavigationSystem.h"
+#include "OutpostAudio.h"
 #include "OutpostGameMode.h"
 #include "OutpostGate.h"
 #include "OutpostScene.h"
@@ -688,7 +689,26 @@ void AOutpostEvents::SpawnCosmeticDebris()
 
 void AOutpostEvents::SyncFromReplicatedState(const FOutpostWorldEventsState& State)
 {
+	const FOutpostWorldEventsState Prev = ReplicatedState;
 	ReplicatedState = State;
+	if (GetNetMode() != NM_DedicatedServer)
+	{
+		if (Prev.HatchOpenStartTime < 0.0 && State.HatchOpenStartTime >= 0.0)
+		{
+			const FVector HatchLoc = HatchKeys.IsEmpty() ? GetActorLocation() : HatchKeys[0].PosCm;
+			UOutpostAudio::PlayCue(this, FName(TEXT("world_door_open")), &HatchLoc);
+		}
+		if (Prev.RaeumerStartTime < 0.0 && State.RaeumerStartTime >= 0.0)
+		{
+			const FVector BulldozerLoc = GetActorLocation();
+			UOutpostAudio::PlayCue(this, FName(TEXT("world_bulldozer")), &BulldozerLoc);
+		}
+		if (State.BellRingSeq != Prev.BellRingSeq && State.BellRingStrikes > 0)
+		{
+			const FVector BellLoc(4200.f, -1200.f, 700.f);
+			UOutpostAudio::PlayCue(this, FName(TEXT("world_clock_bell")), &BellLoc);
+		}
+	}
 	EvaluateAtServerTimeForTests(GetSharedServerTime());
 }
 

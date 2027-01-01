@@ -25,6 +25,7 @@
 #include "Layout/Clipping.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "OutpostAudio.h"
 #include "OutpostMenu.h"
 #include "OutpostSettings.h"
 #include "Rendering/DrawElements.h"
@@ -828,11 +829,16 @@ public:
 
 		if (Result != EOutpostInventoryOpResult::Success && Result != EOutpostInventoryOpResult::PendingServerApproval)
 		{
+			UOutpostAudio::PlayUi(OwnerPtr.Get(), FName(TEXT("ui_bag_reject")));
 			const FText Reason = OutpostInventoryUiRules::FormatOpRejectionNotice(Result);
 			if (!Reason.IsEmpty())
 			{
 				ShowBriefNotice(Reason.ToString(), 3.6f);
 			}
+		}
+		else if (Result == EOutpostInventoryOpResult::Success)
+		{
+			UOutpostAudio::PlayUi(OwnerPtr.Get(), FName(TEXT("ui_bag_move")));
 		}
 	}
 

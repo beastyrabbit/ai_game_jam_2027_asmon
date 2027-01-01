@@ -667,6 +667,7 @@ void AOutpostCharacter::UpdateWeapon(float DeltaSeconds)
 		if (ReloadTime >= EffectiveReload)
 		{
 			ReloadTime = -1.f;
+			UOutpostAudio::PlayReloadStep(this, 2);
 		}
 	}
 
@@ -741,7 +742,10 @@ void AOutpostCharacter::Shoot()
 		{
 			HitMark = bKill ? EOutpostHitMark::Kill : bWeak ? EOutpostHitMark::Weakspot : EOutpostHitMark::Hit;
 			HitMarkTime = GetWorld()->GetTimeSeconds();
-			UOutpostAudio::Play(this, bKill ? TEXT("kill") : bWeak ? TEXT("hit_weak") : TEXT("hit"), nullptr, bKill ? 0.9f : 0.6f);
+			const EOutpostHitSurface Surface = bWeak
+				? EOutpostHitSurface::Weakspot
+				: (Part >= AOutpostEnemy::FirstPlate ? EOutpostHitSurface::Armor : EOutpostHitSurface::Flesh);
+			UOutpostAudio::PlayHitFeedback(this, Surface, bKill);
 		}
 	}
 	else if (Hit.bBlockingHit)
@@ -1268,8 +1272,8 @@ void AOutpostCharacter::ClientHurt_Implementation(FVector_NetQuantize AttackerLo
 	HurtTime = GetWorld()->GetTimeSeconds();
 	LastDamageOrigin = FVector(AttackerLocation);
 	bHasLastDamageOrigin = true;
-	UOutpostAudio::Play(this, TEXT("bite"), nullptr, 0.8f);
-	UOutpostAudio::Play(this, TEXT("hurt"), nullptr, 0.6f);
+	UOutpostAudio::Play(this, TEXT("bite"), &LastDamageOrigin, 0.8f);
+	UOutpostAudio::PlayPlayerHurtFromDirection(this, LastDamageOrigin);
 }
 
 void AOutpostCharacter::Respawn()

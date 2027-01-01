@@ -614,6 +614,13 @@ void UOutpostAttackSubsystem::ReceiveAttackAnnouncement(const FOutpostAttackAnno
 		Visual->Configure(Announcement);
 		Entry.Visual = Visual;
 	}
+	// Audible telegraph from any angle (spitter gurgle, shooter bolt rack, shepherd wave) + accessibility visual cue
+	const FName TelegraphHint = Announcement.SourceEnemy
+		? FName(*Announcement.SourceEnemy->Def().Id)
+		: (Announcement.Shape == EOutpostAttackShape::Line
+			? FName(TEXT("shooter_rifle_shot"))
+			: (Announcement.Shape == EOutpostAttackShape::Cone ? FName(TEXT("shepherd_staff_wave")) : FName(TEXT("spitter_acid_pool"))));
+	UOutpostAudio::PlayAttackTelegraph(GetWorld(), TelegraphHint, FVector(Announcement.Origin));
 	ActiveAttacks.Add(MoveTemp(Entry));
 	TotalAnnouncedCount++;
 }
@@ -664,18 +671,23 @@ void UOutpostAttackSubsystem::PlayImpactFeedback(const FOutpostAttackAnnouncemen
 	}
 	const FVector Origin(Attack.Origin);
 	const FVector Dir(Attack.Direction);
+	const FName ImpactHint = Attack.SourceEnemy
+		? FName(*Attack.SourceEnemy->Def().Id)
+		: (Attack.Shape == EOutpostAttackShape::Line
+			? FName(TEXT("shooter_rifle_shot"))
+			: (Attack.Shape == EOutpostAttackShape::Cone ? FName(TEXT("shepherd_staff_wave")) : FName(TEXT("spitter_acid_pool"))));
 	if (Attack.Shape == EOutpostAttackShape::Line)
 	{
 		const FVector Muzzle = Origin + FVector(0.f, 0.f, 92.f);
 		const FVector End = Muzzle + Dir * Attack.Length;
 		OutpostShapes::Tracer(World, Muzzle, End);
 		OutpostShapes::Splash(World, Muzzle, Dir, Attack.Color, 5, 8.f);
-		UOutpostAudio::Play(World, TEXT("rifle"), &Muzzle, 0.9f, 0.08f);
+		UOutpostAudio::PlayAttackImpact(World, ImpactHint, Muzzle);
 	}
 	else
 	{
 		OutpostShapes::Splash(World, Origin + FVector(0.f, 0.f, 20.f), FVector::UpVector, Attack.Color, 10, 12.f);
-		UOutpostAudio::Play(World, TEXT("crack"), &Origin, 0.8f, 0.12f);
+		UOutpostAudio::PlayAttackImpact(World, ImpactHint, Origin);
 	}
 }
 

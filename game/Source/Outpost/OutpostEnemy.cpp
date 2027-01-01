@@ -945,11 +945,28 @@ void AOutpostEnemy::OnRep_State(const FOutpostEnemyState& Old)
 			ThrowPart(i, Direction, 420.f);
 			const FVector Location = Parts[i].Mesh->GetComponentLocation();
 			OutpostShapes::Splash(GetWorld(), Location, Direction, Color(Def().FleshColor), 5, 9.f);
-			UOutpostAudio::Play(this, TEXT("crack"), &Location, 0.7f, 0.15f);
+			if (i == AccessoryPart && Def().HasWeakspotAccessory)
+			{
+				UOutpostAudio::PlayCue(this, FName(TEXT("enemy_shepherd_capsule_break")), &Location);
+			}
+			else
+			{
+				UOutpostAudio::Play(this, TEXT("crack"), &Location, 0.7f, 0.15f);
+			}
 		}
+	}
+	if (State.ReviveTarget != nullptr && Old.ReviveTarget == nullptr)
+	{
+		const FVector ReviveOrigin = GetActorLocation();
+		UOutpostAudio::PlayCue(this, FName(TEXT("enemy_shepherd_revive")), &ReviveOrigin);
 	}
 	if (State.bDead && (!Old.bDead || bRespawned))
 	{
+		if (!bRespawned)
+		{
+			const FVector DeathOrigin = GetActorLocation();
+			UOutpostAudio::PlayCue(this, FName(TEXT("enemy_death")), &DeathOrigin);
+		}
 		GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		GetCharacterMovement()->DisableMovement();
 		if (ReviveBeamMesh)
@@ -1054,6 +1071,7 @@ void AOutpostEnemy::MulticastAttack_Implementation(AOutpostCharacter* Target)
 		return;
 	}
 	WindupLength = Windup = Def().AttackWindup;
+	UOutpostAudio::PlayEnemyTelegraph(this, FName(*Def().Id), GetActorLocation());
 	if (!Target || !Target->IsLocallyControlled())
 	{
 		return;
