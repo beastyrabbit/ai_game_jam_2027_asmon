@@ -11,12 +11,12 @@
   },
   "Gelenkfuss": {
    "dreiecke": [
-    1340,
-    668,
-    108
+    10708,
+    2354,
+    468
    ],
    "kollision": 2,
-   "bytes": 71580
+   "bytes": 409420
   },
   "Geruest": {
    "dreiecke": [
@@ -128,28 +128,28 @@
   },
   "Kiste": {
    "dreiecke": [
-    15952,
-    5612,
-    1052
+    23772,
+    5228,
+    1084
    ],
    "kollision": 1,
-   "bytes": 469132
+   "bytes": 788076
   },
   "Kabel": {
    "dreiecke": [
-    3308,
-    1076,
-    328
+    7192,
+    1582,
+    324
    ],
    "kollision": 2,
-   "bytes": 157036
+   "bytes": 285996
   }
  },
- "bytes": 7898576,
+ "bytes": 8684320,
  "instanzen": 16,
  "hof_dreiecke": [
-  216672,
-  85780,
-  13020
+  237744,
+  87588,
+  13408
  ]
 }

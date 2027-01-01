@@ -9,7 +9,7 @@ import weather
 from forms import polar, steps
 from journey import GRAY, boxes
 from mathutils import Matrix, Vector
-from metal import A, O, P, R, S, block, nut, pipe
+from metal import A, O, R, S, block, nut, pipe
 
 G = "Altmetall"
 L = "Licht"
@@ -28,10 +28,21 @@ def sign(p):
 
     disc(S, 0.01, 1.08, -0.103, 0.194)
     disc(G, 0.97, 1.11, 0.087, 0.046)
+    if not p.lod:
+        for r in (0.985, 1.079):
+            disc(A, r, r + 0.012, 0.129, 0.011)
+        for a in range(5, 360, 10):
+            x, y, z = spoke(a, 1.034, 0.137)
+            pipe(p, S, [(x, y, z), (x, y + 0.01, z)], 0.016, 6)
     for i in range(36):
         a = i * 10
         end = 1.25 if i % 3 == 0 else 0.981
-        for mat, y, t, width in [(G, 0.138, 0.059, 0.069), (P, 0.199, 0.018, 0.041)]:
+        if not p.lod:
+            for r in (0.815, 1.168) if i % 3 == 0 else (0.871,):
+                x, y, z = spoke(a, r, 0.215)
+                pipe(p, G, [(x, y, z), (x, y + 0.008, z)], 0.023, 8)
+                pipe(p, S, [(x, y + 0.008, z), (x, y + 0.011, z)], 0.011, 6)
+        for mat, y, t, width in [(G, 0.138, 0.059, 0.069), ("Emaille", 0.199, 0.018, 0.041)]:
             rows = []
             for r, w in ((0.683, width * 0.69), (end, width)):
                 ring = []
@@ -54,6 +65,10 @@ def sign(p):
             (-0.422, 0.51),
         ]
         p.solid([[(x * r / 0.68, d, z * r / 0.68) for x, z in outline] for d in (y - 0.084, y)], mat)
+    if not p.lod:
+        pipe(p, G, [(x * 0.98, 0.213, z * 0.98) for x, z in outline + [outline[0]]], 0.016, 8)
+        for x, z in outline:
+            pipe(p, A, [(x * 0.9, 0.21, z * 0.9), (x * 0.9, 0.22, z * 0.9)], 0.012, 8)
     for s in (-1, 1):
         for j in (0, 1):
             path = (
@@ -125,7 +140,7 @@ def inscription(p):
                 for u, v in zip(path[::2], path[1::2], strict=True)
             ]
             for a, b in itertools.pairwise(points):
-                p.beam("Papier", a, b, 0.027)
+                p.beam("Altweiss", a, b, 0.027)
     for z in (-0.306, 0.306):
         p.box(G, (0, 0.05, z), (3.91, 0.042, 0.022))
 
@@ -209,6 +224,8 @@ def wall(p):
             p.box(R, (s * 0.467, t * 0.986, 0.029), (0.043, 1.933, 3.73))
             p.box(A, (s * 0.492, t * 1.954, 0), (0.027, 0.085, 3.96))
             if not p.lod:
+                for z in (-0.96, -0.84, 0.94, 1.06):
+                    p.box(S, (s * 0.494, t * 0.986, z), (0.021, 1.573, 0.049))
                 for z in (-1.71, 1.71):
                     nut(p, (s * 0.485, 1.76 * t, z), (s, 0, 0), 0.039)
         p.box(G, (s * 0.492, 0, -1.22), (0.025, 3.94, 0.054))

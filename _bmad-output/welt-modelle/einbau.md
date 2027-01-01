@@ -19,6 +19,8 @@ Alle Pfade in der Tabelle beginnen unter [art-source/export/world](../../art-sou
 
 **Graue Bereiche für den Importtest behalten.** Das betrifft den Raum mit Licht, den Gang und die beiden Hofzugänge, den Gang mit Wandbild, die Aufzugkabine, das Dach und die äußere Kuppel, soweit sie noch keine sichtbare Entsprechung haben. Die Außenflächen liegen teils unter den Räumen. Beim Austausch eines Raums seine getrennten Anschlusszonen und Sperren erhalten.
 
+Die 12 m breite Südbrüstung auf dem Dach bei `aussen_dach`, Mittelpunkt [0, 2390, 2450], nur im Bild ausblenden. Die Kollision bleibt stehen. Die 32 Einzelteile dafür stehen schon in der Startliste. Die drei Schutzwandvarianten verwenden dieselben Hüllen. Die hellen verwitterten Metallteile verwenden `M_Altweiss`, Papier und Geschirr bleiben getrennt.
+
 ## Auslöser und Bewegung
 
 1. **Landung.** Der Spieler startet bei [−3800, −21200, 800]. Die Luke steht in der Liste bereits in Endlage. Vor dem Aufschlag den ersten Wert aus `hatch.keys` setzen, ab dem Aufschlag die 39 Zeitpunkte in Sekunden interpolieren. Erst in Endlage die liegende Kollision einschalten. `effects` enthält Ansätze für Dampf und Ruß. Den Schalter `uhrfeder` nach Aufnahme ausblenden.
@@ -49,19 +51,19 @@ Die bestehenden `map`-Einträge in Hochkultur behalten ihr bisheriges Format. `C
 
 ## Kosten
 
-**72.689.112 Bytes** liegen im Weltexport einschließlich grauer Testdateien und JSON. Davon entfallen 34.027.408 Bytes auf 160 Spiel-FBX, 2.541.180 auf graue FBX, 34.392.620 auf PNG und 1.727.904 auf JSON. Die Spielmodelle enthalten über alle drei Stufen zusammen 1.197.370 Dreiecke. Das gepackte Spiel ist für die Welt ohne Pflanzen auf **42,6–82,2 MB** geschätzt. Ziel sind höchstens 130 MB. Bildrate und Paketgröße sind in Unreal zu messen.
+**111.785.627 Bytes** liegen im Weltexport einschließlich grauer Testdateien und JSON. Davon entfallen 44.272.468 Bytes auf 167 Spiel-FBX, 2.541.180 auf graue FBX, 63.224.553 auf PNG und 1.747.426 auf JSON. Die Spielmodelle enthalten über alle drei Stufen zusammen 1.539.194 Dreiecke. Das gepackte Spiel ist für die Welt ohne Pflanzen auf **70,3–127,8 MB** geschätzt. Ziel sind höchstens 130 MB. Bildrate und Paketgröße sind in Unreal zu messen.
 
 Die Tabelle zählt je Bereich die dort benötigten Welt-FBX einmal. Gemeinsame Dateien kommen in mehreren Zeilen vor. Die Dreiecke zählen alle Platzierungen einschließlich der direkt gesetzten Pflanzen und ausgeblendeten Teile, ohne Sichtfilter. Die drei Hofzustände sind Alternativen. Die externen A1-Baumteile und die zusätzliche Umgebung sind separat.
 
 | Bereich | Platzierungen | Welt-FBX in Bytes | Nah | Mittel | Fern |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Soft Landing | 1.540 | 6.034.048 | 4.049.556 | 2.194.604 | 645.262 |
-| Post Relief außen | 1.958 | 7.701.624 | 4.093.774 | 2.031.068 | 564.608 |
+| Soft Landing | 1.577 | 16.062.324 | 8.345.654 | 3.074.108 | 796.733 |
+| Post Relief außen | 1.958 | 8.914.424 | 5.353.526 | 2.149.422 | 587.504 |
 | Räumer | 100 | 3.338.624 | 162.408 | 75.272 | 28.652 |
 | Hof als Ruine | 1.097 | 4.151.840 | 2.800.166 | 511.984 | 173.180 |
-| Hof als Vorposten | 332 | 7.063.488 | 675.980 | 240.144 | 78.292 |
-| Hof fertig | 657 | 12.854.636 | 1.779.834 | 675.612 | 193.150 |
-| Porter bis Schacht | 773 | 6.699.704 | 1.382.266 | 547.340 | 201.998 |
+| Hof als Vorposten | 332 | 7.849.232 | 898.504 | 272.834 | 85.616 |
+| Hof fertig | 657 | 13.511.420 | 1.978.270 | 691.620 | 197.822 |
+| Porter bis Schacht | 773 | 6.703.528 | 1.399.642 | 547.340 | 201.998 |
 | Höhle | 442 | 6.955.208 | 1.125.140 | 348.170 | 120.360 |
 
 [Messwerte je Ordner und Szene](messwerte-einbau.json) mit [check_install.py](../../art-source/world/check_install.py) gegen die tatsächlichen Dateien prüfen. Das Skript liest auch die Pflanzenmesswerte. Bei getrennter Pflanzenbibliothek den Ordner mit models.json und species.json als Argument übergeben. Die Abschätzung stammt aus [budget.py](../../art-source/world/budget.py).

@@ -9,7 +9,7 @@ import weather
 from forms import chamfer, polar
 from journey import GRAY, boxes
 from mathutils import Vector
-from metal import A, O, P, R, S, T, U, block, fabric, nut, pipe
+from metal import A, O, R, S, T, U, block, fabric, nut, pipe
 from preview_kit import light
 
 G = "Altmetall"
@@ -64,7 +64,7 @@ def pod(p):
         p.beam(A, polar(4.44, a, 6.34), polar(3.03, a, 9.42), 0.118)
         p.box(S, polar(4.417, a, 4.85), (0.144, 0.21, 3.39), a)
         if p.lod < 2:
-            p.arc(P, 4.45, 4.495, 4.41, 4.85, a + 0.4, b - 0.4, 5)
+            p.arc("Altweiss", 4.45, 4.495, 4.41, 4.85, a + 0.4, b - 0.4, 5)
             p.arc(U, 3.51, 3.71, 3.2, 3.64, a, b, 4)
             p.beam(R, polar(3.56, a, 3.3), polar(2.07, a, 9.26), 0.125)
     for a in range(-60, 247, 30):
@@ -247,7 +247,7 @@ def mast(p):
 def road(p):
     p.box("Stein", (0, 0, -0.18), (8, 6, 0.36), collision=True)
     for s in (-1, 1):
-        p.box(P, (3.81 * s, 0, 0.005), (0.113, 6, 0.01))
+        p.box("Altweiss", (3.81 * s, 0, 0.005), (0.113, 6, 0.01))
         p.box(S, (s * 3.97, 0, 0.008), (0.057, 6, 0.022))
         for k in range(2):
             p.box(Y, (s * 0.13, k * 3 - 1.6, 0.005), (0.042, 1.76, 0.01))
@@ -695,6 +695,11 @@ def build(w):
     opening(w)
     skyline(w)
     sky(w)
+    import fittings
+    from journey import ROOT
+
+    if (ROOT / "beschlaege").is_dir():
+        fittings.place(w.data)
     w.view("kapsel", (-31.8, 203.65, 10.14), (-38, 220, 12.83), 27)
     impact.aftermath(w)
     w.view("innenring", (-38, 217.2, 9.79), (-38, 222, 10.12), 18)

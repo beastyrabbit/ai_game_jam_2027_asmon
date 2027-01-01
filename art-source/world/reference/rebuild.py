@@ -5,6 +5,8 @@ from pathlib import Path
 
 here = Path(__file__).resolve().parent
 sys.path[:0] = [str(here.parent), str(here)]
+import shutil
+
 import bastion
 import brood
 import common
@@ -18,8 +20,10 @@ import landing
 import measure
 import quarters
 import raeumer
+import scene
 import states
 from build_kit import parse_fbx, verify_fbx
+from check_states import read
 
 kits = {
     "quartier": quarters.KIT,
@@ -74,6 +78,34 @@ def build(out, group, cache):
     common.reset()
     materials = kit.materials(journey.PALETTE)
     result = {}
+    specials = {}
+    if group == "landung":
+        models, bank, rocks = scene.fittings(cache)
+        for k, obj in models.items():
+            name = {
+                "7": "SM_Landing_Schutzwand07",
+                "8": "SM_Landing_Schutzwand",
+                "9": "SM_Landing_Schutzwand09",
+            }.get(k, k)
+            specials[name] = obj
+        specials.update({"SM_Landing_Brust" + k: v for k, v in bank.items()})
+        specials["SM_Landing_Geroell"] = rocks
+        # Blender still writes an absolute FBX Video path with STRIP. Export only
+        # material slots. The external recipes bind maps after import.
+        for mat in {m for obj in specials.values() for m in obj.data.materials}:
+            for node in list(mat.node_tree.nodes):
+                if node.type == "TEX_IMAGE":
+                    mat.node_tree.nodes.remove(node)
+        shaders = read(cache / "material.json")
+        maps = out / "beschlaege"
+        maps.mkdir(exist_ok=True)
+        for entry in shaders.values():
+            for channel in ("base", "normal", "orm", "mask"):
+                if channel in entry:
+                    f = entry[channel]
+                    shutil.copyfile(cache / "maps" / f, maps / f)
+                    entry[channel] = "../beschlaege/" + f
+        common.write_json(out / "beschlaege.json", shaders)
     for folder, selection in groups[group].items():
         prefix = {"hochkultur": "Hoch", "brut": "Brut"}.get(folder, folder.title())
         destination = out / folder
@@ -81,17 +113,34 @@ def build(out, group, cache):
         picked = {k: v for k, v in kits[folder].items() if k in selection}
         levels = [kit.create(picked, materials, i) for i in range(3)]
         result[folder] = {}
-        for key in picked:
+        extra = [
+            k.split("_", 2)[2]
+            for k in specials
+            if k.startswith(f"SM_{prefix}_") and k.split("_", 2)[2] not in picked
+        ]
+        for key in [*picked, *extra]:
             name = f"SM_{prefix}_{key}"
-            lods = [row[key][0] for row in levels]
-            boxes = levels[0][key][1]
+            prototype = "Schutzwand" if key.startswith("Schutzwand") else key
+            boxes = levels[0][prototype][1] if prototype in picked else []
+            if name in specials:
+                model = specials[name]
+                if prototype in picked:
+                    measure.check_size(model, levels[0][prototype][0])
+                lods = [model, measure.reduce(model, 0.22), measure.reduce(model, 0.048)]
+            else:
+                lods = [row[key][0] for row in levels]
             file = destination / (name + ".fbx")
             original = Path(common.EXPORT) / folder / file.name
             size = common.export_fbx(str(file), name, lods, boxes)
             assert size < 50_000_000
+            assert str(out).encode() not in file.read_bytes(), name
             verify_fbx(file, name, lods, boxes)
             measure.verify_layout(file, name, boxes)
-            old = hulls(original)
+            if prototype != key:
+                original = original.with_name("SM_Landing_Schutzwand.fbx")
+            old = hulls(original) if original.exists() else {}
+            if prototype != key:
+                old = {k.replace(b"Schutzwand", key.encode()): v for k, v in old.items()}
             new = hulls(file)
             assert old.keys() == new.keys() and all(
                 max(abs(a - b) for a, b in zip(old[k], new[k], strict=True)) < 0.001 for k in old

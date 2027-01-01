@@ -6,6 +6,7 @@ from pathlib import Path
 
 source, cache, dest, group = sys.argv[sys.argv.index("--") + 1 :]
 sys.path.insert(0, source)
+sys.path.insert(1, str(Path(__file__).resolve().parent))
 import brood
 import common
 import finish
@@ -20,7 +21,40 @@ plants = Path(cache)
 scratch = out / "check"
 scratch.mkdir(exist_ok=True)
 common.NOTES = str(scratch)
-if group in ("bastion", "descent", "landing"):
+if group == "deck":
+    import json
+
+    import bpy
+    import landing
+
+    journey.LIB["Landing"] = landing.KIT
+    journey.LIB["Bastion"] = importlib.import_module("bastion").KIT
+    site = journey.Site("landing")
+    from scene import setup
+
+    setup(site.scene, 14, 1440)
+    for folder in ("landing", "bastion"):
+        for row in json.loads((journey.ROOT / folder / "szene.json").read_text())["instances"]:
+            x, y, z = journey.metres(row["cm"])
+            if row.get("hidden"):
+                continue
+            if (folder == "bastion" and y < -24) or (
+                folder == "landing"
+                and row["zone"] in ("aussen_deck", "aussen_zufahrt")
+                and 87 <= y <= 201
+                and -45 <= x <= 30
+            ):
+                site.rows.append(row)
+    site.load(plants)
+    for key, eye, target, lens in (
+        ("eye-new", (-32.65, 195.47, 9.65), (-26.74, 190.54, 9.18), 27),
+        ("side-new", (-29.375, 192.094, 9.448), (-27.94, 190.54, 9.387), 35),
+    ):
+        common.camera(site.scene, eye, target, lens)
+        site.scene.render.resolution_y = 900
+        site.scene.render.filepath = str(out / (key + ".png"))
+        bpy.ops.render.render(write_still=True)
+elif group in ("bastion", "descent", "landing"):
     module = importlib.import_module(group)
     journey.LIB[group.title()] = module.KIT
     journey.LIB["Landing"] = importlib.import_module("landing").KIT
@@ -65,7 +99,17 @@ else:
     layout = list(module.layout())
     parts = kit.create(module.KIT, mats)
     kit.place(parts, layout)
+    import shutil
+
+    for filename in ("teile.json", "material.json"):
+        shutil.copy(journey.ROOT / module.NAME / filename, scratch)
     module.assemble(sc, parts, layout, mats, scratch)
+    module.verify(sc)
     if group == "rest":
         common.camera(sc, (6.6, -4.5, 1.65), (0, 0, 2.1), 29)
     render(sc, str(out / (group + ".png")), 1280, 12)
+    if group == "nest":
+        common.camera(sc, brood.at(310, 10, 1.65), brood.at(312, 17, 1.3), 27)
+    else:
+        common.camera(sc, (-5.4, -3.7, 1.65), (-1.7, -1.2, 2.1), 29)
+    render(sc, str(out / (group + "-nah.png")), 1280, 12)

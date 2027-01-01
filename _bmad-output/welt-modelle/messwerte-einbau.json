@@ -1,17 +1,23 @@
 {
-  "exportBytes": 72689112,
+  "exportBytes": 111785627,
   "kits": {
     "bastion": {
-      "bytes": 1961693,
+      "bytes": 2178870,
       "files": {
-        ".fbx": 1545048,
-        ".json": 416645
+        ".fbx": 1761832,
+        ".json": 417038
       },
       "triangles": [
-        30420,
+        44752,
         15308,
         5984
       ]
+    },
+    "beschlaege": {
+      "bytes": 28831933,
+      "files": {
+        ".png": 28831933
+      }
     },
     "brut": {
       "bytes": 7106948,
@@ -26,15 +32,15 @@
       ]
     },
     "cult": {
-      "bytes": 7903720,
+      "bytes": 8694481,
       "files": {
-        ".fbx": 7898576,
-        ".json": 5144
+        ".fbx": 8684320,
+        ".json": 10161
       },
       "triangles": [
-        216672,
-        85780,
-        13020
+        237744,
+        87588,
+        13408
       ]
     },
     "descent": {
@@ -89,15 +95,15 @@
       ]
     },
     "landing": {
-      "bytes": 4061201,
+      "bytes": 13317845,
       "files": {
-        ".fbx": 3711012,
-        ".json": 350189
+        ".fbx": 12953544,
+        ".json": 364301
       },
       "triangles": [
-        75572,
-        36600,
-        16180
+        319314,
+        87289,
+        25973
       ]
     },
     "quartier": {
@@ -134,21 +140,21 @@
   },
   "scenes": {
     "landing/szene": {
-      "placements": 1540,
-      "uniqueWorldFbxBytes": 6034048,
+      "placements": 1577,
+      "uniqueWorldFbxBytes": 16062324,
       "triangles": [
-        4049556,
-        2194604,
-        645262
+        8345654,
+        3074108,
+        796733
       ]
     },
     "bastion/szene": {
       "placements": 1958,
-      "uniqueWorldFbxBytes": 7701624,
+      "uniqueWorldFbxBytes": 8914424,
       "triangles": [
-        4093774,
-        2031068,
-        564608
+        5353526,
+        2149422,
+        587504
       ]
     },
     "raeumer/raeumer": {
@@ -171,27 +177,27 @@
     },
     "zustaende/vorposten": {
       "placements": 332,
-      "uniqueWorldFbxBytes": 7063488,
+      "uniqueWorldFbxBytes": 7849232,
       "triangles": [
-        675980,
-        240144,
-        78292
+        898504,
+        272834,
+        85616
       ]
     },
     "zustaende/fertig": {
       "placements": 657,
-      "uniqueWorldFbxBytes": 12854636,
+      "uniqueWorldFbxBytes": 13511420,
       "triangles": [
-        1779834,
-        675612,
-        193150
+        1978270,
+        691620,
+        197822
       ]
     },
     "descent/szene": {
       "placements": 773,
-      "uniqueWorldFbxBytes": 6699704,
+      "uniqueWorldFbxBytes": 6703528,
       "triangles": [
-        1382266,
+        1399642,
         547340,
         201998
       ]

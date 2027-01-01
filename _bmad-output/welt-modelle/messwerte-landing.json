@@ -2,21 +2,21 @@
  "teile": {
   "Delle": {
    "dreiecke": [
-    636,
+    1164,
     444,
     348
    ],
    "kollision": 1,
-   "bytes": 55756
+   "bytes": 63340
   },
   "Gitter": {
    "dreiecke": [
-    456,
+    984,
     312,
     240
    ],
    "kollision": 1,
-   "bytes": 37276
+   "bytes": 44780
   },
   "Laub": {
    "dreiecke": [
@@ -29,12 +29,12 @@
   },
   "Bruchspitze": {
    "dreiecke": [
-    462,
+    606,
     462,
     462
    ],
    "kollision": 1,
-   "bytes": 69644
+   "bytes": 72140
   },
   "Grubenrand": {
    "dreiecke": [
@@ -47,30 +47,30 @@
   },
   "Schale": {
    "dreiecke": [
-    180,
+    324,
     108,
     108
    ],
    "kollision": 1,
-   "bytes": 33836
+   "bytes": 36156
   },
   "Feder": {
    "dreiecke": [
-    2932,
+    2980,
     1492,
     772
    ],
    "kollision": 1,
-   "bytes": 124492
+   "bytes": 125372
   },
   "Werkzeugkasten": {
    "dreiecke": [
-    1752,
+    1992,
     888,
     168
    ],
    "kollision": 1,
-   "bytes": 80092
+   "bytes": 83804
   },
   "Oelkanne": {
    "dreiecke": [
@@ -83,30 +83,30 @@
   },
   "Kapsel": {
    "dreiecke": [
-    44624,
+    48080,
     22724,
     9752
    ],
    "kollision": 18,
-   "bytes": 2015804
+   "bytes": 2078620
   },
   "Luke": {
    "dreiecke": [
-    5920,
+    6736,
     2344,
     408
    ],
    "kollision": 1,
-   "bytes": 181148
+   "bytes": 192364
   },
   "Halter": {
    "dreiecke": [
-    1888,
+    1936,
     784,
     96
    ],
    "kollision": 1,
-   "bytes": 80188
+   "bytes": 81052
   },
   "Rauchfass": {
    "dreiecke": [
@@ -119,84 +119,84 @@
   },
   "Deck": {
    "dreiecke": [
-    476,
-    60,
-    60
+    17532,
+    3856,
+    668
    ],
    "kollision": 1,
-   "bytes": 34604
+   "bytes": 612396
   },
   "Flicken": {
    "dreiecke": [
-    1504,
+    1744,
     344,
     72
    ],
    "kollision": 1,
-   "bytes": 63788
+   "bytes": 67660
   },
   "Schutzwand": {
    "dreiecke": [
-    3704,
-    248,
-    168
+    51760,
+    11171,
+    2174
    ],
    "kollision": 1,
-   "bytes": 85916
+   "bytes": 2084844
   },
   "Unterstand": {
    "dreiecke": [
-    1968,
+    3984,
     996,
     700
    ],
    "kollision": 5,
-   "bytes": 112604
+   "bytes": 142012
   },
   "Mast": {
    "dreiecke": [
-    3304,
+    3976,
     1960,
     840
    ],
    "kollision": 2,
-   "bytes": 137900
+   "bytes": 147740
   },
   "Strasse": {
    "dreiecke": [
-    468,
+    612,
     468,
     108
    ],
    "kollision": 1,
-   "bytes": 44492
+   "bytes": 46876
   },
   "Rinne": {
    "dreiecke": [
-    420,
+    2100,
     180,
     180
    ],
    "kollision": 1,
-   "bytes": 37180
+   "bytes": 60620
   },
   "Bodenlicht": {
    "dreiecke": [
-    60,
-    60,
-    60
+    5648,
+    1242,
+    270
    ],
    "kollision": 1,
-   "bytes": 28796
+   "bytes": 231532
   },
   "Blech": {
    "dreiecke": [
-    12,
+    60,
     12,
     12
    ],
    "kollision": 1,
-   "bytes": 23724
+   "bytes": 24476
   },
   "Ufer": {
    "dreiecke": [
@@ -218,37 +218,100 @@
   },
   "Spitze": {
    "dreiecke": [
-    132,
+    276,
     132,
     132
    ],
    "kollision": 1,
-   "bytes": 35452
+   "bytes": 37852
   },
   "Band": {
    "dreiecke": [
-    12,
+    60,
     12,
     12
    ],
    "kollision": 1,
-   "bytes": 23708
+   "bytes": 24460
   },
   "Kante": {
    "dreiecke": [
-    12,
+    60,
     12,
     12
    ],
    "kollision": 1,
-   "bytes": 23708
+   "bytes": 24460
+  },
+  "Schutzwand07": {
+   "dreiecke": [
+    63780,
+    13395,
+    2663
+   ],
+   "kollision": 1,
+   "bytes": 2516812
+  },
+  "Schutzwand09": {
+   "dreiecke": [
+    51436,
+    11096,
+    2170
+   ],
+   "kollision": 1,
+   "bytes": 2073388
+  },
+  "BrustSalt": {
+   "dreiecke": [
+    15080,
+    3316,
+    694
+   ],
+   "kollision": 0,
+   "bytes": 499708
+  },
+  "BrustRust": {
+   "dreiecke": [
+    15080,
+    3316,
+    686
+   ],
+   "kollision": 0,
+   "bytes": 499036
+  },
+  "BrustBeacon": {
+   "dreiecke": [
+    8280,
+    1820,
+    370
+   ],
+   "kollision": 0,
+   "bytes": 279532
+  },
+  "BrustBase": {
+   "dreiecke": [
+    3496,
+    768,
+    152
+   ],
+   "kollision": 0,
+   "bytes": 143228
+  },
+  "Geroell": {
+   "dreiecke": [
+    4898,
+    1077,
+    234
+   ],
+   "kollision": 0,
+   "bytes": 278380
   }
  },
- "bytes": 3711012,
- "instanzen": 27,
+ "bytes": 12953544,
+ "instanzen": 34,
  "hof_dreiecke": [
-  75572,
-  36600,
-  16180
+  319314,
+  87289,
+  25973
  ]
 }

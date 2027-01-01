@@ -295,5 +295,82 @@
   "pitch": 0.0,
   "yaw": -0.0,
   "roll": 0.0
+ },
+ {
+  "mesh": "SM_Landing_BrustBase",
+  "cm": [
+   21600,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Landing_BrustBeacon",
+  "cm": [
+   22400,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Landing_BrustRust",
+  "cm": [
+   23200,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Landing_BrustSalt",
+  "cm": [
+   24000,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Landing_Geroell",
+  "cm": [
+   24800,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Landing_Schutzwand07",
+  "cm": [
+   25600,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
+ },
+ {
+  "mesh": "SM_Landing_Schutzwand09",
+  "cm": [
+   26400,
+   0,
+   0
+  ],
+  "pitch": 0.0,
+  "yaw": -0.0,
+  "roll": 0.0
  }
 ]

@@ -1,19 +1,19 @@
 {
- "placements": 1540,
+ "placements": 1577,
  "triangles": [
-  4049556,
-  2194604,
-  645262
+  8345654,
+  3074108,
+  796733
  ],
- "allSourceLOD0": 13452098,
+ "allSourceLOD0": 17748196,
  "distanceOnly": {
-  "kapsel": 412084,
-  "einschlag": 516312,
-  "wildwuchs": 450882,
-  "innenring": 429600,
-  "luke": 430472,
-  "deck": 418492,
-  "zufahrt": 421580
+  "kapsel": 902995,
+  "einschlag": 1006313,
+  "wildwuchs": 901931,
+  "innenring": 783191,
+  "luke": 770471,
+  "deck": 863435,
+  "zufahrt": 678557
  },
  "counts": {
   "SM_Blasenbusch": 60,
@@ -30,10 +30,15 @@
   "SM_Landing_Blech": 19,
   "SM_Landing_Bodenlicht": 20,
   "SM_Landing_Bruchspitze": 1,
+  "SM_Landing_BrustBase": 14,
+  "SM_Landing_BrustBeacon": 4,
+  "SM_Landing_BrustRust": 4,
+  "SM_Landing_BrustSalt": 10,
   "SM_Landing_Deck": 154,
   "SM_Landing_Delle": 12,
   "SM_Landing_Feder": 1,
   "SM_Landing_Flicken": 6,
+  "SM_Landing_Geroell": 5,
   "SM_Landing_Gitter": 8,
   "SM_Landing_Grubenrand": 1,
   "SM_Landing_Halter": 3,
@@ -46,7 +51,9 @@
   "SM_Landing_Rauchfass": 1,
   "SM_Landing_Rinne": 34,
   "SM_Landing_Schale": 129,
-  "SM_Landing_Schutzwand": 14,
+  "SM_Landing_Schutzwand": 12,
+  "SM_Landing_Schutzwand07": 1,
+  "SM_Landing_Schutzwand09": 1,
   "SM_Landing_Spitze": 1,
   "SM_Landing_Strasse": 17,
   "SM_Landing_Ufer": 92,

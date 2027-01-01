@@ -73,26 +73,7 @@ def setup(sc, samples, width):
     tree.links.new(sky.outputs[0], bg.inputs[0])
 
 
-def main(folder, plants, width, samples, *views):
-    folder, plants = Path(folder), Path(plants)
-    assert folder.is_absolute() and Path(common.ROOT) not in folder.resolve().parents
-    width = int(width)
-    journey.LIB["Landing"] = landing.KIT
-    site = journey.Site("landing")
-    sc = site.scene
-    setup(sc, int(samples), width)
-    for r in json.loads((journey.ROOT / "landing/szene.json").read_text())["instances"]:
-        x, y, _z = journey.metres(r["cm"])
-        if r.get("hidden") or y > 201 or y < 87 or x < -45 or x > 30:
-            continue
-        if r["zone"] in ("aussen_deck", "aussen_zufahrt"):
-            site.rows.append(r)
-    site.put("Cult_Kiste", (-30.43, 191.58, 8), -17)
-    journey.LIB["Bastion"] = bastion.KIT
-    for r in json.loads((journey.ROOT / "bastion/szene.json").read_text())["instances"]:
-        if not r.get("hidden") and r["cm"][1] > 2400:
-            site.rows.append(r)
-    site.load(plants)
+def fittings(folder):
     mats = coating.materials(folder / "maps")
     slots = ["Iron", "Enamel", "Primer", "Rubber", "Zinc", "Sodium"]
     bank = {
@@ -111,6 +92,35 @@ def main(folder, plants, width, samples, *views):
         SM_Landing_Bodenlicht=forge.lamp(mats),
     )
     bank["Base"] = forge.pedestal(mats)
+    return models, bank, rocks
+
+
+def main(folder, plants, width, samples, *views):
+    folder, plants = Path(folder), Path(plants)
+    assert folder.is_absolute() and Path(common.ROOT) not in folder.resolve().parents
+    width = int(width)
+    journey.LIB["Landing"] = landing.KIT
+    site = journey.Site("landing")
+    site.delivered = False
+    sc = site.scene
+    setup(sc, int(samples), width)
+    for r in json.loads((journey.ROOT / "landing/szene.json").read_text())["instances"]:
+        if r["mesh"].startswith("SM_Landing_Brust") or r["mesh"] == "SM_Landing_Geroell":
+            continue
+        if r["mesh"].startswith("SM_Landing_Schutzwand"):
+            r["mesh"] = "SM_Landing_Schutzwand"
+        x, y, _z = journey.metres(r["cm"])
+        if r.get("hidden") or y > 201 or y < 87 or x < -45 or x > 30:
+            continue
+        if r["zone"] in ("aussen_deck", "aussen_zufahrt"):
+            site.rows.append(r)
+    site.put("Cult_Kiste", (-30.43, 191.58, 8), -17)
+    journey.LIB["Bastion"] = bastion.KIT
+    for r in json.loads((journey.ROOT / "bastion/szene.json").read_text())["instances"]:
+        if not r.get("hidden") and r["cm"][1] > 2400:
+            site.rows.append(r)
+    site.load(plants)
+    models, bank, rocks = fittings(folder)
     print("Stock", [(k, common.triangles(v)) for k, v in models.items()], flush=True)
     for k, obj in models.items():
         name = "SM_Landing_Schutzwand" if k.isdecimal() else k

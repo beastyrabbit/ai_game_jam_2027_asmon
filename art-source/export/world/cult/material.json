@@ -186,5 +186,281 @@
   ],
   "bumpM": 0.003,
   "bumpStrength": 0.54
+ },
+ "Ref_Rail": {
+  "base": "../beschlaege/Rail_C.png",
+  "normal": "../beschlaege/Rail_N.png",
+  "orm": "../beschlaege/Rail_ORM.png",
+  "colorLinear": [
+   0.92,
+   0.94,
+   0.98
+  ],
+  "metalFactor": 0,
+  "roughnessOffset": 0
+ },
+ "Ref_RailRed": {
+  "base": "../beschlaege/Rail_C.png",
+  "normal": "../beschlaege/Rail_N.png",
+  "orm": "../beschlaege/Rail_ORM.png",
+  "colorLinear": [
+   0.84,
+   0.163,
+   0.068
+  ],
+  "metalFactor": 0,
+  "roughnessOffset": 0
+ },
+ "Ref_Iron": {
+  "base": "../beschlaege/Steel_C.png",
+  "normal": "../beschlaege/Steel_N.png",
+  "orm": "../beschlaege/Steel_ORM.png",
+  "colorLinear": [
+   0.32,
+   0.4,
+   0.48
+  ],
+  "metalFactor": 0.72,
+  "roughnessOffset": 0.06
+ },
+ "Ref_Plate": {
+  "base": "../beschlaege/Steel_C.png",
+  "normal": "../beschlaege/Steel_N.png",
+  "orm": "../beschlaege/Steel_ORM.png",
+  "colorLinear": [
+   0.25,
+   0.33,
+   0.4
+  ],
+  "metalFactor": 0.65,
+  "roughnessOffset": 0.105
+ },
+ "Ref_Primer": {
+  "base": "../beschlaege/Paint_C.png",
+  "normal": "../beschlaege/Paint_N.png",
+  "orm": "../beschlaege/Paint_ORM.png",
+  "colorLinear": [
+   1.42,
+   0.126,
+   0.041
+  ],
+  "metalFactor": 0,
+  "roughnessOffset": 0.025
+ },
+ "Ref_Ochre": {
+  "base": "../beschlaege/Paint_C.png",
+  "normal": "../beschlaege/Paint_N.png",
+  "orm": "../beschlaege/Paint_ORM.png",
+  "colorLinear": [
+   2.34,
+   0.83,
+   0.095
+  ],
+  "metalFactor": 0,
+  "roughnessOffset": 0.01
+ },
+ "Ref_Enamel": {
+  "base": "../beschlaege/Paint_C.png",
+  "normal": "../beschlaege/Paint_N.png",
+  "orm": "../beschlaege/Paint_ORM.png",
+  "colorLinear": [
+   2.27,
+   2.1,
+   1.88
+  ],
+  "metalFactor": 0,
+  "roughnessOffset": 0
+ },
+ "Ref_Scar": {
+  "base": "../beschlaege/Panel_C.png",
+  "normal": "../beschlaege/Panel_N.png",
+  "orm": "../beschlaege/Panel_ORM.png",
+  "colorLinear": [
+   0.85,
+   0.88,
+   0.85
+  ],
+  "metalFactor": 1,
+  "roughnessOffset": 0
+ },
+ "Ref_Rubber": {
+  "base": "../beschlaege/Rubber_C.png",
+  "normal": "../beschlaege/Rubber_N.png",
+  "orm": "../beschlaege/Rubber_ORM.png",
+  "colorLinear": [
+   1,
+   1,
+   1
+  ],
+  "metalFactor": 0,
+  "roughnessOffset": 0
+ },
+ "Ref_Oxide": {
+  "base": "../beschlaege/Oxide_C.png",
+  "normal": "../beschlaege/Oxide_N.png",
+  "orm": "../beschlaege/Oxide_ORM.png",
+  "colorLinear": [
+   1,
+   1,
+   1
+  ],
+  "metalFactor": 0,
+  "roughnessOffset": 0
+ },
+ "Ref_Stone": {
+  "base": "../beschlaege/Stone_C.png",
+  "normal": "../beschlaege/Stone_N.png",
+  "orm": "../beschlaege/Stone_ORM.png",
+  "colorLinear": [
+   1,
+   1,
+   1
+  ],
+  "metalFactor": 0,
+  "roughnessOffset": 0
+ },
+ "Ref_Panel": {
+  "base": "../beschlaege/Panel_C.png",
+  "normal": "../beschlaege/Panel_N.png",
+  "orm": "../beschlaege/Panel_ORM.png",
+  "colorLinear": [
+   1,
+   1,
+   1
+  ],
+  "metalFactor": 1,
+  "roughnessOffset": 0
+ },
+ "Ref_Zinc": {
+  "base": "../beschlaege/Zinc_C.png",
+  "normal": "../beschlaege/Zinc_N.png",
+  "orm": "../beschlaege/Zinc_ORM.png",
+  "colorLinear": [
+   1,
+   1,
+   1
+  ],
+  "metalFactor": 1,
+  "roughnessOffset": 0
+ },
+ "Ref_Cage": {
+  "base": "../beschlaege/Cage_C.png",
+  "normal": "../beschlaege/Cage_N.png",
+  "orm": "../beschlaege/Cage_ORM.png",
+  "colorLinear": [
+   1,
+   1,
+   1
+  ],
+  "metalFactor": 1,
+  "roughnessOffset": 0
+ },
+ "Ref_Collar": {
+  "base": "../beschlaege/Collar_C.png",
+  "normal": "../beschlaege/Cage_N.png",
+  "orm": "../beschlaege/Cage_ORM.png",
+  "colorLinear": [
+   1,
+   1,
+   1
+  ],
+  "metalFactor": 1,
+  "roughnessOffset": 0
+ },
+ "Ref_Tread": {
+  "base": "../beschlaege/Tread_C.png",
+  "normal": "../beschlaege/Tread_N.png",
+  "orm": "../beschlaege/Tread_ORM.png",
+  "colorLinear": [
+   1,
+   1,
+   1
+  ],
+  "metalFactor": 1,
+  "roughnessOffset": 0
+ },
+ "Ref_Flat": {
+  "base": "../beschlaege/Flat_C.png",
+  "normal": "../beschlaege/Flat_N.png",
+  "orm": "../beschlaege/Flat_ORM.png",
+  "colorLinear": [
+   1,
+   1,
+   1
+  ],
+  "metalFactor": 1,
+  "roughnessOffset": 0
+ },
+ "Ref_Hatch": {
+  "base": "../beschlaege/Hatch_C.png",
+  "normal": "../beschlaege/Hatch_N.png",
+  "orm": "../beschlaege/Hatch_ORM.png",
+  "colorLinear": [
+   1,
+   1,
+   1
+  ],
+  "metalFactor": 1,
+  "roughnessOffset": 0
+ },
+ "Ref_Lever": {
+  "base": "../beschlaege/Lever_C.png",
+  "normal": "../beschlaege/Lever_N.png",
+  "orm": "../beschlaege/Lever_ORM.png",
+  "colorLinear": [
+   1,
+   1,
+   1
+  ],
+  "metalFactor": 1,
+  "roughnessOffset": 0
+ },
+ "Ref_Mark7": {
+  "mask": "../beschlaege/Mark7.png",
+  "colorLinear": [
+   0.84,
+   0.74,
+   0.5
+  ],
+  "roughness": 0.56
+ },
+ "Ref_Mark8": {
+  "mask": "../beschlaege/Mark8.png",
+  "colorLinear": [
+   0.84,
+   0.74,
+   0.5
+  ],
+  "roughness": 0.56
+ },
+ "Ref_Mark9": {
+  "mask": "../beschlaege/Mark9.png",
+  "colorLinear": [
+   0.84,
+   0.74,
+   0.5
+  ],
+  "roughness": 0.56
+ },
+ "Ref_Sodium": {
+  "emission": 20,
+  "colorLinear": [
+   1,
+   0.4,
+   0.072
+  ],
+  "roughness": 0.2
+ },
+ "M_Altweiss": {
+  "base": "../fotos/C_Email.png",
+  "control": "../fotos/H_Email.png",
+  "repeatM": 1.2,
+  "tintLinear": [
+   1,
+   0.98,
+   0.92
+  ],
+  "bumpM": 0.019,
+  "bumpStrength": 0.54
  }
 }

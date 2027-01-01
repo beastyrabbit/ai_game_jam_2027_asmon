@@ -7,6 +7,7 @@ import common
 
 # Four metres per UV unit. 'repeat' is the size of one photographic tile in metres.
 RECIPES = {
+    "Altweiss": ("Email", 1.2, (1, 0.98, 0.92)),
     "Bohle": ("Bohle", 2.32, (1, 1, 1)),
     "Emaille": ("Emaille", 0.48, (1, 1, 1)),
     "Blauemaille": ("Emaille", 0.48, (0.039, 0.176, 0.236)),

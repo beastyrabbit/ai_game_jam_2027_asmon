@@ -2,12 +2,12 @@
  "teile": {
   "Deckung": {
    "dreiecke": [
-    1376,
+    1616,
     704,
     144
    ],
    "kollision": 1,
-   "bytes": 65308
+   "bytes": 69196
   },
   "Laufspur": {
    "dreiecke": [
@@ -20,21 +20,21 @@
   },
   "Flicken": {
    "dreiecke": [
-    3196,
+    3724,
     1084,
     252
    ],
    "kollision": 1,
-   "bytes": 102604
+   "bytes": 110268
   },
   "Wellblech": {
    "dreiecke": [
-    420,
+    2100,
     420,
     420
    ],
    "kollision": 1,
-   "bytes": 45516
+   "bytes": 68140
   },
   "Delle": {
    "dreiecke": [
@@ -74,12 +74,12 @@
   },
   "Zeichen": {
    "dreiecke": [
-    3184,
+    7436,
     2092,
     1484
    ],
    "kollision": 1,
-   "bytes": 173868
+   "bytes": 248620
   },
   "Bolzen": {
    "dreiecke": [
@@ -92,39 +92,39 @@
   },
   "Schrift": {
    "dreiecke": [
-    668,
+    764,
     572,
     492
    ],
    "kollision": 1,
-   "bytes": 61116
+   "bytes": 62604
   },
   "Turm": {
    "dreiecke": [
-    1200,
+    5616,
     1200,
     336
    ],
    "kollision": 4,
-   "bytes": 73388
+   "bytes": 130828
   },
   "Leiter": {
    "dreiecke": [
-    980,
+    1316,
     548,
     420
    ],
    "kollision": 2,
-   "bytes": 60972
+   "bytes": 66188
   },
   "Glocke": {
    "dreiecke": [
-    2854,
+    3478,
     1558,
     910
    ],
    "kollision": 1,
-   "bytes": 132444
+   "bytes": 145340
   },
   "Kloeppel": {
    "dreiecke": [
@@ -137,36 +137,36 @@
   },
   "Mauer": {
    "dreiecke": [
-    1276,
+    2860,
     156,
     156
    ],
    "kollision": 1,
-   "bytes": 50876
+   "bytes": 72972
   },
   "Fluegel": {
    "dreiecke": [
-    2656,
+    3184,
     832,
     240
    ],
    "kollision": 1,
-   "bytes": 87196
+   "bytes": 95164
   },
   "Tragwerk": {
    "dreiecke": [
-    12,
+    60,
     12,
     12
    ],
    "kollision": 1,
-   "bytes": 23580
+   "bytes": 24332
   }
  },
- "bytes": 1545048,
+ "bytes": 1761832,
  "instanzen": 18,
  "hof_dreiecke": [
-  30420,
+  44752,
   15308,
   5984
  ]

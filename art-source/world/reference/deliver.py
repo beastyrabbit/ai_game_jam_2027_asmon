@@ -10,6 +10,7 @@ here = Path(__file__).resolve().parent
 sys.path.insert(0, str(here.parent))
 import budget
 import check_install
+import fittings
 from check_states import ART, NOTES, read
 
 
@@ -32,6 +33,14 @@ def update(root, group):
             data["teile"][key] = row
         data["bytes"] = sum(o["bytes"] for o in data["teile"].values())
         layout = read(dest / "hof.json")["instances"] if prefix == "Hoch" else read(dest / "teile.json")
+        if folder == "landing":
+            listed = {i["mesh"] for i in layout}
+            for key in sorted(items):
+                mesh = f"SM_Landing_{key}"
+                if mesh not in listed:
+                    layout.append(dict(layout[0], mesh=mesh, cm=[len(layout) * 800, 0, 0]))
+            write(dest / "teile.json", layout)
+            data["instanzen"] = len(layout)
         data["hof_dreiecke"] = [
             sum(data["teile"][i["mesh"].split("_", 2)[2]]["dreiecke"][lod] for i in layout)
             for lod in range(3)
@@ -43,7 +52,8 @@ def update(root, group):
         for src in (root.parent / "after" / "hochkultur").glob("T_*.png"):
             shutil.copyfile(src, ART / "hochkultur" / src.name)
         for file in ART.glob("*/material.json"):
-            data = read(root.parent / "after" / file.relative_to(ART))
+            data = read(file)
+            data.update(read(root.parent / "after" / file.relative_to(ART)))
             for k, v in recipes.items():
                 if k in data or (
                     file.parent.name in ("quartier", "cult", "descent", "lager")
@@ -56,6 +66,52 @@ def update(root, group):
                 data["M_Stein"]["wear"] = q
                 shutil.copyfile(root.parent / "Wear.png", file.parent / "Wear.png")
             write(file, data)
+    if group == "landung":
+        from PIL import Image
+
+        maps = ART / "beschlaege"
+        maps.mkdir(exist_ok=True)
+        for img in (root / "beschlaege").glob("*.png"):
+            # Preserve the wall artwork and pressed normals, economise on control channels.
+            size = None
+            if img.stem == "Panel_ORM":
+                size = 1024
+            elif img.stem.startswith("Rail_") or img.stem in ("Hatch_N", "Tread_ORM", "Hatch_ORM"):
+                size = 512
+            elif img.stem.startswith("Mark") or img.stem in (
+                "Zinc_N",
+                "Zinc_C",
+                "Flat_N",
+                "Steel_ORM",
+                "Zinc_ORM",
+                "Flat_ORM",
+                "Paint_ORM",
+            ):
+                size = 256
+            if size:
+                with Image.open(img) as im:
+                    im.resize((size, size), Image.Resampling.LANCZOS).save(maps / img.name)
+            else:
+                shutil.copyfile(img, maps / img.name)
+        for folder in ("landing", "cult"):
+            dest = ART / folder / "material.json"
+            data = read(dest)
+            data.update(read(root / "beschlaege.json"))
+            write(dest, data)
+        bastion = ART / "bastion/material.json"
+        shaders = read(bastion)
+        shaders["M_Emaille"] = recipes["M_Emaille"]
+        write(bastion, shaders)
+        manifest = ART / "landing/szene.json"
+        data = read(manifest)
+        fittings.place(data)
+        write(manifest, data)
+    for folder in report:
+        dest = ART / folder / "material.json"
+        data = read(dest)
+        if folder in ("cult", "landing", "bastion", "raeumer", "quartier"):
+            data["M_Altweiss"] = recipes["M_Altweiss"]
+        write(dest, data)
     return report
 
 

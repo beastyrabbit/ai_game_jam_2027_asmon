@@ -82,3 +82,5 @@ Nur für die getrennte Vergleichsszene. [Lizenz Poly Haven](https://polyhaven.co
 OpenAI Codex (gpt-6.3-astra), Python mit Pillow und NumPy, Blender 5.3.1 und Cycles, ImageMagick zur Kontrolle. Neue eigene Prozeduren für Holz, Emaille, Leder, Papier, Bronze, Gummi, Talg, Haut und Chitin. Bestehende CC0-Fotos, DejaVu Sans Bold für Vergleichsbilder und interne Aufstellungen wie zuvor. Kein neuer externer Inhalt und keine Bildgenerierungsanfrage. Erste Lieferung mit Tisch, offenem Geschirr, Besteck, Bänken, Betten, Spinden, Schlafplätzen und Lagerteilen. Die geprüfte Bodenmaske ist in der Materialliste für den Abstieg enthalten.
 
 Zweiter Quartierdurchgang mit denselben Werkzeugen. Von Hand berechnete Falten, Stoffstärke, Kanten und Gebrauchsspuren. Keine Simulation und keine neuen Fremdquellen.
+
+Landedeck und Nordtor mit denselben Werkzeugen. Die freigegebenen Deckteile, das Kabelstück, die Steinchen und die Brüstung aus 92c30bd sind nun im Spielbestand. Quellen und Lizenzen wie für die Deckprobe. Eigene Ergänzungen für Emailleeinlagen, Ziffernvarianten, Halter und Montage. Keine zusätzlichen Fremdquellen.

@@ -3112,7 +3112,7 @@
    "zone": "aussen_deck"
   },
   {
-   "mesh": "SM_Landing_Schutzwand",
+   "mesh": "SM_Landing_Schutzwand07",
    "cm": [
     -2800,
     -19031.0,
@@ -3218,7 +3218,7 @@
    ]
   },
   {
-   "mesh": "SM_Landing_Schutzwand",
+   "mesh": "SM_Landing_Schutzwand09",
    "cm": [
     -2000,
     -19031.0,
@@ -24272,6 +24272,635 @@
    "pitch": 0,
    "roll": 90,
    "zone": "aussen_deck"
+  },
+  {
+   "mesh": "SM_Landing_Geroell",
+   "cm": [
+    -2964,
+    -19112,
+    800.5
+   ],
+   "zone": "aussen_deck",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.29,
+    0.21,
+    0.23
+   ]
+  },
+  {
+   "mesh": "SM_Landing_Geroell",
+   "cm": [
+    -2800,
+    -19112,
+    800.5
+   ],
+   "zone": "aussen_deck",
+   "yaw": -37,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.29,
+    0.21,
+    0.23
+   ]
+  },
+  {
+   "mesh": "SM_Landing_Geroell",
+   "cm": [
+    -2638,
+    -19112,
+    800.5
+   ],
+   "zone": "aussen_deck",
+   "yaw": -74,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.29,
+    0.21,
+    0.23
+   ]
+  },
+  {
+   "mesh": "SM_Landing_Geroell",
+   "cm": [
+    -2390,
+    -19112,
+    800.5
+   ],
+   "zone": "aussen_deck",
+   "yaw": -111,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.29,
+    0.21,
+    0.23
+   ]
+  },
+  {
+   "mesh": "SM_Landing_Geroell",
+   "cm": [
+    -2145,
+    -19112,
+    800.5
+   ],
+   "zone": "aussen_deck",
+   "yaw": -148,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.29,
+    0.21,
+    0.23
+   ]
+  },
+  {
+   "mesh": "SM_Landing_BrustBase",
+   "cm": [
+    -557.14286,
+    2390,
+    2400
+   ],
+   "zone": "aussen_dach",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Landing_BrustRust",
+   "cm": [
+    -557.14286,
+    2392,
+    2433.25
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.9966777408637874,
+    0.93,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Landing_BrustBase",
+   "cm": [
+    -471.42857,
+    2390,
+    2400
+   ],
+   "zone": "aussen_dach",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Landing_BrustSalt",
+   "cm": [
+    -471.42857,
+    2392,
+    2433.25
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.9966777408637874,
+    0.93,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Landing_BrustBeacon",
+   "cm": [
+    -471.42857,
+    2392,
+    2500
+   ],
+   "zone": "aussen_dach",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Landing_BrustBase",
+   "cm": [
+    -385.71429,
+    2390,
+    2400
+   ],
+   "zone": "aussen_dach",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Landing_BrustSalt",
+   "cm": [
+    -385.71429,
+    2392,
+    2433.25
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.9966777408637874,
+    0.93,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Landing_BrustBase",
+   "cm": [
+    -300.0,
+    2390,
+    2400
+   ],
+   "zone": "aussen_dach",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Landing_BrustSalt",
+   "cm": [
+    -300.0,
+    2392,
+    2433.25
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.9966777408637874,
+    0.93,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Landing_BrustBase",
+   "cm": [
+    -214.28571,
+    2390,
+    2400
+   ],
+   "zone": "aussen_dach",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Landing_BrustRust",
+   "cm": [
+    -214.28571,
+    2392,
+    2433.25
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.9966777408637874,
+    0.93,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Landing_BrustBase",
+   "cm": [
+    -128.57143,
+    2390,
+    2400
+   ],
+   "zone": "aussen_dach",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Landing_BrustSalt",
+   "cm": [
+    -128.57143,
+    2392,
+    2433.25
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.9966777408637874,
+    0.93,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Landing_BrustBeacon",
+   "cm": [
+    -128.57143,
+    2392,
+    2500
+   ],
+   "zone": "aussen_dach",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Landing_BrustBase",
+   "cm": [
+    -42.85714,
+    2390,
+    2400
+   ],
+   "zone": "aussen_dach",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Landing_BrustSalt",
+   "cm": [
+    -42.85714,
+    2392,
+    2433.25
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.9966777408637874,
+    0.93,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Landing_BrustBase",
+   "cm": [
+    42.85714,
+    2390,
+    2400
+   ],
+   "zone": "aussen_dach",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Landing_BrustSalt",
+   "cm": [
+    42.85714,
+    2392,
+    2433.25
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.9966777408637874,
+    0.93,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Landing_BrustBase",
+   "cm": [
+    128.57143,
+    2390,
+    2400
+   ],
+   "zone": "aussen_dach",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Landing_BrustSalt",
+   "cm": [
+    128.57143,
+    2392,
+    2433.25
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.9966777408637874,
+    0.93,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Landing_BrustBeacon",
+   "cm": [
+    128.57143,
+    2392,
+    2500
+   ],
+   "zone": "aussen_dach",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Landing_BrustBase",
+   "cm": [
+    214.28571,
+    2390,
+    2400
+   ],
+   "zone": "aussen_dach",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Landing_BrustRust",
+   "cm": [
+    214.28571,
+    2392,
+    2433.25
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.9966777408637874,
+    0.93,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Landing_BrustBase",
+   "cm": [
+    300.0,
+    2390,
+    2400
+   ],
+   "zone": "aussen_dach",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Landing_BrustSalt",
+   "cm": [
+    300.0,
+    2392,
+    2433.25
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.9966777408637874,
+    0.93,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Landing_BrustBase",
+   "cm": [
+    385.71429,
+    2390,
+    2400
+   ],
+   "zone": "aussen_dach",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Landing_BrustSalt",
+   "cm": [
+    385.71429,
+    2392,
+    2433.25
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.9966777408637874,
+    0.93,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Landing_BrustBase",
+   "cm": [
+    471.42857,
+    2390,
+    2400
+   ],
+   "zone": "aussen_dach",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Landing_BrustSalt",
+   "cm": [
+    471.42857,
+    2392,
+    2433.25
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.9966777408637874,
+    0.93,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Landing_BrustBeacon",
+   "cm": [
+    471.42857,
+    2392,
+    2500
+   ],
+   "zone": "aussen_dach",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Landing_BrustBase",
+   "cm": [
+    557.14286,
+    2390,
+    2400
+   ],
+   "zone": "aussen_dach",
+   "yaw": 0,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "mesh": "SM_Landing_BrustRust",
+   "cm": [
+    557.14286,
+    2392,
+    2433.25
+   ],
+   "zone": "aussen_dach",
+   "yaw": -180,
+   "pitch": 0,
+   "roll": 0,
+   "scale": [
+    0.9966777408637874,
+    0.93,
+    1
+   ]
   }
  ],
  "collision": "graybox unless useUCX",
@@ -24675,6 +25304,34 @@
    800,
    1900,
    4600
+  ],
+  "SM_Landing_BrustBase": [
+   420,
+   1100
+  ],
+  "SM_Landing_BrustBeacon": [
+   420,
+   1100
+  ],
+  "SM_Landing_BrustRust": [
+   420,
+   1100
+  ],
+  "SM_Landing_BrustSalt": [
+   420,
+   1100
+  ],
+  "SM_Landing_Geroell": [
+   620,
+   1550
+  ],
+  "SM_Landing_Schutzwand07": [
+   620,
+   1550
+  ],
+  "SM_Landing_Schutzwand09": [
+   620,
+   1550
   ]
  },
  "hatch": {

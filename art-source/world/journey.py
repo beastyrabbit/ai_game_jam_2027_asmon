@@ -102,6 +102,11 @@ class Site:
         for prefix, group in LIB.items():
             batch = {key: builder for key, builder in group.items() if f"SM_{prefix}_{key}" in used}
             self.parts.update({f"SM_{prefix}_{k}": v for k, v in kit.create(batch, self.mats).items()})
+        if getattr(self, "delivered", True) and (ROOT / "beschlaege").is_dir():
+            import fittings
+
+            if used & fittings.PARTS:
+                fittings.preview(ROOT, used, self.parts)
         missing = used - self.parts.keys()
         if missing:
             plantfiles = folder or ROOT.parents[1] / "plants"

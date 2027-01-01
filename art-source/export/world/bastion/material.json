@@ -559,5 +559,29 @@
   "emission": 0.0,
   "roughness": 0.146,
   "metallic": 0.035
+ },
+ "M_Emaille": {
+  "base": "../fotos/C_Emaille.png",
+  "control": "../fotos/H_Emaille.png",
+  "repeatM": 0.48,
+  "tintLinear": [
+   1,
+   1,
+   1
+  ],
+  "bumpM": 0.0008,
+  "bumpStrength": 0.54
+ },
+ "M_Altweiss": {
+  "base": "../fotos/C_Email.png",
+  "control": "../fotos/H_Email.png",
+  "repeatM": 1.2,
+  "tintLinear": [
+   1,
+   0.98,
+   0.92
+  ],
+  "bumpM": 0.019,
+  "bumpStrength": 0.54
  }
 }
