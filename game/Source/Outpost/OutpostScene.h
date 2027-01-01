@@ -681,6 +681,9 @@ public:
 
 	EOutpostTimedTrackPhase GetTimedTrackPhase(FName EventName) const;
 
+	/** True when this scene owns real imported/registered timed-track meshes for EventName (suppresses boss placeholder cubes). */
+	bool HasActiveTimedTrackMeshes(FName EventName) const;
+
 	/** K1: Rotates an unlocked articulation station (clamped to yawLimits/pitchLimits). Returns false if unknown or still locked. */
 	bool SetArticulationAngles(FName Station, float YawDeg, float PitchDeg, bool bImmediate = true);
 	bool IsArticulationUnlocked(FName Station) const;
@@ -1141,6 +1144,7 @@ private:
 	TMap<FName, FTimedTrackRuntimeState> TimedTrackStates;
 	TWeakObjectPtr<AOutpostQuestState> BoundCoreQuestState;
 	FDelegateHandle CoreQuestEventHandle;
+	FDelegateHandle CoreQuestEventResetHandle;
 	bool bCoreOscillationActive = false;
 
 	// Event animation handles (W2)

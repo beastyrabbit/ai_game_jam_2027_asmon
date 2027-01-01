@@ -663,6 +663,7 @@ DECLARE_MULTICAST_DELEGATE_OneParam(FOnOutpostQuestbookChanged, const FString& /
 DECLARE_MULTICAST_DELEGATE(FOnOutpostQuestStateChanged);
 /** Fired for every data-driven K1 core world event (bInstant=true on load or late-join restore, false on live trigger). */
 DECLARE_MULTICAST_DELEGATE_TwoParams(FOnOutpostCoreWorldEvent, FName /*EventName*/, bool /*bInstant*/);
+DECLARE_MULTICAST_DELEGATE_OneParam(FOnOutpostCoreWorldEventReset, FName /*EventName*/);
 /** Fired whenever the I6c ending horizon beacons change (after H9-11, before H9-12). */
 DECLARE_MULTICAST_DELEGATE_OneParam(FOnOutpostEndingHorizonChanged, const FOutpostEndingHorizonState& /*HorizonState*/);
 
@@ -716,6 +717,9 @@ public:
 	 * - Savegame restore and late-join initial replication fire with bInstant=true (apply without playing animation).
 	 */
 	FOnOutpostCoreWorldEvent& OnCoreWorldEvent() { return CoreWorldEventDelegate; }
+
+	/** Fires when a previously applied core world event is reverted (e.g. h8_brood_release on boss wipe reset). */
+	FOnOutpostCoreWorldEventReset& OnCoreWorldEventReset() { return CoreWorldEventResetDelegate; }
 
 	/** Fires when the 3 I6c ending horizon beacons light up (h9_forbearance, h9_deep_kindness, h9_safe_arrival). */
 	FOnOutpostEndingHorizonChanged& OnEndingHorizonChanged() { return EndingHorizonChangedEvent; }
@@ -775,6 +779,7 @@ private:
 	bool bHasReceivedInitialCoreEvents = false;
 	FOnOutpostQuestStateChanged QuestStateChangedEvent;
 	FOnOutpostCoreWorldEvent CoreWorldEventDelegate;
+	FOnOutpostCoreWorldEventReset CoreWorldEventResetDelegate;
 	FOnOutpostEndingHorizonChanged EndingHorizonChangedEvent;
 };
 
@@ -882,9 +887,12 @@ public:
 	// --- Auftrag K1: Generic core world events & data-driven supply crates (zero hardcoded event names) ---
 	/** Fires any named core.json event on the server, replicates it to all clients & late joiners, and persists it. Never blocks quests. */
 	bool TriggerCoreWorldEvent(FName EventName, bool bInstant = false);
+	/** Reverts a previously triggered core world event (e.g. h8_brood_release on boss wipe reset) across quest state and OutpostScene. */
+	bool ResetCoreWorldEvent(FName EventName);
 	bool HasCoreWorldEvent(FName EventName) const;
 	void GetAppliedCoreWorldEvents(TArray<FName>& OutEvents) const { OutEvents = AppliedCoreWorldEvents; }
 	FOnOutpostCoreWorldEvent& OnCoreWorldEvent() { return CoreWorldEventDelegate; }
+	FOnOutpostCoreWorldEventReset& OnCoreWorldEventReset() { return CoreWorldEventResetDelegate; }
 
 	/** Fires when the 3 I6c ending horizon beacons light up (h9_forbearance, h9_deep_kindness, h9_safe_arrival). */
 	FOnOutpostEndingHorizonChanged& OnEndingHorizonChanged() { return EndingHorizonChangedEvent; }
@@ -1162,6 +1170,7 @@ private:
 	TArray<FOutpostTriggeredWorldEvent> TriggeredWorldEvents;
 	TArray<FName> AppliedCoreWorldEvents;
 	FOnOutpostCoreWorldEvent CoreWorldEventDelegate;
+	FOnOutpostCoreWorldEventReset CoreWorldEventResetDelegate;
 	TArray<TWeakObjectPtr<AOutpostEnemy>> ManagedQuestEnemies;
 	FString PrimarySavedPlayerKey;
 	bool bAutoSaveEnabled = true;

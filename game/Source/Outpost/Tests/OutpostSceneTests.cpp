@@ -16,7 +16,9 @@
 #include "Misc/AutomationTest.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "OutpostBoss.h"
 #include "OutpostGraybox.h"
+#include "OutpostQuest.h"
 #include "OutpostScene.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -1523,6 +1525,122 @@ bool FOutpostSceneH8BroodReleaseRingfallTest::RunTest(const FString&)
 			TestTrue(TEXT("ResetTimedTrackEvent from After"), Scene->ResetTimedTrackEvent(TEXT("h8_brood_release")));
 			TestTrue(TEXT("Cave arch 133 restored from After"), CaveComps[133]->IsVisible());
 			TestFalse(TEXT("Ground pile 0 hidden after reset"), BastionComps[200]->IsVisible());
+		}
+
+		GEngine->DestroyWorldContext(TestWorld);
+		TestWorld->DestroyWorld(false);
+	}
+	GI->Shutdown();
+	GI->RemoveFromRoot();
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostSceneH8BroodReleaseCrossSystemSyncTest,
+	"Outpost.Scene.H8BroodReleaseCrossSystemSyncAndReset",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostSceneH8BroodReleaseCrossSystemSyncTest::RunTest(const FString&)
+{
+	// End-to-end seam test verifying AOutpostBroodReleaseState <-> UOutpostQuestSubsystem <-> AOutpostQuestState <-> AOutpostScene:
+	// 1) Single event name "h8_brood_release" fires strictly once.
+	// 2) Boss encounter reset reverts BOTH quest state AND OutpostScene back to Reset (arch/lights restored).
+	// 3) Re-triggering after reset cleanly enters Release/After again.
+	FOutpostCoreConfig Cfg;
+	FOutpostTimedTrackEventDef& Ev = Cfg.TimedTrackEvents.Add(OutpostBossRules::BroodReleaseWorldEventName);
+	Ev.EventName = OutpostBossRules::BroodReleaseWorldEventName;
+	Ev.DurationSec = 1.59f;
+	Ev.CaveIndices = { 133 };
+	Ev.CaveLightIndices = { 50 };
+	Ev.ResetSwitches.bIntact = true;
+	Ev.ResetSwitches.Hide = { TEXT("ring_torn") };
+	Ev.ReleaseSwitches.bIntact = false;
+	Ev.ReleaseSwitches.Show = { TEXT("ring_torn") };
+	Ev.AfterSwitches.bIntact = false;
+	Ev.AfterSwitches.Show = { TEXT("ring_torn") };
+	FOutpostTimedTrackDef Track;
+	Track.SourceIndex = 133;
+	Track.InstanceIndex = 100;
+	Track.GroundIndex = 200;
+	FOutpostTimedTrackKey K0; K0.TimeSec = 0.0f;  K0.Location = FVector(-1500.f, 1800.f, -1500.f);
+	FOutpostTimedTrackKey K1; K1.TimeSec = 1.59f; K1.Location = FVector(-1500.f, 1800.f, -2600.f);
+	Track.Keys = { K0, K1 };
+	Ev.Tracks.Add(Track);
+
+	UGameInstance* GI = NewObject<UGameInstance>(GEngine);
+	GI->AddToRoot();
+	GI->Init();
+	UWorld* TestWorld = UWorld::CreateWorld(EWorldType::Game, false, TEXT("OutpostH8SeamTestWorld"));
+	if (TestNotNull(TEXT("H8 seam test world created"), TestWorld))
+	{
+		TestWorld->SetGameInstance(GI);
+		FWorldContext& WC = GEngine->CreateNewWorldContext(EWorldType::Game);
+		WC.SetCurrentWorld(TestWorld);
+		TestWorld->InitializeActorsForPlay(FURL());
+
+		FActorSpawnParameters Params;
+		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		AOutpostScene* Scene = TestWorld->SpawnActor<AOutpostScene>(FVector::ZeroVector, FRotator::ZeroRotator, Params);
+		AOutpostBroodReleaseState* Release = AOutpostBroodReleaseState::FindOrSpawn(TestWorld);
+		UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(TestWorld);
+
+		if (TestNotNull(TEXT("Scene spawned"), Scene)
+			&& TestNotNull(TEXT("BroodReleaseState spawned"), Release)
+			&& TestNotNull(TEXT("QuestSubsystem available"), QuestSys))
+		{
+			TMap<int32, UStaticMeshComponent*> BastionComps, CaveComps;
+			TMap<int32, ULocalLightComponent*> CaveLights;
+			TMap<FName, TArray<UStaticMeshComponent*>> SwitchComps;
+
+			auto MakeComp = [&](bool bBlocking) -> UStaticMeshComponent*
+			{
+				UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(Scene);
+				C->SetMobility(EComponentMobility::Movable);
+				C->SetupAttachment(Scene->GetRootComponent());
+				C->SetCollisionEnabled(bBlocking ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+				C->RegisterComponent();
+				return C;
+			};
+			BastionComps.Add(100, MakeComp(false));
+			BastionComps.Add(200, MakeComp(false));
+			CaveComps.Add(133, MakeComp(true));
+			UPointLightComponent* Light = NewObject<UPointLightComponent>(Scene);
+			Light->SetMobility(EComponentMobility::Movable);
+			Light->SetupAttachment(Scene->GetRootComponent());
+			Light->RegisterComponent();
+			CaveLights.Add(50, Light);
+			SwitchComps.FindOrAdd(TEXT("ring_torn")).Add(MakeComp(false));
+
+			Scene->RegisterTimedTrackSetupForTests(Cfg, BastionComps, CaveComps, CaveLights, SwitchComps);
+			TestTrue(TEXT("Scene reports active timed-track meshes for h8_brood_release"),
+				Scene->HasActiveTimedTrackMeshes(OutpostBossRules::BroodReleaseWorldEventName));
+
+			// 1. Trigger once via Boss release actor -> propagates to QuestSubsystem AND OutpostScene!
+			TestTrue(TEXT("First TriggerReleaseOnServer succeeds"), Release->TriggerReleaseOnServer(false));
+			TestFalse(TEXT("Second TriggerReleaseOnServer is idempotent (fires strictly once)"), Release->TriggerReleaseOnServer(false));
+			TestEqual(TEXT("ServerTriggerCount == 1"), Release->GetServerTriggerCount(), 1);
+			TestTrue(TEXT("QuestSubsystem recorded h8_brood_release"), QuestSys->HasCoreWorldEvent(OutpostBossRules::BroodReleaseWorldEventName));
+			TestTrue(TEXT("OutpostScene applied h8_brood_release"), Scene->HasCoreEventBeenApplied(OutpostBossRules::BroodReleaseWorldEventName));
+			TestFalse(TEXT("Cave arch hidden after release"), CaveComps[133]->IsVisible());
+			TestFalse(TEXT("Cave light off after release"), Light->IsVisible());
+
+			// 2. Boss wipe reset reverts ALL THREE systems cleanly back to intact start state!
+			Release->ResetReleaseOnServer();
+			TestFalse(TEXT("BroodReleaseState reverted to intact"), Release->IsReleased());
+			TestFalse(TEXT("QuestSubsystem removed h8_brood_release on reset"), QuestSys->HasCoreWorldEvent(OutpostBossRules::BroodReleaseWorldEventName));
+			TestFalse(TEXT("OutpostScene cleared h8_brood_release on reset"), Scene->HasCoreEventBeenApplied(OutpostBossRules::BroodReleaseWorldEventName));
+			TestEqual(TEXT("OutpostScene timed track phase reverted to Reset"),
+				static_cast<uint8>(Scene->GetTimedTrackPhase(OutpostBossRules::BroodReleaseWorldEventName)),
+				static_cast<uint8>(EOutpostTimedTrackPhase::Reset));
+			TestTrue(TEXT("Cave arch restored visible after reset"), CaveComps[133]->IsVisible());
+			TestTrue(TEXT("Cave light restored on after reset"), Light->IsVisible());
+
+			// 3. Second victory after reset fires cleanly again!
+			TestTrue(TEXT("TriggerReleaseOnServer succeeds again after reset"), Release->TriggerReleaseOnServer(true));
+			TestTrue(TEXT("QuestSubsystem re-recorded h8_brood_release"), QuestSys->HasCoreWorldEvent(OutpostBossRules::BroodReleaseWorldEventName));
+			TestEqual(TEXT("OutpostScene entered After immediately on instant trigger"),
+				static_cast<uint8>(Scene->GetTimedTrackPhase(OutpostBossRules::BroodReleaseWorldEventName)),
+				static_cast<uint8>(EOutpostTimedTrackPhase::After));
 		}
 
 		GEngine->DestroyWorldContext(TestWorld);

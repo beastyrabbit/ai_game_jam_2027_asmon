@@ -163,6 +163,12 @@ public:
 	/** Synchronizes cached weapon magazine capacities with the active PlayerState inventory loadout. */
 	void SyncAmmoWithInventory();
 
+	/** Returns the effective maximum reserve ammo for SlotIndex (0=main, 1=sidearm), or -1 when unlimited. */
+	int32 ResolveEffectiveMaxReserveForSlot(int32 SlotIndex) const;
+
+	/** Server: refills reserve ammo of all carried weapons with finite reserve (used by boss arena ammo crates). */
+	bool RefillCarriedWeaponReservesOnServer();
+
 	/** Returns the inventory InstanceId currently backing slot 0 (main) or slot 1 (sidearm), or 0 without inventory. */
 	int64 GetActiveWeaponInstanceId(int32 SlotIndex) const;
 

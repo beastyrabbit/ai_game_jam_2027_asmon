@@ -4345,6 +4345,8 @@ bool AOutpostScene::TriggerTimedTrackEvent(FName EventName, bool bImmediate, dou
 		// Authority replicates exact server start timestamp so late joiners mid-fall compute the exact same elapsed time.
 		if (AOutpostGameState* GS = GetWorld() ? GetWorld()->GetGameState<AOutpostGameState>() : nullptr; GS && GS->HasAuthority())
 		{
+			GS->ClearSceneSwitchesWithPrefix(FString::Printf(TEXT("TimedEventReset:%s"), *EventName.ToString()));
+			GS->ClearSceneSwitchesWithPrefix(FString::Printf(TEXT("TimedEventStart:%s:"), *EventName.ToString()));
 			const int64 StartMs = FMath::Max<int64>(0, FMath::RoundToInt64(Runtime.StartServerTime * 1000.0));
 			GS->SetSceneSwitch(FName(*FString::Printf(TEXT("TimedEventStart:%s:%lld"), *EventName.ToString(), StartMs)), true);
 		}
@@ -4384,6 +4386,8 @@ bool AOutpostScene::TriggerTimedTrackEventOnServer(UWorld* World, FName EventNam
 	const double ServerNow = Scene->GetSharedServerTimeSeconds();
 	if (AOutpostGameState* GS = World->GetGameState<AOutpostGameState>(); GS && GS->HasAuthority())
 	{
+		GS->ClearSceneSwitchesWithPrefix(FString::Printf(TEXT("TimedEventReset:%s"), *EventName.ToString()));
+		GS->ClearSceneSwitchesWithPrefix(FString::Printf(TEXT("TimedEventStart:%s:"), *EventName.ToString()));
 		const int64 StartMs = FMath::Max<int64>(0, FMath::RoundToInt64(ServerNow * 1000.0));
 		GS->SetSceneSwitch(FName(*FString::Printf(TEXT("TimedEventStart:%s:%lld"), *EventName.ToString(), StartMs)), true);
 		return true;
@@ -4404,8 +4408,8 @@ bool AOutpostScene::ResetTimedTrackEventOnServer(UWorld* World, FName EventName)
 	}
 	if (AOutpostGameState* GS = World->GetGameState<AOutpostGameState>(); GS && GS->HasAuthority())
 	{
+		GS->ClearSceneSwitchesWithPrefix(FString::Printf(TEXT("TimedEventStart:%s:"), *EventName.ToString()));
 		GS->SetSceneSwitch(FName(*FString::Printf(TEXT("TimedEventReset:%s"), *EventName.ToString())), true);
-		return true;
 	}
 	return Scene->ResetTimedTrackEvent(EventName);
 }
@@ -4417,6 +4421,23 @@ EOutpostTimedTrackPhase AOutpostScene::GetTimedTrackPhase(FName EventName) const
 		return St->Phase;
 	}
 	return EOutpostTimedTrackPhase::Reset;
+}
+
+bool AOutpostScene::HasActiveTimedTrackMeshes(FName EventName) const
+{
+	const FOutpostTimedTrackEventDef* Def = CoreConfig.TimedTrackEvents.Find(EventName);
+	if (!Def || BastionTimedTrackComps.IsEmpty())
+	{
+		return false;
+	}
+	for (const FOutpostTimedTrackDef& Tr : Def->Tracks)
+	{
+		if (BastionTimedTrackComps.Contains(Tr.InstanceIndex) || BastionTimedTrackComps.Contains(Tr.GroundIndex))
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 void AOutpostScene::UpdateTimedTrackEvents()
@@ -4590,6 +4611,17 @@ void AOutpostScene::BindCoreQuestStateListener()
 	{
 		ApplyCoreEvent(EventName, bInstant);
 	});
+	CoreQuestEventResetHandle = QuestState->OnCoreWorldEventReset().AddWeakLambda(this, [this](FName EventName)
+	{
+		if (CoreConfig.TimedTrackEvents.Contains(EventName))
+		{
+			ResetTimedTrackEvent(EventName);
+		}
+		else
+		{
+			AppliedCoreEvents.Remove(EventName);
+		}
+	});
 	// Replay any already-applied core events immediately without replaying animations (save load / late join).
 	for (const FName Ev : QuestState->GetAppliedCoreEvents())
 	{
@@ -4602,11 +4634,19 @@ void AOutpostScene::BindCoreQuestStateListener()
 
 void AOutpostScene::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
-	if (AOutpostQuestState* QuestState = BoundCoreQuestState.Get(); QuestState && CoreQuestEventHandle.IsValid())
+	if (AOutpostQuestState* QuestState = BoundCoreQuestState.Get())
 	{
-		QuestState->OnCoreWorldEvent().Remove(CoreQuestEventHandle);
+		if (CoreQuestEventHandle.IsValid())
+		{
+			QuestState->OnCoreWorldEvent().Remove(CoreQuestEventHandle);
+		}
+		if (CoreQuestEventResetHandle.IsValid())
+		{
+			QuestState->OnCoreWorldEventReset().Remove(CoreQuestEventResetHandle);
+		}
 	}
 	CoreQuestEventHandle.Reset();
+	CoreQuestEventResetHandle.Reset();
 	BoundCoreQuestState.Reset();
 	Super::EndPlay(EndPlayReason);
 }

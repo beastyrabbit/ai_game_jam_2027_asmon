@@ -1619,7 +1619,6 @@ void AOutpostQuestState::SetAppliedCoreEvents(const TArray<FName>& InEvents, boo
 	AppliedCoreEvents = InEvents;
 	if (AppliedCoreEvents.IsEmpty())
 	{
-		NotifiedCoreEvents.Reset();
 		bHasReceivedInitialCoreEvents = false;
 	}
 	ForceNetUpdate();
@@ -1628,6 +1627,21 @@ void AOutpostQuestState::SetAppliedCoreEvents(const TArray<FName>& InEvents, boo
 
 void AOutpostQuestState::DispatchPendingCoreEvents(bool bInstant)
 {
+	// First revert any previously notified core events that were removed (e.g. h8_brood_release on boss encounter reset).
+	TArray<FName> RemovedEvents;
+	for (FName PrevEvent : NotifiedCoreEvents)
+	{
+		if (!AppliedCoreEvents.Contains(PrevEvent))
+		{
+			RemovedEvents.Add(PrevEvent);
+		}
+	}
+	for (FName RemovedEvent : RemovedEvents)
+	{
+		NotifiedCoreEvents.Remove(RemovedEvent);
+		CoreWorldEventResetDelegate.Broadcast(RemovedEvent);
+	}
+
 	for (FName EventName : AppliedCoreEvents)
 	{
 		if (EventName.IsNone() || NotifiedCoreEvents.Contains(EventName))
@@ -1644,11 +1658,6 @@ void AOutpostQuestState::OnRep_AppliedCoreEvents()
 	// Late joiners receive all pre-existing events on initial replication with bInstant=true (no replay animation).
 	const bool bIsInitialLateJoinSync = !bHasReceivedInitialCoreEvents;
 	bHasReceivedInitialCoreEvents = true;
-	if (AppliedCoreEvents.IsEmpty())
-	{
-		NotifiedCoreEvents.Reset();
-		return;
-	}
 	DispatchPendingCoreEvents(bIsInitialLateJoinSync);
 }
 
@@ -4551,6 +4560,26 @@ bool UOutpostQuestSubsystem::TriggerCoreWorldEvent(FName EventName, bool bInstan
 	}
 	bStateDirty = true;
 	return true;
+}
+
+bool UOutpostQuestSubsystem::ResetCoreWorldEvent(FName EventName)
+{
+	if (!IsServerWorld() || EventName.IsNone())
+	{
+		return false;
+	}
+	const bool bWasApplied = AppliedCoreWorldEvents.Remove(EventName) > 0;
+	EnsureQuestStateActor();
+	if (AOutpostQuestState* State = QuestStateActor.Get())
+	{
+		State->SetAppliedCoreEvents(AppliedCoreWorldEvents, true);
+	}
+	if (bWasApplied)
+	{
+		CoreWorldEventResetDelegate.Broadcast(EventName);
+		bStateDirty = true;
+	}
+	return bWasApplied;
 }
 
 bool UOutpostQuestSubsystem::HasCoreWorldEvent(FName EventName) const

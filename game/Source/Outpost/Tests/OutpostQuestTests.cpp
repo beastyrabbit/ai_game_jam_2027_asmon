@@ -2599,11 +2599,11 @@ bool FOutpostQuestReviewRound4Findings1To3Test::RunTest(const FString& Parameter
 		return false;
 	}
 	Char->SetPlayerState(PS);
+	const FString Key = UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(Char);
 	if (UOutpostInventoryComponent* Inv = AOutpostPlayerState::FindInventory(Char))
 	{
-		Inv->InitializeStarterLoadoutIfEmpty();
+		Inv->InitializeLoadout(Key, false);
 	}
-	const FString Key = UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(Char);
 	QuestSys->RegisterOrRestorePlayer(Key, 0);
 
 	// --- Finding 1a: Dying during H7 Patience pause preserves bWaitingForResume and does NOT revert to Stage 0 ---
@@ -2624,7 +2624,7 @@ bool FOutpostQuestReviewRound4Findings1To3Test::RunTest(const FString& Parameter
 	TestEqual(TEXT("Finding 1a: StageIndex unchanged during Patience pause"), QuestSys->GetWaveState().CurrentStageIndex, PauseStageBeforeDeath);
 
 	// Bring player back up.
-	Char->RespawnAtStart();
+	Char->CompleteReviveAtLocation(Char->GetActorLocation(), 1.0f, true);
 	TestTrue(TEXT("Player stood back up"), Char->IsAlive());
 
 	// --- Finding 3: Patience arrives with 75/600 ammo immediately on handover (even when bPatienceUnlocked was false) ---
@@ -2672,7 +2672,7 @@ bool FOutpostQuestReviewRound4Findings1To3Test::RunTest(const FString& Parameter
 	TestTrue(TEXT("Finding 1b: Wave did NOT restart while player is still downed"), QuestSys->GetWaveState().bFailed);
 
 	// Now stand the player back up -> wave restarts cleanly at Stage 2 after retry delay!
-	Char->RespawnAtStart();
+	Char->CompleteReviveAtLocation(Char->GetActorLocation(), 1.0f, true);
 	TestTrue(TEXT("Player stood back up after Stage 2 wipe"), Char->IsAlive());
 	for (int32 i = 0; i < 60 && QuestSys->GetWaveState().bFailed; ++i)
 	{
@@ -3072,7 +3072,7 @@ bool FOutpostQuestReviewRound4Findings7To9Test::RunTest(const FString& Parameter
 	if (const AOutpostQuestState* QSActor = AOutpostQuestState::Find(World))
 	{
 		TestEqual(TEXT("Finding 9: Replicated subtitle channel received visible Wave.Failed notice"),
-			QSActor->GetActiveSubtitle().LineId, FName(TEXT("Wave.Failed")));
+			QSActor->GetDialogState().LineId, FName(TEXT("Wave.Failed")));
 	}
 
 	WorldWrapper.DestroyTestWorld(false);

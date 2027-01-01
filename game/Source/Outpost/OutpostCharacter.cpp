@@ -974,6 +974,71 @@ void AOutpostCharacter::SyncAmmoWithInventory()
 	}
 }
 
+int32 AOutpostCharacter::ResolveEffectiveMaxReserveForSlot(int32 SlotIndex) const
+{
+	const bool bIsSidearm = (SlotIndex == 1);
+	const FOutpostWeaponDef& Def = WeaponForSlot(SlotIndex);
+	if (bIsSidearm)
+	{
+		return Def.Reserve;
+	}
+	if (Def.Reserve >= 0)
+	{
+		return Def.Reserve;
+	}
+	const AOutpostGameState* GS = GetWorld() ? GetWorld()->GetGameState<AOutpostGameState>() : nullptr;
+	if (GS && !GS->IsUsingGraybox())
+	{
+		return -1; // Shooting range intentionally keeps unlimited main-weapon reserve.
+	}
+	return FMath::Max(1, GetEffectiveMagazineCapacity(SlotIndex)) * 8;
+}
+
+bool AOutpostCharacter::RefillCarriedWeaponReservesOnServer()
+{
+	if (!HasAuthority())
+	{
+		return false;
+	}
+	SyncAmmoWithInventory();
+	if (Ammo.Num() < 2)
+	{
+		return false;
+	}
+
+	UOutpostInventoryComponent* Inv = AOutpostPlayerState::FindInventory(this);
+	bool bRefilledAnySlot = false;
+	for (int32 Slot = 0; Slot < 2; ++Slot)
+	{
+		if (Slot == 0 && !HasEquippedMainWeapon())
+		{
+			continue;
+		}
+		const int32 TargetReserve = ResolveEffectiveMaxReserveForSlot(Slot);
+		if (TargetReserve < 0)
+		{
+			continue; // Unlimited sidearm / shooting-range reserve never needs refilling.
+		}
+		const int64 InstId = GetActiveWeaponInstanceId(Slot);
+		const int32 NewReserve = FMath::Max(Ammo[Slot].Reserve, TargetReserve);
+		Ammo[Slot].Reserve = NewReserve;
+		bRefilledAnySlot = true;
+		if (InstId > 0)
+		{
+			AmmoByInstanceId.Add(InstId, Ammo[Slot]);
+			if (Inv)
+			{
+				int32 InvMag = Ammo[Slot].Magazine;
+				int32 InvRes = 0;
+				Inv->GetItemAmmo(InstId, InvMag, InvRes);
+				Inv->SetItemAmmo(InstId, Ammo[Slot].Magazine, FMath::Max(InvRes, NewReserve), true);
+			}
+		}
+		ClientAmmo(static_cast<uint8>(Slot), InstId, Ammo[Slot].Magazine, Ammo[Slot].Reserve);
+	}
+	return bRefilledAnySlot;
+}
+
 void AOutpostCharacter::BindInputRouter()
 {
 	if (!RouterActionHandles.IsEmpty() || InputResetHandle.IsValid())
