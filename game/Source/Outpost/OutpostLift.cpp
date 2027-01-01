@@ -1,10 +1,12 @@
 #include "OutpostLift.h"
 
+#include "Components/CapsuleComponent.h"
 #include "Components/PrimitiveComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/Character.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/GameStateBase.h"
 #include "GameFramework/Pawn.h"
 #include "HAL/IConsoleManager.h"
@@ -531,13 +533,102 @@ void AOutpostLift::ReapplyDoorAndGateStates()
 	}
 }
 
+void AOutpostLift::CarryUnbasedCabinPawns(const FVector& OldCabinPos, const FVector& NewCabinPos)
+{
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return;
+	}
+	const FVector Delta = NewCabinPos - OldCabinPos;
+	if (Delta.IsNearlyZero(0.01f))
+	{
+		return;
+	}
+
+	for (TActorIterator<APawn> It(World); It; ++It)
+	{
+		APawn* Pawn = *It;
+		if (!Pawn || Pawn->IsActorBeingDestroyed() || Pawn->GetLocalRole() == ROLE_SimulatedProxy)
+		{
+			continue;
+		}
+		// Never touch pawns belonging to another group when this lift ignores them.
+		if (FloorComponent && FloorComponent->GetMoveIgnoreActors().Contains(Pawn))
+		{
+			continue;
+		}
+		const FVector PawnLoc = Pawn->GetActorLocation();
+		if (!OutpostLiftRules::IsPointInsideCabin(OldCabinPos, PawnLoc))
+		{
+			continue;
+		}
+
+		const ACharacter* Char = Cast<ACharacter>(Pawn);
+		const UCharacterMovementComponent* CMC = Char ? Char->GetCharacterMovement() : nullptr;
+		const float HalfHeight = (Char && Char->GetCapsuleComponent())
+			? Char->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()
+			: 92.f;
+
+		// Controlled characters standing on LiftFloor are carried natively by UCharacterMovementComponent::UpdateBasedMovement.
+		const bool bNativeBasedRide = CMC != nullptr
+			&& CMC->IsMovingOnGround()
+			&& CMC->GetMovementBase() == FloorComponent
+			&& (Char->GetController() != nullptr || CMC->bRunPhysicsWithNoController);
+
+		if (bNativeBasedRide)
+		{
+			// Safety guard only: if fast upward cabin motion ever encroaches past the feet before CMC ticks, lift above floor.
+			const float MinSafeZ = NewCabinPos.Z + HalfHeight + 1.f;
+			if (PawnLoc.Z + Delta.Z < MinSafeZ - 4.f)
+			{
+				FVector Clamped = PawnLoc;
+				Clamped.Z = MinSafeZ;
+				Pawn->SetActorLocation(Clamped, false, nullptr, ETeleportType::None);
+			}
+			continue;
+		}
+
+		// Controlled character jumping inside the moving cabin (MOVE_Falling):
+		// UE's GetImpartedMovementBaseVelocity already imparts base velocity on jump when available;
+		// NEVER add Delta.Z on top of a live jump trajectory (prevents double vertical boost).
+		// Only keep horizontal cabin tracking and prevent the fast-rising floor (+414 cm/s Z) from encroaching past feet.
+		const bool bControlledAirborne = CMC != nullptr
+			&& CMC->IsFalling()
+			&& (Char->GetController() != nullptr || CMC->bRunPhysicsWithNoController);
+		if (bControlledAirborne)
+		{
+			FVector GuardedLoc = PawnLoc + FVector(Delta.X, Delta.Y, 0.f);
+			const float MinFloorZ = NewCabinPos.Z + HalfHeight + 2.f;
+			if (GuardedLoc.Z < MinFloorZ)
+			{
+				GuardedLoc.Z = MinFloorZ;
+			}
+			Pawn->SetActorLocation(GuardedLoc, false, nullptr, ETeleportType::None);
+			continue;
+		}
+
+		// Carry unpossessed players and non-controller companions smoothly with the cabin
+		// so fast upward travel (+414 cm/s Z) never passes through their feet or drops them into the shaft.
+		FVector CarriedLoc = PawnLoc + Delta;
+		const float MinFloorZ = NewCabinPos.Z + HalfHeight + 2.f;
+		if (CarriedLoc.Z < MinFloorZ)
+		{
+			CarriedLoc.Z = MinFloorZ;
+		}
+		Pawn->SetActorLocation(CarriedLoc, false, nullptr, ETeleportType::None);
+	}
+}
+
 void AOutpostLift::ApplyStateAtTime(double ServerTime)
 {
+	const FVector OldPos = GetActorLocation();
 	const FVector TargetPos = GetCabinLocationAtServerTime(ServerTime);
 	// ETeleportType::None preserves velocity/delta continuity so UE's UpdateBasedMovement carries characters smoothly without jitter.
-	if (!GetActorLocation().Equals(TargetPos, 0.05f))
+	if (!OldPos.Equals(TargetPos, 0.05f))
 	{
 		SetActorLocation(TargetPos, false, nullptr, ETeleportType::None);
+		CarryUnbasedCabinPawns(OldPos, TargetPos);
 	}
 
 	bool bBottomOpen = false, bTopOpen = false;
@@ -884,6 +975,44 @@ void AOutpostLift::BoardCompanionsIntoCabin()
 	}
 }
 
+void AOutpostLift::DisembarkCompanionsIntoPorterHall()
+{
+	UWorld* World = GetWorld();
+	if (!World || GroupCompanions.IsEmpty())
+	{
+		return;
+	}
+	const FVector CabinPos = GetActorLocation();
+	const FTransform BaseExit = GetSafeTopExitTransform();
+	int32 Slot = 0;
+	for (const TWeakObjectPtr<APawn>& WeakComp : GroupCompanions)
+	{
+		APawn* Companion = WeakComp.Get();
+		if (!Companion || Companion->IsActorBeingDestroyed())
+		{
+			continue;
+		}
+		if (!OutpostLiftRules::IsPointInsideCabin(CabinPos, Companion->GetActorLocation()))
+		{
+			continue;
+		}
+		const int32 LateralStep = (Slot + 1) / 2;
+		const float LateralSign = (Slot % 2 == 1) ? 1.f : -1.f;
+		const FVector Desired = BaseExit.GetLocation() + FVector(Slot > 0 ? LateralSign * LateralStep * 90.f : 0.f, -90.f, 0.f);
+		Slot++;
+		FVector SafeSpot = Desired;
+		const FRotator Rot = Companion->GetActorRotation();
+		if (!World->FindTeleportSpot(Companion, SafeSpot, Rot) || OutpostLiftRules::IsPointInsideCabin(CabinPos, SafeSpot))
+		{
+			SafeSpot = Desired;
+		}
+		if (!Companion->TeleportTo(SafeSpot, Rot, false, true))
+		{
+			Companion->SetActorLocation(SafeSpot, false, nullptr, ETeleportType::TeleportPhysics);
+		}
+	}
+}
+
 bool AOutpostLift::PushActorsClearOfCabinDoors(bool bClosingBottomDoor)
 {
 	UWorld* World = GetWorld();
@@ -1041,8 +1170,12 @@ void AOutpostLift::StepLift(double ServerTime, float DeltaSeconds)
 		{
 			NetState.Phase = EOutpostLiftPhase::ArrivedAtTop;
 			ReturnGraceElapsed = 0.f;
+			// Move cabin to final top transform BEFORE disembarking companions so Porter-hall exit is computed at top.
+			ApplyStateAtTime(ServerTime);
+			DisembarkCompanionsIntoPorterHall();
 			PersistTopArrivalCheckpoint();
 			ForceNetUpdate();
+			return;
 		}
 	}
 	else if (NetState.Phase == EOutpostLiftPhase::ArrivedAtTop)

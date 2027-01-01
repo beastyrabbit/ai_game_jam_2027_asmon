@@ -548,6 +548,16 @@ bool UOutpostItemDatabase::LoadFromFile(const FString& FilePath, FString* OutErr
 		}
 		double ZoomD = 1.0, MagMultD = 1.0;
 		if ((*Obj)->TryGetNumberField(TEXT("zoom"), ZoomD)) { Def.Zoom = static_cast<float>(ZoomD); }
+		if ((*Obj)->TryGetBoolField(TEXT("lookThrough"), Def.bLookThrough))
+		{
+			Def.bHasLookThroughField = true;
+		}
+		else if (Def.AttachSlot == EOutpostWeaponAttachSlot::Sight)
+		{
+			Def.bLookThrough = false;
+			Def.bHasLookThroughField = false;
+			UE_LOG(LogTemp, Warning, TEXT("outpost items: sight '%s' missing 'lookThrough' field; defaulting to shoulder view"), *Def.Id.ToString());
+		}
 		if ((*Obj)->TryGetNumberField(TEXT("magMultiplier"), MagMultD)) { Def.MagMultiplier = static_cast<float>(MagMultD); }
 		(*Obj)->TryGetNumberField(TEXT("soulDiscountPct"), Def.SoulDiscountPct);
 		if (!(*Obj)->TryGetBoolField(TEXT("removable"), Def.bRemovable))

@@ -169,9 +169,13 @@ private:
 
 	void BuildCabinGeometry(const TMap<FName, TArray<TObjectPtr<UStaticMeshComponent>>>* GrayboxZoneMeshes);
 	void ApplyStateAtTime(double ServerTime);
+	/** Keeps jumping, unpossessed or non-controller pawns inside the moving cabin without double-moving based riders. */
+	void CarryUnbasedCabinPawns(const FVector& OldCabinPos, const FVector& NewCabinPos);
 	void ApplyDoorStates(bool bBottomOpen, bool bTopOpen);
 	void UpdateFloorZoneTag(FName NewZone);
 	void BoardCompanionsIntoCabin();
+	/** Safely disembarks any companions still inside the cabin into Porter hall upon top arrival so they never ride back down. */
+	void DisembarkCompanionsIntoPorterHall();
 	/** Attempts to clear pawns out of the closing doorway; returns false if any pawn could not be safely moved. */
 	bool PushActorsClearOfCabinDoors(bool bClosingBottomDoor);
 	void EvictIdleRidersIntoPorterHall(const TArray<APawn*>& Players);

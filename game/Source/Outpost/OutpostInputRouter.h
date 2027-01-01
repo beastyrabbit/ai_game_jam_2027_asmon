@@ -138,6 +138,7 @@ private:
 	float StickDeadzone = 0.16f;
 	bool bAnalogLTActive = false;
 	bool bAnalogRTActive = false;
+	uint32 ResetGeneration = 0;
 };
 
 /**

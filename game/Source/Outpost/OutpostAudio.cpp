@@ -99,10 +99,25 @@ namespace OutpostAudioRules
 		}
 		FOutpostAudioConfig Parsed;
 		FText Reason;
-		if (!FJsonObjectConverter::JsonObjectStringToUStruct(JsonText, &Parsed, 0, 0, true, &Reason))
+		// StrictMode must be false so optional per-cue fields (e.g. spatialCompareFiles, only set on rifle/pistol)
+		// do not cause FJsonObjectConverter to reject the entire sounds.json catalog.
+		if (!FJsonObjectConverter::JsonObjectStringToUStruct(JsonText, &Parsed, 0, 0, false, &Reason))
 		{
 			if (OutError) { *OutError = FString::Printf(TEXT("Invalid sounds.json: %s"), *Reason.ToString()); }
 			return false;
+		}
+		if (Parsed.Cues.IsEmpty())
+		{
+			if (OutError) { *OutError = TEXT("Invalid sounds.json: cues array is empty"); }
+			return false;
+		}
+		for (const FOutpostSoundCueConfig& Cue : Parsed.Cues)
+		{
+			if (Cue.Id.IsEmpty() || Cue.Files.IsEmpty())
+			{
+				if (OutError) { *OutError = FString::Printf(TEXT("Invalid sounds.json: cue '%s' is missing id or files"), *Cue.Id); }
+				return false;
+			}
 		}
 		OutConfig = MoveTemp(Parsed);
 		return true;
