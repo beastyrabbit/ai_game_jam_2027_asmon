@@ -5,20 +5,8 @@
   ],
   "files": {
     "SK_Spare_A01_Boots.fbx": {
-      "bytes": 610364,
-      "triangles": 11584
-    },
-    "SK_Spare_A01_Boots_LOD1.fbx": {
-      "bytes": 367804,
-      "triangles": 4382
-    },
-    "SK_Spare_A01_Boots_LOD2.fbx": {
-      "bytes": 247836,
-      "triangles": 2152
-    },
-    "SK_Spare_A01_Boots_LOD3.fbx": {
-      "bytes": 186220,
-      "triangles": 755
+      "bytes": 244988,
+      "triangles": 2550
     }
   },
   "materials": [

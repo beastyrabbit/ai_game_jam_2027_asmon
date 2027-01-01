@@ -5,20 +5,8 @@
   ],
   "files": {
     "SK_Spare_A05_Boots.fbx": {
-      "bytes": 450572,
-      "triangles": 7952
-    },
-    "SK_Spare_A05_Boots_LOD1.fbx": {
-      "bytes": 295932,
-      "triangles": 3038
-    },
-    "SK_Spare_A05_Boots_LOD2.fbx": {
-      "bytes": 216524,
-      "triangles": 1516
-    },
-    "SK_Spare_A05_Boots_LOD3.fbx": {
-      "bytes": 174604,
-      "triangles": 560
+      "bytes": 239436,
+      "triangles": 2526
     }
   },
   "materials": [
@@ -28,7 +16,7 @@
     "knee"
   ],
   "design": "05",
-  "weight": "heavy",
+  "weight": "medium",
   "spread_deg": {
     "arms": 0,
     "legs": 0

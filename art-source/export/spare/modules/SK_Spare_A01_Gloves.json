@@ -5,20 +5,8 @@
   ],
   "files": {
     "SK_Spare_A01_Gloves.fbx": {
-      "bytes": 1078844,
-      "triangles": 21792
-    },
-    "SK_Spare_A01_Gloves_LOD1.fbx": {
-      "bytes": 580028,
-      "triangles": 8350
-    },
-    "SK_Spare_A01_Gloves_LOD2.fbx": {
-      "bytes": 388924,
-      "triangles": 4722
-    },
-    "SK_Spare_A01_Gloves_LOD3.fbx": {
-      "bytes": 234732,
-      "triangles": 1620
+      "bytes": 361484,
+      "triangles": 5218
     }
   },
   "materials": [

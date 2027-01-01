@@ -154,12 +154,10 @@ def check(level, parts, motion):
 def run(root, clip):
     meta = json.loads((root / "sizes.json").read_text())
     assert meta["sway"] == sway.spec() and clip.name == meta["sway"]["clip"]
-    failures = 0
-    for level in range(4):
-        parts = ck.read(root, meta, level, gear=True)
-        frames = read_motion(clip)
-        failures += len(check(level, parts, frames))
-    assert not failures, failures
+    parts = ck.read(root, meta, gear=True)
+    frames = read_motion(clip)
+    errors = check("near", parts, frames)
+    assert not errors, len(errors)
 
 
 if __name__ == "__main__":

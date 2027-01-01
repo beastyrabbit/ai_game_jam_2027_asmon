@@ -1,6 +1,6 @@
 """03 Leitplanke, heavy. All dimensions in cm in the common rest pose."""
 
-from kit import Heavy, S, D, C, R, E, L, F, G
+from kit import MineGuard, S, D, C, R, E, L, F, G
 
 
 def clipped(poly, boundary, sign):
@@ -20,7 +20,7 @@ def clipped(poly, boundary, sign):
     return result
 
 
-class Barricade(Heavy):
+class Barricade(MineGuard):
     def torso(self):
         self.joint("pelvis")
         self.shell(F, [(86, 0, 0, 9, 12), (95, 0, 0, 13, 18), (105, 0, 0, 13, 20)], 20)
@@ -202,15 +202,7 @@ class Barricade(Heavy):
         arch(E, [(45, 157, 16.9, 6), (46.7, 155, 16.5, 5)], 3.2)
         for y, z in [(26, 154), (36, 153), (39, 151)]:
             self.pin(14.3 if y < 30 else 15.1, y, z, 0.9)
-        for m, x, w, h in [(S, 8, 3.95, 3.06), (D, 8.6, 3.49, 2.64), (C, 9, 2.95, 1.76)]:
-            self.panel(
-                m,
-                [(x, 33.3 + dy, 165.4 + dz - dy * 0.22) for dy, dz in [(-w, h), (w, h), (w, -h), (-w, -h)]],
-                6,
-                0.22,
-                0.38,
-            )
-        self.strap(E, [(9.4, 33.3, 163.5), (9.4, 33.3, 167.3)], 0.55, 0.59)
+        self.lamp(8, 33.3, 165.4)
         self.joint("lowerarm")
         self.folds((-2, 40, 130), (2, 51, 112), 8.16, 4.61)
         self.bar(L, (-1.6, 42, 127), (1.6, 50, 113), 9.51, 6.38, 16, 0.47)

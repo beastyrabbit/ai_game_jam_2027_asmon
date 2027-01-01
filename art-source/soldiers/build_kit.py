@@ -14,6 +14,8 @@ args = sys.argv[sys.argv.index("--") + 1 :]
 root = Path(args[0]).resolve()
 out = root / "modules"
 out.mkdir(exist_ok=True, parents=True)
+if len(args) == 1 and any(out.glob("*_LOD*.fbx")):
+    raise ValueError("Use a fresh destination. Older FBX levels are still present.")
 scene = bk.reset()
 # Construct the same packed atlas without recording an originating library path.
 mat = finish.surface(str(root / "atlas"), modular=True)
@@ -36,6 +38,33 @@ def combine(o, extra):
 
 def part_name(kind, slot):
     return BASE[slot] if kind == "Base" else kind + "_" + slot
+
+
+def simplify(obj, slot, kind):
+    # Budget per slot keeps arbitrary combinations within the same ceiling.
+    targets = {"Helmet": 2350, "Chest": 5400, "Gloves": 4750, "Legs": 2450, "Boots": 2350}
+    target = targets.get(slot, 660)
+    if kind == "A07L":
+        target = 4080
+    delivery.decimate(obj, target)
+    obj.data.validate()
+    delivery.limit_weights(obj)
+    for v in obj.data.vertices:
+        k = obj.vertex_groups[max(v.groups, key=lambda g: g.weight).group].name
+        if slot == "Chest" and k.startswith("neck_"):
+            limit = kit.ENVELOPES["soft_neck_radius"] - 0.01
+            if v.co.xy.length > limit:
+                v.co.xy = v.co.xy.normalized() * limit
+        if slot == "Gloves" and "_03_" in k:
+            a, b = [kit.V(p) for p in skeleton[k][:2]]
+            core = a + (v.co - a).project(b - a)
+            v.co = core.lerp(v.co, 0.78)
+        # Standard FBX, finer than 0.1 mm. Add unmodified seam rings afterwards.
+        v.co = [round(x * 128) / 128 for x in v.co]
+    for loop in obj.data.uv_layers.active.data:
+        loop.uv = [round(x * 4096) / 4096 for x in loop.uv]
+    obj.data.update()
+    finish.plate_normals(obj)
 
 
 skeleton = spare.skeleton()
@@ -81,11 +110,12 @@ choices = {}
 for family, cls in [
     ("Base", kit.Base),
     ("A01", kit.Starter),
-    ("A05", kit.Heavy),
+    ("A05", kit.MineGuard),
     ("A03", road.Barricade),
     (None, trial.Trial),
 ]:
-    for o in cls().meshes():
+    suit = cls()
+    for o in suit.meshes():
         slot = o.name
         kind = family or kit.EXTRA.get(slot)
         if slot in SLOTS:
@@ -97,7 +127,7 @@ for family, cls in [
             continue
         choices[name] = kit.OPTIONS[slot].index(kind) if slot in SLOTS else 1
         o.name = name
-        # Keep the location of scuffs and colour boundaries stable across LODs.
+        # Keep the location of scuffs and colour boundaries stable during simplification.
         finish.coat(o, mat, "Head" if name == "Head" else kind)
         spec = dict(
             slot=slot,
@@ -110,50 +140,30 @@ for family, cls in [
             spread_deg={"arms": 0, "legs": 0},
         )
         report["parts"][name] = spec
-        # Protect the thin gauntlet over the sleeve when simplifying the kit.
-        compact = 0.2 if slot == "Gloves" else 0.175
-        ratios = (1, 0.34, 0.19, 0.055) if kind == "A11H" else (1, 0.37, compact, 0.055)
-        for level, ratio in enumerate(ratios[:1] if len(args) > 1 else ratios):
+        extra = [duplicate(seals[slot])] if slot in seals else []
+        if slot == "Chest" and kind != "Base":
+            extra.append(duplicate(gauge))
+        if len(args) == 1:
             obj = duplicate(o)
-            if level:
-                delivery.decimate(obj, max(120, round(bk.tris(obj) * ratio)))
-                obj.data.validate()
-                delivery.limit_weights(obj)
-                if slot == "Chest":
-                    # Edge collapse can push a vertex beyond the flexible bellows.
-                    limit = kit.ENVELOPES["soft_neck_radius"] - 0.01
-                    for v in obj.data.vertices:
-                        k = obj.vertex_groups[max(v.groups, key=lambda g: g.weight).group].name
-                        if k.startswith("neck_") and v.co.xy.length > limit:
-                            v.co.xy = v.co.xy.normalized() * limit
-                if slot == "Gloves" and level >= 2:
-                    # At a distance simplify away raised fingertip pads.
-                    for v in obj.data.vertices:
-                        k = obj.vertex_groups[max(v.groups, key=lambda g: g.weight).group].name
-                        if "_03_" in k:
-                            a, b = [kit.V(p) for p in skeleton[k][:2]]
-                            core = a + (v.co - a).project(b - a)
-                            v.co = core.lerp(v.co, 0.78 if level == 2 else 0.65)
-            if slot in seals:
-                extra = [duplicate(seals[slot])]
-                if slot == "Chest" and kind != "Base":
-                    extra.append(duplicate(gauge))
-                combine(obj, extra)
-            if level == 0:
-                spec["materials"] = [m.name for m in obj.data.materials]
+            obj.name = name + "_Near"
+            simplify(obj, slot, kind)
+            attachments = [duplicate(item) for item in extra]
+            if isinstance(suit, kit.Starter):
+                attachments.extend(suit.heads(slot, mat, obj))
+            if attachments:
+                combine(obj, attachments)
             rigkit.bind(obj, arm)
-            suffix = f"_LOD{level}" if level else ""
-            obj.name = name + suffix if level else name + "_Full"
-            if len(args) == 1:
-                path = out / ("SK_Spare_" + name + suffix + ".fbx")
-                delivery.fbx(str(path), [arm, obj], {"ARMATURE", "MESH"})
-                spec["files"][path.name] = dict(bytes=path.stat().st_size, triangles=bk.tris(obj))
-            if level:
-                bpy.data.objects.remove(obj, do_unlink=True)
-            else:
-                objects[name] = obj
-        bpy.data.objects.remove(o, do_unlink=True)
-        objects[name].name = name
+            spec["materials"] = [m.name for m in obj.data.materials]
+            path = out / ("SK_Spare_" + name + ".fbx")
+            delivery.fbx(str(path), [arm, obj], {"ARMATURE", "MESH"})
+            spec["files"][path.name] = dict(bytes=path.stat().st_size, triangles=bk.tris(obj))
+            bpy.data.objects.remove(obj, do_unlink=True)
+        if isinstance(suit, kit.Starter):
+            extra.extend(suit.heads(slot, mat, o))
+        if extra:
+            combine(o, extra)
+        rigkit.bind(o, arm)
+        objects[name] = o
 for o in [*seals.values(), gauge]:
     bpy.data.objects.remove(o, do_unlink=True)
 
@@ -163,7 +173,7 @@ for slot in (*SLOTS, "Pouches", "Holster"):
     arm.id_properties_ui(slot).update(
         min=0,
         max=len(kit.OPTIONS[slot]) - 1 if slot in SLOTS else 1,
-        description="0 = Unteranzug, 1 = Spare, 2 = Schachtwache, 3 = Leitplanke"
+        description="0 = Unteranzug, 1 = Spare, 2 = Schachtwache mittel, 3 = Leitplanke"
         + {
             "Helmet": ", 4 = Erbstück schwer",
             "Chest": ", 4 = Erbstück leicht",

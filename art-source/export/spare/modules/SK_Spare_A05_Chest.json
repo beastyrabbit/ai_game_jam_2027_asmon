@@ -5,20 +5,8 @@
   ],
   "files": {
     "SK_Spare_A05_Chest.fbx": {
-      "bytes": 1178460,
-      "triangles": 26172
-    },
-    "SK_Spare_A05_Chest_LOD1.fbx": {
-      "bytes": 647996,
-      "triangles": 9880
-    },
-    "SK_Spare_A05_Chest_LOD2.fbx": {
-      "bytes": 389916,
-      "triangles": 4838
-    },
-    "SK_Spare_A05_Chest_LOD3.fbx": {
-      "bytes": 234204,
-      "triangles": 1637
+      "bytes": 376764,
+      "triangles": 5790
     }
   },
   "materials": [
@@ -31,7 +19,7 @@
     "elbow"
   ],
   "design": "05",
-  "weight": "heavy",
+  "weight": "medium",
   "spread_deg": {
     "arms": 0,
     "legs": 0

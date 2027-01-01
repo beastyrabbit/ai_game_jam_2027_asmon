@@ -91,3 +91,7 @@ OpenAI Codex (gpt-6.3-astra) für die fünf Teile von 03 Schwer, die orange Farb
 ## Härtetest mit Erbstück, Glutwerk und Leitplanke · 1. Januar 2027
 
 OpenAI Codex (gpt-6.3-astra) für die leichte Brust und den schweren Helm von Erbstück, die schweren Handschuhe von Glutwerk, die gemeinsame Farbmaske mit Glutschlitzen, die Prüfung unterschiedlicher Detailstufen und die Hochrechnung für 180 Teile. Blender 5.2.1 für Modellierung per Skript, Export, Rückimport und Prüfansichten einschließlich des eigenen Gewehrs. Vorlage ist der eigene Bogen `varianten/vergleich-v2-2.webp`. Beine und Stiefel kommen aus der vorhandenen Leitplanke. Keine zusätzlichen Fremdassets, Bildanfragen oder Texturen.
+
+## Einzelne Nahfassung der wechselbaren Rüstungen · 1. Januar 2027
+
+OpenAI Codex (gpt-6.3-astra) für die gemeinsame Bibliothek der Anbauteile, die Nietoberfläche, vereinfachte Geometrie, Größenrechnung und Prüfung der Kombinationen. Blender 5.2.1 für Bau, Rückimport, Bewegungstest und Bildvergleich aus drei Metern. FFmpeg für den Pixelvergleich und cwebp für die Ansichten. Grundlage sind die eigenen Rüstungen und der bisherige Bildersatz mit den drei oben genannten CC0-Fotos. Keine neuen fremden Assets oder Bildanfragen.

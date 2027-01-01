@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 from math import sin, cos, pi
 from mathutils import Vector as V, Matrix
+from fittings import Fittings
 from spare import Suit, S, D, C, R, E, L, F, G
 
 SPEC = json.loads(Path(__file__).with_name("interfaces.json").read_text())
@@ -17,7 +18,7 @@ OPTIONS = {slot: (*SETS, EXTRA[slot]) if slot in EXTRA else SETS for slot in SLO
 WEIGHT = {
     "Base": None,
     "A01": "medium",
-    "A05": "heavy",
+    "A05": "medium",
     "A03": "heavy",
     "A07H": "heavy",
     "A07L": "light",
@@ -63,7 +64,7 @@ class Seals(Suit):
         return self.objects()
 
 
-class Starter(Suit):
+class Starter(Fittings, Suit):
     def joint(self, k, slot="Suit"):
         super().joint(k, slot)
         if slot in ("Helmet", "Pouches", "Holster", "Boots"):
@@ -77,6 +78,32 @@ class Starter(Suit):
         else:
             self.slot = "Chest"
 
+    def adjust(self, slot, k, x, y, z):
+        # Lower the hard collar at the nape and relieve the underside
+        # of the helmet. Only the soft neck seal can enter that gap.
+        if slot == "Chest" and k == "spine_05":
+            z -= max(0, z - 154) * (0.32 + min(1, max(0, (5 - x) / 15)) * 0.38)
+        if slot == "Chest" and k == "neck_01":
+            x, y, z = x * 0.72, y * 0.68, 151 + (z - 151) * 0.72
+        if slot == "Helmet":
+            z += max(0, 172 - z) * (0.32 + min(1, max(0, -x / 8)) * 0.24)
+        if slot == "Boots" and k.startswith("calf"):
+            z -= max(0, z - 36) * min(0.69, max(0, (6 - x) / 12) * 0.76)
+        if slot == "Legs" and k.startswith("thigh"):
+            z -= max(0, z - 77) * min(0.53, max(0, (x - 3) / 10) * 0.59)
+            z += max(0, 77 - z) * min(0.42, max(0, (4 - x) / 13) * 0.45)
+        if slot == "Chest" and k.startswith("clavicle"):
+            if isinstance(self, MineGuard):
+                z += max(0, 170 - z) * 0.26
+            else:
+                z += max(0, 150 - z) * 0.55
+        if slot == "Chest" and k.startswith("upperarm") and x > 4:
+            x -= min(1.7, (x - 4) * 0.36) * min(1, max(0, (139 - z) / 4))
+        if slot == "Gloves" and k.startswith("lowerarm"):
+            z -= max(0, z - 120) * 0.19
+            x = 1 + (x - 1) * 0.92
+        return x, y, z
+
     def objects(self):
         # Keep the inner crook of the knee clear when bending. The two guards
         # can slide over the flexible undersuit without locking to one another.
@@ -87,30 +114,7 @@ class Starter(Suit):
             for k, indices in weights.items():
                 for i in indices:
                     x, y, z = vs[i]
-                    # Lower the hard collar at the nape and relieve the underside
-                    # of the helmet. Only the soft neck seal can enter that gap.
-                    if slot == "Chest" and k == "spine_05":
-                        z -= max(0, z - 154) * (0.32 + min(1, max(0, (5 - x) / 15)) * 0.38)
-                    if slot == "Chest" and k == "neck_01":
-                        x, y, z = x * 0.72, y * 0.68, 151 + (z - 151) * 0.72
-                    if slot == "Helmet":
-                        z += max(0, 172 - z) * (0.32 + min(1, max(0, -x / 8)) * 0.24)
-                    if slot == "Boots" and k.startswith("calf"):
-                        z -= max(0, z - 36) * min(0.69, max(0, (6 - x) / 12) * 0.76)
-                    if slot == "Legs" and k.startswith("thigh"):
-                        z -= max(0, z - 77) * min(0.53, max(0, (x - 3) / 10) * 0.59)
-                        z += max(0, 77 - z) * min(0.42, max(0, (4 - x) / 13) * 0.45)
-                    if slot == "Chest" and k.startswith("clavicle"):
-                        if isinstance(self, Heavy):
-                            z += max(0, 170 - z) * 0.26
-                        else:
-                            z += max(0, 150 - z) * 0.55
-                    if slot == "Chest" and k.startswith("upperarm") and x > 4:
-                        x -= min(1.7, (x - 4) * 0.36) * min(1, max(0, (139 - z) / 4))
-                    if slot == "Gloves" and k.startswith("lowerarm"):
-                        z -= max(0, z - 120) * 0.19
-                        x = 1 + (x - 1) * 0.92
-                    vs[i] = (x, y, z)
+                    vs[i] = self.adjust(slot, k, x, y, z)
         objects = super().objects()
         chest = next(o for o in objects if o.name == "Chest")
         top = chest.vertex_groups["cloth_top"]
@@ -124,44 +128,6 @@ class Starter(Suit):
                 else:
                     top.add([i], 1 - t, "REPLACE")
         return objects
-
-    def pouches(self):
-        # The belt rail stays put. Buckle, flap and contents move as one.
-        self.joint("pelvis", "Pouches")
-        self.strap(L, [(-17.25, 6, 106), (-17.25, 6, 104.15)], 7.7, 8.0, (-1, 0, 0))
-        self.bar(S, (-17.5, 1.3, 105), (-17.5, 10.7, 105), 1.04, n=10, bev=0.11)
-        self.bone = "pouch_l" if self.side > 0 else "pouch_r"
-        self.shell(
-            L,
-            [
-                (94.7, -19.8, 6, 2.1, 3.8),
-                (96, -20, 6, 3, 4.7),
-                (102, -19.8, 6, 3.2, 4.9),
-                (105, -19.6, 6, 2.34, 4.48),
-            ],
-            12,
-            0.39,
-            0.44,
-        )
-        self.panel(
-            F,
-            [
-                (-23.3, 1.4, 104.7),
-                (-23.3, 10.6, 104.7),
-                (-23.46, 10.4, 100.5),
-                (-23.58, 6, 99),
-                (-23.46, 1.6, 100.5),
-            ],
-            3,
-            0.36,
-            0.25,
-            (-1, 0, 0),
-        )
-        self.strap(
-            L, [(-22, 6, 105.5), (-23.99, 6, 104), (-24.13, 6, 100), (-23.57, 6, 96.8)], 2.3, 0.65, (-1, 0, 0)
-        )
-        self.strap(E, [(-24.34, 6, 101.4), (-24.34, 6, 99.4)], 3.3, 0.5, (-1, 0, 0))
-        self.pin(-24.39, 6, 100.4, 0.68, -1)
 
     def loose(self):
         for self.side in (1, -1):
@@ -472,37 +438,8 @@ class Base(Suit):
         self.side = 1
 
 
-class Heavy(Starter):
+class MineGuard(Starter):
     """A05. Recessed furnace vents, split piston guards and transverse shoulder drums."""
-
-    def vent(self, x, y, z, width, height, count):
-        self.panel(
-            S,
-            [
-                (x, y - width, z + height),
-                (x, y + width, z + height),
-                (x, y + width, z - height),
-                (x, y - width, z - height),
-            ],
-            3,
-            0.25,
-            0.54,
-        )
-        self.panel(
-            G,
-            [
-                (x + 0.34, y - width + 0.62, z + height - 0.68),
-                (x + 0.34, y + width - 0.62, z + height - 0.68),
-                (x + 0.34, y + width - 0.62, z - height + 0.68),
-                (x + 0.34, y - width + 0.62, z - height + 0.68),
-            ],
-            1,
-            0.12,
-            0.28,
-        )
-        for i in range(count):
-            h = z - height + (i + 1) * 2 * height / (count + 1)
-            self.bar(E, (x + 0.51, y - width + 0.64, h), (x + 0.51, y + width - 0.64, h), 0.59, n=8, bev=0.1)
 
     def torso(self):
         self.joint("pelvis")

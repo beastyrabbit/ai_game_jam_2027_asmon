@@ -24,6 +24,7 @@ LAYOUT = {
     "tile_pixels": SIZE,
     "tiles": ["ceramic", "steel", "rubber", "oxide", "trim", "glass", "cloth", "leather"],
     "corner_mask": MASK,
+    "rivet_tile": 13,
     "rgba": [*TINTS, "wear"],
     "worn_uv_offset_ue": [0, -0.5],
 }
@@ -93,6 +94,16 @@ def patch(idx, photos):
         worn *= 0
         height *= 0.018
         dirt *= 0.03
+    if idx == LAYOUT["rivet_tile"]:
+        # Glass never uses the worn copy. Its spare cell holds one fastener.
+        radius = np.hypot(x + 0.5 - SIZE / 2, y + 0.5 - SIZE / 2) / (SIZE * 0.46)
+        dome = np.clip((0.59 - radius) * 10, 0, 1)
+        ring = np.clip((0.92 - radius) * 10, 0, 1)
+        groove = np.exp(-((radius - 0.62) / 0.05) ** 2)
+        rgb, rough, metal = FINISHES[1]
+        height = 6 * ring + 5 * dome - 3 * groove + 0.17 * photo
+        value = (0.53 + 0.61 * ring - 0.47 * dome - 0.52 * groove + 0.09 * photo)
+        dirt = groove
     if k in (CLOTH, LEATHER):
         value = 1 + 0.14 * photo + 0.13 * cloud + 0.045 * pits + 0.19 * edge
         height = 0.22 * photo + 0.11 * cloud
@@ -245,6 +256,11 @@ def coat(ob, mat, kind=None):
     mesh.materials.clear()
     mesh.materials.append(mat)
     mesh.update()
+    plate_normals(ob)
+
+
+def plate_normals(ob):
+    mesh = ob.data
     mesh.set_sharp_from_angle(angle=np.deg2rad(40))
     for f in mesh.polygons:
         f.use_smooth = True

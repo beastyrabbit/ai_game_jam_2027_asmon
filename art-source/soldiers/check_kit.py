@@ -224,7 +224,9 @@ def check_bounds(name, part):
                 raise ValueError((name, key, tuple(v), low, high))
 
 
-def read(root, meta, level, gear=False):
+def read(root, meta, gear=False):
+    expected = {"SK_Spare_" + k + ".fbx" for k in meta["parts"]}
+    assert {p.name for p in root.glob("*.fbx")} == expected
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.scene.unit_settings.scale_length = 0.01
     parts = {}
@@ -232,7 +234,8 @@ def read(root, meta, level, gear=False):
     basis = reference(master)
     models = []
     for name, spec in meta["parts"].items():
-        path = root / ("SK_Spare_" + name + (f"_LOD{level}" if level else "") + ".fbx")
+        path = root / f"SK_Spare_{name}.fbx"
+        assert set(spec["files"]) == {path.name}
         stats = spec["files"][path.name]
         assert path.stat().st_size == stats["bytes"]
         arm, (obj,) = import_fbx(path)
@@ -285,7 +288,7 @@ def read(root, meta, level, gear=False):
         if slot in kit.SLOTS or gear:
             parts[name] = part
     assert len(parts) == sum(map(len, kit.OPTIONS.values())) + (2 if gear else 0)
-    check_floor(models, level)
+    check_floor(models, "near")
     return parts
 
 
@@ -382,25 +385,6 @@ def check_switches(path, meta):
     print("PASS", math.prod(map(len, kit.OPTIONS.values())), "outfits and both gear switches")
 
 
-def check_mixed_levels(levels):
-    # The five parts of the trial outfit and the five parts of the starter suit
-    # can change detail independently. Include both directions of every switch.
-    pairs = [
-        (x, y) for x, y in itertools.combinations(levels[0], 2) if levels[0][x].slot != levels[0][y].slot
-    ]
-    tested = 0
-    for name, pose, _ in samples():
-        for level in levels:
-            for part in level.values():
-                part.move(pose)
-        for i, j in itertools.permutations(range(len(levels)), 2):
-            for x, y in pairs:
-                _, alerts = overlaps(levels[i][x], levels[j][y], pose)
-                assert not alerts, (name, x, i, y, j, alerts)
-                tested += 1
-    print("PASS mixed detail levels", tested, flush=True)
-
-
 def run(root, output, blend):
     meta = json.loads((root / "sizes.json").read_text())
     assert meta["interfaces"] == kit.SPEC and meta["envelopes"] == kit.ENVELOPES
@@ -416,41 +400,37 @@ def run(root, output, blend):
     report = {}
     trial = set(kit.outfit(kit.TRIAL)) | set(kit.outfit("11111"))
     assert len(trial) == 2 * len(kit.SLOTS)
-    levels = []
-    for level in range(4):
-        parts = read(root, meta, level)
-        levels.append({k: parts[k] for k in sorted(trial)})
-        for name, pose, gun in samples():
-            for part in parts.values():
-                part.move(pose)
-            if gun:
-                _, objects = import_fbx(HERE.parent / "export/rifle/SK_Rifle.fbx")
-                for obj in objects:
-                    obj.matrix_world = gun @ obj.matrix_world
-                    rifle = Part(obj, "Rifle")
-                    rifle.move({k: M.Identity(4) for groups in rifle.w for k, _ in groups})
-                    parts[obj.name.split(".")[0]] = rifle
-            row = {}
-            for (x, a), (y, b) in itertools.combinations(parts.items(), 2):
-                if a.slot == b.slot:
-                    continue
-                total, alerts = overlaps(a, b, pose)
-                if total:
-                    row[x + "/" + y] = {"hits": total, "outside": {"/".join(k): v for k, v in alerts.items()}}
-            report[f"{level}/{name}"] = row
-            print(
-                "CONTACT",
-                level,
-                name,
-                [(k, v["outside"]) for k, v in row.items() if v["outside"]],
-                flush=True,
-            )
-            parts = {k: v for k, v in parts.items() if v.slot != "Rifle"}
+    parts = read(root, meta)
+    assert trial <= parts.keys()
+    for name, pose, gun in samples():
+        for part in parts.values():
+            part.move(pose)
+        if gun:
+            _, objects = import_fbx(HERE.parent / "export/rifle/SK_Rifle.fbx")
+            for obj in objects:
+                obj.matrix_world = gun @ obj.matrix_world
+                rifle = Part(obj, "Rifle")
+                rifle.move({k: M.Identity(4) for groups in rifle.w for k, _ in groups})
+                parts[obj.name.split(".")[0]] = rifle
+        row = {}
+        for (x, a), (y, b) in itertools.combinations(parts.items(), 2):
+            if a.slot == b.slot:
+                continue
+            total, alerts = overlaps(a, b, pose)
+            if total:
+                row[x + "/" + y] = {"hits": total, "outside": {"/".join(k): v for k, v in alerts.items()}}
+        report[name] = row
+        print(
+            "CONTACT",
+            name,
+            [(k, v["outside"]) for k, v in row.items() if v["outside"]],
+            flush=True,
+        )
+        parts = {k: v for k, v in parts.items() if v.slot != "Rifle"}
     output.write_text(json.dumps(report, indent=2) + "\n")
     failures = [(case, k) for case, row in report.items() for k, v in row.items() if v["outside"]]
     if failures:
         raise ValueError(f"Overlaps outside joint zones: {failures}")
-    check_mixed_levels(levels)
     print("PASS rings, weights and skeleton. No contacts outside joint zones.")
 
 

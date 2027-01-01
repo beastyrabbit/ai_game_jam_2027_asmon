@@ -5,20 +5,8 @@
   ],
   "files": {
     "SK_Spare_A05_Helmet.fbx": {
-      "bytes": 311468,
-      "triangles": 4636
-    },
-    "SK_Spare_A05_Helmet_LOD1.fbx": {
-      "bytes": 231788,
-      "triangles": 1762
-    },
-    "SK_Spare_A05_Helmet_LOD2.fbx": {
-      "bytes": 186828,
-      "triangles": 874
-    },
-    "SK_Spare_A05_Helmet_LOD3.fbx": {
-      "bytes": 161804,
-      "triangles": 316
+      "bytes": 235884,
+      "triangles": 2450
     }
   },
   "materials": [
@@ -28,7 +16,7 @@
     "neck"
   ],
   "design": "05",
-  "weight": "heavy",
+  "weight": "medium",
   "spread_deg": {
     "arms": 0,
     "legs": 0

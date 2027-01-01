@@ -3,20 +3,8 @@
   "hides": [],
   "files": {
     "SK_Spare_Gear_Holster.fbx": {
-      "bytes": 161900,
+      "bytes": 157324,
       "triangles": 364
-    },
-    "SK_Spare_Gear_Holster_LOD1.fbx": {
-      "bytes": 153660,
-      "triangles": 134
-    },
-    "SK_Spare_Gear_Holster_LOD2.fbx": {
-      "bytes": 152716,
-      "triangles": 120
-    },
-    "SK_Spare_Gear_Holster_LOD3.fbx": {
-      "bytes": 152716,
-      "triangles": 120
     }
   },
   "materials": [

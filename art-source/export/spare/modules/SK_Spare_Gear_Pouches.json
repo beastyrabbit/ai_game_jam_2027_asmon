@@ -3,20 +3,8 @@
   "hides": [],
   "files": {
     "SK_Spare_Gear_Pouches.fbx": {
-      "bytes": 219148,
-      "triangles": 1876
-    },
-    "SK_Spare_Gear_Pouches_LOD1.fbx": {
-      "bytes": 181724,
-      "triangles": 694
-    },
-    "SK_Spare_Gear_Pouches_LOD2.fbx": {
-      "bytes": 163068,
-      "triangles": 328
-    },
-    "SK_Spare_Gear_Pouches_LOD3.fbx": {
-      "bytes": 153244,
-      "triangles": 118
+      "bytes": 172508,
+      "triangles": 672
     }
   },
   "materials": [

@@ -3,20 +3,8 @@
   "hides": [],
   "files": {
     "SK_Spare_Feet.fbx": {
-      "bytes": 274028,
-      "triangles": 3204
-    },
-    "SK_Spare_Feet_LOD1.fbx": {
-      "bytes": 208028,
-      "triangles": 1280
-    },
-    "SK_Spare_Feet_LOD2.fbx": {
-      "bytes": 178908,
-      "triangles": 686
-    },
-    "SK_Spare_Feet_LOD3.fbx": {
-      "bytes": 160764,
-      "triangles": 320
+      "bytes": 236620,
+      "triangles": 2502
     }
   },
   "materials": [

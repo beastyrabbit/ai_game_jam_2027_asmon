@@ -5,20 +5,8 @@
   ],
   "files": {
     "SK_Spare_A05_Gloves.fbx": {
-      "bytes": 1044524,
-      "triangles": 21156
-    },
-    "SK_Spare_A05_Gloves_LOD1.fbx": {
-      "bytes": 568108,
-      "triangles": 8114
-    },
-    "SK_Spare_A05_Gloves_LOD2.fbx": {
-      "bytes": 382364,
-      "triangles": 4596
-    },
-    "SK_Spare_A05_Gloves_LOD3.fbx": {
-      "bytes": 232796,
-      "triangles": 1588
+      "bytes": 361980,
+      "triangles": 5206
     }
   },
   "materials": [
@@ -29,7 +17,7 @@
     "wrist"
   ],
   "design": "05",
-  "weight": "heavy",
+  "weight": "medium",
   "spread_deg": {
     "arms": 0,
     "legs": 0

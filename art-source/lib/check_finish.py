@@ -25,7 +25,11 @@ def check_finish(obj, spec, name):
         ), (name, "mixed face")
     starts = first[use]
     x, y = cell[starts].T
-    assert ((x >= 0) & (x < 4) & (y >= 0) & (y < 2)).all(), name
+    pin = (x == 1) & (y == 3)
+    if pin.any():
+        assert spec["rivet_tile"] == 13 and not rgba[starts[pin]].any(), name
+        assert name.startswith(("A0", "A11H_", "Gear_")), name
+    assert (pin | ((x >= 0) & (x < 4) & (y >= 0) & (y < 2))).all(), name
     material = y * 4 + x
     r, g, b, a = rgba[starts].T
     if name.startswith(("A07H_", "A07L_", "A11H_")):

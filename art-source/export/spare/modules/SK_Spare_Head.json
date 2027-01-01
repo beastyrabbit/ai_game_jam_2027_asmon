@@ -3,20 +3,8 @@
   "hides": [],
   "files": {
     "SK_Spare_Head.fbx": {
-      "bytes": 338668,
-      "triangles": 4916
-    },
-    "SK_Spare_Head_LOD1.fbx": {
-      "bytes": 236156,
-      "triangles": 1866
-    },
-    "SK_Spare_Head_LOD2.fbx": {
-      "bytes": 191724,
-      "triangles": 922
-    },
-    "SK_Spare_Head_LOD3.fbx": {
-      "bytes": 163116,
-      "triangles": 329
+      "bytes": 236556,
+      "triangles": 2426
     }
   },
   "materials": [
