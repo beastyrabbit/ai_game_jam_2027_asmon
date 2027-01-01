@@ -200,3 +200,33 @@ Alle 36 Ausführungen sollen im Spiel verfügbar sein. Teile sind über Design u
 Der Nutzer hat den Stab als Ersatz für Seilwinde, lose Leine und Handplatte angenommen. Ein Schlauch verbindet die einzige Bernsteinkapsel über der Schulter mit dem Stab. Der Hirte richtet ihn auf einen Gefallenen. Während der Wiederbelebung zeigt ein goldener Energiestrom von der Stabspitze zum Ziel, wen er zurückholt. Ein Treffer, der die Kapsel zerstört, unterbricht den Vorgang.
 
 Diese Entscheidung ersetzt auch die frühere Idee, Gefallene mit einer Leine ins Wasser zu ziehen. Der erste Bildentwurf bleibt Vorlage für Körper, Gesicht und Rüstung. Das Gewehr des Schützen bleibt unverändert.
+
+## Brutmutter · drei Vorschläge
+
+[Bogen mit Spare zum Größenvergleich](brutmutter-01.webp). Alle drei Tiere hängen mit einem Beinpaar im Wurzelwerk, haben seitliche Haken und ein vorderes Schlagpaar. Für die 20 m hohe Höhle die oberen Wurzeln verlängern, damit die Vorderbeine den Boden erreichen. Das Größenverhältnis im Bild ist eine Orientierung.
+
+1. Die Glocke schlägt mit Sichelklauen zu. Vor dem Schrei öffnen sich die Falten um den leuchtenden Kern unter dem Kopf.
+2. Der Schlund bricht mit gepanzerten Stampfern Steinplatten heraus. Die breite Öffnung über dem Kopf dehnt sich beim Einatmen und legt die bernsteinfarbene Schwachstelle frei.
+3. Der Chor hat gegabelte Zangen. Drei Schalltrichter leuchten von innen nacheinander auf. Beim dritten beginnt der Schrei.
+
+Beim Schrei schützen die drei großen Felsen im Nest. Die kleinen Steine des Vergleichsbogens sind keine Deckung. Auswahl offen.
+
+## Brutmutter · zweiter Vergleich
+
+Der Nutzer verwirft den ersten Bogen. Vorbild ist die schlanke, von der Decke hängende Gestalt mit riesigen Greifern in 14-nest.webp. Die Zugehörigkeit zur Käferfamilie ist offen. [Zehn Richtungen](brutmutter-02.webp) als Ansichten aus der Arena. Nur der sichtbare Teil der Kreatur ist dargestellt. Körper hinter den Wurzeln, Maßstab, Beinzahl und Bewegung nach dem Absturz sind noch zu klären. Auswahl offen.
+
+## Brutmutter · Auswahl 03
+
+Der Nutzer wählt [03 – Seidenmantis](brutmutter-02.webp) aus dem zweiten Vergleich als gestalterische Grundlage. Prägend sind die schlanke, kopfüber hängende Gestalt, die helle Panzerung, die langen angewinkelten Fangarme mit gezackten Innenkanten und die Seidenfäden. Der bernsteinfarbene Schlund bleibt die sichtbare Schwachstelle. Der vollständige Körper, die Verankerung an der Decke und die Bewegung nach dem Absturz sind noch offen.
+
+## Seidenmantis · Körperstudie 01
+
+[Hängend und am Boden](seidenmantis-01.webp). Vorschlag mit zwei gezackten Fangarmen, vier Laufbeinen und Eiern unter dem langen Hinterleib. Im oberen Bild sind nur zwei Haltebeine eindeutig ablesbar und die Hinterleibsspitze liegt am Rand. Für die spätere Modellierung gilt die untere Ansicht mit vier Laufbeinen. Die Höhe der Wurzelverankerung muss zur 20 m hohen Höhle passen. Größenvergleich mit Spare nur näherungsweise. Auswahl offen.
+
+## Seidenmantis · fünf kräftigere Körperformen
+
+Der Nutzer wünscht vor allem mehr Masse am Körper. [Vergleich](seidenmantis-02.webp) mit kräftiger Brust (01), hohem Schulterpanzer (02), großem Eileib (03), tiefem Plattenpanzer (04) und aufragenden Rückenplatten (05). Vorschlag 05. Bei 02 und 04 sind zusätzliche Füße zu sehen. Für das Modell bleiben vier Laufbeine und zwei Fangarme vorgesehen. Auswahl offen.
+
+## Seidenmantis · großer Eileib
+
+Dem Nutzer gefällt Körperform 01. Gewünscht sind ein sehr großer Hinterleib und mehr Beine zum Festhalten, eventuell auch mehrere Armpaare. Der Nutzer hat [Variante 3](seidenmantis-03.webp) vorläufig als Grundlage für die Brutmutter bestätigt. Sie hat vier Beinpaare, zwei große Sicheln und zwei kurze Arme für die Eier. Seidenstränge tragen den Eileib an der Decke mit. Am Boden sind acht Füße zu sehen, oben nur sechs Haken. Vor der Modellierung die Position des hintersten Beinpaars und den geringen Bodenabstand des Bauchs beim Laufen klären.

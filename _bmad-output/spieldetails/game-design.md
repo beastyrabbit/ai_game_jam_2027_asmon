@@ -403,6 +403,7 @@ Erster Aufstieg bei 100, also früh beim Sichern der Umgebung. Zweiter Aufstieg 
 
 ## 10. Boss: die Brutmutter
 
+- **Aussehen bestätigt:** eine helle Gottesanbeterin mit acht Laufbeinen, zwei Sichelklauen, zwei Greifern und durchscheinendem Leib voller leuchtender Eier, [Entwurf](../concept-art-figuren/seidenmantis-03.webp). Sie hängt an der Decke und läuft später am Boden. [User, 2027-01-01]
 - Der Boss im Nest ist eine Brutmutter, wirklich riesig, in der Größenordnung der größten Gegner aus Helldivers. [User]
 - Der Kampf läuft über Bewegung und Bossmechaniken wie in Final Fantasy: ausweichen, an bestimmten Stellen stehen, Mechaniken befolgen. [User]
 - Eier müssen zerstört werden, bevor Gegner schlüpfen. [User]

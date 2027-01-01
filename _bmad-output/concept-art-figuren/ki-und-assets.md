@@ -98,3 +98,23 @@ Codex (gpt-6.3-astra) für die 24 Varianten, [Bildanweisung](varianten/prompt-v2
 ## Schachtwache schwer · Stiefel
 
 Codex (gpt-6.3-astra) und Pillow für die Montage aus den eigenen Bögen varianten/roh.webp und varianten/roh-v2.webp. Keine Bildanfrage, keine fremden Assets.
+
+## Brutmutter 01
+
+OpenAI Codex (gpt-6.3-astra) für die drei Entwürfe, [Bildanweisung](brutmutter-01.txt) und Sichtprüfung. Eine Anfrage über CLIProxyAPI mit gpt-image-2.6-sunburst, high. Ein [Rohbogen](brutmutter-01-roh.webp), 2172 × 724. Eigene Vorlagen 14-nest.webp, laeufer-c-vorlage.webp und sets-spare.webp. Pillow für WebP und [Nummerierung](brutmutter-01.webp). GNU FreeSans Bold, GPL mit Schriftausnahme, keine Schriftdatei eingebunden.
+
+## Brutmutter 02
+
+OpenAI Codex (gpt-6.3-astra) für die zehn Vorschläge, [Bildanweisung](brutmutter-02.txt) und Sichtprüfung. Eine Anfrage über CLIProxyAPI mit gpt-image-2.6-sunburst, high. Ein [Rohbogen](brutmutter-02-roh.webp), 1122 × 1402. Einzige Vorlage war das eigene Höhlenbild 14-nest.webp. Pillow für WebP und [Beschriftung](brutmutter-02.webp). GNU FreeSans Bold, GPL mit Schriftausnahme.
+
+## Seidenmantis 01
+
+Codex (gpt-6.3-astra) für Körperbau, [Bildanweisung](seidenmantis-01.txt) und Sichtprüfung. Eine Anfrage über CLIProxyAPI mit gpt-image-2.6-sunburst, high. Ein [Bild](seidenmantis-01.webp), 1779 × 884. Pillow für den Ausschnitt aus brutmutter-02-roh.webp und WebP. Zweite eigene Vorlage sets-spare.webp. Keine fremden Assets.
+
+## Seidenmantis 02
+
+Codex (gpt-6.3-astra) für die fünf Formen, [Bildanweisung](seidenmantis-02.txt) und Sichtprüfung. Eine Anfrage über CLIProxyAPI mit gpt-image-2.6-sunburst, high. Ein [Rohbogen](seidenmantis-02-roh.webp), 1024 × 1536. Eigene Vorlage aus seidenmantis-01.webp. Pillow für Ausschnitt, WebP und [Nummerierung](seidenmantis-02.webp). GNU FreeSans Bold, GPL mit Schriftausnahme.
+
+## Seidenmantis 03
+
+Codex (gpt-6.3-astra) für Körperbau, [Bildanweisung](seidenmantis-03.txt) und Sichtprüfung. Eine Anfrage über CLIProxyAPI mit gpt-image-2.6-sunburst, high. Ein [Bild](seidenmantis-03.webp), 1756 × 896. Eigene Vorlagen aus seidenmantis-02-roh.webp und 14-nest.webp. Pillow für Ausschnitt und WebP. Keine fremden Assets.

@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 19:06 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 19:16 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -52,19 +52,19 @@ Stand 2027-01-01 19:06 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Karte | `karte/clemency.md`, `karte/ebenen.json` | **Vom User für den ersten Einbau freigegeben.** Echte Draufsichten der gebauten Welt statt gemaltem Atlas, Mausrad vom Planeten bis zur Minimap, automatischer Wechsel nach Raum und Stockwerk. Spielwelt 12 x 10 km inklusive Meer, Demo 1,5 x 1,5 km |
 | Interface-Design | `interface/ansehen/vorschau.html` | **Figur, Tasche, Ansehen und Waffenumbau vom User freigegeben.** Visiere und Anbauteile darin sind nur Testmodelle und für Spiel, Trailer und Spielseite gesperrt. Der Thread arbeitet jetzt am Questbuch |
 | Story und Quests | `story/` | **Fertig**, vom User freigegeben: neun Hauptquests, neuer Pflichtteil H2b, 50 Nebenquests, 6 wiederholbare Aufträge, 8 Ereignisse. Gebaut werden zuerst nur die Hauptquests des Kerns und H2b |
-| Concept Art: Figuren und Gegner | `concept-art-figuren/` | 36 Rüstungen vorläufig bestätigt, `varianten/vergleich-v3-1.webp` und `vergleich-v2-2.webp`. 09 Schwer trägt das eigene Heilzeichen "Geflicktes Blatt" statt weißer Kreuze. Hirte mit Wiederbelebungsstab bestätigt. Jetzt Brutmutter, danach Tender Ovid |
+| Concept Art: Figuren und Gegner | `concept-art-figuren/` | **Brutmutter bestätigt: Seidenmantis, `seidenmantis-03.webp`.** 36 Rüstungen und Hirte ebenfalls. Jetzt Tender Ovid |
 | Concept Art: Titel und Logo | `concept-art-titel/` | **Vorläufig fertig**, vom User bestätigt. Titelbild `relikt-dch.webp`, Schriftzug `titel-marken.png`, Spielsymbol `zeichen-11.png`, Abzeichen `clemency-4.webp`. Reinzeichnung nach den 3D-Modellen |
 | Wissen zu Bild- und Videogeneratoren | nur lokal | **Fertig**, Leitfaden an Concept Art gegeben |
-| 3D-Pflanzen | `pflanzen/` auf Branch `jam/pflanzen` | 140 Formen fertig, aber **dem User nicht realistisch genug**. Testmodelle 92c30bd getrennt abgelegt. Jetzt Referenzecke 10 x 10 m mit gescannten Oberflächen |
-| Technik und Engine | `technik/` auf Branch `jam/technik` | **Testfassung des Schießraums mit Schleichen läuft** auf dem Linux-Rechner des Users, im Selbstlauf ohne Absturz und ohne Ruckler, Commit fb921cf. Wartet auf die Rückmeldung des Users |
+| 3D-Pflanzen | `pflanzen/ufer.md` auf Branch `jam/pflanzen` | **Referenzecke 10 x 10 m am Ufer fertig, Commit ff36fed, liegt beim User.** Übertragung erst nach seinem Ja |
+| Technik und Engine | `technik/` auf Branch `jam/technik` | **Der User hat den Schießraum gespielt: "insgesamt nicht schlecht".** Seine Wünsche sind geschrieben, f7e39f0: Rolle, Rutschen, Kameraruck, mehr Effekte, 10 % schneller, Ich-Perspektive zum Testen. Neue Testfassung wird gebaut |
 | 3D-Modelle | `modelle/` auf Branch `jam/modelle` | **Rüstungsteile lassen sich wechseln** und sind jetzt klein genug: roh 1,4 bis 1,5 MB je Rüstung, 36 Rüstungen hochgerechnet 58,6 MB, Commit 548e8d3. Nah noch zu grob. Jetzt Probe in neuer Qualität am Helm von 01 Mittel, danach Härtetest. Zehn Waffenentwürfe liegen beim User |
-| 3D-Welt | `welt-modelle/einbau.md` auf Branch `jam/welt` | Ganzer Kern gebaut, Commit 3a31fdb, aber **dem User nicht realistisch genug**, besonders die Absperrungen. Jetzt Referenzecke am Landedeck und an der Dachbrüstung |
+| 3D-Welt | `welt-modelle/referenz-deck.md` auf Branch `jam/welt` | **Referenzecke am Landedeck fertig, Commit ce2d144, liegt beim User.** In dieser Dichte bräuchte die Welt 123 bis 252 MB statt 90, daher enger teilen und nur nahe Dinge so fein. Übertragung erst nach seinem Ja |
 | Unreal-Funktionen nutzen | `technik/unreal-funktionen.md`, `technik/unreal-anleitungen.md` | fertig: Entscheidung je Funktion, Lizenzen, elf Aufträge U1 bis U11, Anleitungen aus 37 Videos |
 | Quests und Dialoge programmieren | Branch `jam/quests` | gestartet mit Gemini Neon, Auftrag Q1: der Kern von H1 bis H9 mit großer Welle, Dialogen und Ende |
 | Grok testen | Branch `jam/grok-test` | gestartet mit Grok 4.7: Monsterbilder, ein 3D-Kopf, eine Code-Prüfung. Danach Entscheidung, wofür wir Grok einsetzen |
-| Bau und Test | Branch `jam/bau` | Der Bau-PC ist frei, führt jetzt `jam/technik` und `jam/spiel` zusammen und baut. Danach Import der echten Welt, sobald die Importfehler behoben sind |
+| Bau und Test | Branch `jam/bau` | `jam/technik` und `jam/spiel` zusammengeführt, 883c4ad. Jetzt mit Vorrang die neue Testfassung des Schießraums, danach Import der echten Welt |
 | Menüs programmieren | Branch `jam/menue` | gestartet mit Gemini Neon, Auftrag I3: Hauptmenü, Escape-Menü, Einstellungen, Mitwirkende |
-| Programmierung | Branch `jam/spiel` | Die ganze Kernkarte läuft in Grau, alle 8 Tests bestanden (4849881). Kampf-Interface, Karte, Schleichen, echte Welt und bewegte Abläufe geschrieben, Commit 24ce398, **nicht kompiliert**. Jetzt Auftrag 8: Spielen ohne Server und Speichern |
+| Programmierung | Branch `jam/spiel` | Spielen ohne Server und Speichern geschrieben, Commit 7ca93e4, **nicht kompiliert**. Jetzt I4a: Tasche, Ausrüstung, Umbau, Seele und Beute ohne Fenster |
 
 ## Nächste Schritte
 
@@ -89,7 +89,7 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | 3D: Pflanzenbaukasten | alle 25 Arten gebaut | fertig, 140 Formen. Offen: Import, Glanz, Stufenwechsel, Größe im Spiel |
 | Aufträge 1, 2, 3, 5, 6a: Packen, graue Räume, Laufwege, Lasttest, Importtest | Engine gebaut, Bau-PC frei | Alles geschrieben, 2 und 3 laufen. Offen auf dem Bau-PC: Packlauf, 300 wache Gegner, Importtest, Lasttest. Der PC gehört gerade der Technik |
 | Pflanzen in Unreal vergleichen: fertiges Modell gegen Bausteinliste | Auftrag 6a, Testpaket auf `jam/pflanzen`, Commit aba64b1 | wartet auf den Bau-PC |
-| Schießraum spielen | gepackt und mit Proton geprüft | **wartet auf den User** |
+| Schießraum spielen, zweite Runde | f7e39f0 kompiliert und gepackt | läuft auf dem Bau-PC. Offen beim User: Schultersicht, Ich-Perspektive oder Blick durchs Visier, Hinlegen ja oder nein |
 | Gegnerverhalten und Waffen, Aufträge 4 und 6 | Schießraum gefällt dem User | wartet auf den Schießraum |
 | Lebendige Welt: Bulldozer, Arbeitsszenen, Patrouillen | Räume und Schießen stimmen, KI-Begleiter für Patrouillen | geplant in `spieldetails/lebendige-welt.md` |
 | Interface in Unreal: "Linie", Karte, Menüs, danach Figur, Tasche und Ansehen (Auftrag I4) | Entwürfe bestätigt, Engine gebaut | "Linie" und Karte geschrieben. **Menüs (I3) laufen**, I4 folgt im selben Thread |
@@ -99,7 +99,9 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | `jam/quests` und `jam/menue` mit `jam/spiel` zusammenführen und kompilieren | Q1 und I3 fertig, Gegenprüfung, Bau-PC frei | danach, bei der Programmierung |
 | W1: echte Welt und Pflanzen laden | `welt-modelle/einbau.md`, `pflanzen/README.md`, Importwerkzeug | geschrieben, gegengelesen und korrigiert, Commit ec3a02b. Erster Import folgt auf dem Bau-PC |
 | W2: Luke, Bulldozer, Uhr mit Glocke, Bodenbruch | W1 | geschrieben, wartet auf den ersten Bau. Aufzug danach als Auftrag 9 |
-| Auftrag 8: Spielen ohne Server, Speichern | Kernkarte läuft | **läuft** |
+| Auftrag 8: Spielen ohne Server, Speichern | Kernkarte läuft | geschrieben, wartet auf den Bau |
+| I4a: Tasche, Ausrüstung, Umbau, Seele, Beute | Entwurf freigegeben | **läuft** |
+| 3D: Brutmutter | Entwurf bestätigt | nach dem Ja des Users zur Probe am Helm, dann mit demselben Verfahren |
 | Zusammenführen, bauen, importieren, packen, Lasttest | Bau-PC frei | **läuft**. Im Paket fehlen noch die Visual-C++-Dateien, ohne sie startet das Spiel auf frischem Windows vermutlich nicht |
 | Kartenbilder aus der fertigen Welt neu aufnehmen, dazu Galerie und Wendelschacht | Kern in Unreal mit echten Modellen | später, bis dahin gelten die Bilder des Rohbaus |
 | Texte auf Deutsch, danach weitere Sprachen | Texte des Kerns haben sich im Spiel bewährt | später. 17 Sprachen, Prüfung durch Menschen nötig |
@@ -120,6 +122,7 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 - Der Bulldozer schiebt den Stamm nach Westen von der Straße weg. Seine Lage in `graybox.json` wird dafür getauscht, die Programmierung übernimmt danach die neue Datei.
 - Kleine Effekte lassen sich fest in Rüstungsteile einbauen und nicht wieder herausnehmen, zum Beispiel Nachtsicht im Helm oder Sprungfedern gegen Fallschaden in den Stiefeln. Die Geräteplätze bleiben zusätzlich. Jedes Teil kann man groß in 3D ansehen und drehen. [User, 2027-01-01]
 - **Grafikqualität:** Modelle auf dem Stand von 2027, viel realistischer und detaillierter als bisher. Nach dem Ja zu den Referenzecken wird auf alles übertragen. [User, 2027-01-01]
+- Schießgefühl: erste Rückmeldung positiv, noch keine Freigabe. Bis zur Entscheidung über die Perspektive keine eigenen Arme für die Ich-Perspektive und keine Bewegungen fürs Hinlegen bauen. [User, 2027-01-01]
 - Waffenseele wird per Knopf aufgewertet, nicht automatisch. Waffen haben Plätze für Visier, Magazin, Anhänger und Siegel. Rechtsklick zielt durch das Visier. Einzelheiten in `spieldetails/game-design.md`. [User, 2027-01-01]
 - Innenhof: Raum gefällt dem User. Licht soll klarer werden, die Ringe der Maschine sollen sich langsam drehen. Beides ist beauftragt.
 - Platz: Die Welt braucht nach Schätzung 40 bis 65 MB für Hof, Cult, Nest und Bulldozer, dazu bis zu 20 MB Pflanzen. Geplant sind 120 MB. Echte Werte kommen erst mit dem gepackten Spiel.
