@@ -15,6 +15,7 @@ Modes:
 from __future__ import annotations
 
 import argparse
+import gzip
 import hashlib
 import json
 import os
@@ -80,6 +81,9 @@ def asset_name_from_file(filename: str) -> str:
 
 
 def load_json(path: pathlib.Path) -> Any:
+    if path.suffix == ".gz":
+        with gzip.open(path, "rt", encoding="utf-8") as fh:
+            return json.load(fh)
     return json.loads(path.read_text(encoding="utf-8"))
 
 
@@ -307,83 +311,293 @@ def ue_import_static_mesh(
     return mesh, True
 
 
-def ue_ensure_world_master_material(dest_path: str, master_name: str, kind: str) -> Any:
-    """Creates a minimal shared master material (flat, photo, map, or plant_wetland) once in UE 5.9."""
-    obj_path = f"{dest_path}/{master_name}"
-    if unreal.EditorAssetLibrary.does_asset_exist(obj_path):
-        return unreal.EditorAssetLibrary.load_asset(obj_path)
+MASTER_GRAPH_VERSION = "v2-channels-ism-bump"
 
-    asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
-    mat = asset_tools.create_asset(master_name, dest_path, unreal.Material, unreal.MaterialFactoryNew())
+
+def _ue_connect(mel: Any, src_expr: Any, src_pin: str, dst_expr: Any, dst_pin: str, errors: list[str], label: str) -> None:
+    if not mel.connect_material_expressions(src_expr, src_pin, dst_expr, dst_pin):
+        errors.append(f"Materialverbindung fehlgeschlagen: {label} ({src_pin} -> {dst_pin})")
+
+
+def _ue_connect_prop(mel: Any, src_expr: Any, src_pin: str, prop: Any, errors: list[str], label: str) -> None:
+    if not mel.connect_material_property(src_expr, src_pin, prop):
+        errors.append(f"Materialausgang fehlgeschlagen: {label} ({src_pin} -> {prop})")
+
+
+def _ue_build_height_to_normal(
+    mel: Any,
+    mat: Any,
+    height_expr: Any,
+    height_pin: str,
+    scale_expr: Any,
+    base_x: int,
+    base_y: int,
+    errors: list[str],
+    label: str,
+) -> Any:
+    """Derives a tangent-space normal from a scalar height channel via standard DDX/DDY expressions."""
+    ddx = mel.create_material_expression(mat, unreal.MaterialExpressionDDX, base_x, base_y)
+    ddy = mel.create_material_expression(mat, unreal.MaterialExpressionDDY, base_x, base_y + 110)
+    _ue_connect(mel, height_expr, height_pin, ddx, "Value", errors, f"{label}.ddx")
+    _ue_connect(mel, height_expr, height_pin, ddy, "Value", errors, f"{label}.ddy")
+
+    neg_one = mel.create_material_expression(mat, unreal.MaterialExpressionConstant, base_x, base_y + 220)
+    neg_one.set_editor_property("r", -1.0)
+    neg_scale = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, base_x + 160, base_y + 180)
+    _ue_connect(mel, scale_expr, "", neg_scale, "A", errors, f"{label}.negScaleA")
+    _ue_connect(mel, neg_one, "", neg_scale, "B", errors, f"{label}.negScaleB")
+
+    nx = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, base_x + 320, base_y)
+    ny = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, base_x + 320, base_y + 110)
+    _ue_connect(mel, ddx, "", nx, "A", errors, f"{label}.nxA")
+    _ue_connect(mel, neg_scale, "", nx, "B", errors, f"{label}.nxB")
+    _ue_connect(mel, ddy, "", ny, "A", errors, f"{label}.nyA")
+    _ue_connect(mel, neg_scale, "", ny, "B", errors, f"{label}.nyB")
+
+    xy = mel.create_material_expression(mat, unreal.MaterialExpressionAppendVector, base_x + 480, base_y + 30)
+    _ue_connect(mel, nx, "", xy, "A", errors, f"{label}.xyA")
+    _ue_connect(mel, ny, "", xy, "B", errors, f"{label}.xyB")
+
+    one_z = mel.create_material_expression(mat, unreal.MaterialExpressionConstant, base_x + 480, base_y + 160)
+    one_z.set_editor_property("r", 1.0)
+    xyz = mel.create_material_expression(mat, unreal.MaterialExpressionAppendVector, base_x + 640, base_y + 60)
+    _ue_connect(mel, xy, "", xyz, "A", errors, f"{label}.xyzA")
+    _ue_connect(mel, one_z, "", xyz, "B", errors, f"{label}.xyzB")
+
+    norm = mel.create_material_expression(mat, unreal.MaterialExpressionNormalize, base_x + 800, base_y + 60)
+    _ue_connect(mel, xyz, "", norm, "VectorInput", errors, f"{label}.norm")
+    return norm
+
+
+def ue_ensure_world_master_material(
+    dest_path: str,
+    master_name: str,
+    kind: str,
+    state: dict[str, str],
+    force: bool,
+) -> tuple[Any, bool, list[str]]:
+    """Creates or upgrades a shared master material (flat, photo, map, plant_wetland) with ISM usage and exact channels."""
+    obj_path = f"{dest_path}/{master_name}"
+    sig = f"{MASTER_GRAPH_VERSION}:{kind}"
     mel = unreal.MaterialEditingLibrary
+    errors: list[str] = []
+
+    existed = unreal.EditorAssetLibrary.does_asset_exist(obj_path)
+    if existed and not force and state.get(obj_path) == sig:
+        mat = unreal.EditorAssetLibrary.load_asset(obj_path)
+        if mat is not None:
+            # Always guarantee MATUSAGE_InstancedStaticMeshes even on pre-existing master materials.
+            mel.set_base_material_usage(mat, unreal.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES, True)
+            compile_errs = list(mel.recompile_material(mat) or [])
+            if compile_errs:
+                errors.extend([f"{master_name}: {e}" for e in compile_errs])
+        return mat, False, errors
+
+    if existed:
+        mat = unreal.EditorAssetLibrary.load_asset(obj_path)
+        mel.delete_all_material_expressions(mat)
+    else:
+        asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
+        mat = asset_tools.create_asset(master_name, dest_path, unreal.Material, unreal.MaterialFactoryNew())
+
+    if mat is None:
+        return None, False, [f"{master_name}: Mastermaterial konnte nicht erstellt werden"]
+
+    mat.set_editor_property("blend_mode", unreal.BlendMode.BLEND_OPAQUE)
+    mat.set_editor_property("two_sided", kind == "plant_wetland")
+    mat.set_editor_property(
+        "shading_model",
+        unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE if kind == "plant_wetland" else unreal.MaterialShadingModel.MSM_DEFAULT_LIT,
+    )
+    mel.set_base_material_usage(mat, unreal.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES, True)
 
     if kind == "flat":
-        base_col = mel.create_material_expression(mat, unreal.MaterialExpressionVectorParameter, -380, -120)
+        base_col = mel.create_material_expression(mat, unreal.MaterialExpressionVectorParameter, -420, -120)
         base_col.set_editor_property("parameter_name", "BaseColor")
         base_col.set_editor_property("default_value", unreal.LinearColor(0.5, 0.5, 0.5, 1.0))
-        mel.connect_material_property(base_col, "", unreal.MaterialProperty.MP_BASE_COLOR)
+        _ue_connect_prop(mel, base_col, "", unreal.MaterialProperty.MP_BASE_COLOR, errors, f"{master_name}.BaseColor")
 
-        rough = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -380, 80)
+        rough = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -420, 80)
         rough.set_editor_property("parameter_name", "Roughness")
         rough.set_editor_property("default_value", 0.5)
-        mel.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
+        _ue_connect_prop(mel, rough, "", unreal.MaterialProperty.MP_ROUGHNESS, errors, f"{master_name}.Roughness")
 
-        metal = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -380, 180)
+        metal = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -420, 180)
         metal.set_editor_property("parameter_name", "Metallic")
         metal.set_editor_property("default_value", 0.0)
-        mel.connect_material_property(metal, "", unreal.MaterialProperty.MP_METALLIC)
+        _ue_connect_prop(mel, metal, "", unreal.MaterialProperty.MP_METALLIC, errors, f"{master_name}.Metallic")
 
-        emissive_scale = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -380, 280)
+        emissive_scale = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -420, 280)
         emissive_scale.set_editor_property("parameter_name", "EmissiveStrength")
         emissive_scale.set_editor_property("default_value", 0.0)
-        mul_em = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, -160, 240)
-        mel.connect_material_expressions(base_col, "", mul_em, "A")
-        mel.connect_material_expressions(emissive_scale, "", mul_em, "B")
-        mel.connect_material_property(mul_em, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+        mul_em = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, -180, 240)
+        _ue_connect(mel, base_col, "", mul_em, "A", errors, f"{master_name}.EmA")
+        _ue_connect(mel, emissive_scale, "", mul_em, "B", errors, f"{master_name}.EmB")
+        _ue_connect_prop(mel, mul_em, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR, errors, f"{master_name}.Emissive")
 
-    elif kind in ("photo", "map"):
-        tex_param = mel.create_material_expression(mat, unreal.MaterialExpressionTextureSampleParameter2D, -560, -160)
-        tex_param.set_editor_property("parameter_name", "BaseTex")
+    elif kind == "map":
+        # hochkultur.md:21-22: linear T_*.png (no sRGB); R/0.64 modulates baseLinear, G=Roughness, B=Height, 4m UV grid.
+        map_tex = mel.create_material_expression(mat, unreal.MaterialExpressionTextureSampleParameter2D, -960, -120)
+        map_tex.set_editor_property("parameter_name", "MapTex")
+        map_tex.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_MASKS)
 
-        tint = mel.create_material_expression(mat, unreal.MaterialExpressionVectorParameter, -560, 60)
+        base_col = mel.create_material_expression(mat, unreal.MaterialExpressionVectorParameter, -960, -340)
+        base_col.set_editor_property("parameter_name", "BaseColor")
+        base_col.set_editor_property("default_value", unreal.LinearColor(0.5, 0.5, 0.5, 1.0))
+
+        div_r = mel.create_material_expression(mat, unreal.MaterialExpressionDivide, -640, -240)
+        div_r.set_editor_property("const_b", 0.64)
+        _ue_connect(mel, map_tex, "R", div_r, "A", errors, f"{master_name}.RDiv")
+
+        mul_col = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, -400, -280)
+        _ue_connect(mel, base_col, "", mul_col, "A", errors, f"{master_name}.BaseA")
+        _ue_connect(mel, div_r, "", mul_col, "B", errors, f"{master_name}.BaseB")
+        _ue_connect_prop(mel, mul_col, "", unreal.MaterialProperty.MP_BASE_COLOR, errors, f"{master_name}.BaseColor")
+
+        _ue_connect_prop(mel, map_tex, "G", unreal.MaterialProperty.MP_ROUGHNESS, errors, f"{master_name}.Roughness")
+
+        metal = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -640, 40)
+        metal.set_editor_property("parameter_name", "Metallic")
+        metal.set_editor_property("default_value", 0.0)
+        _ue_connect_prop(mel, metal, "", unreal.MaterialProperty.MP_METALLIC, errors, f"{master_name}.Metallic")
+
+        bump_scale = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -960, 260)
+        bump_scale.set_editor_property("parameter_name", "BumpScale")
+        bump_scale.set_editor_property("default_value", 18.0)
+        norm = _ue_build_height_to_normal(mel, mat, map_tex, "B", bump_scale, -680, 180, errors, master_name)
+        _ue_connect_prop(mel, norm, "", unreal.MaterialProperty.MP_NORMAL, errors, f"{master_name}.Normal")
+
+        emissive_scale = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -640, -80)
+        emissive_scale.set_editor_property("parameter_name", "EmissiveStrength")
+        emissive_scale.set_editor_property("default_value", 0.0)
+        mul_em = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, -340, -100)
+        _ue_connect(mel, base_col, "", mul_em, "A", errors, f"{master_name}.EmA")
+        _ue_connect(mel, emissive_scale, "", mul_em, "B", errors, f"{master_name}.EmB")
+        _ue_connect_prop(mel, mul_em, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR, errors, f"{master_name}.Emissive")
+
+    elif kind == "photo":
+        # cult.md:25 + hochkultur.md: UV*(4/repeatM), base(sRGB)*tintLinear+addLinear, control(linear) R=Height, G=Roughness, B=Metallic; fixed values override control.
+        uv_coord = mel.create_material_expression(mat, unreal.MaterialExpressionTextureCoordinate, -1440, -120)
+        uv_scale = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -1440, 0)
+        uv_scale.set_editor_property("parameter_name", "UVScale")
+        uv_scale.set_editor_property("default_value", 1.0)
+        uv_mul = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, -1220, -60)
+        _ue_connect(mel, uv_coord, "", uv_mul, "A", errors, f"{master_name}.UVA")
+        _ue_connect(mel, uv_scale, "", uv_mul, "B", errors, f"{master_name}.UVB")
+
+        base_tex = mel.create_material_expression(mat, unreal.MaterialExpressionTextureSampleParameter2D, -980, -320)
+        base_tex.set_editor_property("parameter_name", "BaseTex")
+        base_tex.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_COLOR)
+        _ue_connect(mel, uv_mul, "", base_tex, "Coordinates", errors, f"{master_name}.BaseUV")
+
+        ctrl_tex = mel.create_material_expression(mat, unreal.MaterialExpressionTextureSampleParameter2D, -980, 100)
+        ctrl_tex.set_editor_property("parameter_name", "ControlTex")
+        ctrl_tex.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_MASKS)
+        _ue_connect(mel, uv_mul, "", ctrl_tex, "Coordinates", errors, f"{master_name}.CtrlUV")
+
+        tint = mel.create_material_expression(mat, unreal.MaterialExpressionVectorParameter, -980, -540)
         tint.set_editor_property("parameter_name", "BaseColor")
         tint.set_editor_property("default_value", unreal.LinearColor(1.0, 1.0, 1.0, 1.0))
 
-        mul_col = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, -260, -80)
-        mel.connect_material_expressions(tex_param, "", mul_col, "A")
-        mel.connect_material_expressions(tint, "", mul_col, "B")
-        mel.connect_material_property(mul_col, "", unreal.MaterialProperty.MP_BASE_COLOR)
+        add_col = mel.create_material_expression(mat, unreal.MaterialExpressionVectorParameter, -700, -540)
+        add_col.set_editor_property("parameter_name", "AddColor")
+        add_col.set_editor_property("default_value", unreal.LinearColor(0.0, 0.0, 0.0, 1.0))
 
-        rough = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -380, 160)
-        rough.set_editor_property("parameter_name", "Roughness")
-        rough.set_editor_property("default_value", 0.5)
-        mel.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
+        mul_col = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, -640, -340)
+        _ue_connect(mel, base_tex, "RGB", mul_col, "A", errors, f"{master_name}.TintA")
+        _ue_connect(mel, tint, "", mul_col, "B", errors, f"{master_name}.TintB")
 
-        metal = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -380, 260)
-        metal.set_editor_property("parameter_name", "Metallic")
-        metal.set_editor_property("default_value", 0.0)
-        mel.connect_material_property(metal, "", unreal.MaterialProperty.MP_METALLIC)
+        final_col = mel.create_material_expression(mat, unreal.MaterialExpressionAdd, -380, -340)
+        _ue_connect(mel, mul_col, "", final_col, "A", errors, f"{master_name}.AddA")
+        _ue_connect(mel, add_col, "", final_col, "B", errors, f"{master_name}.AddB")
+        _ue_connect_prop(mel, final_col, "", unreal.MaterialProperty.MP_BASE_COLOR, errors, f"{master_name}.BaseColor")
 
-        emissive_scale = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -380, 360)
+        rough_param = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -680, -40)
+        rough_param.set_editor_property("parameter_name", "Roughness")
+        rough_param.set_editor_property("default_value", 0.5)
+        use_fixed_rough = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -680, 50)
+        use_fixed_rough.set_editor_property("parameter_name", "UseFixedRoughness")
+        use_fixed_rough.set_editor_property("default_value", 0.0)
+        lerp_rough = mel.create_material_expression(mat, unreal.MaterialExpressionLinearInterpolate, -380, 0)
+        _ue_connect(mel, ctrl_tex, "G", lerp_rough, "A", errors, f"{master_name}.RoughA")
+        _ue_connect(mel, rough_param, "", lerp_rough, "B", errors, f"{master_name}.RoughB")
+        _ue_connect(mel, use_fixed_rough, "", lerp_rough, "Alpha", errors, f"{master_name}.RoughAlpha")
+        _ue_connect_prop(mel, lerp_rough, "", unreal.MaterialProperty.MP_ROUGHNESS, errors, f"{master_name}.Roughness")
+
+        metal_param = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -680, 150)
+        metal_param.set_editor_property("parameter_name", "Metallic")
+        metal_param.set_editor_property("default_value", 0.0)
+        use_fixed_metal = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -680, 240)
+        use_fixed_metal.set_editor_property("parameter_name", "UseFixedMetallic")
+        use_fixed_metal.set_editor_property("default_value", 0.0)
+        lerp_metal = mel.create_material_expression(mat, unreal.MaterialExpressionLinearInterpolate, -380, 180)
+        _ue_connect(mel, ctrl_tex, "B", lerp_metal, "A", errors, f"{master_name}.MetalA")
+        _ue_connect(mel, metal_param, "", lerp_metal, "B", errors, f"{master_name}.MetalB")
+        _ue_connect(mel, use_fixed_metal, "", lerp_metal, "Alpha", errors, f"{master_name}.MetalAlpha")
+        _ue_connect_prop(mel, lerp_metal, "", unreal.MaterialProperty.MP_METALLIC, errors, f"{master_name}.Metallic")
+
+        bump_scale = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -980, 420)
+        bump_scale.set_editor_property("parameter_name", "BumpScale")
+        bump_scale.set_editor_property("default_value", 1.0)
+        norm = _ue_build_height_to_normal(mel, mat, ctrl_tex, "R", bump_scale, -680, 380, errors, master_name)
+        _ue_connect_prop(mel, norm, "", unreal.MaterialProperty.MP_NORMAL, errors, f"{master_name}.Normal")
+
+        emissive_scale = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -640, -180)
         emissive_scale.set_editor_property("parameter_name", "EmissiveStrength")
         emissive_scale.set_editor_property("default_value", 0.0)
-        mul_em = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, -160, 320)
-        mel.connect_material_expressions(mul_col, "", mul_em, "A")
-        mel.connect_material_expressions(emissive_scale, "", mul_em, "B")
-        mel.connect_material_property(mul_em, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+        mul_em = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, -200, -220)
+        _ue_connect(mel, final_col, "", mul_em, "A", errors, f"{master_name}.EmA")
+        _ue_connect(mel, emissive_scale, "", mul_em, "B", errors, f"{master_name}.EmB")
+        _ue_connect_prop(mel, mul_em, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR, errors, f"{master_name}.Emissive")
 
     elif kind == "plant_wetland":
-        tex_param = mel.create_material_expression(mat, unreal.MaterialExpressionTextureSampleParameter2D, -520, -140)
+        # pflanzen/README.md:39: opaque TwoSidedFoliage; T_Wetland RGB=Color, A=Vein relief (not opacity);
+        # linear VertexColor: R=wind, G=subsurface (32%), B=emissive (1.38x), A=capsule roughness (0.63 -> 0.17).
+        tex_param = mel.create_material_expression(mat, unreal.MaterialExpressionTextureSampleParameter2D, -980, -240)
         tex_param.set_editor_property("parameter_name", "BaseTex")
-        mel.connect_material_property(tex_param, "", unreal.MaterialProperty.MP_BASE_COLOR)
-        rough = mel.create_material_expression(mat, unreal.MaterialExpressionConstant, -320, 80)
-        rough.set_editor_property("r", 0.72)
-        mel.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
-        mat.set_editor_property("two_sided", True)
+        tex_param.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_COLOR)
+        _ue_connect_prop(mel, tex_param, "RGB", unreal.MaterialProperty.MP_BASE_COLOR, errors, f"{master_name}.BaseColor")
 
-    mel.recompile_material(mat)
+        vc = mel.create_material_expression(mat, unreal.MaterialExpressionVertexColor, -980, 120)
+
+        # Roughness: Lerp(0.63, 0.17, VertexColor.A)
+        lerp_rough = mel.create_material_expression(mat, unreal.MaterialExpressionLinearInterpolate, -420, 40)
+        lerp_rough.set_editor_property("const_a", 0.63)
+        lerp_rough.set_editor_property("const_b", 0.17)
+        _ue_connect(mel, vc, "A", lerp_rough, "Alpha", errors, f"{master_name}.RoughAlpha")
+        _ue_connect_prop(mel, lerp_rough, "", unreal.MaterialProperty.MP_ROUGHNESS, errors, f"{master_name}.Roughness")
+
+        # SubsurfaceColor: BaseTex.RGB * (VertexColor.G * 0.32)
+        sss_fac = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, -640, 160)
+        sss_fac.set_editor_property("const_b", 0.32)
+        _ue_connect(mel, vc, "G", sss_fac, "A", errors, f"{master_name}.SSSFactor")
+        sss_col = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, -380, 160)
+        _ue_connect(mel, tex_param, "RGB", sss_col, "A", errors, f"{master_name}.SSSColorA")
+        _ue_connect(mel, sss_fac, "", sss_col, "B", errors, f"{master_name}.SSSColorB")
+        _ue_connect_prop(mel, sss_col, "", unreal.MaterialProperty.MP_SUBSURFACE_COLOR, errors, f"{master_name}.Subsurface")
+
+        # EmissiveColor: BaseTex.RGB * (VertexColor.B * 1.38)
+        em_fac = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, -640, 300)
+        em_fac.set_editor_property("const_b", 1.38)
+        _ue_connect(mel, vc, "B", em_fac, "A", errors, f"{master_name}.EmFactor")
+        em_col = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, -380, 300)
+        _ue_connect(mel, tex_param, "RGB", em_col, "A", errors, f"{master_name}.EmColorA")
+        _ue_connect(mel, em_fac, "", em_col, "B", errors, f"{master_name}.EmColorB")
+        _ue_connect_prop(mel, em_col, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR, errors, f"{master_name}.Emissive")
+
+        # Vein relief from T_Wetland.A
+        vein_scale = mel.create_material_expression(mat, unreal.MaterialExpressionConstant, -980, 480)
+        vein_scale.set_editor_property("r", 0.65)
+        norm = _ue_build_height_to_normal(mel, mat, tex_param, "A", vein_scale, -680, 440, errors, master_name)
+        _ue_connect_prop(mel, norm, "", unreal.MaterialProperty.MP_NORMAL, errors, f"{master_name}.Normal")
+
+    compile_errs = list(mel.recompile_material(mat) or [])
+    if compile_errs:
+        errors.extend([f"{master_name}: {e}" for e in compile_errs])
     unreal.EditorAssetLibrary.save_loaded_asset(mat, only_if_is_dirty=False)
-    return mat
+    if not errors:
+        state[obj_path] = sig
+    return mat, True, errors
 
 
 def ue_import_world_material_instance(
@@ -396,13 +610,13 @@ def ue_import_world_material_instance(
     force: bool,
 ) -> tuple[Any, bool]:
     obj_path = f"{dest_path}/{mat_name}"
-    sig = hashlib.sha256(json.dumps(mat_spec, sort_keys=True).encode("utf-8")).hexdigest()
+    sig = hashlib.sha256(json.dumps({"v": MASTER_GRAPH_VERSION, "spec": mat_spec}, sort_keys=True).encode("utf-8")).hexdigest()
     if not force and state.get(obj_path) == sig and unreal.EditorAssetLibrary.does_asset_exist(obj_path):
         return unreal.EditorAssetLibrary.load_asset(obj_path), False
 
-    tex_rel = mat_spec.get("base") or mat_spec.get("map")
-    tex_asset = textures_by_rel.get(tex_rel) if tex_rel else None
-    master_key = "photo" if (tex_asset is not None and "base" in mat_spec) else ("map" if tex_asset is not None else "flat")
+    has_photo = "base" in mat_spec and textures_by_rel.get(mat_spec["base"]) is not None
+    has_map = "map" in mat_spec and textures_by_rel.get(mat_spec["map"]) is not None
+    master_key = "photo" if has_photo else ("map" if has_map else "flat")
     parent_mat = masters[master_key]
 
     if unreal.EditorAssetLibrary.does_asset_exist(obj_path):
@@ -416,15 +630,48 @@ def ue_import_world_material_instance(
     rgb = mat_spec.get("tintLinear") or mat_spec.get("baseLinear") or mat_spec.get("colorLinear") or [0.5, 0.5, 0.5]
     col = unreal.LinearColor(float(rgb[0]), float(rgb[1]), float(rgb[2]), 1.0)
     mel.set_material_instance_vector_parameter_value(inst, "BaseColor", col)
-    mel.set_material_instance_scalar_parameter_value(inst, "Roughness", float(mat_spec.get("roughness", 0.5)))
-    mel.set_material_instance_scalar_parameter_value(inst, "Metallic", float(mat_spec.get("metallic", 0.0)))
     mel.set_material_instance_scalar_parameter_value(inst, "EmissiveStrength", float(mat_spec.get("emission", 0.0)))
-    if tex_asset is not None:
-        mel.set_material_instance_texture_parameter_value(inst, "BaseTex", tex_asset)
+
+    if master_key == "photo":
+        base_tex = textures_by_rel.get(mat_spec["base"])
+        ctrl_tex = textures_by_rel.get(mat_spec.get("control", ""))
+        mel.set_material_instance_texture_parameter_value(inst, "BaseTex", base_tex)
+        if ctrl_tex is not None:
+            mel.set_material_instance_texture_parameter_value(inst, "ControlTex", ctrl_tex)
+        repeat_m = max(0.01, float(mat_spec.get("repeatM", 4.0)))
+        mel.set_material_instance_scalar_parameter_value(inst, "UVScale", 4.0 / repeat_m)
+        add_rgb = mat_spec.get("addLinear", [0.0, 0.0, 0.0])
+        mel.set_material_instance_vector_parameter_value(
+            inst, "AddColor", unreal.LinearColor(float(add_rgb[0]), float(add_rgb[1]), float(add_rgb[2]), 1.0)
+        )
+        bump_m = float(mat_spec.get("bumpM", 0.01))
+        bump_str = float(mat_spec.get("bumpStrength", 0.54))
+        mel.set_material_instance_scalar_parameter_value(inst, "BumpScale", bump_m * bump_str * 80.0)
+        has_fixed_rough = "roughness" in mat_spec
+        has_fixed_metal = "metallic" in mat_spec
+        mel.set_material_instance_scalar_parameter_value(inst, "UseFixedRoughness", 1.0 if has_fixed_rough else 0.0)
+        mel.set_material_instance_scalar_parameter_value(inst, "Roughness", float(mat_spec.get("roughness", 0.5)))
+        mel.set_material_instance_scalar_parameter_value(inst, "UseFixedMetallic", 1.0 if has_fixed_metal else 0.0)
+        mel.set_material_instance_scalar_parameter_value(inst, "Metallic", float(mat_spec.get("metallic", 0.0)))
+    elif master_key == "map":
+        map_tex = textures_by_rel.get(mat_spec["map"])
+        mel.set_material_instance_texture_parameter_value(inst, "MapTex", map_tex)
+        mel.set_material_instance_scalar_parameter_value(inst, "Metallic", float(mat_spec.get("metallic", 0.0)))
+        mel.set_material_instance_scalar_parameter_value(inst, "BumpScale", 18.0)
+    else:
+        mel.set_material_instance_scalar_parameter_value(inst, "Roughness", float(mat_spec.get("roughness", 0.5)))
+        mel.set_material_instance_scalar_parameter_value(inst, "Metallic", float(mat_spec.get("metallic", 0.0)))
 
     unreal.EditorAssetLibrary.save_loaded_asset(inst, only_if_is_dirty=False)
     state[obj_path] = sig
     return inst, True
+
+
+def ue_count_unassigned_material_slots(mesh: Any) -> int:
+    if mesh is None:
+        return 0
+    slots = list(mesh.get_editor_property("static_materials"))
+    return sum(1 for s in slots if s.get_editor_property("material_interface") is None)
 
 
 def ue_assign_mesh_materials(mesh: Any, materials_by_name: dict[str, Any], default_material: Any = None) -> int:
@@ -993,26 +1240,201 @@ def process_modular_kit_entry(
 
 
 def merge_world_materials(world_src_dir: pathlib.Path, kits: list[str]) -> dict[str, dict[str, Any]]:
-    """Merges per-kit material.json definitions without duplicates, preferring textured maps."""
+    """Merges per-kit material.json definitions without duplicates.
+
+    Textured definitions ('base'+'control' or 'map') are authoritative and never inherit
+    flat preview roughness/metallic overrides from landing/bastion/descent.
+    """
     order = ["landing", "bastion", "descent", "cult", "lager", "quartier", "raeumer", "brut", "hochkultur"]
     ordered_kits = [k for k in order if k in kits] + [k for k in kits if k not in order]
     merged: dict[str, dict[str, Any]] = {}
+    has_textured: set[str] = set()
     for kit in ordered_kits:
         mat_path = world_src_dir / kit / "material.json"
         if not mat_path.is_file():
             continue
         data = load_json(mat_path)
         for mname, props in data.items():
-            cur = merged.setdefault(mname, {})
-            for k, v in props.items():
-                if k == "bytes":
-                    continue
-                if k in ("base", "control", "map"):
-                    norm = os.path.normpath(os.path.join(kit, str(v))).replace("\\", "/")
-                    cur[k] = norm
-                elif k not in cur or k in ("roughness", "metallic", "emission"):
-                    cur[k] = v
+            is_tex = ("base" in props) or ("map" in props)
+            if is_tex:
+                clean: dict[str, Any] = {}
+                for k, v in props.items():
+                    if k == "bytes":
+                        continue
+                    if k in ("base", "control", "map"):
+                        clean[k] = os.path.normpath(os.path.join(kit, str(v))).replace("\\", "/")
+                    else:
+                        clean[k] = v
+                merged[mname] = clean
+                has_textured.add(mname)
+            elif mname not in has_textured:
+                cur = merged.setdefault(mname, {})
+                for k, v in props.items():
+                    if k != "bytes":
+                        cur[k] = v
     return merged
+
+
+def collect_used_plant_species(world_data_dir: pathlib.Path, catalog: dict[str, Any]) -> list[str]:
+    """Finds all modular plant species actually referenced in runtime world scene JSONs."""
+    used: set[str] = set()
+    if not world_data_dir.is_dir():
+        return []
+    for json_path in sorted(world_data_dir.rglob("*.json")):
+        try:
+            data = load_json(json_path)
+        except (OSError, json.JSONDecodeError):
+            continue
+        if not isinstance(data, dict):
+            continue
+        for inst in data.get("instances", []):
+            if isinstance(inst, dict):
+                mesh_name = str(inst.get("mesh", ""))
+                if mesh_name in catalog:
+                    used.add(mesh_name)
+    return sorted(used)
+
+
+def ue_build_combined_plant_species(
+    species_name: str,
+    spec: dict[str, Any],
+    dest_meshes_root: str,
+    dest_species_path: str,
+    wetland_mat: Any,
+    project_content_dir: pathlib.Path,
+    state: dict[str, str],
+    force: bool,
+) -> tuple[bool, int, list[str]]:
+    """Merges a modular plant species (LOD0..2 + convex root collision + scaled far LOD3) into one StaticMesh."""
+    obj_path = f"{dest_species_path}/{species_name}"
+    sig = hashlib.sha256(
+        json.dumps({"v": MASTER_GRAPH_VERSION, "species": species_name, "spec": spec}, sort_keys=True).encode("utf-8")
+    ).hexdigest()
+    if not force and state.get(obj_path) == sig and unreal.EditorAssetLibrary.does_asset_exist(obj_path):
+        disk_b = uasset_disk_bytes(project_content_dir, dest_species_path, species_name)
+        if disk_b > 0:
+            return False, disk_b, []
+
+    errors: list[str] = []
+    actor_subsys = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    sm_subsys = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
+    parts = spec.get("parts", [])
+    if not parts:
+        return False, 0, [f"Species {species_name}: keine Bausteine in plants.json"]
+
+    spawned: list[Any] = []
+    try:
+        for p in parts:
+            part_mesh_name = str(p["mesh"])
+            part_mesh = unreal.EditorAssetLibrary.load_asset(f"{dest_meshes_root}/Parts/{part_mesh_name}")
+            if part_mesh is None:
+                errors.append(f"Species {species_name}: Baustein fehlt ({part_mesh_name})")
+                continue
+            cm = p.get("cm", [0.0, 0.0, 0.0])
+            loc = unreal.Vector(float(cm[0]), float(cm[1]), float(cm[2]))
+            rot = unreal.Rotator(float(p.get("roll", 0.0)), float(p.get("pitch", 0.0)), float(p.get("yaw", 0.0)))
+            scale_raw = p.get("scale", 1.0)
+            if isinstance(scale_raw, list) and len(scale_raw) == 3:
+                sc = unreal.Vector(float(scale_raw[0]), float(scale_raw[1]), float(scale_raw[2]))
+            else:
+                sf = float(scale_raw)
+                sc = unreal.Vector(sf, sf, sf)
+
+            actor = actor_subsys.spawn_actor_from_class(unreal.StaticMeshActor, loc, rot, True)
+            if actor is None:
+                errors.append(f"Species {species_name}: StaticMeshActor fuer {part_mesh_name} konnte nicht erstellt werden")
+                continue
+            comp = actor.static_mesh_component
+            comp.set_static_mesh(part_mesh)
+            actor.set_actor_scale3d(sc)
+            spawned.append(actor)
+
+        if not spawned:
+            return False, 0, errors or [f"Species {species_name}: keine Bausteine gespawnt"]
+
+        merge_opts = unreal.MergeStaticMeshActorsOptions()
+        merge_opts.set_editor_property("destroy_source_actors", False)
+        merge_opts.set_editor_property("spawn_merged_actor", False)
+        merge_opts.set_editor_property("base_package_name", obj_path)
+        settings = merge_opts.get_editor_property("mesh_merging_settings")
+        settings.set_editor_property("lod_selection_type", unreal.MeshLODSelectionType.ALL_LO_DS)
+        settings.set_editor_property("merge_physics_data", True)
+        settings.set_editor_property("merge_materials", False)
+        settings.set_editor_property("bake_vertex_data_to_mesh", True)
+        settings.set_editor_property("generate_light_map_uv", False)
+        settings.set_editor_property("pivot_type", unreal.MeshMergePivotType.WORLD_ORIGIN)
+        merge_opts.set_editor_property("mesh_merging_settings", settings)
+
+        if unreal.EditorAssetLibrary.does_asset_exist(obj_path):
+            unreal.EditorAssetLibrary.delete_asset(obj_path)
+
+        ok, _merged_actor = sm_subsys.merge_static_mesh_actors(spawned, merge_opts)
+        if not ok:
+            return False, 0, [f"Species {species_name}: MergeStaticMeshActors fehlgeschlagen"]
+    finally:
+        if spawned:
+            actor_subsys.destroy_actors(spawned)
+
+    merged_mesh = unreal.EditorAssetLibrary.load_asset(obj_path)
+    if merged_mesh is None:
+        return False, 0, [f"Species {species_name}: kombiniertes StaticMesh nach Merge nicht ladbar"]
+
+    # Attach scaled far mesh (SM_F_*, normalized to 100 cm) as LOD3 so near & far never overlap.
+    far_name = str(spec.get("far", ""))
+    height_cm = float(spec.get("height_cm", 100.0))
+    if far_name:
+        far_mesh = unreal.EditorAssetLibrary.load_asset(f"{dest_meshes_root}/Far/{far_name}")
+        if far_mesh is not None:
+            far_scale = max(0.1, height_cm / 100.0)
+            tmp_far_path = f"{dest_species_path}/_TmpFar_{species_name}"
+            far_actors: list[Any] = []
+            try:
+                far_actor = actor_subsys.spawn_actor_from_class(
+                    unreal.StaticMeshActor, unreal.Vector(0.0, 0.0, 0.0), unreal.Rotator(0.0, 0.0, 0.0), True
+                )
+                if far_actor is not None:
+                    far_actor.static_mesh_component.set_static_mesh(far_mesh)
+                    far_actor.set_actor_scale3d(unreal.Vector(far_scale, far_scale, far_scale))
+                    far_actors.append(far_actor)
+                    far_opts = unreal.MergeStaticMeshActorsOptions()
+                    far_opts.set_editor_property("destroy_source_actors", False)
+                    far_opts.set_editor_property("spawn_merged_actor", False)
+                    far_opts.set_editor_property("base_package_name", tmp_far_path)
+                    fsettings = far_opts.get_editor_property("mesh_merging_settings")
+                    fsettings.set_editor_property("lod_selection_type", unreal.MeshLODSelectionType.SPECIFIC_LOD)
+                    fsettings.set_editor_property("specific_lod", 0)
+                    fsettings.set_editor_property("merge_physics_data", False)
+                    fsettings.set_editor_property("merge_materials", False)
+                    fsettings.set_editor_property("bake_vertex_data_to_mesh", True)
+                    fsettings.set_editor_property("generate_light_map_uv", False)
+                    fsettings.set_editor_property("pivot_type", unreal.MeshMergePivotType.WORLD_ORIGIN)
+                    far_opts.set_editor_property("mesh_merging_settings", fsettings)
+                    if unreal.EditorAssetLibrary.does_asset_exist(tmp_far_path):
+                        unreal.EditorAssetLibrary.delete_asset(tmp_far_path)
+                    fok, _ = sm_subsys.merge_static_mesh_actors(far_actors, far_opts)
+                    if fok:
+                        scaled_far = unreal.EditorAssetLibrary.load_asset(tmp_far_path)
+                        if scaled_far is not None:
+                            target_lod_idx = int(sm_subsys.get_lod_count(merged_mesh))
+                            sm_subsys.set_lod_from_static_mesh(merged_mesh, target_lod_idx, scaled_far, 0, True)
+            finally:
+                if far_actors:
+                    actor_subsys.destroy_actors(far_actors)
+                if unreal.EditorAssetLibrary.does_asset_exist(tmp_far_path):
+                    unreal.EditorAssetLibrary.delete_asset(tmp_far_path)
+
+    if wetland_mat is not None:
+        ue_assign_mesh_materials(merged_mesh, {}, default_material=wetland_mat)
+    unreal.EditorAssetLibrary.save_loaded_asset(merged_mesh, only_if_is_dirty=False)
+
+    disk_b = uasset_disk_bytes(project_content_dir, dest_species_path, species_name)
+    if disk_b <= 0:
+        errors.append(f"Species {species_name}: keine uasset-Datei auf Datentraeger geschrieben")
+    if ue_count_unassigned_material_slots(merged_mesh) > 0:
+        errors.append(f"Species {species_name}: unbelegter Materialplatz nach Merge")
+    if not errors:
+        state[obj_path] = sig
+    return True, disk_b, errors
 
 
 def process_world_bundle_entry(
@@ -1041,6 +1463,7 @@ def process_world_bundle_entry(
     materials_by_name: dict[str, Any] = {}
 
     # 1. Shared world textures (deduplicated)
+    # hochkultur.md:21-22: the 5 T_*.png map files are linear (no sRGB), just like fotos/H_*.png control maps.
     for tdir in tex_dirs:
         full_dir = src_dir / tdir
         if not full_dir.is_dir():
@@ -1048,7 +1471,8 @@ def process_world_bundle_entry(
             continue
         for png in sorted(full_dir.glob("*.png")):
             rel = f"{tdir}/{png.name}"
-            role = "mask_linear" if png.name.startswith("H_") else "diffuse"
+            is_linear_map = png.name.startswith("H_") or (tdir == "hochkultur" and png.name.startswith("T_"))
+            role = "mask_linear" if is_linear_map else "diffuse"
             obj_key = f"{dest_textures}/{asset_name_from_file(png.name)}"
             if obj_key in seen_assets:
                 continue
@@ -1061,6 +1485,8 @@ def process_world_bundle_entry(
                     textures_by_rel[rel] = tex
             disk_b = uasset_disk_bytes(project_content_dir, dest_textures, asset_name_from_file(png.name)) if IN_UNREAL else 0
             tinfo = inspect_texture(tex, {"role": role}, png, disk_b)
+            if IN_UNREAL and disk_b <= 0:
+                tinfo["status"] = "FAIL_NO_UASSET"
             tex_results.append(tinfo)
             if tinfo["status"] not in ("OK", "DRY_RUN"):
                 mismatches.append(f"Textur {rel}: {tinfo['status']}")
@@ -1068,11 +1494,15 @@ def process_world_bundle_entry(
     # 2. Merged shared materials (42 unique materials)
     merged_mats = merge_world_materials(src_dir, kits)
     if IN_UNREAL:
-        masters = {
-            "flat": ue_ensure_world_master_material(dest_materials, "M_World_Flat", "flat"),
-            "photo": ue_ensure_world_master_material(dest_materials, "M_World_Photo", "photo"),
-            "map": ue_ensure_world_master_material(dest_materials, "M_World_Map", "map"),
-        }
+        masters: dict[str, Any] = {}
+        for mkey, mname in (("flat", "M_World_Flat"), ("photo", "M_World_Photo"), ("map", "M_World_Map")):
+            mat_asset, m_changed, m_errs = ue_ensure_world_master_material(dest_materials, mname, mkey, state, force)
+            changed_count += int(m_changed)
+            mismatches.extend(m_errs)
+            if uasset_disk_bytes(project_content_dir, dest_materials, mname) <= 0:
+                mismatches.append(f"Mastermaterial {mname}: keine uasset-Datei geschrieben")
+            masters[mkey] = mat_asset
+
         for mname, mspec in sorted(merged_mats.items()):
             obj_key = f"{dest_materials}/{mname}"
             if obj_key in seen_assets:
@@ -1082,8 +1512,12 @@ def process_world_bundle_entry(
             changed_count += int(changed)
             if inst is not None:
                 materials_by_name[mname] = inst
+                if uasset_disk_bytes(project_content_dir, dest_materials, mname) <= 0:
+                    mismatches.append(f"Materialinstanz {mname}: keine uasset-Datei geschrieben")
+            else:
+                mismatches.append(f"Materialinstanz {mname}: Erstellung fehlgeschlagen")
 
-    # 3. All 160 game FBX across the 9 kits (no graybox/, no duplicates), checked against messwerte-<kit>.json
+    # 3. All 160 game FBX across the 9 kits (no graybox/, no duplicates), checked against messwerte-<kit>.json (including all 331 collision hulls)
     prefix_map = {"hochkultur": "Hoch", "brut": "Brut"}
     for kit in kits:
         kit_dir = src_dir / kit
@@ -1124,6 +1558,7 @@ def process_world_bundle_entry(
             meta_row = expected_by_stem.get(stem, {})
             expected_tris = meta_row.get("triangles", [])
             expected_bytes = int(meta_row.get("bytes", 0))
+            expected_col = int(meta_row.get("collision", -1))
             actual_bytes, is_lfs_ptr = effective_file_size(fbx)
             row: dict[str, Any] = {
                 "asset": stem,
@@ -1132,7 +1567,7 @@ def process_world_bundle_entry(
                 "source_bytes_ist": actual_bytes,
                 "lods_soll": len(expected_tris),
                 "triangles_soll": expected_tris,
-                "collision_soll": -1,
+                "collision_soll": expected_col,
                 "height_cm_soll": 0.0,
             }
             if IN_UNREAL and is_lfs_ptr:
@@ -1151,18 +1586,26 @@ def process_world_bundle_entry(
                 lod_count = int(sm_subsys.get_lod_count(mesh))
                 actual_tris = [int(mesh.get_num_triangles(i)) for i in range(lod_count)]
                 actual_col = int(sm_subsys.get_convex_collision_count(mesh))
+                disk_b = uasset_disk_bytes(project_content_dir, dest_meshes, stem)
+                unassigned_slots = ue_count_unassigned_material_slots(mesh)
                 row_mismatches: list[str] = []
                 if expected_tris and lod_count != len(expected_tris):
                     row_mismatches.append(f"LODs Soll={len(expected_tris)} Ist={lod_count}")
                 for idx, (s_t, a_t) in enumerate(zip(expected_tris, actual_tris)):
                     if s_t != a_t:
                         row_mismatches.append(f"LOD{idx} Dreiecke Soll={s_t} Ist={a_t}")
+                if expected_col >= 0 and actual_col != expected_col:
+                    row_mismatches.append(f"Kollision Soll={expected_col} Ist={actual_col}")
+                if unassigned_slots > 0:
+                    row_mismatches.append(f"{unassigned_slots} unbelegte Materialplaetze")
+                if disk_b <= 0:
+                    row_mismatches.append("keine uasset-Datei auf Datentraeger geschrieben")
                 row.update(
                     {
                         "lods_ist": lod_count,
                         "triangles_ist": actual_tris,
                         "collision_ist": actual_col,
-                        "uasset_bytes": uasset_disk_bytes(project_content_dir, dest_meshes, stem),
+                        "uasset_bytes": disk_b,
                         "mismatches": row_mismatches,
                         "status": "OK" if not row_mismatches else "MISMATCH",
                     }
@@ -1194,9 +1637,17 @@ def process_plant_library_entry(
 ) -> dict[str, Any]:
     entry_id = entry["id"]
     src_dir = staging_root / entry_id / entry["sourceDir"]
-    models_meta = load_json(resolve_staged_file(staging_root, entry_id, entry["metadataJson"]))
+    models_meta: dict[str, Any] = dict(load_json(resolve_staged_file(staging_root, entry_id, entry["metadataJson"])))
+    for extra_meta_rel in entry.get("extraMetadataJsons", []):
+        extra_path = resolve_staged_file(staging_root, entry_id, extra_meta_rel)
+        if extra_path.is_file():
+            extra_data = load_json(extra_path)
+            if isinstance(extra_data, dict):
+                models_meta.update(extra_data)
+
     dest_meshes_root = str(entry["destMeshPath"])
     dest_mat_path = str(entry["destMaterialPath"])
+    dest_species_path = str(entry.get("destSpeciesPath", f"{dest_meshes_root}/Species"))
     options = entry.get("importOptions", {})
 
     changed_count = 0
@@ -1220,23 +1671,35 @@ def process_plant_library_entry(
         seen_assets.add(obj_key)
         disk_b = uasset_disk_bytes(project_content_dir, tspec["destContentPath"], asset_name_from_file(tfile.name)) if IN_UNREAL else 0
         tinfo = inspect_texture(tex, tspec, tfile, disk_b)
+        if IN_UNREAL and disk_b <= 0:
+            tinfo["status"] = "FAIL_NO_UASSET"
         tex_results.append(tinfo)
         if tinfo["status"] not in ("OK", "DRY_RUN"):
             mismatches.append(f"Textur {tinfo['asset']}: {tinfo['status']}")
 
     if IN_UNREAL:
-        master = ue_ensure_world_master_material(dest_mat_path, "M_Wetland_Master", "plant_wetland")
+        master, m_changed, m_errs = ue_ensure_world_master_material(dest_mat_path, "M_Wetland_Master", "plant_wetland", state, force)
+        changed_count += int(m_changed)
+        mismatches.extend(m_errs)
         inst_path = f"{dest_mat_path}/M_Wetland"
-        if unreal.EditorAssetLibrary.does_asset_exist(inst_path):
+        inst_sig = f"{MASTER_GRAPH_VERSION}:M_Wetland"
+        if not force and state.get(inst_path) == inst_sig and unreal.EditorAssetLibrary.does_asset_exist(inst_path):
             wetland_mat = unreal.EditorAssetLibrary.load_asset(inst_path)
         else:
-            asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
-            wetland_mat = asset_tools.create_asset("M_Wetland", dest_mat_path, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
-        mel = unreal.MaterialEditingLibrary
-        mel.set_material_instance_parent(wetland_mat, master)
-        if wetland_tex is not None:
-            mel.set_material_instance_texture_parameter_value(wetland_mat, "BaseTex", wetland_tex)
-        unreal.EditorAssetLibrary.save_loaded_asset(wetland_mat, only_if_is_dirty=False)
+            if unreal.EditorAssetLibrary.does_asset_exist(inst_path):
+                wetland_mat = unreal.EditorAssetLibrary.load_asset(inst_path)
+            else:
+                asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
+                wetland_mat = asset_tools.create_asset("M_Wetland", dest_mat_path, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+            mel = unreal.MaterialEditingLibrary
+            mel.set_material_instance_parent(wetland_mat, master)
+            if wetland_tex is not None:
+                mel.set_material_instance_texture_parameter_value(wetland_mat, "BaseTex", wetland_tex)
+            unreal.EditorAssetLibrary.save_loaded_asset(wetland_mat, only_if_is_dirty=False)
+            state[inst_path] = inst_sig
+            changed_count += 1
+        if uasset_disk_bytes(project_content_dir, dest_mat_path, "M_Wetland") <= 0:
+            mismatches.append("M_Wetland: keine uasset-Datei geschrieben")
 
     for sub in entry.get("subfolders", []):
         src_sub = src_dir / sub["sourceSubdir"]
@@ -1261,13 +1724,21 @@ def process_plant_library_entry(
             disk_b = uasset_disk_bytes(project_content_dir, dest_sub, stem) if IN_UNREAL else 0
             if stem in models_meta:
                 mrow = inspect_static_mesh_against_model_meta(mesh, stem, models_meta[stem], fbx, disk_b)
-                mismatches.extend(mrow.get("mismatches", []))
+                if IN_UNREAL and mesh is not None:
+                    unassigned = ue_count_unassigned_material_slots(mesh)
+                    if unassigned > 0:
+                        mrow.setdefault("mismatches", []).append(f"{unassigned} unbelegte Materialplaetze")
+                    if disk_b <= 0:
+                        mrow.setdefault("mismatches", []).append("keine uasset-Datei geschrieben")
+                    if mrow.get("mismatches"):
+                        mrow["status"] = "MISMATCH"
+                mismatches.extend([f"{stem}: {m}" for m in mrow.get("mismatches", [])])
                 if mrow["status"] not in ("OK", "DRY_RUN_OK") and not mrow.get("mismatches"):
                     mismatches.append(f"{stem}: {mrow['status']}")
                 mesh_rows.append(mrow)
             else:
                 actual_b, is_ptr = effective_file_size(fbx)
-                row_status = "FAIL_LFS_POINTER" if (IN_UNREAL and is_ptr) else ("DRY_RUN_OK" if not IN_UNREAL else ("OK" if mesh is not None else "FAIL_IMPORT"))
+                row_status = "FAIL_LFS_POINTER" if (IN_UNREAL and is_ptr) else ("DRY_RUN_OK" if not IN_UNREAL else ("OK" if mesh is not None and disk_b > 0 else "FAIL_IMPORT"))
                 if row_status not in ("OK", "DRY_RUN_OK"):
                     mismatches.append(f"{stem}: {row_status}")
                 mesh_rows.append(
@@ -1284,12 +1755,68 @@ def process_plant_library_entry(
                     }
                 )
 
+    # Combine modular world plant species into one StaticMesh per species (LOD0..2 + root UCX + scaled far LOD3)
+    # so OutpostScene can instance each whole plant as a single HISM entry with clean LOD switching.
+    repo_root = project_content_dir.parent.parent
+    species_catalog: dict[str, Any] = {}
+    for cat_rel in entry.get("speciesCatalogJsons", []):
+        repo_cat = repo_root / cat_rel
+        cat_path = repo_cat if repo_cat.is_file() else resolve_staged_file(staging_root, entry_id, cat_rel)
+        if cat_path.is_file() and read_lfs_pointer_size(cat_path) is None:
+            cat_data = load_json(cat_path)
+            if isinstance(cat_data, dict):
+                species_catalog.update(cat_data)
+
+    world_data_rel = entry.get("combineSpeciesFromWorldData", "")
+    used_species = collect_used_plant_species(repo_root / world_data_rel, species_catalog) if (world_data_rel and species_catalog) else []
+    for sp_name in used_species:
+        spec = species_catalog[sp_name]
+        if IN_UNREAL:
+            sp_changed, sp_bytes, sp_errs = ue_build_combined_plant_species(
+                sp_name, spec, dest_meshes_root, dest_species_path, wetland_mat, project_content_dir, state, force
+            )
+            changed_count += int(sp_changed)
+            mismatches.extend(sp_errs)
+            mesh_rows.append(
+                {
+                    "asset": sp_name,
+                    "source_bytes_soll": 0,
+                    "source_bytes_ist": 0,
+                    "lods_soll": 4 if spec.get("far") else 3,
+                    "triangles_soll": [],
+                    "collision_soll": sum(int(models_meta.get(str(p["mesh"]), {}).get("collision", 0)) for p in spec.get("parts", [])),
+                    "height_cm_soll": float(spec.get("height_cm", 0.0)),
+                    "uasset_bytes": sp_bytes,
+                    "status": "OK" if not sp_errs else "MISMATCH",
+                }
+            )
+        else:
+            missing_parts = sorted({str(p["mesh"]) for p in spec.get("parts", []) if not (src_dir / "parts" / f"{p['mesh']}.fbx").is_file()})
+            far_name = str(spec.get("far", ""))
+            if far_name and not (src_dir / "far" / f"{far_name}.fbx").is_file():
+                missing_parts.append(far_name)
+            if missing_parts:
+                mismatches.append(f"Species {sp_name}: fehlende Bausteine {missing_parts}")
+            mesh_rows.append(
+                {
+                    "asset": sp_name,
+                    "source_bytes_soll": 0,
+                    "source_bytes_ist": 0,
+                    "lods_soll": 4 if far_name else 3,
+                    "triangles_soll": [],
+                    "collision_soll": sum(int(models_meta.get(str(p["mesh"]), {}).get("collision", 0)) for p in spec.get("parts", [])),
+                    "height_cm_soll": float(spec.get("height_cm", 0.0)),
+                    "status": "DRY_RUN_OK" if not missing_parts else "MISMATCH",
+                }
+            )
+
     return {
         "id": entry_id,
         "label": entry["label"],
         "type": entry["type"],
         "source": f"{entry['sourceBranch']}@{entry['sourceCommit']}",
         "changed_assets": changed_count,
+        "combined_species_count": len(used_species),
         "textures": tex_results,
         "meshes": mesh_rows,
         "mismatches": mismatches,
@@ -1454,6 +1981,12 @@ def stage_entry_from_git(entry: dict[str, Any], repo_root: pathlib.Path, staging
                 if line.endswith(".png"):
                     paths.add(line)
     elif etype == "plant_library":
+        for extra_rel in entry.get("extraMetadataJsons", []):
+            paths.add(str(extra_rel))
+        for cat_rel in entry.get("speciesCatalogJsons", []):
+            # Skip repo-local JSONs already committed under game/Content/Data/
+            if not (repo_root / str(cat_rel)).is_file():
+                paths.add(str(cat_rel))
         for sub in entry.get("subfolders", []):
             ls = subprocess.run(
                 ["git", "-C", str(repo_root), "ls-tree", "-r", "--name-only", commit, f"{entry['sourceDir']}/{sub['sourceSubdir']}"],
