@@ -13,11 +13,12 @@ import cult
 import kit
 import finish
 from forms import Part, steps, chamfer
-from metal import block, pipe, nut, panel, weld, S, R, U, W, P, A, O
+from metal import block, pipe, nut, panel, weld, S, R, U, A, O
 from preview_kit import light, render
 from mathutils import Vector
 
 NAME = "raeumer"
+P = "Altweiss"
 PALETTE = {
     **cult.PALETTE,
     "Erde": kit.PALETTE["Erde"],
@@ -165,7 +166,7 @@ def prayer(p):
             ]
             for t in steps(p.N)
         ],
-        W,
+        "Papier",
     )
     if p.lod < 2:
         for i in range(12):
@@ -277,6 +278,13 @@ def carriage(p):
                         r * 0.052,
                         6,
                     )
+            if not p.lod:
+                # A rolled lip and stepped grease cap at each hub.
+                for d, rad, mat in ((.615, .413, S),(.627,.379,A),(.661,.186,O),(.671,.149,R)):
+                    pipe(p,mat,[(x,s*y,z) for y in (d-.023,d)],r*rad,18)
+                for i in range(6):
+                    a=i*pi/3
+                    pipe(p,A,[(x+r*.23*cos(a),s*y,z+r*.23*sin(a)) for y in (.646,.665)],.024*r,6)
             if r > 0.5 and not p.lod:
                 for i in range(16):
                     a = i * pi / 8
@@ -435,6 +443,11 @@ def shield(p):
                 [[(edge(t) + x, y + v + w, 3 * t - 1.3) for x, w in chamfer(0.124, 0.046, 0.023)] for t in q],
                 A if j % 2 else R,
             )
+            if not p.lod:
+                for t in (.26, .539, .786):
+                    h = 3*t - 1.3
+                    pipe(p,O,[(edge(t)+.123,y+v,h),(edge(t)+.129,y+v,h)],.031,12)
+                    pipe(p,A,[(edge(t)+.13,y+v,h),(edge(t)+.143,y+v,h)],.021,6)
             for t in (0.1, 0.34, 0.65, 0.92):
                 nut(p, (edge(t) + 0.124, y + v, 3 * t - 1.3), (1, 0, 0), 0.063)
         block(p, R, (0.579, y, 1.594), (0.302, 0.984, 0.187), radius=0.038)

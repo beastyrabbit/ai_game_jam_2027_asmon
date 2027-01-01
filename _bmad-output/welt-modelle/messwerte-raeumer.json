@@ -7,7 +7,7 @@
     3376
    ],
    "kollision": 3,
-   "bytes": 968236
+   "bytes": 968364
   },
   "Gebet": {
    "dreiecke": [
@@ -20,30 +20,30 @@
   },
   "Laufwerk": {
    "dreiecke": [
-    15148,
+    23708,
     7372,
     2300
    ],
    "kollision": 5,
-   "bytes": 406876
+   "bytes": 542012
   },
   "Kettenglied": {
    "dreiecke": [
-    400,
+    544,
     224,
     144
    ],
    "kollision": 1,
-   "bytes": 39820
+   "bytes": 42220
   },
   "Rahmen": {
    "dreiecke": [
-    17684,
+    22964,
     6732,
     1436
    ],
    "kollision": 6,
-   "bytes": 504956
+   "bytes": 577756
   },
   "Kabine": {
    "dreiecke": [
@@ -65,18 +65,18 @@
   },
   "Schild": {
    "dreiecke": [
-    25316,
+    28004,
     6828,
     1876
    ],
    "kollision": 21,
-   "bytes": 724572
+   "bytes": 763788
   }
  },
- "bytes": 3338624,
+ "bytes": 3588304,
  "instanzen": 100,
  "hof_dreiecke": [
-  162408,
+  200168,
   75272,
   28652
  ]

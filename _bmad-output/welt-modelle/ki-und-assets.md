@@ -92,3 +92,5 @@ Halle mit neuen Metallklammern, Glas und Bogenprofilen, Geometrie und Vergleichs
 Schleusenrippen, Leitungen, Schachtleuchten und Sichtprüfung mit Blender und Python. Gleiche Werkzeuge und bereits verzeichnete Quellen.
 
 Höhlenwand, Wurzelstreben, Chitin und Feuchteverteilung mit Python und Blender. Gleiche Werkzeuge und bereits verzeichnete Quellen.
+
+Räumer, Materialtrennung und Bewegungsprobe mit Blender und Python. Gleiche Werkzeuge und bereits verzeichnete Quellen.

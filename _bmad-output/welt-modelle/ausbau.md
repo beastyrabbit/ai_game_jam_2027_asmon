@@ -47,3 +47,59 @@ Die fünf Arbeitsleuchten im fertigen Hof strahlen breiter und heller, mit wenig
 [Nest und Höhle](pruefbilder/hoch-nest-neu.webp)
 
 26 FBX mit 7.115.800 Bytes. Gesamtstand 70,8–129,0 MB geschätzt. Wurzelholz, Rinde und Eihüllen haben unterschiedliche Oberflächen. Auf trockenen Wurzeln streut das Licht breiter. Feuchte organische Häute und Harz behalten gezielte Reflexe. Die neuen Wurzelstreben sitzen hinter der 20-m-Grenze der Kammer. Der Test prüft die Sicht zur Decke und die beiden Durchgänge anhand der sichtbaren Wurzeln.
+
+## Räumer
+
+[Räumer](pruefbilder/hoch-raeumer-neu.webp)
+
+8 FBX mit 3.588.304 Bytes. Gesamtstand 71,1–129,7 MB geschätzt. Die abgenutzten hellen Bleche verwenden wieder das alte Emaillebild, der Gebetszettel hat ein eigenes Faserpapier. Radnaben, Schildnieten und Abdeckungen sind nachgearbeitet. Bei der Bewegungsprüfung liegen die Außenmaße weiterhin bei rund 10 × 7 × 5 m.
+
+## Nachbau und Kontrolle
+
+Im Projektstamm beginnen. `REF` ist der externe Ordner mit den geprüften Eingaben und Karten aus [Deckprobe](referenz-deck.md), einschließlich `material.json` aus dem Schritt `scene` mit `export`. `WORK` ist ein eigener leerer Arbeitsordner außerhalb des Projekts. `PLANTS` enthält Pflanzenbibliothek, Bildatlas, `models.json` und `species.json` aus 3cf786c. Alle drei Verzeichnisse als absolute Pfade angeben. Blender läuft mit gemeinsamer Sperre, niedriger Priorität und halber Kernzahl.
+
+Die vorhandenen Fotos übernehmen, eigene Farbkarten und Steuerkarten neu erzeugen und die Laufspuren berechnen.
+
+```sh
+art-source/world/reference/run.sh prepare "$WORK"
+```
+
+Die Materiallisten und die Auswahl der 24 Bodenfelder für das Quartier erzeugen.
+
+```sh
+art-source/world/reference/run.sh rooms "$WORK/after" "$PLANTS" gedeck quartier
+```
+
+Für `GROUP` nacheinander `innen`, `landung`, `hof`, `halle`, `unten`, `nest` und `rest` einsetzen. Teile, die mehrere Räume verwenden, stehen in der späteren Gruppe noch einmal. Jede Gruppe im Arbeitsordner exportieren und zurücklesen.
+
+```sh
+art-source/world/reference/run.sh rebuild "$WORK/ready" "$GROUP" "$REF"
+```
+
+Der nächste Schritt übernimmt die Gruppe in den Spielbestand und erneuert die Messwerte. Die Pfade der Texturen gehören in die Materialliste. Beim FBX-Export bleiben nur die benannten Materialplätze erhalten.
+
+```sh
+nice -n 19 python3 art-source/world/reference/deliver.py "$WORK/ready" "$GROUP" "$PLANTS"
+```
+
+Alle Materialplätze in den tatsächlichen FBX und die Bilddateien prüfen. Die Anzeige ungenutzter Bilder bezieht sich auf den jeweiligen Lieferstand.
+
+```sh
+art-source/world/reference/run.sh audit
+```
+
+Bilder in Spielersicht entstehen mit `proof` für `deck`, `bastion`, `hof`, `descent`, `nest` und `rest`. Die Vorherbilder verwenden den damaligen Quellstand und seinen zugehörigen Exportordner als Eingang. Für den Hof bleiben Blickpunkt und Brennweite gleich. Die Beleuchtung ist Teil der Überarbeitung.
+
+```sh
+art-source/world/reference/run.sh proof "$PWD/art-source/world" "$PLANTS" "$WORK/after" hof
+```
+
+Die Platzierungslisten, Spielschalter, Hofzustände, Dateigrößen und Dreiecke unabhängig prüfen.
+
+```sh
+python3 art-source/world/check_install.py "$PLANTS"
+```
+
+```sh
+python3 art-source/world/check_states.py "$PLANTS/models.json"
+```

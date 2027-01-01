@@ -1,5 +1,5 @@
 {
-  "exportBytes": 112176048,
+  "exportBytes": 112425925,
   "kits": {
     "bastion": {
       "bytes": 2299470,
@@ -120,13 +120,13 @@
       ]
     },
     "raeumer": {
-      "bytes": 3373273,
+      "bytes": 3623150,
       "files": {
-        ".fbx": 3338624,
-        ".json": 34649
+        ".fbx": 3588304,
+        ".json": 34846
       },
       "triangles": [
-        103996,
+        120668,
         42672,
         11988
       ]
@@ -159,9 +159,9 @@
     },
     "raeumer/raeumer": {
       "placements": 100,
-      "uniqueWorldFbxBytes": 3338624,
+      "uniqueWorldFbxBytes": 3588304,
       "triangles": [
-        162408,
+        200168,
         75272,
         28652
       ]
