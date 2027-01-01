@@ -205,6 +205,42 @@ bool FOutpostHudRulesTest::RunTest(const FString&)
 		AOutpostCharacter::ComputeRelativeDamageAngleDegrees(PlayerPos, 0.f, PlayerPos + FVector(0.f, -300.f, 0.f)), -90.f, 0.1f);
 	TestTrue(TEXT("Damage behind -> +/-180 deg"),
 		FMath::IsNearlyEqual(FMath::Abs(AOutpostCharacter::ComputeRelativeDamageAngleDegrees(PlayerPos, 0.f, PlayerPos + FVector(-300.f, 0.f, 0.f))), 180.f, 0.1f));
+
+	// M1 Group 1: Boss bar names & bright paper attack announcements (H2 Porter, H8 Brood Mother) in EN & DE
+	TestEqual(TEXT("Porter EN name"), OutpostHudLayout::ResolveBossDisplayName(EOutpostBossKind::Porter, false), FString(TEXT("The Porter")));
+	TestEqual(TEXT("Porter DE name"), OutpostHudLayout::ResolveBossDisplayName(EOutpostBossKind::Porter, true), FString(TEXT("Der Porter")));
+	TestEqual(TEXT("Brood Mother EN name"), OutpostHudLayout::ResolveBossDisplayName(EOutpostBossKind::BroodMother, false), FString(TEXT("Brood Mother")));
+	TestEqual(TEXT("Brood Mother DE name"), OutpostHudLayout::ResolveBossDisplayName(EOutpostBossKind::BroodMother, true), FString(TEXT("Die Brutmutter")));
+
+	FString AnnTitle, AnnDetail;
+	TestTrue(TEXT("Brood Mother Scream announces cover card EN"),
+		OutpostHudLayout::ResolveBossAnnouncement(EOutpostBossKind::BroodMother, EOutpostBossAction::ScreamWindup, false, AnnTitle, AnnDetail));
+	TestTrue(TEXT("Brood Mother Scream EN mentions cover"), AnnDetail.Contains(TEXT("cover")));
+	TestTrue(TEXT("Porter StuckInPillar announces back weakspot DE"),
+		OutpostHudLayout::ResolveBossAnnouncement(EOutpostBossKind::Porter, EOutpostBossAction::StuckInPillar, true, AnnTitle, AnnDetail));
+	TestTrue(TEXT("Porter StuckInPillar DE mentions Rücken"), AnnDetail.Contains(TEXT("Rücken")));
+	TestFalse(TEXT("Idle boss produces no announcement card"),
+		OutpostHudLayout::ResolveBossAnnouncement(EOutpostBossKind::Porter, EOutpostBossAction::Idle, false, AnnTitle, AnnDetail));
+
+	// M1 Group 1: H7 Wave HUD formatting (warning, active, breach, retry)
+	FOutpostReplicatedWaveState Wave;
+	FString WaveMain, WaveSub;
+	bool bWarn = false, bFail = false;
+	Wave.bWarningPhase = true;
+	Wave.WarningRemainingSeconds = 7.2f;
+	TestTrue(TEXT("Wave warning formats cleanly EN"), OutpostHudLayout::FormatWaveStatusText(Wave, false, WaveMain, WaveSub, bWarn, bFail));
+	TestTrue(TEXT("Wave warning flag true"), bWarn && WaveMain.Contains(TEXT("8s")));
+
+	Wave = FOutpostReplicatedWaveState();
+	Wave.bActive = true;
+	Wave.CurrentStageIndex = 1;
+	Wave.TotalStages = 3;
+	Wave.RemainingEnemies = 9;
+	Wave.BreachCount = 1;
+	Wave.MaxBreaches = 3;
+	TestTrue(TEXT("Active wave formats cleanly DE"), OutpostHudLayout::FormatWaveStatusText(Wave, true, WaveMain, WaveSub, bWarn, bFail));
+	TestTrue(TEXT("Active wave DE shows stage 2 / 3 and 9 übrig"), WaveMain.Contains(TEXT("2 / 3")) && WaveMain.Contains(TEXT("9")));
+	TestTrue(TEXT("Active wave DE shows breach subline"), WaveSub.Contains(TEXT("1 / 3")));
 	return true;
 }
 

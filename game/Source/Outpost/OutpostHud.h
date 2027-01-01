@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/HUD.h"
 #include "OutpostAudio.h"
+#include "OutpostBoss.h"
 #include "OutpostCharacter.h"
 #include "OutpostMap.h"
 #include "OutpostQuality.h"
@@ -290,6 +291,24 @@ struct FOutpostHudSnapshot
 	FString InteractKeyLabel;
 	FString InteractActionText;
 
+	// Top-center Boss bar (H2 The Porter, H8 Brood Mother) + bright paper attack announcement card
+	bool bHasBoss = false;
+	EOutpostBossKind BossKind = EOutpostBossKind::None;
+	FString BossName;
+	float BossHealth = 0.f;
+	float BossMaxHealth = 1.f;
+	int32 BossPhase = 1;
+	bool bBossHasAnnouncement = false;
+	FString BossAnnouncementTitle;
+	FString BossAnnouncementDetail;
+
+	// H7 Wave progress readout (from AOutpostQuestState::GetWaveState)
+	bool bHasWaveBanner = false;
+	bool bWaveWarning = false;
+	bool bWaveFailed = false;
+	FString WaveBannerText;
+	FString WaveSubText;
+
 	// Per-player campaign ending overlay (triggered strictly by local player's Summary->bCampaignEnded)
 	bool bEndingScreenOpen = false;
 	FString EndingTitle;
@@ -432,6 +451,34 @@ namespace OutpostHudLayout
 
 	/** Formats a TalkTo/Interact prompt label in EN or DE. */
 	FString FormatInteractObjectiveLabel(const FOutpostQuestObjectiveDef& ObjDef, bool bGerman);
+
+	/** Resolves localized EN/DE display name for an active boss (The Porter / Brood Mother). */
+	FString ResolveBossDisplayName(EOutpostBossKind Kind, bool bGerman);
+
+	/** Resolves the bright paper boss-announcement title & action hint for telegraphed boss attacks. */
+	bool ResolveBossAnnouncement(
+		EOutpostBossKind Kind,
+		EOutpostBossAction Action,
+		bool bGerman,
+		FString& OutTitle,
+		FString& OutDetail);
+
+	/** Formats the H7 Wave HUD banner from replicated FOutpostReplicatedWaveState. */
+	bool FormatWaveStatusText(
+		const FOutpostReplicatedWaveState& Wave,
+		bool bGerman,
+		FString& OutMainText,
+		FString& OutSubText,
+		bool& bOutWarning,
+		bool& bOutFailed);
+
+	/** Checks whether PlayerLocation is in interact range of an unclaimed supply crate from quests.json. */
+	bool FindSupplyCratePromptInRange(
+		const UOutpostQuestData* QuestData,
+		const UOutpostQuestSubsystem* OptionalAuthorityQuestSys,
+		const FVector& PlayerLocation,
+		bool bGerman,
+		FString& OutActionLabel);
 
 	/**
 	 * Finds the nearest actionable quest interaction in range of PlayerLocation using the exact

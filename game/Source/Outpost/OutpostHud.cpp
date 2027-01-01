@@ -27,6 +27,7 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "OutpostCharacter.h"
+#include "OutpostBoss.h"
 #include "OutpostData.h"
 #include "OutpostDialog.h"
 #include "OutpostEndingUi.h"
@@ -746,6 +747,145 @@ namespace OutpostHudLayout
 		return (bGerman && !ObjDef.LabelDe.IsEmpty()) ? ObjDef.LabelDe : ObjDef.LabelEn;
 	}
 
+	FString ResolveBossDisplayName(EOutpostBossKind Kind, bool bGerman)
+	{
+		if (Kind == EOutpostBossKind::Porter)
+		{
+			return bGerman ? TEXT("Der Porter") : TEXT("The Porter");
+		}
+		if (Kind == EOutpostBossKind::BroodMother)
+		{
+			return bGerman ? TEXT("Die Brutmutter") : TEXT("Brood Mother");
+		}
+		return FString();
+	}
+
+	bool ResolveBossAnnouncement(
+		EOutpostBossKind Kind,
+		EOutpostBossAction Action,
+		bool bGerman,
+		FString& OutTitle,
+		FString& OutDetail)
+	{
+		OutTitle.Empty();
+		OutDetail.Empty();
+		if (Kind == EOutpostBossKind::None)
+		{
+			return false;
+		}
+		switch (Action)
+		{
+		case EOutpostBossAction::ChargeWindup:
+		case EOutpostBossAction::Charging:
+			OutTitle = bGerman ? TEXT("ANSTURM") : TEXT("CHARGE");
+			OutDetail = bGerman ? TEXT("Aus der Bahn!") : TEXT("Clear its lane!");
+			return true;
+		case EOutpostBossAction::StuckInPillar:
+			OutTitle = bGerman ? TEXT("IM PFEILER FEST") : TEXT("STUCK IN PILLAR");
+			OutDetail = bGerman ? TEXT("Ungeschützten Rücken treffen!") : TEXT("Strike the exposed back!");
+			return true;
+		case EOutpostBossAction::ScreamWindup:
+			OutTitle = bGerman ? TEXT("BRUTSCHREI") : TEXT("BROOD SCREAM");
+			OutDetail = bGerman ? TEXT("Hinter die Felsen in Deckung!") : TEXT("Get behind cover rocks!");
+			return true;
+		case EOutpostBossAction::AttackWindup:
+			OutTitle = bGerman ? TEXT("SCHWERER SCHLAG") : TEXT("HEAVY STRIKE");
+			OutDetail = bGerman ? TEXT("Ausweichen!") : TEXT("Dodge clear!");
+			return true;
+		case EOutpostBossAction::CeilingFall:
+			OutTitle = bGerman ? TEXT("ABSTIEG") : TEXT("DESCENDING");
+			OutDetail = bGerman ? TEXT("Sie kommt herunter!") : TEXT("She is coming down!");
+			return true;
+		default:
+			return false;
+		}
+	}
+
+	bool FormatWaveStatusText(
+		const FOutpostReplicatedWaveState& Wave,
+		bool bGerman,
+		FString& OutMainText,
+		FString& OutSubText,
+		bool& bOutWarning,
+		bool& bOutFailed)
+	{
+		OutMainText.Empty();
+		OutSubText.Empty();
+		bOutWarning = false;
+		bOutFailed = false;
+
+		if (Wave.bWarningPhase)
+		{
+			bOutWarning = true;
+			const int32 Secs = FMath::Max(1, FMath::CeilToInt(Wave.WarningRemainingSeconds));
+			OutMainText = bGerman
+				? FString::Printf(TEXT("WELLE NAHT · %ds"), Secs)
+				: FString::Printf(TEXT("WAVE APPROACHING · %ds"), Secs);
+			return true;
+		}
+		if (Wave.bFailed && Wave.RetryRemainingSeconds > 0.f)
+		{
+			bOutFailed = true;
+			const int32 Secs = FMath::Max(1, FMath::CeilToInt(Wave.RetryRemainingSeconds));
+			OutMainText = bGerman
+				? FString::Printf(TEXT("DURCHBRUCH — NEUSTART IN %ds"), Secs)
+				: FString::Printf(TEXT("BREACH — RETRY IN %ds"), Secs);
+			return true;
+		}
+		if (Wave.bActive)
+		{
+			const int32 StageNum = FMath::Max(1, Wave.CurrentStageIndex + 1);
+			const int32 TotalStages = FMath::Max(StageNum, Wave.TotalStages);
+			const int32 Remaining = FMath::Max(0, Wave.RemainingEnemies);
+			OutMainText = bGerman
+				? FString::Printf(TEXT("WELLE %d / %d · %d ÜBRIG"), StageNum, TotalStages, Remaining)
+				: FString::Printf(TEXT("WAVE %d / %d · %d LEFT"), StageNum, TotalStages, Remaining);
+			if (Wave.BreachCount > 0 && Wave.MaxBreaches > 0)
+			{
+				OutSubText = bGerman
+					? FString::Printf(TEXT("DURCHBRUCH %d / %d"), Wave.BreachCount, Wave.MaxBreaches)
+					: FString::Printf(TEXT("BREACH %d / %d"), Wave.BreachCount, Wave.MaxBreaches);
+			}
+			return true;
+		}
+		return false;
+	}
+
+	bool FindSupplyCratePromptInRange(
+		const UOutpostQuestData* QuestData,
+		const UOutpostQuestSubsystem* OptionalAuthorityQuestSys,
+		const FVector& PlayerLocation,
+		bool bGerman,
+		FString& OutActionLabel)
+	{
+		OutActionLabel.Empty();
+		if (!QuestData || !QuestData->IsLoaded())
+		{
+			return false;
+		}
+		float BestDistSq = TNumericLimits<float>::Max();
+		bool bFound = false;
+		for (const FOutpostSupplyCrateDef& Crate : QuestData->SupplyCrates())
+		{
+			if (OptionalAuthorityQuestSys && !OptionalAuthorityQuestSys->IsSupplyCrateOpen(Crate.Id))
+			{
+				continue;
+			}
+			const float Radius = FMath::Max(160.f, Crate.RadiusCm);
+			const float DistSq = FVector::DistSquared(PlayerLocation, Crate.Location);
+			if (DistSq <= FMath::Square(Radius) && DistSq < BestDistSq)
+			{
+				BestDistSq = DistSq;
+				bFound = true;
+				const FString CrateLabel = (bGerman && !Crate.LabelDe.IsEmpty()) ? Crate.LabelDe : Crate.LabelEn;
+				OutActionLabel = CrateLabel.IsEmpty()
+					? (bGerman ? TEXT("Nachschubkiste öffnen") : TEXT("Open supply crate"))
+					: CrateLabel;
+			}
+		}
+		return bFound;
+	}
+
 	static FString PickLocalizedPartLabel(const FOutpostQuestPartDef& Part, bool bGerman)
 	{
 		return (bGerman && !Part.LabelDe.IsEmpty()) ? Part.LabelDe : Part.LabelEn;
@@ -1440,6 +1580,10 @@ public:
 		{
 			DrawVisualAudioCuesGeometry(RenderTransform, M, Snap, Ink, Accent, Danger, Shadow);
 		}
+		if ((Snap.bHasBoss || Snap.bHasWaveBanner) && !Snap.bWorldMapOpen && !Snap.bEndingScreenOpen)
+		{
+			DrawBossAndWaveGeometry(RenderTransform, ViewSize, M, Snap, Ink, Accent, Danger, Shadow);
+		}
 #if !UE_BUILD_SHIPPING
 		if (Snap.bShowPerfOverlay)
 		{
@@ -1473,6 +1617,10 @@ public:
 		if (!Snap.VisualAudioCues.IsEmpty() && !Snap.bWorldMapOpen && !Snap.bEndingScreenOpen)
 		{
 			DrawVisualAudioCuesText(AllottedGeometry, OutDrawElements, LayerId, M, Snap, Ink, Accent, Danger);
+		}
+		if ((Snap.bHasBoss || Snap.bHasWaveBanner) && !Snap.bWorldMapOpen && !Snap.bEndingScreenOpen)
+		{
+			DrawBossAndWaveText(AllottedGeometry, OutDrawElements, LayerId, ViewSize, M, Snap, Ink, Accent, Danger);
 		}
 #if !UE_BUILD_SHIPPING
 		if (Snap.bShowPerfOverlay)
@@ -2932,6 +3080,128 @@ private:
 		const float MidY = Outer.Top + Outer.Height * 0.5f;
 		DrawTextAligned(Geom, OutDrawElements, LayerId, KeyTxt, FontKey, FVector2f(KeyRect.Left + KeyRect.Width * 0.5f, MidY), 0.5f, 0.5f, Accent, 1.f);
 		DrawTextAligned(Geom, OutDrawElements, LayerId, Snap.InteractActionText, FontQuestMain, FVector2f(TextX, MidY), 0.f, 0.5f, Ink, 1.f);
+	}
+
+	void DrawBossAndWaveGeometry(
+		const FSlateRenderTransform& Transform,
+		const FVector2f& ViewSize,
+		const FOutpostHudLayoutMetrics& M,
+		const FOutpostHudSnapshot& Snap,
+		const FLinearColor& Ink,
+		const FLinearColor& Accent,
+		const FLinearColor& Danger,
+		const FLinearColor& Shadow) const
+	{
+		const float S = M.Scale;
+		float CursorY = M.SafeTop + 6.f * S;
+		const float Cx = ViewSize.X * 0.5f;
+
+		if (Snap.bHasBoss)
+		{
+			const float BarW = FMath::Min(540.f * S, FMath::Max(260.f * S, ViewSize.X - 420.f * S));
+			const float BarX = Cx - BarW * 0.5f;
+			const float HeaderH = 26.f * S;
+			const float TrackH = 12.f * S;
+			const float TotalH = HeaderH + TrackH + 10.f * S;
+			const float Frac = FMath::Clamp(Snap.BossHealth / FMath::Max(1.f, Snap.BossMaxHealth), 0.f, 1.f);
+
+			// Clean boss frame above center clear zone
+			AppendRectVerts(Transform, BarX - 12.f * S, CursorY, BarW + 24.f * S, TotalH, Shadow, 0.72f);
+			AppendRectVerts(Transform, BarX - 12.f * S, CursorY, BarW + 24.f * S, 1.5f * S, Accent, 0.75f);
+			AppendRectVerts(Transform, BarX, CursorY + HeaderH + 2.f * S, BarW, TrackH, FLinearColor(0.10f, 0.09f, 0.085f, 0.94f), 1.f);
+			AppendRectVerts(Transform, BarX, CursorY + HeaderH + 2.f * S, BarW * Frac, TrackH, Danger, 0.96f);
+			AppendRectVerts(Transform, BarX, CursorY + HeaderH + 2.f * S, BarW, 1.2f * S, Ink, 0.35f);
+			AppendRectVerts(Transform, BarX, CursorY + HeaderH + 2.f * S + TrackH - 1.2f * S, BarW, 1.2f * S, Ink, 0.35f);
+			CursorY += TotalH + 8.f * S;
+
+			// Bright parchment paper announcement card for telegraphed boss attacks (interface/entscheidungen.md)
+			if (Snap.bBossHasAnnouncement && !Snap.BossAnnouncementTitle.IsEmpty())
+			{
+				const float CardW = FMath::Min(440.f * S, BarW);
+				const float CardH = 44.f * S;
+				const float CardX = Cx - CardW * 0.5f;
+				const FLinearColor PaperBg(0.953f, 0.914f, 0.827f, 0.96f);
+				AppendRectVerts(Transform, CardX, CursorY, CardW, CardH, PaperBg, 1.f);
+				AppendRectVerts(Transform, CardX, CursorY, 5.f * S, CardH, Danger, 1.f);
+				AppendRectVerts(Transform, CardX + CardW - 5.f * S, CursorY, 5.f * S, CardH, Danger, 1.f);
+				AppendRectVerts(Transform, CardX, CursorY, CardW, 1.5f * S, Shadow, 0.55f);
+				AppendRectVerts(Transform, CardX, CursorY + CardH - 1.5f * S, CardW, 1.5f * S, Shadow, 0.55f);
+				CursorY += CardH + 8.f * S;
+			}
+		}
+
+		if (Snap.bHasWaveBanner && !Snap.WaveBannerText.IsEmpty())
+		{
+			const float PillW = FMath::Min(380.f * S, ViewSize.X - 360.f * S);
+			const float PillH = Snap.WaveSubText.IsEmpty() ? (32.f * S) : (48.f * S);
+			const float PillX = Cx - PillW * 0.5f;
+			const FLinearColor Stripe = Snap.bWaveFailed ? Danger : (Snap.bWaveWarning ? Accent : Ink);
+			AppendRectVerts(Transform, PillX, CursorY, PillW, PillH, Shadow, 0.72f);
+			AppendRectVerts(Transform, PillX, CursorY, PillW, 2.f * S, Stripe, 0.92f);
+			AppendRectVerts(Transform, PillX, CursorY + PillH - 1.5f * S, PillW, 1.5f * S, Ink, 0.22f);
+		}
+	}
+
+	void DrawBossAndWaveText(
+		const FGeometry& Geom,
+		FSlateWindowElementList& OutDrawElements,
+		int32 LayerId,
+		const FVector2f& ViewSize,
+		const FOutpostHudLayoutMetrics& M,
+		const FOutpostHudSnapshot& Snap,
+		const FLinearColor& Ink,
+		const FLinearColor& Accent,
+		const FLinearColor& Danger) const
+	{
+		const float S = M.Scale;
+		float CursorY = M.SafeTop + 6.f * S;
+		const float Cx = ViewSize.X * 0.5f;
+
+		if (Snap.bHasBoss)
+		{
+			const float BarW = FMath::Min(540.f * S, FMath::Max(260.f * S, ViewSize.X - 420.f * S));
+			const float BarX = Cx - BarW * 0.5f;
+			const float HeaderH = 26.f * S;
+			const float TrackH = 12.f * S;
+			const float TotalH = HeaderH + TrackH + 10.f * S;
+
+			DrawTextAligned(Geom, OutDrawElements, LayerId, Snap.BossName, FontQuestMain,
+				FVector2f(BarX, CursorY + 4.f * S), 0.f, 0.f, Ink, 1.f);
+
+			const FString PhaseTxt = FString::Printf(TEXT("PHASE %d"), FMath::Max(1, Snap.BossPhase));
+			const int32 Pct = FMath::Clamp(FMath::RoundToInt((Snap.BossHealth / FMath::Max(1.f, Snap.BossMaxHealth)) * 100.f), 0, 100);
+			const FString RightTxt = FString::Printf(TEXT("%s  ·  %d%%"), *PhaseTxt, Pct);
+			DrawTextAligned(Geom, OutDrawElements, LayerId, RightTxt, FontSmall,
+				FVector2f(BarX + BarW, CursorY + 6.f * S), 1.f, 0.f, Accent, 1.f);
+			CursorY += TotalH + 8.f * S;
+
+			if (Snap.bBossHasAnnouncement && !Snap.BossAnnouncementTitle.IsEmpty())
+			{
+				const float CardH = 44.f * S;
+				const FLinearColor DarkInk(0.085f, 0.072f, 0.060f, 1.f);
+				const FLinearColor CrimsonInk(0.58f, 0.11f, 0.08f, 1.f);
+				DrawTextAligned(Geom, OutDrawElements, LayerId, Snap.BossAnnouncementTitle, FontQuestMain,
+					FVector2f(Cx, CursorY + 5.f * S), 0.5f, 0.f, CrimsonInk, 1.f);
+				if (!Snap.BossAnnouncementDetail.IsEmpty())
+				{
+					DrawTextAligned(Geom, OutDrawElements, LayerId, Snap.BossAnnouncementDetail, FontSmall,
+						FVector2f(Cx, CursorY + 25.f * S), 0.5f, 0.f, DarkInk, 1.f);
+				}
+				CursorY += CardH + 8.f * S;
+			}
+		}
+
+		if (Snap.bHasWaveBanner && !Snap.WaveBannerText.IsEmpty())
+		{
+			const FLinearColor MainCol = Snap.bWaveFailed ? Danger : (Snap.bWaveWarning ? Accent : Ink);
+			DrawTextAligned(Geom, OutDrawElements, LayerId, Snap.WaveBannerText, FontQuestMain,
+				FVector2f(Cx, CursorY + 6.f * S), 0.5f, 0.f, MainCol, 1.f);
+			if (!Snap.WaveSubText.IsEmpty())
+			{
+				DrawTextAligned(Geom, OutDrawElements, LayerId, Snap.WaveSubText, FontSmall,
+					FVector2f(Cx, CursorY + 27.f * S), 0.5f, 0.f, Danger, 1.f);
+			}
+		}
 	}
 
 	static FString FormatAudioDirectionArrow(bool bHasDir, float RelAngleDeg)
@@ -4751,12 +5021,32 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 		}
 	}
 
-	// 3. Nearby interact prompt ("E  Take a rifle") reflecting live UOutpostSettings key binding
+	// 3. Nearby interact prompt ("E  Take a rifle" / Ladder / Supply crate) reflecting live UOutpostSettings key binding
 	Snapshot.bHasInteractPrompt = false;
 	Snapshot.InteractKeyLabel.Empty();
 	Snapshot.InteractActionText.Empty();
 	if (Snapshot.bAlive && !bEndingScreenOpen && !bWorldMapOpen && !bInMainMenu)
 	{
+		const UOutpostSettings* Settings = UOutpostSettings::Get(this);
+		auto FormatActionKeyLabel = [Settings, bPad = Snapshot.bUsingGamepad, bGerman](const TCHAR* ActionId, const TCHAR* KbFallback, const TCHAR* PadFallback, bool bHoldOnGamepad) -> FString
+		{
+			FString Label = bPad ? PadFallback : KbFallback;
+			if (Settings)
+			{
+				FOutpostActionBinding B;
+				const EOutpostInputDevice Dev = bPad ? EOutpostInputDevice::Controller : EOutpostInputDevice::KeyboardMouse;
+				if (Settings->FindBinding(Dev, ActionId, B) && B.IsBound())
+				{
+					Label = OutpostSettingsRules::FormatKeyLabel(B.PrimaryKey, bPad, Settings->GetData().ButtonLabels);
+				}
+			}
+			if (bPad && bHoldOnGamepad)
+			{
+				return bGerman ? FString::Printf(TEXT("%s halten"), *Label) : FString::Printf(TEXT("Hold %s"), *Label);
+			}
+			return Label;
+		};
+
 		const UOutpostQuestData* QuestData = UOutpostQuestData::Find(this);
 		FString ActionLabel;
 		if (OutpostHudLayout::FindInteractPromptInRange(
@@ -4768,43 +5058,112 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 			bGerman,
 			ActionLabel) && !ActionLabel.IsEmpty())
 		{
-			FString KeyLabel = Snapshot.bUsingGamepad ? TEXT("X") : TEXT("E");
-			if (const UOutpostSettings* Settings = UOutpostSettings::Get(this))
-			{
-				FOutpostActionBinding UseBinding;
-				const EOutpostInputDevice Dev = Snapshot.bUsingGamepad
-					? EOutpostInputDevice::Controller
-					: EOutpostInputDevice::KeyboardMouse;
-				if (Settings->FindBinding(Dev, TEXT("Use"), UseBinding) && UseBinding.IsBound())
-				{
-					KeyLabel = OutpostSettingsRules::FormatKeyLabel(
-						UseBinding.PrimaryKey, Snapshot.bUsingGamepad, Settings->GetData().ButtonLabels);
-				}
-			}
 			Snapshot.bHasInteractPrompt = true;
-			Snapshot.InteractKeyLabel = KeyLabel;
+			Snapshot.InteractKeyLabel = FormatActionKeyLabel(TEXT("Use"), TEXT("E"), TEXT("X"), true);
+			Snapshot.InteractActionText = ActionLabel;
+		}
+		else if (Player && Player->IsClimbing())
+		{
+			Snapshot.bHasInteractPrompt = true;
+			Snapshot.InteractKeyLabel = FormatActionKeyLabel(TEXT("Jump"), TEXT("Space"), TEXT("A"), false);
+			Snapshot.InteractActionText = bGerman ? TEXT("Loslassen") : TEXT("Let go");
+		}
+		else if (Player && Player->CanMountNearbyLadder())
+		{
+			Snapshot.bHasInteractPrompt = true;
+			Snapshot.InteractKeyLabel = FormatActionKeyLabel(TEXT("Use"), TEXT("E"), TEXT("X"), true);
+			Snapshot.InteractActionText = bGerman ? TEXT("Leiter steigen") : TEXT("Climb ladder");
+		}
+		else if (OutpostHudLayout::FindSupplyCratePromptInRange(
+			QuestData,
+			UOutpostQuestSubsystem::Find(GetWorld()),
+			PlayerPos,
+			bGerman,
+			ActionLabel) && !ActionLabel.IsEmpty())
+		{
+			Snapshot.bHasInteractPrompt = true;
+			Snapshot.InteractKeyLabel = FormatActionKeyLabel(TEXT("Use"), TEXT("E"), TEXT("X"), true);
 			Snapshot.InteractActionText = ActionLabel;
 		}
 	}
 
-	// 5. Goggles (N) and Device (G) indicators in "Linie" — strictly hidden unless an active/usable item is equipped
+	// 3b. Top-center Boss bar (H2 The Porter / H8 Brood Mother) + bright paper attack announcement card
+	Snapshot.bHasBoss = false;
+	Snapshot.BossKind = EOutpostBossKind::None;
+	Snapshot.BossName.Empty();
+	Snapshot.bBossHasAnnouncement = false;
+	Snapshot.BossAnnouncementTitle.Empty();
+	Snapshot.BossAnnouncementDetail.Empty();
+	if (UWorld* World = GetWorld())
+	{
+		float BestBossDistSq = FMath::Square(6500.f);
+		const AOutpostEnemy* BestBossEnemy = nullptr;
+		const UOutpostBossComponent* BestBossComp = nullptr;
+		for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
+		{
+			const AOutpostEnemy* E = *It;
+			if (!E || !E->IsAlive()) { continue; }
+			const UOutpostBossComponent* BossComp = E->GetBossComponent();
+			if (!BossComp || !BossComp->IsActiveBoss()) { continue; }
+			const float DistSq = FVector::DistSquared(PlayerPos, E->GetActorLocation());
+			if ((BossComp->IsEncounterEngaged() || DistSq <= BestBossDistSq) && DistSq < BestBossDistSq)
+			{
+				BestBossDistSq = DistSq;
+				BestBossEnemy = E;
+				BestBossComp = BossComp;
+			}
+		}
+		if (BestBossEnemy && BestBossComp)
+		{
+			Snapshot.bHasBoss = true;
+			Snapshot.BossKind = BestBossComp->GetBossKind();
+			Snapshot.BossName = OutpostHudLayout::ResolveBossDisplayName(Snapshot.BossKind, bGerman);
+			Snapshot.BossHealth = BestBossEnemy->GetHealth();
+			Snapshot.BossMaxHealth = FMath::Max(1.f, BestBossEnemy->GetMaxHealth());
+			Snapshot.BossPhase = FMath::Max(1, static_cast<int32>(BestBossComp->GetBossState().ActivePhaseNumber));
+			Snapshot.bBossHasAnnouncement = OutpostHudLayout::ResolveBossAnnouncement(
+				Snapshot.BossKind,
+				BestBossComp->GetBossAction(),
+				bGerman,
+				Snapshot.BossAnnouncementTitle,
+				Snapshot.BossAnnouncementDetail);
+		}
+	}
+
+	// 3c. H7 Wave status banner (warning / active wave / breaches / retry countdown)
+	Snapshot.bHasWaveBanner = false;
+	Snapshot.WaveBannerText.Empty();
+	Snapshot.WaveSubText.Empty();
+	if (const AOutpostQuestState* QuestState = AOutpostQuestState::Find(GetWorld()))
+	{
+		Snapshot.bHasWaveBanner = OutpostHudLayout::FormatWaveStatusText(
+			QuestState->GetWaveState(),
+			bGerman,
+			Snapshot.WaveBannerText,
+			Snapshot.WaveSubText,
+			Snapshot.bWaveWarning,
+			Snapshot.bWaveFailed);
+	}
+
+	// 5. Goggles (N / D-Up) and Device (G / D-Down) indicators in "Linie" — strictly hidden unless an active/usable item is equipped
 	// ("nachtsicht", "laterne", "puppe", "funk"; passive "staubbrille" never appears in the HUD).
 	Snapshot.GogglesGadget = FOutpostHudGadgetSnapshot();
 	Snapshot.DeviceGadget = FOutpostHudGadgetSnapshot();
 	if (const UOutpostInventoryComponent* Inv = AOutpostPlayerState::FindInventory(PlayerOwner))
 	{
 		const UOutpostSettings* Settings = UOutpostSettings::Get(this);
-		auto ResolveKeyStr = [Settings](const TCHAR* ActionName, const TCHAR* Fallback) -> FString
+		auto ResolveKeyStr = [Settings, bPad = Snapshot.bUsingGamepad](const TCHAR* ActionName, const TCHAR* KbFallback, const TCHAR* PadFallback) -> FString
 		{
 			if (Settings)
 			{
 				FOutpostActionBinding B;
-				if (Settings->FindBinding(EOutpostInputDevice::KeyboardMouse, ActionName, B) && B.IsBound())
+				const EOutpostInputDevice Dev = bPad ? EOutpostInputDevice::Controller : EOutpostInputDevice::KeyboardMouse;
+				if (Settings->FindBinding(Dev, ActionName, B) && B.IsBound())
 				{
-					return OutpostSettingsRules::FormatKeyLabel(B.PrimaryKey, false, Settings->GetData().ButtonLabels);
+					return OutpostSettingsRules::FormatKeyLabel(B.PrimaryKey, bPad, Settings->GetData().ButtonLabels);
 				}
 			}
-			return FString(Fallback);
+			return FString(bPad ? PadFallback : KbFallback);
 		};
 
 		const FOutpostItemInstance* EquippedGoggles = Inv->GetEquippedItem(EOutpostEquipSlot::Goggles);
@@ -4820,7 +5179,7 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 			Snapshot.GogglesGadget.bActive = bGogglesActive;
 			Snapshot.GogglesGadget.CooldownSeconds = 0.f;
 			Snapshot.GogglesGadget.IconName = OutpostHudLayout::ResolveGadgetIconName(GogglesDefId);
-			Snapshot.GogglesGadget.KeyLabel = ResolveKeyStr(TEXT("Goggles"), TEXT("N"));
+			Snapshot.GogglesGadget.KeyLabel = ResolveKeyStr(TEXT("Goggles"), TEXT("N"), TEXT("D-Up"));
 		}
 
 		const FOutpostItemInstance* EquippedDevice = Inv->GetEquippedItem(EOutpostEquipSlot::Device);
@@ -4837,7 +5196,7 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 			Snapshot.DeviceGadget.bActive = bDeviceActive;
 			Snapshot.DeviceGadget.CooldownSeconds = DeviceCooldownSeconds;
 			Snapshot.DeviceGadget.IconName = OutpostHudLayout::ResolveGadgetIconName(DeviceDefId);
-			Snapshot.DeviceGadget.KeyLabel = ResolveKeyStr(TEXT("Device"), TEXT("G"));
+			Snapshot.DeviceGadget.KeyLabel = ResolveKeyStr(TEXT("Device"), TEXT("G"), TEXT("D-Down"));
 		}
 	}
 	if (const UOutpostInputRouter* Router = UOutpostInputRouter::Get(this))
