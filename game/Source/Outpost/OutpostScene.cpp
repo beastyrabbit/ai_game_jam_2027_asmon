@@ -1,0 +1,1495 @@
+#include "OutpostScene.h"
+
+#include "Components/HierarchicalInstancedStaticMeshComponent.h"
+#include "Components/PointLightComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Dom/JsonObject.h"
+#include "Dom/JsonValue.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "GameFramework/GameStateBase.h"
+#include "HAL/IConsoleManager.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "NavigationSystem.h"
+#include "OutpostGameMode.h"
+#include "OutpostGate.h"
+#include "OutpostGraybox.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
+
+static TAutoConsoleVariable<FString> CVarVisualMode(
+	TEXT("outpost.VisualMode"),
+	FString(TEXT("real")),
+	TEXT("Switches world visuals between 'real' (imported modular world, fallback to graybox per missing asset) and 'graybox' (comparison mode)"));
+
+static TAutoConsoleVariable<int32> CVarLoadKernPlants(
+	TEXT("outpost.LoadKernPlants"),
+	1,
+	TEXT("1: also loads supplementary plant placements from Content/Data/Plants/kern.json and Wahrzeichen/Standort.json"));
+
+namespace
+{
+	bool SceneReadVec3Array(const TArray<TSharedPtr<FJsonValue>>& Arr, FVector& Out)
+	{
+		if (Arr.Num() != 3)
+		{
+			return false;
+		}
+		double X = 0.0, Y = 0.0, Z = 0.0;
+		if (!Arr[0].IsValid() || !Arr[1].IsValid() || !Arr[2].IsValid()
+			|| !Arr[0]->TryGetNumber(X) || !Arr[1]->TryGetNumber(Y) || !Arr[2]->TryGetNumber(Z)
+			|| !FMath::IsFinite(X) || !FMath::IsFinite(Y) || !FMath::IsFinite(Z))
+		{
+			return false;
+		}
+		Out = FVector(X, Y, Z);
+		return true;
+	}
+
+	bool SceneReadVec3Field(const FJsonObject& Obj, const TCHAR* Field, FVector& Out)
+	{
+		const TArray<TSharedPtr<FJsonValue>>* Arr = nullptr;
+		return Obj.TryGetArrayField(Field, Arr) && Arr && SceneReadVec3Array(*Arr, Out);
+	}
+
+	bool SceneReadColorField(const FJsonObject& Obj, const TCHAR* Field, FLinearColor& Out)
+	{
+		const TArray<TSharedPtr<FJsonValue>>* Arr = nullptr;
+		if (!Obj.TryGetArrayField(Field, Arr) || !Arr || Arr->Num() < 3)
+		{
+			return false;
+		}
+		double R = 1.0, G = 1.0, B = 1.0;
+		if (!(*Arr)[0]->TryGetNumber(R) || !(*Arr)[1]->TryGetNumber(G) || !(*Arr)[2]->TryGetNumber(B))
+		{
+			return false;
+		}
+		Out = FLinearColor(static_cast<float>(R), static_cast<float>(G), static_cast<float>(B), 1.f);
+		return true;
+	}
+
+	bool SceneParseInstanceObject(const FJsonObject& Obj, FOutpostSceneInstance& Out)
+	{
+		FString MeshStr;
+		if (!Obj.TryGetStringField(TEXT("mesh"), MeshStr) || MeshStr.IsEmpty())
+		{
+			return false;
+		}
+		if (!SceneReadVec3Field(Obj, TEXT("cm"), Out.PosCm))
+		{
+			return false;
+		}
+		Out.Mesh = FName(*MeshStr);
+
+		double Pitch = 0.0, Yaw = 0.0, Roll = 0.0;
+		Obj.TryGetNumberField(TEXT("pitch"), Pitch);
+		Obj.TryGetNumberField(TEXT("yaw"), Yaw);
+		Obj.TryGetNumberField(TEXT("roll"), Roll);
+		Out.Rotation = FRotator(static_cast<float>(Pitch), static_cast<float>(Yaw), static_cast<float>(Roll));
+
+		FVector ScaleVec = FVector::OneVector;
+		if (SceneReadVec3Field(Obj, TEXT("scale"), ScaleVec))
+		{
+			Out.Scale = ScaleVec;
+		}
+		else
+		{
+			double UniformScale = 1.0;
+			if (Obj.TryGetNumberField(TEXT("scale"), UniformScale) && UniformScale > 0.0)
+			{
+				Out.Scale = FVector(static_cast<float>(UniformScale));
+			}
+		}
+
+		FString ZoneStr;
+		if (Obj.TryGetStringField(TEXT("zone"), ZoneStr) && !ZoneStr.IsEmpty())
+		{
+			Out.Zone = FName(*ZoneStr);
+		}
+		FString SwitchStr;
+		if (Obj.TryGetStringField(TEXT("switch"), SwitchStr) && !SwitchStr.IsEmpty())
+		{
+			Out.SwitchName = FName(*SwitchStr);
+		}
+		FString MatStr;
+		if (Obj.TryGetStringField(TEXT("material"), MatStr) && !MatStr.IsEmpty())
+		{
+			Out.MaterialOverride = FName(*MatStr);
+		}
+
+		bool bUcx = false;
+		if (Obj.TryGetBoolField(TEXT("useUCX"), bUcx))
+		{
+			Out.bUseUCX = bUcx;
+		}
+		bool bHidden = false;
+		if (Obj.TryGetBoolField(TEXT("hidden"), bHidden))
+		{
+			Out.bHasHiddenField = true;
+			Out.bHidden = bHidden;
+		}
+		if (SceneReadVec3Field(Obj, TEXT("openCm"), Out.OpenCm))
+		{
+			Out.bHasOpenCm = true;
+		}
+
+		int32 MinLod = 0;
+		if (Obj.TryGetNumberField(TEXT("minLOD"), MinLod))
+		{
+			Out.MinLOD = FMath::Max(0, MinLod);
+		}
+		int32 ParentIdx = INDEX_NONE;
+		if (Obj.TryGetNumberField(TEXT("parentIndex"), ParentIdx))
+		{
+			Out.ParentIndex = ParentIdx;
+		}
+		return true;
+	}
+
+	void SceneParsePlantCatalogFileInto(const FString& FilePath, FOutpostPlantCatalog& InOutCatalog)
+	{
+		FString JsonText;
+		if (!FFileHelper::LoadFileToString(JsonText, *FilePath))
+		{
+			return;
+		}
+		TSharedPtr<FJsonObject> Root;
+		const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(JsonText);
+		if (!FJsonSerializer::Deserialize(Reader, Root) || !Root.IsValid())
+		{
+			return;
+		}
+		for (const TPair<FString, TSharedPtr<FJsonValue>>& Pair : Root->Values)
+		{
+			const TSharedPtr<FJsonObject>* SpeciesObj = nullptr;
+			if (!Pair.Value.IsValid() || !Pair.Value->TryGetObject(SpeciesObj) || !SpeciesObj || !SpeciesObj->IsValid())
+			{
+				continue;
+			}
+			FOutpostPlantSpeciesDef Def;
+			Def.SpeciesName = FName(*Pair.Key);
+			double HeightCm = 100.0;
+			if ((*SpeciesObj)->TryGetNumberField(TEXT("height_cm"), HeightCm) && HeightCm > 0.0)
+			{
+				Def.HeightCm = static_cast<float>(HeightCm);
+			}
+			FString FarStr;
+			if ((*SpeciesObj)->TryGetStringField(TEXT("far"), FarStr) && !FarStr.IsEmpty())
+			{
+				Def.FarMesh = FName(*FarStr);
+			}
+			const TArray<TSharedPtr<FJsonValue>>* PartsArr = nullptr;
+			if ((*SpeciesObj)->TryGetArrayField(TEXT("parts"), PartsArr) && PartsArr)
+			{
+				Def.Parts.Reserve(PartsArr->Num());
+				for (const TSharedPtr<FJsonValue>& Item : *PartsArr)
+				{
+					const TSharedPtr<FJsonObject>* PartObj = nullptr;
+					if (!Item.IsValid() || !Item->TryGetObject(PartObj) || !PartObj || !PartObj->IsValid())
+					{
+						continue;
+					}
+					FOutpostSceneInstance Tmp;
+					if (SceneParseInstanceObject(**PartObj, Tmp))
+					{
+						FOutpostPlantPartDef Part;
+						Part.Mesh = Tmp.Mesh;
+						Part.PosCm = Tmp.PosCm;
+						Part.Rotation = Tmp.Rotation;
+						Part.Scale = Tmp.Scale;
+						Def.Parts.Add(Part);
+					}
+				}
+			}
+			InOutCatalog.Species.Add(Def.SpeciesName, MoveTemp(Def));
+		}
+	}
+}
+
+namespace OutpostSceneRules
+{
+	FTransform ComputeInstanceTransform(const FVector& PosCm, const FRotator& Rotation, const FVector& Scale)
+	{
+		// UE FTransform applies Scale first in local space, then Rotation (Pitch, Yaw, Roll), then Translation.
+		return FTransform(Rotation, PosCm, Scale);
+	}
+
+	FTransform ComposeAssemblyTransform(const FTransform& MarkerWorldTransform, const FTransform& LocalPartTransform)
+	{
+		return LocalPartTransform * MarkerWorldTransform;
+	}
+
+	int32 ComputeEffectiveLod(float DistanceCm, const TArray<float>& LodDistancesCm, int32 MinLOD, int32 MaxAvailableLod)
+	{
+		int32 Exceeded = 0;
+		for (float ThresholdCm : LodDistancesCm)
+		{
+			if (DistanceCm >= ThresholdCm)
+			{
+				Exceeded++;
+			}
+		}
+		return FMath::Clamp(FMath::Max(MinLOD, Exceeded), 0, FMath::Max(0, MaxAvailableLod));
+	}
+
+	FName ResolveCourtyardDoorGateId(const FVector& DoorPosCm)
+	{
+		// Matches einbau.md section 4 ("Hof"): three SM_Hoch_Tuer instances map to the three courtyard gates.
+		if (FVector::DistSquared(DoorPosCm, FVector(2235.f, 0.f, 0.f)) < FMath::Square(150.f))
+		{
+			return TEXT("sperre_osttor");
+		}
+		if (FVector::DistSquared(DoorPosCm, FVector(0.f, 2235.f, 0.f)) < FMath::Square(150.f))
+		{
+			return TEXT("sperre_suedtor");
+		}
+		if (FVector::DistSquared(DoorPosCm, FVector(1580.384f, 1580.384f, 600.f)) < FMath::Square(150.f))
+		{
+			return TEXT("sperre_dach");
+		}
+		return NAME_None;
+	}
+
+	float ComputeOrbitAngleDegrees(double ServerWorldTimeSeconds, float DegreesPerSecond)
+	{
+		return static_cast<float>(FMath::Fmod(ServerWorldTimeSeconds * static_cast<double>(DegreesPerSecond), 360.0));
+	}
+
+	FString ResolveMeshAssetPath(FName MeshName)
+	{
+		const FString Name = MeshName.ToString();
+		if (Name.StartsWith(TEXT("SM_P_")))
+		{
+			return FString::Printf(TEXT("/Game/World/Plants/Parts/%s.%s"), *Name, *Name);
+		}
+		if (Name.StartsWith(TEXT("SM_F_")))
+		{
+			return FString::Printf(TEXT("/Game/World/Plants/Far/%s.%s"), *Name, *Name);
+		}
+		if (Name.StartsWith(TEXT("SM_A1_")))
+		{
+			return FString::Printf(TEXT("/Game/World/Plants/A1/%s.%s"), *Name, *Name);
+		}
+		if (Name.Equals(TEXT("SM_Totholz"), ESearchCase::IgnoreCase))
+		{
+			return TEXT("/Game/World/Plants/Wahrzeichen/SM_Totholz.SM_Totholz");
+		}
+		return FString::Printf(TEXT("/Game/World/Meshes/%s.%s"), *Name, *Name);
+	}
+
+	bool ParseSceneFile(const FString& FilePath, bool bUseFbxCollisionByDefault, FOutpostSceneFile& OutFile, FString* OutError)
+	{
+		OutFile = FOutpostSceneFile();
+		OutFile.SectionName = FPaths::GetBaseFilename(FilePath);
+		OutFile.bUseFbxCollisionByDefault = bUseFbxCollisionByDefault;
+
+		FString JsonText;
+		if (!FFileHelper::LoadFileToString(JsonText, *FilePath))
+		{
+			if (OutError)
+			{
+				*OutError = FString::Printf(TEXT("Cannot read scene file '%s'"), *FilePath);
+			}
+			return false;
+		}
+		TSharedPtr<FJsonObject> Root;
+		const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(JsonText);
+		if (!FJsonSerializer::Deserialize(Reader, Root) || !Root.IsValid())
+		{
+			if (OutError)
+			{
+				*OutError = FString::Printf(TEXT("Invalid JSON in scene file '%s'"), *FilePath);
+			}
+			return false;
+		}
+
+		const TArray<TSharedPtr<FJsonValue>>* InstArr = nullptr;
+		if (!Root->TryGetArrayField(TEXT("instances"), InstArr) || !InstArr)
+		{
+			if (OutError)
+			{
+				*OutError = FString::Printf(TEXT("Scene file '%s' missing 'instances' array"), *FilePath);
+			}
+			return false;
+		}
+		OutFile.Instances.Reserve(InstArr->Num());
+		for (int32 i = 0; i < InstArr->Num(); ++i)
+		{
+			const TSharedPtr<FJsonObject>* Obj = nullptr;
+			if (!(*InstArr)[i].IsValid() || !(*InstArr)[i]->TryGetObject(Obj) || !Obj || !Obj->IsValid())
+			{
+				if (OutError)
+				{
+					*OutError = FString::Printf(TEXT("Scene '%s' instances[%d] is not an object"), *FilePath, i);
+				}
+				return false;
+			}
+			FOutpostSceneInstance Inst;
+			if (!SceneParseInstanceObject(**Obj, Inst))
+			{
+				if (OutError)
+				{
+					*OutError = FString::Printf(TEXT("Scene '%s' instances[%d] has invalid mesh/cm"), *FilePath, i);
+				}
+				return false;
+			}
+			OutFile.Instances.Add(MoveTemp(Inst));
+		}
+
+		TArray<FString> ReplaceStrings;
+		if (Root->TryGetStringArrayField(TEXT("replaceCollision"), ReplaceStrings))
+		{
+			for (const FString& Z : ReplaceStrings)
+			{
+				if (!Z.IsEmpty())
+				{
+					OutFile.ReplaceCollisionZones.Add(FName(*Z));
+				}
+			}
+		}
+
+		TArray<FString> NonBlockingStrings;
+		if (Root->TryGetStringArrayField(TEXT("nonBlocking"), NonBlockingStrings))
+		{
+			for (const FString& M : NonBlockingStrings)
+			{
+				if (!M.IsEmpty())
+				{
+					OutFile.NonBlockingMeshes.Add(FName(*M));
+				}
+			}
+		}
+
+		const TSharedPtr<FJsonObject>* LodObj = nullptr;
+		if (Root->TryGetObjectField(TEXT("lodDistanceCm"), LodObj) && LodObj && LodObj->IsValid())
+		{
+			for (const TPair<FString, TSharedPtr<FJsonValue>>& Pair : (*LodObj)->Values)
+			{
+				const TArray<TSharedPtr<FJsonValue>>* DistArr = nullptr;
+				if (!Pair.Value.IsValid() || !Pair.Value->TryGetArray(DistArr) || !DistArr)
+				{
+					continue;
+				}
+				TArray<float> Dists;
+				Dists.Reserve(DistArr->Num());
+				for (const TSharedPtr<FJsonValue>& V : *DistArr)
+				{
+					double D = 0.0;
+					if (V.IsValid() && V->TryGetNumber(D) && D > 0.0)
+					{
+						Dists.Add(static_cast<float>(D));
+					}
+				}
+				if (!Dists.IsEmpty())
+				{
+					OutFile.LodDistanceCm.Add(FName(*Pair.Key), MoveTemp(Dists));
+				}
+			}
+		}
+
+		const TSharedPtr<FJsonObject>* MotionObj = nullptr;
+		if (Root->TryGetObjectField(TEXT("motion"), MotionObj) && MotionObj && MotionObj->IsValid())
+		{
+			for (const TPair<FString, TSharedPtr<FJsonValue>>& Pair : (*MotionObj)->Values)
+			{
+				const TSharedPtr<FJsonObject>* DefObj = nullptr;
+				if (!Pair.Value.IsValid() || !Pair.Value->TryGetObject(DefObj) || !DefObj || !DefObj->IsValid())
+				{
+					continue;
+				}
+				double Dps = 0.0;
+				if ((*DefObj)->TryGetNumberField(TEXT("degreesPerSecond"), Dps))
+				{
+					FOutpostSceneMotionDef Motion;
+					Motion.Mesh = FName(*Pair.Key);
+					Motion.DegreesPerSecond = static_cast<float>(Dps);
+					double Period = 0.0;
+					if ((*DefObj)->TryGetNumberField(TEXT("periodSeconds"), Period))
+					{
+						Motion.PeriodSeconds = static_cast<float>(Period);
+					}
+					SceneReadVec3Field(**DefObj, TEXT("pivotCm"), Motion.PivotCm);
+					OutFile.MotionByMesh.Add(Motion.Mesh, Motion);
+				}
+			}
+		}
+
+		const TArray<TSharedPtr<FJsonValue>>* AssembliesArr = nullptr;
+		if (Root->TryGetArrayField(TEXT("assemblies"), AssembliesArr) && AssembliesArr)
+		{
+			for (const TSharedPtr<FJsonValue>& Item : *AssembliesArr)
+			{
+				const TSharedPtr<FJsonObject>* AObj = nullptr;
+				if (!Item.IsValid() || !Item->TryGetObject(AObj) || !AObj || !AObj->IsValid())
+				{
+					continue;
+				}
+				FOutpostSceneAssemblyRef Ref;
+				double Yaw = 0.0;
+				if ((*AObj)->TryGetStringField(TEXT("source"), Ref.Source) && SceneReadVec3Field(**AObj, TEXT("cm"), Ref.PosCm))
+				{
+					(*AObj)->TryGetNumberField(TEXT("yaw"), Yaw);
+					Ref.Yaw = static_cast<float>(Yaw);
+					OutFile.Assemblies.Add(MoveTemp(Ref));
+				}
+			}
+		}
+
+		const TSharedPtr<FJsonObject>* A1Obj = nullptr;
+		if (Root->TryGetObjectField(TEXT("a1Fixed"), A1Obj) && A1Obj && A1Obj->IsValid())
+		{
+			FString MeshStr;
+			if ((*A1Obj)->TryGetStringField(TEXT("mesh"), MeshStr) && SceneReadVec3Field(**A1Obj, TEXT("cm"), OutFile.A1Fixed.PosCm))
+			{
+				OutFile.A1Fixed.bValid = true;
+				OutFile.A1Fixed.Mesh = FName(*MeshStr);
+				double Roll = 0.0, CutR = 0.0;
+				(*A1Obj)->TryGetNumberField(TEXT("roll"), Roll);
+				(*A1Obj)->TryGetNumberField(TEXT("cutRadiusCm"), CutR);
+				OutFile.A1Fixed.Roll = static_cast<float>(Roll);
+				OutFile.A1Fixed.CutRadiusCm = static_cast<float>(CutR);
+			}
+		}
+
+		const TArray<TSharedPtr<FJsonValue>>* LightsArr = nullptr;
+		if (Root->TryGetArrayField(TEXT("lights"), LightsArr) && LightsArr)
+		{
+			OutFile.Lights.Reserve(LightsArr->Num());
+			for (const TSharedPtr<FJsonValue>& Item : *LightsArr)
+			{
+				const TSharedPtr<FJsonObject>* LObj = nullptr;
+				if (!Item.IsValid() || !Item->TryGetObject(LObj) || !LObj || !LObj->IsValid())
+				{
+					continue;
+				}
+				FOutpostSceneLightDef L;
+				if (!SceneReadVec3Field(**LObj, TEXT("cm"), L.PosCm))
+				{
+					continue;
+				}
+				SceneReadVec3Field(**LObj, TEXT("aimCm"), L.AimCm);
+				SceneReadColorField(**LObj, TEXT("colorLinear"), L.ColorLinear);
+				double Power = 0.0, Range = 0.0, Diam = 0.0;
+				(*LObj)->TryGetNumberField(TEXT("powerW"), Power);
+				(*LObj)->TryGetNumberField(TEXT("rangeCm"), Range);
+				(*LObj)->TryGetNumberField(TEXT("diameterCm"), Diam);
+				L.PowerW = static_cast<float>(Power);
+				L.RangeCm = static_cast<float>(Range);
+				L.DiameterCm = static_cast<float>(Diam);
+				OutFile.Lights.Add(L);
+			}
+		}
+
+		return true;
+	}
+
+	bool ParseA1File(const FString& FilePath, TArray<FOutpostSceneInstance>& OutInstances, FString* OutError)
+	{
+		OutInstances.Reset();
+		FString JsonText;
+		if (!FFileHelper::LoadFileToString(JsonText, *FilePath))
+		{
+			if (OutError)
+			{
+				*OutError = FString::Printf(TEXT("Cannot read A1 file '%s'"), *FilePath);
+			}
+			return false;
+		}
+		TArray<TSharedPtr<FJsonValue>> RootArr;
+		const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(JsonText);
+		if (!FJsonSerializer::Deserialize(Reader, RootArr))
+		{
+			if (OutError)
+			{
+				*OutError = FString::Printf(TEXT("Invalid JSON array in A1 file '%s'"), *FilePath);
+			}
+			return false;
+		}
+		OutInstances.Reserve(RootArr.Num());
+		for (int32 i = 0; i < RootArr.Num(); ++i)
+		{
+			const TSharedPtr<FJsonObject>* Obj = nullptr;
+			if (!RootArr[i].IsValid() || !RootArr[i]->TryGetObject(Obj) || !Obj || !Obj->IsValid())
+			{
+				return false;
+			}
+			FOutpostSceneInstance Inst;
+			if (!SceneParseInstanceObject(**Obj, Inst))
+			{
+				return false;
+			}
+			OutInstances.Add(MoveTemp(Inst));
+		}
+		return true;
+	}
+
+	bool ParsePlantCatalog(const FString& PlantsJsonPath, const FString& VariantsJsonPath, FOutpostPlantCatalog& OutCatalog, FString* OutError)
+	{
+		OutCatalog.Species.Reset();
+		SceneParsePlantCatalogFileInto(PlantsJsonPath, OutCatalog);
+		if (OutCatalog.Species.IsEmpty())
+		{
+			if (OutError)
+			{
+				*OutError = FString::Printf(TEXT("No plant species loaded from '%s'"), *PlantsJsonPath);
+			}
+			return false;
+		}
+		if (!VariantsJsonPath.IsEmpty())
+		{
+			SceneParsePlantCatalogFileInto(VariantsJsonPath, OutCatalog);
+		}
+		return true;
+	}
+
+	bool ParseCourtyardState(const FString& Value, EOutpostCourtyardState& OutState)
+	{
+		if (Value.Equals(TEXT("ruine"), ESearchCase::IgnoreCase) || Value.Equals(TEXT("0")))
+		{
+			OutState = EOutpostCourtyardState::Ruine;
+			return true;
+		}
+		if (Value.Equals(TEXT("vorposten"), ESearchCase::IgnoreCase) || Value.Equals(TEXT("1")))
+		{
+			OutState = EOutpostCourtyardState::Vorposten;
+			return true;
+		}
+		if (Value.Equals(TEXT("fertig"), ESearchCase::IgnoreCase) || Value.Equals(TEXT("2")))
+		{
+			OutState = EOutpostCourtyardState::Fertig;
+			return true;
+		}
+		return false;
+	}
+
+	FString CourtyardStateJsonPath(EOutpostCourtyardState State)
+	{
+		switch (State)
+		{
+		case EOutpostCourtyardState::Vorposten: return TEXT("zustaende/vorposten.json");
+		case EOutpostCourtyardState::Fertig: return TEXT("zustaende/fertig.json");
+		default: return TEXT("zustaende/ruine.json");
+		}
+	}
+}
+
+AOutpostScene::AOutpostScene()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("SceneRoot"));
+	RootComponent->SetMobility(EComponentMobility::Static);
+}
+
+bool AOutpostScene::IsDedicatedServerMode() const
+{
+	return GetNetMode() == NM_DedicatedServer;
+}
+
+bool AOutpostScene::IsGateDoorZone(FName Zone) const
+{
+	if (Zone.IsNone())
+	{
+		return false;
+	}
+	if (const UOutpostGrayboxData* Graybox = UOutpostGrayboxData::Find(this))
+	{
+		if (Graybox->IsGateZone(Zone))
+		{
+			return true;
+		}
+	}
+	const FString S = Zone.ToString();
+	return S.StartsWith(TEXT("tor_"), ESearchCase::IgnoreCase)
+		|| S.StartsWith(TEXT("sperre_"), ESearchCase::IgnoreCase)
+		|| S.StartsWith(TEXT("schleusentor_"), ESearchCase::IgnoreCase)
+		|| S.Equals(TEXT("letzte_tuer"), ESearchCase::IgnoreCase)
+		|| S.Equals(TEXT("tuer_rueckweg"), ESearchCase::IgnoreCase)
+		|| S.Equals(TEXT("porter_sperre"), ESearchCase::IgnoreCase);
+}
+
+UStaticMesh* AOutpostScene::LoadMeshCached(FName MeshName)
+{
+	if (MeshName.IsNone())
+	{
+		return nullptr;
+	}
+	if (TObjectPtr<UStaticMesh>* Found = MeshCache.Find(MeshName))
+	{
+		return Found->Get();
+	}
+	const FString AssetPath = OutpostSceneRules::ResolveMeshAssetPath(MeshName);
+	UStaticMesh* Loaded = LoadObject<UStaticMesh>(nullptr, *AssetPath);
+	MeshCache.Add(MeshName, Loaded);
+	if (Loaded)
+	{
+		LoadedMeshCount++;
+	}
+	else if (!MissingMeshNames.Contains(MeshName))
+	{
+		MissingMeshNames.Add(MeshName);
+		UE_LOG(LogTemp, Warning, TEXT("outpost scene: missing mesh '%s' (%s); keeping graybox fallback visible"),
+			*MeshName.ToString(), *AssetPath);
+	}
+	return Loaded;
+}
+
+void AOutpostScene::InitializeScene(
+	const TMap<FName, TArray<TObjectPtr<UStaticMeshComponent>>>* InGrayboxZoneMeshes,
+	EOutpostCourtyardState InitialCourtyardState)
+{
+	if (bInitialized)
+	{
+		return;
+	}
+	bInitialized = true;
+	GrayboxZoneMeshesPtr = InGrayboxZoneMeshes;
+	ActiveCourtyardState = InitialCourtyardState;
+
+	// Load modular plant catalog (38 base + 102 variants = 140 species)
+	const FString PlantsDir = FPaths::ProjectContentDir() / TEXT("Data/Plants");
+	FString PlantErr;
+	if (!OutpostSceneRules::ParsePlantCatalog(PlantsDir / TEXT("plants.json"), PlantsDir / TEXT("variants.json"), PlantCatalog, &PlantErr))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("outpost scene: %s"), *PlantErr);
+	}
+
+	BuildBaseWorldSections();
+	BuildCourtyardSection(ActiveCourtyardState);
+	if (const AOutpostGameState* GS = GetWorld() ? GetWorld()->GetGameState<AOutpostGameState>() : nullptr)
+	{
+		for (const FOutpostSceneSwitchState& Sw : GS->GetSwitchOverrides())
+		{
+			ApplySwitchState(Sw.SwitchName, Sw.bVisible);
+		}
+	}
+	RefreshVisualMode();
+	SyncAllGatesFromWorld();
+
+	UE_LOG(LogTemp, Display, TEXT("outpost scene: initialized (%s, loaded=%d unique meshes, missing=%d, HISM batches=%d, doors=%d, orbiting=%d)"),
+		IsDedicatedServerMode() ? TEXT("dedicated-server collision-only") : TEXT("client/listen"),
+		LoadedMeshCount, MissingMeshNames.Num(), GetHismBatchCount(), DoorEntries.Num(), CourtyardRotatingParts.Num());
+}
+
+void AOutpostScene::BuildBaseWorldSections()
+{
+	const FString WorldDir = FPaths::ProjectContentDir() / TEXT("Data/World");
+	const FString PlantsDir = FPaths::ProjectContentDir() / TEXT("Data/Plants");
+
+	// 1. Start: landing/szene.json + assemblies (raeumer & A1) + a1Fixed
+	FOutpostSceneFile LandingFile;
+	FString Err;
+	if (OutpostSceneRules::ParseSceneFile(WorldDir / TEXT("landing/szene.json"), false, LandingFile, &Err))
+	{
+		for (FName RepZone : LandingFile.ReplaceCollisionZones)
+		{
+			ReplacedCollisionZones.Add(RepZone);
+		}
+		BuildSectionFromFile(LandingFile, false, FTransform::Identity, NAME_None, BaseHismComponents, BaseSingleComponents, BaseSingleEntries, BaseLights);
+
+		// Assemblies relative to their landing markers (raeumer.json and A1/A1.json)
+		for (const FOutpostSceneAssemblyRef& Assembly : LandingFile.Assemblies)
+		{
+			const FTransform MarkerTransform(FRotator(0.f, Assembly.Yaw, 0.f), Assembly.PosCm, FVector::OneVector);
+			if (Assembly.Source.Contains(TEXT("raeumer.json"), ESearchCase::IgnoreCase))
+			{
+				FOutpostSceneFile RaeumerFile;
+				if (OutpostSceneRules::ParseSceneFile(WorldDir / TEXT("raeumer/raeumer.json"), true, RaeumerFile))
+				{
+					BuildSectionFromFile(RaeumerFile, false, MarkerTransform, NAME_None, BaseHismComponents, BaseSingleComponents, BaseSingleEntries, BaseLights);
+				}
+			}
+			else if (Assembly.Source.Contains(TEXT("A1.json"), ESearchCase::IgnoreCase))
+			{
+				TArray<FOutpostSceneInstance> A1Parts;
+				if (OutpostSceneRules::ParseA1File(PlantsDir / TEXT("A1/A1.json"), A1Parts))
+				{
+					FOutpostSceneFile A1Scene;
+					A1Scene.SectionName = TEXT("A1");
+					A1Scene.bUseFbxCollisionByDefault = false;
+					for (const FOutpostSceneInstance& Part : A1Parts)
+					{
+						// SM_A1_Grube is placed once via a1Fixed (world position + slope roll), never twice.
+						if (LandingFile.A1Fixed.bValid && Part.Mesh == LandingFile.A1Fixed.Mesh)
+						{
+							continue;
+						}
+						A1Scene.Instances.Add(Part);
+					}
+					BuildSectionFromFile(A1Scene, false, MarkerTransform, NAME_None, BaseHismComponents, BaseSingleComponents, BaseSingleEntries, BaseLights);
+				}
+			}
+		}
+
+		// SM_A1_Grube placed once at world position and slope roll from landing.a1Fixed
+		if (LandingFile.A1Fixed.bValid)
+		{
+			FOutpostSceneFile FixedPitScene;
+			FixedPitScene.SectionName = TEXT("A1Fixed");
+			FOutpostSceneInstance Pit;
+			Pit.Mesh = LandingFile.A1Fixed.Mesh;
+			Pit.PosCm = LandingFile.A1Fixed.PosCm;
+			Pit.Rotation = FRotator(0.f, 0.f, LandingFile.A1Fixed.Roll);
+			Pit.Zone = TEXT("aussen_zufahrt");
+			FixedPitScene.Instances.Add(Pit);
+			BuildSectionFromFile(FixedPitScene, false, FTransform::Identity, NAME_None, BaseHismComponents, BaseSingleComponents, BaseSingleEntries, BaseLights);
+		}
+	}
+	else
+	{
+		UE_LOG(LogTemp, Warning, TEXT("outpost scene: %s"), *Err);
+	}
+
+	// 2. Bastion (context references already-loaded landing; never re-load landing)
+	FOutpostSceneFile BastionFile;
+	if (OutpostSceneRules::ParseSceneFile(WorldDir / TEXT("bastion/szene.json"), false, BastionFile, &Err))
+	{
+		BuildSectionFromFile(BastionFile, false, FTransform::Identity, NAME_None, BaseHismComponents, BaseSingleComponents, BaseSingleEntries, BaseLights);
+	}
+	else
+	{
+		UE_LOG(LogTemp, Warning, TEXT("outpost scene: %s"), *Err);
+	}
+
+	// 3. Descent (Porter, Quartier, Rueckweg, Schleuse, Wurzelschacht)
+	FOutpostSceneFile DescentFile;
+	if (OutpostSceneRules::ParseSceneFile(WorldDir / TEXT("descent/szene.json"), false, DescentFile, &Err))
+	{
+		BuildSectionFromFile(DescentFile, false, FTransform::Identity, NAME_None, BaseHismComponents, BaseSingleComponents, BaseSingleEntries, BaseLights);
+	}
+	else
+	{
+		UE_LOG(LogTemp, Warning, TEXT("outpost scene: %s"), *Err);
+	}
+
+	// 4. Cave (brut/hoehle.json replaces nest6_hoehle including collision)
+	FOutpostSceneFile CaveFile;
+	if (OutpostSceneRules::ParseSceneFile(WorldDir / TEXT("brut/hoehle.json"), true, CaveFile, &Err))
+	{
+		for (FOutpostSceneInstance& Inst : CaveFile.Instances)
+		{
+			if (Inst.Zone.IsNone())
+			{
+				Inst.Zone = TEXT("nest6_hoehle");
+			}
+		}
+		ReplacedCollisionZones.Add(TEXT("nest6_hoehle"));
+		BuildSectionFromFile(CaveFile, false, FTransform::Identity, NAME_None, BaseHismComponents, BaseSingleComponents, BaseSingleEntries, BaseLights);
+	}
+	else
+	{
+		UE_LOG(LogTemp, Warning, TEXT("outpost scene: %s"), *Err);
+	}
+
+	// 5. Optional supplementary surrounding plants (kern.json + Wahrzeichen) — visual only, skipped on dedicated server
+	if (!IsDedicatedServerMode() && CVarLoadKernPlants.GetValueOnGameThread() != 0)
+	{
+		FOutpostSceneFile KernFile;
+		if (OutpostSceneRules::ParseSceneFile(PlantsDir / TEXT("kern.json"), false, KernFile))
+		{
+			BuildSectionFromFile(KernFile, false, FTransform::Identity, NAME_None, BaseHismComponents, BaseSingleComponents, BaseSingleEntries, BaseLights);
+		}
+		FString LandmarkText;
+		if (FFileHelper::LoadFileToString(LandmarkText, *(PlantsDir / TEXT("Wahrzeichen/Standort.json"))))
+		{
+			TSharedPtr<FJsonObject> LObj;
+			const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(LandmarkText);
+			if (FJsonSerializer::Deserialize(Reader, LObj) && LObj.IsValid())
+			{
+				FOutpostSceneInstance Landmark;
+				if (SceneParseInstanceObject(*LObj, Landmark))
+				{
+					FOutpostSceneFile LandmarkScene;
+					LandmarkScene.SectionName = TEXT("Wahrzeichen");
+					LandmarkScene.Instances.Add(Landmark);
+					BuildSectionFromFile(LandmarkScene, false, FTransform::Identity, NAME_None, BaseHismComponents, BaseSingleComponents, BaseSingleEntries, BaseLights);
+				}
+			}
+		}
+	}
+}
+
+void AOutpostScene::ClearCourtyardSection()
+{
+	for (UHierarchicalInstancedStaticMeshComponent* Comp : CourtyardHismComponents)
+	{
+		if (Comp)
+		{
+			Comp->DestroyComponent();
+		}
+	}
+	CourtyardHismComponents.Reset();
+
+	for (UStaticMeshComponent* Comp : CourtyardSingleComponents)
+	{
+		if (Comp)
+		{
+			Comp->DestroyComponent();
+		}
+	}
+	CourtyardSingleComponents.Reset();
+	CourtyardSingleEntries.Reset();
+
+	for (UPointLightComponent* Light : CourtyardLights)
+	{
+		if (Light)
+		{
+			Light->DestroyComponent();
+		}
+	}
+	CourtyardLights.Reset();
+	CourtyardRotatingParts.Reset();
+
+	DoorEntries.RemoveAll([](const FDynamicDoorEntry& Entry) { return Entry.bIsCourtyard; });
+	ZonesWithMissingMeshes.Remove(TEXT("raum4_innenhof"));
+}
+
+void AOutpostScene::BuildCourtyardSection(EOutpostCourtyardState State)
+{
+	ClearCourtyardSection();
+	ActiveCourtyardState = State;
+
+	const FString FilePath = FPaths::ProjectContentDir() / TEXT("Data/World") / OutpostSceneRules::CourtyardStateJsonPath(State);
+	FOutpostSceneFile CourtyardFile;
+	FString Err;
+	if (!OutpostSceneRules::ParseSceneFile(FilePath, true, CourtyardFile, &Err))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("outpost scene: %s"), *Err);
+		return;
+	}
+	for (FOutpostSceneInstance& Inst : CourtyardFile.Instances)
+	{
+		if (Inst.Zone.IsNone())
+		{
+			Inst.Zone = TEXT("raum4_innenhof");
+		}
+	}
+	ReplacedCollisionZones.Add(TEXT("raum4_innenhof"));
+	BuildSectionFromFile(CourtyardFile, true, FTransform::Identity, NAME_None, CourtyardHismComponents, CourtyardSingleComponents, CourtyardSingleEntries, CourtyardLights);
+	UpdateOrbitingParts();
+}
+
+void AOutpostScene::SetCourtyardState(EOutpostCourtyardState NewState)
+{
+	if (!bInitialized)
+	{
+		ActiveCourtyardState = NewState;
+		return;
+	}
+	if (ActiveCourtyardState == NewState && (!CourtyardHismComponents.IsEmpty() || !CourtyardSingleComponents.IsEmpty()))
+	{
+		return;
+	}
+	BuildCourtyardSection(NewState);
+	RefreshVisualMode();
+	SyncAllGatesFromWorld();
+
+	if (HasAuthority())
+	{
+		UNavigationSystemV1::UpdateActorAndComponentsInNavOctree(*this);
+	}
+}
+
+void AOutpostScene::AppendModularPlant(
+	const FOutpostPlantSpeciesDef& Species,
+	const FTransform& PlantWorldTransform,
+	const FOutpostSceneInstance& SourceInstance,
+	const TArray<float>* LodDistances,
+	bool bIsDedicatedServer,
+	TMap<FBatchGroupKey, TArray<FTransform>>& InOutBatches,
+	bool& bOutAnyLoaded,
+	bool& bOutAnyMissing)
+{
+	if (bIsDedicatedServer)
+	{
+		// Plants are visual dressing; dedicated server skips them completely.
+		return;
+	}
+	// If lodDistanceCm specifies a far transition distance (3rd threshold or last), cull near parts beyond it and show FarMesh.
+	const int32 FarSwitchCm = (LodDistances && LodDistances->Num() >= 2) ? FMath::RoundToInt(LodDistances->Last()) : 0;
+
+	for (const FOutpostPlantPartDef& Part : Species.Parts)
+	{
+		UStaticMesh* Mesh = LoadMeshCached(Part.Mesh);
+		if (!Mesh)
+		{
+			bOutAnyMissing = true;
+			continue;
+		}
+		bOutAnyLoaded = true;
+		const FTransform LocalPart = OutpostSceneRules::ComputeInstanceTransform(Part.PosCm, Part.Rotation, Part.Scale);
+		const FTransform WorldPart = OutpostSceneRules::ComposeAssemblyTransform(PlantWorldTransform, LocalPart);
+
+		FBatchGroupKey Key;
+		Key.Mesh = Part.Mesh;
+		Key.MinLOD = SourceInstance.MinLOD;
+		Key.CullStartCm = FarSwitchCm > 0 ? FMath::Max(0, FarSwitchCm - 300) : 0;
+		Key.CullEndCm = FarSwitchCm;
+		Key.bBlockingCollision = false;
+		InOutBatches.FindOrAdd(Key).Add(WorldPart);
+	}
+
+	if (!Species.FarMesh.IsNone() && FarSwitchCm > 0)
+	{
+		if (LoadMeshCached(Species.FarMesh))
+		{
+			// Far mesh is normalized to 1 m in art-source and scaled uniformly by height_cm / 100.
+			const float FarScale = FMath::Max(0.1f, Species.HeightCm / 100.f);
+			const FTransform LocalFar = OutpostSceneRules::ComputeInstanceTransform(FVector::ZeroVector, FRotator::ZeroRotator, FVector(FarScale));
+			const FTransform WorldFar = OutpostSceneRules::ComposeAssemblyTransform(PlantWorldTransform, LocalFar);
+
+			FBatchGroupKey FarKey;
+			FarKey.Mesh = Species.FarMesh;
+			FarKey.MinLOD = 0;
+			FarKey.CullStartCm = 0;
+			FarKey.CullEndCm = 0;
+			FarKey.bBlockingCollision = false;
+			InOutBatches.FindOrAdd(FarKey).Add(WorldFar);
+		}
+	}
+}
+
+void AOutpostScene::FlushHismBatches(
+	const TMap<FBatchGroupKey, TArray<FTransform>>& Batches,
+	bool bIsDedicatedServer,
+	TArray<TObjectPtr<UHierarchicalInstancedStaticMeshComponent>>& OutHisms)
+{
+	for (const TPair<FBatchGroupKey, TArray<FTransform>>& Pair : Batches)
+	{
+		const FBatchGroupKey& Key = Pair.Key;
+		const TArray<FTransform>& Transforms = Pair.Value;
+		if (Transforms.IsEmpty())
+		{
+			continue;
+		}
+		if (bIsDedicatedServer && !Key.bBlockingCollision)
+		{
+			continue;
+		}
+		UStaticMesh* Mesh = LoadMeshCached(Key.Mesh);
+		if (!Mesh)
+		{
+			continue;
+		}
+
+		UHierarchicalInstancedStaticMeshComponent* Hism = NewObject<UHierarchicalInstancedStaticMeshComponent>(this);
+		Hism->SetStaticMesh(Mesh);
+		Hism->SetMobility(EComponentMobility::Static);
+		Hism->SetupAttachment(RootComponent);
+		Hism->SetCollisionProfileName(Key.bBlockingCollision ? TEXT("BlockAll") : TEXT("NoCollision"));
+		Hism->SetCanEverAffectNavigation(Key.bBlockingCollision);
+
+		if (bIsDedicatedServer)
+		{
+			Hism->SetVisibility(false);
+			Hism->SetHiddenInGame(true);
+			Hism->SetCastShadow(false);
+		}
+		else
+		{
+			if (Key.MinLOD > 0)
+			{
+				Hism->bOverrideMinLOD = true;
+				Hism->MinLOD = Key.MinLOD;
+			}
+			if (Key.CullEndCm > 0)
+			{
+				Hism->SetCullDistances(Key.CullStartCm, Key.CullEndCm);
+			}
+		}
+
+		Hism->RegisterComponent();
+		Hism->AddInstances(Transforms, false, true, Key.bBlockingCollision);
+		OutHisms.Add(Hism);
+	}
+}
+
+void AOutpostScene::BuildSectionFromFile(
+	const FOutpostSceneFile& File,
+	bool bIsCourtyard,
+	const FTransform& SectionTransform,
+	FName ForcedDoorPrefixZone,
+	TArray<TObjectPtr<UHierarchicalInstancedStaticMeshComponent>>& OutHisms,
+	TArray<TObjectPtr<UStaticMeshComponent>>& OutSingles,
+	TArray<FSingleComponentEntry>& OutSingleEntries,
+	TArray<TObjectPtr<UPointLightComponent>>& OutLights)
+{
+	const bool bDedicated = IsDedicatedServerMode();
+	TMap<FBatchGroupKey, TArray<FTransform>> StaticBatches;
+	TMap<int32, UStaticMeshComponent*> SpawnedByIndex;
+	TArray<TPair<int32, int32>> PendingAttachments; // (ChildIndex, ParentIndex)
+
+	// Pre-scan which indices are referenced by parentIndex (e.g. rotating rings carrying 76 vines).
+	TSet<int32> ParentIndices;
+	for (const FOutpostSceneInstance& Inst : File.Instances)
+	{
+		if (Inst.ParentIndex != INDEX_NONE)
+		{
+			ParentIndices.Add(Inst.ParentIndex);
+		}
+	}
+
+	for (int32 Idx = 0; Idx < File.Instances.Num(); ++Idx)
+	{
+		const FOutpostSceneInstance& Inst = File.Instances[Idx];
+		const FTransform LocalT = OutpostSceneRules::ComputeInstanceTransform(Inst.PosCm, Inst.Rotation, Inst.Scale);
+		const FTransform WorldT = OutpostSceneRules::ComposeAssemblyTransform(SectionTransform, LocalT);
+
+		const bool bIsBlocking = File.bUseFbxCollisionByDefault
+			? !File.NonBlockingMeshes.Contains(Inst.Mesh)
+			: Inst.bUseUCX;
+
+		// Modular plant species from plants.json / variants.json
+		if (const FOutpostPlantSpeciesDef* Species = PlantCatalog.Species.Find(Inst.Mesh))
+		{
+			const TArray<float>* LodDist = File.LodDistanceCm.Find(Inst.Mesh);
+			bool bAnyLoaded = false, bAnyMissing = false;
+			AppendModularPlant(*Species, WorldT, Inst, LodDist, bDedicated, StaticBatches, bAnyLoaded, bAnyMissing);
+			if (!Inst.Zone.IsNone())
+			{
+				if (bAnyLoaded) { CoveredKeepCollisionZones.Add(Inst.Zone); }
+				if (bAnyMissing) { ZonesWithMissingMeshes.Add(Inst.Zone); }
+			}
+			continue;
+		}
+
+		// Dedicated server only loads collision-relevant parts.
+		if (bDedicated && !bIsBlocking)
+		{
+			continue;
+		}
+
+		// Identify door-linked, switchable, hidden or animated parts (kept as single components, never batched into HISM).
+		FName DoorGateId = NAME_None;
+		if (bIsCourtyard && Inst.Mesh == TEXT("SM_Hoch_Tuer"))
+		{
+			DoorGateId = OutpostSceneRules::ResolveCourtyardDoorGateId(WorldT.GetLocation());
+		}
+		else if (!Inst.Zone.IsNone() && IsGateDoorZone(Inst.Zone))
+		{
+			DoorGateId = Inst.Zone;
+		}
+
+		const FOutpostSceneMotionDef* MotionDef = File.MotionByMesh.Find(Inst.Mesh);
+		const bool bIsAnimated = MotionDef != nullptr || Inst.ParentIndex != INDEX_NONE || ParentIndices.Contains(Idx);
+		const bool bIsDynamic = !DoorGateId.IsNone() || !Inst.SwitchName.IsNone() || Inst.bHasHiddenField || Inst.bHasOpenCm || bIsAnimated;
+
+		UStaticMesh* Mesh = LoadMeshCached(Inst.Mesh);
+		if (!Mesh)
+		{
+			if (!Inst.Zone.IsNone())
+			{
+				ZonesWithMissingMeshes.Add(Inst.Zone);
+			}
+			continue;
+		}
+		if (!Inst.Zone.IsNone() && !ReplacedCollisionZones.Contains(Inst.Zone))
+		{
+			CoveredKeepCollisionZones.Add(Inst.Zone);
+		}
+
+		if (!bIsDynamic)
+		{
+			FBatchGroupKey Key;
+			Key.Mesh = Inst.Mesh;
+			Key.MaterialOverride = Inst.MaterialOverride;
+			Key.MinLOD = Inst.MinLOD;
+			Key.bBlockingCollision = bIsBlocking;
+			StaticBatches.FindOrAdd(Key).Add(WorldT);
+			continue;
+		}
+
+		UStaticMeshComponent* Comp = NewObject<UStaticMeshComponent>(this);
+		Comp->SetStaticMesh(Mesh);
+		Comp->SetMobility(bIsAnimated || Inst.bHasOpenCm ? EComponentMobility::Movable : EComponentMobility::Static);
+		Comp->SetupAttachment(RootComponent);
+		Comp->SetWorldTransform(WorldT);
+		Comp->SetCollisionProfileName(bIsBlocking ? TEXT("BlockAll") : TEXT("NoCollision"));
+		Comp->SetCanEverAffectNavigation(bIsBlocking && !bIsAnimated);
+
+		if (bDedicated)
+		{
+			Comp->SetVisibility(false);
+			Comp->SetHiddenInGame(true);
+			Comp->SetCastShadow(false);
+		}
+		else
+		{
+			if (Inst.MinLOD > 0)
+			{
+				Comp->bOverrideMinLOD = true;
+				Comp->MinLOD = Inst.MinLOD;
+			}
+			if (Inst.bHasHiddenField && Inst.bHidden)
+			{
+				Comp->SetVisibility(false);
+				Comp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			}
+		}
+
+		if (!Inst.Zone.IsNone())
+		{
+			const FName ZoneTag = OutpostGraybox::MakeZoneTag(Inst.Zone);
+			if (!ZoneTag.IsNone())
+			{
+				Comp->ComponentTags.Add(ZoneTag);
+			}
+		}
+		if (!Inst.SwitchName.IsNone())
+		{
+			Comp->ComponentTags.Add(FName(*(FString(TEXT("OutpostSwitch:")) + Inst.SwitchName.ToString())));
+		}
+
+		Comp->RegisterComponent();
+		OutSingles.Add(Comp);
+		FSingleComponentEntry SingleEntry;
+		SingleEntry.Mesh = Comp;
+		SingleEntry.SwitchName = Inst.SwitchName;
+		SingleEntry.bUseCollision = bIsBlocking;
+		SingleEntry.bLogicalVisible = !(Inst.bHasHiddenField && Inst.bHidden);
+		OutSingleEntries.Add(SingleEntry);
+		SpawnedByIndex.Add(Idx, Comp);
+
+		if (Inst.ParentIndex != INDEX_NONE)
+		{
+			PendingAttachments.Emplace(Idx, Inst.ParentIndex);
+		}
+
+		if (!DoorGateId.IsNone())
+		{
+			FDynamicDoorEntry Door;
+			Door.GateId = DoorGateId;
+			Door.Mesh = Comp;
+			Door.ClosedPosCm = WorldT.GetLocation();
+			Door.OpenPosCm = Inst.bHasOpenCm ? SectionTransform.TransformPosition(Inst.OpenCm) : WorldT.GetLocation();
+			Door.bHasOpenPos = Inst.bHasOpenCm;
+			Door.bUseCollision = bIsBlocking;
+			Door.bIsCourtyard = bIsCourtyard;
+			DoorEntries.Add(Door);
+		}
+
+		if (bIsCourtyard && MotionDef && !bDedicated)
+		{
+			FRotatingPartEntry RotEntry;
+			RotEntry.Mesh = Comp;
+			RotEntry.BaseQuat = WorldT.GetRotation();
+			RotEntry.DegreesPerSecond = MotionDef->DegreesPerSecond;
+			CourtyardRotatingParts.Add(RotEntry);
+		}
+	}
+
+	// Attach child parts (e.g. 76 vines on rotating courtyard rings) keeping their world placement.
+	for (const TPair<int32, int32>& Pair : PendingAttachments)
+	{
+		UStaticMeshComponent* Child = SpawnedByIndex.FindRef(Pair.Key);
+		UStaticMeshComponent* Parent = SpawnedByIndex.FindRef(Pair.Value);
+		if (Child && Parent)
+		{
+			Child->AttachToComponent(Parent, FAttachmentTransformRules::KeepWorldTransform);
+		}
+	}
+
+	FlushHismBatches(StaticBatches, bDedicated, OutHisms);
+
+	// Section lights (client/listen only; never spawned on dedicated servers)
+	if (!bDedicated)
+	{
+		for (const FOutpostSceneLightDef& L : File.Lights)
+		{
+			UPointLightComponent* Light = NewObject<UPointLightComponent>(this);
+			Light->SetMobility(EComponentMobility::Movable);
+			Light->SetupAttachment(RootComponent);
+			Light->SetWorldLocation(SectionTransform.TransformPosition(L.PosCm));
+			Light->SetLightColor(L.ColorLinear);
+			Light->SetUseInverseSquaredFalloff(false);
+			Light->SetLightFalloffExponent(2.0f);
+			// Scale Blender Watt values conservatively to match the existing arena exposure.
+			const float Intensity = FMath::Clamp(L.PowerW * 0.008f, 2.f, 25.f);
+			Light->SetIntensity(Intensity);
+			Light->SetAttenuationRadius(L.RangeCm > 100.f ? L.RangeCm : 2000.f);
+			Light->SetCastShadows(false);
+			Light->RegisterComponent();
+			OutLights.Add(Light);
+		}
+	}
+}
+
+void AOutpostScene::ApplyGrayboxVisibilityAndCollision()
+{
+	if (!GrayboxZoneMeshesPtr)
+	{
+		return;
+	}
+	const bool bDedicated = IsDedicatedServerMode();
+	const bool bShowReal = !bDedicated && bRealVisualsActive;
+
+	for (const TPair<FName, TArray<TObjectPtr<UStaticMeshComponent>>>& Pair : *GrayboxZoneMeshesPtr)
+	{
+		const FName Zone = Pair.Key;
+		const bool bHasMissing = ZonesWithMissingMeshes.Contains(Zone);
+		const bool bReplaced = ReplacedCollisionZones.Contains(Zone) && !bHasMissing && (LoadedMeshCount > 0);
+		const bool bCoveredVisual = CoveredKeepCollisionZones.Contains(Zone) && !bHasMissing && (LoadedMeshCount > 0);
+
+		for (UStaticMeshComponent* BoxComp : Pair.Value)
+		{
+			if (!BoxComp)
+			{
+				continue;
+			}
+			if (bReplaced)
+			{
+				// Graybox block replaced by full real geometry + FBX collision (e.g. aussen_kapsel, raum4_innenhof, nest6_hoehle).
+				BoxComp->SetCollisionEnabled(bShowReal || bDedicated ? ECollisionEnabled::NoCollision : ECollisionEnabled::QueryAndPhysics);
+				BoxComp->SetVisibility(!bShowReal && !bDedicated);
+			}
+			else if (bCoveredVisual)
+			{
+				// Real visuals cover this zone while graybox keeps acting as invisible collision.
+				BoxComp->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+				BoxComp->SetVisibility(!bShowReal && !bDedicated);
+			}
+			else
+			{
+				// Graybox stays visible (either unbuilt zone or fallback for missing imported mesh).
+				BoxComp->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+				BoxComp->SetVisibility(!bDedicated);
+			}
+		}
+	}
+}
+
+void AOutpostScene::RefreshVisualMode()
+{
+	const FString ModeStr = CVarVisualMode.GetValueOnGameThread();
+	LastVisualModeCVar = ModeStr;
+	bRealVisualsActive = !ModeStr.Equals(TEXT("graybox"), ESearchCase::IgnoreCase)
+		&& !ModeStr.Equals(TEXT("grau"), ESearchCase::IgnoreCase)
+		&& !ModeStr.Equals(TEXT("0"));
+
+	const bool bDedicated = IsDedicatedServerMode();
+	const bool bShowReal = !bDedicated && bRealVisualsActive;
+
+	auto SetHismVisibility = [bShowReal](const TArray<TObjectPtr<UHierarchicalInstancedStaticMeshComponent>>& List)
+	{
+		for (UHierarchicalInstancedStaticMeshComponent* Comp : List)
+		{
+			if (Comp)
+			{
+				Comp->SetVisibility(bShowReal);
+			}
+		}
+	};
+	SetHismVisibility(BaseHismComponents);
+	SetHismVisibility(CourtyardHismComponents);
+
+	for (const FSingleComponentEntry& Entry : BaseSingleEntries)
+	{
+		if (Entry.Mesh)
+		{
+			Entry.Mesh->SetVisibility(bShowReal && Entry.bLogicalVisible);
+		}
+	}
+	for (const FSingleComponentEntry& Entry : CourtyardSingleEntries)
+	{
+		if (Entry.Mesh)
+		{
+			Entry.Mesh->SetVisibility(bShowReal && Entry.bLogicalVisible);
+		}
+	}
+	for (UPointLightComponent* Light : BaseLights)
+	{
+		if (Light) { Light->SetVisibility(bShowReal); }
+	}
+	for (UPointLightComponent* Light : CourtyardLights)
+	{
+		if (Light) { Light->SetVisibility(bShowReal); }
+	}
+
+	ApplyGrayboxVisibilityAndCollision();
+	SyncAllGatesFromWorld();
+}
+
+void AOutpostScene::SyncGateVisual(FName GateId, bool bOpen)
+{
+	if (GateId.IsNone())
+	{
+		return;
+	}
+	const bool bDedicated = IsDedicatedServerMode();
+	const bool bShowReal = !bDedicated && bRealVisualsActive;
+	bool bAnyRealDoorForGate = false;
+
+	for (const FDynamicDoorEntry& Door : DoorEntries)
+	{
+		if (Door.GateId != GateId || !Door.Mesh)
+		{
+			continue;
+		}
+		bAnyRealDoorForGate = true;
+		if (Door.bHasOpenPos)
+		{
+			// Outer gate wings move between closed cm and openCm and stay visible in both states.
+			Door.Mesh->SetWorldLocation(bOpen ? Door.OpenPosCm : Door.ClosedPosCm);
+			Door.Mesh->SetVisibility(bShowReal);
+			Door.Mesh->SetCollisionEnabled((!bOpen && Door.bUseCollision) ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+		}
+		else
+		{
+			Door.Mesh->SetVisibility(bShowReal && !bOpen);
+			Door.Mesh->SetCollisionEnabled((!bOpen && Door.bUseCollision) ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+		}
+	}
+
+	if (AOutpostGate* Gate = AOutpostGate::FindGate(GetWorld(), GateId))
+	{
+		Gate->SetVisualsSuppressedByScene(bShowReal && bAnyRealDoorForGate);
+	}
+}
+
+void AOutpostScene::SyncAllGatesFromWorld()
+{
+	if (!GetWorld())
+	{
+		return;
+	}
+	for (TActorIterator<AOutpostGate> It(GetWorld()); It; ++It)
+	{
+		if (AOutpostGate* Gate = *It)
+		{
+			SyncGateVisual(Gate->GetGateId(), Gate->IsOpen());
+		}
+	}
+}
+
+void AOutpostScene::ApplySwitchState(FName SwitchName, bool bVisible)
+{
+	if (SwitchName.IsNone())
+	{
+		return;
+	}
+	const bool bDedicated = IsDedicatedServerMode();
+	const bool bShowReal = !bDedicated && bRealVisualsActive;
+	auto ApplyTo = [&](TArray<FSingleComponentEntry>& Entries)
+	{
+		for (FSingleComponentEntry& Entry : Entries)
+		{
+			if (Entry.SwitchName == SwitchName && Entry.Mesh)
+			{
+				Entry.bLogicalVisible = bVisible;
+				Entry.Mesh->SetVisibility(bShowReal && bVisible);
+				Entry.Mesh->SetCollisionEnabled((bVisible && Entry.bUseCollision) ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+			}
+		}
+	};
+	ApplyTo(BaseSingleEntries);
+	ApplyTo(CourtyardSingleEntries);
+}
+
+AOutpostScene* AOutpostScene::FindScene(UWorld* World)
+{
+	if (!World)
+	{
+		return nullptr;
+	}
+	for (TActorIterator<AOutpostScene> It(World); It; ++It)
+	{
+		return *It;
+	}
+	return nullptr;
+}
+
+bool AOutpostScene::SetCourtyardStateOnServer(UWorld* World, EOutpostCourtyardState NewState)
+{
+	AOutpostGameState* GS = World ? World->GetGameState<AOutpostGameState>() : nullptr;
+	if (!GS || !GS->HasAuthority())
+	{
+		return false;
+	}
+	GS->SetCourtyardState(NewState);
+	return true;
+}
+
+EOutpostCourtyardState AOutpostScene::GetCourtyardState(const UWorld* World)
+{
+	const AOutpostGameState* GS = World ? World->GetGameState<AOutpostGameState>() : nullptr;
+	return GS ? GS->GetCourtyardState() : EOutpostCourtyardState::Ruine;
+}
+
+bool AOutpostScene::SetSceneSwitchOnServer(UWorld* World, FName SwitchName, bool bVisible)
+{
+	AOutpostGameState* GS = World ? World->GetGameState<AOutpostGameState>() : nullptr;
+	if (!GS || !GS->HasAuthority() || SwitchName.IsNone())
+	{
+		return false;
+	}
+	GS->SetSceneSwitch(SwitchName, bVisible);
+	return true;
+}
+
+bool AOutpostScene::IsSceneSwitchActive(const UWorld* World, FName SwitchName)
+{
+	const AOutpostGameState* GS = World ? World->GetGameState<AOutpostGameState>() : nullptr;
+	if (!GS || SwitchName.IsNone())
+	{
+		return false;
+	}
+	for (const FOutpostSceneSwitchState& Entry : GS->GetSwitchOverrides())
+	{
+		if (Entry.SwitchName == SwitchName)
+		{
+			return Entry.bVisible;
+		}
+	}
+	return false;
+}
+
+void AOutpostScene::NotifyGateStateChanged(UWorld* World, FName GateId, bool bOpen)
+{
+	if (!World || GateId.IsNone())
+	{
+		return;
+	}
+	for (TActorIterator<AOutpostScene> It(World); It; ++It)
+	{
+		if (AOutpostScene* Scene = *It)
+		{
+			Scene->SyncGateVisual(GateId, bOpen);
+		}
+	}
+}
+
+void AOutpostScene::UpdateOrbitingParts()
+{
+	if (IsDedicatedServerMode() || CourtyardRotatingParts.IsEmpty())
+	{
+		return;
+	}
+	const UWorld* World = GetWorld();
+	const AGameStateBase* GS = World ? World->GetGameState() : nullptr;
+	const double ServerTime = GS ? GS->GetServerWorldTimeSeconds() : (World ? World->GetTimeSeconds() : 0.0);
+
+	for (const FRotatingPartEntry& Entry : CourtyardRotatingParts)
+	{
+		if (!Entry.Mesh)
+		{
+			continue;
+		}
+		const float AngleDeg = OutpostSceneRules::ComputeOrbitAngleDegrees(ServerTime, Entry.DegreesPerSecond);
+		const FQuat Spin(FVector::UpVector, FMath::DegreesToRadians(AngleDeg));
+		Entry.Mesh->SetWorldRotation(Entry.BaseQuat * Spin);
+	}
+}
+
+void AOutpostScene::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+
+	const FString CurrentMode = CVarVisualMode.GetValueOnGameThread();
+	if (!CurrentMode.Equals(LastVisualModeCVar, ESearchCase::IgnoreCase))
+	{
+		RefreshVisualMode();
+	}
+
+	UpdateOrbitingParts();
+}

@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/GameStateBase.h"
+#include "OutpostScene.h"
 #include "OutpostGameMode.generated.h"
 
 class AOutpostArena;
@@ -21,16 +22,38 @@ public:
 	void SetUseGraybox(bool bInUseGraybox);
 	bool IsUsingGraybox() const { return RoomMode != 1; }
 
+	void SetCourtyardState(EOutpostCourtyardState NewState);
+	EOutpostCourtyardState GetCourtyardState() const { return CourtyardState; }
+
+	void SetSceneSwitch(FName SwitchName, bool bVisible);
+	const TArray<FOutpostSceneSwitchState>& GetSwitchOverrides() const { return SwitchOverrides; }
+
 private:
 	virtual void BeginPlay() override;
 	void SyncArena();
+	void SyncCourtyard();
+	void SyncSwitches();
 
 	UFUNCTION()
 	void OnRep_RoomMode();
 
+	UFUNCTION()
+	void OnRep_CourtyardState();
+
+	UFUNCTION()
+	void OnRep_SwitchOverrides();
+
 	/** 0 = unset, 1 = shooting range, 2 = graybox. */
 	UPROPERTY(ReplicatedUsing = OnRep_RoomMode)
 	uint8 RoomMode = 0;
+
+	/** Server-switched courtyard state (Ruine / Vorposten / Fertig), replicated including to late joiners. */
+	UPROPERTY(ReplicatedUsing = OnRep_CourtyardState)
+	EOutpostCourtyardState CourtyardState = EOutpostCourtyardState::Ruine;
+
+	/** Replicated scene switch overrides (e.g. uhrfeder, zeichen, bolzen, uhrlicht, bruch) for late joiners and clients. */
+	UPROPERTY(ReplicatedUsing = OnRep_SwitchOverrides)
+	TArray<FOutpostSceneSwitchState> SwitchOverrides;
 
 	UPROPERTY()
 	TObjectPtr<AOutpostArena> Arena;

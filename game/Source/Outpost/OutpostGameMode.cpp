@@ -19,6 +19,7 @@
 #include "OutpostGate.h"
 #include "OutpostGraybox.h"
 #include "OutpostHud.h"
+#include "OutpostScene.h"
 
 static TAutoConsoleVariable<int32> CVarEnemies(TEXT("outpost.Enemies"), 0, TEXT("Overrides the number of living enemies. 0 uses data defaults, <0 disables spawning"));
 static TAutoConsoleVariable<FString> CVarBotSpread(TEXT("outpost.BotSpread"), FString(TEXT("clustered")), TEXT("Spawn distribution for loadtests: clustered or distributed"));
@@ -90,10 +91,61 @@ namespace
 		}
 	}
 
+	void CmdSetCourtyard(const TArray<FString>& Args, UWorld* World)
+	{
+		if (!World)
+		{
+			return;
+		}
+		AOutpostGameState* State = World->GetGameState<AOutpostGameState>();
+		if (!State || !State->HasAuthority())
+		{
+			UE_LOG(LogTemp, Warning, TEXT("outpost.SetCourtyard must be executed on the server"));
+			return;
+		}
+		if (Args.IsEmpty())
+		{
+			UE_LOG(LogTemp, Display, TEXT("outpost.SetCourtyard: current state is %d (use ruine, vorposten, or fertig)"),
+				static_cast<int32>(State->GetCourtyardState()));
+			return;
+		}
+		EOutpostCourtyardState NewState = EOutpostCourtyardState::Ruine;
+		if (!OutpostSceneRules::ParseCourtyardState(Args[0], NewState))
+		{
+			UE_LOG(LogTemp, Warning, TEXT("outpost.SetCourtyard: expected ruine, vorposten, or fertig, got '%s'"), *Args[0]);
+			return;
+		}
+		State->SetCourtyardState(NewState);
+	}
+
 	FAutoConsoleCommandWithWorldAndArgs CommandSetRoom(
 		TEXT("outpost.SetRoom"),
 		TEXT("Switches between graybox and shooting range on the server: outpost.SetRoom <graybox|range>"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&CmdSetRoom));
+
+	void CmdSetSwitch(const TArray<FString>& Args, UWorld* World)
+	{
+		if (!World || Args.Num() < 2)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("outpost.SetSwitch: usage outpost.SetSwitch <name> <0|1>"));
+			return;
+		}
+		const bool bVisible = Args[1].Equals(TEXT("1")) || Args[1].Equals(TEXT("true"), ESearchCase::IgnoreCase) || Args[1].Equals(TEXT("on"), ESearchCase::IgnoreCase);
+		if (!AOutpostScene::SetSceneSwitchOnServer(World, FName(*Args[0]), bVisible))
+		{
+			UE_LOG(LogTemp, Warning, TEXT("outpost.SetSwitch must be executed on the server"));
+		}
+	}
+
+	FAutoConsoleCommandWithWorldAndArgs CommandSetCourtyard(
+		TEXT("outpost.SetCourtyard"),
+		TEXT("Switches the replicated courtyard state on the server: outpost.SetCourtyard <ruine|vorposten|fertig>"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&CmdSetCourtyard));
+
+	FAutoConsoleCommandWithWorldAndArgs CommandSetSwitch(
+		TEXT("outpost.SetSwitch"),
+		TEXT("Toggles a replicated scene switch on the server: outpost.SetSwitch <name> <0|1>"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&CmdSetSwitch));
 
 	FAutoConsoleCommandWithWorldAndArgs CommandSpawn(
 		TEXT("outpost.Spawn"),
@@ -105,6 +157,101 @@ void AOutpostGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	DOREPLIFETIME(AOutpostGameState, RoomMode);
+	DOREPLIFETIME(AOutpostGameState, CourtyardState);
+	DOREPLIFETIME(AOutpostGameState, SwitchOverrides);
+}
+
+void AOutpostGameState::SetSceneSwitch(FName SwitchName, bool bVisible)
+{
+	if (!HasAuthority() || SwitchName.IsNone())
+	{
+		return;
+	}
+	bool bUpdated = false;
+	for (FOutpostSceneSwitchState& Entry : SwitchOverrides)
+	{
+		if (Entry.SwitchName == SwitchName)
+		{
+			if (Entry.bVisible == bVisible)
+			{
+				return;
+			}
+			Entry.bVisible = bVisible;
+			bUpdated = true;
+			break;
+		}
+	}
+	if (!bUpdated)
+	{
+		FOutpostSceneSwitchState NewEntry;
+		NewEntry.SwitchName = SwitchName;
+		NewEntry.bVisible = bVisible;
+		SwitchOverrides.Add(NewEntry);
+	}
+	if (HasActorBegunPlay())
+	{
+		SyncSwitches();
+	}
+	ForceNetUpdate();
+}
+
+void AOutpostGameState::OnRep_SwitchOverrides()
+{
+	if (HasActorBegunPlay())
+	{
+		SyncSwitches();
+	}
+}
+
+void AOutpostGameState::SyncSwitches()
+{
+	if (Arena)
+	{
+		if (AOutpostScene* Scene = Arena->GetScene())
+		{
+			for (const FOutpostSceneSwitchState& Entry : SwitchOverrides)
+			{
+				Scene->ApplySwitchState(Entry.SwitchName, Entry.bVisible);
+			}
+		}
+	}
+}
+
+void AOutpostGameState::SetCourtyardState(EOutpostCourtyardState NewState)
+{
+	if (!HasAuthority())
+	{
+		return;
+	}
+	if (CourtyardState == NewState)
+	{
+		return;
+	}
+	CourtyardState = NewState;
+	if (HasActorBegunPlay())
+	{
+		SyncCourtyard();
+	}
+	ForceNetUpdate();
+}
+
+void AOutpostGameState::OnRep_CourtyardState()
+{
+	if (HasActorBegunPlay())
+	{
+		SyncCourtyard();
+	}
+}
+
+void AOutpostGameState::SyncCourtyard()
+{
+	if (Arena)
+	{
+		if (AOutpostScene* Scene = Arena->GetScene())
+		{
+			Scene->SetCourtyardState(CourtyardState);
+		}
+	}
 }
 
 void AOutpostGameState::SetUseGraybox(bool bInUseGraybox)

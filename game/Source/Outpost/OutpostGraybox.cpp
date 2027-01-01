@@ -460,9 +460,17 @@ UStaticMeshComponent* OutpostGraybox::AddBoxComponent(AActor* Owner, USceneCompo
 	return Mesh;
 }
 
-bool OutpostGraybox::BuildStaticArena(AActor* Owner, USceneComponent* Root, int32& OutStaticBoxCount)
+bool OutpostGraybox::BuildStaticArena(
+	AActor* Owner,
+	USceneComponent* Root,
+	int32& OutStaticBoxCount,
+	TMap<FName, TArray<TObjectPtr<UStaticMeshComponent>>>* OutZoneMeshes)
 {
 	OutStaticBoxCount = 0;
+	if (OutZoneMeshes)
+	{
+		OutZoneMeshes->Reset();
+	}
 	const UOutpostGrayboxData* Data = UOutpostGrayboxData::Find(Owner);
 	if (!Data || !Data->IsLoaded())
 	{
@@ -480,7 +488,11 @@ bool OutpostGraybox::BuildStaticArena(AActor* Owner, USceneComponent* Root, int3
 			continue;
 		}
 		UMaterialInterface* Material = GetKindMaterial(Owner, Box.Kind, Materials);
-		AddBoxComponent(Owner, Root, Box, CubeMesh, Material);
+		UStaticMeshComponent* Comp = AddBoxComponent(Owner, Root, Box, CubeMesh, Material);
+		if (OutZoneMeshes && Comp)
+		{
+			OutZoneMeshes->FindOrAdd(Box.Zone).Add(Comp);
+		}
 		StaticBoxCount++;
 	}
 
