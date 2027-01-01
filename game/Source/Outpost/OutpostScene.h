@@ -338,6 +338,48 @@ struct FOutpostKernPatchSpatialGrid
 	int32 QueryCandidateRows(const FVector& CameraPosCm, float MaxRadiusCm, TArray<int32>& OutRowIndices) const;
 };
 
+/** One roadside grass tuft parsed from the optional "verge" list in Plants/Wege.json (jam/pflanzen 183cb813). */
+struct FOutpostKernVergeTuft
+{
+	FName Mesh = NAME_None;
+	FVector PosCm = FVector::ZeroVector;
+	float Yaw = 0.f;
+	float Pitch = 0.f;
+	float Roll = 0.f;
+	FVector Scale = FVector::OneVector;
+	FName Zone = FName(TEXT("wegsaum"));
+};
+
+/** Optional roadside verge tufts + per-tier horizontal LOD/cull thresholds (m) from Plants/Wege.json. */
+struct FOutpostKernVergeData
+{
+	TArray<FOutpostKernVergeTuft> Tufts;
+	/** Per quality tier (0=Low, 1=Medium, 2=High): (LOD0->1 m, LOD1->2 m, cull m). Default: [6,14,32], [9,23,48], [12,32,72]. */
+	FVector LodThresholdsM[3] = {
+		FVector(6.0, 14.0, 32.0),
+		FVector(9.0, 23.0, 48.0),
+		FVector(12.0, 32.0, 72.0)
+	};
+	bool bHasVergeArray = false;
+
+	const FVector& GetThresholdsM(int32 QualityTier) const
+	{
+		return LodThresholdsM[FMath::Clamp(QualityTier, 0, 2)];
+	}
+};
+
+/** 2D spatial grid indexing Wege.json "verge" grass tufts into 20 m x 20 m cells for O(local) culling & LOD selection. */
+struct FOutpostKernVergeSpatialGrid
+{
+	float CellSizeCm = 2000.f;
+	TMap<FIntPoint, TArray<int32>> Cells;
+	int32 IndexedTuftCount = 0;
+
+	void Reset();
+	void BuildFrom(const FOutpostKernVergeData& Data, float InCellSizeCm = 2000.f);
+	int32 QueryCandidateTufts(const FVector& CameraPosCm, float MaxRadiusCm, TArray<int32>& OutIndices) const;
+};
+
 /** Telemetry snapshot produced per Kernwald evaluation (used for performance logging & 5-route tests). */
 struct FOutpostKernEvalStats
 {
@@ -349,10 +391,11 @@ struct FOutpostKernEvalStats
 	int32 VisibleNearGroups = 0;
 	int32 VisibleNearPlants = 0;
 	int32 VisibleFarGroups = 0;
+	int32 VisibleVergeTufts = 0;
 	int32 SpatialCellsVisited = 0;
 	int32 SpatialCandidateGroups = 0;
 
-	int32 TotalVisiblePlants() const { return VisibleTrees + VisibleNearPlants + VisibleFarGroups; }
+	int32 TotalVisiblePlants() const { return VisibleTrees + VisibleNearPlants + VisibleFarGroups + VisibleVergeTufts; }
 };
 
 /** Pure, unit-testable scene parsing, transform, LOD and door-mapping helpers. */
@@ -487,8 +530,28 @@ namespace OutpostSceneRules
 		TArray<FOutpostKernEvaluatedInstance>& OutInstances,
 		FOutpostKernEvalStats* OutStats = nullptr);
 
-	/** Parses optional Kernwald path/walkway parts (Plants/Wege.json or World/wege.json); collision ONLY where useUCX/collision is true. */
-	bool ParseKernPathsFile(const FString& FilePath, FOutpostSceneFile& OutFile, FString* OutError = nullptr);
+	/**
+	 * Parses optional Kernwald path/walkway parts (Plants/Wege.json or World/wege.json); collision ONLY where useUCX/collision is true.
+	 * Also reads optional "verge" grass tufts and "vergeLodM" distance thresholds (m) when present; works identically without them.
+	 */
+	bool ParseKernPathsFile(
+		const FString& FilePath,
+		FOutpostSceneFile& OutFile,
+		FString* OutError = nullptr,
+		FOutpostKernVergeData* OutVergeData = nullptr);
+
+	/** Evaluates roadside verge LOD (0, 1, 2) or -1 (culled beyond ThresholdsM.Z = 32/48/72 m) from horizontal distance in meters. */
+	int32 ComputeVergeLod(double HorizontalDistM, const FVector& ThresholdsM);
+
+	/** Spatial-grid evaluation of Wege.json "verge" grass tufts with horizontal LOD & culling beyond 32/48/72 m per tier. */
+	void EvaluateKernVergeSpatial(
+		const FOutpostKernVergeData& Data,
+		const FOutpostKernVergeSpatialGrid& Grid,
+		const FVector& CameraPosCm,
+		int32 QualityTier,
+		EOutpostKernDegradeStage DegradeStage,
+		TArray<FOutpostKernEvaluatedInstance>& OutInstances,
+		FOutpostKernEvalStats* OutStats = nullptr);
 
 	/** Fast deterministic hash over an HISM bucket's transforms so unchanged buckets skip ClearInstances/AddInstances. */
 	uint64 ComputeKernBucketHash(const TArray<FTransform>& Transforms);
@@ -622,6 +685,7 @@ public:
 	int32 GetPendingKernBucketUpdateCount() const { return PendingKernBucketUpdates.Num(); }
 	int32 GetKernPathCollisionPartCount() const { return KernPathCollisionPartCount; }
 	int32 GetKernPathVisualOnlyPartCount() const { return KernPathVisualOnlyPartCount; }
+	int32 GetKernVergeTuftCount() const { return KernVergeData.Tufts.Num(); }
 
 	/** Test helpers (used by Outpost.Scene.PointLightsW3, CoreEventsK1 & KernForestDynamic without requiring imported .uassets). */
 	void SpawnSectionLightsForTests(
@@ -938,6 +1002,8 @@ private:
 	FOutpostKernTreesFile KernTreesData;
 	FOutpostKernPatchesFile KernPatchesData;
 	FOutpostKernPatchSpatialGrid KernPatchesGrid;
+	FOutpostKernVergeData KernVergeData;
+	FOutpostKernVergeSpatialGrid KernVergeGrid;
 	FOutpostKernEvalStats LastKernEvalStats;
 	bool bKernForestDynamicActive = false;
 	bool bKernForestDirty = false;

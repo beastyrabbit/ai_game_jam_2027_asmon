@@ -1671,6 +1671,56 @@ int32 FOutpostKernPatchSpatialGrid::QueryCandidateRows(const FVector& CameraPosC
 	return CellsVisited;
 }
 
+void FOutpostKernVergeSpatialGrid::Reset()
+{
+	Cells.Reset();
+	IndexedTuftCount = 0;
+}
+
+void FOutpostKernVergeSpatialGrid::BuildFrom(const FOutpostKernVergeData& Data, float InCellSizeCm)
+{
+	Reset();
+	CellSizeCm = FMath::Max(500.f, InCellSizeCm);
+	const float InvCell = 1.f / CellSizeCm;
+	for (int32 i = 0; i < Data.Tufts.Num(); ++i)
+	{
+		const FOutpostKernVergeTuft& Tuft = Data.Tufts[i];
+		const FIntPoint Key(
+			FMath::FloorToInt(static_cast<float>(Tuft.PosCm.X) * InvCell),
+			FMath::FloorToInt(static_cast<float>(Tuft.PosCm.Y) * InvCell));
+		Cells.FindOrAdd(Key).Add(i);
+	}
+	IndexedTuftCount = Data.Tufts.Num();
+}
+
+int32 FOutpostKernVergeSpatialGrid::QueryCandidateTufts(const FVector& CameraPosCm, float MaxRadiusCm, TArray<int32>& OutIndices) const
+{
+	OutIndices.Reset();
+	if (Cells.IsEmpty() || MaxRadiusCm <= 0.f || CellSizeCm <= 1.f)
+	{
+		return 0;
+	}
+	const float InvCell = 1.f / CellSizeCm;
+	const int32 MinX = FMath::FloorToInt((static_cast<float>(CameraPosCm.X) - MaxRadiusCm) * InvCell);
+	const int32 MaxX = FMath::FloorToInt((static_cast<float>(CameraPosCm.X) + MaxRadiusCm) * InvCell);
+	const int32 MinY = FMath::FloorToInt((static_cast<float>(CameraPosCm.Y) - MaxRadiusCm) * InvCell);
+	const int32 MaxY = FMath::FloorToInt((static_cast<float>(CameraPosCm.Y) + MaxRadiusCm) * InvCell);
+
+	int32 CellsVisited = 0;
+	for (int32 Cy = MinY; Cy <= MaxY; ++Cy)
+	{
+		for (int32 Cx = MinX; Cx <= MaxX; ++Cx)
+		{
+			CellsVisited++;
+			if (const TArray<int32>* Bucket = Cells.Find(FIntPoint(Cx, Cy)))
+			{
+				OutIndices.Append(*Bucket);
+			}
+		}
+	}
+	return CellsVisited;
+}
+
 namespace OutpostSceneRules
 {
 	int32 MapOutpostQualityTierToKernTier(int32 QualityTierIndex)
@@ -1996,7 +2046,7 @@ namespace OutpostSceneRules
 		EvaluateKernPatchesSpatial(File, EmptyGrid, CameraPosCm, QualityTier, EOutpostKernDegradeStage::None, OutInstances, nullptr);
 	}
 
-	bool ParseKernPathsFile(const FString& FilePath, FOutpostSceneFile& OutFile, FString* OutError)
+	bool ParseKernPathsFile(const FString& FilePath, FOutpostSceneFile& OutFile, FString* OutError, FOutpostKernVergeData* OutVergeData)
 	{
 		// Path parts default to NO collision unless an individual instance explicitly sets useUCX:true or collision:true.
 		if (!ParseSceneFile(FilePath, /*bUseFbxCollisionByDefault=*/false, OutFile, OutError))
@@ -2011,7 +2061,183 @@ namespace OutpostSceneRules
 				Inst.Zone = TEXT("kern_wege");
 			}
 		}
+
+		if (OutVergeData)
+		{
+			*OutVergeData = FOutpostKernVergeData();
+			FString JsonText;
+			TSharedPtr<FJsonObject> Root;
+			if (FFileHelper::LoadFileToString(JsonText, *FilePath))
+			{
+				const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(JsonText);
+				if (FJsonSerializer::Deserialize(Reader, Root) && Root.IsValid())
+				{
+					// Optional per-tier vergeLodM: [[6, 14, 32], [9, 23, 48], [12, 32, 72]]
+					const TArray<TSharedPtr<FJsonValue>>* LodArr = nullptr;
+					if (Root->TryGetArrayField(TEXT("vergeLodM"), LodArr) && LodArr)
+					{
+						for (int32 Tier = 0; Tier < FMath::Min(3, LodArr->Num()); ++Tier)
+						{
+							const TArray<TSharedPtr<FJsonValue>>* TierVals = nullptr;
+							if ((*LodArr)[Tier].IsValid() && (*LodArr)[Tier]->TryGetArray(TierVals) && TierVals && TierVals->Num() >= 3)
+							{
+								double T0 = 0.0, T1 = 0.0, T2 = 0.0;
+								if ((*TierVals)[0]->TryGetNumber(T0) && (*TierVals)[1]->TryGetNumber(T1) && (*TierVals)[2]->TryGetNumber(T2)
+									&& T0 > 0.0 && T1 >= T0 && T2 >= T1)
+								{
+									OutVergeData->LodThresholdsM[Tier] = FVector(T0, T1, T2);
+								}
+							}
+						}
+					}
+
+					// Optional roadside grass tufts list "verge" (missing list keeps old behavior cleanly).
+					const TArray<TSharedPtr<FJsonValue>>* VergeArr = nullptr;
+					if (Root->TryGetArrayField(TEXT("verge"), VergeArr) && VergeArr)
+					{
+						OutVergeData->bHasVergeArray = true;
+						OutVergeData->Tufts.Reserve(VergeArr->Num());
+						for (const TSharedPtr<FJsonValue>& Val : *VergeArr)
+						{
+							const TSharedPtr<FJsonObject>* Obj = nullptr;
+							if (!Val.IsValid() || !Val->TryGetObject(Obj) || !Obj || !Obj->IsValid())
+							{
+								continue;
+							}
+							FString MeshStr;
+							if (!(*Obj)->TryGetStringField(TEXT("mesh"), MeshStr) || MeshStr.IsEmpty())
+							{
+								continue;
+							}
+							const TArray<TSharedPtr<FJsonValue>>* CmArr = nullptr;
+							if (!(*Obj)->TryGetArrayField(TEXT("cm"), CmArr) || !CmArr || CmArr->Num() < 3)
+							{
+								continue;
+							}
+							double X = 0.0, Y = 0.0, Z = 0.0;
+							if (!(*CmArr)[0]->TryGetNumber(X) || !(*CmArr)[1]->TryGetNumber(Y) || !(*CmArr)[2]->TryGetNumber(Z))
+							{
+								continue;
+							}
+
+							FOutpostKernVergeTuft Tuft;
+							Tuft.Mesh = FName(*MeshStr);
+							Tuft.PosCm = FVector(X, Y, Z);
+							double Num = 0.0;
+							if ((*Obj)->TryGetNumberField(TEXT("yaw"), Num)) { Tuft.Yaw = static_cast<float>(Num); }
+							if ((*Obj)->TryGetNumberField(TEXT("pitch"), Num)) { Tuft.Pitch = static_cast<float>(Num); }
+							if ((*Obj)->TryGetNumberField(TEXT("roll"), Num)) { Tuft.Roll = static_cast<float>(Num); }
+
+							const TArray<TSharedPtr<FJsonValue>>* ScArr = nullptr;
+							if ((*Obj)->TryGetArrayField(TEXT("scale"), ScArr) && ScArr && ScArr->Num() >= 3)
+							{
+								double Sx = 1.0, Sy = 1.0, Sz = 1.0;
+								if ((*ScArr)[0]->TryGetNumber(Sx) && (*ScArr)[1]->TryGetNumber(Sy) && (*ScArr)[2]->TryGetNumber(Sz))
+								{
+									Tuft.Scale = FVector(Sx, Sy, Sz);
+								}
+							}
+							FString ZoneStr;
+							if ((*Obj)->TryGetStringField(TEXT("zone"), ZoneStr) && !ZoneStr.IsEmpty())
+							{
+								Tuft.Zone = FName(*ZoneStr);
+							}
+							OutVergeData->Tufts.Add(MoveTemp(Tuft));
+						}
+					}
+				}
+			}
+		}
 		return true;
+	}
+
+	int32 ComputeVergeLod(double HorizontalDistM, const FVector& ThresholdsM)
+	{
+		// Exact bank_lod rule from origin/jam/pflanzen:art-source/plants/hain/verge.py:
+		// compare horizontal distance in meters against the 3 thresholds; cull beyond the 3rd (32 / 48 / 72 m).
+		if (HorizontalDistM > ThresholdsM.Z)
+		{
+			return -1;
+		}
+		int32 Lod = 0;
+		if (HorizontalDistM > ThresholdsM.X) { ++Lod; }
+		if (HorizontalDistM > ThresholdsM.Y) { ++Lod; }
+		return Lod;
+	}
+
+	void EvaluateKernVergeSpatial(
+		const FOutpostKernVergeData& Data,
+		const FOutpostKernVergeSpatialGrid& Grid,
+		const FVector& CameraPosCm,
+		int32 QualityTier,
+		EOutpostKernDegradeStage DegradeStage,
+		TArray<FOutpostKernEvaluatedInstance>& OutInstances,
+		FOutpostKernEvalStats* OutStats)
+	{
+		if (Data.Tufts.IsEmpty())
+		{
+			return;
+		}
+		int32 EffectiveTier = FMath::Clamp(QualityTier, 0, 2);
+		if (DegradeStage >= EOutpostKernDegradeStage::LowerGroundPatchTier)
+		{
+			EffectiveTier = FMath::Max(0, EffectiveTier - 1);
+		}
+		const FVector ThresholdsM = Data.GetThresholdsM(EffectiveTier);
+		const double MaxDistCm = ThresholdsM.Z * 100.0;
+		if (MaxDistCm <= 0.0)
+		{
+			return;
+		}
+
+		TArray<int32> Candidates;
+		const bool bUseGrid = (Grid.IndexedTuftCount == Data.Tufts.Num()) && !Grid.Cells.IsEmpty();
+		if (bUseGrid)
+		{
+			Grid.QueryCandidateTufts(CameraPosCm, static_cast<float>(MaxDistCm), Candidates);
+		}
+		else
+		{
+			Candidates.Reserve(Data.Tufts.Num());
+			for (int32 i = 0; i < Data.Tufts.Num(); ++i)
+			{
+				Candidates.Add(i);
+			}
+		}
+
+		const double CamX = CameraPosCm.X;
+		const double CamY = CameraPosCm.Y;
+		for (int32 Idx : Candidates)
+		{
+			if (!Data.Tufts.IsValidIndex(Idx))
+			{
+				continue;
+			}
+			const FOutpostKernVergeTuft& Tuft = Data.Tufts[Idx];
+			const double Dx = Tuft.PosCm.X - CamX;
+			const double Dy = Tuft.PosCm.Y - CamY;
+			if (FMath::Abs(Dx) > MaxDistCm || FMath::Abs(Dy) > MaxDistCm)
+			{
+				continue;
+			}
+			const double HorizontalDistM = FMath::Sqrt(Dx * Dx + Dy * Dy) * 0.01;
+			const int32 Lod = ComputeVergeLod(HorizontalDistM, ThresholdsM);
+			if (Lod < 0)
+			{
+				continue;
+			}
+			FOutpostKernEvaluatedInstance Eval;
+			Eval.Mesh = Tuft.Mesh;
+			Eval.Transform = ComputeInstanceTransform(Tuft.PosCm, FRotator(Tuft.Pitch, Tuft.Yaw, Tuft.Roll), Tuft.Scale);
+			Eval.MinLOD = Lod;
+			Eval.bCastShadow = false;
+			Eval.Priority = 1;
+			OutInstances.Add(Eval);
+			if (OutStats)
+			{
+				OutStats->VisibleVergeTufts++;
+			}
+		}
 	}
 
 	uint64 ComputeKernBucketHash(const TArray<FTransform>& Transforms)
@@ -2420,7 +2646,8 @@ void AOutpostScene::BuildBaseWorldSections()
 		{
 			FOutpostSceneFile PathsScene;
 			FString PathErr;
-			if (OutpostSceneRules::ParseKernPathsFile(PathFile, PathsScene, &PathErr))
+			FOutpostKernVergeData* VergeOut = IsDedicatedServerMode() ? nullptr : &KernVergeData;
+			if (OutpostSceneRules::ParseKernPathsFile(PathFile, PathsScene, &PathErr, VergeOut))
 			{
 				for (const FOutpostSceneInstance& Inst : PathsScene.Instances)
 				{
@@ -2428,8 +2655,13 @@ void AOutpostScene::BuildBaseWorldSections()
 					else { KernPathVisualOnlyPartCount++; }
 				}
 				BuildSectionFromFile(PathsScene, false, FTransform::Identity, NAME_None, BaseHismComponents, BaseHismEntries, BaseSingleComponents, BaseSingleEntries, BaseLights, BaseLightEntries);
-				UE_LOG(LogTemp, Display, TEXT("outpost scene K2: loaded path parts from %s (%d blocking, %d visual-only)"),
-					*PathFile, KernPathCollisionPartCount, KernPathVisualOnlyPartCount);
+				if (!IsDedicatedServerMode() && !KernVergeData.Tufts.IsEmpty())
+				{
+					KernVergeGrid.BuildFrom(KernVergeData, 2000.f);
+					bKernForestDirty = true;
+				}
+				UE_LOG(LogTemp, Display, TEXT("outpost scene K2: loaded path parts from %s (%d blocking, %d visual-only, %d verge tufts)"),
+					*PathFile, KernPathCollisionPartCount, KernPathVisualOnlyPartCount, KernVergeData.Tufts.Num());
 			}
 			else
 			{
@@ -2472,7 +2704,14 @@ void AOutpostScene::BuildBaseWorldSections()
 			FOutpostSceneFile KernFile;
 			if (OutpostSceneRules::ParseSceneFile(PlantsDir / TEXT("kern.json"), false, KernFile))
 			{
+				// Fixed kern.json already bakes verge tufts; clear dynamic verge to prevent duplicates.
+				KernVergeData.Tufts.Reset();
+				KernVergeGrid.Reset();
 				BuildSectionFromFile(KernFile, false, FTransform::Identity, NAME_None, BaseHismComponents, BaseHismEntries, BaseSingleComponents, BaseSingleEntries, BaseLights, BaseLightEntries);
+			}
+			else if (!KernVergeData.Tufts.IsEmpty())
+			{
+				UpdateDynamicKernForest(1.0f, true);
 			}
 		}
 
@@ -4356,6 +4595,7 @@ void AOutpostScene::QueueKernForestEvaluation(
 	FOutpostKernEvalStats Stats;
 	OutpostSceneRules::EvaluateKernTreesWithDegrade(KernTreesData, ViewLoc, DegradeStage, Evaluated, &Stats);
 	OutpostSceneRules::EvaluateKernPatchesSpatial(KernPatchesData, KernPatchesGrid, ViewLoc, QualityTier, DegradeStage, Evaluated, &Stats);
+	OutpostSceneRules::EvaluateKernVergeSpatial(KernVergeData, KernVergeGrid, ViewLoc, QualityTier, DegradeStage, Evaluated, &Stats);
 	LastKernEvalStats = Stats;
 
 	struct FBucketBuild
@@ -4542,7 +4782,7 @@ void AOutpostScene::FlushKernPendingUpdatesForTests(bool bFlushAll)
 
 void AOutpostScene::UpdateDynamicKernForest(float DeltaSeconds, bool bForceUpdate)
 {
-	if (!bKernForestDynamicActive || IsDedicatedServerMode())
+	if ((!bKernForestDynamicActive && KernVergeData.Tufts.IsEmpty()) || IsDedicatedServerMode())
 	{
 		return;
 	}

@@ -1222,4 +1222,118 @@ bool FOutpostSceneKernwaldFiveRoutesTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostSceneKernwaldVergeLodTest,
+	"Outpost.Scene.KernwaldVergeLodAndBackwardCompat",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostSceneKernwaldVergeLodTest::RunTest(const FString&)
+{
+	const FString TempDir = FPaths::ProjectIntermediateDir() / TEXT("KernVergeTest");
+	IFileManager::Get().MakeDirectory(*TempDir, true);
+
+	// 1. Backward compatibility: Wege.json WITHOUT "verge" parses cleanly with 0 verge tufts.
+	const FString NoVergePath = TempDir / TEXT("Wege_NoVerge.json");
+	const FString NoVergeJson = TEXT(R"JSON({
+		"instances": [
+			{ "mesh": "SM_Weg_Kies", "cm": [0, 0, 0], "yaw": 0, "scale": [1, 1, 1] }
+		]
+	})JSON");
+	TestTrue(TEXT("Write legacy Wege.json without verge"), FFileHelper::SaveStringToFile(NoVergeJson, *NoVergePath));
+	FOutpostSceneFile LegacyPaths;
+	FOutpostKernVergeData LegacyVerge;
+	FString Err;
+	TestTrue(TEXT("Legacy Wege.json without verge parses cleanly"),
+		OutpostSceneRules::ParseKernPathsFile(NoVergePath, LegacyPaths, &Err, &LegacyVerge));
+	TestEqual(TEXT("Legacy Wege.json still yields 1 path instance"), LegacyPaths.Instances.Num(), 1);
+	TestFalse(TEXT("Legacy Wege.json marks bHasVergeArray = false"), LegacyVerge.bHasVergeArray);
+	TestEqual(TEXT("Legacy Wege.json yields 0 verge tufts"), LegacyVerge.Tufts.Num(), 0);
+	IFileManager::Get().Delete(*NoVergePath, false, true);
+
+	// 2. New jam/pflanzen 183cb813 format: Wege.json WITH "verge" grass tufts & "vergeLodM" thresholds
+	//    Tier 0: [6, 14, 32] m | Tier 1: [9, 23, 48] m | Tier 2: [12, 32, 72] m
+	const FString VergePath = TempDir / TEXT("Wege_WithVerge.json");
+	const FString VergeJson = TEXT(R"JSON({
+		"instances": [
+			{ "mesh": "SM_Weg_Kies", "cm": [0, 0, 0], "yaw": 0, "scale": [1, 1, 1], "useUCX": false }
+		],
+		"verge": [
+			{ "mesh": "SM_Saum_0", "cm": [500, 0, 5000],  "yaw": 15, "pitch": 1, "roll": -1, "scale": [1.0, 1.0, 1.0], "zone": "wegsaum", "useUCX": false },
+			{ "mesh": "SM_Saum_1", "cm": [1100, 0, 0],    "yaw": 45, "pitch": 0, "roll": 0,  "scale": [0.9, 0.9, 0.9], "zone": "wegsaum", "useUCX": false },
+			{ "mesh": "SM_Saum_2", "cm": [2000, 0, 0],    "yaw": 90, "pitch": 0, "roll": 0,  "scale": [1.1, 1.1, 1.1], "zone": "wegsaum", "useUCX": false },
+			{ "mesh": "SM_Saum_3", "cm": [3500, 0, 0],    "yaw": 0,  "pitch": 0, "roll": 0,  "scale": [1.0, 1.0, 1.0], "zone": "wegsaum", "useUCX": false },
+			{ "mesh": "SM_Saum_0", "cm": [6000, 0, 0],    "yaw": 0,  "pitch": 0, "roll": 0,  "scale": [1.0, 1.0, 1.0], "zone": "wegsaum", "useUCX": false },
+			{ "mesh": "SM_Saum_1", "cm": [7500, 0, 0],    "yaw": 0,  "pitch": 0, "roll": 0,  "scale": [1.0, 1.0, 1.0], "zone": "wegsaum", "useUCX": false }
+		],
+		"vergeLodM": [[6, 14, 32], [9, 23, 48], [12, 32, 72]]
+	})JSON");
+	TestTrue(TEXT("Write Wege.json with verge + vergeLodM"), FFileHelper::SaveStringToFile(VergeJson, *VergePath));
+
+	FOutpostSceneFile Paths;
+	FOutpostKernVergeData Verge;
+	TestTrue(TEXT("Wege.json with verge parses cleanly"),
+		OutpostSceneRules::ParseKernPathsFile(VergePath, Paths, &Err, &Verge));
+	IFileManager::Get().Delete(*VergePath, false, true);
+
+	TestTrue(TEXT("bHasVergeArray is true"), Verge.bHasVergeArray);
+	TestEqual(TEXT("6 verge tufts parsed"), Verge.Tufts.Num(), 6);
+	TestTrue(TEXT("Tier 0 thresholds are (6, 14, 32) m"), Verge.GetThresholdsM(0).Equals(FVector(6.0, 14.0, 32.0), 0.01));
+	TestTrue(TEXT("Tier 1 thresholds are (9, 23, 48) m"), Verge.GetThresholdsM(1).Equals(FVector(9.0, 23.0, 48.0), 0.01));
+	TestTrue(TEXT("Tier 2 thresholds are (12, 32, 72) m"), Verge.GetThresholdsM(2).Equals(FVector(12.0, 32.0, 72.0), 0.01));
+
+	// 3. Verify horizontal distance comparison & culling beyond 32 / 48 / 72 m (tuft 0 is at 5 m horizontally, 50 m vertically -> MUST still be LOD 0!)
+	FOutpostKernVergeSpatialGrid Grid;
+	Grid.BuildFrom(Verge, 2000.f);
+	const FVector Cam(0.f, 0.f, 0.f);
+
+	// Tier 0 ([6, 14, 32] m): 5m->LOD0, 11m->LOD1, 20m->LOD2; 35m/60m/75m culled!
+	TArray<FOutpostKernEvaluatedInstance> EvalT0;
+	FOutpostKernEvalStats StatsT0;
+	OutpostSceneRules::EvaluateKernVergeSpatial(Verge, Grid, Cam, 0, EOutpostKernDegradeStage::None, EvalT0, &StatsT0);
+	TestEqual(TEXT("Tier 0 shows exactly 3 tufts (<= 32 m), culls 35/60/75 m"), EvalT0.Num(), 3);
+	TestEqual(TEXT("Tier 0 stats VisibleVergeTufts matches"), StatsT0.VisibleVergeTufts, 3);
+	auto FindLodAtX = [](const TArray<FOutpostKernEvaluatedInstance>& Arr, double TargetX) -> int32
+	{
+		for (const FOutpostKernEvaluatedInstance& E : Arr)
+		{
+			if (FMath::Abs(E.Transform.GetLocation().X - TargetX) < 10.0)
+			{
+				return E.MinLOD;
+			}
+		}
+		return -1;
+	};
+	TestEqual(TEXT("Tier 0: 5 m horizontal (even with +50 m Z) is LOD 0"), FindLodAtX(EvalT0, 500.0), 0);
+	TestEqual(TEXT("Tier 0: 11 m horizontal is LOD 1"), FindLodAtX(EvalT0, 1100.0), 1);
+	TestEqual(TEXT("Tier 0: 20 m horizontal is LOD 2"), FindLodAtX(EvalT0, 2000.0), 2);
+	TestEqual(TEXT("Tier 0: 35 m (> 32 m) is culled"), FindLodAtX(EvalT0, 3500.0), -1);
+
+	// Tier 1 ([9, 23, 48] m): 5m->LOD0, 11m->LOD1, 20m->LOD1, 35m->LOD2; 60m/75m culled!
+	TArray<FOutpostKernEvaluatedInstance> EvalT1;
+	OutpostSceneRules::EvaluateKernVergeSpatial(Verge, Grid, Cam, 1, EOutpostKernDegradeStage::None, EvalT1, nullptr);
+	TestEqual(TEXT("Tier 1 shows exactly 4 tufts (<= 48 m), culls 60/75 m"), EvalT1.Num(), 4);
+	TestEqual(TEXT("Tier 1: 11 m is LOD 1"), FindLodAtX(EvalT1, 1100.0), 1);
+	TestEqual(TEXT("Tier 1: 20 m is LOD 1"), FindLodAtX(EvalT1, 2000.0), 1);
+	TestEqual(TEXT("Tier 1: 35 m is LOD 2"), FindLodAtX(EvalT1, 3500.0), 2);
+	TestEqual(TEXT("Tier 1: 60 m (> 48 m) is culled"), FindLodAtX(EvalT1, 6000.0), -1);
+
+	// Tier 2 ([12, 32, 72] m): 5m->LOD0, 11m->LOD0, 20m->LOD1, 35m->LOD2, 60m->LOD2; 75m culled!
+	TArray<FOutpostKernEvaluatedInstance> EvalT2;
+	OutpostSceneRules::EvaluateKernVergeSpatial(Verge, Grid, Cam, 2, EOutpostKernDegradeStage::None, EvalT2, nullptr);
+	TestEqual(TEXT("Tier 2 shows exactly 5 tufts (<= 72 m), culls 75 m"), EvalT2.Num(), 5);
+	TestEqual(TEXT("Tier 2: 11 m is LOD 0"), FindLodAtX(EvalT2, 1100.0), 0);
+	TestEqual(TEXT("Tier 2: 20 m is LOD 1"), FindLodAtX(EvalT2, 2000.0), 1);
+	TestEqual(TEXT("Tier 2: 35 m is LOD 2"), FindLodAtX(EvalT2, 3500.0), 2);
+	TestEqual(TEXT("Tier 2: 60 m is LOD 2"), FindLodAtX(EvalT2, 6000.0), 2);
+	TestEqual(TEXT("Tier 2: 75 m (> 72 m) is culled"), FindLodAtX(EvalT2, 7500.0), -1);
+
+	// 4. Verify spatial grid matches brute-force scan with 0 duplicates & 0 misses
+	FOutpostKernVergeSpatialGrid EmptyGrid;
+	TArray<FOutpostKernEvaluatedInstance> EvalBrute;
+	OutpostSceneRules::EvaluateKernVergeSpatial(Verge, EmptyGrid, Cam, 2, EOutpostKernDegradeStage::None, EvalBrute, nullptr);
+	TestEqual(TEXT("Spatial grid and brute-force verge evaluation emit identical count"), EvalT2.Num(), EvalBrute.Num());
+
+	return true;
+}
+
 #endif
