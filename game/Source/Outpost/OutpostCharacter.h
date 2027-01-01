@@ -49,6 +49,9 @@ public:
 	float GetSensitivity() const { return Sensitivity; }
 	/** Short message after switching a setting. Empty when there is none. */
 	FString GetNotice() const;
+	const FOutpostSightDef& Sight() const;
+	/** True while the view sits at the sight of the weapon. */
+	bool IsLookingThroughSight() const { return bSightUp && EyeBlend > 0.8f; }
 
 	/** Sent by the attacked player after their own screen showed the bite landing. */
 	UFUNCTION(Server, Reliable)
@@ -79,6 +82,10 @@ private:
 	void UpdateVisuals(float DeltaSeconds);
 	void UpdateCamera(float DeltaSeconds);
 	void UpdateSteps();
+	void UpdateSight(float DeltaSeconds);
+	/** Turns the view so that it keeps pointing at the same spot from another eye position. */
+	void KeepTarget(const FVector& OldEye, const FVector& NewEye);
+	FVector EyePlace() const;
 	EOutpostAction CurrentAction() const;
 	void Notify(const FString& Text);
 	void Autopilot(float DeltaSeconds);
@@ -128,7 +135,12 @@ private:
 	float EyeHeight = 154.f;
 	float HandHeight = 128.f;
 	float BodyScale = 1.f;
-	bool bFirstPerson = false;
+	/** 0 over the shoulder, 1 at the eyes. */
+	float EyeBlend = 0.f;
+	float AimBlend = 0.f;
+	float ShoulderArm = 310.f;
+	bool bSightUp = false;
+	FVector2D Sway = FVector2D::ZeroVector;
 	EOutpostAction LastAction = EOutpostAction::None;
 	double ActionStart = -100.0;
 	/** Dip of the view after a landing, and the jolt of a shot. Both fade out on their own. */

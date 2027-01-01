@@ -35,6 +35,20 @@ struct FOutpostWeaponDef
 	float ShotInterval() const { return 60.f / FMath::Max(1.f, RoundsPerMinute); }
 };
 
+/** What you look through when aiming. Sway is how far the aim drifts, so a better sight is calmer, not luckier. */
+USTRUCT()
+struct FOutpostSightDef
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FString Id;
+	UPROPERTY() FString Name;
+	/** none, dot or scope */
+	UPROPERTY() FString Picture;
+	UPROPERTY() float Magnification = 1.f;
+	UPROPERTY() float SwayDegrees = 0.f;
+};
+
 USTRUCT()
 struct FOutpostEnemyDef
 {
@@ -69,6 +83,7 @@ struct FOutpostWeaponFile
 {
 	GENERATED_BODY()
 	UPROPERTY() TArray<FOutpostWeaponDef> Weapons;
+	UPROPERTY() TArray<FOutpostSightDef> Sights;
 };
 
 USTRUCT()
@@ -91,6 +106,7 @@ public:
 	static const UOutpostData& Get(const UObject* WorldContext);
 
 	const TArray<FOutpostWeaponDef>& Weapons() const { return WeaponFile.Weapons; }
+	const TArray<FOutpostSightDef>& Sights() const { return WeaponFile.Sights; }
 	const TArray<FOutpostEnemyDef>& Enemies() const { return EnemyFile.Enemies; }
 	const FOutpostWaveDef& Wave() const { return EnemyFile.Wave; }
 

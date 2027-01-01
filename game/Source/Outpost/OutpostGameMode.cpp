@@ -143,10 +143,39 @@ void AOutpostHUD::DrawHUD()
 	const float Fov = PlayerOwner->PlayerCameraManager ? PlayerOwner->PlayerCameraManager->GetFOVAngle() : 90.f;
 	const float Gap = FMath::Max(4.f * S, FMath::Tan(FMath::DegreesToRadians(Player->CurrentSpread())) / FMath::Tan(FMath::DegreesToRadians(Fov * 0.5f)) * X);
 	const float L = 9.f * S, T = 2.f * S;
-	DrawRect(Ink, X - Gap - L, Y - T / 2, L, T);
-	DrawRect(Ink, X + Gap, Y - T / 2, L, T);
-	DrawRect(Ink, X - T / 2, Y - Gap - L, T, L);
-	DrawRect(Ink, X - T / 2, Y + Gap, T, L);
+	if (Player->IsLookingThroughSight())
+	{
+		const FString& Picture = Player->Sight().Picture;
+		if (Picture == TEXT("scope"))
+		{
+			// Black around a round view, drawn in strips because there is no picture file yet.
+			const float R = H * 0.46f, Strip = 3.f * S;
+			for (float Line = 0.f; Line < H; Line += Strip)
+			{
+				const float Dy = FMath::Abs(Line + Strip / 2 - Y);
+				const float Open = Dy < R ? FMath::Sqrt(R * R - Dy * Dy) : 0.f;
+				DrawRect(FLinearColor::Black, 0, Line, X - Open, Strip + 1.f);
+				DrawRect(FLinearColor::Black, X + Open, Line, W - X - Open, Strip + 1.f);
+			}
+			DrawRect(FLinearColor(0, 0, 0, 0.85f), X - R, Y - T / 2, R - 12 * S, T);
+			DrawRect(FLinearColor(0, 0, 0, 0.85f), X + 12 * S, Y - T / 2, R - 12 * S, T);
+			DrawRect(FLinearColor(0, 0, 0, 0.85f), X - T / 2, Y + 12 * S, T, R - 12 * S);
+			DrawRect(Red, X - T, Y - T, T * 2, T * 2);
+		}
+		else if (Picture == TEXT("dot"))
+		{
+			DrawRect(Red, X - 2.5f * S, Y - 2.5f * S, 5.f * S, 5.f * S);
+			DrawRect(FLinearColor(0.9f, 0.16f, 0.1f, 0.3f), X - 5.f * S, Y - 5.f * S, 10.f * S, 10.f * S);
+		}
+		// Without a sight there is no mark at all.
+	}
+	else
+	{
+		DrawRect(Ink, X - Gap - L, Y - T / 2, L, T);
+		DrawRect(Ink, X + Gap, Y - T / 2, L, T);
+		DrawRect(Ink, X - T / 2, Y - Gap - L, T, L);
+		DrawRect(Ink, X - T / 2, Y + Gap, T, L);
+	}
 
 	float Age = 0.f;
 	const EOutpostHitMark Mark = Player->GetHitMark(Age);
@@ -191,7 +220,7 @@ void AOutpostHUD::DrawHUD()
 	const float Ping = PlayerOwner->PlayerState ? PlayerOwner->PlayerState->GetPingInMilliseconds() : 0.f;
 	DrawText(FString::Printf(TEXT("%.0f Bilder/s   %.0f ms   Maus %.2f"), SmoothedFps, Ping, Player->GetSensitivity()), Ink, 50 * S, 36 * S, Small, 1.1f * S);
 	DrawText(TEXT("WASD laufen  Shift rennen  Leertaste springen  Strg hocken  Shift+Strg rutschen  Y hinlegen  Alt oder Daumentaste Rolle  Links schießen  Rechts zielen  R nachladen  Q oder X Waffe"), Ink, 50 * S, 62 * S, Small, 1.0f * S);
-	DrawText(TEXT("Bild auf/ab Maustempo  F1 V-Sync  F2 Unschärfe  F3 Treffereffekte  F4 Kamerawackeln  V Ich-Perspektive  F10 Ende"), Ink, 50 * S, 86 * S, Small, 1.0f * S);
+	DrawText(TEXT("Bild auf/ab Maustempo  F1 V-Sync  F2 Unschärfe  F3 Treffereffekte  F4 Kamerawackeln  V Ansicht  T Visier  F10 Ende"), Ink, 50 * S, 86 * S, Small, 1.0f * S);
 	if (const FString Notice = Player->GetNotice(); !Notice.IsEmpty())
 	{
 		DrawText(Notice, Amber, X - 120 * S, H * 0.3f, Small, 1.6f * S);
