@@ -1,0 +1,158 @@
+{
+  "schemaVersion": 1,
+  "grid": {
+    "bagColumns": 10,
+    "boxColumns": 7,
+    "maxRows": 200,
+    "maxTotalItems": 600
+  },
+  "weightClass": {
+    "lightMaxPoints": 3,
+    "mediumMaxPoints": 6
+  },
+  "rarities": [
+    { "tier": 0, "id": "gray", "label": "Gray", "minSoul": 0, "bonusCount": 0, "armorModSlots": 1, "shreddable": true, "lootWeight": 48.0 },
+    { "tier": 1, "id": "common", "label": "Common", "minSoul": 100, "bonusCount": 1, "armorModSlots": 1, "shreddable": false, "lootWeight": 30.0 },
+    { "tier": 2, "id": "uncommon", "label": "Uncommon", "minSoul": 400, "bonusCount": 2, "armorModSlots": 1, "shreddable": false, "lootWeight": 13.0 },
+    { "tier": 3, "id": "rare", "label": "Rare", "minSoul": 2500, "bonusCount": 3, "armorModSlots": 2, "shreddable": false, "lootWeight": 6.0 },
+    { "tier": 4, "id": "epic", "label": "Epic", "minSoul": 15000, "bonusCount": 4, "armorModSlots": 2, "shreddable": false, "lootWeight": 2.4 },
+    { "tier": 5, "id": "legendary", "label": "Legendary", "minSoul": 100000, "bonusCount": 5, "armorModSlots": 3, "shreddable": false, "lootWeight": 0.6 }
+  ],
+  "soulBonusPool": [
+    { "stat": "weak", "label": "Weakspot %", "minVal": 2, "maxVal": 8, "weaponOnly": true, "armorOnly": false },
+    { "stat": "speed", "label": "Move Speed %", "minVal": 1, "maxVal": 5, "weaponOnly": false, "armorOnly": false },
+    { "stat": "reload", "label": "Reload Speed %", "minVal": 2, "maxVal": 9, "weaponOnly": false, "armorOnly": false },
+    { "stat": "dodge", "label": "Dodge Charge %", "minVal": 2, "maxVal": 7, "weaponOnly": false, "armorOnly": false },
+    { "stat": "steady", "label": "Aim Stability", "minVal": 2, "maxVal": 8, "weaponOnly": true, "armorOnly": false },
+    { "stat": "health", "label": "Health", "minVal": 15, "maxVal": 55, "weaponOnly": false, "armorOnly": true },
+    { "stat": "fire", "label": "Fire Resist %", "minVal": 4, "maxVal": 15, "weaponOnly": false, "armorOnly": true },
+    { "stat": "armour", "label": "Armour", "minVal": 2, "maxVal": 8, "weaponOnly": false, "armorOnly": true }
+  ],
+  "boxes": [
+    { "id": "koffer", "name": "Weapon Case", "description": "weapons and their parts", "filter": "weapons_and_parts", "defaultAutoCollect": false },
+    { "id": "truhe", "name": "Armour Trunk", "description": "armour", "filter": "armour", "defaultAutoCollect": true },
+    { "id": "dose", "name": "Supply Tin", "description": "supplies", "filter": "supplies", "defaultAutoCollect": true },
+    { "id": "schatulle", "name": "Keepsake Box", "description": "extras", "filter": "extras", "defaultAutoCollect": true },
+    { "id": "eimer", "name": "Scrap Bucket", "description": "scrap", "filter": "scrap", "defaultAutoCollect": false }
+  ],
+  "items": [
+    { "id": "karabiner", "visualId": 101, "name": "Issue Carbine", "slot": "main", "weaponFamily": "karabiner", "w": 5, "h": 2, "weight": 0, "defaultLevel": 3, "baseStats": { "dmg": 24, "rpm": 600, "mag": 30 }, "attachSlots": ["visier", "magazin", "haken", "siegel"], "shredMaterial": "eisen", "shredYield": 3 },
+    { "id": "maschinenpistole", "visualId": 102, "name": "Hush SMG", "slot": "main", "weaponFamily": "maschinenpistole", "w": 4, "h": 2, "weight": 0, "defaultLevel": 6, "baseStats": { "dmg": 16, "rpm": 900, "mag": 40 }, "attachSlots": ["visier", "magazin", "haken", "siegel"], "shredMaterial": "eisen", "shredYield": 3 },
+    { "id": "schrotflinte", "visualId": 103, "name": "Doorman Shotgun", "slot": "main", "weaponFamily": "schrotflinte", "w": 5, "h": 2, "weight": 0, "defaultLevel": 5, "baseStats": { "dmg": 144, "rpm": 70, "mag": 8 }, "attachSlots": ["visier", "magazin", "haken", "siegel"], "shredMaterial": "eisen", "shredYield": 4 },
+    { "id": "scharfschuetze", "visualId": 104, "name": "Long Apology", "slot": "main", "weaponFamily": "scharfschuetze", "w": 6, "h": 2, "weight": 0, "defaultLevel": 8, "baseStats": { "dmg": 270, "rpm": 50, "mag": 5 }, "attachSlots": ["visier", "magazin", "haken", "siegel"], "shredMaterial": "eisen", "shredYield": 4 },
+    { "id": "patience", "visualId": 105, "name": "Patience", "slot": "main", "weaponFamily": "patience", "w": 6, "h": 2, "weight": 0, "defaultLevel": 7, "defaultSoul": 100, "baseStats": { "dmg": 34, "rpm": 520, "mag": 75 }, "attachSlots": ["visier", "magazin", "haken", "siegel"], "shredMaterial": "eisen", "shredYield": 6 },
+    { "id": "pistole", "visualId": 106, "name": "Blunt Pistol", "slot": "off", "weaponFamily": "pistole", "w": 2, "h": 2, "weight": 0, "defaultLevel": 6, "baseStats": { "dmg": 62, "rpm": 130, "mag": 6 }, "attachSlots": ["visier", "magazin", "haken", "siegel"], "shredMaterial": "eisen", "shredYield": 2 },
+
+    { "id": "helm-leicht", "visualId": 201, "name": "Radio Helmet", "slot": "helmet", "w": 2, "h": 2, "weight": 0, "defaultLevel": 6, "baseStats": { "armour": 12 }, "shredMaterial": "eisen", "shredYield": 2 },
+    { "id": "helm", "visualId": 202, "name": "Cracked Helmet", "slot": "helmet", "w": 2, "h": 2, "weight": 1, "defaultLevel": 2, "baseStats": { "armour": 14 }, "shredMaterial": "eisen", "shredYield": 2 },
+    { "id": "helm-schweiss", "visualId": 203, "name": "Welder's Helmet", "slot": "helmet", "w": 2, "h": 2, "weight": 2, "defaultLevel": 5, "baseStats": { "armour": 19, "fire": 15 }, "shredMaterial": "eisen", "shredYield": 3 },
+    { "id": "brust-leicht", "visualId": 211, "name": "Scout Coat", "slot": "chest", "w": 3, "h": 3, "weight": 0, "defaultLevel": 5, "baseStats": { "armour": 20, "speed": 2 }, "shredMaterial": "eisen", "shredYield": 3 },
+    { "id": "brust", "visualId": 212, "name": "Clean Breastplate", "slot": "chest", "w": 3, "h": 3, "weight": 1, "defaultLevel": 5, "baseStats": { "armour": 27 }, "shredMaterial": "eisen", "shredYield": 3 },
+    { "id": "brust-schwer", "visualId": 213, "name": "Plated Vest", "slot": "chest", "w": 3, "h": 3, "weight": 2, "defaultLevel": 7, "baseStats": { "armour": 46, "health": 40 }, "shredMaterial": "eisen", "shredYield": 4 },
+    { "id": "handschuhe", "visualId": 221, "name": "Work Gloves", "slot": "gloves", "w": 2, "h": 2, "weight": 0, "defaultLevel": 4, "baseStats": { "armour": 8 }, "shredMaterial": "eisen", "shredYield": 2 },
+    { "id": "handschuhe-mittel", "visualId": 222, "name": "Field Gauntlets", "slot": "gloves", "w": 2, "h": 2, "weight": 1, "defaultLevel": 5, "baseStats": { "armour": 12 }, "shredMaterial": "eisen", "shredYield": 2 },
+    { "id": "handschuhe-schwer", "visualId": 223, "name": "Siege Gauntlets", "slot": "gloves", "w": 2, "h": 2, "weight": 2, "defaultLevel": 6, "baseStats": { "armour": 17 }, "shredMaterial": "eisen", "shredYield": 3 },
+    { "id": "beine-leicht", "visualId": 231, "name": "Field Trousers", "slot": "legs", "w": 2, "h": 3, "weight": 0, "defaultLevel": 4, "baseStats": { "armour": 10 }, "shredMaterial": "eisen", "shredYield": 2 },
+    { "id": "beine", "visualId": 232, "name": "Dented Greaves", "slot": "legs", "w": 2, "h": 3, "weight": 1, "defaultLevel": 3, "baseStats": { "armour": 13 }, "shredMaterial": "eisen", "shredYield": 2 },
+    { "id": "beine-schwer", "visualId": 233, "name": "Bastion Legplates", "slot": "legs", "w": 2, "h": 3, "weight": 2, "defaultLevel": 6, "baseStats": { "armour": 22 }, "shredMaterial": "eisen", "shredYield": 3 },
+    { "id": "stiefel-leicht", "visualId": 241, "name": "Runner's Boots", "slot": "boots", "w": 2, "h": 2, "weight": 0, "defaultLevel": 6, "baseStats": { "armour": 7, "speed": 4 }, "shredMaterial": "eisen", "shredYield": 2 },
+    { "id": "stiefel", "visualId": 242, "name": "Loose Boots", "slot": "boots", "w": 2, "h": 2, "weight": 1, "defaultLevel": 3, "baseStats": { "armour": 10 }, "shredMaterial": "eisen", "shredYield": 2 },
+    { "id": "stiefel-schwer", "visualId": 243, "name": "Trench Sabatons", "slot": "boots", "w": 2, "h": 2, "weight": 2, "defaultLevel": 6, "baseStats": { "armour": 15 }, "shredMaterial": "eisen", "shredYield": 3 },
+
+    { "id": "marke-naht", "visualId": 301, "name": "Borrowed Tag", "slot": "tags", "w": 1, "h": 1, "weight": 0, "defaultLevel": 6, "baseStats": { "health": 30, "weak": 4 }, "shredMaterial": "kupfer", "shredYield": 1 },
+    { "id": "raute", "visualId": 302, "name": "Upright Badge", "slot": "insignia", "w": 1, "h": 1, "weight": 0, "defaultLevel": 7, "baseStats": { "weak": 5, "dodge": 4 }, "shredMaterial": "kupfer", "shredYield": 1 },
+    { "id": "nachtsicht", "visualId": 303, "name": "Night Goggles", "slot": "goggles", "w": 2, "h": 1, "weight": 0, "defaultLevel": 7, "baseStats": { "weak": 3 }, "effect": "Press N to see in the dark.", "shredMaterial": "kupfer", "shredYield": 2 },
+    { "id": "staubbrille", "visualId": 304, "name": "Spore Goggles", "slot": "goggles", "w": 2, "h": 1, "weight": 0, "defaultLevel": 5, "baseStats": {}, "effect": "Spores and smoke no longer blind you.", "shredMaterial": "kupfer", "shredYield": 2 },
+    { "id": "laterne", "visualId": 305, "name": "Camp Lantern", "slot": "device", "w": 1, "h": 2, "weight": 0, "defaultLevel": 5, "baseStats": {}, "effect": "Press G. Lights the way for everyone near you.", "shredMaterial": "kupfer", "shredYield": 2 },
+    { "id": "puppe", "visualId": 306, "name": "Recruit Dummy", "slot": "device", "w": 1, "h": 2, "weight": 0, "defaultLevel": 6, "baseStats": {}, "effect": "Press G. Draws enemies and prays until it breaks.", "shredMaterial": "kupfer", "shredYield": 2 },
+    { "id": "funk", "visualId": 307, "name": "Field Beacon", "slot": "device", "w": 2, "h": 2, "weight": 0, "defaultLevel": 7, "baseStats": { "reload": 3 }, "effect": "Press G. Calls an ammunition drop.", "shredMaterial": "kupfer", "shredYield": 3 },
+
+    { "id": "visier-eisen", "visualId": 401, "name": "Field Irons", "slot": "part", "attachSlot": "visier", "compatibleWeapons": ["karabiner", "maschinenpistole", "scharfschuetze", "schrotflinte", "patience", "pistole"], "w": 2, "h": 1, "baseStats": { "steady": 4 }, "zoom": 1.0, "removable": true, "shredMaterial": "eisen", "shredYield": 1 },
+    { "id": "visier-ring", "visualId": 402, "name": "Ring Irons", "slot": "part", "attachSlot": "visier", "compatibleWeapons": ["karabiner", "maschinenpistole", "scharfschuetze", "schrotflinte", "patience", "pistole"], "w": 2, "h": 1, "baseStats": { "steady": 6 }, "zoom": 1.0, "removable": true, "shredMaterial": "eisen", "shredYield": 1 },
+    { "id": "visier-punkt", "visualId": 403, "name": "Ember Dot", "slot": "part", "attachSlot": "visier", "compatibleWeapons": ["karabiner", "maschinenpistole", "scharfschuetze", "schrotflinte", "patience", "pistole"], "w": 1, "h": 1, "baseStats": { "steady": 8 }, "zoom": 1.0, "removable": true, "shredMaterial": "kupfer", "shredYield": 1 },
+    { "id": "visier-rohr", "visualId": 404, "name": "Tube Dot", "slot": "part", "attachSlot": "visier", "compatibleWeapons": ["karabiner", "maschinenpistole", "scharfschuetze", "schrotflinte", "patience"], "w": 1, "h": 1, "baseStats": { "steady": 10 }, "zoom": 1.0, "removable": true, "shredMaterial": "kupfer", "shredYield": 1 },
+    { "id": "visier-fenster", "visualId": 405, "name": "Wide Window", "slot": "part", "attachSlot": "visier", "compatibleWeapons": ["karabiner", "maschinenpistole", "scharfschuetze", "schrotflinte", "patience"], "w": 1, "h": 1, "baseStats": { "steady": 9, "speed": 1 }, "zoom": 1.0, "removable": true, "shredMaterial": "kupfer", "shredYield": 1 },
+    { "id": "visier-prisma", "visualId": 406, "name": "Stub Prism", "slot": "part", "attachSlot": "visier", "compatibleWeapons": ["karabiner", "maschinenpistole", "scharfschuetze", "schrotflinte", "patience"], "w": 1, "h": 1, "baseStats": { "steady": 11, "weak": 2 }, "zoom": 2.0, "removable": true, "shredMaterial": "kupfer", "shredYield": 2 },
+    { "id": "visier-vier", "visualId": 407, "name": "Marksman Prism", "slot": "part", "attachSlot": "visier", "compatibleWeapons": ["karabiner", "maschinenpistole", "scharfschuetze", "schrotflinte", "patience"], "w": 2, "h": 1, "baseStats": { "steady": 14, "weak": 4 }, "zoom": 4.0, "removable": true, "shredMaterial": "kupfer", "shredYield": 2 },
+    { "id": "visier-nacht", "visualId": 408, "name": "Owl Scope", "slot": "part", "attachSlot": "visier", "compatibleWeapons": ["karabiner", "maschinenpistole", "scharfschuetze", "schrotflinte", "patience"], "w": 2, "h": 1, "baseStats": { "steady": 12 }, "zoom": 3.0, "effect": "Shows the dark as if it were day.", "removable": true, "shredMaterial": "kupfer", "shredYield": 2 },
+    { "id": "visier-alt", "visualId": 409, "name": "Old Glass", "slot": "part", "attachSlot": "visier", "compatibleWeapons": ["karabiner", "maschinenpistole", "scharfschuetze", "schrotflinte", "patience"], "w": 2, "h": 1, "baseStats": { "steady": 15 }, "zoom": 5.0, "effect": "Weak spots glow. Nobody knows why.", "removable": true, "shredMaterial": "kupfer", "shredYield": 2 },
+    { "id": "visier-sechs", "visualId": 410, "name": "Patrol Scope", "slot": "part", "attachSlot": "visier", "compatibleWeapons": ["karabiner", "scharfschuetze", "patience"], "w": 2, "h": 1, "baseStats": { "steady": 17, "weak": 6 }, "zoom": 6.0, "removable": true, "shredMaterial": "kupfer", "shredYield": 2 },
+    { "id": "visier-lang", "visualId": 411, "name": "Long Scope", "slot": "part", "attachSlot": "visier", "compatibleWeapons": ["karabiner", "scharfschuetze"], "w": 2, "h": 1, "baseStats": { "steady": 20, "weak": 8 }, "zoom": 8.0, "removable": true, "shredMaterial": "kupfer", "shredYield": 2 },
+    { "id": "visier-mond", "visualId": 412, "name": "Moon Glass", "slot": "part", "attachSlot": "visier", "compatibleWeapons": ["scharfschuetze"], "w": 2, "h": 1, "baseStats": { "steady": 26, "weak": 12, "speed": -2 }, "zoom": 12.0, "removable": true, "shredMaterial": "kupfer", "shredYield": 3 },
+
+    { "id": "magazin-lang", "visualId": 421, "name": "Long Magazine", "slot": "part", "attachSlot": "magazin", "compatibleWeapons": ["karabiner", "maschinenpistole", "scharfschuetze", "pistole"], "w": 1, "h": 2, "baseStats": { "reload": -5 }, "magMultiplier": 1.5, "removable": true, "shredMaterial": "eisen", "shredYield": 1 },
+    { "id": "magazin-trommel", "visualId": 422, "name": "Drum Magazine", "slot": "part", "attachSlot": "magazin", "compatibleWeapons": ["karabiner", "maschinenpistole"], "w": 2, "h": 2, "baseStats": { "reload": -14, "speed": -2 }, "magMultiplier": 2.5, "removable": true, "shredMaterial": "eisen", "shredYield": 2 },
+    { "id": "magazin-paar", "visualId": 423, "name": "Taped Pair", "slot": "part", "attachSlot": "magazin", "compatibleWeapons": ["karabiner", "maschinenpistole"], "w": 2, "h": 2, "baseStats": { "reload": 12 }, "magMultiplier": 1.0, "removable": true, "shredMaterial": "eisen", "shredYield": 1 },
+    { "id": "magazin-kasten", "visualId": 424, "name": "Big Belt Box", "slot": "part", "attachSlot": "magazin", "compatibleWeapons": ["patience"], "w": 2, "h": 2, "baseStats": { "speed": -3 }, "magMultiplier": 1.7, "removable": true, "shredMaterial": "eisen", "shredYield": 2 },
+    { "id": "magazin-schlaufe", "visualId": 425, "name": "Shell Loop", "slot": "part", "attachSlot": "magazin", "compatibleWeapons": ["schrotflinte"], "w": 2, "h": 1, "baseStats": { "reload": 15 }, "magMultiplier": 1.0, "removable": true, "shredMaterial": "eisen", "shredYield": 1 },
+
+    { "id": "haken-rekrut", "visualId": 431, "name": "Tin Recruit", "slot": "part", "attachSlot": "haken", "compatibleWeapons": ["karabiner", "maschinenpistole", "scharfschuetze", "schrotflinte", "patience", "pistole"], "w": 1, "h": 2, "baseStats": {}, "effect": "Does nothing. Looks after you.", "removable": true, "shredMaterial": "kupfer", "shredYield": 1 },
+    { "id": "haken-glocke", "visualId": 432, "name": "Field Bell", "slot": "part", "attachSlot": "haken", "compatibleWeapons": ["karabiner", "maschinenpistole", "scharfschuetze", "schrotflinte", "patience", "pistole"], "w": 1, "h": 2, "baseStats": {}, "effect": "Does nothing. Rings a little.", "removable": true, "shredMaterial": "kupfer", "shredYield": 1 },
+    { "id": "haken-licht", "visualId": 433, "name": "Ember Lamp", "slot": "part", "attachSlot": "haken", "compatibleWeapons": ["karabiner", "maschinenpistole", "scharfschuetze", "schrotflinte", "patience", "pistole"], "w": 1, "h": 2, "baseStats": {}, "effect": "Does nothing. Glows nicely.", "removable": true, "shredMaterial": "kupfer", "shredYield": 1 },
+    { "id": "haken-huelse", "visualId": 434, "name": "First Casing", "slot": "part", "attachSlot": "haken", "compatibleWeapons": ["karabiner", "maschinenpistole", "scharfschuetze", "schrotflinte", "patience", "pistole"], "w": 1, "h": 1, "baseStats": { "steady": 2 }, "removable": true, "shredMaterial": "kupfer", "shredYield": 1 },
+    { "id": "haken-marke", "visualId": 435, "name": "Somebody's Tag", "slot": "part", "attachSlot": "haken", "compatibleWeapons": ["karabiner", "maschinenpistole", "scharfschuetze", "schrotflinte", "patience", "pistole"], "w": 1, "h": 1, "baseStats": { "reload": 2 }, "removable": true, "shredMaterial": "kupfer", "shredYield": 1 },
+    { "id": "haken-kralle", "visualId": 436, "name": "Beetle Claw", "slot": "part", "attachSlot": "haken", "compatibleWeapons": ["karabiner", "maschinenpistole", "scharfschuetze", "schrotflinte", "patience", "pistole"], "w": 1, "h": 1, "baseStats": { "weak": 2 }, "removable": true, "shredMaterial": "kupfer", "shredYield": 1 },
+
+    { "id": "siegel-treue", "visualId": 441, "name": "Loyalty Seal", "slot": "part", "attachSlot": "siegel", "compatibleWeapons": ["karabiner", "maschinenpistole", "scharfschuetze", "schrotflinte", "patience", "pistole"], "w": 1, "h": 1, "baseStats": {}, "soulDiscountPct": 5, "removable": false, "shredMaterial": "kupfer", "shredYield": 1 },
+    { "id": "siegel-dienst", "visualId": 442, "name": "Service Seal", "slot": "part", "attachSlot": "siegel", "compatibleWeapons": ["karabiner", "maschinenpistole", "scharfschuetze", "schrotflinte", "patience", "pistole"], "w": 1, "h": 1, "baseStats": {}, "soulDiscountPct": 10, "removable": false, "shredMaterial": "kupfer", "shredYield": 1 },
+    { "id": "siegel-parade", "visualId": 443, "name": "Parade Seal", "slot": "part", "attachSlot": "siegel", "compatibleWeapons": ["karabiner", "maschinenpistole", "scharfschuetze", "schrotflinte", "patience", "pistole"], "w": 1, "h": 1, "baseStats": {}, "soulDiscountPct": 15, "removable": false, "shredMaterial": "kupfer", "shredYield": 1 },
+
+    { "id": "e-linse", "visualId": 501, "name": "Night Lens", "slot": "armor_mod", "targetArmorSlot": "helmet", "w": 1, "h": 1, "baseStats": {}, "effect": "A little sight in the dark, always on.", "removable": false, "shredMaterial": "kupfer", "shredYield": 1 },
+    { "id": "e-horn", "visualId": 502, "name": "Ear Horn", "slot": "armor_mod", "targetArmorSlot": "helmet", "w": 1, "h": 1, "baseStats": {}, "effect": "You hear what moves behind walls.", "removable": false, "shredMaterial": "kupfer", "shredYield": 1 },
+    { "id": "e-daempfer", "visualId": 503, "name": "Blast Plate", "slot": "armor_mod", "targetArmorSlot": "chest", "w": 1, "h": 1, "baseStats": { "health": 20 }, "effect": "Explosions no longer throw you.", "removable": false, "shredMaterial": "eisen", "shredYield": 1 },
+    { "id": "e-gitter", "visualId": 504, "name": "Cooling Vent", "slot": "armor_mod", "targetArmorSlot": "chest", "w": 1, "h": 1, "baseStats": { "fire": 10 }, "effect": "You burn for half as long.", "removable": false, "shredMaterial": "eisen", "shredYield": 1 },
+    { "id": "e-riegel", "visualId": 505, "name": "Quick Latch", "slot": "armor_mod", "targetArmorSlot": "gloves", "w": 1, "h": 1, "baseStats": { "reload": 5 }, "removable": false, "shredMaterial": "eisen", "shredYield": 1 },
+    { "id": "e-kolben", "visualId": 506, "name": "Knee Piston", "slot": "armor_mod", "targetArmorSlot": "legs", "w": 1, "h": 1, "baseStats": { "speed": 2 }, "effect": "You climb onto higher ledges.", "removable": false, "shredMaterial": "eisen", "shredYield": 1 },
+    { "id": "e-federn", "visualId": 507, "name": "Bounce Springs", "slot": "armor_mod", "targetArmorSlot": "boots", "w": 1, "h": 1, "baseStats": {}, "effect": "Long falls do no harm. You bounce.", "removable": false, "shredMaterial": "eisen", "shredYield": 1 },
+    { "id": "e-sohlen", "visualId": 508, "name": "Felt Soles", "slot": "armor_mod", "targetArmorSlot": "boots", "w": 1, "h": 1, "baseStats": { "dodge": 2 }, "effect": "Enemies hear you later.", "removable": false, "shredMaterial": "eisen", "shredYield": 1 },
+
+    { "id": "verband", "visualId": 601, "name": "Bandage", "slot": "stuff", "w": 1, "h": 1, "stackMax": 20, "effect": "Heals over a short time." },
+    { "id": "munition", "visualId": 602, "name": "Ammunition Pack", "slot": "stuff", "w": 1, "h": 1, "stackMax": 10, "effect": "Refills your main weapon." },
+    { "id": "eisen", "visualId": 611, "name": "Scrap Iron", "slot": "stuff", "w": 1, "h": 1, "stackMax": 99, "effect": "Salvaged metal from shredded gear." },
+    { "id": "kupfer", "visualId": 612, "name": "Copper Coil Scrap", "slot": "stuff", "w": 1, "h": 1, "stackMax": 99, "effect": "Salvaged copper parts from shredded gear." },
+
+    { "id": "koffer", "visualId": 701, "name": "Weapon Case", "slot": "box", "boxType": "koffer", "w": 4, "h": 2 },
+    { "id": "truhe", "visualId": 702, "name": "Armour Trunk", "slot": "box", "boxType": "truhe", "w": 3, "h": 3 },
+    { "id": "dose", "visualId": 703, "name": "Supply Tin", "slot": "box", "boxType": "dose", "w": 2, "h": 2 },
+    { "id": "schatulle", "visualId": 704, "name": "Keepsake Box", "slot": "box", "boxType": "schatulle", "w": 2, "h": 2 },
+    { "id": "eimer", "visualId": 705, "name": "Scrap Bucket", "slot": "box", "boxType": "eimer", "w": 2, "h": 2 }
+  ],
+  "lootPrefixes": [
+    "Dusty", "Quiet", "Second", "Patient", "Humble", "Mended", "Borrowed", "Honest", "Tired", "Faithful"
+  ],
+  "lootPool": [
+    "karabiner", "maschinenpistole", "schrotflinte", "scharfschuetze", "pistole",
+    "helm-leicht", "helm", "helm-schweiss",
+    "brust-leicht", "brust", "brust-schwer",
+    "handschuhe", "handschuhe-mittel", "handschuhe-schwer",
+    "beine-leicht", "beine", "beine-schwer",
+    "stiefel-leicht", "stiefel", "stiefel-schwer",
+    "marke-naht", "raute", "nachtsicht", "staubbrille", "laterne", "puppe", "funk",
+    "visier-eisen", "visier-ring", "visier-punkt", "visier-rohr", "visier-fenster",
+    "visier-prisma", "visier-vier", "visier-nacht", "visier-alt", "visier-sechs", "visier-lang", "visier-mond",
+    "magazin-lang", "magazin-trommel", "magazin-paar", "magazin-kasten", "magazin-schlaufe",
+    "haken-rekrut", "haken-glocke", "haken-licht", "haken-huelse", "haken-marke", "haken-kralle",
+    "siegel-treue", "siegel-dienst", "siegel-parade",
+    "e-linse", "e-horn", "e-daempfer", "e-gitter", "e-riegel", "e-kolben", "e-federn", "e-sohlen"
+  ],
+  "starterLoadout": {
+    "equipped": [
+      { "equipSlot": "WeaponSet1Main", "defId": "karabiner", "level": 3, "soul": 0, "sight": "visier-eisen" },
+      { "equipSlot": "WeaponSet1Sidearm", "defId": "pistole", "level": 3, "soul": 0, "sight": "visier-eisen" },
+      { "equipSlot": "Helmet", "defId": "helm", "level": 2, "soul": 0 },
+      { "equipSlot": "Chest", "defId": "brust", "level": 3, "soul": 0 },
+      { "equipSlot": "Gloves", "defId": "handschuhe", "level": 3, "soul": 0 },
+      { "equipSlot": "Legs", "defId": "beine", "level": 3, "soul": 0 },
+      { "equipSlot": "Boots", "defId": "stiefel", "level": 3, "soul": 0 }
+    ],
+    "bag": [
+      { "defId": "koffer" },
+      { "defId": "truhe" },
+      { "defId": "dose" },
+      { "defId": "schatulle" },
+      { "defId": "eimer" },
+      { "defId": "verband", "count": 3 },
+      { "defId": "munition", "count": 2 }
+    ]
+  }
+}
