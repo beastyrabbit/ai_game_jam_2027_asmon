@@ -1,6 +1,6 @@
 # Auftrag K1: Kernteile der Welt an die Quests anschließen
 
-3D-Welt liefert seit dem 2027-01-01 alle Teile, die man in den Kernquests benutzt, mit ihren Zuständen. Grundlage ist die Lückenliste `_bmad-output/welt-modelle/kernliste.md` auf `jam/welt`. Anleitung: `_bmad-output/welt-modelle/kern-einbau.md`, aktueller Stand 65dff85, immer das neueste `core_install.py` nehmen, weitere Gruppen folgen. `service` beim Import in `kits` und `textureDirs` aufnehmen, `H_Mill` ist linear.
+3D-Welt liefert seit dem 2027-01-01 alle Teile, die man in den Kernquests benutzt, mit ihren Zuständen. Grundlage ist die Lückenliste `_bmad-output/welt-modelle/kernliste.md` auf `jam/welt`. Anleitung: `_bmad-output/welt-modelle/kern-einbau.md`, aktueller Stand 8488550, immer das neueste `core_install.py` nehmen, weitere Gruppen folgen. `service` beim Import in `kits` und `textureDirs` aufnehmen, `H_Mill` ist linear.
 
 | Teil | Wer |
 | --- | --- |
@@ -17,6 +17,7 @@
 - Die Uhr wird oben auf dem Umgang repariert. Der Ort unten bleibt nur als Notbehelf (`fallbackCm`), bis die Leiter im gebauten Spiel geprüft ist.
 - Nachschubkisten geben erst etwas her, wenn der Deckel offen ist. Der Inhalt zählt je Spieler einmal.
 - Ein fehlendes Modell oder Ereignis darf keine Quest blockieren. Es gibt eine Warnung im Protokoll.
+- `core.json` enthält unter `sky` zwei gerichtete Lichter für die beiden Sonnen. Einmal laden, die alte Sonne der grauen Räume dann aus. Helligkeit im Spiel abstimmen.
 - Die 21 Nebelbänder stehen in `art-source/export/plants/hain/Nebel.json` auf `jam/pflanzen` und werden genau einmal geladen. 3D-Welt verweist nur darauf.
 
 ## Abnahme
