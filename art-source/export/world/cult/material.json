@@ -1,68 +1,130 @@
 {
- "M_Panzerstahl": {
-  "map": "T_Panzerstahl.png",
-  "baseLinear": [
-   0.082,
-   0.106,
+ "M_Blank": {
+  "base": "../fotos/C_Stahl.png",
+  "control": "../fotos/H_Stahl.png",
+  "repeatM": 0.84,
+  "tintLinear": [
+   2.25,
+   2.14,
+   1.94
+  ],
+  "bumpM": 0.019,
+  "bumpStrength": 0.54,
+  "roughness": 0.33,
+  "metallic": 0.81
+ },
+ "M_Oel": {
+  "base": "../fotos/C_Stahl.png",
+  "control": "../fotos/H_Stahl.png",
+  "repeatM": 0.85,
+  "tintLinear": [
+   0.19,
+   0.14,
    0.12
   ],
-  "metallic": 0.67,
-  "emission": 0,
-  "bytes": 1500290
+  "bumpM": 0.019,
+  "bumpStrength": 0.54,
+  "roughness": 0.2,
+  "metallic": 0.51
+ },
+ "M_Rotstoff": {
+  "base": "../fotos/C_Stoff.png",
+  "control": "../fotos/H_Stoff.png",
+  "repeatM": 1.14,
+  "tintLinear": [
+   0.46,
+   0.185,
+   0.24
+  ],
+  "bumpM": 0.012,
+  "bumpStrength": 0.54
+ },
+ "M_Flicken": {
+  "base": "../fotos/C_Stoff.png",
+  "control": "../fotos/H_Stoff.png",
+  "repeatM": 0.72,
+  "tintLinear": [
+   0.52,
+   0.62,
+   0.59
+  ],
+  "bumpM": 0.012,
+  "bumpStrength": 0.54
+ },
+ "M_Panzerstahl": {
+  "base": "../fotos/C_Stahl.png",
+  "control": "../fotos/H_Stahl.png",
+  "repeatM": 1.35,
+  "tintLinear": [
+   0.67,
+   0.73,
+   0.77
+  ],
+  "bumpM": 0.019,
+  "bumpStrength": 0.54
  },
  "M_Rostblech": {
-  "map": "T_Rostblech.png",
-  "baseLinear": [
-   0.44,
-   0.115,
-   0.049
+  "base": "../fotos/C_Lack.png",
+  "control": "../fotos/H_Lack.png",
+  "repeatM": 1.2,
+  "tintLinear": [
+   0.75,
+   0.65,
+   0.59
   ],
-  "metallic": 0.51,
-  "emission": 0,
-  "bytes": 1520919
+  "bumpM": 0.019,
+  "bumpStrength": 0.54
  },
  "M_Segeltuch": {
-  "map": "T_Segeltuch.png",
-  "baseLinear": [
-   0.255,
-   0.185,
-   0.115
+  "base": "../fotos/C_Stoff.png",
+  "control": "../fotos/H_Stoff.png",
+  "repeatM": 1.25,
+  "tintLinear": [
+   0.76,
+   0.78,
+   0.85
   ],
-  "metallic": 0.01,
-  "emission": 0,
-  "bytes": 129326
+  "bumpM": 0.012,
+  "bumpStrength": 0.54
  },
  "M_Gummi": {
-  "map": "T_Gummi.png",
-  "baseLinear": [
-   0.025,
-   0.027,
-   0.025
+  "base": "../fotos/C_Stahl.png",
+  "control": "../fotos/H_Stahl.png",
+  "repeatM": 0.75,
+  "tintLinear": [
+   0.19,
+   0.175,
+   0.157
   ],
-  "metallic": 0.1,
-  "emission": 0,
-  "bytes": 128435
+  "bumpM": 0.019,
+  "bumpStrength": 0.54,
+  "roughness": 0.72,
+  "metallic": 0.1
  },
  "M_Wachs": {
-  "map": "T_Wachs.png",
-  "baseLinear": [
-   0.88,
-   0.5,
-   0.122
+  "base": "../fotos/C_Email.png",
+  "control": "../fotos/H_Email.png",
+  "repeatM": 0.84,
+  "tintLinear": [
+   0.6,
+   0.57,
+   0.45
   ],
-  "metallic": 0.15,
-  "emission": 0,
-  "bytes": 122782
+  "bumpM": 0.019,
+  "bumpStrength": 0.54,
+  "roughness": 0.4,
+  "metallic": 0.15
  },
  "M_Papier": {
-  "map": "T_Papier.png",
-  "baseLinear": [
-   0.68,
-   0.56,
-   0.4
+  "base": "../fotos/C_Email.png",
+  "control": "../fotos/H_Email.png",
+  "repeatM": 1.2,
+  "tintLinear": [
+   1,
+   0.98,
+   0.92
   ],
-  "metallic": 0.12,
-  "emission": 0,
-  "bytes": 129943
+  "bumpM": 0.019,
+  "bumpStrength": 0.54
  }
 }

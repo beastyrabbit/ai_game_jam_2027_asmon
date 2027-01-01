@@ -5,7 +5,7 @@
 | 2027-01-01 | Claude Code mit Claude Opus 5.6 | Grundriss, Python-Skripte, Prüfungen, Texte |
 | 2027-01-01 | Blender 5.3.1 | Modelle bauen, prüfen, exportieren, Kontrollbilder |
 
-Fremde Modelle, Oberflächen und Bilder: keine. Vorlagen sind die eigenen, mit KI erzeugten Bilder aus [concept-art-welt](../concept-art-welt/ki-und-assets.md).
+Beim ersten Grundriss verwendete fremde Modelle, Oberflächen und Bilder: keine. Vorlagen sind die eigenen, mit KI erzeugten Bilder aus [concept-art-welt](../concept-art-welt/ki-und-assets.md).
 
 Ab dem Aufzug am 1. Januar 2027 übernimmt OpenAI Codex (gpt-6.3-astra) die Arbeit. Aufzug, Fahrweg, Prüfungen und Dokumentation der grauen Räume. Keine neuen fremden Assets.
 
@@ -16,3 +16,23 @@ OpenAI Codex (gpt-6.3-astra) und Blender 5.3.1 für das graue Außengelände, di
 OpenAI Codex (gpt-6.3-astra), Blender und FFmpeg für die Überarbeitung der Hofecke, Bruchstücke, Harz, Lichtquellen, Bewegungswerte, Prüfungen und stumme Bewegungsprobe. Kein Bild- oder Videodienst und keine fremden Assets.
 
 OpenAI Codex (gpt-6.3-astra) und Blender 5.3.1 für den Cult-Baukasten, sechs Oberflächen und die Zusammenstellung des Vorpostens. Eigene Vorlagen 07 und 10. Keine fremden Modelle oder Oberflächen.
+
+Pausierter Vorversuch mit OpenAI Codex (gpt-6.3-astra) und Blender 5.3.1 für Wurzelbogen im Schacht, Brutbelag, Eier, Wandwulst, Fels und Nestaufstellung. Grundlage ist das eigene Bild 14. Harz wird aus dem Hof wiederverwendet. Keine fremden Assets.
+
+## Fotografierte Oberflächen für den zweiten Durchgang · 01.01.2027
+
+Abruf und Lizenzprüfung am 01.01.2027. Die fünf Materialdateisätze stehen unter [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). [Lizenz von ambientCG](https://docs.ambientcg.com/license/) und [Lizenz von Poly Haven](https://polyhaven.com/license). Verwendet werden die herunterladbaren Texturdateien in 1K. Die Vorschaubilder und Metadaten der Websites werden nicht übernommen.
+
+| Quelle und Titel | Urheber laut Anbieter | Verarbeitung und Einsatz |
+| --- | --- | --- |
+| [ambientCG · Metal 063](https://ambientcg.com/a/Metal063) | ambientCG, Anbieter Lennart Demes | Farbe abgedunkelt und entsättigt, Rauheit und Höhen für Panzerstahl und abgeriebene Kanten |
+| [Poly Haven · Rust Coarse 01](https://polyhaven.com/a/rust_coarse_01) | Foto Dimitrios Savva, Bearbeitung Rico Cilliers | Rost in stumpfes Rotbraun verschoben, als Lackschäden und Läufer auf Metall |
+| [Poly Haven · Denim Fabric 04](https://polyhaven.com/a/denim_fabric_04) | Foto colormass, Bearbeitung Rico Cilliers | Gewebe in erdige Stofffarben umgefärbt und mit Schmutz kombiniert, Plane und Flicken |
+| [Poly Haven · Concrete Floor Worn 001](https://polyhaven.com/a/concrete_floor_worn_001) | Foto Dimitrios Savva, Bearbeitung Rico Cilliers | Helligkeit und Relief an Stein der Ruine angepasst, Prüfboden und Keramik |
+| [Poly Haven · Dry Mud Field 001](https://polyhaven.com/a/dry_mud_field_001) | Foto Rob Tuytel, Bearbeitung Rico Cilliers | Erdton abgedunkelt, Schmutz an Stoff und Bodenteilen |
+
+OpenAI Codex (gpt-6.3-astra) für Auswahl, Anpassung, Modellierung, Skripte und Prüfung. Pillow und NumPy für die Texturverarbeitung, Blender 5.3.1 für Geometrie, Material und Nahaufnahmen. Nur die bearbeiteten Karten unter `art-source/export/world/fotos/` werden mitgeliefert.
+
+### Oberflächen neu berechnen
+
+Die gebauten Dateien sind direkt nutzbar. Für eine Neuberechnung das [1K-JPG-Archiv](https://ambientcg.com/get?file=Metal063_1K-JPG.zip) entpacken. Dazu für die vier in der Tabelle verlinkten Poly-Haven-Kennungen jeweils über `https://api.polyhaven.com/files/{Kennung}` die Einträge `Diffuse`, `Displacement` und `Rough` unter `1k → jpg → url` abrufen und als `{Kennung}_{Eintrag}.jpg` danebenlegen. [photos.py](../../art-source/world/photos.py) mit Python, Pillow und NumPy auf diesen Eingabeordner anwenden. Die Mischung verwendet fest gesetzte Zufallswerte. Keine Rohfotos im Archiv des Spiels.

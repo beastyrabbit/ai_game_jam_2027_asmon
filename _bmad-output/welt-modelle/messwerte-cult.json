@@ -2,154 +2,154 @@
  "teile": {
   "Panzerplatte": {
    "dreiecke": [
-    408,
-    336,
+    3752,
+    1376,
     240
    ],
    "kollision": 1,
-   "bytes": 49276
+   "bytes": 148268
   },
   "Gelenkfuss": {
    "dreiecke": [
-    108,
-    108,
+    1340,
+    668,
     108
    ],
    "kollision": 2,
-   "bytes": 35324
+   "bytes": 71580
   },
   "Geruest": {
    "dreiecke": [
-    168,
-    168,
+    3120,
+    1320,
     96
    ],
    "kollision": 3,
-   "bytes": 35932
+   "bytes": 114108
   },
   "Plane": {
    "dreiecke": [
-    4008,
-    1200,
-    372
+    64616,
+    31736,
+    3016
    ],
    "kollision": 4,
-   "bytes": 153996
+   "bytes": 2920172
   },
   "Zifferblatt": {
    "dreiecke": [
-    3140,
-    1940,
-    764
+    32142,
+    13458,
+    2628
    ],
    "kollision": 1,
-   "bytes": 131356
+   "bytes": 943820
   },
   "Minute": {
    "dreiecke": [
-    28,
-    28,
-    28
+    728,
+    320,
+    84
    ],
    "kollision": 1,
-   "bytes": 24700
+   "bytes": 51196
   },
   "Stunde": {
    "dreiecke": [
-    28,
-    28,
-    28
+    728,
+    320,
+    84
    ],
    "kollision": 1,
-   "bytes": 24732
+   "bytes": 51100
   },
   "Horn": {
    "dreiecke": [
-    760,
-    400,
+    2792,
+    560,
     220
    ],
    "kollision": 1,
-   "bytes": 54092
+   "bytes": 91324
   },
   "Geschuetzsockel": {
    "dreiecke": [
-    2616,
-    1464,
-    816
+    56682,
+    17874,
+    2940
    ],
-   "kollision": 2,
-   "bytes": 117004
+   "kollision": 7,
+   "bytes": 1879644
   },
   "Schrein": {
    "dreiecke": [
-    288,
-    288,
+    2640,
+    1104,
     288
    ],
    "kollision": 3,
-   "bytes": 47036
+   "bytes": 107004
   },
   "Kerzenbrett": {
    "dreiecke": [
-    488,
-    320,
+    1896,
+    960,
     152
    ],
    "kollision": 1,
-   "bytes": 41996
+   "bytes": 85756
   },
   "Energieblock": {
    "dreiecke": [
-    336,
-    336,
-    288
+    15952,
+    5612,
+    1052
    ],
    "kollision": 1,
-   "bytes": 43468
+   "bytes": 470380
   },
   "Kartentisch": {
    "dreiecke": [
-    1744,
-    976,
+    7920,
+    3024,
     592
    ],
    "kollision": 1,
-   "bytes": 82316
+   "bytes": 232892
   },
   "Bank": {
    "dreiecke": [
-    36,
-    36,
+    564,
+    276,
     36
    ],
    "kollision": 3,
-   "bytes": 29884
+   "bytes": 44444
   },
   "Kiste": {
    "dreiecke": [
-    276,
-    276,
-    228
+    15952,
+    5612,
+    1052
    ],
    "kollision": 1,
-   "bytes": 39420
+   "bytes": 469132
   },
   "Kabel": {
    "dreiecke": [
-    608,
-    320,
-    176
+    3308,
+    1076,
+    328
    ],
    "kollision": 2,
-   "bytes": 45148
+   "bytes": 157036
   }
  },
- "bytes": 955680,
+ "bytes": 7837856,
  "instanzen": 16,
  "hof_dreiecke": [
-  15040,
-  8224,
-  4432
+  214132,
+  85296,
+  12916
  ]
 }
