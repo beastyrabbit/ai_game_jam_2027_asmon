@@ -12,18 +12,42 @@ Stand 2027-01-01. Was das Design von der Technik braucht. Engine, Mehrspieler un
 - Keine zerstörbare Umgebung. [User]
 - Gegner reagieren sichtbar auf Treffer. Auch am Boden liegende Gegner reagieren weiter auf Beschuss. [User]
 - Hauptgeschichte vertont. [User]
+- Echtes MMO mit Server und Client, mehr als 40 Spieler auf einer Karte. [User, im Technik-Thread]
+- Dungeons für genau 6 Spieler. Allein mit fünf vom Spiel gesteuerten Begleitern. [User]
+- Mehrere Schwierigkeitsgrade für denselben Dungeon. [User]
+- Später ein Raid bis 40 Spieler mit dynamischer Anpassung. [User]
+- Open World mit großer, zusammenhängender Karte. Keine Einzelkarten. [User]
 
 ## Aus dem Design abgeleitet
 
 - Drei Startwaffen mit eigenem Verhalten, im Outpost wechselbar.
+- Loot mit sechs Seltenheitsstufen und zufälligen Zusatzwerten, pro Spieler. Ausrüstung wird dauerhaft auf dem Server gespeichert.
+- Jede einzelne Waffe speichert ihre Abschüsse dauerhaft. Der Server zählt sie.
+- Zwei Waffensätze mit je Haupthand und Nebenhand, schneller Wechsel ohne spürbare Verzögerung. Andere Spieler sehen, welche Waffe man hält.
+- Haupthand mit Magazin und begrenztem Vorrat, Pistole mit unendlicher Munition, Werte pro Waffe.
+- Zoom für das Scharfschützengewehr. Gegner müssen auch auf größere Entfernung sichtbar sein und reagieren.
 - Angriffe der Gegner können Bereiche am Boden gefährlich machen. Die Warnung muss rechtzeitig und für alle gleich sichtbar sein.
 - Viele Gegner gleichzeitig für die schwere Waffe. Die Anzahl steht noch nicht fest.
-- Der Outpost hat mehrere sichtbare Ausbaustufen.
+- Ziel rund 100 Gegner: 20 Grundkörper mit je 5 Formen, dazu ein Boss. Neue Formen müssen sich über Größe, Zusatzteile, Werte und Wirkungen anlegen lassen, ohne jedes Mal neu zu programmieren.
+- Keine Ladepausen zwischen den Gebieten, möglichst auch nicht beim Gang ins Nest.
+- Weitere Regionen müssen sich später nahtlos anschließen lassen.
+- Weite Sicht bis zum Horizont bei mindestens 60 Bildern pro Sekunde.
+- Mehrere Gebiete mit eigener Gegnerauswahl: Ruine, Straße im Urwald, Sumpf, Lager, Nest.
+- Der Platz im ZIP ist begrenzt: 512 MiB gepackt, 2 GiB entpackt.
+- Ein sehr großer Boss mit drei Phasen und zwölf Angriffsmustern, dazu vier Minibosse. Leben und Zahl der Eier hängen am Modus.
+- KI-Begleiter finden ihren Weg durch den ganzen Dungeon, erkennen Bodenangriffe und weichen aus.
+- Ausweichen und Bodenangriffe müssen auch bei Verzögerung im Netz fair wirken: Was auf dem eigenen Bildschirm ausgewichen ist, darf nicht treffen.
+- Gefallene Gegner bleiben eine Zeit lang liegen und können wieder aufstehen, solange sie nicht zerlegt sind.
+- Kluge Gegner nutzen Deckung und wechseln die Stellung.
+- Große Angriffswelle mit eigenen Leuten an der Seite, danach ein Dungeon mit Boss.
+- Phasing am Outpost, voraussichtlich drei Phasen. Die Phase des Gruppenleiters gilt für die Gruppe. Kein Wechsel im Kampf. [Phasing und Gruppenleiter: User]
+- Innerhalb einer Phase sieht jeder Spieler seinen eigenen optischen Ausbaustand.
 - Belohnungen und Questfortschritt werden pro Spieler gerechnet, auch wenn mehrere denselben Gegner bekämpfen.
+- Quests mit mehreren Auftraggebern, Ketten, Funkaufträgen und Folgen, die pro Spieler gespeichert werden.
+- Ein Truck fährt eine Strecke ab und kann begleitet und verteidigt werden.
+- Das Nest läuft für jede Gruppe getrennt, der Übergang soll nahtlos wirken.
 - Das Spiel muss ohne andere Spieler funktionieren, auch bei der Prüfung durch die Organisatoren.
 
 ## Hängt an offenen Designfragen
 
-- Sieht jeder Spieler seinen eigenen Ausbaustand oder alle denselben?
-- Wie viele Spieler gleichzeitig an einem Ort?
-- Dungeon für alle gemeinsam oder pro Gruppe getrennt?
+- Derzeit keine.

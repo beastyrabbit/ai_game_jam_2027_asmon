@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 13:47 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 14:12 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -22,6 +22,11 @@ Stand 2027-01-01 13:47 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 - Erster Planet: Der Kult nennt ihn **Clemency** (Gnade). Sein alter Name **Orisune** steht in den Ruinen der Hochkultur.
 - Slogan: **"Why wait for Heaven? Enlist today."** Die Kirche wirbt ernst gemeint wie auf einem Rekrutierungsplakat.
 - Bildsprache: gezeichneter Propagandaplakat-Stil mit kräftigen Farben für das ganze Spiel, heroisch mit unterschwelligem Unbehagen. Die Vietnamkrieg-Stimmung gilt nur für die Demo auf dem Dschungelplaneten. Keine einäugigen, albern wirkenden Helme.
+- Schießen: in Bewegung trifft man gut, Zielen macht mehr Schaden. Zwei Waffensätze, die Pistole hat unendlich Munition, die schwere Waffe gehört einem dauerhaft.
+- Seele ist die Seltenheitsstufe einer Waffe. Abschüsse lassen sie aufsteigen.
+- Höhepunkt: große Welle, dann das Nest mit der Brutmutter. Allein mit fünf KI-Begleitern oder zu sechst.
+- Offene, zusammenhängende Welt. Am Outpost gibt es Phasen, in der Gruppe gilt die des Gruppenleiters.
+- Ziel rund 100 Gegner, gebaut in Stufen. Aussehen nah an der Wirkung von Helldivers, aber eigene Entwürfe.
 
 ## Threads
 
@@ -29,10 +34,11 @@ Stand 2027-01-01 13:47 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | --- | --- | --- |
 | Slogan | `slogan/` | **Fertig, vom User entschieden** |
 | Namensfindung | `name/` | **Fertig**, Kirche und Planet benannt. Der Spielname bleibt vorläufig |
-| Spieldetails | `spieldetails/` | In Bewegung schießen ist der Hauptweg, Startwaffe wählbar. Nächste Frage: wie lange man die schwere Waffe hat |
+| Spieldetails | `spieldetails/` | Großer Teilstand vom User freigegeben: Ablauf, Waffen, Seele und Loot, Gegner, Outpost, Boss, Dungeon. Weiter mit Klassen und Skilltree |
+| Story und Quests | `story/` | gestartet, Grundlage ist `spieldetails/story-und-quests.md` |
 | Concept Art: Titel und Logo | `concept-art-titel/` | Bildsprache bestätigt, Favorit fürs Titelbild ist `gesamt-1.webp`. Beim Logo gefallen dem User Hände mit Flamme, Rangabzeichen mit Kirchenfenster und Wappen. Neustart mit GPT Image 2.6: 20 Logo-Konzepte liegen beim User |
 | Wissen zu Bild- und Videogeneratoren | nur lokal | Leitfaden fertig und an Concept Art gegeben |
-| Technik und Engine | `technik/` auf Branch `jam/technik` | Der User will ein echtes MMO und zweifelt an Godot. Engine, Server und Kosten werden mit mehreren Modellen neu geprüft |
+| Technik und Engine | `technik/` auf Branch `jam/technik` | Neue Empfehlung: Unreal 5.8 mit dem Server, den Unreal mitbringt, Ziel 100 Spieler je Kartenkopie. Wartet auf drei Antworten des Users |
 | 3D-Modelle | | wartet auf Engine und Concept Art |
 | Implementierung | | wartet auf Engine und Spieldetails |
 
@@ -40,6 +46,7 @@ Stand 2027-01-01 13:47 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 - Engine, Mehrspieler und Hosting.
 - Was passiert, wenn der Spielserver ausfällt? Das Spiel muss allein spielbar und für die Organisatoren prüfbar bleiben.
+- **Regeln am 2027-01-01 geändert**, siehe `docs/rule-changes-2027-01-01.md`: mindestens 15 Minuten Spielzeit, Trailer höchstens 60 Sekunden, spielbar ohne eigenes Konto und ohne Zusatzinstallation.
 - Endgültige Teilnahmebedingungen sind noch nicht veröffentlicht.
 - Wie offen Gewalt gezeigt werden darf, damit das Spiel streamtauglich bleibt.
 - Story: Was ist die Erste Maschine, und gibt es sie noch? Wo stößt der Spieler zuerst auf den Namen Orisune?

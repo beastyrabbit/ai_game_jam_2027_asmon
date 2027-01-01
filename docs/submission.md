@@ -1,5 +1,7 @@
 # Submission portal reference
 
+> **Outdated in parts.** The site changed on 2027-01-01: at least 15 minutes of gameplay, a trailer of at most 60 seconds, Twitch optional, no separate login. Read [the rule changes](rule-changes-2027-01-01.md) first. They win over this page.
+
 Snapshot of [joinaigamejam.com](https://joinaigamejam.com/#/submit) taken on 2026-12-31. The site can change at any time, and the live site and organizer announcements prevail over this document.
 
 This is a paraphrase, not the official rules. Each statement has one of two origins:
