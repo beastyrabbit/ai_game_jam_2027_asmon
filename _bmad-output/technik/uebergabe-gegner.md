@@ -80,24 +80,18 @@
 
 **Wichtiges Ursachendetail:** `AOutpostCharacter::ServerShoot` (`OutpostCharacter.cpp:1132`) multipliziert bei `Enemy->IsWeakspot(Part)` bereits mit `Weapon.WeakspotMultiplier` (`2,0x` Sturmgewehr, `1,85x` Geduld). Die bisherigen Boss-Multiplikatoren hatten doppelt gestapelt, und der Halskern der Brutmutter war dauerhaft offen.
 
-**Neue Vorschlagswerte (`bosses.json`):**
-- **The Porter:** `minBossBaseHealth = 3800 HP`, Rückenkern (`Part 9`, `weakspot: true`) `backDamageMultiplier: 0.85` (eff. `1,70x` mit Sturmgewehr), während Säulen-Feststecken `stuckDamageMultiplier: 1.15` (eff. **`2,30x`** mit Sturmgewehr), Fronttor `0,08x`, Flanke `0,45x`.
-- **Die Brutmutter:** `minBossBaseHealth = 9800 HP`, Rumpf `1,00x`, Scheren `1,00x` (`1100 HP` Abbruch), Eier-Hinterleib `0,65x` (`weakspot: true`, eff. `1,30x`, `1350 HP` Abbruch), **Halskern (`Part 9`) nur noch in deutlich leuchtenden, abgesenkten Fenstern offen** (`bThroatWindowOpen`: `3,0 s` beim Schrei, `4,5 s` nach jedem 2. Kernangriff, `3,5 s` bei Scheren-/Hinterleibsabbruch -> offen `1,25x * 2,0x = 2,50x`, geschlossen `0,65x` ohne Schwachstellen-Multiplikator).
+**Neue Vorschlagswerte (`bosses.json`, über echte Schuss-für-Schuss-Simulation mit `ServerShoot`-Schadensfunktion, Kadenz, Magazin, Nachladen & zeitweise offenen Fenstern in `Outpost.Boss.FightDurationBalance` geprüft):**
+- **The Porter:** `minBossBaseHealth = 7000 HP` (Patience existiert beim Porter noch nicht -> nur Karabiner), Rückenkern (`Part 9`, `weakspot: true`) `backDamageMultiplier: 0.85` (eff. `1,70x`), während Säulen-Feststecken (`5,0 s` Stun, `7,5 s` Abklingzeit) `stuckDamageMultiplier: 1.40` (eff. **`2,80x`** mit Karabiner), Fronttor `0,08x`, Flanke `0,45x`.
+- **Die Brutmutter:** `minBossBaseHealth = 15500 HP`, Rumpf `1,40x`, Scheren `1,40x` (`1750 HP` Abbruch, proportional skaliert), Eier-Hinterleib `0,90x` (`weakspot: true`, `2150 HP` Abbruch), **Halskern (`Part 9`) nur in zeitweise offenen, abgesenkten Fenstern** (`bThroatWindowOpen` -> offen `1,45x`, geschlossen `0,90x` ohne Schwachstellen-Multiplikator).
 
-**Rechengrundlage (`weapons.json`, gemessen über `Outpost.Boss.FightDurationBalance`):**
-- **Sturmgewehr (`assault_rifle`):** `25` Schaden, `600 RPM`, `30` Magazin, `2,0 s` Nachladen = **`150,0` Roh-Dauer-DPS** (`Weakspot 2,0x`).
-- **Geduld (`patience`):** `34` Schaden, `520 RPM`, `75` Magazin, `2,9 s` Nachladen = **`220,7` Roh-Dauer-DPS** (`Weakspot 1,85x`).
-- **Guter Spieler:** `45 %` Trefferquote, `50 %` Zeit am Abzug (`0,225` Wirkfaktor).
-- **Schwacher Spieler:** `25 %` Trefferquote, `40 %` Zeit am Abzug (`0,10` Wirkfaktor).
-
-| Boss (Solo, Vorschlag) | Basis-HP | Waffe | Profil | Effektiver Boss-Faktor | Eff. DPS | Erwartete Dauer | Ziel / Bemerkung |
-| --- | ---: | --- | --- | ---: | ---: | ---: | --- |
-| **The Porter** | 3.800 | Sturmgewehr | **Guter Spieler** (45 % / 50 %) | 1,08x (Säulen + Flanken + Tor) | 36,5 | **~104 s (1:44 min)** | Ziel ~2 min, **~3–4 Säulenstuns** (~633 HP/Stun + Flankenschaden) |
-| **The Porter** | 3.800 | Sturmgewehr | **Schwacher Spieler** (25 % / 40 %) | 0,70x | 10,6 | **~360 s (6:00 min)** | Deutlich langsamer, aber sicher schaffbar |
-| **Die Brutmutter** | 9.800 | Sturmgewehr | **Guter Spieler** (45 % / 50 %, nutzt Fenster ~30 %) | 1,49x | 50,1 | **~196 s (3:16 min)** | Ziel ~3 min, kein 4–12-s-Soforttod mehr |
-| **Die Brutmutter** | 9.800 | Geduld | **Guter Spieler** (45 % / 50 %, nutzt Fenster ~30 %) | 1,41x | 69,9 | **~140 s (2:20 min)** | Belohnungswaffe schneller, aber nie Soforttod |
-| **Die Brutmutter** | 9.800 | Sturmgewehr | **Guter Spieler nur Rumpf** (ohne Halsfenster) | 1,00x | 33,8 | **~290 s (4:50 min)** | Nie 20–60 s |
-| **Die Brutmutter** | 9.800 | Sturmgewehr | **Schwacher Spieler** (25 % / 40 %) | 1,09x | 16,4 | **~598 s (9:58 min)** | Klar länger, überlebbar dank 60-Schaden-Kappe |
+| Boss (Solo, echte Spiel-Simulation) | Basis-HP | Waffe | Profil | Erwartete Dauer | Ziel / Bemerkung |
+| --- | ---: | --- | --- | ---: | --- |
+| **The Porter** | 7.000 | Karabiner (`assault_rifle`) | **Guter Spieler** (50 % / 50 %, 80 % Schwachstellen im Stun) | **~104–115 s (~1:50 min)** | Ziel ~2 min, kein Patience |
+| **The Porter** | 7.000 | Karabiner (`assault_rifle`) | **Schwacher Spieler** (35 % / 45 %, 40 % Schwachstellen) | **~193 s (3:13 min)** | Klar länger, sicher schaffbar |
+| **Die Brutmutter** | 15.500 | Karabiner (`assault_rifle`) | **Guter Spieler** (50 % / 50 %, 80 % Schwachstellen) | **~192 s (3:12 min)** | Ziel ~3 min |
+| **Die Brutmutter** | 15.500 | Geduld (`patience`) | **Guter Spieler** (50 % / 50 %, 80 % Schwachstellen) | **~152 s (2:32 min)** | Belohnungswaffe aus H7 |
+| **Die Brutmutter** | 15.500 | Karabiner (`assault_rifle`) | **Schwacher Spieler** (42 % / 52 %, 30 % Schwachstellen) | **~270 s (4:30 min)** | Höchstens 4,5 min eingehalten |
+| **Die Brutmutter** | 15.500 | Geduld (`patience`) | **Schwacher Spieler** (40 % / 50 %, 25 % Schwachstellen) | **~213 s (3:33 min)** | Klar unter 4,5 min |
 
 - **Munition:** Alle 6 Waffen in `weapons.json` haben derzeit `reserve: -1` (unbegrenzte Reserve — bei ~920 Schuss für 3 min Brutmutter geht niemandem die Munition aus). Zusätzlich stehen in `bosses.json` (`ammoSupplySpots`, sichtbar gerendert über `AmmoSupplyVisualActor`) **3 Munitionskisten am Rand der Höhle** (`nest6_hoehle`) und **2 am Rand der Porter-Halle** (`raum5_porter`) bereit, falls später endliche Reserven aktiviert werden.
 

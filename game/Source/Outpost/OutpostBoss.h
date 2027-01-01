@@ -1098,6 +1098,9 @@ public:
 	/** Test helper: forces Porter immediately into Charging along Direction to verify pillar-impact rules. */
 	bool ForceStartChargeForTest(const FVector& Direction);
 
+	/** Test helper: ends Porter's StuckInPillar state cleanly after a simulated stun window without resetting HP. */
+	void EndPillarStunForTest();
+
 	/** Test helper: spawns Brood Mother egg clusters immediately for automated testing. */
 	int32 ForceSpawnBroodEggsForTest(int32 ParticipantCountOverride = 0);
 

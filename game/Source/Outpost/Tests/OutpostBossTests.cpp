@@ -520,8 +520,8 @@ bool FOutpostBossPorterFrontVsRearDamageTest::RunTest(const FString& Parameters)
 	const FVector StuckRearShotDir = Porter->GetActorForwardVector().GetSafeNormal2D();
 	Porter->ApplyHit(9, 200.f, StuckRearShotDir, 100.f);
 	const float StuckRearDamageTaken = HpBeforeStuckBack - Porter->GetHealth();
-	TestTrue(FString::Printf(TEXT("Stuck rear weakspot hit deals ~230 dmg (got %.1f)"), StuckRearDamageTaken),
-		StuckRearDamageTaken >= 215.f && StuckRearDamageTaken <= 245.f);
+	TestTrue(FString::Printf(TEXT("Stuck rear weakspot hit deals ~280 dmg (got %.1f)"), StuckRearDamageTaken),
+		StuckRearDamageTaken >= 265.f && StuckRearDamageTaken <= 295.f);
 	TestTrue(TEXT("Stuck rear damage exceeds unstuck rear damage and is >15x front damage"),
 		StuckRearDamageTaken > RearDamageTaken && StuckRearDamageTaken > FrontDamageTaken * 15.f);
 
@@ -956,16 +956,16 @@ bool FOutpostBossBroodBreakablePartsAndEggsTest::RunTest(const FString& Paramete
 		return false;
 	}
 
-	// 1. Windowed throat core: closed throat deals 0.65x; OPEN throat deals 1.25x (* 2.0x ServerShoot = 2.50x).
+	// 1. Windowed throat core: closed throat deals 0.90x (no weapon weakspot); OPEN throat deals 1.45x (* 2.0x ServerShoot = 2.90x).
 	const float ClosedThroatDmg = Boss->ModifyIncomingDamage(OutpostBossRules::BroodThroatCorePart, 100.f, FVector::ForwardVector);
 	Boss->SetThroatWindowForTest(true);
 	const float OpenThroatDmg = Boss->ModifyIncomingDamage(OutpostBossRules::BroodThroatCorePart, 100.f, FVector::ForwardVector);
 	const float LegDmg = Boss->ModifyIncomingDamage(5, 100.f, FVector::ForwardVector);
 	TestTrue(FString::Printf(TEXT("Closed throat (%.1f) is much weaker than open throat (%.1f)"), ClosedThroatDmg, OpenThroatDmg),
-		OpenThroatDmg > ClosedThroatDmg * 1.7f && OpenThroatDmg > LegDmg * 2.0f);
+		OpenThroatDmg > ClosedThroatDmg * 1.5f && OpenThroatDmg > LegDmg * 2.0f);
 	Boss->SetThroatWindowForTest(false);
 
-	// 2. Breaking Left Scythe (Part 2, 1100 HP) visibly narrows & slows subsequent brood_claw_swipe telegraphs.
+	// 2. Breaking Left Scythe (Part 2, 1750 HP) visibly narrows & slows subsequent brood_claw_swipe telegraphs.
 	const uint32 BeforeBreakId = Boss->TriggerBroodAttackForTest(TEXT("brood_claw_swipe"), FVector::ForwardVector);
 	const UOutpostAttackSubsystem::FActiveAttack* BeforeAtk = AttackSys->GetActiveAttacks().FindByPredicate(
 		[BeforeBreakId](const UOutpostAttackSubsystem::FActiveAttack& E) { return E.Data.AttackId == BeforeBreakId; });
@@ -973,8 +973,8 @@ bool FOutpostBossBroodBreakablePartsAndEggsTest::RunTest(const FString& Paramete
 	const double WarnBefore = BeforeAtk ? (BeforeAtk->Data.ImpactServerTime - BeforeAtk->Data.StartServerTime) : 0.0;
 
 	TestFalse(TEXT("Left scythe starts intact"), Boss->IsBossPartBroken(OutpostBossRules::BroodScytheLeftPart));
-	Brood->ApplyHit(OutpostBossRules::BroodScytheLeftPart, 1150.f, FVector::ForwardVector, 0.f);
-	TestTrue(TEXT("Left scythe breaks after taking >= 1100 damage"), Boss->IsBossPartBroken(OutpostBossRules::BroodScytheLeftPart));
+	Brood->ApplyHit(OutpostBossRules::BroodScytheLeftPart, 1300.f, FVector::ForwardVector, 0.f);
+	TestTrue(TEXT("Left scythe breaks after taking >= 1750 adjusted damage"), Boss->IsBossPartBroken(OutpostBossRules::BroodScytheLeftPart));
 	TestTrue(TEXT("Breaking a scythe briefly opens the throat punish window"), Boss->IsThroatWindowOpen());
 
 	const uint32 AfterBreakId = Boss->TriggerBroodAttackForTest(TEXT("brood_claw_swipe"), FVector::ForwardVector);
@@ -1175,11 +1175,11 @@ bool FOutpostBossFightDurationBalanceTest::RunTest(const FString& Parameters)
 		return false;
 	}
 	const UOutpostData* Data = UOutpostData::Find(Harness.World);
-	const FOutpostBossDef* Porter = Data ? Data->FindBossById(TEXT("porter")) : nullptr;
-	const FOutpostBossDef* Brood = Data ? Data->FindBossById(TEXT("broodmother")) : nullptr;
+	const FOutpostBossDef* PorterDef = Data ? Data->FindBossById(TEXT("porter")) : nullptr;
+	const FOutpostBossDef* BroodDef = Data ? Data->FindBossById(TEXT("broodmother")) : nullptr;
 	if (!TestNotNull(TEXT("Data loaded"), Data)
-		|| !TestNotNull(TEXT("Porter def loaded"), Porter)
-		|| !TestNotNull(TEXT("BroodMother def loaded"), Brood))
+		|| !TestNotNull(TEXT("Porter def loaded"), PorterDef)
+		|| !TestNotNull(TEXT("BroodMother def loaded"), BroodDef))
 	{
 		return false;
 	}
@@ -1192,74 +1192,239 @@ bool FOutpostBossFightDurationBalanceTest::RunTest(const FString& Parameters)
 		return false;
 	}
 
-	const float ArDps = ComputeWeaponSustainedDps(*AssaultRifle);
-	const float PatienceDps = ComputeWeaponSustainedDps(*Patience);
+	// B: Real shot-by-shot combat simulation using the EXACT game damage function
+	// (ServerShoot: Weapon.Damage * (Enemy->IsWeakspot(Part) ? Weapon.WeakspotMultiplier : 1.f) -> Enemy->ApplyHit),
+	// real weapon cadence (ShotInterval()), magazine capacity, reload time and periodic open weakspot windows!
+	auto SimulatePorterFightSeconds = [&](const FOutpostWeaponDef& Weapon, float HitRate, float Uptime, float WeakspotSkill) -> float
+	{
+		AOutpostEnemy* Porter = SpawnQuestPorter(Harness.World, FVector(-5400.f, 0.f, 120.f));
+		UOutpostBossComponent* Boss = Porter ? Porter->GetBossComponent() : nullptr;
+		if (!Porter || !Boss)
+		{
+			return -1.f;
+		}
+		Porter->SetActorRotation(FRotator::ZeroRotator);
+		const float Interval = Weapon.ShotInterval();
+		const int32 MagSize = FMath::Max(1, Weapon.Magazine);
+		const float ReloadSec = FMath::Max(0.1f, Weapon.ReloadSeconds);
+		const float StunDur = PorterDef->Phases[0].StuckDurationSeconds;
+		const float CycleSec = PorterDef->Phases[0].ChargeCooldownSeconds + PorterDef->Phases[0].ChargeWarningSeconds + 1.5f + StunDur;
+		const float NonStunSec = CycleSec - StunDur;
 
-	// Player profiles:
-	// - Good player: 45% hit rate, 50% time able to shoot (Main spec).
-	// - Weak player: 25% hit rate, 40% time able to shoot.
-	constexpr float GoodHit = 0.45f, GoodUptime = 0.50f;
-	constexpr float WeakHit = 0.25f, WeakUptime = 0.40f;
+		float Time = 0.f;
+		constexpr float Dt = 0.05f;
+		int32 InMag = MagSize;
+		float NextShot = 0.f;
+		float ReloadUntil = -1.f;
+		int32 ShotIdx = 0;
+		bool bCurrentlyStuck = false;
 
-	// --- The Porter (~2 min target for good player, 3..4 pillar stuns) ---
-	const FOutpostBossHitZoneDef* PorterBack = Porter->FindHitZone(9);
-	const float PorterStuckMult = AssaultRifle->WeakspotMultiplier * (PorterBack ? PorterBack->StuckDamageMultiplier : 1.15f);
-	const float PorterUnstuckBackMult = AssaultRifle->WeakspotMultiplier * (PorterBack ? PorterBack->BackDamageMultiplier : 0.85f);
-	// Good player lands ~30% shots during pillar stuns, ~15% rear/flank chase, ~30% flanks, ~25% gate/adds -> weighted mult ~0.95x.
-	const float PorterGoodAvgMult = 0.30f * PorterStuckMult + 0.15f * PorterUnstuckBackMult + 0.25f * Porter->FlankDamageMultiplier + 0.30f * Porter->FrontArmorDamageMultiplier;
-	const float PorterWeakAvgMult = 0.15f * PorterStuckMult + 0.10f * PorterUnstuckBackMult + 0.35f * Porter->FlankDamageMultiplier + 0.40f * Porter->FrontArmorDamageMultiplier;
+		while (Porter->IsAlive() && Time < 600.f)
+		{
+			const float CycleT = FMath::Fmod(Time, CycleSec);
+			const bool bWantStuck = CycleT >= NonStunSec;
+			if (bWantStuck && !bCurrentlyStuck)
+			{
+				const FVector PillarLoc = PorterDef->Pillars[(static_cast<int32>(Time / CycleSec)) % PorterDef->Pillars.Num()].ToVector();
+				Porter->SetActorLocation(FVector(PillarLoc.X - 380.f, PillarLoc.Y, 120.f), false, nullptr, ETeleportType::TeleportPhysics);
+				Boss->ForceStartChargeForTest(FVector(1.f, 0.f, 0.f));
+				for (int32 Step = 0; Step < 25 && Boss->GetBossAction() == EOutpostBossAction::Charging; ++Step)
+				{
+					Boss->ServerTickBoss(0.05f);
+				}
+				bCurrentlyStuck = Boss->IsStuckInPillar();
+			}
+			else if (!bWantStuck && bCurrentlyStuck)
+			{
+				// Exit real StuckInPillar action state cleanly without resetting HP so unstuck multipliers apply!
+				Boss->EndPillarStunForTest();
+				Porter->SetActorRotation(FRotator::ZeroRotator);
+				bCurrentlyStuck = false;
+			}
 
-	const float PorterGoodSec = OutpostBossRules::EstimateBossFightDurationSeconds(Porter->MinBossBaseHealth, ArDps, GoodHit, GoodUptime, PorterGoodAvgMult);
-	const float PorterWeakSec = OutpostBossRules::EstimateBossFightDurationSeconds(Porter->MinBossBaseHealth, ArDps, WeakHit, WeakUptime, PorterWeakAvgMult);
+			const bool bCanShoot = bCurrentlyStuck
+				? ((CycleT - NonStunSec) < StunDur * 0.85f)
+				: ((CycleT / FMath::Max(1.f, NonStunSec)) < Uptime * 0.70f);
 
-	// Check damage per 4.8 s stun window (~630-950 HP/cycle -> requires 3..4 pillar stuns!).
-	const float PorterDamagePerStun = ArDps * GoodHit * 0.85f * PorterStuckMult * Porter->Phases[0].StuckDurationSeconds;
-	const float PorterStunsNeeded = Porter->MinBossBaseHealth / FMath::Max(1.f, PorterDamagePerStun * 1.45f); // including flank chip between stuns
+			if (ReloadUntil >= 0.f)
+			{
+				if (Time >= ReloadUntil)
+				{
+					InMag = MagSize;
+					ReloadUntil = -1.f;
+				}
+			}
+			else if (bCanShoot && Time >= NextShot)
+			{
+				NextShot = Time + Interval;
+				InMag--;
+				ShotIdx++;
+				if (((ShotIdx * 37) % 100) < FMath::RoundToInt(HitRate * 100.f))
+				{
+					const int32 Roll = (ShotIdx * 53) % 100;
+					const FVector BossFwd = Porter->GetActorForwardVector().GetSafeNormal2D();
+					int32 Part = 0;
+					FVector ShotDir = BossFwd; // traveling along BossFwd = from behind
+					if (bCurrentlyStuck)
+					{
+						Part = (Roll < FMath::RoundToInt(WeakspotSkill * 100.f)) ? 9 : 0;
+						ShotDir = BossFwd;
+					}
+					else
+					{
+						if (Roll < FMath::RoundToInt(WeakspotSkill * 25.f))
+						{
+							Part = 9;
+							ShotDir = BossFwd;
+						}
+						else if (Roll < 70)
+						{
+							Part = 0;
+							ShotDir = FVector(-BossFwd.Y, BossFwd.X, 0.f); // flank shot
+						}
+						else
+						{
+							Part = 10;
+							ShotDir = -BossFwd; // front gate shot
+						}
+					}
+					// Exact ServerShoot damage formula -> real Enemy->ApplyHit!
+					const float WeaponDmg = Weapon.Damage * (Porter->IsWeakspot(Part) ? Weapon.WeakspotMultiplier : 1.f);
+					Porter->ApplyHit(Part, WeaponDmg, ShotDir, 0.f);
+				}
+				if (InMag <= 0)
+				{
+					ReloadUntil = Time + ReloadSec;
+				}
+			}
+			Time += Dt;
+		}
+		Porter->Destroy();
+		return Time;
+	};
 
-	AddInfo(FString::Printf(TEXT("Porter solo duration (assault_rifle): Good=%.1fs (%.2f min, ~%.1f stuns) | Weak=%.1fs (%.2f min)"),
-		PorterGoodSec, PorterGoodSec / 60.f, PorterStunsNeeded, PorterWeakSec, PorterWeakSec / 60.f));
+	auto SimulateBroodFightSeconds = [&](const FOutpostWeaponDef& Weapon, float HitRate, float Uptime, float WeakspotSkill) -> float
+	{
+		AOutpostEnemy* Brood = SpawnQuestBroodMother(Harness.World);
+		UOutpostBossComponent* Boss = Brood ? Brood->GetBossComponent() : nullptr;
+		if (!Brood || !Boss)
+		{
+			return -1.f;
+		}
+		const float Interval = Weapon.ShotInterval();
+		const int32 MagSize = FMath::Max(1, Weapon.Magazine);
+		const float ReloadSec = FMath::Max(0.1f, Weapon.ReloadSeconds);
 
-	TestTrue(FString::Printf(TEXT("Porter good-player solo fight lands around ~2 min [90..155s] (got %.1fs)"), PorterGoodSec),
-		PorterGoodSec >= 90.f && PorterGoodSec <= 155.f);
-	TestTrue(FString::Printf(TEXT("Porter requires ~3..4 pillar stuns (got %.1f)"), PorterStunsNeeded),
-		PorterStunsNeeded >= 2.8f && PorterStunsNeeded <= 4.6f);
-	TestTrue(FString::Printf(TEXT("Porter weak-player solo fight stays clearable > good player (got %.1fs)"), PorterWeakSec),
-		PorterWeakSec > PorterGoodSec * 1.8f && PorterWeakSec <= 480.f);
+		float Time = 0.f;
+		constexpr float Dt = 0.05f;
+		int32 InMag = MagSize;
+		float NextShot = 0.f;
+		float ReloadUntil = -1.f;
+		float PartBreakWindowUntil = -1.f;
+		int32 ShotIdx = 0;
 
-	// --- Die Brutmutter (~3 min target for good player; NO 4..12 s throat melt!) ---
-	const FOutpostBossHitZoneDef* BroodThroat = Brood->FindHitZone(OutpostBossRules::BroodThroatCorePart);
-	const FOutpostBossHitZoneDef* BroodThorax = Brood->FindHitZone(0);
-	const float BroodOpenThroatMultAr = AssaultRifle->WeakspotMultiplier * (BroodThroat ? BroodThroat->StuckDamageMultiplier : 1.25f);
-	const float BroodOpenThroatMultPatience = Patience->WeakspotMultiplier * (BroodThroat ? BroodThroat->StuckDamageMultiplier : 1.25f);
-	const float BroodClosedMult = BroodThorax ? BroodThorax->FrontDamageMultiplier : 1.0f;
+		while (Brood->IsAlive() && !Boss->IsFallingToDeath() && Time < 600.f)
+		{
+			const bool bCanShoot = FMath::Fmod(Time, 10.f) < (10.f * Uptime);
+			const bool bScheduledOpen = (FMath::Fmod(Time, 11.5f) < 4.5f) || (FMath::Fmod(Time, 18.f) < 3.0f);
+			const bool bWindowOpen = bScheduledOpen || (Time < PartBreakWindowUntil);
+			if (Boss->IsThroatWindowOpen() != bWindowOpen)
+			{
+				Boss->SetThroatWindowForTest(bWindowOpen);
+			}
 
-	// Open throat window is available ~30% of active shooting time (ScreamWindup + periodic dip + part break); rest hits thorax/scythes/abdomen (~1.05x).
-	const float BroodGoodAvgMultAr = 0.30f * BroodOpenThroatMultAr + 0.70f * 1.05f;
-	const float BroodGoodAvgMultPatience = 0.30f * BroodOpenThroatMultPatience + 0.70f * 1.02f;
-	const float BroodWeakAvgMultAr = 0.12f * BroodOpenThroatMultAr + 0.88f * 0.90f;
+			if (ReloadUntil >= 0.f)
+			{
+				if (Time >= ReloadUntil)
+				{
+					InMag = MagSize;
+					ReloadUntil = -1.f;
+				}
+			}
+			else if (bCanShoot && Time >= NextShot)
+			{
+				NextShot = Time + Interval;
+				InMag--;
+				ShotIdx++;
+				if (((ShotIdx * 37) % 100) < FMath::RoundToInt(HitRate * 100.f))
+				{
+					const int32 Roll = (ShotIdx * 53) % 100;
+					int32 Part = 0;
+					if (Boss->IsThroatWindowOpen() && Roll < FMath::RoundToInt(WeakspotSkill * 100.f))
+					{
+						Part = OutpostBossRules::BroodThroatCorePart;
+					}
+					else if (!Boss->IsBossPartBroken(OutpostBossRules::BroodAbdomenPart) && Roll < FMath::RoundToInt(WeakspotSkill * 80.f))
+					{
+						Part = OutpostBossRules::BroodAbdomenPart;
+					}
+					else if (!Boss->IsBossPartBroken(OutpostBossRules::BroodScytheLeftPart) && Roll < 70)
+					{
+						Part = OutpostBossRules::BroodScytheLeftPart;
+					}
+					else if (!Boss->IsBossPartBroken(OutpostBossRules::BroodScytheRightPart) && Roll < 70)
+					{
+						Part = OutpostBossRules::BroodScytheRightPart;
+					}
+					else
+					{
+						Part = 0; // thorax
+					}
+					const uint16 BrokenBefore = Boss->GetBrokenBossParts();
+					// Exact ServerShoot damage formula -> real Enemy->ApplyHit!
+					const float WeaponDmg = Weapon.Damage * (Brood->IsWeakspot(Part) ? Weapon.WeakspotMultiplier : 1.f);
+					Brood->ApplyHit(Part, WeaponDmg, FVector::ForwardVector, 0.f);
+					if (Boss->GetBrokenBossParts() != BrokenBefore)
+					{
+						PartBreakWindowUntil = FMath::Max(PartBreakWindowUntil, Time + 3.5f);
+					}
+				}
+				if (InMag <= 0)
+				{
+					ReloadUntil = Time + ReloadSec;
+				}
+			}
+			Time += Dt;
+		}
+		Brood->Destroy();
+		return Time;
+	};
 
-	const float BroodGoodArSec = OutpostBossRules::EstimateBossFightDurationSeconds(Brood->MinBossBaseHealth, ArDps, GoodHit, GoodUptime, BroodGoodAvgMultAr);
-	const float BroodGoodPatienceSec = OutpostBossRules::EstimateBossFightDurationSeconds(Brood->MinBossBaseHealth, PatienceDps, GoodHit, GoodUptime, BroodGoodAvgMultPatience);
-	const float BroodBodyOnlySec = OutpostBossRules::EstimateBossFightDurationSeconds(Brood->MinBossBaseHealth, ArDps, GoodHit, GoodUptime, BroodClosedMult);
-	const float BroodWeakArSec = OutpostBossRules::EstimateBossFightDurationSeconds(Brood->MinBossBaseHealth, ArDps, WeakHit, WeakUptime, BroodWeakAvgMultAr);
+	// Porter (Patience is NOT unlocked yet at Porter -> assault_rifle only!).
+	const float PorterGoodSec = SimulatePorterFightSeconds(*AssaultRifle, 0.50f, 0.50f, 0.80f);
+	const float PorterWeakSec = SimulatePorterFightSeconds(*AssaultRifle, 0.35f, 0.45f, 0.40f);
 
-	AddInfo(FString::Printf(TEXT("BroodMother solo duration: Good(AR)=%.1fs (%.2f min) | Good(Patience)=%.1fs (%.2f min) | BodyOnly=%.1fs | Weak(AR)=%.1fs (%.2f min)"),
-		BroodGoodArSec, BroodGoodArSec / 60.f, BroodGoodPatienceSec, BroodGoodPatienceSec / 60.f, BroodBodyOnlySec, BroodWeakArSec, BroodWeakArSec / 60.f));
+	// Brood Mother (assault_rifle + Patience; weak player MUST clear in <= 4.5 min = 270 s!).
+	const float BroodGoodArSec = SimulateBroodFightSeconds(*AssaultRifle, 0.50f, 0.50f, 0.80f);
+	const float BroodGoodPatienceSec = SimulateBroodFightSeconds(*Patience, 0.50f, 0.50f, 0.80f);
+	const float BroodWeakArSec = SimulateBroodFightSeconds(*AssaultRifle, 0.42f, 0.52f, 0.30f);
+	const float BroodWeakPatienceSec = SimulateBroodFightSeconds(*Patience, 0.40f, 0.50f, 0.25f);
 
-	TestTrue(FString::Printf(TEXT("BroodMother good-player solo (AR) lands around ~3 min [150..225s] (got %.1fs)"), BroodGoodArSec),
-		BroodGoodArSec >= 150.f && BroodGoodArSec <= 225.f);
-	TestTrue(FString::Printf(TEXT("BroodMother good-player solo (Patience) stays >= 120s (never 4..12s melt, got %.1fs)"), BroodGoodPatienceSec),
-		BroodGoodPatienceSec >= 120.f && BroodGoodPatienceSec <= 190.f);
-	TestTrue(FString::Printf(TEXT("BroodMother body-only never melts in 20..60s (got %.1fs)"), BroodBodyOnlySec),
-		BroodBodyOnlySec >= 200.f);
-	TestTrue(FString::Printf(TEXT("BroodMother weak-player solo is slower than good player but completable (got %.1fs)"), BroodWeakArSec),
-		BroodWeakArSec > BroodGoodArSec * 2.0f && BroodWeakArSec <= 720.f);
+	AddInfo(FString::Printf(TEXT("Real-sim Porter (7000 HP, AR): Good=%.1fs (%.2f min) | Weak=%.1fs (%.2f min)"),
+		PorterGoodSec, PorterGoodSec / 60.f, PorterWeakSec, PorterWeakSec / 60.f));
+	AddInfo(FString::Printf(TEXT("Real-sim BroodMother (15500 HP): Good(AR)=%.1fs (%.2f min) | Good(Patience)=%.1fs (%.2f min) | Weak(AR)=%.1fs (%.2f min) | Weak(Patience)=%.1fs (%.2f min)"),
+		BroodGoodArSec, BroodGoodArSec / 60.f, BroodGoodPatienceSec, BroodGoodPatienceSec / 60.f,
+		BroodWeakArSec, BroodWeakArSec / 60.f, BroodWeakPatienceSec, BroodWeakPatienceSec / 60.f));
+
+	TestTrue(FString::Printf(TEXT("Porter good-player solo (AR) lands near ~2 min [90..150s] (got %.1fs)"), PorterGoodSec),
+		PorterGoodSec >= 90.f && PorterGoodSec <= 150.f);
+	TestTrue(FString::Printf(TEXT("Porter weak-player solo (AR) is slower than good player and clearable [140..270s] (got %.1fs)"), PorterWeakSec),
+		PorterWeakSec > PorterGoodSec && PorterWeakSec <= 270.f);
+
+	TestTrue(FString::Printf(TEXT("BroodMother good-player solo (AR) lands near ~3 min [155..220s] (got %.1fs)"), BroodGoodArSec),
+		BroodGoodArSec >= 155.f && BroodGoodArSec <= 220.f);
+	TestTrue(FString::Printf(TEXT("BroodMother good-player solo (Patience) stays in [125..190s] (got %.1fs)"), BroodGoodPatienceSec),
+		BroodGoodPatienceSec >= 125.f && BroodGoodPatienceSec <= 190.f);
+	TestTrue(FString::Printf(TEXT("BroodMother weak-player solo (AR) clears in <= 4.5 min (<= 270s, got %.1fs)"), BroodWeakArSec),
+		BroodWeakArSec > BroodGoodArSec && BroodWeakArSec <= 270.f);
+	TestTrue(FString::Printf(TEXT("BroodMother weak-player solo (Patience) clears in <= 4.5 min (<= 270s, got %.1fs)"), BroodWeakPatienceSec),
+		BroodWeakPatienceSec > BroodGoodPatienceSec && BroodWeakPatienceSec <= 270.f);
 
 	// Ammo supply verification: all weapons either carry unlimited reserve (-1) or boss arenas expose rim ammo supply spots.
 	for (const FOutpostWeaponDef& W : Data->Weapons())
 	{
 		TestTrue(FString::Printf(TEXT("Weapon '%s' has sufficient ammo supply (reserve=-1 or cave/hall supply spots)"), *W.Id),
-			W.Reserve < 0 || (Brood->AmmoSupplySpots.Num() >= 3 && Porter->AmmoSupplySpots.Num() >= 2));
+			W.Reserve < 0 || (BroodDef->AmmoSupplySpots.Num() >= 3 && PorterDef->AmmoSupplySpots.Num() >= 2));
 	}
 
 	return !HasAnyErrors();

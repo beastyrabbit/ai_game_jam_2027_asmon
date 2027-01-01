@@ -1401,6 +1401,15 @@ bool UOutpostBossComponent::ForceStartChargeForTest(const FVector& Direction)
 	return true;
 }
 
+void UOutpostBossComponent::EndPillarStunForTest()
+{
+	if (BossState.Action == EOutpostBossAction::StuckInPillar)
+	{
+		const double Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
+		SetBossAction(EOutpostBossAction::Stalking, Now);
+	}
+}
+
 void UOutpostBossComponent::ExecutePorterChargeStep(
 	const FOutpostBossDef& Def,
 	const FOutpostBossPhaseDef& Phase,
