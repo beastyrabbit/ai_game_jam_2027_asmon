@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 12:54 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 13:00 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -17,7 +17,7 @@ Stand 2027-01-01 12:54 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 - Allein komplett durchspielbar, trotzdem spürt man andere Spieler.
 - Die Welt groß denken, für den Jam mit der Befreiung des Gebäudes anfangen.
 - Slogan: **"Why wait for Heaven? Enlist today."** Die Kirche wirbt ernst gemeint wie auf einem Rekrutierungsplakat.
-- Bildsprache: gezeichneter Retro-Propagandastil in kräftigem Rot, Cremeweiß und dunklem Petrol, Vietnamkrieg-Stimmung im außerirdischen Dschungel, heroisch mit unterschwelligem Unbehagen. Keine einäugigen, albern wirkenden Helme.
+- Bildsprache: gezeichneter Propagandaplakat-Stil mit kräftigen Farben für das ganze Spiel, heroisch mit unterschwelligem Unbehagen. Die Vietnamkrieg-Stimmung gilt nur für die Demo auf dem Dschungelplaneten. Keine einäugigen, albern wirkenden Helme.
 
 ## Threads
 
@@ -26,7 +26,7 @@ Stand 2027-01-01 12:54 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Slogan | `slogan/` | **Fertig, vom User entschieden** |
 | Namensfindung | `name/` | Zweite Runde mit mehreren Modellen läuft |
 | Spieldetails | `spieldetails/` | Erste Frage gestellt: Schießen mit der Einstiegswaffe. Wartet auf den User |
-| Concept Art: Titel und Logo | `concept-art-titel/` | Bildsprache vom User bestätigt. Titelbild und Bildzeichen ohne Schrift in Arbeit |
+| Concept Art: Titel und Logo | `concept-art-titel/` | Bildsprache bestätigt, Favorit fürs Titelbild ist `gesamt-1.webp`. Logo noch offen |
 | Wissen zu Bild- und Videogeneratoren | nur lokal | Läuft. Hilft Concept Art, 3D-Modellen und Trailer |
 | Technik und Engine | `technik/` auf Branch `jam/technik` | Empfehlung Godot 4.8 mit offenen Karten für etwa 8 Spieler, Alternative Unreal 5.8. Wartet auf drei Antworten des Users |
 | 3D-Modelle | | wartet auf Engine und Concept Art |
