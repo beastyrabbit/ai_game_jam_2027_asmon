@@ -62,10 +62,10 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 
 | Schritt | Voraussetzung | Stand |
 | --- | --- | --- |
-| 3D: Läufer A1, Sturmgewehr, Dienstpistole | Läufer vom User gewählt, Blender vorhanden | **startet jetzt** |
-| 3D: Spare und Trupp | Einzelansichten nach `trupp-06.png` | wartet auf Concept Art |
-| 3D: Spucker A4, The Porter aus A3 | Richtung gefällt dem User, Einzelansichten | wartet auf Concept Art |
-| 3D: Hirte und Schütze | User wählt eine Richtung aus `volk-01.webp` | wartet auf den User |
+| 3D: Läufer A1, Sturmgewehr, Dienstpistole | Läufer vom User gewählt, Blender vorhanden | **läuft** |
+| 3D: Spare und Trupp | Einzelansichten nach `trupp-06.png` | danach, Ansichten macht der 3D-Thread |
+| 3D: Spucker A4, The Porter aus A3 | Richtung gefällt dem User, Einzelansichten | danach, Ansichten macht der 3D-Thread |
+| 3D: Hirte und Schütze | Aussehen geklärt, ein kluges Volk oder mehrere | wird gerade mit dem User besprochen |
 | 3D: Baukasten für Post Relief und Nest | Bilder der Welt bestätigt, Maße aus `raeume.md` | nach den ersten Gegnermodellen |
 | Schießraum spielen | Unreal ist gebaut | Bau läuft |
 | Implementierung des Kerns | Schießraum gefällt dem User, Testszene besteht | wartet auf den Schießraum |

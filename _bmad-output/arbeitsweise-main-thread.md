@@ -29,6 +29,7 @@ Vorgabe des Users vom 2027-01-01: Ist etwas fertig, beginnt der nächste Schritt
 - **Einzelne fertige Teile reichen.** Die Umsetzung wartet nicht auf das ganze Thema. Ein bestätigter Gegner geht sofort an die 3D-Modelle, auch wenn andere noch offen sind.
 - **Offene Fragen halten nur das auf, was von ihnen abhängt.** Alles andere läuft mit einer notierten Annahme weiter.
 - Nach jeder Übergabe und bei jeder Kontrolle geht Main die Tabelle "Nächste Schritte" in `main-status.md` durch, startet alles Freie und trägt den Grund ein, wenn etwas wartet.
+- **Gespräche haben Vorrang.** Spricht der User in einem Fachthread, bekommt dieser keine Umsetzungsarbeit dazwischen. Die geht in einen eigenen Arbeitsthread, und der Fachthread bleibt offen.
 
 ## Nichts geht verloren
 
