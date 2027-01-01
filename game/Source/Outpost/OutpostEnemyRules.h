@@ -114,6 +114,15 @@ namespace OutpostEnemyRules
 		return DistanceCm <= Limit;
 	}
 
+	/**
+	 * Ranged attackers only claim an attack slot when inside actual weapon range, with clear LOS,
+	 * and genuinely ready to engage (never from 70 m away or while hiding/repositioning/on long cooldown).
+	 */
+	inline bool ShouldHoldRangedAttackSlot(float DistanceCm, float MaxAttackRangeCm, bool bHasLineOfSight, bool bReadyToEngage)
+	{
+		return bHasLineOfSight && bReadyToEngage && MaxAttackRangeCm > 0.f && DistanceCm <= MaxAttackRangeCm;
+	}
+
 	inline double ComputePathFailureCooldown(int32 ConsecutiveFailures, double StaggerSeconds)
 	{
 		const int32 Steps = FMath::Max(0, ConsecutiveFailures - 1);
@@ -208,8 +217,17 @@ namespace OutpostEnemyRules
 	/** Default health fraction restored when a Shepherd completes a revival. */
 	inline constexpr float DefaultReviveHealthFraction = 0.65f;
 
+	/** Maximum times a single enemy can ever be revived so waves always terminate cleanly. */
+	inline constexpr int32 MaxRevivesPerEnemy = 1;
+
+	/** Maximum corpse age in seconds eligible for revival (older corpses cannot be raised). */
+	inline constexpr double MaxCorpseReviveAgeSeconds = 20.0;
+
 	/** Minimum distance a Shooter must relocate when changing cover positions after a burst. */
 	inline constexpr float MinShooterRepositionDistanceCm = 450.f;
+
+	/** Timeout for a Shooter stuck waiting/peeking without a clean firing angle before changing tactics. */
+	inline constexpr double ShooterPhaseTimeoutSeconds = 3.5;
 
 	inline int32 CountBrokenLimbs(uint16 BrokenPartsMask, int32 FirstLimbBit, int32 EndLimbBit)
 	{
@@ -240,10 +258,25 @@ namespace OutpostEnemyRules
 		return bDefCanRevive && bCapsuleIntact;
 	}
 
-	/** Dismembered bodies and other Shepherds can never be revived. */
-	inline bool CanCorpseBeRevived(bool bDead, bool bDismembered, bool bTargetIsShepherd, bool bAlreadyClaimedByReviver)
+	/**
+	 * Dismembered bodies, other Shepherds, already-revived enemies (ReviveCount >= 1),
+	 * and corpses older than 20 seconds can never be revived.
+	 */
+	inline bool CanCorpseBeRevived(
+		bool bDead,
+		bool bDismembered,
+		bool bTargetIsShepherd,
+		bool bAlreadyClaimedByReviver,
+		int32 ReviveCount = 0,
+		double CorpseAgeSeconds = 0.0)
 	{
-		return bDead && !bDismembered && !bTargetIsShepherd && !bAlreadyClaimedByReviver;
+		return bDead
+			&& !bDismembered
+			&& !bTargetIsShepherd
+			&& !bAlreadyClaimedByReviver
+			&& ReviveCount < MaxRevivesPerEnemy
+			&& CorpseAgeSeconds >= 0.0
+			&& CorpseAgeSeconds <= MaxCorpseReviveAgeSeconds;
 	}
 
 	inline bool ShouldShooterReposition(int32 ShotsFromCurrentSpot, int32 ShotsBeforeReposition)

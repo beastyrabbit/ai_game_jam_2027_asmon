@@ -31,6 +31,11 @@ static TAutoConsoleVariable<int32> CVarMaxRepathsPerTick(
 	16,
 	TEXT("Maximum synchronous NavMesh path queries issued per server tick across all enemies"));
 
+static TAutoConsoleVariable<int32> CVarMaxCoverSearchesPerTick(
+	TEXT("outpost.MaxCoverSearchesPerTick"),
+	8,
+	TEXT("Maximum cover searches issued per server tick across all shooters"));
+
 namespace
 {
 	constexpr float SpatialGridCellSizeCm = 300.f;
@@ -47,10 +52,12 @@ namespace
 		TWeakObjectPtr<UWorld> World;
 		uint64 Frame = MAX_uint64;
 		double WorldTime = -1.0;
+		uint32 RefreshCount = 0;
 		TArray<AOutpostCharacter*> LivingPlayers;
 		TArray<AOutpostEnemy*> FallenEnemies;
 		TMap<FIntPoint, TArray<AOutpostEnemy*>> EnemyGrid;
 		int32 RepathsThisTick = 0;
+		int32 CoverSearchesThisTick = 0;
 
 		void RefreshIfNeeded(UWorld* InWorld)
 		{
@@ -63,13 +70,28 @@ namespace
 			{
 				return;
 			}
+			const bool bWorldChanged = World.Get() != InWorld;
 			World = InWorld;
 			Frame = GFrameCounter;
 			WorldTime = Now;
+			RefreshCount++;
 			RepathsThisTick = 0;
+			CoverSearchesThisTick = 0;
 			LivingPlayers.Reset();
 			FallenEnemies.Reset();
-			EnemyGrid.Reset();
+
+			// Reuse TArray bucket allocations across frames instead of reallocating every tick; prune periodically.
+			if (bWorldChanged || (RefreshCount % 300 == 0))
+			{
+				EnemyGrid.Reset();
+			}
+			else
+			{
+				for (TPair<FIntPoint, TArray<AOutpostEnemy*>>& Pair : EnemyGrid)
+				{
+					Pair.Value.Reset();
+				}
+			}
 
 			for (TActorIterator<AOutpostCharacter> It(InWorld); It; ++It)
 			{
@@ -84,7 +106,7 @@ namespace
 				{
 					EnemyGrid.FindOrAdd(ToGridCell(It->GetActorLocation())).Add(*It);
 				}
-				else if (!It->IsDismembered())
+				else if (!It->IsDismembered() && It->GetReviveCount() < OutpostEnemyRules::MaxRevivesPerEnemy)
 				{
 					FallenEnemies.Add(*It);
 				}
@@ -254,14 +276,6 @@ void AOutpostEnemy::ConfigureVisualSilhouette()
 		SetPart(AccessoryPart, FTransform(FRotator(-12.f, 0.f, 0.f), FVector(-26.f, 0.f, 44.f), FVector(0.86f, 0.72f, 0.62f)), true, true);
 		OutpostShapes::SetColor(Parts[AccessoryPart].Mesh, Accent);
 	}
-	else if (D.VisualStyle.Equals(TEXT("beetle_spores"), ESearchCase::IgnoreCase))
-	{
-		// Distinct data-only 5th form: elevated armored carapace with broad glowing spore cluster.
-		SetPart(BodyPart, FTransform(FRotator::ZeroRotator, FVector(0.f, 0.f, 6.f), FVector(1.38f, 0.95f, 0.74f)), true, true);
-		SetPart(FirstPlate + 2, FTransform(FRotator(10.f, 0.f, 0.f), FVector(-12.f, 0.f, 38.f), FVector(1.10f, 0.86f, 0.42f)), true, true);
-		SetPart(AccessoryPart, FTransform(FRotator::ZeroRotator, FVector(-10.f, 0.f, 66.f), FVector(0.68f, 0.88f, 0.54f)), true, true);
-		OutpostShapes::SetColor(Parts[AccessoryPart].Mesh, Accent);
-	}
 	else if (D.VisualStyle.Equals(TEXT("humanoid_staff"), ESearchCase::IgnoreCase))
 	{
 		// Upright Shepherd silhouette: broad torso/head, single shoulder Amber Capsule weakspot and tall Revival Staff.
@@ -304,6 +318,27 @@ void AOutpostEnemy::ConfigureVisualSilhouette()
 	else
 	{
 		OutpostShapes::SetColor(Parts[HeadPart].Mesh, Flesh);
+	}
+
+	// Apply purely data-driven part overrides from enemies.json (enables new silhouettes with zero C++ code).
+	for (const FOutpostEnemyPartOverride& Ov : D.PartOverrides)
+	{
+		if (!Parts.IsValidIndex(Ov.Part))
+		{
+			continue;
+		}
+		const FVector Loc = Ov.Location.Num() == 3 ? FVector(Ov.Location[0], Ov.Location[1], Ov.Location[2]) : Parts[Ov.Part].CurrentHome.GetLocation();
+		const FRotator Rot = Ov.Rotation.Num() == 3 ? FRotator(Ov.Rotation[0], Ov.Rotation[1], Ov.Rotation[2]) : Parts[Ov.Part].CurrentHome.Rotator();
+		const FVector Sc = Ov.Scale.Num() == 3 ? FVector(Ov.Scale[0], Ov.Scale[1], Ov.Scale[2]) : Parts[Ov.Part].CurrentHome.GetScale3D();
+		SetPart(Ov.Part, FTransform(Rot, Loc, Sc), Ov.Visible, Ov.Visible);
+		if (Ov.Color.Num() == 3)
+		{
+			OutpostShapes::SetColor(Parts[Ov.Part].Mesh, Color(Ov.Color));
+		}
+		else if (Ov.Part == AccessoryPart)
+		{
+			OutpostShapes::SetColor(Parts[Ov.Part].Mesh, Accent);
+		}
 	}
 }
 
@@ -397,11 +432,13 @@ void AOutpostEnemy::Activate(int32 DefIndex, const FVector& Location)
 	State.ReviveTarget = nullptr;
 	State.Health = UOutpostData::Get(this).Enemies()[DefIndex].Health;
 	CorpseDamageTaken = 0.f;
-	bBeingRevived = false;
+	ActiveReviver.Reset();
 	ReviveCount = 0;
 	ReviveCompleteTime = -1.0;
 	NextReviveTime = 0.0;
 	ShooterPhase = EShooterPhase::SeekingCover;
+	ShooterPhaseEnteredTime = 0.0;
+	NextCoverSearchTime = 0.0;
 	CurrentCoverSpot = FVector::ZeroVector;
 	CurrentPeekSpot = FVector::ZeroVector;
 	LastCoverSpot = FVector::ZeroVector;
@@ -409,6 +446,9 @@ void AOutpostEnemy::Activate(int32 DefIndex, const FVector& Location)
 	ShotsFromCurrentCover = 0;
 	RepositionCount = 0;
 	CoverWaitUntil = 0.0;
+	CachedNearestPlayer.Reset();
+	CachedNoticedTarget.Reset();
+	NextTargetScanTime = 0.0;
 	QuestEnemyTag = NAME_None;
 	LastKillingWeaponDefId = NAME_None;
 	SoulValue = 0;
@@ -563,14 +603,25 @@ bool AOutpostEnemy::IsProtectedQuestEnemy() const
 		&& !TagStr.Equals(TEXT("spitter_caustic"), ESearchCase::IgnoreCase);
 }
 
+bool AOutpostEnemy::IsActivelyBeingRevived() const
+{
+	const AOutpostEnemy* Reviver = ActiveReviver.Get();
+	return Reviver != nullptr && Reviver->IsAlive() && Reviver->GetReviveTarget() == this;
+}
+
 bool AOutpostEnemy::IsReusable() const
 {
-	if (!State.bDead || bBeingRevived)
+	if (!State.bDead || IsActivelyBeingRevived())
 	{
 		return false;
 	}
-	const float Grace = State.bDismembered ? 0.f : 6.f;
-	return GetWorld()->GetTimeSeconds() - DeadSince > (Def().CorpseSeconds + Grace);
+	const double CorpseAge = GetWorld()->GetTimeSeconds() - DeadSince;
+	const bool bCanStillBeRevived = !State.bDismembered
+		&& !Def().CanRevive
+		&& ReviveCount < OutpostEnemyRules::MaxRevivesPerEnemy
+		&& CorpseAge <= OutpostEnemyRules::MaxCorpseReviveAgeSeconds;
+	const float Grace = bCanStillBeRevived ? 6.f : 0.f;
+	return CorpseAge > (Def().CorpseSeconds + Grace);
 }
 
 bool AOutpostEnemy::IsReviveCapsuleIntact() const
@@ -585,7 +636,15 @@ bool AOutpostEnemy::CanReviveNow() const
 
 bool AOutpostEnemy::CanBeRevived() const
 {
-	return OutpostEnemyRules::CanCorpseBeRevived(State.bDead, State.bDismembered, Def().CanRevive, bBeingRevived);
+	const double Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
+	const double CorpseAge = State.bDead ? FMath::Max(0.0, Now - DeadSince) : 0.0;
+	return OutpostEnemyRules::CanCorpseBeRevived(
+		State.bDead,
+		State.bDismembered,
+		Def().CanRevive,
+		IsActivelyBeingRevived(),
+		ReviveCount,
+		CorpseAge);
 }
 
 bool AOutpostEnemy::ApplyCorpseDamage(int32 Part, float Damage, const FVector& Direction)
@@ -630,7 +689,7 @@ bool AOutpostEnemy::DismemberCorpse(const FVector& Direction)
 	const FOutpostEnemyState Old = State;
 	State.bDismembered = true;
 	State.LastHitDirection = Direction.GetSafeNormal().IsNearlyZero() ? FVector::UpVector : Direction.GetSafeNormal();
-	bBeingRevived = false;
+	ActiveReviver.Reset();
 	OnRep_State(Old);
 	ForceNetUpdate();
 	return true;
@@ -638,7 +697,11 @@ bool AOutpostEnemy::DismemberCorpse(const FVector& Direction)
 
 bool AOutpostEnemy::ReviveFromShepherd(AOutpostEnemy* Shepherd, float HealthFraction)
 {
-	if (!HasAuthority() || !State.bDead || State.bDismembered || Def().CanRevive)
+	const double Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
+	const double CorpseAge = State.bDead ? FMath::Max(0.0, Now - DeadSince) : 0.0;
+	if (!HasAuthority() || !State.bDead || State.bDismembered || Def().CanRevive
+		|| ReviveCount >= OutpostEnemyRules::MaxRevivesPerEnemy
+		|| CorpseAge > OutpostEnemyRules::MaxCorpseReviveAgeSeconds)
 	{
 		return false;
 	}
@@ -656,7 +719,7 @@ bool AOutpostEnemy::ReviveFromShepherd(AOutpostEnemy* Shepherd, float HealthFrac
 	State.ReviveTarget = nullptr;
 	State.Health = FMath::Max(1.f, GetMaxHealth() * FMath::Clamp(HealthFraction, 0.1f, 1.f));
 	CorpseDamageTaken = 0.f;
-	bBeingRevived = false;
+	ActiveReviver.Reset();
 	ReviveCount++;
 	DamageByPlayerAndWeapon.Reset();
 	QuestDamageContributors.Reset();
@@ -679,7 +742,10 @@ void AOutpostEnemy::CancelReviveChannel()
 {
 	if (AOutpostEnemy* RevTarget = State.ReviveTarget.Get())
 	{
-		RevTarget->bBeingRevived = false;
+		if (RevTarget->ActiveReviver.Get() == this)
+		{
+			RevTarget->ActiveReviver.Reset();
+		}
 	}
 	if (State.ReviveTarget != nullptr)
 	{
@@ -702,6 +768,7 @@ bool AOutpostEnemy::ApplyHit(int32 Part, float Damage, const FVector& Direction,
 	const FOutpostEnemyState Old = State;
 	State.LastHitDirection = Direction;
 	bAlerted = true;
+	NextTargetScanTime = 0.0;
 	const float EffectiveDamage = FMath::Min(Damage, FMath::Max(0.f, State.Health));
 	State.Health -= Damage;
 	// Track ONLY accepted damage on vulnerable enemies, keyed per player and weapon instance ID.
@@ -1024,6 +1091,9 @@ void AOutpostEnemy::SetAwakeReplicated(bool bNewAwake)
 void AOutpostEnemy::EnterSleeping(double Now)
 {
 	CancelReviveChannel();
+	CachedNearestPlayer.Reset();
+	CachedNoticedTarget.Reset();
+	NextTargetScanTime = 0.0;
 	BrainState = EOutpostEnemyBrainState::Sleeping;
 	bAlerted = false;
 	SetAwakeReplicated(false);
@@ -1074,8 +1144,13 @@ void AOutpostEnemy::FinishReturning()
 	State.BrokenParts = 0;
 	State.HealRevision++;
 	ShooterPhase = EShooterPhase::SeekingCover;
+	ShooterPhaseEnteredTime = 0.0;
+	NextCoverSearchTime = 0.0;
 	bHasCoverSpot = false;
 	ShotsFromCurrentCover = 0;
+	CachedNearestPlayer.Reset();
+	CachedNoticedTarget.Reset();
+	NextTargetScanTime = 0.0;
 	for (int32 i = 0; i < PartCount; ++i)
 	{
 		PartHealth[i] = (i >= FirstLeg && i < AccessoryPart) ? 45.f : 20.f;
@@ -1413,27 +1488,61 @@ void AOutpostEnemy::Think(float DeltaSeconds)
 		return;
 	}
 
-	const FOutpostEnemyFrameCache& Cache = GetEnemyFrameCache(World);
+	FOutpostEnemyFrameCache& Cache = GetEnemyFrameCache(World);
 	const int32 MaxAttackers = FMath::Max(1, CVarMaxAttackers.GetValueOnGameThread());
 	const FVector CurrentLocation = GetActorLocation();
+	const double TargetScanStagger = static_cast<double>(GetUniqueID() % 9) * 0.03;
 
-	AOutpostCharacter* NearestPlayer = nullptr;
+	// Stagger full living-player scans across enemies (4 Hz instead of every tick at 300 enemies).
+	AOutpostCharacter* NearestPlayer = CachedNearestPlayer.Get();
+	AOutpostCharacter* NoticedPlayer = CachedNoticedTarget.Get();
+	const bool bNeedFullScan = Now >= NextTargetScanTime
+		|| !NearestPlayer || !NearestPlayer->IsAlive()
+		|| (NoticedPlayer && !NoticedPlayer->IsAlive());
+
 	float NearestDistSq = TNumericLimits<float>::Max();
-	AOutpostCharacter* NoticedPlayer = nullptr;
 	float NoticedDistSq = TNumericLimits<float>::Max();
-	for (AOutpostCharacter* Player : Cache.LivingPlayers)
+	if (bNeedFullScan)
 	{
-		const float DistSq = FVector::DistSquared(Player->GetActorLocation(), CurrentLocation);
-		if (DistSq < NearestDistSq)
+		NextTargetScanTime = Now + 0.25 + TargetScanStagger;
+		NearestPlayer = nullptr;
+		NoticedPlayer = nullptr;
+		for (AOutpostCharacter* Player : Cache.LivingPlayers)
 		{
-			NearestDistSq = DistSq;
-			NearestPlayer = Player;
+			const float DistSq = FVector::DistSquared(Player->GetActorLocation(), CurrentLocation);
+			if (DistSq < NearestDistSq)
+			{
+				NearestDistSq = DistSq;
+				NearestPlayer = Player;
+			}
+			if (DistSq < NoticedDistSq
+				&& OutpostEnemyRules::CanNoticePlayer(FMath::Sqrt(DistSq), Player->NoticeRadius(), bAlerted))
+			{
+				NoticedDistSq = DistSq;
+				NoticedPlayer = Player;
+			}
 		}
-		if (DistSq < NoticedDistSq
-			&& OutpostEnemyRules::CanNoticePlayer(FMath::Sqrt(DistSq), Player->NoticeRadius(), bAlerted))
+		CachedNearestPlayer = NearestPlayer;
+		CachedNoticedTarget = NoticedPlayer;
+	}
+	else
+	{
+		NearestDistSq = FVector::DistSquared(NearestPlayer->GetActorLocation(), CurrentLocation);
+		if (NoticedPlayer)
 		{
-			NoticedDistSq = DistSq;
-			NoticedPlayer = Player;
+			NoticedDistSq = FVector::DistSquared(NoticedPlayer->GetActorLocation(), CurrentLocation);
+			if (!OutpostEnemyRules::CanNoticePlayer(FMath::Sqrt(NoticedDistSq), NoticedPlayer->NoticeRadius(), bAlerted))
+			{
+				NoticedPlayer = nullptr;
+				CachedNoticedTarget.Reset();
+				NoticedDistSq = TNumericLimits<float>::Max();
+			}
+		}
+		else if (OutpostEnemyRules::CanNoticePlayer(FMath::Sqrt(NearestDistSq), NearestPlayer->NoticeRadius(), bAlerted))
+		{
+			NoticedPlayer = NearestPlayer;
+			CachedNoticedTarget = NearestPlayer;
+			NoticedDistSq = NearestDistSq;
 		}
 	}
 
@@ -1470,6 +1579,7 @@ void AOutpostEnemy::Think(float DeltaSeconds)
 		const float InterceptRange = GetEffectiveAttackRange() * 4.5f;
 		if (!NoticedPlayer || FMath::Sqrt(NoticedDistSq) > InterceptRange)
 		{
+			CancelReviveChannel();
 			SetClaimedTarget(nullptr);
 			BrainState = EOutpostEnemyBrainState::Chasing;
 			SetAwakeReplicated(true);
@@ -1508,8 +1618,10 @@ void AOutpostEnemy::Think(float DeltaSeconds)
 	// Prefer an already-reachable nearby noticed player with a free attack slot; never claim slots from far away or behind walls.
 	AOutpostCharacter* Target = NoticedPlayer;
 	const float EffectiveAttackRange = GetEffectiveAttackRange();
-	const float AcquireRadiusSq = FMath::Square(EffectiveAttackRange * OutpostEnemyRules::AttackSlotAcquireMultiplier);
-	if (NoticedDistSq <= AcquireRadiusSq)
+	const bool bIsRanged = HasDataAttacks();
+	const float SlotAcquireCap = bIsRanged ? EffectiveAttackRange : (EffectiveAttackRange * OutpostEnemyRules::AttackSlotAcquireMultiplier);
+	const float AcquireRadiusSq = FMath::Square(SlotAcquireCap);
+	if (bNeedFullScan && NoticedDistSq <= AcquireRadiusSq)
 	{
 		float BestNearDistSq = TNumericLimits<float>::Max();
 		for (AOutpostCharacter* Player : Cache.LivingPlayers)
@@ -1531,6 +1643,7 @@ void AOutpostEnemy::Think(float DeltaSeconds)
 				Target = Player;
 			}
 		}
+		CachedNoticedTarget = Target;
 	}
 
 	const FVector ToTarget = Target->GetActorLocation() - CurrentLocation;
@@ -1538,15 +1651,23 @@ void AOutpostEnemy::Think(float DeltaSeconds)
 	const float Distance = ToTarget.Size();
 
 	const bool bAlreadyClaimed = ClaimedTarget.Get() == Target;
-	const bool bWithinSlotRange = Distance <= EffectiveAttackRange * (bAlreadyClaimed
-		? OutpostEnemyRules::AttackSlotReleaseMultiplier
-		: OutpostEnemyRules::AttackSlotAcquireMultiplier);
+	const float SlotCheckRange = bIsRanged
+		? EffectiveAttackRange
+		: (EffectiveAttackRange * (bAlreadyClaimed ? OutpostEnemyRules::AttackSlotReleaseMultiplier : OutpostEnemyRules::AttackSlotAcquireMultiplier));
+	const bool bWithinSlotRange = Distance <= SlotCheckRange;
 	const bool bHasLos = bWithinSlotRange ? HasAttackLineOfSight(Target) : false;
 	const bool bHasReachablePath = !bLastPathFailed || bHasLos;
 
+	// Ranged enemies only claim a slot when genuinely ready to fire (not seeking/waiting in cover, reviving, or on long cooldown).
+	const bool bReadyForRangedSlot = Now >= (NextAttack - 0.35)
+		&& !IsChannelingRevive()
+		&& (!Def().UsesCover || ShooterPhase == EShooterPhase::PeekingToFire);
+	const bool bWantSlot = bIsRanged
+		? OutpostEnemyRules::ShouldHoldRangedAttackSlot(Distance, EffectiveAttackRange, bHasLos, bReadyForRangedSlot)
+		: OutpostEnemyRules::ShouldHoldAttackSlot(Distance, EffectiveAttackRange, bHasLos, bHasReachablePath, bAlreadyClaimed);
+
 	bool bHasAttackSlot = false;
-	if (OutpostEnemyRules::ShouldHoldAttackSlot(Distance, EffectiveAttackRange, bHasLos, bHasReachablePath, bAlreadyClaimed)
-		&& OutpostEnemyRules::CanClaimAttackSlot(Target->GetAttackerCount(), MaxAttackers, bAlreadyClaimed))
+	if (bWantSlot && OutpostEnemyRules::CanClaimAttackSlot(Target->GetAttackerCount(), MaxAttackers, bAlreadyClaimed))
 	{
 		SetClaimedTarget(Target);
 		bHasAttackSlot = true;
@@ -1739,7 +1860,7 @@ bool AOutpostEnemy::ThinkShepherd(
 	{
 		const FOutpostEnemyState Old = State;
 		State.ReviveTarget = BestCorpse;
-		BestCorpse->bBeingRevived = true;
+		BestCorpse->ActiveReviver = this;
 		ReviveCompleteTime = Now + static_cast<double>(FMath::Max(0.8f, D.ReviveSeconds));
 		BrainState = EOutpostEnemyBrainState::Attacking;
 		ResetProgressTracker();
@@ -1787,6 +1908,37 @@ void AOutpostEnemy::UpdateShepherdBeamVisual(double Now)
 	ReviveBeamMesh->SetVisibility(true);
 }
 
+void AOutpostEnemy::SetShooterPhase(EShooterPhase NewPhase, double Now)
+{
+	if (ShooterPhase != NewPhase)
+	{
+		ShooterPhase = NewPhase;
+		ShooterPhaseEnteredTime = Now;
+	}
+}
+
+void AOutpostEnemy::GetAttackRangeBounds(float& OutMinRange, float& OutMaxRange) const
+{
+	OutMinRange = TNumericLimits<float>::Max();
+	OutMaxRange = 0.f;
+	if (const UOutpostData* Data = UOutpostData::Find(this))
+	{
+		for (const FString& AttackId : Def().Attacks)
+		{
+			if (const FOutpostAttackDef* AttackDef = Data->FindAttack(AttackId))
+			{
+				OutMinRange = FMath::Min(OutMinRange, AttackDef->MinRange);
+				OutMaxRange = FMath::Max(OutMaxRange, AttackDef->MaxRange);
+			}
+		}
+	}
+	if (OutMinRange > OutMaxRange)
+	{
+		OutMinRange = 0.f;
+		OutMaxRange = GetEffectiveAttackRange();
+	}
+}
+
 bool AOutpostEnemy::FindBestCoverSpot(const AOutpostCharacter* Target, bool bForceRelocate, FVector& OutCoverPos, FVector& OutPeekPos) const
 {
 	UWorld* World = GetWorld();
@@ -1802,12 +1954,30 @@ bool AOutpostEnemy::FindBestCoverSpot(const AOutpostCharacter* Target, bool bFor
 	UNavigationSystemV1* NavSys = FNavigationSystem::GetCurrent<UNavigationSystemV1>(World);
 	const FNavAgentProperties& AgentProps = GetNavAgentPropertiesRef();
 
+	FCollisionObjectQueryParams StaticObjects(ECC_WorldStatic);
 	FCollisionQueryParams Query(SCENE_QUERY_STAT(OutpostCoverCheck), false, this);
 	Query.AddIgnoredActor(Target);
 
-	auto HasLosFrom = [World, &TargetPos, &Query](const FVector& Point, float HeightCm) -> bool
+	auto HasLosFrom = [World, &TargetPos, &StaticObjects, &Query](const FVector& Point, float HeightCm) -> bool
 	{
-		return !World->LineTraceTestByChannel(Point + FVector(0.f, 0.f, HeightCm), TargetPos + FVector(0.f, 0.f, 45.f), ECC_WorldStatic, Query);
+		FHitResult DummyHit;
+		return !World->LineTraceSingleByObjectType(DummyHit, Point + FVector(0.f, 0.f, HeightCm), TargetPos + FVector(0.f, 0.f, 45.f), StaticObjects, Query);
+	};
+
+	auto ProjectNav = [NavSys, &AgentProps](const FVector& Raw, FVector& OutProjected) -> bool
+	{
+		if (!NavSys)
+		{
+			OutProjected = Raw;
+			return true;
+		}
+		FNavLocation Proj;
+		if (!NavSys->ProjectPointToNavigation(Raw, Proj, FVector(140.f, 140.f, 180.f), &AgentProps))
+		{
+			return false;
+		}
+		OutProjected = Proj.Location;
+		return true;
 	};
 
 	float BestScore = -1e8f;
@@ -1817,30 +1987,29 @@ bool AOutpostEnemy::FindBestCoverSpot(const AOutpostCharacter* Target, bool bFor
 	auto EvaluateCandidate = [&](const FVector& RawCover, const FVector& RawPeekLeft, const FVector& RawPeekRight)
 	{
 		FVector Cover = RawCover;
-		if (NavSys)
-		{
-			FNavLocation Proj;
-			if (!NavSys->ProjectPointToNavigation(RawCover, Proj, FVector(160.f, 160.f, 200.f), &AgentProps))
-			{
-				return;
-			}
-			Cover = Proj.Location;
-		}
-		if (FMath::Abs(Cover.Z - EnemyPos.Z) > 260.f)
+		if (!ProjectNav(RawCover, Cover) || FMath::Abs(Cover.Z - EnemyPos.Z) > 260.f)
 		{
 			return;
 		}
+		FVector PeekLeft = Cover;
+		FVector PeekRight = Cover;
+		const bool bPeekLeftValid = ProjectNav(RawPeekLeft, PeekLeft) && FMath::Abs(PeekLeft.Z - Cover.Z) <= 120.f && HasLosFrom(PeekLeft, 95.f);
+		const bool bPeekRightValid = ProjectNav(RawPeekRight, PeekRight) && FMath::Abs(PeekRight.Z - Cover.Z) <= 120.f && HasLosFrom(PeekRight, 95.f);
+		const bool bStandingPeekValid = HasLosFrom(Cover, 115.f);
+		const bool bHasPeek = bPeekLeftValid || bPeekRightValid || bStandingPeekValid;
+		if (!bHasPeek)
+		{
+			// Never choose cover that has zero valid firing angle.
+			return;
+		}
 		const bool bBlocksCrouch = !HasLosFrom(Cover, 65.f);
-		const bool bPeekLeftLos = HasLosFrom(RawPeekLeft, 95.f);
-		const bool bPeekRightLos = HasLosFrom(RawPeekRight, 95.f);
-		const bool bHasPeek = bPeekLeftLos || bPeekRightLos || HasLosFrom(Cover, 115.f);
 		const float Score = OutpostEnemyRules::ScoreCoverSpot(
 			Cover, EnemyPos, TargetPos, LastCoverSpot, PrefMin, PrefMax, bBlocksCrouch, bHasPeek, bForceRelocate);
 		if (Score > BestScore)
 		{
 			BestScore = Score;
 			BestCover = Cover;
-			BestPeek = bPeekLeftLos ? RawPeekLeft : (bPeekRightLos ? RawPeekRight : Cover);
+			BestPeek = bPeekLeftValid ? PeekLeft : (bPeekRightValid ? PeekRight : Cover);
 		}
 	};
 
@@ -1908,32 +2077,69 @@ void AOutpostEnemy::ThinkShooter(
 	SetAwakeReplicated(true);
 	SetActorRotation(FMath::RInterpTo(GetActorRotation(), Forward.Rotation(), DeltaSeconds, 9.f));
 
+	// Dead-zone protection: if player rushed inside MinRange (< 420 cm) or moved past MaxRange (> 2500 cm), break cover and kite/advance.
+	float MinAttackRange = 0.f;
+	float MaxAttackRange = GetEffectiveAttackRange();
+	GetAttackRangeBounds(MinAttackRange, MaxAttackRange);
+	if (Distance < MinAttackRange || Distance > MaxAttackRange)
+	{
+		bHasCoverSpot = false;
+		SetClaimedTarget(nullptr);
+		ThinkDataDrivenRanged(Target, Distance, Forward, bHasLos, false, Now, DeltaSeconds);
+		return;
+	}
+
 	const bool bTargetMovedFar = bHasCoverSpot && FVector::Dist2D(CurrentCoverSpot, Target->GetActorLocation()) > (D.PreferredMaxRange * 1.25f);
 	if (!bHasCoverSpot || bTargetMovedFar || ShooterPhase == EShooterPhase::Repositioning)
 	{
 		const bool bForceRelocate = (ShooterPhase == EShooterPhase::Repositioning);
-		FVector NewCover = FVector::ZeroVector;
-		FVector NewPeek = FVector::ZeroVector;
-		if (FindBestCoverSpot(Target, bForceRelocate, NewCover, NewPeek))
+		FOutpostEnemyFrameCache& Cache = GetEnemyFrameCache(GetWorld());
+		const int32 MaxCoverSearches = FMath::Max(1, CVarMaxCoverSearchesPerTick.GetValueOnGameThread());
+		const double Stagger = static_cast<double>(GetUniqueID() % 11) * 0.05;
+
+		if (Now >= NextCoverSearchTime && Cache.CoverSearchesThisTick < MaxCoverSearches)
 		{
-			CurrentCoverSpot = NewCover;
-			CurrentPeekSpot = NewPeek;
-			bHasCoverSpot = true;
-			ShooterPhase = EShooterPhase::SeekingCover;
+			Cache.CoverSearchesThisTick++;
+			FVector NewCover = FVector::ZeroVector;
+			FVector NewPeek = FVector::ZeroVector;
+			if (FindBestCoverSpot(Target, bForceRelocate, NewCover, NewPeek))
+			{
+				CurrentCoverSpot = NewCover;
+				CurrentPeekSpot = NewPeek;
+				bHasCoverSpot = true;
+				NextCoverSearchTime = Now + 1.0 + Stagger;
+				SetShooterPhase(EShooterPhase::SeekingCover, Now);
+			}
+			else
+			{
+				// Back off after failed cover search so we never hammer traces every tick.
+				NextCoverSearchTime = Now + 1.5 + Stagger;
+				ThinkDataDrivenRanged(Target, Distance, Forward, bHasLos, bHasAttackSlot, Now, DeltaSeconds);
+				return;
+			}
 		}
 		else
 		{
-			// No cover reachable: fall back to ranged standoff behavior.
 			ThinkDataDrivenRanged(Target, Distance, Forward, bHasLos, bHasAttackSlot, Now, DeltaSeconds);
 			return;
 		}
+	}
+
+	// Phase timeout protection: never wait forever in SeekingCover, InCoverWait, or PeekingToFire.
+	if ((Now - ShooterPhaseEnteredTime) >= OutpostEnemyRules::ShooterPhaseTimeoutSeconds && ShooterPhase != EShooterPhase::Repositioning)
+	{
+		LastCoverSpot = CurrentCoverSpot;
+		bHasCoverSpot = false;
+		SetShooterPhase(EShooterPhase::Repositioning, Now);
+		ThinkDataDrivenRanged(Target, Distance, Forward, bHasLos, bHasAttackSlot, Now, DeltaSeconds);
+		return;
 	}
 
 	if (ShooterPhase == EShooterPhase::SeekingCover)
 	{
 		if (FVector::Dist2D(CurrentLocation, CurrentCoverSpot) <= 135.f)
 		{
-			ShooterPhase = EShooterPhase::InCoverWait;
+			SetShooterPhase(EShooterPhase::InCoverWait, Now);
 			CoverWaitUntil = Now + 0.45;
 			ResetProgressTracker();
 			return;
@@ -1955,7 +2161,7 @@ void AOutpostEnemy::ThinkShooter(
 		ResetProgressTracker();
 		if (Now >= CoverWaitUntil && Now >= NextAttack)
 		{
-			ShooterPhase = EShooterPhase::PeekingToFire;
+			SetShooterPhase(EShooterPhase::PeekingToFire, Now);
 		}
 		return;
 	}
@@ -1973,7 +2179,7 @@ void AOutpostEnemy::ThinkShooter(
 		// Target moved behind cover from our peek spot too: relocate to a fresh firing angle.
 		LastCoverSpot = CurrentCoverSpot;
 		bHasCoverSpot = false;
-		ShooterPhase = EShooterPhase::Repositioning;
+		SetShooterPhase(EShooterPhase::Repositioning, Now);
 		return;
 	}
 
@@ -1993,11 +2199,11 @@ void AOutpostEnemy::ThinkShooter(
 					ShotsFromCurrentCover = 0;
 					bHasCoverSpot = false;
 					RepositionCount++;
-					ShooterPhase = EShooterPhase::Repositioning;
+					SetShooterPhase(EShooterPhase::Repositioning, Now);
 				}
 				else
 				{
-					ShooterPhase = EShooterPhase::InCoverWait;
+					SetShooterPhase(EShooterPhase::InCoverWait, Now);
 					CoverWaitUntil = Now + 0.70;
 				}
 				return;

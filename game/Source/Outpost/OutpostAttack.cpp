@@ -1,7 +1,6 @@
 #include "OutpostAttack.h"
 
 #include "CollisionQueryParams.h"
-#include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/DamageEvents.h"
 #include "Engine/World.h"
@@ -17,38 +16,14 @@
 
 namespace
 {
-	constexpr int32 TelegraphStripCount = 5;
+	// 12 overlapping radial wedges render a continuous, gap-free cone matching its true angular footprint.
+	constexpr int32 TelegraphStripCount = 12;
 	constexpr double PostImpactVisualSeconds = 0.25;
-	constexpr double ServerRecordRetentionSeconds = 1.25;
+	constexpr double ServerRecordRetentionSeconds = 1.40;
 
 	FLinearColor ColorFromArray(const TArray<float>& Rgb, const FLinearColor& Fallback)
 	{
 		return Rgb.Num() == 3 ? FLinearColor(Rgb[0], Rgb[1], Rgb[2]) : Fallback;
-	}
-}
-
-// ============================================================================
-// AOutpostAttackRelay
-// ============================================================================
-
-AOutpostAttackRelay::AOutpostAttackRelay()
-{
-	PrimaryActorTick.bCanEverTick = false;
-	bReplicates = true;
-	bAlwaysRelevant = true;
-	SetReplicateMovement(false);
-}
-
-void AOutpostAttackRelay::MulticastAnnounceAttack_Implementation(const FOutpostAttackAnnouncement& Announcement)
-{
-	// Authority already registered the attack when StartAttackFromDef ran.
-	if (HasAuthority())
-	{
-		return;
-	}
-	if (UOutpostAttackSubsystem* Subsystem = UOutpostAttackSubsystem::Find(this))
-	{
-		Subsystem->ReceiveAttackAnnouncement(Announcement);
 	}
 }
 
@@ -64,7 +39,22 @@ AOutpostAttackClientProxy::AOutpostAttackClientProxy()
 	SetReplicateMovement(false);
 }
 
-void AOutpostAttackClientProxy::ServerReportAttackHit_Implementation(uint32 AttackId, FVector_NetQuantize ReportedLocation)
+void AOutpostAttackClientProxy::ClientAnnounceAttackBatch_Implementation(const TArray<FOutpostAttackAnnouncement>& Batch)
+{
+	if (HasAuthority())
+	{
+		return;
+	}
+	if (UOutpostAttackSubsystem* Subsystem = UOutpostAttackSubsystem::Find(this))
+	{
+		for (const FOutpostAttackAnnouncement& Announcement : Batch)
+		{
+			Subsystem->ReceiveAttackAnnouncement(Announcement);
+		}
+	}
+}
+
+void AOutpostAttackClientProxy::ServerReportAttackOutcome_Implementation(uint32 AttackId, bool bHit, FVector_NetQuantize ReportedLocation)
 {
 	if (!HasAuthority())
 	{
@@ -78,7 +68,7 @@ void AOutpostAttackClientProxy::ServerReportAttackHit_Implementation(uint32 Atta
 	}
 	if (UOutpostAttackSubsystem* Subsystem = UOutpostAttackSubsystem::Find(this))
 	{
-		Subsystem->ValidateAndApplyClientHit(Victim, AttackId, FVector(ReportedLocation));
+		Subsystem->ReceiveClientAttackOutcome(Victim, AttackId, bHit, FVector(ReportedLocation));
 	}
 }
 
@@ -126,9 +116,21 @@ void AOutpostAttackTelegraphVisual::Configure(const FOutpostAttackAnnouncement& 
 {
 	EnsureComponents();
 	CachedAnnouncement = Announcement;
-	const FVector Dir2D = FVector(Announcement.Direction.X, Announcement.Direction.Y, 0.f).GetSafeNormal();
-	const FRotator Facing = Dir2D.IsNearlyZero() ? FRotator::ZeroRotator : Dir2D.Rotation();
-	SetActorLocationAndRotation(FVector(Announcement.Origin) + FVector(0.f, 0.f, 6.f), Facing);
+
+	// Align telegraph plane with static ground normal so markings conform to ramps and slopes instead of sinking.
+	FVector Up = FVector(Announcement.GroundNormal).GetSafeNormal();
+	if (Up.IsNearlyZero() || Up.Z < 0.25f)
+	{
+		Up = FVector::UpVector;
+	}
+	FVector Forward = FVector(Announcement.Direction).GetSafeNormal();
+	Forward = (Forward - Up * FVector::DotProduct(Forward, Up)).GetSafeNormal();
+	if (Forward.IsNearlyZero())
+	{
+		Forward = FVector::VectorPlaneProject(FVector::ForwardVector, Up).GetSafeNormal();
+	}
+	const FRotator AlignedRot = FRotationMatrix::MakeFromZX(Up, Forward).Rotator();
+	SetActorLocationAndRotation(FVector(Announcement.Origin) + Up * 7.f, AlignedRot);
 	SetActorHiddenInGame(false);
 	UpdateProgress(0.f, false);
 }
@@ -137,6 +139,7 @@ void AOutpostAttackTelegraphVisual::UpdateProgress(float Progress, bool bImpacte
 {
 	EnsureComponents();
 	const float Clamped = FMath::Clamp(Progress, 0.f, 1.f);
+	const OutpostAttackRules::FVisualFootprint Footprint = OutpostAttackRules::ComputeVisualFootprint(CachedAnnouncement);
 	const FLinearColor BaseColor = CachedAnnouncement.Color;
 	const FLinearColor DimColor = BaseColor * 0.35f;
 	const FLinearColor HotColor = bImpacted ? FLinearColor(1.f, 0.96f, 0.80f) : FMath::Lerp(BaseColor * 0.7f, BaseColor * 1.45f, Clamped);
@@ -153,7 +156,7 @@ void AOutpostAttackTelegraphVisual::UpdateProgress(float Progress, bool bImpacte
 	{
 	case EOutpostAttackShape::Circle:
 	{
-		const float OuterScale = FMath::Max(10.f, CachedAnnouncement.Radius) / 50.f;
+		const float OuterScale = Footprint.OuterRadius / 50.f;
 		const float FillScale = FMath::Max(0.08f, OuterScale * FMath::Max(0.1f, Clamped));
 		OuterDisc->SetRelativeLocation(FVector::ZeroVector);
 		OuterDisc->SetRelativeScale3D(FVector(OuterScale, OuterScale, 0.03f));
@@ -168,8 +171,8 @@ void AOutpostAttackTelegraphVisual::UpdateProgress(float Progress, bool bImpacte
 	}
 	case EOutpostAttackShape::Ring:
 	{
-		const float OuterScale = FMath::Max(20.f, CachedAnnouncement.Radius) / 50.f;
-		const float InnerScale = FMath::Clamp(CachedAnnouncement.InnerRadius / 50.f, 0.1f, OuterScale - 0.1f);
+		const float OuterScale = Footprint.OuterRadius / 50.f;
+		const float InnerScale = FMath::Clamp(Footprint.InnerSafeRadius / 50.f, 0.08f, OuterScale - 0.1f);
 		const float FillScale = FMath::Lerp(InnerScale, OuterScale, Clamped);
 		OuterDisc->SetRelativeLocation(FVector::ZeroVector);
 		OuterDisc->SetRelativeScale3D(FVector(OuterScale, OuterScale, 0.03f));
@@ -189,45 +192,57 @@ void AOutpostAttackTelegraphVisual::UpdateProgress(float Progress, bool bImpacte
 	}
 	case EOutpostAttackShape::Cone:
 	{
-		const float Radius = FMath::Max(40.f, CachedAnnouncement.Radius);
-		const float HalfAngle = FMath::Clamp(CachedAnnouncement.HalfAngleDegrees, 5.f, 175.f);
-		const float FillLen = FMath::Max(30.f, Radius * FMath::Max(0.15f, Clamped));
-		for (int32 i = 0; i < Strips.Num(); ++i)
+		// Continuous overlapping fan of radial wedges covering [-HalfAngle, +HalfAngle] with zero gaps.
+		const float Radius = Footprint.OuterRadius;
+		const float HalfAngle = Footprint.HalfAngleDegrees;
+		const float FillRadius = FMath::Max(30.f, Radius * FMath::Max(0.15f, Clamped));
+		const int32 WedgeCount = Strips.Num() / 2; // 6 outer footprint wedges + 6 inner charging wedges
+		const float StepDeg = (HalfAngle * 2.f) / static_cast<float>(FMath::Max(1, WedgeCount));
+		const float ChordWidthCm = FMath::Max(24.f, 2.f * Radius * FMath::Tan(FMath::DegreesToRadians(StepDeg * 0.5f)) * 1.18f);
+
+		for (int32 i = 0; i < WedgeCount; ++i)
 		{
-			const float Frac = Strips.Num() > 1 ? static_cast<float>(i) / static_cast<float>(Strips.Num() - 1) : 0.5f;
-			const float AngleDeg = FMath::Lerp(-HalfAngle, HalfAngle, Frac);
-			const bool bEdge = (i == 0 || i == Strips.Num() - 1);
-			const float Len = bEdge ? Radius : FillLen;
-			const float WidthCm = bEdge ? 14.f : FMath::Max(22.f, (Radius * FMath::DegreesToRadians(HalfAngle * 2.f)) / static_cast<float>(Strips.Num()));
-			const FRotator Rot(0.f, AngleDeg, 0.f);
-			const FVector Pos = Rot.Vector() * (Len * 0.5f) + FVector(0.f, 0.f, bEdge ? 3.f : 1.5f);
-			Strips[i]->SetRelativeLocationAndRotation(Pos, Rot);
-			Strips[i]->SetRelativeScale3D(FVector(Len / 100.f, WidthCm / 100.f, bEdge ? 0.07f : 0.04f));
-			OutpostShapes::SetColor(Strips[i], bEdge ? HotColor : FMath::Lerp(DimColor, HotColor, Clamped));
-			Strips[i]->SetVisibility(true);
+			const float CenterAngle = -HalfAngle + StepDeg * (static_cast<float>(i) + 0.5f);
+			const FRotator Rot(0.f, CenterAngle, 0.f);
+			const FVector Dir = Rot.Vector();
+
+			// Outer static boundary wedge (shows full hazard area immediately).
+			UStaticMeshComponent* OuterWedge = Strips[i];
+			OuterWedge->SetRelativeLocationAndRotation(Dir * (Radius * 0.5f) + FVector(0.f, 0.f, 1.f), Rot);
+			OuterWedge->SetRelativeScale3D(FVector(Radius / 100.f, ChordWidthCm / 100.f, 0.03f));
+			OutpostShapes::SetColor(OuterWedge, DimColor);
+			OuterWedge->SetVisibility(true);
+
+			// Inner expanding fill wedge (shows exact impact countdown).
+			const float InnerChordCm = FMath::Max(16.f, 2.f * FillRadius * FMath::Tan(FMath::DegreesToRadians(StepDeg * 0.5f)) * 1.18f);
+			UStaticMeshComponent* InnerWedge = Strips[WedgeCount + i];
+			InnerWedge->SetRelativeLocationAndRotation(Dir * (FillRadius * 0.5f) + FVector(0.f, 0.f, 3.2f), Rot);
+			InnerWedge->SetRelativeScale3D(FVector(FillRadius / 100.f, InnerChordCm / 100.f, 0.05f));
+			OutpostShapes::SetColor(InnerWedge, HotColor);
+			InnerWedge->SetVisibility(true);
 		}
 		break;
 	}
 	case EOutpostAttackShape::Line:
 	{
-		const float Length = FMath::Max(40.f, CachedAnnouncement.Length);
-		const float Width = FMath::Max(16.f, CachedAnnouncement.HalfWidth * 2.f);
+		const float Length = Footprint.Length;
+		const float Width = Footprint.HalfWidth * 2.f;
 		const float FillWidth = FMath::Lerp(Width * 0.18f, Width, Clamped);
 		if (Strips.Num() >= 3)
 		{
-			// Ground/footprint outer lane
+			// Outer ground lane (exact visual footprint >= hitbox width).
 			Strips[0]->SetRelativeLocationAndRotation(FVector(Length * 0.5f, 0.f, 1.f), FRotator::ZeroRotator);
 			Strips[0]->SetRelativeScale3D(FVector(Length / 100.f, Width / 100.f, 0.04f));
 			OutpostShapes::SetColor(Strips[0], DimColor);
 			Strips[0]->SetVisibility(true);
 
-			// Charging center strip
+			// Charging center strip.
 			Strips[1]->SetRelativeLocationAndRotation(FVector(Length * 0.5f, 0.f, 3.5f), FRotator::ZeroRotator);
 			Strips[1]->SetRelativeScale3D(FVector(Length / 100.f, FillWidth / 100.f, 0.06f));
 			OutpostShapes::SetColor(Strips[1], HotColor);
 			Strips[1]->SetVisibility(true);
 
-			// Elevated sightline telegraph for direct-fire shots (e.g. Shooter rifle glint/laser)
+			// Elevated sightline telegraph for direct-fire shots (e.g. Shooter rifle glint/laser).
 			if (!CachedAnnouncement.bGroundTelegraph)
 			{
 				const float BeamThickness = bImpacted ? 0.16f : FMath::Lerp(0.03f, 0.08f, Clamped);
@@ -280,7 +295,6 @@ void UOutpostAttackSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	Super::OnWorldBeginPlay(InWorld);
 	if (InWorld.GetNetMode() != NM_Client)
 	{
-		EnsureRelaySpawned();
 		for (FConstPlayerControllerIterator It = InWorld.GetPlayerControllerIterator(); It; ++It)
 		{
 			if (APlayerController* PC = It->Get())
@@ -297,10 +311,10 @@ void UOutpostAttackSubsystem::Deinitialize()
 	FGameModeEvents::OnGameModeLogoutEvent().Remove(LogoutHandle);
 	PostLoginHandle.Reset();
 	LogoutHandle.Reset();
+	PendingBroadcastBatch.Reset();
 	ActiveAttacks.Reset();
 	ClientProxies.Reset();
 	VisualPool.Reset();
-	Relay = nullptr;
 	Super::Deinitialize();
 }
 
@@ -327,18 +341,6 @@ double UOutpostAttackSubsystem::GetSyncedServerTime() const
 		return GS->GetServerWorldTimeSeconds();
 	}
 	return World->GetTimeSeconds();
-}
-
-void UOutpostAttackSubsystem::EnsureRelaySpawned()
-{
-	UWorld* World = GetWorld();
-	if (!World || World->GetNetMode() == NM_Client || Relay)
-	{
-		return;
-	}
-	FActorSpawnParameters Params;
-	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-	Relay = World->SpawnActor<AOutpostAttackRelay>(FVector::ZeroVector, FRotator::ZeroRotator, Params);
 }
 
 void UOutpostAttackSubsystem::HandlePostLogin(AGameModeBase* GameMode, APlayerController* NewPlayer)
@@ -428,22 +430,35 @@ void UOutpostAttackSubsystem::ReleaseVisual(AOutpostAttackTelegraphVisual* Visua
 	}
 }
 
-FVector UOutpostAttackSubsystem::ProjectToGround(const FVector& Point, const AActor* IgnoreActor) const
+FVector UOutpostAttackSubsystem::ProjectToGround(const FVector& Point, FVector& OutGroundNormal, const AActor* IgnoreActor) const
 {
+	OutGroundNormal = FVector::UpVector;
 	const UWorld* World = GetWorld();
 	if (!World)
 	{
 		return Point;
 	}
+	// Query ECC_WorldStatic object type exclusively so player/enemy capsules and physics debris are NEVER hit.
+	FCollisionObjectQueryParams StaticObjects(ECC_WorldStatic);
 	FCollisionQueryParams Query(SCENE_QUERY_STAT(OutpostAttackGround), false, IgnoreActor);
 	FHitResult Hit;
-	const FVector Start = Point + FVector(0.f, 0.f, 120.f);
-	const FVector End = Point - FVector(0.f, 0.f, 600.f);
-	if (World->LineTraceSingleByChannel(Hit, Start, End, ECC_WorldStatic, Query))
+	const FVector Start = Point + FVector(0.f, 0.f, 160.f);
+	const FVector End = Point - FVector(0.f, 0.f, 650.f);
+	if (World->LineTraceSingleByObjectType(Hit, Start, End, StaticObjects, Query))
 	{
+		if (Hit.ImpactNormal.Z > 0.25f)
+		{
+			OutGroundNormal = Hit.ImpactNormal.GetSafeNormal();
+		}
 		return Hit.ImpactPoint;
 	}
 	return Point;
+}
+
+FVector UOutpostAttackSubsystem::ProjectToGround(const FVector& Point, const AActor* IgnoreActor) const
+{
+	FVector UnusedNormal;
+	return ProjectToGround(Point, UnusedNormal, IgnoreActor);
 }
 
 bool UOutpostAttackSubsystem::HasAttackLineOfSight(const FOutpostAttackAnnouncement& Attack, const AOutpostCharacter* Target) const
@@ -453,11 +468,13 @@ bool UOutpostAttackSubsystem::HasAttackLineOfSight(const FOutpostAttackAnnouncem
 	{
 		return false;
 	}
-	const FVector Start = FVector(Attack.Origin) + FVector(0.f, 0.f, Attack.bGroundTelegraph ? 45.f : 90.f);
+	const FVector Start = FVector(Attack.Origin) + FVector(0.f, 0.f, Attack.bGroundTelegraph ? 45.f : 92.f);
 	const FVector End = Target->GetActorLocation() + FVector(0.f, 0.f, 40.f);
+	FCollisionObjectQueryParams StaticObjects(ECC_WorldStatic);
 	FCollisionQueryParams Query(SCENE_QUERY_STAT(OutpostAttackLOS), false, Attack.SourceEnemy.Get());
 	Query.AddIgnoredActor(Target);
-	return !World->LineTraceTestByChannel(Start, End, ECC_WorldStatic, Query);
+	FHitResult DummyHit;
+	return !World->LineTraceSingleByObjectType(DummyHit, Start, End, StaticObjects, Query);
 }
 
 uint32 UOutpostAttackSubsystem::StartAttack(AOutpostEnemy* SourceEnemy, const FString& AttackDefId, const FVector& Origin, const FVector& Direction)
@@ -490,17 +507,18 @@ uint32 UOutpostAttackSubsystem::StartAttackFromDef(AOutpostEnemy* SourceEnemy, c
 		return 0;
 	}
 
-	EnsureRelaySpawned();
-
 	const double ServerNow = GetSyncedServerTime();
 	const float EffectiveWarning = OutpostAttackRules::ComputeEffectiveWarningSeconds(Def);
 	const FVector SafeDir = Direction.GetSafeNormal2D().IsNearlyZero() ? FVector::ForwardVector : Direction.GetSafeNormal2D();
+	FVector GroundNormal = FVector::UpVector;
+	const FVector GroundOrigin = ProjectToGround(Origin, GroundNormal, SourceEnemy);
 
 	FOutpostAttackAnnouncement Announcement;
 	Announcement.AttackId = NextAttackId++;
 	Announcement.Shape = ParsedShape;
-	Announcement.Origin = ProjectToGround(Origin, SourceEnemy);
+	Announcement.Origin = GroundOrigin;
 	Announcement.Direction = SafeDir;
+	Announcement.GroundNormal = GroundNormal;
 	Announcement.StartServerTime = ServerNow;
 	Announcement.ImpactServerTime = ServerNow + static_cast<double>(EffectiveWarning);
 	Announcement.Radius = Def.Radius;
@@ -515,16 +533,67 @@ uint32 UOutpostAttackSubsystem::StartAttackFromDef(AOutpostEnemy* SourceEnemy, c
 	Announcement.Color = ColorFromArray(Def.Color, FLinearColor(0.95f, 0.35f, 0.1f));
 	Announcement.SourceEnemy = SourceEnemy;
 
-	ReceiveAttackAnnouncement(Announcement);
-
-	if (Relay)
-	{
-		Relay->MulticastAnnounceAttack(Announcement);
-	}
+	ReceiveAttackAnnouncement(Announcement, ServerNow);
+	PendingBroadcastBatch.Add(Announcement);
 	return Announcement.AttackId;
 }
 
-void UOutpostAttackSubsystem::ReceiveAttackAnnouncement(const FOutpostAttackAnnouncement& Announcement)
+void UOutpostAttackSubsystem::FlushPendingAttackBatches()
+{
+	if (PendingBroadcastBatch.IsEmpty())
+	{
+		return;
+	}
+	UWorld* World = GetWorld();
+	if (!World || World->GetNetMode() == NM_Client)
+	{
+		PendingBroadcastBatch.Reset();
+		return;
+	}
+
+	// Relevance-filtered, per-tick batched delivery: at most one RPC per nearby client per tick.
+	TArray<FOutpostAttackAnnouncement> PlayerBatch;
+	for (auto It = ClientProxies.CreateIterator(); It; ++It)
+	{
+		APlayerController* PC = It.Key().Get();
+		AOutpostAttackClientProxy* Proxy = It.Value().Get();
+		if (!PC || !Proxy)
+		{
+			It.RemoveCurrent();
+			continue;
+		}
+		if (PC->IsLocalController())
+		{
+			// Local listen-server / standalone player already received the announcement via ReceiveAttackAnnouncement.
+			continue;
+		}
+		APawn* Pawn = PC->GetPawn();
+		const FVector ViewerLoc = Pawn ? Pawn->GetActorLocation() : PC->GetFocalLocation();
+		PlayerBatch.Reset();
+		for (const FOutpostAttackAnnouncement& Ann : PendingBroadcastBatch)
+		{
+			if (OutpostAttackRules::IsAttackRelevantToViewer(Ann, ViewerLoc))
+			{
+				PlayerBatch.Add(Ann);
+				if (AOutpostCharacter* OutpostChar = Cast<AOutpostCharacter>(Pawn))
+				{
+					if (FActiveAttack* Active = ActiveAttacks.FindByPredicate([Id = Ann.AttackId](const FActiveAttack& A) { return A.Data.AttackId == Id; }))
+					{
+						Active->RelevantPlayers.Add(OutpostChar);
+					}
+				}
+			}
+		}
+		if (!PlayerBatch.IsEmpty())
+		{
+			Proxy->ClientAnnounceAttackBatch(PlayerBatch);
+			TotalBatchesSentCount++;
+		}
+	}
+	PendingBroadcastBatch.Reset();
+}
+
+void UOutpostAttackSubsystem::ReceiveAttackAnnouncement(const FOutpostAttackAnnouncement& Announcement, double OptionalReceiveTimeOverride)
 {
 	for (const FActiveAttack& Existing : ActiveAttacks)
 	{
@@ -534,8 +603,11 @@ void UOutpostAttackSubsystem::ReceiveAttackAnnouncement(const FOutpostAttackAnno
 		}
 	}
 
+	const double ReceiveTime = OptionalReceiveTimeOverride >= 0.0 ? OptionalReceiveTimeOverride : GetSyncedServerTime();
+
 	FActiveAttack Entry;
 	Entry.Data = Announcement;
+	Entry.LocalReceiveServerTime = ReceiveTime;
 	Entry.ExpireServerTime = Announcement.ImpactServerTime + ServerRecordRetentionSeconds;
 	if (AOutpostAttackTelegraphVisual* Visual = AcquireVisual())
 	{
@@ -560,29 +632,25 @@ void UOutpostAttackSubsystem::EvaluateLocalPlayerImpact(FActiveAttack& Entry)
 		{
 			continue;
 		}
-		const float CapsuleRadius = Player->GetCapsuleComponent()
-			? Player->GetCapsuleComponent()->GetScaledCapsuleRadius()
-			: OutpostAttackRules::DefaultPlayerCapsuleRadiusCm;
-		const bool bHasLos = !Entry.Data.bRequireLineOfSight || HasAttackLineOfSight(Entry.Data, Player);
 		const FVector ClientLocation = Player->GetActorLocation();
+		const bool bHasLos = !Entry.Data.bRequireLineOfSight || HasAttackLineOfSight(Entry.Data, Player);
+		// Client decides using player center (MarginCm = 0) and rejects late arrivals with < 0.6 s visible warning.
 		const bool bHit = OutpostAttackRules::EvaluateClientHit(
 			Entry.Data,
 			ClientLocation,
 			Player->IsAlive(),
 			Player->IsDodging(),
 			bHasLos,
-			CapsuleRadius);
-		if (!bHit)
-		{
-			continue;
-		}
+			Entry.LocalReceiveServerTime);
+
+		// Always acknowledge either hit OR dodge so the server knows this client responded.
 		if (World->GetNetMode() != NM_Client)
 		{
-			ValidateAndApplyClientHit(Player, Entry.Data.AttackId, ClientLocation);
+			ReceiveClientAttackOutcome(Player, Entry.Data.AttackId, bHit, ClientLocation);
 		}
 		else if (AOutpostAttackClientProxy* Proxy = FindLocalClientProxy())
 		{
-			Proxy->ServerReportAttackHit(Entry.Data.AttackId, ClientLocation);
+			Proxy->ServerReportAttackOutcome(Entry.Data.AttackId, bHit, ClientLocation);
 		}
 	}
 }
@@ -611,6 +679,35 @@ void UOutpostAttackSubsystem::PlayImpactFeedback(const FOutpostAttackAnnouncemen
 	}
 }
 
+bool UOutpostAttackSubsystem::ReceiveClientAttackOutcome(AOutpostCharacter* Player, uint32 AttackId, bool bClientSaysHit, const FVector& ReportedLocation)
+{
+	UWorld* World = GetWorld();
+	if (!World || World->GetNetMode() == NM_Client || !Player)
+	{
+		TotalRejectedHitCount++;
+		return false;
+	}
+	FActiveAttack* Found = ActiveAttacks.FindByPredicate([AttackId](const FActiveAttack& A)
+	{
+		return A.Data.AttackId == AttackId;
+	});
+	if (!Found)
+	{
+		TotalRejectedHitCount++;
+		return false;
+	}
+	if (!bClientSaysHit)
+	{
+		if (!Found->AcknowledgedPlayers.Contains(Player))
+		{
+			Found->AcknowledgedPlayers.Add(Player);
+			TotalDodgedAckCount++;
+		}
+		return false;
+	}
+	return ValidateAndApplyClientHit(Player, AttackId, ReportedLocation);
+}
+
 bool UOutpostAttackSubsystem::ValidateAndApplyClientHit(AOutpostCharacter* Victim, uint32 AttackId, const FVector& ReportedLocation)
 {
 	UWorld* World = GetWorld();
@@ -631,9 +728,6 @@ bool UOutpostAttackSubsystem::ValidateAndApplyClientHit(AOutpostCharacter* Victi
 	}
 
 	const double ServerNow = GetSyncedServerTime();
-	const float CapsuleRadius = Victim->GetCapsuleComponent()
-		? Victim->GetCapsuleComponent()->GetScaledCapsuleRadius()
-		: OutpostAttackRules::DefaultPlayerCapsuleRadiusCm;
 	const bool bAlreadyHit = Found->HitPlayers.Contains(Victim);
 	const bool bServerLos = !Found->Data.bRequireLineOfSight || HasAttackLineOfSight(Found->Data, Victim);
 
@@ -644,19 +738,66 @@ bool UOutpostAttackSubsystem::ValidateAndApplyClientHit(AOutpostCharacter* Victi
 		Victim->GetActorLocation(),
 		Victim->IsAlive(),
 		bAlreadyHit,
-		bServerLos,
-		CapsuleRadius);
+		bServerLos);
 	if (!bValid)
 	{
 		TotalRejectedHitCount++;
 		return false;
 	}
 
+	Found->AcknowledgedPlayers.Add(Victim);
 	Found->HitPlayers.Add(Victim);
 	TotalConfirmedHitCount++;
 	TotalConfirmedDamage += Found->Data.Damage;
 	ApplyValidatedDamage(Victim, Found->Data);
 	return true;
+}
+
+void UOutpostAttackSubsystem::ResolveSilentClientFallback(FActiveAttack& Entry)
+{
+	UWorld* World = GetWorld();
+	if (!World || World->GetNetMode() == NM_Client || Entry.bServerFallbackResolved)
+	{
+		return;
+	}
+	Entry.bServerFallbackResolved = true;
+
+	auto CheckPlayer = [this, &Entry](AOutpostCharacter* Player)
+	{
+		if (!Player || !Player->IsAlive())
+		{
+			return;
+		}
+		if (Entry.AcknowledgedPlayers.Contains(Player) || Entry.HitPlayers.Contains(Player))
+		{
+			return;
+		}
+		const bool bServerLos = !Entry.Data.bRequireLineOfSight || HasAttackLineOfSight(Entry.Data, Player);
+		if (OutpostAttackRules::EvaluateServerFallbackHit(Entry.Data, Player->GetActorLocation(), Player->IsAlive(), Player->IsDodging(), bServerLos))
+		{
+			Entry.AcknowledgedPlayers.Add(Player);
+			Entry.HitPlayers.Add(Player);
+			TotalFallbackHitCount++;
+			TotalConfirmedHitCount++;
+			TotalConfirmedDamage += Entry.Data.Damage;
+			ApplyValidatedDamage(Player, Entry.Data);
+		}
+	};
+
+	if (!Entry.RelevantPlayers.IsEmpty())
+	{
+		for (const TWeakObjectPtr<AOutpostCharacter>& WeakPlayer : Entry.RelevantPlayers)
+		{
+			CheckPlayer(WeakPlayer.Get());
+		}
+	}
+	else
+	{
+		for (TActorIterator<AOutpostCharacter> It(World); It; ++It)
+		{
+			CheckPlayer(*It);
+		}
+	}
 }
 
 void UOutpostAttackSubsystem::ApplyValidatedDamage(AOutpostCharacter* Victim, const FOutpostAttackAnnouncement& Attack)
@@ -666,8 +807,8 @@ void UOutpostAttackSubsystem::ApplyValidatedDamage(AOutpostCharacter* Victim, co
 		return;
 	}
 
-	// AOutpostCharacter::TakeDamage (merged from origin/jam/spiel a066f78) deducts Health directly,
-	// triggers hurt/combat feedback, and works even when SourceEnemy has already died.
+	// AOutpostCharacter::TakeDamage deducts Health directly, triggers hurt/combat feedback,
+	// and works even when SourceEnemy has already died.
 	FDamageEvent DamageEvent;
 	Victim->TakeDamage(Attack.Damage, DamageEvent, nullptr, Attack.SourceEnemy.Get());
 }
@@ -675,12 +816,19 @@ void UOutpostAttackSubsystem::ApplyValidatedDamage(AOutpostCharacter* Victim, co
 void UOutpostAttackSubsystem::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+
+	// Flush relevance-filtered per-tick attack batches to nearby clients.
+	FlushPendingAttackBatches();
+
 	if (ActiveAttacks.IsEmpty())
 	{
 		return;
 	}
 
+	const UWorld* World = GetWorld();
+	const bool bIsAuthority = World && World->GetNetMode() != NM_Client;
 	const double ServerNow = GetSyncedServerTime();
+
 	for (int32 i = ActiveAttacks.Num() - 1; i >= 0; --i)
 	{
 		FActiveAttack& Entry = ActiveAttacks[i];
@@ -709,6 +857,11 @@ void UOutpostAttackSubsystem::Tick(float DeltaTime)
 		{
 			Entry.bImpactEffectsShown = true;
 			PlayImpactFeedback(Entry.Data);
+		}
+		if (bIsAuthority && !Entry.bServerFallbackResolved
+			&& ServerNow >= Entry.Data.ImpactServerTime + OutpostAttackRules::ServerAckTimeoutSeconds)
+		{
+			ResolveSilentClientFallback(Entry);
 		}
 
 		if (ServerNow >= Entry.ExpireServerTime)

@@ -69,6 +69,20 @@ struct FOutpostSightDef
 	UPROPERTY() float SwayDegrees = 0.f;
 };
 
+/** Purely data-driven placeholder part transform/color override so new enemy forms need zero C++ code. */
+USTRUCT()
+struct FOutpostEnemyPartOverride
+{
+	GENERATED_BODY()
+
+	UPROPERTY() int32 Part = 0;
+	UPROPERTY() TArray<float> Location;
+	UPROPERTY() TArray<float> Rotation;
+	UPROPERTY() TArray<float> Scale;
+	UPROPERTY() TArray<float> Color;
+	UPROPERTY() bool Visible = true;
+};
+
 USTRUCT()
 struct FOutpostEnemyDef
 {
@@ -88,10 +102,12 @@ struct FOutpostEnemyDef
 	UPROPERTY() float CorpseSeconds = 6.f;
 	/** Behavior role: "melee", "spitter", "shepherd", "shooter", or "ranged". */
 	UPROPERTY() FString Role = TEXT("melee");
-	/** Placeholder silhouette preset: "beetle", "spitter", "humanoid_staff", "humanoid_rifle", or "beetle_spores". */
+	/** Placeholder silhouette preset: "beetle", "spitter", "humanoid_staff", or "humanoid_rifle". */
 	UPROPERTY() FString VisualStyle = TEXT("beetle");
-	/** Secondary RGB accent color for role silhouettes (acid sac, amber capsule, staff/rifle, spore pods). */
+	/** Secondary RGB accent color for role silhouettes (acid sac, amber capsule, staff/rifle, custom parts). */
 	UPROPERTY() TArray<float> AccentColor;
+	/** Optional data-only part transforms/colors for defining new visual forms purely in enemies.json. */
+	UPROPERTY() TArray<FOutpostEnemyPartOverride> PartOverrides;
 	/** Attack IDs referencing Content/Data/attacks.json. Empty uses classic melee bite. */
 	UPROPERTY() TArray<FString> Attacks;
 	/** Preferred combat standoff distance band in cm (0 = melee close-in). */
