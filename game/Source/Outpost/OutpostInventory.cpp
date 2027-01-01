@@ -965,8 +965,11 @@ bool UOutpostInventoryComponent::VerifyNoOverlaps(FString* OutError) const
 		}
 		const int32 Cols = GetContainerColumns(Item.ContainerId, *Db);
 		const FIntPoint Foot = OutpostGridRules::GetFootprint(Def->GridWidth, Def->GridHeight, Item.bRotated);
+		const int32 EffectiveMaxRows = (Item.ContainerId == BagContainerName)
+			? FMath::Max(Db->GridConfig().MaxRows, Item.GridY + Foot.Y)
+			: Db->GridConfig().MaxRows;
 		if (!OutpostGridRules::CanPlaceInContainer(
-			BagItems, GetBaseSize, Item.ContainerId, Cols, Db->GridConfig().MaxRows,
+			BagItems, GetBaseSize, Item.ContainerId, Cols, EffectiveMaxRows,
 			Item.InstanceId, Item.GridX, Item.GridY, Foot.X, Foot.Y))
 		{
 			if (OutError)
@@ -1154,6 +1157,32 @@ bool UOutpostInventoryComponent::PlaceItemIntoBagOrAutoBox(
 
 void UOutpostInventoryComponent::ForcePlaceOverflowInBag(FOutpostItemInstance& Item, const UOutpostItemDatabase& Db)
 {
+	const FOutpostItemDef* ItemDef = Db.FindItem(Item.DefId);
+	const int32 ItemW = ItemDef ? FMath::Max(1, ItemDef->GridWidth) : 1;
+	const int32 ItemH = ItemDef ? FMath::Max(1, ItemDef->GridHeight) : 1;
+	auto GetBaseSize = [&Db](FName DefId) -> FIntPoint
+	{
+		const FOutpostItemDef* D = Db.FindItem(DefId);
+		return D ? FIntPoint(D->GridWidth, D->GridHeight) : FIntPoint(1, 1);
+	};
+
+	// First try finding a free grid cell inside the bag ignoring MaxTotalItems.
+	int32 FreeX = 0, FreeY = 0;
+	bool bFreeRot = false;
+	const int32 BagCols = GetContainerColumns(BagContainerName, Db);
+	if (OutpostGridRules::FindFirstFreeSpot(
+		BagItems, GetBaseSize, BagContainerName, BagCols, Db.GridConfig().MaxRows,
+		Item.InstanceId, ItemW, ItemH, true, FreeX, FreeY, bFreeRot))
+	{
+		Item.ContainerId = BagContainerName;
+		Item.GridX = FreeX;
+		Item.GridY = FreeY;
+		Item.bRotated = bFreeRot;
+		BagItems.Add(Item);
+		return;
+	}
+
+	// If every normal bag row is physically occupied, append cleanly on an overflow row below MaxUsedRow.
 	int32 NextFreeRow = 0;
 	for (const FOutpostItemInstance& Existing : BagItems)
 	{

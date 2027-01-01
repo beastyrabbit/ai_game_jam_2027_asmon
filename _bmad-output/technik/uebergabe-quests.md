@@ -12,6 +12,12 @@
 - **Ursache (Test):** `RunAutomatedPlaythrough` löste über H1–H9 rund 80–100 Dialogzeilen aus, ohne die Dialogzeit voranzubringen, und brach die Skip-Schleife am Ende nach `LineGuard < 32` ab, bevor `H9-14` in `PendingQueue` erreicht war.
 - **Umsetzung:** Schleifengrenze in `RunAutomatedPlaythrough` auf `256` erhöht **und** echtes Produktions-Sicherheitsnetz in `UOutpostQuestSubsystem::Tick`: bleibt `bPendingEnding` **90 Sekunden** lang aktiv (oder 5 Sekunden bei leerem/nicht gestartetem Spieler-Dialogkanal), wird das Ende automatisch ausgelöst und gespeichert (mit Regressionstest im Anschluss an `ReviewRound3`).
 
+### Punkt 2: `Quest.ReviewRound3SoloMenuWeaponsFlagsAndSpawns` (Zeilen 1549–1570)
+- **Ursache (Testfehler + Absicherung im Überlauf):**
+  1. `items.json` setzt `maxTotalItems = 600`; die Testschleife lief nur bis `120`, sodass die Tasche bei Zeile 1549 noch nicht voll war (`ServerGrantItem` gab `> 0` statt `0` zurück).
+  2. Zeilen 1553 & 1566 übergaben falsche explizite Tag-Namen (`h1_rifle_rack` / `h7_patience_shrine`) statt `NAME_None` (wie beim echten E-Druck, passend zu `Interact.H1.RifleRack` / `Interact.H7.Patience`), wodurch `NotifyPlayerInteract` ablehnte.
+- **Umsetzung:** Schleife im Test auf `700` erhöht (füllt die Tasche wirklich bis `600`), echte E-Interaktion (`NAME_None`) mit sauberer Charakter-Position verwendet und `ForcePlaceOverflowInBag` + `VerifyNoOverlaps` in `OutpostInventory.cpp` gehärtet, sodass Überlauf-Gegenstände auch bei `>= MaxRows` gültig und überlappungsfrei bleiben.
+
 ## 11. Dritte Gegenprüfung (`8d7fb00`) — 4 Punkte vor Spiel-Bot-Abschluss
 
 **Status:** Geschrieben, nicht kompiliert (kein Zugriff auf den Bau-PC).
