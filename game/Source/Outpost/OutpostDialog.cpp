@@ -4,6 +4,7 @@
 #include "Dom/JsonValue.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
+#include "GameFramework/GameStateBase.h"
 #include "GameplayTagsManager.h"
 #include "HAL/FileManager.h"
 #include "HAL/IConsoleManager.h"
@@ -608,6 +609,7 @@ void UOutpostDialogSubsystem::ApplyReplicatedDialog(
 	int32 Priority,
 	bool bRadio,
 	float DurationSeconds,
+	double ServerEndTimeSeconds,
 	uint32 Serial)
 {
 	if (LineId.IsNone() || Serial == 0 || Serial == LastAppliedReplicatedSerial)
@@ -615,6 +617,21 @@ void UOutpostDialogSubsystem::ApplyReplicatedDialog(
 		return;
 	}
 	LastAppliedReplicatedSerial = Serial;
+
+	// Discard expired broadcasts so late joiners never replay old lines.
+	double EffectiveDuration = static_cast<double>(DurationSeconds);
+	if (ServerEndTimeSeconds > 0.0)
+	{
+		const UWorld* World = GetWorld();
+		const AGameStateBase* GS = World ? World->GetGameState() : nullptr;
+		const double ServerNow = GS ? GS->GetServerWorldTimeSeconds() : (World ? World->GetTimeSeconds() : 0.0);
+		const double Remaining = ServerEndTimeSeconds - ServerNow;
+		if (Remaining <= 0.15)
+		{
+			return;
+		}
+		EffectiveDuration = FMath::Min(EffectiveDuration, Remaining);
+	}
 
 	// Server already started this line locally; clients play optional audio and show the replicated subtitle.
 	if (GetWorld() && GetWorld()->GetNetMode() != NM_Client)
@@ -626,11 +643,11 @@ void UOutpostDialogSubsystem::ApplyReplicatedDialog(
 	bool bHasAudio = false;
 	if (const FOutpostDialogLineDef* Def = Data ? Data->FindLineById(LineId) : nullptr)
 	{
-		float LocalDur = DurationSeconds;
+		float LocalDur = static_cast<float>(EffectiveDuration);
 		PlayLineAudioAndComputeDuration(*Def, LocalDur, bHasAudio);
-		if (bHasAudio)
+		if (bHasAudio && ServerEndTimeSeconds <= 0.0)
 		{
-			DurationSeconds = LocalDur;
+			EffectiveDuration = LocalDur;
 		}
 	}
 
@@ -642,7 +659,7 @@ void UOutpostDialogSubsystem::ApplyReplicatedDialog(
 	ActiveSubtitle.bRadio = bRadio;
 	ActiveSubtitle.bCallout = Priority <= 25;
 	ActiveSubtitle.bHasAudio = bHasAudio;
-	ActiveSubtitle.DurationSeconds = FMath::Max(0.5f, DurationSeconds);
+	ActiveSubtitle.DurationSeconds = FMath::Max(0.25f, static_cast<float>(EffectiveDuration));
 	ActiveSubtitle.RemainingSeconds = ActiveSubtitle.DurationSeconds;
 	ActiveSubtitle.Serial = Serial;
 	PlayedHistory.Add(LineId);
@@ -654,8 +671,14 @@ void UOutpostDialogSubsystem::SkipCurrentLine()
 	{
 		return;
 	}
+	const FName FinishedId = ActiveSubtitle.LineId;
 	ActiveSubtitle.RemainingSeconds = 0.f;
 	ActiveSubtitle.LineId = NAME_None;
+	if (!FinishedId.IsNone())
+	{
+		FinishedHistory.Add(FinishedId);
+		LineFinishedEvent.Broadcast(FinishedId, true);
+	}
 	if (!PendingQueue.IsEmpty())
 	{
 		const FQueuedLine Next = PendingQueue[0];
@@ -672,6 +695,7 @@ void UOutpostDialogSubsystem::ResetDialogState()
 	LastCalloutTime = -1000.0;
 	LastAppliedReplicatedSerial = 0;
 	PlayedHistory.Reset();
+	FinishedHistory.Reset();
 }
 
 bool UOutpostDialogSubsystem::GetCurrentSubtitle(FOutpostDialogActiveSubtitle& OutSubtitle) const
@@ -707,7 +731,13 @@ void UOutpostDialogSubsystem::Tick(float DeltaTime)
 	ActiveSubtitle.RemainingSeconds = FMath::Max(0.f, ActiveSubtitle.RemainingSeconds - FMath::Max(0.f, DeltaTime));
 	if (ActiveSubtitle.RemainingSeconds <= 0.f)
 	{
+		const FName FinishedId = ActiveSubtitle.LineId;
 		ActiveSubtitle.LineId = NAME_None;
+		if (!FinishedId.IsNone())
+		{
+			FinishedHistory.Add(FinishedId);
+			LineFinishedEvent.Broadcast(FinishedId, false);
+		}
 		if (!PendingQueue.IsEmpty())
 		{
 			const FQueuedLine Next = PendingQueue[0];

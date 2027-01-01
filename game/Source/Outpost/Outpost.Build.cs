@@ -7,5 +7,6 @@ public class Outpost : ModuleRules
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 		PrivateIncludePaths.Add(ModuleDirectory);
 		PublicDependencyModuleNames.AddRange(new[] { "Core", "CoreUObject", "Engine", "GameplayTags", "InputCore", "NetCore", "Json", "JsonUtilities", "NavigationSystem", "Slate", "SlateCore" });
+		PrivateDependencyModuleNames.AddRange(new[] { "CoreOnline" });
 	}
 }

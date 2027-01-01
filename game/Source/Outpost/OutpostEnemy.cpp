@@ -236,7 +236,7 @@ bool AOutpostEnemy::HasAttackLineOfSight(const AOutpostCharacter* Target) const
 	{
 		return false;
 	}
-	const float Scale = Def().Scale;
+	const float Scale = GetEffectiveScale();
 	const FVector Start = GetActorLocation() + FVector(0.f, 0.f, 35.f * Scale);
 	const FVector End = Target->GetActorLocation() + FVector(0.f, 0.f, 40.f);
 	FCollisionQueryParams Query(SCENE_QUERY_STAT(OutpostEnemyLOS), false, this);
@@ -407,7 +407,7 @@ bool AOutpostEnemy::ApplyHit(int32 Part, float Damage, const FVector& Direction,
 		}
 	}
 	const double Now = GetWorld()->GetTimeSeconds();
-	GetCharacterMovement()->AddImpulse(FVector(Direction.X, Direction.Y, 0) * Knockback / Def().Scale, true);
+	GetCharacterMovement()->AddImpulse(FVector(Direction.X, Direction.Y, 0) * Knockback / GetEffectiveScale(), true);
 	StaggeredUntil = Now + (IsWeakspot(Part) ? 0.25 : 0.08);
 	if (State.Health <= 0.f)
 	{
@@ -583,7 +583,7 @@ void AOutpostEnemy::MulticastAttack_Implementation(AOutpostCharacter* Target)
 		if (Player && IsAlive() && !IsInvulnerable()
 			&& State.Generation == Generation && State.HealRevision == HealRev
 			&& !Player->IsDodging()
-			&& FVector::Dist(Player->GetActorLocation(), GetActorLocation()) <= Def().AttackRange
+			&& FVector::Dist(Player->GetActorLocation(), GetActorLocation()) <= GetEffectiveAttackRange()
 			&& HasAttackLineOfSight(Player))
 		{
 			Player->ServerBitten(this);
@@ -931,8 +931,30 @@ void AOutpostEnemy::RecoverFromStuck(const FVector& Goal, double Now)
 
 	if (!bRecovered)
 	{
-		// No unobstructed local recovery spot: return home instead of teleporting through geometry.
-		EnterReturning(Now);
+		if (bHasWaveGoal && World)
+		{
+			// Wave attackers never leash back invulnerably; nudge onto a clear navigable point toward WaveGoal or home.
+			FVector RetrySpot = HomeLocation;
+			if (NavSys)
+			{
+				FNavLocation Projected;
+				const FVector MidGoal = FMath::Lerp(CurrentLocation, WaveGoal, 0.25f);
+				if (NavSys->ProjectPointToNavigation(MidGoal, Projected, FVector(300.f, 300.f, 300.f), &AgentProps))
+				{
+					RetrySpot = Projected.Location + FVector(0.f, 0.f, HalfHeight + 5.f);
+				}
+			}
+			if (World->FindTeleportSpot(this, RetrySpot, Rot))
+			{
+				TeleportTo(RetrySpot, Rot, false, false);
+			}
+			ResetProgressTracker();
+		}
+		else
+		{
+			// No unobstructed local recovery spot: return home instead of teleporting through geometry.
+			EnterReturning(Now);
+		}
 	}
 	else
 	{
@@ -983,7 +1005,7 @@ void AOutpostEnemy::Think(float DeltaSeconds)
 
 	if (BrainState == EOutpostEnemyBrainState::Returning)
 	{
-		State.Health = OutpostEnemyRules::ComputeReturnHeal(State.Health, Def().Health, DeltaSeconds);
+		State.Health = OutpostEnemyRules::ComputeReturnHeal(State.Health, GetMaxHealth(), DeltaSeconds);
 		if (OutpostEnemyRules::HasReachedHome(CurrentLocation, HomeLocation))
 		{
 			FinishReturning();
@@ -1018,6 +1040,11 @@ void AOutpostEnemy::Think(float DeltaSeconds)
 			BrainState = EOutpostEnemyBrainState::Chasing;
 			SetAwakeReplicated(true);
 			FollowNavPathTo(WaveGoal, Now);
+			const float RemainingWave = OutpostEnemyRules::ComputeRemainingPathDistance(CurrentLocation, PathPoints, PathIndex, WaveGoal);
+			if (OutpostEnemyRules::UpdateProgressTracker(WaveGoal, RemainingWave, Now, ProgressTrackedGoal, ProgressBestRemainingCm, LastProgressTime))
+			{
+				RecoverFromStuck(WaveGoal, Now);
+			}
 			return;
 		}
 	}
@@ -1046,7 +1073,8 @@ void AOutpostEnemy::Think(float DeltaSeconds)
 
 	// Prefer an already-reachable nearby noticed player with a free attack slot; never claim slots from far away or behind walls.
 	AOutpostCharacter* Target = NoticedPlayer;
-	const float AcquireRadiusSq = FMath::Square(Def().AttackRange * OutpostEnemyRules::AttackSlotAcquireMultiplier);
+	const float EffectiveAttackRange = GetEffectiveAttackRange();
+	const float AcquireRadiusSq = FMath::Square(EffectiveAttackRange * OutpostEnemyRules::AttackSlotAcquireMultiplier);
 	if (NoticedDistSq <= AcquireRadiusSq)
 	{
 		float BestNearDistSq = TNumericLimits<float>::Max();
@@ -1076,14 +1104,14 @@ void AOutpostEnemy::Think(float DeltaSeconds)
 	const float Distance = ToTarget.Size();
 
 	const bool bAlreadyClaimed = ClaimedTarget.Get() == Target;
-	const bool bWithinSlotRange = Distance <= Def().AttackRange * (bAlreadyClaimed
+	const bool bWithinSlotRange = Distance <= EffectiveAttackRange * (bAlreadyClaimed
 		? OutpostEnemyRules::AttackSlotReleaseMultiplier
 		: OutpostEnemyRules::AttackSlotAcquireMultiplier);
 	const bool bHasLos = bWithinSlotRange ? HasAttackLineOfSight(Target) : false;
 	const bool bHasReachablePath = !bLastPathFailed || bHasLos;
 
 	bool bHasAttackSlot = false;
-	if (OutpostEnemyRules::ShouldHoldAttackSlot(Distance, Def().AttackRange, bHasLos, bHasReachablePath, bAlreadyClaimed)
+	if (OutpostEnemyRules::ShouldHoldAttackSlot(Distance, EffectiveAttackRange, bHasLos, bHasReachablePath, bAlreadyClaimed)
 		&& OutpostEnemyRules::CanClaimAttackSlot(Target->GetAttackerCount(), MaxAttackers, bAlreadyClaimed))
 	{
 		SetClaimedTarget(Target);
@@ -1094,7 +1122,7 @@ void AOutpostEnemy::Think(float DeltaSeconds)
 		SetClaimedTarget(nullptr);
 	}
 
-	if (bHasAttackSlot && bHasLos && Distance < Def().AttackRange * 0.85f)
+	if (bHasAttackSlot && bHasLos && Distance < EffectiveAttackRange * 0.85f)
 	{
 		BrainState = EOutpostEnemyBrainState::Attacking;
 		SetAwakeReplicated(true);
@@ -1123,13 +1151,13 @@ void AOutpostEnemy::Think(float DeltaSeconds)
 	}
 
 	// Waiting enemies with clear sight hold at a short standoff radius instead of crowding the target.
-	if (!bHasAttackSlot && bHasLos && Distance <= Def().AttackRange * 2.1f)
+	if (!bHasAttackSlot && bHasLos && Distance <= EffectiveAttackRange * 2.1f)
 	{
 		BrainState = EOutpostEnemyBrainState::Chasing;
 		SetAwakeReplicated(true);
 		ResetProgressTracker();
 		SetActorRotation(FMath::RInterpTo(GetActorRotation(), Forward.Rotation(), DeltaSeconds, 8.f));
-		if (Distance < Def().AttackRange * 1.4f)
+		if (Distance < EffectiveAttackRange * 1.4f)
 		{
 			AddMovementInput(-Forward);
 		}

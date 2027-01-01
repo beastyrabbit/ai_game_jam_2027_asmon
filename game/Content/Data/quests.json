@@ -11,6 +11,10 @@
       "breachPoint": [-4600.0, 0.0, 0.0],
       "breachRadiusCm": 550.0,
       "maxBreaches": 8,
+      "maxConcurrentEnemies": 36,
+      "maxScaledPlayers": 6,
+      "waveAreaRadiusCm": 14000.0,
+      "skipPausePlayerTag": "Player.Weapon.Patience",
       "retryDelaySeconds": 6.0,
       "clockWarningSeconds": 10.0,
       "clockRepairTag": "Outpost.Repair.Clock",
@@ -80,6 +84,9 @@
           "onStartEffects": [
             { "type": "set_gate", "target": "tor_nord", "boolValue": true },
             { "type": "trigger_dialog", "target": "Dialog.H7.Stage1" }
+          ],
+          "onCompleteEffects": [
+            { "type": "trigger_dialog", "target": "Dialog.H7.Stage1End" }
           ],
           "spawns": [
             { "frontId": "north", "enemyId": "runner", "baseCount": 6, "perExtraPlayer": 3, "spawnIntervalSeconds": 1.4, "tag": "Enemy.Wave.Stage1" },
@@ -162,6 +169,26 @@
           "location": [-3800.0, -21200.0, 800.0],
           "radiusCm": 450.0,
           "interactTag": "Interact.H1.RifleRack",
+          "proximityTriggers": [
+            {
+              "id": "h1_prox_inspect_sniper",
+              "location": [-3920.0, -21120.0, 800.0],
+              "radiusCm": 180.0,
+              "effects": [ { "type": "trigger_dialog", "target": "Dialog.H1.InspectSniper" } ]
+            },
+            {
+              "id": "h1_prox_inspect_rifle",
+              "location": [-3800.0, -21120.0, 800.0],
+              "radiusCm": 180.0,
+              "effects": [ { "type": "trigger_dialog", "target": "Dialog.H1.InspectRifle" } ]
+            },
+            {
+              "id": "h1_prox_inspect_smg",
+              "location": [-3680.0, -21120.0, 800.0],
+              "radiusCm": 180.0,
+              "effects": [ { "type": "trigger_dialog", "target": "Dialog.H1.InspectSmg" } ]
+            }
+          ],
           "onComplete": [
             { "type": "add_player_tag", "target": "Player.Weapon.StarterRifle" },
             { "type": "trigger_dialog", "target": "Dialog.H1.RifleTaken" },
@@ -189,15 +216,15 @@
           "enemyTag": "Enemy.H1.FirstMonster",
           "enemyId": "runner",
           "requiredCount": 1,
-          "onComplete": [
+          "encounterSpawns": [
             {
               "type": "spawn_enemies",
               "enemyId": "runner",
-              "enemyTag": "Enemy.H1.SquadFight",
-              "intValue": 3,
-              "perExtraPlayer": 1,
-              "location": [-3800.0, -8200.0, 0.0],
-              "spreadRadiusCm": 350.0
+              "enemyTag": "Enemy.H1.FirstMonster",
+              "intValue": 1,
+              "perExtraPlayer": 0,
+              "location": [-3800.0, -19800.0, 800.0],
+              "spreadRadiusCm": 150.0
             }
           ]
         },
@@ -211,7 +238,16 @@
           "location": [-3800.0, -8400.0, 0.0],
           "radiusCm": 900.0,
           "onComplete": [
-            { "type": "trigger_dialog", "target": "Dialog.H1.SquadReached" }
+            { "type": "trigger_dialog", "target": "Dialog.H1.SquadReached" },
+            {
+              "type": "spawn_enemies",
+              "enemyId": "runner",
+              "enemyTag": "Enemy.H1.SquadFight",
+              "intValue": 3,
+              "perExtraPlayer": 1,
+              "location": [-3800.0, -8200.0, 0.0],
+              "spreadRadiusCm": 350.0
+            }
           ]
         },
         {
@@ -226,6 +262,17 @@
           "enemyTag": "Enemy.H1.SquadFight",
           "enemyId": "runner",
           "requiredCount": 3,
+          "encounterSpawns": [
+            {
+              "type": "spawn_enemies",
+              "enemyId": "runner",
+              "enemyTag": "Enemy.H1.SquadFight",
+              "intValue": 3,
+              "perExtraPlayer": 1,
+              "location": [-3800.0, -8200.0, 0.0],
+              "spreadRadiusCm": 350.0
+            }
+          ],
           "onComplete": [
             { "type": "trigger_dialog", "target": "Dialog.H1.SquadCleared" },
             { "type": "trigger_dialog", "target": "Dialog.H1.SignStart" }
@@ -289,10 +336,77 @@
           "hideInHud": false,
           "markerName": "Start im Innenhof",
           "location": [0.0, -2200.0, 0.0],
-          "radiusCm": 5000.0,
-          "enemyTag": "runner",
+          "radiusCm": 5500.0,
+          "enemyTag": "Enemy.H2.LowerLevel",
           "enemyId": "runner",
           "requiredCount": 12,
+          "onStart": [
+            {
+              "type": "spawn_enemies",
+              "enemyId": "runner",
+              "enemyTag": "Enemy.H2.LowerLevel",
+              "intValue": 6,
+              "perExtraPlayer": 1,
+              "location": [-3600.0, -4400.0, 0.0],
+              "spreadRadiusCm": 500.0
+            },
+            {
+              "type": "spawn_enemies",
+              "enemyId": "spitter",
+              "enemyTag": "Enemy.H2.LowerLevel",
+              "intValue": 2,
+              "perExtraPlayer": 0,
+              "location": [-1800.0, -4200.0, 0.0],
+              "spreadRadiusCm": 350.0
+            },
+            {
+              "type": "spawn_enemies",
+              "enemyId": "shepherd",
+              "enemyTag": "Enemy.H2.LowerLevel",
+              "intValue": 1,
+              "perExtraPlayer": 0,
+              "location": [-950.0, 0.0, 0.0],
+              "spreadRadiusCm": 200.0
+            },
+            {
+              "type": "spawn_enemies",
+              "enemyId": "runner",
+              "enemyTag": "Enemy.H2.LowerLevel",
+              "intValue": 5,
+              "perExtraPlayer": 1,
+              "location": [0.0, -400.0, 0.0],
+              "spreadRadiusCm": 600.0
+            }
+          ],
+          "encounterSpawns": [
+            {
+              "type": "spawn_enemies",
+              "enemyId": "runner",
+              "enemyTag": "Enemy.H2.LowerLevel",
+              "intValue": 10,
+              "perExtraPlayer": 1,
+              "location": [0.0, -400.0, 0.0],
+              "spreadRadiusCm": 700.0
+            },
+            {
+              "type": "spawn_enemies",
+              "enemyId": "spitter",
+              "enemyTag": "Enemy.H2.LowerLevel",
+              "intValue": 2,
+              "perExtraPlayer": 0,
+              "location": [-1800.0, -4200.0, 0.0],
+              "spreadRadiusCm": 350.0
+            },
+            {
+              "type": "spawn_enemies",
+              "enemyId": "shepherd",
+              "enemyTag": "Enemy.H2.LowerLevel",
+              "intValue": 1,
+              "perExtraPlayer": 0,
+              "location": [-950.0, 0.0, 0.0],
+              "spreadRadiusCm": 200.0
+            }
+          ],
           "proximityTriggers": [
             {
               "id": "h2_prox_light",
@@ -335,6 +449,24 @@
           "enemyTag": "Enemy.Miniboss.Porter",
           "enemyId": "runner_old",
           "requiredCount": 1,
+          "encounterSpawns": [
+            {
+              "type": "spawn_enemies",
+              "enemyId": "runner_old",
+              "enemyTag": "Enemy.Miniboss.Porter",
+              "intValue": 1,
+              "perExtraPlayer": 0,
+              "location": [-5400.0, 0.0, 0.0],
+              "spreadRadiusCm": 120.0,
+              "overrideName": "The Porter",
+              "overrideHealth": 1200.0,
+              "overrideScale": 1.9,
+              "overrideSpeed": 360.0,
+              "overrideAttackDamage": 28.0,
+              "overrideAttackRange": 280.0,
+              "soulValue": 25
+            }
+          ],
           "onComplete": [
             { "type": "trigger_dialog", "target": "Dialog.H2.PorterDead" },
             { "type": "set_gate", "target": "letzte_tuer", "boolValue": true },
@@ -434,10 +566,10 @@
           "id": "h2b_clock_spring",
           "type": "collect_and_install",
           "labelEn": "Restart the clock",
-          "labelDe": "Uhrfeder holen und einsetzen",
+          "labelDe": "Uhrfeder holen und am Uhrturm einsetzen",
           "hideInHud": false,
-          "markerName": "Uhr reparieren",
-          "location": [3600.0, -1200.0, 5600.0],
+          "markerName": "Uhrturm unten",
+          "location": [3160.0, -1200.0, 0.0],
           "radiusCm": 500.0,
           "interactTag": "Interact.H2b.Clock",
           "parts": [
@@ -585,6 +717,7 @@
           "waveId": "great_wave",
           "waveStageIndex": 2,
           "enemyTag": "Enemy.Wave.Stage3",
+          "firstKillDialogTrigger": "Dialog.H7.PatienceFirstSalvo",
           "requiredCount": 1
         },
         {
@@ -720,6 +853,33 @@
           "enemyTag": "Enemy.Boss.BroodMother",
           "enemyId": "runner_old",
           "requiredCount": 1,
+          "encounterSpawns": [
+            {
+              "type": "spawn_enemies",
+              "enemyId": "runner_old",
+              "enemyTag": "Enemy.Boss.BroodMother",
+              "intValue": 1,
+              "perExtraPlayer": 0,
+              "location": [-2200.0, 1800.0, -2600.0],
+              "spreadRadiusCm": 120.0,
+              "overrideName": "Brood Mother",
+              "overrideHealth": 2400.0,
+              "overrideScale": 2.6,
+              "overrideSpeed": 320.0,
+              "overrideAttackDamage": 32.0,
+              "overrideAttackRange": 340.0,
+              "soulValue": 100
+            },
+            {
+              "type": "spawn_enemies",
+              "enemyId": "runner",
+              "enemyTag": "Enemy.Boss.Broodlings",
+              "intValue": 4,
+              "perExtraPlayer": 2,
+              "location": [-2200.0, 1800.0, -2600.0],
+              "spreadRadiusCm": 700.0
+            }
+          ],
           "healthTriggers": [
             {
               "fraction": 0.70,
@@ -764,6 +924,7 @@
         {
           "type": "show_ending",
           "target": "core_ending",
+          "waitForDialogLineId": "H9-14",
           "labelEn": "Down Comes Heaven — Post Relief Secured",
           "labelDe": "Down Comes Heaven — Post Relief gesichert"
         }

@@ -124,6 +124,8 @@ private:
 	TMap<FName, TArray<int32>> TriggerToIndices;
 };
 
+DECLARE_MULTICAST_DELEGATE_TwoParams(FOnOutpostDialogLineFinished, FName /*LineId*/, bool /*bWasSkipped*/);
+
 /**
  * Non-blocking runtime dialog queue and subtitle controller.
  * Plays per-line WAV files from Content/Sounds/ when present, otherwise sizes subtitle duration by text length.
@@ -146,7 +148,7 @@ public:
 	int32 TriggerDialog(const FString& TriggerOrLineId, bool bRadioOverride = false);
 	int32 TriggerDialogByTag(const FGameplayTag& TriggerTag, bool bRadioOverride = false);
 
-	/** Applies a server-replicated dialog broadcast on clients (does not re-broadcast). */
+	/** Applies a server-replicated dialog broadcast on clients (discards expired lines for late joiners). */
 	void ApplyReplicatedDialog(
 		FName LineId,
 		const FString& Speaker,
@@ -155,7 +157,14 @@ public:
 		int32 Priority,
 		bool bRadio,
 		float DurationSeconds,
+		double ServerEndTimeSeconds,
 		uint32 Serial);
+
+	/** Fired when a line finishes naturally or is skipped (used e.g. to reveal H9 ending after H9-14). */
+	FOnOutpostDialogLineFinished& OnLineFinished() { return LineFinishedEvent; }
+
+	/** Returns true when LineId has already played and finished (or been skipped) in this session. */
+	bool HasLineFinished(FName LineId) const { return FinishedHistory.Contains(LineId); }
 
 	/** Skips the currently playing line immediately and advances to the next queued line if any. */
 	void SkipCurrentLine();
@@ -195,4 +204,6 @@ private:
 	uint32 NextSerial = 1;
 	uint32 LastAppliedReplicatedSerial = 0;
 	TArray<FName> PlayedHistory;
+	TSet<FName> FinishedHistory;
+	FOnOutpostDialogLineFinished LineFinishedEvent;
 };

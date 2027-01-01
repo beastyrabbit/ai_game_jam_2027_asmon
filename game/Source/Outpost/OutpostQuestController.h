@@ -1,0 +1,64 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Components/ActorComponent.h"
+#include "GameFramework/PlayerController.h"
+#include "OutpostQuestController.generated.h"
+
+class UInputComponent;
+
+/**
+ * Replicated component attached to AOutpostPlayerController that forwards keyboard (E) and
+ * controller (Gamepad_FaceButton_Bottom) interact input to the server with authoritative range validation.
+ * Keeps AOutpostCharacter untouched.
+ */
+UCLASS()
+class UOutpostQuestControllerComponent : public UActorComponent
+{
+	GENERATED_BODY()
+
+public:
+	UOutpostQuestControllerComponent();
+
+	/** Binds E and Gamepad_FaceButton_Bottom to quest interaction and Backspace/Gamepad_FaceButton_Right to dialog skip. */
+	void BindInput(UInputComponent* InputComponent);
+
+	/** Local/Client entry point triggered by player input (E / controller action button). */
+	void RequestInteract();
+
+	/** Local/Client entry point to skip the currently active subtitle line without blocking movement. */
+	void RequestSkipDialog();
+
+	/** Authoritative server RPC: checks living pawn & server-side distance before advancing quest interaction. */
+	UFUNCTION(Server, Reliable)
+	void ServerRequestInteract();
+
+	/** Optional server RPC to skip an active dialog line (for solo/host or debug flow). */
+	UFUNCTION(Server, Reliable)
+	void ServerSkipDialog();
+
+	/** Direct server-side helper callable by tests without needing a live net connection. */
+	bool ExecuteInteractOnServer();
+};
+
+/**
+ * Minimal PlayerController subclass that carries UOutpostQuestControllerComponent so normal player input
+ * (E / controller action button) starts and progresses quests without modifying OutpostCharacter.*.
+ */
+UCLASS()
+class AOutpostPlayerController : public APlayerController
+{
+	GENERATED_BODY()
+
+public:
+	AOutpostPlayerController();
+
+	UOutpostQuestControllerComponent* GetQuestControllerComponent() const { return QuestControllerComponent; }
+
+protected:
+	virtual void SetupInputComponent() override;
+
+private:
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UOutpostQuestControllerComponent> QuestControllerComponent;
+};

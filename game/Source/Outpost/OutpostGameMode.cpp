@@ -20,6 +20,7 @@
 #include "OutpostGate.h"
 #include "OutpostGraybox.h"
 #include "OutpostHud.h"
+#include "OutpostQuestController.h"
 #include "OutpostSave.h"
 #include "OutpostScene.h"
 #include "OutpostSession.h"
@@ -467,6 +468,7 @@ AOutpostGameMode::AOutpostGameMode()
 {
 	PrimaryActorTick.bCanEverTick = true;
 	DefaultPawnClass = AOutpostCharacter::StaticClass();
+	PlayerControllerClass = AOutpostPlayerController::StaticClass();
 	GameStateClass = AOutpostGameState::StaticClass();
 	HUDClass = AOutpostHUD::StaticClass();
 }

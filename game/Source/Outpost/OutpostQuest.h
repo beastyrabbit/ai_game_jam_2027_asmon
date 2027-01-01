@@ -53,6 +53,8 @@ struct FOutpostQuestEffectDef
 	EOutpostEffectType Type = EOutpostEffectType::TriggerDialog;
 	FString Target;
 	bool bBoolValue = true;
+	bool bRadioOverride = false;
+	FName WaitForDialogLineId = NAME_None;
 	int32 IntValue = 0;
 	int32 PerExtraPlayer = 0;
 	float FloatValue = 0.f;
@@ -122,6 +124,7 @@ struct FOutpostQuestObjectiveDef
 
 	FString EnemyTag;
 	FString EnemyId;
+	FString FirstKillDialogTrigger;
 	int32 RequiredCount = 1;
 
 	TArray<FOutpostQuestPartDef> Parts;
@@ -130,6 +133,7 @@ struct FOutpostQuestObjectiveDef
 	FName WaveId = NAME_None;
 	int32 WaveStageIndex = INDEX_NONE;
 
+	TArray<FOutpostQuestEffectDef> EncounterSpawns;
 	TArray<FOutpostProximityTriggerDef> ProximityTriggers;
 	TArray<FOutpostHealthTriggerDef> HealthTriggers;
 	TArray<FOutpostQuestEffectDef> OnStart;
@@ -194,6 +198,10 @@ struct FOutpostWaveConfigDef
 	FVector BreachPoint = FVector::ZeroVector;
 	float BreachRadiusCm = 550.f;
 	int32 MaxBreaches = 8;
+	int32 MaxConcurrentEnemies = 36;
+	int32 MaxScaledPlayers = 6;
+	float WaveAreaRadiusCm = 14000.f;
+	FString SkipPausePlayerTag;
 	float RetryDelaySeconds = 6.f;
 	float ClockWarningSeconds = 10.f;
 	FString ClockRepairTag;
@@ -277,6 +285,7 @@ struct FOutpostReplicatedDialogState
 	UPROPERTY() int32 Priority = 0;
 	UPROPERTY() bool bRadio = false;
 	UPROPERTY() float DurationSeconds = 0.f;
+	UPROPERTY() double ServerEndTimeSeconds = 0.0;
 	UPROPERTY() uint32 Serial = 0;
 };
 
@@ -301,6 +310,9 @@ struct FOutpostReplicatedQuestSummary
 	UPROPERTY() bool bHideInHud = false;
 	UPROPERTY() int32 ActiveQuestCount = 0;
 	UPROPERTY() int32 CompletedQuestCount = 0;
+	UPROPERTY() bool bCampaignEnded = false;
+	UPROPERTY() FString EndingTitleEn;
+	UPROPERTY() FString EndingTitleDe;
 };
 
 /** Flat, pointer-free serializable save record for a single objective (ready for OutpostSave.*). */
@@ -555,6 +567,8 @@ public:
 	const FGameplayTagContainer* FindPlayerTags(const FString& PlayerKey) const;
 	const FOutpostReplicatedWaveState& GetWaveState() const { return ReplicatedWave; }
 	const FOutpostReplicatedEndingState& GetEndingState() const { return ReplicatedEnding; }
+	bool HasPlayerReachedEnding(const FString& PlayerKey) const;
+	bool HasPlayerPendingEnding(const FString& PlayerKey) const;
 	const TArray<FOutpostTriggeredWorldEvent>& GetTriggeredWorldEvents() const { return TriggeredWorldEvents; }
 
 	// --- Debug / Jump / Wave controls (server) ---
@@ -581,6 +595,7 @@ private:
 	{
 		FName ObjectiveId = NAME_None;
 		bool bCompleted = false;
+		bool bFirstKillDialogFired = false;
 		int32 Count = 0;
 		float ElapsedSeconds = 0.f;
 		TSet<FName> CollectedParts;
@@ -602,6 +617,13 @@ private:
 		TArray<FActiveQuestInstance> ActiveQuests;
 		TSet<FName> CompletedQuests;
 		FGameplayTagContainer PlayerTags;
+		TMap<FName, int32> EarlyKillsByTag;
+		bool bCampaignEnded = false;
+		bool bPendingEnding = false;
+		FName PendingEndingId = NAME_None;
+		FName PendingEndingWaitLineId = NAME_None;
+		FString EndingTitleEn;
+		FString EndingTitleDe;
 	};
 
 	struct FWaveSpawnRuntime
@@ -655,6 +677,12 @@ private:
 	AOutpostEnemy* SpawnQuestEnemy(const FOutpostQuestEffectDef& Effect, const FVector& SpawnLoc);
 	int32 ResolveEnemyDefIndex(const FString& EnemyId) const;
 	int32 CountActivePlayers() const;
+	int32 CountWaveParticipants(const FOutpostWaveConfigDef& Config) const;
+	bool ShouldSkipWavePause(const FOutpostWaveConfigDef& Config) const;
+	int32 CountLivingEnemiesForObjective(const FOutpostQuestObjectiveDef& ObjDef) const;
+	void HandleDialogLineFinished(FName LineId, bool bWasSkipped);
+	void HandleBeforeSave(UOutpostSaveSubsystem* SaveSubsystem);
+	void ActivateEndingForPlayer(FPlayerProgress& Progress, FName EndingId, const FString& TitleEn, const FString& TitleDe);
 
 	// Wave runtime
 	void StartWave(FName WaveId, int32 StartStageIndex);
@@ -667,7 +695,10 @@ private:
 
 	// Tick checks
 	void TickPlayersProximityAndTimers(float DeltaSeconds);
+	void TickEncounterRespawns(float DeltaSeconds);
 	void TickBossHealthTriggers();
+	void TickCleanupDeadQuestEnemies();
+	void TickAmbientCallouts(float DeltaSeconds);
 	void SyncReplicatedState();
 	FOutpostReplicatedQuestSummary BuildPlayerSummary(const FPlayerProgress& Progress) const;
 
@@ -679,6 +710,8 @@ private:
 	TWeakObjectPtr<AOutpostQuestState> QuestStateActor;
 	FDelegateHandle PostLoginHandle;
 	FDelegateHandle LogoutHandle;
+	FDelegateHandle DialogFinishedHandle;
+	FDelegateHandle BeforeSaveHandle;
 
 	TMap<FString, FPlayerProgress> PlayersByKey;
 	FGameplayTagContainer WorldTags;
@@ -693,5 +726,7 @@ private:
 	bool bAutoSaveEnabled = true;
 	bool bInitialSaveChecked = false;
 	int32 DiskSaveCount = 0;
+	float EncounterRespawnTimer = 0.f;
+	float QuietMomentSeconds = 0.f;
 	bool bStateDirty = true;
 };

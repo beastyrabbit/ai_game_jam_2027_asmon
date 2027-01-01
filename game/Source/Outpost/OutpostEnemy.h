@@ -68,6 +68,7 @@ public:
 	float GetHealthFraction() const { return GetMaxHealth() > 0.f ? FMath::Clamp(State.Health / GetMaxHealth(), 0.f, 1.f) : 0.f; }
 	float GetEffectiveScale() const { return State.ScaleOverride > 0.f ? State.ScaleOverride : Def().Scale; }
 	float GetEffectiveSpeed() const { return OverrideSpeed > 0.f ? OverrideSpeed : Def().Speed; }
+	float GetEffectiveAttackDamage() const { return OverrideAttackDamage > 0.f ? OverrideAttackDamage : Def().AttackDamage; }
 	float GetEffectiveAttackRange() const { return OverrideAttackRange > 0.f ? OverrideAttackRange : Def().AttackRange; }
 	EOutpostEnemyBrainState GetBrainState() const { return BrainState; }
 	const AOutpostCharacter* GetClaimedTarget() const { return ClaimedTarget.Get(); }
