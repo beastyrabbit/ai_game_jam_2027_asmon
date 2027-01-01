@@ -29,6 +29,9 @@ public:
 	/** Local/Client entry point to skip the currently active subtitle line without blocking movement. */
 	void RequestSkipDialog();
 
+	/** Local/Client entry point for the Questbook window to track or untrack a quest/group (max 3, persisted). */
+	void RequestSetQuestTracked(FName EntryId, bool bTrack);
+
 	/** Authoritative server RPC: checks living pawn & server-side distance before advancing quest interaction. */
 	UFUNCTION(Server, Reliable)
 	void ServerRequestInteract();
@@ -36,6 +39,10 @@ public:
 	/** Optional server RPC to skip an active dialog line (for solo/host or debug flow). */
 	UFUNCTION(Server, Reliable)
 	void ServerSkipDialog();
+
+	/** Authoritative server RPC for tracking/untracking a quest entry from the Questbook UI. */
+	UFUNCTION(Server, Reliable)
+	void ServerSetQuestTracked(FName EntryId, bool bTrack);
 
 	/** Direct server-side helper callable by tests without needing a live net connection. */
 	bool ExecuteInteractOnServer();

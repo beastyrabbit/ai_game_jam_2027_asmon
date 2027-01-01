@@ -58,6 +58,22 @@ void UOutpostQuestControllerComponent::RequestSkipDialog()
 	}
 }
 
+void UOutpostQuestControllerComponent::RequestSetQuestTracked(FName EntryId, bool bTrack)
+{
+	if (EntryId.IsNone())
+	{
+		return;
+	}
+	if (GetOwnerRole() == ROLE_Authority)
+	{
+		ServerSetQuestTracked_Implementation(EntryId, bTrack);
+	}
+	else
+	{
+		ServerSetQuestTracked(EntryId, bTrack);
+	}
+}
+
 void UOutpostQuestControllerComponent::ServerRequestInteract_Implementation()
 {
 	ExecuteInteractOnServer();
@@ -69,6 +85,18 @@ void UOutpostQuestControllerComponent::ServerSkipDialog_Implementation()
 	{
 		Dialog->SkipCurrentLine();
 	}
+}
+
+void UOutpostQuestControllerComponent::ServerSetQuestTracked_Implementation(FName EntryId, bool bTrack)
+{
+	const APlayerController* PC = Cast<APlayerController>(GetOwner());
+	UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this);
+	if (!PC || !QuestSys || EntryId.IsNone())
+	{
+		return;
+	}
+	const FString PlayerKey = UOutpostQuestSubsystem::ResolvePlayerKey(PC);
+	QuestSys->RequestSetQuestTracked(PlayerKey, EntryId, bTrack);
 }
 
 bool UOutpostQuestControllerComponent::ExecuteInteractOnServer()

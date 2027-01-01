@@ -862,4 +862,156 @@ bool FOutpostQuestReviewRegressionsTest::RunTest(const FString& Parameters)
 	return !HasAnyErrors();
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostQuestbookAndTrackingTest,
+	"Outpost.Quest.QuestbookAndTracking",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostQuestbookAndTrackingTest::RunTest(const FString& Parameters)
+{
+	FTestConsoleVariable RoomCVar(TEXT("outpost.Room"));
+	RoomCVar.Set(TEXT("graybox"));
+	FTestConsoleVariable EnemiesCVar(TEXT("outpost.Enemies"));
+	EnemiesCVar.Set(TEXT("-1"));
+
+	// 1. Pure max-3 tracking rules: replace lowest side quest, NEVER main quest, preview candidate beforehand.
+	{
+		auto IsMain = [](FName Id) { return Id.ToString().StartsWith(TEXT("H")); };
+		TArray<FName> Tracked;
+		FName Evicted = NAME_None;
+		TestTrue(TEXT("Track main quest H2b -> slot 1"), OutpostQuestRules::ApplyTrackRequest(Tracked, TEXT("H2b"), true, IsMain, &Evicted));
+		TestTrue(TEXT("Track side quest N2 -> slot 2"), OutpostQuestRules::ApplyTrackRequest(Tracked, TEXT("N2"), true, IsMain, &Evicted));
+		TestTrue(TEXT("Track side quest N16 -> slot 3"), OutpostQuestRules::ApplyTrackRequest(Tracked, TEXT("N16"), true, IsMain, &Evicted));
+		TestEqual(TEXT("Max 3 tracked slots filled"), Tracked.Num(), 3);
+
+		FName Candidate = NAME_None;
+		TestTrue(TEXT("FindTrackReplaceCandidate identifies lowest side quest N16 before click"),
+			OutpostQuestRules::FindTrackReplaceCandidate(Tracked, TEXT("N4"), IsMain, Candidate));
+		TestEqual(TEXT("Replace candidate is N16"), Candidate, FName(TEXT("N16")));
+
+		TestTrue(TEXT("Tracking N4 replaces lowest side quest N16, keeps main quest H2b"),
+			OutpostQuestRules::ApplyTrackRequest(Tracked, TEXT("N4"), true, IsMain, &Evicted));
+		TestEqual(TEXT("Evicted quest is N16"), Evicted, FName(TEXT("N16")));
+		TestEqual(TEXT("Main quest stays at slot 1"), Tracked[0], FName(TEXT("H2b")));
+		TestEqual(TEXT("N2 stays at slot 2"), Tracked[1], FName(TEXT("N2")));
+		TestEqual(TEXT("N4 takes slot 3"), Tracked[2], FName(TEXT("N4")));
+
+		// If all 3 slots are main quests, tracking a side quest must NEVER replace any main quest.
+		TArray<FName> AllMain = { FName(TEXT("H1")), FName(TEXT("H2")), FName(TEXT("H7")) };
+		TestFalse(TEXT("No replace candidate when all 3 slots hold main quests"),
+			OutpostQuestRules::FindTrackReplaceCandidate(AllMain, TEXT("N2"), IsMain, Candidate));
+		TestFalse(TEXT("ApplyTrackRequest refuses to evict a main quest"),
+			OutpostQuestRules::ApplyTrackRequest(AllMain, TEXT("N2"), true, IsMain, &Evicted));
+		TestEqual(TEXT("All 3 main quests remain untouched"), AllMain.Num(), 3);
+	}
+
+	// 2. Live world test: H2b grouped as single quest "Somebody Lives Here" (placeholder), targets/layers, delegate, RPC and save persistence.
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create test Game world"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		return false;
+	}
+	WorldWrapper.BeginPlayInTestWorld();
+	WorldWrapper.TickTestWorld(0.05f);
+
+	UWorld* World = WorldWrapper.GetTestWorld();
+	UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World);
+	UOutpostSaveSubsystem* SaveSys = UOutpostSaveSubsystem::Find(World);
+	if (!TestNotNull(TEXT("UOutpostQuestSubsystem exists"), QuestSys)
+		|| !TestNotNull(TEXT("UOutpostSaveSubsystem exists"), SaveSys))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+
+	const FString TestSaveDir = FPaths::ProjectSavedDir() / TEXT("SaveGames/OutpostQuestTests") / FGuid::NewGuid().ToString(EGuidFormats::Digits);
+	SaveSys->SetStorageDirectoryOverrideForTests(TestSaveDir);
+	SaveSys->SetActiveProfile(EOutpostProfileMode::Offline);
+	SaveSys->DeleteProfile(EOutpostProfileMode::Offline);
+
+	QuestSys->SetAutoSaveEnabled(true);
+	QuestSys->ResetAllProgress();
+
+	int32 ChangeEvents = 0;
+	FDelegateHandle ChangeHandle = QuestSys->OnQuestbookChanged().AddLambda(
+		[&ChangeEvents](const FString&) { ChangeEvents++; });
+
+	const FString PlayerKey = TEXT("QuestbookTester");
+	TestTrue(TEXT("Jump to h2b_east_gun (activates all 3 H2b members)"), QuestSys->JumpToQuest(TEXT("h2b_east_gun"), PlayerKey, false));
+
+	TArray<FOutpostQuestBookEntry> Entries;
+	QuestSys->GetQuestbookEntries(PlayerKey, Entries);
+
+	const FOutpostQuestBookEntry* H2bGroup = Entries.FindByPredicate(
+		[](const FOutpostQuestBookEntry& E) { return E.EntryId == FName(TEXT("h2b_outpost_repairs")); });
+	if (TestNotNull(TEXT("H2b trio appears as a single grouped Questbook entry"), H2bGroup))
+	{
+		TestTrue(TEXT("H2b entry flagged bIsGroup"), H2bGroup->bIsGroup);
+		TestTrue(TEXT("H2b entry flagged bAnyOrder"), H2bGroup->bAnyOrder);
+		TestEqual(TEXT("H2b group title is Somebody Lives Here"), H2bGroup->TitleEn, FString(TEXT("Somebody Lives Here")));
+		TestEqual(TEXT("H2b title marked platzhalter"), H2bGroup->TitleStatus, FString(TEXT("platzhalter")));
+		TestEqual(TEXT("H2b group takes exactly TrackSlot 1"), H2bGroup->TrackSlot, 1);
+		TestEqual(TEXT("H2b group lists all 3 member quests"), H2bGroup->MemberQuestIds.Num(), 3);
+		TestTrue(TEXT("H2b group has combined steps with valid map layers"), H2bGroup->Steps.Num() >= 5);
+		for (const FOutpostQuestBookStep& Step : H2bGroup->Steps)
+		{
+			TestFalse(TEXT("Each step has at least one target"), Step.Targets.IsEmpty());
+			for (const FOutpostQuestTargetInfo& T : Step.Targets)
+			{
+				TestTrue(TEXT("Each target specifies a valid ebenen.json mapLayer"), OutpostQuestRules::IsValidMapLayer(T.MapLayer));
+				if (T.Kind == EOutpostQuestTargetKind::SearchCircle)
+				{
+					TestTrue(TEXT("SearchCircle target has positive SearchRadiusCm"), T.SearchRadiusCm > 0.f);
+				}
+			}
+		}
+	}
+
+	// Verify tracked count is 1 (not 3!) and matches replicated AOutpostQuestState for HUD/Minimap/Map.
+	TArray<FOutpostTrackedQuestRef> Tracked;
+	QuestSys->GetTrackedQuests(PlayerKey, Tracked);
+	TestEqual(TEXT("H2b group counts as exactly 1 tracked quest"), Tracked.Num(), 1);
+	if (Tracked.Num() == 1)
+	{
+		TestEqual(TEXT("Tracked slot is 1"), Tracked[0].TrackSlot, 1);
+		TestEqual(TEXT("Tracked entry is h2b_outpost_repairs"), Tracked[0].EntryId, FName(TEXT("h2b_outpost_repairs")));
+	}
+	if (const AOutpostQuestState* RepState = AOutpostQuestState::Find(World))
+	{
+		const FOutpostReplicatedQuestSummary* RepSum = RepState->FindPlayerSummary(PlayerKey);
+		TestNotNull(TEXT("Replicated summary exists for QuestbookTester"), RepSum);
+		if (RepSum)
+		{
+			TestEqual(TEXT("Replicated TrackedQuests matches slot count 1"), RepSum->TrackedQuests.Num(), 1);
+			if (RepSum->TrackedQuests.Num() == 1)
+			{
+				TestEqual(TEXT("Replicated TrackSlot matches 1"), RepSum->TrackedQuests[0].TrackSlot, 1);
+				TestEqual(TEXT("Replicated EntryId matches h2b_outpost_repairs"), RepSum->TrackedQuests[0].EntryId, FName(TEXT("h2b_outpost_repairs")));
+			}
+		}
+	}
+
+	// Verify untrack + re-track via API fires OnQuestbookChanged and persists across Save/Load.
+	const int32 ChangesBefore = ChangeEvents;
+	TestTrue(TEXT("Untrack H2b group"), QuestSys->RequestSetQuestTracked(PlayerKey, TEXT("h2b_outpost_repairs"), false));
+	TestEqual(TEXT("TrackSlot becomes 0 after untrack"), QuestSys->GetTrackSlotForEntry(PlayerKey, TEXT("h2b_outpost_repairs")), 0);
+	TestTrue(TEXT("OnQuestbookChanged fired on untrack"), ChangeEvents > ChangesBefore);
+
+	TestTrue(TEXT("Re-track H2b group"), QuestSys->RequestSetQuestTracked(PlayerKey, TEXT("h2b_outpost_repairs"), true));
+	TestEqual(TEXT("TrackSlot restored to 1"), QuestSys->GetTrackSlotForEntry(PlayerKey, TEXT("h2b_outpost_repairs")), 1);
+	TestTrue(TEXT("Save tracked state via SaveActiveProfile"), SaveSys->SaveActiveProfile(true));
+
+	QuestSys->ResetAllProgress();
+	TestTrue(TEXT("Reload profile from disk"), SaveSys->LoadProfile(EOutpostProfileMode::Offline));
+	TestTrue(TEXT("Restore questbook & tracking from save"), QuestSys->LoadPlayerProgressFromSaveSubsystem(PlayerKey, false));
+	TestEqual(TEXT("Tracked slot 1 for H2b group survived save/load"),
+		QuestSys->GetTrackSlotForEntry(PlayerKey, TEXT("h2b_outpost_repairs")), 1);
+
+	QuestSys->OnQuestbookChanged().Remove(ChangeHandle);
+	WorldWrapper.DestroyTestWorld(false);
+	IFileManager::Get().DeleteDirectory(*TestSaveDir, false, true);
+	WorldWrapper.ForwardErrorMessages(this);
+	return !HasAnyErrors();
+}
+
 #endif

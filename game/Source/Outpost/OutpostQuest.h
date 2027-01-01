@@ -18,6 +18,20 @@ class UOutpostGrayboxData;
 class UPointLightComponent;
 
 UENUM()
+enum class EOutpostQuestTargetKind : uint8
+{
+	Point,
+	SearchCircle,
+};
+
+UENUM()
+enum class EOutpostQuestBookState : uint8
+{
+	Active,
+	Completed,
+};
+
+UENUM()
 enum class EOutpostObjectiveType : uint8
 {
 	ReachLocation,
@@ -89,6 +103,9 @@ struct FOutpostQuestPartDef
 	FString MarkerName;
 	FVector Location = FVector::ZeroVector;
 	float RadiusCm = 350.f;
+	EOutpostQuestTargetKind TargetKind = EOutpostQuestTargetKind::Point;
+	float SearchRadiusCm = 0.f;
+	FName MapLayer = FName(TEXT("outside"));
 };
 
 struct FOutpostProximityTriggerDef
@@ -112,10 +129,15 @@ struct FOutpostQuestObjectiveDef
 	EOutpostObjectiveType Type = EOutpostObjectiveType::ReachLocation;
 	FString LabelEn;
 	FString LabelDe;
+	FString AlternativeHintEn;
+	FString AlternativeHintDe;
 	bool bHideInHud = false;
 	FString MarkerName;
 	FVector Location = FVector::ZeroVector;
 	float RadiusCm = 500.f;
+	EOutpostQuestTargetKind TargetKind = EOutpostQuestTargetKind::Point;
+	float SearchRadiusCm = 0.f;
+	FName MapLayer = FName(TEXT("outside"));
 	FName ParallelGroup = NAME_None;
 
 	FString InteractTag;
@@ -140,15 +162,51 @@ struct FOutpostQuestObjectiveDef
 	TArray<FOutpostQuestEffectDef> OnComplete;
 };
 
+struct FOutpostQuestGroupDef
+{
+	FName Id = NAME_None;
+	FString Category;
+	FString TitleEn;
+	FString TitleDe;
+	FString TitleStatus;
+	bool bAnyOrder = true;
+	FString OrderHintEn;
+	FString OrderHintDe;
+	FString GiverEn;
+	FString GiverDe;
+	FName GiverId = NAME_None;
+	FString PlaceNameEn;
+	FString PlaceNameDe;
+	FName PlaceImageId = NAME_None;
+	FString SummaryEn;
+	FString SummaryDe;
+	FString RewardEn;
+	FString RewardDe;
+	TArray<FName> MemberQuestIds;
+};
+
 struct FOutpostQuestDef
 {
 	FName Id = NAME_None;
+	FName GroupId = NAME_None;
 	FString TagString;
 	FGameplayTag QuestTag;
 	FString Category;
 	FString TitleEn;
 	FString TitleDe;
+	FString TitleStatus;
 	bool bAutoStart = true;
+	bool bRepeatable = false;
+	FString GiverEn;
+	FString GiverDe;
+	FName GiverId = NAME_None;
+	FString PlaceNameEn;
+	FString PlaceNameDe;
+	FName PlaceImageId = NAME_None;
+	FString SummaryEn;
+	FString SummaryDe;
+	FString RewardEn;
+	FString RewardDe;
 	TArray<FName> AllOfPrerequisites;
 	TArray<FName> AnyOfPrerequisites;
 	TArray<FOutpostQuestEffectDef> OnStart;
@@ -219,8 +277,88 @@ struct FOutpostQuestFile
 {
 	int32 Version = 1;
 	TArray<FName> EntryQuestIds;
+	TArray<FOutpostQuestGroupDef> Groups;
 	TArray<FOutpostWaveConfigDef> Waves;
 	TArray<FOutpostQuestDef> Quests;
+};
+
+/** One map/minimap/HUD target for a quest step: either an exact point or a search circle, with its map layer from ebenen.json. */
+USTRUCT()
+struct FOutpostQuestTargetInfo
+{
+	GENERATED_BODY()
+
+	UPROPERTY() EOutpostQuestTargetKind Kind = EOutpostQuestTargetKind::Point;
+	UPROPERTY() FVector LocationCm = FVector::ZeroVector;
+	UPROPERTY() float SearchRadiusCm = 0.f;
+	UPROPERTY() FName MapLayer = FName(TEXT("outside"));
+	UPROPERTY() FString LabelEn;
+	UPROPERTY() FString LabelDe;
+};
+
+/** Readable step row for the Questbook UI (with progress counter and map targets). */
+struct FOutpostQuestBookStep
+{
+	FName QuestId = NAME_None;
+	FName StepId = NAME_None;
+	FString LabelEn;
+	FString LabelDe;
+	FString AlternativeHintEn;
+	FString AlternativeHintDe;
+	bool bCompleted = false;
+	bool bActionable = false;
+	int32 ProgressCurrent = 0;
+	int32 ProgressRequired = 1;
+	TArray<FOutpostQuestTargetInfo> Targets;
+};
+
+/** Readable quest or grouped-quest entry for the Questbook window (main and future side quests). */
+struct FOutpostQuestBookEntry
+{
+	FName EntryId = NAME_None;
+	FName Category = FName(TEXT("main"));
+	EOutpostQuestBookState State = EOutpostQuestBookState::Active;
+	bool bIsGroup = false;
+	bool bAnyOrder = false;
+	bool bRepeatable = false;
+	/** 1..3 when tracked (shared across Questbook, HUD, Minimap and Map), 0 when not tracked. */
+	int32 TrackSlot = 0;
+	FString TitleEn;
+	FString TitleDe;
+	FString TitleStatus;
+	FString OrderHintEn;
+	FString OrderHintDe;
+	FString GiverEn;
+	FString GiverDe;
+	FName GiverId = NAME_None;
+	FString PlaceNameEn;
+	FString PlaceNameDe;
+	FName PlaceImageId = NAME_None;
+	FString SummaryEn;
+	FString SummaryDe;
+	FString RewardEn;
+	FString RewardDe;
+	TArray<FName> MemberQuestIds;
+	TArray<FOutpostQuestBookStep> Steps;
+};
+
+/** Compact tracked quest entry (slots 1..3) replicated to clients so Questbook, HUD, Minimap and Map share one numbering. */
+USTRUCT()
+struct FOutpostTrackedQuestRef
+{
+	GENERATED_BODY()
+
+	UPROPERTY() int32 TrackSlot = 0;
+	UPROPERTY() FName EntryId = NAME_None;
+	UPROPERTY() bool bIsMain = true;
+	UPROPERTY() FString TitleEn;
+	UPROPERTY() FString TitleDe;
+	UPROPERTY() FString ActiveStepEn;
+	UPROPERTY() FString ActiveStepDe;
+	UPROPERTY() int32 ProgressCurrent = 0;
+	UPROPERTY() int32 ProgressRequired = 0;
+	UPROPERTY() bool bHasTarget = false;
+	UPROPERTY() FOutpostQuestTargetInfo PrimaryTarget;
 };
 
 /** Replicated state of the active Great Wave (readable by clients, HUD and late joiners). */
@@ -307,9 +445,13 @@ struct FOutpostReplicatedQuestSummary
 	UPROPERTY() int32 ProgressRequired = 0;
 	UPROPERTY() FVector TargetLocation = FVector::ZeroVector;
 	UPROPERTY() bool bHasTargetLocation = false;
+	UPROPERTY() EOutpostQuestTargetKind PrimaryTargetKind = EOutpostQuestTargetKind::Point;
+	UPROPERTY() float PrimarySearchRadiusCm = 0.f;
+	UPROPERTY() FName PrimaryMapLayer = FName(TEXT("outside"));
 	UPROPERTY() bool bHideInHud = false;
 	UPROPERTY() int32 ActiveQuestCount = 0;
 	UPROPERTY() int32 CompletedQuestCount = 0;
+	UPROPERTY() TArray<FOutpostTrackedQuestRef> TrackedQuests;
 	UPROPERTY() bool bCampaignEnded = false;
 	UPROPERTY() FString EndingTitleEn;
 	UPROPERTY() FString EndingTitleDe;
@@ -350,6 +492,7 @@ struct FOutpostPlayerQuestSaveData
 	UPROPERTY() int32 PartyId = 0;
 	UPROPERTY() TArray<FName> CompletedQuestIds;
 	UPROPERTY() TArray<FOutpostActiveQuestSaveData> ActiveQuests;
+	UPROPERTY() TArray<FName> TrackedEntryIds;
 	UPROPERTY() TArray<FString> PlayerTagNames;
 	UPROPERTY() TArray<FString> WorldTagNames;
 };
@@ -376,14 +519,37 @@ struct FOutpostPlaythroughReport
 /** Pure, unit-testable parsing, validation and scaling helpers for quests.json. */
 namespace OutpostQuestRules
 {
+	inline constexpr int32 MaxTrackedQuests = 3;
+
 	bool ParseQuestFile(const FString& FilePath, FOutpostQuestFile& OutFile, FString* OutError = nullptr);
 
-	/** Validates DAG acyclicity, prerequisites, wave references, and optional cross-references against graybox/dialog. */
+	/** Validates DAG acyclicity, groups, map layers, target kinds, prerequisites, wave references, and cross-references. */
 	bool ValidateQuestFile(
 		const FOutpostQuestFile& File,
 		const UOutpostGrayboxData* GrayboxData,
 		const UOutpostDialogData* DialogData,
 		TArray<FString>& OutErrors);
+
+	/** Returns true when MapLayer matches one of the layers in karte/ebenen.json (outside, hall, nest). */
+	bool IsValidMapLayer(FName MapLayer);
+
+	/**
+	 * Applies a track/untrack request with the max-3 rule: when full, replaces the lowest tracked side quest,
+	 * never a main quest. Main quests are ordered ahead of side quests so slots 1..3 remain consistent everywhere.
+	 */
+	bool ApplyTrackRequest(
+		TArray<FName>& InOutTracked,
+		FName EntryId,
+		bool bTrack,
+		TFunctionRef<bool(FName)> IsMainFn,
+		FName* OutEvictedEntryId = nullptr);
+
+	/** Reports which tracked side quest would be replaced if EntryId were tracked while full (for UI button preview). */
+	bool FindTrackReplaceCandidate(
+		const TArray<FName>& Tracked,
+		FName EntryId,
+		TFunctionRef<bool(FName)> IsMainFn,
+		FName& OutReplacedEntryId);
 
 	/** Computes scaled enemy spawn count for a wave spawn entry given active player count (>= 1). */
 	int32 ComputeScaledWaveCount(int32 BaseCount, int32 PerExtraPlayer, int32 PlayerCount);
@@ -400,6 +566,9 @@ namespace OutpostQuestRules
 	/** Returns the canonical save flag name for a one-time world event ("Event:<name>"). */
 	FName MakeWorldEventFlagName(FName EventName);
 }
+
+DECLARE_MULTICAST_DELEGATE_OneParam(FOnOutpostQuestbookChanged, const FString& /*PlayerKey*/);
+DECLARE_MULTICAST_DELEGATE(FOnOutpostQuestStateChanged);
 
 /**
  * Replicated world actor holding quest world state, active wave state, lighting, ending and per-player HUD summaries.
@@ -432,6 +601,9 @@ public:
 	const TArray<FOutpostReplicatedQuestSummary>& GetPlayerSummaries() const { return PlayerSummaries; }
 	const FOutpostReplicatedQuestSummary* FindPlayerSummary(const FString& PlayerKey) const;
 
+	/** Fires on server updates and client OnRep_PlayerSummaries so HUD/Questbook/Minimap/Map refresh immediately. */
+	FOnOutpostQuestStateChanged& OnQuestStateChanged() { return QuestStateChangedEvent; }
+
 protected:
 	virtual void BeginPlay() override;
 
@@ -444,6 +616,9 @@ private:
 
 	UFUNCTION()
 	void OnRep_DialogState();
+
+	UFUNCTION()
+	void OnRep_PlayerSummaries();
 
 	UPROPERTY(Replicated)
 	FGameplayTagContainer WorldTags;
@@ -460,11 +635,13 @@ private:
 	UPROPERTY(ReplicatedUsing = OnRep_DialogState)
 	FOutpostReplicatedDialogState DialogState;
 
-	UPROPERTY(Replicated)
+	UPROPERTY(ReplicatedUsing = OnRep_PlayerSummaries)
 	TArray<FOutpostReplicatedQuestSummary> PlayerSummaries;
 
 	UPROPERTY()
 	TObjectPtr<UPointLightComponent> DynamicEventLight;
+
+	FOnOutpostQuestStateChanged QuestStateChangedEvent;
 };
 
 /** Loads Content/Data/quests.json once per GameInstance and registers GameplayTags. */
@@ -481,11 +658,16 @@ public:
 
 	bool IsLoaded() const { return bLoaded; }
 	const FOutpostQuestFile& File() const { return QuestFile; }
+	const TArray<FOutpostQuestGroupDef>& Groups() const { return QuestFile.Groups; }
 	const TArray<FOutpostQuestDef>& Quests() const { return QuestFile.Quests; }
 	const TArray<FOutpostWaveConfigDef>& Waves() const { return QuestFile.Waves; }
 
+	const FOutpostQuestGroupDef* FindGroup(FName GroupId) const;
 	const FOutpostQuestDef* FindQuest(FName QuestId) const;
 	const FOutpostWaveConfigDef* FindWave(FName WaveId) const;
+
+	/** Returns the Questbook/tracking entry ID for a quest (GroupId if grouped, otherwise QuestId). */
+	static FName GetEntryIdForQuest(const FOutpostQuestDef& Def) { return !Def.GroupId.IsNone() ? Def.GroupId : Def.Id; }
 
 	/** Resolves an optional graybox marker name to world position, falling back to FallbackLocation. */
 	static FVector ResolveLocation(const UObject* WorldContext, const FString& MarkerName, const FVector& FallbackLocation);
@@ -495,6 +677,7 @@ private:
 
 	bool bLoaded = false;
 	FOutpostQuestFile QuestFile;
+	TMap<FName, int32> GroupIdToIndex;
 	TMap<FName, int32> QuestIdToIndex;
 	TMap<FName, int32> WaveIdToIndex;
 };
@@ -556,6 +739,25 @@ public:
 	/** Broadcasts an active dialog line through AOutpostQuestState to all clients and late joiners. */
 	void BroadcastDialogLine(const FOutpostDialogActiveSubtitle& Subtitle);
 
+	// --- Questbook & unified tracking API (for Questbook window, HUD, Minimap and Map) ---
+	/** Returns all active and completed quest entries (grouped where configured, e.g. H2b) with steps, counters, targets and TrackSlot 1..3. */
+	void GetQuestbookEntries(const FString& PlayerKey, TArray<FOutpostQuestBookEntry>& OutEntries) const;
+
+	/** Returns the player's currently tracked quests (max 3) in slot order 1..3 with primary target & map layer. */
+	void GetTrackedQuests(const FString& PlayerKey, TArray<FOutpostTrackedQuestRef>& OutTracked) const;
+
+	/** Tracks or untracks an entry (max 3; replaces lowest side quest when full, never main quest) and persists to save. */
+	bool RequestSetQuestTracked(const FString& PlayerKey, FName EntryId, bool bTrack, FName* OutEvictedEntryId = nullptr);
+
+	/** Predicts which tracked side quest would be replaced when tracking EntryId while full (returns false if no replacement needed/possible). */
+	bool GetTrackReplaceCandidate(const FString& PlayerKey, FName EntryId, FName& OutReplacedEntryId) const;
+
+	/** Returns the 1..3 tracking slot of EntryId for PlayerKey, or 0 if not tracked. */
+	int32 GetTrackSlotForEntry(const FString& PlayerKey, FName EntryId) const;
+
+	/** Broadcast whenever a player's quest list, step progress or tracked slots change. */
+	FOnOutpostQuestbookChanged& OnQuestbookChanged() { return QuestbookChangedEvent; }
+
 	// --- Queries (for HUD, tests, console) ---
 	bool GetPlayerSummary(const FString& PlayerKey, FOutpostReplicatedQuestSummary& OutSummary) const;
 	bool IsQuestActiveForPlayer(const FString& PlayerKey, FName QuestId) const;
@@ -616,6 +818,7 @@ private:
 		bool bConnected = true;
 		TArray<FActiveQuestInstance> ActiveQuests;
 		TSet<FName> CompletedQuests;
+		TArray<FName> TrackedEntryIds;
 		FGameplayTagContainer PlayerTags;
 		TMap<FName, int32> EarlyKillsByTag;
 		bool bCampaignEnded = false;
@@ -701,6 +904,17 @@ private:
 	void TickAmbientCallouts(float DeltaSeconds);
 	void SyncReplicatedState();
 	FOutpostReplicatedQuestSummary BuildPlayerSummary(const FPlayerProgress& Progress) const;
+	bool IsEntryMainQuest(FName EntryId) const;
+	bool IsEntryActiveForPlayer(const FPlayerProgress& Progress, FName EntryId) const;
+	void PruneAndAutoTrack(FPlayerProgress& Progress, bool bAutoTrackMain);
+	void BuildStepFromObjective(
+		const FOutpostQuestDef& Def,
+		const FActiveQuestInstance* ActiveInst,
+		int32 ObjIdx,
+		const TArray<int32>& ActionableIndices,
+		FOutpostQuestBookStep& OutStep) const;
+	void BuildTrackedQuestRefs(const FPlayerProgress& Progress, TArray<FOutpostTrackedQuestRef>& OutTracked) const;
+	void NotifyQuestbookChangedForPlayer(const FString& PlayerKey);
 
 	void BuildOutpostQuestProgressSave(const FPlayerProgress& Progress, FOutpostQuestProgressSave& OutSave) const;
 	void ReapplyWorldStateForProgress(const FPlayerProgress& Progress, const TArray<FName>& SavedFlags, uint8 SavedCourtyardState);
@@ -712,6 +926,7 @@ private:
 	FDelegateHandle LogoutHandle;
 	FDelegateHandle DialogFinishedHandle;
 	FDelegateHandle BeforeSaveHandle;
+	FOnOutpostQuestbookChanged QuestbookChangedEvent;
 
 	TMap<FString, FPlayerProgress> PlayersByKey;
 	FGameplayTagContainer WorldTags;

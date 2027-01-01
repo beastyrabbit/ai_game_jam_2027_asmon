@@ -36,6 +36,32 @@ Alle 17 Funde plus Build-Abhängigkeit und `OnBeforeSave()` (`f630d16`) wurden a
 - `game/Content/Data/enemies.json`: Definitionen für `spitter` und `shepherd`.
 - `OutpostCharacter.*`, `OutpostMovement.*`, `OutpostHud.*`, `OutpostSave.*`: **unberührt**.
 
+## 7. Questbuch-Ergänzung (Schnittstelle für Menüs, HUD, Minimap und Karte)
+
+Grundlage: `_bmad-output/interface/questbuch/vorschau.html`, `interface/entscheidungen.md` (Abschnitt „Questbuch, Karte und Gebietsname“) und `game/Content/Data/Maps/ebenen.json`.
+
+### 7.1 Spieldaten (`game/Content/Data/quests.json`)
+- **H2b als Gruppe (`groups`):** Neue Gruppe `h2b_outpost_repairs` fasst `h2b_east_gun`, `h2b_clock` und `h2b_speakers` zusammen (`titleEn: "Somebody Lives Here"`, `titleDe: "Hier wohnt jemand"`, `titleStatus: "platzhalter"`, `anyOrder: true`, `orderHintEn: "In any order"`, `orderHintDe: "In beliebiger Reihenfolge"`). Alle drei Aufgaben bleiben einzeln in freier Reihenfolge lösbar, werden aber als **eine** Quest im Questbuch gelistet, verfolgt und gezählt.
+- **Ziele & Ebenen:** Jeder Schritt (`objectives[]`) und jedes Sammelteil (`parts[]`) trägt:
+  - `targetKind`: `"point"` (exakter Punkt) oder `"search_circle"` (Suchkreis mit Mitte `location` + `searchRadiusCm`).
+  - `mapLayer`: exakt eine Ebene aus `ebenen.json` (`"outside"`, `"hall"`, `"nest"`).
+- **Felder für Haupt- und künftige Nebenquests:** `category` (`"main"` / `"side"`), `groupId`, `titleStatus`, `repeatable`, `giverEn`/`giverDe`/`giverId`, `placeNameEn`/`placeNameDe`/`placeImageId`, `summaryEn`/`summaryDe` (höchstens 3 kurze Sätze aus der Story), `rewardEn`/`rewardDe`, `alternativeHintEn`/`alternativeHintDe`. Nebenquests selbst sind noch nicht angelegt.
+
+### 7.2 Lesbare C++-Schnittstelle (`OutpostQuest.h`, `OutpostQuestController.h`)
+- **Zentrale Nummern 1–3 überall gleich:** `UOutpostQuestSubsystem` vergibt `TrackSlot` (`1..3`, `0` = nicht verfolgt), speichert die verfolgten Einträge im Spielstand (`Track:1:<EntryId>`..`Track:3:<EntryId>` in `FOutpostQuestProgressSave::Flags` und `FOutpostPlayerQuestSaveData::TrackedEntryIds`) und repliziert sie nach `AOutpostQuestState`.
+  - Voll (3 verfolgte Quests): Eine neue Quest tauscht automatisch die **unterste Nebenquest** aus — **nie** eine Hauptquest.
+  - Vorab-Hinweis für den Knopf im Questbuch: `QuestSys->GetTrackReplaceCandidate(PlayerKey, EntryId, OutReplacedEntryId)`.
+- **Questbuch-Liste lesen (Server / Solo):**
+  - `QuestSys->GetQuestbookEntries(PlayerKey, TArray<FOutpostQuestBookEntry>& OutEntries)` liefert alle aktiven und abgeschlossenen Einträge (gruppierte Quests wie `h2b_outpost_repairs` als einen Eintrag) mit: `EntryId`, `Category`, `State` (`Active`/`Completed`), `bIsGroup`, `bAnyOrder`, `bRepeatable`, `TrackSlot` (`1..3`), `TitleEn/De`, `TitleStatus`, `OrderHintEn/De`, `GiverEn/De`, `GiverId`, `PlaceNameEn/De`, `PlaceImageId`, `SummaryEn/De`, `RewardEn/De`, `MemberQuestIds` und `Steps` (`QuestId`, `StepId`, `LabelEn/De`, `AlternativeHintEn/De`, `bCompleted`, `bActionable`, `ProgressCurrent`, `ProgressRequired`, `Targets[]` mit `Kind`, `LocationCm`, `SearchRadiusCm`, `MapLayer`).
+- **Verfolgte Quests lesen (HUD, Minimap, Karte, Server & Client):**
+  - `QuestSys->GetTrackedQuests(PlayerKey, TArray<FOutpostTrackedQuestRef>& OutTracked)` oder direkt aus dem replizierten `AOutpostQuestState::Find(World)->FindPlayerSummary(PlayerKey)->TrackedQuests` (`TrackSlot` `1..3`, `EntryId`, `bIsMain`, `TitleEn/De`, `ActiveStepEn/De`, `ProgressCurrent/Required`, `PrimaryTarget` mit `Kind`, `LocationCm`, `SearchRadiusCm`, `MapLayer`).
+- **Verfolgen anfragen (Solo & Mehrspieler-Client):**
+  - Über `AOutpostPlayerController::GetQuestControllerComponent()->RequestSetQuestTracked(EntryId, bTrack)` (Server-RPC `ServerSetQuestTracked`), direkt auf dem Server über `QuestSys->RequestSetQuestTracked(PlayerKey, EntryId, bTrack, &OutEvicted)` oder per Konsole `outpost.QuestTrack <EntryId> [on|off]`.
+- **Ereignis bei Änderung:**
+  - Server/Solo: `UOutpostQuestSubsystem::OnQuestbookChanged()` (`FOnOutpostQuestbookChanged(const FString& PlayerKey)`).
+  - Client & Server (replikationsgesteuert): `AOutpostQuestState::OnQuestStateChanged()` (feuert auf `SetPlayerSummaries` und `OnRep_PlayerSummaries`).
+- **Neuer Test:** `Outpost.Quest.QuestbookAndTracking` in `OutpostQuestTests.cpp` prüft Max-3-Regel, Tausch der untersten Nebenquest (nie Hauptquest), H2b-Gruppe als 1 Eintrag/1 Platz, gültige `ebenen.json`-Ebenen/Suchkreise, Replikation, Delegate und Save/Load-Persistenz.
+
 ## 5. Anbindung an `OutpostSave.*` (Commit `7ca93e4`) & Waffenseele
 
 - **Vollständig angeschlossen über `UOutpostSaveSubsystem::Find(WorldContext)`:**

@@ -367,6 +367,24 @@ namespace
 		}
 	}
 
+	void CmdQuestTrack(const TArray<FString>& Args, UWorld* World)
+	{
+		if (!World || World->GetNetMode() == NM_Client || Args.IsEmpty())
+		{
+			return;
+		}
+		if (UOutpostQuestSubsystem* Sys = UOutpostQuestSubsystem::Find(World))
+		{
+			const FString PlayerKey = GetPrimaryPlayerKeyInWorld(World);
+			const FName EntryId(*Args[0]);
+			const bool bTrack = !(Args.Num() >= 2 && (Args[1].Equals(TEXT("off"), ESearchCase::IgnoreCase) || Args[1] == TEXT("0")));
+			FName Evicted = NAME_None;
+			const bool bOk = Sys->RequestSetQuestTracked(PlayerKey, EntryId, bTrack, &Evicted);
+			UE_LOG(LogTemp, Display, TEXT("outpost.QuestTrack [%s] %s -> %s (ok=%d, evicted=%s)"),
+				*PlayerKey, *EntryId.ToString(), bTrack ? TEXT("on") : TEXT("off"), bOk ? 1 : 0, *Evicted.ToString());
+		}
+	}
+
 	FAutoConsoleCommandWithWorldAndArgs CommandQuestStatus(
 		TEXT("outpost.QuestStatus"),
 		TEXT("Prints active and completed quests, active objective, courtyard and wave state"),
@@ -401,6 +419,26 @@ namespace
 		TEXT("outpost.Party"),
 		TEXT("Assigns a player to a multiplayer party id: outpost.Party <PartyId> [PlayerKey]"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&CmdParty));
+
+	FAutoConsoleCommandWithWorldAndArgs CommandQuestTrack(
+		TEXT("outpost.QuestTrack"),
+		TEXT("Tracks or untracks a quest/group in the Questbook (max 3): outpost.QuestTrack <EntryId> [on|off]"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&CmdQuestTrack));
+
+	bool ParseTargetKindString(const FString& Str, EOutpostQuestTargetKind& OutKind)
+	{
+		if (Str.IsEmpty() || Str.Equals(TEXT("point"), ESearchCase::IgnoreCase))
+		{
+			OutKind = EOutpostQuestTargetKind::Point;
+			return true;
+		}
+		if (Str.Equals(TEXT("search_circle"), ESearchCase::IgnoreCase))
+		{
+			OutKind = EOutpostQuestTargetKind::SearchCircle;
+			return true;
+		}
+		return false;
+	}
 }
 
 bool OutpostQuestRules::ParseQuestFile(const FString& FilePath, FOutpostQuestFile& OutFile, FString* OutError)
@@ -427,6 +465,49 @@ bool OutpostQuestRules::ParseQuestFile(const FString& FilePath, FOutpostQuestFil
 	{
 		if (OutError) *OutError = TEXT("quests.json missing or empty 'entryQuestIds'");
 		return false;
+	}
+
+	// Parse optional quest groups (e.g. H2b trio displayed and tracked as a single Questbook entry)
+	const TArray<TSharedPtr<FJsonValue>>* GroupsArr = nullptr;
+	if (Root->TryGetArrayField(TEXT("groups"), GroupsArr) && GroupsArr)
+	{
+		for (int32 g = 0; g < GroupsArr->Num(); ++g)
+		{
+			const TSharedPtr<FJsonObject>* GObj = nullptr;
+			if (!(*GroupsArr)[g].IsValid() || !(*GroupsArr)[g]->TryGetObject(GObj) || !GObj || !GObj->IsValid())
+			{
+				if (OutError) *OutError = FString::Printf(TEXT("groups[%d] is not an object"), g);
+				return false;
+			}
+			FOutpostQuestGroupDef Group;
+			FString GIdStr;
+			if (!(*GObj)->TryGetStringField(TEXT("id"), GIdStr) || GIdStr.IsEmpty())
+			{
+				if (OutError) *OutError = FString::Printf(TEXT("groups[%d] missing id"), g);
+				return false;
+			}
+			Group.Id = FName(*GIdStr);
+			(*GObj)->TryGetStringField(TEXT("category"), Group.Category);
+			(*GObj)->TryGetStringField(TEXT("titleEn"), Group.TitleEn);
+			(*GObj)->TryGetStringField(TEXT("titleDe"), Group.TitleDe);
+			(*GObj)->TryGetStringField(TEXT("titleStatus"), Group.TitleStatus);
+			(*GObj)->TryGetBoolField(TEXT("anyOrder"), Group.bAnyOrder);
+			(*GObj)->TryGetStringField(TEXT("orderHintEn"), Group.OrderHintEn);
+			(*GObj)->TryGetStringField(TEXT("orderHintDe"), Group.OrderHintDe);
+			(*GObj)->TryGetStringField(TEXT("giverEn"), Group.GiverEn);
+			(*GObj)->TryGetStringField(TEXT("giverDe"), Group.GiverDe);
+			FString StrTmp;
+			if ((*GObj)->TryGetStringField(TEXT("giverId"), StrTmp) && !StrTmp.IsEmpty()) Group.GiverId = FName(*StrTmp);
+			(*GObj)->TryGetStringField(TEXT("placeNameEn"), Group.PlaceNameEn);
+			(*GObj)->TryGetStringField(TEXT("placeNameDe"), Group.PlaceNameDe);
+			if ((*GObj)->TryGetStringField(TEXT("placeImageId"), StrTmp) && !StrTmp.IsEmpty()) Group.PlaceImageId = FName(*StrTmp);
+			(*GObj)->TryGetStringField(TEXT("summaryEn"), Group.SummaryEn);
+			(*GObj)->TryGetStringField(TEXT("summaryDe"), Group.SummaryDe);
+			(*GObj)->TryGetStringField(TEXT("rewardEn"), Group.RewardEn);
+			(*GObj)->TryGetStringField(TEXT("rewardDe"), Group.RewardDe);
+			ReadJsonNameArray(**GObj, TEXT("memberQuestIds"), Group.MemberQuestIds);
+			OutFile.Groups.Add(MoveTemp(Group));
+		}
 	}
 
 	// Parse optional waves
@@ -600,11 +681,25 @@ bool OutpostQuestRules::ParseQuestFile(const FString& FilePath, FOutpostQuestFil
 			return false;
 		}
 		Quest.Id = FName(*QIdStr);
+		FString QTmpStr;
+		if ((*QObj)->TryGetStringField(TEXT("groupId"), QTmpStr) && !QTmpStr.IsEmpty()) Quest.GroupId = FName(*QTmpStr);
 		(*QObj)->TryGetStringField(TEXT("tag"), Quest.TagString);
 		(*QObj)->TryGetStringField(TEXT("category"), Quest.Category);
 		(*QObj)->TryGetStringField(TEXT("titleEn"), Quest.TitleEn);
 		(*QObj)->TryGetStringField(TEXT("titleDe"), Quest.TitleDe);
+		(*QObj)->TryGetStringField(TEXT("titleStatus"), Quest.TitleStatus);
 		(*QObj)->TryGetBoolField(TEXT("autoStart"), Quest.bAutoStart);
+		(*QObj)->TryGetBoolField(TEXT("repeatable"), Quest.bRepeatable);
+		(*QObj)->TryGetStringField(TEXT("giverEn"), Quest.GiverEn);
+		(*QObj)->TryGetStringField(TEXT("giverDe"), Quest.GiverDe);
+		if ((*QObj)->TryGetStringField(TEXT("giverId"), QTmpStr) && !QTmpStr.IsEmpty()) Quest.GiverId = FName(*QTmpStr);
+		(*QObj)->TryGetStringField(TEXT("placeNameEn"), Quest.PlaceNameEn);
+		(*QObj)->TryGetStringField(TEXT("placeNameDe"), Quest.PlaceNameDe);
+		if ((*QObj)->TryGetStringField(TEXT("placeImageId"), QTmpStr) && !QTmpStr.IsEmpty()) Quest.PlaceImageId = FName(*QTmpStr);
+		(*QObj)->TryGetStringField(TEXT("summaryEn"), Quest.SummaryEn);
+		(*QObj)->TryGetStringField(TEXT("summaryDe"), Quest.SummaryDe);
+		(*QObj)->TryGetStringField(TEXT("rewardEn"), Quest.RewardEn);
+		(*QObj)->TryGetStringField(TEXT("rewardDe"), Quest.RewardDe);
 
 		const TSharedPtr<FJsonObject>* PreObj = nullptr;
 		if ((*QObj)->TryGetObjectField(TEXT("prerequisites"), PreObj) && PreObj && PreObj->IsValid())
@@ -644,10 +739,20 @@ bool OutpostQuestRules::ParseQuestFile(const FString& FilePath, FOutpostQuestFil
 			ObjDef.Id = FName(*OIdStr);
 			(*OObj)->TryGetStringField(TEXT("labelEn"), ObjDef.LabelEn);
 			(*OObj)->TryGetStringField(TEXT("labelDe"), ObjDef.LabelDe);
+			(*OObj)->TryGetStringField(TEXT("alternativeHintEn"), ObjDef.AlternativeHintEn);
+			(*OObj)->TryGetStringField(TEXT("alternativeHintDe"), ObjDef.AlternativeHintDe);
 			(*OObj)->TryGetBoolField(TEXT("hideInHud"), ObjDef.bHideInHud);
 			(*OObj)->TryGetStringField(TEXT("markerName"), ObjDef.MarkerName);
 			ReadJsonVec3Field(**OObj, TEXT("location"), ObjDef.Location);
 			if ((*OObj)->TryGetNumberField(TEXT("radiusCm"), Num)) ObjDef.RadiusCm = FMath::Max(50.f, static_cast<float>(Num));
+			FString TargetKindStr, MapLayerStr;
+			if ((*OObj)->TryGetStringField(TEXT("targetKind"), TargetKindStr) && !ParseTargetKindString(TargetKindStr, ObjDef.TargetKind))
+			{
+				if (OutError) *OutError = FString::Printf(TEXT("quest '%s' objective '%s' invalid targetKind '%s'"), *QIdStr, *OIdStr, *TargetKindStr);
+				return false;
+			}
+			if ((*OObj)->TryGetNumberField(TEXT("searchRadiusCm"), Num)) ObjDef.SearchRadiusCm = FMath::Max(0.f, static_cast<float>(Num));
+			if ((*OObj)->TryGetStringField(TEXT("mapLayer"), MapLayerStr) && !MapLayerStr.IsEmpty()) ObjDef.MapLayer = FName(*MapLayerStr);
 			FString GroupStr;
 			if ((*OObj)->TryGetStringField(TEXT("parallelGroup"), GroupStr) && !GroupStr.IsEmpty())
 			{
@@ -685,6 +790,14 @@ bool OutpostQuestRules::ParseQuestFile(const FString& FilePath, FOutpostQuestFil
 						(*PObj)->TryGetStringField(TEXT("markerName"), Part.MarkerName);
 						ReadJsonVec3Field(**PObj, TEXT("location"), Part.Location);
 						if ((*PObj)->TryGetNumberField(TEXT("radiusCm"), Num)) Part.RadiusCm = FMath::Max(50.f, static_cast<float>(Num));
+						FString PKindStr, PLayerStr;
+						if ((*PObj)->TryGetStringField(TEXT("targetKind"), PKindStr) && !ParseTargetKindString(PKindStr, Part.TargetKind))
+						{
+							if (OutError) *OutError = FString::Printf(TEXT("quest '%s' part '%s' invalid targetKind '%s'"), *QIdStr, *PIdStr, *PKindStr);
+							return false;
+						}
+						if ((*PObj)->TryGetNumberField(TEXT("searchRadiusCm"), Num)) Part.SearchRadiusCm = FMath::Max(0.f, static_cast<float>(Num));
+						if ((*PObj)->TryGetStringField(TEXT("mapLayer"), PLayerStr) && !PLayerStr.IsEmpty()) Part.MapLayer = FName(*PLayerStr);
 						ObjDef.Parts.Add(MoveTemp(Part));
 					}
 				}
@@ -860,8 +973,44 @@ bool OutpostQuestRules::ValidateQuestFile(
 		}
 	};
 
+	TSet<FName> GroupIds;
+	for (const FOutpostQuestGroupDef& G : File.Groups)
+	{
+		if (G.Id.IsNone())
+		{
+			OutErrors.Add(TEXT("Quest group has empty id"));
+			continue;
+		}
+		if (GroupIds.Contains(G.Id) || QuestMap.Contains(G.Id))
+		{
+			OutErrors.Add(FString::Printf(TEXT("Quest group id '%s' collides with another group or quest"), *G.Id.ToString()));
+			continue;
+		}
+		GroupIds.Add(G.Id);
+		if (G.MemberQuestIds.IsEmpty())
+		{
+			OutErrors.Add(FString::Printf(TEXT("Quest group '%s' has no memberQuestIds"), *G.Id.ToString()));
+		}
+		for (FName MemberId : G.MemberQuestIds)
+		{
+			const FOutpostQuestDef* const* MemberPtr = QuestMap.Find(MemberId);
+			if (!MemberPtr)
+			{
+				OutErrors.Add(FString::Printf(TEXT("Quest group '%s' references unknown member '%s'"), *G.Id.ToString(), *MemberId.ToString()));
+			}
+			else if ((*MemberPtr)->GroupId != G.Id)
+			{
+				OutErrors.Add(FString::Printf(TEXT("Quest '%s' listed in group '%s' does not set matching groupId"), *MemberId.ToString(), *G.Id.ToString()));
+			}
+		}
+	}
+
 	for (const FOutpostQuestDef& Q : File.Quests)
 	{
+		if (!Q.GroupId.IsNone() && !GroupIds.Contains(Q.GroupId))
+		{
+			OutErrors.Add(FString::Printf(TEXT("Quest '%s' references unknown groupId '%s'"), *Q.Id.ToString(), *Q.GroupId.ToString()));
+		}
 		for (FName Pre : Q.AllOfPrerequisites)
 		{
 			if (!QuestMap.Contains(Pre))
@@ -894,6 +1043,29 @@ bool OutpostQuestRules::ValidateQuestFile(
 			if (Obj.Type == EOutpostObjectiveType::SurviveTime && Obj.DurationSeconds <= 0.f)
 			{
 				OutErrors.Add(FString::Printf(TEXT("Quest '%s' objective '%s' survive_time needs durationSeconds > 0"), *Q.Id.ToString(), *Obj.Id.ToString()));
+			}
+			if (!IsValidMapLayer(Obj.MapLayer))
+			{
+				OutErrors.Add(FString::Printf(TEXT("Quest '%s' objective '%s' has invalid mapLayer '%s' (expected outside|hall|nest)"),
+					*Q.Id.ToString(), *Obj.Id.ToString(), *Obj.MapLayer.ToString()));
+			}
+			if (Obj.TargetKind == EOutpostQuestTargetKind::SearchCircle && Obj.SearchRadiusCm <= 0.f)
+			{
+				OutErrors.Add(FString::Printf(TEXT("Quest '%s' objective '%s' search_circle needs searchRadiusCm > 0"),
+					*Q.Id.ToString(), *Obj.Id.ToString()));
+			}
+			for (const FOutpostQuestPartDef& Part : Obj.Parts)
+			{
+				if (!IsValidMapLayer(Part.MapLayer))
+				{
+					OutErrors.Add(FString::Printf(TEXT("Quest '%s' part '%s' has invalid mapLayer '%s'"),
+						*Q.Id.ToString(), *Part.Id.ToString(), *Part.MapLayer.ToString()));
+				}
+				if (Part.TargetKind == EOutpostQuestTargetKind::SearchCircle && Part.SearchRadiusCm <= 0.f)
+				{
+					OutErrors.Add(FString::Printf(TEXT("Quest '%s' part '%s' search_circle needs searchRadiusCm > 0"),
+						*Q.Id.ToString(), *Part.Id.ToString()));
+				}
 			}
 			if (!Obj.WaveId.IsNone() && !WaveIds.Contains(Obj.WaveId))
 			{
@@ -958,6 +1130,95 @@ bool OutpostQuestRules::ValidateQuestFile(
 	}
 
 	return OutErrors.IsEmpty();
+}
+
+bool OutpostQuestRules::IsValidMapLayer(FName MapLayer)
+{
+	return MapLayer == TEXT("outside") || MapLayer == TEXT("hall") || MapLayer == TEXT("nest");
+}
+
+bool OutpostQuestRules::FindTrackReplaceCandidate(
+	const TArray<FName>& Tracked,
+	FName EntryId,
+	TFunctionRef<bool(FName)> IsMainFn,
+	FName& OutReplacedEntryId)
+{
+	OutReplacedEntryId = NAME_None;
+	if (EntryId.IsNone() || Tracked.Contains(EntryId) || Tracked.Num() < MaxTrackedQuests)
+	{
+		return false;
+	}
+	// Replace the lowest tracked side quest; never evict a main quest.
+	for (int32 i = Tracked.Num() - 1; i >= 0; --i)
+	{
+		if (!IsMainFn(Tracked[i]))
+		{
+			OutReplacedEntryId = Tracked[i];
+			return true;
+		}
+	}
+	return false;
+}
+
+bool OutpostQuestRules::ApplyTrackRequest(
+	TArray<FName>& InOutTracked,
+	FName EntryId,
+	bool bTrack,
+	TFunctionRef<bool(FName)> IsMainFn,
+	FName* OutEvictedEntryId)
+{
+	if (OutEvictedEntryId)
+	{
+		*OutEvictedEntryId = NAME_None;
+	}
+	if (EntryId.IsNone())
+	{
+		return false;
+	}
+	if (!bTrack)
+	{
+		return InOutTracked.Remove(EntryId) > 0;
+	}
+	if (InOutTracked.Contains(EntryId))
+	{
+		return true;
+	}
+
+	const bool bNewIsMain = IsMainFn(EntryId);
+	if (InOutTracked.Num() >= MaxTrackedQuests)
+	{
+		FName ToEvict = NAME_None;
+		if (!FindTrackReplaceCandidate(InOutTracked, EntryId, IsMainFn, ToEvict))
+		{
+			// Full with main quests only: never replace a main quest automatically.
+			return false;
+		}
+		const int32 EvictIdx = InOutTracked.IndexOfByKey(ToEvict);
+		if (EvictIdx != INDEX_NONE)
+		{
+			InOutTracked.RemoveAt(EvictIdx);
+			if (OutEvictedEntryId)
+			{
+				*OutEvictedEntryId = ToEvict;
+			}
+		}
+	}
+
+	// Keep main quests ahead of side quests so slot 1 is the main quest and the bottom slot is always the lowest side quest.
+	if (bNewIsMain)
+	{
+		int32 InsertIdx = 0;
+		while (InsertIdx < InOutTracked.Num() && IsMainFn(InOutTracked[InsertIdx]))
+		{
+			InsertIdx++;
+		}
+		InOutTracked.Insert(EntryId, InsertIdx);
+	}
+	else
+	{
+		InOutTracked.Add(EntryId);
+	}
+	return true;
 }
 
 int32 OutpostQuestRules::ComputeScaledWaveCount(int32 BaseCount, int32 PerExtraPlayer, int32 PlayerCount)
@@ -1161,6 +1422,12 @@ void AOutpostQuestState::SetPlayerSummaries(const TArray<FOutpostReplicatedQuest
 	if (!HasAuthority()) return;
 	PlayerSummaries = InSummaries;
 	ForceNetUpdate();
+	QuestStateChangedEvent.Broadcast();
+}
+
+void AOutpostQuestState::OnRep_PlayerSummaries()
+{
+	QuestStateChangedEvent.Broadcast();
 }
 
 const FOutpostReplicatedQuestSummary* AOutpostQuestState::FindPlayerSummary(const FString& PlayerKey) const
@@ -1262,6 +1529,11 @@ void UOutpostQuestData::Initialize(FSubsystemCollectionBase& Collection)
 		return;
 	}
 
+	GroupIdToIndex.Reset();
+	for (int32 i = 0; i < QuestFile.Groups.Num(); ++i)
+	{
+		GroupIdToIndex.Add(QuestFile.Groups[i].Id, i);
+	}
 	QuestIdToIndex.Reset();
 	for (int32 i = 0; i < QuestFile.Quests.Num(); ++i)
 	{
@@ -1358,6 +1630,15 @@ const UOutpostQuestData& UOutpostQuestData::Get(const UObject* WorldContext)
 	const UOutpostQuestData* Data = Find(WorldContext);
 	checkf(Data != nullptr, TEXT("UOutpostQuestData::Get requires a valid WorldContext"));
 	return *Data;
+}
+
+const FOutpostQuestGroupDef* UOutpostQuestData::FindGroup(FName GroupId) const
+{
+	if (const int32* Idx = GroupIdToIndex.Find(GroupId))
+	{
+		return &QuestFile.Groups[*Idx];
+	}
+	return nullptr;
 }
 
 const FOutpostQuestDef* UOutpostQuestData::FindQuest(FName QuestId) const
@@ -1693,6 +1974,7 @@ bool UOutpostQuestSubsystem::ExportPlayerQuestSave(const FString& PlayerKey, FOu
 	{
 		OutSave.PlayerTagNames.Add(Tag.GetTagName().ToString());
 	}
+	OutSave.TrackedEntryIds = Found->TrackedEntryIds;
 	for (const FGameplayTag& Tag : WorldTags)
 	{
 		OutSave.WorldTagNames.Add(Tag.GetTagName().ToString());
@@ -1774,6 +2056,7 @@ bool UOutpostQuestSubsystem::ImportPlayerQuestSave(const FOutpostPlayerQuestSave
 			WorldTags.AddTag(TagManager.AddNativeGameplayTag(FName(*TagStr), TEXT("Restored world tag")));
 		}
 	}
+	Progress.TrackedEntryIds = InSave.TrackedEntryIds;
 
 	if (bReapplyWorldState)
 	{
@@ -1809,8 +2092,10 @@ bool UOutpostQuestSubsystem::ImportPlayerQuestSave(const FOutpostPlayerQuestSave
 	}
 
 	EvaluateAutoStartQuests(Progress, false);
+	PruneAndAutoTrack(Progress, Progress.TrackedEntryIds.IsEmpty());
 	bStateDirty = true;
 	SyncReplicatedState();
+	NotifyQuestbookChangedForPlayer(Progress.PlayerKey);
 	return true;
 }
 
@@ -1925,6 +2210,14 @@ void UOutpostQuestSubsystem::BuildOutpostQuestProgressSave(const FPlayerProgress
 		if (OutpostQuestRules::IsOneTimeWorldEvent(Ev.EventName))
 		{
 			OutSave.Flags.AddUnique(OutpostQuestRules::MakeWorldEventFlagName(Ev.EventName));
+		}
+	}
+	for (int32 SlotIdx = 0; SlotIdx < Progress.TrackedEntryIds.Num() && SlotIdx < OutpostQuestRules::MaxTrackedQuests; ++SlotIdx)
+	{
+		if (!Progress.TrackedEntryIds[SlotIdx].IsNone())
+		{
+			OutSave.Flags.AddUnique(FName(*FString::Printf(TEXT("Track:%d:%s"),
+				SlotIdx + 1, *Progress.TrackedEntryIds[SlotIdx].ToString())));
 		}
 	}
 }
@@ -2241,6 +2534,33 @@ bool UOutpostQuestSubsystem::LoadPlayerProgressFromSaveSubsystem(const FString& 
 		}
 	}
 
+	// Restore tracked quest/group slots (1..3) from Saved.Flags ("Track:<slot>:<entryId>").
+	TArray<TPair<int32, FName>> SavedTracked;
+	for (FName Flag : Saved.Flags)
+	{
+		const FString FlagStr = Flag.ToString();
+		if (FlagStr.StartsWith(TEXT("Track:"), ESearchCase::IgnoreCase))
+		{
+			const FString Rest = FlagStr.RightChop(6);
+			int32 ColonIdx = INDEX_NONE;
+			if (Rest.FindChar(TEXT(':'), ColonIdx) && ColonIdx > 0 && ColonIdx + 1 < Rest.Len())
+			{
+				const int32 SlotNum = FCString::Atoi(*Rest.Left(ColonIdx));
+				const FName TrackId(*Rest.Mid(ColonIdx + 1));
+				if (SlotNum >= 1 && SlotNum <= OutpostQuestRules::MaxTrackedQuests && !TrackId.IsNone())
+				{
+					SavedTracked.Add({ SlotNum, TrackId });
+				}
+			}
+		}
+	}
+	SavedTracked.Sort([](const TPair<int32, FName>& A, const TPair<int32, FName>& B) { return A.Key < B.Key; });
+	for (const TPair<int32, FName>& Pair : SavedTracked)
+	{
+		Progress.TrackedEntryIds.AddUnique(Pair.Value);
+	}
+	PruneAndAutoTrack(Progress, SavedTracked.IsEmpty());
+
 	ReapplyWorldStateForProgress(Progress, Saved.Flags, Saved.CourtyardState);
 
 	if (bRestoreWorldPlace)
@@ -2260,6 +2580,7 @@ bool UOutpostQuestSubsystem::LoadPlayerProgressFromSaveSubsystem(const FString& 
 
 	bStateDirty = true;
 	SyncReplicatedState();
+	NotifyQuestbookChangedForPlayer(PlayerKey);
 	return true;
 }
 
@@ -2340,7 +2661,9 @@ bool UOutpostQuestSubsystem::StartQuestForPlayer(FPlayerProgress& Progress, cons
 		Inst.Objectives.Add(MoveTemp(ObjProg));
 	}
 	const int32 NewIndex = Progress.ActiveQuests.Add(MoveTemp(Inst));
+	PruneAndAutoTrack(Progress, true);
 	bStateDirty = true;
+	NotifyQuestbookChangedForPlayer(Progress.PlayerKey);
 
 	UE_LOG(LogTemp, Display, TEXT("outpost.Quest: [%s] started '%s'"), *Progress.PlayerKey, *Def.Id.ToString());
 
@@ -2494,6 +2817,7 @@ void UOutpostQuestSubsystem::CompleteObjective(FPlayerProgress& Progress, FActiv
 	}
 
 	StartEligibleObjectives(Progress, Instance, Def, bExecuteEffects);
+	NotifyQuestbookChangedForPlayer(Progress.PlayerKey);
 
 	// Persist after each completed objective (if the quest itself is finishing now, TryCompleteQuest saves once with the new state).
 	const bool bHasRemainingObjectives = Instance.Objectives.ContainsByPredicate(
@@ -2525,7 +2849,9 @@ void UOutpostQuestSubsystem::TryCompleteQuest(FPlayerProgress& Progress, int32 A
 
 	Progress.ActiveQuests.RemoveAt(ActiveQuestIndex);
 	Progress.CompletedQuests.Add(CompletedId);
+	PruneAndAutoTrack(Progress, false);
 	bStateDirty = true;
+	NotifyQuestbookChangedForPlayer(Progress.PlayerKey);
 
 	UE_LOG(LogTemp, Display, TEXT("outpost.Quest: [%s] completed quest '%s'"), *Progress.PlayerKey, *CompletedId.ToString());
 
@@ -4060,6 +4386,473 @@ void UOutpostQuestSubsystem::Tick(float DeltaTime)
 	}
 }
 
+bool UOutpostQuestSubsystem::IsEntryMainQuest(FName EntryId) const
+{
+	const UOutpostQuestData* Data = UOutpostQuestData::Find(this);
+	if (!Data || !Data->IsLoaded() || EntryId.IsNone())
+	{
+		return false;
+	}
+	if (const FOutpostQuestGroupDef* Group = Data->FindGroup(EntryId))
+	{
+		return Group->Category.IsEmpty() || Group->Category.Equals(TEXT("main"), ESearchCase::IgnoreCase);
+	}
+	if (const FOutpostQuestDef* Quest = Data->FindQuest(EntryId))
+	{
+		return Quest->Category.IsEmpty() || Quest->Category.Equals(TEXT("main"), ESearchCase::IgnoreCase);
+	}
+	return false;
+}
+
+bool UOutpostQuestSubsystem::IsEntryActiveForPlayer(const FPlayerProgress& Progress, FName EntryId) const
+{
+	const UOutpostQuestData* Data = UOutpostQuestData::Find(this);
+	if (!Data || !Data->IsLoaded() || EntryId.IsNone())
+	{
+		return false;
+	}
+	if (const FOutpostQuestGroupDef* Group = Data->FindGroup(EntryId))
+	{
+		for (FName MemberId : Group->MemberQuestIds)
+		{
+			if (Progress.ActiveQuests.ContainsByPredicate([MemberId](const FActiveQuestInstance& I) { return I.QuestId == MemberId; }))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+	return Progress.ActiveQuests.ContainsByPredicate([EntryId](const FActiveQuestInstance& I) { return I.QuestId == EntryId; });
+}
+
+void UOutpostQuestSubsystem::PruneAndAutoTrack(FPlayerProgress& Progress, bool bAutoTrackMain)
+{
+	const UOutpostQuestData* Data = UOutpostQuestData::Find(this);
+	if (!Data || !Data->IsLoaded())
+	{
+		return;
+	}
+
+	// Remove entries that are no longer active and deduplicate.
+	TArray<FName> Cleaned;
+	for (FName Id : Progress.TrackedEntryIds)
+	{
+		if (!Id.IsNone() && IsEntryActiveForPlayer(Progress, Id) && !Cleaned.Contains(Id))
+		{
+			Cleaned.Add(Id);
+		}
+	}
+	if (Cleaned.Num() > OutpostQuestRules::MaxTrackedQuests)
+	{
+		Cleaned.SetNum(OutpostQuestRules::MaxTrackedQuests);
+	}
+	Progress.TrackedEntryIds = MoveTemp(Cleaned);
+
+	if (bAutoTrackMain)
+	{
+		auto IsMainFn = [this](FName Id) { return IsEntryMainQuest(Id); };
+		for (const FActiveQuestInstance& Inst : Progress.ActiveQuests)
+		{
+			if (const FOutpostQuestDef* Def = Data->FindQuest(Inst.QuestId))
+			{
+				const FName EntryId = UOutpostQuestData::GetEntryIdForQuest(*Def);
+				if (IsEntryMainQuest(EntryId) && !Progress.TrackedEntryIds.Contains(EntryId))
+				{
+					OutpostQuestRules::ApplyTrackRequest(Progress.TrackedEntryIds, EntryId, true, IsMainFn);
+				}
+			}
+		}
+	}
+}
+
+void UOutpostQuestSubsystem::NotifyQuestbookChangedForPlayer(const FString& PlayerKey)
+{
+	if (!PlayerKey.IsEmpty())
+	{
+		QuestbookChangedEvent.Broadcast(PlayerKey);
+	}
+}
+
+void UOutpostQuestSubsystem::BuildStepFromObjective(
+	const FOutpostQuestDef& Def,
+	const FActiveQuestInstance* ActiveInst,
+	int32 ObjIdx,
+	const TArray<int32>& ActionableIndices,
+	FOutpostQuestBookStep& OutStep) const
+{
+	const FOutpostQuestObjectiveDef& ObjDef = Def.Objectives[ObjIdx];
+	OutStep = FOutpostQuestBookStep();
+	OutStep.QuestId = Def.Id;
+	OutStep.StepId = ObjDef.Id;
+	OutStep.LabelEn = ObjDef.LabelEn;
+	OutStep.LabelDe = ObjDef.LabelDe;
+	OutStep.AlternativeHintEn = ObjDef.AlternativeHintEn;
+	OutStep.AlternativeHintDe = ObjDef.AlternativeHintDe;
+
+	const FObjectiveProgress* ObjProg = (ActiveInst && ActiveInst->Objectives.IsValidIndex(ObjIdx))
+		? &ActiveInst->Objectives[ObjIdx]
+		: nullptr;
+	OutStep.bCompleted = (ActiveInst == nullptr) || (ObjProg && ObjProg->bCompleted);
+	OutStep.bActionable = (ActiveInst != nullptr) && ActionableIndices.Contains(ObjIdx);
+
+	if (ObjDef.Type == EOutpostObjectiveType::CollectAndInstall)
+	{
+		OutStep.ProgressRequired = ObjDef.Parts.Num();
+		OutStep.ProgressCurrent = OutStep.bCompleted ? ObjDef.Parts.Num() : (ObjProg ? ObjProg->CollectedParts.Num() : 0);
+		bool bAddedPartTargets = false;
+		if (!OutStep.bCompleted)
+		{
+			for (const FOutpostQuestPartDef& Part : ObjDef.Parts)
+			{
+				if (!ObjProg || !ObjProg->CollectedParts.Contains(Part.Id))
+				{
+					FOutpostQuestTargetInfo T;
+					T.Kind = Part.TargetKind;
+					T.LocationCm = UOutpostQuestData::ResolveLocation(this, Part.MarkerName, Part.Location);
+					T.SearchRadiusCm = (Part.TargetKind == EOutpostQuestTargetKind::SearchCircle) ? Part.SearchRadiusCm : 0.f;
+					T.MapLayer = Part.MapLayer;
+					T.LabelEn = Part.LabelEn;
+					T.LabelDe = Part.LabelDe;
+					OutStep.Targets.Add(MoveTemp(T));
+					bAddedPartTargets = true;
+				}
+			}
+		}
+		if (!bAddedPartTargets)
+		{
+			FOutpostQuestTargetInfo InstallTarget;
+			InstallTarget.Kind = ObjDef.TargetKind;
+			InstallTarget.LocationCm = UOutpostQuestData::ResolveLocation(this, ObjDef.MarkerName, ObjDef.Location);
+			InstallTarget.SearchRadiusCm = (ObjDef.TargetKind == EOutpostQuestTargetKind::SearchCircle) ? ObjDef.SearchRadiusCm : 0.f;
+			InstallTarget.MapLayer = ObjDef.MapLayer;
+			InstallTarget.LabelEn = ObjDef.LabelEn;
+			InstallTarget.LabelDe = ObjDef.LabelDe;
+			OutStep.Targets.Add(MoveTemp(InstallTarget));
+		}
+	}
+	else if (ObjDef.Type == EOutpostObjectiveType::SurviveTime)
+	{
+		OutStep.ProgressRequired = FMath::Max(1, FMath::CeilToInt(ObjDef.DurationSeconds));
+		OutStep.ProgressCurrent = OutStep.bCompleted ? OutStep.ProgressRequired : (ObjProg ? FMath::FloorToInt(ObjProg->ElapsedSeconds) : 0);
+		FOutpostQuestTargetInfo T;
+		T.Kind = ObjDef.TargetKind;
+		T.LocationCm = UOutpostQuestData::ResolveLocation(this, ObjDef.MarkerName, ObjDef.Location);
+		T.SearchRadiusCm = (ObjDef.TargetKind == EOutpostQuestTargetKind::SearchCircle) ? ObjDef.SearchRadiusCm : 0.f;
+		T.MapLayer = ObjDef.MapLayer;
+		T.LabelEn = ObjDef.LabelEn;
+		T.LabelDe = ObjDef.LabelDe;
+		OutStep.Targets.Add(MoveTemp(T));
+	}
+	else
+	{
+		OutStep.ProgressRequired = FMath::Max(1, ObjDef.RequiredCount);
+		OutStep.ProgressCurrent = OutStep.bCompleted ? OutStep.ProgressRequired : (ObjProg ? ObjProg->Count : 0);
+		FOutpostQuestTargetInfo T;
+		T.Kind = ObjDef.TargetKind;
+		T.LocationCm = UOutpostQuestData::ResolveLocation(this, ObjDef.MarkerName, ObjDef.Location);
+		T.SearchRadiusCm = (ObjDef.TargetKind == EOutpostQuestTargetKind::SearchCircle) ? ObjDef.SearchRadiusCm : 0.f;
+		T.MapLayer = ObjDef.MapLayer;
+		T.LabelEn = ObjDef.LabelEn;
+		T.LabelDe = ObjDef.LabelDe;
+		OutStep.Targets.Add(MoveTemp(T));
+	}
+}
+
+void UOutpostQuestSubsystem::GetQuestbookEntries(const FString& PlayerKey, TArray<FOutpostQuestBookEntry>& OutEntries) const
+{
+	OutEntries.Reset();
+	const UOutpostQuestData* Data = UOutpostQuestData::Find(this);
+	const FPlayerProgress* Progress = PlayersByKey.Find(PlayerKey);
+	if (!Data || !Data->IsLoaded() || !Progress)
+	{
+		return;
+	}
+
+	auto FindActiveInst = [Progress](FName QuestId) -> const FActiveQuestInstance*
+	{
+		return Progress->ActiveQuests.FindByPredicate([QuestId](const FActiveQuestInstance& I) { return I.QuestId == QuestId; });
+	};
+
+	TSet<FName> EmittedEntries;
+
+	// Helper to emit a group entry (e.g. H2b "Somebody Lives Here") once for all its members.
+	auto EmitGroupEntry = [&](const FOutpostQuestGroupDef& Group)
+	{
+		if (EmittedEntries.Contains(Group.Id))
+		{
+			return;
+		}
+		bool bAnyActive = false;
+		bool bAnyCompleted = false;
+		bool bAllCompleted = !Group.MemberQuestIds.IsEmpty();
+		for (FName MemberId : Group.MemberQuestIds)
+		{
+			const bool bIsDone = Progress->CompletedQuests.Contains(MemberId);
+			const bool bIsAct = FindActiveInst(MemberId) != nullptr;
+			bAnyActive |= bIsAct;
+			bAnyCompleted |= bIsDone;
+			bAllCompleted &= bIsDone;
+		}
+		if (!bAnyActive && !bAnyCompleted)
+		{
+			return;
+		}
+		EmittedEntries.Add(Group.Id);
+
+		FOutpostQuestBookEntry Entry;
+		Entry.EntryId = Group.Id;
+		Entry.Category = Group.Category.IsEmpty() ? FName(TEXT("main")) : FName(*Group.Category);
+		Entry.State = bAllCompleted ? EOutpostQuestBookState::Completed : EOutpostQuestBookState::Active;
+		Entry.bIsGroup = true;
+		Entry.bAnyOrder = Group.bAnyOrder;
+		Entry.TrackSlot = GetTrackSlotForEntry(PlayerKey, Group.Id);
+		Entry.TitleEn = Group.TitleEn;
+		Entry.TitleDe = Group.TitleDe;
+		Entry.TitleStatus = Group.TitleStatus;
+		Entry.OrderHintEn = Group.OrderHintEn;
+		Entry.OrderHintDe = Group.OrderHintDe;
+		Entry.GiverEn = Group.GiverEn;
+		Entry.GiverDe = Group.GiverDe;
+		Entry.GiverId = Group.GiverId;
+		Entry.PlaceNameEn = Group.PlaceNameEn;
+		Entry.PlaceNameDe = Group.PlaceNameDe;
+		Entry.PlaceImageId = Group.PlaceImageId;
+		Entry.SummaryEn = Group.SummaryEn;
+		Entry.SummaryDe = Group.SummaryDe;
+		Entry.RewardEn = Group.RewardEn;
+		Entry.RewardDe = Group.RewardDe;
+		Entry.MemberQuestIds = Group.MemberQuestIds;
+
+		for (FName MemberId : Group.MemberQuestIds)
+		{
+			const FOutpostQuestDef* MemberDef = Data->FindQuest(MemberId);
+			if (!MemberDef) continue;
+			const FActiveQuestInstance* Inst = FindActiveInst(MemberId);
+			const bool bDone = Progress->CompletedQuests.Contains(MemberId);
+			if (!Inst && !bDone) continue;
+
+			TArray<int32> Actionable;
+			if (Inst)
+			{
+				GetCurrentActionableObjectiveIndices(*Inst, *MemberDef, Actionable);
+			}
+			for (int32 i = 0; i < MemberDef->Objectives.Num(); ++i)
+			{
+				FOutpostQuestBookStep Step;
+				BuildStepFromObjective(*MemberDef, Inst, i, Actionable, Step);
+				Entry.Steps.Add(MoveTemp(Step));
+			}
+		}
+		OutEntries.Add(MoveTemp(Entry));
+	};
+
+	auto EmitSingleEntry = [&](const FOutpostQuestDef& Def, const FActiveQuestInstance* Inst)
+	{
+		if (EmittedEntries.Contains(Def.Id))
+		{
+			return;
+		}
+		EmittedEntries.Add(Def.Id);
+
+		FOutpostQuestBookEntry Entry;
+		Entry.EntryId = Def.Id;
+		Entry.Category = Def.Category.IsEmpty() ? FName(TEXT("main")) : FName(*Def.Category);
+		Entry.State = (Inst != nullptr) ? EOutpostQuestBookState::Active : EOutpostQuestBookState::Completed;
+		Entry.bIsGroup = false;
+		Entry.bAnyOrder = false;
+		Entry.bRepeatable = Def.bRepeatable;
+		Entry.TrackSlot = GetTrackSlotForEntry(PlayerKey, Def.Id);
+		Entry.TitleEn = Def.TitleEn;
+		Entry.TitleDe = Def.TitleDe;
+		Entry.TitleStatus = Def.TitleStatus;
+		Entry.GiverEn = Def.GiverEn;
+		Entry.GiverDe = Def.GiverDe;
+		Entry.GiverId = Def.GiverId;
+		Entry.PlaceNameEn = Def.PlaceNameEn;
+		Entry.PlaceNameDe = Def.PlaceNameDe;
+		Entry.PlaceImageId = Def.PlaceImageId;
+		Entry.SummaryEn = Def.SummaryEn;
+		Entry.SummaryDe = Def.SummaryDe;
+		Entry.RewardEn = Def.RewardEn;
+		Entry.RewardDe = Def.RewardDe;
+		Entry.MemberQuestIds.Add(Def.Id);
+
+		TArray<int32> Actionable;
+		if (Inst)
+		{
+			GetCurrentActionableObjectiveIndices(*Inst, Def, Actionable);
+		}
+		for (int32 i = 0; i < Def.Objectives.Num(); ++i)
+		{
+			FOutpostQuestBookStep Step;
+			BuildStepFromObjective(Def, Inst, i, Actionable, Step);
+			Entry.Steps.Add(MoveTemp(Step));
+		}
+		OutEntries.Add(MoveTemp(Entry));
+	};
+
+	// Emit active entries first, then completed entries (groups collapsed to a single entry).
+	for (const FActiveQuestInstance& Inst : Progress->ActiveQuests)
+	{
+		const FOutpostQuestDef* Def = Data->FindQuest(Inst.QuestId);
+		if (!Def) continue;
+		if (!Def->GroupId.IsNone())
+		{
+			if (const FOutpostQuestGroupDef* Group = Data->FindGroup(Def->GroupId))
+			{
+				EmitGroupEntry(*Group);
+				continue;
+			}
+		}
+		EmitSingleEntry(*Def, &Inst);
+	}
+
+	for (const FOutpostQuestDef& Def : Data->Quests())
+	{
+		if (!Progress->CompletedQuests.Contains(Def.Id))
+		{
+			continue;
+		}
+		if (!Def.GroupId.IsNone())
+		{
+			if (const FOutpostQuestGroupDef* Group = Data->FindGroup(Def.GroupId))
+			{
+				EmitGroupEntry(*Group);
+				continue;
+			}
+		}
+		EmitSingleEntry(Def, nullptr);
+	}
+}
+
+void UOutpostQuestSubsystem::BuildTrackedQuestRefs(const FPlayerProgress& Progress, TArray<FOutpostTrackedQuestRef>& OutTracked) const
+{
+	OutTracked.Reset();
+	TArray<FOutpostQuestBookEntry> Entries;
+	GetQuestbookEntries(Progress.PlayerKey, Entries);
+
+	for (int32 SlotIdx = 0; SlotIdx < Progress.TrackedEntryIds.Num() && SlotIdx < OutpostQuestRules::MaxTrackedQuests; ++SlotIdx)
+	{
+		const FName EntryId = Progress.TrackedEntryIds[SlotIdx];
+		const FOutpostQuestBookEntry* Found = Entries.FindByPredicate(
+			[EntryId](const FOutpostQuestBookEntry& E) { return E.EntryId == EntryId && E.State == EOutpostQuestBookState::Active; });
+		if (!Found)
+		{
+			continue;
+		}
+		FOutpostTrackedQuestRef Ref;
+		Ref.TrackSlot = SlotIdx + 1;
+		Ref.EntryId = Found->EntryId;
+		Ref.bIsMain = Found->Category == FName(TEXT("main"));
+		Ref.TitleEn = Found->TitleEn;
+		Ref.TitleDe = Found->TitleDe;
+
+		for (const FOutpostQuestBookStep& Step : Found->Steps)
+		{
+			if (Step.bActionable && !Step.bCompleted)
+			{
+				Ref.ActiveStepEn = Step.LabelEn;
+				Ref.ActiveStepDe = Step.LabelDe;
+				Ref.ProgressCurrent = Step.ProgressCurrent;
+				Ref.ProgressRequired = Step.ProgressRequired;
+				if (!Step.Targets.IsEmpty())
+				{
+					Ref.bHasTarget = true;
+					Ref.PrimaryTarget = Step.Targets[0];
+				}
+				break;
+			}
+		}
+		OutTracked.Add(MoveTemp(Ref));
+	}
+}
+
+void UOutpostQuestSubsystem::GetTrackedQuests(const FString& PlayerKey, TArray<FOutpostTrackedQuestRef>& OutTracked) const
+{
+	OutTracked.Reset();
+	if (const FPlayerProgress* Progress = PlayersByKey.Find(PlayerKey))
+	{
+		BuildTrackedQuestRefs(*Progress, OutTracked);
+		return;
+	}
+	if (const AOutpostQuestState* State = AOutpostQuestState::Find(GetWorld()))
+	{
+		if (const FOutpostReplicatedQuestSummary* Rep = State->FindPlayerSummary(PlayerKey))
+		{
+			OutTracked = Rep->TrackedQuests;
+		}
+	}
+}
+
+bool UOutpostQuestSubsystem::RequestSetQuestTracked(const FString& PlayerKey, FName EntryId, bool bTrack, FName* OutEvictedEntryId)
+{
+	if (OutEvictedEntryId)
+	{
+		*OutEvictedEntryId = NAME_None;
+	}
+	if (!IsServerWorld() || PlayerKey.IsEmpty() || EntryId.IsNone())
+	{
+		return false;
+	}
+	FPlayerProgress* Progress = PlayersByKey.Find(PlayerKey);
+	if (!Progress)
+	{
+		return false;
+	}
+	if (bTrack && !IsEntryActiveForPlayer(*Progress, EntryId))
+	{
+		return false;
+	}
+	auto IsMainFn = [this](FName Id) { return IsEntryMainQuest(Id); };
+	const bool bChanged = OutpostQuestRules::ApplyTrackRequest(Progress->TrackedEntryIds, EntryId, bTrack, IsMainFn, OutEvictedEntryId);
+	if (bChanged)
+	{
+		bStateDirty = true;
+		SyncReplicatedState();
+		NotifyQuestbookChangedForPlayer(PlayerKey);
+		if (ShouldAutoPersistForPlayer(PlayerKey))
+		{
+			SavePlayerProgressToSaveSubsystem(PlayerKey);
+		}
+	}
+	return bChanged;
+}
+
+bool UOutpostQuestSubsystem::GetTrackReplaceCandidate(const FString& PlayerKey, FName EntryId, FName& OutReplacedEntryId) const
+{
+	OutReplacedEntryId = NAME_None;
+	const FPlayerProgress* Progress = PlayersByKey.Find(PlayerKey);
+	if (!Progress || EntryId.IsNone() || !IsEntryActiveForPlayer(*Progress, EntryId))
+	{
+		return false;
+	}
+	auto IsMainFn = [this](FName Id) { return IsEntryMainQuest(Id); };
+	return OutpostQuestRules::FindTrackReplaceCandidate(Progress->TrackedEntryIds, EntryId, IsMainFn, OutReplacedEntryId);
+}
+
+int32 UOutpostQuestSubsystem::GetTrackSlotForEntry(const FString& PlayerKey, FName EntryId) const
+{
+	if (const FPlayerProgress* Progress = PlayersByKey.Find(PlayerKey))
+	{
+		const int32 Idx = Progress->TrackedEntryIds.IndexOfByKey(EntryId);
+		return (Idx != INDEX_NONE && Idx < OutpostQuestRules::MaxTrackedQuests) ? (Idx + 1) : 0;
+	}
+	if (const AOutpostQuestState* State = AOutpostQuestState::Find(GetWorld()))
+	{
+		if (const FOutpostReplicatedQuestSummary* Rep = State->FindPlayerSummary(PlayerKey))
+		{
+			for (const FOutpostTrackedQuestRef& Ref : Rep->TrackedQuests)
+			{
+				if (Ref.EntryId == EntryId)
+				{
+					return Ref.TrackSlot;
+				}
+			}
+		}
+	}
+	return 0;
+}
+
 FOutpostReplicatedQuestSummary UOutpostQuestSubsystem::BuildPlayerSummary(const FPlayerProgress& Progress) const
 {
 	FOutpostReplicatedQuestSummary Out;
@@ -4070,6 +4863,7 @@ FOutpostReplicatedQuestSummary UOutpostQuestSubsystem::BuildPlayerSummary(const 
 	Out.bCampaignEnded = Progress.bCampaignEnded;
 	Out.EndingTitleEn = Progress.EndingTitleEn;
 	Out.EndingTitleDe = Progress.EndingTitleDe;
+	BuildTrackedQuestRefs(Progress, Out.TrackedQuests);
 
 	const UOutpostQuestData* Data = UOutpostQuestData::Find(this);
 	if (!Data || !Data->IsLoaded() || Progress.ActiveQuests.IsEmpty())
@@ -4111,6 +4905,9 @@ FOutpostReplicatedQuestSummary UOutpostQuestSubsystem::BuildPlayerSummary(const 
 				{
 					Out.TargetLocation = UOutpostQuestData::ResolveLocation(this, Part.MarkerName, Part.Location);
 					Out.bHasTargetLocation = true;
+					Out.PrimaryTargetKind = Part.TargetKind;
+					Out.PrimarySearchRadiusCm = Part.SearchRadiusCm;
+					Out.PrimaryMapLayer = Part.MapLayer;
 					bFoundPart = true;
 					break;
 				}
@@ -4119,6 +4916,9 @@ FOutpostReplicatedQuestSummary UOutpostQuestSubsystem::BuildPlayerSummary(const 
 			{
 				Out.TargetLocation = UOutpostQuestData::ResolveLocation(this, ObjDef.MarkerName, ObjDef.Location);
 				Out.bHasTargetLocation = true;
+				Out.PrimaryTargetKind = ObjDef.TargetKind;
+				Out.PrimarySearchRadiusCm = ObjDef.SearchRadiusCm;
+				Out.PrimaryMapLayer = ObjDef.MapLayer;
 			}
 		}
 		else if (ObjDef.Type == EOutpostObjectiveType::SurviveTime)
@@ -4127,6 +4927,9 @@ FOutpostReplicatedQuestSummary UOutpostQuestSubsystem::BuildPlayerSummary(const 
 			Out.ProgressRequired = FMath::CeilToInt(ObjDef.DurationSeconds);
 			Out.TargetLocation = UOutpostQuestData::ResolveLocation(this, ObjDef.MarkerName, ObjDef.Location);
 			Out.bHasTargetLocation = true;
+			Out.PrimaryTargetKind = ObjDef.TargetKind;
+			Out.PrimarySearchRadiusCm = ObjDef.SearchRadiusCm;
+			Out.PrimaryMapLayer = ObjDef.MapLayer;
 		}
 		else
 		{
@@ -4134,6 +4937,9 @@ FOutpostReplicatedQuestSummary UOutpostQuestSubsystem::BuildPlayerSummary(const 
 			Out.ProgressRequired = ObjDef.RequiredCount;
 			Out.TargetLocation = UOutpostQuestData::ResolveLocation(this, ObjDef.MarkerName, ObjDef.Location);
 			Out.bHasTargetLocation = true;
+			Out.PrimaryTargetKind = ObjDef.TargetKind;
+			Out.PrimarySearchRadiusCm = ObjDef.SearchRadiusCm;
+			Out.PrimaryMapLayer = ObjDef.MapLayer;
 		}
 	}
 	return Out;
@@ -4357,6 +5163,7 @@ bool UOutpostQuestSubsystem::JumpToQuest(FName TargetQuestId, const FString& InP
 	FPlayerProgress& Progress = PlayersByKey[PlayerKey];
 	Progress.ActiveQuests.Reset();
 	Progress.CompletedQuests.Reset();
+	Progress.TrackedEntryIds.Reset();
 
 	// Mark prerequisite quests done and replay their non-spawning world consequences (gates, courtyard, switches, tags).
 	for (FName PreId : OrderedPrereqs)
