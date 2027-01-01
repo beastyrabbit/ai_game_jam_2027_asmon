@@ -1,6 +1,6 @@
 # Status Main
 
-Stand 2027-01-01 17:12 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
+Stand 2027-01-01 17:15 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 
 ## Grundlage
 
@@ -55,7 +55,7 @@ Stand 2027-01-01 17:12 UTC, Start der spielbezogenen Arbeit: 06:00 UTC.
 | Concept Art: Figuren und Gegner | `concept-art-figuren/` | Trupp, Läufer und Waffen von sechs klugen Völkern vorläufig bestätigt. Beim User: Wiederbelebungsstab statt Seilwinde für den Hirten. Danach Brutmutter und Tender Ovid |
 | Concept Art: Titel und Logo | `concept-art-titel/` | **Vorläufig fertig**, vom User bestätigt. Titelbild `relikt-dch.webp`, Schriftzug `titel-marken.png`, Spielsymbol `zeichen-11.png`, Abzeichen `clemency-4.webp`. Reinzeichnung nach den 3D-Modellen |
 | Wissen zu Bild- und Videogeneratoren | nur lokal | **Fertig**, Leitfaden an Concept Art gegeben |
-| 3D-Pflanzen | `pflanzen/` auf Branch `jam/pflanzen` | Drei Arten in neuer Qualität, Commit 59df25d, Aussehen liegt beim User. Jetzt Bodenschicht und dichte Landschaft |
+| 3D-Pflanzen | `pflanzen/` auf Branch `jam/pflanzen` | Erste dichte Sumpflandschaft, 40 x 40 m, Commit 477f085. Jetzt Baumsturz, danach dunkle Baumschicht (08, 02, 09) und weniger bunte Farben |
 | Technik und Engine | `technik/` auf Branch `jam/technik` | **Unreal 5.9 ist gebaut, der Schießraum läuft** mit rund 92 Bildern pro Sekunde. Letzte Korrekturen an Licht, Waffe und Munition, dann Test über den Server |
 | 3D-Modelle | `modelle/` auf Branch `jam/modelle` | Läufer, Spucker, The Porter, Sturmgewehr, Dienstpistole und erste Fassung von Spare gebaut, Commit 2cd013a. Alles noch ohne Test in Unreal. Jetzt Grundkörper mit wechselbarer Rüstung |
 | 3D-Welt | `welt-modelle/` auf Branch `jam/welt` | Rohbau des Kerns, Innenhof und Cult-Teile in neuer Qualität, Commit 618c8e3. Jetzt Nest, danach drei Zustände des Hofs und der Bulldozer |
