@@ -182,6 +182,63 @@ foreach ($cfg in $configs) {
     }
     $exeDir = $gameExe.DirectoryName
     $requiredVcDlls = @('vcruntime140.dll', 'vcruntime140_1.dll', 'msvcp140.dll')
+    $allVcDlls = @(
+        'vcruntime140.dll',
+        'vcruntime140_1.dll',
+        'msvcp140.dll',
+        'msvcp140_1.dll',
+        'msvcp140_2.dll',
+        'msvcp140_atomic_wait.dll',
+        'concrt140.dll'
+    )
+
+    # Copy Visual C++ CRT runtime DLLs next to both the game EXE and root launcher EXE
+    # if UAT IncludeAppLocalPrerequisites did not bundle them.
+    $needsVcCopy = $false
+    foreach ($dll in $requiredVcDlls) {
+        if (-not (Test-Path (Join-Path $exeDir $dll))) {
+            $needsVcCopy = $true
+            break
+        }
+    }
+    if ($needsVcCopy) {
+        $vcRedistDir = $null
+        $vsBaseRoots = @(
+            "${env:ProgramFiles}\Microsoft Visual Studio",
+            "${env:ProgramFiles(x86)}\Microsoft Visual Studio"
+        )
+        foreach ($vsRoot in $vsBaseRoots) {
+            if (-not $vsRoot -or -not (Test-Path $vsRoot)) { continue }
+            $found = Get-ChildItem -Path $vsRoot -Directory -Recurse -Filter 'Microsoft.VC143.CRT' -ErrorAction SilentlyContinue |
+                Where-Object { $_.FullName -match '\\x64\\Microsoft\.VC143\.CRT$' -and (Test-Path (Join-Path $_.FullName 'vcruntime140.dll')) } |
+                Sort-Object FullName -Descending |
+                Select-Object -First 1
+            if ($found) {
+                $vcRedistDir = $found.FullName
+                break
+            }
+        }
+        if ($vcRedistDir) {
+            foreach ($dll in $allVcDlls) {
+                $srcDll = Join-Path $vcRedistDir $dll
+                if (Test-Path $srcDll) {
+                    Copy-Item -Path $srcDll -Destination (Join-Path $exeDir $dll) -Force
+                }
+            }
+            # Also place core CRT DLLs next to the root Outpost.exe launcher stub if present.
+            $rootLauncher = Join-Path $windowsDir 'Outpost.exe'
+            if (Test-Path $rootLauncher) {
+                foreach ($dll in $requiredVcDlls) {
+                    $srcDll = Join-Path $vcRedistDir $dll
+                    if (Test-Path $srcDll) {
+                        Copy-Item -Path $srcDll -Destination (Join-Path $windowsDir $dll) -Force
+                    }
+                }
+            }
+            Write-Host ("Copied Visual C++ CRT DLLs from '{0}' into package." -f $vcRedistDir)
+        }
+    }
+
     $missingVcDlls = @()
     foreach ($dll in $requiredVcDlls) {
         if (-not (Test-Path (Join-Path $exeDir $dll))) {
