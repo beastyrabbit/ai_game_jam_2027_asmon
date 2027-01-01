@@ -199,14 +199,18 @@ namespace
 			|| S.StartsWith(TEXT("PlayerTag:"), ESearchCase::IgnoreCase)
 			|| S.StartsWith(TEXT("Track:"), ESearchCase::IgnoreCase)
 			|| S.StartsWith(TEXT("EndingReached:"), ESearchCase::IgnoreCase)
-			|| S.StartsWith(TEXT("EndingPending:"), ESearchCase::IgnoreCase);
+			|| S.StartsWith(TEXT("EndingSeen:"), ESearchCase::IgnoreCase)
+			|| S.StartsWith(TEXT("EndingPending:"), ESearchCase::IgnoreCase)
+			|| S.StartsWith(TEXT("GrantedItem:"), ESearchCase::IgnoreCase)
+			|| S.StartsWith(TEXT("PendingGrant:"), ESearchCase::IgnoreCase);
 	}
 
 	bool IsQuestOwnedSaveCounter(FName CounterKey)
 	{
 		const FString S = CounterKey.ToString();
 		return S.StartsWith(TEXT("ObjCount:"), ESearchCase::IgnoreCase)
-			|| S.Equals(TEXT("PlaytimeSec"), ESearchCase::IgnoreCase);
+			|| S.Equals(TEXT("PlaytimeSec"), ESearchCase::IgnoreCase)
+			|| S.Equals(TEXT("PendingEndingElapsedMs"), ESearchCase::IgnoreCase);
 	}
 
 	FString GetPrimaryPlayerKeyInWorld(const UWorld* World)
@@ -1471,7 +1475,60 @@ void AOutpostQuestState::SetPlayerSummaries(const TArray<FOutpostReplicatedQuest
 
 void AOutpostQuestState::OnRep_PlayerSummaries()
 {
+	RefreshLocalClientState();
+}
+
+void AOutpostQuestState::RefreshLocalClientState()
+{
+	if (HasActorBegunPlay() || (GetWorld() && GetWorld()->GetNetMode() == NM_Client))
+	{
+		ApplyLocalPlayerDialogFromSummaries();
+	}
 	QuestStateChangedEvent.Broadcast();
+}
+
+void AOutpostQuestState::ApplyLocalPlayerDialogFromSummaries()
+{
+	UWorld* World = GetWorld();
+	UOutpostDialogSubsystem* Dialog = World ? UOutpostDialogSubsystem::Find(World) : nullptr;
+	if (!World || !Dialog)
+	{
+		return;
+	}
+	// Resolve strictly the LOCAL controller's own player key; never fall back to another player's summary!
+	const APlayerController* LocalPC = World->GetFirstPlayerController();
+	if (!LocalPC || !LocalPC->IsLocalController())
+	{
+		return;
+	}
+	const FString LocalKey = UOutpostQuestSubsystem::ResolvePlayerKey(LocalPC);
+	if (LocalKey.IsEmpty())
+	{
+		return;
+	}
+	const FOutpostReplicatedQuestSummary* MySummary = FindPlayerSummary(LocalKey);
+	if (!MySummary)
+	{
+		return;
+	}
+	const FOutpostReplicatedDialogState& Personal = MySummary->ActiveDialog;
+	if (!Personal.LineId.IsNone() && Personal.Serial != 0)
+	{
+		Dialog->ApplyReplicatedDialog(
+			Personal.LineId,
+			Personal.Speaker,
+			Personal.TextEn,
+			Personal.TextDe,
+			Personal.Priority,
+			Personal.bRadio,
+			Personal.DurationSeconds,
+			Personal.ServerEndTimeSeconds,
+			Personal.Serial);
+	}
+	else if (World->GetNetMode() == NM_Client)
+	{
+		Dialog->ClearReplicatedPersonalDialog();
+	}
 }
 
 const FOutpostReplicatedQuestSummary* AOutpostQuestState::FindPlayerSummary(const FString& PlayerKey) const
@@ -1542,6 +1599,13 @@ void AOutpostQuestState::ApplyLightStateLocally()
 
 void AOutpostQuestState::ApplyDialogStateLocally()
 {
+	const UWorld* World = GetWorld();
+	// On multiplayer clients, the global DialogState channel carries ONLY shared combat callouts (Priority <= 25);
+	// personal quest/story lines arrive strictly through the local player's own PlayerSummary.ActiveDialog!
+	if (World && World->GetNetMode() == NM_Client && DialogState.Priority > OutpostDialogRules::PriorityCallout)
+	{
+		return;
+	}
 	if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this))
 	{
 		Dialog->ApplyReplicatedDialog(
@@ -2084,7 +2148,9 @@ bool UOutpostQuestSubsystem::ExportPlayerQuestSave(const FString& PlayerKey, FOu
 	OutSave.TrackedEntryIds = Found->TrackedEntryIds;
 	OutSave.bHasSavedTrackState = Found->bHasExplicitTrackState;
 	OutSave.bCampaignEnded = Found->bCampaignEnded;
+	OutSave.bEndingSeen = Found->bEndingSeen;
 	OutSave.bPendingEnding = Found->bPendingEnding;
+	OutSave.PendingEndingElapsedSeconds = Found->PendingEndingElapsedSeconds;
 	OutSave.EndingId = Found->PendingEndingId;
 	OutSave.PendingEndingWaitLineId = Found->PendingEndingWaitLineId;
 	OutSave.EndingTitleEn = Found->EndingTitleEn;
@@ -2093,6 +2159,15 @@ bool UOutpostQuestSubsystem::ExportPlayerQuestSave(const FString& PlayerKey, FOu
 	for (const FGameplayTag& Tag : WorldTags)
 	{
 		OutSave.WorldTagNames.Add(Tag.GetTagName().ToString());
+	}
+	OutSave.GrantedItemKeys = Found->GrantedItemKeys.Array();
+	OutSave.GrantedItemKeys.Sort([](FName A, FName B) { return A.ToString() < B.ToString(); });
+	for (const FPendingQuestItemGrant& Pending : Found->PendingItemGrants)
+	{
+		if (!Pending.GrantKey.IsNone())
+		{
+			OutSave.PendingGrantKeys.AddUnique(Pending.GrantKey);
+		}
 	}
 	return true;
 }
@@ -2174,23 +2249,46 @@ bool UOutpostQuestSubsystem::ImportPlayerQuestSave(const FOutpostPlayerQuestSave
 	Progress.TrackedEntryIds = InSave.TrackedEntryIds;
 	Progress.bHasExplicitTrackState = InSave.bHasSavedTrackState;
 	Progress.bCampaignEnded = InSave.bCampaignEnded;
+	Progress.bEndingSeen = InSave.bEndingSeen;
 	Progress.bPendingEnding = InSave.bPendingEnding;
+	Progress.PendingEndingElapsedSeconds = FMath::Max(0.f, InSave.PendingEndingElapsedSeconds);
 	Progress.PendingEndingId = InSave.EndingId;
 	Progress.PendingEndingWaitLineId = InSave.PendingEndingWaitLineId;
 	Progress.EndingTitleEn = InSave.EndingTitleEn;
 	Progress.EndingTitleDe = InSave.EndingTitleDe;
 	Progress.PlaytimeSeconds = FMath::Max(0.f, InSave.PlaytimeSeconds);
+	for (FName Key : InSave.GrantedItemKeys)
+	{
+		if (!Key.IsNone()) { Progress.GrantedItemKeys.Add(Key); }
+	}
+	for (FName PendingKey : InSave.PendingGrantKeys)
+	{
+		if (PendingKey.IsNone() || Progress.GrantedItemKeys.Contains(PendingKey)) { continue; }
+		for (const FOutpostQuestDef& Q : Data->Quests())
+		{
+			for (const FOutpostQuestObjectiveDef& Obj : Q.Objectives)
+			{
+				for (const FOutpostQuestEffectDef& E : Obj.OnComplete)
+				{
+					if (E.Type == EOutpostEffectType::GrantItem && MakeGrantItemKey(Q.Id, Obj.Id, E) == PendingKey)
+					{
+						Progress.PendingItemGrants.Add({ PendingKey, E });
+					}
+				}
+			}
+		}
+	}
 
 	if (bReapplyWorldState)
 	{
-		// Re-apply idempotent world consequences (gates, courtyard state, scene switches, tags) from completed quests.
+		// Re-apply idempotent world consequences ONLY (never replay ShowEnding here — that would affect teammates or re-trigger seen endings).
 		for (const FOutpostQuestDef& Q : Data->Quests())
 		{
 			if (!Progress.CompletedQuests.Contains(Q.Id))
 			{
 				continue;
 			}
-			auto ReplayWorldOnly = [this, &InSave](const TArray<FOutpostQuestEffectDef>& Effects)
+			auto ReplayWorldOnly = [this, &InSave, &Q](const TArray<FOutpostQuestEffectDef>& Effects, FName ObjId)
 			{
 				for (const FOutpostQuestEffectDef& E : Effects)
 				{
@@ -2198,19 +2296,18 @@ bool UOutpostQuestSubsystem::ImportPlayerQuestSave(const FOutpostPlayerQuestSave
 						|| E.Type == EOutpostEffectType::SetCourtyardState
 						|| E.Type == EOutpostEffectType::SetSceneSwitch
 						|| E.Type == EOutpostEffectType::AddWorldTag
-						|| E.Type == EOutpostEffectType::TriggerLight
-						|| E.Type == EOutpostEffectType::ShowEnding)
+						|| E.Type == EOutpostEffectType::TriggerLight)
 					{
-						ExecuteSingleEffect(E, InSave.PlayerKey);
+						ExecuteSingleEffect(E, InSave.PlayerKey, Q.Id, ObjId);
 					}
 				}
 			};
-			ReplayWorldOnly(Q.OnStart);
+			ReplayWorldOnly(Q.OnStart, NAME_None);
 			for (const FOutpostQuestObjectiveDef& Obj : Q.Objectives)
 			{
-				ReplayWorldOnly(Obj.OnComplete);
+				ReplayWorldOnly(Obj.OnComplete, Obj.Id);
 			}
-			ReplayWorldOnly(Q.OnComplete);
+			ReplayWorldOnly(Q.OnComplete, NAME_None);
 		}
 	}
 
@@ -2357,12 +2454,34 @@ void UOutpostQuestSubsystem::BuildOutpostQuestProgressSave(const FPlayerProgress
 	{
 		const FName EndId = Progress.PendingEndingId.IsNone() ? FName(TEXT("core_ending")) : Progress.PendingEndingId;
 		OutSave.Flags.AddUnique(FName(*FString::Printf(TEXT("EndingReached:%s"), *EndId.ToString())));
+		if (Progress.bEndingSeen)
+		{
+			OutSave.Flags.AddUnique(FName(*FString::Printf(TEXT("EndingSeen:%s"), *EndId.ToString())));
+		}
 	}
 	else if (Progress.bPendingEnding)
 	{
 		const FName EndId = Progress.PendingEndingId.IsNone() ? FName(TEXT("core_ending")) : Progress.PendingEndingId;
 		OutSave.Flags.AddUnique(FName(*FString::Printf(TEXT("EndingPending:%s:%s"),
 			*EndId.ToString(), *Progress.PendingEndingWaitLineId.ToString())));
+		if (Progress.PendingEndingElapsedSeconds > 0.f)
+		{
+			OutSave.Counters.Add(FName(TEXT("PendingEndingElapsedMs")), FMath::RoundToInt(Progress.PendingEndingElapsedSeconds * 1000.f));
+		}
+	}
+	for (FName GrantedKey : Progress.GrantedItemKeys)
+	{
+		if (!GrantedKey.IsNone())
+		{
+			OutSave.Flags.AddUnique(FName(*FString::Printf(TEXT("GrantedItem:%s"), *GrantedKey.ToString())));
+		}
+	}
+	for (const FPendingQuestItemGrant& Pending : Progress.PendingItemGrants)
+	{
+		if (!Pending.GrantKey.IsNone())
+		{
+			OutSave.Flags.AddUnique(FName(*FString::Printf(TEXT("PendingGrant:%s"), *Pending.GrantKey.ToString())));
+		}
 	}
 	if (Progress.PlaytimeSeconds > 0.f)
 	{
@@ -2514,7 +2633,7 @@ void UOutpostQuestSubsystem::ReapplyWorldStateForProgress(const FPlayerProgress&
 		OutpostQuestRules::DispatchNamedWorldEvent(World, EvName, 0, true);
 	}
 
-	// 5. Restore reached or pending campaign ending cleanly (Finding 2: never stall waiting on a closing dialog that wasn't restarted).
+	// 5. Restore reached or pending campaign ending cleanly (respect per-player bEndingSeen & saved PendingEndingElapsedSeconds).
 	if (FPlayerProgress* MutableProg = PlayersByKey.Find(Progress.PlayerKey))
 	{
 		for (const FOutpostQuestDef& Q : Data->Quests())
@@ -2531,11 +2650,23 @@ void UOutpostQuestSubsystem::ReapplyWorldStateForProgress(const FPlayerProgress&
 				}
 				if (MutableProg->bCampaignEnded)
 				{
-					ActivateEndingForPlayer(*MutableProg, FName(*E.Target), E.LabelEn, E.LabelDe);
+					// Restore title/id cleanly without re-triggering the ending overlay when already seen by this player.
+					MutableProg->bPendingEnding = false;
+					MutableProg->PendingEndingId = FName(*E.Target);
+					MutableProg->PendingEndingWaitLineId = NAME_None;
+					MutableProg->EndingTitleEn = E.LabelEn;
+					MutableProg->EndingTitleDe = E.LabelDe;
+					if (!MutableProg->bEndingSeen)
+					{
+						ReplicatedEnding.bEnded = true;
+						ReplicatedEnding.EndingId = MutableProg->PendingEndingId;
+						ReplicatedEnding.TitleEn = E.LabelEn;
+						ReplicatedEnding.TitleDe = E.LabelDe;
+					}
 				}
 				else
 				{
-					// Restart the closing TalkTo dialog for this player so H9-14 finishes and activates the ending cleanly.
+					// Preserve loaded PendingEndingElapsedSeconds (do NOT reset to 0) and restart closing dialog so H9-14 can finish.
 					MutableProg->bPendingEnding = true;
 					MutableProg->PendingEndingId = FName(*E.Target);
 					MutableProg->PendingEndingWaitLineId = E.WaitForDialogLineId;
@@ -2803,6 +2934,10 @@ bool UOutpostQuestSubsystem::LoadPlayerProgressFromSaveSubsystem(const FString& 
 			Progress.bPendingEnding = false;
 			Progress.PendingEndingId = FName(*FlagStr.RightChop(14));
 		}
+		else if (FlagStr.StartsWith(TEXT("EndingSeen:"), ESearchCase::IgnoreCase))
+		{
+			Progress.bEndingSeen = true;
+		}
 		else if (FlagStr.StartsWith(TEXT("EndingPending:"), ESearchCase::IgnoreCase))
 		{
 			const FString Rest = FlagStr.RightChop(14);
@@ -2814,10 +2949,52 @@ bool UOutpostQuestSubsystem::LoadPlayerProgressFromSaveSubsystem(const FString& 
 				Progress.PendingEndingWaitLineId = FName(*Rest.Mid(ColonIdx + 1));
 			}
 		}
+		else if (FlagStr.StartsWith(TEXT("GrantedItem:"), ESearchCase::IgnoreCase))
+		{
+			const FName Key(*FlagStr.RightChop(12));
+			if (!Key.IsNone())
+			{
+				Progress.GrantedItemKeys.Add(Key);
+			}
+		}
+		else if (FlagStr.StartsWith(TEXT("PendingGrant:"), ESearchCase::IgnoreCase))
+		{
+			const FName PendingKey(*FlagStr.RightChop(13));
+			if (!PendingKey.IsNone())
+			{
+				for (const FOutpostQuestDef& Q : Data->Quests())
+				{
+					for (const FOutpostQuestObjectiveDef& Obj : Q.Objectives)
+					{
+						for (const FOutpostQuestEffectDef& E : Obj.OnComplete)
+						{
+							if (E.Type == EOutpostEffectType::GrantItem && MakeGrantItemKey(Q.Id, Obj.Id, E) == PendingKey)
+							{
+								const bool bExists = Progress.PendingItemGrants.ContainsByPredicate(
+									[PendingKey](const FPendingQuestItemGrant& P) { return P.GrantKey == PendingKey; });
+								if (!bExists)
+								{
+									Progress.PendingItemGrants.Add({ PendingKey, E });
+								}
+							}
+						}
+					}
+				}
+			}
+		}
 	}
+	Progress.PendingItemGrants.RemoveAll([&Progress](const FPendingQuestItemGrant& P) { return Progress.GrantedItemKeys.Contains(P.GrantKey); });
 	if (const int32* SavedPlaytime = Saved.Counters.Find(FName(TEXT("PlaytimeSec"))))
 	{
 		Progress.PlaytimeSeconds = static_cast<float>(FMath::Max(0, *SavedPlaytime));
+	}
+	if (const int32* SavedPendingMs = Saved.Counters.Find(FName(TEXT("PendingEndingElapsedMs"))))
+	{
+		Progress.PendingEndingElapsedSeconds = FMath::Max(0.f, static_cast<float>(*SavedPendingMs) * 0.001f);
+	}
+	if (bSawTrackSavedFlag)
+	{
+		Progress.TrackedEntryIds.Reset();
 	}
 	SavedTracked.Sort([](const TPair<int32, FName>& A, const TPair<int32, FName>& B) { return A.Key < B.Key; });
 	for (const TPair<int32, FName>& Pair : SavedTracked)
@@ -2874,9 +3051,10 @@ void UOutpostQuestSubsystem::CollectPartyMembers(const FString& SourcePlayerKey,
 	}
 }
 
-void UOutpostQuestSubsystem::CollectEligiblePartyMembers(const FString& SourcePlayerKey, FName RequiredQuestId, bool bAllowCompleted, TArray<FPlayerProgress*>& OutMembers)
+void UOutpostQuestSubsystem::CollectEligiblePartyMembers(const FString& SourcePlayerKey, FName RequiredQuestId, bool bAllowCompleted, TArray<FPlayerProgress*>& OutMembers, FName RequiredObjectiveId)
 {
 	OutMembers.Reset();
+	const UOutpostQuestData* Data = UOutpostQuestData::Find(this);
 	TArray<FPlayerProgress*> Party;
 	CollectPartyMembers(SourcePlayerKey, Party);
 	for (FPlayerProgress* Member : Party)
@@ -2887,13 +3065,38 @@ void UOutpostQuestSubsystem::CollectEligiblePartyMembers(const FString& SourcePl
 			OutMembers.Add(Member);
 			continue;
 		}
-		const bool bHasActive = Member->ActiveQuests.ContainsByPredicate(
+		const FActiveQuestInstance* ActiveInst = Member->ActiveQuests.FindByPredicate(
 			[RequiredQuestId](const FActiveQuestInstance& I) { return I.QuestId == RequiredQuestId; });
 		const bool bHasDone = bAllowCompleted && Member->CompletedQuests.Contains(RequiredQuestId);
-		if (bHasActive || bHasDone)
+		if (bHasDone)
 		{
 			OutMembers.Add(Member);
+			continue;
 		}
+		if (!ActiveInst)
+		{
+			continue;
+		}
+		// Review b69f198 Finding 8: when scoped to a specific objective (e.g. h7_take_patience), do NOT grant tags/items
+		// to a teammate still stuck on an earlier objective (e.g. h7_hold_gate) — only if that objective is actionable or completed for them.
+		if (!RequiredObjectiveId.IsNone() && Data && Data->IsLoaded())
+		{
+			if (const FOutpostQuestDef* QDef = Data->FindQuest(RequiredQuestId))
+			{
+				const int32 TargetObjIdx = QDef->Objectives.IndexOfByPredicate(
+					[RequiredObjectiveId](const FOutpostQuestObjectiveDef& O) { return O.Id == RequiredObjectiveId; });
+				if (TargetObjIdx != INDEX_NONE && ActiveInst->Objectives.IsValidIndex(TargetObjIdx))
+				{
+					const bool bObjDone = ActiveInst->Objectives[TargetObjIdx].bCompleted;
+					const bool bObjReady = ArePriorObjectivesComplete(*ActiveInst, *QDef, TargetObjIdx);
+					if (!bObjDone && !bObjReady)
+					{
+						continue;
+					}
+				}
+			}
+		}
+		OutMembers.Add(Member);
 	}
 }
 
@@ -3080,15 +3283,18 @@ void UOutpostQuestSubsystem::CompleteObjective(FPlayerProgress& Progress, FActiv
 	}
 	const FOutpostQuestObjectiveDef& ObjDef = Def.Objectives[ObjIndex];
 
-	// Guarantee required quest weapons/items (e.g. H1 carbine, H7 Patience) are truly granted and equipped
+	// Guarantee required quest weapons/items (e.g. H1 carbine, H7 Patience) are granted exactly once per player & objective
 	// BEFORE the objective is marked complete or subsequent wave/event effects fire.
+	// If character/inventory is not spawned yet, the grant is queued in PendingItemGrants (NOT marked granted) and delivered on Tick once available.
 	if (bExecuteEffects)
 	{
 		for (const FOutpostQuestEffectDef& E : ObjDef.OnComplete)
 		{
 			if (E.Type == EOutpostEffectType::GrantItem && !E.Target.IsEmpty())
 			{
-				if (!GrantQuestItemEffectForPlayer(Progress.PlayerKey, E))
+				const FName GrantKey = MakeGrantItemKey(Def.Id, ObjDef.Id, E);
+				bool bDeferredMissingInv = false;
+				if (!GrantQuestItemEffectForPlayer(Progress.PlayerKey, E, GrantKey, &bDeferredMissingInv) && !bDeferredMissingInv)
 				{
 					UE_LOG(LogTemp, Warning, TEXT("outpost.Quest: [%s] deferred completion of '%s.%s' because GrantItem '%s' failed"),
 						*Progress.PlayerKey, *Def.Id.ToString(), *ObjDef.Id.ToString(), *E.Target);
@@ -3118,7 +3324,7 @@ void UOutpostQuestSubsystem::CompleteObjective(FPlayerProgress& Progress, FActiv
 		if (!ExecutedWorldEffectKeys.Contains(WorldKey))
 		{
 			ExecutedWorldEffectKeys.Add(WorldKey);
-			ExecuteEffects(ObjDef.OnComplete, Progress.PlayerKey, Def.Id);
+			ExecuteEffects(ObjDef.OnComplete, Progress.PlayerKey, Def.Id, ObjDef.Id);
 		}
 		else
 		{
@@ -3131,7 +3337,7 @@ void UOutpostQuestSubsystem::CompleteObjective(FPlayerProgress& Progress, FActiv
 					|| E.Type == EOutpostEffectType::ResumeWave
 					|| E.Type == EOutpostEffectType::TriggerDialog)
 				{
-					ExecuteSingleEffect(E, Progress.PlayerKey, Def.Id);
+					ExecuteSingleEffect(E, Progress.PlayerKey, Def.Id, ObjDef.Id);
 				}
 			}
 		}
@@ -3208,27 +3414,66 @@ void UOutpostQuestSubsystem::TryCompleteQuest(FPlayerProgress& Progress, int32 A
 	}
 }
 
-bool UOutpostQuestSubsystem::GrantQuestItemEffectForPlayer(const FString& PlayerKey, const FOutpostQuestEffectDef& Effect)
+FName UOutpostQuestSubsystem::MakeGrantItemKey(FName QuestId, FName ObjectiveId, const FOutpostQuestEffectDef& Effect)
 {
+	return FName(*FString::Printf(TEXT("%s:%s:%s"),
+		QuestId.IsNone() ? TEXT("global") : *QuestId.ToString(),
+		ObjectiveId.IsNone() ? TEXT("quest") : *ObjectiveId.ToString(),
+		*Effect.Target));
+}
+
+bool UOutpostQuestSubsystem::GrantQuestItemEffectForPlayer(const FString& PlayerKey, const FOutpostQuestEffectDef& Effect, FName GrantKey, bool* bOutDeferredMissingInventory)
+{
+	if (bOutDeferredMissingInventory)
+	{
+		*bOutDeferredMissingInventory = false;
+	}
 	if (Effect.Target.IsEmpty())
 	{
 		return true;
 	}
+	const FName EffectiveKey = GrantKey.IsNone() ? MakeGrantItemKey(NAME_None, NAME_None, Effect) : GrantKey;
+	FPlayerProgress* Progress = PlayersByKey.Find(PlayerKey);
+	if (Progress && Progress->GrantedItemKeys.Contains(EffectiveKey))
+	{
+		// Already granted once for this player & objective — never duplicate.
+		return true;
+	}
+
+	auto QueuePending = [&]()
+	{
+		if (bOutDeferredMissingInventory)
+		{
+			*bOutDeferredMissingInventory = true;
+		}
+		if (Progress)
+		{
+			const bool bAlreadyQueued = Progress->PendingItemGrants.ContainsByPredicate(
+				[EffectiveKey](const FPendingQuestItemGrant& P) { return P.GrantKey == EffectiveKey; });
+			if (!bAlreadyQueued)
+			{
+				Progress->PendingItemGrants.Add({ EffectiveKey, Effect });
+			}
+		}
+	};
+
 	UWorld* World = GetWorld();
 	if (!World)
 	{
-		return true;
+		QueuePending();
+		return false;
 	}
 	AOutpostCharacter* Char = FindCharacterForPlayerKey(World, PlayerKey);
 	if (!Char)
 	{
-		// Pure headless quest tests without a spawned character/inventory remain unblocked.
-		return true;
+		QueuePending();
+		return false;
 	}
 	UOutpostInventoryComponent* Inv = AOutpostPlayerState::FindInventory(Char);
 	if (!Inv)
 	{
-		return true;
+		QueuePending();
+		return false;
 	}
 	const FName ItemDefId(*Effect.Target);
 	const FName SightDefId = Effect.SightDefId.IsEmpty() ? NAME_None : FName(*Effect.SightDefId);
@@ -3252,18 +3497,58 @@ bool UOutpostQuestSubsystem::GrantQuestItemEffectForPlayer(const FString& Player
 	{
 		Char->SetPatienceUnlocked(true);
 	}
+	if (Progress)
+	{
+		Progress->GrantedItemKeys.Add(EffectiveKey);
+		Progress->PendingItemGrants.RemoveAll([EffectiveKey](const FPendingQuestItemGrant& P) { return P.GrantKey == EffectiveKey; });
+	}
 	return true;
 }
 
-void UOutpostQuestSubsystem::ExecuteEffects(const TArray<FOutpostQuestEffectDef>& Effects, const FString& ContextPlayerKey, FName ContextQuestId)
+void UOutpostQuestSubsystem::ProcessPendingItemGrants()
 {
-	for (const FOutpostQuestEffectDef& Eff : Effects)
+	if (!IsServerWorld())
 	{
-		ExecuteSingleEffect(Eff, ContextPlayerKey, ContextQuestId);
+		return;
+	}
+	for (TPair<FString, FPlayerProgress>& Pair : PlayersByKey)
+	{
+		FPlayerProgress& Prog = Pair.Value;
+		if (!Prog.bConnected || Prog.PendingItemGrants.IsEmpty())
+		{
+			continue;
+		}
+		TArray<FPendingQuestItemGrant> PendingCopy = Prog.PendingItemGrants;
+		bool bAnyDelivered = false;
+		for (const FPendingQuestItemGrant& Pending : PendingCopy)
+		{
+			if (GrantQuestItemEffectForPlayer(Prog.PlayerKey, Pending.Effect, Pending.GrantKey))
+			{
+				bAnyDelivered = true;
+				UE_LOG(LogTemp, Display, TEXT("outpost.Quest: [%s] delivered deferred quest item '%s'"),
+					*Prog.PlayerKey, *Pending.GrantKey.ToString());
+			}
+		}
+		if (bAnyDelivered)
+		{
+			bStateDirty = true;
+			if (ShouldAutoPersistForPlayer(Prog.PlayerKey))
+			{
+				SavePlayerProgressToSaveSubsystem(Prog.PlayerKey);
+			}
+		}
 	}
 }
 
-void UOutpostQuestSubsystem::ExecuteSingleEffect(const FOutpostQuestEffectDef& Effect, const FString& ContextPlayerKey, FName ContextQuestId)
+void UOutpostQuestSubsystem::ExecuteEffects(const TArray<FOutpostQuestEffectDef>& Effects, const FString& ContextPlayerKey, FName ContextQuestId, FName ContextObjectiveId)
+{
+	for (const FOutpostQuestEffectDef& Eff : Effects)
+	{
+		ExecuteSingleEffect(Eff, ContextPlayerKey, ContextQuestId, ContextObjectiveId);
+	}
+}
+
+void UOutpostQuestSubsystem::ExecuteSingleEffect(const FOutpostQuestEffectDef& Effect, const FString& ContextPlayerKey, FName ContextQuestId, FName ContextObjectiveId)
 {
 	UWorld* World = GetWorld();
 	if (!World || !IsServerWorld())
@@ -3404,9 +3689,9 @@ void UOutpostQuestSubsystem::ExecuteSingleEffect(const FOutpostQuestEffectDef& E
 		if (!Effect.Target.IsEmpty())
 		{
 			const FGameplayTag Tag = UGameplayTagsManager::Get().AddNativeGameplayTag(FName(*Effect.Target), TEXT("Player tag"));
-			// Finding 9: grant player tags (e.g. Player.Weapon.Patience) ONLY to party members on the matching quest.
+			// Finding 9 & b69f198 Finding 8: grant player tags (e.g. Player.Weapon.Patience) ONLY to party members who have reached this objective.
 			TArray<FPlayerProgress*> Eligible;
-			CollectEligiblePartyMembers(ContextPlayerKey, ContextQuestId, true, Eligible);
+			CollectEligiblePartyMembers(ContextPlayerKey, ContextQuestId, true, Eligible, ContextObjectiveId);
 			for (FPlayerProgress* Member : Eligible)
 			{
 				Member->PlayerTags.AddTag(Tag);
@@ -3420,11 +3705,12 @@ void UOutpostQuestSubsystem::ExecuteSingleEffect(const FOutpostQuestEffectDef& E
 	{
 		if (!Effect.Target.IsEmpty())
 		{
+			const FName GrantKey = MakeGrantItemKey(ContextQuestId, ContextObjectiveId, Effect);
 			TArray<FPlayerProgress*> Eligible;
-			CollectEligiblePartyMembers(ContextPlayerKey, ContextQuestId, true, Eligible);
+			CollectEligiblePartyMembers(ContextPlayerKey, ContextQuestId, true, Eligible, ContextObjectiveId);
 			for (FPlayerProgress* Member : Eligible)
 			{
-				GrantQuestItemEffectForPlayer(Member->PlayerKey, Effect);
+				GrantQuestItemEffectForPlayer(Member->PlayerKey, Effect, GrantKey);
 			}
 		}
 		break;
@@ -3467,6 +3753,7 @@ void UOutpostQuestSubsystem::ExecuteSingleEffect(const FOutpostQuestEffectDef& E
 			if (bWaitForLine)
 			{
 				Member->bPendingEnding = true;
+				Member->PendingEndingElapsedSeconds = 0.f;
 				Member->PendingEndingId = FName(*Effect.Target);
 				Member->PendingEndingWaitLineId = Effect.WaitForDialogLineId;
 				Member->EndingTitleEn = Effect.LabelEn;
@@ -4016,6 +4303,7 @@ bool UOutpostQuestSubsystem::GetPlayerEndingInfo(const FString& PlayerKey, FOutp
 	if (const FPlayerProgress* Found = PlayersByKey.Find(PlayerKey))
 	{
 		OutInfo.bEndingReached = Found->bCampaignEnded;
+		OutInfo.bEndingSeen = Found->bEndingSeen;
 		OutInfo.EndingId = Found->PendingEndingId;
 		OutInfo.TitleEn = Found->EndingTitleEn;
 		OutInfo.TitleDe = Found->EndingTitleDe;
@@ -4030,6 +4318,7 @@ bool UOutpostQuestSubsystem::GetPlayerEndingInfo(const FString& PlayerKey, FOutp
 		if (const FOutpostReplicatedQuestSummary* Rep = State->FindPlayerSummary(PlayerKey))
 		{
 			OutInfo.bEndingReached = Rep->bCampaignEnded;
+			OutInfo.bEndingSeen = Rep->bEndingSeen;
 			OutInfo.EndingId = Rep->EndingId;
 			OutInfo.TitleEn = Rep->EndingTitleEn;
 			OutInfo.TitleDe = Rep->EndingTitleDe;
@@ -4183,6 +4472,55 @@ bool UOutpostQuestSubsystem::HasPlayerPendingEnding(const FString& PlayerKey) co
 {
 	const FPlayerProgress* Found = PlayersByKey.Find(PlayerKey);
 	return Found && Found->bPendingEnding;
+}
+
+bool UOutpostQuestSubsystem::HasPlayerSeenEnding(const FString& PlayerKey) const
+{
+	if (const FPlayerProgress* Found = PlayersByKey.Find(PlayerKey))
+	{
+		return Found->bEndingSeen;
+	}
+	if (const AOutpostQuestState* State = AOutpostQuestState::Find(GetWorld()))
+	{
+		if (const FOutpostReplicatedQuestSummary* Rep = State->FindPlayerSummary(PlayerKey))
+		{
+			return Rep->bEndingSeen;
+		}
+	}
+	return false;
+}
+
+void UOutpostQuestSubsystem::MarkEndingSeenForPlayer(const FString& PlayerKey)
+{
+	if (!IsServerWorld() || PlayerKey.IsEmpty())
+	{
+		return;
+	}
+	if (FPlayerProgress* Progress = PlayersByKey.Find(PlayerKey))
+	{
+		if (!Progress->bEndingSeen)
+		{
+			Progress->bEndingSeen = true;
+			bStateDirty = true;
+			if (ShouldAutoPersistForPlayer(PlayerKey))
+			{
+				SavePlayerProgressToSaveSubsystem(PlayerKey);
+			}
+			SyncReplicatedState();
+		}
+	}
+}
+
+int32 UOutpostQuestSubsystem::GetPendingItemGrantCount(const FString& PlayerKey) const
+{
+	const FPlayerProgress* Found = PlayersByKey.Find(PlayerKey);
+	return Found ? Found->PendingItemGrants.Num() : 0;
+}
+
+bool UOutpostQuestSubsystem::HasGrantedItemKey(const FString& PlayerKey, FName GrantKey) const
+{
+	const FPlayerProgress* Found = PlayersByKey.Find(PlayerKey);
+	return Found && Found->GrantedItemKeys.Contains(GrantKey);
 }
 
 void UOutpostQuestSubsystem::ActivateEndingForPlayer(FPlayerProgress& Progress, FName EndingId, const FString& TitleEn, const FString& TitleDe)
@@ -4422,10 +4760,49 @@ void UOutpostQuestSubsystem::ResumeWave(FName WaveId, int32 NextStageIndex)
 		StartWave(WaveId, NextStageIndex);
 		return;
 	}
-	// Finding 3: resume_wave triggers once per waiting wave attempt (never consumed globally for later players).
-	if (!ActiveWave.bWaitingForResume || ActiveWave.bResumedInAttempt)
+	// Finding 3: resume_wave triggers once per waiting wave attempt (or advances an earlier stage when Patience is handed over).
+	if (ActiveWave.bResumedInAttempt)
 	{
 		return;
+	}
+	if (!ActiveWave.bWaitingForResume && ActiveWave.StageIndex >= NextStageIndex)
+	{
+		return;
+	}
+	// Review b69f198 Finding 8: if another connected player is still actively holding an earlier wave stage
+	// (e.g. holding the gate in Stage 0/1 while a teammate takes Patience), do NOT abort their running stage!
+	// Record bResumedInAttempt so once the current stage finishes it transitions straight into NextStageIndex without pausing.
+	if (!ActiveWave.bWaitingForResume && ActiveWave.StageIndex < NextStageIndex)
+	{
+		bool bAnotherPlayerOnEarlierStage = false;
+		for (const TPair<FString, FPlayerProgress>& Pair : PlayersByKey)
+		{
+			if (!Pair.Value.bConnected) continue;
+			for (const FActiveQuestInstance& Inst : Pair.Value.ActiveQuests)
+			{
+				const FOutpostQuestDef* QDef = Data->FindQuest(Inst.QuestId);
+				if (!QDef) continue;
+				TArray<int32> Actionable;
+				GetCurrentActionableObjectiveIndices(Inst, *QDef, Actionable);
+				for (int32 ObjIdx : Actionable)
+				{
+					const FOutpostQuestObjectiveDef& Obj = QDef->Objectives[ObjIdx];
+					if (Obj.WaveId == WaveId && Obj.WaveStageIndex != INDEX_NONE && Obj.WaveStageIndex < NextStageIndex)
+					{
+						bAnotherPlayerOnEarlierStage = true;
+						break;
+					}
+				}
+				if (bAnotherPlayerOnEarlierStage) break;
+			}
+			if (bAnotherPlayerOnEarlierStage) break;
+		}
+		if (bAnotherPlayerOnEarlierStage)
+		{
+			ActiveWave.bResumedInAttempt = true;
+			bStateDirty = true;
+			return;
+		}
 	}
 	ActiveWave.bResumedInAttempt = true;
 	ActiveWave.bWaitingForResume = false;
@@ -4536,7 +4913,9 @@ void UOutpostQuestSubsystem::CompleteWaveStageObjectives(FName WaveId, int32 Com
 			for (int32 ObjIdx : Actionable)
 			{
 				const FOutpostQuestObjectiveDef& ObjDef = Def->Objectives[ObjIdx];
-				if (ObjDef.WaveId == WaveId && ObjDef.WaveStageIndex == CompletedStageIndex)
+				// Review b69f198 Finding 8: completing a later wave stage also satisfies any open earlier stage of the same wave
+				// so a co-op teammate who held the gate never stalls when another player already advanced to the next stage.
+				if (ObjDef.WaveId == WaveId && ObjDef.WaveStageIndex != INDEX_NONE && ObjDef.WaveStageIndex <= CompletedStageIndex)
 				{
 					Inst.Objectives[ObjIdx].Count = ObjDef.RequiredCount;
 					CompleteObjective(Progress, Inst, *Def, ObjIdx, true);
@@ -4572,8 +4951,9 @@ void UOutpostQuestSubsystem::TickWave(float DeltaSeconds)
 		bStateDirty = true;
 		if (ActiveWave.RetryTimer <= 0.f)
 		{
-			// Retry cleanly: if players already passed the Patience checkpoint (stage 2+), restart at stage 2 without re-waiting on Patience.
-			const int32 RestartStage = (ActiveWave.StageIndex >= 2 && ShouldSkipWavePause(*Config)) ? 2 : 0;
+			// Retry cleanly: if players already passed the Patience checkpoint, restart at Stage 2 without re-waiting on Patience.
+			const int32 Stage2Idx = FMath::Min(2, Config->Stages.Num() - 1);
+			const int32 RestartStage = ((ActiveWave.StageIndex >= 2) || ShouldSkipWavePause(*Config)) ? Stage2Idx : 0;
 			ActiveWave.BreachCount = 0;
 			ActiveWave.bResumedInAttempt = false;
 			ActiveWave.AttemptNumber++;
@@ -4768,7 +5148,7 @@ void UOutpostQuestSubsystem::TickWave(float DeltaSeconds)
 		ExecuteEffects(Stage.OnCompleteEffects, GetPrimaryPlayerKeyInWorld(GetWorld()));
 		CompleteWaveStageObjectives(ActiveWave.WaveId, FinishedStage);
 
-		if (Stage.bPauseAfterStage && !ShouldSkipWavePause(*Config))
+		if (Stage.bPauseAfterStage && !ShouldSkipWavePause(*Config) && !ActiveWave.bResumedInAttempt)
 		{
 			ActiveWave.bWaitingForResume = true;
 			UE_LOG(LogTemp, Display, TEXT("outpost.Wave '%s': stage %d complete, waiting for resume_wave"),
@@ -5148,15 +5528,35 @@ void UOutpostQuestSubsystem::Tick(float DeltaTime)
 		OnArenaGatesReady();
 	}
 
-	// Finding 5: track per-player playtime until campaign ending is reached.
+	// Track per-player playtime until campaign ending is reached,
+	// plus strict 90-second safety net: ending activates ONLY on confirmed H9-14 completion or after 90 seconds.
 	for (TPair<FString, FPlayerProgress>& Pair : PlayersByKey)
 	{
-		if (Pair.Value.bConnected && !Pair.Value.bCampaignEnded)
+		FPlayerProgress& Prog = Pair.Value;
+		if (!Prog.bConnected || Prog.bCampaignEnded)
 		{
-			Pair.Value.PlaytimeSeconds += Dt;
+			continue;
+		}
+		Prog.PlaytimeSeconds += Dt;
+		if (Prog.bPendingEnding)
+		{
+			Prog.PendingEndingElapsedSeconds += Dt;
+			constexpr float ClosingDialogSafetyTimeoutSeconds = 90.0f;
+			if (Prog.PendingEndingElapsedSeconds >= ClosingDialogSafetyTimeoutSeconds)
+			{
+				UE_LOG(LogTemp, Warning, TEXT("outpost.Quest: [%s] pending ending 90s safety net activated after %.1fs (waitLine='%s')"),
+					*Prog.PlayerKey, Prog.PendingEndingElapsedSeconds, *Prog.PendingEndingWaitLineId.ToString());
+				ActivateEndingForPlayer(Prog, Prog.PendingEndingId, Prog.EndingTitleEn, Prog.EndingTitleDe);
+				bStateDirty = true;
+				if (ShouldAutoPersistForPlayer(Prog.PlayerKey))
+				{
+					SavePlayerProgressToSaveSubsystem(Prog.PlayerKey);
+				}
+			}
 		}
 	}
 
+	ProcessPendingItemGrants();
 	TickPlayersProximityAndTimers(Dt);
 	TickEncounterRespawns(Dt);
 	TickBossHealthTriggers();
@@ -5667,7 +6067,10 @@ FOutpostReplicatedQuestSummary UOutpostQuestSubsystem::BuildPlayerSummary(const 
 	Out.CompletedQuestCount = Progress.CompletedQuests.Num();
 	Out.PlaytimeSeconds = Progress.PlaytimeSeconds;
 	Out.ActiveDialog = Progress.ActiveDialog;
-	Out.bCampaignEnded = IsSoloMainMenuActive() ? false : Progress.bCampaignEnded;
+	// Never clear bCampaignEnded while solo Main Menu is open — otherwise HUD resets its local seen-flag!
+	Out.bCampaignEnded = Progress.bCampaignEnded;
+	Out.bEndingSeen = Progress.bEndingSeen;
+	Out.bShouldShowEnding = Progress.bCampaignEnded && !Progress.bEndingSeen && !IsSoloMainMenuActive();
 	Out.EndingId = Progress.PendingEndingId;
 	Out.EndingTitleEn = Progress.EndingTitleEn;
 	Out.EndingTitleDe = Progress.EndingTitleDe;
@@ -5812,7 +6215,16 @@ void UOutpostQuestSubsystem::SyncReplicatedState()
 		State->SetWaveState(ReplicatedWave);
 		State->SetLightState(ReplicatedLight);
 		FOutpostReplicatedEndingState EffectiveEnding = ReplicatedEnding;
-		if (IsSoloMainMenuActive())
+		bool bAnyUnseenEnding = false;
+		for (const TPair<FString, FPlayerProgress>& Pair : PlayersByKey)
+		{
+			if (Pair.Value.bConnected && Pair.Value.bCampaignEnded && !Pair.Value.bEndingSeen)
+			{
+				bAnyUnseenEnding = true;
+				break;
+			}
+		}
+		if (IsSoloMainMenuActive() || !bAnyUnseenEnding)
 		{
 			EffectiveEnding.bEnded = false;
 		}
@@ -6151,7 +6563,7 @@ FOutpostPlaythroughReport UOutpostQuestSubsystem::RunAutomatedPlaythrough(
 				if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this))
 				{
 					FOutpostDialogActiveSubtitle PersonalSub;
-					for (int32 LineGuard = 0; LineGuard < 32 && Progress->bPendingEnding && Dialog->GetCurrentSubtitleForPlayer(EffectiveKey, PersonalSub); ++LineGuard)
+					for (int32 LineGuard = 0; LineGuard < 256 && Progress->bPendingEnding && Dialog->GetCurrentSubtitleForPlayer(EffectiveKey, PersonalSub); ++LineGuard)
 					{
 						Dialog->SkipCurrentLineForPlayer(EffectiveKey);
 					}

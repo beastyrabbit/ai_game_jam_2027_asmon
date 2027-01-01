@@ -129,6 +129,18 @@ void UOutpostQuestControllerComponent::RequestSetQuestTracked(FName EntryId, boo
 	}
 }
 
+void UOutpostQuestControllerComponent::RequestAcknowledgeEndingSeen()
+{
+	if (GetOwnerRole() == ROLE_Authority)
+	{
+		ServerAcknowledgeEndingSeen_Implementation();
+	}
+	else
+	{
+		ServerAcknowledgeEndingSeen();
+	}
+}
+
 void UOutpostQuestControllerComponent::ServerRequestInteract_Implementation()
 {
 	ExecuteInteractOnServer();
@@ -163,6 +175,18 @@ void UOutpostQuestControllerComponent::ServerSetQuestTracked_Implementation(FNam
 	}
 	const FString PlayerKey = UOutpostQuestSubsystem::ResolvePlayerKey(PC);
 	QuestSys->RequestSetQuestTracked(PlayerKey, EntryId, bTrack);
+}
+
+void UOutpostQuestControllerComponent::ServerAcknowledgeEndingSeen_Implementation()
+{
+	const APlayerController* PC = Cast<APlayerController>(GetOwner());
+	UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this);
+	if (!PC || !QuestSys)
+	{
+		return;
+	}
+	const FString PlayerKey = UOutpostQuestSubsystem::ResolvePlayerKey(PC);
+	QuestSys->MarkEndingSeenForPlayer(PlayerKey);
 }
 
 bool UOutpostQuestControllerComponent::ExecuteInteractOnServer()

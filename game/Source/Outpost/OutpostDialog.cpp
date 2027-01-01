@@ -5,6 +5,7 @@
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "GameFramework/GameStateBase.h"
+#include "GameFramework/PlayerController.h"
 #include "GameplayTagsManager.h"
 #include "HAL/FileManager.h"
 #include "HAL/IConsoleManager.h"
@@ -800,8 +801,8 @@ void UOutpostDialogSubsystem::ApplyReplicatedDialog(
 		EffectiveDuration = FMath::Min(EffectiveDuration, Remaining);
 	}
 
-	// Server already started this line locally; clients play optional audio and show the replicated subtitle.
-	if (GetWorld() && GetWorld()->GetNetMode() != NM_Client)
+	// Deduplicate if the server already started this exact line locally; otherwise show for clients and late-joiner tests.
+	if (ActiveSubtitle.IsActive() && ActiveSubtitle.LineId == LineId && ActiveSubtitle.Serial == Serial)
 	{
 		return;
 	}
@@ -830,6 +831,14 @@ void UOutpostDialogSubsystem::ApplyReplicatedDialog(
 	ActiveSubtitle.RemainingSeconds = ActiveSubtitle.DurationSeconds;
 	ActiveSubtitle.Serial = Serial;
 	PlayedHistory.Add(LineId);
+}
+
+void UOutpostDialogSubsystem::ClearReplicatedPersonalDialog()
+{
+	if (ActiveSubtitle.IsActive() && !ActiveSubtitle.bCallout)
+	{
+		ActiveSubtitle = FOutpostDialogActiveSubtitle();
+	}
 }
 
 void UOutpostDialogSubsystem::SkipCurrentLine()
@@ -868,17 +877,44 @@ void UOutpostDialogSubsystem::ResetDialogState()
 
 bool UOutpostDialogSubsystem::GetCurrentSubtitle(FOutpostDialogActiveSubtitle& OutSubtitle) const
 {
+	// On local-player worlds (solo, listen-server host, client), prefer strictly THIS local player's personal
+	// dialog channel and never leak another player's personal quest dialog into the local HUD.
+	if (const UWorld* World = GetWorld())
+	{
+		if (const APlayerController* LocalPC = World->GetFirstPlayerController(); LocalPC && LocalPC->IsLocalController())
+		{
+			const FString LocalKey = UOutpostQuestSubsystem::ResolvePlayerKey(LocalPC);
+			if (!LocalKey.IsEmpty())
+			{
+				if (const FPlayerDialogChannel* LocalChan = PlayerChannels.Find(LocalKey); LocalChan && LocalChan->ActiveSubtitle.IsActive())
+				{
+					OutSubtitle = LocalChan->ActiveSubtitle;
+					return true;
+				}
+			}
+			if (ActiveSubtitle.IsActive())
+			{
+				OutSubtitle = ActiveSubtitle;
+				return true;
+			}
+			return false;
+		}
+	}
 	if (ActiveSubtitle.IsActive())
 	{
 		OutSubtitle = ActiveSubtitle;
 		return true;
 	}
-	for (const TPair<FString, FPlayerDialogChannel>& Pair : PlayerChannels)
+	// Headless single-channel tests without a local PlayerController: fall back only when unambiguous.
+	if (PlayerChannels.Num() == 1)
 	{
-		if (Pair.Value.ActiveSubtitle.IsActive())
+		for (const TPair<FString, FPlayerDialogChannel>& Pair : PlayerChannels)
 		{
-			OutSubtitle = Pair.Value.ActiveSubtitle;
-			return true;
+			if (Pair.Value.ActiveSubtitle.IsActive())
+			{
+				OutSubtitle = Pair.Value.ActiveSubtitle;
+				return true;
+			}
 		}
 	}
 	return false;

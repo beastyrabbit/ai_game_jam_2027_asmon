@@ -183,6 +183,9 @@ public:
 		double ServerEndTimeSeconds,
 		uint32 Serial);
 
+	/** Clears an expired personal quest subtitle on clients without touching active shared combat callouts. */
+	void ClearReplicatedPersonalDialog();
+
 	/** Fired when a line finishes naturally or is skipped (used e.g. to reveal H9 ending after H9-14). */
 	FOnOutpostDialogLineFinished& OnLineFinished() { return LineFinishedEvent; }
 
