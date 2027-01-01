@@ -20,6 +20,8 @@
 namespace
 {
 	const FName PorterAddQuestTag(TEXT("Enemy.Miniboss.PorterAdd"));
+	const FName BroodEggQuestTag(TEXT("Enemy.Boss.BroodEgg"));
+	const FName BroodHatchlingQuestTag(TEXT("Enemy.Boss.BroodHatchling"));
 }
 
 AOutpostBossPropActor::AOutpostBossPropActor()
@@ -45,7 +47,10 @@ void UOutpostBossComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>
 void UOutpostBossComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	CleanupSpawnedAdds();
+	CleanupBroodEggs();
 	ClearPillarDamageVisuals();
+	ClearBroodSilkVisuals();
+	RefreshScreamSafeCoverVisuals(false);
 	Super::EndPlay(EndPlayReason);
 }
 
@@ -81,7 +86,10 @@ bool UOutpostBossComponent::ConfigureForBoss(int32 InBossDefIndex)
 	}
 
 	CleanupSpawnedAdds();
+	CleanupBroodEggs();
 	ClearPillarDamageVisuals();
+	ClearBroodSilkVisuals();
+	RefreshScreamSafeCoverVisuals(false);
 
 	const FOutpostBossState OldState = BossState;
 	BossState = FOutpostBossState();
@@ -95,12 +103,29 @@ bool UOutpostBossComponent::ConfigureForBoss(int32 InBossDefIndex)
 		? FVector::ForwardVector
 		: Enemy->GetActorForwardVector().GetSafeNormal2D();
 
+	InitializeBreakablePartHealth(Def);
+
+	// Phase 1 Brood Mother hangs overhead from the cave ceiling silk strands (danger from above, camera clear).
+	if (ParsedKind == EOutpostBossKind::BroodMother)
+	{
+		const FVector Center = Def.GetArenaCenter();
+		const FVector HangLoc(Center.X, Center.Y, Def.FloorZ + OutpostBossRules::BroodCeilingHangHeightCm);
+		Enemy->GetCharacterMovement()->GravityScale = 0.f;
+		Enemy->GetCharacterMovement()->SetMovementMode(MOVE_Flying);
+		Enemy->GetCharacterMovement()->StopMovementImmediately();
+		Enemy->SetActorLocation(HangLoc, false, nullptr, ETeleportType::TeleportPhysics);
+	}
+
 	EncounterHomeLocation = Enemy->GetActorLocation();
 	BaseMaxHealth = Enemy->GetMaxHealth();
 	ScaledParticipantCount = 1;
 	ActionEnteredTime = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
 	NextChargeTime = 0.0;
 	NextSlamTime = 0.0;
+	NextBroodAttackTime = 0.0;
+	NextBroodScreamTime = 0.0;
+	NextBroodEggTime = 0.0;
+	BroodRotationStep = 0;
 	StuckUntilTime = 0.0;
 	RecoverUntilTime = 0.0;
 	ChargeStartLocation = EncounterHomeLocation;
@@ -110,6 +135,10 @@ bool UOutpostBossComponent::ConfigureForBoss(int32 InBossDefIndex)
 	PillarStunCount = 0;
 	SelfUnstickCount = 0;
 	TotalSpawnedAdds = 0;
+	HatchedEggCount = 0;
+	DestroyedEggCount = 0;
+	bFinishedByCeilingFall = false;
+	CeilingFallVisualOffsetZ = 0.f;
 	ProgressAnchorLocation = EncounterHomeLocation;
 	ProgressAnchorTime = -1.0;
 	bSawPlayerDeathSinceEngage = false;
@@ -129,6 +158,21 @@ bool UOutpostBossComponent::ConfigureForBoss(int32 InBossDefIndex)
 	return true;
 }
 
+void UOutpostBossComponent::InitializeBreakablePartHealth(const FOutpostBossDef& Def)
+{
+	for (int32 i = 0; i < 11; ++i)
+	{
+		BossPartHealth[i] = 0.f;
+	}
+	for (const FOutpostBossHitZoneDef& Zone : Def.HitZones)
+	{
+		if (Zone.Breakable && Zone.PartIndex >= 0 && Zone.PartIndex < 11)
+		{
+			BossPartHealth[Zone.PartIndex] = FMath::Max(0.f, Zone.PartHealth);
+		}
+	}
+}
+
 void UOutpostBossComponent::SyncBaseMaxHealth(float NewBaseMaxHealth)
 {
 	if (NewBaseMaxHealth > 0.f)
@@ -140,15 +184,29 @@ void UOutpostBossComponent::SyncBaseMaxHealth(float NewBaseMaxHealth)
 void UOutpostBossComponent::ClearBossState()
 {
 	CleanupSpawnedAdds();
+	CleanupBroodEggs();
 	ClearPillarDamageVisuals();
+	ClearBroodSilkVisuals();
+	RefreshScreamSafeCoverVisuals(false);
+	if (AOutpostEnemy* Enemy = GetEnemyOwner())
+	{
+		if (UCharacterMovementComponent* Move = Enemy->GetCharacterMovement())
+		{
+			Move->GravityScale = 1.f;
+		}
+	}
 	const FOutpostBossState OldState = BossState;
 	BossState = FOutpostBossState();
 	SpawnedWaveMask = 0;
 	PillarStunCount = 0;
 	SelfUnstickCount = 0;
 	TotalSpawnedAdds = 0;
+	HatchedEggCount = 0;
+	DestroyedEggCount = 0;
+	bFinishedByCeilingFall = false;
 	LastBossAttackId = 0;
 	bSawPlayerDeathSinceEngage = false;
+	bSawAnyPlayerSinceEngage = false;
 	EmptyArenaSince = -1.0;
 	if (OldState.BossKind != EOutpostBossKind::None)
 	{
@@ -213,11 +271,45 @@ float UOutpostBossComponent::ModifyIncomingDamage(int32 PartIndex, float RawDama
 			*Def, PartIndex, Enemy->GetActorForwardVector(), ShotDirection, IsStuckInPillar());
 		return FMath::Max(0.5f, RawDamage * Mult);
 	}
+	if (BossState.BossKind == EOutpostBossKind::BroodMother)
+	{
+		const float Mult = OutpostBossRules::ComputeBroodMotherDamageMultiplier(
+			*Def, PartIndex, BossState.BrokenBossParts, BossState.Action);
+		return FMath::Max(0.5f, RawDamage * Mult);
+	}
 	if (const FOutpostBossHitZoneDef* Zone = Def->FindHitZone(PartIndex))
 	{
 		return FMath::Max(0.5f, RawDamage * FMath::Max(0.1f, Zone->FrontDamageMultiplier));
 	}
 	return RawDamage;
+}
+
+bool UOutpostBossComponent::NotifyBossHit(int32 PartIndex, float AdjustedDamage, const FVector& Direction)
+{
+	AOutpostEnemy* Enemy = GetEnemyOwner();
+	const FOutpostBossDef* Def = GetBossDef();
+	if (!Enemy || !Def || !Enemy->HasAuthority() || AdjustedDamage <= 0.f)
+	{
+		return false;
+	}
+	const FOutpostBossState OldState = BossState;
+	const bool bBroke = OutpostBossRules::ApplyBreakableZoneDamage(
+		*Def, PartIndex, AdjustedDamage, BossPartHealth, 11, BossState.BrokenBossParts);
+	if (bBroke)
+	{
+		if (GetNetMode() != NM_DedicatedServer)
+		{
+			const TArray<TObjectPtr<UStaticMeshComponent>>& Meshes = Enemy->GetBossPartMeshes();
+			const FVector BreakLoc = (Meshes.IsValidIndex(PartIndex) && Meshes[PartIndex])
+				? Meshes[PartIndex]->GetComponentLocation()
+				: Enemy->GetActorLocation();
+			OutpostShapes::Splash(GetWorld(), BreakLoc, Direction, FLinearColor(0.95f, 0.65f, 0.14f), 14, 18.f);
+			UOutpostAudio::Play(Enemy, TEXT("crack"), &BreakLoc, 1.0f, 0.12f);
+		}
+		OnRep_BossState(OldState);
+		Enemy->ForceNetUpdate();
+	}
+	return bBroke;
 }
 
 void UOutpostBossComponent::SetBossAction(EOutpostBossAction NewAction, double Now)
@@ -372,9 +464,13 @@ void UOutpostBossComponent::ServerTickBoss(float DeltaSeconds)
 		BossState.bEncounterEngaged = true;
 		BossState.Action = EOutpostBossAction::Stalking;
 		ActionEnteredTime = Now;
-		// First charge fires early (~2.0 s) so players immediately see and learn the pillar mechanic.
+		// First charge/attacks fire early so players immediately read each boss's rhythm.
 		NextChargeTime = Now + 2.0;
 		NextSlamTime = Now + 1.5;
+		NextBroodAttackTime = Now + 1.8;
+		NextBroodEggTime = Now + 7.5;
+		NextBroodScreamTime = Now + 15.0;
+		BroodRotationStep = 0;
 		ProgressAnchorLocation = Enemy->GetActorLocation();
 		ProgressAnchorTime = Now;
 		bSawPlayerDeathSinceEngage = false;
@@ -402,6 +498,338 @@ void UOutpostBossComponent::ServerTickBoss(float DeltaSeconds)
 	{
 		ServerTickPorter(*Def, *ActivePhase, DeltaSeconds, Now);
 	}
+	else if (BossState.BossKind == EOutpostBossKind::BroodMother)
+	{
+		ServerTickBroodMother(*Def, *ActivePhase, DeltaSeconds, Now);
+	}
+}
+
+void UOutpostBossComponent::ServerTickBroodMother(
+	const FOutpostBossDef& Def,
+	const FOutpostBossPhaseDef& Phase,
+	float DeltaSeconds,
+	double Now)
+{
+	AOutpostEnemy* Enemy = GetEnemyOwner();
+	if (!Enemy)
+	{
+		return;
+	}
+
+	int32 ArenaLiving = 0, WorldLiving = 0;
+	bool bAnyDead = false;
+	AOutpostCharacter* Target = FindNearestLivingPlayerInArena(Def, ArenaLiving, WorldLiving, bAnyDead);
+	if (ArenaLiving > 0)
+	{
+		ApplyParticipantHealthScaling(Def, ArenaLiving);
+	}
+
+	// Keep the Brood Mother suspended at her ceiling anchor during Phase 1.
+	const FVector Center = Def.GetArenaCenter();
+	const FVector HangLoc(Center.X, Center.Y, Def.FloorZ + OutpostBossRules::BroodCeilingHangHeightCm);
+	if (FVector::DistSquared(Enemy->GetActorLocation(), HangLoc) > FMath::Square(35.f))
+	{
+		Enemy->SetActorLocation(HangLoc, false, nullptr, ETeleportType::TeleportPhysics);
+	}
+	if (Target)
+	{
+		const FVector LookDir = (Target->GetActorLocation() - Enemy->GetActorLocation()).GetSafeNormal2D();
+		if (!LookDir.IsNearlyZero())
+		{
+			Enemy->SetActorRotation(FMath::RInterpTo(Enemy->GetActorRotation(), LookDir.Rotation(), DeltaSeconds, 3.5f));
+		}
+	}
+
+	TickBroodEggs(Def, Now);
+
+	if (BossState.Action == EOutpostBossAction::ScreamWindup)
+	{
+		if ((Now - ActionEnteredTime) >= 2.55)
+		{
+			SetBossAction(EOutpostBossAction::Stalking, Now);
+		}
+		return;
+	}
+
+	if (BossState.Action == EOutpostBossAction::AttackWindup)
+	{
+		if ((Now - ActionEnteredTime) >= 1.50)
+		{
+			SetBossAction(EOutpostBossAction::Stalking, Now);
+		}
+		return;
+	}
+
+	if (!Target)
+	{
+		return;
+	}
+
+	// 1. Periodic Room-Wide Scream (claws slam down -> 3 cover rocks shelter players -> scream!).
+	if (Phase.ScreamCooldownSeconds > 0.f && Now >= NextBroodScreamTime)
+	{
+		const FVector AimDir = (Target->GetActorLocation() - Center).GetSafeNormal2D();
+		if (TriggerBroodAttack(Def, TEXT("brood_scream"), AimDir, Now) != 0)
+		{
+			NextBroodScreamTime = Now + static_cast<double>(Phase.ScreamCooldownSeconds);
+			NextBroodAttackTime = Now + 3.6;
+			SetBossAction(EOutpostBossAction::ScreamWindup, Now);
+			return;
+		}
+	}
+
+	// 2. Destructible Egg Clusters around the cave rim (slowed & reduced when egg_abdomen is broken!).
+	if (Phase.EggCooldownSeconds > 0.f && Now >= NextBroodEggTime && ActiveEggs.Num() < Def.EggSpots.Num())
+	{
+		const int32 Spawned = SpawnBroodEggClusters(Def, Now, FMath::Max(1, ScaledParticipantCount));
+		const float AbdomenSlowdown = OutpostBossRules::IsBroodAbdomenBroken(BossState.BrokenBossParts) ? 1.45f : 1.0f;
+		NextBroodEggTime = Now + static_cast<double>(Phase.EggCooldownSeconds * AbdomenSlowdown);
+		if (Spawned > 0)
+		{
+			NextBroodAttackTime = FMath::Max(NextBroodAttackTime, Now + 1.8);
+		}
+	}
+
+	// 3. Alternating Phase-1 Core Attacks: Klauenhieb (Line) -> Wurzeln Innen (Circle) -> Säurebogen (180° Cone) -> Wurzeln Außen (Ring).
+	if (Now >= NextBroodAttackTime)
+	{
+		static const TCHAR* Phase1Pattern[4] = {
+			TEXT("brood_claw_swipe"),
+			TEXT("brood_roots_inner"),
+			TEXT("brood_acid_arc"),
+			TEXT("brood_roots_outer")
+		};
+		const FString AttackId(Phase1Pattern[BroodRotationStep % 4]);
+		BroodRotationStep++;
+
+		FVector AimDir = (Target->GetActorLocation() - Center).GetSafeNormal2D();
+		if (AimDir.IsNearlyZero())
+		{
+			AimDir = Enemy->GetActorForwardVector().GetSafeNormal2D();
+		}
+		if (TriggerBroodAttack(Def, AttackId, AimDir, Now) != 0)
+		{
+			NextBroodAttackTime = Now + 3.8;
+			SetBossAction(EOutpostBossAction::AttackWindup, Now);
+		}
+	}
+}
+
+uint32 UOutpostBossComponent::TriggerBroodAttack(
+	const FOutpostBossDef& Def,
+	const FString& AttackId,
+	const FVector& AimDir,
+	double Now)
+{
+	AOutpostEnemy* Enemy = GetEnemyOwner();
+	const UOutpostData* Data = UOutpostData::Find(Enemy);
+	UOutpostAttackSubsystem* AttackSys = UOutpostAttackSubsystem::Find(Enemy);
+	if (!Enemy || !Data || !AttackSys)
+	{
+		return 0;
+	}
+	const FOutpostAttackDef* BaseDef = Data->FindAttack(AttackId);
+	if (!BaseDef)
+	{
+		return 0;
+	}
+
+	FOutpostAttackDef EffectiveDef = *BaseDef;
+	if (AttackId.Equals(TEXT("brood_claw_swipe"), ESearchCase::IgnoreCase))
+	{
+		EffectiveDef = OutpostBossRules::ComputeBroodClawAttackOverride(*BaseDef, BossState.BrokenBossParts);
+	}
+
+	// Project directly onto the cave floor underneath the Brood Mother so floor telegraphs are always crisp and readable.
+	const FVector Center = Def.GetArenaCenter();
+	const FVector FloorOrigin(Center.X, Center.Y, Def.FloorZ + 40.f);
+	const FVector SafeDir = AimDir.GetSafeNormal2D().IsNearlyZero() ? FVector::ForwardVector : AimDir.GetSafeNormal2D();
+	const uint32 Id = AttackSys->StartAttackFromDef(Enemy, EffectiveDef, FloorOrigin, SafeDir);
+	if (Id != 0)
+	{
+		LastBossAttackId = Id;
+	}
+	(void)Now;
+	return Id;
+}
+
+uint32 UOutpostBossComponent::TriggerBroodAttackForTest(const FString& AttackId, const FVector& TargetDirection)
+{
+	const FOutpostBossDef* Def = GetBossDef();
+	if (!Def || BossState.BossKind != EOutpostBossKind::BroodMother)
+	{
+		return 0;
+	}
+	const double Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
+	return TriggerBroodAttack(*Def, AttackId, TargetDirection, Now);
+}
+
+int32 UOutpostBossComponent::SpawnBroodEggClusters(const FOutpostBossDef& Def, double Now, int32 ParticipantCount)
+{
+	UWorld* World = GetWorld();
+	const UOutpostData* Data = UOutpostData::Find(this);
+	if (!World || !Data || Def.EggSpots.IsEmpty())
+	{
+		return 0;
+	}
+	const int32 EggDefIdx = Data->FindEnemyIndex(TEXT("brood_egg"));
+	if (EggDefIdx == INDEX_NONE)
+	{
+		return 0;
+	}
+
+	int32 DesiredClusters = 1;
+	float EggHealth = 70.f;
+	float HatchSeconds = 11.f;
+	int32 HatchlingsPerEgg = 1;
+	OutpostBossRules::ComputeBroodEggSupply(
+		ParticipantCount,
+		OutpostBossRules::IsBroodAbdomenBroken(BossState.BrokenBossParts),
+		DesiredClusters,
+		EggHealth,
+		HatchSeconds,
+		HatchlingsPerEgg);
+
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
+
+	int32 SpawnedCount = 0;
+	for (int32 SpotIdx = 0; SpotIdx < Def.EggSpots.Num() && SpawnedCount < DesiredClusters; ++SpotIdx)
+	{
+		const bool bSpotOccupied = ActiveEggs.ContainsByPredicate([SpotIdx](const FActiveBroodEgg& E)
+		{
+			return E.SpotIndex == SpotIdx && E.EggActor.IsValid() && E.EggActor->IsAlive();
+		});
+		if (bSpotOccupied)
+		{
+			continue;
+		}
+		const FVector SpotLoc = Def.EggSpots[SpotIdx].ToVector();
+		const FVector GroundSpot(SpotLoc.X, SpotLoc.Y, Def.FloorZ);
+		if (AOutpostEnemy* Egg = World->SpawnActor<AOutpostEnemy>(GroundSpot, FRotator::ZeroRotator, Params))
+		{
+			Egg->Activate(EggDefIdx, GroundSpot);
+			Egg->ApplyStatOverrides(EggHealth, 1.5f, 10.f, 1.f, 50.f);
+			Egg->SetHomeLocation(GroundSpot);
+			Egg->SetQuestEnemyTag(BroodEggQuestTag);
+			Egg->SetSoulValue(5);
+
+			FActiveBroodEgg Entry;
+			Entry.EggActor = Egg;
+			Entry.SpotIndex = SpotIdx;
+			Entry.SpawnTime = Now;
+			Entry.HatchTime = Now + static_cast<double>(HatchSeconds);
+			Entry.HatchlingsOnTimeout = HatchlingsPerEgg;
+			ActiveEggs.Add(Entry);
+			SpawnedCount++;
+		}
+	}
+	return SpawnedCount;
+}
+
+int32 UOutpostBossComponent::ForceSpawnBroodEggsForTest(int32 ParticipantCountOverride)
+{
+	const FOutpostBossDef* Def = GetBossDef();
+	if (!Def || BossState.BossKind != EOutpostBossKind::BroodMother)
+	{
+		return 0;
+	}
+	const int32 Players = ParticipantCountOverride > 0 ? ParticipantCountOverride : FMath::Max(1, ScaledParticipantCount);
+	const double Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
+	return SpawnBroodEggClusters(*Def, Now, Players);
+}
+
+void UOutpostBossComponent::TickBroodEggs(const FOutpostBossDef& Def, double Now)
+{
+	UWorld* World = GetWorld();
+	const UOutpostData* Data = UOutpostData::Find(this);
+	if (!World || !Data)
+	{
+		return;
+	}
+	const int32 RunnerIdx = Data->FindEnemyIndex(TEXT("runner"));
+
+	// Count currently living hatchlings so the cave never overflows.
+	int32 LivingHatchlings = 0;
+	for (int32 i = SpawnedAdds.Num() - 1; i >= 0; --i)
+	{
+		AOutpostEnemy* Add = SpawnedAdds[i].Get();
+		if (!Add || !Add->IsAlive())
+		{
+			SpawnedAdds.RemoveAtSwap(i);
+		}
+		else
+		{
+			LivingHatchlings++;
+		}
+	}
+
+	for (int32 i = ActiveEggs.Num() - 1; i >= 0; --i)
+	{
+		FActiveBroodEgg& Entry = ActiveEggs[i];
+		AOutpostEnemy* Egg = Entry.EggActor.Get();
+		if (!Egg || !Egg->IsAlive())
+		{
+			// Destroyed by player before hatching: no hatchlings!
+			DestroyedEggCount++;
+			ActiveEggs.RemoveAtSwap(i);
+			continue;
+		}
+		if (Now >= Entry.HatchTime)
+		{
+			const FVector HatchLoc = Egg->GetActorLocation();
+			const int32 ToSpawn = FMath::Min(Entry.HatchlingsOnTimeout, FMath::Max(0, OutpostBossRules::MaxActiveBroodHatchlings - LivingHatchlings));
+			Egg->Destroy();
+			HatchedEggCount++;
+			ActiveEggs.RemoveAtSwap(i);
+
+			if (RunnerIdx != INDEX_NONE && ToSpawn > 0)
+			{
+				FActorSpawnParameters Params;
+				Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
+				for (int32 h = 0; h < ToSpawn; ++h)
+				{
+					const FVector Offset(FMath::Cos(h * 2.1f) * 90.f, FMath::Sin(h * 2.1f) * 90.f, 0.f);
+					const FVector SpawnPos(HatchLoc.X + Offset.X, HatchLoc.Y + Offset.Y, Def.FloorZ);
+					if (AOutpostEnemy* Hatchling = World->SpawnActor<AOutpostEnemy>(SpawnPos, FRotator::ZeroRotator, Params))
+					{
+						Hatchling->Activate(RunnerIdx, SpawnPos);
+						Hatchling->SetHomeLocation(Def.GetArenaCenter());
+						Hatchling->SetQuestEnemyTag(BroodHatchlingQuestTag);
+						Hatchling->SetSoulValue(8);
+						SpawnedAdds.Add(Hatchling);
+						TotalSpawnedAdds++;
+						LivingHatchlings++;
+					}
+				}
+			}
+		}
+	}
+}
+
+void UOutpostBossComponent::TickBroodEggsAtTimeForTest(double SimulatedNow)
+{
+	const FOutpostBossDef* Def = GetBossDef();
+	if (!Def || BossState.BossKind != EOutpostBossKind::BroodMother)
+	{
+		return;
+	}
+	TickBroodEggs(*Def, SimulatedNow);
+}
+
+void UOutpostBossComponent::CleanupBroodEggs()
+{
+	for (FActiveBroodEgg& Entry : ActiveEggs)
+	{
+		if (AOutpostEnemy* Egg = Entry.EggActor.Get())
+		{
+			if (Egg->HasAuthority())
+			{
+				Egg->Destroy();
+			}
+		}
+	}
+	ActiveEggs.Reset();
 }
 
 void UOutpostBossComponent::ServerTickPorter(
@@ -924,8 +1352,48 @@ void UOutpostBossComponent::CleanupSpawnedAdds()
 void UOutpostBossComponent::OnBossDeath()
 {
 	CleanupSpawnedAdds();
+	CleanupBroodEggs();
+	ClearBroodSilkVisuals();
+	RefreshScreamSafeCoverVisuals(false);
+
+	AOutpostEnemy* Enemy = GetEnemyOwner();
+	const FOutpostBossDef* Def = GetBossDef();
 	const FOutpostBossState OldState = BossState;
-	BossState.Action = EOutpostBossAction::Idle;
+
+	if (Enemy && Def && BossState.BossKind == EOutpostBossKind::BroodMother)
+	{
+		const FOutpostBossPhaseDef* ActivePhase = OutpostBossRules::SelectActivePhase(*Def, 0.f);
+		if (ActivePhase && ActivePhase->FinishByCeilingFall)
+		{
+			// Phase-1 Core Ending: silk strands snap and she plummets from the cave ceiling onto the floor.
+			// Placing the actor on the cave floor before loot drop also ensures loot & corpse are reachable!
+			bFinishedByCeilingFall = true;
+			BossState.Action = EOutpostBossAction::CeilingFall;
+			BossState.BrokenBossParts |= static_cast<uint16>(1u << OutpostBossRules::BroodSilkAnchorPart);
+			const FVector Center = Def->GetArenaCenter();
+			const FVector FloorLanding(Center.X, Center.Y, Def->FloorZ + 140.f);
+			if (UCharacterMovementComponent* Move = Enemy->GetCharacterMovement())
+			{
+				Move->GravityScale = 1.f;
+			}
+			Enemy->SetActorLocation(FloorLanding, false, nullptr, ETeleportType::TeleportPhysics);
+			CeilingFallVisualOffsetZ = OutpostBossRules::BroodCeilingHangHeightCm;
+			if (GetNetMode() != NM_DedicatedServer)
+			{
+				OutpostShapes::Splash(GetWorld(), FloorLanding, FVector::UpVector, FLinearColor(0.92f, 0.56f, 0.10f), 22, 22.f);
+				UOutpostAudio::Play(Enemy, TEXT("crack"), &FloorLanding, 1.0f, 0.08f);
+			}
+		}
+		else
+		{
+			BossState.Action = EOutpostBossAction::Idle;
+		}
+	}
+	else
+	{
+		BossState.Action = EOutpostBossAction::Idle;
+	}
+
 	BossState.StuckPillarIndex = -1;
 	BossState.bEncounterEngaged = false;
 	OnRep_BossState(OldState);
@@ -941,6 +1409,8 @@ void UOutpostBossComponent::ResetBossEncounter()
 	}
 
 	CleanupSpawnedAdds();
+	CleanupBroodEggs();
+	RefreshScreamSafeCoverVisuals(false);
 
 	const FOutpostBossState OldState = BossState;
 	BossState.ActivePhaseNumber = 1;
@@ -954,13 +1424,23 @@ void UOutpostBossComponent::ResetBossEncounter()
 	BossState.bEncounterEngaged = false;
 	BossState.EncounterResetRevision++;
 
+	InitializeBreakablePartHealth(*Def);
+
 	ScaledParticipantCount = 1;
 	SpawnedWaveMask = 0;
 	PillarStunCount = 0;
 	TotalSpawnedAdds = 0;
+	HatchedEggCount = 0;
+	DestroyedEggCount = 0;
+	bFinishedByCeilingFall = false;
+	CeilingFallVisualOffsetZ = 0.f;
 	LastBossAttackId = 0;
 	NextChargeTime = 0.0;
 	NextSlamTime = 0.0;
+	NextBroodAttackTime = 0.0;
+	NextBroodScreamTime = 0.0;
+	NextBroodEggTime = 0.0;
+	BroodRotationStep = 0;
 	StuckUntilTime = 0.0;
 	RecoverUntilTime = 0.0;
 	ChargeDistanceTraveled = 0.f;
@@ -974,6 +1454,11 @@ void UOutpostBossComponent::ResetBossEncounter()
 		Enemy->ApplyBossScaledMaxHealth(BaseMaxHealth, BaseMaxHealth);
 	}
 	Enemy->ApplyBossEncounterReset(EncounterHomeLocation);
+	if (BossState.BossKind == EOutpostBossKind::BroodMother)
+	{
+		Enemy->GetCharacterMovement()->GravityScale = 0.f;
+		Enemy->GetCharacterMovement()->SetMovementMode(MOVE_Flying);
+	}
 	ProgressAnchorLocation = Enemy->GetActorLocation();
 	ProgressAnchorTime = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
 
@@ -1039,6 +1524,45 @@ void UOutpostBossComponent::ConfigureBossVisuals()
 		// Part 10: central overgrown rusted iron door shield across his entire front
 		SetupPart(10, FVector(78.f, 0.f, 18.f), FRotator(6.f, 0.f, 0.f), FVector(0.30f, 1.32f, 1.18f), RustedGate * 1.15f);
 	}
+	else if (BossState.BossKind == EOutpostBossKind::BroodMother)
+	{
+		// Seidenmantis placeholder silhouette (entscheidungen.md):
+		// hanging from ceiling silk strands, 2 giant serrated scythe claws, 2 delicate egg arms,
+		// huge glowing amber egg abdomen, bright amber throat core weakspot. All parts stay inside ServerShoot slack.
+		const FLinearColor ObsidianChitin(0.13f, 0.12f, 0.15f);
+		const FLinearColor ScytheBone(0.34f, 0.28f, 0.22f);
+		const FLinearColor AmberAbdomen(0.92f, 0.62f, 0.12f);
+		const FLinearColor ThroatGlow(1.0f, 0.80f, 0.20f);
+		const FLinearColor PaleSilk(0.76f, 0.74f, 0.66f);
+
+		const bool bLeftScytheIntact = !IsBossPartBroken(OutpostBossRules::BroodScytheLeftPart);
+		const bool bRightScytheIntact = !IsBossPartBroken(OutpostBossRules::BroodScytheRightPart);
+		const bool bAbdomenIntact = !IsBossPartBroken(OutpostBossRules::BroodAbdomenPart);
+
+		// Part 0: elongated vertical mantis thorax
+		SetupPart(0, FVector(0.f, 0.f, 18.f), FRotator(-18.f, 0.f, 0.f), FVector(1.05f, 0.82f, 1.18f), ObsidianChitin);
+		// Part 1: downward-gazing triangular mantis head
+		SetupPart(1, FVector(62.f, 0.f, -24.f), FRotator(28.f, 0.f, 0.f), FVector(0.62f, 0.68f, 0.50f), ObsidianChitin * 1.3f);
+		// Part 2 & 3: giant serrated predatory scythe claws (breakable — disappear visibly when snapped off!)
+		SetupPart(2, FVector(58.f, -96.f, -72.f), FRotator(48.f, -18.f, 22.f), FVector(0.46f, 0.34f, 1.55f), ScytheBone, bLeftScytheIntact);
+		SetupPart(3, FVector(58.f, 96.f, -72.f), FRotator(48.f, 18.f, -22.f), FVector(0.46f, 0.34f, 1.55f), ScytheBone, bRightScytheIntact);
+		// Part 4: huge translucent glowing egg abdomen (breakable secondary weakspot!)
+		SetupPart(4, FVector(-78.f, 0.f, 48.f), FRotator(16.f, 0.f, 0.f),
+			bAbdomenIntact ? FVector(1.42f, 1.12f, 1.06f) : FVector(0.76f, 0.64f, 0.56f),
+			bAbdomenIntact ? AmberAbdomen : ObsidianChitin * 0.9f, true);
+		// Part 5 & 6: upper splayed ceiling-gripping mantis legs
+		SetupPart(5, FVector(10.f, -112.f, 76.f), FRotator(-24.f, 0.f, -52.f), FVector(0.24f, 0.24f, 1.65f), ObsidianChitin);
+		SetupPart(6, FVector(10.f, 112.f, 76.f), FRotator(-24.f, 0.f, 52.f), FVector(0.24f, 0.24f, 1.65f), ObsidianChitin);
+		// Part 7 & 8: delicate middle egg-tending arms tucked near abdomen
+		SetupPart(7, FVector(-34.f, -66.f, -14.f), FRotator(18.f, 12.f, 28.f), FVector(0.20f, 0.20f, 0.96f), ScytheBone * 0.85f);
+		SetupPart(8, FVector(-34.f, 66.f, -14.f), FRotator(18.f, -12.f, -28.f), FVector(0.20f, 0.20f, 0.96f), ScytheBone * 0.85f);
+		// Part 9: bright glowing amber throat/chest core (primary weakspot, flares during ScreamWindup!)
+		SetupPart(9, FVector(46.f, 0.f, -62.f), FRotator(12.f, 0.f, 0.f), FVector(0.68f, 0.64f, 0.60f), ThroatGlow);
+		// Part 10: dorsal silk spinneret connecting to ceiling silk strands
+		SetupPart(10, FVector(-40.f, 0.f, 108.f), FRotator(0.f, 0.f, 0.f), FVector(0.42f, 0.42f, 0.68f), PaleSilk);
+
+		RefreshBroodSilkVisuals();
+	}
 }
 
 void UOutpostBossComponent::UpdateBossVisuals(float DeltaSeconds)
@@ -1099,6 +1623,137 @@ void UOutpostBossComponent::UpdateBossVisuals(float DeltaSeconds)
 		{
 			OutpostShapes::SetColor(Meshes[AOutpostEnemy::GetAccessoryPartIndex()], WeakspotColor);
 		}
+	}
+	else if (BossState.BossKind == EOutpostBossKind::BroodMother)
+	{
+		FVector TargetOffset = FVector::ZeroVector;
+		FRotator TargetRot = FRotator::ZeroRotator;
+		FLinearColor ThroatColor(1.0f, 0.80f, 0.20f);
+
+		if (BossState.Action == EOutpostBossAction::CeilingFall)
+		{
+			// Plunge smoothly from ceiling height down to cave floor on Phase-1 kill!
+			CeilingFallVisualOffsetZ = FMath::Max(0.f, CeilingFallVisualOffsetZ - DeltaSeconds * 1550.f);
+			VisualRoot->SetRelativeLocation(FVector(0.f, 0.f, CeilingFallVisualOffsetZ));
+			VisualRoot->SetRelativeRotation(FRotator(CeilingFallVisualOffsetZ > 10.f ? 35.f : 82.f, 0.f, 18.f));
+			return;
+		}
+		else if (BossState.Action == EOutpostBossAction::ScreamWindup)
+		{
+			// Claws slam downward, body trembles and throat core flares gold-white.
+			const float Pulse = 0.5f + 0.5f * FMath::Sin(static_cast<float>(Now) * 20.f);
+			const float Quake = FMath::Sin(static_cast<float>(Now) * 38.f) * 10.f;
+			TargetOffset = FVector(18.f, Quake, -75.f);
+			TargetRot = FRotator(16.f, 0.f, Quake * 0.4f);
+			ThroatColor = FMath::Lerp(FLinearColor(1.0f, 0.72f, 0.14f), FLinearColor(1.0f, 0.98f, 0.70f), Pulse);
+		}
+		else if (BossState.Action == EOutpostBossAction::AttackWindup)
+		{
+			TargetOffset = FVector(22.f, 0.f, -40.f);
+			TargetRot = FRotator(12.f, 0.f, 0.f);
+		}
+		else
+		{
+			// Slow ominous ceiling sway suspended on silk strands.
+			const float Sway = FMath::Sin(static_cast<float>(Now) * 1.4f) * 18.f;
+			const float Bob = FMath::Sin(static_cast<float>(Now) * 2.1f) * 14.f;
+			TargetOffset = FVector(0.f, Sway, Bob);
+			TargetRot = FRotator(0.f, 0.f, Sway * 0.25f);
+		}
+
+		VisualRoot->SetRelativeLocation(FMath::VInterpTo(VisualRoot->GetRelativeLocation(), TargetOffset, DeltaSeconds, 10.f));
+		VisualRoot->SetRelativeRotation(FMath::RInterpTo(VisualRoot->GetRelativeRotation(), TargetRot, DeltaSeconds, 10.f));
+		if (Meshes.IsValidIndex(OutpostBossRules::BroodThroatCorePart) && Meshes[OutpostBossRules::BroodThroatCorePart])
+		{
+			OutpostShapes::SetColor(Meshes[OutpostBossRules::BroodThroatCorePart], ThroatColor);
+		}
+	}
+}
+
+void UOutpostBossComponent::RefreshBroodSilkVisuals()
+{
+	ClearBroodSilkVisuals();
+	UWorld* World = GetWorld();
+	const FOutpostBossDef* Def = GetBossDef();
+	const AOutpostEnemy* Enemy = GetEnemyOwner();
+	if (!World || !Def || !Enemy || GetNetMode() == NM_DedicatedServer
+		|| BossState.BossKind != EOutpostBossKind::BroodMother
+		|| BossState.Action == EOutpostBossAction::CeilingFall
+		|| !Enemy->IsAlive())
+	{
+		return;
+	}
+
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	const FVector BossLoc = Enemy->GetActorLocation();
+	BroodSilkActor = World->SpawnActor<AOutpostBossPropActor>(BossLoc, FRotator::ZeroRotator, Params);
+	if (!BroodSilkActor || !BroodSilkActor->GetPropRoot())
+	{
+		return;
+	}
+	USceneComponent* Root = BroodSilkActor->GetPropRoot();
+	const float CeilingDeltaZ = FMath::Max(300.f, (Def->CeilingAnchorZ + 200.f) - BossLoc.Z);
+	const FLinearColor SilkColor(0.80f, 0.78f, 0.70f);
+	for (int32 i = 0; i < 6; ++i)
+	{
+		const float AngleRad = FMath::DegreesToRadians(i * 60.f);
+		const FVector AnchorTop(FMath::Cos(AngleRad) * 420.f, FMath::Sin(AngleRad) * 420.f, CeilingDeltaZ);
+		const FVector Mid = AnchorTop * 0.5f;
+		const FVector Dir = AnchorTop.GetSafeNormal();
+		const FRotator Rot = FRotationMatrix::MakeFromZ(Dir).Rotator();
+		UStaticMeshComponent* Strand = OutpostShapes::Add(
+			BroodSilkActor, Root, OutpostShapes::EShape::Cylinder, Mid, FVector(16.f, 16.f, AnchorTop.Size()), SilkColor, Rot);
+		Strand->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Strand->SetCastShadow(false);
+	}
+}
+
+void UOutpostBossComponent::ClearBroodSilkVisuals()
+{
+	if (IsValid(BroodSilkActor))
+	{
+		BroodSilkActor->Destroy();
+	}
+	BroodSilkActor = nullptr;
+}
+
+void UOutpostBossComponent::RefreshScreamSafeCoverVisuals(bool bVisible)
+{
+	if (IsValid(ScreamSafeCoverActor))
+	{
+		ScreamSafeCoverActor->Destroy();
+	}
+	ScreamSafeCoverActor = nullptr;
+
+	UWorld* World = GetWorld();
+	const FOutpostBossDef* Def = GetBossDef();
+	if (!bVisible || !World || !Def || GetNetMode() == NM_DedicatedServer || Def->CoverRocks.IsEmpty())
+	{
+		return;
+	}
+
+	const FVector Center = Def->GetArenaCenter();
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	ScreamSafeCoverActor = World->SpawnActor<AOutpostBossPropActor>(
+		FVector(Center.X, Center.Y, Def->FloorZ + 6.f), FRotator::ZeroRotator, Params);
+	if (!ScreamSafeCoverActor || !ScreamSafeCoverActor->GetPropRoot())
+	{
+		return;
+	}
+	USceneComponent* Root = ScreamSafeCoverActor->GetPropRoot();
+	const FLinearColor SafeCoverGlow(0.22f, 0.88f, 0.65f);
+	for (const FOutpostBossLandmarkDef& Rock : Def->CoverRocks)
+	{
+		const FVector R = Rock.ToVector();
+		const FVector Outward = (FVector(R.X - Center.X, R.Y - Center.Y, 0.f)).GetSafeNormal();
+		// Place a clear floor safe-zone pad immediately behind each of the 3 rocks (away from cave center).
+		const FVector SafeCenter = (FVector(R.X - Center.X, R.Y - Center.Y, 0.f)) + Outward * (Rock.RadiusCm + 145.f);
+		UStaticMeshComponent* Pad = OutpostShapes::Add(
+			ScreamSafeCoverActor, Root, OutpostShapes::EShape::Cylinder, SafeCenter, FVector(280.f, 280.f, 4.f), SafeCoverGlow);
+		Pad->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Pad->SetCastShadow(false);
 	}
 }
 
@@ -1177,18 +1832,37 @@ void UOutpostBossComponent::OnRep_BossState(const FOutpostBossState& OldState)
 {
 	const bool bBossChanged = BossState.BossKind != OldState.BossKind || BossState.BossDefIndex != OldState.BossDefIndex;
 	const bool bReset = BossState.EncounterResetRevision != OldState.EncounterResetRevision;
+	const bool bPartsChanged = BossState.BrokenBossParts != OldState.BrokenBossParts;
+	const bool bActionChanged = BossState.Action != OldState.Action;
 	const bool bPillarDamageChanged =
 		BossState.PillarDamage0 != OldState.PillarDamage0
 		|| BossState.PillarDamage1 != OldState.PillarDamage1
 		|| BossState.PillarDamage2 != OldState.PillarDamage2
 		|| BossState.PillarDamage3 != OldState.PillarDamage3;
 
-	if (bBossChanged || bReset)
+	if (bBossChanged || bReset || bPartsChanged)
 	{
 		ConfigureBossVisuals();
 	}
 	if (bBossChanged || bReset || bPillarDamageChanged)
 	{
 		RefreshPillarDamageVisuals();
+	}
+	if (bBossChanged || bReset || bActionChanged)
+	{
+		if (BossState.BossKind == EOutpostBossKind::BroodMother)
+		{
+			RefreshScreamSafeCoverVisuals(BossState.Action == EOutpostBossAction::ScreamWindup);
+			if (BossState.Action == EOutpostBossAction::CeilingFall)
+			{
+				ClearBroodSilkVisuals();
+				CeilingFallVisualOffsetZ = OutpostBossRules::BroodCeilingHangHeightCm;
+			}
+		}
+		else
+		{
+			ClearBroodSilkVisuals();
+			RefreshScreamSafeCoverVisuals(false);
+		}
 	}
 }

@@ -1,8 +1,31 @@
 # Übergabe Auftrag 10: Die beiden Bosse (The Porter & Brutmutter)
 
-**Status (Teil 1 — The Porter):** **Geschrieben, nicht kompiliert** (kein Bau-PC in diesem Thread; Bau und Test laufen über den Thread „Bau und Test“).  
+**Status (Teil 1 + Teil 2 vollständig):** **Geschrieben, nicht kompiliert** (kein Bau-PC in diesem Thread; Bau und Test laufen über den Thread „Bau und Test“).  
 **Branch:** `jam/gegner` — aufgebaut auf dem gemeinsamen Stand `origin/jam/spiel` (`8d7fb00`, inkl. Quests, Menüs, Inventar und `c60adfd`).  
 **Hinweis zum Merge von `8d7fb00`:** In `OutpostEnemy.cpp::ApplyHit` wurde ein Scope-Kompilierfehler aus dem Gesamtstand mitbehoben (`AttackerChar` war im `if`-Block deklariert, wurde danach aber für `LastKillingWeaponDefId` nochmals gelesen).
+
+---
+
+## Teil 2: Die Brutmutter, Phase 1 (und datengetriebene Phase 2/3-Vorbereitung)
+
+- **Umriss, Größe, Deckenposition & Kamera:**
+  - Hängt in `nest6_hoehle` (`[-2200, 1800, -2600]`) hoch über den Spielern (`FloorZ + 1150 cm`, mit 6 sichtbaren Seidenfäden über `AOutpostBossPropActor` bis zur Gewölbedecke `-600`).
+  - Seidenmantis-Platzhalterumriss aus `entscheidungen.md`: länglicher Thorax, abwärts gerichteter Fangschrecken-Kopf, **2 riesige gezackte Scheren** (`Part 2/3`, abtrennbar), **2 zarte Eierarme** (`Part 7/8`), **großer leuchtender Eier-Hinterleib** (`Part 4`, abtrennbare Schwachstelle), **leuchtend bernsteinfarbener Halskern** (`Part 9`, Hauptschwachstelle) und Rückenspinndrüse (`Part 10`), alle 11 Trefferzonen mit benannten Sockeln (`Socket_Brood_ThroatCore`, `Socket_Brood_Scythe_L/R`, `Socket_Brood_Abdomen`, `Socket_Brood_EggArm_L/R`, …).
+  - **Kamera steckt nie in ihr:** `ECC_Camera` steht auf `ECR_Ignore` an der Boss-Kapsel sowie an sämtlichen 11 Teil-Meshes; alle Bodenwarnungen werden direkt auf den Höhlenboden (`FloorZ = -2600`) unter ihr projiziert und sind auch direkt unter ihr sauber lesbar.
+- **Die 4 Phase-1-Angriffe, der Schrei & das Phase-1-Ende (alle über `OutpostAttack` + JSON, Warnzeit `>= 1,0 s`):**
+  1. **Klauenhieb (`brood_claw_swipe`, Linie, `1,35 s` Warnzeit):** Zerschießt man eine oder beide Scheren (`Part 2/3`), brechen sie sichtbar ab und der Klauenhieb wird schmaler (`-30 %` / `-48 %`), langsamer (`+0,25 s` / `+0,45 s` Warnzeit) und schwächer (`-12 %` / `-25 %` Schaden).
+  2. **Säurebogen (`brood_acid_arc`, 180°-Kegel, `1,45 s` Warnzeit):** Streicht über die halbe Höhle in Richtung Ziel.
+  3. **Eierhaufen (`brood_egg` in `enemies.json` an den 4 exakten Randpunkten aus `graybox.json`):** Mit allen Waffen über `ServerShoot` zerstörbar; schlüpfen bei Ablauf der Frist zu Läufern (gedeckelt auf max. 8 aktive Jungtiere). Zerschießt man den **Eier-Hinterleib (`Part 4`)**, platzt er sichtbar, die Eier-Abklingzeit steigt um `45 %`, die Schlupfzeit verlängert sich um `+4,5 s` und es erscheinen weniger Haufen.
+  4. **Wurzeln (`brood_roots_inner` Kreis & `brood_roots_outer` Ring, je `1,30 s` Warnzeit):** Wechseln sich in der Angriffsrotation fest ab (innen unter ihr -> außen am Rand).
+  5. **Der Schrei (`brood_scream`, `2,40 s` Warnzeit, `requireLineOfSight: true`):** Klauen fahren herab, der Halskern glüht stark auf (`2,25x`-Schwachstellenfenster), und hinter den **3 Felsen in `nest6_hoehle`** erscheinen grüne Deckungsmarker — wer hinter einem der 3 Felsen steht, wird durch die statische Sichtlinienprüfung geschützt (`IsPointBehindCoverRock`).
+  6. **Eigenes Phase-1-Ende (`finishByCeilingFall: true`):** Bei `0` Leben in Phase 1 reißen die Seidenfäden, sie stürzt von der Höhlendecke auf den Höhlenboden (`Action = CeilingFall`, Beute und Körper liegen erreichbar am Boden) und stirbt am Aufprall — `NotifyEnemyKilled` schließt Quest H8 ab und gibt den Aufzug frei.
+- **Phase 2 & 3 rein aus Daten vorbereitet:** `bosses.json` führt bereits die Phase-2- und Phase-3-Einträge (`active: false`); `OutpostBossRules::SelectActivePhase` wertet sie generisch ohne C++-Umbau aus.
+- **Solo (1 Spieler + Begleiter) bis 6 Spieler:** `ComputeScaledBossHealth` (`+45 %` je weiterem Spieler, `1,0x` solo) und `ComputeBroodEggSupply` (solo: 1 Eierhaufen mit 70 HP / 1 Jungtier; 6 Spieler: bis zu 4 Haufen / 125 HP / 2 Jungtiere) halten den Kampf allein fair und in voller Gruppe fordernd.
+- **Rücksetzen nach Spielertod / Neuladen:** `ResetBossEncounter()` räumt alle Eierhaufen und geschlüpften Läufer ab, stellt volle Leben, intakte Körperteile, Seidenfäden und Deckenanker sauber wieder her.
+- **Neue Tests in `OutpostBossTests.cpp` (insgesamt 9 Tests):**
+  - `Outpost.Boss.BroodMotherPhase1AttacksAndScreamCover`
+  - `Outpost.Boss.BroodMotherBreakablePartsAndEggs`
+  - `Outpost.Boss.BroodMotherScalingCeilingFallAndReset`
 
 ---
 

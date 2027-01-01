@@ -752,7 +752,7 @@ bool AOutpostEnemy::CanReviveNow() const
 
 bool AOutpostEnemy::CanBeRevived() const
 {
-	if (IsBoss())
+	if (IsBoss() || Def().Role.Equals(TEXT("boss_egg"), ESearchCase::IgnoreCase))
 	{
 		return false;
 	}
@@ -935,7 +935,11 @@ bool AOutpostEnemy::ApplyHit(int32 Part, float Damage, const FVector& Direction,
 	}
 
 	bool bAccessoryJustBroke = false;
-	if (!bActiveBoss && Part >= FirstPlate && Part < PartCount && PartHealth[Part] > 0.f)
+	if (bActiveBoss)
+	{
+		Boss->NotifyBossHit(Part, AdjustedDamage, Direction);
+	}
+	else if (Part >= FirstPlate && Part < PartCount && PartHealth[Part] > 0.f)
 	{
 		PartHealth[Part] -= AdjustedDamage;
 		if (PartHealth[Part] <= 0.f)
@@ -1626,6 +1630,10 @@ void AOutpostEnemy::Think(float DeltaSeconds)
 	if (Boss && Boss->IsActiveBoss())
 	{
 		Boss->ServerTickBoss(DeltaSeconds);
+		return;
+	}
+	if (Def().Role.Equals(TEXT("boss_egg"), ESearchCase::IgnoreCase))
+	{
 		return;
 	}
 	UWorld* World = GetWorld();
@@ -2483,6 +2491,10 @@ void AOutpostEnemy::Tick(float DeltaSeconds)
 		if (ReviveBeamMesh)
 		{
 			ReviveBeamMesh->SetVisibility(false);
+		}
+		if (GetNetMode() != NM_DedicatedServer && Boss && Boss->IsActiveBoss() && Boss->GetBossAction() == EOutpostBossAction::CeilingFall)
+		{
+			Boss->UpdateBossVisuals(DeltaSeconds);
 		}
 		return;
 	}

@@ -1,10 +1,13 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "Components/CapsuleComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "Dom/JsonObject.h"
 #include "Dom/JsonValue.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "JsonObjectConverter.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/FileHelper.h"
@@ -175,6 +178,34 @@ namespace
 		Porter->SetQuestEnemyTag(FName(TEXT("Enemy.Miniboss.Porter")));
 		Porter->SetSoulValue(25);
 		return Porter;
+	}
+
+	AOutpostEnemy* SpawnQuestBroodMother(UWorld* World)
+	{
+		const UOutpostData* Data = UOutpostData::Find(World);
+		if (!World || !Data)
+		{
+			return nullptr;
+		}
+		// Match OutpostQuest.cpp H8 exact spawn path: runner_old -> ApplyStatOverrides -> SetQuestEnemyTag.
+		const int32 RunnerOldIdx = Data->FindEnemyIndex(TEXT("runner_old"));
+		if (RunnerOldIdx == INDEX_NONE)
+		{
+			return nullptr;
+		}
+		const FVector SpawnLoc(-2200.f, 1800.f, -2600.f);
+		FActorSpawnParameters Params;
+		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		AOutpostEnemy* Brood = World->SpawnActor<AOutpostEnemy>(SpawnLoc, FRotator::ZeroRotator, Params);
+		if (!Brood)
+		{
+			return nullptr;
+		}
+		Brood->Activate(RunnerOldIdx, SpawnLoc);
+		Brood->ApplyStatOverrides(2400.f, 2.6f, 320.f, 32.f, 340.f);
+		Brood->SetQuestEnemyTag(FName(TEXT("Enemy.Boss.BroodMother")));
+		Brood->SetSoulValue(100);
+		return Brood;
 	}
 }
 
@@ -597,6 +628,257 @@ bool FOutpostBossResetOnPlayerDeathTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("EncounterResetCount incremented"), Boss->GetEncounterResetCount(), 1);
 	TestTrue(TEXT("Porter returned to encounter home position"),
 		FVector::Dist2D(Porter->GetActorLocation(), HomePos) <= 50.f);
+
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostBossBroodPhase1AttacksAndCoverTest,
+	"Outpost.Boss.BroodMotherPhase1AttacksAndScreamCover",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostBossBroodPhase1AttacksAndCoverTest::RunTest(const FString& Parameters)
+{
+	FBossTestWorld Harness;
+	if (!TestTrue(TEXT("Boss test world created"), Harness.Create()))
+	{
+		return false;
+	}
+	UOutpostAttackSubsystem* AttackSys = UOutpostAttackSubsystem::Find(Harness.World);
+	AOutpostEnemy* Brood = SpawnQuestBroodMother(Harness.World);
+	UOutpostBossComponent* Boss = Brood ? Brood->GetBossComponent() : nullptr;
+	if (!TestNotNull(TEXT("AttackSubsystem available"), AttackSys)
+		|| !TestNotNull(TEXT("Quest BroodMother spawned with BossComponent"), Boss))
+	{
+		return false;
+	}
+
+	const FOutpostBossDef* Def = Boss->GetBossDef();
+	if (!TestNotNull(TEXT("BroodMother boss def loaded"), Def))
+	{
+		return false;
+	}
+
+	// 1. Scale, ceiling anchor & camera safety: hangs high above cave floor and ignores ECC_Camera everywhere.
+	TestTrue(TEXT("BroodMother activated via QuestTag"), Boss->IsActiveBoss());
+	TestEqual(TEXT("BossKind is BroodMother"), static_cast<int32>(Boss->GetBossKind()), static_cast<int32>(EOutpostBossKind::BroodMother));
+	TestTrue(TEXT("BroodMother hangs high above cave floor (danger from above)"),
+		Brood->GetActorLocation().Z >= Def->FloorZ + 900.f);
+	TestEqual(TEXT("Boss capsule ignores camera channel"),
+		static_cast<int32>(Brood->GetCapsuleComponent()->GetCollisionResponseToChannel(ECC_Camera)),
+		static_cast<int32>(ECR_Ignore));
+	for (const TObjectPtr<UStaticMeshComponent>& Mesh : Brood->GetBossPartMeshes())
+	{
+		if (Mesh)
+		{
+			TestEqual(TEXT("Boss part mesh ignores camera channel"),
+				static_cast<int32>(Mesh->GetCollisionResponseToChannel(ECC_Camera)),
+				static_cast<int32>(ECR_Ignore));
+		}
+	}
+	TestEqual(TEXT("Throat core socket named"), Boss->GetHitZoneSocketName(9), FName(TEXT("Socket_Brood_ThroatCore")));
+	TestEqual(TEXT("Left scythe socket named"), Boss->GetHitZoneSocketName(2), FName(TEXT("Socket_Brood_Scythe_L")));
+	TestEqual(TEXT("Egg abdomen socket named"), Boss->GetHitZoneSocketName(4), FName(TEXT("Socket_Brood_Abdomen")));
+	TestTrue(TEXT("Throat core is weakspot"), Brood->IsWeakspot(9));
+	TestTrue(TEXT("Egg abdomen is weakspot"), Brood->IsWeakspot(4));
+
+	// 2. All Phase-1 floor attacks & Schrei project directly onto cave floor underneath her with >= 1.0 s warning.
+	const TArray<FString> Phase1Attacks = {
+		TEXT("brood_claw_swipe"),
+		TEXT("brood_acid_arc"),
+		TEXT("brood_roots_inner"),
+		TEXT("brood_roots_outer"),
+		TEXT("brood_scream")
+	};
+	for (const FString& AttackId : Phase1Attacks)
+	{
+		const uint32 Id = Boss->TriggerBroodAttackForTest(AttackId, FVector::ForwardVector);
+		if (TestTrue(FString::Printf(TEXT("Brood attack '%s' triggers cleanly"), *AttackId), Id != 0))
+		{
+			const UOutpostAttackSubsystem::FActiveAttack* Active = AttackSys->GetActiveAttacks().FindByPredicate(
+				[Id](const UOutpostAttackSubsystem::FActiveAttack& Entry) { return Entry.Data.AttackId == Id; });
+			if (TestNotNull(FString::Printf(TEXT("Brood attack '%s' active"), *AttackId), Active))
+			{
+				const double Warning = Active->Data.ImpactServerTime - Active->Data.StartServerTime;
+				TestTrue(FString::Printf(TEXT("'%s' keeps full >= 1.0 s warning (%.2f s)"), *AttackId, Warning),
+					Warning >= OutpostAttackRules::MinGroundWarningSeconds - 0.001);
+				TestTrue(FString::Printf(TEXT("'%s' telegraph sits directly on cave floor underneath her (Z=%.1f)"), *AttackId, Active->Data.Origin.Z),
+					FMath::Abs(Active->Data.Origin.Z - Def->FloorZ) <= 80.f);
+			}
+		}
+	}
+
+	// 3. Schrei cover check: standing behind any of the 3 cave rocks shelters the player; open floor does not.
+	const FVector CaveCenter = Def->GetArenaCenter();
+	for (int32 i = 0; i < Def->CoverRocks.Num(); ++i)
+	{
+		const FVector RockPos = Def->CoverRocks[i].ToVector();
+		const FVector Outward = (RockPos - CaveCenter).GetSafeNormal2D();
+		const FVector BehindRock = RockPos + Outward * (Def->CoverRocks[i].RadiusCm + 140.f);
+		const FVector InFrontOfRock = RockPos - Outward * (Def->CoverRocks[i].RadiusCm + 160.f);
+		TestTrue(FString::Printf(TEXT("Position behind cave rock %d is sheltered from Scream"), i),
+			OutpostBossRules::IsPointBehindCoverRock(*Def, CaveCenter, BehindRock));
+		TestFalse(FString::Printf(TEXT("Position in front of cave rock %d is exposed to Scream"), i),
+			OutpostBossRules::IsPointBehindCoverRock(*Def, CaveCenter, InFrontOfRock));
+	}
+	TestFalse(TEXT("Open floor between rocks is exposed to Scream"),
+		OutpostBossRules::IsPointBehindCoverRock(*Def, CaveCenter, CaveCenter + FVector(0.f, 950.f, 0.f)));
+
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostBossBroodBreakablePartsAndEggsTest,
+	"Outpost.Boss.BroodMotherBreakablePartsAndEggs",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostBossBroodBreakablePartsAndEggsTest::RunTest(const FString& Parameters)
+{
+	FBossTestWorld Harness;
+	if (!TestTrue(TEXT("Boss test world created"), Harness.Create()))
+	{
+		return false;
+	}
+	UOutpostAttackSubsystem* AttackSys = UOutpostAttackSubsystem::Find(Harness.World);
+	const UOutpostData* Data = UOutpostData::Find(Harness.World);
+	AOutpostEnemy* Brood = SpawnQuestBroodMother(Harness.World);
+	UOutpostBossComponent* Boss = Brood ? Brood->GetBossComponent() : nullptr;
+	const FOutpostAttackDef* BaseClaw = Data ? Data->FindAttack(TEXT("brood_claw_swipe")) : nullptr;
+	if (!TestNotNull(TEXT("AttackSubsystem available"), AttackSys)
+		|| !TestNotNull(TEXT("BroodMother spawned"), Boss)
+		|| !TestNotNull(TEXT("Base brood_claw_swipe def found"), BaseClaw))
+	{
+		return false;
+	}
+
+	// 1. Throat core weakspot deals significantly higher damage than armored leg hit.
+	const float ThroatDmg = Boss->ModifyIncomingDamage(OutpostBossRules::BroodThroatCorePart, 100.f, FVector::ForwardVector);
+	const float LegDmg = Boss->ModifyIncomingDamage(5, 100.f, FVector::ForwardVector);
+	TestTrue(FString::Printf(TEXT("Throat weakspot (%.1f) deals >2x leg hit (%.1f)"), ThroatDmg, LegDmg),
+		ThroatDmg > LegDmg * 2.f);
+
+	// 2. Breaking Left Scythe (Part 2) visibly narrows & slows subsequent brood_claw_swipe telegraphs.
+	const uint32 BeforeBreakId = Boss->TriggerBroodAttackForTest(TEXT("brood_claw_swipe"), FVector::ForwardVector);
+	const UOutpostAttackSubsystem::FActiveAttack* BeforeAtk = AttackSys->GetActiveAttacks().FindByPredicate(
+		[BeforeBreakId](const UOutpostAttackSubsystem::FActiveAttack& E) { return E.Data.AttackId == BeforeBreakId; });
+	const float WidthBefore = BeforeAtk ? BeforeAtk->Data.HalfWidth : 0.f;
+	const double WarnBefore = BeforeAtk ? (BeforeAtk->Data.ImpactServerTime - BeforeAtk->Data.StartServerTime) : 0.0;
+
+	TestFalse(TEXT("Left scythe starts intact"), Boss->IsBossPartBroken(OutpostBossRules::BroodScytheLeftPart));
+	Brood->ApplyHit(OutpostBossRules::BroodScytheLeftPart, 450.f, FVector::ForwardVector, 0.f);
+	TestTrue(TEXT("Left scythe breaks after taking >= 420 damage"), Boss->IsBossPartBroken(OutpostBossRules::BroodScytheLeftPart));
+
+	const uint32 AfterBreakId = Boss->TriggerBroodAttackForTest(TEXT("brood_claw_swipe"), FVector::ForwardVector);
+	const UOutpostAttackSubsystem::FActiveAttack* AfterAtk = AttackSys->GetActiveAttacks().FindByPredicate(
+		[AfterBreakId](const UOutpostAttackSubsystem::FActiveAttack& E) { return E.Data.AttackId == AfterBreakId; });
+	if (TestNotNull(TEXT("Post-break claw swipe active"), AfterAtk))
+	{
+		TestTrue(FString::Printf(TEXT("Broken scythe narrows claw swipe (%.1f < %.1f)"), AfterAtk->Data.HalfWidth, WidthBefore),
+			AfterAtk->Data.HalfWidth < WidthBefore - 20.f);
+		TestTrue(FString::Printf(TEXT("Broken scythe slows claw warning (%.2f > %.2f)"),
+			AfterAtk->Data.ImpactServerTime - AfterAtk->Data.StartServerTime, WarnBefore),
+			(AfterAtk->Data.ImpactServerTime - AfterAtk->Data.StartServerTime) > WarnBefore + 0.15);
+	}
+
+	// 3. Breaking Egg Abdomen (Part 4) slows egg hatching & lowers cluster supply.
+	int32 IntactClusters = 0, BrokenClusters = 0, IntactHatchlings = 0, BrokenHatchlings = 0;
+	float IntactEggHp = 0.f, BrokenEggHp = 0.f, IntactHatchSec = 0.f, BrokenHatchSec = 0.f;
+	OutpostBossRules::ComputeBroodEggSupply(6, false, IntactClusters, IntactEggHp, IntactHatchSec, IntactHatchlings);
+	OutpostBossRules::ComputeBroodEggSupply(6, true, BrokenClusters, BrokenEggHp, BrokenHatchSec, BrokenHatchlings);
+	TestTrue(TEXT("Breaking abdomen reduces 6-player egg clusters"), BrokenClusters < IntactClusters);
+	TestTrue(TEXT("Breaking abdomen increases hatch timer"), BrokenHatchSec > IntactHatchSec + 3.f);
+
+	// 4. Live egg cluster lifecycle: destroyed before timer => 0 hatchlings; ignored past timer => hatches!
+	const int32 Spawned1 = Boss->ForceSpawnBroodEggsForTest(1);
+	TestEqual(TEXT("Solo spawns 1 egg cluster"), Spawned1, 1);
+	TestEqual(TEXT("1 active egg tracked"), Boss->GetActiveEggCount(), 1);
+
+	// Find and destroy the spawned egg cluster before its hatch timer expires.
+	int32 KilledEggs = 0;
+	for (TActorIterator<AOutpostEnemy> It(Harness.World); It; ++It)
+	{
+		if (*It != Brood && It->GetQuestEnemyTag() == FName(TEXT("Enemy.Boss.BroodEgg")))
+		{
+			It->ApplyHit(0, 500.f, FVector::ForwardVector, 0.f);
+			KilledEggs++;
+		}
+	}
+	TestEqual(TEXT("Player shot and destroyed the egg cluster"), KilledEggs, 1);
+	Boss->TickBroodEggsAtTimeForTest(25.0);
+	TestEqual(TEXT("Destroyed egg counted as destroyed"), Boss->GetDestroyedEggCount(), 1);
+	TestEqual(TEXT("Destroyed egg spawns ZERO hatchlings"), Boss->GetHatchedEggCount(), 0);
+	TestEqual(TEXT("Total hatched adds still 0"), Boss->GetTotalSpawnedAdds(), 0);
+
+	// Spawn a second egg and let its timer expire without shooting it -> must hatch!
+	const int32 Spawned2 = Boss->ForceSpawnBroodEggsForTest(1);
+	TestEqual(TEXT("Second solo egg spawned"), Spawned2, 1);
+	Boss->TickBroodEggsAtTimeForTest(25.0);
+	TestEqual(TEXT("Unattended egg hatched after time limit"), Boss->GetHatchedEggCount(), 1);
+	TestTrue(TEXT("Hatched egg spawned at least 1 hatchling"), Boss->GetTotalSpawnedAdds() >= 1);
+
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostBossBroodScalingCeilingFallAndResetTest,
+	"Outpost.Boss.BroodMotherScalingCeilingFallAndReset",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostBossBroodScalingCeilingFallAndResetTest::RunTest(const FString& Parameters)
+{
+	FBossTestWorld Harness;
+	if (!TestTrue(TEXT("Boss test world created"), Harness.Create()))
+	{
+		return false;
+	}
+	AOutpostEnemy* Brood = SpawnQuestBroodMother(Harness.World);
+	UOutpostBossComponent* Boss = Brood ? Brood->GetBossComponent() : nullptr;
+	if (!TestNotNull(TEXT("BroodMother spawned"), Boss))
+	{
+		return false;
+	}
+	const FOutpostBossDef* Def = Boss->GetBossDef();
+
+	// 1. Solo vs. 6-player HP & egg scaling (fair solo, scales smoothly to 6 players).
+	const float SoloHp = OutpostBossRules::ComputeScaledBossHealth(2400.f, Def->ScaleHpPerExtraPlayer, 1, Def->MaxScaledPlayers);
+	const float SixPlayerHp = OutpostBossRules::ComputeScaledBossHealth(2400.f, Def->ScaleHpPerExtraPlayer, 6, Def->MaxScaledPlayers);
+	TestTrue(TEXT("Solo HP equals base 2400"), FMath::IsNearlyEqual(SoloHp, 2400.f, 0.5f));
+	TestTrue(FString::Printf(TEXT("6-player HP scales up cleanly (%.0f > %.0f)"), SixPlayerHp, SoloHp), SixPlayerHp > SoloHp * 2.5f);
+
+	int32 SoloClusters = 0, GroupClusters = 0, SoloHatch = 0, GroupHatch = 0;
+	float SoloEggHp = 0.f, GroupEggHp = 0.f, SoloSec = 0.f, GroupSec = 0.f;
+	OutpostBossRules::ComputeBroodEggSupply(1, false, SoloClusters, SoloEggHp, SoloSec, SoloHatch);
+	OutpostBossRules::ComputeBroodEggSupply(6, false, GroupClusters, GroupEggHp, GroupSec, GroupHatch);
+	TestTrue(TEXT("Solo egg supply is strictly lighter than 6-player supply"),
+		SoloClusters < GroupClusters && SoloEggHp < GroupEggHp && SoloHatch < GroupHatch);
+
+	// 2. Data-only Phase 2 & 3 readiness: flipping Active=true in data activates Phase 2/3 with zero C++ changes.
+	FOutpostBossDef DataExpanded = *Def;
+	DataExpanded.Phases[1].Active = true;
+	DataExpanded.Phases[2].Active = true;
+	const FOutpostBossPhaseDef* MidPhase = OutpostBossRules::SelectActivePhase(DataExpanded, 0.45f);
+	TestTrue(TEXT("Data-enabled Phase 2 activates automatically at 45% HP"), MidPhase && MidPhase->PhaseNumber == 2);
+
+	// 3. Reset on player death clears eggs, broken parts and restores full HP & ceiling position.
+	Brood->ApplyHit(OutpostBossRules::BroodScytheLeftPart, 450.f, FVector::ForwardVector, 0.f);
+	Boss->ForceSpawnBroodEggsForTest(2);
+	TestTrue(TEXT("BroodMother damaged and has broken part & active eggs before reset"),
+		Brood->GetHealth() < Brood->GetMaxHealth() && Boss->IsBossPartBroken(OutpostBossRules::BroodScytheLeftPart) && Boss->GetActiveEggCount() > 0);
+	Boss->ResetBossEncounter();
+	TestTrue(TEXT("Reset restores full BroodMother HP"), FMath::IsNearlyEqual(Brood->GetHealth(), Brood->GetMaxHealth(), 0.5f));
+	TestEqual(TEXT("Reset clears all broken boss parts"), static_cast<int32>(Boss->GetBrokenBossParts()), 0);
+	TestEqual(TEXT("Reset clears all active egg clusters"), Boss->GetActiveEggCount(), 0);
+	TestTrue(TEXT("Reset keeps BroodMother anchored at ceiling height"),
+		Brood->GetActorLocation().Z >= Def->FloorZ + 900.f);
+
+	// 4. Phase-1 core ending: lethal blow snaps ceiling silk and drops her to cave floor (FinishByCeilingFall).
+	const bool bKilled = Brood->ApplyHit(OutpostBossRules::BroodThroatCorePart, 5000.f, FVector::ForwardVector, 0.f);
+	TestTrue(TEXT("Lethal blow kills BroodMother"), bKilled && !Brood->IsAlive());
+	TestTrue(TEXT("Phase-1 core ending triggers CeilingFall"), Boss->DidFinishByCeilingFall());
+	TestEqual(TEXT("Action set to CeilingFall on death"),
+		static_cast<int32>(Boss->GetBossAction()), static_cast<int32>(EOutpostBossAction::CeilingFall));
+	TestTrue(FString::Printf(TEXT("BroodMother drops onto cave floor on death (Z=%.1f)"), Brood->GetActorLocation().Z),
+		FMath::Abs(Brood->GetActorLocation().Z - (Def->FloorZ + 140.f)) <= 40.f);
 
 	return !HasAnyErrors();
 }

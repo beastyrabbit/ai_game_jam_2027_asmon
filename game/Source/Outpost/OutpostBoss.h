@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
 #include "Engine/NetSerialization.h"
+#include "OutpostAttack.h"
 #include "OutpostBoss.generated.h"
 
 class AOutpostCharacter;
@@ -221,6 +222,13 @@ namespace OutpostBossRules
 	inline constexpr float BossStallMinMoveCm = 45.f;
 	inline constexpr float AntiPinTriggerDistanceCm = 240.f;
 	inline constexpr float WallInnerMarginCm = 145.f;
+	inline constexpr float BroodCeilingHangHeightCm = 1150.f;
+	inline constexpr int32 BroodScytheLeftPart = 2;
+	inline constexpr int32 BroodScytheRightPart = 3;
+	inline constexpr int32 BroodAbdomenPart = 4;
+	inline constexpr int32 BroodThroatCorePart = 9;
+	inline constexpr int32 BroodSilkAnchorPart = 10;
+	inline constexpr int32 MaxActiveBroodHatchlings = 8;
 
 	inline bool ParseBossKind(const FString& KindName, EOutpostBossKind& OutKind)
 	{
@@ -636,6 +644,151 @@ namespace OutpostBossRules
 		}
 		return false;
 	}
+
+	/** Counts how many of the Brood Mother's two giant scythe claws (Parts 2 & 3) have been broken off. */
+	inline int32 CountBrokenBroodScythes(uint16 BrokenBossParts)
+	{
+		int32 Count = 0;
+		if ((BrokenBossParts & (1u << BroodScytheLeftPart)) != 0)
+		{
+			Count++;
+		}
+		if ((BrokenBossParts & (1u << BroodScytheRightPart)) != 0)
+		{
+			Count++;
+		}
+		return Count;
+	}
+
+	inline bool IsBroodAbdomenBroken(uint16 BrokenBossParts)
+	{
+		return (BrokenBossParts & (1u << BroodAbdomenPart)) != 0;
+	}
+
+	/**
+	 * Computes Brood Mother hit-zone damage multiplier:
+	 * - Glowing amber throat core (Part 9) takes heavy weakspot damage (even higher during ScreamWindup).
+	 * - Intact egg abdomen (Part 4) is a secondary weakspot until broken.
+	 * - Breakable scythes (Parts 2 & 3) take slightly boosted damage while intact.
+	 */
+	inline float ComputeBroodMotherDamageMultiplier(
+		const FOutpostBossDef& Def,
+		int32 PartIndex,
+		uint16 BrokenBossParts,
+		EOutpostBossAction Action)
+	{
+		const FOutpostBossHitZoneDef* Zone = Def.FindHitZone(PartIndex);
+		if (!Zone)
+		{
+			return 1.f;
+		}
+		if (PartIndex == BroodThroatCorePart && Action == EOutpostBossAction::ScreamWindup)
+		{
+			return FMath::Max(1.f, Zone->StuckDamageMultiplier);
+		}
+		const bool bPartBroken = PartIndex >= 0 && PartIndex < 16 && (BrokenBossParts & (1u << PartIndex)) != 0;
+		if (bPartBroken && Zone->Breakable)
+		{
+			return FMath::Max(0.75f, Zone->FrontDamageMultiplier * 0.72f);
+		}
+		return FMath::Max(0.25f, Zone->FrontDamageMultiplier);
+	}
+
+	/**
+	 * Visibly alters brood_claw_swipe when 1 or 2 scythe claws are broken off:
+	 * narrows the floor line hazard, slows the warning telegraph and lowers damage.
+	 */
+	inline FOutpostAttackDef ComputeBroodClawAttackOverride(const FOutpostAttackDef& BaseDef, uint16 BrokenBossParts)
+	{
+		FOutpostAttackDef Out = BaseDef;
+		const int32 BrokenScythes = CountBrokenBroodScythes(BrokenBossParts);
+		if (BrokenScythes == 1)
+		{
+			Out.HalfWidth = FMath::Max(80.f, BaseDef.HalfWidth * 0.70f);
+			Out.WarningSeconds = BaseDef.WarningSeconds + 0.25f;
+			Out.Damage = BaseDef.Damage * 0.88f;
+		}
+		else if (BrokenScythes >= 2)
+		{
+			Out.HalfWidth = FMath::Max(70.f, BaseDef.HalfWidth * 0.52f);
+			Out.WarningSeconds = BaseDef.WarningSeconds + 0.45f;
+			Out.Damage = BaseDef.Damage * 0.75f;
+		}
+		return Out;
+	}
+
+	/**
+	 * Scales Brood Mother egg cluster supply for 1..6 participants (always fair solo!)
+	 * and visibly weakens egg spawning/hatching once her egg abdomen (Part 4) is broken.
+	 */
+	inline void ComputeBroodEggSupply(
+		int32 ParticipantCount,
+		bool bAbdomenBroken,
+		int32& OutClusterCount,
+		float& OutEggHealth,
+		float& OutHatchSeconds,
+		int32& OutHatchlingsPerEgg)
+	{
+		const int32 Players = FMath::Clamp(ParticipantCount, 1, 6);
+		if (Players <= 1)
+		{
+			OutClusterCount = 1;
+			OutEggHealth = 70.f;
+			OutHatchSeconds = 11.0f;
+			OutHatchlingsPerEgg = 1;
+		}
+		else if (Players <= 3)
+		{
+			OutClusterCount = bAbdomenBroken ? 1 : 2;
+			OutEggHealth = 95.f;
+			OutHatchSeconds = 10.5f;
+			OutHatchlingsPerEgg = 1;
+		}
+		else
+		{
+			OutClusterCount = bAbdomenBroken ? 2 : (Players >= 6 ? 4 : 3);
+			OutEggHealth = 125.f;
+			OutHatchSeconds = 10.0f;
+			OutHatchlingsPerEgg = 2;
+		}
+		if (bAbdomenBroken)
+		{
+			OutHatchSeconds += 4.5f;
+			OutEggHealth = FMath::Max(45.f, OutEggHealth * 0.80f);
+		}
+	}
+
+	/** Applies damage to a breakable boss hit zone and sets its BrokenBossParts bit once depleted. */
+	inline bool ApplyBreakableZoneDamage(
+		const FOutpostBossDef& Def,
+		int32 PartIndex,
+		float Damage,
+		float* InOutPartHealth,
+		int32 PartHealthCount,
+		uint16& InOutBrokenParts)
+	{
+		if (Damage <= 0.f || !InOutPartHealth || PartIndex < 0 || PartIndex >= PartHealthCount || PartIndex >= 16)
+		{
+			return false;
+		}
+		const FOutpostBossHitZoneDef* Zone = Def.FindHitZone(PartIndex);
+		if (!Zone || !Zone->Breakable || Zone->PartHealth <= 0.f)
+		{
+			return false;
+		}
+		if ((InOutBrokenParts & (1u << PartIndex)) != 0)
+		{
+			return false;
+		}
+		InOutPartHealth[PartIndex] -= Damage;
+		if (InOutPartHealth[PartIndex] <= 0.f)
+		{
+			InOutPartHealth[PartIndex] = 0.f;
+			InOutBrokenParts |= static_cast<uint16>(1u << PartIndex);
+			return true;
+		}
+		return false;
+	}
 }
 
 /** Non-replicated visual-only actor for boss arena overlays (pillar cracks/rubble, ceiling silk strands). */
@@ -688,6 +841,13 @@ public:
 	int32 GetSelfUnstickCount() const { return SelfUnstickCount; }
 	int32 GetEncounterResetCount() const { return EncounterResetCount; }
 	int32 GetTotalSpawnedAdds() const { return TotalSpawnedAdds; }
+	int32 GetActiveEggCount() const { return ActiveEggs.Num(); }
+	int32 GetHatchedEggCount() const { return HatchedEggCount; }
+	int32 GetDestroyedEggCount() const { return DestroyedEggCount; }
+	int32 GetScaledParticipantCount() const { return ScaledParticipantCount; }
+	uint16 GetBrokenBossParts() const { return BossState.BrokenBossParts; }
+	bool IsBossPartBroken(int32 PartIndex) const { return PartIndex >= 0 && PartIndex < 16 && (BossState.BrokenBossParts & (1u << PartIndex)) != 0; }
+	bool DidFinishByCeilingFall() const { return bFinishedByCeilingFall; }
 	uint32 GetLastBossAttackId() const { return LastBossAttackId; }
 
 	/** Returns the named skeletal socket/bone for future 3D model replacement. */
@@ -698,19 +858,22 @@ public:
 	/** Computes directional/weakspot/stuck damage scaling for an accepted shot. */
 	float ModifyIncomingDamage(int32 PartIndex, float RawDamage, const FVector& ShotDirection) const;
 
+	/** Server: updates breakable boss hit zones when an accepted shot lands. Returns true when a part just broke. */
+	bool NotifyBossHit(int32 PartIndex, float AdjustedDamage, const FVector& Direction);
+
 	/** Server: main per-tick boss brain (called from AOutpostEnemy::Think when IsActiveBoss()). */
 	void ServerTickBoss(float DeltaSeconds);
 
-	/** Server: called when the boss dies (cleans up adds, notifies end-of-fight state). */
+	/** Server: called when the boss dies (cleans up adds/eggs, executes Phase-1 ceiling fall if configured). */
 	void OnBossDeath();
 
-	/** Server: cleanly resets the entire boss encounter (health, position, adds, pillar damage, phase). */
+	/** Server: cleanly resets the entire boss encounter (health, position, adds, eggs, pillar damage, phase). */
 	void ResetBossEncounter();
 
 	/** Configures recognizable placeholder boss silhouette and camera-safe collision on the owning enemy. */
 	void ConfigureBossVisuals();
 
-	/** Client/ListenServer: applies boss-specific visual posture (windup, charge, pillar stun glow). */
+	/** Client/ListenServer: applies boss-specific visual posture (windup, charge, pillar stun glow, ceiling fall). */
 	void UpdateBossVisuals(float DeltaSeconds);
 
 	/** Server: keeps BaseMaxHealth in sync when ApplyStatOverrides runs after ConfigureForBoss. */
@@ -719,13 +882,40 @@ public:
 	/** Test helper: forces Porter immediately into Charging along Direction to verify pillar-impact rules. */
 	bool ForceStartChargeForTest(const FVector& Direction);
 
+	/** Test helper: spawns Brood Mother egg clusters immediately for automated testing. */
+	int32 ForceSpawnBroodEggsForTest(int32 ParticipantCountOverride = 0);
+
+	/** Test helper: ticks Brood Mother egg timers using a simulated world clock. */
+	void TickBroodEggsAtTimeForTest(double SimulatedNow);
+
+	/** Test helper: triggers a specific Brood Mother attack ID cleanly from the cave floor. */
+	uint32 TriggerBroodAttackForTest(const FString& AttackId, const FVector& TargetDirection);
+
 private:
+	struct FActiveBroodEgg
+	{
+		TWeakObjectPtr<AOutpostEnemy> EggActor;
+		int32 SpotIndex = 0;
+		double SpawnTime = 0.0;
+		double HatchTime = 0.0;
+		int32 HatchlingsOnTimeout = 1;
+	};
+
 	UFUNCTION()
 	void OnRep_BossState(const FOutpostBossState& OldState);
 
 	AOutpostEnemy* GetEnemyOwner() const;
 	void SetBossAction(EOutpostBossAction NewAction, double Now);
+	void InitializeBreakablePartHealth(const FOutpostBossDef& Def);
 	void ServerTickPorter(const FOutpostBossDef& Def, const FOutpostBossPhaseDef& Phase, float DeltaSeconds, double Now);
+	void ServerTickBroodMother(const FOutpostBossDef& Def, const FOutpostBossPhaseDef& Phase, float DeltaSeconds, double Now);
+	void TickBroodEggs(const FOutpostBossDef& Def, double Now);
+	int32 SpawnBroodEggClusters(const FOutpostBossDef& Def, double Now, int32 ParticipantCount);
+	uint32 TriggerBroodAttack(const FOutpostBossDef& Def, const FString& AttackId, const FVector& AimDir, double Now);
+	void CleanupBroodEggs();
+	void RefreshBroodSilkVisuals();
+	void ClearBroodSilkVisuals();
+	void RefreshScreamSafeCoverVisuals(bool bVisible);
 	void StartPorterChargeWindup(const FOutpostBossDef& Def, const FOutpostBossPhaseDef& Phase, AOutpostCharacter* Target, double Now);
 	void ExecutePorterChargeStep(const FOutpostBossDef& Def, const FOutpostBossPhaseDef& Phase, float DeltaSeconds, double Now);
 	void EnterPorterStuckInPillar(const FOutpostBossDef& Def, const FOutpostBossPhaseDef& Phase, int32 PillarIndex, double Now);
@@ -745,13 +935,25 @@ private:
 	UPROPERTY()
 	TArray<TObjectPtr<AOutpostBossPropActor>> PillarDamageVisualActors;
 
+	UPROPERTY()
+	TObjectPtr<AOutpostBossPropActor> BroodSilkActor;
+
+	UPROPERTY()
+	TObjectPtr<AOutpostBossPropActor> ScreamSafeCoverActor;
+
 	TArray<TWeakObjectPtr<AOutpostEnemy>> SpawnedAdds;
+	TArray<FActiveBroodEgg> ActiveEggs;
+	float BossPartHealth[11] = {};
 	FVector EncounterHomeLocation = FVector::ZeroVector;
 	float BaseMaxHealth = 0.f;
 	int32 ScaledParticipantCount = 1;
 	double ActionEnteredTime = 0.0;
 	double NextChargeTime = 0.0;
 	double NextSlamTime = 0.0;
+	double NextBroodAttackTime = 0.0;
+	double NextBroodScreamTime = 0.0;
+	double NextBroodEggTime = 0.0;
+	int32 BroodRotationStep = 0;
 	double StuckUntilTime = 0.0;
 	double RecoverUntilTime = 0.0;
 	FVector ChargeStartLocation = FVector::ZeroVector;
@@ -762,6 +964,10 @@ private:
 	int32 SelfUnstickCount = 0;
 	int32 EncounterResetCount = 0;
 	int32 TotalSpawnedAdds = 0;
+	int32 HatchedEggCount = 0;
+	int32 DestroyedEggCount = 0;
+	bool bFinishedByCeilingFall = false;
+	float CeilingFallVisualOffsetZ = 0.f;
 
 	// Stall / self-unstick tracking
 	FVector ProgressAnchorLocation = FVector::ZeroVector;

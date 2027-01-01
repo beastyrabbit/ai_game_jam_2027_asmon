@@ -84,6 +84,27 @@
 			"usesCover": false, "shotsBeforeReposition": 0,
 			"canRevive": false, "reviveRange": 0, "reviveSeconds": 0, "reviveCooldown": 0,
 			"hasWeakspotAccessory": true, "accessoryHealth": 0, "flankWeight": 0.0, "dismemberDamage": 9999
+		},
+		{
+			"id": "brood_egg", "name": "Eierhaufen", "health": 70, "scale": 1.5, "speed": 10,
+			"attackDamage": 1, "attackRange": 50, "attackWindup": 1.0, "attackInterval": 2.0,
+			"plateColor": [0.36, 0.30, 0.16], "fleshColor": [0.95, 0.72, 0.18], "corpseSeconds": 2,
+			"role": "boss_egg", "visualStyle": "beetle", "accentColor": [0.82, 1.0, 0.28],
+			"partOverrides": [
+				{ "part": 0, "location": [0, 0, -6], "rotation": [0, 0, 0], "scale": [1.35, 1.35, 0.92], "color": [0.88, 0.68, 0.16], "visible": true },
+				{ "part": 1, "location": [32, 26, 22], "rotation": [0, 0, 0], "scale": [0.74, 0.74, 0.74], "color": [0.98, 0.84, 0.24], "visible": true },
+				{ "part": 2, "location": [-34, -24, 20], "rotation": [0, 0, 0], "scale": [0.70, 0.70, 0.70], "color": [0.76, 0.96, 0.24], "visible": true },
+				{ "part": 3, "location": [-20, 32, 18], "rotation": [0, 0, 0], "scale": [0.66, 0.66, 0.66], "color": [0.96, 0.78, 0.20], "visible": true },
+				{ "part": 4, "location": [18, -30, 18], "rotation": [0, 0, 0], "scale": [0.68, 0.68, 0.68], "color": [0.78, 0.94, 0.22], "visible": true },
+				{ "part": 5, "location": [0, 0, 0], "rotation": [0, 0, 0], "scale": [0.1, 0.1, 0.1], "color": [], "visible": false },
+				{ "part": 6, "location": [0, 0, 0], "rotation": [0, 0, 0], "scale": [0.1, 0.1, 0.1], "color": [], "visible": false },
+				{ "part": 7, "location": [0, 0, 0], "rotation": [0, 0, 0], "scale": [0.1, 0.1, 0.1], "color": [], "visible": false },
+				{ "part": 8, "location": [0, 0, 0], "rotation": [0, 0, 0], "scale": [0.1, 0.1, 0.1], "color": [], "visible": false }
+			],
+			"attacks": [], "preferredMinRange": 0, "preferredMaxRange": 0,
+			"usesCover": false, "shotsBeforeReposition": 0,
+			"canRevive": false, "reviveRange": 0, "reviveSeconds": 0, "reviveCooldown": 0,
+			"hasWeakspotAccessory": false, "accessoryHealth": 0, "flankWeight": 0.0, "dismemberDamage": 9999
 		}
 	],
 	"wave": { "alive": 14, "respawnSeconds": 1.5, "oldEvery": 7 }
