@@ -1,0 +1,65 @@
+{
+  "bones": 42,
+  "fps": 30,
+  "lods": {
+    "LOD0": 44212,
+    "LOD1": 16233,
+    "LOD2": 8330
+  },
+  "clips": {
+    "Idle": {
+      "frames": 120,
+      "loop": true
+    },
+    "Walk": {
+      "frames": 32,
+      "loop": true
+    },
+    "Run": {
+      "frames": 18,
+      "loop": true
+    },
+    "Cover": {
+      "frames": 60,
+      "loop": true
+    },
+    "Attack": {
+      "frames": 56,
+      "loop": false
+    },
+    "Hit": {
+      "frames": 16,
+      "loop": false
+    },
+    "Death": {
+      "frames": 48,
+      "loop": false
+    },
+    "Revive": {
+      "frames": 84,
+      "loop": false
+    },
+    "Cancel": {
+      "frames": 22,
+      "loop": false
+    }
+  },
+  "bounds_cm": [
+    [
+      -22.778034210205078,
+      -48.603477478027344,
+      3.954051499022171e-05
+    ],
+    [
+      48.922889709472656,
+      79.2141342163086,
+      162.89999389648438
+    ]
+  ],
+  "fbx_bytes": {
+    "AS_Shepherd.fbx": 2708188,
+    "SK_Shepherd.fbx": 1271948,
+    "SK_Shepherd_LOD1.fbx": 741292,
+    "SK_Shepherd_LOD2.fbx": 412204
+  }
+}

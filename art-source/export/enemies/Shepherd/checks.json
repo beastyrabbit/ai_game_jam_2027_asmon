@@ -1,0 +1,503 @@
+{
+  "LOD0": {
+    "samples": 921,
+    "timing": {
+      "Attack": 113,
+      "Cancel": 45,
+      "Cover": 121,
+      "Death": 97,
+      "Hit": 33,
+      "Idle": 241,
+      "Revive": 169,
+      "Run": 37,
+      "Walk": 65
+    },
+    "min_cm": -0.00673,
+    "max_cm": 0.25494,
+    "contacts": {
+      "head throat": [
+        "Skin/Skin"
+      ],
+      "head lid_r": [
+        "Skin/Skin"
+      ],
+      "head lid_l": [
+        "Skin/Skin"
+      ],
+      "head chest": [
+        "Skin/Hide"
+      ],
+      "throat chest": [
+        "Skin/Hide",
+        "Skin/Plate"
+      ],
+      "chest capsule": [
+        "Hide/Brass"
+      ],
+      "chest hose0": [
+        "Hide/Brass",
+        "Hide/Rubber"
+      ],
+      "chest pelvis": [
+        "Brass/Hide",
+        "Hide/Hide"
+      ],
+      "chest thigh_r": [
+        "Brass/Skin",
+        "Hide/Skin"
+      ],
+      "chest arm_r": [
+        "Brass/Skin",
+        "Hide/Skin",
+        "Plate/Skin"
+      ],
+      "chest thigh_l": [
+        "Brass/Skin",
+        "Hide/Skin"
+      ],
+      "chest arm_l": [
+        "Brass/Skin",
+        "Hide/Skin",
+        "Plate/Skin"
+      ],
+      "gear hand_r": [
+        "Wood/Skin"
+      ],
+      "gear hose15": [
+        "Brass/Rubber"
+      ],
+      "hand_r wrist_r": [
+        "Skin/Skin"
+      ],
+      "hose0 hose1": [
+        "Brass/Rubber",
+        "Rubber/Rubber"
+      ],
+      "hose1 hose2": [
+        "Rubber/Rubber"
+      ],
+      "hose2 hose3": [
+        "Rubber/Rubber"
+      ],
+      "hose3 hose4": [
+        "Rubber/Rubber"
+      ],
+      "hose4 hose5": [
+        "Rubber/Rubber"
+      ],
+      "hose5 hose6": [
+        "Rubber/Rubber"
+      ],
+      "hose6 hose7": [
+        "Rubber/Rubber"
+      ],
+      "hose7 hose8": [
+        "Rubber/Rubber"
+      ],
+      "hose8 hose9": [
+        "Rubber/Rubber"
+      ],
+      "hose9 hose10": [
+        "Rubber/Rubber"
+      ],
+      "hose10 hose11": [
+        "Brass/Rubber",
+        "Rubber/Rubber"
+      ],
+      "hose11 hose12": [
+        "Rubber/Rubber"
+      ],
+      "hose12 hose13": [
+        "Rubber/Rubber"
+      ],
+      "hose13 hose14": [
+        "Rubber/Rubber"
+      ],
+      "hose14 hose15": [
+        "Rubber/Rubber"
+      ],
+      "pelvis thigh_r": [
+        "Hide/Brass",
+        "Hide/Plate",
+        "Hide/Skin"
+      ],
+      "pelvis thigh_l": [
+        "Hide/Brass",
+        "Hide/Plate",
+        "Hide/Skin"
+      ],
+      "thigh_r shin_r": [
+        "Skin/Brass",
+        "Skin/Fold",
+        "Skin/Plate",
+        "Skin/Skin"
+      ],
+      "shin_r foot_r": [
+        "Skin/Hide",
+        "Skin/Plate"
+      ],
+      "arm_r wrist_r": [
+        "Skin/Brass",
+        "Skin/Fold",
+        "Skin/Plate",
+        "Skin/Skin"
+      ],
+      "thigh_l shin_l": [
+        "Skin/Brass",
+        "Skin/Fold",
+        "Skin/Plate",
+        "Skin/Skin"
+      ],
+      "shin_l foot_l": [
+        "Skin/Hide",
+        "Skin/Plate"
+      ],
+      "arm_l wrist_l": [
+        "Skin/Brass",
+        "Skin/Plate",
+        "Skin/Skin"
+      ],
+      "wrist_l hand_l": [
+        "Skin/Skin"
+      ],
+      "hand_l finger_l": [
+        "Skin/Skin"
+      ]
+    }
+  },
+  "LOD1": {
+    "samples": 921,
+    "timing": {
+      "Attack": 113,
+      "Cancel": 45,
+      "Cover": 121,
+      "Death": 97,
+      "Hit": 33,
+      "Idle": 241,
+      "Revive": 169,
+      "Run": 37,
+      "Walk": 65
+    },
+    "min_cm": -0.0424,
+    "max_cm": 0.25494,
+    "contacts": {
+      "head throat": [
+        "Skin/Skin"
+      ],
+      "head chest": [
+        "Skin/Hide"
+      ],
+      "head lid_r": [
+        "Fold/Skin",
+        "Skin/Skin"
+      ],
+      "head lid_l": [
+        "Fold/Skin",
+        "Skin/Skin"
+      ],
+      "throat chest": [
+        "Skin/Hide",
+        "Skin/Plate"
+      ],
+      "chest capsule": [
+        "Hide/Brass"
+      ],
+      "chest hose0": [
+        "Hide/Brass",
+        "Hide/Rubber"
+      ],
+      "chest pelvis": [
+        "Brass/Hide",
+        "Hide/Hide"
+      ],
+      "chest thigh_r": [
+        "Brass/Skin",
+        "Hide/Skin"
+      ],
+      "chest arm_r": [
+        "Brass/Skin",
+        "Hide/Skin",
+        "Plate/Skin"
+      ],
+      "chest thigh_l": [
+        "Brass/Skin",
+        "Hide/Skin"
+      ],
+      "chest arm_l": [
+        "Brass/Skin",
+        "Hide/Skin",
+        "Plate/Skin"
+      ],
+      "gear hand_r": [
+        "Wood/Skin"
+      ],
+      "gear hose15": [
+        "Brass/Rubber"
+      ],
+      "hand_r wrist_r": [
+        "Skin/Skin"
+      ],
+      "hose0 hose1": [
+        "Brass/Rubber",
+        "Rubber/Rubber"
+      ],
+      "hose1 hose2": [
+        "Rubber/Rubber"
+      ],
+      "hose2 hose3": [
+        "Rubber/Rubber"
+      ],
+      "hose3 hose4": [
+        "Rubber/Rubber"
+      ],
+      "hose4 hose5": [
+        "Rubber/Rubber"
+      ],
+      "hose5 hose6": [
+        "Rubber/Rubber"
+      ],
+      "hose6 hose7": [
+        "Rubber/Rubber"
+      ],
+      "hose7 hose8": [
+        "Rubber/Rubber"
+      ],
+      "hose8 hose9": [
+        "Rubber/Rubber"
+      ],
+      "hose9 hose10": [
+        "Rubber/Rubber"
+      ],
+      "hose10 hose11": [
+        "Rubber/Rubber"
+      ],
+      "hose11 hose12": [
+        "Rubber/Rubber"
+      ],
+      "hose12 hose13": [
+        "Rubber/Rubber"
+      ],
+      "hose13 hose14": [
+        "Rubber/Rubber"
+      ],
+      "hose14 hose15": [
+        "Rubber/Rubber"
+      ],
+      "pelvis thigh_r": [
+        "Hide/Brass",
+        "Hide/Plate",
+        "Hide/Skin"
+      ],
+      "pelvis thigh_l": [
+        "Hide/Brass",
+        "Hide/Plate",
+        "Hide/Skin"
+      ],
+      "thigh_r shin_r": [
+        "Skin/Brass",
+        "Skin/Fold",
+        "Skin/Plate",
+        "Skin/Skin"
+      ],
+      "shin_r foot_r": [
+        "Skin/Hide",
+        "Skin/Plate"
+      ],
+      "arm_r wrist_r": [
+        "Skin/Brass",
+        "Skin/Fold",
+        "Skin/Plate",
+        "Skin/Skin"
+      ],
+      "thigh_l shin_l": [
+        "Skin/Brass",
+        "Skin/Fold",
+        "Skin/Plate",
+        "Skin/Skin"
+      ],
+      "shin_l foot_l": [
+        "Skin/Hide",
+        "Skin/Plate"
+      ],
+      "arm_l wrist_l": [
+        "Skin/Brass",
+        "Skin/Plate",
+        "Skin/Skin"
+      ],
+      "wrist_l hand_l": [
+        "Skin/Skin"
+      ],
+      "hand_l finger_l": [
+        "Skin/Skin"
+      ]
+    }
+  },
+  "LOD2": {
+    "samples": 921,
+    "timing": {
+      "Attack": 113,
+      "Cancel": 45,
+      "Cover": 121,
+      "Death": 97,
+      "Hit": 33,
+      "Idle": 241,
+      "Revive": 169,
+      "Run": 37,
+      "Walk": 65
+    },
+    "min_cm": -0.00673,
+    "max_cm": 0.45448,
+    "contacts": {
+      "head throat": [
+        "Skin/Skin"
+      ],
+      "head chest": [
+        "Skin/Hide"
+      ],
+      "head lid_r": [
+        "Fold/Skin",
+        "Skin/Skin"
+      ],
+      "head lid_l": [
+        "Fold/Skin",
+        "Skin/Skin"
+      ],
+      "throat chest": [
+        "Skin/Hide",
+        "Skin/Plate"
+      ],
+      "chest capsule": [
+        "Hide/Brass"
+      ],
+      "chest hose0": [
+        "Hide/Brass",
+        "Hide/Rubber"
+      ],
+      "chest pelvis": [
+        "Brass/Hide",
+        "Hide/Hide"
+      ],
+      "chest thigh_r": [
+        "Brass/Skin",
+        "Hide/Skin"
+      ],
+      "chest arm_r": [
+        "Brass/Skin",
+        "Hide/Skin",
+        "Plate/Skin"
+      ],
+      "chest thigh_l": [
+        "Brass/Skin",
+        "Hide/Skin"
+      ],
+      "chest arm_l": [
+        "Brass/Skin",
+        "Hide/Skin",
+        "Plate/Skin"
+      ],
+      "gear hose15": [
+        "Brass/Rubber"
+      ],
+      "hand_r wrist_r": [
+        "Skin/Skin"
+      ],
+      "hose0 hose1": [
+        "Brass/Rubber",
+        "Rubber/Rubber"
+      ],
+      "hose1 hose2": [
+        "Rubber/Rubber"
+      ],
+      "hose2 hose3": [
+        "Rubber/Rubber"
+      ],
+      "hose3 hose4": [
+        "Rubber/Rubber"
+      ],
+      "hose4 hose5": [
+        "Rubber/Rubber"
+      ],
+      "hose5 hose6": [
+        "Rubber/Rubber"
+      ],
+      "hose6 hose7": [
+        "Rubber/Rubber"
+      ],
+      "hose7 hose8": [
+        "Rubber/Rubber"
+      ],
+      "hose8 hose9": [
+        "Rubber/Rubber"
+      ],
+      "hose9 hose10": [
+        "Rubber/Rubber"
+      ],
+      "hose10 hose11": [
+        "Rubber/Rubber"
+      ],
+      "hose11 hose12": [
+        "Rubber/Rubber"
+      ],
+      "hose12 hose13": [
+        "Rubber/Rubber"
+      ],
+      "hose13 hose14": [
+        "Rubber/Brass",
+        "Rubber/Rubber"
+      ],
+      "hose14 hose15": [
+        "Rubber/Rubber"
+      ],
+      "pelvis thigh_r": [
+        "Hide/Brass",
+        "Hide/Plate",
+        "Hide/Skin"
+      ],
+      "pelvis thigh_l": [
+        "Hide/Brass",
+        "Hide/Plate",
+        "Hide/Skin"
+      ],
+      "thigh_r shin_r": [
+        "Skin/Brass",
+        "Skin/Fold",
+        "Skin/Plate",
+        "Skin/Skin"
+      ],
+      "shin_r foot_r": [
+        "Skin/Hide",
+        "Skin/Plate"
+      ],
+      "arm_r wrist_r": [
+        "Skin/Brass",
+        "Skin/Fold",
+        "Skin/Plate",
+        "Skin/Skin"
+      ],
+      "thigh_l shin_l": [
+        "Skin/Brass",
+        "Skin/Fold",
+        "Skin/Plate",
+        "Skin/Skin"
+      ],
+      "shin_l foot_l": [
+        "Skin/Hide",
+        "Skin/Plate"
+      ],
+      "arm_l wrist_l": [
+        "Skin/Brass",
+        "Skin/Plate",
+        "Skin/Skin"
+      ],
+      "wrist_l hand_l": [
+        "Skin/Skin"
+      ],
+      "hand_l finger_l": [
+        "Skin/Skin"
+      ],
+      "gear hand_r": [
+        "Wood/Skin"
+      ]
+    }
+  }
+}
