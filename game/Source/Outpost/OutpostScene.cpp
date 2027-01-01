@@ -23,6 +23,7 @@
 #include "OutpostGraybox.h"
 #include "OutpostLift.h"
 #include "OutpostQuality.h"
+#include "OutpostQuest.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 
@@ -2195,6 +2196,7 @@ void AOutpostScene::InitializeScene(
 			ApplySwitchState(Sw.SwitchName, Sw.bVisible);
 		}
 	}
+	BindCoreQuestStateListener();
 	RefreshVisualMode();
 	SyncAllGatesFromWorld();
 
@@ -3803,6 +3805,48 @@ void AOutpostScene::ApplyCoreStateImmediate(const TArray<FName>& CompletedEvents
 	UpdateCoreArticulations(0.f);
 }
 
+void AOutpostScene::BindCoreQuestStateListener()
+{
+	if (BoundCoreQuestState.IsValid() && CoreQuestEventHandle.IsValid())
+	{
+		return;
+	}
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return;
+	}
+	AOutpostQuestState* QuestState = AOutpostQuestState::Find(World);
+	if (!QuestState)
+	{
+		return;
+	}
+	BoundCoreQuestState = QuestState;
+	CoreQuestEventHandle = QuestState->OnCoreWorldEvent().AddWeakLambda(this, [this](FName EventName, bool bInstant)
+	{
+		ApplyCoreEvent(EventName, bInstant);
+	});
+	// Replay any already-applied core events immediately without replaying animations (save load / late join).
+	for (const FName Ev : QuestState->GetAppliedCoreEvents())
+	{
+		if (!AppliedCoreEvents.Contains(Ev))
+		{
+			ApplyCoreEvent(Ev, true);
+		}
+	}
+}
+
+void AOutpostScene::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	if (AOutpostQuestState* QuestState = BoundCoreQuestState.Get(); QuestState && CoreQuestEventHandle.IsValid())
+	{
+		QuestState->OnCoreWorldEvent().Remove(CoreQuestEventHandle);
+	}
+	CoreQuestEventHandle.Reset();
+	BoundCoreQuestState.Reset();
+	Super::EndPlay(EndPlayReason);
+}
+
 void AOutpostScene::BindCoreArticulations(const TMap<int32, UStaticMeshComponent*>& SpawnedByIndex)
 {
 	Articulations.Reset();
@@ -4582,6 +4626,10 @@ void AOutpostScene::Tick(float DeltaSeconds)
 	UpdateOrbitingParts();
 	UpdateDynamicLods(DeltaSeconds);
 	UpdateDynamicKernForest(DeltaSeconds);
+	if (!BoundCoreQuestState.IsValid())
+	{
+		BindCoreQuestStateListener();
+	}
 	UpdateCandleFlicker();
 	UpdateCoreArticulations(DeltaSeconds);
 	UpdateOscillatingParts();

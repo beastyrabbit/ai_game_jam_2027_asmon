@@ -47,13 +47,14 @@
 		},
 		{
 			"id": "world_assets",
-			"label": "Echte Welt + Gelaende + Kernteile (ffb8765: 12 Kits inkl. terrain, horizon & service)",
+			"label": "Echte Welt + Gelaende + Kernteile (0f32cc6: 13 Kits inkl. altar, service, horizon & terrain)",
 			"type": "world_bundle",
 			"sourceBranch": "origin/jam/welt",
-			"sourceCommit": "ffb8765",
+			"sourceCommit": "0f32cc6",
 			"sourceDir": "art-source/export/world",
 			"metadataDir": "_bmad-output/welt-modelle",
 			"kits": [
+				"altar",
 				"bastion",
 				"brut",
 				"cult",
@@ -74,6 +75,7 @@
 				"hochkultur",
 				"horizon",
 				"quartier",
+				"service",
 				"terrain"
 			],
 			"destMeshPath": "/Game/World/Meshes",

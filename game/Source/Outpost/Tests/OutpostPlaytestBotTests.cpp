@@ -10,6 +10,8 @@
 #include "OutpostCharacter.h"
 #include "OutpostGameMode.h"
 #include "OutpostInputRouter.h"
+#include "OutpostInventory.h"
+#include "OutpostMenu.h"
 #include "OutpostPlaytestBot.h"
 #include "OutpostQuest.h"
 #include "OutpostQuestController.h"
@@ -382,13 +384,29 @@ bool FOutpostPlaytestBotMidRunReloadTest::RunTest(const FString&)
 		return false;
 	}
 
+	if (UOutpostMenuSubsystem* Menu = UOutpostMenuSubsystem::Get(World))
+	{
+		Menu->CloseMenu();
+	}
+
 	FActorSpawnParameters SpawnParams;
 	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
 	AOutpostPlayerController* PC = World->SpawnActor<AOutpostPlayerController>(FVector::ZeroVector, FRotator::ZeroRotator, SpawnParams);
+	AOutpostPlayerState* PS = World->SpawnActor<AOutpostPlayerState>(AOutpostPlayerState::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, SpawnParams);
 	AOutpostCharacter* Char = World->SpawnActor<AOutpostCharacter>(FVector(-3800.f, -21200.f, 820.f), FRotator::ZeroRotator, SpawnParams);
-	if (PC && Char)
+	if (PC && PS && Char)
 	{
+		if (UOutpostInventoryComponent* Inv = PS->GetInventory())
+		{
+			Inv->InitializeLoadout(TEXT("local"), false);
+		}
+		PC->PlayerState = PS;
+		Char->SetPlayerState(PS);
 		PC->Possess(Char);
+		if (UOutpostQuestControllerComponent* QCtrl = PC->GetQuestControllerComponent())
+		{
+			QCtrl->BindRouterInput();
+		}
 		QuestSys->RegisterOrRestorePlayer(UOutpostQuestSubsystem::ResolvePlayerKey(PC), 0);
 	}
 
@@ -399,18 +417,40 @@ bool FOutpostPlaytestBotMidRunReloadTest::RunTest(const FString&)
 
 	BotSub->StartPlaytest(Cfg, World);
 	bool bReloadHookFired = false;
-	BotSub->GetBot()->MidRunReloadOverrideForTests = [&bReloadHookFired](UWorld*, const FOutpostBotReloadRecord& Rec) -> bool
+	BotSub->GetBot()->MidRunReloadOverrideForTests = [&bReloadHookFired, QuestSys](UWorld* W, const FOutpostBotReloadRecord& Rec) -> bool
 	{
 		bReloadHookFired = Rec.bSaveSucceeded;
+		if (!Rec.bSaveSucceeded)
+		{
+			return false;
+		}
+		// Perform a genuine save-wipe & disk reload so progress preservation is truly verified (Review b69f198 Finding 14).
+		if (UOutpostSaveSubsystem* Save = UOutpostSaveSubsystem::Find(W))
+		{
+			QuestSys->ResetAllProgress();
+			if (Save->LoadProfile(EOutpostProfileMode::Offline))
+			{
+				QuestSys->LoadPlayerProgressFromSaveSubsystem(TEXT("local"), false);
+			}
+		}
 		return true;
 	};
 
-	// Let the bot press genuine E via OutpostInputRouter at the rifle rack, complete objective 1, and trigger mid-run save/reload!
-	for (int32 Step = 0; Step < 40 && !bReloadHookFired; ++Step)
+	// Let the bot press genuine E via OutpostInputRouter at the rifle rack, receive & equip the carbine,
+	// complete objective 1 (h1_take_rifle), and trigger genuine mid-run save + disk reload!
+	for (int32 Step = 0; Step < 60 && !bReloadHookFired; ++Step)
 	{
 		WorldWrapper.TickTestWorld(0.05f);
 	}
 	TestTrue(TEXT("Mid-run save/reload triggered after genuine objective completion"), bReloadHookFired);
+
+	// Verify real carbine grant happened via H1 rifle rack before reload.
+	if (PS && PS->GetInventory())
+	{
+		const FOutpostItemInstance* EquippedMain = PS->GetInventory()->ResolveMainWeaponForSet(0);
+		TestTrue(TEXT("Bot truly received and equipped karabiner from H1 rifle rack"),
+			EquippedMain != nullptr && EquippedMain->DefId == FName(TEXT("karabiner")));
+	}
 
 	// Simulate post-reload world initialization & grace ticks
 	BotSub->GetBot()->HandleWorldCleanup(World);

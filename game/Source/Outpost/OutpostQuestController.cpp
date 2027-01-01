@@ -33,7 +33,9 @@ void UOutpostQuestControllerComponent::BindRouterInput()
 		return;
 	}
 	const APlayerController* PC = Cast<APlayerController>(GetOwner());
-	if (!PC || !PC->IsLocalController())
+	const UWorld* World = PC ? PC->GetWorld() : nullptr;
+	const bool bIsStandalonePrimary = World && World->GetNetMode() == NM_Standalone && World->GetFirstPlayerController() == PC;
+	if (!PC || (!PC->IsLocalController() && !bIsStandalonePrimary))
 	{
 		return;
 	}
@@ -113,6 +115,42 @@ void UOutpostQuestControllerComponent::RequestSkipDialog()
 	}
 }
 
+void UOutpostQuestControllerComponent::RequestAdvanceDialog()
+{
+	if (GetOwnerRole() == ROLE_Authority) { ServerAdvanceDialog_Implementation(); }
+	else { ServerAdvanceDialog(); }
+}
+
+void UOutpostQuestControllerComponent::RequestSkipConversation()
+{
+	if (GetOwnerRole() == ROLE_Authority) { ServerSkipConversation_Implementation(); }
+	else { ServerSkipConversation(); }
+}
+
+void UOutpostQuestControllerComponent::RequestSelectDialogChoice(int32 ChoiceIndex)
+{
+	if (GetOwnerRole() == ROLE_Authority) { ServerSelectDialogChoice_Implementation(ChoiceIndex); }
+	else { ServerSelectDialogChoice(ChoiceIndex); }
+}
+
+void UOutpostQuestControllerComponent::RequestSetDialogAuto(bool bEnabled)
+{
+	if (GetOwnerRole() == ROLE_Authority) { ServerSetDialogAuto_Implementation(bEnabled); }
+	else { ServerSetDialogAuto(bEnabled); }
+}
+
+void UOutpostQuestControllerComponent::RequestSetDialogLogOpen(bool bOpen)
+{
+	if (GetOwnerRole() == ROLE_Authority) { ServerSetDialogLogOpen_Implementation(bOpen); }
+	else { ServerSetDialogLogOpen(bOpen); }
+}
+
+void UOutpostQuestControllerComponent::RequestEndConversation()
+{
+	if (GetOwnerRole() == ROLE_Authority) { ServerEndConversation_Implementation(); }
+	else { ServerEndConversation(); }
+}
+
 void UOutpostQuestControllerComponent::RequestSetQuestTracked(FName EntryId, bool bTrack)
 {
 	if (EntryId.IsNone())
@@ -162,6 +200,60 @@ void UOutpostQuestControllerComponent::ServerSkipDialog_Implementation()
 	else
 	{
 		Dialog->SkipCurrentLine();
+	}
+}
+
+void UOutpostQuestControllerComponent::ServerAdvanceDialog_Implementation()
+{
+	const APlayerController* PC = Cast<APlayerController>(GetOwner());
+	if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this); Dialog && PC)
+	{
+		Dialog->AdvanceLineForPlayer(UOutpostQuestSubsystem::ResolvePlayerKey(PC));
+	}
+}
+
+void UOutpostQuestControllerComponent::ServerSkipConversation_Implementation()
+{
+	const APlayerController* PC = Cast<APlayerController>(GetOwner());
+	if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this); Dialog && PC)
+	{
+		Dialog->SkipToNextChoiceOrEndForPlayer(UOutpostQuestSubsystem::ResolvePlayerKey(PC));
+	}
+}
+
+void UOutpostQuestControllerComponent::ServerSelectDialogChoice_Implementation(int32 ChoiceIndex)
+{
+	const APlayerController* PC = Cast<APlayerController>(GetOwner());
+	if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this); Dialog && PC)
+	{
+		Dialog->SelectDialogChoiceForPlayer(UOutpostQuestSubsystem::ResolvePlayerKey(PC), ChoiceIndex);
+	}
+}
+
+void UOutpostQuestControllerComponent::ServerSetDialogAuto_Implementation(bool bEnabled)
+{
+	const APlayerController* PC = Cast<APlayerController>(GetOwner());
+	if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this); Dialog && PC)
+	{
+		Dialog->SetAutoAdvanceForPlayer(UOutpostQuestSubsystem::ResolvePlayerKey(PC), bEnabled);
+	}
+}
+
+void UOutpostQuestControllerComponent::ServerSetDialogLogOpen_Implementation(bool bOpen)
+{
+	const APlayerController* PC = Cast<APlayerController>(GetOwner());
+	if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this); Dialog && PC)
+	{
+		Dialog->SetConversationLogOpenForPlayer(UOutpostQuestSubsystem::ResolvePlayerKey(PC), bOpen);
+	}
+}
+
+void UOutpostQuestControllerComponent::ServerEndConversation_Implementation()
+{
+	const APlayerController* PC = Cast<APlayerController>(GetOwner());
+	if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this); Dialog && PC)
+	{
+		Dialog->EndConversationCleanlyForPlayer(UOutpostQuestSubsystem::ResolvePlayerKey(PC), FName(TEXT("player_exit")));
 	}
 }
 
