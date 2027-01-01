@@ -74,6 +74,11 @@ public:
 	void SetPatienceUnlocked(bool bUnlocked);
 	bool HasPatienceUnlocked() const { return bPatienceUnlocked; }
 
+	/** Resolves Forward (+1/-1) and Right (+1/-1) movement axes from UOutpostInputRouter::GetCombinedMoveInput() (X=Forward, Y=Right). */
+	static void ExtractMoveAxes(const FVector2f& CombinedMove, float& OutForward, float& OutRight);
+	/** Computes the world-space horizontal movement vector for CombinedMove at a given controller yaw in degrees. */
+	static FVector ComputeWorldMoveDirection(const FVector2f& CombinedMove, float ViewYawDegrees);
+
 	/** Clears continuous fire and every held gameplay input (bound to UOutpostInputRouter::OnResetGameplayInput). */
 	void ResetHeldInputs();
 

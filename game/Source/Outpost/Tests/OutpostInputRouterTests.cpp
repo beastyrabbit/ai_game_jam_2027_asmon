@@ -1,6 +1,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Misc/AutomationTest.h"
+#include "OutpostCharacter.h"
 #include "OutpostInputRouter.h"
 #include "OutpostSettings.h"
 
@@ -135,6 +136,45 @@ bool FOutpostInputRouterChordsAndTapHoldTest::RunTest(const FString&)
 		Router.HandleKeyUp(EKeys::K);
 		TestEqual(TEXT("new key K releases cleanly"), FireReleaseCount, 2);
 	}
+
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostCharacterMoveForwardFollowsViewTest,
+	"Outpost.Character.MoveForwardFollowsView",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostCharacterMoveForwardFollowsViewTest::RunTest(const FString&)
+{
+	FOutpostInputRouterCore Router;
+
+	// W must move strictly in view forward direction (not right!), D strictly to view right (not forward!).
+	Router.HandleKeyDown(EKeys::W);
+	const FVector2f MoveW = Router.GetCombinedMoveInput();
+	float FwdW = 0.f, RightW = 0.f;
+	AOutpostCharacter::ExtractMoveAxes(MoveW, FwdW, RightW);
+	TestTrue(TEXT("W produces positive forward input"), FwdW > 0.95f);
+	TestTrue(TEXT("W produces zero right input"), FMath::IsNearlyZero(RightW, 0.01f));
+
+	const FVector DirW_Yaw0 = AOutpostCharacter::ComputeWorldMoveDirection(MoveW, 0.f);
+	TestTrue(TEXT("W at yaw 0 moves along +X (view forward)"), DirW_Yaw0.Equals(FVector(1.f, 0.f, 0.f), 0.01f));
+	const FVector DirW_Yaw90 = AOutpostCharacter::ComputeWorldMoveDirection(MoveW, 90.f);
+	TestTrue(TEXT("W at yaw 90 moves along +Y (view forward)"), DirW_Yaw90.Equals(FVector(0.f, 1.f, 0.f), 0.01f));
+	Router.HandleKeyUp(EKeys::W);
+
+	Router.HandleKeyDown(EKeys::D);
+	const FVector2f MoveD = Router.GetCombinedMoveInput();
+	float FwdD = 0.f, RightD = 0.f;
+	AOutpostCharacter::ExtractMoveAxes(MoveD, FwdD, RightD);
+	TestTrue(TEXT("D produces zero forward input"), FMath::IsNearlyZero(FwdD, 0.01f));
+	TestTrue(TEXT("D produces positive right input"), RightD > 0.95f);
+
+	const FVector DirD_Yaw0 = AOutpostCharacter::ComputeWorldMoveDirection(MoveD, 0.f);
+	TestTrue(TEXT("D at yaw 0 moves along +Y (view right)"), DirD_Yaw0.Equals(FVector(0.f, 1.f, 0.f), 0.01f));
+	const FVector DirD_Yaw90 = AOutpostCharacter::ComputeWorldMoveDirection(MoveD, 90.f);
+	TestTrue(TEXT("D at yaw 90 moves along -X (view right)"), DirD_Yaw90.Equals(FVector(-1.f, 0.f, 0.f), 0.01f));
+	Router.HandleKeyUp(EKeys::D);
 
 	return true;
 }

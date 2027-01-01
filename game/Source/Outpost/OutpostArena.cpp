@@ -14,6 +14,7 @@
 #include "OutpostGameMode.h"
 #include "OutpostGraybox.h"
 #include "OutpostLift.h"
+#include "OutpostSave.h"
 #include "OutpostScene.h"
 #include "OutpostShapes.h"
 
@@ -54,10 +55,38 @@ void AOutpostArena::BeginPlay()
 				{
 					Events->InitializeEvents(Scene);
 				}
-				Lift = World->SpawnActor<AOutpostLift>(FVector::ZeroVector, FRotator::ZeroRotator, SceneParams);
-				if (Lift)
+				if (World->GetNetMode() != NM_Client)
 				{
-					Lift->InitializeLift(0, &GrayboxZoneMeshes);
+					// AOutpostLift is replicated (bReplicates=true): spawn ONLY on server/standalone so clients never create a duplicate!
+					Lift = World->SpawnActor<AOutpostLift>(FVector::ZeroVector, FRotator::ZeroRotator, SceneParams);
+					if (Lift)
+					{
+						Lift->InitializeLift(0, &GrayboxZoneMeshes);
+						if (World->GetNetMode() == NM_Standalone)
+						{
+							if (const UOutpostSaveSubsystem* Save = UOutpostSaveSubsystem::Find(this); Save && Save->HasFlag(TEXT("broodmother_dead")))
+							{
+								Lift->ActivateAfterBossDead();
+							}
+						}
+					}
+				}
+				else
+				{
+					// On NM_Client, hide the static graybox cabin boxes so the replicated server AOutpostLift cabin takes over cleanly.
+					if (const TArray<TObjectPtr<UStaticMeshComponent>>* StaticCabin = GrayboxZoneMeshes.Find(TEXT("nest_aufzug")))
+					{
+						for (UStaticMeshComponent* Comp : *StaticCabin)
+						{
+							if (Comp)
+							{
+								Comp->SetVisibility(false);
+								Comp->SetHiddenInGame(true);
+								Comp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+								Comp->SetCanEverAffectNavigation(false);
+							}
+						}
+					}
 				}
 			}
 			BuildNavigation(ComputeNavigationBounds());
