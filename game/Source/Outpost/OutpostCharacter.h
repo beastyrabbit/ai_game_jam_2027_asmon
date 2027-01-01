@@ -3,7 +3,9 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
 #include "OutpostData.h"
+#include "OutpostDeathUi.h"
 #include "OutpostItems.h"
+#include "OutpostRescue.h"
 #include "OutpostCharacter.generated.h"
 
 class AOutpostEnemy;
@@ -39,7 +41,35 @@ public:
 	virtual void OnRep_PlayerState() override;
 	virtual float TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent, class AController* EventInstigator, AActor* DamageCauser) override;
 
-	bool IsAlive() const { return Health > 0.f; }
+	bool IsAlive() const { return Health > 0.f && !IsDowned(); }
+	bool IsDowned() const { return RescueRepState.Phase == EOutpostDeathUiPhase::Downed || RescueRepState.Phase == EOutpostDeathUiPhase::DroneFlight || RescueRepState.Phase == EOutpostDeathUiPhase::SerumInject; }
+	bool IsSpawnProtected() const;
+	float GetSpawnProtectionRemaining() const;
+	const FOutpostRescueRepState& GetRescueRepState() const { return RescueRepState; }
+	/** Builds the FOutpostDeathUiState snapshot consumed by UOutpostDeathUiSubsystem (jam/menue ebb2ad5). */
+	bool BuildDeathUiState(FOutpostDeathUiState& OutState) const;
+	/** Server-only: updates replicated rescue state and updates camera/collision/tags/UI. */
+	void ApplyServerRescueState(const FOutpostRescueRepState& NewState);
+	/** Server-only: stands the downed character back up with HealthFraction of MaxHealth and ProtectionSeconds immunity. */
+	void CompleteReviveAtLocation(
+		const FVector& StandUpLocation,
+		float HealthFraction,
+		float ProtectionSeconds,
+		bool bUsedSerum,
+		const FString& RevivedByAllyName = FString());
+	/** Records an incoming damage hit for the I6b death screen (fatal hit + up to 2 prior hits). */
+	void RecordIncomingHit(FName AttackerTypeId, FName AttackId, float Damage);
+
+	UFUNCTION(Server, Reliable)
+	void ServerRequestSendDrone();
+	UFUNCTION(Server, Unreliable)
+	void ServerUpdateDroneControl(float Forward, float SteerYaw, float Vertical, bool bBoost);
+	UFUNCTION(Server, Reliable)
+	void ServerToggleDroneAutopilot();
+	UFUNCTION(Server, Reliable)
+	void ServerSetDroneSerumHold(bool bHolding);
+	UFUNCTION(Server, Reliable)
+	void ServerAllyReviveStep(AOutpostCharacter* DownedTarget, float DeltaSeconds);
 	bool IsDodging() const;
 	bool IsProne() const;
 	bool IsClimbing() const;
@@ -176,6 +206,15 @@ private:
 	void AdjustSensitivityStep(int32 DeltaSlider);
 	UFUNCTION()
 	void OnRep_Health();
+	UFUNCTION()
+	void OnRep_RescueRepState();
+	void BindDeathUiDelegates();
+	void UnbindDeathUiDelegates();
+	void PushDeathUiState();
+	void UpdateRescueCameraAndCollision();
+	void HandleCharacterDownedOnServer();
+	void TickDroneControls(APlayerController* Player, float DeltaSeconds);
+	void TickTeammateReviveAttempt(APlayerController* Player, float DeltaSeconds);
 
 	void StartFire();
 	void StopFire() { bTrigger = false; }
@@ -235,6 +274,8 @@ private:
 	UPROPERTY() TArray<TObjectPtr<USceneComponent>> WeaponModels;
 
 	UPROPERTY(ReplicatedUsing = OnRep_Health) float Health = 100.f;
+	UPROPERTY(ReplicatedUsing = OnRep_RescueRepState) FOutpostRescueRepState RescueRepState;
+	UPROPERTY(Replicated) double SpawnProtectionUntil = -100.0;
 	UPROPERTY(Replicated) int32 Kills = 0;
 	UPROPERTY(Replicated) uint8 WeaponIndex = 0;
 	/** For other players' screens. The owner and the server read it from the movement. */
@@ -299,6 +340,18 @@ private:
 	TArray<TPair<FName, FDelegateHandle>> RouterActionHandles;
 	FDelegateHandle InventoryChangedHandle;
 	TWeakObjectPtr<UOutpostInventoryComponent> BoundInventory;
+	FDelegateHandle DeathUiSendDroneHandle;
+	FDelegateHandle DeathUiAutopilotHandle;
+	FDelegateHandle DeathUiSerumHoldHandle;
+
+	struct FRecordedHitEntry
+	{
+		FOutpostDamageHitEntry Data;
+		double Timestamp = 0.0;
+	};
+	TArray<FRecordedHitEntry> RecentHits;
+	bool bDroneSerumHoldSent = false;
+	bool bPushedActiveDeathUi = false;
 
 	// Server only
 	double ServerShotCredit = 0.0;

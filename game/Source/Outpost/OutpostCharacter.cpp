@@ -9,12 +9,15 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
+#include "GameFramework/PlayerState.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "HAL/IConsoleManager.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Net/UnrealNetwork.h"
 #include "OutpostAudio.h"
+#include "OutpostDeathUi.h"
 #include "OutpostEnemy.h"
+#include "OutpostEnemyRules.h"
 #include "OutpostGameMode.h"
 #include "OutpostGraybox.h"
 #include "OutpostInputRouter.h"
@@ -23,6 +26,7 @@
 #include "OutpostLift.h"
 #include "OutpostMovement.h"
 #include "OutpostQuest.h"
+#include "OutpostRescue.h"
 #include "OutpostSession.h"
 #include "OutpostSettings.h"
 #include "OutpostShapes.h"
@@ -35,6 +39,7 @@ static TAutoConsoleVariable<int32> CVarView(TEXT("outpost.View"), 1, TEXT("0: te
 static TAutoConsoleVariable<int32> CVarSight(TEXT("outpost.Sight"), -1, TEXT("-1: use active weapon's mounted sight from inventory; >=0: test override index in weapons.json"));
 static TAutoConsoleVariable<int32> CVarAutopilotAim(TEXT("outpost.AutopilotAim"), 0, TEXT("With the autopilot: 1 keeps aiming"));
 static TAutoConsoleVariable<int32> CVarAutopilotStance(TEXT("outpost.AutopilotStance"), 0, TEXT("With the autopilot: 0 standing, 1 crouched, 2 prone"));
+static TAutoConsoleVariable<int32> CVarInstantRespawn(TEXT("outpost.InstantRespawn"), 0, TEXT("0 (default): I6b downed body + rescue drone; 1: legacy 2.5s instant respawn fallback for debug"));
 
 namespace
 {
@@ -93,6 +98,8 @@ void AOutpostCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	DOREPLIFETIME(AOutpostCharacter, Health);
+	DOREPLIFETIME(AOutpostCharacter, RescueRepState);
+	DOREPLIFETIME(AOutpostCharacter, SpawnProtectionUntil);
 	DOREPLIFETIME(AOutpostCharacter, Kills);
 	DOREPLIFETIME_CONDITION(AOutpostCharacter, WeaponIndex, COND_SkipOwner);
 	DOREPLIFETIME_CONDITION(AOutpostCharacter, bProneShown, COND_SkipOwner);
@@ -254,11 +261,20 @@ void AOutpostCharacter::BeginPlay()
 	if (IsLocallyControlled())
 	{
 		BindInputRouter();
+		BindDeathUiDelegates();
 	}
 }
 
 void AOutpostCharacter::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	if (HasAuthority())
+	{
+		if (UOutpostRescueSubsystem* RescueSub = UOutpostRescueSubsystem::Find(this))
+		{
+			RescueSub->CleanupForCharacter(this);
+		}
+	}
+	UnbindDeathUiDelegates();
 	UnbindInputRouter();
 	UnbindInventoryUpdates();
 	Super::EndPlay(EndPlayReason);
@@ -272,11 +288,14 @@ void AOutpostCharacter::PossessedBy(AController* NewController)
 	if (IsLocallyControlled())
 	{
 		BindInputRouter();
+		BindDeathUiDelegates();
+		PushDeathUiState();
 	}
 	else
 	{
 		ResetHeldInputs();
 		bProneWanted = false;
+		UnbindDeathUiDelegates();
 		UnbindInputRouter();
 	}
 }
@@ -288,8 +307,10 @@ void AOutpostCharacter::UnPossessed()
 	{
 		Movement()->ForceDismountFromLadder(false);
 	}
+	bDroneSerumHoldSent = false;
 	ResetHeldInputs();
 	bProneWanted = false;
+	UnbindDeathUiDelegates();
 	UnbindInputRouter();
 	Super::UnPossessed();
 }
@@ -300,11 +321,14 @@ void AOutpostCharacter::OnRep_Controller()
 	if (IsLocallyControlled())
 	{
 		BindInputRouter();
+		BindDeathUiDelegates();
+		PushDeathUiState();
 	}
 	else
 	{
 		ResetHeldInputs();
 		bProneWanted = false;
+		UnbindDeathUiDelegates();
 		UnbindInputRouter();
 	}
 }
@@ -322,6 +346,401 @@ void AOutpostCharacter::OnRep_Health()
 	{
 		ResetHeldInputs();
 		bProneWanted = false;
+	}
+}
+
+bool AOutpostCharacter::IsSpawnProtected() const
+{
+	return GetSpawnProtectionRemaining() > 0.f;
+}
+
+float AOutpostCharacter::GetSpawnProtectionRemaining() const
+{
+	const UWorld* World = GetWorld();
+	if (!World)
+	{
+		return 0.f;
+	}
+	return FMath::Max(0.f, static_cast<float>(SpawnProtectionUntil - World->GetTimeSeconds()));
+}
+
+bool AOutpostCharacter::BuildDeathUiState(FOutpostDeathUiState& OutState) const
+{
+	return UOutpostRescueSubsystem::BuildDeathUiStateForPlayer(this, GetController<APlayerController>(), OutState);
+}
+
+void AOutpostCharacter::BindDeathUiDelegates()
+{
+	if (DeathUiSendDroneHandle.IsValid() || DeathUiAutopilotHandle.IsValid() || DeathUiSerumHoldHandle.IsValid())
+	{
+		return;
+	}
+	if (UOutpostDeathUiSubsystem* DeathUi = UOutpostDeathUiSubsystem::Get(this))
+	{
+		DeathUiSendDroneHandle = DeathUi->OnRequestSendDrone.AddWeakLambda(this, [this]()
+		{
+			if (IsDowned())
+			{
+				ServerRequestSendDrone();
+			}
+		});
+		DeathUiAutopilotHandle = DeathUi->OnRequestToggleAutopilot.AddWeakLambda(this, [this]()
+		{
+			if (IsDowned())
+			{
+				ServerToggleDroneAutopilot();
+			}
+		});
+		DeathUiSerumHoldHandle = DeathUi->OnSerumHoldChanged.AddWeakLambda(this, [this](bool bHeld)
+		{
+			if (IsDowned() || bDroneSerumHoldSent)
+			{
+				bDroneSerumHoldSent = bHeld;
+				ServerSetDroneSerumHold(bHeld);
+			}
+		});
+	}
+}
+
+void AOutpostCharacter::UnbindDeathUiDelegates()
+{
+	if (UOutpostDeathUiSubsystem* DeathUi = UOutpostDeathUiSubsystem::Get(this))
+	{
+		if (DeathUiSendDroneHandle.IsValid())
+		{
+			DeathUi->OnRequestSendDrone.Remove(DeathUiSendDroneHandle);
+		}
+		if (DeathUiAutopilotHandle.IsValid())
+		{
+			DeathUi->OnRequestToggleAutopilot.Remove(DeathUiAutopilotHandle);
+		}
+		if (DeathUiSerumHoldHandle.IsValid())
+		{
+			DeathUi->OnSerumHoldChanged.Remove(DeathUiSerumHoldHandle);
+		}
+		if (bPushedActiveDeathUi)
+		{
+			DeathUi->ClearState();
+		}
+	}
+	DeathUiSendDroneHandle.Reset();
+	DeathUiAutopilotHandle.Reset();
+	DeathUiSerumHoldHandle.Reset();
+	bPushedActiveDeathUi = false;
+}
+
+void AOutpostCharacter::PushDeathUiState()
+{
+	if (!IsLocallyControlled())
+	{
+		return;
+	}
+	UOutpostDeathUiSubsystem* DeathUi = UOutpostDeathUiSubsystem::Get(this);
+	if (!DeathUi)
+	{
+		return;
+	}
+	FOutpostDeathUiState UiState;
+	if (!BuildDeathUiState(UiState))
+	{
+		return;
+	}
+	if (UiState.Phase == EOutpostDeathUiPhase::None)
+	{
+		if (bPushedActiveDeathUi)
+		{
+			DeathUi->ClearState();
+			bPushedActiveDeathUi = false;
+		}
+	}
+	else
+	{
+		DeathUi->SetState(UiState);
+		bPushedActiveDeathUi = true;
+	}
+}
+
+void AOutpostCharacter::RecordIncomingHit(FName AttackerTypeId, FName AttackId, float Damage)
+{
+	if (Damage <= 0.f)
+	{
+		return;
+	}
+	const double Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
+	FRecordedHitEntry Entry;
+	Entry.Data.AttackerTypeId = OutpostRescueRules::NormalizeAttackerTypeId(AttackerTypeId);
+	Entry.Data.AttackId = AttackId;
+	Entry.Data.DamageAmount = Damage;
+	Entry.Timestamp = Now;
+	RecentHits.Add(Entry);
+	if (RecentHits.Num() > 3)
+	{
+		RecentHits.RemoveAt(0, RecentHits.Num() - 3);
+	}
+}
+
+void AOutpostCharacter::UpdateRescueCameraAndCollision()
+{
+	const bool bDown = IsDowned();
+	if (bDown)
+	{
+		Tags.AddUnique(OutpostEnemyRules::DownedPlayerTag);
+	}
+	else
+	{
+		Tags.Remove(OutpostEnemyRules::DownedPlayerTag);
+	}
+
+	if (IsSpawnProtected())
+	{
+		Tags.AddUnique(OutpostEnemyRules::SerumProtectedTag);
+	}
+	else
+	{
+		Tags.Remove(OutpostEnemyRules::SerumProtectedTag);
+	}
+
+	if (UCapsuleComponent* Capsule = GetCapsuleComponent())
+	{
+		// Downed body stays visible on the floor without blocking allies, enemies or the rescue drone.
+		Capsule->SetCollisionResponseToChannel(ECC_Pawn, bDown ? ECR_Ignore : ECR_Block);
+	}
+	if (IsLocallyControlled())
+	{
+		if (APlayerController* PC = GetController<APlayerController>())
+		{
+			if (bDown && RescueRepState.ActiveDrone != nullptr)
+			{
+				if (PC->GetViewTarget() != RescueRepState.ActiveDrone)
+				{
+					PC->SetViewTargetWithBlend(RescueRepState.ActiveDrone, 0.25f);
+				}
+			}
+			else if (!bDown && PC->GetViewTarget() != this)
+			{
+				PC->SetViewTargetWithBlend(this, 0.20f);
+			}
+		}
+		PushDeathUiState();
+	}
+}
+
+void AOutpostCharacter::OnRep_RescueRepState()
+{
+	UpdateRescueCameraAndCollision();
+}
+
+void AOutpostCharacter::ApplyServerRescueState(const FOutpostRescueRepState& NewState)
+{
+	if (!HasAuthority())
+	{
+		return;
+	}
+	RescueRepState = NewState;
+	UpdateRescueCameraAndCollision();
+	ForceNetUpdate();
+}
+
+void AOutpostCharacter::CompleteReviveAtLocation(
+	const FVector& StandUpLocation,
+	float HealthFraction,
+	float ProtectionSeconds,
+	bool bUsedSerum,
+	const FString& RevivedByAllyName)
+{
+	if (!HasAuthority())
+	{
+		return;
+	}
+	if (IsClimbing())
+	{
+		Movement()->ForceDismountFromLadder(false);
+	}
+	const double Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
+	Health = FMath::Clamp(MaxHealth * HealthFraction, 1.f, MaxHealth);
+	SpawnProtectionUntil = Now + FMath::Max(0.f, ProtectionSeconds);
+	bServerReloadPending = false;
+	bHasLastDamageOrigin = false;
+	bDroneSerumHoldSent = false;
+	RecentHits.Reset();
+	RescueRepState = FOutpostRescueRepState();
+	RescueRepState.Phase = ProtectionSeconds > 0.f ? EOutpostDeathUiPhase::RevivedProtection : EOutpostDeathUiPhase::None;
+	RescueRepState.RevivedByAllyName = bUsedSerum ? FString() : RevivedByAllyName;
+
+	TeleportTo(StandUpLocation, GetActorRotation(), false, true);
+	UpdateRescueCameraAndCollision();
+	ForceNetUpdate();
+}
+
+void AOutpostCharacter::HandleCharacterDownedOnServer()
+{
+	if (!HasAuthority())
+	{
+		return;
+	}
+	bServerReloadPending = false;
+	ResetHeldInputs();
+	bProneWanted = false;
+
+	if (CVarInstantRespawn.GetValueOnGameThread() == 0)
+	{
+		if (UOutpostRescueSubsystem* RescueSub = UOutpostRescueSubsystem::Find(this))
+		{
+			const double Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
+			FOutpostDamageHitEntry KillingHit;
+			TArray<FOutpostDamageHitEntry> PriorHits;
+			if (!RecentHits.IsEmpty())
+			{
+				KillingHit = RecentHits.Last().Data;
+				KillingHit.SecondsBeforeDeath = 0.f;
+				for (int32 i = RecentHits.Num() - 2; i >= 0 && PriorHits.Num() < 2; --i)
+				{
+					FOutpostDamageHitEntry Entry = RecentHits[i].Data;
+					Entry.SecondsBeforeDeath = FMath::Max(0.f, static_cast<float>(Now - RecentHits[i].Timestamp));
+					PriorHits.Insert(MoveTemp(Entry), 0);
+				}
+			}
+			RescueSub->NotifyCharacterDowned(this, KillingHit, PriorHits);
+			return;
+		}
+	}
+
+	// Debug fallback when outpost.InstantRespawn=1.
+	FTimerHandle Handle;
+	GetWorldTimerManager().SetTimer(Handle, this, &AOutpostCharacter::Respawn, RespawnSeconds, false);
+}
+
+void AOutpostCharacter::ServerRequestSendDrone_Implementation()
+{
+	if (!IsDowned())
+	{
+		return;
+	}
+	if (UOutpostRescueSubsystem* RescueSub = UOutpostRescueSubsystem::Find(this))
+	{
+		RescueSub->RequestSendDroneForCharacter(this);
+	}
+}
+
+void AOutpostCharacter::ServerUpdateDroneControl_Implementation(float Forward, float SteerYaw, float Vertical, bool bBoost)
+{
+	if (!IsDowned())
+	{
+		return;
+	}
+	if (AOutpostRescueDrone* Drone = RescueRepState.ActiveDrone.Get())
+	{
+		if (Drone->GetOwningCharacter() == this)
+		{
+			Drone->SetServerFlightInput(Forward, SteerYaw, Vertical, bBoost);
+		}
+	}
+}
+
+void AOutpostCharacter::ServerToggleDroneAutopilot_Implementation()
+{
+	if (!IsDowned())
+	{
+		return;
+	}
+	if (AOutpostRescueDrone* Drone = RescueRepState.ActiveDrone.Get())
+	{
+		if (Drone->GetOwningCharacter() == this)
+		{
+			Drone->SetServerAutopilot(!Drone->IsAutopilotActive());
+		}
+	}
+}
+
+void AOutpostCharacter::ServerSetDroneSerumHold_Implementation(bool bHolding)
+{
+	if (!IsDowned())
+	{
+		return;
+	}
+	if (AOutpostRescueDrone* Drone = RescueRepState.ActiveDrone.Get())
+	{
+		if (Drone->GetOwningCharacter() == this)
+		{
+			Drone->SetServerSerumHold(bHolding);
+		}
+	}
+}
+
+void AOutpostCharacter::ServerAllyReviveStep_Implementation(AOutpostCharacter* DownedTarget, float DeltaSeconds)
+{
+	if (!IsAlive() || !DownedTarget || !DownedTarget->IsDowned())
+	{
+		return;
+	}
+	if (UOutpostRescueSubsystem* RescueSub = UOutpostRescueSubsystem::Find(this))
+	{
+		const FString HelperName = GetPlayerState() ? GetPlayerState()->GetPlayerName() : TEXT("Ally");
+		RescueSub->ServerTickAllyRevive(this, HelperName, DownedTarget, FMath::Clamp(DeltaSeconds, 0.f, 0.25f));
+	}
+}
+
+void AOutpostCharacter::TickDroneControls(APlayerController* Player, float DeltaSeconds)
+{
+	if (!Player || !IsDowned() || !RescueRepState.ActiveDrone)
+	{
+		if (bDroneSerumHoldSent)
+		{
+			bDroneSerumHoldSent = false;
+			ServerSetDroneSerumHold(false);
+		}
+		return;
+	}
+	// Keyboard (rebindable via OutpostInputRouter): MoveForward/MoveBack fly, MoveLeft/MoveRight or mouse steer,
+	// Sprint boost, Jump/Crouch vertical. Controller: RT fly, left stick steer (Y autopilot & A hold serum via OutpostDeathUi).
+	float Forward = 0.f;
+	float Steer = 0.f;
+	float Vertical = 0.f;
+	bool bBoost = false;
+
+	if (const UOutpostInputRouter* Router = UOutpostInputRouter::Get(this))
+	{
+		const FVector2f CombinedMove = Router->GetCombinedMoveInput();
+		Forward += CombinedMove.X;
+		Steer += CombinedMove.Y;
+		if (Router->GetRightTriggerAxis() > 0.1f) { Forward += Router->GetRightTriggerAxis(); }
+		if (Router->GetLeftTriggerAxis() > 0.1f) { Forward -= Router->GetLeftTriggerAxis(); }
+		bBoost = Router->IsActionActive(FName(TEXT("Sprint")));
+		if (Router->IsActionActive(FName(TEXT("Jump")))) { Vertical += 1.f; }
+		if (Router->IsActionActive(FName(TEXT("Crouch")))) { Vertical -= 1.f; }
+	}
+	if (Player->IsInputKeyDown(EKeys::Gamepad_RightTrigger)) { Forward = FMath::Max(Forward, 1.f); }
+	if (Player->IsInputKeyDown(EKeys::SpaceBar)) { Vertical = FMath::Max(Vertical, 1.f); }
+	if (Player->IsInputKeyDown(EKeys::LeftControl)) { Vertical = FMath::Min(Vertical, -1.f); }
+
+	float MouseX = 0.f, MouseY = 0.f;
+	Player->GetInputMouseDelta(MouseX, MouseY);
+	Steer = FMath::Clamp(Steer + MouseX * 0.45f, -1.f, 1.f);
+
+	ServerUpdateDroneControl(FMath::Clamp(Forward, -1.f, 1.f), Steer, FMath::Clamp(Vertical, -1.f, 1.f), bBoost);
+}
+
+void AOutpostCharacter::TickTeammateReviveAttempt(APlayerController* Player, float DeltaSeconds)
+{
+	if (!Player || !IsAlive() || !GetWorld())
+	{
+		return;
+	}
+	const UOutpostInputRouter* Router = UOutpostInputRouter::Get(this);
+	const bool bHoldUse = (Router && Router->IsActionActive(FName(TEXT("Use")))) || Player->IsInputKeyDown(EKeys::E);
+	if (!bHoldUse)
+	{
+		return;
+	}
+	for (TActorIterator<AOutpostCharacter> It(GetWorld()); It; ++It)
+	{
+		AOutpostCharacter* Other = *It;
+		if (Other && Other != this && Other->IsDowned()
+			&& FVector::Dist(Other->GetActorLocation(), GetActorLocation()) <= OutpostRescueRules::AllyReviveRangeCm)
+		{
+			ServerAllyReviveStep(Other, DeltaSeconds);
+			break;
+		}
 	}
 }
 
@@ -1014,11 +1433,26 @@ void AOutpostCharacter::SetupPlayerInputComponent(UInputComponent* Input)
 void AOutpostCharacter::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	// Keep OutpostEnemyRules::SerumProtectedTag strictly synchronized with the 3 s post-revive timer.
+	if (!IsSpawnProtected() && Tags.Contains(OutpostEnemyRules::SerumProtectedTag))
+	{
+		Tags.Remove(OutpostEnemyRules::SerumProtectedTag);
+	}
 	if (IsLocallyControlled())
 	{
 		APlayerController* Player = GetController<APlayerController>();
-		if (Player && IsAlive())
+		if (Player && IsDowned())
 		{
+			TickDroneControls(Player, DeltaSeconds);
+			PushDeathUiState();
+		}
+		else if (Player && IsAlive())
+		{
+			if (IsSpawnProtected() || bPushedActiveDeathUi)
+			{
+				PushDeathUiState();
+			}
+			TickTeammateReviveAttempt(Player, DeltaSeconds);
 			const UOutpostInputRouter* Router = UOutpostInputRouter::Get(this);
 			const UOutpostSettings* Settings = UOutpostSettings::Get(this);
 
@@ -2026,11 +2460,31 @@ float AOutpostCharacter::GetHurtAge() const
 float AOutpostCharacter::TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser)
 {
 	const float Actual = Super::TakeDamage(DamageAmount, DamageEvent, EventInstigator, DamageCauser);
-	if (!HasAuthority() || !IsAlive() || Actual <= 0.f)
+	if (!HasAuthority() || !IsAlive() || IsSpawnProtected() || Actual <= 0.f)
 	{
 		return 0.f;
 	}
 	const double Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
+	FName AttackerEnemyId = NAME_None;
+	FName AttackerAttackId = NAME_None;
+	if (const AOutpostEnemy* EnemyCauser = Cast<AOutpostEnemy>(DamageCauser))
+	{
+		AttackerEnemyId = FName(*EnemyCauser->Def().Id);
+	}
+	else if (EventInstigator)
+	{
+		if (const AOutpostEnemy* InstEnemy = Cast<AOutpostEnemy>(EventInstigator->GetPawn()))
+		{
+			AttackerEnemyId = FName(*InstEnemy->Def().Id);
+		}
+	}
+	const bool bAlreadyRecordedThisTick = AttackerEnemyId.IsNone()
+		&& !RecentHits.IsEmpty()
+		&& FMath::Abs(Now - RecentHits.Last().Timestamp) < 0.05;
+	if (!bAlreadyRecordedThisTick)
+	{
+		RecordIncomingHit(AttackerEnemyId, AttackerAttackId, Actual);
+	}
 	Health = FMath::Max(0.f, Health - Actual);
 	HurtTime = Now;
 	if (IsClimbing())
@@ -2053,11 +2507,7 @@ float AOutpostCharacter::TakeDamage(float DamageAmount, struct FDamageEvent cons
 	ClientHurt(Origin);
 	if (!IsAlive())
 	{
-		bServerReloadPending = false;
-		ResetHeldInputs();
-		bProneWanted = false;
-		FTimerHandle Handle;
-		GetWorldTimerManager().SetTimer(Handle, this, &AOutpostCharacter::Respawn, RespawnSeconds, false);
+		HandleCharacterDownedOnServer();
 	}
 	return Actual;
 }
@@ -2066,7 +2516,7 @@ void AOutpostCharacter::ServerBitten_Implementation(AOutpostEnemy* Enemy)
 {
 	const double Now = GetWorld()->GetTimeSeconds();
 	// Only a bite that the server itself announced counts, once, from nearby, with clear line of sight.
-	if (!Enemy || !Enemy->IsAlive() || Enemy->IsInvulnerable() || !IsAlive()
+	if (!Enemy || !Enemy->IsAlive() || Enemy->IsInvulnerable() || !IsAlive() || IsSpawnProtected()
 		|| FMath::Abs(Now - Enemy->LastBiteTime) > 0.6
 		|| FVector::Dist(Enemy->GetActorLocation(), GetActorLocation()) > Enemy->GetEffectiveAttackRange() + 350.f
 		|| !Enemy->HasAttackLineOfSight(this))
@@ -2074,7 +2524,9 @@ void AOutpostCharacter::ServerBitten_Implementation(AOutpostEnemy* Enemy)
 		return;
 	}
 	Enemy->LastBiteTime = -100.0;
-	Health = FMath::Max(0.f, Health - Enemy->GetEffectiveAttackDamage());
+	const float BiteDamage = Enemy->GetEffectiveAttackDamage();
+	RecordIncomingHit(FName(*Enemy->Def().Id), FName(TEXT("bite")), BiteDamage);
+	Health = FMath::Max(0.f, Health - BiteDamage);
 	HurtTime = Now;
 	if (IsClimbing())
 	{
@@ -2087,11 +2539,7 @@ void AOutpostCharacter::ServerBitten_Implementation(AOutpostEnemy* Enemy)
 	ClientHurt(Enemy->GetActorLocation());
 	if (!IsAlive())
 	{
-		bServerReloadPending = false;
-		ResetHeldInputs();
-		bProneWanted = false;
-		FTimerHandle Handle;
-		GetWorldTimerManager().SetTimer(Handle, this, &AOutpostCharacter::Respawn, RespawnSeconds, false);
+		HandleCharacterDownedOnServer();
 	}
 }
 
