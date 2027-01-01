@@ -42,3 +42,12 @@ if [[ "$stage" == film || "$stage" == all ]]; then
     run_blender "$root/world/brut.blend" -P "$here/within.py" -- "$out" film
     nice -n 15 ffmpeg -loglevel error -framerate 15 -i "$out/drop/%04d.png" -frames:v 36 -c:v libx264 -threads 4 -pix_fmt yuv420p -crf 15 -movflags +faststart -an -y "$root/brutmutter-04.mp4"
 fi
+if [[ "$stage" == budget ]]; then
+    mkdir -p "$root/lite"
+    cp "$here/Mater.blend" "$root/lite/"
+    run_blender "$root/world/brut.blend" -P "$here/within.py" -- "$root/lite" budget
+    run_blender -P "$here/check_budget.py" -- "$root/lite"
+    for view in {entrance,cave}{original,front,baked}; do
+        nice -n 15 cwebp -quiet -q 95 -metadata none "$root/lite/$view.png" -o "$root/brutmutter-04-$view.webp"
+    done
+fi

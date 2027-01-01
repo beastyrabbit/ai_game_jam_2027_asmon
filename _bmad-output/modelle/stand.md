@@ -2,6 +2,29 @@
 
 Stand 2. Januar 2027. Ob ein Modell gut aussieht, entscheidet der User. Für Spare sind der Grundkörper und drei vollständige Rüstungen und drei weitere Einzelteile zum Mischen bereit.
 
+## Brutmutter 04 · Eileib mit einer oder keiner durchscheinenden Lage
+
+| Blick aus 1,70 m Höhe | Original | Nur Haut | Ganz geschlossen |
+| --- | --- | --- | --- |
+| Seitlich | [Bild](bilder/brutmutter-04-caveoriginal.webp) | [Bild](bilder/brutmutter-04-cavefront.webp) | [Bild](bilder/brutmutter-04-cavebaked.webp) |
+| Eingang | [Bild](bilder/brutmutter-04-entranceoriginal.webp) | [Bild](bilder/brutmutter-04-entrancefront.webp) | [Bild](bilder/brutmutter-04-entrancebaked.webp) |
+
+[Materialbibliothek](../../art-source/beetles/brood/MaterBudget.blend) · [Zuordnung und Formeln für Unreal](../../art-source/export/mater/MaterBudget.json) · [Maske](../../art-source/export/mater/T_Mater_Clutch.png)
+
+Für die Nähe bevorzugt `front`. Nur die Außenseite der Haut lässt Licht durch. Alle Eier einschließlich des Eis zwischen den Greifern nutzen die Helligkeit aus `Wear.A`, Randfarbe und ein warmes Leuchten. Die Innenkörper und Kerne bleiben undurchsichtig. Auch Horn, Elfenbein und Harz verwenden keine Durchsicht mehr. Für Entfernung und niedrige Grafik `baked`. Die Verteilung der 178 Eier wird entlang der Flächennormalen mit dem Abstand und der Rundung des nächsten Eis verrechnet. Die Haut erhält damit die Tiefe als Farbe und Leuchten. Beim Bewegen der Kamera bleiben diese Eier auf der Haut stehen. Die feinen Fasern verwenden weiter `T_Mater_Lace`.
+
+Die fünf Ersetzungen pro Variante über die Materialnamen aus der JSON vornehmen. Zwischen den beiden Stufen wechselt nur die Haut. Die neue 512 × 512 große Maske linear laden, UV0 mit der angegebenen Skalierung und Verschiebung verwenden. Die V-Achse ist in der Unreal-Formel schon gespiegelt. Die FBX, alle 55 Knochen, 19 Bewegungen und zwölf Plätze bleiben gleich. Die verdeckten Innenteile bleiben im Modell. Die Einsparung betrifft das mehrfache Zeichnen durchscheinender Flächen. Zusätzlich vor dem Packen 163.708 Byte für die Maske und 1.894 Byte für die Zuordnung. Die Bibliothek bleibt bei den Quellen. Das Erstellen der Materialien und die Zeitmessung in Unreal 5.9 stehen aus.
+
+Neubau aus dem Projektordner mit der Originalhöhle aus dem unten genannten Weltstand.
+
+```sh
+bash art-source/beetles/brood/queen.sh /tmp/mater04 world
+```
+
+```sh
+bash art-source/beetles/brood/queen.sh /tmp/mater04 budget
+```
+
 ## Brutmutter 04 · Hängende Seidenmantis und Landung
 
 [Im Eingang](bilder/brutmutter-04-entrance.webp) · [Seitlich in der Höhle](bilder/brutmutter-04-cave.webp) · [Sturzfilm](brutmutter-04.mp4) · [Hängend](bilder/brutmutter-04-hanging.webp) · [Seite](bilder/brutmutter-04-profile.webp) · [Schräg vorn](bilder/brutmutter-04-whole.webp) · [Vorn](bilder/brutmutter-04-frontal.webp) · [Oben](bilder/brutmutter-04-overhead.webp)

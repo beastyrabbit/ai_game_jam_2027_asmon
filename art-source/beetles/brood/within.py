@@ -134,6 +134,16 @@ if "film" in sys.argv:
         bpy.ops.render.render(write_still=True)
     sys.exit(0)
 
+variants = {"": list(ob.data.materials)}
+if "budget" in sys.argv:
+    import budget
+
+    variants = budget.build(out, ob)
+    scene.cycles.samples = 8 if quick else 18
+    scene.render.resolution_x = 1120 if quick else 1600
+    scene.render.resolution_y = 630 if quick else 900
+    scene.render.use_persistent_data = True
+
 for name, pos, focus, lens in [
     ("entrance", (-18.6, 0, 1.7), (-6.3, 0, 11.8), 20),
     ("cave", (-5, 15, 1.7), (-1, 0, 11.2), 16),
@@ -141,5 +151,10 @@ for name, pos, focus, lens in [
     cam.location = center + V(pos)
     cam.rotation_euler = (V(focus) - V(pos)).to_track_quat("-Z", "Y").to_euler()
     cam.data.lens = lens
-    scene.render.filepath = str(out / (name + ".png"))
-    bpy.ops.render.render(write_still=True)
+    if "budget" in sys.argv and quick and name == "entrance":
+        continue
+    for variant, materials in variants.items():
+        for i, mat in enumerate(materials):
+            ob.data.materials[i] = mat
+        scene.render.filepath = str(out / (name + variant + ".png"))
+        bpy.ops.render.render(write_still=True)

@@ -1,0 +1,68 @@
+{
+  "meshes": "SK_Mater_LOD[0-3]",
+  "slots": [
+    "M_Silk_Ivory",
+    "M_Silk_Horn",
+    "M_Silk_Membrane",
+    "M_Silk_Amber",
+    "M_Silk_Eye",
+    "M_Silk_Pupil",
+    "M_Silk_Resin",
+    "M_Mater_Veil",
+    "M_Mater_Capsule",
+    "M_Mater_Larva",
+    "M_Mater_Filament",
+    "M_Mater_Heart"
+  ],
+  "overrides": {
+    "front": {
+      "M_Silk_Ivory": "M_Silk_Ivory_Solid",
+      "M_Silk_Horn": "M_Silk_Horn_Solid",
+      "M_Silk_Resin": "M_Silk_Resin_Solid",
+      "M_Mater_Veil": "M_Mater_Veil_Front",
+      "M_Mater_Capsule": "M_Mater_Capsule_Solid"
+    },
+    "baked": {
+      "M_Silk_Ivory": "M_Silk_Ivory_Solid",
+      "M_Silk_Horn": "M_Silk_Horn_Solid",
+      "M_Silk_Resin": "M_Silk_Resin_Solid",
+      "M_Mater_Veil": "M_Mater_Veil_Baked",
+      "M_Mater_Capsule": "M_Mater_Capsule_Solid"
+    }
+  },
+  "defaults": {
+    "blend": "Opaque",
+    "transmission": 0
+  },
+  "M_Mater_Veil_Front": {
+    "blend": "Translucent",
+    "two_sided": false,
+    "opacity": "saturate(0.27 + 0.285*Lace.g + 0.59*Lace.r + 0.59*rim)"
+  },
+  "M_Mater_Capsule_Solid": {
+    "base": "lerp(lerp((0.054,0.014,0.004),(1,0.39,0.009),Wear.a),(0.52,0.22,0.053),rim)",
+    "emissive": "base * (0.42 + 1.21*Wear.a)"
+  },
+  "M_Mater_Veil_Baked": {
+    "two_sided": false,
+    "texture": "T_Mater_Clutch.png",
+    "srgb": false,
+    "channel": "R",
+    "address": "wrap",
+    "ue_uv0_scale": 0.5,
+    "ue_uv0_add": [
+      -0.20120000000000005,
+      0.9759999999999991
+    ],
+    "base": "lerp(lerp((0.038,0.015,0.008),(0.73,0.21,0.028),Clutch.r),Veil.base,Front.opacity)",
+    "emissive": "(2.1,0.71,0.06) * Clutch.r * (1-Front.opacity)"
+  },
+  "rim": "1 - pow(saturate(abs(dot(N,V))),0.72)",
+  "Veil": {
+    "base": "lerp((0.118,0.075,0.043),(0.85,0.77,0.57),Lace.r)",
+    "roughness": "0.108 + 0.19*Lace.g",
+    "coat": 0.48,
+    "coat_roughness": 0.12
+  },
+  "Lace": "T_Mater_Lace at original UV0, linear"
+}
