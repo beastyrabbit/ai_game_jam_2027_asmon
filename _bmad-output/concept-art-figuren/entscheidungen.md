@@ -108,3 +108,7 @@ Beide Vorschläge sind noch nicht vom Nutzer bestätigt.
 ## Kluges Volk · erster Vergleich
 
 [Oben Hirten, unten Schützen](volk-01.webp). Die Kürzel gelten nur für diesen Bogen. A verbindet die Fühler der Käfer mit Plattenrüstung. B verbindet eine breite Kopfform und Kiemenfalten mit oxidiertem Metall. C trägt Pilze und Borke, der baumartige Kopf ist vor einer Weiterverwendung zu überarbeiten. Vorschlag B wegen der erkennbar selbst gefertigten Ausrüstung und des markanten Umrisses. Beim Hirten sind die leuchtenden Behälter als verwundbare Quelle der Wiederbelebung gedacht. Auswahl und endgültige Prüfung der Eigenständigkeit offen.
+
+## Rückmeldung zum klugen Volk
+
+Die Waffen gefallen dem Nutzer. A, B und C waren Alternativen für ein Volk. Die Zahl der intelligenten Völker bleibt offen. Vorschlag für alle Hirten: genau eine leuchtende Kapsel als verwundbare Energiequelle für die Wiederbelebung. B ist eher krötenartig und soll weiter ausgearbeitet werden.

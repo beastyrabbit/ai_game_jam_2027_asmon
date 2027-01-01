@@ -46,3 +46,7 @@ Codex (gpt-6.3-astra) für Gruppen, Lebensräume, weitere Artenideen, Bildanweis
 ## Kluges Volk 01
 
 Codex (gpt-6.3-astra) für die Dokumentation der Gegnerzahl, drei Gestaltungsvorschläge, [Bildanweisung](volk-01.txt) und Sichtprüfung. Eine Anfrage über CLIProxyAPI mit gpt-image-2.6-sunburst, high. Ein [Bogen](volk-01.webp) mit sechs Entwürfen, 1536 × 1024. Pillow für WebP. Keine fremden Assets oder Bildvorlagen.
+
+## Läufer A1 und Waffen
+
+Codex (gpt-6.3-astra), Pillow für Ausschnitte, Trennung, WebP und Korrektur der verdeckten Füße vorn und hinten. CLIProxyAPI mit gpt-image-2.6-sunburst, high. Eine Anfrage für A1, ein Bogen aus eigener Vorlage arten-02.webp. Je eine Anfrage für Sturmgewehr und Dienstpistole mit eigenem Ausschnitt aus trupp-06.png, beide HTTP 400, keine Waffenbilder. Prompts im jeweiligen Unterordner von 3d. Keine fremden Assets. Spare, A4 und Porter hier nur vorbereitet, keine Anfrage.
