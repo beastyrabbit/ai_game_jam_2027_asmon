@@ -6,7 +6,7 @@ from PIL import Image
 
 dest = Path(__file__).resolve().parents[1] / "export/plants"
 rng = np.random.default_rng(42)
-n = 512
+n = 1024
 y, x = np.mgrid[0:n, 0:n] / (n - 1)
 t = (1 - y - 0.025) / 0.95
 s = (x - 0.025) / 0.95
@@ -34,7 +34,7 @@ def paint(low, mid, high, v, z):
     return np.dstack((low * (1 - a) + mid * (a - b) + high * b, 255 * np.clip(z, 0, 1)))
 
 
-grain = noise(512, 512)
+grain = noise(n, n)
 warp = noise(10, 8)
 cloud = noise(30, 26) * 0.08 + noise(90, 85) * 0.05 + grain * 0.035
 p = s + 0.011 * warp + 0.003 * noise(22, 16)
@@ -96,8 +96,18 @@ moss = paint(
     [23, 26, 17],
     [118, 126, 37],
     [239, 208, 78],
-    0.94 + 0.28 * warp + cloud * 2 + 0.13 * np.sin(25 * s),
-    0.51 + cloud,
+    1.01
+    + 0.19 * warp
+    + cloud * 1.6
+    + 0.15 * np.sin(25 * s)
+    - 0.55 * line(s - 0.5, 0.04)
+    + 0.33 * line(s - 0.5, 0.01)
+    - 0.29 * repeat(22 * t - 5 * abs(s - 0.5) + 0.086 * warp, 0.085)
+    + 0.41 * line(abs(s - 0.5) - 0.46, 0.045),
+    0.51
+    + cloud
+    + 0.24 * line(s - 0.5, 0.036)
+    + 0.09 * repeat(22 * t - 5 * abs(s - 0.5) + 0.086 * warp, 0.085),
 )
 teal = paint(
     [9, 29, 39],
@@ -133,6 +143,33 @@ rust = paint(
 )
 
 
+def photo(name):
+    image = Image.open(Path(__file__).parent / "photos" / (name + "_1k.png")).convert(
+        "L"
+    )
+    value = np.asarray(image, dtype=float)
+    return (value - value.mean()) / value.std()
+
+
+wood = photo("bark_willow_diff")
+relief = photo("bark_willow_disp")
+bark = paint(
+    [14, 11, 19],
+    [99, 62, 43],
+    [232, 164, 92],
+    0.86 + 0.28 * wood + 0.13 * relief + 0.4 * ridges - 0.24 * cracks,
+    0.49 + 0.17 * relief + 0.045 * wood - 0.15 * cracks,
+)
+rock = photo("rock_face_03_diff")
+stone = paint(
+    [17, 14, 24],
+    [85, 70, 72],
+    [196, 135, 80],
+    0.81 + 0.42 * rock + 0.25 * repeat(t * 5 + 0.09 * warp, 0.065),
+    0.5 + 0.12 * rock,
+)
+
+
 def small(a):
     return a[::2, ::2]
 
@@ -145,7 +182,7 @@ islands = np.vstack(
                 small(teal),
                 np.hstack(
                     [
-                        small(purple)[:, :128],
+                        small(purple)[:, : n // 4],
                         np.vstack([stone[::4, ::4], rust[::4, ::4]]),
                     ]
                 ),
@@ -154,4 +191,4 @@ islands = np.vstack(
     ]
 )
 atlas = np.vstack([np.hstack([bark, leaf(True)]), np.hstack([islands, leaf(False)])])
-Image.fromarray(atlas.astype("uint8")).save(dest / "T_Wetland.png")
+Image.fromarray((atlas.astype("uint8") // 4) * 4).save(dest / "T_Wetland.png")

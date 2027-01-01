@@ -61,6 +61,10 @@ def check(path, expected):
             assert (
                 min(rgba[::4]) == 0 and max(rgba[::4]) > 0.94 and max(rgba[1::4]) == 1
             )
+        if name.startswith("SM_P_Harz"):
+            assert min(rgba[3::4]) == 0 and max(rgba[3::4]) == 1
+        if name.startswith("SM_P_Schleier"):
+            assert min(rgba[::4]) == 0 and max(rgba[::4]) == 1
         assert child(o, b"LayerElementUV")
     assert count == expected["collision"]
     assert expected["bytes"] == path.stat().st_size
@@ -75,17 +79,26 @@ blend = src / "Pflanzen.blend"
 assert os.fsencode(Path.home()) not in blend.read_bytes()
 bpy.ops.wm.open_mainfile(filepath=str(blend), load_ui=False)
 tex = bpy.data.images["T_Wetland.png"]
-assert tex.packed_file and tuple(tex.size) == (1024, 1024)
+assert tex.packed_file and tuple(tex.size) == (2048, 2048)
 out = src.parent / "export/plants"
 report = json.loads((docs / "models.json").read_text())
 for path in out.rglob("*.fbx"):
     check(path, report[path.stem])
 for name, record in json.loads((out / "plants.json").read_text()).items():
-    if name not in report:
-        continue
-    for level in range(3):
+    assert record["far"] in report
+    if record["number"] == 1:
+        capsules = [p for p in record["parts"] if p.get("kind") == "Harz"]
+        assert len(capsules) == 15
+        assert all(
+            p["pivot_cm"] == p["cm"] and p["suspension_cm"] > 0 for p in capsules
+        )
+    for level in range(3 if name in report else 1):
         suffix = "_LOD" + str(level)
-        actual = points[name + suffix]
+        actual = (
+            points[name + suffix]
+            if name in report
+            else [v.co for v in bpy.data.objects[name + "_source"].data.vertices]
+        )
         derived = []
         for part in record["parts"]:
             x, y, z = part["cm"]
@@ -101,3 +114,36 @@ for name, record in json.loads((out / "plants.json").read_text()).items():
         )
         assert error < 0.002, (name, level, error)
         print(name, level, error)
+
+# Approximate a moving 1.80 m capsule (radius 34 cm) by a swept vertical
+# segment. Test multiple complete straight paths through the root centre.
+from mathutils.bvhtree import BVHTree
+from math import cos, sin, pi
+
+for h in (1200, 1800, 2600):
+    prefix = f"UCX_SM_Schirmbaum_{h}_LOD0_"
+    vertices = []
+    faces = []
+    for ob in bpy.context.scene.objects:
+        if ob.name.startswith(prefix):
+            offset = len(vertices)
+            vertices.extend(v.co.copy() for v in ob.data.vertices)
+            faces.extend([offset + i for i in f.vertices] for f in ob.data.polygons)
+    assert vertices
+    tree = BVHTree.FromPolygons(vertices, faces)
+    routes = []
+    for degrees in range(0, 180, 3):
+        a = degrees * pi / 180
+        dx, dy = cos(a), sin(a)
+        # 40 cm is conservative for an 8 cm sampling grid and 34 cm radius.
+        for shift in range(-96, 97, 12):
+            if all(
+                tree.find_nearest((dx * t - dy * shift, dy * t + dx * shift, z), 40)[0]
+                is None
+                for t in range(-h // 4, h // 4 + 1, 8)
+                for z in range(34, 147, 8)
+            ):
+                routes.append((degrees, shift))
+                break
+    print("Paths", h, len(routes), routes[:5])
+    assert bool(routes) == (h != 1200)

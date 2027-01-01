@@ -54,7 +54,7 @@ class Shape:
             (0.375, 0, 0.125, 0.125),
         )[tile]
         self.uv.append((x + wid * (0.025 + 0.95 * u), y + ht * (0.025 + 0.95 * v)))
-        self.wind.append((w, float(tile in (1, 3, 4, 5, 6)), float(tile == 2), 1))
+        self.wind.append((w, float(tile in (1, 3, 4, 5, 6)), float(tile == 2), 0))
         return len(self.points) - 1
 
     def strip(self, rows):
@@ -75,10 +75,12 @@ class Shape:
             for u in grid(n):
                 a = tau * u
                 q = p + (cos(a) * axis + sin(a) * across) * r * (
-                    1 + 0.075 * sin(5 * a + 0.6 * i) + 0.055 * cos(3 * a) if bark else 1
+                    1 + 0.093 * sin(5 * a + 0.41 * i) + 0.055 * cos(3 * a)
+                    if bark
+                    else 1
                 )
                 if bark:
-                    q += d * (0.09 * r * sin(3 * a + i))
+                    q += d * (0.136 * r * sin(3 * a + 0.63 * i))
                 row.append(
                     self.point(q, tile, u, i / (len(path) - 1), wind[i] if wind else 0)
                 )
@@ -89,12 +91,60 @@ class Shape:
     def joint(self, p, d, r):
         if self.lod >= 2:
             return
-        self.tube(
-            [p + d * r * k for k in (-0.26, -0.07, 0.14, 0.24)],
-            [r, r * 1.25, r * 1.19, r * 0.94],
-            (8, 5)[self.lod],
-            bark=True,
-        )
+        if self.lod == 1 or r < 0.1:
+            self.tube(
+                [p + d * r * k for k in (-0.26, -0.07, 0.14, 0.24)],
+                [r, r * 1.25, r * 1.19, r * 0.94],
+                5 if self.lod else 17,
+                bark=True,
+            )
+            return
+        x = d.orthogonal().normalized()
+        y = d.cross(x)
+        rows = []
+        for z, rad in [
+            (-0.29, 0.89),
+            (-0.17, 1.08),
+            (-0.11, 1.17),
+            (-0.015, 1.23),
+            (0.054, 1.17),
+            (0.11, 1.2),
+            (0.19, 1.11),
+            (0.26, 0.9),
+        ]:
+            row = []
+            for u in grid(40):
+                a = tau * u
+                bulge = (
+                    0.057 * sin(5 * a + 3 * z)
+                    + 0.045 * sin(11 * a + z)
+                    + 0.042 * cos(3 * a)
+                )
+                ridge = (
+                    z
+                    + 0.115 * sin(3 * a + 0.3)
+                    + 0.052 * sin(7 * a + 0.49)
+                    + 0.019 * sin(18 * a + z)
+                )
+                q = p + r * ((x * cos(a) + y * sin(a)) * (rad + bulge) + d * ridge)
+                row.append(self.point(q, 0, u, 0.63 + 0.45 * z))
+            rows.append(row)
+        self.strip(rows)
+        if r > 0.1:
+            for j in range(17):
+                a = tau * j / 17
+                v = x * cos(a) + y * sin(a)
+                q = p + d * r * (0.115 * sin(3 * a + 0.3) + 0.052 * sin(7 * a + 0.49))
+                self.tube(
+                    [
+                        q + v * r * 1.07,
+                        q + v * r * 1.214,
+                        q + v * r * (1.25 + 0.064 * sin(7 * a)) + d * r * 0.077,
+                    ],
+                    [r * 0.1, r * 0.057, r * 0.009],
+                    5,
+                    bark=True,
+                )
 
     def root(self, h, a, stretch, tree):
         l = self.lod
@@ -110,11 +160,11 @@ class Shape:
                 + Z * h * (0.183 * (1 - t**1.72) - 0.016 * t**1.72)
             )
 
-        ts = grid((7, 4, 3, 2)[l])
+        ts = grid((14, 4, 3, 2)[l])
         self.tube(
             [curve(t) for t in ts],
             [r * (1.38 - 0.98 * t) for t in ts],
-            (7, 5, 4, 3)[l],
+            (13, 5, 4, 3)[l],
             bark=True,
         )
         for t in (0.23, 0.61) if l == 0 else ():
@@ -124,6 +174,23 @@ class Shape:
                 r * (1.4 - t),
             )
         if l == 0:
+            # Fibrous offshoots split near the point where a root enters the mud.
+            for j in range(5):
+                sign = (-1) ** j
+                a = 0.51 + 0.071 * j
+                root = curve(a)
+                end = (
+                    curve(1)
+                    + side * sign * r * (1.9 + 0.66 * j)
+                    - d * r * (0.4 + j * 0.44)
+                )
+                path = [
+                    root.lerp(end, t)
+                    + Z * (0.56 * r * sin(pi * t))
+                    + side * (r * 0.23 * sin(t * tau))
+                    for t in grid(6)
+                ]
+                self.tube(path, [r * 0.34 * (1.03 - t) for t in grid(6)], 5, bark=True)
             for k in (-1, 1):
                 self.tube(
                     [
@@ -142,8 +209,8 @@ class Shape:
     def fan(self):
         l = self.lod
         h, o, pos = 1, V(), fan_point
-        steps = (7, 5, 3, 2)[l]
-        across = (24, 10, 6, 4)[l]
+        steps = (13, 5, 3, 2)[l]
+        across = (48, 10, 6, 4)[l]
         ts = [0.065 + 0.935 * t for t in grid(steps)]
         self.strip(
             [
@@ -154,17 +221,42 @@ class Shape:
                 for t in ts
             ]
         )
-        for u in ((-1, -0.5, 0, 0.5, 1), (-1, 0, 1), (0,), (0,))[l]:
+        for u in (tuple(j / 4 for j in range(-4, 5)), (-1, 0, 1), (0,), (0,))[l]:
             if l == 3 and u == 0:
                 self.tube([o, pos(0.47, 0)], [h * 0.018, h * 0.006], 3)
                 continue
-            tt = grid((7, 5, 3)[l])
+            tt = grid((12, 5, 3)[l])
             self.tube(
                 [pos(t, u) - Z * h * 0.003 for t in tt],
                 [h * (0.021 if u == 0 else 0.006) * (0.99 - 0.91 * t) for t in tt],
                 (5 if u == 0 else 3),
                 wind=[t * t for t in tt],
             )
+
+        if l == 0:
+            for j in range(-4, 4):
+                for i in range(3):
+                    a = 0.32 + i * 0.19 + 0.036 * sin(j * 4)
+                    ts = grid(4)
+                    path = [pos(a + 0.14 * t, j / 4 + 0.21 * t) - Z * 0.001 for t in ts]
+                    self.tube(
+                        path,
+                        [0.00175 * (1.1 - t) for t in ts],
+                        3,
+                        wind=[(a + 0.14 * t) ** 2 for t in ts],
+                    )
+            for sign in (-1, 1):
+                ts = grid(10)
+                path = [
+                    pos(0.45 * t, sign * 0.53) - Z * 0.032 * sin(pi * t) for t in ts
+                ]
+                self.tube(
+                    path,
+                    [0.021 * (1.14 - t) for t in ts],
+                    7,
+                    wind=[(0.45 * t) ** 2 for t in ts],
+                    bark=True,
+                )
 
     def sail(self):
         o = V()
@@ -195,25 +287,57 @@ class Shape:
             return o + length * (d * x + b * y + Z * z)
 
         l = self.lod
-        ts = [0.012 + 0.985 * t for t in grid((20, 12, 8, 5)[l])]
+        ts = [0.012 + 0.985 * t for t in grid((38, 12, 8, 5)[l])]
         self.strip(
             [
                 [
                     self.point(pos(t, 2 * u - 1), 3, u, t, t * t)
-                    for u in reversed(grid((10, 6, 4, 2)[l]))
+                    for u in reversed(grid((18, 6, 4, 2)[l]))
                 ]
                 for t in ts
             ]
         )
         if l < 3:
             for u in ((-1, 0, 1), (0,), (0,))[l]:
-                tt = grid((16, 9, 6)[l])
+                tt = grid((30, 9, 6)[l])
                 self.tube(
                     [pos(t, u) for t in tt],
                     [length * (0.024 if u == 0 else 0.006) * (1.02 - t) for t in tt],
                     (6, 4, 3)[l],
                     wind=[t * t for t in tt],
                 )
+
+        if l == 0:
+            # Side veins grow out of the curved rib and reconnect to the edge.
+            for j in range(1, 10):
+                for sign in (-1, 1):
+                    a = 0.062 + j * 0.073 + 0.012 * sign
+                    ts = grid(10)
+                    vals = [a + min(0.21, (1 - a) * 0.91) * t**1.35 for t in ts]
+                    path = [pos(v, t * sign) for v, t in zip(vals, ts)]
+                    self.tube(
+                        path,
+                        [0.0065 * (1.09 - t) * (1 - a * 0.47) for t in ts],
+                        4,
+                        wind=[v * v for v in vals],
+                    )
+                    for u in (0.38, 0.65):
+                        tw = grid(4)
+                        tvals = [
+                            a
+                            + min(0.21, (1 - a) * 0.91) * (u + 0.13 * t) ** 1.35
+                            + 0.042 * t
+                            for t in tw
+                        ]
+                        path = [
+                            pos(v, sign * (u + 0.19 * t)) for v, t in zip(tvals, tw)
+                        ]
+                        self.tube(
+                            path,
+                            [0.0022 * (1.08 - t) for t in tw],
+                            3,
+                            wind=[v * v for v in tvals],
+                        )
 
     def mesh(self, name, scale):
         m = bpy.data.meshes.new(name)
@@ -311,16 +435,21 @@ def material():
     wire(col.outputs[0], sep.inputs[0])
     bump = add("Bump", -300, -10)
     bump.inputs["Strength"].default_value = 0.44
-    bump.inputs["Distance"].default_value = 1.6
+    bump.inputs["Distance"].default_value = 2.7
     wire(tex.outputs[1], bump.inputs["Height"])
     bs = nodes.get("Principled BSDF")
-    bs.inputs["Roughness"].default_value = 0.66
+    rough = add("Math", -290, -620)
+    rough.operation = "MULTIPLY_ADD"
+    rough.inputs[1].default_value = -0.46
+    rough.inputs[2].default_value = 0.63
+    wire(sep.outputs[2], rough.inputs[0])
+    wire(rough.outputs[0], bs.inputs["Roughness"])
     wire(tex.outputs[0], bs.inputs[0])
     wire(bump.outputs[0], bs.inputs["Normal"])
     wire(tex.outputs[0], bs.inputs["Emission Color"])
     glow = add("Math", -300, -460)
     glow.operation = "MULTIPLY"
-    glow.inputs[1].default_value = 0.85
+    glow.inputs[1].default_value = 1.38
     wire(sep.outputs[2], glow.inputs[0])
     wire(glow.outputs[0], bs.inputs["Emission Strength"])
     leaf = add("BsdfTranslucent", 180, -250)

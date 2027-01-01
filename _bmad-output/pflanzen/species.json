@@ -2,7 +2,7 @@
  "SM_Schirmbaum_1200": {
   "parts": 28,
   "triangles": [
-   7676,
+   41936,
    2380,
    1100,
    210
@@ -12,7 +12,7 @@
  "SM_Schirmbaum_1800": {
   "parts": 28,
   "triangles": [
-   7676,
+   41936,
    2380,
    1100,
    210
@@ -22,7 +22,7 @@
  "SM_Schirmbaum_2600": {
   "parts": 28,
   "triangles": [
-   7676,
+   41936,
    2380,
    1100,
    210
@@ -32,7 +32,7 @@
  "SM_Segelstaude_300": {
   "parts": 9,
   "triangles": [
-   4912,
+   24182,
    970,
    466,
    150
@@ -42,7 +42,7 @@
  "SM_Segelstaude_540": {
   "parts": 9,
   "triangles": [
-   4912,
+   24182,
    970,
    466,
    150
@@ -52,7 +52,7 @@
  "SM_Segelstaude_700": {
   "parts": 9,
   "triangles": [
-   4912,
+   24182,
    970,
    466,
    150
@@ -62,8 +62,8 @@
  "SM_Hohlstamm": {
   "parts": 57,
   "triangles": [
-   5142,
-   2436,
+   13050,
+   2634,
    1268,
    510
   ],
@@ -72,7 +72,7 @@
  "SM_Wickelbaum": {
   "parts": 20,
   "triangles": [
-   4320,
+   8080,
    1478,
    704,
    350
@@ -82,7 +82,7 @@
  "SM_Stufenstamm": {
   "parts": 19,
   "triangles": [
-   4554,
+   18636,
    1992,
    868,
    462
@@ -92,7 +92,7 @@
  "SM_Netzbogen": {
   "parts": 30,
   "triangles": [
-   1986,
+   2526,
    1080,
    626,
    330
@@ -102,8 +102,8 @@
  "SM_Segelbaum": {
   "parts": 12,
   "triangles": [
-   5224,
-   1102,
+   31862,
+   1300,
    526,
    162
   ],
@@ -122,7 +122,7 @@
  "SM_Blasenbusch": {
   "parts": 37,
   "triangles": [
-   2714,
+   2984,
    1376,
    772,
    518
@@ -132,7 +132,7 @@
  "SM_Tuerkisgabel": {
   "parts": 74,
   "triangles": [
-   4084,
+   4354,
    2464,
    1480,
    868
@@ -162,7 +162,7 @@
  "SM_Schieferbruch": {
   "parts": 8,
   "triangles": [
-   976,
+   1984,
    448,
    224,
    112
@@ -172,8 +172,8 @@
  "SM_Stelzknolle": {
   "parts": 23,
   "triangles": [
-   2458,
-   746,
+   8674,
+   812,
    396,
    268
   ],
@@ -212,8 +212,8 @@
  "SM_Schuppenbusch": {
   "parts": 42,
   "triangles": [
-   2946,
-   1356,
+   5672,
+   1422,
    552,
    222
   ],
@@ -222,8 +222,8 @@
  "SM_Rostkonsole": {
   "parts": 17,
   "triangles": [
-   1606,
-   760,
+   16612,
+   1156,
    388,
    202
   ],
@@ -232,8 +232,8 @@
  "SM_Kriechwurzel": {
   "parts": 41,
   "triangles": [
-   2530,
-   1360,
+   13704,
+   1624,
    724,
    430
   ],
@@ -262,31 +262,61 @@
  "SM_Zwillingskrone": {
   "parts": 36,
   "triangles": [
-   3006,
-   1416,
+   16588,
+   1746,
    752,
    242
   ],
   "family": "Zwillingskrone"
  },
  "SM_Schleierbaum": {
-  "parts": 80,
+  "parts": 141,
   "triangles": [
-   6080,
-   2498,
-   1364,
-   598
+   79028,
+   11456,
+   2924,
+   1020
   ],
   "family": "Schleierbaum"
  },
  "SM_Windtreppe": {
   "parts": 44,
   "triangles": [
-   2746,
-   1360,
+   10384,
+   1558,
    742,
    310
   ],
   "family": "Windtreppe"
+ },
+ "SM_Schleierbaum_Steil": {
+  "parts": 97,
+  "triangles": [
+   56800,
+   7818,
+   2028,
+   1020
+  ],
+  "family": "Schleierbaum"
+ },
+ "SM_Schleierbaum_Gabel": {
+  "parts": 99,
+  "triangles": [
+   61920,
+   8038,
+   2068,
+   1020
+  ],
+  "family": "Schleierbaum"
+ },
+ "SM_Schleierbaum_Bruch": {
+  "parts": 105,
+  "triangles": [
+   62112,
+   8158,
+   2152,
+   1020
+  ],
+  "family": "Schleierbaum"
  }
 }

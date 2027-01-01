@@ -58,8 +58,10 @@ from PIL import ImageDraw, ImageFont
 import subprocess
 
 folder = docs / "bilder"
-names = sorted(folder.glob("[0-9][0-9]-*.webp"))
-if len(names) == 25:
+names = sorted(
+    {folder / f"{r['number']:02d}-{r['family']}.webp" for r in data.values()}
+)
+if len(names) == 25 and all(p.exists() for p in names):
     sheet = Image.new("RGB", (2500, 1840), "#1c2020")
     font = ImageFont.truetype(
         subprocess.check_output(
@@ -86,3 +88,46 @@ if len(names) == 25:
         draw.text((x + 15, y + 8), p.stem[:2], font=font, fill="#efb562")
         draw.text((x + 66, y + 8), title, font=font, fill="#fdf1d9")
     sheet.save(folder / "Arten.webp", quality=92, method=6)
+
+# Compare with the internally painted boards, never with a rendered substitute.
+from io import BytesIO
+
+concept = docs.parent / "concept-art-welt/3d"
+board = Image.open(concept / "01-pflanzen.webp")
+path = concept / "arten/arten.webp"
+if path.exists():
+    species = Image.open(path)
+else:
+    species = Image.open(
+        BytesIO(
+            subprocess.check_output(
+                [
+                    "git",
+                    "show",
+                    "42c8cb5:_bmad-output/concept-art-welt/3d/arten/arten.webp",
+                ]
+            )
+        )
+    )
+for num, ref in [
+    ("01", board.crop((5, 5, 541, 437))),
+    ("05", species.crop((1135, 51, 1414, 326))),
+    ("11", board.crop((14, 463, 483, 924))),
+]:
+    if num == "01":
+        ImageDraw.Draw(ref).rectangle(
+            (435, 318, 535, 432), fill=ref.getpixel((402, 356))
+        )
+    if num == "11":
+        ref = ref.crop((0, 0, 446, ref.height))
+    path = folder / (num + "-Nah.webp")
+    if not path.exists():
+        continue
+    view = Image.open(path)
+    panel = Image.new("RGB", (1740, 828), "#fff5e7")
+    ref = ref.resize(
+        (538, round(ref.height * 538 / ref.width)), Image.Resampling.LANCZOS
+    )
+    panel.paste(ref, ((540 - ref.width) // 2, (828 - ref.height) // 2))
+    panel.paste(view, (540, 0))
+    panel.save(folder / (num + "-Vergleich.webp"), quality=94, method=6)

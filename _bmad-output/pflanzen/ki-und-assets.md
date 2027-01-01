@@ -3,3 +3,16 @@
 OpenAI Codex (GPT-6.3-Astra) entwickelte aus den projektinternen Pflanzenzeichnungen die Formen, Oberflächen, Python-Skripte, Blender-Modelle, Prüfbilder und Exportprüfungen. Blender 5.3.1 und Python berechnen die Geometrie und Bilder lokal. Keine neuen Bildanfragen, fremden Modelle oder fremden Texturen. Herkunft der internen Bildvorlagen siehe [Weltentwurf](../concept-art-welt/3d/README.md).
 
 Als weitere interne Formvorlage diente das [Artenblatt](../concept-art-welt/3d/arten/README.md) mit dort dokumentierter GPT-Image-Nutzung. Codex entwickelte zusätzlich den Bauteilkatalog, Zusammenbau, Messungen, Maßfigur, Abendlicht und Sumpfprobe. Die Beschriftung der Übersicht wurde mit Pillow und GNU FreeSans Bold gesetzt (GNU FreeFont, GPL mit Font-Ausnahme, https://www.gnu.org/software/freefont/). Keine Schriftdatei im Projekt.
+
+## Fototexturen für die Nahstufe, 01.01.2027
+
+Alle vier Dateien von Poly Haven, [Lizenzangabe](https://polyhaven.com/license), [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). Die über die offizielle API ermittelten Originaldateien wurden anhand der veröffentlichten Prüfsummen kontrolliert. Ablage unter art-source/plants/photos als PNG ohne Metadaten mit identischem Basisnamen. Nur bearbeitete Ausschnitte fließen ins Spiel ein.
+
+| Original | Urheber laut Poly Haven | Verwendung und Änderungen |
+|---|---|---|
+| [Bark Willow, bark_willow_diff_1k.jpg](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_willow/bark_willow_diff_1k.jpg) | Dimitrios Savva (Foto), Dario Barresi (Bearbeitung) | Helligkeitskontrast erhöht, in Braun und Ocker getönt, mit längs laufenden Fasern überlagert |
+| [Bark Willow, bark_willow_disp_1k.jpg](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_willow/bark_willow_disp_1k.jpg) | Dimitrios Savva (Foto), Dario Barresi (Bearbeitung) | Höhenverlauf mit Rissen kombiniert, im Alphakanal des Farbbilds |
+| [Forest Floor, forest_floor_diff_1k.jpg](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forest_floor/forest_floor_diff_1k.jpg) | eye-candy.xyz | Erdmaterial im Prüfgelände, entsättigt und dunkel getönt |
+| [Rock Face 03, rock_face_03_diff_1k.jpg](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_face_03/rock_face_03_diff_1k.jpg) | Dario Barresi (Foto), Rico Cilliers (Bearbeitung) | Grauviolett getönte Bruchflächen für Steine, Kontrast von Kanten erhöht |
+
+Codex entwarf die feinere Geometrie, bereitete die Bilddaten mit Python und ImageMagick auf und verglich die Renderings mit den internen Vorlagen. Kein neuer Bilderzeugungsdienst.

@@ -153,7 +153,7 @@ def family(indices, positions, width, title, figure):
         ob.hide_render = False
         (ob.parent or ob).location = (x, 0, 0)
         if i in (3, 4, 5):
-            (ob.parent or ob).rotation_euler.z = (0.31, 0.2, -0.53)[i - 3]
+            (ob.parent or ob).rotation_euler.z = (0.02, 0.35, 0.48)[i - 3]
     human(V((figure, -width * 0.042, -width * 0.004)))
     sun((0.51, 0.64, -0.42), 2.6, (1, 0.59, 0.38))
     sun((0.45, -0.91, -0.22), 8.7, (1, 0.44, 0.115))
@@ -206,8 +206,22 @@ def singles():
         ob.hide_render = True
 
 
-if "land" in sys.argv:
+if "study" in sys.argv:
+    exec((src / "study.py").read_text())
+elif "land" in sys.argv:
     exec((src / "land.py").read_text())
+elif "veil" in sys.argv:
+    ids = [i for i, spec in enumerate(specs) if spec["number"] == 5]
+    bounds = [[v.co.x for v in models[i].data.vertices] for i in ids]
+    width = sum(max(xs) - min(xs) + 230 for xs in bounds) + 400
+    cursor = -width / 2 + 285
+    positions = []
+    for xs in bounds:
+        positions.append(cursor - min(xs))
+        cursor += max(xs) - min(xs) + 230
+    family(
+        ids, positions, width, "05-Schleierbaum", positions[0] + max(bounds[0]) + 160
+    )
 elif "tree" in sys.argv:
     family([0, 1, 2], [-2080, -707, 1150], 6350, "01-Schirmbaum", -1390)
 elif "sail" in sys.argv:

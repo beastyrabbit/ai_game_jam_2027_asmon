@@ -4,11 +4,14 @@ from math import degrees
 from mathutils import Matrix
 
 exec((src / "forms.py").read_text())
+exec((src / "veil.py").read_text())
 
 
 def library(key, l):
     s = Shape(l)
-    n = (9, 6, 4, 3)[l]
+    n = (18, 6, 4, 3)[l]
+    if key == "Schleier":
+        return fronds(l)
     if key in ("Stelze", "Spinne"):
         s.root(1, 0, 1, key == "Stelze")
     elif key == "Brett":
@@ -26,15 +29,15 @@ def library(key, l):
             bark=True,
         )
     elif key in ("Wulst", "Glatt"):
-        ts = grid((5, 3, 2, 1)[l])
+        ts = grid((12, 3, 2, 1)[l])
         p = [V((0.038 * sin(pi * t), 0, t)) for t in ts]
         s.tube(p, [0.16 * (1.12 - 0.25 * t) for t in ts], n, bark=True)
         if key != "Ast":
             s.hulls.append((V(), Z, 0.164))
-        if key == "Wulst" and l == 0:
+        if l == 0:
             # Raised strips of torn bark following the trunk.
-            for j in range(9):
-                a = j * tau / 9
+            for j in range(11):
+                a = j * tau / 11
                 path = []
                 for t in ts:
                     axis = ray(a + 0.12 * sin(5 * t + j))
@@ -45,6 +48,39 @@ def library(key, l):
                 s.tube(
                     path, [0.007 + 0.012 * sin(pi * t) ** 0.5 for t in ts], 3, bark=True
                 )
+            # Narrow overlapping scales peeling away from the seams.
+            rng = Random(195)
+            for i in range(49):
+                a = tau * (i * 0.618034 % 1)
+                h = rng.uniform(0.065, 0.255)
+                origin = rng.uniform(0.014, 0.956 - h)
+                width = rng.uniform(0.027, 0.14)
+                rows = []
+                for t in grid(5):
+                    row = []
+                    z = origin + h * t
+                    for u in (-1, 0, 1):
+                        angle = (
+                            a + 0.09 * sin(z * 9 + i) + width * u * (1 - 0.82 * t**3)
+                        )
+                        axis = ray(angle)
+                        amp = 0.153 + 0.015 * (1 - abs(u)) + 0.019 * t**3
+                        pt = V(
+                            (0.038 * sin(pi * z), 0, z + 0.009 * sin(u * 3 + i))
+                        ) + axis * amp * (1.12 - 0.25 * z)
+                        row.append(
+                            s.point(pt, 0, (0.37 * i % 0.73) + 0.028 * (1 + u), z)
+                        )
+                    rows.append(row)
+                s.strip(rows)
+        if key == "Glatt" and l < 2:
+            ts = grid((8, 4)[l])
+            s.tube(
+                [Z * (t - 0.5) * 0.37 for t in ts],
+                [0.185 * (0.38 + 0.68 * sin(t * pi) ** 0.56) for t in ts],
+                (17, 7)[l],
+                bark=True,
+            )
         if key == "Wulst":
             s.joint(p[0], Z, 0.183)
             if l == 0:
@@ -57,14 +93,28 @@ def library(key, l):
         s.tube([V(), -Z * 0.13], [0.0016, 0.001], 3, wind=[0.48, 0.48])
         if l == 0:
             s.tube([-Z * 0.126, -Z * 0.131, -Z * 0.137], [0.002, 0.007, 0.008], 6)
-        ts = grid((5, 4, 3, 2)[l])
+        ts = grid((11, 4, 3, 2)[l])
         s.tube(
             [-Z * (0.13 + 0.044 * t) for t in ts],
-            [0.015 * (0.12 + sin(pi * t) ** 0.73) for t in ts],
-            (7, 5, 4, 3)[l],
+            [0.015 * (0.12 + sin(pi * t**1.26) ** 0.73) for t in ts],
+            (14, 5, 4, 3)[l],
             2,
             [0.48] * len(ts),
         )
+        if l == 0:
+            for j in range(6):
+                ts = grid(7)
+                s.tube(
+                    [
+                        ray(j * tau / 6 + t * 0.36)
+                        * 0.015
+                        * (0.12 + sin(pi * t**1.26) ** 0.73)
+                        - Z * (0.13 + 0.044 * t)
+                        for t in ts
+                    ],
+                    [0.00092 * (1.09 - t) for t in ts],
+                    3,
+                )
         # Alpha is distance along the suspension. The whole amber pod swings together.
         s.wind = [
             (0.48, g, b, min(1, max(0, -v.z / 0.13)))
@@ -206,7 +256,9 @@ def recipe(spec):
             -atan2(hypot(delta.x, delta.y), delta.z),
         )
 
-    if spec["number"] not in (1, 11):
+    if spec["number"] == 5:
+        veil(spec, put, branch, rng)
+    elif spec["number"] not in (1, 11):
         compose(spec, put, branch, rng)
     else:
         rootheight = 0.155 if spec["height"] == 12 else 0.183
@@ -227,7 +279,7 @@ def recipe(spec):
                 (
                     lean[i] if not small else lean[-1] * 0.43,
                     0.021 * sin(i * 3 + 1),
-                    0.23 if crown != "Rosette" else 0.05,
+                    0.23 if not small else 0.163,
                 )
             )
             branch(o, end, (0.237 - 0.047 * i) if not small else 0.157, spec["bark"])
@@ -262,16 +314,17 @@ def recipe(spec):
                     )
                     if spec["fruit"] != "Ohne":
                         for j in range(3):
-                            t = (0.68, 0.71, 0.66)[j]
+                            t = 0.69282
                             u = (0, -0.5, 0.5)[j]
                             # Match the membrane at the chosen rib.
                             loc = fan_point(t, u)
-                            r = k * (1 if j == 0 else rng.uniform(0.32, 0.68))
+                            drop = k * rng.uniform(0.68, 1.42)
+                            r = drop * (0.86 if j == 0 else rng.uniform(0.48, 0.69))
                             put(
                                 spec["fruit"],
                                 p + rot @ Matrix.Diagonal(scale) @ loc,
                                 a,
-                                (r, r, k * rng.uniform(0.49, 1.43)),
+                                (r, r, drop),
                             )
             elif crown == "Segel":
                 for i in range(3):
@@ -280,7 +333,7 @@ def recipe(spec):
                         * (
                             [0.48, 0.28, 0.42]
                             if form == "Breit"
-                            else [0.63, 0.43, 0.32]
+                            else [0.69, 0.49, 0.41]
                         )[i]
                     )
                     a = tau * i / 3 + {
@@ -293,7 +346,9 @@ def recipe(spec):
                         p,
                         a,
                         (size * width * (1, 1.43, 1.55)[i], size, size),
-                        -0.21 if form == "Breit" else -0.075 * i,
+                        (-0.17, -0.55, -0.48)[i]
+                        if form == "Breit"
+                        else (0, -0.43, -0.61)[i],
                     )
             else:
                 levels = 4 if form in ("Turm", "Fahne") else 1
@@ -352,6 +407,7 @@ def fan_point(t, u):
         * (
             0.012 * cos(8 * pi * u)
             + 0.014 * sin(21 * u)
+            + 0.006 * sin(56 * u)
             - 0.062 * max(0, 1 - abs(u - 0.333) * 16)
         )
     )
@@ -362,7 +418,13 @@ def fan_point(t, u):
 def transform(item):
     key, p, m, scale = item
     roll, pitch, yaw = m.to_euler("XYZ")
+    motion = {}
+    if key in ("Harz", "Schleier", "Segel", "Faecher"):
+        motion = dict(pivot_cm=[round(x * 100, 4) for x in (p.x, -p.y, p.z)], kind=key)
+        if key == "Harz":
+            motion.update(suspension_cm=round(scale.z * 13, 4), anchor_weight=0.48)
     return dict(
+        **motion,
         mesh="SM_P_" + key,
         cm=[round(x * 100, 4) for x in (p.x, -p.y, p.z)],
         yaw=round(-degrees(yaw), 5),
@@ -390,6 +452,16 @@ def tris(s):
 
 
 def distant(spec):
+    if spec["number"] == 5:
+        # Keep the trunk and one strip cluster per scaffold offshoot.
+        items = [
+            x for x in recipe(spec) if x[0] in ("Stelze", "Glatt", "Schleier", "Ast")
+        ]
+        low = assemble(items, 3)
+        low.hulls.clear()
+        height = max(p.z for p in low.points)
+        low.points = [p / height for p in low.points]
+        return low
     if spec["number"] not in (1, 11):
         items = recipe(spec)
         # Keep structural pieces and thin the repeating accents at distance.
