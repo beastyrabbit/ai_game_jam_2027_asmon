@@ -5,6 +5,7 @@ import sys
 import bpy, bmesh
 import numpy as np
 from math import pi
+from math import cos as cos, sin as sin
 
 here = Path(__file__).resolve().parent
 sys.path[:0] = [str(here.parent / "lib"), str(here.parent / "soldiers/helmet01")]
