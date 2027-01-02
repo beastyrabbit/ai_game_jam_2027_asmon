@@ -1,5 +1,7 @@
 # Reparaturplatz in Raum 4
 
+[Dritte Probe mit Einzelvergleich](werkstatt-03.md) · Diese Seite beschreibt den ersten Stand.
+
 Einzelprobe für Post Relief auf Clemency. Die neun Soldaten halten die Stellung seit elf Jahren. Im Cult of the First Engine gehört das Instandsetzen zum Glauben. In die hellen, geschwungenen Rippen von Orisune hat die Truppe ihre Versorgungsleitungen und die Werkbank mit der Kennung PR 04 eingebaut. Die ausgebesserte Platte, der eingespannte Lagerring und die zwei Marken am Schrein erzählen dieselbe Geschichte.
 
 ## Fotostudie vor dem Bau

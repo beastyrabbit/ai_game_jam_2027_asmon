@@ -16,12 +16,22 @@ def recipes():
             "emission": emit,
         }
 
+    add("Machined", "Milled", (1.0, 0.979, 0.927), 0.056, 0.81, 0.28)
+    add("Machined", "Burnished", (0.776, 0.793, 0.812), -0.058, 0.86, 0.17)
+    add("Machined", "Slide", (0.356, 0.376, 0.393), 0.095, 0.73, 0.38)
+    add("Casting", "Casting", (1, 1, 1), strength=0.84)
+    add("Forged", "Forged", (0.78, 0.78, 0.74), -0.06, 0.75)
+    add("Forged", "Patina", (0.45, 0.418, 0.374), 0.03, 0.63)
+    add("Forged", "Oilsteel", (0.245, 0.263, 0.26), -0.16, 0.72)
+    add("Forged", "Weld", (0.584, 0.521, 0.431), -0.085, 0.73)
+    add("Grain", "Plaster", (0.88, 0.777, 0.59), 0.28, 0, 0.98)
     add("Wall", "Wall", (1, 1, 1), strength=0.76)
     add("Floor", "Floor", (1, 1, 1), strength=0.73)
     add("Wood", "Wood", (1, 0.89, 0.73), 0.035)
     add("Patch", "Patch", (1, 1, 1), -0.045, 0.58)
     add("Wipe", "Rag", (0.27, 0.37, 0.38), 0.05)
-    add("Fabric", "Hem", (0.83, 0.71, 0.46))
+    add("Fabric", "Hem", (0.39, 0.42, 0.33))
+    add("Fabric", "Thread", (0.78, 0.68, 0.44))
     add("Fabric", "Banner", (0.52, 0.037, 0.023))
     for name, c, r, m in [
         ("Scuff", (0.56, 0.534, 0.459), -0.141, 0.78),
@@ -50,7 +60,14 @@ def recipes():
     ]:
         add("Grain", name, c, r, m, 0.26)
     add("Grain", "Lamp", (0.79, 0.91, 1), emit=6)
-    add("Grain", "Fire", (1, 0.32, 0.045), emit=11)
+    add("Smoke", "Smoke", (1, 1, 1), 0.01, 0.16)
+    add("Petition", "Slip", (1, 0.982, 0.882), 0.03, 0, 0.165)
+    add("Petition", "Manila", (0.79, 0.635, 0.424), 0.24)
+    add("Grain", "WarmWax", (1.48, 1.13, 0.651), -0.065, 0, 0.038)
+    add("Grain", "Pool", (0.86, 0.541, 0.208), -0.415, 0, 0.018)
+    add("Grain", "Fire", (1, 0.49, 0.107), emit=4.8)
+    add("Grain", "OldWax", (0.785, 0.531, 0.27), 0.06, 0, 0.048)
+    result["Wax"]["normalStrength"] = 0.071
     for spec in result.values():
         spec["specularIORLevel"] = 0.31
         if spec["set"] in ("Floor", "Wall", "Steel", "Wood", "Patch"):
@@ -60,7 +77,25 @@ def recipes():
                 "repeat": {"Floor": 14, "Wall": 14, "Steel": 4, "Wood": 4, "Patch": 3}[spec["set"]],
             }
     result["Wax"].update(subsurfaceWeight=0.28, subsurfaceScale=0.019)
-    result["Fire"]["shadow"] = False
+    result["Fire"].update(
+        shadow=False,
+        heightChannel="Heat.R",
+        gradient=[
+            (0, (0.015, 0.026, 0.13, 0)),
+            (0.073, (0.029, 0.13, 0.64, 0.32)),
+            (0.152, (0.12, 0.22, 0.52, 0.45)),
+            (0.232, (1, 0.25, 0.03, 0.69)),
+            (0.415, (1, 0.56, 0.14, 0.95)),
+            (0.70, (1, 0.41, 0.062, 0.76)),
+            (0.898, (1, 0.187, 0.016, 0.43)),
+            (1, (1, 0.102, 0.008, 0)),
+        ],
+    )
+    result["WarmWax"].update(subsurfaceWeight=0.67, subsurfaceScale=0.031)
+    result["Pool"].update(
+        flatColour=(0.63, 0.365, 0.129), roughness=0.083, normalStrength=0, specularIORLevel=0.53
+    )
+    result["Casting"]["metalMap"] = "Casting_M.png"
     return result
 
 
@@ -131,18 +166,57 @@ def material(name, spec, out, gray):
     link(normal.outputs[0], bs["Normal"])
     bs["Metallic"].default_value = spec["metallic"]
     bs["Specular IOR Level"].default_value = 0.31
-    if name == "Wax":
-        bs["Subsurface Weight"].default_value = 0.28
-        bs["Subsurface Scale"].default_value = 0.019
+    if name == "Casting":
+        link(tex("M")[0], bs["Metallic"])
+    if "subsurfaceWeight" in spec:
+        bs["Subsurface Weight"].default_value = spec["subsurfaceWeight"]
+        bs["Subsurface Scale"].default_value = spec["subsurfaceScale"]
     if spec["emission"]:
         bs["Emission Color"].default_value = (*spec["colour"], 1)
         bs["Emission Strength"].default_value = spec["emission"]
 
-    if name == "Fire":
+    if "flatColour" in spec:
+        for key in ("Base Color", "Normal", "Roughness"):
+            for wire in list(bs[key].links):
+                tree.links.remove(wire)
+        bs["Base Color"].default_value = (*spec["flatColour"], 1)
+        bs["Roughness"].default_value = spec["roughness"]
+        bs["Specular IOR Level"].default_value = spec["specularIORLevel"]
+    if "gradient" in spec:
+        # A luminous gas has no diffuse surface for its own point light to hit.
+        # The shorter optical path near the edge leaves a dimmer coloured rim.
+        attr = node("VertexColor")
+        attr.layer_name = "Heat"
+        separate = node("SeparateXYZ")
+        link(attr.outputs["Color"], separate.inputs[0])
+        ramp = node("ValToRGB")
+        ramp.color_ramp.interpolation = "B_SPLINE"
+        ramp.color_ramp.elements.remove(ramp.color_ramp.elements[1])
+        for pos, rgba in spec["gradient"]:
+            e = ramp.color_ramp.elements.new(pos) if pos else ramp.color_ramp.elements[0]
+            e.color = rgba
+        link(separate.outputs["X"], ramp.inputs[0])
+        glow = node("Emission")
+        link(ramp.outputs[0], glow.inputs[0])
+        glow.inputs[1].default_value = spec["emission"]
         ray = node("LightPath")
+        facing = node("LayerWeight")
+        opacity = node("Math")
+        opacity.operation = "SUBTRACT"
+        opacity.inputs[0].default_value = 1
+        link(facing.outputs["Facing"], opacity.inputs[1])
+        fade = node("Math")
+        fade.operation = "MULTIPLY"
+        link(opacity.outputs[0], fade.inputs[0])
+        link(ramp.outputs[1], fade.inputs[1])
+        factor = node("Math")
+        factor.operation = "SUBTRACT"
+        factor.use_clamp = True
+        link(fade.outputs[0], factor.inputs[0])
+        link(ray.outputs["Is Shadow Ray"], factor.inputs[1])
         transparent = node("BsdfTransparent")
         mix = node("MixShader")
-        link(ray.outputs["Is Shadow Ray"], mix.inputs[0])
-        link(tree.nodes.get("Principled BSDF").outputs[0], mix.inputs[1])
-        link(transparent.outputs[0], mix.inputs[2])
+        link(factor.outputs[0], mix.inputs[0])
+        link(transparent.outputs[0], mix.inputs[1])
+        link(glow.outputs[0], mix.inputs[2])
         link(mix.outputs[0], tree.nodes.get("Material Output").inputs[0])

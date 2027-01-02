@@ -1,0 +1,63 @@
+{
+  "groups": {
+    "landing": {
+      "meshes": 51,
+      "triangles": 699204,
+      "maps": 70,
+      "packedMaps": 21858152,
+      "fotos": 9192424,
+      "beschlaege": 12624359,
+      "hochkultur": 41369
+    },
+    "outside": {
+      "meshes": 48,
+      "triangles": 332220,
+      "maps": 7,
+      "packedMaps": 1457240,
+      "hochkultur": 124351,
+      "horizon": 193331,
+      "service": 953210,
+      "passage": 186348
+    }
+  },
+  "bytesPerTriangle": [
+    4.381272522706149,
+    4.285033091524474
+  ],
+  "exteriorEstimate": 27735078,
+  "02": {
+    "textures": 34015646,
+    "modelsAndData": 3194708,
+    "detailPair": 3259746,
+    "areas": {
+      "6": {
+        "shared": 53183894,
+        "individualDetails": 69482624,
+        "withExterior": 97217702
+      },
+      "9": {
+        "shared": 62768018,
+        "individualDetails": 88845986,
+        "withExterior": 116581064
+      }
+    }
+  },
+  "03": {
+    "textures": 34060780,
+    "modelsAndData": 4097311,
+    "detailPair": 3259746,
+    "areas": {
+      "6": {
+        "shared": 58644646,
+        "individualDetails": 74943376,
+        "withExterior": 102678454
+      },
+      "9": {
+        "shared": 70936579,
+        "individualDetails": 97014547,
+        "withExterior": 124749625
+      }
+    }
+  },
+  "sharedModules03": 89171353
+}

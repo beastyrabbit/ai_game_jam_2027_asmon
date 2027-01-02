@@ -75,8 +75,24 @@ def export(out, lod, maps, recipes, lights):
             assert np.allclose(np.ptp(xyz, axis=(0, 1))[:2], 6, atol=0.001)
         spec["uvAreaRange"] = [round(ratio.min(), 4), round(ratio.max(), 4)]
         spec["extentMetres"] = np.ptp(xyz, axis=(0, 1)).round(5).tolist()
+        extra = {}
+        if obj.name == "Shrine":
+            channel = mesh.color_attributes["Heat"]
+            heat = np.empty(len(channel.data) * 4, "f")
+            channel.data.foreach_get("color", heat)
+            heat = heat.reshape(-1, 4)[:, 0]
+            if channel.domain == "POINT":
+                heat = heat[idx]
+            fire = heat.reshape(-1, 3)[slot == spec["slots"].index("Fire")]
+            assert fire.min() < 0.01 and fire.max() > 0.99 and len(np.unique(fire)) >= 12
+            extra["heat"] = np.rint(heat * 255).astype("u1")
         np.savez(
-            out.parent / "hoch" / f"{obj.name}_{lod}.npz", xyz=vert, indices=idx, uv=uv, slots=slot
+            out.parent / "hoch" / f"{obj.name}_{lod}.npz",
+            xyz=vert,
+            indices=idx,
+            uv=uv,
+            slots=slot,
+            **extra,
         )
     for key, info in maps.items():
         info["maps"] = {ch: f"{key}_{ch}.png" for ch in ["C", "DX", "ACTR"]}

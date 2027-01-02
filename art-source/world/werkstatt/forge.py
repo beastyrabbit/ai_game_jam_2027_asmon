@@ -29,6 +29,8 @@ def place(mesh, maps, recipes, master=False):
     obj = bpy.data.objects.new(mesh.name, mesh)
     bpy.context.collection.objects.link(obj)
     if master:
+        if "rest" in mesh:
+            del mesh["rest"]
         return obj
     bm = bmesh.new()
     bm.from_mesh(mesh)
@@ -50,14 +52,44 @@ def place(mesh, maps, recipes, master=False):
     mesh.polygons.foreach_get("material_index", slots)
     for i, mat in enumerate(mesh.materials):
         key = recipes[mat.name]["set"]
+        if key == "Smoke":
+            uv[slots == i] -= [0.821, 0.95]
+        if key == "Casting":
+            uv[slots == i] += [2.244, -1]
+        if key == "Wood":
+            uv[slots == i, :, 0] += 2.65
         if key in ["Wall", "Floor"]:
-            uv[slots == i] = xyz[slots == i][:, :, [0, 2 if key == "Wall" else 1]] + [
+            # Project fractured walls onto the strongest axis on steep exposed faces.
+            axis_up = 1 if key == "Wall" else 2
+            ids = (slots == i) & (np.abs(norm[:, axis_up]) > 0.42 * np.linalg.norm(norm, axis=1))
+            uv[ids] = xyz[ids][:, :, [0, 2 if key == "Wall" else 1]] + [
                 3,
                 0 if key == "Wall" else 4.5,
             ]
         if key == "Patch":
             uv[slots == i] += [0.4, -1.93]
         uv[slots == i] /= maps[key]["metres"]
+    if "rest" in mesh:
+        v = np.zeros((len(mesh.vertices), 2))
+        flat = np.asarray(mesh["rest"]).reshape(-1, 3)
+        v[flat[:, 0].astype(int)] = flat[:, 1:]
+        rest = v[idx].reshape(-1, 3, 2)
+        a, b = rest[:, 1] - rest[:, 0], rest[:, 2] - rest[:, 0]
+        area = abs(a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0])
+        ratio = area / np.maximum(np.linalg.norm(norm, axis=1), 1e-14)
+        # Keep the oil stain and lettering in place across folds. For compressed
+        # cloth triangles limit the footprint about its own centre. Only the thin
+        # edge joining front to back has zero area here and uses box projection.
+        ids = area > 1e-12
+        scale = np.sqrt(np.clip(ratio[ids], 0.30, 1.10) / ratio[ids])
+        centre = rest[ids].mean(axis=1, keepdims=True)
+        rest[ids] = centre + (rest[ids] - centre) * scale[:, None, None]
+        for i, mat in enumerate(mesh.materials):
+            key = recipes[mat.name]["set"]
+            if key in ("Wipe", "Petition"):
+                faces = ids & (slots == i)
+                uv[faces] = rest[faces] / maps[key]["metres"]
+        del mesh["rest"]
     mesh.uv_layers.new(name="Surface").data.foreach_set("uv", uv.ravel())
     return obj
 
@@ -68,6 +100,8 @@ class Smith:
         self.r = random.Random(75)
         self.v, self.f, self.m = [], [], []
         self.lights = []
+        self.coords = {}
+        self.heat = {}
 
     def count(self, n):
         return max(5, round(n * [1, 0.6, 0.36, 2][self.lod]))
@@ -79,6 +113,9 @@ class Smith:
         for mat in mats:
             mesh.materials.append(bpy.data.materials[mat])
         mesh.polygons.foreach_set("material_index", np.array([mats.index(m) for m in self.m], "i"))
+        if self.coords:
+            mesh["rest"] = [val for k, uv in self.coords.items() for val in (float(k), *uv)]
+            self.coords.clear()
         bm = bmesh.new()
         bm.from_mesh(mesh)
         bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
@@ -88,6 +125,15 @@ class Smith:
             f.smooth = True
         bm.to_mesh(mesh)
         bm.free()
+        if self.heat:
+            # Relative height in the red vertex channel, retained in the FBX.
+            values = np.zeros((len(mesh.vertices), 4), dtype="f")
+            values[:, 3] = 1
+            for index, height in self.heat.items():
+                values[index, 0] = height
+            channel = mesh.color_attributes.new(name="Heat", type="FLOAT_COLOR", domain="POINT")
+            channel.data.foreach_set("color", values.ravel())
+            self.heat.clear()
         self.v, self.f, self.m = [], [], []
         return mesh
 

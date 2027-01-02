@@ -1,5 +1,6 @@
 """Field bench, workholding and repair of a bearing housing."""
 
+import itertools
 from math import cos, sin, tau
 
 
@@ -68,10 +69,58 @@ def rack(p):
     for i in range(7):
         x = -2.21 + i * 0.173
         p.rod("Brass", (x, 1.204, 1.987), (x, 1.115, 1.987), 0.012)
-        wrench(p, x, 1.145, 1.987 - (0.024 * (0.347 - 0.021 * i) / 0.32 - 0.012), 0.347 - 0.021 * i)
+        if i != 3:
+            length = 0.347 - 0.021 * i
+            wrench(
+                p,
+                x,
+                1.145,
+                1.987 - (0.020 * length / 0.32 - 0.012),
+                length,
+                lean=(0.013, -0.024, 0.246, 0, -0.038, 0.014, 0.026)[i],
+                alloy=("Patina", "Forged", "Oilsteel")[i % 3],
+            )
+    # The missing wrench is at the workpiece. A second peg supports the inclined one.
+    p.rod("Brass", (-1.841, 1.204, 1.839), (-1.841, 1.122, 1.839), 0.011)
     for j in range(4):
         x = -0.865 + 0.135 * j
-        p.rod("Tool", (x, 1.127, 1.566), (x, 1.127, 1.878), 0.0075)
+        tip = (1.486, 1.574, 1.523, 1.626)[j]
+        radius = (0.0075, 0.005, 0.0065, 0.0048)[j]
+        p.rod("Milled", (x, 1.127, tip + 0.026), (x, 1.127, 1.854), radius, 22)
+        if j in (0, 2):
+            rows = []
+            for dz, w, d in (
+                (0, 1.25, 0.112),
+                (0.004, 1.27, 0.14),
+                (0.019, 1.16, 0.52),
+                (0.028, 0.99, 0.84),
+                (0.031, 0.88, 0.92),
+            ):
+                rows.append(
+                    [
+                        (x + a * w * radius, 1.127 + b * d * radius, tip + dz)
+                        for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))
+                    ]
+                )
+            p.sweep("Burnished", rows)
+        else:
+            rows = []
+            for dz, outer, inner in (
+                (0, 0.17, 0.13),
+                (0.006, 0.68, 0.28),
+                (0.013, 1, 0.43),
+                (0.019, 1, 0.8),
+                (0.027, 1, 0.98),
+            ):
+                row = []
+                for k in range(16):
+                    theta = (k + 0.5) * tau / 16
+                    r = radius * (outer if k % 4 in (0, 3) else inner)
+                    row.append((x + r * cos(theta), 1.127 + r * sin(theta), tip + dz))
+                rows.append(row)
+            p.sweep("Burnished", rows)
+        flange = (0.03, 0.024, 0.027, 0.023)[j]
+        p.ring("Milled", (x, 1.127, 1.826), flange, 0.012, 0.008, "z", 26)
         p.pipe(
             "Red" if j < 2 else "Black",
             [(x, 1.127, z) for z in (1.824, 1.836, 1.859, 1.942, 1.958)],
@@ -92,87 +141,288 @@ def rack(p):
     B("Steel", (-0.663, 1.128, 1.808), (0.649, 0.154, 0.034))
 
 
-def wrench(p, x, y, z, length, angle=None):
+def wrench(p, x, y, z, length, angle=None, lean=0, alloy="Patina"):
+    """Drop-forged handle, round outside, six true flats in the box end."""
     k = length / 0.32
 
     def pos(a, b, c):
         if angle is None:
-            return (x + a * k, y + c * k, z - b * k)
+            return (
+                x + (a * cos(lean) + b * sin(lean)) * k,
+                y + c * k,
+                z + (a * sin(lean) - b * cos(lean)) * k,
+            )
         return (
             x + (b * cos(angle) - a * sin(angle)) * k,
             y + (b * sin(angle) + a * cos(angle)) * k,
             z + c * k,
         )
 
-    p.ring("Tool", (x, y, z), 0.041 * k, 0.017 * k, 0.023 * k, "y" if angle is None else "z", 32)
-    p.ring("Rim", (x, y, z), 0.029 * k, 0.004 * k, 0.024 * k, "y" if angle is None else "z", 12)
-    for mat, w, d, t in [("Tool", 0.017, 0.009, 0.026), ("Rim", 0.008, 0.0098, 0.061)]:
-        p.sweep(
-            mat,
+    rows = []
+    n = (36, 24, 12, 72)[p.lod]
+    for i in range(n):
+        t = tau * i / n
+        bore = 0.020 / cos((t + tau / 12) % (tau / 6) - tau / 12)
+        rows.append(
             [
-                [pos(a, b, c) for a, c in ((-w, -d), (w, -d), (w, d), (-w, d))]
-                for b in (t, 0.32 - t - 0.022)
+                pos(r * cos(t), r * sin(t), d)
+                for r, d in (
+                    (bore, -0.009),
+                    (bore + 0.002, -0.011),
+                    (0.034, -0.011),
+                    (0.037, -0.008),
+                    (0.037, 0.008),
+                    (0.034, 0.011),
+                    (bore + 0.002, 0.011),
+                    (bore, 0.009),
+                )
+            ]
+        )
+    first = len(p.m)
+    p.sweep(alloy, rows, True)
+    for j in range(first, len(p.m), 8):
+        for slot in (0, 5, 6, 7):
+            p.m[j + slot] = "Tool"
+    rows = []
+    for b, w in ((0.028, 0.019), (0.057, 0.014), (0.159, 0.012), (0.244, 0.014), (0.265, 0.021)):
+        rows.append(
+            [
+                pos(a, b, c)
+                for a, c in (
+                    (-w, -0.005),
+                    (-w + 0.002, -0.008),
+                    (w - 0.002, -0.008),
+                    (w, -0.005),
+                    (w, 0.005),
+                    (w - 0.002, 0.008),
+                    (-w + 0.002, 0.008),
+                    (-w, 0.005),
+                )
+            ]
+        )
+    p.sweep(alloy, rows)
+    for side in (-1, 1):
+        p.sweep(
+            "Oilsteel",
+            [
+                [
+                    pos(a, b, side * d)
+                    for a, d in ((-w, 0.0077), (w, 0.0077), (w, 0.0083), (-w, 0.0083))
+                ]
+                for b, w in ((0.056, 0.003), (0.06, 0.007), (0.231, 0.007), (0.235, 0.003))
             ],
         )
+    # Tapered open end with parallel flats and a relieved throat.
     jaw = [
-        (-0.013, 0.259),
-        (-0.038, 0.277),
-        (-0.048, 0.309),
-        (-0.031, 0.343),
-        (-0.017, 0.301),
-        (0.023, 0.314),
-        (0.012, 0.351),
-        (0.041, 0.333),
-        (0.046, 0.301),
-        (0.032, 0.276),
-        (0.012, 0.259),
+        (-0.014, 0.249),
+        (-0.019, 0.253),
+        (-0.027, 0.257),
+        (-0.034, 0.264),
+        (-0.038, 0.271),
+        (-0.04, 0.283),
+        (-0.039, 0.292),
+        (-0.036, 0.302),
+        (-0.033, 0.307),
+        (-0.027, 0.314),
+        (-0.023, 0.315),
+        (-0.022, 0.313),
+        (-0.018, 0.297),
+        (-0.014, 0.281),
+        (-0.011, 0.278),
+        (-0.005, 0.277),
+        (0.016, 0.2825),
+        (0.023, 0.2865),
+        (0.0248, 0.2907),
+        (0.0208, 0.3067),
+        (0.0168, 0.3227),
+        (0.019, 0.325),
+        (0.024, 0.324),
+        (0.034, 0.318),
+        (0.041, 0.31),
+        (0.045, 0.30),
+        (0.046, 0.289),
+        (0.043, 0.278),
+        (0.037, 0.268),
+        (0.027, 0.259),
+        (0.019, 0.254),
+        (0.014, 0.249),
     ]
+    first = len(p.m)
     p.sweep(
-        "Tool",
+        alloy,
         [
-            [pos(a * s, 0.305 + (b - 0.305) * s, c) for a, b in jaw]
+            [pos(a * s, 0.289 + (b - 0.289) * s, c) for a, b in jaw]
             for c, s in ((-0.011, 0.94), (-0.009, 1), (0.009, 1), (0.011, 0.94))
         ],
     )
+    for i in (0, 1, 2):
+        for j in range(10, 22):
+            p.m[first + i * len(jaw) + j] = "Tool"
     if p.lod < 2:
-        for i in range(3):
-            p.rod(
-                "Tool",
-                pos(-0.006, 0.082 + 0.007 * i, -0.0099 if angle is None else 0.0099),
-                pos(0.006, 0.082 + 0.007 * i, -0.0099 if angle is None else 0.0099),
-                0.0014,
-                6,
-            )
+        # Forge stamp in millimetres on the exposed side of the web.
+        depth = -0.00846 if angle is None else 0.00846
+        segments = {
+            "0": "abcdef",
+            "1": "bc",
+            "2": "abdeg",
+            "3": "abcdg",
+            "4": "bcfg",
+            "5": "acdfg",
+            "6": "acdefg",
+            "7": "abc",
+            "8": "abcdefg",
+            "9": "abcdfg",
+        }
+        lines = [
+            ((-1, 1), (1, 1)),
+            ((1, 1), (1, 0)),
+            ((1, 0), (1, -1)),
+            ((1, -1), (-1, -1)),
+            ((-1, -1), (-1, 0)),
+            ((-1, 0), (-1, 1)),
+            ((-1, 0), (1, 0)),
+        ]
+        for i, digit in enumerate(str(round(40 * k))):
+            for segment in segments[digit]:
+                a, b = lines[ord(segment) - 97]
+
+                def stamp(pt, i=i):
+                    u, v = pt
+                    return pos((i - 0.5) * 0.006 + u * 0.002, 0.082 - 0.005 * v, depth)
+
+                p.rod("Milled", stamp(a), stamp(b), 0.00047, 6)
 
 
 def vise(p):
     x = -2.044
+    # Bolted edge protector in front of the wooden top.
+    p.box("Rim", (x, 0.296, 1.038), (0.392, 0.078, 0.041), 0.006)
+    for side in (-1, 1):
+        p.bolt(x + 0.154 * side, 0.257, 1.037, 0.011)
     B = p.box
     for z, r, h, mat in [
-        (1.06, 0.191, 0.026, "Rim"),
-        (1.086, 0.164, 0.038, "Red"),
-        (1.124, 0.133, 0.017, "Tool"),
+        (1.06, 0.169, 0.019, "Oilsteel"),
+        (1.079, 0.153, 0.031, "Casting"),
+        (1.11, 0.129, 0.009, "Scuff"),
     ]:
-        p.rod(mat, (x, 0.512, z), (x, 0.512, z + h), r, 36)
+        p.rod(mat, (x, 0.512, z), (x, 0.512, z + h), r, 48)
     for a in range(4):
         t = tau * (a + 0.5) / 4
-        u, v = x + 0.164 * cos(t), 0.512 + 0.164 * sin(t)
-        p.rod("Tool", (u, v, 1.08), (u, v, 1.121), 0.019, 6)
-    B("Red", (x, 0.51, 1.19), (0.232, 0.31, 0.152), 0.041)
-    B("Rim", (x, 0.317, 1.212), (0.141, 0.434, 0.087), 0.008)
-    for y, sgn in ((0.292, 1), (0.479, -1)):
-        B("Red", (x, y, 1.262), (0.236, 0.104, 0.168), 0.022)
-        B("Red", (x, y, 1.324), (0.325, 0.111, 0.079), 0.013)
-        B("Tool", (x, y + sgn * 0.055, 1.35), (0.322, 0.023, 0.052), 0.003)
+        u, v = x + 0.146 * cos(t), 0.512 + 0.146 * sin(t)
+        p.rod("Casting", (u, v, 1.062), (u, v, 1.094), 0.039, 20)
+        p.ring("Rim", (u, v, 1.098), 0.026, 0.015, 0.008)
+        p.rod("Patina", (u, v, 1.098), (u, v, 1.121), 0.019, 6)
+
+    # Flared casting, sliding dovetail and replaceable clamping inserts.
+    def cast(y, profile):
+        rows = []
+        import numpy as np
+
+        profile = np.array(profile)
+        if p.lod != 2:
+            for _ in range(2 if p.lod in (0, -1) else 1):
+                left = 0.75 * profile[:-1] + 0.25 * profile[1:]
+                right = 0.25 * profile[:-1] + 0.75 * profile[1:]
+                profile = np.vstack(
+                    (profile[0], np.stack((left, right), axis=1).reshape(-1, 4), profile[-1])
+                )
+        count = (52, 32, 20, 80)[p.lod]
+        for z, a, b, dy in profile:
+            row = []
+            for j in range(count):
+                t = tau * j / count
+                u, v = cos(t), sin(t)
+                row.append(
+                    (
+                        x + a * u / max(0.0001, abs(u)) ** 0.61,
+                        y + dy + b * v / max(0.0001, abs(v)) ** 0.61,
+                        z,
+                    )
+                )
+            rows.append(row)
+        p.sweep("Casting", rows)
+
+    cast(
+        0.517,
+        [
+            (1.115, 0.11, 0.099, 0),
+            (1.136, 0.119, 0.118, 0),
+            (1.162, 0.097, 0.128, 0.006),
+            (1.216, 0.094, 0.141, 0.018),
+            (1.251, 0.084, 0.133, 0.022),
+            (1.264, 0.078, 0.115, 0.019),
+        ],
+    )
+    B("Patina", (x, 0.639, 1.26), (0.143, 0.148, 0.029), 0.008)
+    B("Slide", (x, 0.35, 1.201), (0.146, 0.331, 0.091), 0.012)
+    for side in (-1, 1):
+        B("Tool", (x + side * 0.073, 0.351, 1.217), (0.004, 0.295, 0.018), 0.001)
+    for y, sgn in ((0.287, 1), (0.483, -1)):
+        cast(
+            y,
+            [
+                (1.161, 0.058, 0.043, 0),
+                (1.19, 0.079, 0.065, -sgn * 0.013),
+                (1.226, 0.078, 0.064, -sgn * 0.012),
+                (1.262, 0.085, 0.044, 0),
+                (1.278, 0.113, 0.048, 0),
+                (1.303, 0.139, 0.058, 0),
+                (1.319, 0.144, 0.054, 0),
+                (1.34, 0.138, 0.047, 0.004 * sgn),
+                (1.344, 0.13, 0.042, 0.005 * sgn),
+            ],
+        )
+        B("Milled", (x, y + sgn * 0.058, 1.345), (0.279, 0.021, 0.047), 0.0035)
         for side in (-1, 1):
-            p.bolt(x + side * 0.124, y - 0.055, 1.322, 0.011)
-    p.rod("Tool", (x, 0.082, 1.208), (x, 0.595, 1.208), 0.044, 24)
-    p.rod("Red", (x, 0.079, 1.208), (x, 0.18, 1.208), 0.061, 24)
-    for i in range(7):
-        p.ring("Rim", (x, 0.183 + i * 0.008, 1.208), 0.049, 0.011, 0.004, "y", 18)
-    for t, r in ((0.18, 0.022), (-0.25, 0.022)):
-        p.rod("Tool", (x + t * 0.5, 0.123, 1.208 + t), (x + (t + 0.022) * 0.5, 0.123, 1.23 + t), r)
-    p.rod("Tool", (x - 0.125, 0.123, 0.958), (x + 0.09, 0.123, 1.388), 0.011)
+            p.bolt(x + side * 0.099, y - 0.054, 1.319, 0.009)
+        if p.lod < 2:
+            for j in range(58):
+                u = x - 0.132 + 0.0046 * j
+                for d in (-1, 1):
+                    p.rod(
+                        "Rim",
+                        (u - 0.003 * d, y + sgn * 0.0687, 1.326),
+                        (u + 0.003 * d, y + sgn * 0.0687, 1.365),
+                        0.00071,
+                        6,
+                    )
+    # Screw and thrust collar. Keep the cross bar free of the bench edge.
+    p.rod("Slide", (x, 0.09, 1.204), (x, 0.485, 1.204), 0.025, 28)
+    if p.lod < 2:
+        p.pipe(
+            "Milled",
+            [
+                (x + 0.025 * cos(t * 0.45), 0.143 + t * 0.00051, 1.204 + 0.025 * sin(t * 0.45))
+                for t in range(122)
+            ],
+            0.0026,
+            7,
+        )
+    p.pipe(
+        "Burnished",
+        [(x, y, 1.204) for y in (0.072, 0.075, 0.081, 0.093, 0.122, 0.133, 0.141, 0.145)],
+        [0.018, 0.027, 0.039, 0.043, 0.043, 0.037, 0.031, 0.026],
+        32,
+    )
+    for y, r, h, mat in (
+        (0.067, 0.017, 0.007, "Rim"),
+        (0.056, 0.012, 0.013, "Tool"),
+        (0.196, 0.041, 0.016, "Brass"),
+        (0.211, 0.051, 0.021, "Forged"),
+    ):
+        p.rod(mat, (x, y, 1.204), (x, y + h, 1.204), r, 6 if h == 0.013 else 28)
+    p.ring("Tool", (x, 0.082, 1.204), 0.04, 0.004, 0.004, "y", 32)
+
+    def bar(t):
+        return (x + t * 0.577, 0.106, 1.204 + t * 0.817)
+
+    p.rod("Burnished", bar(-0.23), bar(0.128), 0.0095, 28)
+    for t, d in ((-0.23, -1), (0.128, 1)):
+        profile = [(-0.006, 0.0094), (-0.003, 0.0098), (-0.001, 0.011), (0, 0.012)]
+        for j in range(15):
+            angle = -0.78 + j * 2.29 / 14
+            profile.append((0.012 + 0.016 * sin(angle), 0.016 * cos(angle)))
+        p.pipe("Milled", [bar(t + d * a) for a, r in profile], [r for a, r in profile], 40)
     p.ring("Brass", (x, 0.385, 1.429), 0.106, 0.037, 0.058, "y")
     p.ring("Tool", (x, 0.385, 1.429), 0.077, 0.009, 0.064, "y")
     p.ring("Rim", (x, 0.355, 1.429), 0.104, 0.0018, 0.003, "y", 56)
@@ -189,24 +439,35 @@ def vise(p):
             0.006,
         )
     if p.lod < 2:
-        for i in range(47):
-            u, v = x + p.r.uniform(0.15, 0.356), p.r.uniform(0.372, 0.645)
-            r = p.r.uniform(0.003, 0.008)
-            p.pipe(
-                "Brass",
-                [
-                    (u + j * 0.0015, v + r * sin(j), 1.061 + r * (1 - cos(j)))
-                    for j in range(p.r.randrange(5, 22))
-                ],
-                0.00095,
-                6,
-            )
+        # Broken ribbon chips and small fragments in the sweep under the jaws.
+        for i in range(58 if p.lod != 1 else 24):
+            u, v = x + p.r.uniform(0.15, 0.353), p.r.uniform(0.36, 0.572)
+            tilt = p.r.uniform(0, tau)
+            r = p.r.uniform(0.001, 0.006)
+            bend = p.r.uniform(0.9, 7.5)
+            step = p.r.uniform(0.0004, 0.0016)
+            width = p.r.uniform(0.0007, 0.0019)
+            rows = []
+            for k in range(10):
+                a = bend * k / 9
+                row = []
+                for du, dr in ((-width, 0), (width, 0), (width, 0.00033), (-width, 0.00033)):
+                    dx, dy = du + step * a, (r + dr) * sin(a)
+                    row.append(
+                        (
+                            u + dx * cos(tilt) - dy * sin(tilt),
+                            v + dx * sin(tilt) + dy * cos(tilt),
+                            1.06035 + r - (r + dr) * cos(a),
+                        )
+                    )
+                rows.append(row)
+            p.sweep(p.r.choice(["Brass", "Patina", "Slide", "Milled"]), rows)
 
 
 def work(p):
     B = p.box
-    wrench(p, -1.59, 0.465, 1.072, 0.317, 0.32)
-    wrench(p, -1.132, 0.827, 1.069, 0.24, -0.29)
+    wrench(p, -1.59, 0.465, 1.07, 0.284, 0.32)
+    wrench(p, -1.108, 0.826, 1.069, 0.24, -0.29, alloy="Forged")
     p.ring("Rim", (-1.513, 0.734, 1.081), 0.103, 0.026, 0.042)
     for i in range(8):
         t = tau * i / 8
@@ -243,11 +504,11 @@ def work(p):
     )
     for z, r in ((1.071, 0.086), (1.188, 0.086), (1.23, 0.041)):
         p.ring("Rim", (x, y, z), r, 0.008, 0.014)
-    p.pipe(
-        "Brass",
-        [(x, y, 1.229), (x, y, 1.29), (x - 0.043, y, 1.365), (x - 0.147, y, 1.425)],
-        [0.023, 0.014, 0.007, 0.004],
-    )
+    ts = [i / 23 for i in range(24)]
+    spout = [(x - 0.147 * u * u, y, 1.229 + 0.262 * u - 0.066 * u * u) for u in ts]
+    p.pipe("Brass", spout, [0.004 + 0.017 * (1 - u) ** 3 for u in ts], 20)
+    p.pipe("Milled", spout[-3:], 0.0047, 20)
+    p.rod("Black", spout[-1], (x - 0.1476, y, 1.4253), 0.0025)
     p.pipe(
         "Red",
         [(x + 0.058, y, 1.19), (x + 0.123, y, 1.19), (x + 0.129, y, 1.121), (x + 0.068, y, 1.097)],
@@ -261,36 +522,77 @@ def work(p):
             else (-0.29 + p.r.uniform(-0.056, 0.087), 0.55 + p.r.uniform(-0.041, 0.09))
         )
         p.rod("Oil", (u, v, 1.06), (u, v, 1.061 + j * 0.00005), r, 18)
-    cloth(p)
 
 
-def cloth(p):
-    rows = []
-    for j in range((39, 24, 14, 92)[p.lod]):
-        u = j / ((39, 24, 14, 92)[p.lod] - 1)
-        row = []
-        for i in range(38):
-            t = i / 37
-            a = max(0, t - 0.527)
-            phase = 16 * u + 1.6 * sin(6 * u + 2 * t) + t * 2.7
-            fold = (
-                0.014 * sin(phase)
-                + 0.005 * sin(phase * 2.67 + 1.8 * t)
-                + 0.002 * sin(phase * 5 - 3 * t)
-            )
-            x = -1.10 + 0.29 * u - 0.021 * t + 0.016 * sin(6 * t + u * 2)
-            y = max(0.314, 0.642 - 0.63 * t) - a * 0.047 + min(1, a * 18) * fold
-            z = (
-                1.061
-                + ((0.022 + fold) * (0.6 + 0.4 * sin(8 * u + t))) * (1 - min(1, a * 15))
-                - a * (0.473 + 0.087 * sin(6 * u + 1.5) + 0.19 * u * u)
-            )
-            row.append((x, y, z))
-        rows.append(row + [(x, y + 0.0017, z - 0.002) for x, y, z in row[::-1]])
-    p.sweep("Rag", rows)
-    p.pipe("Hem", [row[37] for row in rows], 0.0017, 6)
-    for i in (0, -1):
-        p.pipe("Hem", rows[i][:38], 0.0023, 6)
+def cloth(p, high):
+    import numpy as np
+
+    field = np.load(high / "Drape.npy")
+    for _ in range(8):
+        a = np.pad(field, ((1, 1), (1, 1), (0, 0)), mode="edge")
+        field = 0.36 * field + 0.16 * (a[1:-1, :-2] + a[1:-1, 2:] + a[:-2, 1:-1] + a[2:, 1:-1])
+    # Keep the settled folds. Gather the back edge and pull creases toward
+    # the hanging load. Ease the cloth over the full width of the rounded lip.
+    x, y, z = field.transpose(2, 0, 1)
+    back = np.clip((y - 0.375) / 0.24, 0, 1)
+    y += back * (0.022 * np.sin(x * 37) + 0.008 * np.sin(71 * x))
+    z += back * 0.007 * (1 + np.cos(92 * x + 15 * y)) ** 1.4
+    z += np.clip((y - 0.345) * 24, 0, 1) * 0.004 * (1 + np.sin(165 * x + 28 * y))
+    y -= np.clip((1.05 - z) * 14, 0, 1) * 0.006 * (1 + np.cos(87 * x - 4 * z))
+    stride = (1, 2, 3, 1)[p.lod]
+    field = field[::stride, ::stride].copy()
+    y, z = field[:, :, 1], field[:, :, 2]
+    # Radial clearance about the centre of the bullnose. Larger triangles
+    # in distant levels need an extra margin across the corner.
+    gap = (0.008, 0.010, 0.015, 0.008)[p.lod]
+    u, v = np.maximum(0.345 - y, 0), np.maximum(z - 1.050, 0)
+    radius = np.hypot(u, v)
+    shift = np.maximum(0.011 + gap - radius, 0) / np.maximum(radius, 1e-8)
+    y -= u * shift
+    z += v * shift
+    z[radius < 1e-8] = 1.06 + gap
+    # Give the draped weave thickness along its local normal, including the edge fold.
+    norm = np.cross(np.gradient(field, axis=1), np.gradient(field, axis=0))
+    norm /= np.linalg.norm(norm, axis=2, keepdims=True)
+    top, bottom = field + norm * 0.0011, field - norm * 0.0011
+    m, n = field.shape[:2]
+    base = len(p.v)
+    # Unroll from the hem using measured edge lengths instead of switching
+    # mapping planes half way over the table.
+    a = np.linalg.norm(np.diff(field, axis=0), axis=2).mean(axis=1)
+    b = np.linalg.norm(np.diff(field, axis=1), axis=2).mean(axis=0)
+    u, v = np.meshgrid(np.r_[0, b.cumsum()], np.r_[0, a.cumsum()])
+    uv = np.stack((u + 0.108, v + 0.025), axis=2).reshape(-1, 2)
+    for layer in (top, bottom):
+        for i, coord in enumerate(uv):
+            p.coords[len(p.v) + i] = coord
+        p.v.extend(layer.reshape(-1, 3))
+
+    def face(indices, material="Rag"):
+        p.f.append(tuple(base + k for k in indices))
+        p.m.append(material)
+
+    for j in range(m - 1):
+        for i in range(n - 1):
+            k = j * n + i
+            quad = (k, k + 1, k + n + 1, k + n)
+            face(quad)
+            face([h + m * n for h in quad[::-1]])
+    border = [
+        *range(n),
+        *range(2 * n - 1, m * n, n),
+        *range(m * n - 2, (m - 1) * n - 1, -1),
+        *range((m - 2) * n, 0, -n),
+    ]
+    for i, k in enumerate(border):
+        j = border[i - 1]
+        face((j, k, k + n * m, j + n * m), "Hem")
+    for edge in (field[:, 0], field[:, -1], field[0], field[-1]):
+        p.pipe("Hem", edge, 0.00155, 8)
+    if p.lod in (0, -1):
+        for edge in (top[:, 1], top[:, -2], top[1], top[-2]):
+            for a, b in itertools.pairwise(edge):
+                p.rod("Thread", a * 0.9 + b * 0.1, a * 0.22 + b * 0.78, 0.00053, 6)
 
 
 def markings(p):

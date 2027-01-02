@@ -9,14 +9,59 @@ from forge import grid
 def surface(high, key, lod):
     field = np.load(high / (key + ".npy"), mmap_mode="r")
     n = (241, 121, 61, 1537)[lod]
-    idx = np.linspace(0, len(field) - 1, n).round().astype(int)
-    h = field[np.ix_(idx[::-1], idx)].copy()
-    u, v = np.meshgrid(np.linspace(0, 6, n), np.linspace(0, 6, n))
+    if key == "Wall" and lod == 0:
+        u = np.concatenate(
+            (
+                np.linspace(0, 2.93, 77, endpoint=False),
+                np.linspace(2.93, 3.376, 135, endpoint=False),
+                np.linspace(3.376, 6, 71),
+            )
+        )
+        v = np.concatenate(
+            (
+                np.linspace(0, 0.89, 23, endpoint=False),
+                np.linspace(0.89, 2.09, 313, endpoint=False),
+                np.linspace(2.09, 6, 106),
+            )
+        )
+    elif key == "Floor" and lod != -1:
+        # Keep samples on both lips and on the bottom of each narrow joint.
+        def axis(pitch):
+            main = np.linspace(0, 6, n)
+            if lod == 0:
+                lo, hi = (3.0, 3.75) if pitch == 0.75 else (1.2, 1.8)
+                main = np.r_[
+                    main[(main < lo) | (main > hi)],
+                    np.linspace(lo, hi, round((hi - lo) / 0.005) + 1),
+                ]
+            edges = np.arange(0, 6.001, pitch)
+            offsets = [-0.010, -0.005, 0, 0.005, 0.010] if lod == 0 else [-0.01, 0, 0.01]
+            extra = (edges[:, None] + offsets).ravel()
+            return np.unique(np.round(np.clip(np.r_[main, extra], 0, 6), 5))
+
+        u, v = axis(0.75), axis(1.2)
+    else:
+        u = v = np.linspace(0, 6, n)
+    idx = lambda a: np.rint(a * (len(field) - 1) / 6).astype(int)
+    u, v = np.meshgrid(u, v)
+    if lod == 0:
+        # Break up staircase patterns along fractured edges. Preserve joint rows.
+        rng = np.random.default_rng(16)
+        mask = (
+            (u > 2.93) & (u < 3.376) & (v > 0.89) & (v < 2.09)
+            if key == "Wall"
+            else (u > 3.01) & (u < 3.74) & (v > 1.21) & (v < 1.799)
+        )
+        u[mask] += rng.uniform(-0.00088, 0.00088, mask.sum())
+        v[mask] += rng.uniform(-0.00088, 0.00088, mask.sum())
+    h = field[idx(6 - v), idx(u)]
     f = (u - 3, 1.5 - h, v) if key == "Wall" else (u - 3, v - 4.5, h)
-    return grid(key, key, np.stack(f, axis=-1), n, n)
+    mesh = grid(key, key, np.stack(f, axis=-1), *h.shape)
+    mesh.polygons.foreach_set("use_smooth", np.zeros(len(mesh.polygons), dtype=bool))
+    return mesh
 
 
-def frame(p):
+def frame(p, high):
     B = p.box
     for x in (-2.85, 0.485, 2.85):
         for sign in (-1, 1):
@@ -58,32 +103,29 @@ def frame(p):
             (0, 1.45, z),
             (6, 0.128, 0.21 if z == 0.12 else 0.032),
         )
+    floor = np.load(high / "Floor.npy", mmap_mode="r")
     for x in (-2.65, 0.72, 2.65):
-        B("Gold", (x, -1.5, 0.001), (0.019, 6, 0.007))
+        # Cut back the inlay on both sides of any section without bearing.
+        index = np.rint((x + 3 + np.linspace(-0.0095, 0.0095, 13)) * (len(floor) - 1) / 6).astype(
+            int
+        )
+        section = floor[::-1, index]
+        fail = section.min(axis=1) < -0.007
+        safe = np.convolve(fail.astype(int), np.ones(25), mode="same") == 0
+        edges = np.flatnonzero(np.diff(np.r_[False, safe, False]))
+        for i, j in edges.reshape(-1, 2):
+            if (j - i) * 6 / len(floor) < 0.083:
+                continue
+            assert not fail[i:j].any()
+            lo, hi = np.array([i, j]) * 6 / len(floor) - 4.5
+            B("Gold", (x, (lo + hi) / 2, -0.003), (0.019, hi - lo, 0.012), 0.002)
     for i in range(2):
         x = -0.076 + i * 0.358
         B("Patch", (x, 1.4435, 2.42), (0.357, 0.163, 0.715), 0.01)
         for t in (1, -1):
             for dz in (0.295, -0.295):
                 p.bolt(x + t * 0.134, 1.361, 2.42 + dz, 0.018)
-    B("Rim", (0.103, 1.353, 2.42), (0.032, 0.023, 0.70))
-    if p.lod < 2:
-        for i in range(56):
-            z = 2.08 + i * 0.012
-            x = 0.103 + 0.0018 * sin(1.37 * i)
-            w = 0.016 + 0.002 * sin(i * 1.73)
-            p.pipe(
-                "Scuff",
-                [
-                    (x - w, 1.353, z),
-                    (x - w * 0.54, 1.343, z + 0.004),
-                    (x, 1.339, z + 0.006),
-                    (x + 0.54 * w, 1.341, z + 0.004),
-                    (x + w, 1.353, z + 0.001),
-                ],
-                [0.005, 0.008, 0.008 + 0.001 * sin(i), 0.008, 0.005],
-                9,
-            )
+    weld(p)
     # Controls, three power runs and bolted saddle clamps.
     B("Paint", (-2.39, 1.33, 2.87), (0.444, 0.29, 0.49), 0.028)
     B("Rim", (-2.39, 1.177, 2.87), (0.393, 0.023, 0.428))
@@ -146,37 +188,35 @@ def frame(p):
     p.light("Task", (-1.28, 0.811, 2.16), (0.79, 0.91, 1), 43, 0.1)
 
 
-def chips(p, high):
-    """Trap angular grains inside the broken lips, following each version of the relief."""
-    if p.lod == 2:
-        return
-    field = np.load(high / "Floor.npy", mmap_mode="r")
-    n = (241, 121, 61, 1537)[p.lod]
-    idx = np.linspace(0, len(field) - 1, n).round().astype(int)
-    h = field[np.ix_(idx[::-1], idx)]
-    rng = np.random.default_rng(59)
-    for x, y in rng.uniform((0.063, -3.39), (0.721, -2.83), (909, 2)):
-        u, v = np.array((x + 3, y + 4.5)) * (n - 1) / 6
-        i, j = int(u), int(v)
-        a, b = u - i, v - j
-        z = (1 - b) * ((1 - a) * h[j, i] + a * h[j, i + 1]) + b * (
-            (1 - a) * h[j + 1, i] + a * h[j + 1, i + 1]
-        )
-        if not -0.037 < z < -0.009:
-            continue
-        r = rng.uniform(0.0017, 0.0085)
-        rows = []
-        for elev, w in ((-r - 0.008, 1), (r * 0.34, 0.93), (r * 0.77, 0.49)):
-            rows.append(
-                [
-                    (x + w * r * cx, y + w * r * cy, z + elev + r * rng.uniform(-0.29, 0.29))
-                    for cx, cy in (
-                        (-0.62, -0.91),
-                        (1.2, -0.55),
-                        (0.8, 0.57),
-                        (-0.21, 1),
-                        (-1, 0.36),
-                    )
-                ]
+def weld(p):
+    """Single continuous pool. Both toes enter the surface of the plate."""
+    rng = np.random.default_rng(72)
+    n = (354, 158, 63, 714)[p.lod]
+    rows = []
+    for i in range(n):
+        t = i / (n - 1)
+        z = 2.073 + 0.694 * t
+        x = 0.103 + 0.00109 * sin(49 * t) + 0.00058 * sin(192 * t)
+        w = 0.011 + 0.00127 * sin(65 * t) + 0.0013 * sin(24 * t) + rng.normal(0, 0.00037)
+        row = []
+        for j in range(13):
+            v = (j - 6) / 6
+            wave = sin(512 * t + 1.6 * sin(37 * t) - v * v * 2.7)
+            h = (0.0046 + 0.00085 * wave + 0.0007 * sin(91 * t) + rng.normal(0, 0.00018)) * (
+                1 - v * v
+            ) - 0.00025
+            row.append((x + w * v, 1.362 - h, z))
+        row.extend([(x + w, 1.365, z), (x - w, 1.365, z)])
+        rows.append(row)
+    p.sweep("Weld", rows)
+    if p.lod < 2:
+        for i in range(66):
+            x = 0.103 + rng.choice([-1, 1]) * rng.uniform(0.013, 0.045)
+            z = rng.uniform(2.07, 2.77)
+            r = rng.uniform(0.00055, 0.0024)
+            p.pipe(
+                "Weld",
+                [(x, 1.363, z), (x, 1.3617, z), (x, 1.362 - r * 0.69, z)],
+                [r, r * 0.87, r * 0.4],
+                8,
             )
-        p.sweep("Shard", rows)

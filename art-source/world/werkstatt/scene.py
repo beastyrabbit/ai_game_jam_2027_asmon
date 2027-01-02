@@ -31,17 +31,18 @@ def build(lod, gray):
     p = Smith(lod)
     for key in ("Wall", "Floor"):
         place(court.surface(high, key, lod), maps, recipes, lod < 0)
+    court.frame(p, high)
+    place(p.finish("Orisune"), maps, recipes, lod < 0)
     for name, make in [
-        ("Orisune", court.frame),
         ("Bench", bench.rack),
         ("Vise", bench.vise),
         ("Service", bench.work),
         ("Shrine", votive.shrine),
     ]:
-        if name == "Orisune":
-            court.chips(p, high)
         p.r.seed(744 + len(name))
         make(p)
+        if name == "Service":
+            bench.cloth(p, high)
         place(p.finish(name), maps, recipes, lod < 0)
     p.lights[0].update(type="AREA", sizeMetres=[1.79, 0.154], direction=[0, 0, -1])
     for l in p.lights[1:]:
@@ -112,7 +113,7 @@ def render(lights):
             mix.inputs[2].default_value = (0.006, 0.012, 0.014, 1)
             t.links.new(wire.outputs[0], mix.inputs[0])
             t.links.new(mix.outputs[0], t.nodes.get("Principled BSDF").inputs[0])
-    scene.cycles.samples = 6 if "test" in views else (12 if mode in ("Draht", "Grau") else 22)
+    scene.cycles.samples = 6 if "test" in views else (12 if mode in ("Draht", "Grau") else 16)
     scene.cycles.max_bounces = 5
     scene.cycles.use_denoising = True
     scene.cycles.device = "CPU"
@@ -131,7 +132,14 @@ def render(lights):
         if view == "test":
             continue
         pos, aim, lens = {
+            "Schraeg": ((-2.67, -2.02, 1.66), (-0.665, 0.988, 1.519), 24),
+            "Spitzen": ((-0.913, 0.524, 1.633), (-0.675, 1.14, 1.670), 30),
             "Auge": ((0.12, -4.42, 1.66), (0, 1.14, 1.51), 30.5),
+            "Stock": ((-1.737, -0.182, 1.392), (-2.044, 0.196, 1.248), 29),
+            "Tuch": ((-0.656, -0.148, 1.356), (-1.017, 0.327, 1.024), 38),
+            "Putz": ((0.146, 0.972, 1.78), (0.175, 1.497, 1.764), 33),
+            "Brief": ((0.82, 0.603, 1.97), (0.925, 1.1, 1.813), 40),
+            "Brett": ((-1.51, 0.321, 1.763), (-1.55, 1.14, 1.80), 26),
             "Bank": ((-1.91, -1.186, 1.608), (-1.263, 0.658, 1.27), 26),
             "Altar": ((1.39, -0.962, 1.635), (1.621, 1.021, 1.635), 21.3),
             "Lager": ((-2.273, 0.011, 1.616), (-2.044, 0.385, 1.377), 25),

@@ -1,0 +1,41 @@
+# Übergabe 3D-Welt · Post Relief
+
+## Ziel und Grenze
+
+Ein 6 × 6 m großes Muster für die Innenräume von Post Relief auf Clemency. Neun Soldaten des Cult of the First Engine halten seit elf Jahren aus. Sie halten ihre Geräte instand, weil Reparieren Glaubenspflicht ist. Auf der hellen, geschwungenen Architektur von Orisune sitzen nachträglich angeschraubte Leitungen und ein geschweißter Flicken. Die Werkbank PR 04 trägt einen Lagerring in Arbeit. Am Schrein bilden ein ausgedientes Lager und die beiden Marken mit der goldenen Reparaturnaht das Gegenstück.
+
+Die Werkbank steht für diesen Vergleich neben dem Schrein. Im Spiel bleibt sie bei Bodkin in Raum 2, der Schrein in Raum 4. Keine Änderungen an Spielszene, Wegen, Deckung, Kollision, Questpunkten oder den bisherigen Weltexporten. Freigabe zur Übertragung auf andere Räume steht aus.
+
+## Urteile im Wortlaut
+
+- Spieler zum Material der früheren Innenräume „Der Boden ist extrem shiny. Kein Boden wäre so shiny.“
+- Spieler zum Licht „Auch zum Beispiel irgendwelche Lampen, die irgendwo verbaut sind, sollten auch echtes Licht abgeben, damit es auch wirklich realistisch wird“
+- Spieler zur Einordnung „sieht besser aus erinnerdich aber daran wir sind millität und wann und wo und wie unser unsiversum ist“
+- Interne Prüfung von [Probe 1](werkstatt.md) „Aus 2 m wirkt es wie eine saubere Spielzeugwerkstatt.“ Die frühere positive Rückmeldung zu den Räumen war keine Abnahme dieses Musters.
+
+- Interne Prüfung von [Probe 2](werkstatt-02.md) „Werkstatt 02 geht nach den ersten Originalen, Detailproben, Grau, neun Fotos und zwei Schiffsansichten zur Überarbeitung zurück.“ „Kalt/warm und freie Arbeitsmitte erhalten.“ Zum Bruch „Die Schollen am Putz wirken wie lose aufgesetzte Vielecke, die Fugen am Boden wie abgerundete weiche Kissen mit gleichartigen spitzen Steinen.“
+
+## Versuche und Sicherungen
+
+1. Probe 1 mit acht Kartensätzen, gerader Werkzeugreihe und vereinfachtem Wachs. 32,37 MB im Packtest. Die erste Fassung der Skripte und ihre Prüfbilder bleiben im Verlauf erhalten.
+2. [Probe 2](werkstatt-02.md) mit neuem Werkzeug, Guss, abgelöstem Putz, einer flachen Schweißraupe, simulierter Stoffbahn, Schmelzrand, Ruß und zwölf Gesuchen. Beim Tuch sprang der Ölfleck an der Tischkante. Die zweite Abwicklung folgt den gemessenen Stofflängen und hält den Fleck beim Falten zusammen. Die Stahlkante liegt jetzt vor den Bohlen.
+3. [Probe 3](werkstatt-03.md) mit glatteren Gussprofilen, getrennten Fräsflächen, vier Schraubendreherspitzen, anders geführtem Tuch und Naht, Gesuchen in drei Schriftbildern, gefügter Marke, stufenlosem Flammenverlauf und einem schrägen Blick. Bruch und Körner entstehen im Höhenfeld. Die Bodenleisten enden am Bruch.
+4. Die drei Stände haben getrennte lokale Arbeitsverzeichnisse. Pro Stand liegen in `hoch` die Blender-Datei, Höhenfelder und zurückgelesenen Netze, in `spiel` die drei FBX, Karten und Zuordnungen. Dazu kommen die PNG-Originale unter `bilder` und das lokale Testarchiv. Probe 2 und 3 nutzen die unveränderten [CC0-Quellen](ki-und-assets.md#werkstatt-im-innenhof--einzelprobe) der ersten. Nur die geprüften Ansichten, Messwerte, Skripte und Berichte gehen ins Projekt.
+
+## Nachbau und Prüfstand
+
+[Python-Skripte](../../art-source/world/werkstatt/) für Blender 5.3.1. In einem neuen lokalen Arbeitsverzeichnis zuerst `quellen.py` mit dessen Unterordner `scans` aufrufen. Danach `maps.py` mit dem Arbeitsverzeichnis ausführen. Für `drape.py` in Blender das Verzeichnis nach dem Doppelstrich angeben. 60 Bilder mit Selbstkollision ergeben `hoch/Drape.npy`. Schwere Blender-Läufe nutzen die gemeinsame Sperre, niedrige Priorität und höchstens die Hälfte der Kerne.
+
+- `scene.py` bekommt nach dem Doppelstrich das Verzeichnis und einen Modus. `hoch` sichert die graue Form, `export` baut und prüft die drei Spielstufen. `Grau`, `Draht`, `Farbe` und `Kontrolle` bekommen zusätzlich die Kameranamen aus dem [Bildvergleich](werkstatt-03.md). `test` überschreibt die entsprechenden Bilder mit kleinen Vorschauen.
+- `bench.py` baut die 2,654 m breite, 1,06 m hohe Werkbank, `court.py` den Hof mit 6 m Wandhöhe und `votive.py` den Schrein. `letters.py` schreibt die Gesuche. `forge.py` behandelt Form und Oberflächenkoordinaten, `finish.py` die Werkstoffe.
+- `transfer.py` prüft nach erneutem Einlesen die sieben Teile pro Stufe, Zentimetermaß, Dreiecke, Materialplätze und Flächen der Texturkoordinaten. `verify.py` und `measure.py` bekommen das Verzeichnis. Sie prüfen Karten, Lampensitz und Größe. [Messwerte](messwerte-werkstatt-03.json)
+- Spielerhöhe der Kamera 1,66 m. Kontrollbild bei gleichem Tageslicht ohne die 16 Punktlichter und das Arbeitslicht. Fünf der 21 Kerzen sind erloschen.
+
+- `pictures.py` bekommt Arbeitsverzeichnis, Ausgabeordner und den Namensteil `hoch-probe3`. Es prüft die volle Bildgröße, misst das Licht und erzeugt die WebP-Fassungen. Die aktuellen Python-Dateien sind je Stand lokal in `rebake` gesichert.
+- `outside.py` aus dem Projektstamm liest die vorhandenen Außenmodelle und die Messwerte der drei Proben. [Größenbericht](weltgroesse.md)
+
+## Offene Punkte und Entscheidung
+
+In der eigenen 50-cm-Sichtung der dritten Probe bleiben folgende Punkte auffällig: dreieckige Sägezähne des Höhenfeldgitters an den steilsten Putz- und Bodenrissen, deutliches Querstreifenmuster der Frästextur an den runden Schraubendreherschäften, sandige Körnung am Kerzenkörper samt radialen UV-Streifen an den Wachsresten im Halter sowie die noch recht gleichförmigen Blockschrift-Züge und Siegel auf den Gesuchen. Das Muster zeigt wenig vom feuchten Dschungel und von der Tiefe der Stellung. Im Lichtvergleich steigt die mittlere Bildhelligkeit an der Werkzeugwand von 34,2 auf 98,2, an den Kerzen von 46,3 auf 65,1 und am vorderen Boden von 59,7 auf 61,0. Der Packtest mit 38,16 MB ist eine Näherung. Die Hochrechnung mit eigenständigen Teilen je Bereich überschreitet den Richtwert um 34,75 MB. Die Variante mit wiederverwendeten Modulen (89,17 MB) ist erst ein Vorschlag. Die Lichter stehen in der Begleitdatei und müssen in Unreal angelegt werden. Aussehen im Spiel, Bildrate, Schattenkosten und gepackte Spielgröße sind offen.
+
+Die 3D-Leitung prüft zuerst die Originalgrößen, den Einzelvergleich und die Größenrechnung. Ihr Urteil hier ergänzen. Schwächen an diesem Ausschnitt beheben. Erst nach ausdrücklicher Zustimmung des Spielers auf weitere Räume übertragen.

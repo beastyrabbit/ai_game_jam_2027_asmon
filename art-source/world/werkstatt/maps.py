@@ -119,25 +119,150 @@ def bake(key, name, n, span, relief):
         opening = sat(1 - (dist - weather * 0.17) / 0.009)
         walk = 0 if wall else np.exp(-(((v - 3.85) / 0.64) ** 2)) * sat(joint * 6)
         h = h * (1 - 0.63 * walk) - 0.018 * seam - 0.023 * chip - 0.029 * opening + chip * d * 0.003
+        if not wall:
+            # Distinct chisel edge, rough exposed core, rare bright inclusions.
+            grit = noise(N, 851)
+            seam = sat((0.007 + weather * 0.091 - joint) * 840)
+            chip = sat((0.022 + weather * 0.79 - dist) * 670)
+            opening = sat((0.007 + weather * 0.207 - dist) * 800)
+            h = d * relief * (1 - 0.56 * walk) - 0.012 * seam
+            h += chip * (d * 0.002 + grit * 0.00173 - 0.011) - 0.026 * opening
         stain = sat(0.7 - joint * 3 + weather * 13) + sat(1 - v * 1.7)
         if wall:
+            # The thin render delaminates farther back than the broken aggregate.
+            grit = noise(N, 790)
+            rim = sat((0.059 + weather * 1.21 - dist + 0.002 * grit) * 340)
+            chip = sat((0.022 + weather - dist) * 570)
+            opening = sat((0.007 + weather * 0.35 - dist) * 900)
+            h = d * relief - 0.014 * seam - 0.012 * rim - 0.019 * chip - 0.036 * opening
+            h += rim * (d * 0.002 + 0.0009 * grit) + chip * 0.003 * grit
             stain += sat(1.3 - np.abs(u - 4.57) * 1.95) * np.exp(-(((v - 1.6) / 0.6) ** 2)) * 1.5
-        scale = 1 - 0.16 * stain - 0.24 * chip - 0.28 * opening - 0.3 * seam
+            scale = (1 - 0.12 * stain - 0.18 * seam) * (
+                1 - 0.18 * rim - 0.083 * chip
+            ) + 0.045 * grit * rim
+        else:
+            scale = 1 - 0.16 * stain - 0.24 * chip - 0.28 * opening - 0.3 * seam
+        # Aggregate is part of the exposed substrate, never a separate pebble cloud.
+        aggregate = sat((noise(N, 465) - 1.44) * 2.4) * chip * (1 - opening)
+        h += aggregate * 0.0016
+        scale += aggregate * 0.127
         colour = (0.43 * tint + 0.57)[:, :, None] * (
             [0.75, 0.71, 0.61] if wall else [0.54, 0.525, 0.48]
         ) * scale[:, :, None] + (colour - lum[:, :, None]) * 0.42
         rough = 0.84 + gloss * 0.10 - 0.19 * walk - 0.09 * stain
     elif key == "Wood":
-        colour = colour * 1.21
+        # Unique 2.8 m map. Coordinates correspond to the actual wood and fixture positions.
         y, x = np.mgrid[:N, :N] / N
-        oil = sat(1.6 - ((x - 0.32) ** 2 + (y - 0.53) ** 2) * 95 + noise(N, 60) * 0.26)
-        colour *= 1 - 0.48 * oil[:, :, None]
-        rough -= oil * 0.18
+        x, y = x * span - 2.65, (1 - y) * span
+
+        def spot(a, b, s, t):
+            return np.exp(-(((x - a) / s) ** 2) - ((y - b) / t) ** 2)
+
+        oil = sat(
+            spot(-2.044, 0.51, 0.245, 0.21) * 1.25
+            + spot(-0.245, 0.77, 0.111, 0.16)
+            + spot(-1.51, 0.737, 0.09, 0.08)
+            + 0.15 * noise(N, 61)
+            - 0.09
+        )
+        wear = sat(
+            spot(-1.178, 0.34, 0.853, 0.103)
+            + spot(-1.42, 0.593, 0.382, 0.128) * 0.52
+            + noise(N, 23) * 0.04
+        )
+        cuts = np.zeros((N, N), "uint8")
+        for _ in range(336):
+            a, b = rng.normal((-1.37, 0.52), (0.36, 0.111))
+            off = rng.normal(0, 0.068, 2)
+            cv.line(
+                cuts,
+                (round((a + 2.65) * N / span), round(N - b * N / span)),
+                (round((a + off[0] + 2.65) * N / span), round(N - (b + off[1]) * N / span)),
+                int(rng.integers(61, 251)),
+                1,
+                cv.LINE_AA,
+            )
+        nick = cuts.astype("float32") / 255
+        colour = colour * (1.12 - 0.56 * oil + 0.21 * wear)[:, :, None] + nick[:, :, None] * [
+            0.28,
+            0.21,
+            0.115,
+        ]
+        rough -= oil * 0.24 + 0.09 * wear
+        h -= nick * 0.0016
+    elif key == "Petition":
+        from letters import ink
+
+        mark = ink(N)
+        colour = (0.903 + 0.024 * d - 0.88 * mark + 0.016 * noise(N, 24))[:, :, None] * [
+            1,
+            0.942,
+            0.811,
+        ]
+        rough = 0.835 + 0.08 * gloss
+    elif key == "Smoke":
+        v, u = np.mgrid[:N, :N] / N
+        x, z = 1.621 + (u - 0.5) * 1.6, (1 - v) * 1.6 + 0.95
+        trail = np.zeros_like(z)
+        for j in range(7):
+            a = 1.621 - 0.609 + j * 0.2
+            trail += np.exp(
+                -(((x - a - 0.022 * np.sin(9 * z + j)) / 0.061) ** 2)
+                - ((z - 1.54 - 0.09 * np.sin(j)) / 0.29) ** 2
+            )
+        soot = sat(
+            (0.87 * trail + noise(N, 25) * 0.153 + noise(N, 195) * 0.084) * sat((z - 1.26) * 7)
+        )
+        colour = (0.42 + 0.18 * tint - 0.45 * soot)[:, :, None] * [0.43, 0.471, 0.414]
+        rough = 0.54 + 0.397 * soot
+    elif key == "Casting":
+        y, x = np.mgrid[:N, :N] / N
+        x, y = x * span - 2.244, (1 - y) * span + 1
+        edge = (
+            np.exp(-(((y - 1.318) / 0.02) ** 2))
+            + np.exp(-(((abs(x + 2.044) - 0.117) / 0.026) ** 2)) * 0.74
+        )
+        scale = noise(N, 53) * 0.21 + noise(N, 201) * 0.17 + noise(N, 420) * 0.12
+        loss = sat((edge * 0.52 + scale + 0.18 * d - 0.845) * 7)
+        h += noise(N, 641) * 0.00019 - loss * 0.00049
+        colour = (0.8 + 0.2 * tint[:, :, None]) * [0.485, 0.101, 0.048] * (
+            1 - loss[:, :, None]
+        ) + loss[:, :, None] * (0.31 + 0.16 * tint[:, :, None]) * [1, 0.965, 0.91]
+        rough = 0.68 + 0.067 * d - 0.21 * loss
+        save("Casting_M", resize(np.repeat(loss[:, :, None], 3, axis=2), n) * 223)
+    elif key == "Machined":
+        # Fine milling tracks. Avoid the broad oxidation of the forged tools.
+        track = noise(N, N) * 0.24 + resize(rng.standard_normal((N, 5), dtype="float32"), N)
+        scuff = sat(noise(N, 33) * 0.23 + noise(N, 157) * 0.085)
+        h = relief * (0.52 * d + track * 0.68)
+        colour = (0.63 + 0.043 * track + 0.027 * d - scuff * 0.105)[:, :, None] * [1, 0.989, 0.951]
+        rough = 0.407 + 0.053 * track + 0.15 * scuff
+    elif key == "Forged":
+        scratch = np.zeros((N, N), "uint8")
+        for i in range(267):
+            start = rng.integers(0, N, 2)
+            cv.line(
+                scratch,
+                start,
+                start + rng.integers(-74, 75, 2),
+                int(rng.integers(45, 241)),
+                1,
+                cv.LINE_AA,
+            )
+        scratch = scratch.astype("float32") / 255
+        oil = sat(noise(N, 9) * 0.35 + 0.3 * noise(N, 34) - 0.185)
+        colour = (0.625 * tint + 0.265 - 0.34 * oil + 0.49 * scratch)[:, :, None] * [
+            0.58,
+            0.567,
+            0.527,
+        ]
+        rough = 0.545 + 0.08 * d - 0.24 * oil - 0.28 * scratch
+        h -= scratch * 0.00011
     elif key in ("Fabric", "Wipe"):
         colour = (0.34 + 0.31 * tint[:, :, None]) * np.array([0.84, 0.85, 0.82])
         rough += 0.21
         if key == "Wipe":
-            stain = sat(0.27 + noise(N, 6) * 0.31 + noise(N, 72) * 0.084 + d * 0.048)
+            stain = sat(0.37 + noise(N, 6) * 0.46 + noise(N, 72) * 0.084 + d * 0.048)
             colour *= 1 - stain[:, :, None] * [0.63, 0.69, 0.78]
             rough -= 0.21 * stain
     elif key == "Patch":
@@ -153,18 +278,20 @@ def bake(key, name, n, span, relief):
                     * sat(1 - s * 4)
                     * sat(s * 37 + 1)
                 )
-        burn = np.exp(-(((x - 0.103) / 0.044) ** 2))
+        dist = abs(x - 0.103 + noise(N, 33) * 0.0019)
+        burn = np.exp(-((dist / 0.023) ** 2))
         rust = sat((0.87 - tint) * 1.83 + run * 0.85 + noise(N, 23) * 0.103)
         colour = (0.52 + 0.48 * tint[:, :, None]) * [0.49, 0.534, 0.514]
         colour = colour * (1 - rust[:, :, None]) + rust[:, :, None] * [0.532, 0.259, 0.109]
-        colour *= 1 - burn[:, :, None] * [0.48, 0.46, 0.153]
+        colour *= 1 - burn[:, :, None] * [0.61, 0.51, 0.125]
+        colour *= 1 - np.exp(-(((dist - 0.026) / 0.009) ** 2))[:, :, None] * [0.041, 0.19, 0.41]
         rough += 0.19 * rust - 0.17 * burn
     else:
         # Neutral channel for different alloys, coatings, paper and wax.
-        k = 0.31 if key == "Steel" else 0.125
+        k = 0.16 if key == "Steel" else 0.105
         colour = np.repeat((0.76 * (1 - k + k * tint))[:, :, None], 3, axis=2)
         if key == "Steel":
-            rust = sat((0.67 - tint) * 1.48)
+            rust = sat((0.5 - tint) * 1.17)
             colour *= 1 - rust[:, :, None] * [0.23, 0.51, 0.69]
         rough -= 0.08
         if key == "Grain":
@@ -192,11 +319,16 @@ data = {}
 for row in [
     ("Wall", "chipped_concrete", 2048, 6, 0.0019),
     ("Floor", "concrete_floor_damaged_01", 2048, 6, 0.0015),
-    ("Wood", "wood_table_worn", 1024, 1.52, 0.00043),
+    ("Wood", "wood_table_worn", 1024, 2.8, 0.00043),
     ("Steel", "rusty_metal_02", 1024, 1.24, 0.00026),
     ("Fabric", "denim_fabric_04", 512, 0.3, 0.00024),
     ("Patch", "rusty_metal_02", 1024, 1.0, 0.00036),
-    ("Wipe", "denim_fabric_04", 512, 0.452, 0.00017),
+    ("Wipe", "denim_fabric_04", 512, 0.6, 0.00017),
+    ("Casting", "rusty_metal_02", 512, 0.4, 0.00023),
+    ("Forged", "rusty_metal_02", 512, 0.42, 0.000065),
+    ("Petition", "denim_fabric_04", 1024, 1, 0.000011),
+    ("Smoke", "rusty_metal_02", 512, 1.6, 0.000119),
+    ("Machined", "rusty_metal_02", 256, 0.103, 0.000019),
     ("Grain", "rusty_metal_02", 512, 0.26, 0.000034),
 ]:
     if row[0] == "Patch":
