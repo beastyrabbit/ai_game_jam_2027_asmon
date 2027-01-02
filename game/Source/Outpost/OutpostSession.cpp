@@ -582,8 +582,10 @@ void UOutpostSessionSubsystem::StartLocalOfflineSession(const FText& Notice)
 	ReconnectSecondsRemaining = 0.f;
 
 	FText EffectiveNotice = Notice;
+	bool bHadLoadedProfileBefore = false;
 	if (UOutpostSaveSubsystem* Save = GetGameInstance() ? GetGameInstance()->GetSubsystem<UOutpostSaveSubsystem>() : nullptr)
 	{
+		bHadLoadedProfileBefore = Save->HasLoadedAnyProfile();
 		// Switch to Offline profile BEFORE any local world opens so the Online character never enters an Offline world.
 		if (Save->GetActiveProfile() != EOutpostProfileMode::Offline)
 		{
@@ -604,12 +606,25 @@ void UOutpostSessionSubsystem::StartLocalOfflineSession(const FText& Notice)
 	}
 	else if (UWorld* LocalWorld = GetGameInstance() ? GetGameInstance()->GetWorld() : nullptr)
 	{
-		// Unpause standalone solo simulation once Play / PlayOffline starts gameplay.
-		if (LocalWorld->IsGameWorld() && LocalWorld->GetNetMode() == NM_Standalone && LocalWorld->IsPaused())
+		if (LocalWorld->IsGameWorld() && LocalWorld->GetNetMode() == NM_Standalone)
 		{
 			if (APlayerController* PC = LocalWorld->GetFirstPlayerController())
 			{
-				PC->SetPause(false);
+				// Unpause standalone solo simulation once Play / PlayOffline starts gameplay.
+				if (LocalWorld->IsPaused())
+				{
+					PC->SetPause(false);
+				}
+				// Auftrag F2 A.3: On first solo start after deferred Main Menu profile load,
+				// place the existing player once via TeleportPlayerToSafeSpawn(PC, 0) so saved
+				// position, mid-shaft lift exit, post-boss safe spawn, and spot clearance apply.
+				if (!bHadLoadedProfileBefore)
+				{
+					if (AOutpostGameMode* GM = LocalWorld->GetAuthGameMode<AOutpostGameMode>())
+					{
+						GM->TeleportPlayerToSafeSpawn(PC, 0);
+					}
+				}
 			}
 		}
 	}

@@ -9,10 +9,13 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Guid.h"
 #include "Misc/Paths.h"
+#include "OutpostCharacter.h"
 #include "OutpostGameMode.h"
+#include "OutpostLift.h"
 #include "OutpostMenu.h"
 #include "OutpostSave.h"
 #include "OutpostSession.h"
+#include "Tests/AutomationCommon.h"
 
 namespace
 {
@@ -677,6 +680,126 @@ bool FOutpostSaveQuitInMainMenuPreservesSaveAndNewGameSavesTest::RunTest(const F
 	IFileManager::Get().DeleteDirectory(*TempDir, false, true);
 	IFileManager::Get().DeleteDirectory(*NewGameDir, false, true);
 	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostSessionSoloFirstStartRestoresSavedPositionTest,
+	"Outpost.Session.SoloFirstStartRestoresSavedPositionAndLiftSafety",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostSessionSoloFirstStartRestoresSavedPositionTest::RunTest(const FString&)
+{
+	FTestConsoleVariable RoomCVar(TEXT("outpost.Room"));
+	RoomCVar.Set(TEXT("graybox"));
+	FTestConsoleVariable EnemiesCVar(TEXT("outpost.Enemies"));
+	EnemiesCVar.Set(TEXT("-1"));
+
+	auto RunSoloStartCase = [&](const TCHAR* CaseLabel, const FVector& SavedPos, float SavedYaw, FName SavedZone, bool bExpectLiftTopExit)
+	{
+		const FString TempDir = MakeTempSaveTestDir();
+		IFileManager::Get().MakeDirectory(*TempDir, true);
+
+		// Seed Offline save on disk with SavedPos / SavedYaw.
+		{
+			UGameInstance* SeedGI = NewObject<UGameInstance>(GEngine);
+			SeedGI->AddToRoot();
+			SeedGI->Init();
+			if (UOutpostSaveSubsystem* SeedSave = SeedGI->GetSubsystem<UOutpostSaveSubsystem>())
+			{
+				SeedSave->SetStorageDirectoryOverrideForTests(TempDir);
+				SeedSave->SetActiveProfile(EOutpostProfileMode::Offline);
+				TestTrue(FString::Printf(TEXT("%s: seed saved world place"), CaseLabel),
+					SeedSave->SaveWorldPlace(SavedPos, SavedYaw, SavedZone));
+			}
+			SeedGI->Shutdown();
+			SeedGI->RemoveFromRoot();
+		}
+
+		// Cold-boot a real solo game world behind the Main Menu (profile deferred), then click PlayOffline().
+		FTestWorldWrapper WorldWrapper;
+		if (!TestTrue(FString::Printf(TEXT("%s: create solo game world"), CaseLabel), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+		{
+			IFileManager::Get().DeleteDirectory(*TempDir, false, true);
+			return;
+		}
+		UWorld* World = WorldWrapper.GetTestWorld();
+		UOutpostSaveSubsystem* Save = UOutpostSaveSubsystem::Find(World);
+		UOutpostSessionSubsystem* Session = UOutpostSessionSubsystem::Find(World);
+		UOutpostMenuSubsystem* Menu = UOutpostMenuSubsystem::Get(World);
+		if (!TestNotNull(TEXT("Save subsystem"), Save)
+			|| !TestNotNull(TEXT("Session subsystem"), Session)
+			|| !TestNotNull(TEXT("Menu subsystem"), Menu))
+		{
+			WorldWrapper.DestroyTestWorld(false);
+			IFileManager::Get().DeleteDirectory(*TempDir, false, true);
+			return;
+		}
+
+		Save->SetStorageDirectoryOverrideForTests(TempDir);
+		Session->ConfigureForTests(FString(), true);
+		Menu->SetForceAutoOpenMainMenuForTests(true);
+		Menu->OpenMainMenu();
+
+		TestTrue(FString::Printf(TEXT("%s: BeginPlay in solo world"), CaseLabel), WorldWrapper.BeginPlayInTestWorld());
+		WorldWrapper.TickTestWorld(0.05f);
+
+		APlayerController* PC = World->GetFirstPlayerController();
+		FActorSpawnParameters SpawnParams;
+		SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
+		if (!PC)
+		{
+			PC = World->SpawnActor<APlayerController>(FVector::ZeroVector, FRotator::ZeroRotator, SpawnParams);
+		}
+		APawn* Pawn = PC ? PC->GetPawn() : nullptr;
+		if (PC && !Pawn)
+		{
+			Pawn = World->SpawnActor<AOutpostCharacter>(FVector(-3800.f, -21200.f, 900.f), FRotator::ZeroRotator, SpawnParams);
+			if (Pawn)
+			{
+				PC->Possess(Pawn);
+			}
+		}
+
+		if (TestNotNull(FString::Printf(TEXT("%s: player controller exists"), CaseLabel), PC)
+			&& TestNotNull(FString::Printf(TEXT("%s: existing player pawn exists before Play"), CaseLabel), Pawn))
+		{
+			TestFalse(FString::Printf(TEXT("%s: profile still deferred before Play"), CaseLabel), Save->HasLoadedAnyProfile());
+			TestTrue(FString::Printf(TEXT("%s: pawn starts away from saved spot"), CaseLabel),
+				FVector::Dist2D(Pawn->GetActorLocation(), SavedPos) > 1000.f);
+
+			Session->PlayOffline();
+			WorldWrapper.TickTestWorld(0.05f);
+
+			TestTrue(FString::Printf(TEXT("%s: profile loaded after PlayOffline"), CaseLabel), Save->HasLoadedAnyProfile());
+			const FVector FinalLoc = Pawn->GetActorLocation();
+			if (bExpectLiftTopExit)
+			{
+				const AOutpostLift* Lift = AOutpostLift::FindLift(World, 0);
+				const FVector ExpectedTop = Lift
+					? Lift->GetSafeTopExitTransform().GetLocation()
+					: OutpostLiftRules::ResolveSafeTopExitPosition(FVector(-4600.f, 2000.f, 0.f));
+				TestTrue(FString::Printf(TEXT("%s: mid-shaft save redirected safely to top lift exit (Z=%.0f)"), CaseLabel, FinalLoc.Z),
+					FinalLoc.Z >= -50.f && FVector::Dist2D(FinalLoc, ExpectedTop) < 350.f);
+			}
+			else
+			{
+				TestTrue(FString::Printf(TEXT("%s: existing player teleported to saved position (got %.0f,%.0f,%.0f)"),
+					CaseLabel, FinalLoc.X, FinalLoc.Y, FinalLoc.Z),
+					FVector::Dist2D(FinalLoc, SavedPos) < 250.f && FMath::Abs(FinalLoc.Z - SavedPos.Z) < 200.f);
+				const float YawDiff = FMath::Abs(FRotator::NormalizeAxis(PC->GetControlRotation().Yaw - SavedYaw));
+				TestTrue(FString::Printf(TEXT("%s: control rotation yaw restored (diff=%.1f)"), CaseLabel, YawDiff),
+					YawDiff < 5.f);
+			}
+		}
+
+		WorldWrapper.DestroyTestWorld(false);
+		IFileManager::Get().DeleteDirectory(*TempDir, false, true);
+	};
+
+	RunSoloStartCase(TEXT("NormalSavedPosition"), FVector(1100.f, -1700.f, 110.f), 135.f, TEXT("raum4_innenhof"), false);
+	RunSoloStartCase(TEXT("MidShaftLiftSafety"), FVector(800.f, 3500.f, -600.f), 0.f, TEXT("nest_schacht"), true);
+
+	return !HasAnyErrors();
 }
 
 #endif

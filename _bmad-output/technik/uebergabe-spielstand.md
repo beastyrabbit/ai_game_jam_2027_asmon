@@ -28,10 +28,16 @@
   - `game/Source/Outpost/Tests/OutpostQuestTests.cpp`: Fallschleife in `Outpost.Quest.ReviewRegressions` ebenfalls auf `!BroodMother->IsStateDead()` umgestellt.
 - **Neuer Test (vorher rot):** `Outpost.Boss.NoDuplicateDuringCeilingFallAndVictoryLock` in `game/Source/Outpost/Tests/OutpostBossTests.cpp` — treibt Brutmutter über `0,400 s` hinaus in die Sturzphase, tickt `TickEncounterRespawns` zweimal `> 1,0 s` bei lebendem Spieler (genau 1 Brutmutter, kein Duplikat), tötet danach den Spieler im Sturz (Siegessperre schützt sie vor `ResetBossEncountersOnWipe`) und führt den Sturz über `!IsStateDead()` sauber bis zum H8-Abschluss zu Ende.
 
+### 3. Gespeicherte Position beim ersten Alleinstart nach Hauptmenü-Auswahl wiederherstellen
+- **Ursache:** Durch das verzögerte Profilladen im Solo-Hauptmenü läuft `AOutpostGameMode::RestartPlayer()` noch mit leerem `WorldPlace`, sodass der Spieler am Standard-Startpunkt erscheint. Sobald der Spieler auf Spielen/Offline klickt, lud `StartLocalOfflineSession()` zwar das Offline-Profil, setzte den bereits vorhandenen Spieler-Pawn aber nicht über `TeleportPlayerToSafeSpawn(PC, 0)` an die gespeicherte Position (und `LoadPlayerProgressFromSaveSubsystem` in `OutpostQuest.cpp:2270` lief mit `bRestoreWorldPlace = false`).
+- **Änderung:**
+  - `game/Source/Outpost/OutpostGameMode.h`: `TeleportPlayerToSafeSpawn(APlayerController* PC, int32 Slot) const` öffentlich gemacht.
+  - `game/Source/Outpost/OutpostSession.cpp`: `StartLocalOfflineSession()` merkt sich vor `SetActiveProfile(Offline)` `bHadLoadedProfileBefore`; im lokalen Standalone-Start (`!bWasNetworkActive && !bHadLoadedProfileBefore`) ruft es einmalig `GM->TeleportPlayerToSafeSpawn(PC, 0)` auf, wodurch sämtliche bestehenden Aufzug-, Nach-Boss- und Hindernis-Sicherheitsprüfungen aus `GrayboxSpawnTransform` / `FindSafeSpawnTransform` greifen.
+- **Neuer Test (vorher rot):** `Outpost.Session.SoloFirstStartRestoresSavedPositionAndLiftSafety` in `game/Source/Outpost/Tests/OutpostSaveSessionTests.cpp` — prüft sowohl die Wiederherstellung einer regulär gespeicherten Position + Blickrichtung (`Yaw`) als auch die Aufzugs-Sicherheitsumleitung (`MidShaftLiftSafety` bei `Z = -600` -> oberer Ausgang `raum5_porter`) beim ersten `PlayOffline()` nach verzögertem Hauptmenü-Start.
+
 ---
 
 ## Offene Punkte (in Arbeit)
-- Punkt 3: Gespeicherte Position beim ersten Start allein
 - Punkt 4: Bewegte Schalter vor Wiederherstellen zurücksetzen
 - Punkt 5: Ende ohne bestätigtes H9-14 erst nach zwei gescheiterten Dialog-Wiederaufnahmen
 - Punkt 6: `jam/quests` `68cb4ff` übernehmen
