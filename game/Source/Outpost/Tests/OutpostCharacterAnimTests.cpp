@@ -417,6 +417,7 @@ bool FOutpostCharacterAnimWeaponSwapLagTest::RunTest(const FString&)
 		if (TestNotNull(TEXT("Inventory exists on PlayerState"), Inv))
 		{
 			Inv->InitializeLoadout(TEXT("swap_inv_test"), true);
+			Inv->ServerGrantQuestItem(FName(TEXT("karabiner")), 1, 0, true);
 			Char->SyncAmmoWithInventory();
 			// Re-trigger swap + buffered shot so we verify inventory swap clears all 3 together.
 			Char->SelectWeaponForTest(1);
