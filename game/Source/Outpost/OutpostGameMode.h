@@ -126,6 +126,7 @@ public:
 	void SetRoomMode(bool bInUseGraybox);
 	bool SetActiveSpawnPoint(const FString& Query);
 	bool TeleportPlayerToSafeSpawn(APlayerController* PC, int32 Slot) const;
+	bool FindSafeSpawnTransform(const AActor* ActorToPlace, int32 Slot, FTransform& OutTransform) const;
 
 private:
 	FVector SpawnPoint() const;
@@ -136,7 +137,6 @@ private:
 		bool bCheckQuestCompatibility,
 		FTransform& OutTransform) const;
 	FTransform RangeSpawnTransform(int32 Slot) const;
-	bool FindSafeSpawnTransform(const AActor* ActorToPlace, int32 Slot, FTransform& OutTransform) const;
 	void TickGrayboxEnemies(float DeltaSeconds);
 	int32 ResolveEnemyDefIndex(const FString& MarkerName);
 	AOutpostEnemy* AcquirePooledEnemy();
