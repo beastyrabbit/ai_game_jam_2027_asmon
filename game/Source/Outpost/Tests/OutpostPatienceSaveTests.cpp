@@ -124,9 +124,11 @@ bool FOutpostPatienceAmmoSaveAndDeferredMenuLoadTest::RunTest(const FString&)
 				UWorld* LoadWorld = UWorld::CreateWorld(EWorldType::Game, false, TEXT("PatienceSaveReadWorld"));
 				LoadWorld->SetGameInstance(LoadGI);
 				FWorldContext& LoadCtx = GEngine->CreateNewWorldContext(EWorldType::Game);
+				LoadCtx.OwningGameInstance = LoadGI;
 				LoadCtx.SetCurrentWorld(LoadWorld);
 				LoadWorld->SetGameMode(FURL());
 				LoadWorld->InitializeActorsForPlay(FURL());
+				LoadWorld->BeginPlay();
 
 				FActorSpawnParameters Params;
 				Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
