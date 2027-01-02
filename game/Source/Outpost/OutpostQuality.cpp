@@ -794,6 +794,10 @@ void UOutpostQualitySubsystem::RegisterConsoleCommands()
 	IConsoleManager& CM = IConsoleManager::Get();
 	auto AddCmd = [&](const TCHAR* Name, const TCHAR* Help, FConsoleCommandWithArgsDelegate Delegate)
 	{
+		if (CM.FindConsoleObject(Name) != nullptr)
+		{
+			return;
+		}
 		if (IConsoleObject* Obj = CM.RegisterConsoleCommand(Name, Help, MoveTemp(Delegate), ECVF_Default))
 		{
 			RegisteredCommands.Add(Obj);
