@@ -824,6 +824,7 @@ bool FOutpostSoloMainMenuHaltsSimulationTest::RunTest(const FString&)
 	{
 		World->SetGameInstance(GI);
 		FWorldContext& WC = GEngine->CreateNewWorldContext(EWorldType::Game);
+		WC.OwningGameInstance = GI;
 		WC.SetCurrentWorld(World);
 		World->SetGameMode(FURL());
 		World->InitializeActorsForPlay(FURL());
