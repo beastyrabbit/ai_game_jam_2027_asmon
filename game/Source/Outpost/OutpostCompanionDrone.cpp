@@ -311,16 +311,24 @@ void AOutpostCompanionDrone::EndPlay(const EEndPlayReason::Type EndPlayReason)
 void AOutpostCompanionDrone::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	const UWorld* World = GetWorld();
+	const AGameStateBase* GS = World ? World->GetGameState() : nullptr;
+	const double TimeSec = GS ? GS->GetServerWorldTimeSeconds() : (World ? World->GetTimeSeconds() : 0.0);
 	if (HasAuthority())
 	{
-		const UWorld* World = GetWorld();
-		const AGameStateBase* GS = World ? World->GetGameState() : nullptr;
-		const double ServerNow = GS ? GS->GetServerWorldTimeSeconds() : (World ? World->GetTimeSeconds() : 0.0);
-		StepCompanionOnServer(DeltaSeconds, ServerNow);
+		StepCompanionOnServer(DeltaSeconds, TimeSec);
 	}
 	else
 	{
 		UpdateVisualLightAndAnimation();
+	}
+	// Stand8 P5b: Apply gentle hover bobbing strictly client-side on the visual mesh (never jittering replicated actor position).
+	if (LeaderFrameMesh && (!World || World->GetNetMode() != NM_DedicatedServer))
+	{
+		const float BobZ = (RepState.State == EOutpostCompanionDroneState::Parked || RepState.State == EOutpostCompanionDroneState::Stowed)
+			? 0.f
+			: FMath::Sin(static_cast<float>(TimeSec * 2.3)) * 3.5f;
+		LeaderFrameMesh->SetRelativeLocation(FVector(0.f, 0.f, BobZ));
 	}
 }
 
@@ -833,11 +841,8 @@ void AOutpostCompanionDrone::StepCompanionOnServer(float DeltaSeconds, double Se
 		false,
 		ClampedArm);
 
-	// Gentle bobbing while hovering (never enters sightline).
-	const float BobZ = FMath::Sin(static_cast<float>(ServerNow * 2.3)) * 3.5f;
-	DesiredLoc.Z += BobZ;
-
 	// Mote subtly leans outward to the LEFT while searching in hipfire (never right into camera).
+	// (Visual hover bobbing runs strictly client-side on LeaderFrameMesh so stationary drones never churn replication.)
 	if (RepState.Behavior == EOutpostDroneBehavior::Mote && RepState.bFeatureActive && !bOwnerAiming && !bOwnerSight)
 	{
 		const FVector RightDir = FRotationMatrix(FRotator(0.f, OwnerYaw, 0.f)).GetScaledAxis(EAxis::Y);
@@ -857,7 +862,10 @@ void AOutpostCompanionDrone::StepCompanionOnServer(float DeltaSeconds, double Se
 			DesiredRot = AimDir.Rotation();
 		}
 	}
-	SetActorLocationAndRotation(NewLoc, DesiredRot, false, nullptr, ETeleportType::TeleportPhysics);
+	if (!NewLoc.Equals(GetActorLocation(), 0.25f) || !DesiredRot.Equals(GetActorRotation(), 0.25f))
+	{
+		SetActorLocationAndRotation(NewLoc, DesiredRot, false, nullptr, ETeleportType::TeleportPhysics);
+	}
 
 	if (RepState.bFeatureActive)
 	{
@@ -1141,12 +1149,19 @@ void UOutpostCompanionDroneSubsystem::CleanupOrphanedAndDuplicateDronesOnServer(
 
 void UOutpostCompanionDroneSubsystem::Tick(float DeltaTime)
 {
-	(void)DeltaTime;
 	UWorld* World = GetWorld();
 	if (!World || World->GetNetMode() == NM_Client)
 	{
 		return;
 	}
+	// Stand8 P5b: Run companion slot synchronization at most 4x per second (0.25 s).
+	SyncAccumulator += FMath::Clamp(DeltaTime, 0.f, 1.f);
+	if (SyncAccumulator < 0.25f)
+	{
+		return;
+	}
+	SyncAccumulator = 0.f;
+
 	const double ServerNow = ResolveServerTimeSeconds();
 	CleanupOrphanedAndDuplicateDronesOnServer();
 

@@ -6295,11 +6295,36 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 				{
 					if (const UOutpostCompanionDroneSubsystem* DroneSys = UOutpostCompanionDroneSubsystem::Find(this))
 					{
-						const AOutpostCompanionDrone* LiveDrone = DroneSys->FindCompanionForCharacter(Char);
+						// Stand8 P5b: Remember local companion drone instead of scanning all drones every frame.
+						AOutpostCompanionDrone* LiveDrone = CachedLocalCompanionDrone.Get();
+						if (!IsValid(LiveDrone) || LiveDrone->GetOwnerCharacter() != Char)
+						{
+							CachedLocalCompanionDrone.Reset();
+							CachedCompanionLookupTimer += FMath::Clamp(DeltaSeconds, 0.f, 1.f);
+							if (CachedCompanionLookupTimer >= 0.25f)
+							{
+								CachedCompanionLookupTimer = 0.f;
+								LiveDrone = DroneSys->FindCompanionForCharacter(Char);
+								CachedLocalCompanionDrone = LiveDrone;
+							}
+							else
+							{
+								LiveDrone = nullptr;
+							}
+						}
+						else
+						{
+							CachedCompanionLookupTimer = 0.25f;
+						}
 						Snapshot.DeviceGadget.bActive = LiveDrone != nullptr && LiveDrone->IsFeatureActive() && !LiveDrone->IsParked();
 						Snapshot.DeviceGadget.CooldownSeconds = DroneSys->GetRemainingCooldownSeconds(Char);
 					}
 				}
+			}
+			else
+			{
+				CachedLocalCompanionDrone.Reset();
+				CachedCompanionLookupTimer = 0.25f;
 			}
 			Snapshot.DeviceGadget.IconName = OutpostHudLayout::ResolveGadgetIconName(DeviceDefId);
 			Snapshot.DeviceGadget.KeyLabel = ResolveKeyStr(TEXT("Device"), TEXT("G"), TEXT("D-Down"));

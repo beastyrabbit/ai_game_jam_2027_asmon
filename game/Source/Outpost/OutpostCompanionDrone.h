@@ -338,4 +338,6 @@ private:
 	TArray<TObjectPtr<AOutpostCompanionDrone>> ActiveDrones;
 
 	TMap<FString, double> CooldownEndByPlayerKey;
+	/** Stand8 P5b: Throttle periodic server companion sync to at most 4x per second (0.25 s). */
+	float SyncAccumulator = 0.25f;
 };

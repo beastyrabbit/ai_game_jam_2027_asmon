@@ -701,6 +701,9 @@ private:
 	float DeviceCooldownSeconds = 0.f;
 	FName LastGogglesDefId = NAME_None;
 	FName LastDeviceDefId = NAME_None;
+	/** Stand8 P5b: Cached weak reference to the local player's companion drone (avoids per-frame world scans). */
+	TWeakObjectPtr<class AOutpostCompanionDrone> CachedLocalCompanionDrone;
+	float CachedCompanionLookupTimer = 0.25f;
 
 	FDelegateHandle RouterGogglesHandle;
 	FDelegateHandle RouterDeviceHandle;
