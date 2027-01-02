@@ -1,0 +1,196 @@
+{
+  "schema": 1,
+  "model": "D12_Watchbill_v2",
+  "uv_channel": "Stock",
+  "vertex_color_wear": "Wear (R=soot_boost, G=paint_fade, B=chip_boost per drive pod)",
+  "normal_convention": "DirectX (-Y green inverted once from Blender OpenGL tangent normal)",
+  "channel_packing": {
+    "ORM": {
+      "R": "AmbientOcclusion (baked high-poly)",
+      "G": "Roughness",
+      "B": "Metallic"
+    },
+    "CT": {
+      "R": "Curvature (baked high-poly pointiness)",
+      "G": "Thickness (ray-traced inverted-normal AO)",
+      "B": "EdgeChipMask"
+    }
+  },
+  "bake_measurement_notes": {
+    "Normal": "measured (Cycles high-poly to LOD0 cage bake, isolated per sub-assembly)",
+    "AO": "measured (Cycles high-poly 24 spp)",
+    "Curvature": "measured (high-poly geometric pointiness)",
+    "Thickness": "measured (Cycles high-poly inverted-normal interior AO 16 spp)"
+  },
+  "atlases": {
+    "Body": {
+      "applies_to_slots": [
+        "Frame",
+        "Face",
+        "Antenna",
+        "Mount"
+      ],
+      "resolution": 2048,
+      "maps": {
+        "BaseColor": {
+          "file": "textures/T_WB_Body_BaseColor.png",
+          "colorspace": "sRGB"
+        },
+        "Normal": {
+          "file": "textures/T_WB_Body_Normal.png",
+          "colorspace": "Linear",
+          "normal_y": "DirectX_-Y"
+        },
+        "ORM": {
+          "file": "textures/T_WB_Body_ORM.png",
+          "colorspace": "Linear"
+        },
+        "CT": {
+          "file": "textures/T_WB_Body_CT.png",
+          "colorspace": "Linear"
+        }
+      }
+    },
+    "Drive": {
+      "applies_to_slots": [
+        "Drive"
+      ],
+      "shared_across_modules": 8,
+      "resolution": 1024,
+      "maps": {
+        "BaseColor": {
+          "file": "textures/T_WB_Drive_BaseColor.png",
+          "colorspace": "sRGB"
+        },
+        "Normal": {
+          "file": "textures/T_WB_Drive_Normal.png",
+          "colorspace": "Linear",
+          "normal_y": "DirectX_-Y"
+        },
+        "ORM": {
+          "file": "textures/T_WB_Drive_ORM.png",
+          "colorspace": "Linear"
+        },
+        "CT": {
+          "file": "textures/T_WB_Drive_CT.png",
+          "colorspace": "Linear"
+        }
+      }
+    }
+  },
+  "shared_tiling_details": {
+    "base_dir": "../shared_details",
+    "resolution": 512,
+    "source_license": "CC0 (Poly Haven: plaster_grey_04, rusty_metal_sheet, green_metal_rust)",
+    "maps": {
+      "Ceramic": {
+        "normal_dx": "T_DroneDetail_Ceramic_N.png",
+        "roughness": "T_DroneDetail_Ceramic_R.png"
+      },
+      "Steel": {
+        "normal_dx": "T_DroneDetail_Steel_N.png",
+        "roughness": "T_DroneDetail_Steel_R.png"
+      },
+      "WearRust": {
+        "normal_dx": "T_DroneDetail_WearRust_N.png",
+        "roughness": "T_DroneDetail_WearRust_R.png"
+      }
+    }
+  },
+  "materials": {
+    "M_WB_CeramicBeige": {
+      "type": "dielectric_coated_metal_wear",
+      "detail_normal": "../shared_details/T_DroneDetail_Ceramic_N.png",
+      "detail_roughness": "../shared_details/T_DroneDetail_Ceramic_R.png",
+      "detail_tiling": 14.0,
+      "roughness_range": [
+        0.64,
+        0.9
+      ],
+      "metallic_chips_only": true,
+      "emission": 0.0
+    },
+    "M_WB_DarkSteel": {
+      "type": "structural_metal",
+      "detail_normal": "../shared_details/T_DroneDetail_Steel_N.png",
+      "detail_roughness": "../shared_details/T_DroneDetail_Steel_R.png",
+      "detail_tiling": 12.0,
+      "roughness_range": [
+        0.26,
+        0.86
+      ],
+      "metallic": 1.0,
+      "emission": 0.0
+    },
+    "M_WB_HeatMetal": {
+      "type": "heat_tempered_titanium_and_soot",
+      "detail_normal": "../shared_details/T_DroneDetail_WearRust_N.png",
+      "detail_roughness": "../shared_details/T_DroneDetail_WearRust_R.png",
+      "detail_tiling": 10.0,
+      "roughness_range": [
+        0.16,
+        0.9
+      ],
+      "metallic_range": [
+        0.05,
+        0.95
+      ],
+      "emission": 0.0
+    },
+    "M_WB_MachinedSteel": {
+      "type": "machined_chrome_steel",
+      "detail_normal": "../shared_details/T_DroneDetail_Steel_N.png",
+      "detail_roughness": "../shared_details/T_DroneDetail_Steel_R.png",
+      "detail_tiling": 16.0,
+      "roughness_range": [
+        0.14,
+        0.42
+      ],
+      "metallic": 1.0,
+      "emission": 0.0
+    },
+    "M_WB_Brass": {
+      "type": "aged_brass",
+      "detail_normal": "../shared_details/T_DroneDetail_Steel_N.png",
+      "detail_roughness": "../shared_details/T_DroneDetail_Steel_R.png",
+      "detail_tiling": 16.0,
+      "roughness_range": [
+        0.24,
+        0.74
+      ],
+      "metallic": 1.0,
+      "emission": 0.0
+    },
+    "M_WB_Rubber": {
+      "type": "matte_rubber",
+      "detail_normal": "../shared_details/T_DroneDetail_Ceramic_N.png",
+      "detail_roughness": "../shared_details/T_DroneDetail_Ceramic_R.png",
+      "detail_tiling": 18.0,
+      "roughness_range": [
+        0.7,
+        0.94
+      ],
+      "metallic": 0.0,
+      "emission": 0.0
+    },
+    "M_WB_OpticsGlass": {
+      "type": "ar_optical_glass",
+      "roughness": 0.06,
+      "metallic": 0.0,
+      "ior": 1.52,
+      "emission": 0.0
+    },
+    "M_WB_AmberLight": {
+      "type": "calm_nav_light_emissive",
+      "count_per_drone": 2,
+      "color_linear": [
+        0.92,
+        0.44,
+        0.05
+      ],
+      "roughness": 0.16,
+      "metallic": 0.0,
+      "emission": 3.2
+    }
+  }
+}

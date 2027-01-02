@@ -185,3 +185,10 @@ Das vorläufige Gesamtziel für Drohnen im gepackten Spiel-ZIP liegt bei **10 MB
 | **Gesamtschätzung Phase 2** | **Alle 6 bestätigten Drohnen + gemeinsame Detailkarten** | **~9,8 MB (≤ 10 MB)** |
 
 *Hinweis:* Die tatsächliche gepackte Größe entsteht erst durch den Unreal-Paketbau (`platz-sparen.md`). Sollte ein Paket über 10 MB laufen, werden zuerst die Fernstufen und die Grundkarten der weit entfernten Verkehrs-Drohnen (Towline/Skim) auf 1024 px reduziert — nie das Nahmuster Watchbill oder die gemeinsamen 512er Detailkarten.
+
+## 7. Vorgemerkte Auflagen der 3D-Leitung für spätere Phasen der übrigen 5 Drohnen (noch gesperrt)
+
+Gemäß Sichtprüfung Phase 1 (`df57b073`, 2. Januar 2027) werden folgende Punkte für die späteren Muster/Serien nach User-Freigabe von `D12 Watchbill` verbindlich vorgemerkt (in Phase 2 **nicht** modelliert):
+- **D01 Mote:** Zyklopen-Ring sauber fasen/glätten, weniger „Steckdosen-Look“ (`||`) am Visier, feiner ausgearbeitete Kufen und echter Schutzbügel-Käfig an der Arbeitslampe.
+- **D15 Towline:** Strukturell gegliederte Portalbeine, detaillierter Container mit Eckbeschlägen, geschmiedete Schäkel/Seilführungen und echte Kühlrippen/Dampfkrümmer statt glatter Kisten und Balken.
+- **D10 Skim:** Sauber verlaufender aerodynamischer Rumpf-Flügel-Übergang, feiner profilierte Feldsegel-Lamellen und gefederte Kufen.

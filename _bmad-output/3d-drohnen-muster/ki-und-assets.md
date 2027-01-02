@@ -70,3 +70,15 @@ Alle Links verweisen auf verifizierte Einzeldateien auf Wikimedia Commons (Publi
 - [Polycount Wiki — Texture Baking](https://wiki.polycount.com/wiki/Texture_Baking) — Cage-Einsatz und getrennte Projektion enger Baugruppen gegen Übersprechen.
 - [Epic Games — Physically Based Materials in Unreal Engine](https://dev.epicgames.com/documentation/en-us/unreal-engine/physically-based-materials-in-unreal-engine) — Strikte Trennung von Dielektrika (Lack, Keramik, Gummi) und Metallen (Stahl, Messing), realistische Rauheitswerte ohne künstlichen Glanz.
 - [Epic Games — Adding Detail Textures to Unreal Engine Materials](https://dev.epicgames.com/documentation/en-us/unreal-engine/adding-detail-textures-to-unreal-engine-materials) — Kachelnde 512er Mikro-Detailkarten für 50-cm-Nahsicht bei kleinem Speicherbudget.
+
+## Phase 2 · D12 Watchbill Musterstück (2. Januar 2027)
+
+- **Google Gemini Neon (High)** über Antigravity in T3 Code für die parametrische Hochmodell- und Spielnetz-Erstellung (`art-source/drones_v2/watchbill_geo.py`), das isolierte Hoch-auf-Spiel-Backen + Rigging/Export/Passungstest (`watchbill_bake_and_export.py`), die physisch geschichtete PBR-Kartensynthese (`watchbill_pbr.py`), das HDRI-/Grau-/Draht-Prüfskript (`watchbill_render.py`) sowie Sichtprüfung und Übergabebericht.
+- **Lokale Werkzeuge:** Blender 5.3.1 (BMesh, Cycles CPU-Backen & HDRI-Rendering, Workbench Grau/Draht, FBX-Export/Rückimport), Python 3, NumPy, Pillow 13, Git, Git LFS, Gitleaks.
+- **Projektinterne Prüfreferenz (lokal für Passungstest & HDRI-Montage, nicht im Drohnenordner dupliziert):** Unveränderte Spielwaffe `Patience` bei Commit `ce823c74` (`Patience.json`, `SK_Patience_LOD1.fbx`, `AS_Patience_Fire.fbx`, `AS_Patience_Reload.fbx`) sowie unveränderte Skelett-/Bewegungsverträge aus `jam/drohnen`. Bestehende Dateien unter `art-source/export/drones/` blieben unverändert.
+- **Verwendete CC0-Scans & HDRI (Poly Haven, Lizenz: CC0 1.0 Public Domain):**
+  1. [Derelict Airfield 02 (2K HDRI)](https://polyhaven.com/a/derelict_airfield_02) — CC0 · Realistische Tageslicht-Umgebungsbeleuchtung für die HDRI-Prüfbilder (nur lokal für Rendering, nicht im Spiel-Export).
+  2. [Plaster Grey 04](https://polyhaven.com/a/plaster_grey_04) — CC0 · Grundlage für die kachelnde 512er Keramik-/CARC-Lack-Detailkarte (`T_DroneDetail_Ceramic_N/R.png`) und den Rollfeld-Boden im Prüfrender.
+  3. [Rusty Metal Sheet](https://polyhaven.com/a/rusty_metal_sheet) — CC0 · Grundlage für die kachelnde 512er Walzstahl-Detailkarte (`T_DroneDetail_Steel_N/R.png`) und Stahl-Rauheitsvariation.
+  4. [Green Metal Rust](https://polyhaven.com/a/green_metal_rust) — CC0 · Grundlage für die kachelnde 512er Abnutzungs-/Hitzemetall-Detailkarte (`T_DroneDetail_WearRust_N/R.png`) und organische Lackabplatzer-Masken.
+- **Keine Bildgenerierung, keine fremden 3D-Modelle, keine Live-KI-Tests.** Alle Hochmodell-`.blend`-Dateien, Roh-Bakes (`.npy`), 1K/2K-CC0-Originale und verlustfreien PNG-Prüfbilder bleiben lokal außerhalb des öffentlichen Repos gesichert.

@@ -1,0 +1,163 @@
+{
+  "fbx_audit": {
+    "LOD0": {
+      "Frame": {
+        "triangles": 33860,
+        "max_bone_err_cm": 0.0,
+        "flat_uv_tris": 0,
+        "bad_weight_verts": 0,
+        "materials": 6
+      },
+      "Face": {
+        "triangles": 10848,
+        "max_bone_err_cm": 0.0,
+        "flat_uv_tris": 0,
+        "bad_weight_verts": 0,
+        "materials": 7
+      },
+      "Antenna": {
+        "triangles": 1592,
+        "max_bone_err_cm": 0.0,
+        "flat_uv_tris": 0,
+        "bad_weight_verts": 0,
+        "materials": 3
+      },
+      "Drive": {
+        "triangles": 60156,
+        "max_bone_err_cm": 0.0,
+        "flat_uv_tris": 0,
+        "bad_weight_verts": 0,
+        "materials": 6
+      },
+      "Mount": {
+        "triangles": 6760,
+        "max_bone_err_cm": 0.0,
+        "flat_uv_tris": 0,
+        "bad_weight_verts": 0,
+        "materials": 5
+      },
+      "Weapon": {
+        "triangles": 268,
+        "max_bone_err_cm": 0.0,
+        "flat_uv_tris": 0,
+        "bad_weight_verts": 0,
+        "materials": 3
+      }
+    },
+    "LOD1": {
+      "Frame": {
+        "triangles": 12188,
+        "max_bone_err_cm": 0.0,
+        "flat_uv_tris": 0,
+        "bad_weight_verts": 0,
+        "materials": 6
+      },
+      "Face": {
+        "triangles": 3905,
+        "max_bone_err_cm": 0.0,
+        "flat_uv_tris": 0,
+        "bad_weight_verts": 0,
+        "materials": 7
+      },
+      "Antenna": {
+        "triangles": 572,
+        "max_bone_err_cm": 0.0,
+        "flat_uv_tris": 0,
+        "bad_weight_verts": 0,
+        "materials": 3
+      },
+      "Drive": {
+        "triangles": 21656,
+        "max_bone_err_cm": 0.0,
+        "flat_uv_tris": 0,
+        "bad_weight_verts": 0,
+        "materials": 6
+      },
+      "Mount": {
+        "triangles": 2432,
+        "max_bone_err_cm": 0.0,
+        "flat_uv_tris": 0,
+        "bad_weight_verts": 0,
+        "materials": 5
+      },
+      "Weapon": {
+        "triangles": 96,
+        "max_bone_err_cm": 0.0,
+        "flat_uv_tris": 0,
+        "bad_weight_verts": 0,
+        "materials": 3
+      }
+    },
+    "LOD2": {
+      "Frame": {
+        "triangles": 3951,
+        "max_bone_err_cm": 0.0,
+        "flat_uv_tris": 0,
+        "bad_weight_verts": 0,
+        "materials": 6
+      },
+      "Face": {
+        "triangles": 1266,
+        "max_bone_err_cm": 0.0,
+        "flat_uv_tris": 0,
+        "bad_weight_verts": 0,
+        "materials": 7
+      },
+      "Antenna": {
+        "triangles": 186,
+        "max_bone_err_cm": 0.0,
+        "flat_uv_tris": 0,
+        "bad_weight_verts": 0,
+        "materials": 3
+      },
+      "Drive": {
+        "triangles": 6968,
+        "max_bone_err_cm": 0.0,
+        "flat_uv_tris": 0,
+        "bad_weight_verts": 0,
+        "materials": 6
+      },
+      "Mount": {
+        "triangles": 771,
+        "max_bone_err_cm": 0.0,
+        "flat_uv_tris": 0,
+        "bad_weight_verts": 0,
+        "materials": 5
+      },
+      "Weapon": {
+        "triangles": 32,
+        "max_bone_err_cm": 0.0,
+        "flat_uv_tris": 0,
+        "bad_weight_verts": 0,
+        "materials": 3
+      }
+    }
+  },
+  "patience_fit": {
+    "Rest": {
+      "samples": 1,
+      "lowest_z_cm": 11.86,
+      "hover_clearance_cm": 45.86
+    },
+    "Fire": {
+      "samples": 4,
+      "lowest_z_cm": 11.86,
+      "hover_clearance_cm": 45.86
+    },
+    "Reload": {
+      "samples": 88,
+      "lowest_z_cm": -14.139,
+      "hover_clearance_cm": 19.861
+    },
+    "overlaps": [],
+    "overlap_count": 0
+  },
+  "size_measurement": {
+    "fbx_raw_bytes": 7809348,
+    "textures_raw_bytes": 15969444,
+    "shared_details_raw_bytes": 985545,
+    "deflate_zip_bytes": 22152696,
+    "deflate_zip_mb": 22.153,
+    "unreal_bc_deflate_estimate_mb": 10.19
+  }
+}
