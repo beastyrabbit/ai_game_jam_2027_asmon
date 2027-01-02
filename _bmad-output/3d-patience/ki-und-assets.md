@@ -1,12 +1,12 @@
 # Patience · KI-Nutzung, Quellen und Assets
 
-Stand: 2. Januar 2027 · Branch: `jam/3d-patience` · Phase 1 (abgenommen) & Phase 2 (Hochmodell, Spielnetz, 4K-Backen, HDRI-Prüfbilder).
+Stand: 2. Januar 2027 · Branch: `jam/3d-patience` · Phase 1 (abgenommen) & Phase 2 Rev 2 (Hochmodell, Spielnetz LOD0/LOD1/LOD2, 2K+512-Detailkarten & 4K-Vergleich, HDRI-Prüfbilder).
 
 ## KI-Werkzeuge (Jam-Offenlegung)
 
 | Werkzeug | Einsatz in diesem Thread | Hinweis |
 | --- | --- | --- |
-| **Gemini Neon (High)** | Auswertung der Projektdokumente und technischen Grenzen (`Patience.json`, `waffenschuh.md`), Auswertung der Fotostudie und Tutorials, Erstellung von Vorbereitungs-, Aufbau- und Materialplan, Erstellung der Blender-Python-Skripte (`art-source/weapons/patience_v2/blockmodell.py`, `geometry.py`, `materials.py`, `build_phase2.py`), 4K-PBR-Bake, Live-Passprobe gegen `SK_Spare_A01_Gloves.fbx`, FBX-Rückimportprüfung und Dokumentation | Keine fremden Fotos gespeichert, hochgeladen oder nachgezeichnet; bestehende Exporte unter `art-source/export/patience/` blieben unverändert |
+| **Gemini Neon (High)** | Auswertung der Projektdokumente und technischen Grenzen (`Patience.json`, `waffenschuh.md`), Auswertung der Fotostudie und Tutorials, Erstellung von Vorbereitungs-, Aufbau- und Materialplan, Erstellung der Blender-Python-Skripte (`art-source/weapons/patience_v2/blockmodell.py`, `geometry.py`, `materials.py`, `build_phase2.py`), 2K+512-Detail- & 4K-PBR-Bake, Watchbill-LOD1/LOD2-Ableitung, Live-Passprobe gegen `SK_Spare_A01_Gloves.fbx`, FBX-Rückimportprüfung und Dokumentation | Keine fremden Fotos gespeichert, hochgeladen oder nachgezeichnet; bestehende Exporte unter `art-source/export/patience/` blieben unverändert |
 
 ### Projektinterne Vorlagen und Referenzen
 
@@ -14,7 +14,7 @@ Stand: 2. Januar 2027 · Branch: `jam/3d-patience` · Phase 1 (abgenommen) & Pha
 - Cult-of-the-First-Engine-Emblem für das Goldsiegel: `_bmad-output/concept-art-titel/zeichen-11.png` (Spitzbogen, schützende Hände, Flamme, Strahlenkranz) sowie gebrochene Marke `_bmad-output/concept-art-titel/dch-marke.svg`.
 - Technischer Bezugsstand (nur über `git show` gelesen, nicht verändert):
   - `origin/jam/modelle:art-source/export/patience/Patience.json`
-  - `origin/jam/modelle:art-source/export/spare/modules/SK_Spare_A01_Gloves.fbx`, `sizes.json`, `art-source/soldiers/portrait.py` (nur lokal zur Kollisionsprüfung an `Grip_R`, `Foregrip_L` und `Foregrip_L - 10 cm`)
+  - `origin/jam/modelle:art-source/export/spare/modules/SK_Spare_A01_Gloves.fbx`, `sizes.json`, `art-source/soldiers/portrait.py` (nur lokal zur Kollisionsprüfung an `Grip_R`, `Foregrip_L` und `Foregrip_L - 8 cm` / Maximal-Rückzug)
   - `origin/jam/modelle:_bmad-output/modelle/stand.md` (Abschnitt „Patience · H7“)
   - `jam/drohnen:_bmad-output/drohnen/waffenschuh.md` und `art-source/export/drones/Watchbill/PatienceFit.json`
   - `jam/3d-leitung:_bmad-output/3d-leitung/wissen/metall.md`, `backen.md`, `detailkarten.md`
@@ -22,16 +22,14 @@ Stand: 2. Januar 2027 · Branch: `jam/3d-patience` · Phase 1 (abgenommen) & Pha
 
 ## Externe Assets und Oberflächenscans (Phase 2 – ausschließlich CC0)
 
-Alle eingebundenen Oberflächenscans und HDRIs stammen von **Poly Haven** unter der Lizenz **CC0 1.0 Public Domain** (lokal unter `~/.local/share/down-comes-heaven/patience-v2/cc0/` abgelegt, nicht ins Repo kopiert):
+Alle eingebundenen Oberflächenscans und HDRIs stammen von **Poly Haven** unter der Lizenz **CC0 1.0 Public Domain** (lokal unter `~/.local/share/down-comes-heaven/patience-v2/cc0/` abgelegt, nicht ins Repo kopiert; die gemeinsamen 512er Detailkarten `T_Detail_{Metal,Ceramic,Rubber}_512_{N,R}.png` werden direkt daraus abgeleitet und mit DirectX-`-Y`-Normalen lokal unter `~/.local/share/down-comes-heaven/patience-v2/textures/detail/` gesichert):
 
-| Asset | Quelle (Poly Haven) | Lizenz | Einsatz in Patience Phase 2 |
+| Asset | Quelle (Poly Haven) | Lizenz | Einsatz in Patience Phase 2 (Rev 2) |
 | --- | --- | --- | --- |
 | `derelict_airfield_02` (2K HDRI) | https://polyhaven.com/a/derelict_airfield_02 | CC0 1.0 | Realistisches bedecktes Außenlicht für alle Phase-2-HDRI-Prüfbilder |
-| `metal_plate` (Roughness / Normal) | https://polyhaven.com/a/metal_plate | CC0 1.0 | Mikrostruktur & Rauheitsvariation für dunklen Waffenstahl, Messing und Gold |
-| `blue_metal_plate` (Roughness / Normal) | https://polyhaven.com/a/blue_metal_plate | CC0 1.0 | Feine Walz- und Bearbeitungsspuren für Mündungsbremse & Laufstahl |
-| `green_metal_rust` (Roughness) | https://polyhaven.com/a/green_metal_rust | CC0 1.0 | Natürlicher Grunge-Aufbruch für Dual-Bevel-Kantenabnutzung (nie gleichmäßige Kanten) |
-| `plaster_grey_04` (Roughness / Normal) | https://polyhaven.com/a/plaster_grey_04 | CC0 1.0 | Matte Keramik-/Verbundpanzerung und rote Panzerplatte (kein Plastikglanz) |
-| `brown_leather` (Roughness / Normal) | https://polyhaven.com/a/brown_leather | CC0 1.0 | Feinkörnige matte Gummistruktur für Pistolengriff, Vorderschaft und Schaftkappe |
+| `green_metal_rust` (Normal / Roughness) | https://polyhaven.com/a/green_metal_rust | CC0 1.0 | Gewalzte/verwitterte Stahl-Mikrostruktur, Kantenabnutzungs-Grunge & Basis für `T_Detail_Metal_512_{N,R}.png` (16-Bit-Rauheit sauber nach 8-Bit skaliert; kein Riffelblech) |
+| `plaster_grey_04` (Normal / Roughness) | https://polyhaven.com/a/plaster_grey_04 | CC0 1.0 | Matte Keramik-/Verbundpanzerung, rote Panzerplatte & Basis für `T_Detail_Ceramic_512_{N,R}.png` |
+| `brown_leather` (Normal / Roughness) | https://polyhaven.com/a/brown_leather | CC0 1.0 | Feinkörnige matte Gummistruktur für Pistolengriff, Vorderschaft, Schaftkappe & Basis für `T_Detail_Rubber_512_{N,R}.png` |
 
 ## Fotostudie (26 echte Fotos)
 

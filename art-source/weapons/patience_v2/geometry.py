@@ -65,9 +65,11 @@ MATERIAL_SLOTS = [
     "M_Patience_Crimson",
     "M_Patience_BrakeSteel",
     "M_Patience_Brass",
+    "M_Patience_Copper",
     "M_Patience_KintsugiGold",
     "M_Patience_SealGold",
     "M_Patience_Rubber",
+    "M_Patience_BoxArmor",
     "M_Patience_OpticGlass",
 ]
 
@@ -583,8 +585,8 @@ def build_body(col, mats, high=False):
     for i in range(11):
         rx = -5.9 + i * 1.48
         add_box(bm_top, rx, rx + 0.92, -2.32, 2.32, 13.54, 13.89, bevel=0.06, segs=1)
-    # Magazin-Aufnahmeschacht (endet bei X = 21.85 für 0 Kollisionen mit SK_Spare_A01_Gloves bei Foregrip_L - 10 cm!)
-    add_box(bm_top, 11.4, 21.85, -4.4, 4.4, -2.6, 2.2, bevel=0.26, segs=bev_s)
+    # Ganz flacher, bündiger Magazin-Aufnahmeschacht (endet bei Z = -0.35 -> Kasten sitzt DICHT am Gehäuse wie relikt.webp!)
+    add_box(bm_top, 10.6, 22.8, -4.5, 4.5, -0.35, 2.2, bevel=0.18, segs=bev_s)
     parts.append(create_part("Body_TopAndWell", bm_top, col, mats["M_Patience_Steel"]))
 
     # 5. ERGONOMISCH KONTURIERTER PISTOLENGRIFF (Pflichtpunkt 2!)
@@ -621,14 +623,14 @@ def build_body(col, mats, high=False):
     add_loft(bm_grip, rings, cap_start=True, cap_end=True)
     # Griff-Abschlussplatte unten
     add_box(bm_grip, -7.85, -1.35, -2.05, 2.05, -11.35, -10.45, bevel=0.26, segs=bev_s)
-    # Bündige, weich integrierte seitliche Gummirippen (keine abstehenden Finnen!)
+    # Feine, flach eingelassene Griff-Riffelung (ergonomisch statt grober Ringe!)
     for side in (-1, 1):
-        for i in range(9):
-            gz = -2.6 - i * 0.78
-            gx = -3.85 - i * 0.22
-            y0 = 1.66 * side if side > 0 else -1.94
-            y1 = 1.94 if side > 0 else -1.66
-            add_box(bm_grip, gx - 1.35, gx + 1.25, y0, y1, gz - 0.14, gz + 0.14, bevel=0.09, segs=2)
+        for i in range(14):
+            gz = -2.45 - i * 0.50
+            gx = -3.85 - i * 0.14
+            y0 = 1.72 * side if side > 0 else -1.89
+            y1 = 1.89 if side > 0 else -1.72
+            add_box(bm_grip, gx - 1.15, gx + 1.05, y0, y1, gz - 0.08, gz + 0.08, bevel=0.05, segs=1)
     grip_obj = create_part("Body_Grip", bm_grip, col, mats["M_Patience_Rubber"])
     if high:
         apply_subd(grip_obj, 1)
@@ -679,24 +681,40 @@ def build_body(col, mats, high=False):
         apply_subd(guard_obj, 1)
     parts.append(guard_obj)
 
-    # 7. WEICH AUSLAUFENDER VORDERSCHAFT (Pflichtpunkt 3! Foregrip_L = 39.47 bis -10 cm = 29.47)
+    # 7. WEICH AUSLAUFENDER VORDERSCHAFT + SCHLANKER GEFASTER HANDSTOPP / RIEMENBÜGEL (Korrekturpunkt 4!)
     bm_fg_rail = bmesh.new()
-    add_box(bm_fg_rail, 22.4, 51.8, -4.55, 4.55, 0.95, 3.85, bevel=0.42, segs=bev_s)
-    # Vorderer gerundeter Handschutz-Stopper
-    add_box(bm_fg_rail, 49.4, 52.6, -3.1, 3.1, -2.95, 2.6, bevel=0.42, segs=bev_s)
+    add_box(bm_fg_rail, 23.8, 51.4, -4.55, 4.55, 0.95, 3.85, bevel=0.42, segs=bev_s)
+    # Schlanker abgeschrägter Handstopp vorn (kein klotziger Rechteckblock!) + Riemenöse
+    add_extrude_y(
+        bm_fg_rail,
+        [
+            (48.8, 1.35),
+            (52.4, 1.35),
+            (51.8, -1.65),
+            (50.3, -2.55),
+            (49.1, -2.15),
+            (48.8, -0.65),
+        ],
+        -2.25,
+        2.25,
+        bevel=0.30,
+        segs=bev_s,
+    )
+    # Riemenbügel-Öse seitlich am Handstopp
+    add_cyl_y(bm_fg_rail, 50.6, -2.75, 2.75, -1.15, 0.52, 0.48, segs=18)
     parts.append(create_part("Body_ForegripRail", bm_fg_rail, col, mats["M_Patience_Steel"]))
 
-    # Durchgehendes weiches Gummiprofil (Cosinus-Rippen ohne scharfe Kanten von X = 22.6..50.0!)
+    # Durchgehendes weiches Gummiprofil (X = 24.0..49.2 -> volle freie Handauflage bis Foregrip_L - 8..-10 cm!)
     bm_fg = bmesh.new()
     n_x = 128 if high else 76
     n_c = 28 if high else 20
     fg_rings = []
     for ix in range(n_x + 1):
         u = ix / n_x
-        x = 22.6 + u * 27.4  # X = 22.6 .. 50.0 (volle Handauflage bis hinter Foregrip_L - 10 cm!)
-        end_fade = min(1.0, u / 0.08, (1.0 - u) / 0.08)
-        rib = 0.5 * (1.0 - math.cos(2.0 * math.pi * 12.0 * max(0.0, min(1.0, (x - 23.4) / 25.8))))
-        r_cur = (2.16 + 0.36 * rib) * (0.78 + 0.22 * end_fade)
+        x = 24.0 + u * 25.2
+        end_fade = min(1.0, u / 0.09, (1.0 - u) / 0.09)
+        rib = 0.5 * (1.0 - math.cos(2.0 * math.pi * 11.0 * max(0.0, min(1.0, (x - 24.8) / 23.6))))
+        r_cur = (2.14 + 0.34 * rib) * (0.76 + 0.24 * end_fade)
         ring = []
         for k in range(n_c):
             a = 2.0 * math.pi * k / n_c
@@ -726,11 +744,15 @@ def build_body(col, mats, high=False):
     # 9. Cult-of-the-First-Engine-Siegel links am Gehäuse (Pflichtpunkt 1!)
     parts.extend(build_cult_seal_parts(col, mats, high=high))
 
-    # 10. Eigener root-Trägerrahmen für Ammo_Patience
+    # 10. Dezenter dunkler Schutzrahmen für schmales Ammo_Patience (links oben am Rand der roten Platte,
+    #     stört die lange rote Platte nicht – Korrekturpunkt 2!)
     bm_af = bmesh.new()
-    for side in (-1, 1):
-        y0, y1 = (5.45, 6.26) if side > 0 else (-6.26, -5.45)
-        add_box(bm_af, 17.35, 30.65, y0, y1, 5.88, 7.34, bevel=0.14, segs=bev_s)
+    # Schmaler dunkler Taktik-Schlitz links oben (X = 17.5..27.5, Z = 8.70..9.35) mit kleiner Schutzblende
+    add_box(bm_af, 17.4, 27.6, 5.45, 6.26, 8.62, 9.42, bevel=0.10, segs=bev_s)
+    # Schutzhaube oben über dem Balken
+    add_box(bm_af, 17.3, 27.7, 5.85, 6.42, 9.25, 9.48, bevel=0.06, segs=1)
+    # Winziger geschützter Status-Indikator rechts am oberen Rahmen (kein großer Leuchtbalken auf der roten Platte!)
+    add_box(bm_af, 17.4, 21.8, -6.22, -5.45, 8.70, 9.35, bevel=0.08, segs=1)
     parts.append(create_part("Body_AmmoFrame", bm_af, col, mats["M_Patience_Steel"]))
 
     return join_with_materials(parts, "Patience_Body", col, mats)
@@ -834,16 +856,16 @@ def build_jacket(col, mats, high=False):
             x_cur = xb
             if j in (5, 6, 7, 8) and ix >= 14 and ix <= 28:
                 x_cur = xb - 1.05
-            # Echter Kintsugi-Bruch: linke Flanke (j in 2..6) entlang der gezackten Risslinie tief einkerben!
+            # Echter Kintsugi-Bruch (saubere Keramikflächen ohne künstliche Vertex-Wellen!)
             dy_crack = 0.0
             dz_crack = 0.0
             if j in (2, 3, 4, 5) and 29.8 <= x_cur <= 36.8:
                 xc = _kintsugi_crack_x(pz)
                 dist = abs(x_cur - xc)
-                if dist < 0.78:
-                    depth = (1.0 - dist / 0.78) ** 1.15
-                    dy_crack = -0.46 * depth  # Tiefe physische Bruchkerbe in der Keramikschale!
-                    dz_crack = -0.08 * depth
+                if dist < 0.62:
+                    depth = (1.0 - dist / 0.62) ** 1.45
+                    dy_crack = -0.38 * depth
+                    dz_crack = -0.05 * depth
             p_out = Vector((x_cur, py + dy_crack, pz + dz_crack))
             # Innenwand-Punkt (Richtung Laufachse Z=6.84, Y=0 nach innen verschoben)
             to_core = Vector((0.0, -py, 6.84 - pz))
@@ -913,99 +935,71 @@ def build_jacket(col, mats, high=False):
             add_hex_bolt_y(bm_hw, bx, 5.68 * side, bz, side=side, r=0.32, h=0.20)
     parts.append(create_part("Jacket_Hardware", bm_hw, col, mats["M_Patience_Steel"]))
 
-    # 3. GROSSE, LANGE, SCHRÄGE ROTE PANZERPLATTE (Main-Pflichtpunkt 3 – Erkennungszeichen aus relikt.webp!)
-    #    Spannt sich großflächig von X = 14.2 bis X = 47.5 (Z = 3.85..9.60 hinten, schräg abfallend nach vorn!)
-    #    Links entlang der tiefen gezackten Kintsugi-Bruchlinie physisch in ZWEI schwere Panzer-Scherben geteilt!
+    # 3. GROSSE, UNUNTERBROCHENE, SCHRÄGE ROTE PANZERPLATTE (Korrekturpunkt 2 – dominiert wie in relikt.webp!)
+    #    Kein Leuchtbalken schneidet mehr durch die Mitte der roten Platte!
     bm_red = bmesh.new()
-    # Rechte Seite durchgehend großflächig (mit Aussparung um Ammo_Patience via geteilte Segmente)
-    # Unterer langer Abschnitt rechts (X = 14.2..47.5)
+    # Rechte Seite: eine große, zusammenhängende schräge rote Platte (X = 14.2..47.5, Z = 3.85..8.55/9.45)
     add_extrude_y(
         bm_red,
-        [(14.2, 3.85), (47.5, 3.85), (45.2, 5.82), (14.2, 5.82)],
+        [(14.2, 3.85), (47.5, 3.85), (44.8, 6.25), (39.6, 8.60), (22.0, 8.60), (22.0, 9.40), (15.6, 9.40), (14.2, 8.20)],
         -6.06,
         -5.40,
         bevel=0.12,
         segs=bev_s,
     )
-    # Oberer langer schräger Abschnitt rechts (über Ammo_Patience bis weit nach vorn)
-    add_extrude_y(
-        bm_red,
-        [(15.6, 7.42), (43.4, 7.42), (38.8, 9.55), (15.8, 9.55)],
-        -6.06,
-        -5.40,
-        bevel=0.12,
-        segs=bev_s,
-    )
-    # Vorderer & hinterer Vollbereich rechts neben Ammo_Patience (X = 14.2..17.2 und 30.8..45.2)
-    add_extrude_y(
-        bm_red,
-        [(14.2, 5.75), (17.25, 5.75), (17.25, 7.48), (15.2, 7.48)],
-        -6.06,
-        -5.40,
-        bevel=0.10,
-        segs=bev_s,
-    )
-    add_extrude_y(
-        bm_red,
-        [(30.85, 5.75), (45.3, 5.75), (43.4, 7.48), (30.85, 7.48)],
-        -6.06,
-        -5.40,
-        bevel=0.10,
-        segs=bev_s,
-    )
-
-    # LINKE SEITE (Schauseite): Großflächige schräge rote Panzerplatte (X = 14.2..47.5),
-    # physisch an der tiefen gezackten Kintsugi-Bruchlinie (X = 30.9..35.4) in zwei echte Scherben gebrochen!
-    # Hintere rote Scherbe (hinter dem Bruch, sauber um Ammo_Patience X=17.3..30.7 ausgespart)
-    add_extrude_y(
-        bm_red,
-        [(14.2, 3.85), (30.80, 3.85), (31.65, 5.82), (14.2, 5.82)],
-        5.40,
-        6.08,
-        bevel=0.11,
-        segs=bev_s,
-    )
-    add_extrude_y(
-        bm_red,
-        [(15.6, 7.42), (32.90, 7.42), (33.55, 8.55), (34.15, 9.55), (15.8, 9.55)],
-        5.40,
-        6.08,
-        bevel=0.11,
-        segs=bev_s,
-    )
-    add_extrude_y(
-        bm_red,
-        [(14.2, 5.75), (17.25, 5.75), (17.25, 7.48), (15.2, 7.48)],
-        5.40,
-        6.08,
-        bevel=0.09,
-        segs=bev_s,
-    )
-    # Vordere GROSSE rote Scherbe (vor dem gezackten Kintsugi-Bruch bis X = 47.5 – lang, schräg, kraftvoll wie relikt.webp!)
-    # Leicht (+0.04 cm) versetzt für spürbare physische Bruchstufe an der Goldnaht!
+    # LINKE SEITE (Schauseite): Großflächige schräge rote Platte, NUR an der scharf gezackten Kintsugi-Bruchlinie
+    # in zwei physische Scherben gebrochen (mit schmalem Abstand 0.14 cm für das eingelassene Goldlot)!
+    # Hintere rote Scherbe (X = 14.2..Bruchlinie, volle Fläche unzerschnitten bis Z = 8.55 unter der schmalen Anzeige!)
     add_extrude_y(
         bm_red,
         [
-            (31.55, 3.85),
-            (47.50, 3.85),
-            (45.10, 6.20),
-            (42.40, 7.65),
-            (38.80, 9.55),
-            (34.95, 9.55),
-            (34.25, 8.25),
-            (33.30, 7.05),
-            (32.55, 5.55),
-        ],
+            (14.2, 3.85),
+            (30.92, 3.85),
+            (31.48, 4.95),
+            (32.18, 5.95),
+            (32.68, 7.05),
+            (33.42, 8.15),
+            (33.68, 8.58),
+            (27.70, 8.58),
+            (27.70, 9.45),
+            (34.15, 9.45),
+            (34.20, 8.58),
+            (14.2, 8.58),
+        ][:8] + [(17.25, 8.58), (17.25, 9.42), (15.5, 9.42), (14.2, 8.10)],
         5.40,
-        6.12,
+        6.08,
         bevel=0.11,
         segs=bev_s,
     )
+    # Vordere GROSSE rote Scherbe (vor der gezackten Kintsugi-Bruchlinie bis X = 47.5!)
+    add_extrude_y(
+        bm_red,
+        [
+            (31.26, 3.85),
+            (47.50, 3.85),
+            (44.90, 6.25),
+            (42.20, 7.75),
+            (38.90, 9.45),
+            (34.48, 9.45),
+            (33.85, 8.20),
+            (33.04, 7.05),
+            (32.54, 5.95),
+            (31.82, 4.90),
+        ],
+        5.40,
+        6.11,
+        bevel=0.11,
+        segs=bev_s,
+    )
+    # Kleine abgesplitterte Keramik-/Stahl-Ausbrüche (dunkle Kerben) an 3 Stellen entlang der Risskante!
+    bm_chips = bmesh.new()
+    for cx, cz, rx, rz in ((31.55, 4.95, 0.35, 0.25), (33.35, 7.45, 0.42, 0.30), (34.65, 9.65, 0.38, 0.24)):
+        add_box(bm_chips, cx - rx, cx + rx, 5.65, 6.06, cz - rz, cz + rz, bevel=0.05, segs=1)
+    parts.append(create_part("Jacket_CrackChips", bm_chips, col, mats["M_Patience_Steel"]))
     parts.append(create_part("Jacket_CrimsonInlay", bm_red, col, mats["M_Patience_Crimson"]))
 
-    # 4. ECHTE GEFLOSSENE / GEHÄMMERTE KINTSUGI-GOLDNAHT (Pflichtpunkt 3 – KEINE aufgesetzten Stäbe!)
-    #    Organisch gewölbter Goldmeniskus direkt IN der Bruchfuge, konform zur Mantelkontur
-    #    mit unregelmäßigen Verbreiterungen an Ausbrüchen und 2 feinen Nebenrissen!
+    # 4. FEINER, SCHARF GEZACKTER, BÜNDIG/LEICHT VERTIEFTER KINTSUGI-GOLDRISS (Korrekturpunkt 2!)
+    #    KEINE dicke gelbe Raupe mehr! Feine 1.8..3.4 mm Goldader bündig IN der gebrochenen Fuge!
     bm_gold = bmesh.new()
 
     def shroud_y_at(x, z):
@@ -1015,29 +1009,23 @@ def build_jacket(col, mats, high=False):
         z_top = 12.38 - 1.15 * (t ** 1.8)
         z_knee = z_top - 2.45
         if z <= z_knee:
-            # Auf der großen roten Platte etwas weiter außen
-            in_red = (14.2 <= x <= 47.0 and 3.85 <= z <= 9.55)
-            return hw + (0.28 if in_red else 0.06)
+            in_red = (14.2 <= x <= 47.0 and 3.85 <= z <= 9.45)
+            return hw + (0.24 if in_red else 0.03)
         u = max(0.0, min(1.0, (z - z_knee) / 2.25))
-        return hw * (1.0 - u) + (top_hw + 0.28) * u + 0.03
+        return hw * (1.0 - u) + (top_hw + 0.28) * u - 0.04
 
-    def build_organic_gold_vein(path_xz, widths, depth_in=0.42, dome_out=0.08):
-        """Erzeugt einen glatten, organisch gehämmerten Gold-Meniskus (Loft-Quads) entlang path_xz."""
+    def build_sharp_gold_vein(path_xz, widths, depth_in=0.42, surface_offset=0.004):
+        """Scharf gezackte, bündig/leicht vertiefte Goldader direkt in der Bruchfuge."""
         n_sub = 4 if high else 2
-        dense = []
-        dense_w = []
+        dense, dense_w = [], []
         for i in range(len(path_xz) - 1):
             a, b = path_xz[i], path_xz[i + 1]
             wa, wb = widths[i], widths[i + 1]
             for s in range(n_sub):
                 f = s / n_sub
-                # Leichte organische Mikro-Zackung (echter Keramikbruch!)
-                jit = 0.06 * math.sin((i * n_sub + s) * 2.7)
-                px = a[0] + f * (b[0] - a[0]) + jit
-                pz = a[1] + f * (b[1] - a[1])
-                w = wa + f * (wb - wa)
-                dense.append((px, pz))
-                dense_w.append(w)
+                jit = 0.075 * math.sin((i * n_sub + s) * 3.9)
+                dense.append((a[0] + f * (b[0] - a[0]) + jit, a[1] + f * (b[1] - a[1])))
+                dense_w.append(wa + f * (wb - wa))
         dense.append(path_xz[-1])
         dense_w.append(widths[-1])
 
@@ -1051,16 +1039,15 @@ def build_jacket(col, mats, high=False):
                 tx, tz = dense[idx + 1][0] - dense[idx - 1][0], dense[idx + 1][1] - dense[idx - 1][1]
             ln = max(1e-5, math.hypot(tx, tz))
             nx, nz = -tz / ln, tx / ln
-            # Gehämmerte Oberflächenwellung am Goldlot
-            hammer = 0.025 * math.sin(idx * 3.1) * math.cos(idx * 1.7)
-            # 6-Punkt-Meniskus-Querschnitt (tief verankert in Fuge, sanft gewölbte Mitte!)
+            hammer = 0.012 * math.sin(idx * 4.3)
+            # Bündig bis minimal vertieft (surface_offset ~ 0.004 cm -> kein aufgesetzter Wulst!)
             ring = []
             for frac, y_off in (
                 (-1.0, -depth_in),
-                (-0.85, -0.02),
-                (-0.35, dome_out + hammer),
-                (0.35, dome_out - hammer),
-                (0.85, -0.02),
+                (-0.82, -0.025),
+                (-0.30, surface_offset + hammer),
+                (0.30, surface_offset - hammer),
+                (0.82, -0.025),
                 (1.0, -depth_in),
             ):
                 qx = px + frac * hw * nx
@@ -1070,40 +1057,40 @@ def build_jacket(col, mats, high=False):
             vein_rings.append(ring)
         add_loft(bm_gold, vein_rings, cap_start=True, cap_end=True)
 
+    # Scharf gezackter Hauptbruch (feine 2.2..4.6 mm Goldader, bündig-klar sichtbar wie relikt.webp!)
     main_crack = [
-        (30.65, 3.60),
-        (31.18, 4.45),
-        (32.10, 5.45),
-        (32.65, 6.45),
-        (33.48, 7.45),
-        (33.95, 8.45),
-        (34.72, 9.55),
-        (35.22, 10.75),
-        (35.75, 11.75),
+        (30.92, 3.85),
+        (31.22, 4.45),
+        (31.68, 5.05),
+        (32.35, 5.95),
+        (32.85, 7.05),
+        (33.58, 8.15),
+        (34.30, 9.45),
+        (35.02, 10.65),
+        (35.58, 11.65),
     ]
-    # Tief IN der Bruchkerbe eingelassen (dome_out = 0.025..0.035 -> geflossenes Gold, KEIN aufgesetztes Band!)
-    main_w = [0.20, 0.34, 0.42, 0.30, 0.50, 0.32, 0.36, 0.22, 0.14]
-    build_organic_gold_vein(main_crack, main_w, depth_in=0.58, dome_out=0.032)
+    main_w = [0.12, 0.18, 0.22, 0.17, 0.25, 0.18, 0.21, 0.15, 0.10]
+    build_sharp_gold_vein(main_crack, main_w, depth_in=0.45, surface_offset=0.024)
 
-    # Nebenriss 1 nach links-oben tief in die obere Fase eingelassen
+    # Feiner gezackter Nebenriss 1 nach links-oben über die helle Keramik-Fase
     branch1 = [
-        (33.48, 7.45),
-        (32.75, 8.55),
-        (32.35, 9.65),
-        (32.85, 10.85),
-        (33.15, 11.65),
+        (33.58, 8.15),
+        (32.92, 9.05),
+        (32.55, 9.95),
+        (32.98, 10.95),
+        (33.25, 11.60),
     ]
-    build_organic_gold_vein(branch1, [0.24, 0.16, 0.12, 0.09, 0.06], depth_in=0.48, dome_out=0.015)
+    build_sharp_gold_vein(branch1, [0.15, 0.11, 0.09, 0.07, 0.05], depth_in=0.35, surface_offset=0.020)
 
-    # Nebenriss 2 feiner Ausläufer quer in die vordere rote Platte
+    # Feiner gezackter Nebenriss 2 quer in die vordere rote Platte
     branch2 = [
-        (32.10, 5.45),
-        (33.55, 5.25),
-        (35.15, 4.85),
-        (36.75, 4.40),
-        (37.90, 4.10),
+        (32.35, 5.95),
+        (33.75, 5.55),
+        (35.20, 5.10),
+        (36.75, 4.55),
+        (37.95, 4.15),
     ]
-    build_organic_gold_vein(branch2, [0.24, 0.18, 0.13, 0.09, 0.06], depth_in=0.44, dome_out=0.020)
+    build_sharp_gold_vein(branch2, [0.14, 0.11, 0.09, 0.07, 0.05], depth_in=0.35, surface_offset=0.022)
 
     gold_obj = create_part("Jacket_KintsugiGold", bm_gold, col, mats["M_Patience_KintsugiGold"])
     if high:
@@ -1178,136 +1165,130 @@ def build_brake(col, mats, high=False):
 
 
 def build_magazine(col, mats, high=False):
-    """Patience_Magazine (Main-Pflichtpunkt 1 + 0-Kollision gegen SK_Spare_A01_Gloves bei Foregrip_L - 10 cm!):
+    """Patience_Magazine (Korrekturpunkt 3): WIRKLICH FLACHER, BREITER Militärkasten DICHT am Gehäuse!
 
-    Flacher, breiter gepanzerter Kasten dicht unter der Waffe:
-      X = 8.85..21.85 cm (13.0 cm lang -> STRIKT vor Abzugsbügel <=8.45 UND hinter SK_Spare_A01_Gloves
-      bei Foregrip_L - 10 cm >= 22.055 cm => 0 Überschneidungen!),
-      Y = -7.65..+7.65 cm (15.3 cm breit, innerhalb ue_bounds +-8.46 cm),
-      Z = -14.20..-2.45 cm (11.75 cm hoch, Deckel dicht unter dem Gehäuse -> ~2.05 L Innenvolumen
-      für 75 Schuss & 15.80 cm Watchbill-Bodenfreiheit >> 11.86 cm!).
+    Kein sichtbarer Zwischensockel mehr!
+      X = 8.85..23.60 cm (14.75 cm lang -> 0 Schnitt bis Foregrip_L - 8 cm [Hand X_min = 24.055 cm]!),
+      Y = -7.65..+7.65 cm (15.30 cm breit, klar breiter als hoch wie relikt.webp!),
+      Z = -8.85..-0.25 cm (nur 8.60 cm hoch -> 1.72:1 Seitenverhältnis, Deckel bündig direkt unter dem
+      Zuführschacht & Gehäuse! Ergibt ~1.72 L Innenvolumen für 75 Schuss & 21.15 cm Watchbill-Bodenfreiheit!).
     """
     parts = []
     bev_s = 3 if high else 2
     cyl_s = 24 if high else 18
 
-    # 1. Niedriger Verriegelungskragen (X = 11.2..21.6, trägt Magazine-Socket 19.42, 0, -3.22!)
+    # 1. Ganz flacher, bündiger Verriegelungskragen (verschwindet direkt im Gehäuse Z = -0.55..+0.8!)
     bm_col = bmesh.new()
-    add_box(bm_col, 11.2, 21.6, -4.4, 4.4, -2.9, -0.9, bevel=0.22, segs=bev_s)
+    add_box(bm_col, 10.6, 22.6, -4.5, 4.5, -0.60, 0.75, bevel=0.14, segs=bev_s)
     # Gurt-Austrittslippe links oben am breiten Kasten mit Federklappe
-    add_box(bm_col, 10.4, 18.6, 4.2, 7.35, -3.6, -1.6, bevel=0.18, segs=bev_s)
-    add_cyl_x(bm_col, 10.6, 18.4, 7.25, -2.55, 0.24, segs=16)
+    add_box(bm_col, 10.2, 18.4, 4.4, 7.35, -1.15, 0.45, bevel=0.14, segs=bev_s)
+    add_cyl_x(bm_col, 10.4, 18.2, 7.25, -0.35, 0.22, segs=16)
     parts.append(create_part("Mag_Collar", bm_col, col, mats["M_Patience_Steel"]))
 
-    # 2. FLACHER, BREITER Kasten-Grundkörper (X_max <= 21.85 -> 0 Kollisionen mit SK_Spare_A01_Gloves bei -10 cm!)
+    # 2. FLACHER, BREITER, LANGER Militär-Kasten (Seitenansicht 14.75 x 8.60 cm = 1.72:1 klar flach!)
     bm_box = bmesh.new()
     add_extrude_y(
         bm_box,
         [
-            (9.05, -13.55),
-            (21.75, -13.55),
-            (21.75, -6.5),
-            (21.15, -2.55),
-            (9.05, -2.55),
+            (9.00, -8.35),
+            (23.50, -8.35),
+            (23.50, -3.55),
+            (22.65, -0.40),
+            (9.00, -0.40),
         ],
-        -7.10,
-        7.10,
-        bevel=0.34,
+        -7.15,
+        7.15,
+        bevel=0.30,
         segs=bev_s,
     )
-    # Schwerer überstehender Kastendeckel dicht unter dem Gehäuse (Z = -4.25..-2.35, 15.2 cm breit!)
-    add_box(bm_box, 8.85, 21.65, -7.60, 7.60, -4.25, -2.35, bevel=0.24, segs=bev_s)
-    # Bodenkufen / Schutzrahmen bei Z = -14.20 cm (ergibt 30.0 - 14.20 = 15.80 cm Watchbill-Bodenfreiheit!)
-    add_box(bm_box, 8.95, 21.80, -7.50, 7.50, -14.20, -13.10, bevel=0.22, segs=bev_s)
+    # Schwerer überstehender Kastendeckel DICHT am Gehäuse (Z = -1.95..-0.25, 15.2 cm breit!)
+    add_box(bm_box, 8.85, 23.15, -7.60, 7.60, -1.95, -0.25, bevel=0.20, segs=bev_s)
+    # Bodenkufen / Schutzrahmen bei Z = -8.85 cm (ergibt 30.0 - 8.85 = 21.15 cm Watchbill-Bodenfreiheit!)
+    add_box(bm_box, 8.95, 23.60, -7.50, 7.50, -8.85, -7.95, bevel=0.20, segs=bev_s)
     # Verstärkte Stahlecken hinten & vorn + Sechskantschrauben
-    add_box(bm_box, 8.90, 10.95, -7.65, 7.65, -13.85, -3.1, bevel=0.20, segs=bev_s)
-    add_box(bm_box, 19.85, 21.80, -7.65, 7.65, -13.85, -6.4, bevel=0.20, segs=bev_s)
+    add_box(bm_box, 8.90, 11.15, -7.65, 7.65, -8.60, -0.85, bevel=0.16, segs=bev_s)
+    add_box(bm_box, 21.40, 23.60, -7.65, 7.65, -8.60, -3.55, bevel=0.16, segs=bev_s)
     for side in (-1, 1):
-        add_hex_bolt_y(bm_box, 9.95, 7.65 * side, -4.8, side=side, r=0.32, h=0.20)
-        add_hex_bolt_y(bm_box, 9.95, 7.65 * side, -12.1, side=side, r=0.32, h=0.20)
-        add_hex_bolt_y(bm_box, 20.80, 7.65 * side, -7.5, side=side, r=0.30, h=0.20)
-        add_hex_bolt_y(bm_box, 20.80, 7.65 * side, -12.1, side=side, r=0.30, h=0.20)
+        add_hex_bolt_y(bm_box, 10.0, 7.65 * side, -2.55, side=side, r=0.28, h=0.18)
+        add_hex_bolt_y(bm_box, 10.0, 7.65 * side, -7.40, side=side, r=0.28, h=0.18)
+        add_hex_bolt_y(bm_box, 22.5, 7.65 * side, -4.60, side=side, r=0.26, h=0.18)
+        add_hex_bolt_y(bm_box, 22.5, 7.65 * side, -7.40, side=side, r=0.26, h=0.18)
 
     # 5-fach Klavierscharnier + Stahlbolzen hinten am Deckel (X = 8.75, frei vor Abzugsbügel <=8.45!)
     for ki in range(5):
         ky0 = -5.8 + ki * 2.5
-        add_cyl_y(bm_box, 8.75, ky0, ky0 + 1.65, -3.35, 0.36, segs=16)
-    add_cyl_y(bm_box, 8.75, -6.4, 6.4, -3.35, 0.20, segs=14)
+        add_cyl_y(bm_box, 8.75, ky0, ky0 + 1.65, -1.10, 0.32, segs=16)
+    add_cyl_y(bm_box, 8.75, -6.4, 6.4, -1.10, 0.16, segs=14)
 
-    # 2 realistische Kniehebel-Spannverschlüsse an den Flanken + 1 flacher Riegel vorn (X <= 21.90!)
+    # 2 realistische Kniehebel-Spannverschlüsse an den Flanken + vorderer Deckelriegel (X <= 23.62!)
     for side in (-1, 1):
         y_in = 7.30 * side
         y_out = 7.95 * side
         y0, y1 = (min(y_in, y_out), max(y_in, y_out))
-        add_box(bm_box, 14.0, 16.8, y0, y1, -6.8, -4.1, bevel=0.12, segs=bev_s)
-        add_box(bm_box, 14.4, 16.4, y0, y1 + (0.14 if side > 0 else 0.0), -4.3, -2.25, bevel=0.10, segs=bev_s)
-        add_cyl_x(bm_box, 13.8, 17.0, 7.75 * side, -4.2, 0.20, segs=14)
-        add_cyl_x(bm_box, 14.0, 16.8, 7.75 * side, -6.4, 0.22, segs=14)
-    add_box(bm_box, 21.15, 21.88, -1.6, 1.6, -5.8, -2.4, bevel=0.12, segs=bev_s)
+        add_box(bm_box, 14.8, 17.6, y0, y1, -4.05, -1.85, bevel=0.11, segs=bev_s)
+        add_box(bm_box, 15.2, 17.2, y0, y1 + (0.14 if side > 0 else 0.0), -2.05, -0.25, bevel=0.09, segs=bev_s)
+        add_cyl_x(bm_box, 14.6, 17.8, 7.75 * side, -1.95, 0.17, segs=14)
+        add_cyl_x(bm_box, 14.8, 17.6, 7.75 * side, -3.75, 0.18, segs=14)
+    add_box(bm_box, 22.75, 23.58, -1.65, 1.65, -3.35, -0.45, bevel=0.11, segs=bev_s)
     parts.append(create_part("Mag_Frame", bm_box, col, mats["M_Patience_Steel"]))
 
-    # 3. Helle gepanzerte Wangenplatten + roter Vertikalstreifen & Versteifungsrippen (wie relikt.webp!)
+    # 3. Verwitterte Militär-Kastenwangen in abgenutzter Knochen-Khaki-Panzerung (wie relikt.webp!)
     bm_chk = bmesh.new()
     for side in (-1, 1):
-        y0, y1 = (6.90, 7.50) if side > 0 else (-7.50, -6.90)
+        y0, y1 = (6.92, 7.48) if side > 0 else (-7.48, -6.92)
         add_extrude_y(
             bm_chk,
-            [(11.0, -13.0), (19.8, -13.0), (19.8, -6.5), (19.2, -4.35), (11.0, -4.35)],
+            [(11.2, -7.90), (21.35, -7.90), (21.35, -3.65), (20.6, -2.05), (11.2, -2.05)],
             y0,
             y1,
-            bevel=0.16,
+            bevel=0.14,
             segs=bev_s,
         )
-        for rx in (11.6, 12.7, 17.8, 18.9):
-            yr0, yr1 = (7.44, 7.66) if side > 0 else (-7.66, -7.44)
-            add_box(bm_chk, rx, rx + 0.55, yr0, yr1, -12.3, -6.6, bevel=0.08, segs=1)
-    add_box(bm_chk, 21.40, 21.85, -6.3, 6.3, -12.9, -6.7, bevel=0.14, segs=bev_s)
-    parts.append(create_part("Mag_Cheeks", bm_chk, col, mats["M_Patience_Ceramic"]))
+        # Gepresste äußere Stahl-Versteifungsrippen (links/rechts der Mittelplatte)
+        for rx in (11.9, 13.3, 19.1, 20.3):
+            yr0, yr1 = (7.42, 7.64) if side > 0 else (-7.64, -7.42)
+            add_box(bm_chk, rx, rx + 0.52, yr0, yr1, -7.45, -3.80, bevel=0.07, segs=1)
+    add_box(bm_chk, 23.20, 23.62, -6.3, 6.3, -7.85, -3.85, bevel=0.12, segs=bev_s)
+    parts.append(create_part("Mag_Cheeks", bm_chk, col, mats["M_Patience_BoxArmor"]))
 
+    # Verwittertes dunkelrotes Mittel-Panzerfeld auf den Kastenflanken & schmale Front-Markierung (wie relikt.webp!)
     bm_red = bmesh.new()
     for side in (-1, 1):
-        y0, y1 = (7.38, 7.70) if side > 0 else (-7.70, -7.38)
-        add_box(bm_red, 13.7, 17.2, y0, y1, -12.8, -6.7, bevel=0.08, segs=bev_s)
-    add_box(bm_red, 21.65, 21.95, -2.0, 2.0, -12.8, -6.8, bevel=0.06, segs=1)
+        yr0, yr1 = (7.40, 7.62) if side > 0 else (-7.62, -7.40)
+        add_box(bm_red, 14.35, 18.25, yr0, yr1, -7.65, -4.15, bevel=0.08, segs=bev_s)
+    add_box(bm_red, 23.45, 23.68, -1.55, 1.55, -7.55, -4.25, bevel=0.05, segs=1)
     parts.append(create_part("Mag_RedStripe", bm_red, col, mats["M_Patience_Crimson"]))
 
-    # 4. REALISTISCHER MUNITIONSGURT (9 dicht gestaffelte Flaschenhals-Patronen vom hohen Deckel Z=-2.4 bis Zuführschacht Z=+4.1!)
+    # 4. REALISTISCHER MUNITIONSGURT (7 eng gestaffelte Patronen aus flachem Kasten direkt in Zuführschacht!)
     bm_brass = bmesh.new()
+    bm_copper = bmesh.new()
     bm_links = bmesh.new()
-    num_rounds = 9
+    num_rounds = 7
     curve_pts = []
     for j in range(num_rounds):
         t = j / (num_rounds - 1)
-        x_base = 8.4 + 4.4 * (t ** 1.25)
-        # Enger, kraftvoller Bogen wie relikt.webp (bleibt sicher <= Y 8.20 < 8.46 cm!)
-        y_ctr = 5.35 + 2.05 * math.sin(math.pi * (0.12 + 0.78 * t))
-        z_ctr = 4.10 - 6.55 * t
+        x_base = 8.4 + 4.35 * (t ** 1.22)
+        y_ctr = 5.40 + 1.95 * math.sin(math.pi * (0.12 + 0.78 * t))
+        z_ctr = 4.10 - 4.30 * t
         curve_pts.append((x_base, y_ctr, z_ctr))
 
     for j, (xb, yc, zc) in enumerate(curve_pts):
-        # Realistische mehrstufige Flaschenhals-Patrone (Rand, tiefe Auszieherrille, Hülse, Schulter, Hals, Geschoss!)
-        add_cyl_x(bm_brass, xb - 0.22, xb - 0.04, yc, zc, 0.68, 0.68, segs=cyl_s)  # Hülsenboden-Rand
-        add_cyl_x(bm_brass, xb - 0.04, xb + 0.16, yc, zc, 0.50, 0.52, segs=cyl_s)  # Tiefe Auszieherrille!
-        add_cyl_x(bm_brass, xb + 0.16, xb + 3.42, yc, zc, 0.65, 0.59, segs=cyl_s)  # Konische Messinghülse
-        add_cyl_x(bm_brass, xb + 3.42, xb + 3.92, yc, zc, 0.59, 0.43, segs=cyl_s)  # Flaschenhals-Schulter
-        add_cyl_x(bm_brass, xb + 3.92, xb + 4.44, yc, zc, 0.43, 0.42, segs=cyl_s)  # Geglühter Hülsenhals
-        # Ballistische Geschossspitze (3-stufige Ogive statt simpler Kegel!)
-        add_cyl_x(bm_brass, xb + 4.44, xb + 4.86, yc, zc, 0.41, 0.37, segs=cyl_s)
-        add_cyl_x(bm_brass, xb + 4.86, xb + 5.32, yc, zc, 0.37, 0.22, segs=cyl_s)
-        add_cyl_x(bm_brass, xb + 5.32, xb + 5.66, yc, zc, 0.22, 0.05, segs=cyl_s)
+        add_cyl_x(bm_brass, xb - 0.22, xb - 0.04, yc, zc, 0.68, 0.68, segs=cyl_s)
+        add_cyl_x(bm_brass, xb - 0.04, xb + 0.16, yc, zc, 0.50, 0.52, segs=cyl_s)
+        add_cyl_x(bm_brass, xb + 0.16, xb + 3.42, yc, zc, 0.65, 0.59, segs=cyl_s)
+        add_cyl_x(bm_brass, xb + 3.42, xb + 3.92, yc, zc, 0.59, 0.43, segs=cyl_s)
+        add_cyl_x(bm_brass, xb + 3.92, xb + 4.44, yc, zc, 0.43, 0.42, segs=cyl_s)
+        # Kupfer-Mantelgeschoss getrennt in M_Patience_Copper!
+        add_cyl_x(bm_copper, xb + 4.44, xb + 4.86, yc, zc, 0.41, 0.37, segs=cyl_s)
+        add_cyl_x(bm_copper, xb + 4.86, xb + 5.32, yc, zc, 0.37, 0.22, segs=cyl_s)
+        add_cyl_x(bm_copper, xb + 5.32, xb + 5.66, yc, zc, 0.22, 0.05, segs=cyl_s)
 
-        # Realistisches zweigeteiltes M9-Federstahl-Zerfallglied (Vorder- & Hinterklammer + Auszieherhaken!)
-        # Doppelte Federklammer-Ringe mit offener Innenkante
         for rx0, rx1, rr in ((xb + 0.62, xb + 1.48, 0.72), (xb + 2.38, xb + 3.18, 0.68)):
             add_cyl_x(bm_links, rx0, rx1, yc, zc, rr, rr, segs=cyl_s)
-        # Rückwärtiger Haltehaken greift in die Auszieherrille (wie Foto #08 & #09!)
         add_box(bm_links, xb - 0.06, xb + 0.72, yc + 0.46, yc + 0.78, zc - 0.22, zc + 0.22, bevel=0.05, segs=1)
-        # Profilierter äußerer Gurt-Rückensteg mit Versteifungssicke
         add_box(bm_links, xb + 0.58, xb + 3.22, yc + 0.54, yc + 0.80, zc - 0.36, zc + 0.36, bevel=0.06, segs=1)
-        # Gelenk-Verbindungslasche zur nächsten Patrone
         if j < num_rounds - 1:
             xn, yn, zn = curve_pts[j + 1]
-            # Scharnierbrücke in Richtung Nachbarpatrone
             xm = 0.5 * (xb + xn) + 1.92
             ym = 0.5 * (yc + yn) + 0.56
             zm = 0.5 * (zc + zn)
@@ -1315,6 +1296,7 @@ def build_magazine(col, mats, high=False):
             add_cyl_x(bm_links, xm - 0.75, xm + 0.75, ym + 0.10, zm, 0.16, segs=12)
 
     parts.append(create_part("Mag_BeltBrass", bm_brass, col, mats["M_Patience_Brass"]))
+    parts.append(create_part("Mag_BeltCopper", bm_copper, col, mats["M_Patience_Copper"]))
     parts.append(create_part("Mag_BeltLinks", bm_links, col, mats["M_Patience_Steel"]))
 
     return join_with_materials(parts, "Patience_Magazine", col, mats)
@@ -1486,12 +1468,14 @@ def build_trigger(col, mats, high=False):
 
 
 def build_ammo_display(col, ammo_mat):
+    """Ammo_Patience (4 Dreiecke, UV0.x = Fill): schmaler taktischer Indikator oben im Schutzrahmen."""
     bm = bmesh.new()
     uv_layer = bm.loops.layers.uv.new("UVMap")
-    x0, x1, z0, z1, y_off = 17.79, 30.23, 6.13, 7.09, 6.30
+    # Links: schmaler, dezenter Indikatorschlitz (0.36 cm hoch) unter dem dunklen Schutzschirm
+    # Rechts: winziger Status-Streifen am oberen Gehäuserand (schneidet die rote Platte NICHT!)
     quads = [
-        [(x1, y_off, z0), (x0, y_off, z0), (x0, y_off, z1), (x1, y_off, z1)],
-        [(x1, -y_off, z1), (x0, -y_off, z1), (x0, -y_off, z0), (x1, -y_off, z0)],
+        [(27.25, 6.29, 8.84), (17.75, 6.29, 8.84), (17.75, 6.29, 9.20), (27.25, 6.29, 9.20)],
+        [(21.55, -6.25, 9.18), (17.75, -6.25, 9.18), (17.75, -6.25, 8.86), (21.55, -6.25, 8.86)],
     ]
     for q in quads:
         vs = [bm.verts.new(p) for p in q]
@@ -1530,7 +1514,8 @@ def build_patience(col, mats, ammo_mat, high=False, name_suffix=""):
     ]
     if name_suffix:
         for obj, _ in pairs:
-            obj.name = f"{obj.name}{name_suffix}"
+            base_name = obj.name.split(".")[0]
+            obj.name = f"{base_name}{name_suffix}"
     return pairs
 
 
