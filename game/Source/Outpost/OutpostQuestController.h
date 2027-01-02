@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
 #include "GameFramework/PlayerController.h"
+#include "OutpostQuest.h"
 #include "OutpostQuestController.generated.h"
 
 class UInputComponent;
@@ -22,6 +23,12 @@ public:
 
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+
+	/** Owner-only replicated personal quest/party/invite/dialog summary (KO1-N8 & N9: never broadcast to other clients; PlayerKey stripped on wire). */
+	const FOutpostReplicatedQuestSummary& GetPersonalQuestSummary() const { return PersonalQuestSummary; }
+	bool HasPersonalQuestSummary() const { return bHasPersonalQuestSummary; }
+	void SetPersonalQuestSummaryOnServer(const FOutpostReplicatedQuestSummary& InSummary);
 
 	/** Registers the 'Use' action (E / Controller X hold) on UOutpostInputRouter (direct E binding disabled). */
 	void BindRouterInput();
@@ -43,14 +50,19 @@ public:
 	/** Clean router target for skipping the active dialog subtitle line for this player only. */
 	void TriggerSkipDialogAction() { RequestSkipDialog(); }
 
+	/** Clean router targets for dedicated party actions (KO1-N5: never bound to E, blocked while UI/dialog open). */
+	void TriggerPartyInviteAction();
+	void TriggerPartyAcceptAction();
+	void TriggerPartyDeclineAction();
+
 	/** Local/Client entry point triggered by player input ('Use' via UOutpostInputRouter). */
 	void RequestInteract();
 
-	/** Local/Client entry point to skip the currently active subtitle line for this player only. */
-	void RequestSkipDialog();
+	/** Local/Client entry point to skip the currently active subtitle line for this player only (guarded by LineId/Serial so skip never hits the next line). */
+	void RequestSkipDialog(FName ExpectedLineId = NAME_None, uint32 ExpectedSerial = 0);
 
 	// --- Auftrag I6a conversation RPC entry points (for Menu thread I6a UI) ---
-	void RequestAdvanceDialog();
+	void RequestAdvanceDialog(FName ExpectedLineId = NAME_None, uint32 ExpectedSerial = 0);
 	void RequestSkipConversation();
 	void RequestSelectDialogChoice(int32 ChoiceIndex);
 	void RequestSetDialogAuto(bool bEnabled);
@@ -66,16 +78,22 @@ public:
 	/** Local/Client entry point for I6a conversation UI to toggle server-side damage protection in safe zones. */
 	void RequestSetConversationProtected(bool bProtected);
 
+	// --- KO1-1 & KO1-N4/N5: Simple 2-5 player party RPC entry points ---
+	void RequestInvitePlayerToParty(APlayerState* TargetPlayerState);
+	void RequestRespondToPartyInvite(uint32 InviteId, bool bAccept);
+	void RequestLeaveParty();
+	void RequestSetDeclinePartyInvites(bool bDecline);
+
 	/** Authoritative server RPC: checks living pawn & server-side distance before advancing quest interaction. */
 	UFUNCTION(Server, Reliable)
 	void ServerRequestInteract();
 
-	/** Authoritative server RPC: skips ONLY the calling player's active dialog line (never affects other players). */
+	/** Authoritative server RPC: skips ONLY the calling player's active dialog line if ExpectedLineId/ExpectedSerial match (never hits the next line). */
 	UFUNCTION(Server, Reliable)
-	void ServerSkipDialog();
+	void ServerSkipDialog(FName ExpectedLineId, uint32 ExpectedSerial);
 
 	UFUNCTION(Server, Reliable)
-	void ServerAdvanceDialog();
+	void ServerAdvanceDialog(FName ExpectedLineId, uint32 ExpectedSerial);
 
 	UFUNCTION(Server, Reliable)
 	void ServerSkipConversation();
@@ -104,12 +122,44 @@ public:
 	UFUNCTION(Server, Reliable)
 	void ServerSetConversationProtected(bool bProtected);
 
+	/** Authoritative server RPC inviting a nearby player (identified by replicated APlayerState, never raw key). */
+	UFUNCTION(Server, Reliable)
+	void ServerInvitePlayerToParty(APlayerState* TargetPlayerState);
+
+	/** Authoritative server RPC accepting or declining a specific pending party invite by InviteId. */
+	UFUNCTION(Server, Reliable)
+	void ServerRespondToPartyInvite(uint32 InviteId, bool bAccept);
+
+	/** Authoritative server RPC removing the calling player from their current party. */
+	UFUNCTION(Server, Reliable)
+	void ServerLeaveParty();
+
+	/** Authoritative server RPC syncing the player's "Decline party invites" preference. */
+	UFUNCTION(Server, Reliable)
+	void ServerSetDeclinePartyInvites(bool bDecline);
+
 	/** Direct server-side helper callable by tests without needing a live net connection. */
 	bool ExecuteInteractOnServer();
 
 private:
+	void SyncDeclinePartyInvitesSettingToServer();
+
+	UFUNCTION()
+	void OnRep_PersonalQuestSummary();
+
+	UPROPERTY(ReplicatedUsing = OnRep_PersonalQuestSummary)
+	FOutpostReplicatedQuestSummary PersonalQuestSummary;
+
+	UPROPERTY(Replicated)
+	bool bHasPersonalQuestSummary = false;
+
+	bool bSyncedDeclineSettingAfterSummary = false;
 	bool bDirectInputBindingEnabled = false;
 	FDelegateHandle UseActionHandle;
+	FDelegateHandle PartyInviteActionHandle;
+	FDelegateHandle PartyAcceptActionHandle;
+	FDelegateHandle PartyDeclineActionHandle;
+	FDelegateHandle SettingsChangedHandle;
 };
 
 /**

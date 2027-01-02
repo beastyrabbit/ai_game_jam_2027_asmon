@@ -3746,6 +3746,25 @@ AOutpostPlayerState::AOutpostPlayerState()
 	Inventory = CreateDefaultSubobject<UOutpostInventoryComponent>(TEXT("Inventory"));
 }
 
+void AOutpostPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+	DOREPLIFETIME(AOutpostPlayerState, PartyId);
+}
+
+void AOutpostPlayerState::SetPartyId(int32 InPartyId)
+{
+	if (!HasAuthority())
+	{
+		return;
+	}
+	if (PartyId != InPartyId)
+	{
+		PartyId = InPartyId;
+		ForceNetUpdate();
+	}
+}
+
 void AOutpostPlayerState::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	if (UWorld* World = GetWorld())

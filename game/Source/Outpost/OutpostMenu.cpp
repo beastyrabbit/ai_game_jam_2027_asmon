@@ -41,6 +41,7 @@
 #include "OutpostLift.h"
 #include "OutpostQuality.h"
 #include "OutpostQuest.h"
+#include "OutpostQuestController.h"
 #include "OutpostQuestUi.h"
 #include "OutpostSave.h"
 #include "Rendering/DrawElements.h"
@@ -1928,6 +1929,10 @@ private:
 
 		// Escape menu: game keeps running; "Edit interface" is omitted until the feature exists.
 		Add(TEXT("Resume"),   TEXT("Resume"),   TEXT("Resume"));
+		if (Sub->IsLocalPlayerInParty())
+		{
+			Add(TEXT("LeaveParty"), TEXT("LeaveParty"), TEXT("Leave party"));
+		}
 		Add(TEXT("Settings"), TEXT("Settings"), TEXT("Settings"));
 		Add(TEXT("Unstuck"),  TEXT("Unstuck"),  TEXT("Unstuck"));
 		Add(TEXT("MainMenu"), TEXT("MainMenu"), TEXT("Main menu"));
@@ -2112,6 +2117,7 @@ private:
 				Loc(TEXT("HintInterfaceSize"), TEXT("Scales the combat HUD elements larger or smaller on screen.")));
 			AddToggle(TEXT("StreamMode"), Loc(TEXT("SetStreamMode"), TEXT("Stream mode")), D.bStreamMode, Loc(TEXT("HintStreamMode"), TEXT("Hides the names and chat of other players")));
 			AddToggle(TEXT("ControlHints"), Loc(TEXT("SetControlHints"), TEXT("Control hints")), D.bShowControlHints, Loc(TEXT("HintControlHints"), TEXT("Shows brief one-time control prompts for new actions.")));
+			AddToggle(TEXT("DeclinePartyInvites"), Loc(TEXT("SetDeclinePartyInvites"), TEXT("Decline party invites")), D.bDeclinePartyInvites, Loc(TEXT("HintDeclinePartyInvites"), TEXT("Automatically rejects incoming party invitations.")));
 			break;
 		}
 		case EOutpostSettingsTab::Comfort:
@@ -2440,6 +2446,10 @@ private:
 		{
 			Sub->CloseMenu();
 		}
+		else if (Act == TEXT("LeaveParty"))
+		{
+			Sub->LeavePartyRequested();
+		}
 		else if (Act == TEXT("Settings"))
 		{
 			SubPage = EOutpostMenuSubPage::Settings;
@@ -2645,6 +2655,7 @@ private:
 		else if (Id == TEXT("HudScale")) { D.InterfaceSizePercent = FMath::Clamp(D.InterfaceSizePercent + Delta * 5, 75, 150); }
 		else if (Id == TEXT("StreamMode")) { D.bStreamMode = !D.bStreamMode; }
 		else if (Id == TEXT("ControlHints")) { D.bShowControlHints = !D.bShowControlHints; }
+		else if (Id == TEXT("DeclinePartyInvites")) { D.bDeclinePartyInvites = !D.bDeclinePartyInvites; }
 		else if (Id == TEXT("CameraShake")) { D.CameraShake = FMath::Clamp(D.CameraShake + Delta * 5, 0, 100); }
 		else if (Id == TEXT("FewerFlashes")) { D.bFewerFlashes = !D.bFewerFlashes; }
 		else if (Id == TEXT("HitEffects")) { D.bReducedHitEffects = !D.bReducedHitEffects; }
@@ -5150,6 +5161,54 @@ void UOutpostMenuSubsystem::QuitGameRequested()
 	{
 		UKismetSystemLibrary::QuitGame(World, PC, EQuitPreference::Quit, false);
 	}
+}
+
+bool UOutpostMenuSubsystem::IsLocalPlayerInParty() const
+{
+	UGameInstance* GI = GetGameInstance();
+	UWorld* World = GI ? GI->GetWorld() : nullptr;
+	APlayerController* PC = GI ? GI->GetFirstLocalPlayerController(World) : nullptr;
+	if (!World || !PC)
+	{
+		return false;
+	}
+	const FString LocalKey = UOutpostQuestSubsystem::ResolvePlayerKey(PC);
+	if (LocalKey.IsEmpty())
+	{
+		return false;
+	}
+	if (const AOutpostQuestState* State = AOutpostQuestState::Find(World))
+	{
+		if (const FOutpostReplicatedQuestSummary* Summary = State->FindPlayerSummary(LocalKey))
+		{
+			return Summary->PartyId > 0;
+		}
+	}
+	if (const UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World))
+	{
+		return QuestSys->GetPlayerParty(LocalKey) > 0;
+	}
+	return false;
+}
+
+void UOutpostMenuSubsystem::LeavePartyRequested()
+{
+	UGameInstance* GI = GetGameInstance();
+	UWorld* World = GI ? GI->GetWorld() : nullptr;
+	APlayerController* PC = GI ? GI->GetFirstLocalPlayerController(World) : nullptr;
+	if (!World || !PC)
+	{
+		return;
+	}
+	if (UOutpostQuestControllerComponent* QuestCtrl = PC->FindComponentByClass<UOutpostQuestControllerComponent>())
+	{
+		QuestCtrl->RequestLeaveParty();
+	}
+	else if (UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World))
+	{
+		QuestSys->LeaveParty(UOutpostQuestSubsystem::ResolvePlayerKey(PC));
+	}
+	CloseMenu();
 }
 
 UOutpostSettings* UOutpostMenuSubsystem::GetSettings() const

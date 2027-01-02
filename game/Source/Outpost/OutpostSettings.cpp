@@ -295,6 +295,9 @@ namespace OutpostSettingsRules
 			Make(TEXT("Map"), TEXT("ActMap"), TEXT("M")),
 			Make(TEXT("TogglePerspective"), TEXT("ActPerspective"), TEXT("V")),
 			Make(TEXT("ToggleCameraShake"), TEXT("ActToggleCameraShake"), TEXT("F4")),
+			Make(TEXT("PartyInvite"), TEXT("ActPartyInvite"), TEXT("P")),
+			Make(TEXT("PartyAccept"), TEXT("ActPartyAccept"), TEXT("J")),
+			Make(TEXT("PartyDecline"), TEXT("ActPartyDecline"), TEXT("K")),
 			Make(TEXT("Ability1"), TEXT("ActAbility1"), TEXT("One")),
 			Make(TEXT("Ability2"), TEXT("ActAbility2"), TEXT("Two")),
 			Make(TEXT("Ability3"), TEXT("ActAbility3"), TEXT("Three")),
@@ -339,6 +342,9 @@ namespace OutpostSettingsRules
 			Make(TEXT("Device"), TEXT("ActDevice"), TEXT("Gamepad_DPad_Down")),
 			Make(TEXT("Bag"), TEXT("ActBag"), TEXT("Gamepad_DPad_Right")),
 			Make(TEXT("Map"), TEXT("ActMapHoldQuests"), TEXT("Gamepad_Special_Left")),
+			Make(TEXT("PartyInvite"), TEXT("ActPartyInvite"), TEXT("Gamepad_DPad_Up"), TEXT("Gamepad_LeftShoulder")),
+			Make(TEXT("PartyAccept"), TEXT("ActPartyAccept"), TEXT("Gamepad_DPad_Right"), TEXT("Gamepad_LeftShoulder")),
+			Make(TEXT("PartyDecline"), TEXT("ActPartyDecline"), TEXT("Gamepad_DPad_Left"), TEXT("Gamepad_LeftShoulder")),
 		};
 	}
 
@@ -456,6 +462,21 @@ namespace OutpostSettingsRules
 		}
 		const FKey Key{FName(*KeyName)};
 		return Key.IsValid() ? Key.GetDisplayName(false).ToString() : KeyName;
+	}
+
+	FString FormatActionBindingLabel(const FOutpostActionBinding& Binding, bool bGamepad, EOutpostButtonLabelStyle Style)
+	{
+		if (!Binding.IsBound())
+		{
+			return FString();
+		}
+		const FString Prim = FormatKeyLabel(Binding.PrimaryKey, bGamepad, Style);
+		if (Binding.ModifierKey.IsEmpty())
+		{
+			return Prim;
+		}
+		const FString Mod = FormatKeyLabel(Binding.ModifierKey, bGamepad, Style);
+		return Mod.IsEmpty() ? Prim : FString::Printf(TEXT("%s + %s"), *Mod, *Prim);
 	}
 
 	void Sanitize(FOutpostSettingsData& Data)
@@ -597,6 +618,7 @@ namespace OutpostSettingsRules
 			Data.InterfaceSizePercent = Defaults.InterfaceSizePercent;
 			Data.bStreamMode = Defaults.bStreamMode;
 			Data.bShowControlHints = Defaults.bShowControlHints;
+			Data.bDeclinePartyInvites = Defaults.bDeclinePartyInvites;
 			Data.SeenControlHintIds.Reset();
 			break;
 		case EOutpostSettingsTab::Comfort:

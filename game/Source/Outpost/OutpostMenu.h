@@ -526,6 +526,8 @@ public:
 	bool NewGameRequested(FString* OutArchivedBackupPath = nullptr);
 	void CancelSessionRequested();
 	void ReturnToMainMenuRequested();
+	bool IsLocalPlayerInParty() const;
+	void LeavePartyRequested();
 	void RequestUnstuck();
 	void NotifyUnstuckFeedback(bool bSuccess, const FString& MessageKey, int32 RemainingSeconds);
 	void QuitGameRequested();

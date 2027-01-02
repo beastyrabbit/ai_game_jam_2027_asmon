@@ -1193,6 +1193,16 @@ FString UOutpostSaveSubsystem::GetServerPlayerWorldPlaceFilePath(const FString& 
 	return ResolveSaveDirectory() / TEXT("Players") / FString::Printf(TEXT("Outpost_Place_%s.sav"), *SafeId);
 }
 
+FString UOutpostSaveSubsystem::GetServerPlayerQuestFilePath(const FString& PlayerIdentity) const
+{
+	const FString SafeId = DeriveSafePlayerStorageId(PlayerIdentity);
+	if (SafeId.IsEmpty())
+	{
+		return FString();
+	}
+	return ResolveSaveDirectory() / TEXT("Players") / FString::Printf(TEXT("Outpost_Quest_%s.sav"), *SafeId);
+}
+
 bool UOutpostSaveSubsystem::SaveServerPlayerWorldPlace(
 	const FString& PlayerIdentity,
 	const FVector& PositionCm,
@@ -1333,6 +1343,99 @@ bool UOutpostSaveSubsystem::LoadServerPlayerInventorySnapshot(
 	return !OutSnapshotJson.IsEmpty();
 }
 
+bool UOutpostSaveSubsystem::SaveServerPlayerQuestProgress(
+	const FString& PlayerIdentity,
+	const FOutpostQuestProgressSave& QuestProgress,
+	FString* OutError)
+{
+	const FString FilePath = GetServerPlayerQuestFilePath(PlayerIdentity);
+	if (FilePath.IsEmpty())
+	{
+		if (OutError) { *OutError = TEXT("Invalid player identity"); }
+		return false;
+	}
+	if (bSimulateReadOnlyForTests)
+	{
+		bStorageReadOnly = true;
+		StorageWarning = OutpostHudLayout::GetLocalizedText(
+			TEXT("SaveReadOnlyNotice"),
+			TEXT("Save folder is read-only; playing offline without saving."));
+		if (OutError) { *OutError = TEXT("Storage is read-only"); }
+		return false;
+	}
+
+	FString JsonStr;
+	if (!FJsonObjectConverter::UStructToJsonObjectString(QuestProgress, JsonStr, 0, 0, 0, nullptr, false) || JsonStr.IsEmpty())
+	{
+		if (OutError) { *OutError = TEXT("Failed to serialize per-player quest progress"); }
+		return false;
+	}
+
+	const FTCHARToUTF8 Utf8(*JsonStr);
+	TArray<uint8> Payload;
+	Payload.Append(reinterpret_cast<const uint8*>(Utf8.Get()), Utf8.Length());
+	TArray<uint8> Envelope;
+	OutpostSaveStorage::WrapPayload(UOutpostSaveGame::CurrentSchemaVersion, Payload, Envelope);
+
+	FString WriteErr;
+	if (!OutpostSaveStorage::WriteFileAtomicWithBackup(FilePath, Envelope, &WriteErr, true))
+	{
+		bStorageReadOnly = true;
+		StorageWarning = OutpostHudLayout::GetLocalizedText(
+			TEXT("SaveReadOnlyNotice"),
+			TEXT("Save folder is read-only; playing offline without saving."));
+		if (OutError) { *OutError = WriteErr; }
+		return false;
+	}
+	return true;
+}
+
+bool UOutpostSaveSubsystem::LoadServerPlayerQuestProgress(
+	const FString& PlayerIdentity,
+	FOutpostQuestProgressSave& OutQuestProgress,
+	bool& bOutFileExistedButCorrupt,
+	FString* OutError)
+{
+	OutQuestProgress = FOutpostQuestProgressSave();
+	bOutFileExistedButCorrupt = false;
+	const FString FilePath = GetServerPlayerQuestFilePath(PlayerIdentity);
+	if (FilePath.IsEmpty())
+	{
+		if (OutError) { *OutError = TEXT("Invalid player identity"); }
+		return false;
+	}
+
+	IFileManager& FM = IFileManager::Get();
+	const bool bAnyFileExists = FM.FileExists(*FilePath) || FM.FileExists(*(FilePath + TEXT(".bak")));
+	uint32 SchemaVersion = 0;
+	TArray<uint8> RawPayload;
+	bool bRecovered = false;
+	FString ReadErr;
+	if (!OutpostSaveStorage::ReadVerifiedFileWithBackup(FilePath, SchemaVersion, RawPayload, bRecovered, &ReadErr))
+	{
+		bOutFileExistedButCorrupt = bAnyFileExists;
+		if (OutError) { *OutError = ReadErr; }
+		return false;
+	}
+
+	const FUTF8ToTCHAR Conv(reinterpret_cast<const ANSICHAR*>(RawPayload.GetData()), RawPayload.Num());
+	const FString JsonStr(Conv.Length(), Conv.Get());
+	if (JsonStr.IsEmpty() || !FJsonObjectConverter::JsonObjectStringToUStruct(JsonStr, &OutQuestProgress, 0, 0))
+	{
+		bOutFileExistedButCorrupt = true;
+		if (OutError) { *OutError = TEXT("Corrupt per-player quest progress JSON"); }
+		return false;
+	}
+
+	if (bRecovered)
+	{
+		TArray<uint8> RepairedEnvelope;
+		OutpostSaveStorage::WrapPayload(SchemaVersion, RawPayload, RepairedEnvelope);
+		OutpostSaveStorage::WriteFileAtomicWithBackup(FilePath, RepairedEnvelope, nullptr, false);
+	}
+	return true;
+}
+
 bool UOutpostSaveSubsystem::QuarantineCorruptFile(const FString& FilePath, FString* OutQuarantinePath) const
 {
 	if (FilePath.IsEmpty() || bSimulateReadOnlyForTests)
@@ -1340,19 +1443,33 @@ bool UOutpostSaveSubsystem::QuarantineCorruptFile(const FString& FilePath, FStri
 		return false;
 	}
 	IFileManager& FM = IFileManager::Get();
-	if (!FM.FileExists(*FilePath))
-	{
-		return false;
-	}
 	const FString Stamp = FDateTime::UtcNow().ToString(TEXT("%Y%m%d_%H%M%S"));
-	const FString QuarantinePath = FString::Printf(TEXT("%s.corrupt.%s"), *FilePath, *Stamp);
-	if (!FM.Move(*QuarantinePath, *FilePath, true, true, false, false))
+	bool bMovedAny = false;
+	if (FM.FileExists(*FilePath))
 	{
-		return false;
+		const FString QuarantinePath = FString::Printf(TEXT("%s.corrupt.%s"), *FilePath, *Stamp);
+		if (FM.Move(*QuarantinePath, *FilePath, true, true, false, false))
+		{
+			bMovedAny = true;
+			if (OutQuarantinePath)
+			{
+				*OutQuarantinePath = QuarantinePath;
+			}
+		}
 	}
-	if (OutQuarantinePath)
+	// KO1-N10: Quarantine any accompanying corrupt .bak file as well so stale corrupt backups never linger on disk.
+	const FString BackupPath = FilePath + TEXT(".bak");
+	if (FM.FileExists(*BackupPath))
 	{
-		*OutQuarantinePath = QuarantinePath;
+		const FString BackupQuarantinePath = FString::Printf(TEXT("%s.corrupt.%s"), *BackupPath, *Stamp);
+		if (FM.Move(*BackupQuarantinePath, *BackupPath, true, true, false, false))
+		{
+			bMovedAny = true;
+			if (OutQuarantinePath && OutQuarantinePath->IsEmpty())
+			{
+				*OutQuarantinePath = BackupQuarantinePath;
+			}
+		}
 	}
-	return true;
+	return bMovedAny;
 }

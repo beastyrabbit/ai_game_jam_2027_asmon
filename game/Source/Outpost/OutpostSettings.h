@@ -183,6 +183,8 @@ struct FOutpostSettingsData
 	UPROPERTY() bool bStreamMode = false;
 	/** Shows brief one-time contextual control hints for new players (toggleable in Interface settings). */
 	UPROPERTY() bool bShowControlHints = true;
+	/** Automatically rejects incoming party invitations on the server (KO1-N4). */
+	UPROPERTY() bool bDeclinePartyInvites = false;
 	/** Persisted IDs of one-time control hints already shown to this player. */
 	UPROPERTY() TArray<FString> SeenControlHintIds;
 
@@ -235,6 +237,9 @@ namespace OutpostSettingsRules
 
 	/** Formats an Unreal FKey name into a concise human label for keyboard/mouse or controller display. */
 	FString FormatKeyLabel(const FString& KeyName, bool bGamepad, EOutpostButtonLabelStyle Style);
+
+	/** Formats a full binding (including optional modifier chord like "LB + Up") for HUD/UI prompts. */
+	FString FormatActionBindingLabel(const FOutpostActionBinding& Binding, bool bGamepad, EOutpostButtonLabelStyle Style);
 
 	/** Clamps all numeric fields of Data to safe ranges. */
 	void Sanitize(FOutpostSettingsData& Data);

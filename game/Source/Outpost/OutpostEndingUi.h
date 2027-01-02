@@ -16,6 +16,7 @@ class SOutpostEndingWidget;
 class SWidget;
 class UOutpostDialogSubsystem;
 class UTexture2D;
+struct FOutpostEndingHorizonState;
 
 DECLARE_MULTICAST_DELEGATE_OneParam(FOnOutpostHorizonSwitch, FName /*SwitchName*/);
 DECLARE_MULTICAST_DELEGATE_ThreeParams(FOnOutpostApproachRing, int32 /*RingIndex*/, FName /*MaterialSlot*/, FName /*LightName*/);
@@ -150,6 +151,7 @@ struct FOutpostEndingSequencer
 	bool bH911Passed = false;
 	bool bAllHorizonTargetsActivated = false;
 	bool bEndingUnlocked = false;
+	bool bUseServerHorizonAuthority = false;
 	float TimeSinceH911 = 0.f;
 
 	TSet<FName> ActivatedSwitches;
@@ -171,6 +173,14 @@ struct FOutpostEndingSequencer
 	void NotifyCampaignEndingUnlocked(const FOutpostEndingUiConfig& Config, TArray<FName>& OutNewSwitches, TArray<int32>& OutNewRings);
 	bool AreAllHorizonTargetsActivated(const FOutpostEndingUiConfig& Config) const;
 	void SkipCurrentPhase(const FOutpostEndingUiConfig& Config, TArray<FName>& OutNewSwitches, TArray<int32>& OutNewRings);
+
+	/** Syncs horizon beacons & approach rings directly from the server's replicated EndingHorizonState (identical in solo and co-op). */
+	void SyncHorizonFromServer(
+		const FOutpostEndingHorizonState& ServerHorizon,
+		double ServerNow,
+		const FOutpostEndingUiConfig& Config,
+		TArray<FName>& OutNewSwitches,
+		TArray<int32>& OutNewRings);
 
 	/** Steps active ending timers; emits newly triggered horizon switches and staggered approach rings. */
 	void Tick(
@@ -309,6 +319,8 @@ private:
 
 	FString ActivePlayerKey;
 	FName LastObservedDialogLineId = NAME_None;
+	FName ActiveRoofLineId = NAME_None;
+	uint32 ActiveRoofLineSerial = 0;
 	FString ActiveRoofSpeaker;
 	FString ActiveRoofSubtitleText;
 	bool bPausedDialogForHorizon = false;

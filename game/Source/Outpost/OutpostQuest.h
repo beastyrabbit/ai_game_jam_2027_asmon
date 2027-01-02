@@ -491,6 +491,8 @@ struct FOutpostReplicatedDialogState
 	UPROPERTY() FString TextDe;
 	UPROPERTY() int32 Priority = 0;
 	UPROPERTY() bool bRadio = false;
+	UPROPERTY() bool bWaitingForChoice = false;
+	UPROPERTY() bool bIsSafeConversation = false;
 	UPROPERTY() float DurationSeconds = 0.f;
 	UPROPERTY() double ServerEndTimeSeconds = 0.0;
 	UPROPERTY() uint32 Serial = 0;
@@ -513,6 +515,37 @@ struct FOutpostPlayerEndingInfo
 	UPROPERTY() TArray<FName> CompletedQuestIds;
 };
 
+/** Replicated party teammate snapshot for HUD "Linie" party display (safe display name + health, never exposes keys). */
+USTRUCT()
+struct FOutpostReplicatedPartyMember
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FString DisplayName;
+	UPROPERTY() float Health = 100.f;
+	UPROPERTY() float MaxHealth = 100.f;
+	UPROPERTY() bool bIsLeader = false;
+	UPROPERTY() bool bAlive = true;
+	UPROPERTY() bool bDowned = false;
+	UPROPERTY() bool bConnected = true;
+	UPROPERTY() bool bIsSelf = false;
+};
+
+/** One currently actionable interactable target replicated for remote-client [E] prompts (KO1-6: hides collected H2b parts, shows all open side objectives). */
+USTRUCT()
+struct FOutpostReplicatedInteractTarget
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FName QuestId = NAME_None;
+	UPROPERTY() FName ObjectiveId = NAME_None;
+	UPROPERTY() FName PartId = NAME_None;
+	UPROPERTY() FVector LocationCm = FVector::ZeroVector;
+	UPROPERTY() float RadiusCm = 350.f;
+	UPROPERTY() FString LabelEn;
+	UPROPERTY() FString LabelDe;
+};
+
 /** Compact per-player active objective summary replicated for HUD & map objective markers. */
 USTRUCT()
 struct FOutpostReplicatedQuestSummary
@@ -521,6 +554,12 @@ struct FOutpostReplicatedQuestSummary
 
 	UPROPERTY() FString PlayerKey;
 	UPROPERTY() int32 PartyId = 0;
+	UPROPERTY() bool bIsPartyLeader = false;
+	UPROPERTY() TArray<FOutpostReplicatedPartyMember> PartyMembers;
+	UPROPERTY() bool bHasPendingPartyInvite = false;
+	UPROPERTY() uint32 PendingInviteId = 0;
+	UPROPERTY() FString PendingInviteFromName;
+	UPROPERTY() float PendingInviteRemainingSeconds = 0.f;
 	UPROPERTY() FName PrimaryQuestId = NAME_None;
 	UPROPERTY() FName PrimaryObjectiveId = NAME_None;
 	UPROPERTY() FString QuestTitleEn;
@@ -540,7 +579,9 @@ struct FOutpostReplicatedQuestSummary
 	UPROPERTY() int32 TotalQuestCount = 0;
 	UPROPERTY() float PlaytimeSeconds = 0.f;
 	UPROPERTY() TArray<FOutpostTrackedQuestRef> TrackedQuests;
+	UPROPERTY() TArray<FOutpostReplicatedInteractTarget> ActionableInteractTargets;
 	UPROPERTY() FOutpostReplicatedDialogState ActiveDialog;
+	UPROPERTY() FOutpostEndingHorizonState EndingHorizon;
 	UPROPERTY() bool bInSafeConversation = false;
 	UPROPERTY() bool bCampaignEnded = false;
 	UPROPERTY() bool bEndingSeen = false;
@@ -628,6 +669,13 @@ struct FOutpostPlaythroughReport
 namespace OutpostQuestRules
 {
 	inline constexpr int32 MaxTrackedQuests = 3;
+	inline constexpr int32 MaxPartySize = 5;
+	inline constexpr float PartyInviteRangeCm = 800.f;
+	inline constexpr float PartyInviteTimeoutSeconds = 30.f;
+	inline constexpr float PartyInviteDeclineCooldownSeconds = 60.f;
+	inline constexpr float PartyInviteLookAtSeconds = 0.5f;
+	inline constexpr float PartyShareProximityRadiusCm = 6000.f;
+	inline constexpr float PartyShareMaxDeltaZCm = 1500.f;
 
 	bool ParseQuestFile(const FString& FilePath, FOutpostQuestFile& OutFile, FString* OutError = nullptr);
 
@@ -673,6 +721,9 @@ namespace OutpostQuestRules
 
 	/** Returns the canonical save flag name for a one-time world event ("Event:<name>"). */
 	FName MakeWorldEventFlagName(FName EventName);
+
+	/** Compares two replicated quest summaries for real gameplay/UI changes (ignoring sub-second playtime drift) to avoid redundant network traffic. */
+	bool AreReplicatedSummariesEqual(const FOutpostReplicatedQuestSummary& A, const FOutpostReplicatedQuestSummary& B);
 }
 
 DECLARE_MULTICAST_DELEGATE_OneParam(FOnOutpostQuestbookChanged, const FString& /*PlayerKey*/);
@@ -870,11 +921,25 @@ public:
 	static FString ResolvePlayerKey(const AController* Controller);
 	static FString ResolvePlayerKeyForCharacter(const AOutpostCharacter* Character);
 
-	/** Registers or restores a player on the server (called automatically on PostLogin, or directly in tests). */
+	/** Registers or restores a player on the server (called automatically on PostLogin, or directly in tests). Never auto-enrolls into a party. */
 	void RegisterOrRestorePlayer(const FString& PlayerKey, int32 DefaultPartyId = 0);
 	void NotifyPlayerDisconnected(const FString& PlayerKey);
 	void SetPlayerParty(const FString& PlayerKey, int32 NewPartyId);
 	int32 GetPlayerParty(const FString& PlayerKey) const;
+
+	// --- KO1-1: Simple 2-5 player party system (invite, accept/decline, leave, leader, reconnect persistence) ---
+	bool InvitePlayerToParty(const FString& InviterKey, const FString& TargetKey, FString* OutReason = nullptr);
+	bool RespondToPartyInvite(const FString& TargetKey, uint32 InviteId, bool bAccept);
+	bool LeaveParty(const FString& PlayerKey);
+	void SetPlayerDeclinePartyInvites(const FString& PlayerKey, bool bDecline);
+	bool IsPlayerDecliningPartyInvites(const FString& PlayerKey) const;
+	FString GetPartyLeader(int32 PartyId) const;
+	int32 GetPartyMemberCount(int32 PartyId) const;
+	bool HasPendingPartyInvite(const FString& TargetKey, FString* OutInviterKey = nullptr, uint32* OutInviteId = nullptr) const;
+	static FString SanitizePlayerDisplayName(const FString& RawName, int32 FallbackIndex = 1);
+	static FString ResolveSafePlayerDisplayName(const UWorld* World, const FString& PlayerKey, int32 FallbackIndex = 1);
+	/** Returns a non-identifying log tag so raw PlayerKey / identity hashes never appear in logs (KO1-N9). */
+	static FString RedactPlayerKeyForLog(const FString& PlayerKey);
 
 	// --- Save/load integration with UOutpostSaveSubsystem (Offline & Online separated by UOutpostSaveSubsystem) ---
 	bool ExportPlayerQuestSave(const FString& PlayerKey, FOutpostPlayerQuestSaveData& OutSave) const;
@@ -889,6 +954,15 @@ public:
 	/** Enables or disables automatic writes to UOutpostSaveSubsystem on objective completion (enabled by default in non-dedicated-server play). */
 	void SetAutoSaveEnabled(bool bInEnabled) { bAutoSaveEnabled = bInEnabled; }
 	bool IsAutoSaveEnabled() const { return bAutoSaveEnabled; }
+
+	/** Forces per-player server quest file persistence in standalone automation tests (mirrors UOutpostInventoryComponent). */
+	void SetForcePerPlayerServerStorageForTests(bool bForce) { bForcePerPlayerServerStorageForTests = bForce; }
+	bool UsePerPlayerServerStorage() const;
+	static bool HasUniqueServerPlayerKey(const FString& PlayerKey);
+	bool WasLastServerQuestLoadCorrupt() const { return bLastServerQuestLoadCorrupt; }
+
+	/** Checks whether a saved world position/zone is reachable and valid for PlayerKey's current quest progress. */
+	bool IsSavedLocationCompatibleWithProgress(const FString& PlayerKey, const FVector& PositionCm, FName Zone) const;
 
 	/** Returns how many disk saves occurred in this world (for verifying we save per completed objective, not per kill). */
 	int32 GetDiskSaveCount() const { return DiskSaveCount; }
@@ -935,6 +1009,7 @@ public:
 
 	/** Called by UOutpostDialogSubsystem when a line's timed horizon switch triggers (e.g. H9-11 -> h9_forbearance/deep_kindness/safe_arrival). */
 	void NotifyHorizonBeaconTriggered(FName SwitchName, int32 StepIndex, const TArray<float>& RingOffsets);
+	void NotifyHorizonBeaconTriggeredForPlayer(const FString& PlayerKey, FName SwitchName, int32 StepIndex, const TArray<float>& RingOffsets);
 	const FOutpostEndingHorizonState& GetEndingHorizonState() const { return ReplicatedHorizon; }
 
 	/** Resolves a safe respawn transform for the player's current quest section (hand-off for OutpostCharacter::Respawn). */
@@ -943,6 +1018,8 @@ public:
 
 	/** Applies quest-driven weapon unlocks (e.g. Player.Weapon.Patience) & buffs to spawned characters immediately. */
 	void SyncPlayerWeaponUnlocks() { SyncCharacterQuestBuffs(); }
+	/** Explicitly pushes replicated quest & owner-only personal/party state (called after server auth login). */
+	void SyncReplicatedStateNow() { SyncReplicatedState(); }
 
 	/** Returns per-player ending & completion summary (bEndingReached, title, playtime, completed quests) for Menu I5. */
 	bool GetPlayerEndingInfo(const FString& PlayerKey, FOutpostPlayerEndingInfo& OutInfo) const;
@@ -1043,6 +1120,7 @@ private:
 		FString PlayerKey;
 		int32 PartyId = 0;
 		bool bConnected = true;
+		bool bDeclinePartyInvites = false;
 		TArray<FActiveQuestInstance> ActiveQuests;
 		TSet<FName> CompletedQuests;
 		TArray<FName> TrackedEntryIds;
@@ -1053,6 +1131,7 @@ private:
 		TSet<FName> GrantedItemKeys;
 		TArray<FPendingQuestItemGrant> PendingItemGrants;
 		FOutpostReplicatedDialogState ActiveDialog;
+		FOutpostEndingHorizonState EndingHorizon;
 		float PlaytimeSeconds = 0.f;
 		float PendingEndingElapsedSeconds = 0.f;
 		FName PendingEndingLastActiveLineId = NAME_None;
@@ -1121,10 +1200,40 @@ private:
 	void TickDeferredObjectiveStarts();
 	void CompleteObjective(FPlayerProgress& Progress, FActiveQuestInstance& Instance, const FOutpostQuestDef& Def, int32 ObjIndex, bool bExecuteEffects);
 	void TryCompleteQuest(FPlayerProgress& Progress, int32 ActiveQuestIndex, bool bExecuteEffects);
-	void CollectPartyMembers(const FString& SourcePlayerKey, TArray<FPlayerProgress*>& OutMembers);
+	struct FPartyRecord
+	{
+		int32 PartyId = 0;
+		FString LeaderPlayerKey;
+		TArray<FString> MemberKeys;
+	};
+
+	struct FPendingPartyInvite
+	{
+		uint32 InviteId = 0;
+		FString InviterKey;
+		FString InviterDisplayName;
+		FString TargetKey;
+		int32 PartyId = 0;
+		float RemainingSeconds = OutpostQuestRules::PartyInviteTimeoutSeconds;
+	};
+
+	struct FPartyInviteCooldown
+	{
+		FString InviterKey;
+		FString TargetKey;
+		float RemainingSeconds = OutpostQuestRules::PartyInviteDeclineCooldownSeconds;
+	};
+
+	void SyncPlayerStatePartyIds() const;
+	void CollectPartyMembers(
+		const FString& SourcePlayerKey,
+		TArray<FPlayerProgress*>& OutMembers,
+		const FVector* OptionalProximityOrigin = nullptr,
+		float MaxProximityCm = OutpostQuestRules::PartyShareProximityRadiusCm);
 	void CollectEligiblePartyMembers(const FString& SourcePlayerKey, FName RequiredQuestId, bool bAllowCompleted, TArray<FPlayerProgress*>& OutMembers, FName RequiredObjectiveId = NAME_None);
 
 	void ExecuteEffects(const TArray<FOutpostQuestEffectDef>& Effects, const FString& ContextPlayerKey, FName ContextQuestId = NAME_None, FName ContextObjectiveId = NAME_None);
+	void ExecuteWaveEffects(const FOutpostWaveConfigDef& Config, const TArray<FOutpostQuestEffectDef>& Effects, const TArray<FString>* OptionalParticipantKeys = nullptr);
 	void ExecuteSingleEffect(const FOutpostQuestEffectDef& Effect, const FString& ContextPlayerKey, FName ContextQuestId = NAME_None, FName ContextObjectiveId = NAME_None);
 	bool GrantQuestItemEffectForPlayer(const FString& PlayerKey, const FOutpostQuestEffectDef& Effect, FName GrantKey = NAME_None, bool* bOutDeferredMissingInventory = nullptr);
 	void ProcessPendingItemGrants();
@@ -1133,7 +1242,14 @@ private:
 	AOutpostEnemy* SpawnQuestEnemy(const FOutpostQuestEffectDef& Effect, const FVector& SpawnLoc);
 	int32 ResolveEnemyDefIndex(const FString& EnemyId) const;
 	int32 CountActivePlayers() const;
+	bool IsPlayerParticipatingInWave(
+		const FPlayerProgress& Progress,
+		const FOutpostWaveConfigDef& Config,
+		const UOutpostQuestData& Data,
+		bool bRequireActionableObjective = true,
+		bool bRequireAlivePawn = false) const;
 	int32 CountWaveParticipants(const FOutpostWaveConfigDef& Config) const;
+	bool CheckPartyOrInviteVisualChanged();
 	bool ShouldSkipWavePause(const FOutpostWaveConfigDef& Config) const;
 	int32 CountLivingEnemiesForObjective(const FOutpostQuestObjectiveDef& ObjDef) const;
 	int32 CountLivingEnemiesWithTag(FName EnemyTag) const;
@@ -1178,8 +1294,9 @@ private:
 	void BuildTrackedQuestRefs(const FPlayerProgress& Progress, TArray<FOutpostTrackedQuestRef>& OutTracked) const;
 	void NotifyQuestbookChangedForPlayer(const FString& PlayerKey);
 
-	void BuildOutpostQuestProgressSave(const FPlayerProgress& Progress, FOutpostQuestProgressSave& OutSave) const;
-	void ReapplyWorldStateForProgress(const FPlayerProgress& Progress, const TArray<FName>& SavedFlags, uint8 SavedCourtyardState);
+	void BuildOutpostQuestProgressSave(const FPlayerProgress& Progress, FOutpostQuestProgressSave& OutSave, bool bIncludeSoloForeignFlags = true) const;
+	bool ApplySavedQuestProgressStruct(const FString& PlayerKey, const FOutpostQuestProgressSave& Saved, bool bRestoreWorldPlace, bool bResetWorldFirst);
+	void ReapplyWorldStateForProgress(const FPlayerProgress& Progress, const TArray<FName>& SavedFlags, uint8 SavedCourtyardState, bool bResetWorldFirst = true);
 	void RestoreActiveCheckpointsForProgress(const FPlayerProgress& Progress);
 	bool ShouldAutoPersistForPlayer(const FString& PlayerKey) const;
 	FName DetectZoneUnderCharacter(const AOutpostCharacter* Character) const;
@@ -1194,6 +1311,7 @@ private:
 
 	bool bArenaGatesReady = false;
 	bool bPendingWorldStateApply = false;
+	bool bPendingWorldApplyResetFirst = true;
 	bool bPausedForSoloMainMenu = false;
 	TArray<TPair<FString, int32>> PendingMenuStartPlayers;
 	FString PendingWorldApplyPlayerKey;
@@ -1201,6 +1319,15 @@ private:
 	uint8 PendingSavedCourtyardState = 0;
 
 	TMap<FString, FPlayerProgress> PlayersByKey;
+	TMap<int32, FPartyRecord> PartiesById;
+	TArray<FPendingPartyInvite> PendingPartyInvites;
+	TArray<FPartyInviteCooldown> PartyInviteCooldowns;
+	TMap<FString, uint32> LastPartyMemberVisualHashByKey;
+	TMap<FString, int32> LastPendingInviteSecondByTarget;
+	TMap<FString, bool> PendingDeclinePartyInvitesByKey;
+	int32 NextPartyId = 100;
+	uint32 NextPartyInviteId = 1;
+	float PartyHudRefreshTimer = 0.f;
 	FGameplayTagContainer WorldTags;
 	TSet<FName> ExecutedWorldEffectKeys;
 	FWaveRuntime ActiveWave;
@@ -1215,6 +1342,8 @@ private:
 	TArray<TWeakObjectPtr<AOutpostEnemy>> ManagedQuestEnemies;
 	FString PrimarySavedPlayerKey;
 	bool bAutoSaveEnabled = true;
+	bool bForcePerPlayerServerStorageForTests = false;
+	bool bLastServerQuestLoadCorrupt = false;
 	bool bInitialSaveChecked = false;
 	int32 DiskSaveCount = 0;
 	float EncounterRespawnTimer = 0.f;

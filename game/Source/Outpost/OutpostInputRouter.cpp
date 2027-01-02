@@ -4,6 +4,7 @@
 #include "Framework/Application/IInputProcessor.h"
 #include "Framework/Application/SlateApplication.h"
 #include "GameFramework/PlayerController.h"
+#include "OutpostConversationUi.h"
 #include "OutpostHud.h"
 #include "OutpostInventoryUi.h"
 #include "OutpostMenu.h"
@@ -713,6 +714,10 @@ bool UOutpostInputRouter::IsGameplayInputBlocked() const
 		return true;
 	}
 	if (const UOutpostQuestUiSubsystem* QuestUi = GI->GetSubsystem<UOutpostQuestUiSubsystem>(); QuestUi && QuestUi->IsQuestbookOpen())
+	{
+		return true;
+	}
+	if (const UOutpostConversationSubsystem* ConvUi = UOutpostConversationSubsystem::Get(World); ConvUi && ConvUi->IsConversationActive())
 	{
 		return true;
 	}

@@ -10,6 +10,7 @@
 class AOutpostArena;
 class AOutpostEnemy;
 struct FOutpostGrayboxMarker;
+struct FOutpostWorldPlaceSave;
 
 /** Exists on server and clients, so it is the place that builds the room on both. */
 UCLASS()
@@ -116,6 +117,8 @@ public:
 
 	/** Server-side accountless session auth registry (one identity per connection, rejects duplicate active sessions). */
 	bool IsPlayerAuthenticated(const AController* Controller) const;
+	/** Returns the authenticated SHA-1 identity hash for Controller on the server, or empty if unauthenticated. */
+	FString GetAuthenticatedPlayerKey(const AController* Controller) const;
 	bool RegisterAuthenticatedPlayer(APlayerController* PC, const FString& IdentityHash, FString& OutRejectReason);
 	void RejectUnauthenticatedPlayer(APlayerController* PC, const FText& Reason);
 	void SetRequireAuthForTests(bool bInRequire) { bForceRequireAuthForTests = bInRequire; }
@@ -127,6 +130,11 @@ public:
 private:
 	FVector SpawnPoint() const;
 	FTransform GrayboxSpawnTransform(int32 Slot) const;
+	bool ResolveSafeSavedWorldPlace(
+		const FOutpostWorldPlaceSave& SavedPlace,
+		const FString& PlayerKey,
+		bool bCheckQuestCompatibility,
+		FTransform& OutTransform) const;
 	FTransform RangeSpawnTransform(int32 Slot) const;
 	bool FindSafeSpawnTransform(const AActor* ActorToPlace, int32 Slot, FTransform& OutTransform) const;
 	void TickGrayboxEnemies(float DeltaSeconds);

@@ -293,11 +293,11 @@ bool FOutpostEndingLiveH907CastAndHorizonTest::RunTest(const FString&)
 		TestEqual(TEXT("0 horizon switches before H9-11 ends"), LiveSwitches.Num(), 0);
 		TestEqual(TEXT("Still in RoofScene at H9-11"), Ending->GetPhase(), EOutpostEndingPhase::RoofScene);
 
-		// Finish H9-11 -> horizon sequence starts & pauses H9-12 until all 3 switches + 3 rings light up!
-		Dialog->SkipCurrentLineForPlayer(PKey);
+		// Finish H9-11 naturally -> server enters the SINGLE 2.6 s horizon beat (no double pause!) and holds H9-12 until all 3 switches & 3 rings illuminate.
+		Dialog->AdvanceLineForPlayer(PKey, FName(TEXT("H9-11")), Sub.Serial);
 		Ending->SyncLiveDialogAndQuest(World, PKey);
 		FString RoofSpk, RoofTxt;
-		TestFalse(TEXT("H9-12 subtitle waits while horizon lights illuminate"), Ending->GetActiveRoofSubtitle(RoofSpk, RoofTxt));
+		TestFalse(TEXT("H9-12 subtitle waits during server's single H9-11 horizon beat"), Ending->GetActiveRoofSubtitle(RoofSpk, RoofTxt));
 
 		// Garrity rotated to EndYaw = 90 deg (facing South horizon)
 		if (AOutpostNpc** GarrityPtr = SpawnedNpcs.Find(TEXT("garrity")); GarrityPtr && *GarrityPtr)
@@ -306,15 +306,18 @@ bool FOutpostEndingLiveH907CastAndHorizonTest::RunTest(const FString&)
 				FMath::IsNearlyEqual(FRotator::NormalizeAxis((*GarrityPtr)->GetActorRotation().Yaw), 90.f, 2.f));
 		}
 
-		// Tick 12 seconds so all 3 horizon switches + 3 staggered rings illuminate
-		for (int32 t = 0; t < 120; ++t)
+		// Tick 3.0 seconds on server Dialog + Ending UI -> single 2.6 s pause finishes once, lighting all 3 switches & 3 rings and starting H9-12!
+		for (int32 t = 0; t < 30; ++t)
 		{
+			Dialog->Tick(0.1f);
 			Ending->Tick(0.1f);
 			Ending->SyncLiveDialogAndQuest(World, PKey);
 		}
 		TestEqual(TEXT("All 3 horizon switches illuminated after H9-11"), LiveSwitches.Num(), 3);
 		TestEqual(TEXT("All 3 approach rings illuminated after H9-11"), LiveRings.Num(), 3);
-		TestTrue(TEXT("H9-12 subtitle resumes after horizon lights finish"), Ending->GetActiveRoofSubtitle(RoofSpk, RoofTxt));
+		TestTrue(TEXT("H9-12 subtitle resumes after single server horizon beat"), Ending->GetActiveRoofSubtitle(RoofSpk, RoofTxt));
+		TestTrue(TEXT("Active line is now H9-12 after single pause"),
+			Dialog->GetCurrentSubtitleForPlayer(PKey, Sub) && Sub.LineId == FName(TEXT("H9-12")));
 		TestEqual(TEXT("Still in RoofScene while H9-12..H9-14 finish"), Ending->GetPhase(), EOutpostEndingPhase::RoofScene);
 
 		// Skipping at H9-12 via Esc/B advances dialog to H9-13 and still waits for authoritative bShouldShowEnding

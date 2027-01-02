@@ -2212,6 +2212,7 @@ void AOutpostCharacter::SetPatienceUnlocked(bool bUnlocked)
 		// Patience item handover belongs exclusively to quest H7 (quests.json ServerGrantQuestItem);
 		// never grant a second duplicate copy here.
 		const bool bNewlyUnlocked = bUnlocked && !bPatienceUnlocked;
+		const bool bChanged = (bPatienceUnlocked != bUnlocked);
 		bPatienceUnlocked = bUnlocked;
 		if (bNewlyUnlocked)
 		{
@@ -2221,7 +2222,22 @@ void AOutpostCharacter::SetPatienceUnlocked(bool bUnlocked)
 			CachedMainWeaponInstanceId = 0;
 		}
 		SyncAmmoWithInventory();
+		if (bChanged)
+		{
+			ForceNetUpdate();
+		}
 	}
+}
+
+void AOutpostCharacter::OnRep_PatienceUnlocked()
+{
+	if (bPatienceUnlocked)
+	{
+		bHadEquippedMainWeapon = false;
+		CachedMainWeaponDefId = NAME_None;
+		CachedMainWeaponInstanceId = 0;
+	}
+	SyncAmmoWithInventory();
 }
 
 void AOutpostCharacter::SetReplicatedLadderCooldownSeconds(float Seconds)

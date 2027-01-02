@@ -252,6 +252,18 @@ struct FOutpostHudGadgetSnapshot
 	FString KeyLabel;
 };
 
+/** One party teammate row rendered in "Linie" style at top-left (name + live health, never exposes keys). */
+struct FOutpostHudPartyMemberSnapshot
+{
+	FString DisplayName;
+	float Health = 100.f;
+	float MaxHealth = 100.f;
+	bool bIsLeader = false;
+	bool bAlive = true;
+	bool bDowned = false;
+	bool bConnected = true;
+};
+
 /** Complete, variant-independent per-frame HUD and map data snapshot. */
 struct FOutpostHudSnapshot
 {
@@ -324,6 +336,20 @@ struct FOutpostHudSnapshot
 	bool bHasInteractPrompt = false;
 	FString InteractKeyLabel;
 	FString InteractActionText;
+
+	// KO1-1 & KO1-N4/N5: Simple 2-5 player party readout ("Linie" style, top-left, zero images), pending invite banner & dedicated look-at invite prompt
+	int32 PartyId = 0;
+	bool bIsPartyLeader = false;
+	TArray<FOutpostHudPartyMemberSnapshot> PartyMembers;
+	bool bHasPendingPartyInvite = false;
+	uint32 PendingInviteId = 0;
+	FString PendingInviteFromName;
+	float PendingInviteRemainingSeconds = 0.f;
+	FString PartyAcceptKeyLabel;
+	FString PartyDeclineKeyLabel;
+	bool bHasPartyInvitePrompt = false;
+	FString PartyInviteKeyLabel;
+	FString PartyInviteTargetName;
 
 	// Top-center Boss bar (H2 The Porter, H8 Brood Mother) + bright paper attack announcement card
 	bool bHasBoss = false;
@@ -610,6 +636,8 @@ public:
 	int32 GetLastSnapshotEnemyScanPasses() const { return LastSnapshotEnemyScanPasses; }
 	void RefreshSnapshotForTest(float DeltaSeconds = 0.016f) { UpdateSnapshot(DeltaSeconds); }
 	void SetSimulateRemoteClientForTests(bool bSimulate) { bSimulateRemoteClientForTests = bSimulate; }
+	/** Returns the nearby looked-at player ready for a dedicated PartyInvite action (after >= 0.5 s continuous unobstructed gaze). */
+	class APlayerState* GetReadyPartyInviteTarget() const { return ReadyInviteTargetPS.Get(); }
 
 private:
 	void LoadMapResources();
@@ -673,6 +701,9 @@ private:
 	int32 LastObservedWeaponIndex = INDEX_NONE;
 	bool bHasObservedInitialMove = false;
 	FOutpostOnboardingHintController OnboardingHints;
+	TWeakObjectPtr<class APlayerState> LookedAtInviteTargetPS;
+	float LookedAtInviteSeconds = 0.f;
+	TWeakObjectPtr<class APlayerState> ReadyInviteTargetPS;
 	double NextShotTime = 3.0;
 	FString LastAppliedCulture;
 	int32 LastSnapshotEnemyScanPasses = 0;

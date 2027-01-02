@@ -279,6 +279,7 @@ void FOutpostEndingSequencer::Reset()
 	bH911Passed = false;
 	bAllHorizonTargetsActivated = false;
 	bEndingUnlocked = false;
+	bUseServerHorizonAuthority = false;
 	TimeSinceH911 = 0.f;
 	ActivatedSwitches.Reset();
 	ActivatedRings.Reset();
@@ -297,6 +298,7 @@ void FOutpostEndingSequencer::StartRoofScene(bool bReducedMotion, const FOutpost
 	bH911Passed = false;
 	bAllHorizonTargetsActivated = false;
 	bEndingUnlocked = false;
+	bUseServerHorizonAuthority = false;
 	TimeSinceH911 = 0.f;
 	ActivatedSwitches.Reset();
 	ActivatedRings.Reset();
@@ -416,6 +418,62 @@ void FOutpostEndingSequencer::SkipCurrentPhase(
 	}
 }
 
+void FOutpostEndingSequencer::SyncHorizonFromServer(
+	const FOutpostEndingHorizonState& ServerHorizon,
+	double ServerNow,
+	const FOutpostEndingUiConfig& Config,
+	TArray<FName>& OutNewSwitches,
+	TArray<int32>& OutNewRings)
+{
+	bUseServerHorizonAuthority = true;
+	auto ActivateSwitch = [&](const TCHAR* Name)
+	{
+		const FName Sw(Name);
+		if (!ActivatedSwitches.Contains(Sw))
+		{
+			ActivatedSwitches.Add(Sw);
+			OutNewSwitches.Add(Sw);
+		}
+	};
+
+	if (ServerHorizon.bForbearanceLit)
+	{
+		if (!bH911Passed) { NotifyH911Completed(); }
+		ActivateSwitch(TEXT("h9_forbearance"));
+	}
+	if (ServerHorizon.bDeepKindnessLit)
+	{
+		if (!bH911Passed) { NotifyH911Completed(); }
+		ActivateSwitch(TEXT("h9_deep_kindness"));
+	}
+	if (ServerHorizon.bSafeArrivalLit)
+	{
+		if (!bH911Passed) { NotifyH911Completed(); }
+		ActivateSwitch(TEXT("h9_safe_arrival"));
+		if (SafeArrivalActivatedAt < 0.f)
+		{
+			SafeArrivalActivatedAt = TimeSinceH911;
+		}
+		const float ServerDelta = (ServerHorizon.SafeArrivalStartServerTime > 0.0 && ServerNow >= ServerHorizon.SafeArrivalStartServerTime)
+			? static_cast<float>(ServerNow - ServerHorizon.SafeArrivalStartServerTime)
+			: 0.f;
+		const float LocalDelta = FMath::Max(0.f, TimeSinceH911 - SafeArrivalActivatedAt);
+		const float SinceSafe = FMath::Max(ServerDelta, LocalDelta);
+		for (const FOutpostEndingRingDelayDef& R : Config.RingDelays)
+		{
+			const float Delay = ServerHorizon.RingOffsetsSeconds.IsValidIndex(R.RingIndex)
+				? ServerHorizon.RingOffsetsSeconds[R.RingIndex]
+				: R.DelaySeconds;
+			if (SinceSafe >= Delay && !ActivatedRings.Contains(R.RingIndex))
+			{
+				ActivatedRings.Add(R.RingIndex);
+				OutNewRings.Add(R.RingIndex);
+			}
+		}
+	}
+	bAllHorizonTargetsActivated = AreAllHorizonTargetsActivated(Config);
+}
+
 void FOutpostEndingSequencer::Tick(
 	float DeltaSeconds,
 	bool bReducedMotion,
@@ -433,32 +491,35 @@ void FOutpostEndingSequencer::Tick(
 	if (Phase == EOutpostEndingPhase::RoofScene)
 	{
 		TotalRoofSeconds += Dt;
-		// Findings A2 & A3: No competing UI auto-timers!
-		// - Horizon switches & rings trigger strictly after H9-11 completes (NotifyH911Completed), before H9-12.
-		// - TitleCard begins strictly after H9-14 completes or UOutpostQuestSubsystem's single authoritative 90 s safety net unlocks bShouldShowEnding (NotifyCampaignEndingUnlocked).
+		// Findings A2, A3 & KO1-4:
+		// In live worlds (bUseServerHorizonAuthority == true), the server's UOutpostDialogSubsystem + AOutpostQuestState::EndingHorizonState
+		// drives the single H9-11 pause and horizon switches identically in solo and co-op.
+		// Only standalone sequencer unit tests without a QuestState fall back to the local SwitchTimes schedule.
 		if (bH911Passed)
 		{
 			TimeSinceH911 += Dt;
-			// Switch on h9_forbearance (0.5 s), h9_deep_kindness (4.5 s), h9_safe_arrival (8.5 s) in strict order
-			const float SwitchTimes[3] = { 0.5f, 4.5f, 8.5f };
-			for (int32 i = 0; i < Config.SwitchOrder.Num() && i < 3; ++i)
+			if (!bUseServerHorizonAuthority)
 			{
-				if (TimeSinceH911 >= SwitchTimes[i])
+				const float SwitchTimes[3] = { 0.5f, 4.5f, 8.5f };
+				for (int32 i = 0; i < Config.SwitchOrder.Num() && i < 3; ++i)
 				{
-					const FName Sw(*Config.SwitchOrder[i]);
-					if (!Sw.IsNone() && !ActivatedSwitches.Contains(Sw))
+					if (TimeSinceH911 >= SwitchTimes[i])
 					{
-						ActivatedSwitches.Add(Sw);
-						OutNewSwitches.Add(Sw);
-						if (Sw == FName(TEXT("h9_safe_arrival")))
+						const FName Sw(*Config.SwitchOrder[i]);
+						if (!Sw.IsNone() && !ActivatedSwitches.Contains(Sw))
 						{
-							SafeArrivalActivatedAt = TimeSinceH911;
+							ActivatedSwitches.Add(Sw);
+							OutNewSwitches.Add(Sw);
+							if (Sw == FName(TEXT("h9_safe_arrival")))
+							{
+								SafeArrivalActivatedAt = TimeSinceH911;
+							}
 						}
 					}
 				}
 			}
 
-			// Stagger M_H9_Ring1..3 and Anflugring1..3 by 0.0 s, 0.38 s, 0.76 s
+			// Stagger M_H9_Ring1..3 and Anflugring1..3 by 0.0 s, 0.38 s, 0.76 s once h9_safe_arrival is lit
 			if (SafeArrivalActivatedAt >= 0.f)
 			{
 				const float SinceSafe = TimeSinceH911 - SafeArrivalActivatedAt;
@@ -557,7 +618,15 @@ void FOutpostEndingSequencer::EvaluateRoofCamera(
 		return;
 	}
 
-	// Pan smoothly across the 3 distant landmarks in order, finishing on wide
+	// Pan smoothly across the 3 distant landmarks in order, finishing on wide.
+	if (bUseServerHorizonAuthority)
+	{
+		if (TimeSinceH911 < 0.9f) { SmoothBlend(Rail, Forb, TimeSinceH911 / 0.7f); }
+		else if (TimeSinceH911 < 1.8f) { SmoothBlend(Forb, Kind, (TimeSinceH911 - 0.9f) / 0.7f); }
+		else if (TimeSinceH911 < 2.6f) { SmoothBlend(Kind, Safe, (TimeSinceH911 - 1.8f) / 0.6f); }
+		else { SmoothBlend(Safe, Wide, (TimeSinceH911 - 2.6f) / 1.2f); }
+		return;
+	}
 	if (TimeSinceH911 < 4.5f) { SmoothBlend(Rail, Forb, TimeSinceH911 / 1.8f); }
 	else if (TimeSinceH911 < 8.5f) { SmoothBlend(Forb, Kind, (TimeSinceH911 - 4.5f) / 1.8f); }
 	else if (TimeSinceH911 < 13.0f) { SmoothBlend(Kind, Safe, (TimeSinceH911 - 8.5f) / 1.8f); }
@@ -1285,8 +1354,8 @@ void UOutpostEndingSubsystem::UpdateMeasuredCreditsHeight(float MeasuredHeightPx
 
 bool UOutpostEndingSubsystem::GetActiveRoofSubtitle(FString& OutSpeaker, FString& OutText) const
 {
-	// Suppress H9-12..H9-14 visually while the 3 distant horizon targets & rings are still lighting up after H9-11.
-	if (bPausedDialogForHorizon || ActiveRoofSubtitleText.IsEmpty())
+	// KO1-4: The server holds H9-12 during the single H9-11 horizon beat; never suppress live H9-12..H9-14 subtitles on clients.
+	if (ActiveRoofSubtitleText.IsEmpty())
 	{
 		return false;
 	}
@@ -1469,13 +1538,8 @@ void UOutpostEndingSubsystem::HandlePlayerDialogLineFinished(const FString& Play
 	const FName TriggerLine = Config.AfterLine.IsEmpty() ? FName(TEXT("H9-11")) : FName(*Config.AfterLine);
 	if (LineId == TriggerLine && Sequencer.Phase == EOutpostEndingPhase::RoofScene && !Sequencer.bH911Passed)
 	{
+		// KO1-4: Server already runs the single H9-11 postFinishHoldSeconds pause & beacon cues; never double-pause Dialog here.
 		NotifyH911Completed();
-		// Pause personal dialog channel immediately so H9-12 ("Spare. Pick one.") waits until all 3 horizon targets & rings illuminate!
-		if (UOutpostDialogSubsystem* Dialog = HookedDialogSubsystem.Get(); Dialog && !PlayerKey.IsEmpty())
-		{
-			Dialog->SetPlayerConversationPaused(PlayerKey, true);
-			bPausedDialogForHorizon = true;
-		}
 	}
 }
 
@@ -1627,9 +1691,11 @@ void UOutpostEndingSubsystem::SyncLiveDialogAndQuest(UWorld* World, const FStrin
 
 	// Read local player's active personal dialog line (standalone/server channel or replicated LocalSummary.ActiveDialog).
 	FName ActiveLineId = NAME_None;
+	uint32 ActiveLineSerial = 0;
 	FString ActiveSpeaker;
 	FString ActiveTextEn;
 	FString ActiveTextDe;
+	const double ServerNow = World->GetGameState() ? World->GetGameState()->GetServerWorldTimeSeconds() : World->GetTimeSeconds();
 	UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(World);
 	if (Dialog)
 	{
@@ -1637,6 +1703,7 @@ void UOutpostEndingSubsystem::SyncLiveDialogAndQuest(UWorld* World, const FStrin
 		if (Dialog->GetCurrentSubtitleForPlayer(PlayerKey, ActiveSub) && ActiveSub.IsActive() && !ActiveSub.bCallout)
 		{
 			ActiveLineId = ActiveSub.LineId;
+			ActiveLineSerial = ActiveSub.Serial;
 			ActiveSpeaker = ActiveSub.Speaker;
 			ActiveTextEn = ActiveSub.TextEn;
 			ActiveTextDe = ActiveSub.TextDe;
@@ -1644,16 +1711,21 @@ void UOutpostEndingSubsystem::SyncLiveDialogAndQuest(UWorld* World, const FStrin
 	}
 	if (ActiveLineId.IsNone() && LocalSummary && !LocalSummary->ActiveDialog.LineId.IsNone())
 	{
-		const double ServerNow = World->GetGameState() ? World->GetGameState()->GetServerWorldTimeSeconds() : World->GetTimeSeconds();
-		if (LocalSummary->ActiveDialog.ServerEndTimeSeconds > ServerNow + 0.05)
+		// KO1-N11: SafeConversation lines (H9-07..H9-14) remain visible until the server explicitly advances or clears them.
+		if (LocalSummary->ActiveDialog.bIsSafeConversation
+			|| LocalSummary->ActiveDialog.ServerEndTimeSeconds <= 0.0
+			|| LocalSummary->ActiveDialog.ServerEndTimeSeconds > ServerNow + 0.05)
 		{
 			ActiveLineId = LocalSummary->ActiveDialog.LineId;
+			ActiveLineSerial = LocalSummary->ActiveDialog.Serial;
 			ActiveSpeaker = LocalSummary->ActiveDialog.Speaker;
 			ActiveTextEn = LocalSummary->ActiveDialog.TextEn;
 			ActiveTextDe = LocalSummary->ActiveDialog.TextDe;
 		}
 	}
 
+	ActiveRoofLineId = ActiveLineId;
+	ActiveRoofLineSerial = ActiveLineSerial;
 	const FString LangCode = UOutpostDialogSubsystem::GetActiveLanguageCode();
 	ActiveRoofSpeaker = ActiveSpeaker;
 	ActiveRoofSubtitleText = ActiveLineId.IsNone()
@@ -1674,30 +1746,43 @@ void UOutpostEndingSubsystem::SyncLiveDialogAndQuest(UWorld* World, const FStrin
 		}
 	}
 
-	// 2. Trigger the 3 horizon switches strictly AFTER H9-11 and BEFORE H9-12 (also handles client replication fallback).
+	// 2. Mirror THIS player's authoritative horizon beacon state (KO1-N3: per-player so latecomers never see beacons before their own H9-11).
 	const FName TriggerLine = Config.AfterLine.IsEmpty() ? FName(TEXT("H9-11")) : FName(*Config.AfterLine);
-	if (Sequencer.Phase == EOutpostEndingPhase::RoofScene && !Sequencer.bH911Passed)
+	if (Sequencer.Phase == EOutpostEndingPhase::RoofScene)
 	{
 		const bool bH911FinishedInDialog = Dialog && Dialog->HasLineFinishedForPlayer(PlayerKey, TriggerLine);
 		const bool bTransitionedPastH911 = (LastObservedDialogLineId == TriggerLine && ActiveLineId != TriggerLine) || bIsPostH911Line;
-		if (bH911FinishedInDialog || bTransitionedPastH911)
+		if (!Sequencer.bH911Passed && (bH911FinishedInDialog || bTransitionedPastH911))
 		{
 			NotifyH911Completed();
-			if (Dialog && !Sequencer.AreAllHorizonTargetsActivated(Config))
+		}
+
+		// Prefer THIS player's replicated EndingHorizon (falls back to global QuestState only when no per-player summary exists, e.g. minimal unit test).
+		const FOutpostEndingHorizonState* PlayerHorizon = LocalSummary
+			? &LocalSummary->EndingHorizon
+			: (QuestState ? &QuestState->GetEndingHorizonState() : nullptr);
+		if (PlayerHorizon)
+		{
+			if (PlayerHorizon->LitCount > 0 && !Sequencer.bH911Passed && !bIsRoofIntroLine)
 			{
-				Dialog->SetPlayerConversationPaused(PlayerKey, true);
-				bPausedDialogForHorizon = true;
+				NotifyH911Completed();
+			}
+			if (Sequencer.bH911Passed || (LocalSummary && PlayerHorizon->LitCount > 0))
+			{
+				TArray<FName> NewSw;
+				TArray<int32> NewRings;
+				Sequencer.SyncHorizonFromServer(*PlayerHorizon, ServerNow, Config, NewSw, NewRings);
+				ProcessTriggeredEvents(NewSw, NewRings);
+			}
+			else if (QuestState)
+			{
+				// Still mark server authority active so the local fallback SwitchTimes clock stays off before H9-11.
+				Sequencer.bUseServerHorizonAuthority = true;
 			}
 		}
 	}
 
-	// 3. Once all 3 horizon targets & 3 approach rings are lit, resume H9-12 ("Spare. Pick one.")..H9-14!
-	if (bPausedDialogForHorizon && Sequencer.AreAllHorizonTargetsActivated(Config))
-	{
-		ResumeDialogIfPausedForHorizon();
-	}
-
-	// 4. Transition to TitleCard ONLY when authoritative quest state signals completion (H9-14 finished or Quest's single 90 s failsafe).
+	// 3. Transition to TitleCard ONLY when authoritative quest state signals completion (H9-14 finished or Quest's single 90 s failsafe).
 	if (LocalSummary && LocalSummary->bShouldShowEnding && !bDismissedForCurrentRun)
 	{
 		if (Sequencer.Phase == EOutpostEndingPhase::None || Sequencer.Phase == EOutpostEndingPhase::RoofScene)
@@ -1916,7 +2001,10 @@ void UOutpostEndingSubsystem::SkipCurrentPhase()
 			return;
 		}
 
-		// Otherwise forward Esc/B strictly through the dialog system (RPC on client, per-player channel on server/standalone).
+		// Forward Esc/B strictly through the dialog system with ExpectedLineId/ExpectedSerial so skipping never hits the next line.
+		const FName TriggerLine = Config.AfterLine.IsEmpty() ? FName(TEXT("H9-11")) : FName(*Config.AfterLine);
+		const FName TargetLineId = !ActiveRoofLineId.IsNone() ? ActiveRoofLineId : (Sequencer.bH911Passed ? TriggerLine : NAME_None);
+		const uint32 TargetSerial = !ActiveRoofLineId.IsNone() ? ActiveRoofLineSerial : 0;
 		UWorld* World = GetEndingWorld();
 		if (World && World->IsGameWorld())
 		{
@@ -1927,7 +2015,7 @@ void UOutpostEndingSubsystem::SkipCurrentPhase()
 			{
 				if (UOutpostQuestControllerComponent* QuestCtrl = PC->FindComponentByClass<UOutpostQuestControllerComponent>())
 				{
-					QuestCtrl->RequestSkipDialog();
+					QuestCtrl->RequestSkipDialog(TargetLineId, TargetSerial);
 					return;
 				}
 			}
@@ -1935,7 +2023,7 @@ void UOutpostEndingSubsystem::SkipCurrentPhase()
 			{
 				if (!ActivePlayerKey.IsEmpty())
 				{
-					Dialog->SkipCurrentLineForPlayer(ActivePlayerKey);
+					Dialog->SkipCurrentLineForPlayer(ActivePlayerKey, TargetLineId, TargetSerial);
 				}
 				else
 				{

@@ -2,12 +2,18 @@
 
 #include "Components/InputComponent.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
+#include "GameFramework/PlayerState.h"
 #include "InputCoreTypes.h"
+#include "Net/UnrealNetwork.h"
 #include "OutpostBoss.h"
 #include "OutpostCharacter.h"
 #include "OutpostDialog.h"
+#include "OutpostHud.h"
 #include "OutpostInputRouter.h"
+#include "OutpostInventory.h"
 #include "OutpostQuest.h"
+#include "OutpostSettings.h"
 
 UOutpostQuestControllerComponent::UOutpostQuestControllerComponent()
 {
@@ -25,6 +31,61 @@ void UOutpostQuestControllerComponent::EndPlay(const EEndPlayReason::Type EndPla
 {
 	UnbindRouterInput();
 	Super::EndPlay(EndPlayReason);
+}
+
+void UOutpostQuestControllerComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+	DOREPLIFETIME_CONDITION(UOutpostQuestControllerComponent, PersonalQuestSummary, COND_OwnerOnly);
+	DOREPLIFETIME_CONDITION(UOutpostQuestControllerComponent, bHasPersonalQuestSummary, COND_OwnerOnly);
+}
+
+void UOutpostQuestControllerComponent::SetPersonalQuestSummaryOnServer(const FOutpostReplicatedQuestSummary& InSummary)
+{
+	if (GetOwnerRole() != ROLE_Authority)
+	{
+		return;
+	}
+	// KO1-N9: Strip PlayerKey before putting personal summary on the owner-only wire.
+	FOutpostReplicatedQuestSummary WireSummary = InSummary;
+	WireSummary.PlayerKey.Empty();
+
+	if (bHasPersonalQuestSummary && OutpostQuestRules::AreReplicatedSummariesEqual(PersonalQuestSummary, WireSummary))
+	{
+		return;
+	}
+	PersonalQuestSummary = MoveTemp(WireSummary);
+	bHasPersonalQuestSummary = true;
+	if (AActor* OwnerActor = GetOwner())
+	{
+		OwnerActor->ForceNetUpdate();
+	}
+	if (const APlayerController* PC = Cast<APlayerController>(GetOwner()); PC && PC->IsLocalController())
+	{
+		if (AOutpostQuestState* State = AOutpostQuestState::Find(GetWorld()))
+		{
+			State->RefreshLocalClientState();
+		}
+		if (!bSyncedDeclineSettingAfterSummary)
+		{
+			bSyncedDeclineSettingAfterSummary = true;
+			SyncDeclinePartyInvitesSettingToServer();
+		}
+	}
+}
+
+void UOutpostQuestControllerComponent::OnRep_PersonalQuestSummary()
+{
+	if (AOutpostQuestState* State = AOutpostQuestState::Find(GetWorld()))
+	{
+		State->RefreshLocalClientState();
+	}
+	// KO1-N2-3: Re-send "Decline party invites" once the first personal summary arrives (after login & after every reconnect).
+	if (!bSyncedDeclineSettingAfterSummary)
+	{
+		bSyncedDeclineSettingAfterSummary = true;
+		SyncDeclinePartyInvitesSettingToServer();
+	}
 }
 
 void UOutpostQuestControllerComponent::BindRouterInput()
@@ -50,20 +111,117 @@ void UOutpostQuestControllerComponent::BindRouterInput()
 				Self->TriggerInteractAction();
 			}
 		});
+		PartyInviteActionHandle = Router->BindActionPressed(FName(TEXT("PartyInvite")), [WeakSelf]()
+		{
+			if (UOutpostQuestControllerComponent* Self = WeakSelf.Get())
+			{
+				Self->TriggerPartyInviteAction();
+			}
+		});
+		PartyAcceptActionHandle = Router->BindActionPressed(FName(TEXT("PartyAccept")), [WeakSelf]()
+		{
+			if (UOutpostQuestControllerComponent* Self = WeakSelf.Get())
+			{
+				Self->TriggerPartyAcceptAction();
+			}
+		});
+		PartyDeclineActionHandle = Router->BindActionPressed(FName(TEXT("PartyDecline")), [WeakSelf]()
+		{
+			if (UOutpostQuestControllerComponent* Self = WeakSelf.Get())
+			{
+				Self->TriggerPartyDeclineAction();
+			}
+		});
+	}
+	if (UOutpostSettings* Settings = UOutpostSettings::Get(this))
+	{
+		if (!SettingsChangedHandle.IsValid())
+		{
+			SettingsChangedHandle = Settings->OnSettingsChanged.AddUObject(
+				this, &UOutpostQuestControllerComponent::SyncDeclinePartyInvitesSettingToServer);
+		}
+		SyncDeclinePartyInvitesSettingToServer();
 	}
 }
 
 void UOutpostQuestControllerComponent::UnbindRouterInput()
 {
-	if (!UseActionHandle.IsValid())
+	if (UOutpostInputRouter* Router = UOutpostInputRouter::Get(this))
+	{
+		if (UseActionHandle.IsValid())
+		{
+			Router->UnbindAction(FName(TEXT("Use")), UseActionHandle);
+		}
+		if (PartyInviteActionHandle.IsValid())
+		{
+			Router->UnbindAction(FName(TEXT("PartyInvite")), PartyInviteActionHandle);
+		}
+		if (PartyAcceptActionHandle.IsValid())
+		{
+			Router->UnbindAction(FName(TEXT("PartyAccept")), PartyAcceptActionHandle);
+		}
+		if (PartyDeclineActionHandle.IsValid())
+		{
+			Router->UnbindAction(FName(TEXT("PartyDecline")), PartyDeclineActionHandle);
+		}
+	}
+	UseActionHandle.Reset();
+	PartyInviteActionHandle.Reset();
+	PartyAcceptActionHandle.Reset();
+	PartyDeclineActionHandle.Reset();
+	if (SettingsChangedHandle.IsValid())
+	{
+		if (UOutpostSettings* Settings = UOutpostSettings::Get(this))
+		{
+			Settings->OnSettingsChanged.Remove(SettingsChangedHandle);
+		}
+		SettingsChangedHandle.Reset();
+	}
+	bSyncedDeclineSettingAfterSummary = false;
+}
+
+void UOutpostQuestControllerComponent::SyncDeclinePartyInvitesSettingToServer()
+{
+	if (const UOutpostSettings* Settings = UOutpostSettings::Get(this))
+	{
+		RequestSetDeclinePartyInvites(Settings->GetData().bDeclinePartyInvites);
+	}
+}
+
+void UOutpostQuestControllerComponent::TriggerPartyInviteAction()
+{
+	const APlayerController* PC = Cast<APlayerController>(GetOwner());
+	const AOutpostHUD* Hud = PC ? Cast<AOutpostHUD>(PC->GetHUD()) : nullptr;
+	if (!Hud)
 	{
 		return;
 	}
-	if (UOutpostInputRouter* Router = UOutpostInputRouter::Get(this))
+	if (APlayerState* TargetPS = Hud->GetReadyPartyInviteTarget())
 	{
-		Router->UnbindAction(FName(TEXT("Use")), UseActionHandle);
+		RequestInvitePlayerToParty(TargetPS);
 	}
-	UseActionHandle.Reset();
+}
+
+void UOutpostQuestControllerComponent::TriggerPartyAcceptAction()
+{
+	const APlayerController* PC = Cast<APlayerController>(GetOwner());
+	const AOutpostHUD* Hud = PC ? Cast<AOutpostHUD>(PC->GetHUD()) : nullptr;
+	const uint32 InviteId = (Hud && Hud->GetSnapshot().bHasPendingPartyInvite) ? Hud->GetSnapshot().PendingInviteId : 0;
+	if (InviteId != 0)
+	{
+		RequestRespondToPartyInvite(InviteId, true);
+	}
+}
+
+void UOutpostQuestControllerComponent::TriggerPartyDeclineAction()
+{
+	const APlayerController* PC = Cast<APlayerController>(GetOwner());
+	const AOutpostHUD* Hud = PC ? Cast<AOutpostHUD>(PC->GetHUD()) : nullptr;
+	const uint32 InviteId = (Hud && Hud->GetSnapshot().bHasPendingPartyInvite) ? Hud->GetSnapshot().PendingInviteId : 0;
+	if (InviteId != 0)
+	{
+		RequestRespondToPartyInvite(InviteId, false);
+	}
 }
 
 void UOutpostQuestControllerComponent::BindDirectInputFallback(UInputComponent* InputComponent)
@@ -111,26 +269,34 @@ void UOutpostQuestControllerComponent::RequestInteract()
 	}
 }
 
-void UOutpostQuestControllerComponent::RequestSkipDialog()
+void UOutpostQuestControllerComponent::RequestSkipDialog(FName ExpectedLineId, uint32 ExpectedSerial)
 {
 	if (GetOwnerRole() == ROLE_Authority)
 	{
-		ServerSkipDialog_Implementation();
+		ServerSkipDialog_Implementation(ExpectedLineId, ExpectedSerial);
 	}
 	else
 	{
-		if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this))
+		if (ExpectedLineId.IsNone() && ExpectedSerial == 0)
 		{
-			Dialog->SkipCurrentLine();
+			if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this))
+			{
+				FOutpostDialogActiveSubtitle Cur;
+				if (Dialog->GetCurrentSubtitle(Cur) && Cur.IsActive())
+				{
+					ExpectedLineId = Cur.LineId;
+					ExpectedSerial = Cur.Serial;
+				}
+			}
 		}
-		ServerSkipDialog();
+		ServerSkipDialog(ExpectedLineId, ExpectedSerial);
 	}
 }
 
-void UOutpostQuestControllerComponent::RequestAdvanceDialog()
+void UOutpostQuestControllerComponent::RequestAdvanceDialog(FName ExpectedLineId, uint32 ExpectedSerial)
 {
-	if (GetOwnerRole() == ROLE_Authority) { ServerAdvanceDialog_Implementation(); }
-	else { ServerAdvanceDialog(); }
+	if (GetOwnerRole() == ROLE_Authority) { ServerAdvanceDialog_Implementation(ExpectedLineId, ExpectedSerial); }
+	else { ServerAdvanceDialog(ExpectedLineId, ExpectedSerial); }
 }
 
 void UOutpostQuestControllerComponent::RequestSkipConversation()
@@ -203,12 +369,68 @@ void UOutpostQuestControllerComponent::RequestSetConversationProtected(bool bPro
 	}
 }
 
+void UOutpostQuestControllerComponent::RequestInvitePlayerToParty(APlayerState* TargetPlayerState)
+{
+	if (!TargetPlayerState)
+	{
+		return;
+	}
+	if (GetOwnerRole() == ROLE_Authority)
+	{
+		ServerInvitePlayerToParty_Implementation(TargetPlayerState);
+	}
+	else
+	{
+		ServerInvitePlayerToParty(TargetPlayerState);
+	}
+}
+
+void UOutpostQuestControllerComponent::RequestRespondToPartyInvite(uint32 InviteId, bool bAccept)
+{
+	if (InviteId == 0)
+	{
+		return;
+	}
+	if (GetOwnerRole() == ROLE_Authority)
+	{
+		ServerRespondToPartyInvite_Implementation(InviteId, bAccept);
+	}
+	else
+	{
+		ServerRespondToPartyInvite(InviteId, bAccept);
+	}
+}
+
+void UOutpostQuestControllerComponent::RequestLeaveParty()
+{
+	if (GetOwnerRole() == ROLE_Authority)
+	{
+		ServerLeaveParty_Implementation();
+	}
+	else
+	{
+		ServerLeaveParty();
+	}
+}
+
+void UOutpostQuestControllerComponent::RequestSetDeclinePartyInvites(bool bDecline)
+{
+	if (GetOwnerRole() == ROLE_Authority)
+	{
+		ServerSetDeclinePartyInvites_Implementation(bDecline);
+	}
+	else
+	{
+		ServerSetDeclinePartyInvites(bDecline);
+	}
+}
+
 void UOutpostQuestControllerComponent::ServerRequestInteract_Implementation()
 {
 	ExecuteInteractOnServer();
 }
 
-void UOutpostQuestControllerComponent::ServerSkipDialog_Implementation()
+void UOutpostQuestControllerComponent::ServerSkipDialog_Implementation(FName ExpectedLineId, uint32 ExpectedSerial)
 {
 	const APlayerController* PC = Cast<APlayerController>(GetOwner());
 	UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this);
@@ -219,20 +441,20 @@ void UOutpostQuestControllerComponent::ServerSkipDialog_Implementation()
 	if (PC)
 	{
 		const FString PlayerKey = UOutpostQuestSubsystem::ResolvePlayerKey(PC);
-		Dialog->SkipCurrentLineForPlayer(PlayerKey);
+		Dialog->SkipCurrentLineForPlayer(PlayerKey, ExpectedLineId, ExpectedSerial);
 	}
-	else
+	else if (ExpectedLineId.IsNone() && ExpectedSerial == 0)
 	{
 		Dialog->SkipCurrentLine();
 	}
 }
 
-void UOutpostQuestControllerComponent::ServerAdvanceDialog_Implementation()
+void UOutpostQuestControllerComponent::ServerAdvanceDialog_Implementation(FName ExpectedLineId, uint32 ExpectedSerial)
 {
 	const APlayerController* PC = Cast<APlayerController>(GetOwner());
 	if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this); Dialog && PC)
 	{
-		Dialog->AdvanceLineForPlayer(UOutpostQuestSubsystem::ResolvePlayerKey(PC));
+		Dialog->AdvanceLineForPlayer(UOutpostQuestSubsystem::ResolvePlayerKey(PC), ExpectedLineId, ExpectedSerial);
 	}
 }
 
@@ -318,6 +540,69 @@ void UOutpostQuestControllerComponent::ServerSetConversationProtected_Implementa
 	Pawn->SetConversationProtected(bAllowed);
 }
 
+void UOutpostQuestControllerComponent::ServerInvitePlayerToParty_Implementation(APlayerState* TargetPlayerState)
+{
+	const APlayerController* PC = Cast<APlayerController>(GetOwner());
+	UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this);
+	if (!PC || !QuestSys || !TargetPlayerState)
+	{
+		return;
+	}
+	FString TargetKey;
+	if (const AOutpostPlayerState* OutpostPS = Cast<AOutpostPlayerState>(TargetPlayerState))
+	{
+		if (const UOutpostInventoryComponent* Inv = OutpostPS->GetInventory(); Inv && !Inv->GetOwnerPlayerId().IsEmpty())
+		{
+			TargetKey = Inv->GetOwnerPlayerId();
+		}
+	}
+	if (TargetKey.IsEmpty())
+	{
+		if (const AController* TargetCtrl = TargetPlayerState->GetOwningController())
+		{
+			TargetKey = UOutpostQuestSubsystem::ResolvePlayerKey(TargetCtrl);
+		}
+	}
+	if (TargetKey.IsEmpty())
+	{
+		return;
+	}
+	QuestSys->InvitePlayerToParty(UOutpostQuestSubsystem::ResolvePlayerKey(PC), TargetKey);
+}
+
+void UOutpostQuestControllerComponent::ServerRespondToPartyInvite_Implementation(uint32 InviteId, bool bAccept)
+{
+	const APlayerController* PC = Cast<APlayerController>(GetOwner());
+	UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this);
+	if (!PC || !QuestSys || InviteId == 0)
+	{
+		return;
+	}
+	QuestSys->RespondToPartyInvite(UOutpostQuestSubsystem::ResolvePlayerKey(PC), InviteId, bAccept);
+}
+
+void UOutpostQuestControllerComponent::ServerLeaveParty_Implementation()
+{
+	const APlayerController* PC = Cast<APlayerController>(GetOwner());
+	UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this);
+	if (!PC || !QuestSys)
+	{
+		return;
+	}
+	QuestSys->LeaveParty(UOutpostQuestSubsystem::ResolvePlayerKey(PC));
+}
+
+void UOutpostQuestControllerComponent::ServerSetDeclinePartyInvites_Implementation(bool bDecline)
+{
+	const APlayerController* PC = Cast<APlayerController>(GetOwner());
+	UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this);
+	if (!PC || !QuestSys)
+	{
+		return;
+	}
+	QuestSys->SetPlayerDeclinePartyInvites(UOutpostQuestSubsystem::ResolvePlayerKey(PC), bDecline);
+}
+
 bool UOutpostQuestControllerComponent::ExecuteInteractOnServer()
 {
 	if (GetOwnerRole() != ROLE_Authority)
@@ -346,7 +631,11 @@ bool UOutpostQuestControllerComponent::ExecuteInteractOnServer()
 		return true;
 	}
 	// Fallback on shared Use (E) key: interact with a nearby boss arena ammo supply crate on the server.
-	return UOutpostBossComponent::TryUseNearbyAmmoCrateOnServer(GetWorld(), Pawn);
+	if (UOutpostBossComponent::TryUseNearbyAmmoCrateOnServer(GetWorld(), Pawn))
+	{
+		return true;
+	}
+	return false;
 }
 
 AOutpostPlayerController::AOutpostPlayerController()

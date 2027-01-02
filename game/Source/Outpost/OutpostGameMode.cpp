@@ -636,6 +636,17 @@ bool AOutpostGameMode::IsPlayerAuthenticated(const AController* Controller) cons
 	return Hash != nullptr && !Hash->IsEmpty();
 }
 
+FString AOutpostGameMode::GetAuthenticatedPlayerKey(const AController* Controller) const
+{
+	const APlayerController* PC = Cast<APlayerController>(Controller);
+	if (!PC)
+	{
+		return FString();
+	}
+	const FString* Hash = AuthenticatedPlayersByController.Find(PC);
+	return (Hash && !Hash->IsEmpty()) ? *Hash : FString();
+}
+
 bool AOutpostGameMode::RegisterAuthenticatedPlayer(APlayerController* PC, const FString& IdentityHash, FString& OutRejectReason)
 {
 	OutRejectReason.Reset();
@@ -694,8 +705,11 @@ bool AOutpostGameMode::RegisterAuthenticatedPlayer(APlayerController* PC, const 
 	if (UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this))
 	{
 		QuestSys->SyncPlayerWeaponUnlocks();
+		// KO1-N2-2: Explicitly push personal quest & party state after login/inventory/pawn setup.
+		QuestSys->SyncReplicatedStateNow();
 	}
-	// B11: Restore this specific player's persisted safe world place on multiplayer rejoin (e.g. Airlock after downed quit).
+	// B11 / KO1-2 / KO1-3: Restore this specific player's persisted safe world place on multiplayer rejoin
+	// using the EXACT same lift-shaft & post-boss safety checks as solo, plus quest-progress compatibility.
 	if (APawn* SpawnedPawn = PC->GetPawn())
 	{
 		if (UOutpostSaveSubsystem* Save = UOutpostSaveSubsystem::Find(this))
@@ -703,19 +717,19 @@ bool AOutpostGameMode::RegisterAuthenticatedPlayer(APlayerController* PC, const 
 			FOutpostWorldPlaceSave SavedPlace;
 			if (Save->LoadServerPlayerWorldPlace(IdentityHash, SavedPlace) && SavedPlace.bHasSavedPosition)
 			{
-				FVector TargetLoc = SavedPlace.PositionCm;
-				FRotator TargetRot(0.f, SavedPlace.YawDegrees, 0.f);
-				if (IsSavedPositionBehindClosedLowerLevelGate(GetWorld(), TargetLoc, SavedPlace.Zone))
+				FTransform SafeTransform;
+				if (!ResolveSafeSavedWorldPlace(SavedPlace, IdentityHash, true, SafeTransform))
 				{
-					const FTransform Nordtor = MakeNordtorFrontTransform();
-					TargetLoc = Nordtor.GetLocation();
-					TargetRot = Nordtor.GetRotation().Rotator();
+					FindSafeSpawnTransform(SpawnedPawn, 0, SafeTransform);
 				}
+				FVector TargetLoc = SafeTransform.GetLocation();
+				const FRotator TargetRot = SafeTransform.GetRotation().Rotator();
 				if (UWorld* World = GetWorld())
 				{
 					World->FindTeleportSpot(SpawnedPawn, TargetLoc, TargetRot);
 				}
 				SpawnedPawn->TeleportTo(TargetLoc, TargetRot, false, true);
+				PC->ClientSetRotation(TargetRot, true);
 				PC->SetControlRotation(TargetRot);
 			}
 		}
@@ -797,6 +811,8 @@ void AOutpostGameMode::InitializeStandalonePlayerLoadoutIfReady(APlayerControlle
 	if (UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this))
 	{
 		QuestSys->SyncPlayerWeaponUnlocks();
+		// KO1-N2-2: Explicitly push personal quest & party state after login/inventory/pawn setup.
+		QuestSys->SyncReplicatedStateNow();
 	}
 	// N1: On direct solo start without Main Menu (outpost.StartInMenu 0 / autopilot), RestartPlayer ran before the
 	// Offline profile was loaded. Restore the saved world place once now unless an explicit room/spawn override is set.
@@ -851,10 +867,33 @@ void AOutpostGameMode::Logout(AController* Exiting)
 					}
 					else
 					{
-						const FName FloorZone = OutpostChar->GetCharacterMovement()
+						FVector SaveLoc = OutpostChar->GetActorLocation();
+						float SaveYaw = PC->GetControlRotation().Yaw;
+						FName FloorZone = OutpostChar->GetCharacterMovement()
 							? OutpostGraybox::FindComponentZone(OutpostChar->GetCharacterMovement()->CurrentFloor.HitResult.GetComponent())
 							: NAME_None;
-						Save->SaveServerPlayerWorldPlace(ExitingHash, OutpostChar->GetActorLocation(), PC->GetControlRotation().Yaw, FloorZone);
+						// KO1-3: Disconnecting mid-ride in the elevator shaft stores the safe top exit in raum5_porter
+						// (same lift-shaft safety rule as solo play) so the player never falls into the empty shaft on rejoin.
+						const AOutpostLift* Lift = AOutpostLift::FindLift(GetWorld(), 0);
+						const TArray<FVector> DefaultPath = {
+							FVector(800.f, 1800.f, -2600.f),
+							FVector(800.f, 3500.f, -600.f),
+							FVector(-4600.f, 3500.f, -600.f),
+							FVector(-4600.f, 2000.f, 0.f),
+						};
+						const TArray<FVector>& LiftPath = (Lift && !Lift->GetPath().IsEmpty()) ? Lift->GetPath() : DefaultPath;
+						const bool bInShaftOrNest = OutpostLiftRules::IsPointInLiftShaftOrNest(LiftPath, SaveLoc);
+						const bool bMidShaft = bInShaftOrNest && !OutpostLiftRules::IsPointInLowerNest(SaveLoc);
+						if (bMidShaft)
+						{
+							const FTransform TopExit = Lift
+								? Lift->GetSafeTopExitTransform()
+								: FTransform(FRotator(0.f, -90.f, 0.f), OutpostLiftRules::ResolveSafeTopExitPosition(LiftPath.Last()));
+							SaveLoc = TopExit.GetLocation();
+							SaveYaw = TopExit.GetRotation().Rotator().Yaw;
+							FloorZone = FName(TEXT("raum5_porter"));
+						}
+						Save->SaveServerPlayerWorldPlace(ExitingHash, SaveLoc, SaveYaw, FloorZone);
 					}
 				}
 			}
@@ -941,10 +980,78 @@ bool AOutpostGameMode::SetActiveSpawnPoint(const FString& Query)
 	return true;
 }
 
+bool AOutpostGameMode::ResolveSafeSavedWorldPlace(
+	const FOutpostWorldPlaceSave& SavedPlace,
+	const FString& PlayerKey,
+	bool bCheckQuestCompatibility,
+	FTransform& OutTransform) const
+{
+	const AOutpostLift* Lift = AOutpostLift::FindLift(GetWorld(), 0);
+	const TArray<FVector> DefaultPath = {
+		FVector(800.f, 1800.f, -2600.f),
+		FVector(800.f, 3500.f, -600.f),
+		FVector(-4600.f, 3500.f, -600.f),
+		FVector(-4600.f, 2000.f, 0.f),
+	};
+	const TArray<FVector>& LiftPath = (Lift && !Lift->GetPath().IsEmpty()) ? Lift->GetPath() : DefaultPath;
+	const bool bSavedValid = SavedPlace.bHasSavedPosition && !SavedPlace.PositionCm.ContainsNaN();
+	const bool bSavedInShaftOrNest = bSavedValid
+		&& OutpostLiftRules::IsPointInLiftShaftOrNest(LiftPath, SavedPlace.PositionCm);
+	const bool bSavedMidShaft = bSavedInShaftOrNest && !OutpostLiftRules::IsPointInLowerNest(SavedPlace.PositionCm);
+
+	// KO1-2: Check saved-location vs quest-progress compatibility first so a player reset to H1 never spawns behind locked doors.
+	if (bCheckQuestCompatibility && bSavedValid && !PlayerKey.IsEmpty())
+	{
+		if (const UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this))
+		{
+			if (!QuestSys->IsSavedLocationCompatibleWithProgress(PlayerKey, SavedPlace.PositionCm, SavedPlace.Zone))
+			{
+				if (QuestSys->ResolveSafeRespawnTransform(PlayerKey, OutTransform))
+				{
+					UE_LOG(LogTemp, Warning, TEXT("outpost: saved location did not match player quest progress; resuming at safe checkpoint"));
+					return true;
+				}
+				return false;
+			}
+		}
+	}
+
+	// KO1-3: Mid-shaft saved position ALWAYS resumes safely at the top exit in raum5_porter (identical for solo and multiplayer).
+	if (bSavedMidShaft)
+	{
+		OutTransform = Lift
+			? Lift->GetSafeTopExitTransform()
+			: FTransform(FRotator(0.f, -90.f, 0.f), OutpostLiftRules::ResolveSafeTopExitPosition(LiftPath.Last()));
+		return true;
+	}
+
+	FTransform SafePostBoss;
+	const bool bHasPostBoss = !PlayerKey.IsEmpty()
+		? AOutpostLift::ResolvePostBossSafeSpawnForPlayerKey(GetWorld(), PlayerKey, SafePostBoss, 0)
+		: AOutpostLift::ResolvePostBossSafeSpawn(GetWorld(), SafePostBoss);
+	if (bHasPostBoss && (!bSavedValid || bSavedInShaftOrNest))
+	{
+		OutTransform = SafePostBoss;
+		return true;
+	}
+
+	if (bSavedValid)
+	{
+		if (IsSavedPositionBehindClosedLowerLevelGate(GetWorld(), SavedPlace.PositionCm, SavedPlace.Zone))
+		{
+			OutTransform = MakeNordtorFrontTransform();
+			return true;
+		}
+		OutTransform = FTransform(FRotator(0.f, SavedPlace.YawDegrees, 0.f), SavedPlace.PositionCm);
+		return true;
+	}
+	return false;
+}
+
 FTransform AOutpostGameMode::GrayboxSpawnTransform(int32 Slot) const
 {
 	// In solo offline play, resume at the saved world place strictly from the Offline profile,
-	// guaranteeing players who beat the Broodmother never spawn trapped in the lower nest.
+	// guaranteeing players who beat the Broodmother or quit in the lift shaft never spawn trapped.
 	if (Slot == 0 && !bDistributedSpawns && ActivePlayerSpawnIndex == INDEX_NONE && GetNetMode() == NM_Standalone)
 	{
 		if (UOutpostSaveSubsystem* Save = UOutpostSaveSubsystem::Find(this))
@@ -953,39 +1060,10 @@ FTransform AOutpostGameMode::GrayboxSpawnTransform(int32 Slot) const
 			{
 				Save->SetActiveProfile(EOutpostProfileMode::Offline);
 			}
-			const FOutpostWorldPlaceSave& SavedPlace = Save->GetWorldPlace();
-			const AOutpostLift* Lift = AOutpostLift::FindLift(GetWorld(), 0);
-			const TArray<FVector> DefaultPath = {
-				FVector(800.f, 1800.f, -2600.f),
-				FVector(800.f, 3500.f, -600.f),
-				FVector(-4600.f, 3500.f, -600.f),
-				FVector(-4600.f, 2000.f, 0.f),
-			};
-			const TArray<FVector>& LiftPath = (Lift && !Lift->GetPath().IsEmpty()) ? Lift->GetPath() : DefaultPath;
-			const bool bSavedInShaftOrNest = SavedPlace.bHasSavedPosition
-				&& OutpostLiftRules::IsPointInLiftShaftOrNest(LiftPath, SavedPlace.PositionCm);
-			const bool bSavedMidShaft = bSavedInShaftOrNest && !OutpostLiftRules::IsPointInLowerNest(SavedPlace.PositionCm);
-
-			// Saving mid-ride inside the shaft ALWAYS resumes safely at the top exit in raum5_porter so players never fall into empty shaft space.
-			if (bSavedMidShaft)
+			FTransform ResolvedSaved;
+			if (ResolveSafeSavedWorldPlace(Save->GetWorldPlace(), FString(), false, ResolvedSaved))
 			{
-				return Lift
-					? Lift->GetSafeTopExitTransform()
-					: FTransform(FRotator(0.f, -90.f, 0.f), OutpostLiftRules::ResolveSafeTopExitPosition(LiftPath.Last()));
-			}
-			FTransform SafePostBoss;
-			if (AOutpostLift::ResolvePostBossSafeSpawn(GetWorld(), SafePostBoss)
-				&& (!SavedPlace.bHasSavedPosition || bSavedInShaftOrNest))
-			{
-				return SafePostBoss;
-			}
-			if (SavedPlace.bHasSavedPosition && !SavedPlace.PositionCm.ContainsNaN())
-			{
-				if (IsSavedPositionBehindClosedLowerLevelGate(GetWorld(), SavedPlace.PositionCm, SavedPlace.Zone))
-				{
-					return MakeNordtorFrontTransform();
-				}
-				return FTransform(FRotator(0.f, SavedPlace.YawDegrees, 0.f), SavedPlace.PositionCm);
+				return ResolvedSaved;
 			}
 		}
 	}
