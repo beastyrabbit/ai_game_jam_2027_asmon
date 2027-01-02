@@ -27,6 +27,7 @@
 #include "OutpostNpc.h"
 #include "OutpostQuest.h"
 #include "OutpostQuestController.h"
+#include "OutpostRescue.h"
 #include "OutpostSave.h"
 #include "OutpostScene.h"
 #include "Tests/AutomationCommon.h"
@@ -2469,22 +2470,127 @@ bool FOutpostQuestSoloDeathAndReloadWalkthroughTest::RunTest(const FString& Para
 	}
 	Char->SetPlayerState(PS);
 
-	// 1. Verify every single quest in H1..H9 resolves a valid safe respawn checkpoint & survives death without losing progress.
+	// Helper: bring a downed character back up via the real I6b rescue path (boss-wipe auto-revive OR rescue drone + autopilot + 1.5s amber serum).
+	auto StandUpViaRealRescue = [&WorldWrapper](AOutpostCharacter* InChar) -> bool
+	{
+		if (!InChar)
+		{
+			return false;
+		}
+		if (!InChar->IsAlive())
+		{
+			// Allow queued boss-wipe FlushPendingBossResets (fixed entrance revive) to run first.
+			for (int32 i = 0; i < 4 && !InChar->IsAlive(); ++i)
+			{
+				WorldWrapper.TickTestWorld(0.1f);
+			}
+		}
+		if (!InChar->IsAlive())
+		{
+			InChar->ServerRequestSendDrone();
+			WorldWrapper.TickTestWorld(0.05f);
+			AOutpostRescueDrone* Drone = InChar->GetRescueRepState().ActiveDrone.Get();
+			if (Drone)
+			{
+				InChar->ServerToggleDroneAutopilot();
+				for (int32 i = 0; i < 600 && InChar->IsDowned(); ++i)
+				{
+					WorldWrapper.TickTestWorld(0.05f);
+					if (Drone->IsWithinSerumRange())
+					{
+						break;
+					}
+				}
+				InChar->ServerSetDroneSerumHold(true);
+				for (int32 i = 0; i < 60 && InChar->IsDowned(); ++i)
+				{
+					WorldWrapper.TickTestWorld(0.05f);
+				}
+				InChar->ServerSetDroneSerumHold(false);
+			}
+		}
+		// Tick out the 3-second revive spawn protection so subsequent tests can deal real lethal damage.
+		for (int32 i = 0; i < 75 && InChar->IsSpawnProtected(); ++i)
+		{
+			WorldWrapper.TickTestWorld(0.05f);
+		}
+		return InChar->IsAlive();
+	};
+
+	// Helper: genuinely fight through Great Wave Stage 0 + Stage 1 until h7_hold_gate completes naturally and Patience pause starts.
+	auto CompleteH7HoldGateGenuinely = [World, QuestSys, Char]() -> int32
+	{
+		int32 WaveKills = 0;
+		for (int32 Guard = 0; Guard < 600 && !QuestSys->GetWaveState().bWaitingForResume; ++Guard)
+		{
+			QuestSys->Tick(0.25f);
+			for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
+			{
+				AOutpostEnemy* E = *It;
+				if (E && E->IsAlive() && !E->GetQuestEnemyTag().IsNone())
+				{
+					E->RecordDamageContributor(Char);
+					E->ApplyHit(0, E->GetMaxHealth() + 500.f, FVector::ForwardVector, 10.f);
+					if (!E->IsAlive())
+					{
+						WaveKills++;
+					}
+				}
+			}
+		}
+		return WaveKills;
+	};
+
+	// 1. Review 28441c8 Finding 4: For EVERY quest in H1..H9, verify safe respawn checkpoint, perform a REAL death +
+	//    real I6b stand-up, then save, reset, reload from disk and verify quest progress survives intact!
 	for (const FOutpostQuestDef& QDef : QuestData->Quests())
 	{
-		TestTrue(FString::Printf(TEXT("Jump to %s for respawn check"), *QDef.Id.ToString()), QuestSys->JumpToQuest(QDef.Id, Key, false));
+		DialogSys->ResetDialogState();
+		TestTrue(FString::Printf(TEXT("Jump to %s for death+standup+reload check"), *QDef.Id.ToString()),
+			QuestSys->JumpToQuest(QDef.Id, Key, false));
 		FTransform SafeTf;
 		TestTrue(FString::Printf(TEXT("ResolveSafeRespawnTransform succeeds for %s"), *QDef.Id.ToString()),
 			QuestSys->ResolveSafeRespawnTransform(Key, SafeTf));
 		TestFalse(FString::Printf(TEXT("Safe respawn for %s is finite"), *QDef.Id.ToString()), SafeTf.GetLocation().ContainsNaN());
+
+		Char->SetConversationProtected(false);
+		Char->SetActorLocation(SafeTf.GetLocation(), false, nullptr, ETeleportType::TeleportPhysics);
+		for (int32 i = 0; i < 75 && Char->IsSpawnProtected(); ++i)
+		{
+			WorldWrapper.TickTestWorld(0.05f);
+		}
+		Char->TakeDamage(10000.f, FDamageEvent(), nullptr, nullptr);
+		TestFalse(FString::Printf(TEXT("Real death downs player during %s"), *QDef.Id.ToString()), Char->IsAlive());
+		TestTrue(FString::Printf(TEXT("Real rescue stand-up revives player during %s"), *QDef.Id.ToString()),
+			StandUpViaRealRescue(Char));
+		TestTrue(FString::Printf(TEXT("Quest %s remains active after real death and stand-up"), *QDef.Id.ToString()),
+			QuestSys->IsQuestActiveForPlayer(Key, QDef.Id));
+
+		if (SaveSys)
+		{
+			SaveSys->DeleteProfile(EOutpostProfileMode::Offline);
+			TestTrue(FString::Printf(TEXT("Save progress after death+standup in %s"), *QDef.Id.ToString()),
+				QuestSys->SavePlayerProgressToSaveSubsystem(Key));
+			QuestSys->ResetAllProgress();
+			DialogSys->ResetDialogState();
+			TestTrue(FString::Printf(TEXT("Load profile from disk for %s"), *QDef.Id.ToString()),
+				SaveSys->LoadProfile(EOutpostProfileMode::Offline));
+			TestTrue(FString::Printf(TEXT("Restore quest progress after reload in %s"), *QDef.Id.ToString()),
+				QuestSys->LoadPlayerProgressFromSaveSubsystem(Key, false));
+			TestTrue(FString::Printf(TEXT("Quest %s still active after save+reload"), *QDef.Id.ToString()),
+				QuestSys->IsQuestActiveForPlayer(Key, QDef.Id));
+		}
 	}
 
 	// 2. Paper walkthrough Fix P1: Dying during H7 Patience pause (h7_take_patience) MUST NOT revert wave back to Stage 0!
 	QuestSys->ResetAllProgress();
 	DialogSys->ResetDialogState();
+	Char->SetConversationProtected(false);
+	Char->SetActorLocation(FVector(-3800.f, -4500.f, 100.f), false, nullptr, ETeleportType::TeleportPhysics);
 	TestTrue(TEXT("Jump to h7_great_wave"), QuestSys->JumpToQuest(TEXT("h7_great_wave"), Key, false));
-	// Advance to h7_take_patience (Stage 1 finished, wave waiting for resume).
-	TestTrue(TEXT("Complete h7_hold_gate"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	// Genuinely complete Stage 0 + Stage 1 of the Great Wave (no CompleteCurrentObjective shortcut!).
+	const int32 WalkthroughWaveKills = CompleteH7HoldGateGenuinely();
+	TestTrue(TEXT("Defeated real wave enemies to reach Patience pause"), WalkthroughWaveKills > 0);
 	if (SaveSys)
 	{
 		TestTrue(TEXT("Save at h7_take_patience"), QuestSys->SavePlayerProgressToSaveSubsystem(Key));
@@ -2508,12 +2614,9 @@ bool FOutpostQuestSoloDeathAndReloadWalkthroughTest::RunTest(const FString& Para
 		TestTrue(TEXT("Downed quit saved valid safe world place"), SavedPlace.bHasSavedPosition);
 		TestTrue(TEXT("Downed quit saved H7 shrine checkpoint (Z >= 0), NOT cave Z=-2600"), SavedPlace.PositionCm.Z >= 0.f);
 	}
-	// Let automatic respawn bring player back cleanly.
-	for (int32 i = 0; i < 20 && !Char->IsAlive(); ++i)
-	{
-		WorldWrapper.TickTestWorld(0.25f);
-	}
-	TestTrue(TEXT("Player respawned alive"), Char->IsAlive());
+	// Stand back up via real rescue drone before proceeding to H8.
+	Char->SetActorLocation(FVector(1400.f, 1400.f, 200.f), false, nullptr, ETeleportType::TeleportPhysics);
+	TestTrue(TEXT("Player stood back up alive via rescue drone"), StandUpViaRealRescue(Char));
 
 	// 4. Paper walkthrough Fix P3: Solo death during Brood Mother resets boss cleanly without losing quest progress!
 	QuestSys->ResetAllProgress();
@@ -2557,9 +2660,13 @@ bool FOutpostQuestSoloDeathAndReloadWalkthroughTest::RunTest(const FString& Para
 	}
 	for (int32 i = 0; i < 20 && !Char->IsAlive(); ++i)
 	{
-		WorldWrapper.TickTestWorld(0.25f);
+		WorldWrapper.TickTestWorld(0.1f);
 	}
-	TestTrue(TEXT("Solo player respawned at H8 airlock"), Char->IsAlive() && Char->GetActorLocation().Z > -600.f);
+	// Review 28441c8 Finding 4: Verify Brood Mother wipe stands player up at fixed Brood Mother entrance (-4650, 1800, -2504), NOT Z > -600!
+	TestTrue(TEXT("Solo player respawned alive at fixed Brood Mother entrance (Z ~ -2504)"),
+		Char->IsAlive()
+		&& FMath::IsNearlyEqual(Char->GetActorLocation().Z, -2504.f, 80.f)
+		&& FVector::Dist2D(Char->GetActorLocation(), FVector(-4650.f, 1800.f, -2504.f)) < 300.f);
 
 	// 5. Paper walkthrough Fix P5: Walking > 12 m away during H2-14 SafeConversation cleanly ends it so later dialogs never hang!
 	QuestSys->ResetAllProgress();
@@ -2637,9 +2744,27 @@ bool FOutpostQuestReviewRound4Findings1To3Test::RunTest(const FString& Parameter
 	QuestSys->RegisterOrRestorePlayer(Key, 0);
 
 	// --- Finding 1a: Dying during H7 Patience pause preserves bWaitingForResume and does NOT revert to Stage 0 ---
+	// Review 28441c8 Finding 4: Genuinely clear Great Wave Stage 0 + Stage 1 (no CompleteCurrentObjective shortcut!).
 	TestTrue(TEXT("Jump to h7_great_wave"), QuestSys->JumpToQuest(TEXT("h7_great_wave"), Key, false));
-	TestTrue(TEXT("Complete h7_hold_gate to enter Patience pause"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
-	QuestSys->Tick(0.1f);
+	int32 GenuineWaveKills = 0;
+	for (int32 Guard = 0; Guard < 600 && !QuestSys->GetWaveState().bWaitingForResume; ++Guard)
+	{
+		QuestSys->Tick(0.25f);
+		for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
+		{
+			AOutpostEnemy* E = *It;
+			if (E && E->IsAlive() && !E->GetQuestEnemyTag().IsNone())
+			{
+				E->RecordDamageContributor(Char);
+				E->ApplyHit(0, E->GetMaxHealth() + 500.f, FVector::ForwardVector, 10.f);
+				if (!E->IsAlive())
+				{
+					GenuineWaveKills++;
+				}
+			}
+		}
+	}
+	TestTrue(TEXT("Genuine Great Wave defense defeated wave enemies (> 0)"), GenuineWaveKills > 0);
 	const int32 PauseStageBeforeDeath = QuestSys->GetWaveState().CurrentStageIndex;
 	TestTrue(TEXT("Wave is paused waiting for Patience"), QuestSys->GetWaveState().bActive && QuestSys->GetWaveState().bWaitingForResume);
 
@@ -3338,29 +3463,28 @@ bool FOutpostQuestReview28441c8ImportAndResetTest::RunTest(const FString& Parame
 
 	// --- Finding 2a: ImportPlayerQuestSave at H2 Porter -> load exact same snapshot TWICE => exact 1 Porter + 3 adds! ---
 	QuestSys->ResetAllProgress();
-	TestTrue(TEXT("Jump to h2_power_depot"), QuestSys->JumpToQuest(TEXT("h2_power_depot"), Key, false));
-	TestTrue(TEXT("Complete h2_enter_depot"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
-	TestTrue(TEXT("Complete h2_clear_depot"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
-	TestTrue(TEXT("Complete h2_find_switch"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	TestTrue(TEXT("Jump to h2_lower_level"), QuestSys->JumpToQuest(TEXT("h2_lower_level"), Key, false));
+	TestTrue(TEXT("Complete h2_talk_garrity"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	TestTrue(TEXT("Complete h2_clear_rooms"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
 	FOutpostPlayerQuestSaveData PorterSave;
 	TestTrue(TEXT("Export Porter checkpoint save"), QuestSys->ExportPlayerQuestSave(Key, PorterSave));
 
 	QuestSys->ResetAllProgress();
-	TestEqual(TEXT("Zero Porters after reset"), CountLivingByTag(FName(TEXT("Enemy.H2.Porter"))), 0);
+	TestEqual(TEXT("Zero Porters after reset"), CountLivingByTag(FName(TEXT("Enemy.Miniboss.Porter"))), 0);
 	TestEqual(TEXT("Zero Porter adds after reset"), CountLivingByTag(FName(TEXT("Enemy.H2.PorterAdds"))), 0);
 
 	TestTrue(TEXT("First ImportPlayerQuestSave at Porter"), QuestSys->ImportPlayerQuestSave(PorterSave, true));
-	TestEqual(TEXT("Exact 1 Porter after first import"), CountLivingByTag(FName(TEXT("Enemy.H2.Porter"))), 1);
+	TestEqual(TEXT("Exact 1 Porter after first import"), CountLivingByTag(FName(TEXT("Enemy.Miniboss.Porter"))), 1);
 	TestEqual(TEXT("Exact 3 Porter adds after first import"), CountLivingByTag(FName(TEXT("Enemy.H2.PorterAdds"))), 3);
 
 	TestTrue(TEXT("Second ImportPlayerQuestSave of SAME Porter snapshot"), QuestSys->ImportPlayerQuestSave(PorterSave, true));
-	TestEqual(TEXT("Still exact 1 Porter after double import"), CountLivingByTag(FName(TEXT("Enemy.H2.Porter"))), 1);
+	TestEqual(TEXT("Still exact 1 Porter after double import"), CountLivingByTag(FName(TEXT("Enemy.Miniboss.Porter"))), 1);
 	TestEqual(TEXT("Still exact 3 Porter adds after double import"), CountLivingByTag(FName(TEXT("Enemy.H2.PorterAdds"))), 3);
 
 	// --- Finding 2b: ImportPlayerQuestSave at H8 shaft -> load exact same snapshot TWICE => exact 4 runners + 1 spitter! ---
 	QuestSys->ResetAllProgress();
-	TestTrue(TEXT("Jump to h8_broodmother"), QuestSys->JumpToQuest(TEXT("h8_broodmother"), Key, false));
-	TestTrue(TEXT("Complete h8_floor_collapse"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	TestTrue(TEXT("Jump to h8_down_into_nest"), QuestSys->JumpToQuest(TEXT("h8_down_into_nest"), Key, false));
+	TestTrue(TEXT("Complete h8_enter_nest"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
 	FOutpostPlayerQuestSaveData ShaftSave;
 	TestTrue(TEXT("Export H8 shaft checkpoint save"), QuestSys->ExportPlayerQuestSave(Key, ShaftSave));
 
