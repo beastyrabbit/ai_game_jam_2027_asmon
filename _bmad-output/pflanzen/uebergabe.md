@@ -30,7 +30,7 @@ Für die Nordzufahrt selbst liegt bisher kein Nutzerurteil vor.
 
 Die vollständige Knoten-Anleitung für Bau & Test (`Stelze` mit `Col` Vertex Color für gedecktes dreifarbiges Rindenritzen-Moos + samtiges Mikro-Relief, `Falte_Unten` für die rotbraune Unterseite auf der bestehenden `Atlas`-Karte sowie `Kanne` mit erhöhtem Durchlicht) steht zentral im Abschnitt **Nordzufahrt 05** der [Einbauanleitung](einbau.md#nordzufahrt-05--unreal-materialverdrahtung-col--falte_unten) (verlinkt aus [einbau-kernwald.md](einbau-kernwald.md)).
 
-Die Verzeichnisse der beiden Bruchstellenfassungen, der Größenprobe, aller fünf Nordzufahrten sowie der separaten Einzelprobe zu Punkt 1 und 2 bleiben als getrennte lokale Sicherungen erhalten. Die hochaufgelöste fünfte Quelle heißt `Quelle.blend` (`11` Meshes, `25` gepackte Karten, `3.360.843` Dreiecke). Der Arbeitsbaum enthält die [Importliste](../../art-source/export/plants/nord/Nord.json) (Stand 04, vor Freigabe von Probe 05 unverändert) sowie die 16 kompakten WebP-Vorschauen (`Nordtor05-*.webp`, zusammen `2,38 MB`). Die großen Quellen und Testarchive bleiben lokal.
+Die Verzeichnisse der beiden Bruchstellenfassungen, der Größenprobe, aller fünf Nordzufahrten sowie der separaten Einzelprobe zu Punkt 1 und 2 bleiben als getrennte lokale Sicherungen erhalten. Die hochaufgelöste fünfte Quelle heißt `Quelle.blend` (`11` Meshes, `25` gepackte Karten, `3.360.843` Dreiecke). Der Arbeitsbaum enthält die freigegebene [Importliste](../../art-source/export/plants/nord/Nord.json) (Stand Nordzufahrt 05: 51 FBX + 25 Karten, `92,16 MB`) sowie die 16 kompakten WebP-Vorschauen (`Nordtor05-*.webp`, zusammen `2,38 MB`). Die großen Quellen und Testarchive bleiben lokal.
 
 ## Werkzeugkette
 
