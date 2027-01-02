@@ -114,6 +114,19 @@ for i, (lod, parts) in enumerate(spec["lods"].items()):
             and ob.vertex_groups[v.groups[0].group].name == bone
             for v in ob.data.vertices
         )
+        if "story_switch" in spec and bone == "stock":
+            tag = spec["story_switch"]["material"]
+            faces = [
+                f
+                for f in ob.data.polygons
+                if ob.data.materials[f.material_index].name.split(".")[0] == tag
+            ]
+            assert faces, lod
+            vertices = np.array(
+                [ob.data.vertices[v].co[:] for f in faces for v in f.vertices]
+            )
+            assert np.ptp(vertices[:, 2]) > 1.5 and np.ptp(vertices[:, 0]) < 0.9
+            report.setdefault("eighth_faces", {})[lod] = len(faces)
         geom = fit.geometry(ob)
         level[bone if not ob.name.startswith("Ammo_") else "display"] = (ob, geom)
         overlaps = sum(len(region.overlap(geom)) for region in regions)

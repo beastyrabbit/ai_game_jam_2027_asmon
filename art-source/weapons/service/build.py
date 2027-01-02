@@ -31,7 +31,25 @@ for key in arsenal.FINISH:
     mats.append(bpy.data.materials.new(f"part{key}"))
 wear = patina.scratches(out)
 used = sorted({o["mat"] for group in prop.groups.values() for o in group})
+if "story_switch" in config.extras:
+    patina.tiles[arsenal.LIGHT] = patina.tiles[h.EDGE]
 library = {k: patina.material(k, wear) for k in used}
+if "story_switch" in config.extras:
+    switch = config.extras["story_switch"]
+    mat = library[arsenal.LIGHT]
+    mat.name = switch["material"]
+    tree = mat.node_tree
+    value = tree.nodes.new("ShaderNodeValue")
+    value.name = value.label = switch["parameter"]
+    value.outputs[0].default_value = switch["default"]
+    value.location = (500, -900)
+    step = tree.nodes.new("ShaderNodeMath")
+    step.operation = "GREATER_THAN"
+    step.inputs[1].default_value = 7.5
+    step.location = (730, -900)
+    tree.links.new(value.outputs[0], step.inputs[0])
+    bs = next(n for n in tree.nodes if n.type == "BSDF_PRINCIPLED")
+    tree.links.new(step.outputs[0], bs.inputs["Alpha"])
 pieces = []
 by_bone = {}
 for label, objs in prop.groups.items():

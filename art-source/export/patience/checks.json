@@ -9,9 +9,14 @@
       47.7197
     ]
   },
+  "eighth_faces": {
+    "LOD0": 6,
+    "LOD1": 6,
+    "LOD2": 1
+  },
   "watchbill_plate_penetration_cm": {
-    "Patience_Sight": 1.85,
-    "Patience_Body": 0.19
+    "Patience_Body": 0.19,
+    "Patience_Sight": 1.85
   },
   "aim_intersections": {},
   "socket_surface_cm": {

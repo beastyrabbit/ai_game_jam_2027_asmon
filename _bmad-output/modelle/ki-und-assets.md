@@ -175,3 +175,7 @@ OpenAI Codex (gpt-6.3-astra), Blender 5.2.1, Python und NumPy für die Ausarbeit
 ## Schleuse · Entwurf 04 für H2
 
 OpenAI Codex (gpt-6.3-astra), Python, NumPy und Blender 5.2.1 für die Ausarbeitung des eigenen Entwurfs 04, Kassette, Vordergriff, Bewegungen, Anschlüsse, Oberflächen, Prüfung und Dokumentation. Eigene Werkzeuge und Abriebmaske von Patience, Stock01-Kacheln und Spares Rüstung Set 01 wiederverwendet. Cycles, FFmpeg und cwebp für Ansichten und Sichtprüfung. Keine neuen fremden Assets oder Bildanfragen.
+
+## Patience · siebte und achte Kerbe
+
+OpenAI Codex (gpt-6.3-astra), Python und Blender 5.2.1 für die einzelne Kerbenreihe mit schaltbarer achter Kerbe, Prüfung in allen drei Stufen und Vergleich mit Cycles und cwebp. Sonst derselbe eigene Entwurf und dieselben Materialien.

@@ -8,7 +8,7 @@
       "Patience_Trigger": 204,
       "Patience_Sight": 584,
       "Patience_Jacket": 4808,
-      "Patience_Stock": 3432,
+      "Patience_Stock": 2944,
       "Patience_Brake": 808,
       "Ammo_Patience": 4
     },
@@ -19,7 +19,7 @@
       "Patience_Trigger_LOD1": 100,
       "Patience_Sight_LOD1": 286,
       "Patience_Jacket_LOD1": 2356,
-      "Patience_Stock_LOD1": 1682,
+      "Patience_Stock_LOD1": 1442,
       "Patience_Brake_LOD1": 396,
       "Ammo_Patience_LOD1": 4
     },
@@ -30,7 +30,7 @@
       "Patience_Trigger_LOD2": 36,
       "Patience_Sight_LOD2": 104,
       "Patience_Jacket_LOD2": 864,
-      "Patience_Stock_LOD2": 602,
+      "Patience_Stock_LOD2": 521,
       "Patience_Brake_LOD2": 144,
       "Ammo_Patience_LOD2": 4
     }
@@ -370,6 +370,14 @@
           1.29,
           1.29
         ]
+      },
+      "M_Patience_Eighth": {
+        "tile": "Steel",
+        "tint": [
+          1.94,
+          1.94,
+          1.94
+        ]
       }
     }
   },
@@ -377,6 +385,12 @@
     7,
     8
   ],
+  "story_switch": {
+    "parameter": "StoryMarks",
+    "default": 7,
+    "material": "M_Patience_Eighth",
+    "opacity_mask": "StoryMarks > 7.5"
+  },
   "payload": [
     1,
     0,
@@ -400,14 +414,14 @@
   "files_bytes": {
     "AS_Patience_Fire.fbx": 64956,
     "AS_Patience_Reload.fbx": 104972,
-    "SK_Patience.fbx": 1173228,
-    "SK_Patience_LOD1.fbx": 915772,
-    "SK_Patience_LOD2.fbx": 473148
+    "SK_Patience.fbx": 1149468,
+    "SK_Patience_LOD1.fbx": 902620,
+    "SK_Patience_LOD2.fbx": 467996
   },
   "triangles": {
-    "LOD0": 28728,
-    "LOD1": 14078,
-    "LOD2": 5112
+    "LOD0": 28240,
+    "LOD1": 13838,
+    "LOD2": 5031
   },
-  "bytes_fbx": 2732076
+  "bytes_fbx": 2690012
 }

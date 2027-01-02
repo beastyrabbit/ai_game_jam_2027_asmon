@@ -15,6 +15,7 @@ run_blender "$here/check.py" -- "$slug" "$out"
 run_blender "$here/show.py" -- "$slug" "$out"
 views=(hero side detail change held player hands)
 if [[ "$slug" == schleuse ]]; then views+=(pump); fi
+if [[ "$slug" == patience ]]; then views+=(eighth); fi
 for view in "${views[@]}"; do
     nice -n 15 cwebp -quiet -q 95 -metadata none "$out/$view.png" -o "$out/waffen-$slug-$view.webp"
 done

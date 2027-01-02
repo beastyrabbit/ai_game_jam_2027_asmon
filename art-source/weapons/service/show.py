@@ -61,6 +61,17 @@ render("side", center + V((0, 160, 1)), center, ortho=length * 1.105)
 render("hero", center + V((89, 135, 45)), center, lens=51 if slug == "patience" else 60)
 detail = V((-12, 0, 6)) if slug == "patience" else V((-13, 0, 3))
 render("detail", detail + V((11, 48, 9)), detail, lens=54)
+if "story_switch" in spec:
+    mark = spec["story_switch"]
+    control = (
+        bpy.data.materials[mark["material"]]
+        .node_tree.nodes[mark["parameter"]]
+        .outputs[0]
+    )
+    assert control.default_value == 7
+    control.default_value = 8
+    render("eighth", detail + V((11, 48, 9)), detail, lens=54)
+    control.default_value = 7
 rigkit.play(arm, bpy.data.actions["Reload"])
 scene.frame_set(round(spec["animation"]["events_seconds"]["Reload"]["exchange"] * 30))
 fill.default_value = 0
