@@ -1677,6 +1677,13 @@ void AOutpostEnemy::Activate(int32 DefIndex, const FVector& Location)
 	QuestEnemyTag = NAME_None;
 	LastKillingWeaponDefId = NAME_None;
 	SoulValue = 0;
+	bSuppressLootAndSoul = false;
+	EliteTraits = FOutpostEnemyEliteTraits();
+	bLastShotBlockedByBackShield = false;
+	HighPitchTelegraphCount = 0;
+	FleeCount = 0;
+	FleeUntilTime = -100.0;
+	FleeInvulnUntilTime = -100.0;
 	bLastHitByNpc = false;
 	bHasWaveGoal = false;
 	WaveGoal = FVector::ZeroVector;
@@ -1784,6 +1791,41 @@ void AOutpostEnemy::SetHomeLocation(const FVector& InHomeLocation)
 {
 	HomeLocation = InHomeLocation;
 	ResetProgressTracker();
+}
+
+void AOutpostEnemy::ApplyEliteTraits(const FOutpostEnemyEliteTraits& InTraits)
+{
+	EliteTraits = InTraits;
+	bLastShotBlockedByBackShield = false;
+	HighPitchTelegraphCount = 0;
+	FleeCount = 0;
+	FleeUntilTime = -100.0;
+	FleeInvulnUntilTime = -100.0;
+	// Placeholder visual cue for Old Tin's church shield on its back until dedicated 3D asset exists.
+	if (EliteTraits.bHasBackShield && Parts.IsValidIndex(FirstPlate + 2) && Parts[FirstPlate + 2].Mesh)
+	{
+		OutpostShapes::SetColor(Parts[FirstPlate + 2].Mesh, FLinearColor(0.82f, 0.66f, 0.22f));
+	}
+}
+
+bool AOutpostEnemy::IsFleeing() const
+{
+	if (State.bDead || FleeCount <= 0)
+	{
+		return false;
+	}
+	const double Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
+	return Now < FleeUntilTime;
+}
+
+void AOutpostEnemy::UpdateFleeState(double Now)
+{
+	if (State.bInvulnerable && FleeInvulnUntilTime > 0.0 && Now >= FleeInvulnUntilTime)
+	{
+		FleeInvulnUntilTime = -100.0;
+		State.bInvulnerable = false;
+		ForceNetUpdate();
+	}
 }
 
 void AOutpostEnemy::ApplyStatOverrides(float InHealth, float InScale, float InSpeed, float InAttackDamage, float InAttackRange)
@@ -1942,7 +1984,7 @@ bool AOutpostEnemy::CanReviveNow() const
 
 bool AOutpostEnemy::CanBeRevived() const
 {
-	if (IsBoss() || Def().Role.Equals(TEXT("boss_egg"), ESearchCase::IgnoreCase))
+	if (IsBoss() || IsBroodEgg() || IsRangeTarget())
 	{
 		return false;
 	}
@@ -2066,18 +2108,59 @@ void AOutpostEnemy::CancelReviveChannel()
 
 bool AOutpostEnemy::ApplyHit(int32 Part, float Damage, const FVector& Direction, float Knockback, APawn* Attacker, int64 WeaponInstanceId)
 {
+	const double HitNow = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
+	UpdateFleeState(HitNow);
 	if (State.bDead || State.bInvulnerable || Damage <= 0.f)
 	{
 		return false;
 	}
+	const bool bRangeTgt = IsRangeTarget();
 	const bool bActiveBoss = Boss && Boss->IsActiveBoss();
-	const float AdjustedDamage = bActiveBoss ? Boss->ModifyIncomingDamage(Part, Damage, Direction) : Damage;
+	float AdjustedDamage = bActiveBoss ? Boss->ModifyIncomingDamage(Part, Damage, Direction) : Damage;
+
+	// N39 Old Tin trait: church shield mounted on back deflects rear shots.
+	bLastShotBlockedByBackShield = false;
+	if (EliteTraits.bHasBackShield && !bRangeTgt && !Direction.IsNearlyZero())
+	{
+		const FVector Facing2D = GetActorForwardVector().GetSafeNormal2D();
+		const FVector ShotDir2D = Direction.GetSafeNormal2D();
+		if (!Facing2D.IsNearlyZero() && !ShotDir2D.IsNearlyZero() && FVector::DotProduct(Facing2D, ShotDir2D) > 0.35f)
+		{
+			AdjustedDamage *= 0.25f;
+			bLastShotBlockedByBackShield = true;
+		}
+	}
+
 	const FOutpostEnemyState Old = State;
 	State.LastHitDirection = Direction;
-	bAlerted = true;
+	bAlerted = !bRangeTgt;
 	NextTargetScanTime = 0.0;
 	const float EffectiveDamage = FMath::Min(AdjustedDamage, FMath::Max(0.f, State.Health));
 	State.Health -= AdjustedDamage;
+
+	// N39 Nine Lives trait: flees MaxFleeCount (3) times at evenly spaced health thresholds before it can finally fall.
+	bool bTriggeredFlee = false;
+	if (HasAuthority() && !bRangeTgt && EliteTraits.MaxFleeCount > 0 && FleeCount < EliteTraits.MaxFleeCount)
+	{
+		const float MaxHp = FMath::Max(1.f, GetMaxHealth());
+		const float ThresholdFrac = static_cast<float>(EliteTraits.MaxFleeCount - FleeCount)
+			/ static_cast<float>(EliteTraits.MaxFleeCount + 1);
+		const float ThresholdHp = FMath::Max(1.f, MaxHp * ThresholdFrac);
+		if (State.Health <= ThresholdHp)
+		{
+			State.Health = ThresholdHp;
+			FleeCount++;
+			FleeUntilTime = HitNow + 2.2;
+			FleeInvulnUntilTime = HitNow + 0.65;
+			State.bInvulnerable = true;
+			bTriggeredFlee = true;
+			CancelReviveChannel();
+			SetClaimedTarget(nullptr);
+			UE_LOG(LogTemp, Display, TEXT("outpost.Enemy: '%s' triggered flee %d/%d at %.0f HP"),
+				*GetName(), FleeCount, EliteTraits.MaxFleeCount, State.Health);
+		}
+	}
+
 	// Track ONLY accepted damage on vulnerable enemies, keyed per player and weapon instance ID.
 	if (HasAuthority() && Attacker && EffectiveDamage > 0.f)
 	{
@@ -2090,8 +2173,14 @@ bool AOutpostEnemy::ApplyHit(int32 Part, float Damage, const FVector& Direction,
 		if (AOutpostPlayerState* PS = AOutpostPlayerState::FromPawn(Attacker))
 		{
 			bLastHitByNpc = false;
-			PS->NotifyCombatActivity();
-			DamageByPlayerAndWeapon.FindOrAdd(PS).FindOrAdd(WeaponInstanceId) += EffectiveDamage;
+			if (!bRangeTgt)
+			{
+				PS->NotifyCombatActivity();
+			}
+			if (!IsLootAndSoulSuppressed())
+			{
+				DamageByPlayerAndWeapon.FindOrAdd(PS).FindOrAdd(WeaponInstanceId) += EffectiveDamage;
+			}
 			if (const UOutpostInventoryComponent* Inv = PS->GetInventory())
 			{
 				if (WeaponInstanceId > 0)
@@ -2124,7 +2213,7 @@ bool AOutpostEnemy::ApplyHit(int32 Part, float Damage, const FVector& Direction,
 	{
 		Boss->NotifyBossHit(Part, AdjustedDamage, Direction);
 	}
-	else if (IsBreakablePart(Part) && Part >= 0 && Part < PartCount && PartHealth[Part] > 0.f)
+	else if (!bRangeTgt && IsBreakablePart(Part) && Part >= 0 && Part < PartCount && PartHealth[Part] > 0.f)
 	{
 		PartHealth[Part] -= AdjustedDamage;
 		if (PartHealth[Part] <= 0.f)
@@ -2141,8 +2230,8 @@ bool AOutpostEnemy::ApplyHit(int32 Part, float Damage, const FVector& Direction,
 			}
 		}
 	}
-	const double Now = GetWorld()->GetTimeSeconds();
-	if (!bActiveBoss)
+	const double Now = HitNow;
+	if (!bActiveBoss && !bRangeTgt && !bTriggeredFlee)
 	{
 		GetCharacterMovement()->AddImpulse(FVector(Direction.X, Direction.Y, 0) * Knockback / GetEffectiveScale(), true);
 		StaggeredUntil = Now + (bAccessoryJustBroke ? 0.45 : IsWeakspot(Part) ? 0.25 : 0.08);
@@ -2173,6 +2262,10 @@ bool AOutpostEnemy::ApplyHit(int32 Part, float Damage, const FVector& Direction,
 			State.EggTerminalServerTime = GetSharedEnemyServerTime(GetWorld());
 			State.bDismembered = true;
 		}
+		else if (bRangeTgt)
+		{
+			State.bDismembered = true;
+		}
 		else
 		{
 			const int32 BrokenLimbs = OutpostEnemyRules::CountBrokenLimbs(State.BrokenParts, FirstPlate, PartCount);
@@ -2192,7 +2285,8 @@ bool AOutpostEnemy::ApplyHit(int32 Part, float Damage, const FVector& Direction,
 
 			// Grant FULL kill soul (using GetSoulValue() single source of truth, incl. quests.json soulValue)
 			// to EVERY participating player on the weapon that dealt their highest damage, plus personal loot.
-			if (!WasKilledByNpcOnly())
+			// Range targets and repeat-suppressed elite spawns never grant soul or loot (anti-exploit).
+			if (!WasKilledByNpcOnly() && !IsLootAndSoulSuppressed())
 			{
 				const int32 EnemyLevel = 1 + static_cast<int32>(State.DefIndex) * 2;
 				const float RarityBonus = State.DefIndex > 0 ? 1.0f : 0.f;
@@ -2939,12 +3033,34 @@ void AOutpostEnemy::Think(float DeltaSeconds)
 		Boss->ServerTickBoss(DeltaSeconds);
 		return;
 	}
-	if (Def().Role.Equals(TEXT("boss_egg"), ESearchCase::IgnoreCase))
+	if (IsBroodEgg() || IsRangeTarget())
 	{
 		return;
 	}
 	UWorld* World = GetWorld();
 	const double Now = World->GetTimeSeconds();
+	UpdateFleeState(Now);
+	if (Now < FleeUntilTime)
+	{
+		// N39 Nine Lives: sprint away from the nearest player during each flee burst.
+		SetClaimedTarget(nullptr);
+		SetAwakeReplicated(true);
+		FVector AwayDir = -GetActorForwardVector().GetSafeNormal2D();
+		if (const AOutpostCharacter* Nearest = CachedNearestPlayer.Get(); Nearest && Nearest->IsAlive())
+		{
+			const FVector Delta = (GetActorLocation() - Nearest->GetActorLocation()).GetSafeNormal2D();
+			if (!Delta.IsNearlyZero())
+			{
+				AwayDir = Delta;
+			}
+		}
+		if (!AwayDir.IsNearlyZero())
+		{
+			SetActorRotation(FMath::RInterpTo(GetActorRotation(), AwayDir.Rotation(), DeltaSeconds, 12.f));
+			AddMovementInput(AwayDir, 1.f);
+		}
+		return;
+	}
 	if (State.bHatching)
 	{
 		if (Now < HatchEndServerTime)
@@ -3201,6 +3317,12 @@ void AOutpostEnemy::Think(float DeltaSeconds)
 		{
 			NextAttack = Now + Def().AttackInterval;
 			LastBiteTime = Now + Def().AttackWindup;
+			if (EliteTraits.bHighPitchAttackTelegraph)
+			{
+				HighPitchTelegraphCount++;
+				const FVector Loc = GetActorLocation();
+				UOutpostAudio::PlayCue(this, FName(TEXT("ui_quest_update")), &Loc, 0.9f, false);
+			}
 			if (AOutpostPlayerState* TargetPS = AOutpostPlayerState::FromPawn(Target))
 			{
 				TargetPS->NotifyCombatActivity();
@@ -3335,7 +3457,7 @@ bool AOutpostEnemy::ThinkShepherd(
 		{
 			ChannelTarget->ReviveFromShepherd(this);
 			CancelReviveChannel();
-			NextReviveTime = Now + static_cast<double>(FMath::Max(1.f, D.ReviveCooldown));
+			NextReviveTime = Now + static_cast<double>(FMath::Max(0.5f, GetEffectiveReviveCooldown()));
 		}
 		return true;
 	}
@@ -3376,7 +3498,7 @@ bool AOutpostEnemy::ThinkShepherd(
 		const FOutpostEnemyState Old = State;
 		State.ReviveTarget = BestCorpse;
 		BestCorpse->ActiveReviver = this;
-		ReviveCompleteTime = Now + static_cast<double>(FMath::Max(0.8f, D.ReviveSeconds));
+		ReviveCompleteTime = Now + static_cast<double>(FMath::Max(0.4f, GetEffectiveReviveSeconds()));
 		BrainState = EOutpostEnemyBrainState::Attacking;
 		ResetProgressTracker();
 		OnRep_State(Old);
@@ -3787,6 +3909,12 @@ uint32 AOutpostEnemy::TriggerDataAttack(const FOutpostAttackDef& AttackDef, AOut
 	const uint32 AttackId = AttackSys->StartAttackFromDef(this, AttackDef, Origin, Dir.IsNearlyZero() ? GetActorForwardVector() : Dir);
 	if (AttackId != 0)
 	{
+		if (EliteTraits.bHighPitchAttackTelegraph)
+		{
+			HighPitchTelegraphCount++;
+			const FVector TelegraphLoc = GetActorLocation();
+			UOutpostAudio::PlayCue(this, FName(TEXT("ui_quest_update")), &TelegraphLoc, 0.9f, false);
+		}
 		LastTriggeredAttackId = AttackId;
 		if (AOutpostPlayerState* TargetPS = AOutpostPlayerState::FromPawn(Target))
 		{
@@ -4102,6 +4230,10 @@ void AOutpostEnemy::Tick(float DeltaSeconds)
 	if (IsBroodEgg())
 	{
 		UpdateEggVisuals();
+		return;
+	}
+	if (IsRangeTarget())
+	{
 		return;
 	}
 	if (HasAuthority())

@@ -35,6 +35,8 @@ struct FOutpostDialogChoiceDef
 	UPROPERTY() FString LabelEn;
 	UPROPERTY() FString LabelDe;
 	UPROPERTY() FName GestureAnim = NAME_None;
+	/** Optional follow-up dialog trigger played only when the player selects this choice (e.g. "Ask" / "Nachfragen"). */
+	UPROPERTY() FString FollowUpTrigger;
 };
 
 /** One timed world scene-switch cue triggered when a line finishes (e.g. H9-11 -> h9_forbearance, h9_deep_kindness, h9_safe_arrival). */

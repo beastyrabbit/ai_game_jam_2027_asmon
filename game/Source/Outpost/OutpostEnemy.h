@@ -64,6 +64,27 @@ struct FOutpostEnemyState
 	UPROPERTY() TObjectPtr<AOutpostEnemy> ReviveTarget = nullptr;
 };
 
+/** Data-driven elite combat traits configured from quests.json (e.g. N39 Known Offenders). */
+struct FOutpostEnemyEliteTraits
+{
+	/** Reduces damage from shots striking the enemy's back (e.g. Old Tin carrying a church shield). */
+	bool bHasBackShield = false;
+	/** Plays a distinct high-pitched warning tone before every attack (e.g. The Choirboy). */
+	bool bHighPitchAttackTelegraph = false;
+	/** Faster shepherd revival channel time in seconds (<= 0 uses enemies.json default; e.g. Mother's Help). */
+	float OverrideReviveSeconds = 0.f;
+	/** Shorter shepherd revival cooldown in seconds (<= 0 uses enemies.json default). */
+	float OverrideReviveCooldown = 0.f;
+	/** Number of threshold flees before the enemy can finally fall (e.g. Nine Lives = 3). */
+	int32 MaxFleeCount = 0;
+
+	bool HasAnyTrait() const
+	{
+		return bHasBackShield || bHighPitchAttackTelegraph
+			|| OverrideReviveSeconds > 0.f || OverrideReviveCooldown > 0.f || MaxFleeCount > 0;
+	}
+};
+
 /** A creature that runs at the nearest player. Values come from enemies.json. */
 UCLASS()
 class AOutpostEnemy : public ACharacter
@@ -81,6 +102,8 @@ public:
 	void SetHomeLocation(const FVector& InHomeLocation);
 	void SetQuestEnemyTag(FName InTag);
 	void SetSoulValue(int32 InSoulValue) { SoulValue = FMath::Max(0, InSoulValue); }
+	void SetSuppressLootAndSoul(bool bSuppress) { bSuppressLootAndSoul = bSuppress; }
+	void ApplyEliteTraits(const FOutpostEnemyEliteTraits& InTraits);
 	void SetWaveGoal(const FVector& InWaveGoal) { WaveGoal = InWaveGoal; bHasWaveGoal = true; }
 	void ApplyStatOverrides(float InHealth, float InScale, float InSpeed, float InAttackDamage, float InAttackRange);
 	void RecordDamageContributor(AOutpostCharacter* Contributor);
@@ -120,6 +143,19 @@ public:
 	double GetHatchEndServerTime() const { return HatchEndServerTime; }
 	void TickHatchStateForTest(double SimulatedNow);
 	bool IsBroodEgg() const { return Def().Role.Equals(TEXT("boss_egg"), ESearchCase::IgnoreCase); }
+	bool IsRangeTarget() const { return Def().Role.Equals(TEXT("range_target"), ESearchCase::IgnoreCase); }
+	bool IsLootAndSoulSuppressed() const { return bSuppressLootAndSoul || IsRangeTarget(); }
+	bool HasBackShield() const { return EliteTraits.bHasBackShield; }
+	bool WasLastShotBlockedByBackShield() const { return bLastShotBlockedByBackShield; }
+	bool HasHighPitchAttackTelegraph() const { return EliteTraits.bHighPitchAttackTelegraph; }
+	int32 GetHighPitchTelegraphCount() const { return HighPitchTelegraphCount; }
+	float GetEffectiveReviveSeconds() const { return EliteTraits.OverrideReviveSeconds > 0.f ? EliteTraits.OverrideReviveSeconds : Def().ReviveSeconds; }
+	float GetEffectiveReviveCooldown() const { return EliteTraits.OverrideReviveCooldown > 0.f ? EliteTraits.OverrideReviveCooldown : Def().ReviveCooldown; }
+	int32 GetMaxFleeCount() const { return EliteTraits.MaxFleeCount; }
+	int32 GetFleeCount() const { return FleeCount; }
+	bool IsFleeing() const;
+	/** Clears expired Nine-Lives flee invulnerability window immediately (also called each Tick). */
+	void UpdateFleeState(double Now);
 	EOutpostEggState GetEggState() const { return State.EggState; }
 	double GetEggHatchServerTime() const { return State.EggHatchServerTime; }
 	double GetEggTerminalServerTime() const { return State.EggTerminalServerTime; }
@@ -406,6 +442,13 @@ private:
 	FName QuestEnemyTag = NAME_None;
 	FName LastKillingWeaponDefId = NAME_None;
 	int32 SoulValue = 0;
+	bool bSuppressLootAndSoul = false;
+	FOutpostEnemyEliteTraits EliteTraits;
+	bool bLastShotBlockedByBackShield = false;
+	int32 HighPitchTelegraphCount = 0;
+	int32 FleeCount = 0;
+	double FleeUntilTime = -100.0;
+	double FleeInvulnUntilTime = -100.0;
 	bool bLastHitByNpc = false;
 	bool bHasWaveGoal = false;
 	FVector WaveGoal = FVector::ZeroVector;

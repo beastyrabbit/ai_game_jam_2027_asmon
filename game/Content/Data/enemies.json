@@ -5220,6 +5220,122 @@
           }
         ]
       }
+    },
+    {
+      "id": "range_target",
+      "name": "Zielscheibe",
+      "health": 1,
+      "scale": 0.78,
+      "speed": 10,
+      "attackDamage": 1,
+      "attackRange": 50,
+      "attackWindup": 1.0,
+      "attackInterval": 2.0,
+      "plateColor": [
+        0.52,
+        0.48,
+        0.42
+      ],
+      "fleshColor": [
+        0.96,
+        0.68,
+        0.16
+      ],
+      "corpseSeconds": 0.25,
+      "role": "range_target",
+      "visualStyle": "beetle",
+      "accentColor": [
+        0.98,
+        0.82,
+        0.24
+      ],
+      "partOverrides": [
+        {
+          "part": 0,
+          "location": [0, 0, 12],
+          "rotation": [0, 0, 0],
+          "scale": [0.22, 0.95, 1.35],
+          "color": [0.58, 0.54, 0.46],
+          "visible": true
+        },
+        {
+          "part": 1,
+          "location": [14, 0, 18],
+          "rotation": [0, 0, 0],
+          "scale": [0.24, 0.44, 0.44],
+          "color": [0.98, 0.74, 0.16],
+          "visible": true
+        },
+        {
+          "part": 2,
+          "location": [0, 0, 0],
+          "rotation": [0, 0, 0],
+          "scale": [0.1, 0.1, 0.1],
+          "color": [],
+          "visible": false
+        },
+        {
+          "part": 3,
+          "location": [0, 0, 0],
+          "rotation": [0, 0, 0],
+          "scale": [0.1, 0.1, 0.1],
+          "color": [],
+          "visible": false
+        },
+        {
+          "part": 4,
+          "location": [0, 0, 0],
+          "rotation": [0, 0, 0],
+          "scale": [0.1, 0.1, 0.1],
+          "color": [],
+          "visible": false
+        },
+        {
+          "part": 5,
+          "location": [0, 0, 0],
+          "rotation": [0, 0, 0],
+          "scale": [0.1, 0.1, 0.1],
+          "color": [],
+          "visible": false
+        },
+        {
+          "part": 6,
+          "location": [0, 0, 0],
+          "rotation": [0, 0, 0],
+          "scale": [0.1, 0.1, 0.1],
+          "color": [],
+          "visible": false
+        },
+        {
+          "part": 7,
+          "location": [0, 0, 0],
+          "rotation": [0, 0, 0],
+          "scale": [0.1, 0.1, 0.1],
+          "color": [],
+          "visible": false
+        },
+        {
+          "part": 8,
+          "location": [0, 0, 0],
+          "rotation": [0, 0, 0],
+          "scale": [0.1, 0.1, 0.1],
+          "color": [],
+          "visible": false
+        }
+      ],
+      "attacks": [],
+      "preferredMinRange": 0,
+      "preferredMaxRange": 0,
+      "usesCover": false,
+      "shotsBeforeReposition": 0,
+      "canRevive": false,
+      "reviveRange": 0,
+      "reviveSeconds": 0,
+      "reviveCooldown": 0,
+      "hasWeakspotAccessory": false,
+      "accessoryHealth": 0,
+      "flankWeight": 0.0,
+      "dismemberDamage": 9999
     }
   ],
   "wave": {
