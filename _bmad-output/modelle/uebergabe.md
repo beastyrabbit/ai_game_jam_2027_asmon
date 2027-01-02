@@ -18,6 +18,60 @@ Wörtliche Rückmeldungen in zeitlicher Folge:
 
 > Wir wollen richtig geile Charaktere haben. Wir wollen richtig geilen Stoff haben und wir wollen richtig geile Haut haben, und, und, und, und, und, alles.
 
+## Stand am 2. Januar 2027 · Modulares Gewand-Paket für MetaHuman (`Ovid_Vestments_Kit`, <= 8 MB · Gemini Neon)
+
+Auf Entscheidung des Users wurden alle Arbeiten an Ovids eigenem Gesicht, Haut, Haaren, Augen und Händen gestoppt (der bisherige Stand `57b9966` unter `art-source/export/ovid-game/` sowie das lokale `Ovid_Master.blend` bleiben unverändert erhalten). Der neue Kopf und die Hände kommen künftig über MetaHuman.
+
+### 1. Modulare Aufteilung ohne verdeckten Körper (`art-source/export/ovid-vestments/`)
+
+Erzeugt durch `art-source/soldiers/ovid/VestmentsBuild/` (`common.py`, `step1_build_uv.py`, `step2_bake.py`, `step3_export_verify.py`, `step4_compare.py`) ohne verdeckten Körper, Kopf, Hände oder Haare:
+
+| Modul-FBX | Inhalt | Dreiecke | Tangentenfehler | Formverlust `p50 / p95` |
+| --- | --- | ---: | ---: | --- |
+| `SM_Ovid_Vestments.fbx` | Robe, Stola, Stehkragen, Brustsonne, Gürtel, Werkzeugtasche + Werkzeuge, Manschetten, Stiefel | 88.771 | `3,16e-6` | Gewand `0,034 / 0,395 mm` · Kragen `0,055 / 0,182 mm` · Manschetten `0,058 / 0,258 mm` · Tasche `0,006 / 0,108 mm` |
+| `SM_Ovid_Crown.fbx` | Fächerkrone, Stirnreif, Schweißband, Nackenbänder (starr an MetaHuman `head`) | 7.418 | `3,28e-7` | Krone `0,018 / 0,298 mm` |
+| `SM_Ovid_Censer.fbx` | Messing-Rauchgefäß, Ketten, Quergriff mit Beschlägen (an MetaHuman `hand_r`) | 13.585 | `2,66e-7` | Rauchgefäß `0,034 / 0,218 mm` |
+| **Gesamt (1 gemeinsamer Atlas)** | **3 Module, 0 verdeckte Körperflächen** | **109.774** | **`<= 3,16e-6`** (`< 1e-4`) | **0 UV-Überlappungen über alle 3 Module**, `max_reimport_error = 0,0`, `stretch_max <= 1,875` |
+
+### 2. Vermessene Anschlüsse für fremden Körper / MetaHuman (`art-source/export/ovid-vestments/Interfaces.json`)
+
+Koordinatensystem: Zentimeter, `+X` vorn, `+Y` links der Figur, `+Z` oben, Boden `Z = 0,0 cm`. Alle Öffnungen sind innen offen geprüft (keine Deckflächen im Weg):
+
+| Anschluss | Mitte `(X, Y, Z)` cm | Höhe `Z` cm | Innenumfang | Innenmaß (Haupt × Neben) | Hinweis |
+| --- | --- | --- | ---: | --- | --- |
+| **Stehkragen oben** (`collar_top_opening`) | `(0,58, 0,01, 163,74)` | `162,47 .. 165,15` | **52,43 cm** | `16,78 × 16,44 cm` | Offen nach oben für Hals/Kopf |
+| **Stehkragen Basis** (`collar_base_opening`) | `(1,14, 0,01, 158,92)` | `156,00 .. 160,27` | **55,88 cm** | `17,76 × 17,64 cm` | Schulteransatz |
+| **Kronenband** (`crown_band_opening`) | `(0,08, 0,00, 180,07)` | `178,40 .. 181,84` | **57,39 cm** | `18,93 × 17,46 cm` | Bandhöhe `3,44 cm`, innen offen, `head`-Socket |
+| **Ärmelöffnung rechts** (`cuff_right_opening`) | `(16,49, -39,32, 110,15)` | `107,14 .. 113,08` | **33,23 cm** | `11,43 × 9,82 cm` | Futtertiefe `16,65 cm`, Achse `(0,406, 0,0, -0,914)` |
+| **Ärmelöffnung links** (`cuff_left_opening`) | `(9,25, 30,13, 106,53)` | `103,57 .. 109,06` | **33,04 cm** | `10,64 × 10,32 cm` | Futtertiefe `18,50 cm`, Achse `(0,406, 0,0, -0,914)` |
+| **Rauchgefäß-Griff** (`censer_grip`) | `(22,94, -37,10, 98,43)` | `98,43` | Länge **16,60 cm** | Ø **2,15 cm** | Griffachse `(0,958, 0,0, 0,287)`, `hand_r`-Socket |
+
+### 3. Karten-Layout & reale Unreal-Größenrechnung (`<= 8 MB`, BC1/BC4/BC5 + volle Mips + kompaktes Netz, Deflate-9)
+
+Alle 3 Module teilen einen einzigen Textursatz ohne separate `CT`-Karte; die Normalenkarte liegt direkt in **DirectX `-Y` (`MikkTSpace`, `invert_green_in_Unreal: false`)** vor. Alle Zahlen stehen reproduzierbar in `art-source/export/ovid-vestments/Checks.json`:
+
+| Bestandteil | Auflösung / Format | BC + volle Mips + Deflate-9 | Rohdateien im Repo |
+| --- | --- | ---: | ---: |
+| Kompaktes Netz (alle 3 Module, 109.774 Tris) | Pos f32, Nrm/Tan i8×4, UV f16×2, Idx u32 | **3,034 MB** | 4,07 MB (3 FBX) |
+| `Ovid_Vestments_Base.png` | 2048 × 2048 sRGB → **BC1** | **1,503 MB** | 4,55 MB |
+| `Ovid_Vestments_Normal.png` | 1024 × 1024 DirectX `-Y` → **BC5** | **1,108 MB** | 1,17 MB |
+| `Ovid_Vestments_ORM.png` | 1024 × 1024 (R=AO, G=Rough, B=Metal) → **BC1** | **0,481 MB** | 1,72 MB |
+| **Ovid-Anteil allein (Netz + 3 Karten)** | | **6,13 MB** | 11,51 MB |
+| 5 gemeinsame Detailkarten (`shared/*.png`) | je 512 × 512 linear Height → **BC4** (Seide, Leinen, Leder, Metall, Emaille – figurenübergreifend geteilt) | **0,860 MB** | 1,20 MB |
+| **Gesamt inkl. aller 5 geteilten Detailkarten** | **Limit <= 8,0 MB** | **6,99 MB** | **12,73 MB** |
+
+Variantenvergleich (inkl. Netz + aller 5 Detailkarten, real BC+Mips Deflate-9): `1024` komplett = **5,92 MB** · **gewählt (`2048 Base + 1024 Normal/ORM`) = 6,99 MB** · `2048` komplett = 11,25 MB.
+
+### 4. Vergleich Hochmodell (ohne Körper) vs. rückimportierte 3-Modul-Spielfassung (24 Samples, identisches Licht)
+
+| Ansicht | Links: Hochmodell vs. Rechts: Spielfassung (Rückimport) | Ehrliche Restpunkte |
+| --- | --- | --- |
+| **50 cm Kragen & Brust** ([Vergleich](bilder/spare-ovid-vestments-50cm-kragen.webp)) | Offener Stehkragen, Goldborte, mattes Kalbsleder, Zickzackstickerei und Brustsonne sitzen sauber | Feines Damast-Muster auf dem kleinen Brustdreieck und Kanten der Leder-Schulterschließe wirken aus 50 cm etwas weicher als im 9-Mio.-Hochmodell |
+| **50 cm Krone & Reif** ([Vergleich](bilder/spare-ovid-vestments-50cm-krone.webp)) | Fächerkrone mit Patina, Goldbahnen, rote Flamme, Reifstreifen und offenes Schweißband nahezu 1:1 | — |
+| **50 cm Gürtel, Tasche & Griff** ([Vergleich](bilder/spare-ovid-vestments-50cm-tasche.webp)) | Dunkler Ledergürtel, Messingschnalle, volle Tasche, Werkzeuge, Ketten und Griff tragen sauber | Am unteren Taschenrand zeigt die eingebackene Ziernaht aus 50 cm einen minimal helleren Saum |
+| **2 m Oberkörper** ([Vergleich](bilder/spare-ovid-vestments-2m-koerper.webp)) | Aus 2 m praktisch ununterscheidbar | — |
+| **Einzelansichten** | [Ganzfigur ohne Körper](bilder/spare-ovid-vestments-figur.webp) · [Form in Grau](bilder/spare-ovid-vestments-grau.webp) · [Dreiecksgitter](bilder/spare-ovid-vestments-gitter.webp) | Rigging/Skinning der Robe auf das MetaHuman-Skelett folgt nach dem MetaHuman-Test in Unreal 5.9 |
+
 ## Stand am 2. Januar 2027 · Feinschliff Hochmodell & Unreal-5.9-Spielfassung (`SM_Ovid_Game` · Gemini Neon)
 
 ### 1. Kleine Korrekturrunde am Hochmodell (`Ovid_Master.blend`, lokal)

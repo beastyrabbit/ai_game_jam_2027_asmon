@@ -1,0 +1,174 @@
+{
+  "coordinate_system": "cm, +X forward, +Y character-left, +Z up, ground at Z=0",
+  "purpose": "MetaHuman body/head/hands fitting interfaces for SM_Ovid_Vestments, SM_Ovid_Crown and SM_Ovid_Censer",
+  "modular_meshes": {
+    "SM_Ovid_Vestments.fbx": "Robe, stole, stand collar, sunburst medallion, belt, tool pouch & boots (no hidden body)",
+    "SM_Ovid_Crown.fbx": "Fan crown, circlet, leather sweatband & back ribbons (rigid attach to MetaHuman head)",
+    "SM_Ovid_Censer.fbx": "Brass oil censer, suspension chains & leather crossbar grip (attach to MetaHuman hand_r)"
+  },
+  "collar_top_opening": {
+    "center_cm": [
+      0.58,
+      0.01,
+      163.74
+    ],
+    "height_z_cm": 163.74,
+    "z_range_cm": [
+      162.47,
+      165.15
+    ],
+    "inner_circumference_cm": 52.43,
+    "inner_diameter_major_cm": 16.78,
+    "inner_diameter_minor_cm": 16.44,
+    "span_front_back_x_cm": 16.66,
+    "span_left_right_y_cm": 16.45,
+    "opening_normal": [
+      0.163,
+      -0.0,
+      0.9866
+    ]
+  },
+  "collar_base_opening": {
+    "center_cm": [
+      1.14,
+      0.01,
+      158.92
+    ],
+    "height_z_cm": 158.92,
+    "z_range_cm": [
+      156.0,
+      160.27
+    ],
+    "inner_circumference_cm": 55.88,
+    "inner_diameter_major_cm": 17.76,
+    "inner_diameter_minor_cm": 17.64,
+    "span_front_back_x_cm": 17.99,
+    "span_left_right_y_cm": 17.89,
+    "opening_normal": [
+      -0.1018,
+      -0.0003,
+      -0.9948
+    ]
+  },
+  "crown_band_opening": {
+    "center_cm": [
+      0.08,
+      -0.0,
+      180.07
+    ],
+    "height_z_cm": 180.07,
+    "z_range_cm": [
+      178.4,
+      181.84
+    ],
+    "inner_circumference_cm": 57.39,
+    "inner_diameter_major_cm": 18.93,
+    "inner_diameter_minor_cm": 17.46,
+    "span_front_back_x_cm": 19.9,
+    "span_left_right_y_cm": 18.46,
+    "opening_normal": [
+      -0.1368,
+      -0.0039,
+      0.9906
+    ],
+    "band_height_cm": 3.44,
+    "attach_socket_hint": "head",
+    "open_interior_verified": true
+  },
+  "cuff_right_opening": {
+    "center_cm": [
+      16.49,
+      -39.32,
+      110.15
+    ],
+    "height_z_cm": 110.15,
+    "z_range_cm": [
+      107.14,
+      113.08
+    ],
+    "inner_circumference_cm": 33.23,
+    "inner_diameter_major_cm": 11.43,
+    "inner_diameter_minor_cm": 9.82,
+    "span_front_back_x_cm": 8.52,
+    "span_left_right_y_cm": 11.17,
+    "opening_normal": [
+      0.4945,
+      -0.2286,
+      -0.8386
+    ],
+    "forearm_exit_axis": [
+      0.4061,
+      0.0,
+      -0.9138
+    ],
+    "wrist_joint_reference_cm": [
+      14.32,
+      -39.16,
+      112.28
+    ],
+    "cuff_lining_depth_cm": 16.65,
+    "open_interior_verified": true
+  },
+  "cuff_left_opening": {
+    "center_cm": [
+      9.25,
+      30.13,
+      106.53
+    ],
+    "height_z_cm": 106.53,
+    "z_range_cm": [
+      103.57,
+      109.06
+    ],
+    "inner_circumference_cm": 33.04,
+    "inner_diameter_major_cm": 10.64,
+    "inner_diameter_minor_cm": 10.32,
+    "span_front_back_x_cm": 8.82,
+    "span_left_right_y_cm": 11.27,
+    "opening_normal": [
+      0.4841,
+      0.1014,
+      -0.8691
+    ],
+    "forearm_exit_axis": [
+      0.4061,
+      0.0,
+      -0.9138
+    ],
+    "wrist_joint_reference_cm": [
+      7.52,
+      30.35,
+      108.57
+    ],
+    "cuff_lining_depth_cm": 18.5,
+    "open_interior_verified": true
+  },
+  "censer_grip": {
+    "center_cm": [
+      22.94,
+      -37.1,
+      98.43
+    ],
+    "bar_axis": [
+      0.9578,
+      0.0,
+      0.2873
+    ],
+    "grip_length_cm": 16.6,
+    "bar_diameter_cm": 2.15,
+    "attach_socket_hint": "hand_r"
+  },
+  "stance_reference": {
+    "ground_z_cm": -0.0,
+    "boot_left_center_cm": [
+      5.05,
+      21.0,
+      7.11
+    ],
+    "boot_right_center_cm": [
+      5.05,
+      -21.0,
+      7.11
+    ]
+  }
+}
