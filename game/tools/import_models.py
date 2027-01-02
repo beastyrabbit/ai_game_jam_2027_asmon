@@ -1443,6 +1443,151 @@ def ue_ensure_gauge_material(
     return mat, True, errors
 
 
+def ue_ensure_drone_sky_material(
+    dest_path: str,
+    mat_name: str,
+    state: dict[str, str],
+    force: bool,
+) -> tuple[Any, bool, list[str]]:
+    """Builds M_DCH_Sky for distant drone silhouettes: VertexColor RGB -> BaseColor, RGB*A*2.5 -> Emissive."""
+    obj_path = f"{dest_path}/{mat_name}"
+    sig = f"{CHAR_ORM_GRAPH_VERSION}:drone-sky:{mat_name}"
+    mel = unreal.MaterialEditingLibrary
+    errors: list[str] = []
+
+    existed = unreal.EditorAssetLibrary.does_asset_exist(obj_path)
+    if existed and not force and state.get(obj_path) == sig:
+        mat = unreal.EditorAssetLibrary.load_asset(obj_path)
+        if mat is not None:
+            mel.set_base_material_usage(mat, unreal.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES, True)
+            compile_errs = list(mel.recompile_material(mat) or [])
+            if compile_errs:
+                errors.extend([f"{mat_name}: {e}" for e in compile_errs])
+        return mat, False, errors
+
+    if existed:
+        mat = unreal.EditorAssetLibrary.load_asset(obj_path)
+        mel.delete_all_material_expressions(mat)
+    else:
+        asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
+        mat = asset_tools.create_asset(mat_name, dest_path, unreal.Material, unreal.MaterialFactoryNew())
+
+    if mat is None:
+        return None, False, [f"{mat_name}: Material konnte nicht erstellt werden"]
+
+    mat.set_editor_property("blend_mode", unreal.BlendMode.BLEND_OPAQUE)
+    mat.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_DEFAULT_LIT)
+    mel.set_base_material_usage(mat, unreal.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES, True)
+
+    vcol = mel.create_material_expression(mat, unreal.MaterialExpressionVertexColor, -640, -160)
+    _ue_connect_prop(mel, vcol, "RGB", unreal.MaterialProperty.MP_BASE_COLOR, errors, f"{mat_name}.BaseColor")
+
+    rough = mel.create_material_expression(mat, unreal.MaterialExpressionConstant, -640, 60)
+    rough.set_editor_property("r", 0.55)
+    _ue_connect_prop(mel, rough, "", unreal.MaterialProperty.MP_ROUGHNESS, errors, f"{mat_name}.Roughness")
+
+    metal = mel.create_material_expression(mat, unreal.MaterialExpressionConstant, -640, 160)
+    metal.set_editor_property("r", 0.15)
+    _ue_connect_prop(mel, metal, "", unreal.MaterialProperty.MP_METALLIC, errors, f"{mat_name}.Metallic")
+
+    em_mul_a = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, -400, 260)
+    _ue_connect(mel, vcol, "RGB", em_mul_a, "A", errors, f"{mat_name}.EmRGB")
+    _ue_connect(mel, vcol, "A", em_mul_a, "B", errors, f"{mat_name}.EmA")
+    em_gain = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, -200, 260)
+    em_gain.set_editor_property("const_b", 2.5)
+    _ue_connect(mel, em_mul_a, "", em_gain, "A", errors, f"{mat_name}.EmGain")
+    _ue_connect_prop(mel, em_gain, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR, errors, f"{mat_name}.Emissive")
+
+    mel.layout_material_expressions(mat)
+    compile_errs = list(mel.recompile_material(mat) or [])
+    if compile_errs:
+        errors.extend([f"{mat_name}: {e}" for e in compile_errs])
+    unreal.EditorAssetLibrary.save_loaded_asset(mat, only_if_is_dirty=False)
+    if not errors:
+        state[obj_path] = sig
+    return mat, True, errors
+
+
+def process_drone_sky_catalog_entry(
+    entry: dict[str, Any],
+    staging_root: pathlib.Path,
+    project_content_dir: pathlib.Path,
+    state: dict[str, str],
+    force: bool,
+) -> dict[str, Any]:
+    """Imports distant drone silhouette meshes listed in himmel.json with shared M_DCH_Sky and no collision."""
+    entry_id = entry["id"]
+    src_dir = staging_root / entry_id / entry["sourceDir"]
+    catalog_path = resolve_staged_file(staging_root, entry_id, entry["catalogJson"])
+    catalog = load_json(catalog_path)
+    dest = entry["destContentPath"]
+    mat_name = str(catalog.get("material", entry.get("materialName", "M_DCH_Sky")))
+    options = {**entry.get("importOptions", {}), "autoGenerateCollision": False, "vertexColorImport": "replace"}
+    changed_count = 0
+    mismatches: list[str] = []
+
+    sky_mat = None
+    if IN_UNREAL:
+        sky_mat, m_changed, m_errs = ue_ensure_drone_sky_material(dest, mat_name, state, force)
+        changed_count += int(m_changed)
+        mismatches.extend(m_errs)
+
+    mesh_rows: list[dict[str, Any]] = []
+    for item in catalog.get("meshes", []):
+        rel_mesh = str(item["mesh"])
+        mfile = src_dir / rel_mesh
+        asset_name = asset_name_from_file(mfile.name)
+        expected_tris = int(item.get("triangles", 0))
+        expected_bytes = int(item.get("bytes", 0))
+        size_cm = item.get("size_cm", [0.0, 0.0, 0.0])
+        height_cm = float(size_cm[2]) if len(size_cm) >= 3 else 0.0
+        mrow: dict[str, Any] = {
+            "asset": asset_name,
+            "lods_soll": 1,
+            "triangles_soll": expected_tris,
+            "collision_soll": 0,
+            "height_cm_soll": height_cm,
+        }
+        if not mfile.is_file():
+            mrow["status"] = "MISSING_FILE"
+            mismatches.append(f"Drohnen-Fernform fehlt: {rel_mesh}")
+        else:
+            actual_b, is_ptr = effective_file_size(mfile)
+            if IN_UNREAL and is_ptr:
+                mismatches.append(f"{rel_mesh} ist ein unaufgeloester Git-LFS-Pointer")
+            elif expected_bytes > 0 and actual_b != expected_bytes:
+                mismatches.append(f"Dateigroesse {rel_mesh}: Soll={expected_bytes} Ist={actual_b}")
+            if IN_UNREAL:
+                mesh, changed = ue_import_static_mesh(mfile, dest, options, state, force)
+                changed_count += int(changed)
+                if mesh is None:
+                    mrow["status"] = "FAIL_IMPORT"
+                    mismatches.append(f"Import fehlgeschlagen: {rel_mesh}")
+                else:
+                    if sky_mat is not None:
+                        changed_count += int(ue_assign_mesh_materials(mesh, {mat_name: sky_mat}, sky_mat) > 0)
+                    info = inspect_static_mesh(mesh, expected_tris, 1, 0, height_cm, 0)
+                    mrow.update(info)
+                    mrow["uasset_bytes"] = uasset_disk_bytes(project_content_dir, dest, asset_name)
+                    if info["status"] != "OK":
+                        mismatches.append(f"{asset_name}: {info['reason']}")
+            else:
+                mrow["status"] = "DRY_RUN_OK"
+        mesh_rows.append(mrow)
+
+    return {
+        "id": entry_id,
+        "label": entry["label"],
+        "type": entry["type"],
+        "source": f"{entry['sourceBranch']}@{entry['sourceCommit']}",
+        "changed_assets": changed_count,
+        "meshes": mesh_rows,
+        "textures": [],
+        "mismatches": mismatches,
+        "status": "DRY_RUN_OK" if (not IN_UNREAL and not mismatches) else ("OK" if not mismatches else "MISMATCH"),
+    }
+
+
 def ue_assign_skeletal_materials(sk_mesh: Any, material: Any) -> int:
     if sk_mesh is None or material is None:
         return 0
@@ -3648,6 +3793,12 @@ def stage_entry_from_git(entry: dict[str, Any], repo_root: pathlib.Path, staging
                 line = line.strip()
                 if line.endswith(".png"):
                     paths.add(line)
+    elif etype == "drone_sky_catalog":
+        cat_dest = entry_dir / entry["catalogJson"]
+        _export_git_file(repo_root, commit, entry["catalogJson"], cat_dest, resolve_lfs=False)
+        cat_data = load_json(cat_dest)
+        for item in cat_data.get("meshes", []):
+            paths.add(f"{entry['sourceDir']}/{item['mesh']}")
     elif etype == "plant_library":
         for extra_rel in entry.get("extraMetadataJsons", []):
             paths.add(str(extra_rel))
@@ -3749,6 +3900,8 @@ def main() -> int:
                 results.append(process_modular_kit_entry(entry, staging_root, project_content_dir, state, args.force))
             elif etype == "world_bundle":
                 results.append(process_world_bundle_entry(entry, staging_root, project_content_dir, state, seen_assets, args.force))
+            elif etype == "drone_sky_catalog":
+                results.append(process_drone_sky_catalog_entry(entry, staging_root, project_content_dir, state, args.force))
             elif etype == "plant_library":
                 results.append(process_plant_library_entry(entry, staging_root, project_content_dir, state, seen_assets, args.force))
             else:

@@ -560,6 +560,57 @@
 			}
 		},
 		{
+			"id": "drone_towline",
+			"label": "Drohne Towline Nahmodell (fefda57: SK_TW_Frame als fuehrendes Skelett + 5 Folgeteile je 3 LODs + 5 Clips)",
+			"type": "skeletal_character",
+			"sourceBranch": "origin/jam/drohnen",
+			"sourceCommit": "fefda57",
+			"sourceDir": "art-source/export/drones/Towline",
+			"metadataJson": "art-source/export/drones/Towline/Towline.json",
+			"destContentPath": "/Game/Drones/Towline",
+			"moduleDestContentPath": "/Game/Drones/Towline/Parts",
+			"skeletalMesh": "SK_TW_Frame_LOD0.fbx",
+			"skeletalLodPart": "Frame",
+			"lodFiles": [
+				"SK_TW_Frame_LOD1.fbx",
+				"SK_TW_Frame_LOD2.fbx"
+			],
+			"animPrefix": "AS_TW_",
+			"expectedRootBone": "root",
+			"expectedAnimFps": 30,
+			"moduleMeshes": [
+				{ "file": "SK_TW_Face_LOD0.fbx", "lodFiles": ["SK_TW_Face_LOD1.fbx", "SK_TW_Face_LOD2.fbx"] },
+				{ "file": "SK_TW_Antenna_LOD0.fbx", "lodFiles": ["SK_TW_Antenna_LOD1.fbx", "SK_TW_Antenna_LOD2.fbx"] },
+				{ "file": "SK_TW_Drive_LOD0.fbx", "lodFiles": ["SK_TW_Drive_LOD1.fbx", "SK_TW_Drive_LOD2.fbx"] },
+				{ "file": "SK_TW_Rigging_LOD0.fbx", "lodFiles": ["SK_TW_Rigging_LOD1.fbx", "SK_TW_Rigging_LOD2.fbx"] },
+				{ "file": "SK_TW_Cargo_LOD0.fbx", "lodFiles": ["SK_TW_Cargo_LOD1.fbx", "SK_TW_Cargo_LOD2.fbx"] }
+			],
+			"textures": [],
+			"importOptions": {
+				"uniformScale": 1.0,
+				"importMeshLods": true,
+				"autoGenerateCollision": false,
+				"vertexColorImport": "replace"
+			}
+		},
+		{
+			"id": "drone_sky_catalog",
+			"label": "Drohnen-Fernformen Katalog (fefda57: himmel.json, 11 Modelle 0,24 MB, M_DCH_Sky mit SkyColor, keine Kollision)",
+			"type": "drone_sky_catalog",
+			"sourceBranch": "origin/jam/drohnen",
+			"sourceCommit": "fefda57",
+			"sourceDir": "art-source/export/drones",
+			"catalogJson": "art-source/export/drones/himmel.json",
+			"destContentPath": "/Game/Drones/Sky",
+			"materialName": "M_DCH_Sky",
+			"importOptions": {
+				"uniformScale": 1.0,
+				"importMeshLods": false,
+				"autoGenerateCollision": false,
+				"vertexColorImport": "replace"
+			}
+		},
+		{
 			"id": "spare_character",
 			"label": "Spielfigur Spare (U1+6b: SK_Spare + 4 Stufen + AS_Spare_Fit + Basis-/A01/A03/A05-Module)",
 			"type": "skeletal_character",
