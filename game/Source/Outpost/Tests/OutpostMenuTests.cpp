@@ -706,9 +706,14 @@ bool FOutpostAllTextFilesAuditTest::RunTest(const FString&)
 			continue;
 		}
 
-		TSharedPtr<FJsonObject> RootObj;
+		TSharedPtr<FJsonValue> RootVal;
 		const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(Raw);
-		if (!TestTrue(FString::Printf(TEXT("Valid JSON syntax: %s"), *NameOnly), FJsonSerializer::Deserialize(Reader, RootObj) && RootObj.IsValid()))
+		if (!TestTrue(FString::Printf(TEXT("Valid JSON syntax: %s"), *NameOnly), FJsonSerializer::Deserialize(Reader, RootVal) && RootVal.IsValid()))
+		{
+			continue;
+		}
+		TSharedPtr<FJsonObject> RootObj = (RootVal->Type == EJson::Object) ? RootVal->AsObject() : nullptr;
+		if (!RootObj.IsValid())
 		{
 			continue;
 		}
