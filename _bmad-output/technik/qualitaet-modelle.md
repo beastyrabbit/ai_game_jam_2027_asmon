@@ -12,6 +12,7 @@ Gemessen am 2. Januar in den Exporten:
 
 - **Karten viel zu klein.** Von 143 Karten auf `jam/modelle` haben nur 4 die Größe 2048, die meisten 64 bis 256 Pixel. Bei Gegnern und Drohnen ist es genauso.
 - **Oberflächen geteilt.** Viele Modelle benutzen dieselben kleinen Kacheln, nur anders eingefärbt. Stoff, Haut, Leder und Metall wirken dadurch alle wie Plastik.
+- **UVs verloren.** Beim Zusammenbauen der Pflanzen gingen die UVs der Einzelteile verloren, alle trugen dasselbe Muster. Behoben in `jam/pflanzen` 7236744. Jeder Export wird deshalb zurückgelesen und darauf geprüft, dass jedes Teil eigene, unverzerrte UVs und jeder Materialplatz eigene Karten hat.
 - **Form zu grob.** Ovid hat rund 51.000 Dreiecke, die ganze Rüstung von Spare rund 29.000. Falten, Nähte, Kanten und Schrauben fehlen oder sind nur aufgemalt.
 
 ## Der neue Weg für jedes wichtige Modell
@@ -35,6 +36,7 @@ Gemessen am 2. Januar in den Exporten:
 | --- | --- | --- |
 | Tender Ovid, zuerst Gewand und Hände | 3D-Modelle | Stoff, Leder, Metall, der User spricht dort schon darüber |
 | Läufer | 3D-Gegner | häufigster Gegner, Haut, Panzer, Bernstein |
+| 8 × 8 m Straßenrand mit drei Pflanzen, Baumfuß und Boden | 3D-Pflanzen | User: "auch die straßen sehen beschissen einfach und langweilig aus" |
 
 Nach dem Ja in dieser Reihenfolge: Spare mit Rüstung, Sturmgewehr und Patience, übrige Gegner, Bosse, Trupp, Drohnen, danach die Welt an den Stellen, die man aus der Nähe sieht.
 
