@@ -27,6 +27,19 @@ Daraus folgt für **alle** Modelle:
 - **Kein Tier gleicht dem anderen.** Moos, Schmutz, Farbe und fehlende Plattenstücke wechseln je Tier über einen Startwert, auf allen Clients gleich.
 - Die Dreieckszahlen unten sind Richtwerte. Beim Läufer sind für das Muster bis 250.000 in der Nahstufe erlaubt. [Main]
 
+## Urteile des Users zu Straßenrand und Ovid, 2. Januar 2027
+
+**Straßenrand, vierte Fassung: "das ist für den Moment in Ordnung".** Die Mischauflösung ist bestätigt, er sieht keinen Unterschied zu den großen Karten. Der Weg dorthin war seine Anweisung: "Guck dir doch Originalbilder an. Geh auf Google und hol dir 20 Bilder davon". Und: "benutz bitte auch diese Ideen, dass du dir Vorlagen holst und mit diesen Vorlagen arbeitest, [...] für alle anderen Themen auch".
+
+**Ovid:** Der Stoff sieht "deutlich besser aus". Offen sind das Stoffmaterial und das Verhalten in Bewegung. Hand und Gegenstände am Gürtel waren nicht gut, die Hand "absolut beschissen". Körper, Hände und Gürteltasche werden gerade neu gebaut.
+
+Daraus folgt für **alle** Modelle:
+
+- **Zuerst echte Vorlagen.** Vor jedem Modell mindestens 20 Fotos des echten Gegenstands oder Tiers ansehen und aufschreiben, wie er gebaut ist, wie er altert und wie er liegt. Nur ansehen, keine fremden Bilder speichern, hochladen oder nachzeichnen.
+- **Es muss Sinn ergeben.** Jedes Ding hat einen Zweck, steht dort, wo man es hinstellen würde, und sein Schaden passt zu seinem Alter. Nichts schwebt, alles ist befestigt oder liegt auf.
+- **Kein falscher Glanz.** Rinde, Beton, Stoff und Erde sind matt. Mehrfach vom User bemängelt.
+- **Eigene Mängel vor dem Zeigen beheben.** Der User will nicht jedes Mal wiederholen, dass die Qualität hoch sein muss.
+
 ## Der neue Weg für jedes wichtige Modell
 
 1. **Hochauflösendes Modell zuerst**, mit mehreren Millionen Dreiecken: echte Falten mit Gewicht, Nähte, Materialdicke, gefaste Kanten, Schrauben, Dellen, Poren, Sehnen.
