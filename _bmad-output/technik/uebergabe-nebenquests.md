@@ -1,7 +1,7 @@
 # Übergabe Auftrag NQ1: Die ersten fünf Nebenquests (`jam/nebenquests`)
 
-**Status:** Geschrieben, nachgebessert, statisch geprüft, noch nicht auf dem Bau-PC kompiliert (kein UE-5.9-Zugriff auf diesem Rechner).  
-**Branch:** `jam/nebenquests` (Basis: `origin/jam/spiel` `827ac65` eingearbeitet inkl. aller fünf UE-5.8-/Clang-Compilerkorrekturen; eigener Code gegen dieselben Fallen geprüft).  
+**Status:** Geschrieben, nach Gegenprüfung von `451d20f` vollständig nachgebessert, statisch geprüft, bereit für erneute Prüfung und Probebau (kein UE-5.9-Zugriff auf diesem Rechner).  
+**Branch:** `jam/nebenquests` (Basis: `origin/jam/spiel` `b413108` eingearbeitet inkl. aller sechs Absturzkorrekturen aus dem ersten echten Testlauf).  
 **Tabu-Dateien (unverändert):** `OutpostCharacter.*`, `OutpostCharacterAnim.*`, `OutpostTraffic.*` wurden nicht angefasst.
 
 ---
@@ -48,7 +48,7 @@
 ### Noch im Spieltest / Weltbau abzustimmende Koordinaten
 
 - **N2:** Wassertank `[1950, 3200, 0]`, Feldfunk `[2850, 2900, 0]`, Weg hinaus `[750, 2100, 0]` (Südhof).
-- **N4:** 8 begehbare Ruinenpunkte in Raum 1–4 + Galerie (`[-3800,-4900,0]` bis `[1600,-800,600]`).
+- **N4:** Angebot & Abgabe deutlich neben den Schrein auf `[2150, 950, 200]` (`radiusCm 360`, 875 cm Abstand zu Patience & Schrein-Lautsprecher bei `[1400, 1400, 200]`); 8 begehbare Ruinenpunkte in Raum 1–4 + Galerie (`[-3800,-4900,0]` bis `[1600,-800,600]`).
 - **N16:** Lyle bei `[-3600, -5600, 0]`, Kamera blickt nach Raum 1 (`yaw 90°`, `±55°`, `24 m`).
 - **N17:** Schießstand Osthof `[4200, 2000, 0]` mit 6 Zielbahnen `[5100..5600, 1500..2500, 0]`.
 - **N39:** Aushang `[240, -320, 0]` nahe Hofkarte; feste Elite-Standorte: Old Tin Nordzufahrt `[-3800, -10400, 120]`, Choirboy Ostflanke `[5200, -2800, 0]`, Mother's Help Südmauer `[-1600, 5200, 0]`, Nine Lives Ruine `[-1800, -4000, 0]`.
@@ -69,9 +69,27 @@ Bestand auf `origin/jam/welt`, `origin/jam/modelle`, `origin/jam/gegner-3d` und 
 
 ---
 
-## 5. Tests & statische Prüfungen
+## 5. Nachbesserung nach der Gegenprüfung von `451d20f` (alle 11 Funde)
 
-- **Neue Testdatei:** `game/Source/Outpost/Tests/OutpostSideQuestTests.cpp` (**7 neue Tests**, Gesamtstand im Repo: **175 eindeutige Automation-Tests**):
+Alle 11 Funde aus dem Prüfbericht wurden am Code nachgeprüft, bestätigt und mit minimalen, örtlichen Änderungen behoben (ohne Umsortierung in `OutpostQuest.cpp` / `OutpostHud.cpp` wegen paralleler Arbeit in `jam/fix-hauptweg` und `jam/fix-koop`):
+
+1. **Vorrang der Hauptquests & Sperre laufender Nebenquests (`OutpostQuest.cpp`, `quests.json`):** `NotifyPlayerInteractByKey` prüft in Durchgang 0 zuerst alle Hauptquests, nur ohne Treffer die Nebenquests (bei Welle/Nest/Boss komplett übersprungen) und bricht nach dem ersten Treffer sofort ab. `TickPlayersProximityAndTimers` pausiert auch bereits laufende Nebenquests während Welle, Nest und Bosskampf (N2 entscheidet sich nie von selbst). N4 Angebot & Abgabe wurden auf `[2150, 950, 200]` (`radiusCm 360`, ohne `markerName: "Schrein"`) neben den Schrein gelegt — Patience (H7) und Schrein-Lautsprecher (H2b) bleiben frei.
+2. **Dauersuche begrenzt (`OutpostQuest.cpp`, `OutpostQuest.h`):** `TickSideQuestSightingOffers` läuft höchstens 2× pro Sekunde (`SightingCheckTimer = 0,5 s`), vorhandene Modelle werden einmalig in `CachedRequiredAssetExists` gemerkt, und die Sichtungsprüfung durchläuft `ManagedQuestEnemies` statt aller Gegner in der Welt.
+3. **Hinweise „E“ im HUD (`OutpostHud.cpp`, `OutpostQuest.cpp`):** Minimaler Anschluss in `OutpostHudLayout::TryCheckObjectiveInteractRange` und `FindInteractPromptInRange` für Nebenquest-Angebote (`FindNearbySideQuestOfferPrompt`, in Shipping bei fehlendem Asset ausgeblendet), N2-Feldfunk (`BranchChoice` interact) und N17-Schießstand (`ShootingRange`), weiterhin mit striktem Hauptquest-Vorrang.
+4. **N17 (`dialog.json`, `OutpostQuest.cpp`, `OutpostEnemy.*`, `OutpostData.h`, `enemies.json`):** Alle 3 Schwierigkeiten (`Standard 15`, `Veteran 22`, `Experte 27`) sind bei Dunmore jederzeit über Dialog-Auswahl (`N17-01` → `HandlePlayerDialogGesture`) oder explizite `.Diff0/.Diff1/.Diff2`-Tags frei wählbar, auch nach dem ersten Sieg. `NotifyPlayerDisconnected` bricht einen laufenden Durchgang sofort ohne Wertung ab. `PendingGrantKeys` / `PendingGrant:`-Wiederherstellung prüft jetzt auch `RangeDifficulties[].FirstClearRewards` (Speicher- & Datei-Reload). `range_target` lädt `/Game/World/SideQuests/SM_Side_RangeTarget` auf eigener `RangeTargetStaticMesh`, und `ShowHit` gibt `false` zurück (kein Abschuss-Zähler, kein Totenkopf/Monster-Todeston).
+5. **N39 nach Erstabschluss (`OutpostQuest.cpp`):** `TickSideQuestSightingOffers` überspringt Spieler mit `QuestCompletionCounts > 0` oder `CompletedQuests.Contains(Def.Id)` — Wiederholungen starten nur noch am Aushang.
+6. **N16 Nachspawns ohne Farm-Exploit (`quests.json`, `OutpostQuest.h/.cpp`):** Neues Feld `"suppressLootAndSoul": true` auf N16 `encounterSpawns` unterdrückt Seelenkraft und Beute für nachkommende Gegner.
+7. **The Choirboy & Elite-Replikation (`OutpostEnemy.h/.cpp`):** `MulticastPlayTelegraphCue` spielt `enemy_choirboy_telegraph` bei allen Spielern. `State.EliteFlags` repliziert die vier Elite-Merkmale; `ShowHit` auf Clients berücksichtigt Old Tins Rückenschild (Funken, geringer Flinch, 25 % Schaden).
+8. **Nine Lives NavMesh-Flucht (`OutpostEnemy.h/.cpp`):** `PickReachableFleeGoal` wählt einen festen erreichbaren NavMesh-Punkt weg vom Angreifer; `Think` nutzt `FollowNavPathTo` plus Fortschrittsprüfung und `RecoverFromStuck` (kein Drehen auf der Stelle, kein Feststecken).
+9. **Abspann-Zählung (`OutpostQuest.h/.cpp`, `OutpostHud.h/.cpp`, `OutpostEndingUi.h/.cpp`):** `CompletedQuestCount` / `TotalQuestCount` zählen nur Hauptquests. `CompletedSideQuestCount` / `TotalSideQuestCount` stehen getrennt und zählen nur im fertigen Spiel vorhandene Nebenquests (bei `0` in Shipping komplett ausgeblendet).
+10. **Schleifenabbruch & Laden (`OutpostQuest.cpp`):** Nach `CompleteBranchChoiceForParty` werden auch alle äußeren Schleifen (`ObjIdx`, `qIdx`, `Party`, `Pass`) sauber verlassen. `ImportPlayerQuestSave` überspringt in Shipping gesperrte Quests.
+11. **Tests mit echtem Spielverhalten (`OutpostSideQuestTests.cpp`):** Neuer Test #8 (`Outpost.SideQuest.RealGameplayPriorityHudElitesRangeAndEnding`) prüft echten Linien-Schuss auf die Zielscheibe (`ShowHit == false`), HUD-„E“-Hinweise, echten Angriff von The Choirboy, echte Wiederbelebung durch Mother's Help, N4 + Patience gleichzeitig am Schrein + N2-Ruhe in der Welle, N17-Schwierigkeiten/Disconnect/PendingGrant-Reload, Nine-Lives-Fluchtziel, N39-Sichtungssperre nach Erstabschluss und getrennte Abspann-Zählung.
+
+---
+
+## 6. Tests & statische Prüfungen
+
+- **Neue Testdatei:** `game/Source/Outpost/Tests/OutpostSideQuestTests.cpp` (**8 neue Tests**, Gesamtstand im Repo: **176 eindeutige Automation-Tests**):
   1. `Outpost.SideQuest.N2OneShortBothOutcomesLeaveAndReload` (Verfügbarkeit erst nach H2, Liegenlassen ohne Folge, Tod & Neuladen je Stufe, beide Ausgänge inkl. gleicher Belohnung).
   2. `Outpost.SideQuest.N4TagsAskCollectSoulDeathAndReload` (Nachfragen nur auf Klick, 8/8 Teile mit Tod & Neuladen, `+100` Seelenkraft genau einmal ohne Duplikat nach Neuladen).
   3. `Outpost.SideQuest.N16HoldThatPoseCameraConeDeathAndReload` (Kills außerhalb Kamerakegel = 0, 10/10 im Kegel mit Tod & Neuladen, Abgabe bei Lyle & Plakat-Event).
@@ -79,6 +97,7 @@ Bestand auf `origin/jam/welt`, `origin/jam/modelle`, `origin/jam/gegner-3d` und 
   5. `Outpost.SideQuest.N39KnownOffendersSightingTraitsRepeatNoExploitAndReload` (Sichtungs-Auslöser, alle 4 Elite-Verhalten inkl. Rückenschild, hohem Telegraph-Ton, 1,0-s-Belebung und 3× Flucht, Tod & Neuladen, Wiederholung ohne Loot-/Soul-/Item-Exploit).
   6. `Outpost.SideQuest.IsolationCoopLateJoinQuestbookAndPlaytestBot` (Hauptquest-Vorrang, Sperre in Welle/Nest/Bosskampf, Party & Spätbeitritt, Questbuch-Trennung Haupt/Neben, Playtest-Bot-Zusatz `-BotSideQuests` mit getrennter Zeitmessung).
   7. `Outpost.SideQuest.ShippingAssetGateHidesMissingAndDevWarns` (alle 5 Nebenquests deklarieren `requiredAssets`; im simulierten Shipping werden Quests mit fehlenden Modellen komplett unterdrückt — kein Angebot, kein Questbuch, kein Schießstand, kein Sichtungs-Spawn — während vorhandene Quests wie N39 normal laufen; außerhalb von Shipping bleibt alles spielbar und schreibt eine klare `Warning`).
+  8. `Outpost.SideQuest.RealGameplayPriorityHudElitesRangeAndEnding` (Echtverhalten-Prüfung zu allen 11 Funden der Gegenprüfung).
 - **Aktualisierte Bestands-Prüfungen:**
   - `OutpostQuestTests.cpp`: `Outpost.Quest.DataValidation` prüft die 141 `core`-Dialogzeilen getrennt von den `side`-Zeilen; `CoreEndToEnd` und `SaveAndFreshReloadEveryStep` prüfen `QuestData->CountMainQuests()`.
   - `OutpostAudioTests.cpp`: prüft jetzt alle **65** Cue-Einträge inkl. `enemy_choirboy_telegraph` (3 gültige PCM-WAV-Varianten + `danger`-Tonzeichen + Gesamtgröße `3,63 MiB <= 12 MiB`).
@@ -86,10 +105,10 @@ Bestand auf `origin/jam/welt`, `origin/jam/modelle`, `origin/jam/gegner-3d` und 
 
 ---
 
-## 6. Was erst der echte Bau & Testlauf zeigen kann
+## 7. Was erst der echte Bau & Testlauf zeigen kann
 
-1. **MSVC/Clang-UBT/UHT-Kompilierung & Linking** der neuen/erweiterten Typen (`OutpostDialog.*`, `OutpostEnemy.*`, `OutpostQuest.*`, `OutpostQuestUi.*`, `OutpostPlaytestBot.*`, `OutpostSideQuestTests.cpp`, `OutpostAudioTests.cpp`).
-2. **Headless-Lauf aller 175 Automation-Tests** (`-nullrhi`): insbesondere `Outpost.Data.WeaponsAndEnemiesJson`, `Outpost.Audio.CatalogFilesAndBudget` (65 Cues inkl. Choirboy), `Outpost.Quest.DataValidation`, `Outpost.Quest.SoloDeathAtEveryStepAndReloadWalkthrough` und alle 7 `Outpost.SideQuest.*`-Tests.
+1. **MSVC/Clang-UBT/UHT-Kompilierung & Linking** der geänderten Dateien (`OutpostData.h`, `OutpostDialog.*`, `OutpostEnemy.*`, `OutpostEndingUi.*`, `OutpostHud.*`, `OutpostQuest.*`, `OutpostQuestUi.*`, `OutpostPlaytestBot.*`, `OutpostSideQuestTests.cpp`, `OutpostAudioTests.cpp`).
+2. **Headless-Lauf aller 176 Automation-Tests** (`-nullrhi`): insbesondere `Outpost.Data.WeaponsAndEnemiesJson`, `Outpost.Audio.CatalogFilesAndBudget` (65 Cues inkl. Choirboy), `Outpost.Quest.DataValidation`, `Outpost.Quest.SoloDeathAtEveryStepAndReloadWalkthrough` und alle 8 `Outpost.SideQuest.*`-Tests.
 3. **Echte Weltkollision & NavMesh** an den vorgeschlagenen Koordinaten (N2 Wassertank/Feldfunk, N4 8 Ruinen-Fundorte, N16 Lyles Kamerakegel, N17 Osthof-Schießbahn mit freier Schusslinie auf `range_target`, N39 Sichtlinie der 4 Eliten).
 4. **Echter Schuss-Test am Schießstand (N17)** mit `OutpostCharacter::Shoot()` / `ServerShoot()` auf `range_target` (Zielgröße auf 10–15 m, Punktzahlen `15 / 22 / 27` abgleichen).
 5. **Echter Spiel-Bot-Durchlauf** einmal ohne `-BotSideQuests` (Vergleichswert H1–H9) und einmal mit `-BotSideQuests`.
