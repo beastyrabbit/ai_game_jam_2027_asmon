@@ -1,0 +1,84 @@
+{
+  "LOD0": {
+    "Base": {
+      "Idle": {
+        "samples": 289,
+        "min_cm": 0.43894,
+        "max_cm": 0.47366,
+        "contacts": {}
+      },
+      "Walk": {
+        "samples": 57,
+        "min_cm": 0.41686,
+        "max_cm": 0.6671,
+        "contacts": {}
+      },
+      "Run": {
+        "samples": 29,
+        "min_cm": 0.36915,
+        "max_cm": 1.96541,
+        "contacts": {}
+      },
+      "ChargeRun": {
+        "samples": 25,
+        "min_cm": 0.19111,
+        "max_cm": 3.17679,
+        "contacts": {}
+      },
+      "ChargeWarn": {
+        "samples": 49,
+        "min_cm": 0.42815,
+        "max_cm": 0.49111,
+        "contacts": {}
+      },
+      "AttackLunge": {
+        "samples": 53,
+        "min_cm": 0.11611,
+        "max_cm": 0.47365,
+        "contacts": {}
+      },
+      "HitFront": {
+        "samples": 25,
+        "min_cm": 0.37612,
+        "max_cm": 0.43898,
+        "contacts": {}
+      },
+      "HitLeft": {
+        "samples": 25,
+        "min_cm": 0.40726,
+        "max_cm": 0.43899,
+        "contacts": {}
+      },
+      "HitRight": {
+        "samples": 25,
+        "min_cm": 0.40724,
+        "max_cm": 0.43897,
+        "contacts": {}
+      },
+      "Stagger": {
+        "samples": 61,
+        "min_cm": 0.07187,
+        "max_cm": 0.47473,
+        "contacts": {}
+      },
+      "Death": {
+        "samples": 91,
+        "min_cm": 0.43203,
+        "max_cm": 1.14685,
+        "contacts": {}
+      },
+      "Snap": {
+        "samples": 53,
+        "min_cm": 0.43897,
+        "max_cm": 0.43897,
+        "contacts": {}
+      },
+      "Blink": {
+        "samples": 19,
+        "min_cm": 0.43897,
+        "max_cm": 0.43897,
+        "contacts": {}
+      }
+    }
+  }
+}

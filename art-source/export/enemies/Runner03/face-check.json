@@ -1,0 +1,122 @@
+{
+  "pairs": [
+    [
+      "tusk",
+      "cornea"
+    ],
+    [
+      "tusk",
+      "eye"
+    ],
+    [
+      "tusk",
+      "shutter"
+    ],
+    [
+      "tusk",
+      "tooth_jaw"
+    ],
+    [
+      "tusk",
+      "tooth_head"
+    ],
+    [
+      "tooth_head",
+      "tooth_jaw"
+    ],
+    [
+      "shutter",
+      "cornea"
+    ],
+    [
+      "shutter",
+      "eye"
+    ],
+    [
+      "fan",
+      "vane"
+    ],
+    [
+      "organ",
+      "vane"
+    ],
+    [
+      "tusk",
+      "jaw_plate"
+    ],
+    [
+      "cornea",
+      "brow"
+    ],
+    [
+      "cheek",
+      "tooth_head"
+    ],
+    [
+      "cheek",
+      "tooth_jaw"
+    ],
+    [
+      "tooth_head",
+      "gum1"
+    ],
+    [
+      "tooth_jaw",
+      "gum0"
+    ]
+  ],
+  "clips": {
+    "AttackLunge": {
+      "samples": 53,
+      "contacts": {}
+    },
+    "Blink": {
+      "samples": 19,
+      "contacts": {}
+    },
+    "ChargeRun": {
+      "samples": 25,
+      "contacts": {}
+    },
+    "ChargeWarn": {
+      "samples": 49,
+      "contacts": {}
+    },
+    "Death": {
+      "samples": 91,
+      "contacts": {}
+    },
+    "HitFront": {
+      "samples": 25,
+      "contacts": {}
+    },
+    "HitLeft": {
+      "samples": 25,
+      "contacts": {}
+    },
+    "HitRight": {
+      "samples": 25,
+      "contacts": {}
+    },
+    "Idle": {
+      "samples": 289,
+      "contacts": {}
+    },
+    "Run": {
+      "samples": 29,
+      "contacts": {}
+    },
+    "Snap": {
+      "samples": 53,
+      "contacts": {}
+    },
+    "Stagger": {
+      "samples": 61,
+      "contacts": {}
+    },
+    "Walk": {
+      "samples": 57,
+      "contacts": {}
+    }
+  }
+}

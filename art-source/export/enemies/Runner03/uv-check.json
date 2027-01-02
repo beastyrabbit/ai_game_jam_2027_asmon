@@ -1,0 +1,223 @@
+{
+  "material_images": {
+    "Runner_Skin": {
+      "Color": "Runner_Body_Color.png",
+      "Normal": "Runner_Body_Normal.png",
+      "ARCT": "Runner_Body_ARCT.png",
+      "Relief": "Runner_Skin_Relief.png"
+    },
+    "Runner_Organ": {
+      "Color": "Runner_Body_Color.png",
+      "Normal": "Runner_Body_Normal.png",
+      "ARCT": "Runner_Body_ARCT.png"
+    },
+    "Runner_Chitin": {
+      "Color": "Runner_Plate_Color.png",
+      "Normal": "Runner_Plate_Normal.png",
+      "ARCT": "Runner_Plate_ARCT.png",
+      "Relief": "Runner_Chitin_Relief.png"
+    },
+    "Runner_Joint": {
+      "Color": "Runner_Body_Color.png",
+      "Normal": "Runner_Body_Normal.png",
+      "ARCT": "Runner_Body_ARCT.png",
+      "Relief": "Runner_Joint_Relief.png"
+    },
+    "Runner_Eye": {
+      "Color": "Runner_Body_Color.png",
+      "Normal": "Runner_Body_Normal.png",
+      "ARCT": "Runner_Body_ARCT.png"
+    },
+    "Runner_Horn": {
+      "Color": "Runner_Plate_Color.png",
+      "Normal": "Runner_Plate_Normal.png",
+      "ARCT": "Runner_Plate_ARCT.png",
+      "Relief": "Runner_Horn_Relief.png"
+    },
+    "Runner_Membrane": {
+      "Color": "Runner_Body_Color.png",
+      "Normal": "Runner_Body_Normal.png",
+      "ARCT": "Runner_Body_ARCT.png",
+      "Relief": "Runner_Membrane_Relief.png"
+    },
+    "Runner_Mouth": {
+      "Color": "Runner_Body_Color.png",
+      "Normal": "Runner_Body_Normal.png",
+      "ARCT": "Runner_Body_ARCT.png",
+      "Relief": "Runner_Mouth_Relief.png"
+    },
+    "Runner_Tendon": {
+      "Color": "Runner_Body_Color.png",
+      "Normal": "Runner_Body_Normal.png",
+      "ARCT": "Runner_Body_ARCT.png",
+      "Relief": "Runner_Tendon_Relief.png"
+    },
+    "Runner_Yolk": {
+      "Color": "Runner_Body_Color.png",
+      "Normal": "Runner_Body_Normal.png",
+      "ARCT": "Runner_Body_ARCT.png"
+    },
+    "Runner_Inclusion": {
+      "Color": "Runner_Body_Color.png",
+      "Normal": "Runner_Body_Normal.png",
+      "ARCT": "Runner_Body_ARCT.png"
+    },
+    "Runner_Cornea": {
+      "Color": "Runner_Body_Color.png",
+      "Normal": "Runner_Body_Normal.png",
+      "ARCT": "Runner_Body_ARCT.png"
+    },
+    "Runner_Moss": {
+      "Color": "Runner_Moss_Color.png",
+      "Normal": "Runner_Moss_Normal.png",
+      "ARCT": "Runner_Moss_ARCT.png"
+    }
+  },
+  "corners": 203823,
+  "max_uv_delta": 0.0,
+  "slots": {
+    "Skin": {
+      "sheet": "Body",
+      "islands": 42,
+      "triangles": 16322,
+      "min_texel_area": 7.100885391235352,
+      "area_weighted_stretch": [
+        1.349,
+        1.751,
+        2.65
+      ]
+    },
+    "Organ": {
+      "sheet": "Body",
+      "islands": 1,
+      "triangles": 1664,
+      "min_texel_area": 65.00255584716797,
+      "area_weighted_stretch": [
+        1.511,
+        1.642,
+        3.106
+      ]
+    },
+    "Chitin": {
+      "sheet": "Plate",
+      "islands": 110,
+      "triangles": 31120,
+      "min_texel_area": 3.8429603576660156,
+      "area_weighted_stretch": [
+        1.481,
+        2.892,
+        4.12
+      ]
+    },
+    "Joint": {
+      "sheet": "Body",
+      "islands": 36,
+      "triangles": 6720,
+      "min_texel_area": 4.966572284698486,
+      "area_weighted_stretch": [
+        1.624,
+        1.893,
+        2.208
+      ]
+    },
+    "Eye": {
+      "sheet": "Body",
+      "islands": 6,
+      "triangles": 1704,
+      "min_texel_area": 3.13623046875,
+      "area_weighted_stretch": [
+        1.537,
+        1.82,
+        2.996
+      ]
+    },
+    "Horn": {
+      "sheet": "Plate",
+      "islands": 40,
+      "triangles": 7590,
+      "min_texel_area": 15.97942066192627,
+      "area_weighted_stretch": [
+        1.424,
+        2.221,
+        2.879
+      ]
+    },
+    "Membrane": {
+      "sheet": "Body",
+      "islands": 4,
+      "triangles": 1912,
+      "min_texel_area": 0.25360217690467834,
+      "area_weighted_stretch": [
+        1.672,
+        2.366,
+        3.917
+      ]
+    },
+    "Mouth": {
+      "sheet": "Body",
+      "islands": 33,
+      "triangles": 5382,
+      "min_texel_area": 5.917585849761963,
+      "area_weighted_stretch": [
+        1.373,
+        2.208,
+        4.294
+      ]
+    },
+    "Tendon": {
+      "sheet": "Body",
+      "islands": 63,
+      "triangles": 4400,
+      "min_texel_area": 5.15516996383667,
+      "area_weighted_stretch": [
+        1.353,
+        1.979,
+        4.531
+      ]
+    },
+    "Yolk": {
+      "sheet": "Body",
+      "islands": 1,
+      "triangles": 1664,
+      "min_texel_area": 4.699148178100586,
+      "area_weighted_stretch": [
+        1.518,
+        1.634,
+        3.14
+      ]
+    },
+    "Inclusion": {
+      "sheet": "Body",
+      "islands": 67,
+      "triangles": 3752,
+      "min_texel_area": 0.7448744177818298,
+      "area_weighted_stretch": [
+        1.821,
+        2.285,
+        2.871
+      ]
+    },
+    "Cornea": {
+      "sheet": "Body",
+      "islands": 2,
+      "triangles": 1176,
+      "min_texel_area": 14.894911766052246,
+      "area_weighted_stretch": [
+        1.543,
+        1.678,
+        3.027
+      ]
+    },
+    "Moss": {
+      "sheet": "Moss",
+      "islands": 2130,
+      "triangles": 16083,
+      "min_texel_area": 0.08521773666143417,
+      "area_weighted_stretch": [
+        1.144,
+        2.168,
+        2.586
+      ]
+    }
+  }
+}

@@ -1,5 +1,9 @@
 # Gegner im Spielkern
 
+[Läufer 03 · Muster zur neuen Qualitätsvorgabe](laeufer-03.md) · [Vergleich](laeufer-03-vergleich.webp)
+
+Die bisherigen optischen Abnahmen sind zurückgenommen. Die folgenden Zahlen zur Lieferung 02 gelten weiterhin für die technische Integration. Das neue Muster wird separat beurteilt.
+
 [Brutling und Eier in H8](brut.md)
 
 Die Modelle sind Vorschläge zur Sichtprüfung. Einbau, Trefferzonen, Effekte, Sichtbarkeit im Sumpf und Messung im gepackten Spiel liegen noch vor uns. Stand der Spieldaten auf `jam/gegner` war `8d018020`. Alle Maße hier sind Zentimeter vor Skalierung im Spiel. +X zeigt nach vorn, Z nach oben, der Ursprung liegt am Boden.

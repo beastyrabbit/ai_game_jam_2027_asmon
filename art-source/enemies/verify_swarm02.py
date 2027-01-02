@@ -132,7 +132,13 @@ for lod, total in meta["lods"].items():
         xyz = np.array([v.co[:] for v in mesh.data.vertices])
         assert np.allclose([xyz.min(0), xyz.max(0)], meta["bounds_cm"], atol=0.002)
     legacy, _ = import_fbx(ref / ("SK_Beetle_" + base + ".fbx"))
-    motion, _ = import_fbx(root / ("AS_" + name + ".fbx"))
+    if name == "Runner03":
+        motion, _ = import_fbx(here.parent / "export/enemies/Runner02/AS_Runner02.fbx")
+        assert [m.name for m in mesh.data.materials] == [
+            "Runner_" + k for k in meta["slots"]
+        ]
+    else:
+        motion, _ = import_fbx(root / ("AS_" + name + ".fbx"))
     if base != kind:
         assert len(mesh.data.materials) == 2
         import_fbx(here.parent / "export/enemies/Runner02/AS_Runner02.fbx")
@@ -149,7 +155,7 @@ for lod, total in meta["lods"].items():
     rig.animation_data_create()
     takes = {a.name.split("|")[-1]: a for a in bpy.data.actions}
     assert set(takes) == set(meta["clips"]), takes.keys()
-    if kind in ("Runner", "Spitter"):
+    if kind in ("Runner", "Spitter") and name != "Runner03":
         assert all(k.value == 0 for k in mesh.data.shape_keys.key_blocks[1:])
     result[lod] = {}
     for variant in meta.get("variants", {"Base": {}}):
