@@ -1,5 +1,7 @@
 # Kernwald in Unreal prüfen
 
+> **Hinweis Nordzufahrt 05:** Die neue Unreal-Materialverdrahtung für Rindenritzen-Moos (`Col` Vertex Color auf `Stelze`), die rotbraune Blattunterseite (`Falte_Unten` auf `Atlas_*`) und durchscheinende Kannenpflanzen (`Kanne`) steht im Abschnitt **Nordzufahrt 05** der [Einbauanleitung](einbau.md#nordzufahrt-05--unreal-materialverdrahtung-col--falte_unten).
+
 Der [Installer](../../art-source/plants/plant_install.py) erzeugt eine feste Ansicht für den vorhandenen Lader und getrennte Daten für die bewegliche Kamera. Alle Befehle starten im integrierten Projekt mit geladenen LFS-Dateien. Blender 5.3.1 benötigt die Pflanzenquellen sowie terrain.py und die sieben Geländekarten sowie outlook/szene.json aus jam/welt 668e8f31. Bei getrennten Arbeitsordnern hinter dem doppelten Bindestrich zusätzlich `--world` mit dem Pfad zu art-source/world angeben.
 
 ## Trockenlauf und Import

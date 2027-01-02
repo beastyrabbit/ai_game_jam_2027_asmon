@@ -1,8 +1,43 @@
 # Hohlstamm in Unreal 5.9
 
-Für Bau und Spieltest gilt jetzt der [Waldtest mit fünf Familien](hain.md).
+Für Bau und Spieltest gilt jetzt der [Waldtest mit fünf Familien](hain.md) sowie für die aktuelle Spielkarten-Probe die [Nordzufahrt am offenen Tor](nordtor.md) (siehe Abschnitt **Nordzufahrt 05: Material-Verdrahtung** weiter unten).
 
 [Platzierungen](../../art-source/export/plants/benchmark/wald.json) · [Materialien](../../art-source/export/plants/benchmark/material.json) · [FBX-Messungen](wald.json) · [Stamm und Wurzeln](nahmodelle.json)
+
+---
+
+## Nordzufahrt 05 · Unreal-Materialverdrahtung (`Col` & `Falte_Unten`)
+
+Für die überarbeiteten Bauteile der Nordzufahrt (`SM_Nord_Stelzast_B0..B2`, `SM_Nord_Stelzschirm_B0..B2`, `SM_Nord_Faltsegel_B0..B2`, `SM_Nord_Kannen_B0..B2`) sind **keine zusätzlichen Texturkarten** nötig. Beim FBX-Import zwingend **Vertex Colors übernehmen (`Import Vertex Colors = Replace`)**, Normalen übernehmen und `Color` als sRGB sowie `NormalDX` (DirectX) und `ACTR` (AO / Curvature / Thickness / Roughness) linear importieren.
+
+### 1. `Stelze` · Rindenritzen-Moos mit Relief über Vertex Color `Col`
+- **Eingang:** FBX-Vertex-Color-Attribut `Col` (sRGB/Byte, Corner-Domain). `VertexColor.R` trägt die weiche Rindenritzen- und Schattenseiten-Maske. (`VertexColor.G` ist als Reservekanal vorhanden und bleibt im Standard-Shader aus, damit keine glatten Flechtenflecken auf den unteren Wurzeln entstehen.)
+- **Moosmaske (weich in den Furchen, trockene Grate bleiben frei):**
+  - `CreviceTerm = 0,22 + 1,55 * (1 - T_Borke_ACTR.R)`
+  - `Detail13 = Detail.png` bei `TexCoord0 * 13` (`Detail34 = Detail.png` bei `TexCoord0 * 34`)
+  - `MossRaw = VertexColor.R * CreviceTerm * MapRange(Detail13.G, 0..1 -> 0,72..1,25)`
+  - `MossMask = MapRangeClamped(MossRaw, 0,16..0,64 -> 0,0..0,78)`
+- **Gedeckte, mehrfarbige Moosfarbe (BaseColor, linear):**
+  - `MossDarkMid = Lerp((0,028, 0,044, 0,016), (0,056, 0,076, 0,024), Detail13.R)`
+  - `TipMask = MapRangeClamped(Detail34.R, 0,56..0,92 -> 0,0..0,65)`
+  - `MossColor = Lerp(MossDarkMid, (0,098, 0,112, 0,036), TipMask)`
+  - `BaseColor = Lerp(BarkBaseColor, MossColor, MossMask)`
+- **Rauheit & Glanzfreiheit:** `Roughness = Lerp(Max(0,91, T_Borke_ACTR.A), 0,98, MossMask)`, `Specular = 0,085`.
+- **Normale & samtiges Moos-Relief:** `T_Borke_NormalDX` + `Detail13.R` Fein-Bump + zusätzlicher Mikro-Relief-Bump aus `Detail34.R` mit Stärke `0,82 * MossMask` (Höhe `0,0048 m`), damit dickere Moospolster auch aus 50 cm echte Oberflächentiefe zeigen.
+
+### 2. `Falte_Unten` · Rotbraune Unterseite von `Faltsegel` (ohne Zusatztextur)
+- **Zweck:** `Faltsegel_B0` nutzt eine geschlossene 3D-Blattschale mit Materialslot `Falte` (grüne Oberseite) und `Falte_Unten` (rotbraune Unterseite) auf derselben `Atlas_*`-Karte. Für einseitige Fernstufen (`B1`/`B2`) trennt `TwoSidedSign` (`> 0` → `Falte`, `<= 0` → `Falte_Unten`).
+- **BaseColor (linear):**
+  - Luminanz aus `Atlas_Color`: `L = Dot(Atlas_Color.RGB, (0,2126, 0,7152, 0,0722))`
+  - `LNorm = MapRangeClamped(L, 0,025..0,24 -> 0,0..1,0)`
+  - `RustCol = Lerp((0,24, 0,052, 0,024), (0,56, 0,175, 0,068), LNorm)` (warmes Rotbraun in der Spreite, helleres Rost-Terrakotta auf Adern und Mittelrippe)
+  - `BaseColor = RustCol * Lerp(1,0, Atlas_ACTR.R, 0,50)`
+- **Rauheit & Durchlicht:** `Roughness = Max(0,76, Atlas_ACTR.A)`, `Specular = 0,11`, Shading Model `TwoSidedFoliage`, `SubsurfaceColor = Lerp(BaseColor, (0,55, 0,14, 0,045), 0,50)`, Durchlichtstärke `0,42 * (1 - Atlas_ACTR.B)`.
+
+### 3. `Kanne` · Dünnes, durchscheinendes Gewebe (Atlas Q3)
+- Shading Model `TwoSidedFoliage`, `TintLinear = (0,94, 0,92, 0,84)`, `Roughness = Max(0,54, Atlas_ACTR.A)`, `Specular = 0,16`, Durchlichtstärke `0,663 * (1 - Atlas_ACTR.B)` (hohe Gegenlicht-Transparenz am dünnen Kannenbauch, dichtere Lippe durch höheren `ACTR.B`-Wert).
+
+---
 
 [Von unten, links die dichte Krone und rechts die Waldkrone](bilder/Wald-Unten.webp) · [Stufen 0 bis 3 und Fernbild von links nach rechts](bilder/Wald-Stufen.webp)
 
