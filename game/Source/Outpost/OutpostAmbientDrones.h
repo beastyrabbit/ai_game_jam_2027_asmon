@@ -8,9 +8,11 @@
 class AOutpostAmbientDroneRelay;
 class AOutpostAmbientDroneVisual;
 class UAnimSequence;
+class UMaterialInterface;
 class UPointLightComponent;
 class USceneComponent;
 class USkeletalMeshComponent;
+class UStaticMesh;
 class UStaticMeshComponent;
 
 /** Visual silhouette kind for ambient traffic flights (placeholder uses SK_Rescue for near craft until dedicated drone meshes land). */
@@ -63,6 +65,32 @@ struct FOutpostAmbientDronePlanSnapshot
 	/** True during Great Wave, active boss encounter, roof ending, or shooting range. */
 	UPROPERTY() bool bTrafficSuppressedGlobally = false;
 	UPROPERTY() TArray<FOutpostAmbientDroneFlightState> ActiveFlights;
+};
+
+/** One far-sky drone entry parsed from Content/Data/himmel.json (jam/drohnen fefda57). */
+struct FOutpostSkyMeshEntry
+{
+	FName Id = NAME_None;
+	/** Key component together with Id: empty/NAME_None for null, "cargo_ore_pod" or "empty" for D15_Towline, "bridge"/"containers" for giants. */
+	FName Cargo = NAME_None;
+	FString RelativeMeshPath;
+	FVector SizeCm = FVector::ZeroVector;
+	FVector OffsetCm = FVector::ZeroVector;
+	FLinearColor PaintRgbLinear = FLinearColor(0.57f, 0.45f, 0.32f, 1.f);
+	TArray<FVector> LightsCm;
+	int32 Triangles = 0;
+};
+
+/** Parsed far-sky drone catalog (Content/Data/himmel.json: M_DCH_Sky, SkyColor, zero shadows/collision). */
+struct FOutpostSkyCatalog
+{
+	int32 Schema = 1;
+	FString MaterialName = TEXT("M_DCH_Sky");
+	FString ColorAttribute = TEXT("SkyColor");
+	FLinearColor LightRgbLinear = FLinearColor(0.910f, 0.659f, 0.220f, 1.f);
+	bool bCastShadows = false;
+	bool bLoaded = false;
+	TArray<FOutpostSkyMeshEntry> Meshes;
 };
 
 /** Visibility budget result from drohnen.md ("Freie Sicht"). */
@@ -165,6 +193,21 @@ namespace OutpostAmbientDroneRules
 
 	/** Evaluates exact world pose & cargo visibility at ServerTimeSeconds (identical on server, clients and late joiners). */
 	FOutpostAmbientFlightSample EvaluateFlightTransform(const FOutpostAmbientDroneFlightState& Flight, double ServerTimeSeconds);
+
+	/** Parses Content/Data/himmel.json (jam/drohnen fefda57). Returns false cleanly when missing so placeholders remain active. */
+	bool ParseSkyCatalogFile(const FString& FilePath, FOutpostSkyCatalog& OutCatalog, FString* OutError = nullptr);
+
+	/** Resolves the (Id, Cargo) catalog lookup cargo key (D15_Towline swaps cargo_ore_pod <-> empty; giants carry built-in cargo). */
+	FName ResolveSkyCargoKey(FName HullId, FName FlightCargoId, bool bShowingCargo);
+
+	/** Looks up the far-sky mesh entry by composite key (Id, Cargo). */
+	const FOutpostSkyMeshEntry* FindSkyMeshEntry(const FOutpostSkyCatalog& Catalog, FName HullId, FName FlightCargoId, bool bShowingCargo);
+
+	/** Converts a relative FBX path from himmel.json (e.g. "Towline/SM_TW_Sky.fbx") into candidate imported /Game/... asset paths. */
+	void ResolveSkyAssetCandidatePaths(const FString& RelativeFbxPath, TArray<FString>& OutAssetPaths);
+
+	/** Computes actor-relative light position: lights_cm[LightIndex] + offset_cm (per flotte.md). */
+	FVector ComputeSkyLightActorRelativePos(const FOutpostSkyMeshEntry& Entry, int32 LightIndex);
 }
 
 /**
@@ -204,24 +247,29 @@ class AOutpostAmbientDroneVisual : public AActor
 public:
 	AOutpostAmbientDroneVisual();
 
-	void ConfigureVisual(const FOutpostAmbientDroneFlightState& Flight);
-	void ApplySample(const FOutpostAmbientFlightSample& Sample);
+	void ConfigureVisual(const FOutpostAmbientDroneFlightState& Flight, const FOutpostSkyCatalog* SkyCatalog = nullptr);
+	void ApplySample(const FOutpostAmbientFlightSample& Sample, const FOutpostSkyCatalog* SkyCatalog = nullptr);
 
 	int32 GetFlightId() const { return BoundFlightId; }
 	bool IsShowingCargo() const { return bShowingCargoVisual; }
 	bool IsUsingPlaceholderRescueMesh() const { return ImportedMesh != nullptr; }
+	bool IsUsingSkyCatalogMesh() const { return SkyStaticMesh != nullptr; }
 	int32 GetAmberLightCount() const { return AmberLights.Num(); }
 
 private:
 	void ClearVisualComponents();
 	void BuildVisualsForKind(EOutpostAmbientDroneVisualKind Kind);
+	bool TryAttachSkyCatalogMesh(const FOutpostAmbientDroneFlightState& Flight, const FOutpostSkyCatalog& SkyCatalog);
+	UStaticMesh* TryLoadSkyStaticMesh(const FOutpostSkyMeshEntry& Entry) const;
 	bool TryAttachRescuePlaceholderMesh();
 	void BuildClosedRingFallback(float RingRadiusCm, float BodyScale);
 	void BuildHorizonGiantSilhouette(bool bWing32m);
 	void AttachTwoSteadyAmberLights(float HalfSpanCm, float ZOffsetCm, float Intensity, float AttenuationRadiusCm);
+	void AttachTwoSteadyAmberLightsAtPositions(const TArray<FVector>& LocalPositions, const FLinearColor& Color, float DotRadiusCm, float Intensity, float AttenuationRadiusCm);
 	void AttachCargoCrateVisual(float ZOffsetCm, const FVector& BoxSizeCm);
 
 	UPROPERTY() TObjectPtr<USceneComponent> VisualRoot;
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> SkyStaticMesh;
 	UPROPERTY() TObjectPtr<USkeletalMeshComponent> ImportedMesh;
 	UPROPERTY() TObjectPtr<UAnimSequence> HoverAnim;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> CargoMesh;
@@ -229,9 +277,12 @@ private:
 	UPROPERTY() TArray<TObjectPtr<UPointLightComponent>> AmberLights;
 
 	int32 BoundFlightId = 0;
+	FName BoundHullId = NAME_None;
+	FName BoundCargoId = NAME_None;
 	EOutpostAmbientDroneVisualKind BuiltKind = EOutpostAmbientDroneVisualKind::NearPlaceholder;
 	bool bVisualsBuilt = false;
 	bool bShowingCargoVisual = false;
+	bool bSkyMeshIncludesBuiltInCargo = false;
 };
 
 /**
@@ -274,11 +325,14 @@ private:
 
 	void UpdateServerPlan(double ServerNow, int32 GameDay, uint8 UnlockStage, bool bSuppressGlobally);
 	void SyncClientVisuals(double ServerNow, const FOutpostAmbientDronePlanSnapshot& Plan, bool bViewerInNest, bool bViewerInCombat, int32 QualityTier);
+	void EnsureSkyCatalogLoaded();
 	void DestroyAllVisuals();
 
 	UPROPERTY() TWeakObjectPtr<AOutpostAmbientDroneRelay> RelayActor;
 	UPROPERTY() TMap<int32, TObjectPtr<AOutpostAmbientDroneVisual>> VisualActorsByFlightId;
 
+	FOutpostSkyCatalog SkyCatalog;
+	bool bSkyCatalogAttempted = false;
 	FString MapKey = TEXT("clemency_post_relief");
 	FOutpostAmbientDronePlanSnapshot ServerPlan;
 	TMap<FName, int32> LastScheduledWindowByRoute;
