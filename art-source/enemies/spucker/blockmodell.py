@@ -1,26 +1,28 @@
-"""Spucker (Kaefer A4 / Beetle Spitter) - Phase 1 Silhouette & Anatomy Blockout (Rev 3).
+"""Spucker (Kaefer A4 / Beetle Spitter) - Phase 1 Rev 4 (Weg B · Upright Silhouette).
 
-Strict silhouette alignment with _bmad-output/concept-art-figuren/3d/a4/vorlage.webp
-while preserving 100% compatibility with Beetle_Spitter.json (51 bones, 8 breakaway
-pivots, lip_cm_rest, weak_spot_cm_rest, Spit/Run clearances).
-
-Rev 3 addresses all four silhouette findings from Main & 3D-Leitung:
-1. Back silhouette: 5 large, sharp-pointed, bark-like overlapping scales per side
-   plus backward-swept pointed dorsal crests flaring far out sideways and curving
-   steeply down behind the hind legs (replaces smooth rounded dome).
-2. Legs: Craggy broken stone slabs with sharp upward knee peaks and jagged lower
-   edges over visibly corded muscular/tendon limbs (replaces robot tubes).
-3. Posture & neck flow: Front-high rising body wedge with the horn flowing in one
-   continuous sweeping line out of the high armored shoulders and neck.
-4. Feet & toes: Massive, chunky, deeply ridged armored paws seamlessly fused into
-   thick conical-curved claws (zero pasted light patches).
+Implements Main's Weg-B decision:
+- Preserves ALL 51 exact bone names, parent hierarchy, 8 breakaway part names,
+  and 11 clip contracts from Beetle_Spitter.json (existing exports under
+  art-source/export/beetle_spitter/ remain untouched).
+- New upright, compact rest stance targeting Height : Width ~ 0.85 - 0.95
+  matching _bmad-output/concept-art-figuren/3d/a4/vorlage.webp.
+- Addresses all 6 Rev 4 form points (3D-Leitung + Main):
+  1. Long, round, thick-walled mortar funnel (no short wavy lily rim).
+  2. Two upright oval leaf feelers clearly separated & visible above the neck.
+  3. Seamless front collar transition + deeply embedded dark eyes (no floating lid).
+  4. Tightly hugging, overlapping broken stone leg plates over corded muscles/tendons.
+  5. Deeply draping pointed bark-scales sweeping down over flanks & curving around rump.
+  6. Deeply inset ribbed amber throat sac growing cleanly up under the horn collar.
+- Exports updated Weg-B landmarks (lip_cm_rest, weak_spot_cm_rest, capsule,
+  8 breakaway pivots, 6 foot positions) to art-source/enemies/spucker/weg_b_massdaten.json.
 
 Usage (always run under the shared machine lock):
   flock /tmp/jam-blender-render.lock nice -n 19 ionice -c 3 \
     blender -b --factory-startup --threads 6 --python-exit-code 1 \
     -P art-source/enemies/spucker/blockmodell.py -- \
     --out-local "$HOME/.local/share/down-comes-heaven/spucker-block" \
-    --out-repo "_bmad-output/3d-spucker/bilder" --shots rev3
+    --out-repo "_bmad-output/3d-spucker/bilder" \
+    --mass-json "art-source/enemies/spucker/weg_b_massdaten.json"
 """
 
 import argparse
@@ -34,7 +36,6 @@ import bpy
 import numpy as np
 from mathutils import Euler, Matrix, Vector
 
-SCALE = 1.08
 MIR = np.array([1.0, -1.0, 1.0], dtype=float)
 
 
@@ -42,44 +43,52 @@ def V(*a):
     return np.array(a, dtype=float)
 
 
-# Exact base leg joints from runner.py (scaled by SCALE = 1.08 for Spitter)
-LEGS_BASE = {
+# =============================================================================
+# WEG B COMPACT UPRIGHT SKELETON (EXACT 51 BONES & HIERARCHY, DIRECT CM COORDS)
+# =============================================================================
+# Body sits noticeably higher off the ground (belly Z ~ 52 cm, chest Z ~ 104 cm),
+# legs planted compactly beneath the torso, long mortar horn rising steeply ~44 deg!
+LEGS_WEG_B = {
     "front": dict(
-        hip=V(35, 44, 44),
-        knee=V(59, 83, 55),
-        ankle=V(92, 82, 16),
-        toe=V(1.0, 0.12, 0.0),
-        girth=1.28,
-        foot=1.22,
+        hip=V(30.0, 34.0, 74.0),
+        knee=V(54.0, 56.0, 76.0),
+        ankle=V(64.0, 50.0, 20.0),
+        toe=V(0.95, 0.28, 0.0),
+        girth=1.18,
+        foot=1.12,
     ),
     "mid": dict(
-        hip=V(-10, 32, 46),
-        knee=V(-12, 72, 60),
-        ankle=V(-7, 96, 13),
-        toe=V(0.45, 1.0, 0.0),
-        girth=1.00,
-        foot=1.00,
+        hip=V(-8.0, 36.0, 72.0),
+        knee=V(-6.0, 66.0, 74.0),
+        ankle=V(-2.0, 68.0, 18.0),
+        toe=V(0.32, 0.95, 0.0),
+        girth=1.08,
+        foot=1.06,
     ),
     "rear": dict(
-        hip=V(-55, 27, 49),
-        knee=V(-78, 64, 62),
-        ankle=V(-103, 72, 13),
-        toe=V(-0.9, 0.55, 0.0),
+        hip=V(-48.0, 30.0, 66.0),
+        knee=V(-66.0, 56.0, 64.0),
+        ankle=V(-76.0, 50.0, 18.0),
+        toe=V(-0.82, 0.57, 0.0),
         girth=1.10,
-        foot=1.00,
+        foot=1.04,
     ),
 }
-FOOT_LEN = 26.0
-HEAD_PIVOT = V(50.0, 0.0, 52.0)
-HEAD_SCALE = 1.24
-HEAD_LIFT = V(3.0, 0.0, 6.0)
+FOOT_LEN = 22.0
 
-# Exact horn axis matching lip_cm_rest [114.91, 0.0, 131.54]
-HORN_START = V(47.52, 0.0, 81.00)
-HORN_DIR = V(0.80, 0.0, 0.60)
-HORN_UP = V(-0.60, 0.0, 0.80)
-# Compact forward feeler root right behind flared horn neck (matching vorlage.webp!)
-FEELER_ROOT_L = V(73.0, 11.0, 118.5)
+# Long, steep, round thick-walled mortar horn axis (~44 deg upward!)
+HORN_START = V(28.0, 0.0, 110.0)
+HORN_DIR = V(0.719, 0.0, 0.695)  # unit vector (~44 deg upward)
+HORN_UP = V(-0.695, 0.0, 0.719)
+HORN_LIP_DIST = 104.0
+LIP_CM_REST = HORN_START + HORN_DIR * HORN_LIP_DIST  # ~[102.78, 0.0, 182.28], top rim Z ~ 210 cm!
+
+# Deeply inset amber throat sac weak spot right underneath the upward mortar neck
+WEAK_SPOT_CM_REST = V(56.0, 0.0, 108.0)
+SAC_INFLATE_PIVOT = V(54.0, 0.0, 124.0)
+
+# Two upright feeler roots perched cleanly on the upper dorsal sides of the horn neck
+FEELER_ROOT_L = V(52.0, 10.5, 145.5)
 
 
 def frame_matrix_np(origin, x_dir, up_hint, scale=(1.0, 1.0, 1.0)):
@@ -100,53 +109,43 @@ def frame_matrix_np(origin, x_dir, up_hint, scale=(1.0, 1.0, 1.0)):
     return M
 
 
-def head_matrix_np():
-    M = np.eye(4)
-    M[:3, :3] *= HEAD_SCALE
-    M[:3, 3] = HEAD_PIVOT * (1.0 - HEAD_SCALE) + HEAD_LIFT
-    return M
-
-
 def build_skeleton_spec():
-    """Exact 51-bone Spitter skeleton matching Beetle_Spitter.json."""
+    """Exact 51-bone Spitter skeleton (identical names & parent hierarchy, Weg-B upright coordinates)."""
     b = {
-        "root": (V(0, 0, 0), V(20, 0, 0), V(0, 0, 1), None),
-        "body": (V(-25, 0, 56), V(12, 0, 56), V(0, 0, 1), "root"),
-        "chest": (V(12, 0, 56), V(46, 0, 53), V(0, 0, 1), "body"),
-        "tail": (V(-25, 0, 56), V(-76, 0, 54), V(0, 0, 1), "body"),
-        "head": (V(50, 0, 52), V(100, 0, 32), V(0, 0, 1), "chest"),
-        "jaw": (V(62, 0, 39), V(86, 0, 27), V(0, 0, 1), "head"),
-        "organ": (V(14, 0, 72), V(-32, 0, 100), V(0, 0, 1), "body"),
-        "vane_l": (V(34, 20, 58), V(-98, 16, 150), V(0, 1, 0), "body"),
-        "tusk_l": (V(78, 14, 36), V(103, 15, 11), V(0, 0, 1), "head"),
-        "lid_l": (V(80, 14.6, 43), V(87.2, 12.2, 41), V(0, 0, 1), "head"),
-        "fan_l": (V(66, 13, 58), V(60, 48, 75), V(0, 0, 1), "head"),
+        "root": (V(0, 0, 0), V(22, 0, 0), V(0, 0, 1), None),
+        "body": (V(-22, 0, 86), V(14, 0, 94), V(0, 0, 1), "root"),
+        "chest": (V(14, 0, 94), V(44, 0, 106), V(0, 0, 1), "body"),
+        "tail": (V(-22, 0, 86), V(-72, 0, 66), V(0, 0, 1), "body"),
+        "head": (V(40, 0, 108), V(98, 0, 168), V(0, 0, 1), "chest"),
+        "jaw": (V(52, 0, 104), V(76, 0, 96), V(0, 0, 1), "head"),
+        "organ": (WEAK_SPOT_CM_REST.copy(), WEAK_SPOT_CM_REST + V(18, 0, -14), V(0, 0, 1), "body"),
+        "vane_l": (V(28, 18, 108), V(-94, 16, 134), V(0, 1, 0), "body"),
+        "tusk_l": (HORN_START + HORN_DIR * 46 + V(0, 11, 0), HORN_START + HORN_DIR * 68 + V(0, 11, 0), V(0, 0, 1), "head"),
+        "lid_l": (V(46.0, 21.0, 128.0), V(53.0, 19.0, 126.0), V(0, 0, 1), "head"),
+        "fan_l": (FEELER_ROOT_L.copy(), V(16.0, 32.0, 196.0), V(0, 0, 1), "head"),
     }
-    H = head_matrix_np()
-    for k in ("head", "jaw", "tusk_l", "fan_l", "lid_l"):
-        h, t, u, p = b[k]
-        b[k] = (H[:3, :3] @ h + H[:3, 3], H[:3, :3] @ t + H[:3, 3], u, p)
 
-    for n, L in LEGS_BASE.items():
+    for n, L in LEGS_WEG_B.items():
         par = {"front": "chest", "mid": "body", "rear": "tail"}[n]
         t_dir = L["toe"] / np.linalg.norm(L["toe"])
-        toe = L["ankle"] + t_dir * FOOT_LEN * L["foot"] * 0.8 - V(0, 0, L["ankle"][2] - 3.0)
+        toe = L["ankle"] + t_dir * FOOT_LEN * L["foot"] * 0.78 - V(0, 0, L["ankle"][2] - 3.0)
         out = L["knee"] - (L["hip"] + L["ankle"]) * 0.5
         b[f"{n}_femur_l"] = (L["hip"], L["knee"], V(0, 0, 1), par)
         b[f"{n}_tibia_l"] = (L["knee"], L["ankle"], out, f"{n}_femur_l")
         b[f"{n}_foot_l"] = (L["ankle"], toe, V(0, 0, 1), f"{n}_tibia_l")
         sole = frame_matrix_np(L["ankle"] - V(0, 0, 1.0), t_dir, V(0, 0, 1.0), [L["foot"]] * 3)
-        for i, y in enumerate((6.0, 0.0, -6.0)):
-            base = (sole @ np.array([10.5, y, -5.0, 1.0]))[:3]
-            tip = base + (sole @ np.array([19.0, y * 1.3, -4.0, 0.0]))[:3]
+        for i, y in enumerate((5.8, 0.0, -5.8)):
+            base = (sole @ np.array([9.5, y, -5.5, 1.0]))[:3]
+            tip = base + (sole @ np.array([15.5, y * 1.25, -4.5, 0.0]))[:3]
             b[f"{n}_toe{i}_l"] = (base, tip, V(0, 0, 1), f"{n}_foot_l")
 
     full = {}
     for k, (h, t, u, p) in b.items():
-        full[k] = (h * SCALE, t * SCALE, u, p)
+        full[k] = (h, t, u, p)
         if k.endswith("_l"):
             pr = p[:-2] + "_r" if p and p.endswith("_l") else p
-            full[k[:-2] + "_r"] = (h * MIR * SCALE, t * MIR * SCALE, u * MIR, pr)
+            full[k[:-2] + "_r"] = (h * MIR, t * MIR, u * MIR, pr)
+    assert len(full) == 51, f"Expected 51 bones, got {len(full)}"
     return full
 
 
@@ -180,7 +179,6 @@ def create_armature(skel):
     return arm_obj
 
 
-# --- Honest Matte Grey Clay Materials (clear value separation, zero fake normal lines) ---
 def make_clay_material(name, color, roughness, specular=0.30):
     m = bpy.data.materials.new(name)
     m.use_nodes = True
@@ -198,11 +196,11 @@ def create_materials():
         "muscle_dark": make_clay_material("Clay_Muscle_Chitin", (0.16, 0.15, 0.15), roughness=0.50, specular=0.34),
         "tendon_mid": make_clay_material("Clay_Tendon_Mid", (0.25, 0.24, 0.22), roughness=0.46, specular=0.36),
         "socket_dark": make_clay_material("Clay_Socket_Dark", (0.06, 0.06, 0.06), roughness=0.60, specular=0.25),
-        "horn": make_clay_material("Clay_Horn", (0.44, 0.41, 0.37), roughness=0.58, specular=0.26),
-        "horn_in": make_clay_material("Clay_Horn_Inner", (0.18, 0.17, 0.16), roughness=0.34, specular=0.38),
-        "sac": make_clay_material("Clay_Sac_Weakspot", (0.72, 0.58, 0.30), roughness=0.26, specular=0.48),
-        "feeler": make_clay_material("Clay_Feeler", (0.46, 0.43, 0.38), roughness=0.52, specular=0.28),
-        "eye": make_clay_material("Clay_Eye", (0.03, 0.03, 0.03), roughness=0.09, specular=0.75),
+        "horn": make_clay_material("Clay_Horn", (0.45, 0.42, 0.37), roughness=0.58, specular=0.26),
+        "horn_in": make_clay_material("Clay_Horn_Inner", (0.17, 0.16, 0.15), roughness=0.34, specular=0.38),
+        "sac": make_clay_material("Clay_Sac_Weakspot", (0.74, 0.58, 0.26), roughness=0.24, specular=0.48),
+        "feeler": make_clay_material("Clay_Feeler", (0.47, 0.44, 0.38), roughness=0.52, specular=0.28),
+        "eye": make_clay_material("Clay_Eye", (0.03, 0.03, 0.03), roughness=0.08, specular=0.78),
         "claw_dark": make_clay_material("Clay_Claw_Dark", (0.20, 0.19, 0.17), roughness=0.34, specular=0.44),
     }
 
@@ -372,95 +370,92 @@ def finish_mesh_object(name, bm, mat, bone_weights, arm_obj, parent_collection, 
 
 
 # =============================================================================
-# ANATOMICAL BUILDERS (REV 3 - STRICT A4/VORLAGE.WEBP SILHOUETTE)
+# ANATOMICAL BUILDERS (REV 4 · WEG B · UPRIGHT COMPACT A4 SILHOUETTE)
 # =============================================================================
 
 def torso_weight_fn(p):
-    x = p[0] / SCALE
-    chest = np.clip((x - 6.0) / 34.0, 0.0, 1.0)
-    tail = np.clip((-18.0 - x) / 36.0, 0.0, 1.0)
+    x = p[0]
+    chest = np.clip((x - 4.0) / 34.0, 0.0, 1.0)
+    tail = np.clip((-16.0 - x) / 36.0, 0.0, 1.0)
     body = np.clip(1.0 - chest - tail, 0.0, 1.0)
     return {"body": float(body), "chest": float(chest), "tail": float(tail)}
 
 
-def build_sloping_torso_and_sockets(skel, mats, arm, col):
-    """Front-high rising muscular beetle torso flowing smoothly into neck/horn + 6 dark breakaway sockets."""
+def build_upright_torso_and_sockets(skel, mats, arm, col):
+    """Proud, compact, front-high beetle torso well off the floor + 6 dark breakaway sockets."""
     objs = []
 
-    # 1. Front-high sloping beetle body core (LOW tucked rear Z~46 -> HIGH proud chest/shoulders Z~84!)
+    # 1. Upright rising muscular beetle torso (belly Z ~ 52 cm, chest rising proudly into horn neck!)
     bm = bmesh.new()
-    # (x, ry, rz, z_center) - steeply rising dorsal line from rear to front matching vorlage.webp!
     stations = [
-        (-92.0, 14.0, 11.5, 44.0),
-        (-76.0, 26.5, 19.5, 49.5),
-        (-56.0, 34.5, 24.5, 55.0),
-        (-32.0, 39.5, 28.0, 61.5),
-        (-6.0, 42.5, 31.0, 67.5),
-        (18.0, 43.5, 33.0, 73.5),
-        (40.0, 40.0, 32.5, 79.0),
-        (54.0, 31.5, 26.5, 83.5),
-        (65.0, 23.0, 20.5, 88.5),  # Flows directly into the rising horn shaft!
+        (-74.0, 14.0, 12.5, 62.0),
+        (-62.0, 26.5, 22.0, 68.0),
+        (-44.0, 34.5, 28.0, 76.0),
+        (-22.0, 39.0, 33.0, 84.0),
+        (2.0, 41.0, 36.5, 93.0),
+        (22.0, 39.5, 37.5, 102.0),
+        (38.0, 34.5, 33.5, 110.0),
+        (49.0, 26.5, 26.5, 118.0),  # Flows directly into the steep mortar horn collar!
     ]
     n_ring = 32
     rings = []
     for si, (x, ry, rz, zc) in enumerate(stations):
         ring = []
-        seg_pulse = 1.0 + 0.05 * math.sin(si * 2.1)
+        seg_pulse = 1.0 + 0.045 * math.sin(si * 2.1)
         for j in range(n_ring):
             a = 2.0 * math.pi * j / n_ring
             ca, sa = math.cos(a), math.sin(a)
-            z_mod = 0.84 if sa < 0 else 1.08
-            # Muscular/segmented chitin rib profile along flanks
-            flank = 1.0 + 0.065 * math.cos(4.0 * a) + 0.03 * math.cos(8.0 * a)
+            z_mod = 0.86 if sa < 0 else 1.08
+            flank = 1.0 + 0.06 * math.cos(4.0 * a) + 0.03 * math.cos(8.0 * a)
             ring.append(V(x, ca * ry * flank * seg_pulse, zc + sa * rz * z_mod * seg_pulse))
         rings.append(ring)
     add_loft(bm, rings, close_u=True, cap_start=True, cap_end=True)
 
-    # Heavy curved ventral/flank chitin sternite plates & armored muscle cords
+    # Heavy curved armored chest/sternite ribs wrapping the deep chest below the throat sac!
     for xc, zc, rx, ry, rz, tilt in [
-        (36.0, 56.0, 10.0, 42.0, 22.0, 0.34),
-        (18.0, 54.0, 10.0, 45.0, 23.0, 0.24),
-        (-2.0, 52.0, 10.0, 43.5, 22.5, 0.14),
-        (-24.0, 50.0, 9.5, 40.5, 21.0, 0.04),
-        (-48.0, 48.0, 9.0, 35.5, 19.0, -0.08),
+        (34.0, 86.0, 10.5, 37.5, 25.0, 0.36),
+        (18.0, 78.0, 10.5, 41.5, 26.5, 0.28),
+        (0.0, 72.0, 10.5, 41.5, 26.0, 0.18),
+        (-20.0, 68.0, 10.0, 38.5, 24.5, 0.08),
+        (-42.0, 64.0, 9.5, 33.5, 22.0, -0.05),
     ]:
         R = np.array(Euler((0.0, tilt, 0.0), "XYZ").to_matrix())
         add_ellipsoid(bm, V(xc, 0.0, zc), V(rx, ry, rz), n_lat=10, n_lon=20, rot_mat=R)
 
-    # Iconic curved dark chitin flank-guard thorn/rib between front & mid legs (clearly visible in vorlage.webp!)
+    # Iconic curved dark chitin flank-guard thorn sweeping between front & mid legs (vorlage.webp!)
     for sgn in (1.0, -1.0):
         rib_pts = [
-            V(24.0, sgn * 36.0, 86.0),
-            V(17.5, sgn * 44.5, 73.0),
-            V(12.5, sgn * 46.5, 59.0),
-            V(15.0, sgn * 42.5, 46.0),
+            V(22.0, sgn * 33.0, 108.0),
+            V(15.5, sgn * 41.5, 93.0),
+            V(11.0, sgn * 43.0, 76.0),
+            V(14.5, sgn * 38.5, 62.0),
         ]
         add_tube_path(bm, rib_pts, [(5.5, 7.5), (4.8, 6.8), (3.8, 5.4), (1.4, 2.2)], n_seg=12)
 
     objs.append(finish_mesh_object("Spucker_Torso_Core", bm, mats["muscle_dark"], torso_weight_fn, arm, col))
 
-    # 2. Six deeply recessed dark breakaway hip sockets (exact Beetle_Spitter.json pivots!)
+    # 2. Six deeply recessed dark breakaway hip sockets
     bm_sock = bmesh.new()
     for leg_name in ("front", "mid", "rear"):
-        g = LEGS_BASE[leg_name]["girth"]
+        g = LEGS_WEG_B[leg_name]["girth"]
         for side, sgn in (("l", 1.0), ("r", -1.0)):
             hip = skel[f"{leg_name}_femur_{side}"][0]
             knee = skel[f"{leg_name}_femur_{side}"][1]
             axis = (knee - hip) / np.linalg.norm(knee - hip)
-            pts = [hip - axis * 8.0, hip - axis * 3.0, hip + axis * 1.8, hip + axis * 4.0]
-            rads = [(13.0 * g, 12.2 * g), (14.6 * g, 13.8 * g), (13.6 * g, 12.8 * g), (10.8 * g, 10.4 * g)]
+            pts = [hip - axis * 7.5, hip - axis * 2.5, hip + axis * 1.8, hip + axis * 3.8]
+            rads = [(12.2 * g, 11.6 * g), (13.8 * g, 13.0 * g), (13.0 * g, 12.2 * g), (10.2 * g, 9.8 * g)]
             add_tube_path(bm_sock, pts, rads, n_seg=16)
-            add_ellipsoid(bm_sock, hip - axis * 1.5, V(9.2 * g, 10.0 * g, 10.0 * g), n_lat=8, n_lon=14)
+            add_ellipsoid(bm_sock, hip - axis * 1.5, V(8.8 * g, 9.6 * g, 9.6 * g), n_lat=8, n_lon=14)
     for side, sgn in (("l", 1.0), ("r", -1.0)):
-        add_ellipsoid(bm_sock, V(16.0, 21.0 * sgn, 86.0), V(20.0, 7.5, 9.0), n_lat=8, n_lon=14)
+        add_ellipsoid(bm_sock, V(12.0, 20.0 * sgn, 114.0), V(18.0, 7.0, 9.0), n_lat=8, n_lon=14)
     objs.append(finish_mesh_object("Spucker_Breakaway_Sockets", bm_sock, mats["socket_dark"], torso_weight_fn, arm, col))
 
-    # 3. Muscular Chitin Throat Cradle & Chest Fold supporting lower/rear amber sac
+    # 3. Muscular Dark Chest-Throat Pocket seamlessly cradling the lower/rear amber throat sac
     bm_cradle = bmesh.new()
     for xc, zc, rx, ry, rz, pitch in [
-        (54.0, 62.0, 17.5, 31.0, 19.0, 0.28),
-        (64.0, 56.5, 13.5, 25.5, 14.5, 0.42),
-        (73.0, 54.0, 9.5, 19.5, 10.0, 0.56),
+        (40.0, 94.0, 17.5, 29.0, 21.0, 0.34),
+        (50.0, 88.5, 13.5, 23.5, 16.0, 0.48),
+        (57.0, 86.5, 9.0, 17.5, 10.5, 0.62),
     ]:
         R = np.array(Euler((0.0, pitch, 0.0), "XYZ").to_matrix())
         add_ellipsoid(bm_cradle, V(xc, 0.0, zc), V(rx, ry, rz), n_lat=10, n_lon=18, rot_mat=R)
@@ -469,21 +464,22 @@ def build_sloping_torso_and_sockets(skel, mats, arm, col):
     return objs
 
 
-def build_bark_scale_wings(skel, mats, arm, col):
-    """MAIN POINT #1: High-arched, steeply sloping bark-scale carapace matching a4/vorlage.webp:
-    sharp backward-swept dorsal bark spines, wide flaring scalloped leaf-bark scales jutting far out
-    sideways, and stacked down-curving pointed tail-shingles wrapping behind the hind thighs!"""
+def build_deep_draping_bark_wings(skel, mats, arm, col):
+    """MAIN POINT #5 + LEITUNG POINT #3:
+    Large, sharp-pointed bark-like scales sweeping DEEP down over the flanks & belly
+    (hanging past the hip/flank line with sharp pointed tips!) and curving steeply down
+    behind the hind thighs, while Tier 0 tapers organically into the front shoulder/neck collar."""
     objs = []
 
-    # 5 arched overlapping bark-shingle tiers sweeping from high front shoulder (Z~124) steeply down
-    # around the rear rump (Z~34) like a pangolin/pinecone bark carapace!
-    # (x_front, x_rear, width_flare, z_front, z_rear, drop_side, flare_out, dorsal_fin_h, thick_root, seed)
+    # 5 deeply arched bark-shingle tiers sweeping from high proud shoulders (Z~148)
+    # deeply down over the flanks (drop ~ 66-76 cm!) and down behind the hind legs (Z~34)!
+    # (x_front, x_rear, width_max, z_front, z_rear, drop_side, flare_out, fin_h, th_root, seed)
     bark_tiers = [
-        (54.0, -8.0, 58.0, 121.0, 123.5, 36.0, 15.0, 13.5, 8.8, 11),   # Tier 0: High shoulder mantle + 1st dorsal fin
-        (22.0, -40.0, 66.0, 123.5, 116.0, 40.0, 18.5, 14.0, 8.6, 23),  # Tier 1: Peak arched back + widest flared eaves
-        (-10.0, -72.0, 65.0, 116.5, 98.0, 42.0, 18.0, 12.5, 8.2, 37),  # Tier 2: Steep mid-rear bark shingle + jagged rim
-        (-40.0, -104.0, 56.0, 99.5, 68.0, 40.0, 16.5, 10.5, 7.6, 51),  # Tier 3: Steeply curving rear-downward bark plate
-        (-66.0, -126.0, 42.0, 74.0, 32.0, 32.0, 15.0, 7.0, 6.8, 67),   # Tier 4: Low sickle-curved pointed tail-tip!
+        (44.0, -4.0, 52.0, 138.0, 149.0, 62.0, 14.0, 13.5, 8.6, 11),   # Tier 0: Tucks organically into neck collar -> rises into 1st crest
+        (16.0, -34.0, 60.0, 148.0, 140.0, 72.0, 17.5, 14.5, 8.4, 23),  # Tier 1: Peak back arch + deep draping flank eaves!
+        (-14.0, -64.0, 59.0, 140.0, 118.0, 74.0, 17.5, 13.0, 8.0, 37), # Tier 2: Sweeps deeply over mid/rear flanks!
+        (-42.0, -90.0, 51.0, 119.0, 84.0, 64.0, 16.0, 11.0, 7.4, 51),  # Tier 3: Steep downward-curving bark shingle!
+        (-64.0, -108.0, 38.0, 88.0, 42.0, 44.0, 14.0, 8.0, 6.6, 67),   # Tier 4: Low pointed curved tail-scale behind hind thighs!
     ]
 
     for side, sgn in (("l", 1.0), ("r", -1.0)):
@@ -494,63 +490,61 @@ def build_bark_scale_wings(skel, mats, arm, col):
             nu, nv = 20, 18
             tg, bg = [], []
             for iu in range(nu):
-                u = iu / (nu - 1)  # 0 = anchored front root, 1 = sharp flaring trailing bark tip!
+                u = iu / (nu - 1)
                 rt, rb = [], []
                 ph = 0.85 if sgn > 0 else -1.25
                 seam_y = max(
                     0.45,
-                    2.0 + 1.6 * math.sin(u * 9.5 + ti * 2.1 + ph) + 0.9 * math.cos(u * 17.0 - ph),
+                    1.9 + 1.5 * math.sin(u * 9.5 + ti * 2.1 + ph) + 0.85 * math.cos(u * 17.0 - ph),
                 )
-                front_cut = 5.5 * math.exp(-((u / 0.22) ** 2)) if ti == 0 else 0.0
+                # Tier 0 leading edge smoothly tapers & tucks INWARD into the neck/shoulder collar (NO boxy lip!)
+                collar_tuck = (1.0 - 0.38 * ((1.0 - u) ** 2.2)) if ti == 0 else 1.0
+                collar_drop = (-10.0 * ((1.0 - u) ** 2.2)) if ti == 0 else 0.0
 
                 for iv in range(nv):
-                    v = iv / (nv - 1)  # 0 = dorsal crest ridge, 1 = wide flared pointed outer bark tip!
+                    v = iv / (nv - 1)  # 0 = dorsal crest, 1 = deep-draping pointed outer bark eave!
 
-                    # Dramatic curved leaf/bark pointed silhouette: 2 big pointed lateral tips + sharp rear tip!
+                    # Sharp pointed trailing bark tips along dorsal crest, mid-flank, and deep outer eave!
                     spike_trail = (u ** 1.55) * (
-                        15.0 * (max(0.0, math.cos((v - 0.10) * math.pi * 2.2)) ** 2.0)  # Dorsal swept spine tip
-                        + 13.5 * (max(0.0, math.cos((v - 0.56) * math.pi * 2.0)) ** 1.8) # Mid-flank scalloped point
-                        + 12.0 * (max(0.0, math.cos((v - 0.96) * math.pi * 2.6)) ** 1.7) # Far outer wing-tip horn
+                        14.5 * (max(0.0, math.cos((v - 0.10) * math.pi * 2.2)) ** 2.0)
+                        + 13.5 * (max(0.0, math.cos((v - 0.56) * math.pi * 2.0)) ** 1.8)
+                        + 13.0 * (max(0.0, math.cos((v - 0.96) * math.pi * 2.6)) ** 1.7)
                         - 7.5 * (max(0.0, math.sin(v * math.pi * 2.1 + 0.4)) ** 2.0)
                     )
-                    # Strong outward bark-shingle flare (tips splay visibly away from underlying tier!)
-                    flare_out = tip_out * (u ** 1.45) * (0.25 + 0.75 * (v ** 0.8))
-                    # Slight outward curl at trailing rim
-                    flare_curl = (6.5 if ti < 3 else -4.5) * (u ** 1.8) * (0.4 + 0.6 * v)
+                    # Outward bark-shingle flare (tips splay clearly outward past the tier beneath!)
+                    flare_out = tip_out * (u ** 1.45) * (0.24 + 0.76 * (v ** 0.82))
+                    # Outer pointed lower eave sweeps DEEP down past the flank/belly line (Main Point #5!)
+                    deep_point_drop = -14.0 * (u ** 1.5) * (v ** 1.75) * (0.55 + 0.45 * math.cos(v * 5.0 + ti))
 
-                    # Rounded-to-pointed leaf taper (NO flat rectangular box edges!)
-                    w_env = (0.55 + 0.52 * math.sin(min(1.0, u * 0.82 + 0.12) * math.pi * 0.86)) * (0.85 + 0.22 * u)
-                    y_mag = seam_y + wmax * w_env * math.sin(v * 1.26) + flare_out * (0.50 + 0.50 * v)
+                    w_env = (0.56 + 0.48 * math.sin(min(1.0, u * 0.82 + 0.12) * math.pi * 0.86)) * collar_tuck
+                    # Curve steeply around the flank (sin(v * 1.52) wraps past max beam down toward lower belly!)
+                    y_mag = seam_y + wmax * w_env * math.sin(v * 1.46) + flare_out * (0.45 + 0.55 * v)
 
                     x = (
                         xf
-                        - front_cut * (1.0 - v)
                         + u * (xr - xf)
-                        - spike_trail * 1.20
-                        + u * (9.0 * v)
+                        - spike_trail * 1.15
+                        + u * (8.5 * v)
                     )
 
-                    # Continuously curving dorsal arch (NOT flat stairs!)
-                    z_arc = zf + (zr - zf) * (u ** 1.35) + (6.5 if ti < 3 else 4.0) * math.sin(u * math.pi)
-                    # Prominent backward-swept shark-fin dorsal bark crest breaking the top silhouette!
+                    z_arc = zf + (zr - zf) * (u ** 1.32) + (6.0 if ti < 3 else 3.5) * math.sin(u * math.pi) + collar_drop
                     dorsal_fin = fin_h * (u ** 1.65) * math.exp(-(((v - 0.08) / 0.15) ** 2))
-                    # Downward arched flank wing + controlled rear droop (NEVER penetrates floor Z=0!)
-                    rear_droop = (-9.0 * (u ** 1.5) * (v ** 0.7)) if ti >= 3 else 0.0
-                    arch_v = -drop * (1.0 - math.cos(v * 1.32)) + flare_curl + rear_droop
+                    # Deep flank wrap down over the sides & belly (1 - cos(v * 1.58) drops steeply at outer eaves!)
+                    arch_v = -drop * (1.0 - math.cos(v * 1.54)) + deep_point_drop
                     rib = 2.8 * (0.35 + 0.65 * math.sin(v * math.pi)) * (0.5 + 0.5 * math.cos((v * 4.5 - u * 1.1) * math.pi * 2.0))
 
-                    z_top = max(20.0, z_arc + dorsal_fin + arch_v + rib)
+                    z_top = max(24.0, z_arc + dorsal_fin + arch_v + rib)
 
-                    taper_edge = max(0.18, (1.0 - 0.72 * (u ** 1.7)) * (1.0 - 0.55 * (v ** 1.7)))
+                    taper_edge = max(0.18, (1.0 - 0.72 * (u ** 1.7)) * (1.0 - 0.56 * (v ** 1.7)))
                     thick = th_root * taper_edge + 1.4
-                    n_out = V(0.24 * u, 0.42 * math.sin(v * 1.2), 0.87 * math.cos(v * 1.1))
-                    n_out /= np.linalg.norm(n_out)
+                    n_out = V(0.22 * u, 0.56 * math.sin(v * 1.35), 0.79 * math.cos(v * 1.25))
+                    n_out /= np.linalg.norm(n_out) + 1e-9
 
                     pt_t = V(x, sgn * y_mag, z_top)
                     pt_b = V(
                         x - n_out[0] * thick,
                         sgn * max(0.35, y_mag - n_out[1] * thick),
-                        max(16.0, z_top - n_out[2] * thick),
+                        max(20.0, z_top - n_out[2] * thick),
                     )
                     rt.append(pt_t)
                     rb.append(pt_b)
@@ -567,9 +561,12 @@ def build_bark_scale_wings(skel, mats, arm, col):
     return objs
 
 
-def build_flowing_head_horn_sac_feelers(skel, mats, arm, col):
-    """MAIN POINT #3: Horn flows seamlessly out of high shoulder/neck line; pointed leaf cheek petals,
-    free open dark eyes, compact veined leaf feelers, deeply cradled ribbed amber throat sac."""
+def build_mortar_head_sac_feelers(skel, mats, arm, col):
+    """LEITUNG POINTS #1, #2, #3 + MAIN POINT #6:
+    1. Long, sleek, ROUND thick-walled mortar funnel (no wavy lily rim!) flowing smoothly from neck/shoulders.
+    2. Two upright oval leaf feelers BOTH clearly separated & visible above the neck in silhouette.
+    3. Clean integrated collar & deeply embedded dark eyes (no floating lid cap!).
+    4. Ribbed amber throat sac growing cleanly UP UNDER the overhanging horn/neck collar!"""
     objs = []
 
     start = HORN_START
@@ -577,50 +574,48 @@ def build_flowing_head_horn_sac_feelers(skel, mats, arm, col):
     up = HORN_UP
     side_ax = V(0.0, 1.0, 0.0)
 
-    # --- 1. Flowing Neck-to-Horn Muzzle (sleek sculpted waist flaring proudly to lip_cm_rest!) ---
+    # --- 1. LONG, ROUND, THICK-WALLED MORTAR FUNNEL (NO WAVY LILY!) ---
+    # Continuous smooth transition from shoulder/neck (-24 cm) -> long sleek mortar barrel (r~16 cm)
+    # -> bold round circular flared mortar rim centered on LIP_CM_REST (dist = 104 cm, top Z ~ 210 cm!)
     profile = [
-        (-24.0, 35.0, 0.025, 1.10),  # Blends seamlessly into high front shoulders!
-        (-8.0, 28.0, 0.032, 1.06),
-        (6.0, 21.5, 0.042, 1.03),
-        (22.0, 15.8, 0.055, 1.00),   # Sleek sculpted neck waist (like vorlage.webp!)
-        (38.0, 14.8, 0.062, 1.00),
-        (54.0, 18.2, 0.066, 1.00),
-        (68.0, 25.4, 0.064, 1.00),
-        (78.0, 33.8, 0.058, 1.01),
-        (84.24, 39.2, 0.042, 1.02),  # exact lip_cm_rest [114.91, 0, 131.54]!
-        (88.5, 41.2, 0.036, 1.02),   # Proud tall flared rim crest (~172 cm!)
-        (89.5, 38.2, 0.032, 1.02),
-        (86.0, 33.4, 0.048, 1.01),
-        (76.0, 25.8, 0.082, 1.00),
-        (61.0, 17.6, 0.092, 1.00),
-        (44.0, 12.0, 0.078, 1.00),
-        (28.0, 8.2, 0.048, 1.00),
-        (14.0, 3.8, 0.020, 1.00),
+        (-24.0, 34.0, 0.015, 1.08),   # Seamlessly fused into high front shoulders!
+        (-8.0, 27.5, 0.020, 1.05),
+        (10.0, 21.0, 0.025, 1.02),
+        (28.0, 16.5, 0.028, 1.00),    # Long sleek mortar neck!
+        (48.0, 15.8, 0.028, 1.00),
+        (66.0, 18.8, 0.024, 1.00),
+        (82.0, 25.0, 0.018, 1.00),
+        (94.0, 31.5, 0.012, 1.00),
+        (101.5, 35.4, 0.008, 1.00),   # Smooth, round, thick outer mortar lip (NO wavy lily!)
+        (104.0, 36.2, 0.006, 1.00),   # Exact LIP_CM_REST!
+        (106.2, 34.2, 0.006, 1.00),   # Thick rounded mortar rim face (~5.5 cm wall thickness!)
+        (104.8, 30.8, 0.012, 1.00),   # Inner lip bevel
+        (97.0, 26.2, 0.048, 1.00),    # Deep crisp radial internal flutes start INSIDE the smooth rim!
+        (82.0, 19.2, 0.075, 1.00),
+        (62.0, 13.0, 0.072, 1.00),
+        (40.0, 8.6, 0.048, 1.00),
+        (22.0, 4.0, 0.018, 1.00),
     ]
-    n_ang = 64
+    n_ang = 72
     outer_rings, inner_rings = [], []
     for idx, (dist, rad, f_amp, y_sq) in enumerate(profile):
         ring = []
         for j in range(n_ang):
             a = 2.0 * math.pi * j / n_ang
-            flute = 1.0 + f_amp * (
-                0.56 * math.cos(a * 14.0 + 0.3)
-                + 0.28 * math.cos(a * 7.0 - 0.8)
-                + 0.16 * math.sin(a * 5.0 + 0.5)
-            )
-            lip_wave = 1.6 * math.cos(a * 5.0 + 0.4) + 0.85 * math.sin(a * 9.0) if idx in (8, 9, 10, 11) else 0.0
+            # Clean round exterior with subtle longitudinal horn striation; strong radial flutes strictly INSIDE!
+            flute = 1.0 + f_amp * (0.65 * math.cos(a * 16.0) + 0.35 * math.cos(a * 8.0 + 0.4))
             r_eff = rad * flute
-            # Slight downward droop on lower shoulder transition (idx 0..2) to meld into chest
-            neck_blend = -4.5 * max(0.0, (2 - idx) / 2.0) * (1.0 - 0.4 * math.sin(a))
+            # Slight downward chest blend on shoulder root (idx 0..1)
+            neck_blend = -4.0 * max(0.0, (1 - idx)) * (1.0 - 0.4 * math.sin(a))
             ring.append(
                 start
-                + direction * (dist + lip_wave)
+                + direction * dist
                 + side_ax * (math.cos(a) * r_eff * y_sq)
                 + up * (math.sin(a) * r_eff + neck_blend)
             )
-        if idx <= 10:
+        if idx <= 11:
             outer_rings.append(ring)
-        if idx >= 10:
+        if idx >= 11:
             inner_rings.append(ring)
 
     bm_horn = bmesh.new()
@@ -631,20 +626,20 @@ def build_flowing_head_horn_sac_feelers(skel, mats, arm, col):
     add_loft(bm_horn_in, inner_rings, close_u=True, cap_start=False, cap_end=True)
     objs.append(finish_mesh_object("Spucker_Horn_Inner", bm_horn_in, mats["horn_in"], "head", arm, col))
 
-    # --- 2. Wall-Hugging Internal Muscular Throat Valves (tusk_l/r, zero floating dot in Spit!) ---
+    # --- 2. Wall-Hugging Internal Throat Valves (tusk_l/r) ---
     for side, sgn in (("l", 1.0), ("r", -1.0)):
         bm_val = bmesh.new()
         nu, nv = 10, 8
         tg, bg = [], []
         for iu in range(nu):
             u = iu / (nu - 1)
-            dist = 27.0 + 20.0 * u
-            r_wall = 8.2 + 4.4 * u
+            dist = 36.0 + 22.0 * u
+            r_wall = 8.4 + 4.4 * u
             rt, rb = [], []
             for iv in range(nv):
                 v = iv / (nv - 1)
-                ang = (0.0 if sgn > 0 else math.pi) + sgn * (-0.92 + 1.84 * v)
-                bulge = 3.0 * math.sin(u * math.pi) * math.sin(v * math.pi)
+                ang = (0.0 if sgn > 0 else math.pi) + sgn * (-0.90 + 1.80 * v)
+                bulge = 2.8 * math.sin(u * math.pi) * math.sin(v * math.pi)
                 rt.append(start + direction * dist + side_ax * (math.cos(ang) * (r_wall - bulge)) + up * (math.sin(ang) * (r_wall - bulge)))
                 rb.append(start + direction * dist + side_ax * (math.cos(ang) * (r_wall + 1.2)) + up * (math.sin(ang) * (r_wall + 1.2)))
             tg.append(rt)
@@ -655,109 +650,130 @@ def build_flowing_head_horn_sac_feelers(skel, mats, arm, col):
         add_solid_grid_slab(bm_val, tg, bg)
         objs.append(finish_mesh_object(f"Spucker_Throat_Valve_{side}", bm_val, mats["horn_in"], f"tusk_{side}", arm, col))
 
-    # --- 3. Sculpted Pointed Frontal Brow Spur + Swept Leaf-Like Cheek Petals (framing amber sac & open eyes!) ---
+    # --- 3. SEAMLESS HORN COLLAR, POINTED FRONT SPUR, CHEEK PETALS & EMBEDDED EYE BROW ---
+    # Deep overhanging collar cowl enveloping the UPPER 30% of the amber throat sac (Main Point #6!)
     bm_head_sh = bmesh.new()
-    # Curved frontal pointed brow spur overhanging the front-top of the amber sac (vorlage.webp!)
-    nu_h, nv_h = 16, 8
+    nu_h, nv_h = 18, 9
     ht, hb = [], []
     for iu in range(nu_h):
         s = (iu / (nu_h - 1)) * 2.0 - 1.0
-        ang = s * 1.38
+        ang = s * 1.44
         rt, rb = [], []
         for iv in range(nv_h):
-            v = iv / (nv_h - 1)  # 0 = horn collar, 1 = sharp overhanging frontal spur
-            r_arch = 22.8 + 4.0 * v
-            # Sharp downward-forward beak/petal tip at center (s ~ 0) AND pointed side ears (|s| ~ 0.85)
-            beak = 9.5 * math.exp(-((s / 0.24) ** 2)) * (v ** 1.4)
-            x_h = 65.0 + 30.5 * math.cos(ang) * (0.45 + 0.55 * v) + beak * 0.75
-            y_h = math.sin(ang) * (19.5 + 8.5 * (1.0 - v * 0.22))
-            z_h = 74.0 + math.cos(ang) * r_arch * 1.05 + 8.0 * (1.0 - v) - 4.0 * (s * s) - beak * 0.65
-            th = 4.6 * (1.0 - 0.52 * v) + 1.0
-            rt.append(V(x_h, y_h, z_h + th * 0.6))
-            rb.append(V(x_h - 2.2 * v, y_h * 0.92, z_h - th * 0.5))
+            v = iv / (nv_h - 1)  # 0 = fused into horn underside, 1 = curved overhanging brow collar & front spur!
+            # Deep horseshoe hood arching OVER the top of WEAK_SPOT_CM_REST (56, 0, 108)
+            spur = 14.0 * math.exp(-((s / 0.22) ** 2)) * (v ** 1.45)  # Iconic curved front chin-spur in vorlage.webp!
+            x_h = 48.0 + 27.5 * math.cos(ang) * (0.42 + 0.58 * v) + spur * 0.72
+            y_h = math.sin(ang) * (18.5 + 8.5 * (1.0 - v * 0.22))
+            z_h = 114.0 + math.cos(ang) * (20.5 + 2.5 * v) + 9.0 * (1.0 - v) - 6.0 * (s * s) - spur * 0.95
+            th = 4.6 * (1.0 - 0.48 * v) + 1.0
+            rt.append(V(x_h, y_h, z_h + th * 0.55))
+            rb.append(V(x_h - 2.4 * v, y_h * 0.90, z_h - th * 0.55))
         ht.append(rt)
         hb.append(rb)
     add_solid_grid_slab(bm_head_sh, ht, hb)
 
-    # Left & right broad pointed leaf-cheek petals sweeping off the horn shaft behind the sac (vorlage.webp!)
-    # Includes integrated smooth brow arch curving OVER the open eye orbit (no separate tube!)
+    # Left & right pointed leaf cheek-petals sweeping organically from horn neck down past the sac,
+    # WITH an integrated sculpted brow overhang framing the recessed dark eye (NO floating lid cap!)
     for side, sgn in (("l", 1.0), ("r", -1.0)):
         nu, nv = 16, 12
         tg, bg = [], []
         for iu in range(nu):
-            u = iu / (nu - 1)  # 0 = upper horn root, 1 = sharp pointed lower-rear cheek tip!
+            u = iu / (nu - 1)  # 0 = fused into upper horn neck, 1 = sharp pointed cheek lapel tip
             rt, rb = [], []
             for iv in range(nv):
-                v = iv / (nv - 1)  # 0 = front sac-framing margin, 1 = upper-rear brow/shoulder edge
-                # Seamless brow arch swells above eye at u in [0.08..0.38], v > 0.6; orbital dip below eye!
-                brow_swell = 6.2 * math.exp(-(((u - 0.20) / 0.18) ** 2)) * (max(0.0, (v - 0.55) / 0.45) ** 1.4)
-                orbit_cut = -6.0 * math.exp(-(((u - 0.22) / 0.13) ** 2)) * math.exp(-(((v - 0.46) / 0.20) ** 2))
-                # Taper to a bold pointed leaf-tip at u -> 1
+                v = iv / (nv - 1)  # 0 = front rim hugging amber sac, 1 = rear rim blending into collar/wing
+                # Smoothly sculpted eye-brow hood over eye at (46, +-21, 128) + open recess below it!
+                brow_hood = 5.5 * math.exp(-(((u - 0.22) / 0.16) ** 2)) * (max(0.0, (v - 0.52) / 0.48) ** 1.3)
+                orbit_recess = -6.2 * math.exp(-(((u - 0.24) / 0.13) ** 2)) * math.exp(-(((v - 0.45) / 0.20) ** 2))
                 w_tap = math.sin(min(1.0, u * 0.88 + 0.12) * math.pi * 0.96)
-                x = 77.5 - 38.0 * u - 18.0 * v * (0.45 + 0.55 * w_tap) + 5.0 * math.sin(u * math.pi)
-                y_mag = 21.5 + 22.0 * math.sin(u * 1.25) + 9.5 * v * w_tap + brow_swell * 0.4 + orbit_cut * 0.35
-                z = 98.0 - 42.0 * u - 4.0 * v + 4.5 * math.sin(v * math.pi) + brow_swell * 1.1 + orbit_cut * 0.6
-                rib = 1.8 * math.cos(v * math.pi * 3.0) * math.sin(u * math.pi)
-                th = 4.6 * (1.0 - 0.55 * u) + 1.0
+                x = 64.0 - 34.0 * u - 16.0 * v * (0.45 + 0.55 * w_tap) + 4.5 * math.sin(u * math.pi)
+                y_mag = 18.0 + 19.5 * math.sin(u * 1.25) + 8.5 * v * w_tap + brow_hood * 0.35 + orbit_recess * 0.35
+                z = 136.0 - 44.0 * u - 5.0 * v + 4.0 * math.sin(v * math.pi) + brow_hood * 0.95 + orbit_recess * 0.55
+                rib = 1.6 * math.cos(v * math.pi * 3.0) * math.sin(u * math.pi)
+                th = 4.4 * (1.0 - 0.55 * u) + 1.0
                 rt.append(V(x + rib * 0.3, sgn * (y_mag + rib), z + 1.2))
-                rb.append(V(x - 1.5, sgn * max(15.5, y_mag - th), z - 2.2))
+                rb.append(V(x - 1.5, sgn * max(13.5, y_mag - th), z - 2.0))
             tg.append(rt)
             bg.append(rb)
         if sgn < 0:
             tg = reverse_grid_winding(tg)
             bg = reverse_grid_winding(bg)
         add_solid_grid_slab(bm_head_sh, tg, bg)
-    objs.append(finish_mesh_object("Spucker_Cheek_Petals", bm_head_sh, mats["limestone"], "head", arm, col))
+    objs.append(finish_mesh_object("Spucker_Head_Collar", bm_head_sh, mats["limestone"], "head", arm, col))
 
-    # --- 4. Clearly Readable Dark Compound Eyes & Protective Eyelids (head, lid_l/r) ---
-    eye_base = V(65.5, 25.0, 96.5)
+    # --- 4. DEEPLY EMBEDDED DARK COMPOUND EYES & RECESSED EYELIDS (NO FLOATING CAP!) ---
+    eye_base = V(46.5, 22.8, 127.5)
     bm_eyes = bmesh.new()
     bm_orbit = bmesh.new()
     for sgn in (1.0, -1.0):
         c_eye = V(eye_base[0], sgn * eye_base[1], eye_base[2])
-        add_ellipsoid(bm_orbit, c_eye + V(-1.2, -sgn * 1.4, -0.4), V(7.2, 5.0, 6.0), n_lat=10, n_lon=14)
-        add_ellipsoid(bm_eyes, c_eye, V(5.4, 4.4, 4.6), n_lat=12, n_lon=16)
+        # Deep dark chitin orbital socket cup integrating eye smoothly into head wall
+        add_ellipsoid(bm_orbit, c_eye + V(-1.4, -sgn * 2.0, 0.2), V(7.0, 5.2, 5.8), n_lat=10, n_lon=14)
+        add_ellipsoid(bm_eyes, c_eye, V(4.8, 3.8, 4.2), n_lat=12, n_lon=16)
     objs.append(finish_mesh_object("Spucker_Eye_Orbits", bm_orbit, mats["socket_dark"], "head", arm, col))
     objs.append(finish_mesh_object("Spucker_Eyes", bm_eyes, mats["eye"], "head", arm, col))
 
+    # Curved dark-chitin eyelid shell hugging the eye closely inside the orbit (zero floating white cap!)
     for side, sgn in (("l", 1.0), ("r", -1.0)):
         bm_lid = bmesh.new()
         c_eye = V(eye_base[0], sgn * eye_base[1], eye_base[2])
-        add_ellipsoid(bm_lid, c_eye + V(0.5, sgn * 0.6, 2.5), V(6.2, 4.8, 2.8), n_lat=8, n_lon=12)
-        objs.append(finish_mesh_object(f"Spucker_Eyelid_{side}", bm_lid, mats["horn"], f"lid_{side}", arm, col))
+        nu, nv = 10, 8
+        tg, bg = [], []
+        for iu in range(nu):
+            th = -0.9 + 1.8 * (iu / (nu - 1))
+            rt, rb = [], []
+            for iv in range(nv):
+                phi = 0.22 + 0.95 * (iv / (nv - 1))  # upper curved lid hugging eye dome closely
+                cp, sp = math.cos(phi), math.sin(phi)
+                dx, dy, dz = cp * math.sin(th), sgn * cp * math.cos(th), sp
+                rt.append(c_eye + V(dx * 5.6, dy * 4.5, dz * 4.9))
+                rb.append(c_eye + V(dx * 4.7, dy * 3.7, dz * 4.1))
+            tg.append(rt)
+            bg.append(rb)
+        if sgn < 0:
+            tg = reverse_grid_winding(tg)
+            bg = reverse_grid_winding(bg)
+        add_solid_grid_slab(bm_lid, tg, bg)
+        objs.append(finish_mesh_object(f"Spucker_Eyelid_{side}", bm_lid, mats["muscle_dark"], f"lid_{side}", arm, col))
 
-    # --- 5. Deeply Embedded Single Ribbed Amber Throat Sac (organ, weak_spot_cm_rest = [76.68, 0.0, 71.28]) ---
+    # --- 5. DEEPLY INSET RIBBED AMBER THROAT SAC (MAIN POINT #6: grows UP UNDER collar, NOT stuck on front!) ---
     bm_sac = bmesh.new()
-    sac_center = V(76.68, 0.0, 71.28)
+    sac_center = WEAK_SPOT_CM_REST.copy()
 
     def sac_deform(local, phi, th):
-        z_norm = local[2] / 21.8
-        taper = 1.0 - 0.24 * max(0.0, z_norm) + 0.12 * max(0.0, -z_norm)
-        pleat_env = (math.cos(phi) ** 1.08) * (0.50 + 0.60 * max(0.0, z_norm + 0.30))
-        pleats = 1.0 + 0.068 * pleat_env * (
-            0.58 * math.cos(th * 9.0 + 0.3)
-            + 0.28 * math.cos(th * 5.0 - 0.7)
+        z_norm = local[2] / 23.0
+        # Narrower tapered neck growing deeply UP INSIDE the overhanging horn collar (+Z),
+        # full taut gourd belly hanging organically below (-Z)!
+        taper = 1.0 - 0.34 * max(0.0, z_norm) + 0.14 * max(0.0, -z_norm)
+        pleat_env = (math.cos(phi) ** 1.05) * (0.52 + 0.58 * max(0.0, z_norm + 0.35))
+        pleats = 1.0 + 0.072 * pleat_env * (
+            0.60 * math.cos(th * 9.0 + 0.3)
+            + 0.26 * math.cos(th * 5.0 - 0.7)
             + 0.14 * math.sin(th * 13.0)
         )
-        fwd = 1.0 + (0.10 if local[0] > 0 else -0.10) * math.cos(phi)
+        # Tucked slightly back on top, plump rounded pouch below
+        fwd = 1.0 + (0.06 if local[0] > 0 else -0.14) * math.cos(phi)
         return V(local[0] * taper * pleats * fwd, local[1] * taper * pleats, local[2])
 
-    add_ellipsoid(bm_sac, sac_center, V(20.0, 20.6, 21.8), n_lat=28, n_lon=42, deform_fn=sac_deform)
+    # Slightly elongated pear/gourd (19.5 x 19.5 x 23.5) tucked deep under the brow hood!
+    add_ellipsoid(bm_sac, sac_center + V(-2.5, 0.0, 2.0), V(19.5, 19.8, 23.5), n_lat=28, n_lon=42, deform_fn=sac_deform)
     objs.append(finish_mesh_object("Spucker_Throat_Sac", bm_sac, mats["sac"], "organ", arm, col))
 
-    # --- 6. Graceful, Medium-Sized Oval Veined Leaf Feelers (exact vorlage.webp proportions, no giant ears!) ---
+    # --- 6. TWO UPRIGHT OVAL LEAF FEELERS CLEARLY VISIBLE ABOVE THE NECK (LEITUNG POINT #2!) ---
     for side, sgn in (("l", 1.0), ("r", -1.0)):
         bm_fan = bmesh.new()
         r0 = V(FEELER_ROOT_L[0], sgn * FEELER_ROOT_L[1], FEELER_ROOT_L[2])
-        # Slender curved stalk rising right behind trumpet neck into a medium-sized oval veined leaf!
+        # Proud upright-arching stalks rising clearly into open sky ABOVE horn neck & back crest!
+        # Both _l and _r read as TWO distinct oval leaf paddles in 3/4 AND pure black silhouette (like vorlage.webp!)
         spine_ctrl = [
-            r0 - V(1.5, sgn * 1.5, 2.2),
+            r0 - V(1.5, sgn * 1.5, 2.5),
             r0,
-            V(69.5, sgn * 17.5, 130.5),
-            V(61.5, sgn * 25.0, 140.5),
-            V(49.5, sgn * 31.5, 145.5),
-            V(35.5, sgn * 36.5, 146.5),
-            V(23.5, sgn * 39.5, 144.5),
+            V(46.0, sgn * 16.5, 163.0),
+            V(34.5, sgn * 23.5, 178.0),
+            V(18.5, sgn * 29.0, 188.0),
+            V(0.5, sgn * 33.5, 191.5),
+            V(-14.0, sgn * 36.5, 189.0),
         ]
         n_u = 28
         ts = np.linspace(0.0, len(spine_ctrl) - 1, n_u)
@@ -777,7 +793,7 @@ def build_flowing_head_horn_sac_feelers(skel, mats, arm, col):
             )
             spine_pts.append(pt)
 
-        # Slender stalk with organic flared root collar running smoothly as the central midrib INSIDE the leaf!
+        # Slender stalk with organic flared collar base, seamlessly tapering as midrib inside the oval leaf
         stem_rads = []
         for iu in range(n_u):
             u = iu / (n_u - 1)
@@ -786,32 +802,31 @@ def build_flowing_head_horn_sac_feelers(skel, mats, arm, col):
             stem_rads.append((r_stem, r_stem * 0.90))
         add_tube_path(bm_fan, spine_pts, stem_rads, n_seg=12)
 
-        # Medium-sized oval veined leaf blade centered squarely on spine_pts[10:] (ZERO separation from stem!)
+        # Crisp oval webbed leaf paddles angled cleanly so BOTH read boldly above the neck in 3/4 silhouette!
         leaf_pts = spine_pts[10:]
         nu_l, nv_l = len(leaf_pts), 15
         tg, bg = [], []
-        leaf_half_w = 10.6
+        leaf_half_w = 11.8
         for iu in range(nu_l):
             u = iu / (nu_l - 1)
             p = leaf_pts[iu]
             tang = leaf_pts[min(nu_l - 1, iu + 1)] - leaf_pts[max(0, iu - 1)]
             tang /= np.linalg.norm(tang) + 1e-9
-            # Tilted ~38 deg outward so both oval leaves read clearly without towering like rabbit ears
-            up_l = V(0.30, sgn * 0.56, 0.77)
+            up_l = V(0.32, sgn * 0.62, 0.72)
             up_l = up_l - tang * np.dot(up_l, tang)
             up_l /= np.linalg.norm(up_l)
             lat_l = np.cross(up_l, tang)
             lat_l /= np.linalg.norm(lat_l)
 
-            w_env = (math.sin(u * math.pi) ** 0.72) * (0.72 + 0.36 * u)
+            w_env = (math.sin(u * math.pi) ** 0.70) * (0.74 + 0.34 * u)
             rt, rb = [], []
             for iv in range(nv_l):
                 s = (iv / (nv_l - 1)) * 2.0 - 1.0
                 w_off = s * leaf_half_w * w_env
-                cup = 0.9 * (s * s) * w_env
+                cup = 0.8 * (s * s) * w_env
                 vein_phase = (u * 7.5 - abs(s) * 2.4) * math.pi * 2.0
-                veins = 0.95 * w_env * (0.5 + 0.5 * math.cos(vein_phase)) * (1.0 - 0.16 * abs(s))
-                rim_bead = 0.85 * math.exp(-(((abs(s) - 0.95) / 0.09) ** 2)) * w_env
+                veins = 1.0 * w_env * (0.5 + 0.5 * math.cos(vein_phase)) * (1.0 - 0.16 * abs(s))
+                rim_bead = 0.90 * math.exp(-(((abs(s) - 0.95) / 0.09) ** 2)) * w_env
                 thick = (1.6 * (1.0 - 0.45 * abs(s)) + 0.65) * (0.45 + 0.55 * math.sin(u * math.pi))
                 base_pt = p + lat_l * w_off + up_l * cup
                 rt.append(base_pt + up_l * (thick * 0.52 + veins + rim_bead))
@@ -827,12 +842,12 @@ def build_flowing_head_horn_sac_feelers(skel, mats, arm, col):
     return objs
 
 
-def build_muscular_broken_stone_legs(skel, mats, arm, col):
-    """MAIN POINTS #2 & #4: Corded muscles & tendons, craggy broken stone shin plates with sharp pointed
-    upward knee peaks (NO robot tubes!), and massive unified ridged paws/claws (ZERO pasted patches!)."""
+def build_hugging_stone_legs(skel, mats, arm, col):
+    """MAIN POINT #4: Tightly hugging, organically grown broken stone plates overlapping tightly at the knee
+    (ZERO standing-off open tubes with gaps!), corded muscular thighs/calves, and massive unified clawed paws!"""
     objs = []
 
-    for leg_name, cfg in LEGS_BASE.items():
+    for leg_name, cfg in LEGS_WEG_B.items():
         g = cfg["girth"]
         f_sc = cfg["foot"]
         sd_l = {"front": 0.2, "mid": 1.4, "rear": 2.7}[leg_name]
@@ -848,78 +863,68 @@ def build_muscular_broken_stone_legs(skel, mats, arm, col):
             t_dir = (ankle - knee) / np.linalg.norm(ankle - knee)
             t_len = float(np.linalg.norm(ankle - knee))
 
-            # --- A. FEMUR: Visibly corded muscular/tendon thigh (NO robot cylinder!) ---
+            # --- A. FEMUR: Corded muscular thigh + tightly grown upper knee-overlap stone plate ---
             bm_fem_m = bmesh.new()
-            # Main muscular belly swelling at mid-thigh, tapering tautly into knee tendons
-            f_pts = [hip + (knee - hip) * t for t in (0.0, 0.20, 0.48, 0.78, 0.98)]
+            f_pts = [hip + (knee - hip) * t for t in (0.0, 0.22, 0.52, 0.80, 1.0)]
             f_rads = [
                 (9.2 * g, 9.8 * g),
-                (12.8 * g, 14.2 * g),
-                (13.2 * g, 14.6 * g),
+                (12.2 * g, 13.6 * g),
+                (12.6 * g, 14.0 * g),
                 (10.6 * g, 11.4 * g),
-                (8.6 * g, 9.2 * g),
+                (9.4 * g, 9.8 * g),
             ]
-            # 6 bold longitudinal muscle & sinew bundles visibly sculpted around thigh!
             add_tube_path(
                 bm_fem_m,
                 f_pts,
                 f_rads,
-                n_seg=24,
+                n_seg=22,
                 shape_fn=lambda t, a, dy, dz: (
-                    dy * (1.0 + 0.11 * math.cos(5 * a + t * 1.4) + 0.05 * math.cos(10 * a)),
-                    dz * (1.0 + 0.10 * math.cos(4 * a - t * 1.1)),
+                    dy * (1.0 + 0.10 * math.cos(5 * a + t * 1.4)),
+                    dz * (1.0 + 0.09 * math.cos(4 * a - t * 1.1)),
                 ),
             )
-            # Two taut external flexor tendon cords spanning across the inner/lower knee bend!
+            objs.append(finish_mesh_object(f"Spucker_{leg_name}_Femur_Muscle_{side}", bm_fem_m, mats["muscle_dark"], b_fem, arm, col))
+
+            # Tightly hugging broken stone femur/knee-overlap cap (inner wall embedded INTO muscle -> ZERO gap!)
+            bm_fem_st = bmesh.new()
             f_out = V(0.0, sgn * 0.42, 0.91)
             f_out = f_out - f_dir * np.dot(f_out, f_dir)
             f_out /= np.linalg.norm(f_out)
             f_side = np.cross(f_dir, f_out)
-            for s_t in (-0.65, 0.65):
-                cord_pts = [
-                    hip + f_dir * (0.22 * f_len) + f_side * (s_t * 9.5 * g) - f_out * (4.5 * g),
-                    hip + f_dir * (0.58 * f_len) + f_side * (s_t * 10.5 * g) - f_out * (5.5 * g),
-                    knee + f_side * (s_t * 7.8 * g) - f_out * (4.0 * g),
-                ]
-                add_tube_path(bm_fem_m, cord_pts, [3.2 * g, 3.8 * g, 2.8 * g], n_seg=10)
-            objs.append(finish_mesh_object(f"Spucker_{leg_name}_Femur_Muscle_{side}", bm_fem_m, mats["muscle_dark"], b_fem, arm, col))
-
-            # Angular broken stone dorsal thigh-guard slab (small, craggy, leaves muscles & knee tendons visible!)
-            bm_fem_st = bmesh.new()
-            nu, nv = 10, 11
+            nu, nv = 12, 11
             tg, bg = [], []
             for iu in range(nu):
                 frac = iu / (nu - 1)
-                u = 0.16 + 0.66 * frac
+                u = 0.14 + 0.84 * frac  # Overlaps tightly right onto the knee cap!
                 c_pt = hip + f_dir * (u * f_len)
-                r_env = (12.8 * g) * (0.88 + 0.18 * math.sin(frac * math.pi))
+                r_musc = (11.4 * g) * (0.90 + 0.14 * math.sin(frac * math.pi))
                 rt, rb = [], []
                 for iv in range(nv):
-                    ang = -1.05 + 2.10 * (iv / (nv - 1))
+                    s = (iv / (nv - 1)) * 2.0 - 1.0
+                    ang = s * 1.18
                     radial = f_out * math.cos(ang) + f_side * math.sin(ang)
-                    # Angular chiseled stone ridge + sharp pointed rear/front ends (NO smooth rounded pad!)
-                    ridge = 3.8 * g * (max(0.0, math.cos(ang * 1.15)) ** 1.8)
-                    facet = 1.6 * g * math.tanh(3.0 * math.cos(ang * 3.0 + sd_l))
-                    tip_pull = 5.5 * (max(0.0, math.cos(ang)) ** 2.0) * (frac - 0.5)
-                    th = 3.4 * g * (0.45 + 0.55 * max(0.0, math.cos(ang)))
+                    # Feathers tightly down into muscle at side edges (|s|->1) so there is ZERO open gap!
+                    edge_hug = max(0.0, 1.0 - (s * s))
+                    ridge = 3.6 * g * (edge_hug ** 1.3)
+                    facet = 1.2 * g * math.tanh(2.5 * math.cos(ang * 3.0 + sd_l)) * edge_hug
+                    tip_pull = 4.2 * edge_hug * (frac - 0.35)
                     pt_c = c_pt + f_dir * tip_pull
-                    rt.append(pt_c + radial * (r_env + th + ridge + facet))
-                    rb.append(pt_c + radial * (r_env - 1.5))
+                    rt.append(pt_c + radial * (r_musc + 1.8 * g * edge_hug + ridge + facet))
+                    rb.append(pt_c + radial * (r_musc - 3.5 * g))  # Embedded deeply inside muscle core!
                 tg.append(rt)
                 bg.append(rb)
             add_solid_grid_slab(bm_fem_st, tg, bg)
             objs.append(finish_mesh_object(f"Spucker_{leg_name}_Femur_Stone_{side}", bm_fem_st, mats["limestone"], b_fem, arm, col))
 
-            # --- B. TIBIA: Muscular corded calf + CRAGGY BROKEN STONE SHIN SLAB WITH SHARP POINTED KNEE PEAK! ---
+            # --- B. TIBIA: Muscular calf + TIGHTLY HUGGING, OVERLAPPING BROKEN STONE SHIN PLATES (NO OPEN TUBES!) ---
             bm_tib_m = bmesh.new()
-            # Recessed muscular knee tendon-hinge + corded lower calf muscle leading into the broad paw!
-            t_pts = [knee + (ankle - knee) * t for t in (0.0, 0.22, 0.56, 0.86, 1.0)]
+            t_pts = [knee + (ankle - knee) * t for t in (0.0, 0.24, 0.56, 0.84, 1.0)]
             t_rads = [
-                (8.8 * g, 9.2 * g),
-                (11.4 * g, 12.0 * g),
-                (11.2 * g, 11.8 * g),
-                (10.0 * g, 10.6 * g),
-                (9.6 * g, 9.8 * g),
+                (9.2 * g, 9.6 * g),
+                (11.6 * g, 12.2 * g),
+                (11.8 * g, 12.4 * g),
+                (11.2 * g, 11.6 * g),
+                (10.8 * g, 11.0 * g),
             ]
             add_tube_path(
                 bm_tib_m,
@@ -927,77 +932,67 @@ def build_muscular_broken_stone_legs(skel, mats, arm, col):
                 t_rads,
                 n_seg=22,
                 shape_fn=lambda t, a, dy, dz: (
-                    dy * (1.0 + 0.10 * math.cos(5 * a - t * 1.5)),
-                    dz * (1.0 + 0.09 * math.sin(6 * a + t)),
+                    dy * (1.0 + 0.09 * math.cos(5 * a - t * 1.4)),
+                    dz * (1.0 + 0.08 * math.sin(6 * a + t)),
                 ),
             )
             objs.append(finish_mesh_object(f"Spucker_{leg_name}_Tibia_Muscle_{side}", bm_tib_m, mats["muscle_dark"], b_tib, arm, col))
 
-            # MAIN POINT #2: Angular, craggy BROKEN STONE SHIN SLAB with SHARP POINTED UPWARD KNEE PEAK!
-            # Covers front & outer aspect with chiseled fractured stone faces, leaving muscular calf/tendons visible behind!
+            # Two tightly hugging, organically embedded overlapping broken stone shin plates (ZERO open air gap!)
             bm_tib_st = bmesh.new()
-            t_out = V(0.55 if leg_name == "front" else (-0.45 if leg_name == "rear" else 0.15), sgn * 0.85, 0.25)
+            t_out = V(0.58 if leg_name == "front" else (-0.42 if leg_name == "rear" else 0.16), sgn * 0.82, 0.22)
             t_out = t_out - t_dir * np.dot(t_out, t_dir)
             t_out /= np.linalg.norm(t_out)
             t_side = np.cross(t_dir, t_out)
 
-            nu, nv = 16, 15
-            tg, bg = [], []
-            for iu in range(nu):
-                frac = iu / (nu - 1)
-                u = 0.04 + 0.82 * frac
-                rt, rb = [], []
-                for iv in range(nv):
-                    s = (iv / (nv - 1)) * 2.0 - 1.0  # -1..+1 across front/outer stone slab
-                    ang = s * 1.58  # ~180 deg front-outer shield (leaves muscular rear calf exposed!)
-                    radial = t_out * math.cos(ang) + t_side * math.sin(ang)
+            for layer_i, (u0, u1, r_off, peak_h) in enumerate([(0.0, 0.48, 1.4, 10.5), (0.28, 0.88, 0.4, 4.0)]):
+                nu, nv = 14, 15
+                tg, bg = [], []
+                for iu in range(nu):
+                    frac = iu / (nu - 1)
+                    u = u0 + (u1 - u0) * frac
+                    rt, rb = [], []
+                    for iv in range(nv):
+                        s = (iv / (nv - 1)) * 2.0 - 1.0  # -1..+1
+                        ang = s * 1.55
+                        radial = t_out * math.cos(ang) + t_side * math.sin(ang)
+                        # Tight hug: edges at |s|->1 taper cleanly INTO the muscular calf -> ZERO floating shell gap!
+                        edge_hug = max(0.05, 1.0 - 0.85 * (s * s))
 
-                    # SHARP POINTED UPWARD STONE KNEE PEAK jutting boldly above the knee (vorlage.webp!)
-                    knee_peak = -14.5 * g * (max(0.0, 1.0 - abs(s + 0.12) * 1.45) ** 1.5) * ((1.0 - frac) ** 1.7)
-                    # Angular jagged broken lower stone edge (longer outer crag, higher notched inner cut!)
-                    lower_jagged = (
-                        7.5 * g * max(0.0, math.cos((s - 0.35) * math.pi))
-                        - 5.5 * g * max(0.0, math.cos((s + 0.55) * math.pi * 1.4))
-                    ) * (frac ** 1.6)
-                    # Bold triangular central stone ridge + flat fractured side planes (NOT a round tube!)
-                    stone_keel = 6.2 * g * max(0.0, 1.0 - abs(s) * 1.25) * (0.72 + 0.38 * frac)
-                    # Deep vertical fracture cleft cutting down the front of the stone slab
-                    v_cleft = -3.4 * g * math.exp(-(((s - 0.18 + 0.12 * math.sin(frac * 5.0 + sd_l)) / 0.11) ** 2)) * (0.3 + 0.7 * frac)
-                    # Chiseled stepped break across mid-slab
-                    step_break = 2.6 * g * math.tanh(5.0 * (0.42 - frac + 0.08 * s))
+                        knee_peak = -peak_h * g * (max(0.0, 1.0 - abs(s + 0.08) * 1.4) ** 1.5) * ((1.0 - frac) ** 1.6)
+                        lower_jag = (5.2 * g * math.cos((s - 0.25) * math.pi) - 3.0 * g * math.cos((s + 0.5) * math.pi * 1.5)) * (frac ** 1.6)
+                        stone_keel = 4.6 * g * (max(0.0, 1.0 - abs(s) * 1.2) ** 1.2) * (0.72 + 0.35 * frac)
+                        v_cleft = -2.6 * g * math.exp(-(((s - 0.16 + 0.10 * math.sin(frac * 5.0 + sd_l)) / 0.11) ** 2)) * (0.3 + 0.7 * frac) * edge_hug
 
-                    # Slight flare at lower angular stone corners (matching heavy armored gauntlet in vorlage.webp!)
-                    r_core = (11.2 + 2.6 * (frac ** 1.3)) * g
-                    c_pt = knee + t_dir * (u * t_len + knee_peak + lower_jagged)
-                    th = 4.6 * g * max(0.32, 1.0 - 0.58 * abs(s))
+                        r_musc = (10.6 + 1.2 * math.sin(u * math.pi)) * g
+                        c_pt = knee + t_dir * (u * t_len + knee_peak + lower_jag)
+                        th_out = (3.4 + r_off) * g * edge_hug
 
-                    rt.append(c_pt + radial * (r_core + th + stone_keel + step_break + v_cleft))
-                    rb.append(c_pt + radial * (r_core - 2.2))
-                tg.append(rt)
-                bg.append(rb)
-            add_solid_grid_slab(bm_tib_st, tg, bg)
+                        rt.append(c_pt + radial * (r_musc + th_out + stone_keel + v_cleft))
+                        rb.append(c_pt + radial * (r_musc - 3.6 * g))  # Deeply rooted into the muscular leg!
+                    tg.append(rt)
+                    bg.append(rb)
+                add_solid_grid_slab(bm_tib_st, tg, bg)
             objs.append(finish_mesh_object(f"Spucker_{leg_name}_Shin_Stone_{side}", bm_tib_st, mats["limestone"], b_tib, arm, col))
 
-            # --- C. MAIN POINT #4: MASSIVE UNIFIED POWERFUL FOOT & RIDGED TOES + HEAVY CLAWS (ZERO PASTED PATCHES!) ---
+            # --- C. MASSIVE UNIFIED POWERFUL PAWS & HEAVY RIDGED CLAWS (ZERO PASTED PATCHES!) ---
             toe_dir = cfg["toe"] * V(1.0, sgn, 1.0)
             toe_dir /= np.linalg.norm(toe_dir)
-            sole_c = ankle + toe_dir * (9.5 * f_sc)
-            sole_c[2] = max(8.8, ankle[2] * 0.65)
-            R_foot = frame_matrix_np(sole_c, toe_dir, V(0, 0, 1))[:3, :3]
+            sole_c = ankle + toe_dir * (8.5 * f_sc)
+            sole_c[2] = max(9.5, ankle[2] * 0.65)
 
-            # Heavy conical-pyramidal armored paw dorsum flaring thickly down from the muscular ankle!
             bm_foot = bmesh.new()
             paw_pts = [
-                ankle + V(0.0, 0.0, 5.5 * f_sc),
-                ankle * 0.55 + sole_c * 0.45 + V(0.0, 0.0, 3.5 * f_sc),
+                ankle + V(0.0, 0.0, 7.0 * f_sc),
+                ankle * 0.55 + sole_c * 0.45 + V(0.0, 0.0, 4.0 * f_sc),
                 sole_c,
-                sole_c + toe_dir * (6.0 * f_sc) - V(0.0, 0.0, 3.2 * f_sc),
+                sole_c + toe_dir * (5.5 * f_sc) - V(0.0, 0.0, 3.6 * f_sc),
             ]
             paw_rads = [
-                (10.5 * f_sc, 10.5 * f_sc),
+                (11.0 * f_sc, 11.0 * f_sc),
                 (14.5 * f_sc, 13.5 * f_sc),
-                (17.5 * f_sc, 11.5 * f_sc),
-                (16.5 * f_sc, 7.2 * f_sc),
+                (17.0 * f_sc, 11.8 * f_sc),
+                (15.8 * f_sc, 7.4 * f_sc),
             ]
             add_tube_path(
                 bm_foot,
@@ -1006,7 +1001,7 @@ def build_muscular_broken_stone_legs(skel, mats, arm, col):
                 n_seg=20,
                 shape_fn=lambda t, a, dy, dz: (
                     dy * (1.0 + 0.09 * math.cos(3 * a)),
-                    dz * (0.65 if math.sin(a) < 0 else (1.15 + 0.10 * math.cos(4 * a))),
+                    dz * (0.65 if math.sin(a) < 0 else (1.16 + 0.10 * math.cos(4 * a))),
                 ),
             )
             for v in bm_foot.verts:
@@ -1014,8 +1009,6 @@ def build_muscular_broken_stone_legs(skel, mats, arm, col):
                     v.co.z = 0.08
             objs.append(finish_mesh_object(f"Spucker_{leg_name}_Foot_{side}", bm_foot, mats["tendon_mid"], b_foo, arm, col))
 
-            # Three MASSIVE, chunky, deeply ridged toes seamlessly growing out of the paw into heavy conical claws!
-            # ZERO light pasted patches!
             for ti in range(3):
                 b_toe = f"{leg_name}_toe{ti}_{side}"
                 t_head, t_tip = skel[b_toe][0], skel[b_toe][1]
@@ -1023,12 +1016,10 @@ def build_muscular_broken_stone_legs(skel, mats, arm, col):
                 t_axis[2] = 0.0
                 t_axis /= np.linalg.norm(t_axis) + 1e-6
 
-                # Start deep inside the ankle/paw dorsum so toe ridge flows uninterrupted out of the foot!
-                # Compact powerful claw reach (4.2 cm past bone tip -> grounded sturdy paw, no sprawling sprawl!)
-                h_root = ankle * 0.42 + V(t_head[0], t_head[1], max(11.0, ankle[2] * 0.78)) * 0.58
-                m1_pt = h_root * 0.62 + V(t_tip[0], t_tip[1], 7.6 * f_sc) * 0.38
-                m2_pt = h_root * 0.24 + V(t_tip[0], t_tip[1], 5.4 * f_sc) * 0.76
-                c_base = V(t_tip[0], t_tip[1], 4.0 * f_sc)
+                h_root = ankle * 0.42 + V(t_head[0], t_head[1], max(11.5, ankle[2] * 0.78)) * 0.58
+                m1_pt = h_root * 0.62 + V(t_tip[0], t_tip[1], 7.8 * f_sc) * 0.38
+                m2_pt = h_root * 0.24 + V(t_tip[0], t_tip[1], 5.6 * f_sc) * 0.76
+                c_base = V(t_tip[0], t_tip[1], 4.2 * f_sc)
                 c_mid = t_tip + t_axis * (2.2 * f_sc)
                 c_mid[2] = 2.4 * f_sc
                 tip_pt = t_tip + t_axis * (4.4 * f_sc)
@@ -1036,15 +1027,14 @@ def build_muscular_broken_stone_legs(skel, mats, arm, col):
 
                 w_mul = 1.22 if ti == 1 else 1.04
 
-                # Unified thick ridged chitin toe body + sculpted overlapping dorsal crease into massive claw
                 bm_toe = bmesh.new()
                 pts_t = [h_root, m1_pt, m2_pt, c_base, c_mid, tip_pt]
                 rads_t = [
-                    (7.2 * f_sc * w_mul, 7.6 * f_sc),
-                    (7.4 * f_sc * w_mul, 7.2 * f_sc),
-                    (6.6 * f_sc * w_mul, 6.2 * f_sc),
-                    (5.4 * f_sc * w_mul, 4.8 * f_sc),
-                    (3.6 * f_sc * w_mul, 3.2 * f_sc),
+                    (7.0 * f_sc * w_mul, 7.6 * f_sc),
+                    (7.2 * f_sc * w_mul, 7.2 * f_sc),
+                    (6.4 * f_sc * w_mul, 6.2 * f_sc),
+                    (5.2 * f_sc * w_mul, 4.8 * f_sc),
+                    (3.5 * f_sc * w_mul, 3.2 * f_sc),
                     (1.1 * f_sc * w_mul, 0.75),
                 ]
                 add_tube_path(
@@ -1066,7 +1056,7 @@ def build_muscular_broken_stone_legs(skel, mats, arm, col):
 
 
 # =============================================================================
-# POSE EXTREMES & CLEARANCE VERIFICATION
+# POSE EXTREMES & WEG-B CLEARANCE / MASSDATEN EXPORT
 # =============================================================================
 
 def reset_pose(arm):
@@ -1079,8 +1069,7 @@ def reset_pose(arm):
 
 def apply_world_bone_deltas(arm, deltas):
     reset_pose(arm)
-    ordered = []
-    visited = set()
+    ordered, visited = [], set()
 
     def visit(b):
         if b.name in visited:
@@ -1137,17 +1126,17 @@ def about_4(pt, M):
 def pose_spit_peak(arm, skel):
     D = {k: np.eye(4) for k in skel}
     D["body"] = np.eye(4)
-    D["body"][:3, 3] = V(-6.5, 0.0, 3.2)
+    D["body"][:3, 3] = V(-5.5, 0.0, 3.0)
     D["chest"] = D["body"] @ about_4(skel["chest"][0], rot_axis_4(V(0, 1, 0), -4.0))
     D["tail"] = D["body"].copy()
     D["head"] = D["chest"] @ about_4(skel["head"][0], rot_axis_4(V(0, 1, 0), -11.0))
     D["jaw"] = D["head"].copy()
 
     s = 1.43
-    D["organ"] = D["head"] @ about_4(V(71.0, 0.0, 79.0) * SCALE, np.diag([s, s, s, 1.0]))
+    D["organ"] = D["head"] @ about_4(SAC_INFLATE_PIVOT, np.diag([s, s, s, 1.0]))
 
     for side, m in (("l", 1.0), ("r", -1.0)):
-        wall_pivot = HORN_START + HORN_DIR * 38.0 + V(0.0, m * 12.2, 0.0)
+        wall_pivot = HORN_START + HORN_DIR * 46.0 + V(0.0, m * 12.2, 0.0)
         D[f"tusk_{side}"] = D["head"] @ about_4(wall_pivot, np.diag([1.0, 0.25, 0.85, 1.0]))
         f_root = V(FEELER_ROOT_L[0], m * FEELER_ROOT_L[1], FEELER_ROOT_L[2])
         D[f"fan_{side}"] = D["head"] @ about_4(f_root, rot_axis_4(V(1, 0, 0), m * 16.0))
@@ -1158,19 +1147,19 @@ def pose_spit_peak(arm, skel):
 
 def pose_run_stride_extreme(arm, skel):
     D = {k: np.eye(4) for k in skel}
-    D["body"] = about_4(V(-8.0, 0.0, 60.0), rot_axis_4(V(1, 0, 0), 4.0) @ rot_axis_4(V(0, 1, 0), 3.0))
+    D["body"] = about_4(V(-6.0, 0.0, 88.0), rot_axis_4(V(1, 0, 0), 4.0) @ rot_axis_4(V(0, 1, 0), 3.0))
     D["chest"] = D["body"] @ about_4(skel["chest"][0], rot_axis_4(V(0, 1, 0), -3.0))
     D["tail"] = D["body"] @ about_4(skel["tail"][0], rot_axis_4(V(0, 1, 0), 4.0))
     D["head"] = D["chest"] @ about_4(skel["head"][0], rot_axis_4(V(0, 1, 0), -10.0))
     D["organ"] = D["head"].copy()
 
     swings = {
-        ("front", "l"): (16.0, 14.0),
-        ("mid", "l"): (-15.0, 0.0),
-        ("rear", "l"): (14.0, 12.0),
-        ("front", "r"): (-15.0, 0.0),
-        ("mid", "r"): (16.0, 13.0),
-        ("rear", "r"): (-14.0, 0.0),
+        ("front", "l"): (15.0, 14.0),
+        ("mid", "l"): (-14.0, 0.0),
+        ("rear", "l"): (13.0, 12.0),
+        ("front", "r"): (-14.0, 0.0),
+        ("mid", "r"): (15.0, 13.0),
+        ("rear", "r"): (-13.0, 0.0),
     }
     for (leg, side), (yaw_deg, lift_deg) in swings.items():
         m = 1.0 if side == "l" else -1.0
@@ -1218,14 +1207,12 @@ def min_point_dist(pts_a, pts_b):
     return float(np.sqrt((diff * diff).sum(axis=2)).min())
 
 
-def verify_geometry_and_clearances(arm, skel, objs):
+def verify_and_export_massdaten(arm, skel, objs, mass_json_path):
     by_name = {o.name: o for o in objs}
     exact_tris = 0
     for o in objs:
         o.data.calc_loop_triangles()
         exact_tris += len(o.data.loop_triangles)
-
-    report = {"bones": len(arm.data.bones), "objects": len(objs), "triangles": exact_tris, "poses": {}}
 
     fl_l = [o for o in objs if o.name.startswith("Spucker_front_") and o.name.endswith("_l")]
     ml_l = [o for o in objs if o.name.startswith("Spucker_mid_") and o.name.endswith("_l")]
@@ -1239,10 +1226,13 @@ def verify_geometry_and_clearances(arm, skel, objs):
     _, _, rl_l_pts = eval_mesh_bbox(rl_l)
     _, _, fan_l_pts = eval_mesh_bbox([by_name["Spucker_Feeler_l"]])
     _, _, wing_l_pts = eval_mesh_bbox([by_name["Spucker_Bark_Wings_l"]])
+    _, _, torso_pts = eval_mesh_bbox([by_name["Spucker_Torso_Core"]])
 
+    report = {"bones": len(arm.data.bones), "objects": len(objs), "triangles": exact_tris, "poses": {}}
     report["poses"]["rest"] = {
         "bounds_min_cm": [round(float(x), 2) for x in bmin],
         "bounds_max_cm": [round(float(x), 2) for x in bmax],
+        "belly_z_min_cm": round(float(torso_pts[:, 2].min()), 2),
         "sac_z_min_cm": round(float(sac_pts[:, 2].min()), 2),
         "dist_front_mid_leg_l_cm": round(min_point_dist(fl_l_pts, ml_l_pts), 2),
         "dist_mid_rear_leg_l_cm": round(min_point_dist(ml_l_pts, rl_l_pts), 2),
@@ -1270,13 +1260,63 @@ def verify_geometry_and_clearances(arm, skel, objs):
         "dist_front_mid_leg_l_cm": round(min_point_dist(fl_l_run, ml_l_run), 2),
         "dist_mid_rear_leg_l_cm": round(min_point_dist(ml_l_run, rl_l_run), 2),
     }
-
     reset_pose(arm)
-    return report
+
+    # Weg-B JSON contract for Code-Thread / 3D-Leitung (same 51 bones & 11 clip contracts!)
+    foot_measures = {}
+    for leg in ("front", "mid", "rear"):
+        for side in ("l", "r"):
+            ankle_pt = skel[f"{leg}_foot_{side}"][0]
+            toe_mid = skel[f"{leg}_toe1_{side}"][1]
+            foot_measures[f"{leg}_foot_{side}"] = {
+                "ankle_cm_rest": [round(float(x), 2) for x in ankle_pt],
+                "toe_tip_cm_rest": [round(float(x), 2) for x in toe_mid],
+            }
+
+    parts_pivots = {}
+    for leg in ("front", "mid", "rear"):
+        for side in ("l", "r"):
+            parts_pivots[f"{leg}_leg_{side}"] = [round(float(x), 2) for x in skel[f"{leg}_femur_{side}"][0]]
+    for side in ("l", "r"):
+        parts_pivots[f"vane_{side}"] = [round(float(x), 2) for x in skel[f"vane_{side}"][0]]
+
+    height_cm = float(bmax[2] - bmin[2])
+    length_cm = float(bmax[0] - bmin[0])
+    width_cm = float(bmax[1] - bmin[1])
+    massdaten = {
+        "version": "Weg-B-Rev4",
+        "units": "cm",
+        "bones": len(skel),
+        "bone_names_and_hierarchy": "Unchanged 51 bones matching Beetle_Spitter.json",
+        "clips_contract": "Unchanged 11 clip names/frame counts (Spit release frame 26); stride speed_cm_s re-measured on Phase 2 export",
+        "lip_cm_rest": [round(float(x), 2) for x in LIP_CM_REST],
+        "weak_spot_cm_rest": [round(float(x), 2) for x in WEAK_SPOT_CM_REST],
+        "sac_inflate_pivot_cm": [round(float(x), 2) for x in SAC_INFLATE_PIVOT],
+        "capsule": {
+            "radius_cm": round(width_cm * 0.42, 1),
+            "half_height_cm": round(height_cm * 0.46, 1),
+            "center_z_cm": round(height_cm * 0.46, 1),
+        },
+        "bounds_rest_cm": {
+            "min": [round(float(x), 2) for x in bmin],
+            "max": [round(float(x), 2) for x in bmax],
+            "length_x_cm": round(length_cm, 2),
+            "width_y_cm": round(width_cm, 2),
+            "height_z_cm": round(height_cm, 2),
+            "belly_clearance_z_cm": round(float(torso_pts[:, 2].min()), 2),
+        },
+        "breakaway_part_pivots_cm": parts_pivots,
+        "feet": foot_measures,
+    }
+    if mass_json_path:
+        os.makedirs(os.path.dirname(os.path.abspath(mass_json_path)), exist_ok=True)
+        with open(mass_json_path, "w", encoding="utf-8") as f:
+            json.dump(massdaten, f, indent=2)
+    return report, massdaten
 
 
 # =============================================================================
-# ULTRA-FAST STUDIO & SILHOUETTE RENDERING
+# STUDIO & SILHOUETTE RENDERING
 # =============================================================================
 
 def setup_studio(scene, samples=16):
@@ -1312,11 +1352,10 @@ def setup_studio(scene, samples=16):
     fm = make_clay_material("Studio_Floor_Mat", (0.36, 0.37, 0.39), roughness=0.92, specular=0.06)
     floor.data.materials.append(fm)
 
-    # Light rig favoring BOTH left-facing hero 3/4 (+X, +Y, +Z) and side/top views
     lights = [
-        ("Key_Light", (240, 260, 340), (10, 0, 75), 360.0, 4400000.0, (1.0, 0.97, 0.93)),
-        ("Fill_Light", (180, -320, 220), (10, 0, 70), 420.0, 1800000.0, (0.88, 0.93, 1.0)),
-        ("Rim_Light", (-310, -140, 260), (15, 0, 82), 300.0, 2400000.0, (0.95, 0.97, 1.0)),
+        ("Key_Light", (240, 280, 380), (10, 0, 100), 360.0, 5200000.0, (1.0, 0.97, 0.93)),
+        ("Fill_Light", (180, -320, 250), (10, 0, 95), 420.0, 2000000.0, (0.88, 0.93, 1.0)),
+        ("Rim_Light", (-310, -140, 300), (15, 0, 110), 300.0, 2800000.0, (0.95, 0.97, 1.0)),
     ]
     for name, loc, target, size, energy, col in lights:
         ld = bpy.data.lights.new(name, type="AREA")
@@ -1348,7 +1387,7 @@ def aim_camera(cam, loc, target, lens=52.0, ortho=False, ortho_scale=340.0):
         cam.data.lens = lens
 
 
-def render_proof(scene, path_png, res_x=1200, res_y=1150, transparent=False):
+def render_proof(scene, path_png, res_x=1100, res_y=1150, transparent=False):
     scene.render.film_transparent = transparent
     scene.render.resolution_x = res_x
     scene.render.resolution_y = res_y
@@ -1362,7 +1401,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--out-local", required=True)
     parser.add_argument("--out-repo", required=True)
-    parser.add_argument("--shots", choices=["rev3", "all"], default="rev3")
+    parser.add_argument("--mass-json", default="art-source/enemies/spucker/weg_b_massdaten.json")
     args = parser.parse_args(argv)
 
     os.makedirs(args.out_local, exist_ok=True)
@@ -1375,12 +1414,12 @@ def main():
     col = scene.collection
 
     objs = []
-    objs += build_sloping_torso_and_sockets(skel, mats, arm, col)
-    objs += build_bark_scale_wings(skel, mats, arm, col)
-    objs += build_flowing_head_horn_sac_feelers(skel, mats, arm, col)
-    objs += build_muscular_broken_stone_legs(skel, mats, arm, col)
+    objs += build_upright_torso_and_sockets(skel, mats, arm, col)
+    objs += build_deep_draping_bark_wings(skel, mats, arm, col)
+    objs += build_mortar_head_sac_feelers(skel, mats, arm, col)
+    objs += build_hugging_stone_legs(skel, mats, arm, col)
 
-    report = verify_geometry_and_clearances(arm, skel, objs)
+    report, _ = verify_and_export_massdaten(arm, skel, objs, args.mass_json)
     print("BLOCKMODELL_REPORT", json.dumps(report, indent=2))
     with open(os.path.join(args.out_local, "blockmodell_report.json"), "w", encoding="utf-8") as f:
         json.dump(report, f, indent=2)
@@ -1390,15 +1429,15 @@ def main():
     blend_path = os.path.join(args.out_local, "spucker_blockmodell.blend")
     bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(blend_path))
 
-    # Exact vorlage.webp front-3/4 eye-level camera angle (~36 deg off front, facing LEFT!)
-    vorlage_cam = ((425, 315, 86), (4, 0, 76), dict(lens=52.0))
+    # Exact vorlage.webp hero 3/4 eye-level camera angle (~38 deg off front, facing LEFT!)
+    vorlage_cam = ((415, 345, 118), (6, 0, 102), dict(lens=52.0))
 
     reset_pose(arm)
-    # 1. Hero 3/4 matching vorlage.webp exact framing (facing left!)
+    # 1. Hero 3/4 matching vorlage.webp
     aim_camera(cam, *vorlage_cam[:2], **vorlage_cam[2])
     render_proof(scene, os.path.join(args.out_local, "05-dreiviertel-grau.png"), 1100, 1150, transparent=False)
 
-    # 2. Pure Black Silhouette at the EXACT SAME vorlage.webp camera angle (transparent alpha, 4 samples -> instant!)
+    # 2. Pure Black Silhouette at EXACT same camera (transparent alpha, 4 samples)
     floor.hide_render = True
     black_mat = make_black_silhouette_material()
     saved_mats = []
@@ -1408,7 +1447,6 @@ def main():
         o.data.materials.append(black_mat)
     scene.cycles.samples = 4
     render_proof(scene, os.path.join(args.out_local, "sil-blockmodell.png"), 1100, 1150, transparent=True)
-    # Restore studio floor & clay materials
     scene.cycles.samples = 16
     floor.hide_render = False
     for o, ml in saved_mats:
@@ -1416,16 +1454,16 @@ def main():
         for m in ml:
             o.data.materials.append(m)
 
-    # 3. Side profile (facing LEFT matching vorlage/prompt.txt!)
-    aim_camera(cam, (4, 510, 86), (4, 0, 76), ortho=True, ortho_scale=365.0)
-    render_proof(scene, os.path.join(args.out_local, "02-seite-grau.png"), 1600, 1100, transparent=False)
+    # 3. Side ortho (facing LEFT)
+    aim_camera(cam, (6, 520, 108), (6, 0, 104), ortho=True, ortho_scale=310.0)
+    render_proof(scene, os.path.join(args.out_local, "02-seite-grau.png"), 1500, 1200, transparent=False)
 
     # 4. Top-down ortho
-    aim_camera(cam, (2, 0, 560), (2, 0, 40), ortho=True, ortho_scale=395.0)
-    render_proof(scene, os.path.join(args.out_local, "04-oben-grau.png"), 1600, 1200, transparent=False)
+    aim_camera(cam, (6, 0, 560), (6, 0, 60), ortho=True, ortho_scale=310.0)
+    render_proof(scene, os.path.join(args.out_local, "04-oben-grau.png"), 1500, 1200, transparent=False)
 
-    # 5. Close-up head / horn / throat sac / eyes / feelers (facing left, matching vorlage)
-    aim_camera(cam, (215, 195, 145), (56, 2, 102), lens=56.0)
+    # 5. Close-up head / mortar horn / deeply inset sac / embedded eye / upright feelers
+    aim_camera(cam, (220, 195, 168), (48, 2, 132), lens=54.0)
     render_proof(scene, os.path.join(args.out_local, "06-nah-kopf-kehlsack.png"), 1500, 1150, transparent=False)
 
     print("RENDER_DONE")

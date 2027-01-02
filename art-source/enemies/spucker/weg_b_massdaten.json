@@ -1,0 +1,167 @@
+{
+  "version": "Weg-B-Rev4",
+  "units": "cm",
+  "bones": 51,
+  "bone_names_and_hierarchy": "Unchanged 51 bones matching Beetle_Spitter.json",
+  "clips_contract": "Unchanged 11 clip names/frame counts (Spit release frame 26); stride speed_cm_s re-measured on Phase 2 export",
+  "lip_cm_rest": [
+    102.78,
+    0.0,
+    182.28
+  ],
+  "weak_spot_cm_rest": [
+    56.0,
+    0.0,
+    108.0
+  ],
+  "sac_inflate_pivot_cm": [
+    54.0,
+    0.0,
+    124.0
+  ],
+  "capsule": {
+    "radius_cm": 86.3,
+    "half_height_cm": 95.8,
+    "center_z_cm": 95.8
+  },
+  "bounds_rest_cm": {
+    "min": [
+      -127.9,
+      -102.72,
+      0.25
+    ],
+    "max": [
+      128.27,
+      102.78,
+      208.54
+    ],
+    "length_x_cm": 256.17,
+    "width_y_cm": 205.5,
+    "height_z_cm": 208.29,
+    "belly_clearance_z_cm": 42.96
+  },
+  "breakaway_part_pivots_cm": {
+    "front_leg_l": [
+      30.0,
+      34.0,
+      74.0
+    ],
+    "front_leg_r": [
+      30.0,
+      -34.0,
+      74.0
+    ],
+    "mid_leg_l": [
+      -8.0,
+      36.0,
+      72.0
+    ],
+    "mid_leg_r": [
+      -8.0,
+      -36.0,
+      72.0
+    ],
+    "rear_leg_l": [
+      -48.0,
+      30.0,
+      66.0
+    ],
+    "rear_leg_r": [
+      -48.0,
+      -30.0,
+      66.0
+    ],
+    "vane_l": [
+      28.0,
+      18.0,
+      108.0
+    ],
+    "vane_r": [
+      28.0,
+      -18.0,
+      108.0
+    ]
+  },
+  "feet": {
+    "front_foot_l": {
+      "ankle_cm_rest": [
+        64.0,
+        50.0,
+        20.0
+      ],
+      "toe_tip_cm_rest": [
+        90.86,
+        57.92,
+        7.8
+      ]
+    },
+    "front_foot_r": {
+      "ankle_cm_rest": [
+        64.0,
+        -50.0,
+        20.0
+      ],
+      "toe_tip_cm_rest": [
+        90.86,
+        -57.92,
+        7.8
+      ]
+    },
+    "mid_foot_l": {
+      "ankle_cm_rest": [
+        -2.0,
+        68.0,
+        18.0
+      ],
+      "toe_tip_cm_rest": [
+        6.46,
+        93.11,
+        6.4
+      ]
+    },
+    "mid_foot_r": {
+      "ankle_cm_rest": [
+        -2.0,
+        -68.0,
+        18.0
+      ],
+      "toe_tip_cm_rest": [
+        6.46,
+        -93.11,
+        6.4
+      ]
+    },
+    "rear_foot_l": {
+      "ankle_cm_rest": [
+        -76.0,
+        50.0,
+        18.0
+      ],
+      "toe_tip_cm_rest": [
+        -97.35,
+        64.84,
+        6.6
+      ]
+    },
+    "rear_foot_r": {
+      "ankle_cm_rest": [
+        -76.0,
+        -50.0,
+        18.0
+      ],
+      "toe_tip_cm_rest": [
+        -97.35,
+        -64.84,
+        6.6
+      ]
+    }
+  },
+  "silhouette_check_3_4": {
+    "vorlage_height_to_width": 0.982,
+    "rev4_weg_b_height_to_width": 1.069,
+    "target_range": [
+      0.85,
+      0.95
+    ]
+  }
+}
