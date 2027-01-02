@@ -60,3 +60,4 @@ Ein Grund ist die linke Hand: Der Vordergriff liegt beim Sturmgewehr rund 60 cm 
 - Die linke Hand darf am Vorderschaft bis zu 10 cm nach hinten rücken, soweit das Modell dort eine Greiffläche hat.
 - Die Suche startet von mehreren Haltungen aus, auch mit fast geradem Oberkörper (Drehung ab 0 statt ab 20 Grad).
 - Abnahme: seitlich höchstens 4 cm, Höhe höchstens 1,5 cm. Von außen fällt das nicht auf. Geht auch das nicht, die beste Lösung mit Bildern aus Blender melden, dann entscheidet Main.
+- Schrotflinte: Die linke Hand rückt höchstens 6 cm nach hinten, sonst streift der Handschuh beim Pumpen das Magazin. [3D-Leitung, gemessen an c436700]
