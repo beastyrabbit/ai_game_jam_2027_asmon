@@ -1,6 +1,7 @@
 #include "OutpostQuest.h"
 
 #include "CollisionQueryParams.h"
+#include "CollisionShape.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Dom/JsonObject.h"

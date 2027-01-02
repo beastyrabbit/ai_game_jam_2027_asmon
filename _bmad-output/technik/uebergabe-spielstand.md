@@ -60,10 +60,31 @@
   - `game/Source/Outpost/Tests/OutpostQuestTests.cpp`: Änderungen aus `jam/quests` `68cb4ff` vollständig und konfliktfrei übernommen (inkl. `#include "OutpostRescue.h"`, `StandUpViaRealRescue`, `CompleteH7HoldGateGenuinely`, echter Tod + I6b-Aufstehen + Speichern/Neuladen für jede Quest H1..H9, fester Brutmutter-Eingang `(-4650, 1800, -2504)` statt `Z > -600`, echte H7-Welle Stufe 0+1 statt `CompleteCurrentObjectiveForPlayer`-Abkürzung, korrigierte IDs `h2_lower_level`/`Enemy.Miniboss.Porter`/`h8_down_into_nest` in `Review28441c8ImportAndReset`). Alle End-Testklassen (`FOutpostPatienceAndH2bRepairBonusTest`, `FOutpostQuestK1PropsA2EggsAndOverflightTest`, `FOutpostQuestReview28441c8ImportAndResetTest`, `FOutpostQuestEndingNormalPathTest`, `FOutpostQuestEndingTwoRecoveryFallbackTest`) blieben vollständig erhalten.
   - `_bmad-output/technik/uebergabe-quests.md`: Abschnitt 21 aus `68cb4ff` übernommen.
 
+### 7. Fehlende `CollisionShape.h`-Includes ergänzt
+- **Änderung:** `#include "CollisionShape.h"` in `game/Source/Outpost/OutpostQuest.cpp` (für `FCollisionShape::MakeCapsule` in `RescueUnreachableObjectiveEnemies`) und `game/Source/Outpost/Tests/OutpostNavigationTests.cpp` ergänzt.
+
 ---
 
-## Offene Punkte (in Arbeit)
-- Punkt 7: `CollisionShape.h`-Includes in `OutpostQuest.cpp` und `Tests/OutpostNavigationTests.cpp`
+## Testübersicht (Teil A, Gesamtstand 163 eindeutige Automation-Tests, +6 neu)
 
-## Offene Annahmen / Erst im echten Bau prüfbar
-- Alle Änderungen wurden ohne Compiler gegen die vorhandenen Header und UE-5.9-Signaturen geprüft; vollständige Kompilierung, Linken und Ausführung aller Automation-Tests stehen bis zum freien Bau-PC aus.
+| Testname | Datei | Deckt ab |
+| --- | --- | --- |
+| `Outpost.Save.QuitInMainMenuPreservesSaveAndNewGameSaves` | `Tests/OutpostSaveSessionTests.cpp` | Punkt 1: 2× Beenden im Hauptmenü lässt `.sav` und `.bak` bytegenau unverändert, `OnBeforeSave` feuert nicht; neues Spiel nach `PlayOffline()` speichert und lädt sauber. |
+| `Outpost.Boss.NoDuplicateDuringCeilingFallAndVictoryLock` | `Tests/OutpostBossTests.cpp` | Punkt 2: Keine zweite Brutmutter bei wiederholtem `TickEncounterRespawns` im Fenster `0,400..1,933 s`; Siegessperre hält bei Spielertod im Sturz; `!IsStateDead()`-Fallschleife führt bis zum H8-Abschluss. |
+| `Outpost.Session.SoloFirstStartRestoresSavedPositionAndLiftSafety` | `Tests/OutpostSaveSessionTests.cpp` | Punkt 3: Erster Solo-Start nach Hauptmenü-Auswahl versetzt vorhandenen Spieler an gespeicherte Position + `Yaw` und leitet Schacht-Speicherstand (`Z = -600`) sicher an den oberen Aufzugsausgang um. |
+| `Outpost.Scene.ResetAllSwitchesStopsMovingSwitchEffects` | `Tests/OutpostSceneTests.cpp` | Punkt 4: `ResetAllSwitchesToInitial()` stoppt aktive bewegte Schalter (`streaks`), stellt Mesh und Licht an den Ursprung zurück und verhindert Weiterbewegen bei Folgeticks. |
+| `Outpost.Quest.EndingNormalPathRequiresConfirmedH914` | `Tests/OutpostQuestTests.cpp` | Punkt 5 (Normalweg): Langsames Durchlaufen H9-03..H9-14 (`> 110 s`, inkl. `2,6 s` Horizont-Beat nach H9-11) aktiviert das Ende nie vorzeitig, sondern erst bei bestätigtem H9-14. |
+| `Outpost.Quest.EndingFallbackOnlyAfterTwoFailedRecoveries` | `Tests/OutpostQuestTests.cpp` | Punkt 5 (Rettungsweg): Prüft per `FOutputDevice` sowohl 2× hängende Wiederaufnahme als auch 2× fehlgeschlagenes `RestartDialogFromLineForPlayer` — Fallback erst nach dem 2. gescheiterten Versuch mit `Warning` im Log. |
+| `Outpost.Quest.SoloDeathAtEveryStepAndReloadWalkthrough`, `Outpost.Quest.ReviewRound4Findings1To3`, `Outpost.Quest.Review28441c8ImportAndReset` | `Tests/OutpostQuestTests.cpp` | Punkt 6 (`68cb4ff`): Echter Tod + I6b-Drohnen-Aufstehen + Speichern/Laden je Quest H1..H9, fester Brutmutter-Eingang `(-4650, 1800, -2504)`, echte H7-Welle Stufe 0+1, korrigierte IDs. |
+
+---
+
+## Offene Annahmen / Was erst der echte Bau & Testlauf zeigen kann
+- **Kein Compiler / kein Editor-Lauf in diesem Thread:** Alle C++-Signaturen, Header-Includes, Enums, Struct-Felder, Klammerbilanzen (`0` Fehler in 118 Dateien) und JSONs wurden statisch geprüft, aber noch nicht mit MSVC/UBT/UHT kompiliert und gelinkt.
+- **Laufzeitverhalten der neuen und verschärften Tests im Headless-Run (`-nullrhi`):**
+  - `Outpost.Session.SoloFirstStartRestoresSavedPositionAndLiftSafety`: Prüft `FTestWorldWrapper` + `AOutpostGameMode::TeleportPlayerToSafeSpawn(PC, 0)` gegen reale Graybox-Kollision (`Start im Innenhof` `[1100, -1700, 110]` und Schacht `[800, 3500, -600]`). Erst der echte Lauf bestätigt, dass `FindTeleportSpot` an beiden Stellen exakt ohne unerwartete Überlappung platziert und `GetGameInstance()->GetWorld()` im `FTestWorldWrapper` auf die aktive Testwelt zeigt.
+  - `Outpost.Quest.SoloDeathAtEveryStepAndReloadWalkthrough` (`68cb4ff`): Echter I6b-Drohnen-Autopilot + 1,5 s Serum + 3 s Schutzzeit über alle Quests H1..H9 und echte H7-Wellen-Abwehr Stufe 0+1 müssen im realen Testlauf auf Laufzeit/Timeout und genaue Positionierung am Brutmutter-Eingang `(-4650, 1800, -2504)` geprüft werden.
+  - `Outpost.Quest.EndingNormalPathRequiresConfirmedH914` & `EndingFallbackOnlyAfterTwoFailedRecoveries`: Prüfen, dass `GLog->AddOutputDevice(&Capture)` unter `UnrealEditor-Cmd.exe` die `LogTemp`-Warnungen ohne Automation-Warnungsabbruch erfasst und `PostFinishHoldRemainingSeconds` nach H9-11 exakt innerhalb der 20 × `0,25 s` Ticks auf H9-12 weiterschaltet.
+  - `Outpost.Save.QuitInMainMenuPreservesSaveAndNewGameSaves`: Prüfen, dass `UOutpostMenuSubsystem::QuitGameRequested()` ohne laufende Welt sauber in `UOutpostSessionSubsystem::QuitGame()` (`bSuppressTravelAndExitForTests = true`) landet.
+- **Unberührt gelassen (Tabu für Teil B):** `OutpostCharacter.*`, `OutpostMovement.cpp`, `OutpostRescue.cpp`, `OutpostTraffic.*`.
+
