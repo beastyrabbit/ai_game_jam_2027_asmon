@@ -89,6 +89,7 @@ namespace
 		float NeckPitchDeg = -6.f;
 		float HeadRollDeg = 22.f;
 		float ClavicleLYawDeg = 18.f;
+		float ForegripSlideXCm = 0.f;
 	};
 
 	FCharAnimLongGunAimSolution CharAnim_SolveLongGunAimParams(
@@ -112,21 +113,30 @@ namespace
 		const FVector RestNeck2FromN1(0.0, 0.0, 4.0 * HeightScale);
 		const FVector RestHeadFromN2(0.0, 0.0, 4.0 * HeightScale);
 		const float ArmTotal = OutpostCharacterAnimRules::ArmTotalReachCm * HeightScale;
-		const float SoftArmLimit = ArmTotal * 0.94f;
+		const float SoftArmLimit = ArmTotal * 0.955f;
 		const FTransform WeaponRInv = WeaponRLocalToHandR.Inverse();
 		const FTransform PalmLInv = PalmLLocalToHandL.Inverse();
 
-		// 8 bounded anatomical variables:
-		// [0] ChestYaw [20..48] (keeps Neck+Head yaw vs Spine05 <= 50 deg),
+		// 9 bounded anatomical variables:
+		// [0] ChestYaw [0..48] (squared-up to bladed; keeps Neck+Head yaw vs Spine05 <= 50 deg),
 		// [1] ChestRoll [-6..12],
-		// [2] ClavRYaw [0..20], [3] ClavRPitch [0..10], [4] ClavRRoll [-10..8],
+		// [2] ClavRYaw [-20..20] (protraction to retraction), [3] ClavRPitch [0..10], [4] ClavRRoll [-10..8],
 		// [5] NeckPitch [-20..12], [6] HeadRoll [0..25] (strictly <= 25 deg),
-		// [7] ClavLYaw [0..22] (protraction keeping left arm >= 4% reserve).
-		static constexpr float Lo[8] = { 20.f, -6.f, 0.f, 0.f, -10.f, -20.f, 0.f, 0.f };
-		static constexpr float Hi[8] = { 48.f, 12.f, 20.f, 10.f, 8.f, 12.f, 25.f, 22.f };
-		float X[8] = { 46.f, 6.f, 16.f, 6.f, -6.f, -6.f, 22.f, 18.f };
+		// [7] ClavLYaw [0..22] (protraction keeping left arm >= 4% reserve),
+		// [8] ForegripSlideX [-10..0] (left hand may slide up to 10 cm rearward along the forend).
+		static constexpr int32 NumVars = 9;
+		static constexpr float Lo[NumVars] = { 0.f, -6.f, -20.f, 0.f, -10.f, -20.f, 0.f, 0.f, -OutpostCharacterAnimRules::MaxAimForegripSlideRearCm };
+		static constexpr float Hi[NumVars] = { 48.f, 12.f, 20.f, 10.f, 8.f, 12.f, 25.f, 22.f, 0.f };
+		static constexpr int32 NumSeeds = 5;
+		static constexpr float Seeds[NumSeeds][NumVars] = {
+			{  4.f, 6.f, -18.f, 4.f, -4.f, -8.f, 24.f, 22.f, -10.f }, // Squared-up tactical armor stance
+			{ 22.f, 6.f, -18.f, 4.f, -4.f, -6.f, 24.f, 22.f, -10.f }, // Half-bladed + protracted shoulder
+			{ 36.f, 8.f, -20.f, 4.f, -4.f, -6.f, 25.f, 22.f, -10.f }, // Three-quarter bladed + slide
+			{ 24.f, 6.f,   0.f, 4.f, -4.f, -6.f, 22.f, 18.f,  -5.f }, // Moderate neutral shoulder
+			{ 46.f, 6.f,  16.f, 6.f, -6.f, -6.f, 22.f, 18.f,   0.f }, // Classic bladed + retracted shoulder
+		};
 
-		auto EvalObjective = [&](const float V[8]) -> float
+		auto EvalObjective = [&](const float V[NumVars]) -> float
 		{
 			++LocalEvalCount;
 			const FQuat QChest = FRotator(BaseChestPitchDeg, V[0], V[1]).Quaternion().GetNormalized();
@@ -151,7 +161,9 @@ namespace
 			const FQuat QHead = FRotator(0.f, 0.f, V[6]).Quaternion().GetNormalized();
 			const FVector Eye = HeadPos + QHead.RotateVector(EyeFromHead);
 
-			const FTransform HandL = PalmLInv * (ForegripLocal * Gun);
+			FTransform SlidForegrip = ForegripLocal;
+			SlidForegrip.AddToTranslation(FVector(static_cast<double>(V[8]), 0.0, 0.0));
+			const FTransform HandL = PalmLInv * (SlidForegrip * Gun);
 			const FTransform HandR = WeaponRInv * Gun;
 			const float DistL = static_cast<float>(FVector::Dist(HandL.GetLocation(), UAL));
 			const float DistR = static_cast<float>(FVector::Dist(HandR.GetLocation(), UAR));
@@ -164,77 +176,98 @@ namespace
 			if (DistL > SoftArmLimit)
 			{
 				const float Ex = DistL - SoftArmLimit;
-				Penalty += 500.f * Ex * Ex;
+				Penalty += 600.f * Ex * Ex;
 			}
 			if (DistR > SoftArmLimit)
 			{
 				const float Ex = DistR - SoftArmLimit;
-				Penalty += 500.f * Ex * Ex;
+				Penalty += 600.f * Ex * Ex;
 			}
 			if (DX > -1.0f)
 			{
 				const float Ex = DX + 1.0f;
 				Penalty += 30.f * Ex * Ex;
 			}
-			const float Reg = 0.004f * (V[1] * V[1] + V[3] * V[3] + V[4] * V[4] + 0.2f * V[5] * V[5] + 0.05f * V[7] * V[7]);
+			const float Reg = 0.004f * (V[1] * V[1] + V[3] * V[3] + V[4] * V[4] + 0.2f * V[5] * V[5] + 0.05f * V[7] * V[7] + 0.04f * V[8] * V[8]);
 			return DY * DY + 10.f * DZ * DZ + Penalty + Reg;
 		};
 
-		// Deterministic smooth diagonal-Newton coordinate descent (14 iterations, zero jitter).
+		// Deterministic multi-start diagonal-Newton coordinate descent (5 seeds x 14 iterations, global best).
+		float BestObj = BIG_NUMBER;
+		float BestX[NumVars] = {};
 		constexpr float Eps = 0.05f;
-		for (int32 Iter = 0; Iter < 14; ++Iter)
+		for (int32 SeedIdx = 0; SeedIdx < NumSeeds; ++SeedIdx)
 		{
-			for (int32 i = 0; i < 8; ++i)
+			float X[NumVars];
+			for (int32 k = 0; k < NumVars; ++k)
 			{
-				const float F0 = EvalObjective(X);
-				float XP[8];
-				float XM[8];
-				for (int32 k = 0; k < 8; ++k)
-				{
-					XP[k] = X[k];
-					XM[k] = X[k];
-				}
-				XP[i] = FMath::Min(Hi[i], X[i] + Eps);
-				XM[i] = FMath::Max(Lo[i], X[i] - Eps);
-				const float HP = XP[i] - X[i];
-				const float HM = X[i] - XM[i];
-				if (HP + HM < 1e-6f)
-				{
-					continue;
-				}
-				const float FP = EvalObjective(XP);
-				const float FM = EvalObjective(XM);
-				float G = 0.f;
-				float H2 = 0.f;
-				if (HP > 1e-5f && HM > 1e-5f)
-				{
-					G = (FP - FM) / (HP + HM);
-					H2 = (FP - 2.f * F0 + FM) / (Eps * Eps);
-				}
-				else
-				{
-					G = (HP > HM) ? ((FP - F0) / HP) : ((F0 - FM) / HM);
-				}
-				const float Denom = FMath::Max(0.5f, H2 + 0.25f);
-				const float Delta = FMath::Clamp(-G / Denom, -6.f, 6.f);
+				X[k] = Seeds[SeedIdx][k];
+			}
 
-				float Cand[8];
-				for (int32 k = 0; k < 8; ++k)
+			for (int32 Iter = 0; Iter < 14; ++Iter)
+			{
+				for (int32 i = 0; i < NumVars; ++i)
 				{
-					Cand[k] = X[k];
-				}
-				Cand[i] = FMath::Clamp(X[i] + Delta, Lo[i], Hi[i]);
-				if (EvalObjective(Cand) < F0)
-				{
-					X[i] = Cand[i];
-				}
-				else
-				{
-					Cand[i] = FMath::Clamp(X[i] + Delta * 0.35f, Lo[i], Hi[i]);
+					const float F0 = EvalObjective(X);
+					float XP[NumVars];
+					float XM[NumVars];
+					for (int32 k = 0; k < NumVars; ++k)
+					{
+						XP[k] = X[k];
+						XM[k] = X[k];
+					}
+					XP[i] = FMath::Min(Hi[i], X[i] + Eps);
+					XM[i] = FMath::Max(Lo[i], X[i] - Eps);
+					const float HP = XP[i] - X[i];
+					const float HM = X[i] - XM[i];
+					if (HP + HM < 1e-6f)
+					{
+						continue;
+					}
+					const float FP = EvalObjective(XP);
+					const float FM = EvalObjective(XM);
+					float G = 0.f;
+					float H2 = 0.f;
+					if (HP > 1e-5f && HM > 1e-5f)
+					{
+						G = (FP - FM) / (HP + HM);
+						H2 = (FP - 2.f * F0 + FM) / (Eps * Eps);
+					}
+					else
+					{
+						G = (HP > HM) ? ((FP - F0) / HP) : ((F0 - FM) / HM);
+					}
+					const float Denom = FMath::Max(0.5f, H2 + 0.25f);
+					const float Delta = FMath::Clamp(-G / Denom, -6.f, 6.f);
+
+					float Cand[NumVars];
+					for (int32 k = 0; k < NumVars; ++k)
+					{
+						Cand[k] = X[k];
+					}
+					Cand[i] = FMath::Clamp(X[i] + Delta, Lo[i], Hi[i]);
 					if (EvalObjective(Cand) < F0)
 					{
 						X[i] = Cand[i];
 					}
+					else
+					{
+						Cand[i] = FMath::Clamp(X[i] + Delta * 0.35f, Lo[i], Hi[i]);
+						if (EvalObjective(Cand) < F0)
+						{
+							X[i] = Cand[i];
+						}
+					}
+				}
+			}
+
+			const float EndObj = EvalObjective(X);
+			if (EndObj < BestObj)
+			{
+				BestObj = EndObj;
+				for (int32 k = 0; k < NumVars; ++k)
+				{
+					BestX[k] = X[k];
 				}
 			}
 		}
@@ -245,14 +278,15 @@ namespace
 		}
 
 		FCharAnimLongGunAimSolution Sol;
-		Sol.ChestYawDeg = X[0];
-		Sol.ChestRollDeg = X[1];
-		Sol.ClavicleRYawDeg = X[2];
-		Sol.ClavicleRPitchDeg = X[3];
-		Sol.ClavicleRRollDeg = X[4];
-		Sol.NeckPitchDeg = X[5];
-		Sol.HeadRollDeg = X[6];
-		Sol.ClavicleLYawDeg = X[7];
+		Sol.ChestYawDeg = BestX[0];
+		Sol.ChestRollDeg = BestX[1];
+		Sol.ClavicleRYawDeg = BestX[2];
+		Sol.ClavicleRPitchDeg = BestX[3];
+		Sol.ClavicleRRollDeg = BestX[4];
+		Sol.NeckPitchDeg = BestX[5];
+		Sol.HeadRollDeg = BestX[6];
+		Sol.ClavicleLYawDeg = BestX[7];
+		Sol.ForegripSlideXCm = BestX[8];
 		return Sol;
 	}
 
@@ -289,6 +323,7 @@ namespace
 			Out.NeckPitchDeg = FMath::Lerp(A.NeckPitchDeg, B.NeckPitchDeg, Alpha);
 			Out.HeadRollDeg = FMath::Lerp(A.HeadRollDeg, B.HeadRollDeg, Alpha);
 			Out.ClavicleLYawDeg = FMath::Lerp(A.ClavicleLYawDeg, B.ClavicleLYawDeg, Alpha);
+			Out.ForegripSlideXCm = FMath::Lerp(A.ForegripSlideXCm, B.ForegripSlideXCm, Alpha);
 			return Out;
 		}
 	};
@@ -1421,13 +1456,19 @@ namespace OutpostCharacterAnimRules
 							ShoulderRFromClavR,
 							EyeFromHead,
 							StockOnWeapon,
-							ForegripOnWeapon,
+							StaticForegripOnWeapon,
 							SightOnWeapon,
 							WeaponRLocalToHandR,
 							PalmLLocalToHandL,
 							&EvalCount);
 					}
 					Out.AimSolverEvalCount = EvalCount;
+				}
+				const float ActiveSlideX = FMath::Lerp(0.f, FMath::Clamp(AimSol.ForegripSlideXCm, -MaxAimForegripSlideRearCm, 0.f), AimSmooth);
+				Out.ActiveForegripSlideXCm = ActiveSlideX;
+				if (!FMath::IsNearlyZero(ActiveSlideX, 1e-4f))
+				{
+					ForegripOnWeapon.AddToTranslation(FVector(static_cast<double>(ActiveSlideX), 0.0, 0.0));
 				}
 				ChestYawInAim = FMath::Lerp(26.f, AimSol.ChestYawDeg, AimSmooth);
 				ChestPitchInAim = BaseChestPitch + SpineBreath;

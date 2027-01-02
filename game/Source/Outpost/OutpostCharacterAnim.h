@@ -302,11 +302,13 @@ struct FOutpostSolvedCharacterPose
 	float RightIndexFingerSpreadDeg = 8.0f;
 
 	bool bUsedSimplifiedFarPose = false;
-	/** True when long-gun aiming parameters came from the thread-safe pitch LUT cache rather than running the 14x8 search live. */
+	/** True when long-gun aiming parameters came from the thread-safe pitch LUT cache rather than running the multi-start search live. */
 	bool bUsedAimPoseLut = false;
 	/** Number of iterative aiming objective evaluations executed on this frame (0 on LUT cache hit). */
 	int32 AimSolverEvalCount = 0;
 
+	/** Rearward left-hand grip shift along weapon -X chosen by the aiming solver ([-10..0] cm). */
+	float ActiveForegripSlideXCm = 0.f;
 	float ActivePumpTravelOffsetCm = 0.f;
 	float RightHandToGripErrorCm = 0.f;
 	float LeftPalmToForegripErrorCm = 0.f;
@@ -337,6 +339,8 @@ namespace OutpostCharacterAnimRules
 	inline constexpr float MaxAimNeckHeadYawDeg = 50.0f;
 	inline constexpr float MinLeftArmReserveFraction = 0.04f;
 	inline constexpr float AimEyeToleranceCm = 1.5f;
+	inline constexpr float AimEyeSurfaceLateralToleranceCm = 4.0f;
+	inline constexpr float MaxAimForegripSlideRearCm = 10.0f;
 
 	/** Asset content paths imported from origin/jam/modelle@f38c051 via import_manifest.json. */
 	inline const TCHAR* SpareMeshPath = TEXT("/Game/Characters/Spare/SK_Spare.SK_Spare");
