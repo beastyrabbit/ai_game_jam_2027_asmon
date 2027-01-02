@@ -7776,6 +7776,12 @@ bool UOutpostQuestSubsystem::JumpToQuest(FName TargetQuestId, const FString& InP
 	Progress.ActiveQuests.Reset();
 	Progress.CompletedQuests.Reset();
 	Progress.TrackedEntryIds.Reset();
+	// RegisterOrRestorePlayer above auto-starts h1_impact and queues its opening dialog (H1-01..H1-03);
+	// clear that unwanted intro dialog before jumping to TargetQuestId.
+	if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this))
+	{
+		Dialog->ResetDialogState();
+	}
 
 	// Mark prerequisite quests done and replay their non-spawning world consequences (gates, courtyard, switches, tags).
 	for (FName PreId : OrderedPrereqs)
