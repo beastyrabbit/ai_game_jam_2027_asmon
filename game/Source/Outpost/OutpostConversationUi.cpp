@@ -1190,7 +1190,7 @@ bool UOutpostConversationSubsystem::TrySyncFromDialogChannel(UWorld* World, cons
 			for (const FOutpostDialogChoiceDef& C : Def->Choices)
 			{
 				FOutpostConversationChoice Choice;
-				Choice.Tag = C.Id;
+				Choice.ChoiceTag = C.Id;
 				Choice.LabelEn = C.LabelEn;
 				Choice.LabelDe = C.LabelDe;
 				L.Choices.Add(MoveTemp(Choice));
@@ -1423,7 +1423,7 @@ void UOutpostConversationSubsystem::SyncBoundConversationFromServer(float DeltaT
 					for (const FOutpostDialogChoiceDef& C : Def->Choices)
 					{
 						FOutpostConversationChoice Choice;
-						Choice.Tag = C.Id;
+						Choice.ChoiceTag = C.Id;
 						Choice.LabelEn = C.LabelEn;
 						Choice.LabelDe = C.LabelDe;
 						NewLine.Choices.Add(MoveTemp(Choice));
@@ -1696,7 +1696,7 @@ void UOutpostConversationSubsystem::HandleSelectChoice(int32 ChoiceIndex)
 		}
 		const FName SceneId = Machine.Scene.SceneId;
 		const FName LineId = CurLine->LineId;
-		const FName Tag = CurLine->Choices[ChoiceIndex].Tag;
+		const FName Tag = CurLine->Choices[ChoiceIndex].ChoiceTag;
 		UWorld* World = BoundWorld.IsValid() ? BoundWorld.Get() : GetTickableGameObjectWorld();
 		if (World && World->GetNetMode() != NM_Client)
 		{
